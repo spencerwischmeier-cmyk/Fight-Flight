@@ -203,12 +203,22 @@ const wing = {
   const { anchorNow } = await import('../src/aircraft/index.js');
   const mats = { skin: new THREE.MeshBasicMaterial(), gear: new THREE.MeshBasicMaterial(), tyre: new THREE.MeshBasicMaterial() };
   for (const a of AIRFRAMES) {
-    const base = buildAircraft(a.id), n = base.movers.length, model = madeUpGear(base, 0.3);
+    // (from round 6 every shape brings an undercarriage of its own; the made-up one is for a shape that has none)
+    const base = buildAircraft(a.id), own = !!base.anchors.gear?.length, n = base.movers.length, model = own ? base : madeUpGear(base, 0.3);
     const body = mountAircraft(model, mats, null), legs = body.movers.filter(m => m.gearOnly), pose = {};
     poseMovers(model, body.movers, { gear: 0 }, pose);
-    const up = legs.length === 3 && legs.every(m => !m.mesh.visible) && body.movers.filter(m => !m.gearOnly).every(m => m.mesh.visible);
+    const up = legs.length >= 3 && legs.every(m => !m.mesh.visible) && body.movers.filter(m => !m.gearOnly).every(m => m.mesh.visible);
     poseMovers(model, body.movers, { gear: 1 }, pose);
     body.group.updateMatrixWorld(true);
+    if (own) {
+      // gear down, the lowest point of the whole undercarriage is the ground its anchors give
+      const box = new THREE.Box3(); let low = Infinity, tyres = 0, metal = 0;
+      for (const m of body.movers) { if (m.mesh.material === mats.tyre) tyres++; if (m.mesh.material === mats.gear) metal++; if (m.gearOnly) { box.setFromObject(m.mesh, true); low = Math.min(low, box.min.y); } }
+      const ground = model.anchors.gear[0].y, down = legs.every(m => m.mesh.visible) && Math.abs(low - ground) < 0.03;
+      check(`${a.id}: its own gear: not drawn when up, drawn when down with its tyres on the ground the anchors give`, up && down, `${up} ${down} ${low.toFixed(3)} ${ground.toFixed(3)}`);
+      check(`${a.id}: its own gear: tyres in rubber, legs in the gear metal`, tyres >= 3 && metal >= 3, `${tyres} ${metal}`);
+      continue;
+    }
     // gear down, each tyre's lowest point is where anchors.gear says the wheel meets the ground
     const wheels = ['gearNoseWheel', 'gearRightWheel', 'gearLeftWheel'].map(w => body.movers.find(m => m.name === w).mesh);
     const off = wheels.map((w, i) => new THREE.Vector3().setFromMatrixPosition(w.matrixWorld).sub(model.anchors.gear[i]));

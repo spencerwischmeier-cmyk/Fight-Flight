@@ -102,7 +102,7 @@ if (jet) {
   const env = jet.scene.environment, shine = jet.scene.environmentIntensity = 2.2;
   jet.setStudio(true); flyOne();
   check('showroom: its own reflections, walls and floor, a reflection of the aircraft, every lamp lit', jet.scene.environment !== env && jet.stage.group.visible && !!jet.mirror && jet.lamps.visible && jet.dark === 1);
-  check('showroom: no flames, cold closed pipes, nothing moving, level', jet.flames.every(f => !f.visible) && jet.petals.uPinch.value === jet.pinch && jet.movers.every(m => Math.abs(m.mesh.quaternion.w) > 0.99999) && Math.abs(jet.group.quaternion.x) < 1e-9 && Math.abs(jet.group.quaternion.z) < 1e-9);
+  check('showroom: no flames, cold closed pipes, nothing moving, level', jet.flames.every(f => !f.visible) && jet.petals.uPinch.value === jet.pinch && jet.movers.filter(m => !m.gearOnly).every(m => Math.abs(m.mesh.quaternion.w) > 0.99999) && Math.abs(jet.group.quaternion.x) < 1e-9 && Math.abs(jet.group.quaternion.z) < 1e-9);
   jet.setAirframe(other, PAINTS[1]); flyOne();
   check('showroom: the reflection and the floor follow a change of aircraft', jet.mirror.movers.length === jet.model.movers.length && jet.stage.group.position.y < jet.model.size.box.min.y);
   jet._rail(0); jet.update(1 / 60, flight);
@@ -172,7 +172,7 @@ if (jet) {
   check('the floor has no height outside the showroom', jet.floorY === null);
   const before = jet.movers.length, legs = jet.tryGear(true, 0.3); flyOne();
   const gearOnly = jet.movers.filter(m => m.gearOnly), by = n => jet.movers.find(m => m.name === n);
-  check('gear: a made-up undercarriage goes on (three legs, three wheels, three places on the ground)', legs === 3 && jet.movers.length === before + 6 && gearOnly.length === 3, `${legs} ${jet.movers.length - before} ${gearOnly.length}`);
+  check('gear: a made-up undercarriage goes on (three legs, three wheels, three places on the ground)', legs === 3 && jet.movers.length === before + 6 && gearOnly.length >= 3, `${legs} ${jet.movers.length - before} ${gearOnly.length}`);
   check('gear: legs in the gear metal, tyres in rubber, both lit and shadowed', by('gearNose').mesh.material === jet.mats.gear && by('gearNoseWheel').mesh.material === jet.mats.tyre && jet.mats.gear !== jet.mats.skin && jet.mats.tyre !== jet.mats.skin && by('gearNose').mesh.castShadow && by('gearNoseWheel').mesh.receiveShadow);
   check('gear: up in flight, and then no leg is drawn (each wheel hangs from its leg, so it goes too)', jet.pose.gearNose === 0 && gearOnly.every(m => !m.mesh.visible) && by('gearNoseWheel').mesh.parent === by('gearNose').mesh && jet.movers.filter(m => !m.gearOnly).every(m => m.mesh.visible));
   jet.setStudio(true); flyOne();
@@ -189,7 +189,13 @@ if (jet) {
   check('showroom: the reflection is the aircraft turned over through the floor (a tyre meets its own reflection)', mirrored.distanceTo(G[0]) < 1e-6 && jet.mirror.group.matrix.determinant() < 0 && Math.abs(h(above) + h(below)) < 1e-6 && h(above) > 0.5, `${mirrored.distanceTo(G[0])} ${h(above)} ${h(below)}`);
   check('showroom: the floor\'s height is where the reflection is lit from', jet.shared.uFloorY.value === jet.floorY && up.y > 0.98);
   jet.tryGear(false); flyOne();
-  check('showroom: an aircraft without wheels hangs level over the floor as before', Math.abs(jet.floorY - (flight.pos.y + jet.model.size.box.min.y - 0.75)) < 1e-6 && Math.abs(jet.group.quaternion.x) < 1e-9 && jet.stage.wheels.count === 0 && jet.movers.length === before, `${jet.floorY}`);
+  { // (from round 6 every shape has wheels of its own: with the made-up legs off it stands on those)
+    const G2 = jet.model.anchors.gear ?? [], own = G2.length > 0;
+    const on2 = G2.map(p => p.clone().applyQuaternion(jet.group.quaternion).add(jet.group.position).y - jet.floorY);
+    check(own ? 'showroom: with the made-up legs off the aircraft stands on its own wheels' : 'showroom: an aircraft without wheels hangs level over the floor as before',
+      own ? on2.every(d => Math.abs(d) < 0.002) && jet.stage.wheels.count >= 3 && jet.movers.length === before
+          : Math.abs(jet.floorY - (flight.pos.y + jet.model.size.box.min.y - 0.75)) < 1e-6 && Math.abs(jet.group.quaternion.x) < 1e-9 && jet.stage.wheels.count === 0 && jet.movers.length === before, `${jet.floorY} ${JSON.stringify(on2)}`);
+  }
   jet.setStudio(false); flyOne();
   check('leaving the showroom: no floor height, wheels up', jet.floorY === null && jet.tilt === 0);
 
