@@ -40,7 +40,7 @@ page.on('request', req => {
 page.on('console', msg => { const t = msg.text(); if (!/GPU stall|Automatic fallback to software/.test(t)) console.log('[page]', msg.type(), t.slice(0, 600)); });
 page.on('pageerror', err => console.log('[pageerror]', String(err).slice(0, 1200)));
 const t0 = Date.now();
-await page.goto(`http://localhost:${port}/index.html?still=1&${query}`, { waitUntil: 'load', timeout: 120000 });
+await page.goto(`http://localhost:${port}/index.html?nosw=1&still=1&${query}`, { waitUntil: 'load', timeout: 120000 });
 await page.waitForFunction('window.__ready === true', { timeout: 300000 });
 console.log('ready in', Date.now() - t0, 'ms', JSON.stringify(await page.evaluate('window.__flight.timings')));
 for (const s of shots) {

@@ -5,7 +5,7 @@ import fs from 'fs';
 import path from 'path';
 fs.mkdirSync('shots', { recursive: true });      // screenshots land here
 const root = path.resolve(import.meta.dirname, '..'), threeDir = path.resolve(import.meta.dirname, '../node_modules/three/build');
-const mime = { '.html': 'text/html', '.js': 'text/javascript' };
+const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => {
   let f = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname));
   fs.readFile(f, (err, data) => { if (err) { res.writeHead(404); res.end(); return; } res.writeHead(200, { 'content-type': mime[path.extname(f)] ?? 'application/octet-stream' }); res.end(data); });
@@ -20,7 +20,7 @@ page.on('request', req => {
   if (m) req.respond({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(path.join(threeDir, m[1])) }); else req.continue();
 });
 page.on('pageerror', err => console.log('[pageerror]', String(err).slice(0, 800)));
-await page.goto(`http://localhost:${server.address().port}/index.html?still=1&q=smooth`, { waitUntil: 'load' });
+await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&still=1&q=smooth`, { waitUntil: 'load' });
 await page.waitForFunction('window.__ready === true', { timeout: 120000 });
 const views = JSON.parse(process.argv[2] ?? '[{}]');
 let k = 0;

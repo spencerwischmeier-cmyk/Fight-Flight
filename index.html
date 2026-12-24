@@ -2,9 +2,18 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Sunset flight test</title>
-<meta name="claude:search" content="A sunset air combat test for phones: fly a grey stealth-style fighter jet over a glittering ocean and through thick 3D clouds, and fight waves of enemy jets with lock-on missiles, a gun and flares. Target boxes, radar, missile warnings and smoke trails. Full loops, rolls, high-G turns and stalls, with Standard or Expert controls, and a cockpit view with working instruments. Play with a thumb stick and buttons or a game controller. In the style of an arcade air combat game such as Ace Combat.">
+<title>Fight Flight</title>
+<meta name="claude:search" content="Fight Flight, a sunset air combat game for phones: fly a grey stealth-style fighter jet over a glittering ocean and through thick 3D clouds, and fight waves of enemy jets with lock-on missiles, a gun and flares. Target boxes, radar, missile warnings and smoke trails. Full loops, rolls, high-G turns and stalls, with Standard or Expert controls, and a cockpit view with working instruments. Engine and weapon sounds, radio voices and rock music. Installs as a web app and runs full screen. Play with a thumb stick and buttons or a game controller. In the style of an arcade air combat game such as Ace Combat.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="description" content="A sunset air combat game for phones: fly a fighter jet through the clouds and fight waves of enemy jets. Touch or controller.">
+<meta name="theme-color" content="#0a0f16">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Fight Flight">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Saira+Extra+Condensed:wght@300;500&family=Saira:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -18,6 +27,7 @@
   --gt:max(14px,env(safe-area-inset-top)); --gb:max(16px,env(safe-area-inset-bottom));
   color-scheme:dark;
 }
+@media (orientation:portrait){.ios.standalone{--gt:max(54px,env(safe-area-inset-top))}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 html,body{height:100%;margin:0;background:var(--night);color:var(--ink);font-family:var(--body);overflow:hidden;
   overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -89,6 +99,11 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 #toast[data-kind="bad"]{border-color:var(--red);color:var(--red)}
 #toast.show{animation:toast 1.8s ease-out}
 @keyframes toast{0%{opacity:0}12%{opacity:1}70%{opacity:1}100%{opacity:0}}
+#radio{position:fixed;left:50%;top:calc(var(--gt) + 98px);transform:translateX(-50%);margin:0;width:max-content;max-width:min(76vw,540px);text-align:center;
+  font-size:12.5px;line-height:1.3;text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 10px rgba(0,0,0,.7);pointer-events:none}
+#radio b{margin-right:8px;font-size:10px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--amber)}
+#radio[data-who="enemy"] b{color:var(--red)}
+.clean #radio{display:none}
 #flash{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(255,60,40,0) 40%,rgba(255,60,40,.5))}
 #flash.show{animation:flash .7s ease-out}
 @keyframes flash{0%{opacity:1}100%{opacity:0}}
@@ -99,6 +114,7 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
   <button id="btn-menu" aria-label="Pause and settings"><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></button>
 </nav>
 <p id="toast" role="status"></p>
+<p id="radio" hidden><b></b><span></span></p>
 <div id="flash" aria-hidden="true"></div>
 
 <style>
@@ -150,10 +166,13 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 #fly{margin-top:6px;min-width:168px;height:50px;border-radius:999px;border:1.5px solid var(--amber);background:rgba(255,180,94,.2);color:var(--ink);pointer-events:auto;
   font-size:14px;letter-spacing:.3em;text-transform:uppercase;text-indent:.3em;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 #fly:active{background:rgba(255,180,94,.45)}
-@media (max-height:420px){#start .how{gap:5px}#start p{font-size:11.5px;line-height:1.32}#fly{height:44px;margin-top:2px}}
+.go{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}
+#install{margin-top:6px;padding:0 20px;height:50px;border-radius:999px;border:1.5px solid var(--line);background:var(--glass);pointer-events:auto;
+  font-size:11px;letter-spacing:.2em;text-transform:uppercase;text-indent:.2em;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+@media (max-height:420px){#start .how{gap:5px}#start p{font-size:11.5px;line-height:1.32}#fly,#install{height:44px;margin-top:2px}}
 </style>
 <section id="start" hidden>
-  <h1>Sunset <em>flight test</em></h1>
+  <h1>Fight <em>Flight</em></h1>
   <div class="how">
     <div class="cols">
       <div><h2>Touch</h2>
@@ -163,7 +182,7 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
     </div>
     <p class="note">The camera button (D-pad up, or a click of the right stick) steps through the views, cockpit included. Expert controls are in the pause menu.</p>
     <p class="turn">Turn the phone sideways for a wider view.</p>
-    <button id="fly">Fly</button>
+    <div class="go"><button id="fly">Fly</button><button id="install" hidden>Install app</button></div>
   </div>
 </section>
 
@@ -176,8 +195,16 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 .seg{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex:none}
 .seg button{padding:0 14px;height:40px;font-size:12px;letter-spacing:.06em;color:var(--ink-dim)}
 .seg button[aria-pressed="true"]{background:rgba(255,180,94,.26);color:var(--ink)}
-@media (max-height:420px){.sheet{gap:8px;padding:14px 18px}.sheet h2{font-size:24px}.seg button{height:34px}.sheet .wide{height:40px}}
 .sheet .wide{height:46px;border-radius:999px;border:1px solid var(--line);font-size:12px;letter-spacing:.24em;text-transform:uppercase}
+.sheet .col{display:flex;flex-direction:column;gap:12px}
+.sheet .btns{display:flex;gap:10px;flex-wrap:wrap}
+.sheet .btns .wide{flex:1 1 130px}
+@media (orientation:landscape) and (max-height:620px){.sheet{width:min(780px,100%);display:grid;grid-template-columns:1fr 1fr;gap:10px 26px}.sheet h2,.sheet .btns{grid-column:1/-1}}
+@media (max-height:420px){.sheet{gap:8px 26px;padding:12px 18px}.sheet .col{gap:8px}.sheet h2{font-size:22px;margin:0}.seg button{height:34px}.sheet .wide{height:40px}}
+#howto{position:fixed;inset:0;display:grid;place-items:center;background:rgba(10,15,22,.72);padding:var(--gt) var(--gr) var(--gb) var(--gl)}
+#howto .sheet{display:flex;width:min(400px,100%);gap:10px}
+#howto ol{margin:0;padding-left:20px;font-size:13.5px;line-height:1.5}
+#howto p{margin:0;font-size:12px;color:var(--ink-dim)}
 #resume{border-color:var(--amber);background:rgba(255,180,94,.16)}
 #status{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;max-width:80vw;text-align:center;font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--ink-dim)}
 #status.bad{letter-spacing:.04em;text-transform:none;font-size:14px;color:var(--ink);background:rgba(14,19,27,.85);padding:14px 18px;border-radius:12px;border:1px solid var(--line)}
@@ -185,12 +212,34 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 <section id="menu" hidden>
   <div class="sheet" role="dialog" aria-label="Paused">
     <h2>Paused</h2>
-    <div class="row"><span>Picture</span><div class="seg"><button data-quality="best" aria-pressed="true">Best looking</button><button data-quality="smooth" aria-pressed="false">Smoothest</button></div></div>
-    <div class="row"><span>Controls</span><div class="seg"><button data-assist="1" aria-pressed="true">Standard</button><button data-assist="0" aria-pressed="false">Expert</button></div></div>
-    <div class="row"><span>Enemy jets</span><div class="seg"><button data-enemies="1" aria-pressed="true">On</button><button data-enemies="0" aria-pressed="false">Off</button></div></div>
-    <div class="row"><span>Pull back to climb</span><div class="seg"><button data-invert="0" aria-pressed="true">On</button><button data-invert="1" aria-pressed="false">Off</button></div></div>
-    <button class="wide" id="fullscreen" hidden>Full screen</button>
-    <button class="wide" id="resume">Resume</button>
+    <div class="col">
+      <div class="row"><span>Picture</span><div class="seg"><button data-quality="best" aria-pressed="true">Best looking</button><button data-quality="smooth" aria-pressed="false">Smoothest</button></div></div>
+      <div class="row"><span>Controls</span><div class="seg"><button data-assist="1" aria-pressed="true">Standard</button><button data-assist="0" aria-pressed="false">Expert</button></div></div>
+      <div class="row"><span>Enemy jets</span><div class="seg"><button data-enemies="1" aria-pressed="true">On</button><button data-enemies="0" aria-pressed="false">Off</button></div></div>
+      <div class="row"><span>Pull back to climb</span><div class="seg"><button data-invert="0" aria-pressed="true">On</button><button data-invert="1" aria-pressed="false">Off</button></div></div>
+    </div>
+    <div class="col">
+      <div class="row"><span>Music</span><div class="seg"><button data-music="0" aria-pressed="false">Off</button><button data-music="1" aria-pressed="false">Quiet</button><button data-music="2" aria-pressed="true">Loud</button></div></div>
+      <div class="row"><span>Sound effects</span><div class="seg"><button data-effects="1" aria-pressed="true">On</button><button data-effects="0" aria-pressed="false">Off</button></div></div>
+      <div class="row"><span>Radio voices</span><div class="seg"><button data-voices="1" aria-pressed="true">On</button><button data-voices="0" aria-pressed="false">Off</button></div></div>
+    </div>
+    <div class="btns">
+      <button class="wide" id="fullscreen" hidden>Full screen</button>
+      <button class="wide" id="install2" hidden>Install app</button>
+      <button class="wide" id="resume">Resume</button>
+    </div>
+  </div>
+</section>
+<section id="howto" hidden>
+  <div class="sheet" role="dialog" aria-label="Install on an iPhone or iPad">
+    <h2>Install</h2>
+    <ol>
+      <li>Open this page in Safari.</li>
+      <li>Tap Share. If you do not see it, tap the three dots beside the address first.</li>
+      <li>Tap Add to Home Screen, then Add.</li>
+    </ol>
+    <p>Open Fight Flight from the Home Screen and it runs full screen, like an app.</p>
+    <button class="wide" id="howto-ok">OK</button>
   </div>
 </section>
 <p id="status" role="status">Loading…</p>

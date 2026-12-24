@@ -6,7 +6,7 @@ import fs from 'fs';
 import path from 'path';
 fs.mkdirSync('shots', { recursive: true });      // screenshots land here
 const root = path.resolve(import.meta.dirname, '..'), threeDir = path.resolve(import.meta.dirname, '../node_modules/three/build');
-const mime = { '.html': 'text/html', '.js': 'text/javascript' };
+const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => {
   let f = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname));
   fs.readFile(f, (err, data) => { if (err) { res.writeHead(404); res.end('nf'); return; } res.writeHead(200, { 'content-type': mime[path.extname(f)] ?? 'application/octet-stream' }); res.end(data); });
@@ -34,7 +34,7 @@ const state = () => page.evaluate(() => {
     stat: document.getElementById('stat').innerText.replace(/\s+/g, ' '), menu: !document.getElementById('menu').hidden };
 });
 const check = (name, ok, extra = '') => console.log(ok ? 'PASS' : 'FAIL', name, extra);
-await page.goto(`http://localhost:${server.address().port}/index.html?q=smooth`, { waitUntil: 'load' });
+await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=smooth`, { waitUntil: 'load' });
 await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 240000 });
 await sleep(800);
 await page.screenshot({ path: `${prefix}-1-start.jpg`, type: 'jpeg', quality: 86 });
@@ -95,7 +95,8 @@ check('Brake with the stick hard over is a high-G turn', hg.highG > 0.8 && hg.v 
 await page.evaluate(() => { window.__game.combat.setEnabled(false); window.__game.flight.levelOut(); window.__game.flight.pos.y = 4000; window.__minUp = 1; window.__spin = setInterval(() => { window.__minUp = Math.min(window.__minUp, window.__game.flight.up.y); }, 30); });
 await touch('touchStart', [{ x: sx, y: sy, id: 1 }]);
 await touch('touchMove', [{ x: sx, y: sy + 56, id: 1 }]);
-await sleep(5200);
+// (wait on the jet, not the clock: with software drawing the game can run slower than real time)
+await page.waitForFunction('window.__minUp < -0.9', { timeout: 20000 }).catch(() => {});
 const top = await page.evaluate(() => { clearInterval(window.__spin); return window.__minUp; });
 await touch('touchEnd', []);
 check('thumb held back flies over the top of a loop', top < -0.9, `most upside down: up.y ${top.toFixed(2)}`);

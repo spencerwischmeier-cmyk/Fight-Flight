@@ -51,7 +51,8 @@ export class Combat {
     this.wave = 0; this.waveTimer = 3.5;
     this.target = null; this.lock = 0; this.locked = false; this.targetHidden = false;
     this.gunHeat = 0; this.gunSide = 1; this.firing = false;
-    this.onToast = null; this.onHit = null; this.playerWreck = null;
+    this.onToast = null; this.onHit = null; this.onEvent = null; this.playerWreck = null;
+    this.gunT = null;                 // when the gun last fired a round
     this.player = {
       pos: flight.pos, fwd: flight.forward, vel: new THREE.Vector3(), speed: 0,
       damage: 0, dead: false, respawn: 0, invuln: 0, kills: 0, losses: 0,
@@ -84,6 +85,7 @@ export class Combat {
   get alive() { let n = 0; for (const e of this.enemies) if (e.alive) n++; return n; }
   get inbound() { let n = 0; for (const m of this.missiles) if (m.alive && m.target === PLAYER_TARGET) n++; return n; }
   toast(text, kind) { this.onToast?.(text, kind); }
+  emit(name, a, b) { this.onEvent?.(name, a, b); }        // for the sound: what just happened
 
   setEnabled(v) {
     this.enabled = v;
@@ -116,6 +118,7 @@ export class Combat {
     P.ammo = 60; P.flares = 3;
     if (!P.dead) P.damage = Math.max(0, P.damage - 34);
     this.toast(`Wave ${this.wave}: ${n} bandits`, 'info');
+    this.emit('wave', this.wave, n);
   }
 
   _spawnWave(n) {
@@ -151,7 +154,7 @@ export class Combat {
       const d = m.pos.distanceTo(e.pos);
       if (d < td) { td = d; threat = m; }
     }
-    if (threat && td < 2400) { if (e.state !== 'evade') { e.state = 'evade'; e.side = Math.random() < 0.5 ? -1 : 1; } }
+    if (threat && td < 2400) { if (e.state !== 'evade') { e.state = 'evade'; e.side = Math.random() < 0.5 ? -1 : 1; this.emit('enemyEvade', e); } }
     else if (e.state === 'evade') { e.state = 'attack'; e.flared = 0; }
 
     const goal = _b;
@@ -164,7 +167,7 @@ export class Combat {
       goal.y += e.pos.y > 1500 ? -700 : 500;
       rate *= 1.3; want = 340;
       e.flareT -= dt;
-      if (td < 1500 && e.flareT <= 0) { e.flareT = 0.35; e.flared++; this._flares(e.pos, e.vel, 1); }
+      if (td < 1500 && e.flareT <= 0) { e.flareT = 0.35; e.flared++; this._flares(e.pos, e.vel, 1); if (e.flared === 1) this.emit('enemyFlare', e.pos); }
     } else if (e.state === 'extend') {
       // overshot: run out, then come back round
       goal.copy(e.pos).addScaledVector(e.fwd, 3000);
@@ -273,8 +276,9 @@ export class Combat {
     if (P.dead || P.flares <= 0 || this.now < P.flareT) return false;
     P.flares--; P.flareT = this.now + 0.7;
     this._flares(P.pos, P.vel, 4);
+    this.emit('flare', P.flares);
     for (const m of this.missiles) {
-      if (m.alive && m.target === PLAYER_TARGET && m.pos.distanceTo(P.pos) < 2200 && Math.random() < 0.8) { m.target = null; this.toast('Missile evaded', 'good'); }
+      if (m.alive && m.target === PLAYER_TARGET && m.pos.distanceTo(P.pos) < 2200 && Math.random() < 0.8) { m.target = null; this.toast('Missile evaded', 'good'); this.emit('evaded'); }
     }
     return true;
   }
@@ -301,7 +305,7 @@ export class Combat {
       if (_a.dot(P.fwd) > Math.cos(GUN.cone)) { aim = _d.copy(_a); break; }
     }
     if (!(aim || input.gun) || this.gunHeat > 0) return;
-    this.gunHeat = GUN.every; this.firing = true; this.gunSide = -this.gunSide;
+    this.gunHeat = GUN.every; this.firing = true; this.gunSide = -this.gunSide; this.gunT = this.now;
     _c.set(this.gunSide * 0.85, -0.25, -8.5).applyQuaternion(this.flight.quat).add(P.pos);
     _b.copy(aim ?? P.fwd).multiplyScalar(GUN.speed).add(P.vel);
     this.tracers.fire(_c, _b);
@@ -321,7 +325,8 @@ export class Combat {
         if (_c.distanceToSquared(e.pos) > r2) continue;
         t.alive = false; e.hp -= GUN.damage;
         this._spawn('spark', _c, rnd(10), rnd(10), rnd(10), 0.16, 4, 8);
-        if (e.hp <= 0) this._kill(e);
+        this.emit('gunhit', _c);
+        if (e.hp <= 0) this._kill(e, 'gun');
         break;
       }
     }
@@ -334,6 +339,7 @@ export class Combat {
     Object.assign(m, { alive: true, speed, target, mine, max: k.speed, turn: k.turn, seek: Math.cos(k.seek), life: k.life, fuse: k.fuse, age: 0, prev: 1e9, spoof: false });
     m.pos.copy(pos); m.dir.copy(dir).normalize();
     m.ribbon = this.ribbons.open(5, 0.35, mine ? 2.6 : 3.4, 0.6);
+    this.emit('launch', m);
     return m;
   }
 
@@ -364,7 +370,7 @@ export class Combat {
         if (m.age > 0.4 && _a.dot(m.dir) / dist < m.seek) m.target = null;
         else if (!isP && !m.spoof && dist < 900 && t.flared > 0) { m.spoof = true; if (Math.random() < 0.3) m.target = null; }
         else if (isP && this.inCloud(tp) && Math.random() < dt * 0.9) m.target = null;
-        if (!m.target) this.toast(m.mine ? 'Miss' : 'Missile evaded', m.mine ? 'info' : 'good');
+        if (!m.target) this._lost(m);
         if (m.target && m.age > 0.25) {
           _b.copy(tp).addScaledVector(tv, Math.min(dist / Math.max(m.speed, 100), 3) * 0.85).sub(m.pos).normalize();
           steer(m.dir, _b, m.turn * (isP ? 1 - EMSL.dodge * this.flight.turn : 1) * dt);
@@ -373,17 +379,23 @@ export class Combat {
     }
     m.speed += (m.max - m.speed) * ease(dt, m.mine ? 2.2 : 1.4);
     m.pos.addScaledVector(m.dir, m.speed * dt);
-    if (m.life <= 0 || m.pos.y < 3) { if (m.target) this.toast(m.mine ? 'Miss' : 'Missile evaded', m.mine ? 'info' : 'good'); this._end(m, m.pos.y < 3); return; }
+    if (m.life <= 0 || m.pos.y < 3) { if (m.target) this._lost(m); this._end(m, m.pos.y < 3); return; }
     this.ribbons.feed(m.ribbon, m.pos, this.now, 0.052);
+  }
+
+  // A missile that has lost what it was after.
+  _lost(m) {
+    this.toast(m.mine ? 'Miss' : 'Missile evaded', m.mine ? 'info' : 'good');
+    this.emit(m.mine ? 'miss' : 'evaded');
   }
 
   _hitEnemy(e, damage) {
     if (!e.alive) return;
     e.hp -= damage;
-    if (e.hp <= 0) this._kill(e); else this.toast('Hit', 'good');
+    if (e.hp <= 0) this._kill(e); else { this.toast('Hit', 'good'); this.emit('enemyHit', e); }
   }
 
-  _kill(e) {
+  _kill(e, how = 'missile') {
     if (!e.alive) return;
     e.alive = false;
     this.explode(e.pos, 1.3);
@@ -392,7 +404,9 @@ export class Combat {
     if (w) w.ribbon = this.ribbons.open(4.5, 1.5, 11, 0.6, 0.3);
     this.player.kills++;
     if (this.target === e) { this.target = null; this.lock = 0; this.locked = false; }
-    if (this.alive === 0) { this.waveTimer = 6; this.toast('Wave cleared', 'good'); } else this.toast('Destroyed', 'good');
+    const left = this.alive;
+    this.emit('kill', left, how);
+    if (left === 0) { this.waveTimer = 6; this.toast('Wave cleared', 'good'); this.emit('clear'); } else this.toast('Destroyed', 'good');
   }
 
   _hitPlayer() {
@@ -409,6 +423,7 @@ export class Combat {
       this.toast('Shot down', 'bad');
     } else this.toast('You are hit', 'bad');
     this.onHit?.(P.damage);
+    this.emit('hit', P.damage);
   }
 
   // ---------------------------------------------------------------- fire and smoke
@@ -421,6 +436,7 @@ export class Combat {
   }
 
   explode(pos, k = 1) {
+    this.emit('explode', pos, k);
     this._spawn('flash', pos, 0, 0, 0, 0.11, 16 * k, 44 * k);
     for (let i = 0; i < 8; i++) {
       const p = this._spawn('fire', pos, rnd(30), rnd(30) + 6, rnd(30), 0.5 + Math.random() * 0.45, 6 * k, 21 * k);
@@ -476,6 +492,7 @@ export class Combat {
         f.pos.y = Math.max(f.pos.y, 2600);
         f.levelOut();
         this.toast('Back in the fight', 'info');
+        this.emit('respawn');
       }
     }
   }

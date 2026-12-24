@@ -1,0 +1,584 @@
+// Sound: the engine and the wind, weapons and explosions, warning tones, the radio, and the music.
+// Everything goes through the Web Audio API. Continuous sounds (engine, wind, tones) are made here from
+// noise and oscillators, so they can follow the throttle; one-shots and voices are recorded clips; the
+// music plays from two ordinary audio elements wired into the same mix.
+import { SFX, VOICE, MUSIC, WHO } from './sounds.js';
+
+const BASE = 'audio/';
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const rnd = (k = 1) => (Math.random() * 2 - 1) * k;
+const MUSIC_LEVEL = [0, 0.36, 0.72];         // off, quiet, loud
+const ENGINE = 0.17;                         // how loud the engine and wind sit in the mix
+
+// A soft-clipping curve for a WaveShaper: more drive, more grit.
+function drive(k) {
+  const n = 1024, c = new Float32Array(n), norm = Math.tanh(k);
+  for (let i = 0; i < n; i++) c[i] = Math.tanh(k * (i / (n - 1) * 2 - 1)) / norm;
+  return c;
+}
+
+export class Sound {
+  constructor({ store } = {}) {
+    this.store = store;
+    this.ctx = null;
+    this.state = 'locked';             // locked (no tap yet) → loading → ready; 'none' if the browser has no Web Audio
+    this.level = {
+      music: clamp(parseInt(store?.get('music', '2') ?? '2', 10) || 0, 0, 2),
+      effects: (store?.get('effects', '1') ?? '1') === '1',
+      voices: (store?.get('voices', '1') ?? '1') === '1',
+    };
+    this.onSubtitle = null;            // (who, name, words) when a radio line starts, (null) when it ends
+    this.scene = 'off';                // which music: off, title, fight, pause
+    this.paused = false;
+    this.clock = 0;                    // seconds of game sound, for cooldowns
+    this.buffers = new Map();          // decoded effects
+    this.bytes = new Map();            // voice clips as downloaded
+    this.decoded = new Map();          // voice clips decoded lately
+    this.cool = {};                    // line or effect name → when it may be used again
+    this.last = {};                    // name → which take or line played last, so the next differs
+    this.radio = { cur: null, queue: [], free: 0, gap: 0.3 };
+    this.cockpit = { cur: null, queue: [], free: 0, gap: 0.15 };
+    this.tone = { lock: 0, warn: 0, stall: 0, flip: false, wasLocked: false };
+    this.gun = { next: 0, voice: null };
+    this.ear = { x: 0, y: 0, z: 0, rx: 1, ry: 0, rz: 0 };
+    this.sixT = 0; this.cloudT = 0; this.prevBoost = 0; this.wasHighG = false; this.boomAt = -1; this.engineAt = 0;
+    this.trace = null;                 // tests set this to an array to see what was played
+    document.addEventListener('visibilitychange', () => this._visible());
+  }
+
+  get locked() { return !this.ctx || this.ctx.state !== 'running'; }
+  _note(kind, name) { if (this.trace) this.trace.push(`${kind}:${name}`); }
+
+  // Browsers only let sound start from a tap, a click or a key press. Call this from inside one.
+  unlock() {
+    if (this.state === 'none') return;
+    if (this.ctx) {
+      if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
+      this._primeDecks();
+      return;
+    }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) { this.state = 'none'; return; }
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* older Safari */ }   // iPhone: sound even with the ringer switch off
+    this.ctx = new AC({ latencyHint: 'interactive' });
+    this._graph();
+    this.ctx.resume().catch(() => {});
+    this.ctx.addEventListener('statechange', () => { if (this.ctx.state === 'running') this._music(); });
+    this._primeDecks();
+    this.state = 'loading';
+    this._load();
+    this._music();
+  }
+
+  // ---------------------------------------------------------------- the mixing desk
+  _gain(v) { const g = this.ctx.createGain(); g.gain.value = v; return g; }
+  _filter(type, f, q = 0.7) { const b = this.ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; }
+
+  _graph() {
+    const c = this.ctx;
+    this.master = this._gain(0.9);
+    const lim = c.createDynamicsCompressor();          // keeps a pile-up of explosions from clipping
+    lim.threshold.value = -10; lim.knee.value = 8; lim.ratio.value = 14; lim.attack.value = 0.003; lim.release.value = 0.22;
+    this.master.connect(lim); lim.connect(c.destination);
+    this.out = lim;
+    this.live = this._gain(1);                          // everything that stops while paused
+    this.live.connect(this.master);
+    this.effects = this._gain(this.level.effects ? 1 : 0);
+    this.effects.connect(this.live);
+    this.cabin = this._filter('lowpass', 19000, 0.3);   // closes down in cockpit view: the world heard through the canopy
+    this.cabin.connect(this.effects);
+    const toneCut = this._filter('lowpass', 4200, 0.5);
+    toneCut.connect(this.effects);
+    this.bus = { engine: this._gain(ENGINE), fx: this._gain(0.95), tone: this._gain(0.7), voice: this._gain(this.level.voices ? 1 : 0), music: this._gain(0) };
+    this.bus.engine.connect(this.cabin); this.bus.fx.connect(this.cabin);
+    this.bus.tone.connect(toneCut);
+    this.bus.voice.connect(this.master); this.bus.music.connect(this.master);
+    const n = Math.floor(c.sampleRate * 2.5), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    this.noise = buf;
+    this._engine();
+    this._radioSets();
+    this._decks();
+  }
+
+  _noiseSource() {
+    const s = this.ctx.createBufferSource();
+    s.buffer = this.noise; s.loop = true; s.start(0, Math.random() * 2);
+    return s;
+  }
+
+  // ---------------------------------------------------------------- engine and wind
+  _engine() {
+    const c = this.ctx, E = this.eng = {}, src = this._noiseSource(), out = this.bus.engine;
+    // exhaust roar: low noise that opens up with the throttle
+    E.roarF = this._filter('lowpass', 300, 0.6); E.roar = this._gain(0);
+    src.connect(E.roarF); E.roarF.connect(E.roar); E.roar.connect(out);
+    // air rushing past: a band of hiss that rises with speed
+    E.rushF = this._filter('bandpass', 1200, 0.45); E.rush = this._gain(0);
+    src.connect(E.rushF); E.rushF.connect(E.rush); E.rush.connect(out);
+    // afterburner: a harder, rasping layer
+    E.burnF = this._filter('bandpass', 480, 0.7); E.burn = this._gain(0);
+    const rasp = c.createWaveShaper(); rasp.curve = drive(3);
+    const pre = this._gain(5);
+    src.connect(E.burnF); E.burnF.connect(pre); pre.connect(rasp); rasp.connect(E.burn); E.burn.connect(out);
+    // the turbine's whine: two close tones
+    E.whineF = this._filter('lowpass', 5200, 0.5); E.whine = this._gain(0);
+    E.o1 = c.createOscillator(); E.o1.type = 'sawtooth'; E.o2 = c.createOscillator(); E.o2.type = 'sawtooth';
+    E.o1.connect(E.whineF); E.o2.connect(E.whineF); E.whineF.connect(E.whine); E.whine.connect(out);
+    E.o1.start(); E.o2.start();
+    // buffet in a stall or a hard turn: low rumble chopped a dozen times a second
+    E.buffetF = this._filter('lowpass', 240, 0.6); E.buffet = this._gain(0);
+    const chop = this._gain(0.5), lfo = c.createOscillator(), depth = this._gain(0.5);
+    lfo.frequency.value = 12; lfo.connect(depth); depth.connect(chop.gain); lfo.start();
+    src.connect(E.buffetF); E.buffetF.connect(chop); chop.connect(E.buffet); E.buffet.connect(out);
+  }
+
+  _engineUpdate(s) {
+    const E = this.eng, t = this.ctx.currentTime, f = s.flight;
+    const set = (p, v, k = 0.09) => p.setTargetAtTime(v, t, k);
+    const boost = f.boost, v = clamp(f.speed / 520, 0, 1.05), brake = s.input?.brake ?? 0;
+    const rpm = clamp(0.5 + 0.5 * boost - 0.22 * brake, 0.2, 1);
+    const on = s.dead ? 0 : s.started ? 1 : 0.45;                 // quieter behind the title
+    const inside = s.view === 'cockpit', nose = s.view === 'nose';
+    set(E.roarF.frequency, 260 + 520 * rpm + 420 * boost);
+    set(E.roar.gain, on * (1.0 + 1.5 * rpm) * (inside ? 0.85 : nose ? 0.6 : 1));
+    set(E.rushF.frequency, 800 + 2200 * v);
+    set(E.rush.gain, (s.started ? 1 : 0.45) * (0.1 + 1.25 * v * v) * (nose ? 1.3 : 1) * (s.dead ? 0.5 : 1));
+    set(E.burnF.frequency, 360 + 300 * boost);
+    set(E.burn.gain, on * boost * boost * 0.5);
+    const w = 1700 + 2300 * rpm;
+    set(E.o1.frequency, w); set(E.o2.frequency, w * 1.497);
+    set(E.whine.gain, on * (inside ? 0.075 : 0.03) * (0.55 + 0.45 * rpm));
+    set(E.buffet.gain, s.dead ? 0 : f.stalled ? 5 : f.highG > 0.5 ? 3.2 : 0, 0.12);
+    set(this.cabin.frequency, inside ? 1700 : 19000, 0.12);
+  }
+
+  // ---------------------------------------------------------------- one-shot effects
+  _take(name, n) {
+    if (n < 2) return 0;
+    let i = Math.floor(Math.random() * n);
+    if (i === this.last[name]) i = (i + 1) % n;
+    this.last[name] = i;
+    return i;
+  }
+
+  // Play an effect. With a position it gets quieter, duller and later the farther off it is, and sits left or right.
+  play(name, o = {}) {
+    const set = SFX[name], c = this.ctx;
+    if (!set || !c || !this.level.effects || this.paused) return null;
+    const buf = this.buffers.get(set.files[this._take(name, set.files.length)]);
+    if (!buf) return null;
+    let gain = set.gain * (o.gain ?? 1), pan = 0, cut = 20000, delay = o.delay ?? 0;
+    if (o.pos) {
+      const E = this.ear, dx = o.pos.x - E.x, dy = o.pos.y - E.y, dz = o.pos.z - E.z, d = Math.hypot(dx, dy, dz);
+      gain *= 1 / (1 + Math.pow(d / (o.ref ?? 400), 1.25));
+      if (d > 1) pan = clamp((dx * E.rx + dy * E.ry + dz * E.rz) / d, -1, 1) * 0.8;
+      cut = clamp(20000 * Math.exp(-d / 1500), 600, 20000);
+      delay += Math.min(d / 1500, 0.8) * (o.lag ?? 0);
+    }
+    if (gain < 0.004) return null;
+    this._note('play', name);
+    const src = c.createBufferSource(), g = this._gain(gain);
+    src.buffer = buf; src.playbackRate.value = (o.rate ?? 1) * (1 + rnd(o.vary ?? 0.05));
+    let node = src;
+    if (cut < 18000) { const f = this._filter('lowpass', cut, 0.5); node.connect(f); node = f; }
+    node.connect(g);
+    if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(this.bus.fx); } else g.connect(this.bus.fx);
+    src.start(c.currentTime + delay);
+    return { src, gain: g };
+  }
+
+  // An explosion: a sharp crack layered over a deep boom.
+  boom(pos, size = 1) {
+    const both = this.clock - this.boomAt > 0.08;         // a missile hit and the kill it makes go off together: one crack is enough
+    this.boomAt = this.clock;
+    if (both) this.play('boomA', { pos, gain: 0.75 * size, ref: 650, lag: 1 });
+    this.play('boomB', { pos, gain: 0.85 * size, ref: 750, lag: 1, delay: 0.02 });
+  }
+
+  // A plain electronic tone: lock beeps, warnings, button clicks.
+  beep(freq, dur = 0.06, gain = 0.2, type = 'sine', when = 0, slide = 0, dest = null) {
+    const c = this.ctx;
+    if (!c || !this.level.effects) return;
+    const t = c.currentTime + when, o = c.createOscillator(), g = this._gain(0);
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(freq * slide, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + 0.004);
+    g.gain.setValueAtTime(gain, t + Math.max(0.005, dur - 0.012)); g.gain.linearRampToValueAtTime(0, t + dur);
+    o.connect(g); g.connect(dest ?? this.bus.tone);
+    o.start(t); o.stop(t + dur + 0.03);
+  }
+  click() { if (this.ctx) this.beep(1500, 0.03, 0.05, 'sine', 0, 0, this.master); }      // a button press; heard in the pause menu too
+
+  // The engine spooling down after a hit that finishes the jet.
+  _flameout() {
+    const c = this.ctx;
+    if (!c || !this.level.effects) return;
+    const t = c.currentTime, o = c.createOscillator(), f = this._filter('lowpass', 3000, 0.5), g = this._gain(0);
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(2600, t); o.frequency.exponentialRampToValueAtTime(140, t + 3.2);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.09, t + 0.15); g.gain.exponentialRampToValueAtTime(0.001, t + 3.3);
+    o.connect(f); f.connect(g); g.connect(this.bus.fx);
+    o.start(t); o.stop(t + 3.4);
+  }
+
+  // ---------------------------------------------------------------- the radio and the cockpit voice
+  _radioSets() {
+    const c = this.ctx;
+    // each speaker has a chain: thin it to a radio's band, push the middle, clip it a little, level it
+    const make = (lo, hi, grit, level, mid) => {
+      const input = this._gain(1), hp = this._filter('highpass', lo, 0.8), pk = this._filter('peaking', mid, 1.1), lp = this._filter('lowpass', hi, 0.8);
+      pk.gain.value = 5;
+      const sh = c.createWaveShaper(); sh.curve = drive(grit);
+      const comp = c.createDynamicsCompressor(); comp.threshold.value = -22; comp.ratio.value = 5; comp.attack.value = 0.004; comp.release.value = 0.12;
+      const out = this._gain(level);
+      input.connect(hp); hp.connect(pk); pk.connect(sh); sh.connect(lp); lp.connect(comp); comp.connect(out); out.connect(this.bus.voice);
+      return input;
+    };
+    this.set = { awacs: make(380, 3200, 2.6, 0.8, 1900), enemy: make(560, 2500, 6, 0.55, 1500), jet: make(160, 6500, 1.1, 0.62, 2600) };
+  }
+
+  // The click and hiss of a radio keying on and off.
+  _squelch(when, dur, gain) {
+    const c = this.ctx, t = c.currentTime + when, s = this._noiseSource(), f = this._filter('bandpass', 2300, 0.9), g = this._gain(0);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    s.connect(f); f.connect(g); g.connect(this.bus.voice);
+    s.stop(t + dur + 0.05);
+  }
+
+  _decode(bytes) {
+    return new Promise((res, rej) => { const p = this.ctx.decodeAudioData(bytes, res, rej); if (p && p.catch) p.catch(rej); });
+  }
+
+  async _clip(file) {
+    let buf = this.decoded.get(file);
+    if (buf) return buf;
+    let bytes = this.bytes.get(file);
+    if (!bytes) {
+      const r = await fetch(`${BASE}voice/${file}.mp3`);
+      if (!r.ok) throw new Error('missing ' + file);
+      bytes = await r.arrayBuffer();
+      this.bytes.set(file, bytes);
+    }
+    buf = await this._decode(bytes.slice(0));          // decoding takes the bytes away, so hand it a copy
+    this.decoded.set(file, buf);
+    if (this.decoded.size > 24) this.decoded.delete(this.decoded.keys().next().value);
+    return buf;
+  }
+
+  // Ask for a line. Lines wait their turn; a much more urgent one cuts in; one that has waited too long is dropped.
+  //   pri: urgency.  every: seconds before this kind of line may be asked for again.  wait: hold it back this long.
+  //   ttl: drop it if it has not started this long after it was due.  chance: only sometimes.
+  say(key, o = {}) {
+    const group = VOICE[key];
+    if (!group || !this.ctx || !this.level.voices || this.paused) return false;
+    if ((this.cool[key] ?? -1e9) > this.clock) return false;
+    if (o.chance != null && Math.random() > o.chance) return false;
+    this.cool[key] = this.clock + (o.every ?? 4);
+    const ch = group.who === 'jet' ? this.cockpit : this.radio;
+    if (ch.queue.length > 3) ch.queue.shift();
+    const at = this.clock + (o.wait ?? 0);
+    ch.queue.push({ key, group, pri: o.pri ?? 1, at, until: at + (o.ttl ?? 2.5) });
+    return true;
+  }
+
+  _channel(ch) {
+    const now = this.clock;
+    if (ch.cur && now >= ch.cur.end) { if (ch.cur.shown) this.onSubtitle?.(null); ch.cur = null; ch.free = now + ch.gap; }
+    if (!ch.queue.length) return;
+    ch.queue = ch.queue.filter(q => q.until > now);
+    let best = null;
+    for (const q of ch.queue) if (q.at <= now && (!best || q.pri > best.pri)) best = q;
+    if (!best) return;
+    if (ch.cur) { if (best.pri >= ch.cur.pri + 3) this._cut(ch); else return; }
+    else if (now < ch.free) return;
+    ch.queue.splice(ch.queue.indexOf(best), 1);
+    this._speak(ch, best);
+  }
+
+  _cut(ch) {
+    const cur = ch.cur;
+    if (!cur) return;
+    if (cur.gain) { const t = this.ctx.currentTime; cur.gain.gain.setTargetAtTime(0, t, 0.02); try { cur.src.stop(t + 0.12); } catch (e) { /* not started */ } }
+    if (cur.shown) this.onSubtitle?.(null);
+    cur.dropped = true; ch.cur = null;
+  }
+
+  _speak(ch, item) {
+    const lines = item.group.lines, line = lines[this._take(item.key, lines.length)];
+    const file = line[1 + Math.floor(Math.random() * (line.length - 1))], who = item.group.who;
+    const cur = ch.cur = { pri: item.pri, end: this.clock + 6, dropped: false, shown: false, src: null, gain: null };
+    this._note('say', item.key);
+    this._clip(file).then(buf => {
+      if (cur.dropped || ch.cur !== cur || this.paused) { if (ch.cur === cur) ch.cur = null; return; }
+      const c = this.ctx, radio = who !== 'jet', lead = radio ? 0.07 : 0;
+      const src = c.createBufferSource(), g = this._gain(1);
+      src.buffer = buf;
+      if (who === 'enemy') src.playbackRate.value = 0.94 + Math.random() * 0.14;       // a different pilot each time, near enough
+      src.connect(g); g.connect(this.set[who]);
+      const dur = buf.duration / src.playbackRate.value;
+      if (radio) { this._squelch(0, 0.07, 0.16); this._squelch(lead + dur, 0.14, 0.11); }
+      src.start(c.currentTime + lead);
+      cur.src = src; cur.gain = g; cur.end = this.clock + lead + dur + (radio ? 0.16 : 0.05);
+      if (radio) { cur.shown = true; this.onSubtitle?.(who, WHO[who], line[0]); }
+    }).catch(() => { if (ch.cur === cur) ch.cur = null; });
+  }
+
+  // ---------------------------------------------------------------- music
+  _decks() {
+    const c = this.ctx;
+    const make = () => {
+      const el = new Audio();
+      el.preload = 'auto'; el.playsInline = true;
+      const gain = this._gain(0);
+      try { c.createMediaElementSource(el).connect(gain); } catch (e) { /* plays straight to the speaker instead */ }
+      gain.connect(this.bus.music);
+      return { el, gain, level: 1, primed: false, timer: 0 };          // level: evens out tracks mastered louder or quieter
+    };
+    this.deck = { fight: make(), calm: make() };
+    this.deck.calm.el.loop = true;
+    this.deck.fight.el.addEventListener('ended', () => {
+      const d = this.deck.fight;
+      if (!d.el.ended) return;                    // (a stale event from the track before)
+      this._cue(d, 'fight', true);
+      if (this._wants('fight')) { d.gain.gain.setTargetAtTime(d.level, this.ctx.currentTime, 0.3); d.el.play().catch(() => {}); }
+    });
+    this.order = [];
+  }
+
+  _cue(deck, kind, next = false) {
+    if (deck.el.src && !next) return true;
+    const list = MUSIC[kind === 'fight' ? 'fight' : 'title'];
+    if (!list.length) return false;
+    let track = list[0];
+    if (kind === 'fight') {         // the fight tracks play in a shuffled order, never the same one twice running
+      if (!this.order.length) { this.order = list.slice().sort(() => Math.random() - 0.5); if (this.order.length > 1 && this.order[0] === this.lastTrack) this.order.push(this.order.shift()); }
+      track = this.lastTrack = this.order.shift();
+    }
+    deck.el.src = `${BASE}music/${track[0]}.mp3`;
+    deck.level = track[1] ?? 1;
+    this._note('music', track[0]);
+    return true;
+  }
+
+  // An audio element may only be started by code once it has been started from a tap. So on the first tap, start both.
+  _primeDecks() {
+    if (!this.deck) return;
+    for (const k of ['fight', 'calm']) {
+      const d = this.deck[k];
+      if (d.primed || !this._cue(d, k)) continue;
+      d.primed = true;
+      const wanted = this._wants(k);
+      const p = d.el.play();
+      if (p && p.then) p.then(() => { if (!this._wants(k)) d.el.pause(); }).catch(() => { d.primed = false; });
+      if (!wanted) d.el.muted = true;
+    }
+  }
+  _wants(k) { return MUSIC_LEVEL[this.level.music] > 0 && !document.hidden && (k === 'fight' ? this.scene === 'fight' : this.scene === 'title' || this.scene === 'pause'); }
+
+  setScene(scene) { this.scene = scene; this._music(); }
+
+  _music() {
+    if (!this.ctx || !this.deck) return;
+    const t = this.ctx.currentTime, vol = MUSIC_LEVEL[this.level.music];
+    this.bus.music.gain.setTargetAtTime(vol * (this.radio.cur ? 0.6 : 1), t, 0.25);
+    for (const k of ['fight', 'calm']) {
+      const d = this.deck[k], on = this._wants(k);
+      d.gain.gain.cancelScheduledValues(t);
+      clearTimeout(d.timer);
+      if (on && this._cue(d, k)) { d.el.muted = false; d.el.play().catch(() => {}); }
+      d.gain.gain.setTargetAtTime(on ? d.level : 0, t, on ? 0.5 : 0.3);
+      if (!on) d.timer = setTimeout(() => { if (!this._wants(k)) d.el.pause(); }, 1400);       // once it has faded; it keeps its place
+    }
+  }
+
+  _visible() {
+    if (!this.ctx) return;
+    if (document.hidden) { for (const k of ['fight', 'calm']) this.deck[k].el.pause(); this.ctx.suspend().catch(() => {}); }
+    else { this.ctx.resume().catch(() => {}); this._music(); }
+  }
+
+  // ---------------------------------------------------------------- settings
+  setMusic(v) { this.level.music = v; this.store?.set('music', String(v)); this._music(); }
+  setEffects(v) { this.level.effects = v; this.store?.set('effects', v ? '1' : '0'); if (this.ctx) this.effects.gain.setTargetAtTime(v ? 1 : 0, this.ctx.currentTime, 0.05); }
+  setVoices(v) {
+    this.level.voices = v; this.store?.set('voices', v ? '1' : '0');
+    if (!this.ctx) return;
+    this.bus.voice.gain.setTargetAtTime(v ? 1 : 0, this.ctx.currentTime, 0.05);
+    if (!v) { this._cut(this.radio); this._cut(this.cockpit); this.radio.queue.length = 0; this.cockpit.queue.length = 0; }
+  }
+
+  setPaused(v) {
+    this.paused = v;
+    if (!this.ctx) return;
+    this.live.gain.setTargetAtTime(v ? 0 : 1, this.ctx.currentTime, 0.05);
+    if (v) { this._cut(this.radio); this._cut(this.cockpit); this.radio.queue.length = 0; this.cockpit.queue.length = 0; this._gunStop(); }
+    this.setScene(v ? 'pause' : 'fight');
+  }
+
+  // ---------------------------------------------------------------- loading
+  async _load() {
+    const names = Object.values(SFX).flatMap(s => s.files);
+    await Promise.all(names.map(async f => {
+      try {
+        const r = await fetch(`${BASE}sfx/${f}.mp3`);
+        if (r.ok) this.buffers.set(f, await this._decode(await r.arrayBuffer()));
+      } catch (e) { /* that effect stays silent */ }
+    }));
+    this.state = 'ready';
+    // the radio lines come down in the background, a few at a time
+    const files = Object.values(VOICE).flatMap(g => g.lines.flatMap(l => l.slice(1)));
+    let i = 0;
+    const worker = async () => {
+      while (i < files.length) {
+        const f = files[i++];
+        if (this.bytes.has(f)) continue;
+        try { const r = await fetch(`${BASE}voice/${f}.mp3`); if (r.ok) this.bytes.set(f, await r.arrayBuffer()); } catch (e) { /* fetched again when it is needed */ }
+      }
+    };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    this.voicesReady = true;
+  }
+
+  // ---------------------------------------------------------------- what happened in the fight
+  event(name, a, b) {
+    if (!this.ctx) return;
+    switch (name) {
+      case 'launch':                    // a: the missile
+        if (a.mine) this.play('launch', { gain: 1 });
+        else {
+          this.play('launch', { pos: a.pos, gain: 0.9, ref: 900 });
+          this.say('bMissile', { pri: 6, every: 2.5, ttl: 1.5 });
+          if (!this.say('warn', { pri: 8, every: 7, ttl: 1.5, wait: 0.15 })) this.say('eFox', { pri: 2, every: 6, chance: 0.6, ttl: 1.2 });
+        }
+        break;
+      case 'explode': this.boom(a, b); break;                                   // a: where, b: how big
+      case 'gunhit':
+        if ((this.cool.gunhit ?? 0) <= this.clock) { this.cool.gunhit = this.clock + 0.1; this.play('hits', { pos: a, gain: 0.9, ref: 600 }); }
+        break;
+      case 'flare':                     // a: flares left
+        this.play('flare', { gain: 1 });
+        if (a === 0) this.say('bFlares', { pri: 3, every: 8, wait: 0.7, ttl: 3 });
+        break;
+      case 'enemyFlare': this.play('flare', { pos: a, gain: 0.7, ref: 350 }); break;
+      case 'hit':                       // a: the player's damage after the hit
+        this.play('hit', { gain: 1 });
+        if (a >= 100) {
+          this._flameout();
+          this.say('down', { pri: 9, every: 1, wait: 0.5, ttl: 4 });
+          this.say('eKill', { pri: 2, wait: 2.8, ttl: 5, chance: 0.7, every: 3 });
+        } else {
+          this.say('hit', { pri: 7, every: 4, wait: 0.3, ttl: 2 });
+          if (a >= 66) { this.say('bDamage', { pri: 5, every: 10, wait: 0.9, ttl: 3 }); this.say('critical', { pri: 6, every: 20, wait: 2.6, ttl: 5 }); }
+        }
+        break;
+      case 'kill':                      // a: jets left, b: 'gun' or 'missile'
+        this.say('eDown', { pri: 3, every: 5, chance: 0.45, ttl: 1.2 });
+        if (!(b === 'gun' && this.say('gunkill', { pri: 5, every: 9, wait: 0.9, ttl: 3.5 }))) this.say('kill', { pri: 5, every: 1.5, wait: 0.9, ttl: 3.5 });
+        if (a === 1) this.say('last', { pri: 3, every: 30, wait: 3.2, ttl: 6 });
+        else if (a >= 3) this.say('eTaunt', { pri: 1, every: 40, chance: 0.2, wait: 4, ttl: 6 });
+        break;
+      case 'clear': this.say('clear', { pri: 5, every: 5, wait: 1.6, ttl: 5 }); break;
+      case 'wave':                      // a: wave number
+        this.say(a === 1 ? 'start' : 'wave', { pri: 6, every: 3, ttl: 6 });
+        this.say('eEngage', { pri: 2, every: 20, chance: 0.8, wait: 5, ttl: 7 });
+        break;
+      case 'miss': this.say('miss', { pri: 2, every: 6, chance: 0.7, ttl: 2 }); break;
+      case 'evaded': if (!this.say('evade', { pri: 4, every: 5, ttl: 2.5 })) this.say('eFast', { pri: 2, every: 12, chance: 0.6, ttl: 3 }); break;
+      case 'enemyHit': this.say('eHit', { pri: 3, every: 6, chance: 0.7, ttl: 1.5 }); break;
+      case 'enemyEvade': this.say('eLock', { pri: 2, every: 10, chance: 0.6, ttl: 1.5 }); break;
+      case 'respawn': this.say('back', { pri: 5, every: 3, ttl: 4 }); break;
+    }
+  }
+
+  _gunStop() {
+    const g = this.gun;
+    if (g.voice) { g.voice.gain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.025); try { g.voice.src.stop(this.ctx.currentTime + 0.15); } catch (e) { /* ended already */ } g.voice = null; }
+    g.next = 0;
+  }
+
+  // ---------------------------------------------------------------- every frame
+  // s: { flight, combat, camera, view, started, input }
+  update(dt, s) {
+    const c = this.ctx;
+    if (!c || c.state !== 'running') return;
+    if (this.paused) return;
+    this.clock += dt;
+    const f = s.flight, cb = s.combat, dead = s.started && cb.player.dead;
+    s.dead = dead;
+    const m = s.camera.matrixWorld.elements;
+    this.ear.x = m[12]; this.ear.y = m[13]; this.ear.z = m[14]; this.ear.rx = m[0]; this.ear.ry = m[1]; this.ear.rz = m[2];
+    if (this.clock >= this.engineAt) { this.engineAt = this.clock + 0.05; this._engineUpdate(s); }
+    const ducking = !!this.radio.cur;
+    if (ducking !== this.ducked) { this.ducked = ducking; this._music(); this.bus.engine.gain.setTargetAtTime(ducking ? ENGINE * 0.7 : ENGINE, c.currentTime, 0.15); }
+    this._channel(this.radio); this._channel(this.cockpit);
+    if (!s.started) return;
+
+    // the afterburner lighting
+    if (f.boost > 0.5 && this.prevBoost <= 0.5 && !dead && (this.cool.burner ?? 0) <= this.clock) { this.cool.burner = this.clock + 2; this.play('burner', { gain: 0.9 }); }
+    this.prevBoost = f.boost;
+
+    // the gun: a burst that repeats for as long as rounds are going out
+    const firing = !dead && cb.gunT != null && cb.now - cb.gunT < 0.09;
+    if (firing) { if (this.clock >= this.gun.next) { this.gun.voice = this.play('gun', { gain: 1, vary: 0.03 }); this.gun.next = this.clock + 0.72; } }
+    else if (this.gun.next) this._gunStop();
+
+    // lock-on: beeps that close up as the lock builds, then a steady quick pip
+    const T = this.tone;
+    if (cb.target && !dead && cb.lock > 0.02) {
+      T.lock -= dt;
+      if (cb.locked) {
+        if (!T.wasLocked) { this.beep(1320, 0.07, 0.2); this.beep(1760, 0.12, 0.2, 'sine', 0.08); T.lock = 0.32; this._note('tone', 'locked'); }
+        else if (T.lock <= 0) { this.beep(1760, 0.035, 0.075); T.lock = 0.16; }
+      } else if (T.lock <= 0) { this.beep(1100, 0.05, 0.12); T.lock = lerp(0.36, 0.1, cb.lock); this._note('tone', 'locking'); }
+    } else T.lock = 0;
+    T.wasLocked = cb.locked;
+
+    // missile warning: a two-tone alarm, quicker as it closes
+    let near = 1e9;
+    for (const ms of cb.missiles) {
+      if (!ms.alive || ms.mine) continue;
+      const d = Math.hypot(ms.pos.x - f.pos.x, ms.pos.y - f.pos.y, ms.pos.z - f.pos.z);
+      if (ms.target && ms.target.isPlayer) near = Math.min(near, d);
+      if (d < 170 && !(ms.heardAt > this.clock)) { ms.heardAt = this.clock + 4; this.play('pass', { pos: ms.pos, gain: 1.1, ref: 400 }); }    // one going by close
+    }
+    if (near < 1e9 && !dead) {
+      T.warn -= dt;
+      if (T.warn <= 0) { T.flip = !T.flip; const every = clamp(near / 6000, 0.09, 0.3); this.beep(T.flip ? 980 : 740, every * 0.8, 0.13, 'square'); T.warn = every; this._note('tone', 'missile'); }
+      if (near < 900) this.say('bMissile', { pri: 6, every: 2.5, ttl: 1 });
+    } else T.warn = 0;
+
+    // stall: a horn, the cockpit voice, and a word from the controller
+    if (f.stalled && !dead) {
+      T.stall -= dt;
+      if (T.stall <= 0) { this.beep(330, 0.16, 0.2, 'sawtooth'); T.stall = 0.3; this._note('tone', 'stall'); }
+      this.say('bStall', { pri: 6, every: 2.6, ttl: 1 });
+      this.say('slow', { pri: 2, every: 25, wait: 1.5, ttl: 4 });
+    } else T.stall = 0;
+    if (f.highG > 0.5 && !this.wasHighG) this.say('bOverG', { pri: 3, every: 12, ttl: 1.5 });
+    this.wasHighG = f.highG > 0.5;
+
+    // the sea coming up
+    if (!dead) {
+      const sink = -f.forward.y * f.speed;
+      if (sink > 5 && f.pos.y < 900 && (f.pos.y - 40) / sink < 3.2) this.say('bPullUp', { pri: 7, every: 2.2, ttl: 1 });
+      else if (f.pos.y < 110) this.say('bAltitude', { pri: 4, every: 6, ttl: 1.5 });
+    }
+
+    // other jets: one flashing past close, one sitting behind
+    let behind = false;
+    for (const e of cb.enemies) {
+      if (!e.alive) continue;
+      const dx = e.pos.x - f.pos.x, dy = e.pos.y - f.pos.y, dz = e.pos.z - f.pos.z, d = Math.hypot(dx, dy, dz) || 1;
+      // (closing fast: a head-on or crossing pass, not a jet being followed)
+      if (d < 380 && (e.heardD ?? d) - d > 130 * dt && !(e.heardAt > this.clock)) { e.heardAt = this.clock + 5; this.play('flyby', { pos: e.pos, gain: 1.2, ref: 500 }); }
+      e.heardD = d;
+      const ahead = (dx * f.forward.x + dy * f.forward.y + dz * f.forward.z) / d, onMe = -(dx * e.fwd.x + dy * e.fwd.y + dz * e.fwd.z) / d;
+      if (d < 1400 && ahead < -0.5 && onMe > 0.94) behind = true;
+    }
+    this.sixT = behind && !dead ? this.sixT + dt : 0;
+    if (this.sixT > 1.2) { this.sixT = 0; this.say('six', { pri: 6, every: 16, ttl: 2 }); }
+    this.cloudT = cb.targetHidden && !dead ? this.cloudT + dt : 0;
+    if (this.cloudT > 1.5) { this.cloudT = 0; this.say('cloud', { pri: 2, every: 30, ttl: 3 }); }
+  }
+}

@@ -4,7 +4,9 @@
   "type": "module",
   "description": "An arcade air-combat game for phones, in the style of Ace Combat 7.",
   "scripts": {
-    "test": "node tools/flighttest.mjs"
+    "test": "node tools/flighttest.mjs",
+    "test:sound": "node tools/soundtest.mjs",
+    "test:app": "node tools/apptest.mjs"
   },
   "devDependencies": {
     "puppeteer-core": "26.0.0",

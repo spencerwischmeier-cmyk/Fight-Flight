@@ -1,4 +1,4 @@
-// Sunset flight test: start-up, the frame loop, and the page's buttons and readouts.
+// Fight Flight: start-up, the frame loop, and the page's buttons and readouts.
 import * as THREE from 'three';
 import { Atmosphere } from './atmosphere.js';
 import { World } from './world.js';
@@ -8,6 +8,9 @@ import { Controls } from './controls.js';
 import { Jet } from './jet.js';
 import { Combat, MSL, EMSL, PLAYER_TARGET } from './combat.js';
 import { Hud } from './hud.js';
+import { Sound } from './audio.js';
+import { Shell } from './shell.js';
+import { SFX, VOICE, MUSIC } from './sounds.js';
 
 const params = new URLSearchParams(location.search);
 const num = (k, d) => (params.has(k) ? parseFloat(params.get(k)) : d);
@@ -21,8 +24,13 @@ const store = {
   set(k, v) { try { localStorage.setItem('sft-' + k, v); } catch (e) { /* private mode */ } },
 };
 
+// Sound may only start from a tap, a click or a key press, so the first of any of those wakes it.
+const sound = new Sound({ store });
+for (const type of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(type, () => sound.unlock(), { capture: true, passive: true });
+const shell = new Shell({ onChange: () => appButtons() });
+
 const ui = {
-  status: $('status'), start: $('start'), fly: $('fly'), menu: $('menu'),
+  status: $('status'), start: $('start'), fly: $('fly'), menu: $('menu'), radio: $('radio'),
   spd: $('spd'), alt: $('alt'), hdg: $('hdg'), fps: $('fps'), stat: $('stat'), toast: $('toast'), flash: $('flash'), missile: $('missile'),
   msl: $('s-msl'), flr: $('s-flr'), dmg: $('s-dmg'), kills: $('s-kills'), rails: [$('rail0'), $('rail1')],
 };
@@ -118,6 +126,7 @@ function lookAt(input) {
 }
 
 let last = 0, hudClock = 0;
+const heard = { flight: null, combat: null, camera, view: '', started: false, input: null, dead: false };      // what the sound needs to know each frame
 const still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false, targetHold: false, lookX: 0, lookY: 0, lookActive: false, lookDX: 0, lookDY: 0 };
 const idle = { ...still };
 function tick(now) {
@@ -139,6 +148,8 @@ function tick(now) {
     if (started) combat.update(dt, input, simTime);
     if (flight.stalled) rig.hit(0.006); else if (flight.highG > 0.5) rig.hit(0.0035);      // buffet
     if (rig.mode === 'cockpit') jet.cockpit.update(flight, combat);                          // the panel's screens
+    heard.flight = flight; heard.combat = combat; heard.view = rig.mode; heard.started = started; heard.input = started ? input : idle;
+    sound.update(dt, heard);
     simTime += dt;
   }
   rig.update(paused ? 0.0001 : dt, flight, started ? input : idle, world.width / world.height, started ? lookAt(input) : null);
@@ -158,6 +169,8 @@ function toast(text, kind = 'info') {
 function setPaused(v) {
   paused = v; perf.settle = 2;
   ui.menu.hidden = !v;
+  sound.setPaused(v);
+  if (v) appButtons();
   if (v) $('resume').focus({ preventScroll: true });
 }
 function begin() {
@@ -167,15 +180,21 @@ function begin() {
   document.body.classList.add('flying');
   rig.mode = CAMERA_MODES.includes(store.get('view', 'chase')) ? store.get('view', 'chase') : 'chase';     // the view used last time
   world.reset = true;
+  sound.setScene('fight');
+  shell.keepAwake(true);
+  if (shell.wantsFullscreenOnStart) shell.enterFullscreen();
+  // started from a controller, with no tap yet: the browser will not let sound begin until there is one
+  setTimeout(() => { if (sound.locked && sound.state !== 'none') toast('Tap the screen for sound'); }, 1500);
 }
 function nextCamera() {
   if (!started) return;
   rig.next();
+  sound.click();
   world.reset = true;          // a camera cut: start the cloud picture afresh
   store.set('view', rig.mode);
   toast({ chase: 'Chase view', close: 'Close view', cockpit: 'Cockpit view', nose: 'Nose view', orbit: 'Circling view' }[rig.mode]);
 }
-function toggleHud() { hudOn = !hudOn; document.body.classList.toggle('clean', !hudOn); }
+function toggleHud() { hudOn = !hudOn; document.body.classList.toggle('clean', !hudOn); sound.click(); }
 const pressed = (attr, on) => { for (const b of document.querySelectorAll(`[data-${attr}]`)) b.setAttribute('aria-pressed', String(on(b.dataset[attr]))); };
 function setQuality(q) {
   quality = q; store.set('quality', q); scale = 1;
@@ -186,6 +205,18 @@ function setQuality(q) {
 function setAssist(v) { flight.assist = v; store.set('assist', v ? '1' : '0'); pressed('assist', x => (x === '1') === v); }
 function setInvert(v) { flight.invert = v; store.set('invert', v ? '1' : '0'); pressed('invert', x => (x === '1') === v); }
 function setEnemies(v) { combat.setEnabled(v); store.set('enemies', v ? '1' : '0'); pressed('enemies', x => (x === '1') === v); }
+function setMusic(v) { sound.setMusic(v); pressed('music', x => +x === v); }
+function setEffects(v) { sound.setEffects(v); pressed('effects', x => (x === '1') === v); }
+function setVoices(v) { sound.setVoices(v); pressed('voices', x => (x === '1') === v); }
+
+// The Install and Full screen buttons show only where they can do something.
+function appButtons() {
+  const way = shell.installWay;
+  $('install').hidden = !way; $('install2').hidden = !way;
+  const fs = $('fullscreen');
+  fs.hidden = !shell.canFullscreen;
+  fs.textContent = shell.fullscreenElement ? 'Leave full screen' : 'Full screen';
+}
 
 async function boot() {
   ui.status.textContent = 'Painting the sky…';
@@ -207,6 +238,12 @@ async function boot() {
   combat.onHit = () => {
     rig.hit(0.03);
     ui.flash.classList.remove('show'); void ui.flash.offsetWidth; ui.flash.classList.add('show');
+  };
+  combat.onEvent = (name, a, b) => sound.event(name, a, b);
+  sound.onSubtitle = (who, name, words) => {          // the radio's words, on screen while they are spoken
+    const r = ui.radio;
+    r.hidden = !who;
+    if (who) { r.dataset.who = who; r.firstChild.textContent = name; r.lastChild.textContent = words; }
   };
   hud = new Hud($('hudc'));
   rig = new CameraRig(camera);
@@ -237,18 +274,21 @@ async function boot() {
   for (const b of document.querySelectorAll('[data-assist]')) b.addEventListener('click', () => setAssist(b.dataset.assist === '1'));
   for (const b of document.querySelectorAll('[data-invert]')) b.addEventListener('click', () => setInvert(b.dataset.invert === '1'));
   for (const b of document.querySelectorAll('[data-enemies]')) b.addEventListener('click', () => setEnemies(b.dataset.enemies === '1'));
-  const fs = $('fullscreen');
-  if (document.fullscreenEnabled) {
-    fs.hidden = false;
-    fs.addEventListener('click', () => {
-      const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
-      p?.catch?.(() => { fs.textContent = 'Full screen is not available here'; });
-    });
-  }
+  for (const b of document.querySelectorAll('[data-music]')) b.addEventListener('click', () => setMusic(+b.dataset.music));
+  for (const b of document.querySelectorAll('[data-effects]')) b.addEventListener('click', () => setEffects(b.dataset.effects === '1'));
+  for (const b of document.querySelectorAll('[data-voices]')) b.addEventListener('click', () => setVoices(b.dataset.voices === '1'));
+  ui.menu.addEventListener('click', e => { if (e.target.closest('button')) sound.click(); });
+  $('fullscreen').addEventListener('click', () => shell.toggleFullscreen());
+  const steps = () => { $('howto').hidden = false; };
+  $('install').addEventListener('click', () => shell.install(steps));
+  $('install2').addEventListener('click', () => shell.install(steps));
+  $('howto-ok').addEventListener('click', () => { $('howto').hidden = true; });
+  appButtons();
   setQuality(quality);
   setAssist(store.get('assist', '1') === '1');
   setInvert(store.get('invert', '0') === '1');
   setEnemies(params.get('enemies') !== '0' && store.get('enemies', '1') === '1');
+  setMusic(sound.level.music); setEffects(sound.level.effects); setVoices(sound.level.voices);
 
   if (STILL) { installTestHook(); return; }
 
@@ -262,7 +302,14 @@ async function boot() {
   ui.status.hidden = true;
   ui.start.hidden = false;
   document.body.classList.add('ready');
-  window.__game = { flight, combat, rig, world, jet, begin };  // for poking at from the console
+  sound.setScene('title');
+  window.__game = { flight, combat, rig, world, jet, begin, sound, shell };  // for poking at from the console
+  // keep a copy of the game on the device, sounds and all, so it starts with no signal
+  if (!params.has('nosw')) {
+    const clips = Object.values(SFX).flatMap(x => x.files.map(f => `audio/sfx/${f}.mp3`))
+      .concat(Object.values(VOICE).flatMap(g => g.lines.flatMap(l => l.slice(1).map(f => `audio/voice/${f}.mp3`))), [...MUSIC.title, ...MUSIC.fight].map(m => `audio/music/${m[0]}.mp3`));
+    shell.saveForOffline(['manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', ...clips]);
+  }
   last = performance.now();
   requestAnimationFrame(tick);
 }
@@ -272,7 +319,7 @@ function installTestHook() {
   ui.status.hidden = true;
   const local = (x, y, z) => new THREE.Vector3(x, y, -z).applyQuaternion(flight.quat).add(flight.pos);   // right, up, ahead
   window.__flight = {
-    atmo, world, post, camera, renderer, flight, rig, controls, combat,
+    atmo, world, post, camera, renderer, flight, rig, controls, combat, sound,
     still(o = {}) {
       const s = performance.now();
       document.body.classList.toggle('ready', !!o.ui);

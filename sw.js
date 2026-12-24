@@ -1,0 +1,81 @@
+// Fight Flight's service worker: keeps a copy of the game on the device, so it opens quickly and plays with no signal.
+//
+// The game's own pages and code are fetched fresh whenever there is a connection (so an update shows up straight
+// away) and come from the saved copy when there is not. Sound, icons, fonts and the 3D library change rarely, so
+// those come from the saved copy first.
+const VERSION = 'ff-1';                // change this when sound files or icons are replaced, so the old copies are dropped
+const CODE = `${VERSION}-code`, KEPT = `${VERSION}-kept`;
+const here = new URL('./', self.location).href;
+
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  for (const name of await caches.keys()) if (!name.startsWith(VERSION + '-')) await caches.delete(name);
+  await self.clients.claim();
+})()));
+
+const mine = url => url.startsWith(here);
+const rarelyChanges = url => !mine(url) || /\/(audio|icons)\//.test(url.slice(here.length - 1));
+
+async function keep(url) {
+  const cache = await caches.open(rarelyChanges(url) ? KEPT : CODE);
+  if (await cache.match(url)) return;          // code is refreshed as it is fetched; see below
+  let res;
+  try { res = await fetch(url, { mode: mine(url) ? 'same-origin' : 'cors', credentials: 'omit' }); }
+  catch (e) { if (mine(url)) throw e; res = await fetch(url, { mode: 'no-cors', credentials: 'omit' }); }      // a style sheet from another site
+  if (res.ok || res.type === 'opaque') await cache.put(url, res);
+}
+
+// The page lists everything it uses once it is up; fetch and keep whatever is not saved yet.
+self.addEventListener('message', e => {
+  if (e.data?.type !== 'keep') return;
+  e.waitUntil((async () => {
+    let kept = 0, failed = 0;
+    const list = [...new Set(e.data.urls)].filter(u => /^https?:/.test(u));
+    let i = 0;
+    const worker = async () => { while (i < list.length) { const u = list[i++]; try { await keep(u); kept++; } catch (err) { failed++; } } };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    e.source?.postMessage({ type: 'kept', kept, failed });
+  })());
+});
+
+// Music plays from an audio element, which asks for the file a slice at a time. Cut the slice from the saved copy.
+async function slice(request, saved) {
+  const m = /bytes=(\d*)-(\d*)/.exec(request.headers.get('range') || '');
+  const body = await saved.arrayBuffer(), size = body.byteLength;
+  if (!m) return new Response(body, { status: 200, headers: saved.headers });
+  let start = m[1] === '' ? Math.max(0, size - Number(m[2])) : Number(m[1]);
+  let end = m[1] === '' || m[2] === '' ? size - 1 : Math.min(Number(m[2]), size - 1);
+  if (start >= size || start > end) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
+  return new Response(body.slice(start, end + 1), {
+    status: 206, statusText: 'Partial Content',
+    headers: { 'Content-Type': saved.headers.get('Content-Type') || 'audio/mpeg', 'Content-Range': `bytes ${start}-${end}/${size}`, 'Content-Length': String(end - start + 1), 'Accept-Ranges': 'bytes' },
+  });
+}
+
+self.addEventListener('fetch', e => {
+  const req = e.request, url = req.url.split('#')[0];
+  if (req.method !== 'GET' || !/^https?:/.test(url)) return;
+  if (rarelyChanges(url)) {
+    e.respondWith((async () => {
+      const cache = await caches.open(KEPT), saved = await cache.match(url);
+      if (saved) return req.headers.has('range') ? slice(req, saved) : saved;
+      if (req.headers.has('range')) { e.waitUntil(keep(url).catch(() => {})); return fetch(req); }      // pass the slice through; save the whole file on the side
+      const res = await fetch(req);
+      if (res.ok || res.type === 'opaque') e.waitUntil(cache.put(url, res.clone()).catch(() => {}));
+      return res;
+    })());
+    return;
+  }
+  e.respondWith((async () => {
+    const cache = await caches.open(CODE);
+    try {
+      const res = await fetch(req);
+      if (res.ok) e.waitUntil(cache.put(req.mode === 'navigate' ? here : url, res.clone()).catch(() => {}));
+      return res;
+    } catch (err) {
+      const saved = await cache.match(req.mode === 'navigate' ? here : url) ?? await cache.match(url, { ignoreSearch: true });
+      if (saved) return saved;
+      throw err;
+    }
+  })());
+});

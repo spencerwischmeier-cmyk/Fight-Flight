@@ -5,7 +5,7 @@ import fs from 'fs';
 import path from 'path';
 fs.mkdirSync('shots', { recursive: true });      // screenshots land here
 const root = path.resolve(import.meta.dirname, '..'), threeDir = path.resolve(import.meta.dirname, '../node_modules/three/build');
-const mime = { '.html': 'text/html', '.js': 'text/javascript' };
+const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => {
   let f = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname));
   fs.readFile(f, (err, data) => { if (err) { res.writeHead(404); res.end('nf'); return; } res.writeHead(200, { 'content-type': mime[path.extname(f)] ?? 'application/octet-stream' }); res.end(data); });
@@ -27,7 +27,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const tapEl = async sel => { const b = await (await page.$(sel)).boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await sleep(350); };
 const check = (name, ok, extra = '') => console.log(ok ? 'PASS' : 'FAIL', name, extra);
 const mode = () => page.evaluate(() => window.__game.rig.mode);
-const url = `http://localhost:${server.address().port}/index.html?q=smooth`;
+const url = `http://localhost:${server.address().port}/index.html?nosw=1&q=smooth`;
 await page.goto(url, { waitUntil: 'load' });
 await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 240000 });
 await sleep(400); await tapEl('#fly'); await sleep(500);
