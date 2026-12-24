@@ -135,6 +135,7 @@ export function install() {
     if (game.started || progress.owns('jet', a.id) || !progress.tryOut(a.id)) return false;
     game.begin?.();
     if (!game.started) { progress.tryOut(null); return false; }      // (the flight did not start: hand it straight back)
+    if (VOICE.tryJet) game.sound?.say?.('tryJet', { every: 60 });    // (a line asked for, used once it is recorded)
     return true;
   }
   function handBack() {

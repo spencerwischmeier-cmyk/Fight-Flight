@@ -142,10 +142,10 @@ Assumed: flying pays about **200 credits a minute**, 12,000 an hour (`PACE` in a
 fighters and its bonus every three minutes of free flight, or a mission of six to eight minutes worth 1,500 to
 2,500. Against that:
 - the cheapest aircraft (CJ-3 Pennant, 2,500) is 12.5 minutes of flying, 17 at three quarters of that pay; a new
-  pilot's first mission won with the lowest rank (1,980 with its first-win bonus) and one wave buy it;
+  pilot's first mission won with the lowest rank (2,080 with its first-win bonus) and one wave (550) buy it;
 - no aircraft costs more than an hour of flying (the dearest is 12,000), and each costs more than the one before;
 - the eight to buy cost 62,000; the whole shop (aircraft, 29,000 of upgrades, 9,500 of paint, 5,000 of weapons) is
-  105,500, less 3,000 of first-win bonuses: about 8.6 hours. A pilot who buys everything as they go gets a new
+  105,500, less 3,000 of first-win bonuses: about 8.5 hours. A pilot who buys everything as they go gets a new
   aircraft about every 64 minutes; one who buys only aircraft, every 39.
 `progresstest` holds the prices to these sums, so a change of price or pay that breaks the pace fails there.
 

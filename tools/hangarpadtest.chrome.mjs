@@ -36,7 +36,8 @@ async function newPage(w, h) {
 // ---- the real page: controller, keys, a flight, a restart
 {
   const page = await newPage(844, 390);
-  const tap = async sel => { const b = await (await page.$(sel)).boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await sleep(350); };
+  // (a row of the list of aircraft may be scrolled out of sight: bring it into the list's window before the finger goes down)
+  const tap = async sel => { if (sel.includes('data-jet=')) await page.$eval(sel, e => e.scrollIntoView({ block: 'nearest' })); const b = await (await page.$(sel)).boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await sleep(350); };
   const state = () => page.evaluate(() => {
     const g = window.__game, p = g.progress;
     return { open: !document.getElementById('hangar').hidden, start: !document.getElementById('start').hidden, flying: document.body.classList.contains('flying'), worn: g.jet.paintId, chosen: p.selected.paint,
