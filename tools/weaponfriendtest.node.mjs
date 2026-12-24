@@ -107,9 +107,19 @@ function fight(model) {
   const [w] = c.spawnFriends(1, { bearing: 0, distance: 1300, hold: 999 });
   const [e] = c.spawn(1, { kind: 'fighter', bearing: 0, distance: 4200, hold: 0.5 });
   e.cooldown = 1;          // (ready to fire as soon as it is placed: the dice are not asked how long it waits)
+  // (round 7: who it goes for is shared out by weights and the dice, so the share is counted first, and then the
+  // dice are taken out of it: it is held on the friend to see that it fires at what it has chosen)
+  let took = 0;
+  for (let i = 0; i < 400; i++) if (c._prey(e, e.pos.distanceTo(c.player.pos)) === w) took++;
+  check('an enemy jet shares its attention: a friend nearer to it and in front of it is taken some of the time, not always', took > 60 && took < 300, `${took} of 400`);
+  w.pos.copy(e.pos).addScaledVector(e.fwd, -6000);          // the same friend far behind the enemy's tail
+  let far = 0;
+  for (let i = 0; i < 400; i++) if (c._prey(e, e.pos.distanceTo(c.player.pos)) === w) far++;
+  check('one far behind it is taken much less often', far < took * 0.6, `${far} of 400 against ${took}`);
+  w.pos.copy(c.player.pos).addScaledVector(c.player.fwd, 1300);
   let after = 0, prey = false;
-  F.step(12, () => { after = Math.max(after, c._after(w)); prey ||= e.prey === w; });
-  check('an enemy jet takes a nearer friend for its target and fires at it', prey && after >= 1 && c.inbound === 0 && F.count('launch') === 0, `${after} after the friend, ${c.inbound} after the player`);
+  F.step(12, () => { e.prey = w; e.preyT = 9; after = Math.max(after, c._after(w)); prey ||= e.prey === w; });
+  check('an enemy jet that takes a friend for its target fires at it, and not at the player', prey && after >= 1 && c.inbound === 0 && F.count('launch') === 0, `${after} after the friend, ${c.inbound} after the player`);
   for (const m of c.missiles) if (m.alive) c._end(m);
   w.hp = w.maxHp;
   const dmg = c.player.damage, hits = F.count('friend:hit');

@@ -14,6 +14,18 @@ const patch = `(() => { if (window.__patched) return; window.__patched = true;
     // and the aircraft flown (frame: { id, gun, ... }) for the gun's pictures
     (S.friends || []).forEach(d => { const w = c.spawnFriends(1, { aircraft: d[0], hold: 999 })[0]; if (!w) return; w.wingX = d[1]; w.wingZ = -d[3]; w.pos.set(d[1], d[2], -d[3]).applyQuaternion(f.quat).add(f.pos); w.fwd.copy(f.forward); w.vel.copy(w.fwd).multiplyScalar(w.speed); if (d[4]) w.hp = w.maxHp * d[4]; });
     if (S.frame !== undefined) c.setUpgrades(null, S.frame);
+    // round 7: friends making a run, each [aircraft, right, up, ahead, heading, after ('ships' unless said), seconds
+    // before its first missile (0.3 unless said)], put down as the staged jets are (S.runs);
+    // the ships' guns left to the friends, as when the player is out of reach (S.shield); an order given and the
+    // touch button for it shown (S.order: 'attack' | 'cover')
+    const UPV = window.THREE_UP || (window.THREE_UP = f.up.clone().set(0, 1, 0));
+    (S.runs || []).forEach(d => { const w = c.spawnFriends(1, { aircraft: d[0], hold: 0, after: d[5] || 'ships' })[0]; if (!w) return; w.cooldown = d[6] ?? 0.3;
+      w.pos.copy(f.pos).addScaledVector(f.right, d[1]).addScaledVector(f.up, d[2]).addScaledVector(f.forward, d[3] + (S.lead || 0) * f.speed);
+      w.fwd.copy(f.forward).applyAxisAngle(UPV, (d[4] || 0) * Math.PI / 180); w.vel.copy(w.fwd).multiplyScalar(w.speed); });
+    if (!c.__fight) { c.__fight = c._fight.bind(c); c._fight = (e, dt, dist, toP) => { const P = c.player, was = P.invuln; if ((window.__st || {}).shield) P.invuln = 1; c.__fight(e, dt, dist, toP); P.invuln = was; }; }
+    const ob = document.getElementById('order');
+    if (ob) ob.hidden = !S.order;
+    if (S.order) c.order(S.order);
     // jets of any kind, each [kind, right, up, ahead, heading, { hp: share of armour, burn, bank, pull, fall, spin, launch }]
     (S.jets || []).forEach(j => {
       const [e] = c.spawn(1, { kind: j[0], hold: 999 }), o = j[5] || {}, T = window.THREE_UP || (window.THREE_UP = f.up.clone().set(0, 1, 0));
@@ -30,8 +42,8 @@ const patch = `(() => { if (window.__patched) return; window.__patched = true;
       c._enemy = (e, dt) => { enemy(e, dt); const o = e.stage; if (!o || !e.alive) return; if (o.burn != null) e.burn = o.burn; if (o.pull != null) e.pull = o.pull; }; }
     const at = (r, a) => ({ x: f.pos.x + f.right.x * r + f.forward.x * a, z: f.pos.z + f.right.z * r + f.forward.z * a });
     const hd = Math.atan2(-f.forward.x, -f.forward.z) * 180 / Math.PI;
-    const ships = c.spawnShips((S.ships || []).map(s => ({ kind: s[0], ...at(s[1], s[2]), heading: hd + (s[3] || 0) })));
-    if (S.fire && ships[0]) { ships[0].timer = 1.4; ships[0].flakT = 9; }
+    const ships = c.spawnShips((S.ships || []).map(s => ({ kind: s[0], ...at(s[1], s[2] + (S.lead || 0) * f.speed), heading: hd + (s[3] || 0) })));
+    if (S.fire && ships[0]) { ships[0].timer = S.fire === true ? 1.4 : S.fire; ships[0].flakT = 9; }
     (S.flak || []).forEach((b, i) => { const p = at(b[0], b[2]); c.flak[i].t = b[3]; c.flak[i].hit = 0; c.flak[i].near = 1; c.flak[i].pos.set(p.x, f.pos.y + b[1], p.z); });
     if (S.sink != null && ships[S.sink]) { c._kill(ships[S.sink]); ships[S.sink].sink = S.sinkLeft; }
     if (S.sites) {
@@ -109,8 +121,24 @@ const r5 = [
   shot('r5-e-strike.png', { skip: 50, gun: true, eval: st({ jets: [J('heavy', 0, 0, 240, 0)] }) }),
   shot('r5-f-biggun-side.png', { skip: 150, gun: true, cam: 'orbit', orbit: 1.57, dist: 14, eval: st({ frame: { id: 'aj8', gun: 1.6 } }) }),
 ];
+// round 7 (`r7`): the order button and the order on the display, upright and on a small phone; a friend making its
+// run on an escort that fires back; a friend's gun firing (three frames: the flash is lit for half of each tenth
+// of a second); an escort's mounts turned to a friend, seen close from the side
+const low = [25600, 260, 38400], wing = { friends: [['sf26', 30, 4, 90]] }, big = { w: 1266, h: 585 };
+const r7 = [
+  { w: 390, h: 844, out: 'shots/r7-a-order-upright.png', pos: sky0, advance: true, skip: 20, ui: true, eval: patch + sky('noon') + st({ ...wing, order: 'cover' }) },
+  { w: 667, h: 375, out: 'shots/r7-b-order-small.png', pos: sky0, advance: true, skip: 20, ui: true, eval: st({ ...wing, order: 'cover' }) },
+];
+// (`r7b`: the second look. The friend comes in from ahead and to the right, fires from 1,400 m and is still in the
+// picture; the friend that fires its gun crosses the nose, so its muzzle is seen from the side; the escort lies
+// clear of the jet, low on the horizon, its mounts turned to a friend coming in from behind the camera's left.)
+const r7b = [
+  { ...big, out: 'shots/r7-c-run.png', pos: low, advance: true, skip: 130, eval: patch + sky('noon') + st({ lead: 130 / 60, shield: true, fire: 2.6, ships: [['escort', 250, 800, 100]], runs: [['sf26', 851, 250, 2178, 156.5]] }) },
+  ...[30, 32, 34].map((skip, i) => shot(`r7-d-flash-${i + 1}.png`, { skip, eval: st({ lead: 0.53, runs: [['sf26', 164, 3, 17, 70, 'jets', 99]], jets: [J('fighter', -118, 3, 120, 70)] }) })),
+  { ...big, out: 'shots/r7-e-mounts.png', pos: [25600, 40, 38400], advance: true, skip: 130, eval: st({ lead: 130 / 60, shield: true, fire: 2.6, ships: [['escort', 150, 420, 100]], runs: [['sf26', -904, 250, -1161, -33.7, 'ships', 99]] }) },
+];
 const pick = process.argv[2];
 // (`again`: the ones worth a second look: smoke from the side, the drop, a fall, a break-up, lights at night)
 const again = more.filter(s => /-(o|p|p2|q|r|n|v|w)-/.test(s.out));
 if (again[0]) again[0].eval = patch + sky('noon') + again[0].eval;
-console.log(JSON.stringify(pick === 'r5' ? r5 : pick === 'foes' ? foes : pick === 'more' ? more : pick === 'again' ? again : shots));
+console.log(JSON.stringify(pick === 'r7' ? r7 : pick === 'r7b' ? r7b : pick === 'r5' ? r5 : pick === 'foes' ? foes : pick === 'more' ? more : pick === 'again' ? again : shots));

@@ -206,7 +206,7 @@ if (!only) {
   }
   const F = id => fought[id], line = AIRFRAMES.map(a => `${a.id} ${F(a.id).hits} hits, ${F(a.id).missiles} msl, ${Object.values(F(a.id).sp).join('/')}, gun ${F(a.id).gun}`).join('; ');
   check('the fight takes every aircraft\'s numbers and marks them as fitted', AIRFRAMES.every(a => F(a.id).mark === a.id && F(a.id).missiles === a.missiles), line);
-  check('the first jet fights as it always has: three missile hits, 60 missiles, the standard specials, ten gun rounds a fighter', F('sf26').hits === 3 && F('sf26').missiles === 60 && Object.values(SPECIALS).every(W => F('sf26').sp[W.id] === W.carried) && F('sf26').gun === 10);
+  check('the first jet fights as it always has: three missile hits, 60 missiles, the standard specials, twelve gun rounds a fighter (18 a second now: the same armour off a second as ten at 15)', F('sf26').hits === 3 && F('sf26').missiles === 60 && Object.values(SPECIALS).every(W => F('sf26').sp[W.id] === W.carried) && F('sf26').gun === 12);
   check('armour is felt in hits: the attack jet takes two more missiles than the first jet, the two heavies one more', F('aj8').hits === F('sf26').hits + 2 && F('st44').hits === F('sf26').hits + 1 && F('bw52').hits === F('sf26').hits + 1, line);
   check('none is unflyable: the thinnest skin still takes three missiles (two on Hard, never one)', AIRFRAMES.every(a => F(a.id).hits >= 3 && F(a.id).hard >= 2 && F(a.id).easy >= F(a.id).hits), AIRFRAMES.map(a => `${a.id} ${F(a.id).easy}/${F(a.id).hits}/${F(a.id).hard}`).join(' '));
   const most = key => AIRFRAMES.filter(a => a.id !== 'bw52').every(a => key(F('bw52')) > key(F(a.id)));

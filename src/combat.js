@@ -23,10 +23,12 @@ const MAX_BITS = 48;            // pieces of broken aircraft in the air at once
 const COVER = 3500;             // "Cover me": a friend goes for an enemy jet this close to the player, behind or abeam
 const MAX_FRIENDS = 4;          // friendly aircraft in the sky at once
 // A friend on station (round 7): inside `near` metres of its place it flies as the player flies and closes the rest
-// like a damped spring (close: a second to close most of it, at no more than `most` m/s; snap: how fast its speed
-// comes round; g: the hardest push it has), its wings following the player's (roll). Past `far` it flies itself again.
-const FORM = { near: 320, far: 560, close: 1.1, most: 75, snap: 3, g: 7.5, roll: 6, turn: 2 };
-const PREY_ME = 1.6;            // how much more an enemy jet makes of the player than of a friend, all else equal
+// like a damped spring (close: under a second to close most of it, at no more than `most` m/s; snap: how fast its
+// speed comes round; g: the hardest push it has. That is far more than a real jet has, and so is the player's own
+// turn: in Node a full-stick turn asks sixteen g of whoever is to stay beside it, and with seven the wingman was
+// 1,400 m off and gone), its wings following the player's (roll). Past `far` it flies itself again.
+const FORM = { near: 320, far: 560, close: 1.5, most: 90, snap: 6, g: 24, roll: 6, turn: 2 };
+const PREY_ME = 3;              // how much more an enemy jet makes of the player than of a friend, all else equal
 const FRIEND_MOST = 3000;       // a friend's shape may have this many triangles at most (the far-off shapes have 600 to 800)
 const G0 = 9.81, LEAN = 2.2;     // (LEAN softens the bank a turn asks for: 1 would be the true bank for the speed and rate of turn)
 const ZAXIS = new THREE.Vector3(0, 0, 1);
@@ -678,9 +680,9 @@ export class Combat {
       // a real missile, when it is placed for one (a little less sure than the player's own)
       if (f.cooldown <= 0 && (surf ? d > 1300 && d < 4200 && cos > Math.cos(25 * DEG) && !(f.runT > 0) && !this.hidden(f.pos, _c.copy(t.pos).setY(t.pos.y + 30))
         : d > 600 && d < 3800 && cos > Math.cos(20 * DEG) && !this.hidden(f.pos, t.pos))) {
-        f.cooldown = 7 + Math.random() * 6;
+        f.cooldown = 6 + Math.random() * 5;          // (round 7: a little sooner than 7 to 13 s. It is shot at now, breaks away and goes home, and was down to a fifth of the kills)
         const m = this._offRail(this._launch(_c.copy(f.pos).addScaledVector(UP, -0.9), f.fwd, f.speed + 40, t, true, true, f), DROP * 0.7);
-        if (m) { m.dmg = MSL.damage * 0.75; m.turn = MSL.turn * 0.6; }
+        if (m) { m.dmg = MSL.damage * 0.85; m.turn = MSL.turn * 0.6; }
       }
       // and its gun, close in with the nose on: every third round a tracer, as the player's
       f.gunT -= dt;
@@ -1766,9 +1768,13 @@ export class Combat {
     if (k.gunRange) {
       const M = e.mark, on = !!M && e.see && (M.friend ? M.alive : !M.dead), to = on ? _c.subVectors(M.pos, e.pos) : null;
       const H = (e.gunH ??= [e.heading, e.heading + Math.PI]), far = on ? to.length() : 0, aim = on && far < Math.max(k.gunRange, k.flakRange) * 1.15;
+      // (Each has its arc, TURRETS[i].arc either way from its rest: it turns inside that, by way of its rest and
+      // never through the bridge or the mast, and waits at the edge of it for a jet it cannot bear on. _shipMuzzle
+      // lets it fire only when it has come round, so a mount whose arc is shut holds its fire.)
       for (let i = 0; i < 2; i++) {
-        const h = aim ? Math.atan2(-to.x, -to.z) : e.heading + TURRETS[i].rest;
-        H[i] = wrapPi(H[i] + clamp(wrapPi(h - H[i]), -1.2 * dt, 1.2 * dt));
+        const T = TURRETS[i], rest = e.heading + T.rest, arc = T.arc ?? Math.PI;
+        const want = aim ? clamp(wrapPi(Math.atan2(-to.x, -to.z) - rest), -arc, arc) : 0, now = clamp(wrapPi(H[i] - rest), -arc, arc);
+        H[i] = wrapPi(rest + now + clamp(want - now, -1.2 * dt, 1.2 * dt));
       }
       e.gunV += clamp((aim ? clamp(Math.asin(clamp(to.y / Math.max(far, 1), -1, 1)), 0.03, 1.2) : 0.08) - e.gunV, -0.9 * dt, 0.9 * dt);
     }
@@ -1812,7 +1818,8 @@ export class Combat {
       if (e.timer > 0 && (e.gunT -= dt) <= 0) {
         e.gunT = k.gunEvery; e.bank = -e.bank || 1;
         let laid = true;
-        if (e.site) this._muzzle(e, 14, 7.5);          // (from the ends of its barrels, wherever they point)
+        // (from the ends of its barrels; and, as a ship's mount, a gun site holds its fire until they have come round)
+        if (e.site) { this._muzzle(e, 14, 7.5); laid = Math.abs(wrapPi(Math.atan2(-toP.x, -toP.z) - e.aimH)) < 0.2; }
         else laid = this._shipMuzzle(e, e.bank > 0 ? 0 : 1, toP);          // (a ship's mount holds its fire until it has come round)
         if (laid) this._foeRound(_c, k, P);
       }
