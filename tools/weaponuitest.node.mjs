@@ -72,6 +72,7 @@ check('while flying it selects the special weapon', combat.weapon === 'special' 
 check('and says so', toasts.at(-1) === 'Cinder selected', toasts.at(-1));
 pressed.swap(); step();
 check('Swap carries the next one and remembers it', A.current.id === 'quartet' && saved.get('special') === 'quartet' && page['s-sp'].kids[0].textContent === 'Quartet' && page.missile.dataset.sp === 'wait', page.missile.dataset.sp);
+check('and says what it is, in few enough words for a narrow screen', toasts.at(-1) === 'Quartet: locks four at once' && A.weapons.every(w => `${w.name}: ${w.hint}`.length <= 30), toasts.at(-1));
 step(1.2);
 check('ready a moment later', page.missile.dataset.sp === 'ready' && page['s-sp'].kids[2].style.vars['--f'] === 1);
 game.controls.on.pick(1); step();

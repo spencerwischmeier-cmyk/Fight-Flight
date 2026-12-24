@@ -14,22 +14,23 @@ const DEG = Math.PI / 180;
 //   damage    armour taken off by one hit (a fighter has 100; the standard missile takes 60)
 //   reload    seconds before the next press; carried: rounds at take-off
 //   burst, every   rounds that leave on one press, and the seconds between them
+//   about, hint    what it is for, in a sentence (for the hangar) and in a few words (for the notice when it is picked)
 export const SPECIALS = {
   // locks up to four jets in front and sends one missile after each: the answer to a swarm
   quartet: {
-    id: 'quartet', name: 'Quartet', about: 'Locks up to four jets at once and sends a missile after each.',
+    id: 'quartet', name: 'Quartet', about: 'Locks up to four jets at once and sends a missile after each.', hint: 'locks four at once',
     lock: 'multi', targets: 4, range: 4200, cone: 30 * DEG, keep: 42 * DEG, time: 0.6,
     speed: 940, turn: 62 * DEG, seek: 58 * DEG, life: 7, fuse: 28, damage: 50, reload: 6, carried: 16, burst: 4, every: 0.1,
   },
   // one fast missile for one jet a long way off; it turns too wide to be much use up close
   sunlance: {
-    id: 'sunlance', name: 'Sunlance', about: 'One fast missile for picking off a single jet from far out.',
+    id: 'sunlance', name: 'Sunlance', about: 'One fast missile for picking off a single jet from far out.', hint: 'long range, one jet',
     lock: 'single', targets: 1, range: 9000, cone: 12 * DEG, keep: 20 * DEG, time: 1.5,
     speed: 1500, turn: 40 * DEG, seek: 42 * DEG, life: 9, fuse: 30, damage: 120, reload: 5, carried: 6, burst: 1, every: 0,
   },
   // six unguided rockets straight ahead: no lock, no warning for the other side, deadly up close
   cinder: {
-    id: 'cinder', name: 'Cinder', about: 'A burst of six unguided rockets, straight ahead. Deadly up close.',
+    id: 'cinder', name: 'Cinder', about: 'A burst of six unguided rockets, straight ahead. Deadly up close.', hint: 'six rockets, no lock',
     lock: 'none', targets: 0, range: 2200, cone: 0, keep: 0, time: 0,
     speed: 900, turn: 0, seek: 0, life: 2.6, fuse: 22, damage: 45, reload: 3.5, carried: 36, burst: 6, every: 0.07,
     spread: 1.1 * DEG,       // how far each rocket strays from the line

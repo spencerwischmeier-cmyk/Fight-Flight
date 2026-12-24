@@ -41,7 +41,7 @@ export function install() {
     select(ids[(ids.indexOf(combat.special.id) + 1) % ids.length]);
     use('special');
     game.sound?.click();
-    say(`${combat.special.name}: ${combat.special.about}`);
+    say(`${combat.special.name}: ${combat.special.hint}`);            // (short: the notice is one line, and a phone held upright is narrow)
   };
   controls.on.pick = n => {
     if (!flying() || !ids[n]) return;
@@ -90,7 +90,7 @@ export function install() {
     refresh();
     if (hintAt && time > hintAt) {
       hintAt = 0;
-      if (controls.pad && combat.weapon === 'standard') { game.toast('D-pad right: special weapon. D-pad left: change it', 'info'); store.set('pad-hint', String(+store.get('pad-hint', '0') + 1)); }
+      if (controls.pad && combat.weapon === 'standard') { game.toast('D-pad right: special. Left: swap', 'info'); store.set('pad-hint', String(+store.get('pad-hint', '0') + 1)); }
     }
   });
   on('begin', () => { refresh(); hintAt = +store.get('pad-hint', '0') < 3 ? game.time + 8 : 0; });
