@@ -209,3 +209,48 @@ Not done: a ring of petals as real movers on the two twin-engined aircraft (the 
 with thrust in the shader, at no cost, on any aircraft without thrust movers; real petals would be 14 more meshes
 an engine and would switch that off), landing gear, a wing-root fairing on the FS-17 (its body's edge is the
 fairing).
+
+## Round 7: a cockpit of its own for each of the nine (`src/aircraft/cockpits.js`)
+
+`buildCockpit(id, model)` returns what "The view from the seat" in `docs/AIRCRAFT.md` asks for, for all nine ids
+(`COCKPIT_IDS`), and `null` for anything else. One builder, nine entries in `SPECS`; nothing is copied from a real panel.
+
+| id | kind | on the panel | glass | stick |
+|---|---|---|---|---|
+| sf26 | modern glass | three screens, a small compass under them | wide plate | side stick, right console |
+| fs17 | one wide screen | three areas edge to edge in one surround, a row of keys, a small compass | wide plate, slim coaming | centre |
+| bw52 | wide and deep | two big screens, a small horizon screen between, compass | plate on a long overhanging coaming | centre |
+| st44 | a generation older | hooded radar scope left, one screen right, six dials | thick-framed, bars to the top | centre |
+| vg31 | a generation older | hooded scope in the middle, dials left, one screen and two dials right | thick-framed | centre |
+| aj8 | rugged | one screen, six dials, armour slabs with bolts inside the sills | big plate | tall, heavy boot |
+| dl9 | small | two screens, horizon and compass dials between | slim | centre |
+| tb12 | small | one screen, five dials | slim | centre |
+| cj3 | early | six dials only (one of each kind), a reflector sight on the coaming | **none** (`glass: null`, the only one) | centre |
+
+How a cockpit is measured from its aircraft (`measure(model)`; everything is relative to `anchors.eye`):
+- **The canopy's foot** at each 10 cm station (half-width, lowest point, crown) comes from the `canopy` part.
+- **The rim.** The skin runs on under the canopy and the opening is painted out of it, so the strip of skin between
+  the canopy's foot and the opening (`paint.well`) is higher at its inner edge than at the glass. `rim(z)` looks the
+  skin's height up on that strip and puts the rim on or above the pilot's line of sight over every bit of it: the
+  tub's wall rises to that line (`m * x`), a shelf runs along the line from the wall's top out past the glass, and
+  the skin's cut edge is never seen. The coaming ahead and the deck behind are sheets from rim to rim that are
+  never under the skin they cover (`over()`), and two cross walls (the panel's face, the bulkhead behind the
+  seat) close the tub from the floor up.
+- **The head-up glass** stands 14 cm beyond the panel unless the windscreen is nearer (st44, bw52): then it comes
+  back until its top is no more than 9 cm proud of the glass, but never behind the coaming's edge.
+- **The view ahead**: the coaming's edge is `lip` degrees below level as seen from the eye (never less than 13);
+  panels are laid out downward from it (`d` in a spec is metres below the edge).
+- The canopy's own `frame` part is drawn again 4% inside the glass as the frame seen from within; the early and
+  older hoods get more hoops (`hoop()`), taken from the canopy's own rings.
+Details in the tub (all vertex colours, one mesh): surrounds and bolts round screens and dials, a rubbed-bare rail
+along each wall's top, a rolled coaming edge (leather on the cj3), a switch row with pale placards and one guarded
+red switch, console plates with switches and bolts, pull handles, three seats (tall head box with posts; wide rest
+with a striped loop; leather bucket with an armour plate), the box the head-up picture is thrown from.
+
+`tools/cockpitstest.node.mjs` (203 checks): the contract and the lead's window for each; the kind each must be; only
+cj3 without a glass; nothing on a panel lying over anything else; then lines of sight from each eye, every 7.5 degrees
+round: below the canopy's foot every one must end on the tub, and just over the rim none may end on the strip of
+skin inside the glass; last, each is put up in the real `Cockpit` class behind a stand-in page.
+Seeing them: `node tools/seatviews.mjs [down] [degrees right] [ids]` prints viewer options for
+`src/aircraft/foes-show.js:seats` (all nine in a row, a view from each eye, the tub brightened), and in the game
+`tools/shot.mjs` with `"cam":"cockpit"` and `"eval":"window.__flight.game.jet.setAirframe('<id>')"`.

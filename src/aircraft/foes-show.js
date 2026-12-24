@@ -62,3 +62,25 @@ export function armed(id = 'cj3', opts = {}) {
   });
   return group;
 }
+// Every cockpit (cockpits.js) as its pilot sees it, the nine set far apart in a row, for the viewer's views from a place:
+//   node tools/seatviews.mjs prints the options (a view from each eye); the tub is brightened so its shapes can be read.
+import { cockpitFor } from './index.js';
+export const SEAT_IDS = ['sf26', 'fs17', 'bw52', 'st44', 'vg31', 'aj8', 'dl9', 'tb12', 'cj3'], SEAT_GAP = 40;
+export function seats(opts = {}) {
+  const group = new THREE.Group(), mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), plain = new THREE.MeshStandardMaterial();
+  (opts.ids ?? SEAT_IDS).forEach((id, i) => {
+    const s = cockpitFor(id); if (!s) return;
+    const g = new THREE.Group(); g.position.x = i * SEAT_GAP; group.add(g);
+    const tub = s.tub.clone(), c = tub.attributes.color;
+    for (let k = 0; k < c.array.length; k++) c.array[k] = Math.min(1, Math.sqrt(c.array[k]) * (opts.bright ?? 1.25));
+    const put = (geo, name, m = plain) => { const mesh = new THREE.Mesh(geo, m); mesh.name = name; g.add(mesh); return mesh; };
+    put(tub, 'tub', mat);
+    const quad = q => { const geo = new THREE.BufferGeometry(), p = []; for (const k of [0, 1, 2, 0, 2, 3]) p.push(...q[k]); geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); geo.computeVertexNormals(); return geo; };
+    for (const [name, q] of Object.entries(s.screens ?? {})) put(quad(q.map(p => [p[0], p[1], p[2] + 0.002])), name);
+    for (const d of s.dials ?? []) { const m = put(new THREE.CircleGeometry(d.radius, 20), d.kind === 'attitude' ? 'attitude' : 'dial'); m.position.set(d.centre[0], d.centre[1], d.centre[2] + 0.003); }
+    if (s.glass) { const q = s.glass.corners; for (let k = 0; k < 4; k++) { const a = q[k], b = q[(k + 1) % 4], w = 0.004; put(quad([[a[0] - w, a[1] - w, a[2]], [b[0] + w, b[1] - w, b[2]], [b[0] + w, b[1] + w, b[2]], [a[0] - w, a[1] + w, a[2]]]), 'hud'); } }
+    for (const L of [s.stick, s.throttle]) if (L) { const a = new THREE.Vector3(...L.base), b = new THREE.Vector3(...L.top), m = put(new THREE.BoxGeometry(0.03, a.distanceTo(b), 0.03), 'lever'); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); }
+    if (opts.frame) put(buildAircraft(id).parts.frame, 'outframe');
+  });
+  return group;
+}
