@@ -549,7 +549,8 @@ export function install() {
   const turnE = new THREE.Euler(0, 0, 0, 'YXZ'), turnQ = new THREE.Quaternion(), arm3 = new THREE.Vector3(), right3 = new THREE.Vector3();
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
   const nearer = d => { view.zoom = clamp(view.zoom + d, 0, 1); };
-  const tilted = d => { view.tilt = clamp(view.tilt + d, TILT[0], TILT[1]); };
+  // (parked on the showroom's floor there is nothing to see from underneath: with the studio, no lower than level)
+  const tilted = d => { view.tilt = clamp(view.tilt + d, typeof game.jet?.setStudio === 'function' ? -0.05 : TILT[0], TILT[1]); };
   function measure() {
     const r = ui.panel.getBoundingClientRect(), W = innerWidth || 1, H = innerHeight || 1;
     if (r.width > W * 0.7) { view.cx = 0.5; view.cy = (64 + r.top) / 2 / H; }       // panel along the bottom

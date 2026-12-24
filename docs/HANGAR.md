@@ -126,7 +126,7 @@ with `false`: the drawing code parks the aircraft under lights (LOOK's; nothing 
 The aircraft can be handled wherever the panel is not:
 - **turn it**: one finger dragged sideways, the right stick, Q and E (as before);
 - **look over or under it**: the same finger dragged up or down, the right stick up and down (`view.tilt`, held
-  between 0.2 radians under and 0.9 over). The camera swings about the aircraft on its own level axis after the
+  between 0.2 radians under and 0.9 over; with the studio's floor, no lower than 0.05 under). The camera swings about the aircraft on its own level axis after the
   rig has placed it, so the aircraft keeps its place on screen and nothing assumes which way is up;
 - **bring it closer**: a pinch, the mouse wheel, the triggers (right closer, left back), + and − (`view.zoom`, 0
   to 1: a full pinch takes the camera half of the rest of the way in);
