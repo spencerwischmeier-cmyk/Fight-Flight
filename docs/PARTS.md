@@ -185,6 +185,45 @@ feel". `docs/AIRCRAFT.md` is the contract for a flyable aircraft.
   `gateFlat`, `gunHeavy` (0.3 s: two or three heavy rounds, to be repeated while the gun fires); six loops marked
   `loop: true`: `engineLoop`, `burnerLoop`, `engineSmallLoop`, `engineOldLoop`, `engineOutLoop`, `windLoop`.
 
+## Added in round 6 (each part's own guide has the details)
+
+- **Undercarriage** (`src/aircraft/gear.js`, JETS): `gearFor(id, shape)` is real for all nine: legs, oleos,
+  wheels and doors as movers on the input `gear` (0 up, 1 down), materials `'gear'` and `'tyre'`, and
+  `model.anchors.gear` (where each wheel meets the ground). Kit: `wheel`, `gearLeg`, `gearDoor`, `stow`, `rod`,
+  `bar`, and `slat`, `eyelid` (the same as in `foes-kit.js`). `src/aircraft/gear-show.js` (gear down on a floor,
+  for the viewer), `tools/geartest.node.mjs`. An aircraft may have 16,000 triangles and 4,000 more of gear.
+- **Drawing it** (`src/jet.js`, `src/jet-mount.js`, LOOK): the input `gear` is 1 in the showroom and
+  `flight.gear ?? 0` in flight (eased over 1.5 s); a mover driven only by `gear`, and what hangs from it, is
+  not drawn at 0. In the showroom an aircraft stands on the floor on its tyres; `game.jet.floorY` is the
+  floor's height in world metres while the showroom is on, `null` when it is off. Wingtip trails, lamps and
+  rails follow a swinging wing (`anchorNow` every frame). Spray and a furrow low over open water
+  (`game.jet.sprayOn`, `game.jet.wet`). `jet.tryGear` and `madeUpGear` are for tests only.
+- **Cockpits** (`src/cockpit.js`, FEEL): `cockpit.fit(id, eye)` on the news `'airframe'` asks `cockpitFor(id)`
+  and `game.setSeat` builds what it returns (tub, live screens on the quads given, dials with needles, the
+  flight display on `glass.corners`, a gunsight ring when `glass` is `null`, a moving stick and throttle);
+  `null` gives the first jet's inside as before. `madeUpSeat` is the worked example. **No aircraft has a
+  cockpit of its own until round 7** (`src/aircraft/cockpits.js` is still the stub).
+- **Sound** (`src/audio.js`, FEEL): the recorded loops lie under the made engine voice (inside, outside,
+  burner, wind; two sources cross-fading; `game.sound.loopState()`); `tools/looptest.node.mjs`.
+- **Display and menus** (FEEL): friends drawn by `src/hud.js` (`hud.drawsFriends`), `hud.sight`; the player's
+  kill lines stay unsaid for a friend's kill; skies asked for ahead (`game.skiesAsked`, `?skywarm=1` off);
+  photo mode has `#photo-lens` and `#photo-tilt`; the play test is two files (`play`, `play2`).
+- **The hangar** (`src/hangar.js`, `src/progress.js`, `src/medals.js`, HANGAR): a shape is built only where the
+  ring rests (`game.hangar.waiting`); fixed looks `game.hangar.lookFrom(name, snap)`, `.looks`, `.fixed`; a
+  page for each aircraft `game.hangar.showPage(id)`, `.page`; `progress.proved(course, medal)`,
+  `record.proving`, `oncePay(missions)`, `PROVING`, medals `proving-gold` and `proving-all`; a friend's kill
+  pays and counts nothing.
+- **The fight** (`src/combat.js`, `src/arsenal.js`, `src/ships.js`, ARSENAL): orders for a wingman:
+  `combat.order('attack' | 'cover' | null)`, `game.arsenal.order`, `.ordered`, news `'order'` and
+  `'order:done'`, the touch button `#order`; `spawnFriends(..., { after: 'ships' | 'sites' | 'jets' })`; an
+  escort's guns turn to their target (`TURRETS`, `e.gunH`, `e.gunV`, `e.mark`); the gun's rate is counted in
+  time (18 rounds a second at any frame rate); a `gun` of 1.5 or more plays `gunHeavy`.
+- **Missions** (`src/missions.js`, MISSIONS): a phase's `friends` in `src/mission-data.js`,
+  `game.missions.friends`; `'mission:end'` carries `friendKills` and its `kills` are the player's own; the
+  medal table for the proving flights in `docs/MISSIONS.md`; Chrome check `missionfriend`.
+- **Recorded in round 6** (all in `src/sounds.js`): Sundial `m5Sight`, `m7Alone`; the wingman `wAttack`,
+  `wCover`; loops `engineSmallOutLoop`, `engineOldOutLoop`.
+
 ## Sound (src/audio.js, reached as `game.sound`)
 
 - `say(key, opts)` queues a radio or cockpit line. The recorded lines are listed in `src/sounds.js` (`VOICE`); a key

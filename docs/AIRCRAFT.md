@@ -29,7 +29,7 @@ makers, air forces or insignia.
 Nose along -Z, right wing along +X, up +Y, metres, the aircraft's middle near the origin. Everything painted from
 the paint sheet must lie inside x -7.2 to 7.2 and z -10.5 to 10.5 (so: span at most 14.4 m, length at most 21 m),
 and a fin inside z 3.4 to 9.2 and at most 3.1 m tall (`uvTop`, `uvBottom`, `uvTail` in `src/jet-detail.js` are the
-sheet's layout: copy them). A pitot or aerial drawn dark may poke out. At most 16,000 triangles an aircraft (the
+sheet's layout: copy them). A pitot or aerial drawn dark may poke out. At most 16,000 triangles an aircraft, and up to 4,000 more for its undercarriage (the
 first jet in detail is 15,220); `build({ far: true })` may give a cheap one of about 600 with the same names.
 
 ## What `build()` returns

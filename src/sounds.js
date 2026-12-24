@@ -44,6 +44,8 @@ export const SFX = {
   gate: { gain: 0.45, files: ["gate-1"] },
   gateFlat: { gain: 0.4, files: ["gateflat-1"] },
   gunHeavy: { gain: 0.6, files: ["gunheavy-1"] },
+  engineSmallOutLoop: { gain: 0.6, files: ["enginesmalloutloop-1"], loop: true },
+  engineOldOutLoop: { gain: 0.6, files: ["engineoldoutloop-1"], loop: true },
 };
 
 // who is speaking, as shown beside the words on screen
@@ -467,6 +469,18 @@ export const VOICE = {
   ] },
   wDown: { who: 'awacs', lines: [
     ["We have lost one of ours, Ember One.", "wdown-1a"],
+  ] },
+  m5Sight: { who: 'awacs', lines: [
+    ["Relief flight is in sight, Ember One. Hold on a little longer.", "m5sight-1a"],
+  ] },
+  m7Alone: { who: 'awacs', lines: [
+    ["Your wingmen are out of missiles and heading home. The rest are yours, Ember One.", "m7alone-1a"],
+  ] },
+  wAttack: { who: 'wing', lines: [
+    ["On your target, Ember One.", "wattack-1a"],
+  ] },
+  wCover: { who: 'wing', lines: [
+    ["Covering you.", "wcover-1a"],
   ] },
 };
 
