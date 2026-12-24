@@ -73,6 +73,7 @@ export function makePhoto(o) {
   // What the jet's moving parts are shown: the real flight with the stick, the rudder, the brake and the engine
   // overridden. The flight model itself is never touched: the game is frozen, and it comes back exactly as it was.
   const shown = Object.create(flight);
+  shown.shift = new THREE.Vector3();            // (never "the world wrapped this frame": the trails must not be moved again while frozen)
   const fingers = [{ id: -1, x: 0, y: 0 }, { id: -1, x: 0, y: 0 }];
   const held = { ArrowLeft: false, ArrowRight: false, ArrowUp: false, ArrowDown: false, Equal: false, Minus: false };
   let moved = 0, downAt = 0, was = 0;           // (was: the controller's buttons last frame, to act on a press and not a hold)
@@ -107,7 +108,8 @@ export function makePhoto(o) {
     if (P.sky0 && game.scenery?.sky !== P.sky0) game.scenery.setSky(P.sky0);      // the flight's own sky again
     camera.near = 1;
     // the jet's parts and flames go back to what the frozen flight really has them doing
-    try { jet.inputs?.update?.(1, flight); jet.update?.(0.0004, flight); } catch (e) { /* a jet with no moving parts */ }
+    shown.stickX = flight.stickX; shown.stickY = flight.stickY; shown.yawIn = flight.yawIn; shown.brake = flight.brake; shown.spool = flight.spool; shown.boost = flight.boost;
+    try { jet.inputs?.update?.(1, shown); jet.update?.(0.0004, shown); } catch (e) { /* a jet with no moving parts */ }
     if (!quiet) { o.menu.hidden = false; open?.focus({ preventScroll: true }); }
     o.redraw?.();
   }
@@ -136,7 +138,7 @@ export function makePhoto(o) {
     const s = P.sweep, t = P.t;
     shown.stickX = s ? Math.sin(t * 1.9) : flight.stickX; shown.stickY = s ? Math.sin(t * 1.3 + 1) : flight.stickY;
     shown.yawIn = s ? Math.sin(t * 0.9 + 2) : flight.yawIn; shown.brake = s ? Math.max(0, Math.sin(t * 0.6 - 0.6)) : flight.brake;
-    shown.spool = shown.boost = P.burner ? 1 : flight.spool;
+    shown.spool = P.burner ? 1 : flight.spool; shown.boost = P.burner ? 1 : flight.boost;
     jet.inputs?.update?.(dt, shown);              // (the parts ease to their places in real time...)
     if (typeof jet.time === 'number') jet.time += dt;      // (...and the flames flicker...)
     jet.update?.(0.0004, shown);                  // (...but the trails behind are left exactly as the flight drew them)
