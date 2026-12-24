@@ -76,8 +76,8 @@ from `groups` (sent on their times, or early once the sky is empty; a `survive` 
 `reinforce` (top-ups while fewer than `keep` are left; only the last phase of a count stops at exactly the number
 needed). A group of ships is `{ ships: ['escort', 'cargo', 'cargo'], run, side, speed }`; the fight holds six
 ships, sinking ones included (16 s each), so keep a mission to six in all. A group of ground targets is
-`{ sites: [{ kind, x, z, calm, beside }] }` (`gun`, `missile`, `radar`, `fuel`; `x` east and `z` south of the goal
-in metres; twelve at most, wrecks included). A group of jets may carry `tough` (armour multiplied: a leader).
+`{ sites: [{ kind, x, z, calm, beside }] }` (`gun`, `missile`, `radar`, `fuel`; `x` and `z` in metres from the goal,
+along the world's own x and z; twelve at most, wrecks included). A group of jets may carry `tough` (armour multiplied: a leader).
 Then run `node tools/missiontest.node.mjs` (words, radio keys, rank scores, the rules) and
 `node tools/missionflytest.node.mjs` (flies it with the real fight; see Testing).
 

@@ -35,8 +35,9 @@
 //                A group of ships is { ships: ['escort', 'cargo', ...], run, side, speed }: they sail in line for the
 //                goal, the first named leading. The fight holds six ships at most, sinking ones included.
 //                A group of ground targets is { sites: [{ kind, x, z, calm, beside }] }: kind is 'gun', 'missile',
-//                'radar' or 'fuel'; x and z are metres east and south of the middle of the goal's island (each is
-//                moved to the nearest level ground). `beside: true` keeps a target at its place next to the one
+//                'radar' or 'fuel'; x and z are metres from the goal along the world's own x and z (the goal is the
+//                middle of its island, or the base when that island has it; each target is moved to the nearest
+//                level ground). `beside: true` keeps a target at its place next to the one
 //                before it (fuel tanks take what stands within 130 m with them). The fight holds twelve.
 //                A group of jets may have `tough`: its armour is multiplied by this (a leader).
 //     reinforce  { keep, n, every, first, hold, bearings, kinds }: while fewer than `keep` are in the sky, send n more

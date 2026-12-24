@@ -94,8 +94,9 @@ const io = {
     for (const e of list) if (e.kind === 'cargo') cargo.push(e);
     return list.length;
   },
-  // Ground targets: each is stood on the nearest level ground to its place (x east and z south of the goal, in
-  // metres); one marked `beside` keeps its place next to the one before it, so what is meant to go up together does.
+  // Ground targets: each is stood on the nearest level ground to its place (x and z metres from the goal, along the
+  // world's own x and z); one marked `beside` keeps its place next to the one before it, so what is meant to go up
+  // together does.
   sites(g) {
     const c = game.combat, P = c.player, G = game.scenery?.heightAt;
     if (!goal || !c.spawnSites) return [];
