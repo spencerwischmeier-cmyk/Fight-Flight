@@ -70,8 +70,9 @@ function reveal(el, panel) {
 export class PadNav {
   // first(panel): the button the ring should start on, or null for the panel's own choice.
   // back(panel): go back from this panel and return true, or return false to leave it to the panel's data-back button.
-  constructor({ first, back } = {}) {
-    this.first = first; this.back = back;
+  // moved(): the ring went to another button (for a sound).
+  constructor({ first, back, moved } = {}) {
+    this.first = first; this.back = back; this.moved = moved;
     this.panel = null;          // the panel that has the controller, or null while flying
     this.focus = null;          // the button in the ring
     this.show = false;          // is the ring out? Only once a controller or the keyboard is used; a touch puts it away
@@ -216,7 +217,7 @@ export class PadNav {
       els.push(el); boxes.push({ x: r.left, y: r.top, w: r.width, h: r.height });
     }
     const i = nearest(boxes, from, way === RIGHT ? 1 : way === LEFT ? -1 : 0, way === DOWN ? 1 : way === UP ? -1 : 0);
-    if (i >= 0) this._ring(els[i]);
+    if (i >= 0) { this._ring(els[i]); this.moved?.(); }
     els.length = 0;
   }
 
@@ -250,6 +251,7 @@ export class PadNav {
       e.stopPropagation();                                      // gone back: Escape must not also pause
     } else if (!e.repeat) this._press();
     e.preventDefault();          // (Enter would otherwise press whatever the browser has focused, a second time)
+    e.stopPropagation();         // the ring used the key: the flying keys and a part's own key handler must not act on it too
   }
 
   // A finger or the mouse is in use: put the ring away until the controller or keyboard is used again.

@@ -149,6 +149,60 @@ if (d0.fight.file) {
   let d6 = await decks();
   check('Music Quiet brings it back, lower', d6.fight.playing && d6.bus > 0.1 && d6.bus < 0.45, JSON.stringify({ bus: d6.bus }));
 }
+// ---- the other screens: hangar, briefing and debrief music, the win and lose stings
+// (added in round 2 and not yet run in Chrome: if one of these fails, look at the check before the game)
+try {
+if (d0.fight.file) {
+  await page.evaluate(() => window.__game.sound.setMusic(2));
+  const scene = async (name, track) => {
+    await page.evaluate(n => window.__game.sound.setScene(n), name);
+    await sleep(2800);
+    const d = await decks();
+    check(`${name}: the ${track} track plays and the fight track waits`, d.calm.playing && !d.fight.playing && d.calm.level > 0.3 && d.calm.file.startsWith(track), JSON.stringify(d.calm));
+    return d;
+  };
+  const dh = await scene('hangar', 'hangar');
+  const db = await scene('brief', 'hangar');
+  check('the briefing carries on with the hangar track, it does not start it again', db.calm.file === dh.calm.file && db.calm.at > dh.calm.at, `${dh.calm.at} s -> ${db.calm.at} s`);
+  await scene('debrief', 'debrief');
+  for (const name of ['win', 'lose']) {
+    await page.evaluate(() => { window.__meter.reset(); window.__game.sound.trace.length = 0; });
+    await page.evaluate(n => { window.__game.sound.sting(n); }, name);
+    await sleep(2500);          // (time to fetch and decode it, and for the loop to fade)
+    const mid = await decks();
+    r = await measure(`sting: ${name}`, 1500);
+    check(`the ${name} sting plays once, and the looping music steps back for it`, r.m.music[0] > -60 && mid.calm.level < 0.2, `music ${r.m.music[0]} dB, loop level ${mid.calm.level}`);
+    await page.waitForFunction(() => performance.now() > window.__game.sound.stingEnd + 2500, { timeout: 30000 }).catch(() => {});
+    const after = await decks();
+    check(`...and comes back after it`, after.calm.playing && after.calm.level > 0.3, JSON.stringify(after.calm));
+  }
+  check('a sting that does not exist is passed over quietly', await page.evaluate(async () => { await window.__game.sound.sting('draw'); return true; }));
+  await page.evaluate(() => window.__game.sound.setScene('fight'));
+  await sleep(1500);
+}
+// ---- a line with no recording yet is shown as words; a recorded one is spoken as well
+const radio = () => page.evaluate(() => { const e = document.getElementById('radio'); return { hidden: e.hidden, who: e.dataset.who ?? '', name: e.firstChild.textContent, words: e.lastChild.textContent }; });
+await page.evaluate(() => { const S = window.__game.sound; S.hush?.(); });
+await sleep(600);
+r = await measure('words only (no recording)', 900, () => { window.__said = window.__game.sound.say('zzNotRecorded', { who: 'awacs', text: 'Ember One, this line has no recording yet.', pri: 9 }); });
+let w1 = await radio();
+check('a line with no recording is shown as words, with the speaker\'s name', await page.evaluate(() => window.__said === true) && has(r, 'say:zzNotRecorded') && !w1.hidden && w1.words === 'Ember One, this line has no recording yet.' && w1.name.length > 0, JSON.stringify(w1));
+await sleep(4200);
+w1 = await radio();
+check('...and the words clear by themselves', w1.hidden, JSON.stringify(w1));
+r = await measure('enemy words only', 900, () => { window.__game.sound.say('zzEnemyLine', { who: 'enemy', text: 'You will not see the coast again.', pri: 9 }); });
+w1 = await radio();
+check('an enemy pilot\'s unrecorded line is marked as the enemy\'s', !w1.hidden && w1.who === 'enemy' && /coast/.test(w1.words), JSON.stringify(w1));
+await sleep(3600);
+check('a key with no recording and no words is refused', await page.evaluate(() => window.__game.sound.say('zzNothing') === false));
+r = await measure('mission line (recorded)', 3200, () => { window.__game.sound.say('mObjective', { pri: 9 }); });
+w1 = await radio();
+check('a recorded mission line is spoken and shown', has(r, 'say:mObjective') && r.m.voice[0] > -60, `voice ${r.m.voice[0]} dB`);
+// ---- low over land: the cockpit voice (main.js asks for it; here the line itself)
+await sleep(1500);
+r = await measure('terrain warning', 2600, () => { window.__game.sound.say('bTerrain', { pri: 9 }); });
+check('the terrain warning is spoken', has(r, 'say:bTerrain'), `voice ${r.m.voice[0]} dB`);
+} catch (e) { check('the scene, sting and words checks ran to the end', false, String(e).slice(0, 300)); }
 console.log(errors ? `${errors} page errors` : 'no page errors', '|', fails ? `${fails} checks FAILED` : 'all checks passed');
 await browser.close();
 server.close();
