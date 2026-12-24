@@ -628,3 +628,65 @@ export function stow(pieces, pivot, axis, fold) {
   preTurn(s.moving, s.hinge.axis, fold);
   return s;
 }
+
+// ---- the FOES bot's slat and eyelid (round 5, src/aircraft/foes-kit.js), here unchanged for every shape bot
+const paintUp = (x, y, z) => uvTop(x, z), paintDown = (x, y, z) => uvBottom(x, z);
+// A leading-edge slat: a shell lying over the front of a wing between the spans a and b, back to the chord share
+// `frac` on top and `under` below, `lift` clear of the wing's own skin (which stays whole underneath it). Its hinge
+// line runs along the span UNDER the wing, below the slat's rear edge (the middle of the curved track a real one
+// runs on): turned NOSE DOWN about it (a NEGATIVE angle on both sides: the axis always points toward the right
+// wingtip) the whole slat goes forward and down and a slot opens behind its upper edge. Gives
+// { geo (built round `origin`), origin, axis, line: where its rear edge is seen from above, [x, z] twice }.
+export function slat({ sign = 1, at, a, b, frac = 0.14, under = 0.07, normal = [0, 1, 0], lift = 0.012, thick = 0.014 }) {
+  const GAP = 0.02, sts = [a + GAP, lerp(a, b, 1 / 3), lerp(a, b, 2 / 3), b - GAP].map(at);
+  const fr = [...[1, 0.62, 0.3, 0.1, 0.02].map(k => [k * frac, 1]), [0, 0], ...[0.03, 0.14, 0.45, 1].map(k => [k * under, -1])], NOSE = 5;
+  const outer = [], inner = [], hinge = [];
+  for (const st of sts) {
+    const C = chordOf(st), d = dir3(st.le, st.te), prof = fr.map(([f, side]) => [f * C, side * halfThick(st, f)]);
+    const o = [], i = [];
+    prof.forEach((p, k) => {
+      // the way out of the wing at this point of the section (the section is walked top, nose, bottom)
+      const q0 = prof[Math.max(0, k - 1)], q1 = prof[Math.min(prof.length - 1, k + 1)], ex = q1[0] - q0[0], ey = q1[1] - q0[1], el = Math.hypot(ex, ey) || 1, nx = ey / el, ny = -ex / el;
+      const put = h => { const u = p[0] + nx * h, v = p[1] + ny * h; return [st.le[0] + d[0] * u + normal[0] * v, st.le[1] + d[1] * u + normal[1] * v, st.le[2] + d[2] * u + normal[2] * v]; };
+      o.push(put(lift + thick)); i.push(put(lift));
+    });
+    outer.push(o); inner.push(i);
+    { const u = frac * C, v = -0.75 * frac * C; hinge.push([st.le[0] + d[0] * u + normal[0] * v, st.le[1] + d[1] * u + normal[1] * v, st.le[2] + d[2] * u + normal[2] * v]); }
+  }
+  const last = sts.length - 1, mid = sts[1], centre = mix3(mid.le, mid.te, frac * 0.5), span = dir3(sts[0].le, sts[last].le), back = dir3(mid.le, mid.te);
+  const cut = (rows, k0, k1) => rows.map(r => r.slice(k0, k1 + 1)), col = (rows, k) => rows.map(r => r[k]), E = fr.length - 1;
+  const top = surface(cut(outer, 0, NOSE), paintUp, null, centre), bottom = surface(cut(outer, NOSE, E), paintDown, null, centre);
+  // the two halves meet along the nose with different paint: give that line one direction so no crease shows
+  { const nt = top.attributes.normal, nb = bottom.attributes.normal, Ct = NOSE + 1, Cb = E - NOSE + 1;
+    for (let r = 0; r <= last; r++) { const it = r * Ct + NOSE, ib = r * Cb, x = nt.getX(it) + nb.getX(ib), y = nt.getY(it) + nb.getY(ib), z = nt.getZ(it) + nb.getZ(ib), l = Math.hypot(x, y, z) || 1; nt.setXYZ(it, x / l, y / l, z / l); nb.setXYZ(ib, x / l, y / l, z / l); } }
+  const g = merge([
+    top, bottom, surface(inner, DARK_UV, null, centre, true),
+    surface([col(outer, 0), col(inner, 0)], paintUp, back), surface([col(outer, E), col(inner, E)], paintDown, back),
+    surface([outer[0], inner[0]], paintUp, neg3(span)), surface([outer[last], inner[last]], paintUp, span),
+  ]);
+  const origin = hinge[1], h = dir3(hinge[0], hinge[last]);
+  g.translate(-origin[0], -origin[1], -origin[2]);
+  const rear = st => { const p = mix3(st.le, st.te, frac); return [Math.abs(p[0]), p[2]]; };
+  return { geo: g, origin, axis: h.map(v => v * sign), line: [rear(sts[0]), rear(sts[last])] };
+}
+
+// One eyelid of a two-piece jet nozzle (what an early afterburning engine has in place of a ring of petals): half
+// of a short sleeve round the end of the pipe, the top half (`up` 1) or the bottom (-1), from z0 to z1, r0 wide at
+// the front and r1 at the back. Both halves turn about the level line across the pipe at `pivot`: turned toward
+// each other they close the pipe's round end to a flattened oval. Built round `pivot`, in the nozzle's own paint.
+export function eyelid({ x, y, z0, z1, r0, r1, up = 1, pivot, thick = 0.016, n = 12 }) {
+  const zs = [z0, lerp(z0, z1, 0.5), z1], A0 = 1.5 * Math.PI / 180, outer = [], inner = [];
+  for (const z of zs) {
+    const r = lerp(r0, r1, (z - z0) / (z1 - z0)), o = [], i = [];
+    for (let c = 0; c <= n; c++) { const a = lerp(A0, Math.PI - A0, c / n), cx = Math.cos(a), sy = Math.sin(a) * up; o.push([x + cx * r, y + sy * r, z]); i.push([x + cx * (r - thick), y + sy * (r - thick), z]); }
+    outer.push(o); inner.push(i);
+  }
+  const C = [x, y, (z0 + z1) / 2], uv = (px, py, pz, v, u) => [0.05 + 0.4 * u, 0.45 + 0.55 * (pz - z0) / (z1 - z0)]        /* (inside one petal's width of the nozzle's sheet: a lid is one plain piece) */, col = (rows, k) => rows.map(r => r[k]);
+  const g = merge([
+    surface(outer, uv, null, C), surface(inner, uv, null, C, true),
+    surface([outer[0], inner[0]], uv, [0, 0, -1]), surface([outer[2], inner[2]], uv, [0, 0, 1]),
+    surface([col(outer, 0), col(inner, 0)], uv, [0, -up, 0]), surface([col(outer, n), col(inner, n)], uv, [0, -up, 0]),
+  ]);
+  g.translate(-pivot[0], -pivot[1], -pivot[2]);
+  return g;
+}
