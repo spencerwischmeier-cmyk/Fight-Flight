@@ -516,14 +516,38 @@ body.sp-on #missile.on[data-sp]{background:rgba(255,180,94,.34);border-color:var
 .hg-medals button[data-earned="1"]{border-color:var(--amber);background:var(--amber);color:var(--night)}
 .hg-medals button[aria-pressed="true"]{box-shadow:0 0 0 2px rgba(14,19,27,.9),0 0 0 4px var(--ink)}
 #hg-back{flex:none}
-/* jets: a tile each, then the chosen one's numbers as bars (half way along is the first jet) */
-.hg-jets{display:flex;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;touch-action:pan-x;scrollbar-width:none;flex:none;margin:-5px;padding:5px}
-.hg-jets::-webkit-scrollbar,.hg-medals::-webkit-scrollbar{display:none}
-.hg-jets button{flex:0 0 calc((100% - 12px)/3);height:44px;scroll-snap-align:start}
-.hg-jets button b{font-size:12px;letter-spacing:.08em}
-.hg-bars{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:3px 12px}
-.hg-bars div{display:flex;align-items:center;gap:6px;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim)}
-.hg-bars span{flex:0 0 54px}
+/* jets: a list down the left that scrolls (nine and more), the one on show beside it: what kind it is, five bars
+   (half way along is the first jet), then how it handles and what it carries in plain words; the buttons underneath */
+.hg-medals::-webkit-scrollbar,.hg-list::-webkit-scrollbar,.hg-detail::-webkit-scrollbar{display:none}
+#hg-jets{overflow:hidden}
+.hg-split{flex:1 1 auto;min-height:0;display:flex;gap:8px}
+.hg-list{flex:0 0 96px;min-height:0;display:flex;flex-direction:column;gap:4px;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;touch-action:pan-y;scrollbar-width:none;margin:-5px 0 -5px -5px;padding:5px 3px 5px 5px}
+.hg-list button{position:relative;flex:none;height:44px;padding:0 8px;border-radius:10px;border:1.5px solid var(--line);background:var(--glass);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;text-align:left}
+.hg-list button span{font-size:11px;font-weight:600;letter-spacing:.02em;white-space:nowrap}
+.hg-list button b{font-size:9px;font-weight:400;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.hg-list button[aria-pressed="true"]{border-color:var(--amber);box-shadow:0 0 0 2px rgba(255,180,94,.55)}
+.hg-list button[data-state="on"] b{color:var(--amber)}
+.hg-list button[data-state="on"]::after{content:"";position:absolute;right:6px;top:6px;width:7px;height:7px;border-radius:50%;background:var(--amber)}
+.hg-list button[data-state="locked"] span{color:var(--ink-dim)}
+.hg-detail{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column;gap:4px;overflow-x:hidden;overflow-y:auto;touch-action:pan-y;scrollbar-width:none}
+.hg-detail .hg-name{margin:0}
+.hg-kind{margin:0;font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
+.hg-traits{margin:0;font-size:11px;line-height:1.3;color:var(--ink)}
+.hg-traits i{font-style:normal;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim);margin-right:5px}
+.hg-bars{flex:none;display:grid;grid-template-columns:1fr;gap:2px}
+.hg-bars div{display:flex;align-items:center;gap:6px;font-size:9px;line-height:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim)}
+.hg-bars span{flex:0 0 48px}
+#hangar .hg-two #hg-jet-try{flex:0 0 88px}
+/* which aircraft is being flown: a nameplate on the title screen, and a card for a few seconds as a sortie starts */
+#flown{position:fixed;right:calc(var(--gr) + 12px);top:calc(var(--gt) + 10px);display:flex;flex-direction:column;align-items:flex-end;gap:1px;pointer-events:none;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+#flown i,#takeoff i{font-style:normal;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-dim)}
+#flown b{font-family:var(--display);font-weight:400;font-size:17px;letter-spacing:.06em;line-height:1.1}
+#flown span{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
+#takeoff{position:fixed;left:0;right:0;top:calc(var(--gt) + 100px);display:flex;justify-content:center;pointer-events:none}
+#takeoff div{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 18px 7px;border-radius:12px;border:1px solid var(--line);background:rgba(14,19,27,.6);animation:takeoff 4.2s ease-out both}
+#takeoff b{font-family:var(--display);font-weight:300;font-size:22px;letter-spacing:.1em;line-height:1.1}
+#takeoff span{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--amber)}
+@keyframes takeoff{0%{opacity:0;transform:translateY(6px)}8%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
 .hg-bars i{flex:1 1 0;height:5px;border-radius:3px;background:rgba(246,236,218,.18);overflow:hidden}
 .hg-bars i b{display:block;width:var(--v,50%);height:100%;border-radius:3px;background:var(--amber);transition:width .25s ease-out}
 /* a notice while the hangar is up ("Medal earned", "... is yours"): under the title, clear of the panel */
@@ -531,7 +555,8 @@ body.sp-on #missile.on[data-sp]{background:rgba(255,180,94,.34);border-color:var
 @media (orientation:portrait){.hg-title .hg-note{max-width:none}}
 @media (orientation:portrait){
   #hangar{flex-direction:column;background:linear-gradient(rgba(10,15,22,.4),rgba(10,15,22,0) 26%,rgba(10,15,22,0) 50%,rgba(10,15,22,.6))}
-  #hangar .sheet{width:100%;height:min(50%,362px)}
+  #hangar .sheet{width:100%;height:min(54%,420px)}
+  .hg-list{flex-basis:112px}
 }
 @media (max-height:420px){#hangar .sheet{gap:8px;padding:10px 12px}.hg-body{gap:6px}.hg-stats{gap:4px 10px}}
 </style>
@@ -546,12 +571,18 @@ body.sp-on #missile.on[data-sp]{background:rgba(255,180,94,.34);border-color:var
       <button class="wide hg-buy" id="hg-buy" hidden></button>
     </div>
     <div class="hg-body" id="hg-jets" hidden>
-      <div class="hg-tiles hg-weapons hg-jets" id="hg-jet-tiles"></div>
-      <p class="hg-name"><b id="hg-jet-name"></b><span id="hg-jet-state"></span></p>
-      <p class="hg-about" id="hg-jet-about"></p>
-      <div class="hg-bars" id="hg-jet-bars"></div>
-      <button class="wide hg-buy" id="hg-jet-buy" hidden></button>
-      <button class="wide hg-buy" id="hg-jet-fly" hidden>Fly this one</button>
+      <div class="hg-split">
+        <div class="hg-list" id="hg-jet-tiles"></div>
+        <div class="hg-detail" id="hg-jet-detail">
+          <p class="hg-name"><b id="hg-jet-name"></b></p>
+          <p class="hg-kind" id="hg-jet-kind"></p>
+          <p class="hg-about" id="hg-jet-about"></p>
+          <div class="hg-bars" id="hg-jet-bars"></div>
+          <p class="hg-traits"><i>Handling</i><span id="hg-jet-handling"></span></p>
+          <p class="hg-traits"><i>Carries</i><span id="hg-jet-carries"></span></p>
+        </div>
+      </div>
+      <div class="hg-two"><button class="wide" id="hg-jet-try" hidden>Try it</button><button class="wide hg-buy" id="hg-jet-buy" hidden></button><button class="wide hg-buy" id="hg-jet-fly" hidden>Fly this one</button></div>
     </div>
     <div class="hg-body" id="hg-upgrades" hidden>
       <div class="hg-tiles" id="hg-ups"></div>
@@ -582,12 +613,17 @@ body.sp-on #missile.on[data-sp]{background:rgba(255,180,94,.34);border-color:var
 <!-- (an aside, not a section: it is a notice on the title screen, and must not take the controller from it) -->
 <aside id="sortie" hidden>
   <button id="sortie-card" aria-label="Sortie summary. Tap to close.">
-    <span class="so-head">Sortie over</span>
+    <span class="so-head" id="so-head">Sortie over</span>
     <span class="so-nums"><span><i>Kills</i><b id="so-kills">0</b></span><span><i>Time</i><b id="so-time">0:00</b></span><span><i>Credits</i><b id="so-credits">+0</b></span></span>
     <span class="so-medals" id="so-medals" hidden></span>
+    <span class="so-medals" id="so-jet" hidden></span>
     <span class="so-hint" id="so-hint">Tap to close</span>
   </button>
 </aside>
+<!-- which aircraft is being flown: on the title screen (asides, so the controller stays with the title screen)... -->
+<aside id="flown" hidden><i>Your aircraft</i><b id="fl-name"></b><span id="fl-kind"></span></aside>
+<!-- ...and for a few seconds as a sortie starts -->
+<aside id="takeoff" hidden><div><i id="to-head">You fly</i><b id="to-name"></b><span id="to-kind"></span></div></aside>
 <!-- ==== end of zone: hangar ==== -->
 
 
