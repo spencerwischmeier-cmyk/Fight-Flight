@@ -71,7 +71,15 @@ nothing and the mission is flown without them); `missions.js` keeps the ones it 
   friend's own `home`, the state the fight gives one that is hit hard; notice `gone`, Sundial's `m7Alone`). The three
   aces before that are the player's alone. The ranks were lowered by about 1,400 (S 12,000, A 10,200, B 8,400)
   because the two kills the wingmen take are worth nothing to the player.
-- **Salt Road** was tried with a pair over both convoys (`stay: true` keeps friends on into the next phase) and
+- **Salt Road (round 7): a pair goes in on the first convoy.** Five seconds into the first convoy two friends are
+  sent from 2.4 km ahead, after the ships (`after: 'ships'`, `spread: 480` when the arsenal has it): the warship
+  fires on them. `most: 1`: after one sinking between them they are sent home (`combat.sendHome(friend)` when it is
+  there, `home = true` otherwise). What a friend destroys is counted by what it was (`e.ship`, `e.site`), never by
+  how: a ship sunk or a site wrecked, off the objective's count, worth nothing to the player (`friendSunk`,
+  `friendWrecks` on the result and on `'mission:end'`; debrief rows "Sunk by friends" and "Destroyed by friends"
+  worth 0). Left to the pair the mission is lost (proved in Node on all three levels): they sink one, the other
+  ships get through. Its ranks are 800 lower (S 9,700, A 8,000, B 6,400) for the ship the player cannot score.
+- (round 6) **Salt Road** was tried with a pair over both convoys (`stay: true` keeps friends on into the next phase) and
   left out: friends do not attack ships, the damage comes from the warships, and over five flights the stand-in
   scored 5,810 to 6,900 with them against 6,890 to 9,318 without, because they took one or two of the fighters.
 
@@ -112,11 +120,40 @@ built one it leans furthest toward.
 | `dash`, Speed run | the fastest | `fly.top` | eight gates in a shallow zigzag from Kiln Head out past Gull Rocks, 15 km, noon | 26.6 / 31.5 / 39.5 s | built |
 | `slalom`, Stack slalom | the tightest turner | `fly.turn` | ten gates 560 m apart, 300 m to each side, 340 m up over the sea stacks of The Tines, each 150 m wide, dawn | 43.1 / 47 / 60 s | built |
 | `roll`, Knife edge | the lightest on the stick | `fly.roll` | ten gates 900 m apart in a shallow weave north of Kiln Head, each to be flown banked 50 degrees or more, dusk | 22.8 / 27 / 40 s | built |
-| `strike`, Gun run | the toughest, most rockets, biggest gun | `armour`, `special`, `gun` | six ground targets on Kiln Head, guns and a missile site shooting back, overcast, gun and rockets only | none yet | written, switched off |
+| `range`, The range | the one that carries the most and takes the most | `armour`, `missiles` | eighteen targets in a line: six ships at anchor on the run-in to Kiln Head (cargo and escorts in turn, 900 m apart), then twelve gun and missile sites on the island, all shooting back, overcast, one load of missiles | 250 / 300 / 350 s | built (round 7) |
+| `strike`, Gun run | (nobody's: the range took its place) | `armour`, `special`, `gun` | six ground targets on Kiln Head, gun and rockets only | none | written, switched off, not one of the four (`ORDER`) |
 
 Whose course is whose (the nine aircraft): speed run Ashwing and Longreach; slalom Switchback and Pennant; knife
-edge Wishbone and Quickthorn; gun run Bulwark, Ironbark and Broadleaf, who meanwhile fly the speed run (Bulwark,
-Broadleaf) and the slalom (Ironbark).
+edge Wishbone and Quickthorn; the range Bulwark, Ironbark and Broadleaf (round 7: every aircraft's own course is built).
+
+**The range (round 7): the three heavy aircraft's course.** `COURSES.range` has `ships` (anchored where the data
+puts them, x and z metres from the middle of the island named by `at`: the fight's own ships with no way on) as
+well as `sites`; `aims(course)` counts both, and a target is counted when it is destroyed, whoever or whatever did
+it. In hits it is 54 standard missiles' worth on Normal (an escort six, a cargo ship four, a site two: the fight
+holds six ships and twelve sites, so 60 is the most there can be) and the stand-in spends 66 to 76 on it. `once:
+true` is what makes it the heavies' course: one load of missiles for the whole flight (being shot down does not
+hang new ones on the rails; `missions.js` holds `combat.player.ammo` down to what was left). The clock runs from
+the start, `limit` (360 s) is on the seconds flown, and every point of damage taken adds `hurt` (0.2) seconds.
+All nine aircraft, the stand-in of `tools/missionrangetest.node.mjs` (flies at the nearest target, slows right
+down while it has missiles and a target in reach, fires whenever it has a lock, turns away at 600 m and comes round
+from 3 km; dry, it strafes: off at 400 m, round from 2.2 km), six flights each, Normal:
+
+| Aircraft | Missiles | Time, best to worst (s) | Dry at (s) | Medal |
+| --- | --- | --- | --- | --- |
+| Bulwark | 84 | 181.5 to 208.6 | never | Gold in all six |
+| Ironbark | 72 | 168.5 to 227.0 | 130 to 147 in five, never in one | Gold in all six |
+| Broadleaf | 96 | 195.8 to 232.9 | never | Gold in all six |
+| Ashwing | 60 | 269.9 to 338.5 | 103 to 114 | Silver once, Bronze five times |
+| Switchback | 48 | 352.4 to 442.1 | 83 to 86 | none |
+| Longreach | 56 | 368.4 to 549.2 | 97 to 100 | none |
+| Quickthorn | 44 | 404.1 to 493.0 | 75 to 77 | none |
+| Wishbone | 40 | 497.6 to 539.8, out of time twice | 64 to 68 | none |
+| Pennant | 36 | 507.9 to 559.9, out of time three times | 58 to 62 | none |
+
+Gold (250 s) is 17 s over the slowest heavy flight and 20 s under the best flight of any other aircraft. Known
+about it: it is long (three minutes and more) and rough: the stand-in is shot down twice even in a gold flight (40
+to 80 s of every time above is damage), the times move 20 to 60 s with the dice, the level changes the targets'
+armour (it was measured on Normal only), and nobody has flown it by hand.
 
 **Every aircraft on every course** (round 6, the stand-in pilot with the flight model merged after round 5;
 seconds, with the medal the times above give; "flat" is gates flown too flat at 3 s each):
@@ -207,6 +244,14 @@ break off while the next target is ahead. Then the layout and the targets' armou
 the line in one run where a small one comes round again, with gold where the Ironbark makes it and the Ashwing
 cannot. Then give `medals` their times: that is the switch. The gun run's cards and readout have still never been
 in a browser.
+
+**`game.missions.listFor(id)` (round 7)**: the mission list as any one aircraft has flown it, for the hangar's
+page for each aircraft. An array of the list's rows (`id, name, place, blurb, number, unlocked, cleared, rank,
+score, time`), each with `mine`: `{ rank, time, score }` for that aircraft (its own best rank and quickest win),
+or null when it has not cleared the mission. On the array itself: `aircraft` (the id), `own` (the id of the
+course that is the aircraft's own) and `proving`: one entry for each built course, `{ id, name, own, time, medal,
+gold, silver, bronze }` (`time` and `medal` null when not flown; `medal` is 'Gold', 'Silver', 'Bronze' or null).
+It takes an id or an aircraft; nobody needs the store keys `missions` and `proving` for this any more.
 
 ## The aircraft on the briefing
 

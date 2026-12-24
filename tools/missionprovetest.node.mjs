@@ -208,6 +208,12 @@ if (flight.setAirframe) {
   check('each gate passed plays the recorded chime, a gate flown too flat the buzz, and a note stands in where the sound has none', played.filter(n => n === 'gate').length > 50 && played.includes('gateFlat') && beeps.includes(300) && !beeps.includes(880), `${played.length} played, beeps ${[...new Set(beeps)].join(' ')}`);
   check('a gold time is said to be one, and a gate flown too flat is told to the pilot there and then', said.some(x => x[0] === 'pGold') && toasts.some(t => /Too flat: 3 seconds added/.test(t)), JSON.stringify(toasts.slice(-2)));
   check('each aircraft keeps its own time on each course', readProving(kept.get('proving')).tb12?.roll === roll[0].time && readProving(kept.get('proving')).fs17?.slalom === sl[0].time && readProving(kept.get('proving')).vg31?.dash === dash[0].time && readProving(kept.get('proving')).t1.dash > 0);
+  {
+    // (round 7) the list for any aircraft, as the hangar's page reads it: the missions' rows with `mine`, and its proving times and medals
+    const rows = game.missions.listFor('tb12'), kn = rows.proving?.find(c => c.id === 'roll'), rg = rows.proving?.find(c => c.id === 'range');
+    check('listFor(id): the mission rows for that aircraft, with its time and medal on each built course and which course is its own', Array.isArray(rows) && rows.length >= 7 && rows.every(r => r.name && 'mine' in r) && rows.aircraft === 'tb12' && rows.own === 'roll' && rows.proving.length === 4 && kn.own && kn.time === roll[0].time && kn.medal === roll[0].medal && kn.gold === COURSES.roll.medals.gold && rg.time === null && rg.medal === null && !rg.own
+      && game.missions.listFor('nobody').proving.every(c => c.time === null) && game.missions.listFor(jetOf('aj8')).own === 'range' && game.missions.listFor(null).length >= 7, JSON.stringify(rows.proving));
+  }
   // three aircraft are built for the range (round 7: built, in the gun run's place): each flies it as its own
   const stand = ['st44', 'aj8', 'bw52'].map(id => `${id}:${courseFor(jetOf(id))}>${fliesFor(jetOf(id))}`).join(' ');
   check('the three heavy aircraft have the range as their own course and fly it; every aircraft has a built course', stand === 'st44:range>range aj8:range>range bw52:range>range' && AIRFRAMES.every(a => isBuilt(fliesFor(a)) && fliesFor(a) === courseFor(a)) && fliesFor(null) === 'dash', stand);

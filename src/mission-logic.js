@@ -122,6 +122,7 @@ export class MissionRun {
     this.gap = mission.lead ?? 2;   // seconds of quiet before the next phase begins
     this.kills = 0; this.gunKills = 0; this.killPoints = 0;
     this.friendKills = 0;           // jets a friendly aircraft shot down: off the count of jets left, never the player's
+    this.friendSunk = 0; this.friendWrecks = 0;       // ships sunk and sites wrecked by friends: counted, and worth nothing
     this.sunk = 0; this.shipPoints = 0;     // ships are counted apart from jets
     this.sites = 0; this.placed = {};       // ground targets put down so far, in all and of each kind
     this.wrecked = 0; this.sitePoints = 0;  // and those destroyed
@@ -136,12 +137,19 @@ export class MissionRun {
 
   // An enemy was shot down: how ('gun' or 'missile') and what kind it was.
   // A ship that was sunk comes here too, as kind 'cargo' or 'escort'; a ground target as how 'site', with its kind.
-  kill(how = 'missile', kind = 'fighter') {
+  // (`by` is 'friend' when a friendly aircraft did it. What was destroyed is what is counted: a ship a friend sinks
+  // is a ship sunk and a site a friend wrecks is a site wrecked, off the objective's count, and worth nothing to the
+  // player: no points, and nothing toward the rank.)
+  kill(how = 'missile', kind = 'fighter', by = how === 'friend' ? 'friend' : null) {
     if (this.over) return;
-    if (how === 'site') { this.wrecked++; this.sitePoints += TARGETS[kind] ?? TARGETS.gun; return; }
-    if (SHIP[kind]) {
-      this.sunk++; this.shipPoints += POINTS[kind];
-      if (this.st && kind === 'cargo') this.st.sunk++;
+    const friend = by === 'friend';
+    if (how === 'site' || SHIP[kind]) {
+      if (how === 'site') { this.wrecked++; if (friend) this.friendWrecks++; else this.sitePoints += TARGETS[kind] ?? TARGETS.gun; }
+      else {
+        this.sunk++; if (friend) this.friendSunk++; else this.shipPoints += POINTS[kind];
+        if (this.st && kind === 'cargo') this.st.sunk++;
+      }
+      if (friend) this._share();
       return;
     }
     // a friend's kill is one jet fewer for the phase and nothing more: not a kill of the player's, no points, and
@@ -151,13 +159,19 @@ export class MissionRun {
       const st = this.st, fr = st ? this.mission.phases[this.phase]?.friends : null;
       this.friendKills++;
       if (st) { st.kills++; if (kind === 'heavy') st.stopped++; }
-      if (st && fr?.most && ++st.mates >= fr.most && !st.home) { st.home = true; this.io.friendsHome?.(); if (fr.gone) this.io.notice?.({ kind: 'info', ...fr.gone }); }
+      this._share();
       return;
     }
     this.kills++;
     if (how === 'gun') this.gunKills++;
     this.killPoints += POINTS[kind] ?? POINTS.fighter;
     if (this.st) { this.st.kills++; if (kind === 'heavy') this.st.stopped++; }
+  }
+
+  // One more for the phase's friends. When they have had their share (`most` between them) they are sent home.
+  _share() {
+    const st = this.st, fr = st ? this.mission.phases[this.phase]?.friends : null;
+    if (st && fr?.most && ++st.mates >= fr.most && !st.home) { st.home = true; this.io.friendsHome?.(); if (fr.gone) this.io.notice?.({ kind: 'info', ...fr.gone }); }
   }
 
   // A bomber reached what the player is guarding (or a cargo ship got where it was going). Too many and the
@@ -301,7 +315,7 @@ export class MissionRun {
   }
 
   _tally(won) {
-    return { won, time: this.time, kills: this.kills, friendKills: this.friendKills, gunKills: this.gunKills, killPoints: this.killPoints, sunk: this.sunk, shipPoints: this.shipPoints, wrecked: this.wrecked, sitePoints: this.sitePoints, damage: this.damage, losses: this.losses, leaks: this.leaks, level: this.lim.level };
+    return { won, time: this.time, kills: this.kills, friendKills: this.friendKills, friendSunk: this.friendSunk, friendWrecks: this.friendWrecks, gunKills: this.gunKills, killPoints: this.killPoints, sunk: this.sunk, shipPoints: this.shipPoints, wrecked: this.wrecked, sitePoints: this.sitePoints, damage: this.damage, losses: this.losses, leaks: this.leaks, level: this.lim.level };
   }
 
   _end(won, why) {
@@ -339,6 +353,8 @@ export function score(mission, t) {
   if (ships || hasShips(mission)) rows.splice(1, 0, ['Ships sunk', String(t.sunk ?? 0), ships]);
   if (sites || hasSites(mission)) rows.splice(1, 0, ['Targets destroyed', String(t.wrecked ?? 0), sites]);
   if (t.friendKills) rows.splice(1, 0, ['Shot down by friends', String(t.friendKills), 0]);       // (said, and worth nothing)
+  if (t.friendSunk) rows.splice(1, 0, ['Sunk by friends', String(t.friendSunk), 0]);
+  if (t.friendWrecks) rows.splice(1, 0, ['Destroyed by friends', String(t.friendWrecks), 0]);
   if (mission.leaks) rows.push([leakWords(mission).row, String(t.leaks ?? 0), leaks]);
   if (L.score !== 1) rows.push([`${L.name} difficulty`, `x${L.score}`, total - sub]);
   return { total, rows };

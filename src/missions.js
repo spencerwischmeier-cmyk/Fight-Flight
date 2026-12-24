@@ -10,6 +10,7 @@ import { MissionRun, LEVELS, SHIP, limits, leakWords, hasShips, hasSites, placeB
 
 import { COURSES, ORDER, CourseRun, courseFor, fliesFor, built, isBuilt, asks, total, aims, medalFor, nextMedal, readProving, mergeProving } from './mission-proving.js';
 import { Gates } from './mission-gates.js';
+import { airframeById } from './airframes.js';       // (the table of aircraft: pure data, read for listFor)
 
 const $ = id => document.getElementById(id);
 const SAVE = 'missions';                  // our key in game.store
@@ -131,13 +132,15 @@ const io = {
   friends(g) {
     const c = game.combat;
     if (!c?.spawnFriends) return 0;
-    const list = c.spawnFriends(g.n ?? 2, { aircraft: g.aircraft, bearing: g.bearing, distance: g.distance, height: g.height, hold: g.hold }) ?? [];
+    // (`after`: 'ships' or 'sites' sends them at those; `spread` puts a pair wider apart: the arsenal's, used when it has them)
+    const list = c.spawnFriends(g.n ?? 2, { aircraft: g.aircraft, bearing: g.bearing, distance: g.distance, height: g.height, hold: g.hold, after: g.after, spread: g.spread }) ?? [];
     for (const f of list) if (!mates.includes(f)) mates.push(f);
     return list.length;
   },
   // They turn for home, the way one that is hit hard does: the fight drops what each was after at its next look,
   // flies them off and takes them away.
-  friendsHome() { for (const f of mates) if (f.alive && !f.home) f.home = true; },
+  // (the arsenal's own word for it when it has one, round 7; until then, as before, each is marked for home)
+  friendsHome() { const c = game.combat; for (const f of mates) if (f.alive && !f.home) { if (c?.sendHome) c.sendHome(f); else f.home = true; } },
   notice(n) {
     if (n.toast) game.toast(n.toast, n.kind);
     if (n.say) say(n.say, n.kind === 'bad' ? 7 : 6);
@@ -439,6 +442,18 @@ function showProve(kind, done = null) {
   open('prove', ui.pvFly);
   return true;
 }
+// The mission list as any one aircraft has flown it, for whoever asks (the hangar's page for an aircraft): the
+// list's rows (see listFor in mission-logic.js), each with `mine`: that aircraft's own rank, quickest win and score
+// on it, or null if it has not cleared it. On the list itself, `proving`: one entry for each built course with that
+// aircraft's time and medal ({ id, name, own, time, medal, gold, silver, bronze }; time and medal null if not flown),
+// `own`: the id of the course that is the aircraft's own, and `aircraft`: its id. Given an id or an aircraft.
+function rowsFor(id) {
+  const a = id && typeof id === 'object' ? id : airframeById(id) ?? null, jet = a?.id ?? (typeof id === 'string' ? id : null);
+  const rows = listFor(MISSIONS, saved, jet), best = (jet && readProving(game.store.get(PROVE, ''))[jet]) || {}, own = a ? courseFor(a) : null;
+  rows.aircraft = jet; rows.own = own;
+  rows.proving = ORDER.filter(isBuilt).map(k => { const c = COURSES[k], t = best[k] > 0 ? best[k] : null; return { id: k, name: c.name, own: k === own, time: t, medal: t != null ? medalFor(c, t) : null, gold: c.medals.gold, silver: c.medals.silver, bronze: c.medals.bronze }; });
+  return rows;
+}
 // The proving card, from anywhere (the mission list's row; the hangar may use it too). False while flying.
 function openProving(kind) {
   if (game.started) return false;
@@ -515,7 +530,7 @@ function onKill(left, how, e) {
     const j = e ? targets.indexOf(e) : -1;
     if (e && j < 0) return;
     if (j >= 0) targets.splice(j, 1);
-    run.kill('site', kind);
+    run.kill('site', kind, how === 'friend' ? 'friend' : null);          // (what was destroyed is what counts; a friend's is worth nothing)
     if (run && !run.over && mark()) tell();
     return;
   }
@@ -560,7 +575,7 @@ function finish(r, t) {
     result.finale = !was && sumUp(MISSIONS, saved).done;       // this win was the one that finished the campaign
   }
   marks.length = 0;
-  emit('mission:end', { id: m.id, won: t.won, score: s.total, rank: rk, kills: t.kills, friendKills: t.friendKills ?? 0, sunk: t.sunk, wrecked: t.wrecked, time: Math.round(t.time * 10) / 10, damage: Math.round(t.damage), losses: t.losses, leaks: t.leaks, level: t.level, quit: t.why === 'quit', jet: flown?.id ?? null });
+  emit('mission:end', { id: m.id, won: t.won, score: s.total, rank: rk, kills: t.kills, friendKills: t.friendKills ?? 0, friendSunk: t.friendSunk ?? 0, friendWrecks: t.friendWrecks ?? 0, sunk: t.sunk, wrecked: t.wrecked, time: Math.round(t.time * 10) / 10, damage: Math.round(t.damage), losses: t.losses, leaks: t.leaks, level: t.level, quit: t.why === 'quit', jet: flown?.id ?? null });
   result.pay = t.won ? game.progress?.lastPay?.n ?? 0 : 0;       // what the hangar has just paid for it, if the hangar is there
   if (result.finale) { const c = sumUp(MISSIONS, saved); emit('campaign:done', { missions: c.missions, score: c.score, time: c.time, rank: c.rank }); }
   if (t.why === 'quit') return;
@@ -877,6 +892,8 @@ export function install() {
     // openProving(kind) shows the card for a course (what it asks, the medal times, this aircraft's best) with
     // "Fly" on it; `proved` is how the last one came out
     prove, openProving, get course() { return lap; }, get proved() { return proved; },
+    // listFor(id): the mission list as that aircraft has flown it (`mine` on each row), with its proving times and medals
+    listFor: rowsFor,
     get proving() { return { courses: COURSES, mine: courseFor(game.progress?.airframe), flies: fliesFor(game.progress?.airframe), best: readProving(game.store.get(PROVE, '')) }; },
   };
 

@@ -505,7 +505,18 @@ function fly(mission, { every = 8, cap = 8, gun = 0, hitEvery = 0, limit = 1200,
   check('friends: after their share they are sent home, once, with a word', shared.log.home === 1 && shared.log.notes.includes('Going home'), JSON.stringify(shared.log));
   check('friends: a pilot who leaves the rest to them does not win: they go home and the jets left are still there', left.r.won === false && left.r.why === 'quit' && left.r.friendKills === 2 && left.log.home === 1 && left.r.kills === 2, JSON.stringify(left.r));
   const real = MISSIONS.filter(x => x.phases.some(p => p.friends));
-  check('friends: the missions that have them: the hold\'s relief flight in its last minute, and wingmen only after the three aces', real.map(x => x.id).join() === 'midnight-hold,long-shadows' && real[0].phases[0].friends.at >= 150 && real[0].phases[0].friends.distance > 1500 && !real[1].phases[0].friends && real[1].phases[1].friends.most === 2 && real[1].phases[1].friends.distance < 1500, real.map(x => x.id).join());
+  check('friends: the missions that have them: the hold\'s relief flight in its last minute, and wingmen only after the three aces', real.map(x => x.id).join() === 'salt-road,midnight-hold,long-shadows' && real[1].phases[0].friends.at >= 150 && real[1].phases[0].friends.distance > 1500 && !real[2].phases[0].friends && real[2].phases[1].friends.most === 2 && real[2].phases[1].friends.distance < 1500, real.map(x => x.id).join());
+  // (round 7) friends sent at ships go home after one sinking, in a phase with two cargo ships to sink and more to come after it
+  const sr = real[0].phases[0], cargoOf = ph => ph.groups.flatMap(g => g.ships ?? []).filter(k => k === 'cargo').length;
+  check('friends: the pair sent at Salt Road\'s first convoy may sink one ship, fewer than its cargo ships, and no pair goes with the second', sr.friends.after === 'ships' && sr.friends.most === 1 && sr.friends.most < cargoOf(sr) && !real[0].phases[1].friends && cargoOf(real[0].phases[1]) >= 2, JSON.stringify(sr.friends));
+  {
+    // what was destroyed is what is counted, never how: a friend's sinking is a ship sunk, worth nothing
+    const io = { spawn() { return 0; }, convoy() { return 2; }, friendsHome() { io.home = (io.home ?? 0) + 1; }, notice() {}, objective() {} };
+    const run = new MissionRun(MISSIONS.find(x => x.id === 'salt-road'), io, LEVELS.normal);
+    for (let i = 0; i < 300 && !run.st; i++) run.update(0.1, { alive: 2, damage: 0, losses: 0, dead: false, bombers: 0 });       // (to the first convoy)
+    run.kill('friend', 'cargo'); run.kill('missile', 'cargo'); run.kill('site', 'gun', 'friend'); run.kill('site', 'gun');
+    check('friends: a ship a friend sinks is a ship sunk and a site a friend wrecks a site wrecked, with points only for the player\'s own; the pair goes home after its one', run.sunk === 2 && run.friendSunk === 1 && run.shipPoints === 700 && run.wrecked === 2 && run.friendWrecks === 1 && run.sitePoints === 600 && run.friendKills === 0 && run.kills === 0 && io.home === 1, JSON.stringify({ sunk: run.sunk, fs: run.friendSunk, sp: run.shipPoints, w: run.wrecked, fw: run.friendWrecks, tp: run.sitePoints, home: io.home }));
+  }
   check('friends: wingmen are never given enough of a share to clear a phase by themselves', MISSIONS.every(x => x.phases.every(p => !p.friends || p.objective.type === 'survive' || p.objective.type === 'sink' || p.objective.type === 'targets' || (p.friends.most > 0 && p.friends.most + 2 < (p.groups ?? []).reduce((n, g) => n + (g.n ?? 0), 0)))));
 }
 

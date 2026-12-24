@@ -162,7 +162,7 @@ for (const m of MISSIONS) {
   const m = MISSIONS.find(x => x.id === 'salt-road'), r = m && flyMission(m, 1, null, true);
   // (two on Normal, which both come from the first convoy; Easy allows a third, and that one is in the second)
   const most = m ? limits(m, level).leaks : 0;
-  if (m) check(`${m.name}: cargo ships left alone reach the island, and ${most} there loses it`, r.won === false && r.why === 'leak' && r.leaks === most && r.time > 300 && r.time < (most > 2 ? 800 : 420), JSON.stringify(r));
+  if (m) check(`${m.name}: cargo ships left alone reach the island, and ${most} there loses it`, r.won === false && r.why === 'leak' && r.leaks === most && r.time > 300 && r.time < (most > 2 ? 800 : 720), JSON.stringify(r));       // (round 7: Salt Road's friendly pair may sink one of the first convoy, so the second leak can be the second convoy's)
   const first = told.find(o => o.at.length), isle = game.scenery.islands[1];
   const far = p => Math.hypot(wrap(p.x - isle.x), wrap(p.z - isle.z));       // (the world laps under a jet that flies straight on for seven minutes)
   if (m) check(`${m.name}: the news points at both cargo ships and at where they are going`, first?.at.length === 3 && first.at.filter(p => p.name === 'Cargo ship').length === 2 && first.at.some(p => p.name === 'Kiln Head' && far(p) < 1), JSON.stringify(first));
@@ -321,6 +321,18 @@ for (const m of MISSIONS) {
   const half = flyMission(m7, 2, null, run => run.phase >= 1);
   console.log(`     Long Shadows, the leader's flight left to the wingmen: ${half.won ? 'won' : 'not won'}, their kills ${half.friendKills}, the player's ${half.kills}, wingmen gone home ${gone}`);
   check('Long Shadows: left to the wingmen the leader\'s flight is not won: they take two or so and go home', half.won === false && half.kills === 3 && half.friendKills <= 3 && came.length === 1 && game.missions.friends.length === 0, JSON.stringify({ ...half, rows: 0 }));
+  // Salt Road (round 7): a friendly pair goes in on the first convoy. What it sinks is a ship sunk and nobody's
+  // points, it goes home after one, and a pilot who does nothing still loses the mission.
+  const m4 = MISSIONS.find(x => x.id === 'salt-road');
+  came = []; gone = 0;
+  const r4 = flyMission(m4, 2), pair = came.slice(), row4 = r4.rows.find(x => x[0] === 'Sunk by friends');
+  console.log(`     Salt Road: the pair ${JSON.stringify(pair)}, sunk ${r4.sunk} in all, ${ended.at(-1).friendSunk ?? 0} of them by friends, ${r4.score} points (${r4.rank}), ${r4.won ? 'won' : 'not won: ' + r4.why}`);
+  check('Salt Road: a friendly pair goes in on the first convoy, once', pair.length === 1 && pair[0][0] === 2 && pair[0][2] === 0 && said.includes('m4Pair'), JSON.stringify(pair));
+  check('Salt Road: what the pair sinks is counted as sunk and is worth nothing to the player; they sink one at most and go home', (ended.at(-1).friendSunk ?? 0) <= 1 && ((ended.at(-1).friendSunk ?? 0) === 0 || (row4 && row4[2] === 0 && said.includes('m4PairHome'))), JSON.stringify({ friendSunk: ended.at(-1).friendSunk, row4 }));
+  came = [];
+  const lazy4 = flyMission(m4, 2, null, true);
+  console.log(`     Salt Road left to the pair: ${lazy4.won ? 'won' : 'not won: ' + lazy4.why}, sunk ${lazy4.sunk}, through ${lazy4.leaks}`);
+  check('Salt Road: left to the friendly pair it is not won', lazy4.won === false && lazy4.sunk <= 1, JSON.stringify({ ...lazy4, rows: 0 }));
   s1(); s2(); s3();
 }
 check('every mission that ended told the rest of the game', ended.length >= MISSIONS.length && ended.every(r => typeof r.won === 'boolean' && r.score >= 0), String(ended.length));

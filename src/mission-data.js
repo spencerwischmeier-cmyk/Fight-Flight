@@ -44,7 +44,8 @@
 //                A group of jets may have `tough`: its armour is multiplied by this (a leader).
 //     reinforce  { keep, n, every, first, hold, bearings, kinds }: while fewer than `keep` are in the sky, send n more
 //                (or { run, sides } in place of bearings, to bring each top-up in by the goal)
-//     friends    { n, at, bearing, distance, height, hold, most, toast, say, gone }: friendly aircraft sent in once,
+//     friends    { n, at, bearing, distance, height, hold, most, after, spread, toast, say, gone }: friendly aircraft sent in once
+//                (`after: 'ships'` or `'sites'` sends them at those; `spread` puts them wider apart: the arsenal's),
 //                `at` seconds into the phase (the arsenal's: docs/ARSENAL.md, "Friends"). Inside 1,500 m they join
 //                in formation; from further off they are seen flying in. What they shoot down comes off the jets
 //                left and is never the player's kill or points. `most`: after that many kills between them they go
@@ -187,7 +188,7 @@ export const MISSIONS = [
     brief: ['m4Brief1', 'm4Brief2', 'm4Brief3'],
     expect: 'Four cargo ships in two convoys, each led by a warship with flak, guns and missiles. Fighters fly cover. The warships are worth a lot, but only the cargo ships have to go down.',
     suits: { by: 'armour', text: 'Slow and tough does well here: the warships hit hard and rockets want a steady run in.' },
-    lives: 4, par: 300, ranks: { S: 10500, A: 8800, B: 7200 },
+    lives: 4, par: 300, ranks: { S: 9700, A: 8000, B: 6400 },       // (round 7: 800 lower each: the friendly pair may sink one ship, which is worth nothing to the player)
     goal: { island: 'Kiln Head', reach: 3200 },
     start: { out: 15000 },
     leaks: 2,
@@ -198,6 +199,11 @@ export const MISSIONS = [
         goal: 'Sink the cargo ships', plan: 'First convoy: two cargo ships, a warship and two fighters',
         objective: { type: 'sink' },
         groups: [{ ships: ['escort', 'cargo', 'cargo'], run: 8400, side: 24, speed: 16 }, { n: 2, kind: 'fighter', run: 8000, side: 20, height: 2600, hold: 14 }],
+        // a friendly pair goes in on the first convoy ahead of the player (round 7: friends can be sent at ships, and
+        // the warship fires back at them). They may sink one ship between them (`most: 1`), then they turn for home.
+        // Drama, never the win: what they sink is worth nothing, and the other ships are the player's to sink.
+        friends: { n: 2, at: 5, bearing: 18, distance: 2400, hold: 3, after: 'ships', spread: 480, most: 1, toast: 'A friendly pair is going in on the convoy', say: 'm4Pair',
+          gone: { toast: 'The pair is heading home: the rest are yours', say: 'm4PairHome' } },
         start: { toast: 'Convoy ahead, bound for Kiln Head', say: 'mShips' },
         tips: [{ at: 8, toast: 'Rockets sink ships fastest', say: 'm4Rockets' }, { at: 24, toast: 'Flak ahead? Keep turning' }, { at: 50, toast: 'Tap a ship to pick it' }],
         done: { toast: 'First convoy dealt with', say: 'mRearm' }, rest: 9,
