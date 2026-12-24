@@ -201,8 +201,11 @@ export class Ribbons {
       r.dirty = true;
       if (!r.open && !any) r.used = false;        // faded right out: back in the pool
     }
-    this.mesh.visible = used > 0;          // with no smoke in the air there is nothing to draw, or to send to the graphics card
-    if (!used) return;
+    // with no smoke in the air there is nothing to draw, or to send to the graphics card (but the first few frames
+    // are drawn regardless, empty, so the shader is built before the first missile is fired and not as it is)
+    const warm = (this.built = (this.built ?? 0) + 1) < 6;
+    this.mesh.visible = used > 0 || warm;
+    if (!used && !warm) return;
     this.mesh.geometry.attributes.position.needsUpdate = true;
     this.mesh.geometry.attributes.aMisc.needsUpdate = true;
     this.mesh.geometry.attributes.aAge.needsUpdate = true;
@@ -245,7 +248,8 @@ export class Shards {
     c[i * 3] = r; c[i * 3 + 1] = g; c[i * 3 + 2] = b;
     m.setMatrixAt(i, this._m.compose(pos, quat, scale));
   }
-  finish() { const m = this.mesh; m.visible = m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }
+  // (warm: leave it in the picture though it is empty, so its shader is built ahead of the first break-up)
+  finish(warm = false) { const m = this.mesh; m.visible = warm || m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }
 }
 
 // ---------------------------------------------------------------- gun tracers

@@ -1497,8 +1497,10 @@ export class Combat {
     // Each jet is drawn from its own kind's shape at its true size: the close shape near the camera, the far-off
     // one (a tenth of the triangles) beyond `farAt` metres for a fighter, further for a bigger kind. A jet that
     // has been shot down is still drawn, scorched, until it breaks up.
+    // (For the first few frames every mesh is left in the picture, empty, so the graphics card builds its shader
+    // then, on the title screen, and not in the middle of a fight when the first of its kind turns up.)
     let n = 0, far = 0;
-    const eye = camera.position, now = this.now;
+    const eye = camera.position, now = this.now, warm = (this.laid = (this.laid ?? 0) + 1) < 6;
     for (const m of this.jetMeshes) m.count = 0;
     for (const e of this.enemies) {
       if (e.ship || !(e.alive || e.fall > 0)) continue;
@@ -1516,7 +1518,7 @@ export class Combat {
       const mesh = this.mslMesh[m.shape] ?? this.mslMesh.short;
       mesh.setMatrixAt(mesh.count++, _m.compose(m.pos, attitude(m.dir, 0, m.right, _q), _one));
     }
-    for (const m of this.jetMeshes) { m.visible = m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }
+    for (const m of this.jetMeshes) { m.visible = warm || m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }
     // the pieces of broken aircraft (each shrinks away at the very end of its time, so none pops out of the sky)
     const B = this.shards;
     B.begin();
@@ -1525,7 +1527,7 @@ export class Combat {
       const left = Math.min(1, (b.life - b.age) / 0.4);
       B.add(b.pos, b.quat, left < 1 ? _s.copy(b.scale).multiplyScalar(Math.max(left, 0.01)) : b.scale, b.r, b.g, b.b);
     }
-    B.finish();
+    B.finish(warm);
     this.fleet.begin();
     for (const e of this.enemies) if (e.ship && !e.site && (e.alive || e.sink > 0)) this.fleet.add(e);
     this.fleet.finish();

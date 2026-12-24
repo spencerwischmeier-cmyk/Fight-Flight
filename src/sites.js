@@ -147,6 +147,8 @@ export class Outposts {
     top.setMatrixAt(top.count++, _m.compose(_v, _q2.setFromEuler(_e.set(e.aimV || 0, e.aimH ?? e.heading, 0)), _s.setScalar(SITE_SCALE)));
   }
   finish() {
-    for (const m of this.all) { m.visible = m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }
+    // (in the picture, empty, for the first few frames: the shader is built on the title screen, not at the first site)
+    const warm = (this.laid = (this.laid ?? 0) + 1) < 6;
+    for (const m of this.all) { m.visible = warm || m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }
   }
 }

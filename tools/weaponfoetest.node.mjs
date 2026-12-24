@@ -48,6 +48,10 @@ function fight(model) {
     return e;
   };
   const local = p => p.clone().sub(flight.pos).applyQuaternion(flight.quat.clone().invert());      // a place in the world, in the jet's own metres
+  draw();
+  const warmed = combat.jetMeshes.every(m => m.visible && m.count === 0) && combat.shards.mesh.visible && combat.trails.mesh.visible && combat.ribbons.mesh.visible && combat.outposts.meshes.every(m => m.visible);
+  for (let i = 0; i < 6; i++) draw();          // (the title screen's frames: after them an empty mesh is left out)
+  if (!fight.told) { fight.told = true; check('for the first frames every mesh is in the picture, empty, so its shader is built before the fight', warmed); }
   return { flight, combat, world, news, step, draw, at, place, local, count: name => news.filter(x => x[0] === name).length, get now() { return now; } };
 }
 const live = list => list.filter(x => x.alive).length;
