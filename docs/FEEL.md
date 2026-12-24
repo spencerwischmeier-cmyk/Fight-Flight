@@ -276,3 +276,10 @@ frames, behind the title and behind the pause menu, never while flying; `game.sk
 **The play test** is two runs now: `tools/playtest.chrome.mjs` (part 1: touch and panels) and
 `tools/play2test.chrome.mjs` (part 2: the fight, controller, keys, lost picture); `PLAY_PART=both` is the old single run.
 
+**Photo mode's lens and tilt** (`src/photo.js`). `LENSES` are four angles of view (Normal 38, Wide 62, Long 20, Far 11
+degrees): changing lens keeps the aircraft the size it was in the picture, so a wide lens goes close and a far one stands
+off (`PhotoCam.setLens`, and `reach` lets a long lens back off further). `TILTS` lean the picture about the line of sight
+(`setTilt`, `lean`, 45 degrees at most). Touch: the Lens and Tilt buttons in the row. Controller: R1 steps the lens, D-pad
+left and right lean. Keys: L, and Q and E. Every visit starts with the normal lens, level. Proved in plain Node
+(`tools/phototest.node.mjs`); the row with seven buttons has not been seen in a browser.
+

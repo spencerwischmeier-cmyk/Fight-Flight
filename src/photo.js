@@ -13,6 +13,12 @@ import * as THREE from 'three';
 const DEG = Math.PI / 180;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
+// The lenses there are to choose from: the picture's angle from top to bottom, in degrees, and the word on the button.
+// Changing lens keeps the aircraft the size it was in the picture (the camera moves in or out to do it): a wide lens
+// goes close and stretches the aircraft toward the camera, a long one stands off and flattens it.
+export const LENSES = [{ fov: 38, name: 'Normal' }, { fov: 62, name: 'Wide' }, { fov: 20, name: 'Long' }, { fov: 11, name: 'Far' }];
+export const TILTS = [0, 10, 20, -20, -10];          // degrees the picture is leaned over, a tap of Tilt at a time
+
 export class PhotoCam {
   constructor() {
     this.yaw = 0;               // round the aircraft, radians (0: the camera sits to the south of it, looking north)
@@ -21,6 +27,8 @@ export class PhotoCam {
     this.px = 0; this.py = 0;   // the view slid sideways and up, metres, in the picture's own plane
     this.near = 7; this.far = 150;      // how close and how far the zoom goes (set for the aircraft's size)
     this.fov = 38;              // a longer lens than the chase camera's: the aircraft keeps its shape
+    this.tilt = 0;              // the picture leaned over, radians (positive: the horizon runs up to the right)
+    this._q = new THREE.Quaternion(); this._z = new THREE.Vector3(0, 0, 1);
     this._v = new THREE.Vector3(); this._t = new THREE.Vector3(); this._r = new THREE.Vector3(); this._u = new THREE.Vector3();
     this._m = new THREE.Matrix4(); this._up = new THREE.Vector3(0, 1, 0);
   }
@@ -28,6 +36,7 @@ export class PhotoCam {
   // the cockpit, or anywhere too close, start from a three-quarter view off the nose instead: `heading` is the jet's.
   begin(camera, target, size = 1, heading = 0) {
     this.near = 7 * size; this.far = 150;
+    this.fov = LENSES[0].fov; this.tilt = 0;             // every visit starts with the normal lens, held level
     const v = this._v.copy(camera.position).sub(target), d = v.length();
     this.px = this.py = 0;
     if (d < this.near) { this.yaw = heading + Math.PI + 0.7; this.pitch = 0.16; this.dist = 26 * size; return; }      // (heading + pi is dead ahead of the nose)
@@ -39,7 +48,18 @@ export class PhotoCam {
     this.pitch = clamp(this.pitch + dy * 0.005, -1.25, 1.4);
   }
   // two fingers: `k` is how much further apart they are than a moment ago (1.1: a tenth further, so a tenth nearer)
-  zoom(k) { if (k > 0 && Number.isFinite(k)) this.dist = clamp(this.dist / k, this.near, this.far); }
+  zoom(k) { if (k > 0 && Number.isFinite(k)) this.dist = clamp(this.dist / k, this.near, this.reach); }
+  // how far off the camera may stand with this lens: a long lens may stand further back, for the same picture
+  get reach() { return this.far * Math.tan(LENSES[0].fov * DEG / 2) / Math.tan(this.fov * DEG / 2); }
+  // another lens (degrees from top to bottom of the picture): the aircraft stays the size it was
+  setLens(fov) {
+    if (!(fov >= 5 && fov <= 100)) return;
+    const k = Math.tan(this.fov * DEG / 2) / Math.tan(fov * DEG / 2);
+    this.fov = fov; this.dist = clamp(this.dist * k, this.near, this.reach);
+  }
+  // lean the picture over: to an angle (degrees), or by a little more (radians, for a held key or button)
+  setTilt(deg) { this.tilt = clamp(deg, -45, 45) * DEG; }
+  lean(d) { this.tilt = clamp(this.tilt + d, -45 * DEG, 45 * DEG); }
   // slide the view: pixels across and down the picture, on a picture `h` pixels high
   slide(dx, dy, h) {
     const m = 2 * this.dist * Math.tan(this.fov * DEG / 2) / Math.max(1, h);      // metres to a pixel, out where the aircraft is
@@ -52,6 +72,7 @@ export class PhotoCam {
     camera.position.copy(target).addScaledVector(v, this.dist);
     this._m.lookAt(camera.position, target, this._up);
     camera.quaternion.setFromRotationMatrix(this._m);
+    if (this.tilt) camera.quaternion.multiply(this._q.setFromAxisAngle(this._z, this.tilt));      // leaned about the line of sight
     this._r.set(1, 0, 0).applyQuaternion(camera.quaternion); this._u.set(0, 1, 0).applyQuaternion(camera.quaternion);
     camera.position.addScaledVector(this._r, this.px).addScaledVector(this._u, this.py);
     if (camera.position.y < floor) camera.position.y = floor;
@@ -75,7 +96,11 @@ export function makePhoto(o) {
   const shown = Object.create(flight);
   shown.shift = new THREE.Vector3();            // (never "the world wrapped this frame": the trails must not be moved again while frozen)
   const fingers = [{ id: -1, x: 0, y: 0 }, { id: -1, x: 0, y: 0 }];
-  const held = { ArrowLeft: false, ArrowRight: false, ArrowUp: false, ArrowDown: false, Equal: false, Minus: false };
+  const held = { ArrowLeft: false, ArrowRight: false, ArrowUp: false, ArrowDown: false, Equal: false, Minus: false, KeyQ: false, KeyE: false };
+  let lens = 0, tiltAt = 0;                     // which of LENSES and TILTS the buttons stand at
+  const word = (id, text) => { const b = $(id); if (b?.firstChild) b.firstChild.nodeValue = text; };      // (the controller hint under the word is kept)
+  const setLens = i => { lens = ((i % LENSES.length) + LENSES.length) % LENSES.length; cam.setLens(LENSES[lens].fov); word('photo-lens', LENSES[lens].name + ' lens'); };
+  const setTilt = i => { tiltAt = ((i % TILTS.length) + TILTS.length) % TILTS.length; cam.setTilt(TILTS[tiltAt]); press($('photo-tilt'), TILTS[tiltAt] !== 0); };
   let moved = 0, downAt = 0, was = 0;           // (was: the controller's buttons last frame, to act on a press and not a hold)
   const press = (b, on) => { if (b) b.setAttribute('aria-pressed', String(on)); };
   const skyWord = s => (s ? s[0].toUpperCase() + s.slice(1) : 'Sky');
@@ -94,6 +119,7 @@ export function makePhoto(o) {
     if (P.on || !game.started || !game.paused) return;
     P.on = true; P.t = 0; setBurner(false); setSweep(false);
     cam.begin(camera, flight.pos, rig.size ?? 1, flight.heading);
+    lens = 0; tiltAt = 0; word('photo-lens', LENSES[0].name + ' lens'); press($('photo-tilt'), false);
     P.sky0 = game.scenery?.sky ?? null;
     $('photo-sky').textContent = skyWord(P.sky0); $('photo-sky').hidden = !(game.scenery?.skies?.length > 1);
     o.menu.hidden = true; layer.hidden = false; bar(true);
@@ -123,15 +149,18 @@ export function makePhoto(o) {
       cam.slide(-dz(a[2] || 0) * 420 * dt, -dz(a[3] || 0) * 420 * dt, innerHeight);
       cam.zoom(Math.exp(((b[7]?.value ?? 0) - (b[6]?.value ?? 0)) * 1.5 * dt));
       let now = 0;
-      for (let i = 0; i < 5; i++) if (b[i]?.pressed) now |= 1 << i;
+      for (let i = 0; i < 6; i++) if (b[i]?.pressed) now |= 1 << i;
+      cam.lean(((b[15]?.pressed ? 1 : 0) - (b[14]?.pressed ? 1 : 0)) * 0.6 * dt);      // D-pad left and right lean the picture
       const hit = now & ~was; was = now;
       if (hit & 2) { leave(); return; }             // Circle
       if (hit & 1) setBurner(!P.burner);            // Cross
       if (hit & 4) setSweep(!P.sweep);              // Square
       if (hit & 8) nextSky();                       // Triangle
       if (hit & 16) bar(row.hidden);                // L1
+      if (hit & 32) setLens(lens + 1);              // R1
     }
     cam.orbit(((held.ArrowRight ? 1 : 0) - (held.ArrowLeft ? 1 : 0)) * 300 * dt, ((held.ArrowDown ? 1 : 0) - (held.ArrowUp ? 1 : 0)) * 220 * dt);
+    if (held.KeyQ || held.KeyE) cam.lean(((held.KeyE ? 1 : 0) - (held.KeyQ ? 1 : 0)) * 0.6 * dt);
     if (held.Equal || held.Minus) cam.zoom(Math.exp(((held.Equal ? 1 : 0) - (held.Minus ? 1 : 0)) * 1.5 * dt));
     // the jet's moving parts: swept through their travel, or as the flight left them; the engine lit or as it was
     P.t += dt;
@@ -184,7 +213,9 @@ export function makePhoto(o) {
   layer.addEventListener('wheel', e => { cam.zoom(Math.exp(-e.deltaY * 0.0015)); e.preventDefault(); }, { passive: false });
   addEventListener('keydown', e => {
     if (!P.on) return;
-    if (e.code === 'Escape') { leave(); e.preventDefault(); e.stopImmediatePropagation(); } else if (e.code in held) { held[e.code] = true; e.preventDefault(); }
+    if (e.code === 'Escape') { leave(); e.preventDefault(); e.stopImmediatePropagation(); }
+    else if (e.code === 'KeyL' && !e.repeat) { setLens(lens + 1); e.preventDefault(); e.stopImmediatePropagation(); }
+    else if (e.code in held) { held[e.code] = true; e.preventDefault(); }
   }, true);
   addEventListener('keyup', e => { if (e.code in held) held[e.code] = false; });
   addEventListener('blur', () => { for (const k in held) held[k] = false; });
@@ -195,5 +226,8 @@ export function makePhoto(o) {
   $('photo-burner')?.addEventListener('click', () => setBurner(!P.burner));
   $('photo-sweep')?.addEventListener('click', () => setSweep(!P.sweep));
   $('photo-hide')?.addEventListener('click', () => bar(false));
+  $('photo-lens')?.addEventListener('click', () => setLens(lens + 1));
+  $('photo-tilt')?.addEventListener('click', () => setTilt(tiltAt + 1));
+  P.setLens = setLens; P.setTilt = setTilt;     // (for the checks)
   return P;
 }
