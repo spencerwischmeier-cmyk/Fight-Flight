@@ -32,7 +32,9 @@ function el() {
 const els = new Map();
 const $ = id => els.get(id) ?? (els.set(id, el()), els.get(id));
 globalThis.document = { hidden: false, activeElement: null, getElementById: $, querySelector: () => el(), createElement: () => el(), addEventListener() {} };
-globalThis.addEventListener = () => {};
+const win = {};                                   // the window's listeners are kept, so a key can be pressed (round 6)
+globalThis.addEventListener = (name, fn) => { (win[name] ??= []).push(fn); };
+const key = (name, code) => { for (const fn of win[name] ?? []) fn({ code, preventDefault() {}, stopPropagation() {} }); };
 globalThis.MutationObserver = class { constructor(fn) { MutationObserver.all.push(fn); } observe() {} };
 MutationObserver.all = [];
 globalThis.innerWidth = 844; globalThis.innerHeight = 390;
@@ -420,6 +422,26 @@ const fly = secs => { game.time += secs; };
   H.open({ tab: 'record', snap: true }); $('hg-each').click();
   check('with no missions part the page still says what the hangar knows', up('hg-page') && Object.keys(lines()).length === 0 && text('hg-page-name') === airframeById(p.flying.id).name);
   H.close();
+}
+// ---- round 6: the keyboard: 1 to 4 take the fixed looks, a held arrow key is a ring still moving, Escape leaves a page first
+{
+  const frames = secs => { for (let t = 0; t < secs - 1e-9; t += 1 / 60) emit('frame', 1 / 60); };
+  H.open({ tab: 'jets', snap: true });
+  const looks = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].map(c => (key('keydown', c), key('keyup', c), H.fixed));
+  check('keys 1 to 4 take the four fixed looks', looks.join() === 'nose,cockpit,tail,above', looks.join());
+  key('keydown', 'KeyQ'); frames(0.1); key('keyup', 'KeyQ');
+  check('...and Q or E, turning it by hand, takes it back', H.fixed === null);
+  const ids = SHOP.map(a => a.id), on = game.jet.airframe, to = ids.find(id => id !== on);
+  let n = game.jet.built.length;
+  key('keydown', 'ArrowDown'); row(to).focus(); frames(0.6);
+  check('an arrow key held down is a ring still moving: nothing is built', game.jet.built.length === n && H.waiting === to);
+  key('keyup', 'ArrowDown'); frames(0.4);
+  check('...let go, the row it rests on is put on show', game.jet.built.length === n + 1 && game.jet.airframe === to);
+  H.close(); H.open({ tab: 'record', snap: true }); $('hg-each').click();
+  key('keydown', 'Escape');
+  check('Escape on an aircraft\'s page goes back to the record, not out of the hangar', H.isOpen && H.page === null && up('hg-record'));
+  key('keydown', 'Escape');
+  check('...and once more leaves the hangar', !H.isOpen);
 }
 // ---- round 6: a friend's kill is not the player's; the proving flights' medals reach the record
 {
