@@ -10,7 +10,9 @@
 //   gates    [[x, y, z], ...] flown in order; one is passed by coming within `radius` metres of it
 //   limit    seconds allowed from the first gate; medals  seconds for gold, silver and bronze
 //   bank     (knife edge) how far over, in radians, the jet must be inside a gate; penalty  seconds for one flown flat
-// Gold is set so that the stand-in pilot makes it in an aircraft the course is for and not in the first jet.
+// Gold is the stand-in pilot's time in the slower of the aircraft the course is for, and a second: a second in
+// hand for a person. Silver is out of the first jet's reach on the turning courses, bronze within it.
+// (Measured again in round 6 with the merged flight model: the table is in docs/MISSIONS.md.)
 // A course with no gates is designed but not built yet (see docs/MISSIONS.md, "Proving flights").
 import { wrap } from './mission-logic.js';
 
@@ -30,7 +32,7 @@ export const COURSES = {
     blurb: 'Eight gates in a line from Kiln Head out past Gull Rocks. Boost all the way.',
     start: { x: 15000, y: 900, z: 47400, heading: -Math.PI / 2 },
     gates: [[17000, 700, 47400], [19000, 800, 47800], [21200, 500, 48300], [23400, 350, 47900], [25400, 300, 48500], [27200, 250, 48600], [29400, 400, 48100], [31600, 600, 48500]],
-    radius: 280, limit: 120, medals: { gold: 27.5, silver: 31.5, bronze: 38 },       // (stand-in: the fastest aircraft 26.0 s, the next 28.3, the first jet 30.4)
+    radius: 280, limit: 120, medals: { gold: 26.6, silver: 31.5, bronze: 39.5 },       // (stand-in, round 6: the Longreach 25.6 s, Bulwark 28.0, the first jet 30.3, the slowest of the nine 38.5)
   },
   // the tightest turner: ten gates in a hard zigzag over the sea stacks of The Tines, each leg a turn of ninety
   // degrees or so. Nobody threads it clean: how soon an aircraft is round and back on the line is what it measures.
@@ -39,22 +41,24 @@ export const COURSES = {
     blurb: 'Ten gates in a tight zigzag low over the sea stacks of The Tines.',
     start: { x: 27400, y: 340, z: 23300, heading: -Math.PI / 2 },
     gates: weave(29400, 23300, 10, 560, 300, 340),
-    radius: 150, limit: 100, medals: { gold: 42.5, silver: 46.5, bronze: 60 },   /* (the lead, at the round 5 merge: the flight model that was merged turns quicker; times now 40.6, 41.4 and 48.5) */      // (stand-in: the tightest turner 41.2 s, the next 43.6, the first jet 53.3; every aircraft in the order of its turn)
+    radius: 150, limit: 100, medals: { gold: 43.1, silver: 47, bronze: 60 },       // (stand-in, round 6: the Switchback 40.6 s and the Pennant 42.1, whose course it is; the first jet 48.5, the Ironbark 52.7)
   },
   // the toughest, with the most rockets and the biggest gun: a short strike through ground fire
   // (no gates: `sites` are stood on the island named by `at`, x and z metres from its middle, the way a mission's
   // are. The clock runs from the start, and every point of damage taken adds `hurt` seconds.)
-  // It flies (tools/missionflytest.node.mjs destroys all six with the real fight) but is switched off: by seconds
-  // and damage the stand-in, which fires missiles only, is quicker in the first jet (57 s) and quickest in the
-  // lightest aircraft (39 to 48 s) than in the three tough ones the course is for (60 to 62 s). It needs a rule
-  // that lets a big gun, many rockets and thick armour tell before it is given medal times and switched on.
+  // It is flown with the gun and rockets only (`arms: 'guns'`, round 6: no missiles, the rockets lent for the
+  // flight). It flies (tools/missionflytest.node.mjs strafes it with the real fight) but is STILL switched off: a
+  // strafing stand-in at its best is quicker in the first jet (105 s) and the light aircraft (112 to 123 s) than in
+  // the three tough ones the course is for (131 to 159 s). With targets scattered over the island, how soon an
+  // aircraft is round for the next pass decides it, not its gun or its armour. Next: the targets in one line, so a
+  // big gun and many rockets take them in one straight run where a small one has to come round again.
   strike: {
     id: 'strike', name: 'Gun run', goal: 'Gun run: targets', for: 'armour', sky: 'overcast',
     blurb: 'Six targets on Kiln Head, with guns and a missile site shooting back.',
     start: { x: 12600, y: 900, z: 47800, heading: -Math.PI / 2 },
     at: { x: 19000, z: 47800, name: 'Kiln Head' },
     sites: STRIKE_SITES,
-    gates: [], radius: 0, hurt: 0.2, limit: 150, medals: { gold: 0, silver: 0, bronze: 0 },       // SWITCHED OFF: no medal times, so it counts as not built (see isBuilt)
+    gates: [], radius: 0, arms: 'guns', hurt: 0.2, limit: 150, medals: { gold: 0, silver: 0, bronze: 0 },       // SWITCHED OFF: no medal times, so it counts as not built (see isBuilt)
   },
   // the lightest on the stick: ten gates in a shallow weave that only count when flown on a wing tip. An aircraft
   // that rolls quickly can leave it late and keep its line; a slow one has to roll early or take the penalty.
@@ -63,7 +67,7 @@ export const COURSES = {
     blurb: 'Ten gates in a weave off Kiln Head. Each one has to be flown on your side.',
     start: { x: 20600, y: 420, z: 43600, heading: -Math.PI / 2 },
     gates: weave(22600, 43600, 10, 900, 160, 400),
-    radius: 150, bank: 50 * Math.PI / 180, penalty: 3, limit: 100, medals: { gold: 25, silver: 30, bronze: 40 },      // (stand-in: the lightest on the stick 24.1 s clean, the next quickest roller 26.6 with one gate flat, the first jet a minute with three)
+    radius: 150, bank: 50 * Math.PI / 180, penalty: 3, limit: 100, medals: { gold: 22.8, silver: 27, bronze: 40 },      // (stand-in, round 6: the Wishbone 21.8 s and the Quickthorn 21.0, both clean, whose course it is; the Pennant 23.4; the first jet 36.0 with four gates flat)
   },
 };
 export const ORDER = ['dash', 'slalom', 'strike', 'roll'];

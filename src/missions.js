@@ -323,7 +323,20 @@ function beginCourse(k) {
   // a course of targets: they are stood on its island the way a mission's are, and the island is what is pointed at
   targets.length = 0; hurt = 0; hurtWas = 0;
   if (c.sites) { goal = { x: c.at.x, z: c.at.z, reach: 0, name: c.at.name, base: false }; io.sites({ sites: c.sites }); }
+  lent = c.arms ? game.combat?.special?.id ?? null : null;
+  if (c.arms) gunsOnly();
   gate();
+}
+// A course flown with the gun and rockets only (`arms: 'guns'`): no missiles on the rails, and the rockets brought
+// up as the weapon the trigger fires, lent for the flight whether or not the player has bought them. Looked at
+// every frame of the flight, so nothing that re-arms the jet on the way (being shot down, say) hands the missiles back.
+let lent = null;           // the special weapon carried before such a flight, to put back after it
+function gunsOnly() {
+  const c = game.combat, P = c?.player;
+  if (!P) return;
+  if (P.ammo > 0) P.ammo = 0;
+  if (c.special?.id !== 'cinder') c.setSpecial?.('cinder');
+  if (c.weapon !== 'special') c.setWeapon?.('special');
 }
 // The next gate: counted on the readout, and marked for the display the way a mission marks a place.
 function gate() {
@@ -337,6 +350,7 @@ function gate() {
 function courseTick(dt) {
   if (lap.over) { if ((moment -= dt) <= 0) game.end(); return; }
   const before = lap.next, f = game.flight;
+  if (lap.course.arms) gunsOnly();
   if (intro > 0 && ((intro -= dt) <= 0 || lap.started)) { intro = 0; ui.banner.hidden = true; ui.banner.classList.remove('intro'); }
   // (damage taken is added up as it comes: the fight starts the count again each time the jet is shot down)
   const dmg = lap.course.sites ? game.combat?.player?.damage ?? 0 : 0;
@@ -557,6 +571,7 @@ function finish(r, t) {
 function onEnd() {
   if (lap) {       // a proving flight: no debrief and no pay, but its own end card when it was flown to the end
     const seen = lap.over && !quiet && proved;
+    if (lap.course.arms) { game.combat?.setWeapon?.('standard'); if (lent) game.combat?.setSpecial?.(lent); }       // (the jet's own weapons again)
     lap = null; marks.length = 0; intro = 0; rings?.hide(); targets.length = 0; goal = null;
     ui.objective.hidden = true; ui.banner.hidden = true; ui.banner.classList.remove('intro'); ui.restart.hidden = true;
     if (ui.enemiesRow) ui.enemiesRow.hidden = false;
