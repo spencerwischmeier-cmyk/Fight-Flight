@@ -1,0 +1,154 @@
+// The join between the aircraft's shapes and the code that draws them, checked in plain Node (no browser):
+// every aircraft in the table, and a made-up one that is nothing like the first jet, must mount (every piece with
+// a material, every mover on its hinge and turned by the right input), must paint without a single skipped step,
+// and the eased inputs must never snap. usage: node tools/lookjointest.node.mjs
+import * as THREE from 'three';
+
+// a stand-in page: a canvas whose 2D context takes whatever is drawn on it
+const calls = { n: 0 };
+const ctx = () => new Proxy({}, {
+  get(t, k) {
+    if (k in t) return t[k];
+    if (k === 'createRadialGradient' || k === 'createLinearGradient') return () => ({ addColorStop() {} });
+    if (k === 'getImageData' || k === 'createImageData') return (...a) => { const w = a.length > 2 ? a[2] : a[0], h = a.length > 2 ? a[3] : a[1]; return { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }; };
+    if (k === 'measureText') return () => ({ width: 10 });
+    return () => { calls.n++; };
+  },
+  set(t, k, v) { t[k] = v; return true; },
+});
+const canvas = () => { const c = { width: 0, height: 0, style: {} }; const g = ctx(); c.getContext = () => g; return c; };
+globalThis.document = { createElement: () => canvas() };
+const warned = [];
+const warn = console.warn; console.warn = (...a) => { warned.push(a.join(' ')); };
+
+const { buildAircraft, poseOf } = await import('../src/aircraft/index.js');
+const { AIRFRAMES } = await import('../src/airframes.js');
+const { mountAircraft, Inputs, poseMovers, topSpeedOf } = await import('../src/jet-mount.js');
+const { paintJet, SHEET } = await import('../src/jet-paint.js');
+const { PAINTS } = await import('../src/paint.js');
+
+let fails = 0, passes = 0;
+const check = (name, ok, extra = '') => { if (ok) passes++; else { fails++; console.log('FAIL', name, extra); } };
+const renderer = { capabilities: { getMaxAnisotropy: () => 4 } };
+const KINDS = ['skin', 'dark', 'canopy', 'nozzles', 'bores', 'frame', 'pilot', 'seat', 'lights'];
+const mats = Object.fromEntries(KINDS.map(k => [k, Object.assign(new THREE.MeshBasicMaterial(), { name: k })]));
+const glow = Object.assign(new THREE.MeshBasicMaterial(), { name: 'glow' });
+
+function checkModel(model, label) {
+  const body = mountAircraft(model, mats, glow);
+  const partNames = Object.keys(model.parts);
+  check(`${label}: every fixed part is mounted`, partNames.every(n => body.mesh[n]?.isMesh), partNames.join());
+  check(`${label}: each part has the material of its kind (anything else like skin)`, partNames.every(n => {
+    const kind = model.materials?.[n] ?? n;
+    return body.mesh[n].material === (mats[kind] ?? mats.skin);
+  }));
+  check(`${label}: one lit disc a pipe`, body.discs.length === model.discs.length && body.discs.every(d => d.material === glow));
+  check(`${label}: every mover is mounted at its hinge`, body.movers.length === model.movers.length && model.movers.every((m, i) => body.movers[i].mesh.position.distanceTo(m.origin) < 1e-9));
+  check(`${label}: the glass throws no shadow, the skin does`, (!body.mesh.canopy || !body.mesh.canopy.castShadow) && body.mesh.skin.castShadow);
+  // each input turns the movers it should, by the angle the contract's own arithmetic gives
+  const pose = {};
+  for (const k of ['pitch', 'roll', 'yaw', 'sweep', 'brake', 'flap', 'thrust']) {
+    const input = { [k]: 1 }, want = poseOf(model, input);
+    poseMovers(model, body.movers, input, pose);
+    const ok = body.movers.every(m => {
+      const q = new THREE.Quaternion().setFromAxisAngle(m.axis, want[m.name]);
+      return Math.abs(Math.abs(q.dot(m.mesh.quaternion)) - 1) < 1e-9 && Number.isFinite(pose[m.name]);
+    });
+    check(`${label}: movers follow '${k}'`, ok);
+  }
+  // the paint: every scheme, and nothing skipped
+  const before = warned.length;
+  let threw = '';
+  try {
+    const sheets = paintJet(renderer, {}, null, model.paint);
+    if (!(sheets?.map && sheets?.orm && (sheets?.normal || sheets?.bump))) threw = 'no sheets came back';
+    for (const s of PAINTS.slice(0, 3)) paintJet(renderer, s, canvas(), model.paint);
+  } catch (e) { threw = e.stack ?? String(e); }
+  check(`${label}: the painter paints it`, !threw, threw);
+  check(`${label}: no step of the paint was skipped`, warned.length === before, warned.slice(before).join(' | '));
+  return body;
+}
+
+// ---- every aircraft in the table
+for (const a of AIRFRAMES) {
+  const model = buildAircraft(a.id);
+  checkModel(model, a.id);
+  check(`${a.id}: a flame anchor an engine, two wingtips, an eye`, model.anchors.flames.length >= 1 && model.anchors.wingtips.length === 2 && model.anchors.eye?.isVector3);
+}
+{ // the first jet in detail has what the round was promised
+  const m = buildAircraft('sf26');
+  check('the first jet brings six movers, a frame, a pilot, a seat and lights', m.movers.length >= 6 && ['frame', 'pilot', 'seat', 'lights'].every(k => m.parts[k]));
+}
+
+// ---- a made-up aircraft nothing like the first: a flying wing, no tailplane, no fin, one engine, wings on `sweep`
+const box = (w, h, d, x = 0, y = 0, z = 0) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); return g; };
+const wing = {
+  id: 'made-up', name: 'Made-up wing', source: 'module',
+  parts: { skin: box(6, 0.5, 8), dark: box(0.2, 0.2, 0.2, 0, 0, -4.2), canopy: box(0.8, 0.4, 1.6, 0, 0.45, -1), nozzles: box(0.7, 0.7, 0.5, 0, 0, 4.2), bores: box(0.6, 0.6, 0.4, 0, 0, 4.2),
+    pilot: box(0.3, 0.3, 0.3, 0, 0.4, -1), pod: box(0.4, 0.4, 2, 2, -0.3, 0), hatch: box(0.5, 0.05, 0.5, 0, -0.27, 0) },
+  materials: { hatch: 'dark' },
+  discs: [box(0.5, 0.5, 0.02, 0, 0, 4)],
+  movers: [
+    { name: 'wingR', geo: box(4, 0.2, 2.5, 2, 0, 0.6), material: 'skin', origin: new THREE.Vector3(3, 0, 0), axis: new THREE.Vector3(0, 1, 0), by: { sweep: -0.8 }, max: 0.8 },
+    { name: 'wingL', geo: box(4, 0.2, 2.5, -2, 0, 0.6), material: 'skin', origin: new THREE.Vector3(-3, 0, 0), axis: new THREE.Vector3(0, 1, 0), by: { sweep: 0.8 }, max: 0.8 },
+    { name: 'brake', geo: box(1, 0.05, 1, 0, 0, 0.5), material: 'dark', origin: new THREE.Vector3(0, 0.3, 2), axis: new THREE.Vector3(1, 0, 0), by: { brake: 0.9 }, max: 0.9 },
+    { name: 'petals', geo: box(0.7, 0.7, 0.3), material: 'nozzles', origin: new THREE.Vector3(0, 0, 4.5), axis: new THREE.Vector3(0, 0, 1), by: { thrust: 0.3 }, max: 0.3 },
+  ],
+  anchors: { eye: new THREE.Vector3(0, 0.6, -1.2), head: null, flames: [new THREE.Vector3(0, 0, 4.6)], flameWide: 1.2, wingtips: [new THREE.Vector3(7, 0, 1), new THREE.Vector3(-7, 0, 1)],
+    lights: { right: new THREE.Vector3(7, 0, 1), left: new THREE.Vector3(-7, 0, 1), tail: null, beacon: null }, gun: null, rails: [] },
+  paint: { fus: z => ({ w: Math.max(0.05, 3 - Math.abs(z) * 0.6) }), NOSE_Z: -4, TAIL_Z: 4, WING: [[3, -3], [7, 0.5], [7, 1.5], [4, 2.5], [3, 3.5]], wingFull: [[1, -3.5], [3, -3], [7, 0.5], [7, 1.5], [4, 2.5], [3, 3.5], [1, 4]],
+    STAB: null, TAIL: null, soot: [[0, 3.6]], mark: { x: 4.5, z: 0.8, tx: 4.5, tz: 0.9 }, well: null,
+    more: [{ pts: [[3, -3], [3, 3.5]], mirror: true }, { pts: [[0.4, 1], [1.2, 1], [1.2, 2], [0.4, 2]], closed: true, mirror: true }, { pts: 'not points' }], serial: 'MU 1' },
+};
+{
+  const body = checkModel(wing, 'made-up wing');
+  check('made-up wing: the piece named in `materials` is drawn dark, the unknown one like skin', body.mesh.hatch.material === mats.dark && body.mesh.pod.material === mats.skin);
+  check('made-up wing: movers take the material they name', body.movers.find(m => m.name === 'brake').mesh.material === mats.dark && body.movers.find(m => m.name === 'petals').mesh.material === mats.nozzles);
+  const pose = poseMovers(wing, body.movers, { sweep: 1 }, {});
+  check('made-up wing: full sweep turns the wings 0.8 radians, opposite ways', Math.abs(pose.wingR + 0.8) < 1e-9 && Math.abs(pose.wingL - 0.8) < 1e-9);
+  const tip = new THREE.Vector3(4, 0, 0).applyQuaternion(body.movers[0].mesh.quaternion).add(body.movers[0].mesh.position);
+  check('made-up wing: a swept right wing has its tip further back', tip.z > 2 && tip.x < 7, tip.toArray().map(v => v.toFixed(2)).join());
+}
+{ // outlines that are missing or nonsense: a gap in the paint, never an error thrown
+  const broken = [{}, { fus: 'no', WING: 'no', STAB: [[1, 2]], TAIL: 5, soot: 7, mark: {}, finMark: null, well: 'x', more: 3 }, { ...wing.paint, fus: () => ({}), WING: [[1, 1]] }, { ...wing.paint, fus: () => { throw new Error('bad outline'); } }];
+  let threw = '';
+  for (const P of broken) { try { paintJet(renderer, {}, null, P); paintJet(renderer, PAINTS[1] ?? {}, canvas(), P); } catch (e) { threw = e.stack ?? String(e); } }
+  check('the painter never fails on outlines it cannot use', !threw, threw);
+}
+
+// ---- the eased inputs
+{
+  const fl = (speed, o = {}) => ({ speed, tune: { top: 1 }, stickX: 0, stickY: 0, boost: 0, ...o });
+  const top = topSpeedOf(fl(0));
+  const at = k => new Inputs().update(0, fl(top * k));
+  check('wings are spread below 45% of top speed and fully swept at 80%', at(0.2).sweep === 0 && at(0.45).sweep === 0 && at(0.8).sweep === 1 && at(1).sweep === 1 && at(0.62).sweep > 0.3 && at(0.62).sweep < 0.7);
+  check('flaps are out below 30% of top speed and in at 42%', at(0.1).flap === 1 && at(0.3).flap === 1 && at(0.42).flap === 0 && at(0.9).flap === 0 && at(0.36).flap > 0.2 && at(0.36).flap < 0.8);
+  check('a faster airframe sweeps at a higher speed', new Inputs().update(0, { ...fl(400), tune: { top: 1.3 } }).sweep < new Inputs().update(0, fl(400)).sweep);
+  const io = new Inputs();
+  const first = { ...io.update(1 / 60, fl(top * 0.2, { stickY: 1, brake: 1 })) };
+  check('a new aircraft starts where it should be, not from zero', first.pitch === 1 && first.brake === 1 && first.flap === 1);
+  // then everything asked for at once: full stick the other way, brake in, burner, and top speed
+  const after = fl(top, { stickY: -1, stickX: 1, yawIn: 1, brake: 0, boost: 1 });
+  let prev = { ...io.now }, worst = {}, took = {}, over = false;
+  for (let i = 1; i <= 600; i++) {
+    const x = io.update(1 / 60, after);
+    for (const k in x) {
+      worst[k] = Math.max(worst[k] ?? 0, Math.abs(x[k] - prev[k]));
+      if (took[k] == null && Math.abs(x[k] - io.want[k]) < 0.02) took[k] = i / 60;
+      if (x[k] < -1.0001 || x[k] > 1.0001) over = true;
+    }
+    prev = { ...x };
+  }
+  check('nothing snaps: no input moves more than a quarter of its travel in one frame', Object.values(worst).every(v => v < 0.5), JSON.stringify(worst));
+  check('nothing overshoots', !over);
+  check('everything arrives', Object.keys(io.now).every(k => Math.abs(io.now[k] - io.want[k]) < 1e-3), JSON.stringify(io.now));
+  check('the stick surfaces are quick, the air brake slow, the swing wing slowest', took.pitch < 0.4 && took.brake > took.pitch * 2 && took.sweep > took.brake && took.sweep > 2 && took.sweep < 8, JSON.stringify(took));
+  check('the nozzle follows the engine', took.thrust > took.pitch && took.thrust < took.sweep);
+  const z = new Inputs(); z.update(1 / 60, fl(300)); const a = z.update(0.5, fl(300, { stickX: 1 }));
+  check('a long gap between frames jumps instead of crawling', a.roll === 1);
+}
+
+console.warn = warn;
+check('the paint sheet is 2048 across', SHEET === 2048);
+console.log(`look join: ${passes} passed, ${fails} failed${fails ? '' : ' (all passed)'}`);
+process.exit(fails ? 1 : 0);
