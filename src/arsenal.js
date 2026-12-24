@@ -4,9 +4,10 @@
 // the flat display, the difficulty row in the pause menu, and what the other parts of the game are told.
 import { game, on, emit } from './game.js';
 import { SPECIALS, KINDS, LEVELS, SHIPS, SITES, LINES, waveMix, upgradeInfo } from './weapon-data.js';
-import { SFX, VOICE } from './sounds.js';          // (only to ask which recordings exist yet)
+import { SFX, VOICE, WHO } from './sounds.js';     // (only to ask which recordings exist yet, and to name a speaker of our own)
 
 const INK = '#f6ecda', AMBER = '#ffb45e', RED = '#ff5c4d', EDGE = 'rgba(8,12,18,0.5)';
+const BLUE = '#7fd0ff';          // a friend's mark: a blue ring, never a box
 const FONT = '600 11px "Saira", system-ui, sans-serif', SMALL = '600 9px "Saira", system-ui, sans-serif';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
@@ -128,9 +129,16 @@ export function install() {
   }
   // With a controller the pad of buttons is hidden, so nothing shows that the D-pad works the weapons:
   // say so a few seconds into each of the first few sorties.
-  let hintAt = 0;
+  let hintAt = 0, gunVoice = null;
   on('tick', (dt, input, time) => {
     refresh();
+    // A bigger gun sounds it: each burst of the gun's sound is played lower and slower, and a little louder, by the
+    // gun's weight (the sound itself is audio.js's: this only turns down the speed of the burst it has just begun).
+    const gv = game.sound?.gun?.voice;
+    if (gv && gv !== gunVoice) {
+      gunVoice = gv;
+      if (combat.gunWeight > 1.1 && gv.src?.playbackRate) { gv.src.playbackRate.value *= 1 / combat.gunWeight; if (gv.gain?.gain) gv.gain.gain.value *= 1.15; }
+    }
     if (hintAt && time > hintAt) {
       hintAt = 0;
       if (controls.pad && combat.weapon === 'standard') { game.toast('D-pad right: special. Left: swap', 'info'); store.set('pad-hint', String(+store.get('pad-hint', '0') + 1)); }
@@ -262,8 +270,80 @@ export function install() {
         }
       }
     }
+    // Friends: a blue ring with the name under it on the display, and a hollow blue ring on the radar (worked out
+    // as hud.js lays its radar out). An enemy is a box and a solid blip, so the two never read alike. If the
+    // display learns to draw friends itself (they carry friend: true), it sets hud.drawsFriends and this stands aside.
+    if (!hud.drawsFriends && combat.friendsAlive > 0) {
+      const w = hud.w, h = hud.h, radar = hud.view !== 'cockpit', fl = game.flight;
+      const rr = Math.min(42, h * 0.11), tall = h > w, rx = tall ? w - rr - 18 : w / 2, ry = tall ? 92 + rr : h - rr - 16;
+      const fx = -Math.sin(fl.heading), fz = -Math.cos(fl.heading);
+      g.font = SMALL; g.textAlign = 'center';
+      for (const f of combat.friends) {
+        f.on = false;
+        if (!f.alive) continue;
+        const p = hud._project?.(f.pos, camera);
+        if (p?.on) {
+          f.on = true; f.sx = p.x; f.sy = p.y;
+          // (one flying close alongside needs no mark: the ring would only hide it)
+          if (f.dist > 130) {
+            g.beginPath(); g.arc(p.x, p.y, 9, 0, 7); line(g, BLUE);
+            g.fillStyle = BLUE; label(g, f.home ? (f.tagHit ??= `${f.name} (hit)`.toUpperCase()) : (f.tag ??= f.name.toUpperCase()), p.x, p.y + 18);          // (the words are made once, not every frame)
+          }
+        }
+        if (!radar) continue;
+        const dx = f.pos.x - fl.pos.x, dz = f.pos.z - fl.pos.z;
+        let x = (dx * -fz + dz * fx) / 9000, y = -(dx * fx + dz * fz) / 9000;
+        const l = Math.hypot(x, y);
+        if (l > 0.94) { x *= 0.94 / l; y *= 0.94 / l; }
+        g.beginPath(); g.arc(rx + x * rr, ry + y * rr, 3.2, 0, 7); g.strokeStyle = BLUE; g.lineWidth = 1.5; g.stroke();
+      }
+    }
     g.font = FONT; g.textAlign = 'center';
   });
+
+  // ---- friends: a wingman for free flight (a switch in the pause menu, off until asked for), and what they say
+  // The row is made here, after the difficulty row and in its likeness.
+  WHO.wing ??= 'Ember Two';
+  // (a page with no such row to copy, as the tests' stand-in pages are, simply has no switch: the rest still works)
+  const wingRow = typeof ui.row?.cloneNode === 'function' && typeof ui.row.after === 'function' ? ui.row.cloneNode(false) : null;
+  if (wingRow) {
+    wingRow.id = 'row-wingman'; wingRow.hidden = false;
+    wingRow.innerHTML = '<span>Wingman</span><div class="seg"><button data-wing="off" aria-pressed="true">Off</button><button data-wing="on" aria-pressed="false">On</button></div>';
+    ui.row.after(wingRow);
+  }
+  const wingButtons = wingRow ? [...wingRow.querySelectorAll('[data-wing]')] : [];
+  let wingman = false, wing = null, sortie = 'free';          // (sortie: what the latest 'begin' said it was)
+  const freeNow = () => game.started && sortie === 'free';
+  // bring the sky into line with the switch: one wingman while it is on in free flight, none of ours when it is off
+  function fitWingman(arriving = false) {
+    if (wingman && freeNow()) {
+      if (combat.friendsAlive > 0) return;
+      // (as flying starts it is already on the wing; one that comes later flies in from behind)
+      wing = combat.spawnFriends(1, arriving ? { bearing: 170, distance: 2600 } : {})[0] ?? null;
+      if (wing) radio(arriving ? 'wBack' : 'wJoin', { pri: 3, every: 8, wait: arriving ? 6 : 2.5, ttl: 12 });
+    } else if (wing) { if (wing.alive) combat.removeFriend(wing); wing = null; }
+  }
+  function setWingman(v, keep = true) {
+    wingman = !!v;
+    if (keep) store.set('wingman', wingman ? '1' : '0');
+    for (const b of wingButtons) b.setAttribute('aria-pressed', String((b.dataset.wing === 'on') === wingman));
+    fitWingman(game.time > 2);
+    emit('wingman:change', wingman);
+    return wingman;
+  }
+  for (const b of wingButtons) b.addEventListener('click', () => { game.sound?.click?.(); setWingman(b.dataset.wing === 'on'); });
+  // One that is shot down or sent home is replaced half a minute later; one cleared away with the rest of the sky
+  // (the Enemies switch does that) is back at once.
+  let wingAt = 0;
+  on('begin', opts => { sortie = opts?.mode ?? 'free'; wing = null; wingAt = 0; fitWingman(false); });
+  on('friend:down', () => { wingAt = game.time + 30; });
+  on('friend:gone', () => { wingAt = game.time + 30; });
+  on('tick', (dt, input, time) => { if (wingman && time >= wingAt && sortie === 'free' && combat.friendsAlive === 0) fitWingman(true); });
+  // (a friend's missile, or one sent after a friend, is heard from where it is: never the player's own launch or a warning)
+  on('friend:launch', m => { if (m?.pos) play('launch', { pos: m.pos, gain: 0.8, ref: 900 }); if (m?.by) radio('wFox', { pri: 2, every: 16, ttl: 2 }); });
+  on('friend:kill', () => radio('wKill', { pri: 4, every: 7, wait: 0.8, ttl: 4 }));
+  on('friend:home', () => radio('wHit', { pri: 5, every: 5, wait: 0.5, ttl: 5 }));
+  on('friend:down', () => radio('wDown', { pri: 5, every: 5, wait: 1.2, ttl: 6 }));
 
   // ---- difficulty: the row in the pause menu
   function setLevel(id, keep = true) {
@@ -286,6 +366,10 @@ export function install() {
   game.arsenal = {
     weapons, kinds, ships, sites, levels: LEVELS,
     spawnShips: list => combat.spawnShips(list),              // [{ kind: 'escort' | 'cargo', x, z, heading, speed }] -> the ship objects
+    spawnFriends: (n, opts) => combat.spawnFriends(n, opts),  // (n, { aircraft, bearing, distance, height, hold }) -> the friend objects (friend: true)
+    removeFriend: f => combat.removeFriend(f),                // take one out of the sky with no news (all of them, with nothing given)
+    get friends() { return combat.friends.filter(f => f.alive); },
+    get wingman() { return wingman; }, setWingman,            // free flight's wingman switch
     spawnSites: list => combat.spawnSites(list),              // [{ kind: 'gun' | 'missile' | 'radar' | 'fuel', x, z }] -> the site objects
     freeSites,                                                // put free flight's own sites on the islands (it does this itself as flying starts)
     upgradeInfo,                                              // (line, level) -> what that level of 'armour', 'missiles' or 'flares' does, in plain words
@@ -304,6 +388,7 @@ export function install() {
   combat.setSpecial(SPECIALS[params.get('special')] ? params.get('special') : SPECIALS[saved] ? saved : 'quartet');
   combat.sp.ready = 0;
   fitSwap();
+  setWingman(params.get('wingman') != null ? params.get('wingman') !== '0' : store.get('wingman', '0') === '1', false);
   if (!setLevel(params.get('level'), false)) setLevel(LEVELS[store.get('level', 'normal')] ? store.get('level', 'normal') : 'normal', false);
   refresh();
 }

@@ -174,5 +174,27 @@ emit('end');
   combat.reset(); combat.enabled = false; game.scenery = null;
 }
 
+// ---------------------------------------------------------------- round 5: free flight's wingman
+{
+  const A = game.arsenal;
+  said.length = 0;
+  combat.reset(); combat.enabled = true; emit('begin', { mode: 'free' });
+  check('free flight has no wingman unless asked for', A.wingman === false && combat.friendsAlive === 0);
+  A.setWingman(true);
+  check('switched on, one arrives, and the choice is kept', combat.friendsAlive === 1 && A.friends[0].friend === true && game.store.get('wingman', '0') === '1', A.friends.map(f => f.name).join());
+  emit('end'); combat.reset(); emit('begin', { mode: 'free' });
+  check('the next sortie starts with it on the wing, and it says so', combat.friendsAlive === 1 && said.includes('wJoin'), said.join());
+  combat.setEnabled(true); emit('tick', 1 / 60, {}, 5);
+  check('cleared away with the rest of the sky, it is back at once', combat.friendsAlive === 1);
+  combat._hitFriend(A.friends[0], 999); emit('tick', 1 / 60, {}, 6);
+  const gone = combat.friendsAlive;
+  time += 31; emit('tick', 1 / 60, {}, time + 31);
+  check('shot down, it is replaced half a minute later', gone === 0 && combat.friendsAlive === 1, `${gone} then ${combat.friendsAlive}`);
+  combat.reset(); emit('begin', { mode: 'mission' });
+  check('a mission gets none but those it sends itself', combat.friendsAlive === 0 && A.spawnFriends(2).length === 2 && combat.friendsAlive === 2);
+  A.setWingman(false); combat.reset(); combat.enabled = false;
+  check('switched off, it is forgotten', A.wingman === false && game.store.get('wingman', '1') === '0');
+}
+
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

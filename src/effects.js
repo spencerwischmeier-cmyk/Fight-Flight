@@ -285,6 +285,7 @@ export class Tracers {
     const t = this.items.find(i => !i.alive);
     if (!t) return null;
     t.alive = true; t.pos.copy(pos); t.prev.copy(pos); t.vel.copy(vel); t.life = life; t.age = 0; t.foe = false; t.dmg = 0;
+    t.dim = false; t.fat = 1; t.by = null;          // dim: a round that is not a tracer (not drawn); fat: a bigger gun's; by: the friend that fired it
     return t;
   }
   update(dt) {
@@ -299,12 +300,12 @@ export class Tracers {
     const a = this.arr, col = this.col;
     this.items.forEach((t, i) => {
       const o = i * 12;
-      if (!t.alive) { a.fill(0, o, o + 12); return; }
+      if (!t.alive || t.dim) { a.fill(0, o, o + 12); return; }
       const d = this._d.copy(t.vel).normalize(), c = this._c.subVectors(cam, t.pos);
       // a round from a ship or a gun site is fatter, longer and pale green: it has to be seen coming, against a
       // bright sky as well as a dark one, and never mistaken for the player's own
-      const foe = t.foe, len = Math.min(foe ? 70 : 34, t.age * t.vel.length());                       // grows out of the muzzle
-      const s = this._s.crossVectors(d, c).normalize().multiplyScalar(foe ? Math.max(0.5, c.length() * 0.0026) : Math.max(0.16, c.length() * 0.0011));
+      const foe = t.foe, fat = t.fat || 1, len = Math.min(foe ? 70 : 34 * fat, t.age * t.vel.length());                       // grows out of the muzzle
+      const s = this._s.crossVectors(d, c).normalize().multiplyScalar(foe ? Math.max(0.5, c.length() * 0.0026) : Math.max(0.16, c.length() * 0.0011) * fat);
       for (let j = 0; j < 12; j += 3) { col[o + j] = foe ? 7 : 15; col[o + j + 1] = foe ? 19 : 8.5; col[o + j + 2] = foe ? 8 : 2.4; }
       const p = t.pos, qx = p.x - d.x * len, qy = p.y - d.y * len, qz = p.z - d.z * len;
       a[o] = p.x - s.x; a[o + 1] = p.y - s.y; a[o + 2] = p.z - s.z; a[o + 3] = p.x + s.x; a[o + 4] = p.y + s.y; a[o + 5] = p.z + s.z;
