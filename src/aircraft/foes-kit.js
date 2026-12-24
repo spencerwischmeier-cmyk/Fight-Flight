@@ -5,7 +5,7 @@
 //   wingPanel, fin, allMoving a wing piece with its control surface, a fin with its rudder, a surface that tilts whole
 //   halfFoil                  the top or the bottom half of a control surface, for ailerons that split open
 //   plate, door               a panel with thickness lying on the skin (air brakes), built round its hinge
-//   bubble, wellOf            a canopy shape sitting on a body, and the cockpit opening under it
+//   bubble, wellOf, hoop      a canopy shape sitting on a body, the cockpit opening under it, one more frame hoop
 //   box, barrel, rail, fence  small hard parts: plates, gun barrels, a pylon with its missile rail, a wing fence
 //   bodyStrip, mover          a light strip on the body; one line to register a moving piece
 import * as THREE from 'three';
@@ -145,6 +145,13 @@ export function wellOf(bub, z0, z1, n = 8) {
   const right = [], left = [];
   for (let i = 0; i <= n; i++) { const z = lerp(z0, z1, i / n), w = Math.max(0.06, bub.at(z).w - 0.055); right.push([w, z]); left.unshift([-w, z]); }
   return [...right, ...left];
+}
+
+// One more frame hoop over the glass at z (the kit's canopy gives a bow, a rear hoop and the sill rails).
+export function hoop(bub, z, wide = 0.035, n = 18) {
+  const LIFT = 0.012;
+  const out = (zz, a) => { const p = bub.point(zz, a), dx = p[0], dy = p[1] - (bub.at(zz).base - 0.15), l = Math.hypot(dx, dy) || 1; return [p[0] + dx / l * LIFT, p[1] + dy / l * LIFT, zz]; };
+  return K.surface([z - wide, z, z + wide].map(zz => { const row = []; for (let c = 0; c <= n; c++) row.push(out(zz, Math.PI * c / n)); return row; }), K.DARK_UV, [0, 1, 0]);
 }
 
 // ---- small hard parts

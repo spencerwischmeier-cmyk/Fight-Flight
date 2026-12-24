@@ -1,8 +1,10 @@
 // The CJ-3 Pennant: a swept-wing jet from an earlier age (its air intake is in the nose): cheap, simple, honest.
-// An invented design (docs/AIRCRAFT.md is the contract; the pieces come from src/airframe-kit.js and foes-kit.js):
-// a round body that is one long pipe from the intake ring in the nose to the jet pipe at the very tail, the cockpit
-// riding on top just behind the intake, a mid-set wing swept 38 degrees with two fences a side, a swept fin with
-// the tailplane a third of the way up it, an air-brake door on each flank, and a gun port low on each side of the nose.
+// An invented design, laid out so that no real aircraft comes to mind (docs/AIRCRAFT.md is the contract; the pieces
+// come from src/airframe-kit.js and foes-kit.js): a round body that is one long pipe from the intake ring in the
+// nose to the jet pipe at the very tail; the cockpit riding on top just behind the intake and a spine running from
+// it all the way to the fin; a wing swept 38 degrees carried HIGH on the shoulders, drooping a little, with a slim
+// tank on each tip; a tailplane LOW on the body that tilts whole; one swept fin with a full-height rudder and two
+// small fins splayed under the tail; an air-brake door on each flank; gun ports low on each side of the nose.
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
 import * as F from './foes-kit.js';
@@ -24,19 +26,21 @@ const KEYS = [
 ];
 const NOSE_Z = -7.05, TAIL_Z = 7.2, PIPE_Y = 0.03;
 // a spine from behind the canopy to the foot of the fin
-const BODY = K.makeBody(KEYS, (z, x, xh) => 0.17 * F.ramp(-3.7, -2.3, z) * (1 - F.ramp(2.6, 4.6, z)) * F.gauss(x / 0.3) * (1 - Math.pow(xh, 5)), [2, 0.5]);
+const BODY = K.makeBody(KEYS, (z, x, xh) => 0.21 * F.ramp(-3.7, -2.3, z) * (1 - F.ramp(3.4, 5.2, z)) * F.gauss(x / 0.3) * (1 - Math.pow(xh, 5)), [2, 0.5]);
 const CAN = F.bubble({ z0: -5.55, z1: -2.2, w: 0.43, h: 0.5, topY: BODY.topY });
 const GLASS_END = -3.1, BOW_Z = -4.72, EYE = [0, 1.07, -4.25], HEAD = [0, 1.09, -3.95];
 
-const wingAt = sign => F.sections(sign, [[0.5, -2.75, 0.9, -0.3, 0.1], [5.3, 1.0, 2.55, -0.14, 0.085], [5.55, 1.55, 2.5, -0.13, 0.07]]);
+const wingY = x => lerp(0.44, 0.22, (x - 0.5) / 4.8), TIP_X = 5.3;
+const wingAt = sign => F.sections(sign, [[0.5, -2.75, 0.9, wingY(0.5), 0.1], [TIP_X, 1.0, 2.55, wingY(TIP_X), 0.085]]);
 const AILERON = { a: 3.3, b: 5.1, frac: () => 0.72 };
 const FLAP = { a: 1.15, b: 3.05, frac: () => 0.74 };
 const finAt = () => F.finSections(1, [0, 0.55], 0, [[-0.3, 3.3, 7.3, 0.07], [0, 3.6, 7.3, 0.07], [2.9, 6.9, 8.5, 0.06], [3.05, 7.3, 8.45, 0.05]]);
-const RUDDER = { a: 1.45, b: 2.75, frac: () => 0.68 };
-const STAB_Y = 1.55;
-const stabAt = sign => F.sections(sign, [[0, 5.0, 7.0, STAB_Y, 0.07], [2.45, 7.0, 7.95, STAB_Y, 0.06], [2.6, 7.3, 7.9, STAB_Y, 0.05]]);
-const ELEVATOR = { a: 0.35, b: 2.3, frac: () => 0.66 };
-const BRAKE = { z0: 3.0, z1: 4.35, arc: 34 * DEG };
+const RUDDER = { a: 0.45, b: 2.75, frac: () => 0.68 };
+// the tailplane, low on the body, tilts whole about a pivot; the two small fins underneath lean out 28 degrees
+const STAB_Y = -0.2, STAB_PIVOT = [0.6, STAB_Y, 6.4];
+const stabAt = sign => F.sections(sign, [[0.3, 5.2, 6.9, STAB_Y, 0.06], [2.5, 7.0, 7.9, STAB_Y, 0.05], [2.62, 7.3, 7.85, STAB_Y, 0.045]]);
+const underAt = sign => F.finSections(sign, [0.3, -0.42], Math.PI - 28 * DEG, [[-0.25, 4.9, 6.9, 0.05], [0, 5.1, 6.9, 0.05], [0.75, 6.2, 7.0, 0.04], [0.8, 6.35, 6.98, 0.035]]);
+const BRAKE = { z0: 2.6, z1: 3.95, arc: 34 * DEG };
 const RAILS = [2.9, 4.3];
 
 export function build({ far = false } = {}) {
@@ -54,21 +58,22 @@ export function build({ far = false } = {}) {
 
   for (const s of [1, -1]) {
     const side = s > 0 ? 'R' : 'L';
-    // the wing: an aileron outboard and a flap inboard, cut from two panels that meet between them
+    // the wing: an aileron outboard and a flap inboard, cut from two panels that meet between them; a tank on the tip
     const at = wingAt(s);
     const inner = F.wingPanel({ sign: s, at, far, spans: [0.5, 0.95, 2.1, 3.18], cut: FLAP });
-    const outer = F.wingPanel({ sign: s, at, far, spans: [3.18, 4.2, 5.3, 5.55], cut: AILERON });
+    const outer = F.wingPanel({ sign: s, at, far, spans: [3.18, 4.2, 5.2, TIP_X], cut: AILERON });
     skin.push(...inner.fixed, ...outer.fixed);
+    skin.push(K.pod({ x: s * (TIP_X + 0.14), y: wingY(TIP_X), rx: 0.2, ry: 0.2, n: far ? 6 : 12, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[-0.3, 0.05], [0.1, 0.7], [0.8, 1], [2.6, 1], [3.3, 0.65], [3.75, 0.05]] }));
     if (outer.moving) {
       dark.push(...inner.dark, ...outer.dark);
       F.mover(out, 'aileron' + side, outer.moving, outer.hinge.origin, outer.hinge.axis, { roll: -s * 20 * DEG, max: 25 * DEG });
       F.mover(out, 'flap' + side, inner.moving, inner.hinge.origin, inner.hinge.axis, { flap: 28 * DEG, max: 32 * DEG });
-      skin.push(F.fence(at(2.3)), F.fence(at(3.85), 0.15, 0.55));
     }
-    // the tailplane, part way up the fin, with an elevator
-    const tp = F.wingPanel({ sign: s, at: stabAt(s), far, spans: [0, 0.2, 1.2, 2.45, 2.6], cut: ELEVATOR, k: 10 });
-    skin.push(...tp.fixed);
-    if (tp.moving) { dark.push(...tp.dark); F.mover(out, 'elevator' + side, tp.moving, tp.hinge.origin, tp.hinge.axis, { pitch: -22 * DEG, max: 26 * DEG }); }
+    // the tailplane tilts whole: trailing edge up to pitch up (a negative turn about +X), and a little with roll
+    const pivot = [s * STAB_PIVOT[0], STAB_PIVOT[1], STAB_PIVOT[2]];
+    F.mover(out, 'stab' + side, F.allMoving({ at: stabAt(s), spans: far ? [0.3, 2.5, 2.62] : [0.3, 0.9, 1.7, 2.5, 2.62], pivot, far }), pivot, [1, 0, 0], { pitch: -16 * DEG, roll: -s * 5 * DEG, max: 22 * DEG });
+    const u = underAt(s);
+    skin.push(...K.flyingSurface({ at: u, spans: far ? [-0.25, 0.8] : [-0.25, 0, 0.4, 0.75, 0.8], normal: u.normal, K: far ? 2 : 8, uvUp: F.down, uvDown: F.down }).fixed);
     if (far) continue;
     // an air-brake door on the flank, hinged at its front edge
     const rows = [];
@@ -86,8 +91,8 @@ export function build({ far = false } = {}) {
     lights.push(F.bodyStrip(BODY, s, -5.9, -5.2, 0.8, 0.93));
   }
 
-  // the fin and its rudder (above the tailplane)
-  const f = F.fin({ at: finAt(), far, single: true, spans: [-0.3, 0, 0.7, 1.3, 2.2, 2.9, 3.05], cut: RUDDER });
+  // the fin and its rudder
+  const f = F.fin({ at: finAt(), far, single: true, spans: [-0.3, 0, 0.3, 1.3, 2.2, 2.9, 3.05], cut: RUDDER });
   skin.push(...f.fixed);
   if (f.moving) { dark.push(...f.dark); F.mover(out, 'rudder', f.moving, f.hinge.origin, f.hinge.axis, { yaw: 22 * DEG, max: 26 * DEG }); }
 
@@ -98,28 +103,28 @@ export function build({ far = false } = {}) {
   dark.push(c.visor);
   if (!far) {
     skin.push(can.fairing);
-    dark.push(K.pitot([5.3, -0.14, 1.0], 0.7), K.blade(0, BODY.bottomY(-1.5, 0), -1.5, -1));
-    out.frame = can.frame; out.seat = c.seat; out.lights = K.merge(lights);
+    dark.push(K.pitot([TIP_X + 0.14, wingY(TIP_X), -0.28], 0.6), K.blade(0, BODY.bottomY(-1.5, 0), -1.5, -1));
+    out.frame = K.merge([can.frame, F.hoop(CAN, -3.9)]);          // a framed hood: one more hoop over the pilot out.seat = c.seat; out.lights = K.merge(lights);
   }
   Object.assign(out, { skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, pilot: c.pilot, nozzles: K.merge(nz.shell), bores: nz.bore, discs: [nz.disc] });
 
   out.anchors = {
     eye: EYE, head: HEAD, flames: [[0, PIPE_Y, 7.73]], flameWide: 0.8,
-    wingtipR: [5.5, -0.13, 2.3], wingtipL: [-5.5, -0.13, 2.3],
-    lights: { right: [5.56, -0.13, 2.0], left: [-5.56, -0.13, 2.0], tail: [0, 3.55, 8.4], beacon: [0, BODY.topY(0.5, 0) + 0.04, 0.5] },
+    wingtipR: [TIP_X + 0.14, wingY(TIP_X), 3.7], wingtipL: [-TIP_X - 0.14, wingY(TIP_X), 3.7],
+    lights: { right: [TIP_X + 0.34, wingY(TIP_X), 1.7], left: [-TIP_X - 0.34, wingY(TIP_X), 1.7], tail: [0, 3.55, 8.4], beacon: [0, BODY.topY(0.5, 0) + 0.04, 0.5] },
     gun: [0.5, -0.3, -6.65],
-    rails: RAILS.flatMap(x => { const st = wingAt(1)(x); return [[x, st.le[1] - 0.42, st.le[2] + 0.2], [-x, st.le[1] - 0.42, st.le[2] + 0.2]]; }),
+    rails: RAILS.flatMap(x => { const st = wingAt(1)(x); return [[x, st.le[1] - st.t * 0.42 - 0.28, st.le[2] + 0.2], [-x, st.le[1] - st.t * 0.42 - 0.28, st.le[2] + 0.2]]; }),
   };
-  const WING = [[0.86, -2.47], [5.3, 1.0], [5.3, 2.55], [3.18, 1.82], [0.86, 1.02]];
+  const WING = [[0.78, -2.53], [TIP_X, 1.0], [TIP_X, 2.55], [3.18, 1.82], [0.78, 1.0]];
   const TAIL = [[3.6, 0], [6.9, 2.9], [8.5, 2.9], [7.3, 0]];
   out.paint = {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [[0.3, -2.9], ...WING, [0.3, 0.83]],
-    STAB: [[0.08, 5.07], [2.45, 7.0], [2.45, 7.95], [0.08, 7.03]], stabHinge: [[0.35, 6.61], [2.3, 7.57]],
+    STAB: [[0.6, 5.45], [2.5, 7.0], [2.5, 7.9], [0.6, 7.03]], stabHinge: [[0.6, 6.4], [2.5, 7.5]],
     TAIL, tailFull: [[3.3, -0.3], ...TAIL, [7.3, -0.3]], finMark: { x: 6.2, y: 1.95, sx: 5.5, sy: 0.5, rx: 7.55, ry: 2.5 },
     soot: [[0, 6.9]], mark: { x: 3.9, z: 0.95, tx: 3.9, tz: 1.05 }, well: F.wellOf(CAN, -4.95, -3.3),
     more: [
-      { pts: [[2.3, -1.4], [2.3, 0.4]], mirror: true }, { pts: [[3.85, -0.2], [3.85, 1.0]], mirror: true },                 // the fences
       { pts: [[1.15, 0.4], [3.05, 1.05]], mirror: true }, { pts: [[3.3, 1.2], [5.1, 1.97]], mirror: true },                  // flap and aileron hinges
+      { pts: [[5.24, 0.1], [5.24, 3.3], [5.64, 3.3], [5.64, 0.1]], closed: true, mirror: true },                             // the tip tanks
     ],
   };
   return out;
