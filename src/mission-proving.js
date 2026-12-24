@@ -82,6 +82,16 @@ export function courseFor(a) {
   return best;
 }
 
+// The course an aircraft flies: its own when that is built, or else the built one it leans furthest toward (a slow,
+// tough aircraft whose strike is not built yet is better shown on the slalom than sent down the speed run).
+export function fliesFor(a) {
+  const own = courseFor(a), n = leanings(a);
+  if (isBuilt(own)) return own;
+  let best = null;
+  for (const k of ORDER) if (isBuilt(k) && (best === null || n[k] > n[best] + 1e-9)) best = k;
+  return best;
+}
+
 // One flight of a gate course. update() is told where the jet is once a frame. The clock starts at the first gate
 // (the run-in is free, but not for ever), and the flight is over at the last gate or when the time is up.
 export class CourseRun {

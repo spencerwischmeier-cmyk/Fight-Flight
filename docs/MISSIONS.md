@@ -67,35 +67,72 @@ furthest along first, and the closing screen says "All 7 flown in: ..." or which
 ## Proving flights
 
 One short course for each aircraft, two minutes or less, that lets the player feel what the aircraft is for.
-`src/mission-proving.js` holds the rules and the courses; `tools/missionprovetest.node.mjs` checks them and flies
-the built one with the real jet. `courseFor(airframe)` picks the course from the aircraft's own numbers, never its
-id: whichever of these it stands furthest above the first jet in (a tie, and the first jet itself, gets the speed
-run).
+`src/mission-proving.js` holds the rules and the courses, `src/mission-gates.js` draws the gates in the world,
+`src/missions.js` flies a course and shows its card. `courseFor(airframe)` picks the course from the aircraft's own
+numbers, never its id: whichever of these it stands furthest above the first jet in (a tie, and the first jet
+itself, gets the speed run). `fliesFor(airframe)` is the course it flies today: its own when built, or else the
+built one it leans furthest toward.
 
-| Course | For | Read from | The flight | State |
-| --- | --- | --- | --- | --- |
-| `dash`, Speed run | the fastest | `fly.top` | eight gates in a shallow zigzag from Kiln Head out past Gull Rocks, 15 km, boost all the way | built |
-| `slalom`, Stack slalom | the tightest turner | `fly.turn` | in and out of the seven sea stacks of The Tines, low, gates 160 m wide | designed |
-| `strike`, Gun run | the toughest, most rockets, biggest gun | `armour`, `special`, `gun` | six ground targets on Kiln Head and ninety seconds of flak | designed |
-| `roll`, Knife edge | the lightest on the stick | `fly.roll` | gates to be flown on a knife edge, turn after turn | designed |
+| Course | For | Read from | The flight | Gold / silver / bronze | State |
+| --- | --- | --- | --- | --- | --- |
+| `dash`, Speed run | the fastest | `fly.top` | eight gates in a shallow zigzag from Kiln Head out past Gull Rocks, 15 km, noon | 27.5 / 31.5 / 38 s | built |
+| `slalom`, Stack slalom | the tightest turner | `fly.turn` | ten gates 520 m apart, 340 m to each side, 300 m up over the sea stacks of The Tines, dawn | 49.5 / 57 / 70 s | built |
+| `roll`, Knife edge | the lightest on the stick | `fly.roll` | ten gates 900 m apart in a shallow weave north of Kiln Head, each to be flown banked 50 degrees or more, dusk | 25 / 30 / 40 s | built |
+| `strike`, Gun run | the toughest, most rockets, biggest gun | `armour`, `special`, `gun` | six ground targets on Kiln Head and ninety seconds of flak | none yet | designed, switched off |
 
-A gate course is `{ start, gates: [[x, y, z]], radius, limit, medals: { gold, silver, bronze } }`: a gate is passed
-by coming within `radius` of it, in order; the clock starts at the first gate; out of time (or 90 s without
-reaching the first) is a flight not won. `CourseRun` is one flight. The speed run takes the first jet 30.0 s on a
-perfect line and an aircraft with 15% more top speed 26.3 s, so gold (31 s) is only just in reach of the first jet.
-To build another: give its entry gates (keep them 200 m clear of `heightAt`), fly it in the test and set the
-medals from the times. The strike wants `combat.spawnSites` and a count of targets, not gates: `io.sites` and the
-`targets` objective are there to use. The knife edge needs a rule about bank at the gate (`flight.bank`).
+Whose course is whose (round 5's nine aircraft): speed run Ashwing and Longreach; slalom Switchback and Pennant;
+knife edge Wishbone and Quickthorn; gun run Bulwark, Ironbark and Broadleaf, who meanwhile fly the speed run
+(Bulwark, Broadleaf) and the slalom (Ironbark).
 
-`game.missions.prove(kind)` flies the course of the aircraft being flown (or the one named; an aircraft whose own
-is not built flies the speed run meanwhile): `game.begin({ mode: 'proving', course })`, no enemies, the readout
-counts gates, the next gate goes out as the `at` of `'mission:objective'` so the display points at it, a banner
-gives the time and the medal, then it is back to the title screen with no debrief. The quickest time is kept for
-each aircraft under `game.store` key `proving` (`{ [aircraftId]: { [course]: seconds } }`). News `'proving:end'
-{ course, won, time, medal, gates, jet }`; no `'mission:end'` is sent, so nothing is paid. `game.missions.proving`
-is `{ courses, mine, flies, best }`; `game.missions.course` the flight in progress. **Nothing on any screen leads
-to it yet**: a row on the briefing or a "Try it" on the hangar's Jets tab should call `game.missions.prove()`.
-Gates are not drawn in the world: the display's mark is all there is to see, and none of it has been in a browser.
+**The rules.** A gate course is `{ start, gates: [[x, y, z]], radius, limit, medals: { gold, silver, bronze } }`.
+A gate is passed by coming within `radius` of it, in order; the clock starts at the first gate; out of time (or
+90 s without reaching the first) is a flight not won. Every flight starts from the same place at the same speed
+(280 m/s). The knife edge adds `bank` and `penalty`: a gate counts the moment the jet is banked that far (either
+way) inside it; flown right through too flat it is behind the jet all the same, three seconds go on the clock,
+and a notice says so. `CourseRun` is one flight (`update(dt, pos, bank)`; `result` is `{ won, time, gates, faults,
+medal }`).
+
+**The medals** are set by flying, not by guessing: `tools/missionprovetest.node.mjs` flies each course with the
+real jet and the real aircraft's numbers through the real `missions.js`. Gold is what the stand-in pilot makes in
+the aircraft the course is for and cannot in the first jet: speed run Longreach 26.0 s (Bulwark 28.3, Ashwing
+30.4, Ironbark 38.6); slalom Switchback 47.8 (Quickthorn 51.6, Ashwing 65.0, Longreach 74.4); knife edge Wishbone
+24.1 clean (Quickthorn 26.6 with one gate flat, Ashwing a minute with three, Broadleaf out of the medals). The
+stand-in points at the next gate, boosts when lined up, brakes when the gate is far off the nose; on the knife
+edge it rolls for the gate after two tenths of a second before each gate and holds the jet on its side until the
+gate is behind, which only a quick roller is over in time for. A person who rolls earlier can do better in a
+slower-rolling aircraft: that is skill, and allowed. To build another course: give its entry gates, fly it in the
+test, set the medals from the times, and check the line from gate to gate stays 100 m clear of `heightAt`.
+
+**The gates in the world** (`Gates` in `src/mission-gates.js`): one instanced mesh in the jet's scene
+(`game.jet.scene`), a plain bright ring for each gate still to be flown, facing along the course. Unlit and
+brighter than the sky's range, so they read at noon, dusk and night (seen in Chrome at all three). The next gate
+is amber, the one after pale, the rest dim blue; a ring is never wider than its gate (and no wider than 200 m),
+and a knife-edge gate is a tall narrow slot. Nothing runs once a frame: the rings are stood up again as each gate
+is flown and when the world wraps round the jet.
+
+**On screen.** The mission list ends with a "Proving flights" row (the aircraft's time and medal on the course it
+flies). It opens the card, `#mission-prove`: what the course asks, the medal times with the ones this aircraft
+holds, its best, whose course it is, and the four courses to pick from (one not built cannot be picked); "Fly"
+flies it. In the air the course's name, its gates and the gold time stand in the middle of the screen until the
+first gate (the run-in is free); the readout counts gates and the next gate goes out as the `at` of
+`'mission:objective'` so the display points at it. After the last gate the banner gives the time, and then the
+same sheet comes back as the end card: the time as the big figure, the medal, "A new best for the ..." or the
+aircraft's best, gates flown flat, and what the next medal takes; "Fly again" or back to the card. Leaving by the
+pause menu's Main menu shows no card; its Restart flies the course again from the start.
+
+**For other parts.** `game.missions.prove(kind)` flies at once (the hangar's button on an aircraft calls it with
+no argument: that aircraft's course; the hangar is closed if it is open); false while flying.
+`game.missions.openProving(kind)` shows the card instead. `game.missions.proving` is `{ courses, mine, flies, best
+}`; `.course` the flight in progress; `.proved` how the last one came out. The quickest time is kept for each
+aircraft under `game.store` key `proving` (`{ [aircraftId]: { [course]: seconds } }`). News `'proving:end' {
+course, won, time, medal, gates, faults, jet }`; no `'mission:end'` is sent, so nothing is paid and no medal of
+the hangar's is earned. `game.begin({ mode: 'proving', course })` is the mode.
+
+**The gun run, for whoever builds it.** `io.sites` and `combat.spawnSites` will stand six targets on Kiln Head
+(it needs `goal` set to the island for the flight), `onKill` with how `'site'` counts them, and the stand-in in
+`tools/missionflytest.node.mjs` already attacks ground targets. What is missing is a fair medal: by time alone the
+slow, tough aircraft the course is for would lose to the first jet. Count seconds plus seconds for damage taken,
+so armour tells, and fly it with each aircraft's armour, gun and rockets as the arsenal applies them.
 
 ## The aircraft on the briefing
 
@@ -111,7 +148,10 @@ next `'frame'`) the same briefing is put back with the aircraft now chosen. Open
 
 ## Adding a mission
 
-Add an object to `MISSIONS` in `mission-data.js`. It is locked until the one before it has been cleared. A phase's
+Add an object to `MISSIONS` in `mission-data.js`. It is locked until the one before it has been cleared. Say its
+`kind` (`'dogfight'`, `'defence'`, `'strike'` or `'hold-out'`: `KINDS`): the briefing shows it beside the place, and
+the hangar's medals (`missionKind` in `src/medals.js`, the "All trades" medal) read it rather than guess from the
+first objective, which named the strike on ground targets a dogfight. A phase's
 objective is `{ type: 'destroyAll' }` (everything this phase sends in), `{ type: 'destroy', count }`,
 `{ type: 'survive', seconds }`, `{ type: 'protect' }` (every bomber this phase sends is dealt with: shot down, or
 through), `{ type: 'sink' }` (every cargo ship this phase sends is dealt with: sunk, or through) or
@@ -170,7 +210,10 @@ the player; so `side: 0` is the player's own line. A `reinforce` can have `run` 
   ring in `convoy()` shrinks to three quarters of `reach` (such a ship is taken out with `combat.remove`), and a
   cargo ship that has stopped within `reach` + 600 m has tied up (counted, left afloat). With `honoursGoal`
   unset everything works as in round 3. `tools/missionflytest.node.mjs` checks all of this with the switch
-  forced on and off, whichever kind of fight it is run against.
+  forced on and off, whichever kind of fight it is run against. Read against the arsenal's code as merged in
+  round 5 (`_ship` in `src/combat.js`): `'arrive'` goes out once with the ship itself as its first detail, a
+  berth's `reach` is honoured (400 m when none is given), the ship then stops and stays a target, and a ship
+  with a goal of its own steers for it whether or not it follows another. Nothing here had to change.
 - **Marks**: `'mission:objective'` carries `at: [{ x, y, z, name }]`, the places worth pointing at: the cargo
   ships under way, and the goal when it is not the scenery's base (while ships, bombers or ground targets remain) (the display marks the base and every enemy jet
   by itself). The entries are kept up to date every frame (the same objects, world metres as `flight.pos`) and the

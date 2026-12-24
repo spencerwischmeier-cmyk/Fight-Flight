@@ -8,7 +8,7 @@ import { MISSIONS, KINDS } from './mission-data.js';
 import { LINES, CLOSING } from './mission-lines.js';
 import { MissionRun, LEVELS, SHIP, limits, leakWords, hasShips, hasSites, placeBy, levelSpot, wrap, score, rank, clock, readSaved, mergeBest, listFor, campaign as sumUp, fit } from './mission-logic.js';
 
-import { COURSES, ORDER, CourseRun, courseFor, built, isBuilt, asks, total, medalFor, nextMedal, readProving, mergeProving } from './mission-proving.js';
+import { COURSES, ORDER, CourseRun, courseFor, fliesFor, built, isBuilt, asks, total, medalFor, nextMedal, readProving, mergeProving } from './mission-proving.js';
 import { Gates } from './mission-gates.js';
 
 const $ = id => document.getElementById(id);
@@ -38,6 +38,7 @@ const shown = { goal: null, count: null, clock: null, score: null, leaks: null, 
 let goal = null;           // the place this mission is about (what its bombers or ships are making for): { x, z, reach, name, base }, or null
 const bombers = [];        // the bombers on their way to it
 const cargo = [];          // and the cargo ships
+const tied = [];           // cargo ships counted through and left afloat at their berths: sinking one now changes nothing
 const targets = [];        // the ground targets this mission has put down that still stand
 // Does the fight bring bombers and ships to a goal by itself (the arsenal sets this from round 4)? Then the two
 // things done here by hand stand aside: turning a bomber toward its goal, and the ring a cargo ship is through at.
@@ -188,7 +189,7 @@ function convoy() {
     if (e.alive && d2 > ring * ring && !(own && e.speed < 0.5 && d2 < berth * berth)) continue;
     cargo.splice(i, 1);
     if (!e.alive) continue;                  // (sunk: the 'kill' news has dealt with it)
-    if (d2 <= ring * ring) game.combat.remove?.(e);       // (one that has tied up is left where the fight put it)
+    if (d2 <= ring * ring) game.combat.remove?.(e); else tied.push(e);       // (one that has tied up is left where the fight put it)
     leaked();
     if (!run || run.over) break;
     mark(); tell();
@@ -203,6 +204,7 @@ function onArrive(a, b) {
   const e = [a, b, a?.ship, b?.ship].find(x => x && cargo.includes(x));
   if (!e) return;
   cargo.splice(cargo.indexOf(e), 1);
+  tied.push(e);
   leaked();
   if (run && !run.over) { mark(); tell(); }
 }
@@ -260,10 +262,11 @@ function place(m) {
 }
 
 // ---------------------------------------------------------------- proving flights
-// Fly the proving flight of the aircraft being flown (or the course named), at once: the hangar's button on an
+// Fly the proving flight of the aircraft being flown (its own course, or the built one nearest it; or the course
+// named), at once: the hangar's button on an
 // aircraft calls this, and so does "Fly" on the proving card. False if a sortie is under way or none is built.
 function prove(kind) {
-  const k = built(kind ?? courseFor(game.progress?.airframe));
+  const k = kind ? built(kind) : fliesFor(game.progress?.airframe);
   if (game.started || !k) return false;
   hush();
   if (game.hangar?.isOpen) game.hangar.close?.();          // (asked for from the hangar: it steps aside)
@@ -344,7 +347,7 @@ function courseTick(dt) {
 // ---- the proving card: before a flight it says what the course asks; after one, how it went
 // (one sheet for both: `done` is the flight just flown, or nothing for the card before a flight)
 function showProve(kind, done = null) {
-  const flown = game.progress?.airframe, mine = courseFor(flown), k = built(kind ?? carded ?? mine);
+  const flown = game.progress?.airframe, mine = courseFor(flown), k = kind ?? carded ? built(kind ?? carded) : fliesFor(flown);
   if (!k) return false;
   const c = COURSES[k], who = flown?.short ?? flown?.name ?? null, best = flown?.id ? readProving(game.store.get(PROVE, ''))[flown.id]?.[k] ?? null : null;
   carded = k;
@@ -389,7 +392,7 @@ function showProve(kind, done = null) {
 function openProving(kind) {
   if (game.started) return false;
   if (game.hangar?.isOpen) game.hangar.close?.();
-  return showProve(kind ?? courseFor(game.progress?.airframe));
+  return showProve(kind ?? fliesFor(game.progress?.airframe));
 }
 
 function onBegin(opts) {
@@ -458,6 +461,9 @@ function onKill(left, how, e) {
     if (run && !run.over && mark()) tell();
     return;
   }
+  // (a cargo ship already counted through stays afloat at its berth with a real fight: it counts once, so sinking
+  // it there is neither a ship sunk nor points)
+  if (e && tied.includes(e)) { tied.splice(tied.indexOf(e), 1); return; }
   const list = SHIP[kind] ? cargo : bombers, i = e ? list.indexOf(e) : -1;
   if (i >= 0) list.splice(i, 1);
   run.kill(how, kind);
@@ -525,7 +531,7 @@ function onEnd() {
   if (!run) return;
   const r = run;
   if (!r.over) finish(r, r.abandon());
-  run = null; bombers.length = 0; cargo.length = 0; targets.length = 0; marks.length = 0; goal = null; told = null;
+  run = null; bombers.length = 0; cargo.length = 0; tied.length = 0; targets.length = 0; marks.length = 0; goal = null; told = null;
   ui.objective.hidden = true; ui.banner.hidden = true;
   ui.restart.hidden = true;
   if (ui.enemiesRow) ui.enemiesRow.hidden = false;
@@ -620,12 +626,13 @@ function showList() {
   }
   // after the missions, the way to the proving flights: what this aircraft has done on its own course
   if (ui.prove) {
-    const mineK = courseFor(flown), o = COURSES[built(mineK)], t = flown?.id && o ? readProving(game.store.get(PROVE, ''))[flown.id]?.[o.id] : null;
+    const o = COURSES[fliesFor(flown)], t = flown?.id && o ? readProving(game.store.get(PROVE, ''))[flown.id]?.[o.id] : null;
     const b = el('button', 'm-row'), words = el('span'), best = el('span', 'best');
     b.dataset.prove = '1';
     b.setAttribute('aria-label', 'Proving flights: four short courses against the clock');
-    words.append(el('span', 'name', 'Proving flights'), el('span', 'line', `Short courses against the clock. ${flown?.short ?? flown?.name ?? 'Your aircraft'}: ${COURSES[mineK].name.toLowerCase()}.`));
-    if (t != null) best.append(el('b', '', (medalFor(o, t) ?? '–')[0]), secs(t)); else best.textContent = 'New';
+    words.append(el('span', 'name', 'Proving flights'), el('span', 'line', `Short courses against the clock. ${flown?.short ?? flown?.name ?? 'Your aircraft'}: ${o.name.toLowerCase()}.`));
+    // (the time is the big figure, the medal in words under it: a letter here would read as a mission's rank)
+    if (t != null) best.append(el('b', '', (+t).toFixed(1)), medalFor(o, t) ?? 'No medal'); else best.textContent = 'New';
     b.append(el('span', 'no', '+'), words, best);
     ui.rows.append(b);
   }
@@ -809,7 +816,7 @@ export function install() {
     // openProving(kind) shows the card for a course (what it asks, the medal times, this aircraft's best) with
     // "Fly" on it; `proved` is how the last one came out
     prove, openProving, get course() { return lap; }, get proved() { return proved; },
-    get proving() { return { courses: COURSES, mine: courseFor(game.progress?.airframe), flies: built(courseFor(game.progress?.airframe)), best: readProving(game.store.get(PROVE, '')) }; },
+    get proving() { return { courses: COURSES, mine: courseFor(game.progress?.airframe), flies: fliesFor(game.progress?.airframe), best: readProving(game.store.get(PROVE, '')) }; },
   };
 
   const campaign = $('campaign');
@@ -818,7 +825,7 @@ export function install() {
   // Enter on the title screen means "Fly" to the keyboard controls; on this button it means this button
   campaign.addEventListener('keydown', e => { if (e.code === 'Enter') e.stopPropagation(); });
   ui.panel.addEventListener('click', e => { if (e.target.closest('button')) game.sound?.click(); });
-  ui.rows.addEventListener('click', e => { const b = e.target.closest('button[data-mission]'); if (b && !b.disabled) showBrief(b.dataset.mission); else if (e.target.closest('button[data-prove]')) showProve(courseFor(game.progress?.airframe)); });
+  ui.rows.addEventListener('click', e => { const b = e.target.closest('button[data-mission]'); if (b && !b.disabled) showBrief(b.dataset.mission); else if (e.target.closest('button[data-prove]')) showProve(fliesFor(game.progress?.airframe)); });
   ui.pvPicks?.addEventListener('click', e => { const b = e.target.closest('button[data-course]'); if (b && !b.disabled) showProve(b.dataset.course); });
   ui.pvBack?.addEventListener('click', () => { if (ui.pvFly.dataset.done) showProve(carded); else showList(); });
   ui.pvFly?.addEventListener('click', () => prove(carded));
@@ -831,7 +838,7 @@ export function install() {
   ui.change?.addEventListener('click', changeAircraft);
   ui.toEnd?.addEventListener('click', showEnd);
   ui.endMenu?.addEventListener('click', close);
-  $('end-list')?.addEventListener('click', showList);
+  $('end-list')?.addEventListener('click', () => { hush(); showList(); });        // (the closing words still waiting are dropped)
   const hg = $('hangar');
   if (hg && typeof MutationObserver === 'function' && hg.nodeType === 1) new MutationObserver(backFromHangar).observe(hg, { attributes: true, attributeFilter: ['hidden'] });
   on('frame', backFromHangar);

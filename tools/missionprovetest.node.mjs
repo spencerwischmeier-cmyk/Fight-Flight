@@ -3,7 +3,7 @@
 // the real wiring (src/missions.js) behind a stand-in page.
 // usage: node tools/missionprovetest.node.mjs
 import { Flight } from '../src/flight.js';
-import { COURSES, ORDER, CourseRun, courseFor, leanings, built, isBuilt, asks, total, medalFor, nextMedal, readProving, mergeProving } from '../src/mission-proving.js';
+import { COURSES, ORDER, CourseRun, courseFor, fliesFor, leanings, built, isBuilt, asks, total, medalFor, nextMedal, readProving, mergeProving } from '../src/mission-proving.js';
 import { AIRFRAMES } from '../src/airframes.js';
 import { Gates } from '../src/mission-gates.js';
 import { wrap } from '../src/mission-logic.js';
@@ -171,7 +171,13 @@ if (flight.setAirframe) {
   check('slalom: the tightest turner makes gold; the first jet and the fastest aircraft cannot', courseFor(jetOf('fs17')) === 'slalom' && sl[0].medal === 'Gold' && sl[1].medal !== 'Gold' && sl[2].won && !['Gold', 'Silver'].includes(sl[2].medal) && sl[3].medal !== 'Gold', say(sl));
   check('knife edge: the lightest on the stick makes gold with every gate clean, the next quickest roller silver; the first jet takes penalties and no medal near it', courseFor(jetOf('tb12')) === 'roll' && courseFor(jetOf('dl9')) === 'roll' && roll[0].medal === 'Gold' && roll[0].faults === 0 && ['Gold', 'Silver'].includes(roll[1].medal) && roll[2].faults >= 2 && !['Gold', 'Silver'].includes(roll[2].medal) && roll[3].medal === null, say(roll));
   check('each aircraft keeps its own time on each course', readProving(kept.get('proving')).tb12?.roll === roll[0].time && readProving(kept.get('proving')).fs17?.slalom === sl[0].time && readProving(kept.get('proving')).vg31?.dash === dash[0].time && readProving(kept.get('proving')).t1.dash > 0);
-  check('an aircraft whose own course is not built flies the speed run meanwhile, and the card says so', (game.progress = { airframe: jetOf('aj8') }, game.missions.proving.mine === 'strike' && game.missions.proving.flies === 'dash') && game.missions.openProving() && els.get('pv-name').textContent === 'Speed run' && /Gun run \(not built yet\)/.test(els.get('pv-note').textContent), els.get('pv-note').textContent);
+  // three aircraft are built for the gun run, which is not built yet: each flies the built course nearest it
+  const stand = ['st44', 'aj8', 'bw52'].map(id => `${id}:${courseFor(jetOf(id))}>${fliesFor(jetOf(id))}`).join(' ');
+  check('an aircraft whose own course is not built flies the built one it leans furthest toward', stand === 'st44:strike>dash aj8:strike>slalom bw52:strike>dash' && AIRFRAMES.every(a => isBuilt(fliesFor(a))) && fliesFor(null) === 'dash', stand);
+  const tough = flyCourse(undefined, jetOf('aj8')), big = flyCourse(undefined, jetOf('st44'));
+  console.log(`     meanwhile: aj8 ${tough?.course} ${tough?.time} s ${tough?.medal}, st44 ${big?.course} ${big?.time} s ${big?.medal}`);
+  check('and can win a medal there', tough?.course === 'slalom' && tough.won && tough.medal !== null && big?.course === 'dash' && big.medal !== null, JSON.stringify([tough, big]));
+  check('the card says whose course it is flying meanwhile', (game.progress = { airframe: jetOf('aj8') }, game.missions.proving.mine === 'strike' && game.missions.proving.flies === 'slalom') && game.missions.openProving() && els.get('pv-name').textContent === 'Stack slalom' && /Gun run \(not built yet\)/.test(els.get('pv-note').textContent), `${els.get('pv-name').textContent} / ${els.get('pv-note').textContent}`);
 }
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

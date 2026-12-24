@@ -66,7 +66,7 @@ const rows = await page.evaluate(() => [...document.querySelectorAll('.m-row[dat
 check('the list says whose ranks these are', /^Complete · .*Ashwing: 6 of 7 cleared$/.test(await text('list-sub')), await text('list-sub'));
 check('each mission shows this aircraft\'s own best, with the best in any aircraft under it when that is better', /^A2:11Best S 1:36 \| B2:20 \| A2:51 \| C2:30 \| A3:05 \| B2:40 \| NewBest A 2:10$/.test(rows), rows);
 const pr = await page.evaluate(() => { const b = document.querySelector('.m-row[data-prove]'); return b ? `${b.querySelector('.name').textContent}/${b.querySelector('.line').textContent}/${b.querySelector('.best').textContent}/${Math.round(b.getBoundingClientRect().height)}` : null; });
-check('after the missions comes a row for the proving flights, with this aircraft\'s medal and time', /^Proving flights\/.*Ashwing: speed run\.\/B33\.2 s\/(4[4-9]|[5-9]\d)$/.test(pr ?? ''), pr);
+check('after the missions comes a row for the proving flights, with this aircraft\'s time and medal', /^Proving flights\/.*Ashwing: speed run\.\/33\.2Bronze\/(4[4-9]|[5-9]\d)$/.test(pr ?? ''), pr);
 check('the list with its eighth row still fits a phone held sideways', await fits(), await sheet());
 await shot('1-list');
 await tapEl('#list-end');

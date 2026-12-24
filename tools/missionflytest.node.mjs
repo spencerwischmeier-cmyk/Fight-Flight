@@ -218,10 +218,10 @@ for (const m of MISSIONS) {
   const most = limits(m4, level).leaks, sent = [], real = combat.spawnShips, was = combat.honoursGoal;
   combat.honoursGoal = true;
   combat.spawnShips = function (list) { sent.push(...list.map(d => ({ ...d }))); return real.call(this, list); };
-  let told1 = -1, left1 = -1, nose = null;
+  let told1 = -1, left1 = -1, nose = null, late = null;
   const stop = on('tick', () => {
     const ms = game.missions;
-    if (told1 < 0 && ms.current === m4 && ms.cargo.length === 2) { const e = ms.cargo[0]; emit('arrive', e, combat.shipsAlive); told1 = ms.run.leaks; left1 = ms.cargo.length; }
+    if (told1 < 0 && ms.current === m4 && ms.cargo.length === 2) { const e = ms.cargo[0]; emit('arrive', e, combat.shipsAlive); told1 = ms.run.leaks; left1 = ms.cargo.length; late = [ms.run.sunk, (combat._kill(e, 'missile'), ms.run.sunk), ms.run.leaks]; }
     if (nose === null && ms.current === m2 && ms.bombers.length === 2) { const e = ms.bombers[0]; nose = (wrap(ms.goal.x - e.pos.x) * e.fwd.x + wrap(ms.goal.z - e.pos.z) * e.fwd.z) / Math.hypot(wrap(ms.goal.x - e.pos.x), wrap(ms.goal.z - e.pos.z)); }
   });
   const r4 = flyMission(m4, 1, null, true), r2 = flyMission(m2, 1, null, true);
@@ -230,6 +230,7 @@ for (const m of MISSIONS) {
   // (the escort leads, so its berth is one place further in; the first cargo ship's is where the old ring was)
   check('honoursGoal: every ship of a convoy is given a berth on its own line, the first cargo ship\'s where it would have been through', sent.length >= 3 && sent.every(d => d.goal?.reach > 0) && [0, 1, 2].every(i => Math.abs(short[i] - (m4.goal.reach + (i - 1) * 430)) < 5), short.map(Math.round).join(' '));
   check("honoursGoal: the fight's 'arrive' counts a cargo ship through, once", told1 === 1 && left1 === 1, `${told1} through, ${left1} still under way`);
+  check('honoursGoal: a cargo ship sunk at its berth after it is through counts once: still through, not sunk as well', late && late[0] === 0 && late[1] === 0 && late[2] === 1, JSON.stringify(late));
   // (the rest arrive by the fight's own word where it gives one, or at the backstop ring further in where it does not)
   check('honoursGoal: the ships left alone are still counted through, and too many loses it', r4.won === false && r4.why === 'leak' && r4.leaks === most && (most === 1 || r4.time > 300), JSON.stringify(r4));
   check('honoursGoal: bombers left alone still reach the island and lose the base', nose !== null && r2.won === false && r2.why === 'leak', JSON.stringify(r2));
