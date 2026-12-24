@@ -421,7 +421,7 @@ const skipFilm = () => { if (film.on) film.skip(); };
 
 let last = 0, hudClock = 0, pauseDraws = 0;      // pauseDraws: frames still to draw while paused (see tick)
 let photo = null;                                // photo mode (src/photo.js): the game frozen, the camera the player's own
-const heard = { flight: null, combat: null, camera, view: '', started: false, input: null, dead: false };      // what the sound needs to know each frame
+const heard = { flight: null, combat: null, camera, view: '', started: false, input: null, dead: false, film: false };      // what the sound needs to know each frame
 const still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false, targetHold: false, lookX: 0, lookY: 0, lookActive: false, lookDX: 0, lookDY: 0 };
 const idle = { ...still };
 function tick(now) {
@@ -454,7 +454,7 @@ function tick(now) {
     // (buffet near the stall and in a hard turn is the camera's own business now: it reads flight.buffet)
     if (started && !down && !filming) feel(dt);
     if (rig.mode === 'cockpit') jet.cockpit.update(flight, combat);                          // the panel's screens
-    heard.flight = flight; heard.combat = combat; heard.view = rig.mode; heard.started = started; heard.input = filming ? film.input : started ? input : idle;
+    heard.flight = flight; heard.combat = combat; heard.view = rig.mode; heard.started = started; heard.input = filming ? film.input : started ? input : idle; heard.film = filming;
     sound.update(dt, heard);
     simTime += dt;
   }

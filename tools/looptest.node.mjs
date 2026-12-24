@@ -13,7 +13,8 @@ const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PA
 
 let now = 0;
 const started = [];
-const param = v => ({ value: v, log: [], setTargetAtTime(x, t) { this.value = x; this.log.push(['to', x, t]); }, setValueCurveAtTime(c, t, d) { this.log.push([c[0] < c[c.length - 1] ? 'in' : 'out', t, d]); }, setValueAtTime(x) { this.value = x; }, cancelScheduledValues() {} });
+let nonFinite = 0;                          // numbers given to the sound chip that were not numbers (it throws on those)
+const param = v => ({ value: v, log: [], setTargetAtTime(x, t) { if (!Number.isFinite(x) || !Number.isFinite(t)) nonFinite++; this.value = x; this.log.push(['to', x, t]); }, setValueCurveAtTime(c, t, d) { this.log.push([c[0] < c[c.length - 1] ? 'in' : 'out', t, d]); }, setValueAtTime(x) { this.value = x; }, cancelScheduledValues() {} });
 const node = more => ({ connect() {}, disconnect() {}, gain: param(1), frequency: param(1), ...more });
 const ctx = {
   get currentTime() { return now; },
@@ -108,6 +109,10 @@ fly(s, 1, { flight: flight(), view: 'cockpit' });
 s.setEngine({ engines: 1, fly: { mass: 0.8 } });
 fly(s, 1, { flight: flight(), view: 'cockpit' });
 check('changing aircraft changes the loop, cross-faded', of('engineLoop').length === 1 && of('engineSmallLoop').length === 1 && of('engineLoop')[0].stopAt > 0 && s.loopState().inside.name === 'engineSmallLoop');
+// ---- standing on the runway in the take-off film (round 7): no speed at all, the engine winding up
+nonFinite = 0; started.length = 0; s = make(); tag(s);
+for (const sp of [0, 0.2, 0.5, 1]) fly(s, 0.5, { flight: flight({ speed: 0, spool: sp, boost: sp > 0.5 ? 1 : 0, mach: 0, accel: 0, g: 1 }), view: 'chase' });
+check('standing still on the runway with the engine winding up: every number given to the sound chip is a number, and the outside loop is heard', nonFinite === 0 && s.loopState().outside.level > 0, `${nonFinite} bad, level ${s.loopState().outside.level.toFixed(2)}`);
 // ---- no recordings (not loaded yet, or the file missing): the made voice carries on alone
 started.length = 0; s = make(); tag(s); s.buffers.clear();
 fly(s, 2, { flight: flight(), view: 'cockpit' });
