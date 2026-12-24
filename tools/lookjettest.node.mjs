@@ -149,6 +149,14 @@ if (jet) {
   check('sheets: a change of mind drops the half-painted set and wears the kept one', !jet.job && jet.skin.map === jet.coats.get(fresh + '|' + PAINTS[1].id) && !jet.looks.has(next));
   jet.setAirframe(next, PAINTS[1]); emit('begin', {});
   check('sheets: flying never begins in half-painted sheets', !jet.job && jet.skin.map === jet.coats.get(next + '|' + PAINTS[1].id));
+  const late = AIRFRAMES.find(a => a.id !== first && !jet.looks.has(a.id)).id;
+  jet.setAirframe(late, PAINTS[1]);
+  check('sheets: an aircraft put on just after flying begins (a test flight) is painted at once', !jet.job && jet.skin.map === jet.coats.get(late + '|' + PAINTS[1].id));
+  jet.begun = -1e9; game.started = true; for (let i = 0; i < 4; i++) flyOne();
+  const flown = AIRFRAMES.find(a => a.id !== first && !jet.looks.has(a.id)).id;
+  jet.setAirframe(flown, PAINTS[1]);
+  check('sheets: and so is any change while flying', !jet.job && jet.skin.map === jet.coats.get(flown + '|' + PAINTS[1].id));
+  game.started = false;
   jet.setAirframe(first, PAINTS[0]);
   check('the first jet in the plain scheme still wears the sheets the enemies borrow', jet.skin.map === jet.paint.map && jet.skin.roughnessMap === jet.paint.orm);
 }

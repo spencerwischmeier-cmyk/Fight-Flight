@@ -693,7 +693,7 @@ export class Jet {
     on('rail', (i, state) => { this.stores.told = true; this._rail(i, state); });
     on('launch', m => { const S = this.stores; if (!S.told && m?.mine && S.rails.length) this._rail(S.next++ % S.rails.length, 2); });
     on('respawn', () => this.stores.gone.fill(0));
-    on('begin', () => { this.stores.gone.fill(0); this.paintNow(); });      // flying never starts in half-painted sheets
+    on('begin', () => { this.stores.gone.fill(0); this.begun = performance.now(); this.paintNow(); });      // flying never starts in half-painted sheets
   }
 
   // ---- stores. `build(kind)` gives { geo, length, radius } with its origin on the rail and its nose along -Z
@@ -891,7 +891,9 @@ export class Jet {
     if (!coat) job.fresh.push(job.coat);
     if (!look) job.fresh.push(job.look.orm, job.look.normal);
     const P = game.params, still = !!(P?.has?.('still') || (P && !P.has && P.still != null));
-    const live = !still && this.spread !== false && this.drawn > 2 && performance.now() - this.lastDraw < 400;
+    // (spread only on the title screen and in the hangar: a change as flying begins, a test flight, is painted at once)
+    const now = performance.now();
+    const live = !still && this.spread !== false && !game.started && now - (this.begun ?? -1e9) > 1000 && this.drawn > 2 && now - this.lastDraw < 400;
     // (the roughness and normal sheets depend on the aircraft only, so they are painted once for all its schemes)
     paintJet(this.renderer, scheme, job.coat.image, this.outlines, look ? null : { o: job.look.orm.image, n: job.look.normal.image }, live ? job.steps : null);
     if (!live) return this._done(job);

@@ -75,7 +75,7 @@ A set that is not kept is painted over frames while the game is being drawn: `pa
 small steps (each region of each layer, cut at the `yield`s in `plan`; the normal map in twelve strips; one upload a
 frame) and `render` gives them 7 ms a frame through `runSteps`; the plain sheets are worn until then. It is painted
 at once when nothing is being drawn (start-up), with `?still` in the address (the test rig), when `jet.spread` is
-false, and when flying begins (`paintNow`, on the news `'begin'`). A new choice drops a half-painted set.
+false, while flying (`game.started`), and as flying begins (`paintNow` on the news `'begin'`, and for a second after). A new choice drops a half-painted set.
 
 ## The showroom (round 5)
 
