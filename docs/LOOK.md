@@ -63,7 +63,9 @@ frame after a change of aircraft, and any gap over a quarter of a second, jumps 
   a hinge of its own) and puts the lamp 26% of the way from its hinge to where the nose wheels meet the ground,
   16 cm ahead of the leg (`jet.landing`, an anchor that rides the leg). `update` lights it from 55% down to fully
   down (`landingOn`, 0 to 1) and moves it with the leg. The shapes bring no anchor for it: if one comes
-  (`anchors.landing`), use that in `_mount` and drop the sum.
+  (`anchors.landing`), use that in `_mount` and drop the sum. It sits between the two nose doors, so it shows
+  from nearly head-on and from below only; in round 7 it was checked by its numbers and never seen in a picture
+  (the doors or the body were in front of it in every view taken): look at it first.
 
 ## Moving parts on show (round 7)
 
