@@ -88,7 +88,7 @@ the picture is back.
 | `src/main.js` | Start-up, the frame loop, readouts |
 | `src/game.js`, `docs/PARTS.md` | The notice board the parts of the game meet through, and how they fit together |
 | `src/scenery.js`, `src/arsenal.js`, `src/missions.js`, `src/hangar.js` | The four parts: scenery, weapons and enemies, missions, the hangar |
-| `src/padnav.js` | Menus by controller and keyboard: the ring, and which button is "that way" |
+| `src/padnav.js`, `docs/MENUS.md` | Menus by controller and keyboard: the ring, which button is "that way", and the rules a new screen follows |
 | `src/shell.js` | Installing, full screen, keeping the screen awake |
 | `src/audio.js`, `src/sounds.js` | The sound: engine, effects, tones, radio, music; and the list of clips |
 | `audio/` | Sound clips, voice lines and music |
