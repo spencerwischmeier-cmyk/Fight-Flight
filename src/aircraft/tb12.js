@@ -103,7 +103,7 @@ export function build({ far = false } = {}) {
       const bumper = sv => ({ le: [s * BOOM_X, BOOM_Y - 0.1 - sv, 4.45 + sv * 1.2], te: [s * BOOM_X, BOOM_Y - 0.1 - sv, 5.8 - sv * 0.35], t: 0.05, s: sv });
       skin.push(...K.flyingSurface({ at: bumper, spans: [-0.1, 0.2, 0.4], normal: [s, 0, 0], K: 6, uvUp: bottom, uvDown: bottom }).fixed);
       // a slim missile rail on each wingtip, a pylon under each wing, and a light strip on each fin
-      skin.push(K.pod({ x: s * (TIP_X + 0.02), y: WING_Y + 0.14, rx: 0.06, ry: 0.075, n: 8, phase: Math.PI / 8, uvTop, uvBottom, stations: [[LE(TIP_X) - 0.55, 0.04], [LE(TIP_X) - 0.3, 1], [TE(TIP_X) + 0.1, 1], [TE(TIP_X) + 0.24, 0.6], [TE(TIP_X) + 0.28, 0.04]] }));
+      skin.push(K.pod({ x: s * (TIP_X + 0.02), y: WING_Y + (TIP_X - 0.7) * 0.035, rx: 0.06, ry: 0.075, n: 8, phase: Math.PI / 8, uvTop, uvBottom, stations: [[LE(TIP_X) - 0.55, 0.04], [LE(TIP_X) - 0.3, 1], [TE(TIP_X) + 0.1, 1], [TE(TIP_X) + 0.24, 0.6], [TE(TIP_X) + 0.28, 0.04]] }));
       skin.push(...K.pylon({ x: s * 3.05, y: WING_Y + 0.02, z0: -0.55, z1: 0.5, drop: 0.3, uv: uvBottom }));
       const fn = finNormal(s);
       const row = sv => [0.3, 0.46].map(cf => { const st = finAt(s)(sv), p = K.mix3(st.le, st.te, cf), h = K.halfThick(st, cf); return [p[0] + fn[0] * h, p[1] + fn[1] * h, p[2]]; });
@@ -120,7 +120,7 @@ export function build({ far = false } = {}) {
     dark.push(brake.well);
     // a bullet fairing where the two tail surfaces meet, and a gun fairing under the nose on the right
     skin.push(K.pod({ x: 0, y: APEX_Y - 0.02, rx: 0.075, ry: 0.085, n: 8, uvTop, uvBottom, stations: [[4.3, 0.04], [4.6, 1], [5.6, 1], [5.95, 0.5], [6.05, 0.04]] }));
-    skin.push(K.fairing({ x: 0.22, z0: -5.0, z1: -3.4, rx: 0.1, ry: 0.06, skinY: bottomY, up: -1, uv: uvBottom }));
+    skin.push(K.fairing({ x: 0.15, z0: -4.6, z1: -3.2, rx: 0.09, ry: 0.06, skinY: bottomY, up: -1, uv: uvBottom }));       // (kept inside the nose's width all the way)
   }
 
   const nz = K.nozzle({ x: 0, y: ENGINE_Y, start: 1.75, exit: EXIT, r0: 0.5, r1: 0.38, pipeEnd: 0.95, petals: 12, n: far ? 8 : 24, far });
@@ -141,9 +141,9 @@ export function build({ far = false } = {}) {
     eye: new THREE.Vector3(0, HEAD[1] - 0.02, HEAD_Z - 0.33), head: new THREE.Vector3(...HEAD),
     flames: [[0, ENGINE_Y, EXIT - 0.1]], flameWide: 0.5 / 0.66,
     wingtipR: [TIP_X, tipY, 0.6], wingtipL: [-TIP_X, tipY, 0.6],
-    lights: { right: [TIP_X + 0.05, tipY + 0.14, LE(TIP_X) - 0.2], left: [-TIP_X - 0.05, tipY + 0.14, LE(TIP_X) - 0.2], tail: [0, APEX_Y + 0.03, 5.62], beacon: [0, topY(0.9, 0) + 0.05, 0.4] },
-    gun: [0.22, bottomY(-4.9, 0.22) - 0.03, -4.95],
-    rails: [[TIP_X + 0.02, tipY + 0.14, LE(TIP_X) - 0.5], [-TIP_X - 0.02, tipY + 0.14, LE(TIP_X) - 0.5], [3.05, WING_Y - 0.36, -1.0], [-3.05, WING_Y - 0.36, -1.0]],
+    lights: { right: [TIP_X + 0.05, tipY, LE(TIP_X) - 0.2], left: [-TIP_X - 0.05, tipY, LE(TIP_X) - 0.2], tail: [0, APEX_Y + 0.03, 5.62], beacon: [0, topY(0.9, 0) + 0.05, 0.4] },
+    gun: [0.15, bottomY(-4.5, 0.15) - 0.03, -4.55],
+    rails: [[TIP_X + 0.02, tipY, LE(TIP_X) - 0.5], [-TIP_X - 0.02, tipY, LE(TIP_X) - 0.5], [3.05, WING_Y - 0.36, -1.0], [-3.05, WING_Y - 0.36, -1.0]],
   };
   const WING = [[0.8, LE(0.8)], [TIP_X, LE(TIP_X)], [TIP_X, TE(TIP_X)], [BOOM_X, TE(BOOM_X)], [0.8, TE(0.8)]];
   out.paint = {
