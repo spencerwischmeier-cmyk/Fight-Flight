@@ -1,5 +1,6 @@
-// Opens the hangar in headless Chrome: looks at every paint scheme on the jet, the screen at phone sizes, then
-// works it by touch on the real page (choose, try on, buy, record, back, fly). Slow here: run it sparingly.
+// Opens the hangar in headless Chrome: looks at every paint scheme on the jet and every tab at phone sizes, then
+// works it on the real page by touch and by controller (paint, upgrades, loadout, the question before spending,
+// record, back, fly, the sortie card, a restart). Slow here: run it sparingly.
 // usage: flock /tmp/chrome.lock node tools/hangartest.chrome.mjs [looks|flow|all]
 import puppeteer from 'puppeteer-core';
 import http from 'http';

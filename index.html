@@ -446,7 +446,7 @@ body.sp-on #missile.on[data-sp]{background:rgba(255,180,94,.34);border-color:var
 @media (max-height:420px){#hangar .sheet{gap:8px;padding:10px 12px}.hg-body{gap:6px}.hg-stats{gap:4px 10px}}
 </style>
 <section id="hangar" hidden>
-  <div class="hg-title"><h2>Hangar</h2><p>Credits<b id="hg-credits">0</b></p><p>Drag to turn the jet</p></div>
+  <div class="hg-title"><h2>Hangar</h2><p>Credits<b id="hg-credits">0</b></p><p id="hg-hint">Drag to turn the jet</p></div>
   <div class="sheet" role="dialog" aria-label="Hangar">
     <div class="seg" id="hg-tabs"><button data-hg-tab="paint" aria-pressed="true">Paint</button><button data-hg-tab="upgrades" aria-pressed="false">Upgrades</button><button data-hg-tab="loadout" aria-pressed="false" hidden>Loadout</button><button data-hg-tab="record" aria-pressed="false">Record</button></div>
     <div class="hg-body" id="hg-paint">
@@ -487,7 +487,7 @@ body.sp-on #missile.on[data-sp]{background:rgba(255,180,94,.34);border-color:var
     <span class="so-head">Sortie over</span>
     <span class="so-nums"><span><i>Kills</i><b id="so-kills">0</b></span><span><i>Time</i><b id="so-time">0:00</b></span><span><i>Credits</i><b id="so-credits">+0</b></span></span>
     <span class="so-medals" id="so-medals" hidden></span>
-    <span class="so-hint">Tap to close</span>
+    <span class="so-hint" id="so-hint">Tap to close</span>
   </button>
 </aside>
 <!-- ==== end of zone: hangar ==== -->

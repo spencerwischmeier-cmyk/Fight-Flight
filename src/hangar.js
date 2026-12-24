@@ -107,7 +107,7 @@ export function install() {
 
   // ---- the sortie card: what a free flight came to, over the title screen until it is tapped away. (A mission
   // has its own debrief, and a false start of a few seconds with nothing shot down gets no card.)
-  const card = { el: $('sortie'), kills: $('so-kills'), time: $('so-time'), credits: $('so-credits'), medals: $('so-medals') };
+  const card = { el: $('sortie'), kills: $('so-kills'), time: $('so-time'), credits: $('so-credits'), medals: $('so-medals'), hint: $('so-hint') };
   let cardUp = false, circleWas = true;
   function showCard() {
     const s = progress.lastSortie;
@@ -136,6 +136,7 @@ export function install() {
       } catch (err) { /* blocked inside some embedded viewers */ }
       if (circle && !circleWas) hideCard();
       circleWas = circle;
+      if (card.hint) say(card.hint, game.nav?.show ? 'Circle to close' : 'Tap to close');      // (the ring is out: a controller or the keyboard is in use)
     });
   }
 
@@ -155,7 +156,7 @@ export function install() {
     ups: $('hg-ups'), upName: $('hg-up-name'), upState: $('hg-up-state'), upAbout: $('hg-up-about'), upBuy: $('hg-up-buy'),
     wps: $('hg-wps'), wpName: $('hg-wp-name'), wpState: $('hg-wp-state'), wpAbout: $('hg-wp-about'), wpBuy: $('hg-wp-buy'),
     ask: $('hg-ask'), askName: $('hg-ask-name'), askCost: $('hg-ask-cost'), askText: $('hg-ask-text'), yes: $('hg-yes'), no: $('hg-no'),
-    tabsRow: $('hg-tabs'), bodies: { paint: $('hg-paint'), upgrades: $('hg-upgrades'), loadout: $('hg-loadout'), record: $('hg-record') },
+    hint: $('hg-hint'), tabsRow: $('hg-tabs'), bodies: { paint: $('hg-paint'), upgrades: $('hg-upgrades'), loadout: $('hg-loadout'), record: $('hg-record') },
     tabs: [...el.querySelectorAll('[data-hg-tab]')],
   };
   const hasLoadout = weapons.length > 0;       // no arsenal, no Loadout tab
@@ -456,11 +457,13 @@ export function install() {
       slide(k);
     }
     if (!isOpen) return;
-    let turn = spin;
+    let turn = spin, pad = false;
     try {
       const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-      for (const gp of pads) if (gp && gp.connected) { const x = gp.axes[2] ?? 0; if (Math.abs(x) > 0.15) turn += x; break; }
+      for (const gp of pads) if (gp && gp.connected) { const x = gp.axes[2] ?? 0; if (Math.abs(x) > 0.15) turn += x; pad = true; break; }
     } catch (err) { /* blocked inside some embedded viewers */ }
+    // say how the jet is turned with what is in the player's hands (the ring is out when a controller or the keyboard is in use)
+    if (ui.hint) say(ui.hint, !game.nav?.show ? 'Drag to turn the jet' : pad ? 'Right stick turns the jet' : 'Q and E turn the jet');
     const rig = game.rig;
     if (turn) rig.orbit += turn * dt * 2.2;
     if (turn || drag.id !== null) rig.orbit -= dt * 0.16;          // while it is being turned by hand it does not drift on by itself
