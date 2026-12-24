@@ -161,6 +161,8 @@ export function install() {
       if (!e.alive || !e.on) continue;
       const mine = e === combat.target, s = mine ? 15 : 10;
       // (on the left of the box, clear of the gun ring's own word; one drone in a swarm is named, not all of them)
+      // a hill between the jet and its target: no lock, and the box says why (as it does for cloud)
+      if (mine && combat.targetLand) { g.font = FONT; g.textAlign = 'center'; g.fillStyle = AMBER; g.globalAlpha = 0.75; label(g, 'LAND', e.sx, e.sy - s - 9); g.globalAlpha = 1; g.font = SMALL; }
       if (e.k.tag && (mine || e.kind !== 'drone')) { g.textAlign = 'right'; g.fillStyle = e.kind === 'ace' ? RED : INK; label(g, e.k.tag, e.sx - s - 5, e.sy); }
       if (e.maxHp > 150 && e.hp < e.maxHp) {
         const w = 26, f = clamp(e.hp / e.maxHp, 0, 1);

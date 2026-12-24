@@ -1,8 +1,10 @@
 # The arsenal: special weapons, kinds of enemy, difficulty
 
 Numbers and rules: `src/weapon-data.js` (no page, no 3D: plain Node can import it). The fighting: `src/combat.js`.
-The buttons, readout and news: `src/arsenal.js`. Tests: `node tools/weapontest.node.mjs` (fast, flies whole fights
-with no browser) and `flock /tmp/chrome.lock node tools/weapontest.chrome.mjs` (the real game, slow).
+Ship shapes and wakes: `src/ships.js`. The buttons, readout, sounds and news: `src/arsenal.js`.
+Tests: `node tools/weapontest.node.mjs` (weapons, kinds, levels, whole fights) and `node tools/shiptest.node.mjs`
+(ships, land, crashes, upgrades, how each kind flies), both fast and with no browser; and
+`flock /tmp/chrome.lock node tools/weapontest.chrome.mjs` (the real game, slow).
 
 ## Special weapons
 
@@ -22,16 +24,67 @@ In code: `game.controls.on.weapon`, `.swap`, `.pick(n)`; `controls.bind(element,
 ## Kinds of enemy
 
 `combat.spawn(n, { kind })` with `'fighter'` (the default, unchanged), `'ace'`, `'heavy'` or `'drone'`. Each enemy
-object carries `kind`, `hp`, `maxHp`, `size` and `score`. A heavy does not shoot or dodge: it flies on along the line
-it arrived on (`e.cx`, `e.cz`: set these to send it somewhere else). Free flight mixes kinds from wave 3
-(`waveMix(wave)` in weapon-data.js). The pool holds 16 enemies.
+object carries `kind`, `hp`, `maxHp`, `size` and `score`. Free flight mixes kinds from wave 3 (`waveMix(wave)` in
+weapon-data.js). The pool holds 16 jets. Each kind flies its own way:
+
+- **Heavy**: holds the line it arrived on (`e.cx`, `e.cz`: set these to steer it yourself, as round 1). Or give it
+  somewhere to go: `combat.spawn(n, { kind: 'heavy', goal: { x, z } })` (world metres). It flies there, and within
+  450 m it leaves the fight and the news `'through'` goes out with the enemy object (then the jets left). Only a
+  heavy spawned with `goal` is ever removed this way. Its tail gun fires short bursts of tracer at a jet within
+  950 m behind it (`TAIL` in weapon-data.js): come at it from the side or from above.
+- **Drone**: a swarm splits in two and comes round both sides of the player (`split`, 1,400 m), closing in from
+  1,500 m.
+- **Ace**: when a lock is building on it, it breaks hard across and throws flares (about every 8 s); if the lock
+  was complete the flares shake it off 6 times in 10 ("Lock broken", news `'lockBroken'`).
 
 | Kind | Armour | Notes | Score |
 | --- | --- | --- | --- |
 | fighter | 100 | as before | 100 |
 | ace | 160 | quicker, turns harder, fires sooner and from further, more flares; dark red | 300 |
-| heavy | 300 | twice the size, slow, no missiles, holds its course | 250 |
-| drone | 30 | half size, no flares, has to get close to fire | 40 |
+| heavy | 300 | twice the size, slow, no missiles, holds its course or flies to a goal; tail gun | 250 |
+| drone | 30 | half size, no flares, has to get close to fire; swarms split round the player | 40 |
+
+## Ships
+
+`combat.spawnShips([{ kind: 'escort' | 'cargo', x, z, heading, speed }])` (also `game.arsenal.spawnShips`) returns
+the ship objects: `alive`, `hp`, `maxHp`, `kind`, `pos`, `ship: true`, `score`. `x`, `z` are world metres;
+`heading` is degrees, the same way round as the jet's own (0 sails toward -z, 90 toward -x); `speed` is m/s and
+may be left out. A ship asked for on land is moved back along its course to open water. Six ships at most.
+
+Ships live in `combat.enemies` beside the jets (their places are the last six; `e.ship` is true), which is why they
+are boxed on the flat display, shown on the radar, locked by the missile and the specials, and hit by rockets and
+the gun with no other code. `combat.alive` counts jets only; `combat.shipsAlive` and `combat.ships` are the ships.
+The target picker takes a jet before a ship. Sinking one sends `'kill'` with how `'ship'` and the ship as the third
+detail (its first detail is the ships still afloat); it then burns, rolls and goes down over 16 s (`e.sink`).
+
+| Class | Armour | Speed | Weapons | Score |
+| --- | --- | --- | --- | --- |
+| escort | 360 (6 missiles) | 14 m/s | tracer inside 2,400 m, flak bursts inside 3,800 m, a missile every 15 s or so at a jet 2,200 to 6,500 m off | 600 |
+| cargo | 240 (4 missiles, or one full burst of Cinder) | 8 m/s | none | 300 |
+
+Flak is set to go off where the jet will be if it flies on as it is, so turning beats it; tracer is aimed ahead
+too, with spread. Free flight meets a convoy (an escort and two cargo ships, `CONVOY`) with wave 2 and every third
+wave after, if none is afloat; one left 26 km behind is forgotten. `?ships=1` in the page address puts a convoy
+just ahead as flying starts (for testing).
+
+## The land, and crashing
+
+The arsenal gives the fight the scenery's `heightAt` and `landBetween` (`combat.ground`, `combat.landBetween`).
+Enemy jets look five seconds ahead, climb over what is there and are never closer than 60 m to it; nothing arrives
+inside land; missiles and gun rounds that meet land stop there; land between the jet and a target blocks the lock
+(the display still says CLOUD: that word is hud.js's).
+
+Meeting the sea or the land: flight.js still holds the jet 40 m up, and the fight judges how hard it arrived
+(`CRASH`, `crashDamage`): closing slower than 30 m/s is a skim and costs nothing, 30 to 85 costs 10 to 59 armour,
+faster (a dive, or a cliff met head on) loses the jet. News: `'crash'` (closing speed in m/s, `'land'` or `'sea'`),
+then the usual `'hit'` (and `'down'`).
+
+## Upgrades
+
+On `'begin'` the arsenal reads `game.progress?.upgrades` and calls `combat.setUpgrades(u)`. Levels 0 to 3
+(`upgradeEffects` in weapon-data.js): **armour** 12% less damage a level from every hit; **missiles** 10 more
+standard missiles, one more press of each special and 8% quicker reloads a level; **flares** one more a level.
+`combat.up` (or `game.arsenal.upgrades`) says what is in force. `reset()` keeps them; `setUpgrades(null)` clears.
 
 ## Difficulty
 
@@ -51,7 +104,12 @@ it arrived on (`e.cx`, `e.cz`: set these to send it somewhere else). Free flight
 - News: `weapon:change` `{ id, name, ammo, selected }` (also sent when rounds are used); `level:change` (the level's
   name); `down` (the player was shot down; with the number of losses so far); `special` (a special weapon was fired:
   its id, how many rounds); `multilock` (how many jets the salvo now has locked).
-- In a `'kill'` listener, `game.combat.lastKill` (or `game.arsenal.lastKill`) is `{ kind, score, how }` for the jet
-  that just went down; `how` is `'missile'`, `'gun'` or `'rocket'`.
+- `'kill'` is sent as `(left, how, enemy)`: jets left, `'missile'`, `'gun'`, `'rocket'` or `'ship'`, and the enemy
+  or ship itself (`enemy.kind`). `game.combat.lastKill` `{ kind, score, how }` says the same.
+- More news: `'through'` (a heavy reached its goal: the enemy, jets left); `'crash'`; `'ships'` (a convoy arrived:
+  how many); `'flak'` (where a burst went off); `'foeGun'` (where a ship or bomber is firing from); `'empty'` and
+  `'range'` (a special with no rounds, or fired out of range); `'lockBroken'` (an ace shook a lock off).
+  `'hit'` now has a second detail: `'hit'` (a missile), `'gun'`, `'flak'` or `'crash'`.
+- "Wave cleared" and the `'clear'` news are only sent while `combat.enabled` is true (free flight).
 - `combat.player.score` adds up what the jets shot down were worth (see the table above); `combat.reset()` zeroes it.
 - Rounds: `combat.rounds[id]` for each special weapon; `combat.reset()` refills them and goes back to the missile.

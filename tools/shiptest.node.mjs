@@ -131,6 +131,17 @@ function fight(level = 'normal') {
   check('its fire can hurt, but one pass does not kill a careful jet outright', c.player.losses <= 1, `damage ${c.player.damage}, losses ${c.player.losses}`);
 }
 
+// ---------------------------------------------------------------- changing level in the middle of a fight
+{
+  const F = fight('normal'), c = F.combat;
+  const j = F.place('fighter', 0, 0, 3000), s = F.ship('escort', 0, 6000);
+  j.hp = 50;
+  c.setLevel('hard');
+  check('a change of level re-armours what is already in the fight', j.maxHp === 120 && j.hp === 60 && s.maxHp === 432 && s.hp === 432, `fighter ${j.hp}/${j.maxHp}, escort ${s.hp}/${s.maxHp}`);
+  c.setLevel('easy');
+  check('and back down again', j.maxHp === 60 && j.hp === 30 && s.maxHp === 216);
+}
+
 // ---------------------------------------------------------------- news
 {
   const F = fight(), c = F.combat;
@@ -178,7 +189,7 @@ function fight(level = 'normal') {
   const t = F.place('fighter', 0, 0, 2500);
   c.landBetween = () => true;
   F.step(2);
-  check('no lock through land', !c.locked && c.lock === 0 && c.targetHidden);
+  check('no lock through land', !c.locked && c.lock === 0 && c.targetLand && !c.targetHidden);
   c.landBetween = () => false;
   F.step(1.5);
   check('a lock once the way is clear', c.locked);

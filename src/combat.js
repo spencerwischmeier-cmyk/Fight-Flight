@@ -54,7 +54,7 @@ export class Combat {
     this.enabled = true;
     this.now = 0;
     this.wave = 0; this.waveTimer = 3.5;
-    this.target = null; this.lock = 0; this.locked = false; this.targetHidden = false;
+    this.target = null; this.lock = 0; this.locked = false; this.targetHidden = false; this.targetLand = false;
     this.gunHeat = 0; this.gunSide = 1; this.firing = false;
     this.onToast = null; this.onHit = null; this.onEvent = null; this.playerWreck = null;
     this.gunT = null;                 // when the gun last fired a round
@@ -134,9 +134,22 @@ export class Combat {
   _clear(e) { e.alive = false; e.kind = 'fighter'; e.k = KINDS.fighter; e.size = 1; e.maxHp = 100; e.score = KINDS.fighter.score; e.spLock = 0; e.spCan = false; e.sink = 0; e.hasGoal = false; }
 
   // ---------------------------------------------------------------- the arsenal's switches
-  // How hard the fight is: 'easy', 'normal' or 'hard'. Missile agility, how often enemies fire and the damage the
-  // player takes change at once; enemy armour changes for jets that arrive from now on.
-  setLevel(id) { if (LEVELS[id]) this.level = LEVELS[id]; return this.level.id; }
+  // How hard the fight is: 'easy', 'normal' or 'hard'. Missile agility, how often enemies fire, the damage the
+  // player takes and enemy armour all change at once.
+  setLevel(id) {
+    if (!LEVELS[id]) return this.level.id;
+    const was = this.level.armour;
+    this.level = LEVELS[id];
+    // jets and ships already in the fight are re-armoured to match, keeping the share of their armour they have left
+    if (this.level.armour !== was) {
+      for (const e of this.enemies) {
+        if (!e.alive) continue;
+        const max = Math.round(e.k.armour * this.level.armour);
+        e.hp = Math.max(1, Math.round(e.hp / e.maxHp * max)); e.maxHp = max;
+      }
+    }
+    return this.level.id;
+  }
   // Which special weapon is carried. Each keeps its own rounds, so changing over does not refill anything.
   setSpecial(id) {
     const W = SPECIALS[id];
@@ -427,8 +440,11 @@ export class Combat {
     // a lock needs the target in front, in range, and not hidden by cloud; how far and how wide is up to the
     // weapon the fire control is set to (unguided rockets do not lock at all)
     const A = this.aim, reach = A.lock === 'none' ? 0 : A.range;
-    this.targetHidden = dist < reach * 1.5 && this.hidden(P.pos, t.pos);
-    const can = !P.dead && dist < reach && cos > Math.cos(this.locked ? A.keep : A.cone) && !this.targetHidden;
+    // (targetHidden is cloud, which the display and the radio call by name; targetLand is a hill in the way)
+    const near = dist < reach * 1.5;
+    this.targetHidden = near && this.world.cloudBetween(P.pos, t.pos) > 1.1;
+    this.targetLand = near && !this.targetHidden && !!this.landBetween?.(P.pos, t.pos);
+    const can = !P.dead && dist < reach && cos > Math.cos(this.locked ? A.keep : A.cone) && !this.targetHidden && !this.targetLand;
     this.lock = clamp(this.lock + (can ? dt / A.time : -dt * 2.5), 0, 1);
     if (!can) this.locked = false; else if (this.lock >= 1) this.locked = true;
   }
