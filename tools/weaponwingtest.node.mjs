@@ -1,0 +1,229 @@
+// Checks round six's wingman work in plain Node, no browser: the gun's rate whatever the frame rate, the wingman's
+// place where the player can see it, following low, orders (attack my target, cover me), friends sent after ships
+// and ground targets, the enemy's guns and flak turned on a friend, and how much of the fight a wingman takes
+// (four-minute free flights with the stand-in pilot: about one kill to the player's three).
+// usage: node tools/weaponwingtest.node.mjs [tune]     (tune: more flights, and the numbers of each)
+import * as THREE from 'three';
+import { Flight } from '../src/flight.js';
+import { Combat, GUN, PLAYER_TARGET } from '../src/combat.js';
+import { SHIPS, TAIL } from '../src/weapon-data.js';
+
+const DEG = Math.PI / 180;
+let fails = 0;
+const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, extra); };
+function seed(n) { Math.random = () => { n = (n + 0x6D2B79F5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+seed(23);
+const still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false };
+
+function fight(model, dt = 1 / 60) {
+  const flight = new Flight({ pitch: 0 });
+  const world = { noise: null, cloudAt: () => 0, cloudBetween: () => 0, shared: { uSunDir: { value: new THREE.Vector3(0.3, 0.8, 0.5).normalize() } } };
+  const jet = { far: {}, paint: { map: null, orm: null }, scene: new THREE.Scene(), model };
+  const combat = new Combat({ jet, world, flight });
+  const news = [];
+  combat.onEvent = (name, a, b, c) => news.push([name, a, b, c]);
+  combat.setEnabled(false);
+  let now = 0;
+  const camera = new THREE.PerspectiveCamera(60, 2, 1, 60000);
+  const step = (secs, each, input = still) => {
+    for (let i = 0; i < Math.round(secs / dt); i++) {
+      flight.update(dt, combat.player.dead ? still : input);
+      if (flight.shift.lengthSq() > 0) combat.shift(flight.shift);
+      combat.update(dt, input, now);
+      now += dt;
+      each?.();
+    }
+  };
+  const draw = () => { camera.position.copy(flight.pos).addScaledVector(flight.forward, -20); camera.lookAt(flight.pos); camera.updateMatrixWorld(); combat.prepare(camera); };
+  const at = (x, y, z) => new THREE.Vector3(x, y, -z).applyQuaternion(flight.quat).add(flight.pos);      // right, up, ahead of the player
+  const place = (kind, x, y, z, turn = 0) => {
+    const [e] = combat.spawn(1, { kind, hold: 999 });
+    e.pos.copy(at(x, y, z));
+    e.fwd.copy(flight.forward).applyAxisAngle(new THREE.Vector3(0, 1, 0), turn * DEG); e.vel.copy(e.fwd).multiplyScalar(e.speed);
+    e.cx = e.fwd.x; e.cz = e.fwd.z;
+    return e;
+  };
+  const local = p => p.clone().sub(flight.pos).applyQuaternion(flight.quat.clone().invert());
+  for (let i = 0; i < 7; i++) draw();
+  return { flight, combat, world, news, step, draw, at, place, local, count: name => news.filter(x => x[0] === name).length, of: name => news.filter(x => x[0] === name), get now() { return now; } };
+}
+
+// ---------------------------------------------------------------- the gun's rate is counted in time, not frames
+{
+  const rate = (fps, gun) => {
+    const F = fight(undefined, 1 / fps), c = F.combat; let n = 0;
+    if (gun) c.setUpgrades(null, { id: 'aj8', armour: 1, missiles: 60, special: 1, gun, engines: 2 });
+    const fire = c.tracers.fire.bind(c.tracers); c.tracers.fire = (...a) => { n++; return fire(...a); };
+    F.step(0.5); n = 0;
+    F.step(4, null, { ...still, gun: true });
+    return n / 4;
+  };
+  const r = [30, 60, 120, 144].map(f => rate(f)), slow = rate(10), big = [30, 60, 120].map(f => rate(f, 1.6));
+  check('the gun fires 18 rounds a second at 30, 60, 120 and 144 frames a second', r.every(x => Math.abs(x - 18) <= 0.3), r.map(x => x.toFixed(2)).join(', '));
+  check('and still 18 at ten frames a second (two rounds leave in one frame)', Math.abs(slow - 18) <= 0.5, slow.toFixed(2));
+  check('a bigger gun is slower in proportion at every frame rate (the AJ-8: 14.4 a second)', big.every(x => Math.abs(x - 18 / 1.252) <= 0.3), big.map(x => x.toFixed(2)).join(', '));
+  // two rounds owed in one frame fly spaced out, not on top of each other
+  const F = fight(undefined, 0.1), c = F.combat;
+  F.step(0.3); F.step(0.1, null, { ...still, gun: true });
+  const live = c.tracers.items.filter(t => t.alive);
+  check('rounds that leave in the same frame are spaced along their flight', live.length >= 2 && live[0].pos.distanceTo(live[1].pos) > 30, `${live.length} rounds, ${live.length >= 2 ? live[0].pos.distanceTo(live[1].pos).toFixed(0) : '-'} m apart`);
+}
+
+// ---------------------------------------------------------------- where the wingman flies: in sight, and low with the player
+{
+  const F = fight(), c = F.combat;
+  F.step(0.2);
+  const [w] = c.spawnFriends(1);
+  F.step(12);
+  const p = F.local(w.pos);
+  check('on station the wingman is ahead and to the right, where the chase camera sees it', p.x > 25 && p.x < 60 && -p.z > 35 && -p.z < 95 && Math.abs(p.y) < 20, `${p.x.toFixed(0)} m right, ${(-p.z).toFixed(0)} m ahead, ${p.y.toFixed(0)} m up`);
+  // seen from 24 m behind and 6 m above the player, it is inside a 100-degree picture and not behind the jet
+  const ang = Math.atan2(p.x, -p.z + 24) / DEG;
+  check('that is 15 to 35 degrees off the middle of the picture', ang > 15 && ang < 35, `${ang.toFixed(0)} degrees`);
+  const [w2] = c.spawnFriends(1);
+  F.step(16);
+  const q = F.local(w2.pos);
+  check('a second one takes the other side', q.x < -25 && -q.z > 35, `${q.x.toFixed(0)} m right, ${(-q.z).toFixed(0)} m ahead`);
+  c.removeFriend(w2);
+  // the player goes down to 100 m over the sea and holds it
+  let low = 1e9, bad = 0;
+  F.flight.pos.y = 100; F.flight.pitch = 0; F.flight._sync?.();
+  F.step(25, () => { F.flight.pos.y = Math.min(F.flight.pos.y, 110); if (F.now > 15) low = Math.min(low, w.pos.y); if (w.pos.y < 45) bad++; });
+  const s = F.local(w.pos);
+  check('it follows the player down low over the sea and keeps its place', w.alive && w.pos.y < 200 && bad === 0 && Math.abs(s.x - 42) < 40 && Math.abs(-s.z - 64) < 60, `at ${w.pos.y.toFixed(0)} m (player ${F.flight.pos.y.toFixed(0)}), lowest ${low.toFixed(0)}, ${s.x.toFixed(0)} right ${(-s.z).toFixed(0)} ahead`);
+}
+
+// ---------------------------------------------------------------- orders
+{
+  const F = fight(), c = F.combat;
+  F.step(0.2);
+  const [w] = c.spawnFriends(1, { hold: 1 });
+  check('no order with no target chosen', c.order('attack') === false && c.ordered === null);
+  const a = F.place('fighter', -300, 0, 2600), b = F.place('fighter', 2500, 100, 3000);
+  F.step(0.5);
+  c.target = a; c.picked = true;
+  check('"Attack my target" is taken, and the news says which', c.order('attack') === true && c.ordered === 'attack' && F.of('order').at(-1)?.[1] === 'attack' && F.of('order').at(-1)?.[2] === a);
+  F.step(2.5);
+  check('the wingman goes for the player\'s target, though it would not have chosen it', w.target === a, `${w.target === a ? 'the target' : w.target === b ? 'the other' : 'none'}`);
+  let done = false;
+  F.step(40, () => { if (!a.alive && !done) done = true; });
+  check('it fires at it, and with it down it is its own master again', !a.alive ? c.ordered === null && F.count('order:done') === 1 : F.count('friend:launch') >= 1, `${F.count('friend:launch')} missiles, target ${a.alive ? 'alive ' + Math.round(a.hp) : 'down'}, order ${c.ordered}`);
+  // cover me: only whoever is behind the player
+  for (const e of c.enemies) if (e.alive) c.remove(e);
+  const ahead = F.place('fighter', 200, 0, 2500), behind = F.place('fighter', 150, 50, -1800);
+  check('"Cover me" is taken', c.order('cover') === true && c.ordered === 'cover');
+  F.step(2.5);
+  check('covering, it goes for the jet behind the player and leaves the one ahead', w.target === behind, w.target === ahead ? 'the one ahead' : w.target ? 'the one behind' : 'none');
+  c.remove(behind); F.step(55);          // (it had turned right round after the one behind: it comes back on at full burner)
+  const p = F.local(w.pos);
+  check('with nobody behind it comes back to the wing and holds there (the jet ahead is the player\'s)', w.target === null && Math.hypot(p.x - 42, -p.z - 64) < 400 && ahead.alive, `${p.x.toFixed(0)} right ${(-p.z).toFixed(0)} ahead`);
+  check('an order of nothing frees it', c.order(null) === true && c.ordered === null);
+  F.step(3);
+  check('and it picks for itself again', w.target === ahead);
+}
+
+// ---------------------------------------------------------------- friends sent after ships and ground targets
+{
+  const F = fight(), c = F.combat, f = F.flight;
+  F.step(0.2);
+  const hd = Math.atan2(-f.forward.x, -f.forward.z) / DEG, p = F.at(400, 0, 5200);
+  const [cargo] = c.spawnShips([{ kind: 'cargo', x: p.x, z: p.z, heading: hd + 90 }]);
+  const jet = F.place('fighter', -2000, 0, 2500);
+  const [w] = c.spawnFriends(1, { after: 'ships', hold: 1 });
+  F.step(3);
+  check('sent after ships, a friend goes for the ship and not the jet', w.after === 'ships' && w.target === cargo, w.target?.kind);
+  c.remove(jet);
+  let low = 1e9;
+  F.step(150, () => { if (w.alive) low = Math.min(low, w.pos.y); });
+  const kill = F.of('kill').find(k => k[3] === cargo);
+  check('it sinks it with its missiles and never dives at the sea', !cargo.alive && low > 150 && w.kills === 1, `ship ${cargo.alive ? Math.round(cargo.hp) + ' armour left' : 'sunk'}, lowest ${low.toFixed(0)} m, ${F.count('friend:launch')} missiles`);
+  check('the sinking is the friend\'s: \'kill\' says \'friend\', the player\'s count and score stand', !!kill && kill[2] === 'friend' && c.player.kills === 0 && c.player.score === 0 && F.count('friend:kill') === 1, kill ? `kill ${kill[1]} ${kill[2]}` : 'no kill news');
+  // a ground target
+  const F2 = fight(), c2 = F2.combat; F2.step(0.2);
+  const q = F2.at(-300, 0, 4800);
+  const [site] = c2.spawnSites([{ kind: 'radar', x: q.x, z: q.z }]);
+  const [w2] = c2.spawnFriends(1, { after: 'sites', hold: 1 });
+  F2.step(120);
+  check('sent after sites, it wrecks a ground target', !site.alive && w2.kills === 1 && c2.player.kills === 0 && F2.of('kill').some(k => k[2] === 'friend' && k[3] === site), `site ${site.alive ? Math.round(site.hp) : 'destroyed'}, ${F2.count('friend:launch')} missiles`);
+  const [w3] = c2.spawnFriends(1, {});
+  check('a friend sent with no `after` is after jets, as before', w3.after === 'jets');
+}
+
+// ---------------------------------------------------------------- the enemy's guns and flak turn on a friend
+{
+  const F = fight(), c = F.combat, f = F.flight;
+  F.step(0.2);
+  const hd = Math.atan2(-f.forward.x, -f.forward.z) / DEG, p = F.at(0, 0, 9000);
+  const [esc] = c.spawnShips([{ kind: 'escort', x: p.x, z: p.z, heading: hd + 90, calm: true }]);
+  const [w] = c.spawnFriends(1, { after: 'ships', hold: 999 });          // (it makes its runs at the ship and never fires)
+  // the player is kept far outside the ship's guns; the friend flies its runs over it
+  let foe = 0, marked = 0;
+  const fire = c.tracers.fire.bind(c.tracers); c.tracers.fire = (...a) => { const t = fire(...a); foe++; return t; };
+  const away = () => { f.pos.set(esc.pos.x, 3000, esc.pos.z + 12000); if (esc.mark === w) marked++; };
+  away(); F.step(30, away);
+  check('a calm escort holds its guns and flak at a friend until it is roused', foe === 0 && F.count('flak') === 0, `${foe} rounds, ${F.count('flak')} bursts, friend ${Math.round(w.pos.distanceTo(esc.pos))} m off`);
+  esc.hp -= 10; foe = 0;
+  F.step(90, away);
+  check('roused, it puts tracer and flak up at a friend in range (the player is 12 km off)', foe > 20 && F.count('flak') >= 3 && marked > 60, `${foe} rounds, ${F.count('flak')} bursts`);
+  check('and they hurt it, and not the player', (w.hp < w.maxHp || !w.alive) && F.count('friend:hit') > 0 && c.player.damage === 0, `${Math.round(w.hp)} of ${w.maxHp}, ${F.count('friend:hit')} hits, ${w.alive ? (w.home ? 'gone home' : 'still there') : 'down or gone'}`);
+  // a bomber's tail gun
+  const F2 = fight(), c2 = F2.combat; F2.step(0.2);
+  const heavy = F2.place('heavy', 0, 0, 6000);
+  const [w2] = c2.spawnFriends(1, { hold: 999 });
+  let n = 0; const fire2 = c2.tracers.fire.bind(c2.tracers); c2.tracers.fire = (...a) => { const t = fire2(...a); if (t) n++; return t; };
+  F2.step(6, () => { w2.pos.copy(heavy.pos).addScaledVector(heavy.fwd, -600); w2.vel.copy(heavy.vel); });
+  check('a heavy\'s tail gun fires at a friend close behind it', n > 5 && n < 400, `${n} rounds`);
+  // the friend's own gun shows a flash
+  const F3 = fight(), c3 = F3.combat; F3.step(0.2);
+  const e = F3.place('fighter', 40, 0, 500);
+  const [w3] = c3.spawnFriends(1, { hold: 999 });
+  let flashed = 0, own = 0;
+  F3.step(8, () => { if (w3.flashT > F3.now) flashed++; });
+  for (const t of c3.tracers.items) if (t.alive && t.by === w3) own++;
+  F3.draw();
+  check('a friend\'s gun shows a flash at its muzzle with its rounds', flashed > 3, `${flashed} frames with a flash, enemy ${e.alive ? Math.round(e.hp) : 'down'}`);
+}
+
+// ---------------------------------------------------------------- how much of the fight a wingman takes
+function sortie(dice, secs, wingman) {
+  seed(dice);
+  const F = fight(), c = F.combat, f = F.flight, inp = { ...still }, v = new THREE.Vector3();
+  c.enabled = true; c.waveTimer = 0.1;
+  let back = 0, sent = 0, bad = 0, fired = 0;
+  const heard = c.onEvent; c.onEvent = (name, a, b, x) => { if (name === 'friend:launch' && a?.by) fired++; heard(name, a, b, x); };
+  const pilot = () => {
+    const t = c.target;
+    inp.x = 0; inp.y = 0; inp.boost = 0; inp.brake = 0;
+    if (t) {
+      v.copy(t.pos).sub(f.pos);
+      const d = v.length(), ex = Math.atan2(v.dot(f.right), v.dot(f.forward)), ey = Math.asin(Math.max(-1, Math.min(1, v.dot(f.up) / Math.max(d, 1))));
+      inp.x = Math.max(-1, Math.min(1, ex * 3)); inp.y = Math.max(-1, Math.min(1, ey * 3));
+      if (d > 2600 && Math.abs(ex) < 0.5) inp.boost = 1;
+      if (d < 900 && Math.abs(ex) > 0.6) inp.brake = 1;
+      if (c.locked) c.fireMissile();
+    }
+    if (f.pos.y < 500 && f.forward.y < 0.1) { inp.y = f.up.y > 0 ? 1 : -1; inp.x = 0; }
+    if (c.inbound > 0 && c.player.flares > 0) for (const m of c.missiles) if (m.alive && m.target === PLAYER_TARGET && m.pos.distanceTo(f.pos) < 1100) { c.flare(); break; }
+    // the wingman, as the arsenal keeps one: there from the start, and a new one half a minute after one is lost
+    if (wingman && c.friendsAlive === 0 && F.now >= back) { if (sent && !back) back = F.now + 30; else { c.spawnFriends(1, sent ? { bearing: 170, distance: 2600 } : {}); sent++; back = 0; } }
+    for (const w of c.friends) if (w.alive && !(Number.isFinite(w.pos.x + w.pos.y + w.pos.z + w.speed) && w.pos.y > 30)) bad++;
+  };
+  F.step(secs, pilot, inp);
+  return { mine: c.player.kills, theirs: F.count('friend:kill'), losses: c.player.losses, wave: c.wave, home: F.count('friend:home'), down: F.count('friend:down'), sent, bad, fired };
+}
+{
+  const tune = process.argv[2] === 'tune', runs = tune ? 8 : 4, sum = { mine: 0, theirs: 0, losses: 0, wave: 0, home: 0, down: 0, sent: 0, bad: 0, fired: 0 }, alone = { mine: 0, losses: 0, wave: 0 };
+  for (let k = 1; k <= runs; k++) {
+    const r = sortie(k, 240, true), a = sortie(k, 240, false);
+    if (tune) console.log(`   flight ${k}: with ${JSON.stringify(r)}  alone ${JSON.stringify({ mine: a.mine, losses: a.losses, wave: a.wave })}`);
+    for (const key in sum) sum[key] += r[key];
+    for (const key in alone) alone[key] += a[key];
+  }
+  const share = sum.theirs / Math.max(1, sum.mine + sum.theirs);
+  console.log(`   ${runs} four-minute flights with a wingman: ${JSON.stringify(sum)}; the same flights alone: ${JSON.stringify(alone)}`);
+  check('a wingman takes about one kill to the player\'s three (15% to 35% of the kills)', share >= 0.15 && share <= 0.35, `${sum.theirs} to ${sum.mine}: ${(share * 100).toFixed(0)}%`);
+  check('it is worth having: the flight shoots down a tenth more and gets as far, and nothing goes wrong', sum.mine + sum.theirs >= alone.mine * 1.1 && sum.wave >= alone.wave && sum.bad === 0 && sum.fired >= runs * 3, `${sum.mine + sum.theirs} kills with, ${alone.mine} alone; waves ${sum.wave} and ${alone.wave}; losses ${sum.losses} and ${alone.losses}; ${sum.fired} missiles fired; sent home ${sum.home}, shot down ${sum.down}`);
+}
+
+console.log(fails ? `${fails} checks FAILED` : 'all wingman checks passed');
+process.exit(fails ? 1 : 0);
