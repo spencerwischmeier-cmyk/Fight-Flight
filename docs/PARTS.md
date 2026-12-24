@@ -256,6 +256,29 @@ feel". `docs/AIRCRAFT.md` is the contract for a flyable aircraft.
 - **Recorded in round 7** (all in `src/sounds.js`): Sundial `toClear`, `m4Pair`, `m4PairHome`; the wingman
   `wBreak`, `wFlak`; the effect `gearUp` (not wired yet).
 
+## Added in round 8 (the last round: mends only)
+
+- **Cockpits** (FOES, FEEL): the canopy bow is drawn once and thin (the outside frame is hidden from the seat, so
+  a cockpit draws its own); the flight display is fitted to each head-up plate (`Hud.fit`, `hud.paneEye`); all
+  three screens are drawn on the first frame (`Cockpit.fresh`); a floodlight lights the panel when the horizon
+  is dim (`FLOOD_DAY`, `FLOOD_DARK`); a lever's grip may give `grip` (half its width), else `gripSize` decides.
+- **Take-off** (FEEL, LOOK): `flight.gear` runs evenly from 1 to 0 over 2.5 s (`FILM.gearTime`, `Takeoff.onGear`)
+  and the legs follow it (`GEAR_TRAVEL`, `jet.inputs.gearNow(g)`); `gearUp` plays; no film on Restart; the
+  cockpit voice calls height by the floor in force (`lowCall`).
+- **The look** (LOOK): the skin under the canopy glass is painted dark, the tint lets two thirds through, the
+  canopy shows in the floor's reflection; the landing lamp is a glare outside the showroom (`uLand`).
+- **Undercarriage** (JETS): the nine folds are numbers in `SETS` (`fold`), so a build does not search
+  (`GEAR_SEARCH.always` searches again; `tools/jetstime.node.mjs` times a build).
+- **The hangar** (HANGAR): the Wheels look shows every wheel; the showroom camera draws from nearer when low
+  (`camera.near`); `provingWords`, `heavyNames` in `src/medals.js`; the row of looks beside the panel on a wide
+  screen is off (`WIDE_ROW`).
+- **The fight** (ARSENAL): orders on the touchpad's click (button 17) as well as Create; a press within 0.6 s
+  of an order gives none; `orderKeys` words changed; a friend sent home whole says nothing and is not marked
+  "(HIT)".
+- **Missions** (MISSIONS): `'proving:end'` gains `level` and `unranked` (the range gives a medal on Normal
+  only); an enemy marked `plain` is drawn with a box and no name; `io.friendsHome(quiet)`; a notice waits while
+  a proving flight's opening words are up; Chrome check `missionsee`.
+
 ## Sound (src/audio.js, reached as `game.sound`)
 
 - `say(key, opts)` queues a radio or cockpit line. The recorded lines are listed in `src/sounds.js` (`VOICE`); a key

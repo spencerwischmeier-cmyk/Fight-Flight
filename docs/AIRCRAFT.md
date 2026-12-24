@@ -146,6 +146,10 @@ left alone.
 }
 ```
 
+A cockpit also returns its `id`; `screens` may be `{}` (the early jet has dials only); `stick` and `throttle` may
+give `grip` (half the grip's width, metres). The outside canopy frame is hidden from the seat, so a cockpit draws
+its own bow, once and thin (no thicker than about a degree and a half from the eye).
+
 The cockpit code (`src/cockpit.js`, the FEEL bot's) reads it through `cockpitFor(id)` in `src/aircraft/index.js`
 and falls back to the first jet's inside when it is `null`. Nothing in a cockpit may cover the view ahead: from
 the eye, everything above 12 degrees below the horizon and within 25 degrees either side of straight ahead stays
