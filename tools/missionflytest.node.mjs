@@ -13,7 +13,7 @@ import { readFileSync } from 'node:fs';
 
 // a stand-in page: every element takes whatever is done to it and shows nothing
 const el = () => ({ hidden: false, textContent: '', dataset: {}, classList: { toggle() {}, add() {}, remove() {} }, firstChild: { textContent: '' }, lastChild: { textContent: '' }, children: [], firstElementChild: null,
-  addEventListener() {}, append() {}, focus() {}, setAttribute() {}, closest() { return el(); }, querySelector() { return null; }, querySelectorAll() { return []; } });
+  addEventListener(type, fn) { (this.heard ??= {})[type] = fn; }, append() {}, focus() {}, setAttribute() {}, closest() { return el(); }, querySelector() { return null; }, querySelectorAll() { return []; } });
 const els = new Map();
 globalThis.document = { getElementById: id => els.get(id) ?? (els.set(id, el()), els.get(id)), querySelector: () => el(), createElement: () => el() };
 const { game, emit } = await import('../src/game.js');
@@ -32,9 +32,9 @@ const combat = new Combat({ jet: { far: {}, paint: { map: null, orm: null }, sce
 combat.onEvent = (name, a, b, c) => emit(name, a, b, c);
 combat.setEnabled(false); combat.setLevel(level);
 const kept = new Map([['missions', JSON.stringify(Object.fromEntries(MISSIONS.map(m => [m.id, { cleared: true, rank: 'C', score: 1 }])))]]);      // every mission open
-const said = [], ended = [], skies = [], told = [];
+const said = [], ended = [], skies = [], told = [], prepared = [];
 Object.assign(game, {
-  scenery: { islands: [{ name: 'Harrow', x: 36200, z: 28400 }, { name: 'Kiln Head', x: 19000, z: 47800 }, { name: 'Stonewake', x: 25350, z: 12750 }], base: { x: 36900, z: 27700, height: 30, heading: 0, island: 'Harrow' }, setSky(name) { skies.push(name); return true; } },
+  scenery: { islands: [{ name: 'Harrow', x: 36200, z: 28400 }, { name: 'Kiln Head', x: 19000, z: 47800 }, { name: 'Stonewake', x: 25350, z: 12750 }], base: { x: 36900, z: 27700, height: 30, heading: 0, island: 'Harrow' }, setSky(name) { skies.push(name); return true; }, prepareSky(name) { prepared.push(name); } },
   flight, combat, world, rig: {}, ui: { start: el() }, params: new URLSearchParams(''), started: false,
   store: { get: (k, d) => kept.get(k) ?? d, set: (k, v) => kept.set(k, v) },
   toast() {}, sound: { say(key) { said.push(key); return true; }, sting() {}, setScene() {}, beep() {}, click() {}, radio: { queue: [] } },
@@ -250,6 +250,42 @@ for (const m of MISSIONS) {
     check('honoursGoal: a cargo ship that has stopped at its berth is counted through and left afloat', tied === 2, String(tied));
   }
   check('without it the ships are sent as before, with no goal of their own', sent.length >= 3 && sent.every(d => d.goal === undefined));
+}
+{
+  // the screens, as far as a stand-in page can show them: the briefing knows the aircraft, Change aircraft goes to
+  // the hangar and comes back to the same briefing, and the closing screen opens from the list and the last debrief
+  const tap = (id, target) => els.get(id)?.heard?.click?.({ target: target ?? { closest: () => null } });
+  const text = id => els.get(id)?.textContent ?? '', pick = id => tap('mission-rows', { closest: () => ({ dataset: { mission: id }, disabled: false }) });
+  const opened = [];
+  game.progress = { airframe: { id: 'x1', name: 'TH-1 Test Heavy', short: 'Test Heavy', kind: 'Heavy fighter', armour: 1.3, missiles: 70, fly: { top: 0.9, thrust: 1, turn: 0.85, roll: 0.9 } }, owns: () => true };
+  game.hangar = { isOpen: false, open(o) { opened.push(o); this.isOpen = true; }, close() { this.isOpen = false; } };
+  game.missions.open();
+  check('screens: a finished campaign says so on the list and offers its report', els.get('list-sub').hidden === false && /Complete · 7 missions cleared/.test(text('list-sub')) && els.get('list-end').hidden === false, text('list-sub'));
+  pick('cold-morning');
+  check('screens: the briefing names the aircraft and its kind, and works the sky out ahead', text('br-jet') === 'Aircraft: TH-1 Test Heavy · Heavy fighter.' && text('br-name') === 'Cold Morning' && prepared.at(-1) === 'dawn' && els.get('br-change').hidden === false, `${text('br-jet')} ${prepared.at(-1)}`);
+  check('screens: the advice says a tough aircraft fits the strike', /^Tough and well armed.* Your Test Heavy fits\.$/.test(text('br-suits')), text('br-suits'));
+  check('screens: the strike allows five lives on Normal', level !== 'normal' || /shot down 5 times/.test(text('br-limits')), text('br-limits'));
+  pick('long-shadows');
+  check('screens: and that it is not built for the last fight, without locking anything', /not built for it: fly with care\.$/.test(text('br-suits')) && typeof els.get('br-launch').heard?.click === 'function', text('br-suits'));
+  tap('br-change');
+  check('screens: Change aircraft opens the hangar on its aircraft and puts the briefing away', opened.length === 1 && opened[0]?.tab === 'jets' && els.get('mission').hidden === true);
+  emit('frame', 1 / 60);
+  check('screens: while the hangar is open the briefing stays away', els.get('mission').hidden === true);
+  game.progress.airframe = { id: 'x2', name: 'TL-2 Test Light', kind: 'Light fighter', armour: 0.8, missiles: 50, fly: { top: 1.05, thrust: 1, turn: 1.25, roll: 1.2 } };
+  game.hangar.close(); emit('frame', 1 / 60);
+  check('screens: when it closes the same briefing comes back, with the aircraft now chosen', els.get('mission').hidden === false && els.get('mission-brief').hidden === false && text('br-name') === 'Long Shadows' && text('br-jet') === 'Aircraft: TL-2 Test Light · Light fighter.' && /Your TL-2 Test Light fits\.$/.test(text('br-suits')), `${text('br-name')} ${text('br-jet')} ${text('br-suits')}`);
+  emit('frame', 1 / 60);
+  tap('br-back'); tap('list-end');
+  const c = game.missions.campaign;
+  check('screens: the closing screen shows the overall rank, the totals and Sundial reads his closing words', els.get('mission-end').hidden === false && els.get('mission-list').hidden === true && text('end-letter') === c.rank && /^[\d,]+ points$/.test(text('end-total')) && /Quickest times add up to \d+:\d\d\./.test(text('end-best')) && said.includes('mEnd1') && said.includes('mEnd2'), `${text('end-letter')} ${text('end-total')} ${text('end-best')}`);
+  tap('end-list');
+  check('screens: Missions goes back to the list', els.get('mission-list').hidden === false && els.get('mission-end').hidden === true);
+  // the last debrief: after a won Long Shadows the main button is the campaign report
+  const last = MISSIONS.at(-1), r = flyMission(last, 1);
+  check('screens: the last debrief names the aircraft flown and leads to the campaign report', !r.won || (text('db-next') === 'Campaign report' && els.get('db-next').hidden === false && / · TL-2 Test Light$/.test(text('db-sub')) && ended.at(-1).jet === 'x2'), `${text('db-next')} | ${text('db-sub')} | ${ended.at(-1)?.jet}`);
+  if (r.won) { tap('db-next'); check('screens: and that button opens the closing screen', els.get('mission-end').hidden === false && els.get('mission-debrief').hidden === true); }
+  tap('end-menu');
+  game.progress = undefined; game.hangar = undefined;
 }
 check('every mission that ended told the rest of the game', ended.length >= MISSIONS.length && ended.every(r => typeof r.won === 'boolean' && r.score >= 0), String(ended.length));
 console.log(fails ? `${fails} FAILED` : 'all passed');
