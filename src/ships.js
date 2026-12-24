@@ -61,6 +61,19 @@ export function buildTurretGeometry(which = 'house') {
   return finish(o);
 }
 
+// For the model viewer: an escort with its two mounts turned `yaw` radians off the bow and lifted `up`.
+//   node /home/claude/run/tools/modelshot.mjs <worktree> src/ships.js:buildEscortPreview shots/x.png '{"args":[0.9,0.3]}'
+export function buildEscortPreview(yaw = 0.9, up = 0.3) {
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.05 }), g = new THREE.Group();
+  g.add(new THREE.Mesh(buildEscortGeometry(), mat));
+  for (const T of TURRETS) {
+    const h = new THREE.Mesh(buildTurretGeometry('house'), mat), b = new THREE.Mesh(buildTurretGeometry('barrel'), mat);
+    h.position.set(T.x, T.y, T.z); h.rotation.set(0, yaw, 0, 'YXZ'); b.position.set(T.x, T.y + BARREL.up, T.z); b.rotation.set(up, yaw, 0, 'YXZ');
+    g.add(h, b);
+  }
+  return g;
+}
+
 // The cargo ship: a deep dark hull, blocks of cargo down the deck, and the bridge right aft.
 export function buildCargoGeometry() {
   const o = { pos: [], col: [] };

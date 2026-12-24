@@ -54,7 +54,7 @@ await page.evaluateOnNewDocument(() => {
     let rel = null;
     if (f) { const dx = f.pos.x - fl.pos.x, dy = f.pos.y - fl.pos.y, dz = f.pos.z - fl.pos.z; rel = [Math.round(dx * fl.right.x + dy * fl.right.y + dz * fl.right.z), Math.round(dy), Math.round(dx * fl.forward.x + dy * fl.forward.y + dz * fl.forward.z)]; }
     return { t: +g.time.toFixed(1), friends: c.friendsAlive, f: f ? { name: f.name, rel, y: Math.round(f.pos.y), hp: Math.round(f.hp), on: f.on, sx: Math.round(f.sx), sy: Math.round(f.sy), tgt: f.target?.kind ?? null, home: f.home, kills: f.kills, order: f.order ?? null } : null,
-      kills: P.kills, losses: P.losses, jets: c.alive, radio: r.hidden ? null : [r.dataset.who ?? '', r.textContent], py: Math.round(P.pos.y), order: g.arsenal.order ?? null };
+      kills: P.kills, losses: P.losses, jets: c.alive, radio: r.hidden ? null : [r.dataset.who ?? '', r.textContent], py: Math.round(P.pos.y), dead: P.dead, order: g.arsenal.ordered ?? null };
   };
   // turn the player's nose to its wingman, so a picture has it in the middle
   window.__face = () => {
@@ -65,7 +65,7 @@ await page.evaluateOnNewDocument(() => {
     return Math.round(l);
   };
 });
-await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=smooth&wingman=1`, { waitUntil: 'load' });
+await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=smooth&wingman=1${what === 'orders' ? '&ships=1' : ''}`, { waitUntil: 'load' });
 await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 240000 });
 console.log('ready', took());
 // what the fight and the radio say, kept as a list
@@ -75,6 +75,9 @@ await page.evaluate(async () => {
     G.on(n, (a, b) => log.push([+g.time.toFixed(1), n, a?.name ?? a?.by?.name ?? (typeof a === 'object' ? '' : a), typeof b === 'object' ? b?.kind ?? '' : b ?? '']));
   const S = g.sound, say = S.say.bind(S);
   S.say = (k, o) => { const r = say(k, o); if (/^w[A-Z]/.test(k)) log.push([+g.time.toFixed(1), 'say', k, String(!!r)]); return r; };
+  // which effects are asked for (the gun's, for the heavy gun's check)
+  const play = S.play.bind(S), played = window.__played = {};
+  S.play = (n, o) => { const r = play(n, o); played[n] = (played[n] ?? 0) + 1; if (r) played[n + '+'] = (played[n + '+'] ?? 0) + 1; return r; };
 });
 const tap = async sel => { const b = await (await page.$(sel)).boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await new Promise(r => setTimeout(r, 120)); return b; };
 const shot = async name => { await page.screenshot({ path: `shots/wing-${name}.png` }); };
@@ -82,10 +85,11 @@ const sum = () => page.evaluate('window.__sum()');
 const step = (n, draw = 1, ms = 50) => page.evaluate(`window.__step(${n}, ${ms}, ${draw})`);
 
 await tap('#fly');
-await step(70, 2);
+await step(120, 2);
 let s = await sum();
 console.log('a', took(), JSON.stringify(s));
 check(s.friends === 1, `a wingman is in the sky as free flight starts (${s.friends})`);
+check(!!s.f && s.f.on && s.f.rel[2] > 20 && s.f.sx > 440 && s.f.sx < 830 && s.f.sy > 40 && s.f.sy < 330, `six seconds in it is in the picture, ahead on the right (${JSON.stringify(s.f?.rel)} at ${s.f?.sx}, ${s.f?.sy})`);
 await shot('a-join');
 
 if (what === 'wing') {
@@ -147,20 +151,57 @@ if (what === 'wing') {
   // the order button and both orders
   const b = await page.evaluate(() => { const x = document.getElementById('order'); if (!x) return null; const q = x.getBoundingClientRect(); return { hidden: x.hidden, box: [Math.round(q.left), Math.round(q.top), Math.round(q.width), Math.round(q.height)], text: x.textContent, shown: getComputedStyle(x).display !== 'none' }; });
   console.log('order button', JSON.stringify(b));
-  check(!!b && !b.hidden && b.box[2] >= 44 && b.box[3] >= 44, 'the order button shows while a wingman flies, 44 px or more');
+  check(!!b && !b.hidden && b.shown && b.box[2] >= 44 && b.box[3] >= 44, 'the order button shows while a wingman flies, 44 px or more');
+  // the heavy gun's own sound: the AJ-8's gun, G held for two seconds; then the usual gun again
+  await page.evaluate(() => { window.__game.combat.setUpgrades(null, { id: 'aj8', armour: 1, missiles: 60, special: 1, gun: 1.6, engines: 2 }); for (const k in window.__played) delete window.__played[k]; });
+  await page.keyboard.down('KeyG'); await step(40, 0); await page.keyboard.up('KeyG'); await step(10, 0);
+  let pl = await page.evaluate('({ ...window.__played })'); console.log('heavy gun', JSON.stringify(pl));
+  check((pl.gunHeavy ?? 0) >= 4 && !pl.gun, `a big gun plays gunHeavy over and over and never the usual burst (${pl.gunHeavy ?? 0} and ${pl.gun ?? 0})`);
+  await page.evaluate(() => { window.__game.combat.setUpgrades(null, null); for (const k in window.__played) delete window.__played[k]; });
+  await page.keyboard.down('KeyG'); await step(30, 0); await page.keyboard.up('KeyG'); await step(6, 0);
+  pl = await page.evaluate('({ ...window.__played })'); console.log('usual gun', JSON.stringify(pl));
+  check((pl.gun ?? 0) >= 1 && !pl.gunHeavy, `the usual gun plays its own burst again (${pl.gun ?? 0} and ${pl.gunHeavy ?? 0})`);
   let n = 0;
-  for (; n < 40; n++) { await step(20, 0); if ((await sum()).jets > 0 && await page.evaluate('!!window.__game.combat.target')) break; }
+  for (; n < 40; n++) { if ((await sum()).jets > 0 && await page.evaluate('!!window.__game.combat.target?.alive')) break; await step(20, 0); }
   await tap('#order'); await step(30, 2);
-  s = await sum(); console.log('attack', took(), JSON.stringify(s));
+  s = await sum(); console.log('attack', took(), JSON.stringify(s), await page.evaluate(`document.getElementById('order').textContent`));
   check(s.order === 'attack', `a press orders "Attack my target" (${s.order})`);
   await shot('h-attack');
   await tap('#order'); await step(30, 2);
-  s = await sum(); console.log('cover', JSON.stringify(s));
+  s = await sum(); console.log('cover', JSON.stringify(s), await page.evaluate(`document.getElementById('order').textContent`));
   check(s.order === 'cover', `the next press orders "Cover me" (${s.order})`);
   await shot('i-cover');
-  await step(200, 0); console.log('faced', await page.evaluate('window.__face()')); await step(2, 2);
-  s = await sum(); console.log('later', took(), JSON.stringify(s));
-  await shot('j-later');
+  await page.evaluate(`window.__game.combat.target || window.__game.controls.on.target?.()`);
+  await page.keyboard.press('KeyB'); await step(4, 0); s = await sum();
+  check(s.order === 'attack' || s.jets === 0, `B on the keyboard orders the attack (${s.order}, ${s.jets} jets)`);
+  await page.keyboard.press('KeyN'); await step(4, 0); s = await sum();
+  check(s.order === 'cover', `N orders cover (${s.order})`);
+  // low over the sea with the sky cleared: the wingman comes down with the player and stays in the picture
+  const low = await page.evaluate(() => {
+    const g = window.__game, fl = g.flight, c = g.combat; let min = 1e9;
+    for (const e of c.enemies) if (e.alive && !e.ship) c.remove(e);
+    c.waveTimer = 1e9; c.order(null);
+    const w = c.friends.find(x => x.alive); if (w) { w.pos.copy(fl.pos).addScaledVector(fl.right, 60); }
+    fl.pos.y = 100; fl.pitch = 0; fl.bank = 0; fl._sync(); if (w) w.pos.y = 300;
+    for (let i = 0; i < 20; i++) { window.__step(20, 50, 0); fl.pos.y = Math.min(fl.pos.y, 120); const f = c.friends.find(x => x.alive); if (f && i > 12) min = Math.min(min, f.pos.y); }
+    return { min: Math.round(min), sea: c.ground(fl.pos.x, fl.pos.z) };
+  });
+  await step(3, 2); s = await sum(); console.log('low', took(), JSON.stringify(low), JSON.stringify(s));
+  check(!!s.f && s.f.y < 260 && low.min > 40, `low over the sea the wingman comes down too and stays out of the water (${s.f?.y} m, lowest ${low.min} m)`);
+  await shot('g-low');
+  // an escort close by: its two gun mounts come round to the jet
+  const tur = await page.evaluate(() => {
+    const g = window.__game, fl = g.flight, c = g.combat, e = c.ships.find(x => x.alive && x.kind === 'escort');
+    if (!e) return null;
+    const rx = e.fwd.z, rz = -e.fwd.x;          // off the ship's beam
+    fl.pos.set(e.pos.x + rx * 1150, 120, e.pos.z + rz * 1150); fl.heading = Math.atan2(rx, rz); fl.pitch = -0.03; fl.bank = 0; fl._sync();
+    c.player.dead = false; c.player.damage = 0;
+    window.__step(66, 50, 2);
+    return { gunH: e.gunH.map(x => +x.toFixed(2)), gunV: +e.gunV.toFixed(2), heading: +e.heading.toFixed(2), dist: Math.round(e.dist), mark: e.mark === c.player ? 'player' : e.mark?.name ?? null, houses: c.fleet.mesh.house.count, barrels: c.fleet.mesh.barrel.count };
+  });
+  console.log('turrets', took(), JSON.stringify(tur));
+  check(!!tur && tur.houses >= 2 && tur.barrels >= 2, `an escort's gun mounts are drawn (${tur?.houses} houses, ${tur?.barrels} barrels)`);
+  await shot('k-turrets');
 }
 console.log('log', JSON.stringify(await page.evaluate('window.__log')));
 check(errors === 0, `no page errors (${errors})`);
