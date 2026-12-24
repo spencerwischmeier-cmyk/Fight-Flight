@@ -672,7 +672,12 @@ function installTestHook() {
       // degrees, set the G and how far a long pull has told on the pilot)
       if (o.aoa) flight.path.copy(flight.forward).applyAxisAngle(flight.right, -o.aoa * DEG);
       flight.g = o.g ?? flight.g; flight.strain = o.strain ?? 0; flight.buffet = o.buffet ?? 0;
-      flight.mach = flight.speed / (340 - 0.0041 * flight.pos.y);
+      flight.mach = flight.speed / (340 - 0.0041 * flight.pos.y); flight.supersonic = flight.mach >= 1;
+      // ...and everything else the aircraft's moving parts and flames follow, so a staged picture can show an
+      // aircraft in afterburner (`boost: 1`: the engine is taken to be spooled up to match unless `spool` says
+      // otherwise), braking (`brake: 1`), with rudder on (`yaw`), or with the stick held (`x`, `y`)
+      flight.spool = o.spool ?? flight.boost; flight.brake = o.brake ?? 0; flight.yawIn = o.yaw ?? 0;
+      flight.stickX = o.x ?? 0; flight.stickY = o.y ?? 0; flight.gSide = o.gSide ?? 0; flight.aoa = (o.aoa ?? 0) * DEG;
       rig.mode = o.cam ?? 'chase';
       rig.debugDist = o.dist ?? 0; rig.debugHeight = o.height;
       rig.started = false; rig.lookYaw = (o.lookYaw ?? 0) * DEG; rig.lookPitch = (o.lookPitch ?? 0) * DEG; rig.orbit = o.orbit ?? 0;
@@ -691,7 +696,7 @@ function installTestHook() {
         e.vel.copy(e.fwd).multiplyScalar(e.speed);
       });
       if (o.enemies) { combat.target = combat.enemies[o.target ?? 0]; combat.lock = o.lock ?? 0; combat.locked = (o.lock ?? 0) >= 1; }
-      const inp = { ...still, x: o.x ?? 0, y: o.y ?? 0, boost: o.boostIn ?? 0, brake: o.brake ?? 0, highG: !!o.highG, level: !!o.level, gun: !!o.gun };
+      const inp = { ...still, x: o.x ?? 0, y: o.y ?? 0, yaw: o.yaw ?? 0, boost: o.boostIn ?? 0, brake: o.brake ?? 0, highG: !!o.highG, level: !!o.level, gun: !!o.gun };
       if (o.assist != null) flight.assist = !!o.assist;
       flight.stalled = false; flight.highG = 0;
       const log = [], wrap = a => Math.atan2(Math.sin(a), Math.cos(a));

@@ -182,7 +182,27 @@ check('no marks, no words left over', words().length === 0, words().join(' '));
   check('hud.onGlass = false puts the ladder back across the picture', hud.glass === false && hud.rungs >= 3 && !log.some(c => c[0] === 'clip'));
   hud.onGlass = true; fight.player.dead = true; seatDraw();
   check('and a jet that has been shot down has none', hud.glass === false && hud.rungs === 0);
-  fight.player.dead = false; hud.pane = null; hud.view = 'chase';
+  fight.player.dead = false;
+  // ---- the real camera in the real cockpit view, on the real flight model: flying level, then in a hard pull
+  {
+    const { Flight, CameraRig } = await import('../src/flight.js');
+    const fl = new Flight({ pitch: 0 }); fl.assist = false; fl._sync();
+    const cam = new THREE.PerspectiveCamera(56, W / H, 0.08, 60000), rig = new CameraRig(cam); rig.mode = 'cockpit';
+    const inp = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, lookX: 0, lookY: 0, lookActive: false, lookDX: 0, lookDY: 0 };
+    const fly = (secs, y) => { for (let i = 0; i < secs * 60; i++) { inp.y = y; fl.update(1 / 60, inp); rig.update(1 / 60, fl, inp, W / H); } cam.updateMatrixWorld(true); log.length = 0; hud.draw(fight, cam, fl, 1, true); };
+    const box = () => { const i = log.findIndex(c => c[0] === 'clip'), p = log.slice(0, i).filter(c => c[0] === 'moveTo' || c[0] === 'lineTo').slice(-4); return { x0: Math.min(...p.map(c => c[1])), x1: Math.max(...p.map(c => c[1])), y0: Math.min(...p.map(c => c[2])), y1: Math.max(...p.map(c => c[2])) }; };
+    const within = (b, word) => { const c = log.find(c => c[0] === 'fillText' && c[1] === word); return !!c && c[2] > b.x0 + 3 && c[2] < b.x1 - 3 && c[3] > b.y0 + 3 && c[3] < b.y1 - 3; };
+    fly(1, 0); const b1 = box(), kts = String(Math.round(fl.speed * 1.944)), fts = String(Math.round(fl.pos.y * 3.281 / 10) * 10);
+    const levelOn = log.filter(c => c[0] === 'translate').some(c => c[1] > b1.x0 && c[1] < b1.x1 && c[2] > b1.y0 && c[2] < b1.y1);
+    check('in the real cockpit view, flying level: the plate is in the upper middle of the picture, with both tapes and the horizon on it', hud.glass && within(b1, kts) && within(b1, fts) && levelOn && b1.x0 > W * 0.35 && b1.x1 < W * 0.65 && b1.y0 > 0 && b1.y1 < H * 0.62 && fts.length === 4,
+      `the plate runs ${Math.round(b1.x0)} to ${Math.round(b1.x1)} px across and ${Math.round(b1.y0)} to ${Math.round(b1.y1)} down; ${kts} kt, ${fts} ft`);
+    fly(1.2, 1); const b2 = box(), kts2 = String(Math.round(fl.speed * 1.944)), fts2 = String(Math.round(fl.pos.y * 3.281 / 10) * 10);
+    check('...and in a hard pull, with the head pressed down: the plate has slid up in the view, the tapes are still on it, the marker is held on it', hud.glass && rig.headY < -0.04 && b2.y1 < b1.y1 - 10 && within(b2, kts2) && within(b2, fts2) && hud.fpm && hud._a.y < b2.y1 && hud._a.y > b2.y0,
+      `head ${(rig.headY * 100).toFixed(1)} cm down at ${fl.g.toFixed(1)} G, the plate ${Math.round(b1.y1 - b2.y1)} px higher`);
+    fl.pos.y = 9000; fl.speed = 560; fly(0.05, 0); const b3 = box();
+    check('five figures of height and four of speed still sit on the plate', within(b3, String(Math.round(fl.speed * 1.944))) && within(b3, String(Math.round(fl.pos.y * 3.281 / 10) * 10)) && String(Math.round(fl.pos.y * 3.281 / 10) * 10).length === 5 && String(Math.round(fl.speed * 1.944)).length === 4);
+  }
+  hud.pane = null; hud.view = 'chase';
 }
 
 console.log(fails ? `${fails} FAILED` : 'all passed');
