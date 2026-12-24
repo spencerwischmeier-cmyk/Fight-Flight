@@ -56,7 +56,8 @@ flight's convoys are calm; yours are roused from the start unless you ask).
 Ships live in `combat.enemies` beside the jets (their places are the last six; `e.ship` is true), which is why they
 are boxed on the flat display, shown on the radar, locked by the missile and the specials, and hit by rockets and
 the gun with no other code. `combat.alive` counts jets only; `combat.shipsAlive` and `combat.ships` are the ships.
-The target picker takes a jet before a ship. Sinking one sends `'kill'` with how `'ship'` and the ship as the third
+The target picker takes any jet before any ship: with no jets about it settles on the nearest ship, and gives
+that up when jets arrive unless the player chose the ship (a tap or the Target control: `combat.picked`). Sinking one sends `'kill'` with how `'ship'` and the ship as the third
 detail (its first detail is the ships still afloat); it then burns, rolls and goes down over 16 s (`e.sink`).
 
 | Class | Armour | Speed | Weapons | Score |
