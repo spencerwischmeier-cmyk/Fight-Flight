@@ -40,7 +40,7 @@ export const LINES = {
 };
 
 // Lines the missions use that already had a recording before this file existed (src/sounds.js has the words).
-export const RECORDED = ['mWin', 'mLose', 'mObjective', 'mNext', 'mTime', 'mMinute', 'mLastLife', 'mHalf', 'mFlawless', 'mAces', 'mHeavy', 'mDrones', 'mLeak', 'eAce', 'eAceDown'];
+export const RECORDED = ['mWin', 'mLose', 'mTime', 'mMinute', 'mLastLife', 'mHalf', 'mFlawless', 'mHeavy', 'mDrones', 'mLeak', 'eAce', 'eAceDown'];
 
 // The lines still waiting for a recording, given the keys that have one: [key, who, words] each.
 export function wanted(have = []) {

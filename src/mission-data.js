@@ -87,8 +87,8 @@ export const MISSIONS = [
         goal: 'Stop the bombers', plan: 'First wave: two bombers and two fighters',
         objective: { type: 'protect' },
         groups: [{ n: 2, kind: 'heavy', run: 25000, side: 0, height: 3000 }, { n: 2, kind: 'fighter', run: 24200, side: 3, height: 3300, hold: 16 }],
-        start: { toast: 'Bombers ahead, bound for Harrow', say: 'm2Start' },
-        tips: [{ at: 12, toast: 'Bombers take a lot of hits', say: 'm2Armour' }, { at: 34, toast: 'Rockets and the gun work up close' }],
+        start: { toast: 'Bombers ahead, bound for Harrow', say: 'mHeavy' },
+        tips: [{ at: 6, say: 'm2Start' }, { at: 15, toast: 'Bombers take a lot of hits', say: 'm2Armour' }, { at: 34, toast: 'Rockets and the gun work up close' }],
         done: { toast: 'First wave dealt with', say: 'mRearm' }, rest: 8,
       },
       {
@@ -136,6 +136,7 @@ export const MISSIONS = [
         objective: { type: 'destroy', count: 6 },
         reinforce: { keep: 6, n: 2, every: 5, hold: 8, bearings: [-15, 60, 150, -150], kinds: ['drone', 'fighter', 'drone'] },
         start: { say: 'm3More' },
+        tips: [{ at: 45, say: 'mTime' }],          // (only heard by a pilot who is taking a while over these six)
         done: { toast: 'Halfway. Twelve to go', say: 'mHalf' }, rest: 0,
       },
       {
