@@ -107,7 +107,7 @@ export function build({ far = false } = {}) {
       skin.push(...K.pylon({ x: s * 3.05, y: WING_Y + 0.02, z0: -0.55, z1: 0.5, drop: 0.3, uv: uvBottom }));
       const fn = finNormal(s);
       const row = sv => [0.3, 0.46].map(cf => { const st = finAt(s)(sv), p = K.mix3(st.le, st.te, cf), h = K.halfThick(st, cf); return [p[0] + fn[0] * h, p[1] + fn[1] * h, p[2]]; });
-      lights.push(K.strip(row(1.3), row(1.4), fn));
+      lights.push(K.strip(row(2.3), row(2.38), fn));          // near the top: above the roundel and the number painted on this surface
       const edge = k => [-4.6, -4.3, -4.0].map(z => { const w = BODY.fus(z).w * k; return [s * w, topY(z, s * w), z]; });
       lights.push(K.strip(edge(0.7), edge(0.93), [0, 1, 0]));
     }
@@ -151,7 +151,7 @@ export function build({ far = false } = {}) {
     WING, wingFull: [[0.3, LE(0.3)], ...WING, [0.3, TE(0.3)]],
     STAB: null,                                           // no tailplane: the two leaning surfaces are drawn on the fin sheet
     TAIL: [[3.7, 0], [4.6, FIN_L], [5.62, FIN_L], [5.78, 0]], tailFull: [[3.5, -0.2], [3.7, 0], [4.6, FIN_L], [5.62, FIN_L], [5.78, 0], [5.85, -0.2]],
-    finMark: { x: 4.6, y: 1.15, sx: 4.55, sy: 0.55, rx: 4.85, ry: 1.8 },
+    finMark: { x: 4.6, y: 1.15, sx: 4.55, sy: 0.55, rx: 4.72, ry: 1.8 },          // each in the middle of the fixed part, ahead of the hinge
     soot: [[0, 2.2]], mark: { x: 3.5, z: -0.1, tx: 3.5, tz: 0.0 },
     well: CAN.well(-3.7, -2.35),
     more: [

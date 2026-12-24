@@ -163,10 +163,10 @@ export function build({ far = false } = {}) {
   if (can.fairing) skin.push(can.fairing);
   if (!far) {
     dark.push(c.visor, K.pitot([0, 0, NOSE_Z]), K.blade(0, topY(0.4, 0), 0.4, 1), K.blade(0, bottomY(-5.6, 0), -5.6, -1));
-    // a light strip on each side of the fin
+    // a light strip on each side of the fin, up on the cap: above the roundel and the number, clear of the rudder
     for (const n of [1, -1]) {
-      const row = sv => [0.34, 0.5].map(cf => { const st = finAt(sv), p = K.mix3(st.le, st.te, cf); return [n * K.halfThick(st, cf), p[1], p[2]]; });
-      lights.push(K.strip(row(2.3), row(2.4), [n, 0, 0]));
+      const row = sv => [0.3, 0.58].map(cf => { const st = finAt(sv), p = K.mix3(st.le, st.te, cf); return [n * K.halfThick(st, cf), p[1], p[2]]; });
+      lights.push(K.strip(row(2.8), row(2.88), [n, 0, 0]));
     }
   }
 
