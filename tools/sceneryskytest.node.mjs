@@ -56,6 +56,19 @@ check(same(atmo.lutData, duskLut), 'dusk worked out afresh from its preset match
 t = performance.now(); atmo.use('night', skies.night);
 check(performance.now() - t < 20, `a sky already seen comes back in ${(performance.now() - t).toFixed(1)} ms`);
 
+// the sea-and-sky shader and world.js must agree on what a preset sets: a name one has and the other lacks
+// would leave that setting at nought on the graphics chip
+{
+  const { BACKGROUND_FRAG } = await import('../src/shaders.js');
+  const fs = await import('fs');
+  const worldJs = fs.readFileSync(new URL('../src/world.js', import.meta.url), 'utf8');
+  const names = [...BACKGROUND_FRAG.matchAll(/^uniform\s+\w+\s+([^;]+);/gm)].flatMap(m => m[1].split(',').map(n => n.trim()));
+  const missing = names.filter(n => !new RegExp(`\\b${n}: \\{ value`).test(worldJs));
+  check(names.length >= 20 && missing.length === 0, `world.js gives the sea-and-sky shader all ${names.length} of its settings${missing.length ? ' except ' + missing.join(', ') : ''}`);
+  const looks = ['disc', 'discSize', 'stars', 'veil', 'veilK', 'veilTint', 'water', 'glint', 'cloudSun', 'cloudAmb'].filter(k => !worldJs.includes('look.' + k));
+  check(looks.length === 0, `world.js uses every part of a preset meant for it${looks.length ? ' except ' + looks.join(', ') : ''}`);
+}
+
 // a place for a base
 const islands = buildIslands(), big = islands.reduce((a, b) => (b.size > a.size ? b : a));
 const base = findBase(big);
