@@ -4,6 +4,7 @@ import { Atmosphere } from './atmosphere.js';
 import { World } from './world.js';
 import { Post } from './post.js';
 import { Flight, CameraRig, CAMERA_MODES, sizeScale, FIRST_SIZE } from './flight.js';
+import { makePhoto } from './photo.js';
 import { Controls } from './controls.js';
 import { Jet } from './jet.js';
 import { Combat, MSL, EMSL, PLAYER_TARGET } from './combat.js';
@@ -129,10 +130,11 @@ function draw() {
   // a long hard pull tells on the pilot: the edges of the picture darken and the colour drains (the last pass does
   // it, with one number; nothing extra is drawn). Clear on the title screen and for a jet that has been shot down.
   const strain = post.final.u.uStrain;
-  if (strain) strain.value = (started || STILL) && !combat.player.dead ? flight.strain * rig.feel : 0;      // (less of it, or none, by the "Shake and darkening" setting)
+  if (strain) strain.value = (started || STILL) && !combat.player.dead && !photo?.on ? flight.strain * rig.feel : 0;      // (less of it, or none, by the "Shake and darkening" setting)
   world.render(camera, simTime, frameNo);
   combat.prepare(camera);
-  jet.render(renderer, camera, world, rig.mode !== 'nose' && !combat.player.dead, rig.mode === 'cockpit');
+  if (photo?.on) jet.render(renderer, camera, world, !combat.player.dead, false);      // (photo mode: always from outside)
+  else jet.render(renderer, camera, world, rig.mode !== 'nose' && !combat.player.dead, rig.mode === 'cockpit');
   post.render(world.hdr, simTime);
   frameNo++;
 }
@@ -280,6 +282,7 @@ function landMaps() {
 }
 
 let last = 0, hudClock = 0, pauseDraws = 0;      // pauseDraws: frames still to draw while paused (see tick)
+let photo = null;                                // photo mode (src/photo.js): the game frozen, the camera the player's own
 const heard = { flight: null, combat: null, camera, view: '', started: false, input: null, dead: false };      // what the sound needs to know each frame
 const still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false, targetHold: false, lookX: 0, lookY: 0, lookActive: false, lookDX: 0, lookDY: 0 };
 const idle = { ...still };
@@ -315,18 +318,21 @@ function tick(now) {
   // Paused, nothing moves: the picture already on the screen is the right one, so it is left alone (drawing the
   // whole scene again every frame behind the pause menu only made heat). A couple of frames are still drawn as
   // the pause begins, and after anything that changes the picture: its size, its quality.
-  const still_ = paused && pauseDraws <= 0;
+  const still_ = paused && pauseDraws <= 0 && !photo?.on;      // (photo mode draws every frame: the camera is being moved)
   if (paused && pauseDraws > 0) pauseDraws--;
   const t1 = PERF ? performance.now() : 0;
   let t2 = t1, t3 = t1;
   if (!still_) {
     if (PERF) renderer.info.reset();
-    rig.update(paused ? 0.0001 : dt, flight, started ? input : idle, world.width / world.height, started ? lookAt(input) : null);
-    emit('camera', camera, dt, rig);          // the camera is placed for this frame: a part may still move it before the picture is drawn
+    if (photo?.on) photo.frame(dt);           // the player's own camera, round a frozen aircraft
+    else {
+      rig.update(paused ? 0.0001 : dt, flight, started ? input : idle, world.width / world.height, started ? lookAt(input) : null);
+      emit('camera', camera, dt, rig);        // the camera is placed for this frame: a part may still move it before the picture is drawn
+    }
     draw();
     if (PERF) t2 = performance.now();
     hud.view = rig.mode;
-    if (started && hudOn) { hud.draw(combat, camera, flight, simTime, rig.mode === 'cockpit'); emit('hud', hud, camera, simTime); } else hud.clear();
+    if (started && hudOn && !photo?.on) { hud.draw(combat, camera, flight, simTime, rig.mode === 'cockpit'); emit('hud', hud, camera, simTime); } else hud.clear();
     if (PERF) t3 = performance.now();
   }
   emit('frame', dt);
@@ -383,6 +389,7 @@ function setSettings(v) {
 }
 function setPaused(v) {
   if (v && !started) return;                 // there is nothing to pause on the title screen
+  if (!v) photo?.leave(true);                // (resumed from photo mode by the controller's pause button)
   paused = v; perf.settle = 2;
   ui.menu.hidden = !v;
   sound.setPaused(v);
@@ -420,6 +427,7 @@ function begin(opts = {}) {
 // Back to the title screen: the fight is cleared away and the jet drifts along behind the menu again.
 function end() {
   if (!started) return;
+  photo?.leave(true);
   started = false; paused = false; mode = 'free';
   ui.menu.hidden = true; ui.help.hidden = true;
   hud.goal = false; hud.terrain = false; hud.marks = null;
@@ -600,6 +608,7 @@ async function boot() {
   // the rest of the game: each part is handed the shared objects and sets itself up (see game.js)
   Object.assign(game, { renderer, camera, canvas, atmo, world, post, flight, rig, controls, jet, combat, hud, sound, shell, nav, haptics, store, params, ui, toast, begin, end, setPaused });
   Object.defineProperties(game, { started: { get: () => started }, paused: { get: () => paused }, mode: { get: () => mode }, time: { get: () => simTime } });
+  game.photo = photo = makePhoto({ game, flight, camera, jet, rig, world, menu: ui.menu, redraw: () => { pauseDraws = 24; } });
   ui.status.textContent = 'Arming…';
   // the display points at what a mission is asking for, and its radar shows the land
   // (`at` is a list of places the objective is about, { x, y, z } each: the display marks them)
