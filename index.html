@@ -375,7 +375,7 @@ body.photo .hud,body.photo .pads,body.photo .steer,body.photo .tools,body.photo 
 /* The weapon switch takes the pad's free corner, above Brake: it names the special weapon and its rounds, and lights
    up while the fire button is set to it. Swap (carry a different special weapon) is a small button in a row of its
    own at the top, out on the right-hand edge where it is clear of the middle of the picture. */
-.pads{grid-template-areas:". . swp" "sp tgt flr" "brk bst msl"}
+.pads{grid-template-areas:". ord swp" "sp tgt flr" "brk bst msl"}
 #special{grid-area:sp;width:54px;height:54px;font-size:8px;letter-spacing:.05em;line-height:1.2}
 #special span,#special b{display:block;pointer-events:none}
 #special b{font-family:var(--display);font-weight:500;font-size:19px;line-height:.9;letter-spacing:.04em;font-variant-numeric:tabular-nums}
@@ -391,6 +391,13 @@ body.sp-on #missile.on[data-sp]{background:rgba(255,180,94,.34);border-color:var
 @media (max-width:520px){#special{width:48px;height:48px}#swap{width:44px;height:44px}}
 /* a wingman's words on the radio line wear the friends' blue (the same blue as their marks on the display) */
 #radio[data-who="wing"] b{color:#7fd0ff}
+/* the order button for a wingman (made by arsenal.js, shown only while a friend flies): small, in the friends' blue,
+   in the top row beside Swap; it names the order a press will give */
+#order{grid-area:ord;width:46px;height:46px;font-size:7px;letter-spacing:.1em;line-height:1.25;color:#7fd0ff;border-color:rgba(127,208,255,.6)}
+#order span,#order b{display:block;pointer-events:none}
+#order b{font-size:9px;font-weight:600;letter-spacing:.06em;color:var(--ink)}
+#order.on{background:rgba(127,208,255,.3)}
+@media (max-width:520px){#order{width:44px;height:44px}}
 </style>
 <!-- ==== end of zone: arsenal ==== -->
 

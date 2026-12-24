@@ -63,7 +63,7 @@ function fight(level = 'normal') {
   const sh = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
   const fleet = new Fleet({});
   fleet.mesh.escort.material.onBeforeCompile(sh);
-  check('the hull below the water is not drawn', sh.fragmentShader.split('if (vFarWorld.y < 0.0) discard;').length === 2 && sh.fragmentShader.includes('varying vec3 vFarWorld;') && sh.vertexShader.includes('vFarWorld = (modelMatrix * farPos).xyz;') && fleet.meshes.length === 3);
+  check('the hull below the water is not drawn', sh.fragmentShader.split('if (vFarWorld.y < 0.0) discard;').length === 2 && sh.fragmentShader.includes('varying vec3 vFarWorld;') && sh.vertexShader.includes('vFarWorld = (modelMatrix * farPos).xyz;') && fleet.meshes.length === 5);          // (two hulls, the escorts' gun houses and barrels, the wakes)
   check('a skim costs nothing, a hard hit armour, a dive the jet', crashDamage(0) === 0 && crashDamage(CRASH.skim - 1) === 0 && crashDamage(CRASH.skim) > 0 && crashDamage(60) > crashDamage(40) && crashDamage(60) < 100 && crashDamage(CRASH.fatal) === 100, `${crashDamage(30)} / ${crashDamage(60)} / ${crashDamage(85)} at 30 / 60 / 85 m/s`);
   const u0 = upgradeEffects(null), u3 = upgradeEffects({ engine: 3, agility: 3, armour: 3, missiles: 3, flares: 3 }), odd = upgradeEffects({ armour: 9, missiles: -2, flares: 'x' });
   check('no upgrades changes nothing', u0.hit === 1 && u0.ammo === 60 && u0.reload === 1 && u0.flareCount === 3 && u0.extra === 0);
@@ -346,6 +346,32 @@ function fight(level = 'normal') {
   F.step(0.2);
   check('hit one ship and the whole convoy is roused', ships.every(x => x.hot) && c.alarm);
   check('ships sent in by a mission are roused from the start', c.spawnShips([{ kind: 'escort', x: escort.pos.x + 900, z: escort.pos.z }])[0].hot === true);
+}
+
+// ---------------------------------------------------------------- round 6: an escort's gun mounts turn before they fire
+{
+  const F = fight(), c = F.combat, f = F.flight;
+  F.step(0.1);
+  // an escort sailing the player's way, 1,500 m off to the right and a little ahead: its guns start fore and aft
+  const e = F.ship('escort', 1500, 600, 14, 0);
+  const rest = [e.gunH?.[0], e.gunH?.[1]];
+  let first = -1, n = 0, far = 0;
+  const fire = c.tracers.fire.bind(c.tracers);
+  c.tracers.fire = (pos, ...a) => { const t = fire(pos, ...a); if (t && first < 0) first = F.now; if (t) { n++; far = Math.max(far, Math.hypot(pos.x - e.pos.x, pos.z - e.pos.z)); } return t; };
+  F.step(0.05);
+  const h0 = e.gunH ? [...e.gunH] : null, want = Math.atan2(-(f.pos.x - e.pos.x), -(f.pos.z - e.pos.z)), off = a => Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
+  check('an escort has two gun mounts, at rest fore and aft', !!h0 && off(h0[0] - e.heading) < 0.2 && off(h0[1] - e.heading - Math.PI) < 0.2, h0 ? h0.map(x => (x * 180 / Math.PI).toFixed(0)).join(', ') : 'none');
+  check('they are well off the jet to begin with, and no round leaves until one has come round', off(want - h0[0]) > 0.5 && n === 0, `${(off(want - h0[0]) * 180 / Math.PI).toFixed(0)} degrees to turn`);
+  F.step(4, still, () => { f.pos.y = 900; });
+  const now = Math.atan2(-(f.pos.x - e.pos.x), -(f.pos.z - e.pos.z));
+  check('both mounts turn to the jet and lift to it', off(now - e.gunH[0]) < 0.16 && off(now - e.gunH[1]) < 0.16 && e.gunV > 0.15, `${(off(now - e.gunH[0]) * 180 / Math.PI).toFixed(1)} and ${(off(now - e.gunH[1]) * 180 / Math.PI).toFixed(1)} degrees off, ${(e.gunV * 180 / Math.PI).toFixed(0)} up`);
+  check('then they fire, from the ends of their barrels', n > 5 && first > 0.4 && far > 40 && far < 130, `${n} rounds, the first after ${first.toFixed(2)} s, from up to ${far.toFixed(0)} m along the hull`);
+  // drawn: two houses and two barrels an escort, none for a cargo ship; gone back to rest when the jet has left
+  F.ship('cargo', 1500, 1500, 8, 0);
+  c.fleet.begin(); for (const s of c.enemies) if (s.ship && !s.site && s.alive) c.fleet.add(s); c.fleet.finish();          // (as the fight draws its ships)
+  check('the mounts are drawn with their ship: two houses and two barrels an escort', c.fleet.mesh.house.count === 2 && c.fleet.mesh.barrel.count === 2 && c.fleet.mesh.house.visible && c.fleet.mesh.escort.count === 1 && c.fleet.mesh.cargo.count === 1);
+  F.step(6, still, () => { f.pos.set(e.pos.x, 3000, e.pos.z + 20000); });
+  check('with nothing in reach they go back to fore and aft', off(e.gunH[0] - e.heading) < 0.1 && off(e.gunH[1] - e.heading - Math.PI) < 0.1 && e.gunV < 0.2);
 }
 
 console.log(fails ? `${fails} FAILED` : 'all passed');

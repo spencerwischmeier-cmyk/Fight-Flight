@@ -9,9 +9,15 @@ Tests: `node tools/weapontest.node.mjs` (weapons, kinds, levels, whole fights), 
 keeping station, steering round land, flying into a ship, upgrade words), `node tools/weaponfoetest.node.mjs`
 (round 4: shapes at true size, banking, burner, smoke, the fall and break-up, the missile's drop, the aircraft's
 own numbers and anchors, a heavy's and a ship's goal, sites that point and tip), `node
-tools/weaponfriendtest.node.mjs` (round 5: friends, the rails' news, the gun) and `node
-tools/weaponuitest.node.mjs` (the arsenal joined to a stand-in page), all fast and with no browser; and `flock
-/tmp/chrome.lock node tools/weapontest.chrome.mjs` (the real game, slow).
+tools/weaponfriendtest.node.mjs` (round 5: friends, the rails' news, the gun), `node
+tools/weaponwingtest.node.mjs` (round 6: the gun's rate at any frame rate, the wingman's place, orders, friends
+after ships and sites, the enemy's guns at a friend, and how much of the fight a wingman takes: add `tune` for
+more flights and each one's numbers) and `node tools/weaponuitest.node.mjs` (the arsenal joined to a stand-in
+page), all fast and with no browser; and `flock /tmp/chrome.lock node tools/weapontest.chrome.mjs` (the real
+game, slow) and `flock -w 300 /tmp/chrome.lock node tools/weaponwingtest.chrome.mjs [wing | orders]` (round 6:
+the real game with a wingman, about half a minute: it takes the page's frames into its own hands, so a minute of
+flying is worked out in a second and only the frames that are looked at are drawn. Copy that for any check of
+the real game.)
 Looking at it: `tools/arsenalshots.mjs` prints lists of staged pictures for `tools/shot.mjs` (its first lines say
 how to run it): with no word, round 3's (sites, convoys, flak, a sinking); `foes` and `more` are round 4's (each
 kind close, far and beside the player's jet, burner, hit, falling, breaking up, sites). In a staged picture the
@@ -171,6 +177,16 @@ than 62 m (`SHIP_TOP`) over the middle of a hull has flown into it: news `'crash
 | escort | 360 (6 missiles) | 14 m/s | tracer inside 2,400 m, flak bursts inside 3,800 m, a missile every 15 s or so at a jet 2,200 to 6,500 m off | 600 |
 | cargo | 240 (4 missiles, or one full burst of Cinder) | 8 m/s | none | 300 |
 
+**Gun mounts that point (round 6).** An escort's two guns are pieces of their own (`TURRETS`, `BARREL`,
+`buildTurretGeometry('house' | 'barrel')` in ships.js; instanced meshes `fleet.mesh.house` and `.barrel`, two a
+ship, the hull's own skin so no new shader, hidden while there is no escort). `e.gunH[0..1]` is each mount's
+heading (the same way round as the ship's) and `e.gunV` its lift: they turn at 1.2 rad/s to what the ship is
+firing at (`e.mark`: the player, or a friend) and back to fore and aft when nothing is in reach, and a mount
+fires only when it has come within 0.16 rad of the bearing (`_shipMuzzle`), from the end of its barrel. So a jet
+that comes in fast from the beam has a second or two before the tracer starts. Both mounts turn all the way
+round (through the bridge: no arcs yet). `modelshot.mjs <worktree> src/ships.js:buildEscortPreview x.png
+'{"args":[0.9,0.35]}'` draws one.
+
 Flak is set to go off where the jet will be if it flies on as it is, so turning beats it; tracer is aimed ahead
 too, with spread. Free flight meets a convoy (an escort and two cargo ships, `CONVOY`) with wave 2 and every third
 wave after, if none is afloat; one left 26 km behind is forgotten. `combat.convoys = false` turns that off.
@@ -266,8 +282,13 @@ Swap button is hidden while fewer than two special weapons are owned (the D-pad 
 - News: `weapon:change` `{ id, name, ammo, selected }` (also sent when rounds are used); `level:change` (the level's
   name); `down` (the player was shot down; with the number of losses so far); `special` (a special weapon was fired:
   its id, how many rounds); `multilock` (how many jets the salvo now has locked).
-- `'kill'` is sent as `(left, how, enemy)`: jets left, `'missile'`, `'gun'`, `'rocket'` or `'ship'`, and the enemy
-  or ship itself (`enemy.kind`). `game.combat.lastKill` `{ kind, score, how }` says the same.
+- `'kill'` is sent as `(left, how, enemy)`: jets left, `'missile'`, `'gun'`, `'rocket'`, `'ship'`, `'site'` or
+  **`'friend'`**, and the enemy or ship itself (`enemy.kind`). `game.combat.lastKill` `{ kind, score, how }` says
+  the same. **`'friend'` means a friendly aircraft made the kill, not the player: it is sent so that a count of
+  what is left stays right, and it is never the player's (no pay, no record, no kill line, no rank; the player's
+  `kills` and `score` are not touched). From round 6 a friend can also sink a ship or wreck a ground target:
+  that too is `'kill'` (ships afloat or sites left, `'friend'`, the ship or site), so tell what it was by
+  `enemy.ship` / `enemy.site`, not by `how`.** `'friend:kill'` (the friend, the enemy) follows every one.
 - News added in round 3: `'skim'` (the jet touched the surface gently: closing speed, `'land'` or `'sea'`);
   `'lockLost'` (a complete lock was lost with the target still there: the target); `'crash'` may now say `'ship'`;
   `'kill'` may say `'site'`.
@@ -297,8 +318,9 @@ Swap button is hidden while fewer than two special weapons are owned (the D-pad 
 
 ## Friends (round 5)
 
-`combat.spawnFriends(n, { aircraft, bearing, distance, height, hold })` (also `game.arsenal.spawnFriends`) sends
-in up to four friendly aircraft (`MAX_FRIENDS`) and returns them. `aircraft` is the id of a flyable aircraft (the
+`combat.spawnFriends(n, { aircraft, bearing, distance, height, hold, after })` (also `game.arsenal.spawnFriends`)
+sends in up to four friendly aircraft (`MAX_FRIENDS`) and returns them. `after` (round 6) is `'jets'` (the same
+as leaving it out), `'ships'` or `'sites'`: see "Round 6" at the end. `aircraft` is the id of a flyable aircraft (the
 one the player flies unless said; one that cannot be built is flown as the first jet); `bearing` is degrees to
 the right of the player's nose (135 unless said), `distance` metres (180), `height` above the sea (the player's),
 `hold` seconds before they may fire. Sent inside 1,500 m they arrive in formation flying the player's way; from
@@ -309,7 +331,9 @@ with no news (all of them with nothing given); `reset()` and `setEnabled()` clea
 so nothing of the player's locks, boxes, hits or counts them. Each has the fields an enemy jet has (`pos`, `vel`,
 `fwd`, `quat`, `bank`, `speed`, `hp`, `maxHp`, `alive`, `fall`, `dist` from the player, `on`, `sx`, `sy`) and:
 `friend: true`, `name` ("Ember Two" to "Ember Five"), `aircraft`, `target` (the enemy jet it is after), `home`
-(hit hard and leaving), `kills`, `wingX` / `wingZ` (its place on the player's wing: metres right, metres behind).
+(hit hard and leaving), `kills`, `wingX` / `wingZ` (its place by the player: metres right, metres BEHIND, so a
+negative `wingZ` is ahead: from round 6 the first two fly 42 m out and 64 m ahead, where the chase camera sees
+them), `order`, `after`, `low` (round 6).
 
 - **Drawn** from `buildAircraft(id, { far: true })`: the fixed parts and every moving surface (set down on its
   hinge, nothing turned) baked into one geometry in one plain friendly paint (`FRIEND_PAINT`: blue-grey skin,
@@ -324,7 +348,7 @@ so nothing of the player's locks, boxes, hits or counts them. Each has the field
   for the turn, roll then pull, the nose leading, the burner, the cost of a turn; `_wear` gives the smoke when hit
   and the vapour. With nothing to fight a friend keeps station on the player's wing (it steers for a point
   1,800 m ahead of its place, so it slides in and does not weave); otherwise it chases its target.
-- **Fighting** (`_friend`): it picks the nearest enemy JET within 9 km of the player that no other friend has
+- **Fighting** (`_friend`): unless ordered or sent `after` something else (round 6), it picks the nearest enemy JET within 9 km of the player that no other friend has
   (the player's own target last), fires a real missile from 600 to 3,800 m inside 20 degrees (every 7 to 13 s;
   three quarters of the player's damage, 0.6 of its turn) and its gun inside 850 m (0.8 of a player's round;
   jets only). A missile coming for it: flares, and a break across its path.
@@ -332,7 +356,8 @@ so nothing of the player's locks, boxes, hits or counts them. Each has the field
   three quarters of the way to the player, or half the time when that friend is shooting at it, and fires at it
   (one missile after a friend at a time). With no friends in the sky none of that code runs and no dice are thrown
   for it: the fight is exactly what it was.
-- **Damage**: only the enemy's missiles (`_hitFriend`, 0.85 of the `HIT` a player takes, of 140 armour). The
+- **Damage**: the enemy's missiles (`_hitFriend`, 0.85 of the `HIT` a player takes, of 140 armour) and, from
+  round 6, the tracer and flak of ships, gun sites and a heavy's tail gun. The
   player's rounds and missiles never test friends. Under 30% it turns for home (`home`, news `'friend:home'`),
   climbs away and is gone 9 km out (`'friend:gone'`). At nothing it is shot down: `'friend:down'`, and it falls and
   breaks up as any jet does.
@@ -351,8 +376,8 @@ so nothing of the player's locks, boxes, hits or counts them. Each has the field
   news `'wingman:change'`). On, one friend is on the wing as flying starts; one shot down or sent home is replaced
   half a minute later, flying in from behind, and one cleared away with the rest of the sky (the pause menu's
   Enemies switch does that) is back at once. Its words are `LINES` `wJoin`, `wFox`, `wKill`, `wHit`, `wBack` (speaker `'wing'`, named "Ember
-  Two" through `WHO.wing`, set by the arsenal) and `wDown` (Sundial): shown as words until recorded. When they are
-  recorded audio.js needs a radio voice for `'wing'` (`this.set.wing`).
+  Two" through `WHO.wing`) and `wDown` (Sundial): all recorded and spoken since round 5 (heard through the real
+  page's `say` in round 6: each returned true).
 
 ## Rails (round 5)
 
@@ -377,13 +402,76 @@ come from pods). `combat.player.rails` is still the two reload clocks the readou
   the muzzle glows dull red.
 - **A bigger gun is slower and heavier.** `combat.gunWeight` = 1 + 0.42 x (the aircraft's `gun` - 1), kept to 0.8
   to 1.5: the time between rounds is multiplied by it and so is each round's damage (on top of `gun` itself), so
-  the armour taken off a second is what the number says. The AJ-8 (`gun` 1.6): weight 1.25, 12 rounds a second
-  against 15 at 60 frames a second, 20 armour a round against 10, tracer and flash half as big again. The sound of
-  the gun is audio.js's; the arsenal's `'tick'` listener turns down the speed of each burst it begins
-  (`game.sound.gun.voice.src.playbackRate`) by the gun's weight and lifts it 15%, so a bigger gun is lower and
-  slower. Nobody has heard that yet.
+  the armour taken off a second is what the number says. The AJ-8 (`gun` 1.6): weight 1.25, 14.4 rounds a second
+  against 18, 20 armour a round against 10, tracer and flash half as big again.
+- **The rate is counted in time, not frames (round 6).** `combat.gunHeat` is how long until the next round may
+  leave as a frame begins; every round that falls due inside the frame leaves in it (`_round`), set back along
+  its flight by how far into the frame it left, and what is left of the frame is carried on. So it is 18 rounds
+  a second (`GUN.every`) at 30, 60, 120 and 144 frames a second, and at ten (two rounds leave in one frame).
+  It used to be 15 at 60 frames a second: the gun does a fifth more a second than it did.
+- **Its sound.** The gun's burst is audio.js's. An aircraft whose `gun` is 1.5 or more (the AJ-8) plays
+  `gunHeavy` in its place (0.3 s, begun again every 0.3 s while rounds go out, cut short as they stop): the
+  arsenal's `'tick'` listener does it, and keeps audio.js's own burst from starting by holding
+  `game.sound.gun.next` far off while such a gun is fitted. A gun between 1.1 and 1.5 in weight still gets the
+  usual burst turned down in speed. FEEL may want to take both into audio.js.
 - Staged pictures: `node tools/arsenalshots.mjs r5` (friends close by and hit, the gun from the side and the
   seat, rounds striking a heavy, the bigger gun). Its `window.__st` takes `friends: [[aircraft, right, up, ahead,
   share of armour]]` and `frame: { id, gun }`.
 - `steer()` no longer kicks the nose up when it is within a thousandth of a radian of where it wants to be (it
   took "almost there" for "dead opposite"): anything flying steadily for a far-off point flew with a twitch.
+
+## Round 6: the wingman seen, orders, friends for the missions
+
+**Seen in the real game** (`tools/weaponwingtest.chrome.mjs`, three runs, pictures in `shots/wing-*.png`): the
+Wingman row and its switch in landscape and upright, the join, the ring, name and radar mark, the spoken lines,
+its missile, a loss and the return half a minute later, low over the sea. Two things were wrong and are mended:
+
+- **It could not be seen.** On the wing and a little behind, it was behind the chase camera. Its place is now
+  ahead and out to the side (`wingX` 42, `wingZ` -64: upper right of the picture, clear of the nose and the gun's
+  line; the second pair 80 m out and 38 m ahead). It steers for a point 1,300 m ahead of its place (6 seconds to
+  settle became 4), and from a long way back it comes on at up to 600 m/s. Joining with no enemy about it
+  comes past on the right and is in the picture from four seconds in, settled by eight; with an enemy to go
+  for it leaves at once (which is why the Chrome check holds the first wave off for that look).
+- **It would not come down.** With the player at 90 m it sat 500 m above. On station it now follows the player
+  down to 70 m over the sea or the land (`f.low`, read by `_fly` as its floor; 400 for everything else).
+
+**Tuned** from four-minute flights with the stand-in pilot fighting (`weaponwingtest.node.mjs tune`: eight
+flights, each flown again alone): the wingman takes a quarter of the kills (56 to the player's 171), the flight
+shoots down a sixth more (227 against 192) and gets six waves further in all (47 against 41), and the player is
+shot down a little less often (14 times against 17). That is the "one to the player's three" asked for, so its armour, its fire and how readily
+the enemy goes for it are as round 5 left them. It was never hit hard in those flights (the enemy prefers the
+player): if it should share more of the danger, `_prey` is the place.
+
+**Orders.** `combat.order('attack' | 'cover' | null)` (also `game.arsenal.order`; `combat.ordered` /
+`game.arsenal.ordered` is the order in force), for every friend in the sky:
+
+- `'attack'` ("Attack my target"): they go for the enemy the player has chosen (`combat.target`: a jet, a ship
+  or a ground target; false and nothing happens if there is none) until it is down, then they are their own
+  masters again (news `'order:done'`, the friend).
+- `'cover'` ("Cover me"): back to the wing, and they go only for an enemy jet within 3,500 m (`COVER`) that is
+  behind the player or out on the beam; with nobody there they hold their place.
+- News `'order'` (the order, the target of an attack). The wingman answers `wAttack` / `wCover` (`LINES`, speaker
+  `'wing'`; words on the radio line until recorded).
+- Controls (controls.js): `on.attack` is the left stick clicked by itself (on letting go, so both sticks
+  together stay the flares) or B; `on.cover` is the Create button (pad button 8) or N; `on.order` is the one
+  small touch button `#order` ("Wing / Attack" or "Wing / Cover": it names what a press will order), made by
+  arsenal.js beside Swap in the pad's top row (`grid-area: ord`), friends' blue, shown only while a friend
+  flies. With a controller a notice says the two controls as a wingman joins, the first three times.
+
+**Friends for the missions.** `spawnFriends(n, { ..., after })`, with nothing else about the call changed:
+
+- `after: 'ships'` or `'sites'`: the nearest ship (or ground target) within 20 km is its target while any is
+  left; with none left it goes for jets as usual. Against anything on the surface it makes level runs 520 m up,
+  fires its missiles from 4,200 to 1,300 m (45 armour each: six for a cargo ship, eight for an escort, two for a
+  radar), flies on past and comes round again, and never dives at the sea. Its gun is for jets only.
+- What it sinks or wrecks is its own: `'kill'` (ships afloat or sites left, **`'friend'`**, the ship or site),
+  then `'friend:kill'`; the player's `kills` and `score` stand. (Before round 6 nothing but the player could
+  sink a ship, and `_kill` paid the player for every ship and site whoever did it.)
+- **The enemy's guns turn on a friend.** A ship or gun site whose guns and flak have no player in reach (out of
+  range, shot down, just back) fires at the nearest friend inside them (`_fight`: `e.mark` is who; missiles stay
+  for the player alone; a calm ship or site holds its fire at a friend until it is roused). A heavy's tail gun
+  does the same for a friend close behind it. Tracer through a friend (`FOE_HIT`) takes the round's `gunHit`
+  off it, a flak burst within `flakNear` what it would take off the player; a gun site's barrels follow the
+  friend it is firing at.
+- **A friend's gun shows**: a flash at its own muzzle with every round (`f.flashT`, drawn in `prepare`), and
+  every third round a tracer as before.
