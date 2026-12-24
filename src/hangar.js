@@ -672,9 +672,9 @@ export function install() {
   // the tail, pi ahead of the nose, negative on its left); elev: how high it looks from, radians above level;
   // zoom: how close (a fixed look may stand closer than a pinch goes); aim: see `view`.
   const LOOKS = {
-    nose: { orbit: Math.PI, elev: 0.06, zoom: 0.5, aim: 0 },
+    nose: { orbit: Math.PI, elev: 0.06, zoom: 0.95, aim: 0 },
     cockpit: { orbit: -1.75, elev: 0.1, zoom: 1.15, aim: 1 },
-    tail: { orbit: 0.45, elev: 0.15, zoom: 0.7, aim: -1.2 },
+    tail: { orbit: 0.5, elev: 0.14, zoom: 1.05, aim: -1.7 },
     above: { orbit: 0, elev: 1.4, zoom: 0.1, aim: 0 },
   };
   let fix = null;                              // the fixed look being held or eased to (null: the free drag has the camera)
@@ -684,7 +684,8 @@ export function install() {
   const nearer = d => { free(); view.zoom = clamp(view.zoom + d, 0, Math.max(1, view.zoom)); };
   // (parked on the showroom's floor: no lower than the floor lets the camera go, when the drawing code says where
   // it is (`jet.floorY`); with a showroom and no floor known, no lower than level, as before)
-  const tilted = d => { free(); view.tilt = clamp(view.tilt + d, view.low ?? (typeof game.jet?.setStudio === 'function' ? -0.05 : TILT[0]), TILT[1]); };
+  const lowest = () => view.low ?? (typeof game.jet?.setStudio === 'function' ? -0.05 : TILT[0]);
+  const tilted = d => { free(); view.tilt = clamp(view.tilt + d, lowest(), TILT[1]); };
   // Stand the camera at one of the fixed looks ('nose', 'cockpit', 'tail', 'above'); `snap` goes there at once
   // (for staged pictures and tests), otherwise it eases over about half a second.
   function lookFrom(name, snap = false) {
@@ -729,7 +730,7 @@ export function install() {
     const far = arm3.length() || 1, lift = Math.asin(clamp(arm3.y / far, -1, 1)), fy = game.jet?.studio ? game.jet.floorY : null;
     view.lift = lift;
     view.low = typeof fy === 'number' && Number.isFinite(fy) ? Math.asin(clamp((game.flight.pos.y + fy + ABOVE - at.y) / far, -1, 1)) - lift : null;
-    if (fix) { view.tilt += (clamp(fix.elev - lift, TILT[0], TILT[1]) - view.tilt) * e; fix.snap = false; }
+    if (fix) { view.tilt += (clamp(fix.elev - lift, lowest(), TILT[1]) - view.tilt) * e; fix.snap = false; }
     // looking over or under it: the camera swings about the aircraft on its own level axis, so the aircraft stays put
     let tilt = view.tilt * k;
     if (view.low !== null && tilt < view.low) tilt = view.low;      // never under the floor, however close and however low

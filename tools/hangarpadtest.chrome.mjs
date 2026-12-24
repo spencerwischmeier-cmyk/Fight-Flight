@@ -104,12 +104,16 @@ async function newPage(w, h) {
     {
       const at = () => pad(() => { const g = window.__game; return { shown: g.jet.airframe ?? g.jet.airframeId, flown: g.progress.selected.jet, focus: document.activeElement?.dataset?.jet ?? document.activeElement?.id, top: g.flight.tune.top }; });
       const inView = sel => pad(sel => { const r = document.querySelector(sel).getBoundingClientRect(), l = document.getElementById('hg-jet-tiles').getBoundingClientRect(); return r.top >= l.top - 1 && r.bottom <= l.bottom + 1; }, sel);
+      // (round 6: a shape is built only when the ring has rested on its row: count what is built from here on, and
+      // wait for the ring's rest before asking what is on show)
+      await pad(() => { const j = window.__game.jet, was = j.setAirframe.bind(j); window.__built = 0; j.setAirframe = (...a) => { window.__built++; return was(...a); }; });
+      const rested = () => page.waitForFunction('window.__game.hangar.waiting === null', { timeout: 8000 }).catch(() => {});
       ok = await pad(async () => (await window.__walk('[data-hg-tab="jets"]')) && (await window.__press(0), true));
-      let w = await pad(() => window.__walk('[data-jet="dl9"]')), a = await at();
+      let w = await pad(() => window.__walk('[data-jet="dl9"]')); await rested(); let a = await at();
       check('pad: the D-pad walks down the list of aircraft, and the one it stops on is put on show', ok && w && a.shown === 'dl9' && a.flown === 'sf26' && a.focus === 'dl9' && await inView('[data-jet="dl9"]'), JSON.stringify(a));
       if (w) await pad(() => window.__press(0)); a = await at();
       check('pad: Cross on an aircraft that is owned flies it', a.flown === 'dl9' && a.top === 0.96, JSON.stringify(a));
-      w = await pad(() => window.__walk('[data-jet="bw52"]')); a = await at();
+      w = await pad(() => window.__walk('[data-jet="bw52"]')); await rested(); a = await at();
       check('pad: the last row of nine can be reached, and scrolls into view', w && a.shown === 'bw52' && a.flown === 'dl9' && await inView('[data-jet="bw52"]'), JSON.stringify(a));
       if (w) await pad(() => window.__press(0)); a = await at();
       check('pad: Cross on one not owned goes to "Try it" and spends nothing', a.focus === 'hg-jet-try' && a.flown === 'dl9' && !(await pad(() => window.__game.started)), JSON.stringify(a));
@@ -122,10 +126,19 @@ async function newPage(w, h) {
       await sleep(600); let c = await room();
       check('pad: the D-pad reaches "Look closer", and Cross puts the panel away', lw && c.closer && c.open && c.focus === 'hg-look' && c.sheet === 0, JSON.stringify(c));
       await page.screenshot({ path: 'shots/flow-3d-closer-pad.jpg', type: 'jpeg', quality: 86 });
+      // round 6: along from the way back to the fixed looks, and Cross takes one
+      const lt = await pad(() => window.__walk('[data-look="tail"]'));
+      if (lt) await pad(() => window.__press(0));
+      await sleep(900);
+      const fx = await pad(() => { const g = window.__game; return { fixed: g.hangar.fixed, orbit: +g.rig.orbit.toFixed(2), focus: document.activeElement?.dataset?.look ?? document.activeElement?.id, closer: g.hangar.closer, floor: g.jet.floorY ?? null, cam: +(g.camera.position.y - g.flight.pos.y).toFixed(2) }; });
+      check('pad: along from the way back to the fixed looks, and Cross takes one', lt && fx.fixed === 'tail' && fx.closer && fx.focus === 'tail' && (typeof fx.floor !== 'number' || fx.cam > fx.floor + 0.4), JSON.stringify(fx));
+      await page.screenshot({ path: 'shots/flow-3e-look-tail-pad.jpg', type: 'jpeg', quality: 86 });
       await pad(() => window.__press(1)); await sleep(600); c = await room();
       check('pad: Circle brings the panel back, the ring in it, and stays in the hangar', !c.closer && c.open && c.sheet > 0 && c.focus === 'hg-back', JSON.stringify(c));
       w = await pad(() => window.__walk('[data-jet="sf26"]')); if (w) await pad(() => window.__press(0)); a = await at();
       check('pad: back up the list to the first jet, and Cross flies it again', w && a.flown === 'sf26' && a.shown === 'sf26' && a.top === 1, JSON.stringify(a));
+      const nb = await pad(() => window.__built);
+      check('pad: down the nine and back up, only the aircraft the ring rested on or chose were built', nb <= 4, `${nb} built`);
       c = await room();
       check('pad: the aircraft flown offers a proving flight', c.prove && c.open, JSON.stringify(c));
       await page.screenshot({ path: 'shots/flow-3c-jets-pad.jpg', type: 'jpeg', quality: 86 });

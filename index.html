@@ -697,6 +697,8 @@ body.sp-on #missile.on[data-sp]{background:rgba(255,180,94,.34);border-color:var
 .hg-rows p b{flex:none;font-weight:400;color:var(--amber);font-variant-numeric:tabular-nums;white-space:nowrap}
 .hg-rows p[data-kind="head"]{margin-top:4px;font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim)}
 .hg-rows p[data-kind="head"] b,.hg-rows p[data-kind="none"] b,.hg-rows p[data-kind="none"] span{color:var(--ink-dim)}
+/* (a phone on its side: the twelve lines of seven missions and three courses fit without scrolling) */
+@media (max-height:420px){.hg-rows{gap:0}.hg-rows p{line-height:1.18}.hg-rows p[data-kind="head"]{margin-top:2px}#hg-page .hg-about{line-height:1.2}}
 </style>
 <section id="hangar" hidden>
   <div class="hg-title"><h2>Hangar</h2><p>Credits<b id="hg-credits">0</b></p><p id="hg-hint">Drag to turn the jet</p><p class="hg-cap" id="hg-jet-cap" hidden></p><p class="hg-note" id="hg-note" aria-live="polite" hidden></p></div>

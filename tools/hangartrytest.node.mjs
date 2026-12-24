@@ -331,14 +331,14 @@ const fly = secs => { game.time += secs; };
   v = high(eye); let s = seen(eye);
   check('the cockpit from the side: close, and aimed at the pilot, who is where the aircraft was on screen', Math.abs(game.rig.orbit + 1.75) < 1e-9 && v.d < 12 && Math.abs(s.x - H.view.cx) < 0.01 && Math.abs(s.y - H.view.cy) < 0.01, JSON.stringify({ v, s }));
   H.lookFrom('tail'); for (let i = 0; i < 90; i++) place();
-  const aft = new THREE.Vector3(0, 0, 4.2 * 1.2);
+  const aft = new THREE.Vector3(0, 0, 4.2 * 1.7);
   v = high(aft); s = seen(aft);
-  check('the tail and jet pipes: eased to, behind and a little to one side, aimed aft', H.fixed === 'tail' && Math.abs(game.rig.orbit - 0.45) < 1e-9 && Math.abs(H.view.zoom - 0.7) < 0.01 && Math.abs(v.elev - 0.15) < 0.01 && Math.abs(s.x - H.view.cx) < 0.01, JSON.stringify({ v, s, orbit: game.rig.orbit }));
+  check('the tail and jet pipes: eased to, behind and a little to one side, aimed aft', H.fixed === 'tail' && Math.abs(game.rig.orbit - 0.5) < 1e-9 && Math.abs(H.view.zoom - 1.05) < 0.01 && Math.abs(v.elev - 0.14) < 0.01 && Math.abs(s.x - H.view.cx) < 0.01, JSON.stringify({ v, s, orbit: game.rig.orbit }));
   // the free drag takes the camera back, from where the look left it
   const hg = $('hangar'), free = { closest: () => null }, ptr = (name, id, x, y) => hg.fire(name, { pointerId: id, clientX: x, clientY: y, target: free });
   const zoomWas = H.view.zoom, tiltWas = H.view.tilt;
   ptr('pointerdown', 11, 200, 200); ptr('pointermove', 11, 210, 200);
-  check('a finger on the aircraft takes it back from the fixed look, with no jump', H.fixed === null && H.view.zoom === zoomWas && H.view.tilt === tiltWas && Math.abs(game.rig.orbit - (0.45 - 0.11)) < 1e-9);
+  check('a finger on the aircraft takes it back from the fixed look, with no jump', H.fixed === null && H.view.zoom === zoomWas && H.view.tilt === tiltWas && Math.abs(game.rig.orbit - (0.5 - 0.11)) < 1e-9);
   ptr('pointerup', 11, 210, 200);
   for (let i = 0; i < 90; i++) place();
   check('...and the aim comes back to the middle of the aircraft', H.view.aim === 0 && Math.abs(seen(V.set(0, 0, 0)).x - H.view.cx) < 0.01);
