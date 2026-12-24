@@ -85,6 +85,26 @@ const live = list => list.filter(x => x.alive).length;
   F.step(2.5, () => { bankHard = Math.max(bankHard, Math.abs(hard.bank)); bankEasy = Math.max(bankEasy, Math.abs(easy.bank)); aoa = Math.max(aoa, hard.aoa); pull = Math.max(pull, hard.pull); });
   check('a hard turn is a steep bank, a gentle correction a shallow one', bankHard > 1.1 && bankEasy < 0.6 && bankHard <= KINDS.fighter.bank + 1e-6, `${bankHard.toFixed(2)} rad against ${bankEasy.toFixed(2)}`);
   check('pulling, its nose leads the way it is going', aoa > 0.06 && aoa <= 0.17 + 1e-9 && pull > 0.25, `${(aoa / DEG).toFixed(1)} degrees, ${pull.toFixed(2)} rad/s`);
+  // roll, then pull: coming hard about, the turn builds as the wings come round; and the turn costs speed
+  {
+    const R = fight(), e = R.place('fighter', 900, 0, 0, 180), was = new THREE.Vector3(), v0 = e.speed;
+    const turned = secs => { was.copy(e.fwd); R.step(secs); return Math.acos(Math.min(1, was.dot(e.fwd))) / (e.turn * secs); };
+    const first = turned(0.25), bank0 = Math.abs(e.bank);
+    R.step(0.75);
+    const then = turned(0.25);
+    check('it rolls into the bank before it pulls', first < 0.8 && then > first + 0.12 && then <= 1.001 && Math.abs(e.bank) > bank0, `${Math.round(first * 100)}% of its turn in the first quarter second, ${Math.round(then * 100)}% a second in`);
+    R.step(2.5);
+    const bled = e.speed;
+    check('a hard turn costs it speed', bled < v0 - 25 && bled > 110, `${v0.toFixed(0)} m/s down to ${bled.toFixed(0)}`);
+    const quick = turned(0.25);
+    let slowTurn = 0;
+    for (let i = 0; i < 15; i++) { e.speed = 150; was.copy(e.fwd); R.step(1 / 60); slowTurn += Math.acos(Math.min(1, was.dot(e.fwd))); }
+    check('a jet that has lost its speed turns worse', slowTurn / (e.turn * 0.25) < 0.62 && slowTurn / (e.turn * 0.25) < quick, `${Math.round(slowTurn / (e.turn * 0.25) * 100)}% of its turn at 150 m/s, ${Math.round(quick * 100)}% at ${bled.toFixed(0)}`);
+    const H = fight(), hv = H.place('heavy', 0, 0, 3000);
+    hv.holdCourse = true; hv.cx = -hv.fwd.z; hv.cz = hv.fwd.x;
+    const hv0 = hv.speed; H.step(5);
+    check('a bomber is left as it was: it loses no speed coming round', Math.abs(hv.speed - hv0) < 12, `${hv0.toFixed(0)} to ${hv.speed.toFixed(0)}`);
+  }
   // a heavy made to come round never leans past its own limit
   const F2 = fight(), heavy = F2.place('heavy', 0, 0, 3000);
   heavy.holdCourse = true; heavy.cx = -heavy.fwd.z; heavy.cz = heavy.fwd.x;
@@ -110,10 +130,10 @@ const live = list => list.filter(x => x.alive).length;
   check('badly hit, the smoke turns thick and black', a.trailLv === 2 && a.trail >= 0 && c.trails.items[a.trail].open && c.trails.items[a.trail].shade < 0.3);
   const left = c.alive, booms = F.count('explode');
   c._hitEnemy(a, 999);
-  const fallFor = a.fall, y0 = a.pos.y;
+  const fallFor = a.fall, y0 = a.pos.y, vy0 = a.vel.y;          // (it may have been climbing when it was hit: it falls away from the line it was on)
   check('shot down: out of the fight at once, but it does not vanish', !a.alive && fallFor > 1 && c.alive === left - 1 && F.count('kill') === 1 && c.player.kills === 1 && a.trailLv === 3 && F.count('explode') === booms + 1, `falls for ${fallFor.toFixed(1)} s`);
   F.step(0.8); F.draw();
-  check('it falls away rolling, and is still drawn', a.pos.y < y0 - 3 && a.fall > 0 && Math.abs(a.bank) > 0.5 && c.drawn.near + c.drawn.far === c.alive + 1, `${(y0 - a.pos.y).toFixed(0)} m down, rolled ${a.bank.toFixed(1)} rad`);
+  check('it falls away rolling, and is still drawn', a.pos.y < y0 + vy0 * 0.8 - 3 && a.fall > 0 && Math.abs(a.bank) > 0.5 && c.drawn.near + c.drawn.far === c.alive + 1, `${(y0 + vy0 * 0.8 - a.pos.y).toFixed(0)} m below the line it was flying, rolled ${a.bank.toFixed(1)} rad`);
   F.step(fallFor - 0.8 + 0.1);
   const pieces = live(c.bits);
   check('then it breaks up: a second blast and its pieces, from the pool', a.fall === 0 && pieces === KINDS.fighter.pieces && F.count('explode') === booms + 2 && a.trail === -1 && F.count('breakup') === 1, `${pieces} pieces`);
@@ -250,6 +270,22 @@ const live = list => list.filter(x => x.alive).length;
   F.draw();
   const O = c.outposts;
   check('the moving parts are drawn as meshes of their own, on their pivots', O.top.gun.count === 1 && O.top.radar.count === 1 && O.top.missile.count === 1 && O.mesh.gun.count === 1 && !O.top.fuel && ['gun', 'missile', 'radar'].every(k => PIVOT[k].length === 3));
+  // on the slope the gun's mount turns on the tipped slab, and its barrels still point at the jet
+  {
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3();
+    O.top.gun.getMatrixAt(0, m); m.decompose(p, q, s);
+    const barrel = new THREE.Vector3(0, 0, -1).applyQuaternion(q), axle = new THREE.Vector3(1, 0, 0).applyQuaternion(q);
+    const want = new THREE.Vector3(-Math.sin(gun.aimH) * Math.cos(gun.aimV), Math.sin(gun.aimV), -Math.cos(gun.aimH) * Math.cos(gun.aimV));
+    check('a tipped site\'s gun turns on its own slab and still points where it aims', barrel.dot(want) > 0.9995 && Math.abs(axle.dot(up)) < 0.01 && Math.abs(s.x - 1.5) < 1e-6, `${(Math.acos(Math.min(1, barrel.dot(want))) / DEG).toFixed(2)} degrees off; its axle ${(Math.asin(Math.abs(axle.dot(up))) / DEG).toFixed(2)} degrees out of the slab`);
+    // one aimed below its own slab is held just above it, not pointed into it
+    const was = gun.aimV; gun.aimH = Math.atan2(-f0.x, -f0.z); gun.aimV = 0.02; F.combat.outposts.begin(); F.combat.outposts.add(gun); F.combat.outposts.finish();          // (level, and up the slope: that is below the slab)
+    O.top.gun.getMatrixAt(0, m); m.decompose(p, q, s);
+    const low = new THREE.Vector3(0, 0, -1).applyQuaternion(q).dot(up);
+    check('and its barrels never point down into the slab', low > 0.03 && low < 0.06, low.toFixed(3));
+    gun.aimV = was;
+    const mz = c._muzzle(gun, 14, 7.5).clone(), pivot = new THREE.Vector3(gun.pos.x, gun.base, gun.pos.z).addScaledVector(up, 7.5);
+    check('its rounds leave from the tipped gun', Math.abs(mz.distanceTo(pivot) - 14) < 1e-6);
+  }
   c._hitEnemy(gun, 9999); F.step(0.1); F.draw();
   check('a wrecked site has lost its gun', O.top.gun.count === 0 && O.mesh.gun.count === 1);
   const tris = siteTriangles();

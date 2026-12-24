@@ -109,6 +109,7 @@ export function siteTriangles() {
 
 const _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _m = new THREE.Matrix4(), _s = new THREE.Vector3();
 const _q2 = new THREE.Quaternion(), _n = new THREE.Vector3(), _v = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+const _tip = new THREE.Quaternion(), _d = new THREE.Vector3();
 
 export class Outposts {
   constructor(far) {
@@ -136,15 +137,27 @@ export class Outposts {
     if (!m || m.count >= MAX_SITES) return;
     const i = m.count++, c = m.instanceColor.array, t = e.alive ? 1 : 0.12, nx = e.tiltX || 0, nz = e.tiltZ || 0;
     c[i * 3] = t; c[i * 3 + 1] = t; c[i * 3 + 2] = t;
+    const tipped = !!(nx || nz);
     _q.setFromEuler(_e.set(0, e.heading, 0));
-    if (nx || nz) _q.premultiply(_q2.setFromUnitVectors(UP, _n.set(nx, Math.sqrt(Math.max(0.01, 1 - nx * nx - nz * nz)), nz).normalize()));
+    if (tipped) _q.premultiply(_tip.setFromUnitVectors(UP, _n.set(nx, Math.sqrt(Math.max(0.01, 1 - nx * nx - nz * nz)), nz).normalize()));
     // (what is left of a wrecked site is knocked half flat, and its gun, launcher or dish is gone)
     m.setMatrixAt(i, _m.compose(_p.set(e.pos.x, e.base, e.pos.z), _q, _s.set(SITE_SCALE, e.alive ? SITE_SCALE : SITE_SCALE * 0.45, SITE_SCALE)));
     const top = this.top[e.kind];
     if (!top || !e.alive || top.count >= MAX_SITES) return;
     const P = PIVOT[e.kind];
     _v.set(P[0], P[1], P[2]).multiplyScalar(SITE_SCALE).applyQuaternion(_q).add(_p);
-    top.setMatrixAt(top.count++, _m.compose(_v, _q2.setFromEuler(_e.set(e.aimV || 0, e.aimH ?? e.heading, 0)), _s.setScalar(SITE_SCALE)));
+    // Its moving part turns on the slab and is tipped with it: the mount goes round the slab's own upright, not the
+    // world's. Where the fight says the barrels point (in the world) is worked back into the slab's frame, so on a
+    // slope they still point at the jet, and never down into the slab. A radar's dish just goes round on its mast.
+    let h = e.aimH ?? e.heading, v = e.aimV || 0;
+    if (tipped && e.kind !== 'radar') {
+      const c = Math.cos(v);
+      _d.set(-Math.sin(h) * c, Math.sin(v), -Math.cos(h) * c).applyQuaternion(_q2.copy(_tip).invert());
+      h = Math.atan2(-_d.x, -_d.z); v = Math.max(0.04, Math.asin(Math.min(1, Math.max(-1, _d.y))));
+    }
+    _q2.setFromEuler(_e.set(v, h, 0));
+    if (tipped) _q2.premultiply(_tip);
+    top.setMatrixAt(top.count++, _m.compose(_v, _q2, _s.setScalar(SITE_SCALE)));
   }
   finish() {
     // (in the picture, empty, for the first few frames: the shader is built on the title screen, not at the first site)

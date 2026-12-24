@@ -1307,9 +1307,10 @@ export class Combat {
 
   // The end of a site's barrels or launch boxes, r metres out from a pivot `up` metres above its ground, along the
   // way they point (into _c).
+  // (On a slope the pivot stands off along the slab's own upright, as the site is drawn.)
   _muzzle(e, r, up) {
-    const flat = Math.cos(e.aimV) * r;
-    return _c.set(e.pos.x - Math.sin(e.aimH) * flat, e.base + up + Math.sin(e.aimV) * r, e.pos.z - Math.cos(e.aimH) * flat);
+    const flat = Math.cos(e.aimV) * r, ny = Math.sqrt(Math.max(0, 1 - e.tiltX * e.tiltX - e.tiltZ * e.tiltZ));
+    return _c.set(e.pos.x + e.tiltX * up - Math.sin(e.aimH) * flat, e.base + ny * up + Math.sin(e.aimV) * r, e.pos.z + e.tiltZ * up - Math.cos(e.aimH) * flat);
   }
 
   // Put ground targets on the land and return them. Each entry: { kind: 'gun' | 'missile' | 'radar' | 'fuel', x, z }

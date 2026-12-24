@@ -55,8 +55,15 @@ player's missiles and wreck stay in `combat.ribbons`. Either pool's mesh is hidd
 
 ## Enemy aircraft: how they move and how they leave
 
-- **Bank**: `e.bank` goes to `atan(turn rate x speed / (9.81 x LEAN))` (`LEAN` 2.2 softens the true bank), capped
-  at the kind's `bank` and eased at its `roll` (`KINDS`: a fighter 1.4 rad and 3.2, a heavy 0.6 and 1.1).
+- **Bank, then pull**: `e.bank` goes to the bank for the turn it WANTS, `atan(wanted turn rate x speed / (9.81 x
+  LEAN))` (`LEAN` 2.2 softens the true bank), capped at the kind's `bank` and eased at its `roll` (`KINDS`: a
+  fighter 1.4 rad and 3.2, a heavy 0.6 and 1.1). Until the wings have come round to it the jet pulls only part of
+  its turn (35% when the bank is a long way off), so coming about the other way costs about half a second.
+- **Speed**: a hard turn costs `TURN_COST` (60 m/s a second at all the turn it has, by the square of the share
+  pulled), which the engine wins back at its usual rate; below 205 m/s (times the kind's `speed`) the turn falls
+  away, to half at 162 (`SLOW`). In a long turning fight a fighter sinks to about 190 m/s and 85% of its turn: stay
+  with it and it can be out-turned. Bombers are left out of both rules. `AGILE` multiplies every turn if whole
+  fights need rebalancing (1 now: twelve Node sorties on Normal went from 263 kills for 18 losses to 287 for 19).
 - **Nose**: `e.pull` is how hard it is turning (rad/s); when it pulls, `e.aoa` (up to about ten degrees) tips the
   nose inside the turn. It is in `e.quat` only: `e.fwd` is still the way it is going.
 - **Burner**: `e.burn` (0 to 1) rises while the kind has one (`burner`: fighter and ace) and it is gathering more
@@ -75,7 +82,8 @@ player's missiles and wreck stay in `combat.ribbons`. Either pool's mesh is hidd
   hit and the rest go at the break-up (`_throw`); the player's own jet throws five when it is shot down. News
   `'breakup'` (the jet, true if against the surface); the effects `breakUp` and `motorLight` are asked for by name
   and stay silent until recorded.
-- **Lights**: with the sun low or down (`uSunDir.y` under 0.3) a jet within 5 km shows a red light on its left
+- **Lights**: under every sky but a clear noon (`combat.lights`, set by the arsenal from `game.scenery.sky` on
+  `'sky:change'`; with no scenery, a sun lower than 0.3) a jet within 5 km shows a red light on its left
   wingtip, green on its right and a white flash on its fin: they give its bank away, and at night they are what
   there is to see.
 - **Missiles**: one let go from an aircraft (`_offRail(m, seconds)`: the player's, 0.24 s; an enemy jet's, 0.17 s)
@@ -275,7 +283,9 @@ Swap button is hidden while fewer than two special weapons are owned (the D-pad 
   level; the slope is taken as no steeper than about twenty degrees each way), `e.aimH` and `e.aimV` where its moving part points (a heading,
   and radians up): gun barrels and launch boxes follow the jet once the site is roused, in reach and in sight,
   and a radar's dish turns all the time. The moving parts are `TOPS` in sites.js, on `PIVOT`; a wreck has none.
-  A site's tracer and missiles leave from the ends of its barrels or boxes (`combat._muzzle`).
+  A site's tracer and missiles leave from the ends of its barrels or boxes (`combat._muzzle`). On a slope the
+  moving part turns on the tipped slab (about the slab's own upright), its aim worked back into the slab's frame
+  so the barrels still point at the jet and never down into the slab (`Outposts.add` in sites.js).
 - "Wave cleared" and the `'clear'` news are only sent while `combat.enabled` is true (free flight).
 - `combat.player.score` adds up what the jets shot down were worth (see the table above); `combat.reset()` zeroes it.
 - Rounds: `combat.rounds[id]` for each special weapon; `combat.reset()` refills them and goes back to the missile.
