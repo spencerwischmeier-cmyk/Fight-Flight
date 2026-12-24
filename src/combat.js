@@ -90,7 +90,7 @@ export class Combat {
       orbit: 0, flareT: 0, flared: 0, smokeT: 0, dist: 0, sx: 0, sy: 0, on: false,
       kind: 'fighter', k: KINDS.fighter, size: 1, maxHp: 100, score: 100, cx: 0, cz: -1,       // what sort of enemy it is
       spLock: 0, spCan: false, spT: 0, spHid: false, spScore: 0,                                 // the multi-target lock's hold on it
-      gx: 0, gz: 0, hasGoal: false, gunT: 0, jink: 0, jinkT: 0,                                    // a heavy's goal and tail gun; an ace's breaks
+      gx: 0, gz: 0, hasGoal: false, holdCourse: false, gunT: 0, jink: 0, jinkT: 0,                                 // a heavy's goal and tail gun; an ace's breaks
       ship: i >= MAX_ENEMIES, heading: 0, down: 0, list: 0, trim: 0, sink: 0, flakT: 0, landT: 0, veer: 0, hot: true,      // a ship: where it points, how far it has sunk, is it roused
     }));
     this.missiles = Array.from({ length: MAX_MISSILES }, () => ({
@@ -207,7 +207,9 @@ export class Combat {
   // player and a little to one side. opts can say otherwise: bearing (degrees to the right of the player's nose),
   // distance and height (metres; height is above the sea), hold (seconds before they may fire), kind (a name for
   // what sort of enemy this is: 'fighter' unless said, or 'ace', 'heavy', 'drone'; see KINDS in weapon-data.js).
-  // Each enemy carries kind, hp, maxHp and score. A heavy flies on along the line it arrived on.
+  // Each enemy carries kind, hp, maxHp and score. A heavy flies on along the line it arrived on; give it
+  // goal: { x, z } to send it somewhere (it is 'through' when it gets there), or holdCourse: true to stop it ever
+  // coming round for another run (then steer it with e.cx, e.cz).
   spawn(n, opts = {}) {
     const before = this.enemies.filter(e => e.alive);
     this._spawnWave(n, opts);
@@ -277,6 +279,7 @@ export class Combat {
       // a bomber may be given somewhere to go: it flies there, and is 'through' when it arrives
       e.hasGoal = k.brain === 'bomber' && opts.goal != null && Number.isFinite(opts.goal.x) && Number.isFinite(opts.goal.z);
       if (e.hasGoal) { e.gx = opts.goal.x; e.gz = opts.goal.z; }
+      e.holdCourse = !!opts.holdCourse;                  // (or told never to come round: whoever sent it steers it with cx, cz)
       e.side = i < n / 2 ? 1 : -1; e.gunT = 0; e.jink = 0; e.jinkT = 2 + Math.random() * 3;       // which side a drone of a swarm goes round: the half it is in
       e.spLock = 0; e.spCan = false; e.spT = 0; e.spHid = false;
       e.orbit = Math.random() * 6; e.flared = 0; e.flareT = 0; e.timer = 0; e.smokeT = 0;
@@ -329,7 +332,7 @@ export class Combat {
         const gx = e.gx - e.pos.x, gz = e.gz - e.pos.z, h = Math.hypot(gx, gz) || 1;
         if (h < THROUGH) { this._through(e); return; }
         e.cx = gx / h; e.cz = gz / h;
-      } else if (dist > 15000) { const h = Math.hypot(toP.x, toP.z) || 1; e.cx = toP.x / h; e.cz = toP.z / h; }
+      } else if (dist > 15000 && !e.holdCourse) { const h = Math.hypot(toP.x, toP.z) || 1; e.cx = toP.x / h; e.cz = toP.z / h; }
       // its tail gun: short bursts at a jet close behind it
       if (dist < TAIL.gunRange && !P.dead && P.invuln <= 0 && toP.dot(e.fwd) < TAIL.behind * dist) {
         if ((e.timer -= dt) < -1.5) e.timer = 1.1;
@@ -817,6 +820,17 @@ export class Combat {
     P.crashT = this.now + 1.5;
     this.emit('crash', Math.round(closing), land > 0 ? 'land' : 'sea');
     this._hurt(cost >= 100 ? 100 : cost * this.up.hit, 'crash');
+  }
+
+  // Take an enemy jet or a ship out of the fight with no kill, no wreck and no news (it has got where it was
+  // going, or a mission is done with it). Returns whether there was anything to take out.
+  remove(e) {
+    if (!e || !(e.alive || e.sink > 0)) return false;
+    const jet = e.alive && !e.ship;
+    this._clear(e);
+    if (this.target === e) { this.target = null; this.lock = 0; this.locked = false; }
+    if (jet && this.alive === 0) this.waveTimer = 6;
+    return true;
   }
 
   // A heavy that was sent to a goal has reached it: it leaves the fight, and the news goes out.

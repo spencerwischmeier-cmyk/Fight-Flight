@@ -152,14 +152,16 @@ export function crashDamage(closing) {
 
 // Upgrades bought in the hangar: game.progress.upgrades = { engine, agility, armour, missiles, flares }, each a level
 // from 0 to 3. The fighting ones, and what a level of each does:
-//   armour     12% less damage from every hit (a crash that loses the jet still loses it)
-//   missiles   10 more standard missiles, one more press of each special weapon, and 8% quicker reloads
+//   armour     10% less damage from every hit (a crash that loses the jet still loses it)
+//   missiles   10 more standard missiles, one more press of each special weapon, and reloads 8 / 15 / 22% quicker
 //   flares     one more flare
+// (These are the numbers the hangar's upgrade screen tells the player: FIGHT in its upgrades.js. Keep the two in step.)
 export const UPGRADE_MAX = 3;
+const RELOAD = [1, 0.92, 0.85, 0.78];          // reload time at each level of the missiles upgrade
 export function upgradeEffects(u) {
   const lv = k => Math.min(UPGRADE_MAX, Math.max(0, Math.round(+(u?.[k]) || 0)));
   const a = lv('armour'), m = lv('missiles'), f = lv('flares');
-  return { armour: a, missiles: m, flares: f, hit: 1 - 0.12 * a, ammo: 60 + 10 * m, extra: m, reload: 1 - 0.08 * m, flareCount: 3 + f };
+  return { armour: a, missiles: m, flares: f, hit: 1 - 0.1 * a, ammo: 60 + 10 * m, extra: m, reload: RELOAD[m], flareCount: 3 + f };
 }
 
 // A convoy for free flight: what it is made of, in the order they sail (the escort leads).

@@ -53,15 +53,21 @@ export function install() {
     note(combat.weapon === 'special' ? `${combat.special.name} selected` : 'Missile selected');
     if (combat.weapon === 'special' && combat.specialAmmo > 0) say('bSpecial', { pri: 3, every: 25, ttl: 2 });
   };
+  // (the hangar sells the special weapons: one that has not been bought cannot be swapped to. No hangar: all three.)
+  const owned = id => game.progress?.owns?.('weapon', id) !== false;
   controls.on.swap = () => {
     if (!flying()) return;
-    select(ids[(ids.indexOf(combat.special.id) + 1) % ids.length]);
+    let next = ids.indexOf(combat.special.id);
+    for (let i = 0; i < ids.length; i++) { next = (next + 1) % ids.length; if (owned(ids[next])) break; }
+    if (ids[next] === combat.special.id) { use('special'); note(`${combat.special.name} is the only special bought`); return; }
+    select(ids[next]);
     use('special');
     play('switch');
     note(`${combat.special.name}: ${combat.special.hint}`);            // (short: the notice is one line, and a phone held upright is narrow)
   };
   controls.on.pick = n => {
     if (!flying() || !ids[n]) return;
+    if (!owned(ids[n])) { note(`${SPECIALS[ids[n]].name}: not bought yet`); return; }
     select(ids[n]); use('special');
     play('switch');
     note(`${combat.special.name} selected`);

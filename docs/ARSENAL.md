@@ -20,6 +20,8 @@ The jet carries the standard missile and one special weapon. One fire control fi
 Controls: **switch** between missile and special: the button above Brake, D-pad right, or R. **Change** the special
 carried: Swap, D-pad left, Z, or 1 to 3. Fire is the Missile button, Circle or F as before.
 In code: `game.controls.on.weapon`, `.swap`, `.pick(n)`; `controls.bind(element, name)` wires a button to one.
+Swap and the number keys keep to the specials the hangar says are bought (`game.progress.owns('weapon', id)`;
+with no hangar, all three).
 
 ## Kinds of enemy
 
@@ -30,7 +32,9 @@ weapon-data.js). The pool holds 16 jets. Each kind flies its own way:
 - **Heavy**: holds the line it arrived on (`e.cx`, `e.cz`: set these to steer it yourself, as round 1). Or give it
   somewhere to go: `combat.spawn(n, { kind: 'heavy', goal: { x, z } })` (world metres). It flies there, and within
   450 m it leaves the fight and the news `'through'` goes out with the enemy object (then the jets left). Only a
-  heavy spawned with `goal` is ever removed this way. Its tail gun fires short bursts of tracer at a jet within
+  heavy spawned with `goal` is ever removed this way. `holdCourse: true` stops one that is steered by hand from
+  being turned back toward the player when it is 15 km off. `combat.remove(e)` takes any enemy or ship out of the
+  fight with no kill and no news. Its tail gun fires short bursts of tracer at a jet within
   950 m behind it (`TAIL` in weapon-data.js): come at it from the side or from above.
 - **Drone**: a swarm splits in two and comes round both sides of the player (`split`, 1,400 m), closing in from
   1,500 m.
@@ -86,8 +90,9 @@ then the usual `'hit'` (and `'down'`).
 ## Upgrades
 
 On `'begin'` the arsenal reads `game.progress?.upgrades` and calls `combat.setUpgrades(u)`. Levels 0 to 3
-(`upgradeEffects` in weapon-data.js): **armour** 12% less damage a level from every hit; **missiles** 10 more
-standard missiles, one more press of each special and 8% quicker reloads a level; **flares** one more a level.
+(`upgradeEffects` in weapon-data.js): **armour** 10% less damage a level from every hit; **missiles** 10 more
+standard missiles and one more press of each special a level, reloads 8 / 15 / 22% quicker; **flares** one more a
+level. These are the numbers the hangar's upgrade screen states (`FIGHT` in its upgrades.js): keep them in step.
 `combat.up` (or `game.arsenal.upgrades`) says what is in force. `reset()` keeps them; `setUpgrades(null)` clears.
 
 ## Difficulty

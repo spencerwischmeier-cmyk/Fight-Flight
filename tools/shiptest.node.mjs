@@ -67,7 +67,7 @@ function fight(level = 'normal') {
   check('a skim costs nothing, a hard hit armour, a dive the jet', crashDamage(0) === 0 && crashDamage(CRASH.skim - 1) === 0 && crashDamage(CRASH.skim) > 0 && crashDamage(60) > crashDamage(40) && crashDamage(60) < 100 && crashDamage(CRASH.fatal) === 100, `${crashDamage(30)} / ${crashDamage(60)} / ${crashDamage(85)} at 30 / 60 / 85 m/s`);
   const u0 = upgradeEffects(null), u3 = upgradeEffects({ engine: 3, agility: 3, armour: 3, missiles: 3, flares: 3 }), odd = upgradeEffects({ armour: 9, missiles: -2, flares: 'x' });
   check('no upgrades changes nothing', u0.hit === 1 && u0.ammo === 60 && u0.reload === 1 && u0.flareCount === 3 && u0.extra === 0);
-  check('full upgrades: less damage, more missiles, quicker reload, more flares', u3.hit < 0.7 && u3.hit > 0.5 && u3.ammo === 90 && u3.reload < 0.8 && u3.flareCount === 6, JSON.stringify(u3));
+  check('full upgrades: less damage, more missiles, quicker reload, more flares', Math.abs(u3.hit - 0.7) < 1e-9 && u3.ammo === 90 && u3.reload === 0.78 && u3.flareCount === 6 && upgradeEffects({ missiles: 1 }).reload === 0.92, JSON.stringify(u3));
   check('odd upgrade levels are held to 0..3', odd.armour === 3 && odd.missiles === 0 && odd.flares === 0);
 }
 
@@ -241,9 +241,9 @@ function fight(level = 'normal') {
   c.setUpgrades({ engine: 2, agility: 1, armour: 3, missiles: 2, flares: 1 });
   check('upgrades: more missiles, special rounds and flares', c.player.ammo === 80 && c.player.flares === 4 && c.rounds.quartet === 24 && c.rounds.sunlance === 8 && c.rounds.cinder === 48, `${c.player.ammo} missiles, ${c.player.flares} flares, ${JSON.stringify(c.rounds)}`);
   c._hitPlayer();
-  check('armour upgrade: a hit costs less', c.player.damage === Math.round(HIT * 0.64), `${c.player.damage} instead of ${HIT}`);
+  check('armour upgrade: a hit costs less', c.player.damage === Math.round(HIT * 0.7), `${c.player.damage} instead of ${HIT}`);
   F.step(0.1); c.fireMissile();
-  check('missile upgrade: quicker reload', Math.abs(c.player.rails[0] - F.now + dt - MSL.reload * 0.84) < 0.05 || Math.abs(c.player.rails[0] - (F.now - dt) - MSL.reload * 0.84) < 0.05, `${(c.player.rails[0] - F.now).toFixed(2)} s left of ${MSL.reload}`);
+  check('missile upgrade: quicker reload', Math.abs(c.player.rails[0] - F.now + dt - MSL.reload * 0.85) < 0.05 || Math.abs(c.player.rails[0] - (F.now - dt) - MSL.reload * 0.85) < 0.05, `${(c.player.rails[0] - F.now).toFixed(2)} s left of ${MSL.reload}`);
   c.reset();
   check('upgrades last through a reset (a restart keeps them)', c.player.ammo === 80 && c.player.flares === 4);
   c.setUpgrades(null);
@@ -262,6 +262,14 @@ function fight(level = 'normal') {
   check("a heavy with a goal reaches it and sends 'through' with itself", !!through && through.news[1] === h && !h.alive && h.kind === 'heavy', through ? `after ${through.t.toFixed(0)} s` : 'never');
   check('a heavy with no goal flies on as before', free.alive && F.count('through') === 1);
   check("being through is not a kill", F.count('kill') === 0 && c.player.kills === 0);
+  // a mission can take one out of the fight itself, and can stop one ever coming round
+  c.target = free; const n = F.news.length;
+  check('remove() takes an enemy out with no kill and no news', c.remove(free) === true && !free.alive && c.target === null && F.news.length === n && c.remove(free) === false && c.player.kills === 0);
+  const [held] = c.spawn(1, { kind: 'heavy', holdCourse: true, distance: 15500, bearing: 180 }), [loose] = c.spawn(1, { kind: 'heavy', distance: 15500, bearing: 180 });
+  const line = { x: held.cx, z: held.cz };
+  held.cx = loose.cx = -held.cx; held.cz = loose.cz = -held.cz;          // both sent directly away from the player
+  F.step(3);
+  check('a heavy told to hold its course is not turned back toward the player', held.cx === -line.x && held.cz === -line.z && (loose.cx !== -line.x || loose.cz !== -line.z));
 }
 {
   const F = fight(), c = F.combat, f = F.flight;

@@ -118,7 +118,13 @@ combat._kill(fleet[0]);
 check('a sunk ship is news too', killed.how === 'ship' && killed.e === fleet[0]);
 game.progress = { upgrades: { engine: 1, agility: 1, armour: 2, missiles: 1, flares: 3 } };
 combat.reset(); emit('begin', {});
-check('upgrades from the hangar are applied as flying starts', combat.player.ammo === 70 && combat.player.flares === 6 && Math.abs(A.upgrades.hit - 0.76) < 1e-9 && combat.rounds.cinder === 42, `${combat.player.ammo} missiles, ${combat.player.flares} flares, ${combat.rounds.cinder} rockets`);
+check('upgrades from the hangar are applied as flying starts', combat.player.ammo === 70 && combat.player.flares === 6 && Math.abs(A.upgrades.hit - 0.8) < 1e-9 && combat.rounds.cinder === 42, `${combat.player.ammo} missiles, ${combat.player.flares} flares, ${combat.rounds.cinder} rockets`);
+// the hangar sells the specials: Swap and the number keys keep to the ones that are owned
+game.progress.owns = (what, id) => what === 'weapon' && id !== 'sunlance';
+A.select('quartet'); step(); pressed.swap(); step();
+const skipped = A.current.id;
+game.controls.on.pick(1); step();
+check('Swap and the number keys skip a special that has not been bought', skipped === 'cinder' && A.current.id === 'cinder' && toasts.at(-1) === 'Sunlance: not bought yet', `${skipped}, ${A.current.id}, "${toasts.at(-1)}"`);
 game.progress = null; combat.reset(); emit('begin', {});
 check('no hangar, no upgrades', combat.player.ammo === 60 && combat.player.flares === 3 && combat.rounds.cinder === 36);
 emit('special', 'cinder', 6); emit('special', 'sunlance', 1); emit('empty', 'cinder'); emit('crash', 50, 'sea'); emit('wave', 4); emit('ships', 3);
