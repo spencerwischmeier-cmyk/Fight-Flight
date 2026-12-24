@@ -1,0 +1,105 @@
+// Runs src/arsenal.js (the part of the arsenal the player touches) in plain Node against a stand-in page: no
+// browser, so it is quick, and it catches a slip in the buttons, readout, news or flat-display marks before the
+// slow Chrome test does. usage: node tools/weaponuitest.node.mjs
+import * as THREE from 'three';
+import { Flight } from '../src/flight.js';
+import { Combat } from '../src/combat.js';
+import { game, on, emit } from '../src/game.js';
+
+let fails = 0;
+const still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false };
+const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, extra); };
+
+// ---- a page with just enough in it
+function element(id = '') {
+  const el = {
+    id, hidden: true, textContent: '', dataset: {}, attrs: {}, kids: [], heard: {}, classes: new Set(),
+    style: { vars: {}, setProperty(k, v) { this.vars[k] = v; } },
+    setAttribute(k, v) { this.attrs[k] = String(v); }, getAttribute(k) { return this.attrs[k]; },
+    addEventListener(type, fn) { this.heard[type] = fn; },
+    querySelector(sel) { return this.kids.find(k => k.tag === sel) ?? element(); },
+    querySelectorAll() { return this.buttons ?? []; },
+    get firstChild() { return this.kids[0]; }, get lastChild() { return this.kids[this.kids.length - 1]; },
+    set innerHTML(html) { this.kids = [...html.matchAll(/<(\w+)/g)].map(m => Object.assign(element(), { tag: m[1] })); },
+  };
+  el.classList = { toggle: (c, v) => { v ? el.classes.add(c) : el.classes.delete(c); }, contains: c => el.classes.has(c) };
+  return el;
+}
+const page = {};
+for (const id of ['special', 'swap', 'missile', 's-sp', 'row-level']) page[id] = element(id);
+page['row-level'].buttons = ['easy', 'normal', 'hard'].map(l => Object.assign(element(), { dataset: { level: l } }));
+globalThis.document = { getElementById: id => page[id], body: element('body') };
+
+// ---- a game with just enough in it
+const flight = new Flight({ pitch: 0 });
+const combat = new Combat({ jet: { far: {}, paint: { map: null, orm: null }, scene: new THREE.Scene() }, world: { noise: null, cloudAt: () => 0, cloudBetween: () => 0 }, flight });
+combat.setEnabled(false);
+combat.onEvent = (name, a, b) => emit(name, a, b);
+const saved = new Map([['level', 'hard'], ['special', 'cinder']]), toasts = [], pressed = {};
+combat.onToast = t => toasts.push(t);
+let time = 0, started = false;
+Object.assign(game, {
+  combat, flight, toasts, params: new URLSearchParams(''),
+  controls: { on: {}, pad: false, bind(el, name) { pressed[el.id] = () => this.on[name]?.(); } },
+  store: { get: (k, d) => saved.get(k) ?? d, set: (k, v) => saved.set(k, v) },
+  sound: { click() {}, beep() {} }, toast: t => toasts.push(t),
+});
+Object.defineProperties(game, { started: { get: () => started }, paused: { get: () => false }, time: { get: () => time } });
+const news = [];
+on('weapon:change', w => news.push(['weapon', w.id, w.selected, w.ammo]));
+on('level:change', l => news.push(['level', l]));
+
+const { install } = await import('../src/arsenal.js');
+install(game);
+const A = game.arsenal, row = page['row-level'].buttons, pressedLevel = () => row.filter(b => b.attrs['aria-pressed'] === 'true').map(b => b.dataset.level).join();
+check('the arsenal is published', A && A.weapons.length === 3 && A.weapons.cinder.name === 'Cinder' && A.kinds.includes('heavy') && A.kinds.ace.armour === 160 && typeof A.select === 'function' && typeof A.setLevel === 'function');
+check('it starts as the player left it', A.current.id === 'cinder' && A.level === 'hard' && combat.level.id === 'hard' && pressedLevel() === 'hard', `${A.current.id}, ${A.level}`);
+check('the buttons, the readout line and the difficulty row are shown', !page.special.hidden && !page.swap.hidden && !page['s-sp'].hidden && !page['row-level'].hidden);
+check('the readout names the weapon and its rounds', page['s-sp'].kids[0].textContent === 'Cinder' && page['s-sp'].kids[1].textContent === 36 && page.special.kids[1].textContent === 36);
+
+row[1].heard.click();
+check('the Normal button sets Normal, says so and saves it', A.level === 'normal' && combat.level.id === 'normal' && pressedLevel() === 'normal' && saved.get('level') === 'normal' && news.at(-1).join() === 'level,normal', JSON.stringify(news.at(-1)));
+check('an unknown level is refused', A.setLevel('silly') === false && A.level === 'normal');
+
+pressed.special();
+check('the switch does nothing on the title screen', combat.weapon === 'standard');
+started = true; combat.reset(); emit('begin', {});
+const step = (secs = 1 / 60) => { for (let i = 0; i < Math.round(secs * 60); i++) { flight.update(1 / 60, still); combat.update(1 / 60, still, time); time += 1 / 60; emit('tick', 1 / 60, still, time); } };
+step();
+news.length = 0;
+pressed.special(); step();
+check('while flying it selects the special weapon', combat.weapon === 'special' && A.selected === 'special' && page.missile.textContent === 'Cinder' && document.body.classList.contains('sp-on') && page.special.attrs['aria-pressed'] === 'true' && news.at(-1).join() === 'weapon,cinder,special,36', JSON.stringify(news));
+check('and says so', toasts.at(-1) === 'Cinder selected', toasts.at(-1));
+pressed.swap(); step();
+check('Swap carries the next one and remembers it', A.current.id === 'quartet' && saved.get('special') === 'quartet' && page['s-sp'].kids[0].textContent === 'Quartet' && page.missile.dataset.sp === 'wait', page.missile.dataset.sp);
+step(1.2);
+check('ready a moment later', page.missile.dataset.sp === 'ready' && page['s-sp'].kids[2].style.vars['--f'] === 1);
+game.controls.on.pick(1); step();
+check('picking by number', A.current.id === 'sunlance' && A.ammo === 6);
+check('select() by name, for the hangar', A.select('cinder') === true && A.current.id === 'cinder' && A.select('nonsense') === false);
+step(1.2);
+news.length = 0;
+combat.fireMissile(); step(0.6);
+check('firing uses rounds, and the others are told', A.ammo === 30 && page.special.kids[1].textContent === 30 && news.some(n => n.join() === 'weapon,cinder,special,30'), JSON.stringify(news.slice(-2)));
+combat.rounds.cinder = 6; step(3.5); combat.fireMissile(); step(1);
+check('out of rounds: back to the missile by itself', combat.weapon === 'standard' && page.missile.textContent === 'Missile' && !document.body.classList.contains('sp-on') && toasts.at(-1) === 'Cinder empty', toasts.at(-1));
+
+// the marks on the flat display: draw with every kind in view, each weapon selected, and count what was drawn
+const drawn = { text: [], rects: 0, arcs: 0, paths: 0 };
+const g = new Proxy({}, { get: (t, k) => k in t ? t[k] : (...a) => { if (k === 'fillText') drawn.text.push(a[0]); if (k === 'rect') drawn.rects++; if (k === 'arc') drawn.arcs++; if (k === 'closePath') drawn.paths++; }, set: (t, k, v) => { t[k] = v; return true; } });
+const hud = { g, w: 844, h: 390, _project: () => ({ x: 400, y: 200, on: true }) };
+const kinds = ['fighter', 'ace', 'heavy', 'drone', 'drone'].map((kind, i) => { const e = combat.spawn(1, { kind, hold: 999 })[0]; e.on = true; e.sx = 100 + i * 60; e.sy = 150; return e; });
+kinds[2].hp = 100; combat.target = kinds[4];
+kinds[4].pos.copy(flight.pos).addScaledVector(flight.forward, 900);          // (inside rocket reach)
+for (const id of ['quartet', 'sunlance', 'cinder']) { A.select(id); A.use('special'); kinds[0].spLock = 1; kinds[1].spLock = 0.5; emit('hud', hud, {}, time); }
+check('enemy kinds are labelled (one drone, not the swarm)', ['ACE', 'HEAVY', 'DRONE'].every(t => drawn.text.filter(x => x === t).length === 3), drawn.text.join(' '));
+check('the salvo draws a box on a locked jet and a ring on one being locked', drawn.rects === 1 && drawn.arcs === 1);
+check('rockets get their aiming mark', drawn.paths === 1);
+
+combat._hitPlayer(); combat._hitPlayer(); combat._hitPlayer();
+let downs = 0; on('down', () => downs++);
+combat.player.dead = false; combat.player.damage = 90; combat._hitPlayer();
+check('"down" reaches the notice board', downs === 1);
+emit('end');
+console.log(fails ? `${fails} FAILED` : 'all passed');
+process.exit(fails ? 1 : 0);
