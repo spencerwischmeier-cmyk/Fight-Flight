@@ -122,7 +122,8 @@ S.fire('pointermove', { pointerId: 1, clientX: sx + 55, clientY: sy });
 ui.boost.fire('pointerdown', { pointerId: 2 });
 let h0 = flight.heading; v0 = flight.speed;
 run(1.8);
-check('touch: the thumb stick pushed right turns the jet right', state.x > 0.5 && flight.heading < h0 - 0.05, `stick ${state.x.toFixed(2)}, heading ${h0.toFixed(2)} -> ${flight.heading.toFixed(2)}`);
+// (the heading is compared the short way round: the turn may carry it through south, where the number wraps)
+check('touch: the thumb stick pushed right turns the jet right', state.x > 0.5 && Math.atan2(Math.sin(h0 - flight.heading), Math.cos(h0 - flight.heading)) > 0.05, `stick ${state.x.toFixed(2)}, heading ${h0.toFixed(2)} -> ${flight.heading.toFixed(2)}`);
 check('touch: Boost held with the other thumb speeds up', state.boost === 1 && flight.speed > v0 + 20, `${Math.round(v0)} -> ${Math.round(flight.speed)} m/s`);
 ui.boost.fire('pointerup', { pointerId: 2 }); S.fire('pointerup', { pointerId: 1, clientX: sx + 55, clientY: sy });
 run(0.3);

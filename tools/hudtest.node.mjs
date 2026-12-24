@@ -84,5 +84,54 @@ check('...the one off to the left is at the left edge, the one behind is clear o
 hud.marks = null; hud.goal = false; draw();
 check('no marks, no words left over', words().length === 0, words().join(' '));
 
+// ---- the flight display: a pitch ladder about the horizon, and a marker on where the jet is really going
+{
+  const DEG = Math.PI / 180;
+  const numbers = () => words().filter(w => /^\d+$/.test(w));
+  fight.enemies = []; hud.view = 'chase'; flight.pitch = 0; flight.path = flight.forward.clone();
+  draw();
+  const chase = hud.rungs;
+  check('chase view: the horizon and one rung either side of it, no numbers', chase === 3 && numbers().length === 0 && hud.fpm === false, `${chase} rungs, words: ${words().join(' ')}`);
+  log.length = 0; hud.draw(fight, camera, flight, 1, true);
+  check('from the pilot\'s seat: the full ladder, a rung every five degrees with its number at each end', hud.rungs === 5 && numbers().filter(w => w === '5').length === 4 && numbers().filter(w => w === '10').length === 4, `${hud.rungs} rungs, numbers: ${numbers().join(' ')}`);
+  flight.pitch = 30 * DEG; log.length = 0; hud.draw(fight, camera, flight, 1, true);
+  check('...and it follows the nose: 30 degrees up shows the rungs round 30', numbers().includes('30') && !numbers().includes('5'), numbers().join(' '));
+  flight.pitch = 0;
+  hud.view = 'orbit'; draw();
+  check('the circling view has no ladder', hud.rungs === 0);
+  hud.view = 'chase'; hud.ladder = false; draw();
+  check('and it can be turned off', hud.rungs === 0 && hud.fpm === false);
+  hud.ladder = true;
+  // the horizon line is level and through the middle when the camera looks level along the heading; rolled when the camera is
+  draw();
+  const moves = log.filter(c => c[0] === 'translate').map(c => [Math.round(c[1]), Math.round(c[2])]), turns = log.filter(c => c[0] === 'rotate').map(c => +c[1].toFixed(3));
+  check('looking level, the horizon line is across the middle of the screen and flat', moves.some(m => m[0] === W / 2 && m[1] === H / 2) && turns.every(t => Math.abs(t) < 0.001), JSON.stringify(moves));
+  camera.up.set(Math.sin(0.4), Math.cos(0.4), 0); camera.lookAt(0, 2000, -1000); camera.updateMatrixWorld(true);
+  draw();
+  const rolled = log.filter(c => c[0] === 'rotate').map(c => +c[1].toFixed(2));
+  check('roll the camera and the ladder stays with the world', rolled.length >= 3 && rolled.every(t => Math.abs(Math.abs(t) - 0.4) < 0.02), JSON.stringify(rolled));
+  camera.up.set(0, 1, 0); camera.lookAt(0, 2000, -1000); camera.updateMatrixWorld(true);
+  // the flight-path marker
+  flight.path = new THREE.Vector3(0, -Math.sin(6 * DEG), -Math.cos(6 * DEG)); draw();
+  const shown = hud.fpm;
+  flight.path = new THREE.Vector3(0, -Math.sin(0.1 * DEG), -Math.cos(0.1 * DEG)); draw();
+  check('the flight-path marker slides out from under the nose marker in a hard pull, and is put away flying straight', shown === true && hud.fpm === false);
+  flight.path = flight.forward.clone();
+}
+// ---- ground sites: a far one is not boxed unless it is the target; each kind has its own mark on the radar
+{
+  const far = jet(0, 100, -12000, { site: true, ship: true, kind: 'gun' }), near = jet(600, 100, -5000, { site: true, ship: true, kind: 'radar' });
+  fight.enemies = [far, near]; fight.target = null; hud.goal = true; draw();
+  const plain = far.on, nearOn = near.on, arrows = hud.arrows;
+  fight.target = far; draw();
+  check('a ground site more than 9 km off gets no box until it is the chosen target', plain === false && nearOn === true && arrows === 0 && far.on === true, `far ${plain} -> ${far.on}, near ${nearOn}`);
+  fight.target = null; hud.goal = false;
+  // (the radar's blips are the last things drawn: the last few shapes of a frame with one site are that site's mark)
+  const shapes = kind => { fight.enemies = [jet(900, 100, -900, { site: true, ship: true, kind })]; draw(); return log.filter(c => ['rect', 'arc', 'moveTo', 'lineTo'].includes(c[0])).slice(-6).map(c => c[0] + ':' + c.slice(1, 5).map(n => (typeof n === 'number' ? n.toFixed(1) : n)).join(',')).join(' '); };
+  const marks = ['gun', 'missile', 'radar', 'fuel', 'sam'].map(shapes);
+  check('radar: a gun, a missile battery, a radar and a fuel store each have their own mark (anything else is the plain cross)', new Set(marks.slice(0, 4)).size === 4 && marks[4] === marks[0], '');
+  fight.enemies = [];
+}
+
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);
