@@ -312,6 +312,7 @@ function knock(name, a, b) {
 // the head-up glass the flight display is drawn on, or, in a cockpit with no glass, a gunsight ring across the view
 function seatToHud() {
   hud.pane = jet.cockpit?.pane ?? null; hud.paneAt = jet.cockpit?.group?.position ?? null; hud.sight = !!jet.cockpit?.sight;
+  hud.paneEye = jet.eye ?? null;      // (the flight display is fitted to the plate as this eye sees it: src/hud.js fit())
 }
 // (for the checks and for a look by hand: put up any cockpit of the docs/AIRCRAFT.md kind, or null for the first
 // jet's; called with nothing, the aircraft's own goes back)
@@ -394,8 +395,12 @@ const filmWanted = () => !STILL && TAKEOFF !== '0' && (TAKEOFF === '1' || (takeo
 function setTakeoff(v) { takeoffOn = v; store.set('takeoff', v ? '1' : '0'); pressed('takeoff', x => (x === '1') === v); }
 // As a flight begins: the aircraft goes to the runway and the film's camera takes over. With no airfield, no
 // wheels or any error it simply does not start, and the flight begins as it always has.
+let endedAt = -1e9;                                              // when the last flight was cleared away (end())
 function startFilm() {
   if (!filmWanted()) return;
+  // (only as a flight first begins: the pause menu's Restart ends the flight and begins it again in one breath,
+  // and the same take-off a second time is only a wait)
+  if (performance.now() - endedAt < 300) return;
   try {
     const S = game.scenery, wheels = jet.model?.anchors?.gear;
     if (!S?.base || !wheels?.length) return;
@@ -417,7 +422,8 @@ film.onEnd = () => {
   document.body.classList.remove('film');
   ui.film.hidden = true;
 };
-const skipFilm = () => { if (film.on) film.skip(); };
+film.onGear = () => { sound.play?.('gearUp'); };                 // the legs start up: their whine, and two thumps as they come home
+const skipFilm = e => { if (film.on && !e?.repeat) film.skip(); };      // (a key held down since before the film is not a press)
 
 let last = 0, hudClock = 0, pauseDraws = 0;      // pauseDraws: frames still to draw while paused (see tick)
 let photo = null;                                // photo mode (src/photo.js): the game frozen, the camera the player's own
@@ -578,6 +584,7 @@ function end() {
   if (!started) return;
   photo?.leave(true);
   film.finish('skip');
+  endedAt = performance.now();
   started = false; paused = false; mode = 'free';
   ui.menu.hidden = true; ui.help.hidden = true;
   hud.goal = false; hud.terrain = false; hud.marks = null;
@@ -723,7 +730,7 @@ async function boot() {
   for (const b of document.querySelectorAll('[data-rumble]')) b.addEventListener('click', () => setRumble(b.dataset.rumble === '1'));
   for (const b of document.querySelectorAll('[data-takeoff]')) b.addEventListener('click', () => { setTakeoff(b.dataset.takeoff === '1'); sound.click(); });
   setTakeoff(takeoffOn);
-  // any tap, press or key ends the take-off film (the tap that began the flight is too early to count: see skip())
+  // any tap, press or key ends the take-off film, from its first frame (the tap that began the flight went down before the film was on)
   window.addEventListener('pointerdown', skipFilm, true);
   window.addEventListener('keydown', skipFilm, true);
   for (const b of document.querySelectorAll('[data-comfort]')) b.addEventListener('click', () => setComfort(b.dataset.comfort));

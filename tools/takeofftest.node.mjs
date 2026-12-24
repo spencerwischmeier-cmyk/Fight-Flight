@@ -56,7 +56,11 @@ for (const a of AIRFRAMES) {
     if (o.speed < lastV - 1e-9) vBack++;
     if (o.up < lastH - 1e-6) hBack++;
     lastV = o.speed; lastH = o.up;
-    if (gears[gears.length - 1] !== o.gear) gears.push(o.gear);
+    // (round 8: the legs go evenly, `gear` from 1 to 0 over FILM.gearTime; gears: [first, last, times it rose, biggest step, frames part way])
+    if (!gears.length) gears.push(o.gear, o.gear, 0, 0, 0);
+    if (o.gear > gears[1] + 1e-9) gears[2]++;
+    gears[3] = Math.max(gears[3], gears[1] - o.gear); gears[1] = o.gear; if (o.gear > 1e-6 && o.gear < 1 - 1e-6) gears[4]++;
+    if (time < P.gearUp - 1e-9 && o.gear !== 1) gears[2]++;
     if (!vAtLift && time >= P.lift) vAtLift = o.speed;
     top = Math.max(top, o.pitch);
   }
@@ -64,32 +68,48 @@ for (const a of AIRFRAMES) {
   check(`${t} the main wheels stay on it until it flies`, lowOff === 0, `${lowOff} frames`);
   check(`${t} no wheel ever under the runway`, wheelsUnder === 0, `${wheelsUnder} frames`);
   check(`${t} speed only rises, height only rises`, vBack === 0 && hBack === 0, `${vBack} ${hBack}`);
-  check(`${t} the legs are down, then up, once`, gears.join() === '1,0', gears.join());
+  check(`${t} the legs are down, then go up evenly, once`, gears[0] === 1 && gears[1] < 1e-6 && gears[2] === 0 && gears[3] < 1.5 * dt / FILM.gearTime && Math.abs(gears[4] * dt - FILM.gearTime) < 0.05, gears.map(v => +v.toFixed(4)).join());
   check(`${t} it leaves the ground near its stall speed`, vAtLift > 0.9 * fl.stallSpeed && vAtLift < 1.25 * fl.stallSpeed, `${vAtLift.toFixed(0)} against ${fl.stallSpeed.toFixed(0)} m/s`);
   check(`${t} the film is about nine seconds`, P.end > 6.5 && P.end < 12.5, `${P.end.toFixed(1)} s`);
   check(`${t} it is off well before the runway ends and climbing at the end`, P.at(P.lift, o).along < 1000 - FILM.inset - 150 && P.at(P.end, o).up > 12 && o.climb > 8 * DEG && top < 20 * DEG, `${P.at(P.lift, o).along.toFixed(0)} m, ${P.at(P.end, o).up.toFixed(0)} m up`);
-  check(`${t} the legs have their second and a half to go`, P.end - P.gearUp >= 1.5);
+  check(`${t} the legs have their two and a half seconds to go, and the film ends as they are home`, Math.abs(P.end - P.gearUp - FILM.gearTime) < 1e-6 && FILM.gearTime >= 2.4 && FILM.gearTime <= 2.6, `${(P.end - P.gearUp).toFixed(2)} s`);
 
   // ---- the film on a real flight: afterwards it is the flight that would have begun without it
   const A = mk(), B = mk();
   for (let i = 0; i < 90; i++) { A.update(dt, { ...still, x: 0.3, y: 0.2 }); B.update(dt, { ...still, x: 0.3, y: 0.2 }); }
   const film = new Takeoff(), cam = new THREE.PerspectiveCamera(60, 844 / 390, 0.5, 60000);
-  let cuts = 0, ended = '', camLow = 0, camOff = 0, seen = [], frames = 0, moved = false;
-  film.onCut = () => { cuts++; }; film.onEnd = why => { ended = why; };
+  let cuts = 0, ended = '', camLow = 0, camOff = 0, seen = [], frames = 0, moved = false, gearCalls = 0;
+  film.onCut = () => { cuts++; }; film.onEnd = why => { ended = why; }; film.onGear = () => { gearCalls++; };
   check(`${t} the film starts`, film.start({ flight: B, base, heightAt: seaSide, wheels: W, size: m.size }) === true && film.on);
   const dir = new THREE.Vector3(), fwd = new THREE.Vector3();
   while (film.on && frames < 2000) {
     film.step(dt); frames++;
     if (!film.on) break;
     if (B.pos.distanceTo(A.pos) > 1000) moved = true;
-    if (seen[seen.length - 1] !== B.gear) seen.push(B.gear);
+    if (!seen.length) seen.push(B.gear, B.gear, 0);
+    if (B.gear > seen[1] + 1e-9) seen[2]++;
+    seen[1] = B.gear;
     film.look(cam, 844 / 390);
     if (cam.position.y < P.ground + 0.5) camLow++;
     cam.getWorldDirection(fwd); dir.copy(B.pos).sub(cam.position).normalize();
     if (fwd.dot(dir) < 0.97) camOff++;
   }
   check(`${t} it plays out by itself, in three shots, the aircraft on the runway`, ended === 'end' && cuts === 3 && moved && Math.abs(frames * dt - P.end) < 0.1, `${ended} ${cuts} ${frames}`);
-  check(`${t} the flight's legs: down through the film, up before it ends, up after`, seen.join() === '1,0' && B.gear === 0, seen.join());
+  check(`${t} the flight's legs: down through the film, up before it ends, up after`, seen[0] === 1 && seen[1] < 0.02 && seen[2] === 0 && B.gear === 0 && gearCalls === 1, `${seen.join()} calls ${gearCalls}`);
+  { // (round 8) upright, the tracking shot stands far enough off that the aircraft is whole, nose to tail; held sideways it stands where it did
+    const up = new Takeoff(), E = mk(), tall = new THREE.PerspectiveCamera(60, 390 / 844, 0.5, 60000), wide = new THREE.PerspectiveCamera(60, 844 / 390, 0.5, 60000), q = new THREE.Vector3();
+    up.start({ flight: E, base, heightAt: seaSide, wheels: W, size: m.size });
+    let cutOff = 0, shots = 0, n = 0, offTall = 0, offWide = 0;
+    while (up.on && n++ < 2000) {
+      up.step(dt); if (!up.on) break;
+      up.look(wide, 844 / 390); const dw = Math.hypot(wide.position.x - E.pos.x, wide.position.z - E.pos.z);
+      up.look(tall, 390 / 844); tall.updateMatrixWorld(); tall.matrixWorldInverse.copy(tall.matrixWorld).invert();
+      if (up.shot !== 1) continue;
+      shots++; offTall = Math.max(offTall, Math.hypot(tall.position.x - E.pos.x, tall.position.z - E.pos.z)); offWide = Math.max(offWide, dw);
+      for (const k of [-0.5, 0.5]) { q.copy(E.pos).addScaledVector(E.forward, k * m.size.length).project(tall); if (Math.abs(q.x) > 1 || Math.abs(q.y) > 1 || q.z > 1) cutOff++; }
+    }
+    check(`${t} upright, the tracking shot holds the whole aircraft (and stands at least as far off as held sideways)`, shots > 20 && cutOff === 0 && offTall >= offWide - 0.01, `${cutOff} of ${shots} frames cut, ${offTall.toFixed(0)} m off against ${offWide.toFixed(0)}`);
+  }
   check(`${t} the camera stays above the ground with the aircraft in the middle of the picture`, camLow === 0 && camOff === 0, `${camLow} ${camOff}`);
   const diff = same(keep(A), keep(B));
   check(`${t} the flight is put back exactly as it was`, diff === '', diff);
@@ -98,9 +118,14 @@ for (const a of AIRFRAMES) {
   // ---- a skip: not in the first moments (the tap that began the flight), then at once, and the flight is as it was
   const C = mk(), before = keep(C), f2 = new Takeoff();
   f2.start({ flight: C, base, heightAt: seaSide, wheels: W, size: m.size });
+  // (round 8: a press skips from the very first frame, and before it; each time the flight is as it was)
+  f2.skip();
+  const before0 = !f2.on && same(before, keep(C)) === '' && C.gear === 0;
+  f2.start({ flight: C, base, heightAt: seaSide, wheels: W, size: m.size });
   f2.step(dt); f2.skip();
-  const early = f2.on;
-  for (let i = 0; i < 120; i++) f2.step(dt);
+  const early = before0 && !f2.on && same(before, keep(C)) === '' && C.gear === 0;
+  f2.start({ flight: C, base, heightAt: seaSide, wheels: W, size: m.size });
+  for (let i = 0; i < 121; i++) f2.step(dt);
   const mid = C.gear === 1 && C.pos.distanceTo(before.pos) > 1000;
   f2.skip();
   check(`${t} a skip ends it and gives the flight back with its legs up`, early && mid && !f2.on && same(before, keep(C)) === '' && C.gear === 0);
