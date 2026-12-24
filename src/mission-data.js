@@ -77,7 +77,7 @@ export const MISSIONS = [
     blurb: 'Heavy bombers are making for the island base. Stop them.',
     brief: ['m2Brief1', 'm2Brief2'],
     expect: 'Eight bombers in three waves, each with an escort. Bombers take a lot of hits: rockets and the gun work well up close.',
-    lives: 3, par: 330, ranks: { S: 12500, A: 10500, B: 8500 },
+    lives: 4, par: 330, ranks: { S: 12500, A: 10500, B: 8500 },
     goal: { island: 'Harrow', reach: 2600 },
     start: { out: 30000 },
     leaks: 4,
