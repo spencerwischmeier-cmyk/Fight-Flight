@@ -135,7 +135,7 @@ export class Ribbons {
           // fresh smoke is a solid rope; as it ages its edge frays and holes open in it, so it thins into wisps
           float old = smoothstep(0.12, 0.95, vAge);
           float soft = smoothstep(1.0, 0.15, across + (n - 0.5) * (0.7 + 0.8 * old));
-          float wisp = smoothstep(old * 0.6 - 0.08, old * 0.6 + 0.3, n2 * 0.6 + n * 0.4);
+          float wisp = smoothstep(old * 0.62 - 0.3, old * 0.62 + 0.1, n2 * 0.6 + n * 0.4);
           gl_FragColor = vec4(uSmoke * vMisc.w * (0.8 + 0.5 * n), vMisc.y * soft * wisp * (0.6 + 0.8 * n) * (1.0 - cloudInFront(vDist)));
         }`,
       transparent: true, depthWrite: false, side: THREE.DoubleSide,
