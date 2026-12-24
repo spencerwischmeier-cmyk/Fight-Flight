@@ -87,5 +87,32 @@ for (const [name, box] of [['a phone on its side (844 x 390)', { x: 510, y: 24, 
     }
   }
 }
+// ---- round 6: the showroom's fixed looks and the Record tab's "By aircraft", under the same rule
+{
+  // everything the ring can get to from one button, by any presses of the D-pad
+  const reach = (b, from) => { const seen = new Set([from]), todo = [from]; while (todo.length) { const id = todo.pop(), at = b.findIndex(q => q.id === id); for (const [dx, dy] of [UP, DOWN, LEFT, RIGHT]) { const i = nearest(b, at, dx, dy); if (i >= 0 && !seen.has(b[i].id)) { seen.add(b[i].id); todo.push(b[i].id); } } } return seen; };
+  const step = (b, from, way) => { const i = nearest(b, b.findIndex(q => q.id === from), way[0], way[1]); return i < 0 ? from : b[i].id; };
+  const names = ['nose', 'cockpit', 'tail', 'above'];
+  for (const [name, W, H, look] of [['a phone on its side (844 x 390)', 844, 390, { x: 16, y: 330 }], ['a small phone on its side (667 x 375)', 667, 375, { x: 16, y: 315 }], ['a phone held upright (390 x 844)', 390, 844, { x: 184, y: 14 }]]) {
+    // looking closer the panel is out of the page: the way back, and the four looks bottom right (index.html
+    // #hg-looks: 62 px or more each, 6 px apart; centred along the bottom on a phone held upright)
+    const tall = H > W, total = names.length * 66 + 3 * 6, x0 = tall ? (W - total) / 2 : W - 16 - total;
+    const b = [{ id: 'look', x: look.x, y: look.y, w: 190, h: 44 }, ...names.map((n, i) => ({ id: n, x: x0 + i * 72, y: H - 16 - 44, w: 66, h: 44 }))];
+    const first = step(b, 'look', tall ? DOWN : RIGHT);
+    check(`${name}, looking closer: one press from the way back is on a fixed look, and all four can be reached`, names.includes(first) && names.every(n => reach(b, 'look').has(n)), `first ${first}; ${[...reach(b, 'look')].join()}`);
+    check(`${name}, looking closer: every look leads back to the way back`, names.every(n => reach(b, n).has('look')));
+    const along = [step(b, 'nose', RIGHT), step(b, 'cockpit', RIGHT), step(b, 'tail', RIGHT)];
+    check(`${name}, looking closer: right goes along the looks in their order`, along.join() === 'cockpit,tail,above', along.join());
+  }
+  for (const [name, box] of [['a phone on its side (844 x 390)', { x: 510, y: 24, w: 306, h: 340 }], ['a small phone on its side (667 x 375)', { x: 356, y: 24, w: 283, h: 325 }], ['a phone held upright (390 x 844)', { x: 28, y: 420, w: 334, h: 396 }]]) {
+    // the Record tab: the tabs, two rows of medals, and at the bottom Back with "By aircraft" beside it
+    const { x, y, w, h } = box, tabs = ['jets', 'paint', 'upgrades', 'loadout', 'record'], half = (w - 8) / 2;
+    const b = [...tabs.map((n, i) => ({ id: `tab:${n}`, x: x + i * w / 5, y, w: w / 5, h: 44 })),
+      ...Array.from({ length: 12 }, (_, i) => ({ id: `medal${i}`, x: x + Math.floor(i / 2) * 50, y: y + 130 + (i % 2) * 50, w: 44, h: 44 })),
+      { id: 'back', x, y: y + h - 44, w: half, h: 44 }, { id: 'each', x: x + half + 8, y: y + h - 44, w: half, h: 44 }];
+    check(`${name}, the Record tab: "By aircraft" is one press along from Back, and Back one press from it`, step(b, 'back', RIGHT) === 'each' && step(b, 'each', LEFT) === 'back');
+    check(`${name}, the Record tab: both can be reached from the tabs and lead back up to them`, reach(b, 'tab:record').has('each') && reach(b, 'tab:record').has('back') && reach(b, 'each').has('tab:record'));
+  }
+}
 console.log(fails ? `${fails} checks FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);
