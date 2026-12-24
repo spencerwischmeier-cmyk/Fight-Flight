@@ -308,7 +308,7 @@ async function boot() {
   if (!params.has('nosw')) {
     const clips = Object.values(SFX).flatMap(x => x.files.map(f => `audio/sfx/${f}.mp3`))
       .concat(Object.values(VOICE).flatMap(g => g.lines.flatMap(l => l.slice(1).map(f => `audio/voice/${f}.mp3`))), [...MUSIC.title, ...MUSIC.fight].map(m => `audio/music/${m[0]}.mp3`));
-    shell.saveForOffline(['manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', ...clips]);
+    shell.saveForOffline(['manifest.json', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', ...clips]);
   }
   last = performance.now();
   requestAnimationFrame(tick);

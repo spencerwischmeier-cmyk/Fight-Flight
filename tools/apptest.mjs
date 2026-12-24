@@ -1,6 +1,7 @@
 // Checks the game as an installable app: the manifest, the icons, the saved copy, and a start with no connection.
 // It talks to the real three.js and font servers, so it needs a way out to the internet (set PROXY if the browser needs one).
-// usage: node tools/apptest.mjs
+// usage: node tools/apptest.mjs            (this folder, served from this computer)
+//        SITE=https://example.com/ node tools/apptest.mjs      (the game where it is hosted)
 import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
@@ -24,7 +25,8 @@ page.on('pageerror', err => { errors++; console.log('[pageerror]', String(err).s
 page.on('console', msg => { const t = msg.text(); if (msg.type() === 'error' && !/GPU stall/.test(t)) { errors++; console.log('[console error]', t.slice(0, 300)); } });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, extra); };
-const base = `http://localhost:${server.address().port}/`;
+const base = process.env.SITE ?? `http://localhost:${server.address().port}/`;
+console.log('checking', base);
 
 await page.goto(base, { waitUntil: 'load', timeout: 120000 });
 await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 240000 });
@@ -61,7 +63,7 @@ check('the browser finds nothing against installing it', inst.installabilityErro
 await page.reload({ waitUntil: 'load' });           // once more with the saved copy in charge
 await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 240000 });
 await page.setOfflineMode(true);
-server.close(); server.closeAllConnections?.();
+server.close(); server.closeAllConnections?.();          // (and for a hosted site, offline mode cuts it off)
 await page.reload({ waitUntil: 'load' });
 await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 240000 });
 check('starts with no connection', await page.evaluate(() => !!navigator.serviceWorker.controller));

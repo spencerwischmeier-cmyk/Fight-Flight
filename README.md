@@ -78,7 +78,7 @@ G gun, X flares, T target, C view, H display, P pause.
 | File | What it does |
 |---|---|
 | `index.html` | The page: layout, buttons, menus, instructions |
-| `manifest.webmanifest`, `sw.js`, `icons/` | The web app: its name and icons, and the saved copy for offline play |
+| `manifest.json`, `sw.js`, `icons/` | The web app: its name and icons, and the saved copy for offline play |
 | `src/main.js` | Start-up, the frame loop, readouts |
 | `src/shell.js` | Installing, full screen, keeping the screen awake |
 | `src/audio.js`, `src/sounds.js` | The sound: engine, effects, tones, radio, music; and the list of clips |
