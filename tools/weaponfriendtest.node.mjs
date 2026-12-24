@@ -144,6 +144,26 @@ function fight(model) {
   check('four minutes of free flight with a wingman: it fights, and nothing goes wrong', bad === 0 && launches >= 3 && fk >= 1 && c.player.kills === 0 && c.wave >= 1, `${launches} missiles fired, ${fk} kills, ${at} missiles sent after it, ${F.count('friend:home')} sent home, ${F.count('friend:down')} shot down, ${sent} wingmen in all, wave ${c.wave}, player hit ${c.player.damage}% lost ${c.player.losses}, furthest ${far.toFixed(0)} m`);
 }
 
+// ---------------------------------------------------------------- aces in pairs
+{
+  const F = fight(), c = F.combat;
+  F.step(0.2);
+  const [a, b, d] = c.spawn(3, { kind: 'ace', bearing: 0, distance: 2600, hold: 6 });
+  const [f1] = c.spawn(2, { kind: 'fighter', bearing: 40, distance: 5000, hold: 99 });
+  check('aces sent together are partners, two by two; fighters are not', a.mate === b && b.mate === a && d.mate === null && !f1.mate);
+  // the player locks one: its partner, dead ahead (where an ace alone holds its fire), comes in and fires
+  a.pos.copy(F.at(0, 0, 2400)); b.pos.copy(F.at(300, 0, 2400)); d.pos.copy(F.at(-9000, 0, 9000));
+  for (const e of [a, b]) { e.fwd.copy(F.flight.forward).negate(); e.vel.copy(e.fwd).multiplyScalar(e.speed); e.jinkT = 99; }
+  const cool = b.cooldown;
+  c.target = a; c.picked = true; c.lock = 0.6;
+  let covered = 0;
+  F.step(3, () => { c.target = a; c.lock = Math.max(c.lock, 0.6); c.locked = false; if (c.inbound > 0) covered++; });
+  check('with the player locking one, its partner covers it: ready twice as soon, and it fires from dead ahead', b.cooldown < cool - 5 || covered > 0, `partner's wait ${cool.toFixed(1)} s, now ${b.cooldown.toFixed(1)} s; ${c.inbound} missiles inbound`);
+  c._hitEnemy(a, 999);
+  F.step(0.5);
+  check('one shot down: the other fights on alone', !a.alive && b.alive && c.alive >= 1);
+}
+
 // ---------------------------------------------------------------- rails
 {
   const rails = [[3.4, -0.7, 0.6], [-3.4, -0.7, 0.6], [2.2, -0.7, 0.9], [-2.2, -0.7, 0.9]];

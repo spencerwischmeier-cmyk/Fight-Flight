@@ -247,7 +247,7 @@ export class Combat {
   // An enemy's place in the pool, emptied: whoever takes it next starts as a plain fighter.
   _clear(e) {
     e.alive = false; e.kind = 'fighter'; e.k = KINDS.fighter; e.size = 1; e.maxHp = 100; e.score = KINDS.fighter.score; e.spLock = 0; e.spCan = false; e.sink = 0; e.hasGoal = false; e.wreck = false; e.lead = null;
-    e.fall = 0; e.arrived = false; e.burn = 0; e.pull = 0; e.aoa = 0; e.hitT = 0; e.prey = null;
+    e.fall = 0; e.arrived = false; e.burn = 0; e.pull = 0; e.aoa = 0; e.hitT = 0; e.prey = null; e.mate = null;
     this._trailsOff(e);
   }
 
@@ -396,10 +396,14 @@ export class Combat {
     _b.y = opts.height ?? clamp(P.pos.y + rnd(700), 1500, 5200);
     _c.crossVectors(_a, UP);
     const G = this.ground;
+    let last = null;
     for (let i = 0; i < n; i++) {
       // (a place in the pool whose last jet is still falling is taken only when there is no other: its fall is cut short)
       const e = this.enemies.find(x => !x.alive && !x.ship && !(x.fall > 0)) ?? this.enemies.find(x => !x.alive && !x.ship);
       if (!e) break;
+      // aces sent together fly as pairs: the first and second are each other's partner, the third and fourth, and so on
+      e.mate = null;
+      if (k.jink > 0) { if (last) { e.mate = last; last.mate = e; last = null; } else last = e; }
       this._trailsOff(e); e.fall = 0; e.pull = 0; e.aoa = 0; e.burn = 0; e.hitT = 0;
       e.alive = true; e.state = 'attack';
       e.kind = k.id; e.k = k; e.size = k.size; e.score = k.score;
@@ -602,7 +606,7 @@ export class Combat {
     if (e.site) { this._site(e, dt); return; }
     if (e.ship) { this._ship(e, dt); return; }
     const P = this.player, toP = _a.subVectors(P.pos, e.pos), k = e.k, L = this.level;
-    let dist = toP.length(), T = P, Q = null;          // T: who it is after (the player, or a friend: Q)
+    let dist = toP.length(), T = P, Q = null, covering = false;          // T: who it is after (the player, or a friend: Q); covering: an ace whose partner the player is locking
     e.dist = dist;
     // is one of the player's missiles coming for this jet?
     let threat = null, td = 1e9;
@@ -673,8 +677,15 @@ export class Combat {
       }
       // an ace does not sit still for a lock: as one builds it breaks hard across and throws flares, which can
       // shake the lock off. Then it comes back at the player until it is ready to break again.
+      // Aces fly in pairs. While the player is busy with one (a lock building on it), its partner is covering it:
+      // it does not wait to be well placed, it comes straight in and is ready to fire twice as soon. And the two
+      // never break away at the same moment.
+      const mate = e.mate && e.mate.alive && e.mate.mate === e ? e.mate : null;
+      covering = !!mate && !Q && this.target === mate && this.lock > 0.25 && !P.dead;
+      if (covering) e.cooldown -= dt;
       if (k.jink > 0) {
         e.jinkT -= dt;
+        if (mate && mate.jink > 0 && e.jink <= 0) e.jinkT = Math.max(e.jinkT, 0.8);
         if (e.jink <= 0 && e.jinkT <= 0 && this.target === e && this.lock > 0.3 && this.aim.lock !== 'none' && !P.dead && dist < 6000) {
           e.jink = 2.2; e.jinkT = 7 + Math.random() * 3; e.side = Math.random() < 0.5 ? -1 : 1;
           this._flares(e.pos, e.vel, 2); this.emit('enemyFlare', e.pos);
@@ -692,7 +703,7 @@ export class Combat {
       e.cooldown -= dt;
       // (an ace waits until it is well placed: off the player's nose, where its shot cannot be answered)
       if (e.cooldown <= 0 && k.fire > 0 && dist > 700 && dist < k.fireRange && cosOff > Math.cos(k.fireCone)
-          && (!k.placed || toP.dot(T.fwd) > -k.placed * dist)
+          && (!k.placed || covering || toP.dot(T.fwd) > -k.placed * dist)
           && !T.dead && T.invuln <= 0 && (Q ? this._after(Q) < 1 : this.inbound < L.inbound) && !this.hidden(e.pos, T.pos)) {
         e.cooldown = (7 + Math.random() * 7) * k.fire * L.fire;
         // (a missile sent after a friend is not the player's business: no warning, no "evaded")

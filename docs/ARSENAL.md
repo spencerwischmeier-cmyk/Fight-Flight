@@ -128,6 +128,10 @@ weapon-data.js). The pool holds 16 jets. Each kind flies its own way:
 - **Ace**: when a lock is building on it, it breaks hard across and throws flares (about every 8 s); if the lock
   was complete the flares shake it off 6 times in 10 ("Lock broken", news `'lockBroken'`). It holds its fire while
   the player's nose is on it (`placed`): its missiles come from the side or from behind.
+  **In pairs (round 5)**: aces sent together (`spawn(2, { kind: 'ace' })`; free flight sends two from wave 7) are
+  partners two by two (`e.mate`). While the player's lock is building on one (past a quarter), its partner covers
+  it: it stops waiting to be well placed, so it will fire from dead ahead, and its wait runs down twice as fast.
+  The two never break away at the same moment. An ace alone, or whose partner is down, flies as before.
 
 | Kind | Armour | Notes | Score |
 | --- | --- | --- | --- |
