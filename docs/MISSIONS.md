@@ -7,9 +7,9 @@ Four files in `src/`, and the `zone: missions` part of `index.html`:
 | `mission-data.js` | The missions, as plain data. The comment at the top says what every field means. |
 | `mission-lines.js` | Every radio line the missions speak that is theirs alone: key, speaker, exact words. |
 | `mission-logic.js` | The rules: phases, objectives, fail rules, difficulty, score, rank, the saved record, and the sums for placing a group by a goal. No page, no 3D; runs in Node. |
-| `missions.js` | The page's side: mission list, briefing, debrief, the objective readout, music, and the wiring into the fight (sending groups and convoys in, hearing what was shot down, sunk or got through, telling the display where to point). |
+| `missions.js` | The page's side: mission list, briefing, debrief, the closing screen, the objective readout, music, and the wiring into the fight (sending groups, convoys and ground targets in, hearing what was shot down, sunk, destroyed or got through, telling the display where to point). |
 
-## The five missions
+## The seven missions
 
 1. **Last Light** (Sable Reach, dusk): a first dogfight. Two scout drones, four fighters in pairs, then an ace with
    two escorts. 9:00 limit.
@@ -28,16 +28,54 @@ Four files in `src/`, and the `zone: missions` part of `index.html`:
    ends it). One `survive` phase: two fighters, drones at 0:22, top-ups in pairs from all round the base while
    fewer than four are left, an ace at 2:00. The three minutes do not run while the jet is down.
 
+6. **Cold Morning** (Stonewake, dawn): a strike on eight ground targets. The jet starts 13 km out. First the radar
+   on the summit ("Knock out the radar 0/1": while it stands the missile sites fire half as often again), then
+   everything else ("Destroy the targets 1/8", counted over the whole mission, so a target knocked out early still
+   shows): three gun sites, two missile sites and two fuel tanks. The fuel tanks stand 90 m apart with a gun site
+   beside them: one blast takes all three. Two fighters fly cover and two more come later. No clock and nothing
+   to guard: only being shot down loses it. The east missile site is behind the summit from the way in.
+7. **Long Shadows** (Sable Reach, dusk, where Mission 1 was flown): the enemy's best, "Thorn flight". Three aces one
+   after another (on 45 seconds each, or as soon as the sky is clear: a slow pilot meets two at once), a re-arm,
+   then their leader (an ace with 1.6 times the armour, `tough`) with a wingman coming round behind on each side.
+   Winning it finishes the campaign: the debrief's main button becomes "Campaign report".
+
+## The end of the campaign
+
+`campaign(missions, saved)` in `mission-logic.js` sums the record up: `{ done, cleared, missions, score, time, ranks,
+rank, rows }` (`score` the best scores added up, `time` the quickest wins, `rank` the lowest rank of the seven, so
+an S overall means an S everywhere). `game.missions.campaign` gives the same to the other parts. When a win clears
+the last mission still uncleared, the news `'campaign:done'` goes out once with `{ missions, score, time, rank }`
+(after that flight's `'mission:end'`). The closing screen is the sheet `#mission-end`: Sundial's closing words
+(`CLOSING` in `mission-lines.js`), the overall rank, the totals, a line for every mission, and Main menu. It is
+reached from the last debrief and, once the campaign is done, from "Campaign report" on the mission list, which
+also says "Complete · 7 missions cleared" above its title.
+
+## The aircraft on the briefing
+
+The briefing reads `game.progress?.airframe` (`name`, `short`, `kind`, `armour`, `missiles`, `fly`) and says what is
+being flown ("Aircraft: SF-26 Ashwing · All-rounder"). Each mission has `suits: { by, text }`: one plain line of
+advice, and what the mission leans on (`armour`, `turn`, `speed` or `missiles`). `fit(mission, airframe)` compares
+that number with the first jet's (1, or 60 missiles): 7% or more above adds "Your Ashwing fits.", 7% or more below
+"...is not built for it: fly with care.". It never keys on an id or a kind, and nothing is ever locked.
+"Change aircraft" (`#br-change`, shown when there is a hangar) calls `game.hangar.open({ tab: 'jets' })` and
+remembers the briefing; when the hangar closes (seen at once through a MutationObserver on `#hangar`, or on the
+next `'frame'`) the same briefing is put back with the aircraft now chosen. Opening a briefing also calls
+`game.scenery?.prepareSky?.(sky)`.
+
 ## Adding a mission
 
 Add an object to `MISSIONS` in `mission-data.js`. It is locked until the one before it has been cleared. A phase's
 objective is `{ type: 'destroyAll' }` (everything this phase sends in), `{ type: 'destroy', count }`,
 `{ type: 'survive', seconds }`, `{ type: 'protect' }` (every bomber this phase sends is dealt with: shot down, or
-through) or `{ type: 'sink' }` (every cargo ship this phase sends is dealt with: sunk, or through). Enemies come
+through), `{ type: 'sink' }` (every cargo ship this phase sends is dealt with: sunk, or through) or
+`{ type: 'targets' }` (every ground target the mission has put down so far is destroyed; with `kind: 'radar'`,
+every one of that kind). Enemies come
 from `groups` (sent on their times, or early once the sky is empty; a `survive` phase keeps to its times) and from
 `reinforce` (top-ups while fewer than `keep` are left; only the last phase of a count stops at exactly the number
 needed). A group of ships is `{ ships: ['escort', 'cargo', 'cargo'], run, side, speed }`; the fight holds six
-ships, sinking ones included (16 s each), so keep a mission to six in all.
+ships, sinking ones included (16 s each), so keep a mission to six in all. A group of ground targets is
+`{ sites: [{ kind, x, z, calm, beside }] }` (`gun`, `missile`, `radar`, `fuel`; `x` east and `z` south of the goal
+in metres; twelve at most, wrecks included). A group of jets may carry `tough` (armour multiplied: a leader).
 Then run `node tools/missiontest.node.mjs` (words, radio keys, rank scores, the rules) and
 `node tools/missionflytest.node.mjs` (flies it with the real fight; see Testing).
 
@@ -67,8 +105,22 @@ the player; so `side: 0` is the player's own line. A `reinforce` can have `run` 
   frame `convoy()` looks at the cargo ships still under way (six at most): one inside `reach` is taken out with
   `combat.remove(e)` and counted with `run.leak()`. Sinking is heard through `'kill'` (how `'ship'`). The words for
   "through" come from the mission's `through: { one, many, row, why }` (bombers when left out).
+- **Ground targets**: `io.sites` stands each on the nearest level ground to its place (`levelSpot` in
+  `mission-logic.js`, a fixed search out to 420 m with the scenery's `heightAt`; with no scenery they go where
+  asked) through `combat.spawnSites`. One marked `beside: true` keeps its place next to the one before it, which
+  is how fuel tanks are put within a blast (130 m) of what they should take with them. `missions.js` keeps those
+  still standing in `game.missions.targets`, counts them by kind each frame for the rules (`facts.targets`,
+  `facts.kinds`) and hears `'kill'` with how `'site'` (a site the mission did not build is not counted). Scores
+  are `TARGETS` in `mission-logic.js`: gun site 600, missile site 700, radar 500, fuel tanks 400, on their own
+  debrief row "Targets destroyed". The island is marked for the display (`at`) while any stand. `tools/
+  missiontest.node.mjs` builds the real Stonewake and checks every target finds dry, level ground.
+- **A fight that honours goals** (`combat.honoursGoal === true`, from round 4): `faceGoal` is not called, the
+  ships of a convoy are each given `goal: { x, z }` (the point on their own line `reach` short of the place),
+  the news `'arrive'` (the ship, in either of its first two details) counts a cargo ship through, and the ring
+  in `convoy()` shrinks to three quarters of `reach` as a backstop, so a ship the fight never reports still
+  counts. With `honoursGoal` unset everything works as in round 3.
 - **Marks**: `'mission:objective'` carries `at: [{ x, y, z, name }]`, the places worth pointing at: the cargo
-  ships under way, and the goal when it is not the scenery's base (the display marks the base and every enemy jet
+  ships under way, and the goal when it is not the scenery's base (while ships, bombers or ground targets remain) (the display marks the base and every enemy jet
   by itself). The entries are kept up to date every frame (the same objects, world metres as `flight.pos`) and the
   news is sent again every two seconds while there are any, and whenever their number changes.
   `game.missions.marks` is the same list; `.goal` (`{ x, z, reach, name, base }` or null), `.bombers` and `.cargo`
@@ -85,10 +137,12 @@ because Sundial says the minutes out loud. Turning the level down in the pause m
 - `game.missions.list`: every mission as `{ id, name, place, blurb, number, unlocked, cleared, rank, score, time }`
   (`time`: the quickest win in seconds, shown under the rank in the mission list).
 - `game.missions.current`: the mission being flown (its data), or null. `game.missions.run` is the flight itself
-  (`time`, `kills`, `sunk`, `points`, `phase`, `leaks`, `lim`, `over`).
+  (`time`, `kills`, `sunk`, `wrecked`, `sites`, `points`, `phase`, `leaks`, `lim`, `over`).
+- `game.missions.targets`: the mission's ground targets still standing. `game.missions.campaign`: see above.
 - `game.missions.start(id)`: fly a mission (false if locked, unknown, or already flying). `game.missions.open()`
   shows the mission list.
-- News: `mission:start { id, name }`, `mission:objective { text, done, total, at }`, and
+- News: `campaign:done { missions, score, time, rank }` (once, when the last mission is first cleared),
+  `mission:start { id, name }`, `mission:objective { text, done, total, at }`, and
   `mission:end { id, won, score, rank, kills, sunk, time, damage, losses, leaks, level, quit }`. `quit` is true when the
   player left by the pause menu (Main menu or Restart); such a mission is never `won`.
 - Saved under `game.store` key `missions`: `{ [id]: { cleared, rank, score, time, fast } }`: the best rank, the best
@@ -96,28 +150,37 @@ because Sundial says the minutes out loud. Turning the level down in the pause m
 - From other parts, all optional: `game.arsenal.level`, `game.scenery.base`, `.islands`, `.setSky(name)` (called with
   the mission's `sky` just before the flight starts), `game.progress.lastPay.n` and the `'medal'` news (the debrief),
   `game.progress.owns('weapon', 'cinder')` (the briefing of a mission with ships), `game.hangar.open()` (the Hangar
-  button on the debrief, shown when credits were earned).
+  button on the debrief, shown when credits were earned), `game.progress.airframe`, `game.hangar.open({ tab:
+  'jets' })` and `.isOpen` (the briefing's aircraft line and "Change aircraft"), `game.scenery.prepareSky(name)`,
+  `game.scenery.heightAt` (ground targets), `combat.spawnSites`, `combat.honoursGoal` and the news `'arrive'`.
 
 ## Score
 
 500 for a fighter, 300 a drone, 900 a heavy, 1,500 an ace; 700 for a cargo ship and 1,500 for a warship (their own
-row, "Ships sunk"; the arsenal's 300 and 600 are on its own scale, where a fighter is 100); 250 more for a gun kill; 2,000 for finishing; 10 a second
+row, "Ships sunk"; the arsenal's 300 and 600 are on its own scale, where a fighter is 100); 600 for a gun site, 700
+a missile site, 500 a radar and 400 for fuel tanks (their own row, "Targets destroyed"); 250 more for a gun kill; 2,000 for finishing; 10 a second
 under the mission's par time; minus 4 for each point of damage taken, 1,000 for each time shot down and 750 for each
 bomber or cargo ship through; then times the difficulty. Each mission sets the totals needed for S, A and B.
 
 ## Testing
 
-- `node tools/missiontest.node.mjs`: the rules and the data, in plain Node.
+- `node tools/missiontest.node.mjs`: the rules and the data, in plain Node (also the campaign summary, the aircraft
+  fit, and the strike's targets on the real Stonewake).
 - `node tools/missionflytest.node.mjs [easy|normal|hard] [flights]`: flies every mission from start to finish in
-  plain Node (about two seconds) with the real fight, the real jet and the real `missions.js` behind a stand-in page,
-  flown by the arsenal test's stand-in pilot. It prints time, kills, bombers through, damage and score for each
-  flight: use it to tune. The stand-in wins all five on Easy, Normal and Hard. It also leaves the bombers and the
-  convoy alone to see them arrive, and reads the marks the display is sent.
-- `flock -w 300 /tmp/chrome.lock node tools/mission45test.chrome.mjs`: missions 4 and 5 in the real page in about a
-  minute (list of five, briefing, a convoy with one ship put through by hand, the debrief's Hangar button, the
-  night hold with its clock run fast); screenshots in `shots/n-*.jpg`.
-- `flock /tmp/chrome.lock node tools/missiontest.chrome.mjs`: plays the campaign by touch at 844x390, then portrait
-  and 667x375 (Mission 2, with a bomber put through by hand; Mission 3 launched by keyboard alone), with screenshots
-  in `shots/m-*.jpg`. It uses `?mspeed=6`, which makes mission time (not the fight) run six times as fast.
-  It needs about three minutes of Chrome on the build machine: run it when the queue is short, or leave it to the
-  full `tools/check.sh`.
+  plain Node (a few seconds) with the real fight, the real jet and the real `missions.js` behind a stand-in page,
+  flown by the arsenal test's stand-in pilot. It prints time, kills, targets, bombers through, damage and score for
+  each flight: use it to tune. The stand-in wins all seven on Easy, Normal and Hard. Against ground targets it
+  takes the radar first and flies out to 3.5 km between runs (a jet that steers straight at a point on the ground
+  circles it for ever). Its sea is flat: the targets stand at sea level there, so it says nothing about the hill.
+  It also leaves the bombers, the convoy and the strike alone to see what happens, and reads the marks.
+- Chrome, four short files, each one page load and well under two minutes; run any of them as
+  `flock -w 300 /tmp/chrome.lock node tools/<file>` (screenshots in `shots/`). All use `?mspeed=6`, which makes
+  mission time (not the fight) run six times as fast.
+  - `missiontest.chrome.mjs`: title, list, briefing, Mission 1 by touch at 844x390, Restart and Main menu from the
+    pause menu, Mission 1 lost at 390x844 (`shots/m-*.jpg`). A second argument `fight` adds a real fight (slow).
+  - `mission23test.chrome.mjs`: Mission 2 at 667x375 with a bomber put through by hand; Mission 3 by keyboard alone.
+  - `mission45test.chrome.mjs`: the convoy with one ship put through by hand, the debrief's Hangar button, the
+    night hold with its clock run fast (`shots/n-*.jpg`).
+  - `mission67test.chrome.mjs`: the list of seven, the strike's briefing with the aircraft line and the way to the
+    hangar and back, the strike on the real island (radar first, a fuel tank taking its neighbours), the last
+    mission, the closing screen at three sizes, the finished list (`shots/r-*.jpg`).

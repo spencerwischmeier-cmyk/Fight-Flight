@@ -1,4 +1,4 @@
-// Missions 4 and 5 in headless Chrome, as short as it can be made (about a minute): the mission list with all five,
+// Missions 4 and 5 in headless Chrome, as short as it can be made (about a minute): the mission list with all seven,
 // the convoy's briefing, the convoy flown (ships on the sea, one put through by hand, the rest sunk for it), the
 // debrief and its way into the hangar, then the night hold with its clock run fast. Screenshots in shots/n-*.jpg.
 // usage: flock -w 300 /tmp/chrome.lock node tools/mission45test.chrome.mjs [prefix for screenshots, default shots/n]
@@ -64,12 +64,12 @@ await sleep(400);
 // ---- the list: five missions, best rank and quickest time
 await tapEl('#campaign');
 const rows = await page.evaluate(() => [...document.querySelectorAll('.m-row')].map(b => `${b.disabled ? 'locked' : 'open'}:${b.querySelector('.best').textContent}`).join(' '));
-check('the list has five missions, with best rank and quickest time, the fourth open and the fifth locked', rows === 'open:S1:36 open:B2:20 open:A2:51 open:New locked:Locked', rows);
+check('the list has seven missions, with best rank and quickest time, the fourth open and the rest locked', rows === 'open:S1:36 open:B2:20 open:A2:51 open:New locked:Locked locked:Locked locked:Locked', rows);
 check('the ring starts on the newest mission', await page.evaluate(() => document.activeElement?.dataset?.mission) === 'salt-road');
-check('the list of five fits a phone held sideways', await fits());
+check('the list of seven fits a phone held sideways', await fits());
 check('controller hints stay out of sight until a controller is used', await page.evaluate(() => { const p = document.querySelector('#mission-list .padhint'), off = getComputedStyle(p).display === 'none'; document.body.classList.add('pad'); const on = getComputedStyle(p).display !== 'none'; return off && on; }));
 check('with the hint showing the list still fits', await fits());
-await shot('1-list5');
+await shot('1-list');
 await page.evaluate(() => document.body.classList.remove('pad'));
 
 // ---- the convoy's briefing
@@ -135,7 +135,7 @@ await page.evaluate(() => { const g = window.__game; g.missions.speed = 45; g.co
 check('three minutes held: relieved', await wait('!document.getElementById("mission-banner").hidden', 30000) && /Mission accomplished/.test(await text('mission-banner')), await text('mission-banner'));
 check('then the debrief', await wait('!document.getElementById("mission-debrief").hidden', 60000));
 await sleep(300);
-check('the last mission has no next one: Fly again is the main button', !(await vis('db-next')) && await page.evaluate(() => document.activeElement?.id) === 'db-again' && await fits());
+check('the strike is open now: Next mission is the main button', await vis('db-next') && await text('db-next') === 'Next mission' && /Cold Morning is now open/.test(await text('db-note')) && await page.evaluate(() => document.activeElement?.id) === 'db-next' && await fits(), await text('db-note'));
 await shot('8-debrief5');
 await tapEl('#db-menu'); await sleep(400);
 check('back on the title, under the home sky', await vis('start') && await page.evaluate(() => window.__game.scenery?.sky) !== 'night');
