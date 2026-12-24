@@ -119,3 +119,5 @@ bomber or cargo ship through; then times the difficulty. Each mission sets the t
 - `flock /tmp/chrome.lock node tools/missiontest.chrome.mjs`: plays the campaign by touch at 844x390, then portrait
   and 667x375 (Mission 2, with a bomber put through by hand; Mission 3 launched by keyboard alone), with screenshots
   in `shots/m-*.jpg`. It uses `?mspeed=6`, which makes mission time (not the fight) run six times as fast.
+  It needs about three minutes of Chrome on the build machine: run it when the queue is short, or leave it to the
+  full `tools/check.sh`.
