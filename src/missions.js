@@ -116,6 +116,7 @@ function fliers() {
     if (!gone) leave(e);
     game.sound?.beep?.(196, 0.35, 0.16, 'sawtooth');
     run.leak();
+    showLeaks();
     if (!run || run.over) break;
   }
   return bombers.length;
@@ -231,7 +232,7 @@ function finish(r, t) {
     result.fresh = saved.fresh;
     game.store.set(SAVE, JSON.stringify(saved));
   }
-  emit('mission:end', { id: m.id, won: t.won, score: s.total, rank: rk, kills: t.kills, time: Math.round(t.time * 10) / 10, damage: Math.round(t.damage), losses: t.losses, quit: t.why === 'quit' });
+  emit('mission:end', { id: m.id, won: t.won, score: s.total, rank: rk, kills: t.kills, time: Math.round(t.time * 10) / 10, damage: Math.round(t.damage), losses: t.losses, leaks: t.leaks, level: t.level, quit: t.why === 'quit' });
   result.pay = t.won ? game.progress?.lastPay?.n ?? 0 : 0;       // what the hangar has just paid for it, if the hangar is there
   if (t.why === 'quit') return;
   ui.banner.firstChild.textContent = t.won ? 'Mission accomplished' : 'Mission failed';
@@ -367,7 +368,8 @@ function showDebrief() {
     : (old?.cleared ? `Your best: ${old.rank}, ${num(old.score)} points.` : '');
   ui.dbNote.textContent = r.won
     ? (r.fresh?.cleared && next ? `${next.name} is now open.` : r.rank === 'S' ? 'Nothing left to prove here.' : `An S takes ${num(m.ranks.S)} points.`)
-    : r.why === 'time' ? 'Boost between groups, and fire as soon as the box turns red.' : 'Flare when a missile is close, or turn hard across it.';
+    : r.why === 'time' ? 'Boost between groups, and fire as soon as the box turns red.'
+      : r.why === 'leak' ? 'Go for the bombers before their escorts. Rockets and the gun bring them down fastest.' : 'Flare when a missile is close, or turn hard across it.';
   // what the sortie earned: credits from the hangar's record, and any medals it handed out on the way
   const earned = [];
   if (r.pay > 0) earned.push(`${num(r.pay)} credits earned.`);
