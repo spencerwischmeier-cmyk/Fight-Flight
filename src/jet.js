@@ -10,13 +10,23 @@ const DEG = Math.PI / 180;
 // ---------------------------------------------------------------- paint
 // One sheet holds the top view, the underside and both faces of a fin. Three versions are drawn
 // together: colour, a roughness/metal map, and a bump map for the panel lines.
-function paintJet(renderer) {
-  const S = 2048, H = 1024, rnd = mulberry32(42);
+//
+// `scheme` is a paint scheme from paint.js; anything it leaves out comes out as the plain grey. Given `own`, a
+// colour canvas of the player's, only the colour is painted, onto that: the other two sheets are the same for
+// every scheme, so the player's jet shares them.
+const SHEET = 2048;
+function paintJet(renderer, scheme = {}, own = null) {
+  const S = SHEET, H = 1024, rnd = mulberry32(42);
   const mk = n => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
-  const cc = mk(S), oc = mk(H), bc = mk(H);
-  const layers = [{ g: cc.getContext('2d'), n: S, k: 'c' }, { g: oc.getContext('2d'), n: H, k: 'o' }, { g: bc.getContext('2d'), n: H, k: 'b' }];
-  const BASE = { c: '#888d92', o: 'rgb(0,116,96)', b: 'rgb(128,128,128)' };
+  const cc = own ?? mk(S), oc = own ? null : mk(H), bc = own ? null : mk(H);
+  const layers = [{ g: cc.getContext('2d'), n: S, k: 'c' }];
+  if (!own) layers.push({ g: oc.getContext('2d'), n: H, k: 'o' }, { g: bc.getContext('2d'), n: H, k: 'b' });
+  const BASE = { c: scheme.base ?? '#888d92', o: 'rgb(0,116,96)', b: 'rgb(128,128,128)' };
   for (const L of layers) { L.g.fillStyle = BASE[L.k]; L.g.fillRect(0, 0, L.n, L.n); }
+  // marking colours: a scheme may give its own for the top, the underside and the fins
+  const M = scheme.marks ?? {};
+  const mark = (where, plain) => M[where] ?? M.top ?? plain;
+  const stencil = (isTop, plain) => (isTop ? M.stencil : M.stencilUnder ?? M.stencil) ?? plain;
 
   const REG = {
     top: n => [n * 0.5 / 14.4, n * 0.74 / 21, n * 0.25, n * 10.5 * 0.74 / 21, [0, 0, n * 0.5, n * 0.75]],
@@ -35,10 +45,10 @@ function paintJet(renderer) {
   const mirror = pts => pts.map(p => [-p[0], p[1]]);
   const centre = pts => [pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length];
   const inset = (pts, k, dx = 0, dz = 0) => { const c = centre(pts); return pts.map(p => [c[0] + dx + (p[0] - c[0]) * k, c[1] + dz + (p[1] - c[1]) * k]); };
-  const LINE = { c: 'rgba(24,27,31,0.72)', o: 'rgb(0,196,80)', b: 'rgb(34,34,34)' };
-  const LIGHT = { c: '#a9aeb1', o: 'rgb(0,100,96)' };
-  const DARK = { c: '#6f757b', o: 'rgb(0,136,90)' };
-  const DARKER = { c: '#596066', o: 'rgb(0,150,70)' };
+  const LINE = { c: scheme.line ?? 'rgba(24,27,31,0.72)', o: 'rgb(0,196,80)', b: 'rgb(34,34,34)' };
+  const LIGHT = { c: scheme.light ?? '#a9aeb1', o: 'rgb(0,100,96)' };
+  const DARK = { c: scheme.dark ?? '#6f757b', o: 'rgb(0,136,90)' };
+  const DARKER = { c: scheme.darker ?? '#596066', o: 'rgb(0,150,70)' };
   const line = (g, k, pts, w = 0.022, close = false) => {
     g.lineJoin = 'miter'; g.lineCap = 'butt';
     if (k === 'c') { path(g, pts, close); g.strokeStyle = 'rgba(18,20,23,0.11)'; g.lineWidth = w * 6; g.stroke(); }
@@ -78,6 +88,19 @@ function paintJet(renderer) {
     path(g, [[x - r * 0.3, z + r * 0.52], [x, z + r * 0.08], [x + r * 0.3, z + r * 0.52]], false); g.stroke();
   };
 
+  // The scheme's own colours: a different coat for the underside or the fins, then its flat shapes, laid over
+  // the base coat before the weathering and the panel lines go on. The plain grey has none.
+  const livery = (g, where) => {
+    if (where === 'bottom' && scheme.under) { g.fillStyle = scheme.under; g.fillRect(-7.4, -10.7, 14.8, 21.8); }
+    if (where === 'fin' && scheme.fin) { g.fillStyle = scheme.fin; g.fillRect(3.2, -0.2, 6.2, 3.5); }
+    for (const f of scheme.shapes ?? []) {
+      if (!f.on.includes(where)) continue;
+      g.fillStyle = f.col;
+      path(g, f.pts); g.fill();
+      if (where !== 'fin' && f.mirror !== false) { path(g, mirror(f.pts)); g.fill(); }
+    }
+  };
+
   const outline = [];
   for (let i = 0; i <= 70; i++) { const z = NOSE_Z + (TAIL_Z - NOSE_Z) * i / 70; outline.push([fus(z).w, z]); }
   const body = [...outline, ...mirror(outline).reverse()];
@@ -86,6 +109,7 @@ function paintJet(renderer) {
   const stabEdge = [STAB[0], STAB[1], STAB[2], STAB[3]];
 
   const plan = isTop => (g, k) => {
+    if (k === 'c') livery(g, isTop ? 'top' : 'bottom');
     // uneven, slightly sun-faded paint
     if (k !== 'b') {
       for (let i = 0; i < 620; i++) {
@@ -112,7 +136,7 @@ function paintJet(renderer) {
         // engine bay covers and the dark surround of the canopy
         for (const s of [1, -1]) fill(g, k, [[s * 0.5, 1.7], [s * 1.56, 1.45], [s * 1.56, 7.7], [s * 0.5, 7.7]], DARK);
         if (k === 'c') {
-          g.fillStyle = '#34383d'; g.beginPath();
+          g.fillStyle = scheme.surround ?? '#34383d'; g.beginPath();
           for (let i = 0; i <= 40; i++) {
             const t = i / 40, z = -6.9 + 4.75 * t, w = 0.1 + 0.5 * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.62)), 0.75);
             i ? g.lineTo(w, z) : g.moveTo(w, z);
@@ -184,12 +208,12 @@ function paintJet(renderer) {
       g.fillStyle = gr; g.fillRect(s * ENGINE_X - 1.5, 6.6, 3, 3);
     }
     // markings
-    const fx = !isTop;
-    roundel(g, isTop ? -4.55 : 4.55, 3.35, 0.44);
-    text(g, '07', isTop ? 4.5 : -4.5, 3.45, 0.72, { flipX: fx, col: 'rgba(196,201,205,0.62)' });
+    const fx = !isTop, side = isTop ? 'top' : 'bottom', small = stencil(isTop, 'rgba(206,211,215,0.82)');
+    roundel(g, isTop ? -4.55 : 4.55, 3.35, 0.44, mark(side, 'rgba(196,201,205,0.8)'));
+    text(g, '07', isTop ? 4.5 : -4.5, 3.45, 0.72, { flipX: fx, col: mark(side, 'rgba(196,201,205,0.62)') });
     for (const s of [1, -1]) {
-      text(g, 'NO STEP', s * 3.0, 5.25, 0.13, { flipX: fx, rot: s * 0.28 });
-      text(g, 'NO STEP', s * 1.9, -1.0, 0.12, { flipX: fx });
+      text(g, 'NO STEP', s * 3.0, 5.25, 0.13, { flipX: fx, rot: s * 0.28, col: small });
+      text(g, 'NO STEP', s * 1.9, -1.0, 0.12, { flipX: fx, col: small });
       // fuel and service points
       for (const [x, z] of [[2.55, 1.2], [1.25, 4.3], [0.78, -3.3]]) {
         g.strokeStyle = 'rgba(176,52,44,0.9)'; g.lineWidth = 0.022; g.beginPath(); g.arc(s * x, z, 0.075, 0, 7); g.stroke();
@@ -202,7 +226,7 @@ function paintJet(renderer) {
     // blocks of small stencilled data
     for (let i = 0; i < 26; i++) {
       const z = -8 + rnd() * 15.5, x = (rnd() * 2 - 1) * fus(z).w * 0.85;
-      g.fillStyle = 'rgba(214,218,221,0.6)';
+      g.fillStyle = stencil(isTop, 'rgba(214,218,221,0.6)');
       for (let r = 0; r < 2 + Math.floor(rnd() * 3); r++) g.fillRect(x, z + r * 0.045, 0.1 + rnd() * 0.22, 0.018);
     }
   };
@@ -211,6 +235,7 @@ function paintJet(renderer) {
 
   const fin = outer => (g, k) => {
     const T = TAIL, c = centre(T);
+    if (k === 'c') livery(g, 'fin');
     if (k !== 'b') for (let i = 0; i < 90; i++) {
       g.fillStyle = k === 'c' ? (rnd() < 0.5 ? 'rgba(255,255,255,0.024)' : 'rgba(0,0,0,0.032)') : `rgba(0,${rnd() < 0.5 ? 60 : 210},96,0.07)`;
       g.beginPath(); g.ellipse(3.6 + rnd() * 5.4, rnd() * 2.9, 0.3 + rnd() * 0.8, 0.15 + rnd() * 0.4, 0, 0, 7); g.fill();
@@ -231,9 +256,10 @@ function paintJet(renderer) {
       g.beginPath(); g.moveTo(z, s); g.lineTo(z + 0.3 + rnd() * 1.2, s); g.stroke();
     }
     if (outer) {
-      text(g, '07', 6.35, 1.42, 0.66, { flipY: true, col: 'rgba(200,205,209,0.74)' });
-      text(g, 'SF 26-117', 6.2, 0.74, 0.15, { flipY: true, col: 'rgba(200,205,209,0.74)' });
-      g.save(); g.translate(7.05, 2.25); g.scale(1, -1); g.rotate(-Math.PI / 2); roundel(g, 0, 0, 0.2, 'rgba(200,205,209,0.74)'); g.restore();
+      const col = mark('fin', 'rgba(200,205,209,0.74)');
+      text(g, '07', 6.35, 1.42, 0.66, { flipY: true, col });
+      text(g, 'SF 26-117', 6.2, 0.74, 0.15, { flipY: true, col });
+      g.save(); g.translate(7.05, 2.25); g.scale(1, -1); g.rotate(-Math.PI / 2); roundel(g, 0, 0, 0.2, col); g.restore();
     }
   };
   draw('tailOut', fin(true));
@@ -248,11 +274,12 @@ function paintJet(renderer) {
   // for the enemy jets, whose canopy and jet pipes share this sheet
   const patch = (u, col, orm) => {
     layers[0].g.fillStyle = col; layers[0].g.fillRect(S * u, S * 0.95, S * 0.05, S * 0.05);
-    layers[1].g.fillStyle = orm; layers[1].g.fillRect(H * u, H * 0.95, H * 0.05, H * 0.05);
+    if (!own) { layers[1].g.fillStyle = orm; layers[1].g.fillRect(H * u, H * 0.95, H * 0.05, H * 0.05); }
   };
   patch(0.95, '#050506', 'rgb(0,230,0)');
   patch(0.89, '#b98a3a', 'rgb(0,26,255)');
   patch(0.83, '#453f3b', 'rgb(0,112,215)');
+  if (own) return null;
 
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const tex = (canvas, srgb) => {
@@ -481,8 +508,12 @@ export class Jet {
     renderer.shadowMap.type = THREE.PCFShadowMap;
 
     const geo = buildJetGeometry();
+    // The plain grey sheet. The enemy jets borrow it (combat.js), so it stays as it is whatever the player
+    // chooses: setPaint() below gives the player's jet a colour sheet of its own.
     const paint = paintJet(renderer);
     this.paint = paint;
+    this.renderer = renderer;
+    this.paintId = 'grey'; this.ownSheet = null; this.ownMap = null;
     this.scene = new THREE.Scene();
     this.scene.environment = makeEnvironment(renderer, atmo);
     this.scene.environmentIntensity = 2.6;      // a little fill light, so the jet reads against a bright sky
@@ -511,6 +542,7 @@ export class Jet {
 
     const add = (g, m, shadow = true) => { const mesh = new THREE.Mesh(g, m); mesh.castShadow = mesh.receiveShadow = shadow; this.group.add(mesh); return mesh; };
     skin.alphaTest = 0.5;                       // cuts the unpainted cockpit opening out of the skin (see paintJet)
+    this.skin = skin;
     add(geo.skin, skin);
     add(geo.canopy, glass).castShadow = false;  // glass: the sun comes through it into the cockpit
     // what the pilot sees around them, shown only in the cockpit view
@@ -536,6 +568,27 @@ export class Jet {
     for (const t of this.trails) this.scene.add(t.mesh);
     this._v = new THREE.Vector3(); this._f = new THREE.Vector3();
     this.time = 0;
+  }
+
+  // Put a paint scheme from paint.js on the player's jet. This repaints a 2048 x 2048 sheet, so it is for when
+  // the choice changes (the hangar, start-up), never for every frame. The enemy jets are not touched.
+  setPaint(scheme) {
+    if (!scheme || scheme.id === this.paintId) return;
+    if (scheme.plain) this.skin.map = this.paint.map;
+    else {
+      if (!this.ownSheet) {
+        this.ownSheet = document.createElement('canvas');
+        this.ownSheet.width = this.ownSheet.height = SHEET;
+        this.ownMap = new THREE.CanvasTexture(this.ownSheet);
+        this.ownMap.flipY = false; this.ownMap.anisotropy = this.paint.map.anisotropy;
+        this.ownMap.colorSpace = THREE.SRGBColorSpace;
+      }
+      paintJet(this.renderer, scheme, this.ownSheet);
+      this.ownMap.needsUpdate = true;
+      this.skin.map = this.ownMap;
+    }
+    this.skin.envMapIntensity = scheme.shine ?? 1.0;      // a matt night scheme, a polished display one
+    this.paintId = scheme.id;
   }
 
   update(dt, flight) {

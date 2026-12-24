@@ -136,6 +136,8 @@ export class Progress {
     this._flying = false;
     this._changed();
   }
+  // Save the flight so far (the time flown) without ending it: for when the game is put in the background.
+  keep() { if (this._flying) this._changed(); }
   kill(left, how) {
     const s = this.record.stats, gun = how === 'gun';
     if (gun) s.gunKills++; else s.missileKills++;
