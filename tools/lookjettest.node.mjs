@@ -93,5 +93,64 @@ if (jet) {
   check('nothing was skipped by the painter', warned.length === 0, warned.slice(0, 3).join(' | '));
 }
 console.warn = warn;
+
+if (jet) {
+  // ---- round 5: the showroom, sheets kept and painted over frames, stores on the rails, damage
+  const first = buildAircraft().id, other = AIRFRAMES.find(a => a.id !== first && buildAircraft(a.id).anchors.rails.length >= 2).id, third = AIRFRAMES.find(a => a.id !== first && a.id !== other).id;
+  const flyOne = () => { jet.update(1 / 60, flight); jet.render(renderer, camera, world, true, false); };
+  jet.spread = false; jet.setAirframe(first, PAINTS[0]); flyOne();
+  const env = jet.scene.environment, shine = jet.scene.environmentIntensity = 2.2;
+  jet.setStudio(true); flyOne();
+  check('showroom: its own reflections, walls and floor, a reflection of the aircraft, every lamp lit', jet.scene.environment !== env && jet.stage.group.visible && !!jet.mirror && jet.lamps.visible && jet.dark === 1);
+  check('showroom: no flames, cold closed pipes, nothing moving, level', jet.flames.every(f => !f.visible) && jet.petals.uPinch.value === jet.pinch && jet.movers.every(m => Math.abs(m.mesh.quaternion.w) > 0.99999) && Math.abs(jet.group.quaternion.x) < 1e-9 && Math.abs(jet.group.quaternion.z) < 1e-9);
+  jet.setAirframe(other, PAINTS[1]); flyOne();
+  check('showroom: the reflection and the floor follow a change of aircraft', jet.mirror.movers.length === jet.model.movers.length && jet.stage.floor.position.y < jet.model.size.box.min.y);
+  jet._rail(0); jet.update(1 / 60, flight);
+  const loaded = Object.values(jet.stores.mesh).reduce((n, m) => n + m.count, 0);
+  check('showroom: every rail is loaded, even one just fired', loaded > 0 && loaded === Math.min(24, jet.model.anchors.rails.length), `${loaded} of ${jet.model.anchors.rails.length}`);
+  jet.scene.environment = env; flyOne();            // (the scenery changes the sky while the hangar is open)
+  check('showroom: a change of sky does not put the sky back on the aircraft', jet.scene.environment === jet.studioEnv);
+  jet.setStudio(false); flyOne();
+  check('leaving the showroom gives the sky back, with its own strength', jet.scene.environment === env && jet.scene.environmentIntensity === shine && !jet.stage.group.visible && !jet.mirror && jet.flames.some(f => f.visible));
+  // stores
+  const count = () => Object.values(jet.stores.mesh).reduce((n, m) => n + m.count, 0);
+  const { emit } = await import('../src/game.js');
+  emit('respawn'); jet.update(1 / 60, flight);      // (a fresh aircraft has every rail loaded)
+  const all = count();
+  game.combat = { player: { damage: 0 } };
+  emit('launch', { mine: false }); jet.update(1 / 60, flight); const afterFoe = count();
+  emit('launch', { mine: true }); jet.update(1 / 60, flight); const afterMine = count();
+  for (let i = 0; i < 130; i++) jet.update(1 / 60, flight);
+  check('stores: one a rail; one goes when the player fires and is back two seconds later', all === jet.model.anchors.rails.length && afterFoe === all && afterMine === all - 1 && count() === all, `${all} ${afterFoe} ${afterMine} ${count()}`);
+  emit('rail', 1); jet.update(1 / 60, flight); const told = count();
+  emit('launch', { mine: true }); jet.update(1 / 60, flight); const told2 = count();
+  emit('rail', 1, true); jet.update(1 / 60, flight);
+  check('stores: the fight\'s own news of a rail is followed, and then a launch alone takes nothing', told === all - 1 && told2 === all - 1 && count() === all, `${told} ${told2} ${count()}`);
+  // damage
+  game.combat.player.damage = 90; for (let i = 0; i < 60; i++) jet.update(1 / 60, flight); jet.render(renderer, camera, world, true, false);
+  const hurt = { skin: jet.hurt.value, smoke: jet.smoke.mesh.visible, sooty: jet.sooty };
+  game.combat.player.damage = 0; jet.update(1 / 60, flight);
+  check('damage: the skin scorches, black smoke past 80, clean at once after a respawn', Math.abs(hurt.skin - 0.9) < 1e-6 && hurt.smoke && hurt.sooty === 1 && jet.hurt.value === 0, JSON.stringify(hurt));
+  // sheets: kept, and painted over frames
+  const worn = () => ({ map: jet.skin.map, orm: jet.skin.roughnessMap });
+  jet.spread = false; jet.setAirframe(other, PAINTS[1]); const a1 = worn();
+  jet.setAirframe(third, PAINTS[1]); jet.setAirframe(other, PAINTS[1]); const a2 = worn();
+  check('sheets: going back to an aircraft and scheme seen before wears the same sheets again', a1.map === a2.map && a1.orm === a2.orm && a1.map !== jet.paint.map && a1.orm !== jet.paint.orm);
+  for (const a of AIRFRAMES) jet.setAirframe(a.id, PAINTS[2]);
+  check('sheets: no more than three sets are kept', jet.coats.size <= 3 && jet.looks.size <= 3, `${jet.coats.size} ${jet.looks.size}`);
+  jet.spread = true; for (let i = 0; i < 4; i++) flyOne();
+  const fresh = AIRFRAMES.find(a => a.id !== first && !jet.looks.has(a.id)).id;
+  jet.setAirframe(fresh, PAINTS[1]);
+  const mid = { job: !!jet.job, plain: jet.skin.map === jet.paint.map, id: jet.paintId };
+  let frames = 0; while (jet.job && frames < 2000) { flyOne(); frames++; }
+  check('sheets: a new aircraft while flying is painted over frames, in the plain sheets until its own are ready', mid.job && mid.plain && mid.id === PAINTS[1].id && frames > 0 && !jet.job && jet.skin.map === jet.coats.get(fresh + '|' + PAINTS[1].id) && jet.skin.roughnessMap === jet.looks.get(fresh).orm, JSON.stringify({ ...mid, frames }));
+  const next = AIRFRAMES.find(a => a.id !== first && !jet.looks.has(a.id)).id;
+  jet.setAirframe(next, PAINTS[1]); flyOne(); jet.setAirframe(fresh, PAINTS[1]);
+  check('sheets: a change of mind drops the half-painted set and wears the kept one', !jet.job && jet.skin.map === jet.coats.get(fresh + '|' + PAINTS[1].id) && !jet.looks.has(next));
+  jet.setAirframe(next, PAINTS[1]); emit('begin', {});
+  check('sheets: flying never begins in half-painted sheets', !jet.job && jet.skin.map === jet.coats.get(next + '|' + PAINTS[1].id));
+  jet.setAirframe(first, PAINTS[0]);
+  check('the first jet in the plain scheme still wears the sheets the enemies borrow', jet.skin.map === jet.paint.map && jet.skin.roughnessMap === jet.paint.orm);
+}
 console.log(`look jet: ${passes} passed, ${fails} failed${fails ? '' : ' (all passed)'}`);
 process.exit(fails ? 1 : 0);

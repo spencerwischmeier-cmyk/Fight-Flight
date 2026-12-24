@@ -31,12 +31,16 @@ export function mountAircraft(model, materials, glow) {
     const m = new THREE.Mesh(geo, glow ?? pick('dark'));
     m.name = 'disc' + i; group.add(m); discs.push(m);
   }
+  const made = {};
   for (const mv of model.movers ?? []) {
     if (!mv?.geo?.isBufferGeometry) continue;
     const m = add(mv.name, mv.geo, mv.material ?? 'skin');
     if (mv.origin) m.position.copy(mv.origin);
+    made[mv.name] = m;
     movers.push({ name: mv.name, mesh: m, axis: mv.axis ?? new THREE.Vector3(1, 0, 0) });
   }
+  // a mover on a mover (a flap on a swinging wing) hangs from its parent: its origin is measured from the parent's hinge
+  for (const mv of model.movers ?? []) if (mv?.parent && made[mv.parent] && made[mv.name] && mv.parent !== mv.name) made[mv.parent].add(made[mv.name]);
   return { group, mesh, discs, movers };
 }
 
