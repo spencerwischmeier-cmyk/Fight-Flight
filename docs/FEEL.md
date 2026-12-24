@@ -231,3 +231,55 @@ flight begins if the scene holds a different number of things by then. Lights ar
 what the last one did (`ms`, `built`, `programs`); `?nowarm=1` turns it off. `?perf=1` now also shows the longest
 frame of the last five seconds, and `game.perf.top` holds the five longest frames since take-off with their times.
 
+## Round 6: each aircraft's own cockpit, recorded engines, friends, skies ahead
+
+**The view from the seat** (`src/cockpit.js`). On the news `'airframe'` main.js calls `jet.cockpit.fit(id, eye)`, which asks
+`cockpitFor(id)` (`src/aircraft/index.js`; the contract is "The view from the seat" in `docs/AIRCRAFT.md`) and hands the
+answer to `setSeat(seat, eye)`:
+- `null`: the first jet's inside, carried to this eye, as before (`cockpit.first` holds those meshes; they are hidden otherwise).
+- a cockpit: its pieces hang in `cockpit.own`, in the aircraft's own coordinates (the group is not carried). The `tub` is
+  drawn matt in its vertex colours with the same sunlit, shadowed material as the first jet's liner. The three live screens
+  (scope, horizon, numbers) go on `screens.radar / attitude / status`; one with no place is not redrawn at all
+  (`cockpit.live`). `dials` are round gauges: a face painted once for each kind and shared (`dialFace`), and needles that
+  are slivers of geometry turned every frame (`needleAngle(kind, flight)`, nothing redrawn, nothing sent to the chip).
+  Kinds: `speed` (0 to 800 kt), `height` (long needle once round each 1,000 ft, short each 10,000), `g` (-2 to 10),
+  `power` (`powerOf(flight)`: about 70 cruising, 115 in full afterburner, less with the air brake), `compass` (the card
+  turns), `attitude` (the horizon screen's own picture cut round). `glass.corners` becomes `cockpit.pane` and the flight
+  display is drawn on it; with `glass: null`, `cockpit.sight` is true and `src/hud.js` draws an amber gunsight ring on
+  the nose and no ladder or tapes (`hud.sight`, `hud.ring`). `stick` and `throttle` are levers on their own pivots:
+  the stick follows `flight.stickX / stickY`, the throttle `powerOf`.
+- `madeUpSeat(eye)` builds a stand-in (a tub of boxes, one screen, four dials, no glass) for `tools/seattest.node.mjs`
+  and `tools/feellook.mjs`. In the page's console: `__game.setSeat(seat)` puts any cockpit up, `__game.setSeat(null)`
+  the first jet's, `__game.setSeat()` the aircraft's own again.
+
+**Recorded engines** (`src/audio.js`, `_loops`, `_loop`). Four loops lie under the made engine voice, through the engine's
+own bus (so: under Sound effects, ducked by the radio, stopped by the pause menu): the engine from the seat
+(`insideLoopFor(airframe, { old })`: `engineOldLoop` for an early jet, which main.js tells by a cockpit with no glass,
+`engineSmallLoop` for one engine, else `engineLoop`), `engineOutLoop` in the chase views (less from the nose camera),
+`burnerLoop` by `flight.spool` squared, `windLoop` by speed squared. Nothing is played with `loop = true`: each is two
+sources cross-fading over 0.3 s with equal-power curves, the next booked up to 0.6 s ahead on the sound chip's own clock,
+so a slow frame cannot leave a gap. Pitch stays within 8% of the recording. Silent behind the title and with the jet shot
+down; a loop at nothing for a second lets its sources go. `game.sound.loopState()` says what each is doing.
+The levels were set by arithmetic (about 6 to 8 dB under the made roar), not by ear: `gain` in `src/sounds.js` and the
+four lines at the end of `_engineUpdate` are the places to tune.
+
+**Friends** (`src/hud.js`). `combat.friends` are drawn by the display itself: a blue ring and the name (with "(HIT)" when
+leaving) beyond 130 m, a hollow blue ring on the radar and a hollow square on the cockpit's scope. They are never in
+`enemies`, so never boxed, chosen or locked. `hud.drawsFriends` is true (the arsenal's stand-in marks step aside);
+`hud.friendMarks` and `hud.friendBlips` count them for the checks. A friend's kill (`'kill'` with `'friend'`) leaves the
+player's kill line and the enemy's last word unsaid.
+
+**Skies ahead** (`skiesAhead` in `src/main.js`). Every sky is asked for ahead (`game.scenery.prepareSky`), one sky each 14
+frames, behind the title and behind the pause menu, never while flying; `game.skiesAsked` is true once all are.
+`?nowarm=1` turns it off with the warm-up.
+
+**The play test** is two runs now: `tools/playtest.chrome.mjs` (part 1: touch and panels) and
+`tools/play2test.chrome.mjs` (part 2: the fight, controller, keys, lost picture); `PLAY_PART=both` is the old single run.
+
+**Photo mode's lens and tilt** (`src/photo.js`). `LENSES` are four angles of view (Normal 38, Wide 62, Long 20, Far 11
+degrees): changing lens keeps the aircraft the size it was in the picture, so a wide lens goes close and a far one stands
+off (`PhotoCam.setLens`, and `reach` lets a long lens back off further). `TILTS` lean the picture about the line of sight
+(`setTilt`, `lean`, 45 degrees at most). Touch: the Lens and Tilt buttons in the row. Controller: R1 steps the lens, D-pad
+left and right lean. Keys: L, and Q and E. Every visit starts with the normal lens, level. Proved in plain Node
+(`tools/phototest.node.mjs`); the row with seven buttons has not been seen in a browser.
+

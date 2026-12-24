@@ -33,5 +33,47 @@ jet.y = 3000; cam.position.copy(jet).add(new THREE.Vector3(0, 0.2, 0.4)); pc.beg
 // (the jet on heading 1 radian flies toward (-sin 1, 0, -cos 1): the camera should be on that side of it)
 const ahead = new THREE.Vector3(-Math.sin(1), 0, -Math.cos(1)), side = cam.position.clone().sub(jet).normalize().dot(ahead);
 check('from the cockpit view it starts outside, three quarters on to the nose', Math.abs(pc.dist - 26 * 0.8) < 1e-9 && side > 0.5 && side < 0.95, `${pc.dist.toFixed(1)} m away, ${(Math.acos(side) * 180 / Math.PI).toFixed(0)} degrees off the nose`);
+// ---- round 6: a lens and a tilt
+{
+  const { LENSES, TILTS, makePhoto } = await import('../src/photo.js');
+  const pc2 = new PhotoCam(); jet.y = 3000;
+  cam.position.copy(jet).add(new THREE.Vector3(0, 5, 30)); pc2.begin(cam, jet, 1, 0); pc2.place(cam, jet, 844 / 390);
+  const size = () => 1 / (pc2.dist * Math.tan(pc2.fov * Math.PI / 360)), s0 = size(), d0 = pc2.dist;
+  pc2.setLens(62); pc2.place(cam, jet, 844 / 390);
+  check('a wide lens goes in close and keeps the aircraft the size it was', cam.fov === 62 && pc2.dist < d0 * 0.65 && Math.abs(size() / s0 - 1) < 1e-9 && off() < 0.01, `${d0.toFixed(1)} m > ${pc2.dist.toFixed(1)} m`);
+  pc2.setLens(11); pc2.place(cam, jet, 844 / 390);
+  check('a far lens stands well back, the aircraft still the same size', cam.fov === 11 && pc2.dist > d0 * 3 && Math.abs(size() / s0 - 1) < 1e-9, `${pc2.dist.toFixed(1)} m`);
+  for (let i = 0; i < 60; i++) pc2.zoom(0.8);
+  check('...and may back off further than the normal lens does, for the same picture', pc2.dist > 150 && Math.abs(pc2.dist - pc2.reach) < 1e-9, `${pc2.dist.toFixed(0)} m`);
+  pc2.setLens(NaN); pc2.setLens(0); pc2.setLens(500);
+  check('a nonsense lens changes nothing', pc2.fov === 11);
+  pc2.setLens(38); pc2.dist = 30; pc2.pitch = 0; pc2.yaw = 0; pc2.setTilt(20); pc2.place(cam, jet, 844 / 390);
+  const right = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion);
+  check('tilt leans the picture 20 degrees about the line of sight, still looking at the aircraft', Math.abs(Math.asin(right.y) * 180 / Math.PI - 20) < 1e-6 && off() < 0.01);
+  pc2.lean(9); check('...and never past 45 degrees', Math.abs(pc2.tilt - Math.PI / 4) < 1e-9);
+  pc2.begin(cam, jet, 1, 0);
+  check('every visit starts with the normal lens, held level', pc2.fov === LENSES[0].fov && pc2.tilt === 0 && LENSES.length === 4 && TILTS[0] === 0);
+  // the buttons, the key and the controller, on a stand-in page
+  const els = {}, handlers = {};
+  const el = id => (els[id] ??= { id, hidden: false, firstChild: { nodeValue: '' }, attrs: {}, on: {}, setAttribute(k, v) { this.attrs[k] = v; }, addEventListener(t, f) { this.on[t] = f; }, focus() {}, closest: () => null, setPointerCapture() {} });
+  const pad = { connected: false, axes: [0, 0, 0, 0], buttons: Array.from({ length: 18 }, () => ({ pressed: false, value: 0 })) };
+  globalThis.document = { getElementById: el, body: { classList: { add() {}, remove() {} } } };
+  globalThis.addEventListener = (t, f) => { handlers[t] = f; }; globalThis.innerHeight = 390;
+  Object.defineProperty(globalThis, 'navigator', { value: { getGamepads: () => [pad] }, configurable: true });
+  const flight = { pos: jet.clone(), heading: 0, stickX: 0, stickY: 0, yawIn: 0, brake: 0, spool: 0, boost: 0 };
+  const P = makePhoto({ game: { started: true, paused: true, scenery: null }, flight, camera: cam, jet: {}, rig: { size: 1 }, world: { width: 844, height: 390 }, menu: el('menu'), redraw() {} });
+  cam.position.copy(jet).add(new THREE.Vector3(0, 5, 30));
+  P.enter(); P.frame(0.016);
+  els['photo-lens'].on.click(); P.frame(0.016);
+  check('the Lens button steps to the wide lens and says so', P.on && cam.fov === 62 && els['photo-lens'].firstChild.nodeValue === 'Wide lens');
+  els['photo-tilt'].on.click(); P.frame(0.016);
+  check('the Tilt button leans the picture and lights up', Math.abs(P.cam.tilt - 10 * Math.PI / 180) < 1e-9 && els['photo-tilt'].attrs['aria-pressed'] === 'true');
+  handlers.keydown({ code: 'KeyL', repeat: false, preventDefault() {}, stopImmediatePropagation() {} }); P.frame(0.016);
+  check('the L key steps the lens on', cam.fov === 20);
+  pad.connected = true; P.frame(0.016); pad.buttons[5] = { pressed: true, value: 1 }; pad.buttons[15] = { pressed: true, value: 1 }; const t0 = P.cam.tilt; P.frame(0.1);
+  check('on the controller R1 steps the lens and the D-pad leans the picture', cam.fov === 11 && P.cam.tilt > t0 + 0.05);
+  pad.buttons[5] = { pressed: false, value: 0 }; pad.buttons[15] = { pressed: false, value: 0 }; P.leave(); P.enter(); P.frame(0.016);
+  check('leaving and coming back: the normal lens, level, and the buttons say so', cam.fov === 38 && P.cam.fov === 38 && P.cam.tilt === 0 && els['photo-lens'].firstChild.nodeValue === 'Normal lens' && els['photo-tilt'].attrs['aria-pressed'] === 'false');
+}
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

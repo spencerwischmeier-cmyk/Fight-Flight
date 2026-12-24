@@ -213,5 +213,33 @@ check('no marks, no words left over', words().length === 0, words().join(' '));
   hud.pane = null; hud.view = 'chase';
 }
 
+// ---- friends (round 6): the display's own marks. A blue ring and the name beyond 130 m, a hollow ring on the
+// radar, never a box, never an arrow, never the chosen target
+{
+  camera.position.set(0, 2000, 0); camera.lookAt(0, 2000, -1000); camera.updateMatrixWorld(true);
+  const was = { enemies: fight.enemies, target: fight.target, goal: hud.goal };
+  fight.enemies = [jet(300, 2000, -2500)]; fight.target = fight.enemies[0]; hud.goal = true;
+  const far = { friend: true, alive: true, name: 'Ember Two', home: false, pos: new THREE.Vector3(-200, 2000, -1500), dist: 1513, on: false, sx: 0, sy: 0 };
+  const close = { friend: true, alive: true, name: 'Ember Three', home: false, pos: new THREE.Vector3(40, 2000, -90), dist: 98, on: false, sx: 0, sy: 0 };
+  const behind = { friend: true, alive: true, name: 'Ember Four', home: true, pos: new THREE.Vector3(0, 2000, 2500), dist: 2500, on: false, sx: 0, sy: 0 };
+  const gone = { friend: true, alive: false, name: 'Ember Five', pos: new THREE.Vector3(0, 2000, -800), dist: 800, on: true };
+  fight.friends = [far, close, behind, gone];
+  draw();
+  const w = words();
+  check('the display says it draws friends itself, so the stand-in marks step aside', hud.drawsFriends === true);
+  check('a friend beyond 130 m gets a ring and its name, in blue', hud.friendMarks === 1 && w.includes('EMBER TWO') && far.on === true && Math.abs(far.sx - 844 / 2) < 200, w.join(' | '));
+  check('one flying close alongside gets no ring (but is known to be in view)', !w.includes('EMBER THREE') && close.on === true);
+  check('one behind, or shot down, gets no ring and no arrow', !w.some(t => /FOUR|FIVE/.test(t)) && behind.on === false && gone.on === false && hud.arrows === 0);
+  check('every friend alive is a hollow mark on the radar', hud.friendBlips === 3);
+  check('friends are never boxed or locked: the one box and its range belong to the enemy', w.filter(t => /^\d+\.\d$/.test(t)).length === 1 && !w.includes('LOCK'));
+  far.home = true; draw();
+  check('a friend hit hard and leaving says so', words().includes('EMBER TWO (HIT)'));
+  hud.draw(fight, camera, flight, 1, true);
+  check('from the seat the radar is the cockpit\'s own screen: no flat marks', hud.friendBlips === 0 && hud.friendMarks === 1);
+  delete fight.friends; draw();
+  check('a fight with no friends at all draws as it always did', hud.friendMarks === 0 && hud.friendBlips === 0);
+  Object.assign(fight, { enemies: was.enemies, target: was.target }); hud.goal = was.goal;
+}
+
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);
