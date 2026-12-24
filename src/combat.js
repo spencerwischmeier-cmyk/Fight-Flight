@@ -95,6 +95,30 @@ export class Combat {
     this.wave = 0; this.waveTimer = 3;
   }
 
+  // Clear the sky and put the player's jet back to new: used when a sortie starts or ends.
+  reset() {
+    for (const e of this.enemies) e.alive = false;
+    for (const m of this.missiles) if (m.alive) this._end(m);
+    for (const p of this.parts) if (p.alive) { p.alive = false; if (p.ribbon >= 0) this.ribbons.close(p.ribbon); }
+    const P = this.player;
+    Object.assign(P, { damage: 0, dead: false, respawn: 0, invuln: 0, kills: 0, losses: 0, ammo: 60, flares: 3, flareT: 0 });
+    P.rails[0] = P.rails[1] = 0;
+    this.target = null; this.lock = 0; this.locked = false; this.firing = false; this.playerWreck = null;
+    this.wave = 0; this.waveTimer = 3.5;
+  }
+
+  // Send in a group of n enemy jets and return them. By default they arrive as a wave does: 8 km out, ahead of the
+  // player and a little to one side. opts can say otherwise: bearing (degrees to the right of the player's nose),
+  // distance and height (metres; height is above the sea), hold (seconds before they may fire), kind (a name for
+  // what sort of enemy this is; 'fighter' unless said).
+  spawn(n, opts = {}) {
+    const before = this.enemies.filter(e => e.alive);
+    this._spawnWave(n, opts);
+    const fresh = this.enemies.filter(e => e.alive && !before.includes(e));
+    for (const e of fresh) e.kind = opts.kind ?? 'fighter';
+    return fresh;
+  }
+
   // Is this point inside a cloud? Is there enough cloud between two points to hide one from the other?
   inCloud(p) { return this.world.cloudAt(p.x, p.y, p.z) > 0.08; }
   hidden(a, b) { return this.world.cloudBetween(a, b) > 1.1; }
@@ -121,12 +145,12 @@ export class Combat {
     this.emit('wave', this.wave, n);
   }
 
-  _spawnWave(n) {
+  _spawnWave(n, opts = {}) {
     const P = this.player;
     // out ahead of the player, swung to one side, coming this way
-    _a.set(P.fwd.x, 0, P.fwd.z).normalize().applyAxisAngle(UP, rnd(28 * DEG));
-    _b.copy(P.pos).addScaledVector(_a, 8200);
-    _b.y = clamp(P.pos.y + rnd(700), 1500, 5200);
+    _a.set(P.fwd.x, 0, P.fwd.z).normalize().applyAxisAngle(UP, opts.bearing != null ? -opts.bearing * DEG : rnd(28 * DEG));
+    _b.copy(P.pos).addScaledVector(_a, opts.distance ?? 8200);
+    _b.y = opts.height ?? clamp(P.pos.y + rnd(700), 1500, 5200);
     _c.crossVectors(_a, UP);
     for (let i = 0; i < n; i++) {
       const e = this.enemies.find(x => !x.alive);
@@ -136,7 +160,8 @@ export class Combat {
       e.pos.y += (i % 3 - 1) * 160;
       e.fwd.subVectors(P.pos, e.pos).normalize();
       e.speed = 285; e.bank = 0; e.turn = (21 + Math.random() * 7) * DEG;
-      e.cooldown = (this.wave <= 1 ? 13 : 5) + Math.random() * 7;      // the first wave holds its fire until after the first pass
+      e.cooldown = (opts.hold ?? (this.wave <= 1 ? 13 : 5)) + Math.random() * 7;      // the first wave holds its fire until after the first pass
+      e.kind = 'fighter';
       e.orbit = Math.random() * 6; e.flared = 0; e.flareT = 0; e.timer = 0; e.smokeT = 0;
       e.vel.copy(e.fwd).multiplyScalar(e.speed);
       attitude(e.fwd, 0, e.right, e.quat);

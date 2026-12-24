@@ -82,6 +82,7 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
     <span>Flares <b id="s-flr">3</b></span>
     <span>Damage <b id="s-dmg">0%</b></span>
     <span>Kills <b id="s-kills">0</b></span>
+    <span id="s-sp" hidden></span>
   </p>
 </div>
 
@@ -146,6 +147,8 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
   <button id="brake" aria-label="Brake, hold to slow down and turn tighter">Brake</button>
   <button id="boost" aria-label="Boost, hold to speed up">Boost</button>
   <button id="missile" aria-label="Fire a missile" data-ready="2">Missile</button>
+  <button id="special" aria-label="Fire the special weapon" hidden></button>
+  <button id="swap" aria-label="Change the special weapon" hidden></button>
 </div>
 
 <style>
@@ -167,9 +170,9 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
   font-size:14px;letter-spacing:.3em;text-transform:uppercase;text-indent:.3em;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 #fly:active{background:rgba(255,180,94,.45)}
 .go{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}
-#install{margin-top:6px;padding:0 20px;height:50px;border-radius:999px;border:1.5px solid var(--line);background:var(--glass);pointer-events:auto;
+#install,#campaign,#hangar-open{margin-top:6px;padding:0 20px;height:50px;border-radius:999px;border:1.5px solid var(--line);background:var(--glass);pointer-events:auto;
   font-size:11px;letter-spacing:.2em;text-transform:uppercase;text-indent:.2em;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-@media (max-height:420px){#start .how{gap:5px}#start p{font-size:11.5px;line-height:1.32}#fly,#install{height:44px;margin-top:2px}}
+@media (max-height:420px){#start .how{gap:5px}#start p{font-size:11.5px;line-height:1.32}#fly,#install,#campaign,#hangar-open{height:44px;margin-top:2px}}
 </style>
 <section id="start" hidden>
   <h1>Fight <em>Flight</em></h1>
@@ -182,7 +185,7 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
     </div>
     <p class="note">The camera button (D-pad up, or a click of the right stick) steps through the views, cockpit included. Expert controls are in the pause menu.</p>
     <p class="turn">Turn the phone sideways for a wider view.</p>
-    <div class="go"><button id="fly">Fly</button><button id="install" hidden>Install app</button></div>
+    <div class="go"><button id="campaign" hidden>Campaign</button><button id="fly">Fly</button><button id="hangar-open" hidden>Hangar</button><button id="install" hidden>Install app</button></div>
   </div>
 </section>
 
@@ -217,6 +220,7 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
       <div class="row"><span>Controls</span><div class="seg"><button data-assist="1" aria-pressed="true">Standard</button><button data-assist="0" aria-pressed="false">Expert</button></div></div>
       <div class="row"><span>Enemy jets</span><div class="seg"><button data-enemies="1" aria-pressed="true">On</button><button data-enemies="0" aria-pressed="false">Off</button></div></div>
       <div class="row"><span>Pull back to climb</span><div class="seg"><button data-invert="0" aria-pressed="true">On</button><button data-invert="1" aria-pressed="false">Off</button></div></div>
+      <div class="row" id="row-level" hidden><span>Difficulty</span><div class="seg"><button data-level="easy" aria-pressed="false">Easy</button><button data-level="normal" aria-pressed="true">Normal</button><button data-level="hard" aria-pressed="false">Hard</button></div></div>
     </div>
     <div class="col">
       <div class="row"><span>Music</span><div class="seg"><button data-music="0" aria-pressed="false">Off</button><button data-music="1" aria-pressed="false">Quiet</button><button data-music="2" aria-pressed="true">Loud</button></div></div>
@@ -226,6 +230,8 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
     <div class="btns">
       <button class="wide" id="fullscreen" hidden>Full screen</button>
       <button class="wide" id="install2" hidden>Install app</button>
+      <button class="wide" id="restart" hidden>Restart</button>
+      <button class="wide" id="quit">Main menu</button>
       <button class="wide" id="resume">Resume</button>
     </div>
   </div>
@@ -242,6 +248,39 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
     <button class="wide" id="howto-ok">OK</button>
   </div>
 </section>
+
+<!-- ======================================================================================================== -->
+<!-- The four zones below belong to the four parts of the game in src/. Each part keeps its own styles and    -->
+<!-- markup inside its own zone and leaves the others alone.                                                  -->
+<!-- ======================================================================================================== -->
+
+<!-- ==== zone: scenery (src/scenery.js) ==== -->
+<style>
+</style>
+<!-- ==== end of zone: scenery ==== -->
+
+
+<!-- ==== zone: arsenal (src/arsenal.js): the special-weapon buttons and readout ==== -->
+<style>
+</style>
+<!-- ==== end of zone: arsenal ==== -->
+
+
+<!-- ==== zone: missions (src/missions.js): briefing, objectives while flying, debrief ==== -->
+<style>
+</style>
+<div id="objective" hidden></div>
+<section id="mission" hidden></section>
+<!-- ==== end of zone: missions ==== -->
+
+
+<!-- ==== zone: hangar (src/hangar.js): jets, paint, upgrades, medals, the pilot's record ==== -->
+<style>
+</style>
+<section id="hangar" hidden></section>
+<!-- ==== end of zone: hangar ==== -->
+
+
 <p id="status" role="status">Loading…</p>
 
 <script type="module" src="src/main.js"></script>

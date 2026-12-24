@@ -1,0 +1,67 @@
+# How the parts of the game fit together
+
+The game is plain ES modules, no build step. `src/main.js` builds the renderer, the world, the jet and the fight, then
+hands the shared objects to four parts, each in its own file with one `install(game)` function:
+
+| Part | File | What it looks after | Its zone in index.html |
+| --- | --- | --- | --- |
+| Scenery | `src/scenery.js` | islands, ships, weather, time of day | `zone: scenery` |
+| Arsenal | `src/arsenal.js` | special weapons, kinds of enemy, difficulty | `zone: arsenal` |
+| Missions | `src/missions.js` | briefings, objectives, win and lose, score, debrief | `zone: missions` |
+| Hangar | `src/hangar.js` | jets, paint, upgrades, medals, the saved pilot record | `zone: hangar` |
+
+A part may split itself into more files (`src/mission-data.js`, `src/progress.js`, ...) and import those; it never
+imports another part. Parts meet through `src/game.js`: the shared `game` object and the `on` / `emit` notice board.
+Read the comment at the top of `src/game.js` first.
+
+## What each part puts on `game`
+
+Every part publishes its own corner of `game` when it installs. Parts arrive at different times, so always reach for
+another part's corner with `?.` and carry on sensibly when it is not there.
+
+- `game.scenery`: `heightAt(x, z)` metres of ground above the sea at a point (0 over water); `islands`, `ships`
+  lists; `setWeather(name)`.
+- `game.arsenal`: `weapons` (the special weapons there are), `current` (the one carried), `select(id)`,
+  `kinds` (the kinds of enemy `combat.spawn(n, { kind })` understands), `level` / `setLevel('easy'|'normal'|'hard')`.
+- `game.missions`: `list` (every mission, with whether it is unlocked and the best rank so far), `current`
+  (the mission being flown, or null), `start(id)`.
+- `game.progress` (set up by the hangar part): the saved pilot record: `credits`, `stats`, `medals`, `owned`,
+  `selected` (jet and paint), `spend(n)`, `earn(n, why)`.
+
+## News the parts send (as well as main.js's and the fight's own, listed in game.js)
+
+| News | Sent by | With |
+| --- | --- | --- |
+| `mission:start` | missions | `{ id, name }` |
+| `mission:objective` | missions | `{ text, done, total }` whenever the current objective or its count changes |
+| `mission:end` | missions | `{ id, won, score, rank, kills, time, damage, losses }`; rank is 'S', 'A', 'B', 'C' or null when lost |
+| `weapon:change` | arsenal | `{ id, name, ammo }` |
+| `level:change` | arsenal | `'easy' | 'normal' | 'hard'` |
+| `progress:change` | hangar | the pilot record, after anything in it changed |
+| `medal` | hangar | `{ id, name }` when one is earned |
+| `scenery:ready` | scenery | nothing; the islands and ships are in place |
+
+## The fight (src/combat.js), for parts that send in enemies
+
+- `combat.spawn(n, { bearing, distance, height, hold, kind })` sends in a group and returns the enemy objects.
+- `combat.reset()` clears the sky and puts the player's jet back to new. main.js calls it when flying starts and ends.
+- `combat.enabled` is the endless waves of free flight. main.js turns it off for any other mode.
+- `combat.player`: `damage` (0 to 100), `dead`, `kills`, `losses`, `ammo`, `flares`.
+- `combat.alive` is how many enemy jets are left; `combat.enemies` is the pool (check `e.alive`).
+
+## Screens
+
+- Title screen: `#start`. Buttons `#campaign` (missions shows it), `#fly` (free flight), `#hangar-open` (hangar shows it).
+- Pause menu: `#menu`. `#restart` (missions shows it while a mission is flown), `#quit` (back to the title), `#resume`;
+  `#row-level` is the difficulty row (arsenal shows it).
+- While flying, `document.body` has the class `flying`. `game.begin(opts)` starts flying, `game.end()` returns to
+  the title screen.
+- A part that puts up its own full screen (briefing, debrief, hangar) hides `#start` while it is up and shows it
+  again when it closes.
+
+## Tests
+
+- `tools/<name>test.node.mjs`: runs in plain Node, no browser. Keep the thinking parts of your code (scoring,
+  objectives, the saved record, weapon numbers) free of the page so they can be tested this way.
+- `tools/<name>test.chrome.mjs`: needs headless Chrome. Slow here; keep these few and short.
+- Both kinds print `PASS ...` / `FAIL ...` lines and exit with a non-zero code if anything failed.

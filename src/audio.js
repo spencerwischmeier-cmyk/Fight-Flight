@@ -408,6 +408,12 @@ export class Sound {
     if (!v) { this._cut(this.radio); this._cut(this.cockpit); this.radio.queue.length = 0; this.cockpit.queue.length = 0; }
   }
 
+  // Stop the radio and the gun at once: the sortie is over.
+  hush() {
+    if (!this.ctx) return;
+    this._cut(this.radio); this._cut(this.cockpit); this.radio.queue.length = 0; this.cockpit.queue.length = 0; this._gunStop();
+  }
+
   setPaused(v) {
     this.paused = v;
     if (!this.ctx) return;

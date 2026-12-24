@@ -11,6 +11,11 @@ import { Hud } from './hud.js';
 import { Sound } from './audio.js';
 import { Shell } from './shell.js';
 import { SFX, VOICE, MUSIC } from './sounds.js';
+import { game, emit } from './game.js';
+import { install as scenery } from './scenery.js';
+import { install as arsenal } from './arsenal.js';
+import { install as missions } from './missions.js';
+import { install as hangar } from './hangar.js';
 
 const params = new URLSearchParams(location.search);
 const num = (k, d) => (params.has(k) ? parseFloat(params.get(k)) : d);
@@ -56,6 +61,7 @@ const camera = new THREE.PerspectiveCamera(52, 16 / 9, 1, 45000);
 let atmo, world, post, flight, rig, controls, jet, combat, hud;
 let quality = params.get('q') ?? store.get('quality', 'best');
 let scale = 1, simTime = 0, frameNo = 0, started = false, paused = false, hudOn = true;
+let mode = 'free', enemiesOn = true;      // what kind of flying this is, and whether free flight has enemy jets
 
 function resize() {
   const cssW = canvas.clientWidth || innerWidth, cssH = canvas.clientHeight || innerHeight;
@@ -145,7 +151,7 @@ function tick(now) {
       combat.shift(flight.shift);
     }
     jet.update(dt, flight);
-    if (started) combat.update(dt, input, simTime);
+    if (started) { combat.update(dt, input, simTime); emit('tick', dt, input, simTime); }
     if (flight.stalled) rig.hit(0.006); else if (flight.highG > 0.5) rig.hit(0.0035);      // buffet
     if (rig.mode === 'cockpit') jet.cockpit.update(flight, combat);                          // the panel's screens
     heard.flight = flight; heard.combat = combat; heard.view = rig.mode; heard.started = started; heard.input = started ? input : idle;
@@ -154,7 +160,8 @@ function tick(now) {
   }
   rig.update(paused ? 0.0001 : dt, flight, started ? input : idle, world.width / world.height, started ? lookAt(input) : null);
   draw();
-  if (started && hudOn) hud.draw(combat, camera, flight, simTime, rig.mode === 'cockpit'); else hud.clear();
+  if (started && hudOn) { hud.draw(combat, camera, flight, simTime, rig.mode === 'cockpit'); emit('hud', hud, camera, simTime); } else hud.clear();
+  emit('frame', dt);
   watch(dt);
   hudClock += dt;
   if (hudClock > 0.1) { hudClock = 0; readouts(); }
@@ -172,10 +179,16 @@ function setPaused(v) {
   sound.setPaused(v);
   if (v) appButtons();
   if (v) $('resume').focus({ preventScroll: true });
+  emit('pause', v);
 }
-function begin() {
+// Leave the title screen and fly. opts.mode is 'free' (waves of enemy jets, for ever) unless a part of the game
+// starts something else, a mission say, and looks after the enemies itself.
+function begin(opts = {}) {
   if (started) return;
   started = true;
+  mode = opts.mode ?? 'free';
+  combat.reset();
+  combat.enabled = mode === 'free' && enemiesOn;
   ui.start.hidden = true;
   document.body.classList.add('flying');
   rig.mode = CAMERA_MODES.includes(store.get('view', 'chase')) ? store.get('view', 'chase') : 'chase';     // the view used last time
@@ -185,6 +198,23 @@ function begin() {
   if (shell.wantsFullscreenOnStart) shell.enterFullscreen();
   // started from a controller, with no tap yet: the browser will not let sound begin until there is one
   setTimeout(() => { if (sound.locked && sound.state !== 'none') toast('Tap the screen for sound'); }, 1500);
+  emit('begin', opts);
+}
+// Back to the title screen: the fight is cleared away and the jet drifts along behind the menu again.
+function end() {
+  if (!started) return;
+  started = false; paused = false; mode = 'free';
+  ui.menu.hidden = true;
+  combat.reset();
+  flight.pos.y = Math.max(flight.pos.y, 2400);
+  flight.levelOut();
+  rig.mode = 'orbit'; rig.orbit = 2.45;
+  world.reset = true;
+  document.body.classList.remove('flying', 'used', 'locked');
+  ui.start.hidden = false;
+  sound.setPaused(false); sound.hush(); sound.setScene('title');
+  shell.keepAwake(false);
+  emit('end');
 }
 function nextCamera() {
   if (!started) return;
@@ -204,7 +234,10 @@ function setQuality(q) {
 }
 function setAssist(v) { flight.assist = v; store.set('assist', v ? '1' : '0'); pressed('assist', x => (x === '1') === v); }
 function setInvert(v) { flight.invert = v; store.set('invert', v ? '1' : '0'); pressed('invert', x => (x === '1') === v); }
-function setEnemies(v) { combat.setEnabled(v); store.set('enemies', v ? '1' : '0'); pressed('enemies', x => (x === '1') === v); }
+function setEnemies(v) {
+  enemiesOn = v; store.set('enemies', v ? '1' : '0'); pressed('enemies', x => (x === '1') === v);
+  if (mode === 'free') combat.setEnabled(v);          // a mission's enemies are its own business
+}
 function setMusic(v) { sound.setMusic(v); pressed('music', x => +x === v); }
 function setEffects(v) { sound.setEffects(v); pressed('effects', x => (x === '1') === v); }
 function setVoices(v) { sound.setVoices(v); pressed('voices', x => (x === '1') === v); }
@@ -239,7 +272,7 @@ async function boot() {
     rig.hit(0.03);
     ui.flash.classList.remove('show'); void ui.flash.offsetWidth; ui.flash.classList.add('show');
   };
-  combat.onEvent = (name, a, b) => sound.event(name, a, b);
+  combat.onEvent = (name, a, b) => { sound.event(name, a, b); emit(name, a, b); };
   sound.onSubtitle = (who, name, words) => {          // the radio's words, on screen while they are spoken
     const r = ui.radio;
     r.hidden = !who;
@@ -255,7 +288,7 @@ async function boot() {
     surface: $('touch'), stick: $('stick'), knob: $('knob'), boost: $('boost'), brake: $('brake'),
     missile: ui.missile, flare: $('flare'), target: $('target'),
     on: {
-      camera: nextCamera, hud: toggleHud, start: begin,
+      camera: nextCamera, hud: toggleHud, start: () => { if (!ui.start.hidden) begin(); },      // only from the title screen itself
       pause: () => { if (started) setPaused(!paused); },
       pad: v => document.body.classList.toggle('pad', v),
       missile: live(() => combat.fireMissile()),
@@ -264,12 +297,13 @@ async function boot() {
       tap: (x, y) => { if (started && !paused) { const r = canvas.getBoundingClientRect(); combat.selectAt(x - r.left, y - r.top); } },
     },
   });
-  ui.fly.addEventListener('click', begin);
+  ui.fly.addEventListener('click', () => begin());
   $('touch').addEventListener('pointerdown', () => { if (started) document.body.classList.add('used'); });
   $('btn-cam').addEventListener('click', nextCamera);
   $('btn-hud').addEventListener('click', toggleHud);
   $('btn-menu').addEventListener('click', () => setPaused(true));
   $('resume').addEventListener('click', () => setPaused(false));
+  $('quit').addEventListener('click', () => end());
   for (const b of document.querySelectorAll('[data-quality]')) b.addEventListener('click', () => setQuality(b.dataset.quality));
   for (const b of document.querySelectorAll('[data-assist]')) b.addEventListener('click', () => setAssist(b.dataset.assist === '1'));
   for (const b of document.querySelectorAll('[data-invert]')) b.addEventListener('click', () => setInvert(b.dataset.invert === '1'));
@@ -290,6 +324,14 @@ async function boot() {
   setEnemies(params.get('enemies') !== '0' && store.get('enemies', '1') === '1');
   setMusic(sound.level.music); setEffects(sound.level.effects); setVoices(sound.level.voices);
 
+  // the rest of the game: each part is handed the shared objects and sets itself up (see game.js)
+  Object.assign(game, { renderer, camera, canvas, atmo, world, post, flight, rig, controls, jet, combat, hud, sound, shell, store, params, ui, toast, begin, end, setPaused });
+  Object.defineProperties(game, { started: { get: () => started }, paused: { get: () => paused }, mode: { get: () => mode }, time: { get: () => simTime } });
+  ui.status.textContent = 'Arming…';
+  for (const [name, part] of [['scenery', scenery], ['arsenal', arsenal], ['missions', missions], ['hangar', hangar]]) {
+    try { await part(game); } catch (e) { console.error(`Could not set up the ${name}:`, e); }
+  }
+
   if (STILL) { installTestHook(); return; }
 
   resize();
@@ -303,7 +345,7 @@ async function boot() {
   ui.start.hidden = false;
   document.body.classList.add('ready');
   sound.setScene('title');
-  window.__game = { flight, combat, rig, world, jet, begin, sound, shell };  // for poking at from the console
+  window.__game = game;         // for poking at from the console
   // keep a copy of the game on the device, sounds and all, so it starts with no signal
   if (!params.has('nosw')) {
     const clips = Object.values(SFX).flatMap(x => x.files.map(f => `audio/sfx/${f}.mp3`))
@@ -319,7 +361,7 @@ function installTestHook() {
   ui.status.hidden = true;
   const local = (x, y, z) => new THREE.Vector3(x, y, -z).applyQuaternion(flight.quat).add(flight.pos);   // right, up, ahead
   window.__flight = {
-    atmo, world, post, camera, renderer, flight, rig, controls, combat, sound,
+    atmo, world, post, camera, renderer, flight, rig, controls, combat, sound, game,
     still(o = {}) {
       const s = performance.now();
       document.body.classList.toggle('ready', !!o.ui);
