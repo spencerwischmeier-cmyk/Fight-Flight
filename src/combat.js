@@ -247,7 +247,7 @@ export class Combat {
   // An enemy's place in the pool, emptied: whoever takes it next starts as a plain fighter.
   _clear(e) {
     e.alive = false; e.kind = 'fighter'; e.k = KINDS.fighter; e.size = 1; e.maxHp = 100; e.score = KINDS.fighter.score; e.spLock = 0; e.spCan = false; e.sink = 0; e.hasGoal = false; e.wreck = false; e.lead = null;
-    e.fall = 0; e.arrived = false; e.burn = 0; e.pull = 0; e.aoa = 0; e.hitT = 0;
+    e.fall = 0; e.arrived = false; e.burn = 0; e.pull = 0; e.aoa = 0; e.hitT = 0; e.prey = null;
     this._trailsOff(e);
   }
 
@@ -563,8 +563,8 @@ export class Combat {
       // a real missile, when it is placed for one (a little less sure than the player's own)
       if (f.cooldown <= 0 && d > 600 && d < 3800 && cos > Math.cos(20 * DEG) && !this.hidden(f.pos, t.pos)) {
         f.cooldown = 7 + Math.random() * 6;
-        const m = this._offRail(this._launch(_c.copy(f.pos).addScaledVector(UP, -0.9), f.fwd, f.speed + 40, t, true, true), DROP * 0.7);
-        if (m) { m.by = f; m.dmg = MSL.damage * 0.75; m.turn = MSL.turn * 0.6; }
+        const m = this._offRail(this._launch(_c.copy(f.pos).addScaledVector(UP, -0.9), f.fwd, f.speed + 40, t, true, true, f), DROP * 0.7);
+        if (m) { m.dmg = MSL.damage * 0.75; m.turn = MSL.turn * 0.6; }
       }
       // and its gun, close in with the nose on: every third round a tracer, as the player's
       f.gunT -= dt;
@@ -1143,14 +1143,14 @@ export class Combat {
 
   // (quiet: a missile that is no business of the player's, a friend's or one sent after a friend: no launch sound,
   // no warning, and no "Miss" or "Missile evaded" when it loses its way)
-  _launch(pos, dir, speed, target, mine, quiet = false) {
+  _launch(pos, dir, speed, target, mine, quiet = false, by = null) {
     const m = this.missiles.find(x => !x.alive);
     if (!m) return null;
     const k = mine ? MSL : EMSL;
     Object.assign(m, { alive: true, speed, target, mine, max: k.speed, turn: k.turn * (mine ? 1 : this.level.missile), seek: Math.cos(k.seek), life: k.life, fuse: k.fuse, age: 0, prev: 1e9, spoof: false, dmg: mine ? MSL.damage : 0, prox: 0, shape: 'short', drop: 0, sink: 0, lit: true });
     m.pos.copy(pos); m.dir.copy(dir).normalize();
     m.ribbon = this.ribbons.open(5, 0.35, mine ? 2.6 : 3.4, 0.6);
-    m.quiet = quiet; m.by = null;
+    m.quiet = quiet; m.by = by;          // (by: the friend that fired it)
     this.emit(quiet ? 'friend:launch' : 'launch', m);
     return m;
   }
@@ -1241,7 +1241,7 @@ export class Combat {
       if (m.target) this._lost(m);
       if (land > 0 && m.life > 0) {          // into the land: it goes off there, and a site standing close by is caught in it
         this.explode(m.pos, 0.45);
-        if (m.mine) for (const e of this.enemies) if (e.site && e.alive && e.pos.distanceToSquared(m.pos) < SPLASH * SPLASH) this._hitEnemy(e, m.dmg, m.prox > 0 ? 'rocket' : 'missile');
+        if (m.mine && !m.by) for (const e of this.enemies) if (e.site && e.alive && e.pos.distanceToSquared(m.pos) < SPLASH * SPLASH) this._hitEnemy(e, m.dmg, m.prox > 0 ? 'rocket' : 'missile');
       }
       this._end(m, land <= 0 && m.pos.y < 3);
       return;

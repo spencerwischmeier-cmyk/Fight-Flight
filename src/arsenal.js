@@ -324,7 +324,8 @@ export function install() {
   for (const b of wingButtons) b.addEventListener('click', () => { game.sound?.click?.(); setWingman(b.dataset.wing === 'on'); });
   on('begin', () => { wing = null; fitWingman(false); });
   on('wave', () => fitWingman(true));          // one that was shot down or sent home is replaced as the next wave arrives
-  on('friend:launch', m => { if (m?.by) radio('wFox', { pri: 2, every: 16, ttl: 2 }); });
+  // (a friend's missile, or one sent after a friend, is heard from where it is: never the player's own launch or a warning)
+  on('friend:launch', m => { if (m?.pos) play('launch', { pos: m.pos, gain: 0.8, ref: 900 }); if (m?.by) radio('wFox', { pri: 2, every: 16, ttl: 2 }); });
   on('friend:kill', () => radio('wKill', { pri: 4, every: 7, wait: 0.8, ttl: 4 }));
   on('friend:home', () => radio('wHit', { pri: 5, every: 5, wait: 0.5, ttl: 5 }));
   on('friend:down', () => radio('wDown', { pri: 5, every: 5, wait: 1.2, ttl: 6 }));

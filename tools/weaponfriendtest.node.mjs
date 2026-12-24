@@ -124,6 +124,26 @@ function fight(model) {
   check('reset clears the friends away', c.friendsAlive === 0);
 }
 
+// ---------------------------------------------------------------- a whole fight with a wingman
+{
+  const F = fight(), c = F.combat;
+  c.setEnabled(true); c.convoys = false;
+  F.step(0.2);
+  let w = c.spawnFriends(1)[0], bad = 0, sent = 1, far = 0, launches = 0, at = 0;
+  const heard = c.onEvent;
+  c.onEvent = (name, a, b, x) => { if (name === 'friend:launch') { if (a.by) launches++; else at++; } heard(name, a, b, x); };
+  const pilot = { ...still };
+  F.step(240, () => {
+    // (the player flies a wide lazy turn and never fires: whatever is shot down is the wingman's)
+    pilot.x = Math.sin(F.now * 0.2) * 0.5; pilot.y = 0.15;
+    for (const f of c.friends) if (f.alive && !(Number.isFinite(f.pos.x + f.pos.y + f.pos.z + f.speed + f.bank) && f.pos.y > 30)) bad++;
+    if (w.alive && !w.home) far = Math.max(far, w.dist);
+    if (c.friendsAlive === 0 && F.now % 20 < dt) { w = c.spawnFriends(1, { bearing: 170, distance: 2600 })[0]; sent++; }
+  }, pilot);
+  const fk = F.count('friend:kill');
+  check('four minutes of free flight with a wingman: it fights, and nothing goes wrong', bad === 0 && launches >= 3 && fk >= 1 && c.player.kills === 0 && c.wave >= 1, `${launches} missiles fired, ${fk} kills, ${at} missiles sent after it, ${F.count('friend:home')} sent home, ${F.count('friend:down')} shot down, ${sent} wingmen in all, wave ${c.wave}, player hit ${c.player.damage}% lost ${c.player.losses}, furthest ${far.toFixed(0)} m`);
+}
+
 // ---------------------------------------------------------------- rails
 {
   const rails = [[3.4, -0.7, 0.6], [-3.4, -0.7, 0.6], [2.2, -0.7, 0.9], [-2.2, -0.7, 0.9]];
