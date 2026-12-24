@@ -115,11 +115,13 @@ const own = await page.evaluate(async () => {
   const r = { took: s.setHomeSky('noon'), title: s.sky, kept: g.store.get('scenery.sky', ''), bad: s.setHomeSky('purple'), home: s.homeSky };
   await frames(3);
   g.begin({ mode: 'free' }); await frames(6); r.flying = s.sky;
+  s.setHomeSky('overcast'); await frames(3); r.switched = s.sky;        // chosen from the pause menu in free flight: at once
+  s.setHomeSky('noon');
   s.setSky('night'); g.end(); await frames(3); r.after = s.sky;
   s.setHomeSky('dusk'); r.back = s.sky + ',' + g.store.get('scenery.sky', '');
   return r;
 });
-check('a home sky of the player\'s own is shown at once, kept, flown under and come back to', own.took === true && own.title === 'noon' && own.kept === 'noon' && own.bad === false && own.home === 'noon' && own.flying === 'noon' && own.after === 'noon' && own.back === 'dusk,dusk', JSON.stringify(own));
+check('a home sky of the player\'s own is shown at once, kept, flown under and come back to', own.took === true && own.title === 'noon' && own.kept === 'noon' && own.bad === false && own.home === 'noon' && own.flying === 'noon' && own.switched === 'overcast' && own.after === 'noon' && own.back === 'dusk,dusk', JSON.stringify(own));
 await page.screenshot({ path: prefix + '-title3.jpg', type: 'jpeg', quality: 86 });
 console.log('errors:', errors, fails ? `${fails} FAILED` : 'all passed');
 await browser.close(); server.close();

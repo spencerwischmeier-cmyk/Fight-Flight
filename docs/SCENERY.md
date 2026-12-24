@@ -16,9 +16,10 @@
   lock-on) read the same map and numbers the picture is drawn from: under `overcast` the deck hides what is above
   it, under `dawn` there is nothing to hide in below 4,000 m.
 - `game.scenery.setHomeSky(name)` chooses the sky for free flight and the title screen (`'dusk'` until chosen). It
-  is kept on the device (`game.store`, key `scenery.sky`), shows at once on the title screen, and returns false for
-  an unknown name. `game.scenery.homeSky` is the current choice; news `sky:home` (name). A mission's own sky still
-  wins while it is flown.
+  is kept on the device (`game.store`, key `scenery.sky`), shows at once on the title screen and in free flight
+  (so a switch in the pause menu works as it is pressed), and returns false for an unknown name.
+  `game.scenery.homeSky` is the current choice; news `sky:home` (name). A mission keeps its own sky while it is
+  flown; the choice is there again when it ends.
 - `game.scenery.prepareSky(name)` works a sky out ahead of time without changing to it, a little each frame (its
   clouds, the hills' shadows an island a frame, then its table of colours in one block of about 0.1 to 0.25 s).
   Call it when a briefing opens and `setSky` at the start of the flight then takes a few hundredths.

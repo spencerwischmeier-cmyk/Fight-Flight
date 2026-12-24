@@ -481,8 +481,8 @@ export function install() {
     if (!skies[name]) return false;
     home = name;
     game.store?.set?.(HOME_KEY, name);
-    if (!game.started) setSky(home);                      // on the title screen it shows at once
-    else prepareSky(home);
+    if (!game.started || game.mode === 'free') setSky(home);     // on the title screen and in free flight it shows at once
+    else prepareSky(home);                                // a mission keeps its own sky; this one is ready for afterwards
     emit('sky:home', name);
     return true;
   };
