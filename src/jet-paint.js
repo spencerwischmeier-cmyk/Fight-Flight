@@ -21,12 +21,11 @@ export const P0 = {
   soot: [[ENGINE_X, 8.5], [-ENGINE_X, 8.5]], mark: { x: 4.55, z: 3.35, tx: 4.5, tz: 3.45 },
   finMark: { x: 6.35, y: 1.42, sx: 6.2, sy: 0.74, rx: 7.05, ry: 2.25 }, serial: 'SF 26-117',
 };
-let scratch = null;                               // the height sheet of a repaint, kept between repaints
 export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null) {
   const S = SHEET, H = 1024;
   const mk = n => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
   const all = !own || !!(extra?.o && extra?.n);            // paint the roughness and height sheets as well as the colour
-  const cc = own ?? mk(S), oc = all ? extra?.o ?? mk(H) : null, bc = all ? (own ? scratch ?? (scratch = mk(S)) : mk(S)) : null;
+  const cc = own ?? mk(S), oc = all ? extra?.o ?? mk(H) : null, bc = all ? mk(S) : null;      // (bc: the height sheet, given back once the normal map is made)
   const layers = [{ g: cc.getContext('2d'), n: S, k: 'c' }];
   if (all) layers.push({ g: oc.getContext('2d'), n: H, k: 'o' }, { g: bc.getContext('2d', { willReadFrequently: true }), n: S, k: 'b' });      // (the height sheet is read back to make the normal map)
   // the coating: a soft metallic sheen (roughness in green, metal in blue), level height
@@ -470,8 +469,9 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
   patch(0.95, '#050506', 'rgb(0,230,0)');
   patch(0.89, '#b98a3a', 'rgb(0,26,255)');
   patch(0.83, '#453f3b', 'rgb(0,112,215)');
+  const free = c => { c.width = c.height = 0; };            // (a phone has little room for canvases: hand this one back at once)
   if (own) {
-    if (all) safe('the normal map', () => normalFromHeight(bc, extra.n));
+    if (all) { safe('the normal map', () => normalFromHeight(bc, extra.n)); free(bc); }
     return null;
   }
 
@@ -483,7 +483,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     return t;
   };
   let nc = bc;
-  safe('the normal map', () => { nc = normalFromHeight(bc); });
+  safe('the normal map', () => { nc = normalFromHeight(bc); free(bc); });
   return { map: tex(cc, true), orm: tex(oc, false), normal: tex(nc, false) };
 }
 
