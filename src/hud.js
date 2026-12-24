@@ -42,6 +42,7 @@ export class Hud {
     this.glass = false;       // whether the last frame drew the flight display on the glass (for the checks)
     this._c = [0, 0, 0, 0, 0, 0, 0, 0];
     this._tv = [NaN, NaN]; this._ts = ['', '']; this._fs = 0; this._font = '';
+    this._gv = NaN; this._gs = ''; this._mv = NaN; this._ms = ''; this._hv = NaN; this._hs = '';      // G, Mach and heading as last written on the glass
   }
 
   // The flight display on the head-up glass, from the pilot's seat: the pitch ladder, the flight-path marker and a
@@ -63,7 +64,7 @@ export class Hud {
     if (gw < 40 || x1 < 0 || x0 > this.w || y1 < 0 || y0 > this.h) return true;      // too small to read, or out of the picture
     g.save();
     g.beginPath(); g.moveTo(c[0], c[1]); g.lineTo(c[2], c[3]); g.lineTo(c[4], c[5]); g.lineTo(c[6], c[7]); g.closePath(); g.clip();
-    const fs = Math.max(8, Math.min(13, Math.round(gw * 0.09)));
+    const fs = Math.max(9, Math.min(16, Math.round(gw * 0.073)));      // (14 px on a phone held sideways: the plate is about 190 px wide there)
     if (fs !== this._fs) { this._fs = fs; this._font = `600 ${fs}px "Saira", system-ui, sans-serif`; }
     g.font = this._font;
     this._ladder(camera, flight, true, gw);
@@ -76,8 +77,18 @@ export class Hud {
       const mx = Math.min(x1 - 7, Math.max(x0 + 7, m.x)), my = Math.min(y1 - 6, Math.max(y0 + 6, m.y));
       this._bird(mx, my, smooth(5, 13, apart) * (mx !== m.x || my !== m.y ? 0.55 : 1), GLASS);
     }
-    this._tape(camera, flight, -1, Math.round(flight.speed * 1.944), 10, gw);
-    this._tape(camera, flight, 1, Math.round(flight.pos.y * 3.281 / 10) * 10, 100, gw);
+    // G under the speed and Mach under the height, as words (written afresh only when they change)
+    const gv = Math.round((flight.g ?? 1) * 10), mv = Math.round((flight.mach ?? 0) * 100);
+    if (gv !== this._gv) { this._gv = gv; this._gs = 'G ' + (gv / 10).toFixed(1); }
+    if (mv !== this._mv) { this._mv = mv; this._ms = 'M ' + (mv / 100).toFixed(2); }
+    this._tape(camera, flight, -1, Math.round(flight.speed * 1.944), 10, gw, this._gs);
+    this._tape(camera, flight, 1, Math.round(flight.pos.y * 3.281 / 10) * 10, 100, gw, flight.mach === undefined ? '' : this._ms);
+    this._heading(camera, flight, gw);
+    // the nose marker, in the glass's own green (the cream one is not drawn from the seat)
+    if (n.front) {
+      g.strokeStyle = GLASS; g.lineWidth = 1.5; g.beginPath(); g.arc(nx, ny, 6, 0, 7);
+      g.moveTo(nx - 14, ny); g.lineTo(nx - 6, ny); g.moveTo(nx + 6, ny); g.lineTo(nx + 14, ny); g.moveTo(nx, ny - 6); g.lineTo(nx, ny - 11); this._stroke();
+    }
     g.restore();
     g.font = '600 11px "Saira", system-ui, sans-serif'; g.lineWidth = 1.5;
     this.glass = true;
@@ -86,13 +97,14 @@ export class Hud {
 
   // One tape on the glass: a boxed number with a short scale beside it that runs past as the number changes.
   // It sits a few degrees to one side of the nose, in the aircraft's own frame and as far off as the sky.
-  _tape(camera, flight, side, value, unit, gw) {
-    const az = (side < 0 ? -5 : 4.9) * DEG, el = -0.8 * DEG, ce = Math.cos(el);
+  // (`under`: a word written small beneath the box: G under the speed, Mach under the height)
+  _tape(camera, flight, side, value, unit, gw, under = '') {
+    const az = (side < 0 ? -9.2 : 8.9) * DEG, el = -0.8 * DEG, ce = Math.cos(el);
     this._f.set(Math.sin(az) * ce, Math.sin(el), -Math.cos(az) * ce).applyQuaternion(flight.quat).multiplyScalar(3000).add(camera.position);
     const p = this._project(this._f, camera);
     if (!p.front) return;
     // (the height can run to five figures, the speed to four: the boxes are as wide as those need)
-    const g = this.g, x = p.x, y = p.y, bw = gw * (side < 0 ? 0.24 : 0.3), bh = gw * 0.12, sp = gw * 0.075, i0 = side < 0 ? 0 : 1;
+    const g = this.g, x = p.x, y = p.y, bw = gw * (side < 0 ? 0.19 : 0.245), bh = gw * 0.1, sp = gw * 0.055, i0 = side < 0 ? 0 : 1;
     const frac = (((value % unit) + unit) % unit) / unit, tx = x - side * (bw / 2 + 1.5);
     // a dark backing under the box and its scale: the number reads against a noon sky, and a rung of the ladder
     // passing behind does not tangle with it
@@ -104,6 +116,25 @@ export class Hud {
     g.lineWidth = 1.2; this._rect(x - bw / 2, y - bh / 2, bw, bh);
     if (this._tv[i0] !== value) { this._tv[i0] = value; this._ts[i0] = String(value); }
     this._text(this._ts[i0], x, y + 0.5);
+    if (under) this._text(under, x, y + bh * 1.25);
+  }
+
+  // The heading on the glass: a boxed number near the top of the plate, and a scale under it with a tick every five
+  // degrees that runs past as the jet turns (turning right the number rises, so the scale runs to the left).
+  _heading(camera, flight, gw) {
+    const el = 9.3 * DEG;
+    this._f.set(0, Math.sin(el), -Math.cos(el)).applyQuaternion(flight.quat).multiplyScalar(3000).add(camera.position);
+    const p = this._project(this._f, camera);
+    if (!p.front) return;
+    const g = this.g, x = p.x, y = p.y, bw = gw * 0.16, bh = gw * 0.1, sp = gw * 0.07;
+    const deg = ((-(flight.heading ?? 0) / DEG) % 360 + 360) % 360, value = Math.round(deg) % 360, frac = (deg % 5) / 5;
+    g.fillStyle = EDGE; g.fillRect(x - bw / 2 - 1, y - bh / 2 - 1, bw + 2, bh + 2); g.fillRect(x - 3.2 * sp, y + bh / 2 + 1, 6.4 * sp, 6);
+    g.fillStyle = GLASS; g.lineWidth = 1; g.beginPath();
+    for (let i = -3; i <= 4; i++) { const tx = x + (i - frac) * sp; if (Math.abs(tx - x) <= 3.1 * sp) { g.moveTo(tx, y + bh / 2 + 2); g.lineTo(tx, y + bh / 2 + 6); } }
+    this._stroke();
+    g.lineWidth = 1.2; this._rect(x - bw / 2, y - bh / 2, bw, bh);
+    if (this._hv !== value) { this._hv = value; this._hs = String(value).padStart(3, '0'); }
+    this._text(this._hs, x, y + 0.5);
   }
 
   // The flight-path marker: a solid dot with wings and a fin (the nose marker is the open ring).
@@ -126,7 +157,7 @@ export class Hud {
   _ladder(camera, flight, seat, gw = 0) {
     const g = this.g, hdg = flight.heading ?? 0, hx = -Math.sin(hdg), hz = -Math.cos(hdg), cam = camera.position;
     const glass = gw > 0, here = (flight.pitch ?? 0) / DEG, step = seat ? 5 : 10, span = glass ? 10 : seat ? 13 : 12;
-    const gap = glass ? gw * 0.085 : seat ? 30 : 36, len = glass ? gw * 0.2 : seat ? 66 : 58, a0 = this._a;
+    const gap = glass ? gw * 0.075 : seat ? 30 : 36, len = glass ? gw * 0.17 : seat ? 66 : 58, a0 = this._a;
     const floor = glass ? 1e9 : seat ? this.h * 0.6 : this.h;      // (from the seat the instrument panel fills the bottom of the picture: no rungs drawn across it)
     this.rungs = 0;
     g.strokeStyle = glass ? GLASS : DIM; g.fillStyle = glass ? GLASS : DIM; g.lineWidth = 1.2;
@@ -235,7 +266,7 @@ export class Hud {
     if (!P.dead) {
       const b = this._project(this._f.copy(flight.pos).addScaledVector(flight.forward, 1500), camera);
       const nx = b.x, ny = b.y, non = b.on;
-      if (b.on) {
+      if (b.on && !this.glass) {
         g.strokeStyle = DIM; g.beginPath(); g.arc(b.x, b.y, 6, 0, 7);
         g.moveTo(b.x - 13, b.y); g.lineTo(b.x - 6, b.y); g.moveTo(b.x + 6, b.y); g.lineTo(b.x + 13, b.y); g.moveTo(b.x, b.y - 6); g.lineTo(b.x, b.y - 11); this._stroke();
       }
