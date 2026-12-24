@@ -244,6 +244,8 @@ body.film .tools,.flying.film .tools{opacity:0;pointer-events:none;transition:no
   #menu .sheet{gap:8px;padding:12px 16px}#menu .sheet .col{gap:2px}#menu .sheet h2{font-size:20px;line-height:1.1;margin:0}#menu .sheet .wide{height:44px}
   #menu .sheet .btns{gap:8px;margin:0 -16px -12px;padding:8px 16px 12px}
 }
+/* a drag that begins on a button still scrolls the pause menu and How to fly when they are taller than the screen */
+#menu .sheet *,#help .sheet *{touch-action:pan-y}
 /* the "You fly" card of a flight just begun does not lie over the pause menu */
 #menu:not([hidden]) ~ #takeoff{visibility:hidden}
 #howto{position:fixed;inset:0;display:grid;place-items:center;background:rgba(10,15,22,.72);padding:var(--gt) var(--gr) var(--gb) var(--gl)}
@@ -659,6 +661,9 @@ body.m-words #toast{visibility:hidden}
 #hg-jets{overflow:hidden}
 .hg-split{flex:1 1 auto;min-height:0;display:flex;gap:8px}
 .hg-list{flex:0 0 96px;min-height:0;display:flex;flex-direction:column;gap:4px;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;touch-action:pan-y;scrollbar-width:none;margin:-5px 0 -5px -5px;padding:5px 3px 5px 5px}
+/* a drag that begins on a button must still scroll its list (every button refuses touch gestures by default,
+   and the aircraft list is nothing but buttons): inside the hangar's panel a finger may always pan */
+#hangar .sheet *{touch-action:pan-x pan-y}
 .hg-list button{position:relative;flex:none;height:44px;padding:0 8px;border-radius:10px;border:1.5px solid var(--line);background:var(--glass);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;text-align:left}
 .hg-list button span{font-size:11px;font-weight:600;letter-spacing:.02em;white-space:nowrap}
 .hg-list button b{font-size:9px;font-weight:400;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim);font-variant-numeric:tabular-nums;white-space:nowrap}

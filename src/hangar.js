@@ -922,6 +922,8 @@ export function install() {
     looksShown();
   }
   const studio = on => { try { game.jet?.setStudio?.(on); } catch (e) { console.error('The showroom lights would not switch:', e); } };
+  // (in the showroom the camera circles the aircraft as it is drawn there, level: not in the frame of the flight last flown)
+  const level = on => { if (game.rig) game.rig.orbitFrame = on && game.jet?.group?.quaternion ? game.jet.group.quaternion : null; };
 
   function open(opts = {}) {
     if (typeof opts === 'string') opts = { tab: opts };      // (open('jets') is as good as open({ tab: 'jets' }))
@@ -937,6 +939,7 @@ export function install() {
     el.hidden = false;
     game.ui.start.hidden = true;
     view.zoom = 0; view.tilt = 0; view.aim = 0; cur3.set(0, 0, 0); free(); rest = 0; page = null;
+    level(true);
     studio(true);                              // parked under the lights (the drawing code's; nothing happens until it has them)
     game.sound?.setScene?.('hangar');
     showTab(opts.tab ?? (back ? 'jets' : 'paint'));
@@ -956,6 +959,7 @@ export function install() {
     isOpen = false; drag.id = null; pinch.id = null; spin = 0; push = 0; asking = null; rest = 0; page = null; free();
     el.hidden = true;
     studio(false);
+    level(false);
     look = progress.selected.paint; lookJet = progress.flying.id;
     wearJet(lookJet);                          // a jet looked at but not bought goes back in its bay (unless it is being tried),
     wear(look);                                // and a scheme tried on but not bought comes off again

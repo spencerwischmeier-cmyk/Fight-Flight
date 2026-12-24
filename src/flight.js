@@ -505,7 +505,10 @@ export class CameraRig {
     }
     if (this.debugDist) { dist = this.debugDist; height = this.debugHeight ?? height; ahead = 0; }
     this._e.set(-pitch, yaw, 0, 'YXZ');
-    this._q.copy(this.q).multiply(this._qa.setFromEuler(this._e));
+    // (the hangar's showroom stands the aircraft level whatever the flight was doing when it was left, banked or
+    // half-way round a loop: the camera then circles in the frame the hangar gives, `orbitFrame`, so it goes round the
+    // aircraft from side to side and never over the top of it)
+    this._q.copy(this.mode === 'orbit' && this.orbitFrame ? this.orbitFrame : this.q).multiply(this._qa.setFromEuler(this._e));
     this._up.set(0, 1, 0).applyQuaternion(this._q);
 
     if (seat) {
