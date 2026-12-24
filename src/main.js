@@ -150,6 +150,37 @@ const NOWARM = params.has('nowarm');
 let warmSoon = 12;                            // frames until the next warm-up (0: none due); the first, a moment after the title appears
 const warmList = [];
 let warmedN = -1;                             // how many things the scene held when it was last warmed
+// The skies. Changing to a sky nobody has asked for yet works its clouds, the hills' shadows and its table of colours
+// out on the spot: a stall of a second or more (round 5's longest frames). So every sky is asked for ahead, one sky
+// at a time, behind the title and behind the pause menu and never while flying: the scenery then does the work a
+// step a frame (game.scenery.prepareSky), and a change of sky in a mission, from the pause menu or in photo mode
+// finds it done. ?nowarm=1 turns this off too, to measure against. game.skiesAsked: every sky has been asked for.
+//
+// What that does not cure (measured in round 6): the first frame DRAWN under a sky not seen before is still long (about
+// a second in software drawing: its reflections are made for the chip on that first draw). ?skywarm=1 tries the cure
+// for that too: once every sky is worked out, one unseen frame is drawn under each in turn behind the title, and the
+// sky on show is put back before the true frame. It is switched off unless asked for: nobody has seen it in a browser.
+const SKYWARM = params.has('skywarm');
+let skyNext = 0, skyWait = 40;                // which sky is asked for next, and the frames until then (the first, a moment after the title's own warm-up)
+let skyDrawn = 0;
+function skiesAhead() {
+  const S = game.scenery, list = S?.skies;
+  if (NOWARM || !list || !S.prepareSky || (started && !paused) || (skyNext >= list.length && !(SKYWARM && skyDrawn < list.length)) || --skyWait > 0) return;
+  if (skyNext < list.length) {
+    try { S.prepareSky(list[skyNext]); } catch (e) { console.warn('sky ahead', e); }
+    skyNext++; skyWait = 14;                  // (a sky is about nine steps, one a frame: its clouds, each island's shadows, its colours)
+    if (skyNext >= list.length) game.skiesAsked = true;
+    return;
+  }
+  // (?skywarm=1 only, and only behind the title) an unseen frame under the next sky, then the sky on show again
+  if (started) return;
+  const name = list[skyDrawn++], was = S.sky;
+  skyWait = 10;
+  if (name !== was && S.setSky) {
+    try { S.setSky(name); draw(); } catch (e) { console.warn('sky warm', e); } finally { try { S.setSky(was); } catch (e) { /* the scenery says */ } }
+  }
+  if (skyDrawn >= list.length) game.skiesDrawn = true;
+}
 function warmUp() {
   if (NOWARM || lost) return;
   const t = performance.now(), had = renderer.info.programs?.length ?? 0, real = renderer.render, scene = jet.scene;
@@ -382,6 +413,7 @@ function tick(now) {
   let t2 = t1, t3 = t1;
   if (!still_) {
     if (warmSoon > 0 && --warmSoon === 0) warmUp();      // (drawn over by the true frame below, in this same turn: never seen)
+    skiesAhead();
     if (PERF) renderer.info.reset();
     if (photo?.on) photo.frame(dt);           // the player's own camera, round a frozen aircraft
     else {

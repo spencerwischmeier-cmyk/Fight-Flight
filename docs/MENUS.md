@@ -106,3 +106,13 @@ gets it for nothing if the screen follows a few rules. main.js owns the one `Pad
   box that clips its children (`overflow:hidden`) needs the ring drawn inside it, as `.seg .navfocus` does.
 - Reading the controller yourself in a menu? The left stick and the D-pad move the ring, Cross and Circle are
   taken. The right stick, the triggers and the shoulder buttons are free.
+
+## Round 6
+
+- The pause menu has six rows in a column now (the arsenal's Wingman row on the left; with a controller, the rumble row on
+  the right). On a phone held sideways only the gaps close up (`#menu .sheet` rules at `max-height:420px` and `380px` in
+  `index.html`): every button stays 44 px and the sheet must not scroll at 844x390 or 667x375. `tools/feellook.mjs`
+  measures it (`menu844`, `menu667`, `menu667rumble`).
+- The play test is split: `bash tools/check.sh quick play` is the touch route and the panels, `... play2` the fight,
+  the controller, the keys and the lost picture.
+

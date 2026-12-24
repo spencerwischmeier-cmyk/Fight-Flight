@@ -20,6 +20,11 @@ const server = http.createServer((req, res) => {
 });
 await new Promise(r => server.listen(0, r));
 const prefix = process.argv[2] ?? 'shots/play';
+// Two halves, each a run of its own so neither holds the one browser for long (round 6): part 1 is the touch route
+// and the panels at three sizes; part 2 the fight, the controller, the keys and the lost picture
+// (tools/play2test.chrome.mjs runs it). PLAY_PART=both is the old single run.
+const PART = process.env.PLAY_PART ?? process.argv[3] ?? '1';
+const began = Date.now();
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage', '--hide-scrollbars', '--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
 const page = await browser.newPage();
 const size = (w, h) => page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
@@ -94,6 +99,7 @@ await frames(3);
 const parts = await page.evaluate(() => { const G = window.__game; return { scenery: !!G.scenery, islands: G.scenery?.islands?.length ?? 0, base: !!G.scenery?.base, arsenal: !!G.arsenal, missions: !!G.missions, hangar: !!G.progress, land: G.hud.land?.length ?? 0 }; });
 console.log('parts:', JSON.stringify(parts));
 
+if (PART !== '2') {
 // ================================================================ by touch, at two sizes
 for (const [w, h] of [[844, 390], [390, 844]]) {
   const at = `${w}x${h}`;
@@ -210,7 +216,25 @@ await fits('667x375 pause menu with every button and the sky row showing', '#men
 await shot('pause-667x375');
 await tap('#quit'); await frames(4);
 check('667x375: back on the title', (await st()).title && !(await st()).started);
+// ---- round 6: every sky is worked out ahead behind the title, a step a frame, so a change of sky does not stall
+// (the times are this machine's, drawing in software; round 5 measured about 1,400 ms for a sky not worked out ahead)
+const skyT = await page.evaluate(async () => {
+  const G = window.__game, S = G.scenery, ms = {};
+  if (!S?.skies || !S.setSky) return null;
+  const f = n => new Promise(d => { const s = () => (n-- > 0 ? requestAnimationFrame(s) : d()); s(); });
+  for (let i = 0; i < 300 && !G.skiesAsked; i++) await f(1);
+  await f(16);
+  const was = S.sky;
+  for (const n of S.skies) { if (n === was) continue; S.setSky(n); ms[n] = S.skyMs; await f(2); }
+  S.setSky(was);
+  return { asked: !!G.skiesAsked, ms, back: S.skyMs };
+});
+console.log('a change of sky, each worked out ahead behind the title (ms):', JSON.stringify(skyT));
+check('every sky is asked for ahead behind the title', !skyT || skyT.asked === true, JSON.stringify(skyT));
 
+}
+
+if (PART !== '1') {
 // ================================================================ where a frame's time goes, in a full fight over an island
 await size(844, 390); await sleep(600);
 await tap('#fly'); await frames(4);
@@ -384,6 +408,11 @@ for (let i = 0; i < 5 && camNow !== 'cockpit'; i++) { await page.keyboard.press(
 await frames(8);
 const seat = await page.evaluate(() => { const G = window.__game; return { mode: G.rig.mode, shown: G.jet.cockpit.group.visible, near: G.rig.camera.near, kept: G.store.get('view', '') }; });
 check('keys: C steps the view round to the cockpit, the cockpit is drawn, and the choice is saved', seat.mode === 'cockpit' && seat.shown && seat.near < 0.2 && seat.kept === 'cockpit', JSON.stringify(seat));
+// ---- round 6, from the seat in the real page: the recorded engine under the made one, and the display's own friends
+const lp = await page.evaluate(async () => { const G = window.__game; await new Promise(r => setTimeout(r, 500)); const f = G.combat.spawnFriends?.(1, { bearing: 5, distance: 600 }) ?? []; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const out = { sound: G.sound.ctx?.state ?? 'none', loops: G.sound.loopState?.() ?? null, ownSeat: !!G.jet.cockpit.seat, glass: G.hud.glass, ring: G.hud.ring, drawsFriends: G.hud.drawsFriends, friends: f.length, marks: G.hud.friendMarks }; G.combat.removeFriend?.(); return out; });
+check('from the seat: the recorded engine is under the made one when sound runs, never the outside loop', !lp.loops || lp.sound !== 'running' || !lp.loops.inside.loaded || (lp.loops.inside.playing && lp.loops.outside.level === 0), JSON.stringify(lp.loops));
+check('from the seat: the flight display is on the glass or a gunsight ring is drawn, and a friend ahead is ringed by the display itself', (lp.glass || lp.ring) && lp.drawsFriends === true && (lp.friends === 0 || lp.marks >= 1), JSON.stringify({ ...lp, loops: undefined }));
 await shot('cockpit-844x390');
 
 // ================================================================ a lost picture says so, pauses, and the page starts again
@@ -400,6 +429,9 @@ const g2 = back ? await page.evaluate(() => ({ title: !document.getElementById('
 check('when the picture comes back the game starts again by itself', !!back && g2.title && g2.status, JSON.stringify(g2));
 check('...and the view chosen last time is still the one kept', !!back && g2.view === 'cockpit', JSON.stringify(g2));
 
+}
+
+console.log(`part ${PART} took ${Math.round((Date.now() - began) / 1000)} s`);
 console.log(errors ? `${errors} page errors` : 'no page errors', '|', fails ? `${fails} checks FAILED` : 'all checks passed');
 await browser.close(); server.close();
 process.exit(errors || fails ? 1 : 0);

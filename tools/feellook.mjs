@@ -34,6 +34,10 @@ await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=s
 await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 200000 });
 out.loadS = +((Date.now() - t0) / 1000).toFixed(1);
 await sleep(400);
+// every sky is worked out ahead behind the title, a step a frame (round 6): wait for that, as a player reading the title does
+out.skies = await page.evaluate(async () => { const G = window.__game, f = n => new Promise(d => { const s = () => (n-- > 0 ? requestAnimationFrame(s) : d()); s(); }); let n = 0; while (!G.skiesAsked && n++ < 300) await f(1); await f(16);
+  if (new URLSearchParams(location.search).has('skywarm')) while (!G.skiesDrawn && n++ < 400) await f(1);      // ('&skywarm=1': an unseen frame under each sky too)
+  return { asked: !!G.skiesAsked, drawn: !!G.skiesDrawn, frames: n }; });
 const b = await (await page.$('#fly')).boundingBox();
 await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
 // every frame's length from here on
@@ -50,6 +54,7 @@ out.perf = await page.evaluate(() => document.getElementById('perf')?.textConten
 // the glass from the seat: noon, then night
 await page.evaluate(() => { window.__game.rig.mode = 'cockpit'; window.__game.scenery?.setSky('noon'); });
 await sleep(1500); await shot('noon');
+out.skyMs = { noon: await page.evaluate(() => window.__game.scenery?.skyMs ?? null) };
 // a cockpit of an aircraft's own (made up: a tub of boxes, one screen, four dials, no glass, so a gunsight ring),
 // with a friend ahead; then the friend from the chase view; then the aircraft's own cockpit back
 out.seat = await page.evaluate(async () => { const m = await import('/src/cockpit.js'), G = window.__game; G.setSeat(m.madeUpSeat(G.jet.eye)); const f = G.combat.spawnFriends?.(1, { bearing: 6, distance: 500 }) ?? []; return { sight: G.hud.sight, pane: G.hud.pane, needles: G.jet.cockpit.needles.length, friends: f.length }; });
@@ -60,6 +65,7 @@ out.friendChase = await page.evaluate(() => { const G = window.__game, r = { fri
 await sleep(300);
 await page.evaluate(() => { window.__game.scenery?.setSky('night'); });
 await sleep(1500); await shot('night');
+out.skyMs.night = await page.evaluate(() => window.__game.scenery?.skyMs ?? null);
 out.glass = await page.evaluate(() => ({ on: window.__game.hud.glass, fs: window.__game.hud._fs }));
 out.cockpit = await frames(out.firing.at);      // (the first look round the cockpit, and two changes of sky)
 out.top = await page.evaluate(() => window.__game.perf?.top ?? null);
@@ -69,6 +75,19 @@ out.comfort = await page.evaluate(() => { const G = window.__game, b = document.
 await page.evaluate(() => { window.__game.scenery?.setSky('dusk'); window.__game.rig.mode = 'chase'; });
 await sleep(700);
 await page.evaluate(() => window.__game.setPaused(true)); await sleep(350); await shot('pause');
+// the pause menu with everything it can show (six rows a column since the Wingman row): it must not scroll on a phone
+// held sideways, at 390 px high or at 375, and no button may be under 44 px
+const menuFit = () => page.evaluate(() => { const m = document.getElementById('menu'), s = m.querySelector('.sheet').getBoundingClientRect(), seen = e => e.getClientRects().length > 0;
+  return { h: innerHeight, sheet: [Math.round(s.top), Math.round(s.bottom)], scrolls: m.scrollHeight > m.clientHeight + 1, rows: [...m.querySelectorAll('.col')].map(c => [...c.querySelectorAll('.row')].filter(seen).length),
+    small: [...m.querySelectorAll('button')].filter(seen).filter(b => { const r = b.getBoundingClientRect(); return r.height < 43.5 || r.width < 43.5; }).length }; });
+await page.evaluate(() => { for (const id of ['fullscreen', 'install2', 'row-sky']) { const e = document.getElementById(id); if (e) e.hidden = false; } });
+out.menu844 = await menuFit(); await shot('pause844');
+await page.setViewport({ width: 667, height: 375, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await sleep(700);
+out.menu667 = await menuFit(); await shot('pause667');
+await page.evaluate(() => { const e = document.getElementById('row-rumble'); if (e) { e.dataset.was = e.hidden ? '1' : ''; e.hidden = false; } });
+out.menu667rumble = await menuFit();
+await page.evaluate(() => { const e = document.getElementById('row-rumble'); if (e) e.hidden = e.dataset.was === '1'; });
+await page.setViewport({ width: W, height: H, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await sleep(600);
 out.photoButton = await page.evaluate(() => { const r = document.getElementById('photo-open')?.getBoundingClientRect(); return r ? [Math.round(r.width), Math.round(r.height)] : null; });
 await page.evaluate(() => document.getElementById('photo-open').click()); await sleep(700); await shot('photo1');
 await page.evaluate(() => { document.getElementById('photo-burner').click(); document.getElementById('photo-sweep').click(); });

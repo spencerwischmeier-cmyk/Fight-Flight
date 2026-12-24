@@ -211,6 +211,10 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 @media (max-height:420px){#menu{padding-top:max(6px,env(safe-area-inset-top));padding-bottom:max(6px,env(safe-area-inset-bottom))}
   .sheet{gap:6px 26px;padding:10px 16px}.sheet .col{gap:4px}.sheet h2{font-size:20px;line-height:1;margin:0}.sheet .wide{height:44px}
   .sheet .btns{flex-wrap:nowrap;gap:8px}.sheet .btns .wide{flex:1 1 0;min-width:0;padding:0 6px;font-size:11px;letter-spacing:.12em;line-height:1.15}}
+/* (round 6) the pause menu now has six rows in a column (the Wingman row; with a controller, the rumble row): they must
+   all fit a phone on its side without the sheet scrolling, at 390 px high and at 375. Only the gaps close up: every button stays 44 px */
+@media (max-height:420px){#menu .sheet{gap:5px 26px;padding:6px 16px}#menu .sheet .col{gap:2px}#menu .sheet h2{font-size:18px}}
+@media (max-height:380px){#menu{padding-top:max(4px,env(safe-area-inset-top));padding-bottom:max(4px,env(safe-area-inset-bottom))}#menu .sheet{gap:4px 26px;padding:5px 16px}#menu .sheet .col{gap:1px}#menu .sheet h2{font-size:16px}}
 #howto{position:fixed;inset:0;display:grid;place-items:center;background:rgba(10,15,22,.72);padding:var(--gt) var(--gr) var(--gb) var(--gl)}
 #howto .sheet{display:flex;width:min(400px,100%);gap:10px}
 #howto ol{margin:0;padding-left:20px;font-size:13.5px;line-height:1.5}

@@ -4,6 +4,7 @@
 #   tools/check.sh quick    only the plain-Node checks (npm run check:quick): a few seconds
 #   tools/check.sh quick play sound  the quick checks, then only the named Chrome checks
 #                                    (sound, app, and each tools/<name>test.chrome.mjs by its name: play, hangar, ...)
+#                                    (the play test is two runs: play is its first half, play2 its second)
 # New checks are picked up by their names: tools/<name>test.node.mjs runs in plain Node,
 # tools/<name>test.chrome.mjs needs Chrome. A check has failed if it ends with an error code, prints a line
 # that starts with FAIL, or reports errors from the page. The last line counts the failures, and so does the exit code.
