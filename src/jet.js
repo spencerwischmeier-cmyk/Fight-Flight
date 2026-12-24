@@ -146,7 +146,7 @@ function makeEnvironment(renderer, atmo) {
 // reflections with the gold of the coating. The tint is thin looking straight in and darkens toward the edges,
 // where the eye looks along the glass. `map` is a painted frame (dark is frame), or null. The picture is drawn in
 // half floats, so the alpha (the shine, in units of the tint) may be far over 1 for the sun's glint.
-const GLASS_TINT = [0.84, 0.67, 0.40];
+const GLASS_TINT = [0.58, 0.45, 0.27];      // (under half the light gets through: smoky, so the pale skin under the glass does not shine up through it)
 const GLASS = /* glsl */`
 {
   const vec3 gLuma = vec3(0.2126, 0.7152, 0.0722);
@@ -166,7 +166,7 @@ const GLASS = /* glsl */`
 const GLASS_VEIL = VEIL_MAIN.replace('gl_FragColor.rgb = mix(cl.rgb / max(1.0 - cl.a, 0.25), gl_FragColor.rgb, tv);', 'gl_FragColor = vec4(mix(vec3(1.0), gl_FragColor.rgb, tv), gl_FragColor.a * tv);');
 function makeGlass(veil, map) {
   const m = veil(new THREE.MeshStandardMaterial({
-    map, color: 0xffffff, metalness: 0.15, roughness: 0.02, envMapIntensity: 1.6, transparent: true, depthWrite: true,
+    map, color: 0xffffff, metalness: 0.1, roughness: 0.02, envMapIntensity: 1.45, transparent: true, depthWrite: true,
     blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.SrcColorFactor,
     blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,      // (the picture's own alpha is left as it was)
   }));

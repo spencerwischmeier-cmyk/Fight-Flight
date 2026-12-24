@@ -247,6 +247,40 @@ const wing = {
   }
 }
 
+{ // ---- round 7: inputs given outright are eased by the same spring; a shape's memory can be given back
+  const { dropShape, ownFinStrip } = await import('../src/jet-mount.js');
+  const a = new Inputs(), b = new Inputs(), flightLike = { stickY: 0.6, stickX: -0.6, brake: 1, spool: 1, speed: 0, gear: 1 };
+  a.fresh = b.fresh = false;
+  let same = true, snapped = false, last = 0;
+  for (let i = 0; i < 900; i++) {
+    const x = a.update(1 / 60, flightLike), w = b.want;
+    Object.assign(w, { pitch: 0.6, roll: -0.6, yaw: 0, brake: 1, thrust: 1, sweep: 0, flap: 1, gear: 1 });
+    const y = b.ease(1 / 60, w);
+    for (const k in x) if (Math.abs(x[k] - y[k]) > 1e-12) same = false;
+    if (y.flap - last > 0.05) snapped = true; last = y.flap;
+  }
+  check('on show: inputs given outright are eased exactly as the flight model\'s are, and never snap', same && !snapped && Math.abs(b.now.flap - 1) < 5e-3 && Math.abs(b.now.gear - 1) < 5e-3, `${same} ${snapped} ${b.now.flap}`);
+  for (const id of ['sf26', 'vg31', 'bw52'].filter(id => AIRFRAMES.some(a => a.id === id))) {
+    // the real undercarriage, step by step through its travel: every piece of it is drawn until the gear is home
+    const M = buildAircraft(id), body = mountAircraft(M, { skin: new THREE.MeshBasicMaterial(), gear: new THREE.MeshBasicMaterial(), tyre: new THREE.MeshBasicMaterial() }, null);
+    const gearOnly = body.movers.filter(m => m.gearOnly), names = gearOnly.map(m => m.name);
+    let ok = gearOnly.length >= 9, moved = 0;
+    const at0 = {}; poseMovers(M, body.movers, { gear: 0 }, at0);
+    ok = ok && gearOnly.every(m => !m.mesh.visible);
+    for (let k = 1; k <= 20; k++) {
+      const pose = poseMovers(M, body.movers, { gear: k / 20 }, {});
+      if (!gearOnly.every(m => m.mesh.visible && m.mesh.castShadow)) ok = false;
+      if (k === 20) moved = names.filter(n => Math.abs(pose[n] - at0[n]) > 0.2).length;
+    }
+    check(`${id}: real gear: ${gearOnly.length} pieces (legs, wheels, doors), all drawn and throwing shadow at every step of the travel, none drawn when up, every one turns`, ok && moved === names.length, `${gearOnly.length} ${moved}`);
+    const everyGearPiece = M.movers.filter(m => m.material === 'gear' || m.material === 'tyre' || /Door/.test(m.name));
+    check(`${id}: real gear: no leg, wheel or door is left out of it (each is driven by the gear alone, or hangs from one that is)`, everyGearPiece.every(m => names.includes(m.name) || (m.parent && names.includes(m.parent))), everyGearPiece.filter(m => !names.includes(m.name)).map(m => m.name).join());
+  }
+  const geo = new THREE.BoxGeometry(1, 1, 1); let gone = 0; geo.addEventListener('dispose', () => gone++);
+  ownFinStrip(geo); dropShape(geo);
+  check('a shape given back is let go once, and can be mounted again afterwards', gone === 1 && ownFinStrip(geo).isBufferGeometry);
+}
+
 console.warn = warn;
 check('the paint sheet is 2048 across', SHEET === 2048);
 console.log(`look join: ${passes} passed, ${fails} failed${fails ? '' : ' (all passed)'}`);

@@ -22,7 +22,9 @@ drawn; it finds a mistake in the JavaScript, not in a shader).
 eased inputs), `paint` (`{ map, orm, normal }`: the plain grey sheets the enemies borrow), `far`, `scene`,
 `setStudio(on)` and `studio`, `floorY` (the showroom floor's height in the world, metres, while the showroom is on;
 `null` when it is off: the hangar's camera stays above it), `wet` (0 to 1: how much spray the jet is dragging off
-the sea), `tryGear(on)` (tests only), `paintNow()`, `job` (a set of sheets still being painted, or null). It sends
+the sea), `show(inputs | null)` (the showroom's moving parts on show, round 7), `tryGear(on)` (tests only),
+`paintNow()`, `job` (a set of sheets still being painted, or null), `worn` (the aircraft whose shapes are on the
+graphics card, oldest first). It sends
 the news `'airframe'` (id) when `setAirframe` changes the aircraft. The cockpit's inside is moved to `eye` by the
 cockpit itself if it has `setEye`; if it has not, `_mount` shifts its group.
 
@@ -50,6 +52,27 @@ frame after a change of aircraft, and any gap over a quarter of a second, jumps 
 - `madeUpGear(model, nose)` in `jet-mount.js` gives a copy of a model with three made-up legs, wheels and
   `anchors.gear` (the nose leg `nose` metres longer): what both look tests and `jet.tryGear(true)` use. Throw it
   away once every aircraft has its own.
+
+### Gear in flight, and the landing lamp (round 7)
+
+- `flight.gear` (1 on the runway, 0 after lift-off) is eased over 1.5 s; every leg, wheel and door is drawn (and
+  throws shadow) until the eased value is exactly 0. Both look tests step the REAL undercarriage of sf26, vg31 and
+  bw52 through the whole travel. Outside the showroom there is no floor and no wheel patch (`stage.group` is hidden).
+- The landing lamp is the fifth point of `makeLamps` (`aKind` 2): white, lit by day as well, bright from ahead and
+  not seen from behind (`ahead` in its vertex shader). `_mount` finds the nose leg (the foremost `'gear'` mover on
+  a hinge of its own) and puts the lamp 26% of the way from its hinge to where the nose wheels meet the ground,
+  16 cm ahead of the leg (`jet.landing`, an anchor that rides the leg). `update` lights it from 55% down to fully
+  down (`landingOn`, 0 to 1) and moves it with the leg. The shapes bring no anchor for it: if one comes
+  (`anchors.landing`), use that in `_mount` and drop the sum.
+
+## Moving parts on show (round 7)
+
+`jet.show({ flap: 1 })`, `{ brake: 1 }`, `{ sweep: 1 }`, `{ pitch: 0.6, roll: -0.6 }`, `{ thrust: 1 }`: in the
+showroom the parked aircraft is posed with what is given on top of rest (`REST`), eased by the same spring as in
+flight (`Inputs.ease(dt, want)` in `jet-mount.js`; `jet.showIn` is the showroom's own `Inputs`). `show(null)` puts
+everything back. The gear stays down whatever is asked; `thrust` opens the pipes (drawn-in petals or real ones)
+and lights nothing. The reflection moves with it. Closing the showroom forgets it; outside the showroom it does
+nothing. A change of aircraft keeps what is on show and jumps straight to it.
 
 ## Anchors that ride a mover (round 6)
 
@@ -114,6 +137,14 @@ seconds after start-up (`_stage`, on a timer), so the hangar does not wait for t
 `environmentIntensity` itself when the sky changes: `render` notices (`STUDIO_ENV`), keeps the sky's for later and
 puts the studio's back. The cloud on the jet is off indoors (`uVeilOn`, and `uProbe` points at `clearSky`).
 
+Round 7: the light overhead (`makeStudioEnvironment`) is an eight-sided soft box with a crisp edge, eight thin
+ribs and a dark hub, so its picture in the glass and the polished paint is a shape with lines in it that slides
+as the camera turns; the lower half of that environment is a lit floor (up to 0.33), which is what lights the
+belly and the legs from below. The floor itself glows softly round the aircraft (`emissiveMap` on the floor's own
+material: no light, nothing more drawn). The reflection carries its missiles: `_park` gives the mirrored group one
+`InstancedMesh` a kind of store that shares the real one's shape, material and list of places (`instanceMatrix`),
+and `_stores` copies the count.
+
 ### The floor at the wheels, and a true reflection (round 6)
 
 - `_park` finds the floor in the aircraft's own coordinates: with `anchors.gear` (three or more) it is the plane the
@@ -128,6 +159,18 @@ puts the studio's back. The cloud on the jet is off indoors (`uVeilOn`, and `uPr
   (`mirrorUp`, `vRealView`, `uFloorY`): so the belly seen in the floor is dark, lit only by what bounces. It works
   by changing two lines of three.js's `lights_fragment_begin`; if those lines ever change (`MIRROR_OK` false) the
   reflection is lit as in round 5. Nothing else in the jet's picture may have a mirroring matrix.
+
+## A change of aircraft gives memory back (round 7)
+
+`KEEP = 2` now covers shapes as well as sheets. `_keepShapes` (called by `_mount`) keeps `jet.worn`, the last two
+aircraft mounted; when a third comes, every geometry of the oldest that neither of the two kept, the cockpit's
+glass nor the stores use is given back (`dropShape` in `jet-mount.js`: `geometry.dispose()`, and the copy made for
+a fin's own strip with it). `buildAircraft` keeps the numbers, so wearing that aircraft again just sends them
+again. Materials are shared by every aircraft (nothing to give back); the mirror holds meshes only, on the same
+geometries and materials; the showroom's environment and the three skies' are each made once. Measured in Chrome
+(`renderer.info`, showroom open, a frame drawn after each change): after one lap of all nine, then twenty more
+changes round the ring: textures 45 and 45, programs 38 and 38, geometries between 106 and 122 depending only on
+which two aircraft are kept (the same pair gives the same number each lap: 122, 122, 122).
 
 ## Spray over the sea (round 6)
 
@@ -158,8 +201,20 @@ not hide it.
 
 ## Glass, engines, lamps, vapour
 
-- Glass (`makeGlass`): one blended layer, no copy of the picture. Reflections are added at full strength, what is
-  behind is dimmed by `gThrough`; it writes depth and is drawn before other see-through things.
+- Glass (`makeGlass`, round 7): smoky gold glass you see into, still ONE blended layer with no copy of the
+  picture. The blend is `picture = tint * (what is behind + shine)`: source factor `SrcAlpha`, destination factor
+  `SrcColor`, so the colour written is the tint (`GLASS_TINT`, darkened by up to 74% toward the edge by the angle
+  to the eye, `gEdge`) and the alpha written is the reflection's brightness in units of that tint (far over 1 for
+  the sun's glint: the picture is half floats). What is behind (the pilot's helmet, the seat) comes through tinted
+  channel by channel; the sky and the lights lie on top with the coating's gold. The picture's own alpha is left
+  alone. A painted frame (`canopyFramed`) lets nothing through and is lit like dark paint. In mist the glass fades
+  out (`GLASS_VEIL`); what is behind it is misted already. It writes depth and is drawn before other see-through
+  things. Numbers to tune: `GLASS_TINT` (how much gets through, and its colour), `metalness` (0.1: how much is
+  reflected looking straight in), `envMapIntensity`, `0.74` (how dark the edge). The model viewer draws straight
+  to an 8-bit page, so there the glass is only roughly right: judge it in the game (`tools/jetlookshot.mjs`).
+  The skin under the glass is ordinary pale paint outside the `well`: that is why the tint is no thinner.
+- The pilot and the seat carry a faint glow after dark (`emissiveIntensity` follows `dark` in `render`): the
+  instruments' light on them, so there is something to see through the glass at dusk and at night.
 - Petals (`withPetals`): the last 1.1 m of every pipe (outside and inside) is drawn in toward its middle line by
   `pinch` at cruise and let out in afterburner. Left alone on an aircraft that has movers driven by `thrust`.
 - Flames (`makeFlame`): two shells in one mesh, a thin bright core with rings and a faint halo; one a `flames` anchor,
