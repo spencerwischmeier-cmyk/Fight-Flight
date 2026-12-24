@@ -68,6 +68,9 @@ for (const [name, w, h] of SIZES) {
     }, w, h, press);
     const a = await at(false);
     await page.screenshot({ path: 'shots/wide-row.png' });
+    // (round 8: the row beside the panel is switched off in hangar.js, WIDE_ROW: then there is nothing here to check
+    // but that it is away; with it on, the checks below are the ones it has to pass)
+    if (a.rowHidden) { check('wide: the row beside the panel is switched off: it is away until "Look closer"', a.n === 0 && !a.closer, JSON.stringify(a)); await page.evaluate(() => window.__flight.game.hangar.close()); await page.close(); continue; }
     check('wide: the row of looks is beside the panel without "Look closer": six buttons, 44 px, on screen, on nothing else', !a.closer && !a.rowHidden && a.n === 6 && a.low === 0 && a.off === 0 && a.rowOn.length === 0, JSON.stringify(a));
     const b = await at(true);
     await page.screenshot({ path: 'shots/wide-moved.png' });

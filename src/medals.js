@@ -27,13 +27,15 @@ export const PROVING = ORDER.filter(isBuilt);
 const gold = (r, c) => r.proving?.[c] === 'gold';
 // What "Proving ground" asks, in words that are true of the courses as they stand (round 8): how many there are,
 // and that the range is one of them. Gold there takes more missiles than most aircraft carry, so only the heavy
-// aircraft, whose own course it is, fly it in gold time: the medal names them, or a pilot with a hangar of light
-// fighters would try for it for ever.
+// aircraft, whose own course it is (`heavyNames`), fly it in gold time: the medal says so, or a pilot with a hangar
+// of light fighters would try for it for ever. Kept short: with the medal's name before it and "Not yet." after,
+// it must fit two lines of the Record tab on the smallest phone (three overflow it at 667x375), so the aircraft
+// are not named here; their own cards and pages say which course is theirs.
 const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six'];
-const anyOf = names => (names.length > 1 ? names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1] : names[0] ?? '');
+export const heavyNames = () => (PROVING.includes('range') ? AIRFRAMES.filter(a => courseFor(a) === 'range').map(a => a.short ?? a.name) : []);
 export function provingWords() {
-  const n = PROVING.length, heavy = PROVING.includes('range') ? AIRFRAMES.filter(a => courseFor(a) === 'range').map(a => a.short ?? a.name) : [];
-  return `Gold on ${n === 1 ? 'the proving flight' : `all ${COUNT[n] ?? n} proving flights`}.${heavy.length ? ` ${COURSES.range.name} needs a heavy aircraft: ${anyOf(heavy)}.` : ''}`;
+  const n = PROVING.length;
+  return `Gold on ${n === 1 ? 'the proving flight' : `all ${COUNT[n] ?? n} proving flights`}.${heavyNames().length ? ` ${COURSES.range.name} needs a heavy aircraft.` : ''}`;
 }
 
 // What finishing the campaign pays, with its medal: half an hour's flying, any one of the first four aircraft outright.

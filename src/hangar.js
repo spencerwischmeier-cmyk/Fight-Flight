@@ -806,7 +806,13 @@ export function install() {
   }
   // The looks and "Move" are on the page while the aircraft has the screen ("Look closer"), and on a wide screen
   // beside the panel as well, one tap from the hangar (the page's CSS places them; a phone has no room there).
-  const wide = typeof matchMedia === 'function' ? matchMedia('(min-width:1000px) and (orientation:landscape)') : null;
+  // (round 8: the row beside the panel is SWITCHED OFF. It was never seen in a browser, and by the page's own
+  // numbers the name of what is moved lands on the record line over "Look closer" there (#hg-jet-log: 52 px up,
+  // 300 px wide; the name: 50 px up, from 142 px in). On every screen the row is one tap away under "Look closer",
+  // as it was before round 7, and that is seen and checked. To bring it back: WIDE_ROW = true, move the name clear
+  // of #hg-jet-log in the page's CSS, and picture it with `hangarlooktest wide`.)
+  const WIDE_ROW = false;
+  const wide = WIDE_ROW && typeof matchMedia === 'function' ? matchMedia('(min-width:1000px) and (orientation:landscape)') : null;
   function looksShown() {
     if (!ui.looks) return;
     const hide = !(closer || wide?.matches) || !!asking;

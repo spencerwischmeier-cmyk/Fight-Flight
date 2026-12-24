@@ -451,7 +451,7 @@ function rig(saved = null) {
   check('the sortie card counts only his own', p.lastSortie.kills === 1 && p.lastSortie.credits === PAY.kind.fighter + PAY.firstFlight && p.flownIn('sf26').kills === 1);
 }
 {
-  const { PROVING, medalById, provingWords } = await import('../src/medals.js'), { courseFor } = await import('../src/mission-proving.js');
+  const { PROVING, medalById, provingWords, heavyNames } = await import('../src/medals.js'), { courseFor } = await import('../src/mission-proving.js');
   const r = rig(), p = r.p;
   check('there are proving courses to hold gold on', PROVING.length >= 2 && PROVING.every(c => typeof c === 'string'), PROVING.join());
   check('a proving flight with no medal, or a course that is no course, changes nothing', !p.proved(PROVING[0], null) && !p.proved(PROVING[0], 'Tin') && !p.proved('__proto__', 'Gold') && !p.proved(7, 'Gold') && Object.keys(p.record.proving).length === 0 && r.saves === 0);
@@ -466,10 +466,10 @@ function rig(saved = null) {
   check('gold on every course earns "Proving ground"', p.medals['proving-all'] === 1 && r.medals().includes('proving-all'));
   // (round 8) what the medal asks for, in words that are true: how many courses, and that the range needs a heavy aircraft
   {
-    const how = medalById('proving-all').how, heavy = AIRFRAMES.filter(a => courseFor(a) === 'range').map(a => a.short);
-    check('"Proving ground" says how many courses there are and which aircraft can fly the range in gold time', PROVING.length === 4 && PROVING.includes('range') && /^Gold on all four proving flights\. /.test(how) && /The range needs a heavy aircraft: /.test(how)
-      && heavy.length >= 2 && heavy.every(n => how.includes(n)) && AIRFRAMES.filter(a => !heavy.includes(a.short)).every(a => !how.includes(a.short)) && how === provingWords() && how.length <= 110, how);
-    check('...and the aircraft it names are the ones that carry the most and take the most', heavy.join() === AIRFRAMES.filter(a => (a.armour + a.missiles / 60) / 2 > 1.15).map(a => a.short).join(), heavy.join());
+    const how = medalById('proving-all').how, heavy = heavyNames();
+    check('"Proving ground" says how many courses there are and that the range needs a heavy aircraft, in words short enough for two lines', PROVING.length === 4 && PROVING.includes('range') && how === 'Gold on all four proving flights. The range needs a heavy aircraft.'
+      && how === provingWords() && `Proving ground. ${how} Not yet.`.length <= 92, how);
+    check('...and the heavy aircraft are there to be had: the ones that carry the most and take the most, whose own course the range is', heavy.length >= 2 && heavy.join() === AIRFRAMES.filter(a => (a.armour + a.missiles / 60) / 2 > 1.15).map(a => a.short).join() && heavy.join() === AIRFRAMES.filter(a => courseFor(a) === 'range').map(a => a.short).join(), heavy.join());
   }
   check('neither pays: the credits are untouched', p.credits === 0);
   const again = rig(r.saved).p;
