@@ -95,7 +95,7 @@ const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PA
 
 // ---- flown: the real jet, the real wiring, a stand-in page
 const el = () => ({ hidden: false, textContent: '', dataset: {}, classList: { toggle() {}, add() {}, remove() {} }, firstChild: { textContent: '' }, lastChild: { textContent: '' }, children: [], firstElementChild: null,
-  addEventListener() {}, append() {}, focus() {}, setAttribute() {}, closest() { return el(); }, querySelector() { return null; }, querySelectorAll() { return []; } });
+  addEventListener(type, fn) { (this.heard ??= {})[type] = fn; }, append() {}, focus() {}, setAttribute() {}, closest() { return el(); }, querySelector() { return null; }, querySelectorAll() { return []; } });       // (a listener is kept, so a test can press the button)
 const els = new Map();
 globalThis.document = { getElementById: id => els.get(id) ?? (els.set(id, el()), els.get(id)), querySelector: () => el(), createElement: () => el() };
 const { game, emit, on } = await import('../src/game.js');
@@ -161,6 +161,21 @@ const jetOf = id => AIRFRAMES.find(a => a.id === id), FIRST = AIRFRAMES[0], T1 =
   const idle = flyCourse('dash', { ...T1, id: 't3' }, true);
   check('flown: a pilot who misses the gates is out of time, nothing is kept, and the card says so', idle && idle.won === false && !readProving(kept.get('proving')).t3 && els.get('pv-name').textContent === 'Out of time' && els.get('pv-time').textContent === '–', JSON.stringify(idle));
   check('flown: and another for a pilot out of time', said.at(-1)?.[0] === 'pLate');
+  // the buttons: Fly on the card, Restart in the pause menu, and leaving by the pause menu's Main menu
+  {
+    game.progress = { airframe: T1 };
+    game.missions.openProving('slalom');
+    els.get('pv-fly').heard.click();
+    const c = COURSES.slalom, lap0 = game.missions.course, n0 = news.length;
+    check('the card\'s Fly flies the course on the card, from its own start at the same speed every time', game.started && lap0?.course === c && flight.pos.x === c.start.x && flight.pos.y === c.start.y && Math.abs(flight.speed - 280) < 1 && els.get('mission').hidden === true && skies.at(-1) === 'dawn' && els.get('restart').hidden === false);
+    flight.pos.set(...c.gates[0]); emit('tick', dt, still, 1); emit('tick', dt, still, 1);
+    const mid = game.missions.course.next;
+    els.get('restart').heard.click();
+    const lap1 = game.missions.course;
+    check('Restart in the pause menu flies it again from the start, with no card and nothing kept', mid === 1 && game.started && lap1 && lap1 !== lap0 && lap1.next === 0 && lap1.time === 0 && flight.pos.x === c.start.x && news.length === n0 && els.get('mission').hidden === true && els.get('ob-count').textContent === '0/10', `${mid} ${lap1?.next} ${news.length - n0}`);
+    game.end();
+    check('leaving by the pause menu goes to the title: no card, no news, the restart button put away', !game.started && game.missions.course === null && els.get('mission').hidden === true && news.length === n0 && els.get('restart').hidden === true && els.get('objective').hidden === true);
+  }
   check('a sortie under way cannot be interrupted by a proving flight, or by its card', (game.started = true, game.missions.prove() === false && game.missions.openProving() === false) && ((game.started = false), true));
 }
 // ---- the medals: gold is for the aircraft the course is for
