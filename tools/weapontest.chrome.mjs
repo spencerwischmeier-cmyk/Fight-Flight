@@ -28,6 +28,8 @@ let errors = 0, fails = 0;
 page.on('pageerror', err => { errors++; console.log('[pageerror]', String(err).slice(0, 600)); });
 page.on('console', msg => { const t = msg.text(); if (msg.type() === 'error' && !/404|GPU stall/.test(t)) { errors++; console.log('[console error]', t.slice(0, 400)); } });
 await page.evaluateOnNewDocument(() => {
+  // a pilot who owns all three special weapons (a new pilot owns only the first, and Swap skips what is not owned)
+  try { if (!localStorage.getItem('sft-pilot')) localStorage.setItem('sft-pilot', JSON.stringify({ owned: { weapons: ['quartet', 'sunlance', 'cinder'] }, selected: { weapon: 'quartet' } })); } catch (e) { /* no storage: the test will say so */ }
   window.__pad = { id: 'DualSense Wireless Controller (STANDARD GAMEPAD)', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 18 }, () => ({ pressed: false, value: 0 })) };
   navigator.getGamepads = () => [window.__pad];
 });

@@ -20,6 +20,12 @@ export const SFX = {
   buy: { gain: 0.5, files: ["buy-1"] },
   "ui-move": { gain: 0.35, files: ["ui-move-1"] },
   "ui-back": { gain: 0.35, files: ["ui-back-1"] },
+  flak: { gain: 0.9, files: ["flak-1"] },
+  shipGun: { gain: 0.7, files: ["shipgun-1"] },
+  shipSink: { gain: 0.8, files: ["shipsink-1"] },
+  graze: { gain: 0.8, files: ["graze-1"] },
+  skim: { gain: 0.9, files: ["skim-1"] },
+  card: { gain: 0.4, files: ["card-1"] },
 };
 
 // who is speaking, as shown beside the words on screen
@@ -302,6 +308,30 @@ export const VOICE = {
   ] },
   m3Ace: { who: 'awacs', lines: [
     ["Their ace is leading the last group in. Watch your tail.", "m3ace-1a"],
+  ] },
+  mConvoy: { who: 'awacs', lines: [
+    ["Convoy on the water, Ember One. One escort, two freighters.", "mconvoy-1a"],
+  ] },
+  mSunk: { who: 'awacs', lines: [
+    ["She is going down. Good shooting.", "msunk-1a"],
+  ] },
+  mFlak: { who: 'awacs', lines: [
+    ["That escort has your range. Keep turning.", "mflak-1a"],
+  ] },
+  upgrade: { who: 'awacs', lines: [
+    ["Fitted and signed off, Ember One.", "upgrade-1a"],
+  ] },
+  newWeapon: { who: 'awacs', lines: [
+    ["New ordnance aboard, Ember One.", "newweapon-1a"],
+  ] },
+  bLockLost: { who: 'jet', lines: [
+    ["Lock lost.", "blocklost-1a"],
+  ] },
+  bFire: { who: 'jet', lines: [
+    ["Taking fire.", "bfire-1a"],
+  ] },
+  eAceBreak: { who: 'enemy', lines: [
+    ["Not that easy.", "eacebreak-1a"],
   ] },
 };
 

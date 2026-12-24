@@ -87,6 +87,8 @@ another part's corner with `?.` and carry on sensibly when it is not there.
 - New effects for `play(name)`: `rockets` (a ripple of rockets), `launchBig` (a heavy missile leaving), `switch`
   (a weapon selector clunk), `medal` (a two-note chime), `buy` (a ratchet and click).
   For menus: `ui-move` and `ui-back`, two soft ticks.
+  For ships and hits: `flak`, `shipGun`, `shipSink`, `graze`, `skim`; for the hangar: `card`. More lines: `mConvoy`,
+  `mSunk`, `mFlak`, `upgrade`, `newWeapon` (Sundial), `bLockLost`, `bFire` (cockpit), `eAceBreak` (an ace).
 - `setScene(name)` chooses the music: 'title', 'fight', 'pause' (main.js looks after those three), and for other
   screens 'hangar', 'brief' (the same calm track as the hangar) and 'debrief'. Set it when your screen opens; set
   'title' when it closes back to the title screen.
