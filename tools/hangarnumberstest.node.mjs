@@ -188,5 +188,33 @@ if (!only) {
     check('...and with weight felt in the flying, a longer Power bar is an aircraft that gathers speed sooner', wrong.length === 0, wrong.join('; ') || list('gain'));
   } else console.log('note  this copy of the flying does not feel weight (fly.mass) yet: the Power bar is held to what the aircraft do once it does');
 }
+
+// ---- the fight's side (round 5): every aircraft's armour, missiles, specials and gun through the real fight's own
+// sums (src/combat.js `setUpgrades`, which fits them as a sortie starts). What counts is what a player can count:
+// missile hits to be shot down, rounds on board in whole salvos, gun rounds to bring a fighter down.
+{
+  const THREE = await import('three');
+  const { Combat, GUN } = await import('../src/combat.js');
+  const { HIT, SPECIALS, LEVELS } = await import('../src/weapon-data.js');
+  const { rounds } = await import('../src/airframes.js');
+  const c = new Combat({ jet: { far: {}, paint: { map: null, orm: null }, scene: new THREE.Scene() }, world: { noise: null, cloudAt: () => 0, cloudBetween: () => 0, reset: false }, flight: new Flight({ pitch: 0 }) });
+  const fought = {};
+  for (const a of AIRFRAMES) {
+    const up = c.setUpgrades(null, fighting(a));
+    const hits = lv => Math.ceil(100 / (HIT * LEVELS[lv].hit * up.hit) - 1e-9);
+    fought[a.id] = { hits: hits('normal'), hard: hits('hard'), easy: hits('easy'), missiles: c.player.ammo, sp: { ...c.rounds }, gun: Math.ceil(100 / (GUN.damage * up.gun) - 1e-9), mark: up.airframe };
+  }
+  const F = id => fought[id], line = AIRFRAMES.map(a => `${a.id} ${F(a.id).hits} hits, ${F(a.id).missiles} msl, ${Object.values(F(a.id).sp).join('/')}, gun ${F(a.id).gun}`).join('; ');
+  check('the fight takes every aircraft\'s numbers and marks them as fitted', AIRFRAMES.every(a => F(a.id).mark === a.id && F(a.id).missiles === a.missiles), line);
+  check('the first jet fights as it always has: three missile hits, 60 missiles, the standard specials, ten gun rounds a fighter', F('sf26').hits === 3 && F('sf26').missiles === 60 && Object.values(SPECIALS).every(W => F('sf26').sp[W.id] === W.carried) && F('sf26').gun === 10);
+  check('armour is felt in hits: the attack jet takes two more missiles than the first jet, the two heavies one more', F('aj8').hits === F('sf26').hits + 2 && F('st44').hits === F('sf26').hits + 1 && F('bw52').hits === F('sf26').hits + 1, line);
+  check('none is unflyable: the thinnest skin still takes three missiles (two on Hard, never one)', AIRFRAMES.every(a => F(a.id).hits >= 3 && F(a.id).hard >= 2 && F(a.id).easy >= F(a.id).hits), AIRFRAMES.map(a => `${a.id} ${F(a.id).easy}/${F(a.id).hits}/${F(a.id).hard}`).join(' '));
+  const most = key => AIRFRAMES.filter(a => a.id !== 'bw52').every(a => key(F('bw52')) > key(F(a.id)));
+  check('the flying wing really carries the most: more missiles and more rounds of every special than any other, in whole salvos', most(f => f.missiles) && Object.keys(SPECIALS).every(id => most(f => f.sp[id])), line);
+  check('the attack jet has the biggest gun, the early jet a good one, the flying wing the weakest', AIRFRAMES.every(a => a.id === 'aj8' || F('aj8').gun < F(a.id).gun) && F('cj3').gun <= F('sf26').gun - 2 && AIRFRAMES.every(a => a.id === 'bw52' || F('bw52').gun > F(a.id).gun), line);
+  check('the hangar counts special rounds as the fight does', AIRFRAMES.every(a => Object.values(SPECIALS).every(W => rounds(a, W) === F(a.id).sp[W.id])));
+  const same = AIRFRAMES.flatMap((a, i) => AIRFRAMES.slice(i + 1).filter(b => JSON.stringify({ ...F(a.id), mark: 0 }) === JSON.stringify({ ...F(b.id), mark: 0 })).map(b => `${a.id}=${b.id}`));
+  check('none is pointless in the fight: no two aircraft fight with the same numbers', same.length === 0, same.join());
+}
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

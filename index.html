@@ -586,6 +586,24 @@ body.sp-on #missile.on[data-sp]{background:rgba(255,180,94,.34);border-color:var
 @keyframes takeoff{0%{opacity:0;transform:translateY(6px)}8%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
 .hg-bars i{flex:1 1 0;height:5px;border-radius:3px;background:rgba(246,236,218,.18);overflow:hidden}
 .hg-bars i b{display:block;width:var(--v,50%);height:100%;border-radius:3px;background:var(--amber);transition:width .25s ease-out}
+/* this one against the one you fly: yours is a faint second bar laid over each track, with a tick at its end
+   (so it reads whether yours is the longer or the shorter) */
+.hg-bars i{position:relative}
+.hg-bars i u{position:absolute;left:0;top:0;bottom:0;width:var(--m,50%);box-sizing:border-box;border-right:2px solid var(--ink);background:rgba(246,236,218,.26);transition:width .25s ease-out}
+/* about the aircraft on show, clear of the aircraft itself (bottom left on a wide screen, just above the panel on a
+   tall one): the trade against the one you fly, in a sentence, and what has been flown in it */
+#hg-jet-log{position:absolute;left:var(--gl);bottom:calc(var(--gb) + 52px);max-width:min(40vw,300px);pointer-events:none;font-size:11px;line-height:1.3;color:var(--ink);text-shadow:0 1px 8px rgba(0,0,0,.7)}
+#hg-jet-log p{margin:0}
+#hg-jet-log .hg-trade{margin-bottom:3px;font-size:12px;color:var(--amber)}
+#hg-jet-log i{font-style:normal;font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);margin-right:4px}
+/* the showroom: "Look closer" slides the panel and the words away, and the aircraft has the whole screen */
+#hg-look{position:absolute;left:var(--gl);bottom:var(--gb);min-width:128px;height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:rgba(14,19,27,.6);
+  font-size:11px;letter-spacing:.16em;text-transform:uppercase;white-space:nowrap}
+#hg-look[aria-pressed="true"]{border-color:var(--amber)}
+#hangar .sheet,.hg-title,#hg-jet-log{transition:transform .28s ease,opacity .28s ease}
+#hangar[data-closer="1"]{background:none}
+#hangar[data-closer="1"] .sheet{transform:translateX(calc(100% + var(--gr) + 24px));opacity:0;pointer-events:none}
+#hangar[data-closer="1"] .hg-title,#hangar[data-closer="1"] #hg-jet-log{opacity:0}
 /* a notice while the hangar is up ("Medal earned", "... is yours"): under the title, clear of the panel */
 .hg-title .hg-note{margin-top:8px;max-width:min(46vw,300px);font-size:12px;letter-spacing:.02em;text-transform:none;color:var(--amber)}
 @media (orientation:portrait){.hg-title .hg-note{max-width:none}}
@@ -593,11 +611,17 @@ body.sp-on #missile.on[data-sp]{background:rgba(255,180,94,.34);border-color:var
   #hangar{flex-direction:column;background:linear-gradient(rgba(10,15,22,.4),rgba(10,15,22,0) 26%,rgba(10,15,22,0) 50%,rgba(10,15,22,.6))}
   #hangar .sheet{width:100%;height:min(54%,420px)}
   .hg-list{flex-basis:112px}
+  #hg-look{left:auto;right:var(--gr);top:var(--gt);bottom:auto}
+  #hg-jet-log{position:static;align-self:flex-start;max-width:none;margin:0 2px 6px}
+  #hangar[data-closer="1"] .sheet{transform:translateY(calc(100% + var(--gb) + 24px))}
 }
 @media (max-height:420px){#hangar .sheet{gap:8px;padding:10px 12px}.hg-body{gap:6px}.hg-stats{gap:4px 10px}}
 </style>
 <section id="hangar" hidden>
   <div class="hg-title"><h2>Hangar</h2><p>Credits<b id="hg-credits">0</b></p><p id="hg-hint">Drag to turn the jet</p><p class="hg-cap" id="hg-jet-cap" hidden></p><p class="hg-note" id="hg-note" aria-live="polite" hidden></p></div>
+  <!-- (before the panel in the page, so that while the panel is away Circle and Escape find this button first) -->
+  <button id="hg-look" aria-pressed="false">Look closer</button>
+  <div id="hg-jet-log" hidden><p class="hg-trade" id="hg-jet-trade" hidden></p><p><i>Flown</i><span id="hg-jet-flown"></span></p></div>
   <div class="sheet" role="dialog" aria-label="Hangar">
     <div class="seg" id="hg-tabs"><button data-hg-tab="jets" aria-pressed="false">Jets</button><button data-hg-tab="paint" aria-pressed="true">Paint</button><button data-hg-tab="upgrades" aria-pressed="false">Upgrades</button><button data-hg-tab="loadout" aria-pressed="false" hidden>Loadout</button><button data-hg-tab="record" aria-pressed="false">Record</button></div>
     <div class="hg-body" id="hg-paint">
@@ -618,7 +642,7 @@ body.sp-on #missile.on[data-sp]{background:rgba(255,180,94,.34);border-color:var
           <p class="hg-traits"><i>Carries</i> <span id="hg-jet-carries"></span></p>
         </div>
       </div>
-      <div class="hg-two"><button class="wide" id="hg-jet-try" hidden>Try it</button><button class="wide hg-buy" id="hg-jet-buy" hidden></button><button class="wide hg-buy" id="hg-jet-fly" hidden>Fly this one</button></div>
+      <div class="hg-two"><button class="wide" id="hg-jet-try" hidden>Try it</button><button class="wide hg-buy" id="hg-jet-buy" hidden></button><button class="wide" id="hg-jet-prove" hidden>Proving flight</button><button class="wide hg-buy" id="hg-jet-fly" hidden>Fly this one</button></div>
     </div>
     <div class="hg-body" id="hg-upgrades" hidden>
       <div class="hg-tiles" id="hg-ups"></div>

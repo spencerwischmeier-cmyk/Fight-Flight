@@ -94,7 +94,7 @@ const sortie = () => { game.begin({ mode: 'free' }); const r = { hit: combat.up.
   check('when the fight marks that it has fitted the airframe, the hangar stands aside', s.ammo === 50 && Math.abs(s.hit - 0.9) < 1e-12, JSON.stringify(s));
   combat.setUpgrades = setUp; stop();
   const again = JSON.parse(kept.get('pilot'));
-  check('the jets and the one flown are in the save', again.v === 3 && again.owned.jets.slice(0, 3).join() === 'sf26,dl9,st44' && again.owned.jets.length === AIRFRAMES.length && again.selected.jet === 'dl9');
+  check('the jets and the one flown are in the save', again.v === 4 && again.owned.jets.slice(0, 3).join() === 'sf26,dl9,st44' && again.owned.jets.length === AIRFRAMES.length && again.selected.jet === 'dl9');
   check('every jet in the table can be flown', AIRFRAMES.every(a => p.select('jet', a.id) && flight.tune.top === a.fly.top * 1 && p.airframe.missiles === a.missiles));
 }
 console.log(fails ? `${fails} checks FAILED` : 'all passed');

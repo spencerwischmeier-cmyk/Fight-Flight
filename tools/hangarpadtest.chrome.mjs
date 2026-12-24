@@ -113,8 +113,21 @@ async function newPage(w, h) {
       check('pad: the last row of nine can be reached, and scrolls into view', w && a.shown === 'bw52' && a.flown === 'dl9' && await inView('[data-jet="bw52"]'), JSON.stringify(a));
       if (w) await pad(() => window.__press(0)); a = await at();
       check('pad: Cross on one not owned goes to "Try it" and spends nothing', a.focus === 'hg-jet-try' && a.flown === 'dl9' && !(await pad(() => window.__game.started)), JSON.stringify(a));
+      // round 5, the showroom with a controller: from "Try it", down to Back and along to "Look closer" (no aircraft
+      // is built on the way: each one shown costs a moment and memory). Cross puts the panel away; Circle brings it
+      // back, with the ring in it, and does not leave the hangar.
+      const room = () => pad(() => { const g = window.__game, b = document.getElementById('hg-jet-prove'); return { closer: g.hangar.closer, open: g.hangar.isOpen, focus: document.activeElement?.id, sheet: document.querySelector('#hangar .sheet').getClientRects().length, prove: !b.hidden && b.getClientRects().length > 0, studio: typeof g.jet.setStudio }; });
+      const lw = await pad(() => window.__walk('#hg-look'));
+      if (lw) await pad(() => window.__press(0));
+      await sleep(600); let c = await room();
+      check('pad: the D-pad reaches "Look closer", and Cross puts the panel away', lw && c.closer && c.open && c.focus === 'hg-look' && c.sheet === 0, JSON.stringify(c));
+      await page.screenshot({ path: 'shots/flow-3d-closer-pad.jpg', type: 'jpeg', quality: 86 });
+      await pad(() => window.__press(1)); await sleep(600); c = await room();
+      check('pad: Circle brings the panel back, the ring in it, and stays in the hangar', !c.closer && c.open && c.sheet > 0 && c.focus === 'hg-back', JSON.stringify(c));
       w = await pad(() => window.__walk('[data-jet="sf26"]')); if (w) await pad(() => window.__press(0)); a = await at();
       check('pad: back up the list to the first jet, and Cross flies it again', w && a.flown === 'sf26' && a.shown === 'sf26' && a.top === 1, JSON.stringify(a));
+      c = await room();
+      check('pad: the aircraft flown offers a proving flight', c.prove && c.open, JSON.stringify(c));
       await page.screenshot({ path: 'shots/flow-3c-jets-pad.jpg', type: 'jpeg', quality: 86 });
     }
     await pad(() => window.__press(1)); await sleep(300); s = await state();
@@ -133,7 +146,9 @@ async function newPage(w, h) {
   // (the fight's own notices share the line, so catch ours when it comes rather than at a fixed moment)
   const told = await page.waitForFunction(() => /Medal earned: (First kill|Close work|Untouched)/.test(document.getElementById('toast').textContent), { timeout: 9000, polling: 100 }).then(() => true, () => false);
   s = await state();
-  check('kills in flight pay credits and earn medals', s.credits === 1200 + 150 + 100 + 150 && told && JSON.parse(s.saved).stats.gunKills === 1, `${s.credits} "${s.toast}"`);
+  // (round 5: the first sortie in an aircraft pays 200 once it has lasted ten seconds; the save says whether it has yet)
+  const ff = st => Object.values(JSON.parse(st.saved).jets ?? {}).filter(x => x.sorties > 0).length * 200;
+  check('kills in flight pay credits and earn medals', s.credits === 1200 + 150 + 100 + 150 + ff(s) && told && JSON.parse(s.saved).stats.gunKills === 1, `${s.credits} "${s.toast}"`);
   await page.screenshot({ path: 'shots/flow-4-fly.jpg', type: 'jpeg', quality: 86 });
   // (as if the weapon had been swapped in flight for one that is not owned: the hangar's choice must come back)
   await page.evaluate(() => { window.__game.arsenal.select('cinder'); window.__game.end(); }); await sleep(500); s = await state();
@@ -147,7 +162,7 @@ async function newPage(w, h) {
   await page.reload({ waitUntil: 'load' });
   await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 240000 });
   s = await state();
-  check('after a restart the paint and the record are still there', s.worn === 'night' && s.chosen === 'night' && s.credits === 1600 && s.owned === 'grey,storm,night', JSON.stringify({ worn: s.worn, credits: s.credits, owned: s.owned }));
+  check('after a restart the paint and the record are still there', s.worn === 'night' && s.chosen === 'night' && s.credits === 1600 + ff(s) && s.owned === 'grey,storm,night', JSON.stringify({ worn: s.worn, credits: s.credits, owned: s.owned }));
   check('...and the upgrade is fitted and the chosen special weapon is carried again', s.turn === 1.05 && s.up === '{"engine":0,"agility":1,"armour":0,"missiles":0,"flares":0}' && s.carried === 'sunlance' && s.weapon === 'sunlance' && !s.card, JSON.stringify({ turn: s.turn, up: s.up, carried: s.carried, weapon: s.weapon, card: s.card }));
   // the same on a phone held upright
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });

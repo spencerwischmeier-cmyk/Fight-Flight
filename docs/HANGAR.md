@@ -10,13 +10,21 @@ read here), `src/flight.js` (how flying feels; it takes the `fly` numbers throug
 shapes (`src/aircraft/`, `src/airframe-shape.js`): see `docs/AIRCRAFT.md`.
 
 Tests, all plain Node unless they say Chrome:
-- `tools/progresstest.node.mjs`: the record, pay, prices and pace, medals, trying an aircraft.
+- `tools/progresstest.node.mjs`: the record, pay, prices and pace, medals, trying an aircraft, each aircraft's own
+  record, the first-flight bonus, the campaign's medal and pay, one aircraft against another in words.
 - `tools/hangarnumberstest.node.mjs`: flies all nine through the real `src/flight.js` (level at cruise, climb, turn,
   loop on both control schemes, air brake, stall recovery, two minutes of random stick) and holds the table to the
   nine characters below. It names any aircraft that fails. `node tools/hangarnumberstest.node.mjs vg31` flies one.
+  Round 5: it also puts every aircraft through the real fight's own sums (`combat.setUpgrades(null, fighting(a))`)
+  and holds what a player can count: missile hits to be shot down, missiles and special rounds on board in whole
+  salvos, gun rounds to bring a fighter down.
 - `tools/hangartrytest.node.mjs`: the real `hangar.js` behind a stand-in page whose buttons can be pressed: the
-  list, a test flight, buying, choosing by touch and by controller, the nameplate and the cards.
+  list, a test flight, buying, choosing by touch and by controller, the nameplate and the cards; and the showroom
+  (lights, pinch, wheel, tilt, "Look closer" with the camera's place checked by projecting the aircraft), the
+  second bars, the trade line, the record line and the proving flight.
 - `tools/hangarjointest.node.mjs`: hangar.js against the real flying and the real fight (armour, missiles).
+- `tools/hangarlisttest.node.mjs`: the game's own D-pad rule walked over the Jets tab at three screen sizes, with
+  "Look closer" and "Proving flight" in place.
 - Chrome, each one load of the page and well under two minutes: `tools/hangartest.chrome.mjs` (the fit of every tab
   at three phone sizes, the nameplate and the take-off card: about 25 s; `paint` adds pictures of the paint schemes), `tools/hangarflowtest.chrome.mjs` (the real page by touch),
   `tools/hangarpadtest.chrome.mjs` (controller, keys, a flight, a restart, a tall screen),
@@ -30,14 +38,31 @@ fights as it always has. `SHOP` is the same list in the order the hangar shows i
 | id | Name, kind | Price | top | thrust | turn | roll | mass | stall | grip | armour | missiles | special | gun | Its character |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `sf26` | SF-26 Ashwing, all-rounder | free | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 60 | 1 | 1 | no weak point |
-| `cj3` | CJ-3 Pennant, early swept-wing jet | 2,500 | 0.85 | 0.82 | 1.02 | 1 | 0.9 | 0.9 | 0.95 | 0.9 | 36 | 0.7 | 1.2 | the cheapest; simple, a good gun |
+| `cj3` | CJ-3 Pennant, early swept-wing jet | 2,500 | 0.85 | 0.82 | 1.02 | 1 | 0.9 | 0.9 | 0.95 | 0.9 | 36 | 0.7 | 1.25 | the cheapest; simple, a good gun |
 | `tb12` | TB-12 Wishbone, twin-boom light fighter | 4,500 | 0.92 | 0.96 | 1.08 | 1.4 | 0.8 | 0.85 | 0.9 | 0.75 | 40 | 0.75 | 1 | the lightest, rolls quickest |
 | `dl9` | DL-9 Quickthorn, light delta | 6,000 | 0.96 | 1.1 | 1.16 | 1.25 | 0.85 | 0.95 | 0.95 | 0.8 | 44 | 0.8 | 1 | quickest off the mark, sharp |
 | `aj8` | AJ-8 Ironbark, straight-wing attack jet | 7,500 | 0.78 | 0.85 | 0.95 | 0.85 | 1.25 | 0.78 | 1.1 | 1.5 | 72 | 1.4 | 1.6 | slowest, toughest, best on ships and ground |
 | `st44` | ST-44 Bulwark, heavy striker | 8,500 | 1.1 | 0.95 | 0.86 | 0.8 | 1.25 | 1.1 | 1.1 | 1.3 | 84 | 1.25 | 1 | the fast heavy: second for speed and armour |
 | `vg31` | VG-31 Longreach, swing-wing interceptor | 10,000 | 1.22 | 1.08 | 0.88 | 0.9 | 1.15 | 0.9 | 1 | 0.95 | 56 | 0.9 | 1 | the fastest |
 | `fs17` | FS-17 Switchback, forward-swept fighter | 11,000 | 0.98 | 1.05 | 1.28 | 1.15 | 0.92 | 0.85 | 0.85 | 0.85 | 48 | 0.9 | 1 | turns tightest |
-| `bw52` | BW-52 Broadleaf, flying-wing striker | 12,000 | 0.92 | 0.9 | 0.8 | 0.78 | 1.28 | 0.95 | 1.2 | 1.15 | 96 | 1.5 | 0.9 | carries the most, turns widest |
+| `bw52` | BW-52 Broadleaf, flying-wing striker | 12,000 | 0.92 | 0.9 | 0.8 | 0.78 | 1.28 | 0.95 | 1.2 | 1.15 | 96 | 1.65 | 0.9 | carries the most, turns widest |
+
+**In the fight, as the real sums come out (round 5, `hangarnumberstest`):** missile hits to be shot down on Normal,
+missiles, rounds of Quartet / Sunlance / Cinder, gun rounds to down a fighter.
+
+| | sf26 | cj3 | tb12 | dl9 | aj8 | st44 | vg31 | fs17 | bw52 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| hits (Easy / Normal / Hard) | 5/3/2 | 5/3/2 | 4/3/2 | 4/3/2 | 7/5/3 | 6/4/3 | 5/3/2 | 4/3/2 | 6/4/3 |
+| missiles | 60 | 36 | 40 | 44 | 72 | 84 | 56 | 48 | 96 |
+| specials | 16/6/36 | 12/4/24 | 12/5/30 | 12/5/30 | 24/8/48 | 20/8/48 | 16/5/30 | 16/5/30 | 28/10/60 |
+| gun rounds | 10 | 8 | 10 | 10 | 7 | 10 | 10 | 10 | 12 |
+
+The fight rounds specials to whole salvos (`rounds(a, weapon)` in airframes.js does the same sum, and the test holds
+the two together), so a multiplier only counts when it crosses a salvo: at 1.5 the flying wing carried 24 Quartet,
+no more than the attack jet, which is why it is 1.65; at 1.2 the early jet's gun took 9 rounds to the first jet's
+10, which nobody would feel, so it is 1.25 (8). Armour under 1 does not change the count of missile hits on Normal
+(three for all six): a thin skin is felt in gun, flak and crash damage, and on Easy. Left so on purpose: two
+missiles to down the cheap aircraft would make them unflyable for a new pilot.
 
 - **What "worth owning" means here** (checked by `hangarnumberstest`): each of the nine is the best at something a
   player can feel or count, and none is matched or beaten on every count (speed, getting up to speed, turn, roll,
@@ -94,11 +119,63 @@ fights as it always has. `SHOP` is the same list in the order the hangar shows i
   already on show (Cross, Enter, or a second tap) flies it if it is owned and moves to "Try it" if it is not.
   An aircraft looked at but not chosen goes back when the hangar closes or flying starts.
 
+## The showroom (round 5)
+
+Opening the hangar calls `game.jet.setStudio?.(true)` and closing it (or starting any flight from it) calls it
+with `false`: the drawing code parks the aircraft under lights (LOOK's; nothing happens until it has that name).
+The aircraft can be handled wherever the panel is not:
+- **turn it**: one finger dragged sideways, the right stick, Q and E (as before);
+- **look over or under it**: the same finger dragged up or down, the right stick up and down (`view.tilt`, held
+  between 0.2 radians under and 0.9 over; with the studio's floor, no lower than 0.05 under). The camera swings about the aircraft on its own level axis after the
+  rig has placed it, so the aircraft keeps its place on screen and nothing assumes which way is up;
+- **bring it closer**: a pinch, the mouse wheel, the triggers (right closer, left back), + and − (`view.zoom`, 0
+  to 1: a full pinch takes the camera half of the rest of the way in);
+- **"Look closer"** (`#hg-look`, bottom left; top right on a tall screen): the panel, the title and the words
+  slide away (CSS on `#hangar[data-closer="1"]`) and the aircraft eases to the middle of the screen (`view.look`).
+  The same button ("Back to the hangar"), Circle or Escape brings everything back: while the panel is away the
+  button carries `data-back` and stands before the panel in the page, and the panel itself is `hidden` once it
+  has slid (300 ms), so a controller's ring has only that one button to be on; when the panel returns the ring
+  goes back to the button it last had in the panel. The button is hidden while a purchase is being asked about.
+  `game.hangar.lookCloser(on)`, `.closer` and `.view` are there for tests.
+With a controller the D-pad reaches the button along from Back (a phone on its side) or up from the tabs (held
+upright): `hangarlisttest` walks the game's own rule over all three sizes with it in place, and `hangarpadtest`
+does it on the real page.
+Every one of these is in the `'camera'` handler in hangar.js; `still()` in main.js now sends that news too, so
+staged pictures show the aircraft where the player sees it.
+
+## This one against the one you fly (round 5)
+
+On an aircraft that is not the one flown, each of the five bars carries a faint second bar with a tick at its end
+(a `<u>` over the track, width `--m`): the aircraft you fly. `trade(a, mine)` in airframes.js says the trade in
+words: the three largest differences among speed, getting up to speed, turn, roll, armour and missiles (the load
+counts for half, or it would always lead; anything within 4% is left out), said in that order, as
+"Faster, turns wider, takes more hits"; hangar.js adds "than your Ashwing." The line (`#hg-jet-trade`) and the
+record line under it sit in `#hg-jet-log`: bottom left on a wide screen, just above the panel on a tall one, clear
+of the aircraft (under the title they lay across its wing on a small phone).
+
+## A record for each aircraft (round 5)
+
+`record.jets[id] = { sorties, kills, time }` (save version 4): what has been flown in each aircraft, test flights
+included; `progress.flownIn(id)` reads one (zeros for one never flown) and `progress.seats` counts those flown.
+The totals in `stats` are still the sum of them, except in a save from before round 5: flights made then are in
+no aircraft's record (nobody noted which was flown), unless the pilot has only ever had the first jet, when all of
+it is that jet's. The first sortie in each aircraft (ten seconds, like any sortie) pays `PAY.firstFlight`, 200
+credits, once: news `'first-flight' { id, name, pay }`, a notice in flight, a line on the sortie card, and
+`lastSortie.first`. The Jets tab says it all in one line: "3 sorties · 12 kills · 14:05 · 2 of 7 missions ·
+proving 31.2 s" (the last two from `game.missions.campaign.aircraft` and `game.missions.proving.best`, when the
+missions part has them), or "Nothing on record yet. Its first sortie pays 200 credits."
+
+**Proving flight**: an aircraft that is owned has a "Proving flight" button on the Jets tab. It makes the aircraft
+on show the one flown and calls `game.missions.prove()` (the course is the missions part's choice, from the
+aircraft's own numbers). No missions part, no button; if `prove()` says no, the hangar says "No proving flight
+just now".
+
 ## Trying an aircraft before buying
 
 "Try it" starts a free flight in an aircraft that is not owned. `progress.tryOut(id)` makes it the one flown
 (`progress.trial`, `progress.flying`, and so `progress.airframe`, the flying numbers and the shape on screen) without
-saving anything about it; `tryOut(null)` hands it back. hangar.js hands it back when `end` is heard (the title
+saving anything about owning or choosing it (the flight itself counts in that aircraft's record, and pays its
+first-flight bonus); `tryOut(null)` hands it back. hangar.js hands it back when `end` is heard (the title
 screen is back), and at once if a mission begins. Credits and medals earned on the way are kept like any others.
 `progress.lastSortie` carries `jet` and `trial`; the sortie card then reads "Test flight over" and says what the
 aircraft costs, and the next time the hangar is opened it opens on that aircraft's row.
@@ -106,12 +183,12 @@ aircraft costs, and the next time the hangar is opened it opens on that aircraft
 ## Which aircraft is being flown
 
 `#flown` (an `<aside>`): a nameplate on the title screen, top right (under the game's name on a tall screen), hidden
-while the sortie card is up. `#takeoff`: one slim line for four seconds as a sortie starts ("You fly" or "Test
+while the sortie card is up. Its heading gains a star ("Your aircraft ★") once the campaign's medal is held. `#takeoff`: one slim line for four seconds as a sortie starts ("You fly" or "Test
 flight", the name, the kind), just under the game's notice line and clear of the gunsight.
 
 ## `game.progress` (the saved pilot record)
 
-Saved as JSON under `game.store` key `pilot`, with a version number `v` (3 since more jets, 2 since upgrades; an
+Saved as JSON under `game.store` key `pilot`, with a version number `v` (4 since each aircraft keeps a record, 3 since more jets, 2 since upgrades; an
 older save loads, is given the new parts at their starting values and flies the first jet). A missing or damaged save gives a fresh record;
 a half-good one keeps what can be kept.
 
@@ -131,14 +208,19 @@ a half-good one keeps what can be kept.
   an aircraft before buying".
 - `buy('paint', id)`, `buy('upgrade', line)` (the next level), `buy('jet', id)`, `buy('weapon', id, price)`: gives
   `'ok' | 'owned' | 'max' | 'short' | 'unknown'`. `give('weapon', id)` hands over a free one.
-- `lastSortie`: `{ mode, kills, time, credits, shotDown, medals: [names], jet, trial }` for the flight that last
-  ended (`jet`: the id flown; `trial`: it was a test flight).
-- It sends `progress:change` (the record) after any change and `medal` (`{ id, name }`) when one is earned.
+- `lastSortie`: `{ mode, kills, time, credits, shotDown, medals: [names], jet, trial, first }` for the flight that
+  last ended (`jet`: the id flown; `trial`: it was a test flight; `first`: it was the first sortie in that aircraft).
+- `jets`, `flownIn(id)`, `seats`: see "A record for each aircraft".
+- It sends `progress:change` (the record) after any change, `medal` (`{ id, name, pay }`) when one is earned and
+  `first-flight` (`{ id, name, pay }`) when the first sortie in an aircraft is paid.
 
 What pays (`PAY` in progress.js): a kill pays by what went down (fighter 100, drone 40, heavy 250, ace 300, cargo
 ship 200, escort ship 400; anything else 100) plus 50 if the gun did it; every enemy down ("wave cleared") 150; a
 mission cleared 400 plus 800 / 500 / 250 / 100 for rank S / A / B / C, and 600 more the first time that mission is
-won (`firstWin`; one sum, so `lastPay` is the whole of it). A lost mission pays nothing.
+won (`firstWin`; one sum, so `lastPay` is the whole of it). A lost mission pays nothing. The first sortie in each
+aircraft pays 200 (`firstFlight`; it does not touch `lastPay`, which stays the mission's or the kill's). A medal
+may pay (`pay` in medals.js): only the campaign's does, 6,000, and when it comes with a mission's win it is added
+to that `lastPay`, so the debrief's credits are the whole of what the flight earned.
 
 ## What it all costs (round 4)
 
@@ -152,6 +234,8 @@ fighters and its bonus every three minutes of free flight, or a mission of six t
   105,500, less 3,000 of first-win bonuses: about 8.5 hours. A pilot who buys everything as they go gets a new
   aircraft about every 64 minutes; one who buys only aircraft, every 39.
 `progresstest` holds the prices to these sums, so a change of price or pay that breaks the pace fails there.
+Round 5 adds what is paid once: 1,800 for a first flight in all nine and 6,000 for the campaign, 39 minutes of
+flying in all (not yet taken off the sums above).
 
 It hears `begin`, `end`, `kill` (enemies left, how, and the enemy if the fight sends it), `hit` (damage; 100 is shot down),
 `respawn`, `wave`, `clear` and `mission:end` (`{ id, won, score, rank, ... }`; one with `quit: true` and not won is
@@ -201,7 +285,8 @@ Circle or Escape puts it away, and so does starting anything else. No card after
 
 ## `game.hangar`
 
-`open({ tab: 'jets' | 'paint' | 'upgrades' | 'loadout' | 'record' })` (or just `open('jets')`), `close()`, `isOpen`. Opening hides `#start`
+`open({ tab: 'jets' | 'paint' | 'upgrades' | 'loadout' | 'record' })` (or just `open('jets')`), `close()`, `isOpen`,
+`lookCloser(on)`, `closer`, `view` (see "The showroom"). Opening hides `#start`
 and sets the music to `'hangar'`; closing shows `#start` again and sets `'title'`.
 While it is open the camera is turned a little after the rig has placed it (on main.js's `'camera'` news), so
 the jet shows beside the panel and not behind it. The turn eases away when it closes and stops when flying begins.
@@ -212,9 +297,13 @@ are in `src/sounds.js`: Sundial `upgrade` (an upgrade bought) and `newWeapon` (a
 
 ## Medals (`src/medals.js`)
 
-Twenty: the ten from the start, `first-upgrade`, three for aircraft (`three-jets`, `six-jets`, `all-jets`: own
-three, six, every one), one for clearing each of the five missions, and `every-kind` ("All trades": win a mission
-of every kind). A mission's kind is its own `kind` if it has one, else what its first part asks for (`missionKind`
+Twenty-four: the ten from the start, `first-upgrade`, three for aircraft (`three-jets`, `six-jets`, `all-jets`: own
+three, six, every one), `every-seat` (a sortie in every aircraft; a test flight counts), one for clearing each of
+the seven missions, `every-kind` ("All trades": win a mission of every kind), and `campaign` ("Campaign star":
+every mission cleared). The campaign's is the one medal that pays (`pay: CAMPAIGN_PAY`, 6,000 credits: any one of
+the first four aircraft outright): progress.js pays a medal's `pay` the moment it is first held, and to an older
+save that already deserves it as it loads, so it can never be paid twice or missed. The missions' news
+`'campaign:done'` arrives just after; the hangar uses it only for Sundial's word (`campaignMedal`, once recorded). A mission's kind is its own `kind` if it has one, else what its first part asks for (`missionKind`
 in medals.js: destroy is a dogfight, protect a defence, sink a strike, survive a hold-out); `MISSION_KINDS` is the
 kinds there are missions for, so a new kind of mission joins the medal by itself. Medals pay nothing.
 

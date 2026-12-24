@@ -753,6 +753,7 @@ function installTestHook() {
         for (let i = 0; i < frames; i++) {
           jet.update(o.dt ?? 0.016, flight);
           rig.update(0.0001, flight, { ...idle, lookActive: true }, world.width / world.height);
+          emit('camera', camera, 0, rig);     // (as the real loop does: the hangar turns the camera so the aircraft shows beside its panel)
           if (rig.mode === 'cockpit') jet.cockpit.update(flight, combat);
           frameNo = (o.frame ?? 0) + i;
           draw();
