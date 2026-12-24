@@ -74,6 +74,8 @@ export const LINES = {
   // ---- friends that are seen (written in round 6: waiting for a recording)
   m5Sight: { who: 'awacs', text: 'Relief flight is in sight, Ember One. Hold on a little longer.' },
   m7Alone: { who: 'awacs', text: 'Your wingmen are out of missiles and heading home. The rest are yours, Ember One.' },
+  m4Pair: { who: 'awacs', text: 'Ember One, a friendly pair is going in on the convoy ahead of you. The warship is on them.' },
+  m4PairHome: { who: 'awacs', text: 'The pair is out of missiles and heading home. The rest of the convoy is yours.' },
 
   // ---- the end of the campaign: Sundial's closing words (written in round 4: waiting for a recording)
   mEnd1: { who: 'awacs', text: 'Ember One, Sundial. That was the last of them. The sky over the islands is quiet again.' },

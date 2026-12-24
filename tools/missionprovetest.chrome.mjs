@@ -81,7 +81,7 @@ const card = async () => ({ name: await text('pv-name'), sub: await text('pv-sub
 let c = await card();
 check('the card names the course, the aircraft and what the course asks', await vis('mission-prove') && c.name === 'Speed run' && /Ashwing/.test(c.sub) && /all 8 gates/.test(c.words) && /clock starts at the first gate/.test(c.words) && c.fly === 'Fly', JSON.stringify(c));
 check('it gives the medal times and this aircraft\'s best, and says whose course it is', /Gold26\.6 s/.test(c.table) && /Bronze39\.5 sEarned/.test(c.table) && /33\.2 s/.test(c.table) && /own course/.test(c.note), `${c.table} / ${c.note}`);
-check('four courses to pick from: three built, the gun run not yet', c.picks === 'dash* slalom strike(off) roll', c.picks);
+check('four courses to pick from, all built: the range in the gun run\'s place', c.picks === 'dash* slalom range roll', c.picks);
 check('the card fits, and every button on it is big enough for a thumb', await fits() && await page.evaluate(() => [...document.querySelectorAll('#mission-prove button')].every(b => b.getBoundingClientRect().height >= 44)), await sheet());
 await shot('3-card');
 await tapEl('#pv-picks button[data-course="roll"]');
@@ -144,13 +144,31 @@ check('the slalom flies at dawn with ten rings', l.id === 'slalom' && l.sky === 
 // (where the words sit on the screen, and where the middle of the first ring is drawn)
 const where = await page.evaluate(() => { const g = window.__game, b = document.getElementById('mission-banner').getBoundingClientRect(), p = g.missions.course.course.gates[0]; const v = new (g.flight.pos.constructor)(p[0], p[1], p[2]).project(g.camera); return { top: Math.round(b.top), bottom: Math.round(b.bottom), ringX: Math.round((v.x + 1) / 2 * innerWidth), ringY: Math.round((1 - v.y) / 2 * innerHeight), tall: innerHeight }; });
 console.log(`     the opening words and the first ring: ${JSON.stringify(where)}`);
-check('the opening words sit below the first ring, not over it', where.top > where.ringY, JSON.stringify(where));
+check('the opening words sit above the first ring, clear of it and of the jet below it', where.bottom < where.ringY && where.top > 0, JSON.stringify(where));
 await shot('11-slalom-run-in');
 await page.evaluate(() => { const g = window.__game, p = g.missions.course.course.gates[0]; g.flight.pos.set(p[0] - 700, p[1], p[2]); });
 await sleep(700);
 await shot('12-slalom-gate');
 await page.evaluate(() => window.__game.end());
 await sleep(500);
+
+// ---- the range (round 7): eighteen targets, ships at anchor ahead and the island behind them
+await page.evaluate(() => window.__game.missions.prove('range'));
+await wait('document.body.classList.contains("flying")', 20000);
+await sleep(1500);
+l = await lap();
+const rg = await page.evaluate(() => { const g = window.__game, t = g.missions.targets; return { n: t.length, ships: t.filter(e => !e.site).length, ammo: g.combat.player.ammo, count: document.getElementById('m-count')?.textContent ?? null }; });
+check('the range puts out its eighteen targets, six of them ships, and says so as it begins', l.id === 'range' && rg.n === 18 && rg.ships === 6 && /18 targets · gold 250/.test(l.banner), JSON.stringify({ l, rg }));
+await shot('13-range-run-in');
+await page.evaluate(() => { const g = window.__game; g.flight.pos.x += 5200; });
+await sleep(1200);
+await shot('14-range-ships');
+await page.evaluate(() => window.__game.end());
+await sleep(500);
+check('the range card says what it asks and gives its medal times', await page.evaluate(() => window.__game.missions.openProving('range')) === true && await text('pv-name') === 'The range' && /18 targets/.test(await text('pv-words')) && /Gold250\.0 s/.test(await text('pv-table')), `${await text('pv-words')} / ${await text('pv-table')}`);
+await shot('15-range-card');
+await page.evaluate(() => document.getElementById('pv-back').click());
+await sleep(300);
 
 // ---- the card on a phone held upright
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });

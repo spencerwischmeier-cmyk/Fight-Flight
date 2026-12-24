@@ -552,7 +552,7 @@ const fly = secs => { game.time += secs; };
   check('a proving flight that was not finished earns nothing', !p.medals['proving-gold'] && !p.record.proving.dash);
   emit('proving:end', { course: 'dash', won: true, time: 27, medal: 'Gold', jet: p.flying.id });
   check('gold on a proving flight earns its medal', p.medals['proving-gold'] === 1 && p.record.proving.dash === 'gold' && !p.medals['proving-all']);
-  emit('proving:end', { course: 'slalom', won: true, time: 40, medal: 'Gold', jet: p.flying.id }); emit('proving:end', { course: 'roll', won: true, time: 24, medal: 'Gold', jet: p.flying.id });
+  emit('proving:end', { course: 'slalom', won: true, time: 40, medal: 'Gold', jet: p.flying.id }); emit('proving:end', { course: 'roll', won: true, time: 24, medal: 'Gold', jet: p.flying.id }); emit('proving:end', { course: 'range', won: true, time: 240, medal: 'Gold', jet: p.flying.id });       // (round 7: the range is the fourth built course)
   check('...and gold on every course the other', p.medals['proving-all'] === 1);
 }
 console.log(fails ? `${fails} checks FAILED` : 'all passed');
