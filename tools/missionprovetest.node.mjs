@@ -219,5 +219,13 @@ if (flight.setAirframe) {
   check('the three heavy aircraft have the range as their own course and fly it; every aircraft has a built course', stand === 'st44:range>range aj8:range>range bw52:range>range' && AIRFRAMES.every(a => isBuilt(fliesFor(a)) && fliesFor(a) === courseFor(a)) && fliesFor(null) === 'dash', stand);
   check('the card says the range is the Ironbark\'s own course, with its eighteen targets and one load of missiles', (game.progress = { airframe: jetOf('aj8') }, game.missions.proving.mine === 'range' && game.missions.proving.flies === 'range') && game.missions.openProving() && els.get('pv-name').textContent === 'The range' && /own course/.test(els.get('pv-note').textContent), `${els.get('pv-name').textContent} / ${els.get('pv-note').textContent}`);
 }
+// ---- round 8: the range's medal times are for Normal; at another level it is flown for a time and gives no medal
+{
+  const c = COURSES.range, n = c.ships.length + c.sites.length, at = { x: 0, y: 0, z: 0 };
+  const fly = (level, change) => { const r = new CourseRun(c, level); r.update(1, at, 0, 0, 0); if (change) r.eased(change); r.update(199, at, 0, n, 0); return r.result; };
+  const a = fly('normal'), h = fly('hard'), e = fly('normal', 'easy'), b = fly('hard', 'normal');
+  check('the range on Normal earns its medal; on Easy or Hard it is timed and gives none, and a flight that leaves Normal on the way stays off it', a.won && a.medal === 'Gold' && a.unranked === null && h.won && h.medal === null && h.unranked === 'hard' && e.medal === null && e.unranked === 'easy' && b.medal === null && b.unranked === 'hard', JSON.stringify([a, h, e, b]));
+  check('a course of gates is the same at every level: it has no measured level and is always flown for a medal', c.measured === 'normal' && !COURSES.dash.measured && new CourseRun(COURSES.dash, 'hard').ranked === true);
+}
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);
