@@ -26,6 +26,7 @@
 //   'tick' (dt, input, time)  every frame while flying and not paused, after the fight has been moved on
 //   'frame' (dt)              every frame, whatever else is going on
 //   'hud' (hud, camera, time) the flat display has just been drawn; draw more on hud.g if needed
+//   'camera' (camera, dt, rig) every frame that is drawn, once the camera is placed and before the picture is drawn
 // News passed on from the fight (combat.js): 'wave' 'kill' 'clear' 'hit' 'respawn' 'launch' 'explode' 'flare'
 //   'miss' 'evaded' 'gunhit' 'enemyHit' 'enemyEvade' 'enemyFlare', with the same details the sound gets.
 // News the parts send each other is listed in docs/PARTS.md.

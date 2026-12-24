@@ -258,6 +258,51 @@ export const VOICE = {
   mLand: { who: 'awacs', lines: [
     ["Ember One, high ground ahead. Watch your height.", "mland-1a"],
   ] },
+  m1Brief1: { who: 'awacs', lines: [
+    ["Ember One, Sundial. Raiders are crossing Sable Reach under the last of the light.", "m1brief1-1a"],
+  ] },
+  m1Brief2: { who: 'awacs', lines: [
+    ["Two scout drones lead. Four raiders follow in pairs, then their leader with an escort. Take them in that order.", "m1brief2-1a"],
+  ] },
+  m1Second: { who: 'awacs', lines: [
+    ["Second pair, coming in from your right.", "m1second-1a"],
+  ] },
+  m2Brief1: { who: 'awacs', lines: [
+    ["Sundial to Ember One. Heavy bombers are heading for our base on Harrow, in three waves.", "m2brief1-1a"],
+  ] },
+  m2Brief2: { who: 'awacs', lines: [
+    ["They do not shoot back, but their escorts do. Every bomber that reaches the island is a hit on the base.", "m2brief2-1a"],
+  ] },
+  m2Start: { who: 'awacs', lines: [
+    ["Bombers ahead of you, heading for Harrow. Run them down.", "m2start-1a"],
+  ] },
+  m2Armour: { who: 'awacs', lines: [
+    ["Their armour is thick. Keep hitting until they come apart.", "m2armour-1a"],
+  ] },
+  m2Second: { who: 'awacs', lines: [
+    ["Second wave, three bombers, on a new heading. Get between them and the island.", "m2second-1a"],
+  ] },
+  m2Third: { who: 'awacs', lines: [
+    ["Last wave. An ace is flying escort. Bombers first, Ember One.", "m2third-1a"],
+  ] },
+  m2Last: { who: 'awacs', lines: [
+    ["One more through and we lose the base. Stop them.", "m2last-1a"],
+  ] },
+  m3Brief1: { who: 'awacs', lines: [
+    ["Ember One, Sundial. A drone swarm is forming up over Lantern Atoll.", "m3brief1-1a"],
+  ] },
+  m3Brief2: { who: 'awacs', lines: [
+    ["They are small and weak, but there are a lot of them. Twenty-four kills in seven minutes. Their ace comes in with the last group.", "m3brief2-1a"],
+  ] },
+  m3Start: { who: 'awacs', lines: [
+    ["Twenty-four kills, seven minutes. Do not chase one for long.", "m3start-1a"],
+  ] },
+  m3More: { who: 'awacs', lines: [
+    ["More of them, with fighters mixed in. Keep counting.", "m3more-1a"],
+  ] },
+  m3Ace: { who: 'awacs', lines: [
+    ["Their ace is leading the last group in. Watch your tail.", "m3ace-1a"],
+  ] },
 };
 
 // music, in audio/music/: each track and the level that evens out its loudness. title and fight are the title

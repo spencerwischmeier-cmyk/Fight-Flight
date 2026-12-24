@@ -53,6 +53,24 @@ another part's corner with `?.` and carry on sensibly when it is not there.
 - `combat.player`: `damage` (0 to 100), `dead`, `kills`, `losses`, `ammo`, `flares`.
 - `combat.alive` is how many enemy jets are left; `combat.enemies` is the pool (check `e.alive`).
 
+## Added in round 2 (each part's own guide has the details)
+
+- Scenery (`docs/SCENERY.md`): `game.scenery.setSky(name)`, with `skies` = dusk, dawn, noon, overcast, night, and
+  `sky` the current one; the news `'sky:change'`; the sky goes back to dusk by itself when flying ends.
+  `game.scenery.base` = `{ x, z, height, heading, island }`, a spot for a base on Harrow.
+- Arsenal (`docs/ARSENAL.md`): ships: `combat.spawnShips([{ kind: 'escort' | 'cargo', x, z, heading, speed }])`,
+  `combat.ships`, `combat.shipsAlive`; they also sit in `combat.enemies` with `e.ship` true. `combat.remove(e)`.
+  `combat.spawn(n, { kind: 'heavy', goal: { x, z } })` flies to the goal, leaves and sends `'through'` (or
+  `holdCourse: true` to steer it yourself). News: `'kill'` (enemies left, how, the enemy; how is 'missile', 'gun'
+  or 'ship'), `'hit'` (damage, what hit, true for a graze), `'crash'` (speed, 'land' or 'sea'), `'down'`.
+- Hangar (`docs/HANGAR.md`): `game.progress.upgrades` = `{ engine, agility, armour, missiles, flares }`, each 0 to 3;
+  `game.progress.owns(kind, id)`; `lastPay` and `lastSortie` (credits just earned); `game.hangar.open({ tab })`.
+- Missions (`docs/MISSIONS.md`): ids `last-light`, `harrow-watch`, `wasp-season`; `'mission:end'` also carries
+  `leaks`, `level` and `quit`; `game.missions.goal`; every mission line is in `src/mission-lines.js`.
+- Menus and display (`docs/MENUS.md`): the "How to fly" panel `#help`; `<p class="padhint">` lines shown while a
+  controller is in use; `?perf=1` and `game.perf` for frame timings.
+- main.js: the news `'camera'` (camera, dt, rig), every drawn frame once the camera is placed.
+
 ## Sound (src/audio.js, reached as `game.sound`)
 
 - `say(key, opts)` queues a radio or cockpit line. The recorded lines are listed in `src/sounds.js` (`VOICE`); a key
@@ -64,6 +82,7 @@ another part's corner with `?.` and carry on sensibly when it is not there.
   mHeavy mDrones mShips mLeak mGround mTargets mProtect` (Sundial), `eAce eAceDown` (an enemy ace),
   `bSpecial bEmpty bTerrain bRange bMulti` (the cockpit voice), `medal` and `newPaint` (Sundial, for the hangar).
   For the first three missions: `mScouts mRaiders mLeader mHold mRelief mSweep mRearm`; and `mLand` ("high ground ahead").
+  Briefings and mission lines `m1Brief1` to `m3Ace` (the words are in `src/mission-lines.js`).
   The words of each are in `src/sounds.js`.
 - New effects for `play(name)`: `rockets` (a ripple of rockets), `launchBig` (a heavy missile leaving), `switch`
   (a weapon selector clunk), `medal` (a two-note chime), `buy` (a ratchet and click).

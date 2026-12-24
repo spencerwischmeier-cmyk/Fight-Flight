@@ -271,6 +271,7 @@ function tick(now) {
   if (!still_) {
     if (PERF) renderer.info.reset();
     rig.update(paused ? 0.0001 : dt, flight, started ? input : idle, world.width / world.height, started ? lookAt(input) : null);
+    emit('camera', camera, dt, rig);          // the camera is placed for this frame: a part may still move it before the picture is drawn
     draw();
     if (PERF) t2 = performance.now();
     if (started && hudOn) { hud.draw(combat, camera, flight, simTime, rig.mode === 'cockpit'); emit('hud', hud, camera, simTime); } else hud.clear();
@@ -406,7 +407,7 @@ async function boot() {
     rig.hit(0.03);
     ui.flash.classList.remove('show'); void ui.flash.offsetWidth; ui.flash.classList.add('show');
   };
-  combat.onEvent = (name, a, b) => { sound.event(name, a, b); emit(name, a, b); };
+  combat.onEvent = (name, a, b, c) => { sound.event(name, a, b, c); emit(name, a, b, c); };
   sound.onSubtitle = (who, name, words) => {          // the radio's words, on screen while they are spoken
     const r = ui.radio;
     r.hidden = !who;
