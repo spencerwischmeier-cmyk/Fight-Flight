@@ -248,6 +248,16 @@ function rig(saved = null) {
   check('a save with hundreds of weapons is cut short', many.owned.weapons.length <= 24);
 }
 
+// ---- a kill pays by what was shot down
+{
+  const r = rig(), p = r.p; p.begin();
+  const paid = (how, kind) => { const c = p.credits; p.kill(0, how, kind); return p.credits - c; };
+  check('a fighter pays what a kill always paid, by missile or by gun', paid('missile', 'fighter') === PAY.missile && paid('gun', 'fighter') === PAY.gun && paid('missile') === PAY.missile && paid('gun') === PAY.gun);
+  check('a drone pays less, an ace and a heavy more, a warship most', paid('missile', 'drone') === 40 && paid('rocket', 'heavy') === 250 && paid('missile', 'ace') === 300 && paid('ship', 'escort') === 400 && paid('ship', 'cargo') === 200 && paid('gun', 'drone') === 90);
+  check('a kind nobody has heard of pays as a fighter', paid('missile', 'balloon') === PAY.missile && paid('missile', 'constructor') === PAY.missile && paid('missile', 7) === PAY.missile && paid('missile', null) === PAY.missile);
+  check('every kill is counted, whatever it was', p.kills === 14 && p.stats.gunKills === 3);
+}
+
 // ---- prices and earnings make sense together
 {
   const sortie = 8 * PAY.missile + 2 * PAY.clear;                      // an ordinary free flight: eight kills, two waves cleared

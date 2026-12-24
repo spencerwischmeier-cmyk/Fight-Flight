@@ -418,7 +418,7 @@ body.sp-on #missile.on[data-sp]{background:rgba(255,180,94,.34);border-color:var
 .hg-weapons button[data-state="on"]::after{content:"";position:absolute;right:5px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--amber)}
 .hg-weapons button[data-state="locked"]{color:var(--ink-dim)}
 .hg-two{display:flex;gap:8px;flex:none}
-.hg-two .wide{flex:1 1 0;min-width:0}
+#hangar .hg-two .wide{flex:1 1 0;min-width:0}
 /* the sortie card: what a free flight came to, over the title screen (under its name) until it is tapped away */
 #sortie{position:fixed;left:0;right:0;top:calc(var(--gt) + clamp(40px,11vmin,74px));display:flex;justify-content:center;padding:0 var(--gr) 0 var(--gl);pointer-events:none}
 #sortie-card{pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:230px;max-width:100%;padding:8px 20px 7px;border-radius:14px;border:1px solid var(--amber);

@@ -39,7 +39,8 @@ export function install() {
   let clearAway = () => {};                  // closes the hangar screen, once there is one (set further down)
   on('begin', opts => { clearAway(); hideCard(); progress.begin(opts?.mode ?? 'free'); takeOff(); });
   on('end', () => { progress.end(); showCard(); });
-  on('kill', (left, how) => progress.kill(left, how));
+  // (what went down: the enemy itself comes as the third detail once the fight sends it; until then the fight's note of its last kill)
+  on('kill', (left, how, enemy) => progress.kill(left, how, enemy?.kind ?? game.combat?.lastKill?.kind));
   on('hit', damage => progress.hit(damage));
   on('respawn', () => progress.respawn());
   on('wave', () => progress.wave());
@@ -100,6 +101,8 @@ export function install() {
     const kept = progress.selected.weapon, now = arsenal.current?.id;
     const want = weaponById(kept) ? kept : progress.owns('weapon', now) ? now : weapons[0].id;
     if (named) progress.select('weapon', want); else carry(want);
+    // (a record wiped clean still owns the free one, and carries it)
+    on('progress:change', () => { if (!progress.owns('weapon', weapons[0].id)) { progress.give('weapon', weapons[0].id); carry(weapons[0].id); } });
   }
 
   // ---- the sortie card: what a free flight came to, over the title screen until it is tapped away. (A mission

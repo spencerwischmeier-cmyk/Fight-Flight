@@ -11,8 +11,12 @@ export const KEY = 'pilot';                    // the name the record is saved u
 export const RANKS = ['C', 'B', 'A', 'S'];     // worst to best
 export const JET = 'sf26';                     // the one jet there is so far
 
-// What things pay, in credits.
-export const PAY = { missile: 100, gun: 150, clear: 150, mission: 400, rank: { S: 800, A: 500, B: 250, C: 100 } };
+// What things pay, in credits. A kill pays by what was shot down (the arsenal's kinds of enemy and ship; a kind not
+// listed here pays `missile`), and one made with the gun pays `gunExtra` on top: so a fighter is 100, or 150 by gun.
+export const PAY = {
+  missile: 100, gun: 150, clear: 150, mission: 400, rank: { S: 800, A: 500, B: 250, C: 100 },
+  kind: { fighter: 100, drone: 40, heavy: 250, ace: 300, cargo: 200, escort: 400 }, gunExtra: 50,
+};
 
 const STATS = ['missileKills', 'gunKills', 'sorties', 'time', 'shotDown', 'hits', 'waves', 'cleanWaves', 'bestStreak',
   'missionsFlown', 'missionsCleared', 'bought', 'earned', 'spent'];      // (bought: paint schemes; spent: credits on anything)
@@ -189,11 +193,13 @@ export class Progress {
   }
   // Save the flight so far (the time flown) without ending it: for when the game is put in the background.
   keep() { if (this._flying) this._changed(); }
-  kill(left, how) {
+  // how: 'gun', or anything else ('missile', 'rocket', 'ship'); kind: what went down ('fighter', 'ace', ...), if known
+  kill(left, how, kind) {
     const s = this.record.stats, gun = how === 'gun';
     if (gun) s.gunKills++; else s.missileKills++;
     if (++this._streak > s.bestStreak) s.bestStreak = this._streak;
-    this.earn(gun ? PAY.gun : PAY.missile, 'kill');
+    const worth = typeof kind === 'string' && Object.hasOwn(PAY.kind, kind) ? PAY.kind[kind] : PAY.missile;
+    this.earn(worth + (gun ? PAY.gunExtra : 0), 'kill');
   }
   // the player's jet was hit; damage is 0 to 100, and 100 means shot down
   hit(damage) {

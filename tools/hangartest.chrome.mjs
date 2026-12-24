@@ -75,6 +75,25 @@ if (what !== 'flow') {
     await page.screenshot({ path: `shots/hangar-${name}-record.png` });
     const rec = await page.evaluate(() => { const body = document.querySelector('#hg-record'); return { scrolls: body.scrollHeight - body.clientHeight, info: document.querySelector('#hg-medal-info').textContent, worn: window.__flight.game.jet.paintId }; });
     check(`${name}: the record tab fits`, rec.scrolls <= 0, JSON.stringify(rec));
+    // the new tabs: upgrades, loadout, and the question asked before spending
+    const look = (tab, pick, body) => page.evaluate((tab, pick, body) => {
+      document.querySelector(`[data-hg-tab="${tab}"]`).click();
+      for (const sel of pick) document.querySelector(sel)?.click();
+      const small = [], el = document.querySelector(body), sheet = document.querySelector('#hangar .sheet').getBoundingClientRect();
+      for (const b of document.querySelectorAll('#hangar button')) { const q = b.getBoundingClientRect(); if (q.width && (q.width < 43.5 || q.height < 43.5 || q.right > sheet.right + 0.5 || q.left < sheet.left - 0.5)) small.push(`${b.id || b.dataset.up || b.dataset.wp || b.textContent} ${Math.round(q.width)}x${Math.round(q.height)}`); }
+      const clipped = [...el.querySelectorAll('button span, .hg-name b, .hg-name span')].filter(e => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map(e => e.textContent);
+      return { small, clipped, scrolls: el.scrollHeight - el.clientHeight, text: el.innerText.replace(/\s+/g, ' ').slice(0, 260), tabs: [...document.querySelectorAll('[data-hg-tab]')].filter(b => !b.hidden).map(b => b.textContent + ' ' + Math.round(b.getBoundingClientRect().width) + (b.scrollWidth > b.clientWidth + 1 ? ' CUT' : '')).join(', ') };
+    }, tab, pick, body);
+    const up = await look('upgrades', ['[data-up="engine"]'], '#hg-upgrades');
+    await page.screenshot({ path: `shots/hangar-${name}-upgrades.png` });
+    check(`${name}: the upgrades tab fits, buttons at least 44 px, no tab name cut short`, up.small.length === 0 && up.scrolls <= 0 && !/CUT/.test(up.tabs) && /Top speed 972/.test(up.text) && /Level 1: Top speed 1,011, speeds up 15% quicker/.test(up.text), JSON.stringify(up));
+    const lo = await look('loadout', ['[data-wp="sunlance"]'], '#hg-loadout');
+    await page.screenshot({ path: `shots/hangar-${name}-loadout.png` });
+    check(`${name}: the loadout tab fits and lists the weapons with their rounds`, lo.small.length === 0 && lo.scrolls <= 0 && /Quartet ×16/i.test(lo.text) && /Sunlance ×6/i.test(lo.text) && /2,000 credits/i.test(lo.text) && /6 rounds carried/.test(lo.text), JSON.stringify(lo));
+    const ask = await look('upgrades', ['[data-up="armour"]', '#hg-up-buy'], '#hg-ask');
+    await page.screenshot({ path: `shots/hangar-${name}-ask.png` });
+    check(`${name}: the question before spending fits and says what is bought, the price and what is left`, ask.small.length === 0 && ask.scrolls <= 0 && /Armour level 1 800 credits/i.test(ask.text) && /You have 1,950 credits\. This leaves 1,150\./.test(ask.text) && /Cancel/i.test(ask.text), JSON.stringify(ask));
+    await page.evaluate(() => document.querySelector('#hg-no').click());
   }
   await page.close();
 }
@@ -87,8 +106,13 @@ if (what !== 'looks') {
     const g = window.__game, p = g.progress;
     return { open: !document.getElementById('hangar').hidden, start: !document.getElementById('start').hidden, flying: document.body.classList.contains('flying'), worn: g.jet.paintId, chosen: p.selected.paint,
       credits: p.credits, owned: p.owned.paints.join(), buy: document.getElementById('hg-buy').hidden ? 'hidden' : document.getElementById('hg-buy').textContent + (document.getElementById('hg-buy').disabled ? ' (off)' : ''),
-      slid: g.hangar.turned > 0, toast: document.getElementById('toast').textContent, saved: localStorage.getItem('sft-pilot'), focus: document.activeElement?.dataset?.paint ?? document.activeElement?.id ?? '' };
+      slid: g.hangar.turned > 0, toast: document.getElementById('toast').textContent, saved: localStorage.getItem('sft-pilot'), focus: document.activeElement?.dataset?.paint ?? document.activeElement?.dataset?.up ?? document.activeElement?.dataset?.wp ?? document.activeElement?.id ?? '',
+      ask: !document.getElementById('hg-ask').hidden, askText: document.getElementById('hg-ask').innerText.replace(/\s+/g, ' '), scene: g.sound.scene, up: JSON.stringify(p.upgrades), turn: g.flight.tune.turn, weapon: g.arsenal?.current?.id, carried: p.selected.weapon,
+      weapons: p.owned.weapons.join(), card: !document.getElementById('sortie').hidden, cardText: document.getElementById('sortie').innerText.replace(/\s+/g, ' '),
+      upBuy: document.getElementById('hg-up-buy').hidden ? 'hidden' : document.getElementById('hg-up-buy').textContent + (document.getElementById('hg-up-buy').disabled ? ' (off)' : '') };
   });
+  // start as a new pilot (the looks above leave a record behind), once: the restart further down must keep what is earned here
+  await page.evaluateOnNewDocument(() => { if (!sessionStorage.getItem('fresh')) { localStorage.clear(); sessionStorage.setItem('fresh', '1'); } });
   await page.goto(`${base}?nosw=1&q=smooth`, { waitUntil: 'load', timeout: 120000 });
   await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 240000 });
   await sleep(600);
@@ -96,7 +120,8 @@ if (what !== 'looks') {
   let s = await state();
   check('the title screen shows the Hangar button', await page.evaluate(() => !document.getElementById('hangar-open').hidden) && s.start && !s.open);
   await tap('#hangar-open'); s = await state();
-  check('Hangar opens over the title screen', s.open && !s.start && s.focus === 'grey', JSON.stringify({ ...s, saved: undefined }));
+  check('Hangar opens over the title screen, with its own music', s.open && !s.start && s.focus === 'grey' && s.scene === 'hangar', JSON.stringify({ ...s, saved: undefined }));
+  check('the free special weapon is owned and carried from the start', s.weapons === 'quartet' && s.carried === 'quartet' && s.weapon === 'quartet', `${s.weapons} ${s.carried} ${s.weapon}`);
   // a finger dragged across the picture turns the jet round (the view circles it)
   {
     const cdp = await page.createCDPSession(), o0 = await page.evaluate(() => window.__game.rig.orbit);
@@ -128,13 +153,77 @@ if (what !== 'looks') {
   await sleep(2500);
   await page.screenshot({ path: 'shots/flow-2-hangar.jpg', type: 'jpeg', quality: 86 });
   await tap('#hg-buy'); s = await state();
-  check('buying takes the credits and puts the paint on', s.credits === 500 && s.chosen === 'night' && s.worn === 'night' && s.buy === 'hidden' && s.focus === 'night', JSON.stringify({ ...s, saved: undefined }));
+  const two = await page.evaluate(() => ['hg-no', 'hg-yes'].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return `${Math.round(r.width)}x${Math.round(r.height)}`; }).join(' '));
+  check('Buy asks first, and spends nothing yet', s.ask && s.credits === 2000 && s.chosen === 'storm' && /Night watch 1,500 credits/i.test(s.askText) && /You have 2,000 credits\. This leaves 500\./.test(s.askText) && /^(\d{3})x44 \1x44$/.test(two), `${s.askText} | Cancel and Buy: ${two}`);
+  await page.screenshot({ path: 'shots/flow-2b-ask.jpg', type: 'jpeg', quality: 86 });
+  await tap('#hg-no'); s = await state();
+  check('Cancel spends nothing and goes back to the paint', !s.ask && s.credits === 2000 && s.owned === 'grey,storm' && s.buy === 'Buy for 1,500', JSON.stringify({ ...s, saved: undefined }));
+  await tap('#hg-buy'); await tap('#hg-yes'); s = await state();
+  check('buying takes the credits and puts the paint on', !s.ask && s.credits === 500 && s.chosen === 'night' && s.worn === 'night' && s.buy === 'hidden' && s.focus === 'night', JSON.stringify({ ...s, saved: undefined }));
+  // (the notice comes a moment after the purchase, and the next purchase has a notice of its own: catch this one first)
+  const medalSaid = await page.waitForFunction(() => /Medal earned: New colours/.test(document.getElementById('toast').textContent), { timeout: 9000, polling: 100 }).then(() => true, () => false);
+  check('the medal for buying paint is announced', medalSaid, (await state()).toast);
+  // an upgrade, by touch
+  await tap('[data-hg-tab="upgrades"]'); await tap('[data-up="agility"]'); s = await state();
+  check('an upgrade that costs too much says what is missing', s.upBuy === 'Need 300 more (off)' && s.up === '{"engine":0,"agility":0,"armour":0,"missiles":0,"flares":0}' && s.turn === 1, `${s.upBuy} ${s.up}`);
+  await page.evaluate(() => window.__game.progress.earn(1000, 'test')); await sleep(200); s = await state();
+  check('with the credits, the next level is offered', s.upBuy === 'Level 1 for 800', s.upBuy);
+  await tap('#hg-up-buy'); s = await state();
+  check('...and asked about first', s.ask && s.credits === 1500 && /Agility level 1 800 credits/i.test(s.askText) && /Turns 5% faster/.test(s.askText), s.askText);
+  await tap('#hg-yes'); s = await state();
+  check('buying it takes the credits, saves the level and fits it to the jet', !s.ask && s.credits === 700 && JSON.parse(s.saved).upgrades.agility === 1 && s.turn === 1.05 && s.upBuy === 'Need 1,100 more (off)', JSON.stringify({ credits: s.credits, up: s.up, turn: s.turn, upBuy: s.upBuy }));
+  await page.screenshot({ path: 'shots/flow-2c-upgrades.jpg', type: 'jpeg', quality: 86 });
+  await tap('[data-hg-tab="paint"]');
   await tap('[data-paint="display"]'); await tap('[data-hg-tab="record"]'); await tap('[data-medal="new-colours"]');
-  await sleep(2200); s = await state();
-  check('the medal for buying paint is announced', /Medal earned: New colours/.test(s.toast), s.toast);
+  await sleep(600); s = await state();
   await page.screenshot({ path: 'shots/flow-3-record.jpg', type: 'jpeg', quality: 86 });
   await tap('#hg-back'); s = await state();
-  check('Back returns to the title screen, wearing the paint that is owned', !s.open && s.start && s.worn === 'night' && s.focus === 'hangar-open', JSON.stringify({ ...s, saved: undefined }));
+  check('Back returns to the title screen and its music, wearing the paint that is owned', !s.open && s.start && s.worn === 'night' && s.focus === 'hangar-open' && s.scene === 'title', JSON.stringify({ ...s, saved: undefined }));
+  // ---- the whole hangar with a controller: D-pad and Cross alone (a stand-in pad, read by the game's own menu navigation)
+  {
+    await page.evaluate(() => {
+      const pad = window.__pad = { connected: true, id: 'test pad', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+      navigator.getGamepads = () => [pad];
+      const frames = n => new Promise(r => { const go = () => (n-- > 0 ? requestAnimationFrame(go) : r()); go(); });
+      window.__press = async i => { pad.buttons[i].pressed = true; await frames(2); pad.buttons[i].pressed = false; await frames(2); };
+      // walk the ring to a button with the D-pad: up or down until level with it, then along
+      window.__walk = async sel => {
+        const to = document.querySelector(sel);
+        for (let n = 0; n < 14 && document.activeElement !== to; n++) {
+          const f = document.activeElement.getBoundingClientRect(), t = to.getBoundingClientRect();
+          const dy = (t.top + t.bottom - f.top - f.bottom) / 2, dx = (t.left + t.right - f.left - f.right) / 2;
+          await window.__press(Math.abs(dy) > 12 ? (dy < 0 ? 12 : 13) : dx < 0 ? 14 : 15);
+        }
+        return document.activeElement === to;
+      };
+    });
+    await page.evaluate(() => window.__game.progress.earn(2500, 'test'));
+    const pad = (fn, ...a) => page.evaluate(fn, ...a);
+    await pad(() => window.__press(0)); await sleep(300); s = await state();
+    check('pad: Cross on the Hangar button opens the hangar and does not start a flight', s.open && !s.flying && s.focus === 'night', JSON.stringify({ open: s.open, flying: s.flying, focus: s.focus }));
+    let ok = await pad(async () => (await window.__walk('[data-hg-tab="loadout"]')) && (await window.__press(0), true)); s = await state();
+    const tabOn = await pad(() => !document.getElementById('hg-loadout').hidden);
+    check('pad: the D-pad reaches the Loadout tab and Cross opens it', ok && tabOn, `${ok} ${tabOn} focus ${s.focus}`);
+    ok = await pad(() => window.__walk('[data-wp="sunlance"]'));
+    const seen = await pad(() => document.getElementById('hg-wp-name').textContent + ' / ' + document.getElementById('hg-wp-state').textContent);
+    check('pad: moving onto a weapon shows what it is and what it costs', ok && seen === 'Sunlance / 2,000 credits', seen);
+    ok = await pad(async () => (await window.__walk('#hg-wp-buy')) && (await window.__press(0), true)); s = await state();
+    check('pad: Cross on Buy asks first, with the ring on the answer', ok && s.ask && s.focus === 'hg-yes' && s.credits === 3200, JSON.stringify({ ok, ask: s.ask, focus: s.focus, credits: s.credits }));
+    await pad(() => window.__press(1)); s = await state();
+    check('pad: Circle cancels the question, and the hangar stays open', !s.ask && s.open && s.credits === 3200 && s.weapons === 'quartet', JSON.stringify({ ask: s.ask, open: s.open, focus: s.focus }));
+    ok = await pad(async () => { if (!(await window.__walk('#hg-wp-buy'))) return false; await window.__press(0); await window.__press(0); return true; }); await sleep(300); s = await state();
+    check('pad: Cross twice buys it, and it is carried at once', ok && !s.ask && s.credits === 1200 && s.weapons === 'quartet,sunlance' && s.carried === 'sunlance' && s.weapon === 'sunlance' && s.focus === 'sunlance', JSON.stringify({ ok, credits: s.credits, weapons: s.weapons, carried: s.carried, weapon: s.weapon, focus: s.focus }));
+    await page.screenshot({ path: 'shots/flow-3b-loadout-pad.jpg', type: 'jpeg', quality: 86 });
+    ok = await pad(async () => (await window.__walk('[data-wp="quartet"]')) && (await window.__press(0), true)); s = await state();
+    check('pad: Cross on a weapon that is owned carries it', ok && s.carried === 'quartet' && s.weapon === 'quartet', `${s.carried} ${s.weapon}`);
+    ok = await pad(async () => (await window.__walk('[data-wp="sunlance"]')) && (await window.__press(0), true));
+    const reach = await pad(async () => { const out = []; for (const sel of ['[data-hg-tab="upgrades"]', '[data-hg-tab="record"]', '#hg-back', '[data-hg-tab="paint"]']) out.push(await window.__walk(sel)); await window.__press(0); out.push(await window.__walk('[data-paint="display"]'), await window.__walk('#hg-back')); return out.join(); });
+    check('pad: every tab, the swatches and Back can be reached with the D-pad', ok && reach === 'true,true,true,true,true,true', reach);
+    await pad(() => window.__press(1)); await sleep(300); s = await state();
+    check('pad: Circle leaves the hangar', !s.open && s.start && s.carried === 'sunlance' && s.weapon === 'sunlance', JSON.stringify({ open: s.open, start: s.start, carried: s.carried }));
+    await pad(() => { delete navigator.getGamepads; });
+    await tap('#hangar-open'); await tap('#hg-back');      // (a touch puts the ring away again)
+  }
   await page.keyboard.press('Enter'); await sleep(400); s = await state();
   check('Enter on the Hangar button opens the hangar and does not start a flight', s.open && !s.flying && !s.start);
   await page.keyboard.press('Escape'); await sleep(400); s = await state();
@@ -146,13 +235,22 @@ if (what !== 'looks') {
   // (the fight's own notices share the line, so catch ours when it comes rather than at a fixed moment)
   const told = await page.waitForFunction(() => /Medal earned: (First kill|Close work|Untouched)/.test(document.getElementById('toast').textContent), { timeout: 9000, polling: 100 }).then(() => true, () => false);
   s = await state();
-  check('kills in flight pay credits and earn medals', s.credits === 500 + 150 + 100 + 150 && told && JSON.parse(s.saved).stats.gunKills === 1, `${s.credits} "${s.toast}"`);
+  check('kills in flight pay credits and earn medals', s.credits === 1200 + 150 + 100 + 150 && told && JSON.parse(s.saved).stats.gunKills === 1, `${s.credits} "${s.toast}"`);
   await page.screenshot({ path: 'shots/flow-4-fly.jpg', type: 'jpeg', quality: 86 });
-  await page.evaluate(() => window.__game.end()); await sleep(400);
+  // (as if the weapon had been swapped in flight for one that is not owned: the hangar's choice must come back)
+  await page.evaluate(() => { window.__game.arsenal.select('cinder'); window.__game.end(); }); await sleep(500); s = await state();
+  check('back on the title screen a card says what the sortie came to', s.card && s.start && /Kills 2/i.test(s.cardText) && /Credits \+400/i.test(s.cardText) && /Medals: /.test(s.cardText) && /First kill/.test(s.cardText), s.cardText);
+  await page.screenshot({ path: 'shots/flow-4b-card.jpg', type: 'jpeg', quality: 86 });
+  const clear = await page.evaluate(() => { const c = document.getElementById('sortie-card').getBoundingClientRect(), hit = b => b.width && !(b.right < c.left || b.left > c.right || b.bottom < c.top || b.top > c.bottom);
+    return { card: [c.left, c.top, c.right, c.bottom].map(Math.round), over: [...document.querySelectorAll('#start button, #start h1, #start .cols')].filter(e => hit(e.getBoundingClientRect())).map(e => e.id || e.tagName), panel: window.__game.nav.panel?.id }; });
+  check('the card covers nothing on the title screen and leaves it the controller', clear.over.length === 0 && clear.panel === 'start' && clear.card[0] >= 0 && clear.card[2] <= 844, JSON.stringify(clear));
+  await tap('#sortie-card'); s = await state();
+  check('a tap puts the card away', !s.card && s.start && !s.flying);
   await page.reload({ waitUntil: 'load' });
   await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 240000 });
   s = await state();
-  check('after a restart the paint and the record are still there', s.worn === 'night' && s.chosen === 'night' && s.credits === 900 && s.owned === 'grey,storm,night', JSON.stringify({ worn: s.worn, credits: s.credits, owned: s.owned }));
+  check('after a restart the paint and the record are still there', s.worn === 'night' && s.chosen === 'night' && s.credits === 1600 && s.owned === 'grey,storm,night', JSON.stringify({ worn: s.worn, credits: s.credits, owned: s.owned }));
+  check('...and the upgrade is fitted and the chosen special weapon is carried again', s.turn === 1.05 && s.up === '{"engine":0,"agility":1,"armour":0,"missiles":0,"flares":0}' && s.carried === 'sunlance' && s.weapon === 'sunlance' && !s.card, JSON.stringify({ turn: s.turn, up: s.up, carried: s.carried, weapon: s.weapon, card: s.card }));
   // the same on a phone held upright
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   await sleep(2500);
@@ -161,6 +259,13 @@ if (what !== 'looks') {
   await sleep(6000); s = await state();
   check('the hangar opens on a tall screen too', s.open && !s.start && s.slid);
   await page.screenshot({ path: 'shots/flow-6-hangar-tall.jpg', type: 'jpeg', quality: 86 });
+  // the sortie card on a tall screen
+  await tap('#hg-back'); await tap('#fly'); await sleep(1200);
+  await page.evaluate(() => { const g = window.__game; g.combat.onEvent('kill', 0, 'missile'); g.end(); }); await sleep(500); s = await state();
+  const tall = await page.evaluate(() => { const c = document.getElementById('sortie-card').getBoundingClientRect(), hit = b => b.width && !(b.right < c.left || b.left > c.right || b.bottom < c.top || b.top > c.bottom);
+    return { card: [c.left, c.top, c.right, c.bottom].map(Math.round), over: [...document.querySelectorAll('#start button, #start h1, #start .cols')].filter(e => hit(e.getBoundingClientRect())).map(e => e.id || e.tagName) }; });
+  check('the card fits a tall screen too', s.card && /Kills 1/i.test(s.cardText) && tall.over.length === 0 && tall.card[0] >= 0 && tall.card[2] <= 390, JSON.stringify(tall) + ' ' + s.cardText);
+  await page.screenshot({ path: 'shots/flow-7-card-tall.jpg', type: 'jpeg', quality: 86 });
   await page.close();
 }
 
