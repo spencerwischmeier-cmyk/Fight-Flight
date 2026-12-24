@@ -196,6 +196,16 @@ export function buildCockpit(id, model) {
       }
     }
     t.quad([-wa, floor, za], [wa, floor, za], [wc, floor, zc], [-wc, floor, zc], mul(wall, 0.22));
+    // a rib up each wall at every station, as a pressed skin has; a pale placard (no words) between some of them
+    if (i > 0) for (const s of [1, -1]) {
+      t.box(Math.min(s * wa, s * (wa - 0.014)), Math.max(s * wa, s * (wa - 0.014)), -0.6, la - 0.04, za - 0.007, za + 0.007, mul(wall, 1.25), mul(wall, 0.5));
+      if (i % 3 === 1) { const x = s * (wa - 0.003), y = la - 0.12; t.quad([x, y, za + 0.02], [x, y, za + 0.075], [x, y + 0.03, za + 0.075], [x, y + 0.03, za + 0.02], mul(C.white, 0.55)); }
+    }
+  }
+  { // the canopy's locking handle on the left wall, striped; a red pull under the right rail
+    const z = -0.22, w = xw(z), y = rim(z).m * w - 0.1;
+    for (let k = 0; k < 5; k++) t.box(-w + 0.004, -w + 0.03, y, y + 0.022, z + k * 0.022, z + k * 0.022 + 0.022, k % 2 ? C.black : C.yellow);
+    t.box(w - 0.03, w - 0.004, y - 0.01, y + 0.03, z + 0.02, z + 0.06, C.red, mul(C.red, 0.4));
   }
   // ---- a wall across the tub (the panel's face, the bulkhead behind the seat): from the floor, and outside the walls
   // from the shelf, up to whatever is above it
