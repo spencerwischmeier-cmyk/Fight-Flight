@@ -3,8 +3,7 @@
 // at the front, two engines are buried side by side behind it, breathing through scoops on top and blowing out of
 // flat exhausts at the back. No fin and no tailplane: elevons on the trailing edge pitch and roll it, and the
 // outermost surface on each side is split into an upper and a lower half that open like a clam: one side more
-// than the other to yaw, both wide open as the air brake. (They rest a little open, as such rudders do in flight,
-// so that either side can close as the other opens.)
+// than the other to yaw, both wide open as the air brake. (They rest shut: each side opens only for yaw its own way.)
 // docs/AIRCRAFT.md says what build() must return; the kit in src/airframe-kit.js makes the pieces.
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
@@ -44,7 +43,7 @@ const THICK = [[0.6, 0.6], [ROOT_X, 0.56], [KINK_X, 0.34], [5.6, 0.2], [TIP_X, 0
 const thickAt = x => { let i = 0; while (i < THICK.length - 2 && x > THICK[i + 1][0]) i++; const a = THICK[i], b = THICK[i + 1]; return lerp(a[1], b[1], clamp((x - a[0]) / (b[0] - a[0]), 0, 1)); };
 const wingAt = sign => x => ({ le: [sign * x, WING_Y, LE(x)], te: [sign * x, WING_Y, TE(x)], t: thickAt(x), s: x });
 const INBOARD = { a: 2.0, b: 3.42 }, ELEVON = { a: 3.8, b: 5.45 }, SPLIT = { a: 5.75, b: 6.86 };
-const REST = 8 * DEG;            // how far each half of a split tip stands open when nothing is asked of it
+const OPEN = 22 * DEG;            // how far each half of a split tip opens for full yaw (they rest shut: the drives are one-way)
 
 // ---- the cockpit
 const CAN = K.bubble({ z0: -5.05, z1: -1.6, w: 0.44, h: 0.43, topY });
@@ -75,16 +74,17 @@ export function build({ far = false } = {}) {
     skin.push(...tip.fixed);
     if (tip.moving) {
       tip.moving.dispose(); dark.push(...tip.dark);
-      // the same piece of trailing edge as two half-shells on the one hinge, each resting REST open
+      // the same piece of trailing edge as two half-shells on the one hinge, shut at rest
       const sts = [SPLIT.a + 0.014, lerp(SPLIT.a, SPLIT.b, 1 / 3), lerp(SPLIT.a, SPLIT.b, 2 / 3), SPLIT.b - 0.014].map(wingAt(s));
       const from = st => 1 - 0.58 / K.chordOf(st) + 0.014 / K.chordOf(st);
       for (const [name, half, uv] of [['splitUp', 1, top], ['splitDown', -1, bottom]]) {
         const g = K.halfFoil(sts, [0, 1, 0], uv, from, half);
         g.translate(-tip.hinge.origin.x, -tip.hinge.origin.y, -tip.hinge.origin.z);
-        out[name + side] = K.preTurn(g, tip.hinge.axis, -half * REST);
+        out[name + side] = g;
         hinges[name + side] = { origin: tip.hinge.origin.clone(), axis: tip.hinge.axis.clone() };
-        // yaw to the right opens the right tip further and closes the left; the brake opens both
-        drives[name + side] = { yaw: -half * s * REST, brake: -half * 28 * DEG, max: REST + 28 * DEG };
+        // One-way drives: yaw to the right opens the RIGHT tip and leaves the left shut, yaw to the left the other
+        // way about; the brake opens both. (The upper half opens with a negative angle, the lower with a positive.)
+        drives[name + side] = { yaw: s > 0 ? [0, -half * OPEN] : [half * OPEN, 0], brake: -half * 32 * DEG, max: OPEN + 32 * DEG };
       }
     }
 
