@@ -248,7 +248,7 @@ red switch, console plates with switches and bolts, pull handles, three seats (t
 with a striped loop; leather bucket with an armour plate), the box the head-up picture is thrown from.
 
 `tools/cockpitstest.node.mjs` (203 checks): the contract and the lead's window for each; the kind each must be; only
-cj3 without a glass; nothing on a panel lying over anything else; then lines of sight from each eye, every 5 degrees
+cj3 without a glass; nothing on a panel lying over anything else; then lines of sight from each eye, every 7.5 degrees
 round: below the canopy's foot every one must end on the tub, and just over the rim none may end on the strip of
 skin inside the glass; last, each is put up in the real `Cockpit` class behind a stand-in page.
 Seeing them: `node shots/seatviews.mjs` prints viewer options for `src/aircraft/foes-show.js:seats` (a view from

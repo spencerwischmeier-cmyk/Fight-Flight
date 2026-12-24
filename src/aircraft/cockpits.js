@@ -115,6 +115,7 @@ function measure(model) {
 // coaming's edge is seen (never less than 13: the view ahead stays clear); sill: how far inside the canopy's foot
 // the tub's wall stands. Screens are [x0, x1, d0, d1] and dials [kind, x, d, radius], d measured down the panel
 // from the coaming's edge. glass: [half-width, bottom, top] in degrees from the eye, then the frame's thickness.
+// (No glass is narrower than 13 degrees each side: on a narrower plate the flight display's two tapes are cut off.)
 const C = {
   cloth: [0.016, 0.016, 0.018], panel: [0.026, 0.027, 0.03], bezel: [0.075, 0.078, 0.084], bolt: [0.24, 0.24, 0.22], worn: [0.17, 0.17, 0.16],
   sw: [0.3, 0.3, 0.27], yellow: [0.55, 0.38, 0.03], red: [0.42, 0.035, 0.03], white: [0.46, 0.46, 0.42], leather: [0.1, 0.055, 0.03], black: [0.01, 0.01, 0.012],
@@ -136,11 +137,11 @@ const SPECS = {
   st44: { age: 'older', tint: [0.065, 0.1, 0.125], pz: 0.7, over: 0.1, lip: 15, sill: 0.1, stick: 'centre', scope: true,
     screens: { radar: [-0.255, -0.095, 0.035, 0.195], status: [0.095, 0.255, 0.035, 0.195] },
     dials: [['attitude', 0, 0.1, 0.06], ['compass', 0, 0.215, 0.04], ['speed', -0.19, 0.255, 0.048], ['height', 0.19, 0.255, 0.048], ['g', -0.085, 0.3, 0.032], ['power', 0.085, 0.3, 0.032]],
-    glass: [11.5, -8, 8.5, 0.028] },
+    glass: [13.2, -8, 8.5, 0.028] },
   vg31: { age: 'older', tint: [0.07, 0.115, 0.1], pz: 0.76, over: 0.06, lip: 15, sill: 0.12, stick: 'centre', scope: true,
     screens: { radar: [-0.085, 0.085, 0.035, 0.205], status: [0.115, 0.245, 0.04, 0.17] },
     dials: [['speed', -0.265, 0.09, 0.05], ['attitude', -0.152, 0.09, 0.052], ['height', -0.265, 0.2, 0.05], ['compass', -0.152, 0.2, 0.046], ['g', 0.292, 0.082, 0.038], ['power', 0.292, 0.168, 0.038]],
-    glass: [11.5, -7.5, 10, 0.028] },
+    glass: [13.2, -7.5, 10, 0.028] },
   // rugged and tall: armoured sills, a big glass, dials and one screen, a heavy stick
   aj8: { age: 'rugged', tint: [0.085, 0.09, 0.066], pz: 0.76, over: 0.06, lip: 15.5, sill: 0.14, stick: 'heavy', armour: true,
     screens: { radar: [0.085, 0.255, 0.035, 0.205] },
@@ -149,10 +150,10 @@ const SPECS = {
   // small and simple: two screens (or one and dials), a slim glass, close sills
   dl9: { age: 'small', tint: [0.1, 0.105, 0.112], pz: 0.72, over: 0.035, lip: 14.5, sill: 0.07, stick: 'centre',
     screens: { radar: [-0.245, -0.055, 0.035, 0.225], status: [0.055, 0.245, 0.035, 0.225] },
-    dials: [['attitude', 0, 0.085, 0.042], ['compass', 0, 0.185, 0.036]], glass: [10, -7, 9, 0.009] },
+    dials: [['attitude', 0, 0.085, 0.042], ['compass', 0, 0.185, 0.036]], glass: [13.2, -6.5, 9, 0.008] },
   tb12: { age: 'small', tint: [0.105, 0.098, 0.086], pz: 0.72, over: 0.035, lip: 14.5, sill: 0.07, stick: 'centre',
     screens: { radar: [-0.095, 0.095, 0.035, 0.225] },
-    dials: [['speed', -0.185, 0.088, 0.05], ['height', 0.185, 0.088, 0.05], ['power', -0.185, 0.2, 0.044], ['g', 0.185, 0.2, 0.044], ['compass', 0, 0.275, 0.034]], glass: [10, -7, 9, 0.009] },
+    dials: [['speed', -0.185, 0.088, 0.05], ['height', 0.185, 0.088, 0.05], ['power', -0.185, 0.2, 0.044], ['g', 0.185, 0.2, 0.044], ['compass', 0, 0.275, 0.034]], glass: [13.2, -6.5, 9, 0.008] },
   // an earlier age: round dials only, no head-up glass (the only one), a framed hood, a centre stick
   cj3: { age: 'early', tint: [0.055, 0.085, 0.068], pz: 0.76, over: 0.045, lip: 15, sill: 0.13, stick: 'centre',
     screens: {},

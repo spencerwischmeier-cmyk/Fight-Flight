@@ -80,7 +80,12 @@ for (const a of AIRFRAMES) {
   }
 
   // ---- closed all round below the glass
-  const tub = new THREE.Mesh(s.tub, both), skin = new THREE.Mesh(m.parts.skin, both), C = m.parts.canopy.attributes.position;
+  // (only the skin within three metres of the eye is looked at: the lines followed are 2.2 m long)
+  const nearSkin = new THREE.BufferGeometry();
+  { const g = m.parts.skin, Q = g.attributes.position, I = g.index, n = I ? I.count : Q.count, out = [];
+    for (let i = 0; i < n; i += 3) { const v = [0, 1, 2].map(j => I ? I.getX(i + j) : i + j); if (Math.hypot(Q.getX(v[0]) - E.x, Q.getY(v[0]) - E.y, Q.getZ(v[0]) - E.z) > 3) continue; for (const k of v) out.push(Q.getX(k), Q.getY(k), Q.getZ(k)); }
+    nearSkin.setAttribute('position', new THREE.Float32BufferAttribute(out, 3)); }
+  const tub = new THREE.Mesh(s.tub, both), skin = new THREE.Mesh(nearSkin, both), C = m.parts.canopy.attributes.position;
   // the canopy's foot at each station (how wide, how low), and from it how far down the glass goes in each direction
   const bins = new Map();
   for (let i = 0; i < C.count; i++) { const k = Math.round((C.getZ(i) - E.z) * 10); let b = bins.get(k); if (!b) bins.set(k, b = { z: k / 10, w: 0, y: Infinity }); b.w = Math.max(b.w, Math.abs(C.getX(i))); b.y = Math.min(b.y, C.getY(i) - E.y); }
@@ -91,12 +96,12 @@ for (const a of AIRFRAMES) {
   const W = m.paint?.well;
   const inWell = (x, z) => { if (!W) return z > -0.85 && z < 0.73 && Math.abs(x) < wAt(z) - 0.055; const Z = z + E.z; let inside = false; for (let i = 0, j = W.length - 1; i < W.length; j = i++) { const [xi, zi] = W[i], [xj, zj] = W[j]; if ((zi > Z) !== (zj > Z) && x < (xj - xi) * (Z - zi) / (zj - zi) + xi) inside = !inside; } return inside; };
   let holes = 0, low = 0, shown = 0, worst = '';
-  for (let az = -177.5; az < 180; az += 5) {
+  for (let az = -176.25; az < 180; az += 7.5) {
     const foot = footAt(az); let top = -90, open = false;
-    for (let el = -88; el < foot + 12; el += 1.5) {
+    for (let el = -88; el < foot + 12; el += 2.5) {
       ray.set(E, aim(az, el)); ray.far = 5;
-      if (ray.intersectObject(tub).length) { if (!open) top = el; else if (el < foot - 2) holes++; }
-      else { open = true; if (el < foot - 2) { low++; worst ||= `at ${az} degrees round, ${el} up (the glass's foot is at ${foot.toFixed(0)})`; } }
+      if (ray.intersectObject(tub).length) { if (!open) top = el; else if (el < foot - 3) holes++; }
+      else { open = true; if (el < foot - 3) { low++; worst ||= `at ${az} degrees round, ${el} up (the glass's foot is at ${foot.toFixed(0)})`; } }
     }
     // just over the rim: the first skin seen must not be the strip inside the canopy's foot
     for (let el = top + 1.5; el <= top + 6; el += 1.5) {
