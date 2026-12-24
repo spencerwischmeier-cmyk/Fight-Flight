@@ -120,7 +120,7 @@ export class Hud {
       half = Math.min(half, Math.abs(Math.atan2(x, -z)));
       if (i > 1) top = Math.min(top, Math.atan2(y, Math.hypot(x, z)));
     }
-    this._kx = Math.min(1, Math.max(0.55, half / (14.7 * DEG))); this._ky = Math.min(1, Math.max(0.55, top / (13.2 * DEG)));
+    this._kx = Math.min(1, Math.max(0.55, half / (14.7 * DEG))); this._ky = Math.min(1, Math.max(0.55, top / (13.15 * DEG)));
   }
 
   // One tape on the glass: a boxed number with a short scale beside it that runs past as the number changes.

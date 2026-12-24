@@ -224,6 +224,15 @@ body.film .tools,.flying.film .tools{opacity:0;pointer-events:none;transition:no
    all fit a phone on its side without the sheet scrolling, at 390 px high and at 375. Only the gaps close up: every button stays 44 px */
 @media (max-height:420px){#menu .sheet{gap:5px 26px;padding:6px 16px}#menu .sheet .col{gap:2px}#menu .sheet h2{font-size:18px}}
 @media (max-height:380px){#menu{padding-top:max(4px,env(safe-area-inset-top));padding-bottom:max(4px,env(safe-area-inset-bottom))}#menu .sheet{gap:4px 26px;padding:5px 16px}#menu .sheet .col{gap:1px}#menu .sheet h2{font-size:16px}}
+/* (round 8) Settings with a controller's Rumble row: seven rows in its column, and a phone on its side scrolled.
+   There the Rumble and Take-off rows share one line (every button still 44 px), so it is six lines again. */
+@media (orientation:landscape) and (max-height:420px){
+  #menu.settings .col:has(#row-rumble:not([hidden])){display:grid;grid-template-columns:1fr 1fr;column-gap:10px}
+  #menu.settings .col:has(#row-rumble:not([hidden])) .row{grid-column:1/-1}
+  #menu.settings .col:has(#row-rumble:not([hidden])) #row-rumble{grid-column:1;gap:8px}
+  #menu.settings .col:has(#row-rumble:not([hidden])) #row-takeoff{grid-column:2;gap:8px}
+  #menu.settings .col:has(#row-rumble:not([hidden])) :is(#row-rumble,#row-takeoff) .seg button{padding:0 4px;min-width:44px}
+}
 /* (the lead, at the round 6 merge) upright, the pause menu grew taller than a phone when the Wingman, Shake and Photo rows
    came, and Resume and Main menu fell off the bottom: the rows scroll, the buttons stay in reach at the foot of the screen */
 @media (orientation:portrait){

@@ -303,11 +303,16 @@ the aircraft's thrust over its mass is the push).
   `flight.gear = 0`. While it runs main.js sends no `'tick'`, runs no fight, no knocks, no terrain warning and
   draws no flight display; `body.film` hides the readouts, sticks and tool buttons; the view is `chase` until
   the end, then the player's own.
-- `flight.gear` (0 up, 1 down) is new in `src/flight.js`; only the film sets it. The drawing eases it (LOOK).
+- `flight.gear` (0 up, 1 down, and every value between as the legs travel) is in `src/flight.js`; only the film sets it.
 - On or off: the Settings row "Take-off" (store key `takeoff`, on by default); never under `?still`; off when
   `navigator.webdriver` is true unless the address says `?takeoff=1`; `?takeoff=0` is always off.
-- Any tap, key or controller button ends it (not in its first 0.4 s; a controller button held as it began must
-  be let go first). Any error ends it the same way: straight to the flight.
+- Any tap, key or controller button ends it, from its first frame (round 8; a key held since before it, or a
+  controller button held as it began, must be let go first). Any error ends it the same way: straight to the flight.
+- Round 8: `gear` runs evenly from 1 to 0 over `FILM.gearTime` (2.5 s) from `plan.gearUp` (0.6 s after the wheels
+  leave the ground) and the film ends as the legs are home; `onGear` is called once as they start (main.js plays
+  the effect `gearUp`). No film when a flight begins within 0.3 s of the last one's end (the pause menu's Restart
+  ends and begins in one breath; `endedAt` in main.js). Upright, the tracking shot stands as far off as the
+  aircraft's length needs (`look()`: 1.3 lengths across the picture); held sideways nothing changed.
 - Sundial's line over it (`toClear`, free flight only) is words on the radio line until it is recorded.
 - Checks: `node tools/takeofftest.node.mjs` (all nine aircraft); a look in the real page:
   `flock -w 300 /tmp/chrome.lock node tools/takeofflook.mjs [ids] [name]` (five stills an aircraft, the
@@ -328,3 +333,20 @@ with no glass, a year, the words of its kind).
 **Small things**: the cockpit's status screen is drawn on the first look (it waited its turn and a single staged
 frame never got there). NOT done this round: the sky stall was not measured (`?skywarm=1` is still off), and
 the play test's halves were not put on a stepped clock.
+
+## Round 8 (mending only)
+
+- **The flight display fits every plate.** `Hud.fit(pane, paneAt, eye)` (once for each plate; main.js gives the eye
+  as `hud.paneEye = jet.eye`) measures the plate from the pilot's eye against the one the display was laid out
+  for (14.7 degrees to either side at its foot, its top 13.2 degrees up). `_kx` brings the two tapes in toward the
+  nose on a narrower plate, `_ky` brings the heading down on a lower one. `node tools/seatlook.mjs` prints, for
+  each of the nine, how many px inside the plate's edges the boxes sit, now and as they were.
+- **All three screens are drawn on the first look after `setSeat`** (`Cockpit.fresh`), whatever their turn.
+- **Instrument lighting.** `Cockpit.light()` turns the one floodlight under the hood up as the sky dims: `FLOOD_DAY`
+  0.55 while the horizon's light is over 0.5 (noon, overcast), `FLOOD_DARK` 2.1 under 0.3 (dusk, dawn, night).
+  It still reaches 1.15 m and no further. No new light, no new pass.
+- **A lever's grip** takes its size from the data: `gripSize(kind, length, grip)`; an aircraft may give `grip`
+  (half its width, metres) with `stick` or `throttle`, else the lever's own length decides.
+- **The cockpit voice's "altitude"** goes by the floor in force: `lowCall(y, floor, sink)` in `src/flight.js`.
+  Over land under 110 m as before; over open water only under 41 m and still sinking, never on a level low pass.
+

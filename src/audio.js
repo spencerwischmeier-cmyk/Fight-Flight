@@ -3,6 +3,7 @@
 // noise and oscillators, so they can follow the throttle; one-shots and voices are recorded clips; the
 // music plays from two ordinary audio elements wired into the same mix.
 import { SFX, VOICE, MUSIC, WHO } from './sounds.js';
+import { lowCall } from './flight.js';
 // Who is speaking, as shown beside the words. sounds.js names the first three; the wingman (lines with
 // who: 'wing', round 5) is "Ember Two" here until sounds.js says otherwise. A wingman is a radio voice like the
 // controller's: keyed on and off with a click, its words on screen, and always the same pilot (no change of pitch).
@@ -782,7 +783,7 @@ export class Sound {
     if (!dead) {
       const sink = -f.forward.y * f.speed;
       if (sink > 5 && f.pos.y < 900 && (f.pos.y - (f.floor ?? 40)) / sink < 3.2) this.say('bPullUp', { pri: 7, every: 2.2, ttl: 1 });
-      else if (f.pos.y < 110 && !s.film) this.say('bAltitude', { pri: 4, every: 6, ttl: 1.5 });      // (not on the runway in the take-off film)
+      else if (!s.film && lowCall(f.pos.y, f.floor ?? 40, sink)) this.say('bAltitude', { pri: 4, every: 6, ttl: 1.5 });      // (not on the runway in the take-off film; not on a level low pass over open water: src/flight.js)
     }
 
     // other jets: one flashing past close, one sitting behind

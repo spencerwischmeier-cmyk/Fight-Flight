@@ -115,7 +115,7 @@ for (const a of AIRFRAMES) {
   check(`${t} the flight is put back exactly as it was`, diff === '', diff);
   for (let i = 0; i < 300; i++) { const inp = { ...still, x: Math.sin(i / 40), y: 0.6, boost: i > 100 ? 1 : 0 }; A.update(dt, inp); B.update(dt, inp); }
   check(`${t} and five seconds on it is the same flight as one begun without the film`, same(keep(A), keep(B)) === '' && A.pos.equals(B.pos) && A.quat.equals(B.quat) && A.speed === B.speed);
-  // ---- a skip: not in the first moments (the tap that began the flight), then at once, and the flight is as it was
+  // ---- a skip: before the first frame, on it, and in the middle; each time the flight is as it was
   const C = mk(), before = keep(C), f2 = new Takeoff();
   f2.start({ flight: C, base, heightAt: seaSide, wheels: W, size: m.size });
   // (round 8: a press skips from the very first frame, and before it; each time the flight is as it was)

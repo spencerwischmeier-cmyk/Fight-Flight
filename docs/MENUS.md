@@ -122,8 +122,10 @@ gets it for nothing if the screen follows a few rules. main.js owns the one `Pad
 - **Settings: "Take-off: On / Off"** (`#row-takeoff`, buttons `data-takeoff`, store key `takeoff`). It shows in
   the Settings sheet from the title screen only (`#menu:not(.settings) #row-takeoff` is hidden: the pause menu
   is full). It is in the second column: six rows a column on a sideways phone, which fits (seen scrolling at
-  844x390 when it was the first column's seventh). With a controller's Rumble row the second column is seven
-  and the sheet scrolls at 390 px high: not mended.
+  844x390 when it was the first column's seventh). With a controller's Rumble row the second column would be
+  seven: on a sideways phone (420 px high or less) the Rumble and Take-off rows then share one line, each in half
+  the column with its buttons still 44 px (round 8; the rules after the `max-height:380px` one, by `:has()`: a
+  browser without it keeps the old layout, which scrolls).
 - **The take-off film** shows `#film-skip` ("Tap or press to skip") and the hangar's "You fly" card over the
   picture; `body.film` hides `.hud`, `.pads`, `.steer`, `#objective` and `.tools`. Any tap, key or button ends it.
 - **How to fly** has a Wingman row on each tab (`[data-wing="touch" | "pad" | "keys"]`). The page's own words

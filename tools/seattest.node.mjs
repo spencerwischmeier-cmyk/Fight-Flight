@@ -99,5 +99,53 @@ check('an aircraft nobody knows cannot break it', cockpit.own !== null);
 cockpit.setSeat({ tub: null, dials: [{ kind: 'nonsense', centre: [0, 0, 0], radius: 0.05, normal: [0, 0, 1] }], screens: null, glass: null, stick: null, throttle: null }, eye);
 check('a cockpit with pieces missing is put up without a fuss', cockpit.sight === true && cockpit.needles.length === 0);
 
+
+// ---- round 8: the mends
+{ const { gripSize, FLOOD_DAY, FLOOD_DARK } = await import('../src/cockpit.js');
+  const ids = ['sf26', 'dl9', 'st44', 'cj3', 'tb12', 'aj8', 'vg31', 'fs17', 'bw52'], { buildAircraft } = await import('../src/aircraft/index.js');
+  const flight = { speed: 250, pos: new THREE.Vector3(0, 2000, 0), heading: 0, pitch: 0, bank: 0, g: 1, boost: 0, spool: 0, brake: 0, stickX: 0, stickY: 0, stalled: false };
+  const combat = { enemies: [], missiles: [], friends: [], target: null, player: { ammo: 60, flares: 3, damage: 0 } };
+  // every screen a cockpit shows is drawn on the first look after it goes up, whatever its turn in the round
+  let late = [];
+  for (const id of ids) {
+    const E = buildAircraft(id).anchors.eye;
+    cockpit.tick = 1;                                   // (no screen's own turn: 1 is neither a sixth frame nor the status screen's third of twelve)
+    cockpit.fit(id, E);
+    const v0 = cockpit.screens.map(s => s.tex.version);
+    cockpit.update(flight, combat);
+    const dv = cockpit.screens.map((s, i) => s.tex.version - v0[i]);
+    if (!dv.every((d, i) => d === (cockpit.live[i] ? 1 : 0))) late.push(`${id} ${dv.join('')} of ${cockpit.live.map(Number).join('')}`);
+    cockpit.update(flight, combat);
+  }
+  check('all the screens a cockpit shows are drawn on the first look after it goes up, in all nine', late.length === 0, late.join('; '));
+  // the flight display against each plate: the tapes' boxes and the heading's box stay inside it, seen from the eye
+  const H = { fit: Hud.prototype.fit }, cut = [], D = 180 / Math.PI; let glasses = 0, fitted = 0;
+  for (const id of ids) {
+    const E = buildAircraft(id).anchors.eye; cockpit.fit(id, E);
+    const P = cockpit.pane; if (!P) continue;
+    glasses++;
+    H.fit(P, cockpit.group.position, E);
+    if (H._kx < 1 || H._ky < 1) fitted++;
+    const ang = c => [Math.atan2(c.x - E.x, -(c.z - E.z)) * D, Math.atan2(c.y - E.y, Math.hypot(c.x - E.x, c.z - E.z)) * D];
+    const half = Math.min(...P.map(c => Math.abs(ang(c)[0]))), top = Math.min(ang(P[2])[1], ang(P[3])[1]), w = 2 * half;      // (the boxes are sized by the plate's width)
+    const left = 9.2 * H._kx + 0.095 * w, right = 8.9 * H._kx + 0.1225 * w, head = 9.3 * H._ky + 0.05 * w;
+    if (left > half - 0.4 || right > half - 0.4 || head > top - 0.4) cut.push(`${id}: ${left.toFixed(1)}/${right.toFixed(1)} of ${half.toFixed(1)}, ${head.toFixed(1)} of ${top.toFixed(1)}`);
+  }
+  check('the flight display fits the plate in every cockpit that has one: tapes and heading inside its edges', glasses === 8 && cut.length === 0, `${glasses} plates, ${fitted} fitted; ${cut.join('; ')}`);
+  H.fit(PANE, null, EYE);
+  check('...and on the plate it was laid out for nothing moves', H._kx === 1 && H._ky === 1);
+  // instrument lighting: faint by day, turned up under a dim sky, out when the view is not the seat's
+  cockpit.light(true, [0.5, 0.55, 0.6], [14, 14, 13]); const day = cockpit.flood.intensity;
+  cockpit.light(true, [0.3, 0.24, 0.2], [5, 3.5, 2]); const dusk = cockpit.flood.intensity;
+  cockpit.light(true, [0.08, 0.1, 0.16], [1, 1, 1.1]); const night = cockpit.flood.intensity;
+  cockpit.light(false, [0.08, 0.1, 0.16], [1, 1, 1.1]);
+  check('instrument lighting: faint by day, turned up at dusk and at night, out from outside, never reaching past the tub', day === FLOOD_DAY && dusk === FLOOD_DARK && night === FLOOD_DARK && cockpit.flood.intensity === 0 && cockpit.flood.distance <= 1.2, `${day} ${dusk} ${night}`);
+  // a lever's grip from the data
+  const side = gripSize('stick', 0.15), centre = gripSize('stick', 0.4), heavy = gripSize('stick', 0.48), given = gripSize('stick', 0.4, 0.016);
+  check('a grip takes its size from the data: small on a short side stick, thicker on a long one, as given when given', side[0] < centre[0] && centre[0] < heavy[0] && given[0] === 0.016 && side[1] <= 0.15 * 0.62 + 1e-9 && centre[1] >= 0.075 && gripSize('throttle', 0.12)[0] === 0.026, `${side} ${centre} ${heavy}`);
+  cockpit.fit('sf26', buildAircraft('sf26').anchors.eye);
+  check('...and both levers still stand in a real cockpit', !!cockpit.stick && !!cockpit.throttle);
+}
+
 console.log(fails ? `${fails} checks FAILED` : 'seat: all checks passed');
 process.exit(fails ? 1 : 0);
