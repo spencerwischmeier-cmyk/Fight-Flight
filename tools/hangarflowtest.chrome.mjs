@@ -141,8 +141,10 @@ async function newPage(w, h) {
   check('"Try it" starts a free flight in it: its shape, its numbers, its load, and a card that says so', t.flying && !t.open && t.trial === 'cj3' && t.tells === 'cj3' && t.shown === 'cj3' && t.flown === 'sf26' && t.saved === 'sf26' && t.owned === 'sf26,dl9' && t.top === 0.85 && t.ammo === 36 && /Test flight CJ-3 Pennant/i.test(t.take), JSON.stringify(t));
   await page.screenshot({ path: 'shots/flow-2f-try.jpg', type: 'jpeg', quality: 86 });
   await page.evaluate(() => { const g = window.__game; g.combat.onEvent('kill', 0, 'missile'); g.end(); }); await sleep(500); s = await state(); j = await jets();
-  check('back on the title screen the aircraft has gone back and the credits are kept', s.start && !s.flying && j.trial === null && j.shown === 'sf26' && j.flown === 'sf26' && j.top === 1 && j.credits === 800 && j.owned === 'sf26,dl9', JSON.stringify(j));
-  check('...and the card says it was a test flight and what the aircraft costs', s.card && /Test flight over/i.test(s.cardText) && /CJ-3 Pennant: 1,700 credits more/.test(s.cardText), s.cardText);
+  // (round 5: the first sortie in an aircraft pays 200 once it has lasted ten seconds; the record says whether this one did)
+  const ff = await page.evaluate(() => Object.values(window.__game.progress.record.jets ?? {}).filter(x => x.sorties > 0).length * 200);
+  check('back on the title screen the aircraft has gone back and the credits are kept', s.start && !s.flying && j.trial === null && j.shown === 'sf26' && j.flown === 'sf26' && j.top === 1 && j.credits === 800 + ff && j.owned === 'sf26,dl9', JSON.stringify(j));
+  check('...and the card says it was a test flight and what the aircraft costs', s.card && /Test flight over/i.test(s.cardText) && new RegExp(`CJ-3 Pennant: ${(1700 - ff).toLocaleString('en-US')} credits more`).test(s.cardText), s.cardText);
   await page.screenshot({ path: 'shots/flow-2g-try-card.jpg', type: 'jpeg', quality: 86 });
   const plate = () => page.evaluate(() => { const f = document.getElementById('flown'); return f.hidden ? 'hidden' : f.innerText.replace(/\s+/g, ' '); });
   const under = await plate();

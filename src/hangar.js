@@ -570,14 +570,18 @@ export function install() {
   // "Look closer": the panel and the words slide away (the page's CSS, on #hangar[data-closer]) and the aircraft
   // comes to the middle; the same button, Circle or Escape brings them back. While it is away the panel is taken
   // out of the page once it has slid, so the controller's ring cannot wander onto a button nobody can see.
-  let closer = false, closerTimer = 0;
+  let closer = false, closerTimer = 0, lastIn = null;          // lastIn: the panel's button that last had the focus
+  ui.panel.addEventListener('focusin', e => { lastIn = e.target; });
   function lookCloser(want = !closer) {
     want = !!want && isOpen && !asking;
     if (want === closer) return;
     closer = want;
     clearTimeout(closerTimer);
     if (closer) closerTimer = setTimeout(() => { if (closer) ui.panel.hidden = true; }, 300);
-    else { ui.panel.hidden = false; void ui.panel.offsetWidth; }      // (back in the page before it slides back)
+    else {
+      ui.panel.hidden = false; void ui.panel.offsetWidth;      // (back in the page before it slides back)
+      (shown(lastIn) ? lastIn : ui.back).focus({ preventScroll: true });      // the ring goes back where it was in the panel
+    }
     mark(el, 'data-closer', closer ? '1' : '0');
     if (ui.look) {
       say(ui.look, closer ? 'Back to the hangar' : 'Look closer');
