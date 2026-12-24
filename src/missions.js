@@ -22,7 +22,7 @@ let quiet = false;         // the sortie is being ended only to start it again: 
 let briefed = null;        // the mission on the briefing screen
 const flown = [];          // the enemy jets this mission has sent in, to know what kind each kill was
 const facts = { alive: 0, damage: 0, losses: 0, dead: false };
-const shown = { goal: null, count: null, clock: null, score: null, kills: -1, late: false };      // what the readout says now
+const shown = { goal: null, count: null, clock: null, score: null, sec: -1, kills: -1, late: false };      // what the readout says now
 
 // Write to the page only when the words have changed.
 function put(key, node, text) { if (shown[key] !== text) { shown[key] = text; node.textContent = text; } }
@@ -67,7 +67,7 @@ function onBegin(opts) {
   const m = byId(opts.mission) ?? MISSIONS[0];
   flown.length = 0; result = null; moment = 0;
   run = new MissionRun(m, io);
-  shown.goal = shown.count = shown.clock = shown.score = null; shown.kills = -1;
+  shown.goal = shown.count = shown.clock = shown.score = null; shown.sec = shown.kills = -1;
   put('goal', ui.goal, 'Stand by'); put('count', ui.count, '');
   ui.clockLabel.textContent = m.time ? 'Time left' : 'Time';
   ui.objective.classList.remove('late'); shown.late = false;
@@ -93,11 +93,10 @@ function onTick(dt) {
 
 // The clock and the score, written when the second changes.
 function readout() {
-  const m = run.mission, left = m.time ? Math.max(0, m.time - run.time) : null;
-  const text = clock(left ?? run.time);
-  if (text === shown.clock && run.kills === shown.kills) return;
-  shown.kills = run.kills;
-  put('clock', ui.clock, text);
+  const m = run.mission, left = m.time ? Math.max(0, m.time - run.time) : null, sec = Math.round(left ?? run.time);
+  if (sec === shown.sec && run.kills === shown.kills) return;
+  shown.sec = sec; shown.kills = run.kills;
+  put('clock', ui.clock, clock(sec));
   put('score', ui.score, num(run.points));
   const late = left != null && left <= 30;
   if (late !== shown.late) { shown.late = late; ui.objective.classList.toggle('late', late); }

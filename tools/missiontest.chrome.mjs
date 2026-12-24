@@ -1,6 +1,7 @@
 // Plays the campaign by touch in headless Chrome: Campaign, briefing, Launch, the three phases of Mission 1 (the
 // enemies are shot down for it), the debrief, then Restart, Main menu, a lost mission and a look in portrait.
-// usage: flock /tmp/chrome.lock node tools/missiontest.chrome.mjs [prefix for screenshots, default shots/m]
+// usage: flock /tmp/chrome.lock node tools/missiontest.chrome.mjs [prefix for screenshots, default shots/m] [fight]
+// With `fight`, a stand-in pilot then flies the start of Mission 1 with real missiles (about three minutes more).
 import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
@@ -181,6 +182,7 @@ check('667x375: the debrief fits the screen', s.sheet && s.sheet[0] >= 0 && s.sh
 await shot('17-debrief-small');
 
 // ---- a real fight: a stand-in pilot flies the start of Mission 1 with real missiles, at the mission's real pace
+if (process.argv[3] === 'fight') {
 await tapEl('#db-menu');
 await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 await sleep(500);
@@ -212,6 +214,7 @@ check('a real fight: the stand-in shoots the scouts down with missiles and the m
 console.log(`     stand-in after ${Math.round((Date.now() - t1) / 1000)} s of real time: ${JSON.stringify(fight)}`);
 await shot('18-real-fight');
 await page.evaluate(() => window.__game.end());
+}
 
 console.log('final', JSON.stringify({ news: (await look()).news.length, saved: (await look()).saved }), 'errors:', errors, failed ? `${failed} FAILED` : 'all passed');
 await browser.close(); server.close();

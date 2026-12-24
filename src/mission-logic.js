@@ -18,15 +18,15 @@ export function clock(seconds) {
 //   left          for a timed one, the seconds still to go (shown as a clock instead of a count)
 //   complete      the phase is finished
 //   failed        a reason, if this objective has lost the mission (a friend was shot down, say)
-// To add a kind ('protect' a friend, 'targets' on the ground or at sea), add an entry here: `facts` is whatever
-// src/missions.js reads from the game each frame, so it can carry the friend's health or the targets left.
+// To add a kind ('protect' a friend, 'targets' on the ground or at sea), add an entry here. It is called as
+// (the objective's data, the phase's counts, facts): `facts` is whatever src/missions.js reads from the game each
+// frame, so it can carry the friend's health or the targets left.
+const P = { done: 0, total: 0, complete: false, left: undefined, failed: undefined };       // one answer, used again each frame
+const answer = (done, total, complete, left, failed) => { P.done = done; P.total = total; P.complete = complete; P.left = left; P.failed = failed; return P; };
 export const OBJECTIVES = {
-  destroyAll: (o, st, facts) => ({
-    done: Math.min(st.kills, st.total), total: st.total,
-    complete: st.pending.length === 0 && (st.kills >= st.total || st.alive === 0),
-  }),
-  destroy: (o, st) => ({ done: Math.min(st.kills, o.count), total: o.count, complete: st.kills >= o.count }),
-  survive: (o, st) => ({ done: Math.min(o.seconds, Math.floor(st.time)), total: o.seconds, left: Math.max(0, o.seconds - st.time), complete: st.time >= o.seconds }),
+  destroyAll: (o, st) => answer(Math.min(st.kills, st.total), st.total, st.pending.length === 0 && (st.kills >= st.total || st.alive === 0)),
+  destroy: (o, st) => answer(Math.min(st.kills, o.count), o.count, st.kills >= o.count),
+  survive: (o, st) => answer(Math.min(o.seconds, Math.floor(st.time)), o.seconds, st.time >= o.seconds, Math.max(0, o.seconds - st.time)),
 };
 
 // One flight of one mission. `io` is how it acts on the game; every part of it is optional:
