@@ -119,7 +119,12 @@ export const topSpeedOf = flight => flight.topSpeed ?? 525 * (flight.tune?.top ?
 
 // How long each input takes to get where it is going, in seconds. The stick's surfaces are quick; the air brake,
 // the flaps and above all a swing wing are heavy things on jacks, and the nozzle's petals follow the engine.
-const TIME = { pitch: 0.07, roll: 0.07, yaw: 0.09, thrust: 0.35, brake: 0.55, flap: 0.9, sweep: 1.7, gear: 1.5 };
+const TIME = { pitch: 0.07, roll: 0.07, yaw: 0.09, thrust: 0.35, brake: 0.55, flap: 0.9, sweep: 1.7, gear: 0.14 };
+// The undercarriage runs on jacks at one speed. The take-off film brings `flight.gear` from 1 to 0 evenly over
+// about two and a half seconds: the legs follow that number a moment behind (TIME.gear only rounds the start and the
+// stop), so they are shut away about three seconds after they start, not six. A number that jumps is followed at
+// the jacks' speed: the whole way in GEAR_TRAVEL seconds.
+export const GEAR_TRAVEL = 2.2;
 
 // What the pilot and the air are doing, as the inputs that turn the moving parts, eased so nothing snaps.
 export class Inputs {
@@ -128,7 +133,10 @@ export class Inputs {
     this.vel = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0, gear: 0 };
     this.want = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0, gear: 0 };
     this.fresh = true;                 // the next update jumps straight to where things should be
+    this.jack = 0;                     // where the undercarriage's jacks have got to, on their way to what is asked
   }
+  // the undercarriage put where it is asked at once (the take-off film's first frame, and the cut that ends it)
+  gearNow(g) { this.now.gear = this.jack = clamp01(g ?? 0); this.vel.gear = 0; }
   // where everything should be for this flight model, before any easing
   target(flight) {
     const w = this.want, k = (flight.speed ?? 0) / topSpeedOf(flight);
@@ -146,20 +154,34 @@ export class Inputs {
     const x = this.now, v = this.vel;
     if (this.fresh || !(dt > 0) || dt > 0.25) {
       for (const k in x) { x[k] = w[k]; v[k] = 0; }
-      this.fresh = false;
+      this.fresh = false; this.jack = w.gear;
       return x;
     }
+    const step = dt / GEAR_TRAVEL;
+    this.jack += Math.min(step, Math.max(-step, w.gear - this.jack));
     for (const k in x) {
       // a spring with no bounce: it starts gently, ends gently, and never overshoots
+      const to = k === 'gear' ? this.jack : w[k];
       const om = 2 / TIME[k], h = om * dt, e = 1 / (1 + h + 0.48 * h * h + 0.235 * h * h * h);
-      const d = x[k] - w[k], t = (v[k] + om * d) * dt;
-      v[k] = (v[k] - om * t) * e; x[k] = w[k] + (d + t) * e;
+      const d = x[k] - to, t = (v[k] + om * d) * dt;
+      v[k] = (v[k] - om * t) * e; x[k] = to + (d + t) * e;
     }
-    if (w.gear === 0 && x.gear < 0.002) x.gear = 0;      // (fully up is exactly 0: the legs are then not drawn)
+    if (w.gear === 0 && x.gear < 0.002) { x.gear = 0; v.gear = 0; }      // (fully up is exactly 0: the legs are then not drawn)
     return x;
   }
 }
 
+// Where the canopy's glass lies seen from above, for the painter: every triangle of it as six numbers (x and z of
+// its corners). The skin under the whole glass is painted as a dark floor, so thin glass shows no pale paint.
+export function glassPlan(model) {
+  try {
+    const g = model?.parts?.canopy, p = g?.attributes?.position;
+    if (!p || p.count < 3) return null;
+    const ix = g.index, n = ix ? ix.count : p.count, out = new Float32Array(Math.floor(n / 3) * 6);
+    for (let i = 0; i + 2 < n; i += 3) for (let k = 0; k < 3; k++) { const v = ix ? ix.getX(i + k) : i + k; out[i * 2 + k * 2] = p.getX(v); out[i * 2 + k * 2 + 1] = p.getZ(v); }
+    return out;
+  } catch (e) { return null; }
+}
 // Turn every mover for the inputs given. `pose` is reused: { name: angle }.
 export function poseMovers(model, movers, input, pose) {
   poseOf(model, input, pose);
