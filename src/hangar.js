@@ -377,6 +377,18 @@ export function install() {
       const rows = missionsOf(a.id);
       if (rows.length) out.push(['Missions', `${rows.filter(r => r.done).length} of ${rows.length} cleared`, 'head']);
       for (const r of rows) out.push([r.name, r.done ? [r.rank ? `Rank ${r.rank}` : 'Cleared', r.time > 0 ? clock(r.time) : ''].filter(Boolean).join(' \u00b7 ') : 'Not yet', r.done ? 'row' : 'none']);
+      // the proving flights: the missions part's own answer for this aircraft when it gives one (round 8:
+      // `listFor(id).proving`, a line for each course that can be flown: { name, time, medal }, time and medal null
+      // if it has not flown it); from what it keeps otherwise (`proving.courses` and `proving.best`)
+      const own = game.missions?.listFor?.(a.id)?.proving;
+      if (Array.isArray(own)) {
+        if (own.length) out.push(['Proving flights', `${own.filter(c => /^gold$/i.test(c?.medal ?? '')).length} of ${own.length} gold`, 'head']);
+        for (const c of own) {
+          const t = c?.time, m = typeof c?.medal === 'string' && c.medal ? c.medal[0].toUpperCase() + c.medal.slice(1).toLowerCase() : '';
+          out.push([c?.name ?? c?.id ?? 'Proving flight', t > 0 ? `${m ? m + ' \u00b7 ' : ''}${t.toFixed(1)} s` : 'Not yet', t > 0 ? 'row' : 'none']);
+        }
+        return out;
+      }
       const pv = game.missions?.proving, best = pv?.best?.[a.id] ?? {};
       const courses = Object.values(pv?.courses ?? {}).filter(c => c && c.medals?.gold > 0);      // (one with no medal times is switched off)
       if (courses.length) out.push(['Proving flights', `${courses.filter(c => medalOf(c, best[c.id]) === 'gold').length} of ${courses.length} gold`, 'head']);
@@ -665,6 +677,7 @@ export function install() {
   // the rig itself has the camera, radians above level; low: the lowest tilt the showroom's floor allows, null with
   // no floor known)
   const view = { k: 0, cx: 0.5, cy: 0.5, closer: 0.1, zoom: 0, tilt: 0, look: 0, aim: 0, lift: 0, low: null };      // k: 0 the rig's own view, 1 fully turned; look: 0 beside the panel, 1 mid-screen
+  const OFF_NOSE = 0.4;                        // radians off the nose the look at the wheels stands
   const ZOOM = 0.5, TILT = [-0.2, 1.25];       // how much of the way in a full pinch goes; how far under and over (radians)
   const ABOVE = 0.45, HIGH = 1.45;             // metres the camera keeps above the showroom's floor; the steepest look down (radians above level)
   const turnE = new THREE.Euler(0, 0, 0, 'YXZ'), turnQ = new THREE.Quaternion(), arm3 = new THREE.Vector3(), right3 = new THREE.Vector3();
@@ -680,7 +693,7 @@ export function install() {
     cockpit: { orbit: -1.75, elev: 0.1, zoom: 1.15 },
     tail: { orbit: 0.5, elev: 0.14, zoom: 1.05 },
     above: { orbit: 0, elev: 1.4, zoom: 0.1 },
-    wheels: { orbit: Math.PI - 0.4, elev: -0.04, zoom: 1.2 },      // low, just off the nose on the lit side, looking along the floor
+    wheels: { orbit: Math.PI - OFF_NOSE, elev: -0.04, zoom: 1.2 },      // low, just off the nose on the lit side, looking along the floor
   };
   // What a fixed look aims at on the aircraft on show, in the aircraft's own metres (x right, y up, z aft: the nose
   // is at -z), and what it should fill the picture with: `need.w` and `need.h` are the half-width and half-height in
@@ -689,10 +702,12 @@ export function install() {
   // Tail at the middle of the jet pipes, Above over the middle of its length, Wheels half way up the main legs.
   // `need.orbit` and `need.elev` stand in for the table's when an aircraft's shape asks for another place to stand.
   // False when the drawing code holds no model to measure (then the pilot's eye and the table's zoom stand in).
-  const want3 = new THREE.Vector3(), cur3 = new THREE.Vector3(), need = { w: 0, h: 0, near: 0, cap: Infinity, orbit: null, elev: null };
+  // `need.d`, with `need.w`: metres further back for the same width (what must be in the picture stands nearer the
+  // camera than what it aims at, or further off); `need.w2`, `need.d2`: a second such width, when two things must fit.
+  const want3 = new THREE.Vector3(), cur3 = new THREE.Vector3(), need = { w: 0, h: 0, near: 0, cap: Infinity, orbit: null, elev: null, d: 0, w2: 0, d2: 0 };
   function aimFor(name) {
     const jet = game.jet, m = jet?.model, A = m?.anchors, box = m?.size?.box, eye = jet?.eye ?? A?.eye;
-    want3.set(0, 0, 0); need.orbit = null; need.elev = null; need.cap = Infinity;
+    want3.set(0, 0, 0); need.orbit = null; need.elev = null; need.cap = Infinity; need.d = 0; need.w2 = 0; need.d2 = 0;
     if (!A || !box) {
       if (eye && name === 'cockpit') want3.set(0, eye.y ?? 0, eye.z ?? 0);
       else if (eye && name === 'tail') want3.set(0, 0, (eye.z ?? 0) * -1.7);
@@ -726,13 +741,20 @@ export function install() {
       for (const g of G) front = Math.min(front, g.z);
       for (const g of G) if (G.length < 3 || g.z > front + 0.5) { want3.add(g); wide = Math.max(wide, Math.abs(g.x)); n++; }
       if (n) { want3.multiplyScalar(1 / n); want3.x = 0; } else want3.set(0, box.min.y, 0);
-      // (from just ahead of the nose wheel, so that leg stands in the foreground and the main legs behind it, with
-      // nothing hung under the wings in the way)
-      need.w = wide + 1.8; need.h = 1.5; need.near = n && n < G.length ? (want3.z - front) / Math.cos(0.4) + 1.5 : 5;
       want3.y *= 0.6;
-      // (this is the close look: on a narrow, upright picture it stands no further off than this for the width's
-      // sake, and the outer wheels may then touch the picture's edges)
-      need.cap = need.near + 2.5;
+      if (n && n < G.length) {
+        // (round 8: it aimed at the main legs from just ahead of the nose wheel, which then stood at the picture's
+        // edge, or out of an upright one. Now it aims half way along the wheelbase, so the nose wheel is on one side
+        // of the picture and the main legs on the other, and stands where all of them are in it: `half` is half the
+        // wheelbase; seen from OFF_NOSE off the nose, the nose wheel is half * sin to one side and half * cos nearer
+        // than the aim, the main wheel on the camera's side wide * cos + half * sin to the other and a little
+        // further off. 0.7 m is a wheel and a little air. No nearer the nose wheel than 2.5 m.)
+        const half = (want3.z - front) / 2, sn = Math.sin(OFF_NOSE), cs = Math.cos(OFF_NOSE);
+        want3.z -= half;
+        need.w = half * sn + 0.7; need.d = half * cs;
+        need.w2 = wide * cs + half * sn + 0.7; need.d2 = wide * sn - half * cs;
+        need.h = 1.5; need.near = half * cs + 2.5;
+      } else { need.w = wide + 1.8; need.h = 1.5; need.near = 5; need.cap = 7.5; }      // (no nose wheel to stand by: as before)
     }
     return true;
   }
@@ -810,7 +832,7 @@ export function install() {
     let off = 0;                               // how far off a measured look stands, in metres (0: not measured)
     let elev = 0;
     if (fix) {
-      if (aimFor(fix.name)) off = Math.max(Math.min(need.w / hx, need.cap), need.h / hy, need.near);
+      if (aimFor(fix.name)) off = Math.max(Math.min(need.w / hx + need.d, need.cap), need.w2 > 0 ? need.w2 / hx + need.d2 : 0, need.h / hy, need.near);
       const to = need.orbit ?? fix.orbit, d = turnWay(to - rig.orbit);
       rig.orbit = Math.abs(d) < 0.02 ? to : rig.orbit + d * e;      // (held there: the rig's own slow circling is taken back out)
       elev = need.elev ?? fix.elev;
@@ -852,6 +874,15 @@ export function install() {
       turnQ.setFromAxisAngle(right3, -tilt);
       cam.position.copy(arm3.applyQuaternion(turnQ).add(at));
       cam.quaternion.premultiply(turnQ);
+    }
+    // (round 8, the dark band along the bottom of an upright look at the wheels: the rig draws nothing nearer than
+    // 1 m (`cam.near`, flight.js, set every frame), and 0.45 m over the floor the floor under the bottom of a tall
+    // picture is nearer than that, so it was cut away and the reflection under it showed through on black. While
+    // the camera is low over the showroom's floor it draws from half its height above it; the rig puts 1 m back
+    // by itself on the next frame, and outside the hangar this is never reached.)
+    if (under === under) {
+      const near = clamp((cam.position.y - game.flight.pos.y - under) * 0.5, 0.15, 1);
+      if (near < cam.near - 1e-3) { cam.near = near; cam.updateProjectionMatrix(); }
     }
     // turn right to move the jet left on screen, look down to move it up
     turnE.set(-Math.atan((0.5 - cy) * 2 * th) * k, -Math.atan((0.5 - cx) * 2 * th * cam.aspect) * k, 0);

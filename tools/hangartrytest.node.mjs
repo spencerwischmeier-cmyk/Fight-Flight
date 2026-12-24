@@ -385,7 +385,8 @@ const fly = secs => { game.time += secs; };
   const cam = game.camera, at = flight.pos, V = new THREE.Vector3(), W = new THREE.Vector3(), v3 = (x, y, z) => new THREE.Vector3(x, y, z);
   cam.fov = 50; cam.aspect = 844 / 390; cam.updateProjectionMatrix();
   // (this stand-in rig stands the camera where the real one does: 34 m off at `rig.orbit`, 0 behind the tail, positive on the right)
-  const place = (dt = 1 / 60) => { const o = game.rig.orbit; cam.position.copy(at).add(V.set(Math.sin(o) * 34, 2, Math.cos(o) * 34)); cam.lookAt(at); cam.updateMatrixWorld(); emit('camera', cam, dt, game.rig); cam.updateMatrixWorld(); };
+  // (and, as the real one does every frame, it draws nothing nearer than 1 m until a part says otherwise)
+  const place = (dt = 1 / 60) => { const o = game.rig.orbit; cam.position.copy(at).add(V.set(Math.sin(o) * 34, 2, Math.cos(o) * 34)); cam.lookAt(at); cam.near = 1; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); emit('camera', cam, dt, game.rig); cam.updateMatrixWorld(); };
   const seen = off => { const q = W.copy(off).applyQuaternion(flight.quat).add(at).project(cam); return { x: q.x * 0.5 + 0.5, y: 0.5 - q.y * 0.5 }; };
   const from = off => { W.copy(off).applyQuaternion(flight.quat).add(at); return { d: cam.position.distanceTo(W), up: cam.position.y - W.y, z: cam.position.z - at.z, x: cam.position.x - at.x }; };
   // two made-up aircraft measured as buildAircraft hands them back: a small single and a big swing-wing twin
@@ -414,12 +415,24 @@ const fly = secs => { game.time += secs; };
     check(`${id}: Tail aims at the middle of its own jet pipes, from behind and a little to the right`, f.z > aim.z + 3 && f.x > 1 && f.d < 9 && Math.abs(s.x - H.view.cx) < 0.01 && Math.abs(s.y - H.view.cy) < 0.01, JSON.stringify({ f, s }));
     look('above'); aim = v3(0, 0, (box.min.z + box.max.z) / 2 + m.size.length * 0.06); f = from(aim); s = seen(aim);      // (a little aft of the middle: it looks down from behind)
     check(`${id}: Above looks down on the middle of its length`, f.up > f.d * 0.9 && Math.abs(s.x - H.view.cx) < 0.01 && Math.abs(s.y - H.view.cy) < 0.02, JSON.stringify({ f, s }));
-    look('wheels'); aim = v3(0, A.gear[1].y * 0.6, A.gear[1].z); f = from(aim); s = seen(aim);
+    look('above');
+    const nearAbove = cam.near;
+    // (round 8: it aims half way along the wheelbase, so the nose wheel is on one side and the main legs on the other)
+    look('wheels'); aim = v3(0, A.gear[1].y * 0.6, (A.gear[0].z + A.gear[1].z) / 2); f = from(aim); s = seen(aim);
     const floor = cam.position.y - (at.y + A.gear[0].y);
     g.wheels = f.d;
-    // (from just ahead of the nose wheel and a little to the right: that leg in the foreground, the main legs behind it)
-    check(`${id}: Wheels looks along the floor at the main legs from just ahead of the nose wheel: low, above the floor`, H.fixed === 'wheels' && floor >= 0.45 - 1e-6 && floor < 1.6 && f.z < A.gear[0].z - 0.8 && f.z > A.gear[0].z - 3 && f.x > 0.5
+    const free = Math.min(H.view.cx, 1 - H.view.cx), ws = A.gear.map(p => seen(p));
+    check(`${id}: Wheels looks along the floor from ahead of the nose wheel and a little to the right: low, above the floor, aimed half way along the wheelbase`, H.fixed === 'wheels' && floor >= 0.45 - 1e-6 && floor < 1.6 && f.z < A.gear[0].z - 0.8 && f.z > A.gear[0].z - 6 && f.x > 0.5
       && Math.abs(s.x - H.view.cx) < 0.01 && Math.abs(s.y - H.view.cy) < 0.02, JSON.stringify({ f, s, floor }));
+    check(`${id}: ...every wheel is in the free part of the picture, the nose wheel on one side and the main legs on the other`, ws.every(q => Math.abs(q.x - H.view.cx) <= free && q.y > 0 && q.y < 1) && (ws[0].x - H.view.cx) * (ws[1].x - H.view.cx) < 0, JSON.stringify(ws));
+    // (the dark band: the rig draws nothing nearer than 1 m, and so low the floor under the bottom of the picture is nearer)
+    check(`${id}: ...and so low over the floor the camera draws from half its height above it (1 m, as the rig has it, when it is high)`, Math.abs(cam.near - Math.max(0.15, floor * 0.5)) < 1e-6 && cam.near < 0.5 && nearAbove === 1, JSON.stringify({ near: cam.near, floor, nearAbove }));
+    // an upright phone, the aircraft in the middle of it ("Look closer"): a narrow picture still holds every wheel
+    H.lookCloser(true); const lookWas = H.view.look; H.view.look = 1; cam.fov = 84; cam.aspect = 390 / 844; cam.updateProjectionMatrix();
+    look('wheels');
+    const up = A.gear.map(p => seen(p)), upFloor = cam.position.y - (at.y + A.gear[0].y);
+    check(`${id}: ...upright too: every wheel in a tall, narrow picture, the camera still low and above the floor`, up.every(q => q.x > 0.03 && q.x < 0.97 && q.y > 0 && q.y < 1) && upFloor >= 0.45 - 1e-6 && upFloor < 1.6 && cam.near <= upFloor * 0.5 + 1e-6, JSON.stringify({ up, upFloor, near: cam.near }));
+    H.lookCloser(false); H.view.look = lookWas; cam.fov = 50; cam.aspect = 844 / 390; cam.updateProjectionMatrix();
   }
   // pipes between twin booms, well ahead of the aircraft's end: looked at from straight behind and low, clear of the booms
   const booms = { ...small, size: { ...small.size, box: new THREE.Box3(v3(-4, -1.9, -5.5), v3(4, 1.7, 7.5)) }, anchors: { ...small.anchors, flames: [v3(0, 0.1, 3)] } };
@@ -508,6 +521,16 @@ const fly = secs => { game.time += secs; };
   game.missions.listFor = id => [{ name: 'Asked', mine: id === mine ? { rank: 'S', time: 61 } : null }];
   seat(mine).focus();
   check('the missions part is asked for one aircraft when it can answer', lines()['Asked'] === 'Rank S · 1:01' && lines()['Missions'] === '1 of 1 cleared', JSON.stringify(lines()));
+  // (round 8) ...and its answer carries that aircraft's proving flights: a line for each course that can be flown
+  game.missions.listFor = id => Object.assign([{ name: 'Asked', mine: id === mine ? { rank: 'S', time: 61, score: 9000 } : null }], { aircraft: id, own: 'dash',
+    proving: [{ id: 'dash', name: 'Speed run', own: true, time: id === mine ? 27.12 : null, medal: id === mine ? 'Gold' : null, gold: 27.5, silver: 31.5, bronze: 38 }, { id: 'range', name: 'The range', own: false, time: id === mine ? 322 : null, medal: id === mine ? 'Bronze' : null, gold: 250, silver: 300, bronze: 350 },
+      { id: 'roll', name: 'Knife edge', own: false, time: id === mine ? 61.5 : null, medal: null, gold: 22.8, silver: 27, bronze: 40 }] });
+  seat(other.id).focus(); seat(mine).focus();
+  L = lines();
+  check('the proving lines are the missions part\'s own for that aircraft (`listFor(id).proving`): time and medal, a time with no medal, the count of gold', L['Proving flights'] === '1 of 3 gold' && L['Speed run'] === 'Gold · 27.1 s' && L['The range'] === 'Bronze · 322.0 s' && L['Knife edge'] === '61.5 s' && !('Stack slalom' in L) && L['Asked'] === 'Rank S · 1:01', JSON.stringify(L));
+  seat(other.id).focus(); L = lines();
+  check('...and "Not yet" on each for an aircraft that has flown none', L['Proving flights'] === '0 of 3 gold' && L['Speed run'] === 'Not yet' && L['The range'] === 'Not yet' && L['Knife edge'] === 'Not yet' && L['Asked'] === 'Not yet', JSON.stringify(L));
+  seat(mine).focus();
   $('hg-page-back').click();
   check('"Back to the record" puts the tabs back', H.page === null && !up('hg-page') && up('hg-record') && up('hg-tabs') && up('hg-back') && document.activeElement === $('hg-each'));
   $('hg-each').click(); H.close();

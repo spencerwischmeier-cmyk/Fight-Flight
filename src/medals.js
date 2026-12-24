@@ -2,9 +2,9 @@
 //
 // `mark` is the few characters shown on the medal's badge in the hangar; `how` is what the player has to do.
 
-import { JET_IDS } from './airframes.js';
+import { JET_IDS, AIRFRAMES } from './airframes.js';
 import { MISSIONS } from './mission-data.js';      // (the missions part's, read only: to know what kinds of mission there are)
-import { COURSES, ORDER, isBuilt } from './mission-proving.js';      // (the missions part's, read only: which proving courses there are to fly)
+import { COURSES, ORDER, isBuilt, courseFor } from './mission-proving.js';      // (the missions part's, read only: which proving courses there are to fly, and whose each is)
 
 const kills = r => r.stats.missileKills + r.stats.gunKills;
 const anyRank = (r, rank) => Object.values(r.missions).some(m => m.rank === rank);
@@ -25,6 +25,16 @@ export const kindsWon = r => MISSION_KINDS.filter(k => MISSIONS.some(m => missio
 // whether this pilot holds gold on one. The record keeps the best medal of each course (progress.js `proved`).
 export const PROVING = ORDER.filter(isBuilt);
 const gold = (r, c) => r.proving?.[c] === 'gold';
+// What "Proving ground" asks, in words that are true of the courses as they stand (round 8): how many there are,
+// and that the range is one of them. Gold there takes more missiles than most aircraft carry, so only the heavy
+// aircraft, whose own course it is, fly it in gold time: the medal names them, or a pilot with a hangar of light
+// fighters would try for it for ever.
+const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six'];
+const anyOf = names => (names.length > 1 ? names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1] : names[0] ?? '');
+export function provingWords() {
+  const n = PROVING.length, heavy = PROVING.includes('range') ? AIRFRAMES.filter(a => courseFor(a) === 'range').map(a => a.short ?? a.name) : [];
+  return `Gold on ${n === 1 ? 'the proving flight' : `all ${COUNT[n] ?? n} proving flights`}.${heavy.length ? ` ${COURSES.range.name} needs a heavy aircraft: ${anyOf(heavy)}.` : ''}`;
+}
 
 // What finishing the campaign pays, with its medal: half an hour's flying, any one of the first four aircraft outright.
 export const CAMPAIGN_PAY = 6000;
@@ -55,7 +65,7 @@ export const MEDALS = [
   { id: 'clear-long-shadows', name: 'Long Shadows', mark: 'VII', how: 'Clear the mission Long Shadows.', test: r => cleared(r, 'long-shadows') },
   // proving flights: gold on one course, and gold on every course there is to fly
   { id: 'proving-gold', name: 'Gold run', mark: '◎', how: 'Fly a proving flight in gold time.', test: r => Object.values(r.proving ?? {}).includes('gold') },
-  { id: 'proving-all', name: 'Proving ground', mark: '◎◎', how: `Gold on every proving flight: ${PROVING.map(c => COURSES[c].name).join(', ')}.`, test: r => PROVING.length > 0 && PROVING.every(c => gold(r, c)) },
+  { id: 'proving-all', name: 'Proving ground', mark: '◎◎', how: provingWords(), test: r => PROVING.length > 0 && PROVING.every(c => gold(r, c)) },
   // the campaign: every mission there is, cleared. It pays (progress.js pays a medal's `pay` once, when it is first held).
   { id: 'campaign', name: 'Campaign star', mark: '★', how: `Clear every mission of the campaign. Pays ${CAMPAIGN_PAY.toLocaleString('en-US')} credits.`, pay: CAMPAIGN_PAY,
     test: r => MISSIONS.length > 0 && MISSIONS.every(m => cleared(r, m.id)) },
