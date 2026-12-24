@@ -46,6 +46,7 @@ console.log('ready in', Date.now() - t0, 'ms', JSON.stringify(await page.evaluat
 for (const s of shots) {
   const w = s.w ?? 960, h = s.h ?? 540;
   await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
+  if (s.eval) await page.evaluate(s.eval);          // a line of JavaScript to run in the page first, e.g. to change a setting
   const r = await page.evaluate(o => window.__flight.still(o), s);
   const opt = { path: s.out, type: s.out.endsWith('.jpg') ? 'jpeg' : 'png', ...(s.out.endsWith('.jpg') ? { quality: 90 } : {}) };
   if (s.ui) { await new Promise(r => setTimeout(r, 650)); await page.screenshot(opt); } else await (await page.$('#view')).screenshot(opt);      // with the display on top, or the picture alone

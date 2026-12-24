@@ -165,6 +165,7 @@ export class World {
   // Draws sky, sea and clouds into this.hdr. Whatever comes next (the jet) draws on top of it.
   render(camera, time, frame) {
     const r = this.renderer;
+    if (this.onRender) this.onRender(camera, time);       // the scenery places its islands for this camera (scenery.js)
     this.setCamera(camera);
     const camKm = Math.max(0.02, this.shared.uCamPos.value.y / 1000);
     const e = this.atmo.sunIrradiance(camKm);
