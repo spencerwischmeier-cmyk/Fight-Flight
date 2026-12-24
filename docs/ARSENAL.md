@@ -23,7 +23,8 @@ One list, three sorts of thing, told apart by two flags. **Read this if you walk
 
 `e.ship` means "on the surface, not a jet" and is true for ground targets too, so code that skips ships (fly-by
 sounds, "on your six", jet marks on a radar) skips sites with no change. Use `e.site` to tell the two apart.
-A site does not move (`e.vel` is zero, `e.speed` 0). A destroyed site stays as a wreck (`e.alive` false, `e.wreck`
+A site does not move (`e.vel` is zero, `e.speed` 0), except that it is kept at the copy of its place nearest the jet
+as the world repeats (every 65,536 m), the way the islands are drawn. A destroyed site stays as a wreck (`e.alive` false, `e.wreck`
 true) until `combat.reset()` or `combat.remove(e)`.
 
 ## Far-off jets

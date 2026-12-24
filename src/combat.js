@@ -5,6 +5,7 @@ import { Sprites, Ribbons, Tracers, withFar } from './effects.js';
 import { SPECIALS, KINDS, LEVELS, HIT, SHIPS, SINK, TAIL, THROUGH, CONVOY, CONVOY_EVERY, STATIONS, SITES, MAX_SITES, RADAR_HELP, SPLASH, SHIP_SCALE, SHIP_TOP, crashDamage, upgradeEffects, waveMix, waveWords } from './weapon-data.js';
 import { Fleet, MAX_SHIPS } from './ships.js';
 import { Outposts } from './sites.js';
+import { WORLD } from './textures.js';
 
 const DEG = Math.PI / 180;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -1097,6 +1098,14 @@ export class Combat {
     return out;
   }
 
+  // The world repeats every WORLD metres and the islands are drawn at whichever copy is nearest the jet, so a
+  // site (alive or a wreck) is kept at the copy of its own place that is nearest the jet too.
+  _nearest(e) {
+    const P = this.player.pos, dx = e.pos.x - P.x, dz = e.pos.z - P.z;
+    if (dx > WORLD / 2) e.pos.x -= WORLD; else if (dx < -WORLD / 2) e.pos.x += WORLD;
+    if (dz > WORLD / 2) e.pos.z -= WORLD; else if (dz < -WORLD / 2) e.pos.z += WORLD;
+  }
+
   // A ground target standing: it smokes when it has taken a beating, and the armed ones fight.
   _site(e, dt) {
     const P = this.player, toP = _a.subVectors(P.pos, e.pos), dist = toP.length();
@@ -1204,6 +1213,7 @@ export class Combat {
     if (this.enabled) this._flow(dt);
     let radars = 0;
     for (const e of this.enemies) if (e.alive && e.kind === 'radar') radars++;
+    for (const e of this.enemies) if (e.site && (e.alive || e.wreck)) this._nearest(e);
     this.radars = radars;
     for (const e of this.enemies) { if (e.alive) this._enemy(e, dt); else if (e.sink > 0) { if (e.site) this._burning(e, dt); else this._sinking(e, dt); } }
     for (const b of this.flak) if (b.t > 0 && (b.t -= dt) <= 0) this._burst(b);

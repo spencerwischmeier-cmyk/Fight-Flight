@@ -80,6 +80,11 @@ function fight() {
   const k = F.last('kill');
   check("destroying a site sends 'kill' (sites left, 'site', the site)", !s.alive && !!k && k[1] === 0 && k[2] === 'site' && k[3] === s && c.lastKill.how === 'site' && c.player.score === SITES.radar.score, JSON.stringify(k?.slice(0, 3)));
   check('it burns and leaves a wreck', s.wreck && s.sink > 0);
+  // the world repeats: a site (or its wreck) stays with the copy of its island nearest the jet
+  const x0 = s.pos.x;
+  F.flight.pos.x += 36400; F.step(0.1);          // (not far enough for the jet itself to be wrapped round)
+  check('a site keeps to the copy of its place nearest the jet', Math.abs(s.pos.x - F.flight.pos.x) <= 32768 && Math.abs(Math.abs(s.pos.x - x0) - 65536) < 1, `moved ${Math.round(s.pos.x - x0)} m`);
+  F.flight.pos.x -= 36400; F.step(0.1);
   F.step(SITES.radar.burn + 1);
   check('the wreck stays when the fire is out, and can be cleared away', s.wreck && s.sink === 0 && c.remove(s) && !s.wreck);
 }
