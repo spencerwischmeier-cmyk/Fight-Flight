@@ -54,7 +54,7 @@ For the moving parts (LOOK), the eye, the ear and the hands. All eased; all safe
 | `brake` | 0 to 1 | the air brake |
 | `boost` | 0 to 1 | the throttle held (there before); `spool` is the engine catching it up |
 | `spool` | 0 to 1 | engine power: what is heard and what pushes |
-| `g` | about -5 to 12 | G through the seat: 1 level, -1 on its back, about 6 or 7 in a full pull, 9 in a high-G turn |
+| `g` | about -4 to 10.5 | G through the seat: 1 level, -1 on its back, about 6 or 7 in a full pull, 9 to 10 in a high-G turn |
 | `gSide` | about -2 to 2 | G toward the right wing (a flat Standard turn presses the pilot aside) |
 | `mach` | 0.2 to 1.9 | speed over the speed of sound at this height (340 m/s at the sea, 302 at the ceiling) |
 | `sonic` | -1, 0, 1 | 1 on the one frame it goes up through Mach 1, -1 coming down through 0.96 |
@@ -69,7 +69,8 @@ For the moving parts (LOOK), the eye, the ear and the hands. All eased; all safe
 | `stallSpeed` | m/s | this aircraft's stall speed |
 
 G is scaled (`G_FEEL` in `src/flight.js`): the jet turns about three times as hard as a real one, so the true figure
-would read 20. The scale makes a full pull read what it reads in a real cockpit.
+would read 20. The scale makes a full pull read what it reads in a real cockpit, and past 9 G (and below -2) the
+figure climbs at well under half the rate (`knee`), so the hardest high-G turn at top speed reads about 10, not 12.
 
 ## What the pilot sees
 

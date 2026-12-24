@@ -26,6 +26,9 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const ease = (dt, rate) => 1 - Math.exp(-dt * rate);
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+// Past 9 G (and below -2) the figure climbs at well under half the rate: the hardest high-G turn at top speed reads
+// about 10, as an airframe pulled past its limit would, not 12; pushing right over reads -3.6, not -5.
+const knee = g => (g > 9 ? 9 + (g - 9) * 0.4 : g < -2 ? -2 + (g + 2) * 0.5 : g);
 
 // speeds, metres per second
 export const CRUISE = 260;      // throttle left alone
@@ -96,7 +99,7 @@ export class Flight {
     this.yawIn = 0;                              // the rudder, eased, -1 to 1
     this.brake = 0;                              // the air brake, eased, 0 to 1
     this.spool = 0;                              // the engine, 0 (cruise power) to 1 (full afterburner): it builds, it does not switch
-    this.g = 1;                                  // G through the seat: 1 flying level, about 6 in a full pull, 9 in a high-G turn, below 0 pushing over
+    this.g = 1;                                  // G through the seat: 1 flying level, about 6 in a full pull, 9 or 10 in a high-G turn, below 0 pushing over
     this.gSide = 0;                              // G sideways, toward the right wing (a flat turn presses the pilot aside)
     this.mach = 0.78;                            // speed against the speed of sound at this height
     this.sonic = 0;                              // 1 on the one frame the jet goes up through Mach 1, -1 coming back down, else 0
@@ -285,7 +288,7 @@ export class Flight {
     // G: how hard the path is being bent, with gravity's share, along the jet's own up and out along its right wing
     const k = this.speed * G_FEEL / (9.81 * dt), nx = (p.x - ox) * k, ny = (p.y - oy) * k + 1, nz = (p.z - oz) * k, u = this.up, r = this.right;
     const eg = ease(dt, 7);
-    this.g += (clamp(nx * u.x + ny * u.y + nz * u.z, -6, 14) - this.g) * eg;
+    this.g += (knee(clamp(nx * u.x + ny * u.y + nz * u.z, -6, 14)) - this.g) * eg;
     this.gSide += (clamp(nx * r.x + ny * r.y + nz * r.z, -6, 6) - this.gSide) * eg;
     // Mach, and the moment of going through it (with a little room each way, so hovering at Mach 1 is one boom, not ten)
     this.mach = this.speed / (340 - 0.0041 * this.pos.y);
