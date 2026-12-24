@@ -9,7 +9,7 @@ import { buildMissileShape } from './enemy-shapes.js';
 import { game, emit, on } from './game.js';
 import { SKIES } from './sky.js';
 import { SHEET, paintJet, paintCanopy, paintNozzle, runSteps } from './jet-paint.js';
-import { mountAircraft, Inputs, poseMovers, madeUpGear } from './jet-mount.js';
+import { mountAircraft, Inputs, poseMovers, madeUpGear, dropShape } from './jet-mount.js';
 
 // The aircraft drawn first, whose plain grey sheet the enemy jets borrow. Nothing below knows any other aircraft
 // by name: every one is drawn from what buildAircraft(id) gives (src/aircraft/index.js, docs/AIRCRAFT.md).
@@ -139,33 +139,43 @@ function makeEnvironment(renderer, atmo) {
 }
 
 // ---------------------------------------------------------------- the canopy's glass
-// Glass you see into: what is behind it shows through, dimmed by the tint, and the sky and the sun reflect off
-// it at full strength with the gold of its coating (strongest where the glass curves away from the eye). It is one
-// blended layer: no copy of the picture is taken. `map` is a painted frame (dark is frame), or null.
+// Smoky gold glass you see into. One blended layer, no copy of the picture: the blend is
+//   picture = tint * (what is behind + shine)
+// (source factor: the alpha written; destination factor: the colour written), so what is behind (the pilot's
+// helmet, the seat) comes through tinted gold, channel by channel, and the sky and the lights lie on top as sharp
+// reflections with the gold of the coating. The tint is thin looking straight in and darkens toward the edges,
+// where the eye looks along the glass. `map` is a painted frame (dark is frame), or null. The picture is drawn in
+// half floats, so the alpha (the shine, in units of the tint) may be far over 1 for the sun's glint.
+const GLASS_TINT = [0.84, 0.67, 0.40];
 const GLASS = /* glsl */`
 {
+  const vec3 gLuma = vec3(0.2126, 0.7152, 0.0722);
   float gFrame = 0.0;
   #ifdef USE_MAP
     gFrame = 1.0 - smoothstep(0.25, 0.7, texture2D(map, vMapUv).g);
   #endif
   float gNdv = saturate(dot(normal, normalize(vViewPosition)));
-  float gFres = 0.05 + 0.95 * pow(1.0 - gNdv, 4.0);
-  float gShine = max(totalSpecular.r, max(totalSpecular.g, totalSpecular.b));
-  float gThrough = (1.0 - gFres) * 0.6 / (1.0 + gShine * 0.6);      // how much of what is behind gets through
-  outgoingLight = mix(totalSpecular + totalDiffuse * 0.1, totalDiffuse * 0.22, gFrame);
-  diffuseColor.a = mix(1.0 - gThrough, 1.0, gFrame);
+  float gEdge = (1.0 - gNdv) * (1.0 - gNdv);                              // 0 looking straight in, 1 along the glass
+  vec3 gTint = vec3(${GLASS_TINT.join(', ')}) * (1.0 - 0.74 * gEdge);     // how much of what is behind gets through
+  // what the glass adds: its reflections, and a breath of dust on it; a frame is lit like dark paint and lets nothing by
+  float gShine = mix(dot(totalSpecular + totalDiffuse * 0.012, gLuma), dot(totalDiffuse, gLuma) * 0.22, gFrame);
+  outgoingLight = mix(gTint, vec3(0.02), gFrame);
+  diffuseColor.a = gShine / dot(outgoingLight, gLuma);
 }`;
+// (mist between the eye and the glass: the glass fades out of the picture; what is behind it is already misted)
+const GLASS_VEIL = VEIL_MAIN.replace('gl_FragColor.rgb = mix(cl.rgb / max(1.0 - cl.a, 0.25), gl_FragColor.rgb, tv);', 'gl_FragColor = vec4(mix(vec3(1.0), gl_FragColor.rgb, tv), gl_FragColor.a * tv);');
 function makeGlass(veil, map) {
   const m = veil(new THREE.MeshStandardMaterial({
-    map, color: 0xb98a3a, metalness: 0.42, roughness: 0.05, envMapIntensity: 1.25, transparent: true, depthWrite: true,
-    blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    map, color: 0xffffff, metalness: 0.15, roughness: 0.02, envMapIntensity: 1.6, transparent: true, depthWrite: true,
+    blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.SrcColorFactor,
+    blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,      // (the picture's own alpha is left as it was)
   }));
   const veiled = m.onBeforeCompile;
   m.onBeforeCompile = sh => {
     veiled(sh);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', GLASS + '\n#include <opaque_fragment>');
+    sh.fragmentShader = sh.fragmentShader.replace(VEIL_MAIN, GLASS_VEIL).replace('#include <opaque_fragment>', GLASS + '\n#include <opaque_fragment>');
   };
-  m.customProgramCacheKey = () => 'veil-glass-' + (map ? 'framed' : 'clear');
+  m.customProgramCacheKey = () => 'veil-glass2-' + (map ? 'framed' : 'clear');
   return m;
 }
 
@@ -267,20 +277,23 @@ function pipeShapes(model) {
 // flashes. Four soft points drawn in one go. `uOn` is how dark the sky is (0 at noon: no lamps at all).
 function makeLamps() {
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3));
-  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array([0.15, 1, 0.35, 1, 0.1, 0.08, 1, 0.95, 0.85, 1, 0.12, 0.08]), 3));
-  g.setAttribute('aKind', new THREE.BufferAttribute(new Float32Array([0, 0, 0, 1]), 1));      // 1: the beacon
-  g.setAttribute('aOn', new THREE.BufferAttribute(new Float32Array(4), 1));                   // 0: this aircraft has no such lamp
+  // (the fifth is the landing lamp on the nose leg: white, lit by day as well, seen from ahead only)
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(15), 3));
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array([0.15, 1, 0.35, 1, 0.1, 0.08, 1, 0.95, 0.85, 1, 0.12, 0.08, 1.7, 1.62, 1.4]), 3));
+  g.setAttribute('aKind', new THREE.BufferAttribute(new Float32Array([0, 0, 0, 1, 2]), 1));   // 1: the beacon, 2: the landing lamp
+  g.setAttribute('aOn', new THREE.BufferAttribute(new Float32Array(5), 1));                   // 0: this aircraft has no such lamp (or the lamp is out)
   const m = new THREE.ShaderMaterial({
     uniforms: { uTime: { value: 0 }, uOn: { value: 0 }, uScale: { value: 400 } },
     vertexShader: /* glsl */`
       attribute vec3 color; attribute float aKind, aOn; uniform float uTime, uOn, uScale; varying vec3 vCol;
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
-        float flash = mix(1.0, smoothstep(0.9, 0.96, fract(uTime * 0.85)) * 2.4, aKind);
-        vCol = color * flash * uOn * aOn;
+        float flash = aKind > 1.5 ? 1.0 : mix(1.0, smoothstep(0.9, 0.96, fract(uTime * 0.85)) * 2.4, aKind);
+        // the landing lamp looks forward: it is bright from ahead and not seen from behind; it does not wait for dusk
+        float ahead = smoothstep(-0.15, 0.55, dot(normalize((modelViewMatrix * vec4(0.0, 0.0, -1.0, 0.0)).xyz), normalize(-mv.xyz)));
+        vCol = color * flash * (aKind > 1.5 ? ahead : uOn) * aOn;
         gl_Position = projectionMatrix * mv;
-        gl_PointSize = clamp(uScale * 0.34 / max(0.5, -mv.z), 2.0, 46.0);
+        gl_PointSize = clamp(uScale * (aKind > 1.5 ? 0.5 : 0.34) / max(0.5, -mv.z), 2.0, 46.0);
       }`,
     fragmentShader: /* glsl */`
       varying vec3 vCol;
@@ -462,10 +475,18 @@ function makeStudioEnvironment(renderer) {
       varying vec3 vDir;
       void main() {
         vec3 d = normalize(vDir);
-        float top = smoothstep(0.52, 0.86, d.y);
+        // the big light overhead is an eight-sided soft box: a crisp edge, eight thin ribs and a small dark hub, so
+        // that what it lays on glass and polished paint is a shape with lines in it that slides as the eye moves
+        float r = length(d.xz) / max(d.y, 1e-3);                       // how far out on the ceiling
+        float a8 = mod(atan(d.z, d.x), 0.7853982);                     // the angle within one of the eight sides
+        float side = 1.1 / cos(a8 - 0.3926991);                        // how far out the box's edge is that way
+        float top = d.y > 0.02 ? 1.0 - smoothstep(side * 0.95, side, r) : 0.0;
+        top *= (0.22 + 0.78 * smoothstep(0.012, 0.034, min(a8, 0.7853982 - a8) * r)) * (0.22 + 0.78 * smoothstep(0.05, 0.09, r));
         float band = 1.0 - smoothstep(0.035, 0.12, abs(d.y - 0.25));
         float wall = 0.05 + 0.1 * smoothstep(-0.1, 0.5, d.y);
-        gl_FragColor = vec4(vec3(1.0, 0.97, 0.93) * top * 3.6 + vec3(0.86, 0.93, 1.0) * band * 2.2 + vec3(0.8, 0.87, 1.0) * wall + (d.y < 0.0 ? vec3(0.03) : vec3(0.0)), 1.0);
+        // (below: the lit floor round the aircraft, bouncing light up at the belly and the legs)
+        vec3 under = vec3(0.03) + vec3(0.30, 0.31, 0.33) * smoothstep(-0.12, -0.85, d.y);
+        gl_FragColor = vec4(vec3(1.0, 0.97, 0.93) * top * 3.8 + vec3(0.86, 0.93, 1.0) * band * 2.2 + vec3(0.8, 0.87, 1.0) * wall + (d.y < 0.0 ? under : vec3(0.0)), 1.0);
       }`,
   });
   scene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 48, 24), mat));
@@ -500,6 +521,9 @@ function makeStage() {
   };
   const floor = new THREE.Mesh(new THREE.CircleGeometry(38, 64).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({
     color: 0x2b2d32, roughness: 0.5, metalness: 0, alphaMap: soft([[0, 255], [0.28, 255], [0.6, 110], [0.9, 0], [1, 0]]), transparent: true, opacity: 0.9,
+    // a soft pool of light on the floor round the aircraft (the pool of shadow lies over its middle): the legs and
+    // the belly stand against it from a low look. It is the floor's own glow: no light and nothing drawn is added.
+    emissive: 0xc4d2ff, emissiveIntensity: 0.07, emissiveMap: soft([[0, 255], [0.2, 240], [0.36, 110], [0.55, 0], [1, 0]]),
   }));
   floor.receiveShadow = true; floor.renderOrder = -3;
   const pool = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({
@@ -543,7 +567,7 @@ function standInStore(kind) {
 // The pilot is one piece (helmet and shoulders): everything within a helmet's reach of `uHead` is the pale,
 // glossy helmet, the rest a dull olive flying suit with a dark harness across it.
 function makePilot(veil, head) {
-  const m = veil(new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.0, roughness: 0.5 }));
+  const m = veil(new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.0, roughness: 0.5, emissive: 0x22382d, emissiveIntensity: 0 }));
   const veiled = m.onBeforeCompile;
   m.onBeforeCompile = sh => {
     veiled(sh);
@@ -582,7 +606,7 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
     bores: withPetals(veil(new THREE.MeshStandardMaterial({ color: 0x1b1614, metalness: 0.2, roughness: 0.9, envMapIntensity: 0.08 })), petals),
     // under the glass: the canopy's frame, the seat, and a pilot in a pale helmet
     frame: veil(new THREE.MeshStandardMaterial({ color: 0x1d2024, metalness: 0.6, roughness: 0.45 })),
-    seat: veil(new THREE.MeshStandardMaterial({ color: 0x1b1c20, metalness: 0.1, roughness: 0.8 })),
+    seat: veil(new THREE.MeshStandardMaterial({ color: 0x2c2f35, metalness: 0.1, roughness: 0.7, emissive: 0x1c2a24, emissiveIntensity: 0 })),      // (emissive: the glow of the instruments after dark, see render)
     pilot: makePilot(veil, head),
     // formation-light strips: pale and dull by day, glowing when the sky is dark (see render)
     lights: veil(new THREE.MeshStandardMaterial({ color: 0xb9c29a, metalness: 0, roughness: 0.6, emissive: 0xc8ff9a, emissiveIntensity: 0 })),
@@ -680,6 +704,7 @@ export class Jet {
     // what the pilot sees around them, shown only in the cockpit view. It was built round the first jet's seat:
     // on another aircraft it moves with the pilot's eye (see _mount)
     this.cockpit = new Cockpit(veil, model.parts.canopy);
+    this.cockpitShape = model.parts.canopy;     // (never given back: see _keepShapes)
     this.group.add(this.cockpit.group);
 
     this.flames = [];                           // as many as the aircraft has engines (made when first needed)
@@ -720,6 +745,9 @@ export class Jet {
     this.time = 0;
     this.scheme = null;
     this.inputs = new Inputs(); this.pose = {};
+    // the showroom's moving parts on show (see show): what is asked for, and the same easing as in flight
+    this.shown = null; this.showIn = new Inputs(); this.pose2 = {};
+    this.worn = [];                             // the aircraft whose shapes are on the graphics card, oldest first (see _mount)
     this.eye = new THREE.Vector3();
     this._m = new THREE.Matrix4();
     // the showroom. floorY is the floor's height in the world while it is on (the hangar's camera stays above it)
@@ -773,6 +801,7 @@ export class Jet {
     }
     S.build = build;
     this._hang();
+    if (this.studio) this._park();              // (the reflection's missiles are made from these)
   }
   // which rail carries what on this aircraft: the outermost pair short-range missiles, every other pair long-range ones
   _hang() {
@@ -802,6 +831,9 @@ export class Jet {
       mesh.setMatrixAt(mesh.count++, this._m.makeTranslation(this._v.x, this._v.y - S.hang[kind], this._v.z));
     }
     for (const k in S.mesh) S.mesh[k].instanceMatrix.needsUpdate = true;
+    // (the reflection's missiles are the same ones: they share the places just worked out)
+    const R = this.mirror?.stores;
+    if (R) for (const k in R) R[k].count = S.mesh[k]?.count ?? 0;
   }
 
   // ---- the showroom: the aircraft parked under studio lights (the hangar switches it on and off). Level, nothing
@@ -826,8 +858,27 @@ export class Jet {
     this.burn.color.setRGB(on ? 0.72 : 1, on ? 0.85 : 0.5, on ? 1 : 0.2);
     for (const t of [...this.trails, this.contrail, this.smoke]) { t.mesh.visible = !on && t !== this.smoke; t.count = 0; }
     this.spray.count = this.furrow.count = 0; this.sprayT = 0;
-    this.inputs.fresh = true;
+    this.inputs.fresh = true; this.showIn.fresh = true;
+    if (!on) this.shown = null;
     this._park();
+  }
+  // Moving parts on show (the hangar's button): in the showroom, pose the parked aircraft with these inputs on top
+  // of rest, eased as in flight: { flap: 1 }, { brake: 1 }, { sweep: 1 }, { pitch: 0.6, roll: -0.6 }, { thrust: 1 }
+  // (the pipes open; no flame is lit). null puts everything back. The gear stays down whatever is asked. Outside
+  // the showroom it does nothing; closing the showroom forgets it.
+  show(inputs = null) {
+    this.shown = inputs && typeof inputs === 'object' ? { ...inputs } : null;
+    return this.shown;
+  }
+  // where the parked aircraft's inputs are this frame
+  _parked(dt) {
+    const w = this.showIn.want, a = this.shown;
+    for (const k in REST) {
+      const v = +(a?.[k] ?? 0);
+      w[k] = Math.min(1, Math.max(k === 'pitch' || k === 'roll' || k === 'yaw' ? -1 : 0, REST[k] + (v === v ? v : 0)));
+    }
+    w.gear = 1;
+    return this.showIn.ease(dt, w);
   }
   // A made-up undercarriage on the aircraft now worn (or off again), to see the showroom's floor at the wheels
   // before the shapes bring their own. For tests and pictures only: nothing in the game calls it.
@@ -880,7 +931,15 @@ export class Jet {
     // the reflection: the same pieces once more, turned over through the floor, seen faintly through it
     const m = this.mirror = mountAircraft(this.model, this.mats, this.glow);
     m.group.traverse(o => { o.castShadow = false; o.receiveShadow = false; });
-    poseMovers(this.model, m.movers, REST, {});
+    poseMovers(this.model, m.movers, REST, this.pose2);
+    // what hangs on the rails is in the floor too: each kind once more, sharing the real ones' shape, material and
+    // places (the same list of matrices: nothing is worked out twice)
+    m.stores = {};
+    for (const k in this.stores.mesh) {
+      const real = this.stores.mesh[k], twin = new THREE.InstancedMesh(real.geometry, real.material, 12);
+      twin.instanceMatrix = real.instanceMatrix; twin.count = real.count; twin.frustumCulled = false; twin.name = 'stores-' + k + '-mirrored';
+      m.group.add(twin); m.stores[k] = twin;
+    }
     m.group.matrixAutoUpdate = false;
     m.group.matrix.copy(this._s).multiply(this._m.makeScale(1, -1, 1)).multiply(this._si);
     this.group.add(m.group);
@@ -892,10 +951,25 @@ export class Jet {
     this.shared.uFloorY.value = this.floorY ?? 0;
   }
 
+  // The shapes of the last KEEP aircraft stay on the graphics card, like their sheets; an older one's are given
+  // back (its vertex buffers, and the copies made for a fin's own strip). buildAircraft keeps the numbers themselves,
+  // so an aircraft worn again is simply sent again. What a kept aircraft, the cockpit or the stores still use stays.
+  _keepShapes(model) {
+    const W = this.worn, at = W.indexOf(model), shapes = m => [...Object.values(m.parts ?? {}), ...(m.discs ?? []), ...(m.movers ?? []).map(v => v?.geo)].filter(g => g?.isBufferGeometry);
+    if (at >= 0) W.splice(at, 1);
+    W.push(model);
+    while (W.length > KEEP) {
+      const old = W.shift(), kept = new Set(W.flatMap(shapes));
+      if (this.cockpitShape) kept.add(this.cockpitShape);
+      for (const g of shapes(old)) if (!kept.has(g)) dropShape(g);
+    }
+  }
+
   // Put an aircraft's pieces on the jet: the fixed parts, the lit backs of the pipes, every mover on its hinge,
   // a flame at each engine. It also says where the trails start and where the pilot's eye is.
   _mount(model) {
-    if (this.body) this.group.remove(this.body.group);      // (the geometries are buildAircraft's, kept for next time)
+    if (this.body) this.group.remove(this.body.group);
+    this._keepShapes(model);
     this.mats.canopy = model.parts.frame ? this.glass.clear : this.glass.framed;
     const gun = model.anchors.gun;
     this.outlines = { ...model.paint, gun: gun ? [gun.x, gun.z] : null };      // what the painter works from
@@ -939,6 +1013,21 @@ export class Jet {
     lp.needsUpdate = lo.needsUpdate = true;
     // a lamp may ride a moving piece (a swinging wing's tip): update() then puts it where the piece is each frame
     this.lampAt = [L.right, L.left, L.tail, L.beacon]; this.lampRide = this.lampAt.some(p => p?.on);
+    // the landing lamp: a quarter of the way down the nose leg, looking forward. It rides the leg (see update), is
+    // lit while the gear is down and out when it is up. The nose leg is the foremost gear-metal piece on a hinge of
+    // its own; the lamp's place is worked out with the leg down and carried back to where the leg is stowed.
+    this.landing = null; this.landingOn = -1; lo.setX(4, 0);
+    const G = model.anchors.gear ?? [], legs = model.movers.filter(m => m?.material === 'gear' && !m.parent && m.by?.gear && m.rest);
+    if (G.length >= 3 && legs.length) {
+      const leg = legs.reduce((a, m) => (m.rest.z < a.rest.z ? m : a)), z0 = G.reduce((a, p) => Math.min(a, p.z), 1e9);
+      const foot = new THREE.Vector3(); let n = 0;
+      for (const p of G) if (p.z < z0 + 0.3) { foot.add(p); n++; }
+      foot.multiplyScalar(1 / n);
+      const down = Math.min(leg.max ?? 9, Math.max(-(leg.max ?? 9), typeof leg.by.gear === 'number' ? leg.by.gear : leg.by.gear[1]));
+      const at = foot.sub(leg.rest).multiplyScalar(0.26).add(leg.rest); at.y += 0.06; at.z -= 0.16;
+      at.sub(leg.rest).applyAxisAngle(leg.axis ?? ACROSS, -down).add(leg.rest);
+      at.on = leg.name; this.landing = at;
+    }
     this.vapour.userData.ok = vapourGeometry(this.vapour.geometry, model.paint.WING, this.wingtips[0]?.y ?? 0);
     const box = model.size?.box;
     this.collar.position.set(0, 0, box ? (box.min.z + box.max.z) / 2 + 1.2 : 1.2);
@@ -947,7 +1036,7 @@ export class Jet {
     // the cockpit's inside goes where this pilot sits. A cockpit that can do that itself (setEye, called by its
     // own listener for the news 'airframe') is left to it, so it is never moved twice.
     if (typeof this.cockpit.setEye !== 'function') this.cockpit.group.position.copy(this.eye).sub(EYE);
-    this.inputs.fresh = true;                               // the moving parts start where they should be, not from zero
+    this.inputs.fresh = this.showIn.fresh = true;           // the moving parts start where they should be, not from zero
     if (this.stores?.build) this._hang();
     this._park();
   }
@@ -1059,8 +1148,9 @@ export class Jet {
     } else this.group.quaternion.copy(flight.quat);
     this._floor();
     // every moving part follows the pilot and the air: the stick's surfaces at once, the heavy ones slowly
-    const input = studio ? REST : this.inputs.update(dt, flight);
+    const input = studio ? this._parked(dt) : this.inputs.update(dt, flight);
     poseMovers(this.model, this.movers, input, this.pose);
+    if (studio && this.mirror) poseMovers(this.model, this.mirror.movers, input, this.pose2);      // (the reflection moves with it)
     this._stores(dt);
     if (this.lampRide) {
       const lp = this.lamps.geometry.attributes.position;
@@ -1073,6 +1163,14 @@ export class Jet {
         if (Math.abs(lp.getX(i) - x) > 1e-4 || Math.abs(lp.getZ(i) - z) > 1e-4) { lp.setXYZ(i, x, this._v.y + (i === 3 ? 0.06 : 0), z); moved = true; }
       }
       if (moved) lp.needsUpdate = true;
+    }
+    if (this.landing) {
+      const A = this.lamps.geometry.attributes, lit = Math.min(1, Math.max(0, (input.gear - 0.55) / 0.4));
+      if (Math.abs(lit - this.landingOn) > 0.004) { this.landingOn = lit; A.aOn.setX(4, lit); A.aOn.needsUpdate = true; }
+      if (lit > 0) {
+        anchorNow(this.model, this.pose, this.landing, this._v);
+        if (Math.abs(A.position.getY(4) - this._v.y) > 1e-4 || Math.abs(A.position.getZ(4) - this._v.z) > 1e-4 || Math.abs(A.position.getX(4) - this._v.x) > 1e-4) { A.position.setXYZ(4, this._v.x, this._v.y, this._v.z); A.position.needsUpdate = true; }
+      }
     }
     // the fight's damage shows on the skin (it comes on over a moment; a fresh aircraft is clean at once)
     const hurt = studio ? 0 : Math.min(1, Math.max(0, (game.combat?.player?.damage ?? 0) / 100));
@@ -1226,10 +1324,11 @@ export class Jet {
     // lamps and formation strips: lit by how dark the sky is (the scenery's own number for its lamps), off at noon
     const dark = studio ? 1 : SKIES[game.scenery?.sky]?.lamps ?? 0.7;      // (in the showroom every lamp is on)
     this.dark = dark;
-    this.lamps.visible = dark > 0.01 && !inside;
-    this.lamps.material.uniforms.uOn.value = 0.55 + 0.45 * dark;
+    this.lamps.visible = (dark > 0.01 || this.landingOn > 0) && !inside;      // (the landing lamp is lit by day too)
+    this.lamps.material.uniforms.uOn.value = dark > 0.01 ? 0.55 + 0.45 * dark : 0;
     this.lamps.material.uniforms.uScale.value = world.height ?? 400;
     this.mats.lights.emissiveIntensity = 1.3 * dark;
+    this.mats.pilot.emissiveIntensity = this.mats.seat.emissiveIntensity = dark;      // the instruments' glow on the pilot, seen through the glass after dark
     renderer.setRenderTarget(world.hdr);
     renderer.clear(false, true, false);
     renderer.render(this.scene, camera);
