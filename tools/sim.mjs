@@ -1,5 +1,5 @@
 // Runs a fight with the stand-in pilot and no drawing, and prints what happened.
-// usage: node tools/sim.mjs <seconds> [pilot]
+// usage: node tools/sim.mjs <seconds> [pilot] [runs] ['{"level":"hard", ...other options for the test hook}']
 import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
@@ -25,6 +25,8 @@ await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&sti
 await page.waitForFunction('window.__ready === true', { timeout: 120000 });
 const secs = +(process.argv[2] ?? 120);
 const runs = +(process.argv[4] ?? 1), extra = JSON.parse(process.argv[5] ?? '{}');
+// the difficulty to fight at ('easy', 'normal' or 'hard': give it as "level" in the options); Normal unless said
+console.log('level:', await page.evaluate(l => { const a = window.__flight.game.arsenal; a?.setLevel(l, false); return a?.level ?? 'no arsenal'; }, extra.level ?? 'normal'));
 for (let k = 0; k < runs; k++) {
   const r = await page.evaluate(o => window.__flight.still(o), { w: 320, h: 180, advance: true, waves: true, pilot: process.argv[3] ?? 'on', log: true, skip: secs * 60, frames: 1, ...extra });
   const n = re => r.log.filter(l => re.test(l)).length;

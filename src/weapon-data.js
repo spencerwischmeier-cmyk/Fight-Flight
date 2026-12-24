@@ -1,0 +1,106 @@
+// The arsenal's numbers and rules: the special weapons, the kinds of enemy, the difficulty levels, and what a wave
+// of free flight is made of. Nothing here touches the page or the 3D scene, so plain Node can test it
+// (tools/weapontest.node.mjs). The fight itself (combat.js) reads these tables.
+const DEG = Math.PI / 180;
+
+// The standard missile lives in combat.js (MSL). The jet carries one special weapon beside it, with its own rounds.
+//   lock      'multi' several jets at once, 'single' the chosen target only, 'none' unguided
+//   targets   how many jets one press can go after
+//   range     metres: how far off a jet can be locked (for rockets, about how far they fly)
+//   cone      how far off the nose a jet may sit for a lock to start; keep: how far before a lock is lost
+//   time      seconds to lock one jet
+//   speed, turn, seek, life, fuse   how the round flies: top speed (m/s), turn rate, how far off its nose the
+//             seeker sees, seconds of flight, and how close (m) counts as a hit
+//   damage    armour taken off by one hit (a fighter has 100; the standard missile takes 60)
+//   reload    seconds before the next press; carried: rounds at take-off
+//   burst, every   rounds that leave on one press, and the seconds between them
+export const SPECIALS = {
+  // locks up to four jets in front and sends one missile after each: the answer to a swarm
+  quartet: {
+    id: 'quartet', name: 'Quartet', about: 'Locks up to four jets at once and sends a missile after each.',
+    lock: 'multi', targets: 4, range: 4200, cone: 30 * DEG, keep: 42 * DEG, time: 0.6,
+    speed: 940, turn: 62 * DEG, seek: 58 * DEG, life: 7, fuse: 28, damage: 50, reload: 6, carried: 16, burst: 4, every: 0.1,
+  },
+  // one fast missile for one jet a long way off; it turns too wide to be much use up close
+  sunlance: {
+    id: 'sunlance', name: 'Sunlance', about: 'One fast missile for picking off a single jet from far out.',
+    lock: 'single', targets: 1, range: 9000, cone: 12 * DEG, keep: 20 * DEG, time: 1.5,
+    speed: 1500, turn: 40 * DEG, seek: 42 * DEG, life: 9, fuse: 30, damage: 120, reload: 5, carried: 6, burst: 1, every: 0,
+  },
+  // six unguided rockets straight ahead: no lock, no warning for the other side, deadly up close
+  cinder: {
+    id: 'cinder', name: 'Cinder', about: 'A burst of six unguided rockets, straight ahead. Deadly up close.',
+    lock: 'none', targets: 0, range: 2200, cone: 0, keep: 0, time: 0,
+    speed: 900, turn: 0, seek: 0, life: 2.6, fuse: 22, damage: 45, reload: 3.5, carried: 36, burst: 6, every: 0.07,
+    spread: 1.1 * DEG,       // how far each rocket strays from the line
+    assist: 3.5 * DEG,       // a jet this close to the nose has the burst laid ahead of it, the way the gun is
+  },
+};
+
+// Kinds of enemy. 'fighter' is the jet the game has always had: every number that multiplies is 1.
+//   armour    hit points on Normal
+//   speed, turn   multiply the fighter's speed and turn rate
+//   size, tint    how big it is drawn, and the colour its paint is multiplied by
+//   brain     'dogfight' hunts the player; 'bomber' holds its course and leaves the fighting to others
+//   fire      multiplies the wait between its missiles (0: it carries none); hold: the same for its first shot
+//   fireRange, fireCone   how far off and how far off its nose the player may be when it fires
+//   evade     does it break away from a missile; flareAt: how close (m) a missile gets before the flares start,
+//             flareEvery: seconds between them; spoof: the chance its flares pull a missile off
+//   score     what shooting one down is worth
+export const KINDS = {
+  fighter: {
+    id: 'fighter', name: 'Fighter', tag: '', armour: 100, speed: 1, turn: 1, size: 1, tint: [1, 1, 1], gap: 1,
+    brain: 'dogfight', fire: 1, hold: 1, fireRange: 3800, fireCone: 15 * DEG, evade: true, flareAt: 1500, flareEvery: 0.35, spoof: 0.3, score: 100,
+  },
+  // the other side's best: tougher, quicker, fires sooner and from further out, throws more flares; dark red paint
+  ace: {
+    id: 'ace', name: 'Ace', tag: 'ACE', armour: 160, speed: 1.12, turn: 1.3, size: 1.05, tint: [0.92, 0.2, 0.2], gap: 1.3,
+    brain: 'dogfight', fire: 0.6, hold: 0.6, fireRange: 4400, fireCone: 19 * DEG, evade: true, flareAt: 2000, flareEvery: 0.25, spoof: 0.45, score: 300,
+  },
+  // a bomber: big, slow and thickly armoured. It does not fight back, it just keeps coming.
+  heavy: {
+    id: 'heavy', name: 'Heavy', tag: 'HEAVY', armour: 300, speed: 0.72, turn: 0.4, size: 2.1, tint: [0.4, 0.5, 0.74], gap: 1.8,
+    brain: 'bomber', fire: 0, hold: 1, fireRange: 0, fireCone: 0, evade: false, flareAt: 1500, flareEvery: 0.5, spoof: 0.2, score: 250,
+  },
+  // small, cheap and weak, sent in swarms; no flares, no clever flying, and it has to get close to shoot
+  drone: {
+    id: 'drone', name: 'Drone', tag: 'DRONE', armour: 30, speed: 0.9, turn: 1.1, size: 0.55, tint: [1.2, 1.5, 2.2], gap: 0.5,
+    brain: 'dogfight', fire: 1.8, hold: 1.4, fireRange: 2600, fireCone: 12 * DEG, evade: false, flareAt: 0, flareEvery: 0.35, spoof: 0, score: 40,
+  },
+};
+
+// Difficulty. Normal is the game as it has always been: every number is 1 (and two missiles in the air at once).
+//   missile   multiplies how sharply enemy missiles turn
+//   fire      multiplies the wait between an enemy's missiles (bigger: they fire less often)
+//   inbound   how many enemy missiles may be after the player at once
+//   hit       multiplies the damage each hit does to the player
+//   armour    multiplies enemy armour
+export const LEVELS = {
+  easy: { id: 'easy', name: 'Easy', missile: 0.75, fire: 1.5, inbound: 1, hit: 0.65, armour: 0.6 },
+  normal: { id: 'normal', name: 'Normal', missile: 1, fire: 1, inbound: 2, hit: 1, armour: 1 },
+  hard: { id: 'hard', name: 'Hard', missile: 1.3, fire: 0.7, inbound: 3, hit: 1.5, armour: 1.2 },
+};
+
+export const HIT = 34;                 // damage one enemy missile does to the player on Normal
+export const WAVE_MAX = 7;             // free flight never sends more than this many fighters' worth
+
+const level = l => (typeof l === 'string' ? LEVELS[l] : l) ?? LEVELS.normal;
+
+// Armour a kind of enemy arrives with, and the damage the player takes from one hit, at a level.
+export function armourOf(kind, l) { return Math.round((KINDS[kind] ?? KINDS.fighter).armour * level(l).armour); }
+export function hitDamage(l) { return Math.round(HIT * level(l).hit); }
+// How many hits of a given damage it takes to bring a kind down.
+export function hitsToKill(damage, kind, l) { return Math.ceil(armourOf(kind, l) / damage); }
+
+// What free flight sends in for a wave: groups of [kind, how many], the fighters first.
+// The first two waves are fighters only, as they always were. From the third on a wave trades some of its
+// fighters for guests, a different kind each time: a swarm of drones, then an ace, then a heavy with an escort.
+export function waveMix(wave) {
+  const n = Math.min(WAVE_MAX, 2 + wave);
+  if (wave < 3) return [['fighter', n]];
+  const turn = (wave - 3) % 3, late = wave >= 6;
+  if (turn === 0) { const drones = late ? 6 : 4; return [['fighter', n - drones / 2], ['drone', drones]]; }      // two drones for a fighter
+  if (turn === 1) { const aces = late ? 2 : 1; return [['fighter', n - aces * 2], ['ace', aces]]; }               // an ace for two
+  return [['fighter', n - 3], ['heavy', 1], ['drone', 2]];                                                       // a heavy and its escort for three
+}
+export function waveSize(wave) { let n = 0; for (const g of waveMix(wave)) n += g[1]; return n; }
