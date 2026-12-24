@@ -40,7 +40,7 @@ for (const a of AIRFRAMES) {
     const mv = o.isMesh && m.moverByName[o.name];
     if (!mv || !gearOnly(mv)) return;
     const P = o.geometry.attributes.position, isTyre = mv.material === 'tyre';
-    if (mv.material === 'gear') { if (!/(Pin[RL]?|Hinge)$/.test(mv.name)) legs++; } else if (!isTyre) doors++;
+    if (mv.material === 'gear') { if (!/((Pin|Bush)[RL]?|Hinge)$/.test(mv.name)) legs++; } else if (!isTyre) doors++;
     for (let i = 0; i < P.count; i++) {
       v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld);
       under = Math.min(under, v.y); if (isTyre) tyre = Math.min(tyre, v.y);
@@ -62,9 +62,10 @@ for (const a of AIRFRAMES) {
   // the travel: a leg (its own turn and its hinge pin's together) does not move until the doors are open, a third
   // of the way; the doors are shut at 0 and wide open from a third on
   {
-    const turn = (mv, g) => { const p = poseOf(m, { gear: g }); return p[mv.name] + (mv.parent ? p[mv.parent] : 0); };
-    const riders = m.movers.filter(mv => gearOnly(mv) && mv.parent && (mv.material === 'gear' || mv.material === 'tyre')), doorsOf = m.movers.filter(mv => gearOnly(mv) && mv.parent && mv.material !== 'gear' && mv.material !== 'tyre');
+    const turn = (mv, g) => { const p = poseOf(m, { gear: g }); let sum = 0; for (let x = mv; x; x = m.moverByName[x.parent]) sum += p[x.name]; return sum; };
+    const riders = m.movers.filter(mv => gearOnly(mv) && /(Leg|Tyre)[RL]?$/.test(mv.name)), doorsOf = m.movers.filter(mv => gearOnly(mv) && mv.parent && mv.material !== 'gear' && mv.material !== 'tyre');
     check(`${t} the gear folds away with the input`, m.movers.filter(gearOnly).every(mv => poseOf(m, { gear: 0 })[mv.name] === 0) && riders.length === 6 && riders.every(mv => Math.abs(turn(mv, 1)) > 1.1));
+    check(`${t} no piece turns more than a quarter turn on its own hinge`, m.movers.filter(gearOnly).every(mv => mv.max <= Math.PI / 2));
     check(`${t} the legs wait for the doors`, riders.every(mv => Math.abs(turn(mv, 0.33)) < 0.02 && Math.abs(turn(mv, 0.66)) > 0.4));
     check(`${t} the doors are open after a third of the travel`, doorsOf.length >= 3 && doorsOf.every(mv => Math.abs(turn(mv, 0.34)) > 1.3 && Math.abs(turn(mv, 0.34) - turn(mv, 1)) < 1e-6 && Math.abs(turn(mv, 0.02)) < 0.1));
   }
@@ -87,7 +88,7 @@ for (const a of AIRFRAMES) {
         for (let i = 0; i < P.count; i++) {
           v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld);
           for (const r of rails) if (Math.abs(v.x - r.x) < 0.25 && v.y < r.y - 0.08 && v.y > r.y - STORE.drop - 0.25 && v.z > r.z - 1.2 && v.z < r.z + STORE.length) hit2 = `${o.name} at ${v.x.toFixed(2)} ${v.y.toFixed(2)} ${v.z.toFixed(2)}`;
-          if (gear === 0.02 || (gear <= 0.25 && /(Leg|Tyre|Pin)[RL]?$/.test(mv.name))) { const d = outBy(v.x, v.y, v.z); if (d > out) { out = d; outName = `${o.name} at ${v.x.toFixed(2)} ${v.y.toFixed(2)} ${v.z.toFixed(2)}`; } }
+          if (gear === 0.02 || (gear <= 0.25 && /(Leg|Tyre|Pin|Bush)[RL]?$/.test(mv.name))) { const d = outBy(v.x, v.y, v.z); if (d > out) { out = d; outName = `${o.name} at ${v.x.toFixed(2)} ${v.y.toFixed(2)} ${v.z.toFixed(2)}`; } }
           else if (bay) {
             const low = grid.low(v.x, v.z), ax = /^nose/.test(mv.name) ? v.x : Math.abs(v.x);
             if (low !== null && Math.abs(v.y - low) < 0.03 && (ax < bay.x0 - 0.05 || ax > bay.x1 + 0.05 || v.z < bay.z0 - 0.05 || v.z > bay.z1 + 0.05)) through = `${o.name} at ${v.x.toFixed(2)} ${v.y.toFixed(2)} ${v.z.toFixed(2)}`;

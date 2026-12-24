@@ -246,15 +246,17 @@ export function gearFor(id, shape) {
     const st = sign < 0 ? stand(P, sign, F.h) : F.st, T = st.top, a = sign < 0 ? [F.axis[0], -F.axis[1], -F.axis[2]] : F.axis;
     const g = K.gearLeg({ top: T, foot: st.foot, r: P.r, w: P.w, wheels: st.wheels, side: st.side, tube: st.tube, link: F.link, lamp: st.lamp, seg: S.seg ?? 22,
       brace: off3(T, a, 0.12), jack: off3(T, a, -0.12) });                    // (its two stays end ON the hinge line, so they turn with it and go nowhere)
-    // The hinge pin carries the leg and turns half as far again as the leg needs; the leg turns back on it until
-    // a third of the travel is done. The two together: the leg does not move until the doors are open (gear 0 to
-    // 1/3), then swings all the way down (1/3 to 1). The pin is a plain tube along the hinge, so its own turning
-    // is not seen.
-    const pin = K.swing([K.rod(off3(T, a, -0.15), off3(T, a, 0.15), st.tube * 0.9, 10)], T, a), pinName = `${name}Pin${tag}`;
-    mover(pinName, pin.moving, pin.hinge, { gear: -1.5 * F.turn, max: 1.5 * F.turn + 0.01 }, 'gear');
+    // The leg rides a bush that rides the hinge pin. Pin and bush each turn three quarters of the fold, and the
+    // leg turns back on them until a third of the travel is done. The three together: the leg does not move until
+    // the doors are open (gear 0 to 1/3), then swings all the way down (1/3 to 1), and no piece turns more than a
+    // quarter turn on its own hinge. Pin and bush are plain tubes along the hinge: their own turning is not seen.
+    const k = 0.75 * F.turn, pinName = `${name}Pin${tag}`, bushName = `${name}Bush${tag}`, zero = () => new THREE.Vector3(0, 0, 0);
+    const pin = K.swing([K.rod(off3(T, a, -0.15), off3(T, a, 0.15), st.tube * 0.9, 6)], T, a), bush = K.swing([K.rod(off3(T, a, -0.06), off3(T, a, 0.06), st.tube * 1.45, 6)], T, a);
+    mover(pinName, pin.moving, pin.hinge, { gear: -k, max: k + 0.01 }, 'gear');
+    mover(bushName, bush.moving, { origin: zero(), axis: bush.hinge.axis }, { gear: -k, max: k + 0.01, parent: pinName }, 'gear');
     for (const [n, geo, material] of [[`${name}Leg${tag}`, g.leg, 'gear'], [`${name}Tyre${tag}`, g.tyre, 'tyre']]) {
       const s = K.stow([geo], T, a, F.turn);
-      mover(n, s.moving, { origin: new THREE.Vector3(0, 0, 0), axis: s.hinge.axis }, { gear: 1.5 * F.turn, max: 0.5 * F.turn, parent: pinName }, material);
+      mover(n, s.moving, { origin: zero(), axis: s.hinge.axis }, { gear: 2 * k, max: k * 2 / 3, parent: bushName }, material);
     }
     out.anchors.gear.push(...g.contacts);
     // Two doors over the bay, cut to the skin, each hinged on its outer long edge. They are fully open after the
@@ -267,10 +269,10 @@ export function gearFor(id, shape) {
     for (let i = 0; i < 20 && b.x1 - b.x0 > 0.3 && !(onSkin(b.x1, b.z0) && onSkin(b.x1, b.z1) && onSkin(b.x1, zm0)); i++) b.x1 -= 0.02;
     const sk = (x, z) => skinY(x, z, st.skin);
     // A door rides a thin hinge rod that turns the same way a little further; the door turns back on it for the
-    // first 4% of the travel. Together: shut until 0.04, wide open at a third, and open from there down.
+    // first 3.5% of the travel. Together: shut until 0.035, wide open at a third, and open from there down.
     const door = (n, box, edge) => {
-      const d = K.gearDoor({ ...box, edge, skinY: sk, lift: 0.008 }), o = d.hinge.origin, ax = d.hinge.axis, len = 0.08;      // (a short knuckle just inside the skin: a long straight rod would leave a curved belly)
-      const A = d.open / (1 / 3 - 0.04), wait = Math.abs(A) * 0.04, at = k => [o.x + ax.x * k, o.y + 0.03, o.z + ax.z * k];
+      const d = K.gearDoor({ ...box, edge, skinY: sk, lift: 0.008, open: 79 * DEG }), o = d.hinge.origin, ax = d.hinge.axis, len = 0.08;      // (a short knuckle just inside the skin: a long straight rod would leave a curved belly)
+      const A = d.open / (1 / 3 - 0.035), wait = Math.abs(A) * 0.035, at = k => [o.x + ax.x * k, o.y + 0.03, o.z + ax.z * k];
       const rod = K.swing([K.rod(at(-len), at(len), 0.011, 3)], [o.x, o.y, o.z], [ax.x, ax.y, ax.z]);
       mover(`${n}Hinge`, rod.moving, rod.hinge, { gear: A, max: Math.abs(d.open) + wait }, 'gear');
       mover(n, d.moving, { origin: new THREE.Vector3(0, 0, 0), axis: ax }, { gear: -A, max: wait, parent: `${n}Hinge` }, null);

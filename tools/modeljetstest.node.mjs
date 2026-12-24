@@ -59,12 +59,15 @@ for (const id of ['vg31', 'bw52', 'tb12', 'dl9', 'st44']) {
     ok(s.open < (id === 'vg31' && v.name.startsWith('wing') ? 1e-2 : 1e-4), `${t} ${v.name} is a closed piece (${s.open.toExponential(1)})`);
     ok(s.vol > 0, `${t} ${v.name} faces outward (volume ${s.vol.toFixed(4)})`);
     const biggest = Math.max(...Object.values(v.by).flat().map(Math.abs));        // (a one-way drive is a pair)
-    // (a leg, a tyre or a door rides a pin or a hinge rod that turns too, so that it can wait: what counts is the
-    // two together at gear 1; tools/geartest.node.mjs checks the waiting)
+    // (a leg, a tyre or a door rides a pin or a hinge rod that turns too, so that it can wait: what counts is all
+    // of them together at gear 1; tools/geartest.node.mjs checks the waiting)
     if (gearOnly(v)) {
-      const turn = x => Math.max(-x.max, Math.min(x.max, x.by.gear)), up = m.moverByName[v.parent], all = Math.abs(turn(v) + (up ? turn(up) : 0));
-      if (up) ok(all >= 60 * DEG && all <= 110 * DEG, `${t} ${v.name} swings right out of the way (${(all / DEG).toFixed(0)} degrees)`);
-      else ok(biggest >= 60 * DEG && m.movers.some(x => x.parent === v.name), `${t} ${v.name} carries a leg or a door`);
+      const turn = x => Math.max(-x.max, Math.min(x.max, x.by.gear)), carries = m.movers.some(x => x.parent === v.name);
+      let all = 0;
+      for (let x = v; x; x = m.moverByName[x.parent]) all += turn(x);
+      all = Math.abs(all);
+      if (carries) ok(biggest >= 60 * DEG && v.max <= 90 * DEG, `${t} ${v.name} carries a leg or a door`);
+      else ok(all >= 60 * DEG && all <= 110 * DEG && v.max <= 90 * DEG, `${t} ${v.name} swings right out of the way (${(all / DEG).toFixed(0)} degrees)`);
     }
     else ok(biggest >= 5 * DEG && v.max <= 60 * DEG, `${t} ${v.name} moves a believable amount (${(biggest / DEG).toFixed(0)} of ${(v.max / DEG).toFixed(0)} degrees)`);
   }
