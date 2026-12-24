@@ -70,6 +70,7 @@ let r = await measure('cruise', 1500);
 check('engine is heard at cruise', r.m.engine[0] > -60);
 r = await measure('boost held', 2200, () => { window.__hold = setInterval(() => { window.__game.flight.boost = 1; window.__game.flight.speed = 480; }, 16); });
 check('afterburner lights', has(r, 'play:burner'));
+check('...with a thump as the fuel catches, and a boom as it goes through Mach 1', has(r, 'play:burnerLight') && has(r, 'play:sonicBoom'));
 await page.evaluate(() => clearInterval(window.__hold));
 r = await measure('cockpit view', 800, () => { window.__game.rig.mode = 'cockpit'; });
 await page.evaluate(() => { window.__game.rig.mode = 'chase'; });

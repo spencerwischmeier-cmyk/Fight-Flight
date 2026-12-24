@@ -43,6 +43,9 @@ export class Sound {
     this.gun = { next: 0, voice: null };
     this.ear = { x: 0, y: 0, z: 0, rx: 1, ry: 0, rz: 0 };
     this.sixT = 0; this.cloudT = 0; this.prevBoost = 0; this.wasHighG = false; this.boomAt = -1; this.engineAt = 0;
+    // the engine's voice (setEngine gives each aircraft its own; these are the first jet's)
+    this.voice = { engines: 2, pitch: 1, body: 1, rough: 1, beat: 1.497, whine: 1 };
+    this.gPrev = 1; this.breathAt = 0; this.prevBrake = 0;
     this.trace = null;                 // tests set this to an array to see what was played
     document.addEventListener('visibilitychange', () => this._visible());
   }
@@ -134,23 +137,44 @@ export class Sound {
     src.connect(E.buffetF); E.buffetF.connect(chop); chop.connect(E.buffet); E.buffet.connect(out);
   }
 
+  // The engine's voice: every aircraft has its own. `a` is what the hangar publishes about the aircraft being flown
+  // (game.progress.airframe: `engines` 1 or 2, and `fly` with its thrust and mass). A light aircraft with one small
+  // engine sings high and thin; a heavy one with two big engines sits lower, with more roar under it and a harder
+  // rasp in afterburner, and its two engines never quite agree, so their whines beat against each other. How fast
+  // it spools is the flight model's own (flight.spool), so what is heard is exactly what pushes.
+  // Anything missing gives the first jet's voice.
+  setEngine(a) {
+    const fly = a?.fly ?? {}, ok = (v, d) => (typeof v === 'number' && v > 0.3 && v < 3 ? v : d);
+    const n = a?.engines === 1 ? 1 : 2, mass = ok(fly.mass, 1), thrust = ok(fly.thrust, 1), V = this.voice;
+    V.engines = n;
+    V.pitch = clamp(Math.pow(mass, -0.85) * (n === 1 ? 1.12 : 1), 0.7, 1.45);
+    V.body = clamp(1 + 0.6 * (mass - 1) + (n === 1 ? -0.14 : 0), 0.6, 1.4);
+    V.rough = clamp(1 + 0.6 * (thrust - 1) + 0.4 * (mass - 1), 0.6, 1.6);
+    V.beat = n === 1 ? 2 : 1.497 + 0.02 * (mass - 1);
+    V.whine = n === 1 ? 1.3 : 1;
+    this.engineAt = 0;                                            // (heard at the next look, not a twentieth of a second later)
+  }
+
   _engineUpdate(s) {
-    const E = this.eng, t = this.ctx.currentTime, f = s.flight;
+    const E = this.eng, t = this.ctx.currentTime, f = s.flight, V = this.voice;
     const set = (p, v, k = 0.09) => p.setTargetAtTime(v, t, k);
     const boost = f.boost, v = clamp(f.speed / 520, 0, 1.05), brake = s.input?.brake ?? 0;
-    const rpm = clamp(0.5 + 0.5 * boost - 0.22 * brake, 0.2, 1);
+    const spool = f.spool ?? boost, buffet = s.dead ? 0 : f.buffet ?? (f.stalled ? 1 : f.highG > 0.5 ? 0.64 : 0);
+    const rpm = clamp(0.5 + 0.5 * spool - 0.22 * brake, 0.2, 1);  // the engine winds up and down as the flight model's does
     const on = s.dead ? 0 : s.started ? 1 : 0.45;                 // quieter behind the title
     const inside = s.view === 'cockpit', nose = s.view === 'nose';
-    set(E.roarF.frequency, 260 + 520 * rpm + 420 * boost);
-    set(E.roar.gain, on * (1.0 + 1.5 * rpm) * (inside ? 0.85 : nose ? 0.6 : 1));
+    set(E.roarF.frequency, (260 + 520 * rpm + 420 * boost) * Math.sqrt(V.pitch));
+    set(E.roar.gain, on * (1.0 + 1.5 * rpm) * V.body * (inside ? 0.85 : nose ? 0.6 : 1));
+    // the air: a hiss that rises with speed, and tears when the airframe is being wrung
     set(E.rushF.frequency, 800 + 2200 * v);
-    set(E.rush.gain, (s.started ? 1 : 0.45) * (0.1 + 1.25 * v * v) * (nose ? 1.3 : 1) * (s.dead ? 0.5 : 1));
-    set(E.burnF.frequency, 360 + 300 * boost);
-    set(E.burn.gain, on * boost * boost * 0.5);
-    const w = 1700 + 2300 * rpm;
-    set(E.o1.frequency, w); set(E.o2.frequency, w * 1.497);
-    set(E.whine.gain, on * (inside ? 0.075 : 0.03) * (0.55 + 0.45 * rpm));
-    set(E.buffet.gain, s.dead ? 0 : f.stalled ? 5 : f.highG > 0.5 ? 3.2 : 0, 0.12);
+    // (the air brake out in the airflow roars too, the more the faster)
+    set(E.rush.gain, (s.started ? 1 : 0.45) * (0.1 + 1.25 * v * v + 0.45 * buffet + 0.35 * (f.low ?? 0) + 0.5 * (f.brake ?? 0) * v) * (nose ? 1.3 : 1) * (s.dead ? 0.5 : 1));
+    set(E.burnF.frequency, (360 + 300 * boost) * V.pitch);
+    set(E.burn.gain, on * boost * spool * 0.5 * V.rough);
+    const w = (1700 + 2300 * rpm) * V.pitch;
+    set(E.o1.frequency, w); set(E.o2.frequency, w * V.beat);
+    set(E.whine.gain, on * (inside ? 0.075 : 0.03) * (0.55 + 0.45 * rpm) * V.whine);
+    set(E.buffet.gain, 5 * buffet, 0.12);
     set(this.cabin.frequency, inside ? 1700 : 19000, 0.12);
   }
 
@@ -592,9 +616,29 @@ export class Sound {
     this._channel(this.radio); this._channel(this.cockpit);
     if (!s.started) return;
 
-    // the afterburner lighting
-    if (f.boost > 0.5 && this.prevBoost <= 0.5 && !dead && (this.cool.burner ?? 0) <= this.clock) { this.cool.burner = this.clock + 2; this.play('burner', { gain: 0.9 }); }
+    // the afterburner lighting: a thump as the fuel catches, under the rush of it
+    if (f.boost > 0.5 && this.prevBoost <= 0.5 && !dead && (this.cool.burner ?? 0) <= this.clock) {
+      this.cool.burner = this.clock + 2;
+      this.play('burner', { gain: 0.9 });
+      this.play('burnerLight', { gain: 0.9 * this.voice.rough, rate: 0.9 + 0.1 * this.voice.pitch });
+    }
     this.prevBoost = f.boost;
+    // through Mach 1: the boom (main.js jolts the camera and the controller on the same frame)
+    if (f.sonic > 0 && !dead && (this.cool.sonic ?? 0) <= this.clock) { this.cool.sonic = this.clock + 4; this.play('sonicBoom', { gain: 1 }); }
+    // the airframe creaks as the G comes on, and again if the pull is held; the pilot breathes hard under a long one
+    const G = f.g ?? 1;
+    if (!dead && G > 5.2 && (this.gPrev <= 5.2 || G > 7) && (this.cool.creak ?? 0) <= this.clock) {
+      this.cool.creak = this.clock + 2.6 + Math.random() * 1.5;
+      this.play('creak', { gain: clamp(0.5 + (G - 5) * 0.14, 0.5, 1.1), vary: 0.12 });
+    }
+    this.gPrev = G;
+    if (!dead && (f.strain ?? 0) > 0.22 && this.clock >= this.breathAt) { this.breathAt = this.clock + 2.3; this.play('breath', { gain: clamp(0.5 + f.strain * 0.6, 0.5, 1.1) }); }
+    // (two effects asked for and not recorded yet: each plays by itself once it is in src/sounds.js. `brakeOut`,
+    // the air brake opening into the airflow; `rattle`, the cockpit's fittings rattling low over the sea at speed)
+    const brake = f.brake ?? 0;
+    if (SFX.brakeOut && brake > 0.5 && this.prevBrake <= 0.5 && f.speed > 150 && !dead) this.play('brakeOut', { gain: clamp(f.speed / 400, 0.4, 1) });
+    this.prevBrake = brake;
+    if (SFX.rattle && !dead && (f.low ?? 0) > 0.6 && (this.cool.rattle ?? 0) <= this.clock) { this.cool.rattle = this.clock + 1.4; this.play('rattle', { gain: 0.5 + 0.5 * f.low }); }
 
     // the gun: a burst that repeats for as long as rounds are going out
     const firing = !dead && cb.gunT != null && cb.now - cb.gunT < 0.09;

@@ -176,6 +176,11 @@ for (const [w, h] of [[844, 390], [390, 844]]) {
   const several = await page.evaluate(() => { const G = window.__game; return (G.arsenal?.weapons ?? []).filter(w => G.progress?.owns?.('weapon', w.id ?? w) !== false).length > 1; });
   check(`${at} free flight: the button above Brake swaps missile and special weapon, Swap changes the one carried`, f1.started && f1.mode === 'free' && f2.weapon === 'special' && f4.weapon !== 'special' && (!several || f3.special !== f2.special), JSON.stringify({ f2: f2.weapon, carried: [f2.special, f3.special], f4: f4.weapon }));
   await fits(`${at} free flight`, '.pads, .tools', 9);
+  // ---- the flight display: Mach and G under the speed and the height, the pitch ladder drawn, the picture clear
+  // (no controller that can rumble is plugged in here, so that switch stays out of the settings)
+  const fd = await page.evaluate(() => { const G = window.__game, m = document.getElementById('mach'), g = document.getElementById('gee'); return { mach: m?.textContent, gee: g?.textContent, mw: Math.round(m?.getBoundingClientRect().width ?? 0), view: G.rig.mode, rungs: G.hud.rungs, strain: G.post.final.u.uStrain?.value, rumbleHidden: document.getElementById('row-rumble')?.hidden, can: G.haptics?.can }; });
+  check(`${at} the flight display: Mach and G are shown, the pitch ladder is drawn, nothing darkens the picture flying level`,
+    /^M \d\.\d\d$/.test(fd.mach) && /^G -?\d+\.\d$/.test(fd.gee) && fd.mw > 20 && (fd.view === 'orbit' ? fd.rungs === 0 : fd.rungs >= 1) && fd.strain === 0 && fd.rumbleHidden === true && fd.can === false, JSON.stringify(fd));
   await tap('#btn-menu'); await frames(2);
   const lv0 = (await st()).level;
   await tap('#row-level [data-level="hard"]'); const l1 = await st();
@@ -194,8 +199,10 @@ await shot('help-pad-667x375');
 await tap('#help-back');
 await tap('#campaign'); await tap('#mission-rows button[data-mission]:not([disabled])'); await tap('#br-launch'); await frames(6);
 await tap('#btn-menu'); await frames(2);
+// (the rumble row is left as it is, hidden: it shows only with a controller that can rumble, and with it AND the sky
+// row AND the shake row up, the sheet is a row too tall for this phone and scrolls)
 await page.evaluate(() => { for (const id of ['fullscreen', 'install2', 'row-sky']) document.getElementById(id).hidden = false; });
-await fits('667x375 pause menu with every button and the sky row showing', '#menu', 23);
+await fits('667x375 pause menu with every button and the sky row showing', '#menu', 26);
 await shot('pause-667x375');
 await tap('#quit'); await frames(4);
 check('667x375: back on the title', (await st()).title && !(await st()).started);

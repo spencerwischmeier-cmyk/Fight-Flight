@@ -2,7 +2,7 @@
 // screens, the glare shield over it, head-up display glass, the seat, and the canopy's frame.
 // An original layout, built from simple shapes. It only shows in the cockpit view.
 import * as THREE from 'three';
-import { topY, canopyAt, canopyPoint, WELL, wellHalf, CANOPY_Z } from './jet-shape.js';
+import { topY, canopyAt, canopyPoint, WELL, wellHalf, CANOPY_Z, EYE } from './jet-shape.js';
 
 const DEG = Math.PI / 180;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -56,6 +56,10 @@ const hoodY = (x, z) => {
 // where things sit on the panel: [x0, x1, y0, y1]
 const LEFT = [-0.335, -0.155, 0.33, 0.51], MID = [-0.085, 0.085, 0.355, 0.545], RIGHT = [0.155, 0.335, 0.33, 0.51];
 const HUD = { x: 0.12, y0: 0.715, y1: 0.935, z0: -6.1, z1: -6.04 };
+
+// The head-up glass's four corners (bottom left, bottom right, top right, top left) in the aircraft's own
+// coordinates: the flat display (src/hud.js) draws the flight display on this plate when seen from the seat.
+export const PANE = [[-HUD.x, HUD.y0, HUD.z0], [HUD.x, HUD.y0, HUD.z0], [HUD.x, HUD.y1, HUD.z1], [-HUD.x, HUD.y1, HUD.z1]].map(c => new THREE.Vector3(...c));
 
 function buildShapes() {
   const { z0, z1, floor } = WELL, N = 8;
@@ -274,6 +278,14 @@ export class Cockpit {
     });
     add(canopy, this.glass, false).renderOrder = 8;
     this.tick = 0;
+    this.pane = PANE;           // where the head-up glass is, for the flat display (with group.position, when carried to another eye)
+  }
+
+  // Another aircraft on screen: its pilot's eye is somewhere else along the fuselage. The frame, the panel and the
+  // seat are still the first jet's, so the whole cockpit is carried to sit round the new eye just as it sat round
+  // the first jet's. (`eye` is game.jet.eye, in the aircraft's own coordinates; nothing, or the first jet's, puts it back.)
+  setEye(eye) {
+    if (eye) this.group.position.copy(eye).sub(EYE); else this.group.position.set(0, 0, 0);
   }
 
   // Called every frame: the floodlight is only lit in the cockpit view (it stays in the scene either way,

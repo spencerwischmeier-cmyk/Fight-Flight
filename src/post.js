@@ -13,7 +13,7 @@ export class Post {
     this.final = new Pass(FINAL_FRAG, {
       uHdr: { value: null }, uBloom: { value: null }, uProbe: { value: opts.probe ?? null }, uNoise: { value: opts.noise ?? null },
       uExposure: { value: opts.exposure ?? 0.5 }, uTime: { value: 0 }, uTone: { value: opts.tone ?? 0 },
-      uBloomStrength: { value: opts.bloom ?? 0.075 }, uGrain: { value: opts.grain ?? 0.028 },
+      uBloomStrength: { value: opts.bloom ?? 0.075 }, uGrain: { value: opts.grain ?? 0.028 }, uStrain: { value: 0 },
       uRes: { value: new THREE.Vector2() },
     });
     this.downRT = []; this.upRT = [];

@@ -407,7 +407,7 @@ precision highp float;
 in vec2 vUv;
 out vec4 fragColor;
 uniform sampler2D uHdr, uBloom, uProbe, uNoise;
-uniform float uExposure, uTime, uTone, uBloomStrength, uGrain;
+uniform float uExposure, uTime, uTone, uBloomStrength, uGrain, uStrain;
 uniform vec2 uRes;
 
 vec3 agxContrast(vec3 x) {
@@ -486,6 +486,8 @@ void main() {
   // corners fall off a little, like a real lens
   vec2 q = (vUv - 0.5) * vec2(uRes.x / uRes.y, 1.0) / max(uRes.x / uRes.y, 1.0);
   c *= mix(1.0, 0.62, smoothstep(0.25, 0.78, length(q)));
+  // the pilot under a long hard pull (uStrain, 0 to 1): the colour drains and the edges of the picture close in
+  if (uStrain > 0.003) { vec2 t = (vUv - 0.5) * vec2(2.0, 1.64); c = mix(c, vec3(dot(c, LUMA)), uStrain * 0.8) * (1.0 - 0.94 * uStrain * smoothstep(0.42, 1.12, length(t))); }
   c = uTone > 0.5 ? aces(c * uExposure) : tonemap(c * uExposure);
   c = toDisplay(c);
   // fine film grain, strongest in the mid tones

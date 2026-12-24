@@ -66,12 +66,32 @@ gets it for nothing if the screen follows a few rules. main.js owns the one `Pad
   of sight, and a hollow diamond on the radar. Send the news again without `at` to take them away.
 - Enemies out of sight: the chosen target always has its arrow; on a mission the nearest five others (jets,
   ships, ground sites) get a small one. `hud.arrows` is how many the last frame drew.
-- Radar marks: dot fighter, diamond ace, square heavy, speck drone, long bar ship (`e.ship`), cross ground site
-  (`e.site`), triangle base, hollow diamond mission marker. Anything beyond its 9 km sits faint on the rim.
+- Radar marks: dot fighter, diamond ace, square heavy, speck drone, long bar ship (`e.ship`), triangle base, hollow
+  diamond mission marker. Ground sites (`e.site`, looked at before `e.ship`, which a site also has) by kind: cross
+  `gun` (and any kind not listed), arrowhead `missile`, ring with a dot `radar`, hollow square `fuel`. Anything
+  beyond its 9 km sits faint on the rim.
+- A ground site more than 9 km off gets no box and no arrow unless it is the chosen target.
+- The base marker shows in free flight, and on a mission only while `game.missions.goal.base` is set.
+- The flight display (round 4, `docs/FEEL.md`): a pitch ladder and a flight-path marker on the canvas (`hud.view`
+  is the camera's view, `hud.ladder = false` turns them off, `hud.rungs` and `hud.fpm` say what was drawn), and
+  Mach and G as words under the speed and the height (`#mach`, `#gee`).
 - A hit flashes the screen's edge and shakes the camera; a graze (the third detail of the `'hit'` news is
   `true`) gets a smaller flash and shake.
 - `tools/hudtest.node.mjs` draws the display in plain Node; the still-frame hook takes `marks: [[x, y, z]]` and
-  `ships: [index, ...]` for pictures (`tools/shot.mjs`).
+  `ships: [index, ...]` for pictures (`tools/shot.mjs`), and for the flight display `aoa` (degrees the flight
+  path sits below the nose), `g`, `strain` (0 to 1: the picture under a long pull) and `buffet`.
+
+## Settings added in round 4
+
+- "Shake and darkening" (`#row-comfort`, buttons `data-comfort="full"`, `"less"`, `"off"`): how much of the camera's
+  buffet, knocks and head movement and of the darkening under G to show. Kept on the device as `comfort`.
+  `docs/FEEL.md` says exactly what Off leaves.
+- The sheet has room for five rows a column on a phone 375 px high. With the rumble row, the sky row and this one
+  all showing (a controller that can rumble, in free flight) the right-hand column has six and the sheet scrolls.
+
+- "Controller rumble" (`#row-rumble`, buttons `data-rumble="1"` and `"0"`): in the pause menu and the title
+  screen's Settings sheet, shown only while a controller that can rumble is connected (`game.haptics.can`). Kept
+  on the device as `rumble`. `src/haptics.js` and `docs/FEEL.md` say what is felt.
 
 ## While a menu is up
 

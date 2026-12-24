@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Atmosphere } from './atmosphere.js';
 import { World } from './world.js';
 import { Post } from './post.js';
-import { Flight, CameraRig, CAMERA_MODES } from './flight.js';
+import { Flight, CameraRig, CAMERA_MODES, sizeScale, FIRST_SIZE } from './flight.js';
 import { Controls } from './controls.js';
 import { Jet } from './jet.js';
 import { Combat, MSL, EMSL, PLAYER_TARGET } from './combat.js';
@@ -11,6 +11,7 @@ import { Hud } from './hud.js';
 import { Sound } from './audio.js';
 import { Shell } from './shell.js';
 import { PadNav } from './padnav.js';
+import { Haptics } from './haptics.js';
 import { SFX, VOICE, MUSIC } from './sounds.js';
 import { game, emit, on } from './game.js';
 import { install as scenery } from './scenery.js';
@@ -35,10 +36,11 @@ const store = {
 const sound = new Sound({ store });
 for (const type of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(type, () => sound.unlock(), { capture: true, passive: true });
 const shell = new Shell({ onChange: () => appButtons() });
+const haptics = new Haptics({ store });        // controller rumble, where the browser offers it (src/haptics.js)
 
 const ui = {
   status: $('status'), start: $('start'), fly: $('fly'), menu: $('menu'), radio: $('radio'),
-  spd: $('spd'), alt: $('alt'), hdg: $('hdg'), fps: $('fps'), stat: $('stat'), toast: $('toast'), flash: $('flash'), missile: $('missile'),
+  spd: $('spd'), alt: $('alt'), hdg: $('hdg'), mach: $('mach'), gee: $('gee'), fps: $('fps'), stat: $('stat'), toast: $('toast'), flash: $('flash'), missile: $('missile'),
   msl: $('s-msl'), flr: $('s-flr'), dmg: $('s-dmg'), kills: $('s-kills'), rails: [$('rail0'), $('rail1')],
   help: $('help'), perf: $('perf'),
 };
@@ -124,6 +126,10 @@ function setSize(w, h) {
 }
 
 function draw() {
+  // a long hard pull tells on the pilot: the edges of the picture darken and the colour drains (the last pass does
+  // it, with one number; nothing extra is drawn). Clear on the title screen and for a jet that has been shot down.
+  const strain = post.final.u.uStrain;
+  if (strain) strain.value = (started || STILL) && !combat.player.dead ? flight.strain * rig.feel : 0;      // (less of it, or none, by the "Shake and darkening" setting)
   world.render(camera, simTime, frameNo);
   combat.prepare(camera);
   jet.render(renderer, camera, world, rig.mode !== 'nose' && !combat.player.dead, rig.mode === 'cockpit');
@@ -158,6 +164,9 @@ function readouts() {
   put(ui.spd, Math.round(flight.speed * 1.944));
   put(ui.alt, (Math.round(flight.pos.y * 3.281 / 10) * 10).toLocaleString('en-US'));
   put(ui.hdg, String(Math.round(((-flight.heading / DEG) % 360 + 360) % 360)).padStart(3, '0'));
+  // Mach under the speed and G under the height: small, and amber while the pull is hard enough to tell on the pilot
+  if (ui.mach) put(ui.mach, 'M ' + flight.mach.toFixed(2));
+  if (ui.gee) { put(ui.gee, 'G ' + (Math.abs(flight.g) < 0.05 ? 0 : flight.g).toFixed(1)); ui.gee.classList.toggle('hard', flight.g > 6.5); }
   put(ui.msl, P.ammo); put(ui.flr, P.flares); put(ui.dmg, P.damage + '%'); put(ui.kills, P.kills);
   ui.stat.classList.toggle('hurt', P.damage >= 60);
   let ready = 0;
@@ -191,6 +200,45 @@ function tally(t0, t1, t2, t3, t4) {
   c.n = 0; c.sim = c.draw = c.hud = c.all = c.worst = 0;
 }
 
+// What the flying does to the pilot beyond the picture: a jolt through Mach 1, a kick as the afterburner lights,
+// and the controller's rumble (afterburner, gun, buffet, skimming the sea).
+const felt = { flight: null, firing: false, dead: false };
+let wasBurning = false, firstSize = null;
+function feel(dt) {
+  if (flight.sonic > 0) { rig.knock(0.02); haptics.pulse(1, 0.7, 260); }
+  const burning = flight.boost > 0.5;
+  if (burning && !wasBurning) { rig.knock(0.007); haptics.pulse(0.55, 0.4, 200); }
+  wasBurning = burning;
+  felt.flight = flight; felt.dead = combat.player.dead;
+  felt.firing = combat.gunT != null && combat.now - combat.gunT < 0.09;
+  if (felt.firing) rig.knock(0.002);            // the gun hammers the airframe while it fires
+  haptics.update(dt, felt);
+}
+// The smaller knocks of a fight, through the camera and the controller: a missile leaving the rail, flares going,
+// the belly kissing the sea, and anything blowing up close by (the nearer and the bigger, the harder).
+function knock(name, a, b) {
+  if (name === 'launch') { if (a?.mine) { rig.knock(0.005); haptics.pulse(0.35, 0.5, 120); } }
+  else if (name === 'flare') haptics.pulse(0.15, 0.4, 80);
+  else if (name === 'skim') { rig.knock(0.02); haptics.pulse(0.8, 0.6, 200); }
+  else if (name === 'explode' && a) {
+    const d = Math.hypot(a.x - flight.pos.x, a.y - flight.pos.y, a.z - flight.pos.z);
+    if (d < 700) { const k = (1 - d / 700) * (1 - d / 700) * Math.min(1.5, b ?? 1); rig.knock(0.024 * k); haptics.pulse(0.9 * k, 0.6 * k, 220); }
+  }
+}
+// The aircraft on screen changed (or the pilot's record did): seat the pilot's eye where this one's cockpit is,
+// and give the engine this aircraft's voice.
+function fitAircraft() {
+  const eye = jet.eye ?? null;
+  rig.eye = eye;
+  jet.cockpit?.setEye?.(eye);
+  hud.pane = jet.cockpit?.pane ?? null; hud.paneAt = jet.cockpit?.group?.position ?? null;      // the head-up glass the flight display is drawn on
+  // the chase camera sits back by the aircraft's size (the first jet's own size is measured when it is the one on screen)
+  const size = jet.model?.size ?? null;
+  if (size && size.span > 1 && size.length > 1 && (jet.airframe ?? jet.airframeId) === 'sf26') firstSize = { span: size.span, length: size.length };
+  rig.size = sizeScale(size, firstSize ?? FIRST_SIZE);
+  sound.setEngine(game.progress?.airframe ?? null);
+}
+
 // Low over land, or flying at a hillside: looked for ten times a second, a few seconds along the way the jet is going.
 function lowOverLand() {
   const ground = game.scenery?.heightAt;
@@ -212,6 +260,8 @@ function baseMark() {
   basePos.x = x; basePos.z = z; basePos.y = b.pos?.y ?? b.y ?? b.height ?? game.scenery.heightAt?.(x, z) ?? 0;
   return basePos;
 }
+// The base is marked in free flight, and on a mission only when the mission's goal is the base itself.
+const showBase = () => mode === 'free' || !!game.missions?.goal?.base;
 // A small picture of each island's shape, for the radar (made once: the land does not change).
 function landMaps() {
   const S = game.scenery;
@@ -255,7 +305,8 @@ function tick(now) {
     }
     jet.update(dt, flight);
     if (started) { combat.update(dt, input, simTime); emit('tick', dt, input, simTime); }
-    if (flight.stalled) rig.hit(0.006); else if (flight.highG > 0.5) rig.hit(0.0035);      // buffet
+    // (buffet near the stall and in a hard turn is the camera's own business now: it reads flight.buffet)
+    if (started && !down) feel(dt);
     if (rig.mode === 'cockpit') jet.cockpit.update(flight, combat);                          // the panel's screens
     heard.flight = flight; heard.combat = combat; heard.view = rig.mode; heard.started = started; heard.input = started ? input : idle;
     sound.update(dt, heard);
@@ -274,6 +325,7 @@ function tick(now) {
     emit('camera', camera, dt, rig);          // the camera is placed for this frame: a part may still move it before the picture is drawn
     draw();
     if (PERF) t2 = performance.now();
+    hud.view = rig.mode;
     if (started && hudOn) { hud.draw(combat, camera, flight, simTime, rig.mode === 'cockpit'); emit('hud', hud, camera, simTime); } else hud.clear();
     if (PERF) t3 = performance.now();
   }
@@ -287,7 +339,7 @@ function tick(now) {
       const low = lowOverLand();
       if (low) sound.say('bTerrain', { pri: 7, every: 4, ttl: 1 });
       hud.terrain = low;
-      hud.base = baseMark();
+      hud.base = showBase() ? baseMark() : null;
     }
   }
   if (PERF) tally(t0, t1, t2, t3, performance.now());
@@ -335,6 +387,7 @@ function setPaused(v) {
   ui.menu.hidden = !v;
   sound.setPaused(v);
   if (v) appButtons();
+  if (v) haptics.stop();
   if (v) $('row-enemies').hidden = mode !== 'free';      // (a mission's enemies are its own business: the switch would do nothing)
   if (v) skyRow();
   if (v) { nav.forget(ui.menu); $('resume').focus({ preventScroll: true }); }      // the ring starts on Resume every time
@@ -350,6 +403,7 @@ function begin(opts = {}) {
   mode = opts.mode ?? 'free';
   if (mode === 'free') { hud.goal = false; hud.marks = null; }      // (a mission says what its objective is, sometimes just before it begins)
   hud.terrain = false; ui.help.hidden = true;
+  wasBurning = false; fitAircraft();
   combat.reset();
   combat.enabled = mode === 'free' && enemiesOn;
   ui.start.hidden = true;
@@ -369,6 +423,7 @@ function end() {
   started = false; paused = false; mode = 'free';
   ui.menu.hidden = true; ui.help.hidden = true;
   hud.goal = false; hud.terrain = false; hud.marks = null;
+  haptics.stop();
   combat.reset();
   flight.pos.y = Math.max(flight.pos.y, 2400);
   flight.levelOut();
@@ -408,11 +463,23 @@ function setEnemies(v) {
 function setMusic(v) { sound.setMusic(v); pressed('music', x => +x === v); }
 function setEffects(v) { sound.setEffects(v); pressed('effects', x => (x === '1') === v); }
 function setVoices(v) { sound.setVoices(v); pressed('voices', x => (x === '1') === v); }
+// "Shake and darkening": how much of the buffet, rattle, knocks, head movement and darkening under G to show.
+// Off leaves the picture as steady as it was before any of them existed.
+const COMFORT = { full: 1, less: 0.5, off: 0 };
+function setComfort(v) {
+  if (!(v in COMFORT)) v = 'full';
+  rig.feel = COMFORT[v]; store.set('comfort', v);
+  pressed('comfort', x => x === v);
+  pauseDraws = 2;                              // (changed from the pause menu: the darkening behind it follows)
+}
+function setRumble(v) { haptics.set(v); pressed('rumble', x => (x === '1') === v); if (v) haptics.pulse(0.5, 0.5, 180); }      // (a short buzz says it is on)
 
 // The Install and Full screen buttons show only where they can do something.
 function appButtons() {
   const way = shell.installWay;
   $('install').hidden = !way; $('install2').hidden = !way;
+  const rumble = $('row-rumble');
+  if (rumble) rumble.hidden = !haptics.can;            // only with a controller that can rumble plugged in
   const fs = $('fullscreen');
   fs.hidden = !shell.canFullscreen;
   fs.textContent = shell.fullscreenElement ? 'Leave full screen' : 'Full screen';
@@ -443,8 +510,10 @@ async function boot() {
     if (name === 'hit' && hitDue) {
       hitDue = false;
       rig.hit(c === true ? 0.012 : 0.03);
+      if (c === true) haptics.pulse(0.3, 0.5, 90); else haptics.pulse(1, 1, 320);
       ui.flash.classList.remove('show'); ui.flash.classList.toggle('graze', c === true); void ui.flash.offsetWidth; ui.flash.classList.add('show');
     }
+    else if (started && !combat.player.dead) knock(name, a, b);
     sound.event(name, a, b, c); emit(name, a, b, c);
   };
   sound.onSubtitle = (who, name, words) => {          // the radio's words, on screen while they are spoken
@@ -490,6 +559,8 @@ async function boot() {
   for (const b of document.querySelectorAll('[data-music]')) b.addEventListener('click', () => setMusic(+b.dataset.music));
   for (const b of document.querySelectorAll('[data-effects]')) b.addEventListener('click', () => setEffects(b.dataset.effects === '1'));
   for (const b of document.querySelectorAll('[data-voices]')) b.addEventListener('click', () => setVoices(b.dataset.voices === '1'));
+  for (const b of document.querySelectorAll('[data-rumble]')) b.addEventListener('click', () => setRumble(b.dataset.rumble === '1'));
+  for (const b of document.querySelectorAll('[data-comfort]')) b.addEventListener('click', () => setComfort(b.dataset.comfort));
   ui.menu.addEventListener('click', e => { if (e.target.closest('button')) sound.click(); });
   $('fullscreen').addEventListener('click', () => shell.toggleFullscreen());
   const steps = () => { $('howto').hidden = false; };
@@ -523,9 +594,11 @@ async function boot() {
   setInvert(store.get('invert', '0') === '1');
   setEnemies(params.get('enemies') !== '0' && store.get('enemies', '1') === '1');
   setMusic(sound.level.music); setEffects(sound.level.effects); setVoices(sound.level.voices);
+  pressed('rumble', x => (x === '1') === haptics.on);
+  setComfort(store.get('comfort', 'full'));
 
   // the rest of the game: each part is handed the shared objects and sets itself up (see game.js)
-  Object.assign(game, { renderer, camera, canvas, atmo, world, post, flight, rig, controls, jet, combat, hud, sound, shell, nav, store, params, ui, toast, begin, end, setPaused });
+  Object.assign(game, { renderer, camera, canvas, atmo, world, post, flight, rig, controls, jet, combat, hud, sound, shell, nav, haptics, store, params, ui, toast, begin, end, setPaused });
   Object.defineProperties(game, { started: { get: () => started }, paused: { get: () => paused }, mode: { get: () => mode }, time: { get: () => simTime } });
   ui.status.textContent = 'Arming…';
   // the display points at what a mission is asking for, and its radar shows the land
@@ -533,6 +606,9 @@ async function boot() {
   on('mission:objective', o => { hud.goal = !!(o && o.text); hud.marks = o && Array.isArray(o.at) && o.at.length ? o.at : null; });
   on('mission:end', () => { hud.goal = false; hud.marks = null; });
   on('scenery:ready', () => { hud.land = landMaps(); });
+  // another aircraft on screen, or another one chosen: the pilot's eye and the engine's voice follow
+  on('airframe', fitAircraft);
+  on('progress:change', fitAircraft);
   if (PERF) { ui.perf.hidden = false; Object.defineProperty(game, 'perf', { get: () => cost.shown }); }
   const mine = new Set(Object.keys(controls.on));
   for (const [name, part] of [['scenery', scenery], ['arsenal', arsenal], ['missions', missions], ['hangar', hangar]]) {
@@ -546,6 +622,7 @@ async function boot() {
   }
 
   hud.land ??= landMaps();
+  fitAircraft();
   if (STILL) { installTestHook(); return; }
 
   resize();
@@ -591,6 +668,16 @@ function installTestHook() {
       flight.heading = (o.hdg ?? -20) * DEG; flight.pitch = (o.pitch ?? 0) * DEG; flight.bank = (o.bank ?? 0) * DEG;
       flight.boost = o.boost ?? 0; flight.speed = o.speed ?? 260; flight.turn = o.turn ?? 0;
       flight._sync();
+      // (for pictures of the flight display and of the pilot under G: slide the flight path off the nose by `aoa`
+      // degrees, set the G and how far a long pull has told on the pilot)
+      if (o.aoa) flight.path.copy(flight.forward).applyAxisAngle(flight.right, -o.aoa * DEG);
+      flight.g = o.g ?? flight.g; flight.strain = o.strain ?? 0; flight.buffet = o.buffet ?? 0;
+      flight.mach = flight.speed / (340 - 0.0041 * flight.pos.y); flight.supersonic = flight.mach >= 1;
+      // ...and everything else the aircraft's moving parts and flames follow, so a staged picture can show an
+      // aircraft in afterburner (`boost: 1`: the engine is taken to be spooled up to match unless `spool` says
+      // otherwise), braking (`brake: 1`), with rudder on (`yaw`), or with the stick held (`x`, `y`)
+      flight.spool = o.spool ?? flight.boost; flight.brake = o.brake ?? 0; flight.yawIn = o.yaw ?? 0;
+      flight.stickX = o.x ?? 0; flight.stickY = o.y ?? 0; flight.gSide = o.gSide ?? 0; flight.aoa = (o.aoa ?? 0) * DEG;
       rig.mode = o.cam ?? 'chase';
       rig.debugDist = o.dist ?? 0; rig.debugHeight = o.height;
       rig.started = false; rig.lookYaw = (o.lookYaw ?? 0) * DEG; rig.lookPitch = (o.lookPitch ?? 0) * DEG; rig.orbit = o.orbit ?? 0;
@@ -609,7 +696,7 @@ function installTestHook() {
         e.vel.copy(e.fwd).multiplyScalar(e.speed);
       });
       if (o.enemies) { combat.target = combat.enemies[o.target ?? 0]; combat.lock = o.lock ?? 0; combat.locked = (o.lock ?? 0) >= 1; }
-      const inp = { ...still, x: o.x ?? 0, y: o.y ?? 0, boost: o.boostIn ?? 0, brake: o.brake ?? 0, highG: !!o.highG, level: !!o.level, gun: !!o.gun };
+      const inp = { ...still, x: o.x ?? 0, y: o.y ?? 0, yaw: o.yaw ?? 0, boost: o.boostIn ?? 0, brake: o.brake ?? 0, highG: !!o.highG, level: !!o.level, gun: !!o.gun };
       if (o.assist != null) flight.assist = !!o.assist;
       flight.stalled = false; flight.highG = 0;
       const log = [], wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -672,6 +759,7 @@ function installTestHook() {
         }
       }
       hud.goal = !!o.goal; hud.terrain = o.terrain ?? lowOverLand(); hud.base = o.base ? { x: o.base[0], y: o.base[1], z: o.base[2] } : baseMark();
+      hud.view = rig.mode;
       hud.marks = o.marks ? o.marks.map(m => ({ x: m[0], y: m[1], z: m[2] })) : null;          // (marks: [[x, y, z], ...] places a mission points at)
       // (ships: which staged enemies the display should take for ships, for this one drawing of it)
       const asShips = (o.ships ?? []).map(i => combat.enemies[i]).filter(e => e && !e.ship);

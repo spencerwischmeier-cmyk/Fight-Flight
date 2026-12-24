@@ -230,5 +230,110 @@ for (const [name, inp] of [['back and right', { x: 0.7, y: 0.7 }], ['back and a 
   }
   check('two minutes of random stick in each new jet, fully upgraded: no bad numbers, never out of bounds', bad === 0, `${bad} bad frames`);
 }
+// ---- weight and energy (round 4): the engine spools, the jet coasts, a hard turn bleeds speed, the nose leads the path
+{
+  let f = fresh(true); run(f, 0.3, { boost: 1 });
+  check('thrust builds rather than switches', f.speed - CRUISE > 3 && f.speed - CRUISE < 12 && f.spool > 0.3 && f.spool < 0.75, `${(f.speed - CRUISE).toFixed(1)} m/s gained in the first 0.3 s (a switch would give 18), engine at ${Math.round(f.spool * 100)}%`);
+  f = fresh(true, { speed: 480 }); run(f, 3, {}); const coast = f.speed;
+  f = fresh(true, { speed: 480 }); run(f, 3, { brake: 1 }); const braked = f.speed;
+  check('throttle let go, the jet coasts; the air brake is what stops it', coast > 380 && coast < 440 && braked < coast - 50, `from 480 m/s: ${Math.round(coast)} after 3 s coasting, ${Math.round(braked)} with the brake`);
+  f = fresh(true); run(f, 6, { x: 1 }); const bled = f.speed; run(f, 1.5, {}); const soon = f.speed; run(f, 10, {}); const later = f.speed;
+  check('a hard turn bleeds speed, and it comes back slowly without the throttle', bled < CRUISE - 25 && bled > 170 && soon < CRUISE - 12 && Math.abs(later - CRUISE) < 3, `${Math.round(bled)} m/s after 6 s of turn, ${Math.round(soon)} a second and a half after letting go, ${Math.round(later)} ten seconds on`);
+  const rateAt = v => { const g = fresh(true), h0 = g.heading; run(g, 2, { x: 1 }, (t, g) => { g.speed = v; }); let d = wrapd(h0 - g.heading); if (d < 0) d += 2 * Math.PI; return d / DEG / 2; };
+  const slowR = rateAt(105), midR = rateAt(185), fastR = rateAt(480);
+  check('it turns best at a middle speed: wider very fast, and wider very slow', midR > fastR * 1.5 && midR > slowR * 1.3, `${slowR.toFixed(0)} degrees a second at 105 m/s, ${midR.toFixed(0)} at 185, ${fastR.toFixed(0)} at 480`);
+  // the slide: in a hard pull the nose leads the flight path, then the path catches up
+  f = fresh(false); let lead = 0; run(f, 1.5, { y: 1 }, (t, f) => { lead = Math.max(lead, f.aoa); });
+  const held = f.aoa; run(f, 1.5, {}); const after = f.aoa;
+  const level = fresh(true); run(level, 2, {});
+  check('in a hard pull the nose leads the flight path, and the path catches up when it is eased', lead > 4 * DEG && lead < 16 * DEG && held > 3 * DEG && after < 0.5 * DEG && level.aoa < 0.2 * DEG && Math.abs(f.path.length() - 1) < 1e-6,
+    `nose ${(lead / DEG).toFixed(1)} degrees ahead of the path at most, ${(after / DEG).toFixed(2)} a second and a half after letting go`);
+  // G and Mach
+  let pullG = 0; f = fresh(false); run(f, 2, { y: 1 }, (t, f) => { pullG = Math.max(pullG, f.g); });
+  let highG = 0; f = fresh(true, { speed: 400 }); run(f, 2, { x: 1, highG: true, boost: 1, brake: 1 }, (t, f) => { highG = Math.max(highG, f.g); });
+  const inv = fresh(false, { bank: 180 * DEG }); run(inv, 0.5, {});
+  const push = fresh(false); run(push, 1, { y: -1 });
+  check('G: 1 flying level, about 6 or 7 in a full pull, more in a high-G turn, -1 on its back, negative pushing over',
+    Math.abs(level.g - 1) < 0.05 && pullG > 5 && pullG < 8.5 && highG > pullG + 1 && highG < 12 && Math.abs(inv.g + 1) < 0.1 && push.g < -1,
+    `level ${level.g.toFixed(2)}, full pull ${pullG.toFixed(1)}, high-G turn ${highG.toFixed(1)}, on its back ${inv.g.toFixed(2)}, pushing over ${push.g.toFixed(1)}`);
+  f = fresh(true); let ups = 0, downs = 0; const cruiseMach = f.mach;
+  run(f, 8, { boost: 1 }, (t, f) => { if (f.sonic > 0) ups++; if (f.sonic < 0) downs++; }); const fastMach = f.mach;
+  run(f, 14, {}, (t, f) => { if (f.sonic > 0) ups++; if (f.sonic < 0) downs++; });
+  check('Mach: under 1 at cruise, about 1.5 flat out, and going through Mach 1 is told once each way', level.mach > 0.7 && level.mach < 0.9 && fastMach > 1.4 && fastMach < 1.7 && ups === 1 && downs === 1 && !f.supersonic, `Mach ${level.mach.toFixed(2)} at cruise, ${fastMach.toFixed(2)} flat out, ${ups} up, ${downs} down`);
+  // what the moving parts and the eye read
+  f = fresh(true); run(f, 1, { yaw: 1, brake: 1 }); const rud = f.yawIn, brk = f.brake; run(f, 1, { yaw: -1 }); const rud2 = f.yawIn, brk2 = f.brake;
+  check('flight.yawIn follows the rudder and flight.brake the air brake, eased', rud > 0.95 && rud <= 1 && brk > 0.95 && brk <= 1 && rud2 < -0.95 && brk2 < 0.01 && brk2 >= 0, `rudder ${rud.toFixed(2)} then ${rud2.toFixed(2)}, brake ${brk.toFixed(2)} then ${brk2.toFixed(3)}`);
+  // buffet and what a long pull does to the pilot
+  f = fresh(true, { speed: 450 }); let worst = 0, shook = 0; run(f, 3, { x: 1, highG: true, boost: 1, brake: 1 }, (t, f) => { worst = Math.max(worst, f.strain); shook = Math.max(shook, f.buffet); });
+  run(f, 2, {}); const cleared = f.strain;
+  const easy = fresh(false); let easyStrain = 0; run(easy, 7, { y: 1 }, (t, f) => { easyStrain = Math.max(easyStrain, f.strain); });
+  const st = fresh(true, { pitch: 45 * DEG }); st.pos.y = 5000; let stShake = 0; run(st, 6, { brake: 1, y: 0.17 }, (t, f) => { stShake = Math.max(stShake, f.buffet); });
+  check('a long high-G turn tells on the pilot and clears when it is eased; a plain loop at cruise does not', worst > 0.5 && cleared === 0 && easyStrain < 0.2, `strain ${worst.toFixed(2)} after 3 s of high-G turn, ${cleared.toFixed(2)} two seconds after, ${easyStrain.toFixed(2)} at most in a loop`);
+  check('the airframe buffets in a high-G turn and at the stall, and not flying level', shook > 0.4 && stShake > 0.9 && level.buffet < 0.01, `${shook.toFixed(2)} in the high-G turn, ${stShake.toFixed(2)} stalled, ${level.buffet.toFixed(3)} level`);
+  // a jet turned right round by something that writes its attitude directly (a respawn, a mission's start)
+  const spun = fresh(true); run(spun, 1, {}); spun.quat.set(0, 1, 0, 0); spun._read();
+  let jolt = 0, skid = 0; run(spun, 0.5, {}, (t, f) => { jolt = Math.max(jolt, Math.abs(f.g - 1)); skid = Math.max(skid, f.aoa); });
+  const placed = fresh(true); run(placed, 1, { y: 1 }); placed.heading = 1; placed.pitch = 0; placed.bank = 0; placed._sync();
+  check('a jet placed afresh goes where it points at once: no slide across the sky, no jolt of G', jolt < 0.05 && skid < 0.01 && placed.aoa === 0 && placed.path.equals(placed.forward) && Math.abs(placed.g - 1) < 1e-9 && placed.strain === 0, `G off by ${jolt.toFixed(3)}, slide ${(skid / DEG).toFixed(2)} degrees`);
+  const lowF = fresh(true, { speed: 420 }); lowF.pos.y = 70; run(lowF, 0.5, { boost: 1 });
+  check('skimming the sea at speed is felt, and cruising high is not', lowF.low > 0.8 && level.low === 0, `${lowF.low.toFixed(2)} at 70 m and ${Math.round(lowF.speed)} m/s`);
+}
+// ---- mass, stall and grip: the three numbers an aircraft may give beyond the four multipliers
+{
+  const same = (a, b) => a.speed === b.speed && a.pos.equals(b.pos) && a.quat.equals(b.quat);
+  const mk = (fly, assist = true, o = {}) => { const f = fresh(assist, o); f.setAirframe(fly); return f; };
+  const mix = t => ({ x: Math.sin(t * 1.7), y: Math.cos(t * 0.9), boost: t % 5 < 3 ? 1 : 0, brake: t % 7 > 5 ? 1 : 0, highG: t % 11 > 9 });
+  const flyIt = (fly, secs, input, assist = true) => { const f = mk(fly, assist); run(f, secs, input); return f; };
+  check('mass, stall and grip at 1 change nothing at all, and numbers that make no sense count as 1',
+    same(flyIt(null, 15, mix), flyIt({ mass: 1, stall: 1, grip: 1 }, 15, mix)) && same(flyIt(null, 15, mix, false), flyIt({ mass: 1, stall: 1, grip: 1 }, 15, mix, false)) && same(flyIt(null, 8, mix), flyIt({ mass: 9, stall: 'low', grip: -1 }, 8, mix)));
+  const light = { mass: 0.8 }, heavy = { mass: 1.3 };
+  const quick = fly => flyIt(fly, 0.25, { y: 1 }, false).pitch / DEG;
+  check('a heavy aircraft answers the stick a beat later, a light one sooner', quick(heavy) < quick(null) - 0.8 && quick(light) > quick(null) + 0.8, `nose up ${quick(heavy).toFixed(1)}, ${quick(null).toFixed(1)}, ${quick(light).toFixed(1)} degrees a quarter of a second after the stick comes back (heavy, first jet, light)`);
+  const reach = fly => { const f = mk(fly); let t = 0; while (f.speed < 480 && t < 30) { f.update(dt, { ...base, boost: 1 }); t += dt; } return t; };
+  const coast = fly => { const f = mk(fly, true, { speed: 480 }); run(f, 3, {}); return f.speed; };
+  check('...gains speed more slowly, and carries it longer', reach(heavy) > reach(null) + 0.8 && reach(light) < reach(null) - 0.5 && coast(heavy) > coast(null) + 10 && coast(light) < coast(null) - 10,
+    `to 480 m/s in ${reach(heavy).toFixed(1)}, ${reach(null).toFixed(1)}, ${reach(light).toFixed(1)} s; coasting from 480 for 3 s leaves ${Math.round(coast(heavy))}, ${Math.round(coast(null))}, ${Math.round(coast(light))} m/s`);
+  const slide = fly => { const f = mk(fly, false); let a = 0; run(f, 1.5, { y: 1 }, (t, f) => { a = Math.max(a, f.aoa); }); return a / DEG; };
+  check('...and slides further before it bites', slide(heavy) > slide(null) + 1 && slide(light) < slide(null) - 0.8, `nose ${slide(heavy).toFixed(1)}, ${slide(null).toFixed(1)}, ${slide(light).toFixed(1)} degrees ahead of the path`);
+  check('the same top speed whatever the mass', Math.abs(flyIt(heavy, 20, { boost: 1 }).speed - flyIt(null, 20, { boost: 1 }).speed) < 1 && Math.abs(flyIt(light, 20, { boost: 1 }).speed - flyIt(null, 20, { boost: 1 }).speed) < 1);
+  // stall: the speed below which it will not hold its nose up
+  const stallAt = fly => { const f = mk(fly, true, { pitch: 45 * DEG }); f.pos.y = 5000; let t = 0; while (!f.stalled && t < 12) { f.update(dt, { ...base, brake: 1, y: 0.17 }); t += dt; } return f.stalled ? f.speed : 0; };
+  const slowJet = { stall: 0.8 }, fastJet = { stall: 1.15 };
+  check('stall: 0.8 flies slower safely, 1.15 must be kept fast', Math.abs(stallAt(null) - STALL) < 2 && Math.abs(stallAt(slowJet) - STALL * 0.8) < 2 && Math.abs(stallAt(fastJet) - STALL * 1.15) < 2 && mk(fastJet).stallSpeed === STALL * 1.15,
+    `stalls at ${Math.round(stallAt(slowJet))}, ${Math.round(stallAt(null))}, ${Math.round(stallAt(fastJet))} m/s`);
+  const lvl = fly => { const f = flyIt(fly, 12, { brake: 1 }); return f.stalled ? -1 : f.speed; };
+  check('...and the air brake alone, flying level, still stops short of a stall in each', lvl(slowJet) > STALL * 0.8 && lvl(null) > STALL && lvl(fastJet) > STALL * 1.15, `${Math.round(lvl(slowJet))}, ${Math.round(lvl(null))}, ${Math.round(lvl(fastJet))} m/s after 12 s`);
+  const slowTurn = fly => { const g = mk(fly), h0 = g.heading; run(g, 2, { x: 1 }, (t, g) => { g.speed = 115; }); return wrapd(h0 - g.heading) / DEG; };
+  check('...and near its own stall speed each goes mushy', slowTurn(fastJet) < slowTurn(null) - 5 && slowTurn(slowJet) > slowTurn(null) + 5, `${Math.round(slowTurn(fastJet))}, ${Math.round(slowTurn(null))}, ${Math.round(slowTurn(slowJet))} degrees in 2 s at 115 m/s`);
+  // grip: how well it keeps its speed in a hard turn
+  const lost = fly => { const f = mk(fly, true, { speed: 400 }); run(f, 0.5, { x: 1, y: 0.2, highG: true, boost: 1, brake: 1 }); return 400 - f.speed; };
+  const kept = fly => flyIt(fly, 6, { x: 1 }).speed;
+  const g12 = { grip: 1.2 }, g08 = { grip: 0.8 };
+  check('grip: 1.2 loses a fifth less speed in a hard turn than the first jet, 0.8 a fifth more', Math.abs(lost(g12) / lost(null) - 0.8) < 0.03 && Math.abs(lost(g08) / lost(null) - 1.2) < 0.03 && kept(g12) > kept(null) + 4 && kept(g08) < kept(null) - 4,
+    `high-G turn, half a second from 400 m/s: ${lost(g12).toFixed(1)}, ${lost(null).toFixed(1)}, ${lost(g08).toFixed(1)} m/s lost; a plain turn held 6 s leaves ${Math.round(kept(g12))}, ${Math.round(kept(null))}, ${Math.round(kept(g08))}`);
+  // every aircraft in the table, and the heaviest and lightest the numbers allow: loops still go right round, in both modes
+  const brick = { top: 0.95, thrust: 0.9, turn: 0.85, roll: 0.8, mass: 1.3, stall: 1.15, grip: 0.8 }, feather = { top: 1, thrust: 1.1, turn: 1.15, roll: 1.2, mass: 0.8, stall: 0.8, grip: 1.2 };
+  const frames = [...AIRFRAMES.map(a => [a.name, a.fly]), ['the heaviest the numbers allow', brick], ['the lightest', feather]];
+  let loops = 0, said = [];
+  for (const [name, fly] of frames) for (const assist of [true, false]) {
+    const f = mk(fly, assist); let swept = 0, last = f.forward.clone(), t = 0, stalled = false, onBack = false;
+    while (swept < 2 * Math.PI && t < 20) { f.update(dt, { ...base, y: 1 }); swept += Math.acos(Math.min(1, last.dot(f.forward))); last.copy(f.forward); t += dt; stalled ||= f.stalled; if (f.up.y < -0.9) onBack = true; }
+    if (swept >= 2 * Math.PI && !stalled && onBack && finite(f)) loops++;
+    if (assist) said.push(`${name} ${t.toFixed(1)} s`);
+  }
+  check('every aircraft flies a full loop from cruise without stalling, Standard and Expert', loops === frames.length * 2, said.join(', '));
+  let bad = 0, seed = 31;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (const fly of [brick, feather]) for (const assist of [true, false]) {
+    const g = mk(fly, assist); g.setUpgrades({ engine: 3, agility: 3 }); let inp = { ...base };
+    for (let i = 0; i < 120 * 60; i++) {
+      if (i % 40 === 0) inp = { x: rnd() * 2 - 1, y: rnd() * 2 - 1, yaw: Math.round(rnd() * 2 - 1), boost: rnd() < 0.4 ? 1 : 0, brake: rnd() < 0.3 ? 1 : 0, level: rnd() < 0.05, highG: rnd() < 0.2 };
+      g.update(dt, inp);
+      const okNum = [g.g, g.gSide, g.mach, g.aoa, g.buffet, g.strain, g.accel, g.spool, g.yawIn, g.brake, g.low, g.path.x, g.path.y, g.path.z].every(Number.isFinite);
+      if (!finite(g) || !okNum || g.pos.y < 39.9 || g.pos.y > 9300.01 || g.speed < 54 || g.speed > 525 * 1.12 * 1.1 + 1 || g.strain < 0 || g.strain > 1 || g.buffet < 0 || g.buffet > 1.001 || g.aoa > 40 * DEG) bad++;
+    }
+  }
+  check('two minutes of random stick in the heaviest and the lightest, each mode: no bad numbers, the nose never more than 40 degrees off the path', bad === 0, `${bad} bad frames`);
+}
 function wrapd(a) { return Math.atan2(Math.sin(a), Math.cos(a)); }
 console.log(fails ? `${fails} FAILED` : 'all passed');

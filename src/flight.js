@@ -11,6 +11,12 @@
 // The jet has weight. It does not snap to what the stick asks: its turning builds up and fades away over a
 // fraction of a second, and the helpers (banking into a turn, levelling out) ease in and out rather than
 // switching on and off.
+//
+// And it has energy (docs/FEEL.md has every number). The engine spools up rather than switching on. A hard turn
+// scrubs speed off, and without the throttle it comes back slowly. The jet does not go exactly where its nose
+// points: the flight path follows the nose a moment behind, so in a hard pull the nose leads and the jet slides
+// a little before it bites. A heavier aircraft does all of this more slowly. None of it takes the controls away:
+// the stick still places the nose, loops still go right round.
 import * as THREE from 'three';
 import { WORLD } from './textures.js';
 import { EYE } from './jet-shape.js';
@@ -20,6 +26,9 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const ease = (dt, rate) => 1 - Math.exp(-dt * rate);
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+// Past 9 G (and below -2) the figure climbs at well under half the rate: the hardest high-G turn at top speed reads
+// about 10, as an airframe pulled past its limit would, not 12; pushing right over reads -3.6, not -5.
+const knee = g => (g > 9 ? 9 + (g - 9) * 0.4 : g < -2 ? -2 + (g + 2) * 0.5 : g);
 
 // speeds, metres per second
 export const CRUISE = 260;      // throttle left alone
@@ -27,7 +36,15 @@ export const BOOST = 500;       // throttle held
 export const STALL = 90;        // below this the wings stop flying
 const BRAKE_TO = 100, V_MIN = 55, V_MAX = 525;      // the air brake alone stops just short of a stall in level flight
 // what moves the speed, metres per second each second
-const THRUST = 60, IDLE = 12, AIR_BRAKE = 52, TURN_DRAG = 10, HIGH_G_DRAG = 58, GRAVITY = 9.81 * 1.9;
+// (COAST: with the throttle let go the jet keeps its speed for a while; the air brake is what stops it quickly.
+// TURN_DRAG: a hard turn held at cruise settles near 190 m/s, about where the jet turns best.)
+const THRUST = 60, IDLE = 12, AIR_BRAKE = 52, COAST = 26, TURN_DRAG = 22, HIGH_G_DRAG = 58, GRAVITY = 9.81 * 1.9;
+const SPOOL_UP = 2.4, SPOOL_DOWN = 3.2;            // how fast the engine winds up and down, per second (a light jet's; heavier is slower)
+const SLIDE = 6;                                   // how fast the flight path catches the nose up, per second, at speed
+// G, as the display and the pilot's body have it. This is an arcade jet: it turns about three times as hard as a
+// real one could, so the true figure would read 20. G_FEEL scales it to what the same manoeuvre reads in a real
+// cockpit: about 6 in a full pull at cruise, 9 in a high-G turn.
+const G_FEEL = 0.33;
 // how fast the nose can be moved
 const PITCH_RATE = 54 * DEG, ROLL_RATE = 200 * DEG, YAW_RATE = 13 * DEG, BANK = 70 * DEG;
 const FLOOR = 40, CEILING = 9300;
@@ -49,8 +66,9 @@ export const AGILITY = {
 const level = n => (Number.isInteger(n) && n > 0 ? Math.min(n, 3) : 0);
 
 // The jet turns tightest at middling speed: wide when fast, mushy near the stall.
-function agility(v) {
-  const slow = 0.22 + 0.78 * smooth(60, 150, v);
+// (st: the airframe's stall number; a jet that must be kept fast goes mushy sooner)
+function agility(v, st = 1) {
+  const slow = 0.22 + 0.78 * smooth(60 * st, 150 * st, v);
   const fast = Math.pow(Math.min(1, 185 / Math.max(v, 185)), 0.72);
   return slow * fast;
 }
@@ -76,8 +94,25 @@ export class Flight {
     this.stickX = 0; this.stickY = 0;            // eased copies of the stick, for control surfaces
     this.cx = 0; this.cy = 0; this.cyaw = 0;     // what the jet is really doing about the stick: these follow it a moment behind
     this.shift = new THREE.Vector3();            // set when the world wraps, so trails can follow
-    this.tune = { top: 1, thrust: 1, turn: 1, roll: 1 };      // what the airframe and the upgrades multiply between them (see ENGINE and AGILITY above)
-    this.frame = { top: 1, thrust: 1, turn: 1, roll: 1 };     // the airframe's own share of that (src/airframes.js); all 1 for the first jet
+    // ---- for the moving parts, the eye, the ear and the hands (docs/FEEL.md): all read only, worked out every frame
+    this.path = new THREE.Vector3(0, 0, -1);     // the way the jet is really going: it follows the nose a moment behind
+    this.yawIn = 0;                              // the rudder, eased, -1 to 1
+    this.brake = 0;                              // the air brake, eased, 0 to 1
+    this.spool = 0;                              // the engine, 0 (cruise power) to 1 (full afterburner): it builds, it does not switch
+    this.g = 1;                                  // G through the seat: 1 flying level, about 6 in a full pull, 9 or 10 in a high-G turn, below 0 pushing over
+    this.gSide = 0;                              // G sideways, toward the right wing (a flat turn presses the pilot aside)
+    this.mach = 0.78;                            // speed against the speed of sound at this height
+    this.sonic = 0;                              // 1 on the one frame the jet goes up through Mach 1, -1 coming back down, else 0
+    this.supersonic = false;
+    this.aoa = 0;                                // radians between the nose and the flight path (the slide)
+    this.buffet = 0;                             // 0 to 1: the airframe shaking, near the stall or in a very hard turn
+    this.strain = 0;                             // 0 to 1: what a long hard pull has done to the pilot (the picture darkens with it)
+    this.accel = 0;                              // metres per second each second along the flight path, eased (thrust pushes the pilot back)
+    this.low = 0;                                // 0 to 1: skimming the surface at speed
+    this.agl = 3000;                             // metres above the sea or the ground underneath
+    this.stallSpeed = STALL;                     // this airframe's own stall speed
+    this.tune = { top: 1, thrust: 1, turn: 1, roll: 1, mass: 1, stall: 1, grip: 1, lag: 1, drag: 1 };      // what the airframe and the upgrades multiply between them (see ENGINE and AGILITY above)
+    this.frame = { top: 1, thrust: 1, turn: 1, roll: 1, mass: 1, stall: 1, grip: 1 };     // the airframe's own share of that (src/airframes.js); all 1 for the first jet
     this._lv = [0, 0];                                        // the engine and agility upgrade levels
     this._e = new THREE.Euler(0, 0, 0, 'YXZ');
     this._dq = new THREE.Quaternion();
@@ -91,6 +126,8 @@ export class Flight {
     this._e.set(this.pitch, this.heading, -this.bank, 'YXZ');
     this.quat.setFromEuler(this._e);
     this._read();
+    this.path.copy(this.forward);                // placed afresh: going where it points, nothing left of the last manoeuvre
+    this.g = this.up.y; this.gSide = 0; this.aoa = 0; this.strain = 0; this.sonic = 0;
   }
 
   // Fit the jet's upgrades: { engine, agility }, each a level from 0 to 3. Anything else counts as level 0.
@@ -100,20 +137,30 @@ export class Flight {
   }
   // Fit the airframe's character: { top, thrust, turn, roll }, each a multiplier (the `fly` numbers in
   // src/airframes.js). The upgrades still apply on top. Anything missing or silly counts as 1, the first jet's.
+  // Three more it may give, each against the first jet's 1 (docs/FEEL.md says exactly what each does):
+  //   mass   heavier answers the stick a beat later, slides further, and gains and loses speed more slowly (0.8 to 1.3)
+  //   stall  the speed below which it will not hold its nose up (0.8 flies slower safely, 1.15 must be kept fast)
+  //   grip   how well it keeps its speed in a hard turn (1.2 loses a fifth less, 0.8 a fifth more)
   setAirframe(fly) {
-    const f = this.frame, ok = v => (typeof v === 'number' && v >= 0.5 && v <= 2 ? v : 1);
+    const f = this.frame, ok = (v, a = 0.5, b = 2) => (typeof v === 'number' && v >= a && v <= b ? v : 1);
     f.top = ok(fly?.top); f.thrust = ok(fly?.thrust); f.turn = ok(fly?.turn); f.roll = ok(fly?.roll);
+    f.mass = ok(fly?.mass, 0.6, 1.6); f.stall = ok(fly?.stall, 0.6, 1.4); f.grip = ok(fly?.grip, 0.5, 1.5);
     this._retune();
   }
   _retune() {
     const e = this._lv[0], a = this._lv[1], t = this.tune, f = this.frame;
     t.top = ENGINE.top[e] * f.top; t.thrust = ENGINE.thrust[e] * f.thrust; t.turn = AGILITY.turn[a] * f.turn; t.roll = AGILITY.roll[a] * f.roll;
+    t.mass = f.mass; t.stall = f.stall; t.grip = f.grip;
+    t.lag = Math.pow(f.mass, 1.8);               // how much later the airframe answers the stick (1.3 takes about 1.6 times as long)
+    t.drag = 2 - f.grip;                         // what a hard turn costs in speed
+    this.stallSpeed = STALL * f.stall;
   }
 
   // Back to straight and level on the same heading.
   levelOut() {
     this.pitch = 0; this.bank = 0; this.stalled = false; this.stallTime = 0; this.highG = 0;
     this.cx = this.cy = this.cyaw = 0;
+    this.buffet = 0; this.accel = 0;
     this.speed = Math.max(this.speed, CRUISE);
     this._sync();
   }
@@ -146,37 +193,47 @@ export class Flight {
     const len = Math.hypot(sx, sy);
     if (len > 1) { sx /= len; sy /= len; }
     const pull = Math.min(1, len), yaw = input.yaw ?? 0, level = !!input.level;
+    const brakeIn = input.brake ?? 0;
     this.stickX += (sx - this.stickX) * ease(dt, 9);
     this.stickY += (sy - this.stickY) * ease(dt, 9);
-    // the jet's answer builds toward what the stick asks, and dies away when it is let go
-    const follow = (now, want, k) => now + (want - now) * ease(dt, Math.abs(want) < Math.abs(now) || want * now < 0 ? k * ANSWER.stop : k);
+    this.yawIn += (yaw - this.yawIn) * ease(dt, 9);
+    this.brake += (brakeIn - this.brake) * ease(dt, 7);
+    const v = this.speed, tune = this.tune;      // (tune: the airframe and the upgrades; every number in it is 1 on the first jet with none)
+    const heavy = 1 / tune.lag, mass = tune.mass, stallV = this.stallSpeed;
+    // the jet's answer builds toward what the stick asks, and dies away when it is let go (a heavy one takes longer over both)
+    const follow = (now, want, k) => now + (want - now) * ease(dt, (Math.abs(want) < Math.abs(now) || want * now < 0 ? k * ANSWER.stop : k) * heavy);
     const cx = this.cx = follow(this.cx, sx, this.assist ? ANSWER.turn : ANSWER.roll);
     const cy = this.cy = follow(this.cy, sy, ANSWER.pitch);
     const cyaw = this.cyaw = follow(this.cyaw, yaw, ANSWER.yaw);
 
     // ---- speed
-    const v = this.speed, tune = this.tune;      // (tune: the upgrades; every number in it is 1 on a jet with none)
     const wantHighG = !!input.highG && pull > 0.3 && !this.stalled && !level;
     this.highG += ((wantHighG ? 1 : 0) - this.highG) * ease(dt, 8);
+    // the engine winds up to what the throttle asks and down again: thrust builds, it does not switch
+    const push = this.stalled ? 1 : wantHighG ? 0 : input.boost;      // (the engines spool up by themselves in a stall)
+    this.spool += (push - this.spool) * ease(dt, (push > this.spool ? SPOOL_UP : SPOOL_DOWN) / mass);
     let acc;
     if (wantHighG) {
       // a high-G turn trades speed for turn: no thrust to speak of, and a lot of drag
-      acc = -HIGH_G_DRAG * pull * pull * Math.min(1.2, v / CRUISE);
+      acc = -HIGH_G_DRAG * tune.drag * pull * pull * Math.min(1.2, v / CRUISE);
     } else {
-      let target = CRUISE + input.boost * (BOOST * tune.top - CRUISE) - input.brake * (CRUISE - BRAKE_TO);
-      if (this.stalled) target = Math.max(target, CRUISE);         // the engines spool up by themselves in a stall
-      acc = clamp((target - v) * 1.2, -AIR_BRAKE, input.boost > 0.1 || this.stalled ? THRUST * tune.thrust : IDLE);
-      acc -= TURN_DRAG * pull * pull * (v / CRUISE) * (v / CRUISE);     // hard turning scrubs speed off
+      let target = CRUISE + input.boost * (BOOST * tune.top - CRUISE) - brakeIn * (CRUISE - BRAKE_TO * tune.stall);
+      if (this.stalled) target = Math.max(target, CRUISE);
+      // (let go of the throttle and the jet coasts down; the air brake is what stops it)
+      acc = clamp((target - v) * 1.2, -(COAST + (AIR_BRAKE - COAST) * brakeIn), IDLE + (THRUST * tune.thrust - IDLE) * this.spool);
+      acc -= TURN_DRAG * tune.drag * pull * pull * (v / CRUISE) * (v / CRUISE);     // hard turning scrubs speed off
     }
-    acc -= this.forward.y * GRAVITY;                                // climbing costs speed, diving gives it back
+    acc /= mass;                                                    // a heavy aircraft gains and loses speed more slowly...
+    acc -= this.path.y * GRAVITY;                                   // ...but climbing costs every jet the same, and diving gives it back
     this.speed = clamp(v + acc * dt, V_MIN, V_MAX * tune.top);
+    this.accel += ((this.speed - v) / dt - this.accel) * ease(dt, 5);
     // a stall lasts until there is real flying speed again, and at least a second
-    if (!this.stalled && this.speed < STALL) { this.stalled = true; this.stallTime = 0; }
-    else if (this.stalled && (this.stallTime += dt) > 1 && this.speed > STALL + 45) this.stalled = false;
+    if (!this.stalled && this.speed < stallV) { this.stalled = true; this.stallTime = 0; }
+    else if (this.stalled && (this.stallTime += dt) > 1 && this.speed > stallV + 45) this.stalled = false;
     this.boost += (input.boost * (wantHighG ? 0.4 : 1) - this.boost) * ease(dt, 3.5);
 
     // ---- attitude
-    const rate = PITCH_RATE * agility(this.speed) * (1 + 0.45 * this.highG) * (this.stalled ? 0.3 : 1) * tune.turn;
+    const rate = PITCH_RATE * agility(this.speed, tune.stall) * (1 + 0.45 * this.highG) * (this.stalled ? 0.3 : 1) * tune.turn;
     const f = this.forward, l = this._level, flat = this.flat;
     const horizon = smooth(0.12, 0.45, flat);      // how far the horizon can be trusted to say which way is level
     if (level) {
@@ -219,10 +276,40 @@ export class Flight {
     }
 
     this.turn += (Math.min(1.3, pull * (1 + 0.3 * this.highG)) - this.turn) * ease(dt, 4);
-    this.pos.addScaledVector(this.forward, this.speed * dt);
+
+    // ---- where it goes. The flight path chases the nose: quickly at speed, lazily near the stall (the jet mushes),
+    // and later the heavier the aircraft. So a hard pull swings the nose first and the jet slides before it bites.
+    const p = this.path;
+    if (p.dot(f) < 0.5) p.copy(f);                // (set somewhere else entirely, by a respawn say: no slide across the sky, and no G from the jump)
+    const ox = p.x, oy = p.y, oz = p.z;
+    p.lerp(f, ease(dt, SLIDE * (0.45 + 0.55 * smooth(stallV, 220, this.speed)) / mass)).normalize();
+    this.pos.addScaledVector(p, this.speed * dt);
+    this.aoa = Math.acos(clamp(p.dot(f), -1, 1));
+    // G: how hard the path is being bent, with gravity's share, along the jet's own up and out along its right wing
+    const k = this.speed * G_FEEL / (9.81 * dt), nx = (p.x - ox) * k, ny = (p.y - oy) * k + 1, nz = (p.z - oz) * k, u = this.up, r = this.right;
+    const eg = ease(dt, 7);
+    this.g += (knee(clamp(nx * u.x + ny * u.y + nz * u.z, -6, 14)) - this.g) * eg;
+    this.gSide += (clamp(nx * r.x + ny * r.y + nz * r.z, -6, 6) - this.gSide) * eg;
+    // Mach, and the moment of going through it (with a little room each way, so hovering at Mach 1 is one boom, not ten)
+    this.mach = this.speed / (340 - 0.0041 * this.pos.y);
+    this.sonic = 0;
+    if (!this.supersonic && this.mach >= 1) { this.supersonic = true; this.sonic = 1; }
+    else if (this.supersonic && this.mach < 0.96) { this.supersonic = false; this.sonic = -1; }
+    // the airframe shakes close to the stall, in a high-G turn and when the pull goes past about 7 G
+    const shake = Math.max(this.stalled ? 1 : 0.7 * smooth(stallV + 38, stallV + 4, this.speed), 0.6 * this.highG, 0.55 * smooth(6.8, 9.5, this.g));
+    this.buffet += (shake - this.buffet) * ease(dt, 6);
+    // and a long hard pull tells on the pilot: it builds over a couple of seconds above about 6.5 G and clears quicker
+    // (about four seconds of a full pull at top speed, two and a half of a high-G turn; a full pull at cruise never gets there)
+    // How far it goes depends on how hard the pull is: a turn held at 7 or 8 G greys the picture part of the way and
+    // stays there; only 8.5 G and more closes it right in. Ease the pull and it clears to whatever the new G allows.
+    const over = smooth(6.6, 9.6, this.g), most = over > 0.05 ? Math.min(1, over * 1.6) : 0;
+    if (this.strain < most) this.strain = Math.min(most, this.strain + over * 0.42 * dt);
+    else this.strain = Math.max(most, this.strain - 0.9 * dt);
 
     // keep out of the sea, and off the land: the scenery sets flight.ground = (x, z) => metres of ground above the sea
     const land = this.ground ? this.ground(this.pos.x, this.pos.z) : 0;
+    this.agl = this.pos.y - land;
+    this.low = smooth(170, 55, this.agl) * smooth(170, 400, this.speed);
     if (this.pos.y < FLOOR + land) {
       this.pos.y = FLOOR + land;
       // ground rising ahead lifts the nose with it, so the jet climbs a slope rather than ploughing into it
@@ -251,6 +338,19 @@ export class Flight {
 
 export const CAMERA_MODES = ['chase', 'close', 'cockpit', 'nose', 'orbit'];
 
+// How far back the chase camera sits for an aircraft of this size, against the first jet's: 1 for the first jet
+// itself (exactly), less for a smaller aircraft and more for a bigger one. `size` and `first` are { span, length }
+// in metres (game.jet.model.size); anything missing or silly gives 1. Three quarters of the difference is taken up
+// by the camera, so a small aircraft still looks a little smaller in the picture and a big one a little bigger.
+export function sizeScale(size, first) {
+  const ok = v => typeof v === 'number' && v > 1 && v < 200;
+  if (!size || !first || !ok(size.span) || !ok(size.length) || !ok(first.span) || !ok(first.length)) return 1;
+  const k = Math.sqrt((size.span / first.span) * (size.length / first.length));
+  return clamp(1 + (k - 1) * 0.75, 0.6, 1.5);
+}
+// The first jet's own size, for when it has not been seen on screen to measure (src/jet-shape.js: nose to tail, tip to tip).
+export const FIRST_SIZE = { span: 13.4, length: 18.7, height: 4.6 };
+
 export class CameraRig {
   constructor(camera) {
     this.camera = camera;
@@ -265,6 +365,15 @@ export class CameraRig {
     this._e = new THREE.Euler(0, 0, 0, 'YXZ');
     this._m = new THREE.Matrix4();
     this.time = 0;
+    this.eye = null;            // where the pilot's eye is in the aircraft on screen (main.js sets it from game.jet.eye); the first jet's when null
+    this.surge = 0;             // -1 to 1, eased: thrown forward under braking, pressed back under thrust
+    this.headX = 0; this.headY = 0;      // the pilot's head, pressed aside and down by G (metres, in the seat)
+    // How much of what this round added the player wants to see (the "Shake and darkening" setting): 1 all of it,
+    // 0.5 half, 0 none. At 0 the camera is exactly the one from before: back 29 m and 8 more with the throttle, 50
+    // degrees and 10 more, following the jet at the same rate whatever the G, no buffet, no rattle, no knocks but a
+    // hit's own, and the pilot's head still in the seat. (main.js scales the darkening by the same number.)
+    this.feel = 1;
+    this.size = 1;              // how far back to sit for this aircraft's size, against the first jet's (main.js sets it; see sizeScale below)
   }
 
   next() {
@@ -275,6 +384,9 @@ export class CameraRig {
 
   // a knock, from a hit or a near miss
   hit(amount) { this.shake = Math.max(this.shake, amount); }
+  // a knock that is part of the feel of flying (the gun, a missile leaving, something blowing up near by): less of
+  // it, or none, when the player has asked for less
+  knock(amount) { if (this.feel > 0) this.hit(amount * this.feel); }
 
   update(dt, flight, input, aspect, lookTarget = null) {
     const cam = this.camera;
@@ -284,7 +396,14 @@ export class CameraRig {
     // follow the jet's attitude a beat late, so it moves on screen when it turns
     // (from the pilot's seat the view keeps up almost at once: a little lag reads as the pilot's head catching up)
     const seat = this.mode === 'cockpit';
-    this.q.slerp(flight.quat, ease(dt, seat ? 26 : this.mode === 'nose' ? 14 : 4.6));
+    // what the flying is doing to whoever is watching (all of it may be missing on a stand-in flight model)
+    const G = flight.g ?? 1, buffet = (flight.buffet ?? 0) * this.feel, low = (flight.low ?? 0) * this.feel;
+    this.surge += (clamp((flight.accel ?? 0) / 55, -1, 1) - this.surge) * ease(dt, 2.6);
+    // (the harder the pull, the further the chase camera is left behind: the jet swings across the picture)
+    // (...and a heavy aircraft is followed a little more lazily than a light one: it reads as weight)
+    const full = (1 - 0.3 * smooth(2.5, 9, Math.abs(G))) / Math.sqrt(flight.tune?.mass ?? 1), feel = this.feel;
+    const lazy = feel === 1 ? full : 1 - feel * (1 - full);
+    this.q.slerp(flight.quat, ease(dt, seat ? 26 : this.mode === 'nose' ? 14 : 4.6 * lazy));
 
     // looking around: sticks set a target, a finger drag adds to it, and it drifts home when let go
     if (lookTarget) {
@@ -305,24 +424,33 @@ export class CameraRig {
       this.lookPitch -= this.lookPitch * ease(dt, 2.2);
     }
 
-    const boost = flight.boost;
-    let dist = 29 + 8 * boost, height = 5.4, ahead = 26, fovH = 1;
-    if (this.mode === 'close') { dist = 19 + 4 * boost; height = 3.4; ahead = 30; }
+    // pushed back and widened under thrust, pulled in under braking
+    // (with the feel turned down the kick fades out, and the throttle alone moves the camera as it used to)
+    const boost = flight.boost, surge = this.surge * feel, size = this.size;
+    let dist = (29 + (8 - 2 * feel) * boost + 4.5 * surge) * size, height = 5.4 * size, ahead = 26, fovH = 1;
+    if (this.mode === 'close') { dist = (19 + (4 - feel) * boost + 2.8 * surge) * size; height = 3.4 * size; ahead = 30; }
     let yaw = this.lookYaw, pitch = this.lookPitch;
     if (this.mode === 'orbit') {
       this.orbit += dt * 0.16;
       yaw += this.orbit; pitch += 0.06 + 0.16 * Math.sin(this.orbit * 0.6);
-      dist = 34; height = 2; ahead = 0;
+      dist = 34 * size; height = 2; ahead = 0;
     }
 
     if (seat) pitch += 4.5 * DEG;               // sitting, the eyes rest a little below the nose: the panel shows under the view ahead
+    if (seat) {
+      // G presses the pilot's head down into the seat (and lifts it, pushing over), and a flat turn leans it aside
+      this.headY += (clamp(-(G - 1) * 0.011, -0.085, 0.03) * this.feel - this.headY) * ease(dt, 6);
+      this.headX += (clamp(-(flight.gSide ?? 0) * 0.022, -0.05, 0.05) * this.feel - this.headX) * ease(dt, 6);
+      pitch += clamp((G - 1) * 0.35, -1.2, 2.6) * DEG * this.feel;      // ...and the chin comes down with it
+    }
     if (this.debugDist) { dist = this.debugDist; height = this.debugHeight ?? height; ahead = 0; }
     this._e.set(-pitch, yaw, 0, 'YXZ');
     this._q.copy(this.q).multiply(this._qa.setFromEuler(this._e));
     this._up.set(0, 1, 0).applyQuaternion(this._q);
 
     if (seat) {
-      cam.position.copy(EYE).applyQuaternion(flight.quat).add(flight.pos);      // the seat moves with the jet exactly
+      const eye = this.eye ?? EYE;              // the seat moves with the jet exactly; the head in it gives a little
+      cam.position.set(eye.x + this.headX, eye.y + this.headY, eye.z + 0.035 * surge).applyQuaternion(flight.quat).add(flight.pos);
       cam.quaternion.copy(this._q);
     } else if (this.mode === 'nose') {
       cam.position.copy(flight.pos).addScaledVector(this._up, 1.2);
@@ -337,16 +465,18 @@ export class CameraRig {
       cam.quaternion.setFromRotationMatrix(this._m);
     }
 
-    // a touch of buffet at speed
-    const sh = (0.0018 * boost + this.shake) * (this.mode === 'nose' || seat ? 0.5 : 1);
-    if (sh > 0) {
-      const t = this.time * 43;
-      this._e.set(Math.sin(t * 1.3) * sh, Math.sin(t * 1.71 + 1.3) * sh, Math.sin(t * 0.93 + 2.1) * sh * 0.6, 'XYZ');
+    // a touch of buffet at speed, more near the stall and in a very hard turn, and a quick rattle skimming the surface
+    const sh = (0.0018 * boost * this.feel + this.shake + 0.006 * buffet) * (this.mode === 'nose' || seat ? 0.5 : 1);
+    const rattle = 0.0026 * low * (this.mode === 'orbit' ? 0 : 1);
+    if (sh > 0 || rattle > 0) {
+      const t = this.time * 43, t2 = this.time * 97;
+      this._e.set(Math.sin(t * 1.3) * sh + Math.sin(t2 * 1.17) * rattle, Math.sin(t * 1.71 + 1.3) * sh + Math.sin(t2 * 0.83 + 0.7) * rattle * 0.5, Math.sin(t * 0.93 + 2.1) * sh * 0.6, 'XYZ');
       cam.quaternion.multiply(this._qa.setFromEuler(this._e));
     }
 
-    // wide on a wide screen, and wider still when boosting; a tall screen keeps a sensible width
-    const base = (seat ? 56 + 3 * boost : 50 + 10 * boost) * DEG;
+    // wide on a wide screen, and wider still when boosting (widest in the first kick of it); braking narrows it;
+    // a tall screen keeps a sensible width
+    const base = (seat ? 56 + 3 * boost + 1.5 * surge : 50 + (10 - 2 * feel) * boost + 3.5 * surge) * DEG;
     cam.near = seat ? 0.08 : 1;                  // close enough to see the panel in front of the pilot
     const fit = Math.max(1, 1.55 / aspect);
     const fov = Math.min(84 * DEG, 2 * Math.atan(Math.tan(base / 2) * Math.pow(fit, 0.82)));
