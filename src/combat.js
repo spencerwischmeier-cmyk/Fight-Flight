@@ -1539,7 +1539,8 @@ export class Combat {
     S.material.uniforms.uSunView.value.copy(this.world.shared.uSunDir.value).transformDirection(camera.matrixWorldInverse);
     S.begin();
     // engine and rocket glows keep a pixel or so of size however far off they are, so a distant jet still shows as a spark
-    const cam = camera.position, dusk = this.world.shared.uSunDir.value.y < 0.3;
+    // (lights: the arsenal says, from the sky that is up: every sky but a clear noon. With nobody to say, a low sun.)
+    const cam = camera.position, dusk = this.lights ?? this.world.shared.uSunDir.value.y < 0.3;
     for (const e of this.enemies) {
       if (e.ship || !(e.alive || e.fall > 0)) continue;
       const A = enemyAnchors(e.kind), R = A.nozzleRadius, d = e.pos.distanceTo(cam), flick = Math.floor(now * 17) * 0.61 + e.orbit;

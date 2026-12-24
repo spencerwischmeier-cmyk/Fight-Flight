@@ -86,12 +86,18 @@ const more = [
   { ...base, out: 'shots/r4-m-sitefight.png', pos: from(900, 190), hdg, pitch: -8, advance: true, skip: 150, eval: st({ sites: 2 }) },
   shot('r4-n-burner.png', { skip: 20, dist: 14, eval: st({ jets: [J('fighter', 5, 2, 20, 4, { burn: 1 }), J('ace', -30, 4, 46, -90, { burn: 1 }), J('fighter', 26, 6, 60, 0, { burn: 0 })] }) }),
   shot('r4-o-smoke.png', { skip: 90, eval: st({ lead: 1.5, jets: [J('fighter', -500, 20, 350, -90, { launch: 0.2 })] }) }),
-  shot('r4-p-drop.png', { skip: 10, fire: true, fireAt: 0, dist: 9, enemies: [[0, 0, 1500, 0]], lock: 1, eval: st({}) }),
+  shot('r4-p-drop.png', { skip: 10, fire: true, fireAt: 0, cam: 'orbit', orbit: 1.57, dist: 14, enemies: [[0, 0, 1500, 0]], lock: 1, eval: st({}) }),
+  shot('r4-p2-drop.png', { skip: 12, fire: true, fireAt: 0, cam: 'orbit', orbit: 4.3, dist: 12, enemies: [[0, 0, 1500, 0]], lock: 1, eval: st({}) }),
   shot('r4-q-falling.png', { skip: 80, eval: st({ lead: 1.3, jets: [J('heavy', -160, 40, 300, -80, { fall: 5, spin: 0.9 }), J('fighter', 60, 10, 160, -60, { fall: 5, spin: 2.5 })] }) }),
   shot('r4-r-breakup.png', { skip: 62, eval: st({ lead: 1, jets: [J('fighter', -40, 20, 300, -40, { fall: 0.4 }), J('heavy', 120, 40, 420, 30, { fall: 0.4 })] }) }),
   shot('r4-s-display.png', { ui: true, skip: 30, eval: st({ jets: [J('fighter', 40, 10, 500, 20, { hp: 0.5 }), J('ace', -120, 40, 900, -30), J('heavy', 200, 60, 1500, 60), J('drone', -40, -10, 300, 10)] }) }),
   shot('r4-t-burner-dusk.png', { skip: 20, dist: 14, eval: sky('dusk') + st({ jets: [J('fighter', 6, 2, 24, 5, { burn: 1 }), J('ace', -24, 4, 40, -80, { burn: 1 })] }) }),
   shot('r4-u-vapour.png', { skip: 45, eval: sky('noon') + st({ jets: [J('fighter', -30, 0, 120, 150, { pull: 0.45 }), J('ace', 40, 10, 150, -150, { pull: 0.45 })] }) }),
+  shot('r4-v-lights-night.png', { skip: 6, eval: sky('night') + st({ jets: [J('fighter', 8, 2, 30), J('ace', -14, 4, 45), J('heavy', 40, 12, 120), J('fighter', -60, 20, 400, 30)] }) }),
+  shot('r4-w-lights-night2.png', { skip: 24, dist: 14, eval: st({ jets: [J('fighter', 6, 2, 22), J('ace', -10, 3, 30), J('drone', 3, -2, 14)] }) }),
 ];
 const pick = process.argv[2];
-console.log(JSON.stringify(pick === 'foes' ? foes : pick === 'more' ? more : shots));
+// (`again`: the ones worth a second look: smoke from the side, the drop, a fall, a break-up, lights at night)
+const again = more.filter(s => /-(o|p|p2|q|r|n|v|w)-/.test(s.out));
+if (again[0]) again[0].eval = patch + sky('noon') + again[0].eval;
+console.log(JSON.stringify(pick === 'foes' ? foes : pick === 'more' ? more : pick === 'again' ? again : shots));

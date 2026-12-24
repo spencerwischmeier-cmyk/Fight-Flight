@@ -34,6 +34,10 @@ export function install() {
   // ---- the land, for the fight: enemy jets, missiles and gun rounds keep out of it, and it blocks a lock
   combat.ground = (x, z) => game.scenery?.heightAt?.(x, z) ?? 0;
   combat.landBetween = (a, b) => game.scenery?.landBetween?.(a, b) ?? false;
+  // enemy aircraft show their lights under every sky but a clear noon (night's moon stands too high to go by the sun)
+  const fitLights = () => { const sky = game.scenery?.sky; combat.lights = typeof sky === 'string' ? sky !== 'noon' : null; };
+  on('sky:change', fitLights); on('begin', fitLights); on('scenery:ready', fitLights);
+  fitLights();
 
   // main.js hands on two details with each piece of the fight's news. Some news now carries a third (the enemy
   // or ship a 'kill' is about), so that news is handed on from here, all three details of it.
