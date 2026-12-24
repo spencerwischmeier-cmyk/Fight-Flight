@@ -40,6 +40,8 @@ const GLASS_END = -3.6, BOW_Z = -5.55, EYE = [0, 0.86, -5.0], HEAD = [0, 0.88, -
 // the wing: the leading edge runs FORWARD 26 degrees from the root to the tip, the trailing edge 47
 const wingAt = sign => F.sections(sign, [[1.2, 1.9, 5.45, 0.03, 0.04], [2.7, 1.16, 4.9, 0.03, 0.04], [6.4, -0.65, 0.85, 0.03, 0.032], [6.62, -0.3, 0.6, 0.03, 0.028]]);
 const FLAPERON = { a: 3.0, b: 6.15, frac: st => 1 - lerp(0.95, 0.5, (st.s - 3.0) / 3.15) / K.chordOf(st) };
+// the strake: a thin blade that carries the body's edge out to the wing's leading edge
+const strakeAt = sign => F.sections(sign, [[1.2, -2.4, 2.4, 0.03, 0.012], [2.6, 1.21, 1.75, 0.03, 0.03]]);
 // the tailplanes: low on the body behind the wing, swept back, each tilting whole about its pivot
 const STAB_Y = -0.12, STAB_PIVOT = [1.55, STAB_Y, 8.05];
 const stabAt = sign => F.sections(sign, [[1.3, 6.5, 8.9, STAB_Y, 0.04], [3.7, 8.3, 9.7, STAB_Y, 0.03], [3.82, 8.6, 9.65, STAB_Y, 0.028]]);
@@ -61,6 +63,7 @@ export function build({ far = false } = {}) {
     const w = F.wingPanel({ sign: s, at, far, spans: [1.2, 1.75, 2.7, 2.85, 3.9, 5.0, 6.25, 6.4, 6.62], cut: FLAPERON });
     skin.push(...w.fixed);
     if (w.moving) { dark.push(...w.dark); F.mover(out, 'flaperon' + side, w.moving, w.hinge.origin, w.hinge.axis, { roll: -s * 19 * DEG, flap: 18 * DEG, max: 28 * DEG }); }
+    skin.push(...K.flyingSurface({ at: strakeAt(s), spans: far ? [1.2, 2.6] : [1.2, 1.7, 2.15, 2.6], normal: [0, 1, 0], K: far ? 2 : 8, uvUp: F.up, uvDown: F.down }).fixed);
     // the tailplane tilts whole: trailing edge up to pitch up (a negative turn about +X), and a little with roll
     const pivot = [s * STAB_PIVOT[0], STAB_PIVOT[1], STAB_PIVOT[2]];
     F.mover(out, 'stab' + side, F.allMoving({ at: stabAt(s), spans: far ? [1.3, 3.7, 3.82] : [1.3, 2.0, 2.9, 3.7, 3.82], pivot, far }), pivot, [1, 0, 0], { pitch: -15 * DEG, roll: -s * 6 * DEG, max: 22 * DEG });
@@ -98,6 +101,8 @@ export function build({ far = false } = {}) {
     dark.push(d.well);
     F.mover(out, 'brake', d.panel, origin, [1, 0, 0], { brake: -50 * DEG, max: 55 * DEG });
     skin.push(can.fairing);
+    // a slim fairing between the two jet pipes, out to the very tail
+    skin.push(K.pod({ x: 0, y: 0.08, rx: 0.1, ry: 0.26, n: 8, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[6.8, 0.05], [7.4, 0.9], [8.6, 1], [9.5, 0.7], [9.9, 0.05]] }));
     dark.push(K.pitot([0, 0, NOSE_Z]), K.blade(0, BODY.topY(-1.6, 0), -1.6, 1), K.blade(0, BODY.bottomY(-6.6, 0), -6.6, -1), F.barrel(1.0, 0.14, -3.85, -3.3, 0.04));
     out.frame = can.frame; out.seat = c.seat; out.lights = K.merge(lights);
   }
@@ -117,7 +122,10 @@ export function build({ far = false } = {}) {
     STAB: [[1.5, 6.65], [3.7, 8.3], [3.7, 9.7], [1.5, 8.97]], stabHinge: [[1.55, 8.05], [3.7, 9.1]],
     TAIL, tailFull: [[3.5, -0.35], ...TAIL, [8.3, -0.35]], finMark: { x: 6.9, y: 1.5, sx: 6.3, sy: 0.6, rx: 8.0, ry: 2.4 },
     soot: [[ENGINE_X, 8.1], [-ENGINE_X, 8.1]], mark: { x: 4.3, z: 1.7, tx: 4.3, tz: 1.8 }, well: F.wellOf(CAN, -5.85, -3.9),
-    more: [{ pts: [[-BRAKE.half, BRAKE.z0], [BRAKE.half, BRAKE.z0], [BRAKE.half, BRAKE.z1], [-BRAKE.half, BRAKE.z1]], closed: true }],
+    more: [
+      { pts: [[-BRAKE.half, BRAKE.z0], [BRAKE.half, BRAKE.z0], [BRAKE.half, BRAKE.z1], [-BRAKE.half, BRAKE.z1]], closed: true },      // the air brake
+      { pts: [[1.55, -1.45], [2.6, 1.21]], mirror: true },                                                                              // the strake's edge
+    ],
   };
   return out;
 }
