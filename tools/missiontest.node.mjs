@@ -438,5 +438,16 @@ function fly(mission, { every = 8, cap = 8, gun = 0, hitEvery = 0, limit = 1200,
   check('saved: a record from before times were kept shows the time of its best score', listFor(MISSIONS, { 'last-light': { cleared: true, rank: 'A', score: 8000, time: 222 } })[0].time === 222 && listFor(MISSIONS, { 'last-light': { cleared: true, rank: 'A', score: 8000 } })[0].time === null);
 }
 
+// ---- the page: every element src/missions.js asks for by id is there, inside the missions zone or on the title
+{
+  const { readFileSync } = await import('node:fs');
+  const code = readFileSync(new URL('../src/missions.js', import.meta.url), 'utf8'), page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const asked = [...new Set([...code.matchAll(/\$\('([\w-]+)'\)/g)].map(x => x[1]))], missing = asked.filter(id => !page.includes(`id="${id}"`));
+  check('page: every element the missions code asks for exists', asked.length > 40 && missing.length === 0, missing.join(' '));
+  const zone = page.slice(page.indexOf('zone: missions'), page.indexOf('end of zone: missions'));
+  check('page: the closing screen, the aircraft line and the report button are in the missions zone', ['mission-end', 'end-table', 'end-menu', 'end-list', 'br-jet', 'br-suits', 'br-change', 'list-sub', 'list-end'].every(id => zone.includes(`id="${id}"`)));
+  check('page: every button of the campaign screens is tall enough for a thumb by its class', [...zone.matchAll(/<button class="([^"]*)" id="([\w-]+)"/g)].every(x => /\bwide\b/.test(x[1])), [...zone.matchAll(/<button class="([^"]*)" id="([\w-]+)"/g)].filter(x => !/\bwide\b/.test(x[1])).map(x => x[2]).join(' '));
+}
+
 console.log(failed ? `${failed} FAILED` : 'all passed');
 process.exit(failed ? 1 : 0);

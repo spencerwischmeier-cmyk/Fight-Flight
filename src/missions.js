@@ -169,13 +169,14 @@ function leaked() {
 // counts against the player.
 function convoy() {
   // (when the fight brings ships in itself and says 'arrive', this ring is only a backstop, a good way further in)
-  const ring = honours() ? goal.reach * 0.75 : goal.reach;
+  // (so is a ship that has stopped about where it was sent: it has tied up, whether or not anyone said so)
+  const own = honours(), ring = own ? goal.reach * 0.75 : goal.reach, berth = goal.reach + 600;
   for (let i = cargo.length - 1; i >= 0; i--) {
-    const e = cargo[i];
-    if (e.alive && wrap(goal.x - e.pos.x) ** 2 + wrap(goal.z - e.pos.z) ** 2 > ring * ring) continue;
+    const e = cargo[i], d2 = wrap(goal.x - e.pos.x) ** 2 + wrap(goal.z - e.pos.z) ** 2;
+    if (e.alive && d2 > ring * ring && !(own && e.speed < 0.5 && d2 < berth * berth)) continue;
     cargo.splice(i, 1);
     if (!e.alive) continue;                  // (sunk: the 'kill' news has dealt with it)
-    game.combat.remove?.(e);
+    if (d2 <= ring * ring) game.combat.remove?.(e);       // (one that has tied up is left where the fight put it)
     leaked();
     if (!run || run.over) break;
     mark(); tell();
@@ -186,7 +187,8 @@ function convoy() {
 // ship itself (it may tie up, or be taken away) is the fight's business.
 function onArrive(a, b) {
   if (!run || run.over || !goal) return;
-  const e = cargo.includes(a) ? a : cargo.includes(b) ? b : null;
+  // (the ship is looked for in the first two details, bare or as { ship }, since the news is new this round)
+  const e = [a, b, a?.ship, b?.ship].find(x => x && cargo.includes(x));
   if (!e) return;
   cargo.splice(cargo.indexOf(e), 1);
   leaked();
