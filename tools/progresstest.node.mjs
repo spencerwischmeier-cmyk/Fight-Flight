@@ -26,6 +26,8 @@ function rig(saved = null) {
   check('the plain grey is on the jet', r.p.selected.paint === 'grey' && r.p.selected.jet === r.p.owned.jets[0]);
   check('five schemes, three to buy', PAINTS.length === 5 && PAINTS.filter(p => p.price > 0).length === 3);
   check('every scheme has a name, a price and three swatch colours', PAINTS.every(p => p.name && p.price >= 0 && p.swatch.length === 3 && p.about));
+  const sound = f => Array.isArray(f.on) && f.on.length > 0 && f.on.every(w => ['top', 'bottom', 'fin'].includes(w)) && /^#|^rgb/.test(f.col) && f.pts.length >= 3 && f.pts.every(q => q.length === 2 && q.every(Number.isFinite));
+  check('every shape a scheme paints is a sound one', PAINTS.every(p => (p.shapes ?? []).every(sound)) && PAINTS.filter(p => p.plain).length === 1 && PAINTS[0].plain === true);
   check('about ten medals, each with a name and a plain condition', MEDALS.length >= 9 && MEDALS.length <= 12 && MEDALS.every(m => m.id && m.name && m.how && m.mark && typeof m.test === 'function'));
   check('medal and paint ids are all different', new Set(MEDALS.map(m => m.id)).size === MEDALS.length && new Set(PAINTS.map(p => p.id)).size === PAINTS.length);
   check('nothing is saved until something happens', r.saves === 0 && r.saved === null);

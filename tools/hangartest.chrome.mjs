@@ -84,10 +84,10 @@ if (what !== 'looks') {
   const page = await newPage(844, 390);
   const tap = async sel => { const b = await (await page.$(sel)).boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await sleep(350); };
   const state = () => page.evaluate(() => {
-    const g = window.__game, p = g.progress, v = g.camera.view;
+    const g = window.__game, p = g.progress;
     return { open: !document.getElementById('hangar').hidden, start: !document.getElementById('start').hidden, flying: document.body.classList.contains('flying'), worn: g.jet.paintId, chosen: p.selected.paint,
       credits: p.credits, owned: p.owned.paints.join(), buy: document.getElementById('hg-buy').hidden ? 'hidden' : document.getElementById('hg-buy').textContent + (document.getElementById('hg-buy').disabled ? ' (off)' : ''),
-      slid: !!(v && v.enabled), toast: document.getElementById('toast').textContent, saved: localStorage.getItem('sft-pilot'), focus: document.activeElement?.dataset?.paint ?? document.activeElement?.id ?? '' };
+      slid: g.hangar.turned > 0, toast: document.getElementById('toast').textContent, saved: localStorage.getItem('sft-pilot'), focus: document.activeElement?.dataset?.paint ?? document.activeElement?.id ?? '' };
   });
   await page.goto(`${base}?nosw=1&q=smooth`, { waitUntil: 'load', timeout: 120000 });
   await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 240000 });
@@ -97,6 +97,28 @@ if (what !== 'looks') {
   check('the title screen shows the Hangar button', await page.evaluate(() => !document.getElementById('hangar-open').hidden) && s.start && !s.open);
   await tap('#hangar-open'); s = await state();
   check('Hangar opens over the title screen', s.open && !s.start && s.focus === 'grey', JSON.stringify({ ...s, saved: undefined }));
+  // a finger dragged across the picture turns the jet round (the view circles it)
+  {
+    const cdp = await page.createCDPSession(), o0 = await page.evaluate(() => window.__game.rig.orbit);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 180, y: 250, id: 3 }] });
+    for (let i = 1; i <= 6; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 180 + i * 20, y: 250, id: 3 }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await sleep(200);
+    const o1 = await page.evaluate(() => window.__game.rig.orbit);
+    check('dragging a finger across the picture turns the jet', o1 - o0 < -1.0, `orbit ${o0.toFixed(2)} to ${o1.toFixed(2)}`);
+    // and so does a controller's right stick: measure the turn against the game's own clock
+    const rate = await page.evaluate(async () => {
+      const g = window.__game, wait = t => new Promise(r => { const go = () => (g.time >= t ? r() : setTimeout(go, 50)); go(); });
+      navigator.getGamepads = () => [{ connected: true, id: 'test pad', axes: [0, 0, 1, 0], buttons: [] }];
+      await wait(g.time + 0.1);
+      const t0 = g.time, a = g.rig.orbit;
+      await wait(t0 + 0.3);
+      const r = (g.rig.orbit - a) / (g.time - t0);
+      delete navigator.getGamepads;
+      return r;
+    });
+    check('the right stick turns it too', rate > 1.5 && rate < 3, `${rate.toFixed(2)} radians a second`);
+  }
   await tap('[data-paint="storm"]'); s = await state();
   check('tapping a free scheme puts it on and saves it', s.worn === 'storm' && s.chosen === 'storm' && JSON.parse(s.saved).selected.paint === 'storm', `${s.worn} ${s.chosen}`);
   await tap('[data-paint="night"]'); s = await state();
@@ -120,15 +142,25 @@ if (what !== 'looks') {
   await sleep(2500);
   await tap('#fly'); await sleep(1500); s = await state();
   check('Fly still starts the game, with the picture back in the middle', s.flying && !s.open && !s.slid, JSON.stringify({ flying: s.flying, slid: s.slid }));
-  await page.evaluate(() => { const c = window.__game.combat; c.onEvent('kill', 1, 'gun'); c.onEvent('kill', 0, 'missile'); c.onEvent('clear'); });
-  await sleep(2400); s = await state();
-  check('kills in flight pay credits and earn medals', s.credits === 500 + 150 + 100 + 150 && /Medal earned/.test(s.toast) && JSON.parse(s.saved).stats.gunKills === 1, `${s.credits} "${s.toast}"`);
+  await page.evaluate(() => { const c = window.__game.combat; document.getElementById('toast').textContent = ''; c.onEvent('kill', 1, 'gun'); c.onEvent('kill', 0, 'missile'); c.onEvent('clear'); });
+  // (the fight's own notices share the line, so catch ours when it comes rather than at a fixed moment)
+  const told = await page.waitForFunction(() => /Medal earned: (First kill|Close work|Untouched)/.test(document.getElementById('toast').textContent), { timeout: 9000, polling: 100 }).then(() => true, () => false);
+  s = await state();
+  check('kills in flight pay credits and earn medals', s.credits === 500 + 150 + 100 + 150 && told && JSON.parse(s.saved).stats.gunKills === 1, `${s.credits} "${s.toast}"`);
   await page.screenshot({ path: 'shots/flow-4-fly.jpg', type: 'jpeg', quality: 86 });
   await page.evaluate(() => window.__game.end()); await sleep(400);
   await page.reload({ waitUntil: 'load' });
   await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 240000 });
   s = await state();
   check('after a restart the paint and the record are still there', s.worn === 'night' && s.chosen === 'night' && s.credits === 900 && s.owned === 'grey,storm,night', JSON.stringify({ worn: s.worn, credits: s.credits, owned: s.owned }));
+  // the same on a phone held upright
+  await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  await sleep(2500);
+  await page.screenshot({ path: 'shots/flow-5-title-tall.jpg', type: 'jpeg', quality: 86 });
+  await tap('#hangar-open'); await tap('[data-hg-tab="record"]');
+  await sleep(6000); s = await state();
+  check('the hangar opens on a tall screen too', s.open && !s.start && s.slid);
+  await page.screenshot({ path: 'shots/flow-6-hangar-tall.jpg', type: 'jpeg', quality: 86 });
   await page.close();
 }
 

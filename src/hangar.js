@@ -4,6 +4,7 @@
 // schemes) and medals.js. This file joins them to the game: it passes the news on to the record, puts the chosen
 // paint on the jet, and runs the hangar screen (the #hangar section in index.html), which sits over the live
 // picture with the jet circling behind it.
+import * as THREE from 'three';
 import { game, on, emit } from './game.js';
 import { Progress, KEY } from './progress.js';
 import { PAINTS, paintById } from './paint.js';
@@ -49,10 +50,17 @@ export function install() {
     noticeTimer = 0;
     const m = earned.shift();
     if (!m) return;
-    game.toast(`Medal earned: ${m.name}`, 'good');
+    const text = `Medal earned: ${m.name}`;
+    game.toast(text, 'good');
+    // if the fight talks over it straight away, say it once more a little later
+    if (!m.again) setTimeout(() => {
+      if (game.ui.toast.textContent === text) return;
+      m.again = true; earned.push(m);
+      if (!noticeTimer) noticeTimer = setTimeout(notice, 1600);
+    }, 800);
     if (earned.length) noticeTimer = setTimeout(notice, 2100);
   };
-  on('medal', m => { earned.push(m); if (!noticeTimer) noticeTimer = setTimeout(notice, 1900); });
+  on('medal', m => { earned.push({ name: m.name, again: false }); if (!noticeTimer) noticeTimer = setTimeout(notice, 1900); });
 
   // ---- paint: the chosen scheme goes on at start-up
   const wear = id => game.jet?.setPaint?.(paintById(id) ?? PAINTS[0]);
@@ -145,24 +153,28 @@ export function install() {
     for (const k in ui.bodies) ui.bodies[k].hidden = k !== name;
   }
 
-  // ---- where the jet sits on screen. The picture is slid across (and drawn a little larger) so the jet shows in
-  // the space beside the panel, or above it on a tall screen, instead of behind it.
-  const view = { k: 0, cx: 0.5, cy: 0.5, zoom: 1, on: false };
+  // ---- where the jet sits on screen. The title screen's camera circles the jet and looks straight at it, which
+  // would put the jet behind the panel. So while the hangar is up the camera is turned a little after the rig
+  // has placed it (and brought a touch closer): the jet then shows in the space beside the panel, or above it on
+  // a tall screen. It is the real camera that turns, so the sea, the sky and everything else stay in step.
+  const view = { k: 0, cx: 0.5, cy: 0.5, closer: 0.1 };          // k: 0 the rig's own view, 1 fully turned
+  const turnE = new THREE.Euler(0, 0, 0, 'YXZ'), turnQ = new THREE.Quaternion();
   function measure() {
     const r = ui.panel.getBoundingClientRect(), W = innerWidth || 1, H = innerHeight || 1;
     if (r.width > W * 0.7) { view.cx = 0.5; view.cy = (64 + r.top) / 2 / H; }       // panel along the bottom
     else { view.cx = r.left / 2 / W; view.cy = 0.5; }                                // panel down the right-hand side
-    view.zoom = 1.12;
   }
-  function slide(k) {
-    view.k = k;
-    const cam = game.camera;
-    if (!cam) return;
-    if (k <= 0) { if (view.on) { cam.clearViewOffset(); view.on = false; } return; }
-    const z = 1 + (view.zoom - 1) * k, cx = 0.5 + (view.cx - 0.5) * k, cy = 0.5 + (view.cy - 0.5) * k;
-    cam.setViewOffset(1, 1, 0.5 - cx / z, 0.5 - cy / z, 1 / z, 1 / z);
-    view.on = true;
-  }
+  const slide = k => { view.k = k; };
+  const rig = game.rig, rigUpdate = rig.update;
+  rig.update = function (dt, flight, input, aspect) {
+    rigUpdate.apply(this, arguments);
+    if (view.k <= 0 || this.mode !== 'orbit') return;
+    const cam = game.camera, k = view.k, th = Math.tan(cam.fov * Math.PI / 360);      // half the picture's height, a metre out
+    cam.position.lerp(flight.pos, view.closer * k);
+    // turn right to move the jet left on screen, look down to move it up
+    turnE.set(-Math.atan((0.5 - view.cy) * 2 * th) * k, -Math.atan((0.5 - view.cx) * 2 * th * aspect) * k, 0);
+    cam.quaternion.multiply(turnQ.setFromEuler(turnE));
+  };
 
   function open(opts = {}) {
     if (isOpen) return;
@@ -250,6 +262,6 @@ export function install() {
   });
 
   clearAway = () => shut(true);
-  game.hangar = { open, close: () => shut(), get isOpen() { return isOpen; } };
+  game.hangar = { open, close: () => shut(), get isOpen() { return isOpen; }, get turned() { return view.k; } };
   emit('progress:change', progress.record);
 }
