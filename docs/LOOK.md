@@ -86,8 +86,8 @@ fades into it, a soft pool of shadow, and the aircraft's pieces once more upside
 reflection: the floor is 90% opaque). The lights are the jet's own two put to new work, because adding a light
 rebuilds every material: `sun` is the key light (it still throws the shadow), `burn` the rim light high behind the
 tail (its `distance` and `decay` are changed and put back). `makeStudioEnvironment` is what the paint and glass
-reflect: a soft light overhead and a band of light all round; it and the stage are built once, forty frames
-after the game first draws (`_stage`), so the hangar does not wait for them. The scenery sets `scene.environment` and
+reflect: a soft light overhead and a band of light all round; it and the stage are built once, two and a half
+seconds after start-up (`_stage`, on a timer), so the hangar does not wait for them. The scenery sets `scene.environment` and
 `environmentIntensity` itself when the sky changes: `render` notices (`STUDIO_ENV`), keeps the sky's for later and
 puts the studio's back. The cloud on the jet is off indoors (`uVeilOn`, and `uProbe` points at `clearSky`).
 

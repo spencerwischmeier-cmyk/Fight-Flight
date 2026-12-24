@@ -683,6 +683,9 @@ export class Jet {
     // missile is back; `told` is set once the fight sends its own news of the rails.
     this.stores = { build: null, mesh: {}, hang: {}, rails: [], kind: [], gone: [], next: 0, told: false };
     this._mount(model);
+    // the showroom is built a moment after start-up, between frames, so the hangar's first opening does not wait for it
+    const soon = setTimeout(() => { try { this._stage(); } catch (e) { console.warn('The showroom could not be built:', e?.message ?? e); } }, 2500);
+    soon?.unref?.();
     this._storeKit(standInStore);
     // (the shape bots' stores arrive in their own file at the merge; until it is there, or if it fails, the stand-in
     // stays. The path is put together here so that the check of every import does not look for the file yet.)
@@ -747,9 +750,9 @@ export class Jet {
   setStudio(on) {
     on = !!on;
     if (on === this.studio) return;
+    // (a showroom that cannot be built is left out: the hangar still opens, on the aircraft as it flies)
+    if (on) { try { this._stage(); } catch (e) { console.warn('The showroom could not be built:', e?.message ?? e); } if (!this.stage) return; }
     this.studio = on;
-    if (on) this._stage();
-    if (!this.stage) return;
     this.stage.group.visible = on;
     // the studio's reflections in place of the sky's (the sky's, and how strong the scenery wants them, are kept)
     if (on) { this.skyEnv = this.scene.environment; this.skyShine = this.scene.environmentIntensity; }
@@ -764,12 +767,13 @@ export class Jet {
     this.inputs.fresh = true;
     this._park();
   }
-  // the showroom's walls, floor and reflections are built once: when first wanted, or a moment after the game's
-  // first frames (see render), so that opening the hangar for the first time does not wait for them
+  // the showroom's walls, floor and reflections are built once: when first wanted, or a moment after start-up
+  // (a timer in the constructor), so that opening the hangar for the first time does not wait for them
   _stage() {
     if (this.stage) return;
-    this.stage = makeStage(); this.stage.group.visible = false; this.group.add(this.stage.group);
-    this.studioEnv = makeStudioEnvironment(this.renderer);
+    const env = makeStudioEnvironment(this.renderer), stage = makeStage();
+    stage.group.visible = false; this.group.add(stage.group);
+    this.studioEnv = env; this.stage = stage;
   }
   // fit the showroom to the aircraft on show: the floor's height, the pool of shadow, and its reflection in the floor
   _park() {
@@ -1020,7 +1024,6 @@ export class Jet {
     const pos = this.group.position, e = world.sunAtCamera, a = this.atmo.ambSky, hz = this.atmo.ambHorizon, studio = this.studio;
     // a set of sheets still being painted gets a few thousandths of a second of this frame
     this.drawn++; this.lastDraw = performance.now();
-    if (this.drawn === 40) this._stage();
     if (this.job && runSteps(this.job, 7)) { const j = this.job; this.job = null; this._done(j); }
     // (the scenery may have put a sky's reflections on while the showroom was open, or the other way about)
     if (studio) {
