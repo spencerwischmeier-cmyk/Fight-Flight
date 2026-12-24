@@ -128,6 +128,7 @@ export class Combat {
     this.fleet = new Fleet(far);
     this.outposts = new Outposts(far);
     this.radars = 0;                  // radars standing (they help the missile sites)
+    this.farAt = FAR_JET;             // how far from the camera a fighter changes to the simple shape (bigger kinds in proportion)
     jet.scene.add(this.enemyMesh, this.farMesh, this.missileMesh, ...this.fleet.meshes, ...this.outposts.meshes, this.ribbons.mesh, this.tracers.mesh, this.sprites.mesh);
   }
 
@@ -1239,7 +1240,7 @@ export class Combat {
     const tints = this.enemyMesh.instanceColor.array, farTints = this.farMesh.instanceColor.array, eye = camera.position;
     for (const e of this.enemies) {
       if (!e.alive || e.ship) continue;
-      const t = e.k.tint, reach = FAR_JET * e.size;
+      const t = e.k.tint, reach = this.farAt * e.size;
       _m.compose(e.pos, e.quat, _s.setScalar(e.size));
       if (e.pos.distanceToSquared(eye) > reach * reach) { farTints[far * 3] = t[0]; farTints[far * 3 + 1] = t[1]; farTints[far * 3 + 2] = t[2]; this.farMesh.setMatrixAt(far++, _m); }
       else { tints[n * 3] = t[0]; tints[n * 3 + 1] = t[1]; tints[n * 3 + 2] = t[2]; this.enemyMesh.setMatrixAt(n++, _m); }
