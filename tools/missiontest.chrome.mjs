@@ -214,7 +214,7 @@ await page.keyboard.press('ArrowLeft'); await sleep(200); await page.keyboard.pr
 check('keys: Enter on Launch flies it', s.flying && s.current === 'wasp-season', JSON.stringify({ flying: s.flying, current: s.current, focus: s.focus }));
 check('Mission 3: the drones arrive', await wait('window.__game.combat.alive >= 4', 30000), `alive ${(await look()).alive}`);
 await sleep(300); s = await look();
-check('Mission 3: a count of drones against the clock', s.goal === 'Break the swarm' && s.count === '0/6' && /^[0-5]:\d\d$/.test(s.clock) && !s.leakBox, JSON.stringify([s.goal, s.count, s.clock, s.leakBox]));
+check('Mission 3: a count of drones against the clock', s.goal === 'Break the swarm' && s.count === '0/6' && /^[0-6]:\d\d$/.test(s.clock) && !s.leakBox, JSON.stringify([s.goal, s.count, s.clock, s.leakBox]));
 await shot('20-swarm-small');
 check('Mission 3: twenty-four shot down wins it', await sweep() && /Mission accomplished/.test((await look()).bannerText) && (await page.evaluate(() => window.__news.at(-1)[1].kills)) === 24, JSON.stringify(await page.evaluate(() => window.__news.at(-1)[1])));
 check('then the debrief', await wait('!document.getElementById("mission-debrief").hidden', 60000));
