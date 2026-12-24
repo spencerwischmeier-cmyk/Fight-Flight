@@ -21,8 +21,8 @@ moving its surface the right way, the wing's sweep, the far-off versions).
   (`K.intake` with its lower half buried in the spine, raked with a negative `rake[1]`). `inboardR/L` pitch,
   `elevonR/L` pitch and roll, `brake` under the belly. It brings its own nozzle petals: twelve movers `petal0` to
   `petal11` on `thrust`, drawn with the `nozzles` material (`drives[name].material`), each hinged at its front end
-  on a tangent to the pipe so a positive angle swings its back end outward. The kit's fixed petals are left out
-  of its `nozzles` (the ring, the seal and the lip stay). `src/jet.js` already stands its drawn-in pinch aside for
+  on a tangent to the pipe so a positive angle swings its back end outward (`K.petals()`, new in the kit; the
+  TB-12 uses it too). The kit's fixed petals are left out of its `nozzles` (the ring, the seal and the lip stay). `src/jet.js` already stands its drawn-in pinch aside for
   any model with a mover on `thrust`.
 - `src/aircraft/st44.js` **ST-44 Bulwark** (19.8 m, 13.6 m span, 15,400 triangles): a wide flat body with two
   engines side by side, a LOW wing with a tooth in its leading edge (two panels: `flapR/L` inboard, `aileronR/L`
@@ -35,8 +35,10 @@ moving its surface the right way, the wing's sweep, the far-off versions).
 - **VG-31**: `flapR/L` are cut out of the swinging wings and ride them (`drives.flapR.parent = 'wingR'`, hinge
   origin measured from the wing's pivot); the hinge gap's dark strips are merged into the wing so they swing with
   it. `anchors.wingtipR/L` and `lights.right/left` are `{ on: 'wingR', at: [...] }` (given with the wing spread).
-  The rails stay plain points: they are on the gloves and under the body, which do not move. No slats yet: the
-  kit can only cut a surface out of a TRAILING edge.
+  The rails stay plain points: they are on the gloves and under the body, which do not move. `slatR/L` ride the
+  wings too: the kit can only cut a surface out of a TRAILING edge, so a slat is a thin closed shell lying 3 mm
+  off the wing's nose (`slat()` in the module), hinged below and behind the leading edge so that a negative angle
+  slides it forward and down; the wing's own nose stays behind it, as the fixed leading edge does on a real one.
 - **BW-52**: the split tips rest shut. `yaw` is a one-way pair on each half (`[0, x]` on the right tip, `[x, 0]`
   on the left), so only the tip on the inside of the turn opens (22 degrees each half); `brake` opens all four
   (32 degrees).
