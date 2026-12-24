@@ -83,6 +83,8 @@ gets it for nothing if the screen follows a few rules. main.js owns the one `Pad
 
 ## Settings added in round 4
 
+- Round 5: a fourth choice on that row, "Shake" (`data-comfort="shake"`, said as "Shake only, no darkening"): the camera's movement in full, the
+  picture never greys under G. And "Photo" (`#photo-open`) in the pause menu's buttons: photo mode, `docs/FEEL.md`.
 - "Shake and darkening" (`#row-comfort`, buttons `data-comfort="full"`, `"less"`, `"off"`): how much of the camera's
   buffet, knocks and head movement and of the darkening under G to show. Kept on the device as `comfort`.
   `docs/FEEL.md` says exactly what Off leaves.

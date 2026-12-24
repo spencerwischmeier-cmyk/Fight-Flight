@@ -201,6 +201,7 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 .seg{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex:none}
 .seg button{padding:0 14px;height:44px;min-width:50px;font-size:12px;letter-spacing:.06em;color:var(--ink-dim)}
 .seg button[aria-pressed="true"]{background:rgba(255,180,94,.26);color:var(--ink)}
+#row-comfort .seg button{padding:0 9px;min-width:44px}      /* four choices on one row: no wider than the three were, so the sheet still fits a small phone */
 .sheet .wide{height:46px;border-radius:999px;border:1px solid var(--line);font-size:12px;letter-spacing:.24em;text-transform:uppercase}
 .sheet .col{display:flex;flex-direction:column;gap:12px}
 .sheet .btns{display:flex;gap:10px;flex-wrap:wrap}
@@ -216,7 +217,7 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 #howto p{margin:0;font-size:12px;color:var(--ink-dim)}
 #resume{border-color:var(--amber);background:rgba(255,180,94,.16)}
 #menu h2{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
-#menu.settings #restart,#menu.settings #quit,#menu.settings #help-open2{display:none}
+#menu.settings #restart,#menu.settings #quit,#menu.settings #help-open2,#menu.settings #photo-open{display:none}
 /* How to fly: one list each for touch, controller and keys */
 #help{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(10,15,22,.72);padding:var(--gt) var(--gr) var(--gb) var(--gl);overflow:auto}
 #help .sheet{display:flex;width:min(760px,100%);gap:10px}
@@ -251,7 +252,7 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
       <div class="row"><span>Music</span><div class="seg"><button data-music="0" aria-pressed="false">Off</button><button data-music="1" aria-pressed="false">Quiet</button><button data-music="2" aria-pressed="true">Loud</button></div></div>
       <div class="row"><span>Sound effects</span><div class="seg"><button data-effects="1" aria-pressed="true">On</button><button data-effects="0" aria-pressed="false">Off</button></div></div>
       <div class="row"><span>Radio voices</span><div class="seg"><button data-voices="1" aria-pressed="true">On</button><button data-voices="0" aria-pressed="false">Off</button></div></div>
-      <div class="row" id="row-comfort"><span>Shake and darkening</span><div class="seg"><button data-comfort="full" aria-pressed="true">Full</button><button data-comfort="less" aria-pressed="false">Less</button><button data-comfort="off" aria-pressed="false">Off</button></div></div>
+      <div class="row" id="row-comfort"><span>Shake and darkening</span><div class="seg"><button data-comfort="full" aria-pressed="true">Full</button><button data-comfort="shake" aria-pressed="false" aria-label="Shake only, no darkening">Shake</button><button data-comfort="less" aria-pressed="false">Less</button><button data-comfort="off" aria-pressed="false">Off</button></div></div>
       <div class="row" id="row-rumble" hidden><span>Controller rumble</span><div class="seg"><button data-rumble="1" aria-pressed="true">On</button><button data-rumble="0" aria-pressed="false">Off</button></div></div>
       <div class="row" id="row-sky" hidden><span>Free flight sky</span><div class="seg"><button id="sky-next" aria-label="Change the sky">Dusk</button></div></div>
     </div>
@@ -259,12 +260,35 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
       <button class="wide" id="fullscreen" hidden>Full screen</button>
       <button class="wide" id="install2" hidden>Install app</button>
       <button class="wide" id="help-open2">How to fly</button>
+      <button class="wide" id="photo-open">Photo</button>
       <button class="wide" id="restart" hidden>Restart</button>
       <button class="wide" id="quit">Main menu</button>
       <button class="wide" id="resume">Resume</button>
     </div>
   </div>
 </section>
+<!-- Photo mode (src/photo.js): the layer takes the fingers; the row is all that shows. Not a panel: the sticks are the camera's. -->
+<div id="photo" hidden>
+  <div id="photo-row">
+    <button id="photo-back">Back<small class="ph">Circle</small></button>
+    <button id="photo-sky">Sky<small class="ph">Triangle</small></button>
+    <button id="photo-burner" aria-pressed="false">Afterburner<small class="ph">Cross</small></button>
+    <button id="photo-sweep" aria-pressed="false">Move controls<small class="ph">Square</small></button>
+    <button id="photo-hide">Hide<small class="ph">L1</small></button>
+  </div>
+</div>
+<style>
+#photo{position:fixed;inset:0;z-index:60;touch-action:none;cursor:grab}
+#photo-row{position:absolute;left:50%;bottom:calc(var(--gb) + 10px);transform:translateX(-50%);display:flex;gap:8px;max-width:calc(100% - var(--gl) - var(--gr) - 12px);padding:6px;border-radius:999px;background:var(--glass);border:1px solid var(--line);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#photo-row[hidden]{display:none}
+#photo-row button{min-width:44px;height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);color:var(--ink);font-size:11px;letter-spacing:.16em;text-transform:uppercase;white-space:nowrap;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2}
+#photo-row button[aria-pressed="true"]{border-color:var(--amber);color:var(--amber);background:rgba(255,180,94,.16)}
+#photo-row .ph{display:none;font-size:8.5px;letter-spacing:.1em;color:var(--ink-dim)}
+.pad #photo-row .ph{display:block}
+@media (max-width:560px){#photo-row{gap:5px;padding:5px}#photo-row button{padding:0 9px;font-size:10px;letter-spacing:.08em;white-space:normal}}
+/* nothing of the game's own shows in photo mode: every readout, button and word hides */
+body.photo .hud,body.photo .pads,body.photo .steer,body.photo .tools,body.photo #radio,body.photo #objective,body.photo #hudc,body.photo #toast,body.photo #perf,body.photo #touch,body.photo #flash,body.photo #status{display:none!important}
+</style>
 <section id="howto" hidden>
   <div class="sheet" role="dialog" aria-label="Install on an iPhone or iPad">
     <h2>Install</h2>

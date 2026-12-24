@@ -155,8 +155,16 @@ check('no marks, no words left over', words().length === 0, words().join(' '));
   const xs = plate.map(p => p[0]), ys = plate.map(p => p[1]), wide = Math.max(...xs) - Math.min(...xs), tall = Math.max(...ys) - Math.min(...ys);
   const kt = String(Math.round(250 * 1.944)), ft = String(Math.round(2000 * 3.281 / 10) * 10);
   const spd = at(kt), alt = at(ft), inside = p => p && p[0] > Math.min(...xs) && p[0] < Math.max(...xs) && p[1] > Math.min(...ys) && p[1] < Math.max(...ys);
-  check('from the seat the flight display is drawn on the head-up glass, cut off at its edges', hud.glass === true && clipAt > 0 && plate.length === 4 && wide > 80 && wide < 160 && tall > 70 && tall < 150 && Math.abs((Math.min(...xs) + Math.max(...xs)) / 2 - W / 2) < 1, `the plate is ${wide.toFixed(0)} by ${tall.toFixed(0)} px on a ${W}x${H} screen`);
+  check('from the seat the flight display is drawn on the head-up glass, cut off at its edges', hud.glass === true && clipAt > 0 && plate.length === 4 && wide > 150 && wide < 260 && tall > 100 && tall < 200 && Math.abs((Math.min(...xs) + Math.max(...xs)) / 2 - W / 2) < 1, `the plate is ${wide.toFixed(0)} by ${tall.toFixed(0)} px on a ${W}x${H} screen`);
   check('...with a speed tape on the left and a height tape on the right, both on the plate', inside(spd) && inside(alt) && spd[0] < W / 2 - 15 && alt[0] > W / 2 + 15 && Math.abs(spd[1] - alt[1]) < 1, `${kt} kt at ${spd?.map(Math.round)}, ${ft} ft at ${alt?.map(Math.round)}`);
+  // round 5: big enough to read on a phone, and the heading, G and the nose marker are on the glass too
+  const fonts = log.filter(c => c[0] === 'font' || (c[0] === 'set' && c[1] === 'font')).map(c => String(c[c.length - 1]));
+  const hdgAt = at('000'), gAt = at('G 1.0');
+  check('...the heading in a box near the top of the plate, and G under the speed', inside(hdgAt) && Math.abs(hdgAt[0] - W / 2) < 1 && hdgAt[1] < spd[1] - 30 && inside(gAt) && Math.abs(gAt[0] - spd[0]) < 1 && gAt[1] > spd[1] + 8, `heading at ${hdgAt?.map(Math.round)}, G at ${gAt?.map(Math.round)}`);
+  check('...in figures at least 12 px high on a phone held sideways', hud._fs >= 12 && hud._fs <= 16, `${hud._fs} px on a plate ${wide.toFixed(0)} px wide`);
+  f.heading = -47.4 * DEG; f.g = 6.94; f.mach = 0.81; seatDraw();
+  check('...and they follow the jet: 47 degrees to the right reads 047, 6.9 G, Mach 0.81', !!at('047') && !!at('G 6.9') && !!at('M 0.81'), `${['047', 'G 6.9', 'M 0.81'].filter(w => at(w)).join(', ')}`);
+  f.heading = 0; delete f.g; delete f.mach; seatDraw();
   const rungAt = log.filter(c => c[0] === 'translate').map(c => [c[1], c[2]]), level = rungAt.find(r => Math.abs(r[1] - H / 2) < 1);
   check('...the pitch ladder, with the horizon across the middle when the eye looks level', hud.rungs >= 3 && !!level && Math.abs(level[0] - W / 2) < 1 && rungAt.filter(inside).length >= 3 && hud.fpm === true, `${hud.rungs} rungs, ${rungAt.filter(inside).length} of them on the plate`);
   const bird = [hud._a.x, hud._a.y];

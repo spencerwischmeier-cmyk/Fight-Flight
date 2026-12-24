@@ -170,11 +170,15 @@ for (const [w, h] of [[844, 390], [390, 844]]) {
   // ---- free flight, the special weapon, difficulty
   await tap('#fly'); await frames(8); const f1 = await st();
   await tap('#special'); const f2 = await st();
-  await tap('#swap'); const f3 = await st();
+  // (since round 4 the arsenal hides Swap while fewer than two special weapons are owned: it is tapped only when
+  // it is showing, and the check below wants it showing exactly when there is something to swap to)
+  const swapUp = await page.evaluate(() => { const b = document.getElementById('swap'); return !!b && b.getClientRects().length > 0 && getComputedStyle(b).visibility !== 'hidden'; });
+  if (swapUp) await tap('#swap');
+  const f3 = await st();
   await tap('#special'); const f4 = await st();
   // (the hangar sells the special weapons, and Swap only goes to one that has been bought: a new pilot has one)
   const several = await page.evaluate(() => { const G = window.__game; return (G.arsenal?.weapons ?? []).filter(w => G.progress?.owns?.('weapon', w.id ?? w) !== false).length > 1; });
-  check(`${at} free flight: the button above Brake swaps missile and special weapon, Swap changes the one carried`, f1.started && f1.mode === 'free' && f2.weapon === 'special' && f4.weapon !== 'special' && (!several || f3.special !== f2.special), JSON.stringify({ f2: f2.weapon, carried: [f2.special, f3.special], f4: f4.weapon }));
+  check(`${at} free flight: the button above Brake swaps missile and special weapon, Swap changes the one carried`, f1.started && f1.mode === 'free' && f2.weapon === 'special' && f4.weapon !== 'special' && (several ? swapUp && f3.special !== f2.special : !swapUp || f3.special === f2.special), JSON.stringify({ f2: f2.weapon, carried: [f2.special, f3.special], f4: f4.weapon, several, swapShown: swapUp }));
   await fits(`${at} free flight`, '.pads, .tools', 9);
   // ---- the flight display: Mach and G under the speed and the height, the pitch ladder drawn, the picture clear
   // (no controller that can rumble is plugged in here, so that switch stays out of the settings)

@@ -7,7 +7,41 @@ simulator: every number below was chosen by flying it, not from a textbook.
 
 Files: `src/flight.js` (the flight model `Flight` and the camera `CameraRig`), `src/hud.js` (the flight display),
 `src/audio.js` (engine, wind, creak, boom), `src/haptics.js` (rumble), a few lines of `src/main.js` that join them.
-Checks: `node tools/flighttest.mjs` (84 checks, under a second), `tools/hudtest.node.mjs`, `tools/feeltest.node.mjs`.
+Checks: `node tools/flighttest.mjs` (84 checks, under a second), `tools/hudtest.node.mjs`, `tools/feeltest.node.mjs`,
+`tools/fluidtest.node.mjs` (the old model flown beside today's), `tools/phototest.node.mjs` (photo mode's camera).
+
+## Fluid first (round 5): weight is right, sluggish is not
+
+`tools/fluidtest.node.mjs` flies the flight model of before round 4 (`git show 44218cf:src/flight.js`) beside
+today's and fails if the first jet answers the stick more than 5% slower, on Standard or Expert. Time to 50% and to
+90% of the steady rate, before round 4, in round 4, and now:
+
+| | before round 4 | round 4 | now |
+| --- | --- | --- | --- |
+| pitch, the nose | 95, 320 ms | 94, 310 | 32, 82 |
+| pitch, the way it is going | 95, 320 ms | 251, 579 | 94, 310 |
+| turn (Standard), the nose | 118, 400 ms | 118, 385 | 41, 121 |
+| turn (Standard), the way it is going | 118, 400 ms | 280, 641 | 118, 385 |
+| reversal, full left to full right, the nose | 201, 470 ms | 194, 415 | 50, 77 |
+| reversal, the way it is going | 201, 470 ms | 411, 692 | 194, 415 |
+| roll (Expert); roll reversal | 69, 230; 120, 280 ms | the same | the same |
+
+Round 4 left the nose as quick as ever but made the jet itself go where the stick asked a sixth of a second later.
+Two things mend it, both at the top of `src/flight.js`:
+
+- **The nose leads (`LEAD`, `LEAD_RATE`, `SLIDE`).** As the pull builds the nose is swung on, ahead of the turn, by
+  the angle the flight path trails it by (the rate of turn over `SLIDE`: 5.7 degrees in a full pull at the best
+  turning speed), and it gives the angle back as the stick is eased. The flight path is carried round by exactly
+  what the stick asks, as the nose itself was before round 4. So the nose moves at once, the jet goes where it is
+  told as promptly as it ever did, the slide is still there to see (`flight.aoa`, the flight-path marker), and
+  letting go after a full pull the nose stops within about a degree of where it was (it used to run on four).
+  What the stick did not ask for (the stall's nose-drop, the helpers, the ground) the path still chases at `SLIDE`.
+- **The afterburner lights with a kick (`KICK`).** The further the engine is behind the throttle the faster it
+  winds up: 81% a quarter of a second after the press (round 4: 45%), 10 m/s gained by then (round 4: 6; a switch
+  gave 15), and the camera is 4.8 m further back by then (4.6 before round 4). It still builds: 18% after one frame,
+  and the last fifth takes the best part of a second.
+- A 6 second full turn at cruise power ends at 220 m/s and the speed is back in 3.5 s (Standard; 4.3 s Expert).
+  The air brake was never spooled: 13 m/s lost in its first quarter second.
 
 ## The numbers an aircraft gives: `fly` in `src/airframes.js`
 
@@ -20,7 +54,7 @@ A number that is missing or makes no sense counts as 1. The hangar's engine and 
 | `thrust` | 0.5 to 2 | The push of the engine at full power (60 m/s each second times this, divided by `mass`). |
 | `turn` | 0.5 to 2 | How fast the nose comes round, up and down and in a turn, at every speed. |
 | `roll` | 0.5 to 2 | Roll rate (Expert) and how briskly it banks into a turn (Standard). |
-| `mass` | 0.6 to 1.6 (use 0.8 to 1.3) | Weight. Three things, all from this one number. (1) The stick is answered later: the time the aircraft takes to take up what the stick asks is multiplied by `mass` to the power 1.8, so 1.3 takes 1.6 times as long and 0.8 two thirds as long (a quarter of a second after the stick comes back the first jet's nose is up 6 degrees, a 1.3 is up 4.6, a 0.8 is up 7.4). (2) More momentum: the flight path catches the nose up `mass` times more slowly, so it slides further in a hard pull (the nose leads by 7 degrees in the first jet, 9 at 1.3, 6 at 0.8). (3) Every change of speed from the engine, the air brake, coasting and turn drag is divided by `mass`, and the engine spools `mass` times more slowly: 260 to 480 m/s takes 4.2 s in the first jet, 5.5 s at 1.3, 3.4 s at 0.8; coasting from 480 for three seconds leaves 402, 420 and 382 m/s. Top speed, steady turn rate and what a climb costs do not change with it. |
+| `mass` | 0.6 to 1.6 (use 0.8 to 1.3) | Weight. Three things, all from this one number. (1) The stick is answered later: the time the aircraft takes to take up what the stick asks is multiplied by `mass` to the power 1.8, so 1.3 takes 1.6 times as long and 0.8 two thirds as long (a quarter of a second after the stick comes back the first jet's nose is up 10 degrees, a 1.3 is up 7.9, a 0.8 is up 11.2). (2) More momentum: the flight path catches the nose up `mass` times more slowly, so it slides further in a hard pull (the nose leads by 5.7 degrees in the first jet, 7.3 at 1.3, 4.6 at 0.8). (3) Every change of speed from the engine, the air brake, coasting and turn drag is divided by `mass`, and the engine spools `mass` times more slowly: 260 to 480 m/s takes 4.0 s in the first jet, 5.3 s at 1.3, 3.2 s at 0.8; coasting from 480 for three seconds leaves 402, 420 and 382 m/s. Top speed, steady turn rate and what a climb costs do not change with it. |
 | `stall` | 0.6 to 1.4 (use 0.8 to 1.15) | The speed below which it will not hold its nose up: 90 m/s times this (72 m/s at 0.8, 103 at 1.15). The whole slow end moves with it: where the turn goes mushy (below 150 m/s times this), where the buffet starts (38 m/s above the stall), where the air brake alone stops in level flight (100 m/s times this, always just short of the stall), and the speed at which a stall ends (the stall speed plus 45). |
 | `grip` | 0.5 to 1.5 (use 0.8 to 1.2) | How well it keeps its speed in a hard turn. The speed a turn costs, plain or high-G, is multiplied by (2 minus `grip`): 1.2 loses a fifth less than the first jet, 0.8 a fifth more. A full turn held for six seconds at cruise leaves the first jet at 220 m/s, a 1.2 at 234, a 0.8 at 207. |
 
@@ -29,17 +63,18 @@ lightest the numbers allow, still flies a full loop from cruise without stalling
 
 ## What the flight model does now (first jet's numbers)
 
-- **Thrust builds.** `flight.spool` (0 cruise power to 1 full afterburner) winds up at 2.4 a second and down at 3.2,
-  and the push is 12 m/s each second at cruise power rising to 60 with it. The first third of a second of throttle
-  gives 8 m/s, not 18.
+- **Thrust builds.** `flight.spool` (0 cruise power to 1 full afterburner) winds up with a kick (2.4 a second times
+  1 + 4 times how far it has to go) and down at 3.2, and the push is 12 m/s each second at cruise power rising to
+  60 with it. The first third of a second of throttle gives 13 m/s (a switch gave 18).
 - **It coasts.** Throttle let go, the jet slows at 26 m/s each second at most; the air brake makes that 52.
 - **A hard turn bleeds speed.** Turn drag is 22 m/s each second at full stick at cruise, growing with the square of
   speed and of stick. Held at cruise power a full turn settles near 190 m/s, which is where the jet turns best;
   with the afterburner it holds about 430. Letting go, the speed comes back at 12 m/s each second at most.
 - **Best turn at a middle speed** (as before): 47 degrees a second at 185 m/s, 24 at 480, 29 at 105.
-- **The nose leads the flight path.** `flight.path` (a unit vector) is the way the jet is really going. It chases
-  `flight.forward` at 6 a second at speed (2.7 a second at the stall: the jet mushes), divided by `mass`. The jet
-  moves along `path`, climbing costs speed along `path`, and `flight.aoa` is the angle between the two.
+- **The nose leads the flight path.** `flight.path` (a unit vector) is the way the jet is really going. The stick
+  turns it directly; the nose is swung ahead of it by the lead (see "Fluid first"); anything else that moves the
+  nose it chases at 8 a second at speed (3.6 a second at the stall: the jet mushes), divided by `mass`. The jet
+  moves along `path`, climbing costs speed along `path`, and `flight.aoa` is the angle between the two (about 5 degrees in a full pull, 8 in a high-G turn).
   Flying straight they are the same. Anything that places the jet afresh (`_sync()`, `levelOut()`) sets the path
   to the nose.
 
@@ -60,7 +95,7 @@ For the moving parts (LOOK), the eye, the ear and the hands. All eased; all safe
 | `sonic` | -1, 0, 1 | 1 on the one frame it goes up through Mach 1, -1 coming down through 0.96 |
 | `supersonic` | true/false | above Mach 1 (for a shock cone or vapour) |
 | `path` | unit vector | the way the jet is really going |
-| `aoa` | radians, 0 to about 0.25 | how far the nose is off the path |
+| `aoa` | radians, 0 to about 0.2 | how far the nose is off the path |
 | `buffet` | 0 to 1 | the airframe shaking: 1 stalled, 0.6 in a high-G turn, rising from 38 m/s above the stall and past 7 G |
 | `strain` | 0 to 1 | what a long hard pull has done to the pilot: builds above 6.6 G (four seconds of a full pull at top speed, two and a half of a high-G turn) and clears in about a second. How far it goes depends on the G: a turn held at 7 to 8 G settles part of the way (about 0.4 at 7.6 G), 8.5 G and more goes all the way to 1 |
 | `accel` | m/s each second | along the path: positive under thrust |
@@ -99,8 +134,9 @@ figure climbs at well under half the rate (`knee`), so the hardest high-G turn a
 
 ## The comfort setting: "Shake and darkening"
 
-One row in the settings sheet (`#row-comfort`, buttons `data-comfort="full" | "less" | "off"`, kept on the device as
-`comfort`). It sets `rig.feel` to 1, 0.5 or 0, and main.js multiplies the darkening (`uStrain`) by the same number.
+One row in the settings sheet (`#row-comfort`, buttons `data-comfort="full" | "shake" | "less" | "off"`, kept on the
+device as `comfort`). It sets `rig.feel` to 1, 1, 0.5 or 0, and main.js multiplies the darkening (`uStrain`) by the
+same number. "Shake" (round 5; it reads "Shake only" to a screen reader) is all of the camera's movement with no greying or darkening under G at all.
 `rig.feel` scales the buffet, the rattle, the knocks (`rig.knock()`), the head's movement, the kick of the
 afterburner on the camera and how much further the camera trails under G. At 0 the camera is the one from before
 round 4 exactly: 29 m back and 8 more with the throttle, 50 degrees and 10 more, following at the same rate whatever
@@ -118,7 +154,10 @@ The rumble has its own switch. The flight model does not change with it.
   (knots) and a height tape on the right (feet), each a boxed number with a short scale that runs past. Everything
   is placed by direction, as far off as the sky: when G presses the pilot's head down the plate slides up in the
   view and the display stays on the world (so under a hard pull the bottom of it is cut off, as in a real one).
-  Sizes follow the plate's width on screen (99 by 87 px at 844x390). With the plate behind the pilot there is no
+  Round 5: the plate is 50 cm by 34 (`HUD` in `src/cockpit.js`), 218 by 140 px at 844x390, and its figures are
+  14 px high (sizes follow the plate's width on screen). On it too: the heading in a box near the top with a scale
+  that runs past under it (`_heading`), G under the speed box and Mach under the height box, and the nose marker in
+  the glass's green (the cream ring is not drawn from the seat). The plate's side bars stop two fifths of the way up. With the plate behind the pilot there is no
   flight display. `hud.onGlass = false` puts the old ladder back across the picture; `hud.glass` says whether the
   last frame drew on the plate.
 
@@ -168,3 +207,27 @@ connected; kept on the device as `rumble`). It stops when the game is paused or 
   `flight.path` is there when the arsenal wants it exact.
 - Not done: wing-rock or a departure at the stall, speed-dependent roll, trim. All would start to take the
   controls away from the player; ask the owner before adding any.
+
+## Photo mode (`src/photo.js`, round 5)
+
+"Photo" in the pause menu (`#photo-open`; not in the title screen's Settings). The game stays paused and frozen;
+`body.photo` hides every readout and control; `#photo` (a layer over the picture, not a panel: the sticks are the
+camera's) takes the fingers. One finger or the mouse drags the camera round the aircraft, two fingers pinch to zoom
+and slide the view, the wheel zooms. Controller: left stick round, right stick slide, L2 and R2 zoom, Circle back,
+Cross afterburner, Square controls, Triangle sky, L1 hides the row. Keys: arrows, + and -, Escape. The row
+(`#photo-row`): Back, the sky (steps through `game.scenery.skies`; the flight's own sky is put back on leaving),
+Afterburner, Move controls (the stick, rudder and air brake swept through their travel), Hide (a tap brings it
+back). The jet's parts are shown a copy of the flight with those numbers overridden (`Object.create(flight)`): the
+flight model itself is never touched. `PhotoCam` is the arithmetic (limits: 7 m times the size scale to 150 m, never
+under the sea); `game.photo` is `{ on, cam, burner, sweep, enter(), leave(), frame(dt) }`. main.js draws every
+frame while it is on and calls `photo.frame(dt)` in place of the flying camera.
+
+## Nothing hitches in flight (round 5)
+
+`warmUp()` in `src/main.js` draws one frame, never seen (the true frame is drawn over it in the same turn), with
+every object in the game's one scene (`jet.scene`) made visible and none left out for being off the picture, so
+every shader (the shadows' too) and texture is built before take-off: once behind the title screen, and again as a
+flight begins if the scene holds a different number of things by then. Lights are left alone (how many are lit is part of what a shader is built for). `game.warm` says
+what the last one did (`ms`, `built`, `programs`); `?nowarm=1` turns it off. `?perf=1` now also shows the longest
+frame of the last five seconds, and `game.perf.top` holds the five longest frames since take-off with their times.
+

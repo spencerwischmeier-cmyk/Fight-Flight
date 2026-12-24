@@ -233,7 +233,8 @@ for (const [name, inp] of [['back and right', { x: 0.7, y: 0.7 }], ['back and a 
 // ---- weight and energy (round 4): the engine spools, the jet coasts, a hard turn bleeds speed, the nose leads the path
 {
   let f = fresh(true); run(f, 0.3, { boost: 1 });
-  check('thrust builds rather than switches', f.speed - CRUISE > 3 && f.speed - CRUISE < 12 && f.spool > 0.3 && f.spool < 0.75, `${(f.speed - CRUISE).toFixed(1)} m/s gained in the first 0.3 s (a switch would give 18), engine at ${Math.round(f.spool * 100)}%`);
+  // (round 5: it lights with a kick, four fifths of the push inside a quarter of a second, and the last fifth takes its time)
+  check('thrust builds rather than switches', f.speed - CRUISE > 3 && f.speed - CRUISE < 15 && f.spool > 0.6 && f.spool < 0.93, `${(f.speed - CRUISE).toFixed(1)} m/s gained in the first 0.3 s (a switch would give 18), engine at ${Math.round(f.spool * 100)}%`);
   f = fresh(true, { speed: 480 }); run(f, 3, {}); const coast = f.speed;
   f = fresh(true, { speed: 480 }); run(f, 3, { brake: 1 }); const braked = f.speed;
   check('throttle let go, the jet coasts; the air brake is what stops it', coast > 380 && coast < 440 && braked < coast - 50, `from 480 m/s: ${Math.round(coast)} after 3 s coasting, ${Math.round(braked)} with the brake`);

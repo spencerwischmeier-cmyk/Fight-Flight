@@ -40,7 +40,15 @@ const BRAKE_TO = 100, V_MIN = 55, V_MAX = 525;      // the air brake alone stops
 // TURN_DRAG: a hard turn held at cruise settles near 190 m/s, about where the jet turns best.)
 const THRUST = 60, IDLE = 12, AIR_BRAKE = 52, COAST = 26, TURN_DRAG = 22, HIGH_G_DRAG = 58, GRAVITY = 9.81 * 1.9;
 const SPOOL_UP = 2.4, SPOOL_DOWN = 3.2;            // how fast the engine winds up and down, per second (a light jet's; heavier is slower)
-const SLIDE = 6;                                   // how fast the flight path catches the nose up, per second, at speed
+const SLIDE = 8;                                   // how far the path trails the nose in a turn (the rate of turn over this), and how fast it catches up with anything else, per second, at speed
+// Fluid, not sluggish (round 5). Two things keep the weight from being felt as delay.
+// LEAD: the nose answers the stick ahead of the turn. As the pull builds, the nose is swung on by the angle the
+// flight path will trail it by (rate / SLIDE), and it gives that angle back as the stick is eased. So the nose
+// moves at once, the path comes round as promptly as the nose itself did before round 4, and the slide is still
+// there to see: a real aircraft does the same (the nose comes up, the wing bites, then the path bends).
+// KICK: the afterburner lights with a kick. The engine still winds up, but four fifths of the push is there a
+// quarter of a second after the press; it is the last fifth that takes its time.
+const LEAD = 1, LEAD_RATE = 14, KICK = 4;
 // G, as the display and the pilot's body have it. This is an arcade jet: it turns about three times as hard as a
 // real one could, so the true figure would read 20. G_FEEL scales it to what the same manoeuvre reads in a real
 // cockpit: about 6 in a full pull at cruise, 9 in a high-G turn.
@@ -93,6 +101,7 @@ export class Flight {
     this.turn = 0;                               // how hard the jet is being pulled around, 0 to about 1.3
     this.stickX = 0; this.stickY = 0;            // eased copies of the stick, for control surfaces
     this.cx = 0; this.cy = 0; this.cyaw = 0;     // what the jet is really doing about the stick: these follow it a moment behind
+    this.leadP = 0; this.leadT = 0;              // how far the nose has been swung ahead of the turn, up and round (radians; see LEAD)
     this.shift = new THREE.Vector3();            // set when the world wraps, so trails can follow
     // ---- for the moving parts, the eye, the ear and the hands (docs/FEEL.md): all read only, worked out every frame
     this.path = new THREE.Vector3(0, 0, -1);     // the way the jet is really going: it follows the nose a moment behind
@@ -117,7 +126,8 @@ export class Flight {
     this._e = new THREE.Euler(0, 0, 0, 'YXZ');
     this._dq = new THREE.Quaternion();
     this._level = new THREE.Vector3(1, 0, 0);    // the level direction off the right wing
-    this._axis = new THREE.Vector3();
+    this._axis = new THREE.Vector3(0, 1, 0);
+    this._t = new THREE.Vector3();
     this._sync();
   }
 
@@ -128,6 +138,7 @@ export class Flight {
     this._read();
     this.path.copy(this.forward);                // placed afresh: going where it points, nothing left of the last manoeuvre
     this.g = this.up.y; this.gSide = 0; this.aoa = 0; this.strain = 0; this.sonic = 0;
+    this.leadP = this.leadT = 0;
   }
 
   // Fit the jet's upgrades: { engine, agility }, each a level from 0 to 3. Anything else counts as level 0.
@@ -211,7 +222,8 @@ export class Flight {
     this.highG += ((wantHighG ? 1 : 0) - this.highG) * ease(dt, 8);
     // the engine winds up to what the throttle asks and down again: thrust builds, it does not switch
     const push = this.stalled ? 1 : wantHighG ? 0 : input.boost;      // (the engines spool up by themselves in a stall)
-    this.spool += (push - this.spool) * ease(dt, (push > this.spool ? SPOOL_UP : SPOOL_DOWN) / mass);
+    // (it lights with a kick: the further the engine is behind the throttle, the faster it comes up)
+    this.spool += (push - this.spool) * ease(dt, (push > this.spool ? SPOOL_UP * (1 + KICK * (push - this.spool)) : SPOOL_DOWN) / mass);
     let acc;
     if (wantHighG) {
       // a high-G turn trades speed for turn: no thrust to speak of, and a lot of drag
@@ -236,6 +248,16 @@ export class Flight {
     const rate = PITCH_RATE * agility(this.speed, tune.stall) * (1 + 0.45 * this.highG) * (this.stalled ? 0.3 : 1) * tune.turn;
     const f = this.forward, l = this._level, flat = this.flat;
     const horizon = smooth(0.12, 0.45, flat);      // how far the horizon can be trusted to say which way is level
+    const p = this.path;
+    if (p.dot(f) < 0.5) p.copy(f);                // (set somewhere else entirely, by a respawn say: no slide across the sky, and no G from the jump)
+    const ox = p.x, oy = p.y, oz = p.z;
+    // The nose leads: it is swung ahead by the angle the path will trail it by at this rate of turn, and comes back
+    // by the same angle as the turn is eased (so over a whole manoeuvre the nose ends exactly where it always did).
+    const trail = LEAD * mass / (SLIDE * (0.45 + 0.55 * smooth(stallV, 220, this.speed)));      // seconds the path runs behind the nose
+    const le = ease(dt, LEAD_RATE * heavy);
+    const dP = level ? -this.leadP : (cy * rate * trail - this.leadP) * le;
+    const dT = level || !this.assist ? -this.leadT : (cx * rate * 0.95 * trail - this.leadT) * le;
+    this.leadP += dP; this.leadT += dT;
     if (level) {
       // both yaw buttons: roll the right way up and bring the nose to the horizon
       if (flat > 0.1) {
@@ -247,9 +269,12 @@ export class Flight {
       // or goes onto its back, the turn follows the jet instead, so the nose always goes the way the stick points.
       const upright = this.up.y, g = clamp(upright * 4, -1, 1);
       this._axis.copy(this.up).multiplyScalar(1 - Math.abs(g)); this._axis.y += g; this._axis.normalize();
-      this._turnWorld(this._axis, -cx * rate * 0.95 * dt);
+      this._turnWorld(this._axis, -cx * rate * 0.95 * dt - dT);
+      // (the way the jet is going is carried round by exactly what the stick asks, as the nose itself was before
+      // round 4: only the lead is the nose's alone)
+      p.applyAxisAngle(this._axis, -cx * rate * 0.95 * dt).applyAxisAngle(this.right, cy * rate * dt).applyAxisAngle(this.up, -cyaw * YAW_RATE * dt);
       // Back/forward pitches about the wings, with no limit: hold it and the jet goes right over the top.
-      this._turnBody(cy * rate * dt, -cyaw * YAW_RATE * dt, 0);
+      this._turnBody(cy * rate * dt + dP, -cyaw * YAW_RATE * dt, 0);
       this._read();
       if (this.flat > 1e-3) {
         // Bank into the turn, and level the wings when the stick is centred. While the jet is on its back and
@@ -264,7 +289,8 @@ export class Flight {
       }
     } else {
       // Expert. Left/right rolls, back/forward pitches, the shoulder buttons yaw. Nothing rights itself.
-      this._turnBody(cy * rate * dt, -cyaw * YAW_RATE * dt, cx * ROLL_RATE * (this.stalled ? 0.4 : 1) * dt * tune.roll);
+      p.applyAxisAngle(this.right, cy * rate * dt).applyAxisAngle(this.up, -cyaw * YAW_RATE * dt);
+      this._turnBody(cy * rate * dt + dP, -cyaw * YAW_RATE * dt, cx * ROLL_RATE * (this.stalled ? 0.4 : 1) * dt * tune.roll);
     }
     this._read();
 
@@ -277,12 +303,13 @@ export class Flight {
 
     this.turn += (Math.min(1.3, pull * (1 + 0.3 * this.highG)) - this.turn) * ease(dt, 4);
 
-    // ---- where it goes. The flight path chases the nose: quickly at speed, lazily near the stall (the jet mushes),
-    // and later the heavier the aircraft. So a hard pull swings the nose first and the jet slides before it bites.
-    const p = this.path;
-    if (p.dot(f) < 0.5) p.copy(f);                // (set somewhere else entirely, by a respawn say: no slide across the sky, and no G from the jump)
-    const ox = p.x, oy = p.y, oz = p.z;
-    p.lerp(f, ease(dt, SLIDE * (0.45 + 0.55 * smooth(stallV, 220, this.speed)) / mass)).normalize();
+    // ---- where it goes. The nose leads the flight path by the lead; what the stick did not ask for the path chases:
+    // quickly at speed, lazily near the stall (the jet mushes), and later the heavier the aircraft.
+    // What the stick asked has already carried the path round (above). Whatever else moved the nose (the stall,
+    // the helpers, the ground) it catches up with here, toward where the nose would be without its lead.
+    const t = this._t.copy(f).multiplyScalar(Math.cos(this.leadP)).addScaledVector(this.up, -Math.sin(this.leadP));
+    if (this.leadT) t.applyAxisAngle(this._axis, this.leadT);
+    p.lerp(t, ease(dt, SLIDE * (0.45 + 0.55 * smooth(stallV, 220, this.speed)) / mass)).normalize();
     this.pos.addScaledVector(p, this.speed * dt);
     this.aoa = Math.acos(clamp(p.dot(f), -1, 1));
     // G: how hard the path is being bent, with gravity's share, along the jet's own up and out along its right wing
@@ -398,7 +425,8 @@ export class CameraRig {
     const seat = this.mode === 'cockpit';
     // what the flying is doing to whoever is watching (all of it may be missing on a stand-in flight model)
     const G = flight.g ?? 1, buffet = (flight.buffet ?? 0) * this.feel, low = (flight.low ?? 0) * this.feel;
-    this.surge += (clamp((flight.accel ?? 0) / 55, -1, 1) - this.surge) * ease(dt, 2.6);
+    const push = clamp((flight.accel ?? 0) / 55, -1, 1);
+    this.surge += (push - this.surge) * ease(dt, push > this.surge && push > 0 ? 6 : 2.6);      // (the kick of the afterburner is seen at once; it settles, and braking comes on, as before)
     // (the harder the pull, the further the chase camera is left behind: the jet swings across the picture)
     // (...and a heavy aircraft is followed a little more lazily than a light one: it reads as weight)
     const full = (1 - 0.3 * smooth(2.5, 9, Math.abs(G))) / Math.sqrt(flight.tune?.mass ?? 1), feel = this.feel;

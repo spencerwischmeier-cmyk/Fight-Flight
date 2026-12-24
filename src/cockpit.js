@@ -55,7 +55,9 @@ const hoodY = (x, z) => {
 
 // where things sit on the panel: [x0, x1, y0, y1]
 const LEFT = [-0.335, -0.155, 0.33, 0.51], MID = [-0.085, 0.085, 0.355, 0.545], RIGHT = [0.155, 0.335, 0.33, 0.51];
-const HUD = { x: 0.12, y0: 0.715, y1: 0.935, z0: -6.1, z1: -6.04 };
+// (round 5: a wide plate, 50 cm by 34, a little under a metre from the eye: 29 degrees across, a quarter of a
+// phone's width, so the figures on it can be 14 px high. Its side bars stop half way up and the top is bare glass.)
+const HUD = { x: 0.25, y0: 0.715, y1: 1.05, z0: -6.1, z1: -6.01 };
 
 // The head-up glass's four corners (bottom left, bottom right, top right, top left) in the aircraft's own
 // coordinates: the flat display (src/hud.js) draws the flight display on this plate when seen from the seat.
@@ -147,9 +149,9 @@ function buildShapes() {
   const { x: hx, y0: hy0, y1: hy1, z0: hz0, z1: hz1 } = HUD;
   const edge = new Tris();
   for (const s of [1, -1]) {
-    const x = s * (hx + 0.007), yb = hoodY(x, hz0) - 0.01;
-    frame.quad([x, yb, hz0 - 0.05], [x, yb, hz0 + 0.03], [x, hy1, hz1 + 0.012], [x, hy1, hz1 - 0.012], 0.8);                       // side plate, wide at the foot
-    frame.quad([s * hx, yb, hz0 + 0.03], [s * (hx + 0.014), yb, hz0 + 0.03], [s * (hx + 0.014), hy1, hz1 + 0.012], [s * hx, hy1, hz1 + 0.012], 0.9);
+    const x = s * (hx + 0.007), yb = hoodY(x, hz0) - 0.01, hym = hy0 + (hy1 - hy0) * 0.42, hzm = hz0 + (hz1 - hz0) * 0.42;      // (the bars hold the lower part of the glass only)
+    frame.quad([x, yb, hz0 - 0.05], [x, yb, hz0 + 0.03], [x, hym, hzm + 0.012], [x, hym, hzm - 0.012], 0.8);                       // side plate, wide at the foot
+    frame.quad([s * hx, yb, hz0 + 0.03], [s * (hx + 0.014), yb, hz0 + 0.03], [s * (hx + 0.014), hym, hzm + 0.012], [s * hx, hym, hzm + 0.012], 0.9);
     edge.quad([s * (hx - 0.004), hy0, hz0 + 0.001], [s * hx, hy0, hz0 + 0.001], [s * hx, hy1, hz1 + 0.001], [s * (hx - 0.004), hy1, hz1 + 0.001]);   // the glass's cut edges catch the light
   }
   edge.quad([-hx, hy1 - 0.004, hz1 + 0.001], [hx, hy1 - 0.004, hz1 + 0.001], [hx, hy1, hz1 + 0.001], [-hx, hy1, hz1 + 0.001]);
@@ -252,7 +254,7 @@ export class Cockpit {
     add(shapes.frame, solid(0x43474d, 0.5, 0.5));
     const cloth = solid(0x17181c, 1, 0);
     for (const g of shapes.hood) add(g, cloth);
-    const pane = add(shapes.glass, new THREE.MeshBasicMaterial({ color: new THREE.Color(0.1, 0.42, 0.26), transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }), false);
+    const pane = add(shapes.glass, new THREE.MeshBasicMaterial({ color: new THREE.Color(0.1, 0.42, 0.26), transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide }), false);
     pane.renderOrder = 9;
     const lit = (r, g, b) => { const m = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }); m.color.setRGB(r, g, b); return m; };
     add(shapes.edge, lit(0.5, 1.5, 0.95), false);

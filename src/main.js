@@ -4,6 +4,7 @@ import { Atmosphere } from './atmosphere.js';
 import { World } from './world.js';
 import { Post } from './post.js';
 import { Flight, CameraRig, CAMERA_MODES, sizeScale, FIRST_SIZE } from './flight.js';
+import { makePhoto } from './photo.js';
 import { Controls } from './controls.js';
 import { Jet } from './jet.js';
 import { Combat, MSL, EMSL, PLAYER_TARGET } from './combat.js';
@@ -129,12 +130,47 @@ function draw() {
   // a long hard pull tells on the pilot: the edges of the picture darken and the colour drains (the last pass does
   // it, with one number; nothing extra is drawn). Clear on the title screen and for a jet that has been shot down.
   const strain = post.final.u.uStrain;
-  if (strain) strain.value = (started || STILL) && !combat.player.dead ? flight.strain * rig.feel : 0;      // (less of it, or none, by the "Shake and darkening" setting)
+  if (strain) strain.value = (started || STILL) && !combat.player.dead && !photo?.on ? flight.strain * rig.feel * greying : 0;      // (less of it, or none, by the "Shake and darkening" setting; none with "Darkening under G" off)
   world.render(camera, simTime, frameNo);
   combat.prepare(camera);
-  jet.render(renderer, camera, world, rig.mode !== 'nose' && !combat.player.dead, rig.mode === 'cockpit');
+  if (photo?.on) jet.render(renderer, camera, world, !combat.player.dead, false);      // (photo mode: always from outside)
+  else jet.render(renderer, camera, world, rig.mode !== 'nose' && !combat.player.dead, rig.mode === 'cockpit');
   post.render(world.hdr, simTime);
   frameNo++;
+}
+
+// ---- nothing hitches in flight. A shader is only built the first time something that wears it is drawn, and a
+// texture only sent to the chip then: so the first missile, flame, explosion or look round the cockpit of a flight
+// each cost one long frame. The warm-up draws one frame, out of sight, with everything the game's one scene holds
+// made visible and nothing left out for being off the picture: every shader (the shadows' too) and every texture
+// is ready before take-off. It runs once behind the title screen, and again as a flight begins if the scene has
+// gained or lost anything since, always just before a true frame is drawn over it, so it is never seen.
+// ?nowarm=1 turns it off, to measure against. game.warm says what the last one did.
+const NOWARM = params.has('nowarm');
+let warmSoon = 12;                            // frames until the next warm-up (0: none due); the first, a moment after the title appears
+const warmList = [];
+let warmedN = -1;                             // how many things the scene held when it was last warmed
+function warmUp() {
+  if (NOWARM || lost) return;
+  const t = performance.now(), had = renderer.info.programs?.length ?? 0, real = renderer.render, scene = jet.scene;
+  // (a flight that begins with nothing new in the scene since the last warm-up has nothing left to build: the
+  // frame with everything in it is heavy to draw, so it is not drawn again for nothing)
+  let n = 0;
+  scene.traverse(() => { n++; });
+  if (n === warmedN) { if (game.warm) game.warm.skipped = (game.warm.skipped ?? 0) + 1; return; }
+  warmedN = n;
+  renderer.render = function (sc, cam) {
+    if (sc !== scene) return real.call(this, sc, cam);
+    // (lights are left as they are: how many are lit is part of what a shader is built for)
+    sc.traverse(o => { if (o.isLight) return; warmList.push(o, o.visible, o.frustumCulled); o.visible = true; o.frustumCulled = false; });
+    try { real.call(this, sc, cam); } finally {
+      for (let i = 0; i < warmList.length; i += 3) { warmList[i].visible = warmList[i + 1]; warmList[i].frustumCulled = warmList[i + 2]; }
+      warmList.length = 0;
+    }
+  };
+  try { draw(); } catch (e) { console.warn('warm-up', e); } finally { renderer.render = real; }
+  const now = renderer.info.programs?.length ?? 0;
+  game.warm = { ms: Math.round(performance.now() - t), built: now - had, programs: now, runs: (game.warm?.runs ?? 0) + 1, first: game.warm?.first ?? { ms: Math.round(performance.now() - t), built: now - had } };
 }
 
 // Changing the picture's size wipes it, so a change asked for mid-frame waits for the start of the next
@@ -189,14 +225,28 @@ function lookAt(input) {
 // ---- ?perf=1: where a frame's time goes. Script time is split into flying and fighting (with the parts' own
 // work), sending the picture to the graphics chip, and the flat display; the chip's own time is not in it.
 const cost = { n: 0, sim: 0, draw: 0, hud: 0, all: 0, worst: 0, calls: 0, tris: 0, shown: null };
+// The longest frame of the last five seconds (from one frame's start to the next, so the chip's time and a stall
+// are in it): a hitch shows here though the frame rate hardly moves. Kept as the worst of each of five seconds.
+// `top` is the five longest frames since take-off with the second each came at (game.perf.top), for the checks.
+const long = { b: [0, 0, 0, 0, 0], i: 0, t: 0, last: 0, top: [], flightAt: Infinity };
+function longest(now) {
+  const L = long, gap = L.last ? now - L.last : 0;
+  L.last = now;
+  if (paused || !started) return;             // (the pause menu and the title are not the flight)
+  L.t += gap;
+  if (L.t >= 1000) { L.t = 0; L.i = (L.i + 1) % 5; L.b[L.i] = 0; }
+  if (gap > L.b[L.i]) L.b[L.i] = gap;
+  if (now >= L.flightAt && (L.top.length < 5 || gap > L.top[L.top.length - 1][0])) { L.top.push([Math.round(gap), +((now - L.flightAt) / 1000).toFixed(1)]); L.top.sort((x, y) => y[0] - x[0]); if (L.top.length > 5) L.top.length = 5; }
+}
 function tally(t0, t1, t2, t3, t4) {
   const c = cost, info = renderer.info.render;
   c.n++; c.sim += t1 - t0; c.draw += t2 - t1; c.hud += t3 - t2; c.all += t4 - t0; c.worst = Math.max(c.worst, t4 - t0);
   c.calls = t2 > t1 ? info.calls : 0; c.tris = t2 > t1 ? info.triangles : 0;      // (nothing is drawn while paused)
   if (c.n < 30) return;
   const k = 1 / c.n, f = v => (v * k).toFixed(2);
-  c.shown = { fps: Math.round(perf.fps), w: world.width, h: world.height, script: +f(c.all), worst: +c.worst.toFixed(2), fly: +f(c.sim), draw: +f(c.draw), display: +f(c.hud), calls: c.calls, triangles: c.tris, paused };
-  put(ui.perf, `${c.shown.fps} fps  ${world.width}x${world.height}${paused ? '  paused' : ''}\nscript ${f(c.all)} ms (worst ${c.worst.toFixed(1)})\n  fly ${f(c.sim)}  draw ${f(c.draw)}  display ${f(c.hud)}\n${c.calls} draws  ${(c.tris / 1000).toFixed(1)}k triangles`);
+  const lf = Math.round(Math.max(long.b[0], long.b[1], long.b[2], long.b[3], long.b[4]));
+  c.shown = { fps: Math.round(perf.fps), w: world.width, h: world.height, script: +f(c.all), worst: +c.worst.toFixed(2), fly: +f(c.sim), draw: +f(c.draw), display: +f(c.hud), calls: c.calls, triangles: c.tris, paused, longest: lf, top: long.top };
+  put(ui.perf, `${c.shown.fps} fps  ${world.width}x${world.height}${paused ? '  paused' : ''}\nscript ${f(c.all)} ms (worst ${c.worst.toFixed(1)})\n  fly ${f(c.sim)}  draw ${f(c.draw)}  display ${f(c.hud)}\n${c.calls} draws  ${(c.tris / 1000).toFixed(1)}k triangles\nlongest frame, last 5 s: ${lf} ms`);
   c.n = 0; c.sim = c.draw = c.hud = c.all = c.worst = 0;
 }
 
@@ -280,6 +330,7 @@ function landMaps() {
 }
 
 let last = 0, hudClock = 0, pauseDraws = 0;      // pauseDraws: frames still to draw while paused (see tick)
+let photo = null;                                // photo mode (src/photo.js): the game frozen, the camera the player's own
 const heard = { flight: null, combat: null, camera, view: '', started: false, input: null, dead: false };      // what the sound needs to know each frame
 const still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false, targetHold: false, lookX: 0, lookY: 0, lookActive: false, lookDX: 0, lookDY: 0 };
 const idle = { ...still };
@@ -289,6 +340,7 @@ function tick(now) {
   const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
   last = now;
   const t0 = PERF ? performance.now() : 0;
+  if (PERF) longest(now);
   if (resizeSoon) { resizeSoon = false; resize(); pauseDraws = 24; }     // (a new size wipes the picture: draw it again even if paused, long enough for the clouds to settle)
   nav.update(dt);                                 // the menus get the controller first...
   let input = controls.poll(dt);
@@ -315,18 +367,22 @@ function tick(now) {
   // Paused, nothing moves: the picture already on the screen is the right one, so it is left alone (drawing the
   // whole scene again every frame behind the pause menu only made heat). A couple of frames are still drawn as
   // the pause begins, and after anything that changes the picture: its size, its quality.
-  const still_ = paused && pauseDraws <= 0;
+  const still_ = paused && pauseDraws <= 0 && !photo?.on;      // (photo mode draws every frame: the camera is being moved)
   if (paused && pauseDraws > 0) pauseDraws--;
   const t1 = PERF ? performance.now() : 0;
   let t2 = t1, t3 = t1;
   if (!still_) {
+    if (warmSoon > 0 && --warmSoon === 0) warmUp();      // (drawn over by the true frame below, in this same turn: never seen)
     if (PERF) renderer.info.reset();
-    rig.update(paused ? 0.0001 : dt, flight, started ? input : idle, world.width / world.height, started ? lookAt(input) : null);
-    emit('camera', camera, dt, rig);          // the camera is placed for this frame: a part may still move it before the picture is drawn
+    if (photo?.on) photo.frame(dt);           // the player's own camera, round a frozen aircraft
+    else {
+      rig.update(paused ? 0.0001 : dt, flight, started ? input : idle, world.width / world.height, started ? lookAt(input) : null);
+      emit('camera', camera, dt, rig);        // the camera is placed for this frame: a part may still move it before the picture is drawn
+    }
     draw();
     if (PERF) t2 = performance.now();
     hud.view = rig.mode;
-    if (started && hudOn) { hud.draw(combat, camera, flight, simTime, rig.mode === 'cockpit'); emit('hud', hud, camera, simTime); } else hud.clear();
+    if (started && hudOn && !photo?.on) { hud.draw(combat, camera, flight, simTime, rig.mode === 'cockpit'); emit('hud', hud, camera, simTime); } else hud.clear();
     if (PERF) t3 = performance.now();
   }
   emit('frame', dt);
@@ -383,6 +439,7 @@ function setSettings(v) {
 }
 function setPaused(v) {
   if (v && !started) return;                 // there is nothing to pause on the title screen
+  if (!v) photo?.leave(true);                // (resumed from photo mode by the controller's pause button)
   paused = v; perf.settle = 2;
   ui.menu.hidden = !v;
   sound.setPaused(v);
@@ -410,6 +467,8 @@ function begin(opts = {}) {
   document.body.classList.add('flying');
   rig.mode = CAMERA_MODES.includes(store.get('view', 'chase')) ? store.get('view', 'chase') : 'chase';     // the view used last time
   world.reset = true;
+  long.top.length = 0; long.flightAt = performance.now() + 400;      // (?perf=1: the long frames of this flight, not of the take-off itself)
+  warmSoon = 1;                              // everything this flight can show is built before its first frame is seen
   sound.setScene('fight');
   shell.keepAwake(true);
   if (shell.wantsFullscreenOnStart) shell.enterFullscreen();
@@ -420,6 +479,7 @@ function begin(opts = {}) {
 // Back to the title screen: the fight is cleared away and the jet drifts along behind the menu again.
 function end() {
   if (!started) return;
+  photo?.leave(true);
   started = false; paused = false; mode = 'free';
   ui.menu.hidden = true; ui.help.hidden = true;
   hud.goal = false; hud.terrain = false; hud.marks = null;
@@ -465,10 +525,12 @@ function setEffects(v) { sound.setEffects(v); pressed('effects', x => (x === '1'
 function setVoices(v) { sound.setVoices(v); pressed('voices', x => (x === '1') === v); }
 // "Shake and darkening": how much of the buffet, rattle, knocks, head movement and darkening under G to show.
 // Off leaves the picture as steady as it was before any of them existed.
-const COMFORT = { full: 1, less: 0.5, off: 0 };
+const COMFORT = { full: 1, shake: 1, less: 0.5, off: 0 };
+// ("Shake", round 5: all of the camera's movement, and the picture never greys or darkens under G)
+let greying = 1;
 function setComfort(v) {
   if (!(v in COMFORT)) v = 'full';
-  rig.feel = COMFORT[v]; store.set('comfort', v);
+  rig.feel = COMFORT[v]; greying = v === 'shake' ? 0 : 1; store.set('comfort', v);
   pressed('comfort', x => x === v);
   pauseDraws = 2;                              // (changed from the pause menu: the darkening behind it follows)
 }
@@ -600,6 +662,7 @@ async function boot() {
   // the rest of the game: each part is handed the shared objects and sets itself up (see game.js)
   Object.assign(game, { renderer, camera, canvas, atmo, world, post, flight, rig, controls, jet, combat, hud, sound, shell, nav, haptics, store, params, ui, toast, begin, end, setPaused });
   Object.defineProperties(game, { started: { get: () => started }, paused: { get: () => paused }, mode: { get: () => mode }, time: { get: () => simTime } });
+  game.photo = photo = makePhoto({ game, flight, camera, jet, rig, world, menu: ui.menu, redraw: () => { pauseDraws = 24; } });
   ui.status.textContent = 'Arming…';
   // the display points at what a mission is asking for, and its radar shows the land
   // (`at` is a list of places the objective is about, { x, y, z } each: the display marks them)
