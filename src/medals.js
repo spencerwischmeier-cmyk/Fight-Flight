@@ -4,6 +4,9 @@
 
 const kills = r => r.stats.missileKills + r.stats.gunKills;
 const anyRank = (r, rank) => Object.values(r.missions).some(m => m.rank === rank);
+const cleared = (r, id) => (r.missions[id]?.cleared ?? 0) >= 1;        // (the ids are the missions part's, in src/mission-data.js)
+const upgraded = r => Object.values(r.upgrades ?? {}).some(v => v >= 1);
+const JETS = ['sf26', 'dl9', 'st44'];                                   // every jet there is (src/airframes.js; the progress test keeps the two in step)
 
 export const MEDALS = [
   { id: 'first-kill', name: 'First kill', mark: '1', how: 'Shoot down an enemy jet.', test: r => kills(r) >= 1 },
@@ -16,6 +19,11 @@ export const MEDALS = [
   { id: 's-rank', name: 'Top marks', mark: 'S', how: 'Finish a mission with an S rank.', test: r => anyRank(r, 'S') },
   { id: 'regular', name: 'Regular', mark: '10×', how: 'Fly 10 sorties.', test: r => r.stats.sorties >= 10 },
   { id: 'new-colours', name: 'New colours', mark: 'P', how: 'Buy a paint scheme.', test: r => r.stats.bought >= 1 },
+  { id: 'first-upgrade', name: 'Tuned up', mark: 'U', how: 'Buy your first upgrade.', test: upgraded },
+  { id: 'all-jets', name: 'Full hangar', mark: '3', how: 'Own every jet.', test: r => JETS.every(id => r.owned.jets.includes(id)) },
+  { id: 'clear-last-light', name: 'Last Light', mark: 'I', how: 'Clear the mission Last Light.', test: r => cleared(r, 'last-light') },
+  { id: 'clear-harrow-watch', name: 'Harrow Watch', mark: 'II', how: 'Clear the mission Harrow Watch.', test: r => cleared(r, 'harrow-watch') },
+  { id: 'clear-wasp-season', name: 'Wasp Season', mark: 'III', how: 'Clear the mission Wasp Season.', test: r => cleared(r, 'wasp-season') },
 ];
 
 export const medalById = id => MEDALS.find(m => m.id === id) ?? null;
