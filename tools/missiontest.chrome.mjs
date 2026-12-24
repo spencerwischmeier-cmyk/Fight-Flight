@@ -191,7 +191,8 @@ check('667x375: the jet starts well out to sea, pointing at the island', lay.out
 check('667x375: two bombers and two fighters, the bombers ahead of the jet and heading for the island', lay.kinds === 'fighter fighter heavy heavy' && lay.n === 2 && lay.bombers.every(b => b.togo > 20000 && b.togo < 26000 && b.line > 0.99 && b.nose > 0.9 && b.ahead > 2000), JSON.stringify(lay));
 await shot('16-flying-small');
 // one bomber is put at the island's door: it gets through, and is counted
-await page.evaluate(() => { const m = window.__game.missions, e = m.bombers[0]; e.pos.x = m.goal.x + 800; e.pos.z = m.goal.z; });
+// (the fight counts a bomber through within 450 m of where it was sent)
+await page.evaluate(() => { const m = window.__game.missions, e = m.bombers[0]; e.pos.x = m.goal.x + 300; e.pos.z = m.goal.z; });
 check('667x375: a bomber that reaches the island is counted as through', await wait('document.getElementById("ob-leaks").textContent === "1/4"', 20000) && (await page.evaluate(() => window.__game.combat.enemies.filter(e => e.alive && e.kind === 'heavy').length)) === 1, JSON.stringify(await look()));
 await shot('16b-leak-small');
 check('667x375: the other seven shot down wins it', await sweep() && /Mission accomplished/.test((await look()).bannerText), (await look()).bannerText);

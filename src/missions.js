@@ -233,7 +233,7 @@ function onTick(dt) {
   run.update(dt, facts);
   if (!run) return;
   // the ships move: keep their marks where they are, and say so again now and then for anyone who took a copy
-  if (marks.length && (mark() || tellT > 2)) tell();
+  if ((cargo.length || marks.length) && (mark() || tellT > 2)) tell();
   readout();
 }
 
