@@ -110,26 +110,33 @@ export class Ribbons {
   constructor(count, points, far, noise) {
     this.K = count; this.N = points;
     const nv = count * points * 2;
-    this.pos = new Float32Array(nv * 3); this.misc = new Float32Array(nv * 4);
+    this.pos = new Float32Array(nv * 3); this.misc = new Float32Array(nv * 4); this.age = new Float32Array(nv);
+    // smoke does not hang where it was left: it drifts with the wind (metres a second) and curls as it ages
+    this.wind = new THREE.Vector3(5, 1.4, 2.5); this.curl = 1.6;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
     g.setAttribute('aMisc', new THREE.BufferAttribute(this.misc, 4).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('aAge', new THREE.BufferAttribute(this.age, 1).setUsage(THREE.DynamicDrawUsage));
     const idx = [];
     for (let k = 0; k < count; k++) for (let i = 0; i < points - 1; i++) { const a = (k * points + i) * 2; idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
     g.setIndex(idx);
     this.material = new THREE.ShaderMaterial({
       uniforms: { ...far, uNoise: { value: noise } },
       vertexShader: /* glsl */`
-        attribute vec4 aMisc; varying vec4 vMisc; varying float vDist;
-        void main() { vMisc = aMisc; vec4 mv = modelViewMatrix * vec4(position, 1.0); vDist = length(mv.xyz); gl_Position = projectionMatrix * mv; }`,
+        attribute vec4 aMisc; attribute float aAge; varying vec4 vMisc; varying float vDist, vAge;
+        void main() { vMisc = aMisc; vAge = aAge; vec4 mv = modelViewMatrix * vec4(position, 1.0); vDist = length(mv.xyz); gl_Position = projectionMatrix * mv; }`,
       fragmentShader: /* glsl */`
-        uniform sampler2D uNoise; uniform vec3 uSmoke; varying vec4 vMisc; varying float vDist;
+        uniform sampler2D uNoise; uniform vec3 uSmoke; varying vec4 vMisc; varying float vDist, vAge;
         ${FAR_PARS}
         void main() {
           float n = texture2D(uNoise, vec2(vMisc.z, vMisc.x * 0.22)).r;
+          float n2 = texture2D(uNoise, vec2(vMisc.z * 0.31 + 0.5, vMisc.x * 0.45)).g;
           float across = abs(vMisc.x * 2.0 - 1.0);
-          float soft = smoothstep(1.0, 0.15, across + (n - 0.5) * 0.7);
-          gl_FragColor = vec4(uSmoke * vMisc.w * (0.8 + 0.5 * n), vMisc.y * soft * (0.6 + 0.8 * n) * (1.0 - cloudInFront(vDist)));
+          // fresh smoke is a solid rope; as it ages its edge frays and holes open in it, so it thins into wisps
+          float old = smoothstep(0.12, 0.95, vAge);
+          float soft = smoothstep(1.0, 0.15, across + (n - 0.5) * (0.7 + 0.8 * old));
+          float wisp = smoothstep(old * 0.6 - 0.08, old * 0.6 + 0.3, n2 * 0.6 + n * 0.4);
+          gl_FragColor = vec4(uSmoke * vMisc.w * (0.8 + 0.5 * n), vMisc.y * soft * wisp * (0.6 + 0.8 * n) * (1.0 - cloudInFront(vDist)));
         }`,
       transparent: true, depthWrite: false, side: THREE.DoubleSide,
     });
@@ -161,7 +168,7 @@ export class Ribbons {
   close(k) { if (k >= 0) this.items[k].open = false; }
   shift(v) { for (const r of this.items) if (r.used) for (let i = 0; i < r.len; i++) { r.pts[i * 3] += v.x; r.pts[i * 3 + 2] += v.z; } }
   rebuild(cam, now) {
-    const N = this.N;
+    const N = this.N, wx = this.wind.x, wy = this.wind.y, wz = this.wind.z, curl = this.curl;
     for (let k = 0; k < this.K; k++) {
       const r = this.items[k], base = k * N;
       if (!r.used) { if (r.dirty) { this.misc.fill(0, base * 8, (base + N) * 8); r.dirty = false; } continue; }
@@ -169,11 +176,13 @@ export class Ribbons {
       let any = false;
       for (let i = 0; i < N; i++) {
         const j = Math.min(i, last), a = Math.max(0, j - 1), b = Math.min(last, j + 1);
-        const px = P[j * 3], py = P[j * 3 + 1], pz = P[j * 3 + 2];
+        // where this bit of smoke has drifted to since it was left: with the wind, and wandering a little of its own
+        const secs = now - r.born[j], wob = r.born[j] * 2.3 + k;
+        const px = P[j * 3] + (wx + Math.sin(wob) * curl) * secs, py = P[j * 3 + 1] + (wy + Math.sin(wob * 1.7 + 1) * curl * 0.6) * secs, pz = P[j * 3 + 2] + (wz + Math.cos(wob * 1.3) * curl) * secs;
         this._t.set(P[a * 3] - P[b * 3], P[a * 3 + 1] - P[b * 3 + 1], P[a * 3 + 2] - P[b * 3 + 2]);
         this._c.set(cam.x - px, cam.y - py, cam.z - pz);
         this._s.crossVectors(this._t, this._c);
-        const age = Math.min(1, (now - r.born[j]) / r.life), l = this._s.length() || 1, cd = this._c.length();
+        const age = Math.min(1, secs / r.life), l = this._s.length() || 1, cd = this._c.length();
         // never thinner than about a pixel, so a trail still reads from miles away
         const w = Math.max(r.w0 + r.w1 * Math.pow(age, 0.6), cd * 0.0011) / l, o = (base + i) * 6;
         this.pos[o] = px + this._s.x * w; this.pos[o + 1] = py + this._s.y * w; this.pos[o + 2] = pz + this._s.z * w;
@@ -185,13 +194,54 @@ export class Ribbons {
         const m = (base + i) * 8, along = r.born[j] * 1.7 + k * 0.37;
         this.misc[m] = 0; this.misc[m + 1] = alpha; this.misc[m + 2] = along; this.misc[m + 3] = r.shade;
         this.misc[m + 4] = 1; this.misc[m + 5] = alpha; this.misc[m + 6] = along; this.misc[m + 7] = r.shade;
+        this.age[(base + i) * 2] = age; this.age[(base + i) * 2 + 1] = age;
       }
       r.dirty = true;
       if (!r.open && !any) r.used = false;        // faded right out: back in the pool
     }
     this.mesh.geometry.attributes.position.needsUpdate = true;
     this.mesh.geometry.attributes.aMisc.needsUpdate = true;
+    this.mesh.geometry.attributes.aAge.needsUpdate = true;
   }
+}
+
+// ---------------------------------------------------------------- pieces of a broken aircraft
+// One torn panel: a swept, tapered slab a metre long. Stretched one way it is half a wing, another way a fin or a
+// length of fuselage skin. The fight (combat.js) throws the pieces and moves them; this draws them all in one go.
+// Its skin is white, so each piece takes the paint of the aircraft it came off (its instance colour); the torn
+// edge at the root is burnt dark.
+export function buildShardGeometry() {
+  const h = 0.06, ht = 0.02;
+  const P = [[0, h, -0.5], [0, h, 0.5], [1, ht, 0.3], [1, ht, -0.05], [0, -h, -0.5], [0, -h, 0.5], [1, -ht, 0.3], [1, -ht, -0.05]];
+  const F = [[0, 1, 2, 3, 1], [7, 6, 5, 4, 0.8], [4, 5, 1, 0, 0.1], [3, 2, 6, 7, 0.5], [0, 3, 7, 4, 0.5], [1, 5, 6, 2, 0.5]];      // top, belly, torn root, tip, leading edge, trailing edge
+  const pos = [], col = [];
+  for (const [a, b, c, d, shade] of F) for (const i of [a, b, c, a, c, d]) { pos.push(P[i][0] - 0.5, P[i][1], P[i][2]); col.push(shade, shade, shade); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.computeVertexNormals();
+  return g;
+}
+export class Shards {
+  constructor(max, far) {
+    this.max = max;
+    const mat = withFar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.3, side: THREE.DoubleSide }), far);
+    const m = this.mesh = new THREE.InstancedMesh(buildShardGeometry(), mat, max);
+    m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3).fill(1), 3);
+    m.instanceColor.setUsage(THREE.DynamicDrawUsage); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    m.count = 0; m.frustumCulled = false; m.visible = false;
+    this._m = new THREE.Matrix4();
+  }
+  begin() { this.mesh.count = 0; }
+  // One piece for this frame: where it is, how it is turned, how big (a vector: span, thickness, chord), its paint.
+  add(pos, quat, scale, r, g, b) {
+    const m = this.mesh;
+    if (m.count >= this.max) return;
+    const i = m.count++, c = m.instanceColor.array;
+    c[i * 3] = r; c[i * 3 + 1] = g; c[i * 3 + 2] = b;
+    m.setMatrixAt(i, this._m.compose(pos, quat, scale));
+  }
+  finish() { const m = this.mesh; m.visible = m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }
 }
 
 // ---------------------------------------------------------------- gun tracers

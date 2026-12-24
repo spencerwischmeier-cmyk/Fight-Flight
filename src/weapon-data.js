@@ -15,22 +15,23 @@ const DEG = Math.PI / 180;
 //   reload    seconds before the next press; carried: rounds at take-off
 //   burst, every   rounds that leave on one press, and the seconds between them
 //   about, hint    what it is for, in a sentence (for the hangar) and in a few words (for the notice when it is picked)
+//   shape     which of the three missile shapes it is drawn from: 'short', 'long' or 'rocket' (src/enemy-shapes.js)
 export const SPECIALS = {
   // locks up to four jets in front and sends one missile after each: the answer to a swarm
   quartet: {
-    id: 'quartet', name: 'Quartet', about: 'Locks up to four jets at once and sends a missile after each.', hint: 'locks four at once',
+    id: 'quartet', name: 'Quartet', shape: 'short', about: 'Locks up to four jets at once and sends a missile after each.', hint: 'locks four at once',
     lock: 'multi', targets: 4, range: 4200, cone: 30 * DEG, keep: 42 * DEG, time: 0.6,
     speed: 940, turn: 62 * DEG, seek: 58 * DEG, life: 7, fuse: 28, damage: 50, reload: 6, carried: 16, burst: 4, every: 0.1,
   },
   // one fast missile for one jet a long way off; it turns too wide to be much use up close
   sunlance: {
-    id: 'sunlance', name: 'Sunlance', about: 'One fast missile for picking off a single jet from far out.', hint: 'long range, one jet',
+    id: 'sunlance', name: 'Sunlance', shape: 'long', about: 'One fast missile for picking off a single jet from far out.', hint: 'long range, one jet',
     lock: 'single', targets: 1, range: 9000, cone: 12 * DEG, keep: 20 * DEG, time: 1.5,
     speed: 1500, turn: 40 * DEG, seek: 42 * DEG, life: 9, fuse: 30, damage: 120, reload: 5, carried: 6, burst: 1, every: 0,
   },
   // six unguided rockets straight ahead: no lock, no warning for the other side, deadly up close
   cinder: {
-    id: 'cinder', name: 'Cinder', about: 'A burst of six unguided rockets, straight ahead. Deadly up close.', hint: 'six rockets, no lock',
+    id: 'cinder', name: 'Cinder', shape: 'rocket', about: 'A burst of six unguided rockets, straight ahead. Deadly up close.', hint: 'six rockets, no lock',
     lock: 'none', targets: 0, range: 2200, cone: 0, keep: 0, time: 0,
     speed: 900, turn: 0, seek: 0, life: 2.6, fuse: 22, damage: 45, reload: 3.5, carried: 36, burst: 6, every: 0.07,
     spread: 1.1 * DEG,       // how far each rocket strays from the line
@@ -48,10 +49,14 @@ export const SPECIALS = {
 //   evade     does it break away from a missile; flareAt: how close (m) a missile gets before the flares start,
 //             flareEvery: seconds between them; spoof: the chance its flares pull a missile off
 //   score     what shooting one down is worth
+//   bank, roll    how far it leans into a turn at most (radians) and how briskly it rolls (bigger is quicker)
+//   burner    does its engine have an afterburner (the flame shows when it speeds up or breaks away)
+//   fall      once shot down it falls burning for fall[0] to fall[0] + fall[1] seconds, then breaks into `pieces`
 export const KINDS = {
   fighter: {
     id: 'fighter', name: 'Fighter', many: 'fighters', tag: '', armour: 100, speed: 1, turn: 1, size: 1, tint: [1, 1, 1], gap: 1,
     brain: 'dogfight', fire: 1, hold: 1, fireRange: 3800, fireCone: 15 * DEG, evade: true, flareAt: 1500, flareEvery: 0.35, spoof: 0.3, score: 100,
+    bank: 1.4, roll: 3.2, burner: true, fall: [1.3, 1.5], pieces: 5,
   },
   // the other side's best: tougher, quicker, fires sooner and from further out, throws more flares; dark red paint
   ace: {
@@ -59,17 +64,20 @@ export const KINDS = {
     brain: 'dogfight', fire: 0.6, hold: 0.6, fireRange: 4400, fireCone: 19 * DEG, evade: true, flareAt: 2000, flareEvery: 0.25, spoof: 0.45, score: 300,
     jink: 1.35,              // it breaks across a lock that is building, turning this much harder while it does
     placed: 0.6,             // it holds its fire while the player's nose is on it (within about 53 degrees): it shoots from the side or behind
+    bank: 1.48, roll: 4.2, burner: true, fall: [1.6, 1.6], pieces: 6,
   },
   // a bomber: big, slow and thickly armoured. It does not fight back, it just keeps coming.
   heavy: {
     id: 'heavy', name: 'Heavy', many: 'heavies', tag: 'HEAVY', armour: 300, speed: 0.72, turn: 0.4, size: 2.1, tint: [0.4, 0.5, 0.74], gap: 1.8,
     brain: 'bomber', fire: 0, hold: 1, fireRange: 0, fireCone: 0, evade: false, flareAt: 1500, flareEvery: 0.5, spoof: 0.2, score: 250,
+    bank: 0.6, roll: 1.1, burner: false, fall: [2.6, 2], pieces: 10,
   },
   // small, cheap and weak, sent in swarms; no flares, no clever flying, and it has to get close to shoot
   drone: {
     id: 'drone', name: 'Drone', many: 'drones', tag: 'DRONE', armour: 30, speed: 0.9, turn: 1.1, size: 0.55, tint: [1.2, 1.5, 2.2], gap: 0.5,
     brain: 'dogfight', fire: 1.8, hold: 1.4, fireRange: 2600, fireCone: 12 * DEG, evade: false, flareAt: 0, flareEvery: 0.35, spoof: 0, score: 40,
     split: 1400,             // a swarm splits round the player: each drone swings this far (m) out to its own side
+    bank: 1.2, roll: 3, burner: false, fall: [0.5, 0.7], pieces: 3,
   },
 };
 
