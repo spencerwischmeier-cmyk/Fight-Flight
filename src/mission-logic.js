@@ -344,6 +344,15 @@ export function mergeBest(saved, id, r) {
   if (r.won && r.score > (old.score ?? -1)) { next.score = r.score; next.time = Math.round(r.time); fresh.score = true; }
   // the quickest win is kept apart from the best score: they need not be the same flight
   if (r.won && Number.isFinite(r.time) && r.time < (old.fast ?? Infinity)) { next.fast = Math.round(r.time); fresh.fast = old.fast != null; }
+  // each aircraft keeps a record of its own beside the overall one (r.craft is { id, name }): its best rank, its
+  // best score and its quickest win, under `by` and the aircraft's id, with its name so a list needs no other table
+  const j = r.craft?.id;
+  if (r.won && j) {
+    const was = old.by?.[j] ?? {}, mine = { ...was, name: r.craft.name ?? was.name ?? j, rank: better(r.rank, was.rank) ?? null };
+    if (r.score > (was.score ?? -1)) mine.score = r.score;
+    if (Number.isFinite(r.time) && r.time < (was.fast ?? Infinity)) mine.fast = Math.round(r.time);
+    next.by = { ...old.by, [j]: mine };
+  }
   const out = { ...saved, [id]: next };
   Object.defineProperty(out, 'fresh', { value: fresh, enumerable: false });
   return out;
@@ -351,11 +360,16 @@ export function mergeBest(saved, id, r) {
 
 // Every mission as the mission list shows it: the first is always open, each of the others once the one before
 // it has been cleared.
-export function listFor(missions, saved) {
+// `jet` is the id of the aircraft being flown, when that is known: each row then also says what that aircraft has
+// done there (`mine`: { rank, time, score }, or null when it has not cleared the mission). A mission cleared
+// before aircraft were noted counts for every aircraft: its overall best stands in.
+export function listFor(missions, saved, jet = null) {
   return missions.map((m, i) => {
     const s = saved[m.id] ?? {}, unlocked = i === 0 || !!saved[missions[i - 1].id]?.cleared;
+    const time = s.cleared ? s.fast ?? s.time ?? null : null, own = jet ? s.by?.[jet] : null, noted = !!s.by && Object.keys(s.by).length > 0;
+    const mine = !s.cleared || !jet ? null : own ? { rank: own.rank ?? null, time: own.fast ?? null, score: own.score ?? 0 } : noted ? null : { rank: s.rank ?? null, time, score: s.score ?? 0 };
     // (time: the quickest win in seconds, or for a record kept before that was noted, the time of the best score)
-    return { id: m.id, name: m.name, place: m.place, blurb: m.blurb, number: i + 1, unlocked, cleared: !!s.cleared, rank: s.rank ?? null, score: s.score ?? 0, time: s.cleared ? s.fast ?? s.time ?? null : null };
+    return { id: m.id, name: m.name, place: m.place, blurb: m.blurb, number: i + 1, unlocked, cleared: !!s.cleared, rank: s.rank ?? null, score: s.score ?? 0, time, mine };
   });
 }
 
@@ -371,7 +385,19 @@ export function campaign(missions, saved) {
   }
   // the letter for the whole of it: the worst rank among the seven (an S across the board is the only S)
   const worst = cleared === rows.length ? [...RANKS].reverse().find(k => ranks[k] > 0) ?? null : null;
-  return { done: rows.length > 0 && cleared === rows.length, cleared, missions: rows.length, score: total, time, ranks, rank: worst, rows };
+  // each aircraft's own campaign: how many missions it has cleared (one cleared before aircraft were noted counts
+  // for all of them), and whether that is every one. The furthest along comes first.
+  const crafts = new Map();
+  let loose = 0;
+  for (const m of missions) {
+    const s = saved[m.id];
+    if (!s?.cleared) continue;
+    if (!s.by || !Object.keys(s.by).length) { loose++; continue; }
+    for (const id in s.by) { const e = crafts.get(id) ?? { id, name: id, cleared: 0 }; e.cleared++; e.name = s.by[id].name ?? e.name; crafts.set(id, e); }
+  }
+  const aircraft = [...crafts.values()].map(e => ({ id: e.id, name: e.name, cleared: e.cleared + loose, all: e.cleared + loose === missions.length }))
+    .sort((a, b) => b.cleared - a.cleared || String(a.name).localeCompare(String(b.name)));
+  return { done: rows.length > 0 && cleared === rows.length, cleared, missions: rows.length, score: total, time, ranks, rank: worst, rows, aircraft };
 }
 
 // Does the aircraft being flown suit a mission? The mission says what it leans on (`suits.by`: 'armour', 'turn',

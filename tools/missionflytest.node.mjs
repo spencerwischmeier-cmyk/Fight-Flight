@@ -260,7 +260,7 @@ for (const m of MISSIONS) {
   game.progress = { airframe: { id: 'x1', name: 'TH-1 Test Heavy', short: 'Test Heavy', kind: 'Heavy fighter', armour: 1.3, missiles: 70, fly: { top: 0.9, thrust: 1, turn: 0.85, roll: 0.9 } }, owns: () => true };
   game.hangar = { isOpen: false, open(o) { opened.push(o); this.isOpen = true; }, close() { this.isOpen = false; } };
   game.missions.open();
-  check('screens: a finished campaign says so on the list and offers its report', els.get('list-sub').hidden === false && /Complete · 7 missions cleared/.test(text('list-sub')) && els.get('list-end').hidden === false, text('list-sub'));
+  check('screens: a finished campaign says so on the list and offers its report', els.get('list-sub').hidden === false && /^Complete · Test Heavy: \d of 7 cleared$/.test(text('list-sub')) && els.get('list-end').hidden === false, text('list-sub'));
   pick('cold-morning');
   check('screens: the briefing names the aircraft and its kind, and works the sky out ahead', text('br-jet') === 'Aircraft: TH-1 Test Heavy · Heavy fighter.' && text('br-name') === 'Cold Morning' && prepared.at(-1) === 'dawn' && els.get('br-change').hidden === false, `${text('br-jet')} ${prepared.at(-1)}`);
   check('screens: the advice says a tough aircraft fits the strike', /^Tough and well armed.* Your Test Heavy fits\.$/.test(text('br-suits')), text('br-suits'));
@@ -284,6 +284,10 @@ for (const m of MISSIONS) {
   const last = MISSIONS.at(-1), r = flyMission(last, 1);
   check('screens: the last debrief names the aircraft flown and leads to the campaign report', !r.won || (text('db-next') === 'Campaign report' && els.get('db-next').hidden === false && / · TL-2 Test Light$/.test(text('db-sub')) && ended.at(-1).jet === 'x2'), `${text('db-next')} | ${text('db-sub')} | ${ended.at(-1)?.jet}`);
   if (r.won) { tap('db-next'); check('screens: and that button opens the closing screen', els.get('mission-end').hidden === false && els.get('mission-debrief').hidden === true); }
+  // that flight went on the Test Light's own record: the list and the report now tell the two aircraft apart
+  const mine = game.missions.list.at(-1).mine, rec = JSON.parse(kept.get('missions'))[last.id];
+  check('screens: the flight is on that aircraft\'s own record, and the list knows it', !r.won || (rec.by?.x2?.name === 'TL-2 Test Light' && mine?.rank === rec.by.x2.rank && mine.time === rec.by.x2.fast), JSON.stringify(rec.by));
+  check('screens: the report says how far that aircraft has got', !r.won || /^(All 7 flown in: TL-2 Test Light\.|No single aircraft has flown all 7 yet: the TL-2 Test Light has \d\.)$/.test(text('end-jets')), text('end-jets'));
   tap('end-menu');
   game.progress = undefined; game.hangar = undefined;
 }

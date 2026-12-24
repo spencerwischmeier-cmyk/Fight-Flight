@@ -397,6 +397,7 @@ body.sp-on #missile.on[data-sp]{background:rgba(255,180,94,.34);border-color:var
 .m-row .best{min-width:44px;text-align:center;font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-dim)}
 .m-row .best b{display:block;font-family:var(--display);font-weight:500;font-size:28px;line-height:1;letter-spacing:0;color:var(--ink)}
 .m-row[disabled]{opacity:.45;cursor:default}
+.m-row .best i{display:block;margin-top:1px;font-style:normal;white-space:nowrap}      /* the best in any aircraft, under this aircraft's own */
 /* seven missions: in landscape they stand two abreast, each with its line cut to fit, so the list needs no scrolling */
 @media (orientation:landscape) and (max-height:620px){.m-rows{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}.m-row>span:nth-child(2){min-width:0}.m-row .line{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 #mission .dim b{font-weight:600;color:var(--ink)}
@@ -467,7 +468,7 @@ body.sp-on #missile.on[data-sp]{background:rgba(255,180,94,.34);border-color:var
       <div class="db-rank"><b id="end-letter"></b><div><p class="sub">Overall rank</p><p class="total" id="end-total"></p><p class="dim" id="end-best"></p></div></div>
       <p class="dim" id="end-note"></p>
     </div>
-    <div class="end-table" id="end-table"></div>
+    <div class="col"><div class="end-table" id="end-table"></div><p class="dim" id="end-jets" hidden></p></div>
     <div class="btns"><button class="wide" id="end-list" data-back>Missions</button><button class="wide main" id="end-menu">Main menu</button></div>
     <p class="padhint full"><b>Cross</b> main menu · <b>Circle</b> back to the missions</p>
   </div>

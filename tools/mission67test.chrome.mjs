@@ -73,7 +73,7 @@ check('the list has seven missions, the sixth open and the seventh locked', rows
 check('the ring starts on the newest mission', await page.evaluate(() => document.activeElement?.dataset?.mission) === 'cold-morning');
 check('the list of seven fits a phone held sideways', await fits(), await sheet());
 check('every row is tall enough for a thumb', await page.evaluate(() => [...document.querySelectorAll('.m-row')].every(b => b.getBoundingClientRect().height >= 44)));
-check('a campaign still under way does not say it is complete', !(await vis('list-sub')) && !(await vis('list-end')));
+check('a campaign still under way does not say it is complete', !/Complete/.test(await text('list-sub')) && !(await vis('list-end')), await text('list-sub'));
 await shot('1-list7');
 
 // ---- the strike's briefing: the aircraft, the advice, and the way to the hangar and back

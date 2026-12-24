@@ -339,7 +339,8 @@ function onRespawn() {
 function finish(r, t) {
   const m = r.mission, s = score(m, t), rk = rank(m, s.total, t.won);
   const flown = game.progress?.airframe;       // what it was flown in, for the debrief and for whoever keeps count
-  result = { id: m.id, won: t.won, why: t.why, score: s.total, rows: s.rows, rank: rk, kills: t.kills, time: t.time, damage: t.damage, losses: t.losses, leaks: t.leaks, level: t.level, fresh: null, before: saved[m.id] ?? null, jet: flown?.short ?? flown?.name ?? '' };
+  result = { id: m.id, won: t.won, why: t.why, score: s.total, rows: s.rows, rank: rk, kills: t.kills, time: t.time, damage: t.damage, losses: t.losses, leaks: t.leaks, level: t.level, fresh: null, before: saved[m.id] ?? null, jet: flown?.short ?? flown?.name ?? '',
+    craft: flown?.id ? { id: flown.id, name: flown.short ?? flown.name ?? flown.id } : null };      // (craft: whose own record this flight goes on)
   if (t.won) {
     const was = sumUp(MISSIONS, saved).done;
     saved = mergeBest(saved, m.id, result);
@@ -432,7 +433,7 @@ function openCampaign() {
 }
 
 function showList() {
-  const list = listFor(MISSIONS, saved);
+  const flown = game.progress?.airframe, list = listFor(MISSIONS, saved, flown?.id ?? null);
   ui.rows.textContent = '';
   for (const it of list) {
     const b = el('button', 'm-row');
@@ -441,14 +442,24 @@ function showList() {
     const words = el('span');
     words.append(el('span', 'name', it.name), el('span', 'line', it.unlocked ? it.blurb : `Clear mission ${it.number - 1} to open this one.`));
     const best = el('span', 'best');
-    // a mission that has been cleared shows its best rank, with the quickest win under it
-    if (it.rank) best.append(el('b', '', it.rank), it.time ? clock(it.time) : 'Best'); else best.textContent = it.unlocked ? 'New' : 'Locked';
+    // a mission that has been cleared shows the best rank of the aircraft being flown, with its quickest win under
+    // it, and the best in any aircraft beside that when another has done better (or this one has not flown it)
+    const all = it.rank ? `Best ${it.rank}${it.time ? ' ' + clock(it.time) : ''}` : '', me = it.mine;
+    if (!it.rank) best.textContent = it.unlocked ? 'New' : 'Locked';
+    else if (!flown?.id) best.append(el('b', '', it.rank), it.time ? clock(it.time) : 'Best');
+    else if (!me) best.append('New', el('i', '', all));
+    else {
+      best.append(el('b', '', me.rank ?? it.rank), me.time ? clock(me.time) : 'Best');
+      if (me.rank !== it.rank || (it.time && me.time && it.time < me.time)) best.append(el('i', '', all));
+    }
     b.append(el('span', 'no', String(it.number)), words, best);
     ui.rows.append(b);
   }
   // a campaign that has been seen through says so, and its closing screen can be read again
   const c = sumUp(MISSIONS, saved);
-  if (ui.listSub) { ui.listSub.hidden = !c.done; ui.listSub.textContent = c.done ? `Complete · ${c.missions} missions cleared` : ''; }
+  // (and whose ranks these are: each aircraft has a campaign of its own)
+  const mineN = list.filter(x => x.mine).length, head = flown?.id ? `${c.done ? 'Complete · ' : ''}${flown.short ?? flown.name ?? 'This aircraft'}: ${mineN} of ${c.missions} cleared` : c.done ? `Complete · ${c.missions} missions cleared` : '';
+  if (ui.listSub) { ui.listSub.hidden = !head; ui.listSub.textContent = head; }
   if (ui.toEnd) ui.toEnd.hidden = !c.done;
   // the focus starts on the first mission not yet cleared (or the first of all, when every one is)
   const first = [...ui.rows.children].find((b, i) => list[i].unlocked && !list[i].cleared) ?? ui.rows.firstElementChild;
@@ -554,6 +565,13 @@ function showEnd() {
   for (const r of c.rows) {
     ui.endTable.append(el('span', 'no', String(r.number)), el('span', '', r.name), el('b', '', r.rank ?? '-'), el('span', '', r.time ? clock(r.time) : '-'), el('span', '', num(r.score)));
   }
+  // which aircraft have a whole campaign of their own behind them
+  if (ui.endJets) {
+    const all = c.aircraft.filter(a => a.all).map(a => a.name), top = c.aircraft[0];
+    const names = all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all.at(-1)}` : all[0];
+    const words = all.length ? `All ${c.missions} flown in: ${names}.` : top ? `No single aircraft has flown all ${c.missions} yet: the ${top.name} has ${top.cleared}.` : '';
+    ui.endJets.textContent = words; ui.endJets.hidden = !words;
+  }
   open('end', ui.endMenu);
   hush();
   CLOSING.forEach((k, i) => game.sound?.say?.(k, { pri: 5, wait: 0.6 + i * 0.1, ttl: 40, every: 1 }));       // (read out once recorded; the words are on the screen)
@@ -595,11 +613,11 @@ export function install() {
     restart: $('restart'), enemiesRow: document.querySelector('#menu [data-enemies]')?.closest('.row') ?? null,
     brJet: $('br-jet'), brSuits: $('br-suits'), change: $('br-change'), listSub: $('list-sub'), toEnd: $('list-end'),
     end: $('mission-end'), endWords: $('end-words'), endLetter: $('end-letter'), endTotal: $('end-total'), endBest: $('end-best'), endNote: $('end-note'),
-    endTable: $('end-table'), endMenu: $('end-menu'),
+    endTable: $('end-table'), endMenu: $('end-menu'), endJets: $('end-jets'),
   };
 
   game.missions = {
-    get list() { return listFor(MISSIONS, saved); },
+    get list() { return listFor(MISSIONS, saved, game.progress?.airframe?.id ?? null); },       // (`mine`: the best of the aircraft being flown)
     get current() { return run ? run.mission : null; },
     get run() { return run; },             // the flight in progress (score so far, phase): for tests and other parts
     get goal() { return goal; },           // what this mission's bombers are making for ({ x, z, reach }), or null

@@ -438,6 +438,31 @@ function fly(mission, { every = 8, cap = 8, gun = 0, hitEvery = 0, limit = 1200,
   check('saved: a record from before times were kept shows the time of its best score', listFor(MISSIONS, { 'last-light': { cleared: true, rank: 'A', score: 8000, time: 222 } })[0].time === 222 && listFor(MISSIONS, { 'last-light': { cleared: true, rank: 'A', score: 8000 } })[0].time === null);
 }
 
+// ---- a campaign for each aircraft: its own best rank and quickest time beside the overall best
+{
+  const A = { id: 'a1', name: 'First' }, B = { id: 'b2', name: 'Second' }, m1 = MISSIONS[0].id;
+  let saved = mergeBest({}, m1, { won: true, rank: 'B', score: 7000, time: 300, craft: A });
+  saved = mergeBest(saved, m1, { won: true, rank: 'S', score: 9500, time: 250, craft: B });
+  saved = mergeBest(saved, m1, { won: true, rank: 'C', score: 5000, time: 200, craft: A });
+  const rec = saved[m1];
+  check('aircraft: each keeps its own best rank, best score and quickest win', rec.by.a1.rank === 'B' && rec.by.a1.score === 7000 && rec.by.a1.fast === 200 && rec.by.b2.rank === 'S' && rec.by.b2.fast === 250 && rec.by.a1.name === 'First', JSON.stringify(rec.by));
+  check('aircraft: the overall record is still the best of all of them', rec.rank === 'S' && rec.score === 9500 && rec.fast === 200 && rec.cleared === true);
+  check('aircraft: a lost flight, or one with no aircraft known, goes on no aircraft\'s record', !mergeBest({}, m1, { won: false, rank: null, score: 1, time: 9, craft: A })[m1].by && !mergeBest({}, m1, { won: true, rank: 'A', score: 8000, time: 99 })[m1].by);
+  const forA = listFor(MISSIONS, saved, 'a1')[0], forB = listFor(MISSIONS, saved, 'b2')[0], forC = listFor(MISSIONS, saved, 'c3')[0], plain = listFor(MISSIONS, saved)[0];
+  check('aircraft: the list gives the flown aircraft\'s own best beside the overall best', forA.mine.rank === 'B' && forA.mine.time === 200 && forA.rank === 'S' && forB.mine.rank === 'S' && forB.mine.time === 250 && forB.time === 200, JSON.stringify([forA.mine, forB.mine]));
+  check('aircraft: one that has not flown a mission has nothing there, and the overall best still shows', forC.mine === null && forC.rank === 'S' && forC.cleared && plain.mine === null && plain.rank === 'S');
+  const old = { [m1]: { cleared: true, rank: 'A', score: 8000, time: 222 } };
+  check('aircraft: a mission cleared before aircraft were noted counts for every aircraft', listFor(MISSIONS, old, 'c3')[0].mine?.rank === 'A' && listFor(MISSIONS, old, 'c3')[0].mine.time === 222);
+  check('aircraft: the record with its aircraft survives being written out and read back', readSaved(JSON.stringify(saved))[m1].by.b2.rank === 'S');
+  // whole campaigns: A flies all seven, B only the first; the two missions cleared long ago count for both
+  let all = { [MISSIONS[1].id]: { cleared: true, rank: 'B', score: 6000, time: 200 }, [MISSIONS[2].id]: { cleared: true, rank: 'B', score: 6000, time: 200 } };
+  for (const m of MISSIONS) if (!all[m.id]) all = mergeBest(all, m.id, { won: true, rank: 'A', score: 8000, time: 180, craft: A });
+  all = mergeBest(all, m1, { won: true, rank: 'A', score: 8100, time: 170, craft: B });
+  const c = campaign(MISSIONS, all);
+  check('aircraft: the campaign says which aircraft have finished every mission, the furthest along first', c.done && c.aircraft.length === 2 && c.aircraft[0].id === 'a1' && c.aircraft[0].all && c.aircraft[0].cleared === 7 && c.aircraft[1].id === 'b2' && !c.aircraft[1].all && c.aircraft[1].cleared === 3 && c.aircraft[1].name === 'Second', JSON.stringify(c.aircraft));
+  check('aircraft: with no aircraft noted anywhere there is nothing to say', campaign(MISSIONS, old).aircraft.length === 0);
+}
+
 // ---- the page: every element src/missions.js asks for by id is there, inside the missions zone or on the title
 {
   const { readFileSync } = await import('node:fs');
