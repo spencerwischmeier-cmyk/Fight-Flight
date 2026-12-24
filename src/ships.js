@@ -50,7 +50,10 @@ export function buildEscortGeometry() {
 // The escort's two gun mounts, forward and aft, are pieces of their own so that they can turn to what they fire at
 // (round 6). TURRETS: where each stands on the hull (the ship's own metres, before SHIP_SCALE; the bow is toward
 // -z), the way it points at rest (0: ahead; PI: astern), how high its barrel sits and how long it is.
-export const TURRETS = [{ x: 0, y: 8.3, z: -42, rest: 0 }, { x: 0, y: 8.3, z: 57, rest: Math.PI }];
+// arc (round 7): how far round from its rest a mount may turn, either way. The forward mount has the bridge and the
+// mast fifteen metres astern of it and the after mount has the after house ahead of it, so neither turns or fires
+// within about 25 degrees of straight through the ship: a jet dead ahead is the forward mount's alone.
+export const TURRETS = [{ x: 0, y: 8.3, z: -42, rest: 0, arc: 2.55 }, { x: 0, y: 8.3, z: 57, rest: Math.PI, arc: 2.55 }];
 export const BARREL = { up: 2.1, length: 11.5 };
 // One mount's house (turning about its own middle, standing on y = 0) or its barrel (pointing at -z from the
 // house's middle, turning and lifting about its own inner end).

@@ -1,4 +1,4 @@
-// Checks round six's wingman work in plain Node, no browser: the gun's rate whatever the frame rate, the wingman's
+// Checks round six's and seven's wingman work in plain Node, no browser: the gun's rate whatever the frame rate, the wingman's
 // place where the player can see it, following low, orders (attack my target, cover me), friends sent after ships
 // and ground targets, the enemy's guns and flak turned on a friend, and how much of the fight a wingman takes
 // (four-minute free flights with the stand-in pilot: about one kill to the player's three).
@@ -196,12 +196,14 @@ function fight(model, dt = 1 / 60) {
   const { Controls } = await import('../src/controls.js');
   const got = [];
   const C = new Controls({ surface: el(), stick: el(), knob: el(), boost: el(), brake: el(), missile: el(), flare: el(), target: el(),
-    on: { attack: () => got.push('attack'), cover: () => got.push('cover'), flare: () => got.push('flare'), camera: () => got.push('camera') } });
+    on: { attack: () => got.push('attack'), cover: () => got.push('cover'), order: () => got.push('order'), flare: () => got.push('flare'), camera: () => got.push('camera') } });
   const press = (i, v) => { pad.buttons[i].pressed = v; pad.buttons[i].value = v ? 1 : 0; }, frame = () => C.poll(1 / 60);
-  press(10, true); frame(); frame(); const held = got.length; press(10, false); frame(); frame();
-  check('the left stick clicked by itself is "Attack my target", on letting go', held === 0 && got.join() === 'attack', got.join());
+  // (round 7: a hard push on the left stick clicks it, so its click gives no order any more)
+  press(10, true); frame(); frame(); press(10, false); frame(); frame();
+  pad.axes[0] = 1; pad.axes[1] = -1; press(10, true); frame(); frame(); press(10, false); frame(); pad.axes[0] = pad.axes[1] = 0; frame();
+  check('the left stick clicked by itself, or in a hard push, gives no order', got.length === 0, got.join());
   got.length = 0; press(8, true); frame(); frame(); press(8, false); frame();
-  check('the Create button is "Cover me", once a press', got.join() === 'cover', got.join());
+  check('the Create button asks for the next order, once a press', got.join() === 'order', got.join());
   got.length = 0; press(10, true); frame(); press(11, true); frame(); frame(); press(11, false); frame(); press(10, false); frame(); frame();
   check('both sticks clicked together are still the flares, and no order or change of view', got.join() === 'flare', got.join());
   got.length = 0; press(11, true); frame(); press(11, false); frame();
@@ -209,6 +211,92 @@ function fight(model, dt = 1 / 60) {
   got.length = 0;
   for (const code of ['KeyB', 'KeyN']) for (const fn of heard.get('keydown') ?? []) fn({ type: 'keydown', code, repeat: false, target: null, preventDefault() {} });
   check('B and N on the keyboard give the two orders', got.join() === 'attack,cover', got.join());
+}
+
+// ---------------------------------------------------------------- round 7: the gun's damage a second, kept
+{
+  // every mission was tuned while the gun fired 15 rounds of ten a second at 60 frames: 150 armour a second
+  const off = (fps, gun) => {
+    const F = fight(undefined, 1 / fps), c = F.combat;
+    if (gun) c.setUpgrades(null, { id: 'aj8', armour: 1, missiles: 60, special: 1, gun, engines: 2 });
+    const e = F.place('heavy', 0, 0, 300); e.hp = e.maxHp = 1e6;
+    const hold = () => { e.pos.copy(F.at(0, 0, 300)); e.vel.copy(F.flight.forward).multiplyScalar(F.flight.speed); e.fwd.copy(F.flight.forward); };
+    F.step(1.5, hold, { ...still, gun: true });
+    const from = e.hp; F.step(4, hold, { ...still, gun: true });
+    return (from - e.hp) / 4;
+  };
+  const a = [30, 60, 120].map(f => off(f)), b = off(60, 1.6);
+  check('one round takes 15/18 of the old ten, so 18 a second take what 15 did', Math.abs(GUN.damage - 10 * 15 / 18) < 1e-9 && Math.abs(GUN.damage / GUN.every - 150) < 1e-6, `${GUN.damage.toFixed(3)} a round, ${(GUN.damage / GUN.every).toFixed(1)} a second`);
+  check('fired into a target at 30, 60 and 120 frames a second the gun takes 150 armour a second off it', a.every(x => Math.abs(x - 150) <= 6), a.map(x => x.toFixed(1)).join(', '));
+  check('the big gun (1.6) takes 1.6 times that, as it did: 240 a second', Math.abs(b - 240) <= 10, b.toFixed(1));
+}
+
+// ---------------------------------------------------------------- round 7: a place on the wing that holds
+{
+  const F = fight(), c = F.combat;
+  F.step(0.2);
+  const [w] = c.spawnFriends(1);
+  F.step(8);
+  // the player turns hard for fifteen seconds, then loops
+  // (its place is laid off the player's heading over the ground, whatever the bank: 42 m right, 64 m ahead, 5 m up)
+  const spot = new THREE.Vector3(), place = () => { const f = F.flight.forward, h = Math.hypot(f.x, f.z) || 1; return spot.set(F.flight.pos.x + (-f.z * 42 + f.x * 64) / h, F.flight.pos.y + 5, F.flight.pos.z + (f.x * 42 + f.z * 64) / h).distanceTo(w.pos); };
+  let worst = 0, sum = 0, n = 0, out = 0, low = 1e9, lean = 0, most = 0;
+  const wr = new THREE.Vector3(), pr = new THREE.Vector3();
+  F.step(15, () => {
+    const d = place(); worst = Math.max(worst, d); sum += d; n++; if (!w.formed) out++;
+    wr.set(1, 0, 0).applyQuaternion(w.quat); pr.set(1, 0, 0).applyQuaternion(F.flight.quat);
+    lean += wr.distanceTo(pr); most = Math.max(most, Math.abs(pr.y));
+  }, { ...still, x: 1, y: -0.55 });
+  check('through fifteen seconds of the player\'s hard turn the wingman stays in its place', w.formed && out === 0 && worst < 200 && sum / n < 80, `worst ${worst.toFixed(0)} m off its place, ${(sum / n).toFixed(0)} m on average, ${out} steps out of formation`);
+  check('and its wings follow the player\'s: banked over with it, not flying level', most > 0.6 && lean / n < 0.25, `the player banked to ${most.toFixed(2)}; its wing ${(lean / n).toFixed(2)} off the player's on average`);
+  worst = 0; out = 0;
+  F.step(3, null, still);
+  F.step(14, () => { const d = w.pos.distanceTo(F.flight.pos); worst = Math.max(worst, d); if (!w.formed) out++; low = Math.min(low, w.pos.y); }, { ...still, y: -1, boost: 1 });
+  check('it goes round a loop with the player, never far off and never into the sea', worst < 420 && low > 40 && w.alive, `at most ${worst.toFixed(0)} m from the player, ${out} steps out of formation, lowest ${low.toFixed(0)} m`);
+  F.step(10);
+  const back = F.count('friend:back');
+  const e = F.place('fighter', 300, 0, 3000);
+  F.step(4);
+  check('an enemy comes: it leaves its place for the fight', w.target === e && !w.formed);
+  c._hitEnemy(e, 999, 'missile', null);
+  F.step(25);
+  check('with the fight over it is back on the wing, and says so once', w.formed && place() < 120 && F.count('friend:back') === back + 1, `${place().toFixed(0)} m off its place, 'friend:back' ${F.count('friend:back') - back} times`);
+}
+
+// ---------------------------------------------------------------- round 7: flak, a missile, and going home when told
+{
+  const F = fight(), c = F.combat;
+  F.step(0.2);
+  const two = c.spawnFriends(2, { hold: 999 });
+  const gap = two[0].pos.distanceTo(two[1].pos);
+  check('a pair is put down 160 m apart across and well back, not on top of each other', gap > 180 && gap < 220, `${gap.toFixed(0)} m`);
+  c.removeFriend();
+  const wide = c.spawnFriends(2, { hold: 999, spread: 400, distance: 5000 });
+  check('spread says how far apart', Math.abs(wide[0].pos.distanceTo(wide[1].pos) - 400 * Math.hypot(1, 0.7)) < 5, `${wide[0].pos.distanceTo(wide[1].pos).toFixed(0)} m`);
+  let least = 1e9;
+  F.step(6, () => { least = Math.min(least, wide[0].pos.distanceTo(wide[1].pos)); });
+  check('and coming in from far off they stay apart', least > 250, `never nearer than ${least.toFixed(0)} m`);
+  c.removeFriend();
+  const [w, v] = c.spawnFriends(2, { hold: 999 });
+  F.step(3);
+  // a flak burst close by: it breaks away, and says so once
+  const b = c.flak.find(x => x.t <= 0);
+  b.t = 0.02; b.hit = 0; b.near = 55; b.pos.copy(w.pos).addScaledVector(w.fwd, 100);
+  const before = w.fwd.clone();
+  F.step(2.5);
+  const turned = before.angleTo(w.fwd) / DEG, said = F.of('friend:break').filter(x => x[1] === w && x[2] === 'flak').length;
+  check('a flak burst close by and it breaks away, turning hard, and says so once', said === 1 && turned > 25 && w.state === 'evade', `turned ${turned.toFixed(0)} degrees, said ${said} times`);
+  // a missile after it: the same, by its own name
+  const m = c._launch(F.at(0, 0, -1800), F.flight.forward, 600, v, false, true);
+  F.step(1.5);
+  check('a missile after a friend: it breaks, and says so once', !!m && F.of('friend:break').filter(x => x[1] === v && x[2] === 'missile').length === 1);
+  // sent home: the same news as one hit hard, and it goes
+  const homes = F.count('friend:home');
+  check('sendHome(friend) sends that one home with the news of one hit hard', c.sendHome(v) === 1 && v.home && !w.home && F.count('friend:home') === homes + 1 && F.of('friend:home').at(-1)[1] === v && F.of('friend:home').at(-1)[2] === 'sent');
+  check('sendHome(\'all\') sends the rest, and quietly when asked', c.sendHome('all', { quiet: true }) === 1 && w.home && F.of('friend:home').at(-1)[2] === 'quiet' && c.sendHome('all') === 0);
+  let gone = 0;
+  F.step(60, () => { gone = F.count('friend:gone'); });
+  check('they leave the fight and are gone', gone === 2 && c.friendsAlive === 0, `${gone} gone`);
 }
 
 // ---------------------------------------------------------------- how much of the fight a wingman takes
@@ -239,7 +327,7 @@ function sortie(dice, secs, wingman) {
   return { mine: c.player.kills, theirs: F.count('friend:kill'), losses: c.player.losses, wave: c.wave, home: F.count('friend:home'), down: F.count('friend:down'), sent, bad, fired };
 }
 {
-  const tune = process.argv[2] === 'tune', runs = tune ? 8 : 4, sum = { mine: 0, theirs: 0, losses: 0, wave: 0, home: 0, down: 0, sent: 0, bad: 0, fired: 0 }, alone = { mine: 0, losses: 0, wave: 0 };
+  const tune = process.argv[2] === 'tune', runs = 8, sum = { mine: 0, theirs: 0, losses: 0, wave: 0, home: 0, down: 0, sent: 0, bad: 0, fired: 0 }, alone = { mine: 0, losses: 0, wave: 0 };
   for (let k = 1; k <= runs; k++) {
     const r = sortie(k, 240, true), a = sortie(k, 240, false);
     if (tune) console.log(`   flight ${k}: with ${JSON.stringify(r)}  alone ${JSON.stringify({ mine: a.mine, losses: a.losses, wave: a.wave })}`);

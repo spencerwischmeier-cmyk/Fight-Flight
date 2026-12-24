@@ -403,12 +403,18 @@ come from pods). `combat.player.rails` is still the two reload clocks the readou
 - **A bigger gun is slower and heavier.** `combat.gunWeight` = 1 + 0.42 x (the aircraft's `gun` - 1), kept to 0.8
   to 1.5: the time between rounds is multiplied by it and so is each round's damage (on top of `gun` itself), so
   the armour taken off a second is what the number says. The AJ-8 (`gun` 1.6): weight 1.25, 14.4 rounds a second
-  against 18, 20 armour a round against 10, tracer and flash half as big again.
+  against 18, 16.7 armour a round against 8.3, tracer and flash half as big again.
 - **The rate is counted in time, not frames (round 6).** `combat.gunHeat` is how long until the next round may
   leave as a frame begins; every round that falls due inside the frame leaves in it (`_round`), set back along
   its flight by how far into the frame it left, and what is left of the frame is carried on. So it is 18 rounds
   a second (`GUN.every`) at 30, 60, 120 and 144 frames a second, and at ten (two rounds leave in one frame).
-  It used to be 15 at 60 frames a second: the gun does a fifth more a second than it did.
+  It used to be 15 at 60 frames a second.
+- **The damage a second is what the game was tuned with (round 7).** Every mission, rank and medal was tuned
+  while the gun really fired 15 rounds of ten a second. So `GUN.damage` is 10 x 15/18 (8.33): 18 rounds a second
+  take 150 armour a second off, as 15 did, and a fighter is twelve rounds, not ten. Both guns: the big one
+  multiplies it (the AJ-8, 240 a second, as before). Tracer and sound are unchanged. Proved in
+  `tools/weaponwingtest.node.mjs` by firing into a target at 30, 60 and 120 frames a second. A friend's round
+  is its own number (`FRIEND_ROUND`, 8, as it always was: its gun fires ten a second).
 - **Its sound.** The gun's burst is audio.js's. An aircraft whose `gun` is 1.5 or more (the AJ-8) plays
   `gunHeavy` in its place (0.3 s, begun again every 0.3 s while rounds go out, cut short as they stop): the
   arsenal's `'tick'` listener does it, and keeps audio.js's own burst from starting by holding
@@ -475,3 +481,37 @@ player): if it should share more of the danger, `_prey` is the place.
   friend it is firing at.
 - **A friend's gun shows**: a flash at its own muzzle with every round (`f.flashT`, drawn in `prepare`), and
   every third round a tracer as before.
+
+## Round 7: a wingman worth watching, orders off the stick, arcs
+
+- **On station it flies as the player flies** (`_form`, `FORM`). Within 320 m of its place (and until 560 m once
+  there) it takes the player's own velocity and closes what is left like a damped spring, and its wings follow
+  the player's a moment late: it rolls, pulls and loops with the player. Its place is laid off a steadied
+  heading (`f.head`), so the top of a loop does not throw it across the sky. In Node: 44 m off its place on
+  average through fifteen seconds of a full-stick turn (154 m at worst), within 174 m of the player round a
+  loop. `FORM.g` is 24: the player's own turn asks sixteen g of anyone beside it, and at 7.5 it was left behind.
+- **The enemy shares its attention** (`_prey`, `_preyWeight`, `PREY_ME`). Every few seconds an enemy jet picks
+  among the player and the friends by weight: nearer counts for more, so does being in front of its nose,
+  having it on your tail, and shooting at it; the player's weight is three times a friend's. News as before.
+- **It breaks away and says so.** A missile close: `'friend:break'` (friend, `'missile'`), once a missile. A
+  flak burst within three times `flakNear`: a hard turn to its own side and up for 3.5 s, `'friend:break'`
+  (friend, `'flak'`), not again for ten seconds. Back in its place after a fight or a break: `'friend:back'`.
+  arsenal.js speaks `wBreak`, `wFlak` (words until recorded) and `wBack`.
+- **Tuned** over eight four-minute flights (`node tools/weaponwingtest.node.mjs tune` prints each): see the
+  report for the numbers. Its missile is 0.85 of the player's and it fires every 6 to 11 s.
+- **For the missions.** `combat.sendHome(friend | 'all', { quiet })` (also `game.arsenal.sendHome`): the friend
+  turns for home as one hit hard does; news `'friend:home'` (friend, `'sent'`), then `'friend:gone'`. With
+  `quiet` the news says `'quiet'` and the wingman's line and the notice are left out. `spawnFriends(n, {
+  spread })`: metres between the aircraft of a pair or flight (160 unless said; it was 70), kept while they come
+  in from far off.
+- **Orders.** The left stick's click gives no order (a hard push clicks it). The controller's Create button
+  does what the touch button does: "Attack my target", and pressed again "Cover me" (`controls.on.order`).
+  Keys B and N and the touch button are as they were. `game.arsenal.orderKeys` = `{ attack: { pad: 'Create',
+  key: 'B', touch }, cover: { pad: 'Create again', key: 'N', touch } }` for the menus. An order is on the
+  display for two seconds as it is given and as it ends ("EMBER TWO: ON YOUR TARGET", "... BACK ON YOUR WING"),
+  drawn in arsenal.js's `'hud'` listener from the `'order'` and `'order:done'` news.
+- **Arcs.** `TURRETS[i].arc` (2.55 rad either way from its rest): a mount turns inside its arc by way of its
+  rest, never through the bridge or mast, waits at the edge for a jet it cannot bear on, and holds its fire
+  there (`_shipMuzzle`). A gun site holds its fire until its barrels have come round too (0.2 rad).
+- **Pictures.** `node tools/arsenalshots.mjs r7` (the order button upright and at 667x375) and `r7b` (a
+  friend's run on an escort that fires back, a friend's gun, the mounts turned).

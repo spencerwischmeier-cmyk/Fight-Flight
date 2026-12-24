@@ -244,6 +244,9 @@ export const LINES = {
   // orders (round 6): what the wingman answers. Shown as words until recorded.
   wAttack: ['wing', 'On your target, Ember One.'],
   wCover: ['wing', 'Covering you.'],
+  // round 7: it breaks away from a missile or from flak. Shown as words until recorded.
+  wBreak: ['wing', 'Missile on me. Breaking.'],
+  wFlak: ['wing', 'Flak. Breaking off.'],
 };
 
 // A convoy for free flight: what it is made of, in the order they sail (the escort leads).
