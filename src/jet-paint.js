@@ -12,6 +12,8 @@ import { fus, WING, STAB, TAIL, ENGINE_X, NOSE_Z, TAIL_Z, wellOutline } from './
 // colour canvas of the player's, only the colour is painted, onto that: the other two sheets are the same for
 // every scheme, so the player's jet shares them (`extra` = { o, n } canvases paints those too: another aircraft).
 export const SHEET = 2048;
+// where a fin's far face goes on the sheet: u is moved by `u`, and v from 0.76 + 0.23 h to `v` + `tall` h (h: height over 3.1 m)
+export const FAR_FIN = { u: 0.75, v: 0.756, tall: 0.19 };
 // The outlines the painter works from. P0 is the first jet's, with the numbers that used to be written into the
 // painter itself; the other jets bring their own (airframe-shape.js), so the panels, the hinge lines and the
 // markings land on their wings and fins.
@@ -44,8 +46,10 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     tailOut: n => [n * 0.25 / 5.8, n * 0.23 / 3.1, -3.4 * n * 0.25 / 5.8, n * 0.76, [0, n * 0.752, n * 0.25, n * 0.248]],
     tailIn: n => [n * 0.25 / 5.8, n * 0.23 / 3.1, n * 0.25 - 3.4 * n * 0.25 / 5.8, n * 0.76, [n * 0.25, n * 0.752, n * 0.25, n * 0.248]],
     // the fin face that is laid on the sheet the other way round (see `fin` below) has this strip to itself on the
-    // player's aircraft: the same strip as tailOut, mirrored end to end, half a sheet to the right
-    tailFlip: n => [-n * 0.25 / 5.8, n * 0.23 / 3.1, n * 0.5 + 9.2 * n * 0.25 / 5.8, n * 0.76, [n * 0.5, n * 0.752, n * 0.25, n * 0.248]],
+    // player's aircraft: the same strip as tailOut, mirrored end to end, three quarters of a sheet to the right and
+    // a little lower (it stops short of the flat patches in the corner; the strip next to tailIn is not free: the
+    // heavy enemy's shape uses it). FAR_FIN says the same to jet-mount.js, which moves the face's corners here.
+    tailFlip: n => [-n * 0.25 / 5.8, n * FAR_FIN.tall / 3.1, n * FAR_FIN.u + 9.2 * n * 0.25 / 5.8, n * FAR_FIN.v, [n * FAR_FIN.u, n * 0.752, n * 0.25, n * 0.198]],
   };
   // One region of the sheet, on every layer. `fn` may be a generator (it yields between its stages, so a spread
   // paint can stop there for this frame): nothing else draws on that layer until it has finished.

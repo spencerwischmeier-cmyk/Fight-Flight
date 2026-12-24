@@ -57,8 +57,9 @@ sheet (2048) that `normalFromHeight` turns into the normal map. Rules that make 
 - Fins: both outer faces share one strip of the sheet (`tailOut`), and one of them is laid on it the other way round
   so its lettering reads right; that face saw the strip mirrored end to end. From round 5 the player's aircraft gives
   that face a strip of its own: `ownFinStrip` in `jet-mount.js` finds the triangles of skin-material pieces that lie
-  on `tailOut` the other way round (the sheet's u falls as z rises) and moves their corners half a sheet to the
-  right, onto `tailFlip`, where the painter draws the fin once more in its true place with only the lettering
+  on `tailOut` the other way round (the sheet's u falls as z rises) and moves their corners onto `tailFlip`
+  (`FAR_FIN`: three quarters of a sheet to the right, a little squashed so it stops under the corner patches; the
+  strip next to `tailIn` is NOT free, the heavy enemy's shape uses it), where the painter draws the fin once more in its true place with only the lettering
   turned (`fin(true, true)`). It works on a copy: the model's own geometry is untouched. `tailOut` is still painted
   as before (markings a second time at the mirrored place for a fin at one end of the strip), because the enemy
   jets borrow the plain sheet with their own shapes. The inner faces (`tailIn`) are not treated.

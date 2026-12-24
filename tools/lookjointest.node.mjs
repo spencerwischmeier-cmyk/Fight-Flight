@@ -187,7 +187,7 @@ const wing = {
   for (const id of ['sf26', 'cj3', 'vg31']) {
     const m = buildAircraft(id), g = m.parts.skin, before = Array.from(g.attributes.uv.array), f = ownFinStrip(g), u = f.attributes.uv;
     let far = 0, near = 0, bad = 0;
-    for (let i = 0; i < u.count; i++) { const x = u.getX(i), y = u.getY(i); if (y >= 0.751 && x >= 0.5 && x <= 0.7502) far++; else if (y >= 0.751 && x <= 0.2502) near++; if (!Number.isFinite(x)) bad++; }
+    for (let i = 0; i < u.count; i++) { const x = u.getX(i), y = u.getY(i); if (y >= 0.72 && y <= 0.9502 && x >= 0.7498) far++; else if (y >= 0.751 && x <= 0.2502) near++; if (y > 0.7525 && x > 0.5005 && x < 0.7495) bad++; if (!Number.isFinite(x)) bad++; }
     let hi = 0; for (let i = 0; i < f.index.count; i++) hi = Math.max(hi, f.index.getX(i));
     check(`${id}: a fin face on its own strip, one left on the shared strip, the model's geometry untouched, every corner real`, f !== g && far > 10 && near > 10 && bad === 0 && hi < u.count && f.index.count === g.index.count && before.every((v, i) => v === g.attributes.uv.array[i]) && ownFinStrip(g) === f, JSON.stringify({ far, near, bad, hi, n: u.count }));
   }

@@ -3,6 +3,7 @@
 // Nothing here knows an aircraft by name, and nothing here needs a page: tools/lookjointest.node.mjs runs it in Node.
 import * as THREE from 'three';
 import { poseOf } from './aircraft/index.js';
+import { FAR_FIN } from './jet-paint.js';
 
 // which pieces throw and catch the jet's own shadow: [throws, catches]. Anything not listed is treated like skin.
 const SHADOW = {
@@ -13,7 +14,7 @@ const SHADOW = {
 
 // One outer face of a fin is laid on the sheet the other way round, so that its lettering reads the right way; it
 // then saw everything else painted for the fin (edge band, panel, hinge line) the wrong way round: a pale stripe
-// across it. The painter gives that face a strip of its own, half a sheet to the right (`tailFlip` in
+// across it. The painter gives that face a strip of its own, further along the sheet (`tailFlip` and FAR_FIN in
 // jet-paint.js), and here the face's corners are moved onto it. The model's own geometry is left as it was built
 // (the enemy jets and the other tools use it): a changed copy is made once and kept.
 const finFixed = new WeakMap();
@@ -56,7 +57,7 @@ export function ownFinStrip(geo) {
         for (const t of far) for (let c = 0; c < 3; c++) {
           let i = at(t, c);
           if (dup.has(i)) { i = dup.get(i); out.index.setX(t * 3 + c, i); }
-          if (!moved.has(i)) { moved.add(i); U.setX(i, U.getX(i) + 0.5); }
+          if (!moved.has(i)) { moved.add(i); U.setXY(i, U.getX(i) + FAR_FIN.u, FAR_FIN.v + (U.getY(i) - 0.76) * FAR_FIN.tall / 0.23); }
         }
       }
     }
