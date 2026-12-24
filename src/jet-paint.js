@@ -540,13 +540,13 @@ export function paintNozzle() {
   const gr = g.createLinearGradient(0, 0, 0, 128);
   gr.addColorStop(0, '#2f2c2a'); gr.addColorStop(0.5, '#262220'); gr.addColorStop(0.82, '#3a2f29'); gr.addColorStop(1, '#5d4a3a');
   g.fillStyle = gr; g.fillRect(0, 0, 512, 128);
-  for (let i = 0; i < 16; i++) {
-    const x = i * 32;
-    g.fillStyle = `rgba(${R() < 0.5 ? '70,58,48' : '18,16,15'},${0.1 + R() * 0.16})`; g.fillRect(x, 0, 32, 128);      // each petal burnt its own shade
-    g.fillStyle = 'rgba(0,0,0,0.78)'; g.fillRect(x, 0, 3, 128);                                                       // the gap between two petals
-    g.fillStyle = 'rgba(214,188,160,0.16)'; g.fillRect(x + 3, 0, 2, 128);                                             // a worn edge
-    g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(x + 22, 0, 10, 128);                                                 // tucked under the next one
-    for (let j = 0; j < 5; j++) { g.fillStyle = `rgba(8,7,7,${0.1 + R() * 0.2})`; g.fillRect(x + 5 + R() * 20, R() * 100, 1 + R() * 2, 20 + R() * 60); }      // soot streaks
+  for (let i = 0; i < 8; i++) {
+    const x = i * 64;
+    g.fillStyle = `rgba(${R() < 0.5 ? '70,58,48' : '18,16,15'},${0.1 + R() * 0.16})`; g.fillRect(x, 0, 64, 128);      // each petal burnt its own shade
+    g.fillStyle = 'rgba(0,0,0,0.82)'; g.fillRect(x, 0, 5, 128);                                                       // the gap between two petals
+    g.fillStyle = 'rgba(214,188,160,0.2)'; g.fillRect(x + 5, 0, 3, 128);                                              // a worn edge
+    g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(x + 46, 0, 18, 128);                                                 // tucked under the next one
+    for (let j = 0; j < 7; j++) { g.fillStyle = `rgba(8,7,7,${0.08 + R() * 0.16})`; g.fillRect(x + 8 + R() * 44, R() * 100, 1 + R() * 3, 20 + R() * 60); }      // soot streaks
   }
   g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(0, 36, 512, 2); g.fillRect(0, 0, 512, 3);                               // the ring the petals hinge on
   const t = new THREE.CanvasTexture(c);
