@@ -34,6 +34,17 @@ Why the split tips rest open: a drive is `angle = input x number`, so a surface 
 and do nothing the other way cannot be said. Real flying wings solve the same problem the same way: both drag
 rudders fly a little open, and one opens further while the other closes.
 
+Known limits of the three (round 4):
+- Anchors cannot ride on a mover. On the VG-31 the vapour trails therefore start where the tips are when the wing
+  is SWEPT (4.74, 0.42, 4.79), and the navigation lights sit on the gloves' outer corners, which never move.
+- A mover cannot carry a mover, so the VG-31's swinging wing has no slats, flaps or spoilers of its own: their
+  outlines are in `paint.more` for the painter instead (drawn where the wing sits when spread).
+- The BW-52's exhausts are flat (1.14 m wide, 0.48 m tall) but `flameWide` is one number: a round flame is too
+  tall for them. Squash the flame to 0.42 of its height for this aircraft if the drawing code can.
+- The far-off versions keep the outline and the pipes but shade roughly (two chord steps a surface).
+- Looked at in the model viewer's grey metal and in the face-direction look, and once in the real game with a
+  plain grey material: never yet with the game's own paint sheet.
+
 ## What round 4 added to the kit (all additions: nothing that existed changed what it takes or returns)
 
 | function | gives |
