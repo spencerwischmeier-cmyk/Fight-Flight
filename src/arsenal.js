@@ -129,16 +129,37 @@ export function install() {
   }
   // With a controller the pad of buttons is hidden, so nothing shows that the D-pad works the weapons:
   // say so a few seconds into each of the first few sorties.
-  let hintAt = 0, gunVoice = null;
+  let hintAt = 0, gunVoice = null, heavyVoice = null, heavyNext = 0;
+  // (the heavy gun's burst is cut short as the firing stops, the way audio.js cuts its own)
+  function stopHeavy() {
+    const v = heavyVoice, c = game.sound?.ctx;
+    heavyVoice = null; heavyNext = 0;
+    if (!v) return;
+    try { if (c) v.gain.gain.setTargetAtTime(0, c.currentTime, 0.03); v.src.stop((c?.currentTime ?? 0) + 0.2); } catch (err) { /* ended already */ }
+  }
+  on('end', stopHeavy); on('pause', stopHeavy);
   on('tick', (dt, input, time) => {
     refresh();
     // A bigger gun sounds it: each burst of the gun's sound is played lower and slower, and a little louder, by the
     // gun's weight (the sound itself is audio.js's: this only turns down the speed of the burst it has just begun).
-    const gv = game.sound?.gun?.voice;
-    if (gv && gv !== gunVoice) {
-      gunVoice = gv;
-      if (combat.gunWeight > 1.1 && gv.src?.playbackRate) { gv.src.playbackRate.value *= 1 / combat.gunWeight; if (gv.gain?.gain) gv.gain.gain.value *= 1.15; }
+    // A big gun (the aircraft's `gun` 1.5 or more: the AJ-8) has a sound of its own, 'gunHeavy': two or three heavy
+    // rounds, 0.3 s, played again and again for as long as rounds are going out. audio.js's own burst is kept from
+    // starting while such a gun is fitted (its `gun.next` is held far off: it only starts one when that time has come).
+    const G = game.sound?.gun, heavy = !!G && (combat.up.gun ?? 1) >= 1.5 && !!SFX.gunHeavy;
+    if (heavy) {
+      G.next = 1e12;
+      if (combat.gunT != null && combat.now - combat.gunT < 0.11 && !combat.player.dead) {
+        if (time >= heavyNext) { heavyVoice = play('gunHeavy', { gain: 1, vary: 0.03 }); heavyNext = time + 0.3; }
+      } else if (heavyNext) stopHeavy();
+    } else {
+      if (heavyNext || (G && G.next >= 1e11)) { stopHeavy(); if (G) G.next = 0; }
+      const gv = G?.voice;
+      if (gv && gv !== gunVoice) {
+        gunVoice = gv;
+        if (combat.gunWeight > 1.1 && gv.src?.playbackRate) { gv.src.playbackRate.value *= 1 / combat.gunWeight; if (gv.gain?.gain) gv.gain.gain.value *= 1.15; }
+      }
     }
+    fitOrder();
     if (hintAt && time > hintAt) {
       hintAt = 0;
       if (controls.pad && combat.weapon === 'standard') { game.toast('D-pad right: special. Left: swap', 'info'); store.set('pad-hint', String(+store.get('pad-hint', '0') + 1)); }
@@ -345,6 +366,52 @@ export function install() {
   on('friend:home', () => radio('wHit', { pri: 5, every: 5, wait: 0.5, ttl: 5 }));
   on('friend:down', () => radio('wDown', { pri: 5, every: 5, wait: 1.2, ttl: 6 }));
 
+  // ---- orders for a wingman: "Attack my target" and "Cover me". On a controller, the left stick's click and the
+  // Create button; on the keyboard B and N; on a touch screen one small button in the pad's free corner, shown only
+  // while a friend flies, that gives one order and then the other (it says which a press will give).
+  const orderBtn = typeof document.createElement === 'function' && typeof ui.swap?.after === 'function' ? document.createElement('button') : null;
+  if (orderBtn) {
+    orderBtn.id = 'order'; orderBtn.hidden = true; orderBtn.innerHTML = '<span>Wing</span><b>Attack</b>';
+    orderBtn.setAttribute('aria-label', 'Order your wingman to attack your target');
+    ui.swap.after(orderBtn);
+    controls.bind?.(orderBtn, 'order');
+  }
+  const orderShown = { on: false, next: 'attack' };
+  // what a press of the one button will order: attack, unless that is what they are doing or there is nothing chosen
+  const nextOrder = () => combat.ordered === 'attack' || !combat.target?.alive ? 'cover' : 'attack';
+  function fitOrder() {
+    if (!orderBtn) return;
+    const show = combat.friendsAlive > 0, next = nextOrder();
+    if (orderShown.on !== show) { orderShown.on = show; orderBtn.hidden = !show; }
+    if (show && orderShown.next !== next) {
+      orderShown.next = next; orderBtn.lastChild.textContent = next === 'attack' ? 'Attack' : 'Cover';
+      orderBtn.setAttribute('aria-label', next === 'attack' ? 'Order your wingman to attack your target' : 'Order your wingman to cover you');
+    }
+  }
+  function order(kind) {
+    if (!flying() || combat.friendsAlive === 0) return false;
+    if (kind === 'attack' && !combat.target?.alive) { note('No target chosen for your wingman'); return false; }
+    const ok = combat.order(kind);
+    if (ok) game.sound?.click?.();
+    fitOrder();
+    return ok;
+  }
+  controls.on.attack = () => order('attack');
+  controls.on.cover = () => order('cover');
+  controls.on.order = () => order(nextOrder());
+  // the wingman answers (words on the radio line until the lines are recorded; a notice if the radio is off)
+  on('order', kind => {
+    if (kind === 'attack') { if (!radio('wAttack', { pri: 4, every: 3, ttl: 4 })) note('Wingman: attacking your target'); }
+    else if (kind === 'cover') { if (!radio('wCover', { pri: 4, every: 3, ttl: 4 })) note('Wingman: covering you'); }
+  });
+  on('end', fitOrder);
+  // with a controller nothing on the screen says how to give an order: say so as a wingman joins, the first few times
+  on('friends', () => {
+    if (!controls.pad || +store.get('order-hint', '0') >= 3) return;
+    store.set('order-hint', String(+store.get('order-hint', '0') + 1));
+    game.toast?.('Left stick click: attack my target. Create: cover me', 'info');
+  });
+
   // ---- difficulty: the row in the pause menu
   function setLevel(id, keep = true) {
     if (!LEVELS[id]) return false;
@@ -366,10 +433,12 @@ export function install() {
   game.arsenal = {
     weapons, kinds, ships, sites, levels: LEVELS,
     spawnShips: list => combat.spawnShips(list),              // [{ kind: 'escort' | 'cargo', x, z, heading, speed }] -> the ship objects
-    spawnFriends: (n, opts) => combat.spawnFriends(n, opts),  // (n, { aircraft, bearing, distance, height, hold }) -> the friend objects (friend: true)
+    spawnFriends: (n, opts) => combat.spawnFriends(n, opts),  // (n, { aircraft, bearing, distance, height, hold, after }) -> the friend objects (friend: true); after: 'jets' | 'ships' | 'sites'
     removeFriend: f => combat.removeFriend(f),                // take one out of the sky with no news (all of them, with nothing given)
     get friends() { return combat.friends.filter(f => f.alive); },
     get wingman() { return wingman; }, setWingman,            // free flight's wingman switch
+    order,                                                    // ('attack' | 'cover' | null) -> true if a friend took the order (attack: the player's chosen target)
+    get ordered() { return combat.ordered; },                 // the order the friends are under: 'attack', 'cover' or null
     spawnSites: list => combat.spawnSites(list),              // [{ kind: 'gun' | 'missile' | 'radar' | 'fuel', x, z }] -> the site objects
     freeSites,                                                // put free flight's own sites on the islands (it does this itself as flying starts)
     upgradeInfo,                                              // (line, level) -> what that level of 'armour', 'missiles' or 'flares' does, in plain words
