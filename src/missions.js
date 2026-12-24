@@ -563,6 +563,9 @@ function changeAircraft() {
   hush();
   ui.panel.hidden = true;
   game.hangar.open({ tab: 'jets' });
+  // (however the hangar takes the name of a tab, make sure it is the aircraft that are showing: its own tab button)
+  const tab = document.querySelector?.('#hangar [data-hg-tab="jets"]');
+  if (tab?.getAttribute?.('aria-pressed') === 'false') tab.click?.();
 }
 // (The hangar closes to the title screen. That is noticed here, at once where the page can say so and on the next
 // frame otherwise, and the briefing is put back with whatever aircraft is now being flown.)
