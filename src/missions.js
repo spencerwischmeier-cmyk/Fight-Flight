@@ -300,7 +300,8 @@ function beginCourse(k) {
   // what the course asks, in the middle of the screen for the run-in (the clock has not started)
   ui.banner.firstChild.textContent = c.name;
   ui.banner.lastChild.textContent = `${total(c)} ${c.sites ? 'targets' : 'gates'}${c.bank ? ' · on your side' : ''} · gold ${secs(c.medals.gold)}`;
-  ui.banner.classList.remove('lost'); ui.banner.hidden = false;
+  // (set lower and smaller than the words at the end, so the first ring ahead is not hidden behind them)
+  ui.banner.classList.remove('lost'); ui.banner.classList.add('intro'); ui.banner.hidden = false;
   intro = 5;
   if (f && c.gates.length) ringsUp()?.show(c, f.pos, 0);
   // a course of targets: they are stood on its island the way a mission's are, and the island is what is pointed at
@@ -320,7 +321,7 @@ function gate() {
 function courseTick(dt) {
   if (lap.over) { if ((moment -= dt) <= 0) game.end(); return; }
   const before = lap.next, f = game.flight;
-  if (intro > 0 && ((intro -= dt) <= 0 || lap.started)) { intro = 0; ui.banner.hidden = true; }
+  if (intro > 0 && ((intro -= dt) <= 0 || lap.started)) { intro = 0; ui.banner.hidden = true; ui.banner.classList.remove('intro'); }
   // (damage taken is added up as it comes: the fight starts the count again each time the jet is shot down)
   const dmg = lap.course.sites ? game.combat?.player?.damage ?? 0 : 0;
   if (dmg > hurtWas) hurt += dmg - hurtWas;
@@ -333,7 +334,7 @@ function courseTick(dt) {
     if (lap.flat) { game.sound?.beep?.(300, 0.16, 0.14, 'sawtooth'); game.toast?.(`Too flat: ${lap.course.penalty} seconds added`, 'bad'); }
     else { game.sound?.beep?.(880, 0.07, 0.12); game.sound?.beep?.(1320, 0.1, 0.1); }
     if (lap.course.gates.length) rings?.show(lap.course, f.pos, lap.next);
-    if (intro > 0) { intro = 0; ui.banner.hidden = true; }
+    if (intro > 0) { intro = 0; ui.banner.hidden = true; ui.banner.classList.remove('intro'); }
     gate();
   } else if (rings && f.shift?.lengthSq?.() > 0) rings.show(lap.course, f.pos, lap.next);        // the world wrapped round the jet
   if (!lap.over) return;
@@ -346,7 +347,7 @@ function courseTick(dt) {
   rings?.hide();
   ui.banner.firstChild.textContent = r.won ? 'Course complete' : 'Out of time';
   ui.banner.lastChild.textContent = r.won ? `${c.name} · ${secs(r.time)}${r.medal ? ' · ' + r.medal : ''}${fresh ? ' · new best' : ''}` : `${r.gates} of ${total(c)} ${c.sites ? 'targets' : 'gates'}`;
-  ui.banner.classList.toggle('lost', !r.won);
+  ui.banner.classList.toggle('lost', !r.won); ui.banner.classList.remove('intro');
   ui.banner.hidden = false;
   moment = 2.6;
   game.sound?.sting?.(r.won ? 'win' : 'lose');
@@ -540,7 +541,7 @@ function onEnd() {
   if (lap) {       // a proving flight: no debrief and no pay, but its own end card when it was flown to the end
     const seen = lap.over && !quiet && proved;
     lap = null; marks.length = 0; intro = 0; rings?.hide(); targets.length = 0; goal = null;
-    ui.objective.hidden = true; ui.banner.hidden = true; ui.restart.hidden = true;
+    ui.objective.hidden = true; ui.banner.hidden = true; ui.banner.classList.remove('intro'); ui.restart.hidden = true;
     if (ui.enemiesRow) ui.enemiesRow.hidden = false;
     if (seen) showProve(proved.course, proved);
     return;
