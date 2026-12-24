@@ -78,6 +78,7 @@ export function build({ far = false } = {}) {
   const skin = K.fuselage(BODY, { rings: far ? 12 : 50, cols: far ? 9 : 25, capCols: far ? 9 : 81, uvTop, uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.56 } });
   const dark = [], noz = [], bores = [], discs = [], lights = [], hinges = {}, drives = {}, out = {};
   const Kc = far ? 2 : 12;
+  let slatLine = null;                 // the slat's rear edge seen from above, for the painter
   const keep = (name, part, drive) => {
     skin.push(...part.fixed);
     if (!part.moving) return;
@@ -93,6 +94,13 @@ export function build({ far = false } = {}) {
     if (s < 0) { inner.hinge?.axis.negate(); outer.hinge?.axis.negate(); }
     keep('flap' + side, inner, { flap: 30 * DEG, max: 35 * DEG });
     keep('aileron' + side, outer, { roll: -20 * DEG * s, max: 25 * DEG });
+    if (!far) {
+      // a slat along the outer panel's leading edge, from the tooth out toward the tip pod: out with the flaps (the
+      // kit's slat turns nose down on a NEGATIVE angle on both sides)
+      const sl = K.slat({ sign: s, at: wingAt(s, true), a: TOOTH_X + 0.12, b: TIP_X - 0.8 });
+      out['slat' + side] = sl.geo; hinges['slat' + side] = { origin: new THREE.Vector3(...sl.origin), axis: new THREE.Vector3(...sl.axis) }; drives['slat' + side] = { flap: -19 * DEG, max: 21 * DEG };
+      if (s > 0) slatLine = sl.line;
+    }
 
     // the tailplane and its elevator (a positive angle puts the trailing edge DOWN on both sides)
     const tp = K.flyingSurface({ at: tailAt(s), far, K: Kc, normal: [0, 1, 0], spans: far ? [TP_ROOT, TP_X] : [TP_ROOT, 1.5, 2.6, TP_X - 0.1, TP_X], cut: { ...ELEVATOR, frac: st => 1 - 0.8 / K.chordOf(st) }, uvUp: top, uvDown: bottom });
@@ -190,6 +198,7 @@ export function build({ far = false } = {}) {
       { pts: [[TOOTH_X, LE(TOOTH_X)], [TOOTH_X, LE(TOOTH_X) - TOOTH], [TOOTH_X, TE(TOOTH_X)]], mirror: true },           // the tooth, and the joint that runs back from it
       { pts: [[FLAP.a, TE(FLAP.a) - 1.05], [FLAP.b, TE(FLAP.b) - 1.05]], mirror: true },                                // the flap's hinge
       { pts: [[AILERON.a, TE(AILERON.a) - 0.7], [AILERON.b, TE(AILERON.b) - 0.7]], mirror: true },                      // the aileron's hinge
+      ...(slatLine ? [{ pts: slatLine, mirror: true }] : []),                                                           // the slats' rear edges
       { pts: [[2.2, 1.9], [3.7, 2.3], [3.7, 2.7], [2.2, 2.4]], closed: true, mirror: true },                             // a spoiler panel ahead of the flap
       { pts: [[-0.55, 3.0], [0.55, 3.0], [0.55, 4.9], [-0.55, 4.9]], closed: true },                                     // the air brake
       { pts: [[0.85, -3.1], [1.62, -3.1], [1.7, -0.6], [0.9, -0.6]], closed: true, mirror: true },                       // the scoops' cowls

@@ -10,8 +10,56 @@ Look at any model in seconds: `flock -w 300 /tmp/chrome.lock node /home/claude/r
 src/aircraft/index.js:assembleAircraft shots/x.png '{"args":["vg31"]}'`; `tools/modelviews.mjs` has ready-made
 exports (`vg31`, `vg31Full`, ...: at rest, and with every control full) for the viewer's `compare`, which cannot
 take arguments. Tests (both in `bash tools/check.sh quick`): `node tools/jetdetailtest.node.mjs` (the first jet)
-and `node tools/modeljetstest.node.mjs` (the three: every mover a closed solid facing outward, every control
-moving its surface the right way, the wing's sweep, the far-off versions).
+and `node tools/modeljetstest.node.mjs` (the five: every mover a closed solid facing outward, every control
+moving its surface the right way, the wing's sweep, the far-off versions), `node tools/geartest.node.mjs` (all
+nine standing on their wheels).
+
+## Round 6: every aircraft on its wheels
+
+`src/aircraft/gear.js` gives all nine aircraft an undercarriage (`gearFor(id, shape)`, as "Undercarriage" in
+`docs/AIRCRAFT.md` says). It never touches a shape module: `src/aircraft/index.js` hands it what `build()` returned
+and adds what comes back.
+
+- **One line of measurements an aircraft** (`SETS` at the top of the file): `sit` (how far the aircraft's own zero
+  line stands above the ground), a `nose` leg (`z`, tyre `r` and `w`, `wheels: 2` or `fork: true`) and the right
+  `main` leg (`x` where its wheels stand, `from` where it is hinged if it splays, `fold: 'fwd' | 'aft' | 'in'`).
+  The left main leg is the right one mirrored.
+- **The belly is measured, not typed in**: `bellyOf(shape.skin)` drops a line straight down through the skin's
+  triangles, so a leg's hinge is 5 cm inside the skin wherever you put it, and the doors are cut to the skin.
+- **The ground is one height** for all three legs (the aircraft stands level by construction) and is never nearer
+  than 0.3 m to anything hanging under the aircraft: `lowestOf(shape)` looks at every piece (movers at their
+  hinge) and a missile under every rail (0.35 m down, fins 0.2 m lower). If `sit` is too low it is raised: the
+  VG-31 and BW-52 sit where their belly missiles put them.
+- **Pieces**: `noseLeg`, `mainLegR/L` (material `'gear'`), `noseTyre`, `mainTyreR/L` (`'tyre'`), and two doors a bay
+  (`noseDoorR/L`, `mainDoorInR/L`, `mainDoorOutR/L`; skin, painted as the belly under them). Legs and tyres are built
+  standing DOWN and stowed 88 degrees about their hinge (`K.stow`), so their rest is up and `gear: 1` brings them
+  down; doors rest shut and open 80 degrees. `anchors.gear` has one point under every wheel.
+- **Up means not drawn.** There are no wheel wells: a stowed leg lies along the belly. `poseMovers` in
+  `src/jet-mount.js` hides every mover driven by `gear` alone until the input `gear` is above zero (two lines of
+  mine there this round).
+- **Where each one carries its gear**: SF-26 twin nose wheels, mains on the body's shoulders; DL-9 a fork at the
+  nose, mains in the wing roots inside the inner pylons; ST-44 two wheels a leg all round; CJ-3 mains splayed from
+  the body, close together (its wing is too high); TB-12 a fork under each boom folding back into it; AJ-8 short
+  thick legs from the body's lower corners, fat tyres; VG-31 mains from the body under the fixed gloves; FS-17 nose
+  leg ahead of the chin intake; BW-52 mains 7 m apart out in the wing.
+- **Kit, added this round** (nothing existing changed): `wheel` (tyre and dished hub), `gearLeg` (outer tube,
+  gland ring, bright oleo, scissor link, stay, retraction jack, landing light, one wheel beside the leg or in a
+  fork, or two),
+  `gearDoor`, `stow`, `rod`, `bar`; and the FOES bot's `slat` and `eyelid`, copied in unchanged
+  (`tools/modeljetstest.node.mjs` proves they give the same pieces as `src/aircraft/foes-kit.js`).
+- **Looking and checking**: `src/aircraft/gear-show.js:standing` is the aircraft gear down on a floor with a plain
+  missile under each rail (`'{"args":["vg31"]}'`, or `["vg31",{"floor":false}]` to see it from below; a view may be
+  `{"from":[x,y,z],"at":[x,y,z],"fov":32}` for a close-up of a leg). `node tools/geartest.node.mjs` proves each one
+  level, 0.3 m clear everywhere, nothing through the floor, tyres touching it, legs clear of the stores, and a
+  wheelbase and track it could taxi on; it prints the numbers.
+- **Budget**: the undercarriage is 3,100 to 3,800 triangles an aircraft (my own limit: 4,000) on top of the shape's
+  16,000; the lead's hard top is 20,000 and the ST-44 is at 19,604 (its wheels have 14 sides for that, the others
+  22: `seg` in its line). It costs nothing in flight: it is not drawn.
+- **Also this round**: the ST-44 has the kit's slat on its outer wing (`slatR/L`, out with the flaps). In the real
+  game a still needs the gear asked for each time (the test hook starts every still with fresh inputs):
+  `"eval":"(()=>{const I=__flight.game.jet.inputs;I.now.gear=1;I.want.gear=1;I.vel.gear=0;I.fresh=true;})()"`.
+- **To leave an aircraft out**, delete its line from `SETS`: `gearFor` then returns null for it and every test
+  reports it instead of failing.
 
 ## Round 5: the two older jets rebuilt, and truer movement
 

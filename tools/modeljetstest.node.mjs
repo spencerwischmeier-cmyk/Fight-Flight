@@ -9,6 +9,10 @@ let failed = 0, passed = 0;
 const list = process.argv.includes('--list');          // --list prints every check with its numbers, not only the failures
 const ok = (cond, what) => { if (cond) { passed++; if (list) console.log('ok   ' + what); } else { failed++; console.log('FAIL ' + what); } };
 const DEG = Math.PI / 180;
+// (the undercarriage: a piece driven by `gear` alone. It is not a control surface, has a triangle budget of its own
+// and is checked standing on the ground by tools/geartest.node.mjs)
+const gearOnly = v => Object.keys(v.by).length === 1 && 'gear' in v.by;
+const gearTriangles = m => m.movers.filter(gearOnly).reduce((n, v) => n + v.geo.index.count / 3, 0);
 
 // volume (positive when the faces look outward) and how far from closed a piece is (0 = no open edges)
 function measure(g) {
@@ -47,14 +51,16 @@ const span = pts => { let lo = Infinity, hi = -Infinity; for (const p of pts) { 
 for (const id of ['vg31', 'bw52', 'tb12', 'dl9', 'st44']) {
   const m = buildAircraft(id), t = id + ':', names = m.movers.map(v => v.name);
   ok(m.source === 'module', `${t} has a shape module of its own`);
-  ok(m.triangles <= 16000, `${t} is inside the 16,000 triangle budget (${m.triangles})`);
+  ok(m.triangles - gearTriangles(m) <= 16000, `${t} is inside the 16,000 triangle budget (${m.triangles - gearTriangles(m)})`);
+  ok(gearTriangles(m) > 0 && gearTriangles(m) <= 4000 && m.triangles <= 20000, `${t} its undercarriage is inside 4,000 more (${gearTriangles(m)})`);
   for (const v of m.movers) {
     const s = measure(v.geo);
     // (the VG-31's wing has a flap cut out of it: the front of that bay is closed at its ends by the pieces beside it)
     ok(s.open < (id === 'vg31' && v.name.startsWith('wing') ? 1e-2 : 1e-4), `${t} ${v.name} is a closed piece (${s.open.toExponential(1)})`);
     ok(s.vol > 0, `${t} ${v.name} faces outward (volume ${s.vol.toFixed(4)})`);
     const biggest = Math.max(...Object.values(v.by).flat().map(Math.abs));        // (a one-way drive is a pair)
-    ok(biggest >= 5 * DEG && v.max <= 60 * DEG, `${t} ${v.name} moves a believable amount (${(biggest / DEG).toFixed(0)} of ${(v.max / DEG).toFixed(0)} degrees)`);
+    if (gearOnly(v)) ok(biggest >= 60 * DEG && v.max <= 90 * DEG, `${t} ${v.name} swings right out of the way (${(biggest / DEG).toFixed(0)} degrees)`);
+    else ok(biggest >= 5 * DEG && v.max <= 60 * DEG, `${t} ${v.name} moves a believable amount (${(biggest / DEG).toFixed(0)} of ${(v.max / DEG).toFixed(0)} degrees)`);
   }
   for (const k of ['pilot', 'seat']) { const s = measure(m.parts[k]); ok(s.open < 1e-4 && s.vol > 0, `${t} ${k} is closed and faces outward`); }
   for (const k of ['frame', 'lights', 'dark']) ok(!!m.parts[k], `${t} has the part ${k}`);
@@ -193,6 +199,30 @@ for (const id of ['vg31', 'bw52', 'tb12', 'dl9', 'st44']) {
     for (const yaw of [-1, -0.5, 0, 0.5, 1]) for (const brake of [0, 0.5, 1]) for (const side of ['R', 'L']) if (gape(side, { yaw, brake }) < 0) never = false;
     ok(never, `${t} the two halves of a split tip never pass through each other`);
   }
+}
+// ---- round 6: what the other bots need from these five
+// a cheap shape for a long way off (a friend is drawn with it: more than 3,000 triangles and it is flown as the first
+// jet), with the same anchors; and rails for the missiles, in pairs, clear of the wingtips
+for (const id of ['vg31', 'bw52', 'tb12', 'dl9', 'st44']) {
+  const far = buildAircraft(id, { far: true }), m = buildAircraft(id), t = id + ':';
+  ok(far.triangles <= 3000 && far.triangles >= 300, `${t} has a far-off shape under 3,000 triangles (${far.triangles})`);
+  ok(far.anchors.gear.length === 0 && !far.movers.some(gearOnly), `${t} its far-off shape carries no undercarriage`);
+  ok(Math.abs(far.size.span - m.size.span) < 1.2 && Math.abs(far.size.length - m.size.length) < 1.2, `${t} its far-off shape is the same size (${far.size.span.toFixed(1)} x ${far.size.length.toFixed(1)} m)`);
+  const R = m.anchors.rails, tip = m.anchors.wingtips[0].x;
+  ok(R.length >= 4 && R.length % 2 === 0 && R.every((r, i) => (i % 2 ? r.x < 0 : r.x > 0)), `${t} has rails in pairs, right then left (${R.length})`);
+  // (the DL-9 carries fins on its wingtips and the ST-44 pods: a missile needs a metre of room from them)
+  const room = id === 'dl9' || id === 'st44' ? 1 : -0.05;
+  ok(R.every(r => Math.abs(r.x) <= tip - room), `${t} its rails are on the wing${room > 0 ? ', a metre or more inside the tips' : ''}`);
+}
+// the FOES bot's slat and eyelid, folded into the kit this round, give the same pieces from either file
+{
+  const K = await import('../src/airframe-kit.js'), F = await import('../src/aircraft/foes-kit.js');
+  const same = (x, y) => x.length === y.length && x.every((v, i) => Math.abs(v - y[i]) < 1e-7);
+  const at = s => ({ le: [s, 0.02 * s, -1 + 0.4 * s], te: [s, 0.02 * s, 1.2], t: 0.06, s });
+  const a = K.slat({ sign: 1, at, a: 1.2, b: 4.0 }), b = F.slat({ sign: 1, at, a: 1.2, b: 4.0 });
+  ok(same(a.geo.attributes.position.array, b.geo.attributes.position.array) && same(a.origin, b.origin) && same(a.axis, b.axis), 'kit: slat() is the FOES bot\'s, piece for piece');
+  const e = { x: 0, y: 0, z0: 7, z1: 7.6, r0: 0.5, r1: 0.42, up: 1, pivot: [0, 0, 7.05] };
+  ok(same(K.eyelid(e).attributes.position.array, F.eyelid(e).attributes.position.array), 'kit: eyelid() is the FOES bot\'s, piece for piece');
 }
 console.log(failed ? `${failed} checks FAILED (${passed} passed)` : `model jets: ${passed} passed, 0 failed`);
 process.exit(failed ? 1 : 0);

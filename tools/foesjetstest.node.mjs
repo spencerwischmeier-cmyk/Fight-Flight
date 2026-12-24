@@ -83,7 +83,9 @@ const WANT = {
 for (const id of Object.keys(WANT)) {
   const W = WANT[id], m = buildAircraft(id), t = `${id}:`, entry = AIRFRAMES.find(a => a.id === id);
   check(`${t} has a shape of its own`, m.source === 'module', m.source);
-  check(`${t} stays inside the 16,000 triangles the contract allows`, m.triangles <= 16000, `${m.triangles}`);
+  // (the undercarriage, src/aircraft/gear.js, is counted apart: tools/geartest.node.mjs and the 20,000 top in aircrafttest)
+  const gearOnly = v => Object.keys(v.by).length === 1 && 'gear' in v.by, own = m.triangles - m.movers.filter(gearOnly).reduce((n, v) => n + v.geo.index.count / 3, 0);
+  check(`${t} stays inside the 16,000 triangles the contract allows`, own <= 16000, `${own}`);
   check(`${t} has as many jet pipes as the table has engines`, m.discs.length === W.engines && entry.engines === W.engines);
   for (const [name, where] of W.pitch) {
     const d = moved(m, name, { pitch: 1 }, where === 'front');
@@ -122,7 +124,7 @@ for (const id of Object.keys(WANT)) {
   // from the pilot's seat nothing of the aircraft's own skin stands between the eye and the instrument panel
   { const r = blocked(m); check(`${t} the pilot sees the whole instrument panel (${r.rays} lines of sight)`, r.hits === 0, `${r.hits} blocked, first at ${r.where[0]?.at}`); }
   // every mover turns a real amount for its main input and no more than a real surface does
-  for (const mv of m.movers) {
+  for (const mv of m.movers.filter(v => !gearOnly(v))) {
     const most = Math.max(...Object.values(mv.by).flat().map(Math.abs));          // (a drive may be a pair: one way only)
     check(`${t} ${mv.name} moves between 10 and 60 degrees`, most >= 10 * Math.PI / 180 && mv.max <= 60 * Math.PI / 180 + 1e-9, `${(most * 180 / Math.PI).toFixed(0)} of ${(mv.max * 180 / Math.PI).toFixed(0)}`);
   }

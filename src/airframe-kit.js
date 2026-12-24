@@ -524,3 +524,171 @@ export function petals({ x = 0, y = 0, start, exit, r0, r1, count = 12, thick = 
   }
   return out;
 }
+
+// ================= round 6 (additions; nothing above changed)
+//   wheel      a tyre and its hub, the axle lying along X
+//   gearLeg    one undercarriage leg standing DOWN: outer tube, bright oleo, scissor link, axle or fork, wheels, a stay
+//   gearDoor   a door cut to the belly, built round the hinge along one of its edges
+//   stow       pieces built standing down, folded up into the aircraft about their hinge (a `gear` drive undoes it)
+//   rod, bar   a round or a flat member between two points (legs, stays, links, jacks)
+//   slat, eyelid   the FOES bot's two makers (src/aircraft/foes-kit.js), here for every shape bot
+const _up = new THREE.Vector3(0, 1, 0);
+// (a ready-made shape's triangles made to face the way its normals point: a lathe winds either way)
+function wound(geo) {
+  const P = geo.attributes.position, N = geo.attributes.normal, I = geo.index.array;
+  let dot = 0;
+  for (let i = 0; i < I.length; i += 3) {
+    const a = I[i], b = I[i + 1], c = I[i + 2];
+    const ux = P.getX(b) - P.getX(a), uy = P.getY(b) - P.getY(a), uz = P.getZ(b) - P.getZ(a), vx = P.getX(c) - P.getX(a), vy = P.getY(c) - P.getY(a), vz = P.getZ(c) - P.getZ(a);
+    dot += (uy * vz - uz * vy) * (N.getX(a) + N.getX(b) + N.getX(c)) + (uz * vx - ux * vz) * (N.getY(a) + N.getY(b) + N.getY(c)) + (ux * vy - uy * vx) * (N.getZ(a) + N.getZ(b) + N.getZ(c));
+  }
+  if (dot < 0) for (let i = 0; i < I.length; i += 3) { const t = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = t; }
+  return geo;
+}
+const between = (geo, p, q) => {
+  // (always built from the lower end up, so a flat bar keeps its wide face the way it was asked for)
+  if (q[1] < p[1]) { const t = p; p = q; q = t; }
+  const d = new THREE.Vector3(q[0] - p[0], q[1] - p[1], q[2] - p[2]).normalize();
+  geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(_up, d));
+  geo.translate((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2);
+  return flat(geo);
+};
+const span3 = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) || 1e-6;
+// A round member from p to q, `r` thick (n sides), and a flat one `wide` along X (or upright, when it lies along X)
+// by `thick`. Both point their paint at the sheet's dark patch.
+export const rod = (p, q, r, n = 10) => between(new THREE.CylinderGeometry(r, r, span3(p, q), n, 1), p, q);
+export const bar = (p, q, wide, thick) => between(new THREE.BoxGeometry(wide, span3(p, q), thick), p, q);
+
+// A wheel at `at` (the middle of its axle, which lies along X): r and w are the tyre's radius and width. Gives
+// { tyre, hub }: a tyre with shoulders and a flat tread, and a dished hub with a cap either side.
+export function wheel({ at, r, w, n = 16 }) {
+  const V = (a, b) => new THREE.Vector2(a, b), rim = r * 0.56, h = w / 2;
+  const tyre = wound(new THREE.LatheGeometry([V(rim, -h * 0.78), V(r * 0.8, -h), V(r * 0.94, -h * 0.86), V(r, -h * 0.45), V(r, h * 0.45), V(r * 0.94, h * 0.86), V(r * 0.8, h), V(rim, h * 0.78)], n));
+  const hub = wound(new THREE.LatheGeometry([V(0.002, -h * 0.92), V(r * 0.2, -h * 0.92), V(r * 0.27, -h * 0.5), V(rim * 0.94, -h * 0.6), V(rim, -h * 0.8), V(rim, h * 0.8), V(rim * 0.94, h * 0.6), V(r * 0.27, h * 0.5), V(r * 0.2, h * 0.92), V(0.002, h * 0.92)], Math.min(12, n - 4)));
+  for (const g of [tyre, hub]) { g.rotateZ(-Math.PI / 2); g.translate(at[0], at[1], at[2]); flat(g); }
+  return { tyre, hub };
+}
+
+// One undercarriage leg standing DOWN, in the aircraft's own coordinates. `top` is where it is hinged (at the
+// skin), `foot` the middle of where its wheels meet the ground, r and w the tyre's radius and width. One wheel sits
+// beside the leg on a stub axle (side: +1 on the leg's +X side, -1 the other) or in a fork (side: 0); two sit
+// either side of it. `link` says which way the scissor link's knee points (+1 back, -1 forward); `brace` is a
+// point on the airframe a stay runs up to (or null); `lamp` puts a landing light on the tube, looking forward.
+// `jack` is a point in the bay the retraction jack pushes from (or null); `seg` how many sides a wheel has.
+// Gives { leg, tyre, contacts }: everything metal, the rubber, and [x, y, z] on the ground under each wheel.
+export function gearLeg({ top, foot, r, w, wheels = 1, side = 1, tube = 0.07, link = 1, brace = null, lamp = false, jack = null, seg = 16 }) {
+  const C = [foot[0], foot[1] + r, foot[2]], metal = [], rubber = [], contacts = [];
+  const fork = wheels === 1 && side === 0, hx = w / 2 + tube * 0.75 + 0.025;
+  // where the leg itself ends: beside one wheel, between two, or at a fork's crown over the tyre
+  const end = fork ? [C[0], C[1] + r + 0.07, C[2]] : wheels === 2 ? C : [C[0] - side * hx, C[1], C[2]];
+  const d = dir3(top, end), L = span3(top, end), along = k => [top[0] + d[0] * k, top[1] + d[1] * k, top[2] + d[2] * k];
+  const split = L * (fork ? 0.64 : 0.57);
+  metal.push(rod(top, along(split), tube, 12), rod(along(0.03), along(0.12), tube * 1.32, 12));         // the outer tube and its collar at the pivot
+  metal.push(rod(along(split - 0.06), along(split + 0.012), tube * 1.2, 12));                           // the gland ring
+  metal.push(rod(along(split), along(L + (fork ? 0 : tube * 0.5)), tube * 0.6, 10));                    // the oleo's bright piston
+  { // the scissor link: two flat arms meeting at a knee, from the tube's lower end to the foot of the piston
+    const a = along(split - 0.03), b = along(L - (fork ? 0.03 : 0.08)), reach = Math.max(0.15, 0.42 * (L - split)) + tube * 0.7;
+    const off = p => [p[0], p[1], p[2] + link * tube * 0.7], knee = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2 + link * reach];
+    metal.push(bar(off(a), knee, tube * 1.15, 0.03), bar(knee, off(b), tube * 1.15, 0.03));
+  }
+  if (brace) metal.push(rod(along(split * 0.7), brace, tube * 0.42, 8), rod(along(split * 0.7 - 0.05), along(split * 0.7 + 0.05), tube * 1.18, 10));
+  if (jack) { const p = along(split * 0.36), q = mix3(jack, p, 0.55); metal.push(rod(jack, q, tube * 0.46, 8), rod(q, p, tube * 0.26, 8)); }      // the jack: a barrel and its bright rod
+  if (lamp) { const p = along(split * 0.45); metal.push(rod([p[0], p[1], p[2] - tube * 0.8], [p[0], p[1] + 0.001, p[2] - tube * 0.8 - 0.07], 0.06, 12)); }
+  const centres = wheels === 2 ? [[C[0] - hx, C[1], C[2]], [C[0] + hx, C[1], C[2]]] : [C];
+  if (fork) {
+    const fx = w / 2 + 0.04;
+    metal.push(bar([C[0] - fx - 0.015, end[1], C[2]], [C[0] + fx + 0.015, end[1] + 0.001, C[2]], 0.06, tube * 1.5));
+    for (const s of [-1, 1]) metal.push(bar([C[0] + s * fx, C[1] - 0.03, C[2]], [C[0] + s * fx, end[1], C[2]], 0.03, tube * 1.3));
+    metal.push(rod([C[0] - fx - 0.02, C[1], C[2]], [C[0] + fx + 0.02, C[1] + 0.001, C[2]], 0.032, 8));
+  } else {
+    const x0 = wheels === 2 ? centres[0][0] - w * 0.5 : Math.min(end[0], C[0] + side * w * 0.5), x1 = wheels === 2 ? centres[1][0] + w * 0.5 : Math.max(end[0], C[0] + side * w * 0.5);
+    metal.push(rod([x0 - 0.02, C[1], C[2]], [x1 + 0.02, C[1] + 0.001, C[2]], tube * 0.5, 10));
+  }
+  for (const c of centres) { const wh = wheel({ at: c, r, w, n: seg }); metal.push(wh.hub); rubber.push(wh.tyre); contacts.push([c[0], foot[1], c[2]]); }
+  return { leg: merge(metal), tyre: merge(rubber), contacts };
+}
+
+// A gear door cut to the belly: the patch of skin from x0 to x1 and z0 to z1 (`skinY(x, z)` is the skin's height),
+// a little proud of it, built round a hinge along one of its edges ('x0', 'x1', 'z0' or 'z1'). Gives { moving,
+// hinge, open }: mount `moving` at hinge.origin and drive it with `gear: open` (a signed angle): its free edge
+// swings down and away from the bay.
+export function gearDoor({ x0, x1, z0, z1, skinY, edge = 'x1', uv = uvBottom, open = 80 * DEG, thick = 0.022, lift = 0.012, nx = 2, nz = 4 }) {
+  const grid = [];
+  for (let i = 0; i <= nz; i++) { const z = lerp(z0, z1, i / nz), row = []; for (let j = 0; j <= nx; j++) { const x = lerp(x0, x1, j / nx); row.push([x, skinY(x, z) - lift, z]); } grid.push(row); }
+  const moving = slab(grid, thick, (px, py, pz) => uv(px, pz), [0, -1, 0], DARK_UV);
+  const alongZ = edge === 'x0' || edge === 'x1', far = edge === 'x1' || edge === 'z1';
+  const o = alongZ ? [far ? x1 : x0, 0, (z0 + z1) / 2] : [(x0 + x1) / 2, 0, far ? z1 : z0];
+  o[1] = skinY(o[0], o[2]) - lift;
+  moving.translate(-o[0], -o[1], -o[2]);
+  return { moving, hinge: { origin: new THREE.Vector3(o[0], o[1], o[2]), axis: new THREE.Vector3(alongZ ? 0 : 1, 0, alongZ ? 1 : 0) }, open: (alongZ ? 1 : -1) * (far ? 1 : -1) * open };
+}
+
+// Pieces built standing down, folded up about a hinge: gives { moving, hinge } with the pieces already turned
+// `fold` radians about `axis` at `pivot` (their rest: gear up). Drive it with `gear: -fold` and it comes down.
+export function stow(pieces, pivot, axis, fold) {
+  const s = swing(pieces, pivot, axis);
+  preTurn(s.moving, s.hinge.axis, fold);
+  return s;
+}
+
+// ---- the FOES bot's slat and eyelid (round 5, src/aircraft/foes-kit.js), here unchanged for every shape bot
+const paintUp = (x, y, z) => uvTop(x, z), paintDown = (x, y, z) => uvBottom(x, z);
+// A leading-edge slat: a shell lying over the front of a wing between the spans a and b, back to the chord share
+// `frac` on top and `under` below, `lift` clear of the wing's own skin (which stays whole underneath it). Its hinge
+// line runs along the span UNDER the wing, below the slat's rear edge (the middle of the curved track a real one
+// runs on): turned NOSE DOWN about it (a NEGATIVE angle on both sides: the axis always points toward the right
+// wingtip) the whole slat goes forward and down and a slot opens behind its upper edge. Gives
+// { geo (built round `origin`), origin, axis, line: where its rear edge is seen from above, [x, z] twice }.
+export function slat({ sign = 1, at, a, b, frac = 0.14, under = 0.07, normal = [0, 1, 0], lift = 0.012, thick = 0.014 }) {
+  const GAP = 0.02, sts = [a + GAP, lerp(a, b, 1 / 3), lerp(a, b, 2 / 3), b - GAP].map(at);
+  const fr = [...[1, 0.62, 0.3, 0.1, 0.02].map(k => [k * frac, 1]), [0, 0], ...[0.03, 0.14, 0.45, 1].map(k => [k * under, -1])], NOSE = 5;
+  const outer = [], inner = [], hinge = [];
+  for (const st of sts) {
+    const C = chordOf(st), d = dir3(st.le, st.te), prof = fr.map(([f, side]) => [f * C, side * halfThick(st, f)]);
+    const o = [], i = [];
+    prof.forEach((p, k) => {
+      // the way out of the wing at this point of the section (the section is walked top, nose, bottom)
+      const q0 = prof[Math.max(0, k - 1)], q1 = prof[Math.min(prof.length - 1, k + 1)], ex = q1[0] - q0[0], ey = q1[1] - q0[1], el = Math.hypot(ex, ey) || 1, nx = ey / el, ny = -ex / el;
+      const put = h => { const u = p[0] + nx * h, v = p[1] + ny * h; return [st.le[0] + d[0] * u + normal[0] * v, st.le[1] + d[1] * u + normal[1] * v, st.le[2] + d[2] * u + normal[2] * v]; };
+      o.push(put(lift + thick)); i.push(put(lift));
+    });
+    outer.push(o); inner.push(i);
+    { const u = frac * C, v = -0.75 * frac * C; hinge.push([st.le[0] + d[0] * u + normal[0] * v, st.le[1] + d[1] * u + normal[1] * v, st.le[2] + d[2] * u + normal[2] * v]); }
+  }
+  const last = sts.length - 1, mid = sts[1], centre = mix3(mid.le, mid.te, frac * 0.5), span = dir3(sts[0].le, sts[last].le), back = dir3(mid.le, mid.te);
+  const cut = (rows, k0, k1) => rows.map(r => r.slice(k0, k1 + 1)), col = (rows, k) => rows.map(r => r[k]), E = fr.length - 1;
+  const top = surface(cut(outer, 0, NOSE), paintUp, null, centre), bottom = surface(cut(outer, NOSE, E), paintDown, null, centre);
+  // the two halves meet along the nose with different paint: give that line one direction so no crease shows
+  { const nt = top.attributes.normal, nb = bottom.attributes.normal, Ct = NOSE + 1, Cb = E - NOSE + 1;
+    for (let r = 0; r <= last; r++) { const it = r * Ct + NOSE, ib = r * Cb, x = nt.getX(it) + nb.getX(ib), y = nt.getY(it) + nb.getY(ib), z = nt.getZ(it) + nb.getZ(ib), l = Math.hypot(x, y, z) || 1; nt.setXYZ(it, x / l, y / l, z / l); nb.setXYZ(ib, x / l, y / l, z / l); } }
+  const g = merge([
+    top, bottom, surface(inner, DARK_UV, null, centre, true),
+    surface([col(outer, 0), col(inner, 0)], paintUp, back), surface([col(outer, E), col(inner, E)], paintDown, back),
+    surface([outer[0], inner[0]], paintUp, neg3(span)), surface([outer[last], inner[last]], paintUp, span),
+  ]);
+  const origin = hinge[1], h = dir3(hinge[0], hinge[last]);
+  g.translate(-origin[0], -origin[1], -origin[2]);
+  const rear = st => { const p = mix3(st.le, st.te, frac); return [Math.abs(p[0]), p[2]]; };
+  return { geo: g, origin, axis: h.map(v => v * sign), line: [rear(sts[0]), rear(sts[last])] };
+}
+
+// One eyelid of a two-piece jet nozzle (what an early afterburning engine has in place of a ring of petals): half
+// of a short sleeve round the end of the pipe, the top half (`up` 1) or the bottom (-1), from z0 to z1, r0 wide at
+// the front and r1 at the back. Both halves turn about the level line across the pipe at `pivot`: turned toward
+// each other they close the pipe's round end to a flattened oval. Built round `pivot`, in the nozzle's own paint.
+export function eyelid({ x, y, z0, z1, r0, r1, up = 1, pivot, thick = 0.016, n = 12 }) {
+  const zs = [z0, lerp(z0, z1, 0.5), z1], A0 = 1.5 * Math.PI / 180, outer = [], inner = [];
+  for (const z of zs) {
+    const r = lerp(r0, r1, (z - z0) / (z1 - z0)), o = [], i = [];
+    for (let c = 0; c <= n; c++) { const a = lerp(A0, Math.PI - A0, c / n), cx = Math.cos(a), sy = Math.sin(a) * up; o.push([x + cx * r, y + sy * r, z]); i.push([x + cx * (r - thick), y + sy * (r - thick), z]); }
+    outer.push(o); inner.push(i);
+  }
+  const C = [x, y, (z0 + z1) / 2], uv = (px, py, pz, v, u) => [0.05 + 0.4 * u, 0.45 + 0.55 * (pz - z0) / (z1 - z0)]        /* (inside one petal's width of the nozzle's sheet: a lid is one plain piece) */, col = (rows, k) => rows.map(r => r[k]);
+  const g = merge([
+    surface(outer, uv, null, C), surface(inner, uv, null, C, true),
+    surface([outer[0], inner[0]], uv, [0, 0, -1]), surface([outer[2], inner[2]], uv, [0, 0, 1]),
+    surface([col(outer, 0), col(inner, 0)], uv, [0, -up, 0]), surface([col(outer, n), col(inner, n)], uv, [0, -up, 0]),
+  ]);
+  g.translate(-pivot[0], -pivot[1], -pivot[2]);
+  return g;
+}

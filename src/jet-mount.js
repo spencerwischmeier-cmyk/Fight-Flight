@@ -93,7 +93,7 @@ export function mountAircraft(model, materials, glow) {
     const m = add(mv.name, mv.geo, mv.material ?? 'skin');
     if (mv.origin) m.position.copy(mv.origin);
     made[mv.name] = m;
-    movers.push({ name: mv.name, mesh: m, axis: mv.axis ?? new THREE.Vector3(1, 0, 0) });
+    movers.push({ name: mv.name, mesh: m, axis: mv.axis ?? new THREE.Vector3(1, 0, 0), gearOnly: !!mv.by && Object.keys(mv.by).length === 1 && 'gear' in mv.by });
   }
   // a mover on a mover (a flap on a swinging wing) hangs from its parent: its origin is measured from the parent's hinge
   for (const mv of model.movers ?? []) if (mv?.parent && made[mv.parent] && made[mv.name] && mv.parent !== mv.name) made[mv.parent].add(made[mv.name]);
@@ -147,6 +147,7 @@ export class Inputs {
 // Turn every mover for the inputs given. `pose` is reused: { name: angle }.
 export function poseMovers(model, movers, input, pose) {
   poseOf(model, input, pose);
-  for (const m of movers) m.mesh.quaternion.setFromAxisAngle(m.axis, pose[m.name] ?? 0);
+  // (the undercarriage has no wheel wells: its legs, tyres and doors are not drawn at all while it is up)
+  for (const m of movers) { if (m.gearOnly) m.mesh.visible = (input?.gear ?? 0) > 0.002; m.mesh.quaternion.setFromAxisAngle(m.axis, pose[m.name] ?? 0); }
   return pose;
 }
