@@ -43,7 +43,8 @@ and adds what comes back.
   thick legs from the body's lower corners, fat tyres; VG-31 mains from the body under the fixed gloves; FS-17 nose
   leg ahead of the chin intake; BW-52 mains 7 m apart out in the wing.
 - **Kit, added this round** (nothing existing changed): `wheel` (tyre and dished hub), `gearLeg` (outer tube,
-  gland ring, bright oleo, scissor link, stay, landing light, one wheel beside the leg or in a fork, or two),
+  gland ring, bright oleo, scissor link, stay, retraction jack, landing light, one wheel beside the leg or in a
+  fork, or two),
   `gearDoor`, `stow`, `rod`, `bar`; and the FOES bot's `slat` and `eyelid`, copied in unchanged
   (`tools/modeljetstest.node.mjs` proves they give the same pieces as `src/aircraft/foes-kit.js`).
 - **Looking and checking**: `src/aircraft/gear-show.js:standing` is the aircraft gear down on a floor with a plain
@@ -51,8 +52,12 @@ and adds what comes back.
   `{"from":[x,y,z],"at":[x,y,z],"fov":32}` for a close-up of a leg). `node tools/geartest.node.mjs` proves each one
   level, 0.3 m clear everywhere, nothing through the floor, tyres touching it, legs clear of the stores, and a
   wheelbase and track it could taxi on; it prints the numbers.
-- **Budget**: the undercarriage is 2,700 to 4,000 triangles an aircraft on top of the shape's 16,000 (the lead's
-  hard top is 20,000; the ST-44 is at 19,484). It costs nothing in flight: it is not drawn.
+- **Budget**: the undercarriage is 3,100 to 3,800 triangles an aircraft (my own limit: 4,000) on top of the shape's
+  16,000; the lead's hard top is 20,000 and the ST-44 is at 19,604 (its wheels have 14 sides for that, the others
+  22: `seg` in its line). It costs nothing in flight: it is not drawn.
+- **Also this round**: the ST-44 has the kit's slat on its outer wing (`slatR/L`, out with the flaps). In the real
+  game a still needs the gear asked for each time (the test hook starts every still with fresh inputs):
+  `"eval":"(()=>{const I=__flight.game.jet.inputs;I.now.gear=1;I.want.gear=1;I.vel.gear=0;I.fresh=true;})()"`.
 - **To leave an aircraft out**, delete its line from `SETS`: `gearFor` then returns null for it and every test
   reports it instead of failing.
 
