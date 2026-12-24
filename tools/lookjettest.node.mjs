@@ -68,11 +68,21 @@ if (jet) {
   game.scenery.sky = 'noon'; jet.render(renderer, camera, world, true, false);
   const noon = { lamps: jet.lamps.visible, strips: jet.mats.lights.emissiveIntensity, cut: jet.skin.alphaTest, pilot: jet.mesh.pilot?.visible };
   game.scenery.sky = 'night'; jet.render(renderer, camera, world, true, true);
-  const seat = { cut: jet.skin.alphaTest, pilot: jet.mesh.pilot?.visible, lamps: jet.lamps.visible };
+  const seat = { cut: jet.skin.alphaTest, pilot: jet.mesh.pilot?.visible, lamps: jet.lamps.visible, frame: jet.mesh.frame?.visible, seat: jet.mesh.seat?.visible, glass: jet.mesh.canopy?.visible, skin: jet.mesh.skin?.visible };
   jet.render(renderer, camera, world, true, false);
   const night = { lamps: jet.lamps.visible, strips: jet.mats.lights.emissiveIntensity };
   check('no lamps and no glowing strips at noon; both at night', !noon.lamps && noon.strips === 0 && night.lamps && night.strips > 0.5, JSON.stringify({ noon, night }));
   check('from the seat the pilot is hidden and the opening is cut out; from outside neither', seat.cut === 0.5 && seat.pilot === false && noon.cut < 0.3 && noon.pilot === true, JSON.stringify({ noon, seat }));
+  check("from the seat the outside model's canopy frame and seat are hidden as well, and nothing else is", seat.frame === false && seat.seat === false && seat.glass === true && seat.skin === true && jet.mesh.frame.visible === true, JSON.stringify(seat));
+  { // a flat exhaust gives a flat flame, a round pipe a round one: from the pipe's own lit disc, not from a name
+    const round = jet.flames[0].scale.y / jet.flames[0].scale.x;
+    const d = jet.model.discs[0]; d.computeBoundingBox(); const keep = d.boundingBox.clone(), mid = (keep.min.y + keep.max.y) / 2, half = (keep.max.x - keep.min.x) * 0.21;
+    d.boundingBox.min.y = mid - half; d.boundingBox.max.y = mid + half;
+    jet._mount(jet.model); jet.update(1 / 60, flight);
+    const flat = jet.flames[0].scale.y / jet.flames[0].scale.x, other = jet.flames[1].scale.y / jet.flames[1].scale.x;
+    d.boundingBox.copy(keep); jet._mount(jet.model); jet.update(1 / 60, flight);
+    check("a flame is as flat as its own pipe's mouth", Math.abs(round - 1) < 0.1 && Math.abs(flat - 0.42) < 0.02 && Math.abs(other - 1) < 0.1, JSON.stringify({ round, flat, other }));
+  }
   // the afterburner: flames grow, the pipes' mouths open, the tail is lit
   flight.boost = 0; for (let i = 0; i < 120; i++) jet.update(1 / 60, flight);
   const cruise = { len: jet.flames[0].scale.z, pinch: jet.petals.uPinch.value, light: jet.burn.intensity };

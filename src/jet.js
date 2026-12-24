@@ -227,6 +227,21 @@ function makeFlame() {
   return new THREE.Mesh(flameGeometry(), mat);
 }
 
+// How tall each pipe's mouth is against its width (1 for a round pipe, about 0.4 for a flat exhaust), from the
+// lit disc at the back of the pipe nearest each flame: the flame is squashed to match, whatever the aircraft.
+function pipeShapes(model) {
+  const discs = (model.discs ?? []).map(d => { if (!d.boundingBox) d.computeBoundingBox(); return d.boundingBox; });
+  return (model.anchors.flames ?? []).map(at => {
+    let best = null, near = Infinity;
+    for (const b of discs) {
+      const d = Math.hypot((b.min.x + b.max.x) / 2 - at.x, (b.min.y + b.max.y) / 2 - at.y);
+      if (d < near) { near = d; best = b; }
+    }
+    const w = best ? best.max.x - best.min.x : 0, h = best ? best.max.y - best.min.y : 0;
+    return w > 0.01 && h > 0.01 ? Math.min(1.5, Math.max(0.3, h / w)) : 1;
+  });
+}
+
 // ---------------------------------------------------------------- lamps
 // Navigation lights: green on the right wingtip, red on the left, white at the tail, and a red beacon that
 // flashes. Four soft points drawn in one go. `uOn` is how dark the sky is (0 at noon: no lamps at all).
@@ -441,8 +456,9 @@ export async function lookPreview(id, opts = {}) {
   const b = opts.boost ?? 0, wide = (model.anchors.flameWide ?? 1) * (1 - petals.uPinch.value * (1 - b));
   glow.color.setRGB(0.05 + 9 * b * b, 0.42 * (0.05 + 9 * b * b), 0.12 * (0.05 + 9 * b * b));
   petals.uPinch.value *= 1 - b;
-  if (b > 0) for (const at of model.anchors.flames) {      // the afterburners, as update() sets them
-    const f = makeFlame(); f.name = 'flame'; f.position.copy(at); f.scale.set(wide, wide, 0.5 + 5.6 * b);
+  const tall = pipeShapes(model);
+  if (b > 0) for (const [i, at] of model.anchors.flames.entries()) {      // the afterburners, as update() sets them
+    const f = makeFlame(); f.name = 'flame'; f.position.copy(at); f.scale.set(wide, wide * tall[i], 0.5 + 5.6 * b);
     f.material.uniforms.uPower.value = 0.05 + 2.3 * b * b; f.material.uniforms.uLength.value = 0.5 + 5.6 * b;
     body.group.add(f);
   }
@@ -544,6 +560,9 @@ export class Jet {
     const body = this.body = mountAircraft(model, this.mats, this.glow);
     this.group.add(body.group);
     this.mesh = { ...body.mesh, discs: body.discs }; this.movers = body.movers;
+    // what sits under the glass (by its material, whatever the piece is called): hidden in the cockpit view
+    const M = this.mats;
+    this.under = body.group.children.filter(m => m.material === M.frame || m.material === M.pilot || m.material === M.seat);
     // the glass (a fixed canopy, or one that opens) goes down before the smoke and the trails
     for (const m of body.group.children) if (m.material === this.glass.clear || m.material === this.glass.framed) m.renderOrder = -1;
     this.model = model;
@@ -552,7 +571,8 @@ export class Jet {
     this.head.value.copy(model.anchors.head ?? model.anchors.eye);
     const at = model.anchors.flames ?? [];
     while (this.flames.length < at.length) { const f = makeFlame(); this.group.add(f); this.flames.push(f); }
-    this.flames.forEach((f, i) => { f.visible = i < at.length; if (f.visible) f.position.copy(at[i]); });
+    const tall = pipeShapes(model);
+    this.flames.forEach((f, i) => { f.visible = i < at.length; f.userData.tall = tall[i] ?? 1; if (f.visible) f.position.copy(at[i]); });
     this.flameWide = model.anchors.flameWide ?? 1;
     this.wingtips = model.anchors.wingtips;
     for (const t of this.trails) t.count = 0;
@@ -636,7 +656,7 @@ export class Jet {
     this.petals.uPinch.value = shut;
     for (const f of this.flames) {
       if (!f.visible) continue;
-      f.scale.set(wide, wide, 0.5 + 5.6 * b);
+      f.scale.set(wide, wide * f.userData.tall, 0.5 + 5.6 * b);
       f.material.uniforms.uTime.value = this.time;
       f.material.uniforms.uPower.value = 0.05 + 2.3 * b * b;
       f.material.uniforms.uLength.value = 0.5 + 5.6 * b;
@@ -680,9 +700,9 @@ export class Jet {
     const pos = this.group.position, e = world.sunAtCamera, a = this.atmo.ambSky, hz = this.atmo.ambHorizon;
     this.group.visible = visible;
     this.cockpit.group.visible = inside;
-    // from the pilot's seat the pilot and the seat seen from outside are in the way (the cockpit has its own seat)
-    if (this.mesh.pilot) this.mesh.pilot.visible = !inside;
-    if (this.mesh.seat) this.mesh.seat.visible = !inside;
+    // from the pilot's seat the outside model's canopy frame, pilot and seat are in the way (a bow across the
+    // panel, a helmet round the camera): the cockpit has its own inside, so they are hidden, on every aircraft
+    for (const m of this.under) m.visible = !inside;
     this.skin.alphaTest = inside ? 0.5 : 0.15;               // the opening in the skin: cut out from the seat, a dark floor from outside
     // shadows: drawn tight round the cockpit from the pilot's seat, so the canopy frame's shadow is crisp; wide otherwise
     const sh = this.sun.shadow, half = inside ? 3 : 13;
