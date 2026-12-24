@@ -27,8 +27,8 @@ cockpit itself if it has `setEye`; if it has not, `_mount` shifts its group.
 
 A part's material is picked by its name (`skin dark canopy nozzles bores frame pilot seat lights`), or by
 `model.materials[name]`, or by a mover's `material`; anything else is skin. The canopy uses the clear glass when
-the model brings a `frame` part and the glass with a painted frame when it does not. From the pilot's seat the
-`pilot` and `seat` parts are hidden.
+the model brings a `frame` part and the glass with a painted frame when it does not. From the pilot's seat every
+piece drawn with the frame, pilot or seat material is hidden (`under`): the cockpit has its own inside.
 `Inputs.update(dt, flight)` reads `stickY` (pitch), `stickX` (roll), `yawIn`, `brake`, `spool ?? boost` (thrust), and
 works out `sweep` (0 below 45% of top speed, 1 at 80%) and `flap` (1 below 30%, 0 at 42%); top speed is
 `flight.topSpeed ?? 525 * flight.tune.top`. Each input is eased by a spring that cannot overshoot; `TIME` in
@@ -51,6 +51,11 @@ sheet (2048) that `normalFromHeight` turns into the normal map. Rules that make 
   `STAB: null`, `TAIL: null`, `well: null`, `more: [...]` are all handled.
 - The cockpit opening (`well`) is painted dark with alpha 0.3. `render` sets the skin's `alphaTest` to 0.5 from the
   pilot's seat (the opening is cut out) and 0.15 from outside (it stays, as the dark floor under the glass).
+- Fins: both outer faces share one strip of the sheet, and one of them is laid on it the other way round so its
+  lettering reads right. That face sees the strip mirrored end to end, so (a) a fin at one end of the strip gets
+  its markings a second time at the mirrored place, where the first face cannot see them, and (b) the shapes
+  painted for the fin (edge band, inset panel, hinge line) are the wrong way round on that face: a known flaw
+  that needs a strip of its own on the sheet.
 The first jet uses the shared plain sheets (`jet.paint`); any other aircraft gets its own roughness and normal
 sheets, painted when the aircraft changes, not for every scheme (`ownFor`).
 
@@ -60,7 +65,8 @@ sheets, painted when the aircraft changes, not for every scheme (`ownFor`).
   behind is dimmed by `gThrough`; it writes depth and is drawn before other see-through things.
 - Petals (`withPetals`): the last 1.1 m of every pipe (outside and inside) is drawn in toward its middle line by
   `pinch` at cruise and let out in afterburner. Left alone on an aircraft that has movers driven by `thrust`.
-- Flames (`makeFlame`): two shells in one mesh, a thin bright core with rings and a faint halo; one a `flames` anchor.
+- Flames (`makeFlame`): two shells in one mesh, a thin bright core with rings and a faint halo; one a `flames` anchor,
+  squashed to its own pipe's mouth by `pipeShapes` (the nearest lit disc's height over its width: a flat exhaust).
   `burn` is a point light behind the pipes. The pipes' back walls (`glow`) go from dull red to white.
 - The pilot (`makePilot`) is one piece of geometry: what lies within a helmet's reach of `anchors.head` is the
   pale helmet, the rest an olive suit with a harness.
