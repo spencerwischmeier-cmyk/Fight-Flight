@@ -40,6 +40,10 @@ export const CLOUD_FIELD = /* glsl */`
 uniform sampler3D uShape, uDetail;
 uniform sampler2D uWeather;
 uniform vec3 uWind;
+// what a sky does to the clouds besides choosing where they are (sky.js, world.setClouds). All zeros is dusk, the
+// sky this was tuned under: x lifts the whole layer (metres), y thins or thickens it (-0.5 is half as dense),
+// z fills the gaps in a covered column (an overcast deck)
+uniform vec4 uCloudLook;
 
 const float CLOUD_BASE = 1400.0;
 const float CLOUD_THICK = 5000.0;
@@ -51,7 +55,7 @@ const float SIGMA = 0.05;            // how quickly cloud blocks light, per metr
 vec4 weatherAt(vec2 xz) { return textureLod(uWeather, xz * INV_WORLD, 0.0); }
 
 float cloudDensity(vec3 p, vec4 w, float lod, bool detail) {
-  float h = (p.y - CLOUD_BASE) / CLOUD_THICK;
+  float h = (p.y - CLOUD_BASE - uCloudLook.x) / CLOUD_THICK;
   float hr = h / max(w.g, 0.04);                 // 0 at the base, 1 at the top of this column
   if (h <= 0.0 || hr >= 1.0) return 0.0;
   // flat bottom, widest low down, breaking into turrets toward the top
@@ -60,7 +64,7 @@ float cloudDensity(vec3 p, vec4 w, float lod, bool detail) {
   vec4 n = textureLod(uShape, p * SHAPE_SCALE + uWind, lod);
   float fbm = n.g * 0.625 + n.b * 0.25 + n.a * 0.125;
   float base = remap(n.r, fbm - 1.0, 1.0, 0.0, 1.0);
-  base = saturate((base - 0.61) * 2.9);          // this noise sits in a narrow band; stretch it to 0..1
+  base = saturate((base - 0.61) * 2.9 + uCloudLook.z * w.r);   // this noise sits in a narrow band; stretch it to 0..1
   float d = remap(base, 1.0 - covH, 1.0, 0.0, 1.0);
   if (d <= 0.0) return 0.0;
   if (detail) {
@@ -68,7 +72,7 @@ float cloudDensity(vec3 p, vec4 w, float lod, bool detail) {
     float m = mix(hf, 1.0 - hf, saturate(hr * 3.0));
     d = remap(d, m * 0.30, 1.0, 0.0, 1.0);
   }
-  return saturate(d) * (0.6 + 0.8 * saturate(hr));
+  return saturate(d) * (0.6 + 0.8 * saturate(hr)) * (1.0 + uCloudLook.y);
 }
 `;
 
@@ -101,10 +105,10 @@ float lightDepth(vec3 p, float lod, float scale) {
 
 void main() {
   vec3 ro = uCamPos, rd = viewRay(vUv);
-  float top = CLOUD_BASE + CLOUD_THICK;
-  float ta = (CLOUD_BASE - ro.y) / rd.y, tb = (top - ro.y) / rd.y;
+  float low = CLOUD_BASE + uCloudLook.x, top = CLOUD_BASE + CLOUD_THICK;     // (a lifted layer starts higher up)
+  float ta = (low - ro.y) / rd.y, tb = (top - ro.y) / rd.y;
   float tMin = max(min(ta, tb), 0.0), tMax = min(max(ta, tb), MAX_DIST);
-  if (abs(rd.y) < 1e-5) { tMin = 0.0; tMax = (ro.y > CLOUD_BASE && ro.y < top) ? MAX_DIST : -1.0; }
+  if (abs(rd.y) < 1e-5) { tMin = 0.0; tMax = (ro.y > low && ro.y < top) ? MAX_DIST : -1.0; }
   if (tMax <= tMin) { fragColor = vec4(0.0, 0.0, 0.0, 1.0); fragDist = vec4(40000.0, 0.0, 0.0, 1.0); return; }
 
   float mu = dot(rd, uSunDir);
@@ -125,7 +129,7 @@ void main() {
     vec3 p = ro + rd * t;
     dt = clamp(t * STEP_K, STEP_MIN, STEP_MAX);
     vec4 w = weatherAt(p.xz);
-    float h = (p.y - CLOUD_BASE) / CLOUD_THICK;
+    float h = (p.y - low) / CLOUD_THICK;
     if (w.r < 0.004) {                      // clear column: jump to the nearest cloud
       t += max(0.0, (w.b * 16320.0 - 220.0) / hlen) + dt * (0.35 + jitter);   // keep each pixel's own phase
       continue;

@@ -32,7 +32,9 @@ export class World {
     this.field = {
       uShape: { value: shape }, uDetail: { value: detail }, uWeather: { value: this.weather.texture },
       uWind: { value: new THREE.Vector3() },
+      uCloudLook: { value: new THREE.Vector4(0, 0, 0, 0) },     // lift, thinning, fill: see setClouds() and shaders.js
     };
+    this.cloudLift = 0; this.cloudDense = 1; this.cloudFill = 0;   // the same three numbers, for cloudAt() below
 
     this.cloudPass = new Pass(CLOUDS_FRAG, {
       ...this.shared, ...this.field,
@@ -93,6 +95,20 @@ export class World {
     b.uAmbZenith.value.set(a.ambZenith[0], a.ambZenith[1], a.ambZenith[2]);
   }
 
+  // Change the clouds themselves: `map` is a weather map of the same kind makeWeather() gives ({ cov, top, data },
+  // built in sky-clouds.js), `look` is { lift, dense, fill }. The picture and the questions the fight asks
+  // (cloudAt, cloudBetween) both read what is set here, so they cannot disagree. Nothing is added to a frame.
+  setClouds(map, look = {}) {
+    const w = this.weather;
+    if (map && map.cov !== w.cov) {
+      w.cov = map.cov; w.top = map.top;
+      w.texture.image.data = map.data; w.texture.needsUpdate = true;
+    }
+    this.cloudLift = look.lift ?? 0; this.cloudDense = look.dense ?? 1; this.cloudFill = look.fill ?? 0;
+    this.field.uCloudLook.value.set(this.cloudLift, this.cloudDense - 1, this.cloudFill, 0);
+    this.reset = true;
+  }
+
   resize(w, h) {
     this.width = w; this.height = h;
     const cw = Math.max(8, Math.round(w / this.q.cloudScale)), ch = Math.max(8, Math.round(h / this.q.cloudScale));
@@ -116,8 +132,8 @@ export class World {
   // "is this point inside a cloud?" and "is there cloud between these two?" (lock-on, hiding from missiles).
   // It follows cloudDensity() in shaders.js, without the fine wisps.
   cloudAt(x, y, z) {
-    const h = (y - 1400) / 5000;
-    if (h <= 0 || h >= 1) return 0;
+    const h = (y - 1400 - this.cloudLift) / 5000;
+    if (h <= 0 || y >= 6400) return 0;
     const w = this.weather, N = w.N, M = N - 1;
     const fx = x / 128 - 0.5, fz = z / 128 - 0.5, x0 = Math.floor(fx), z0 = Math.floor(fz), tx = fx - x0, tz = fz - z0;
     const i00 = (z0 & M) * N + (x0 & M), i10 = (z0 & M) * N + ((x0 + 1) & M), i01 = ((z0 + 1) & M) * N + (x0 & M), i11 = ((z0 + 1) & M) * N + ((x0 + 1) & M);
@@ -131,9 +147,9 @@ export class World {
     if (covH <= 0.001) return 0;
     const S = 12 / 65536, wind = this.field.uWind.value, n = this._shape(x * S + wind.x, y * S + wind.y, z * S + wind.z);
     const fbm = n[1] * 0.625 + n[2] * 0.25 + n[3] * 0.125;
-    const base = Math.min(1, Math.max(0, ((n[0] - (fbm - 1)) / (2 - fbm) - 0.61) * 2.9));
+    const base = Math.min(1, Math.max(0, ((n[0] - (fbm - 1)) / (2 - fbm) - 0.61) * 2.9 + this.cloudFill * cov));
     const d = ((base - (1 - covH)) / covH - 0.15) / 0.85;        // the 0.15 stands in for the wisps eaten off the edges
-    return d <= 0 ? 0 : Math.min(1, d) * (0.6 + 0.8 * Math.min(1, hr));
+    return d <= 0 ? 0 : Math.min(1, d) * (0.6 + 0.8 * Math.min(1, hr)) * this.cloudDense;
   }
 
   // One blended sample of the big cloud-shape noise, wrapping round at the edges.

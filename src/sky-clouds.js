@@ -1,0 +1,116 @@
+// The clouds each sky has: where they are, how tall, and what they are made of. Plain numbers, no graphics, so it
+// runs in plain Node (tools/scenerybasetest.node.mjs).
+//
+// A weather map is what the cloud pass and the fight's own cloud questions both read: for every 128 m square of the
+// world, how much of it is covered (cov) and how tall the cloud there may grow (top, as a share of 5,000 m).
+// 'dusk' keeps the map the game was tuned with (textures.js). The other skies build their own here, out of the
+// same tiling noise the sea and land already use, so a new map costs a few hundredths of a second, once.
+//
+// Each sky's `cloud` block in sky.js:
+//   kind    'towers' (dusk's own map), 'few' (only the hearts of dusk's biggest clouds), 'puffs' (small separate
+//           heaps), 'sheet' (thin broken sheets), 'deck' (one layer from horizon to horizon, with rifts in it)
+//   lift    metres the whole layer is raised above its usual 1,400 m
+//   dense   how solid the cloud is (1 as at dusk; 0.5 lets light through)
+//   fill    how far a covered column is filled in between its lumps (a deck is 0.4 or so; 0 leaves heaps)
+//   clear, whole   the share of the sky with no cloud at all, and the share that is less than fully covered
+//           (so clear 0.13 leaves rifts over an eighth of the sky; for 'few', from and to are levels of dusk's cover)
+//   cover   how solid the fullest cover is
+//   thick   [least, most] height of the cloud as a share of 5,000 m
+
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+// One blended sample of a channel of the tiling noise (a 256 x 256 picture of bytes, four to a point), 0 to 1.
+function sampler(noise) {
+  const d = noise.data, N = noise.N, M = N - 1;
+  return (ch, u, v) => {
+    const x = (u - Math.floor(u)) * N, y = (v - Math.floor(v)) * N, x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
+    const a = ((y0 & M) * N + (x0 & M)) * 4 + ch, b = ((y0 & M) * N + ((x0 + 1) & M)) * 4 + ch;
+    const c = (((y0 + 1) & M) * N + (x0 & M)) * 4 + ch, e = (((y0 + 1) & M) * N + ((x0 + 1) & M)) * 4 + ch;
+    return ((d[a] * (1 - fx) + d[b] * fx) * (1 - fy) + (d[c] * (1 - fx) + d[e] * fx) * fy) / 255;
+  };
+}
+
+// The rest of a weather map, from its cover and tops: how far each clear square is from the nearest cloud (so the
+// cloud pass can stride across clear air) and the tallest top nearby (so it can stride down to the tops from
+// above). The same sums as makeWeather() in textures.js, and packed the same way.
+export function packWeather(cov, top, N) {
+  const M = N - 1, d = new Float32Array(N * N);
+  for (let i = 0; i < N * N; i++) d[i] = cov[i] > 0.003 ? 0 : 1e9;
+  for (let pass = 0; pass < 2; pass++) {
+    for (let y = 0; y < N; y++) {
+      const r = y * N, up = ((y - 1) & M) * N;
+      for (let x = 0; x < N; x++) {
+        const xl = (x - 1) & M, xr = (x + 1) & M;
+        let v = d[r + x];
+        if (v === 0) continue;
+        v = Math.min(v, d[r + xl] + 1, d[up + x] + 1, d[up + xl] + 1.4142, d[up + xr] + 1.4142);
+        d[r + x] = v;
+      }
+    }
+    for (let y = N - 1; y >= 0; y--) {
+      const r = y * N, dn = ((y + 1) & M) * N;
+      for (let x = N - 1; x >= 0; x--) {
+        const xl = (x - 1) & M, xr = (x + 1) & M;
+        let v = d[r + x];
+        if (v === 0) continue;
+        v = Math.min(v, d[r + xr] + 1, d[dn + x] + 1, d[dn + xr] + 1.4142, d[dn + xl] + 1.4142);
+        d[r + x] = v;
+      }
+    }
+  }
+  const R = 9, tmp = new Float32Array(N * N), maxTop = new Float32Array(N * N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    let m = 0;
+    for (let k = -R; k <= R; k++) { const j = y * N + ((x + k) & M); if (cov[j] > 0.003 && top[j] > m) m = top[j]; }
+    tmp[y * N + x] = m;
+  }
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    let m = 0;
+    for (let k = -R; k <= R; k++) { const v = tmp[((y + k) & M) * N + x]; if (v > m) m = v; }
+    maxTop[y * N + x] = m;
+  }
+  const data = new Uint8Array(N * N * 4);
+  for (let i = 0; i < N * N; i++) {
+    data[i * 4] = Math.round(cov[i] * 255);
+    data[i * 4 + 1] = Math.round(top[i] * 255);
+    data[i * 4 + 2] = Math.min(255, Math.floor(d[i] * 2));
+    data[i * 4 + 3] = Math.min(255, Math.ceil(maxTop[i] * 255));
+  }
+  return data;
+}
+
+// The weather map for a sky. `dusk` is the map the world was built with ({ cov, top, N, data }), `noise` the
+// tiling noise as { data, N }. Returns { cov, top, N, data, share } (share: how much of the sky has any cloud).
+export function makeSkyClouds(spec, dusk, noise) {
+  const N = dusk.N;
+  if (!spec || spec.kind === 'towers') return dusk;
+  const cov = new Float32Array(N * N), top = new Float32Array(N * N);
+  const [t0, t1] = spec.thick ?? [0.1, 0.2], from = spec.from ?? 0.5, to = spec.to ?? 0.65;
+  if (spec.kind === 'few') {
+    // only the hearts of dusk's biggest clouds are left standing, as tall as they were
+    for (let i = 0; i < N * N; i++) { cov[i] = 0.9 * smooth(from, to, dusk.cov[i]); top[i] = cov[i] > 0 ? dusk.top[i] : 0.04; }
+  } else {
+    const nz = sampler(noise), c = new Float32Array(N * N), hist = new Uint32Array(1024);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const u = x / N, v = y / N;
+      const groups = nz(0, u * 3 + 0.13, v * 3 + 0.71);            // lumps about 5 km apart
+      const regions = nz(0, u + 0.37, v + 0.61);                   // broad busy and empty areas
+      let k;
+      if (spec.kind === 'puffs') k = nz(1, u * 4 + 0.55, v * 4 + 0.19) * 0.72 + groups * 0.28 + (regions - 0.5) * 0.3;   // heaps 2 km apart
+      else k = groups * 0.45 + regions * 0.55;                     // 'sheet' and 'deck'
+      c[y * N + x] = k;
+      hist[Math.min(1023, Math.max(0, Math.floor(k * 1024)))]++;
+    }
+    // the levels of the noise that leave the asked-for share of the sky clear, and fully covered
+    const level = share => { let n = 0; const want = share * N * N; for (let b = 0; b < 1024; b++) { n += hist[b]; if (n >= want) return (b + 1) / 1024; } return 1; };
+    const lo = level(spec.clear ?? 0.6), hi = Math.max(level(spec.whole ?? 0.9), lo + 0.004);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const i = y * N + x, k = (spec.cover ?? 0.9) * smooth(lo, hi, c[i]);
+      cov[i] = k;
+      top[i] = Math.min(1, t0 + (t1 - t0) * smooth(0.3, 0.7, nz(1, x / N * 2 + 0.2, y / N * 2 + 0.7)) * Math.sqrt(k));
+    }
+  }
+  let any = 0;
+  for (let i = 0; i < N * N; i++) if (cov[i] > 0.003) any++;
+  return { cov, top, N, data: packWeather(cov, top, N), share: any / (N * N) };
+}
