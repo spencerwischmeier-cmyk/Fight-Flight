@@ -118,9 +118,12 @@ the player; so `side: 0` is the player's own line. A `reinforce` can have `run` 
   missiontest.node.mjs` builds the real Stonewake and checks every target finds dry, level ground.
 - **A fight that honours goals** (`combat.honoursGoal === true`, from round 4): `faceGoal` is not called, the
   ships of a convoy are each given `goal: { x, z }` (the point on their own line `reach` short of the place),
-  the news `'arrive'` (the ship, in either of its first two details) counts a cargo ship through, and the ring
-  in `convoy()` shrinks to three quarters of `reach` as a backstop, so a ship the fight never reports still
-  counts. With `honoursGoal` unset everything works as in round 3.
+  the news `'arrive'` (the ship, in either of its first two details, bare or as `{ ship }`) counts a cargo ship
+  through and leaves the ship to the fight. Two backstops, so a ship the fight never reports still counts: the
+  ring in `convoy()` shrinks to three quarters of `reach` (such a ship is taken out with `combat.remove`), and a
+  cargo ship that has stopped within `reach` + 600 m has tied up (counted, left afloat). With `honoursGoal`
+  unset everything works as in round 3. `tools/missionflytest.node.mjs` checks all of this with the switch
+  forced on and off, whichever kind of fight it is run against.
 - **Marks**: `'mission:objective'` carries `at: [{ x, y, z, name }]`, the places worth pointing at: the cargo
   ships under way, and the goal when it is not the scenery's base (while ships, bombers or ground targets remain) (the display marks the base and every enemy jet
   by itself). The entries are kept up to date every frame (the same objects, world metres as `flight.pos`) and the
