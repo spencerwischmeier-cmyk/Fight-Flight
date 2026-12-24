@@ -52,6 +52,10 @@ export function install() {
     if (!m) return;
     const text = `Medal earned: ${m.name}`;
     game.toast(text, 'good');
+    if (!m.again) {                            // two rising notes, made from the game's own beeps
+      const snd = game.sound;
+      snd?.beep?.(988, 0.09, 0.09, 'sine', 0, 0, snd.master); snd?.beep?.(1319, 0.22, 0.09, 'sine', 0.1, 0, snd.master);
+    }
     // if the fight talks over it straight away, say it once more a little later
     if (!m.again) setTimeout(() => {
       if (game.ui.toast.textContent === text) return;
