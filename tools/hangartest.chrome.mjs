@@ -79,8 +79,12 @@ async function newPage(w, h) {
   if (what !== 'tabs') {
     await page.evaluate(() => window.__flight.still({ w: 640, h: 360, cam: 'chase', enemies: [[14, 2, 30, 0, 'extend']] }));
     await (await page.$('#view')).screenshot({ path: 'shots/paint-enemy.png' });
-    const same = await page.evaluate(() => { const g = window.__flight.game; return g.combat.enemyMesh.material.map === g.jet.paint.map && g.jet.skin.map !== g.jet.paint.map; });
-    check('enemy jets keep the plain sheet while the player wears another', same);
+    // (the enemy's shapes carry their own colours now, with no sheet at all: ask every one of the fight's meshes, combat.foeMesh)
+    const same = await page.evaluate(() => {
+      const g = window.__flight.game, mine = g.jet.skin?.map ?? null, foes = Object.values(g.combat.foeMesh ?? {}).flatMap(k => [k.close, k.far]);
+      return { n: foes.length, clean: foes.every(m => m?.material && (m.material.map == null || m.material.map !== mine)), own: mine !== g.jet.paint.map };
+    });
+    check('no enemy shape is drawn with the sheet the player\'s jet is painted on', same.n >= 2 && same.clean && same.own, JSON.stringify(same));
   }
   // the hangar screen at phone sizes
   await page.evaluate(() => { const g = window.__flight.game; g.progress.wipe(); g.progress.earn(1800, 'test'); g.progress.kill(1, 'gun'); g.jet.setPaint(window.__paints[0]); });
@@ -104,7 +108,8 @@ async function newPage(w, h) {
       document.querySelector(`[data-hg-tab="${tab}"]`).click();
       for (const sel of pick) document.querySelector(sel)?.click();
       const small = [], el = document.querySelector(body), sheet = document.querySelector('#hangar .sheet').getBoundingClientRect();
-      for (const b of document.querySelectorAll('#hangar button')) { const q = b.getBoundingClientRect(); if (q.width && (q.width < 43.5 || q.height < 43.5 || q.right > sheet.right + 0.5 || q.left < sheet.left - 0.5)) small.push(`${b.id || b.dataset.up || b.dataset.wp || b.textContent} ${Math.round(q.width)}x${Math.round(q.height)}`); }
+      // (a button in the panel keeps inside the panel; "Look closer" lives out in the picture and is held to its size alone)
+      for (const b of document.querySelectorAll('#hangar button')) { const q = b.getBoundingClientRect(), inside = !!b.closest('.sheet'); if (q.width && (q.width < 43.5 || q.height < 43.5 || (inside && (q.right > sheet.right + 0.5 || q.left < sheet.left - 0.5)))) small.push(`${b.id || b.dataset.up || b.dataset.wp || b.textContent} ${Math.round(q.width)}x${Math.round(q.height)}`); }
       const clipped = [...el.querySelectorAll('button span, .hg-name b, .hg-name span')].filter(e => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map(e => e.textContent);
       return { small, clipped, scrolls: el.scrollHeight - el.clientHeight, text: el.innerText.replace(/\s+/g, ' ').slice(0, 260), tabs: [...document.querySelectorAll('[data-hg-tab]')].filter(b => !b.hidden).map(b => b.textContent + ' ' + Math.round(b.getBoundingClientRect().width) + (b.scrollWidth > b.clientWidth + 1 ? ' CUT' : '')).join(', ') };
     }, tab, pick, body);
@@ -136,7 +141,40 @@ async function newPage(w, h) {
         jt.small.length === 0 && jt.scrolls <= 0 && jt.clipped.length === 0 && !/CUT/.test(jt.tabs) && fit.rows >= 9 && fit.low === 0 && fit.listScrolls > 40 && fit.inView && fit.wide.length === 0 && fit.cut.length === 0 && fit.on === jet,
         JSON.stringify({ ...fit, small: jt.small, clipped: jt.clipped, scrolls: jt.scrolls }));
       check(`${name}: ...and everything about it shows without scrolling the details`, fit.detailOver <= 0 && fit.seen >= 3, `details ${fit.detailOver} px over, ${fit.seen} rows of the list in view, details ${fit.detail} px wide`);
+      // round 5: this one against the one you fly, its record, and the way to the showroom, all clear of the panel
+      const show = await page.evaluate(() => {
+        const box = sel => { const e = document.querySelector(sel); const r = e.getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top), r: Math.round(r.right), b: Math.round(r.bottom), up: e.getClientRects().length > 0, text: e.textContent }; };
+        const hit = (a, b) => a.up && b.up && a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+        const sheet = box('#hangar .sheet'), look = box('#hg-look'), log = box('#hg-jet-log'), trade = box('#hg-jet-trade'), title = box('.hg-title'), W = innerWidth, H = innerHeight;
+        const on = q => !q.up || (q.l >= 0 && q.t >= 0 && q.r <= W && q.b <= H);
+        const seconds = [...document.querySelectorAll('#hg-jet-bars u')].map(u => u.getBoundingClientRect().width > 0);
+        return { look, log, trade, onScreen: on(look) && on(log) && on(trade), clear: !hit(look, sheet) && !hit(log, sheet) && !hit(trade, sheet) && !hit(look, log) && !hit(look, title) && !hit(log, title), seconds, titleBottom: title.b, H };
+      });
+      check(`${name}: the ${jet} against the one flown: a second bar on all five, the trade in a line, its record, and "Look closer", none over the panel or each other`,
+        show.seconds.length === 5 && show.seconds.every(Boolean) && show.trade.up && /than your Ashwing\.$/.test(show.trade.text) && show.log.up && /Not yet\. A first flight pays 200 credits\./.test(show.log.text) && show.look.up && show.onScreen && show.clear, JSON.stringify(show));
       if (jet === 'st44') {
+        // looking closer: the panel away, the aircraft mid-screen, one button to come back
+        const away = await page.evaluate(async (w, h) => {
+          const g = window.__flight.game, b = document.querySelector('#hg-look');
+          b.click();
+          await new Promise(r => setTimeout(r, 420));
+          g.hangar.view.look = 1;
+          window.__flight.still({ w, h, cam: 'orbit', orbit: 2.45 });
+          const sheet = document.querySelector('#hangar .sheet'), usable = [...document.querySelectorAll('#hangar button')].filter(x => x.getClientRects().length > 0).map(x => x.id);
+          return { closer: g.hangar.closer, sheetGone: sheet.getClientRects().length === 0, usable, label: b.textContent, back: b.hasAttribute('data-back') };
+        }, w, h);
+        await page.screenshot({ path: `shots/hangar-${name}-closer.png` });
+        const home = await page.evaluate(async (w, h) => {
+          const g = window.__flight.game, b = document.querySelector('#hg-look');
+          b.click();
+          await new Promise(r => setTimeout(r, 420));
+          g.hangar.view.look = 0;
+          window.__flight.still({ w, h, cam: 'orbit', orbit: 2.45 });
+          const r = document.querySelector('#hangar .sheet').getBoundingClientRect();
+          return { closer: g.hangar.closer, sheet: r.width > 100 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1, label: b.textContent, back: b.hasAttribute('data-back') };
+        }, w, h);
+        check(`${name}: "Look closer" takes the panel out of the page and leaves one button, the way back; pressed again everything returns`,
+          away.closer && away.sheetGone && away.usable.join() === 'hg-look' && away.label === 'Back to the hangar' && away.back && !home.closer && home.sheet && home.label === 'Look closer' && !home.back, JSON.stringify({ away, home }));
         const said = await page.evaluate(() => ({ all: document.querySelector('#hg-jets').innerText.replace(/\s+/g, ' '), cap: getComputedStyle(document.querySelector('#hg-jet-cap')).display !== 'none', about: getComputedStyle(document.querySelector('#hg-jet-about')).display !== 'none', words: document.querySelector('#hg-jet-cap').textContent }));
         check(`${name}: it says what it is, what it costs, how it handles and what it carries, and offers Try it and Buy`, /ST-44 Bulwark/.test(said.all) && /Heavy striker/i.test(said.all) && /Bulwark 8,500/.test(said.all) && /Armour/i.test(said.all) && /Handling\s*Heavy, Needs its speed, Holds speed in a turn/i.test(said.all) && /Carries\s*84 missiles, specials \+25%/i.test(said.all) && /Try it/i.test(said.all) && /Need 6,550 more/i.test(said.all)
           && said.cap !== said.about && /Turns wide/.test(said.words), JSON.stringify(said));
