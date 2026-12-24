@@ -7,6 +7,10 @@
 // Also as in that game: R2/L2 are throttle and air brake, L1/R1 yaw, L1+R1 together level the jet out,
 // both throttle controls held in a turn make a high-G turn (tighter, but it eats speed), and letting the
 // speed fall too far stalls the jet: the nose drops until it has flying speed again.
+//
+// The jet has weight. It does not snap to what the stick asks: its turning builds up and fades away over a
+// fraction of a second, and the helpers (banking into a turn, levelling out) ease in and out rather than
+// switching on and off.
 import * as THREE from 'three';
 import { WORLD } from './textures.js';
 import { EYE } from './jet-shape.js';
@@ -27,6 +31,9 @@ const THRUST = 60, IDLE = 12, AIR_BRAKE = 52, TURN_DRAG = 10, HIGH_G_DRAG = 58, 
 // how fast the nose can be moved
 const PITCH_RATE = 54 * DEG, ROLL_RATE = 200 * DEG, YAW_RATE = 13 * DEG, BANK = 70 * DEG;
 const FLOOR = 40, CEILING = 9300;
+// How quickly the jet answers the stick, per second (bigger is snappier): about 1/ANSWER seconds to get most of
+// the way there. It is a little quicker to stop a movement than to start one, so the nose can still be placed.
+const ANSWER = { pitch: 7.5, turn: 6, roll: 10, yaw: 4.5, stop: 1.35 };
 
 // The jet turns tightest at middling speed: wide when fast, mushy near the stall.
 function agility(v) {
@@ -54,6 +61,7 @@ export class Flight {
     this.boost = 0;                              // 0..1, eased, for flames and camera
     this.turn = 0;                               // how hard the jet is being pulled around, 0 to about 1.3
     this.stickX = 0; this.stickY = 0;            // eased copies of the stick, for control surfaces
+    this.cx = 0; this.cy = 0; this.cyaw = 0;     // what the jet is really doing about the stick: these follow it a moment behind
     this.shift = new THREE.Vector3();            // set when the world wraps, so trails can follow
     this._e = new THREE.Euler(0, 0, 0, 'YXZ');
     this._dq = new THREE.Quaternion();
@@ -72,6 +80,7 @@ export class Flight {
   // Back to straight and level on the same heading.
   levelOut() {
     this.pitch = 0; this.bank = 0; this.stalled = false; this.stallTime = 0; this.highG = 0;
+    this.cx = this.cy = this.cyaw = 0;
     this.speed = Math.max(this.speed, CRUISE);
     this._sync();
   }
@@ -106,6 +115,11 @@ export class Flight {
     const pull = Math.min(1, len), yaw = input.yaw ?? 0, level = !!input.level;
     this.stickX += (sx - this.stickX) * ease(dt, 9);
     this.stickY += (sy - this.stickY) * ease(dt, 9);
+    // the jet's answer builds toward what the stick asks, and dies away when it is let go
+    const follow = (now, want, k) => now + (want - now) * ease(dt, Math.abs(want) < Math.abs(now) || want * now < 0 ? k * ANSWER.stop : k);
+    const cx = this.cx = follow(this.cx, sx, this.assist ? ANSWER.turn : ANSWER.roll);
+    const cy = this.cy = follow(this.cy, sy, ANSWER.pitch);
+    const cyaw = this.cyaw = follow(this.cyaw, yaw, ANSWER.yaw);
 
     // ---- speed
     const v = this.speed;
@@ -143,21 +157,24 @@ export class Flight {
       // or goes onto its back, the turn follows the jet instead, so the nose always goes the way the stick points.
       const upright = this.up.y, g = clamp(upright * 4, -1, 1);
       this._axis.copy(this.up).multiplyScalar(1 - Math.abs(g)); this._axis.y += g; this._axis.normalize();
-      this._turnWorld(this._axis, -sx * rate * 0.95 * dt);
+      this._turnWorld(this._axis, -cx * rate * 0.95 * dt);
       // Back/forward pitches about the wings, with no limit: hold it and the jet goes right over the top.
-      this._turnBody(sy * rate * dt, -yaw * YAW_RATE * dt, 0);
+      this._turnBody(cy * rate * dt, -cyaw * YAW_RATE * dt, 0);
       this._read();
       if (this.flat > 1e-3) {
         // Bank into the turn, and level the wings when the stick is centred. While the jet is on its back and
         // still being pulled round (the far side of a loop), leave the roll alone, or it could never finish one.
-        const looping = this.up.y < -0.05 && Math.abs(sy) > 0.2;
-        if (!looping) this._turnWorld(this.forward, clamp(wrap(sx * BANK - this.bank) * 3.4, -160 * DEG, 160 * DEG) * horizon * dt);
-        // and let the nose settle back to the horizon when the stick is let go
-        if (Math.abs(sy) < 0.06 && this.up.y > 0.2) this._turnWorld(this._level, -this.pitch * ease(dt, 0.4) * horizon);
+        // That hand-over fades with how far over the jet is and how hard the stick is held, so nothing jumps.
+        const onBack = smooth(0.1, -0.15, this.up.y), pulling = smooth(0.1, 0.3, Math.abs(sy));
+        const help = 1 - onBack * pulling;
+        if (help > 0) this._turnWorld(this.forward, clamp(wrap(cx * BANK - this.bank) * 4.2, -190 * DEG, 190 * DEG) * horizon * help * dt);
+        // and let the nose settle back to the horizon as the stick is let go
+        const rest = (1 - smooth(0.04, 0.16, Math.abs(sy))) * smooth(0.1, 0.3, this.up.y);
+        if (rest > 0) this._turnWorld(this._level, -this.pitch * ease(dt, 0.4 * rest) * horizon);
       }
     } else {
       // Expert. Left/right rolls, back/forward pitches, the shoulder buttons yaw. Nothing rights itself.
-      this._turnBody(sy * rate * dt, -yaw * YAW_RATE * dt, sx * ROLL_RATE * (this.stalled ? 0.4 : 1) * dt);
+      this._turnBody(cy * rate * dt, -cyaw * YAW_RATE * dt, cx * ROLL_RATE * (this.stalled ? 0.4 : 1) * dt);
     }
     this._read();
 

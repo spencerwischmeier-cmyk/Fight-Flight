@@ -2,12 +2,25 @@
 // One-off actions (fire a missile, drop flares, next target, change view) arrive as callbacks.
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
-const STICK_RADIUS = 58;
+const STICK_RADIUS = 66;          // how far the thumb travels for full stick, in CSS pixels
 
-function shape(v, dead, power) {
-  const a = Math.abs(v);
-  if (a <= dead) return 0;
-  return Math.sign(v) * Math.pow((a - dead) / (1 - dead), power);
+// A stick's dead zone and response curve, worked on how far it is pushed rather than on each axis: it answers
+// the same in every direction, and a diagonal push reaches full deflection. With `aid`, a push that is very
+// nearly straight up-down or left-right is tidied onto that line, so a loop or a level turn stays clean.
+// The answer is left in `out` (one shared object: read it before the next call).
+const out = { x: 0, y: 0 };
+function stick(x, y, dead, power, aid = 0) {
+  const len = Math.hypot(x, y);
+  if (len <= dead) { out.x = out.y = 0; return out; }
+  const m = Math.pow(Math.min(1, (len - dead) / (1 - dead)), power) / len;
+  x *= m; y *= m;
+  if (aid) {
+    const ax = Math.abs(x), ay = Math.abs(y), dx = aid * ay, dy = aid * ax;
+    x = ax > dx ? Math.sign(x) * (ax - dx) / (1 - dx) : 0;
+    y = ay > dy ? Math.sign(y) * (ay - dy) / (1 - dy) : 0;
+  }
+  out.x = x; out.y = y;
+  return out;
 }
 
 export class Controls {
@@ -125,7 +138,8 @@ export class Controls {
   // Call once a frame.
   poll(dt = 0.016) {
     const s = this.state, t = this._t, k = this._keys;
-    let x = shape(clamp(t.x, -1, 1), 0.08, 1.35), y = shape(clamp(t.y, -1, 1), 0.08, 1.35);
+    stick(t.x, t.y, 0.07, 1.3, 0.14);
+    let x = out.x, y = out.y;
     let yaw = 0, boost = this._btn.boost, brake = this._btn.brake, lx = 0, ly = 0, gun = k.has('KeyG'), hold = false;
     let level = k.has('KeyQ') && k.has('KeyE');             // both yaw controls together: level the jet out
 
@@ -144,10 +158,12 @@ export class Controls {
       for (const g of list) if (g && g.connected) { gp = g; break; }
     } catch (err) { /* blocked inside some embedded viewers */ }
     if (gp) {
-      const ax = i => shape(gp.axes[i] ?? 0, 0.12, 1.5);
       const val = i => (gp.buttons[i] ? gp.buttons[i].value : 0);
       const down = i => !!(gp.buttons[i] && gp.buttons[i].pressed);
-      const gx = ax(0), gy = ax(1), rx = ax(2), ry = ax(3);
+      stick(gp.axes[0] ?? 0, gp.axes[1] ?? 0, 0.1, 1.45, 0.14);
+      const gx = out.x, gy = out.y;
+      stick(gp.axes[2] ?? 0, gp.axes[3] ?? 0, 0.12, 1.5);
+      const rx = out.x, ry = out.y;
       if (gx || gy || rx || ry || gp.buttons.some(b => b.pressed)) { this.padName = gp.id; this._setPad(true); }
       if (this.pad) {
         x += gx; y += gy; lx = rx; ly = ry;

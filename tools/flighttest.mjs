@@ -118,7 +118,7 @@ for (const assist of [true, false]) {
   const lv = fresh(true); run(lv, 12, { brake: 1 });
   check('the air brake alone, flying level, slows right down but does not stall', !lv.stalled && lv.speed < 110, `${Math.round(lv.speed)} m/s after 12 s`);
   const f = fresh(true, { pitch: 45 * DEG }); f.pos.y = 5000;
-  let t = 0; while (!f.stalled && t < 10) { f.update(dt, { ...base, brake: 1, y: 0.07 }); t += dt; }
+  let t = 0; while (!f.stalled && t < 10) { f.update(dt, { ...base, brake: 1, y: 0.17 }); t += dt; }      // enough back stick to hold the climb
   check('braking in a climb ends in a stall', f.stalled, `after ${t.toFixed(1)} s at ${Math.round(f.speed)} m/s`);
   const y0 = f.pos.y; let t2 = 0, low = 9;
   while (f.stalled && t2 < 12) { f.update(dt, { ...base, brake: 1, y: 1 }); t2 += dt; low = Math.min(low, f.pitch); }
