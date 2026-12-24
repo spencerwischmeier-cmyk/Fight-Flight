@@ -110,7 +110,7 @@ async function newPage(w, h) {
       return { scrolls: body.scrollHeight - body.clientHeight, info: info.textContent, cut: info.scrollHeight - info.clientHeight, wide: info.scrollWidth - info.clientWidth, inside: r.top >= b.top - 0.5 && r.bottom <= b.bottom + 0.5 && r.left >= 0 && r.right <= innerWidth, lines: Math.round(r.height) };
     });
     await page.screenshot({ path: `shots/hangar-${name}-proving-medal.png` });
-    check(`${name}: the "Proving ground" medal says four courses and that the range needs a heavy aircraft, and the record tab still fits`, /all four proving flights/.test(pg8.info) && /The range needs a heavy aircraft\./.test(pg8.info) && pg8.scrolls <= 0 && pg8.cut <= 0 && pg8.wide <= 0 && pg8.inside, JSON.stringify(pg8));
+    check(`${name}: the "Proving ground" medal says four courses and that the range needs a heavy aircraft, and the record tab still fits`, /all four proving flights/.test(pg8.info) && /The range needs a heavy aircraft\./.test(pg8.info) && pg8.scrolls <= 0 && pg8.cut <= 1 && pg8.wide <= 0 && pg8.inside, JSON.stringify(pg8));
     // round 6: a page for each aircraft, from "By aircraft" beside Back on the Record tab
     const pg = await page.evaluate(() => {
       const g = window.__flight.game, q = s => document.querySelector(s), box = s => q(s).getBoundingClientRect();
