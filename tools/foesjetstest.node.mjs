@@ -33,7 +33,7 @@ const moved = (model, name, input, front = false) => {
 };
 
 const WANT = {
-  fs17: { engines: 2, pitch: [['foreplaneR', 'front'], ['foreplaneL', 'front']], roll: ['flaperonR', 'flaperonL'], yaw: ['rudderR', 'rudderL'], brake: [['brake', 'y', 1]], flap: ['flaperonR', 'flaperonL'] },
+  fs17: { engines: 2, pitch: [['stabR'], ['stabL']], roll: ['flaperonR', 'flaperonL'], yaw: ['rudder'], brake: [['brake', 'y', 1]], flap: ['flaperonR', 'flaperonL'] },
   aj8: { engines: 2, pitch: [['ruddervatorR'], ['ruddervatorL']], roll: ['aileronTopR', 'aileronTopL'], roll2: ['aileronBottomR', 'aileronBottomL'], yaw: ['ruddervatorR', 'ruddervatorL'],
     brake: [['aileronTopR', 'y', 1], ['aileronTopL', 'y', 1], ['aileronBottomR', 'y', -1], ['aileronBottomL', 'y', -1]], flap: ['flapR', 'flapL'], rails: 8 },
   cj3: { engines: 1, pitch: [['stabR'], ['stabL']], roll: ['aileronR', 'aileronL'], yaw: ['rudder'], brake: [['brakeR', 'x', 1], ['brakeL', 'x', -1]], flap: ['flapR', 'flapL'] },
