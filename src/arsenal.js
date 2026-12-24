@@ -34,6 +34,10 @@ export function install() {
   // ---- the land, for the fight: enemy jets, missiles and gun rounds keep out of it, and it blocks a lock
   combat.ground = (x, z) => game.scenery?.heightAt?.(x, z) ?? 0;
   combat.landBetween = (a, b) => game.scenery?.landBetween?.(a, b) ?? false;
+  // enemy aircraft show their lights under every sky but a clear noon (night's moon stands too high to go by the sun)
+  const fitLights = () => { const sky = game.scenery?.sky; combat.lights = typeof sky === 'string' ? sky !== 'noon' : null; };
+  on('sky:change', fitLights); on('begin', fitLights); on('scenery:ready', fitLights);
+  fitLights();
 
   // main.js hands on two details with each piece of the fight's news. Some news now carries a third (the enemy
   // or ship a 'kill' is about), so that news is handed on from here, all three details of it.
@@ -95,6 +99,9 @@ export function install() {
   controls.bind?.(ui.special, 'weapon');
   controls.bind?.(ui.swap, 'swap');
   ui.special.hidden = false; ui.swap.hidden = false; ui.line.hidden = false;
+  // Swap is only worth a button when there is another special weapon to swap to (the hangar sells them)
+  function fitSwap() { const none = ids.filter(owned).length < 2; if (ui.swap.hidden !== none) ui.swap.hidden = none; }
+  on('progress:change', fitSwap);
 
   // (called every frame while flying: it only compares a few values, and touches the page when one has changed)
   const shown = { id: '', which: '', ammo: -1, fill: -1, state: '' };
@@ -130,8 +137,12 @@ export function install() {
     }
   });
   on('begin', opts => {
-    // the hangar's upgrades: the fight looks after armour, missiles and flares (the hangar does engine and agility)
-    combat.setUpgrades(game.progress?.upgrades ?? null);
+    // the hangar's upgrades: the fight looks after armour, missiles and flares (the hangar does engine and agility).
+    // And the aircraft itself (game.progress.airframe): its armour, the missiles it carries, how much its special
+    // weapons and its gun are worth, how many engines. The fight fits these itself, once, and marks combat.up.airframe.
+    const a = game.progress?.airframe;
+    combat.setUpgrades(game.progress?.upgrades ?? null, a ? { id: a.id, armour: a.armour ?? 1, missiles: a.missiles ?? 60, special: a.special ?? 1, gun: a.gun ?? 1, engines: a.engines ?? 1 } : null);
+    fitSwap();
     met.clear();
     // free flight has things on the islands to attack, and Sundial says so once the first wave has been met
     if ((opts?.mode ?? 'free') === 'free' && combat.enabled && freeSites().length) radio('mSites', { pri: 3, every: 240, wait: 24, ttl: 15 });
@@ -158,6 +169,10 @@ export function install() {
   });
   on('foeGun', pos => fx('shipGun', 'gun', { pos, gain: SFX.shipGun ? 0.8 : 0.5, ref: 500 }));
   on('skim', () => fx('skim', null, { gain: 0.8 }));
+  // (two effects asked for in round 4, silent until they are recorded: a jet coming apart, and the clunk and
+  // rush of the player's own missile lighting under the wing)
+  on('breakup', e => fx('breakUp', null, { pos: e?.pos, gain: 1, ref: 1200 }));
+  on('light', m => { if (m?.mine) fx('motorLight', null, { gain: 0.7 }); });
   on('lockLost', () => radio('bLockLost', { pri: 3, every: 6, ttl: 1.5 }));
   on('lockBroken', () => { radio('eAceBreak', { pri: 3, every: 20, wait: 0.4, ttl: 3 }); radio('bLockLost', { pri: 3, every: 6, ttl: 1.5 }); });
   on('hit', (damage, why) => { if (why === 'gun' && damage < 100) radio('bFire', { pri: 5, every: 12, ttl: 2 }); });
@@ -175,7 +190,10 @@ export function install() {
   on('kill', (left, how, e) => {
     if (e?.kind === 'ace') say('eAceDown', { pri: 4, every: 12, wait: 0.5, ttl: 3 });
     else if (how === 'ship') { fx('shipSink', null, { pos: e?.pos, gain: 1, ref: 1500 }); radio('mSunk', { pri: 5, every: 15, wait: 1.4, ttl: 5 }); }
-    else if (how === 'site') radio('mSiteDown', { pri: 4, every: 25, wait: 1.4, ttl: 5 });
+    else if (how === 'site') {
+      if (e?.kind === 'fuel') fx('fuelBlast', null, { pos: e.pos, gain: 1, ref: 1400 });          // the tanks going up
+      radio('mSiteDown', { pri: 4, every: 25, wait: 1.4, ttl: 5 });
+    }
   });
 
   // ---- free flight: a few things on the islands to attack (a mission places its own with combat.spawnSites)
@@ -272,7 +290,7 @@ export function install() {
     freeSites,                                                // put free flight's own sites on the islands (it does this itself as flying starts)
     upgradeInfo,                                              // (line, level) -> what that level of 'armour', 'missiles' or 'flares' does, in plain words
     lines: LINES,                                             // the arsenal's own radio lines: key -> [speaker, words]
-    get upgrades() { return combat.up; },                     // what the hangar's upgrades are doing for this jet
+    get upgrades() { return combat.up; },                     // what the hangar's upgrades and the aircraft itself are doing for this jet (airframe, special, gun, engines too)
     get current() { return combat.special; },                 // the special weapon carried
     get selected() { return combat.weapon; },                 // 'standard' or 'special': what the fire control fires
     get ammo() { return combat.rounds[combat.special.id]; },  // rounds left for the special weapon carried
@@ -285,6 +303,7 @@ export function install() {
   const saved = store.get('special', 'quartet');
   combat.setSpecial(SPECIALS[params.get('special')] ? params.get('special') : SPECIALS[saved] ? saved : 'quartet');
   combat.sp.ready = 0;
+  fitSwap();
   if (!setLevel(params.get('level'), false)) setLevel(LEVELS[store.get('level', 'normal')] ? store.get('level', 'normal') : 'normal', false);
   refresh();
 }

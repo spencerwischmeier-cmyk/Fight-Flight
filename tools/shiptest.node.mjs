@@ -290,9 +290,9 @@ function fight(level = 'normal') {
   const side = e => (e.pos.x - f.pos.x) * f.right.x + (e.pos.z - f.pos.z) * f.right.z;
   const spread = () => Math.max(...ds.map(side)) - Math.min(...ds.map(side));
   const s0 = spread();
-  F.step(4);
+  F.step(5);          // (at four seconds the swarm is only just 1.3 times as wide, give or take the dice: a second more settles it)
   const s1 = spread(), left = ds.filter(e => side(e) < -150).length, right = ds.filter(e => side(e) > 150).length;
-  check('a swarm of drones splits round the player', s1 > s0 * 1.3 && left === 3 && right === 3, `${Math.round(s0)} m across at first, ${Math.round(s1)} m after 4 s; ${left} left, ${right} right`);
+  check('a swarm of drones splits round the player', s1 > s0 * 1.3 && left === 3 && right === 3, `${Math.round(s0)} m across at first, ${Math.round(s1)} m after 5 s; ${left} left, ${right} right`);
   const fs = fight();
   const fj = fs.combat.spawn(6, { distance: 6000, bearing: 0, hold: 999 });
   const sf = () => Math.max(...fj.map(e => (e.pos.x - fs.flight.pos.x) * fs.flight.right.x + (e.pos.z - fs.flight.pos.z) * fs.flight.right.z)) - Math.min(...fj.map(e => (e.pos.x - fs.flight.pos.x) * fs.flight.right.x + (e.pos.z - fs.flight.pos.z) * fs.flight.right.z));

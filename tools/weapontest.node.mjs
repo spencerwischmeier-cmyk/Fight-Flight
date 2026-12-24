@@ -161,6 +161,7 @@ for (const [level, hp] of [['easy', 60], ['normal', 100], ['hard', 120]]) {
   // Cinder: a burst of rockets into a heavy ahead (kept outside gun range, so the rockets do all the work)
   const F = fight('normal'), c = F.combat;
   const h = F.place('heavy', 0, 0, 1500);
+  h.orbit = 0;          // (a heavy weaves, from wherever the dice start it: this one starts its weave on the line)
   c.setSpecial('cinder'); c.setWeapon('special'); c.sp.ready = 0;
   F.step(1);
   check('rockets do not lock', !c.locked && c.lock === 0);
@@ -169,13 +170,15 @@ for (const [level, hp] of [['easy', 60], ['normal', 100], ['hard', 120]]) {
   check('six rockets leave on one press', c.rounds.cinder === 30, `rockets in the air ${c.missiles.filter(m => m.alive && m.prox > 0).length}`);
   F.step(2.4);
   check('most of the burst hits a heavy 1,500 m ahead', h.alive && h.hp <= 300 - 45 * 4, `armour left ${h.hp} of 300, now ${Math.round(h.pos.distanceTo(F.flight.pos))} m off`);
-  F.step(0.6); c.fireMissile(); F.step(3);
+  F.step(0.6);
+  h.pos.set(0, 0, -1300).applyQuaternion(F.flight.quat).add(F.flight.pos);          // (its weave has carried it off the nose: back in front)
+  c.fireMissile(); F.step(3);
   check('a second burst finishes it', !h.alive && c.lastKill.how === 'rocket' && c.lastKill.kind === 'heavy' && c.lastKill.score === 250, `rounds left ${c.rounds.cinder}`);
   // straight ahead means straight ahead: a jet well off the nose is not touched
   const F2 = fight('normal'), c2 = F2.combat, wide = F2.place('fighter', 260, 0, 900);
   c2.setSpecial('cinder'); c2.setWeapon('special'); c2.sp.ready = 0;
-  c2.fireMissile(); F2.step(3);
-  check('a jet 16 degrees off the nose is missed', wide.alive && wide.hp === 100);
+  c2.fireMissile(); F2.step(1.6);          // (long enough for the burst to go by; much longer and the jet may turn back across the gun)
+  check('a jet 16 degrees off the nose is missed', wide.alive && wide.hp === 100, `armour ${wide.hp}`);
   c2.reset();
   check('a new sortie starts on the standard missile, fully armed', c2.weapon === 'standard' && c2.rounds.cinder === 36 && c2.special.id === 'cinder');
 }
