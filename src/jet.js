@@ -563,7 +563,10 @@ export class Jet {
     // the petals: each pipe's middle line and end. An aircraft whose petals are real moving pieces (driven by
     // `thrust`) closes its own, so the pipes are left alone there.
     this.petals.uPipe.value.forEach((v, i) => v.copy(at[Math.min(i, at.length - 1)] ?? v.set(0, 0, 99)));
-    this.pinch = at.length && !model.movers.some(m => m.by?.thrust) ? 0.2 : 0;
+    // (also left alone with more than four pipes, or two pipes one above the other: each bit of pipe is drawn in
+    // toward the pipe nearest to it across the aircraft, and there that would be the wrong one)
+    const stacked = at.some((p, i) => at.some((q, j) => j > i && Math.abs(p.x - q.x) < 0.3));
+    this.pinch = at.length && at.length <= 4 && !stacked && !model.movers.some(m => m.by?.thrust) ? 0.2 : 0;
     const L = model.anchors.lights ?? {}, lp = this.lamps.geometry.attributes.position, lo = this.lamps.geometry.attributes.aOn;
     [L.right, L.left, L.tail, L.beacon].forEach((p, i) => { lo.setX(i, p ? 1 : 0); if (p) lp.setXYZ(i, p.x * 1.01, p.y + (i === 3 ? 0.06 : 0), p.z); });
     lp.needsUpdate = lo.needsUpdate = true;
