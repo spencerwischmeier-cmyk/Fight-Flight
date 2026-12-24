@@ -411,6 +411,8 @@ export class Cockpit {
   fit(id, eye) {
     let seat = null;
     try { seat = id ? cockpitFor(id) : null; } catch (e) { seat = null; }
+    // (main.js asks again whenever the pilot's record changes: the same aircraft's cockpit is left standing as it is)
+    if (seat && seat === this.seat) return;
     try { this.setSeat(seat, eye); } catch (e) { console.warn('cockpit', id, e); this.setSeat(null, eye); }
   }
 
