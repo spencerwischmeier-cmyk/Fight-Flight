@@ -1,9 +1,10 @@
 // The fight: enemy jets, missiles, the gun, flares, damage, and the waves that keep it going.
 import * as THREE from 'three';
-import { buildEnemyGeometry, buildMissileGeometry } from './jet-shape.js';
+import { buildEnemyGeometry, buildFarEnemyGeometry, buildMissileGeometry } from './jet-shape.js';
 import { Sprites, Ribbons, Tracers, withFar } from './effects.js';
-import { SPECIALS, KINDS, LEVELS, HIT, SHIPS, SINK, TAIL, THROUGH, CONVOY, CONVOY_EVERY, crashDamage, upgradeEffects, waveMix, waveWords } from './weapon-data.js';
+import { SPECIALS, KINDS, LEVELS, HIT, SHIPS, SINK, TAIL, THROUGH, CONVOY, CONVOY_EVERY, STATIONS, SITES, MAX_SITES, RADAR_HELP, SPLASH, SHIP_SCALE, SHIP_TOP, crashDamage, upgradeEffects, waveMix, waveWords } from './weapon-data.js';
 import { Fleet, MAX_SHIPS } from './ships.js';
+import { Outposts } from './sites.js';
 
 const DEG = Math.PI / 180;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -13,6 +14,9 @@ const UP = new THREE.Vector3(0, 1, 0);
 const MAX_ENEMIES = 16, MAX_MISSILES = 30;      // room for a swarm of drones, a salvo and a burst of rockets
 const FLOOR = 40;               // flight.js holds the jet this far above the sea or the land
 const FOE_HIT = 8;              // a ship's or a bomber's round within this of the jet has hit it (m)
+const SITE_SEEN = 9000;         // the target picker leaves out ground targets further off than this (m)
+const FAR_JET = 380;            // an enemy jet further than this from the camera is drawn from the simple shape (m, for a fighter)
+const wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 // the player's missile, the enemy's missile, and the gun
 export const MSL = { speed: 1000, turn: 72 * DEG, seek: 58 * DEG, life: 8, fuse: 28, range: 4800, cone: 24 * DEG, keep: 40 * DEG, reload: 3.2, time: 0.85, damage: 60 };
@@ -22,7 +26,7 @@ export const PLAYER_TARGET = { isPlayer: true };
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3();
 const _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
-const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _one = new THREE.Vector3(1, 1, 1), _s = new THREE.Vector3();
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _one = new THREE.Vector3(1, 1, 1), _s = new THREE.Vector3(), _t = new THREE.Vector3();
 const byScore = (p, q) => p.spScore - q.spScore;
 
 // Turn a direction toward another by at most maxAngle.
@@ -72,6 +76,7 @@ export class Combat {
     this.ground = null; this.landBetween = null;
     this.convoys = true;              // does free flight meet a convoy now and then?
     this.alarm = false;               // a calm convoy has been roused: its escorts may use their missiles
+    this.siteAlarm = false;           // the same for calm ground sites
     this.up = upgradeEffects(null);   // what the hangar's upgrades do for this jet (see setUpgrades)
     this.flak = Array.from({ length: 10 }, () => ({ t: 0, pos: new THREE.Vector3(), hit: 0, near: 0 }));      // bursts on their way up
     this.foeGunT = 0;
@@ -81,10 +86,11 @@ export class Combat {
       damage: 0, dead: false, respawn: 0, invuln: 0, kills: 0, losses: 0,
       score: 0,                                                 // what the jets shot down were worth, added up
       ammo: 60, rails: [0, 0], flares: 3, flareT: 0,          // flareT: when the next flare may go
-      vy: 0, crashT: 0, fireT: 0, flashT: 0,                            // how fast it was climbing a frame ago; when a crash or a 'taking fire' notice may next count
+      low: false, vy: 0, crashT: 0, fireT: 0, flashT: 0,                            // how fast it was climbing a frame ago; when a crash or a 'taking fire' notice may next count
     };
-    // (the last MAX_SHIPS places are for ships: e.ship is true for those, and jets never take them)
-    this.enemies = Array.from({ length: MAX_ENEMIES + MAX_SHIPS }, (_, i) => ({
+    // (after the jets come MAX_SHIPS places for ships, then MAX_SITES for ground targets. e.ship is true for all of
+    // those: things on the surface, which jets never take the place of. e.site is true for the ground targets.)
+    this.enemies = Array.from({ length: MAX_ENEMIES + MAX_SHIPS + MAX_SITES }, (_, i) => ({
       alive: false, pos: new THREE.Vector3(), fwd: new THREE.Vector3(0, 0, -1), vel: new THREE.Vector3(), right: new THREE.Vector3(1, 0, 0),
       quat: new THREE.Quaternion(), speed: 285, bank: 0, hp: 100, state: 'attack', timer: 0, cooldown: 6, turn: 0.4, side: 1,
       orbit: 0, flareT: 0, flared: 0, smokeT: 0, dist: 0, sx: 0, sy: 0, on: false,
@@ -92,6 +98,8 @@ export class Combat {
       spLock: 0, spCan: false, spT: 0, spHid: false, spScore: 0,                                 // the multi-target lock's hold on it
       gx: 0, gz: 0, hasGoal: false, holdCourse: false, gunT: 0, jink: 0, jinkT: 0,                                 // a heavy's goal and tail gun; an ace's breaks
       ship: i >= MAX_ENEMIES, heading: 0, down: 0, list: 0, trim: 0, sink: 0, flakT: 0, landT: 0, veer: 0, hot: true,      // a ship: where it points, how far it has sunk, is it roused
+      course: 0, aim: 0, cruise: 0, lead: null, ax: 0, az: 0, see: true, seeT: 0,                                  // its course, the ship it keeps station on and where; can its guns see the jet
+      site: i >= MAX_ENEMIES + MAX_SHIPS, base: 0, wreck: false, pops: 0,                                            // a ground target: the ground it stands on; is it a burnt-out wreck
     }));
     this.missiles = Array.from({ length: MAX_MISSILES }, () => ({
       alive: false, pos: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, -1), right: new THREE.Vector3(1, 0, 0),
@@ -107,19 +115,27 @@ export class Combat {
     // each kind of enemy has its own tint (and size): one colour per jet, there from the start so the shader is built for it
     this.enemyMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX_ENEMIES * 3).fill(1), 3);
     this.enemyMesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
+    // jets a long way off are drawn from a simple shape (128 triangles for 12,504), the same paint and tints
+    this.farMesh = new THREE.InstancedMesh(buildFarEnemyGeometry(), skin, MAX_ENEMIES);
+    this.farMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX_ENEMIES * 3).fill(1), 3);
+    this.farMesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
     const body = withFar(new THREE.MeshStandardMaterial({ color: 0xd4d7da, roughness: 0.5, metalness: 0.3 }), far);
     this.missileMesh = new THREE.InstancedMesh(buildMissileGeometry(), body, MAX_MISSILES);
-    for (const m of [this.enemyMesh, this.missileMesh]) { m.count = 0; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); }
+    for (const m of [this.enemyMesh, this.farMesh, this.missileMesh]) { m.count = 0; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); }
     this.sprites = new Sprites(420, far, world.noise);
     this.ribbons = new Ribbons(30, 96, far, world.noise);
     this.tracers = new Tracers(96);            // the player's gun, and the ships' and bombers'
     this.fleet = new Fleet(far);
-    jet.scene.add(this.enemyMesh, this.missileMesh, ...this.fleet.meshes, this.ribbons.mesh, this.tracers.mesh, this.sprites.mesh);
+    this.outposts = new Outposts(far);
+    this.radars = 0;                  // radars standing (they help the missile sites)
+    jet.scene.add(this.enemyMesh, this.farMesh, this.missileMesh, ...this.fleet.meshes, ...this.outposts.meshes, this.ribbons.mesh, this.tracers.mesh, this.sprites.mesh);
   }
 
   get alive() { let n = 0; for (const e of this.enemies) if (e.alive && !e.ship) n++; return n; }          // enemy jets left
-  get shipsAlive() { let n = 0; for (const e of this.enemies) if (e.alive && e.ship) n++; return n; }    // ships afloat
-  get ships() { return this.enemies.filter(e => e.ship && e.alive); }
+  get shipsAlive() { let n = 0; for (const e of this.enemies) if (e.alive && e.ship && !e.site) n++; return n; }    // ships afloat
+  get ships() { return this.enemies.filter(e => e.ship && !e.site && e.alive); }
+  get sitesAlive() { let n = 0; for (const e of this.enemies) if (e.alive && e.site) n++; return n; }    // ground targets standing
+  get sites() { return this.enemies.filter(e => e.site && e.alive); }
   get inbound() { let n = 0; for (const m of this.missiles) if (m.alive && m.target === PLAYER_TARGET) n++; return n; }
   toast(text, kind) { this.onToast?.(text, kind); }
   emit(name, a, b, c) { this.onEvent?.(name, a, b, c); }        // for the sound and the notice board: what just happened
@@ -134,7 +150,7 @@ export class Combat {
   }
 
   // An enemy's place in the pool, emptied: whoever takes it next starts as a plain fighter.
-  _clear(e) { e.alive = false; e.kind = 'fighter'; e.k = KINDS.fighter; e.size = 1; e.maxHp = 100; e.score = KINDS.fighter.score; e.spLock = 0; e.spCan = false; e.sink = 0; e.hasGoal = false; }
+  _clear(e) { e.alive = false; e.kind = 'fighter'; e.k = KINDS.fighter; e.size = 1; e.maxHp = 100; e.score = KINDS.fighter.score; e.spLock = 0; e.spCan = false; e.sink = 0; e.hasGoal = false; e.wreck = false; e.lead = null; }
 
   // ---------------------------------------------------------------- the arsenal's switches
   // How hard the fight is: 'easy', 'normal' or 'hard'. Missile agility, how often enemies fire, the damage the
@@ -192,11 +208,11 @@ export class Combat {
     for (const m of this.missiles) if (m.alive) this._end(m);
     for (const p of this.parts) if (p.alive) { p.alive = false; if (p.ribbon >= 0) this.ribbons.close(p.ribbon); }
     const P = this.player;
-    Object.assign(P, { damage: 0, dead: false, respawn: 0, invuln: 0, kills: 0, losses: 0, score: 0, ammo: this.up.ammo, flares: this.up.flareCount, flareT: 0, vy: 0, crashT: 0, fireT: 0, flashT: 0 });
+    Object.assign(P, { damage: 0, dead: false, respawn: 0, invuln: 0, kills: 0, losses: 0, score: 0, ammo: this.up.ammo, flares: this.up.flareCount, flareT: 0, vy: 0, crashT: 0, fireT: 0, flashT: 0, low: false });
     for (const b of this.flak) b.t = 0;
     P.rails[0] = P.rails[1] = 0;
     this.target = null; this.lock = 0; this.locked = false; this.firing = false; this.playerWreck = null;
-    this.wave = 0; this.waveTimer = 3.5;
+    this.wave = 0; this.waveTimer = 3.5; this.alarm = false; this.siteAlarm = false;
     this._rearm();
     const S = this.sp;
     S.ready = 0; S.burst = 0; S.locks = 0; S.salvo.length = 0;
@@ -222,7 +238,7 @@ export class Combat {
 
   // The world wrapped round under the player: bring everything along.
   shift(v) {
-    for (const e of this.enemies) if (e.alive || e.sink > 0) { e.pos.add(v); e.gx += v.x; e.gz += v.z; }
+    for (const e of this.enemies) if (e.alive || e.sink > 0 || e.wreck) { e.pos.add(v); e.gx += v.x; e.gz += v.z; }
     for (const b of this.flak) if (b.t > 0) b.pos.add(v);
     for (const m of this.missiles) if (m.alive) m.pos.add(v);
     for (const p of this.parts) if (p.alive) p.pos.add(v);
@@ -290,6 +306,7 @@ export class Combat {
 
   // ---------------------------------------------------------------- enemy flying
   _enemy(e, dt) {
+    if (e.site) { this._site(e, dt); return; }
     if (e.ship) { this._ship(e, dt); return; }
     const P = this.player, toP = _a.subVectors(P.pos, e.pos), dist = toP.length(), k = e.k, L = this.level;
     e.dist = dist;
@@ -411,7 +428,10 @@ export class Combat {
     const d = _a.length();
     return Math.acos(clamp(_a.dot(this.player.fwd) / Math.max(d, 1), -1, 1)) + d / 30000 + (e.ship ? 10 : 0);      // (any jet before any ship)
   }
-  _sorted() { return this.enemies.filter(e => e.alive).map(e => [this._score(e), e]).sort((p, q) => p[0] - q[0]).map(p => p[1]); }
+  // Where a lock looks: the thing itself, or for a ground target a point a little above it (the slope it stands on
+  // must not hide it from a jet that can plainly see it).
+  _top(e) { return e.site ? _t.set(e.pos.x, e.pos.y + 30, e.pos.z) : e.pos; }
+  _sorted() { return this.enemies.filter(e => e.alive && !(e.site && e.dist > SITE_SEEN)).map(e => [this._score(e), e]).sort((p, q) => p[0] - q[0]).map(p => p[1]); }
   nextTarget() {
     const list = this._sorted();
     if (!list.length) return;
@@ -454,10 +474,10 @@ export class Combat {
     // (targetHidden is cloud, which the display and the radio call by name; targetLand is a hill in the way)
     const near = dist < reach * 1.5;
     this.targetHidden = near && this.world.cloudBetween(P.pos, t.pos) > 1.1;
-    this.targetLand = near && !this.targetHidden && !!this.landBetween?.(P.pos, t.pos);
+    this.targetLand = near && !this.targetHidden && !!this.landBetween?.(P.pos, this._top(t));
     const can = !P.dead && dist < reach && cos > Math.cos(this.locked ? A.keep : A.cone) && !this.targetHidden && !this.targetLand;
     this.lock = clamp(this.lock + (can ? dt / A.time : -dt * 2.5), 0, 1);
-    if (!can) this.locked = false; else if (this.lock >= 1) this.locked = true;
+    if (!can) { if (this.locked && !P.dead) this.emit('lockLost', t); this.locked = false; } else if (this.lock >= 1) this.locked = true;
   }
 
   // The multi-target weapon's locks: the jets nearest the nose, as many as one press can go after (and there
@@ -473,7 +493,7 @@ export class Combat {
         _a.subVectors(e.pos, P.pos);
         const d = _a.length(), cos = _a.dot(P.fwd) / Math.max(d, 1);
         if (d > W.range || cos < Math.cos(e.spLock >= 1 ? W.keep : W.cone)) continue;
-        if ((e.spT -= dt) <= 0) { e.spT = 0.25; e.spHid = this.hidden(P.pos, e.pos); }       // cloud is looked for four times a second, not every frame
+        if ((e.spT -= dt) <= 0) { e.spT = 0.25; e.spHid = this.hidden(P.pos, this._top(e)); }       // cloud is looked for four times a second, not every frame
         if (e.spHid) continue;
         e.spScore = Math.acos(clamp(cos, -1, 1)) + d / 30000 - (e === this.target ? 1 : 0) - (e.spLock >= 1 ? 0.2 : 0);
         list.push(e);
@@ -626,11 +646,8 @@ export class Combat {
     const P = this.player, G = this.ground;
     for (const t of this.tracers.items) {
       if (!t.alive) continue;
-      if (G && t.pos.y < G(t.pos.x, t.pos.z)) {          // into the land: it stops there
-        t.alive = false;
-        if (!t.foe) this._spawn('spark', t.pos, rnd(8), 6, rnd(8), 0.16, 4, 8);
-        continue;
-      }
+      const under = G && t.pos.y < G(t.pos.x, t.pos.z);          // into the land: it stops there (once the things standing on the land have been tried)
+      if (under && t.foe) { t.alive = false; continue; }
       _a.subVectors(t.pos, t.prev);
       const L2 = _a.lengthSq();
       if (t.foe) {
@@ -641,13 +658,13 @@ export class Combat {
       }
       for (const e of this.enemies) {
         if (!e.alive) continue;
-        if (e.ship) {
-          if (this._hullDist2(e, t.pos) > 14 * 14) continue;          // a ship is hit anywhere along its hull
+        if (e.ship && !e.site) {
+          if (this._hullDist2(e, t.pos) > 22 * 22) continue;          // a ship is hit anywhere along its hull
           _c.copy(t.pos);
         } else {
           const u = L2 > 0 ? clamp(_b.subVectors(e.pos, t.prev).dot(_a) / L2, 0, 1) : 0;
           _c.copy(t.prev).addScaledVector(_a, u);
-          const r = GUN.radius * clamp(e.size, 1, 2);          // a big jet is a big target (a small one is not made any harder)
+          const r = e.site ? e.k.radius : GUN.radius * clamp(e.size, 1, 2);          // a big jet is a big target (a small one is not made any harder)
           if (_c.distanceToSquared(e.pos) > r * r) continue;
         }
         t.alive = false; e.hp -= GUN.damage;
@@ -656,6 +673,7 @@ export class Combat {
         if (e.hp <= 0) this._kill(e, 'gun');
         break;
       }
+      if (under && t.alive) { t.alive = false; this._spawn('spark', t.pos, rnd(8), 6, rnd(8), 0.16, 4, 8); }
     }
   }
 
@@ -711,11 +729,11 @@ export class Combat {
       const step = m.speed * dt;
       for (const e of this.enemies) {
         if (!e.alive) continue;
-        if (e.ship) {
-          if (this._hullDist2(e, m.pos) > (m.prox + 8) * (m.prox + 8)) continue;          // anywhere along the hull
+        if (e.ship && !e.site) {
+          if (this._hullDist2(e, m.pos) > (m.prox + 14) * (m.prox + 14)) continue;          // anywhere along the hull
           _b.copy(m.pos);
         } else {
-          const u = clamp(_a.subVectors(e.pos, m.pos).dot(m.dir), 0, step), r = m.prox * clamp(e.size, 0.9, 2.2);
+          const u = clamp(_a.subVectors(e.pos, m.pos).dot(m.dir), 0, step), r = e.site ? e.k.radius + 4 : m.prox * clamp(e.size, 0.9, 2.2);
           _b.copy(m.pos).addScaledVector(m.dir, u);
           if (_b.distanceToSquared(e.pos) > r * r) continue;
         }
@@ -730,7 +748,10 @@ export class Combat {
     const land = this.ground ? this.ground(m.pos.x, m.pos.z) : 0;
     if (m.life <= 0 || m.pos.y < land + 3) {
       if (m.target) this._lost(m);
-      if (land > 0 && m.life > 0) this.explode(m.pos, 0.45);          // into the land: it goes off there
+      if (land > 0 && m.life > 0) {          // into the land: it goes off there, and a site standing close by is caught in it
+        this.explode(m.pos, 0.45);
+        if (m.mine) for (const e of this.enemies) if (e.site && e.alive && e.pos.distanceToSquared(m.pos) < SPLASH * SPLASH) this._hitEnemy(e, m.dmg, m.prox > 0 ? 'rocket' : 'missile');
+      }
       this._end(m, land <= 0 && m.pos.y < 3);
       return;
     }
@@ -752,13 +773,26 @@ export class Combat {
   _kill(e, how = 'missile') {
     if (!e.alive) return;
     e.alive = false;
-    if (e.ship) how = 'ship';
+    if (e.ship) how = e.site ? 'site' : 'ship';
     const K = this.lastKill;                    // for whoever hears the 'kill' news: what it was and what it is worth
     K.kind = e.kind; K.score = e.score; K.how = how;
+    if (e.site) {
+      // a ground target burns where it stands and leaves a wreck; fuel tanks go up with a string of blasts and
+      // take what stands close by with them
+      const k = e.k;
+      e.sink = k.burn; e.wreck = true; e.smokeT = 0; e.pops = k.chain ? 4 : 0; e.timer = 0.35;
+      this.explode(_c.copy(e.pos).setY(e.pos.y + 4), k.blast);
+      this.player.kills++; this.player.score += e.score;
+      if (this.target === e) { this.target = null; this.lock = 0; this.locked = false; }
+      this.emit('kill', this.sitesAlive, how, e);          // (for a site, the number is the sites still standing)
+      this.toast(`${k.name} destroyed`, 'good');
+      if (k.chain) for (const o of this.enemies) if (o.site && o.alive && o.pos.distanceToSquared(e.pos) < k.chain * k.chain) this._hitEnemy(o, k.chainHit, how);
+      return;
+    }
     if (e.ship) {
       // a ship does not vanish: it burns, rolls over and goes down (see _sinking)
       e.sink = SINK; e.smokeT = 0; e.side = Math.random() < 0.5 ? -1 : 1; e.bank = Math.random() < 0.5 ? -1 : 1;
-      this.explode(_c.copy(e.pos).setY(14), 1.7);
+      this.explode(_c.copy(e.pos).setY(14 * SHIP_SCALE), 2.2);
       this.player.kills++; this.player.score += e.score;
       if (this.target === e) { this.target = null; this.lock = 0; this.locked = false; }
       this.emit('kill', this.shipsAlive, how, e);          // (for a ship, the number is the ships still afloat)
@@ -811,21 +845,38 @@ export class Combat {
     const P = this.player, f = this.flight, G = this.ground;
     if (P.dead || P.invuln > 0 || this.now < P.crashT) return;
     const land = G ? G(f.pos.x, f.pos.z) : 0;
-    if (f.pos.y > land + FLOOR + 0.5) return;
+    if (f.pos.y > land + FLOOR + 0.5) { P.low = false; return; }
+    const was = P.low;
+    P.low = true;
     // how fast the jet and the surface were closing: its own sink, and the ground rising to meet it
     let closing = Math.max(0, -P.vy);
     if (G) closing += Math.max(0, G(f.pos.x + f.forward.x * 60, f.pos.z + f.forward.z * 60) - land) / 60 * f.speed * Math.hypot(f.forward.x, f.forward.z);
     const cost = crashDamage(closing);
-    if (cost <= 0) return;
+    if (cost <= 0) { if (!was) this.emit('skim', Math.round(closing), land > 0 ? 'land' : 'sea'); return; }          // a skim: no harm done
     P.crashT = this.now + 1.5;
     this.emit('crash', Math.round(closing), land > 0 ? 'land' : 'sea');
     this._hurt(cost >= 100 ? 100 : cost * this.up.hit, 'crash');
   }
 
+  // Flying into a ship: a jet low over a hull has hit it, and that is the end of the jet. (flight.js holds the jet
+  // 40 m above the sea; a ship's masts and funnel stand taller than that, its bow and stern do not.)
+  _ram() {
+    const P = this.player;
+    if (P.dead || P.invuln > 0 || P.pos.y > SHIP_TOP) return;
+    for (const e of this.enemies) {
+      if (!e.ship || e.site || !(e.alive || e.sink > SINK * 0.6)) continue;
+      const dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, along = dx * e.fwd.x + dz * e.fwd.z, across = dz * e.fwd.x - dx * e.fwd.z, k = e.k;
+      if (Math.abs(along) > k.length * 0.36 || Math.abs(across) > k.beam * 0.5 + 6) continue;
+      this.emit('crash', Math.round(P.speed), 'ship');
+      this._hurt(100, 'crash');
+      return;
+    }
+  }
+
   // Take an enemy jet or a ship out of the fight with no kill, no wreck and no news (it has got where it was
   // going, or a mission is done with it). Returns whether there was anything to take out.
   remove(e) {
-    if (!e || !(e.alive || e.sink > 0)) return false;
+    if (!e || !(e.alive || e.sink > 0 || e.wreck)) return false;
     const jet = e.alive && !e.ship;
     this._clear(e);
     if (this.target === e) { this.target = null; this.lock = 0; this.locked = false; }
@@ -853,7 +904,7 @@ export class Combat {
 
   // How far (squared) a point is from a ship's hull, taken as a line along its length at deck height.
   _hullDist2(e, p) {
-    const half = e.k.length * 0.45, dx = p.x - e.pos.x, dz = p.z - e.pos.z, u = clamp(dx * e.fwd.x + dz * e.fwd.z, -half, half);
+    const half = e.k.length * 0.46, dx = p.x - e.pos.x, dz = p.z - e.pos.z, u = clamp(dx * e.fwd.x + dz * e.fwd.z, -half, half);
     const qx = dx - e.fwd.x * u, qy = p.y - e.pos.y, qz = dz - e.fwd.z * u;
     return qx * qx + qy * qy + qz * qz;
   }
@@ -866,9 +917,10 @@ export class Combat {
   // convoys of free flight are calm; a ship is roused from the start unless calm is asked for).
   // The ships are in combat.enemies with the jets (e.ship is true), so they are boxed, locked and shot the same way.
   spawnShips(list = []) {
-    const out = [];
+    const out = [], made = [];
     for (const d of list) {
-      const k = SHIPS[d.kind] ?? SHIPS.cargo, e = this.enemies.find(x => x.ship && !x.alive && x.sink <= 0);
+      const k = SHIPS[d.kind] ?? SHIPS.cargo, e = this.enemies.find(x => x.ship && !x.site && !x.alive && x.sink <= 0);
+      made.push(null);
       if (!e) break;
       const h = (d.heading ?? 0) * DEG;
       e.fwd.set(-Math.sin(h), 0, -Math.cos(h));
@@ -879,11 +931,20 @@ export class Combat {
         alive: true, kind: k.id, k, size: k.size, score: k.score, heading: h, speed: d.speed ?? k.speed, down: 0, list: 0, trim: 0, sink: 0,
         state: 'sail', timer: 0, gunT: 0, flakT: 1 + Math.random() * 2, landT: 0, veer: 0, cooldown: 4 + Math.random() * 5, smokeT: 0, flared: 0, bank: 0,
         hasGoal: false, spLock: 0, spCan: false, spT: 0, spHid: false, dist: 1e9, on: false, hot: !d.calm,
+        course: h, aim: h, cruise: d.speed ?? k.speed, lead: null, ax: 0, az: 0, see: true, seeT: 0, wreck: false,
       });
       e.hp = e.maxHp = Math.round(k.armour * this.level.armour);
       e.pos.set(x, k.deck, z); e.vel.copy(e.fwd).multiplyScalar(e.speed);
-      out.push(e);
+      out.push(e); made[made.length - 1] = e;
     }
+    // a ship told to follow another (follow: that ship's place in this list) keeps the station it was put down in:
+    // so far astern of it and so far out to one side
+    list.forEach((d, i) => {
+      const e = made[i], lead = d.follow != null ? made[d.follow] : null;
+      if (!e || !lead || lead === e) return;
+      const dx = e.pos.x - lead.pos.x, dz = e.pos.z - lead.pos.z;
+      e.lead = lead; e.ax = -(dx * lead.fwd.x + dz * lead.fwd.z); e.az = dz * lead.fwd.x - dx * lead.fwd.z;
+    });
     return out;
   }
 
@@ -899,22 +960,53 @@ export class Combat {
       for (let i = -3; i <= 5 && open; i++) if (G && G(x + hx * i * 450, z + hz * i * 450) > 0) open = false;
       if (!open) continue;
       this.alarm = false;
-      const ships = this.spawnShips(CONVOY.map((kind, i) => ({ kind, x: x - hx * i * 430, z: z - hz * i * 430, heading: h, speed: SHIPS.cargo.speed, calm: true })));
+      // the cargo ships sail in line and the escort keeps station beside them, on the side the jet is coming from
+      const guide = CONVOY.indexOf('cargo'), out = (P.pos.x - x) * -hz + (P.pos.z - z) * hx > 0 ? 1 : -1;
+      let cargo = 0;
+      const ships = this.spawnShips(CONVOY.map((kind, i) => {
+        const st = kind === 'cargo' ? (cargo++ ? STATIONS.cargo2 : STATIONS.cargo) : STATIONS.escort;
+        return { kind, x: x - hx * st[0] - hz * st[1] * out, z: z - hz * st[0] + hx * st[1] * out, heading: h, speed: SHIPS.cargo.speed, calm: true, follow: i === guide ? null : guide };
+      }));
       if (ships.length) this.emit('ships', ships.length);
       return ships;
     }
     return [];
   }
 
-  // A ship under way: it holds its course (turning aside for land), and an escort fights: tracer at a jet in close,
-  // flak bursts further out, and a missile now and then at one that stands off.
+  // A ship under way. It holds the course it was given, or (in a convoy) its station beside the ship it follows;
+  // it steers round land, whichever side is open; and an escort fights (see _fight).
   _ship(e, dt) {
-    const P = this.player, k = e.k, L = this.level, G = this.ground;
-    if (G && (e.landT -= dt) <= 0) {          // (land ahead is looked for twice a second)
+    const P = this.player, k = e.k, G = this.ground;
+    let want = e.course, speed = e.cruise;
+    const lead = e.lead;
+    if (lead && lead.alive) {
+      // its station is so far astern of the guide and so far out to one side: it steers for a point ahead of that
+      // place, and hurries or eases off to hold it
+      const sx = lead.pos.x - lead.fwd.x * e.ax - lead.fwd.z * e.az, sz = lead.pos.z - lead.fwd.z * e.ax + lead.fwd.x * e.az;
+      const dx = sx - e.pos.x, dz = sz - e.pos.z, along = dx * lead.fwd.x + dz * lead.fwd.z;
+      want = Math.atan2(-(dx + lead.fwd.x * 420), -(dz + lead.fwd.z * 420));
+      speed = clamp(lead.speed + along * 0.04, lead.speed * 0.4, k.speed * 1.15);
+    } else if (lead) { e.lead = null; e.course = e.heading; want = e.course; }          // its guide is gone: it sails on as it is going
+    // land: twice a second it looks along the way it wants to go, and if land is there, a little further round to
+    // each side in turn until the way is open (the side it chose last time first, so it does not dither)
+    if (!G) e.aim = want;
+    else if ((e.landT -= dt) <= 0) {
       e.landT = 0.5;
-      e.veer = G(e.pos.x + e.fwd.x * 500, e.pos.z + e.fwd.z * 500) > 0 || G(e.pos.x + e.fwd.x * 1100, e.pos.z + e.fwd.z * 1100) > 0 ? 1 : 0;
+      const first = e.veer || 1;
+      let found = false;
+      for (let i = 0; i < 6 && !found; i++) {
+        for (const side of i ? [first, -first] : [0]) {
+          const h = want + side * i * 0.5, x = -Math.sin(h), z = -Math.cos(h);
+          if (G(e.pos.x + x * 450, e.pos.z + z * 450) > 0 || G(e.pos.x + x * 900, e.pos.z + z * 900) > 0 || G(e.pos.x + x * 1400, e.pos.z + z * 1400) > 0) continue;
+          e.aim = h; e.veer = side; found = true;
+          break;
+        }
+      }
+      if (!found) { e.veer = first; e.aim = e.heading + first * 1.5; }          // hemmed in: keep coming round
     }
-    if (e.veer) { e.heading += k.turn * dt; e.fwd.set(-Math.sin(e.heading), 0, -Math.cos(e.heading)); }
+    const turn = wrapPi(e.aim - e.heading);
+    if (turn) { e.heading += clamp(turn, -k.turn * dt, k.turn * dt); e.fwd.set(-Math.sin(e.heading), 0, -Math.cos(e.heading)); }
+    e.speed += (speed - e.speed) * ease(dt, 0.5);
     e.vel.copy(e.fwd).multiplyScalar(e.speed);
     e.pos.x += e.vel.x * dt; e.pos.z += e.vel.z * dt; e.pos.y = k.deck;
     const toP = _a.subVectors(P.pos, e.pos), dist = toP.length();
@@ -929,16 +1021,30 @@ export class Combat {
     // a ship that has taken a beating smokes
     if (e.hp <= e.maxHp * 0.5 && (e.smokeT -= dt) <= 0) {
       e.smokeT = 0.3;
-      _c.copy(e.pos).addScaledVector(e.fwd, rnd(k.length * 0.3)); _c.y = 14;
-      this._spawn('smoke', _c, rnd(3), 13, rnd(3), 3.5, 9, 36);
+      _c.copy(e.pos).addScaledVector(e.fwd, rnd(k.length * 0.3)); _c.y = 14 * SHIP_SCALE;
+      this._spawn('smoke', _c, rnd(3), 13, rnd(3), 3.5, 12, 48);
     }
-    if (!k.gunRange || P.dead || P.invuln > 0) return;
-    // the guns: bursts of tracer, from the forward and after mounts in turn
+    this._fight(e, dt, dist, toP);
+  }
+
+  // The guns of a ship or a ground site: bursts of tracer at a jet in close, flak further out, and a missile now
+  // and then at one that stands off. None of it through land: whether it can see the jet is looked for twice a second.
+  _fight(e, dt, dist, toP) {
+    const P = this.player, k = e.k, L = this.level;
+    if (!(k.gunRange || k.mslRange) || P.dead || P.invuln > 0 || dist > Math.max(k.gunRange, k.flakRange, k.mslRange)) return;
+    if ((e.seeT -= dt) <= 0) {
+      e.seeT = 0.5;
+      _c.copy(e.pos); _c.y = e.site ? e.base + 30 : 22 * SHIP_SCALE;          // (from its mast top, so the slope it stands on does not blind it)
+      e.see = !this.landBetween?.(_c, P.pos);
+    }
+    if (!e.see) return;
+    // the guns: bursts of tracer (a ship's from its forward and after mounts in turn)
     if (dist < k.gunRange) {
       if ((e.timer -= dt) < -1.6) e.timer = 1.4;
       if (e.timer > 0 && (e.gunT -= dt) <= 0) {
         e.gunT = k.gunEvery; e.bank = -e.bank || 1;
-        _c.copy(e.pos).addScaledVector(e.fwd, e.bank > 0 ? 42 : -57); _c.y = 12;
+        if (e.site) { _c.copy(e.pos); _c.y += 5; }
+        else { _c.copy(e.pos).addScaledVector(e.fwd, (e.bank > 0 ? 42 : -57) * SHIP_SCALE); _c.y = 12 * SHIP_SCALE; }
         this._foeRound(_c, k);
       }
     }
@@ -953,20 +1059,78 @@ export class Combat {
         b.pos.x += rnd(miss); b.pos.y = Math.max(30, b.pos.y + rnd(miss * 0.6)); b.pos.z += rnd(miss);
       }
     }
-    // a missile at a jet that stands off, when the ship can see it
-    if (e.hot && dist > k.mslMin && dist < k.mslRange && (e.cooldown -= dt) <= 0 && this.inbound < L.inbound && !this.hidden(e.pos, P.pos)) {
-      e.cooldown = k.mslEvery * (0.8 + Math.random() * 0.5) * L.fire;
-      _c.copy(e.pos).addScaledVector(e.fwd, -47); _c.y = 15;
+    // a missile at a jet that stands off, when cloud does not hide it (a radar standing helps a missile site)
+    if (e.hot && k.mslRange > 0 && dist > k.mslMin && dist < k.mslRange && (e.cooldown -= dt) <= 0 && this.inbound < L.inbound && !(this.world.cloudBetween(e.pos, P.pos) > 1.1)) {
+      e.cooldown = k.mslEvery * (0.8 + Math.random() * 0.5) * L.fire * (e.site && this.radars > 0 ? RADAR_HELP : 1);
+      if (e.site) { _c.copy(e.pos); _c.y += 8; }
+      else { _c.copy(e.pos).addScaledVector(e.fwd, -47 * SHIP_SCALE); _c.y = 15 * SHIP_SCALE; }
       _d.copy(toP).normalize(); _d.y += 0.5;
       this._launch(_c, _d, 140, PLAYER_TARGET, false);
+    }
+  }
+
+  // Put ground targets on the land and return them. Each entry: { kind: 'gun' | 'missile' | 'radar' | 'fuel', x, z }
+  // in world metres, and heading (degrees) if it matters which way it faces. Each stands on the ground there
+  // (the highest ground under its slab; one asked for over water is still built, at sea level, so ask heightAt first).
+  // calm: true makes a missile site hold its fire until any site is hit or the jet comes inside 3 km.
+  // The sites are in combat.enemies after the ships (e.site is true, and e.ship as well: a thing on the surface),
+  // so they are boxed, locked and shot the same way. Destroying one sends 'kill' (sites left, 'site', the site).
+  spawnSites(list = []) {
+    const out = [], G = this.ground;
+    for (const d of list) {
+      const k = SITES[d.kind] ?? SITES.gun, e = this.enemies.find(x => x.site && !x.alive && !x.wreck) ?? this.enemies.find(x => x.site && !x.alive && x.sink <= 0);
+      if (!e) break;
+      const x = d.x ?? 0, z = d.z ?? 0;
+      const base = G ? Math.max(0, G(x, z), G(x + 12, z + 12), G(x - 12, z + 12), G(x + 12, z - 12), G(x - 12, z - 12)) : 0;
+      const h = (d.heading ?? (x * 0.37 + z * 0.91) % 360) * DEG;
+      Object.assign(e, {
+        alive: true, kind: k.id, k, size: k.size, score: k.score, heading: h, speed: 0, down: 0, list: 0, trim: 0, sink: 0, wreck: false, base, pops: 0,
+        state: 'site', timer: 0, gunT: 0, flakT: 1 + Math.random() * 2, cooldown: 3 + Math.random() * 5, smokeT: 0, flared: 0, bank: 0, lead: null,
+        hasGoal: false, spLock: 0, spCan: false, spT: 0, spHid: false, dist: 1e9, on: false, hot: !d.calm, see: true, seeT: 0,
+      });
+      e.hp = e.maxHp = Math.round(k.armour * this.level.armour);
+      e.fwd.set(-Math.sin(h), 0, -Math.cos(h)); e.vel.set(0, 0, 0);
+      e.pos.set(x, base + k.aim, z);
+      out.push(e);
+    }
+    return out;
+  }
+
+  // A ground target standing: it smokes when it has taken a beating, and the armed ones fight.
+  _site(e, dt) {
+    const P = this.player, toP = _a.subVectors(P.pos, e.pos), dist = toP.length();
+    e.dist = dist;
+    if (!e.hot && (this.siteAlarm || e.hp < e.maxHp || dist < 3000)) { e.hot = true; this.siteAlarm = true; }
+    if (e.hp <= e.maxHp * 0.5 && (e.smokeT -= dt) <= 0) {
+      e.smokeT = 0.35;
+      this._spawn('smoke', _c.copy(e.pos).setY(e.pos.y + 6), rnd(3), 11, rnd(3), 3, 7, 30);
+    }
+    this._fight(e, dt, dist, toP);
+  }
+
+  // A ground target that has been destroyed: it burns for a while (fuel tanks for a long while, with more blasts
+  // to begin with), and what is left stays as a wreck.
+  _burning(e, dt) {
+    e.sink = Math.max(0, e.sink - dt);
+    const k = e.k, big = k.chain ? 1.7 : 1;
+    if (e.pops > 0 && (e.timer -= dt) <= 0) {
+      e.pops--; e.timer = 0.3 + Math.random() * 0.5;
+      this.explode(_c.copy(e.pos).add(_x.set(rnd(16), 4 + Math.random() * 10, rnd(16))), 0.9 + Math.random() * 0.7);
+    }
+    if ((e.smokeT -= dt) <= 0) {
+      e.smokeT = 0.22;
+      const left = Math.min(1, e.sink / 4);          // the fire dies down at the end
+      _c.copy(e.pos).add(_x.set(rnd(9 * big), 2, rnd(9 * big)));
+      if (left > 0.3) this._spawn('fire', _c, rnd(4), 8 * big + rnd(3), rnd(4), 0.6 + Math.random() * 0.4, 6 * big, 17 * big);
+      this._spawn('smoke', _c, rnd(4), (13 + rnd(4)) * big, rnd(4), 3 + Math.random() * 2, 9 * big, 40 * big * (0.5 + 0.5 * left));
     }
   }
 
   // A flak burst going off: a flash and a knot of dark smoke; close enough to the jet and it takes armour off.
   _burst(b) {
     b.t = 0;
-    this._spawn('flash', b.pos, 0, 0, 0, 0.1, 9, 26);
-    for (let i = 0; i < 3; i++) this._spawn('smoke', b.pos, rnd(9), rnd(9) + 3, rnd(9), 2 + Math.random(), 7, 24);
+    this._spawn('flash', b.pos, 0, 0, 0, 0.09, 7, 15);
+    for (let i = 0; i < 4; i++) this._spawn('flak', b.pos, rnd(12), rnd(12) + 2, rnd(12), 2.4 + Math.random(), 9, 27);          // (a hard dark knot: it has to show against a night sky and a noon one)
     this.emit('flak', b.pos);
     const d = b.pos.distanceTo(this.player.pos);
     if (d < b.near) this._hurt(b.hit * (1 - 0.6 * d / b.near) * this.level.hit * this.up.hit, 'flak');
@@ -976,14 +1140,14 @@ export class Combat {
   _sinking(e, dt) {
     e.sink = Math.max(0, e.sink - dt);
     const t = 1 - e.sink / SINK, k = e.k;                    // 0 as it is hit, 1 when it is gone
-    e.down = t * t * 34; e.list = e.side * 0.6 * t; e.trim = e.bank * 0.16 * t;
+    e.down = t * t * 34 * SHIP_SCALE; e.list = e.side * 0.6 * t; e.trim = e.bank * 0.16 * t;
     e.speed *= Math.exp(-dt * 0.5);
     e.pos.x += e.fwd.x * e.speed * dt; e.pos.z += e.fwd.z * e.speed * dt;
     if (t < 0.8 && (e.smokeT -= dt) <= 0) {
       e.smokeT = 0.14;
-      _c.copy(e.pos).addScaledVector(e.fwd, rnd(k.length * 0.38)); _c.y = Math.max(5, 15 - e.down);
-      this._spawn('fire', _c, rnd(5), 7 + rnd(3), rnd(5), 0.6 + Math.random() * 0.4, 7, 20);
-      this._spawn('smoke', _c, rnd(5), 15 + rnd(4), rnd(5), 3.2 + Math.random() * 2, 12, 52);
+      _c.copy(e.pos).addScaledVector(e.fwd, rnd(k.length * 0.38)); _c.y = Math.max(6, 15 * SHIP_SCALE - e.down);
+      this._spawn('fire', _c, rnd(6), 9 + rnd(3), rnd(6), 0.6 + Math.random() * 0.4, 11, 30);
+      this._spawn('smoke', _c, rnd(6), 18 + rnd(4), rnd(6), 3.2 + Math.random() * 2, 17, 74);
     }
   }
 
@@ -1016,7 +1180,7 @@ export class Combat {
       p.age += dt;
       if (p.age >= p.life || p.pos.y < 2) { p.alive = false; if (p.ribbon >= 0) this.ribbons.close(p.ribbon); continue; }
       if (p.kind === 'flare') p.vel.y -= 14 * dt; else if (p.kind === 'wreck') p.vel.y -= 16 * dt; else if (p.kind === 'bit') p.vel.y -= 30 * dt;
-      const drag = p.kind === 'smoke' || p.kind === 'fire' || p.kind === 'puff' ? 1.6 : p.kind === 'flare' ? 0.5 : p.kind === 'bit' ? 0.8 : p.kind === 'wreck' ? 0.12 : 0;
+      const drag = p.kind === 'smoke' || p.kind === 'flak' || p.kind === 'fire' || p.kind === 'puff' ? 1.6 : p.kind === 'flare' ? 0.5 : p.kind === 'bit' ? 0.8 : p.kind === 'wreck' ? 0.12 : 0;
       p.vel.multiplyScalar(Math.exp(-drag * dt));
       p.pos.addScaledVector(p.vel, dt);
       if (p.kind === 'flare' && (p.puff -= dt) <= 0) {
@@ -1037,7 +1201,10 @@ export class Combat {
     this.now = now;
     P.speed = f.speed; P.vel.copy(f.forward).multiplyScalar(f.speed);
     if (this.enabled) this._flow(dt);
-    for (const e of this.enemies) { if (e.alive) this._enemy(e, dt); else if (e.sink > 0) this._sinking(e, dt); }
+    let radars = 0;
+    for (const e of this.enemies) if (e.alive && e.kind === 'radar') radars++;
+    this.radars = radars;
+    for (const e of this.enemies) { if (e.alive) this._enemy(e, dt); else if (e.sink > 0) { if (e.site) this._burning(e, dt); else this._sinking(e, dt); } }
     for (const b of this.flak) if (b.t > 0 && (b.t -= dt) <= 0) this._burst(b);
     this._targeting(dt);
     this._multiLock(dt);
@@ -1049,6 +1216,7 @@ export class Combat {
     this._particles(dt);
 
     this._surface();
+    this._ram();
     P.invuln = Math.max(0, P.invuln - dt);
     if (P.dead) {
       P.respawn -= dt;
@@ -1066,15 +1234,19 @@ export class Combat {
 
   // Lay out this frame's jets, missiles, smoke and glows for drawing.
   prepare(camera) {
-    let n = 0;
-    const tints = this.enemyMesh.instanceColor.array;
+    // a jet close to the camera is drawn in full; further off, from the simple shape (a hundredth of the triangles)
+    let n = 0, far = 0;
+    const tints = this.enemyMesh.instanceColor.array, farTints = this.farMesh.instanceColor.array, eye = camera.position;
     for (const e of this.enemies) {
       if (!e.alive || e.ship) continue;
-      const t = e.k.tint;
-      tints[n * 3] = t[0]; tints[n * 3 + 1] = t[1]; tints[n * 3 + 2] = t[2];
-      this.enemyMesh.setMatrixAt(n++, _m.compose(e.pos, e.quat, _s.setScalar(e.size)));
+      const t = e.k.tint, reach = FAR_JET * e.size;
+      _m.compose(e.pos, e.quat, _s.setScalar(e.size));
+      if (e.pos.distanceToSquared(eye) > reach * reach) { farTints[far * 3] = t[0]; farTints[far * 3 + 1] = t[1]; farTints[far * 3 + 2] = t[2]; this.farMesh.setMatrixAt(far++, _m); }
+      else { tints[n * 3] = t[0]; tints[n * 3 + 1] = t[1]; tints[n * 3 + 2] = t[2]; this.enemyMesh.setMatrixAt(n++, _m); }
     }
     this.enemyMesh.count = n; this.enemyMesh.instanceMatrix.needsUpdate = true; this.enemyMesh.instanceColor.needsUpdate = true;
+    this.farMesh.count = far; this.farMesh.instanceMatrix.needsUpdate = true; this.farMesh.instanceColor.needsUpdate = true;
+    this.drawn = { near: n, far };          // (how many jets were drawn from each shape this frame, for the tests)
     n = 0;
     for (const m of this.missiles) {
       if (!m.alive) continue;
@@ -1082,8 +1254,11 @@ export class Combat {
     }
     this.missileMesh.count = n; this.missileMesh.instanceMatrix.needsUpdate = true;
     this.fleet.begin();
-    for (const e of this.enemies) if (e.ship && (e.alive || e.sink > 0)) this.fleet.add(e);
+    for (const e of this.enemies) if (e.ship && !e.site && (e.alive || e.sink > 0)) this.fleet.add(e);
     this.fleet.finish();
+    this.outposts.begin();
+    for (const e of this.enemies) if (e.site && (e.alive || e.wreck)) this.outposts.add(e);
+    this.outposts.finish();
 
     const S = this.sprites;
     S.material.uniforms.uSunView.value.copy(this.world.shared.uSunDir.value).transformDirection(camera.matrixWorldInverse);
@@ -1108,6 +1283,7 @@ export class Combat {
       if (p.kind === 'flash') { const k = (1 - t) * (1 - t); S.add(p.pos, size, 34 * k, 25 * k, 12 * k, 0, p.seed, 0); }
       else if (p.kind === 'fire') { const k = Math.pow(1 - t, 1.8); S.add(p.pos, size, 10 * k, 2.5 * k, 0.28 * k, 0.75 * Math.min(1, t * 2.2) * (1 - t * t), p.seed, 1, 0.16); }
       else if (p.kind === 'smoke') S.add(p.pos, size, 0, 0, 0, 0.62 * Math.min(1, t * 5) * Math.pow(1 - t, 1.2), p.seed, 1, 0.36);
+      else if (p.kind === 'flak') S.add(p.pos, size, 0, 0, 0, 0.85 * Math.min(1, t * 9) * Math.pow(1 - t, 1.1), p.seed, 1, 0.12);
       else if (p.kind === 'bit') { const k = 1 - t; S.add(p.pos, size, 26 * k, 11 * k, 2.2 * k, 0, p.seed, 0); }
       else if (p.kind === 'puff') S.add(p.pos, size, 0, 0, 0, 0.3 * Math.min(1, t * 8) * Math.pow(1 - t, 1.2), p.seed, 1, 1);
       else if (p.kind === 'flare') { const k = (1 - t * t) * (0.8 + 0.2 * Math.sin(this.now * 40 + p.seed)); S.add(p.pos, Math.max(size, p.pos.distanceTo(cam) * 0.003), 38 * k, 26 * k, 12 * k, 0, p.seed, 0); }

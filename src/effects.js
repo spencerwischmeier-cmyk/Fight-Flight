@@ -201,6 +201,7 @@ export class Tracers {
     this.max = max;
     this.items = Array.from({ length: max }, () => ({ alive: false, pos: new THREE.Vector3(), prev: new THREE.Vector3(), vel: new THREE.Vector3(), life: 0, age: 0, foe: false, dmg: 0 }));
     this.arr = new Float32Array(max * 12);
+    this.col = new Float32Array(max * 12);          // a colour for each corner: the player's rounds are amber, the other side's pale green
     const uv = new Float32Array(max * 8), idx = [];
     for (let i = 0; i < max; i++) {
       uv.set([-1, 0, 1, 0, -1, 1, 1, 1], i * 8);
@@ -209,10 +210,11 @@ export class Tracers {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(this.arr, 3).setUsage(THREE.DynamicDrawUsage));
     g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    g.setAttribute('aCol', new THREE.BufferAttribute(this.col, 3).setUsage(THREE.DynamicDrawUsage));
     g.setIndex(idx);
     const mat = new THREE.ShaderMaterial({
-      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'varying vec2 vUv; void main() { float a = (1.0 - vUv.x * vUv.x) * (1.0 - 0.9 * vUv.y); gl_FragColor = vec4(vec3(15.0, 8.5, 2.4) * a, 1.0); }',
+      vertexShader: 'attribute vec3 aCol; varying vec2 vUv; varying vec3 vCol; void main() { vUv = uv; vCol = aCol; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'varying vec2 vUv; varying vec3 vCol; void main() { float a = (1.0 - vUv.x * vUv.x) * (1.0 - 0.9 * vUv.y); gl_FragColor = vec4(vCol * a, 1.0); }',
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     });
     this.mesh = new THREE.Mesh(g, mat);
@@ -236,17 +238,21 @@ export class Tracers {
   }
   shift(v) { for (const t of this.items) if (t.alive) { t.pos.add(v); t.prev.add(v); } }
   rebuild(cam) {
-    const a = this.arr;
+    const a = this.arr, col = this.col;
     this.items.forEach((t, i) => {
       const o = i * 12;
       if (!t.alive) { a.fill(0, o, o + 12); return; }
       const d = this._d.copy(t.vel).normalize(), c = this._c.subVectors(cam, t.pos);
-      const len = Math.min(34, t.age * t.vel.length());                       // grows out of the muzzle
-      const s = this._s.crossVectors(d, c).normalize().multiplyScalar(Math.max(0.16, c.length() * 0.0011));
+      // a round from a ship or a gun site is fatter, longer and pale green: it has to be seen coming, against a
+      // bright sky as well as a dark one, and never mistaken for the player's own
+      const foe = t.foe, len = Math.min(foe ? 70 : 34, t.age * t.vel.length());                       // grows out of the muzzle
+      const s = this._s.crossVectors(d, c).normalize().multiplyScalar(foe ? Math.max(0.5, c.length() * 0.0026) : Math.max(0.16, c.length() * 0.0011));
+      for (let j = 0; j < 12; j += 3) { col[o + j] = foe ? 7 : 15; col[o + j + 1] = foe ? 19 : 8.5; col[o + j + 2] = foe ? 8 : 2.4; }
       const p = t.pos, qx = p.x - d.x * len, qy = p.y - d.y * len, qz = p.z - d.z * len;
       a[o] = p.x - s.x; a[o + 1] = p.y - s.y; a[o + 2] = p.z - s.z; a[o + 3] = p.x + s.x; a[o + 4] = p.y + s.y; a[o + 5] = p.z + s.z;
       a[o + 6] = qx - s.x; a[o + 7] = qy - s.y; a[o + 8] = qz - s.z; a[o + 9] = qx + s.x; a[o + 10] = qy + s.y; a[o + 11] = qz + s.z;
     });
     this.mesh.geometry.attributes.position.needsUpdate = true;
+    this.mesh.geometry.attributes.aCol.needsUpdate = true;
   }
 }

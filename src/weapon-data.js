@@ -121,21 +121,59 @@ export function waveSize(wave) { let n = 0; for (const g of waveMix(wave)) n += 
 //   flakRange            flak bursts inside this; flakEvery: seconds between them; flakHit: armour a burst right
 //                        beside the jet takes off; flakNear: how close (m) a burst has to be to hurt at all
 //   mslMin, mslRange     it launches missiles when the player is between these; mslEvery: seconds between them
+export const SHIP_SCALE = 1.6;         // the hulls in ships.js are drawn this much bigger than they are modelled: seen from a jet, a true-size ship is a speck
 export const SHIPS = {
   // a warship: guns, flak and missiles. Come in low and fast, or from far out.
   escort: {
     id: 'escort', name: 'Escort', many: 'escorts', tag: 'ESCORT', ship: true, armour: 360, score: 600, speed: 14, turn: 3 * DEG, size: 1.5,
-    length: 132, beam: 15, deck: 9, gunRange: 2400, gunEvery: 0.11, gunHit: 3, gunSpeed: 880, gunSpread: 0.03,
+    length: 132 * SHIP_SCALE, beam: 15 * SHIP_SCALE, deck: 9 * SHIP_SCALE, gunRange: 2400, gunEvery: 0.11, gunHit: 3, gunSpeed: 880, gunSpread: 0.03,
     flakRange: 3800, flakEvery: 1.1, flakHit: 8, flakNear: 55, mslMin: 2200, mslRange: 6500, mslEvery: 15, spoof: 0, flareAt: 0, evade: false,
   },
   // a freighter: slow, unarmed, and worth sinking
   cargo: {
     id: 'cargo', name: 'Cargo ship', many: 'cargo ships', tag: 'CARGO', ship: true, armour: 240, score: 300, speed: 8, turn: 2 * DEG, size: 1.5,
-    length: 170, beam: 22, deck: 8, gunRange: 0, gunEvery: 0, gunHit: 0, gunSpeed: 0, gunSpread: 0,
+    length: 170 * SHIP_SCALE, beam: 22 * SHIP_SCALE, deck: 8 * SHIP_SCALE, gunRange: 0, gunEvery: 0, gunHit: 0, gunSpeed: 0, gunSpread: 0,
     flakRange: 0, flakEvery: 0, flakHit: 0, flakNear: 0, mslMin: 0, mslRange: 0, mslEvery: 0, spoof: 0, flareAt: 0, evade: false,
   },
 };
 export const SINK = 16;                // seconds a ship takes to go down
+export const SHIP_TOP = 62;            // a jet lower than this over a ship's hull has flown into it (m above the sea)
+
+// Ground targets: things on the islands to attack. They sit in combat.enemies too, after the ships, with e.site true
+// (and e.ship true as well: both are things on the surface, not jets). The numbers read like a ship's.
+//   radius      how close (m) a gun round or a rocket has to pass to hit it; aim: how far above the ground it is aimed at
+//   burn        seconds it burns after it is destroyed; blast: how big the explosion is
+//   chain, chainHit   fuel tanks take what stands within `chain` metres with them (armour off each)
+export const SITES = {
+  // a gun site: tracer in close and flak further out, like the escort's guns
+  gun: {
+    id: 'gun', name: 'Gun site', many: 'gun sites', tag: 'GUNS', site: true, ship: true, armour: 120, score: 200, size: 1.2, radius: 20, aim: 6, burn: 12, blast: 1.2,
+    gunRange: 2200, gunEvery: 0.12, gunHit: 3, gunSpeed: 880, gunSpread: 0.032, flakRange: 3600, flakEvery: 1.4, flakHit: 8, flakNear: 55,
+    mslMin: 0, mslRange: 0, mslEvery: 0, spoof: 0, flareAt: 0, evade: false,
+  },
+  // a missile site: it launches at a jet that stands off, when it can see it. Come in low behind the hills.
+  missile: {
+    id: 'missile', name: 'Missile site', many: 'missile sites', tag: 'MISSILES', site: true, ship: true, armour: 120, score: 250, size: 1.2, radius: 20, aim: 6, burn: 12, blast: 1.4,
+    gunRange: 0, gunEvery: 0, gunHit: 0, gunSpeed: 0, gunSpread: 0, flakRange: 0, flakEvery: 0, flakHit: 0, flakNear: 0,
+    mslMin: 1500, mslRange: 6000, mslEvery: 13, spoof: 0, flareAt: 0, evade: false,
+  },
+  // a radar: unarmed. While one stands, the missile sites fire half as often again (see RADAR_HELP)
+  radar: {
+    id: 'radar', name: 'Radar', many: 'radars', tag: 'RADAR', site: true, ship: true, armour: 90, score: 150, size: 1.2, radius: 20, aim: 9, burn: 9, blast: 1.1,
+    gunRange: 0, gunEvery: 0, gunHit: 0, gunSpeed: 0, gunSpread: 0, flakRange: 0, flakEvery: 0, flakHit: 0, flakNear: 0,
+    mslMin: 0, mslRange: 0, mslEvery: 0, spoof: 0, flareAt: 0, evade: false,
+  },
+  // fuel tanks: unarmed, thin-skinned, and they go up well
+  fuel: {
+    id: 'fuel', name: 'Fuel tanks', many: 'fuel tanks', tag: 'FUEL', site: true, ship: true, armour: 80, score: 150, size: 1.2, radius: 24, aim: 7, burn: 26, blast: 2.6,
+    chain: 130, chainHit: 80,
+    gunRange: 0, gunEvery: 0, gunHit: 0, gunSpeed: 0, gunSpread: 0, flakRange: 0, flakEvery: 0, flakHit: 0, flakNear: 0,
+    mslMin: 0, mslRange: 0, mslEvery: 0, spoof: 0, flareAt: 0, evade: false,
+  },
+};
+export const MAX_SITES = 12;
+export const RADAR_HELP = 0.65;        // with a radar standing, a missile site waits this share of its usual time between shots
+export const SPLASH = 42;              // a missile or rocket that goes off on the land this close (m) to a site still hurts it
 
 // A heavy's tail gun: it fires at a jet close behind it. The numbers read like a ship's guns.
 export const TAIL = { gunRange: 950, gunEvery: 0.13, gunHit: 4, gunSpeed: 820, gunSpread: 0.028, behind: -0.25 };
@@ -164,6 +202,33 @@ export function upgradeEffects(u) {
   return { armour: a, missiles: m, flares: f, hit: 1 - 0.1 * a, ammo: 60 + 10 * m, extra: m, reload: RELOAD[m], flareCount: 3 + f };
 }
 
+// What a level of each fighting upgrade does, in plain words, for the hangar's screen: upgradeInfo('armour', 2).
+// (level 0 is the jet as it comes; anything that is not a fighting upgrade gives '')
+export function upgradeInfo(line, level) {
+  const n = Math.min(UPGRADE_MAX, Math.max(0, Math.round(+level || 0)));
+  if (line === 'armour') return n ? `Every hit does ${n * 10}% less damage` : 'Standard armour';
+  if (line === 'missiles') return n ? `${60 + 10 * n} missiles, ${n} more ${n === 1 ? 'press' : 'presses'} of each special weapon, reloads ${Math.round((1 - RELOAD[n]) * 100)}% quicker` : '60 missiles, standard reloads';
+  if (line === 'flares') return `${3 + n} flares`;
+  return '';
+}
+
+// Radio and cockpit lines the arsenal asks for: key, who says it ('awacs' is Sundial, 'jet' the cockpit voice,
+// 'enemy' an enemy pilot) and the exact words. Recordings are made from these words; until one exists the
+// Sundial and enemy lines show as words alone, and the cockpit ones stay silent (a notice says the same).
+export const LINES = {
+  mConvoy: ['awacs', 'Convoy on the water, Ember One. One escort, two freighters.'],
+  mSunk: ['awacs', 'She is going down. Good shooting.'],
+  mFlak: ['awacs', 'That escort has your range. Keep turning.'],
+  mSites: ['awacs', 'Guns and missile sites on the islands, Ember One. Stay low on the way in.'],
+  mSiteDown: ['awacs', 'Target destroyed. Nice work.'],
+  bLockLost: ['jet', 'Lock lost.'],
+  bFire: ['jet', 'Taking fire.'],
+  eAceBreak: ['enemy', 'Not that easy.'],
+};
+
 // A convoy for free flight: what it is made of, in the order they sail (the escort leads).
 export const CONVOY = ['escort', 'cargo', 'cargo'];
+// Where each sails: metres astern of the first cargo ship (the guide) and metres out on the side the jet is on.
+// The cargo ships are in line; the escort holds its place abeam of the gap between them.
+export const STATIONS = { escort: [300, 420], cargo: [0, 0], cargo2: [600, 0] };
 export const CONVOY_EVERY = 3;         // waves between convoys (the first comes with wave 2)

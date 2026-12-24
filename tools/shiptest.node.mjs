@@ -128,11 +128,13 @@ function fight(level = 'normal') {
   F.step(3);
   check('rockets hit a ship', g.hp < 240, `hp ${g.hp} after one burst`);
   // gun rounds fired down at the deck from astern and above, and one that passes well over the masts
-  const hp = g.hp, from = g.pos.clone().addScaledVector(g.fwd, -300).setY(120), aim = g.pos.clone().addScaledVector(g.fwd, 40).sub(from).normalize();
+  // (a full burst of rockets sinks a cargo ship now that the hull is drawn, and hit, at 1.6 times the size: a fresh ship for the gun)
+  const g2 = F.ship('cargo', 500, 1500, 0);
+  const hp = g2.hp, from = g2.pos.clone().addScaledVector(g2.fwd, -300).setY(120), aim = g2.pos.clone().addScaledVector(g2.fwd, 40).sub(from).normalize();
   for (let i = 0; i < 3; i++) { c.tracers.fire(from, aim.clone().multiplyScalar(GUN.speed)); F.step(0.1); }
-  c.tracers.fire(from.clone().setY(140), g.fwd.clone().multiplyScalar(GUN.speed));
+  c.tracers.fire(from.clone().setY(160), g2.fwd.clone().multiplyScalar(GUN.speed));
   F.step(1);
-  check('gun rounds hit a ship anywhere along its hull, and miss over it', g.hp === hp - 3 * GUN.damage, `hp ${hp} -> ${g.hp}`);
+  check('gun rounds hit a ship anywhere along its hull, and miss over it', g2.hp === hp - 3 * GUN.damage, `hp ${hp} -> ${g2.hp}`);
   check('a cargo ship does not shoot', F.count('foeGun') === 0 && F.count('flak') === 0 && !F.news.some(n => n[0] === 'launch' && n[1] === 'theirs'));
 }
 {

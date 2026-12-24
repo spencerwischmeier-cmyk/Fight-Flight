@@ -343,3 +343,30 @@ export function buildMissileGeometry() {
   for (const part of parts) { const uv = part.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5, 0.5); }
   return merge(parts);
 }
+
+// An enemy jet a long way off is drawn from this instead of the full airframe: the same outline and the same
+// paint, about a hundredth of the triangles (a five-sided body, flat wings, tailplanes and fins; no canopy, no
+// jet pipes). Past a few hundred metres the two cannot be told apart.
+export function buildFarEnemyGeometry() {
+  const top = [], bot = [];
+  for (const z of [NOSE_Z, -8.2, -5.6, -2.6, 1, 4.5, TAIL_Z]) {
+    const w = fus(z).w, a = [], b = [];
+    for (const u of [-1, -0.55, 0, 0.55, 1]) { const x = u * w; a.push([x, topY(z, x), z]); b.push([x, bottomY(z, x), z]); }
+    top.push(a); bot.push(b);
+  }
+  const g = [surface(top, (x, y, z) => uvTop(x, z), [0, 1, 0]), surface(bot, (x, y, z) => uvBottom(x, z), [0, -1, 0])];
+  // a flat panel through stations of [x, y, z at the leading edge, z at the trailing edge], seen from both sides
+  const flat = (st, nrm, uvUp, uvDown) => {
+    const rows = st.map(s => [[s[0], s[1], s[2]], [s[0], s[1], s[3]]]);
+    g.push(surface(rows, uvUp, nrm), surface(rows.map(r => r.map(p => [p[0] - nrm[0] * 0.03, p[1] - nrm[1] * 0.03, p[2]])), uvDown, [-nrm[0], -nrm[1], -nrm[2]]));
+  };
+  const up = (x, y, z) => uvTop(x, z), down = (x, y, z) => uvBottom(x, z);
+  for (const s of [1, -1]) {
+    flat([[s * 1.6, 0.06, -2.18, 6.2], [s * 3.9, 0, 0.04, 6.9], [s * 6.6, -0.1, 2.65, 4.4]], [0, 1, 0], up, down);          // wing
+    flat([[s * 1.95, 0.02, 6.95, 10.0], [s * 4.55, 0.02, 9.25, 10.2]], [0, 1, 0], up, down);                                // tailplane
+    const sx = Math.sin(TAIL_CANT) * s, sy = Math.cos(TAIL_CANT), span = (x, y) => (x - s * TAIL_ROOT[0]) * sx + (y - TAIL_ROOT[1]) * sy;
+    flat([[s * TAIL_ROOT[0], TAIL_ROOT[1], 3.9, 8.0], [s * TAIL_ROOT[0] + sx * 2.75, TAIL_ROOT[1] + sy * 2.75, 6.7, 8.7]], [Math.cos(TAIL_CANT) * s, -Math.sin(TAIL_CANT), 0],
+      (x, y, z) => uvTail(z, span(x, y), s > 0, false), (x, y, z) => uvTail(z, span(x, y), s < 0, true));                   // fin
+  }
+  return merge(g);
+}
