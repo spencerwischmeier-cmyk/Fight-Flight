@@ -79,7 +79,7 @@ for (const kind of ['short', 'long']) {
   const s = buildStore(kind), m = buildMissileShape(kind); m.computeBoundingBox();
   check(`${kind}: the size of the missile that flies`, near(s.length, missileAnchors(kind).length) && near(s.length, m.boundingBox.max.z - m.boundingBox.min.z, 0.01) && s.triangles === m.index.count / 3 + 12);
 }
-check('an unknown kind gives the short missile', buildStore('nonsense').kind === 'short');
+check('an unknown kind gives the short missile', buildStore('nonsense') === buildStore('short'));
 
 console.log(`stores: ${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);

@@ -82,8 +82,8 @@ function join(list) {
 const _made = {};
 // One store, built once and kept: the same object comes back each time (do not change it: clone it).
 export function buildStore(kind = 'short') {
-  if (_made[kind]) return _made[kind];
-  const k = STORE_KINDS.includes(kind) ? kind : 'short', S = SHOES[k];
+  const k = STORE_KINDS.includes(kind) ? kind : 'short', S = SHOES[k];          // (anything unknown is the short missile)
+  if (_made[k]) return _made[k];
   let body, length, radius;
   if (k === 'pod') { length = POD.len; radius = POD.r; body = finish(pod(-(S.h + POD.r))); }
   else {
@@ -91,5 +91,5 @@ export function buildStore(kind = 'short') {
     body = buildRailMissileShape(k); body.translate(0, -(S.h + radius), 0);
   }
   const geo = join([body, finish([shoe(S, radius * 0.3)])]);
-  return (_made[kind] = { kind: k, geo, length, radius, drop: S.h + radius, triangles: geo.index.count / 3 });
+  return (_made[k] = { kind: k, geo, length, radius, drop: S.h + radius, triangles: geo.index.count / 3 });
 }
