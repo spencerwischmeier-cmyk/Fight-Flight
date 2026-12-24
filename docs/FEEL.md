@@ -114,6 +114,8 @@ would read 20. The scale makes a full pull read what it reads in a real cockpit.
 - `burnerLight` thumps under the old `burner` as the afterburner lights; `sonicBoom` at `flight.sonic > 0` (main.js
   jolts the camera and the controller on the same frame); `creak` as G goes past 5.2 and again every three or four
   seconds while it is held past 7; `breath` every 2.3 s while `strain` is above 0.22.
+- Two effects are asked for and not recorded yet; each plays by itself once it is in `src/sounds.js`: `brakeOut`
+  (the air brake opening above 150 m/s) and `rattle` (every 1.4 s while `flight.low` is above 0.6).
 
 ## What the hands feel (`src/haptics.js`, `game.haptics`)
 

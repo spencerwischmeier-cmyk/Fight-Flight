@@ -45,7 +45,7 @@ export class Sound {
     this.sixT = 0; this.cloudT = 0; this.prevBoost = 0; this.wasHighG = false; this.boomAt = -1; this.engineAt = 0;
     // the engine's voice (setEngine gives each aircraft its own; these are the first jet's)
     this.voice = { engines: 2, pitch: 1, body: 1, rough: 1, beat: 1.497, whine: 1 };
-    this.gPrev = 1; this.breathAt = 0;
+    this.gPrev = 1; this.breathAt = 0; this.prevBrake = 0;
     this.trace = null;                 // tests set this to an array to see what was played
     document.addEventListener('visibilitychange', () => this._visible());
   }
@@ -633,6 +633,12 @@ export class Sound {
     }
     this.gPrev = G;
     if (!dead && (f.strain ?? 0) > 0.22 && this.clock >= this.breathAt) { this.breathAt = this.clock + 2.3; this.play('breath', { gain: clamp(0.5 + f.strain * 0.6, 0.5, 1.1) }); }
+    // (two effects asked for and not recorded yet: each plays by itself once it is in src/sounds.js. `brakeOut`,
+    // the air brake opening into the airflow; `rattle`, the cockpit's fittings rattling low over the sea at speed)
+    const brake = f.brake ?? 0;
+    if (SFX.brakeOut && brake > 0.5 && this.prevBrake <= 0.5 && f.speed > 150 && !dead) this.play('brakeOut', { gain: clamp(f.speed / 400, 0.4, 1) });
+    this.prevBrake = brake;
+    if (SFX.rattle && !dead && (f.low ?? 0) > 0.6 && (this.cool.rattle ?? 0) <= this.clock) { this.cool.rattle = this.clock + 1.4; this.play('rattle', { gain: 0.5 + 0.5 * f.low }); }
 
     // the gun: a burst that repeats for as long as rounds are going out
     const firing = !dead && cb.gunT != null && cb.now - cb.gunT < 0.09;
