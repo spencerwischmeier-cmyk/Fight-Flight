@@ -1929,3 +1929,9 @@ export class Combat {
     this.tracers.rebuild(camera.position);
   }
 }
+
+// For the model viewer: one friendly aircraft as the fight draws it, in the friendly paint.
+//   node /home/claude/run/tools/modelshot.mjs <worktree> src/combat.js:buildFriendPreview shots/x.png '{"args":["vg31"]}'
+export function buildFriendPreview(id = FIRST_JET) {
+  return new THREE.Mesh(friendShape(buildAircraft(id, { far: true })), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.25 }));
+}
