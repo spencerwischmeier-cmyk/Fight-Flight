@@ -528,7 +528,8 @@ export class Sound {
         if (c === true && a < 100) {
           // a round or a flak burst that only took a little off, and there may be ten a second: a rattle on the
           // airframe, not a missile's bang each time, and Sundial does not call every one
-          if ((this.cool.graze ?? 0) <= this.clock) { this.cool.graze = this.clock + 0.12; this.play('hits', { gain: 0.8 }); }
+          // (an effect of its own, 'graze', is asked for; until it is recorded the gun's hits stand in)
+          if ((this.cool.graze ?? 0) <= this.clock) { this.cool.graze = this.clock + 0.12; this.play(SFX.graze ? 'graze' : 'hits', { gain: 0.8 }); }
           this.say('hit', { pri: 4, every: 9, wait: 0.3, ttl: 2 });
           if (a >= 66) this.say('bDamage', { pri: 5, every: 10, wait: 0.9, ttl: 3 });
           break;
@@ -552,7 +553,10 @@ export class Sound {
         else if (a >= 3) this.say('eTaunt', { pri: 1, every: 40, chance: 0.2, wait: 4, ttl: 6 });
         break;
       case 'clear': this.say('clear', { pri: 5, every: 5, wait: 1.6, ttl: 5 }); break;
-      case 'lockBroken': this.beep(980, 0.14, 0.09, 'triangle', 0, 0.55); break;      // the lock tone falling away: the target shook it off
+      case 'lockBroken':                // the lock tone falling away: the target shook it off
+        this.beep(980, 0.14, 0.09, 'triangle', 0, 0.55);
+        this.say('bLockLost', { pri: 3, every: 10, ttl: 1.5 });      // (the cockpit voice, once that line is recorded: until then it is refused quietly)
+        break;
       case 'wave':                      // a: wave number
         this.say(a === 1 ? 'start' : 'wave', { pri: 6, every: 3, ttl: 6 });
         this.say('eEngage', { pri: 2, every: 20, chance: 0.8, wait: 5, ttl: 7 });
