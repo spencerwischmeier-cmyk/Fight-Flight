@@ -23,6 +23,11 @@ export const PAY = {
   firstFlight: 200,                             // the first sortie in each aircraft (a test flight counts): a minute's flying, 1,800 for all nine
 };
 
+// What is paid once in a pilot's life, however long is flown: a first sortie in every aircraft, every medal that
+// pays (the campaign's), and the first win of every mission (`missions`: how many there are). The price sums in
+// docs/HANGAR.md and the check on how long the shop takes (tools/progresstest.node.mjs) take it off.
+export const oncePay = (missions = 0) => AIRFRAMES.length * PAY.firstFlight + MEDALS.reduce((n, m) => n + (m.pay ?? 0), 0) + Math.max(0, missions) * PAY.firstWin;
+
 const STATS = ['missileKills', 'gunKills', 'sorties', 'time', 'shotDown', 'hits', 'waves', 'cleanWaves', 'bestStreak',
   'missionsFlown', 'missionsCleared', 'bought', 'earned', 'spent'];      // (bought: paint schemes; spent: credits on anything)
 
