@@ -136,7 +136,8 @@ export function build({ far = false } = {}) {
       out[name] = p.geo; hinges[name] = p.hinge; drives[name] = { thrust: 9 * DEG, max: 10 * DEG, material: 'nozzles' }; materials[name] = 'nozzles';
     });
   }
-  const can = K.canopy({ point: CAN.point, at: CAN.at, z0: CAN.z0, z1: CAN.z1, glassEnd: GLASS_END, bowZ: BOW_Z, rows: far ? 5 : 20, cols: far ? 5 : 17, uvSkin: uvTop, far });
+  const can = K.canopy({ point: CAN.point, at: CAN.at, z0: CAN.z0, z1: CAN.z1, glassEnd: GLASS_END, bowZ: BOW_Z, rows: far ? 5 : 20, cols: far ? 5 : 17, uvSkin: uvTop, far, topY });
+  if (can.floor) dark.push(can.floor);                                   // (the dark floor under the whole of the glass)
   const c = K.crew({ head: HEAD });
   if (can.fairing) skin.push(can.fairing);
   if (!far) dark.push(c.visor, K.pitot([0, 0, NOSE_Z], 0.6), K.blade(0, topY(0.9, 0), 0.9, 1), K.blade(0, bottomY(-3.2, 0), -3.2, -1));

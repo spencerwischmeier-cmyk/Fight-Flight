@@ -37,3 +37,16 @@ export function goingUp(id, opts = {}) {
   });
   return all;
 }
+
+// Several aircraft in a row, wing tip to wing tip with their noses in line, for looking down through every canopy
+// at once in the viewer (views from above, a wide picture).
+export function row(...ids) {
+  const all = new THREE.Group();
+  let x = 0;
+  for (const id of ids) {
+    const a = assembleAircraft(id, { input: { gear: 0 } }), m = a.userData.model;
+    a.position.set(x + m.size.span / 2, 0, -m.size.box.min.z); all.add(a);
+    x += m.size.span + 0.5;
+  }
+  return all;
+}

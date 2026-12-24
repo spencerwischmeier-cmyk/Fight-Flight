@@ -284,14 +284,17 @@ export function nozzle({ x, y, start, exit, r0, r1, pipeEnd, petals = 14, n = 28
 // The canopy. `point(z, a)` is a point on the bubble (a from 0 at the left sill, over the top, to PI at the right)
 // and `at(z).base` the height of its sill. Glass runs from z0 to glassEnd, a painted fairing from there to z1, and
 // the frame is a bow at bowZ, a hoop where the glass ends and a rail along each sill.
-export function canopy({ point, at, z0, z1, glassEnd, bowZ, rows = 22, cols = 19, uvSkin, far = false }) {
+// `topY(z, x)` (the body's top; may be left out) adds `floor`: a dark sheet a finger above the skin under the whole
+// of the glass, for the aircraft's `dark` piece. The glass is wider and longer than the cockpit opening painted on
+// the skin, and it can be seen through: without the floor the pale paint between the two shines up through it.
+export function canopy({ point, at, z0, z1, glassEnd, bowZ, rows = 22, cols = 19, uvSkin, far = false, topY = null }) {
   const bubble = (za, zb, R, uvFn) => {
     const grid = [];
     for (let r = 0; r <= R; r++) { const z = lerp(za, zb, r / R), row = []; for (let c = 0; c < cols; c++) row.push(point(z, Math.PI * c / (cols - 1))); grid.push(row); }
     return surface(grid, uvFn, [0, 1, 0]);
   };
   const glassUV = (x, y, z, v, u) => [u, (z - z0) / (z1 - z0)];
-  if (far) return { glass: bubble(z0, z1, rows, glassUV), fairing: null, frame: null };
+  if (far) return { glass: bubble(z0, z1, rows, glassUV), fairing: null, frame: null, floor: null };
   const LIFT = 0.012, C = 18;
   const out = (z, a) => { const p = point(z, a), dx = p[0], dy = p[1] - (at(z).base - 0.15), l = Math.hypot(dx, dy) || 1; return [p[0] + dx / l * LIFT, p[1] + dy / l * LIFT, z]; };
   const hoop = (za, zb) => surface([za, (za + zb) / 2, zb].map(z => { const row = []; for (let c = 0; c <= C; c++) row.push(out(z, Math.PI * c / C)); return row; }), DARK_UV, [0, 1, 0]);
@@ -301,7 +304,28 @@ export function canopy({ point, at, z0, z1, glassEnd, bowZ, rows = 22, cols = 19
     for (let r = 0; r <= 20; r++) { const z = lerp(z0 + 0.22, glassEnd, r / 20); rail.push([out(z, a0), out(z, (a0 + a1) / 2), out(z, a1)]); }
     frame.push(surface(rail, DARK_UV, [side ? 1 : -1, 0.4, 0]));
   }
-  return { glass: bubble(z0, glassEnd, rows, glassUV), fairing: bubble(glassEnd, z1, 8, (x, y, z) => uvSkin(x, z)), frame: merge(frame) };
+  let floor = null;
+  if (topY) {
+    // Its rows are rows of the glass itself (every second one, and the last), and each reaches out to where that
+    // row of the glass, as it is drawn (flat strips from sill to sill), stands 2 cm clear above it: so the floor
+    // stays under the glass that is drawn, not only under the true bubble.
+    const UP = 0.02, level = p => topY(p[2], p[0]) + UP + 0.02;
+    const reach = z => {
+      let prev = point(z, 0);
+      for (let c = 1; c <= cols >> 1; c++) {
+        const p = point(z, Math.PI * c / (cols - 1)), g0 = prev[1] - level(prev), g1 = p[1] - level(p);
+        if (g1 > 0) return Math.max(0.01, Math.abs(lerp(prev[0], p[0], g0 >= 0 ? 0 : -g0 / (g1 - g0))));
+        prev = p;
+      }
+      return 0.01;
+    };
+    const at = [], grid = [];
+    for (let r = 1; r < rows; r += 2) at.push(r);
+    at.push(rows);
+    for (const r of at) { const z = lerp(z0, glassEnd, r / rows), w = reach(z), row = []; for (let c = 0; c <= 6; c++) { const x = lerp(-w, w, c / 6); row.push([x, topY(z, x) + UP, z]); } grid.push(row); }
+    floor = surface(grid, DARK_UV, [0, 1, 0]);
+  }
+  return { glass: bubble(z0, glassEnd, rows, glassUV), fairing: bubble(glassEnd, z1, 8, (x, y, z) => uvSkin(x, z)), frame: merge(frame), floor };
 }
 
 // The pilot (a helmet and shoulders), the dark visor, and a seat behind: enough to see someone is in there.
