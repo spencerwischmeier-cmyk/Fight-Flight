@@ -26,8 +26,12 @@ const KEYS = [
 const NOSE_Z = -7.05, TAIL_Z = 7.2, PIPE_Y = 0.03;
 // a spine from behind the canopy to the foot of the fin
 const BODY = K.makeBody(KEYS, (z, x, xh) => 0.21 * F.ramp(-3.7, -2.3, z) * (1 - F.ramp(3.4, 5.2, z)) * F.gauss(x / 0.3) * (1 - Math.pow(xh, 5)), [2, 0.5]);
-const CAN = F.bubble({ z0: -5.55, z1: -2.2, w: 0.43, h: 0.5, topY: BODY.topY });
-const GLASS_END = -3.1, BOW_Z = -4.72, EYE = [0, 1.07, -4.25], HEAD = [0, 1.09, -3.95];
+// (the windscreen is long and starts well ahead of the instrument panel: from the seat nothing of the body's own
+// skin may stand between the eye and the panel, and the opening cut under the glass has to reach past it)
+// The pilot sits high and the hood is as wide as the first jet's: the cockpit seen from the seat is that jet's,
+// carried to this eye, and its tub has to fit inside this opening with the sills below its rim.
+const CAN = F.bubble({ z0: -5.95, z1: -2.2, w: 0.5, h: 0.57, topY: BODY.topY, peak: 0.58 });
+const GLASS_END = -3.1, BOW_Z = -4.78, WELL_Z = [-5.42, -3.3], EYE = [0, 1.14, -4.25], HEAD = [0, 1.16, -3.95];
 
 const wingY = x => lerp(0.44, 0.22, (x - 0.5) / 4.8), TIP_X = 5.3;
 const wingAt = sign => F.sections(sign, [[0.5, -2.75, 0.9, wingY(0.5), 0.1], [TIP_X, 1.0, 2.55, wingY(TIP_X), 0.085]]);
@@ -122,7 +126,7 @@ export function build({ far = false } = {}) {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [[0.3, -2.9], ...WING, [0.3, 0.83]],
     STAB: [[0.6, 5.45], [2.5, 7.0], [2.5, 7.9], [0.6, 7.03]], stabHinge: [[0.6, 6.4], [2.5, 7.5]],
     TAIL, tailFull: [[3.3, -0.3], ...TAIL, [7.3, -0.3]], finMark: { x: 6.4, y: 1.6, sx: 5.5, sy: 0.5, rx: 7.1, ry: 2.5 },          // (the number 0.8 m wide and the roundel 0.4 m: both between the leading edge and the rudder's hinge)
-    soot: [[0, 6.9]], mark: { x: 3.9, z: 0.8, tx: 3.9, tz: 0.85 }, well: F.wellOf(CAN, -4.95, -3.3),
+    soot: [[0, 6.9]], mark: { x: 3.9, z: 0.8, tx: 3.9, tz: 0.85 }, well: F.wellOf(CAN, WELL_Z[0], WELL_Z[1], 10, 0.03),
     more: [
       { pts: [[1.15, 0.4], [3.05, 1.05]], mirror: true }, { pts: [[3.3, 1.2], [5.1, 1.97]], mirror: true },                  // flap and aileron hinges
       { pts: [[5.24, 0.1], [5.24, 3.3], [5.64, 3.3], [5.64, 0.1]], closed: true, mirror: true },                             // the tip tanks

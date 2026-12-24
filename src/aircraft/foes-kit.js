@@ -141,9 +141,10 @@ export function bubble({ z0, z1, w, h, topY, peak = 0.62, sill = 0.05 }) {
   return { at, point, z0, z1 };
 }
 // The cockpit opening under the glass, as the painter wants it: [x, z] points round the outline.
-export function wellOf(bub, z0, z1, n = 8) {
+// (`sill` is how much skin is left between the opening and the edge of the glass)
+export function wellOf(bub, z0, z1, n = 8, sill = 0.055) {
   const right = [], left = [];
-  for (let i = 0; i <= n; i++) { const z = lerp(z0, z1, i / n), w = Math.max(0.06, bub.at(z).w - 0.055); right.push([w, z]); left.unshift([-w, z]); }
+  for (let i = 0; i <= n; i++) { const z = lerp(z0, z1, i / n), w = Math.max(0.06, bub.at(z).w - sill); right.push([w, z]); left.unshift([-w, z]); }
   return [...right, ...left];
 }
 
