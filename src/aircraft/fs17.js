@@ -6,7 +6,6 @@
 // the back tilt whole for pitch; ONE tall fin with a rudder, and two small fins splayed underneath; two engines
 // side by side fed by one wide raked intake under the nose; flaperons on the outer wing roll it; the air brake is
 // a door on the back ahead of the fin.
-import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
 import * as F from './foes-kit.js';
 
@@ -61,7 +60,8 @@ export function build({ far = false } = {}) {
     const at = wingAt(s);
     const w = F.wingPanel({ sign: s, at, far, spans: [1.2, 1.75, 2.7, 2.85, 3.9, 5.0, 6.25, 6.4, 6.62], cut: FLAPERON });
     skin.push(...w.fixed);
-    if (w.moving) { dark.push(...w.dark); F.mover(out, 'flaperon' + side, w.moving, w.hinge.origin, w.hinge.axis, { roll: -s * 19 * DEG, flap: 18 * DEG, max: 28 * DEG }); }
+    // (the flaperons also droop a little when the stick comes back, as manoeuvre flaps)
+    if (w.moving) { dark.push(...w.dark); F.mover(out, 'flaperon' + side, w.moving, w.hinge.origin, w.hinge.axis, { roll: -s * 19 * DEG, pitch: 5 * DEG, flap: 18 * DEG, max: 28 * DEG }); }
     // the tailplane tilts whole: trailing edge up to pitch up (a negative turn about +X), and a little with roll
     const pivot = [s * STAB_PIVOT[0], STAB_PIVOT[1], STAB_PIVOT[2]];
     F.mover(out, 'stab' + side, F.allMoving({ at: stabAt(s), spans: far ? [1.3, 3.7, 3.82] : [1.3, 2.0, 2.9, 3.7, 3.82], pivot, far }), pivot, [1, 0, 0], { pitch: -15 * DEG, roll: -s * 6 * DEG, max: 22 * DEG });

@@ -5,7 +5,6 @@
 // it all the way to the fin; a wing swept 38 degrees carried HIGH on the shoulders, drooping a little, with a slim
 // tank on each tip; a tailplane LOW on the body that tilts whole; one swept fin with a full-height rudder and two
 // small fins splayed under the tail; an air-brake door on each flank; gun ports low on each side of the nose.
-import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
 import * as F from './foes-kit.js';
 
