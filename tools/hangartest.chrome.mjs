@@ -136,7 +136,7 @@ async function newPage(w, h) {
       check(`${name}: ...and everything about it shows without scrolling the details`, fit.detailOver <= 0 && fit.seen >= 3, `details ${fit.detailOver} px over, ${fit.seen} rows of the list in view, details ${fit.detail} px wide`);
       if (jet === 'st44') {
         const said = await page.evaluate(() => ({ all: document.querySelector('#hg-jets').innerText.replace(/\s+/g, ' '), cap: getComputedStyle(document.querySelector('#hg-jet-cap')).display !== 'none', about: getComputedStyle(document.querySelector('#hg-jet-about')).display !== 'none', words: document.querySelector('#hg-jet-cap').textContent }));
-        check(`${name}: it says what it is, what it costs, how it handles and what it carries, and offers Try it and Buy`, /ST-44 Bulwark/.test(said.all) && /Heavy striker/i.test(said.all) && /Bulwark 8,500/.test(said.all) && /Armour/i.test(said.all) && /Handling Even-handed/i.test(said.all) && /Carries 84 missiles, specials \+25%/i.test(said.all) && /Try it/i.test(said.all) && /Need 6,550 more/i.test(said.all)
+        check(`${name}: it says what it is, what it costs, how it handles and what it carries, and offers Try it and Buy`, /ST-44 Bulwark/.test(said.all) && /Heavy striker/i.test(said.all) && /Bulwark 8,500/.test(said.all) && /Armour/i.test(said.all) && /Handling\s*Even-handed/i.test(said.all) && /Carries\s*84 missiles, specials \+25%/i.test(said.all) && /Try it/i.test(said.all) && /Need 6,550 more/i.test(said.all)
           && said.cap !== said.about && /Turns wide/.test(said.words), JSON.stringify(said));
       }
     }

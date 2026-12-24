@@ -96,6 +96,23 @@ async function newPage(w, h) {
     ok = await pad(async () => (await window.__walk('[data-wp="sunlance"]')) && (await window.__press(0), true));
     const reach = await pad(async () => { const out = []; for (const sel of ['[data-hg-tab="upgrades"]', '[data-hg-tab="record"]', '#hg-back', '[data-hg-tab="paint"]']) out.push(await window.__walk(sel)); await window.__press(0); out.push(await window.__walk('[data-paint="display"]'), await window.__walk('#hg-back')); return out.join(); });
     check('pad: every tab, the swatches and Back can be reached with the D-pad', ok && reach === 'true,true,true,true,true,true', reach);
+    // the list of aircraft with the D-pad: down the list puts each on show, Cross flies one that is owned
+    {
+      const at = () => pad(() => { const g = window.__game; return { shown: g.jet.airframe ?? g.jet.airframeId, flown: g.progress.selected.jet, focus: document.activeElement?.dataset?.jet ?? document.activeElement?.id, top: g.flight.tune.top }; });
+      const inView = sel => pad(sel => { const r = document.querySelector(sel).getBoundingClientRect(), l = document.getElementById('hg-jet-tiles').getBoundingClientRect(); return r.top >= l.top - 1 && r.bottom <= l.bottom + 1; }, sel);
+      ok = await pad(async () => (await window.__walk('[data-hg-tab="jets"]')) && (await window.__press(0), true));
+      let w = await pad(() => window.__walk('[data-jet="dl9"]')), a = await at();
+      check('pad: the D-pad walks down the list of aircraft, and the one it stops on is put on show', ok && w && a.shown === 'dl9' && a.flown === 'sf26' && a.focus === 'dl9' && await inView('[data-jet="dl9"]'), JSON.stringify(a));
+      if (w) await pad(() => window.__press(0)); a = await at();
+      check('pad: Cross on an aircraft that is owned flies it', a.flown === 'dl9' && a.top === 0.96, JSON.stringify(a));
+      w = await pad(() => window.__walk('[data-jet="bw52"]')); a = await at();
+      check('pad: the last row of nine can be reached, and scrolls into view', w && a.shown === 'bw52' && a.flown === 'dl9' && await inView('[data-jet="bw52"]'), JSON.stringify(a));
+      if (w) await pad(() => window.__press(0)); a = await at();
+      check('pad: Cross on one not owned goes to "Try it" and spends nothing', a.focus === 'hg-jet-try' && a.flown === 'dl9' && !(await pad(() => window.__game.started)), JSON.stringify(a));
+      w = await pad(() => window.__walk('[data-jet="sf26"]')); if (w) await pad(() => window.__press(0)); a = await at();
+      check('pad: back up the list to the first jet, and Cross flies it again', w && a.flown === 'sf26' && a.shown === 'sf26' && a.top === 1, JSON.stringify(a));
+      await page.screenshot({ path: 'shots/flow-3c-jets-pad.jpg', type: 'jpeg', quality: 86 });
+    }
     await pad(() => window.__press(1)); await sleep(300); s = await state();
     check('pad: Circle leaves the hangar', !s.open && s.start && s.carried === 'sunlance' && s.weapon === 'sunlance', JSON.stringify({ open: s.open, start: s.start, carried: s.carried }));
     await pad(() => { delete navigator.getGamepads; });

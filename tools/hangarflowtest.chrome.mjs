@@ -144,9 +144,12 @@ async function newPage(w, h) {
   check('back on the title screen the aircraft has gone back and the credits are kept', s.start && !s.flying && j.trial === null && j.shown === 'sf26' && j.flown === 'sf26' && j.top === 1 && j.credits === 800 && j.owned === 'sf26,dl9', JSON.stringify(j));
   check('...and the card says it was a test flight and what the aircraft costs', s.card && /Test flight over/i.test(s.cardText) && /CJ-3 Pennant: 1,700 credits more/.test(s.cardText), s.cardText);
   await page.screenshot({ path: 'shots/flow-2g-try-card.jpg', type: 'jpeg', quality: 86 });
-  const named = await page.evaluate(() => { const f = document.getElementById('flown'); return f.hidden ? 'hidden' : f.innerText.replace(/\s+/g, ' '); });
-  check('the title screen names the aircraft being flown', /SF-26 Ashwing/.test(named), named);
-  await tap('#sortie-card'); await tap('#hangar-open'); j = await jets();
+  const plate = () => page.evaluate(() => { const f = document.getElementById('flown'); return f.hidden ? 'hidden' : f.innerText.replace(/\s+/g, ' '); });
+  const under = await plate();
+  await tap('#sortie-card');
+  const named = await plate();
+  check('the title screen names the aircraft being flown, once the card is out of the way', under === 'hidden' && /SF-26 Ashwing/.test(named), `${under} / ${named}`);
+  await tap('#hangar-open'); j = await jets();
   const onJets = await page.evaluate(() => !document.getElementById('hg-jets').hidden && document.activeElement?.dataset?.jet);
   check('the hangar then opens on the aircraft that was tried', onJets === 'cj3' && j.shown === 'cj3' && j.flown === 'sf26', `${onJets} ${JSON.stringify(j)}`);
   await tap('[data-hg-tab="paint"]');

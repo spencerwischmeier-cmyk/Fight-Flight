@@ -499,6 +499,7 @@ export function install() {
   });
 
   function open(opts = {}) {
+    if (typeof opts === 'string') opts = { tab: opts };      // (open('jets') is as good as open({ tab: 'jets' }))
     if (isOpen) return;
     if (game.started) game.end();              // a key or controller press that also started a flight: come back
     isOpen = true; asking = null;
