@@ -13,6 +13,11 @@ export const SFX = {
   hit: { gain: 1.0, files: ["hit-1", "hit-2", "hit-3"] },
   burner: { gain: 0.6, files: ["burner-1", "burner-2"] },
   flyby: { gain: 0.9, files: ["flyby-1", "flyby-2", "flyby-3"] },
+  rockets: { gain: 0.8, files: ["rockets-1", "rockets-2"] },
+  launchBig: { gain: 0.9, files: ["launchbig-1", "launchbig-2"] },
+  switch: { gain: 0.5, files: ["switch-1", "switch-2"] },
+  medal: { gain: 0.5, files: ["medal-1", "medal-2"] },
+  buy: { gain: 0.5, files: ["buy-1"] },
 };
 
 // who is speaking, as shown beside the words on screen
@@ -135,7 +140,101 @@ export const VOICE = {
   bOverG: { who: 'jet', lines: [
     ["Over G. Over G.", "boverg-1a"],
   ] },
+  mWin: { who: 'awacs', lines: [
+    ["Mission accomplished. Outstanding flying, Ember One.", "mwin-1a"],
+    ["That's the mission. Well done. Come on home.", "mwin-2a"],
+  ] },
+  mLose: { who: 'awacs', lines: [
+    ["Mission failed. Break off and return to base.", "mlose-1a"],
+    ["We've lost this one. Pull out, Ember One.", "mlose-2a"],
+  ] },
+  mObjective: { who: 'awacs', lines: [
+    ["Objective complete.", "mobjective-1a"],
+    ["That's one objective down. Keep going.", "mobjective-2a"],
+    ["Good work. On to the next.", "mobjective-3a"],
+  ] },
+  mNext: { who: 'awacs', lines: [
+    ["New orders coming through. Stand by.", "mnext-1a"],
+    ["Stay on station. More contacts inbound.", "mnext-2a"],
+  ] },
+  mTime: { who: 'awacs', lines: [
+    ["The clock is running, Ember One. Pick it up.", "mtime-1a"],
+  ] },
+  mMinute: { who: 'awacs', lines: [
+    ["One minute left. Finish it.", "mminute-1a"],
+  ] },
+  mLastLife: { who: 'awacs', lines: [
+    ["No more spare jets, Ember One. Do not get shot down again.", "mlastlife-1a"],
+  ] },
+  mHalf: { who: 'awacs', lines: [
+    ["Halfway there. Keep it up.", "mhalf-1a"],
+  ] },
+  mFlawless: { who: 'awacs', lines: [
+    ["Flawless, Ember One. Absolutely flawless.", "mflawless-1a"],
+  ] },
+  mAces: { who: 'awacs', lines: [
+    ["Those are aces, Ember One. Don't let them get behind you.", "maces-1a"],
+    ["Ace flight inbound. Watch yourself.", "maces-2a"],
+  ] },
+  mHeavy: { who: 'awacs', lines: [
+    ["Heavy bombers on scope. Do not let them through.", "mheavy-1a"],
+    ["Bombers inbound. Stop them before they reach the island.", "mheavy-2a"],
+  ] },
+  mDrones: { who: 'awacs', lines: [
+    ["Drone swarm, dead ahead. There are a lot of them.", "mdrones-1a"],
+    ["Unmanned contacts, closing fast.", "mdrones-2a"],
+  ] },
+  mShips: { who: 'awacs', lines: [
+    ["Enemy ships on the surface. Watch for their guns.", "mships-1a"],
+    ["Surface group ahead. Go in low and fast.", "mships-2a"],
+  ] },
+  mLeak: { who: 'awacs', lines: [
+    ["One got through! Don't let another.", "mleak-1a"],
+    ["A bomber is through the line!", "mleak-2a"],
+  ] },
+  mGround: { who: 'awacs', lines: [
+    ["Ground fire ahead. Stay unpredictable.", "mground-1a"],
+  ] },
+  mTargets: { who: 'awacs', lines: [
+    ["Targets on the island. Take them out.", "mtargets-1a"],
+  ] },
+  mProtect: { who: 'awacs', lines: [
+    ["Friendlies are under attack. Cover them!", "mprotect-1a"],
+    ["They're hitting our people. Get in there!", "mprotect-2a"],
+  ] },
+  eAce: { who: 'enemy', lines: [
+    ["So you're the one they call Ember.", "eace-1a"],
+    ["You fly well. It won't save you.", "eace-2a"],
+    ["Let's see what you've really got.", "eace-3a"],
+  ] },
+  eAceDown: { who: 'enemy', lines: [
+    ["Impossible. Not like this!", "eacedown-1a"],
+    ["He's better than they said.", "eacedown-2a"],
+  ] },
+  bSpecial: { who: 'jet', lines: [
+    ["Special weapon ready.", "bspecial-1a"],
+  ] },
+  bEmpty: { who: 'jet', lines: [
+    ["Special weapon empty.", "bempty-1a"],
+  ] },
+  bTerrain: { who: 'jet', lines: [
+    ["Terrain. Terrain. Pull up.", "bterrain-1a"],
+  ] },
+  bRange: { who: 'jet', lines: [
+    ["Out of range.", "brange-1a"],
+  ] },
+  bMulti: { who: 'jet', lines: [
+    ["Multiple lock.", "bmulti-1a"],
+  ] },
+  medal: { who: 'awacs', lines: [
+    ["That one goes on your record, Ember One.", "medal-1a"],
+  ] },
+  newPaint: { who: 'awacs', lines: [
+    ["New colours, Ember One. Looking sharp.", "newpaint-1a"],
+  ] },
 };
 
-// music, in audio/music/: each track and the level that evens out its loudness
-export const MUSIC = {"title": [["title-sundown", 0.61]], "fight": [["fight-afterburner", 0.55], ["fight-bandits", 0.65]]};
+// music, in audio/music/: each track and the level that evens out its loudness. title and fight are the title
+// screen and the flying; hangar is the hangar and the briefing; debrief follows a mission; sting holds the two
+// short pieces played once when a mission is won or lost.
+export const MUSIC = {"title": [["title-sundown", 0.61]], "fight": [["fight-afterburner", 0.55], ["fight-bandits", 0.65], ["fight-vanguard", 0.52]], "debrief": [["debrief-afterglow", 1.12]], "hangar": [["hangar-standby", 0.68]], "sting": {"lose": ["sting-lose", 0.92], "win": ["sting-win", 0.98]}};
