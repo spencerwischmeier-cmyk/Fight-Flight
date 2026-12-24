@@ -107,6 +107,8 @@ export const OBJECTIVES = {
 //                     that were placed (or nothing, when every one was)
 //   notice(n)         n is { toast, say, kind }: a short notice on screen and/or a radio line
 //   objective(o)      the objective to show has changed: { text, done, total, left }
+//   friends(f)        send in a phase's friendly aircraft ({ n, bearing, distance, height, hold }); returns how many came
+//   friendsHome()     the friends this mission sent turn for home
 //   resupply()        a phase is done: re-arm the jet and patch it up
 //   end(result)       the mission is over: { won, why, time, kills, gunKills, killPoints, damage, losses }
 export class MissionRun {
@@ -119,6 +121,7 @@ export class MissionRun {
     this.st = null;                 // that phase's own counts; null between phases
     this.gap = mission.lead ?? 2;   // seconds of quiet before the next phase begins
     this.kills = 0; this.gunKills = 0; this.killPoints = 0;
+    this.friendKills = 0;           // jets a friendly aircraft shot down: off the count of jets left, never the player's
     this.sunk = 0; this.shipPoints = 0;     // ships are counted apart from jets
     this.sites = 0; this.placed = {};       // ground targets put down so far, in all and of each kind
     this.wrecked = 0; this.sitePoints = 0;  // and those destroyed
@@ -139,6 +142,16 @@ export class MissionRun {
     if (SHIP[kind]) {
       this.sunk++; this.shipPoints += POINTS[kind];
       if (this.st && kind === 'cargo') this.st.sunk++;
+      return;
+    }
+    // a friend's kill is one jet fewer for the phase and nothing more: not a kill of the player's, no points, and
+    // nothing toward the rank. Wingmen who have had their share (`most` between them) are sent home: the rest
+    // are the player's to shoot down.
+    if (how === 'friend') {
+      const st = this.st, fr = st ? this.mission.phases[this.phase]?.friends : null;
+      this.friendKills++;
+      if (st) { st.kills++; if (kind === 'heavy') st.stopped++; }
+      if (st && fr?.most && ++st.mates >= fr.most && !st.home) { st.home = true; this.io.friendsHome?.(); if (fr.gone) this.io.notice?.({ kind: 'info', ...fr.gone }); }
       return;
     }
     this.kills++;
@@ -200,6 +213,7 @@ export class MissionRun {
       if (ph.done) this.io.notice?.({ kind: 'good', ...ph.done });
       this.st = null;
       if (this.phase >= m.phases.length - 1) return this._end(true, 'won');
+      if (ph.friends && !st.home && !ph.friends.stay) this.io.friendsHome?.();       // wingmen are a phase's own: they leave as it ends, unless told to `stay`
       this.gap = ph.rest ?? 5;
       if (this.gap > 0) return;
       dt = 0;
@@ -214,6 +228,7 @@ export class MissionRun {
       time: 0, kills: 0, total: pending.reduce((n, g) => n + g.n, 0), pending, alive: 0, clear: 0, reT: ph.reinforce?.first ?? 0, reN: 0, tip: 0,
       heavies: pending.reduce((n, g) => n + (g.kind === 'heavy' ? g.n : 0), 0), stopped: 0, through: 0, fresh: false,       // for 'protect'
       cargo: pending.reduce((n, g) => n + (g.ships ? g.ships.filter(k => k === 'cargo').length : 0), 0), sunk: 0,             // for 'sink'
+      friends: false, mates: 0, home: false,       // the phase's friendly aircraft: sent yet, their kills, sent home
     };
     if (ph.start) this.io.notice?.({ kind: 'info', ...ph.start });
   }
@@ -251,6 +266,13 @@ export class MissionRun {
     st.alive = alive;                 // (as it is now, this frame's arrivals counted)
     const tips = ph.tips;
     while (tips && st.tip < tips.length && tips[st.tip].at <= st.time) this.io.notice?.({ kind: 'info', ...tips[st.tip++] });
+    // friendly aircraft, sent once: a relief flight that arrives, or wingmen for this phase (see `friends` in
+    // mission-data.js). They are told of only if some came: a fight with none to send says nothing.
+    const fr = ph.friends;
+    if (fr && !st.friends && st.time >= (fr.at ?? 0)) {
+      st.friends = true;
+      if ((this.io.friends?.(fr) ?? 0) > 0 && (fr.toast || fr.say)) this.io.notice?.({ kind: 'good', toast: fr.toast, say: fr.say });
+    }
     const r = ph.reinforce;
     if (!r) return;
     st.reT -= dt;
@@ -279,7 +301,7 @@ export class MissionRun {
   }
 
   _tally(won) {
-    return { won, time: this.time, kills: this.kills, gunKills: this.gunKills, killPoints: this.killPoints, sunk: this.sunk, shipPoints: this.shipPoints, wrecked: this.wrecked, sitePoints: this.sitePoints, damage: this.damage, losses: this.losses, leaks: this.leaks, level: this.lim.level };
+    return { won, time: this.time, kills: this.kills, friendKills: this.friendKills, gunKills: this.gunKills, killPoints: this.killPoints, sunk: this.sunk, shipPoints: this.shipPoints, wrecked: this.wrecked, sitePoints: this.sitePoints, damage: this.damage, losses: this.losses, leaks: this.leaks, level: this.lim.level };
   }
 
   _end(won, why) {
@@ -316,6 +338,7 @@ export function score(mission, t) {
   ];
   if (ships || hasShips(mission)) rows.splice(1, 0, ['Ships sunk', String(t.sunk ?? 0), ships]);
   if (sites || hasSites(mission)) rows.splice(1, 0, ['Targets destroyed', String(t.wrecked ?? 0), sites]);
+  if (t.friendKills) rows.splice(1, 0, ['Shot down by friends', String(t.friendKills), 0]);       // (said, and worth nothing)
   if (mission.leaks) rows.push([leakWords(mission).row, String(t.leaks ?? 0), leaks]);
   if (L.score !== 1) rows.push([`${L.name} difficulty`, `x${L.score}`, total - sub]);
   return { total, rows };

@@ -26,7 +26,8 @@ Four files in `src/`, and the `zone: missions` part of `index.html`:
    starts 15 km out. The briefing says whether the player owns Cinder rockets and what to do without them.
 5. **Midnight Hold** (Harrow, night): hold the sky over the base for three minutes (`mHold` opens it, `mRelief`
    ends it). One `survive` phase: two fighters, drones at 0:22, top-ups in pairs from all round the base while
-   fewer than four are left, an ace at 2:00. The three minutes do not run while the jet is down.
+   fewer than four are left, an ace at 2:00. The three minutes do not run while the jet is down. At 2:45 the
+   relief flight is seen to arrive: two friendly aircraft fly in from ahead (see "Friends").
 
 6. **Cold Morning** (Stonewake, dawn): a strike on eight ground targets. The jet starts 13 km out. First the radar
    on the summit ("Knock out the radar 0/1": while it stands the missile sites fire half as often again), then
@@ -38,7 +39,9 @@ Four files in `src/`, and the `zone: missions` part of `index.html`:
 7. **Long Shadows** (Sable Reach, dusk, where Mission 1 was flown): the enemy's best, "Thorn flight". Three aces one
    after another (on 45 seconds each, or as soon as the sky is clear: a slow pilot meets two at once), a re-arm,
    then their leader (an ace with 1.6 times the armour, `tough`) with an ace wingman coming round behind on each
-   side and two fighters half a minute later: eight kills in all.
+   side and two fighters half a minute later: eight jets in all. Four seconds into the leader's flight two wingmen
+   of the player's own join, in view ahead and to the right ("Ember Two and Three are with you"); they may shoot
+   down two of the five between them and then go home (see "Friends").
    Winning it finishes the campaign: the debrief's main button becomes "Campaign report".
 
 ## The end of the campaign
@@ -51,6 +54,37 @@ the last mission still uncleared, the news `'campaign:done'` goes out once with 
 (`CLOSING` in `mission-lines.js`), the overall rank, the totals, a line for every mission, and Main menu. It is
 reached from the last debrief and, once the campaign is done, from "Campaign report" on the mission list, which
 also says "Complete · 7 missions cleared" above its title.
+
+## Friends (round 6)
+
+Friendly aircraft are the arsenal's (`combat.spawnFriends`, docs/ARSENAL.md "Friends"). A phase asks for them in
+its data: `friends: { n, at, bearing, distance, height, hold, most, stay, toast, say, gone }`. `MissionRun` sends
+them once, `at` seconds into the phase (`io.friends`, which returns how many came: a fight with none to send says
+nothing and the mission is flown without them); `missions.js` keeps the ones it sent in `game.missions.friends`.
+
+- **Midnight Hold**: the relief flight is seen to arrive. Two friends are sent 165 seconds into the hold from
+  5.2 km ahead and a little right ("Relief flight in sight", Sundial's `m5Sight`), fly in and fight for the last
+  quarter of a minute, and are in the sky as "Relief flight on station" ends it. The hold is won by staying in the
+  air for three minutes, as before: nothing they do changes that.
+- **Long Shadows**: two wingmen for the leader's flight only (`at: 4`, 320 m off at 28 degrees right, in
+  formation; `wJoin`). `most: 2`: after two kills between them they turn for home (`io.friendsHome` sets each
+  friend's own `home`, the state the fight gives one that is hit hard; notice `gone`, Sundial's `m7Alone`). The three
+  aces before that are the player's alone. The ranks were lowered by about 1,400 (S 12,000, A 10,200, B 8,400)
+  because the two kills the wingmen take are worth nothing to the player.
+- **Salt Road** was tried with a pair over both convoys (`stay: true` keeps friends on into the next phase) and
+  left out: friends do not attack ships, the damage comes from the warships, and over five flights the stand-in
+  scored 5,810 to 6,900 with them against 6,890 to 9,318 without, because they took one or two of the fighters.
+
+**A friend's kill** reaches `onKill` as `'kill'` with `'friend'` for how. `MissionRun.kill('friend', kind)` takes
+it off the phase's jets left (the readout's count moves, a `destroyAll` or `destroy` phase can finish) and adds to
+`friendKills`; it is never a kill, points, a gun kill or anything toward the rank. The debrief shows "Shot down by
+friends" with 0 points when there were any; `'mission:end'` carries `kills` (the player's) and `friendKills`.
+
+**No mission is won by leaving it to the friends**, and the tests prove it three ways: in the rules
+(`missiontest.node.mjs`: a pilot who stops firing once the wingmen have their share does not win), in the data (a
+phase with wingmen and jets to shoot down must give `most`, at least three fewer than its jets), and flown with the
+real fight (`missionflytest.node.mjs`: a pilot who does nothing never gets past the three aces and no friend comes;
+one who beats the aces and then does nothing sees the wingmen take two and go home, and does not win).
 
 ## A campaign for each aircraft
 
@@ -75,16 +109,36 @@ built one it leans furthest toward.
 
 | Course | For | Read from | The flight | Gold / silver / bronze | State |
 | --- | --- | --- | --- | --- | --- |
-| `dash`, Speed run | the fastest | `fly.top` | eight gates in a shallow zigzag from Kiln Head out past Gull Rocks, 15 km, noon | 27.5 / 31.5 / 38 s | built |
-| `slalom`, Stack slalom | the tightest turner | `fly.turn` | ten gates 560 m apart, 300 m to each side, 340 m up over the sea stacks of The Tines, each 150 m wide, dawn | 42.5 / 50 / 60 s | built |
-| `roll`, Knife edge | the lightest on the stick | `fly.roll` | ten gates 900 m apart in a shallow weave north of Kiln Head, each to be flown banked 50 degrees or more, dusk | 25 / 30 / 40 s | built |
-| `strike`, Gun run | the toughest, most rockets, biggest gun | `armour`, `special`, `gun` | six ground targets on Kiln Head, guns and a missile site shooting back, overcast | none yet | written, switched off |
+| `dash`, Speed run | the fastest | `fly.top` | eight gates in a shallow zigzag from Kiln Head out past Gull Rocks, 15 km, noon | 26.6 / 31.5 / 39.5 s | built |
+| `slalom`, Stack slalom | the tightest turner | `fly.turn` | ten gates 560 m apart, 300 m to each side, 340 m up over the sea stacks of The Tines, each 150 m wide, dawn | 43.1 / 47 / 60 s | built |
+| `roll`, Knife edge | the lightest on the stick | `fly.roll` | ten gates 900 m apart in a shallow weave north of Kiln Head, each to be flown banked 50 degrees or more, dusk | 22.8 / 27 / 40 s | built |
+| `strike`, Gun run | the toughest, most rockets, biggest gun | `armour`, `special`, `gun` | six ground targets on Kiln Head, guns and a missile site shooting back, overcast, gun and rockets only | none yet | written, switched off |
 
-Whose course is whose (round 5's nine aircraft): speed run Ashwing and Longreach; slalom Switchback and Pennant;
-knife edge Wishbone and Quickthorn; gun run Bulwark, Ironbark and Broadleaf, who meanwhile fly the speed run
-(Bulwark, Broadleaf) and the slalom (Ironbark). Gold goes to the stand-in only in the aircraft that leans furthest
-to a course (Longreach, Switchback, Wishbone); in the second of each pair (Ashwing, Pennant, Quickthorn) it makes
-silver, and in the three waiting for the gun run silver or bronze on the course they fly meanwhile.
+Whose course is whose (the nine aircraft): speed run Ashwing and Longreach; slalom Switchback and Pennant; knife
+edge Wishbone and Quickthorn; gun run Bulwark, Ironbark and Broadleaf, who meanwhile fly the speed run (Bulwark,
+Broadleaf) and the slalom (Ironbark).
+
+**Every aircraft on every course** (round 6, the stand-in pilot with the flight model merged after round 5;
+seconds, with the medal the times above give; "flat" is gates flown too flat at 3 s each):
+
+| Aircraft | Its own course | Speed run | Stack slalom | Knife edge |
+| --- | --- | --- | --- | --- |
+| SF-26 Ashwing | speed run | 30.3 silver | 48.5 bronze | 36.0 (4 flat) bronze |
+| Quickthorn | knife edge | 31.4 silver | 41.4 gold | 21.0 gold |
+| Bulwark | gun run | 28.0 silver | 70.5 none | 61.5 (7 flat) none |
+| Pennant | slalom | 35.4 bronze | 42.1 gold | 23.4 silver |
+| Wishbone | knife edge | 32.7 bronze | 40.5 gold | 21.8 gold |
+| Ironbark | gun run | 38.5 bronze | 52.7 bronze | 44.2 (6 flat) none |
+| Longreach | speed run | 25.6 gold | out of time | 56.6 (7 flat) none |
+| Switchback | slalom | 30.7 silver | 40.6 gold | 20.5 gold |
+| Broadleaf | gun run | 32.9 bronze | out of time | 63.0 (6 flat) none |
+
+Gold is the stand-in's time in the slower of the two aircraft a course is for, and a second (a second in hand for
+a person): Longreach 25.6 (the Ashwing, the first jet, is the other and makes silver), Pennant 42.1, Wishbone
+21.8. Silver on the speed run is set so the first jet makes it with a second in hand; on the two turning courses
+it is out of the first jet's reach and bronze within it. Bronze on the speed run takes in the slowest of the nine.
+Two things the table shows that are not as designed: the Switchback is now the quickest on the knife edge as well
+as the slalom, and the Longreach and Broadleaf do not finish the slalom inside its 100 seconds with this pilot.
 
 **The rules.** A gate course is `{ start, gates: [[x, y, z]], radius, limit, medals: { gold, silver, bronze } }`.
 A gate is passed by coming within `radius` of it, in order; the clock starts at the first gate; out of time (or
@@ -95,10 +149,8 @@ and a notice says so. `CourseRun` is one flight (`update(dt, pos, bank)`; `resul
 medal }`).
 
 **The medals** are set by flying, not by guessing: `tools/missionprovetest.node.mjs` flies each course with the
-real jet and the real aircraft's numbers through the real `missions.js`. Gold is what the stand-in pilot makes in
-the aircraft the course is for and cannot in the first jet: speed run Longreach 26.0 s (Bulwark 28.3, Ashwing
-30.4, Ironbark 38.6); slalom Switchback 41.2 (Quickthorn 43.6, Ashwing 53.3, Ironbark 57.0, Longreach 62.3: the order of their `turn`); knife edge Wishbone
-24.1 clean (Quickthorn 26.6 with one gate flat, Ashwing a minute with three, Broadleaf out of the medals). The
+real jet and the real aircraft's numbers through the real `missions.js` (the table above; to measure all nine
+again, loop `flyCourse` over `AIRFRAMES` for each course). The
 stand-in points at the next gate, boosts when lined up, brakes when the gate is far off the nose; on the knife
 edge it rolls for the gate after two tenths of a second before each gate and holds the jet on its side until the
 gate is behind, which only a quick roller is over in time for. A person who rolls earlier can do better in a
@@ -122,7 +174,9 @@ the first gate or five seconds (the run-in is free); the readout counts gates an
 `'mission:objective'` so the display points at it. After the last gate the banner gives the time, and then the
 same sheet comes back as the end card: the time as the big figure, the medal, "A new best for the ..." or the
 aircraft's best, gates flown flat, and what the next medal takes; "Fly again" or back to the card. Leaving by the
-pause menu's Main menu shows no card; its Restart flies the course again from the start.
+pause menu's Main menu shows no card; its Restart flies the course again from the start. A flight (or its card)
+asked for while the hangar was open leads back there: the card's second button reads "Hangar" and opens the
+hangar on its aircraft; "Fly again" keeps that.
 
 **For other parts.** `game.missions.prove(kind)` flies at once (the hangar's button on an aircraft calls it with
 no argument: that aircraft's course; the hangar is closed if it is open); false while flying.
@@ -132,18 +186,27 @@ aircraft under `game.store` key `proving` (`{ [aircraftId]: { [course]: seconds 
 course, won, time, medal, gates, faults, jet }`; no `'mission:end'` is sent, so nothing is paid and no medal of
 the hangar's is earned. `game.begin({ mode: 'proving', course })` is the mode.
 
-**The gun run: written, flown in Node, switched off.** Its data is in `COURSES.strike` (`sites` stood on the
-island named by `at` through `io.sites`, the clock running from the start, `hurt` seconds added for each point of
-damage taken) and `missions.js` flies it: targets counted on the readout through `'kill'`, the island marked for
-the display, the same cards. It is off because it has no medal times (`isBuilt` asks for them), so the card says
-"Not built yet" and nothing the player can press reaches it. `tools/missionflytest.node.mjs` gives it medal times
-for one flight each in three aircraft, with the real fight over the real Kiln Head and each aircraft's armour,
-missiles and gun fitted as the arsenal fits them: all six targets destroyed, Ironbark 62.1 s, Ashwing 57.2 s,
-Wishbone 38.8 s. That is the trouble: by seconds, the stand-in (which fires missiles only and is seldom hit: damage
-added 0 to 3 s) is quicker in the first jet than in the three tough aircraft the course is for, and quickest in the
-lightest. Before it is switched on it needs a rule that lets a big gun, many rockets and thick armour tell (the
-gun and rockets only, say, so every pass is made through the flak), a stand-in that flies that way, and gold set
-where the Ironbark makes it and the Ashwing cannot. Then give `medals` their times: that is the switch.
+**The gun run: gun and rockets only, flown in Node, still switched off.** Its data is in `COURSES.strike` (`sites`
+stood on the island named by `at` through `io.sites`, the clock running from the start, `hurt` seconds added for
+each point of damage taken) and `missions.js` flies it: targets counted on the readout through `'kill'`, the
+island marked for the display, the same cards. `arms: 'guns'` (round 6) makes it a course for the gun and rockets
+only: `gunsOnly()` in `missions.js` empties the missile rails, lends the Cinder rockets and brings them up as the
+weapon the trigger fires, every frame of the flight, and the jet has its own weapons back after. It is off because
+it has no medal times (`isBuilt` asks for them), so the card says "Not built yet" and nothing the player can press
+reaches it. `tools/missionflytest.node.mjs` strafes it (in low, rockets and the gun from close in, off at 400 m,
+round again from 2,200 m) with the real fight over the real Kiln Head and each aircraft's armour, rockets and gun
+fitted as the arsenal fits them. Measured over three flights each with that pilot (mean seconds, damage included):
+Ashwing 105, Switchback 112, Quickthorn 113, Wishbone 114, Pennant 123, Ironbark 131, Longreach 136, Bulwark 148,
+Broadleaf 159, with some flights of the last two out of time. So it is still the wrong way round, and the pilot is
+touchy (other break-off distances fail to finish in every aircraft). With the targets scattered over the island,
+how soon an aircraft is round for the next pass decides it, and this pilot kills one target a pass whatever the
+gun. Also tried, in a scratch run only: the same six in one line 250 to 300 m apart, as they are and with 2.5 and
+4 times the armour. Worse: most flights ran out of time in every aircraft. The pilot is the weak link, so it comes
+first: one that holds the nose down the line, fires rockets from 1,200 m and the gun from 1,000 m, and does not
+break off while the next target is ahead. Then the layout and the targets' armour can be set so a big gun takes
+the line in one run where a small one comes round again, with gold where the Ironbark makes it and the Ashwing
+cannot. Then give `medals` their times: that is the switch. The gun run's cards and readout have still never been
+in a browser.
 
 ## The aircraft on the briefing
 
@@ -245,11 +308,13 @@ because Sundial says the minutes out loud. Turning the level down in the pause m
 - `game.missions.current`: the mission being flown (its data), or null. `game.missions.run` is the flight itself
   (`time`, `kills`, `sunk`, `wrecked`, `sites`, `points`, `phase`, `leaks`, `lim`, `over`).
 - `game.missions.targets`: the mission's ground targets still standing. `game.missions.campaign`: see above.
+  `game.missions.friends`: the friendly aircraft this mission has sent in (the fight's own objects).
 - `game.missions.start(id)`: fly a mission (false if locked, unknown, or already flying). `game.missions.open()`
   shows the mission list.
 - News: `campaign:done { missions, score, time, rank }` (once, when the last mission is first cleared),
   `mission:start { id, name }`, `mission:objective { text, done, total, at }`, and
-  `mission:end { id, won, score, rank, kills, sunk, wrecked, time, damage, losses, leaks, level, quit, jet }` (`wrecked`: ground
+  `mission:end { id, won, score, rank, kills, friendKills, sunk, wrecked, time, damage, losses, leaks, level, quit, jet }` (`kills`:
+  the player's own; `friendKills`: jets friends shot down, worth nothing; `wrecked`: ground
   targets destroyed; `jet`: the id of the aircraft it was flown in, or null). `quit` is true when the
   player left by the pause menu (Main menu or Restart); such a mission is never `won`.
 - Saved under `game.store` key `missions`: `{ [id]: { cleared, rank, score, time, fast } }`: the best rank, the best
@@ -267,7 +332,8 @@ because Sundial says the minutes out loud. Turning the level down in the pause m
 row, "Ships sunk"; the arsenal's 300 and 600 are on its own scale, where a fighter is 100); 600 for a gun site, 700
 a missile site, 500 a radar and 400 for fuel tanks (their own row, "Targets destroyed"); 250 more for a gun kill; 2,000 for finishing; 10 a second
 under the mission's par time; minus 4 for each point of damage taken, 1,000 for each time shot down and 750 for each
-bomber or cargo ship through; then times the difficulty. Each mission sets the totals needed for S, A and B.
+bomber or cargo ship through; then times the difficulty. A jet a friend shoots down scores nothing (its own row,
+"Shot down by friends", when there are any). Each mission sets the totals needed for S, A and B.
 
 ## Testing
 
@@ -280,7 +346,7 @@ bomber or cargo ship through; then times the difficulty. Each mission sets the t
   takes the radar first and flies out to 3.5 km between runs (a jet that steers straight at a point on the ground
   circles it for ever). Its sea is flat: the targets stand at sea level there, so it says nothing about the hill.
   It also leaves the bombers, the convoy and the strike alone to see what happens, and reads the marks.
-- Chrome, five short files, each one page load and well under two minutes; run any of them as
+- Chrome, six short files, each one page load and well under two minutes; run any of them as
   `flock -w 300 /tmp/chrome.lock node tools/<file>` (screenshots in `shots/`). All use `?mspeed=6`, which makes
   mission time (not the fight) run six times as fast.
   - `missiontest.chrome.mjs`: title, list, briefing, Mission 1 by touch at 844x390, Restart and Main menu from the
@@ -293,7 +359,10 @@ bomber or cargo ship through; then times the difficulty. Each mission sets the t
     mission, the closing screen at three sizes, the finished list (`shots/r-*.jpg`).
   - `missionprovetest.chrome.mjs` (44 to 60 s): the list's top line and "Best" lines, the report's aircraft line, the
     row for the proving flights, the card, a speed run from the first ring to the end card, the knife edge at dusk
-    and at night, the card on a phone held upright (`shots/p-*.jpg`).
+    and at night, the slalom's rings and opening words at dawn, the card on a phone held upright (`shots/p-*.jpg`).
+  - `missionfriendtest.chrome.mjs` (round 6): the relief flight flying in at the end of Midnight Hold, the two
+    wingmen joining in Long Shadows, two kills handed to a wingman (off the count, wingmen home, the debrief's
+    row), and a proving flight asked for from the hangar leading back to it (`shots/f-*.jpg`).
 - `node tools/missionprovetest.node.mjs`: the proving flights in plain Node: which course each aircraft gets, the
   rules (gates, the knife edge's bank and penalty), the rings, the saved times, the cards, and every built course
   flown with real aircraft to prove its medal times.

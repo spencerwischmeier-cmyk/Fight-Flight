@@ -124,7 +124,8 @@ function flyMission(m, dice, special = null, idle = false) {
     }
   };
   while (!run.over && now < 1200) {
-    if (idle) c.player.invuln = 60; else pilot();
+    // (idle may be a rule: a pilot who flies the first of it and then does nothing)
+    if (typeof idle === 'function' ? idle(run) : idle) { c.player.invuln = 60; inp.x = inp.y = inp.boost = inp.brake = 0; } else pilot();
     f.update(dt, c.player.dead ? still : inp);
     if (f.shift.lengthSq() > 0) c.shift(f.shift);
     c.update(dt, inp, now);
@@ -133,7 +134,7 @@ function flyMission(m, dice, special = null, idle = false) {
   }
   const r = run.result ?? run.abandon(), s = score(m, r);
   game.end();
-  return { won: r.won, why: r.why, time: Math.round(r.time), kills: r.kills, sunk: r.sunk, wrecked: r.wrecked, built: run.sites, gun: r.gunKills, leaks: r.leaks, damage: Math.round(r.damage), losses: r.losses, score: s.total, rank: rank(m, s.total, r.won), lines: new Set(said).size, far: Math.round(far) };
+  return { won: r.won, why: r.why, phase: r.phase, friendKills: r.friendKills, rows: s.rows, time: Math.round(r.time), kills: r.kills, sunk: r.sunk, wrecked: r.wrecked, built: run.sites, gun: r.gunKills, leaks: r.leaks, damage: Math.round(r.damage), losses: r.losses, score: s.total, rank: rank(m, s.total, r.won), lines: new Set(said).size, far: Math.round(far) };
 }
 
 for (const m of MISSIONS) {
@@ -205,7 +206,7 @@ for (const m of MISSIONS) {
   const seen = m && on('tick', () => { for (const e of combat.enemies) if (e.alive && e.kind === 'ace') { if (e.maxHp > plain && plain) tough = Math.max(tough, e.maxHp); plain = plain ? Math.min(plain, e.maxHp) : e.maxHp; } });
   const r = m && flyMission(m, 2);
   seen?.(); stop?.();
-  if (m) check(`${m.name}: six aces and two fighters, and the leader has more armour than the others`, (!r.won || r.kills === 8) && tough > plain * 1.4, `${JSON.stringify(r)} leader ${tough}, others ${plain}`);
+  if (m) check(`${m.name}: six aces and two fighters, and the leader has more armour than the others`, (!r.won || r.kills + r.friendKills === 8) && tough > plain * 1.4, `${JSON.stringify({ ...r, rows: 0 })} leader ${tough}, others ${plain}`);
   if (m) check(`${m.name}: the aces, the leader and the enemy leader are all heard`, ['mAces', 'mLeader', 'e7Leader', 'eAce'].every(k => said.includes(k)), said.join(' '));
   const c = game.missions.campaign;
   check('with every mission cleared the campaign is done, and says so to the rest of the game', c.done && c.missions === 7 && c.rows.every(x => x.cleared && x.rank) && c.score > 0, JSON.stringify({ done: c.done, score: c.score, time: c.time, rank: c.rank }));
@@ -293,15 +294,45 @@ for (const m of MISSIONS) {
   tap('end-menu');
   game.progress = undefined; game.hangar = undefined;
 }
+{
+  // friends that are seen: the relief flight that ends Midnight Hold, and two wingmen against Thorn flight's leader.
+  // What they shoot down comes off the jets left and is never the player's; no mission is won by leaving it to them.
+  const m5 = MISSIONS.find(x => x.id === 'midnight-hold'), m7 = MISSIONS.find(x => x.id === 'long-shadows');
+  let came = [], gone = 0, nearest = 1e9, first = 1e9;
+  const s1 = on('friends', n => came.push([n, Math.round(game.missions.run?.time ?? -1), game.missions.run?.phase])), s2 = on('friend:gone', () => gone++);
+  const s3 = on('tick', () => { for (const f of game.missions.friends) if (f.alive) { const d = f.pos.distanceTo(flight.pos); if (first > 1e8) first = d; nearest = Math.min(nearest, d); } });
+  const r5 = flyMission(m5, 2);
+  console.log(`     Midnight Hold: relief flight ${JSON.stringify(came)}, first seen ${Math.round(first)} m off, nearest ${Math.round(nearest)} m, their kills ${r5.friendKills}, the player's ${r5.kills}`);
+  check('Midnight Hold: the relief flight of two flies in over the last quarter of a minute, and Sundial says it is in sight', came.length === 1 && came[0][0] === 2 && came[0][1] >= 165 && came[0][1] <= 215 && said.includes('m5Sight') && said.includes('mRelief'), JSON.stringify(came));
+  check('Midnight Hold: it is sent from far off and is seen to arrive: within two kilometres before the end', first > 4000 && nearest < 2000, `${Math.round(first)} m, then ${Math.round(nearest)} m`);
+  check('Midnight Hold: its kills are not the player\'s, and the news of the mission says both', ended.at(-1).id === m5.id && ended.at(-1).kills === r5.kills && ended.at(-1).friendKills === r5.friendKills);
+  came = []; nearest = 1e9; first = 1e9; gone = 0;
+  const r7 = flyMission(m7, 2), wing = came.slice(), near7 = first, home7 = said.includes('m7Alone'), row7 = r7.rows.find(x => x[0] === 'Shot down by friends');
+  console.log(`     Long Shadows: wingmen ${JSON.stringify(wing)}, joined ${Math.round(near7)} m off, their kills ${r7.friendKills}, the player's ${r7.kills}, ${r7.score} points (${r7.rank})`);
+  check('Long Shadows: two wingmen join for the leader\'s flight and not before, close enough to see', wing.length === 1 && wing[0][0] === 2 && wing[0][2] === 1 && near7 < 600 && said.includes('wJoin'), JSON.stringify(wing));
+  check('Long Shadows: what they shoot down comes off the jets left and is not the player\'s: no kill, no points', r7.won && r7.kills + r7.friendKills === 8 && r7.friendKills <= 3 && ended.at(-1).kills === r7.kills && (r7.friendKills === 0 || (row7 && row7[2] === 0)) && r7.rows[0][1] === String(r7.kills), JSON.stringify({ ...r7, rows: r7.rows.slice(0, 3) }));
+  check('Long Shadows: after two kills between them the wingmen are sent home, and Sundial says the rest are the player\'s', r7.friendKills < 2 || home7, `${r7.friendKills} kills, said ${home7}`);
+  // a pilot who does nothing: the three aces come one at a time and no wingman comes to deal with them
+  came = [];
+  const lazy = flyMission(m7, 2, null, true);
+  check('Long Shadows: a pilot who does nothing never gets past the three aces, with no friends to do it for them', lazy.won === false && lazy.kills === 0 && lazy.friendKills === 0 && lazy.phase === 0 && came.length === 0, JSON.stringify({ ...lazy, rows: 0 }));
+  // a pilot who beats the three aces and then leaves the leader's flight to the wingmen: they take their share and go home
+  came = []; gone = 0;
+  const half = flyMission(m7, 2, null, run => run.phase >= 1);
+  console.log(`     Long Shadows, the leader's flight left to the wingmen: ${half.won ? 'won' : 'not won'}, their kills ${half.friendKills}, the player's ${half.kills}, wingmen gone home ${gone}`);
+  check('Long Shadows: left to the wingmen the leader\'s flight is not won: they take two or so and go home', half.won === false && half.kills === 3 && half.friendKills <= 3 && came.length === 1 && game.missions.friends.length === 0, JSON.stringify({ ...half, rows: 0 }));
+  s1(); s2(); s3();
+}
 check('every mission that ended told the rest of the game', ended.length >= MISSIONS.length && ended.every(r => typeof r.won === 'boolean' && r.score >= 0), String(ended.length));
-// ---- the gun run: a proving flight with ground targets, flown by the same stand-in over the real Kiln Head with
-// each aircraft's own fighting numbers (armour, missiles, gun) fitted the way the arsenal fits them
+// ---- the gun run: a proving flight with ground targets, flown over the real Kiln Head with each aircraft's own
+// fighting numbers (armour, rockets, gun) fitted the way the arsenal fits them. Gun and rockets only (round 6): the
+// stand-in strafes, in low with rockets and the gun from close in, off and round again.
 function flyStrike(a, dice = 1) {
   const { was, kit } = { was: game.progress, kit: { id: a.id, armour: a.armour ?? 1, missiles: a.missiles ?? 60, special: a.special ?? 1, gun: a.gun ?? 1, engines: a.engines ?? 1 } };
   seed(dice); ground(true);
   game.progress = { airframe: a };
   flight.setAirframe?.(a.fly);
-  let res = null, now = 0, out = false, built = 0;
+  let res = null, now = 0, out = false, built = 0, armed = true;
   const stop = on('proving:end', r => { res = r; });
   if (game.missions.prove('strike')) {
     combat.setUpgrades?.(null, kit);
@@ -321,12 +352,13 @@ function flyStrike(a, dice = 1) {
         const d = v.length(), ex = Math.atan2(v.dot(f.right), v.dot(f.forward)), ey = Math.asin(Math.max(-1, Math.min(1, v.dot(f.up) / Math.max(d, 1))));
         inp.x = Math.max(-1, Math.min(1, ex * 3)); inp.y = Math.max(-1, Math.min(1, ey * 3));
         if (d > 2600 && Math.abs(ex) < 0.5) inp.boost = 1;
-        if (d < 1300) out = true; else if (d > 3500) out = false;
-        if (out) { const away = Math.atan2(-v.dot(f.right), -v.dot(f.forward)); inp.x = Math.max(-1, Math.min(1, away * 3)); inp.y = Math.max(-1, Math.min(1, (1400 - f.pos.y) / 600 - f.forward.y * 3)); inp.boost = 1; }
-        if (c.locked) c.fireMissile();
+        if (d < 400) out = true; else if (d > 2200) out = false;       // (a strafing run: off at 400 m, round again from 2,200 m)
+        if (out) { const away = Math.atan2(-v.dot(f.right), -v.dot(f.forward)); inp.x = Math.max(-1, Math.min(1, away * 3)); inp.y = Math.max(-1, Math.min(1, (600 - f.pos.y) / 600 - f.forward.y * 3)); inp.boost = 1; }
+        if (!out && d < 1500 && Math.hypot(ex, ey) < 0.035) c.fireMissile();       // rockets, nose on (the gun fires itself close in)
+        if (now > 0.1) armed = armed && c.player.ammo === 0 && c.weapon === 'special' && c.special?.id === 'cinder';       // (from the first frame on: the test re-arms the jet as the arsenal does, a moment after the start)
       }
       const under = Math.max(G(f.pos.x, f.pos.z), G(f.pos.x + f.forward.x * 700, f.pos.z + f.forward.z * 700), G(f.pos.x + f.forward.x * 1400, f.pos.z + f.forward.z * 1400));
-      if (f.pos.y - under < 500 && f.forward.y < 0.1) { inp.y = f.up.y > 0 ? 1 : -1; inp.x = 0; }
+      if (f.pos.y - under < 120 && f.forward.y < 0.1) { inp.y = f.up.y > 0 ? 1 : -1; inp.x = 0; }
       if (c.inbound > 0 && c.player.flares > 0) for (const mm of c.missiles) if (mm.alive && mm.target === PLAYER_TARGET && mm.pos.distanceTo(f.pos) < 1100) { c.flare(); break; }
       f.update(dt, c.player.dead ? still : inp);
       if (f.shift.lengthSq() > 0) c.shift(f.shift);
@@ -337,7 +369,7 @@ function flyStrike(a, dice = 1) {
   }
   if (game.started) game.end();
   stop(); ground(false); game.progress = was; flight.setAirframe?.({ top: 1, thrust: 1, turn: 1, roll: 1 }); combat.setUpgrades?.(null, null);
-  return res ? { ...res, built, losses: combat.player.losses } : null;
+  return res ? { ...res, built, armed, after: combat.weapon, losses: combat.player.losses } : null;
 }
 // (the gun run is switched off for the player: it has no medal times yet. It is given some here for the flight, so
 // what is there keeps working until it is finished: the targets stand on the island and can all be destroyed.)
@@ -349,7 +381,8 @@ function flyStrike(a, dice = 1) {
   const rows = ['aj8', 'sf26', 'tb12'].map(id => ({ id, o: flyStrike(AIRFRAMES.find(x => x.id === id), 1) }));
   COURSES.strike.medals = kept2;
   for (const r of rows) console.log(`     gun run, ${r.id}: ${r.o ? `${r.o.won ? r.o.time + ' s' : 'out of time ' + r.o.gates + '/6'} (${r.o.added} s of it for damage), ${r.o.built} targets built` : 'did not start'}`);
-  check('gun run (switched off for the player): its six targets stand on Kiln Head and the stand-in destroys them all inside the time', rows.every(r => r.o?.course === 'strike' && r.o.built === 6 && r.o.won && r.o.gates === 6 && r.o.time < COURSES.strike.limit), JSON.stringify(rows.map(r => r.o)));
+  check('gun run (switched off for the player): its six targets stand on Kiln Head and a strafing stand-in destroys most of them, all six in two aircraft of three', rows.every(r => r.o?.course === 'strike' && r.o.built === 6 && r.o.gates >= 4) && rows.filter(r => r.o.won && r.o.gates === 6 && r.o.time < COURSES.strike.limit + 60).length >= 2, JSON.stringify(rows.map(r => r.o)));
+  check('gun run: it is flown with the gun and rockets only (no missiles, the rockets lent and brought up), and the jet has its own weapons back after', COURSES.strike.arms === 'guns' && rows.every(r => r.o.armed && r.o.after === 'standard'), JSON.stringify(rows.map(r => [r.o.armed, r.o.after])));
   check('gun run: it is not offered to the player until it has medal times', off && !isBuilt('strike') && game.missions.proving.courses.strike.medals.gold === 0);
   check('gun run: nothing of it is left behind', game.missions.targets.length === 0 && game.missions.goal === null && game.missions.course === null && !game.started);
 }

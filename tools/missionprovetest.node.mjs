@@ -23,7 +23,7 @@ const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PA
   check('courses: the speed run, the slalom and the knife edge are built; an aircraft whose own course is not built yet flies the speed run meanwhile', isBuilt('dash') && isBuilt('slalom') && isBuilt('roll') && !isBuilt('strike') && built('strike') === 'dash' && built('slalom') === 'slalom' && built('nonsense') === 'dash');
   check('courses: every built one has medal times in order, inside its time allowed, and says what it asks', ORDER.filter(isBuilt).every(k => { const c = COURSES[k], m = c.medals; return m.gold > 5 && m.gold < m.silver && m.silver < m.bronze && m.bronze < c.limit && asks(c).length >= 2 && asks(c)[0].includes(String(total(c))); }) && asks(COURSES.roll).some(t => /flat/.test(t)) && !asks(COURSES.dash).some(t => /flat/.test(t)));
   check('courses: every real aircraft is given a course by its numbers, and all four courses are somebody\'s', AIRFRAMES.every(a => ORDER.includes(courseFor(a))) && new Set(AIRFRAMES.map(courseFor)).size === 4, AIRFRAMES.map(a => `${a.id}:${courseFor(a)}`).join(' '));
-  check('medals: a time earns the best medal it is inside, and the next one up is named with its time', medalFor(COURSES.dash, 27) === 'Gold' && medalFor(COURSES.dash, 30) === 'Silver' && medalFor(COURSES.dash, 37) === 'Bronze' && medalFor(COURSES.dash, 50) === null && nextMedal(COURSES.dash, 27) === null && nextMedal(COURSES.dash, 30).name === 'Gold' && nextMedal(COURSES.dash, 50).name === 'Bronze' && nextMedal(COURSES.dash, 50).time === COURSES.dash.medals.bronze);
+  check('medals: a time earns the best medal it is inside, and the next one up is named with its time', medalFor(COURSES.dash, 26) === 'Gold' && medalFor(COURSES.dash, 30) === 'Silver' && medalFor(COURSES.dash, 37) === 'Bronze' && medalFor(COURSES.dash, 50) === null && nextMedal(COURSES.dash, 26) === null && nextMedal(COURSES.dash, 30).name === 'Gold' && nextMedal(COURSES.dash, 50).name === 'Bronze' && nextMedal(COURSES.dash, 50).time === COURSES.dash.medals.bronze);
 }
 
 // ---- the rules of a gate course
@@ -101,12 +101,12 @@ globalThis.document = { getElementById: id => els.get(id) ?? (els.set(id, el()),
 const { game, emit, on } = await import('../src/game.js');
 const { install } = await import('../src/missions.js');
 const dt = 1 / 60, still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false };
-const flight = new Flight({ pitch: 0 }), kept = new Map(), skies = [], told = [], ended = [], news = [], said = [], toasts = [];
+const flight = new Flight({ pitch: 0 }), kept = new Map(), skies = [], told = [], ended = [], news = [], said = [], toasts = [], played = [], beeps = [];
 Object.assign(game, {
   flight, world: { reset: false }, rig: {}, ui: { start: el() }, params: new URLSearchParams(''), started: false,
   scenery: { setSky(n) { skies.push(n); return true; } },
   store: { get: (k, d) => kept.get(k) ?? d, set: (k, v) => kept.set(k, v) },
-  toast(t) { toasts.push(t); }, sound: { say(key, l) { said.push([key, l?.text]); return true; }, sting() {}, setScene() {}, beep() {}, click() {}, radio: { queue: [] } },
+  toast(t) { toasts.push(t); }, sound: { say(key, l) { said.push([key, l?.text]); return true; }, play(name) { played.push(name); return name === 'gate' ? {} : null; }, sting() {}, setScene() {}, beep(hz) { beeps.push(hz); }, click() {}, radio: { queue: [] } },
   begin(opts) { game.started = true; emit('begin', opts); },
   end() { if (!game.started) return; game.started = false; emit('end'); },
 });
@@ -176,6 +176,23 @@ const jetOf = id => AIRFRAMES.find(a => a.id === id), FIRST = AIRFRAMES[0], T1 =
     game.end();
     check('leaving by the pause menu goes to the title: no card, no news, the restart button put away', !game.started && game.missions.course === null && els.get('mission').hidden === true && news.length === n0 && els.get('restart').hidden === true && els.get('objective').hidden === true);
   }
+  // asked for from the hangar: the hangar steps aside, and the end card leads back to it (and "Fly again" keeps that)
+  {
+    game.hangar = { isOpen: true, opened: [], open(o) { this.opened.push(o); this.isOpen = true; }, close() { this.isOpen = false; } };
+    const h = flyCourse('dash', T1), back1 = els.get('pv-back').textContent, shut = game.hangar.isOpen === false;
+    els.get('pv-fly').heard.click();                       // Fly again, from the end card
+    const again = game.started && game.missions.course?.course.id === 'dash';
+    game.end();
+    game.missions.openProving('dash');                     // (the card before a flight, with the hangar closed: it was not opened from there)
+    const plain = els.get('pv-back').textContent;
+    game.hangar.isOpen = true;
+    game.missions.openProving('dash');                     // the card asked for from the hangar
+    const back2 = els.get('pv-back').textContent;
+    els.get('pv-back').heard.click();
+    check('a flight asked for from the hangar: the hangar steps aside, and the end card leads back to it', h?.won && shut && back1 === 'Hangar' && again, `${back1} ${shut} ${again}`);
+    check('so does the card when it was asked for from the hangar, and its button opens the hangar on its aircraft; from the list it still says Missions', plain === 'Missions' && back2 === 'Hangar' && game.hangar.opened.length === 1 && game.hangar.opened[0]?.tab === 'jets' && els.get('mission').hidden === true, `${plain} ${back2} ${JSON.stringify(game.hangar.opened)}`);
+    game.hangar = undefined;
+  }
   check('a sortie under way cannot be interrupted by a proving flight, or by its card', (game.started = true, game.missions.prove() === false && game.missions.openProving() === false) && ((game.started = false), true));
 }
 // ---- the medals: gold is for the aircraft the course is for
@@ -187,6 +204,8 @@ if (flight.setAirframe) {
   check('speed run: the fastest aircraft makes gold; the first jet and a slow one cannot', courseFor(jetOf('vg31')) === 'dash' && dash[0].medal === 'Gold' && dash[1].medal !== 'Gold' && dash[2].medal === 'Silver' && dash[3].time > dash[0].time + 8, say(dash));
   check('slalom: the tightest turner makes gold; the first jet and the fastest aircraft cannot', courseFor(jetOf('fs17')) === 'slalom' && sl[0].medal === 'Gold' && sl[1].time > sl[0].time && sl[2].won && !['Gold', 'Silver'].includes(sl[2].medal) && sl[3].medal !== 'Gold', say(sl));
   check('knife edge: the lightest on the stick makes gold with every gate clean, the next quickest roller silver; the first jet takes penalties and no medal near it', courseFor(jetOf('tb12')) === 'roll' && courseFor(jetOf('dl9')) === 'roll' && roll[0].medal === 'Gold' && roll[0].faults === 0 && ['Gold', 'Silver'].includes(roll[1].medal) && roll[2].faults >= 2 && !['Gold', 'Silver'].includes(roll[2].medal) && roll[3].medal === null, say(roll));
+  // (the stand-in sound here has the chime and not the buzz: the chime is played, and the buzz falls back to its low note)
+  check('each gate passed plays the recorded chime, a gate flown too flat the buzz, and a note stands in where the sound has none', played.filter(n => n === 'gate').length > 50 && played.includes('gateFlat') && beeps.includes(300) && !beeps.includes(880), `${played.length} played, beeps ${[...new Set(beeps)].join(' ')}`);
   check('a gold time is said to be one, and a gate flown too flat is told to the pilot there and then', said.some(x => x[0] === 'pGold') && toasts.some(t => /Too flat: 3 seconds added/.test(t)), JSON.stringify(toasts.slice(-2)));
   check('each aircraft keeps its own time on each course', readProving(kept.get('proving')).tb12?.roll === roll[0].time && readProving(kept.get('proving')).fs17?.slalom === sl[0].time && readProving(kept.get('proving')).vg31?.dash === dash[0].time && readProving(kept.get('proving')).t1.dash > 0);
   // three aircraft are built for the gun run, which is not built yet: each flies the built course nearest it

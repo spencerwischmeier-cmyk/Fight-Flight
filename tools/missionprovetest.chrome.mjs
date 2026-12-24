@@ -80,7 +80,7 @@ await tapEl('.m-row[data-prove]');
 const card = async () => ({ name: await text('pv-name'), sub: await text('pv-sub'), words: await text('pv-words'), note: await text('pv-note'), table: await text('pv-table'), fly: await text('pv-fly'), picks: await page.evaluate(() => [...document.querySelectorAll('#pv-picks button')].map(b => `${b.dataset.course}${b.disabled ? '(off)' : ''}${b.getAttribute('aria-pressed') === 'true' ? '*' : ''}`).join(' ')) });
 let c = await card();
 check('the card names the course, the aircraft and what the course asks', await vis('mission-prove') && c.name === 'Speed run' && /Ashwing/.test(c.sub) && /all 8 gates/.test(c.words) && /clock starts at the first gate/.test(c.words) && c.fly === 'Fly', JSON.stringify(c));
-check('it gives the medal times and this aircraft\'s best, and says whose course it is', /Gold27\.5 s/.test(c.table) && /Bronze38\.0 sEarned/.test(c.table) && /33\.2 s/.test(c.table) && /own course/.test(c.note), `${c.table} / ${c.note}`);
+check('it gives the medal times and this aircraft\'s best, and says whose course it is', /Gold26\.6 s/.test(c.table) && /Bronze39\.5 sEarned/.test(c.table) && /33\.2 s/.test(c.table) && /own course/.test(c.note), `${c.table} / ${c.note}`);
 check('four courses to pick from: three built, the gun run not yet', c.picks === 'dash* slalom strike(off) roll', c.picks);
 check('the card fits, and every button on it is big enough for a thumb', await fits() && await page.evaluate(() => [...document.querySelectorAll('#mission-prove button')].every(b => b.getBoundingClientRect().height >= 44)), await sheet());
 await shot('3-card');
@@ -95,7 +95,7 @@ await tapEl('#pv-fly');
 await wait('document.body.classList.contains("flying")', 20000);
 await sleep(1500);
 let l = await lap();
-check('Fly starts the speed run under its own sky, with what it asks on screen for the run-in', l.flying && l.mode === 'proving' && l.id === 'dash' && l.sky === 'noon' && /Speed run/.test(l.banner) && /8 gates · gold 27\.5 s/.test(l.banner), JSON.stringify(l));
+check('Fly starts the speed run under its own sky, with what it asks on screen for the run-in', l.flying && l.mode === 'proving' && l.id === 'dash' && l.sky === 'noon' && /Speed run/.test(l.banner) && /8 gates · gold 26\.6 s/.test(l.banner), JSON.stringify(l));
 check('eight rings stand in the world', JSON.stringify(await rings()) === '{"on":true,"n":8}', JSON.stringify(await rings()));
 check('the readout counts gates', await vis('objective') && /Speed run: gates\s*0\/8/.test(await text('objective')), await text('objective'));
 await shot('5-run-in');
@@ -134,6 +134,23 @@ await shot('9-knife-night');
 await page.evaluate(() => window.__game.end());
 await sleep(500);
 check('leaving a flight early goes to the title with no card', await vis('start') && !(await vis('mission')) && !(await page.evaluate(() => window.__game.started)));
+
+// ---- the slalom at dawn: its wider gates, and the opening words set below the first ring
+await page.evaluate(() => window.__game.missions.prove('slalom'));
+await wait('document.body.classList.contains("flying")', 20000);
+await sleep(1500);
+l = await lap();
+check('the slalom flies at dawn with ten rings', l.id === 'slalom' && l.sky === 'dawn' && JSON.stringify(await rings()) === '{"on":true,"n":10}' && /10 gates · gold/.test(l.banner), JSON.stringify(l));
+// (where the words sit on the screen, and where the middle of the first ring is drawn)
+const where = await page.evaluate(() => { const g = window.__game, b = document.getElementById('mission-banner').getBoundingClientRect(), p = g.missions.course.course.gates[0]; const v = new (g.flight.pos.constructor)(p[0], p[1], p[2]).project(g.camera); return { top: Math.round(b.top), bottom: Math.round(b.bottom), ringX: Math.round((v.x + 1) / 2 * innerWidth), ringY: Math.round((1 - v.y) / 2 * innerHeight), tall: innerHeight }; });
+console.log(`     the opening words and the first ring: ${JSON.stringify(where)}`);
+check('the opening words sit below the first ring, not over it', where.top > where.ringY, JSON.stringify(where));
+await shot('11-slalom-run-in');
+await page.evaluate(() => { const g = window.__game, p = g.missions.course.course.gates[0]; g.flight.pos.set(p[0] - 700, p[1], p[2]); });
+await sleep(700);
+await shot('12-slalom-gate');
+await page.evaluate(() => window.__game.end());
+await sleep(500);
 
 // ---- the card on a phone held upright
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
