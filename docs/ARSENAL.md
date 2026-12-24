@@ -41,7 +41,8 @@ Each kind has its own shape from `src/enemy-shapes.js`, in true metres, its pain
 is drawn at scale ONE (never `e.size`: that is for hits, boxes and scores only); from the close shape inside
 `combat.farAt` (900 m for a fighter, times `e.size` for other kinds, so 1,890 m for a heavy), from the far shape
 beyond. `combat.drawn` = `{ near, far }` counts them. A mesh with nothing in it has `visible` false and costs
-nothing. The instance colour is not a tint any more: white leaves the paint alone, a hit flashes it for a tenth of
+nothing (except in the first five frames laid out, when every mesh of the fight is drawn empty so that its shader
+is built on the title screen and not when the first enemy, missile or piece turns up: keep that if you add one). The instance colour is not a tint any more: white leaves the paint alone, a hit flashes it for a tenth of
 a second (`e.hitT`), damage soots it by up to 30%, a falling wreck is scorched to 0.3, and `KINDS[kind].shade`
 darkens a kind (the ace, 0.8). Missiles: `combat.mslMesh.short / long / rocket`, chosen by `m.shape` (the weapon's
 `shape` in `SPECIALS`; the standard missile and the enemy's are `short`). `combat.enemyMesh` is now only a
