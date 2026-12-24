@@ -52,6 +52,51 @@ the last mission still uncleared, the news `'campaign:done'` goes out once with 
 reached from the last debrief and, once the campaign is done, from "Campaign report" on the mission list, which
 also says "Complete · 7 missions cleared" above its title.
 
+## A campaign for each aircraft
+
+The saved record keeps, beside each mission's overall best, a record for every aircraft that has cleared it:
+`saved[id].by[aircraftId] = { name, rank, score, fast }` (`mergeBest` is given `craft: { id, name }`; the name is kept
+so a list needs no table of aircraft). `listFor(missions, saved, aircraftId)` adds `mine` (`{ rank, time, score }`, or
+null when that aircraft has not cleared the mission) to every row, and `game.missions.list` does so for the aircraft
+being flown. A mission cleared before aircraft were noted counts for every aircraft. The mission list shows the
+flown aircraft's own rank and time, with "Best S 1:36" under it when another aircraft has done better or this one
+has not flown the mission ("New"), and its top line says whose ranks they are ("Ashwing: 3 of 7 cleared").
+Missions still open by the overall record. `campaign()` gives `aircraft: [{ id, name, cleared, all }]`, the
+furthest along first, and the closing screen says "All 7 flown in: ..." or which aircraft is closest.
+
+## Proving flights
+
+One short course for each aircraft, two minutes or less, that lets the player feel what the aircraft is for.
+`src/mission-proving.js` holds the rules and the courses; `tools/missionprovetest.node.mjs` checks them and flies
+the built one with the real jet. `courseFor(airframe)` picks the course from the aircraft's own numbers, never its
+id: whichever of these it stands furthest above the first jet in (a tie, and the first jet itself, gets the speed
+run).
+
+| Course | For | Read from | The flight | State |
+| --- | --- | --- | --- | --- |
+| `dash`, Speed run | the fastest | `fly.top` | eight gates in a shallow zigzag from Kiln Head out past Gull Rocks, 15 km, boost all the way | built |
+| `slalom`, Stack slalom | the tightest turner | `fly.turn` | in and out of the seven sea stacks of The Tines, low, gates 160 m wide | designed |
+| `strike`, Gun run | the toughest, most rockets, biggest gun | `armour`, `special`, `gun` | six ground targets on Kiln Head and ninety seconds of flak | designed |
+| `roll`, Knife edge | the lightest on the stick | `fly.roll` | gates to be flown on a knife edge, turn after turn | designed |
+
+A gate course is `{ start, gates: [[x, y, z]], radius, limit, medals: { gold, silver, bronze } }`: a gate is passed
+by coming within `radius` of it, in order; the clock starts at the first gate; out of time (or 90 s without
+reaching the first) is a flight not won. `CourseRun` is one flight. The speed run takes the first jet 30.0 s on a
+perfect line and an aircraft with 15% more top speed 26.3 s, so gold (31 s) is only just in reach of the first jet.
+To build another: give its entry gates (keep them 200 m clear of `heightAt`), fly it in the test and set the
+medals from the times. The strike wants `combat.spawnSites` and a count of targets, not gates: `io.sites` and the
+`targets` objective are there to use. The knife edge needs a rule about bank at the gate (`flight.bank`).
+
+`game.missions.prove(kind)` flies the course of the aircraft being flown (or the one named; an aircraft whose own
+is not built flies the speed run meanwhile): `game.begin({ mode: 'proving', course })`, no enemies, the readout
+counts gates, the next gate goes out as the `at` of `'mission:objective'` so the display points at it, a banner
+gives the time and the medal, then it is back to the title screen with no debrief. The quickest time is kept for
+each aircraft under `game.store` key `proving` (`{ [aircraftId]: { [course]: seconds } }`). News `'proving:end'
+{ course, won, time, medal, gates, jet }`; no `'mission:end'` is sent, so nothing is paid. `game.missions.proving`
+is `{ courses, mine, flies, best }`; `game.missions.course` the flight in progress. **Nothing on any screen leads
+to it yet**: a row on the briefing or a "Try it" on the hangar's Jets tab should call `game.missions.prove()`.
+Gates are not drawn in the world: the display's mark is all there is to see, and none of it has been in a browser.
+
 ## The aircraft on the briefing
 
 The briefing reads `game.progress?.airframe` (`name`, `short`, `kind`, `armour`, `missiles`, `fly`) and says what is
@@ -116,8 +161,10 @@ the player; so `side: 0` is the player's own line. A `reinforce` can have `run` 
   are `TARGETS` in `mission-logic.js`: gun site 600, missile site 700, radar 500, fuel tanks 400, on their own
   debrief row "Targets destroyed". The island is marked for the display (`at`) while any stand. `tools/
   missiontest.node.mjs` builds the real Stonewake and checks every target finds dry, level ground.
-- **A fight that honours goals** (`combat.honoursGoal === true`, from round 4): `faceGoal` is not called, the
-  ships of a convoy are each given `goal: { x, z }` (the point on their own line `reach` short of the place),
+- **A fight that honours goals** (`combat.honoursGoal === true`, from round 4; the arsenal's ship then slows and
+  stops where it arrives and stays a target): `faceGoal` is not called, the ships of a convoy are each given a
+  berth, `goal: { x, z, reach: 220 }`, on their own line (the first cargo ship's `reach` short of the place, the
+  others' ahead of and astern of it by their places in the line, so they stop in line and not on top of each other),
   the news `'arrive'` (the ship, in either of its first two details, bare or as `{ ship }`) counts a cargo ship
   through and leaves the ship to the fight. Two backstops, so a ship the fight never reports still counts: the
   ring in `convoy()` shrinks to three quarters of `reach` (such a ship is taken out with `combat.remove`), and a

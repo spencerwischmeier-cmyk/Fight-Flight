@@ -19,7 +19,7 @@ export const COURSES = {
     blurb: 'Eight gates in a line from Kiln Head out past Gull Rocks. Boost all the way.',
     start: { x: 15000, y: 900, z: 47400, heading: -Math.PI / 2 },
     gates: [[17000, 700, 47400], [19000, 800, 47800], [21200, 500, 48300], [23400, 350, 47900], [25400, 300, 48500], [27200, 250, 48600], [29400, 400, 48100], [31600, 600, 48500]],
-    radius: 280, limit: 120, medals: { gold: 40, silver: 46, bronze: 56 },
+    radius: 280, limit: 120, medals: { gold: 31, silver: 35, bronze: 42 },       // (the first jet on a perfect line: 30.0 s; one with 15% more speed: 26.3 s)
   },
   // the tightest turner: in and out of the seven sea stacks of The Tines, low down
   slalom: { id: 'slalom', name: 'Stack slalom', goal: 'Slalom: gates', for: 'turn', sky: 'dawn', blurb: 'In and out of the sea stacks of The Tines, low and tight.', gates: [], radius: 160, limit: 100, medals: {} },
