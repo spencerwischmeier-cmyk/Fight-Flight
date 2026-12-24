@@ -70,6 +70,7 @@ A piece listed in `hinges` is a mover: it is mounted at `origin` and turned abou
 | `brake` | 0 to 1 | air brake out |
 | `flap` | 0 to 1 | slow flight: flaps and slats out |
 | `thrust` | 0 to 1 | afterburner (nozzle petals, if they are movers) |
+| `gear` | 0 to 1 | undercarriage: 0 up with its doors shut, 1 down (round 6) |
 
 You choose each drive's sign so the surface goes the right way, and you prove it by eye (below). To pitch up a
 tailplane's trailing edge goes UP, a foreplane's leading edge goes UP; to roll right the right aileron's trailing
@@ -77,6 +78,19 @@ edge goes UP and the left one's DOWN; to yaw right a rudder's trailing edge goes
 15 to 30 degrees, a swing wing 40 or more. Name the two sides `...R` and `...L`. Expected on every aircraft:
 something for pitch, something for roll, a rudder (or split tips on a flying wing) for yaw, an air brake; on the
 swing-wing its two wings on `sweep`. As it stands: the first jet has `stabR/L`, `flaperonR/L`, `rudderR/L`.
+
+Three things a drive or an anchor may also say (added after round 4, at the shape bots' asking):
+- **One way only.** A drive may be a pair in place of a number: `{ yaw: [0, 0.7] }` turns 0.7 rad at full yaw to
+  the right and not at all to the left (a split rudder, a spoiler that only rises): `[for the input below 0, for
+  the input above 0]`.
+- **A mover on a mover.** `drives.flapR = { flap: 0.5, parent: 'wingR' }` mounts the flap ON the swinging wing: its
+  hinge `origin` is then measured from the parent's hinge (both with nothing turned), and it turns with the parent
+  as well as on its own hinge. One level is enough for anything real; up to four are followed.
+- **An anchor that rides a mover.** In `anchors`, `wingtipR`, `wingtipL`, any of `lights` and any of `rails` may be
+  `{ on: 'wingR', at: [x, y, z] }` (where it is with nothing turned) in place of a plain point: trails, lights and
+  missiles then leave from where the wing really is. `anchorNow(model, pose, anchor, out)` in
+  `src/aircraft/index.js` gives the place for a pose; a plain anchor comes back unchanged.
+`anchors.gear` (round 6) is where each wheel meets the ground with the gear down.
 
 ### Anchors (all in the aircraft's own coordinates; `[x, y, z]` or `Vector3`)
 
@@ -106,7 +120,8 @@ axis, by: { roll: -0.3 }, max }], anchors: { eye, head, flames: [Vector3], flame
 lights: { right, left, tail, beacon }, gun, rails: [Vector3] }, paint: { ..., serial }, size: { span, height,
 length, box }, triangles }`. `source` is `'module'`, `'detail'` (the first jet), `'measurements'` or `'stand-in'`.
 `buildAircraft(id, { old: true })` gives the shape from before round 4. `poseOf(model, input, out)` gives `{ name:
-angle }`. The drawing code publishes `game.jet.airframe` (the id), `game.jet.eye` (a `Vector3`: `anchors.eye`),
+angle }`; a mover may have `parent` (mount it on that mover's mesh, at `origin`) and `rest` (its hinge in the
+aircraft's coordinates with nothing turned); `anchorNow(model, pose, anchor, out)` follows an anchor that rides one. The drawing code publishes `game.jet.airframe` (the id), `game.jet.eye` (a `Vector3`: `anchors.eye`),
 `game.jet.model`, and sends the news `'airframe'` (id) when the aircraft changes. It must never need to know an
 aircraft by name.
 

@@ -4,7 +4,7 @@
 //   node tools/aircrafttest.node.mjs --strict   also fail while any aircraft still shows a stand-in shape
 // One line an aircraft says where its shape comes from, how big it is and what moves.
 import { AIRFRAMES } from '../src/airframes.js';
-import { buildAircraft, poseOf, assembleAircraft, hasOwnShape, DRIVE_INPUTS } from '../src/aircraft/index.js';
+import { buildAircraft, poseOf, anchorNow, assembleAircraft, hasOwnShape, DRIVE_INPUTS } from '../src/aircraft/index.js';
 
 const args = process.argv.slice(2), strict = args.includes('--strict'), only = args.filter(a => !a.startsWith('--'));
 let fails = 0, passes = 0;
@@ -56,6 +56,7 @@ for (const a of AIRFRAMES) {
   for (const v of m.movers) {
     check(`${t} ${v.name} has a hinge`, v.origin?.isVector3 && v.axis?.isVector3 && Math.abs(v.axis.length() - 1) < 1e-6 && finite(v.origin.toArray()));
     check(`${t} ${v.name} is turned by something the pilot does`, Object.keys(v.by).length > 0 && Object.keys(v.by).every(k => DRIVE_INPUTS.includes(k)) && v.max > 0 && v.max <= Math.PI / 2, JSON.stringify(v.by));
+    check(`${t} ${v.name} rides a mover that exists, if it rides one`, v.parent === null || (names.has(v.parent) && v.parent !== v.name));
     const pair = v.name.endsWith('R') ? v.name.slice(0, -1) + 'L' : v.name.endsWith('L') ? v.name.slice(0, -1) + 'R' : null;
     if (pair) check(`${t} ${v.name} has its other side`, names.has(pair));
   }
@@ -64,6 +65,8 @@ for (const a of AIRFRAMES) {
   for (const k of DRIVE_INPUTS) {
     const pose = poseOf(m, { [k]: 1 });
     check(`${t} full ${k} keeps every mover inside its limit`, m.movers.every(v => Number.isFinite(pose[v.name]) && Math.abs(pose[v.name]) <= v.max + 1e-9));
+    const back = poseOf(m, { [k]: -1 });
+    check(`${t} full ${k} the other way too`, m.movers.every(v => Number.isFinite(back[v.name]) && Math.abs(back[v.name]) <= v.max + 1e-9));
   }
   if (mine) {
     const moved = k => m.movers.some(v => v.by[k]);
@@ -71,7 +74,10 @@ for (const a of AIRFRAMES) {
   }
   let group = null;
   try { group = assembleAircraft(a.id, { input: { pitch: 1, roll: -1, yaw: 1, sweep: 1, brake: 1, flap: 1, thrust: 1 } }); } catch (e) { /* reported below */ }
-  check(`${t} goes together as one model`, !!group && group.children.length === Object.keys(m.parts).length + m.discs.length + m.movers.length);
+  let meshes = 0; group?.traverse(o => { if (o.isMesh) meshes++; });
+  check(`${t} goes together as one model`, !!group && meshes === Object.keys(m.parts).length + m.discs.length + m.movers.length);
+  const pose1 = poseOf(m, { pitch: 1, roll: 1, yaw: 1, sweep: 1, brake: 1, flap: 1, thrust: 1, gear: 1 });
+  check(`${t} every anchor can be found for a pose`, [...m.anchors.wingtips, m.anchors.lights.right, m.anchors.lights.left, ...m.anchors.rails].every(p => finite(anchorNow(m, pose1, p).toArray())));
 
   // where things are
   const A = m.anchors, inBox = (p, pad = 0.6) => p && p.x >= b.min.x - pad && p.x <= b.max.x + pad && p.y >= b.min.y - pad && p.y <= b.max.y + pad && p.z >= b.min.z - pad && p.z <= b.max.z + pad;

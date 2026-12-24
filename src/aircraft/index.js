@@ -21,17 +21,21 @@ import { build as bw52 } from './bw52.js';
 import { build as aj8 } from './aj8.js';
 import { build as cj3 } from './cj3.js';
 import { build as tb12 } from './tb12.js';
+import { build as dl9 } from './dl9.js';
+import { build as st44 } from './st44.js';
 
 const DEG = Math.PI / 180;
 // the aircraft with a shape module of their own (null in a module means: not built yet, show the stand-in)
-const OWN = { vg31, fs17, bw52, aj8, cj3, tb12 };
+const OWN = { vg31, fs17, bw52, aj8, cj3, tb12, dl9, st44 };
+// (of those, the ones whose measurements in src/airframe-<id>.js are only borrowed from another aircraft)
+const BORROWED = new Set(['vg31', 'fs17', 'bw52', 'aj8', 'cj3', 'tb12']);
 
 // The pieces that do not move, by the name jet.js picks a material from. A model may leave any of them out, and may
 // add others (they are drawn like `skin` unless `materials` in the module says otherwise).
 export const PART_NAMES = ['skin', 'dark', 'canopy', 'frame', 'pilot', 'seat', 'nozzles', 'bores', 'lights'];
 // What can turn a mover. pitch, roll, yaw run from -1 to 1 (stick back, stick right, nose right are +1);
-// sweep, brake, flap and thrust run from 0 to 1.
-export const DRIVE_INPUTS = ['pitch', 'roll', 'yaw', 'sweep', 'brake', 'flap', 'thrust'];
+// sweep, brake, flap, thrust and gear run from 0 to 1 (gear: 0 up and doors shut, 1 down).
+export const DRIVE_INPUTS = ['pitch', 'roll', 'yaw', 'sweep', 'brake', 'flap', 'thrust', 'gear'];
 
 const v3 = p => (p?.isVector3 ? p.clone() : Array.isArray(p) ? new THREE.Vector3(p[0], p[1], p[2]) : null);
 
@@ -105,19 +109,34 @@ function tidy(id, raw, entry, source) {
     g.computeBoundingBox(); b.copy(g.boundingBox);
     const h = hinges[name];
     if (h) {
+      // a drive is a number (radians at full input) or a pair [for the input below 0, for the input above 0], for a
+      // surface that only opens one way (a split rudder: { yaw: [0, 0.7] })
       const d = drives[name] ?? {}, by = {};
-      for (const k of DRIVE_INPUTS) if (typeof d[k] === 'number' && d[k] !== 0) by[k] = d[k];
+      for (const k of DRIVE_INPUTS) {
+        if (typeof d[k] === 'number' && d[k] !== 0) by[k] = d[k];
+        else if (Array.isArray(d[k]) && d[k].length === 2 && (d[k][0] || d[k][1])) by[k] = [d[k][0], d[k][1]];
+      }
       const origin = v3(h.origin), axis = v3(h.axis).normalize();
-      movers.push({ name, geo: g, material: d.material ?? materials[name] ?? 'skin', origin, axis, by, max: d.max ?? 0.6 });
-      b.translate(origin);
-    } else parts[name] = g;
-    box.union(b);
+      // `parent` mounts this mover ON another one (a flap on a swinging wing): its origin is then measured from the
+      // parent's hinge. `rest` is where its hinge is in the aircraft's own coordinates with nothing turned.
+      movers.push({ name, geo: g, material: d.material ?? materials[name] ?? 'skin', origin, axis, by, max: d.max ?? 0.6, parent: d.parent ?? null, rest: origin.clone() });
+    } else { parts[name] = g; box.union(b); }
   }
+  const byName = Object.fromEntries(movers.map(m => [m.name, m]));
+  for (const m of movers) {                    // a mover on a mover: its hinge at rest is its parent's plus its own
+    let p = m.parent, hops = 0;
+    if (p && !byName[p]) { m.parent = null; p = null; }
+    while (p && hops++ < 4) { m.rest.add(byName[p].origin); p = byName[p].parent; }
+    box.union(b.copy(m.geo.boundingBox).translate(m.rest));
+  }
+  // an anchor may ride a mover: { on: 'wingR', at: [x, y, z] } (where it is with nothing turned). It is handed on
+  // as a Vector3 with `.on` set, and anchorNow() below says where it is for a pose.
+  const riding = p => { if (p && !p.isVector3 && !Array.isArray(p) && p.at) { const v = v3(p.at); if (v && byName[p.on]) v.on = p.on; return v; } return v3(p); };
   const discs = (raw.discs ?? []).filter(g => g?.isBufferGeometry);
   for (const g of discs) count += triangles(g);
   const A = raw.anchors ?? {};
-  const tipR = v3(A.wingtipR) ?? new THREE.Vector3(box.max.x, 0, (box.min.z + box.max.z) / 2);
-  const tipL = v3(A.wingtipL) ?? new THREE.Vector3(-tipR.x, tipR.y, tipR.z);
+  const tipR = riding(A.wingtipR) ?? new THREE.Vector3(box.max.x, 0, (box.min.z + box.max.z) / 2);
+  const tipL = riding(A.wingtipL) ?? new THREE.Vector3(-tipR.x, tipR.y, tipR.z);
   const L = A.lights ?? {};
   const anchors = {
     eye: v3(A.eye) ?? J.EYE.clone(),                                    // the pilot's eye (the cockpit view sits here)
@@ -125,13 +144,14 @@ function tidy(id, raw, entry, source) {
     flames: (A.flames ?? [A.nozzleR, A.nozzleL].filter(Boolean)).map(v3),   // where each afterburner flame starts
     flameWide: A.flameWide ?? 1,                                         // against the first jet's pipes (0.66 m across)
     wingtips: [tipR, tipL],                                              // right, left: the vapour trails start here
-    lights: { right: v3(L.right) ?? tipR.clone(), left: v3(L.left) ?? tipL.clone(), tail: v3(L.tail), beacon: v3(L.beacon) },
+    lights: { right: riding(L.right) ?? tipR.clone(), left: riding(L.left) ?? tipL.clone(), tail: riding(L.tail), beacon: riding(L.beacon) },
     gun: v3(A.gun),                                                      // the gun's muzzle, or null
-    rails: (A.rails ?? []).map(v3),                                      // where missiles leave from, or []
+    rails: (A.rails ?? []).map(riding),                                  // where missiles leave from, or []
+    gear: (A.gear ?? []).map(v3),                                        // where each wheel meets the ground, gear down, or []
   };
   const size = box.getSize(new THREE.Vector3());
   return {
-    id, name: entry.name, source, parts, discs, movers, anchors, materials,
+    id, name: entry.name, source, parts, discs, movers, moverByName: byName, anchors, materials,
     paint: { ...(raw.paint ?? firstPaint()), serial: entry.serial ?? '' },
     size: { span: size.x, height: size.y, length: size.z, box },
     triangles: count,
@@ -151,21 +171,34 @@ export function buildAircraft(id, opts = {}) {
   let raw, source;
   if (typeof own === 'function' && !old) { raw = own({ far }); source = 'module'; }
   else if (id === FIRST_JET && !old) { raw = firstJet({ far }); source = 'detail'; }
-  else { raw = fromMeasurements(id); source = id in OWN ? 'stand-in' : 'measurements'; }
+  else { raw = fromMeasurements(id); source = BORROWED.has(id) ? 'stand-in' : 'measurements'; }
   const model = tidy(id, raw, entry, source);
   built.set(key, model);
   return model;
 }
 // true once an aircraft has a shape of its own (not a stand-in)
-export const hasOwnShape = id => typeof OWN[id] === 'function' || !(id in OWN);
+export const hasOwnShape = id => typeof OWN[id] === 'function' || !BORROWED.has(id);
 
 // How far each mover is turned, in radians, for what the pilot is doing: { name: angle }. `input` holds any of
 // DRIVE_INPUTS; what is missing counts as 0. Pass `out` to reuse an object every frame.
 export function poseOf(model, input = {}, out = {}) {
   for (const m of model.movers) {
     let a = 0;
-    for (const k in m.by) a += m.by[k] * (input[k] ?? 0);
+    for (const k in m.by) { const v = input[k] ?? 0, g = m.by[k]; a += (typeof g === 'number' ? g : v < 0 ? g[0] : g[1]) * v; }
     out[m.name] = Math.min(m.max, Math.max(-m.max, a));
+  }
+  return out;
+}
+
+// Where an anchor is, in the aircraft's own coordinates, for a pose from poseOf(): the same point for an ordinary
+// anchor, carried round the hinge (and its parents' hinges) for one that rides a mover.
+const _q = new THREE.Quaternion();
+export function anchorNow(model, pose, p, out = new THREE.Vector3()) {
+  out.copy(p);
+  let m = p.on ? model.moverByName[p.on] : null, hops = 0;
+  while (m && hops++ < 5) {
+    out.sub(m.rest).applyQuaternion(_q.setFromAxisAngle(m.axis, pose[m.name] ?? 0)).add(m.rest);
+    m = m.parent ? model.moverByName[m.parent] : null;
   }
   return out;
 }
@@ -178,11 +211,13 @@ export function assembleAircraft(id, opts = {}) {
   const put = (name, geo) => { const m = new THREE.Mesh(geo); m.name = name; group.add(m); return m; };
   for (const [name, geo] of Object.entries(model.parts)) put(name, geo);
   model.discs.forEach((d, i) => put('disc' + i, d));
+  const made = {};
   for (const m of model.movers) {
-    const mesh = put(m.name, m.geo);
+    const mesh = made[m.name] = put(m.name, m.geo);
     mesh.position.copy(m.origin);
     mesh.quaternion.setFromAxisAngle(m.axis, pose[m.name]);
   }
+  for (const m of model.movers) if (m.parent) made[m.parent].add(made[m.name]);      // a mover on a mover rides it
   group.userData = { model };
   return group;
 }
