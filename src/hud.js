@@ -25,7 +25,7 @@ export class Hud {
     this.arrows = 0;          // how many small arrows the last frame drew (for the checks)
   }
 
-  // An arrow at the screen's edge pointing at something out of sight, with a word or a distance inside it.
+  // An arrow near the screen's edge pointing at something out of sight, with a word or a distance beside it.
   // (On an oval a little inside the edge, so it keeps clear of the corners, where the thumbs and buttons are.)
   _edge(p, label) {
     const g = this.g, W = this.w, H = this.h, a = Math.atan2(-p.cy, p.cx);
