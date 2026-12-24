@@ -110,7 +110,9 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 .clean #radio{display:none}
 #flash{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(255,60,40,0) 40%,rgba(255,60,40,.5))}
 #flash.show{animation:flash .7s ease-out}
+#flash.graze.show{animation:graze .4s ease-out}
 @keyframes flash{0%{opacity:1}100%{opacity:0}}
+@keyframes graze{0%{opacity:.45}100%{opacity:0}}
 </style>
 <nav class="tools" aria-label="View and settings">
   <button id="btn-cam" aria-label="Change camera view"><svg viewBox="0 0 24 24"><path d="M3 8h11v9H3z"/><path d="M14 11l6-3v9l-6-3"/></svg></button>

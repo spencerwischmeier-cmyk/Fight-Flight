@@ -618,7 +618,7 @@ export class Sound {
     // other jets: one flashing past close, one sitting behind
     let behind = false;
     for (const e of cb.enemies) {
-      if (!e.alive) continue;
+      if (!e.alive || e.ship || e.site) continue;          // (a ship or a ground site does not whoosh past, or sit on your six)
       const dx = e.pos.x - f.pos.x, dy = e.pos.y - f.pos.y, dz = e.pos.z - f.pos.z, d = Math.hypot(dx, dy, dz) || 1;
       // (closing fast: a head-on or crossing pass, not a jet being followed)
       if (d < 380 && (e.heardD ?? d) - d > 130 * dt && !(e.heardAt > this.clock)) { e.heardAt = this.clock + 5; this.play('flyby', { pos: e.pos, gain: 1.2, ref: 500 }); }

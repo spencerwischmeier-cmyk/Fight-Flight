@@ -316,7 +316,7 @@ function begin(opts = {}) {
   if (started) return;
   started = true;
   mode = opts.mode ?? 'free';
-  if (mode === 'free') hud.goal = false;      // (a mission says what its objective is, sometimes just before it begins)
+  if (mode === 'free') { hud.goal = false; hud.marks = null; }      // (a mission says what its objective is, sometimes just before it begins)
   hud.terrain = false; ui.help.hidden = true;
   combat.reset();
   combat.enabled = mode === 'free' && enemiesOn;
@@ -336,7 +336,7 @@ function end() {
   if (!started) return;
   started = false; paused = false; mode = 'free';
   ui.menu.hidden = true; ui.help.hidden = true;
-  hud.goal = false; hud.terrain = false;
+  hud.goal = false; hud.terrain = false; hud.marks = null;
   combat.reset();
   flight.pos.y = Math.max(flight.pos.y, 2400);
   flight.levelOut();
@@ -403,11 +403,18 @@ async function boot() {
   post.final.u.uProbe.value = jet.probeRT.texture;
   combat = new Combat({ jet, world, flight });
   combat.onToast = toast;
-  combat.onHit = () => {
-    rig.hit(0.03);
-    ui.flash.classList.remove('show'); void ui.flash.offsetWidth; ui.flash.classList.add('show');
+  // A hit shakes the camera and flashes the edge of the screen red. The fight says when (not for every round of
+  // a burst); its 'hit' news, sent straight after, says whether it was only a graze, which gets a smaller one.
+  let hitDue = false;
+  combat.onHit = () => { hitDue = true; };
+  combat.onEvent = (name, a, b, c) => {
+    if (name === 'hit' && hitDue) {
+      hitDue = false;
+      rig.hit(c === true ? 0.012 : 0.03);
+      ui.flash.classList.remove('show'); ui.flash.classList.toggle('graze', c === true); void ui.flash.offsetWidth; ui.flash.classList.add('show');
+    }
+    sound.event(name, a, b, c); emit(name, a, b, c);
   };
-  combat.onEvent = (name, a, b, c) => { sound.event(name, a, b, c); emit(name, a, b, c); };
   sound.onSubtitle = (who, name, words) => {          // the radio's words, on screen while they are spoken
     const r = ui.radio;
     r.hidden = !who;
@@ -488,8 +495,9 @@ async function boot() {
   Object.defineProperties(game, { started: { get: () => started }, paused: { get: () => paused }, mode: { get: () => mode }, time: { get: () => simTime } });
   ui.status.textContent = 'Arming…';
   // the display points at what a mission is asking for, and its radar shows the land
-  on('mission:objective', o => { hud.goal = !!(o && o.text); });
-  on('mission:end', () => { hud.goal = false; });
+  // (`at` is a list of places the objective is about, { x, y, z } each: the display marks them)
+  on('mission:objective', o => { hud.goal = !!(o && o.text); hud.marks = o && Array.isArray(o.at) && o.at.length ? o.at : null; });
+  on('mission:end', () => { hud.goal = false; hud.marks = null; });
   on('scenery:ready', () => { hud.land = landMaps(); });
   if (PERF) { ui.perf.hidden = false; Object.defineProperty(game, 'perf', { get: () => cost.shown }); }
   const mine = new Set(Object.keys(controls.on));
@@ -630,8 +638,13 @@ function installTestHook() {
         }
       }
       hud.goal = !!o.goal; hud.terrain = o.terrain ?? lowOverLand(); hud.base = o.base ? { x: o.base[0], y: o.base[1], z: o.base[2] } : baseMark();
+      hud.marks = o.marks ? o.marks.map(m => ({ x: m[0], y: m[1], z: m[2] })) : null;          // (marks: [[x, y, z], ...] places a mission points at)
+      // (ships: which staged enemies the display should take for ships, for this one drawing of it)
+      const asShips = (o.ships ?? []).map(i => combat.enemies[i]).filter(e => e && !e.ship);
+      for (const e of asShips) e.ship = true;
       if (o.kinds) o.kinds.forEach((k, i) => { if (combat.enemies[i]) combat.enemies[i].kind = k; });
       if (o.ui) { hud.draw(combat, camera, flight, simTime, rig.mode === 'cockpit'); emit('hud', hud, camera, simTime); readouts(); } else hud.clear();
+      for (const e of asShips) e.ship = false;
       renderer.getContext().finish();
       combat.onToast = toast; delete combat._launch;
       return { ms: performance.now() - s, nose: Math.round(flight.pitch / DEG), upY: +flight.up.y.toFixed(2), alt: Math.round(flight.pos.y), v: Math.round(flight.speed), stalled: flight.stalled, kills: P.kills, losses: P.losses, damage: P.damage, ammo: P.ammo, wave: combat.wave, alive: combat.alive, lock: +combat.lock.toFixed(2), locked: combat.locked, inbound: combat.inbound, ...(o.log ? { log } : {}) };

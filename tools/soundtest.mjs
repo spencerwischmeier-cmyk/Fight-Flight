@@ -65,20 +65,22 @@ const measure = async (label, ms, before) => {
 };
 const has = (r, name) => r.t.includes(name);
 
-await sleep(1500);
+await sleep(800);
 let r = await measure('cruise', 1500);
 check('engine is heard at cruise', r.m.engine[0] > -60);
 r = await measure('boost held', 2200, () => { window.__hold = setInterval(() => { window.__game.flight.boost = 1; window.__game.flight.speed = 480; }, 16); });
 check('afterburner lights', has(r, 'play:burner'));
 await page.evaluate(() => clearInterval(window.__hold));
-r = await measure('cockpit view', 1500, () => { window.__game.rig.mode = 'cockpit'; });
+r = await measure('cockpit view', 800, () => { window.__game.rig.mode = 'cockpit'; });
 await page.evaluate(() => { window.__game.rig.mode = 'chase'; });
 r = await measure('own missile', 1800, () => { window.__game.combat.fireMissile(); });
 check('missile launch', has(r, 'play:launch'));
 r = await measure('explosion 150 m ahead', 2500, () => { const G = window.__game, p = G.flight.pos.clone().addScaledVector(G.flight.forward, 150); G.combat.explode(p, 1.3); });
 check('explosion', has(r, 'play:boomA') && has(r, 'play:boomB'));
-r = await measure('explosion 3 km off', 2500, () => { const G = window.__game, p = G.flight.pos.clone().addScaledVector(G.flight.forward, 3000); G.combat.explode(p, 1.3); });
-r = await measure('controller: kill call', 3200, () => { window.__game.sound.event('kill', 2, 'missile'); });
+r = await measure('explosion 3 km off', 1200, () => { const G = window.__game, p = G.flight.pos.clone().addScaledVector(G.flight.forward, 3000); G.combat.explode(p, 1.3); });
+// (the enemy pilot's own last words are said only on some kills, and Sundial's call then waits behind them: the dice
+// are loaded here so that this kill is one without them)
+r = await measure('controller: kill call', 4000, () => { const dice = Math.random; Math.random = () => 0.99; window.__game.sound.event('kill', 2, 'missile'); Math.random = dice; });
 check('kill call spoken', has(r, 'say:kill') && r.m.voice[0] > -60, await page.evaluate(() => document.getElementById('radio').innerText.replace(/\s+/g, ' ')));
 r = await measure('flare', 1500, () => { window.__game.combat.flare(); });
 check('flare', has(r, 'play:flare'));
@@ -150,7 +152,6 @@ if (d0.fight.file) {
   check('Music Quiet brings it back, lower', d6.fight.playing && d6.bus > 0.1 && d6.bus < 0.45, JSON.stringify({ bus: d6.bus }));
 }
 // ---- the other screens: hangar, briefing and debrief music, the win and lose stings
-// (added in round 2 and not yet run in Chrome: if one of these fails, look at the check before the game)
 try {
 if (d0.fight.file) {
   await page.evaluate(() => window.__game.sound.setMusic(2));
@@ -187,13 +188,15 @@ await sleep(600);
 r = await measure('words only (no recording)', 900, () => { window.__said = window.__game.sound.say('zzNotRecorded', { who: 'awacs', text: 'Ember One, this line has no recording yet.', pri: 9 }); });
 let w1 = await radio();
 check('a line with no recording is shown as words, with the speaker\'s name', await page.evaluate(() => window.__said === true) && has(r, 'say:zzNotRecorded') && !w1.hidden && w1.words === 'Ember One, this line has no recording yet.' && w1.name.length > 0, JSON.stringify(w1));
-await sleep(4200);
+// (frames are slow here and the game's clock is held to them, so it runs behind the wall's: these wait on the page)
+const shows = fn => page.waitForFunction(fn, { timeout: 20000 }).then(() => true, () => false);
+check('...and the words clear by themselves', await shows(() => document.getElementById('radio').hidden), JSON.stringify(await radio()));
+await page.evaluate(() => { window.__game.sound.say('zzEnemyLine', { who: 'enemy', text: 'You will not see the coast again.', pri: 9 }); });
+const theirs = await shows(() => { const e = document.getElementById('radio'); return !e.hidden && e.dataset.who === 'enemy'; });
 w1 = await radio();
-check('...and the words clear by themselves', w1.hidden, JSON.stringify(w1));
-r = await measure('enemy words only', 900, () => { window.__game.sound.say('zzEnemyLine', { who: 'enemy', text: 'You will not see the coast again.', pri: 9 }); });
-w1 = await radio();
-check('an enemy pilot\'s unrecorded line is marked as the enemy\'s', !w1.hidden && w1.who === 'enemy' && /coast/.test(w1.words), JSON.stringify(w1));
-await sleep(3600);
+check('an enemy pilot\'s unrecorded line is marked as the enemy\'s', theirs && /coast/.test(w1.words), JSON.stringify(w1));
+await page.evaluate(() => window.__game.sound.hush());
+await sleep(500);
 check('a key with no recording and no words is refused', await page.evaluate(() => window.__game.sound.say('zzNothing') === false));
 r = await measure('mission line (recorded)', 3200, () => { window.__game.sound.say('mObjective', { pri: 9 }); });
 w1 = await radio();
