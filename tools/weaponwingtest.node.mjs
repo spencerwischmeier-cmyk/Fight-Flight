@@ -185,6 +185,32 @@ function fight(model, dt = 1 / 60) {
   check('a friend\'s gun shows a flash at its muzzle with its rounds', flashed > 3, `${flashed} frames with a flash, enemy ${e.alive ? Math.round(e.hp) : 'down'}`);
 }
 
+// ---------------------------------------------------------------- the orders' controls: a controller and the keyboard
+{
+  const heard = new Map();
+  globalThis.addEventListener = (type, fn) => { if (!heard.has(type)) heard.set(type, []); heard.get(type).push(fn); };
+  globalThis.HTMLElement = class {};
+  const pad = { id: 'DualSense Wireless Controller (STANDARD GAMEPAD)', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 18 }, () => ({ pressed: false, value: 0 })) };
+  Object.defineProperty(globalThis, 'navigator', { value: { getGamepads: () => [pad] }, configurable: true, writable: true });
+  const el = () => ({ hidden: true, style: {}, classList: { add() {}, remove() {}, toggle() {} }, setPointerCapture() {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 844, height: 390 }), addEventListener() {} });
+  const { Controls } = await import('../src/controls.js');
+  const got = [];
+  const C = new Controls({ surface: el(), stick: el(), knob: el(), boost: el(), brake: el(), missile: el(), flare: el(), target: el(),
+    on: { attack: () => got.push('attack'), cover: () => got.push('cover'), flare: () => got.push('flare'), camera: () => got.push('camera') } });
+  const press = (i, v) => { pad.buttons[i].pressed = v; pad.buttons[i].value = v ? 1 : 0; }, frame = () => C.poll(1 / 60);
+  press(10, true); frame(); frame(); const held = got.length; press(10, false); frame(); frame();
+  check('the left stick clicked by itself is "Attack my target", on letting go', held === 0 && got.join() === 'attack', got.join());
+  got.length = 0; press(8, true); frame(); frame(); press(8, false); frame();
+  check('the Create button is "Cover me", once a press', got.join() === 'cover', got.join());
+  got.length = 0; press(10, true); frame(); press(11, true); frame(); frame(); press(11, false); frame(); press(10, false); frame(); frame();
+  check('both sticks clicked together are still the flares, and no order or change of view', got.join() === 'flare', got.join());
+  got.length = 0; press(11, true); frame(); press(11, false); frame();
+  check('the right stick alone is still the view', got.join() === 'camera', got.join());
+  got.length = 0;
+  for (const code of ['KeyB', 'KeyN']) for (const fn of heard.get('keydown') ?? []) fn({ type: 'keydown', code, repeat: false, target: null, preventDefault() {} });
+  check('B and N on the keyboard give the two orders', got.join() === 'attack,cover', got.join());
+}
+
 // ---------------------------------------------------------------- how much of the fight a wingman takes
 function sortie(dice, secs, wingman) {
   seed(dice);
