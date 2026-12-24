@@ -42,7 +42,8 @@ export const SPECIALS = {
 // Kinds of enemy. 'fighter' is the jet the game has always had: every number that multiplies is 1.
 //   armour    hit points on Normal
 //   speed, turn   multiply the fighter's speed and turn rate
-//   size, tint    how big it is drawn, and the colour its paint is multiplied by
+//   size, tint    how big a target it is, for hits, the display's boxes and spacing (each kind's shape is drawn at
+//             its own true size, whatever this says); tint is no longer used: the paint is in the shapes now
 //   brain     'dogfight' hunts the player; 'bomber' holds its course and leaves the fighting to others
 //   fire      multiplies the wait between its missiles (0: it carries none); hold: the same for its first shot
 //   fireRange, fireCone   how far off and how far off its nose the player may be when it fires

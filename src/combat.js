@@ -35,6 +35,8 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3
 const _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _one = new THREE.Vector3(1, 1, 1), _s = new THREE.Vector3(), _t = new THREE.Vector3();
 const XAXIS = new THREE.Vector3(1, 0, 0), _n = new THREE.Vector3();
+// Is this an anchor: a THREE.Vector3 (or anything with x, y, z), or [x, y, z]?
+const isPlace = a => !!a && Number.isFinite(+(a[0] ?? a.x)) && Number.isFinite(+(a[1] ?? a.y)) && Number.isFinite(+(a[2] ?? a.z));
 // A place given in an aircraft's own metres (an anchor: a THREE.Vector3, or [x, y, z]) to its place in the world.
 function placeOf(a, quat, pos, out) {
   if (a.isVector3) out.copy(a); else out.set(a[0] ?? a.x ?? 0, a[1] ?? a.y ?? 0, a[2] ?? a.z ?? 0);
@@ -701,7 +703,10 @@ export class Combat {
   // them (game.jet.model.anchors.rails, in the aircraft's own metres), or the place given: where the first jet's are.
   _rail(x, y, z) {
     const R = this.jet?.model?.anchors?.rails;
-    if (R?.length) return placeOf(R[(this.railN = ((this.railN ?? -1) + 1) % R.length)], this.flight.quat, this.player.pos, _c);
+    if (R?.length) {
+      const a = R[(this.railN = ((this.railN ?? -1) + 1) % R.length)];
+      if (isPlace(a)) return placeOf(a, this.flight.quat, this.player.pos, _c);          // (anything that is not a place is passed over)
+    }
     return _c.set(x, y, z).applyQuaternion(this.flight.quat).add(this.player.pos);
   }
 
@@ -814,8 +819,11 @@ export class Combat {
     if (!(aim || input.gun) || this.gunHeat > 0) return;
     this.gunHeat = GUN.every; this.firing = true; this.gunSide = -this.gunSide; this.gunT = this.now;
     // (from the aircraft's own gun, when its model says where that is; if not, from where the first jet's two are)
-    const muzzle = this.jet?.model?.anchors?.gun;
-    if (muzzle) placeOf(muzzle, this.flight.quat, P.pos, _c); else _c.set(this.gunSide * 0.85, -0.25, -8.5).applyQuaternion(this.flight.quat).add(P.pos);
+    // (a model with two guns may give a list of two places: they fire in turn)
+    let muzzle = this.jet?.model?.anchors?.gun;
+    if (muzzle && (Array.isArray(muzzle[0]) || muzzle[0]?.isVector3)) muzzle = muzzle[(this.gunSide > 0 ? 0 : 1) % muzzle.length];
+    if (isPlace(muzzle)) placeOf(muzzle, this.flight.quat, P.pos, _c);
+    else _c.set(this.gunSide * 0.85, -0.25, -8.5).applyQuaternion(this.flight.quat).add(P.pos);
     _b.copy(aim ?? P.fwd).multiplyScalar(GUN.speed).add(P.vel);
     this.tracers.fire(_c, _b);
     this.muzzle = (this.muzzle ?? new THREE.Vector3()).copy(_c);

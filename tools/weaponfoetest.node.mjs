@@ -48,7 +48,7 @@ function fight(model) {
     return e;
   };
   const local = p => p.clone().sub(flight.pos).applyQuaternion(flight.quat.clone().invert());      // a place in the world, in the jet's own metres
-  return { flight, combat, news, step, draw, at, place, local, count: name => news.filter(x => x[0] === name).length, get now() { return now; } };
+  return { flight, combat, world, news, step, draw, at, place, local, count: name => news.filter(x => x[0] === name).length, get now() { return now; } };
 }
 const live = list => list.filter(x => x.alive).length;
 
@@ -66,6 +66,10 @@ const live = list => list.filter(x => x.alive).length;
   check('drawn at true size: scale one, not e.size', Math.abs(s.x - 1) < 1e-5 && Math.abs(s.y - 1) < 1e-5 && Math.abs(s.z - 1) < 1e-5, s.toArray().map(v => v.toFixed(3)).join(' '));
   check('a mesh with nothing in it is not drawn', M.drone.close.visible === false && M.fighter.close.visible === true && c.shards.mesh.visible === false && c.trails.mesh.visible === false && c.ribbons.mesh.visible === false);
   check('the far-off change comes at 900 m for a fighter and further for a heavy', c.farAt === 900 && c.farAt * KINDS.heavy.size > 1800);
+  const glows = c.sprites.count;
+  F.world.shared.uSunDir.value.set(0.9, 0.1, 0.4).normalize(); F.draw();
+  const lights = c.sprites.count - glows;
+  check('with the sun low, each jet within 5 km shows its lights', lights >= 6 && lights <= 9, `${lights} lights on three jets`);
 }
 
 // ---------------------------------------------------------------- moving like aircraft
@@ -187,6 +191,11 @@ const live = list => list.filter(x => x.alive).length;
   check('tracer leaves from its gun', ca.firing && mz.distanceTo(new THREE.Vector3(0.4, -0.3, -9)) < 0.01, mz.toArray().map(v => v.toFixed(2)).join());
   const old = F.local(c._rail(3.4, -0.75, 0.6));
   check('with no anchors, from where the first jet\'s are', old.distanceTo(new THREE.Vector3(3.4, -0.75, 0.6)) < 1e-3);
+  // anchors in a shape nobody agreed on must not break the weapons: two guns as a list fire in turn; nonsense is passed over
+  model.anchors.gun = [[1.1, -0.2, -7], [-1.1, -0.2, -7]]; model.anchors.rails = [{ nope: 1 }];
+  A.step(0.2, null, { ...still, gun: true });
+  const side = Math.abs(A.local(ca.muzzle).x), odd = A.local(ca._rail(3.4, -0.75, 0.6));
+  check('two guns given as a list fire in turn, and a rail that is not a place is passed over', Math.abs(side - 1.1) < 0.2 && odd.distanceTo(new THREE.Vector3(3.4, -0.75, 0.6)) < 1e-3, `${side.toFixed(2)}; ${odd.toArray().map(v => v.toFixed(2)).join()}`);
 }
 
 // ---------------------------------------------------------------- for the missions: a heavy's goal, a ship's goal
