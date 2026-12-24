@@ -131,7 +131,9 @@ Signs: on every wing surface a positive angle is trailing edge DOWN (the left hi
 every fin trailing edge to the RIGHT; a whole tailplane turns about +X (negative is trailing edge up). The
 butterfly tail's hinge runs up and outward, so a positive angle is trailing edge right on both and down on the
 right one, up on the left one: hence `pitch: -s * 18°` and `yaw: +14°`. `tools/foesjetstest.node.mjs` proves all of
-it in plain Node (where each surface's trailing edge goes for full stick), with the layout facts above.
+it in plain Node (where each surface's trailing edge goes for full stick), with the layout facts above, and that
+what each module tells the painter (`paint`) agrees with its shape (markings on the wing and fin, the cockpit
+opening under the glass, soot behind each pipe).
 
 `src/aircraft/foes-kit.js` holds what the kit lacked (the JETS bot folds it in next round): `sections` and
 `finSections` (stations from a short list of cross-sections; a `cant` past 90 degrees gives a fin that hangs

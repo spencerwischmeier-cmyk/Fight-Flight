@@ -78,6 +78,25 @@ for (const id of Object.keys(WANT)) {
   check(`${t} has a cheap far shape with the same main parts`, ['skin', 'canopy', 'nozzles', 'bores'].every(k => far.parts[k]) && far.triangles < 2600 && far.discs.length === W.engines, `${far.triangles} triangles`);
 }
 
+// what the painter is told agrees with the shape: markings land on the wing and the fin, the cockpit opening lies
+// under the glass, the soot is behind a pipe
+{
+  const inside = (poly, x, y) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+  for (const id of Object.keys(WANT)) {
+    const m = buildAircraft(id), P = m.paint, t = `${id}:`;
+    check(`${t} paint: the wing marking and its number are on the wing`, inside(P.WING, P.mark.x, P.mark.z) && inside(P.WING, P.mark.tx, P.mark.tz), JSON.stringify(P.mark));
+    const F = P.finMark;
+    check(`${t} paint: the fin's markings are on the fin`, [[F.x, F.y], [F.sx, F.sy], [F.rx, F.ry]].every(p => inside(P.TAIL, p[0], p[1])), JSON.stringify(F));
+    const g = m.parts.canopy.boundingBox ?? (m.parts.canopy.computeBoundingBox(), m.parts.canopy.boundingBox);
+    check(`${t} paint: the cockpit opening lies under the glass`, P.well.every(p => Math.abs(p[0]) <= g.max.x && p[1] >= g.min.z && p[1] <= g.max.z) && inside(P.well, m.anchors.eye.x, m.anchors.eye.z) && inside(P.well, m.anchors.head.x, m.anchors.head.z));
+    check(`${t} paint: soot behind every pipe`, P.soot.length === m.anchors.flames.length && P.soot.every(p => m.anchors.flames.some(f => Math.abs(f.x - p[0]) < 0.05 && Math.abs(f.z - p[1]) < 1.6)));
+    // the wing outline's tip is where the wing's skin really ends (give or take a tip rail or a tank)
+    const tipX = Math.max(...P.WING.map(p => p[0]));
+    check(`${t} paint: the wing outline reaches the real wingtip`, Math.abs(tipX - m.size.box.max.x) < 0.5, `${tipX} against ${m.size.box.max.x.toFixed(2)}`);
+    check(`${t} the wingtip trails start at the wingtips`, Math.abs(m.anchors.wingtips[0].x - m.size.box.max.x) < 0.4 && Math.abs(m.anchors.wingtips[1].x - m.size.box.min.x) < 0.4);
+  }
+}
+
 // what makes each one itself
 {
   const P = id => buildAircraft(id).paint;
