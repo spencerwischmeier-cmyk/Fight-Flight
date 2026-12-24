@@ -547,6 +547,20 @@ player): if it should share more of the danger, `_prey` is the place.
   1,500 m or more each keeps its sideways distance (`fan`) from the line to the player until it joins. It
   does not set the places on the wing: those are `wingX` and `wingZ` (the first pair 42 m out either side and
   64 m ahead of the player, the second pair 80 m out and 38 m ahead).
+- **Seen in a browser** (two runs of the `r8` pictures). The gun's flash sits at the friend's nose with the
+  tracer leaving it. In a hard turn the wingman is 71 to 79 m from the player and in formation by the numbers
+  (`window.__wings`); round a loop 78 m, then 246 m at nine seconds (still counted in formation). But it was
+  in only ONE of the eight pictures of the turn and the loop: the first of the turn from 110 m back, above the
+  player's jet and banked as the player is. Its place is kept ON THE LEVEL (42 m to the right of the heading,
+  64 m ahead), not in the player's own frame: in a steep bank, nose down or on its back that place is above or
+  below the chase camera's picture, so the player does not see it until the wings come level. To keep it in
+  the picture, turn the place with the player's bank (the station-keeping in `_friend`), and fly
+  `weaponwing`'s turn and loop again. NOT mended: the last round.
+- **The gun sites' wait and the missions.** `node tools/missionflytest.node.mjs` flown with the wait and with it
+  taken out (the dice are loaded, so the two can be compared): every mission is won 3 flights of 3 both ways.
+  Only Cold Morning and Long Shadows change at all: Cold Morning 8,120 points a flight with the wait against
+  8,289 without (one B in six flights where there was an A), Long Shadows S S S against S S A. The wait can
+  only take rounds away, so this is the dice falling differently. The wait stays as it is (0.2 rad, 1.7 rad/s).
 - **Pictures.** `node tools/arsenalshots.mjs r8`: the wingman through a hard turn and round a loop (the
   camera 110 m back), its gun's flash from the side, "ON YOUR TARGET" at 667x375, 844x390 and upright, and
   the line as an order ends. Give `"window.__wings"` as shot.mjs's last word for how far the friend was from
