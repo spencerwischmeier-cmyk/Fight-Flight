@@ -730,8 +730,8 @@ export function install() {
       // nothing hung under the wings in the way)
       need.w = wide + 1.8; need.h = 1.5; need.near = n && n < G.length ? (want3.z - front) / Math.cos(0.4) + 1.5 : 5;
       want3.y *= 0.6;
-      // (on a narrow, upright picture the width would stand it 20 m off, beyond the showroom's floor: no further
-      // than this for the width's sake, and the outer wheels may then touch the picture's edges)
+      // (this is the close look: on a narrow, upright picture it stands no further off than this for the width's
+      // sake, and the outer wheels may then touch the picture's edges)
       need.cap = need.near + 2.5;
     }
     return true;
