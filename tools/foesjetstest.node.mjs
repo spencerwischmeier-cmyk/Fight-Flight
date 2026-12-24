@@ -87,6 +87,10 @@ for (const id of Object.keys(WANT)) {
     check(`${t} paint: the wing marking and its number are on the wing`, inside(P.WING, P.mark.x, P.mark.z) && inside(P.WING, P.mark.tx, P.mark.tz), JSON.stringify(P.mark));
     const F = P.finMark;
     check(`${t} paint: the fin's markings are on the fin`, [[F.x, F.y], [F.sx, F.sy], [F.rx, F.ry]].every(p => inside(P.TAIL, p[0], p[1])), JSON.stringify(F));
+    // the painter draws the number 0.66 m high (about 0.8 m wide), the fin's roundel 0.2 m in radius, the wing's 0.44 m
+    const box = (poly, x, y, hx, hy) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].every(k => inside(poly, x + k[0] * hx, y + k[1] * hy));
+    check(`${t} paint: the fin's number and roundel lie wholly on the fin`, box(P.TAIL, F.x, F.y, 0.42, 0.34) && box(P.TAIL, F.rx, F.ry, 0.2, 0.2), JSON.stringify(F));
+    check(`${t} paint: the wing's roundel and number lie wholly on the wing`, box(P.WING, P.mark.x, P.mark.z, 0.44, 0.44) && box(P.WING, P.mark.tx, P.mark.tz, 0.42, 0.37), JSON.stringify(P.mark));
     const g = m.parts.canopy.boundingBox ?? (m.parts.canopy.computeBoundingBox(), m.parts.canopy.boundingBox);
     check(`${t} paint: the cockpit opening lies under the glass`, P.well.every(p => Math.abs(p[0]) <= g.max.x && p[1] >= g.min.z && p[1] <= g.max.z) && inside(P.well, m.anchors.eye.x, m.anchors.eye.z) && inside(P.well, m.anchors.head.x, m.anchors.head.z));
     check(`${t} paint: soot behind every pipe`, P.soot.length === m.anchors.flames.length && P.soot.every(p => m.anchors.flames.some(f => Math.abs(f.x - p[0]) < 0.05 && Math.abs(f.z - p[1]) < 1.6)));

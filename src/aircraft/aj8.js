@@ -113,8 +113,8 @@ export function build({ far = false } = {}) {
   out.paint = {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [[0.3, -1.61], ...WING, [0.3, 1.86]],
     STAB: null, stabHinge: null,
-    TAIL, tailFull: [[5.3, -0.4], ...TAIL, [8.3, -0.4]], finMark: { x: 7.6, y: 1.6, sx: 7.1, sy: 0.7, rx: 8.4, ry: 2.5 },
-    soot: [[ENGINE_X, 8.0], [-ENGINE_X, 8.0]], mark: { x: 4.9, z: 0.1, tx: 4.9, tz: 0.2 }, well: F.wellOf(CAN, -5.8, -4.05),
+    TAIL, tailFull: [[5.3, -0.4], ...TAIL, [8.3, -0.4]], finMark: { x: 7.45, y: 1.6, sx: 7.1, sy: 0.7, rx: 8.0, ry: 2.72 },          // (all ahead of the ruddervator's hinge; the roundel above the light strip)
+    soot: [[ENGINE_X, 8.0], [-ENGINE_X, 8.0]], mark: { x: 4.9, z: -0.05, tx: 4.9, tz: 0 }, well: F.wellOf(CAN, -5.8, -4.05),
     more: [
       { pts: [[-0.76, SCOOP.lip], [0.76, SCOOP.lip], [0.76, 2.6], [0, 5.4], [-0.76, 2.6]], closed: true },                 // the intake cowl on the back
       { pts: [[1.25, 0.86], [3.35, 0.7]], mirror: true }, { pts: [[3.8, 0.66], [6.4, 0.5]], mirror: true },                 // flap and aileron hinges
