@@ -1,8 +1,9 @@
 // The VG-31 Longreach: a swing-wing interceptor: the fastest; its wings sweep back as speed builds.
-// An invented design. Big and long-nosed, two engines side by side, box intakes on the body's shoulders under a
-// fixed glove each side, and an outer wing that swings on a pivot in the glove: 20 degrees of sweep when slow, 65
-// when fast, where its leading edge lines up with the glove's. All-moving tailplanes pitch and roll it; one tall
-// fin carries the rudder; the air brake is a plate on the back between the engines.
+// An invented design, and meant to look like no aircraft that ever flew: big and long-nosed, two engines side by
+// side fed by ONE wide intake slung under the body, a fixed glove each side and an outer wing that swings on a
+// pivot in the glove (20 degrees of sweep when slow, 65 when fast, where its leading edge lines up with the
+// glove's), all-moving tailplanes that droop steeply from the engines' flanks to pitch and roll it, one tall fin
+// with the rudder, and an air brake on the back between the engines.
 // docs/AIRCRAFT.md says what build() must return; the kit in src/airframe-kit.js makes the pieces.
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
@@ -12,7 +13,7 @@ const gauss = x => Math.exp(-x * x);
 const ramp = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const top = (x, y, z) => uvTop(x, z), bottom = (x, y, z) => uvBottom(x, z);
 
-// ---- the body: a round radar nose growing into a deep square-shouldered middle
+// ---- the body: a round radar nose growing into a deep square-shouldered middle with the intake trunk under it
 const KEYS = [
   // z       w     yt     yb     yc     a    b
   [-10.3, 0.02, 0.02, -0.02, 0.00, 2.0, 0.75],
@@ -20,13 +21,13 @@ const KEYS = [
   [-8.6, 0.36, 0.27, -0.31, -0.02, 2.0, 0.78],
   [-7.4, 0.55, 0.40, -0.47, -0.03, 2.0, 0.80],
   [-6.0, 0.72, 0.52, -0.62, -0.03, 2.1, 0.85],
-  [-4.6, 0.90, 0.62, -0.76, -0.02, 2.4, 0.85],
-  [-3.4, 1.20, 0.70, -0.86, 0.00, 3.0, 0.75],
-  [-2.0, 1.62, 0.76, -0.93, 0.03, 3.6, 0.65],
-  [-0.5, 1.82, 0.80, -0.96, 0.05, 4.0, 0.60],
-  [2.0, 1.84, 0.80, -0.96, 0.05, 4.0, 0.60],
-  [4.5, 1.74, 0.74, -0.92, 0.05, 4.0, 0.60],
-  [6.8, 1.58, 0.62, -0.80, 0.04, 4.0, 0.60],
+  [-4.6, 0.92, 0.62, -0.74, -0.02, 2.4, 0.85],
+  [-3.4, 1.22, 0.70, -0.84, 0.00, 3.0, 0.75],
+  [-2.0, 1.60, 0.76, -1.02, 0.03, 3.6, 0.65],          // from here back the belly is the intake's trunk: deep and flat
+  [-0.5, 1.80, 0.80, -1.26, 0.05, 4.0, 0.60],
+  [2.0, 1.82, 0.80, -1.26, 0.05, 4.0, 0.60],
+  [4.5, 1.74, 0.74, -1.08, 0.05, 4.0, 0.60],
+  [6.8, 1.58, 0.62, -0.84, 0.04, 4.0, 0.60],
   [8.6, 1.45, 0.52, -0.68, 0.03, 4.0, 0.60],
 ];
 const NOSE_Z = -10.3, TAIL_Z = 8.6, ENGINE_X = 0.78, ENGINE_Y = -0.05, EXIT = 9.9;
@@ -57,7 +58,7 @@ const gloveAt = sign => x => {
 };
 
 // ---- tail
-const STAB_PIVOT = [1.45, -0.05, 8.0];
+const STAB_PIVOT = [1.45, -0.05, 8.0], DROOP = 20 * DEG, STAB_DROP = 2.85 * Math.tan(DROOP);      // the tailplanes hang 20 degrees below level
 const STAB = [[1.45, 5.9], [4.3, 8.7], [4.3, 10.1], [1.45, 9.3]];
 const FIN_Y = 0.5, FIN_H = 3.0, RUDDER = { a: 0.45, b: 2.7 };
 const finAt = s => {
@@ -86,22 +87,16 @@ export function build({ far = false } = {}) {
     out['wing' + side] = sw.moving; hinges['wing' + side] = sw.hinge;
     drives['wing' + side] = { sweep: SWEPT - SPREAD, max: 50 * DEG };
 
-    // all-moving tailplanes: pitch together, roll against each other
+    // all-moving tailplanes, drooping steeply: they pitch together and roll against each other
+    const tipY = STAB_PIVOT[1] - STAB_DROP;
     const st = K.flyingSurface({
-      at: K.taper({ rootLE: [s * STAB[0][0], STAB_PIVOT[1], STAB[0][1]], rootTE: [s * STAB[3][0], STAB_PIVOT[1], STAB[3][1]], tipLE: [s * STAB[1][0], STAB_PIVOT[1], STAB[1][1]], tipTE: [s * STAB[2][0], STAB_PIVOT[1], STAB[2][1]], span: 2.85, thick: [0.04, 0.03] }),
-      spans: far ? [0, 2.85] : [0, 0.95, 1.9, 2.85], normal: [0, 1, 0], K: Kc, rootWall: true, uvUp: top, uvDown: bottom,
+      at: K.taper({ rootLE: [s * STAB[0][0], STAB_PIVOT[1], STAB[0][1]], rootTE: [s * STAB[3][0], STAB_PIVOT[1], STAB[3][1]], tipLE: [s * STAB[1][0], tipY, STAB[1][1]], tipTE: [s * STAB[2][0], tipY, STAB[2][1]], span: 2.85, thick: [0.04, 0.03] }),
+      spans: far ? [0, 2.85] : [0, 0.95, 1.9, 2.85], normal: [s * Math.sin(DROOP), Math.cos(DROOP), 0], K: Kc, rootWall: true, uvUp: top, uvDown: bottom,
     });
-    const sp = K.swing(st.fixed, [s * STAB_PIVOT[0], STAB_PIVOT[1], STAB_PIVOT[2]], [1, 0, 0]);   // a positive angle puts the trailing edge down
+    // the pivot runs along the drooping span; on both sides a positive angle puts the trailing edge down
+    const sp = K.swing(st.fixed, [s * STAB_PIVOT[0], STAB_PIVOT[1], STAB_PIVOT[2]], [Math.cos(DROOP), -s * Math.sin(DROOP), 0]);
     out['stab' + side] = sp.moving; hinges['stab' + side] = sp.hinge;
-    drives['stab' + side] = { pitch: -20 * DEG, roll: -9 * DEG * s, max: 28 * DEG };
-
-    // shoulder intakes: a raked box under the glove each side, tapering back into the body
-    const it = K.intake({
-      sign: s, centre: [1.36, -0.03], half: [0.37, 0.4], square: 0.3, lean: 0.03, rakeFrom: [1.0, 0.35], rake: [0.55, 0.35], uv: uvBottom, n: far ? 6 : 24, probe: far ? 0 : 5,
-      outer: far ? [[-3.75, 1.0, 1], [-0.3, 0.55, 0]] : [[-0.3, 0.5, 0], [-1.1, 0.9, 0], [-2.2, 1.04, 0.2], [-3.2, 1.02, 0.6], [-3.7, 1.0, 1], [-3.78, 0.985, 1], [-3.8, 0.95, 1], [-3.75, 0.915, 1], [-3.5, 0.9, 0.9]],
-      duct: far ? [[-3.74, 0.96, 1], [-3.7, 0.03, 1]] : [[-3.5, 0.9, 0.9], [-3.0, 0.86, 0.6], [-2.5, 0.8, 0.3], [-2.0, 0.7, 0.1], [-1.9, 0.03, 0]],
-    });
-    skin.push(it.skin); dark.push(it.inside);
+    drives['stab' + side] = { pitch: -18 * DEG, roll: -7 * DEG * s, max: 24 * DEG };
 
     const nz = K.nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 8.3, exit: EXIT, r0: 0.62, r1: 0.47, pipeEnd: 7.4, petals: 16, n: far ? 8 : 28, far });
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
@@ -113,6 +108,14 @@ export function build({ far = false } = {}) {
       lights.push(K.strip(edge(0.72), edge(0.93), [0, 1, 0]));
     }
   }
+
+  // ONE wide intake under the body: a raked slot whose trunk fairs back into the deep belly
+  const it = K.intake({
+    sign: 1, centre: [0, -1.0], half: [0.92, 0.27], square: 0.3, lean: 0, rakeFrom: [0, -0.73], rake: [0, 0.7], belly: bottomY, uv: uvBottom, n: far ? 8 : 28, probe: far ? 0 : 5,
+    outer: far ? [[-3.55, 1.0, 1], [-0.7, 0.72, 0]] : [[-0.7, 0.72, 0], [-1.6, 0.95, 0], [-2.5, 1.03, 0.3], [-3.1, 1.02, 0.7], [-3.5, 1.0, 1], [-3.58, 0.985, 1], [-3.6, 0.95, 1], [-3.55, 0.915, 1], [-3.3, 0.9, 0.9]],
+    duct: far ? [[-3.54, 0.96, 1], [-3.5, 0.03, 1]] : [[-3.3, 0.9, 0.9], [-2.8, 0.86, 0.6], [-2.3, 0.8, 0.3], [-1.8, 0.7, 0.1], [-1.7, 0.03, 0]],
+  });
+  skin.push(it.skin); dark.push(it.inside);
 
   // the fin and its rudder (the +X face is mirrored on the sheet so lettering reads the right way on both sides)
   const fin = K.flyingSurface({
@@ -172,6 +175,7 @@ export function build({ far = false } = {}) {
       { pts: [[1.5, GLOVE_LE(1.5)], [gx, GLOVE_LE(gx)], [gx, GLOVE_TE(gx)], [1.5, GLOVE_TE(1.5)]], mirror: true },      // the glove
       { pts: [[gx, GLOVE_LE(gx)], [gx, GLOVE_TE(gx)]], mirror: true },                                                   // the slot the wing slides into
       { pts: [[-0.5, 1.7], [0.5, 1.7], [0.5, 3.5], [-0.5, 3.5]], closed: true },                                         // the air brake
+      { pts: [[-0.92, -3.5], [0.92, -3.5], [0.92, -1.0], [-0.92, -1.0]], closed: true },                                 // the intake's cowl (underneath)
     ],
   };
   return out;

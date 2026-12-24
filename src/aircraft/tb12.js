@@ -1,7 +1,9 @@
 // The TB-12 Wishbone: a twin-boom light fighter: small, the quickest to roll.
-// An invented design. A short pod holds the cockpit and one engine, fed by a scoop on each shoulder; two slim booms
-// run back from the wing to twin fins, and a tailplane joins the fins high up, clear of the jet, with the elevator
-// on it. Ailerons outboard of the booms, flaps inboard, a rudder on each fin, an air brake under the belly.
+// An invented design, and meant to look like no aircraft that ever flew: a short pod holds the cockpit and one
+// engine, fed by a scoop on each shoulder; two slim booms run back from the wing, and the tail is the wishbone it
+// is named for: two surfaces that lean in from the boom ends and meet high over the jet, each carrying one moving
+// surface that works as elevator and rudder at once. Ailerons outboard of the booms, flaps inboard, an air brake
+// under the belly.
 // docs/AIRCRAFT.md says what build() must return; the kit in src/airframe-kit.js makes the pieces.
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
@@ -37,14 +39,16 @@ const wingAt = sign => x => {
   return st;
 };
 const AILERON = { a: 3.0, b: 4.6 }, FLAP = { a: 0.98, b: 1.72 };
-const FIN_Y = 0.02, FIN_H = 1.8, TAILPLANE_S = 1.5, RUDDER = { a: 0.2, b: 1.36 };
+// the tail: from each boom end (x 2.0) a surface leans in to meet the other on the middle line, APEX_Y up
+const FIN_Y = 0.02, APEX_Y = 1.78, LEAN = Math.atan2(BOOM_X, APEX_Y - FIN_Y), FIN_L = Math.hypot(BOOM_X, APEX_Y - FIN_Y);
+const RUDDERVATOR = { a: 0.35, b: FIN_L - 0.32 };
+const finNormal = sign => [sign * Math.cos(LEAN), Math.sin(LEAN), 0];               // the face that looks up and outward
 const finAt = sign => s => {
-  const f = clamp(s / FIN_H, 0, 1), st = { le: [sign * BOOM_X, FIN_Y + s, lerp(3.7, 4.8, f)], te: [sign * BOOM_X, FIN_Y + s, lerp(5.75, 5.95, f)], s };
+  const f = clamp(s / FIN_L, 0, 1), x = sign * (BOOM_X - s * Math.sin(LEAN)), y = FIN_Y + s * Math.cos(LEAN);
+  const st = { le: [x, y, lerp(3.7, 4.6, f)], te: [x, y, lerp(5.78, 5.62, f)], s };
   st.t = Math.max(0.04, K.chordOf(st) * 0.055);
   return st;
 };
-const TP_Y = FIN_Y + TAILPLANE_S, TP_Z = [4.55, 5.85], ELEV = 0.6;
-const tailplaneAt = x => ({ le: [x, TP_Y, TP_Z[0]], te: [x, TP_Y, TP_Z[1]], t: 0.085, s: x });
 
 // ---- the cockpit
 const CAN = K.bubble({ z0: -4.35, z1: -0.9, w: 0.41, h: 0.47, topY });
@@ -71,14 +75,17 @@ export function build({ far = false } = {}) {
     keep('flap' + side, inner, { flap: 32 * DEG, max: 35 * DEG });
     keep('aileron' + side, outer, { roll: -22 * DEG * s, max: 25 * DEG });
 
-    // the boom, and the fin on its end with a rudder below the tailplane
+    // the boom, and on its end one half of the wishbone tail
     skin.push(K.pod({ x: s * BOOM_X, y: BOOM_Y, rx: 0.21, ry: 0.25, n: far ? 6 : 12, uvTop, uvBottom, stations: [[-2.45, 0.04], [-2.2, 0.45], [-1.6, 0.9], [-0.8, 1], [1.2, 1], [3.6, 0.82], [5.5, 0.62], [5.95, 0.3], [6.05, 0.04]] }));
     const fin = K.flyingSurface({
-      at: finAt(s), far, K: Kc, normal: [s, 0, 0], spans: far ? [-0.2, FIN_H] : [-0.2, 0, 0.8, 1.42, FIN_H],
-      cut: { ...RUDDER, frac: st => 1 - lerp(0.72, 0.52, st.s / FIN_H) / K.chordOf(st) },
-      uvUp: (x, y, z) => uvTail(z, y - FIN_Y, s > 0, false), uvDown: (x, y, z) => uvTail(z, y - FIN_Y, s < 0, true),
+      at: finAt(s), far, K: Kc, normal: finNormal(s), spans: far ? [-0.2, FIN_L + 0.03] : [-0.2, 0, 0.9, 1.8, FIN_L - 0.2, FIN_L + 0.03],
+      cut: { ...RUDDERVATOR, frac: st => 1 - lerp(0.7, 0.46, st.s / FIN_L) / K.chordOf(st) },
+      uvUp: (x, y, z) => uvTail(z, (y - FIN_Y) / Math.cos(LEAN), s > 0, false), uvDown: (x, y, z) => uvTail(z, (y - FIN_Y) / Math.cos(LEAN), s < 0, true),
     });
-    keep('rudder' + side, fin, { yaw: 24 * DEG, max: 28 * DEG });          // a positive angle puts the trailing edge to the right
+    // Each hinge runs up its surface. A positive angle swings the trailing edge to the RIGHT on both: up and out on
+    // the right-hand surface, down and in on the left. So yaw drives both the same way and pitch drives them
+    // opposite ways: stick back lifts both trailing edges (the tail is pushed down), yaw right swings both right.
+    keep('ruddervator' + side, fin, { pitch: 20 * DEG * s, yaw: 15 * DEG, max: 28 * DEG });
 
     // a scoop on each shoulder of the pod, rounder than a box, sinking back into the body
     const it = K.intake({
@@ -92,16 +99,13 @@ export function build({ far = false } = {}) {
       // a slim missile rail on each wingtip, a pylon under each wing, and a light strip on each fin
       skin.push(K.pod({ x: s * (TIP_X + 0.02), y: WING_Y + 0.14, rx: 0.06, ry: 0.075, n: 8, phase: Math.PI / 8, uvTop, uvBottom, stations: [[LE(TIP_X) - 0.55, 0.04], [LE(TIP_X) - 0.3, 1], [TE(TIP_X) + 0.1, 1], [TE(TIP_X) + 0.24, 0.6], [TE(TIP_X) + 0.28, 0.04]] }));
       skin.push(...K.pylon({ x: s * 3.05, y: WING_Y + 0.02, z0: -0.55, z1: 0.5, drop: 0.3, uv: uvBottom }));
-      const row = sv => [0.3, 0.46].map(cf => { const st = finAt(s)(sv), p = K.mix3(st.le, st.te, cf); return [p[0] + s * K.halfThick(st, cf), p[1], p[2]]; });
-      lights.push(K.strip(row(1.0), row(1.08), [s, 0, 0]));
+      const fn = finNormal(s);
+      const row = sv => [0.3, 0.46].map(cf => { const st = finAt(s)(sv), p = K.mix3(st.le, st.te, cf), h = K.halfThick(st, cf); return [p[0] + fn[0] * h, p[1] + fn[1] * h, p[2]]; });
+      lights.push(K.strip(row(1.3), row(1.4), fn));
       const edge = k => [-4.6, -4.3, -4.0].map(z => { const w = BODY.fus(z).w * k; return [s * w, topY(z, s * w), z]; });
       lights.push(K.strip(edge(0.7), edge(0.93), [0, 1, 0]));
     }
   }
-
-  // the tailplane from fin to fin, with one elevator right across it (a positive angle puts its trailing edge down)
-  const tp = K.flyingSurface({ at: tailplaneAt, far, K: Kc, normal: [0, 1, 0], spans: [-BOOM_X, BOOM_X], rootWall: true, cut: { a: -BOOM_X + 0.2, b: BOOM_X - 0.2, frac: () => ELEV }, uvUp: top, uvDown: bottom });
-  keep('elevator', tp, { pitch: -24 * DEG, max: 28 * DEG });
 
   // the air brake: a plate under the belly, opening downward about its front edge
   const brake = K.airbrake({ x0: -0.3, x1: 0.3, z0: -0.5, z1: 0.6, skinY: bottomY, up: -1, uv: uvBottom });
@@ -128,7 +132,7 @@ export function build({ far = false } = {}) {
     eye: new THREE.Vector3(0, HEAD[1] - 0.02, HEAD_Z - 0.33), head: new THREE.Vector3(...HEAD),
     flames: [[0, ENGINE_Y, EXIT - 0.1]], flameWide: 0.5 / 0.66,
     wingtipR: [TIP_X, tipY, 0.6], wingtipL: [-TIP_X, tipY, 0.6],
-    lights: { right: [TIP_X + 0.05, tipY + 0.14, LE(TIP_X) - 0.2], left: [-TIP_X - 0.05, tipY + 0.14, LE(TIP_X) - 0.2], tail: [0, TP_Y + 0.05, TP_Z[1]], beacon: [0, topY(0.9, 0) + 0.05, 0.4] },
+    lights: { right: [TIP_X + 0.05, tipY + 0.14, LE(TIP_X) - 0.2], left: [-TIP_X - 0.05, tipY + 0.14, LE(TIP_X) - 0.2], tail: [0, APEX_Y + 0.03, 5.62], beacon: [0, topY(0.9, 0) + 0.05, 0.4] },
     gun: [0.22, -0.3, -4.5],
     rails: [[TIP_X + 0.02, tipY + 0.14, LE(TIP_X) - 0.5], [-TIP_X - 0.02, tipY + 0.14, LE(TIP_X) - 0.5], [3.05, WING_Y - 0.36, -1.0], [-3.05, WING_Y - 0.36, -1.0]],
   };
@@ -136,9 +140,9 @@ export function build({ far = false } = {}) {
   out.paint = {
     fus: BODY.fus, NOSE_Z, TAIL_Z,
     WING, wingFull: [[0.3, LE(0.3)], ...WING, [0.3, TE(0.3)]],
-    STAB: [[0, TP_Z[0]], [BOOM_X, TP_Z[0]], [BOOM_X, TP_Z[1]], [0, TP_Z[1]]], stabHinge: [[0, lerp(TP_Z[0], TP_Z[1], ELEV)], [BOOM_X - 0.2, lerp(TP_Z[0], TP_Z[1], ELEV)]],
-    TAIL: [[3.7, 0], [4.8, FIN_H], [5.95, FIN_H], [5.75, 0]], tailFull: [[3.5, -0.2], [3.7, 0], [4.8, FIN_H], [5.95, FIN_H], [5.75, 0], [5.85, -0.2]],
-    finMark: { x: 4.75, y: 0.82, sx: 4.7, sy: 0.38, rx: 4.95, ry: 1.25 },
+    STAB: null,                                           // no tailplane: the two leaning surfaces are drawn on the fin sheet
+    TAIL: [[3.7, 0], [4.6, FIN_L], [5.62, FIN_L], [5.78, 0]], tailFull: [[3.5, -0.2], [3.7, 0], [4.6, FIN_L], [5.62, FIN_L], [5.78, 0], [5.85, -0.2]],
+    finMark: { x: 4.6, y: 1.15, sx: 4.55, sy: 0.55, rx: 4.85, ry: 1.8 },
     soot: [[0, 2.2]], mark: { x: 3.5, z: -0.1, tx: 3.5, tz: 0.0 },
     well: CAN.well(-3.7, -2.35),
     more: [
