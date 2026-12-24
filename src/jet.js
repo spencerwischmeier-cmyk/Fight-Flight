@@ -4,7 +4,7 @@ import { Pass } from './textures.js';
 import { CLOUD_FIELD } from './shaders.js';
 import { EYE } from './jet-shape.js';
 import { Cockpit } from './cockpit.js';
-import { buildAircraft, anchorNow } from './aircraft/index.js';
+import { buildAircraft, anchorNow, poseOf } from './aircraft/index.js';
 import { buildMissileShape } from './enemy-shapes.js';
 import { game, emit, on } from './game.js';
 import { SKIES } from './sky.js';
@@ -1018,7 +1018,23 @@ export class Jet {
     // its own; the lamp's place is worked out with the leg down and carried back to where the leg is stowed.
     this.landing = null; this.landingOn = -1; lo.setX(4, 0);
     const G = model.anchors.gear ?? [], legs = model.movers.filter(m => m?.material === 'gear' && !m.parent && m.by?.gear && m.rest);
-    if (G.length >= 3 && legs.length) {
+    const tyres = model.movers.filter(m => m?.material === 'tyre' && m.rest && model.moverByName?.[m.name]);
+    if (G.length >= 3 && tyres.length) {
+      // (the lead, at the round 7 merge: a leg now rides a bush that rides a hinge pin, so the lamp rides what the
+      // nose wheel rides; its place is found with the gear down, half-way down the leg and a hand ahead of it, and
+      // carried back through the whole chain of hinges to where it lies stowed)
+      const carrier = tyres.reduce((a, m) => (m.rest.z < a.rest.z ? m : a)), z0 = G.reduce((a, p) => Math.min(a, p.z), 1e9);
+      const foot = new THREE.Vector3(); let n = 0;
+      for (const p of G) if (p.z < z0 + 0.3) { foot.add(p); n++; }
+      foot.multiplyScalar(1 / n);
+      const down = poseOf(model, { gear: 1 }, {});
+      const probe = (x, y, z) => { const p = new THREE.Vector3(x, y, z); p.on = carrier.name; return anchorNow(model, down, p, new THREE.Vector3()); };
+      const o = probe(0, 0, 0), T = new THREE.Matrix4().makeBasis(probe(1, 0, 0).sub(o), probe(0, 1, 0).sub(o), probe(0, 0, 1).sub(o)).setPosition(o);
+      const hinge = probe(carrier.rest.x, carrier.rest.y, carrier.rest.z);
+      const at = foot.clone().sub(hinge).multiplyScalar(0.5).add(hinge); at.y += 0.05; at.z -= 0.2;
+      at.applyMatrix4(T.invert());
+      at.on = carrier.name; this.landing = at;
+    } else if (G.length >= 3 && legs.length) {
       const leg = legs.reduce((a, m) => (m.rest.z < a.rest.z ? m : a)), z0 = G.reduce((a, p) => Math.min(a, p.z), 1e9);
       const foot = new THREE.Vector3(); let n = 0;
       for (const p of G) if (p.z < z0 + 0.3) { foot.add(p); n++; }
