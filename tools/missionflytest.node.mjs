@@ -1,0 +1,119 @@
+// Flies every mission from take-off to the end in plain Node: the real fight (src/combat.js), the real jet
+// (src/flight.js) and the real mission wiring (src/missions.js) behind a stand-in page, flown by the same simple
+// pilot the arsenal's test uses (steer at the target, fire when locked, flare when a missile is close). In a mission
+// with bombers the pilot goes for the nearest bomber first, as a player is told to.
+// usage: node tools/missionflytest.node.mjs [level, default normal] [flights of each mission, default 3]
+import * as THREE from 'three';
+import { Flight } from '../src/flight.js';
+import { Combat, PLAYER_TARGET } from '../src/combat.js';
+import { MISSIONS } from '../src/mission-data.js';
+import { score, rank, clock } from '../src/mission-logic.js';
+
+// a stand-in page: every element takes whatever is done to it and shows nothing
+const el = () => ({ hidden: false, textContent: '', dataset: {}, classList: { toggle() {}, add() {}, remove() {} }, firstChild: { textContent: '' }, lastChild: { textContent: '' }, children: [], firstElementChild: null,
+  addEventListener() {}, append() {}, focus() {}, setAttribute() {}, closest() { return el(); }, querySelector() { return null; }, querySelectorAll() { return []; } });
+const els = new Map();
+globalThis.document = { getElementById: id => els.get(id) ?? (els.set(id, el()), els.get(id)), querySelector: () => el(), createElement: () => el() };
+const { game, emit } = await import('../src/game.js');
+const { install } = await import('../src/missions.js');
+
+const dt = 1 / 60, level = ['easy', 'normal', 'hard'].includes(process.argv[2]) ? process.argv[2] : 'normal', flights = +(process.argv[3] ?? 3);
+let fails = 0;
+const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, extra); };
+// The fight throws dice. Here they are loaded, so a flight can be repeated exactly.
+function seed(n) { Math.random = () => { n = (n + 0x6D2B79F5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false };
+
+const flight = new Flight({ pitch: 0 });
+const world = { noise: null, cloudAt: () => 0, cloudBetween: () => 0, reset: false };
+const combat = new Combat({ jet: { far: {}, paint: { map: null, orm: null }, scene: new THREE.Scene() }, world, flight });
+combat.onEvent = (name, a, b) => emit(name, a, b);
+combat.setEnabled(false); combat.setLevel(level);
+const kept = new Map([['missions', JSON.stringify(Object.fromEntries(MISSIONS.map(m => [m.id, { cleared: true, rank: 'C', score: 1 }])))]]);      // every mission open
+const said = [], ended = [];
+Object.assign(game, {
+  flight, combat, world, rig: {}, ui: { start: el() }, params: new URLSearchParams(''), started: false,
+  store: { get: (k, d) => kept.get(k) ?? d, set: (k, v) => kept.set(k, v) },
+  toast() {}, sound: { say(key) { said.push(key); return true; }, sting() {}, setScene() {}, beep() {}, click() {}, radio: { queue: [] } },
+  arsenal: { get level() { return combat.level.id; }, kinds: ['fighter', 'ace', 'heavy', 'drone'] },
+  begin(opts) { game.started = true; combat.reset(); combat.enabled = false; emit('begin', opts); },
+  end() { if (!game.started) return; game.started = false; combat.reset(); emit('end'); },
+});
+install();
+const { on } = await import('../src/game.js');
+on('mission:end', r => ended.push(r));
+
+// idle: the pilot does nothing at all (and cannot be hurt), to see what the enemy does when left alone
+function flyMission(m, dice, special = null, idle = false) {
+  seed(dice);
+  said.length = 0;
+  if (!game.missions.start(m.id)) return null;
+  if (special) combat.setSpecial?.(special);
+  const c = combat, f = flight, inp = { ...still }, v = new THREE.Vector3();
+  const run = game.missions.run;
+  let now = 0, far = 0;
+  const pilot = () => {
+    // bombers first: the nearest one still on its way
+    const bombers = game.missions.bombers;
+    if (bombers.length && (!c.target || c.target.kind !== 'heavy')) {
+      let best = null;
+      for (const e of bombers) if (e.alive && (!best || e.pos.distanceToSquared(f.pos) < best.pos.distanceToSquared(f.pos))) best = e;
+      if (best) { c.target = best; c.lock = 0; c.locked = false; }
+    }
+    const t = c.target;
+    inp.x = 0; inp.y = 0; inp.boost = 0; inp.brake = 0;
+    if (t) {
+      v.copy(t.pos).sub(f.pos);
+      const d = v.length(), ex = Math.atan2(v.dot(f.right), v.dot(f.forward)), ey = Math.asin(Math.max(-1, Math.min(1, v.dot(f.up) / Math.max(d, 1))));
+      far = Math.max(far, d);
+      inp.x = Math.max(-1, Math.min(1, ex * 3)); inp.y = Math.max(-1, Math.min(1, ey * 3));
+      if (d > 2600 && Math.abs(ex) < 0.5) inp.boost = 1;
+      if (d < 900 && Math.abs(ex) > 0.6) inp.brake = 1;
+      if (special && c.special) {
+        const W = c.special, ready = c.now >= c.sp.ready && c.rounds[W.id] > 0 && c.sp.burst === 0;
+        let ahead = 0;
+        if (W.lock === 'multi') for (const e of c.enemies) if (e.alive && e.dist < W.range && v.copy(e.pos).sub(f.pos).normalize().dot(f.forward) > Math.cos(W.cone)) ahead++;
+        const suits = W.lock === 'none' ? d < 1300 && Math.abs(ex) < 0.2 : W.lock === 'single' ? d > 3500 : ahead >= 2;
+        c.setWeapon(ready && suits ? 'special' : 'standard');
+        if (c.weapon === 'special' && (W.lock === 'none' ? Math.hypot(ex, ey) < 0.05 : W.lock === 'multi' ? c.sp.locks >= 2 : c.locked)) c.fireMissile();
+      }
+      if ((c.weapon ?? 'standard') === 'standard' && c.locked) c.fireMissile();
+    }
+    if (f.pos.y < 500 && f.forward.y < 0.1) { inp.y = f.up.y > 0 ? 1 : -1; inp.x = 0; }
+    if (c.inbound > 0 && c.player.flares > 0) {
+      for (const mm of c.missiles) if (mm.alive && mm.target === PLAYER_TARGET && mm.pos.distanceTo(f.pos) < 1100) { c.flare(); break; }
+    }
+  };
+  while (!run.over && now < 1200) {
+    if (idle) c.player.invuln = 60; else pilot();
+    f.update(dt, c.player.dead ? still : inp);
+    if (f.shift.lengthSq() > 0) c.shift(f.shift);
+    c.update(dt, inp, now);
+    now += dt;
+    emit('tick', dt, inp, now);
+  }
+  const r = run.result ?? run.abandon(), s = score(m, r);
+  game.end();
+  return { won: r.won, why: r.why, time: Math.round(r.time), kills: r.kills, gun: r.gunKills, leaks: r.leaks, damage: Math.round(r.damage), losses: r.losses, score: s.total, rank: rank(m, s.total, r.won), lines: new Set(said).size, far: Math.round(far) };
+}
+
+for (const m of MISSIONS) {
+  let wins = 0;
+  const out = [];
+  for (let k = 1; k <= flights; k++) {
+    const r = flyMission(m, k);
+    if (!r) { check(`${m.name}: starts`, false); break; }
+    if (r.won) wins++;
+    out.push(r);
+    console.log(`     ${m.name}, flight ${k} (${level}): ${r.won ? 'won, rank ' + r.rank : 'lost: ' + r.why}, ${clock(r.time)}, ${r.kills} kills (${r.gun} gun)${m.leaks ? ', ' + r.leaks + ' through' : ''}, damage ${r.damage}, shot down ${r.losses}, ${r.score} points, ${r.lines} radio lines`);
+  }
+  check(`${m.name}: the stand-in pilot wins it on ${level} (${wins} of ${out.length} flights)`, wins * 2 > out.length, JSON.stringify(out.map(r => r.why)));
+}
+{
+  // left alone, the bombers of Mission 2 fly to the island and the base is lost
+  const m = MISSIONS.find(x => x.leaks), r = m && flyMission(m, 1, null, true);
+  if (m) check(`${m.name}: bombers left alone reach the island, and too many through loses it`, r.won === false && r.why === 'leak' && r.leaks >= 3 && r.time > 150 && r.time < 400, JSON.stringify(r));
+}
+check('every mission that ended told the rest of the game', ended.length >= MISSIONS.length && ended.every(r => typeof r.won === 'boolean' && r.score >= 0), String(ended.length));
+console.log(fails ? `${fails} FAILED` : 'all passed');
+process.exit(fails ? 1 : 0);
