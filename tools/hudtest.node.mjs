@@ -1,0 +1,88 @@
+// Draws the flat display (src/hud.js) in plain Node on a stand-in canvas that writes down what was drawn, and checks
+// the parts that point at things: the small arrows for enemies out of sight, ships and ground sites on the radar,
+// and the markers a mission asks for.
+// usage: node tools/hudtest.node.mjs
+import * as THREE from 'three';
+
+globalThis.innerWidth = 844; globalThis.innerHeight = 390; globalThis.devicePixelRatio = 1;
+const { Hud } = await import('../src/hud.js');
+
+let fails = 0;
+const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, extra); };
+
+// a stand-in canvas: every drawing call is written down as [name, ...numbers and words]
+const log = [];
+const g = new Proxy({}, { get: (t, k) => k in t ? t[k] : (...a) => { log.push([k, ...a]); }, set: (t, k, v) => { t[k] = v; return true; } });
+const W = 844, H = 390;
+const hud = new Hud({ clientWidth: W, clientHeight: H, width: W, height: H, getContext: () => g });
+hud.resize();
+
+const camera = new THREE.PerspectiveCamera(60, W / H, 0.5, 60000);
+camera.position.set(0, 2000, 0); camera.lookAt(0, 2000, -1000); camera.updateMatrixWorld(true);
+const flight = { pos: new THREE.Vector3(0, 2000, 0), forward: new THREE.Vector3(0, 0, -1), heading: 0, speed: 250, stalled: false, highG: 0 };
+const jet = (x, y, z, more = {}) => ({ alive: true, pos: new THREE.Vector3(x, y, z), vel: new THREE.Vector3(), fwd: new THREE.Vector3(0, 0, 1), kind: 'fighter', ...more });
+const fight = { player: { dead: false, vel: new THREE.Vector3() }, enemies: [], target: null, locked: false, lock: 0, targetHidden: false, aim: null, missiles: [], firing: false };
+const draw = () => { log.length = 0; hud.draw(fight, camera, flight, 1); return log; };
+const words = () => log.filter(c => c[0] === 'fillText').map(c => c[1]);
+
+// ---- twelve jets behind the player, one of them the chosen target
+fight.enemies = Array.from({ length: 12 }, (_, i) => jet((i - 6) * 300, 2000, 1500 + i * 400));
+fight.target = fight.enemies[11];
+hud.goal = false; draw();
+check('free flight: only the chosen target gets an arrow when it is out of sight', hud.arrows === 0, `${hud.arrows} small arrows`);
+hud.goal = true; draw();
+check('on a mission the nearest few out of sight get a small arrow, not all eleven', hud.arrows === 5, `${hud.arrows} small arrows`);
+fight.enemies[0].pos.set(0, 2000, -2000); draw();
+check('a jet in view has a box, and its arrow goes to the next nearest', hud.arrows === 5 && fight.enemies[0].on === true, `${hud.arrows} small arrows`);
+for (let i = 3; i < 12; i++) fight.enemies[i].alive = false;
+fight.target = null; draw();
+check('with two left out of sight, two arrows', hud.arrows === 2, `${hud.arrows} small arrows`);
+
+// ---- ships and ground sites: on the radar by what they are
+fight.enemies = [jet(0, 0, -6000, { ship: true, kind: 'escort' }), jet(1500, 60, -2500, { site: true, kind: 'sam' }), jet(-1500, 2000, -2500, { kind: 'heavy' })];
+hud.goal = false; draw();
+const rects = log.filter(c => c[0] === 'rect').map(c => [+c[3].toFixed(1), +c[4].toFixed(1)]);
+check('radar: a ship is a long bar, a ground site a cross, a heavy a square', rects.some(r => r[0] > r[1] * 2.5) && rects.filter(r => Math.abs(r[0] - r[1]) < 0.01).length === 1 && rects.length === 4, JSON.stringify(rects));
+check('a ship in view is boxed like any other target, with its distance', fight.enemies[0].on === true && words().includes((Math.hypot(6000, 2000) / 1852).toFixed(1)), words().join(' '));
+
+// ---- a wave that arrives 20 km out (the radar reaches 9 km): on the radar's rim, the way to turn; and on a
+// mission, an arrow on the screen for it as well
+fight.enemies = [jet(-20000, 2000, 0), jet(0, 2000, 20000)];
+hud.goal = true; draw();
+const rr = Math.min(42, H * 0.11), rx = W / 2, ry = H - rr - 16;
+const rim = log.filter(c => c[0] === 'arc' && Math.abs(Math.hypot(c[1] - rx, c[2] - ry) - rr * 0.94) < 0.5).map(c => [Math.round(c[1] - rx), Math.round(c[2] - ry)]);
+check('radar: jets beyond its range sit on the rim, on the side they are on', rim.length === 2 && rim.some(p => p[0] < -35 && p[1] === 0) && rim.some(p => p[0] === 0 && p[1] > 35), JSON.stringify(rim));
+check('...and on a mission each has its arrow on the screen', hud.arrows === 2, `${hud.arrows} small arrows`);
+
+// ---- and over a thousand random skies the number of small arrows is always the lesser of five and those out of sight
+{
+  let n = 7, wrong = 0;
+  const dice = () => { n = (n + 0x6D2B79F5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  for (let k = 0; k < 1000; k++) {
+    fight.enemies = Array.from({ length: 1 + Math.floor(dice() * 14) }, () => jet((dice() - 0.5) * 30000, dice() * 6000, (dice() - 0.5) * 30000, { alive: dice() > 0.1 }));
+    fight.target = dice() > 0.3 ? fight.enemies[0] : null;
+    draw();
+    if (hud.arrows !== Math.min(5, fight.enemies.filter(e => e.alive && e !== fight.target && !e.on).length)) wrong++;
+  }
+  check('a thousand random skies: never more than five small arrows, never fewer than there should be', wrong === 0, `${wrong} wrong`);
+  fight.target = null;
+}
+
+// ---- markers from a mission
+fight.enemies = [];
+hud.goal = true; hud.marks = [{ x: 0, y: 0, z: -10000 }];
+draw();
+const ahead = (Math.hypot(10000, 2000) / 1852).toFixed(1);
+const lines = log.filter(c => c[0] === 'lineTo').length;
+check('a place the mission points at, in view: a marker with how far it is', words().includes(ahead), `${words().join(' ')} (wanted ${ahead})`);
+check('...and a mark for it on the radar', log.some(c => c[0] === 'stroke') && lines >= 6, `${lines} lines`);
+hud.marks = [{ x: 0, y: 0, z: 10000 }, { x: -30000, y: 0, z: 0 }];
+draw();
+const put = log.filter(c => c[0] === 'fillText' && [ahead, (Math.hypot(30000, 2000) / 1852).toFixed(1)].includes(c[1]));
+check('out of sight: an arrow at the screen\'s edge with the distance, kept on the screen', put.length === 2 && put.every(c => c[2] > 20 && c[2] < W - 20 && c[3] > 12 && c[3] < H - 12), JSON.stringify(put));
+check('...the one off to the left is at the left edge, the one behind is clear of the radar', put.length === 2 && put[1][2] < W * 0.25 && put[0][3] < H - 110, JSON.stringify(put));
+hud.marks = null; hud.goal = false; draw();
+check('no marks, no words left over', words().length === 0, words().join(' '));
+
+console.log(fails ? `${fails} FAILED` : 'all passed');
+process.exit(fails ? 1 : 0);

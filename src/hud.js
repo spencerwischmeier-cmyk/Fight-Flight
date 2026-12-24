@@ -20,6 +20,25 @@ export class Hud {
     this.base = null;         // { x, y, z } the island base, when the scenery has one
     this.land = null;         // [{ x, z, radius, map }] the islands, each with a small picture of its shape for the radar
     this.terrain = false;     // low over land, or flying at a hillside
+    this.marks = null;        // [{ x, y, z }] places the mission is pointing at (from the 'mission:objective' news)
+    this._near = [0, 0, 0, 0, 0];        // the nearest few enemies out of sight: only those get a small arrow
+    this.arrows = 0;          // how many small arrows the last frame drew (for the checks)
+  }
+
+  // An arrow near the screen's edge pointing at something out of sight, with a word or a distance beside it.
+  // (On an oval a little inside the edge, so it keeps clear of the corners, where the thumbs and buttons are.)
+  _edge(p, label) {
+    const g = this.g, W = this.w, H = this.h, a = Math.atan2(-p.cy, p.cx);
+    // (the oval is drawn in from the sides on a wide screen, and from top and bottom on a tall one: that is where
+    // the readouts and the buttons are; on a wide screen the radar sits at the bottom in the middle)
+    const x = W / 2 + Math.cos(a) * Math.min(W / 2 - 52, W * 0.33);
+    let y = H / 2 + Math.sin(a) * (H > W ? Math.max(90, H / 2 - 215) : H / 2 - 50);
+    if (W >= H && Math.abs(x - W / 2) < 76) y = Math.min(y, H - 136);
+    if (W >= H && x < 270) y = Math.max(y, 150);
+    g.save(); g.translate(x, y); g.rotate(a);
+    g.beginPath(); g.moveTo(12, 0); g.lineTo(-6, -8); g.lineTo(-6, 8); g.closePath(); this._stroke(); g.globalAlpha = 0.35; g.fill(); g.globalAlpha = 1;
+    g.restore();
+    this._text(label, x - Math.cos(a) * 26, y - Math.sin(a) * 20);
   }
 
   resize() {
@@ -79,7 +98,23 @@ export class Hud {
       }
     }
 
-    // a box on every enemy jet; the chosen one gets the lock ring
+    // On a mission the small arrows go to the nearest few out of sight (jets, ships and ground sites alike):
+    // an arrow for every drone of a swarm would bury the picture. `cut` is how far the last of those few is.
+    let cut = 0;
+    this.arrows = 0;
+    if (this.goal) {
+      const n = this._near;
+      n.fill(Infinity);
+      for (const e of game.enemies) {
+        if (!e.alive || e === game.target || this._project(e.pos, camera).on) continue;
+        const far = e.pos.distanceTo(flight.pos);
+        let d = far * far;          // (worked out the same way as below, so the last of the few is never a hair outside its own limit)
+        for (let i = 0; i < n.length; i++) if (d < n[i]) { const t = n[i]; n[i] = d; d = t; }
+      }
+      cut = n[n.length - 1];
+    }
+
+    // a box on every enemy jet, ship and ground site; the chosen one gets the lock ring
     for (const e of game.enemies) {
       e.on = false;
       if (!e.alive) continue;
@@ -107,9 +142,10 @@ export class Hud {
             g.globalAlpha = 0.5; g.beginPath(); g.arc(p.x, p.y, s + 8, 0, 7); this._stroke(); g.globalAlpha = 1;
           }
         }
-      } else if (isT || this.goal) {
-        // off screen: an arrow on a ring round the middle, pointing the way to turn. On a mission every jet left
-        // gets one, smaller and fainter than the chosen target's, so the last of a group is never lost.
+      } else if (isT || (this.goal && dist * dist <= cut)) {
+        // off screen: an arrow on a ring round the middle, pointing the way to turn. On a mission the nearest few
+        // get one too, smaller and fainter than the chosen target's, so the last of a group is never lost.
+        if (!isT) this.arrows++;
         const a = Math.atan2(-p.cy, p.cx), k = Math.min(W, H) * 0.29;
         const x = W / 2 + Math.cos(a) * k, y = H / 2 + Math.sin(a) * k;
         g.save(); g.translate(x, y); g.rotate(a);
@@ -138,6 +174,21 @@ export class Hud {
         g.beginPath(); g.moveTo(11, 0); g.lineTo(-6, -7); g.lineTo(-6, 7); g.closePath(); this._stroke();
         g.restore();
         this._text('BASE', x - Math.cos(a) * 26, y - Math.sin(a) * 26);
+      }
+    }
+
+    // places the mission points at: a diamond on each with how far it is, or an arrow at the screen's edge
+    const M = this.marks;
+    if (M && !P.dead) {
+      g.strokeStyle = AMBER; g.fillStyle = AMBER;
+      for (let i = 0; i < M.length; i++) {
+        const m = M[i], my = m.y ?? 0, mx = flight.pos.x + lap(m.x - flight.pos.x), mz = flight.pos.z + lap(m.z - flight.pos.z);
+        const p = this._project(this._f.set(mx, my, mz), camera), far = (Math.hypot(mx - flight.pos.x, my - flight.pos.y, mz - flight.pos.z) / NM).toFixed(1);
+        if (p.on) {
+          g.beginPath(); g.moveTo(p.x, p.y - 12); g.lineTo(p.x + 8, p.y); g.lineTo(p.x, p.y + 12); g.lineTo(p.x - 8, p.y); g.closePath(); this._stroke();
+          g.beginPath(); g.arc(p.x, p.y, 1.6, 0, 7); g.fill();
+          this._text(far, p.x, p.y - 21);
+        } else this._edge(p, far);
       }
     }
 
@@ -215,7 +266,9 @@ export class Hud {
       g.restore();
       g.fillStyle = INK; g.beginPath(); g.moveTo(rx, ry - 5); g.lineTo(rx + 4, ry + 4); g.lineTo(rx - 4, ry + 4); g.closePath(); g.fill();
     }
-    // a blip: a dot for a fighter, a diamond for an ace, a square for a heavy, a speck for a drone
+    // a blip: a dot for a fighter, a diamond for an ace, a square for a heavy, a speck for a drone, a long bar for
+    // a ship, a cross for a ground site, a hollow diamond for a place the mission points at. Anything beyond the
+    // radar's range sits faint on its rim, so a wave arriving from 20 km still shows which way to turn.
     const blip = (pos, col, size, ring, kind) => {
       const dx = lap(pos.x - flight.pos.x), dz = lap(pos.z - flight.pos.z);
       let x = (dx * r.x + dz * r.z) / range, y = -(dx * f.x + dz * f.z) / range;
@@ -226,13 +279,22 @@ export class Hud {
       if (kind === 'ace') { const d = size + 1.6; g.moveTo(bx, by - d); g.lineTo(bx + d, by); g.lineTo(bx, by + d); g.lineTo(bx - d, by); g.closePath(); }
       else if (kind === 'heavy') g.rect(bx - size - 0.8, by - size - 0.8, size * 2 + 1.6, size * 2 + 1.6);
       else if (kind === 'base') { const d = size + 1.5; g.moveTo(bx, by - d); g.lineTo(bx + d, by + d); g.lineTo(bx - d, by + d); g.closePath(); }
+      else if (kind === 'ship') g.rect(bx - size - 2.6, by - size * 0.55, size * 2 + 5.2, size * 1.1);
+      else if (kind === 'site') { const d = size + 1.6, t = size * 0.45; g.rect(bx - d, by - t, d * 2, t * 2); g.rect(bx - t, by - d, t * 2, d * 2); }
+      else if (kind === 'mark') {
+        const d = size + 2.2;
+        g.strokeStyle = col; g.moveTo(bx, by - d); g.lineTo(bx + d, by); g.lineTo(bx, by + d); g.lineTo(bx - d, by); g.closePath(); g.stroke();
+        g.globalAlpha = 1;
+        return;
+      }
       else g.arc(bx, by, kind === 'drone' ? size * 0.62 : size, 0, 7);
       g.fill();
       if (ring) { g.strokeStyle = col; g.beginPath(); g.arc(bx, by, size + 3, 0, 7); this._stroke(); }
       g.globalAlpha = 1;
     };
     if (B) blip(B, AMBER, 2.2, false, 'base');
-    for (const e of game.enemies) if (e.alive) blip(e.pos, e === game.target ? (game.locked ? RED : AMBER) : INK, 2.4, e === game.target, e.kind);
+    if (M) for (let i = 0; i < M.length; i++) blip(M[i], AMBER, 2.2, false, 'mark');
+    for (const e of game.enemies) if (e.alive) blip(e.pos, e === game.target ? (game.locked ? RED : AMBER) : INK, 2.4, e === game.target, e.ship ? 'ship' : e.site ? 'site' : e.kind);
     for (const m of game.missiles) if (m.alive && m.target === PLAYER_TARGET && Math.sin(now * 20) > 0) blip(m.pos, RED, 1.6, false);
   }
 }

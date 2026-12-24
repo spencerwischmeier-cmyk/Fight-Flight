@@ -211,6 +211,19 @@ export class Sound {
   }
   click() { if (this.ctx) this.beep(1500, 0.03, 0.05, 'sine', 0, 0, this.master); }      // a button press; heard in the pause menu too
 
+  // A menu tick: the ring moving ('ui-move') or going back ('ui-back'). Menus are mostly up while the game is
+  // paused, when play() is silent, so these go straight to the output, as click() does. The plain click stands in
+  // until the effect has been fetched (the title screen, before the first flight).
+  ui(name) {
+    const c = this.ctx, set = SFX[name], buf = set && this.buffers.get(set.files[0]);
+    if (!c || !this.level.effects) return;
+    if (!buf) { this.click(); return; }
+    this._note('play', name);
+    const src = c.createBufferSource(), g = this._gain(set.gain);
+    src.buffer = buf; src.connect(g); g.connect(this.master);
+    src.start();
+  }
+
   // The engine spooling down after a hit that finishes the jet.
   _flameout() {
     const c = this.ctx;
@@ -491,7 +504,7 @@ export class Sound {
   }
 
   // ---------------------------------------------------------------- what happened in the fight
-  event(name, a, b) {
+  event(name, a, b, c) {
     if (!this.ctx) return;
     switch (name) {
       case 'launch':                    // a: the missile
@@ -511,7 +524,16 @@ export class Sound {
         if (a === 0) this.say('bFlares', { pri: 3, every: 8, wait: 0.7, ttl: 3 });
         break;
       case 'enemyFlare': this.play('flare', { pos: a, gain: 0.7, ref: 350 }); break;
-      case 'hit':                       // a: the player's damage after the hit
+      case 'hit':                       // a: the player's damage after the hit, b: what hit, c: true for a graze
+        if (c === true && a < 100) {
+          // a round or a flak burst that only took a little off, and there may be ten a second: a rattle on the
+          // airframe, not a missile's bang each time, and Sundial does not call every one
+          // (an effect of its own, 'graze', is asked for; until it is recorded the gun's hits stand in)
+          if ((this.cool.graze ?? 0) <= this.clock) { this.cool.graze = this.clock + 0.12; this.play(SFX.graze ? 'graze' : 'hits', { gain: 0.8 }); }
+          this.say('hit', { pri: 4, every: 9, wait: 0.3, ttl: 2 });
+          if (a >= 66) this.say('bDamage', { pri: 5, every: 10, wait: 0.9, ttl: 3 });
+          break;
+        }
         this.play('hit', { gain: 1 });
         if (a >= 100) {
           this._flameout();
@@ -522,13 +544,19 @@ export class Sound {
           if (a >= 66) { this.say('bDamage', { pri: 5, every: 10, wait: 0.9, ttl: 3 }); this.say('critical', { pri: 6, every: 20, wait: 2.6, ttl: 5 }); }
         }
         break;
-      case 'kill':                      // a: jets left, b: 'gun' or 'missile'
+      case 'kill':                      // a: jets left (for a ship: ships afloat), b: 'gun', 'missile' or 'ship'
+        // (nobody bails out of a ship on the radio, and its count is not the jets': no "last one" from it)
+        if (b === 'ship') { this.say('kill', { pri: 5, every: 1.5, wait: 0.9, ttl: 3.5 }); break; }
         this.say('eDown', { pri: 3, every: 5, chance: 0.45, ttl: 1.2 });
         if (!(b === 'gun' && this.say('gunkill', { pri: 5, every: 9, wait: 0.9, ttl: 3.5 }))) this.say('kill', { pri: 5, every: 1.5, wait: 0.9, ttl: 3.5 });
         if (a === 1) this.say('last', { pri: 3, every: 30, wait: 3.2, ttl: 6 });
         else if (a >= 3) this.say('eTaunt', { pri: 1, every: 40, chance: 0.2, wait: 4, ttl: 6 });
         break;
       case 'clear': this.say('clear', { pri: 5, every: 5, wait: 1.6, ttl: 5 }); break;
+      case 'lockBroken':                // the lock tone falling away: the target shook it off
+        this.beep(980, 0.14, 0.09, 'triangle', 0, 0.55);
+        this.say('bLockLost', { pri: 3, every: 10, ttl: 1.5 });      // (the cockpit voice, once that line is recorded: until then it is refused quietly)
+        break;
       case 'wave':                      // a: wave number
         this.say(a === 1 ? 'start' : 'wave', { pri: 6, every: 3, ttl: 6 });
         this.say('eEngage', { pri: 2, every: 20, chance: 0.8, wait: 5, ttl: 7 });
@@ -618,7 +646,7 @@ export class Sound {
     // other jets: one flashing past close, one sitting behind
     let behind = false;
     for (const e of cb.enemies) {
-      if (!e.alive) continue;
+      if (!e.alive || e.ship || e.site) continue;          // (a ship or a ground site does not whoosh past, or sit on your six)
       const dx = e.pos.x - f.pos.x, dy = e.pos.y - f.pos.y, dz = e.pos.z - f.pos.z, d = Math.hypot(dx, dy, dz) || 1;
       // (closing fast: a head-on or crossing pass, not a jet being followed)
       if (d < 380 && (e.heardD ?? d) - d > 130 * dt && !(e.heardAt > this.clock)) { e.heardAt = this.clock + 5; this.play('flyby', { pos: e.pos, gain: 1.2, ref: 500 }); }

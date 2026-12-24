@@ -99,11 +99,11 @@ let mode = 'free', enemiesOn = true;      // what kind of flying this is, and wh
 // menu on Resume; Circle or Escape in the pause menu resumes.
 const nav = new PadNav({
   first: p => (p === ui.start ? ($('campaign').hidden ? ui.fly : $('campaign')) : p === ui.menu ? $('resume') : null),
-  back: p => { if (p !== ui.menu) return false; uiTick('ui-back'); setPaused(false); return true; },
+  back: p => { if (p !== ui.menu) return false; uiTick('ui-back'); if (settingsUp) setSettings(false); else setPaused(false); return true; },
   moved: () => uiTick('ui-move'),
 });
-// The ring's own two soft ticks, once they are recorded; until then the menu click.
-function uiTick(name) { if (SFX[name]) sound.play(name); else sound.click(); }
+// The ring's own two soft ticks (heard in the pause menu too: see sound.ui).
+function uiTick(name) { sound.ui(name); }
 
 function resize() {
   const cssW = canvas.clientWidth || innerWidth, cssH = canvas.clientHeight || innerHeight;
@@ -299,6 +299,36 @@ function toast(text, kind = 'info') {
   t.textContent = text; t.dataset.kind = kind;
   t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
 }
+// The sky for free flight: one button that steps through the skies the scenery offers. The row is hidden when
+// the scenery cannot do it, and on a mission (a mission's sky is its own).
+const skyName = s => (s ? s[0].toUpperCase() + s.slice(1) : '');
+let homeSky = null;                            // the last one chosen here, in case the scenery does not say which it holds
+function skyRow() {
+  const S = game.scenery, can = !!(S && typeof S.setHomeSky === 'function' && S.skies?.length);
+  $('row-sky').hidden = !can || (started && mode !== 'free');
+  if (can) $('sky-next').textContent = skyName(S.homeSky ?? homeSky ?? S.sky ?? S.skies[0]);
+}
+function nextSky() {
+  const S = game.scenery, list = S?.skies ?? [];
+  if (!list.length || typeof S.setHomeSky !== 'function') return;
+  const next = list[(list.indexOf(S.homeSky ?? homeSky ?? S.sky ?? list[0]) + 1) % list.length];
+  S.setHomeSky(next); homeSky = next;
+  $('sky-next').textContent = skyName(next);
+  pauseDraws = 24;                             // (show the new sky behind the pause menu)
+}
+// The same sheet as the pause menu, opened from the title screen: sound, controls and difficulty before flying.
+// It has no Resume, Restart or Main menu: its one way out is Back.
+let settingsUp = false;
+function setSettings(v) {
+  if (started || settingsUp === v) return;
+  settingsUp = v;
+  ui.menu.classList.toggle('settings', v);
+  $('menu-title').textContent = v ? 'Settings' : 'Paused';
+  $('resume').textContent = v ? 'Back' : 'Resume';
+  ui.menu.hidden = !v; ui.start.hidden = v;          // (the page's styles hide Restart, Main menu and How to fly for .settings)
+  if (v) { appButtons(); $('row-enemies').hidden = false; skyRow(); nav.forget(ui.menu); $('resume').focus({ preventScroll: true }); }
+  else $('settings-open').focus({ preventScroll: true });
+}
 function setPaused(v) {
   if (v && !started) return;                 // there is nothing to pause on the title screen
   paused = v; perf.settle = 2;
@@ -306,6 +336,7 @@ function setPaused(v) {
   sound.setPaused(v);
   if (v) appButtons();
   if (v) $('row-enemies').hidden = mode !== 'free';      // (a mission's enemies are its own business: the switch would do nothing)
+  if (v) skyRow();
   if (v) { nav.forget(ui.menu); $('resume').focus({ preventScroll: true }); }      // the ring starts on Resume every time
   if (v) pauseDraws = 2; else ui.help.hidden = true;
   emit('pause', v);
@@ -314,9 +345,10 @@ function setPaused(v) {
 // starts something else, a mission say, and looks after the enemies itself.
 function begin(opts = {}) {
   if (started) return;
+  setSettings(false);                        // (a flight started from somewhere else while the settings were up)
   started = true;
   mode = opts.mode ?? 'free';
-  if (mode === 'free') hud.goal = false;      // (a mission says what its objective is, sometimes just before it begins)
+  if (mode === 'free') { hud.goal = false; hud.marks = null; }      // (a mission says what its objective is, sometimes just before it begins)
   hud.terrain = false; ui.help.hidden = true;
   combat.reset();
   combat.enabled = mode === 'free' && enemiesOn;
@@ -336,7 +368,7 @@ function end() {
   if (!started) return;
   started = false; paused = false; mode = 'free';
   ui.menu.hidden = true; ui.help.hidden = true;
-  hud.goal = false; hud.terrain = false;
+  hud.goal = false; hud.terrain = false; hud.marks = null;
   combat.reset();
   flight.pos.y = Math.max(flight.pos.y, 2400);
   flight.levelOut();
@@ -403,11 +435,18 @@ async function boot() {
   post.final.u.uProbe.value = jet.probeRT.texture;
   combat = new Combat({ jet, world, flight });
   combat.onToast = toast;
-  combat.onHit = () => {
-    rig.hit(0.03);
-    ui.flash.classList.remove('show'); void ui.flash.offsetWidth; ui.flash.classList.add('show');
+  // A hit shakes the camera and flashes the edge of the screen red. The fight says when (not for every round of
+  // a burst); its 'hit' news, sent straight after, says whether it was only a graze, which gets a smaller one.
+  let hitDue = false;
+  combat.onHit = () => { hitDue = true; };
+  combat.onEvent = (name, a, b, c) => {
+    if (name === 'hit' && hitDue) {
+      hitDue = false;
+      rig.hit(c === true ? 0.012 : 0.03);
+      ui.flash.classList.remove('show'); ui.flash.classList.toggle('graze', c === true); void ui.flash.offsetWidth; ui.flash.classList.add('show');
+    }
+    sound.event(name, a, b, c); emit(name, a, b, c);
   };
-  combat.onEvent = (name, a, b, c) => { sound.event(name, a, b, c); emit(name, a, b, c); };
   sound.onSubtitle = (who, name, words) => {          // the radio's words, on screen while they are spoken
     const r = ui.radio;
     r.hidden = !who;
@@ -440,7 +479,9 @@ async function boot() {
   $('btn-cam').addEventListener('click', nextCamera);
   $('btn-hud').addEventListener('click', toggleHud);
   $('btn-menu').addEventListener('click', () => setPaused(true));
-  $('resume').addEventListener('click', () => setPaused(false));
+  $('resume').addEventListener('click', () => { if (settingsUp) setSettings(false); else setPaused(false); });
+  $('settings-open').addEventListener('click', () => { sound.click(); setSettings(true); });
+  $('sky-next').addEventListener('click', nextSky);
   $('quit').addEventListener('click', () => end());
   for (const b of document.querySelectorAll('[data-quality]')) b.addEventListener('click', () => setQuality(b.dataset.quality));
   for (const b of document.querySelectorAll('[data-assist]')) b.addEventListener('click', () => setAssist(b.dataset.assist === '1'));
@@ -488,8 +529,9 @@ async function boot() {
   Object.defineProperties(game, { started: { get: () => started }, paused: { get: () => paused }, mode: { get: () => mode }, time: { get: () => simTime } });
   ui.status.textContent = 'Arming…';
   // the display points at what a mission is asking for, and its radar shows the land
-  on('mission:objective', o => { hud.goal = !!(o && o.text); });
-  on('mission:end', () => { hud.goal = false; });
+  // (`at` is a list of places the objective is about, { x, y, z } each: the display marks them)
+  on('mission:objective', o => { hud.goal = !!(o && o.text); hud.marks = o && Array.isArray(o.at) && o.at.length ? o.at : null; });
+  on('mission:end', () => { hud.goal = false; hud.marks = null; });
   on('scenery:ready', () => { hud.land = landMaps(); });
   if (PERF) { ui.perf.hidden = false; Object.defineProperty(game, 'perf', { get: () => cost.shown }); }
   const mine = new Set(Object.keys(controls.on));
@@ -630,8 +672,13 @@ function installTestHook() {
         }
       }
       hud.goal = !!o.goal; hud.terrain = o.terrain ?? lowOverLand(); hud.base = o.base ? { x: o.base[0], y: o.base[1], z: o.base[2] } : baseMark();
+      hud.marks = o.marks ? o.marks.map(m => ({ x: m[0], y: m[1], z: m[2] })) : null;          // (marks: [[x, y, z], ...] places a mission points at)
+      // (ships: which staged enemies the display should take for ships, for this one drawing of it)
+      const asShips = (o.ships ?? []).map(i => combat.enemies[i]).filter(e => e && !e.ship);
+      for (const e of asShips) e.ship = true;
       if (o.kinds) o.kinds.forEach((k, i) => { if (combat.enemies[i]) combat.enemies[i].kind = k; });
       if (o.ui) { hud.draw(combat, camera, flight, simTime, rig.mode === 'cockpit'); emit('hud', hud, camera, simTime); readouts(); } else hud.clear();
+      for (const e of asShips) e.ship = false;
       renderer.getContext().finish();
       combat.onToast = toast; delete combat._launch;
       return { ms: performance.now() - s, nose: Math.round(flight.pitch / DEG), upY: +flight.up.y.toFixed(2), alt: Math.round(flight.pos.y), v: Math.round(flight.speed), stalled: flight.stalled, kills: P.kills, losses: P.losses, damage: P.damage, ammo: P.ammo, wave: combat.wave, alive: combat.alive, lock: +combat.lock.toFixed(2), locked: combat.locked, inbound: combat.inbound, ...(o.log ? { log } : {}) };

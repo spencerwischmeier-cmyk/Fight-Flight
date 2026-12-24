@@ -42,12 +42,36 @@ gets it for nothing if the screen follows a few rules. main.js owns the one `Pad
 - Button hints: anything with the class `padhint` shows only while a controller is in use (`body.pad`). The
   title screen and the pause menu each carry one; a part's screen can add its own
   (`<p class="padhint"><b>Cross</b> choose · <b>Circle</b> back</p>`).
-- The ring ticks as it moves (`ui-move`) and as Circle closes the pause menu (`ui-back`) once those two effects
-  are in `src/sounds.js` under those names; until then it uses the menu click.
+- The ring ticks as it moves (`ui-move`) and as Circle closes the pause menu (`ui-back`). They are played by
+  `game.sound.ui(name)`, which is heard while the game is paused (`play()` is not), and falls back to the menu
+  click until the effects are loaded.
+- Settings: `#settings-open` on the title opens the pause menu's own sheet (`#menu`, with the class `settings`)
+  so sound, controls and difficulty can be set before flying. It says Settings, its amber button says Back, and
+  Restart, Main menu and How to fly are hidden by the page's styles; the title screen is hidden while it is up.
+  A row added to `#menu` therefore shows in both places: hide it yourself where it makes no sense.
+- The sky for free flight: `#row-sky` holds one button, `#sky-next`, that steps through `game.scenery.skies`
+  with `game.scenery.setHomeSky(name)`. The row is hidden when the scenery has no `setHomeSky`, and on a mission.
+  The button shows `game.scenery.homeSky` if the scenery publishes it, else the last sky chosen here.
 - A key the ring used (arrows, Enter, Escape) goes no further: the flying keys and a part's own `keydown`
   handler do not see it while a menu is up.
 - Nothing is drawn while the game is paused: the picture on the screen is left as it is. A part that changes
   what is seen behind the pause menu must not expect a new frame until the game resumes.
+
+## The display (src/hud.js) and what main.js tells it
+
+- `hud.goal` (a mission objective is on), `hud.marks` (places the mission points at), `hud.base`, `hud.land`,
+  `hud.terrain`. main.js sets them from the news; a part never writes to them.
+- Markers from a mission: send `'mission:objective'` with `at: [{ x, y, z }, ...]`. Each place gets an amber
+  diamond with its distance in nautical miles, an arrow near the screen's edge with the distance when it is out
+  of sight, and a hollow diamond on the radar. Send the news again without `at` to take them away.
+- Enemies out of sight: the chosen target always has its arrow; on a mission the nearest five others (jets,
+  ships, ground sites) get a small one. `hud.arrows` is how many the last frame drew.
+- Radar marks: dot fighter, diamond ace, square heavy, speck drone, long bar ship (`e.ship`), cross ground site
+  (`e.site`), triangle base, hollow diamond mission marker. Anything beyond its 9 km sits faint on the rim.
+- A hit flashes the screen's edge and shakes the camera; a graze (the third detail of the `'hit'` news is
+  `true`) gets a smaller flash and shake.
+- `tools/hudtest.node.mjs` draws the display in plain Node; the still-frame hook takes `marks: [[x, y, z]]` and
+  `ships: [index, ...]` for pictures (`tools/shot.mjs`).
 
 ## While a menu is up
 
