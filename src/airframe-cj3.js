@@ -9,6 +9,6 @@ export default {
   id: 'cj3', name: 'CJ-3 Pennant', short: 'Pennant', kind: 'Early swept-wing jet', price: 2500, serial: 'CJ 3-077',
   about: 'From an earlier age: cheap, simple, honest. A good gun.',
   fly: { top: 0.85, thrust: 0.82, turn: 1.02, roll: 1.0, mass: 0.9, stall: 0.9, grip: 0.95 }, armour: 0.9, missiles: 36,
-  special: 0.7, gun: 1.25, engines: 1,      // (gun 1.25: a fighter falls to 8 rounds, not the first jet's 10)
+  special: 0.7, gun: 1.25, engines: 1, era: 'early',      // (gun 1.25: a fighter falls to 8 rounds, not the first jet's 10)
   spec: standIn.spec,
 };

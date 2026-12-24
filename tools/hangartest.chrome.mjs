@@ -186,11 +186,12 @@ async function newPage(w, h) {
         // round 6: the fixed looks stand beside the way back, on screen and clear of it; each is a picture to look at
         const looks = await page.evaluate(() => {
           const lk = document.querySelector('#hg-look').getBoundingClientRect(), hit = r => !(r.right <= lk.left || r.left >= lk.right || r.bottom <= lk.top || r.top >= lk.bottom);
-          const bs = [...document.querySelectorAll('#hg-looks button')].map(b => b.getBoundingClientRect());
+          const bs = [...document.querySelectorAll('#hg-looks button')].filter(b => b.getClientRects().length > 0).map(b => b.getBoundingClientRect());      // ("Move" is away when nothing can be moved)
           return { n: bs.length, low: bs.filter(r => r.width < 43.5 || r.height < 43.5).length, off: bs.filter(r => r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight).length, over: bs.filter(hit).length, names: window.__flight.game.hangar.looks.join() };
         });
-        check(`${name}: four fixed looks beside the way back, each 44 px, on screen and clear of it`, looks.n === 4 && looks.low === 0 && looks.off === 0 && looks.over === 0 && looks.names === 'nose,cockpit,tail,above', JSON.stringify(looks));
-        for (const lk of name === 'land' ? ['nose', 'cockpit', 'tail', 'above'] : ['cockpit']) {
+        const moves = await page.evaluate(() => typeof window.__flight.game.jet.show === 'function');
+        check(`${name}: five fixed looks beside the way back (and "Move" when parts can be shown), each 44 px, on screen and clear of it`, looks.n === (moves ? 6 : 5) && looks.low === 0 && looks.off === 0 && looks.over === 0 && looks.names === 'nose,cockpit,tail,above,wheels', JSON.stringify(looks));
+        for (const lk of name === 'land' ? ['nose', 'cockpit', 'tail', 'above', 'wheels'] : ['cockpit', 'wheels']) {
           const at = await page.evaluate((lk, w, h) => {
             const g = window.__flight.game; g.hangar.lookFrom(lk, true); window.__flight.still({ w, h, cam: 'orbit', orbit: g.rig.orbit });
             const world = g.jet.floorY, floor = typeof world === 'number' && Math.abs(world) > 100 ? +(world - g.flight.pos.y).toFixed(2) : world, cam = g.camera.position.y - g.flight.pos.y;      // (the floor is given in world metres: the lead, at the round 6 merge)
@@ -209,8 +210,8 @@ async function newPage(w, h) {
           const r = document.querySelector('#hangar .sheet').getBoundingClientRect();
           return { closer: g.hangar.closer, sheet: r.width > 100 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1, label: b.textContent, back: b.hasAttribute('data-back') };
         }, w, h);
-        check(`${name}: "Look closer" takes the panel out of the page and leaves one button, the way back; pressed again everything returns`,
-          away.closer && away.sheetGone && away.usable.join() === 'hg-look,nose,cockpit,tail,above' && away.label === 'Back to the hangar' && away.back && !home.closer && home.sheet && home.label === 'Look closer' && !home.back, JSON.stringify({ away, home }));
+        check(`${name}: "Look closer" takes the panel out of the page and leaves the way back and the looks; pressed again everything returns`,
+          away.closer && away.sheetGone && /^hg-look,nose,cockpit,tail,above,wheels(,hg-move)?$/.test(away.usable.join()) && away.label === 'Back to the hangar' && away.back && !home.closer && home.sheet && home.label === 'Look closer' && !home.back, JSON.stringify({ away, home }));
         const said = await page.evaluate(() => ({ all: document.querySelector('#hg-jets').innerText.replace(/\s+/g, ' '), cap: getComputedStyle(document.querySelector('#hg-jet-cap')).display !== 'none', about: getComputedStyle(document.querySelector('#hg-jet-about')).display !== 'none', words: document.querySelector('#hg-jet-cap').textContent }));
         check(`${name}: it says what it is, what it costs, how it handles and what it carries, and offers Try it and Buy`, /ST-44 Bulwark/.test(said.all) && /Heavy striker/i.test(said.all) && /Bulwark 8,500/.test(said.all) && /Armour/i.test(said.all) && /Handling\s*Heavy, Needs its speed, Holds speed in a turn/i.test(said.all) && /Carries\s*84 missiles, specials \+25%/i.test(said.all) && /Try it/i.test(said.all) && /Need 6,550 more/i.test(said.all)
           && said.cap !== said.about && /Turns wide/.test(said.words), JSON.stringify(said));
