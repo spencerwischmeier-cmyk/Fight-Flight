@@ -242,38 +242,59 @@ export function buildCockpit(id, model) {
       t.quad([xa, ya - 0.02, -pz], [xc, yc - 0.02, -pz], [xc, yc - 0.02, lipZ], [xa, ya - 0.02, lipZ], C.black);
     } }
 
-  // ---- the canopy's own frame, seen from within: the outside frame drawn again a little inside the glass
-  const F = model.parts.frame;
+  // ---- the canopy's own frame, seen from within: the outside frame (hidden from the seat) drawn again a little
+  // inside the glass. Its sill rails go in as they are. Its hoops (the windscreen bow, the hoop behind the head) are
+  // bands 8 to 13 cm wide fore and aft, which from the seat is a black bar five degrees thick right across the view:
+  // each is drawn once, as a narrow band on its middle ring, no thicker than THIN from the eye anywhere round it.
+  const THIN = 1.45 * DEG, F = model.parts.frame, hoops = [];
+  // how wide, fore and aft, a band lying on the glass at station z may be (pts: [x, y] round it, from the eye)
+  const thin = (pts, z) => { let a = 1e-6; for (const p of pts) { const r2 = p[0] * p[0] + p[1] * p[1]; a = Math.max(a, Math.sqrt(r2) / (r2 + z * z)); } return clamp(THIN / a, 0.006, 0.06); };
+  const band = (pts, z, col) => {
+    const wide = thin(pts, z) / 2, cy = Math.min(...pts.map(p => p[1])) - 0.05;
+    pts.sort((a, b) => Math.atan2(a[1] - cy, a[0]) - Math.atan2(b[1] - cy, b[0]));
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1];
+      if (Math.hypot(a[0] - b[0], a[1] - b[1]) > 0.5) continue;
+      t.quad([a[0], a[1], z - wide], [b[0], b[1], z - wide], [b[0], b[1], z + wide], [a[0], a[1], z + wide], col, mul(col, 1.4));
+    }
+    return wide * 2;
+  };
   if (F?.attributes?.position) {
-    const P = F.attributes.position, I = F.index, n = I ? I.count : P.count, v = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], col = mul(wall, 0.42);
+    const P = F.attributes.position, I = F.index, n = I ? I.count : P.count, v = [null, null, null], col = mul(wall, 0.42), mm = z => Math.round(z * 1000);
+    const put = a => { const z = P.getZ(a) - E.z, by = sill(z).y; return [P.getX(a) * 0.962, by + (P.getY(a) - E.y - by) * 0.962, z]; };
+    // the stations where the frame goes over the top are its hoops' rings; rings within a hand of each other are one hoop
+    const high = new Map();
+    for (let i = 0; i < P.count; i++) { const z = P.getZ(i) - E.z, s = sill(z); if (z < 2.8 && P.getY(i) - E.y - s.y > 0.55 * (s.top - s.y)) high.set(mm(z), null); }
+    for (const z of [...high.keys()].sort((a, b) => a - b)) { let h = hoops[hoops.length - 1]; if (!h || z - h.z1 > 90) hoops.push(h = { z0: z, z1: z, zs: [] }); h.z1 = z; h.zs.push(z); high.set(z, h); }
     for (let i = 0; i < n; i += 3) {
-      let far = false;
+      let far = false, h = null;
       for (let j = 0; j < 3; j++) {
-        const a = I ? I.getX(i + j) : i + j, z = P.getZ(a) - E.z, by = sill(z).y;
-        v[j] = [P.getX(a) * 0.962, by + (P.getY(a) - E.y - by) * 0.962, z]; if (z > 2.8) far = true;
+        v[j] = put(I ? I.getX(i + j) : i + j); if (v[j][2] > 2.8) far = true;
+        const hj = high.get(mm(v[j][2])) ?? null; h = j === 0 || h === hj ? hj : null;
       }
-      if (!far) t.tri(v[0], v[1], v[2], col, col, mul(col, 1.3));
+      if (!far && !h) t.tri(v[0], v[1], v[2], col, col, mul(col, 1.3));      // (a triangle wholly on one hoop is left out: the band below stands for it)
+    }
+    for (const h of hoops) {
+      const mid = (h.z0 + h.z1) / 2, zr = h.zs.reduce((a, b) => Math.abs(b - mid) < Math.abs(a - mid) ? b : a);
+      h.pts = []; h.z = zr / 1000;
+      for (let i = 0; i < P.count; i++) if (mm(P.getZ(i) - E.z) === zr) { const q = put(i); if (!h.pts.some(p => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) < 1e-4)) h.pts.push([q[0], q[1]]); }
+      h.wide = h.pts.length >= 4 ? band(h.pts, h.z, col) : 0;
     }
   }
-  // one more hoop under the glass at the canopy's ring nearest z (an older hood has more of them)
-  const hoop = (zWant, wide, col) => {
+  // one more hoop under the glass at the canopy's ring nearest z (an older hood has more of them), as thin as the
+  // rest; not where the frame has a hoop of its own already
+  const hoop = (zWant, col) => {
     const P = model.parts.canopy.attributes.position, zr = M.rings.reduce((a, b) => Math.abs(b - zWant) < Math.abs(a - zWant) ? b : a), pts = [];
-    for (let i = 0; i < P.count; i++) if (Math.abs(P.getZ(i) - E.z - zr) < 0.003) pts.push([P.getX(i), P.getY(i) - E.y]);
-    if (pts.length < 4) return;
+    if (hoops.some(h => Math.abs(h.z - zr) < 0.15)) return;
     const by = sill(zr).y;
-    pts.sort((a, b) => Math.atan2(a[1] - by, a[0]) - Math.atan2(b[1] - by, b[0]));
-    for (let i = 0; i < pts.length - 1; i++) {
-      const a = pts[i], b = pts[i + 1], f = p => [p[0] * 0.95, by + (p[1] - by) * 0.95];
-      if (Math.hypot(a[0] - b[0], a[1] - b[1]) > 0.5) continue;
-      const [ax, ay] = f(a), [bx, bY] = f(b);
-      t.quad([ax, ay, zr - wide], [bx, bY, zr - wide], [bx, bY, zr + wide], [ax, ay, zr + wide], col, mul(col, 1.4));
-    }
+    for (let i = 0; i < P.count; i++) if (Math.abs(P.getZ(i) - E.z - zr) < 0.003) pts.push([P.getX(i) * 0.95, by + (P.getY(i) - E.y - by) * 0.95]);
+    if (pts.length >= 4) band(pts, zr, col);
   };
   const bar = mul(wall, 0.5);
-  if (early) { hoop(-0.2, 0.022, bar); hoop(0.38, 0.022, bar); hoop(0.9, 0.02, bar);
-    // the hood's spine overhead, from the first hoop back
-    for (let i = 0; i < 8; i++) { const za = lerp(-0.2, 1.0, i / 8), zc = lerp(-0.2, 1.0, (i + 1) / 8), ya = sill(za).top * 0.95 + sill(za).y * 0.05, yc = sill(zc).top * 0.95 + sill(zc).y * 0.05; t.quad([-0.02, ya - 0.004, za], [0.02, ya - 0.004, za], [0.02, yc - 0.004, zc], [-0.02, yc - 0.004, zc], bar); }
-  } else if (older) hoop(0.18, 0.03, bar);
+  if (early) { hoop(-0.2, bar); hoop(0.38, bar); hoop(0.9, bar);
+    // the hood's spine overhead, from the first hoop back: a finger wide
+    for (let i = 0; i < 8; i++) { const za = lerp(-0.2, 1.0, i / 8), zc = lerp(-0.2, 1.0, (i + 1) / 8), ya = sill(za).top * 0.95 + sill(za).y * 0.05, yc = sill(zc).top * 0.95 + sill(zc).y * 0.05; t.quad([-0.004, ya - 0.004, za], [0.004, ya - 0.004, za], [0.004, yc - 0.004, zc], [-0.004, yc - 0.004, zc], bar); }
+  } else if (older) hoop(0.18, bar);
 
   // ---- the panel: screens in their surrounds, dials in theirs, bolts, a row of switches
   const zp = -pz + 0.005, screens = {}, dials = [];
@@ -341,18 +362,32 @@ export function buildCockpit(id, model) {
   // ---- the head-up glass: as far ahead as the windscreen lets it stand, on two bars
   let glass = null;
   if (S.glass) {
-    const [half, lo, hi, thick] = S.glass, th = Math.tan(hi * DEG);
-    // (a shallow windscreen brings it nearer, but never nearer than the coaming's edge; its top may stand a hand proud of the glass)
+    const [half, lo, hi, thick] = S.glass;
+    // its top stays under the windscreen's bow as the pilot sees it (a degree clear at the plate's corners): a shallow
+    // windscreen makes a lower plate, but never one under 5 degrees up
+    let th = Math.tan(hi * DEG);
+    const bow = hoops.filter(h => h.wide > 0 && h.z < -0.2).sort((a, b) => b.z - a.z)[0];
+    if (bow) {
+      const xb = -bow.z * Math.tan(half * DEG), mid = (Math.min(...bow.pts.map(p => p[1])) + Math.max(...bow.pts.map(p => p[1]))) / 2;
+      const arc = bow.pts.filter(p => p[1] > mid).map(p => [Math.abs(p[0]), p[1]]).sort((a, b) => a[0] - b[0]);
+      let yb = null;
+      for (let i = 0; i < arc.length - 1 && yb === null; i++) if (arc[i + 1][0] >= xb) yb = arc[i + 1][0] - arc[i][0] > 1e-6 ? lerp(arc[i][1], arc[i + 1][1], clamp((xb - arc[i][0]) / (arc[i + 1][0] - arc[i][0]), 0, 1)) : Math.min(arc[i][1], arc[i + 1][1]);
+      if (yb !== null) th = Math.max(Math.tan(5 * DEG), Math.min(th, yb / (-bow.z + bow.wide / 2) - Math.tan(1 * DEG)));
+    }
+    // (a shallow windscreen also brings it nearer, but never nearer than the coaming's edge; its top may stand a hand proud of the glass)
     let d = pz + 0.14; while (d > pz - S.over + 0.06 && th * d > sill(-d).top + 0.09) d -= 0.01;
     const hx = d * Math.tan(half * DEG), y0 = (d + 0.045) * Math.tan(lo * DEG), y1 = d * th, z0 = -(d + 0.045), z1 = -d;
     glass = { corners: [[-hx, y0, z0], [hx, y0, z0], [hx, y1, z1], [-hx, y1, z1]].map(abs) };
-    const up = older ? 1 : 0.45, ym = lerp(y0, y1, up), zm = lerp(z0, z1, up), col = older ? mul(wall, 0.8) : C.worn;
+    // two thin posts hold it (an older glass's reach further up its sides)
+    const up = older ? 0.75 : 0.45, ym = lerp(y0, y1, up), zm = lerp(z0, z1, up), col = older ? mul(wall, 0.8) : C.worn, slim = clamp(thick * 0.5, 0.005, 0.012);
     for (const s of [1, -1]) {
       const x = s * (hx + 0.004), yf = Math.min(coam(x, z0), y0 - 0.02) - 0.01;
-      t.quad([x, yf, z0 - 0.04], [x, yf, z0 + 0.035], [x, ym, zm + 0.012], [x, ym, zm - 0.012], mul(col, 0.5), col);                      // side plate, wide at the foot
-      t.quad([x, yf, z0 + 0.035], [x + s * thick, yf, z0 + 0.035], [x + s * thick, ym, zm + 0.012], [x, ym, zm + 0.012], mul(col, 0.6), mul(col, 1.2));
+      t.quad([x, yf, z0 - 0.014], [x, yf, z0 + 0.014], [x, ym, zm + 0.006], [x, ym, zm - 0.006], mul(col, 0.5), col);                      // side plate, a little wider at the foot
+      t.quad([x, yf, z0 + 0.014], [x + s * slim, yf, z0 + 0.014], [x + s * slim, ym, zm + 0.006], [x, ym, zm + 0.006], mul(col, 0.6), mul(col, 1.2));
     }
-    t.box(-hx - 0.01, hx + 0.01, Math.min(coam(0, z0), y0 - 0.03) - 0.01, y0 - 0.012, z0 - 0.05, z0 + 0.04, mul(C.cloth, 2.2), C.black);   // the box the picture is thrown from
+    // the box the picture is thrown from: low on the coaming and well inside the posts, so the view over the nose is open
+    { const bw = Math.min(hx * 0.42, 0.085), top = Math.min(coam(0, z0) + 0.022, y0 - 0.012);
+      t.box(-bw, bw, Math.min(coam(0, z0), top) - 0.01, top, z0 - 0.03, z0 + 0.04, mul(C.cloth, 2.2), C.black); }
   } else { // no glass: a small reflector sight stands on the coaming, below the view
     const z = -(pz + 0.1), y = coam(0, z);
     t.box(-0.04, 0.04, y - 0.01, y + 0.03, z - 0.05, z + 0.04, mul(wall, 0.8), C.black);

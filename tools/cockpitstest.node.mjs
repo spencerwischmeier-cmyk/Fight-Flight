@@ -70,7 +70,7 @@ for (const a of AIRFRAMES) {
   check(`${t} something to read speed and height from`, names.includes('status') || wantGlass || (dials.some(d => d.kind === 'speed') && dials.some(d => d.kind === 'height')));
   if (wantGlass) {
     const q = (s.glass?.corners ?? []).map(rel);
-    check(`${t} a head-up glass ahead of the eye, upright, with level flight inside it`, q.length === 4 && q.every(p => p[2] < -0.5) && q[0][0] < q[1][0] && q[0][1] < q[3][1] && upOf(q[0]) < -5 && upOf(q[3]) > 7 && upOf(q[0]) > -11, q.map(p => upOf(p).toFixed(1)).join(' '));
+    check(`${t} a head-up glass ahead of the eye, upright, with level flight inside it`, q.length === 4 && q.every(p => p[2] < -0.5) && q[0][0] < q[1][0] && q[0][1] < q[3][1] && upOf(q[0]) < -5 && upOf(q[3]) > 4.5 && upOf(q[0]) > -11, q.map(p => upOf(p).toFixed(1)).join(' '));
     if (q.length === 4) signs.set(a.id, `${names.join()}|${dials.map(d => d.kind + d.radius).join()}|${(q[1][0] - q[0][0]).toFixed(2)}x${(q[3][1] - q[0][1]).toFixed(2)}`);
   } else { check(`${t} no head-up glass at all (glass: null)`, s.glass === null); signs.set(a.id, `${names.join()}|${dials.map(d => d.kind).join()}|none`); }
   if (s.glass === null) glassless.push(a.id);
@@ -95,6 +95,19 @@ for (const a of AIRFRAMES) {
   const footAt = az => { const sx = Math.sin(az * DEG), sz = -Math.cos(az * DEG); for (let d = 0.05; d < 3.2; d += 0.01) { const z = d * sz; if (Math.abs(d * sx) >= wAt(z) || z <= rows[0].z || z >= zEnd) return Math.atan2(sill(z).y, d) / DEG; } return -90; };
   const W = m.paint?.well;
   const inWell = (x, z) => { if (!W) return z > -0.85 && z < 0.73 && Math.abs(x) < wAt(z) - 0.055; const Z = z + E.z; let inside = false; for (let i = 0, j = W.length - 1; i < W.length; j = i++) { const [xi, zi] = W[i], [xj, zj] = W[j]; if ((zi > Z) !== (zj > Z) && x < (xj - xi) * (Z - zi) / (zj - zi) + xi) inside = !inside; } return inside; };
+  // ---- the frame from within: drawn once and thin. Lines of sight every tenth of a degree: up the view straight ahead
+  // and 12 degrees to each side (the bow crosses them), then across the view at eye level and 10 degrees up, from
+  // 15 to 80 degrees round on each side (the bow's legs and any other hoop's cross those; a leg leans, so a level
+  // line crosses it on the slant and reads a little more than its thickness).
+  { let thick = 0, lean = 0, where = '', seen = 0;
+    for (const az of [-12, 0, 12]) { let run = 0, any = false; for (let el = 2; el < 40; el += 0.1) { ray.set(E, aim(az, el)); ray.far = 5; if (ray.intersectObject(tub).length) { any = true; run += 0.1; if (run > thick) { thick = run; where = `${az} round, ${el.toFixed(1)} up`; } } else run = 0; } if (any) seen++; }
+    for (const el of [0, 10]) for (const s of [1, -1]) { let run = 0; for (let az = 15; az < 80; az += 0.1) { ray.set(E, aim(s * az, el)); ray.far = 5; if (ray.intersectObject(tub).length) { run += 0.1; if (run > lean) { lean = run; where = `${(s * az).toFixed(1)} round, ${el} up`; } } else run = 0; } }
+    check(`${t} the canopy's bow is there, once, and looks no thicker than a degree and a half from the eye`, seen === 3 && thick <= 1.55 && lean <= 1.95, `${thick.toFixed(1)} degrees up the view, ${lean.toFixed(1)} across it; ${where}`);
+    if (wantGlass && s.glass) { // the head-up glass tops out under the bow: nothing of the frame crosses its upper corners
+      const q = s.glass.corners.map(rel); let crossed = '';
+      for (const c of [q[2], q[3]]) { const az = Math.atan2(c[0], -c[2]) / DEG * 0.97, top = upOf(c); for (let el = 1; el < top + 0.4; el += 0.2) { ray.set(E, aim(az, el)); ray.far = Math.hypot(...c) - 0.02; if (ray.intersectObject(tub).length) crossed ||= `${az.toFixed(1)} round, ${el.toFixed(1)} up (the corner is at ${top.toFixed(1)})`; } }
+      check(`${t} the head-up glass fits under the bow: nothing of the frame crosses its upper corners`, !crossed, crossed);
+    } }
   let holes = 0, low = 0, shown = 0, worst = '';
   for (let az = -176.25; az < 180; az += 7.5) {
     const foot = footAt(az); let top = -90, open = false;
