@@ -7,7 +7,8 @@ import * as THREE from 'three';
 import { Flight } from '../src/flight.js';
 import { Combat, PLAYER_TARGET } from '../src/combat.js';
 import { MISSIONS } from '../src/mission-data.js';
-import { score, rank, clock } from '../src/mission-logic.js';
+import { score, rank, clock, wrap, limits } from '../src/mission-logic.js';
+import { readFileSync } from 'node:fs';
 
 // a stand-in page: every element takes whatever is done to it and shows nothing
 const el = () => ({ hidden: false, textContent: '', dataset: {}, classList: { toggle() {}, add() {}, remove() {} }, firstChild: { textContent: '' }, lastChild: { textContent: '' }, children: [], firstElementChild: null,
@@ -27,11 +28,12 @@ const still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: fal
 const flight = new Flight({ pitch: 0 });
 const world = { noise: null, cloudAt: () => 0, cloudBetween: () => 0, reset: false };
 const combat = new Combat({ jet: { far: {}, paint: { map: null, orm: null }, scene: new THREE.Scene() }, world, flight });
-combat.onEvent = (name, a, b) => emit(name, a, b);
+combat.onEvent = (name, a, b, c) => emit(name, a, b, c);
 combat.setEnabled(false); combat.setLevel(level);
 const kept = new Map([['missions', JSON.stringify(Object.fromEntries(MISSIONS.map(m => [m.id, { cleared: true, rank: 'C', score: 1 }])))]]);      // every mission open
-const said = [], ended = [];
+const said = [], ended = [], skies = [], told = [];
 Object.assign(game, {
+  scenery: { islands: [{ name: 'Harrow', x: 36200, z: 28400 }, { name: 'Kiln Head', x: 19000, z: 47800 }], base: { x: 36900, z: 27700, height: 30, heading: 0, island: 'Harrow' }, setSky(name) { skies.push(name); return true; } },
   flight, combat, world, rig: {}, ui: { start: el() }, params: new URLSearchParams(''), started: false,
   store: { get: (k, d) => kept.get(k) ?? d, set: (k, v) => kept.set(k, v) },
   toast() {}, sound: { say(key) { said.push(key); return true; }, sting() {}, setScene() {}, beep() {}, click() {}, radio: { queue: [] } },
@@ -42,11 +44,12 @@ Object.assign(game, {
 install();
 const { on } = await import('../src/game.js');
 on('mission:end', r => ended.push(r));
+on('mission:objective', o => told.push({ text: o.text, done: o.done, total: o.total, at: (o.at ?? []).map(p => ({ ...p })) }));       // (a copy: the places move)
 
 // idle: the pilot does nothing at all (and cannot be hurt), to see what the enemy does when left alone
 function flyMission(m, dice, special = null, idle = false) {
   seed(dice);
-  said.length = 0;
+  said.length = 0; told.length = 0;
   if (!game.missions.start(m.id)) return null;
   if (special) combat.setSpecial?.(special);
   const c = combat, f = flight, inp = { ...still }, v = new THREE.Vector3();
@@ -59,6 +62,13 @@ function flyMission(m, dice, special = null, idle = false) {
       let best = null;
       for (const e of bombers) if (e.alive && (!best || e.pos.distanceToSquared(f.pos) < best.pos.distanceToSquared(f.pos))) best = e;
       if (best) { c.target = best; c.lock = 0; c.locked = false; }
+    }
+    // then, with the sky clear, the nearest cargo ship still under way (as the briefing says: they are the objective)
+    const cargo = game.missions.cargo;
+    if (cargo.length && c.alive === 0 && (!c.target || c.target.kind !== 'cargo')) {
+      let best = null;
+      for (const e of cargo) if (e.alive && (!best || e.pos.distanceToSquared(f.pos) < best.pos.distanceToSquared(f.pos))) best = e;
+      if (best) { c.target = best; c.lock = 0; c.locked = false; c.picked = true; }
     }
     const t = c.target;
     inp.x = 0; inp.y = 0; inp.boost = 0; inp.brake = 0;
@@ -94,7 +104,7 @@ function flyMission(m, dice, special = null, idle = false) {
   }
   const r = run.result ?? run.abandon(), s = score(m, r);
   game.end();
-  return { won: r.won, why: r.why, time: Math.round(r.time), kills: r.kills, gun: r.gunKills, leaks: r.leaks, damage: Math.round(r.damage), losses: r.losses, score: s.total, rank: rank(m, s.total, r.won), lines: new Set(said).size, far: Math.round(far) };
+  return { won: r.won, why: r.why, time: Math.round(r.time), kills: r.kills, sunk: r.sunk, gun: r.gunKills, leaks: r.leaks, damage: Math.round(r.damage), losses: r.losses, score: s.total, rank: rank(m, s.total, r.won), lines: new Set(said).size, far: Math.round(far) };
 }
 
 for (const m of MISSIONS) {
@@ -105,14 +115,38 @@ for (const m of MISSIONS) {
     if (!r) { check(`${m.name}: starts`, false); break; }
     if (r.won) wins++;
     out.push(r);
-    console.log(`     ${m.name}, flight ${k} (${level}): ${r.won ? 'won, rank ' + r.rank : 'lost: ' + r.why}, ${clock(r.time)}, ${r.kills} kills (${r.gun} gun)${m.leaks ? ', ' + r.leaks + ' through' : ''}, damage ${r.damage}, shot down ${r.losses}, ${r.score} points, ${r.lines} radio lines`);
+    console.log(`     ${m.name}, flight ${k} (${level}): ${r.won ? 'won, rank ' + r.rank : 'lost: ' + r.why}, ${clock(r.time)}, ${r.kills} kills (${r.gun} gun)${r.sunk ? ', ' + r.sunk + ' sunk' : ''}${m.leaks ? ', ' + r.leaks + ' through' : ''}, damage ${r.damage}, shot down ${r.losses}, ${r.score} points, ${r.lines} radio lines`);
   }
   check(`${m.name}: the stand-in pilot wins it on ${level} (${wins} of ${out.length} flights)`, wins * 2 > out.length, JSON.stringify(out.map(r => r.why)));
 }
 {
   // left alone, the bombers of Mission 2 fly to the island and the base is lost
-  const m = MISSIONS.find(x => x.leaks), r = m && flyMission(m, 1, null, true);
+  const m = MISSIONS.find(x => x.id === 'harrow-watch'), r = m && flyMission(m, 1, null, true);
   if (m) check(`${m.name}: bombers left alone reach the island, and too many through loses it`, r.won === false && r.why === 'leak' && r.leaks >= 3 && r.time > 150 && r.time < 400, JSON.stringify(r));
+  if (m) check(`${m.name}: the fight flies the bombers there itself (nothing here steers them or reaches into the fight)`, !/_clear|\.cx\b|\.fwd\.set|mDue/.test(readFileSync(new URL('../src/missions.js', import.meta.url), 'utf8')));
+  if (m) check(`${m.name}: the base is the display's to mark, so the news points at nothing more`, told.length > 0 && told.every(o => o.at.length === 0), JSON.stringify(told.at(-1)));
+}
+{
+  // left alone, the cargo ships of Mission 4 sail to the island, and the second one there loses it
+  const m = MISSIONS.find(x => x.id === 'salt-road'), r = m && flyMission(m, 1, null, true);
+  // (two on Normal, which both come from the first convoy; Easy allows a third, and that one is in the second)
+  const most = m ? limits(m, level).leaks : 0;
+  if (m) check(`${m.name}: cargo ships left alone reach the island, and ${most} there loses it`, r.won === false && r.why === 'leak' && r.leaks === most && r.time > 300 && r.time < (most > 2 ? 800 : 420), JSON.stringify(r));
+  const first = told.find(o => o.at.length), isle = game.scenery.islands[1];
+  const far = p => Math.hypot(wrap(p.x - isle.x), wrap(p.z - isle.z));       // (the world laps under a jet that flies straight on for seven minutes)
+  if (m) check(`${m.name}: the news points at both cargo ships and at where they are going`, first?.at.length === 3 && first.at.filter(p => p.name === 'Cargo ship').length === 2 && first.at.some(p => p.name === 'Kiln Head' && far(p) < 1), JSON.stringify(first));
+  // (the nearest cargo ship to the island in each report: it only ever closes, until it arrives and the next one is the nearest)
+  const ships = told.filter(o => o.at.some(p => p.name === 'Cargo ship')).map(o => Math.min(...o.at.filter(p => p.name === 'Cargo ship').map(far)));
+  const jumps = ships.filter((d, i) => i > 0 && d > ships[i - 1] + 1).length;
+  if (m) check(`${m.name}: and keeps up with the ships as they close on the island`, ships.length > 50 && ships[0] > 8000 && ships.at(-1) < 4500 && jumps <= 3, `${ships.length} reports, ${Math.round(ships[0])} m to ${Math.round(ships.at(-1))} m, ${jumps} jumps`);
+  if (m) check(`${m.name}: nothing is pointed at once the mission is over`, game.missions.marks.length === 0 && game.missions.goal === null && game.missions.cargo.length === 0);
+}
+{
+  // the hold: three minutes, however the fight goes, and the sky each mission asks for
+  const m = MISSIONS.find(x => x.id === 'midnight-hold'), r = m && flyMission(m, 2);
+  // (the three minutes do not run while the jet is down, so a flight with losses takes a few seconds longer)
+  if (m) check(`${m.name}: held for three minutes and relieved`, r.won ? r.time >= 181 && r.time <= 205 && said.includes('mHold') && said.includes('mRelief') : r.why === 'down', JSON.stringify(r));
+  check('each mission is flown under its own sky', MISSIONS.every(x => skies.includes(x.sky)) && skies.at(-1) === 'night', [...new Set(skies)].join(' '));
 }
 check('every mission that ended told the rest of the game', ended.length >= MISSIONS.length && ended.every(r => typeof r.won === 'boolean' && r.score >= 0), String(ended.length));
 console.log(fails ? `${fails} FAILED` : 'all passed');

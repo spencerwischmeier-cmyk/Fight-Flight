@@ -12,7 +12,7 @@ export const LINES = {
   mScouts: { who: 'awacs', text: 'Two scouts ahead of the main flight. Take them first.' },
   mRaiders: { who: 'awacs', text: 'Four raiders inbound, in pairs. Do not let them through.' },
   mLeader: { who: 'awacs', text: 'Their leader is coming in with an escort. He is tougher than the rest.' },
-  mHold: { who: 'awacs', text: 'Relief flight is three minutes out. Hold the sky until then.' },       // (not used just now: kept for a hold-out mission)
+  mHold: { who: 'awacs', text: 'Relief flight is three minutes out. Hold the sky until then.' },       // (Mission 5 opens with it)
   mRelief: { who: 'awacs', text: 'Relief flight is on station. Well held, Ember.' },
   mSweep: { who: 'awacs', text: 'Twelve kills before the light goes. The clock is running.' },
   mRearm: { who: 'awacs', text: 'You are re-armed. Stand by for the next group.' },
@@ -37,10 +37,26 @@ export const LINES = {
   m3Start: { who: 'awacs', text: 'Twenty-four kills, seven minutes. Do not chase one for long.' },
   m3More: { who: 'awacs', text: 'More of them, with fighters mixed in. Keep counting.' },
   m3Ace: { who: 'awacs', text: 'Their ace is leading the last group in. Watch your tail.' },
+
+  // ---- Mission 4, Salt Road (written in round 3: waiting for a recording)
+  m4Brief1: { who: 'awacs', text: 'Ember One, Sundial. Two supply convoys are running for Kiln Head. Each has two cargo ships and a warship to guard them.' },
+  m4Brief2: { who: 'awacs', text: 'Sink the cargo ships before they reach the island. The warships throw flak and missiles, so never fly straight at one.' },
+  m4Brief3: { who: 'awacs', text: 'Cinder rockets are the weapon for ships. One full burst from close in sinks a cargo ship.' },
+  m4Rockets: { who: 'awacs', text: 'Rockets sink ships fastest. Missiles will do it too, four to a cargo ship.' },
+  m4Second: { who: 'awacs', text: 'Second convoy, further round the island, with fighters above it.' },
+  m4Leak: { who: 'awacs', text: 'A cargo ship has reached the island.' },
+  m4Last: { who: 'awacs', text: 'One more ship through and we have lost this one. Sink them.' },
+  m4Win: { who: 'awacs', text: 'That is the last of the cargo ships. Good shooting, Ember One.' },
+
+  // ---- Mission 5, Midnight Hold (written in round 3: waiting for a recording)
+  m5Brief1: { who: 'awacs', text: 'Ember One, Sundial. They are coming for the base on Harrow tonight, from every side.' },
+  m5Brief2: { who: 'awacs', text: 'The relief flight needs three minutes to reach you. Hold the sky over the base until it does. Their ace will come late.' },
+  m5Waves: { who: 'awacs', text: 'Drones, coming in low from the sea. Stay over the base.' },
+  m5Dark: { who: 'awacs', text: 'It is dark out there. Trust your display, not your eyes.' },
 };
 
 // Lines the missions use that already had a recording before this file existed (src/sounds.js has the words).
-export const RECORDED = ['mWin', 'mLose', 'mTime', 'mMinute', 'mLastLife', 'mHalf', 'mFlawless', 'mHeavy', 'mDrones', 'mLeak', 'eAce', 'eAceDown'];
+export const RECORDED = ['mWin', 'mLose', 'mTime', 'mMinute', 'mLastLife', 'mHalf', 'mFlawless', 'mHeavy', 'mDrones', 'mLeak', 'eAce', 'eAceDown', 'mShips', 'mAces', 'mLand'];
 
 // The lines still waiting for a recording, given the keys that have one: [key, who, words] each.
 export function wanted(have = []) {
