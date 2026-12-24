@@ -1,10 +1,38 @@
 # The arsenal: special weapons, kinds of enemy, difficulty
 
 Numbers and rules: `src/weapon-data.js` (no page, no 3D: plain Node can import it). The fighting: `src/combat.js`.
-Ship shapes and wakes: `src/ships.js`. The buttons, readout, sounds and news: `src/arsenal.js`.
-Tests: `node tools/weapontest.node.mjs` (weapons, kinds, levels, whole fights) and `node tools/shiptest.node.mjs`
-(ships, land, crashes, upgrades, how each kind flies), both fast and with no browser; and
-`flock /tmp/chrome.lock node tools/weapontest.chrome.mjs` (the real game, slow).
+Ship shapes and wakes: `src/ships.js`. Ground target shapes: `src/sites.js`. The far-off jet shape: the end of
+`src/jet-shape.js`. The buttons, readout, sounds and news: `src/arsenal.js`.
+Tests: `node tools/weapontest.node.mjs` (weapons, kinds, levels, whole fights), `node tools/shiptest.node.mjs`
+(ships, land, crashes, upgrades, how each kind flies) and `node tools/sitetest.node.mjs` (ground targets, convoys
+keeping station, steering round land, flying into a ship, the far shape, upgrade words), all fast and with no
+browser; and `flock /tmp/chrome.lock node tools/weapontest.chrome.mjs` (the real game, slow).
+Looking at it: `tools/arsenalshots.mjs` prints a list of staged pictures for `tools/shot.mjs` (its first lines
+say how to run it): sites, a site fight, convoys, an escort firing, flak, a sinking, near and far jets, under
+dusk, noon and night, a dozen frames in about fifteen seconds of Chrome.
+
+## What lives in `combat.enemies`
+
+One list, three sorts of thing, told apart by two flags. **Read this if you walk the list.**
+
+| Places | What | `e.ship` | `e.site` | Counted by |
+| --- | --- | --- | --- | --- |
+| 0 to 15 | enemy jets | false | false | `combat.alive` |
+| 16 to 21 | ships | true | false | `combat.shipsAlive`, `combat.ships` |
+| 22 to 33 | ground targets | true | true | `combat.sitesAlive`, `combat.sites` |
+
+`e.ship` means "on the surface, not a jet" and is true for ground targets too, so code that skips ships (fly-by
+sounds, "on your six", jet marks on a radar) skips sites with no change. Use `e.site` to tell the two apart.
+A site does not move (`e.vel` is zero, `e.speed` 0). A destroyed site stays as a wreck (`e.alive` false, `e.wreck`
+true) until `combat.reset()` or `combat.remove(e)`.
+
+## Far-off jets
+
+An enemy jet further than `combat.farAt` (380 m for a fighter, in proportion to its size) from the camera is drawn
+from `buildFarEnemyGeometry()`: the same outline and paint in 128 triangles, against 12,504 for the full airframe.
+Two instanced meshes share one material (`combat.enemyMesh`, `combat.farMesh`); `combat.drawn` = `{ near, far }`
+says how many went to each last frame. Sixteen jets in the distance are about 2,000 triangles. The missile shape
+is 96 triangles and was left alone.
 
 ## Special weapons
 
@@ -65,6 +93,16 @@ The target picker takes any jet before any ship: with no jets about it settles o
 that up when jets arrive unless the player chose the ship (a tap or the Target control: `combat.picked`). Sinking one sends `'kill'` with how `'ship'` and the ship as the third
 detail (its first detail is the ships still afloat); it then burns, rolls and goes down over 16 s (`e.sink`).
 
+Ships are drawn, and hit, at 1.6 times their modelled size (`SHIP_SCALE`: an escort is 211 m long, a cargo ship
+272 m): at true size they were specks from a jet. Each leaves a long pale wake from the bow, which is what shows
+from high up. **Stations**: give a ship `follow: i` (the place in the same list of the ship it follows) and it
+keeps the station it was put down in, so far astern and so far abeam of that ship, hurrying or easing to hold it
+(`e.lead`, `e.ax`, `e.az`); if its guide is sunk it sails on alone. Free flight's convoy is two cargo ships in line
+with the escort abeam on the side the jet comes from (`STATIONS`). **Land**: a ship looks along its course twice a
+second and comes round to whichever side is open, then back to its course (`e.course`, radians: change it to turn
+a ship). **Guns**: tracer, flak and missiles are held while land hides the jet (`e.see`). **Ramming**: a jet lower
+than 62 m (`SHIP_TOP`) over the middle of a hull has flown into it: news `'crash'` (speed, `'ship'`) and the jet is lost.
+
 | Class | Armour | Speed | Weapons | Score |
 | --- | --- | --- | --- | --- |
 | escort | 360 (6 missiles) | 14 m/s | tracer inside 2,400 m, flak bursts inside 3,800 m, a missile every 15 s or so at a jet 2,200 to 6,500 m off | 600 |
@@ -74,6 +112,30 @@ Flak is set to go off where the jet will be if it flies on as it is, so turning 
 too, with spread. Free flight meets a convoy (an escort and two cargo ships, `CONVOY`) with wave 2 and every third
 wave after, if none is afloat; one left 26 km behind is forgotten. `combat.convoys = false` turns that off.
 `?ships=1` in the page address puts a convoy just ahead as flying starts (for testing).
+
+## Ground targets
+
+`combat.spawnSites([{ kind: 'gun' | 'missile' | 'radar' | 'fuel', x, z, heading, calm }])` (also
+`game.arsenal.spawnSites`) returns the site objects: `alive`, `hp`, `maxHp`, `kind`, `pos`, `base` (the ground it
+stands on), `site: true`, `score`. Twelve at most (`MAX_SITES`). Each stands on the highest ground under its slab
+(`combat.ground`, which is the scenery's `heightAt`) on a deep footing, so a slope is fine; one asked for over
+water is still built at sea level, so ask `heightAt` first. `calm: true` holds a missile site's fire until the jet
+is inside 3 km or any site is hit. Locked like a ship (the lock looks at a point 30 m above the site, so its own
+slope does not read as LAND); the gun and rockets hit within `radius` of it; a missile or rocket that goes off on
+the land within 42 m (`SPLASH`) still counts. Destroying one sends `'kill'` (sites left, `'site'`, the site); it
+burns (`e.sink` seconds) and leaves a wreck.
+
+| Kind | Armour | Weapons | Score | Label |
+| --- | --- | --- | --- | --- |
+| gun | 120 (2 missiles) | tracer inside 2,200 m, flak inside 3,600 m | 200 | GUNS |
+| missile | 120 | a missile every 13 s or so at a jet 1,500 to 6,000 m off that it can see | 250 | MISSILES |
+| radar | 90 | none; while one stands, missile sites wait 0.65 of the time between shots | 150 | RADAR |
+| fuel | 80 | none; goes up big, burns 26 s, and takes 80 armour off every site within 130 m | 150 | FUEL |
+
+Free flight puts its own on the islands as flying starts (`game.arsenal.freeSites()`, all calm): fuel, radar, guns
+and a missile site by `game.scenery.base` on Harrow, and guns and a radar on each other island that stands 100 m
+or more. `?sites=0` leaves them out. The target picker ignores sites further than 9 km, and names a site on the
+display only inside 7 km or when it is the target.
 
 ## The land, and crashing
 
@@ -95,6 +157,19 @@ standard missiles and one more press of each special a level, reloads 8 / 15 / 2
 level. These are the numbers the hangar's upgrade screen states (`FIGHT` in its upgrades.js): keep them in step.
 `combat.up` (or `game.arsenal.upgrades`) says what is in force. `reset()` keeps them; `setUpgrades(null)` clears.
 
+`game.arsenal.upgradeInfo(line, level)` gives the same in plain words for the hangar's screen
+(`upgradeInfo('missiles', 2)` is "80 missiles, 2 more presses of each special weapon, reloads 15% quicker"; a
+line that is not armour, missiles or flares gives `''`).
+
+## Sounds and lines
+
+Effects are played by name only when `SFX[name]` exists, else the stand-in: `flak` (else `boomB`), `shipGun` (else
+`gun`), `graze` (else `hits`), `shipSink` and `skim` (else nothing). Lines the arsenal asks for are in `LINES` in
+weapon-data.js with speaker and words: `mConvoy`, `mSunk`, `mFlak`, `mSites`, `mSiteDown` (Sundial), `bLockLost`,
+`bFire` (cockpit), `eAceBreak` (an ace). Until one is recorded, Sundial's and the ace's show as words alone and the
+cockpit's stay silent. Enemy tracer is pale green and fatter than the player's amber; flak is a small flash and a
+hard dark knot of smoke (particle kind `'flak'`).
+
 ## Difficulty
 
 `game.arsenal.setLevel('easy' | 'normal' | 'hard')`, the row in the pause menu, saved as `level`.
@@ -115,14 +190,17 @@ level. These are the numbers the hangar's upgrade screen states (`FIGHT` in its 
   its id, how many rounds); `multilock` (how many jets the salvo now has locked).
 - `'kill'` is sent as `(left, how, enemy)`: jets left, `'missile'`, `'gun'`, `'rocket'` or `'ship'`, and the enemy
   or ship itself (`enemy.kind`). `game.combat.lastKill` `{ kind, score, how }` says the same.
+- News added in round 3: `'skim'` (the jet touched the surface gently: closing speed, `'land'` or `'sea'`);
+  `'lockLost'` (a complete lock was lost with the target still there: the target); `'crash'` may now say `'ship'`;
+  `'kill'` may say `'site'`.
 - More news: `'through'` (a heavy reached its goal: the enemy, jets left); `'crash'`; `'ships'` (a convoy arrived:
   how many); `'flak'` (where a burst went off); `'foeGun'` (where a ship or bomber is firing from); `'empty'` and
   `'range'` (a special with no rounds, or fired out of range); `'lockBroken'` (an ace shook a lock off).
   `'hit'` now has a second detail: `'hit'` (a missile), `'gun'`, `'flak'` or `'crash'`; a gun round or flak burst
   that only grazes has a third, `true` (the arsenal plays a rattle for those, and the screen flashes at most every
   0.8 s). `combat.player.damage` is the truth either way.
-- The third detail of any news is handed on by the arsenal (`combat.onEvent` is wrapped in `src/arsenal.js`),
-  because main.js hands on two.
+- main.js hands on all three details of the fight's news; the arsenal's wrapper round `combat.onEvent` only takes
+  the grazes out of the sound's `'hit'` (and still hands on the third detail itself if whoever set `onEvent` takes two).
 - "Wave cleared" and the `'clear'` news are only sent while `combat.enabled` is true (free flight).
 - `combat.player.score` adds up what the jets shot down were worth (see the table above); `combat.reset()` zeroes it.
 - Rounds: `combat.rounds[id]` for each special weapon; `combat.reset()` refills them and goes back to the missile.
