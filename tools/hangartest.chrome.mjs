@@ -54,6 +54,21 @@ if (what !== 'flow') {
       if (name === 'top') console.log(`painted ${id} in ${ms} ms`);
     }
   }
+  // the other two jets, close to, from above and below and from the side, in a bold scheme and a quiet one
+  for (const [jet, paint] of [['dl9', 'display'], ['st44', 'storm'], ['dl9', 'grey'], ['sf26', 'display']]) {
+    const r = await page.evaluate((jet, paint) => {
+      const t = performance.now(), g = window.__flight.game;
+      g.jet.setAirframe(jet, window.__paints.find(p => p.id === paint)); g.jet.setPaint(window.__paints.find(p => p.id === paint));
+      return { ms: Math.round(performance.now() - t), shown: g.jet.airframeId, worn: g.jet.paintId, own: g.jet.skin.map !== g.jet.paint.map, orm: g.jet.skin.roughnessMap === g.jet.paint.orm };
+    }, jet, paint);
+    for (const [name, orbit, height] of [['top', 2.45, 3], ['under', -2.62, 2], ['side', 1.2, 0.5]]) {
+      if (paint === 'grey' && name !== 'top') continue;
+      await page.evaluate((orbit, height) => window.__flight.still({ w: 640, h: 360, cam: 'orbit', orbit, dist: 17, height }), orbit, height);
+      await (await page.$('#view')).screenshot({ path: `shots/jet-${jet}-${paint}-${name}.png` });
+    }
+    console.log(`built and painted ${jet} in ${paint} in ${r.ms} ms`);
+    check(`${jet} in ${paint}: on show, with sheets of its own unless it is the first jet`, r.shown === jet && r.worn === paint && r.own && r.orm === (jet === 'sf26'), JSON.stringify(r));
+  }
   // an enemy beside the player in the boldest scheme: it must still be the sand-coloured grey it always was
   await page.evaluate(() => window.__flight.still({ w: 640, h: 360, cam: 'chase', enemies: [[14, 2, 30, 0, 'extend']] }));
   await (await page.$('#view')).screenshot({ path: 'shots/paint-enemy.png' });
@@ -93,6 +108,9 @@ if (what !== 'flow') {
     check(`${name}: the loadout tab fits and lists the weapons with their rounds`, lo.small.length === 0 && lo.scrolls <= 0 && /Quartet ×16/i.test(lo.text) && /Sunlance ×6/i.test(lo.text) && /2,000 credits/i.test(lo.text) && /6 rounds carried/.test(lo.text), JSON.stringify(lo));
     const ask = await look('upgrades', ['[data-up="armour"]', '#hg-up-buy'], '#hg-ask');
     await page.screenshot({ path: `shots/hangar-${name}-ask.png` });
+    const jt = await look('jets', ['#hg-no', '[data-jet="st44"]'], '#hg-jets');
+    await page.screenshot({ path: `shots/hangar-${name}-jets.png` });
+    check(`${name}: the jets tab fits and shows the jet's name, price and numbers`, jt.small.length === 0 && jt.scrolls <= 0 && jt.clipped.length === 0 && !/CUT/.test(jt.tabs) && /ST-44 Bulwark/.test(jt.text) && /9,000 credits/i.test(jt.text) && /Armour/i.test(jt.text), JSON.stringify(jt));
     check(`${name}: the question before spending fits and says what is bought, the price and what is left`, ask.small.length === 0 && ask.scrolls <= 0 && /Armour level 1 800 credits/i.test(ask.text) && /You have 1,950 credits\. This leaves 1,150\./.test(ask.text) && /Cancel/i.test(ask.text), JSON.stringify(ask));
     await page.evaluate(() => document.querySelector('#hg-no').click());
   }
@@ -167,8 +185,10 @@ if (what !== 'looks') {
   await tap('#hg-buy'); await tap('#hg-yes'); s = await state();
   check('buying takes the credits and puts the paint on', !s.ask && s.credits === 500 && s.chosen === 'night' && s.worn === 'night' && s.buy === 'hidden' && s.focus === 'night', JSON.stringify({ ...s, saved: undefined }));
   // (the notice comes a moment after the purchase, and the next purchase has a notice of its own: catch this one first)
-  const medalSaid = await page.waitForFunction(() => /Medal earned: New colours/.test(document.getElementById('toast').textContent), { timeout: 9000, polling: 100 }).then(() => true, () => false);
-  check('the medal for buying paint is announced', medalSaid, (await state()).toast);
+  // (while the hangar is up its notices show under its title, not on the game's notice line, which would lie across the panel)
+  const medalSaid = await page.waitForFunction(() => /Medal earned: New colours/.test(document.getElementById('hg-note').textContent) && !document.getElementById('hg-note').hidden, { timeout: 9000, polling: 100 }).then(() => true, () => false);
+  const noteAt = await page.evaluate(() => { const n = document.getElementById('hg-note').getBoundingClientRect(), p = document.querySelector('#hangar .sheet').getBoundingClientRect(); return { clear: n.right <= p.left || n.bottom <= p.top, toast: document.getElementById('toast').textContent }; });
+  check('the medal for buying paint is announced, in the hangar and clear of the panel', medalSaid && noteAt.clear && !/Medal earned|is yours/.test(noteAt.toast), JSON.stringify(noteAt));
   // an upgrade, by touch
   await tap('[data-hg-tab="upgrades"]'); await tap('[data-up="agility"]'); s = await state();
   check('an upgrade that costs too much says what is missing', s.upBuy === 'Need 300 more (off)' && s.up === '{"engine":0,"agility":0,"armour":0,"missiles":0,"flares":0}' && s.turn === 1, `${s.upBuy} ${s.up}`);
@@ -179,6 +199,21 @@ if (what !== 'looks') {
   await tap('#hg-yes'); s = await state();
   check('buying it takes the credits, saves the level and fits it to the jet', !s.ask && s.credits === 700 && JSON.parse(s.saved).upgrades.agility === 1 && s.turn === 1.05 && s.upBuy === 'Need 1,100 more (off)', JSON.stringify({ credits: s.credits, up: s.up, turn: s.turn, upBuy: s.upBuy }));
   await page.screenshot({ path: 'shots/flow-2c-upgrades.jpg', type: 'jpeg', quality: 86 });
+  // a jet, by touch: put on show, bought (asked about first), and the first one chosen again with "Fly this one"
+  const jets = () => page.evaluate(() => { const g = window.__game, p = g.progress, b = id => { const e = document.getElementById(id); return e.hidden ? 'hidden' : e.textContent + (e.disabled ? ' (off)' : ''); };
+    return { shown: g.jet.airframeId, flown: p.selected.jet, owned: p.owned.jets.join(), credits: p.credits, top: g.flight.frame.top, turn: g.flight.tune.turn, buy: b('hg-jet-buy'), fly: b('hg-jet-fly'), tells: p.airframe, ammo: g.combat.up.ammo, hit: g.combat.up.hit, loaded: g.combat.player.ammo, medal: !!p.medals['first-upgrade'] }; });
+  await tap('[data-hg-tab="jets"]'); await tap('[data-jet="dl9"]'); let j = await jets();
+  check('tapping a jet puts it on show but does not choose it', j.shown === 'dl9' && j.flown === 'sf26' && /Need 5,300 more \(off\)/.test(j.buy) && j.fly === 'hidden' && j.top === 1 && j.medal, JSON.stringify(j));
+  await page.evaluate(() => window.__game.progress.earn(6000, 'test')); await sleep(200);
+  await tap('#hg-jet-buy'); s = await state();
+  check('buying a jet asks first', s.ask && s.credits === 6700 && /DL-9 Quickthorn 6,000 credits/i.test(s.askText) && /This leaves 700\./.test(s.askText), s.askText);
+  await tap('#hg-yes'); j = await jets();
+  check('...then it is owned, flown and its numbers are in the flying', j.flown === 'dl9' && j.shown === 'dl9' && j.owned === 'sf26,dl9' && j.credits === 700 && j.top === 0.96 && Math.abs(j.turn - 1.05 * 1.16) < 1e-9 && j.buy === 'hidden' && j.fly === 'hidden' && j.tells.missiles === 44, JSON.stringify(j));
+  await page.screenshot({ path: 'shots/flow-2d-jets.jpg', type: 'jpeg', quality: 86 });
+  await tap('[data-jet="sf26"]'); j = await jets();
+  check('an owned jet on show offers "Fly this one"', j.shown === 'sf26' && j.flown === 'dl9' && j.fly === 'Fly this one' && j.buy === 'hidden', JSON.stringify(j));
+  await tap('#hg-jet-fly'); j = await jets();
+  check('...which chooses it', j.flown === 'sf26' && j.shown === 'sf26' && j.top === 1 && j.turn === 1.05 && j.fly === 'hidden', JSON.stringify(j));
   await tap('[data-hg-tab="paint"]');
   await tap('[data-paint="display"]'); await tap('[data-hg-tab="record"]'); await tap('[data-medal="new-colours"]');
   await sleep(600); s = await state();
@@ -272,6 +307,15 @@ if (what !== 'looks') {
     return { card: [c.left, c.top, c.right, c.bottom].map(Math.round), over: [...document.querySelectorAll('#start button, #start h1, #start .cols')].filter(e => hit(e.getBoundingClientRect())).map(e => e.id || e.tagName) }; });
   check('the card fits a tall screen too', s.card && /Kills 1/i.test(s.cardText) && tall.over.length === 0 && tall.card[0] >= 0 && tall.card[2] <= 390, JSON.stringify(tall) + ' ' + s.cardText);
   await page.screenshot({ path: 'shots/flow-7-card-tall.jpg', type: 'jpeg', quality: 86 });
+  // last, a flight in the other jet: its shape, its flying numbers, its armour and its missiles
+  {
+    await tap('#sortie-card'); await tap('#hangar-open'); await tap('[data-hg-tab="jets"]'); await tap('[data-jet="dl9"]'); await tap('#hg-jet-fly'); await tap('#hg-back');
+    await tap('#fly'); await sleep(1500);
+    const j = await page.evaluate(() => { const g = window.__game, c = g.combat; return { flying: document.body.classList.contains('flying'), shown: g.jet.airframeId, flown: g.progress.selected.jet, top: g.flight.tune.top, hit: c.up.hit, ammo: c.up.ammo, loaded: c.player.ammo, by: c.up.airframe, parts: g.jet.mesh.discs.length, flames: g.jet.flames.filter(f => f.visible).length }; });
+    check('the delta flies: one engine, its own numbers, lighter armour and 44 missiles', j.flying && j.shown === 'dl9' && j.flown === 'dl9' && j.top === 0.96 && Math.abs(j.hit - 1 / 0.8) < 1e-9 && j.ammo === 44 && j.loaded === 44 && j.by === 'dl9' && j.parts === 1 && j.flames === 1, JSON.stringify(j));
+    await page.screenshot({ path: 'shots/flow-8-delta.jpg', type: 'jpeg', quality: 86 });
+    await page.evaluate(() => window.__game.end()); await sleep(400);
+  }
   await page.close();
 }
 

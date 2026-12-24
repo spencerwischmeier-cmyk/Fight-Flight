@@ -71,7 +71,7 @@ export const uvTail = (z, s, flip, inner) => {
 };
 
 // A grid of points turned into a smooth surface. `expect` says which way it should face.
-function surface(rows, uvFn, expect, center, inward = false) {
+export function surface(rows, uvFn, expect, center, inward = false) {
   const R = rows.length, C = rows[0].length;
   const pos = new Float32Array(R * C * 3), uv = new Float32Array(R * C * 2);
   for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
@@ -155,7 +155,7 @@ function fuselage() {
 }
 
 // A wing-like panel through a list of stations, each with a leading edge, trailing edge and thickness.
-function panel(stations, nrm, uvUp, uvDown) {
+export function panel(stations, nrm, uvUp, uvDown) {
   const K = 11, up = [], down = [];
   const peak = Math.pow(0.375, 0.6) * 0.625;
   for (const st of stations) {

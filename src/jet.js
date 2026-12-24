@@ -4,8 +4,10 @@ import { Pass, mulberry32 } from './textures.js';
 import { CLOUD_FIELD } from './shaders.js';
 import { buildJetGeometry, fus, WING, STAB, TAIL, WINGTIP, STAB_PIVOT, ENGINE_X, NOSE_Z, TAIL_Z, EYE, wellOutline } from './jet-shape.js';
 import { Cockpit } from './cockpit.js';
+import { buildAirframeGeometry, airframeShape } from './airframe-shape.js';
 
 const DEG = Math.PI / 180;
+const FIRST = 'sf26';                         // the first jet's id (airframes.js): its shape is the one in jet-shape.js
 
 // ---------------------------------------------------------------- paint
 // One sheet holds the top view, the underside and both faces of a fin. Three versions are drawn
@@ -15,12 +17,21 @@ const DEG = Math.PI / 180;
 // colour canvas of the player's, only the colour is painted, onto that: the other two sheets are the same for
 // every scheme, so the player's jet shares them.
 const SHEET = 2048;
-function paintJet(renderer, scheme = {}, own = null) {
+// The outlines the painter works from. P0 is the first jet's, with the numbers that used to be written into the
+// painter itself; the other jets bring their own (airframe-shape.js), so the panels, the hinge lines and the
+// markings land on their wings and fins.
+const P0 = {
+  fus, NOSE_Z, TAIL_Z, WING, wingFull: [[1.4, -2.4], ...WING, [1.4, 6.2]], STAB, stabHinge: [[1.95, 8.55], [4.6, 9.75]],
+  TAIL, tailFull: [[3.2, -0.4], TAIL[0], TAIL[1], TAIL[2], TAIL[3], [8.2, -0.4]],
+  soot: [[ENGINE_X, 8.5], [-ENGINE_X, 8.5]], mark: { x: 4.55, z: 3.35, tx: 4.5, tz: 3.45 },
+  finMark: { x: 6.35, y: 1.42, sx: 6.2, sy: 0.74, rx: 7.05, ry: 2.25 }, serial: 'SF 26-117',
+};
+function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null) {
   const S = SHEET, H = 1024, rnd = mulberry32(42);
   const mk = n => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
-  const cc = own ?? mk(S), oc = own ? null : mk(H), bc = own ? null : mk(H);
+  const cc = own ?? mk(S), oc = own ? extra?.o ?? null : mk(H), bc = own ? extra?.b ?? null : mk(H);
   const layers = [{ g: cc.getContext('2d'), n: S, k: 'c' }];
-  if (!own) layers.push({ g: oc.getContext('2d'), n: H, k: 'o' }, { g: bc.getContext('2d'), n: H, k: 'b' });
+  if (oc && bc) layers.push({ g: oc.getContext('2d'), n: H, k: 'o' }, { g: bc.getContext('2d'), n: H, k: 'b' });
   const BASE = { c: scheme.base ?? '#888d92', o: 'rgb(0,116,96)', b: 'rgb(128,128,128)' };
   for (const L of layers) { L.g.fillStyle = BASE[L.k]; L.g.fillRect(0, 0, L.n, L.n); }
   // marking colours: a scheme may give its own for the top, the underside and the fins
@@ -102,11 +113,11 @@ function paintJet(renderer, scheme = {}, own = null) {
   };
 
   const outline = [];
-  for (let i = 0; i <= 70; i++) { const z = NOSE_Z + (TAIL_Z - NOSE_Z) * i / 70; outline.push([fus(z).w, z]); }
+  for (let i = 0; i <= 70; i++) { const z = P.NOSE_Z + (P.TAIL_Z - P.NOSE_Z) * i / 70; outline.push([P.fus(z).w, z]); }
   const body = [...outline, ...mirror(outline).reverse()];
-  const wingEdge = [WING[0], WING[1], WING[2], WING[3], WING[4]];
-  const wingFull = [[1.4, -2.4], ...WING, [1.4, 6.2]];
-  const stabEdge = [STAB[0], STAB[1], STAB[2], STAB[3]];
+  const wingEdge = [P.WING[0], P.WING[1], P.WING[2], P.WING[3], P.WING[4]];
+  const wingFull = P.wingFull;
+  const stabEdge = [P.STAB[0], P.STAB[1], P.STAB[2], P.STAB[3]];
 
   const plan = isTop => (g, k) => {
     if (k === 'c') livery(g, isTop ? 'top' : 'bottom');
@@ -121,8 +132,8 @@ function paintJet(renderer, scheme = {}, own = null) {
     // darker panels set into the wings and tailplanes, lighter edging round everything
     for (const s of [1, -1]) {
       const W = s > 0 ? wingFull : mirror(wingFull), WE = s > 0 ? wingEdge : mirror(wingEdge);
-      const ST = s > 0 ? STAB : mirror(STAB), SE = s > 0 ? stabEdge : mirror(stabEdge);
-      fill(g, k, inset(s > 0 ? WING : mirror(WING), 0.66, s * 0.25, 0.1), DARK);
+      const ST = s > 0 ? P.STAB : mirror(P.STAB), SE = s > 0 ? stabEdge : mirror(stabEdge);
+      fill(g, k, inset(s > 0 ? P.WING : mirror(P.WING), 0.66, s * 0.25, 0.1), DARK);
       band(g, k, W, WE, 0.4, LIGHT);
       fill(g, k, inset(ST, 0.56, s * 0.1, 0), DARK);
       band(g, k, ST, SE, 0.3, LIGHT);
@@ -131,7 +142,7 @@ function paintJet(renderer, scheme = {}, own = null) {
     inside(g, body, () => {
       // nose cone
       g.fillStyle = DARKER[k] ?? 'rgba(0,0,0,0)';
-      if (DARKER[k]) { path(g, [[-1.2, NOSE_Z - 0.2], [1.2, NOSE_Z - 0.2], ...zig(-8.45, 0.6, 0.14, 0.3).reverse()]); g.fill(); }
+      if (DARKER[k]) { path(g, [[-1.2, P.NOSE_Z - 0.2], [1.2, P.NOSE_Z - 0.2], ...zig(-8.45, 0.6, 0.14, 0.3).reverse()]); g.fill(); }
       if (isTop) {
         // engine bay covers and the dark surround of the canopy
         for (const s of [1, -1]) fill(g, k, [[s * 0.5, 1.7], [s * 1.56, 1.45], [s * 1.56, 7.7], [s * 0.5, 7.7]], DARK);
@@ -156,7 +167,7 @@ function paintJet(renderer, scheme = {}, own = null) {
     // panel lines
     const cuts = isTop ? [-8.45, -6.95, -2.25, -0.55, 1.45, 3.3, 5.1, 6.7, 7.85] : [-8.45, -6.2, -3.9, -1.4, 3.9, 5.6, 7.85];
     inside(g, body, () => {
-      for (const z of cuts) line(g, k, zig(z, fus(z).w * 1.02, z < -8 ? 0.14 : 0.16, z < -8 ? 0.3 : 0.46), 0.024);
+      for (const z of cuts) line(g, k, zig(z, P.fus(z).w * 1.02, z < -8 ? 0.14 : 0.16, z < -8 ? 0.3 : 0.46), 0.024);
       for (const s of [1, -1]) {
         if (isTop) {
           line(g, k, [[s * 0.5, -2.25], [s * 0.5, 8.5]], 0.02);
@@ -171,12 +182,12 @@ function paintJet(renderer, scheme = {}, own = null) {
       }
       // small access hatches
       for (let i = 0; i < (isTop ? 34 : 26); i++) {
-        const z = -9 + rnd() * 17, w = fus(z).w * 0.82, x = (rnd() * 2 - 1) * w, a = 0.14 + rnd() * 0.3, b = 0.14 + rnd() * 0.36;
+        const z = -9 + rnd() * 17, w = P.fus(z).w * 0.82, x = (rnd() * 2 - 1) * w, a = 0.14 + rnd() * 0.3, b = 0.14 + rnd() * 0.36;
         line(g, k, [[x - a, z - b], [x + a, z - b], [x + a, z + b], [x - a, z + b]], 0.012, true);
       }
     });
     for (const s of [1, -1]) {
-      const W = s > 0 ? WING : mirror(WING), c = centre(W);
+      const W = s > 0 ? P.WING : mirror(P.WING), c = centre(W);
       inside(g, s > 0 ? wingFull : mirror(wingFull), () => {
         const le = offset(W[0], W[1], 0.62, c), fl = offset(W[4], W[3], 1.12, c), ai = offset(W[3], W[2], 0.86, c);
         line(g, k, le, 0.022);                               // leading-edge flap
@@ -186,8 +197,8 @@ function paintJet(renderer, scheme = {}, own = null) {
         line(g, k, [[s * 2.9, -0.2], [s * 3.3, 5.4]], 0.014);
         line(g, k, [[s * 4.6, 1.6], [s * 4.75, 4.9]], 0.014);
       });
-      const ST = s > 0 ? STAB : mirror(STAB);
-      inside(g, ST, () => line(g, k, [[s * 1.95, 8.55], [s * 4.6, 9.75]], 0.016));
+      const ST = s > 0 ? P.STAB : mirror(P.STAB);
+      inside(g, ST, () => line(g, k, [[s * P.stabHinge[0][0], P.stabHinge[0][1]], [s * P.stabHinge[1][0], P.stabHinge[1][1]]], 0.016));
     }
 
     if (k !== 'c') return;
@@ -202,15 +213,15 @@ function paintJet(renderer, scheme = {}, own = null) {
     g.fillStyle = 'rgba(20,22,25,0.5)';
     for (const s of [1, -1]) for (let z = -2.1; z < 8.3; z += 0.17) { g.fillRect(s * 0.5 - 0.075, z, 0.02, 0.02); g.fillRect(s * 0.5 + 0.055, z, 0.02, 0.02); }
     // soot behind the engines
-    for (const s of [1, -1]) {
-      const gr = g.createRadialGradient(s * ENGINE_X, 8.5, 0.1, s * ENGINE_X, 8.5, 1.5);
+    for (const [ex, ez] of P.soot) {
+      const gr = g.createRadialGradient(ex, ez, 0.1, ex, ez, 1.5);
       gr.addColorStop(0, 'rgba(12,11,10,0.55)'); gr.addColorStop(1, 'rgba(12,11,10,0)');
-      g.fillStyle = gr; g.fillRect(s * ENGINE_X - 1.5, 6.6, 3, 3);
+      g.fillStyle = gr; g.fillRect(ex - 1.5, ez - 1.9, 3, 3);
     }
     // markings
     const fx = !isTop, side = isTop ? 'top' : 'bottom', small = stencil(isTop, 'rgba(206,211,215,0.82)');
-    roundel(g, isTop ? -4.55 : 4.55, 3.35, 0.44, mark(side, 'rgba(196,201,205,0.8)'));
-    text(g, '07', isTop ? 4.5 : -4.5, 3.45, 0.72, { flipX: fx, col: mark(side, 'rgba(196,201,205,0.62)') });
+    roundel(g, isTop ? -P.mark.x : P.mark.x, P.mark.z, 0.44, mark(side, 'rgba(196,201,205,0.8)'));
+    text(g, '07', isTop ? P.mark.tx : -P.mark.tx, P.mark.tz, 0.72, { flipX: fx, col: mark(side, 'rgba(196,201,205,0.62)') });
     for (const s of [1, -1]) {
       text(g, 'NO STEP', s * 3.0, 5.25, 0.13, { flipX: fx, rot: s * 0.28, col: small });
       text(g, 'NO STEP', s * 1.9, -1.0, 0.12, { flipX: fx, col: small });
@@ -225,7 +236,7 @@ function paintJet(renderer, scheme = {}, own = null) {
     }
     // blocks of small stencilled data
     for (let i = 0; i < 26; i++) {
-      const z = -8 + rnd() * 15.5, x = (rnd() * 2 - 1) * fus(z).w * 0.85;
+      const z = -8 + rnd() * 15.5, x = (rnd() * 2 - 1) * P.fus(z).w * 0.85;
       g.fillStyle = stencil(isTop, 'rgba(214,218,221,0.6)');
       for (let r = 0; r < 2 + Math.floor(rnd() * 3); r++) g.fillRect(x, z + r * 0.045, 0.1 + rnd() * 0.22, 0.018);
     }
@@ -234,13 +245,13 @@ function paintJet(renderer, scheme = {}, own = null) {
   draw('bottom', plan(false));
 
   const fin = outer => (g, k) => {
-    const T = TAIL, c = centre(T);
+    const T = P.TAIL, c = centre(T);
     if (k === 'c') livery(g, 'fin');
     if (k !== 'b') for (let i = 0; i < 90; i++) {
       g.fillStyle = k === 'c' ? (rnd() < 0.5 ? 'rgba(255,255,255,0.024)' : 'rgba(0,0,0,0.032)') : `rgba(0,${rnd() < 0.5 ? 60 : 210},96,0.07)`;
       g.beginPath(); g.ellipse(3.6 + rnd() * 5.4, rnd() * 2.9, 0.3 + rnd() * 0.8, 0.15 + rnd() * 0.4, 0, 0, 7); g.fill();
     }
-    const full = [[3.2, -0.4], T[0], T[1], T[2], T[3], [8.2, -0.4]];
+    const full = P.tailFull;
     fill(g, k, inset(T, 0.6, -0.15, 0), DARK);
     band(g, k, full, [T[0], T[1], T[2], T[3]], 0.24, LIGHT);
     inside(g, full, () => {
@@ -257,9 +268,10 @@ function paintJet(renderer, scheme = {}, own = null) {
     }
     if (outer) {
       const col = mark('fin', 'rgba(200,205,209,0.74)');
-      text(g, '07', 6.35, 1.42, 0.66, { flipY: true, col });
-      text(g, 'SF 26-117', 6.2, 0.74, 0.15, { flipY: true, col });
-      g.save(); g.translate(7.05, 2.25); g.scale(1, -1); g.rotate(-Math.PI / 2); roundel(g, 0, 0, 0.2, col); g.restore();
+      const FM = P.finMark;
+      text(g, '07', FM.x, FM.y, 0.66, { flipY: true, col });
+      text(g, P.serial ?? '', FM.sx, FM.sy, 0.15, { flipY: true, col });
+      g.save(); g.translate(FM.rx, FM.ry); g.scale(1, -1); g.rotate(-Math.PI / 2); roundel(g, 0, 0, 0.2, col); g.restore();
     }
   };
   draw('tailOut', fin(true));
@@ -274,7 +286,7 @@ function paintJet(renderer, scheme = {}, own = null) {
   // for the enemy jets, whose canopy and jet pipes share this sheet
   const patch = (u, col, orm) => {
     layers[0].g.fillStyle = col; layers[0].g.fillRect(S * u, S * 0.95, S * 0.05, S * 0.05);
-    if (!own) { layers[1].g.fillStyle = orm; layers[1].g.fillRect(H * u, H * 0.95, H * 0.05, H * 0.05); }
+    if (layers[1]) { layers[1].g.fillStyle = orm; layers[1].g.fillRect(H * u, H * 0.95, H * 0.05, H * 0.05); }
   };
   patch(0.95, '#050506', 'rgb(0,230,0)');
   patch(0.89, '#b98a3a', 'rgb(0,26,255)');
@@ -543,15 +555,16 @@ export class Jet {
     const add = (g, m, shadow = true) => { const mesh = new THREE.Mesh(g, m); mesh.castShadow = mesh.receiveShadow = shadow; this.group.add(mesh); return mesh; };
     skin.alphaTest = 0.5;                       // cuts the unpainted cockpit opening out of the skin (see paintJet)
     this.skin = skin;
-    add(geo.skin, skin);
-    add(geo.canopy, glass).castShadow = false;  // glass: the sun comes through it into the cockpit
+    // (the meshes are kept by name: setAirframe() below gives them another jet's shape)
+    this.mesh = { skin: add(geo.skin, skin), canopy: add(geo.canopy, glass) };
+    this.mesh.canopy.castShadow = false;        // glass: the sun comes through it into the cockpit
     // what the pilot sees around them, shown only in the cockpit view
     this.cockpit = new Cockpit(m => withVeil(m, this.shared), geo.canopy);
     this.group.add(this.cockpit.group);
-    add(geo.nozzles, pipe);
-    add(geo.bores, bore, false);
-    add(geo.dark, dark, false);
-    for (const d of geo.discs) add(d, this.glow, false);
+    this.mesh.nozzles = add(geo.nozzles, pipe);
+    this.mesh.bores = add(geo.bores, bore, false);
+    this.mesh.dark = add(geo.dark, dark, false);
+    this.mesh.discs = geo.discs.map(d => add(d, this.glow, false));
     this.stabR = add(geo.stabR, skin); this.stabR.position.set(STAB_PIVOT.x, STAB_PIVOT.y, STAB_PIVOT.z);
     this.stabL = add(geo.stabL, skin); this.stabL.position.set(-STAB_PIVOT.x, STAB_PIVOT.y, STAB_PIVOT.z);
 
@@ -568,13 +581,46 @@ export class Jet {
     for (const t of this.trails) this.scene.add(t.mesh);
     this._v = new THREE.Vector3(); this._f = new THREE.Vector3();
     this.time = 0;
+    // which jet this is. The first one's parts are the ones just built; the others are built when first asked for.
+    this.airframeId = FIRST; this.shape = null; this.scheme = null;
+    this._geo = { [FIRST]: geo }; this._add = add;
+    this.wingtip = WINGTIP; this.stabPitch = 1; this.stabRoll = 1; this.flameWide = 1;
+    this.ownOrm = null; this.ownBump = null;
+  }
+
+  // Change the jet's shape to another airframe (an id from airframes.js; anything unknown gives the first jet).
+  // Like setPaint() this is for when the choice changes, never for every frame: it builds the shape the first time
+  // it is asked for and paints the sheets again to fit it. The enemy jets are not touched.
+  setAirframe(id, scheme = this.scheme) {
+    const shape = airframeShape(id);
+    id = shape ? id : FIRST;
+    if (id === this.airframeId) return;
+    const geo = this._geo[id] ?? (this._geo[id] = buildAirframeGeometry(id)), m = this.mesh;
+    m.skin.geometry = geo.skin; m.canopy.geometry = geo.canopy; m.nozzles.geometry = geo.nozzles; m.bores.geometry = geo.bores; m.dark.geometry = geo.dark;
+    this.stabR.geometry = geo.stabR; this.stabL.geometry = geo.stabL;
+    for (const d of m.discs) this.group.remove(d);
+    m.discs = geo.discs.map(d => this._add(d, this.glow, false));
+    const pivot = shape ? shape.pivot : STAB_PIVOT;
+    this.stabR.position.set(pivot.x, pivot.y, pivot.z); this.stabL.position.set(-pivot.x, pivot.y, pivot.z);
+    this.stabPitch = shape ? shape.stabPitch : 1; this.stabRoll = shape ? shape.stabRoll : 1;
+    const flames = shape ? shape.flames : [[ENGINE_X, 0.02, 9.6], [-ENGINE_X, 0.02, 9.6]];
+    this.flames.forEach((f, i) => { f.visible = i < flames.length; if (f.visible) f.position.set(...flames[i]); });
+    this.flameWide = shape ? shape.flameWide : 1;
+    this.wingtip = shape ? shape.wingtip : WINGTIP;
+    for (const t of this.trails) t.count = 0;
+    this.airframeId = id; this.shape = shape;
+    // the paint has to be laid out again for this shape
+    this.paintId = null;
+    this.setPaint(scheme ?? { id: 'grey', plain: true });
   }
 
   // Put a paint scheme from paint.js on the player's jet. This repaints a 2048 x 2048 sheet, so it is for when
   // the choice changes (the hangar, start-up), never for every frame. The enemy jets are not touched.
   setPaint(scheme) {
     if (!scheme || scheme.id === this.paintId) return;
-    if (scheme.plain) this.skin.map = this.paint.map;
+    this.scheme = scheme;
+    const skin = this.skin, other = this.shape;      // other: a jet that is not the first, which needs every sheet its own
+    if (scheme.plain && !other) skin.map = this.paint.map;
     else {
       if (!this.ownSheet) {
         this.ownSheet = document.createElement('canvas');
@@ -583,10 +629,24 @@ export class Jet {
         this.ownMap.flipY = false; this.ownMap.anisotropy = this.paint.map.anisotropy;
         this.ownMap.colorSpace = THREE.SRGBColorSpace;
       }
-      paintJet(this.renderer, scheme, this.ownSheet);
+      if (other && !this.ownOrm) {
+        const sheet = () => {
+          const c = document.createElement('canvas'); c.width = c.height = 1024;
+          const t = new THREE.CanvasTexture(c); t.flipY = false; t.anisotropy = this.paint.map.anisotropy;
+          return t;
+        };
+        this.ownOrm = sheet(); this.ownBump = sheet();
+      }
+      if (other) {
+        paintJet(this.renderer, scheme, this.ownSheet, { ...other.paint, serial: other.serial }, { o: this.ownOrm.image, b: this.ownBump.image });
+        this.ownOrm.needsUpdate = this.ownBump.needsUpdate = true;
+      } else paintJet(this.renderer, scheme, this.ownSheet);
       this.ownMap.needsUpdate = true;
-      this.skin.map = this.ownMap;
+      skin.map = this.ownMap;
     }
+    // the roughness and bump sheets: the first jet shares the plain grey one's, another jet has its own
+    const orm = other ? this.ownOrm : this.paint.orm, bump = other ? this.ownBump : this.paint.bump;
+    if (skin.roughnessMap !== orm) { skin.roughnessMap = skin.metalnessMap = orm; skin.bumpMap = bump; }
     this.skin.envMapIntensity = scheme.shine ?? 1.0;      // a matt night scheme, a polished display one
     this.paintId = scheme.id;
   }
@@ -597,11 +657,11 @@ export class Jet {
     this.group.quaternion.copy(flight.quat);
     // tailplanes follow the stick: together to pitch, opposite ways to roll
     const p = flight.stickY * 13 * DEG, r = flight.stickX * 8 * DEG;
-    this.stabR.rotation.x = -(p + r);
-    this.stabL.rotation.x = -(p - r);
+    this.stabR.rotation.x = -(p * this.stabPitch + r * this.stabRoll);      // (both 1 on the first jet; foreplanes tilt the other way)
+    this.stabL.rotation.x = -(p * this.stabPitch - r * this.stabRoll);
     const b = flight.boost;
     for (const f of this.flames) {
-      f.scale.set(1, 1, 0.4 + 5.2 * b);
+      f.scale.set(this.flameWide, this.flameWide, 0.4 + 5.2 * b);
       f.material.uniforms.uTime.value = this.time;
       f.material.uniforms.uPower.value = 0.08 + 6.0 * b * b;
       f.material.uniforms.uLength.value = 0.4 + 5.2 * b;
@@ -611,8 +671,9 @@ export class Jet {
     const s = Math.min(1, Math.max(0, (flight.turn - 0.3) / 0.5)) * 0.4;
     if (flight.shift.lengthSq() > 0) for (const t of this.trails) t.shift(flight.shift);
     if (dt > 0.0005) {
-      this.trails[0].push(this._v.copy(WINGTIP).applyQuaternion(flight.quat).add(flight.pos), s);
-      this._v.set(-WINGTIP.x, WINGTIP.y, WINGTIP.z);
+      const tip = this.wingtip;
+      this.trails[0].push(this._v.copy(tip).applyQuaternion(flight.quat).add(flight.pos), s);
+      this._v.set(-tip.x, tip.y, tip.z);
       this.trails[1].push(this._v.applyQuaternion(flight.quat).add(flight.pos), s);
     }
   }

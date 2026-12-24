@@ -12,6 +12,8 @@ import { PAINTS, paintById } from './paint.js';
 import { MEDALS, medalById } from './medals.js';
 import { UPGRADES, MAX_LEVEL, upgradeById, upgradePrice, effect, weaponPrice } from './upgrades.js';
 import { ENGINE, AGILITY, BOOST } from './flight.js';
+import { AIRFRAMES, airframeById, bars } from './airframes.js';
+import { VOICE, SFX } from './sounds.js';      // (only to ask whether a line or an effect has been recorded yet)
 
 const FLY = { ENGINE, AGILITY, BOOST };        // the flying's own numbers, for the words about the engine and agility lines
 
@@ -37,7 +39,7 @@ export function install() {
 
   // ---- the news from the fight and the missions goes into the record
   let clearAway = () => {};                  // closes the hangar screen, once there is one (set further down)
-  on('begin', opts => { clearAway(); hideCard(); progress.begin(opts?.mode ?? 'free'); takeOff(); });
+  on('begin', opts => { clearAway(); hideCard(); progress.begin(opts?.mode ?? 'free'); takeOff(); arm(); });
   on('end', () => { progress.end(); showCard(); });
   // (what went down: the enemy itself comes as the third detail once the fight sends it; until then the fight's note of its last kill)
   on('kill', (left, how, enemy) => progress.kill(left, how, enemy?.kind ?? game.combat?.lastKill?.kind));
@@ -49,6 +51,17 @@ export function install() {
   // the phone is put away mid-flight: keep the time flown so far
   document.addEventListener('visibilitychange', () => { if (document.hidden) progress.keep(); });
 
+  // ---- notices. While the hangar is up they show in the hangar itself, under its title: the game's own notice
+  // line would lie across the panel.
+  let noteText = '', noteTimer = 0, hangarUp = () => false;
+  const noteEl = $('hg-note');
+  function tell(text, kind = 'info') {
+    if (!hangarUp() || !noteEl) { game.toast(text, kind); return; }
+    noteText = text; say(noteEl, text); noteEl.hidden = false;
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(() => { noteText = ''; noteEl.hidden = true; }, 2600);
+  }
+
   // ---- medals: a notice when one is earned. The fight has its own notices ("Destroyed", "Wave cleared") at the
   // same moment, so ours wait their turn.
   const earned = [];
@@ -58,14 +71,14 @@ export function install() {
     const m = earned.shift();
     if (!m) return;
     const text = `Medal earned: ${m.name}`;
-    game.toast(text, 'good');
+    tell(text, 'good');
     if (!m.again) {                            // the chime, and now and then a word from Sundial
       game.sound?.play?.('medal');
       game.sound?.say?.('medal', { every: 45 });
     }
     // if the fight talks over it straight away, say it once more a little later
     if (!m.again) setTimeout(() => {
-      if (game.ui.toast.textContent === text) return;
+      if (game.ui.toast.textContent === text || noteText === text) return;
       m.again = true; earned.push(m);
       if (!noticeTimer) noticeTimer = setTimeout(notice, 1600);
     }, 800);
@@ -73,15 +86,36 @@ export function install() {
   };
   on('medal', m => { earned.push({ name: m.name, again: false }); if (!noticeTimer) noticeTimer = setTimeout(notice, 1900); });
 
-  // ---- paint: the chosen scheme goes on at start-up
+  // ---- the jet and its paint: the chosen airframe and scheme go on at start-up
   const wear = id => game.jet?.setPaint?.(paintById(id) ?? PAINTS[0]);
+  const wearJet = id => game.jet?.setAirframe?.(id, paintById(look ?? progress.selected.paint) ?? PAINTS[0]);
+  let look = progress.selected.paint;          // the scheme being looked at in the hangar (it may not be owned yet)
+  wearJet(progress.selected.jet);
   wear(progress.selected.paint);
 
-  // ---- upgrades: the engine and agility levels go into the flying, now and whenever the record changes. (The
-  // fighting lines, armour, missiles and flares, are read from game.progress.upgrades by the arsenal part.)
-  const fit = () => game.flight?.setUpgrades?.(progress.upgrades);
+  // ---- the flying numbers: the airframe's own character, and the engine and agility levels on top of it, now
+  // and whenever the record changes. (The fighting lines, armour, missiles and flares, are read from
+  // game.progress.upgrades by the arsenal part.)
+  const fit = () => {
+    game.flight?.setAirframe?.((airframeById(progress.selected.jet) ?? AIRFRAMES[0]).fly);
+    game.flight?.setUpgrades?.(progress.upgrades);
+    if (!hangarUp()) wearJet(progress.selected.jet);      // (in the hangar the jet on show is the one being looked at)
+  };
   fit();
   on('progress:change', fit);
+
+  // ---- the jet's fighting numbers (game.progress.airframe: armour and missiles carried). The fight does not read
+  // them yet, so they are fitted here as a sortie starts, after the arsenal has set its upgrade numbers
+  // (combat.up): a hit's damage is divided by the armour, and the missiles carried move by the difference from the
+  // first jet's 60. Once the fight sets `airframe` in combat.up itself, this stands aside.
+  function arm() {
+    const c = game.combat, up = c?.up, a = progress.airframe;
+    if (!up || up.airframe !== undefined || typeof up.hit !== 'number' || typeof up.ammo !== 'number') return;
+    up.airframe = a.id;
+    up.hit = up.hit / a.armour;
+    up.ammo = Math.max(1, Math.round(up.ammo + a.missiles - 60));
+    if (c.player && typeof c.player.ammo === 'number') c.player.ammo = up.ammo;
+  }
 
   // ---- the special weapon. The arsenal part has the weapons; the first in its list is free, the others are
   // bought here, and the one chosen is carried: at start-up, when the choice changes, and at each take-off.
@@ -116,6 +150,7 @@ export function install() {
     say(card.medals, s.medals.length ? `${s.medals.length > 1 ? 'Medals' : 'Medal'}: ${s.medals.join(', ')}` : '');
     card.medals.hidden = !s.medals.length;
     card.el.hidden = false; cardUp = true; circleWas = true;
+    if (SFX.card) game.sound?.play?.('card');
   }
   function hideCard() {
     if (!cardUp) return;
@@ -143,7 +178,7 @@ export function install() {
   // ---- the hangar screen
   const el = $('hangar'), openBtn = $('hangar-open');
   let isOpen = false, tab = 'paint';
-  let look = progress.selected.paint;          // the scheme being looked at (it may not be owned yet)
+  let lookJet = progress.selected.jet;         // the jet on show (it may not be owned yet)
   let lookUp = UPGRADES[0].id;                 // the upgrade line being looked at
   let lookWp = null;                           // the special weapon being looked at
   let lookMedal = null;                        // the medal whose words are showing
@@ -156,11 +191,38 @@ export function install() {
     ups: $('hg-ups'), upName: $('hg-up-name'), upState: $('hg-up-state'), upAbout: $('hg-up-about'), upBuy: $('hg-up-buy'),
     wps: $('hg-wps'), wpName: $('hg-wp-name'), wpState: $('hg-wp-state'), wpAbout: $('hg-wp-about'), wpBuy: $('hg-wp-buy'),
     ask: $('hg-ask'), askName: $('hg-ask-name'), askCost: $('hg-ask-cost'), askText: $('hg-ask-text'), yes: $('hg-yes'), no: $('hg-no'),
-    hint: $('hg-hint'), tabsRow: $('hg-tabs'), bodies: { paint: $('hg-paint'), upgrades: $('hg-upgrades'), loadout: $('hg-loadout'), record: $('hg-record') },
+    jets: $('hg-jet-tiles'), jetName: $('hg-jet-name'), jetState: $('hg-jet-state'), jetAbout: $('hg-jet-about'), jetBars: $('hg-jet-bars'), jetBuy: $('hg-jet-buy'), jetFly: $('hg-jet-fly'),
+    hint: $('hg-hint'), tabsRow: $('hg-tabs'), bodies: { jets: $('hg-jets'), paint: $('hg-paint'), upgrades: $('hg-upgrades'), loadout: $('hg-loadout'), record: $('hg-record') },
     tabs: [...el.querySelectorAll('[data-hg-tab]')],
   };
   const hasLoadout = weapons.length > 0;       // no arsenal, no Loadout tab
-  for (const b of ui.tabs) if (b.dataset.hgTab === 'loadout') b.hidden = !hasLoadout;
+  const hasJets = !!(ui.bodies.jets && ui.jets && ui.jetBars && ui.jetBuy && ui.jetFly);
+  for (const b of ui.tabs) { if (b.dataset.hgTab === 'loadout') b.hidden = !hasLoadout; if (b.dataset.hgTab === 'jets') b.hidden = !hasJets; }
+  hangarUp = () => isOpen;
+
+  // one tile a jet. Tapping one, or moving the focus along the row, puts it on show; "Fly this one" chooses it.
+  function showJet(id) {
+    if (lookJet === id && game.jet?.airframeId === id) return;
+    lookJet = id;
+    wearJet(id);
+    render();
+  }
+  const jetTiles = !hasJets ? [] : AIRFRAMES.map(a => {
+    const b = document.createElement('button');
+    b.dataset.jet = a.id;
+    b.innerHTML = '<span></span><b></b>';
+    b.firstChild.textContent = a.short; b.lastChild.textContent = a.name.split(' ')[0];
+    // (with many jets the row scrolls sideways: one given the focus is brought into view)
+    b.addEventListener('focus', () => { b.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); showJet(a.id); });
+    b.addEventListener('click', () => showJet(a.id));
+    ui.jets.appendChild(b);
+    return b;
+  });
+  const jetBars = !hasJets ? [] : bars(AIRFRAMES[0]).map(([label]) => {
+    const d = document.createElement('div'), s = document.createElement('span'), i = document.createElement('i'), f = document.createElement('b');
+    s.textContent = label; i.appendChild(f); d.append(s, i); ui.jetBars.appendChild(d);
+    return f;
+  });
 
   // one button a scheme, showing its three main colours
   const swatches = PAINTS.map(p => {
@@ -195,7 +257,11 @@ export function install() {
     return b;
   });
   // what an upgrade line gives at a level, in words. (The arsenal part may say it for the fighting lines itself.)
-  const words = (id, level) => arsenal?.upgradeInfo?.(id, level) || effect(id, level, FLY);
+  // (the numbers are the chosen jet's: its own top speed and the missiles it carries)
+  const words = (id, level) => {
+    const a = airframeById(progress.selected.jet) ?? AIRFRAMES[0];
+    return arsenal?.upgradeInfo?.(id, level) || effect(id, level, { ...FLY, BOOST: BOOST * a.fly.top, missiles: a.missiles });
+  };
   // a Buy button: gone when there is nothing to buy, greyed and saying what is missing when the credits are short
   function offer(btn, cost, label) {
     const none = cost === null;
@@ -218,7 +284,7 @@ export function install() {
     const b = document.createElement('button');
     b.dataset.medal = m.id; b.textContent = m.mark;
     const show = () => { lookMedal = m.id; render(); };
-    b.addEventListener('focus', show); b.addEventListener('click', show);
+    b.addEventListener('focus', () => { b.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); show(); }); b.addEventListener('click', show);
     ui.medals.appendChild(b);
     return b;
   });
@@ -233,6 +299,24 @@ export function install() {
   function render() {
     const mine = progress.selected.paint;
     say(ui.credits, num(progress.credits));
+    // jets
+    if (hasJets) {
+      const flown = progress.selected.jet;
+      for (const b of jetTiles) {
+        const a = airframeById(b.dataset.jet), have = progress.owns('jet', a.id);
+        mark(b, 'data-state', a.id === flown ? 'on' : have ? 'owned' : 'locked');
+        mark(b, 'aria-pressed', String(a.id === lookJet));
+        mark(b, 'aria-label', `${a.name}: ${a.id === flown ? 'the one you fly' : have ? 'owned' : num(a.price) + ' credits'}`);
+      }
+      const a = airframeById(lookJet) ?? AIRFRAMES[0], have = progress.owns('jet', a.id);
+      say(ui.jetName, a.name);
+      say(ui.jetState, a.id === flown ? 'Flying' : have ? 'Owned' : `${num(a.price)} credits`);
+      say(ui.jetAbout, a.about);
+      bars(a).forEach(([, v], i) => { const w = `${v}%`; if (jetBars[i].style.getPropertyValue('--v') !== w) jetBars[i].style.setProperty('--v', w); });
+      offer(ui.jetBuy, have ? null : a.price, `Buy for ${num(a.price)}`);
+      const canFly = have && a.id !== flown;
+      if (ui.jetFly.hidden !== !canFly) ui.jetFly.hidden = !canFly;
+    }
     // paint
     for (const b of swatches) {
       const p = paintById(b.dataset.paint), owned = progress.owns('paint', p.id);
@@ -287,7 +371,7 @@ export function install() {
   }
 
   function showTab(name) {
-    tab = ui.bodies[name] && (name !== 'loadout' || hasLoadout) ? name : 'paint';
+    tab = ui.bodies[name] && (name !== 'loadout' || hasLoadout) && (name !== 'jets' || hasJets) ? name : 'paint';
     for (const b of ui.tabs) mark(b, 'aria-pressed', String(b.dataset.hgTab === tab));
     layout();
   }
@@ -331,22 +415,22 @@ export function install() {
     else { view.cx = r.left / 2 / W; view.cy = 0.5; }                                // panel down the right-hand side
   }
   const slide = k => { view.k = k; };
-  const rig = game.rig, rigUpdate = rig.update;
-  rig.update = function (dt, flight, input, aspect) {
-    rigUpdate.apply(this, arguments);
-    if (view.k <= 0 || this.mode !== 'orbit') return;
-    const cam = game.camera, k = view.k, th = Math.tan(cam.fov * Math.PI / 360);      // half the picture's height, a metre out
-    cam.position.lerp(flight.pos, view.closer * k);
+  // (main.js sends 'camera' every drawn frame, once the rig has placed the camera and before the picture is drawn)
+  on('camera', (cam, dt, rig) => {
+    if (view.k <= 0 || rig?.mode !== 'orbit' || !cam) return;
+    const k = view.k, th = Math.tan(cam.fov * Math.PI / 360);      // half the picture's height, a metre out
+    cam.position.lerp(game.flight.pos, view.closer * k);
     // turn right to move the jet left on screen, look down to move it up
-    turnE.set(-Math.atan((0.5 - view.cy) * 2 * th) * k, -Math.atan((0.5 - view.cx) * 2 * th * aspect) * k, 0);
+    turnE.set(-Math.atan((0.5 - view.cy) * 2 * th) * k, -Math.atan((0.5 - view.cx) * 2 * th * cam.aspect) * k, 0);
     cam.quaternion.multiply(turnQ.setFromEuler(turnE));
-  };
+  });
 
   function open(opts = {}) {
     if (isOpen) return;
     if (game.started) game.end();              // a key or controller press that also started a flight: come back
     isOpen = true; asking = null;
-    look = progress.selected.paint; lookMedal = null; lookWp = progress.selected.weapon;
+    look = progress.selected.paint; lookMedal = null; lookWp = progress.selected.weapon; lookJet = progress.selected.jet;
+    if (noteEl) { noteEl.hidden = true; noteText = ''; }
     el.hidden = false;
     game.ui.start.hidden = true;
     game.sound?.setScene?.('hangar');
@@ -354,7 +438,7 @@ export function install() {
     render();
     measure();
     if (opts.snap) slide(1);
-    const first = tab === 'paint' ? swatches.find(b => b.dataset.paint === look) : tab === 'upgrades' ? upTiles.find(b => b.dataset.up === lookUp)
+    const first = tab === 'jets' ? jetTiles.find(b => b.dataset.jet === lookJet) : tab === 'paint' ? swatches.find(b => b.dataset.paint === look) : tab === 'upgrades' ? upTiles.find(b => b.dataset.up === lookUp)
       : tab === 'loadout' ? wpTiles.find(b => b.dataset.wp === lookWp) : null;
     (first ?? ui.back).focus({ preventScroll: true });
   }
@@ -363,8 +447,9 @@ export function install() {
     if (!isOpen) { if (quiet) slide(0); return; }
     isOpen = false; drag.id = null; spin = 0; asking = null;
     el.hidden = true;
-    look = progress.selected.paint;
-    wear(look);                                // a scheme tried on but not bought comes off again
+    look = progress.selected.paint; lookJet = progress.selected.jet;
+    wearJet(lookJet);                          // a jet looked at but not bought goes back in its bay,
+    wear(look);                                // and a scheme tried on but not bought comes off again
     if (quiet) { slide(0); return; }
     game.ui.start.hidden = false;
     game.sound?.setScene?.('title');
@@ -384,7 +469,7 @@ export function install() {
       name: p.name, cost: p.price, text: p.about, then: () => swatches.find(b => b.dataset.paint === p.id),      // (the Buy button will have gone)
       buy: () => {
         if (progress.buy('paint', p.id) !== 'ok') return false;
-        game.toast(`${p.name} is yours`, 'good');
+        tell(`${p.name} is yours`, 'good');
         game.sound?.say?.('newPaint', { every: 30 });
         return true;
       },
@@ -398,7 +483,8 @@ export function install() {
       then: () => (shown(ui.upBuy) ? ui.upBuy : upTiles.find(b => b.dataset.up === u.id)),
       buy: () => {
         if (progress.buy('upgrade', u.id) !== 'ok') return false;
-        game.toast(`${u.name} is now level ${lv + 1}`, 'good');
+        tell(`${u.name} is now level ${lv + 1}`, 'good');
+        if (VOICE.upgrade) game.sound?.say?.('upgrade', { every: 30 });
         return true;
       },
     });
@@ -412,11 +498,33 @@ export function install() {
       buy: () => {
         if (progress.buy('weapon', w.id, cost) !== 'ok') return false;
         carry(w.id);
-        game.toast(`${w.name ?? w.id} is yours`, 'good');
+        tell(`${w.name ?? w.id} is yours`, 'good');
+        if (VOICE.newWeapon) game.sound?.say?.('newWeapon', { every: 30 });
         return true;
       },
     });
   });
+  if (hasJets) {
+    ui.jetBuy.addEventListener('click', () => {
+      const a = airframeById(lookJet);
+      if (!a || progress.owns('jet', a.id) || a.price > progress.credits) { render(); return; }
+      ask({
+        name: a.name, cost: a.price, text: `${a.about}\nIt becomes the jet you fly. Your upgrades and paint go with you.`,
+        then: () => jetTiles.find(b => b.dataset.jet === a.id),
+        buy: () => {
+          if (progress.buy('jet', a.id) !== 'ok') return false;
+          tell(`${a.name} is yours`, 'good');
+          if (VOICE.newJet) game.sound?.say?.('newJet', { every: 30 });      // (a line asked for, used once it is recorded)
+          return true;
+        },
+      });
+    });
+    ui.jetFly.addEventListener('click', () => {
+      if (progress.select('jet', lookJet)) tell(`You fly the ${airframeById(lookJet).name} now`, 'good');
+      render();
+      jetTiles.find(b => b.dataset.jet === lookJet)?.focus({ preventScroll: true });
+    });
+  }
   ui.yes.addEventListener('click', () => answer(true));
   ui.no.addEventListener('click', () => answer(false));
   el.addEventListener('click', e => { if (e.target.closest('button')) game.sound?.click?.(); });

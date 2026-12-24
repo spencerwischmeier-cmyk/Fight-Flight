@@ -454,7 +454,7 @@ body.sp-on #missile.on[data-sp]{background:rgba(255,180,94,.34);border-color:var
 .hg-title b{margin-left:6px;font-family:var(--display);font-weight:500;font-size:24px;letter-spacing:.04em;color:var(--amber);font-variant-numeric:tabular-nums;vertical-align:-2px}
 #hangar .sheet{display:flex;flex-direction:column;gap:10px;width:min(330px,46vw);max-height:100%;padding:12px;cursor:auto}
 #hangar .seg{flex:none}
-#hangar .seg button{flex:1 1 0;min-width:44px;height:44px;padding:0 2px;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase}
+#hangar .seg button{flex:1 1 auto;min-width:44px;height:44px;padding:0 4px;font-size:10px;letter-spacing:.06em;text-transform:uppercase}
 #hangar .wide{height:44px}
 /* (the body is let out by 5px each side so the focus ring round a button is not cut off by the scrolling box) */
 .hg-body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:8px;overflow-x:hidden;overflow-y:auto;touch-action:pan-y;margin:-5px;padding:5px}
@@ -501,26 +501,48 @@ body.sp-on #missile.on[data-sp]{background:rgba(255,180,94,.34);border-color:var
 .hg-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 10px;margin:0}
 .hg-stats dt{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);white-space:nowrap}
 .hg-stats dd{margin:0;font-family:var(--display);font-weight:300;font-size:21px;line-height:1.05;letter-spacing:.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
-.hg-medals{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;justify-items:center}
+/* medals: two rows that scroll sideways when there are more than fit */
+.hg-medals{flex:none;display:grid;grid-auto-flow:column;grid-template-rows:44px 44px;grid-auto-columns:44px;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;touch-action:pan-x;scrollbar-width:none;margin:-5px;padding:5px}
 .hg-medals button{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);font-family:var(--display);font-weight:500;font-size:17px;letter-spacing:.02em;color:var(--ink-dim)}
 .hg-medals button[data-earned="1"]{border-color:var(--amber);background:var(--amber);color:var(--night)}
 .hg-medals button[aria-pressed="true"]{box-shadow:0 0 0 2px rgba(14,19,27,.9),0 0 0 4px var(--ink)}
 #hg-back{flex:none}
+/* jets: a tile each, then the chosen one's numbers as bars (half way along is the first jet) */
+.hg-jets{display:flex;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;touch-action:pan-x;scrollbar-width:none;flex:none;margin:-5px;padding:5px}
+.hg-jets::-webkit-scrollbar,.hg-medals::-webkit-scrollbar{display:none}
+.hg-jets button{flex:0 0 calc((100% - 12px)/3);height:44px;scroll-snap-align:start}
+.hg-jets button b{font-size:12px;letter-spacing:.08em}
+.hg-bars{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:3px 12px}
+.hg-bars div{display:flex;align-items:center;gap:6px;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim)}
+.hg-bars span{flex:0 0 54px}
+.hg-bars i{flex:1 1 0;height:5px;border-radius:3px;background:rgba(246,236,218,.18);overflow:hidden}
+.hg-bars i b{display:block;width:var(--v,50%);height:100%;border-radius:3px;background:var(--amber);transition:width .25s ease-out}
+/* a notice while the hangar is up ("Medal earned", "... is yours"): under the title, clear of the panel */
+.hg-title .hg-note{margin-top:8px;max-width:min(46vw,300px);font-size:12px;letter-spacing:.02em;text-transform:none;color:var(--amber)}
+@media (orientation:portrait){.hg-title .hg-note{max-width:none}}
 @media (orientation:portrait){
   #hangar{flex-direction:column;background:linear-gradient(rgba(10,15,22,.4),rgba(10,15,22,0) 26%,rgba(10,15,22,0) 50%,rgba(10,15,22,.6))}
-  #hangar .sheet{width:100%;height:min(48%,348px)}
+  #hangar .sheet{width:100%;height:min(50%,362px)}
 }
 @media (max-height:420px){#hangar .sheet{gap:8px;padding:10px 12px}.hg-body{gap:6px}.hg-stats{gap:4px 10px}}
 </style>
 <section id="hangar" hidden>
-  <div class="hg-title"><h2>Hangar</h2><p>Credits<b id="hg-credits">0</b></p><p id="hg-hint">Drag to turn the jet</p></div>
+  <div class="hg-title"><h2>Hangar</h2><p>Credits<b id="hg-credits">0</b></p><p id="hg-hint">Drag to turn the jet</p><p class="hg-note" id="hg-note" aria-live="polite" hidden></p></div>
   <div class="sheet" role="dialog" aria-label="Hangar">
-    <div class="seg" id="hg-tabs"><button data-hg-tab="paint" aria-pressed="true">Paint</button><button data-hg-tab="upgrades" aria-pressed="false">Upgrades</button><button data-hg-tab="loadout" aria-pressed="false" hidden>Loadout</button><button data-hg-tab="record" aria-pressed="false">Record</button></div>
+    <div class="seg" id="hg-tabs"><button data-hg-tab="jets" aria-pressed="false">Jets</button><button data-hg-tab="paint" aria-pressed="true">Paint</button><button data-hg-tab="upgrades" aria-pressed="false">Upgrades</button><button data-hg-tab="loadout" aria-pressed="false" hidden>Loadout</button><button data-hg-tab="record" aria-pressed="false">Record</button></div>
     <div class="hg-body" id="hg-paint">
       <div class="hg-swatches" id="hg-swatches"></div>
       <p class="hg-name"><b id="hg-paint-name"></b><span id="hg-paint-state"></span></p>
       <p class="hg-about" id="hg-paint-about"></p>
       <button class="wide hg-buy" id="hg-buy" hidden></button>
+    </div>
+    <div class="hg-body" id="hg-jets" hidden>
+      <div class="hg-tiles hg-weapons hg-jets" id="hg-jet-tiles"></div>
+      <p class="hg-name"><b id="hg-jet-name"></b><span id="hg-jet-state"></span></p>
+      <p class="hg-about" id="hg-jet-about"></p>
+      <div class="hg-bars" id="hg-jet-bars"></div>
+      <button class="wide hg-buy" id="hg-jet-buy" hidden></button>
+      <button class="wide hg-buy" id="hg-jet-fly" hidden>Fly this one</button>
     </div>
     <div class="hg-body" id="hg-upgrades" hidden>
       <div class="hg-tiles" id="hg-ups"></div>

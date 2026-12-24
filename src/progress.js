@@ -5,11 +5,12 @@
 import { FREE_PAINTS, DEFAULT_PAINT, paintById } from './paint.js';
 import { MEDALS } from './medals.js';
 import { UPGRADES, MAX_LEVEL, upgradePrice } from './upgrades.js';
+import { AIRFRAMES, FIRST_JET, airframeById, fighting } from './airframes.js';
 
-export const VERSION = 2;                      // 2 added upgrades and special weapons; a save from version 1 still loads
+export const VERSION = 3;                      // 2 added upgrades and special weapons, 3 more jets; older saves still load
 export const KEY = 'pilot';                    // the name the record is saved under in game.store
 export const RANKS = ['C', 'B', 'A', 'S'];     // worst to best
-export const JET = 'sf26';                     // the one jet there is so far
+export const JET = FIRST_JET;                  // the jet every pilot starts with (the jets are in airframes.js)
 
 // What things pay, in credits. A kill pays by what was shot down (the arsenal's kinds of enemy and ship; a kind not
 // listed here pays `missile`), and one made with the gun pays `gunExtra` on top: so a fighter is 100, or 150 by gun.
@@ -67,6 +68,11 @@ export function read(text) {
   for (const id of weapons) if (weaponId(id) && !r.owned.weapons.includes(id)) r.owned.weapons.push(id);
   const carried = plainObject(d.selected) ? d.selected.weapon : null;
   if (r.owned.weapons.includes(carried)) r.selected.weapon = carried;
+  // (and a save from before there were more jets owns and flies the first one)
+  const jets = plainObject(d.owned) && Array.isArray(d.owned.jets) ? d.owned.jets.slice(0, 24) : [];
+  for (const id of jets) if (typeof id === 'string' && airframeById(id) && !r.owned.jets.includes(id)) r.owned.jets.push(id);
+  const flown = plainObject(d.selected) ? d.selected.jet : null;
+  if (r.owned.jets.includes(flown)) r.selected.jet = flown;
   return r;
 }
 
@@ -95,6 +101,8 @@ export class Progress {
   get selected() { return this.record.selected; }
   get upgrades() { return this.record.upgrades; }      // { engine, agility, armour, missiles, flares }, each 0 to 3
   get kills() { return this.record.stats.missileKills + this.record.stats.gunKills; }
+  // The jet being flown, as the fight needs it: { id, name, armour, missiles } (src/airframes.js says what each is)
+  get airframe() { return fighting(airframeById(this.record.selected.jet) ?? AIRFRAMES[0]); }
   // the best rank on any mission, or null
   get bestRank() {
     let best = -1;
@@ -129,12 +137,14 @@ export class Progress {
   price(kind, id) {
     if (kind === 'paint') return paintById(id) && !this.owns('paint', id) ? paintById(id).price : null;
     if (kind === 'upgrade') return id in this.record.upgrades ? upgradePrice(this.record.upgrades[id] + 1) : null;
+    if (kind === 'jet') return airframeById(id) && !this.owns('jet', id) ? airframeById(id).price : null;
     return null;
   }
   // Buy something and put it to use. Gives back 'ok', 'owned', 'max' (an upgrade line already at the top), 'short'
   // (not enough credits) or 'unknown'.
   //   buy('paint', id)            a paint scheme, which goes straight on
   //   buy('upgrade', id)          the next level of 'engine', 'agility', 'armour', 'missiles' or 'flares'
+  //   buy('jet', id)              another jet, which is then the one flown
   //   buy('weapon', id, price)    a special weapon, which is then the one carried. The weapons are the arsenal
   //                               part's, so the hangar says what this one costs (upgrades.js prices them).
   buy(kind, id, price) {
@@ -148,6 +158,10 @@ export class Progress {
       if (!Object.hasOwn(r.upgrades, id)) return 'unknown';
       if (r.upgrades[id] >= MAX_LEVEL) return 'max';
       cost = upgradePrice(r.upgrades[id] + 1);
+    } else if (kind === 'jet') {
+      const item = airframeById(id);
+      if (!item) return 'unknown';
+      cost = item.price;
     } else if (kind === 'weapon') {
       if (!weaponId(id) || !Number.isFinite(price) || price < 0) return 'unknown';
       cost = Math.floor(price);
@@ -157,6 +171,7 @@ export class Progress {
     r.credits -= cost; r.stats.spent += cost;
     if (kind === 'paint') { r.owned.paints.push(id); r.stats.bought++; r.selected.paint = id; }
     else if (kind === 'upgrade') r.upgrades[id]++;
+    else if (kind === 'jet') { r.owned.jets.push(id); r.selected.jet = id; }
     else { r.owned.weapons.push(id); r.selected.weapon = id; }
     this._changed();
     return 'ok';

@@ -1,6 +1,7 @@
 // Flies the flight model through set pieces with no graphics, and prints what the jet did.
 // usage: node tools/flighttest.mjs
-import { Flight, CRUISE, STALL } from '../src/flight.js';
+import { Flight, CRUISE, STALL, ENGINE, AGILITY } from '../src/flight.js';
+import { AIRFRAMES, airframeById } from '../src/airframes.js';
 const DEG = Math.PI / 180, dt = 1 / 60;
 const base = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false };
 const deg = a => Math.round(a / DEG);
@@ -198,6 +199,36 @@ for (const [name, inp] of [['back and right', { x: 0.7, y: 0.7 }], ['back and a 
     }
   }
   check('five minutes of random stick in each mode at level 3: no bad numbers, never out of bounds', bad === 0, `${bad} bad frames`);
+}
+// ---- airframes: the first jet's numbers change nothing; the others have their own character, upgrades on top
+{
+  const same = (a, b) => a.speed === b.speed && a.pos.equals(b.pos) && a.quat.equals(b.quat);
+  const fly = (frame, levels, secs, input, assist = true) => { const f = fresh(assist); if (frame) f.setAirframe(frame); if (levels) f.setUpgrades(levels); run(f, secs, input); return f; };
+  const mix = t => ({ x: Math.sin(t * 1.7), y: Math.cos(t * 0.9), boost: t % 5 < 3 ? 1 : 0, brake: t % 7 > 5 ? 1 : 0, highG: t % 11 > 9 });
+  const one = AIRFRAMES[0].fly, delta = airframeById('dl9').fly, striker = airframeById('st44').fly;
+  check("the first jet's numbers change nothing at all (to the last digit)",
+    same(fly(null, null, 20, mix), fly(one, null, 20, mix)) && same(fly(null, null, 20, mix, false), fly(one, null, 20, mix, false)) && same(fly(null, { engine: 2, agility: 3 }, 12, mix), fly(one, { engine: 2, agility: 3 }, 12, mix)));
+  check('numbers that make no sense count as the first jet', same(fly(null, null, 8, mix), fly({ top: 'fast', thrust: -1, turn: NaN, roll: 40 }, null, 8, mix)) && same(fly(null, null, 8, mix), fly(undefined, null, 8, mix)));
+  const top = f => fly(f, null, 16, { boost: 1 }).speed;
+  check('the striker is fastest flat out, the delta a little slower than the first jet', top(striker) > top(one) + 30 && top(delta) < top(one) - 5 && top(delta) > top(one) - 60, [delta, one, striker].map(f => Math.round(top(f))).join(' < ') + ' m/s');
+  const turned = (f, lv) => wrapd(fresh(true).heading - fly(f, lv, 3, { x: 1 }).heading) / DEG;
+  check('the delta turns hardest, the striker widest', turned(delta) > turned(one) + 4 && turned(striker) < turned(one) - 4, [striker, one, delta].map(f => Math.round(turned(f))).join(' < ') + ' degrees in 3 s');
+  const rolled = f => fly(f, null, 0.45, { x: 1 }, false).bank / DEG;
+  check('the delta rolls fastest, the striker slowest (Expert)', rolled(delta) > rolled(one) + 6 && rolled(striker) < rolled(one) - 4, [striker, one, delta].map(f => Math.round(rolled(f))).join(' < ') + ' degrees in 0.45 s');
+  check('upgrades still apply on top of the airframe', turned(striker, { agility: 3 }) > turned(striker) + 4 && fly(striker, { engine: 3 }, 16, { boost: 1 }).speed > top(striker) + 30);
+  const f = fresh(true); f.setAirframe(delta); f.setUpgrades({ engine: 1, agility: 2 });
+  check('the two multiply', f.tune.top === ENGINE.top[1] * delta.top && f.tune.turn === AGILITY.turn[2] * delta.turn && f.tune.roll === AGILITY.roll[2] * delta.roll && f.tune.thrust === ENGINE.thrust[1] * delta.thrust);
+  let bad = 0, seed = 23;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (const frame of [delta, striker]) {
+    const g = fresh(true); g.setAirframe(frame); g.setUpgrades({ engine: 3, agility: 3 }); let inp = { ...base };
+    for (let i = 0; i < 120 * 60; i++) {
+      if (i % 40 === 0) inp = { x: rnd() * 2 - 1, y: rnd() * 2 - 1, yaw: Math.round(rnd() * 2 - 1), boost: rnd() < 0.4 ? 1 : 0, brake: rnd() < 0.3 ? 1 : 0, level: rnd() < 0.05, highG: rnd() < 0.2 };
+      g.update(dt, inp);
+      if (!finite(g) || g.pos.y < 39.9 || g.pos.y > 9300.01 || g.speed < 54 || g.speed > 525 * 1.12 * 1.1 + 1) bad++;
+    }
+  }
+  check('two minutes of random stick in each new jet, fully upgraded: no bad numbers, never out of bounds', bad === 0, `${bad} bad frames`);
 }
 function wrapd(a) { return Math.atan2(Math.sin(a), Math.cos(a)); }
 console.log(fails ? `${fails} FAILED` : 'all passed');

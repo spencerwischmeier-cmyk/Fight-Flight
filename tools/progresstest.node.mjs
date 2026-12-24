@@ -5,6 +5,8 @@ import { PAINTS, FREE_PAINTS, paintById } from '../src/paint.js';
 import { MEDALS } from '../src/medals.js';
 import { UPGRADES, MAX_LEVEL, PRICES, upgradePrice, effect, weaponPrice, WEAPON_PRICES, FIGHT } from '../src/upgrades.js';
 import { ENGINE, AGILITY, BOOST } from '../src/flight.js';
+import { AIRFRAMES, FIRST_JET, airframeById, bars, JET_IDS } from '../src/airframes.js';
+import { MISSIONS } from '../src/mission-data.js';
 
 let fails = 0;
 const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, extra); };
@@ -30,7 +32,7 @@ function rig(saved = null) {
   check('every scheme has a name, a price and three swatch colours', PAINTS.every(p => p.name && p.price >= 0 && p.swatch.length === 3 && p.about));
   const sound = f => Array.isArray(f.on) && f.on.length > 0 && f.on.every(w => ['top', 'bottom', 'fin'].includes(w)) && /^#|^rgb/.test(f.col) && f.pts.length >= 3 && f.pts.every(q => q.length === 2 && q.every(Number.isFinite));
   check('every shape a scheme paints is a sound one', PAINTS.every(p => (p.shapes ?? []).every(sound)) && PAINTS.filter(p => p.plain).length === 1 && PAINTS[0].plain === true);
-  check('about ten medals, each with a name and a plain condition', MEDALS.length >= 9 && MEDALS.length <= 12 && MEDALS.every(m => m.id && m.name && m.how && m.mark && typeof m.test === 'function'));
+  check('fifteen medals, each with a name and a plain condition', MEDALS.length === 15 && new Set(MEDALS.map(m => m.id)).size === 15 && MEDALS.every(m => m.id && m.name && m.how && m.mark && typeof m.test === 'function'));
   check('medal and paint ids are all different', new Set(MEDALS.map(m => m.id)).size === MEDALS.length && new Set(PAINTS.map(p => p.id)).size === PAINTS.length);
   check('nothing is saved until something happens', r.saves === 0 && r.saved === null);
 }
@@ -233,7 +235,7 @@ function rig(saved = null) {
   const o = rig(v1), p = o.p;
   check('a save from last round still loads: credits, kills, medals and paint', p.credits === 900 && p.kills === 9 && p.stats.time === 412.5 && p.medals.streak === 1 && p.owns('paint', 'night') && p.selected.paint === 'night');
   check('...and is given the new parts at their starting values', Object.values(p.upgrades).join() === '0,0,0,0,0' && p.owned.weapons.length === 0 && p.selected.weapon === null && p.stats.spent === 0 && o.saves === 0 && o.news.length === 0);
-  check('...and can buy an upgrade, which is then saved as the new version', p.buy('upgrade', 'agility') === 'ok' && JSON.parse(o.saved).v === VERSION && VERSION === 2 && JSON.parse(o.saved).upgrades.agility === 1 && JSON.parse(o.saved).credits === 900 - PRICES[0]);
+  check('...and can buy an upgrade, which is then saved as the new version', p.buy('upgrade', 'agility') === 'ok' && JSON.parse(o.saved).v === VERSION && VERSION === 3 && JSON.parse(o.saved).upgrades.agility === 1 && JSON.parse(o.saved).credits === 900 - PRICES[0]);
   const bad = read(JSON.stringify({
     credits: 5000, upgrades: { engine: 7, agility: -2, armour: 'max', missiles: 2.9, flares: null, wings: 3, __proto__: { engine: 3 } },
     owned: { weapons: ['quartet', 'quartet', 5, null, 'DROP TABLE', 'x'.repeat(60), '__proto__', 'cinder'] }, selected: { weapon: 'sunlance' },
@@ -261,9 +263,63 @@ function rig(saved = null) {
 // ---- prices and earnings make sense together
 {
   const sortie = 8 * PAY.missile + 2 * PAY.clear;                      // an ordinary free flight: eight kills, two waves cleared
-  const all = 5 * PRICES.reduce((a, b) => a + b, 0) + PAINTS.reduce((a, q) => a + q.price, 0) + WEAPON_PRICES.slice(0, 3).reduce((a, b) => a + b, 0);
+  const all = 5 * PRICES.reduce((a, b) => a + b, 0) + PAINTS.reduce((a, q) => a + q.price, 0) + WEAPON_PRICES.slice(0, 3).reduce((a, b) => a + b, 0) + AIRFRAMES.reduce((a, j) => a + j.price, 0);
   check('a first upgrade after one or two sorties', PRICES[0] <= 2 * sortie && PRICES[0] >= sortie * 0.5, `level 1 costs ${PRICES[0]}, a sortie pays about ${sortie}`);
   check('everything bought after a few hours (about 12,000 credits an hour)', all / 12000 >= 2 && all / 12000 <= 5, `${all} credits in all, about ${(all / 12000).toFixed(1)} hours`);
+}
+
+// ---- jets: three to fly, one table of numbers, bought and chosen on the record
+{
+  const o = rig(), p = o.p;
+  check('three jets, the first free and owned from the start', AIRFRAMES.length === 3 && AIRFRAMES[0].id === FIRST_JET && AIRFRAMES[0].price === 0 && p.owns('jet', FIRST_JET) && p.selected.jet === FIRST_JET && p.owned.jets.length === 1);
+  const one = AIRFRAMES[0];
+  check("the first jet's numbers are all exactly 1, and 60 missiles", Object.values(one.fly).every(v => v === 1) && Object.keys(one.fly).join() === 'top,thrust,turn,roll' && one.armour === 1 && one.missiles === 60);
+  check('every jet has a name, a price, words and all six numbers', AIRFRAMES.every(a => a.name && a.short && a.about && a.about.length < 90 && a.serial && a.price >= 0 && ['top', 'thrust', 'turn', 'roll'].every(k => a.fly[k] >= 0.5 && a.fly[k] <= 2) && a.armour > 0.4 && a.missiles >= 20));
+  const d = airframeById('dl9'), s = airframeById('st44');
+  check('the delta turns and rolls hardest, carries least and takes fewest hits', d.fly.turn > 1 && d.fly.roll > 1 && d.fly.turn > s.fly.turn && d.missiles < 60 && d.armour < 1);
+  check('the striker is fastest, carries most, is toughest and turns widest', s.fly.top > 1 && s.fly.top > d.fly.top && s.missiles > 60 && s.armour > 1 && s.fly.turn < 1 && s.fly.roll < 1);
+  check('the bars run from 0 to 100, six a jet, the first jet half way', AIRFRAMES.every(a => bars(a).length === 6 && bars(a).every(([l, v]) => l && v >= 0 && v <= 100)) && bars(one).every(([, v]) => v === 50));
+  check('the fight is told the first jet to begin with', JSON.stringify(p.airframe) === JSON.stringify({ id: FIRST_JET, name: one.name, armour: 1, missiles: 60 }));
+  check('a jet that is not owned cannot be chosen, and its price is asked', p.select('jet', 'dl9') === false && p.price('jet', 'dl9') === d.price && p.price('jet', FIRST_JET) === null && p.price('jet', 'nope') === null);
+  p.earn(d.price - 1, 'test');
+  check('one credit short buys no jet', p.buy('jet', 'dl9') === 'short' && !p.owns('jet', 'dl9') && p.credits === d.price - 1);
+  p.earn(1, 'test');
+  check('with the credits it is bought, flown and paid for', p.buy('jet', 'dl9') === 'ok' && p.owns('jet', 'dl9') && p.selected.jet === 'dl9' && p.credits === 0 && p.stats.spent === d.price);
+  check('...and the fight is told its numbers', p.airframe.id === 'dl9' && p.airframe.armour === d.armour && p.airframe.missiles === d.missiles && p.airframe.name === d.name);
+  check('it cannot be bought twice, and an unknown jet not at all', p.buy('jet', 'dl9') === 'owned' && p.buy('jet', 'mystery') === 'unknown');
+  check('the first jet can be chosen again', p.select('jet', FIRST_JET) && p.selected.jet === FIRST_JET && p.airframe.id === FIRST_JET);
+  p.select('jet', 'dl9');
+  const again = rig(o.saved).p;
+  check('the jets owned and the one flown are saved', again.owns('jet', 'dl9') && again.selected.jet === 'dl9' && !again.owns('jet', 'st44') && JSON.parse(o.saved).v === 3);
+  const old = rig('{"v":2,"credits":50,"owned":{"jets":["sf26"],"paints":["grey","storm"],"weapons":[]},"selected":{"jet":"sf26","paint":"grey","weapon":null}}').p;
+  check('a save from before there were more jets loads with the first jet', old.selected.jet === FIRST_JET && old.owned.jets.join() === FIRST_JET && old.credits === 50);
+  const bent = rig('{"v":3,"owned":{"jets":["st44","st44",7,"f-99",null]},"selected":{"jet":"f-99"}}').p;
+  check('damaged jet data keeps what is sound', bent.owned.jets.join() === `${FIRST_JET},st44` && bent.selected.jet === FIRST_JET);
+  const stolen = rig('{"v":3,"owned":{"jets":["sf26"]},"selected":{"jet":"st44"}}').p;
+  check('a jet chosen but not owned goes back to the first', stolen.selected.jet === FIRST_JET);
+}
+// ---- the new medals: a first upgrade, every jet, each mission
+{
+  const o = rig(), p = o.p, has = id => !!p.medals[id];
+  check('the medal for every jet knows every jet', MEDALS.find(m => m.id === 'all-jets').how && JET_IDS.join() === 'sf26,dl9,st44');
+  check('a medal for clearing each mission there is', MISSIONS.length === 3 && MISSIONS.every(m => MEDALS.some(x => x.id === `clear-${m.id}` && x.name === m.name)), MISSIONS.map(m => m.id).join(' '));
+  p.earn(20000, 'test');
+  check('no new medal before anything is done', !has('first-upgrade') && !has('all-jets') && !has('clear-last-light'));
+  p.buy('upgrade', 'flares');
+  check('the first upgrade earns its medal', has('first-upgrade') && o.medals().includes('first-upgrade'));
+  p.buy('jet', 'dl9');
+  check('two jets are not every jet', !has('all-jets'));
+  p.buy('jet', 'st44');
+  check('owning every jet earns its medal', has('all-jets') && o.medals().includes('all-jets'));
+  p.begin('harrow-watch'); p.missionEnd({ id: 'harrow-watch', won: false, rank: null }); p.end();
+  check('a mission lost earns nothing', !has('clear-harrow-watch'));
+  p.begin('harrow-watch'); p.missionEnd({ id: 'harrow-watch', won: true, rank: 'B', score: 900 }); p.end();
+  check('each mission cleared earns its own medal', has('clear-harrow-watch') && !has('clear-last-light') && !has('clear-wasp-season') && has('mission-one'));
+  p.missionEnd({ id: 'last-light', won: true, rank: 'C' }); p.missionEnd({ id: 'wasp-season', won: true, rank: 'A' });
+  check('...all three in the end', has('clear-last-light') && has('clear-wasp-season'));
+  const words = effect('missiles', 2, { ENGINE, AGILITY, BOOST });
+  check('the missiles upgrade says it adds a press of each special', /2 more presses of each special/.test(words) && /1 more press of each special/.test(effect('missiles', 1, { ENGINE, AGILITY, BOOST })) && !/special/.test(effect('missiles', 0, { ENGINE, AGILITY, BOOST })), words);
+  check('...and counts the missiles of the jet flown', /^64 carried/.test(effect('missiles', 2, { ENGINE, AGILITY, BOOST, missiles: 44 })) && /^80 carried/.test(words));
 }
 
 console.log(fails ? `${fails} FAILED` : 'all passed');

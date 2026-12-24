@@ -76,7 +76,9 @@ export class Flight {
     this.stickX = 0; this.stickY = 0;            // eased copies of the stick, for control surfaces
     this.cx = 0; this.cy = 0; this.cyaw = 0;     // what the jet is really doing about the stick: these follow it a moment behind
     this.shift = new THREE.Vector3();            // set when the world wraps, so trails can follow
-    this.tune = { top: 1, thrust: 1, turn: 1, roll: 1 };      // what the upgrades multiply (see ENGINE and AGILITY above)
+    this.tune = { top: 1, thrust: 1, turn: 1, roll: 1 };      // what the airframe and the upgrades multiply between them (see ENGINE and AGILITY above)
+    this.frame = { top: 1, thrust: 1, turn: 1, roll: 1 };     // the airframe's own share of that (src/airframes.js); all 1 for the first jet
+    this._lv = [0, 0];                                        // the engine and agility upgrade levels
     this._e = new THREE.Euler(0, 0, 0, 'YXZ');
     this._dq = new THREE.Quaternion();
     this._level = new THREE.Vector3(1, 0, 0);    // the level direction off the right wing
@@ -93,8 +95,19 @@ export class Flight {
 
   // Fit the jet's upgrades: { engine, agility }, each a level from 0 to 3. Anything else counts as level 0.
   setUpgrades(levels) {
-    const e = level(levels?.engine), a = level(levels?.agility), t = this.tune;
-    t.top = ENGINE.top[e]; t.thrust = ENGINE.thrust[e]; t.turn = AGILITY.turn[a]; t.roll = AGILITY.roll[a];
+    this._lv[0] = level(levels?.engine); this._lv[1] = level(levels?.agility);
+    this._retune();
+  }
+  // Fit the airframe's character: { top, thrust, turn, roll }, each a multiplier (the `fly` numbers in
+  // src/airframes.js). The upgrades still apply on top. Anything missing or silly counts as 1, the first jet's.
+  setAirframe(fly) {
+    const f = this.frame, ok = v => (typeof v === 'number' && v >= 0.5 && v <= 2 ? v : 1);
+    f.top = ok(fly?.top); f.thrust = ok(fly?.thrust); f.turn = ok(fly?.turn); f.roll = ok(fly?.roll);
+    this._retune();
+  }
+  _retune() {
+    const e = this._lv[0], a = this._lv[1], t = this.tune, f = this.frame;
+    t.top = ENGINE.top[e] * f.top; t.thrust = ENGINE.thrust[e] * f.thrust; t.turn = AGILITY.turn[a] * f.turn; t.roll = AGILITY.roll[a] * f.roll;
   }
 
   // Back to straight and level on the same heading.

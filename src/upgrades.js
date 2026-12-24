@@ -16,7 +16,7 @@ export const UPGRADES = [
   { id: 'engine', name: 'Engine', about: 'A stronger engine: a higher top speed, and it gets there sooner.' },
   { id: 'agility', name: 'Agility', about: 'Bigger control surfaces: the jet turns and rolls faster.' },
   { id: 'armour', name: 'Armour', about: 'Plating round the engines and the seat: every hit hurts less.' },
-  { id: 'missiles', name: 'Missiles', about: 'More missiles on board, and the rails load quicker.' },
+  { id: 'missiles', name: 'Missiles', about: 'More missiles, one more press of each special, and quicker reloads.' },
   { id: 'flares', name: 'Flares', about: 'More flares to pull a missile off your tail.' },
 ];
 export const upgradeById = id => UPGRADES.find(u => u.id === id) ?? null;
@@ -44,7 +44,11 @@ export function effect(id, level, fly) {
   }
   if (id === 'agility') return L ? `Turns ${pct(fly.AGILITY.turn[L])}% faster, rolls ${pct(fly.AGILITY.roll[L])}% faster` : 'Standard turn and roll';
   if (id === 'armour') return L ? `Hits do ${FIGHT.armour.less[L]}% less damage` : 'Standard armour';
-  if (id === 'missiles') return `${FIGHT.missiles.carried[L]} carried` + (L ? `, loaded ${FIGHT.missiles.quicker[L]}% quicker` : '');
+  // (`fly.missiles`: what this jet carries before any upgrade, when the hangar hands it in; the first jet's 60 otherwise)
+  if (id === 'missiles') {
+    const carried = FIGHT.missiles.carried[L] + ((fly?.missiles ?? FIGHT.missiles.carried[0]) - FIGHT.missiles.carried[0]);
+    return `${carried} carried` + (L ? `, ${L} more ${L > 1 ? 'presses' : 'press'} of each special, loaded ${FIGHT.missiles.quicker[L]}% quicker` : '');
+  }
   if (id === 'flares') return `${FIGHT.flares.carried[L]} carried`;
   return '';
 }
