@@ -26,6 +26,7 @@ const flown = [];          // the enemy jets this mission has sent in, to know w
 const facts = { alive: 0, damage: 0, losses: 0, dead: false, bombers: 0 };
 const shown = { goal: null, count: null, clock: null, score: null, leaks: null, sec: -1, kills: -1, late: false };      // what the readout says now
 let goal = null;           // what the bombers are making for in this mission: { x, z, reach }, or null
+let flyT = 0;              // seconds this mission has been flown, by the fight's clock
 const bombers = [];        // the bombers on their way to it
 const spot = {};           // (used again for each group placed by the goal)
 const medals = [];         // medals earned since this sortie began, for the debrief
@@ -59,7 +60,7 @@ const io = {
     for (const e of list) {
       if (g.hp && !knownKind(g.kind)) e.hp = g.hp;         // until the arsenal knows this kind, make it tougher by hand
       flown.push(e);
-      if (goal && e.kind === 'heavy') { bombers.push(e); aim(e, true); }
+      if (goal && e.kind === 'heavy') { bombers.push(e); e.mDue = flyT + (g.run ?? 27000) / 110; aim(e, true); }
     }
     if (g.kind === 'ace' && list.length) say('eAce', 3, 5, 8);        // their best has something to say
     return list.length;
@@ -90,11 +91,15 @@ function knownKind(kind) {
 }
 
 // Point a bomber at the goal: the fight flies a heavy along the line (cx, cz). One just sent in is turned onto
-// that line at once, so it does not begin by flying at the player.
+// that line at once, so it does not begin by flying at the player. And the fight turns any bomber more than 15 km
+// from the player back toward the player, so out there the bomber is held on its line by hand: it is going to the
+// island wherever the player has got to.
 function aim(e, now) {
   const dx = wrap(goal.x - e.pos.x), dz = wrap(goal.z - e.pos.z), d = Math.hypot(dx, dz) || 1;
   e.cx = dx / d; e.cz = dz / d;
-  if (now && e.fwd && e.vel) { e.fwd.set(e.cx, 0, e.cz); e.vel.copy(e.fwd).multiplyScalar(e.speed ?? 200); }
+  if (!e.fwd || !e.vel) return d;
+  const P = game.combat.player.pos, far = (P.x - e.pos.x) ** 2 + (P.z - e.pos.z) ** 2 > 14500 * 14500;
+  if (now || far) { e.fwd.set(e.cx, 0, e.cz); e.vel.copy(e.fwd).multiplyScalar(e.speed ?? 200); }
   return d;
 }
 
@@ -103,7 +108,8 @@ function aim(e, now) {
 function fliers() {
   for (let i = bombers.length - 1; i >= 0; i--) {
     const e = bombers[i], gone = !e.alive || e.kind !== 'heavy';
-    const d = gone ? wrap(goal.x - e.pos.x) ** 2 + wrap(goal.z - e.pos.z) ** 2 < (goal.reach * 2) ** 2 ? 0 : Infinity : aim(e);
+    let d = gone ? wrap(goal.x - e.pos.x) ** 2 + wrap(goal.z - e.pos.z) ** 2 < (goal.reach * 2) ** 2 ? 0 : Infinity : aim(e);
+    if (!gone && flyT > e.mDue) d = 0;                    // (a backstop: no bomber is in the air for ever)
     if (!gone && d > goal.reach) continue;
     bombers.splice(i, 1);
     if (d > goal.reach) continue;
@@ -143,7 +149,7 @@ function place(m) {
 function onBegin(opts) {
   if (opts?.mode !== 'mission') return;
   const m = byId(opts.mission) ?? MISSIONS[0];
-  flown.length = 0; medals.length = 0; result = null; moment = 0;
+  flown.length = 0; medals.length = 0; result = null; moment = 0; flyT = 0;
   place(m);
   run = new MissionRun(m, io, levelNow());
   shown.goal = shown.count = shown.clock = shown.score = shown.leaks = null; shown.sec = shown.kills = -1;
@@ -165,6 +171,7 @@ function onTick(dt) {
     if ((moment -= dt) <= 0) game.end();
     return;
   }
+  flyT += dt;
   dt *= speed;
   const c = game.combat, P = c.player;
   facts.alive = c.alive; facts.damage = P.damage; facts.losses = P.losses; facts.dead = P.dead;
@@ -398,6 +405,8 @@ export function install() {
     get list() { return listFor(MISSIONS, saved); },
     get current() { return run ? run.mission : null; },
     get run() { return run; },             // the flight in progress (score so far, phase): for tests and other parts
+    get goal() { return goal; },           // what this mission's bombers are making for ({ x, z, reach }), or null
+    get bombers() { return bombers; },     // and the bombers still on their way to it
     get speed() { return speed; }, set speed(v) { speed = Math.max(1, +v || 1); },       // test rig: mission time runs faster
     start, open: openCampaign,
   };

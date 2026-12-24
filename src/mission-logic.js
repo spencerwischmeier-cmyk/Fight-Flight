@@ -8,9 +8,10 @@ export const SCORE = { gun: 250, clear: 2000, second: 10, damage: 4, loss: 1000,
 export const RANKS = ['S', 'A', 'B', 'C'];
 
 // What the difficulty level (the arsenal's Easy, Normal, Hard) does to a mission, on top of what it does to the
-// enemy: the score is multiplied; time allowed is multiplied; lives and the bombers that may get through are added to.
+// enemy: the score is multiplied; lives and the bombers that may get through are added to. (Time allowed could be
+// multiplied too, but every level has the same clock for now, because Sundial says the minutes out loud.)
 export const LEVELS = {
-  easy: { name: 'Easy', score: 0.8, time: 1.25, lives: 1, leaks: 1 },
+  easy: { name: 'Easy', score: 0.8, time: 1, lives: 1, leaks: 1 },
   normal: { name: 'Normal', score: 1, time: 1, lives: 0, leaks: 0 },
   hard: { name: 'Hard', score: 1.25, time: 1, lives: 0, leaks: -1 },
 };

@@ -33,8 +33,8 @@ export const LINES = {
 
   // ---- Mission 3, Wasp Season
   m3Brief1: { who: 'awacs', text: 'Ember One, Sundial. A drone swarm is forming up over Lantern Atoll.' },
-  m3Brief2: { who: 'awacs', text: 'They are small and weak, but there are a lot of them. Twenty-four kills in six minutes. Their ace comes in with the last group.' },
-  m3Start: { who: 'awacs', text: 'Twenty-four kills, six minutes. Do not chase one for long.' },
+  m3Brief2: { who: 'awacs', text: 'They are small and weak, but there are a lot of them. Twenty-four kills in seven minutes. Their ace comes in with the last group.' },
+  m3Start: { who: 'awacs', text: 'Twenty-four kills, seven minutes. Do not chase one for long.' },
   m3More: { who: 'awacs', text: 'More of them, with fighters mixed in. Keep counting.' },
   m3Ace: { who: 'awacs', text: 'Their ace is leading the last group in. Watch your tail.' },
 };

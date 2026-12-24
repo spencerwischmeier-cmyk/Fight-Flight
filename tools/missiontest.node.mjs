@@ -189,7 +189,7 @@ function fly(mission, { every = 8, cap = 8, gun = 0, hitEvery = 0, limit = 1200,
   check('Mission 3: Sundial counts it down', ['mDrones', 'm3Start', 'm3More', 'mHalf', 'mSweep', 'm3Ace'].every(k => log.says.includes(k)), log.says.join(' '));
   const slow = fly(m, { every: 40, cap: 16 });
   check('Mission 3: too slow and the clock beats you', slow.log.result?.won === false && slow.log.result.why === 'time', JSON.stringify(slow.log.result));
-  check('Mission 3: Easy gives more time', limits(m, 'easy').time > m.time && limits(m, 'hard').time === m.time);
+  check('Mission 3: seven minutes at every level, as Sundial says', limits(m, 'easy').time === 420 && limits(m, 'hard').time === 420 && /seven minutes/.test(LINES.m3Start.text) && /seven minutes/.test(LINES.m3Brief2.text));
   const full = fly(m, { every: 9, cap: 2 });
   check('Mission 3: a sky that will only hold two still gets there', full.log.result?.won && full.run.kills === 24 && full.log.peak <= 2, JSON.stringify(full.log.result));
   const full1 = fly(byId('last-light'), { every: 9, cap: 1 });
@@ -199,7 +199,7 @@ function fly(mission, { every = 8, cap = 8, gun = 0, hitEvery = 0, limit = 1200,
 // ---- difficulty, placing a group by the goal, and the lines
 {
   const m = byId('last-light');
-  check('levels: Easy gives a life more and more time; Normal is the mission as written', limits(m, 'easy').lives === m.lives + 1 && limits(m, 'easy').time > m.time && limits(m, 'normal').lives === m.lives && limits(m, 'normal').time === m.time && limits(m, 'nonsense').level === 'normal');
+  check('levels: Easy gives a life more; Normal is the mission as written', limits(m, 'easy').lives === m.lives + 1 && limits(m, 'easy').time === m.time && limits(m, 'normal').lives === m.lives && limits(m, 'normal').time === m.time && limits(m, 'nonsense').level === 'normal');
   const t = { won: true, time: m.par, kills: 9, gunKills: 0, killPoints: 5100, damage: 0, losses: 0 };
   const n = score(m, { ...t, level: 'normal' }), e = score(m, { ...t, level: 'easy' }), h = score(m, { ...t, level: 'hard' });
   check('levels: Hard scores more and Easy less, with a row that says so', h.total === Math.round(n.total * LEVELS.hard.score) && e.total === Math.round(n.total * LEVELS.easy.score) && h.rows.at(-1)[0] === 'Hard difficulty' && n.rows.length === 6);
