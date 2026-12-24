@@ -108,7 +108,11 @@ Flaperons run from 4.15 m to 6.15 m out (`FLAPERON`), rudders from 0.35 m to 2.3
 `pitotTip` (z -11.03). The paint functions `uvTop`, `uvBottom`, `uvTail` and the outlines `WING`, `STAB`, `TAIL`
 are unchanged, so today's painter fits without change.
 
-## To switch the game over (next round)
+## To switch the game over (notes from round 3, for the first jet)
+
+Written before `src/aircraft/index.js` existed. From round 4 the drawing code takes every aircraft through
+`buildAircraft(id)` (the LOOK bot's work in `src/jet.js`; `docs/AIRCRAFT.md` is the contract), so read the steps
+below as notes on the first jet's pieces, not as a to-do list.
 
 `src/jet.js`
 1. Line 5: import `buildJetDetail` (and `HEAD`) from `./jet-detail.js`; line 510: `const geo = buildJetDetail();`.
