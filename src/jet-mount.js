@@ -93,7 +93,11 @@ export function mountAircraft(model, materials, glow) {
     const m = add(mv.name, mv.geo, mv.material ?? 'skin');
     if (mv.origin) m.position.copy(mv.origin);
     made[mv.name] = m;
-    movers.push({ name: mv.name, mesh: m, axis: mv.axis ?? new THREE.Vector3(1, 0, 0) });
+    // the undercarriage: a piece turned by `gear` and nothing else is not drawn at all while the gear is up (see
+    // poseMovers), so no aircraft needs a wheel well. What hangs from such a piece (`parent`) goes with it.
+    const by = Object.keys(mv.by ?? {}), wheels = mv.material === 'gear' || mv.material === 'tyre';
+    const gearOnly = by.every(k => k === 'gear') && (by.length > 0 || (wheels && !mv.parent));
+    movers.push({ name: mv.name, mesh: m, axis: mv.axis ?? new THREE.Vector3(1, 0, 0), gearOnly });
   }
   // a mover on a mover (a flap on a swinging wing) hangs from its parent: its origin is measured from the parent's hinge
   for (const mv of model.movers ?? []) if (mv?.parent && made[mv.parent] && made[mv.name] && mv.parent !== mv.name) made[mv.parent].add(made[mv.name]);
@@ -107,14 +111,14 @@ export const topSpeedOf = flight => flight.topSpeed ?? 525 * (flight.tune?.top ?
 
 // How long each input takes to get where it is going, in seconds. The stick's surfaces are quick; the air brake,
 // the flaps and above all a swing wing are heavy things on jacks, and the nozzle's petals follow the engine.
-const TIME = { pitch: 0.07, roll: 0.07, yaw: 0.09, thrust: 0.35, brake: 0.55, flap: 0.9, sweep: 1.7 };
+const TIME = { pitch: 0.07, roll: 0.07, yaw: 0.09, thrust: 0.35, brake: 0.55, flap: 0.9, sweep: 1.7, gear: 1.5 };
 
 // What the pilot and the air are doing, as the inputs that turn the moving parts, eased so nothing snaps.
 export class Inputs {
   constructor() {
-    this.now = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0 };
-    this.vel = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0 };
-    this.want = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0 };
+    this.now = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0, gear: 0 };
+    this.vel = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0, gear: 0 };
+    this.want = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0, gear: 0 };
     this.fresh = true;                 // the next update jumps straight to where things should be
   }
   // where everything should be for this flight model, before any easing
@@ -124,6 +128,7 @@ export class Inputs {
     w.brake = clamp01(flight.brake ?? 0); w.thrust = clamp01(flight.spool ?? flight.boost ?? 0);      // (spool: the engine's own power, where the flight model gives it)
     w.sweep = smooth(0.45, 0.8, k);                 // wings spread when slow, swept right back at speed
     w.flap = 1 - smooth(0.30, 0.42, k);             // flaps and slats out for slow flight only
+    w.gear = clamp01(flight.gear ?? 0);             // up in flight (the flight model has no wheels yet: it may say otherwise one day)
     return w;
   }
   // move on by dt seconds; returns the eased inputs (the same object every time)
@@ -140,6 +145,7 @@ export class Inputs {
       const d = x[k] - w[k], t = (v[k] + om * d) * dt;
       v[k] = (v[k] - om * t) * e; x[k] = w[k] + (d + t) * e;
     }
+    if (w.gear === 0 && x.gear < 0.002) x.gear = 0;      // (fully up is exactly 0: the legs are then not drawn)
     return x;
   }
 }
@@ -147,6 +153,34 @@ export class Inputs {
 // Turn every mover for the inputs given. `pose` is reused: { name: angle }.
 export function poseMovers(model, movers, input, pose) {
   poseOf(model, input, pose);
-  for (const m of movers) m.mesh.quaternion.setFromAxisAngle(m.axis, pose[m.name] ?? 0);
+  const down = (input?.gear ?? 0) > 0.001;
+  for (const m of movers) {
+    m.mesh.quaternion.setFromAxisAngle(m.axis, pose[m.name] ?? 0);
+    if (m.gearOnly) m.mesh.visible = down;         // (not drawn, and no shadow, while the gear is fully up)
+  }
   return pose;
+}
+
+// A made-up undercarriage, for trying the drawing code before an aircraft brings its own (tools/lookjointest and
+// Jet.tryGear): three legs that swing down on `gear`, a wheel on each, and `anchors.gear` where the tyres meet the
+// ground. The nose leg is `nose` metres longer, so the aircraft stands nose-high. Gives a new model: the one
+// handed in (buildAircraft keeps it) is not changed.
+export function madeUpGear(model, nose = 0.3) {
+  const box = model.size?.box ?? new THREE.Box3(new THREE.Vector3(-6, -1, -9), new THREE.Vector3(6, 2, 9));
+  const long = box.max.z - box.min.z, wide = Math.max(1.3, (box.max.x - box.min.x) * 0.15), top = box.min.y + 0.35, R = 0.33;
+  const movers = [], gear = [], X = new THREE.Vector3(1, 0, 0);
+  const leg = (name, x, z, L) => {
+    // built folded back along the belly; a quarter turn about its hinge brings it down
+    const strut = new THREE.CylinderGeometry(0.07, 0.09, L, 10).rotateX(Math.PI / 2).translate(0, 0, L / 2);
+    const tyre = new THREE.CylinderGeometry(R, R, 0.24, 18).rotateZ(Math.PI / 2);
+    const o = new THREE.Vector3(x, top, z);
+    movers.push({ name, geo: strut, material: 'gear', origin: o, axis: X, by: { gear: Math.PI / 2 }, max: 1.6, parent: null, rest: o.clone() });
+    movers.push({ name: name + 'Wheel', geo: tyre, material: 'tyre', origin: new THREE.Vector3(0, 0, L), axis: X, by: {}, max: 0.6, parent: name, rest: new THREE.Vector3(x, top, z + L) });
+    gear.push(new THREE.Vector3(x, top - L - R, z));
+  };
+  leg('gearNose', 0, box.min.z + long * 0.22, 1.25 + nose);
+  leg('gearRight', wide, box.min.z + long * 0.58, 1.25);
+  leg('gearLeft', -wide, box.min.z + long * 0.58, 1.25);
+  const all = [...model.movers.filter(m => !/^gear(Nose|Right|Left)/.test(m.name)), ...movers];
+  return { ...model, movers: all, moverByName: Object.fromEntries(all.map(m => [m.name, m])), anchors: { ...model.anchors, gear } };
 }
