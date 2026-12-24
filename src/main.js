@@ -277,11 +277,18 @@ function knock(name, a, b) {
 }
 // The aircraft on screen changed (or the pilot's record did): seat the pilot's eye where this one's cockpit is,
 // and give the engine this aircraft's voice.
+// the head-up glass the flight display is drawn on, or, in a cockpit with no glass, a gunsight ring across the view
+function seatToHud() {
+  hud.pane = jet.cockpit?.pane ?? null; hud.paneAt = jet.cockpit?.group?.position ?? null; hud.sight = !!jet.cockpit?.sight;
+}
+// (for the checks and for a look by hand: put up any cockpit of the docs/AIRCRAFT.md kind; nothing puts the aircraft's own back)
+game.setSeat = seat => { jet.cockpit?.setSeat?.(seat ?? null, jet.eye ?? null); seatToHud(); };
 function fitAircraft() {
   const eye = jet.eye ?? null;
   rig.eye = eye;
-  jet.cockpit?.setEye?.(eye);
-  hud.pane = jet.cockpit?.pane ?? null; hud.paneAt = jet.cockpit?.group?.position ?? null;      // the head-up glass the flight display is drawn on
+  // (round 6: its own cockpit when it brings one, src/aircraft/cockpits.js; else the first jet's, carried to this eye)
+  if (jet.cockpit?.fit) jet.cockpit.fit(jet.airframe ?? jet.airframeId ?? null, eye); else jet.cockpit?.setEye?.(eye);
+  seatToHud();
   // the chase camera sits back by the aircraft's size (the first jet's own size is measured when it is the one on screen)
   const size = jet.model?.size ?? null;
   if (size && size.span > 1 && size.length > 1 && (jet.airframe ?? jet.airframeId) === 'sf26') firstSize = { span: size.span, length: size.length };

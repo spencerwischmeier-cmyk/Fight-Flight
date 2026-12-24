@@ -8,6 +8,9 @@ const INK = '#f6ecda', DIM = 'rgba(246,236,218,0.6)', AMBER = '#ffb45e', RED = '
 const NM = 1852, CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
 const LAND = 'rgba(168,186,140,0.5)';
 const DEG = Math.PI / 180;
+const SIGHT = '#ffcf7a';     // the gunsight ring of a cockpit with no head-up glass
+const BLUE = '#7fc4ff';      // friends
+const CORNERS4 = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 const GLASS = '#a8ffc8';     // what is written on the cockpit's head-up glass: a bright green that holds against a noon sky and glows at night
 const SITE_MARKS = { gun: 'gun', missile: 'missile', radar: 'radar', fuel: 'fuel' };      // the radar's mark for each kind of ground site
 const FAR_SITE = 9000;       // a ground site further off than this gets no box unless it is the chosen target (a dozen boxes on one island hid the island)
@@ -39,6 +42,11 @@ export class Hud {
     // coordinates, and how far the whole cockpit has been carried for another aircraft's eye. From the pilot's seat
     // the flight display is drawn on that plate and nowhere else. `onGlass = false` puts it back across the picture.
     this.pane = null; this.paneAt = null; this.onGlass = true;
+    this.sight = false;       // a cockpit with no head-up glass (an early jet): from the seat, a gunsight ring and nothing else
+    this.ring = false;        // whether the last frame drew that ring (for the checks)
+    this.drawsFriends = true; // friendly aircraft are marked here (blue ring and name, hollow blue radar mark): the arsenal's stand-ins step aside
+    this.friendMarks = 0;     // how many friends the last frame ringed in the view, and marked on the radar (for the checks)
+    this.friendBlips = 0;
     this.glass = false;       // whether the last frame drew the flight display on the glass (for the checks)
     this._c = [0, 0, 0, 0, 0, 0, 0, 0];
     this._tv = [NaN, NaN]; this._ts = ['', '']; this._fs = 0; this._font = '';
@@ -260,19 +268,30 @@ export class Hud {
     this.fpm = false; this.rungs = 0; this.glass = false;
     // (from the seat it is on the head-up glass, when main.js has said where the glass is; null: not that way)
     const plate = !P.dead && seat && this.ladder && this.onGlass && this.pane && flight.quat ? this._glass(camera, flight) : null;
-    if (plate === null && !P.dead && this.ladder && view !== 'orbit') this._ladder(camera, flight, seat);
+    const sight = seat && this.sight && !this.pane;      // no glass in this cockpit: speed and height are on its dials
+    this.ring = false;
+    if (plate === null && !sight && !P.dead && this.ladder && view !== 'orbit') this._ladder(camera, flight, seat);
 
     // where the nose is pointing
     if (!P.dead) {
       const b = this._project(this._f.copy(flight.pos).addScaledVector(flight.forward, 1500), camera);
       const nx = b.x, ny = b.y, non = b.on;
-      if (b.on && !this.glass) {
+      if (b.on && sight) {
+        // the gunsight: a ring 2 degrees across the nose with a pip in the middle and four ticks, in a reflector's amber
+        const R = Math.max(18, H * 0.105);
+        g.strokeStyle = SIGHT; g.fillStyle = SIGHT; g.lineWidth = 1.6;
+        g.beginPath(); g.arc(b.x, b.y, R, 0, 7);
+        for (let k = 0; k < 4; k++) { const cx = CORNERS4[k][0], cy = CORNERS4[k][1]; g.moveTo(b.x + cx * R, b.y + cy * R); g.lineTo(b.x + cx * (R + 9), b.y + cy * (R + 9)); }
+        this._stroke();
+        g.beginPath(); g.arc(b.x, b.y, 2, 0, 7); g.fill();
+        g.lineWidth = 1.5; this.ring = true;
+      } else if (b.on && !this.glass) {
         g.strokeStyle = DIM; g.beginPath(); g.arc(b.x, b.y, 6, 0, 7);
         g.moveTo(b.x - 13, b.y); g.lineTo(b.x - 6, b.y); g.moveTo(b.x + 6, b.y); g.lineTo(b.x + 13, b.y); g.moveTo(b.x, b.y - 6); g.lineTo(b.x, b.y - 11); this._stroke();
       }
       // ...and where the jet is really going: in a hard pull the nose leads, and this marker slides out from under
       // the nose marker to show the slip (flying straight the two sit together, so only one is drawn)
-      if (flight.path && this.ladder && view !== 'orbit' && plate === null) {
+      if (flight.path && this.ladder && view !== 'orbit' && plate === null && !sight) {
         const m = this._project(this._f.copy(flight.pos).addScaledVector(flight.path, 1500), camera);
         const apart = Math.hypot(m.x - nx, m.y - ny);
         // (a solid dot with wings and a fin, so it is never taken for the open ring of the nose marker)
@@ -339,6 +358,25 @@ export class Hud {
         g.restore();
         if (isT) { g.fillStyle = col; this._text((dist / NM).toFixed(1), x - Math.cos(a) * 24, y - Math.sin(a) * 24); }
       }
+    }
+
+    // friends (the fight keeps them apart from the enemies, so they are never boxed, chosen or locked): a blue ring
+    // with the name under it. One flying close alongside needs no mark: the ring would only hide it.
+    const FR = game.friends;
+    this.friendMarks = 0;
+    if (FR) for (let i = 0; i < FR.length; i++) {
+      const f = FR[i];
+      f.on = false;
+      if (!f.alive) continue;
+      const p = this._project(f.pos, camera);
+      if (!p.on) continue;
+      f.on = true; f.sx = p.x; f.sy = p.y;
+      if (!((f.dist ?? f.pos.distanceTo(flight.pos)) > 130)) continue;
+      g.strokeStyle = BLUE; g.fillStyle = BLUE;
+      g.beginPath(); g.arc(p.x, p.y, 9, 0, 7); this._stroke();
+      // (the words are made once for each friend, not every frame)
+      this._text(f.home ? (f.tagHit ??= `${f.name ?? 'Friend'} (hit)`.toUpperCase()) : (f.tag ??= String(f.name ?? 'Friend').toUpperCase()), p.x, p.y + 18);
+      this.friendMarks++;
     }
 
     // the island base: a marker on it, or an arrow the way to it when it is out of sight
@@ -425,6 +463,7 @@ export class Hud {
       } else if (flight.highG > 0.5) { g.fillStyle = AMBER; this._text('HIGH-G', W / 2, y); }
     }
 
+    this.friendBlips = 0;
     if (seat) return;              // from the pilot's seat, the left-hand screen is the radar
 
     // radar: nose up, 5 nautical miles to the rim
@@ -435,7 +474,7 @@ export class Hud {
     g.beginPath(); g.arc(rx, ry, rr, 0, 7); g.fill(); this._stroke();
     g.globalAlpha = 0.3; g.beginPath(); g.arc(rx, ry, rr * 0.5, 0, 7); this._stroke(); g.globalAlpha = 1;
     g.fillStyle = INK; g.beginPath(); g.moveTo(rx, ry - 5); g.lineTo(rx + 4, ry + 4); g.lineTo(rx - 4, ry + 4); g.closePath(); g.fill();
-    const f = this._f.set(-Math.sin(flight.heading), 0, -Math.cos(flight.heading)), r = this._r.set(-f.z, 0, f.x);
+    const f = this._f.set(-Math.sin(flight.heading), 0, -Math.cos(flight.heading)), r = this._r.set(-f.z, 0, f.x), f_ = f;
     // land: each island's own shape, turned with the radar (drawn under the own-jet mark and the blips)
     const L = this.land;
     if (L && L.length) {
@@ -495,5 +534,16 @@ export class Hud {
     if (M) for (let i = 0; i < M.length; i++) blip(M[i], AMBER, 2.2, false, 'mark');
     for (const e of game.enemies) if (e.alive) blip(e.pos, e === game.target ? (game.locked ? RED : AMBER) : INK, 2.4, e === game.target, e.site ? (SITE_MARKS[e.kind] ?? 'site') : e.ship ? 'ship' : e.kind);
     for (const m of game.missiles) if (m.alive && m.target === PLAYER_TARGET && Math.sin(now * 20) > 0) blip(m.pos, RED, 1.6, false);
+    // friends: a hollow blue ring (an enemy is a solid blip, so the two never read alike)
+    if (FR) for (let i = 0; i < FR.length; i++) {
+      const f = FR[i];
+      if (!f.alive) continue;
+      const dx = lap(f.pos.x - flight.pos.x), dz = lap(f.pos.z - flight.pos.z);
+      let x = (dx * r.x + dz * r.z) / range, y = -(dx * f_.x + dz * f_.z) / range;
+      const l = Math.hypot(x, y);
+      if (l > 0.94) { x *= 0.94 / l; y *= 0.94 / l; }
+      g.strokeStyle = BLUE; g.lineWidth = 1.5; g.beginPath(); g.arc(rx + x * rr, ry + y * rr, 3.2, 0, 7); g.stroke();
+      this.friendBlips++;
+    }
   }
 }
