@@ -96,6 +96,7 @@ export const MISSIONS = [
         objective: { type: 'protect' },
         groups: [{ n: 3, kind: 'heavy', run: 27000, side: 26, height: 3000 }, { n: 2, kind: 'fighter', run: 25500, side: 24, height: 3300, hold: 12 }],
         start: { toast: 'Second wave: three bombers', say: 'm2Second' },
+        tips: [{ at: 7, toast: 'Use Target to find them' }],
         done: { toast: 'Second wave dealt with', say: 'mRearm' }, rest: 8,
       },
       {
@@ -107,6 +108,7 @@ export const MISSIONS = [
           { n: 2, kind: 'drone', run: 25000, side: -30, height: 2800, hold: 10 },
         ],
         start: { toast: 'Last wave: an ace is with them', say: 'm2Third' },
+        tips: [{ at: 7, toast: 'Use Target to find them' }],
         done: { toast: 'The sky is clear' },
       },
     ],
