@@ -361,7 +361,8 @@ function courseTick(dt) {
   // one load of missiles for the whole of such a course (`once`): being shot down does not hang new ones on the
   // rails. (The first second is the arsenal's, to arm the jet; nothing is in reach to fire at that soon.)
   if (lap.course.once) { const P = game.combat?.player; if (P) { if (spare == null || lap.time < 1 || P.ammo < spare) spare = P.ammo; else if (P.ammo > spare) P.ammo = spare; } }
-  if (intro > 0 && ((intro -= dt) <= 0 || lap.started)) { intro = 0; ui.banner.hidden = true; ui.banner.classList.remove('intro'); }
+  // (the opening words go at the first gate; on a course of targets, whose clock runs from the start, after their five seconds)
+  if (intro > 0 && ((intro -= dt) <= 0 || (lap.started && !aims(lap.course)))) { intro = 0; ui.banner.hidden = true; ui.banner.classList.remove('intro'); }
   // (damage taken is added up as it comes: the fight starts the count again each time the jet is shot down)
   const dmg = aims(lap.course) ? game.combat?.player?.damage ?? 0 : 0;
   if (dmg > hurtWas) hurt += dmg - hurtWas;

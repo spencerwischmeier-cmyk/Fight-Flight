@@ -78,7 +78,7 @@ export const COURSES = {
     start: { x: 5200, y: 700, z: 47800, heading: -Math.PI / 2 },
     at: { x: 19000, z: 47800, name: 'Kiln Head' },
     ships: RANGE_SHIPS, sites: RANGE_SITES,
-    words: ['Destroy all 18 targets: the ships on the way in, then the sites on the island. All of them shoot back.', 'It takes more missiles than most aircraft carry. When yours are gone, finish with the gun.', 'The clock starts at once, and every hit you take adds to your time.'],
+    words: ['Destroy all 18 targets: the ships on the way in, then the sites on the island.', 'It takes more missiles than most aircraft carry, and you get one load. When they are gone, finish with the gun.', 'The clock starts at once, and every hit you take adds to your time.'],
     // `once`: one load of missiles for the whole flight (being shot down does not hang new ones on the rails).
     gates: [], radius: 0, once: true, hurt: 0.2, limit: 360, medals: { gold: 250, silver: 300, bronze: 350 },       // (stand-in, round 7, three flights each: Bulwark 184 to 192 s, Ironbark 169 to 204, Broadleaf 200 to 233; the first jet 323 to 326, dry at 105 s)
   },

@@ -408,6 +408,10 @@ bomber or cargo ship through; then times the difficulty. A jet a friend shoots d
   - `missionfriendtest.chrome.mjs` (round 6): the relief flight flying in at the end of Midnight Hold, the two
     wingmen joining in Long Shadows, two kills handed to a wingman (off the count, wingmen home, the debrief's
     row), and a proving flight asked for from the hangar leading back to it (`shots/f-*.jpg`).
+- `node tools/missionrangetest.node.mjs` (round 7): the range in plain Node over the real Kiln Head, each aircraft with
+  its own missiles and armour: three aircraft by default (the Ironbark makes gold, the first jet and the Pennant do
+  not; left alone nothing ends); `all 6` flies all nine six times and prints the table above (gold for the three
+  heavy aircraft in every flight and for no other in any).
 - `node tools/missionprovetest.node.mjs`: the proving flights in plain Node: which course each aircraft gets, the
   rules (gates, the knife edge's bank and penalty), the rings, the saved times, the cards, and every built course
   flown with real aircraft to prove its medal times.
