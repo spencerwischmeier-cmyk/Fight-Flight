@@ -140,7 +140,8 @@ const io = {
   // They turn for home, the way one that is hit hard does: the fight drops what each was after at its next look,
   // flies them off and takes them away.
   // (the arsenal's own word for it when it has one, round 7; until then, as before, each is marked for home)
-  friendsHome() { const c = game.combat; for (const f of mates) if (f.alive && !f.home) { if (c?.sendHome) c.sendHome(f); else f.home = true; } },
+  // (`quiet`, round 8: the mission says so itself, so the fight adds no notice of its own and the pilot does not call "I am hit")
+  friendsHome(quiet) { const c = game.combat; for (const f of mates) if (f.alive && !f.home) { if (c?.sendHome) c.sendHome(f, quiet ? { quiet: true } : undefined); else f.home = true; } },
   notice(n) {
     if (n.toast) game.toast(n.toast, n.kind);
     if (n.say) say(n.say, n.kind === 'bad' ? 7 : 6);
@@ -305,7 +306,7 @@ const secs = t => `${(+t).toFixed(1)} s`;
 const START_SPEED = 280;        // metres a second at the start of every proving flight, whatever was flown before
 function beginCourse(k) {
   const c = COURSES[built(k)], f = game.flight;
-  lap = new CourseRun(c);
+  lap = new CourseRun(c, levelNow());
   result = null; proved = null; moment = 0; told = null; goal = null; marks.length = 0;
   // every flight of a course begins the same way: the same place, the same heading, the same speed
   if (f) { f.pos.set(c.start.x, c.start.y, c.start.z); f.heading = c.start.heading; f.levelOut(); f.speed = START_SPEED; f.boost = 0; }
@@ -318,21 +319,52 @@ function beginCourse(k) {
   if (ui.enemiesRow) ui.enemiesRow.hidden = true;
   // what the course asks, in the middle of the screen for the run-in (the clock has not started)
   ui.banner.firstChild.textContent = c.name;
-  ui.banner.lastChild.textContent = `${total(c)} ${aims(c) ? 'targets' : 'gates'}${c.bank ? ' · on your side' : ''} · gold ${secs(c.medals.gold)}`;
+  // (round 8: a course measured on Normal is flown for a time, not a medal, at the other levels)
+  ui.banner.lastChild.textContent = `${total(c)} ${aims(c) ? 'targets' : 'gates'}${c.bank ? ' · on your side' : ''} · ${lap.ranked ? 'gold ' + secs(c.medals.gold) : 'timed only on ' + levelWord(lap.level)}`;
   // (set lower and smaller than the words at the end, so the first ring ahead is not hidden behind them)
   ui.banner.classList.remove('lost'); ui.banner.classList.add('intro'); ui.banner.hidden = false;
-  intro = 5;
+  intro = 5; wordsUp(true);
   if (f && c.gates.length) ringsUp()?.show(c, f.pos, 0);
   // a course of targets: they are stood on its island the way a mission's are, and the island is what is pointed at
-  targets.length = 0; hurt = 0; hurtWas = 0; spare = null;
+  unname(); targets.length = 0; hurt = 0; hurtWas = 0; spare = null;
   if (aims(c)) goal = { x: c.at.x, z: c.at.z, reach: 0, name: c.at.name, base: false };
   if (c.sites) io.sites({ sites: c.sites });
   // (ships of a course lie at anchor where its data puts them: the fight's own ships, with no way on)
   if (c.ships) for (const e of game.combat?.spawnShips?.(c.ships.map(s => ({ kind: s.kind, x: c.at.x + s.x, z: c.at.z + s.z, heading: s.heading ?? 0, speed: 0 }))) ?? []) if (e) targets.push(e);
   lent = c.arms ? game.combat?.special?.id ?? null : null;
   if (c.arms) gunsOnly();
+  if (aims(c)) nameNear();
   gate();
 }
+// (round 8) The names of a course's targets lay on top of each other from far off, eighteen of them on the range.
+// Only the nearest three carry a name on the display, the rest a plain box, until each is within reach. (`plain`
+// is read by the arsenal's display; the target that is chosen is always named.)
+const NAMED_REACH = 2500;       // metres: about where a missile can be sent after it
+function nameNear() {
+  const P = game.flight?.pos;
+  if (!P) return;
+  let a = Infinity, b = Infinity, c = Infinity;       // the three shortest distances
+  for (const e of targets) {
+    const d = e.far = Math.hypot(wrap(e.pos.x - P.x), wrap(e.pos.z - P.z));
+    if (d < a) { c = b; b = a; a = d; } else if (d < b) { c = b; b = d; } else if (d < c) c = d;
+  }
+  const out = Math.max(c, NAMED_REACH);
+  for (const e of targets) e.plain = e.far > out;
+}
+// (the mark is taken off again before a target is forgotten: the fight uses its places again)
+function unname() { for (const e of targets) e.plain = false; }
+// (round 8) While the opening words are up, notices wait: the two share the top of the screen and one lay over the
+// other. `m-words` on the page hides the notice (index.html, zone: missions); one asked for meanwhile is shown,
+// from its beginning, as the words come down.
+let held = false;
+function wordsUp(on) {
+  const d = typeof document !== 'undefined' ? document : null, t = game.ui?.toast;
+  d?.body?.classList?.toggle('m-words', !!on);
+  if (!on && held && t?.classList) { t.classList.remove('show'); void t.offsetWidth; t.classList.add('show'); }
+  held = false;
+}
+function wordsDown() { intro = 0; ui.banner.hidden = true; ui.banner.classList.remove('intro'); wordsUp(false); }
+const levelWord = l => LEVELS[l]?.name ?? 'this level';
 // A course flown with the gun and rockets only (`arms: 'guns'`): no missiles on the rails, and the rockets brought
 // up as the weapon the trigger fires, lent for the flight whether or not the player has bought them. Looked at
 // every frame of the flight, so nothing that re-arms the jet on the way (being shot down, say) hands the missiles back.
@@ -362,7 +394,8 @@ function courseTick(dt) {
   // rails. (The first second is the arsenal's, to arm the jet; nothing is in reach to fire at that soon.)
   if (lap.course.once) { const P = game.combat?.player; if (P) { if (spare == null || lap.time < 1 || P.ammo < spare) spare = P.ammo; else if (P.ammo > spare) P.ammo = spare; } }
   // (the opening words go at the first gate; on a course of targets, whose clock runs from the start, after their five seconds)
-  if (intro > 0 && ((intro -= dt) <= 0 || (lap.started && !aims(lap.course)))) { intro = 0; ui.banner.hidden = true; ui.banner.classList.remove('intro'); }
+  if (intro > 0 && ((intro -= dt) <= 0 || (lap.started && !aims(lap.course)))) wordsDown();
+  if (aims(lap.course)) nameNear();
   // (damage taken is added up as it comes: the fight starts the count again each time the jet is shot down)
   const dmg = aims(lap.course) ? game.combat?.player?.damage ?? 0 : 0;
   if (dmg > hurtWas) hurt += dmg - hurtWas;
@@ -376,25 +409,27 @@ function courseTick(dt) {
     if (lap.flat) { if (!game.sound?.play?.('gateFlat')) game.sound?.beep?.(300, 0.16, 0.14, 'sawtooth'); game.toast?.(`Too flat: ${lap.course.penalty} seconds added`, 'bad'); }
     else if (!game.sound?.play?.('gate')) { game.sound?.beep?.(880, 0.07, 0.12); game.sound?.beep?.(1320, 0.1, 0.1); }
     if (lap.course.gates.length) rings?.show(lap.course, f.pos, lap.next);
-    if (intro > 0) { intro = 0; ui.banner.hidden = true; ui.banner.classList.remove('intro'); }
+    if (intro > 0) wordsDown();
     gate();
   } else if (rings && f.shift?.lengthSq?.() > 0) rings.show(lap.course, f.pos, lap.next);        // the world wrapped round the jet
   if (!lap.over) return;
   // over: keep the quickest time for this aircraft, say how it went, and hold the moment before the end card
   const r = lap.result, c = lap.course, flown = game.progress?.airframe, jet = flown?.id ?? null;
   let fresh = false, best = jet ? readProving(game.store.get(PROVE, ''))[jet]?.[c.id] ?? null : null;
-  if (r.won && jet) { const next = mergeProving(readProving(game.store.get(PROVE, '')), jet, c.id, r.time); fresh = next.fresh; best = next[jet][c.id]; game.store.set(PROVE, JSON.stringify(next)); }
+  // (a time flown off the level the medals are for is shown and not kept: kept, it would read as a medal)
+  if (r.won && jet && !r.unranked) { const next = mergeProving(readProving(game.store.get(PROVE, '')), jet, c.id, r.time); fresh = next.fresh; best = next[jet][c.id]; game.store.set(PROVE, JSON.stringify(next)); }
   proved = { course: c.id, ...r, fresh, best, jet, name: flown?.short ?? flown?.name ?? null };
   gate();
   rings?.hide();
+  if (intro > 0) wordsDown();
   ui.banner.firstChild.textContent = r.won ? 'Course complete' : 'Out of time';
-  ui.banner.lastChild.textContent = r.won ? `${c.name} · ${secs(r.time)}${r.medal ? ' · ' + r.medal : ''}${fresh ? ' · new best' : ''}` : `${r.gates} of ${total(c)} ${aims(c) ? 'targets' : 'gates'}`;
+  ui.banner.lastChild.textContent = r.won ? `${c.name} · ${secs(r.time)}${r.unranked ? ' · no medal on ' + levelWord(r.unranked) : r.medal ? ' · ' + r.medal : ''}${fresh ? ' · new best' : ''}` : `${r.gates} of ${total(c)} ${aims(c) ? 'targets' : 'gates'}`;
   ui.banner.classList.toggle('lost', !r.won); ui.banner.classList.remove('intro');
   ui.banner.hidden = false;
   moment = 2.6;
   game.sound?.sting?.(r.won ? 'win' : 'lose');
   say(!r.won ? 'pLate' : r.medal === 'Gold' ? 'pGold' : 'pDone', 8, 0.4, 6);       // (Sundial's word on it: shown as words until recorded)
-  emit('proving:end', { course: c.id, won: r.won, time: r.time, medal: r.medal, gates: r.gates, faults: r.faults, added: r.added, jet });
+  emit('proving:end', { course: c.id, won: r.won, time: r.time, medal: r.medal, gates: r.gates, faults: r.faults, added: r.added, jet, level: lap.level, unranked: r.unranked });
 }
 
 // ---- the proving card: before a flight it says what the course asks; after one, how it went
@@ -414,16 +449,18 @@ function showProve(kind, done = null) {
     const up = done.won ? nextMedal(c, done.time) : null;
     ui.pvTime.textContent = done.won ? done.time.toFixed(1) : '–';
     const things = aims(c) ? 'targets' : 'gates';
-    ui.pvMedal.textContent = !done.won ? `${done.gates} of ${total(c)} ${things}` : done.medal ? `${done.medal} medal` : 'No medal';
-    ui.pvBest.textContent = !done.won ? (best ? `${who ?? 'Best'}: ${secs(best)}` : '') : done.fresh ? `A new best${who ? ' for the ' + who : ''}` : best && best < done.time ? `${who ? who + "'s best" : 'Best'}: ${secs(best)}` : `${who ? 'The ' + who + "'s first time here" : 'A first time'}`;
+    ui.pvMedal.textContent = !done.won ? `${done.gates} of ${total(c)} ${things}` : done.unranked ? `No medal on ${levelWord(done.unranked)}` : done.medal ? `${done.medal} medal` : 'No medal';
+    ui.pvBest.textContent = !done.won || done.unranked ? (best ? `${who ?? 'Best'}: ${secs(best)}` : '') : done.fresh ? `A new best${who ? ' for the ' + who : ''}` : best && best < done.time ? `${who ? who + "'s best" : 'Best'}: ${secs(best)}` : `${who ? 'The ' + who + "'s first time here" : 'A first time'}`;
     ui.pvWords.append(el('p', 'sub', c.name));
     if (done.faults) ui.pvWords.append(el('p', '', `${done.faults} ${done.faults === 1 ? 'gate' : 'gates'} flown too flat: ${done.faults * (c.penalty ?? 0)} seconds added.`));
     if (done.added > 0) ui.pvWords.append(el('p', '', `Damage taken added ${secs(done.added)}.`));
-    ui.pvWords.append(el('p', '', !done.won ? `Out of time after ${done.gates} of ${total(c)} ${things}. The clock allows ${c.limit} seconds.` : up ? `${up.name} takes ${secs(up.time)}: ${secs(done.time - up.time)} to find.` : 'Gold. Nothing quicker to prove here.'));
+    ui.pvWords.append(el('p', '', !done.won ? `Out of time after ${done.gates} of ${total(c)} ${things}. The clock allows ${c.limit} seconds.` : done.unranked ? `Flown on ${levelWord(done.unranked)}, so this time is not kept. The medal times are for ${levelWord(c.measured)}.` : up ? `${up.name} takes ${secs(up.time)}: ${secs(done.time - up.time)} to find.` : 'Gold. Nothing quicker to prove here.'));
   } else {
     ui.pvWords.append(el('p', '', c.blurb), ...asks(c).map(t => el('p', '', t)));
   }
   ui.pvNote.textContent = !who ? '' : k === mine ? `This is the ${who}'s own course: it is built for it.` : `The ${who}'s own course is the ${COURSES[mine].name}${isBuilt(mine) ? '' : ' (not built yet)'}.`;
+  // (round 8) a course of targets says what its medal times were measured on, and what a flight at another level is for
+  if (c.measured) ui.pvNote.textContent += `${ui.pvNote.textContent ? ' ' : ''}The medal times are for ${levelWord(c.measured)}${levelNow() === c.measured ? '.' : `: on ${levelWord(levelNow())} it is timed, with no medal.`}`;
   ui.pvNote.hidden = !who;
   // the medal times, with the ones this aircraft holds
   ui.pvTable.textContent = '';
@@ -522,7 +559,7 @@ function onKill(left, how, e) {
   if (lap) {        // a proving flight with targets: one of its own destroyed is one off the list
     // (counted by what was destroyed, a site or a ship of the course's own, never by how or by whom)
     const j = e ? targets.indexOf(e) : -1;
-    if (j >= 0) targets.splice(j, 1);
+    if (j >= 0) { e.plain = false; targets.splice(j, 1); }
     return;
   }
   if (!run) return;
@@ -597,7 +634,7 @@ function onEnd() {
   if (lap) {       // a proving flight: no debrief and no pay, but its own end card when it was flown to the end
     const seen = lap.over && !quiet && proved;
     if (lap.course.arms) { game.combat?.setWeapon?.('standard'); if (lent) game.combat?.setSpecial?.(lent); }       // (the jet's own weapons again)
-    lap = null; marks.length = 0; intro = 0; rings?.hide(); targets.length = 0; goal = null;
+    lap = null; marks.length = 0; intro = 0; wordsUp(false); rings?.hide(); unname(); targets.length = 0; goal = null;
     ui.objective.hidden = true; ui.banner.hidden = true; ui.banner.classList.remove('intro'); ui.restart.hidden = true;
     if (ui.enemiesRow) ui.enemiesRow.hidden = false;
     if (seen) showProve(proved.course, proved);
@@ -933,6 +970,11 @@ export function install() {
   // from the debrief straight to the hangar, to spend what the sortie earned (the hangar closes back to the title)
   ui.toHangar?.addEventListener('click', () => { hush(); ui.panel.hidden = true; game.hangar?.open?.(); });
 
+  // (round 8) a notice asked for while a proving flight's opening words are up is noted here, whoever asked for it,
+  // and shown as the words come down (wordsUp)
+  const tn = game.ui?.toast;
+  if (tn && typeof MutationObserver === 'function' && tn.nodeType === 1) new MutationObserver(() => { if (lap && intro > 0) held = true; }).observe(tn, { childList: true });
+
   on('begin', onBegin);
   on('tick', onTick);
   on('kill', onKill);
@@ -942,5 +984,5 @@ export function install() {
   on('pause', onPause);
   on('end', onEnd);
   on('medal', m => { if (m?.name && medals.length < 20 && !medals.includes(m.name)) medals.push(m.name); });
-  on('level:change', l => { if (run && !run.over) run.eased(levelName(l)); });
+  on('level:change', l => { if (run && !run.over) run.eased(levelName(l)); if (lap && !lap.over) lap.eased(levelName(l)); });
 }

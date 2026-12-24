@@ -169,9 +169,11 @@ export class MissionRun {
   }
 
   // One more for the phase's friends. When they have had their share (`most` between them) they are sent home.
+  // (The mission's words for it come two seconds later, round 8: seen in a browser, the fight's own "sunk" notice
+  // follows the kill at once and took their place before anyone could read them.)
   _share() {
     const st = this.st, fr = st ? this.mission.phases[this.phase]?.friends : null;
-    if (st && fr?.most && ++st.mates >= fr.most && !st.home) { st.home = true; this.io.friendsHome?.(); if (fr.gone) this.io.notice?.({ kind: 'info', ...fr.gone }); }
+    if (st && fr?.most && ++st.mates >= fr.most && !st.home) { st.home = true; this.io.friendsHome?.(!!fr.gone); if (fr.gone) this._later = { t: 2, n: { kind: 'info', ...fr.gone } }; }       // (quietly when the mission has words of its own for it)
   }
 
   // A bomber reached what the player is guarding (or a cargo ship got where it was going). Too many and the
@@ -198,6 +200,7 @@ export class MissionRun {
     if (this.over) return;
     const m = this.mission;
     this.time += dt;
+    if (this._later && (this._later.t -= dt) <= 0) { const n = this._later.n; this._later = null; this.io.notice?.(n); }
     // damage is added up as it is taken; a repair does not hand it back
     if (facts.damage > this._dmg) this.damage += facts.damage - this._dmg;
     this._dmg = facts.damage;
