@@ -155,6 +155,7 @@ const fly = secs => { game.time += secs; };
   H.open({ tab: 'jets' }); row('sf26').focus(); $('hg-jet-fly').click();
   check('"Fly this one" still chooses the aircraft on show', p.selected.jet === 'sf26');
   H.close();
+  check("open('jets') opens the Jets tab as well as open({ tab: 'jets' }) does", (H.open('jets'), up('hg-jets') && H.isOpen) && (H.close(), !H.isOpen));
   check('closing the hangar leaves the chosen aircraft on screen, not the last one looked at', (H.open({ tab: 'jets' }), row('aj8').focus(), H.close(), game.jet.airframe) === 'sf26');
 }
 // ---- a test flight never leaks into a mission or a save

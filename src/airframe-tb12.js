@@ -9,6 +9,6 @@ export default {
   id: 'tb12', name: 'TB-12 Wishbone', short: 'Wishbone', kind: 'Twin-boom light fighter', price: 4500, serial: 'TB 12-230',
   about: 'Small and light. Rolls quickest of all, breaks easily.',
   fly: { top: 0.92, thrust: 0.96, turn: 1.08, roll: 1.4, mass: 0.8, stall: 0.85, grip: 0.9 }, armour: 0.75, missiles: 40,
-  special: 0.75, gun: 1.1, engines: 1,
+  special: 0.75, gun: 1, engines: 1,
   spec: standIn.spec,
 };

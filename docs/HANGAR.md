@@ -31,7 +31,7 @@ fights as it always has. `SHOP` is the same list in the order the hangar shows i
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `sf26` | SF-26 Ashwing, all-rounder | free | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 60 | 1 | 1 | no weak point |
 | `cj3` | CJ-3 Pennant, early swept-wing jet | 2,500 | 0.85 | 0.82 | 1.02 | 1 | 0.9 | 0.9 | 0.95 | 0.9 | 36 | 0.7 | 1.2 | the cheapest; simple, a good gun |
-| `tb12` | TB-12 Wishbone, twin-boom light fighter | 4,500 | 0.92 | 0.96 | 1.08 | 1.4 | 0.8 | 0.85 | 0.9 | 0.75 | 40 | 0.75 | 1.1 | the lightest, rolls quickest |
+| `tb12` | TB-12 Wishbone, twin-boom light fighter | 4,500 | 0.92 | 0.96 | 1.08 | 1.4 | 0.8 | 0.85 | 0.9 | 0.75 | 40 | 0.75 | 1 | the lightest, rolls quickest |
 | `dl9` | DL-9 Quickthorn, light delta | 6,000 | 0.96 | 1.1 | 1.16 | 1.25 | 0.85 | 0.95 | 0.95 | 0.8 | 44 | 0.8 | 1 | quickest off the mark, sharp |
 | `aj8` | AJ-8 Ironbark, straight-wing attack jet | 7,500 | 0.78 | 0.85 | 0.95 | 0.85 | 1.25 | 0.78 | 1.1 | 1.5 | 72 | 1.4 | 1.6 | slowest, toughest, best on ships and ground |
 | `st44` | ST-44 Bulwark, heavy striker | 8,500 | 1.1 | 0.95 | 0.86 | 0.8 | 1.25 | 1.1 | 1.1 | 1.3 | 84 | 1.25 | 1 | the fast heavy: second for speed and armour |
