@@ -494,7 +494,7 @@ function makeStage() {
 const REST = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0 };
 const UP = new THREE.Vector3(0, 1, 0);
 // How many painted sets are kept on the graphics card for going back to (see setPaint).
-const KEEP = 3;
+const KEEP = 2;      // (the lead, at the round 5 merge: 3 sets were 144 MB on the card, too much to risk on a phone nobody has measured)
 // How strongly the studio's lights reflect (an odd number on purpose: render() tells by it whether the scenery
 // has put a sky's own strength back while the showroom is open).
 const STUDIO_ENV = 1.0375;
@@ -689,8 +689,11 @@ export class Jet {
     this._storeKit(standInStore);
     // (the shape bots' stores arrive in their own file at the merge; until it is there, or if it fails, the stand-in
     // stays. The path is put together here so that the check of every import does not look for the file yet.)
-    import('./aircraft/' + 'stores.js').then(m => { if (typeof m.buildStore === 'function') this._storeKit(m.buildStore); }).catch(() => {});
-    on('rail', (i, state) => { this.stores.told = true; this._rail(i, state); });
+    import('./aircraft/stores.js').then(m => { if (typeof m.buildStore === 'function') this._storeKit(m.buildStore); }).catch(() => {});
+    // (the fight sends 'rail' (index, the kind fired) as a missile leaves and 'rail:load' (index) when that rail is
+    // loaded again: a rail stays empty until it is told otherwise)
+    on('rail', (i, state) => { this.stores.told = true; this._rail(i, typeof state === 'string' ? 1e9 : state); });
+    on('rail:load', i => this._rail(i, true));
     on('launch', m => { const S = this.stores; if (!S.told && m?.mine && S.rails.length) this._rail(S.next++ % S.rails.length, 2); });
     on('respawn', () => this.stores.gone.fill(0));
     on('begin', () => { this.stores.gone.fill(0); this.begun = performance.now(); this.paintNow(); });      // flying never starts in half-painted sheets

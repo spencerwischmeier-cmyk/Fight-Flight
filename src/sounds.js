@@ -35,6 +35,14 @@ export const SFX = {
   rattle: { gain: 0.45, files: ["rattle-1", "rattle-2"] },
   breakUp: { gain: 0.95, files: ["breakup-1"] },
   motorLight: { gain: 0.7, files: ["motorlight-1"] },
+  engineSmallLoop: { gain: 0.5, files: ["enginesmallloop-1"], loop: true },
+  windLoop: { gain: 0.5, files: ["windloop-1"], loop: true },
+  burnerLoop: { gain: 0.6, files: ["burnerloop-1"], loop: true },
+  engineOutLoop: { gain: 0.6, files: ["engineoutloop-1"], loop: true },
+  engineLoop: { gain: 0.5, files: ["engineloop-1"], loop: true },
+  engineOldLoop: { gain: 0.5, files: ["engineoldloop-1"], loop: true },
+  gate: { gain: 0.45, files: ["gate-1"] },
+  gateFlat: { gain: 0.4, files: ["gateflat-1"] },
 };
 
 // who is speaking, as shown beside the words on screen
@@ -422,6 +430,24 @@ export const VOICE = {
   ] },
   newJet: { who: 'awacs', lines: [
     ["New jet on the line, Ember One.", "newjet-1a"],
+  ] },
+  tryJet: { who: 'awacs', lines: [
+    ["Take her up and see what you think, Ember One.", "tryjet-1a"],
+  ] },
+  campaignMedal: { who: 'awacs', lines: [
+    ["Every mission flown and won. That star is yours, Ember One.", "campaignmedal-1a"],
+  ] },
+  firstFlight: { who: 'awacs', lines: [
+    ["New aircraft, Ember One. Take a minute to learn her.", "firstflight-1a"],
+  ] },
+  pGold: { who: 'awacs', lines: [
+    ["That is a gold time, Ember One. Nothing wasted.", "pgold-1a"],
+  ] },
+  pDone: { who: 'awacs', lines: [
+    ["Course complete, Ember One. Your time is on the board.", "pdone-1a"],
+  ] },
+  pLate: { who: 'awacs', lines: [
+    ["Out of time, Ember One. Come round and fly it again.", "plate-1a"],
   ] },
 };
 
