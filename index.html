@@ -400,6 +400,7 @@ body.sp-on #missile.on[data-sp]{background:rgba(255,180,94,.34);border-color:var
 /* seven missions: in landscape they stand two abreast, each with its line cut to fit, so the list needs no scrolling */
 @media (orientation:landscape) and (max-height:620px){.m-rows{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}.m-row>span:nth-child(2){min-width:0}.m-row .line{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 #mission .dim b{font-weight:600;color:var(--ink)}
+#mission #br-change{padding:0 6px;letter-spacing:.12em}      /* (two words in a third of the row: closer set, so they never touch the rim) */
 /* the closing screen: one line a mission (number, name, best rank, quickest time, best score) */
 .end-table{display:grid;grid-template-columns:auto 1fr auto auto auto;align-items:baseline;align-content:start;gap:4px 12px;font-size:12px;font-variant-numeric:tabular-nums}
 .end-table .no,.end-table b{color:var(--amber)}
