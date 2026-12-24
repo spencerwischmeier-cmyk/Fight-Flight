@@ -373,7 +373,8 @@ function showDebrief() {
   // what the sortie earned: credits from the hangar's record, and any medals it handed out on the way
   const earned = [];
   if (r.pay > 0) earned.push(`${num(r.pay)} credits earned.`);
-  if (medals.length) earned.push(`${medals.length === 1 ? 'Medal' : 'Medals'} earned: ${medals.join(', ')}.`);
+  // (a first sortie can earn a handful at once: three are named, the rest counted)
+  if (medals.length) earned.push(`${medals.length === 1 ? 'Medal' : 'Medals'} earned: ${medals.slice(0, 3).join(', ')}${medals.length > 3 ? ` and ${medals.length - 3} more` : ''}.`);
   ui.dbEarned.textContent = earned.join(' ');
   ui.dbEarned.hidden = !earned.length;
   ui.dbTable.textContent = '';
@@ -434,6 +435,6 @@ export function install() {
   on('respawn', onRespawn);
   on('pause', onPause);
   on('end', onEnd);
-  on('medal', m => { if (m?.name && medals.length < 6 && !medals.includes(m.name)) medals.push(m.name); });
+  on('medal', m => { if (m?.name && medals.length < 20 && !medals.includes(m.name)) medals.push(m.name); });
   on('level:change', l => { if (run && !run.over) run.eased(levelName(l)); });
 }
