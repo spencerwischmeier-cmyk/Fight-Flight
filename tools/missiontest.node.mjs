@@ -475,6 +475,40 @@ function fly(mission, { every = 8, cap = 8, gun = 0, hitEvery = 0, limit = 1200,
   check('page: every button of the campaign screens is tall enough for a thumb by its class', [...zone.matchAll(/<button class="([^"]*)" id="([\w-]+)"/g)].every(x => /\bwide\b/.test(x[1])), [...zone.matchAll(/<button class="([^"]*)" id="([\w-]+)"/g)].filter(x => !/\bwide\b/.test(x[1])).map(x => x[2]).join(' '));
 }
 
+// ---- friends: what they shoot down comes off the jets left and is never the player's
+{
+  const m = { id: 't-friends', name: 'T', lives: 2, par: 100, ranks: { S: 9000, A: 6000, B: 3000 }, lead: 0, phases: [
+    { goal: 'First', objective: { type: 'destroyAll' }, groups: [{ n: 2, kind: 'fighter' }], rest: 0 },
+    { goal: 'Second', objective: { type: 'destroyAll' }, groups: [{ n: 4, kind: 'ace' }], friends: { n: 2, at: 1, most: 2, toast: 'With you', say: 'wJoin', gone: { toast: 'Going home' } } },
+  ] };
+  const facts = { alive: 0, damage: 0, losses: 0, dead: false, bombers: 0, cargo: 0, targets: 0, kinds: {} };
+  const fly = (who, none = false) => {
+    const log = { sent: [], home: 0, notes: [], shown: [], result: null };
+    const run = new MissionRun(m, { spawn: g => { facts.alive += g.n; return g.n; }, friends: f => { log.sent.push([f.n, run.phase, Math.round(run.st.time)]); return none ? 0 : f.n; }, friendsHome: () => log.home++, notice: n => log.notes.push(n.toast), objective: o => log.shown.push(`${o.text} ${o.done}/${o.total}`), end: r => { log.result = r; } });
+    facts.alive = 0;
+    let n = 0;
+    for (let t = 0; t < 200 && !run.over; t += 0.5) {
+      run.update(0.5, facts);
+      if (run.over) break;
+      // one jet goes down every two seconds: `who` says whose kill each is ('me' or 'friend'), or nothing more happens
+      if (facts.alive > 0 && t % 2 === 0) { const by = who(run, n); if (by) { n++; facts.alive--; run.kill(by === 'me' ? 'missile' : 'friend', run.phase ? 'ace' : 'fighter'); } }
+    }
+    return { run, log, r: run.result ?? run.abandon() };
+  };
+  const mine = fly(() => 'me'), shared = fly((run, n) => (run.phase && n < 4 ? 'friend' : 'me')), left = fly(run => (run.phase ? (run.st.mates < 2 ? 'friend' : null) : 'me')), alone = fly(() => 'me', true);
+  const sm = score(m, mine.r), ss = score(m, shared.r);
+  check('friends: they are sent once, in their own phase, at their time, and said to have come', mine.log.sent.length === 1 && mine.log.sent[0].join() === '2,1,1' && mine.log.notes.includes('With you') && mine.r.won && mine.r.friendKills === 0, JSON.stringify(mine.log));
+  check('friends: a fight with none to send says nothing of them, and the mission is flown without', alone.r.won && alone.log.sent.length === 1 && !alone.log.notes.includes('With you'));
+  check('friends: a friend\'s kill is one jet fewer for the phase', shared.r.won && shared.r.friendKills === 2 && shared.r.kills === 4 && shared.log.shown.includes('Second 2/4') && shared.log.shown.includes('Second 4/4'), JSON.stringify(shared.log.shown));
+  check('friends: and never the player\'s: no kill, no points, nothing toward the rank', shared.r.killPoints === 2 * 500 + 2 * 1500 && mine.r.killPoints === 2 * 500 + 4 * 1500 && sm.total - ss.total >= 3000 && rank(m, ss.total, true) !== rank(m, sm.total, true), `${sm.total} (${rank(m, sm.total, true)}) against ${ss.total} (${rank(m, ss.total, true)})`);
+  check('friends: the debrief says what they shot down, worth nothing', ss.rows.some(x => x[0] === 'Shot down by friends' && x[1] === '2' && x[2] === 0) && ss.rows[0][1] === '4' && !sm.rows.some(x => x[0] === 'Shot down by friends'));
+  check('friends: after their share they are sent home, once, with a word', shared.log.home === 1 && shared.log.notes.includes('Going home'), JSON.stringify(shared.log));
+  check('friends: a pilot who leaves the rest to them does not win: they go home and the jets left are still there', left.r.won === false && left.r.why === 'quit' && left.r.friendKills === 2 && left.log.home === 1 && left.r.kills === 2, JSON.stringify(left.r));
+  const real = MISSIONS.filter(x => x.phases.some(p => p.friends));
+  check('friends: the missions that have them: the hold\'s relief flight in its last minute, and wingmen only after the three aces', real.map(x => x.id).join() === 'midnight-hold,long-shadows' && real[0].phases[0].friends.at >= 150 && real[0].phases[0].friends.distance > 1500 && !real[1].phases[0].friends && real[1].phases[1].friends.most === 2 && real[1].phases[1].friends.distance < 1500, real.map(x => x.id).join());
+  check('friends: wingmen are never given enough of a share to clear a phase by themselves', MISSIONS.every(x => x.phases.every(p => !p.friends || p.objective.type === 'survive' || p.objective.type === 'sink' || p.objective.type === 'targets' || (p.friends.most > 0 && p.friends.most + 2 < (p.groups ?? []).reduce((n, g) => n + (g.n ?? 0), 0)))));
+}
+
 // ---- every mission says what kind it is, and the hangar's medals read the same
 {
   const want = { 'last-light': 'dogfight', 'harrow-watch': 'defence', 'wasp-season': 'dogfight', 'salt-road': 'strike', 'midnight-hold': 'hold-out', 'cold-morning': 'strike', 'long-shadows': 'dogfight' };

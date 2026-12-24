@@ -44,6 +44,11 @@
 //                A group of jets may have `tough`: its armour is multiplied by this (a leader).
 //     reinforce  { keep, n, every, first, hold, bearings, kinds }: while fewer than `keep` are in the sky, send n more
 //                (or { run, sides } in place of bearings, to bring each top-up in by the goal)
+//     friends    { n, at, bearing, distance, height, hold, most, toast, say, gone }: friendly aircraft sent in once,
+//                `at` seconds into the phase (the arsenal's: docs/ARSENAL.md, "Friends"). Inside 1,500 m they join
+//                in formation; from further off they are seen flying in. What they shoot down comes off the jets
+//                left and is never the player's kill or points. `most`: after that many kills between them they go
+//                home (`gone` is the notice for it), so the rest are the player's; they also leave when the phase ends.
 //     start, done   { toast, say }: a notice and a radio line as the phase begins and ends
 //     tips       [{ at, toast, say }]: reminders, so many seconds into the phase
 //     rest       seconds of quiet before the next phase; the jet is re-armed and patched up as each phase ends
@@ -233,6 +238,8 @@ export const MISSIONS = [
           { n: 1, at: 120, kind: 'ace', run: 8000, side: 180, height: 3200, hold: 6, hp: 160, toast: 'An ace is coming in', say: 'mAces' },
         ],
         reinforce: { keep: 4, n: 2, every: 9, first: 45, hold: 8, run: 7500, sides: [90, -130, 30, 180, -45], kinds: ['fighter', 'drone', 'drone', 'fighter'] },
+        // the relief flight is seen to arrive: two friendly aircraft fly in from ahead for the last quarter of a minute
+        friends: { n: 2, at: 165, bearing: 12, distance: 5200, hold: 2, toast: 'Relief flight in sight', say: 'm5Sight' },
         start: { toast: 'Hold for three minutes', say: 'mHold' },
         tips: [{ at: 9, say: 'mLand' }, { at: 40, toast: 'Trust the display in the dark', say: 'm5Dark' }, { at: 90, toast: 'Halfway', say: 'mHalf' }, { at: 121, toast: 'One minute to go' }],
         done: { toast: 'Relief flight on station' },
@@ -285,9 +292,9 @@ export const MISSIONS = [
     id: 'long-shadows', name: 'Long Shadows', place: 'Sable Reach', sky: 'dusk', kind: 'dogfight',
     blurb: 'Thorn flight, their best, is coming for Ember One. End it.',
     brief: ['m7Brief1', 'm7Brief2'],
-    expect: 'Three aces, one after another, then their leader with an ace on each wing and two fighters close behind. An ace breaks a lock and comes at you from the side: keep turning, save your flares, and fire the moment the box turns red.',
+    expect: 'Three aces, one after another, then their leader with an ace on each wing and two fighters close behind: two of ours join you for that fight. An ace breaks a lock and comes at you from the side: keep turning, save your flares, and fire the moment the box turns red.',
     suits: { by: 'turn', text: 'Bring the best turning aircraft you have: every one of them is an ace.' },
-    lives: 4, par: 330, ranks: { S: 13400, A: 11400, B: 9200 },
+    lives: 4, par: 330, ranks: { S: 12000, A: 10200, B: 8400 },       // (set for a flight whose two wingmen take their two: those are worth nothing to the player)
     calls: { win: 'm7Win' },
     phases: [
       {
@@ -311,6 +318,10 @@ export const MISSIONS = [
           { n: 1, kind: 'ace', bearing: -135, distance: 7600, hold: 6 },
           { n: 2, at: 30, kind: 'fighter', bearing: 180, distance: 7000, hold: 5, toast: 'Two more, behind you' },       // (and the last of the flight, to keep it a melee)
         ],
+        // two wingmen of the player's own for the melee, in view ahead and to the right as they join. They may take
+        // two of the five between them; then they are out of missiles and the rest are the player's.
+        friends: { n: 2, at: 4, bearing: 28, distance: 320, hold: 3, most: 2, toast: 'Ember Two and Three are with you', say: 'wJoin',
+          gone: { toast: 'Your wingmen are heading home: the rest are yours', say: 'm7Alone' } },
         start: { toast: 'Their leader, with two wingmen', say: 'mLeader' },
         tips: [{ at: 22, toast: 'The leader takes a lot of hits' }],
         done: { toast: 'Thorn flight is finished' },

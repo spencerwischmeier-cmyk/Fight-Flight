@@ -41,6 +41,8 @@ const bombers = [];        // the bombers on their way to it
 const cargo = [];          // and the cargo ships
 const tied = [];           // cargo ships counted through and left afloat at their berths: sinking one now changes nothing
 const targets = [];        // the ground targets this mission has put down that still stand
+const mates = [];          // the friendly aircraft this mission has sent in (the fight's own: see docs/ARSENAL.md, "Friends")
+let from = null;           // 'hangar' when the proving flight (or its card) was asked for from the hangar: its cards lead back there
 // Does the fight bring bombers and ships to a goal by itself (the arsenal sets this from round 4)? Then the two
 // things done here by hand stand aside: turning a bomber toward its goal, and the ring a cargo ship is through at.
 const honours = () => game.combat?.honoursGoal === true;
@@ -124,6 +126,18 @@ const io = {
     for (const e of put) targets.push(e);
     return put.map(e => e.kind);
   },
+  // Friendly aircraft from the fight's own pool: a relief flight coming in, or wingmen. (None, where the fight
+  // has none to send: the mission is flown without them.)
+  friends(g) {
+    const c = game.combat;
+    if (!c?.spawnFriends) return 0;
+    const list = c.spawnFriends(g.n ?? 2, { aircraft: g.aircraft, bearing: g.bearing, distance: g.distance, height: g.height, hold: g.hold }) ?? [];
+    for (const f of list) if (!mates.includes(f)) mates.push(f);
+    return list.length;
+  },
+  // They turn for home, the way one that is hit hard does: the fight drops what each was after at its next look,
+  // flies them off and takes them away.
+  friendsHome() { for (const f of mates) if (f.alive && !f.home) f.home = true; },
   notice(n) {
     if (n.toast) game.toast(n.toast, n.kind);
     if (n.say) say(n.say, n.kind === 'bad' ? 7 : 6);
@@ -246,7 +260,7 @@ function showLeaks() { put('leaks', ui.leaks, `${run.leaks}/${run.lim.leaks}`); 
 // The place this mission is about, and where the player starts from: out to sea, pointing at it. The place is the
 // scenery's base when the mission names the island the base is on, or else the middle of the island named.
 function place(m) {
-  goal = null; bombers.length = 0; cargo.length = 0; targets.length = 0; marks.length = 0;
+  goal = null; bombers.length = 0; cargo.length = 0; targets.length = 0; marks.length = 0; mates.length = 0;
   if (!m.goal) return;
   const b = game.scenery?.base, isle = game.scenery?.islands?.find?.(i => i.name === m.goal.island);
   const based = !!b && Number.isFinite(b.x) && Number.isFinite(b.z) && (b.island ?? 'Harrow') === m.goal.island;
@@ -266,11 +280,13 @@ function place(m) {
 // Fly the proving flight of the aircraft being flown (its own course, or the built one nearest it; or the course
 // named), at once: the hangar's button on an
 // aircraft calls this, and so does "Fly" on the proving card. False if a sortie is under way or none is built.
-function prove(kind) {
+function prove(kind, keep = false) {
   const k = kind ? built(kind) : fliesFor(game.progress?.airframe);
   if (game.started || !k) return false;
   hush();
-  if (game.hangar?.isOpen) game.hangar.close?.();          // (asked for from the hangar: it steps aside)
+  // (asked for from the hangar: it steps aside, and the cards after the flight lead back to it. `keep`: flown
+  // from a card, which already knows where it was opened from)
+  if (game.hangar?.isOpen) { from = 'hangar'; game.hangar.close?.(); } else if (!keep) from = null;
   away = null;
   ui.panel.hidden = true;
   game.scenery?.setSky?.(COURSES[k].sky);
@@ -395,7 +411,7 @@ function showProve(kind, done = null) {
     b.append(el('i', id === mine ? 'mine' : '', !isBuilt(id) ? 'Not built yet' : t != null ? `${medalFor(o, t) ?? 'No medal'} · ${secs(t)}` : id === mine ? 'Its own course' : 'Not flown'));
     ui.pvPicks.append(b);
   }
-  ui.pvBack.textContent = done ? 'Proving flights' : 'Missions';
+  ui.pvBack.textContent = from === 'hangar' && game.hangar?.open ? 'Hangar' : done ? 'Proving flights' : 'Missions';
   ui.pvFly.textContent = done ? 'Fly again' : 'Fly';
   ui.pvFly.dataset.done = done ? '1' : '';
   open('prove', ui.pvFly);
@@ -404,6 +420,7 @@ function showProve(kind, done = null) {
 // The proving card, from anywhere (the mission list's row; the hangar may use it too). False while flying.
 function openProving(kind) {
   if (game.started) return false;
+  from = game.hangar?.isOpen ? 'hangar' : null;
   if (game.hangar?.isOpen) game.hangar.close?.();
   return showProve(kind ?? fliesFor(game.progress?.airframe));
 }
@@ -484,7 +501,7 @@ function onKill(left, how, e) {
   if (e && tied.includes(e)) { tied.splice(tied.indexOf(e), 1); return; }
   const list = SHIP[kind] ? cargo : bombers, i = e ? list.indexOf(e) : -1;
   if (i >= 0) list.splice(i, 1);
-  run.kill(how, kind);
+  run.kill(how, kind);          // (a friend's kill comes as how 'friend': one jet fewer, and nothing for the player)
   if (kind === 'ace') say('eAceDown', 3, 1.2, 6);
   if (SHIP[kind] && run && !run.over && mark()) tell();
 }
@@ -520,7 +537,7 @@ function finish(r, t) {
     result.finale = !was && sumUp(MISSIONS, saved).done;       // this win was the one that finished the campaign
   }
   marks.length = 0;
-  emit('mission:end', { id: m.id, won: t.won, score: s.total, rank: rk, kills: t.kills, sunk: t.sunk, wrecked: t.wrecked, time: Math.round(t.time * 10) / 10, damage: Math.round(t.damage), losses: t.losses, leaks: t.leaks, level: t.level, quit: t.why === 'quit', jet: flown?.id ?? null });
+  emit('mission:end', { id: m.id, won: t.won, score: s.total, rank: rk, kills: t.kills, friendKills: t.friendKills ?? 0, sunk: t.sunk, wrecked: t.wrecked, time: Math.round(t.time * 10) / 10, damage: Math.round(t.damage), losses: t.losses, leaks: t.leaks, level: t.level, quit: t.why === 'quit', jet: flown?.id ?? null });
   result.pay = t.won ? game.progress?.lastPay?.n ?? 0 : 0;       // what the hangar has just paid for it, if the hangar is there
   if (result.finale) { const c = sumUp(MISSIONS, saved); emit('campaign:done', { missions: c.missions, score: c.score, time: c.time, rank: c.rank }); }
   if (t.why === 'quit') return;
@@ -549,7 +566,7 @@ function onEnd() {
   if (!run) return;
   const r = run;
   if (!r.over) finish(r, r.abandon());
-  run = null; bombers.length = 0; cargo.length = 0; tied.length = 0; targets.length = 0; marks.length = 0; goal = null; told = null;
+  run = null; bombers.length = 0; cargo.length = 0; tied.length = 0; targets.length = 0; marks.length = 0; mates.length = 0; goal = null; told = null;
   ui.objective.hidden = true; ui.banner.hidden = true;
   ui.restart.hidden = true;
   if (ui.enemiesRow) ui.enemiesRow.hidden = false;
@@ -620,6 +637,7 @@ function openCampaign() {
 }
 
 function showList() {
+  from = null;
   const flown = game.progress?.airframe, list = listFor(MISSIONS, saved, flown?.id ?? null);
   ui.rows.textContent = '';
   for (const it of list) {
@@ -826,6 +844,7 @@ export function install() {
     get cargo() { return cargo; },         // the cargo ships still under way
     get marks() { return marks; },         // the places worth pointing at now: [{ x, y, z, name }] (the `at` of 'mission:objective')
     get targets() { return targets; },     // the ground targets of this mission still standing
+    get friends() { return mates; },       // the friendly aircraft this mission has sent in
     get campaign() { return sumUp(MISSIONS, saved); },       // { done, cleared, missions, score, time, ranks, rank, rows }
     get speed() { return speed; }, set speed(v) { speed = Math.max(1, +v || 1); },       // test rig: mission time runs faster
     start, open: openCampaign,
@@ -845,8 +864,12 @@ export function install() {
   ui.panel.addEventListener('click', e => { if (e.target.closest('button')) game.sound?.click(); });
   ui.rows.addEventListener('click', e => { const b = e.target.closest('button[data-mission]'); if (b && !b.disabled) showBrief(b.dataset.mission); else if (e.target.closest('button[data-prove]')) showProve(fliesFor(game.progress?.airframe)); });
   ui.pvPicks?.addEventListener('click', e => { const b = e.target.closest('button[data-course]'); if (b && !b.disabled) showProve(b.dataset.course); });
-  ui.pvBack?.addEventListener('click', () => { if (ui.pvFly.dataset.done) showProve(carded); else showList(); });
-  ui.pvFly?.addEventListener('click', () => prove(carded));
+  ui.pvBack?.addEventListener('click', () => {
+    // a flight (or its card) asked for from the hangar leads back to the hangar, on its aircraft
+    if (from === 'hangar' && game.hangar?.open) { from = null; hush(); ui.panel.hidden = true; game.hangar.open({ tab: 'jets' }); }
+    else if (ui.pvFly.dataset.done) showProve(carded); else showList();
+  });
+  ui.pvFly?.addEventListener('click', () => prove(carded, true));
   $('mission-close').addEventListener('click', close);
   $('br-back').addEventListener('click', showList);
   ui.launch.addEventListener('click', () => { if (briefed) start(briefed.id); });

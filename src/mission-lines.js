@@ -71,6 +71,9 @@ export const LINES = {
   m7Half: { who: 'awacs', text: 'Three aces down. You are re-armed. Their leader is next.' },
   m7Win: { who: 'awacs', text: 'Thorn flight is finished. It is over, Ember One. Come home.' },
   e7Leader: { who: 'enemy', text: 'Ember One. I have waited a long time for this.' },
+  // ---- friends that are seen (written in round 6: waiting for a recording)
+  m5Sight: { who: 'awacs', text: 'Relief flight is in sight, Ember One. Hold on a little longer.' },
+  m7Alone: { who: 'awacs', text: 'Your wingmen are out of missiles and heading home. The rest are yours, Ember One.' },
 
   // ---- the end of the campaign: Sundial's closing words (written in round 4: waiting for a recording)
   mEnd1: { who: 'awacs', text: 'Ember One, Sundial. That was the last of them. The sky over the islands is quiet again.' },
@@ -83,7 +86,7 @@ export const LINES = {
 };
 
 // Lines the missions use that already had a recording before this file existed (src/sounds.js has the words).
-export const RECORDED = ['mWin', 'mLose', 'mTime', 'mMinute', 'mLastLife', 'mHalf', 'mFlawless', 'mHeavy', 'mDrones', 'mLeak', 'eAce', 'eAceDown', 'mShips', 'mAces', 'mLand', 'mSiteDown', 'eAceBreak'];
+export const RECORDED = ['mWin', 'mLose', 'mTime', 'mMinute', 'mLastLife', 'mHalf', 'mFlawless', 'mHeavy', 'mDrones', 'mLeak', 'eAce', 'eAceDown', 'mShips', 'mAces', 'mLand', 'mSiteDown', 'eAceBreak', 'wJoin'];
 // Sundial's words on the closing screen, in order.
 export const CLOSING = ['mEnd1', 'mEnd2'];
 

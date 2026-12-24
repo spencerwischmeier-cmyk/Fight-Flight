@@ -135,6 +135,23 @@ await page.evaluate(() => window.__game.end());
 await sleep(500);
 check('leaving a flight early goes to the title with no card', await vis('start') && !(await vis('mission')) && !(await page.evaluate(() => window.__game.started)));
 
+// ---- the slalom at dawn: its wider gates, and the opening words set below the first ring
+await page.evaluate(() => window.__game.missions.prove('slalom'));
+await wait('document.body.classList.contains("flying")', 20000);
+await sleep(1500);
+l = await lap();
+check('the slalom flies at dawn with ten rings', l.id === 'slalom' && l.sky === 'dawn' && JSON.stringify(await rings()) === '{"on":true,"n":10}' && /10 gates · gold/.test(l.banner), JSON.stringify(l));
+// (where the words sit on the screen, and where the middle of the first ring is drawn)
+const where = await page.evaluate(() => { const g = window.__game, b = document.getElementById('mission-banner').getBoundingClientRect(), p = g.missions.course.course.gates[0]; const v = new (g.flight.pos.constructor)(p[0], p[1], p[2]).project(g.camera); return { top: Math.round(b.top), bottom: Math.round(b.bottom), ringX: Math.round((v.x + 1) / 2 * innerWidth), ringY: Math.round((1 - v.y) / 2 * innerHeight), tall: innerHeight }; });
+console.log(`     the opening words and the first ring: ${JSON.stringify(where)}`);
+check('the opening words sit below the first ring, not over it', where.top > where.ringY, JSON.stringify(where));
+await shot('11-slalom-run-in');
+await page.evaluate(() => { const g = window.__game, p = g.missions.course.course.gates[0]; g.flight.pos.set(p[0] - 700, p[1], p[2]); });
+await sleep(700);
+await shot('12-slalom-gate');
+await page.evaluate(() => window.__game.end());
+await sleep(500);
+
 // ---- the card on a phone held upright
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
 await sleep(400);
