@@ -147,7 +147,7 @@ function watch(dt) {
   if (ms > 21.5 && scale > 0.56) { scale = Math.max(0.55, scale * 0.9); perf.good = 0; resizeSoon = true; }
   else if (ms < 17.2 && scale < 1) { if (++perf.good >= 6) { scale = Math.min(1, scale * 1.06); perf.good = 0; resizeSoon = true; } }
   else perf.good = 0;
-  ui.fps.textContent = `${Math.round(perf.fps)} fps · ${world.width}×${world.height}`;
+  put(ui.fps, `${Math.round(perf.fps)} fps · ${world.width}×${world.height}`);
 }
 
 // A readout is only written when it has changed: writing the same words again still costs the browser a layout.
@@ -183,7 +183,7 @@ const cost = { n: 0, sim: 0, draw: 0, hud: 0, all: 0, worst: 0, calls: 0, tris: 
 function tally(t0, t1, t2, t3, t4) {
   const c = cost, info = renderer.info.render;
   c.n++; c.sim += t1 - t0; c.draw += t2 - t1; c.hud += t3 - t2; c.all += t4 - t0; c.worst = Math.max(c.worst, t4 - t0);
-  c.calls = info.calls; c.tris = info.triangles;
+  c.calls = t2 > t1 ? info.calls : 0; c.tris = t2 > t1 ? info.triangles : 0;      // (nothing is drawn while paused)
   if (c.n < 30) return;
   const k = 1 / c.n, f = v => (v * k).toFixed(2);
   c.shown = { fps: Math.round(perf.fps), w: world.width, h: world.height, script: +f(c.all), worst: +c.worst.toFixed(2), fly: +f(c.sim), draw: +f(c.draw), display: +f(c.hud), calls: c.calls, triangles: c.tris, paused };
@@ -196,10 +196,10 @@ function lowOverLand() {
   const ground = game.scenery?.heightAt;
   if (!ground || combat.player.dead) return false;
   const p = flight.pos, f = flight.forward, v = flight.speed, here = ground(p.x, p.z);
-  if (here > 1 && p.y - here < 70 && f.y < 0.08) return true;
+  if (here > 1 && p.y - here < 90 && f.y < 0.08) return true;
   for (let t = 1; t <= 3; t++) {
     const g = ground(p.x + f.x * v * t, p.z + f.z * v * t);
-    if (g > 1 && p.y + f.y * v * t - g < 35) return true;
+    if (g > 1 && p.y + f.y * v * t - g < 50) return true;
   }
   return false;
 }
@@ -222,7 +222,7 @@ function landMaps() {
     const g = c.getContext('2d'), img = g.createImageData(n, n);
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const h = S.heightAt(isl.x + ((i + 0.5) / n * 2 - 1) * isl.radius, isl.z + ((j + 0.5) / n * 2 - 1) * isl.radius), o = (j * n + i) * 4;
-      if (h > 1) { img.data[o] = 168; img.data[o + 1] = 186; img.data[o + 2] = 140; img.data[o + 3] = h > 150 ? 175 : 115; }
+      if (h > 1) { img.data[o] = 168; img.data[o + 1] = 186; img.data[o + 2] = 140; img.data[o + 3] = h > 150 ? 215 : 150; }
     }
     g.putImageData(img, 0, 0);
     return { x: isl.x, z: isl.z, radius: isl.radius, map: c };
@@ -315,7 +315,8 @@ function begin(opts = {}) {
   if (started) return;
   started = true;
   mode = opts.mode ?? 'free';
-  hud.goal = false; hud.terrain = false; ui.help.hidden = true;      // (a mission says what its objective is as it begins)
+  if (mode === 'free') hud.goal = false;      // (a mission says what its objective is, sometimes just before it begins)
+  hud.terrain = false; ui.help.hidden = true;
   combat.reset();
   combat.enabled = mode === 'free' && enemiesOn;
   ui.start.hidden = true;

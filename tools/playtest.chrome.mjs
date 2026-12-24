@@ -118,7 +118,9 @@ for (const [w, h] of [[844, 390], [390, 844]]) {
   await tap('#mission-rows button[data-mission]:not([disabled])'); const c2 = await st();
   await fits(`${at} briefing`, '#mission', 2, true);
   await shot(`brief-${at}`);
-  await tap('#br-launch'); await frames(12); const c3 = await st();
+  await tap('#br-launch'); await frames(12);
+  await page.waitForFunction(() => window.__game.hud.goal, { timeout: 30000 }).catch(() => {});      // (the first objective comes with the first enemies)
+  const c3 = await st();
   check(`${at} Campaign, a briefing, Launch: a mission is being flown and the display knows its objective`, c1.mission && c2.brief && c3.flying && c3.started && c3.mode !== 'free' && !!c3.flown && c3.goal && !c3.mission, JSON.stringify(c3));
   await frames(10);
   await fits(`${at} flying a mission`, '.pads, .tools', 8);
@@ -166,9 +168,39 @@ for (const [w, h] of [[844, 390], [390, 844]]) {
   check(`${at} ...and Main menu ends the free flight`, e1.title && !e1.started && !e1.help && !e1.menu, JSON.stringify(e1));
 }
 
+// ================================================================ the smaller phone on its side: the panels only
+await size(667, 375); await sleep(600); await frames(2);
+await fits('667x375 title', '#start', 4);
+await tap('#help-open');
+for (const tab of ['touch', 'pad', 'keys']) { await tap(`#help [data-help="${tab}"]`); await fits(`667x375 How to fly (${tab})`, '#help', 4); }
+await shot('help-pad-667x375');
+await tap('#help-back');
+await tap('#campaign'); await tap('#mission-rows button[data-mission]:not([disabled])'); await tap('#br-launch'); await frames(6);
+await tap('#btn-menu'); await frames(2);
+await page.evaluate(() => { for (const id of ['fullscreen', 'install2']) document.getElementById(id).hidden = false; });
+await fits('667x375 pause menu with every button showing', '#menu', 23);
+await shot('pause-667x375');
+await tap('#quit'); await frames(4);
+check('667x375: back on the title', (await st()).title && !(await st()).started);
+
 // ================================================================ where a frame's time goes, in a full fight over an island
 await size(844, 390); await sleep(600);
 await tap('#fly'); await frames(4);
+// ---- low over land: the display says TERRAIN and the cockpit voice is asked for; high over the sea, neither
+const terr = await page.evaluate(async () => {
+  const G = window.__game, S = G.scenery, isl = S?.islands?.find(i => (i.peak ?? 0) > 200);
+  if (!isl || !S.heightAt) return null;
+  const wait = n => new Promise(done => { const step = () => (n-- > 0 ? requestAnimationFrame(step) : done()); step(); });
+  G.sound.trace = [];
+  G.flight.pos.set(isl.x - isl.radius * 3, 2500, isl.z); G.flight.heading = -Math.PI / 2; G.flight.pitch = 0; G.flight.bank = 0; G.flight._sync?.();
+  await wait(6);
+  const high = G.hud.terrain, ground = S.heightAt(isl.x, isl.z);
+  G.flight.pos.set(isl.x, ground + 45, isl.z); G.flight._sync?.();
+  await wait(10);
+  return { island: isl.name, ground: Math.round(ground), high, low: G.hud.terrain, said: G.sound.trace.includes('say:bTerrain') };
+});
+check('low over land the display warns of terrain and the cockpit voice is asked for; high over the sea it does not', !!terr && terr.high === false && terr.low === true && terr.said, JSON.stringify(terr));
+await shot('terrain-844x390');
 const perf = await page.evaluate(async () => {
   const G = window.__game, c = G.combat, isl = G.scenery?.islands?.[0];
   if (isl) { G.flight.pos.set(isl.x - isl.radius * 1.1, Math.max(700, (isl.peak ?? 400) + 250), isl.z); G.flight.heading = -Math.PI / 2; G.flight._sync?.(); }
@@ -187,9 +219,10 @@ const set = (i, v) => page.evaluate((i, v) => { window.__pad.buttons[i] = { pres
 const press = async i => { await set(i, true); await frames(2); await set(i, false); await frames(2); };
 const CROSS = 0, CIRCLE = 1, OPTIONS = 9, UP = 12, DOWN = 13, LEFT = 14, RIGHT = 15;
 // walk the ring to a button, the way a player would: towards it, a press at a time
-const seek = async sel => {
+// (across first, for a button in another column of a two-column sheet; otherwise up and down first)
+const seek = async (sel, across = false) => {
   for (let i = 0; i < 18; i++) {
-    const d = await page.evaluate(sel => {
+    const d = await page.evaluate((sel, across) => {
       const t = document.querySelector(sel), f = document.querySelector('.navfocus');
       if (!t || !t.getClientRects().length) return 'missing';
       if (!f) return 'out';
@@ -198,8 +231,9 @@ const seek = async sel => {
       const dx = b.left + b.width / 2 - a.left - a.width / 2, dy = b.top + b.height / 2 - a.top - a.height / 2;
       if (Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 4) return dx > 0 ? 'R' : 'L';
       if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 4) return dy > 0 ? 'D' : 'U';
+      if (across) return dx > 0 ? 'R' : 'L';
       return Math.abs(dy) > 4 ? (dy > 0 ? 'D' : 'U') : dx > 0 ? 'R' : 'L';
-    }, sel);
+    }, sel, across);
     if (d === 'there') return true;
     if (d === 'missing') return false;
     await press(d === 'out' ? DOWN : { R: RIGHT, L: LEFT, D: DOWN, U: UP }[d]);
@@ -232,10 +266,10 @@ await press(RIGHT); const d4 = await st();
 check('pad: Cross on Free flight flies; D-pad right swaps to the special weapon and back, D-pad left changes it', sf && d1.started && d1.mode === 'free' && d2.weapon === 'special' && d4.weapon !== 'special', JSON.stringify({ d2: d2.weapon, carried: [d2.special, d3.special], d4: d4.weapon }));
 await press(OPTIONS);
 const lv = (await st()).level, other = lv === 'easy' ? 'normal' : 'easy';
-const se = await seek(`#row-level [data-level="${other}"]`); await press(CROSS); const d5 = await st();
+const se = await seek(`#row-level [data-level="${other}"]`, true); if (se) await press(CROSS); const d5 = await st();
 await seek(`#row-level [data-level="${lv}"]`); await press(CROSS); const d6 = await st();
 check('pad: the difficulty changes from the pause menu', se && d5.level === other && d6.level === lv && d6.paused && d6.weapon === d4.weapon, `${lv} -> ${d5.level} -> ${d6.level}`);
-const sh = await seek('#help-open2'); await press(CROSS); await frames(2); const d7 = await st();
+const sh = await seek('#help-open2'); if (sh) await press(CROSS); await frames(2); const d7 = await st();
 const tabOk = await seek('#help [data-help="keys"]');
 await press(CIRCLE); await frames(2); const d8 = await st();
 check('pad: How to fly from the pause menu opens on the controller list; Circle closes it, back to the pause menu', sh && d7.help && d7.ring === 'help-back' && tabOk && !d8.help && d8.menu && d8.paused

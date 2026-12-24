@@ -227,10 +227,11 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
   #help .sheet{gap:7px;padding:10px 16px}#help h2{font-size:20px;line-height:1}#help dl{gap:3px 24px;font-size:11.5px;line-height:1.25}}
 /* ?perf=1: where a frame's time goes */
 #perf{position:fixed;left:var(--gl);bottom:calc(var(--gb) + 132px);margin:0;padding:6px 9px;border-radius:8px;background:rgba(10,15,22,.7);border:1px solid var(--line);
-  font:11px/1.35 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);white-space:pre;pointer-events:none;z-index:30}
+  font:11px/1.35 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);white-space:pre;pointer-events:none}
 #status{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;max-width:80vw;text-align:center;font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--ink-dim)}
 #status.bad{letter-spacing:.04em;text-transform:none;font-size:14px;color:var(--ink);background:rgba(14,19,27,.96);padding:14px 18px;border-radius:12px;border:1px solid var(--line)}
 </style>
+<pre id="perf" hidden></pre>
 <section id="menu" hidden>
   <div class="sheet" role="dialog" aria-label="Paused">
     <h2>Paused <small class="padhint"><b>Cross</b> choose · <b>Circle</b> resume · <b>D-pad</b> move</small></h2>
@@ -278,7 +279,7 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
     <dl data-help-list="touch">
       <div><dt>Steer</dt><dd>Left thumb, anywhere on the left. Hold it back to loop right over.</dd></div>
       <div><dt>Speed</dt><dd>Hold Boost to go faster, Brake to slow down.</dd></div>
-      <div><dt>Tight turn</dt><dd>Hold Brake in a hard turn for a high-G turn.</dd></div>
+      <div><dt>High-G</dt><dd>Hold Brake in a hard turn to turn tighter.</dd></div>
       <div><dt>Missile</dt><dd>Keep the target in front. Fire when its box turns red.</dd></div>
       <div><dt>Gun</dt><dd>Fires by itself up close. Put the nose marker on the GUN ring.</dd></div>
       <div><dt>Target</dt><dd>Tap a jet, or press Target for the next one.</dd></div>
@@ -317,7 +318,6 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
     <button class="wide" id="help-back" data-back>Back</button>
   </div>
 </section>
-<pre id="perf" hidden></pre>
 
 <!-- ======================================================================================================== -->
 <!-- The four zones below belong to the four parts of the game in src/. Each part keeps its own styles and    -->

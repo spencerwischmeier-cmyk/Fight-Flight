@@ -2,7 +2,7 @@
 # Run every check on the game and say, one line each, what passed and what failed.
 #   tools/check.sh          everything (npm run check): the plain-Node checks, then the ones that need headless Chrome
 #   tools/check.sh quick    only the plain-Node checks (npm run check:quick): a few seconds
-#   tools/check.sh quick menu pad    the quick checks, then only the named Chrome checks
+#   tools/check.sh quick play pad    the quick checks, then only the named Chrome checks
 # New checks are picked up by their names: tools/<name>test.node.mjs runs in plain Node,
 # tools/<name>test.chrome.mjs needs Chrome. A check has failed if it ends with an error code, prints a line
 # that starts with FAIL, or reports errors from the page. The last line counts the failures, and so does the exit code.

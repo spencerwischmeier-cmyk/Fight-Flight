@@ -12,7 +12,7 @@ const lap = d => d - WORLD * Math.round(d / WORLD);
 export class Hud {
   constructor(canvas) {
     this.c = canvas; this.g = canvas.getContext('2d');
-    this.w = 1; this.h = 1; this.dpr = 1;
+    this.w = 1; this.h = 1; this.dpr = 1; this.inked = true;
     this._v = new THREE.Vector3(); this._f = new THREE.Vector3(); this._r = new THREE.Vector3();
     this._p = { x: 0, y: 0, on: false, front: false, cx: 0, cy: 0 };
     // What main.js tells the display about the rest of the game (all of it may be missing):
@@ -39,7 +39,13 @@ export class Hud {
     return p;
   }
 
-  clear() { this.g.setTransform(1, 0, 0, 1, 0, 0); this.g.clearRect(0, 0, this.c.width, this.c.height); }
+  // Wiping an already empty canvas still makes the browser lay the whole screen out again, so it is only
+  // wiped when something has been drawn on it (on the title screen and with the readouts hidden, nothing has).
+  clear() {
+    if (!this.inked) return;
+    this.inked = false;
+    this.g.setTransform(1, 0, 0, 1, 0, 0); this.g.clearRect(0, 0, this.c.width, this.c.height);
+  }
 
   // Lines and words get a thin dark edge so they stay readable over bright sky and glitter.
   // (A blurred canvas shadow would do the same, but it is slow on phones.)
@@ -59,6 +65,7 @@ export class Hud {
   draw(game, camera, flight, now, seat = false) {
     const g = this.g, W = this.w, H = this.h, P = game.player;
     this.clear();
+    this.inked = true;
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     g.lineWidth = 1.5; g.lineJoin = 'miter'; g.textAlign = 'center'; g.textBaseline = 'middle'; this.edge = true;
     g.font = '600 11px "Saira", system-ui, sans-serif';
@@ -83,7 +90,8 @@ export class Hud {
       if (p.on) {
         const s = isT ? 15 : 10, t = s * 0.45;
         g.strokeStyle = col; g.fillStyle = col; g.beginPath();
-        for (const [sx, sy] of CORNERS) {
+        for (let c = 0; c < 4; c++) {
+          const sx = CORNERS[c][0], sy = CORNERS[c][1];
           g.moveTo(p.x + sx * s, p.y + sy * (s - t)); g.lineTo(p.x + sx * s, p.y + sy * s); g.lineTo(p.x + sx * (s - t), p.y + sy * s);
         }
         this._stroke();
@@ -119,7 +127,8 @@ export class Hud {
       const bx = flight.pos.x + lap(B.x - flight.pos.x), bz = flight.pos.z + lap(B.z - flight.pos.z);
       const p = this._project(this._f.set(bx, B.y, bz), camera), d = Math.hypot(bx - flight.pos.x, bz - flight.pos.z);
       g.strokeStyle = AMBER; g.fillStyle = AMBER;
-      if (p.on) {
+      if (!this.goal && d > 12000) { /* free flight, and a long way off: the radar is enough */ }
+      else if (p.on) {
         g.beginPath(); g.moveTo(p.x, p.y - 20); g.lineTo(p.x - 6, p.y - 9); g.lineTo(p.x + 6, p.y - 9); g.closePath(); this._stroke();
         this._text('BASE ' + (d / NM).toFixed(1), p.x, p.y - 28);
       } else {
@@ -222,7 +231,7 @@ export class Hud {
       if (ring) { g.strokeStyle = col; g.beginPath(); g.arc(bx, by, size + 3, 0, 7); this._stroke(); }
       g.globalAlpha = 1;
     };
-    if (B) blip(B, AMBER, 2.6, true, 'base');
+    if (B) blip(B, AMBER, 2.2, false, 'base');
     for (const e of game.enemies) if (e.alive) blip(e.pos, e === game.target ? (game.locked ? RED : AMBER) : INK, 2.4, e === game.target, e.kind);
     for (const m of game.missiles) if (m.alive && m.target === PLAYER_TARGET && Math.sin(now * 20) > 0) blip(m.pos, RED, 1.6, false);
   }
