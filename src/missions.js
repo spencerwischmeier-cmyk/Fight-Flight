@@ -6,11 +6,12 @@
 import { game, on, emit } from './game.js';
 import { MISSIONS } from './mission-data.js';
 import { LINES } from './mission-lines.js';
-import { MissionRun, LEVELS, limits, placeBy, wrap, score, rank, clock, readSaved, mergeBest, listFor } from './mission-logic.js';
+import { MissionRun, LEVELS, SHIP, limits, leakWords, hasShips, placeBy, wrap, score, rank, clock, readSaved, mergeBest, listFor } from './mission-logic.js';
 
 const $ = id => document.getElementById(id);
 const SAVE = 'missions';                  // our key in game.store
-const WHY = { down: 'Shot down too many times', time: 'Out of time', quit: 'Left the fight', leak: 'Too many bombers got through' };
+const WHY = { down: 'Shot down too many times', time: 'Out of time', quit: 'Left the fight' };
+const why = r => (r.why === 'leak' ? leakWords(byId(r.id)).why : WHY[r.why] ?? '');
 const HARROW = { x: 36200, z: 28400 };    // the middle of the big island, for when the scenery has not said where its base is
 const byId = id => MISSIONS.find(m => m.id === id);
 const num = n => Math.round(n).toLocaleString('en-US');
@@ -22,13 +23,16 @@ let result = null;         // how the last one came out, for the debrief
 let moment = 0;            // seconds left of "Mission accomplished" (or failed) before the debrief comes up
 let quiet = false;         // the sortie is being ended only to start it again: no debrief
 let briefed = null;        // the mission on the briefing screen
-const flown = [];          // the enemy jets this mission has sent in, to know what kind each kill was
-const facts = { alive: 0, damage: 0, losses: 0, dead: false, bombers: 0 };
+const facts = { alive: 0, damage: 0, losses: 0, dead: false, bombers: 0, cargo: 0 };
 const shown = { goal: null, count: null, clock: null, score: null, leaks: null, sec: -1, kills: -1, late: false };      // what the readout says now
-let goal = null;           // what the bombers are making for in this mission: { x, z, reach }, or null
-let flyT = 0;              // seconds this mission has been flown, by the fight's clock
+let goal = null;           // the place this mission is about (what its bombers or ships are making for): { x, z, reach, name, base }, or null
 const bombers = [];        // the bombers on their way to it
+const cargo = [];          // and the cargo ships
 const spot = {};           // (used again for each group placed by the goal)
+// Places worth pointing at, for the display: the `at` of our 'mission:objective' news. The same few objects are
+// used again and kept up to date every frame, so whoever keeps the list has the ships where they are now.
+const marks = [], markPool = Array.from({ length: 8 }, () => ({ x: 0, y: 0, z: 0, name: '' }));
+let told = null, tellT = 0;       // the objective as last sent out, and how long ago
 const medals = [];         // medals earned since this sortie began, for the debrief
 const line = { who: undefined, text: undefined, pri: 6, wait: 0, ttl: 9, every: 3 };       // (one set of options, used again)
 
@@ -56,13 +60,29 @@ const io = {
       placeBy(goal, P.pos.x, P.pos.z, P.fwd.x, P.fwd.z, g.run, g.side ?? 0, spot);
       bearing = spot.bearing; distance = spot.distance;
     }
-    const list = c.spawn(g.n, { bearing, distance, height: g.height, hold: g.hold, kind: g.kind ?? 'fighter' });
+    // a bomber in a mission with something to guard is sent to it: the fight flies it there, and says when it is through
+    const opts = { bearing, distance, height: g.height, hold: g.hold, kind: g.kind ?? 'fighter' };
+    if (goal && run.lim.leaks && g.kind === 'heavy') opts.goal = { x: P.pos.x + wrap(goal.x - P.pos.x), z: P.pos.z + wrap(goal.z - P.pos.z) };
+    const list = c.spawn(g.n, opts);
     for (const e of list) {
       if (g.hp && !knownKind(g.kind)) e.hp = g.hp;         // until the arsenal knows this kind, make it tougher by hand
-      flown.push(e);
-      if (goal && e.kind === 'heavy') { bombers.push(e); e.mDue = flyT + (g.run ?? 27000) / 110; aim(e, true); }
+      if (opts.goal) { bombers.push(e); faceGoal(e, opts.goal); }
     }
     if (g.kind === 'ace' && list.length) say('eAce', 3, 5, 8);        // their best has something to say
+    return list.length;
+  },
+  // A convoy: ships in line, the first named leading, `run` metres from the goal and sailing for it.
+  ships(g) {
+    const c = game.combat, P = c.player;
+    if (!goal || !c.spawnShips) return 0;
+    placeBy(goal, P.pos.x, P.pos.z, P.fwd.x, P.fwd.z, g.run ?? 9000, g.side ?? 0, spot);
+    let dx = goal.x - spot.x, dz = goal.z - spot.z;
+    const d = Math.hypot(dx, dz) || 1, gap = g.gap ?? 430;
+    dx /= d; dz /= d;
+    const x = P.pos.x + wrap(spot.x - P.pos.x), z = P.pos.z + wrap(spot.z - P.pos.z);        // (where that is in the fight's own lap of the world)
+    const heading = Math.atan2(-dx, -dz) * 180 / Math.PI;
+    const list = c.spawnShips(g.ships.map((kind, i) => ({ kind, x: x - dx * i * gap, z: z - dz * i * gap, heading, speed: g.speed })));
+    for (const e of list) if (e.kind === 'cargo') cargo.push(e);
     return list.length;
   },
   notice(n) {
@@ -73,7 +93,8 @@ const io = {
   objective(o) {
     put('goal', ui.goal, o.text);
     put('count', ui.count, o.left != null ? clock(o.left) : o.total ? `${o.done}/${o.total}` : '');
-    emit('mission:objective', { text: o.text, done: o.done, total: o.total });
+    told = { text: o.text, done: o.done, total: o.total, at: marks };       // at: the places worth pointing at (see mark)
+    mark(); tell();
   },
   // as free flight does between waves: missiles and flares topped up, and one hit's worth of damage mended
   resupply() {
@@ -90,53 +111,82 @@ function knownKind(kind) {
   return Array.isArray(k) ? k.some(x => x === kind || x?.id === kind || x?.kind === kind || x?.name === kind) : kind in k;
 }
 
-// Point a bomber at the goal: the fight flies a heavy along the line (cx, cz). One just sent in is turned onto
-// that line at once, so it does not begin by flying at the player. And the fight turns any bomber more than 15 km
-// from the player back toward the player, so out there the bomber is held on its line by hand: it is going to the
-// island wherever the player has got to.
-function aim(e, now) {
-  const dx = wrap(goal.x - e.pos.x), dz = wrap(goal.z - e.pos.z), d = Math.hypot(dx, dz) || 1;
+// A bomber arrives pointing at the player, as every enemy does, and would spend its first quarter of a minute
+// wheeling round toward its goal. Turn it that way once, as it is sent in; from then on the fight flies it.
+// (The one thing left here that sets a bomber's own numbers: it can go when spawn() points a heavy at its goal.)
+function faceGoal(e, to) {
+  const dx = to.x - e.pos.x, dz = to.z - e.pos.z, d = Math.hypot(dx, dz);
+  if (d < 1 || !e.fwd?.set || !e.vel?.copy) return;
   e.cx = dx / d; e.cz = dz / d;
-  if (!e.fwd || !e.vel) return d;
-  const P = game.combat.player.pos, far = (P.x - e.pos.x) ** 2 + (P.z - e.pos.z) ** 2 > 14500 * 14500;
-  if (now || far) { e.fwd.set(e.cx, 0, e.cz); e.vel.copy(e.fwd).multiplyScalar(e.speed ?? 200); }
-  return d;
+  e.fwd.set(e.cx, 0, e.cz); e.vel.copy(e.fwd).multiplyScalar(e.speed ?? 200);
 }
 
-// Keep the bombers on their way, and see which have arrived. One shot down has already been taken off the list
-// (onKill); one that is gone for any other reason near the goal has got through as well.
+// How many bombers are still on their way. The fight flies them to the goal and takes them out itself, shot down
+// or through, with the news 'kill' or 'through' (below); this only drops any that went some other way.
 function fliers() {
-  for (let i = bombers.length - 1; i >= 0; i--) {
-    const e = bombers[i], gone = !e.alive || e.kind !== 'heavy';
-    let d = gone ? wrap(goal.x - e.pos.x) ** 2 + wrap(goal.z - e.pos.z) ** 2 < (goal.reach * 2) ** 2 ? 0 : Infinity : aim(e);
-    if (!gone && flyT > e.mDue) d = 0;                    // (a backstop: no bomber is in the air for ever)
-    if (!gone && d > goal.reach) continue;
-    bombers.splice(i, 1);
-    if (d > goal.reach) continue;
-    if (!gone) leave(e);
-    game.sound?.beep?.(196, 0.35, 0.16, 'sawtooth');
-    run.leak();
-    showLeaks();
-    if (!run || run.over) break;
-  }
+  for (let i = bombers.length - 1; i >= 0; i--) if (!bombers[i].alive || bombers[i].kind !== 'heavy') bombers.splice(i, 1);
   return bombers.length;
 }
-// Take a bomber that has arrived out of the fight: it has done what it came to do.
-function leave(e) {
-  const c = game.combat, i = flown.indexOf(e);
-  if (i >= 0) flown.splice(i, 1);
-  if (c.target === e) { c.target = null; c.lock = 0; c.locked = false; }
-  if (c._clear) c._clear(e); else e.alive = false;
+// A bomber has reached what it was sent to.
+function onThrough(e) {
+  if (!run || run.over) return;
+  const i = bombers.indexOf(e);
+  if (i < 0) return;
+  bombers.splice(i, 1);
+  leaked();
 }
+function leaked() {
+  game.sound?.beep?.(196, 0.35, 0.16, 'sawtooth');
+  run.leak();
+  if (run && !run.over) showLeaks();
+}
+// The cargo ships still under way. One that comes within reach of the goal has made it: it leaves the fight and
+// counts against the player.
+function convoy() {
+  for (let i = cargo.length - 1; i >= 0; i--) {
+    const e = cargo[i];
+    if (e.alive && wrap(goal.x - e.pos.x) ** 2 + wrap(goal.z - e.pos.z) ** 2 > goal.reach * goal.reach) continue;
+    cargo.splice(i, 1);
+    if (!e.alive) continue;                  // (sunk: the 'kill' news has dealt with it)
+    game.combat.remove?.(e);
+    leaked();
+    if (!run || run.over) break;
+    mark(); tell();
+  }
+  return cargo.length;
+}
+// The places worth pointing at just now: the cargo ships under way, and where they are going. (The display marks
+// the island base and every enemy jet by itself.)
+function mark() {
+  let n = 0;
+  for (let i = 0; i < cargo.length && n < markPool.length - 1; i++) {
+    const e = cargo[i], k = markPool[n];
+    if (!e.alive) continue;
+    k.x = e.pos.x; k.y = e.pos.y; k.z = e.pos.z; k.name = 'Cargo ship';
+    marks[n++] = k;
+  }
+  if (goal && !goal.base && (cargo.length || bombers.length)) {
+    const k = markPool[n];
+    k.x = goal.x; k.y = 0; k.z = goal.z; k.name = goal.name;
+    marks[n++] = k;
+  }
+  const changed = marks.length !== n;
+  marks.length = n;
+  return changed;
+}
+// Tell the rest of the game what the objective is and where to look (again every so often while things move).
+function tell() { tellT = 0; if (told) emit('mission:objective', told); }
 function showLeaks() { put('leaks', ui.leaks, `${run.leaks}/${run.lim.leaks}`); ui.leakBox.classList.toggle('late', run.leaks >= run.lim.leaks - 1); }
 
-// Where this mission's bombers are going, and where the player starts from: out to sea, pointing at the island.
+// The place this mission is about, and where the player starts from: out to sea, pointing at it. The place is the
+// scenery's base when the mission names the island the base is on, or else the middle of the island named.
 function place(m) {
-  goal = null; bombers.length = 0;
+  goal = null; bombers.length = 0; cargo.length = 0; marks.length = 0;
   if (!m.goal) return;
   const b = game.scenery?.base, isle = game.scenery?.islands?.find?.(i => i.name === m.goal.island);
-  const at = b && Number.isFinite(b.x) && Number.isFinite(b.z) ? b : isle ?? HARROW;
-  goal = { x: at.x, z: at.z, reach: m.goal.reach ?? 2500 };
+  const based = !!b && Number.isFinite(b.x) && Number.isFinite(b.z) && (b.island ?? 'Harrow') === m.goal.island;
+  const at = based ? b : isle ?? HARROW;
+  goal = { x: at.x, z: at.z, reach: m.goal.reach ?? 2500, name: m.goal.island, base: based };
   const f = game.flight, out = m.start?.out;
   if (!out || !f) return;
   const ux = -0.727, uz = 0.686;                           // (the side of Harrow the title screen's flight is on)
@@ -150,12 +200,13 @@ function place(m) {
 function onBegin(opts) {
   if (opts?.mode !== 'mission') return;
   const m = byId(opts.mission) ?? MISSIONS[0];
-  flown.length = 0; medals.length = 0; result = null; moment = 0; flyT = 0;
+  medals.length = 0; result = null; moment = 0; told = null; tellT = 0;
   place(m);
   run = new MissionRun(m, io, levelNow());
   shown.goal = shown.count = shown.clock = shown.score = shown.leaks = null; shown.sec = shown.kills = -1;
   put('goal', ui.goal, 'Stand by'); put('count', ui.count, '');
   ui.leakBox.hidden = !run.lim.leaks; ui.leakBox.classList.remove('late');
+  if (ui.leakLabel) ui.leakLabel.textContent = leakWords(m).row;
   if (run.lim.leaks) showLeaks();
   ui.clockLabel.textContent = run.lim.time ? 'Time left' : 'Time';
   ui.objective.classList.remove('late'); shown.late = false;
@@ -172,14 +223,18 @@ function onTick(dt) {
     if ((moment -= dt) <= 0) game.end();
     return;
   }
-  flyT += dt;
+  tellT += dt;
   dt *= speed;
   const c = game.combat, P = c.player;
   facts.alive = c.alive; facts.damage = P.damage; facts.losses = P.losses; facts.dead = P.dead;
-  facts.bombers = goal ? fliers() : 0;
+  facts.bombers = bombers.length ? fliers() : 0;
+  facts.cargo = cargo.length ? convoy() : 0;
   if (!run || run.over) return;
   run.update(dt, facts);
-  if (run) readout();
+  if (!run) return;
+  // the ships move: keep their marks where they are, and say so again now and then for anyone who took a copy
+  if ((cargo.length || marks.length) && (mark() || tellT > 2)) tell();
+  readout();
 }
 
 // The clock and the score, written when the second changes.
@@ -193,18 +248,15 @@ function readout() {
   if (late !== shown.late) { shown.late = late; ui.objective.classList.toggle('late', late); }
 }
 
-function onKill(left, how) {
+// The fight says what was shot down or sunk (the third detail of its 'kill' news is the enemy itself).
+function onKill(left, how, e) {
   if (!run) return;
-  let kind = game.combat.lastKill?.kind ?? 'fighter';        // (the arsenal notes what was just shot down, when it is there)
-  for (let i = 0; i < flown.length; i++) {
-    if (flown[i].alive) continue;
-    const e = flown[i], b = bombers.indexOf(e);
-    kind = e.kind ?? kind; flown.splice(i, 1);
-    if (b >= 0) bombers.splice(b, 1);
-    break;
-  }
+  const kind = e?.kind ?? game.combat.lastKill?.kind ?? 'fighter';
+  const list = SHIP[kind] ? cargo : bombers, i = e ? list.indexOf(e) : -1;
+  if (i >= 0) list.splice(i, 1);
   run.kill(how, kind);
   if (kind === 'ace') say('eAceDown', 3, 1.2, 6);
+  if (SHIP[kind] && run && !run.over && mark()) tell();
 }
 
 // The pause menu goes over everything: our readout and the end-of-mission words step aside while it is up.
@@ -232,11 +284,12 @@ function finish(r, t) {
     result.fresh = saved.fresh;
     game.store.set(SAVE, JSON.stringify(saved));
   }
-  emit('mission:end', { id: m.id, won: t.won, score: s.total, rank: rk, kills: t.kills, time: Math.round(t.time * 10) / 10, damage: Math.round(t.damage), losses: t.losses, leaks: t.leaks, level: t.level, quit: t.why === 'quit' });
+  marks.length = 0;
+  emit('mission:end', { id: m.id, won: t.won, score: s.total, rank: rk, kills: t.kills, sunk: t.sunk, time: Math.round(t.time * 10) / 10, damage: Math.round(t.damage), losses: t.losses, leaks: t.leaks, level: t.level, quit: t.why === 'quit' });
   result.pay = t.won ? game.progress?.lastPay?.n ?? 0 : 0;       // what the hangar has just paid for it, if the hangar is there
   if (t.why === 'quit') return;
   ui.banner.firstChild.textContent = t.won ? 'Mission accomplished' : 'Mission failed';
-  ui.banner.lastChild.textContent = t.won ? `${m.name} · ${num(s.total)} points` : WHY[t.why] ?? '';
+  ui.banner.lastChild.textContent = t.won ? `${m.name} · ${num(s.total)} points` : why(result);
   ui.banner.classList.toggle('lost', !t.won);
   ui.banner.hidden = false;
   moment = t.won ? 4.6 : 3.8;             // long enough for Sundial to say so
@@ -252,7 +305,7 @@ function onEnd() {
   if (!run) return;
   const r = run;
   if (!r.over) finish(r, r.abandon());
-  run = null; flown.length = 0; bombers.length = 0; goal = null;
+  run = null; bombers.length = 0; cargo.length = 0; marks.length = 0; goal = null; told = null;
   ui.objective.hidden = true; ui.banner.hidden = true;
   ui.restart.hidden = true;
   if (ui.enemiesRow) ui.enemiesRow.hidden = false;
@@ -319,11 +372,12 @@ function showList() {
   for (const it of list) {
     const b = el('button', 'm-row');
     b.dataset.mission = it.id; b.disabled = !it.unlocked;
-    b.setAttribute('aria-label', `Mission ${it.number}, ${it.name}, ${!it.unlocked ? 'locked' : it.rank ? 'best rank ' + it.rank : 'not flown yet'}`);
+    b.setAttribute('aria-label', `Mission ${it.number}, ${it.name}, ${!it.unlocked ? 'locked' : it.rank ? `best rank ${it.rank}${it.time ? ', best time ' + clock(it.time) : ''}` : 'not flown yet'}`);
     const words = el('span');
     words.append(el('span', 'name', it.name), el('span', 'line', it.unlocked ? it.blurb : `Clear mission ${it.number - 1} to open this one.`));
     const best = el('span', 'best');
-    if (it.rank) best.append(el('b', '', it.rank), 'Best'); else best.textContent = it.unlocked ? 'New' : 'Locked';
+    // a mission that has been cleared shows its best rank, with the quickest win under it
+    if (it.rank) best.append(el('b', '', it.rank), it.time ? clock(it.time) : 'Best'); else best.textContent = it.unlocked ? 'New' : 'Locked';
     b.append(el('span', 'no', String(it.number)), words, best);
     ui.rows.append(b);
   }
@@ -346,7 +400,16 @@ function showBrief(id) {
   // the limits are the difficulty level's: more room on Easy, less on Hard
   const lim = limits(m, levelNow());
   const times = lim.lives === 1 ? 'once' : lim.lives === 2 ? 'twice' : `${lim.lives} times`;
-  ui.brLimits.textContent = `${LEVELS[lim.level].name}. ${lim.time ? `Time limit ${clock(lim.time)}. ` : ''}${lim.leaks ? `Lost if ${lim.leaks} bombers get through. ` : ''}You can be shot down ${times}; once more and the mission is lost.`;
+  const few = leakWords(m);
+  ui.brLimits.textContent = `${LEVELS[lim.level].name}. ${lim.time ? `Time limit ${clock(lim.time)}. ` : ''}${lim.leaks ? `Lost if ${lim.leaks === 1 ? few.one.toLowerCase() + ' gets' : lim.leaks + ' ' + few.many + ' get'} through. ` : ''}You can be shot down ${times}; once more and the mission is lost.`;
+  // ships want rockets: say whether the player has them (they are bought in the hangar), and what to do without
+  if (ui.brTip) {
+    const rockets = game.progress?.owns?.('weapon', 'cinder') !== false;
+    ui.brTip.hidden = !hasShips(m);
+    ui.brTip.textContent = !hasShips(m) ? '' : rockets
+      ? 'Ships: carry Cinder rockets (Swap changes the special weapon, Switch arms it). No lock: point the nose and fire from close in.'
+      : 'Ships: Cinder rockets are sold in the hangar, under Loadout. Without them missiles still work: four sink a cargo ship, six a warship.';
+  }
   open('brief', ui.launch);
   // Sundial reads the briefing out, once its lines have been recorded (until then the words above are all there is)
   hush();
@@ -360,7 +423,7 @@ function showDebrief() {
   ui.dbTitle.classList.toggle('lost', !r.won);
   ui.dbRank.classList.toggle('lost', !r.won);
   ui.dbLetter.textContent = r.won ? r.rank : 'Lost';
-  ui.dbRankLabel.textContent = r.won ? 'Rank' : WHY[r.why] ?? '';
+  ui.dbRankLabel.textContent = r.won ? 'Rank' : why(r);
   ui.dbTotal.textContent = `${num(r.score)} points`;
   const old = r.before;
   ui.dbBest.textContent = r.won
@@ -369,7 +432,8 @@ function showDebrief() {
   ui.dbNote.textContent = r.won
     ? (r.fresh?.cleared && next ? `${next.name} is now open.` : r.rank === 'S' ? 'Nothing left to prove here.' : `An S takes ${num(m.ranks.S)} points.`)
     : r.why === 'time' ? 'Boost between groups, and fire as soon as the box turns red.'
-      : r.why === 'leak' ? 'Go for the bombers before their escorts. Rockets and the gun bring them down fastest.' : 'Flare when a missile is close, or turn hard across it.';
+      : r.why === 'leak' ? (hasShips(m) ? 'Cargo ships first: a full burst of rockets from close in, or four missiles each.' : 'Go for the bombers before their escorts. Rockets and the gun bring them down fastest.')
+        : 'Flare when a missile is close, or turn hard across it.';
   // what the sortie earned: credits from the hangar's record, and any medals it handed out on the way
   const earned = [];
   if (r.pay > 0) earned.push(`${num(r.pay)} credits earned.`);
@@ -382,6 +446,8 @@ function showDebrief() {
     ui.dbTable.append(el('span', '', what), el('span', '', count), el('span', points < 0 ? 'neg' : '', points ? (points > 0 ? '+' : '−') + num(Math.abs(points)) : '0'));
   }
   ui.dbTable.append(el('span', 'sum', 'Score'), el('span', 'sum', ''), el('span', 'sum', num(r.score)));
+  // credits in hand: the hangar is one press away
+  if (ui.toHangar) ui.toHangar.hidden = !(r.pay > 0 && game.hangar?.open);
   ui.next.hidden = !(next && next.unlocked);
   ui.next.dataset.mission = next?.id ?? '';
   const main = r.won && !ui.next.hidden ? ui.next : ui.again;            // lost: the natural next step is to fly it again
@@ -400,7 +466,7 @@ export function install() {
     brSub: $('br-sub'), brName: $('br-name'), brWords: $('br-words'), brPlan: $('br-plan'), brExpect: $('br-expect'), brLimits: $('br-limits'), launch: $('br-launch'),
     dbSub: $('db-sub'), dbTitle: $('db-title'), dbRank: $('db-rank'), dbLetter: $('db-letter'), dbRankLabel: $('db-rank-label'), dbTotal: $('db-total'), dbBest: $('db-best'),
     dbNote: $('db-note'), dbEarned: $('db-earned'), dbTable: $('db-table'), next: $('db-next'), again: $('db-again'),
-    leakBox: $('ob-leak-box'), leaks: $('ob-leaks'),
+    leakBox: $('ob-leak-box'), leaks: $('ob-leaks'), leakLabel: $('ob-leak-label'), brTip: $('br-tip'), toHangar: $('db-hangar'),
     restart: $('restart'), enemiesRow: document.querySelector('#menu [data-enemies]')?.closest('.row') ?? null,
   };
 
@@ -410,6 +476,8 @@ export function install() {
     get run() { return run; },             // the flight in progress (score so far, phase): for tests and other parts
     get goal() { return goal; },           // what this mission's bombers are making for ({ x, z, reach }), or null
     get bombers() { return bombers; },     // and the bombers still on their way to it
+    get cargo() { return cargo; },         // the cargo ships still under way
+    get marks() { return marks; },         // the places worth pointing at now: [{ x, y, z, name }] (the `at` of 'mission:objective')
     get speed() { return speed; }, set speed(v) { speed = Math.max(1, +v || 1); },       // test rig: mission time runs faster
     start, open: openCampaign,
   };
@@ -428,10 +496,13 @@ export function install() {
   ui.again.addEventListener('click', () => { if (result) start(result.id); });
   ui.next.addEventListener('click', () => { if (ui.next.dataset.mission) showBrief(ui.next.dataset.mission); });
   ui.restart.addEventListener('click', restart);
+  // from the debrief straight to the hangar, to spend what the sortie earned (the hangar closes back to the title)
+  ui.toHangar?.addEventListener('click', () => { hush(); ui.panel.hidden = true; game.hangar?.open?.(); });
 
   on('begin', onBegin);
   on('tick', onTick);
   on('kill', onKill);
+  on('through', onThrough);
   on('respawn', onRespawn);
   on('pause', onPause);
   on('end', onEnd);

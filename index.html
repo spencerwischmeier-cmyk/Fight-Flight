@@ -364,7 +364,8 @@ body.sp-on #missile.on[data-sp]{background:rgba(255,180,94,.34);border-color:var
 #objective .meta{margin-top:3px;white-space:nowrap}
 #objective .meta b{font-weight:600;color:var(--ink)}
 #objective.late #ob-clock,#ob-leak-box.late b{color:var(--red)}
-#mission .dim.earned{color:var(--amber)}
+#mission .dim.earned,#mission .dim.tip{color:var(--amber)}
+#mission .padhint{text-align:center}
 .clean #objective{display:none}
 @media (orientation:portrait){#objective{left:var(--gl);right:auto;top:calc(var(--gt) + 152px);max-width:62vw;text-align:left}}
 #mission-banner{position:fixed;left:0;right:0;top:36%;padding:0 var(--gr) 0 var(--gl);text-align:center;pointer-events:none;text-shadow:0 2px 14px rgba(0,0,0,.75);animation:m-banner .5s ease-out}
@@ -402,12 +403,12 @@ body.sp-on #missile.on[data-sp]{background:rgba(255,180,94,.34);border-color:var
 .db-table span:nth-child(3n){text-align:right}
 .db-table .neg{color:var(--red)}
 .db-table .sum{margin-top:3px;padding-top:5px;border-top:1px solid var(--line);font-weight:600}
-@media (max-height:420px){.m-row{min-height:46px;padding:4px 16px}.db-rank b{font-size:64px}.db-rank.lost b{font-size:34px}#mission .words{font-size:12px;line-height:1.36}}
+@media (max-height:420px){.m-rows{gap:5px}.m-row{min-height:44px;padding:2px 16px}.m-row .no{font-size:26px}.m-row .best b{font-size:24px}.db-rank b{font-size:64px}.db-rank.lost b{font-size:34px}#mission .words{font-size:12px;line-height:1.36}}
 </style>
 <div id="objective" hidden>
   <p class="goal"><span id="ob-goal"></span><b id="ob-count"></b></p>
   <p class="meta"><span id="ob-clock-label">Time</span> <b id="ob-clock">0:00</b> · Score <b id="ob-score">0</b></p>
-  <p class="meta" id="ob-leak-box" hidden>Bombers through <b id="ob-leaks">0/0</b></p>
+  <p class="meta" id="ob-leak-box" hidden><span id="ob-leak-label">Bombers through</span> <b id="ob-leaks">0/0</b></p>
 </div>
 <div id="mission-banner" role="status" hidden><b></b><span></span></div>
 <section id="mission" hidden>
@@ -415,6 +416,7 @@ body.sp-on #missile.on[data-sp]{background:rgba(255,180,94,.34);border-color:var
     <h2>Campaign</h2>
     <div class="m-rows full" id="mission-rows"></div>
     <div class="btns"><button class="wide" id="mission-close" data-back>Main menu</button></div>
+    <p class="padhint full"><b>D-pad</b> pick a mission · <b>Cross</b> briefing · <b>Circle</b> main menu</p>
   </div>
   <div class="sheet" id="mission-brief" role="dialog" aria-label="Briefing" hidden>
     <p class="sub full" id="br-sub"></p>
@@ -425,8 +427,10 @@ body.sp-on #missile.on[data-sp]{background:rgba(255,180,94,.34);border-color:var
       <ol id="br-plan"></ol>
       <p class="dim" id="br-expect"></p>
       <p class="dim" id="br-limits"></p>
+      <p class="dim tip" id="br-tip" hidden></p>
     </div>
     <div class="btns"><button class="wide" id="br-back" data-back>Back</button><button class="wide main" id="br-launch">Launch</button></div>
+    <p class="padhint full"><b>Cross</b> launch · <b>Circle</b> back to the list</p>
   </div>
   <div class="sheet" id="mission-debrief" role="dialog" aria-label="Debrief" hidden>
     <p class="sub full" id="db-sub"></p>
@@ -437,7 +441,8 @@ body.sp-on #missile.on[data-sp]{background:rgba(255,180,94,.34);border-color:var
       <p class="dim earned" id="db-earned" hidden></p>
     </div>
     <div class="db-table" id="db-table"></div>
-    <div class="btns"><button class="wide" id="db-menu" data-back>Main menu</button><button class="wide" id="db-again">Fly again</button><button class="wide main" id="db-next">Next mission</button></div>
+    <div class="btns"><button class="wide" id="db-menu" data-back>Main menu</button><button class="wide" id="db-hangar" hidden>Hangar</button><button class="wide" id="db-again">Fly again</button><button class="wide main" id="db-next">Next mission</button></div>
+    <p class="padhint full"><b>D-pad</b> move · <b>Cross</b> choose · <b>Circle</b> main menu</p>
   </div>
 </section>
 <!-- ==== end of zone: missions ==== -->

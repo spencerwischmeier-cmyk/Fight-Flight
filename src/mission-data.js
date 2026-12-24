@@ -10,21 +10,27 @@
 //   time      seconds allowed; running out is a failure (leave out for no limit)
 //   par       seconds; finishing sooner earns a time bonus (leave out for none)
 //   ranks     the score needed for S, A and B; any other win is a C
-//   goal      for a mission with something to guard: { island, reach }: bombers make for that island's base, and one
-//             that comes within `reach` metres of it has got through
-//   leaks     how many bombers getting through loses the mission
+//   goal      for a mission with a place that matters: { island, reach }. Bombers make for that island's base (the
+//             middle of an island with no base) and are through when they get there; a cargo ship that comes within
+//             `reach` metres of it has got through. It is marked on the display either way.
+//   leaks     how many bombers (or cargo ships) getting through loses the mission
+//   through   the words for them when they are not bombers: { one, many, row, why }
 //   start     { out }: the player starts this many metres from the goal, pointing at it
 //   calls     radio lines for things that can happen at any time: { leak, lastLeak, win }
 //   phases    flown in order. Each has:
 //     goal       the objective as the readout shows it while flying (keep it short)
 //     plan       the same thing as the briefing lists it
 //     objective  { type: 'destroyAll' } | { type: 'destroy', count } | { type: 'survive', seconds } |
-//                { type: 'protect' } (deal with every bomber this phase sends: shot down, or through)
+//                { type: 'protect' } (deal with every bomber this phase sends: shot down, or through) |
+//                { type: 'sink' } (deal with every cargo ship this phase sends: sunk, or through)
 //     groups     enemies to send in: { n, at (seconds into the phase), bearing (degrees right of the player's
 //                nose), distance, height (metres), hold (seconds before they may fire), kind, hp, toast, say }.
 //                In a mission with a goal a group can be placed by the goal instead: { run, side }: `run` metres
 //                from the goal, `side` degrees round it from the line that runs from the goal out through the player.
+//                A group of ships is { ships: ['escort', 'cargo', ...], run, side, speed }: they sail in line for the
+//                goal, the first named leading. The fight holds six ships at most, sinking ones included.
 //     reinforce  { keep, n, every, first, hold, bearings, kinds }: while fewer than `keep` are in the sky, send n more
+//                (or { run, sides } in place of bearings, to bring each top-up in by the goal)
 //     start, done   { toast, say }: a notice and a radio line as the phase begins and ends
 //     tips       [{ at, toast, say }]: reminders, so many seconds into the phase
 //     rest       seconds of quiet before the next phase; the jet is re-armed and patched up as each phase ends
@@ -81,7 +87,7 @@ export const MISSIONS = [
     goal: { island: 'Harrow', reach: 2600 },
     start: { out: 30000 },
     leaks: 4,
-    calls: { leak: 'mLeak', lastLeak: 'm2Last', win: 'mRelief' },
+    calls: { leak: 'mLeak', lastLeak: 'm2Last' },
     phases: [
       {
         goal: 'Stop the bombers', plan: 'First wave: two bombers and two fighters',
@@ -146,6 +152,69 @@ export const MISSIONS = [
         reinforce: { keep: 6, n: 3, every: 4, hold: 8, bearings: [90, -90, 180, 20], kind: 'drone' },
         start: { toast: 'Twelve to go', say: 'mSweep' },
         done: { toast: 'Twenty-four down' },
+      },
+    ],
+  },
+
+  // Ships: slow targets that shoot back hard, a place they must not reach, and a weapon made for them.
+  {
+    id: 'salt-road', name: 'Salt Road', place: 'Kiln Head', sky: 'noon',
+    blurb: 'Two supply convoys are running for Kiln Head. Sink the cargo ships.',
+    brief: ['m4Brief1', 'm4Brief2', 'm4Brief3'],
+    expect: 'Four cargo ships in two convoys, each led by a warship with flak, guns and missiles. Fighters fly cover. The warships are worth a lot, but only the cargo ships have to go down.',
+    lives: 4, par: 300, ranks: { S: 10500, A: 8800, B: 7200 },
+    goal: { island: 'Kiln Head', reach: 3200 },
+    start: { out: 15000 },
+    leaks: 2,
+    through: { one: 'A cargo ship', many: 'cargo ships', row: 'Ships through', why: 'Too many ships got through' },
+    calls: { leak: 'm4Leak', lastLeak: 'm4Last', win: 'm4Win' },
+    phases: [
+      {
+        goal: 'Sink the cargo ships', plan: 'First convoy: two cargo ships, a warship and two fighters',
+        objective: { type: 'sink' },
+        groups: [{ ships: ['escort', 'cargo', 'cargo'], run: 8400, side: 24, speed: 16 }, { n: 2, kind: 'fighter', run: 8000, side: 20, height: 2600, hold: 14 }],
+        start: { toast: 'Convoy ahead, bound for Kiln Head', say: 'mShips' },
+        tips: [{ at: 8, toast: 'Rockets sink ships fastest', say: 'm4Rockets' }, { at: 24, toast: 'Flak ahead? Keep turning' }, { at: 50, toast: 'Tap a ship to pick it' }],
+        done: { toast: 'First convoy dealt with', say: 'mRearm' }, rest: 9,
+      },
+      {
+        goal: 'Sink the second convoy', plan: 'Second convoy: two more cargo ships, a warship, two fighters and an ace',
+        objective: { type: 'sink' },
+        groups: [
+          { ships: ['escort', 'cargo', 'cargo'], run: 8400, side: -40, speed: 16 },
+          { n: 2, kind: 'fighter', run: 8000, side: -36, height: 2600, hold: 10 },
+          { n: 1, at: 35, kind: 'ace', run: 8000, side: -46, height: 3000, hold: 8, hp: 160 },
+        ],
+        start: { toast: 'Second convoy sighted', say: 'm4Second' },
+        tips: [{ at: 8, toast: 'Use Target to find the ships' }],
+        done: { toast: 'Convoys dealt with' },
+      },
+    ],
+  },
+
+  // The hold-out: nothing to chase and nowhere to go. Three minutes over the base in the dark, and they keep coming.
+  {
+    id: 'midnight-hold', name: 'Midnight Hold', place: 'Harrow', sky: 'night',
+    blurb: 'Hold the night sky over the base until the relief flight arrives.',
+    brief: ['m5Brief1', 'm5Brief2'],
+    expect: 'Three minutes. Fighters and drones come from every side and keep coming, and an ace joins for the last minute. Staying in the air matters more than the kills.',
+    lives: 4, ranks: { S: 10000, A: 8000, B: 6000 },
+    goal: { island: 'Harrow', reach: 2600 },
+    start: { out: 7000 },
+    calls: { win: 'mRelief' },
+    phases: [
+      {
+        goal: 'Hold the sky', plan: 'Hold the sky over the base for three minutes',
+        objective: { type: 'survive', seconds: 180 },
+        groups: [
+          { n: 2, kind: 'fighter', run: 7500, side: 160, height: 2800, hold: 10 },
+          { n: 3, at: 22, kind: 'drone', run: 7000, side: -70, height: 2400, hold: 8, toast: 'Drones from the sea', say: 'm5Waves' },
+          { n: 1, at: 120, kind: 'ace', run: 8000, side: 180, height: 3200, hold: 6, hp: 160, toast: 'An ace is coming in', say: 'mAces' },
+        ],
+        reinforce: { keep: 4, n: 2, every: 9, first: 45, hold: 8, run: 7500, sides: [90, -130, 30, 180, -45], kinds: ['fighter', 'drone', 'drone', 'fighter'] },
+        start: { toast: 'Hold for three minutes', say: 'mHold' },
+        tips: [{ at: 9, say: 'mLand' }, { at: 40, toast: 'Trust the display in the dark', say: 'm5Dark' }, { at: 90, toast: 'Halfway', say: 'mHalf' }, { at: 121, toast: 'One minute to go' }],
+        done: { toast: 'Relief flight on station' },
       },
     ],
   },

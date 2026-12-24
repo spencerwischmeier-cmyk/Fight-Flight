@@ -3,8 +3,14 @@
 // asks for; src/mission-data.js holds the missions themselves and says what a mission is made of.
 
 // points for shooting down each kind of enemy, and for everything else that moves the score
-export const POINTS = { fighter: 500, drone: 300, heavy: 900, ace: 1500 };
+export const POINTS = { fighter: 500, drone: 300, heavy: 900, ace: 1500, cargo: 700, escort: 1500 };
+export const SHIP = { cargo: true, escort: true };       // the kinds that are sunk, not shot down
 export const SCORE = { gun: 250, clear: 2000, second: 10, damage: 4, loss: 1000, leak: 750 };
+// The words for whatever must not get through in a mission: bombers unless the mission says otherwise (`through`).
+const BOMBERS = { one: 'A bomber', many: 'bombers', row: 'Bombers through', why: 'Too many bombers got through' };
+export const leakWords = mission => mission?.through ?? BOMBERS;
+// Does this mission send ships in?
+export const hasShips = mission => !!mission?.phases?.some(p => p.groups?.some(g => g.ships));
 export const RANKS = ['S', 'A', 'B', 'C'];
 
 // What the difficulty level (the arsenal's Easy, Normal, Hard) does to a mission, on top of what it does to the
@@ -72,10 +78,15 @@ export const OBJECTIVES = {
   // (facts.bombers is how many are still on their way; it was counted before this frame's arrivals, so a frame
   // that sent some in is never the one that finishes)
   protect: (o, st, f) => answer(Math.min(st.stopped, st.heavies), st.heavies, !st.fresh && st.pending.length === 0 && (f?.bombers ?? 0) === 0),
+  // every cargo ship this phase sends has been dealt with: sunk, or through to where it was going (facts.cargo is
+  // how many are still under way; the escorts are the player's to sink or to leave, and jets still to come do not
+  // hold the end up: a pilot quick enough never meets them)
+  sink: (o, st, f) => answer(Math.min(st.sunk, st.cargo), st.cargo, !st.fresh && !st.pending.some(g => g.ships) && (f?.cargo ?? 0) === 0),
 };
 
 // One flight of one mission. `io` is how it acts on the game; every part of it is optional:
 //   spawn(group)      send in a group of enemies; returns how many actually went in (the sky can be full)
+//   ships(group)      put a group's ships on the sea ({ ships: [kinds], run, side, speed })
 //   notice(n)         n is { toast, say, kind }: a short notice on screen and/or a radio line
 //   objective(o)      the objective to show has changed: { text, done, total, left }
 //   resupply()        a phase is done: re-arm the jet and patch it up
@@ -90,6 +101,7 @@ export class MissionRun {
     this.st = null;                 // that phase's own counts; null between phases
     this.gap = mission.lead ?? 2;   // seconds of quiet before the next phase begins
     this.kills = 0; this.gunKills = 0; this.killPoints = 0;
+    this.sunk = 0; this.shipPoints = 0;     // ships are counted apart from jets
     this.damage = 0; this.losses = 0;
     this.over = false; this.result = null;
     this.shown = { text: '', done: 0, total: 0, left: undefined };      // the objective as last shown
@@ -100,23 +112,30 @@ export class MissionRun {
   get points() { return score(this.mission, this._tally(false)).total; }
 
   // An enemy was shot down: how ('gun' or 'missile') and what kind it was.
+  // A ship that was sunk comes here too, as kind 'cargo' or 'escort'.
   kill(how = 'missile', kind = 'fighter') {
     if (this.over) return;
+    if (SHIP[kind]) {
+      this.sunk++; this.shipPoints += POINTS[kind];
+      if (this.st && kind === 'cargo') this.st.sunk++;
+      return;
+    }
     this.kills++;
     if (how === 'gun') this.gunKills++;
     this.killPoints += POINTS[kind] ?? POINTS.fighter;
     if (this.st) { this.st.kills++; if (kind === 'heavy') this.st.stopped++; }
   }
 
-  // A bomber reached what the player is guarding. Too many and the mission is lost.
+  // A bomber reached what the player is guarding (or a cargo ship got where it was going). Too many and the
+  // mission is lost.
   leak() {
     if (this.over) return;
     this.leaks++;
     if (this.st) this.st.through++;
-    const max = this.lim.leaks, calls = this.mission.calls ?? {};
+    const max = this.lim.leaks, calls = this.mission.calls ?? {}, one = leakWords(this.mission).one;
     if (max && this.leaks >= max) return this._end(false, 'leak');
     const last = max && this.leaks === max - 1;
-    this.io.notice?.({ kind: 'bad', toast: max ? `A bomber got through: ${this.leaks} of ${max}` : 'A bomber got through', say: (last && calls.lastLeak) || calls.leak || 'mLeak' });
+    this.io.notice?.({ kind: 'bad', toast: max ? `${one} got through: ${this.leaks} of ${max}` : `${one} got through`, say: (last && calls.lastLeak) || calls.leak || 'mLeak' });
   }
 
   // The difficulty was changed in the pause menu: the score goes by the easiest level the mission was flown at.
@@ -169,22 +188,31 @@ export class MissionRun {
   _begin(i) {
     const ph = this.mission.phases[i];
     this.phase = i;
-    const pending = (ph.groups ?? []).map(g => ({ at: 0, ...g })).sort((a, b) => a.at - b.at);
+    const pending = (ph.groups ?? []).map(g => ({ at: 0, n: 0, ...g })).sort((a, b) => a.at - b.at);       // (a group of ships has no jets: n is 0)
     this.st = {
       time: 0, kills: 0, total: pending.reduce((n, g) => n + g.n, 0), pending, alive: 0, clear: 0, reT: ph.reinforce?.first ?? 0, reN: 0, tip: 0,
       heavies: pending.reduce((n, g) => n + (g.kind === 'heavy' ? g.n : 0), 0), stopped: 0, through: 0, fresh: false,       // for 'protect'
+      cargo: pending.reduce((n, g) => n + (g.ships ? g.ships.filter(k => k === 'cargo').length : 0), 0), sunk: 0,             // for 'sink'
     };
     if (ph.start) this.io.notice?.({ kind: 'info', ...ph.start });
   }
 
   // Send in whatever is due: the phase's own groups on their times (or early, once the sky has been empty for a
-  // moment, so nobody waits about), then top-ups while the sky is thinner than the phase wants it.
+  // moment, so nobody waits about; a phase that is held for a set time keeps to its times), then top-ups while the
+  // sky is thinner than the phase wants it.
   _send(dt, ph, st, facts) {
     let alive = facts.alive;
+    const early = ph.objective.type !== 'survive';
     st.fresh = false;
     st.clear = alive === 0 ? st.clear + dt : 0;
-    while (st.pending.length && (st.pending[0].at <= st.time || (st.clear > 1.5 && st.time > 0.1))) {
+    while (st.pending.length && (st.pending[0].at <= st.time || (early && st.clear > 1.5 && st.time > 0.1))) {
       const g = st.pending[0];
+      if (g.ships) {                    // ships go on the sea, not in the sky
+        this.io.ships?.(g); st.fresh = true;
+        if (g.toast || g.say) this.io.notice?.({ kind: 'info', toast: g.toast, say: g.say });
+        st.pending.shift();
+        continue;
+      }
       const sent = Math.min(g.n, this.io.spawn?.(g) ?? g.n);
       alive += sent; st.clear = 0; st.fresh = true;
       if (sent > 0 && !g.told && (g.toast || g.say)) { g.told = true; this.io.notice?.({ kind: 'info', toast: g.toast, say: g.say }); }
@@ -207,9 +235,10 @@ export class MissionRun {
       want = Math.min(want, ph.objective.count - st.kills - alive - waiting);
     }
     if (want <= 0) return;
-    const i = st.reN++, bearings = r.bearings ?? [0], kinds = r.kinds ?? [r.kind ?? 'fighter'];
+    const i = st.reN++, bearings = r.bearings ?? [0], kinds = r.kinds ?? [r.kind ?? 'fighter'], sides = r.sides ?? [0];
     const n = Math.min(r.n ?? 1, want);
-    st.alive += Math.min(n, this.io.spawn?.({ n, bearing: bearings[i % bearings.length], distance: r.distance, height: r.height, hold: r.hold, kind: kinds[i % kinds.length] }) ?? n);
+    // (a top-up can be placed by the goal as a group can: `run` metres from it, on each of `sides` in turn)
+    st.alive += Math.min(n, this.io.spawn?.({ n, bearing: bearings[i % bearings.length], distance: r.distance, height: r.height, hold: r.hold, kind: kinds[i % kinds.length], run: r.run, side: sides[i % sides.length] }) ?? n);
     st.reT = r.every ?? 8;
   }
 
@@ -221,7 +250,7 @@ export class MissionRun {
   }
 
   _tally(won) {
-    return { won, time: this.time, kills: this.kills, gunKills: this.gunKills, killPoints: this.killPoints, damage: this.damage, losses: this.losses, leaks: this.leaks, level: this.lim.level };
+    return { won, time: this.time, kills: this.kills, gunKills: this.gunKills, killPoints: this.killPoints, sunk: this.sunk, shipPoints: this.shipPoints, damage: this.damage, losses: this.losses, leaks: this.leaks, level: this.lim.level };
   }
 
   _end(won, why) {
@@ -245,7 +274,8 @@ export function score(mission, t) {
   const clear = t.won ? SCORE.clear : 0;
   const quick = t.won && mission.par ? Math.max(0, Math.round(mission.par - t.time)) * SCORE.second : 0;
   const damage = -Math.round(t.damage) * SCORE.damage, losses = -t.losses * SCORE.loss, leaks = -(t.leaks ?? 0) * SCORE.leak;
-  const sub = Math.max(0, t.killPoints + gun + clear + quick + damage + losses + leaks);
+  const ships = t.shipPoints ?? 0;
+  const sub = Math.max(0, t.killPoints + ships + gun + clear + quick + damage + losses + leaks);
   const L = LEVELS[t.level] ?? LEVELS.normal, total = Math.round(sub * L.score);
   const rows = [
     ['Enemies shot down', String(t.kills), t.killPoints],
@@ -255,7 +285,8 @@ export function score(mission, t) {
     ['Damage taken', `${Math.round(t.damage)}%`, damage],
     ['Shot down', String(t.losses), losses],
   ];
-  if (mission.leaks) rows.push(['Bombers through', String(t.leaks ?? 0), leaks]);
+  if (ships || hasShips(mission)) rows.splice(1, 0, ['Ships sunk', String(t.sunk ?? 0), ships]);
+  if (mission.leaks) rows.push([leakWords(mission).row, String(t.leaks ?? 0), leaks]);
   if (L.score !== 1) rows.push([`${L.name} difficulty`, `x${L.score}`, total - sub]);
   return { total, rows };
 }
@@ -277,10 +308,12 @@ export function readSaved(text) {
 // Fold one result into the record. Returns a new record; says through `.fresh` what was beaten.
 export function mergeBest(saved, id, r) {
   const old = saved[id] ?? {}, next = { ...old };
-  const fresh = { rank: false, score: false, cleared: false };
+  const fresh = { rank: false, score: false, cleared: false, fast: false };
   if (r.won && !old.cleared) { next.cleared = true; fresh.cleared = true; }
   if (r.won && better(r.rank, old.rank) !== old.rank) { next.rank = r.rank; fresh.rank = true; }
   if (r.won && r.score > (old.score ?? -1)) { next.score = r.score; next.time = Math.round(r.time); fresh.score = true; }
+  // the quickest win is kept apart from the best score: they need not be the same flight
+  if (r.won && Number.isFinite(r.time) && r.time < (old.fast ?? Infinity)) { next.fast = Math.round(r.time); fresh.fast = old.fast != null; }
   const out = { ...saved, [id]: next };
   Object.defineProperty(out, 'fresh', { value: fresh, enumerable: false });
   return out;
@@ -291,6 +324,7 @@ export function mergeBest(saved, id, r) {
 export function listFor(missions, saved) {
   return missions.map((m, i) => {
     const s = saved[m.id] ?? {}, unlocked = i === 0 || !!saved[missions[i - 1].id]?.cleared;
-    return { id: m.id, name: m.name, place: m.place, blurb: m.blurb, number: i + 1, unlocked, cleared: !!s.cleared, rank: s.rank ?? null, score: s.score ?? 0 };
+    // (time: the quickest win in seconds, or for a record kept before that was noted, the time of the best score)
+    return { id: m.id, name: m.name, place: m.place, blurb: m.blurb, number: i + 1, unlocked, cleared: !!s.cleared, rank: s.rank ?? null, score: s.score ?? 0, time: s.cleared ? s.fast ?? s.time ?? null : null };
   });
 }
