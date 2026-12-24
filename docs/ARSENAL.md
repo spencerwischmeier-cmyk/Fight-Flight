@@ -422,21 +422,23 @@ come from pods). `combat.player.rails` is still the two reload clocks the readou
 
 ## Round 6: the wingman seen, orders, friends for the missions
 
-**Seen in the real game** (`tools/weaponwingtest.chrome.mjs`, two runs, pictures in `shots/wing-*.png`): the
+**Seen in the real game** (`tools/weaponwingtest.chrome.mjs`, three runs, pictures in `shots/wing-*.png`): the
 Wingman row and its switch in landscape and upright, the join, the ring, name and radar mark, the spoken lines,
 its missile, a loss and the return half a minute later, low over the sea. Two things were wrong and are mended:
 
 - **It could not be seen.** On the wing and a little behind, it was behind the chase camera. Its place is now
   ahead and out to the side (`wingX` 42, `wingZ` -64: upper right of the picture, clear of the nose and the gun's
   line; the second pair 80 m out and 38 m ahead). It steers for a point 1,300 m ahead of its place (6 seconds to
-  settle became 4), and from a long way back it comes on at up to 600 m/s.
+  settle became 4), and from a long way back it comes on at up to 600 m/s. Joining with no enemy about it
+  comes past on the right and is in the picture from four seconds in, settled by eight; with an enemy to go
+  for it leaves at once (which is why the Chrome check holds the first wave off for that look).
 - **It would not come down.** With the player at 90 m it sat 500 m above. On station it now follows the player
   down to 70 m over the sea or the land (`f.low`, read by `_fly` as its floor; 400 for everything else).
 
 **Tuned** from four-minute flights with the stand-in pilot fighting (`weaponwingtest.node.mjs tune`: eight
-flights, each flown again alone): the wingman takes 23 to 24% of the kills (58 to the player's 183), the flight
-shoots down a quarter more (241 against 191) and reaches wave 6 where it reached 5 alone, and the player is shot
-down about as often. That is the "one to the player's three" asked for, so its armour, its fire and how readily
+flights, each flown again alone): the wingman takes a quarter of the kills (56 to the player's 171), the flight
+shoots down a sixth more (227 against 192) and gets six waves further in all (47 against 41), and the player is
+shot down a little less often (14 times against 17). That is the "one to the player's three" asked for, so its armour, its fire and how readily
 the enemy goes for it are as round 5 left them. It was never hit hard in those flights (the enemy prefers the
 player): if it should share more of the danger, `_prey` is the place.
 
