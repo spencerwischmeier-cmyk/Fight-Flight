@@ -134,7 +134,7 @@ function fight(level = 'normal') {
   for (let i = 0; i < 3; i++) { c.tracers.fire(from, aim.clone().multiplyScalar(GUN.speed)); F.step(0.1); }
   c.tracers.fire(from.clone().setY(160), g2.fwd.clone().multiplyScalar(GUN.speed));
   F.step(1);
-  check('gun rounds hit a ship anywhere along its hull, and miss over it', g2.hp === hp - 3 * GUN.damage, `hp ${hp} -> ${g2.hp}`);
+  check('gun rounds hit a ship anywhere along its hull, and miss over it', Math.abs(g2.hp - (hp - 3 * GUN.damage)) < 1e-6, `hp ${hp} -> ${g2.hp}`);
   check('a cargo ship does not shoot', F.count('foeGun') === 0 && F.count('flak') === 0 && !F.news.some(n => n[0] === 'launch' && n[1] === 'theirs'));
 }
 {

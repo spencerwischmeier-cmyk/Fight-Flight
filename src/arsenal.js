@@ -321,8 +321,15 @@ export function install() {
         g.beginPath(); g.arc(rx + x * rr, ry + y * rr, 3.2, 0, 7); g.strokeStyle = BLUE; g.lineWidth = 1.5; g.stroke();
       }
     }
+    // an order, said on the display for two seconds as it is given and as it ends (in the friends' blue, over the middle)
+    if (orderSay.text && game.time < orderSay.until && game.time >= orderSay.until - 2) {
+      g.font = FONT; g.textAlign = 'center'; g.fillStyle = BLUE;
+      label(g, orderSay.text, hud.w / 2, Math.round(hud.h * (hud.h > hud.w ? 0.22 : 0.3)));
+    }
     g.font = FONT; g.textAlign = 'center';
   });
+  const orderSay = { text: '', until: 0 };
+  const sayOrder = (who, words) => { orderSay.text = `${who ?? WHO.wing}: ${words}`.toUpperCase(); orderSay.until = (game.time ?? 0) + 2; };
 
   // ---- friends: a wingman for free flight (a switch in the pause menu, off until asked for), and what they say
   // The row is made here, after the difficulty row and in its likeness.
@@ -365,12 +372,22 @@ export function install() {
   // (a friend's missile, or one sent after a friend, is heard from where it is: never the player's own launch or a warning)
   on('friend:launch', m => { if (m?.pos) play('launch', { pos: m.pos, gain: 0.8, ref: 900 }); if (m?.by) radio('wFox', { pri: 2, every: 16, ttl: 2 }); });
   on('friend:kill', (f, e) => { if (!e?.ship) radio('wKill', { pri: 4, every: 7, wait: 0.8, ttl: 4 }); });          // ("Bandit down" is for a jet: a ship or a site has Sundial's own line)
-  on('friend:home', () => radio('wHit', { pri: 5, every: 5, wait: 0.5, ttl: 5 }));
+  // (one sent home by a mission, combat.sendHome, says the same unless the mission asked for quiet)
+  on('friend:home', (f, why) => { if (why !== 'quiet') radio('wHit', { pri: 5, every: 5, wait: 0.5, ttl: 5 }); });
+  // it breaks away from a missile or from flak, and says so; back in its place on the wing, it says that
+  on('friend:break', (f, why) => radio(why === 'flak' ? 'wFlak' : 'wBreak', { pri: 3, every: 14, ttl: 2 }));
+  on('friend:back', () => { if (game.time > 20) radio('wBack', { pri: 2, every: 40, wait: 0.4, ttl: 3 }); });
   on('friend:down', () => radio('wDown', { pri: 5, every: 5, wait: 1.2, ttl: 6 }));
 
-  // ---- orders for a wingman: "Attack my target" and "Cover me". On a controller, the left stick's click and the
-  // Create button; on the keyboard B and N; on a touch screen one small button in the pad's free corner, shown only
-  // while a friend flies, that gives one order and then the other (it says which a press will give).
+  // ---- orders for a wingman: "Attack my target" and "Cover me". On the keyboard B and N; on a touch screen one
+  // small button in the pad's free corner, shown only while a friend flies, that gives one order and then the other
+  // (it says which a press will give); on a controller the Create button does what that button does. (Until round
+  // 7 the left stick's click was "Attack my target": a hard push on the stick clicks it, and the order went unasked.)
+  // The names of the controls, in plain words, for "How to fly" and the hints:
+  const orderKeys = {
+    attack: { pad: 'Create', key: 'B', touch: 'Wing button' },
+    cover: { pad: 'Create again', key: 'N', touch: 'Wing button again' },
+  };
   const orderBtn = typeof document.createElement === 'function' && typeof ui.swap?.after === 'function' ? document.createElement('button') : null;
   if (orderBtn) {
     orderBtn.id = 'order'; orderBtn.hidden = true; orderBtn.innerHTML = '<span>Wing</span><b>Attack</b>';
@@ -402,16 +419,21 @@ export function install() {
   controls.on.cover = () => order('cover');
   controls.on.order = () => order(nextOrder());
   // the wingman answers (words on the radio line until the lines are recorded; a notice if the radio is off)
+  // (and the order is on the display for two seconds as it is given, and again as it ends)
+  const firstFriend = () => combat.friends.find(f => f.alive && !f.home);
   on('order', kind => {
-    if (kind === 'attack') { if (!radio('wAttack', { pri: 4, every: 3, ttl: 4 })) note('Wingman: attacking your target'); }
-    else if (kind === 'cover') { if (!radio('wCover', { pri: 4, every: 3, ttl: 4 })) note('Wingman: covering you'); }
+    if (kind === 'attack') { sayOrder(firstFriend()?.name, 'on your target'); if (!radio('wAttack', { pri: 4, every: 3, ttl: 4 })) note('Wingman: attacking your target'); }
+    else if (kind === 'cover') { sayOrder(firstFriend()?.name, 'covering you'); if (!radio('wCover', { pri: 4, every: 3, ttl: 4 })) note('Wingman: covering you'); }
+    else if (orderSay.text) sayOrder(firstFriend()?.name, 'back on your wing');
   });
+  on('order:done', f => { if (!combat.ordered) sayOrder(f?.name, 'back on your wing'); });
+  on('begin', () => { orderSay.until = 0; });
   on('end', fitOrder);
   // with a controller nothing on the screen says how to give an order: say so as a wingman joins, the first few times
   on('friends', () => {
     if (!controls.pad || +store.get('order-hint', '0') >= 3) return;
     store.set('order-hint', String(+store.get('order-hint', '0') + 1));
-    game.toast?.('Left stick click: attack my target. Create: cover me', 'info');
+    game.toast?.(`${orderKeys.attack.pad}: attack my target. Again: cover me`, 'info');
   });
 
   // ---- difficulty: the row in the pause menu
@@ -435,11 +457,13 @@ export function install() {
   game.arsenal = {
     weapons, kinds, ships, sites, levels: LEVELS,
     spawnShips: list => combat.spawnShips(list),              // [{ kind: 'escort' | 'cargo', x, z, heading, speed }] -> the ship objects
-    spawnFriends: (n, opts) => combat.spawnFriends(n, opts),  // (n, { aircraft, bearing, distance, height, hold, after }) -> the friend objects (friend: true); after: 'jets' | 'ships' | 'sites'
+    spawnFriends: (n, opts) => combat.spawnFriends(n, opts),  // (n, { aircraft, bearing, distance, height, hold, after, spread }) -> the friend objects (friend: true); after: 'jets' | 'ships' | 'sites'; spread: metres between them (160)
     removeFriend: f => combat.removeFriend(f),                // take one out of the sky with no news (all of them, with nothing given)
     get friends() { return combat.friends.filter(f => f.alive); },
     get wingman() { return wingman; }, setWingman,            // free flight's wingman switch
     order,                                                    // ('attack' | 'cover' | null) -> true if a friend took the order (attack: the player's chosen target)
+    orderKeys,                                                // { attack: { pad, key, touch }, cover: { pad, key, touch } }: the controls' names in plain words, for the menus
+    sendHome: (who, opts) => combat.sendHome(who, opts),      // (a friend | 'all', { quiet }) -> how many went: 'friend:home' (friend, 'sent' | 'quiet'), then 'friend:gone'
     get ordered() { return combat.ordered; },                 // the order the friends are under: 'attack', 'cover' or null
     spawnSites: list => combat.spawnSites(list),              // [{ kind: 'gun' | 'missile' | 'radar' | 'fuel', x, z }] -> the site objects
     freeSites,                                                // put free flight's own sites on the islands (it does this itself as flying starts)

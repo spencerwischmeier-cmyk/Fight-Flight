@@ -99,7 +99,7 @@ function fight() {
   for (let i = 0; i < 3; i++) { c.tracers.fire(from, aim.clone().multiplyScalar(GUN.speed)); F.step(0.1); }
   c.tracers.fire(from.clone().add(new THREE.Vector3(0, 0, 90)), aim.clone().multiplyScalar(GUN.speed));
   F.step(1);
-  check('gun rounds hit a site, and one 90 m wide does not', s.hp === hp - 3 * GUN.damage, `armour ${hp} -> ${s.hp}`);
+  check('gun rounds hit a site, and one 90 m wide does not', Math.abs(s.hp - (hp - 3 * GUN.damage)) < 1e-6, `armour ${hp} -> ${s.hp}`);
 }
 
 // ---------------------------------------------------------------- their own guns, and the land

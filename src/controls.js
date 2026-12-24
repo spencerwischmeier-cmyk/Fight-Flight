@@ -2,8 +2,11 @@
 // One-off actions (fire a missile, drop flares, next target, change view) arrive as callbacks.
 // The arsenal adds three of its own: on.weapon (switch between the missile and the special weapon), on.swap
 // (carry the next special weapon) and on.pick(n) (carry special weapon n, counted from 0); and two orders for a
-// wingman: on.attack ("Attack my target": the left stick clicked by itself, or B) and on.cover ("Cover me": the
-// Create button, or N). A touch screen has one small button for both, which the arsenal makes (on.order).
+// wingman: on.attack ("Attack my target": the B key), on.cover ("Cover me": the N key) and on.order (the next of
+// the two: the controller's Create button, and the one small button the arsenal puts on a touch screen).
+// (Until round 7 the left stick's click was "Attack my target". A hard push on the stick clicks it, so the order
+// went out unasked in a hard turn: it is off the sticks for good. Every other button was taken, so Create, which
+// a thumb must leave the stick to reach, gives the order the touch button would: attack, then cover.)
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const STICK_RADIUS = 66;          // how far the thumb travels for full stick, in CSS pixels
@@ -193,11 +196,8 @@ export class Controls {
       edge(9, this.on.pause);       // options
       edge(15, this.on.weapon);     // d-pad right: missile or special weapon
       edge(14, this.on.swap);       // d-pad left: carry the next special weapon
-      edge(8, this.on.cover);       // create (share): "Cover me"
-      // the left stick clicked by itself is "Attack my target" (on letting go, as the right stick's click is, so that
-      // both sticks pressed together stay the flares)
-      if (down(10)) { this._l3 = this._l3 === 'both' || down(11) ? 'both' : 'alone'; }
-      else { if (this._l3 === 'alone') this.on.attack?.(); this._l3 = null; }
+      edge(8, this.on.order);       // create (share): an order for the wingman, "Attack my target" and then "Cover me"
+      // (the left stick's click by itself does nothing: a hard push on the stick clicks it)
       // both sticks clicked together also drops flares
       const both = down(10) && down(11);
       if (both && !this._flareBoth) this.on.flare?.();

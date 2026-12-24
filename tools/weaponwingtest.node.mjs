@@ -196,12 +196,14 @@ function fight(model, dt = 1 / 60) {
   const { Controls } = await import('../src/controls.js');
   const got = [];
   const C = new Controls({ surface: el(), stick: el(), knob: el(), boost: el(), brake: el(), missile: el(), flare: el(), target: el(),
-    on: { attack: () => got.push('attack'), cover: () => got.push('cover'), flare: () => got.push('flare'), camera: () => got.push('camera') } });
+    on: { attack: () => got.push('attack'), cover: () => got.push('cover'), order: () => got.push('order'), flare: () => got.push('flare'), camera: () => got.push('camera') } });
   const press = (i, v) => { pad.buttons[i].pressed = v; pad.buttons[i].value = v ? 1 : 0; }, frame = () => C.poll(1 / 60);
-  press(10, true); frame(); frame(); const held = got.length; press(10, false); frame(); frame();
-  check('the left stick clicked by itself is "Attack my target", on letting go', held === 0 && got.join() === 'attack', got.join());
+  // (round 7: a hard push on the left stick clicks it, so its click gives no order any more)
+  press(10, true); frame(); frame(); press(10, false); frame(); frame();
+  pad.axes[0] = 1; pad.axes[1] = -1; press(10, true); frame(); frame(); press(10, false); frame(); pad.axes[0] = pad.axes[1] = 0; frame();
+  check('the left stick clicked by itself, or in a hard push, gives no order', got.length === 0, got.join());
   got.length = 0; press(8, true); frame(); frame(); press(8, false); frame();
-  check('the Create button is "Cover me", once a press', got.join() === 'cover', got.join());
+  check('the Create button asks for the next order, once a press', got.join() === 'order', got.join());
   got.length = 0; press(10, true); frame(); press(11, true); frame(); frame(); press(11, false); frame(); press(10, false); frame(); frame();
   check('both sticks clicked together are still the flares, and no order or change of view', got.join() === 'flare', got.join());
   got.length = 0; press(11, true); frame(); press(11, false); frame();
