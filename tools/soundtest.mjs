@@ -150,6 +150,8 @@ if (d0.fight.file) {
   check('Music Quiet brings it back, lower', d6.fight.playing && d6.bus > 0.1 && d6.bus < 0.45, JSON.stringify({ bus: d6.bus }));
 }
 // ---- the other screens: hangar, briefing and debrief music, the win and lose stings
+// (added in round 2 and not yet run in Chrome: if one of these fails, look at the check before the game)
+try {
 if (d0.fight.file) {
   await page.evaluate(() => window.__game.sound.setMusic(2));
   const scene = async (name, track) => {
@@ -200,6 +202,7 @@ check('a recorded mission line is spoken and shown', has(r, 'say:mObjective') &&
 await sleep(1500);
 r = await measure('terrain warning', 2600, () => { window.__game.sound.say('bTerrain', { pri: 9 }); });
 check('the terrain warning is spoken', has(r, 'say:bTerrain'), `voice ${r.m.voice[0]} dB`);
+} catch (e) { check('the scene, sting and words checks ran to the end', false, String(e).slice(0, 300)); }
 console.log(errors ? `${errors} page errors` : 'no page errors', '|', fails ? `${fails} checks FAILED` : 'all checks passed');
 await browser.close();
 server.close();
