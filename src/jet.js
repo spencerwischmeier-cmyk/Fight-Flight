@@ -446,6 +446,11 @@ export async function lookPreview(id, opts = {}) {
     f.material.uniforms.uPower.value = 0.05 + 2.3 * b * b; f.material.uniforms.uLength.value = 0.5 + 5.6 * b;
     body.group.add(f);
   }
+  if (opts.shock) {                                          // the collar of mist at the speed of sound
+    const c = makeCollar(); c.name = 'collar'; c.visible = true; c.material.uniforms.uAmount.value = opts.shock;
+    c.position.set(0, 0, (model.size.box.min.z + model.size.box.max.z) / 2 + 1.2); c.scale.setScalar(model.size.span / 13.4);
+    body.group.add(c);
+  }
   if (opts.mist) {                                           // the mist over the wings in a hard pull
     const v = makeVapour(); v.name = 'mist'; v.visible = true; v.material.uniforms.uAmount.value = opts.mist;
     if (vapourGeometry(v.geometry, model.paint.WING, model.anchors.wingtips[0]?.y ?? 0)) body.group.add(v);
@@ -539,7 +544,8 @@ export class Jet {
     const body = this.body = mountAircraft(model, this.mats, this.glow);
     this.group.add(body.group);
     this.mesh = { ...body.mesh, discs: body.discs }; this.movers = body.movers;
-    if (body.mesh.canopy) body.mesh.canopy.renderOrder = -1;      // the glass goes down before the smoke and the trails
+    // the glass (a fixed canopy, or one that opens) goes down before the smoke and the trails
+    for (const m of body.group.children) if (m.material === this.glass.clear || m.material === this.glass.framed) m.renderOrder = -1;
     this.model = model;
     this.airframe = this.airframeId = model.id;             // (airframeId is the older name: the hangar reads it)
     this.eye.copy(model.anchors.eye);
