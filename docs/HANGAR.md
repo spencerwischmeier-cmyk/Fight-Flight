@@ -10,8 +10,9 @@ read here), `src/flight.js` (how flying feels; it takes the `fly` numbers throug
 shapes (`src/aircraft/`, `src/airframe-shape.js`): see `docs/AIRCRAFT.md`.
 
 Tests, all plain Node unless they say Chrome:
-- `tools/progresstest.node.mjs`: the record, pay, prices and pace, medals, trying an aircraft, each aircraft's own
-  record, the first-flight bonus, the campaign's medal and pay, one aircraft against another in words.
+- `tools/progresstest.node.mjs`: the record, pay, prices and pace (with what is paid once taken off), medals, trying
+  an aircraft, each aircraft's own record, the first-flight bonus, the campaign's medal and pay, one aircraft against
+  another in words, a friend's kill, the proving flights' medals.
 - `tools/hangarnumberstest.node.mjs`: flies all nine through the real `src/flight.js` (level at cruise, climb, turn,
   loop on both control schemes, air brake, stall recovery, two minutes of random stick) and holds the table to the
   nine characters below. It names any aircraft that fails. `node tools/hangarnumberstest.node.mjs vg31` flies one.
@@ -21,7 +22,9 @@ Tests, all plain Node unless they say Chrome:
 - `tools/hangartrytest.node.mjs`: the real `hangar.js` behind a stand-in page whose buttons can be pressed: the
   list, a test flight, buying, choosing by touch and by controller, the nameplate and the cards; and the showroom
   (lights, pinch, wheel, tilt, "Look closer" with the camera's place checked by projecting the aircraft), the
-  second bars, the trade line, the record line and the proving flight.
+  second bars, the trade line, the record line and the proving flight. Round 6: the ring that must rest before a
+  shape is built (a controller's D-pad at the menus' own pace, with the builds counted), the four fixed looks and
+  the floor the camera stays above, a page for each aircraft, a friend's kill, the proving medals.
 - `tools/hangarjointest.node.mjs`: hangar.js against the real flying and the real fight (armour, missiles).
 - `tools/hangarlisttest.node.mjs`: the game's own D-pad rule walked over the Jets tab at three screen sizes, with
   "Look closer" and "Proving flight" in place.
@@ -115,9 +118,18 @@ missiles to down the cheap aircraft would make them unflyable for a new pilot.
   it handles and what it carries in words. The line about it (`about`) is in that column on a tall screen and under
   the hangar's title on a short one (a phone on its side), where the column has no room: CSS decides
   (`max-height:480px`), JS fills both. Under both: "Try it" and Buy for one not owned, "Fly this one" for one that
-  is. Moving the focus (D-pad) or a tap puts a row on show and the shape on screen changes. Choosing the row
+  is. Moving the focus (D-pad) or a tap puts a row on show. Choosing the row
   already on show (Cross, Enter, or a second tap) flies it if it is owned and moves to "Try it" if it is not.
   An aircraft looked at but not chosen goes back when the hangar closes or flying starts.
+- **The shape waits for the ring to rest (round 6).** The words about a row change at once; its shape is built and
+  painted only when the ring has rested on the row for a third of a second (`REST` in hangar.js) with no direction
+  held: the D-pad, the left stick and the arrow keys stop the count while they are down, so the pause before a held
+  direction starts to repeat (0.42 s in padnav.js) builds nothing either. A tap, Cross or Enter on a row is a
+  choice and shows it at once. `showJet(id, now)` sets `rest`, the `'frame'` handler counts it down and calls
+  `wearJet`; `game.hangar.waiting` is the aircraft named but not yet on show. Why: every aircraft put on show is
+  built and its sheets painted, and about 32 in one page lost the picture in round 5. A walk down the nine and
+  back up with the D-pad held now builds 2 (it built 16); quick separate presses build only where the ring stops.
+  A slow walk that rests on every row still builds every row: that is what resting on it asks for.
 
 ## The showroom (round 5)
 
@@ -137,6 +149,22 @@ The aircraft can be handled wherever the panel is not:
   has slid (300 ms), so a controller's ring has only that one button to be on; when the panel returns the ring
   goes back to the button it last had in the panel. The button is hidden while a purchase is being asked about.
   `game.hangar.lookCloser(on)`, `.closer` and `.view` are there for tests.
+- **the fixed looks (round 6)**: while looking closer, four buttons stand bottom right where the panel was (along
+  the bottom on a tall screen; `#hg-looks`): Nose, Cockpit, Tail, Above; keys 1 to 4 do the same whenever the hangar
+  is open. `LOOKS` in hangar.js says where the camera stands for each (`orbit`: 0 behind the tail, pi ahead of the
+  nose, negative on the left), how high (`elev`, radians above level, whatever height the rig itself has it at),
+  how close (`zoom`; a fixed look may stand closer than a pinch goes, and a pinch out from there backs away
+  without a jump) and what it aims at (`aim`: 1 the pilot's eye from `game.jet.eye`, 0 the middle, below 0 back
+  towards the tail; the camera is carried along with its aim, so the angle and the distance stay). The camera
+  eases there in about half a second and is held against the rig's slow circling; any hand on the aircraft (drag,
+  pinch, wheel, right stick, triggers, Q and E, + and -) takes it back from where the look left it.
+  `game.hangar.lookFrom(name, snap)` (`null` lets go), `.looks`, `.fixed`.
+- **the floor (round 6)**: when the drawing code is showing its showroom (`game.jet.studio`) and says where the
+  floor is (`game.jet.floorY`, against the aircraft's own middle), the camera never comes nearer than 0.45 m above
+  it (`ABOVE`), however close and however low: `view.low` is the lowest tilt that allows, worked out each frame
+  from the camera's distance, and both the drag and the fixed looks are held to it, so the low looks along the
+  floor are there to be had. With a showroom and no `floorY` the old limit stands (0.05 radians under the rig's
+  view). The steepest look down is 1.45 radians above level (`HIGH`).
 With a controller the D-pad reaches the button along from Back (a phone on its side) or up from the tabs (held
 upright): `hangarlisttest` walks the game's own rule over all three sizes with it in place, and `hangarpadtest`
 does it on the real page.
@@ -164,6 +192,26 @@ credits, once: news `'first-flight' { id, name, pay }`, a notice in flight, a li
 `lastSortie.first`. The Jets tab says it all in one line: "3 sorties · 12 kills · 14:05 · 2 of 7 missions ·
 proving 31.2 s" (the last two from `game.missions.campaign.aircraft` and `game.missions.proving.best`, when the
 missions part has them), or "Nothing on record yet. Its first sortie pays 200 credits."
+
+**A page for each aircraft (round 6).** On the Record tab "By aircraft" stands beside Back (`#hg-each`, in the
+row `#hg-foot`; no height is added to the tab, which the layout check holds to its fit). It opens `#hg-page` in
+place of the tabs: one button an aircraft along the top (`#hg-page-seats`, a row that scrolls sideways, each with
+its sorties), then the aircraft's name and whether it is flown, owned or not, its sorties, kills and time, its
+rank and quickest win on every mission, and its time and medal on every proving course that can be flown; "Back
+to the record" (`data-back`: Circle and Escape) puts the tabs back. The aircraft whose page is up also stands in
+the showroom, once the ring has rested on its button. The missions come from `game.missions.listFor?.(id)` if the
+missions part ever offers it (rows with `mine`), and until then from what it keeps: `game.missions.campaign.rows`
+for the names and the overall bests, and its store key `missions` for `by[aircraft id]` (`rank`, `fast`), with its
+own rule that a mission cleared before aircraft were noted counts for all. The proving lines come from
+`game.missions.proving` (`courses` with their `medals` times, `best[aircraft id][course]`). `game.hangar.showPage(id)`
+and `.page` are there for tests.
+
+**Proving medals (round 6).** `'proving:end'` with `won` puts the course's medal in the record:
+`progress.proved(course, medal)` keeps the best of each course in `record.proving` (`'bronze' | 'silver' |
+'gold'`, any aircraft; the save's version is unchanged, a save without it starts empty), and at start-up the
+quickest times the missions part holds are read once, so golds flown before this round count. Two medals come of
+it: "Gold run" (gold on any course) and "Proving ground" (gold on every course that can be flown: `PROVING` in
+medals.js, from the missions part's `ORDER` and `isBuilt`, so a course switched on later joins by itself).
 
 **Proving flight**: an aircraft that is owned has a "Proving flight" button on the Jets tab. It makes the aircraft
 on show the one flown and calls `game.missions.prove()` (the course is the missions part's choice, from the
@@ -231,11 +279,19 @@ fighters and its bonus every three minutes of free flight, or a mission of six t
   pilot's first mission won with the lowest rank (2,080 with its first-win bonus) and one wave (550) buy it;
 - no aircraft costs more than an hour of flying (the dearest is 12,000), and each costs more than the one before;
 - the eight to buy cost 62,000; the whole shop (aircraft, 29,000 of upgrades, 9,500 of paint, 5,000 of weapons) is
-  105,500, less 3,000 of first-win bonuses: about 8.5 hours. A pilot who buys everything as they go gets a new
-  aircraft about every 64 minutes; one who buys only aircraft, every 39.
-`progresstest` holds the prices to these sums, so a change of price or pay that breaks the pace fails there.
-Round 5 adds what is paid once: 1,800 for a first flight in all nine and 6,000 for the campaign, 39 minutes of
-flying in all (not yet taken off the sums above).
+  105,500;
+- what is paid once in a pilot's life comes off that (round 6: `oncePay(missions)` in progress.js): 4,200 of first
+  wins on the seven missions, 1,800 for a first flight in all nine aircraft and 6,000 for the campaign's medal,
+  12,000 in all, an hour's flying. So the whole shop is 93,500 of flying, about 7.8 hours: a pilot who buys
+  everything as they go gets a new aircraft about every 58 minutes; one who buys only aircraft (50,000 of flying),
+  every 31.
+`progresstest` holds the prices to these sums, so a change of price or pay that breaks the pace fails there, and
+so does a new once-only payment that is not counted (it adds up `PAY.firstWin`, `PAY.firstFlight` and every
+medal's `pay` itself and holds `oncePay` to the same).
+
+A friendly aircraft's kill (round 6) arrives as `'kill'` with `'friend'` as how: it pays nothing and counts
+nothing (no credits, no kill in the totals or the aircraft's record, no streak, no medal). hangar.js leaves it
+out, and `progress.kill` itself returns at once for it.
 
 It hears `begin`, `end`, `kill` (enemies left, how, and the enemy if the fight sends it), `hit` (damage; 100 is shot down),
 `respawn`, `wave`, `clear` and `mission:end` (`{ id, won, score, rank, ... }`; one with `quit: true` and not won is
@@ -286,7 +342,8 @@ Circle or Escape puts it away, and so does starting anything else. No card after
 ## `game.hangar`
 
 `open({ tab: 'jets' | 'paint' | 'upgrades' | 'loadout' | 'record' })` (or just `open('jets')`), `close()`, `isOpen`,
-`lookCloser(on)`, `closer`, `view` (see "The showroom"). Opening hides `#start`
+`lookCloser(on)`, `closer`, `view`, `lookFrom(name, snap)`, `looks`, `fixed` (see "The showroom"), `waiting`
+(see "Jets tab"), `showPage(id)`, `page` (see "A page for each aircraft"). Opening hides `#start`
 and sets the music to `'hangar'`; closing shows `#start` again and sets `'title'`.
 While it is open the camera is turned a little after the rig has placed it (on main.js's `'camera'` news), so
 the jet shows beside the panel and not behind it. The turn eases away when it closes and stops when flying begins.
@@ -297,7 +354,7 @@ are in `src/sounds.js`: Sundial `upgrade` (an upgrade bought) and `newWeapon` (a
 
 ## Medals (`src/medals.js`)
 
-Twenty-four: the ten from the start, `first-upgrade`, three for aircraft (`three-jets`, `six-jets`, `all-jets`: own
+Twenty-six: `proving-gold` and `proving-all` (round 6: see "Proving medals"), and the ten from the start, `first-upgrade`, three for aircraft (`three-jets`, `six-jets`, `all-jets`: own
 three, six, every one), `every-seat` (a sortie in every aircraft; a test flight counts), one for clearing each of
 the seven missions, `every-kind` ("All trades": win a mission of every kind), and `campaign` ("Campaign star":
 every mission cleared). The campaign's is the one medal that pays (`pay: CAMPAIGN_PAY`, 6,000 credits: any one of

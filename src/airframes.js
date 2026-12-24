@@ -40,7 +40,7 @@ export const AIRFRAMES = [
   {
     id: 'sf26', name: 'SF-26 Ashwing', short: 'Ashwing', kind: 'All-rounder', price: 0, serial: 'SF 26-117',
     about: 'The jet you know. Nothing it does badly.',
-    fly: { top: 1, thrust: 1, turn: 1, roll: 1 }, armour: 1, missiles: 60,      // (its shape is the one in jet-shape.js)
+    fly: { top: 1, thrust: 1, turn: 1, roll: 1 }, armour: 1, missiles: 60,      // (its shape is built in detail by src/jet-detail.js)
     special: 1, gun: 1, engines: 2,
   },
   dl9,

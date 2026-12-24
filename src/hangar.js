@@ -688,6 +688,7 @@ export function install() {
   // Stand the camera at one of the fixed looks ('nose', 'cockpit', 'tail', 'above'); `snap` goes there at once
   // (for staged pictures and tests), otherwise it eases over about half a second.
   function lookFrom(name, snap = false) {
+    if (name == null) { free(); return true; }      // (no name: let go of the look, the view stays where it is)
     const to = LOOKS[name];
     if (!to || !isOpen) return false;
     fix = { ...to, name, snap: !!snap };
