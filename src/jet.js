@@ -360,6 +360,7 @@ function vapourGeometry(geo, wing, y) {
 class Trail {
   constructor(n = 56, thin = 0.08, spread = 1.5) {
     this.n = n; this.thin = thin; this.spread = spread;      // how wide it starts, and how much wider it gets
+    this.lead = 2;                                           // over how many points its head fades in
     this.pts = new Float32Array(n * 3); this.str = new Float32Array(n); this.count = 0;
     const g = new THREE.BufferGeometry();
     this.pos = new Float32Array(n * 2 * 3); this.misc = new Float32Array(n * 2 * 2);
@@ -396,7 +397,7 @@ class Trail {
       const o = i * 6;
       this.pos[o] = px + this._s.x * w; this.pos[o + 1] = py + this._s.y * w; this.pos[o + 2] = pz + this._s.z * w;
       this.pos[o + 3] = px - this._s.x * w; this.pos[o + 4] = py - this._s.y * w; this.pos[o + 5] = pz - this._s.z * w;
-      const alpha = i < this.count ? this.str[j] * Math.pow(1 - age, 2.2) * Math.min(1, i / 2) : 0;
+      const alpha = i < this.count ? this.str[j] * Math.pow(1 - age, 2.2) * Math.min(1, i / this.lead) : 0;
       this.misc[i * 4] = 0; this.misc[i * 4 + 1] = alpha; this.misc[i * 4 + 2] = 1; this.misc[i * 4 + 3] = alpha;
     }
     this.mesh.geometry.attributes.position.needsUpdate = true;
@@ -695,7 +696,10 @@ export class Jet {
     // low over the sea at speed the jet drags a wake of white spray behind it, and a faint dark furrow on the water
     // under it: two ribbons, drawn only while there is any (`wet` is how strong, 0 to 1; `sprayT` how long it lingers)
     // (the flight model's lowest height is 40 m: that IS the low pass, so the wake is at its strongest there)
-    this.spray = new Trail(48, 3.0, 15); this.furrow = new Trail(48, 2.4, 5); this.wet = 0; this.sprayT = 0;
+    // Thin and soft on purpose: seen from 40 m up a strong one reads as a white bar lying on the sea. It starts
+    // narrow, comes in over ten points and is never more than a third opaque. `sprayOn = false` switches it off.
+    this.spray = new Trail(48, 1.2, 17); this.furrow = new Trail(48, 1.0, 6); this.wet = 0; this.sprayT = 0; this.sprayOn = true;
+    this.spray.lead = this.furrow.lead = 10;
     this.furrow.mesh.renderOrder = -0.4; this.spray.mesh.renderOrder = -0.3;
     this.spray.mesh.visible = this.furrow.mesh.visible = false;
     this.scene.add(this.furrow.mesh, this.spray.mesh);
@@ -1119,7 +1123,7 @@ export class Jet {
     // none from 78 m up), stronger the lower and the faster; nothing over land (the scenery says how high the
     // ground is: 0 is water) and nothing while slow
     let wet = 0;
-    if (!studio && alt < SPRAY_TOP && alt > -5) {
+    if (!studio && this.sprayOn && alt < SPRAY_TOP && alt > -5) {
       const fast = Math.min(1, Math.max(0, ((flight.speed ?? 0) - 90) / 170));
       if (fast > 0 && (game.scenery?.heightAt?.(flight.pos.x, flight.pos.z) ?? 0) < 0.5) wet = Math.min(1, (SPRAY_TOP - alt) / (SPRAY_TOP - SPRAY_FULL)) * (0.35 + 0.65 * fast);
     }
@@ -1135,8 +1139,8 @@ export class Jet {
         // the water is torn under the tail: the spray stands a little off the surface, the furrow lies on it
         this._v.copy(this.pipes).applyQuaternion(flight.quat).add(flight.pos);
         const x = this._v.x, z = this._v.z;
-        this.spray.push(this._v.set(x, 1.0 + 3.0 * wet, z), wet * 0.66);
-        this.furrow.push(this._v.set(x, 0.2, z), wet * 0.42);
+        this.spray.push(this._v.set(x, 1.0 + 3.0 * wet, z), wet * 0.34);
+        this.furrow.push(this._v.set(x, 0.2, z), wet * 0.3);
       }
     }
   }

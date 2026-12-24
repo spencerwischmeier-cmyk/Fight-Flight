@@ -244,6 +244,10 @@ if (jet) {
   for (let i = 0; i < 120; i++) flyOne(); const gone = jet.spray.mesh.visible || jet.furrow.mesh.visible;
   ground = 0; flyOne(); const again = jet.spray.count;
   jet.setStudio(true); flyOne(); const indoors = jet.spray.mesh.visible; jet.setStudio(false);
+  jet.sprayOn = false; flight.pos.y = 41; flight.speed = 300; ground = 0; for (let i = 0; i < 120; i++) flyOne();
+  const off = { wet: jet.wet, seen: jet.spray.mesh.visible }; jet.sprayOn = true; flyOne(); jet.spray.rebuild(camera.position);
+  const A = jet.spray.misc, most = Math.max(...Array.from({ length: jet.spray.n }, (_, i) => A[i * 4 + 1]));
+  check('spray: switched off it is never drawn; on, it is soft (no part of it more than a third opaque, its head faded in)', off.wet === 0 && !off.seen && jet.wet > 0.95 && most <= 0.34 && A[1] === 0, JSON.stringify({ off, most, head: A[1] }));
   check('spray: none up high, and the ground is not even asked about there', high.wet === 0 && !high.seen && high.asked === 0, JSON.stringify(high));
   check('spray: on the deck (the flight model\'s lowest height) and fast over the sea, white spray off the water and a furrow on it', low.wet > 0.95 && low.seen && low.n === 5 && low.y > 1 && low.y < 5 && low.fy < 0.5, JSON.stringify(low));
   check('spray: weaker higher up and weaker slower, none when slow, none over land', higher > 0 && higher < low.wet * 0.5 && slower > 0 && slower < low.wet && slow === 0 && land === 0, `${higher} ${slower} ${slow} ${land}`);
