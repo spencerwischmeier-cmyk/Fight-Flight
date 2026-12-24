@@ -514,6 +514,7 @@ export function install() {
         buy: () => {
           if (progress.buy('jet', a.id) !== 'ok') return false;
           tell(`${a.name} is yours`, 'good');
+          if (VOICE.newJet) game.sound?.say?.('newJet', { every: 30 });      // (a line asked for, used once it is recorded)
           return true;
         },
       });
