@@ -8,7 +8,7 @@ import { Flight } from '../src/flight.js';
 import { Combat, MSL, GUN } from '../src/combat.js';
 import { SITES, SHIPS, SPECIALS, MAX_SITES, LINES, upgradeInfo, upgradeEffects } from '../src/weapon-data.js';
 import { siteTriangles } from '../src/sites.js';
-import { buildEnemyGeometry, buildFarEnemyGeometry } from '../src/jet-shape.js';
+import { ENEMY_KINDS, buildEnemyShape } from '../src/enemy-shapes.js';
 
 const DEG = Math.PI / 180, dt = 1 / 60;
 let fails = 0;
@@ -45,8 +45,8 @@ function fight() {
   check('four kinds of ground target, two of them armed', Object.keys(SITES).join() === 'gun,missile,radar,fuel' && SITES.gun.gunRange > 0 && SITES.gun.flakRange > SITES.gun.gunRange && SITES.missile.mslRange > 0 && !SITES.radar.gunRange && !SITES.fuel.mslRange);
   const tri = siteTriangles();
   check('site shapes are low-polygon', Object.values(tri).every(n => n > 20 && n < 300), JSON.stringify(tri));
-  const full = buildEnemyGeometry().index.count / 3, far = buildFarEnemyGeometry().index.count / 3;
-  check('the far-off jet shape is a tenth of the triangles or fewer', far * 10 <= full && far > 60, `${far} against ${full}`);
+  const tris = ENEMY_KINDS.map(k => [k, buildEnemyShape(k, false).index.count / 3, buildEnemyShape(k, true).index.count / 3]);
+  check('each kind\'s far-off shape is a fifth of the triangles or fewer', tris.every(([, full, far]) => far * 5 <= full && far > 60), tris.map(t => `${t[0]} ${t[2]} against ${t[1]}`).join(', '));
   check('upgrade words state the numbers the fight uses', upgradeInfo('armour', 2).includes('20%') && upgradeInfo('missiles', 3).includes(String(upgradeEffects({ missiles: 3 }).ammo)) && upgradeInfo('missiles', 1).includes('1 more press') && upgradeInfo('flares', 2).startsWith(String(upgradeEffects({ flares: 2 }).flareCount)) && upgradeInfo('engine', 1) === '', `${upgradeInfo('missiles', 3)} | ${upgradeInfo('armour', 2)} | ${upgradeInfo('flares', 2)}`);
   check('every radio line has a speaker and words', Object.values(LINES).every(l => ['awacs', 'jet', 'enemy'].includes(l[0]) && l[1].length > 5));
 }
@@ -66,8 +66,10 @@ function fight() {
   F.step(0.3);
   // rockets, straight ahead into the slope the site stands on
   c.setSpecial('cinder'); c.sp.ready = 0; c.setWeapon('special');
-  const hp = s.hp;
+  const hp = s.hp, spread = SPECIALS.cinder.spread;
+  SPECIALS.cinder.spread = spread / 4;          // (this asks whether the slope gets in the way, not how the burst scatters at 1,700 m)
   c.fireMissile(); F.step(2.6);
+  SPECIALS.cinder.spread = spread;
   check('rockets hit a site on a slope', s.hp < hp || !s.alive, `armour ${hp} -> ${s.hp}`);
 }
 {

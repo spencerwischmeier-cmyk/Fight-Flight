@@ -1288,12 +1288,21 @@ export class Combat {
       const k = SITES[d.kind] ?? SITES.gun, e = this.enemies.find(x => x.site && !x.alive && !x.wreck) ?? this.enemies.find(x => x.site && !x.alive && x.sink <= 0);
       if (!e) break;
       const x = d.x ?? 0, z = d.z ?? 0;
-      const base = G ? Math.max(0, G(x, z), G(x + 12, z + 12), G(x - 12, z + 12), G(x + 12, z - 12), G(x - 12, z - 12)) : 0;
+      // it sits on the slope: its slab is tipped to the ground there (up to about twenty degrees: steeper ground than
+      // that is not a place to build), at the height of the ground under its middle or a little above
+      let base = 0, nx = 0, nz = 0;
+      if (G) {
+        const r = 14, c0 = G(x, z), sx = clamp((G(x + r, z) - G(x - r, z)) / (2 * r), -0.36, 0.36), sz = clamp((G(x, z + r) - G(x, z - r)) / (2 * r), -0.36, 0.36);
+        const flat = Math.hypot(sx, sz) < 0.02 || c0 <= 0, l = Math.hypot(sx, 1, sz);
+        if (!flat) { nx = -sx / l; nz = -sz / l; }
+        base = Math.max(0, c0, (G(x + r, z) + G(x - r, z) + G(x, z + r) + G(x, z - r)) / 4);
+      }
       const h = (d.heading ?? (x * 0.37 + z * 0.91) % 360) * DEG;
       Object.assign(e, {
         alive: true, kind: k.id, k, size: k.size, score: k.score, heading: h, speed: 0, down: 0, list: 0, trim: 0, sink: 0, wreck: false, base, pops: 0,
         state: 'site', timer: 0, gunT: 0, flakT: 1 + Math.random() * 2, cooldown: 3 + Math.random() * 5, smokeT: 0, flared: 0, bank: 0, lead: null,
         hasGoal: false, spLock: 0, spCan: false, spT: 0, spHid: false, dist: 1e9, on: false, hot: !d.calm, see: true, seeT: 0,
+        tiltX: nx, tiltZ: nz, aimH: h, aimV: k.id === 'radar' ? 0.3 : 0.5, arrived: false,
       });
       e.hp = e.maxHp = Math.round(k.armour * this.level.armour);
       e.fwd.set(-Math.sin(h), 0, -Math.cos(h)); e.vel.set(0, 0, 0);
@@ -1319,6 +1328,15 @@ export class Combat {
     if (e.hp <= e.maxHp * 0.5 && (e.smokeT -= dt) <= 0) {
       e.smokeT = 0.35;
       this._spawn('smoke', _c.copy(e.pos).setY(e.pos.y + 6), rnd(3), 11, rnd(3), 3, 7, 30);
+    }
+    // a radar's dish goes round and round; guns and launch boxes follow the jet once they are roused and it is
+    // in reach and in sight, and go back to rest when it is not
+    const k = e.k;
+    if (k.id === 'radar') e.aimH = wrapPi(e.aimH + dt * 1.1);
+    else if (k.gunRange || k.mslRange) {
+      const on = e.hot && e.see && !P.dead && dist < Math.max(k.gunRange, k.flakRange, k.mslRange) * 1.2;
+      const h = on ? Math.atan2(-toP.x, -toP.z) : e.heading, v = on ? clamp(Math.asin(clamp(toP.y / Math.max(dist, 1), -1, 1)), 0.06, 1.35) : 0.5;
+      e.aimH = wrapPi(e.aimH + clamp(wrapPi(h - e.aimH), -1.7 * dt, 1.7 * dt)); e.aimV += clamp(v - e.aimV, -1.1 * dt, 1.1 * dt);
     }
     this._fight(e, dt, dist, toP);
   }

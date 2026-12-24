@@ -1,7 +1,8 @@
 // Ground targets: a gun site, a missile site, a radar and fuel tanks, all invented, low-polygon and made in code.
-// One instanced mesh for each kind. The fight (combat.js) says where they stand and whether they are still
-// standing; this file only draws them. Each stands on a slab with a deep footing, so on a slope nothing hangs in
-// the air.
+// One instanced mesh for each kind, and one more for the part of it that moves: the gun's barrels and the missile
+// site's launch boxes point at what they shoot, the radar's dish goes round. The fight (combat.js) says where
+// they stand, how the ground slopes there, where they point and whether they are still standing; this file only
+// draws them. Each stands on a slab tipped to the slope, with a deep footing, so nothing hangs in the air.
 import * as THREE from 'three';
 import { withFar } from './effects.js';
 import { part, finish } from './ships.js';
@@ -30,10 +31,7 @@ const SHAPES = {
   gun() {
     const o = { pos: [], col: [] };
     slab(o, 20, 20);
-    part(o, 10, 1.6, 10, 0, 2, 0, SAND); part(o, 4.6, 3, 5.4, 0, 3.8, 0, OLIVE);
-    const from = o.pos.length;
-    part(o, 0.8, 0.8, 9, -1.1, 5, -5, DARK); part(o, 0.8, 0.8, 9, 1.1, 5, -5, DARK);
-    tilt(o, from, 0.55, 5, -1);
+    part(o, 10, 1.6, 10, 0, 2, 0, SAND); part(o, 4.6, 1.8, 5.4, 0, 3.2, 0, OLIVE);          // (the mount; the barrels are in TOPS)
     part(o, 5, 3.4, 6, 6.5, 2.9, 6, OLIVE); part(o, 3, 2.2, 3, -6.5, 2.3, 6.5, SAND);
     return finish(o);
   },
@@ -41,11 +39,7 @@ const SHAPES = {
   missile() {
     const o = { pos: [], col: [] };
     slab(o, 22, 22);
-    part(o, 6, 2.4, 9, 0, 2.4, 1, OLIVE);
-    const from = o.pos.length;
-    part(o, 2.3, 2.3, 13, -1.5, 5.3, -1, STEEL); part(o, 2.3, 2.3, 13, 1.5, 5.3, -1, STEEL);
-    part(o, 2.4, 2.4, 0.7, -1.5, 5.3, -7.7, RED); part(o, 2.4, 2.4, 0.7, 1.5, 5.3, -7.7, RED);
-    tilt(o, from, 0.5, 4.2, 3);
+    part(o, 6, 2.4, 9, 0, 2.4, 1, OLIVE);          // (the carrier; the launch boxes are in TOPS)
     part(o, 5, 3.6, 7, 7.5, 3, 6, SAND); part(o, 0.5, 7, 0.5, 7.5, 8.3, 6, DARK);
     return finish(o);
   },
@@ -53,10 +47,7 @@ const SHAPES = {
   radar() {
     const o = { pos: [], col: [] };
     slab(o, 18, 18);
-    part(o, 8, 5, 8, 0, 3.7, 0, SAND); part(o, 1.4, 7, 1.4, 0, 9.7, 0, DARK);
-    const from = o.pos.length;
-    part(o, 14, 8, 1, 0, 16, 0, WHITE); part(o, 12, 6, 0.6, 0, 16, 0.8, STEEL);
-    tilt(o, from, 0.3, 16, 0);
+    part(o, 8, 5, 8, 0, 3.7, 0, SAND); part(o, 1.4, 7, 1.4, 0, 9.7, 0, DARK);          // (the hut and the mast; the dish is in TOPS)
     part(o, 4, 2.6, 5, -6, 2.5, 5.5, OLIVE);
     return finish(o);
   },
@@ -70,37 +61,79 @@ const SHAPES = {
     return finish(o);
   },
 };
-// How many triangles each shape has (for the notes and the tests).
-export function siteTriangles() { const out = {}; for (const k in SHAPES) { const g = SHAPES[k](); out[k] = g.attributes.position.count / 3; g.dispose(); } return out; }
+// The part of a site that moves, modelled about its own pivot, pointing along -Z and level: the fight turns it
+// (e.aimH, the way it points, like a heading) and raises it (e.aimV, radians up). PIVOT is where that pivot sits
+// on the site, in the site's own metres.
+export const PIVOT = { gun: [0, 5, 0], missile: [0, 4.4, 2], radar: [0, 16, 0] };
+const TOPS = {
+  // a gun house and its twin barrels
+  gun() {
+    const o = { pos: [], col: [] };
+    part(o, 3.6, 2.2, 4.2, 0, 0, 0.6, OLIVE);
+    part(o, 0.8, 0.8, 9, -1.1, 0.2, -5.5, DARK); part(o, 0.8, 0.8, 9, 1.1, 0.2, -5.5, DARK);
+    return finish(o);
+  },
+  // two launch boxes with red covers on their mouths
+  missile() {
+    const o = { pos: [], col: [] };
+    part(o, 2.3, 2.3, 13, -1.5, 1, -3.5, STEEL); part(o, 2.3, 2.3, 13, 1.5, 1, -3.5, STEEL);
+    part(o, 2.4, 2.4, 0.7, -1.5, 1, -10.2, RED); part(o, 2.4, 2.4, 0.7, 1.5, 1, -10.2, RED);
+    return finish(o);
+  },
+  // a wide flat dish
+  radar() {
+    const o = { pos: [], col: [] };
+    part(o, 14, 8, 1, 0, 0, 0, WHITE); part(o, 12, 6, 0.6, 0, 0, 0.8, STEEL);
+    return finish(o);
+  },
+};
+// How many triangles each shape has, its moving part counted in (for the notes and the tests).
+export function siteTriangles() {
+  const out = {};
+  for (const k in SHAPES) { const g = SHAPES[k](), t = TOPS[k]?.(); out[k] = (g.attributes.position.count + (t ? t.attributes.position.count : 0)) / 3; g.dispose(); t?.dispose(); }
+  return out;
+}
 
 const _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _m = new THREE.Matrix4(), _s = new THREE.Vector3();
+const _q2 = new THREE.Quaternion(), _n = new THREE.Vector3(), _v = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 
 export class Outposts {
   constructor(far) {
     const mat = withFar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0.05 }), far);
-    this.mesh = {};
-    for (const kind in SHAPES) {
-      const m = new THREE.InstancedMesh(SHAPES[kind](), mat, MAX_SITES);
+    this.mesh = {}; this.top = {};
+    const many = shape => {
+      const m = new THREE.InstancedMesh(shape, mat, MAX_SITES);
       // one colour a site, there from the start so the shader is built for it: a wreck is burnt black
       m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX_SITES * 3).fill(1), 3);
       m.instanceColor.setUsage(THREE.DynamicDrawUsage); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       m.count = 0; m.frustumCulled = false; m.visible = false;
-      this.mesh[kind] = m;
-    }
+      return m;
+    };
+    for (const kind in SHAPES) this.mesh[kind] = many(SHAPES[kind]());
+    for (const kind in TOPS) this.top[kind] = many(TOPS[kind]());
+    this.all = [...Object.values(this.mesh), ...Object.values(this.top)];
   }
-  get meshes() { return Object.values(this.mesh); }
-  begin() { for (const k in this.mesh) this.mesh[k].count = 0; }
-  // One site for this frame. e: { kind, pos, base (the ground it stands on), heading, alive }.
+  get meshes() { return this.all; }
+  begin() { for (const m of this.all) m.count = 0; }
+  // One site for this frame. e: { kind, pos, base (the ground it stands on), heading, alive }, and if the fight
+  // gives them: tiltX, tiltZ (the x and z of the ground's upward normal there: the slab is tipped to match), aimH
+  // and aimV (where its moving part points: a heading, and radians up).
   add(e) {
     const m = this.mesh[e.kind];
     if (!m || m.count >= MAX_SITES) return;
-    const i = m.count++, c = m.instanceColor.array, t = e.alive ? 1 : 0.12;
+    const i = m.count++, c = m.instanceColor.array, t = e.alive ? 1 : 0.12, nx = e.tiltX || 0, nz = e.tiltZ || 0;
     c[i * 3] = t; c[i * 3 + 1] = t; c[i * 3 + 2] = t;
-    _e.set(0, e.heading, 0);
-    // (what is left of a wrecked site is knocked half flat)
-    m.setMatrixAt(i, _m.compose(_p.set(e.pos.x, e.base, e.pos.z), _q.setFromEuler(_e), _s.set(SITE_SCALE, e.alive ? SITE_SCALE : SITE_SCALE * 0.45, SITE_SCALE)));
+    _q.setFromEuler(_e.set(0, e.heading, 0));
+    if (nx || nz) _q.premultiply(_q2.setFromUnitVectors(UP, _n.set(nx, Math.sqrt(Math.max(0.01, 1 - nx * nx - nz * nz)), nz).normalize()));
+    // (what is left of a wrecked site is knocked half flat, and its gun, launcher or dish is gone)
+    m.setMatrixAt(i, _m.compose(_p.set(e.pos.x, e.base, e.pos.z), _q, _s.set(SITE_SCALE, e.alive ? SITE_SCALE : SITE_SCALE * 0.45, SITE_SCALE)));
+    const top = this.top[e.kind];
+    if (!top || !e.alive || top.count >= MAX_SITES) return;
+    const P = PIVOT[e.kind];
+    _v.set(P[0], P[1], P[2]).multiplyScalar(SITE_SCALE).applyQuaternion(_q).add(_p);
+    top.setMatrixAt(top.count++, _m.compose(_v, _q2.setFromEuler(_e.set(e.aimV || 0, e.aimH ?? e.heading, 0)), _s.setScalar(SITE_SCALE)));
   }
   finish() {
-    for (const k in this.mesh) { const m = this.mesh[k]; m.visible = m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }
+    for (const m of this.all) { m.visible = m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }
   }
 }
