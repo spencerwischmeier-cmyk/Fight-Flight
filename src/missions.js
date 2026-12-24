@@ -59,7 +59,7 @@ const io = {
 function knownKind(kind) {
   const k = game.arsenal?.kinds;
   if (!k || !kind) return false;
-  return Array.isArray(k) ? k.some(x => x === kind || x?.id === kind) : kind in k;
+  return Array.isArray(k) ? k.some(x => x === kind || x?.id === kind || x?.kind === kind || x?.name === kind) : kind in k;
 }
 
 function onBegin(opts) {
@@ -104,9 +104,9 @@ function readout() {
 
 function onKill(left, how) {
   if (!run) return;
-  let kind = 'fighter';
+  let kind = game.combat.lastKill?.kind ?? 'fighter';        // (the arsenal notes what was just shot down, when it is there)
   for (let i = 0; i < flown.length; i++) {
-    if (!flown[i].alive) { kind = flown[i].kind ?? 'fighter'; flown.splice(i, 1); break; }
+    if (!flown[i].alive) { kind = flown[i].kind ?? kind; flown.splice(i, 1); break; }
   }
   run.kill(how, kind);
 }
@@ -136,6 +136,7 @@ function finish(r, t) {
     game.store.set(SAVE, JSON.stringify(saved));
   }
   emit('mission:end', { id: m.id, won: t.won, score: s.total, rank: rk, kills: t.kills, time: Math.round(t.time * 10) / 10, damage: Math.round(t.damage), losses: t.losses, quit: t.why === 'quit' });
+  result.pay = t.won ? game.progress?.lastPay?.n ?? 0 : 0;       // what the hangar has just paid for it, if the hangar is there
   if (t.why === 'quit') return;
   ui.banner.firstChild.textContent = t.won ? 'Mission accomplished' : 'Mission failed';
   ui.banner.lastChild.textContent = t.won ? `${m.name} · ${num(s.total)} points` : WHY[t.why] ?? '';
@@ -187,10 +188,20 @@ function open(view, focus) {
   ui.panel.scrollTop = 0;
   focus?.focus({ preventScroll: true });
 }
+// (The title's words come back a moment later, not at once: the Cross or Enter that pressed our button also means
+// "Fly" to the controls while the title is showing, and must not start a flight on its way past.)
 function close() {
   ui.panel.hidden = true;
-  if (!game.started) game.ui.start.hidden = false;
-  $('campaign').focus({ preventScroll: true });
+  setTimeout(() => {
+    if (game.started || !ui.panel.hidden) return;
+    game.ui.start.hidden = false;
+    $('campaign').focus({ preventScroll: true });
+  }, 120);
+}
+// From the title's Campaign button. If that same press of Cross or Enter has just started a free flight, call it back.
+function openCampaign() {
+  if (game.started) game.end();
+  showList();
 }
 
 function showList() {
@@ -244,6 +255,7 @@ function showDebrief() {
   ui.dbNote.textContent = r.won
     ? (r.fresh?.cleared && next ? `${next.name} is now open.` : r.rank === 'S' ? 'Nothing left to prove here.' : `An S takes ${num(m.ranks.S)} points.`)
     : r.why === 'time' ? 'Boost between groups, and fire as soon as the box turns red.' : 'Flare when a missile is close, or turn hard across it.';
+  if (r.pay > 0) ui.dbNote.textContent += ` ${num(r.pay)} credits earned.`;
   ui.dbTable.textContent = '';
   for (const [what, count, points] of r.rows) {
     ui.dbTable.append(el('span', '', what), el('span', '', count), el('span', points < 0 ? 'neg' : '', points ? (points > 0 ? '+' : '−') + num(Math.abs(points)) : '0'));
@@ -275,12 +287,12 @@ export function install() {
     get current() { return run ? run.mission : null; },
     get run() { return run; },             // the flight in progress (score so far, phase): for tests and other parts
     get speed() { return speed; }, set speed(v) { speed = Math.max(1, +v || 1); },       // test rig: mission time runs faster
-    start, open: showList,
+    start, open: openCampaign,
   };
 
   const campaign = $('campaign');
   campaign.hidden = false;
-  campaign.addEventListener('click', () => { if (game.started) return; game.sound?.click(); showList(); });
+  campaign.addEventListener('click', () => { game.sound?.click(); openCampaign(); });
   // Enter on the title screen means "Fly" to the keyboard controls; on this button it means this button
   campaign.addEventListener('keydown', e => { if (e.code === 'Enter') e.stopPropagation(); });
   ui.panel.addEventListener('click', e => { if (e.target.closest('button')) game.sound?.click(); });
