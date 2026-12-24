@@ -9,7 +9,7 @@ import { buildMissileShape } from './enemy-shapes.js';
 import { game, emit, on } from './game.js';
 import { SKIES } from './sky.js';
 import { SHEET, paintJet, paintCanopy, paintNozzle, runSteps } from './jet-paint.js';
-import { mountAircraft, Inputs, poseMovers, madeUpGear, dropShape } from './jet-mount.js';
+import { mountAircraft, Inputs, poseMovers, madeUpGear, dropShape, glassPlan } from './jet-mount.js';
 
 // The aircraft drawn first, whose plain grey sheet the enemy jets borrow. Nothing below knows any other aircraft
 // by name: every one is drawn from what buildAircraft(id) gives (src/aircraft/index.js, docs/AIRCRAFT.md).
@@ -618,17 +618,6 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
 
 // One aircraft as the game paints it, standing still: for the model viewer, which needs no world or sky.
 //   node /home/claude/run/tools/modelshot.mjs <worktree> src/jet.js:lookPreview shots/x.png '{"args":["sf26",{"paint":"grey"}],"ownMaterials":true}'
-// Where the canopy's glass lies seen from above, for the painter: every triangle of it as six numbers (x and z of
-// its corners). The skin under the whole glass is painted as a dark floor, so thin glass shows no pale paint.
-function glassPlan(model) {
-  try {
-    const g = model?.parts?.canopy, p = g?.attributes?.position;
-    if (!p || p.count < 3) return null;
-    const ix = g.index, n = ix ? ix.count : p.count, out = new Float32Array(Math.floor(n / 3) * 6);
-    for (let i = 0; i + 2 < n; i += 3) for (let k = 0; k < 3; k++) { const v = ix ? ix.getX(i + k) : i + k; out[i * 2 + k * 2] = p.getX(v); out[i * 2 + k * 2 + 1] = p.getZ(v); }
-    return out;
-  } catch (e) { return null; }
-}
 // opts: paint (a scheme's id from paint.js, or a scheme), input (what turns the moving parts, see poseOf), dark (0 to 1: light strips), gear ('made-up')
 export async function lookPreview(id, opts = {}) {
   const { paintById } = await import('./paint.js');

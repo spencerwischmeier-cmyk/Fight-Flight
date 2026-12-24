@@ -23,7 +23,7 @@ const warn = console.warn; console.warn = (...a) => { warned.push(a.join(' ')); 
 
 const { buildAircraft, poseOf } = await import('../src/aircraft/index.js');
 const { AIRFRAMES } = await import('../src/airframes.js');
-const { mountAircraft, Inputs, poseMovers, topSpeedOf } = await import('../src/jet-mount.js');
+const { mountAircraft, Inputs, poseMovers, topSpeedOf, glassPlan } = await import('../src/jet-mount.js');
 const { paintJet, SHEET, normalFromHeight } = await import('../src/jet-paint.js');
 const { PAINTS } = await import('../src/paint.js');
 
@@ -63,6 +63,10 @@ function checkModel(model, label) {
     const sheets = paintJet(renderer, {}, null, model.paint);
     if (!(sheets?.map && sheets?.orm && (sheets?.normal || sheets?.bump))) threw = 'no sheets came back';
     for (const s of PAINTS.slice(0, 3)) paintJet(renderer, s, canvas(), model.paint);
+    // (round 8) the dark floor under the whole glass: the glass's triangles seen from above go to the painter
+    const plan = glassPlan(model);
+    if (model.parts.canopy) check(`${label}: the glass seen from above is given to the painter, a triangle at a time`, plan && plan.length >= 6 && plan.length % 6 === 0 && plan.every(Number.isFinite), `${plan?.length}`);
+    paintJet(renderer, {}, canvas(), { ...model.paint, glass: plan });
   } catch (e) { threw = e.stack ?? String(e); }
   check(`${label}: the painter paints it`, !threw, threw);
   check(`${label}: no step of the paint was skipped`, warned.length === before, warned.slice(before).join(' | '));
@@ -279,6 +283,22 @@ const wing = {
   const geo = new THREE.BoxGeometry(1, 1, 1); let gone = 0; geo.addEventListener('dispose', () => gone++);
   ownFinStrip(geo); dropShape(geo);
   check('a shape given back is let go once, and can be mounted again afterwards', gone === 1 && ownFinStrip(geo).isBufferGeometry);
+}
+
+// The legs follow the flight's own number (round 8): an even two and a half seconds is not stretched to six, a number
+// that jumps is followed at the jacks' speed, and the take-off film's cuts put the legs where they are asked at once.
+{
+  const run = (gearAt, secs) => {
+    const I = new Inputs(), f = { speed: 100, gear: 1 }; I.update(1 / 60, f);
+    let worst = 0, zeroAt = -1;
+    for (let i = 1; i <= secs * 60; i++) { const t = i / 60; f.gear = gearAt(t); const x = I.update(1 / 60, f); worst = Math.max(worst, Math.abs(x.gear - f.gear)); if (zeroAt < 0 && x.gear === 0) zeroAt = t; }
+    return { worst, zeroAt };
+  };
+  const even = run(t => Math.max(0, 1 - t / 2.5), 6), jump = run(() => 0, 6);
+  check('gear sent up evenly over 2.5 s: the legs are never more than 0.07 behind, and exactly up within 3.2 s', even.worst < 0.07 && even.zeroAt > 2.5 && even.zeroAt < 3.2, `${even.worst.toFixed(3)} ${even.zeroAt.toFixed(2)}`);
+  check('gear sent up all at once: the legs take the jacks\' time, up between 2 and 3 s', jump.zeroAt > 2 && jump.zeroAt < 3, `${jump.zeroAt.toFixed(2)}`);
+  const I = new Inputs(), f = { speed: 100, gear: 1 }; I.update(1 / 60, f); f.gear = 0; I.update(1 / 60, f); I.gearNow(0);
+  check('a cut: gearNow puts the legs where they are asked at once, and they stay', I.now.gear === 0 && I.update(1 / 60, f).gear === 0);
 }
 
 console.warn = warn;

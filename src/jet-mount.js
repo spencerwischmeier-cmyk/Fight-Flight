@@ -171,6 +171,17 @@ export class Inputs {
   }
 }
 
+// Where the canopy's glass lies seen from above, for the painter: every triangle of it as six numbers (x and z of
+// its corners). The skin under the whole glass is painted as a dark floor, so thin glass shows no pale paint.
+export function glassPlan(model) {
+  try {
+    const g = model?.parts?.canopy, p = g?.attributes?.position;
+    if (!p || p.count < 3) return null;
+    const ix = g.index, n = ix ? ix.count : p.count, out = new Float32Array(Math.floor(n / 3) * 6);
+    for (let i = 0; i + 2 < n; i += 3) for (let k = 0; k < 3; k++) { const v = ix ? ix.getX(i + k) : i + k; out[i * 2 + k * 2] = p.getX(v); out[i * 2 + k * 2 + 1] = p.getZ(v); }
+    return out;
+  } catch (e) { return null; }
+}
 // Turn every mover for the inputs given. `pose` is reused: { name: angle }.
 export function poseMovers(model, movers, input, pose) {
   poseOf(model, input, pose);

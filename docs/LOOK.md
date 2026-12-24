@@ -44,8 +44,8 @@ frame after a change of aircraft, and any gap over a quarter of a second, jumps 
 
 - Materials: `'gear'` (satin pale grey metal: legs, hubs, the insides of doors) and `'tyre'` (matt black rubber).
   No sheet: plain colours, lit and shadowed like everything else.
-- The input `gear`: `REST` (the showroom's pose) has `gear: 1`; in flight `Inputs` gives `flight.gear ?? 0`, eased
-  over 1.5 s (the flight model has no wheels yet; when it has, the legs come down by themselves).
+- The input `gear`: `REST` (the showroom's pose) has `gear: 1`; in flight `Inputs` gives `flight.gear ?? 0`, followed
+  a moment behind (see "Gear in flight" below; the take-off film is what puts the legs down).
 - `mountAircraft` marks a mover `gearOnly` when every one of its drives is `gear` (or it is a `gear`/`tyre` piece with
   no drive and no parent); `poseMovers` does not draw those (no shadow either) while `gear` is 0, so no shape needs
   a wheel well. A wheel that hangs from a leg (`parent`) goes with its leg.
@@ -55,11 +55,18 @@ frame after a change of aircraft, and any gap over a quarter of a second, jumps 
 
 ### Gear in flight, and the landing lamp (round 7)
 
-- `flight.gear` (1 on the runway, 0 after lift-off) is eased over 1.5 s; every leg, wheel and door is drawn (and
-  throws shadow) until the eased value is exactly 0. Both look tests step the REAL undercarriage of sf26, vg31 and
+- `flight.gear` (1 on the runway, 0 after lift-off) is FOLLOWED, not stretched (round 8): `Inputs.jack` goes toward
+  it at the jacks' speed (the whole way in `GEAR_TRAVEL`, 2.2 s) and a quick spring (`TIME.gear`, 0.14 s) rounds the
+  start and the stop. The film's even 2.5 s is followed 0.05 behind and the legs are exactly up 0.3 s after it ends
+  (it was six seconds); a number that jumps takes 2.5 s. `Jet.update` reads `game.takeoff.on`: in the film's first
+  0.3 s and at the cut that ends it (the end or a skip) `inputs.gearNow(flight.gear)` puts the legs where they are
+  asked at once, so none unfold on the runway and none hang in the flight after the cut. `tools/jetlooktakeoff.mjs`
+  pictures it (the lamp from the first shot, the legs at five moments, the flight after the cut). Every leg, wheel
+  and door is drawn (and throws shadow) until the eased value is exactly 0. Both look tests step the REAL undercarriage of sf26, vg31 and
   bw52 through the whole travel. Outside the showroom there is no floor and no wheel patch (`stage.group` is hidden).
 - The landing lamp is the fifth point of `makeLamps` (`aKind` 2): white, lit by day as well, bright from ahead and
-  not seen from behind (`ahead` in its vertex shader). `_mount` finds the nose leg (the foremost `'gear'` mover on
+  not seen from behind (`ahead` in its vertex shader). Its size is `uLand`: 2.0 outside the showroom (a glare six
+  times a wingtip lamp across: at 0.5 it was a dot nobody saw from the film's first camera), 0.5 in the showroom. `_mount` finds the nose leg (the foremost `'gear'` mover on
   a hinge of its own) and puts the lamp 26% of the way from its hinge to where the nose wheels meet the ground,
   16 cm ahead of the leg (`jet.landing`, an anchor that rides the leg). `update` lights it from 55% down to fully
   down (`landingOn`, 0 to 1) and moves it with the leg. The shapes bring no anchor for it: if one comes
@@ -216,7 +223,12 @@ not hide it.
   things. Numbers to tune: `GLASS_TINT` (how much gets through, and its colour), `metalness` (0.1: how much is
   reflected looking straight in), `envMapIntensity`, `0.74` (how dark the edge). The model viewer draws straight
   to an 8-bit page, so there the glass is only roughly right: judge it in the game (`tools/jetlookshot.mjs`).
-  The skin under the glass is ordinary pale paint outside the `well`: that is why the tint is no thinner.
+  Round 8: the skin under the WHOLE glass is painted as a dark floor on all nine (`glassPlan(model)` in
+  `jet-mount.js` gives the painter the glass's triangles seen from above as `P.glass`; `paintJet` fills them in the
+  top view before it cuts the `well`), so the tint is thin (`GLASS_TINT` lets two thirds through; it was under
+  half). The glass is in the floor's reflection: the mirrored glass has `renderOrder` -4, before the floor (-3),
+  which writes depth (drawn after the floor it was not drawn at all); `gNdv` uses `mirrorUp` so its edge is right
+  there. An aircraft whose glass is a mover, not `parts.canopy`, gets no painted floor (none of the nine today).
 - The pilot and the seat carry a faint glow after dark (`emissiveIntensity` follows `dark` in `render`): the
   instruments' light on them, so there is something to see through the glass at dusk and at night.
 - Petals (`withPetals`): the last 1.1 m of every pipe (outside and inside) is drawn in toward its middle line by
