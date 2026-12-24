@@ -48,7 +48,7 @@ export const MEDALS = [
   { id: 'clear-cold-morning', name: 'Cold Morning', mark: 'VI', how: 'Clear the mission Cold Morning.', test: r => cleared(r, 'cold-morning') },
   { id: 'clear-long-shadows', name: 'Long Shadows', mark: 'VII', how: 'Clear the mission Long Shadows.', test: r => cleared(r, 'long-shadows') },
   // the campaign: every mission there is, cleared. It pays (progress.js pays a medal's `pay` once, when it is first held).
-  { id: 'campaign', name: 'Dawn Watch', mark: '★', how: `Clear every mission of the campaign. Pays ${CAMPAIGN_PAY.toLocaleString('en-US')} credits.`, pay: CAMPAIGN_PAY,
+  { id: 'campaign', name: 'Campaign star', mark: '★', how: `Clear every mission of the campaign. Pays ${CAMPAIGN_PAY.toLocaleString('en-US')} credits.`, pay: CAMPAIGN_PAY,
     test: r => MISSIONS.length > 0 && MISSIONS.every(m => cleared(r, m.id)) },
 ];
 
