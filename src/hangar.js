@@ -99,6 +99,7 @@ export function install() {
   const fit = () => {
     game.flight?.setAirframe?.((airframeById(progress.selected.jet) ?? AIRFRAMES[0]).fly);
     game.flight?.setUpgrades?.(progress.upgrades);
+    if (!hangarUp()) wearJet(progress.selected.jet);      // (in the hangar the jet on show is the one being looked at)
   };
   fit();
   on('progress:change', fit);
