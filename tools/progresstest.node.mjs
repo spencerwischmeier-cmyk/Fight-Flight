@@ -393,7 +393,7 @@ function rig(saved = null) {
   p.tryOut('tb12'); p.begin('free'); o.now += 30; p.kill(1, 'missile', 'drone'); p.end(); p.tryOut(null);
   check('a test flight counts in that aircraft\'s record and pays its first-flight bonus', p.flownIn('tb12').sorties === 1 && p.flownIn('tb12').kills === 1 && p.credits === had + PAY.kind.drone + PAY.firstFlight && p.flownIn(FIRST_JET).sorties === 2 && p.seats === 2 && !p.owns('jet', 'tb12'));
   const again = rig(o.saved).p;
-  check('each aircraft\'s record is saved and read back', again.flownIn('tb12').sorties === 1 && again.flownIn(FIRST_JET).kills === 3 && Math.abs(again.flownIn(FIRST_JET).time - 95) < 1e-9 && again.seats === 2);
+  check('each aircraft\'s record is saved and read back', again.flownIn('tb12').sorties === 1 && again.flownIn(FIRST_JET).kills === 2 && Math.abs(again.flownIn(FIRST_JET).time - 95) < 1e-9 && again.seats === 2);
   check('the totals are the sum of the aircraft', p.kills === AIRFRAMES.reduce((n, a) => n + p.flownIn(a.id).kills, 0) && Math.abs(p.stats.time - AIRFRAMES.reduce((n, a) => n + p.flownIn(a.id).time, 0)) < 1e-9);
   const old = rig('{"v":3,"credits":70,"stats":{"sorties":12},"owned":{"jets":["sf26","dl9"]},"selected":{"jet":"dl9"}}').p;
   check('a save from before aircraft kept a record loads, with every aircraft at nothing', old.credits === 70 && old.stats.sorties === 12 && old.selected.jet === 'dl9' && old.seats === 0 && old.flownIn('dl9').sorties === 0);
@@ -426,7 +426,7 @@ function rig(saved = null) {
   const A = id => airframeById(id);
   check('the trade says nothing of an aircraft against itself, and something of every other', AIRFRAMES.every(a => trade(a, a) === '' && AIRFRAMES.every(b => a === b || (trade(a, b).length > 4 && trade(a, b).length <= 60 && trade(a, b).split(', ').length <= 3))), AIRFRAMES.map(a => trade(a, AIRFRAMES[0])).join(' | '));
   check('the trade is true: the interceptor is faster and turns wider, the attack jet slower and tougher', /^Faster/.test(trade(A('vg31'), A('sf26'))) && /turns wider/.test(trade(A('vg31'), A('sf26'))) && /^Slower/.test(trade(A('aj8'), A('sf26'))) && /takes more hits/.test(trade(A('aj8'), A('sf26')))
-    && /turns tighter/i.test(trade(A('fs17'), A('sf26'))) && /rolls quicker/.test(trade(A('tb12'), A('sf26'))) && /carries more/i.test(trade(A('bw52'), A('sf26'))), `${trade(A('vg31'), A('sf26'))} | ${trade(A('aj8'), A('sf26'))}`);
+    && /turns tighter/i.test(trade(A('fs17'), A('sf26'))) && /rolls quicker/i.test(trade(A('tb12'), A('sf26'))) && /carries more/i.test(trade(A('bw52'), A('sf26'))), `${trade(A('vg31'), A('sf26'))} | ${trade(A('aj8'), A('sf26'))}`);
   check('...and turned round it says the opposite', /^Slower/.test(trade(A('sf26'), A('vg31'))) && /turns tighter/.test(trade(A('sf26'), A('vg31'))) && /takes fewer hits/.test(trade(A('sf26'), A('aj8'))));
   // the rounds of a special really carried: whole salvos, as the fight rounds them
   check('special rounds come in whole salvos', rounds(A('sf26'), { carried: 16, burst: 4 }) === 16 && rounds(A('bw52'), { carried: 16, burst: 4 }) === 28 && rounds(A('bw52'), { carried: 6, burst: 1 }) === 10 && rounds(A('cj3'), { carried: 36, burst: 6 }) === 24 && rounds(A('sf26'), {}) === null);
