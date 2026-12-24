@@ -210,10 +210,33 @@ uniform vec3 uSunEHigh;        // sunlight far above, for the cirrus
 uniform vec3 uAmbSky, uAmbZenith;
 uniform sampler2D uWave, uNoise, uClouds, uWeather;
 uniform float uTime, uPixelAngle, uSunDisc;
+// what a sky preset changes besides the light itself (sky.js); the values for 'dusk' are the ones this was tuned at
+uniform vec3 uWater;           // the colour that comes back up out of the sea
+uniform vec4 uVeil;            // the high cloud sheet: how much sky its patches cover, how much of a patch its wisps fill
+uniform vec4 uVeilLook;        // its tint, and how solid it is
+uniform vec2 uDisc;            // inner and outer edge of the sun's (or moon's) disc
+uniform float uStars;          // brightness of the stars; 0 by day
+uniform float uGlint;          // strength of the sun's glitter on the water
 
 const float HAZE_B = 4.6e-5;   // haze at sea level, per metre
 const float HAZE_H = 1300.0;   // and how fast it thins with height
-const vec3 WATER = vec3(0.010, 0.060, 0.085);
+
+// Stars: the sky is cut into small patches (on the faces of a box round the camera) and some patches hold one
+// star, drawn at least a pixel and a half wide so it does not shimmer as the view turns. Only worked out at night.
+float stars(vec3 rd) {
+  vec3 a = abs(rd);
+  vec2 uv; float face;
+  if (a.y >= a.x && a.y >= a.z) { uv = rd.xz / a.y; face = 0.0; }
+  else if (a.x >= a.z) { uv = rd.zy / a.x; face = rd.x > 0.0 ? 1.0 : 2.0; }
+  else { uv = rd.xy / a.z; face = rd.z > 0.0 ? 3.0 : 4.0; }
+  vec2 g = uv * 46.0, id = floor(g);
+  vec3 h = fract(sin(vec3(dot(id, vec2(127.1, 311.7)), dot(id, vec2(269.5, 183.3)), dot(id, vec2(419.2, 371.9))) + face * 17.0) * 43758.5453);
+  if (h.z < 0.85) return 0.0;
+  vec2 su = (id + 0.2 + 0.6 * h.xy) / 46.0;
+  float ang = length(normalize(vec3(uv, 1.0)) - normalize(vec3(su, 1.0)));
+  float r = max(uPixelAngle * 1.5, 0.0009), b = (h.z - 0.85) / 0.15;
+  return (1.0 - smoothstep(r * 0.35, r, ang)) * (0.22 + 0.78 * b * b) * smoothstep(0.015, 0.14, rd.y);
+}
 
 vec3 ocean(vec3 ro, vec3 rd) {
   float t = ro.y / max(-rd.y, 1e-5);
@@ -263,7 +286,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   float D = exp(-(1.0 - c2) / (c2 * a2)) / (PI * a2 * c2 * c2);
   float G = min(1.0, min(2.0 * NH * NV / VH, 2.0 * NH * NL / VH));
   float F = 0.02 + 0.98 * pow(1.0 - VH, 5.0);
-  vec3 spec = uSunE * sunVis * min(F * D * G / (4.0 * NV), 90.0);
+  vec3 spec = uSunE * sunVis * min(F * D * G / (4.0 * NV), 90.0) * uGlint;
 
   // sky mirrored in the water, a little blurred upward by the roughness
   vec3 R = reflect(rd, N);
@@ -272,7 +295,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   float Fs = 0.02 + 0.98 * pow(1.0 - max(dot(N, V), 0.0), 5.0) * 0.62;
 
   // light coming back up out of the water
-  vec3 body = WATER * (uAmbSky * 2.6 + uSunE * mix(1.0, sunVis, 0.3) * (0.12 + 0.5 * max(L.y, 0.0)));
+  vec3 body = uWater * (uAmbSky * 2.6 + uSunE * mix(1.0, sunVis, 0.3) * (0.12 + 0.5 * max(L.y, 0.0)));
   float crest = saturate(hgt * 0.5);
   body += vec3(0.0, 0.035, 0.03) * uSunE * sunVis * pow(saturate(dot(rd, L) * 0.5 + 0.5), 4.0) * crest;
 
@@ -296,6 +319,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
 vec3 sky(vec3 rd) {
   vec3 c = skyLut(rd);
   float mu = dot(rd, uSunDir);
+  if (uStars > 0.0) c += vec3(0.9, 0.95, 1.0) * (stars(rd) * uStars);
 
   // thin high cloud catching the light
   if (rd.y > 0.012) {
@@ -305,10 +329,10 @@ vec3 sky(vec3 rd) {
     vec2 q = vec2(p.x + p.y, p.y - p.x);
     float wisps = texture(uNoise, q / 32768.0 * vec2(1.0, 0.45)).g;
     float fine = texture(uNoise, q / 8192.0 * vec2(1.0, 0.5) + 0.37).r;
-    float m = smoothstep(0.52, 0.74, patches) * smoothstep(0.40, 0.84, wisps * 0.72 + fine * 0.42);
+    float m = smoothstep(uVeil.x, uVeil.y, patches) * smoothstep(uVeil.z, uVeil.w, wisps * 0.72 + fine * 0.42);
     float fade = smoothstep(0.012, 0.10, rd.y) * exp(-tc / 110000.0);
-    vec3 lit = uSunEHigh * (hgPhase(mu, 0.6) * 1.1 + 0.022) + uAmbZenith * 0.8;
-    c = mix(c, lit, m * fade * 0.30);
+    vec3 lit = (uSunEHigh * (hgPhase(mu, 0.6) * 1.1 + 0.022) + uAmbZenith * 0.8) * uVeilLook.rgb;
+    c = mix(c, lit, m * fade * uVeilLook.a);
   }
 
   // glow close around the sun
@@ -316,7 +340,7 @@ vec3 sky(vec3 rd) {
 
   // the sun itself
   float ang = length(cross(rd, uSunDir));
-  float disc = (1.0 - smoothstep(0.0040, 0.0086, ang)) * step(0.0, mu);
+  float disc = (1.0 - smoothstep(uDisc.x, uDisc.y, ang)) * step(0.0, mu);
   c += uSunE * uSunDisc * disc;
   return c;
 }

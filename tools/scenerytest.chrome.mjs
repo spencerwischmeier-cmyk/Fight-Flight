@@ -1,5 +1,5 @@
 // Starts the real game in headless Chrome, flies, and checks the islands: drawn without errors, solid under the
-// jet, and steady when the jet crosses the seam of the repeating world. Slow here; run it under the Chrome lock:
+// jet, and steady when the jet crosses the seam of the repeating world. Then flies under every sky in turn. Slow here; run it under the Chrome lock:
 // usage: flock /tmp/chrome.lock node tools/scenerytest.chrome.mjs [w] [h] [picture prefix]
 import puppeteer from 'puppeteer-core';
 import http from 'http';
@@ -67,6 +67,35 @@ const seam = await page.evaluate(async () => {
 });
 check('crossing the seam: the islands stay put', seam.crossed && seam.jump < 200, JSON.stringify(seam));
 await page.screenshot({ path: prefix + '-seam.jpg', type: 'jpeg', quality: 86 });
+// every sky in turn, while flying beside the big island: each must take, send its news, and draw without errors
+const skies = await page.evaluate(async () => {
+  const g = window.__game, f = g.flight, s = g.scenery, { on } = await import('/src/game.js');
+  const news = [], stop = on('sky:change', name => news.push(name));
+  window.__sky = async name => {
+    f.pos.set(32020, 900, 33380); f.heading = -40 * Math.PI / 180; f.pitch = 0; f.bank = 0; f._sync();
+    const ok = s.setSky(name), ms = s.skyMs;
+    await new Promise(done => { let n = 0; const step = () => (++n > 6 ? done() : requestAnimationFrame(step)); requestAnimationFrame(step); });
+    return { ok, ms, now: s.sky };
+  };
+  window.__skyNews = news; window.__skyStop = stop;
+  return { list: s.skies, first: s.sky, base: s.base, unknown: s.setSky('purple'), still: s.sky };
+});
+check('the skies are listed, dusk first, and an unknown name is turned down', skies.list.join() === 'dusk,dawn,noon,overcast,night' && skies.first === 'dusk' && skies.unknown === false && skies.still === 'dusk', JSON.stringify(skies.list));
+check('there is a place for a base on Harrow', skies.base && skies.base.island === 'Harrow' && skies.base.height > 10, JSON.stringify(skies.base));
+const took = {};
+for (const name of ['dawn', 'noon', 'overcast', 'night', 'dusk']) {
+  took[name] = await page.evaluate(n => window.__sky(n), name);
+  await sleep(700);
+  await page.screenshot({ path: `${prefix}-sky-${name}.jpg`, type: 'jpeg', quality: 86 });
+}
+const news = await page.evaluate(() => window.__skyNews.join());
+check('each sky takes, in well under a second', Object.entries(took).every(([n, r]) => r.ok && r.now === n && r.ms < 1000), JSON.stringify(Object.fromEntries(Object.entries(took).map(([n, r]) => [n, r.ms]))));
+check('each change sends the news', news === 'dawn,noon,overcast,night,dusk', news);
+const again = await page.evaluate(n => window.__sky(n), 'night');
+check('a sky already seen comes back faster', again.ok && again.ms <= took.night.ms, `${again.ms} ms, first time ${took.night.ms} ms`);
+const home = await page.evaluate(async () => { const g = window.__game; g.end(); await new Promise(r => setTimeout(r, 300)); window.__skyStop(); return g.scenery.sky; });
+check('back on the title screen the sky is dusk again', home === 'dusk', home);
+await page.screenshot({ path: prefix + '-title2.jpg', type: 'jpeg', quality: 86 });
 console.log('errors:', errors, fails ? `${fails} FAILED` : 'all passed');
 await browser.close(); server.close();
 process.exit(errors || fails ? 1 : 0);

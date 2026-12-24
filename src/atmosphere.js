@@ -51,6 +51,13 @@ export class Atmosphere {
     this.E0 = opts.E0 ?? 20.0;
     this.viewAltKm = opts.viewAltKm ?? 2.6;
     this.msStrength = opts.msStrength ?? 1.5;
+    // A sky preset (sky.js) may grade the result; left like this, the sky is exactly as worked out.
+    this.dust = opts.dust ?? 0.7;              // how far the low sky away from the sun is pulled toward dusty mauve
+    this.skySat = 1;                           // colourfulness of the finished sky (0 is grey)
+    this.skyTint = [1, 1, 1];                  // and a tint and strength on top
+    this.skyLift = 0;                          // brightens the sky toward the top (an overcast sky is bright overhead)
+    this.sunTint = [1, 1, 1];                  // tint and strength of the sunlight (or moonlight) itself
+    this.kept = new Map();                     // finished skies by name, so going back to one costs nothing
     this.lutData = new Float32Array(LUT_W * LUT_H * 4);
     this.texture = null;
     this.sunDir = new THREE.Vector3();
@@ -68,7 +75,7 @@ export class Atmosphere {
     const od = [0, 0, 0];
     opticalDepth(r, mu, 48, od);
     for (let c = 0; c < 3; c++) {
-      out[c] = this.E0 * Math.exp(-(BETA_R[c] * od[0] + this.betaMe * od[1] + BETA_O[c] * od[2]));
+      out[c] = this.E0 * Math.exp(-(BETA_R[c] * od[0] + this.betaMe * od[1] + BETA_O[c] * od[2])) * this.sunTint[c];
     }
     return out;
   }
@@ -154,11 +161,44 @@ export class Atmosphere {
     return out;
   }
 
+  // Remember the sky as it stands under a name.
+  keep(name) {
+    this.kept.set(name, {
+      lut: this.lutData, half: this.half, ambSky: this.ambSky, ambHorizon: this.ambHorizon, ambZenith: this.ambZenith,
+      el: this.sunElevation, az: this.sunAzimuth, sunDir: this.sunDir.clone(), sunAz: this.sunAz.clone(),
+    });
+  }
+
+  // Change to a named sky: p holds the sun (or moon) and the grade, see sky.js. The first use of a name works its
+  // table out (about a fifth of a second); after that it is kept, and going back to it costs next to nothing.
+  // The table, the sun's direction and the ambient colours are changed in place, so everything that already
+  // reads them (sea, clouds, jets, land) follows without being told.
+  use(name, p) {
+    this.sunElevation = p.el * PI / 180; this.sunAzimuth = p.az * PI / 180;
+    this.mieScale = p.mie; this.msStrength = p.ms; this.E0 = p.E0; this.dust = p.dust;
+    this.skySat = p.sat; this.skyTint = p.tint; this.skyLift = p.lift; this.sunTint = p.sunTint;
+    const k = this.kept.get(name);
+    if (!k) {
+      this.lutData = new Float32Array(LUT_W * LUT_H * 4);
+      this.update();
+      this.keep(name);
+      return false;
+    }
+    this.sunElevation = k.el; this.sunAzimuth = k.az;       // to the last digit, as it was when kept
+    this.sunDir.copy(k.sunDir); this.sunAz.copy(k.sunAz);
+    this.lutData = k.lut; this.half = k.half;
+    this.ambSky = k.ambSky; this.ambHorizon = k.ambHorizon; this.ambZenith = k.ambZenith;
+    this.texture.image.data = k.half; this.texture.needsUpdate = true;
+    return true;
+  }
+
   update() {
     const el = this.sunElevation, az = this.sunAzimuth;
     this.sunDir.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
     this.sunAz.set(Math.sin(az), -Math.cos(az));
     const out = [0, 0, 0], d = this.lutData, amb = this._buildAmbient(), r0 = RG + this.viewAltKm;
+    const sat = this.skySat, tint = this.skyTint, lift = this.skyLift;
+    const graded = sat !== 1 || lift !== 0 || tint[0] !== 1 || tint[1] !== 1 || tint[2] !== 1;
     for (let y = 0; y < LUT_H; y++) {
       const v = y / (LUT_H - 1);
       const e = (PI / 2) * v * v;
@@ -166,9 +206,13 @@ export class Atmosphere {
         const a = (x / (LUT_W - 1)) * PI;
         this._scatter(r0, Math.cos(e) * Math.sin(a), Math.sin(e), Math.cos(e) * Math.cos(a), 22, 12, amb, out);
         // Art direction: away from the sun the low sky is dustier and cooler than this simple model gives.
-        const wAz = smooth(15, 100, a * 180 / PI), wEl = 1 - smooth(0, 22, e * 180 / PI), wgt = 0.7 * wAz * wEl;
+        const wAz = smooth(15, 100, a * 180 / PI), wEl = 1 - smooth(0, 22, e * 180 / PI), wgt = this.dust * wAz * wEl;
         const lum = 0.2126 * out[0] + 0.7152 * out[1] + 0.0722 * out[2];
         out[0] += (lum * 1.10 - out[0]) * wgt; out[1] += (lum * 0.93 - out[1]) * wgt; out[2] += (lum * 1.12 - out[2]) * wgt;
+        if (graded) {
+          const l2 = 0.2126 * out[0] + 0.7152 * out[1] + 0.0722 * out[2];
+          for (let c = 0; c < 3; c++) out[c] = Math.max(0, l2 + (out[c] - l2) * sat) * tint[c] * (1 + lift * v);
+        }
         const i = (y * LUT_W + x) * 4;
         d[i] = out[0]; d[i + 1] = out[1]; d[i + 2] = out[2]; d[i + 3] = 1;
       }
@@ -185,6 +229,7 @@ export class Atmosphere {
       this.texture.image.data = half;
     }
     this.texture.needsUpdate = true;
+    this.half = half;
 
     // Ambient colours other parts of the scene light themselves with.
     const acc = (elMin, elMax, weightUp) => {

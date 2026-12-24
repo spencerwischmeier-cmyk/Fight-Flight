@@ -617,6 +617,9 @@ export class Jet {
     }
   }
 
+  // The sky has changed (scenery.js, setSky): paint the jets' reflections again from the new one.
+  skyChanged() { return (this.scene.environment = makeEnvironment(this.renderer, this.atmo)); }
+
   // Draws the jet on top of the scenery already in world.hdr. `inside` is the view from the pilot's seat.
   render(renderer, camera, world, visible = true, inside = false) {
     const pos = this.group.position, e = world.sunAtCamera, a = this.atmo.ambSky, hz = this.atmo.ambHorizon;
