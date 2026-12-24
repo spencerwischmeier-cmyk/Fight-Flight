@@ -27,6 +27,22 @@
 - The presets are plain numbers in `src/sky.js`, one block each; the comment at the top says what each number
   does. A new sky is a new block there (and a line in the table above).
 
+### How a sky is put together (for the next scenery bot)
+
+`setSky` in `src/scenery.js` does four things, in order: `atmo.use(name, preset)` (`src/atmosphere.js`: the table
+of sky colours, the sun's direction and the ambient light, changed in place and kept by name);
+`world.applyAtmosphere(preset)` (`src/world.js`: the numbers the sea, sky and cloud passes read, including the
+disc, stars, the high cloud sheet, the water colour and the glitter); the land's light and the hills' shadows
+for the new sun; and `jet.skyChanged()` (the one line added to `src/jet.js`) for the jets' reflections. Dusk is
+never worked out again: it is the sky built at start-up, kept, and `tools/sceneryskytest.node.mjs` checks that it
+comes back to the last digit. The camera's exposure is not touched. Checks: `node tools/sceneryskytest.node.mjs`
+(22 checks, plain Node) and `flock /tmp/chrome.lock node tools/scenerytest.chrome.mjs` (the real game under
+every sky, with pictures in `shots/`).
+
+Known limits: the clouds keep the same shapes and cover under every sky (overcast is flat grey light plus the
+high sheet, not a thicker cloud field); the moon is a plain disc; the jets' reflections of the sea use
+`src/jet.js`'s own water colour; nothing has been looked at from the cockpit view or measured on a phone.
+
 ## A place for a base
 
 `game.scenery.base` is `{ x, z, height, heading, island }`: the most level strip of low ground on Harrow, at
@@ -78,5 +94,6 @@ The jet starts at (25600, 38400) heading for the sun: open sea ahead, Harrow 14.
 ## Switches
 
 - `?islands=0` in the page address leaves the sea empty (no meshes, no ground).
-- `game.scenery.look.amb` and `.sun` scale the skylight and sunlight on the land (for tuning; both 1).
+- `game.scenery.look.amb` and `.sun` scale the skylight and sunlight on the land (for tuning; each sky sets them
+  from its `landAmb` and `landSun`, both 1 at dusk).
 - "Smoothest" draws the land from every other grid point: about 14,600 triangles instead of 56,300.
