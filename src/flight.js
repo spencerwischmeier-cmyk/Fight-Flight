@@ -338,6 +338,19 @@ export class Flight {
 
 export const CAMERA_MODES = ['chase', 'close', 'cockpit', 'nose', 'orbit'];
 
+// How far back the chase camera sits for an aircraft of this size, against the first jet's: 1 for the first jet
+// itself (exactly), less for a smaller aircraft and more for a bigger one. `size` and `first` are { span, length }
+// in metres (game.jet.model.size); anything missing or silly gives 1. Three quarters of the difference is taken up
+// by the camera, so a small aircraft still looks a little smaller in the picture and a big one a little bigger.
+export function sizeScale(size, first) {
+  const ok = v => typeof v === 'number' && v > 1 && v < 200;
+  if (!size || !first || !ok(size.span) || !ok(size.length) || !ok(first.span) || !ok(first.length)) return 1;
+  const k = Math.sqrt((size.span / first.span) * (size.length / first.length));
+  return clamp(1 + (k - 1) * 0.75, 0.6, 1.5);
+}
+// The first jet's own size, for when it has not been seen on screen to measure (src/jet-shape.js: nose to tail, tip to tip).
+export const FIRST_SIZE = { span: 13.4, length: 18.7, height: 4.6 };
+
 export class CameraRig {
   constructor(camera) {
     this.camera = camera;
@@ -355,7 +368,12 @@ export class CameraRig {
     this.eye = null;            // where the pilot's eye is in the aircraft on screen (main.js sets it from game.jet.eye); the first jet's when null
     this.surge = 0;             // -1 to 1, eased: thrown forward under braking, pressed back under thrust
     this.headX = 0; this.headY = 0;      // the pilot's head, pressed aside and down by G (metres, in the seat)
-    this.feel = 1;              // how much of the buffet, rattle and head movement to show (0 turns them off)
+    // How much of what this round added the player wants to see (the "Shake and darkening" setting): 1 all of it,
+    // 0.5 half, 0 none. At 0 the camera is exactly the one from before: back 29 m and 8 more with the throttle, 50
+    // degrees and 10 more, following the jet at the same rate whatever the G, no buffet, no rattle, no knocks but a
+    // hit's own, and the pilot's head still in the seat. (main.js scales the darkening by the same number.)
+    this.feel = 1;
+    this.size = 1;              // how far back to sit for this aircraft's size, against the first jet's (main.js sets it; see sizeScale below)
   }
 
   next() {
@@ -366,6 +384,9 @@ export class CameraRig {
 
   // a knock, from a hit or a near miss
   hit(amount) { this.shake = Math.max(this.shake, amount); }
+  // a knock that is part of the feel of flying (the gun, a missile leaving, something blowing up near by): less of
+  // it, or none, when the player has asked for less
+  knock(amount) { if (this.feel > 0) this.hit(amount * this.feel); }
 
   update(dt, flight, input, aspect, lookTarget = null) {
     const cam = this.camera;
@@ -380,7 +401,8 @@ export class CameraRig {
     this.surge += (clamp((flight.accel ?? 0) / 55, -1, 1) - this.surge) * ease(dt, 2.6);
     // (the harder the pull, the further the chase camera is left behind: the jet swings across the picture)
     // (...and a heavy aircraft is followed a little more lazily than a light one: it reads as weight)
-    const lazy = (1 - 0.3 * smooth(2.5, 9, Math.abs(G))) / Math.sqrt(flight.tune?.mass ?? 1);
+    const full = (1 - 0.3 * smooth(2.5, 9, Math.abs(G))) / Math.sqrt(flight.tune?.mass ?? 1), feel = this.feel;
+    const lazy = feel === 1 ? full : 1 - feel * (1 - full);
     this.q.slerp(flight.quat, ease(dt, seat ? 26 : this.mode === 'nose' ? 14 : 4.6 * lazy));
 
     // looking around: sticks set a target, a finger drag adds to it, and it drifts home when let go
@@ -403,14 +425,15 @@ export class CameraRig {
     }
 
     // pushed back and widened under thrust, pulled in under braking
-    const boost = flight.boost, surge = this.surge;
-    let dist = 29 + 6 * boost + 4.5 * surge, height = 5.4, ahead = 26, fovH = 1;
-    if (this.mode === 'close') { dist = 19 + 3 * boost + 2.8 * surge; height = 3.4; ahead = 30; }
+    // (with the feel turned down the kick fades out, and the throttle alone moves the camera as it used to)
+    const boost = flight.boost, surge = this.surge * feel, size = this.size;
+    let dist = (29 + (8 - 2 * feel) * boost + 4.5 * surge) * size, height = 5.4 * size, ahead = 26, fovH = 1;
+    if (this.mode === 'close') { dist = (19 + (4 - feel) * boost + 2.8 * surge) * size; height = 3.4 * size; ahead = 30; }
     let yaw = this.lookYaw, pitch = this.lookPitch;
     if (this.mode === 'orbit') {
       this.orbit += dt * 0.16;
       yaw += this.orbit; pitch += 0.06 + 0.16 * Math.sin(this.orbit * 0.6);
-      dist = 34; height = 2; ahead = 0;
+      dist = 34 * size; height = 2; ahead = 0;
     }
 
     if (seat) pitch += 4.5 * DEG;               // sitting, the eyes rest a little below the nose: the panel shows under the view ahead
@@ -427,7 +450,7 @@ export class CameraRig {
 
     if (seat) {
       const eye = this.eye ?? EYE;              // the seat moves with the jet exactly; the head in it gives a little
-      cam.position.set(eye.x + this.headX, eye.y + this.headY, eye.z + 0.035 * surge * this.feel).applyQuaternion(flight.quat).add(flight.pos);
+      cam.position.set(eye.x + this.headX, eye.y + this.headY, eye.z + 0.035 * surge).applyQuaternion(flight.quat).add(flight.pos);
       cam.quaternion.copy(this._q);
     } else if (this.mode === 'nose') {
       cam.position.copy(flight.pos).addScaledVector(this._up, 1.2);
@@ -453,7 +476,7 @@ export class CameraRig {
 
     // wide on a wide screen, and wider still when boosting (widest in the first kick of it); braking narrows it;
     // a tall screen keeps a sensible width
-    const base = (seat ? 56 + 3 * boost + 1.5 * surge : 50 + 8 * boost + 3.5 * surge) * DEG;
+    const base = (seat ? 56 + 3 * boost + 1.5 * surge : 50 + (10 - 2 * feel) * boost + 3.5 * surge) * DEG;
     cam.near = seat ? 0.08 : 1;                  // close enough to see the panel in front of the pilot
     const fit = Math.max(1, 1.55 / aspect);
     const fov = Math.min(84 * DEG, 2 * Math.atan(Math.tan(base / 2) * Math.pow(fit, 0.82)));

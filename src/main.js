@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Atmosphere } from './atmosphere.js';
 import { World } from './world.js';
 import { Post } from './post.js';
-import { Flight, CameraRig, CAMERA_MODES } from './flight.js';
+import { Flight, CameraRig, CAMERA_MODES, sizeScale, FIRST_SIZE } from './flight.js';
 import { Controls } from './controls.js';
 import { Jet } from './jet.js';
 import { Combat, MSL, EMSL, PLAYER_TARGET } from './combat.js';
@@ -129,7 +129,7 @@ function draw() {
   // a long hard pull tells on the pilot: the edges of the picture darken and the colour drains (the last pass does
   // it, with one number; nothing extra is drawn). Clear on the title screen and for a jet that has been shot down.
   const strain = post.final.u.uStrain;
-  if (strain) strain.value = (started || STILL) && !combat.player.dead ? flight.strain : 0;
+  if (strain) strain.value = (started || STILL) && !combat.player.dead ? flight.strain * rig.feel : 0;      // (less of it, or none, by the "Shake and darkening" setting)
   world.render(camera, simTime, frameNo);
   combat.prepare(camera);
   jet.render(renderer, camera, world, rig.mode !== 'nose' && !combat.player.dead, rig.mode === 'cockpit');
@@ -203,26 +203,26 @@ function tally(t0, t1, t2, t3, t4) {
 // What the flying does to the pilot beyond the picture: a jolt through Mach 1, a kick as the afterburner lights,
 // and the controller's rumble (afterburner, gun, buffet, skimming the sea).
 const felt = { flight: null, firing: false, dead: false };
-let wasBurning = false;
+let wasBurning = false, firstSize = null;
 function feel(dt) {
-  if (flight.sonic > 0) { rig.hit(0.02); haptics.pulse(1, 0.7, 260); }
+  if (flight.sonic > 0) { rig.knock(0.02); haptics.pulse(1, 0.7, 260); }
   const burning = flight.boost > 0.5;
-  if (burning && !wasBurning) { rig.hit(0.007); haptics.pulse(0.55, 0.4, 200); }
+  if (burning && !wasBurning) { rig.knock(0.007); haptics.pulse(0.55, 0.4, 200); }
   wasBurning = burning;
   felt.flight = flight; felt.dead = combat.player.dead;
   felt.firing = combat.gunT != null && combat.now - combat.gunT < 0.09;
-  if (felt.firing) rig.hit(0.002);              // the gun hammers the airframe while it fires
+  if (felt.firing) rig.knock(0.002);            // the gun hammers the airframe while it fires
   haptics.update(dt, felt);
 }
 // The smaller knocks of a fight, through the camera and the controller: a missile leaving the rail, flares going,
 // the belly kissing the sea, and anything blowing up close by (the nearer and the bigger, the harder).
 function knock(name, a, b) {
-  if (name === 'launch') { if (a?.mine) { rig.hit(0.005); haptics.pulse(0.35, 0.5, 120); } }
+  if (name === 'launch') { if (a?.mine) { rig.knock(0.005); haptics.pulse(0.35, 0.5, 120); } }
   else if (name === 'flare') haptics.pulse(0.15, 0.4, 80);
-  else if (name === 'skim') { rig.hit(0.02); haptics.pulse(0.8, 0.6, 200); }
+  else if (name === 'skim') { rig.knock(0.02); haptics.pulse(0.8, 0.6, 200); }
   else if (name === 'explode' && a) {
     const d = Math.hypot(a.x - flight.pos.x, a.y - flight.pos.y, a.z - flight.pos.z);
-    if (d < 700) { const k = (1 - d / 700) * (1 - d / 700) * Math.min(1.5, b ?? 1); rig.hit(0.024 * k); haptics.pulse(0.9 * k, 0.6 * k, 220); }
+    if (d < 700) { const k = (1 - d / 700) * (1 - d / 700) * Math.min(1.5, b ?? 1); rig.knock(0.024 * k); haptics.pulse(0.9 * k, 0.6 * k, 220); }
   }
 }
 // The aircraft on screen changed (or the pilot's record did): seat the pilot's eye where this one's cockpit is,
@@ -232,6 +232,10 @@ function fitAircraft() {
   rig.eye = eye;
   jet.cockpit?.setEye?.(eye);
   hud.pane = jet.cockpit?.pane ?? null; hud.paneAt = jet.cockpit?.group?.position ?? null;      // the head-up glass the flight display is drawn on
+  // the chase camera sits back by the aircraft's size (the first jet's own size is measured when it is the one on screen)
+  const size = jet.model?.size ?? null;
+  if (size && (jet.airframe ?? jet.airframeId) === 'sf26') firstSize = { span: size.span, length: size.length };
+  rig.size = sizeScale(size, firstSize ?? FIRST_SIZE);
   sound.setEngine(game.progress?.airframe ?? null);
 }
 
@@ -459,6 +463,15 @@ function setEnemies(v) {
 function setMusic(v) { sound.setMusic(v); pressed('music', x => +x === v); }
 function setEffects(v) { sound.setEffects(v); pressed('effects', x => (x === '1') === v); }
 function setVoices(v) { sound.setVoices(v); pressed('voices', x => (x === '1') === v); }
+// "Shake and darkening": how much of the buffet, rattle, knocks, head movement and darkening under G to show.
+// Off leaves the picture as steady as it was before any of them existed.
+const COMFORT = { full: 1, less: 0.5, off: 0 };
+function setComfort(v) {
+  if (!(v in COMFORT)) v = 'full';
+  rig.feel = COMFORT[v]; store.set('comfort', v);
+  pressed('comfort', x => x === v);
+  pauseDraws = 2;                              // (changed from the pause menu: the darkening behind it follows)
+}
 function setRumble(v) { haptics.set(v); pressed('rumble', x => (x === '1') === v); if (v) haptics.pulse(0.5, 0.5, 180); }      // (a short buzz says it is on)
 
 // The Install and Full screen buttons show only where they can do something.
@@ -547,6 +560,7 @@ async function boot() {
   for (const b of document.querySelectorAll('[data-effects]')) b.addEventListener('click', () => setEffects(b.dataset.effects === '1'));
   for (const b of document.querySelectorAll('[data-voices]')) b.addEventListener('click', () => setVoices(b.dataset.voices === '1'));
   for (const b of document.querySelectorAll('[data-rumble]')) b.addEventListener('click', () => setRumble(b.dataset.rumble === '1'));
+  for (const b of document.querySelectorAll('[data-comfort]')) b.addEventListener('click', () => setComfort(b.dataset.comfort));
   ui.menu.addEventListener('click', e => { if (e.target.closest('button')) sound.click(); });
   $('fullscreen').addEventListener('click', () => shell.toggleFullscreen());
   const steps = () => { $('howto').hidden = false; };
@@ -581,6 +595,7 @@ async function boot() {
   setEnemies(params.get('enemies') !== '0' && store.get('enemies', '1') === '1');
   setMusic(sound.level.music); setEffects(sound.level.effects); setVoices(sound.level.voices);
   pressed('rumble', x => (x === '1') === haptics.on);
+  setComfort(store.get('comfort', 'full'));
 
   // the rest of the game: each part is handed the shared objects and sets itself up (see game.js)
   Object.assign(game, { renderer, camera, canvas, atmo, world, post, flight, rig, controls, jet, combat, hud, sound, shell, nav, haptics, store, params, ui, toast, begin, end, setPaused });

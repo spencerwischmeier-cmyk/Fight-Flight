@@ -8,7 +8,7 @@ import * as THREE from 'three';
 globalThis.document = { addEventListener() {}, hidden: false };
 let pads = [];
 Object.defineProperty(globalThis, 'navigator', { value: { getGamepads: () => pads }, configurable: true, writable: true });
-const { Flight, CameraRig } = await import('../src/flight.js');
+const { Flight, CameraRig, sizeScale, FIRST_SIZE } = await import('../src/flight.js');
 const { EYE } = await import('../src/jet-shape.js');
 const { Haptics } = await import('../src/haptics.js');
 const { Sound } = await import('../src/audio.js');
@@ -66,6 +66,59 @@ const rigged = (mode, o = {}) => {
   check('a flat turn leans the head aside, one way for each turn', Math.abs(side) > 0.008 && Math.abs(side) <= 0.0501 && Math.sign(c.rig.headX) === -Math.sign(side), `${(side * 100).toFixed(1)} cm and ${(c.rig.headX * 100).toFixed(1)} cm`);
   const still = rigged('cockpit'); still.rig.feel = 0; still.flight.assist = false; still.run(1.5, { y: 1 });
   check('rig.feel = 0 turns the head movement off', Math.abs(still.rig.headY) < 1e-9 && Math.abs(still.rig.headX) < 1e-9);
+}
+// ---- "Shake and darkening" (rig.feel): Off is the camera exactly as it was before round 4; Less is half of Full
+{
+  const A = 844 / 390, legs = [[1.5, {}], [2, { boost: 1 }], [1.5, { x: 1, y: 0.4, boost: 1, brake: 1, highG: true }], [1.5, { brake: 1 }], [1.2, { y: 1 }], [3, { brake: 1, y: 0.3 }]];
+  const r = rigged('chase'); r.rig.feel = 0; r.flight.pos.y = 90;          // (low, fast, then a stall: everything that shakes the camera at Full)
+  const twin = new CameraRig(new THREE.PerspectiveCamera(60, A, 0.5, 60000)); twin.mode = 'chase'; twin.feel = 0; twin.time = 0.37;
+  const ref = new THREE.Quaternion(); let first = true, offDist = 0, offFov = 0, offTurn = 0, offShake = 0, stalled = false;
+  for (const [secs, input] of legs) r.run(secs, input, () => {
+    const f = r.flight, inp = { ...base, ...input };
+    // the camera of before: 29 m back and 8 more with the throttle, 50 degrees and 10 more, following at 4.6 a second
+    if (first) { ref.copy(f.quat); first = false; }
+    ref.slerp(f.quat, 1 - Math.exp(-dt * 4.6));
+    twin.update(dt, f, inp, A);
+    offDist = Math.max(offDist, Math.abs(r.back() - Math.hypot(5.4, 29 + 8 * f.boost)));
+    offFov = Math.max(offFov, Math.abs(r.camera.fov - (50 + 10 * f.boost)));
+    offTurn = Math.max(offTurn, r.rig.q.angleTo(ref));
+    offShake = Math.max(offShake, twin.camera.quaternion.angleTo(r.camera.quaternion));      // (two cameras at different moments of any shake would differ)
+    stalled ||= f.stalled;
+  });
+  check('Off: the chase camera is exactly the one from before this round (distance, width, how it follows), and nothing shakes it, low and fast, in a high-G turn or stalled',
+    offDist < 1e-9 && offFov < 1e-9 && offTurn < 1e-6 && offShake < 1e-6 && stalled,      // (an angle between two attitudes is only good to about a ten-millionth of a radian) `off by ${offDist.toExponential(1)} m, ${offFov.toExponential(1)} degrees, ${offTurn.toExponential(1)} and ${offShake.toExponential(1)} radians`);
+  const seat = rigged('cockpit'); seat.rig.feel = 0; seat.flight.assist = false; let offEye = 0, offSeatFov = 0;
+  for (const [secs, input] of [[1, { boost: 1 }], [1.5, { y: 1, boost: 1 }], [1, { x: 1, brake: 1 }]]) seat.run(secs, input, () => {
+    const at = seat.camera.position.clone().sub(seat.flight.pos).applyQuaternion(seat.flight.quat.clone().invert());
+    offEye = Math.max(offEye, at.distanceTo(EYE)); offSeatFov = Math.max(offSeatFov, Math.abs(seat.camera.fov - (56 + 3 * seat.flight.boost)));
+  });
+  check('Off, from the seat: the eye stays exactly at the eye point through a hard pull, and the view is as wide as before', offEye < 1e-6 && offSeatFov < 1e-9 && seat.rig.headX === 0 && seat.rig.headY === 0, `eye off by ${offEye.toExponential(1)} m`);
+  const k0 = rigged('chase'); k0.rig.feel = 0; k0.rig.knock(0.02); const none = k0.rig.shake; k0.rig.hit(0.03);
+  const k5 = rigged('chase'); k5.rig.feel = 0.5; k5.rig.knock(0.02);
+  const k1 = rigged('chase'); k1.rig.knock(0.02);
+  check('Off: no knocks from the gun, a missile or an explosion, but a hit still shakes the camera as it always did; Less: half', none === 0 && k0.rig.shake === 0.03 && k5.rig.shake === 0.01 && k1.rig.shake === 0.02);
+  const head = feel => { const h = rigged('cockpit'); h.rig.feel = feel; h.flight.assist = false; let low = 0; h.run(1.5, { y: 1 }, () => { low = Math.min(low, h.rig.headY); }); return low; };
+  const kick = feel => { const c = rigged('chase'); c.rig.feel = feel; c.run(2); let far = 0; c.run(1.5, { boost: 1 }, () => { far = Math.max(far, c.back()); }); return far; };
+  check('Less: the head moves half as far, and the kick of the afterburner is between Off and Full', Math.abs(head(0.5) / head(1) - 0.5) < 0.03 && kick(0.5) > kick(0) + 0.5 && kick(0.5) < kick(1) - 0.5, `head ${(head(0.5) * 100).toFixed(1)} against ${(head(1) * 100).toFixed(1)} cm; camera ${kick(0).toFixed(1)}, ${kick(0.5).toFixed(1)}, ${kick(1).toFixed(1)} m back at most`);
+}
+// ---- the chase camera sits back by the size of the aircraft; the first jet's own numbers change nothing
+{
+  const cam = () => new THREE.PerspectiveCamera(60, 844 / 390, 0.5, 60000);
+  const small = sizeScale({ span: 9.8, length: 12.4, height: 3.9 }, FIRST_SIZE), big = sizeScale({ span: 14, length: 21, height: 5.2 }, FIRST_SIZE);
+  check('the first jet, and anything missing or silly, gives exactly 1', sizeScale(FIRST_SIZE, FIRST_SIZE) === 1 && sizeScale({ span: 13.4, length: 18.7 }, { span: 13.4, length: 18.7 }) === 1 && sizeScale({ span: 11.03, length: 16.2 }, { span: 11.03, length: 16.2, height: 4 }) === 1
+    && sizeScale(null, FIRST_SIZE) === 1 && sizeScale(undefined, undefined) === 1 && sizeScale({ span: 'wide', length: 12 }, FIRST_SIZE) === 1 && sizeScale({ span: 12, length: -3 }, FIRST_SIZE) === 1 && sizeScale({ span: 12, length: 14 }, null) === 1 && new CameraRig(cam()).size === 1);
+  check('the smallest aircraft is followed from closer, the biggest from further back', small > 0.7 && small < 0.85 && big > 1.03 && big < 1.15 && sizeScale({ span: 90, length: 150 }, FIRST_SIZE) === 1.5 && sizeScale({ span: 2, length: 3 }, FIRST_SIZE) === 0.6, `${small.toFixed(3)} for 9.8 x 12.4 m, ${big.toFixed(3)} for 14 x 21 m`);
+  const back = (size, mode, input = {}) => { const r = rigged(mode); if (size != null) r.rig.size = size; r.run(3, input); return r.back(); };
+  check('with the first jet\'s 1 the camera is exactly where it was, at cruise and flat out, chase and close', back(1, 'chase') === back(null, 'chase') && back(1, 'chase', { boost: 1 }) === back(null, 'chase', { boost: 1 }) && back(1, 'close') === back(null, 'close') && Math.abs(back(null, 'chase') - Math.hypot(5.4, 29)) < 0.05,
+    `${back(1, 'chase').toFixed(2)} m at cruise`);
+  check('and the others in proportion: chase, close and the title screen\'s circling view', Math.abs(back(small, 'chase') / back(1, 'chase') - small) < 1e-9 && Math.abs(back(big, 'close', { boost: 1 }) / back(1, 'close', { boost: 1 }) - big) < 1e-9 && back(big, 'orbit') > back(1, 'orbit') + 0.5,
+    `${back(small, 'chase').toFixed(1)} m for the smallest, ${back(big, 'chase').toFixed(1)} m for the biggest`);
+  // (how big it looks: the mean of its span and length over how far back the camera is)
+  const looks = (span, length, size) => Math.sqrt(span * length) / back(size, 'chase');
+  check('a small aircraft still looks a little smaller in the picture, a big one a little bigger', looks(9.8, 12.4, small) < looks(13.4, 18.7, 1) * 0.95 && looks(14, 21, big) > looks(13.4, 18.7, 1) * 1.01,
+    `${(looks(9.8, 12.4, small) / looks(13.4, 18.7, 1)).toFixed(2)} and ${(looks(14, 21, big) / looks(13.4, 18.7, 1)).toFixed(2)} of the first jet's size on screen`);
+  const eyeAt = size => { const r = rigged('cockpit'); r.rig.size = size; r.run(1); return r.camera.position.clone().sub(r.flight.pos).applyQuaternion(r.flight.quat.clone().invert()).distanceTo(EYE); };
+  check('the cockpit view takes no notice of it', eyeAt(small) < 0.01 && eyeAt(big) < 0.01);
 }
 // ---- the engine's voice: each aircraft has its own
 {
