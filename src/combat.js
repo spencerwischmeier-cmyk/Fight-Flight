@@ -524,6 +524,29 @@ export class Combat {
     e.burn = 0; e.aoa = 0;
     this._trailsOff(e);
     e.trail = T.open(3.2, 1.1 * w, 13 * w, 0.8, 0.2); e.trailLv = 3;
+    this._throw(e, e.k.pieces - 1, false);          // the hit tears a piece off it straight away; the rest go when it breaks up
+  }
+  // One piece of a jet, thrown clear: the first two of a kind's pieces are its wings, torn off at the root; the
+  // rest are smaller: fins, tailplanes, lengths of skin. Each tumbles and falls in the jet's own paint.
+  _throw(e, i, low) {
+    const b = this.bits.find(x => !x.alive);
+    if (!b) return;
+    const w = clamp(e.size, 0.6, 1.8), wing = i < 2, side = i % 2 ? -1 : 1, shade = 0.7 + Math.random() * 0.45;
+    const span = Math.abs(enemyAnchors(e.kind).wingtips[0].x), paint = BIT_PAINT[e.kind] ?? BIT_PAINT.fighter;
+    _n.set(1, 0, 0).applyQuaternion(e.quat);                                  // its own right wing
+    b.alive = true; b.age = 0; b.life = 3.5 + Math.random() * 3; b.seed = Math.random() * 7;
+    if (wing) b.scale.set(span * 0.9, 3 * w, span * 0.75);
+    else b.scale.set((1.2 + Math.random() * 2.4) * w, (2 + Math.random() * 6) * w, (1 + Math.random() * 2.2) * w);
+    b.pos.copy(e.pos).addScaledVector(_n, wing ? side * span * 0.5 : rnd(2 * w)).add(_x.set(rnd(1.5), rnd(1.5), rnd(1.5)));
+    // it keeps most of the jet's own speed (little of it, off the surface) and is thrown outward by the blast
+    b.vel.copy(e.vel).multiplyScalar((low ? 0.3 : 0.8) * (0.75 + Math.random() * 0.3)).add(_x.set(rnd(26), rnd(22) + (low ? 24 : 6), rnd(26)));
+    if (wing) b.vel.addScaledVector(_n, side * 18);
+    b.quat.copy(e.quat);
+    if (wing && side < 0) b.quat.multiply(_q.setFromAxisAngle(ZAXIS, Math.PI));          // (the left wing: the same panel, the other way up)
+    b.axis.set(rnd(1), rnd(1), rnd(1) + 0.01).normalize(); b.rate = (wing ? 2.5 : 5) + Math.random() * 5;
+    b.drag = wing ? 0.45 : 0.25; b.fire = i % 3 === 0;
+    b.ribbon = i < 3 ? this.trails.open(2.2, 0.3 * w, 4 * w, 0.55, 0.25) : -1;
+    b.r = paint[0] * shade; b.g = paint[1] * shade; b.b = paint[2] * shade;
   }
   _falling(e, dt) {
     e.fall -= dt;
@@ -538,34 +561,14 @@ export class Combat {
     const land = this.ground && e.pos.y < 1200 ? this.ground(e.pos.x, e.pos.z) : 0;
     if (e.fall <= 0 || e.pos.y < land + 5) this._breakUp(e, land);
   }
-  // The end of a falling jet: the big blast, and its pieces thrown clear: the two wings torn off at the root, then
-  // fins, tailplanes and lengths of skin, each tumbling and falling in the jet's own paint, a few of them smoking.
+  // The end of a falling jet: the big blast, and the rest of its pieces thrown clear (see _throw), a few of them smoking.
   _breakUp(e, land = 0) {
-    const k = e.k, w = clamp(e.size, 0.6, 1.8), low = e.pos.y < land + 5, T = this.trails;
+    const k = e.k, low = e.pos.y < land + 5, T = this.trails;
     e.fall = 0;
     T.close(e.trail); e.trail = -1; e.trailLv = 0;
     if (low) e.pos.y = land + 5;
     this.explode(e.pos, 1.3 * clamp(e.size, 0.6, 1.7));
-    const span = Math.abs(enemyAnchors(e.kind).wingtips[0].x), paint = BIT_PAINT[e.kind] ?? BIT_PAINT.fighter;
-    _n.set(1, 0, 0).applyQuaternion(e.quat);                                  // its own right wing
-    for (let i = 0; i < k.pieces; i++) {
-      const b = this.bits.find(x => !x.alive);
-      if (!b) break;
-      const wing = i < 2, side = i % 2 ? -1 : 1, shade = 0.7 + Math.random() * 0.45;
-      b.alive = true; b.age = 0; b.life = 3.5 + Math.random() * 3; b.seed = Math.random() * 7;
-      if (wing) b.scale.set(span * 0.9, 3 * w, span * 0.75);
-      else b.scale.set((1.2 + Math.random() * 2.4) * w, (2 + Math.random() * 6) * w, (1 + Math.random() * 2.2) * w);
-      b.pos.copy(e.pos).addScaledVector(_n, wing ? side * span * 0.5 : rnd(2 * w)).add(_x.set(rnd(1.5), rnd(1.5), rnd(1.5)));
-      // each keeps most of the jet's own speed (little of it, off the surface) and is thrown outward by the blast
-      b.vel.copy(e.vel).multiplyScalar((low ? 0.3 : 0.8) * (0.75 + Math.random() * 0.3)).add(_x.set(rnd(26), rnd(22) + (low ? 24 : 6), rnd(26)));
-      if (wing) b.vel.addScaledVector(_n, side * 18);
-      b.quat.copy(e.quat);
-      if (wing && side < 0) b.quat.multiply(_q.setFromAxisAngle(ZAXIS, Math.PI));          // (the left wing: the same panel, the other way up)
-      b.axis.set(rnd(1), rnd(1), rnd(1) + 0.01).normalize(); b.rate = (wing ? 2.5 : 5) + Math.random() * 5;
-      b.drag = wing ? 0.45 : 0.25; b.fire = i % 3 === 0;
-      b.ribbon = i < 3 ? T.open(2.2, 0.3 * w, 4 * w, 0.55, 0.25) : -1;
-      b.r = paint[0] * shade; b.g = paint[1] * shade; b.b = paint[2] * shade;
-    }
+    for (let i = 0; i < k.pieces - 1; i++) this._throw(e, i, low);
     if (low && land <= 0) this._spawn('smoke', e.pos, 0, 14, 0, 1.6, 8, 30);          // into the sea
   }
   // The pieces: each tumbles, slows and falls until it meets the surface or burns out.
@@ -1251,7 +1254,7 @@ export class Combat {
       if ((e.timer -= dt) < -1.6) e.timer = 1.4;
       if (e.timer > 0 && (e.gunT -= dt) <= 0) {
         e.gunT = k.gunEvery; e.bank = -e.bank || 1;
-        if (e.site) { _c.copy(e.pos); _c.y += 5; }
+        if (e.site) this._muzzle(e, 14, 7.5);          // (from the ends of its barrels, wherever they point)
         else { _c.copy(e.pos).addScaledVector(e.fwd, (e.bank > 0 ? 42 : -57) * SHIP_SCALE); _c.y = 12 * SHIP_SCALE; }
         this._foeRound(_c, k);
       }
@@ -1270,11 +1273,18 @@ export class Combat {
     // a missile at a jet that stands off, when cloud does not hide it (a radar standing helps a missile site)
     if (e.hot && k.mslRange > 0 && dist > k.mslMin && dist < k.mslRange && (e.cooldown -= dt) <= 0 && this.inbound < L.inbound && !(this.world.cloudBetween(e.pos, P.pos) > 1.1)) {
       e.cooldown = k.mslEvery * (0.8 + Math.random() * 0.5) * L.fire * (e.site && this.radars > 0 ? RADAR_HELP : 1);
-      if (e.site) { _c.copy(e.pos); _c.y += 8; }
+      if (e.site) this._muzzle(e, 13, 8);          // (from the mouths of its launch boxes)
       else { _c.copy(e.pos).addScaledVector(e.fwd, -47 * SHIP_SCALE); _c.y = 15 * SHIP_SCALE; }
       _d.copy(toP).normalize(); _d.y += 0.5;
       this._launch(_c, _d, 140, PLAYER_TARGET, false);
     }
+  }
+
+  // The end of a site's barrels or launch boxes, r metres out from a pivot `up` metres above its ground, along the
+  // way they point (into _c).
+  _muzzle(e, r, up) {
+    const flat = Math.cos(e.aimV) * r;
+    return _c.set(e.pos.x - Math.sin(e.aimH) * flat, e.base + up + Math.sin(e.aimV) * r, e.pos.z - Math.cos(e.aimH) * flat);
   }
 
   // Put ground targets on the land and return them. Each entry: { kind: 'gun' | 'missile' | 'radar' | 'fuel', x, z }
@@ -1513,7 +1523,7 @@ export class Combat {
     S.material.uniforms.uSunView.value.copy(this.world.shared.uSunDir.value).transformDirection(camera.matrixWorldInverse);
     S.begin();
     // engine and rocket glows keep a pixel or so of size however far off they are, so a distant jet still shows as a spark
-    const cam = camera.position;
+    const cam = camera.position, dusk = this.world.shared.uSunDir.value.y < 0.3;
     for (const e of this.enemies) {
       if (e.ship || !(e.alive || e.fall > 0)) continue;
       const A = enemyAnchors(e.kind), R = A.nozzleRadius, d = e.pos.distanceTo(cam), flick = Math.floor(now * 17) * 0.61 + e.orbit;
@@ -1538,6 +1548,15 @@ export class Combat {
           _b.copy(_a).addScaledVector(e.fwd, -R * 2.1 * j * (0.5 + 0.6 * b));
           S.add(_b, R * (1.9 - 0.36 * j) * (0.75 + 0.1 * Math.sin(now * 43 + j + e.orbit)), (11 - 2.6 * j) * b * glow, (4.6 - 1.3 * j) * b * glow, (2 - 0.6 * j) * b * glow, 0, 0, 0);
         }
+      }
+      // with the sun low or down, its lights: red on the left wingtip, green on the right, a white flash on the fin
+      // (they give its bank away, and are the only way to see it at night)
+      if (dusk && d < 5000 && A.wingtips) {
+        const sz = Math.max(0.3, d * 0.0011);
+        S.add(placeOf(A.wingtips[0], e.quat, e.pos, _a), sz, 0.6, 7, 1.6, 0, 0, 0);
+        S.add(placeOf(A.wingtips[1], e.quat, e.pos, _a), sz, 8, 0.7, 0.5, 0, 0, 0);
+        const top = A.finTop ?? A.finTops?.[0];
+        if (top && (now * 0.9 + e.orbit * 0.37) % 1 < 0.08) S.add(placeOf(top, e.quat, e.pos, _a), sz * 1.6, 14, 14, 14, 0, 0, 0);
       }
       // one that is nearly done for burns where its engine is
       if (e.trailLv >= 2) S.add(placeOf(A.nozzles[0], e.quat, e.pos, _a), Math.max(2.6 * clamp(e.size, 0.6, 1.8), d * 0.0014), 9, 2.4, 0.3, 0.3, flick, 1, 0.16);
