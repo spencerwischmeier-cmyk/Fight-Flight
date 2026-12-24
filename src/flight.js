@@ -119,6 +119,7 @@ export class Flight {
     this.accel = 0;                              // metres per second each second along the flight path, eased (thrust pushes the pilot back)
     this.low = 0;                                // 0 to 1: skimming the surface at speed
     this.agl = 3000;                             // metres above the sea or the ground underneath
+    this.gear = 0;                               // the undercarriage: 0 up, 1 down (only the take-off film, src/takeoff.js, puts it down; the drawing eases it)
     this.stallSpeed = STALL;                     // this airframe's own stall speed
     this.tune = { top: 1, thrust: 1, turn: 1, roll: 1, mass: 1, stall: 1, grip: 1, lag: 1, drag: 1 };      // what the airframe and the upgrades multiply between them (see ENGINE and AGILITY above)
     this.frame = { top: 1, thrust: 1, turn: 1, roll: 1, mass: 1, stall: 1, grip: 1 };     // the airframe's own share of that (src/airframes.js); all 1 for the first jet

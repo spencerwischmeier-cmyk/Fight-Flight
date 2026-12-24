@@ -1,0 +1,229 @@
+// The take-off (round 7): a short film before a flight, drawn by the real game with the flight model standing
+// still. The aircraft the player chose stands on its wheels at the land end of the airfield's runway, the engines
+// wind up, the brakes come off, it rolls (its own thrust and weight decide how long), the nose comes up near its
+// stall speed, it leaves the ground, the legs go up and it climbs away. Then the flight begins exactly where and
+// how it would have without the film: everything the film touched in `flight` is put back as it was.
+//
+// Two halves. plan() is only numbers (the whole path worked out ahead, tools/takeofftest.node.mjs flies it in
+// plain Node). Takeoff is the film itself: main.js steps it in place of flight.update(), and lets it place the
+// camera. The player does not steer; any press, tap or key ends it (main.js listens and calls skip()).
+import * as THREE from 'three';
+
+const DEG = Math.PI / 180;
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+// The film's own numbers. `push` is how hard the first jet is pushed down the runway (m/s each second; an
+// aircraft's own thrust over its mass multiplies it); the nose starts up at `rotateAt` of the stall speed.
+export const FILM = {
+  stand: 1.5,            // seconds on the brakes while the engines wind up
+  ramp: 0.6,             // seconds for the push to come on as the brakes are let go
+  push: 20,
+  rotateAt: 0.9,
+  noseTime: 0.9,         // seconds for the nose to come up
+  nose: 8 * DEG,         // how far it comes up on the runway
+  liftAfter: 0.7,        // seconds from the nose starting up to the wheels leaving the ground
+  gearAfter: 0.5,        // seconds in the air before the legs are sent up
+  climb: 2.5,            // seconds of film after the wheels leave the ground (the legs take 1.5 s to go)
+  climbTo: 10 * DEG,     // how steeply it is climbing by the end
+  inset: 60,             // metres in from the runway's land end to where it stands
+  step: 1 / 120,
+};
+
+// (a wheel's place: a Vector3, { x, y, z } or [x, y, z])
+const wheelsOf = list => (Array.isArray(list) ? list : []).map(p => (Array.isArray(p) ? { y: p[1], z: p[2] } : { y: p?.y, z: p?.z })).filter(p => Number.isFinite(p.y) && Number.isFinite(p.z));
+
+// The whole take-off, worked out before it is shown. Give it the airfield (`game.scenery.base`), the aircraft's
+// thrust, mass and stall speed (m/s), where its wheels meet the ground (`model.anchors.gear`, in the aircraft's
+// own coordinates: up is +y, the nose is toward -z) and, if there is one, the scenery's heightAt (to tell the
+// runway's sea end from its land end). Returns null when there is nothing to take off from or on.
+export function plan({ base, thrust = 1, mass = 1, stall = 90, wheels, heightAt } = {}) {
+  const W = wheelsOf(wheels);
+  if (!base || W.length < 2) return null;
+  const x0 = base.pos?.x ?? base.x, z0 = base.pos?.z ?? base.z, y0 = base.y ?? base.height ?? base.pos?.y, L = base.length ?? 1000, hdg = base.heading;
+  if (![x0, z0, y0, L, hdg].every(Number.isFinite) || L < 700) return null;
+  // the way it goes: toward the sea (the guide says `heading` points the other way; the ground itself is asked when it can be)
+  let ux = -Math.cos(hdg), uz = -Math.sin(hdg);
+  if (typeof heightAt === 'function') {
+    const far = L / 2 + 250, a = heightAt(x0 + ux * far, z0 + uz * far), b = heightAt(x0 - ux * far, z0 - uz * far);
+    if (Number.isFinite(a) && Number.isFinite(b) && a > b + 1) { ux = -ux; uz = -uz; }
+  }
+  // how it sits: on all its wheels, so nose up or down by whatever its legs make it
+  let front = W[0], back = W[0];
+  for (const p of W) { if (p.z < front.z) front = p; if (p.z > back.z) back = p; }
+  const sit = back.z - front.z > 0.5 ? Math.atan((front.y - back.y) / (front.z - back.z)) : 0;
+  // the aircraft's middle above the ground with the nose `pitch` up: its lowest wheel is exactly on the runway
+  const clear = pitch => { const c = Math.cos(pitch), s = Math.sin(pitch); let low = Infinity; for (const p of W) low = Math.min(low, p.y * c - p.z * s); return -low; };
+
+  const F = FILM, ok = (v, d) => (Number.isFinite(v) && v > 0 ? v : d);
+  const acc = F.push * clamp(ok(thrust, 1) / ok(mass, 1), 0.5, 1.6), vStall = clamp(ok(stall, 90), 50, 140), vR = F.rotateAt * vStall;
+  const vRamp = acc * F.ramp / 2;                                   // the speed when the push is all there
+  const brakes = F.stand, rotate = brakes + F.ramp + Math.max(0, vR - vRamp) / acc, lift = rotate + F.liftAfter, gearUp = lift + F.gearAfter, end = lift + F.climb;
+  const speedAt = t => { const r = t - brakes; return r <= 0 ? 0 : r < F.ramp ? acc * r * r / (2 * F.ramp) : vRamp + acc * (r - F.ramp); };
+  const climbAt = t => F.climbTo * smooth(lift, lift + 1.5, t);     // the flight path's angle above the runway
+  const pitchAt = t => sit + F.nose * smooth(rotate, rotate + F.noseTime, t) + 0.6 * climbAt(t);
+  // how far along and how far up, summed ahead in small steps (so any frame rate shows the same film)
+  const n = Math.ceil(end / F.step) + 2, along = new Float32Array(n), up = new Float32Array(n);
+  for (let i = 1; i < n; i++) {
+    const tm = (i - 0.5) * F.step, v = speedAt(tm), g = climbAt(tm);
+    along[i] = along[i - 1] + v * Math.cos(g) * F.step;
+    up[i] = up[i - 1] + v * Math.sin(g) * F.step;
+  }
+  const liftAt = along[Math.min(n - 1, Math.round(lift / F.step))];
+  if (liftAt > L - F.inset - 40) return null;                       // (it would run off the end: no film for this one)
+  const sx = x0 - ux * (L / 2 - F.inset), sz = z0 - uz * (L / 2 - F.inset), heading = Math.atan2(-ux, -uz);
+
+  return {
+    ux, uz, ground: y0, heading, sit, acc, vStall, brakes, rotate, lift, gearUp, end, start: { x: sx, z: sz }, clear,
+    // where it is and what it is doing `t` seconds into the film (written into `out`, nothing is made)
+    at(t, out = {}) {
+      t = clamp(t, 0, end);
+      const f = t / F.step, i = Math.min(n - 2, Math.floor(f)), k = f - i;
+      const s = along[i] + (along[i + 1] - along[i]) * k, h = up[i] + (up[i + 1] - up[i]) * k, pitch = pitchAt(t);
+      out.t = t; out.along = s; out.up = h;
+      out.x = sx + ux * s; out.z = sz + uz * s; out.y = y0 + clear(pitch) + h;
+      out.pitch = pitch; out.heading = heading; out.climb = climbAt(t);
+      out.speed = speedAt(t);
+      out.gear = t < gearUp ? 1 : 0;
+      // the engines: winding up on the brakes, then everything they have
+      out.spool = t < brakes ? 0.5 * smooth(0.2, brakes, t) : 0.5 + 0.5 * smooth(brakes, brakes + 0.5, t);
+      out.boost = smooth(brakes - 0.15, brakes + 0.35, t);
+      out.stick = 0.55 * smooth(rotate - 0.1, rotate + 0.3, t) - 0.3 * smooth(lift + 0.4, lift + 1.4, t);      // back on the stick to lift the nose, eased off in the climb
+      out.phase = t < brakes ? 'stand' : t < rotate ? 'roll' : t < lift ? 'rotate' : 'climb';
+      out.done = t >= end;
+      return out;
+    },
+  };
+}
+
+// Everything in a flight that is a number, a switch or a vector, kept and given back: the film moves the real
+// flight about, and the flight that follows must be the one that would have begun without it.
+export function keep(flight) {
+  const s = {};
+  for (const k of Object.keys(flight)) {
+    const v = flight[k];
+    if (typeof v === 'number' || typeof v === 'boolean') s[k] = v;
+    else if (v && typeof v.clone === 'function' && typeof v.copy === 'function') s[k] = v.clone();
+  }
+  return s;
+}
+export function giveBack(flight, s) {
+  for (const k in s) { const v = s[k]; if (v && typeof v === 'object') flight[k].copy(v); else flight[k] = v; }
+}
+
+// Put the flight where the plan has it at this moment (the flight model itself is not run).
+const pathNow = new THREE.Vector3();
+export function pose(flight, P, p) {
+  flight.pos.set(p.x, p.y, p.z);
+  flight.heading = p.heading; flight.pitch = p.pitch; flight.bank = 0;
+  flight._sync();
+  const c = Math.cos(p.climb);
+  flight.path.copy(pathNow.set(P.ux * c, Math.sin(p.climb), P.uz * c));
+  flight.aoa = Math.max(0, p.pitch - p.climb);
+  flight.speed = p.speed; flight.spool = p.spool; flight.boost = p.boost; flight.gear = p.gear;
+  flight.stickX = 0; flight.stickY = p.stick; flight.yawIn = 0; flight.brake = 0; flight.turn = 0; flight.highG = 0;
+  flight.g = 1; flight.gSide = 0; flight.buffet = 0; flight.strain = 0; flight.low = 0; flight.sonic = 0; flight.supersonic = false;
+  flight.stalled = false; flight.mach = p.speed / 340; flight.agl = p.y - P.ground; flight.accel = p.speed > 0 ? P.acc : 0;
+  flight.shift.set(0, 0, 0);
+}
+
+export class Takeoff {
+  constructor() {
+    this.on = false;             // true while the film is showing
+    this.t = 0;                  // seconds into it
+    this.shot = -1;              // which of its three camera shots is up
+    this.plan = null;
+    this.now = {};               // where the plan has the aircraft this frame
+    this.input = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false, targetHold: false, lookX: 0, lookY: 0, lookActive: false, lookDX: 0, lookDY: 0 };      // what the sound takes for the pilot's hands
+    this.onCut = null;           // called at every change of shot (the cloud picture starts afresh)
+    this.onEnd = null;           // called once as the film ends, with 'end', 'skip' or 'error'
+    this._kept = null; this._fresh = false; this._flight = null;
+    this._size = { span: 11, length: 16 };
+    this._ground = null;
+    this._pads = false;          // a controller's button was down when the film began: it must be let go before it can skip
+    this._at = new THREE.Vector3(); this._cam = new THREE.Vector3();
+  }
+  // Begin, if there is an airfield and this aircraft has wheels. `o`: { flight, base, heightAt, wheels, size, fly:
+  // { thrust, mass } }. Returns true when the film is on; false (and nothing changed) when it cannot be shown.
+  start(o) {
+    if (this.on) return true;
+    try {
+      const fl = o.flight;
+      this.plan = plan({ base: o.base, thrust: fl?.tune?.thrust ?? o.fly?.thrust, mass: fl?.tune?.mass ?? o.fly?.mass, stall: fl?.stallSpeed, wheels: o.wheels, heightAt: o.heightAt });
+    } catch (e) { this.plan = null; console.error('No take-off:', e); }
+    if (!this.plan || !o.flight) return false;
+    this._flight = o.flight; this._ground = typeof o.heightAt === 'function' ? o.heightAt : null;
+    if (o.size?.span > 1 && o.size?.length > 1) { this._size.span = o.size.span; this._size.length = o.size.length; }
+    this.on = true; this._fresh = true; this._kept = null; this.t = 0; this.shot = -1; this.input.boost = 0;
+    this._pads = true;
+    return true;
+  }
+  // One frame of it, in place of flight.update(). The flight as it stood is kept on the first frame, not as the
+  // film is asked for: whatever set the flight up as it began (a mission placing the jet) has finished by then.
+  step(dt) {
+    if (!this.on) return false;
+    const fl = this._flight;
+    try {
+      if (this._fresh) { this._kept = keep(fl); this._fresh = false; this.t = 0; }
+      else this.t += dt;
+      const p = this.plan.at(this.t, this.now);
+      pose(fl, this.plan, p);
+      this.input.boost = p.boost > 0.5 ? 1 : 0;
+      if (p.done) this.finish('end');
+    } catch (e) { console.error('The take-off failed:', e); this.finish('error'); }
+    return true;
+  }
+  // The camera for this frame: low off the nose, then beside it and tracking, then behind and below.
+  look(camera, aspect = 2) {
+    if (!this.on || this._fresh) return;
+    const P = this.plan, p = this.now, t = this.t, S = this._size, cam = this._cam, at = this._at;
+    const shot = t < P.brakes + 0.9 ? 0 : t < P.lift + 0.9 ? 1 : 2;
+    if (shot !== this.shot) { this.shot = shot; this._cutAt = p.along; this.onCut?.(shot); }
+    const rx = -P.uz, rz = P.ux;                  // the aircraft's right, flat on the ground
+    let along, side, high, fov;
+    if (shot === 0) {
+      // standing ahead and a little to one side, a metre off the runway, as it sits on the brakes and starts toward us
+      along = S.length * 0.5 + 0.8 * S.length + 5; side = S.span * 0.34 + 2 + 0.5 * t; high = 0.9; fov = 36;
+      at.set(p.x, p.y + 0.3, p.z);
+    } else if (shot === 1) {
+      // beside it, keeping pace as it gathers speed; it draws slowly ahead, and the camera stays down as it lifts
+      const k = (t - P.brakes - 0.9) / Math.max(0.5, P.lift - P.brakes);
+      along = p.along + S.length * (0.3 - 0.45 * k); side = S.span * 0.5 + S.length * 0.95 + 8; high = 1.5; fov = 31;
+      at.set(p.x + P.ux * S.length * 0.06, p.y + 0.4, p.z + P.uz * S.length * 0.06);
+    } else {
+      // behind and below as it goes: following at half its pace, so it climbs away from us with its legs folding
+      along = this._cutAt - (S.length * 1.35 + 9) + 0.55 * (p.along - this._cutAt); side = -S.span * 0.3; high = 1.1; fov = 34;
+      at.set(p.x, p.y - 0.4, p.z);
+    }
+    cam.set(P.start.x + P.ux * along + rx * side, P.ground + high, P.start.z + P.uz * along + rz * side);
+    if (this._ground) { const g = this._ground(cam.x, cam.z); if (Number.isFinite(g)) cam.y = Math.max(cam.y, g + high); }
+    camera.position.copy(cam);
+    camera.up.set(0, 1, 0);
+    camera.lookAt(at);
+    // (a tall screen sees less to either side: open the lens so the aircraft still fits)
+    const want = clamp(fov / Math.min(1, aspect / 1.5), fov, 78);
+    if (Math.abs(camera.fov - want) > 0.01) { camera.fov = want; camera.updateProjectionMatrix(); }
+    camera.updateMatrixWorld();
+  }
+  // Any button of any controller, pressed after being let go (the press that began the flight does not end the film).
+  padPressed() {
+    let down = false;
+    try {
+      const pads = globalThis.navigator?.getGamepads?.() ?? [];
+      for (const pad of pads) if (pad) for (const b of pad.buttons) if (b?.pressed) { down = true; break; }
+    } catch (e) { return false; }
+    if (this._pads) { if (!down) this._pads = false; return false; }
+    return down;
+  }
+  skip() { if (this.on && !this._fresh && this.t > 0.4) this.finish('skip'); }
+  // The film is over, however it ended: the flight is as it was before it, with the legs up.
+  finish(why = 'end') {
+    if (!this.on) return;
+    this.on = false; this.shot = -1; this.input.boost = 0;
+    const fl = this._flight;
+    try { if (this._kept && fl) giveBack(fl, this._kept); } catch (e) { console.error(e); }
+    this._kept = null;
+    if (fl) fl.gear = 0;
+    try { this.onEnd?.(why); } catch (e) { console.error(e); }
+  }
+}
