@@ -286,14 +286,14 @@ export function install() {
   // on the row for a third of a second (REST) with no direction held, never for a row passed over: every aircraft
   // put on show is built and painted, and thirty or so in one visit lost the picture on a phone. A tap, Cross or
   // Enter on a row is a choice, not a passing: that one is shown at once (`now`).
-  const REST = 1 / 3;
-  let rest = 0;                                // seconds until the aircraft named goes on show (0: nothing is waiting)
+  const REST = 1 / 3, STUCK = 1.2;             // (STUCK: a direction held this long on one row counts as resting there: the end of the list, or a controller whose buttons are not where they should be)
+  let rest = 0, lull = 0;                      // seconds until the aircraft named goes on show (0: nothing is waiting); seconds since the ring last moved
   function showJet(id, now = false) {
     const same = lookJet === id;
     lookJet = id;
     if (onShow() === id) rest = 0;             // (back on the one already on show: nothing to build)
     else if (now) { rest = 0; wearJet(id); }
-    else rest = REST;
+    else { rest = REST; lull = 0; }
     if (same) return;
     if (ui.jetDetail) ui.jetDetail.scrollTop = 0;
     render();
@@ -990,7 +990,7 @@ export function install() {
       }
     } catch (err) { /* blocked inside some embedded viewers */ }
     // the aircraft the ring has come to rest on goes on show (see showJet)
-    if (rest > 0 && !moving && (rest -= dt) <= 0) { rest = 0; wearJet(lookJet); }
+    if (rest > 0 && (!moving || (lull += dt) > STUCK) && (rest -= dt) <= 0) { rest = 0; wearJet(lookJet); }
     if (zoom) nearer(zoom * dt * 1.1);
     if (turn) free();
     // say how the jet is turned with what is in the player's hands (the ring is out when a controller or the keyboard is in use)

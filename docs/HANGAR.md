@@ -126,8 +126,9 @@ missiles to down the cheap aircraft would make them unflyable for a new pilot.
 - **The shape waits for the ring to rest (round 6).** The words about a row change at once; its shape is built and
   painted only when the ring has rested on the row for a third of a second (`REST` in hangar.js) with no direction
   held: the D-pad, the left stick and the arrow keys stop the count while they are down, so the pause before a held
-  direction starts to repeat (0.42 s in padnav.js) builds nothing either. A tap, Cross or Enter on a row is a
-  choice and shows it at once. `showJet(id, now)` sets `rest`, the `'frame'` handler counts it down and calls
+  direction starts to repeat (0.42 s in padnav.js) builds nothing either (a direction held for 1.2 s on one row,
+  `STUCK`, counts as resting there: the end of the list, or a controller that reports a button it should not).
+  A tap, Cross or Enter on a row is a choice and shows it at once. `showJet(id, now)` sets `rest`, the `'frame'` handler counts it down and calls
   `wearJet`; `game.hangar.waiting` is the aircraft named but not yet on show. Why: every aircraft put on show is
   built and its sheets painted, and about 32 in one page lost the picture in round 5. A walk down the nine and
   back up with the D-pad held now builds 2 (it built 16); quick separate presses build only where the ring stops.

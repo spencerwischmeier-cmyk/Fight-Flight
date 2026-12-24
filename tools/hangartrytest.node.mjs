@@ -289,6 +289,16 @@ const fly = secs => { game.time += secs; };
   frames(0.5);
   const walk = built() - n;
   check('a walk down the list and back up with the D-pad held builds two aircraft (it was sixteen)', walk === 2 && game.jet.airframe === ids[0], `${walk} built for ${2 * (ids.length - 1)} rows passed`);
+  // the D-pad still held with the ring at the end of the list (or a controller that always says "down"): not for ever
+  n = built();
+  pad.buttons[13].pressed = true;
+  ids.slice(1).forEach((id, i) => { row(id).focus(); frames(i ? REPEAT : HOLD); });
+  frames(1.0);
+  const early = built() - n;
+  frames(0.7);
+  check('held on at the end of the list, the last row is shown after a second and a half, not never', early === 0 && built() === n + 1 && game.jet.airframe === ids.at(-1), `${early} early, ${built() - n} in all`);
+  pad.buttons[13].pressed = false;
+  row(ids[0]).focus(); frames(0.5);
   // quick separate presses, five a second, nothing held
   n = built();
   ids.slice(1).forEach(id => { row(id).focus(); frames(0.2); });
