@@ -106,6 +106,8 @@ export function makePhoto(o) {
     document.body.classList.remove('photo'); layer.hidden = true;
     if (P.sky0 && game.scenery?.sky !== P.sky0) game.scenery.setSky(P.sky0);      // the flight's own sky again
     camera.near = 1;
+    // the jet's parts and flames go back to what the frozen flight really has them doing
+    try { jet.inputs?.update?.(1, flight); jet.update?.(0.0004, flight); } catch (e) { /* a jet with no moving parts */ }
     if (!quiet) { o.menu.hidden = false; open?.focus({ preventScroll: true }); }
     o.redraw?.();
   }
