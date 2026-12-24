@@ -46,6 +46,7 @@ export const SFX = {
   gunHeavy: { gain: 0.6, files: ["gunheavy-1"] },
   engineSmallOutLoop: { gain: 0.6, files: ["enginesmalloutloop-1"], loop: true },
   engineOldOutLoop: { gain: 0.6, files: ["engineoldoutloop-1"], loop: true },
+  gearUp: { gain: 0.5, files: ["gearup-1"] },
 };
 
 // who is speaking, as shown beside the words on screen
@@ -481,6 +482,21 @@ export const VOICE = {
   ] },
   wCover: { who: 'wing', lines: [
     ["Covering you.", "wcover-1a"],
+  ] },
+  toClear: { who: 'awacs', lines: [
+    ["Ember One, runway is yours. Cleared for take-off.", "toclear-1a"],
+  ] },
+  m4Pair: { who: 'awacs', lines: [
+    ["Ember One, a friendly pair is going in on the convoy ahead of you. The warship is on them.", "m4pair-1a"],
+  ] },
+  m4PairHome: { who: 'awacs', lines: [
+    ["The pair is out of missiles and heading home. The rest of the convoy is yours.", "m4pairhome-1a"],
+  ] },
+  wBreak: { who: 'wing', lines: [
+    ["Missile on me. Breaking.", "wbreak-1a"],
+  ] },
+  wFlak: { who: 'wing', lines: [
+    ["Flak. Breaking off.", "wflak-1a"],
   ] },
 };
 

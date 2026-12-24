@@ -224,6 +224,38 @@ feel". `docs/AIRCRAFT.md` is the contract for a flyable aircraft.
 - **Recorded in round 6** (all in `src/sounds.js`): Sundial `m5Sight`, `m7Alone`; the wingman `wAttack`,
   `wCover`; loops `engineSmallOutLoop`, `engineOldOutLoop`.
 
+## Added in round 7 (each part's own guide has the details)
+
+- **Cockpits** (`src/aircraft/cockpits.js`, FOES): `buildCockpit(id, model)` is real for all nine, each of its
+  kind and age; only the Pennant has `glass: null`; `screens` may be `{}`; a cockpit also returns its `id`.
+  `tools/cockpitstest.node.mjs`, `tools/seatviews.mjs` (viewer options for a view from each eye).
+- **Undercarriage** (`src/aircraft/gear.js`, JETS): every leg folds inside the aircraft: a leg and its tyre ride
+  a bush that rides a hinge pin (`parent` movers on one hinge), doors ride a hinge knuckle; doors open first
+  and close last, all from the one input `gear`. The fold is searched for when `gearFor` runs.
+- **The look** (`src/jet.js`, LOOK): see-through smoky gold canopy glass (`GLASS_TINT`); `game.jet.show(inputs |
+  null)` poses the moving parts in the showroom; a landing lamp on the nose leg, lit while the gear is down;
+  shapes follow `KEEP = 2` like the painted sheets (a third aircraft frees the oldest); the reflection carries
+  its missiles.
+- **Feel** (`src/takeoff.js`, `src/flight.js`, `src/main.js`, FEEL): `game.takeoff`: a take-off film before a
+  flight (Settings row `#row-takeoff`, `?takeoff=1` and `?takeoff=0`, off when a test drives the page; `body.film`,
+  `#film-skip`); `flight.gear` (1 on the runway, 0 in flight); `flight.floor`: 15 m over open water
+  (`SEA_FLOOR`), 40 m over land and near ships (`flight.crowded`); `outsideLoopFor`; `tools/takeofflook.mjs`,
+  `tools/takeofftest.node.mjs`, `tools/lowpasstest.node.mjs`.
+- **The hangar** (`src/hangar.js`, `src/airframes.js`, HANGAR): the look `'wheels'`; looks aimed from each
+  aircraft's anchors; `game.hangar.move(to)`, `.moves`, `.moved` and the button `#hg-move`; every airframe has
+  `era: 'early' | 'classic' | 'modern'` (`ERAS`, `eraOf`); `tools/hangarlooktest.chrome.mjs`.
+- **The fight** (`src/combat.js`, `src/arsenal.js`, ARSENAL): a gun round takes 10 x 15/18 so the damage a
+  second is what it was; orders on Create (press, and again), keys B and N, the touch button:
+  `game.arsenal.orderKeys`; a wingman holds its place and draws fire; news `'friend:break'` (friend, `'flak'` |
+  `'missile'`) and `'friend:back'`; `combat.sendHome(friend | 'all', { quiet })`; `spawnFriends(..., { spread })`
+  (160 m unless said); an escort's mounts have arcs; gun sites point before they fire.
+- **Missions** (`src/missions.js`, MISSIONS): the course `range` (the three heavy aircraft's own);
+  `game.missions.listFor(id)` (rows with `mine`, and `.proving`); `'mission:end'` gains `friendSunk` and
+  `friendWrecks`; a phase's `friends.after` and `.spread`; `campaign.level` and "Fly it again on Hard";
+  `tools/missionrangetest.node.mjs`.
+- **Recorded in round 7** (all in `src/sounds.js`): Sundial `toClear`, `m4Pair`, `m4PairHome`; the wingman
+  `wBreak`, `wFlak`; the effect `gearUp` (not wired yet).
+
 ## Sound (src/audio.js, reached as `game.sound`)
 
 - `say(key, opts)` queues a radio or cockpit line. The recorded lines are listed in `src/sounds.js` (`VOICE`); a key

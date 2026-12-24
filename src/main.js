@@ -375,9 +375,9 @@ function landMaps() {
 // pad, keys }, cover: { pad, keys } }, the names of the controls. With neither, the page's own words stand, and
 // they name no button.
 function wingHelp() {
-  const A = game.arsenal, H = A?.orderHelp, N = A?.orderNames;
+  const A = game.arsenal, H = A?.orderHelp, N = A?.orderNames ?? A?.orderKeys;      // (the arsenal gives `orderKeys`, with `key` for the keyboard: the lead, at the round 7 merge)
   for (const dd of ui.help.querySelectorAll('[data-wing]')) {
-    const tab = dd.dataset.wing, a = N?.attack?.[tab], c = N?.cover?.[tab];
+    const tab = dd.dataset.wing, k = tab === 'keys' && N?.attack?.keys === undefined ? 'key' : tab, a = N?.attack?.[k], c = N?.cover?.[k];
     const words = typeof H?.[tab] === 'string' && H[tab] ? H[tab] : typeof a === 'string' && typeof c === 'string' && a && c ? `With a wingman: ${a} for Attack my target, ${c} for Cover me.` : null;
     if (words && dd.textContent !== words) dd.textContent = words;
   }
