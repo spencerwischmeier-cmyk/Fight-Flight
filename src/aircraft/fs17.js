@@ -50,7 +50,7 @@ const RUDDER = { a: 0.5, b: 2.7, frac: st => 1 - lerp(1.0, 0.6, st.s / 3.0) / K.
 const underAt = sign => F.finSections(sign, [1.2, -0.3], Math.PI - 25 * DEG, [[-0.3, 5.7, 8.1, 0.04], [0, 5.9, 8.1, 0.04], [0.95, 7.2, 8.3, 0.035], [1.0, 7.4, 8.28, 0.03]]);
 const CHIN = { y: -0.86, half: [0.72, 0.38], lip: -4.1 };
 const BRAKE = { z0: 0.9, z1: 3.1, half: 0.4 };
-const RAILS = [3.6, 5.0];
+const RAILS = [3.6, 5.0], TIP_RAIL = [6.6, -0.03];
 
 export function build({ far = false } = {}) {
   const skin = K.fuselage(BODY, { rings: far ? 10 : 60, cols: far ? 9 : 29, capCols: far ? 9 : 81, uvTop: F.uvTop, uvBottom: F.uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.56 } });
@@ -71,6 +71,8 @@ export function build({ far = false } = {}) {
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
     if (far) continue;
     for (const x of RAILS) { const st = at(x); skin.push(...F.rail(s * x, st.le[1] - st.t * 0.4, st.le[2] - 0.35, st.le[2] + 1.5)); }
+    // a slim launch rail that finishes each wingtip
+    skin.push(K.pod({ x: s * TIP_RAIL[0], y: TIP_RAIL[1], rx: 0.07, ry: 0.09, n: 8, phase: Math.PI / 8, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[-1.25, 0.04], [-1.0, 1], [1.05, 1], [1.25, 0.6], [1.3, 0.04]] }));
     lights.push(F.bodyStrip(BODY, s, -7.9, -7.0, 0.78, 0.92));
   }
 
@@ -78,6 +80,7 @@ export function build({ far = false } = {}) {
   const f = F.fin({ at: finAt(), far, single: true, spans: [-0.35, 0, 0.3, 1.2, 2.1, 2.85, 3.0, 3.1], cut: RUDDER });
   skin.push(...f.fixed);
   if (f.moving) { dark.push(...f.dark); F.mover(out, 'rudder', f.moving, f.hinge.origin, f.hinge.axis, { yaw: 21 * DEG, max: 25 * DEG }); }
+  if (!far) lights.push(F.finStrip(finAt(), 2.2, 2.3, 1), F.finStrip(finAt(), 2.2, 2.3, -1));
 
   // the intake: one wide mouth under the nose, its upper lip leading, faired into the belly behind
   const it = K.intake({
@@ -112,7 +115,8 @@ export function build({ far = false } = {}) {
     wingtipR: [6.56, 0.03, 0.15], wingtipL: [-6.56, 0.03, 0.15],
     lights: { right: [6.62, 0.03, 0.1], left: [-6.62, 0.03, 0.1], tail: [0, 3.35, 9.0], beacon: [0, BODY.topY(-0.4, 0) + 0.05, -0.4] },
     gun: [1.0, 0.14, -3.9],
-    rails: RAILS.flatMap(x => { const st = wingAt(1)(x); return [[x, st.le[1] - 0.34, st.le[2] - 0.3], [-x, st.le[1] - 0.34, st.le[2] - 0.3]]; }),
+    rails: [[TIP_RAIL[0], TIP_RAIL[1] - 0.1, -1.0], [-TIP_RAIL[0], TIP_RAIL[1] - 0.1, -1.0],
+      ...RAILS.flatMap(x => { const st = wingAt(1)(x); return [[x, st.le[1] - 0.34, st.le[2] - 0.3], [-x, st.le[1] - 0.34, st.le[2] - 0.3]]; })],
   };
   const WING = [[1.7, 1.65], [6.4, -0.65], [6.4, 0.85], [2.7, 4.9], [1.7, 5.27]];
   const TAIL = [[3.9, 0], [7.3, 3.0], [9.1, 3.0], [8.3, 0]];

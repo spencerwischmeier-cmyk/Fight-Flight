@@ -7,7 +7,7 @@
 //   plate, door               a panel with thickness lying on the skin (air brakes), built round its hinge
 //   bubble, wellOf, hoop      a canopy shape sitting on a body, the cockpit opening under it, one more frame hoop
 //   box, barrel, rail, fence  small hard parts: plates, gun barrels, a pylon with its missile rail, a wing fence
-//   bodyStrip, mover          a light strip on the body; one line to register a moving piece
+//   bodyStrip, finStrip, mover  a light strip on the body or on a fin; one line to register a moving piece
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
 
@@ -178,6 +178,12 @@ export function bodyStrip(body, sign, z0, z1, k0, k1, lift = 0.008) {
   const rows = [];
   for (let i = 0; i <= 6; i++) { const z = lerp(z0, z1, i / 6), w = body.fus(z).w; rows.push([k0, k1].map(k => [sign * w * k, body.topY(z, sign * w * k) + lift, z])); }
   return K.surface(rows, () => [0.5, 0.5], [0, 1, 0]);
+}
+// A formation-light strip on a fin's face (side 1 is the face `at.normal` looks out of), between s0 and s1 up the fin.
+export function finStrip(at, s0, s1, side = 1, lift = 0.008) {
+  const n = at.normal.map(v => v * side);
+  const row = st => [0.3, 0.42, 0.54].map(c => { const p = mix3(st.le, st.te, c), h = K.halfThick(st, c) + lift; return [p[0] + n[0] * h, p[1] + n[1] * h, p[2] + n[2] * h]; });
+  return K.surface([row(at(s0)), row(at(s1))], () => [0.5, 0.5], n);
 }
 // Register a moving piece: its geometry (built round the hinge), where the hinge is, and what turns it.
 export function mover(out, name, geo, origin, axis, drive) {

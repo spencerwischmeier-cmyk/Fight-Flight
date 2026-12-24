@@ -45,7 +45,7 @@ const RAILS = [2.9, 4.3];
 
 export function build({ far = false } = {}) {
   const skin = K.fuselage(BODY, { rings: far ? 10 : 56, cols: far ? 9 : 27, capCols: far ? 9 : 61, bias: 1.1, uvTop: F.uvTop, uvBottom: F.uvBottom, pipes: far ? null : { xs: [0], y: PIPE_Y, r: 0.5 } });
-  const dark = [], lights = [], out = { hinges: {}, drives: {} };
+  const dark = [], out = { hinges: {}, drives: {} };
 
   // the intake: a ring with a rounded lip ahead of the body, the duct running back into the dark, a splitter in it
   const it = K.intake({
@@ -88,7 +88,6 @@ export function build({ far = false } = {}) {
     // a gun port low beside the nose, and the rails under the wing
     dark.push(F.barrel(s * 0.5, -0.3, -6.62, -5.7, 0.05), F.barrel(s * 0.36, -0.46, -6.5, -5.7, 0.04));
     for (const x of RAILS) { const st = at(x); skin.push(...F.rail(s * x, st.le[1] - st.t * 0.42, st.le[2] + 0.15, st.le[2] + 1.75)); }
-    lights.push(F.bodyStrip(BODY, s, -5.9, -5.2, 0.8, 0.93));
   }
 
   // the fin and its rudder
@@ -105,7 +104,7 @@ export function build({ far = false } = {}) {
     skin.push(can.fairing);
     dark.push(K.pitot([TIP_X + 0.14, wingY(TIP_X), -0.28], 0.6), K.blade(0, BODY.bottomY(-1.5, 0), -1.5, -1));
     // a framed hood: one more hoop over the pilot
-    out.frame = K.merge([can.frame, F.hoop(CAN, -3.9)]); out.seat = c.seat; out.lights = K.merge(lights);
+    out.frame = K.merge([can.frame, F.hoop(CAN, -3.9)]); out.seat = c.seat;          // (no formation-light strips: its age had none)
   }
   Object.assign(out, { skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, pilot: c?.pilot, nozzles: K.merge(nz.shell), bores: nz.bore, discs: [nz.disc] });
 

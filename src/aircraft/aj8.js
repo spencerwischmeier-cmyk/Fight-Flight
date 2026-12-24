@@ -73,7 +73,7 @@ export function build({ far = false } = {}) {
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
     if (far) continue;
     for (const x of RAILS) { const st = at(x); skin.push(...F.rail(s * x, st.le[1] - st.t * 0.42, st.le[2] + 0.1, st.le[2] + 1.9, 0.26)); }
-    lights.push(F.bodyStrip(BODY, s, -7.3, -6.7, 0.5, 0.75));
+    lights.push(F.bodyStrip(BODY, s, -7.3, -6.7, 0.5, 0.75), F.finStrip(veeAt(s), 2.2, 2.3, 1));
   }
 
   // the intake on the back: a wide hooded mouth behind the canopy, its cowl running back into the engine hump
