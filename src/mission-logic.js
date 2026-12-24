@@ -213,7 +213,7 @@ export class MissionRun {
       if (ph.done) this.io.notice?.({ kind: 'good', ...ph.done });
       this.st = null;
       if (this.phase >= m.phases.length - 1) return this._end(true, 'won');
-      if (ph.friends && !st.home) this.io.friendsHome?.();       // wingmen are a phase's own: they leave as it ends
+      if (ph.friends && !st.home && !ph.friends.stay) this.io.friendsHome?.();       // wingmen are a phase's own: they leave as it ends, unless told to `stay`
       this.gap = ph.rest ?? 5;
       if (this.gap > 0) return;
       dt = 0;
