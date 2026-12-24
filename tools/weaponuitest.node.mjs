@@ -196,5 +196,33 @@ emit('end');
   check('switched off, it is forgotten', A.wingman === false && game.store.get('wingman', '1') === '0');
 }
 
+// ---------------------------------------------------------------- round 8: one sent home, and the one order button
+{
+  const A = game.arsenal;
+  check('the order\'s controls are named: the touchpad or Create, and never one press straight after another', A.orderKeys.attack.pad === 'Touchpad or Create' && !/again/i.test(A.orderKeys.cover.pad) && A.orderKeys.attack.key === 'B' && A.orderKeys.cover.key === 'N', JSON.stringify(A.orderKeys));
+  started = true; combat.reset(); emit('begin', { mode: 'mission' });
+  const [a, b, d, e] = A.spawnFriends(4);
+  said.length = 0;
+  A.sendHome(a);
+  const whole = said.filter(k => k === 'wHit').length;
+  b.hp = b.maxHp * 0.4; A.sendHome(b);
+  const hurt = said.filter(k => k === 'wHit').length;
+  d.hp = d.maxHp * 0.4; A.sendHome(d, { quiet: true });
+  const quiet = said.filter(k => k === 'wHit').length;
+  combat._hitFriend(e, e.maxHp * 0.8);
+  check('sent home whole, a friend does not say it is hit; hurt, it does; quietly, never; hit hard, it still does', whole === 0 && hurt === 1 && quiet === 1 && e.home && said.filter(k => k === 'wHit').length === 2, `${whole} ${hurt} ${quiet} ${said.join()}`);
+  // the one button (the touch button, the touchpad or Create): no target chosen, and the display says why it covers
+  combat.reset(); emit('begin', { mode: 'mission' });
+  A.spawnFriends(1); combat.target = null; drawn.text.length = 0;
+  const ok = game.controls.on.order(); emit('hud', hud, {}, time);
+  check('the one button with no target chosen gives "Cover me", and the display says why', ok === true && combat.ordered === 'cover' && drawn.text.some(t => /COVERING YOU \(NO TARGET CHOSEN\)$/.test(t)), drawn.text.filter(t => /COVER|TARGET/.test(t)).join(' | '));
+  combat.target = combat.spawn(1, { kind: 'fighter', hold: 999 })[0]; drawn.text.length = 0;
+  game.controls.on.order(); emit('hud', hud, {}, time);
+  const attack = combat.ordered === 'attack' && drawn.text.some(t => /: ON YOUR TARGET$/.test(t));
+  drawn.text.length = 0; game.controls.on.order(); emit('hud', hud, {}, time);
+  check('with a target chosen: "Attack my target", then "Cover me" and nothing more said of it', attack && combat.ordered === 'cover' && drawn.text.some(t => /: COVERING YOU$/.test(t)), drawn.text.filter(t => /COVER|TARGET/.test(t)).join(' | '));
+  combat.reset(); combat.enabled = false; started = false;
+}
+
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

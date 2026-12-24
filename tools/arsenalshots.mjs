@@ -23,9 +23,26 @@ const patch = `(() => { if (window.__patched) return; window.__patched = true;
       w.pos.copy(f.pos).addScaledVector(f.right, d[1]).addScaledVector(f.up, d[2]).addScaledVector(f.forward, d[3] + (S.lead || 0) * f.speed);
       w.fwd.copy(f.forward).applyAxisAngle(UPV, (d[4] || 0) * Math.PI / 180); w.vel.copy(w.fwd).multiplyScalar(w.speed); });
     if (!c.__fight) { c.__fight = c._fight.bind(c); c._fight = (e, dt, dist, toP) => { const P = c.player, was = P.invuln; if ((window.__st || {}).shield) P.invuln = 1; c.__fight(e, dt, dist, toP); P.invuln = was; }; }
+    (window.__wings = window.__wings || []).push((window.__last || {}).wing || null); window.__last = S;
     const ob = document.getElementById('order');
     if (ob) ob.hidden = !S.order;
     if (S.order) c.order(S.order);
+    // round 8, after each step of the fight: an order given once the hook has chosen the target (S.late), the chosen
+    // target shot down at step S.killAt, every friend's gun firing (S.gun: the flash at each step, a tracer every
+    // sixth); a ruler down the display, in hundredths of its height, to find a line of words a clear place
+    // (S.ruler); and window.__wings: for each picture, how far the first friend was from the player at the end, in
+    // metres, and whether it was in formation. (The one order button cannot be pressed here: main.js keeps the
+    // parts' controls quiet until the game has started, and under ?still it never starts.)
+    if (!c.__r8) { c.__r8 = true; const up = c.update.bind(c); let v = null;
+      c.update = (dt, inp, t) => { up(dt, inp, t); const S = window.__st || {}; S.n = (S.n || 0) + 1;
+        if (S.n === 1 && S.late) c.order(S.late);
+        const w0 = c.friends.find(w => w.alive); if (w0) S.wing = [Math.round(w0.pos.distanceTo(f.pos)), !!w0.formed];
+        if (S.n === S.killAt && c.target) c._kill(c.target);
+        if (S.gun) for (const w of c.friends) { if (!w.alive) continue; w.flashT = c.now + 0.045; w.gunN = (w.gunN || 0) + 1;
+          if (S.n % 6 === 0) { v = v || f.up.clone(); c._friendMuzzle(w, v); const r = c.tracers.fire(v, w.fwd.clone().multiplyScalar(1100).add(w.vel)); if (r) { r.by = w; r.dim = false; } } }
+      };
+      import('./src/game.js').then(m => m.on('hud', hud => { const S = window.__st || {}; if (!S.ruler) return; const g = hud.g; g.save(); g.font = '600 9px sans-serif'; g.fillStyle = '#ff0'; g.textAlign = 'left';
+        for (let k = 8; k <= 40; k += 2) { const y = Math.round(hud.h * k / 100); g.fillRect(hud.w / 2 + 150, y, k % 4 ? 6 : 14, 1); if (k % 4 === 0) g.fillText(String(k), hud.w / 2 + 168, y + 3); } g.restore(); })); }
     // jets of any kind, each [kind, right, up, ahead, heading, { hp: share of armour, burn, bank, pull, fall, spin, launch }]
     (S.jets || []).forEach(j => {
       const [e] = c.spawn(1, { kind: j[0], hold: 999 }), o = j[5] || {}, T = window.THREE_UP || (window.THREE_UP = f.up.clone().set(0, 1, 0));
@@ -137,8 +154,28 @@ const r7b = [
   ...[30, 32, 34].map((skip, i) => shot(`r7-d-flash-${i + 1}.png`, { skip, eval: st({ lead: 0.53, runs: [['sf26', 164, 3, 17, 70, 'jets', 99]], jets: [J('fighter', -118, 3, 120, 70)] }) })),
   { ...big, out: 'shots/r7-e-mounts.png', pos: [25600, 40, 38400], advance: true, skip: 130, eval: st({ lead: 130 / 60, shield: true, fire: 2.6, ships: [['escort', 150, 420, 100]], runs: [['sf26', -904, 250, -1161, -33.7, 'ships', 99]] }) },
 ];
+// round 8 (`r8`): what round 7 left unseen. The wingman on the wing through a hard turn (full stick, as the Node
+// check flies it) and round a loop; its gun's flash, forced at every step, seen from the side with the camera off
+// the player's own wing; and "ON YOUR TARGET" on a small phone, a wide one and upright, with the line as an order
+// ends. (`r8-j-last` is there so window.__wings has the picture before it: give "window.__wings" as the last word.)
+const onWing = { friends: [['sf26', 42, 0, 64]] }, small = { w: 667, h: 375, pos: sky0, advance: true, ui: true }, bandit = { enemies: [[60, 20, 900, 0]], lock: 1 };
+// (the camera stands 110 m back for the turn and the loop: with the nose well down or the jet on its back, the
+// wingman's place is out of the chase camera's picture, as the first run showed)
+const far = { ...big, pos: sky0, advance: true, dist: 110, ui: true };
+const r8 = [
+  { ...far, out: 'shots/r8-a-turn-1.png', skip: 150, x: 1, y: -0.55, eval: patch + sky('noon') + st(onWing) },
+  { ...far, out: 'shots/r8-b-turn-2.png', skip: 480, x: 1, y: -0.55, eval: st(onWing) },
+  { ...far, out: 'shots/r8-c-loop-1.png', skip: 240, y: -1, boostIn: 1, eval: st(onWing) },
+  { ...far, out: 'shots/r8-d-loop-2.png', skip: 540, y: -1, boostIn: 1, eval: st(onWing) },
+  { ...big, out: 'shots/r8-e-flash.png', pos: sky0, advance: true, skip: 12, cam: 'orbit', orbit: 1.57, dist: 14, eval: st({ gun: true, friends: [['sf26', -26, -3, -6]] }) },
+  { ...small, out: 'shots/r8-f-attack.png', skip: 20, ...bandit, eval: st({ ...onWing, late: 'attack' }) },
+  { ...small, out: 'shots/r8-g-ends.png', skip: 80, ...bandit, eval: st({ ...onWing, late: 'attack', killAt: 30 }) },
+  { ...small, w: 844, h: 390, out: 'shots/r8-h-attack-wide.png', skip: 20, ...bandit, eval: st({ ...onWing, late: 'attack' }) },
+  { ...small, w: 390, h: 844, out: 'shots/r8-i-attack-upright.png', skip: 20, ...bandit, eval: st({ ...onWing, late: 'attack' }) },
+  { ...small, out: 'shots/r8-j-last.png', skip: 2, eval: st(onWing) },
+];
 const pick = process.argv[2];
 // (`again`: the ones worth a second look: smoke from the side, the drop, a fall, a break-up, lights at night)
 const again = more.filter(s => /-(o|p|p2|q|r|n|v|w)-/.test(s.out));
 if (again[0]) again[0].eval = patch + sky('noon') + again[0].eval;
-console.log(JSON.stringify(pick === 'r7' ? r7 : pick === 'r7b' ? r7b : pick === 'r5' ? r5 : pick === 'foes' ? foes : pick === 'more' ? more : pick === 'again' ? again : shots));
+console.log(JSON.stringify(pick === 'r8' ? r8 : pick === 'r7' ? r7 : pick === 'r7b' ? r7b : pick === 'r5' ? r5 : pick === 'foes' ? foes : pick === 'more' ? more : pick === 'again' ? again : shots));

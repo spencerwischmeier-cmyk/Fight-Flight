@@ -501,17 +501,54 @@ player): if it should share more of the danger, `_prey` is the place.
   report for the numbers. Its missile is 0.85 of the player's and it fires every 6 to 11 s.
 - **For the missions.** `combat.sendHome(friend | 'all', { quiet })` (also `game.arsenal.sendHome`): the friend
   turns for home as one hit hard does; news `'friend:home'` (friend, `'sent'`), then `'friend:gone'`. With
-  `quiet` the news says `'quiet'` and the wingman's line and the notice are left out. `spawnFriends(n, {
-  spread })`: metres between the aircraft of a pair or flight (160 unless said; it was 70), kept while they come
-  in from far off.
+  `quiet` the news says `'quiet'` and the wingman's line and the notice are left out. (Round 8: without `quiet`
+  the notice still shows, and "I am hit" is said only by one that is hurt: see round 8.) `spawnFriends(n, {
+  spread })`: the sideways step of the flight, 160 m unless said (it was 70): round 8 below says exactly what it
+  measures.
 - **Orders.** The left stick's click gives no order (a hard push clicks it). The controller's Create button
-  does what the touch button does: "Attack my target", and pressed again "Cover me" (`controls.on.order`).
-  Keys B and N and the touch button are as they were. `game.arsenal.orderKeys` = `{ attack: { pad: 'Create',
-  key: 'B', touch }, cover: { pad: 'Create again', key: 'N', touch } }` for the menus. An order is on the
-  display for two seconds as it is given and as it ends ("EMBER TWO: ON YOUR TARGET", "... BACK ON YOUR WING"),
-  drawn in arsenal.js's `'hud'` listener from the `'order'` and `'order:done'` news.
+  does what the touch button does: "Attack my target", and at the next press "Cover me" (`controls.on.order`).
+  Keys B and N and the touch button are as they were. An order is on the display for two seconds as it is
+  given and as it ends ("EMBER TWO: ON YOUR TARGET", "... BACK ON YOUR WING"), drawn in arsenal.js's `'hud'`
+  listener from the `'order'` and `'order:done'` news. (Round 8 changed the controller's part, the names in
+  `orderKeys` and where the line is written: see below.)
 - **Arcs.** `TURRETS[i].arc` (2.55 rad either way from its rest): a mount turns inside its arc by way of its
   rest, never through the bridge or mast, waits at the edge for a jet it cannot bear on, and holds its fire
   there (`_shipMuzzle`). A gun site holds its fire until its barrels have come round too (0.2 rad).
 - **Pictures.** `node tools/arsenalshots.mjs r7` (the order button upright and at 667x375) and `r7b` (a
   friend's run on an escort that fires back, a friend's gun, the mounts turned).
+
+
+## Round 8: orders a phone will not take for a screenshot (the last round: mending only)
+
+- **The controller's order button.** On an iPhone a double press of Create takes a screenshot and a long press
+  records the screen. So the touchpad's click (button 17, where the controller reports it) gives the order as
+  Create does, and after an order from the controller a press within `ORDER_WAIT` (0.6 s, `src/controls.js`)
+  gives none: "Attack my target" and "Cover me" can never be a double press. The touch button and keys B and N
+  have no wait. `game.arsenal.orderKeys` = `{ attack: { pad: 'Touchpad or Create', key: 'B', touch: 'Wing
+  button' }, cover: { pad: 'one more press a moment later', key: 'N', touch: 'Wing button again' } }`: "How to
+  fly" makes its sentence from these, so no word may ask for one press straight after another.
+- **No target chosen.** The one button (touch, touchpad or Create) still gives "Cover me" first when nothing
+  is chosen, and the display says why: "EMBER TWO: COVERING YOU" with "NO TARGET CHOSEN" under it (upright:
+  one line, the second part in brackets). Key N, a plain "Cover me", says only the first.
+- **Where the order's line is written.** On a wide screen: at the left, under the arsenal's own readout row
+  (`#s-sp`; its place is measured once as the order is said). The middle of the picture holds the pitch
+  ladder, the radio's line (the wingman's answer comes up there at the same moment, 98 px down), a mission's
+  goal at the top and the target itself: a line at 0.3 of the height was written under the radio's line.
+  Upright it is still one line over the middle, 0.22 of the way down.
+- **Sent home.** `sendHome` without `quiet` shows its notice and gives the news `'friend:home'` (friend,
+  `'sent'`) as before, but "I am hit" (`wHit`) is said only by a friend that is hurt: half its armour or less.
+  Sent home whole it says nothing (the mission's own line covers it), and its mark on the display is its name,
+  not "(HIT)". One that goes home by itself, hit hard, says it as always.
+- **What `spread` measures** (`spawnFriends(n, { spread })`, 160 m unless said, taken between 40 and 800): the
+  sideways step of the flight, across the player's heading on the level, as they are sent. The first aircraft
+  is put where `bearing` and `distance` say; the second is `spread` to its left and 0.7 x `spread` behind it;
+  the third the same to the right; the fourth 2 x `spread` to the left and 1.4 x `spread` behind. So a pair is
+  1.22 x `spread` apart in a straight line, and the second and third are 2 x `spread` apart. Coming in from
+  1,500 m or more each keeps its sideways distance (`fan`) from the line to the player until it joins. It
+  does not set the places on the wing: those are `wingX` and `wingZ` (the first pair 42 m out either side and
+  64 m ahead of the player, the second pair 80 m out and 38 m ahead).
+- **Pictures.** `node tools/arsenalshots.mjs r8`: the wingman through a hard turn and round a loop (the
+  camera 110 m back), its gun's flash from the side, "ON YOUR TARGET" at 667x375, 844x390 and upright, and
+  the line as an order ends. Give `"window.__wings"` as shot.mjs's last word for how far the friend was from
+  the player in each. The one order button cannot be pressed under `?still` (main.js keeps the parts' controls
+  quiet until the game starts).

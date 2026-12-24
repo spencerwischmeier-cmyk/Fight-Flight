@@ -310,7 +310,7 @@ export function install() {
           // (one flying close alongside needs no mark: the ring would only hide it)
           if (f.dist > 130) {
             g.beginPath(); g.arc(p.x, p.y, 9, 0, 7); line(g, BLUE);
-            g.fillStyle = BLUE; label(g, f.home ? (f.tagHit ??= `${f.name} (hit)`.toUpperCase()) : (f.tag ??= f.name.toUpperCase()), p.x, p.y + 18);          // (the words are made once, not every frame)
+            g.fillStyle = BLUE; label(g, f.home && hurt(f) ? (f.tagHit ??= `${f.name} (hit)`.toUpperCase()) : (f.tag ??= f.name.toUpperCase()), p.x, p.y + 18);          // (the words are made once, not every frame)
           }
         }
         if (!radar) continue;
@@ -321,15 +321,26 @@ export function install() {
         g.beginPath(); g.arc(rx + x * rr, ry + y * rr, 3.2, 0, 7); g.strokeStyle = BLUE; g.lineWidth = 1.5; g.stroke();
       }
     }
-    // an order, said on the display for two seconds as it is given and as it ends (in the friends' blue, over the middle)
+    // an order, said on the display for two seconds as it is given and as it ends, in the friends' blue. On a wide
+    // screen it is written at the left, under the arsenal's own readout row: the middle of the picture holds the
+    // pitch ladder, the radio's line (the wingman's answer comes up there at the same moment), a mission's goal
+    // and the target itself. Upright, or with no readout row to go by, it is one line over the middle.
     if (orderSay.text && game.time < orderSay.until && game.time >= orderSay.until - 2) {
-      g.font = FONT; g.textAlign = 'center'; g.fillStyle = BLUE;
-      label(g, orderSay.text, hud.w / 2, Math.round(hud.h * (hud.h > hud.w ? 0.22 : 0.3)));
+      const side = hud.w > hud.h && orderSay.x >= 0;
+      g.font = FONT; g.textAlign = side ? 'left' : 'center'; g.fillStyle = BLUE;
+      if (side) { label(g, orderSay.text, orderSay.x, orderSay.y); if (orderSay.more) label(g, orderSay.more, orderSay.x, orderSay.y + 14); }
+      else label(g, orderSay.more ? (orderSay.both ??= `${orderSay.text} (${orderSay.more})`) : orderSay.text, hud.w / 2, Math.round(hud.h * (hud.h > hud.w ? 0.22 : 0.3)));
     }
     g.font = FONT; g.textAlign = 'center';
   });
-  const orderSay = { text: '', until: 0 };
-  const sayOrder = (who, words) => { orderSay.text = `${who ?? WHO.wing}: ${words}`.toUpperCase(); orderSay.until = (game.time ?? 0) + 2; };
+  const orderSay = { text: '', more: '', both: null, until: 0, x: -1, y: 0 };
+  // (more: a second thing to say, on a line of its own under the first. Where the readout row is on the page is
+  // measured once, as the order is said: never while drawing)
+  const sayOrder = (who, words, more = '') => {
+    orderSay.text = `${who ?? WHO.wing}: ${words}`.toUpperCase(); orderSay.more = more.toUpperCase(); orderSay.both = null; orderSay.until = (game.time ?? 0) + 2;
+    const r = ui.line.getBoundingClientRect?.();
+    if (r && r.width > 0) { orderSay.x = Math.round(r.left); orderSay.y = Math.round(r.bottom) + 15; } else orderSay.x = -1;
+  };
 
   // ---- friends: a wingman for free flight (a switch in the pause menu, off until asked for), and what they say
   // The row is made here, after the difficulty row and in its likeness.
@@ -372,8 +383,10 @@ export function install() {
   // (a friend's missile, or one sent after a friend, is heard from where it is: never the player's own launch or a warning)
   on('friend:launch', m => { if (m?.pos) play('launch', { pos: m.pos, gain: 0.8, ref: 900 }); if (m?.by) radio('wFox', { pri: 2, every: 16, ttl: 2 }); });
   on('friend:kill', (f, e) => { if (!e?.ship) radio('wKill', { pri: 4, every: 7, wait: 0.8, ttl: 4 }); });          // ("Bandit down" is for a jet: a ship or a site has Sundial's own line)
-  // (one sent home by a mission, combat.sendHome, says the same unless the mission asked for quiet)
-  on('friend:home', (f, why) => { if (why !== 'quiet') radio('wHit', { pri: 5, every: 5, wait: 0.5, ttl: 5 }); });
+  // (one sent home by a mission, combat.sendHome, is not hit: it says so only if it is hurt, down to half its
+  // armour or less. Sent home whole, it says nothing: the mission's own line covers it.)
+  const hurt = f => !!f && f.hp <= f.maxHp * 0.5;
+  on('friend:home', (f, why) => { if (why === undefined || (why === 'sent' && hurt(f))) radio('wHit', { pri: 5, every: 5, wait: 0.5, ttl: 5 }); });
   // it breaks away from a missile or from flak, and says so; back in its place on the wing, it says that
   on('friend:break', (f, why) => radio(why === 'flak' ? 'wFlak' : 'wBreak', { pri: 3, every: 14, ttl: 2 }));
   on('friend:back', () => { if (game.time > 20) radio('wBack', { pri: 2, every: 40, wait: 0.4, ttl: 3 }); });
@@ -381,12 +394,14 @@ export function install() {
 
   // ---- orders for a wingman: "Attack my target" and "Cover me". On the keyboard B and N; on a touch screen one
   // small button in the pad's free corner, shown only while a friend flies, that gives one order and then the other
-  // (it says which a press will give); on a controller the Create button does what that button does. (Until round
-  // 7 the left stick's click was "Attack my target": a hard push on the stick clicks it, and the order went unasked.)
+  // (it says which a press will give); on a controller the touchpad's click or the Create button does what that
+  // button does. (Until round 7 the left stick's click was "Attack my target": a hard push on the stick clicks it,
+  // and the order went unasked. Round 8: on an iPhone a double press of Create is the phone's screenshot, so the
+  // words never ask for one press straight after another, and src/controls.js ignores a second press within 0.6 s.)
   // The names of the controls, in plain words, for "How to fly" and the hints:
   const orderKeys = {
-    attack: { pad: 'Create', key: 'B', touch: 'Wing button' },
-    cover: { pad: 'Create again', key: 'N', touch: 'Wing button again' },
+    attack: { pad: 'Touchpad or Create', key: 'B', touch: 'Wing button' },
+    cover: { pad: 'one more press a moment later', key: 'N', touch: 'Wing button again' },
   };
   const orderBtn = typeof document.createElement === 'function' && typeof ui.swap?.after === 'function' ? document.createElement('button') : null;
   if (orderBtn) {
@@ -417,7 +432,13 @@ export function install() {
   }
   controls.on.attack = () => order('attack');
   controls.on.cover = () => order('cover');
-  controls.on.order = () => order(nextOrder());
+  // (the one button: with no target chosen its first press is "Cover me", and the display says why)
+  controls.on.order = () => {
+    const none = combat.ordered !== 'attack' && !combat.target?.alive;
+    const ok = order(nextOrder());
+    if (ok && none) sayOrder(firstFriend()?.name, 'covering you', 'no target chosen');
+    return ok;
+  };
   // the wingman answers (words on the radio line until the lines are recorded; a notice if the radio is off)
   // (and the order is on the display for two seconds as it is given, and again as it ends)
   const firstFriend = () => combat.friends.find(f => f.alive && !f.home);
@@ -433,7 +454,7 @@ export function install() {
   on('friends', () => {
     if (!controls.pad || +store.get('order-hint', '0') >= 3) return;
     store.set('order-hint', String(+store.get('order-hint', '0') + 1));
-    game.toast?.(`${orderKeys.attack.pad}: attack my target. Again: cover me`, 'info');
+    game.toast?.(`Wingman orders: ${orderKeys.attack.pad}`, 'info');          // (what a press gives is said on the display each time; short enough for an upright phone)
   });
 
   // ---- difficulty: the row in the pause menu
