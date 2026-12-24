@@ -26,6 +26,11 @@ export const SFX = {
   graze: { gain: 0.8, files: ["graze-1"] },
   skim: { gain: 0.9, files: ["skim-1"] },
   card: { gain: 0.4, files: ["card-1"] },
+  fuelBlast: { gain: 1.0, files: ["fuelblast-1"] },
+  burnerLight: { gain: 0.7, files: ["burnerlight-1"] },
+  sonicBoom: { gain: 0.9, files: ["sonicboom-1"] },
+  creak: { gain: 0.5, files: ["creak-1"] },
+  breath: { gain: 0.5, files: ["breath-1", "breath-2"] },
 };
 
 // who is speaking, as shown beside the words on screen
@@ -332,6 +337,48 @@ export const VOICE = {
   ] },
   eAceBreak: { who: 'enemy', lines: [
     ["Not that easy.", "eacebreak-1a"],
+  ] },
+  m4Brief1: { who: 'awacs', lines: [
+    ["Ember One, Sundial. Two supply convoys are running for Kiln Head. Each has two cargo ships and a warship to guard them.", "m4brief1-1a"],
+  ] },
+  m4Brief2: { who: 'awacs', lines: [
+    ["Sink the cargo ships before they reach the island. The warships throw flak and missiles, so never fly straight at one.", "m4brief2-1a"],
+  ] },
+  m4Brief3: { who: 'awacs', lines: [
+    ["Cinder rockets are the weapon for ships. One full burst from close in sinks a cargo ship.", "m4brief3-1a"],
+  ] },
+  m4Rockets: { who: 'awacs', lines: [
+    ["Rockets sink ships fastest. Missiles will do it too, four to a cargo ship.", "m4rockets-1a"],
+  ] },
+  m4Second: { who: 'awacs', lines: [
+    ["Second convoy, further round the island, with fighters above it.", "m4second-1a"],
+  ] },
+  m4Leak: { who: 'awacs', lines: [
+    ["A cargo ship has reached the island.", "m4leak-1a"],
+  ] },
+  m4Last: { who: 'awacs', lines: [
+    ["One more ship through and we have lost this one. Sink them.", "m4last-1a"],
+  ] },
+  m4Win: { who: 'awacs', lines: [
+    ["That is the last of the cargo ships. Good shooting, Ember One.", "m4win-1a"],
+  ] },
+  m5Brief1: { who: 'awacs', lines: [
+    ["Ember One, Sundial. They are coming for the base on Harrow tonight, from every side.", "m5brief1-1a"],
+  ] },
+  m5Brief2: { who: 'awacs', lines: [
+    ["The relief flight needs three minutes to reach you. Hold the sky over the base until it does. Their ace will come late.", "m5brief2-1a"],
+  ] },
+  m5Waves: { who: 'awacs', lines: [
+    ["Drones, coming in low from the sea. Stay over the base.", "m5waves-1a"],
+  ] },
+  m5Dark: { who: 'awacs', lines: [
+    ["It is dark out there. Trust your display, not your eyes.", "m5dark-1a"],
+  ] },
+  mSites: { who: 'awacs', lines: [
+    ["Guns and missile sites on the islands, Ember One. Stay low on the way in.", "msites-1a"],
+  ] },
+  mSiteDown: { who: 'awacs', lines: [
+    ["Target destroyed. Nice work.", "msitedown-1a"],
   ] },
 };
 

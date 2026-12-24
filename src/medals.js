@@ -26,6 +26,8 @@ export const MEDALS = [
   { id: 'clear-last-light', name: 'Last Light', mark: 'I', how: 'Clear the mission Last Light.', test: r => cleared(r, 'last-light') },
   { id: 'clear-harrow-watch', name: 'Harrow Watch', mark: 'II', how: 'Clear the mission Harrow Watch.', test: r => cleared(r, 'harrow-watch') },
   { id: 'clear-wasp-season', name: 'Wasp Season', mark: 'III', how: 'Clear the mission Wasp Season.', test: r => cleared(r, 'wasp-season') },
+  { id: 'clear-salt-road', name: 'Salt Road', mark: 'IV', how: 'Clear the mission Salt Road.', test: r => cleared(r, 'salt-road') },
+  { id: 'clear-midnight-hold', name: 'Midnight Hold', mark: 'V', how: 'Clear the mission Midnight Hold.', test: r => cleared(r, 'midnight-hold') },
 ];
 
 export const medalById = id => MEDALS.find(m => m.id === id) ?? null;

@@ -32,7 +32,7 @@ function rig(saved = null) {
   check('every scheme has a name, a price and three swatch colours', PAINTS.every(p => p.name && p.price >= 0 && p.swatch.length === 3 && p.about));
   const sound = f => Array.isArray(f.on) && f.on.length > 0 && f.on.every(w => ['top', 'bottom', 'fin'].includes(w)) && /^#|^rgb/.test(f.col) && f.pts.length >= 3 && f.pts.every(q => q.length === 2 && q.every(Number.isFinite));
   check('every shape a scheme paints is a sound one', PAINTS.every(p => (p.shapes ?? []).every(sound)) && PAINTS.filter(p => p.plain).length === 1 && PAINTS[0].plain === true);
-  check('fifteen medals, each with a name and a plain condition', MEDALS.length === 15 && new Set(MEDALS.map(m => m.id)).size === 15 && MEDALS.every(m => m.id && m.name && m.how && m.mark && typeof m.test === 'function'));
+  check('every medal has a name and a plain condition, and none is listed twice', MEDALS.length >= 15 && new Set(MEDALS.map(m => m.id)).size === MEDALS.length && MEDALS.every(m => m.id && m.name && m.how && m.mark && typeof m.test === 'function'));
   check('medal and paint ids are all different', new Set(MEDALS.map(m => m.id)).size === MEDALS.length && new Set(PAINTS.map(p => p.id)).size === PAINTS.length);
   check('nothing is saved until something happens', r.saves === 0 && r.saved === null);
 }
@@ -302,7 +302,7 @@ function rig(saved = null) {
 {
   const o = rig(), p = o.p, has = id => !!p.medals[id];
   check('the medal for every jet knows every jet', MEDALS.find(m => m.id === 'all-jets').how && JET_IDS.join() === 'sf26,dl9,st44');
-  check('a medal for clearing each mission there is', MISSIONS.length === 3 && MISSIONS.every(m => MEDALS.some(x => x.id === `clear-${m.id}` && x.name === m.name)), MISSIONS.map(m => m.id).join(' '));
+  check('a medal for clearing each mission there is', MISSIONS.length >= 3 && MISSIONS.every(m => MEDALS.some(x => x.id === `clear-${m.id}` && x.name === m.name)), MISSIONS.map(m => m.id).join(' '));
   p.earn(20000, 'test');
   check('no new medal before anything is done', !has('first-upgrade') && !has('all-jets') && !has('clear-last-light'));
   p.buy('upgrade', 'flares');

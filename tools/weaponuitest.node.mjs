@@ -128,7 +128,7 @@ check('Swap and the number keys skip a special that has not been bought', skippe
 game.progress = null; combat.reset(); emit('begin', {});
 check('no hangar, no upgrades', combat.player.ammo === 60 && combat.player.flares === 3 && combat.rounds.cinder === 36);
 emit('special', 'cinder', 6); emit('special', 'sunlance', 1); emit('empty', 'cinder'); emit('crash', 50, 'sea'); emit('wave', 4); emit('ships', 3);
-check('the new sounds and lines are asked for', ['rockets', 'launchBig', 'bEmpty', 'bTerrain', 'mAces', 'eAce', 'mShips'].every(k => said.includes(k)), said.join(' '));
+check('the new sounds and lines are asked for', ['rockets', 'launchBig', 'bEmpty', 'bTerrain', 'mAces', 'eAce'].every(k => said.includes(k)) && (said.includes('mShips') || said.includes('mConvoy')), said.join(' '));   // three ships are a convoy once that line is recorded
 emit('end');
 // round three: free flight's sites on the islands, Sundial's word about them, and the words for the hangar's upgrades
 {
