@@ -114,3 +114,36 @@ inside-out part round), which is why the check finds no holes.
 No moving parts (control surfaces, nozzle petals), no panel lines or markings (the `uv` is ready for a sheet), no
 undercarriage, no weapons under the wings. The glass, the metal and the paint share one roughness: a second small
 attribute or the sheet's own roughness channel would fix that.
+
+## Round 4: three flyable aircraft (the player's, built with the JETS bot's kit, not with `hull` and `panel`)
+
+`src/aircraft/fs17.js`, `aj8.js`, `cj3.js` each export `build({ far })` in the format `docs/AIRCRAFT.md` asks for.
+All three are invented layouts; each was laid out a second time in round 4 because the first try read as a real
+aircraft. **Before changing a layout, ask: does it now read as any one real type? If so, change it again.**
+
+| id | layout in a sentence | movers (what turns them) |
+|---|---|---|
+| `fs17` Switchback | wings swept FORWARD from a root far back on a broad flat body whose edge is the strake; no foreplanes; tailplanes low at the back; ONE tall fin, two small fins underneath; two engines, one wide raked intake under the nose; launch rails on the wingtips | `flaperonR/L` (roll, flap), `stabR/L` (pitch, a little roll), `rudder` (yaw), `brake` (a door on the back, brake) |
+| `aj8` Ironbark | thick unswept wing HIGH on the shoulders, eight rails; two engines buried in the upper rear body behind one wide intake on the back; two pipes at the very tail; butterfly tail; gun low on the RIGHT of the nose | `flapR/L` (flap), `aileronTopR/L` and `aileronBottomR/L` (roll together; brake splits them apart), `ruddervatorR/L` (pitch opposite ways, yaw the same way) |
+| `cj3` Pennant | round body, intake ring in the nose, one pipe at the very tail; swept wing on the shoulders with a tank on each tip; tailplane LOW on the body; one fin, two small fins underneath; long spine | `aileronR/L` (roll), `flapR/L` (flap), `stabR/L` (pitch, a little roll), `rudder` (yaw), `brakeR/L` (doors on the flanks, brake) |
+
+Signs: on every wing surface a positive angle is trailing edge DOWN (the left hinge axis is turned round), on
+every fin trailing edge to the RIGHT; a whole tailplane turns about +X (negative is trailing edge up). The
+butterfly tail's hinge runs up and outward, so a positive angle is trailing edge right on both and down on the
+right one, up on the left one: hence `pitch: -s * 18°` and `yaw: +14°`. `tools/foesjetstest.node.mjs` proves all of
+it in plain Node (where each surface's trailing edge goes for full stick), with the layout facts above.
+
+`src/aircraft/foes-kit.js` holds what the kit lacked (the JETS bot folds it in next round): `sections` and
+`finSections` (stations from a short list of cross-sections; a `cant` past 90 degrees gives a fin that hangs
+down), `wingPanel`, `fin` (`single: true` for a fin on the middle line), `allMoving`, `halfFoil` (half of a split
+aileron), `plate` and `door` (an air-brake panel lifted off the skin, with its dark well), `bubble`, `wellOf`,
+`hoop` (canopy), `box`, `barrel`, `rail`, `fence`, `bodyStrip`, `finStrip`, `mover`. Three tricks worth keeping:
+a round nose or pod intake is `K.intake` with `square: 1` (the body's first section is then an open ring the lip
+covers); an intake on the back or under the nose is ONE `K.intake` with `sign: 1` and its centre on the middle
+line; two control surfaces on one wing are two `wingPanel`s that meet between them.
+
+Looking at them: `src/aircraft/foes-show.js` exports `row` (side by side) and `stack` (one above another, for
+close-ups of noses or tails) so one viewer run shows all three:
+`... modelshot.mjs <worktree> src/aircraft/foes-show.js:stack shots/x.png '{"args":[{}],"views":[[55,12]],"zoom":1.7,"target":[0,0,-4.5],"w":1100,"h":1500}'`.
+Triangles: fs17 15,072, aj8 14,144, cj3 13,800 (limit 16,000); far shapes about 800 each, no pilot.
+Not done: nozzle petals that open with `thrust`, leading-edge slats on `flap`, landing gear, stores on the rails.
