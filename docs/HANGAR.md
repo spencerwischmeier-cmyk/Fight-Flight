@@ -1,15 +1,54 @@
 # The hangar's corner of the game
 
 Files: `src/hangar.js` (joins everything to the game, runs the `#hangar` screen and the sortie card),
-`src/progress.js` (the saved pilot record, pure logic), `src/upgrades.js` (the upgrade lines, the prices and the
-words, pure data), `src/paint.js` (the paint schemes, pure data), `src/medals.js` (the medals, pure data), the
-upgrade multipliers in `src/flight.js` and the painter in `src/jet.js`. Tests: `tools/progresstest.node.mjs` and
-`tools/flighttest.mjs` (plain Node) and `tools/hangartest.chrome.mjs` (headless Chrome; `looks`, `flow` or both).
+`src/progress.js` (the saved pilot record, pure logic), `src/airframes.js` (the jets and their numbers, pure data),
+`src/airframe-shape.js` (the shapes of the second and third jet), `src/upgrades.js` (the upgrade lines, the prices
+and the words, pure data), `src/paint.js` (the paint schemes, pure data), `src/medals.js` (the medals, pure data),
+the airframe and upgrade multipliers in `src/flight.js` and the painter in `src/jet.js`. Tests:
+`tools/progresstest.node.mjs`, `tools/flighttest.mjs` and `tools/hangarshapetest.node.mjs` (plain Node) and
+`tools/hangartest.chrome.mjs` (headless Chrome; `looks`, `flow` or both).
+
+## The jets (`src/airframes.js`)
+
+One table, `AIRFRAMES`. The first jet's numbers are all exactly 1 (and 60 missiles): it flies and fights as it
+always has, and `tools/flighttest.mjs` checks that to the last digit.
+
+| id | Name | Price | top speed | thrust | turn | roll | armour | missiles |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `sf26` | SF-26 Ashwing, the all-rounder (the first jet) | free | 1 | 1 | 1 | 1 | 1 | 60 |
+| `dl9` | DL-9 Quickthorn, a small single-engine delta with foreplanes | 6,000 | 0.96 | 1.1 | 1.16 | 1.25 | 0.8 | 44 |
+| `st44` | ST-44 Bulwark, a big twin-engine striker | 9,000 | 1.1 | 0.95 | 0.86 | 0.8 | 1.3 | 84 |
+
+- **Flying numbers** (`fly`: top, thrust, turn, roll) are multipliers. hangar.js hands them to
+  `flight.setAirframe(fly)`; `flight.tune` is then the airframe's number times the upgrade's (`flight.frame` holds the
+  airframe's share). Anything missing or silly counts as 1.
+- **Fighting numbers, for the arsenal part.** `game.progress.airframe` is always
+  `{ id, name, armour, missiles }` for the jet chosen (read it on `'begin'`):
+  - `armour`: how much the jet can take against the first jet's 1. Divide every hit's damage by it (0.8: hits do
+    25% more; 1.3: 23% less). It multiplies with the armour upgrade.
+  - `missiles`: standard missiles carried before any upgrade, in place of 60. The missiles upgrade adds its 10 a
+    level on top (so a level 2 delta carries 64).
+  - Until the fight reads it, hangar.js fits both itself (`arm()` there) on `'begin'`, after the arsenal has called
+    `combat.setUpgrades`: `combat.up.hit /= armour`, `combat.up.ammo += missiles - 60`, the player's `ammo` set to
+    match, and `combat.up.airframe = id` as a mark. **When the fight applies them itself it must set
+    `combat.up.airframe`** (any value): the hangar then stands aside, and nothing is applied twice.
+- **Shapes.** The first jet is `buildJetGeometry()` in jet-shape.js, untouched. The others are built in
+  airframe-shape.js from their own measurements (`SPECS`: fuselage stations behind a nose and cockpit all three
+  share, wing, fins, tilting surfaces, intakes, pipes) with the same helpers; about 11,700 and 12,550 triangles
+  against the first jet's 12,552. All share one paint sheet layout, so every paint scheme goes on all three:
+  a shape must stay inside x -7.2 to 7.2 and z -10.5 to 10.5, and a fin inside z 3.4 to 9.2 and 3.1 m tall
+  (hangarshapetest checks). `game.jet.setAirframe(id, scheme)` swaps the meshes' shapes and paints the sheets
+  again for the new outlines (`P` in jet.js's painter; a jet that is not the first has a roughness and a bump sheet
+  of its own); `jet.airframeId` says which is on. The cockpit view is the first jet's in all three.
+- **To add a jet:** an entry in `AIRFRAMES`, a `SPECS` entry in airframe-shape.js, and its id in `JETS` in medals.js.
+- **Jets tab:** a tile each; tapping one or moving the focus puts it on show (the shape on screen changes) with its
+  six numbers as bars (half way along is the first jet), then Buy (asking first) or "Fly this one". A jet looked
+  at but not chosen goes back when the hangar closes or flying starts.
 
 ## `game.progress` (the saved pilot record)
 
-Saved as JSON under `game.store` key `pilot`, with a version number `v` (2 since upgrades; a version 1 save from
-round 1 loads and is given the new parts at their starting values). A missing or damaged save gives a fresh record;
+Saved as JSON under `game.store` key `pilot`, with a version number `v` (3 since more jets, 2 since upgrades; an
+older save loads, is given the new parts at their starting values and flies the first jet). A missing or damaged save gives a fresh record;
 a half-good one keeps what can be kept.
 
 - `credits`, `stats`, `medals`, `missions`, `upgrades`, `owned`, `selected`, `kills`, `bestRank`: read only.
@@ -21,8 +60,9 @@ a half-good one keeps what can be kept.
   - `owned`: `{ jets: [...], paints: [...], weapons: [...] }`; `selected`: `{ jet, paint, weapon }` (weapons are the
     arsenal's ids).
 - `earn(n, why)` adds credits; `spend(n)` takes them if they are there and says whether it did.
-- `owns(kind, id)` for `'paint'`, `'weapon'`, `'jet'`; `select('paint' | 'weapon', id)`; `price(kind, id)`.
-- `buy('paint', id)`, `buy('upgrade', line)` (the next level), `buy('weapon', id, price)`: gives
+- `owns(kind, id)` for `'paint'`, `'weapon'`, `'jet'`; `select('paint' | 'weapon' | 'jet', id)`; `price(kind, id)`.
+- `airframe`: `{ id, name, armour, missiles }` of the jet chosen (see "The jets").
+- `buy('paint', id)`, `buy('upgrade', line)` (the next level), `buy('jet', id)`, `buy('weapon', id, price)`: gives
   `'ok' | 'owned' | 'max' | 'short' | 'unknown'`. `give('weapon', id)` hands over a free one.
 - `lastSortie`: `{ mode, kills, time, credits, shotDown, medals: [names] }` for the flight that last ended.
 - It sends `progress:change` (the record) after any change and `medal` (`{ id, name }`) when one is earned.
@@ -38,15 +78,15 @@ left out altogether: not flown, not a defeat).
 ## Upgrades (`src/upgrades.js`)
 
 Five lines, three levels each, the same price ladder for all: 800, 1,800, 3,200 credits (29,000 for everything).
-With paint (9,500) and the two special weapons (5,000) the whole shop is 43,500: a first level after one or two
-sorties, everything after three to four hours at about 12,000 credits an hour.
+With paint (9,500), the two special weapons (5,000) and the two jets (15,000) the whole shop is 58,500: a first
+level after one or two sorties, everything after about five hours at about 12,000 credits an hour.
 
 | Line | Applied by | Level 1 / 2 / 3 |
 | --- | --- | --- |
 | engine | `flight.js` (`ENGINE`) | top speed x1.04 / 1.08 / 1.12, thrust x1.15 / 1.3 / 1.45 |
 | agility | `flight.js` (`AGILITY`) | pitch and turn rate x1.05 / 1.1 / 1.15, roll and banking x1.08 / 1.16 / 1.24 |
 | armour | the arsenal (it reads `game.progress.upgrades` on `begin`) | the hangar SAYS: hits do 10 / 20 / 30% less damage |
-| missiles | the arsenal | the hangar SAYS: 70 / 80 / 90 carried, loaded 8 / 15 / 22% quicker |
+| missiles | the arsenal | the hangar SAYS: 70 / 80 / 90 carried (from the chosen jet's own number), 1 / 2 / 3 more presses of each special, loaded 8 / 15 / 22% quicker |
 | flares | the arsenal | the hangar SAYS: 4 / 5 / 6 carried |
 
 `flight.setUpgrades({ engine, agility })` sets `flight.tune` (`top thrust turn roll`); every number is exactly 1 at
@@ -79,10 +119,19 @@ Circle or Escape puts it away, and so does starting anything else. No card after
 
 ## `game.hangar`
 
-`open({ tab: 'paint' | 'upgrades' | 'loadout' | 'record' })`, `close()`, `isOpen`. Opening hides `#start` and sets
-the music to `'hangar'`; closing shows `#start` again and sets `'title'`.
-While it is open the camera is turned a little after the rig has placed it (hangar.js wraps `game.rig.update`), so
+`open({ tab: 'jets' | 'paint' | 'upgrades' | 'loadout' | 'record' })`, `close()`, `isOpen`. Opening hides `#start`
+and sets the music to `'hangar'`; closing shows `#start` again and sets `'title'`.
+While it is open the camera is turned a little after the rig has placed it (on main.js's `'camera'` news), so
 the jet shows beside the panel and not behind it. The turn eases away when it closes and stops when flying begins.
+
+Notices: while the hangar is up, its notices ("Medal earned", "... is yours") show in `#hg-note` under the hangar's
+title, clear of the panel, instead of on the game's notice line (`tell()` in hangar.js). Sounds used only once they
+are in `src/sounds.js`: Sundial `upgrade` (an upgrade bought) and `newWeapon` (a weapon bought), effect `card`.
+
+## Medals (`src/medals.js`)
+
+Fifteen: the ten from before, plus `first-upgrade` (buy any upgrade), `all-jets` (own every jet) and one for
+clearing each mission (`clear-last-light`, `clear-harrow-watch`, `clear-wasp-season`: the missions part's ids).
 
 ## Paint
 

@@ -199,7 +199,7 @@ export function install() {
   for (const b of ui.tabs) { if (b.dataset.hgTab === 'loadout') b.hidden = !hasLoadout; if (b.dataset.hgTab === 'jets') b.hidden = !hasJets; }
   hangarUp = () => isOpen;
 
-  // one tile a jet. Moving the focus along the row puts each one on show; tapping one that is owned flies it.
+  // one tile a jet. Tapping one, or moving the focus along the row, puts it on show; "Fly this one" chooses it.
   function showJet(id) {
     if (lookJet === id && game.jet?.airframeId === id) return;
     lookJet = id;
@@ -212,7 +212,7 @@ export function install() {
     b.innerHTML = '<span></span><b></b>';
     b.firstChild.textContent = a.short; b.lastChild.textContent = a.name.split(' ')[0];
     b.addEventListener('focus', () => showJet(a.id));
-    b.addEventListener('click', () => { showJet(a.id); if (progress.owns('jet', a.id)) progress.select('jet', a.id); render(); });
+    b.addEventListener('click', () => showJet(a.id));
     ui.jets.appendChild(b);
     return b;
   });
