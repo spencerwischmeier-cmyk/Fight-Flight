@@ -133,7 +133,8 @@ export function install() {
     // the hangar's upgrades: the fight looks after armour, missiles and flares (the hangar does engine and agility)
     combat.setUpgrades(game.progress?.upgrades ?? null);
     met.clear();
-    if ((opts?.mode ?? 'free') === 'free' && combat.enabled) freeSites();
+    // free flight has things on the islands to attack, and Sundial says so once the first wave has been met
+    if ((opts?.mode ?? 'free') === 'free' && combat.enabled && freeSites().length) radio('mSites', { pri: 3, every: 240, wait: 24, ttl: 15 });
     if (params.get('ships')) {
       // (for testing: ?ships=1 puts a small convoy just ahead as flying starts)
       const f = game.flight, h = Math.atan2(-f.forward.x, -f.forward.z) * 180 / Math.PI;
