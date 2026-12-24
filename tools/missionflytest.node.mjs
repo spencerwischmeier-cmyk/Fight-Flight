@@ -123,7 +123,8 @@ for (const m of MISSIONS) {
   // left alone, the bombers of Mission 2 fly to the island and the base is lost
   const m = MISSIONS.find(x => x.id === 'harrow-watch'), r = m && flyMission(m, 1, null, true);
   if (m) check(`${m.name}: bombers left alone reach the island, and too many through loses it`, r.won === false && r.why === 'leak' && r.leaks >= 3 && r.time > 150 && r.time < 400, JSON.stringify(r));
-  if (m) check(`${m.name}: the fight flies the bombers there itself (nothing here steers them or reaches into the fight)`, !/_clear|\.cx\b|\.fwd\.set|mDue/.test(readFileSync(new URL('../src/missions.js', import.meta.url), 'utf8')));
+  // (missions.js used to hold each bomber on its line every frame and clear it out of the fight by hand)
+  if (m) check(`${m.name}: the fight flies the bombers there and takes them out itself`, !/_clear|mDue|\.target = |\.locked = |function aim|function leave/.test(readFileSync(new URL('../src/missions.js', import.meta.url), 'utf8')));
   if (m) check(`${m.name}: the base is the display's to mark, so the news points at nothing more`, told.length > 0 && told.every(o => o.at.length === 0), JSON.stringify(told.at(-1)));
 }
 {

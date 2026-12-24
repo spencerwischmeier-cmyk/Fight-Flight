@@ -79,8 +79,9 @@ export const OBJECTIVES = {
   // that sent some in is never the one that finishes)
   protect: (o, st, f) => answer(Math.min(st.stopped, st.heavies), st.heavies, !st.fresh && st.pending.length === 0 && (f?.bombers ?? 0) === 0),
   // every cargo ship this phase sends has been dealt with: sunk, or through to where it was going (facts.cargo is
-  // how many are still under way; the escorts are the player's to sink or to leave)
-  sink: (o, st, f) => answer(Math.min(st.sunk, st.cargo), st.cargo, !st.fresh && st.pending.length === 0 && (f?.cargo ?? 0) === 0),
+  // how many are still under way; the escorts are the player's to sink or to leave, and jets still to come do not
+  // hold the end up: a pilot quick enough never meets them)
+  sink: (o, st, f) => answer(Math.min(st.sunk, st.cargo), st.cargo, !st.fresh && !st.pending.some(g => g.ships) && (f?.cargo ?? 0) === 0),
 };
 
 // One flight of one mission. `io` is how it acts on the game; every part of it is optional:

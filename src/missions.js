@@ -66,7 +66,7 @@ const io = {
     const list = c.spawn(g.n, opts);
     for (const e of list) {
       if (g.hp && !knownKind(g.kind)) e.hp = g.hp;         // until the arsenal knows this kind, make it tougher by hand
-      if (opts.goal) bombers.push(e);
+      if (opts.goal) { bombers.push(e); faceGoal(e, opts.goal); }
     }
     if (g.kind === 'ace' && list.length) say('eAce', 3, 5, 8);        // their best has something to say
     return list.length;
@@ -83,7 +83,6 @@ const io = {
     const heading = Math.atan2(-dx, -dz) * 180 / Math.PI;
     const list = c.spawnShips(g.ships.map((kind, i) => ({ kind, x: x - dx * i * gap, z: z - dz * i * gap, heading, speed: g.speed })));
     for (const e of list) if (e.kind === 'cargo') cargo.push(e);
-    mark(); tell();
     return list.length;
   },
   notice(n) {
@@ -110,6 +109,16 @@ function knownKind(kind) {
   const k = game.arsenal?.kinds;
   if (!k || !kind) return false;
   return Array.isArray(k) ? k.some(x => x === kind || x?.id === kind || x?.kind === kind || x?.name === kind) : kind in k;
+}
+
+// A bomber arrives pointing at the player, as every enemy does, and would spend its first quarter of a minute
+// wheeling round toward its goal. Turn it that way once, as it is sent in; from then on the fight flies it.
+// (The one thing left here that sets a bomber's own numbers: it can go when spawn() points a heavy at its goal.)
+function faceGoal(e, to) {
+  const dx = to.x - e.pos.x, dz = to.z - e.pos.z, d = Math.hypot(dx, dz);
+  if (d < 1 || !e.fwd?.set || !e.vel?.copy) return;
+  e.cx = dx / d; e.cz = dz / d;
+  e.fwd.set(e.cx, 0, e.cz); e.vel.copy(e.fwd).multiplyScalar(e.speed ?? 200);
 }
 
 // How many bombers are still on their way. The fight flies them to the goal and takes them out itself, shot down
