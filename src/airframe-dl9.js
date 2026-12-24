@@ -1,4 +1,6 @@
-// One aircraft, one module: the DL-9 Quickthorn, a small single-engine delta with foreplanes.
+// One aircraft, one module: the DL-9 Quickthorn, a small single-engine cranked delta: no foreplanes and no tailplane,
+// a fin standing on each wingtip, and its one engine breathing through a scoop on its back (src/aircraft/dl9.js
+// builds it; `spec` below is the older stand-in the shared paint sheet was laid out from).
 // Everything that is this jet's own is here: its name and price, its character in numbers (see airframes.js for
 // what each means), and `spec`, the measurements its shape is built from (airframe-shape.js says what each part is,
 // and the limits of the shared paint sheet). It is listed once, in AIRFRAMES in airframes.js. Plain data: no 3D
@@ -7,7 +9,7 @@ const DEG = Math.PI / 180;
 
 export default {
   id: 'dl9', name: 'DL-9 Quickthorn', short: 'Quickthorn', kind: 'Light delta', price: 6000, serial: 'DL 9-204',
-  about: 'Small delta. Quick off the mark, sharp in the turn.',
+  about: 'Small tip-finned delta. Quick off the mark, turns sharp.',
   fly: { top: 0.96, thrust: 1.1, turn: 1.16, roll: 1.25, mass: 0.85, stall: 0.95, grip: 0.95 }, armour: 0.8, missiles: 44,
   special: 0.8, gun: 1, engines: 1,
   spec: {

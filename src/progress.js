@@ -23,10 +23,16 @@ export const PAY = {
   firstFlight: 200,                             // the first sortie in each aircraft (a test flight counts): a minute's flying, 1,800 for all nine
 };
 
+// What is paid once in a pilot's life, however long is flown: a first sortie in every aircraft, every medal that
+// pays (the campaign's), and the first win of every mission (`missions`: how many there are). The price sums in
+// docs/HANGAR.md and the check on how long the shop takes (tools/progresstest.node.mjs) take it off.
+export const oncePay = (missions = 0) => AIRFRAMES.length * PAY.firstFlight + MEDALS.reduce((n, m) => n + (m.pay ?? 0), 0) + Math.max(0, missions) * PAY.firstWin;
+
 const STATS = ['missileKills', 'gunKills', 'sorties', 'time', 'shotDown', 'hits', 'waves', 'cleanWaves', 'bestStreak',
   'missionsFlown', 'missionsCleared', 'bought', 'earned', 'spent'];      // (bought: paint schemes; spent: credits on anything)
 
 const NEVER = Object.freeze({ sorties: 0, kills: 0, time: 0 });
+export const PROVEN = ['bronze', 'silver', 'gold'];      // a proving flight's medals, worst to best
 const count = v => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0);
 const plainObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
 // a special weapon's id comes from the arsenal part, so all that can be asked of a saved one is that it looks like one
@@ -43,6 +49,7 @@ export function fresh() {
     owned: { jets: [JET], paints: [...FREE_PAINTS], weapons: [] },    // weapons: special weapons, by the arsenal's ids
     selected: { jet: JET, paint: DEFAULT_PAINT, weapon: null },       // weapon: the special carried (null: the arsenal's own choice)
     jets: {},                                   // by aircraft id: { sorties, kills, time } flown in it (a test flight counts)
+    proving: {},                                // by proving course: the best medal flown there in any aircraft ('bronze', 'silver', 'gold')
   };
 }
 
@@ -89,6 +96,10 @@ export function read(text) {
   // (...unless the pilot has only ever had the first jet: then everything flown so far was flown in it)
   else if (!(d.v >= 4) && r.owned.jets.length === 1 && r.stats.sorties > 0) {
     r.jets[JET] = { sorties: r.stats.sorties, kills: r.stats.missileKills + r.stats.gunKills, time: r.stats.time };
+  }
+  // (round 6: the best medal on each proving course; a save from before has none and starts empty, version unchanged)
+  if (plainObject(d.proving)) {
+    for (const [c, m] of Object.entries(d.proving).slice(0, 24)) if (weaponId(c) && PROVEN.includes(m)) r.proving[c] = m;
   }
   return r;
 }
@@ -243,7 +254,9 @@ export class Progress {
   // Save the flight so far (the time flown) without ending it: for when the game is put in the background.
   keep() { if (this._flying) this._changed(); }
   // how: 'gun', or anything else ('missile', 'rocket', 'ship'); kind: what went down ('fighter', 'ace', ...), if known
+  // (a friendly aircraft's kill comes as 'friend': it is the friend's. Nothing is paid and nothing counted.)
   kill(left, how, kind) {
+    if (how === 'friend') return;
     const s = this.record.stats, gun = how === 'gun';
     if (gun) s.gunKills++; else s.missileKills++;
     if (this._flying) this._jet().kills++;
@@ -290,6 +303,18 @@ export class Progress {
     }
     if (pay) this.earn(pay, 'mission'); else this._changed();
     return pay;
+  }
+
+  // A proving flight flown to the end: the course's id and the medal it earned ('Gold', 'Silver', 'Bronze', or
+  // nothing). The best medal on each course is kept, whichever aircraft flew it (the times are the missions part's);
+  // says whether this one was better than what was held. Nothing is paid: the medals for gold are in medals.js.
+  proved(course, medal) {
+    const m = typeof medal === 'string' ? medal.toLowerCase() : '', p = this.record.proving;
+    if (!weaponId(course) || !PROVEN.includes(m)) return false;
+    if (PROVEN.indexOf(m) <= PROVEN.indexOf(Object.hasOwn(p, course) ? p[course] : null)) return false;
+    p[course] = m;
+    this._changed();
+    return true;
   }
 
   // Start again from nothing.

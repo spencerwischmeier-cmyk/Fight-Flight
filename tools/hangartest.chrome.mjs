@@ -103,6 +103,20 @@ async function newPage(w, h) {
     await page.screenshot({ path: `shots/hangar-${name}-record.png` });
     const rec = await page.evaluate(() => { const body = document.querySelector('#hg-record'); return { scrolls: body.scrollHeight - body.clientHeight, info: document.querySelector('#hg-medal-info').textContent, worn: window.__flight.game.jet.paintId }; });
     check(`${name}: the record tab fits`, rec.scrolls <= 0, JSON.stringify(rec));
+    // round 6: a page for each aircraft, from "By aircraft" beside Back on the Record tab
+    const pg = await page.evaluate(() => {
+      const g = window.__flight.game, q = s => document.querySelector(s), box = s => q(s).getBoundingClientRect();
+      const sheet = box('#hangar .sheet'), each = box('#hg-each'), bk = box('#hg-back');
+      const foot = each.height >= 43.5 && bk.height >= 43.5 && each.width >= 80 && bk.width >= 80 && bk.right <= each.left && each.right <= sheet.right + 0.5 && each.bottom <= sheet.bottom + 0.5 && q('#hg-each').scrollWidth <= q('#hg-each').clientWidth + 1;
+      q('#hg-each').click();
+      const rows = q('#hg-page-rows'), back = box('#hg-page-back'), seats = [...document.querySelectorAll('#hg-page-seats button')].map(b => b.getBoundingClientRect());
+      return { foot, page: g.hangar.page, up: !q('#hg-page').hidden, tabs: q('#hg-tabs').getClientRects().length, rowsOver: rows.scrollHeight - rows.clientHeight, lines: rows.innerText.replace(/\s+/g, ' ').slice(0, 400),
+        backIn: back.bottom <= sheet.bottom + 0.5 && back.height >= 43.5 && back.width > 100, seats: seats.length, seatLow: seats.filter(r => r.height < 43.5 || r.width < 43.5).length, name: q('#hg-page-name').textContent, flown: q('#hg-page-flown').textContent };
+    });
+    await page.screenshot({ path: `shots/hangar-${name}-page.png` });
+    check(`${name}: "By aircraft" sits beside Back, and an aircraft's page fits: nine buttons, its lines without scrolling, the way back inside the panel`,
+      pg.foot && pg.up && pg.tabs === 0 && pg.page === 'sf26' && pg.seats === 9 && pg.seatLow === 0 && pg.rowsOver <= 0 && pg.backIn && /Missions/i.test(pg.lines) && /Proving flights/i.test(pg.lines) && /Not yet/.test(pg.lines), JSON.stringify(pg));
+    await page.evaluate(() => document.querySelector('#hg-page-back').click());
     // the new tabs: upgrades, loadout, and the question asked before spending
     const look = (tab, pick, body) => page.evaluate((tab, pick, body) => {
       document.querySelector(`[data-hg-tab="${tab}"]`).click();
@@ -165,10 +179,27 @@ async function newPage(w, h) {
           await new Promise(r => setTimeout(r, 420));
           g.hangar.view.look = 1;
           window.__flight.still({ w, h, cam: 'orbit', orbit: 2.45 });
-          const sheet = document.querySelector('#hangar .sheet'), usable = [...document.querySelectorAll('#hangar button')].filter(x => x.getClientRects().length > 0).map(x => x.id);
+          const sheet = document.querySelector('#hangar .sheet'), usable = [...document.querySelectorAll('#hangar button')].filter(x => x.getClientRects().length > 0).map(x => x.id || x.dataset.look);
           return { closer: g.hangar.closer, sheetGone: sheet.getClientRects().length === 0, usable, label: b.textContent, back: b.hasAttribute('data-back') };
         }, w, h);
         await page.screenshot({ path: `shots/hangar-${name}-closer.png` });
+        // round 6: the fixed looks stand beside the way back, on screen and clear of it; each is a picture to look at
+        const looks = await page.evaluate(() => {
+          const lk = document.querySelector('#hg-look').getBoundingClientRect(), hit = r => !(r.right <= lk.left || r.left >= lk.right || r.bottom <= lk.top || r.top >= lk.bottom);
+          const bs = [...document.querySelectorAll('#hg-looks button')].map(b => b.getBoundingClientRect());
+          return { n: bs.length, low: bs.filter(r => r.width < 43.5 || r.height < 43.5).length, off: bs.filter(r => r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight).length, over: bs.filter(hit).length, names: window.__flight.game.hangar.looks.join() };
+        });
+        check(`${name}: four fixed looks beside the way back, each 44 px, on screen and clear of it`, looks.n === 4 && looks.low === 0 && looks.off === 0 && looks.over === 0 && looks.names === 'nose,cockpit,tail,above', JSON.stringify(looks));
+        for (const lk of name === 'land' ? ['nose', 'cockpit', 'tail', 'above'] : ['cockpit']) {
+          const at = await page.evaluate((lk, w, h) => {
+            const g = window.__flight.game; g.hangar.lookFrom(lk, true); window.__flight.still({ w, h, cam: 'orbit', orbit: g.rig.orbit });
+            const floor = g.jet.floorY, cam = g.camera.position.y - g.flight.pos.y;
+            return { fixed: g.hangar.fixed, tilt: +g.hangar.view.tilt.toFixed(3), low: g.hangar.view.low, floor, cam: +cam.toFixed(2), pressed: document.querySelector(`#hg-looks [data-look="${lk}"]`).getAttribute('aria-pressed') };
+          }, lk, w, h);
+          await page.screenshot({ path: `shots/hangar-${name}-look-${lk}.png` });
+          check(`${name}: the look "${lk}" is taken, its button lit, the camera above the floor`, at.fixed === lk && at.pressed === 'true' && (typeof at.floor !== 'number' || at.cam > at.floor + 0.4), JSON.stringify(at));
+        }
+        await page.evaluate(() => { const g = window.__flight.game; g.hangar.lookFrom(null); g.hangar.view.zoom = 0; g.hangar.view.tilt = 0; g.hangar.view.aim = 0; g.rig.orbit = 2.45; });
         const home = await page.evaluate(async (w, h) => {
           const g = window.__flight.game, b = document.querySelector('#hg-look');
           b.click();
@@ -179,7 +210,7 @@ async function newPage(w, h) {
           return { closer: g.hangar.closer, sheet: r.width > 100 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1, label: b.textContent, back: b.hasAttribute('data-back') };
         }, w, h);
         check(`${name}: "Look closer" takes the panel out of the page and leaves one button, the way back; pressed again everything returns`,
-          away.closer && away.sheetGone && away.usable.join() === 'hg-look' && away.label === 'Back to the hangar' && away.back && !home.closer && home.sheet && home.label === 'Look closer' && !home.back, JSON.stringify({ away, home }));
+          away.closer && away.sheetGone && away.usable.join() === 'hg-look,nose,cockpit,tail,above' && away.label === 'Back to the hangar' && away.back && !home.closer && home.sheet && home.label === 'Look closer' && !home.back, JSON.stringify({ away, home }));
         const said = await page.evaluate(() => ({ all: document.querySelector('#hg-jets').innerText.replace(/\s+/g, ' '), cap: getComputedStyle(document.querySelector('#hg-jet-cap')).display !== 'none', about: getComputedStyle(document.querySelector('#hg-jet-about')).display !== 'none', words: document.querySelector('#hg-jet-cap').textContent }));
         check(`${name}: it says what it is, what it costs, how it handles and what it carries, and offers Try it and Buy`, /ST-44 Bulwark/.test(said.all) && /Heavy striker/i.test(said.all) && /Bulwark 8,500/.test(said.all) && /Armour/i.test(said.all) && /Handling\s*Heavy, Needs its speed, Holds speed in a turn/i.test(said.all) && /Carries\s*84 missiles, specials \+25%/i.test(said.all) && /Try it/i.test(said.all) && /Need 6,550 more/i.test(said.all)
           && said.cap !== said.about && /Turns wide/.test(said.words), JSON.stringify(said));

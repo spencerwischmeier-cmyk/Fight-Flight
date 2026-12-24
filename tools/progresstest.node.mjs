@@ -1,6 +1,6 @@
 // Checks the pilot's saved record (src/progress.js) with no browser: earning, spending, paint, medals, bad saves.
 // usage: node tools/progresstest.node.mjs
-import { Progress, read, fresh, PAY, VERSION, KEY } from '../src/progress.js';
+import { Progress, read, fresh, PAY, VERSION, KEY, oncePay } from '../src/progress.js';
 import { PAINTS, FREE_PAINTS, paintById } from '../src/paint.js';
 import { MEDALS } from '../src/medals.js';
 import { UPGRADES, MAX_LEVEL, PRICES, upgradePrice, effect, weaponPrice, WEAPON_PRICES, FIGHT } from '../src/upgrades.js';
@@ -269,16 +269,21 @@ function rig(saved = null) {
   check('a first upgrade after one or two sorties', PRICES[0] <= 2 * sortie && PRICES[0] >= sortie * 0.5, `level 1 costs ${PRICES[0]}, a sortie pays about ${sortie}`);
   // (round 4: what it all costs against what flying pays; docs/HANGAR.md "What it all costs" says the same in words)
   const hour = PACE.perMinute * 60, toBuy = SHOP.filter(a => a.price > 0), jets = toBuy.reduce((a, j) => a + j.price, 0);
-  const once = MISSIONS.length * PAY.firstWin;                          // paid once in a pilot's life
+  // (round 6: everything that is paid once in a pilot's life is taken off: the first win of each mission, the first
+  // sortie in each aircraft, the campaign's medal)
+  const once = oncePay(MISSIONS.length);
+  const campaignPay = MEDALS.find(m => m.id === 'campaign').pay;
+  check('what is paid once is counted whole: first wins, first flights and the campaign star', once === MISSIONS.length * PAY.firstWin + AIRFRAMES.length * PAY.firstFlight + campaignPay && once >= hour * 0.5 && once <= hour * 1.5,
+    `${once} credits: ${MISSIONS.length * PAY.firstWin} of first wins, ${AIRFRAMES.length * PAY.firstFlight} of first flights, ${campaignPay} for the campaign; ${(once / hour * 60).toFixed(0)} minutes of flying`);
   check('flying is taken to pay about 12,000 credits an hour', hour === 12000);
   check('the cheapest aircraft comes inside twenty minutes, even at three quarters of that pay', minutesFor(toBuy[0].price) / 0.75 <= 20, `${toBuy[0].name}: ${toBuy[0].price} credits, ${minutesFor(toBuy[0].price).toFixed(1)} minutes`);
   // (the first mission sends two drones, six fighters and an ace; a wave in free flight is four fighters)
   const firstMission = PAY.mission + PAY.rank.C + PAY.firstWin + 2 * PAY.kind.drone + 6 * PAY.kind.fighter + PAY.kind.ace, wave = 4 * PAY.missile + PAY.clear;
   check("a new pilot's first mission, won with the lowest rank, and one wave in free flight buy it", firstMission + wave >= toBuy[0].price, `${firstMission} + ${wave} against ${toBuy[0].price}`);
   check('no aircraft costs more than an hour of flying, and each costs more than the one before', toBuy.every(a => a.price <= hour) && toBuy.every((a, i) => !i || a.price > toBuy[i - 1].price), toBuy.map(a => `${a.id} ${a.price}`).join(', '));
-  const each = (all - once) / hour / toBuy.length * 60, alone = jets / hour / toBuy.length * 60;
+  const each = (all - once) / hour / toBuy.length * 60, alone = (jets - once) / hour / toBuy.length * 60;
   check('a new aircraft about every hour for a pilot who buys the whole shop as they go, sooner for one who buys nothing else', each >= 50 && each <= 70 && alone >= 30 && alone <= each, `every ${each.toFixed(0)} minutes with the whole shop, every ${alone.toFixed(0)} with aircraft alone`);
-  check('the whole shop is a long game but not an endless one', (all - once) / hour >= 6 && (all - once) / hour <= 9.5, `${all} credits in all (aircraft ${jets}), about ${((all - once) / hour).toFixed(1)} hours`);
+  check('the whole shop is a long game but not an endless one', (all - once) / hour >= 6 && (all - once) / hour <= 9.5, `${all} credits in all (aircraft ${jets}), less ${once} paid once: about ${((all - once) / hour).toFixed(1)} hours`);
 }
 
 // ---- jets: three to fly, one table of numbers, bought and chosen on the record
@@ -433,6 +438,38 @@ function rig(saved = null) {
   check('...and turned round it says the opposite', /^Slower/.test(trade(A('sf26'), A('vg31'))) && /turns tighter/.test(trade(A('sf26'), A('vg31'))) && /takes fewer hits/.test(trade(A('sf26'), A('aj8'))));
   // the rounds of a special really carried: whole salvos, as the fight rounds them
   check('special rounds come in whole salvos', rounds(A('sf26'), { carried: 16, burst: 4 }) === 16 && rounds(A('bw52'), { carried: 16, burst: 4 }) === 28 && rounds(A('bw52'), { carried: 6, burst: 1 }) === 10 && rounds(A('cj3'), { carried: 36, burst: 6 }) === 24 && rounds(A('sf26'), {}) === null);
+}
+// ---- round 6: a friend's kill is not the player's; the medals for gold on the proving flights
+{
+  const r = rig(), p = r.p;
+  p.begin('free'); r.now = 30;
+  p.kill(3, 'friend', 'fighter'); p.kill(2, 'friend', 'ace');
+  check("a friend's kill pays nothing and counts nothing", p.credits === 0 && p.kills === 0 && p.stats.missileKills === 0 && p.stats.gunKills === 0 && p.stats.bestStreak === 0 && p.stats.earned === 0 && !p.medals['first-kill'] && r.saves === 0);
+  p.kill(1, 'missile', 'fighter');
+  check('...and the next kill of his own counts as his first', p.kills === 1 && p.stats.bestStreak === 1 && p.medals['first-kill'] === 1 && p.credits === PAY.kind.fighter + PAY.firstFlight && p.flownIn('sf26').kills === 1, `${p.credits}`);
+  p.kill(0, 'friend', 'fighter'); p.end();
+  check('the sortie card counts only his own', p.lastSortie.kills === 1 && p.lastSortie.credits === PAY.kind.fighter + PAY.firstFlight && p.flownIn('sf26').kills === 1);
+}
+{
+  const { PROVING } = await import('../src/medals.js');
+  const r = rig(), p = r.p;
+  check('there are proving courses to hold gold on', PROVING.length >= 2 && PROVING.every(c => typeof c === 'string'), PROVING.join());
+  check('a proving flight with no medal, or a course that is no course, changes nothing', !p.proved(PROVING[0], null) && !p.proved(PROVING[0], 'Tin') && !p.proved('__proto__', 'Gold') && !p.proved(7, 'Gold') && Object.keys(p.record.proving).length === 0 && r.saves === 0);
+  check('bronze is kept, and no medal comes of it', p.proved(PROVING[0], 'Bronze') && p.record.proving[PROVING[0]] === 'bronze' && !p.medals['proving-gold']);
+  check('gold on one course earns "Gold run"', p.proved(PROVING[0], 'Gold') && p.medals['proving-gold'] === 1 && !p.medals['proving-all'] && r.medals().includes('proving-gold'));
+  check('a worse flight afterwards takes nothing away', !p.proved(PROVING[0], 'Silver') && p.record.proving[PROVING[0]] === 'gold');
+  for (const c of PROVING.slice(1, -1)) p.proved(c, 'gold');
+  check('gold on all but one is not yet every course', !p.medals['proving-all'] || PROVING.length === 1);
+  p.proved(PROVING.at(-1), 'Silver');
+  check('...nor is silver on the last', !p.medals['proving-all']);
+  p.proved(PROVING.at(-1), 'Gold');
+  check('gold on every course earns "Proving ground"', p.medals['proving-all'] === 1 && r.medals().includes('proving-all'));
+  check('neither pays: the credits are untouched', p.credits === 0);
+  const again = rig(r.saved).p;
+  check('the medals of the courses are in the save and come back', PROVING.every(c => again.record.proving[c] === 'gold') && again.medals['proving-all'] === 1);
+  const odd = read(JSON.stringify({ v: 4, proving: { dash: 'gold', slalom: 'platinum', 'Bad Id': 'gold', roll: 3 } }));
+  check('a damaged list of proving medals keeps only what is sound', odd.proving.dash === 'gold' && Object.keys(odd.proving).length === 1, JSON.stringify(odd.proving));
+  check('a save from before proving medals starts with none', Object.keys(read(JSON.stringify({ v: 4, credits: 5 })).proving).length === 0 && Object.keys(fresh().proving).length === 0);
 }
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

@@ -32,7 +32,9 @@ function el() {
 const els = new Map();
 const $ = id => els.get(id) ?? (els.set(id, el()), els.get(id));
 globalThis.document = { hidden: false, activeElement: null, getElementById: $, querySelector: () => el(), createElement: () => el(), addEventListener() {} };
-globalThis.addEventListener = () => {};
+const win = {};                                   // the window's listeners are kept, so a key can be pressed (round 6)
+globalThis.addEventListener = (name, fn) => { (win[name] ??= []).push(fn); };
+const key = (name, code) => { for (const fn of win[name] ?? []) fn({ code, preventDefault() {}, stopPropagation() {} }); };
 globalThis.MutationObserver = class { constructor(fn) { MutationObserver.all.push(fn); } observe() {} };
 MutationObserver.all = [];
 globalThis.innerWidth = 844; globalThis.innerHeight = 390;
@@ -87,6 +89,7 @@ const fly = secs => { game.time += secs; };
   let ok = true; const seen = [];
   for (const a of SHOP) {
     row(a.id).focus();                           // the D-pad moves the ring down the list
+    emit('frame', 0.4);                          // ...and rests on the row (round 6: the shape waits for that; the words do not)
     const good = game.jet.airframe === a.id && text('hg-jet-name') === a.name && text('hg-jet-kind') === a.kind && text('hg-jet-about') === a.about
       && text('hg-jet-handling') === handling(a).join(', ') && text('hg-jet-carries') === carries(a).join(', ') && row(a.id).attrs['aria-pressed'] === 'true';
     if (!good) { ok = false; seen.push(a.id); }
@@ -144,7 +147,7 @@ const fly = secs => { game.time += secs; };
   check('touch: the first tap on an owned aircraft only shows it', game.jet.airframe === 'sf26' && p.selected.jet === 'vg31' && up('hg-jet-fly'));
   tap(row('sf26'));
   check('touch: a second tap flies it', p.selected.jet === 'sf26' && row('sf26').lastChild.textContent === 'Flying' && !up('hg-jet-fly'));
-  row('vg31').focus();
+  row('vg31').focus(); emit('frame', 0.4);
   check('controller: the D-pad onto a row shows it without choosing it', game.jet.airframe === 'vg31' && p.selected.jet === 'sf26');
   press(row('vg31'));
   check('controller: Cross on the row flies it', p.selected.jet === 'vg31' && flight.tune.top === airframeById('vg31').fly.top);
@@ -237,7 +240,7 @@ const fly = secs => { game.time += secs; };
   ptr('pointermove', 3, 260, -9000);
   const least = H.view.tilt;
   ptr('pointerup', 3, 260, -9000);
-  check('one finger turns it, and up or down looks over or under it', turned && tilt > 0.3 && most <= 0.9 && most > tilt && least < 0 && least >= -0.2, `${tilt} ${most} ${least}`);
+  check('one finger turns it, and up or down looks over or under it', turned && tilt > 0.3 && most <= 1.25 && most > tilt && least < 0 && least >= -0.2, `${tilt} ${most} ${least}`);
   check('...looking over it the camera rises, the same distance off, and the aircraft keeps its place', Math.abs(over.d - base.d) < 0.01 && Math.abs(over.x - base.x) < 0.01 && Math.abs(over.y - base.y) < 0.01 && cam.position.y > at.y + 8, JSON.stringify(over));
   ptr('pointerdown', 4, 700, 100, 0); hg.fire('pointerdown', { pointerId: 5, clientX: 700, clientY: 100, target: { closest: q => (q === '.sheet' ? {} : null) } });
   check('a finger on the panel is the panel\'s: it starts no pinch', (ptr('pointermove', 5, 900, 100), H.view.zoom === 0));
@@ -257,6 +260,205 @@ const fly = secs => { game.time += secs; };
   delete game.missions; H.open({ tab: 'jets' }); row(p.selected.jet).focus();
   check('with no missions part there is no proving flight to offer', !up('hg-jet-prove'));
   H.close();
+}
+// ---- round 6: a shape goes on show only when the ring has rested on its row
+{
+  if (H.isOpen) H.close();
+  if (game.started) game.end();
+  // a controller: the D-pad is buttons 12 to 15 (up, down, left, right), as the game's menus read it
+  const pad = { connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+  Object.defineProperty(globalThis, 'navigator', { value: { getGamepads: () => [pad] }, configurable: true, writable: true });
+  const frames = secs => { for (let t = 0; t < secs - 1e-9; t += 1 / 60) emit('frame', 1 / 60); };
+  const HOLD = 0.42, REPEAT = 0.13;              // src/padnav.js: a direction held repeats after 0.42 s, then every 0.13 s
+  const ids = SHOP.map(a => a.id), built = () => game.jet.built.length;
+  H.open({ tab: 'jets', snap: true });
+  row(ids[0]).focus(); frames(0.5);
+  check('the ring at rest on the top row has that aircraft on show', game.jet.airframe === ids[0] && H.waiting === null);
+  // the D-pad held down the whole list, as the menus move the ring
+  let n = built(), names = true;
+  pad.buttons[13].pressed = true;
+  ids.slice(1).forEach((id, i) => { row(id).focus(); names = names && text('hg-jet-name') === airframeById(id).name; frames(i ? REPEAT : HOLD); });
+  check('rows passed with the D-pad held build nothing, all the way down', built() === n && game.jet.airframe === ids[0], `${built() - n} built`);
+  check('...while the words about each row changed at once', names && H.waiting === ids.at(-1));
+  pad.buttons[13].pressed = false;
+  frames(0.3);
+  check('let go, the ring must rest a third of a second: at 0.3 s nothing yet', built() === n && H.waiting === ids.at(-1));
+  frames(0.05);
+  check('...and then the aircraft it rests on is put on show, once', built() === n + 1 && game.jet.airframe === ids.at(-1) && H.waiting === null);
+  pad.buttons[12].pressed = true;
+  [...ids].reverse().slice(1).forEach((id, i) => { row(id).focus(); frames(i ? REPEAT : HOLD); });
+  pad.buttons[12].pressed = false;
+  frames(0.5);
+  const walk = built() - n;
+  check('a walk down the list and back up with the D-pad held builds two aircraft (it was sixteen)', walk === 2 && game.jet.airframe === ids[0], `${walk} built for ${2 * (ids.length - 1)} rows passed`);
+  // the D-pad still held with the ring at the end of the list (or a controller that always says "down"): not for ever
+  n = built();
+  pad.buttons[13].pressed = true;
+  ids.slice(1).forEach((id, i) => { row(id).focus(); frames(i ? REPEAT : HOLD); });
+  frames(1.0);
+  const early = built() - n;
+  frames(0.7);
+  check('held on at the end of the list, the last row is shown after a second and a half, not never', early === 0 && built() === n + 1 && game.jet.airframe === ids.at(-1), `${early} early, ${built() - n} in all`);
+  pad.buttons[13].pressed = false;
+  row(ids[0]).focus(); frames(0.5);
+  // quick separate presses, five a second, nothing held
+  n = built();
+  ids.slice(1).forEach(id => { row(id).focus(); frames(0.2); });
+  check('quick separate presses down the list build nothing on the way', built() === n, `${built() - n} built`);
+  frames(0.4);
+  check('...and one when the ring stops', built() === n + 1 && game.jet.airframe === ids.at(-1));
+  // down and straight back to where it started: nothing at all
+  n = built();
+  row(ids.at(-2)).focus(); frames(0.2); row(ids.at(-1)).focus(); frames(0.5);
+  check('off a row and straight back builds nothing', built() === n && H.waiting === null);
+  // a tap or Cross is a choice, not a passing
+  n = built();
+  tap(row(ids[2]));
+  check('a tap on a row shows it at once', built() === n + 1 && game.jet.airframe === ids[2] && H.waiting === null);
+  // closing with one waiting
+  row(ids[5]).focus(); n = built();
+  H.close(); frames(0.6);
+  check('closing the hangar with a row waiting shows only the aircraft flown', game.jet.airframe === p.flying.id && built() - n <= 1 && H.waiting === null);
+  pad.connected = false;
+}
+// ---- round 6: the showroom's fixed looks, and a floor the camera stays above
+{
+  const cam = game.camera, at = flight.pos, V = new THREE.Vector3(), W = new THREE.Vector3();
+  cam.fov = 50; cam.aspect = 844 / 390; cam.updateProjectionMatrix();
+  game.jet.eye = new THREE.Vector3(0, 0.9, -4.2);
+  // (the stand-in rig does not place the camera: each frame it is put behind the tail, 34 m off and 2 m up, as the rig's own view)
+  const place = (dt = 1 / 60) => { cam.position.copy(at).add(V.set(0, 2, 34)); cam.lookAt(at); cam.updateMatrixWorld(); emit('camera', cam, dt, game.rig); cam.updateMatrixWorld(); };
+  const seen = off => { const q = W.copy(off).applyQuaternion(flight.quat).add(at).project(cam); return { x: q.x * 0.5 + 0.5, y: 0.5 - q.y * 0.5 }; };
+  const high = off => { W.copy(off).applyQuaternion(flight.quat).add(at); const d = cam.position.distanceTo(W); return { d, elev: Math.asin((cam.position.y - W.y) / d) }; };
+  H.open({ tab: 'jets', snap: true });
+  check('four fixed looks: nose, cockpit, tail, above', H.looks.join() === 'nose,cockpit,tail,above' && H.fixed === null);
+  H.lookFrom('nose', true); place();
+  let v = high(V.set(0, 0, 0));
+  check('nose on: the camera stands ahead of the nose, nearly level', H.fixed === 'nose' && Math.abs(game.rig.orbit - Math.PI) < 1e-9 && Math.abs(v.elev - 0.06) < 0.01 && v.d < 34 * 0.7, JSON.stringify(v));
+  H.lookFrom('above', true); place();
+  v = high(V.set(0, 0, 0));
+  check('from above: it looks down from high over the aircraft', game.rig.orbit === 0 && v.elev > 1.25 && v.elev <= 1.45 + 1e-6, JSON.stringify(v));
+  H.lookFrom('cockpit', true); place();
+  const eye = new THREE.Vector3(0, 0.9, -4.2);
+  v = high(eye); let s = seen(eye);
+  check('the cockpit from the side: close, and aimed at the pilot, who is where the aircraft was on screen', Math.abs(game.rig.orbit + 1.75) < 1e-9 && v.d < 12 && Math.abs(s.x - H.view.cx) < 0.01 && Math.abs(s.y - H.view.cy) < 0.01, JSON.stringify({ v, s }));
+  H.lookFrom('tail'); for (let i = 0; i < 90; i++) place();
+  const aft = new THREE.Vector3(0, 0, 4.2 * 1.7);
+  v = high(aft); s = seen(aft);
+  check('the tail and jet pipes: eased to, behind and a little to one side, aimed aft', H.fixed === 'tail' && Math.abs(game.rig.orbit - 0.5) < 1e-9 && Math.abs(H.view.zoom - 1.05) < 0.01 && Math.abs(v.elev - 0.14) < 0.01 && Math.abs(s.x - H.view.cx) < 0.01, JSON.stringify({ v, s, orbit: game.rig.orbit }));
+  // the free drag takes the camera back, from where the look left it
+  const hg = $('hangar'), free = { closest: () => null }, ptr = (name, id, x, y) => hg.fire(name, { pointerId: id, clientX: x, clientY: y, target: free });
+  const zoomWas = H.view.zoom, tiltWas = H.view.tilt;
+  ptr('pointerdown', 11, 200, 200); ptr('pointermove', 11, 210, 200);
+  check('a finger on the aircraft takes it back from the fixed look, with no jump', H.fixed === null && H.view.zoom === zoomWas && H.view.tilt === tiltWas && Math.abs(game.rig.orbit - (0.5 - 0.11)) < 1e-9);
+  ptr('pointerup', 11, 210, 200);
+  for (let i = 0; i < 90; i++) place();
+  check('...and the aim comes back to the middle of the aircraft', H.view.aim === 0 && Math.abs(seen(V.set(0, 0, 0)).x - H.view.cx) < 0.01);
+  H.lookFrom('cockpit', true); place();
+  ptr('pointerdown', 12, 200, 200); ptr('pointerdown', 13, 260, 200); ptr('pointermove', 13, 250, 200);
+  check('a pinch out from a close look backs away from where it was', H.view.zoom < 1.15 && H.view.zoom > 1.05, `${H.view.zoom}`);
+  ptr('pointerup', 13, 250, 200); ptr('pointerup', 12, 200, 200);
+  // the floor: the stand-in jet has a showroom (`studio`); give it a floor 2.8 m under the aircraft's middle
+  place(); ptr('pointerdown', 14, 200, 200); ptr('pointermove', 14, 200, -9000); ptr('pointerup', 14, 200, -9000);
+  check('with no floor known the look stops just under level, as before', H.view.low === null && H.view.tilt === -0.05, `${H.view.tilt}`);
+  game.jet.floorY = -2.8;
+  let lowest = Infinity;
+  for (const name of [null, ...H.looks]) for (const zoom of [0, 0.5, 1]) {
+    if (name) H.lookFrom(name, true); else { H.close(); H.open({ tab: 'jets', snap: true }); }
+    place(); if (!name) H.view.zoom = zoom;
+    ptr('pointerdown', 15, 200, 200); for (let i = 0; i < 6; i++) { ptr('pointermove', 15, 200, -9000 * (i + 1)); place(); } ptr('pointerup', 15, 200, -9000 * 6);
+    lowest = Math.min(lowest, cam.position.y - (at.y - 2.8));
+  }
+  check('with a floor the camera can be brought low, and never to the floor or under it', lowest >= 0.45 - 1e-6 && lowest < 0.6, `lowest ${lowest.toFixed(3)} m above the floor`);
+  check('...lower than the old limit let it go', H.view.tilt < -0.05, `${H.view.tilt}`);
+  // (the floor's height is another part's number: one given as a height in the world is read as that, and one that makes no sense is not believed)
+  H.close(); H.open({ tab: 'jets', snap: true });
+  const lowAt = fy => { game.jet.floorY = fy; place(); return H.view.low; };
+  const rel = lowAt(-2.8), world = lowAt(at.y - 2.8), silly = [lowAt(at.y + 40), lowAt(0.5 + at.y), lowAt(-400 + at.y), lowAt(NaN), lowAt('low')];
+  check('a floor given as a height in the world reads the same; one above the aircraft or far below it is not believed', typeof rel === 'number' && rel < 0 && Math.abs(world - rel) < 1e-9 && silly.every(v => v === null), JSON.stringify({ rel, world, silly, y: at.y }));
+  delete game.jet.floorY; delete game.jet.eye;
+  H.close();
+  check('closing the hangar lets go of the fixed look', H.fixed === null && H.view.aim === 0);
+}
+// ---- round 6: a page for each aircraft, from the Record tab
+{
+  game.begin(); fly(30); game.end();             // (a sortie in the aircraft flown, so that its page has something to say)
+  const mine = p.selected.jet, other = SHOP.find(a => a.id !== mine && !p.flownIn(a.id).sorties) ?? SHOP.find(a => a.id !== mine);
+  kept.set('missions', JSON.stringify({
+    'last-light': { cleared: true, rank: 'A', score: 5000, fast: 200, by: { [mine]: { name: 'x', rank: 'A', score: 5000, fast: 192 } } },
+    'harrow-watch': { cleared: true, rank: 'B', score: 3000, fast: 300 },
+  }));
+  game.missions = {
+    campaign: { missions: 3, aircraft: [], rows: [{ id: 'last-light', name: 'Last Light', cleared: true, rank: 'A', time: 200 }, { id: 'harrow-watch', name: 'Harrow Watch', cleared: true, rank: 'B', time: 300 }, { id: 'wasp-season', name: 'Wasp Season', cleared: false, rank: null, time: null }] },
+    proving: { courses: { dash: { id: 'dash', name: 'Speed run', medals: { gold: 27.5, silver: 31.5, bronze: 38 } }, slalom: { id: 'slalom', name: 'Stack slalom', medals: { gold: 42.5, silver: 46.5, bronze: 60 } }, strike: { id: 'strike', name: 'Gun run', medals: { gold: 0, silver: 0, bronze: 0 } } }, best: { [mine]: { dash: 27.12, slalom: 45 } } },
+  };
+  H.open({ tab: 'record', snap: true });
+  check('the Record tab offers "By aircraft" beside Back; the other tabs do not', up('hg-record') && up('hg-each') && up('hg-back') && !up('hg-page') && (H.close(), H.open({ tab: 'jets', snap: true }), !up('hg-each')));
+  H.close(); H.open({ tab: 'record', snap: true });
+  $('hg-each').click();
+  const seats = made.filter(e => e.dataset.seat), seat = id => seats.find(e => e.dataset.seat === id);
+  const lines = () => Object.fromEntries($('hg-page-rows').kids.filter(k => !k.hidden).map(k => [k.firstChild.textContent, k.lastChild.textContent]));
+  const f = p.flownIn(mine);
+  check('it opens the page of the aircraft flown, in place of the tabs', H.page === mine && up('hg-page') && !up('hg-record') && !up('hg-tabs') && !up('hg-back') && !up('hg-each') && text('hg-page-name') === airframeById(mine).name && text('hg-page-state') === 'Flying' && document.activeElement === seat(mine));
+  check('one button an aircraft, each with its sorties', seats.length === AIRFRAMES.length && seats.map(e => e.dataset.seat).join() === SHOP.map(a => a.id).join() && seat(mine).lastChild.textContent === `${f.sorties} ${f.sorties === 1 ? 'sortie' : 'sorties'}` && seat(mine).attrs['aria-pressed'] === 'true');
+  check('the page says its sorties, kills and time', new RegExp(`^${f.sorties} sort(ie|ies) · ${f.kills} kills? · \\d+:\\d\\d flown$`).test(text('hg-page-flown')), text('hg-page-flown'));
+  let L = lines();
+  check('its rank and quickest win on every mission', L['Missions'] === '2 of 3 cleared' && L['Last Light'] === 'Rank A · 3:12' && L['Harrow Watch'] === 'Rank B · 5:00' && L['Wasp Season'] === 'Not yet', JSON.stringify(L));
+  check('its time and medal on every proving course that can be flown', L['Proving flights'] === '1 of 2 gold' && L['Speed run'] === 'Gold · 27.1 s' && L['Stack slalom'] === 'Silver · 45.0 s' && !('Gun run' in L), JSON.stringify(L));
+  seat(other.id).focus();
+  L = lines();
+  check('moving along the row turns the page: another aircraft has its own', H.page === other.id && text('hg-page-name') === other.name && L['Last Light'] === 'Not yet' && L['Harrow Watch'] === 'Rank B · 5:00' && L['Speed run'] === 'Not yet' && L['Proving flights'] === '0 of 2 gold' && seat(other.id).attrs['aria-pressed'] === 'true', JSON.stringify(L));
+  check('...and stands in the showroom once the ring has rested on it', H.waiting === other.id && (emit('frame', 0.4), game.jet.airframe === other.id));
+  check('one never flown says so', p.flownIn(other.id).sorties > 0 || (text('hg-page-flown') === 'Nothing on record yet.' && seat(other.id).lastChild.textContent === 'Not flown'), text('hg-page-flown'));
+  game.missions.listFor = id => [{ name: 'Asked', mine: id === mine ? { rank: 'S', time: 61 } : null }];
+  seat(mine).focus();
+  check('the missions part is asked for one aircraft when it can answer', lines()['Asked'] === 'Rank S · 1:01' && lines()['Missions'] === '1 of 1 cleared', JSON.stringify(lines()));
+  $('hg-page-back').click();
+  check('"Back to the record" puts the tabs back', H.page === null && !up('hg-page') && up('hg-record') && up('hg-tabs') && up('hg-back') && document.activeElement === $('hg-each'));
+  $('hg-each').click(); H.close();
+  check('closing the hangar from a page leaves no page, and the aircraft flown on screen', H.page === null && game.jet.airframe === p.flying.id && (H.open({ tab: 'record', snap: true }), up('hg-record') && !up('hg-page')));
+  H.close();
+  delete game.missions;
+  H.open({ tab: 'record', snap: true }); $('hg-each').click();
+  check('with no missions part the page still says what the hangar knows', up('hg-page') && Object.keys(lines()).length === 0 && text('hg-page-name') === airframeById(p.flying.id).name);
+  H.close();
+}
+// ---- round 6: the keyboard: 1 to 4 take the fixed looks, a held arrow key is a ring still moving, Escape leaves a page first
+{
+  const frames = secs => { for (let t = 0; t < secs - 1e-9; t += 1 / 60) emit('frame', 1 / 60); };
+  H.open({ tab: 'jets', snap: true });
+  const looks = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].map(c => (key('keydown', c), key('keyup', c), H.fixed));
+  check('keys 1 to 4 take the four fixed looks', looks.join() === 'nose,cockpit,tail,above', looks.join());
+  key('keydown', 'KeyQ'); frames(0.1); key('keyup', 'KeyQ');
+  check('...and Q or E, turning it by hand, takes it back', H.fixed === null);
+  const ids = SHOP.map(a => a.id), on = game.jet.airframe, to = ids.find(id => id !== on);
+  let n = game.jet.built.length;
+  key('keydown', 'ArrowDown'); row(to).focus(); frames(0.6);
+  check('an arrow key held down is a ring still moving: nothing is built', game.jet.built.length === n && H.waiting === to);
+  key('keyup', 'ArrowDown'); frames(0.4);
+  check('...let go, the row it rests on is put on show', game.jet.built.length === n + 1 && game.jet.airframe === to);
+  H.close(); H.open({ tab: 'record', snap: true }); $('hg-each').click();
+  key('keydown', 'Escape');
+  check('Escape on an aircraft\'s page goes back to the record, not out of the hangar', H.isOpen && H.page === null && up('hg-record'));
+  key('keydown', 'Escape');
+  check('...and once more leaves the hangar', !H.isOpen);
+}
+// ---- round 6: a friend's kill is not the player's; the proving flights' medals reach the record
+{
+  game.begin(); fly(20);
+  const was = { credits: p.credits, kills: p.kills, mine: p.flownIn(p.flying.id).kills, streak: p.stats.bestStreak, medals: Object.keys(p.medals).length };
+  emit('kill', 3, 'friend', { kind: 'ace' }); emit('kill', 2, 'friend', { kind: 'fighter' });
+  check("a friendly aircraft's kill pays the player nothing and is not on his record", p.credits === was.credits && p.kills === was.kills && p.flownIn(p.flying.id).kills === was.mine && p.stats.bestStreak === was.streak && Object.keys(p.medals).length === was.medals, `${p.credits - was.credits} credits, ${p.kills - was.kills} kills`);
+  emit('kill', 1, 'missile', { kind: 'fighter' });
+  check('...and his own next kill pays and counts as ever', p.credits === was.credits + PAY.kind.fighter && p.kills === was.kills + 1 && p.flownIn(p.flying.id).kills === was.mine + 1);
+  game.end();
+  check('the sortie card counts his kill alone', p.lastSortie.kills === 1);
+  emit('proving:end', { course: 'dash', won: false, time: 20, medal: 'Gold', jet: p.flying.id });
+  check('a proving flight that was not finished earns nothing', !p.medals['proving-gold'] && !p.record.proving.dash);
+  emit('proving:end', { course: 'dash', won: true, time: 27, medal: 'Gold', jet: p.flying.id });
+  check('gold on a proving flight earns its medal', p.medals['proving-gold'] === 1 && p.record.proving.dash === 'gold' && !p.medals['proving-all']);
+  emit('proving:end', { course: 'slalom', won: true, time: 40, medal: 'Gold', jet: p.flying.id }); emit('proving:end', { course: 'roll', won: true, time: 24, medal: 'Gold', jet: p.flying.id });
+  check('...and gold on every course the other', p.medals['proving-all'] === 1);
 }
 console.log(fails ? `${fails} checks FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

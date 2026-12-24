@@ -4,6 +4,7 @@
 
 import { JET_IDS } from './airframes.js';
 import { MISSIONS } from './mission-data.js';      // (the missions part's, read only: to know what kinds of mission there are)
+import { COURSES, ORDER, isBuilt } from './mission-proving.js';      // (the missions part's, read only: which proving courses there are to fly)
 
 const kills = r => r.stats.missileKills + r.stats.gunKills;
 const anyRank = (r, rank) => Object.values(r.missions).some(m => m.rank === rank);
@@ -19,6 +20,11 @@ export const missionKind = m => (typeof m?.kind === 'string' && m.kind ? m.kind 
 export const MISSION_KINDS = [...new Set(MISSIONS.map(missionKind))];
 // the kinds this pilot has won a mission in
 export const kindsWon = r => MISSION_KINDS.filter(k => MISSIONS.some(m => missionKind(m) === k && cleared(r, m.id)));
+
+// The proving courses that can be flown (one that is written but switched off is not asked of the pilot), and
+// whether this pilot holds gold on one. The record keeps the best medal of each course (progress.js `proved`).
+export const PROVING = ORDER.filter(isBuilt);
+const gold = (r, c) => r.proving?.[c] === 'gold';
 
 // What finishing the campaign pays, with its medal: half an hour's flying, any one of the first four aircraft outright.
 export const CAMPAIGN_PAY = 6000;
@@ -47,6 +53,9 @@ export const MEDALS = [
   { id: 'clear-midnight-hold', name: 'Midnight Hold', mark: 'V', how: 'Clear the mission Midnight Hold.', test: r => cleared(r, 'midnight-hold') },
   { id: 'clear-cold-morning', name: 'Cold Morning', mark: 'VI', how: 'Clear the mission Cold Morning.', test: r => cleared(r, 'cold-morning') },
   { id: 'clear-long-shadows', name: 'Long Shadows', mark: 'VII', how: 'Clear the mission Long Shadows.', test: r => cleared(r, 'long-shadows') },
+  // proving flights: gold on one course, and gold on every course there is to fly
+  { id: 'proving-gold', name: 'Gold run', mark: '◎', how: 'Fly a proving flight in gold time.', test: r => Object.values(r.proving ?? {}).includes('gold') },
+  { id: 'proving-all', name: 'Proving ground', mark: '◎◎', how: `Gold on every proving flight: ${PROVING.map(c => COURSES[c].name).join(', ')}.`, test: r => PROVING.length > 0 && PROVING.every(c => gold(r, c)) },
   // the campaign: every mission there is, cleared. It pays (progress.js pays a medal's `pay` once, when it is first held).
   { id: 'campaign', name: 'Campaign star', mark: '★', how: `Clear every mission of the campaign. Pays ${CAMPAIGN_PAY.toLocaleString('en-US')} credits.`, pay: CAMPAIGN_PAY,
     test: r => MISSIONS.length > 0 && MISSIONS.every(m => cleared(r, m.id)) },

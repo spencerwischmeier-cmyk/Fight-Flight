@@ -1,4 +1,6 @@
-// One aircraft, one module: the ST-44 Bulwark, a big twin-engine striker.
+// One aircraft, one module: the ST-44 Bulwark, a big twin-engine striker: two crew one behind the other under one
+// long canopy, a low wing, and twin fins standing as end plates on the tips of a wide tailplane (src/aircraft/st44.js
+// builds it; `spec` below is the older stand-in the shared paint sheet was laid out from).
 // Everything that is this jet's own is here: its name and price, its character in numbers (see airframes.js for
 // what each means), and `spec`, the measurements its shape is built from (airframe-shape.js says what each part is,
 // and the limits of the shared paint sheet). It is listed once, in AIRFRAMES in airframes.js. Plain data: no 3D
@@ -7,7 +9,7 @@ const DEG = Math.PI / 180;
 
 export default {
   id: 'st44', name: 'ST-44 Bulwark', short: 'Bulwark', kind: 'Heavy striker', price: 8500, serial: 'ST 44-031',
-  about: 'Big, fast in a straight line and tough. Turns wide.',
+  about: 'Two seats. Fast in a straight line and tough. Turns wide.',
   fly: { top: 1.1, thrust: 0.95, turn: 0.86, roll: 0.8, mass: 1.25, stall: 1.1, grip: 1.1 }, armour: 1.3, missiles: 84,
   special: 1.25, gun: 1, engines: 2,
   spec: {
