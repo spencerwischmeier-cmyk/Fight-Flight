@@ -23,6 +23,8 @@ Tests, all plain Node unless they say Chrome:
   (lights, pinch, wheel, tilt, "Look closer" with the camera's place checked by projecting the aircraft), the
   second bars, the trade line, the record line and the proving flight.
 - `tools/hangarjointest.node.mjs`: hangar.js against the real flying and the real fight (armour, missiles).
+- `tools/hangarlisttest.node.mjs`: the game's own D-pad rule walked over the Jets tab at three screen sizes, with
+  "Look closer" and "Proving flight" in place.
 - Chrome, each one load of the page and well under two minutes: `tools/hangartest.chrome.mjs` (the fit of every tab
   at three phone sizes, the nameplate and the take-off card: about 25 s; `paint` adds pictures of the paint schemes), `tools/hangarflowtest.chrome.mjs` (the real page by touch),
   `tools/hangarpadtest.chrome.mjs` (controller, keys, a flight, a restart, a tall screen),
@@ -132,8 +134,12 @@ The aircraft can be handled wherever the panel is not:
   slide away (CSS on `#hangar[data-closer="1"]`) and the aircraft eases to the middle of the screen (`view.look`).
   The same button ("Back to the hangar"), Circle or Escape brings everything back: while the panel is away the
   button carries `data-back` and stands before the panel in the page, and the panel itself is `hidden` once it
-  has slid (300 ms), so a controller's ring has only that one button to be on. `game.hangar.lookCloser(on)`,
-  `.closer` and `.view` are there for tests.
+  has slid (300 ms), so a controller's ring has only that one button to be on; when the panel returns the ring
+  goes back to the button it last had in the panel. The button is hidden while a purchase is being asked about.
+  `game.hangar.lookCloser(on)`, `.closer` and `.view` are there for tests.
+With a controller the D-pad reaches the button along from Back (a phone on its side) or up from the tabs (held
+upright): `hangarlisttest` walks the game's own rule over all three sizes with it in place, and `hangarpadtest`
+does it on the real page.
 Every one of these is in the `'camera'` handler in hangar.js; `still()` in main.js now sends that news too, so
 staged pictures show the aircraft where the player sees it.
 
@@ -177,7 +183,7 @@ aircraft costs, and the next time the hangar is opened it opens on that aircraft
 ## Which aircraft is being flown
 
 `#flown` (an `<aside>`): a nameplate on the title screen, top right (under the game's name on a tall screen), hidden
-while the sortie card is up. `#takeoff`: one slim line for four seconds as a sortie starts ("You fly" or "Test
+while the sortie card is up. Its heading gains a star ("Your aircraft ★") once the campaign's medal is held. `#takeoff`: one slim line for four seconds as a sortie starts ("You fly" or "Test
 flight", the name, the kind), just under the game's notice line and clear of the gunsight.
 
 ## `game.progress` (the saved pilot record)
