@@ -41,7 +41,10 @@ nine standing on their wheels).
   a leg or tyre crosses the skin only inside its bay; at 0.25 no leg, wheel or pin, and at 0.02 nothing at
   all, is more than 5 cm outside the outline. It prints each aircraft's fold.
 - **Still not there**: no wells are cut in the skin (a stowed leg is simply inside it); the doors stay open with
-  the gear down; the oleo does not shorten; building an aircraft costs about 30 ms more for the search.
+  the gear down; the oleo does not shorten. The search runs every time an aircraft is built: on the busy test machine `gearFor`
+  took 77 to 345 ms an aircraft against 49 to 140 ms before. To take that back, keep what `GEAR_FOLDS` holds as
+  numbers in `SETS` and search only when an aircraft has none (the test would then prove the kept numbers).
+- **Not yet seen moving in a browser**: the travel is proved by measurement in `geartest`, not by eye.
 
 ## Round 6: every aircraft on its wheels
 
