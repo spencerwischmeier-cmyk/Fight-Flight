@@ -96,6 +96,9 @@ export function build({ far = false } = {}) {
     skin.push(it.skin); dark.push(it.inside);
 
     if (!far) {
+      // a short strake that carries the wing's leading edge forward along the pod
+      const strake = x => ({ le: [s * x, WING_Y, lerp(-2.9, LE(1.35), clamp((x - 0.45) / 0.9, 0, 1))], te: [s * x, WING_Y, -1.0], t: 0.07, s: x });
+      skin.push(...K.flyingSurface({ at: strake, spans: [0.3, 0.75, 1.1, 1.35], normal: [0, 1, 0], K: 6, uvUp: top, uvDown: bottom }).fixed);
       // a small bumper fin under each boom's end
       const bumper = sv => ({ le: [s * BOOM_X, BOOM_Y - 0.1 - sv, 4.45 + sv * 1.2], te: [s * BOOM_X, BOOM_Y - 0.1 - sv, 5.8 - sv * 0.35], t: 0.05, s: sv });
       skin.push(...K.flyingSurface({ at: bumper, spans: [-0.1, 0.2, 0.4], normal: [s, 0, 0], K: 6, uvUp: bottom, uvDown: bottom }).fixed);
