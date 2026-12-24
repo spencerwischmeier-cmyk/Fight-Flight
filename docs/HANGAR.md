@@ -151,12 +151,13 @@ of the aircraft (under the title they lay across its wing on a small phone).
 
 `record.jets[id] = { sorties, kills, time }` (save version 4): what has been flown in each aircraft, test flights
 included; `progress.flownIn(id)` reads one (zeros for one never flown) and `progress.seats` counts those flown.
-The totals in `stats` are still the sum of them (an older save starts every aircraft at nothing, so there the
-totals are larger). The first sortie in each aircraft (ten seconds, like any sortie) pays `PAY.firstFlight`, 200
+The totals in `stats` are still the sum of them, except in a save from before round 5: flights made then are in
+no aircraft's record (nobody noted which was flown), unless the pilot has only ever had the first jet, when all of
+it is that jet's. The first sortie in each aircraft (ten seconds, like any sortie) pays `PAY.firstFlight`, 200
 credits, once: news `'first-flight' { id, name, pay }`, a notice in flight, a line on the sortie card, and
 `lastSortie.first`. The Jets tab says it all in one line: "3 sorties · 12 kills · 14:05 · 2 of 7 missions ·
 proving 31.2 s" (the last two from `game.missions.campaign.aircraft` and `game.missions.proving.best`, when the
-missions part has them), or "Not yet. A first flight pays 200 credits."
+missions part has them), or "Nothing on record yet. Its first sortie pays 200 credits."
 
 **Proving flight**: an aircraft that is owned has a "Proving flight" button on the Jets tab. It makes the aircraft
 on show the one flown and calls `game.missions.prove()` (the course is the missions part's choice, from the

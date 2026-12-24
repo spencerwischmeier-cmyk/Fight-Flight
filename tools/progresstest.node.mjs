@@ -397,6 +397,9 @@ function rig(saved = null) {
   check('the totals are the sum of the aircraft', p.kills === AIRFRAMES.reduce((n, a) => n + p.flownIn(a.id).kills, 0) && Math.abs(p.stats.time - AIRFRAMES.reduce((n, a) => n + p.flownIn(a.id).time, 0)) < 1e-9);
   const old = rig('{"v":3,"credits":70,"stats":{"sorties":12},"owned":{"jets":["sf26","dl9"]},"selected":{"jet":"dl9"}}').p;
   check('a save from before aircraft kept a record loads, with every aircraft at nothing', old.credits === 70 && old.stats.sorties === 12 && old.selected.jet === 'dl9' && old.seats === 0 && old.flownIn('dl9').sorties === 0);
+  const sole = rig('{"v":3,"credits":5,"stats":{"sorties":12,"missileKills":30,"gunKills":4,"time":3600.5},"owned":{"jets":["sf26"]}}'), so = sole.p;
+  check('...but a pilot who has only ever had the first jet finds all of it in that jet\'s record, and no first-flight bonus waiting there', so.flownIn(FIRST_JET).sorties === 12 && so.flownIn(FIRST_JET).kills === 34 && so.flownIn(FIRST_JET).time === 3600.5 && so.seats === 1
+    && (so.begin('free'), sole.now += 60, so.end(), so.credits) === 5 && so.flownIn(FIRST_JET).sorties === 13);
   const bent = rig('{"v":4,"jets":{"dl9":{"sorties":"many","kills":-4,"time":12.5},"f-99":{"sorties":3},"__proto__":{"sorties":9},"tb12":7}}').p;
   check('a damaged aircraft record keeps what is sound', bent.flownIn('dl9').sorties === 0 && bent.flownIn('dl9').kills === 0 && bent.flownIn('dl9').time === 12.5 && bent.record.jets['f-99'] === undefined && bent.flownIn('tb12').sorties === 0 && ({}).sorties === undefined);
   // a sortie in every aircraft

@@ -55,7 +55,10 @@ export function install() {
   on('clear', () => progress.clear());
   on('mission:end', result => progress.missionEnd(result));
   // a first sortie in an aircraft pays a little (the record pays it, ten seconds in, when the take-off card has gone)
-  on('first-flight', d => game.toast?.(`First flight in the ${airframeById(d.id)?.short ?? 'aircraft'}: +${num(d.pay)} credits`, 'good'));
+  on('first-flight', d => {
+    game.toast?.(`First flight in the ${airframeById(d.id)?.short ?? 'aircraft'}: +${num(d.pay)} credits`, 'good');
+    if (VOICE.firstFlight && game.started) game.sound?.say?.('firstFlight', { every: 60 });      // (a line asked for, used once it is recorded)
+  });
   // the campaign is finished: its medal and its pay came with the last mission's win (the record's doing: medals.js
   // `campaign`); a word from Sundial once there is one recorded
   on('campaign:done', () => { if (VOICE.campaignMedal) game.sound?.say?.('campaignMedal'); });
@@ -307,7 +310,8 @@ export function install() {
   // what has been flown in an aircraft, in a line: its sorties, kills and time, its campaign, its best proving flight
   function flownWords(a) {
     const f = progress.flownIn(a.id);
-    if (!f.sorties && !f.time) return `Not yet. A first flight pays ${num(PAY.firstFlight)} credits.`;
+    // (true of an older save too, where flights made before each aircraft kept a record are in no aircraft's)
+    if (!f.sorties && !f.time) return `Nothing on record yet. Its first sortie pays ${num(PAY.firstFlight)} credits.`;
     const out = [`${num(f.sorties)} ${f.sorties === 1 ? 'sortie' : 'sorties'}`, `${num(f.kills)} ${f.kills === 1 ? 'kill' : 'kills'}`, clock(f.time)];
     let c = null, best = null;
     try {
@@ -794,7 +798,8 @@ export function install() {
     } catch (err) { /* blocked inside some embedded viewers */ }
     if (zoom) nearer(zoom * dt * 1.1);
     // say how the jet is turned with what is in the player's hands (the ring is out when a controller or the keyboard is in use)
-    if (ui.hint) say(ui.hint, !game.nav?.show ? 'Drag to turn it, pinch to come closer' : pad ? 'Right stick turns it, triggers come closer' : 'Q and E turn it, + and \u2212 come closer');
+    // (short enough to stay clear of the panel on a small phone)
+    if (ui.hint) say(ui.hint, !game.nav?.show ? 'Drag to turn, pinch to zoom' : pad ? 'Right stick turns, triggers zoom' : 'Q and E turn, + and \u2212 zoom');
     const rig = game.rig;
     if (turn) rig.orbit += turn * dt * 2.2;
     if (turn || drag.id !== null) rig.orbit -= dt * 0.16;          // while it is being turned by hand it does not drift on by itself

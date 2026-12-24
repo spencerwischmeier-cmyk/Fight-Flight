@@ -155,7 +155,7 @@ async function newPage(w, h) {
         return { look, log, trade, onScreen: on(look) && on(log) && on(trade), clear: !hit(look, sheet) && !hit(log, sheet) && !hit(look, log) && !words.some(q => hit(look, q) || hit(log, q)), offJet: !hit(jet, log) && !hit(jet, look) && !words.some(q => hit(jet, q)), seconds, titleBottom: title.b, jet, H };
       });
       check(`${name}: the ${jet} against the one flown: a second bar on all five, the trade in a line, its record, and "Look closer", none over the panel or each other`,
-        show.seconds.length === 5 && show.seconds.every(Boolean) && show.trade.up && /than your Ashwing\.$/.test(show.trade.text) && show.log.up && /Not yet\. A first flight pays 200 credits\./.test(show.log.text) && show.look.up && show.onScreen && show.clear, JSON.stringify(show));
+        show.seconds.length === 5 && show.seconds.every(Boolean) && show.trade.up && /than your Ashwing\.$/.test(show.trade.text) && show.log.up && /Nothing on record yet\. Its first sortie pays 200 credits\./.test(show.log.text) && show.look.up && show.onScreen && show.clear, JSON.stringify(show));
       check(`${name}: ...and none of those words lies over the aircraft`, show.offJet, `aircraft about ${JSON.stringify(show.jet)}, words under the title end at ${show.titleBottom}, the lines about it start at ${show.log.t}`);
       if (jet === 'st44') {
         // looking closer: the panel away, the aircraft mid-screen, one button to come back

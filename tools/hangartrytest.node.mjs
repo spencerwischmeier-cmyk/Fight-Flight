@@ -192,7 +192,7 @@ const fly = secs => { game.time += secs; };
   H.close(); H.open({ tab: 'jets', snap: true });
   // each aircraft's record
   const never = SHOP.find(a => !p.flownIn(a.id).sorties && !p.flownIn(a.id).time);
-  if (never) { row(never.id).focus(); check('an aircraft never flown says so, and what a first flight pays', up('hg-jet-log') && /^Not yet\. A first flight pays 200 credits\.$/.test(text('hg-jet-flown')), text('hg-jet-flown')); }
+  if (never) { row(never.id).focus(); check('an aircraft never flown says so, and what a first flight pays', up('hg-jet-log') && /^Nothing on record yet\. Its first sortie pays 200 credits\.$/.test(text('hg-jet-flown')), text('hg-jet-flown')); }
   row(mine.id).focus();
   const f = p.flownIn(mine.id);
   check('an aircraft that has flown says its sorties, kills and time', f.sorties > 0 && new RegExp(`^${f.sorties} sort(ie|ies) · ${f.kills} kills? · \\d+:\\d\\d`).test(text('hg-jet-flown')), text('hg-jet-flown'));

@@ -38,7 +38,7 @@ export const MEDALS = [
   { id: 'three-jets', name: 'Three on the line', mark: 'J3', how: 'Own three aircraft.', test: r => jets(r) >= 3 },
   { id: 'six-jets', name: 'Six on the line', mark: 'J6', how: 'Own six aircraft.', test: r => jets(r) >= 6 },
   { id: 'all-jets', name: 'Full hangar', mark: 'J', how: 'Own every aircraft.', test: r => JETS.every(id => r.owned.jets.includes(id)) },
-  { id: 'every-seat', name: 'Every seat', mark: '9', how: 'Fly a sortie in every aircraft. A test flight counts.', test: r => JETS.every(id => (r.jets?.[id]?.sorties ?? 0) >= 1) },
+  { id: 'every-seat', name: 'Every seat', mark: String(JETS.length), how: 'Fly a sortie in every aircraft. A test flight counts.', test: r => JETS.every(id => (r.jets?.[id]?.sorties ?? 0) >= 1) },
   { id: 'every-kind', name: 'All trades', mark: '◆', how: `Win a mission of every kind: ${MISSION_KINDS.join(', ')}.`, test: r => MISSION_KINDS.length > 0 && kindsWon(r).length === MISSION_KINDS.length },
   { id: 'clear-last-light', name: 'Last Light', mark: 'I', how: 'Clear the mission Last Light.', test: r => cleared(r, 'last-light') },
   { id: 'clear-harrow-watch', name: 'Harrow Watch', mark: 'II', how: 'Clear the mission Harrow Watch.', test: r => cleared(r, 'harrow-watch') },

@@ -86,6 +86,10 @@ export function read(text) {
       if (plainObject(j)) r.jets[a.id] = { sorties: Math.floor(count(j.sorties)), kills: Math.floor(count(j.kills)), time: count(j.time) };
     }
   }
+  // (...unless the pilot has only ever had the first jet: then everything flown so far was flown in it)
+  else if (!(d.v >= 4) && r.owned.jets.length === 1 && r.stats.sorties > 0) {
+    r.jets[JET] = { sorties: r.stats.sorties, kills: r.stats.missileKills + r.stats.gunKills, time: r.stats.time };
+  }
   return r;
 }
 
