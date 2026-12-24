@@ -227,7 +227,8 @@ for (const m of MISSIONS) {
   const r4 = flyMission(m4, 1, null, true), r2 = flyMission(m2, 1, null, true);
   stop(); combat.spawnShips = real;
   const short = sent.map(d => d.goal ? Math.hypot(wrap(d.goal.x - isle.x), wrap(d.goal.z - isle.z)) : -1);
-  check('honoursGoal: every ship of a convoy is given a goal on its own line, where it would have been through', sent.length >= 3 && short.every(d => Math.abs(d - m4.goal.reach) < 5), short.map(Math.round).join(' '));
+  // (the escort leads, so its berth is one place further in; the first cargo ship's is where the old ring was)
+  check('honoursGoal: every ship of a convoy is given a berth on its own line, the first cargo ship\'s where it would have been through', sent.length >= 3 && sent.every(d => d.goal?.reach > 0) && [0, 1, 2].every(i => Math.abs(short[i] - (m4.goal.reach + (i - 1) * 430)) < 5), short.map(Math.round).join(' '));
   check("honoursGoal: the fight's 'arrive' counts a cargo ship through, once", told1 === 1 && left1 === 1, `${told1} through, ${left1} still under way`);
   // (the rest arrive by the fight's own word where it gives one, or at the backstop ring further in where it does not)
   check('honoursGoal: the ships left alone are still counted through, and too many loses it', r4.won === false && r4.why === 'leak' && r4.leaks === most && (most === 1 || r4.time > 300), JSON.stringify(r4));
