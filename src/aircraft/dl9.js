@@ -61,23 +61,7 @@ const CAN = K.bubble({ z0: -6.75, z1: -3.0, w: 0.4, h: 0.48, topY, peak: [0.7, 0
 const GLASS_END = -4.1, BOW_Z = -5.85, HEAD_Z = -4.95, EYE_Z = HEAD_Z - 0.33;
 const HEAD = [0, topY(HEAD_Z, 0) + 0.25, HEAD_Z];
 
-// ---- the jet pipe's petals, each a plate on a hinge at its front end (they open as the afterburner lights)
 const PIPE = { start: 6.75, r0: 0.55, r1: 0.4, petals: 12 };
-function petal(i) {
-  const z0 = PIPE.start + 0.5 * (EXIT - PIPE.start), a0 = 2 * Math.PI * i / PIPE.petals + 0.02, a1 = 2 * Math.PI * (i + 1) / PIPE.petals - 0.02, am = (a0 + a1) / 2;
-  const grid = [];
-  for (const f of [0, 0.35, 0.7, 1]) {
-    const z = lerp(z0, EXIT, f), r = lerp(PIPE.r0 * 0.985, PIPE.r1, Math.pow(f, 1.3)) + (i % 2) * 0.008, row = [];
-    for (const a of [a0, am, a1]) row.push([Math.cos(a) * r, ENGINE_Y + Math.sin(a) * r, z]);
-    grid.push(row);
-  }
-  const out = [Math.cos(am), Math.sin(am), 0];
-  const geo = K.slab(grid, 0.022, (x, y, z, v, u) => [u * 7 / PIPE.petals, clamp((z - PIPE.start) / (EXIT - PIPE.start), 0, 1)], out);
-  const origin = [Math.cos(am) * PIPE.r0 * 0.985, ENGINE_Y + Math.sin(am) * PIPE.r0 * 0.985, z0];
-  geo.translate(-origin[0], -origin[1], -origin[2]);
-  // the hinge runs round the pipe; a positive angle swings the petal's back end outward
-  return { geo, hinge: { origin: new THREE.Vector3(...origin), axis: new THREE.Vector3(-Math.sin(am), Math.cos(am), 0) } };
-}
 
 export function build({ far = false } = {}) {
   const skin = K.fuselage(BODY, { rings: far ? 12 : 54, cols: far ? 9 : 27, capCols: far ? 9 : 61, uvTop, uvBottom, pipes: far ? null : { xs: [0], y: ENGINE_Y, r: 0.5 } });
@@ -137,10 +121,10 @@ export function build({ far = false } = {}) {
   if (!far) {
     shell = [nz.shell[0], ...nz.shell.slice(1 + PIPE.petals)];          // the outer ring, the seal under the petals and the lip
     for (const g of nz.shell.slice(1, 1 + PIPE.petals)) g.dispose();
-    for (let i = 0; i < PIPE.petals; i++) {
-      const p = petal(i), name = 'petal' + i;
+    K.petals({ x: 0, y: ENGINE_Y, start: PIPE.start, exit: EXIT, r0: PIPE.r0, r1: PIPE.r1, count: PIPE.petals }).forEach((p, i) => {
+      const name = 'petal' + i;
       out[name] = p.geo; hinges[name] = p.hinge; drives[name] = { thrust: 9 * DEG, max: 10 * DEG, material: 'nozzles' }; materials[name] = 'nozzles';
-    }
+    });
   }
 
   if (!far) {

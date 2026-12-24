@@ -150,9 +150,6 @@ for (const id of ['vg31', 'bw52', 'tb12', 'dl9', 'st44']) {
     for (const k of ['rudderR', 'rudderL']) ok(trailing(m, k, { yaw: 1 }).x > 0.05, `${t} yaw right swings the trailing edge of ${k} to the right`);
     ok(box(m.moverByName.rudderR.geo).min.x + m.moverByName.rudderR.origin.x > 4.5, `${t} the fins stand on the wingtips`);
     ok(trailing(m, 'brake', { brake: 1 }).y < -0.4, `${t} the air brake opens downward under the belly`);
-    const petals = m.movers.filter(v => v.name.startsWith('petal'));
-    ok(petals.length === 12 && petals.every(v => v.material === 'nozzles' && v.by.thrust > 0), `${t} brings its own nozzle petals, drawn as bare metal, on thrust`);
-    ok(petals.every(v => { const d = trailing(m, v.name, { thrust: 1 }), o = v.origin; return d.x * o.x + d.y * o.y > 0.02 * Math.hypot(o.x, o.y); }), `${t} every petal swings outward as the afterburner lights`);
   }
   if (id === 'st44') {
     ok(m.anchors.flames.length === 2 && names.includes('rudderR') && names.includes('rudderL'), `${t} has two engines and two fins`);
@@ -162,6 +159,12 @@ for (const id of ['vg31', 'bw52', 'tb12', 'dl9', 'st44']) {
     for (const k of ['flapR', 'flapL']) ok(trailing(m, k, { flap: 1 }).y < -0.1, `${t} ${k} comes down for slow flight`);
     for (const k of ['rudderR', 'rudderL']) ok(trailing(m, k, { yaw: 1 }).x > 0.05, `${t} yaw right swings the trailing edge of ${k} to the right`);
     ok(trailing(m, 'brake', { brake: 1 }).y > 0.4, `${t} the air brake opens upward on the back`);
+  }
+  if (id === 'dl9' || id === 'tb12') {
+    // the one-engined jets bring their own nozzle petals (measured from the pipe's middle line: x 0, the flame's height)
+    const petals = m.movers.filter(v => v.name.startsWith('petal')), cy = m.anchors.flames[0].y;
+    ok(petals.length === 12 && petals.every(v => v.material === 'nozzles' && v.by.thrust > 0), `${t} brings its own nozzle petals, drawn as bare metal, on thrust`);
+    ok(petals.every(v => { const d = trailing(m, v.name, { thrust: 1 }), ox = v.origin.x, oy = v.origin.y - cy; return d.x * ox + d.y * oy > 0.02 * Math.hypot(ox, oy); }), `${t} every petal swings outward as the afterburner lights`);
   }
   if (id === 'bw52') {
     ok(m.paint.STAB === null && m.paint.TAIL === null, `${t} has no tail for the painter`);

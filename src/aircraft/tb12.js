@@ -3,7 +3,7 @@
 // engine, fed by a scoop on each shoulder; two slim booms run back from the wing, and the tail is the wishbone it
 // is named for: two surfaces that lean in from the boom ends and meet high over the jet, each carrying one moving
 // surface that works as elevator and rudder at once. Ailerons outboard of the booms, flaps inboard, an air brake
-// under the belly.
+// under the belly. The jet pipe's petals are movers too: they open as the afterburner lights.
 // docs/AIRCRAFT.md says what build() must return; the kit in src/airframe-kit.js makes the pieces.
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
@@ -125,14 +125,25 @@ export function build({ far = false } = {}) {
 
   const nz = K.nozzle({ x: 0, y: ENGINE_Y, start: 1.75, exit: EXIT, r0: 0.5, r1: 0.38, pipeEnd: 0.95, petals: 12, n: far ? 8 : 24, far });
   dark.push(...nz.dark);
+  let shell = nz.shell;
+  const materials = {};
+  if (!far) {
+    // its own petals, each a mover that opens as the afterburner lights, in place of the kit's fixed ones
+    shell = [nz.shell[0], ...nz.shell.slice(13)];
+    for (const g of nz.shell.slice(1, 13)) g.dispose();
+    K.petals({ x: 0, y: ENGINE_Y, start: 1.75, exit: EXIT, r0: 0.5, r1: 0.38, count: 12 }).forEach((p, i) => {
+      const name = 'petal' + i;
+      out[name] = p.geo; hinges[name] = p.hinge; drives[name] = { thrust: 9 * DEG, max: 10 * DEG, material: 'nozzles' }; materials[name] = 'nozzles';
+    });
+  }
   const can = K.canopy({ point: CAN.point, at: CAN.at, z0: CAN.z0, z1: CAN.z1, glassEnd: GLASS_END, bowZ: BOW_Z, rows: far ? 5 : 20, cols: far ? 5 : 17, uvSkin: uvTop, far });
   const c = K.crew({ head: HEAD });
   if (can.fairing) skin.push(can.fairing);
   if (!far) dark.push(c.visor, K.pitot([0, 0, NOSE_Z], 0.6), K.blade(0, topY(0.9, 0), 0.9, 1), K.blade(0, bottomY(-3.2, 0), -3.2, -1));
 
   Object.assign(out, {
-    skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, nozzles: K.merge(nz.shell), bores: nz.bore, discs: [nz.disc],
-    hinges, drives,
+    skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, nozzles: K.merge(shell), bores: nz.bore, discs: [nz.disc],
+    hinges, drives, materials,
   });
   if (!far) Object.assign(out, { frame: can.frame, pilot: c.pilot, seat: c.seat, lights: K.merge(lights) });        // far off: none of the small things
 
