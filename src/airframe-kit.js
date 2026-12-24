@@ -1,0 +1,345 @@
+// The airframe kit: functions that take measurements and give back good aircraft geometry with paint coordinates.
+// A new aircraft is a few dozen lines of numbers handed to these (see docs/MODELS-PLAYER.md); src/jet-detail.js is
+// the first user. Nose points along -Z, right wing along +X, up is +Y. Units are metres.
+//   makeBody + fuselage   a body from cross-sections, closed at the back round the jet pipes
+//   flyingSurface         a wing, fin or tailplane from stations, with a control surface cut out on its own hinge
+//   taper                 stations for a straight-tapered panel, from a root chord and a tip chord
+//   intake                a lip with thickness and a dark duct behind it
+//   nozzle                outer ring, petals, lip, a pipe you can look down, back wall and flame holder
+//   canopy                glass, the painted fairing behind it, and the frame
+//   crew                  a pilot (helmet, visor, shoulders) and a seat
+//   pod                   a closed streamlined body: booms, rails, tanks, fairings
+//   assemble              every piece put together on its hinges, for looking at or as the pattern for drawing
+import * as THREE from 'three';
+
+export const DEG = Math.PI / 180;
+export const lerp = (a, b, t) => a + (b - a) * t;
+export const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+export const mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+const dir3 = (a, b) => { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(d[0], d[1], d[2]) || 1; return [d[0] / l, d[1] / l, d[2] / l]; };
+const neg3 = a => [-a[0], -a[1], -a[2]];
+export const DARK_UV = () => [0.985, 0.985];          // the dark corner of the paint sheet
+
+// A grid of points turned into a smooth surface. `expect` (or `center`) says which way it should face;
+// `probe` limits that test to the first rows, for a skin that wraps round a lip and comes back inside itself.
+export function surface(rows, uvFn, expect, center = null, inward = false, probe = 0) {
+  const R = rows.length, C = rows[0].length;
+  const pos = new Float32Array(R * C * 3), uv = new Float32Array(R * C * 2);
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+    const p = rows[r][c], i = r * C + c;
+    pos[i * 3] = p[0]; pos[i * 3 + 1] = p[1]; pos[i * 3 + 2] = p[2];
+    const t = uvFn(p[0], p[1], p[2], r / (R - 1), c / (C - 1));
+    uv[i * 2] = t[0]; uv[i * 2 + 1] = t[1];
+  }
+  const idx = [];
+  for (let r = 0; r < R - 1; r++) for (let c = 0; c < C - 1; c++) {
+    const a = r * C + c, b = a + C, d = a + 1, e = b + 1;
+    idx.push(a, b, d, d, b, e);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  const n = g.attributes.normal;
+  const want = i => (center ? [pos[i * 3] - center[0], pos[i * 3 + 1] - center[1], pos[i * 3 + 2] - center[2]] : expect);
+  let dot = 0;
+  const last = probe ? Math.min(n.count, probe * C) : n.count;
+  for (let i = 0; i < last; i++) { const e = want(i); dot += n.getX(i) * e[0] + n.getY(i) * e[1] + n.getZ(i) * e[2]; }
+  if (inward ? dot > 0 : dot < 0) {
+    for (let i = 0; i < idx.length; i += 3) { const t = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = t; }
+    g.setIndex(idx);
+    g.computeVertexNormals();
+  }
+  // a corner that only touches squashed-flat triangles has no direction of its own: give it the expected one
+  for (let i = 0; i < n.count; i++) {
+    if (Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) > 0.5) continue;
+    const e = want(i), k = (inward ? -1 : 1) / (Math.hypot(e[0], e[1], e[2]) || 1);
+    n.setXYZ(i, e[0] * k, e[1] * k, e[2] * k);
+  }
+  return g;
+}
+
+export function merge(list) {
+  let nv = 0, ni = 0;
+  for (const g of list) { nv += g.attributes.position.count; ni += g.index.count; }
+  const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), idx = new Uint32Array(ni);
+  let ov = 0, oi = 0;
+  for (const g of list) {
+    pos.set(g.attributes.position.array, ov * 3);
+    nor.set(g.attributes.normal.array, ov * 3);
+    uv.set(g.attributes.uv.array, ov * 2);
+    const src = g.index.array;
+    for (let i = 0; i < src.length; i++) idx[oi + i] = src[i] + ov;
+    ov += g.attributes.position.count; oi += src.length;
+    g.dispose();
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  out.setIndex(new THREE.BufferAttribute(idx, 1));
+  return out;
+}
+// A ready-made shape (ball, box, tube) pointed at one spot of the paint sheet.
+export const flat = (geo, u = 0.985, v = 0.985) => { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, u, v); return geo; };
+
+// ---- the body
+function catmull(p0, p1, p2, p3, t) {
+  const t2 = t * t, t3 = t2 * t;
+  return 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3);
+}
+// A body from cross-sections. Each key is [z, half-width, top, bottom, chine height, a, b]: a and b shape the top
+// (a high makes it boxy, b high makes it peaky). `extra(z, x, xh)` adds humps and spines to the top.
+export function makeBody(keys, extra = null, belly = [2.6, 0.62]) {
+  const fus = z => {
+    let i = 0;
+    while (i < keys.length - 2 && z > keys[i + 1][0]) i++;
+    const k0 = keys[Math.max(0, i - 1)], k1 = keys[i], k2 = keys[i + 1], k3 = keys[Math.min(keys.length - 1, i + 2)];
+    const t = clamp((z - k1[0]) / (k2[0] - k1[0]), 0, 1), v = j => catmull(k0[j], k1[j], k2[j], k3[j], t);
+    return { w: Math.max(0.02, v(1)), yt: v(2), yb: v(3), yc: v(4), a: v(5), b: v(6) };
+  };
+  const topY = (z, x) => {
+    const f = fus(z), xh = Math.min(1, Math.abs(x) / f.w);
+    const y = f.yc + (f.yt - f.yc) * Math.pow(Math.max(0, 1 - Math.pow(xh, f.a)), f.b);
+    return extra ? y + extra(z, x, xh) : y;
+  };
+  const bottomY = (z, x) => {
+    const f = fus(z), xh = Math.min(1, Math.abs(x) / f.w);
+    return f.yc - (f.yc - f.yb) * Math.pow(Math.max(0, 1 - Math.pow(xh, belly[0])), belly[1]);
+  };
+  return { fus, topY, bottomY, noseZ: keys[0][0], tailZ: keys[keys.length - 1][0] };
+}
+// Its skin: top and bottom meet in a crease along the chine. The back end is closed, except for an opening round
+// each jet pipe (`pipes`: { xs, y, r }, r a little wider than the pipe and narrower than the nozzle's outer ring).
+export function fuselage(body, { rings = 60, cols = 29, bias = 1.25, uvTop, uvBottom, pipes = null, capCols = 81 }) {
+  const rowsTop = [], rowsBot = [];
+  for (let r = 0; r <= rings; r++) {
+    const z = lerp(body.noseZ, body.tailZ, Math.pow(r / rings, bias));        // more rings toward the nose, where it curves most
+    const w = body.fus(z).w, top = [], bot = [];
+    for (let c = 0; c < cols; c++) {
+      const x = -w * Math.cos(Math.PI * c / (cols - 1));
+      top.push([x, body.topY(z, x), z]);
+      bot.push([x, body.bottomY(z, x), z]);
+    }
+    rowsTop.push(top); rowsBot.push(bot);
+  }
+  const g = [
+    surface(rowsTop, (x, y, z) => uvTop(x, z), [0, 1, 0]),
+    surface(rowsBot, (x, y, z) => uvBottom(x, z), [0, -1, 0]),
+  ];
+  const z = body.tailZ, w = body.fus(z).w, lo = [[], []], hi = [[], []], cy = pipes ? pipes.y : 0;
+  for (let c = 0; c < capCols; c++) {
+    const x = -w * Math.cos(Math.PI * c / (capCols - 1)), yt = body.topY(z, x), yb = body.bottomY(z, x);
+    let d = 0;
+    if (pipes) for (const px of pipes.xs) d = Math.max(d, Math.sqrt(Math.max(0, pipes.r * pipes.r - (x - px) ** 2)));
+    lo[0].push([x, yb, z]); lo[1].push([x, clamp(cy - d, yb, yt), z]);
+    hi[0].push([x, clamp(cy + d, yb, yt), z]); hi[1].push([x, yt, z]);
+  }
+  g.push(surface(lo, DARK_UV, [0, 0, 1]), surface(hi, DARK_UV, [0, 0, 1]));
+  return g;
+}
+
+// ---- flying surfaces. A station is { le: [x, y, z], te: [x, y, z], t: thickness in metres, s: where along the span }.
+const PEAK = Math.pow(0.375, 0.6) * 0.625;
+export const halfThick = (st, c) => st.t * 0.5 * Math.pow(c, 0.6) * (1 - c) / PEAK;      // at a chord fraction
+export const chordOf = st => Math.hypot(st.te[0] - st.le[0], st.te[1] - st.le[1], st.te[2] - st.le[2]);
+const GAP = 0.014;          // the shadow gap round a control surface
+
+// Stations for a straight-tapered panel: s runs in metres from the root chord (0) to the tip chord (span).
+export function taper({ rootLE, rootTE, tipLE, tipTE, span, thick = [0.036, 0.024] }) {
+  return s => {
+    const f = s / span, le = mix3(rootLE, tipLE, f), te = mix3(rootTE, tipTE, f), st = { le, te, s };
+    st.t = Math.max(0.03, chordOf(st) * lerp(thick[0], thick[1], clamp(f, 0, 1)));
+    return st;
+  };
+}
+
+// One piece of a flying surface: a run of stations, between two chord fractions (each a function of the station).
+// The leading edge is welded so light rolls round it; `walls` closes whichever sides were cut.
+export function foil(sts, nrm, uvUp, uvDown, c0, c1, K, walls = {}) {
+  const up = [], down = [];
+  for (const st of sts) {
+    const a = [], b = [], f0 = c0(st), f1 = c1(st);
+    for (let k = 0; k <= K; k++) {
+      const u = k / K, e = f0 > 0 ? u : f1 < 1 ? 1 - Math.cos(Math.PI * u / 2) : 0.5 - 0.5 * Math.cos(Math.PI * u);
+      const c = lerp(f0, f1, e), p = mix3(st.le, st.te, c), h = halfThick(st, c);
+      a.push([p[0] + nrm[0] * h, p[1] + nrm[1] * h, p[2] + nrm[2] * h]);
+      b.push([p[0] - nrm[0] * h, p[1] - nrm[1] * h, p[2] - nrm[2] * h]);
+    }
+    up.push(a); down.push(b);
+  }
+  const gu = surface(up, uvUp, nrm), gd = surface(down, uvDown, neg3(nrm)), out = [gu, gd];
+  if (c0(sts[0]) === 0) {
+    const nu = gu.attributes.normal, nd = gd.attributes.normal, v = new THREE.Vector3();
+    for (let r = 0; r < sts.length; r++) {
+      const i = r * (K + 1);
+      v.set(nu.getX(i) + nd.getX(i), nu.getY(i) + nd.getY(i), nu.getZ(i) + nd.getZ(i)).normalize();
+      nu.setXYZ(i, v.x, v.y, v.z); nd.setXYZ(i, v.x, v.y, v.z);
+    }
+  }
+  const n = sts.length - 1, fwd = dir3(sts[0].te, sts[0].le), span = dir3(sts[0].le, sts[n].le);
+  const col = (rows, k) => rows.map(r => r[k]);
+  if (walls.front) out.push(surface([col(up, 0), col(down, 0)], uvUp, fwd));
+  if (walls.back) out.push(surface([col(up, K), col(down, K)], uvUp, neg3(fwd)));
+  if (walls.first) out.push(surface([up[0], down[0]], uvUp, neg3(span)));
+  if (walls.last) out.push(surface([up[n], down[n]], uvUp, span));
+  return out;
+}
+
+// A whole flying surface. `at(s)` gives the station at a distance along the span, `spans` lists where to cut it,
+// `normal` is the way its upper (or outer) face looks. `cut` = { a, b, frac(station) } takes a control surface out
+// of the trailing edge between spans a and b, hinged at chord fraction frac. Gives back:
+//   fixed   the structure (a list of pieces for the skin)        moving  the control surface, built round its hinge
+//   dark    a strip down in the hinge gap                        hinge   { origin, axis } to place and turn `moving`
+export function flyingSurface({ at, spans, cut = null, normal, uvUp, uvDown, K = 14, far = false, rootWall = false }) {
+  const zero = () => 0, one = () => 1;
+  if (!cut || far) return { fixed: foil(spans.map(at), normal, uvUp, uvDown, zero, one, K, { first: rootWall, last: true }) };
+  const { a, b, frac } = cut, third = [a, lerp(a, b, 1 / 3), lerp(a, b, 2 / 3), b];
+  const A = [...spans.filter(s => s < a - 0.01), a].map(at), B = third.map(at), C = [b, ...spans.filter(s => s > b + 0.01)].map(at);
+  const start = st => frac(st) + GAP / chordOf(st);
+  const fixed = [
+    ...foil(A, normal, uvUp, uvDown, zero, one, K, { first: rootWall, last: true }),
+    ...foil(B, normal, uvUp, uvDown, zero, frac, Math.max(3, K - 3), { back: true }),
+    ...foil(C, normal, uvUp, uvDown, zero, one, K, { first: true, last: true }),
+  ];
+  const M = [a + GAP, third[1], third[2], b - GAP].map(at);
+  const moving = merge(foil(M, normal, uvUp, uvDown, start, one, 4, { front: true, first: true, last: true }));
+  const h0 = mix3(B[0].le, B[0].te, frac(B[0])), h1 = mix3(B[3].le, B[3].te, frac(B[3]));
+  moving.translate(-h0[0], -h0[1], -h0[2]);
+  // a dark strip down in the gap, so the hinge line reads as shadow and never as a slit of sky
+  const seal = [B.map(st => mix3(st.le, st.te, frac(st) - 0.01 / chordOf(st))), B.map(st => mix3(st.le, st.te, start(st) + 0.01 / chordOf(st)))];
+  const dark = [surface(seal, DARK_UV, normal), surface(seal, DARK_UV, neg3(normal))];
+  const axis = new THREE.Vector3(h1[0] - h0[0], h1[1] - h0[1], h1[2] - h0[2]).normalize();
+  return { fixed, moving, dark, hinge: { origin: new THREE.Vector3(h0[0], h0[1], h0[2]), axis } };
+}
+
+// A closed streamlined body lying along Z: `stations` are [z, scale] pairs (scale near 0 closes an end).
+export function pod({ x, y, rx, ry, stations, n = 12, phase = 0, uvTop, uvBottom }) {
+  const rows = [];
+  for (const [z, k] of stations) {
+    const row = [];
+    for (let c = 0; c <= n; c++) { const a = 2 * Math.PI * c / n + phase; row.push([x + Math.cos(a) * rx * k, y + Math.sin(a) * ry * k, z]); }
+    rows.push(row);
+  }
+  const mid = stations[Math.floor(stations.length / 2)][0];
+  return surface(rows, (px, py, pz) => (py > y ? uvTop(px, pz) : uvBottom(px, pz)), null, [x, y, mid]);
+}
+
+// An air intake: a squared-off ring (centre, half-sizes, how square, how much it leans) drawn at stations
+// [z, grow, slant]. `outer` runs from the back of the cowl forward, round the lip and a little way inside (painted
+// skin; the first `probe` rows are the outside). `duct` carries on inside in the dark and should end with a tiny
+// ring to close it. `belly(z, x)` keeps the duct's roof just under the body's own skin.
+export function intake({ sign = 1, centre, half, square = 0.35, lean = 0.05, rakeFrom, rake = [0.8, 0.5], outer, duct, belly = null, uv, n = 24, probe = 4 }) {
+  const ring = ([z, grow, slant], roof) => {
+    const row = [];
+    for (let c = 0; c <= n; c++) {
+      const a = 2 * Math.PI * c / n, ca = Math.cos(a), sa = Math.sin(a);
+      const ex = Math.sign(ca) * Math.pow(Math.abs(ca), square), ey = Math.sign(sa) * Math.pow(Math.abs(sa), square);
+      const x = centre[0] + ex * half[0] * grow + ey * lean;
+      let y = centre[1] + ey * half[1] * grow;
+      const zz = z + slant * ((x - rakeFrom[0]) * rake[0] + (rakeFrom[1] - y) * rake[1]);
+      if (roof && belly) y = Math.min(y, belly(zz, x) - 0.015);
+      row.push([sign * x, y, zz]);
+    }
+    return row;
+  };
+  const zm = (outer[0][0] + outer[outer.length - 1][0]) / 2, zd = (duct[0][0] + duct[duct.length - 1][0]) / 2;
+  return {
+    skin: surface(outer.map(k => ring(k, false)), (x, y, z) => uv(x, z), null, [sign * centre[0], centre[1], zm], false, probe),
+    inside: surface(duct.map(k => ring(k, true)), DARK_UV, null, [sign * centre[0], centre[1] - half[1] * 0.45, zd], true),
+  };
+}
+
+// A jet pipe at (x, y): the outer ring begins at `start` with radius r0 and the petals close in to r1 at `exit`.
+// The bore runs forward to `pipeEnd`, where the back wall (`disc`, the part that glows) and a flame holder sit.
+// Gives { shell: [...] (bare metal), bore, disc, dark: [...] }. Open the body's back end with fuselage({ pipes }).
+export function nozzle({ x, y, start, exit, r0, r1, pipeEnd, petals = 14, n = 28, far = false }) {
+  const C0 = [x, y, (start + exit) / 2], L = exit - start;
+  const arc = (z, rad, a0, a1, m) => { const row = []; for (let c = 0; c <= m; c++) { const a = lerp(a0, a1, c / m); row.push([x + Math.cos(a) * rad, y + Math.sin(a) * rad, z]); } return row; };
+  const ring = (z, rad) => arc(z, rad, 0, 2 * Math.PI, n);
+  const along = z => (z - start) / L;
+  const uvRing = (px, py, pz, v, u) => [u * 7, along(pz)], uvBore = (px, py, pz, v, u) => [u * 7, v];
+  if (far) {
+    const disc = new THREE.CircleGeometry(r1, n); disc.translate(x, y, start + 0.3 * L);
+    return { shell: [surface([ring(start, r0), ring(exit, r1)], uvRing, null, C0)], bore: surface([ring(exit, r1 - 0.03), ring(start + 0.3 * L, r1)], uvBore, null, C0, true), disc, dark: [] };
+  }
+  const shell = [surface([ring(start, r0), ring(start + 0.26 * L, r0 * 1.008), ring(start + 0.46 * L, r0 * 0.982)], uvRing, null, C0)];
+  const zs = [0.447, 0.645, 0.83, 1].map(f => start + f * L), rs = [0, 0.24, 0.58, 1].map(e => lerp(r0 * 0.982, r1, e)), slit = 0.022;
+  for (let i = 0; i < petals; i++) {      // each petal is its own plate, so the edges between them stay crisp
+    const a0 = 2 * Math.PI * i / petals + slit, a1 = 2 * Math.PI * (i + 1) / petals - slit, lift = (i % 2) * 0.009;
+    shell.push(surface(zs.map((z, j) => arc(z, rs[j] + lift, a0, a1, 2)), (px, py, pz, v, u) => [(i + u) * 7 / petals, along(pz)], null, C0));
+  }
+  shell.push(surface(zs.map((z, j) => ring(z, rs[j] - 0.02)), uvRing, null, C0));                 // the seal under the petals
+  shell.push(surface([ring(exit, r1 + 0.012), ring(exit, r1 - 0.03)], uvRing, [0, 0, 1]));       // the lip
+  const bz = f => lerp(exit, pipeEnd, f);
+  const bore = surface([ring(exit, r1 - 0.03), ring(bz(0.26), r1 + 0.04), ring(bz(0.51), r1 + 0.06), ring(bz(0.77), r1 + 0.05), ring(pipeEnd, r1)], uvBore, null, C0, true);
+  const disc = new THREE.CircleGeometry(r1, 24); disc.translate(x, y, pipeEnd + 0.01);
+  const cone = new THREE.ConeGeometry(r1 * 0.32, r1, 12); cone.rotateX(Math.PI / 2); cone.translate(x, y, pipeEnd + r1 * 0.52);
+  const holder = new THREE.TorusGeometry(r1 * 0.62, 0.022, 4, 20); holder.translate(x, y, pipeEnd + r1 * 0.68);
+  return { shell, bore, disc, dark: [flat(cone), flat(holder)] };
+}
+
+// The canopy. `point(z, a)` is a point on the bubble (a from 0 at the left sill, over the top, to PI at the right)
+// and `at(z).base` the height of its sill. Glass runs from z0 to glassEnd, a painted fairing from there to z1, and
+// the frame is a bow at bowZ, a hoop where the glass ends and a rail along each sill.
+export function canopy({ point, at, z0, z1, glassEnd, bowZ, rows = 22, cols = 19, uvSkin, far = false }) {
+  const bubble = (za, zb, R, uvFn) => {
+    const grid = [];
+    for (let r = 0; r <= R; r++) { const z = lerp(za, zb, r / R), row = []; for (let c = 0; c < cols; c++) row.push(point(z, Math.PI * c / (cols - 1))); grid.push(row); }
+    return surface(grid, uvFn, [0, 1, 0]);
+  };
+  const glassUV = (x, y, z, v, u) => [u, (z - z0) / (z1 - z0)];
+  if (far) return { glass: bubble(z0, z1, rows, glassUV), fairing: null, frame: null };
+  const LIFT = 0.012, C = 18;
+  const out = (z, a) => { const p = point(z, a), dx = p[0], dy = p[1] - (at(z).base - 0.15), l = Math.hypot(dx, dy) || 1; return [p[0] + dx / l * LIFT, p[1] + dy / l * LIFT, z]; };
+  const hoop = (za, zb) => surface([za, (za + zb) / 2, zb].map(z => { const row = []; for (let c = 0; c <= C; c++) row.push(out(z, Math.PI * c / C)); return row; }), DARK_UV, [0, 1, 0]);
+  const frame = [hoop(bowZ - 0.04, bowZ + 0.04), hoop(glassEnd - 0.08, glassEnd + 0.05)];
+  for (const side of [0, 1]) {
+    const rail = [], a0 = side ? Math.PI : 0, a1 = side ? Math.PI - 0.27 : 0.27;
+    for (let r = 0; r <= 20; r++) { const z = lerp(z0 + 0.22, glassEnd, r / 20); rail.push([out(z, a0), out(z, (a0 + a1) / 2), out(z, a1)]); }
+    frame.push(surface(rail, DARK_UV, [side ? 1 : -1, 0.4, 0]));
+  }
+  return { glass: bubble(z0, glassEnd, rows, glassUV), fairing: bubble(glassEnd, z1, 8, (x, y, z) => uvSkin(x, z)), frame: merge(frame) };
+}
+
+// The pilot (a helmet and shoulders), the dark visor, and a seat behind: enough to see someone is in there.
+export function crew({ head }) {
+  const [hx, hy, hz] = head;
+  const helmet = new THREE.SphereGeometry(0.14, 14, 10); helmet.scale(1, 1.04, 1.1); helmet.translate(hx, hy, hz);
+  const torso = new THREE.SphereGeometry(0.2, 10, 6); torso.scale(1.3, 0.9, 0.8); torso.translate(hx, hy - 0.33, hz + 0.05);
+  const visor = new THREE.SphereGeometry(0.118, 10, 6); visor.scale(1.02, 0.8, 1); visor.translate(hx, hy - 0.012, hz - 0.062);
+  const rest = new THREE.BoxGeometry(0.26, 0.28, 0.09); rest.translate(hx, hy - 0.01, hz + 0.27);
+  const back = new THREE.BoxGeometry(0.4, 0.42, 0.1); back.translate(hx, hy - 0.38, hz + 0.25);
+  return { pilot: merge([flat(helmet, 0.5, 0.5), flat(torso, 0.5, 0.5)]), visor: flat(visor), seat: merge([flat(rest), flat(back)]) };
+}
+
+// A thin pitot tube forward from the nose tip, and a swept blade aerial standing on (up = 1) or under (-1) a point.
+export function pitot(tip, length = 0.85) {
+  const g = new THREE.CylinderGeometry(0.006, 0.02, length, 6); g.rotateX(-Math.PI / 2); g.translate(tip[0], tip[1], tip[2] - length / 2 + 0.025);
+  return flat(g);
+}
+export function blade(x, y, z, up = 1) {
+  const g = new THREE.BoxGeometry(0.025, 0.2, 0.24), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) * (0.75 - up * p.getY(i) * 2.5) + up * p.getY(i) * 0.7);      // swept and tapered
+  g.translate(x, y + up * 0.08, z);
+  return flat(g);
+}
+
+// Pieces put together as one object, every moving part sitting on its hinge (parts.hinges[name] = { origin, axis }).
+// `pose` turns them, in radians, by family name: { flaperon: 0.3, rudder: -0.2, stab: 0.1 }.
+export function assemble(parts, pose = {}) {
+  const group = new THREE.Group(), hinges = parts.hinges ?? {};
+  const put = (name, geo) => {
+    const m = new THREE.Mesh(geo), h = hinges[name];
+    m.name = name;
+    if (h) { m.position.copy(h.origin); m.quaternion.setFromAxisAngle(h.axis, pose[name.slice(0, -1)] ?? 0); }
+    group.add(m);
+  };
+  for (const [name, geo] of Object.entries(parts)) {
+    if (Array.isArray(geo)) geo.forEach((d, i) => d?.isBufferGeometry && put(name + i, d));
+    else if (geo?.isBufferGeometry) put(name, geo);
+  }
+  group.userData = { hinges, anchors: parts.anchors };
+  return group;
+}
