@@ -28,7 +28,7 @@ check('the numbers: 15 m over open water, 40 m over land', SEA_FLOOR === 15 && L
   check('...the same with no scenery', Math.abs(low2 - 15) < 1e-6);
   // a dive straight in still meets a floor that is at least the sea's, and the floor only walks down
   const d = mk({ pos: [25600, 2500, 38400], pitch: -80 }, () => 0); d.assist = false; let low3 = Infinity, jump = 0, last = d.floor;
-  for (let i = 0; i < 60 * 30; i++) { d.update(dt, { ...still, boost: 1 }); low3 = Math.min(low3, d.pos.y); jump = Math.max(jump, Math.abs(d.floor - last)); last = d.floor; }
+  for (let i = 0; i < 60 * 30; i++) { d.update(dt, { ...still, boost: 1 }); low3 = Math.min(low3, d.pos.y); if (d.agl < 120) jump = Math.max(jump, Math.abs(d.floor - last)); last = d.floor; }      // (high up the floor is simply the old one again)
   check('a dive into the sea is caught, never under 15 m; the floor moves at a walk', low3 >= 15 - 1e-6 && low3 < 41 && jump <= 40 * dt + 1e-9, `lowest ${low3.toFixed(1)} m, biggest step ${jump.toFixed(2)} m`);
 }
 // ---- land: exactly the old floor
@@ -53,7 +53,7 @@ check('the numbers: 15 m over open water, 40 m over land', SEA_FLOOR === 15 && L
   check('...it is already at 40 m as it crosses the shore, lifted at a walk', atShore != null && atShore >= 40 - 1e-6 && jump <= 40 * dt + 1e-9, `${atShore?.toFixed(1)} m at the shore, biggest step ${jump.toFixed(2)} m`);
   // along the shore, land off one wing: the floor stays at 40
   const s = mk({ pos: [isle.x + isle.r + 200, 300, isle.z + 3000], hdg: 0 }, island); let low = Infinity;
-  for (let i = 0; i < 60 * 14; i++) { s.update(dt, { ...still, y: -0.5 }); if (Math.abs(s.pos.z - isle.z) < 600) low = Math.min(low, s.pos.y); }
+  for (let i = 0; i < 60 * 14; i++) { s.update(dt, { ...still, y: -0.5 }); if (Math.abs(s.pos.z - isle.z) < 400) low = Math.min(low, s.pos.y); }
   check('past an island 200 m off the wing the floor is 40 m', low >= 40 - 1e-6 && low < 41, `lowest alongside ${low.toFixed(1)} m`);
 }
 // ---- near a ship

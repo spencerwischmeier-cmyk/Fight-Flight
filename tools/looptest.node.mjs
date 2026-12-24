@@ -4,7 +4,8 @@
 // spool, the wind with speed; all silent behind the title and with the effects off; pitch moved only a little.
 // usage: node tools/looptest.node.mjs
 globalThis.document = { addEventListener() {} };
-const { Sound, insideLoopFor } = await import('../src/audio.js');
+const { Sound, insideLoopFor, outsideLoopFor } = await import('../src/audio.js');
+const { AIRFRAMES } = await import('../src/airframes.js');
 const { SFX } = await import('../src/sounds.js');
 
 let fails = 0;
@@ -24,7 +25,7 @@ const make = () => {
   const s = new Sound({ store: { get: (k, d) => d, set() {} } });
   s.ctx = ctx; s.bus = { engine: node() }; s.cabin = node(); s.eng = new Proxy({}, { get: () => node() });
   s._loops();
-  for (const k of ['engineLoop', 'burnerLoop', 'engineSmallLoop', 'engineOldLoop', 'engineOutLoop', 'windLoop']) s.buffers.set(SFX[k].files[0], { duration: D });
+  for (const k of ['engineLoop', 'burnerLoop', 'engineSmallLoop', 'engineOldLoop', 'engineOutLoop', 'engineSmallOutLoop', 'engineOldOutLoop', 'windLoop']) s.buffers.set(SFX[k].files[0], { duration: D });
   return s;
 };
 const flight = (more = {}) => ({ boost: 0, speed: 260, spool: 0, brake: 0, stalled: false, highG: 0, ...more });
@@ -90,6 +91,18 @@ check('...and with the jet shot down', Object.values(s.loopState()).every(l => l
 
 // ---- each aircraft its own loop from the seat
 check('a twin gets the twin, a single the small single, an early jet the early turbojet', insideLoopFor({ engines: 2 }) === 'engineLoop' && insideLoopFor({ engines: 1 }) === 'engineSmallLoop' && insideLoopFor({ engines: 1 }, { old: true }) === 'engineOldLoop' && insideLoopFor({ engines: 2, kind: 'Early jet' }) === 'engineOldLoop' && insideLoopFor({ engines: 1, age: 1954 }) === 'engineOldLoop' && insideLoopFor(null) === 'engineLoop');
+// ---- and from outside (round 7): the same three kinds, recorded from behind; the hangar's `era` decides when it is there
+check('from outside: the twin, the small single, the early jet', outsideLoopFor({ engines: 2 }) === 'engineOutLoop' && outsideLoopFor({ engines: 1 }) === 'engineSmallOutLoop' && outsideLoopFor({ engines: 1 }, { old: true }) === 'engineOldOutLoop' && outsideLoopFor({ engines: 1, kind: 'Early swept-wing jet' }) === 'engineOldOutLoop' && outsideLoopFor(null) === 'engineOutLoop');
+check('the era, when the hangar gives one, decides: early is the early jet, classic and modern are not, whatever else is said', outsideLoopFor({ engines: 1, era: 'early' }) === 'engineOldOutLoop' && insideLoopFor({ engines: 2, era: 'early' }) === 'engineOldLoop' && outsideLoopFor({ engines: 2, era: 'classic', kind: 'Early jet' }, { old: true }) === 'engineOutLoop' && insideLoopFor({ engines: 2, era: 'classic' }) === 'engineLoop' && outsideLoopFor({ engines: 1, era: 'modern' }, { old: true }) === 'engineSmallOutLoop');
+{
+  const got = Object.fromEntries(AIRFRAMES.map(a => [a.id, outsideLoopFor(a)]));
+  check('the nine: the Pennant the early jet, the three small singles theirs, the twins the twin', got.cj3 === 'engineOldOutLoop' && got.dl9 === 'engineSmallOutLoop' && got.tb12 === 'engineSmallOutLoop' && ['sf26', 'st44', 'aj8', 'vg31', 'fs17', 'bw52'].every(id => got[id] === 'engineOutLoop') && AIRFRAMES.every(a => SFX[got[a.id]]?.loop === true), JSON.stringify(got));
+}
+started.length = 0; s = make(); tag(s);
+fly(s, 1, { flight: flight(), view: 'chase' });
+s.setEngine({ engines: 1, fly: { mass: 0.8 } });
+fly(s, 1, { flight: flight(), view: 'chase' });
+check('changing aircraft changes the outside loop too, cross-faded', of('engineOutLoop').length === 1 && of('engineSmallOutLoop').length === 1 && of('engineOutLoop')[0].stopAt > 0 && s.loopState().outside.name === 'engineSmallOutLoop' && of('engineSmallLoop').length === 0);
 started.length = 0; s = make(); tag(s);
 fly(s, 1, { flight: flight(), view: 'cockpit' });
 s.setEngine({ engines: 1, fly: { mass: 0.8 } });
