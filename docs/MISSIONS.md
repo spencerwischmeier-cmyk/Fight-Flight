@@ -132,6 +132,27 @@ built one it leans furthest toward.
 Whose course is whose (the nine aircraft): speed run Ashwing and Longreach; slalom Switchback and Pennant; knife
 edge Wishbone and Quickthorn; the range Bulwark, Ironbark and Broadleaf (round 7: every aircraft's own course is built).
 
+**Round 8 (mends only, seen in a browser with `tools/missionseetest.chrome.mjs`).**
+- *Names on the range.* Eighteen names lay on top of each other from the start. `nameNear()` in `src/missions.js`
+  marks every target of a course `plain` except the nearest three and any within 2,500 m (`NAMED_REACH`); the
+  arsenal's display (`src/arsenal.js`, one condition) draws a plain target's box with no name, unless it is the one
+  chosen. The mark is taken off when a target is destroyed and when the flight ends (`unname()`). The distance
+  figures under the boxes are the display's own and still pile up far off.
+- *Medals are for Normal.* `COURSES.range.measured = 'normal'`: `CourseRun(course, level)` is `ranked` only at that
+  level (`eased(level)` when it is changed in the pause menu: once off it, off it). An unranked flight has a time,
+  `medal: null` and `unranked: 'easy' | 'hard'`; the time is shown and **not kept** (kept, it would read as a
+  medal everywhere times are turned into medals). The card says "The medal times are for Normal", the opening words
+  "timed only on Hard", the end card "No medal on Hard". Nobody has measured the range on Easy or Hard: do that, then
+  give the course medal times for each level and drop the rule. `'proving:end'` gains `level` and `unranked`.
+- *The opening words and a notice.* While the words are up the page carries `m-words`, which hides `#toast`
+  (zone: missions); a notice asked for meanwhile (by anyone: an observer on `#toast` sees it) is shown from its
+  beginning as the words come down (`wordsUp`, `wordsDown`). Sideways the words sit 8 px higher, clear of the
+  hangar's "You fly" line; upright they go under the readout (`--gt` + 215 px), where they lay over it before.
+- *Salt Road's pair.* Sent home with `combat.sendHome(f, { quiet: true })` when the phase has words of its own
+  (`friends.gone`): otherwise the fight added a notice for each and the pilots called "I am hit". Those words come
+  two seconds after the kill (`MissionRun._later`), because the fight's own "sunk" notice follows the kill at once
+  and wrote over them.
+
 **The range (round 7): the three heavy aircraft's course.** `COURSES.range` has `ships` (anchored where the data
 puts them, x and z metres from the middle of the island named by `at`: the fight's own ships with no way on) as
 well as `sites`; `aims(course)` counts both, and a target is counted when it is destroyed, whoever or whatever did
