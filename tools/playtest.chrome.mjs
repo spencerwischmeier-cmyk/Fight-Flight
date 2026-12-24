@@ -172,7 +172,8 @@ for (const [w, h] of [[844, 390], [390, 844]]) {
   await tap('#special'); const f2 = await st();
   await tap('#swap'); const f3 = await st();
   await tap('#special'); const f4 = await st();
-  const several = await page.evaluate(() => (window.__game.arsenal?.weapons?.length ?? 0) > 1);
+  // (the hangar sells the special weapons, and Swap only goes to one that has been bought: a new pilot has one)
+  const several = await page.evaluate(() => { const G = window.__game; return (G.arsenal?.weapons ?? []).filter(w => G.progress?.owns?.('weapon', w.id ?? w) !== false).length > 1; });
   check(`${at} free flight: the button above Brake swaps missile and special weapon, Swap changes the one carried`, f1.started && f1.mode === 'free' && f2.weapon === 'special' && f4.weapon !== 'special' && (!several || f3.special !== f2.special), JSON.stringify({ f2: f2.weapon, carried: [f2.special, f3.special], f4: f4.weapon }));
   await fits(`${at} free flight`, '.pads, .tools', 9);
   await tap('#btn-menu'); await frames(2);

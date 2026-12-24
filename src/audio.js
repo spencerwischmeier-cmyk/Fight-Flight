@@ -504,7 +504,7 @@ export class Sound {
   }
 
   // ---------------------------------------------------------------- what happened in the fight
-  event(name, a, b) {
+  event(name, a, b, c) {
     if (!this.ctx) return;
     switch (name) {
       case 'launch':                    // a: the missile
@@ -524,7 +524,15 @@ export class Sound {
         if (a === 0) this.say('bFlares', { pri: 3, every: 8, wait: 0.7, ttl: 3 });
         break;
       case 'enemyFlare': this.play('flare', { pos: a, gain: 0.7, ref: 350 }); break;
-      case 'hit':                       // a: the player's damage after the hit
+      case 'hit':                       // a: the player's damage after the hit, b: what hit, c: true for a graze
+        if (c === true && a < 100) {
+          // a round or a flak burst that only took a little off, and there may be ten a second: a rattle on the
+          // airframe, not a missile's bang each time, and Sundial does not call every one
+          if ((this.cool.graze ?? 0) <= this.clock) { this.cool.graze = this.clock + 0.12; this.play('hits', { gain: 0.8 }); }
+          this.say('hit', { pri: 4, every: 9, wait: 0.3, ttl: 2 });
+          if (a >= 66) this.say('bDamage', { pri: 5, every: 10, wait: 0.9, ttl: 3 });
+          break;
+        }
         this.play('hit', { gain: 1 });
         if (a >= 100) {
           this._flameout();
@@ -535,7 +543,9 @@ export class Sound {
           if (a >= 66) { this.say('bDamage', { pri: 5, every: 10, wait: 0.9, ttl: 3 }); this.say('critical', { pri: 6, every: 20, wait: 2.6, ttl: 5 }); }
         }
         break;
-      case 'kill':                      // a: jets left, b: 'gun' or 'missile'
+      case 'kill':                      // a: jets left (for a ship: ships afloat), b: 'gun', 'missile' or 'ship'
+        // (nobody bails out of a ship on the radio, and its count is not the jets': no "last one" from it)
+        if (b === 'ship') { this.say('kill', { pri: 5, every: 1.5, wait: 0.9, ttl: 3.5 }); break; }
         this.say('eDown', { pri: 3, every: 5, chance: 0.45, ttl: 1.2 });
         if (!(b === 'gun' && this.say('gunkill', { pri: 5, every: 9, wait: 0.9, ttl: 3.5 }))) this.say('kill', { pri: 5, every: 1.5, wait: 0.9, ttl: 3.5 });
         if (a === 1) this.say('last', { pri: 3, every: 30, wait: 3.2, ttl: 6 });

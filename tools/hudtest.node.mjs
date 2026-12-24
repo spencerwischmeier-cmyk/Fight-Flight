@@ -45,6 +45,15 @@ const rects = log.filter(c => c[0] === 'rect').map(c => [+c[3].toFixed(1), +c[4]
 check('radar: a ship is a long bar, a ground site a cross, a heavy a square', rects.some(r => r[0] > r[1] * 2.5) && rects.filter(r => Math.abs(r[0] - r[1]) < 0.01).length === 1 && rects.length === 4, JSON.stringify(rects));
 check('a ship in view is boxed like any other target, with its distance', fight.enemies[0].on === true && words().includes((Math.hypot(6000, 2000) / 1852).toFixed(1)), words().join(' '));
 
+// ---- a wave that arrives 20 km out (the radar reaches 9 km): on the radar's rim, the way to turn; and on a
+// mission, an arrow on the screen for it as well
+fight.enemies = [jet(-20000, 2000, 0), jet(0, 2000, 20000)];
+hud.goal = true; draw();
+const rr = Math.min(42, H * 0.11), rx = W / 2, ry = H - rr - 16;
+const rim = log.filter(c => c[0] === 'arc' && Math.abs(Math.hypot(c[1] - rx, c[2] - ry) - rr * 0.94) < 0.5).map(c => [Math.round(c[1] - rx), Math.round(c[2] - ry)]);
+check('radar: jets beyond its range sit on the rim, on the side they are on', rim.length === 2 && rim.some(p => p[0] < -35 && p[1] === 0) && rim.some(p => p[0] === 0 && p[1] > 35), JSON.stringify(rim));
+check('...and on a mission each has its arrow on the screen', hud.arrows === 2, `${hud.arrows} small arrows`);
+
 // ---- markers from a mission
 fight.enemies = [];
 hud.goal = true; hud.marks = [{ x: 0, y: 0, z: -10000 }];
