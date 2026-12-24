@@ -147,5 +147,5 @@ line; two control surfaces on one wing are two `wingPanel`s that meet between th
 Looking at them: `src/aircraft/foes-show.js` exports `row` (side by side) and `stack` (one above another, for
 close-ups of noses or tails) so one viewer run shows all three:
 `... modelshot.mjs <worktree> src/aircraft/foes-show.js:stack shots/x.png '{"args":[{}],"views":[[55,12]],"zoom":1.7,"target":[0,0,-4.5],"w":1100,"h":1500}'`.
-Triangles: fs17 15,072, aj8 14,144, cj3 13,800 (limit 16,000); far shapes about 800 each, no pilot.
+Triangles: fs17 15,312, aj8 14,144, cj3 13,960 (limit 16,000); far shapes about 800 each, no pilot.
 Not done: nozzle petals that open with `thrust`, leading-edge slats on `flap`, landing gear, stores on the rails.

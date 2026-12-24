@@ -67,6 +67,8 @@ export function build({ far = false } = {}) {
     F.mover(out, 'stab' + side, F.allMoving({ at: stabAt(s), spans: far ? [1.3, 3.7, 3.82] : [1.3, 2.0, 2.9, 3.7, 3.82], pivot, far }), pivot, [1, 0, 0], { pitch: -15 * DEG, roll: -s * 6 * DEG, max: 22 * DEG });
     const u = underAt(s);
     skin.push(...K.flyingSurface({ at: u, spans: far ? [-0.3, 1.0] : [-0.3, 0, 0.5, 0.95, 1.0], normal: u.normal, K: far ? 2 : 8, uvUp: F.down, uvDown: F.down }).fixed);
+    // a short boom along the body's edge that carries the tailplane's pivot back past the engines
+    if (!far) skin.push(K.pod({ x: s * 1.5, y: STAB_Y + 0.02, rx: 0.3, ry: 0.16, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[6.0, 0.04], [6.5, 0.85], [7.4, 1], [8.8, 1], [9.4, 0.5], [9.58, 0.04]] }));
     const nz = K.nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 8.0, exit: EXIT_Z, r0: 0.62, r1: 0.47, pipeEnd: 7.1, n: far ? 8 : 28, far });
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
     if (far) continue;

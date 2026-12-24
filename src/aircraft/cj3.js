@@ -71,6 +71,8 @@ export function build({ far = false } = {}) {
     // the tailplane tilts whole: trailing edge up to pitch up (a negative turn about +X), and a little with roll
     const pivot = [s * STAB_PIVOT[0], STAB_PIVOT[1], STAB_PIVOT[2]];
     F.mover(out, 'stab' + side, F.allMoving({ at: stabAt(s), spans: far ? [0.3, 2.5, 2.62] : [0.3, 0.9, 1.7, 2.5, 2.62], pivot, far }), pivot, [1, 0, 0], { pitch: -16 * DEG, roll: -s * 5 * DEG, max: 22 * DEG });
+    // a small fairing over the tailplane's pivot
+    if (!far) skin.push(K.pod({ x: s * 0.55, y: STAB_Y, rx: 0.22, ry: 0.11, n: 10, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[4.95, 0.04], [5.4, 0.9], [6.0, 1], [6.9, 0.9], [7.25, 0.04]] }));
     const u = underAt(s);
     skin.push(...K.flyingSurface({ at: u, spans: far ? [-0.25, 0.8] : [-0.25, 0, 0.4, 0.75, 0.8], normal: u.normal, K: far ? 2 : 8, uvUp: F.down, uvDown: F.down }).fixed);
     if (far) continue;
