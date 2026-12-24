@@ -31,7 +31,7 @@ Attributes: `position`, `normal`, `color` (the paint), `uv`. Nose along -Z, righ
 | Kind | Today (`size` x the 20 m jet) | New: long x span x high | Triangles close / far (limit) |
 | --- | --- | --- | --- |
 | fighter | 1 | 18.7 x 11.2 x 5.2 m | 2,056 / 208 (4,000 / 300) |
-| ace | 1.05 | 21.0 x 12.7 x 6.7 m (19.6 long without the probe) | 2,456 / 276 (4,000 / 300) |
+| ace | 1.05 | 21.0 x 12.8 x 6.7 m (19.6 long without the probe) | 2,456 / 276 (4,000 / 300) |
 | heavy | 2.1 | 43.5 x 46.0 x 8.1 m | 3,376 / 374 (6,000 / 400) |
 | drone | 0.55 | 9.7 x 12.4 x 2.1 m | 756 / 118 (1,500 / 150) |
 
