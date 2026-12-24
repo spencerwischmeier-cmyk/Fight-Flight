@@ -7,6 +7,7 @@ import http from 'http';
 import fs from 'fs';
 import path from 'path';
 fs.mkdirSync('shots', { recursive: true });      // screenshots land here
+const t00 = Date.now();                         // (how long the whole run takes is printed at the end: keep it under two minutes)
 const root = path.resolve(import.meta.dirname, '..'), threeDir = path.resolve(import.meta.dirname, '../node_modules/three/build');
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => {
@@ -58,6 +59,7 @@ await page.waitForFunction('document.body.classList.contains("ready")', { timeou
 await page.evaluate(() => localStorage.setItem('sft-missions', JSON.stringify({ 'last-light': { cleared: true, rank: 'S', score: 9100, time: 110, fast: 96 }, 'harrow-watch': { cleared: true, rank: 'B', score: 9300, time: 140 }, 'wasp-season': { cleared: true, rank: 'A', score: 10100, time: 171, fast: 171 } })));
 await page.reload({ waitUntil: 'load' });
 await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 240000 });
+console.log(`     the page was ready after ${Math.round((Date.now() - t00) / 1000)} s`);
 await page.evaluate(async () => { const { on } = await import('/src/game.js'); window.__news = []; for (const n of ['mission:objective', 'mission:end']) on(n, d => window.__news.push([n, n === 'mission:objective' ? { text: d.text, done: d.done, total: d.total, at: (d.at ?? []).map(p => p.name) } : d])); });
 await sleep(400);
 
@@ -140,6 +142,7 @@ await shot('8-debrief5');
 await tapEl('#db-menu'); await sleep(400);
 check('back on the title, under the home sky', await vis('start') && await page.evaluate(() => window.__game.scenery?.sky) !== 'night');
 
+console.log(`     took ${Math.round((Date.now() - t00) / 1000)} s of Chrome`);
 console.log('errors:', errors, failed ? `${failed} FAILED` : 'all passed');
 await browser.close(); server.close();
 process.exit(failed || errors ? 1 : 0);

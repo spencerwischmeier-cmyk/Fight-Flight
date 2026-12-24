@@ -9,6 +9,7 @@ import http from 'http';
 import fs from 'fs';
 import path from 'path';
 fs.mkdirSync('shots', { recursive: true });      // screenshots land here
+const t00 = Date.now();                         // (how long the whole run takes is printed at the end: keep it under two minutes)
 const root = path.resolve(import.meta.dirname, '..'), threeDir = path.resolve(import.meta.dirname, '../node_modules/three/build');
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => {
@@ -70,6 +71,7 @@ const sweep = async (ms = 120000) => {
 await page.evaluateOnNewDocument(() => { if (!sessionStorage.getItem('fresh')) { sessionStorage.setItem('fresh', '1'); localStorage.removeItem('sft-missions'); } });
 await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=smooth&mspeed=6`, { waitUntil: 'load' });
 await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 240000 });
+console.log(`     the page was ready after ${Math.round((Date.now() - t00) / 1000)} s`);
 await page.evaluate(async () => {
   const { on } = await import('/src/game.js');
   window.__news = [];
@@ -199,6 +201,7 @@ await shot('18-real-fight');
 await page.evaluate(() => window.__game.end());
 }
 
+console.log(`     took ${Math.round((Date.now() - t00) / 1000)} s of Chrome`);
 console.log('final', JSON.stringify({ news: (await look()).news.length, saved: (await look()).saved }), 'errors:', errors, failed ? `${failed} FAILED` : 'all passed');
 await browser.close(); server.close();
 process.exit(failed || errors ? 1 : 0);

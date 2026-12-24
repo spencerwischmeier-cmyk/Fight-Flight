@@ -1,13 +1,15 @@
 // Missions 6 and 7 and the end of the campaign in headless Chrome, kept short (about a minute): the list of seven,
 // the strike's briefing with the aircraft being flown and the way to the hangar and back, the strike flown (targets
 // on the real island, the radar first, a fuel tank taking its neighbours), the last mission run fast, the closing
-// screen, and the list showing the campaign as done. Screenshots in shots/r-*.jpg.
+// screen, and the list showing the campaign as done. Screenshots in shots/r-*.jpg. (Measured at 122 s on the
+// shared build machine before five of its thirteen pictures were dropped; it prints how long it took.)
 // usage: flock -w 300 /tmp/chrome.lock node tools/mission67test.chrome.mjs [prefix for screenshots, default shots/r]
 import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
 fs.mkdirSync('shots', { recursive: true });      // screenshots land here
+const t00 = Date.now();                         // (how long the whole run takes is printed at the end: keep it under two minutes)
 const root = path.resolve(import.meta.dirname, '..'), threeDir = path.resolve(import.meta.dirname, '../node_modules/three/build');
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => {
@@ -58,6 +60,7 @@ const sweep = async (ms = 60000) => {
 await page.evaluateOnNewDocument(() => { if (!localStorage.getItem('sft-missions')) localStorage.setItem('sft-missions', JSON.stringify({ 'last-light': { cleared: true, rank: 'S', score: 9100, time: 110, fast: 96 }, 'harrow-watch': { cleared: true, rank: 'B', score: 9300, time: 140 }, 'wasp-season': { cleared: true, rank: 'A', score: 10100, time: 171, fast: 171 }, 'salt-road': { cleared: true, rank: 'C', score: 6900, time: 162, fast: 150 }, 'midnight-hold': { cleared: true, rank: 'A', score: 9700, time: 185, fast: 185 } })); });
 await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=smooth&mspeed=6`, { waitUntil: 'load' });
 await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 240000 });
+console.log(`     the page was ready after ${Math.round((Date.now() - t00) / 1000)} s`);
 await page.evaluate(async () => { const { on } = await import('/src/game.js'); window.__news = []; for (const n of ['mission:end', 'campaign:done']) on(n, d => window.__news.push([n, d])); });
 await sleep(300);
 const sheet = () => page.evaluate(() => { const s = [...document.querySelectorAll('#mission .sheet')].find(x => !x.hidden); const r = s?.getBoundingClientRect(); return r ? `${s.id} ${Math.round(r.top)} to ${Math.round(r.bottom)} of ${innerHeight}` : 'none'; });
@@ -81,14 +84,12 @@ check('the briefing lists the radar first', /radar/i.test(await text('br-plan'))
 check('the briefing fits', await fits(), await sheet());
 await shot('2-brief6');
 check('Change aircraft is there, big enough for a thumb', await vis('br-change') && await page.evaluate(() => { const r = document.getElementById('br-change').getBoundingClientRect(); return r.height >= 44 && r.width >= 44; }));
-await tapEl('#br-change'); await sleep(500);
+await tapEl('#br-change'); await sleep(250);
 check('it opens the hangar on its Jets tab', await vis('hangar') && !(await vis('mission')) && await page.evaluate(() => !!document.activeElement?.dataset?.jet || !!document.querySelector('#hangar [data-jet]')?.getClientRects().length), await page.evaluate(() => document.activeElement?.outerHTML?.slice(0, 120)));
-await shot('3-hangar-jets');
-await page.evaluate(() => window.__game.hangar.close()); await sleep(400);
+await page.evaluate(() => window.__game.hangar.close()); await sleep(250);
 check('closing the hangar comes back to the same briefing', await vis('mission-brief') && !(await vis('hangar')) && !(await vis('start')) && await text('br-name') === 'Cold Morning' && await page.evaluate(() => document.activeElement?.id) === 'br-launch', `${await text('br-name')} ${await page.evaluate(() => document.activeElement?.id)}`);
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await sleep(400);
 check('the briefing fits a phone held upright', await fits(), await sheet());
-await shot('4-brief6-portrait');
 await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await sleep(400);
 
 // ---- the strike flown
@@ -107,13 +108,13 @@ check('every target stands on the island, on dry ground', st.sites.length === 8 
 check('the readout asks for the radar first', await text('ob-goal') === 'Knock out the radar' && await text('ob-count') === '0/1' && !(await vis('ob-leak-box')), `${await text('ob-goal')} ${await text('ob-count')}`);
 // the jet is put where the island can be seen, for the picture
 await page.evaluate(() => { const g = window.__game, m = g.missions, fl = g.flight; fl.pos.set(m.goal.x - 0.727 * 3200, 900, m.goal.z + 0.686 * 3200); fl.heading = Math.atan2(-0.727, 0.686); fl.levelOut(); if (g.rig) g.rig.started = false; g.combat.player.invuln = 600; });
-await sleep(1200);
+await sleep(900);
 await shot('5-strike');
 await page.evaluate(() => { const c = window.__game.combat; c._kill(window.__game.missions.targets.find(e => e.kind === 'radar'), 'missile'); });
 check('the radar down: now every target, counted from one', await wait('document.getElementById("ob-goal").textContent === "Destroy the targets" && document.getElementById("ob-count").textContent === "1/8"', 15000), `${await text('ob-goal')} ${await text('ob-count')}`);
 await page.evaluate(() => { const c = window.__game.combat; c._kill(window.__game.missions.targets.find(e => e.kind === 'fuel'), 'missile'); });
 check('one fuel tank takes the other and the gun beside them: 4/8', await wait('document.getElementById("ob-count").textContent === "4/8"', 15000), await text('ob-count'));
-await sleep(700);
+await sleep(500);
 await shot('6-fuel');
 check('the rest destroyed wins it', await sweep() && /Mission accomplished/.test(await text('mission-banner')), await text('mission-banner'));
 check('then the debrief', await wait('!document.getElementById("mission-debrief").hidden', 60000));
@@ -121,12 +122,10 @@ await sleep(300);
 const table = await text('db-table');
 check('the debrief counts targets destroyed', /Targets destroyed8/.test(table) && !/Ships|Bombers/.test(table), table);
 check('the last mission is now open, and the debrief fits', await text('db-next') === 'Next mission' && /Long Shadows is now open/.test(await text('db-note')) && await fits(), `${await text('db-note')} ${await sheet()}`);
-await shot('7-debrief6');
 
 // ---- the last mission, run fast
 await tapEl('#db-next');
 check('its briefing: dusk over Sable Reach, and advice to bring something that turns', await text('br-name') === 'Long Shadows' && /Sable Reach/.test(await text('br-sub')) && /turning/.test(await text('br-suits')) && await fits(), `${await text('br-sub')} ${await sheet()}`);
-await shot('8-brief7');
 await tapEl('#br-launch');
 check('the first ace arrives alone', await wait('window.__game.combat.alive === 1', 30000) && await page.evaluate(() => window.__game.combat.enemies.find(e => e.alive)?.kind) === 'ace');
 check('the readout counts the three aces', await text('ob-goal') === 'Beat the three aces' && await text('ob-count') === '0/3', `${await text('ob-goal')} ${await text('ob-count')}`);
@@ -137,7 +136,6 @@ await sleep(300);
 const end7 = await page.evaluate(() => window.__news.filter(n => n[0] === 'mission:end').at(-1)?.[1]), done = await page.evaluate(() => window.__news.filter(n => n[0] === 'campaign:done').map(n => n[1]));
 check('six kills, and the rest of the game is told the campaign is done, once', end7?.id === 'long-shadows' && end7.won && end7.kills === 6 && done.length === 1 && done[0].missions === 7, JSON.stringify([end7, done]));
 check('the debrief leads on to the campaign report', await vis('db-next') && await text('db-next') === 'Campaign report' && await page.evaluate(() => document.activeElement?.id) === 'db-next' && /campaign is complete/.test(await text('db-note')) && await fits(), `${await text('db-next')} ${await text('db-note')} ${await sheet()}`);
-await shot('9-debrief7');
 
 // ---- the closing screen
 await tapEl('#db-next');
@@ -159,12 +157,12 @@ await tapEl('#end-list');
 check('the list says the campaign is complete and offers the report again', await vis('mission-list') && await vis('list-sub') && /Complete/.test(await text('list-sub')) && await vis('list-end') && await page.evaluate(() => [...document.querySelectorAll('.m-row')].every(b => !b.disabled)), await text('list-sub'));
 check('the finished list fits a small phone', await fits(), await sheet());
 await shot('13-list-done');
-await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await sleep(300);
 await tapEl('#list-end');
 check('the report opens from the list too', await vis('mission-end'));
 await tapEl('#end-menu'); await sleep(400);
 check('and Main menu goes back to the title', await vis('start') && !(await vis('mission')));
 
+console.log(`     took ${Math.round((Date.now() - t00) / 1000)} s of Chrome`);
 console.log('errors:', errors, failed ? `${failed} FAILED` : 'all passed');
 await browser.close(); server.close();
 process.exit(failed || errors ? 1 : 0);

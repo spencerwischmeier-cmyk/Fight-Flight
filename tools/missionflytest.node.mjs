@@ -8,6 +8,7 @@ import { Flight } from '../src/flight.js';
 import { Combat, PLAYER_TARGET } from '../src/combat.js';
 import { MISSIONS } from '../src/mission-data.js';
 import { score, rank, clock, wrap, limits } from '../src/mission-logic.js';
+import { buildIslands, heightAt, landBetween } from '../src/island-shape.js';
 import { readFileSync } from 'node:fs';
 
 // a stand-in page: every element takes whatever is done to it and shows nothing
@@ -42,6 +43,16 @@ Object.assign(game, {
   end() { if (!game.started) return; game.started = false; combat.reset(); emit('end'); },
 });
 install();
+// The real islands, for the flights that want the ground under them (the others fly over a flat sea, as before):
+// the scenery's answers, handed to the mission, the fight and the jet the way the real game hands them on.
+const isles = buildIslands(), G = (x, z) => heightAt(isles, x, z);
+let land = false;
+function ground(on) {
+  land = on;
+  game.scenery.heightAt = on ? G : undefined;
+  combat.ground = on ? G : undefined; combat.landBetween = on ? (a, b) => landBetween(isles, a, b) : undefined;
+  flight.ground = on ? G : undefined;
+}
 const { on } = await import('../src/game.js');
 on('mission:end', r => ended.push(r));
 on('mission:objective', o => told.push({ text: o.text, done: o.done, total: o.total, at: (o.at ?? []).map(p => ({ ...p })) }));       // (a copy: the places move)
@@ -105,7 +116,9 @@ function flyMission(m, dice, special = null, idle = false) {
       }
       if ((c.weapon ?? 'standard') === 'standard' && c.locked) c.fireMissile();
     }
-    if (f.pos.y < 500 && f.forward.y < 0.1) { inp.y = f.up.y > 0 ? 1 : -1; inp.x = 0; }
+    // (over land the height that matters is the height above the ground, here and a few seconds ahead)
+    const under = land ? Math.max(G(f.pos.x, f.pos.z), G(f.pos.x + f.forward.x * 700, f.pos.z + f.forward.z * 700), G(f.pos.x + f.forward.x * 1400, f.pos.z + f.forward.z * 1400)) : 0;
+    if (f.pos.y - under < 500 && f.forward.y < 0.1) { inp.y = f.up.y > 0 ? 1 : -1; inp.x = 0; }
     if (c.inbound > 0 && c.player.flares > 0) {
       for (const mm of c.missiles) if (mm.alive && mm.target === PLAYER_TARGET && mm.pos.distanceTo(f.pos) < 1100) { c.flare(); break; }
     }
@@ -173,6 +186,15 @@ for (const m of MISSIONS) {
   if (m) check(`${m.name}: Sundial's lines for it are said`, ['mSites', 'mTargets'].every(k => said.includes(k)), said.join(' '));
   // left alone nothing is destroyed and nothing ends: a strike waits for the pilot
   const idle = m && flyMission(m, 1, null, true);
+  // and on the real Stonewake: the targets up on its terraces and summit, the hill in the way of the far ones,
+  // the jet held off the ground and the fight judging every brush with it
+  if (m) {
+    ground(true);
+    const real = [1, 2, 3].map(k => flyMission(m, k));
+    ground(false);
+    for (const x of real) console.log(`     ${m.name} over the real island (${level}): ${x.won ? 'won, rank ' + x.rank : 'lost: ' + x.why}, ${clock(x.time)}, ${x.kills} kills, ${x.wrecked} of ${x.built} targets, damage ${x.damage}, shot down ${x.losses}, ${x.score} points`);
+    check(`${m.name}: the stand-in wins it over the real island too (${real.filter(x => x.won).length} of 3 flights)`, real.filter(x => x.won).length >= 2 && real.every(x => x.built === 8), JSON.stringify(real.map(x => x.why)));
+  }
   if (m) check(`${m.name}: left alone, the targets stand and the mission goes on`, idle.won === false && idle.why === 'quit' && idle.wrecked === 0 && idle.built === 8, JSON.stringify(idle));
 }
 {

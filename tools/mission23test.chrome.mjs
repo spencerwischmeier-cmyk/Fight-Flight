@@ -9,6 +9,7 @@ import http from 'http';
 import fs from 'fs';
 import path from 'path';
 fs.mkdirSync('shots', { recursive: true });      // screenshots land here
+const t00 = Date.now();                         // (how long the whole run takes is printed at the end: keep it under two minutes)
 const root = path.resolve(import.meta.dirname, '..'), threeDir = path.resolve(import.meta.dirname, '../node_modules/three/build');
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => {
@@ -71,6 +72,7 @@ await page.evaluateOnNewDocument(() => { if (!sessionStorage.getItem('fresh')) {
 await page.setViewport({ width: 667, height: 375, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=smooth&mspeed=6`, { waitUntil: 'load' });
 await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 240000 });
+console.log(`     the page was ready after ${Math.round((Date.now() - t00) / 1000)} s`);
 await page.evaluate(async () => {
   const { on } = await import('/src/game.js');
   window.__news = [];
@@ -129,6 +131,7 @@ check('Mission 3: twenty-four shot down wins it', await sweep() && /Mission acco
 check('then the debrief', await wait('!document.getElementById("mission-debrief").hidden', 60000));
 await sleep(300); await shot('21-debrief3-small');
 
+console.log(`     took ${Math.round((Date.now() - t00) / 1000)} s of Chrome`);
 console.log('final', JSON.stringify({ news: (await look()).news.length, saved: (await look()).saved }), 'errors:', errors, failed ? `${failed} FAILED` : 'all passed');
 await browser.close(); server.close();
 process.exit(failed || errors ? 1 : 0);
