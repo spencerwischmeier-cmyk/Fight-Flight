@@ -125,6 +125,9 @@ export function install() {
     if (!flownEl) return;
     const a = progress.flying, up = !game.ui?.start || game.ui.start.hidden || $('sortie')?.hidden === false;      // (not under the sortie card)
     say($('fl-name'), a.name); say($('fl-kind'), a.kind);
+    // (a pilot who has finished the campaign wears its star on the nameplate)
+    const head = flownEl.querySelector?.('i');
+    if (head) say(head, progress.medals.campaign ? 'Your aircraft \u2605' : 'Your aircraft');
     if (flownEl.hidden !== up) flownEl.hidden = up;
   }
   function showPlate() {

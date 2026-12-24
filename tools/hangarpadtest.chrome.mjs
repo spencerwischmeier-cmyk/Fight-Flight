@@ -113,23 +113,22 @@ async function newPage(w, h) {
       check('pad: the last row of nine can be reached, and scrolls into view', w && a.shown === 'bw52' && a.flown === 'dl9' && await inView('[data-jet="bw52"]'), JSON.stringify(a));
       if (w) await pad(() => window.__press(0)); a = await at();
       check('pad: Cross on one not owned goes to "Try it" and spends nothing', a.focus === 'hg-jet-try' && a.flown === 'dl9' && !(await pad(() => window.__game.started)), JSON.stringify(a));
-      w = await pad(() => window.__walk('[data-jet="sf26"]')); if (w) await pad(() => window.__press(0)); a = await at();
-      check('pad: back up the list to the first jet, and Cross flies it again', w && a.flown === 'sf26' && a.shown === 'sf26' && a.top === 1, JSON.stringify(a));
-      await page.screenshot({ path: 'shots/flow-3c-jets-pad.jpg', type: 'jpeg', quality: 86 });
-      // round 5, the showroom with a controller: Cross on "Look closer" puts the panel away; Circle brings it back
-      // and does not leave the hangar; an aircraft of the pilot's own offers a proving flight
+      // round 5, the showroom with a controller: from "Try it", down to Back and along to "Look closer" (no aircraft
+      // is built on the way: each one shown costs a moment and memory). Cross puts the panel away; Circle brings it
+      // back, with the ring in it, and does not leave the hangar.
       const room = () => pad(() => { const g = window.__game, b = document.getElementById('hg-jet-prove'); return { closer: g.hangar.closer, open: g.hangar.isOpen, focus: document.activeElement?.id, sheet: document.querySelector('#hangar .sheet').getClientRects().length, prove: !b.hidden && b.getClientRects().length > 0, studio: typeof g.jet.setStudio }; });
-      let c = await room();
-      check('pad: the aircraft flown offers a proving flight', c.prove && c.open, JSON.stringify(c));
-      w = await pad(() => window.__walk('#hg-look'));
-      if (w) await pad(() => window.__press(0));
-      await sleep(600); c = await room();
-      check('pad: the D-pad reaches "Look closer", and Cross puts the panel away', w && c.closer && c.open && c.focus === 'hg-look' && c.sheet === 0, JSON.stringify(c));
+      const lw = await pad(() => window.__walk('#hg-look'));
+      if (lw) await pad(() => window.__press(0));
+      await sleep(600); let c = await room();
+      check('pad: the D-pad reaches "Look closer", and Cross puts the panel away', lw && c.closer && c.open && c.focus === 'hg-look' && c.sheet === 0, JSON.stringify(c));
       await page.screenshot({ path: 'shots/flow-3d-closer-pad.jpg', type: 'jpeg', quality: 86 });
       await pad(() => window.__press(1)); await sleep(600); c = await room();
-      check('pad: Circle brings the panel back and stays in the hangar', !c.closer && c.open && c.sheet > 0, JSON.stringify(c));
-      w = await pad(() => window.__walk('[data-jet="sf26"]'));
-      check('pad: ...and the ring goes back into the panel', w, String(w));
+      check('pad: Circle brings the panel back, the ring in it, and stays in the hangar', !c.closer && c.open && c.sheet > 0 && c.focus === 'hg-back', JSON.stringify(c));
+      w = await pad(() => window.__walk('[data-jet="sf26"]')); if (w) await pad(() => window.__press(0)); a = await at();
+      check('pad: back up the list to the first jet, and Cross flies it again', w && a.flown === 'sf26' && a.shown === 'sf26' && a.top === 1, JSON.stringify(a));
+      c = await room();
+      check('pad: the aircraft flown offers a proving flight', c.prove && c.open, JSON.stringify(c));
+      await page.screenshot({ path: 'shots/flow-3c-jets-pad.jpg', type: 'jpeg', quality: 86 });
     }
     await pad(() => window.__press(1)); await sleep(300); s = await state();
     check('pad: Circle leaves the hangar', !s.open && s.start && s.carried === 'sunlance' && s.weapon === 'sunlance', JSON.stringify({ open: s.open, start: s.start, carried: s.carried }));
