@@ -196,14 +196,17 @@ export function gearFor(id, shape) {
   const solve = (P, sign) => {
     const want = { fwd: 0, aft: 180, in: 270 }[P.fold] ?? -1, q = [0, 0, 0];
     let best = null;
-    for (const h of HS) {
+    // (three passes, so the plain case is quick: only folds that fit; then the best of those nearly in; then any)
+    for (const least of [NEED, -0.15, -Infinity]) {
+      if (best) break;
+      for (const h of HS) {
       const st = stand(P, sign, h), T = st.top, lp = legPoints(st);
       if (G.inside(T[0], T[1], T[2]) < st.tube) continue;                       // (the hinge itself must be inside)
       for (let phi = 0; phi < 360; phi += sign ? 15 : 180) for (const psi of sign ? [0, 12, -12, 24, -24] : [0]) for (const deg of TURNS) {
         const cp = Math.cos(psi * DEG), a = [cp * Math.cos(phi * DEG), Math.sin(psi * DEG), cp * Math.sin(phi * DEG)], th = deg * DEG, cos = Math.cos(th), sin = Math.sin(th);
         const off = Math.min(phi % 90, 90 - phi % 90), pen = (psi ? 1 + Math.abs(psi) / 24 : 0) + off / 15 * 0.5 + (off === 0 && phi === 90 ? 2 : 0) + Math.abs(deg - 88) / 10 * 0.3 + h * 1.5 - (phi === want ? 0.6 : 0);
         if (best && best.margin >= NEED && pen >= best.pen) continue;
-        const floor = best ? (best.margin >= NEED ? NEED : best.margin) : -Infinity;
+        const floor = best && best.margin >= NEED ? NEED : Math.max(least, best ? best.margin : -Infinity);
         turnInto(q, lp.end, T, a, cos, sin);
         const link = q[2] - T[2] < -0.2 ? -1 : q[2] - T[2] > 0.2 ? 1 : -1, all = [...lp.pts, lp.knee(link)];
         const bay = { x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity };
@@ -235,6 +238,7 @@ export function gearFor(id, shape) {
         if (!doors) continue;
         best = { h, axis: a, turn: th, link, margin, pen, bay, st, doors };
       }
+    }
     }
     if (!best) throw new Error(`${id}: a leg has nowhere to fold`);
     return best;

@@ -14,6 +14,35 @@ and `node tools/modeljetstest.node.mjs` (the five: every mover a closed solid fa
 moving its surface the right way, the wing's sweep, the far-off versions), `node tools/geartest.node.mjs` (all
 nine standing on their wheels).
 
+## Round 7: an undercarriage that can be watched going up
+
+`gearFor(id, shape)` now FINDS how each leg folds instead of swinging it 88 degrees to lie under the belly.
+- **The fold** (`solve` in `src/aircraft/gear.js`): the hinge sits `h` inside the skin (0.12 to 0.54 m) and the
+  leg turns once about it. Tried in this order: straight forward or back, sideways toward the middle line, then
+  a hinge skewed in plan or tilted (the wheel then moves inward and twists as it goes). The first way that puts
+  every outer point of the leg 3 cm or more inside the outline wins. "Inside" is measured on `skinGrid(skin)`:
+  the skin's lowest and highest surface every 5 cm. Rejected: a fold that passes through a missile's room on the
+  way, a right leg that crosses the middle line, a bay whose open door would reach a missile.
+  `GEAR_FOLDS[id]` holds what was found (`h`, `axis`, `turn`, `margin`, `bay`, `doors`); the left main is the
+  right one mirrored. `legPoints` lists the leg's outer points and must be kept in step with the kit's `gearLeg`.
+- **The timing, from clamped straight-line drives only.** A leg and its tyre ride `...Bush`, which rides
+  `...Pin` (two plain tubes along the hinge, so their own turning is not seen). Pin and bush each turn 0.75 of
+  the fold; the leg turns back on them, stopped at a third of that. Together: the leg stands still from gear 0
+  to 1/3 and swings the whole fold from 1/3 to 1, and no piece has a `max` over 90 degrees (the lead's rule).
+  A door rides a short `...Hinge` knuckle the same way: shut until 0.035, wide open (79 degrees) at 1/3.
+  So going up: legs in by 1/3, then the doors close over them.
+- **Doors**: the bay is the stowed leg's outline seen from below plus where the leg crosses the skin on the way.
+  Two doors on its long edges, or ONE as wide as the bay hinged away from a store (VG-31, BW-52). A door edge is
+  pulled in off a steep body side.
+- **Changed to make it fit**: the BW-52's mains stand at x 2.15 (were 3.5: the wing there is 0.33 m thick and no
+  wheel goes in), wheels 0.34 m; the TB-12's main wheels are 0.26 m (the boom is slim); the ST-44's wheels have
+  12 sides (were 14) to pay for the pins. The stays end ON the hinge line (they turn with it and go nowhere).
+- **Proved** by `node tools/geartest.node.mjs` at gear 0.75, 0.5, 0.25 and 0.02: nothing in a missile's room;
+  a leg or tyre crosses the skin only inside its bay; at 0.25 no leg, wheel or pin, and at 0.02 nothing at
+  all, is more than 5 cm outside the outline. It prints each aircraft's fold.
+- **Still not there**: no wells are cut in the skin (a stowed leg is simply inside it); the doors stay open with
+  the gear down; the oleo does not shorten; building an aircraft costs about 30 ms more for the search.
+
 ## Round 6: every aircraft on its wheels
 
 `src/aircraft/gear.js` gives all nine aircraft an undercarriage (`gearFor(id, shape)`, as "Undercarriage" in
