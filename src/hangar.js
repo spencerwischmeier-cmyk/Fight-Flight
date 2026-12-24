@@ -42,6 +42,7 @@ export function install() {
   on('begin', opts => {
     const mode = opts?.mode ?? 'free';
     if (progress.trial && mode !== 'free') progress.tryOut(null);      // a mission is flown in an aircraft of the pilot's own
+    tried = null;                              // (the hangar opens on an aircraft just tried only straight after that flight)
     clearAway(); hideCard(); progress.begin(mode); takeOff(); arm(); showPlate();
   });
   // (a test flight is over when the title screen comes back: the aircraft goes back, and what was earned is kept)
