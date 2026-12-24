@@ -1,0 +1,26 @@
+// For the model viewer only (nothing in the game imports this): the FOES bot's three aircraft side by side on one
+// sheet, so one viewer run shows all of them.
+//   node /home/claude/run/tools/modelshot.mjs <worktree> src/aircraft/foes-show.js:row shots/row.png '{"args":[{"input":{"pitch":1,"roll":1,"yaw":1,"brake":1,"flap":1}}]}'
+import * as THREE from 'three';
+import { assembleAircraft } from './index.js';
+
+export function row(opts = {}) {
+  const group = new THREE.Group();
+  (opts.ids ?? ['fs17', 'aj8', 'cj3']).forEach((id, i, all) => {
+    const a = assembleAircraft(id, opts);
+    a.position.x = (i - (all.length - 1) / 2) * (opts.gap ?? 15.5);
+    group.add(a);
+  });
+  return group;
+}
+// The same three one above the other, for close looks at noses or tails in a side or quarter view:
+//   '{"args":[{}],"views":[[55,12],[-60,-10]],"zoom":1.7,"target":[0,0,-4.5],"w":1100,"h":1500,"cols":2}'
+export function stack(opts = {}) {
+  const group = new THREE.Group();
+  (opts.ids ?? ['fs17', 'aj8', 'cj3']).forEach((id, i, all) => {
+    const a = assembleAircraft(id, opts);
+    a.position.y = ((all.length - 1) / 2 - i) * (opts.gap ?? 5.2);
+    group.add(a);
+  });
+  return group;
+}

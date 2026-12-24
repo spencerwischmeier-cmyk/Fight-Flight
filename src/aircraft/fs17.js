@@ -1,4 +1,133 @@
 // The FS-17 Switchback: a forward-swept fighter: the tightest turner.
-// This file is the FOES bot's to fill in round 4. docs/AIRCRAFT.md says exactly what build() must return (the kit
-// in src/airframe-kit.js makes the pieces). While `build` is null the game shows a stand-in shape for this aircraft.
-export const build = null;
+// An invented design, laid out so that no real aircraft comes to mind (docs/AIRCRAFT.md is the contract; the pieces
+// come from src/airframe-kit.js and foes-kit.js): the wings sweep FORWARD from a root far back on a broad flat body,
+// so the tips lead, and the body's own sharp edge runs forward from them as the strake (no separate blade: with
+// one the outline from above leaned toward a real forward-swept prototype); no foreplanes: tailplanes low at
+// the back tilt whole for pitch; ONE tall fin with a rudder, and two small fins splayed underneath; two engines
+// side by side fed by one wide raked intake under the nose; flaperons on the outer wing roll it; the air brake is
+// a door on the back ahead of the fin.
+import * as K from '../airframe-kit.js';
+import * as F from './foes-kit.js';
+
+const { DEG, lerp } = K;
+
+// ---- the design
+const KEYS = [
+  // z      w     yt     yb     yc     a    b
+  [-9.8, 0.02, 0.02, -0.02, 0.00, 2.0, 0.75],
+  [-9.2, 0.16, 0.12, -0.12, -0.01, 2.0, 0.75],
+  [-8.2, 0.40, 0.28, -0.30, -0.02, 1.9, 0.80],
+  [-7.0, 0.62, 0.42, -0.50, -0.03, 1.8, 0.85],
+  [-5.6, 0.82, 0.54, -0.68, -0.04, 1.7, 0.95],
+  [-4.2, 1.02, 0.62, -0.80, -0.03, 1.8, 1.00],
+  [-2.8, 1.36, 0.68, -0.86, 0.00, 2.1, 1.15],
+  [-1.0, 1.60, 0.70, -0.88, 0.02, 2.5, 1.30],
+  [1.5, 1.70, 0.68, -0.88, 0.03, 2.6, 1.30],
+  [4.0, 1.72, 0.62, -0.84, 0.03, 2.6, 1.30],
+  [6.2, 1.66, 0.52, -0.74, 0.03, 2.6, 1.30],
+  [7.6, 1.50, 0.42, -0.60, 0.02, 2.6, 1.30],
+  [8.3, 1.40, 0.36, -0.52, 0.02, 2.6, 1.30],
+];
+const NOSE_Z = -9.8, TAIL_Z = 8.3, ENGINE_X = 0.74, ENGINE_Y = 0, EXIT_Z = 9.45;
+const BODY = K.makeBody(KEYS, (z, x, xh) => {
+  const keep = 1 - Math.pow(xh, 5);
+  return 0.3 * F.ramp(0.6, 4.6, z) * F.gauss((Math.abs(x) - ENGINE_X) / 0.55) * keep            // the two engine humps
+    + 0.24 * F.ramp(-4.4, -2.6, z) * (1 - F.ramp(-0.8, 3.0, z)) * F.gauss(x / 0.46) * keep;       // the spine behind the canopy
+});
+const CAN = F.bubble({ z0: -6.55, z1: -2.25, w: 0.47, h: 0.52, topY: BODY.topY });
+const GLASS_END = -3.6, BOW_Z = -5.55, EYE = [0, 0.86, -5.0], HEAD = [0, 0.88, -4.65];
+
+// the wing: the leading edge runs FORWARD 26 degrees from the root to the tip, the trailing edge 48
+const wingAt = sign => F.sections(sign, [[1.2, 1.5, 5.6, 0.03, 0.04], [2.7, 0.76, 5.05, 0.03, 0.04], [6.4, -1.05, 0.9, 0.03, 0.032], [6.62, -0.7, 0.62, 0.03, 0.028]]);
+const FLAPERON = { a: 3.0, b: 6.15, frac: st => 1 - lerp(0.95, 0.5, (st.s - 3.0) / 3.15) / K.chordOf(st) };
+// the tailplanes: low on the body behind the wing, swept back, each tilting whole about its pivot
+const STAB_Y = -0.12, STAB_PIVOT = [1.55, STAB_Y, 8.05];
+const stabAt = sign => F.sections(sign, [[1.3, 6.5, 8.9, STAB_Y, 0.04], [3.7, 8.3, 9.7, STAB_Y, 0.03], [3.82, 8.6, 9.65, STAB_Y, 0.028]]);
+// one fin on the middle line, and two small ones underneath that lean out 25 degrees
+const finAt = () => F.finSections(1, [0, 0.32], 0, [[-0.35, 3.5, 8.3, 0.045], [0, 3.9, 8.3, 0.045], [3.0, 7.3, 9.1, 0.035], [3.1, 7.6, 9.05, 0.03]]);
+const RUDDER = { a: 0.5, b: 2.7, frac: st => 1 - lerp(1.0, 0.6, st.s / 3.0) / K.chordOf(st) };
+const underAt = sign => F.finSections(sign, [1.2, -0.3], Math.PI - 25 * DEG, [[-0.3, 5.7, 8.1, 0.04], [0, 5.9, 8.1, 0.04], [0.95, 7.2, 8.3, 0.035], [1.0, 7.4, 8.28, 0.03]]);
+const CHIN = { y: -0.86, half: [0.72, 0.38], lip: -4.1 };
+const BRAKE = { z0: 0.9, z1: 3.1, half: 0.4 };
+const RAILS = [3.6, 5.0], TIP_RAIL = [6.6, -0.03];
+
+export function build({ far = false } = {}) {
+  const skin = K.fuselage(BODY, { rings: far ? 10 : 60, cols: far ? 9 : 29, capCols: far ? 9 : 81, uvTop: F.uvTop, uvBottom: F.uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.56 } });
+  const dark = [], noz = [], bores = [], discs = [], lights = [], out = { hinges: {}, drives: {} };
+
+  for (const s of [1, -1]) {
+    const side = s > 0 ? 'R' : 'L';
+    const at = wingAt(s);
+    const w = F.wingPanel({ sign: s, at, far, spans: [1.2, 1.75, 2.7, 2.85, 3.9, 5.0, 6.25, 6.4, 6.62], cut: FLAPERON });
+    skin.push(...w.fixed);
+    // (the flaperons also droop a little when the stick comes back, as manoeuvre flaps)
+    if (w.moving) { dark.push(...w.dark); F.mover(out, 'flaperon' + side, w.moving, w.hinge.origin, w.hinge.axis, { roll: -s * 19 * DEG, pitch: 5 * DEG, flap: 18 * DEG, max: 28 * DEG }); }
+    // the tailplane tilts whole: trailing edge up to pitch up (a negative turn about +X), and a little with roll
+    const pivot = [s * STAB_PIVOT[0], STAB_PIVOT[1], STAB_PIVOT[2]];
+    F.mover(out, 'stab' + side, F.allMoving({ at: stabAt(s), spans: far ? [1.3, 3.7, 3.82] : [1.3, 2.0, 2.9, 3.7, 3.82], pivot, far }), pivot, [1, 0, 0], { pitch: -15 * DEG, roll: -s * 6 * DEG, max: 22 * DEG });
+    const u = underAt(s);
+    skin.push(...K.flyingSurface({ at: u, spans: far ? [-0.3, 1.0] : [-0.3, 0, 0.5, 0.95, 1.0], normal: u.normal, K: far ? 2 : 8, uvUp: F.down, uvDown: F.down }).fixed);
+    // a short boom along the body's edge that carries the tailplane's pivot back past the engines
+    if (!far) skin.push(K.pod({ x: s * 1.5, y: STAB_Y + 0.02, rx: 0.3, ry: 0.16, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[6.0, 0.04], [6.5, 0.85], [7.4, 1], [8.8, 1], [9.4, 0.5], [9.58, 0.04]] }));
+    const nz = K.nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 8.0, exit: EXIT_Z, r0: 0.62, r1: 0.47, pipeEnd: 7.1, n: far ? 8 : 28, far });
+    noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
+    if (far) continue;
+    for (const x of RAILS) { const st = at(x); skin.push(...F.rail(s * x, st.le[1] - st.t * 0.4, st.le[2] - 0.35, st.le[2] + 1.5)); }
+    // a slim launch rail that finishes each wingtip
+    skin.push(K.pod({ x: s * TIP_RAIL[0], y: TIP_RAIL[1], rx: 0.07, ry: 0.09, n: 8, phase: Math.PI / 8, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[-1.65, 0.04], [-1.4, 1], [1.05, 1], [1.25, 0.6], [1.3, 0.04]] }));
+    lights.push(F.bodyStrip(BODY, s, -7.9, -7.0, 0.78, 0.92));
+  }
+
+  // the fin and its rudder
+  const f = F.fin({ at: finAt(), far, single: true, spans: [-0.35, 0, 0.3, 1.2, 2.1, 2.85, 3.0, 3.1], cut: RUDDER });
+  skin.push(...f.fixed);
+  if (f.moving) { dark.push(...f.dark); F.mover(out, 'rudder', f.moving, f.hinge.origin, f.hinge.axis, { yaw: 21 * DEG, max: 25 * DEG }); }
+  if (!far) lights.push(F.finStrip(finAt(), 2.2, 2.3, 1), F.finStrip(finAt(), 2.2, 2.3, -1));
+
+  // the intake: one wide mouth under the nose, its upper lip leading, faired into the belly behind
+  const it = K.intake({
+    sign: 1, centre: [0, CHIN.y], half: CHIN.half, square: 0.4, lean: 0, rakeFrom: [0, CHIN.y + CHIN.half[1]], rake: [0, 0.55], belly: BODY.bottomY, uv: F.uvBottom, n: far ? 8 : 28, probe: far ? 0 : 5,
+    outer: far ? [[1.6, 0.03, 0], [-1.6, 1.0, 0.2], [CHIN.lip, 0.98, 1]]
+      : [[1.6, 0.03, 0], [0.2, 0.9, 0], [-1.6, 1.04, 0.2], [-3.2, 1.02, 0.6], [-4.0, 1.0, 1], [-4.08, 0.985, 1], [CHIN.lip, 0.95, 1], [-4.05, 0.915, 1], [-3.8, 0.9, 0.9]],
+    duct: far ? [[CHIN.lip + 0.02, 0.93, 1], [CHIN.lip + 0.1, 0.03, 1]] : [[-3.8, 0.9, 0.9], [-3.2, 0.86, 0.6], [-2.6, 0.8, 0.3], [-2.0, 0.7, 0.1], [-1.9, 0.03, 0]],
+  });
+  skin.push(it.skin); dark.push(it.inside);
+
+  const can = K.canopy({ point: CAN.point, at: CAN.at, z0: CAN.z0, z1: CAN.z1, glassEnd: GLASS_END, bowZ: BOW_Z, rows: far ? 5 : 22, cols: far ? 5 : 19, uvSkin: F.uvTop, far });
+  const c = far ? null : K.crew({ head: HEAD });          // (no pilot in the far shape: nobody can see one from there)
+  if (c) dark.push(c.visor);
+  if (!far) {
+    // the air brake: a door on the back ahead of the fin, hinged at its front edge (it opens with a negative turn)
+    const rows = [];
+    for (let i = 0; i <= 6; i++) { const z = lerp(BRAKE.z0, BRAKE.z1, i / 6), row = []; for (let k = 0; k <= 6; k++) { const x = lerp(-BRAKE.half, BRAKE.half, k / 6); row.push([x, BODY.topY(z, x), z]); } rows.push(row); }
+    const origin = [0, BODY.topY(BRAKE.z0, 0) + 0.014, BRAKE.z0], d = F.door(rows, [0, 1, 0], F.up, origin);
+    dark.push(d.well);
+    F.mover(out, 'brake', d.panel, origin, [1, 0, 0], { brake: -50 * DEG, max: 55 * DEG });
+    skin.push(can.fairing);
+    // a slim fairing between the two jet pipes, out to the very tail
+    skin.push(K.pod({ x: 0, y: 0.08, rx: 0.1, ry: 0.26, n: 8, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[6.8, 0.05], [7.4, 0.9], [8.6, 1], [9.5, 0.7], [9.9, 0.05]] }));
+    dark.push(K.pitot([0, 0, NOSE_Z]), K.blade(0, BODY.topY(-1.6, 0), -1.6, 1), K.blade(0, BODY.bottomY(-6.6, 0), -6.6, -1), F.barrel(1.0, 0.14, -3.85, -3.3, 0.04),
+      F.barrel(0.42, 0.3, -7.85, -6.3, 0.028, 8));          // the gun's port in the right strake; a fixed refuelling probe beside the nose
+    out.frame = can.frame; out.seat = c.seat; out.lights = K.merge(lights);
+  }
+  Object.assign(out, { skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, pilot: c?.pilot, nozzles: K.merge(noz), bores: K.merge(bores), discs });
+
+  out.anchors = {
+    eye: EYE, head: HEAD, flames: [[ENGINE_X, ENGINE_Y, EXIT_Z - 0.12], [-ENGINE_X, ENGINE_Y, EXIT_Z - 0.12]], flameWide: 0.94,
+    wingtipR: [6.6, 0.0, 1.2], wingtipL: [-6.6, 0.0, 1.2],
+    lights: { right: [6.67, -0.03, -0.2], left: [-6.67, -0.03, -0.2], tail: [0, 3.35, 9.0], beacon: [0, BODY.topY(-0.4, 0) + 0.05, -0.4] },
+    gun: [1.0, 0.14, -3.9],
+    rails: [[TIP_RAIL[0], TIP_RAIL[1] - 0.1, -1.4], [-TIP_RAIL[0], TIP_RAIL[1] - 0.1, -1.4],
+      ...RAILS.flatMap(x => { const st = wingAt(1)(x); return [[x, st.le[1] - 0.34, st.le[2] - 0.3], [-x, st.le[1] - 0.34, st.le[2] - 0.3]]; })],
+  };
+  const WING = [[1.7, 1.25], [6.4, -1.05], [6.4, 0.9], [2.7, 5.05], [1.7, 5.42]];
+  const TAIL = [[3.9, 0], [7.3, 3.0], [9.1, 3.0], [8.3, 0]];
+  out.paint = {
+    fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [[1.0, 1.6], ...WING, [1.0, 5.67]],
+    STAB: [[1.5, 6.65], [3.7, 8.3], [3.7, 9.7], [1.5, 8.97]], stabHinge: [[1.55, 8.05], [3.7, 9.1]],
+    TAIL, tailFull: [[3.5, -0.35], ...TAIL, [8.3, -0.35]], finMark: { x: 6.9, y: 1.5, sx: 6.3, sy: 0.6, rx: 7.9, ry: 2.68 },          // (the roundel above the light strip, ahead of the rudder's hinge)
+    soot: [[ENGINE_X, 8.1], [-ENGINE_X, 8.1]], mark: { x: 4.3, z: 1.4, tx: 4.3, tz: 1.5 }, well: F.wellOf(CAN, -5.85, -3.9),
+    more: [{ pts: [[-BRAKE.half, BRAKE.z0], [BRAKE.half, BRAKE.z0], [BRAKE.half, BRAKE.z1], [-BRAKE.half, BRAKE.z1]], closed: true }],      // the air brake
+  };
+  return out;
+}
