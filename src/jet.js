@@ -9,7 +9,7 @@ import { buildMissileShape } from './enemy-shapes.js';
 import { game, emit, on } from './game.js';
 import { SKIES } from './sky.js';
 import { SHEET, paintJet, paintCanopy, paintNozzle, runSteps } from './jet-paint.js';
-import { mountAircraft, Inputs, poseMovers } from './jet-mount.js';
+import { mountAircraft, Inputs, poseMovers, madeUpGear } from './jet-mount.js';
 
 // The aircraft drawn first, whose plain grey sheet the enemy jets borrow. Nothing below knows any other aircraft
 // by name: every one is drawn from what buildAircraft(id) gives (src/aircraft/index.js, docs/AIRCRAFT.md).
@@ -45,16 +45,34 @@ const VEIL_MAIN = /* glsl */`
   }
 }`;
 
+// The showroom's reflection is the aircraft's pieces once more, turned upside down under the floor (a model matrix
+// that mirrors). Light must fall on such a piece as it falls on the real one, or its belly, which faces up at the
+// floor, shines like a back in the sun. So a mirrored piece is lit from where the REAL point is, with the real
+// normal and the real line of sight: each is the mirrored one put back through the floor (level, at uFloorY).
+// The belly in the floor is then as dark as a belly is: lit only by what bounces. No material or program is added.
+const LIT = THREE.ShaderChunk.lights_fragment_begin, LIT_AT = 'vec3 geometryPosition = - vViewPosition;', LIT_EYE = 'normalize( vViewPosition )';
+const MIRROR_OK = !!LIT && LIT.includes(LIT_AT) && LIT.includes(LIT_EYE);      // (if three.js words it differently one day, the reflection is lit as before)
+const LIT_MIRRORED = MIRROR_OK ? LIT.replace(LIT_AT, 'vec3 geometryPosition = vMirror > 0.5 ? vRealView : - vViewPosition;').replace(LIT_EYE, 'mirrorUp( normalize( vViewPosition ) )') : '';
+const MIRROR_PARS = /* glsl */`
+varying float vMirror; varying vec3 vRealView;
+vec3 mirrorUp(vec3 v) { if (vMirror < 0.5) return v; return reflect(v, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)); }`;
 function withVeil(mat, shared) {
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, shared);
+    if (!sh.uniforms.uFloorY) sh.uniforms.uFloorY = { value: 0 };
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vVeilWorld;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nvVeilWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      .replace('#include <common>', '#include <common>\nvarying vec3 vVeilWorld; varying float vMirror; varying vec3 vRealView; uniform float uFloorY;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+        vVeilWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;
+        vMirror = determinant(mat3(modelMatrix)) < 0.0 ? 1.0 : 0.0;
+        vRealView = (viewMatrix * vec4(vVeilWorld.x, 2.0 * uFloorY - vVeilWorld.y, vVeilWorld.z, 1.0)).xyz;`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + VEIL_PARS)
+      .replace('#include <common>', '#include <common>\n' + VEIL_PARS + MIRROR_PARS)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + VEIL_LIGHT)
       .replace('#include <dithering_fragment>', VEIL_MAIN + '\n#include <dithering_fragment>');
+    if (MIRROR_OK) sh.fragmentShader = sh.fragmentShader
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = mirrorUp(normal);')
+      .replace('#include <lights_fragment_begin>', LIT_MIRRORED);
   };
   mat.customProgramCacheKey = () => 'veil-' + mat.type;
   return mat;
@@ -342,6 +360,7 @@ function vapourGeometry(geo, wing, y) {
 class Trail {
   constructor(n = 56, thin = 0.08, spread = 1.5) {
     this.n = n; this.thin = thin; this.spread = spread;      // how wide it starts, and how much wider it gets
+    this.lead = 2;                                           // over how many points its head fades in
     this.pts = new Float32Array(n * 3); this.str = new Float32Array(n); this.count = 0;
     const g = new THREE.BufferGeometry();
     this.pos = new Float32Array(n * 2 * 3); this.misc = new Float32Array(n * 2 * 2);
@@ -378,7 +397,7 @@ class Trail {
       const o = i * 6;
       this.pos[o] = px + this._s.x * w; this.pos[o + 1] = py + this._s.y * w; this.pos[o + 2] = pz + this._s.z * w;
       this.pos[o + 3] = px - this._s.x * w; this.pos[o + 4] = py - this._s.y * w; this.pos[o + 5] = pz - this._s.z * w;
-      const alpha = i < this.count ? this.str[j] * Math.pow(1 - age, 2.2) * Math.min(1, i / 2) : 0;
+      const alpha = i < this.count ? this.str[j] * Math.pow(1 - age, 2.2) * Math.min(1, i / this.lead) : 0;
       this.misc[i * 4] = 0; this.misc[i * 4 + 1] = alpha; this.misc[i * 4 + 2] = 1; this.misc[i * 4 + 3] = alpha;
     }
     this.mesh.geometry.attributes.position.needsUpdate = true;
@@ -487,14 +506,26 @@ function makeStage() {
     color: 0x000000, alphaMap: soft([[0, 255], [0.35, 190], [0.7, 60], [1, 0]]), transparent: true, depthWrite: false, opacity: 0.62,
   }));
   pool.renderOrder = -2;
-  group.add(wall, floor, pool);
-  return { group, wall, floor, pool };
+  // a small dark patch where each tyre meets the floor (one mesh drawn once for all of them; _park places them)
+  const wheels = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({
+    color: 0x000000, alphaMap: soft([[0, 255], [0.3, 220], [0.65, 70], [1, 0]]), transparent: true, depthWrite: false, opacity: 0.88,
+  }), 8);
+  wheels.count = 0; wheels.renderOrder = -1.5; wheels.frustumCulled = false; wheels.name = 'wheel-shadows';
+  group.add(wall, floor, pool, wheels);
+  return { group, wall, floor, pool, wheels };
 }
 // everything at rest: what turns the moving parts of a parked aircraft
-const REST = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0 };
-const UP = new THREE.Vector3(0, 1, 0);
+// (and the undercarriage down: a parked aircraft stands on its wheels)
+const REST = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0, gear: 1 };
+const UP = new THREE.Vector3(0, 1, 0), ACROSS = new THREE.Vector3(1, 0, 0);
 // How many painted sets are kept on the graphics card for going back to (see setPaint).
 const KEEP = 2;      // (the lead, at the round 5 merge: 3 sets were 144 MB on the card, too much to risk on a phone nobody has measured)
+// Spray off the sea: none from this height up, and all of it from this height down (metres over the water)
+const SPRAY_TOP = 78, SPRAY_FULL = 44;
+// The two ribbons of a wake: how wide each starts (half its width, metres), how much wider it gets, over how many
+// points its head fades in, and how opaque it is at its strongest. Thin and soft on purpose (see the constructor).
+const SPRAY = { thin: 1.6, spread: 22, lead: 10, alpha: 0.34 }, FURROW = { thin: 1.2, spread: 7, lead: 10, alpha: 0.3 };
+const wakeTrail = k => { const t = new Trail(48, k.thin, k.spread); t.lead = k.lead; return t; };
 // How strongly the studio's lights reflect (an odd number on purpose: render() tells by it whether the scenery
 // has put a sky's own strength back while the showroom is open).
 const STUDIO_ENV = 1.0375;
@@ -555,15 +586,19 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
     pilot: makePilot(veil, head),
     // formation-light strips: pale and dull by day, glowing when the sky is dark (see render)
     lights: veil(new THREE.MeshStandardMaterial({ color: 0xb9c29a, metalness: 0, roughness: 0.6, emissive: 0xc8ff9a, emissiveIntensity: 0 })),
+    // the undercarriage: legs, hubs and the insides of doors in satin pale grey metal; tyres in matt black rubber
+    gear: veil(new THREE.MeshStandardMaterial({ color: 0xb4b9bf, metalness: 0.7, roughness: 0.42 })),
+    tyre: veil(new THREE.MeshStandardMaterial({ color: 0x0c0c0d, metalness: 0, roughness: 0.93, envMapIntensity: 0.4 })),
   };
 }
 
 // One aircraft as the game paints it, standing still: for the model viewer, which needs no world or sky.
 //   node /home/claude/run/tools/modelshot.mjs <worktree> src/jet.js:lookPreview shots/x.png '{"args":["sf26",{"paint":"grey"}],"ownMaterials":true}'
-// opts: paint (a scheme's id from paint.js, or a scheme), input (what turns the moving parts, see poseOf), dark (0 to 1: light strips)
+// opts: paint (a scheme's id from paint.js, or a scheme), input (what turns the moving parts, see poseOf), dark (0 to 1: light strips), gear ('made-up')
 export async function lookPreview(id, opts = {}) {
   const { paintById } = await import('./paint.js');
-  const model = buildAircraft(id), gun = model.anchors.gun;
+  // (`gear: 'made-up'` puts the look tests' made-up undercarriage on; `input: { gear: 1 }` lets any gear down)
+  const model = opts.gear === 'made-up' ? madeUpGear(buildAircraft(id)) : buildAircraft(id), gun = model.anchors.gun;
   const scheme = typeof opts.paint === 'string' ? paintById(opts.paint) ?? {} : opts.paint ?? {};
   const paint = paintJet({ capabilities: { getMaxAnisotropy: () => 8 } }, scheme, null, { ...model.paint, gun: gun ? [gun.x, gun.z] : null });
   const plain = m => { m.onBeforeCompile = () => {}; return m; };
@@ -663,6 +698,15 @@ export class Jet {
     this.smoke = new Trail(48, 0.5, 3.0); this.smokeAt = new THREE.Vector3(); this.smokeT = 0; this.sooty = 0;
     this.smoke.mesh.visible = false;
     for (const t of [...this.trails, this.contrail, this.smoke]) this.scene.add(t.mesh);
+    // low over the sea at speed the jet drags a wake of white spray behind it, and a faint dark furrow on the water
+    // under it: two ribbons, drawn only while there is any (`wet` is how strong, 0 to 1; `sprayT` how long it lingers)
+    // (the flight model's lowest height is 40 m: that IS the low pass, so the wake is at its strongest there)
+    // Thin and soft on purpose: seen from 40 m up a strong one reads as a white bar lying on the sea. It starts
+    // narrow, comes in over ten points and is never more than a third opaque. `sprayOn = false` switches it off.
+    this.spray = wakeTrail(SPRAY); this.furrow = wakeTrail(FURROW); this.wet = 0; this.sprayT = 0; this.sprayOn = true;
+    this.furrow.mesh.renderOrder = -0.4; this.spray.mesh.renderOrder = -0.3;
+    this.spray.mesh.visible = this.furrow.mesh.visible = false;
+    this.scene.add(this.furrow.mesh, this.spray.mesh);
     this.lamps = makeLamps(); this.group.add(this.lamps);
     this.vapour = makeVapour(); this.group.add(this.vapour);
     this.collar = makeCollar(); this.group.add(this.collar);
@@ -678,7 +722,11 @@ export class Jet {
     this.inputs = new Inputs(); this.pose = {};
     this.eye = new THREE.Vector3();
     this._m = new THREE.Matrix4();
-    this.studio = false; this.stage = null; this.mirror = null; this.floorY = -2;
+    // the showroom. floorY is the floor's height in the world while it is on (the hangar's camera stays above it)
+    // and null when it is off; floorAt and tilt say where the floor is in the aircraft's own coordinates.
+    this.studio = false; this.stage = null; this.mirror = null; this.floorY = null; this.floorAt = -2; this.tilt = 0;
+    this.shared.uFloorY = { value: 0 };
+    this._q = new THREE.Quaternion(); this._s = new THREE.Matrix4(); this._si = new THREE.Matrix4();
     // what hangs on the rails: one drawn-many-times mesh a kind of store. `gone` counts each rail's seconds until its
     // missile is back; `told` is set once the fight sends its own news of the rails.
     this.stores = { build: null, mesh: {}, hang: {}, rails: [], kind: [], gone: [], next: 0, told: false };
@@ -692,7 +740,13 @@ export class Jet {
     import('./aircraft/stores.js').then(m => { if (typeof m.buildStore === 'function') this._storeKit(m.buildStore); }).catch(() => {});
     // (the fight sends 'rail' (index, the kind fired) as a missile leaves and 'rail:load' (index) when that rail is
     // loaded again: a rail stays empty until it is told otherwise)
-    on('rail', (i, state) => { this.stores.told = true; this._rail(i, typeof state === 'string' ? 1e9 : state); });
+    // (rockets come from pods: they send 'rail' too, with their own name, and take no missile off the rail. The
+    // fight's player.loaded is already right when the news goes out, and _stores reads it every frame where it is.)
+    on('rail', (i, what) => {
+      this.stores.told = true;
+      if (typeof what === 'string') { const L = game.combat?.player?.loaded; if (Array.isArray(L) ? L[i] !== false : what === 'cinder') return; }
+      this._rail(i, typeof what === 'string' ? 1e9 : what);
+    });
     on('rail:load', i => this._rail(i, true));
     on('launch', m => { const S = this.stores; if (!S.told && m?.mine && S.rails.length) this._rail(S.next++ % S.rails.length, 2); });
     on('respawn', () => this.stores.gone.fill(0));
@@ -735,10 +789,13 @@ export class Jet {
   }
   // put a missile on every loaded rail, wherever the rail is now (a rail may ride a swinging wing)
   _stores(dt) {
-    const S = this.stores;
+    const S = this.stores, L = this.studio ? null : game.combat?.player?.loaded;
+    // the fight says which rails are loaded, where it keeps one answer a rail; else this code's own clocks do
+    const truth = Array.isArray(L) && L.length === S.rails.length && S.rails.length > 0;
     for (const k in S.mesh) S.mesh[k].count = 0;
     for (let i = 0; i < S.rails.length; i++) {
-      if (S.gone[i] > 0 && !this.studio) { S.gone[i] -= dt; if (S.gone[i] > 0) continue; }
+      if (truth) { S.gone[i] = 0; if (L[i] === false) continue; }
+      else if (S.gone[i] > 0 && !this.studio) { S.gone[i] -= dt; if (S.gone[i] > 0) continue; }
       const kind = S.mesh[S.kind[i]] ? S.kind[i] : 'short', mesh = S.mesh[kind];
       if (!mesh || mesh.count >= 12) continue;
       anchorNow(this.model, this.pose, S.rails[i], this._v);
@@ -756,6 +813,7 @@ export class Jet {
     // (a showroom that cannot be built is left out: the hangar still opens, on the aircraft as it flies)
     if (on) { try { this._stage(); } catch (e) { console.warn('The showroom could not be built:', e?.message ?? e); } if (!this.stage) return; }
     this.studio = on;
+    if (!on) { this.floorY = null; this.tilt = 0; }
     this.stage.group.visible = on;
     // the studio's reflections in place of the sky's (the sky's, and how strong the scenery wants them, are kept)
     if (on) { this.skyEnv = this.scene.environment; this.skyShine = this.scene.environmentIntensity; }
@@ -767,8 +825,16 @@ export class Jet {
     this.burn.distance = on ? 0 : 11; this.burn.decay = on ? 2 : 1.6;
     this.burn.color.setRGB(on ? 0.72 : 1, on ? 0.85 : 0.5, on ? 1 : 0.2);
     for (const t of [...this.trails, this.contrail, this.smoke]) { t.mesh.visible = !on && t !== this.smoke; t.count = 0; }
+    this.spray.count = this.furrow.count = 0; this.sprayT = 0;
     this.inputs.fresh = true;
     this._park();
+  }
+  // A made-up undercarriage on the aircraft now worn (or off again), to see the showroom's floor at the wheels
+  // before the shapes bring their own. For tests and pictures only: nothing in the game calls it.
+  tryGear(on = true, nose = 0.3) {
+    const base = buildAircraft(this.model.id);
+    this._mount(on ? madeUpGear(base, nose) : base);
+    return this.model.anchors.gear?.length ?? 0;
   }
   // the showroom's walls, floor and reflections are built once: when first wanted, or a moment after start-up
   // (a timer in the constructor), so that opening the hangar for the first time does not wait for them
@@ -783,16 +849,47 @@ export class Jet {
     if (this.mirror) { this.group.remove(this.mirror.group); this.mirror = null; }
     if (!this.studio || !this.stage) return;
     const box = this.model.size?.box, span = this.model.size?.span ?? 13, long = box ? box.max.z - box.min.z : 19;
-    this.floorY = (box ? box.min.y : -1.2) - 0.75;
-    this.stage.floor.position.y = this.floorY;
-    this.stage.pool.position.set(0, this.floorY + 0.03, box ? (box.min.z + box.max.z) / 2 : 0);
-    this.stage.pool.scale.set(span * 1.25, 1, long * 1.2);
-    // the reflection: the same pieces once more, upside down under the floor, seen faintly through it
+    // Where the floor is, in the aircraft's own coordinates: height = a + b * (distance back along the aircraft).
+    // An aircraft with wheels stands ON it: the floor is the plane its tyres rest on (anchors.gear), so a long nose
+    // leg gives a nose-high stance. One without hangs level, three quarters of a metre over it, as before.
+    const G = this.model.anchors.gear ?? [], S = this.stage;
+    let a = (box ? box.min.y : -1.2) - 0.75, b = 0;
+    if (G.length >= 3) {
+      let sz = 0, sy = 0, szz = 0, szy = 0;
+      for (const p of G) { sz += p.z; sy += p.y; szz += p.z * p.z; szy += p.z * p.y; }
+      const n = G.length, d = n * szz - sz * sz;
+      b = Math.abs(d) > 1e-6 ? Math.min(0.25, Math.max(-0.25, (n * szy - sz * sy) / d)) : 0;
+      a = (sy - b * sz) / n;
+    }
+    this.floorAt = a; this.tilt = -Math.atan(b);
+    // the stage is tilted to that plane here, and update() tilts the whole aircraft back: the floor ends up level
+    S.group.position.set(0, a, 0); S.group.rotation.set(this.tilt, 0, 0);
+    S.floor.position.y = 0;
+    S.pool.position.set(0, 0.03, box ? (box.min.z + box.max.z) / 2 : 0);
+    S.pool.scale.set(span * 1.25, 1, long * 1.2);
+    S.pool.material.opacity = G.length >= 3 ? 0.7 : 0.62;      // (a little darker under an aircraft that stands close to the floor)
+    this._s.makeRotationX(this.tilt).setPosition(0, a, 0); this._si.copy(this._s).invert();
+    // a patch of shadow under each wheel
+    S.wheels.count = 0;
+    if (G.length >= 3) for (const p of G) {
+      if (S.wheels.count >= 8) break;
+      this._v.copy(p).applyMatrix4(this._si);
+      S.wheels.setMatrixAt(S.wheels.count++, this._m.makeScale(0.95, 1, 1.3).setPosition(this._v.x, 0.02, this._v.z));
+    }
+    S.wheels.instanceMatrix.needsUpdate = true;
+    // the reflection: the same pieces once more, turned over through the floor, seen faintly through it
     const m = this.mirror = mountAircraft(this.model, this.mats, this.glow);
     m.group.traverse(o => { o.castShadow = false; o.receiveShadow = false; });
     poseMovers(this.model, m.movers, REST, {});
-    m.group.scale.y = -1; m.group.position.y = 2 * this.floorY;
+    m.group.matrixAutoUpdate = false;
+    m.group.matrix.copy(this._s).multiply(this._m.makeScale(1, -1, 1)).multiply(this._si);
     this.group.add(m.group);
+    this._floor();
+  }
+  // the floor's height in the world, for the hangar's camera and for lighting the reflection
+  _floor() {
+    this.floorY = this.studio && this.stage ? this.group.position.y + this.floorAt * Math.cos(this.tilt) : null;
+    this.shared.uFloorY.value = this.floorY ?? 0;
   }
 
   // Put an aircraft's pieces on the jet: the fixed parts, the lit backs of the pipes, every mover on its hinge,
@@ -840,6 +937,8 @@ export class Jet {
     const L = model.anchors.lights ?? {}, lp = this.lamps.geometry.attributes.position, lo = this.lamps.geometry.attributes.aOn;
     [L.right, L.left, L.tail, L.beacon].forEach((p, i) => { lo.setX(i, p ? 1 : 0); if (p) lp.setXYZ(i, p.x * 1.01, p.y + (i === 3 ? 0.06 : 0), p.z); });
     lp.needsUpdate = lo.needsUpdate = true;
+    // a lamp may ride a moving piece (a swinging wing's tip): update() then puts it where the piece is each frame
+    this.lampAt = [L.right, L.left, L.tail, L.beacon]; this.lampRide = this.lampAt.some(p => p?.on);
     this.vapour.userData.ok = vapourGeometry(this.vapour.geometry, model.paint.WING, this.wingtips[0]?.y ?? 0);
     const box = model.size?.box;
     this.collar.position.set(0, 0, box ? (box.min.z + box.max.z) / 2 + 1.2 : 1.2);
@@ -953,12 +1052,28 @@ export class Jet {
     const studio = this.studio;
     this.group.position.copy(flight.pos);
     // (in the showroom the aircraft stands level, facing the way it was heading)
-    if (studio) { this._f.set(0, 0, -1).applyQuaternion(flight.quat); this.group.quaternion.setFromAxisAngle(UP, Math.atan2(-this._f.x, -this._f.z)); }
-    else this.group.quaternion.copy(flight.quat);
+    // (on its wheels, at the stance they give: _park tilted the floor to the tyres, this tilts both back)
+    if (studio) {
+      this._f.set(0, 0, -1).applyQuaternion(flight.quat); this.group.quaternion.setFromAxisAngle(UP, Math.atan2(-this._f.x, -this._f.z));
+      if (this.tilt) this.group.quaternion.multiply(this._q.setFromAxisAngle(ACROSS, -this.tilt));
+    } else this.group.quaternion.copy(flight.quat);
+    this._floor();
     // every moving part follows the pilot and the air: the stick's surfaces at once, the heavy ones slowly
     const input = studio ? REST : this.inputs.update(dt, flight);
     poseMovers(this.model, this.movers, input, this.pose);
     this._stores(dt);
+    if (this.lampRide) {
+      const lp = this.lamps.geometry.attributes.position;
+      let moved = false;
+      for (let i = 0; i < 4; i++) {
+        const p = this.lampAt[i];
+        if (!p?.on) continue;
+        anchorNow(this.model, this.pose, p, this._v);
+        const x = this._v.x * 1.01, z = this._v.z;
+        if (Math.abs(lp.getX(i) - x) > 1e-4 || Math.abs(lp.getZ(i) - z) > 1e-4) { lp.setXYZ(i, x, this._v.y + (i === 3 ? 0.06 : 0), z); moved = true; }
+      }
+      if (moved) lp.needsUpdate = true;
+    }
     // the fight's damage shows on the skin (it comes on over a moment; a fresh aircraft is clean at once)
     const hurt = studio ? 0 : Math.min(1, Math.max(0, (game.combat?.player?.damage ?? 0) / 100));
     this.hurt.value = hurt < this.hurt.value ? hurt : Math.min(hurt, this.hurt.value + dt * 1.5);
@@ -1008,11 +1123,29 @@ export class Jet {
     const smoke = hurt > 0.5 ? 0.5 + 0.5 * this.sooty : 0;
     this.smoke.spread = 3 + 4.5 * this.sooty;
     this.smokeT = smoke > 0 ? 1.2 : Math.max(0, this.smokeT - dt);
-    if (flight.shift.lengthSq() > 0) { for (const t of this.trails) t.shift(flight.shift); this.contrail.shift(flight.shift); this.smoke.shift(flight.shift); }
+    // spray off the sea: on the deck over open water (full at 44 m and under: the flight model holds the jet at 40;
+    // none from 78 m up), stronger the lower and the faster; nothing over land (the scenery says how high the
+    // ground is: 0 is water) and nothing while slow
+    let wet = 0;
+    if (!studio && this.sprayOn && alt < SPRAY_TOP && alt > -5) {
+      const fast = Math.min(1, Math.max(0, ((flight.speed ?? 0) - 90) / 170));
+      if (fast > 0 && (game.scenery?.heightAt?.(flight.pos.x, flight.pos.z) ?? 0) < 0.5) wet = Math.min(1, (SPRAY_TOP - alt) / (SPRAY_TOP - SPRAY_FULL)) * (0.35 + 0.65 * fast);
+    }
+    if (wet > 0.01 && this.sprayT <= 0) this.spray.count = this.furrow.count = 0;      // (a new wake does not join the last one)
+    this.wet = wet; this.sprayT = wet > 0.01 ? 1.6 : Math.max(0, this.sprayT - dt);
+    if (flight.shift.lengthSq() > 0) { for (const t of this.trails) t.shift(flight.shift); this.contrail.shift(flight.shift); this.smoke.shift(flight.shift); this.spray.shift(flight.shift); this.furrow.shift(flight.shift); }
     if (dt > 0.0005 && !studio) {
-      for (let i = 0; i < 2; i++) this.trails[i].push(this._v.copy(this.wingtips[i]).applyQuaternion(flight.quat).add(flight.pos), s);
+      // (a wingtip may ride a swinging wing: the trail starts where the tip is now)
+      for (let i = 0; i < 2; i++) this.trails[i].push(anchorNow(this.model, this.pose, this.wingtips[i], this._v).applyQuaternion(flight.quat).add(flight.pos), s);
       this.contrail.push(this._v.copy(this.pipes).applyQuaternion(flight.quat).add(flight.pos), high);
       if (this.smokeT > 0) this.smoke.push(this._v.copy(this.smokeAt).applyQuaternion(flight.quat).add(flight.pos), smoke);
+      if (this.sprayT > 0) {
+        // the water is torn under the tail: the spray stands a little off the surface, the furrow lies on it
+        this._v.copy(this.pipes).applyQuaternion(flight.quat).add(flight.pos);
+        const x = this._v.x, z = this._v.z;
+        this.spray.push(this._v.set(x, 1.0 + 3.0 * wet, z), wet * SPRAY.alpha);
+        this.furrow.push(this._v.set(x, 0.2, z), wet * FURROW.alpha);
+      }
     }
   }
 
@@ -1035,7 +1168,7 @@ export class Jet {
       if (this.scene.environment !== this.studioEnv) { this.skyEnv = this.scene.environment; this.scene.environment = this.studioEnv; }
       if (this.scene.environmentIntensity !== STUDIO_ENV) { this.skyShine = this.scene.environmentIntensity; this.scene.environmentIntensity = STUDIO_ENV; }
     }
-    if (this.mirror) this.mirror.group.visible = camera.position.y > pos.y + this.floorY + 0.4;      // (never seen from under the floor)
+    if (this.mirror) this.mirror.group.visible = camera.position.y > (this.floorY ?? pos.y - 2) + 0.4;      // (never seen from under the floor)
     this.group.visible = visible;
     this.cockpit.group.visible = inside;
     // from the pilot's seat the outside model's canopy frame, pilot and seat are in the way (a bow across the
@@ -1077,6 +1210,14 @@ export class Jet {
       t.rebuild(camera.position);
       t.material.uniforms.uColor.value.set(a[0] * 3 + e[0] * 0.1, a[1] * 3 + e[1] * 0.1, a[2] * 3 + e[2] * 0.1);
     }
+    const spray = !studio && this.sprayT > 0;
+    this.spray.mesh.visible = this.furrow.mesh.visible = spray;
+    if (spray) {
+      this.spray.rebuild(camera.position); this.furrow.rebuild(camera.position);
+      // white in whatever light there is; the furrow is the sea a good deal darker
+      this.spray.material.uniforms.uColor.value.set(a[0] * 3.5 + e[0] * 0.15, a[1] * 3.5 + e[1] * 0.15, a[2] * 3.5 + e[2] * 0.15);
+      this.furrow.material.uniforms.uColor.value.set(a[0] * 0.12, a[1] * 0.16, a[2] * 0.2);
+    }
     this.contrail.mesh.visible = pos.y > 6000 && !studio;    // (nothing to draw lower down)
     if (this.contrail.mesh.visible) this.contrail.rebuild(camera.position);
     this.contrail.material.uniforms.uColor.value.set(a[0] * 3.4 + e[0] * 0.13, a[1] * 3.4 + e[1] * 0.13, a[2] * 3.4 + e[2] * 0.13);
@@ -1093,4 +1234,20 @@ export class Jet {
     renderer.clear(false, true, false);
     renderer.render(this.scene, camera);
   }
+}
+
+// The wake over the sea as the game builds it, laid on a flat blue sea with an aircraft 40 m above it: for the model
+// viewer, to judge its width and softness without flying (the light is the viewer's, not the game's).
+//   node /home/claude/run/tools/modelshot.mjs <worktree> src/jet.js:sprayPreview shots/x.png '{"ownMaterials":true,"sky":"noon"}'
+export async function sprayPreview(id = FIRST, opts = {}) {
+  const group = new THREE.Group(), wet = opts.wet ?? 1, step = opts.step ?? 5.3, v = new THREE.Vector3();
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(260, 330).rotateX(-Math.PI / 2).translate(0, 0, 110), new THREE.MeshBasicMaterial({ color: 0x0c3f63 }));
+  const spray = wakeTrail(SPRAY), furrow = wakeTrail(FURROW);
+  for (let i = 47; i >= 0; i--) { spray.push(v.set(0, 1.0 + 3.0 * wet, 8 + i * step), wet * SPRAY.alpha); furrow.push(v.set(0, 0.2, 8 + i * step), wet * FURROW.alpha); }
+  for (const t of [furrow, spray]) t.rebuild(v.set(0, 300, 60));      // (laid flat: the game turns it to face the camera)
+  spray.material.uniforms.uColor.value.set(1, 1, 1); furrow.material.uniforms.uColor.value.set(0.02, 0.05, 0.08);
+  const jet = await lookPreview(id, { paint: 'grey' });
+  jet.position.y = opts.height ?? 40;
+  group.add(sea, furrow.mesh, spray.mesh, jet);
+  return group;
 }

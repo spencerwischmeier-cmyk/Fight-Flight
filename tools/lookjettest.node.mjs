@@ -104,7 +104,7 @@ if (jet) {
   check('showroom: its own reflections, walls and floor, a reflection of the aircraft, every lamp lit', jet.scene.environment !== env && jet.stage.group.visible && !!jet.mirror && jet.lamps.visible && jet.dark === 1);
   check('showroom: no flames, cold closed pipes, nothing moving, level', jet.flames.every(f => !f.visible) && jet.petals.uPinch.value === jet.pinch && jet.movers.every(m => Math.abs(m.mesh.quaternion.w) > 0.99999) && Math.abs(jet.group.quaternion.x) < 1e-9 && Math.abs(jet.group.quaternion.z) < 1e-9);
   jet.setAirframe(other, PAINTS[1]); flyOne();
-  check('showroom: the reflection and the floor follow a change of aircraft', jet.mirror.movers.length === jet.model.movers.length && jet.stage.floor.position.y < jet.model.size.box.min.y);
+  check('showroom: the reflection and the floor follow a change of aircraft', jet.mirror.movers.length === jet.model.movers.length && jet.stage.group.position.y < jet.model.size.box.min.y);
   jet._rail(0); jet.update(1 / 60, flight);
   const loaded = Object.values(jet.stores.mesh).reduce((n, m) => n + m.count, 0);
   check('showroom: every rail is loaded, even one just fired', loaded > 0 && loaded === Math.min(24, jet.model.anchors.rails.length), `${loaded} of ${jet.model.anchors.rails.length}`);
@@ -159,6 +159,101 @@ if (jet) {
   game.started = false;
   jet.setAirframe(first, PAINTS[0]);
   check('the first jet in the plain scheme still wears the sheets the enemies borrow', jet.skin.map === jet.paint.map && jet.skin.roughnessMap === jet.paint.orm);
+}
+if (jet) {
+  // ---- round 6: the aircraft on its wheels, anchors that ride a mover, the fight's own word on the rails, spray
+  const { emit } = await import('../src/game.js');
+  const { anchorNow } = await import('../src/aircraft/index.js');
+  const flyOne = (dt = 1 / 60) => { jet.update(dt, flight); jet.render(renderer, camera, world, true, false); };
+  const first = buildAircraft().id, other = AIRFRAMES.find(a => a.id !== first && buildAircraft(a.id).anchors.rails.length >= 2).id;
+  const count = () => Object.values(jet.stores.mesh).reduce((n, m) => n + m.count, 0);
+  game.combat = { player: { damage: 0 } }; game.started = false; jet.spread = false;
+  jet.setAirframe(other, PAINTS[0]); flyOne();
+  check('the floor has no height outside the showroom', jet.floorY === null);
+  const before = jet.movers.length, legs = jet.tryGear(true, 0.3); flyOne();
+  const gearOnly = jet.movers.filter(m => m.gearOnly), by = n => jet.movers.find(m => m.name === n);
+  check('gear: a made-up undercarriage goes on (three legs, three wheels, three places on the ground)', legs === 3 && jet.movers.length === before + 6 && gearOnly.length === 3, `${legs} ${jet.movers.length - before} ${gearOnly.length}`);
+  check('gear: legs in the gear metal, tyres in rubber, both lit and shadowed', by('gearNose').mesh.material === jet.mats.gear && by('gearNoseWheel').mesh.material === jet.mats.tyre && jet.mats.gear !== jet.mats.skin && jet.mats.tyre !== jet.mats.skin && by('gearNose').mesh.castShadow && by('gearNoseWheel').mesh.receiveShadow);
+  check('gear: up in flight, and then no leg is drawn (each wheel hangs from its leg, so it goes too)', jet.pose.gearNose === 0 && gearOnly.every(m => !m.mesh.visible) && by('gearNoseWheel').mesh.parent === by('gearNose').mesh && jet.movers.filter(m => !m.gearOnly).every(m => m.mesh.visible));
+  jet.setStudio(true); flyOne();
+  const G = jet.model.anchors.gear, onFloor = G.map(p => p.clone().applyQuaternion(jet.group.quaternion).add(jet.group.position).y - jet.floorY);
+  check('gear: down in the showroom, every leg drawn', Math.abs(jet.pose.gearNose - Math.PI / 2) < 1e-9 && gearOnly.every(m => m.mesh.visible));
+  check('showroom: the aircraft stands ON the floor: every tyre meets it', typeof jet.floorY === 'number' && onFloor.every(d => Math.abs(d) < 0.002), JSON.stringify(onFloor));
+  const nose = new THREE.Vector3(0, 0, -1).applyQuaternion(jet.group.quaternion);
+  jet.scene.updateMatrixWorld(true);
+  const floorUp = new THREE.Vector3(0, 1, 0).transformDirection(jet.stage.floor.matrixWorld);
+  check('showroom: a longer nose leg gives a nose-high stance, and the floor is still level', nose.y > 0.01 && nose.y < 0.2 && floorUp.y > 0.999999, `${nose.y} ${floorUp.y}`);
+  check('showroom: a patch of shadow under each wheel', jet.stage.wheels.count === 3);
+  const mirrored = G[0].clone().applyMatrix4(jet.mirror.group.matrix), above = new THREE.Vector3(0, jet.floorAt + 1, 0), below = above.clone().applyMatrix4(jet.mirror.group.matrix);
+  const up = new THREE.Vector3(0, 1, 0).applyQuaternion(jet.group.quaternion), h = v => v.clone().applyQuaternion(jet.group.quaternion).add(jet.group.position).y - jet.floorY;
+  check('showroom: the reflection is the aircraft turned over through the floor (a tyre meets its own reflection)', mirrored.distanceTo(G[0]) < 1e-6 && jet.mirror.group.matrix.determinant() < 0 && Math.abs(h(above) + h(below)) < 1e-6 && h(above) > 0.5, `${mirrored.distanceTo(G[0])} ${h(above)} ${h(below)}`);
+  check('showroom: the floor\'s height is where the reflection is lit from', jet.shared.uFloorY.value === jet.floorY && up.y > 0.98);
+  jet.tryGear(false); flyOne();
+  check('showroom: an aircraft without wheels hangs level over the floor as before', Math.abs(jet.floorY - (flight.pos.y + jet.model.size.box.min.y - 0.75)) < 1e-6 && Math.abs(jet.group.quaternion.x) < 1e-9 && jet.stage.wheels.count === 0 && jet.movers.length === before, `${jet.floorY}`);
+  jet.setStudio(false); flyOne();
+  check('leaving the showroom: no floor height, wheels up', jet.floorY === null && jet.tilt === 0);
+
+  // anchors that ride a mover: the swing wing's tips and lamps
+  if (AIRFRAMES.some(a => a.id === 'vg31')) {
+    jet.setAirframe('vg31', PAINTS[0]);
+    const M = jet.model, tip = M.anchors.wingtips[0], lamp = M.anchors.lights.right, v = new THREE.Vector3();
+    const top = 525;
+    const at = () => ({ trail: new THREE.Vector3(jet.trails[0].pts[0], jet.trails[0].pts[1], jet.trails[0].pts[2]).sub(flight.pos), lamp: new THREE.Vector3().fromBufferAttribute(jet.lamps.geometry.attributes.position, 0) });
+    const was = { speed: flight.speed, top: flight.topSpeed };
+    flight.topSpeed = top; flight.speed = top * 0.2; flyOne(1); flyOne();
+    const spread = at(), sweep0 = jet.inputs.now.sweep;
+    flight.speed = top * 0.95; flyOne(1); flyOne();
+    const swept = at(), sweep1 = jet.inputs.now.sweep, now = anchorNow(M, jet.pose, tip, v).clone(), lampNow = anchorNow(M, jet.pose, lamp, new THREE.Vector3());
+    check('riding: the swing wing\'s tip and lamp ride the wing (the shape says so)', !!tip.on && !!lamp.on && sweep0 === 0 && sweep1 === 1, `${tip.on} ${lamp.on} ${sweep0} ${sweep1}`);
+    check('riding: spread, the trail starts at the tip as built', spread.trail.distanceTo(tip) < 1e-3, `${spread.trail.distanceTo(tip)}`);
+    check('riding: swept, the trail starts where the tip has swung to', swept.trail.distanceTo(now) < 1e-3 && swept.trail.distanceTo(tip) > 0.5, `${swept.trail.distanceTo(now)} ${swept.trail.distanceTo(tip)}`);
+    check('riding: the wing lamp follows too', Math.abs(swept.lamp.x - lampNow.x * 1.01) < 1e-3 && Math.abs(swept.lamp.z - lampNow.z) < 1e-3 && Math.abs(spread.lamp.z - lamp.z) < 1e-3 && swept.lamp.distanceTo(spread.lamp) > 0.5, `${swept.lamp.toArray()} ${lampNow.toArray()}`);
+    flight.speed = was.speed; if (was.top === undefined) delete flight.topSpeed; else flight.topSpeed = was.top;
+  }
+
+  // the rails: the fight's own word
+  jet.setAirframe(other, PAINTS[0]); emit('respawn'); jet.update(1 / 60, flight);
+  const all = count(), n = jet.model.anchors.rails.length;
+  game.combat = { player: { damage: 0, loaded: jet.model.anchors.rails.map(() => true) } };
+  game.combat.player.loaded[1] = false; emit('rail', 1, 'standard'); jet.update(1 / 60, flight); const fired = count();
+  for (let i = 0; i < 400; i++) jet.update(1 / 60, flight);
+  const stays = count();
+  emit('rail', 0, 'cinder'); jet.update(1 / 60, flight); const rocket = count();
+  game.combat.player.loaded[1] = true; emit('rail:load', 1); jet.update(1 / 60, flight);
+  check('rails: a rail is empty from the moment its missile leaves until the fight loads it again; a rocket takes nothing', all === n && fired === n - 1 && stays === n - 1 && rocket === n - 1 && count() === n, `${all} ${fired} ${stays} ${rocket} ${count()}`);
+  game.combat.player.loaded.fill(false); jet.update(1 / 60, flight); const none = count();
+  game.combat.player.loaded.fill(true); jet.update(1 / 60, flight);
+  check('rails: what the fight says is loaded is what hangs there (none, then all after a respawn)', none === 0 && count() === n, `${none} ${count()}`);
+  game.combat = { player: { damage: 0 } };
+  emit('rail', 0, 'standard'); for (let i = 0; i < 400; i++) jet.update(1 / 60, flight); const noWord = count();
+  emit('rail', 1, 'cinder'); jet.update(1 / 60, flight); const noWord2 = count();
+  emit('begin', {}); jet.update(1 / 60, flight);
+  check('rails: without the fight\'s list the news alone is followed, and a new flight loads every rail', noWord === n - 1 && noWord2 === n - 1 && count() === n, `${noWord} ${noWord2} ${count()}`);
+
+  // spray over the sea
+  const keep = { y: flight.pos.y, speed: flight.speed, scenery: game.scenery };
+  let ground = 0, asked = 0;
+  game.scenery = { ...(keep.scenery ?? {}), heightAt: () => { asked++; return ground; } };
+  flyOne(); const high = { wet: jet.wet, seen: jet.spray.mesh.visible, asked };
+  flight.pos.y = 41; flight.speed = 300; for (let i = 0; i < 5; i++) flyOne();
+  const low = { wet: jet.wet, seen: jet.spray.mesh.visible && jet.furrow.mesh.visible, n: jet.spray.count, y: jet.spray.pts[1], fy: jet.furrow.pts[1] };
+  flight.pos.y = 66; flyOne(); const higher = jet.wet;
+  flight.pos.y = 41; flight.speed = 140; flyOne(); const slower = jet.wet;
+  flight.speed = 60; flyOne(); const slow = jet.wet;
+  flight.speed = 300; ground = 25; flyOne(); const land = jet.wet;
+  for (let i = 0; i < 120; i++) flyOne(); const gone = jet.spray.mesh.visible || jet.furrow.mesh.visible;
+  ground = 0; flyOne(); const again = jet.spray.count;
+  jet.setStudio(true); flyOne(); const indoors = jet.spray.mesh.visible; jet.setStudio(false);
+  jet.sprayOn = false; flight.pos.y = 41; flight.speed = 300; ground = 0; for (let i = 0; i < 120; i++) flyOne();
+  const off = { wet: jet.wet, seen: jet.spray.mesh.visible }; jet.sprayOn = true; flyOne(); jet.spray.rebuild(camera.position);
+  const A = jet.spray.misc, most = Math.max(...Array.from({ length: jet.spray.n }, (_, i) => A[i * 4 + 1]));
+  check('spray: switched off it is never drawn; on, it is soft (no part of it more than a third opaque, its head faded in)', off.wet === 0 && !off.seen && jet.wet > 0.95 && most <= 0.34 && A[1] === 0, JSON.stringify({ off, most, head: A[1] }));
+  check('spray: none up high, and the ground is not even asked about there', high.wet === 0 && !high.seen && high.asked === 0, JSON.stringify(high));
+  check('spray: on the deck (the flight model\'s lowest height) and fast over the sea, white spray off the water and a furrow on it', low.wet > 0.95 && low.seen && low.n === 5 && low.y > 1 && low.y < 5 && low.fy < 0.5, JSON.stringify(low));
+  check('spray: weaker higher up and weaker slower, none when slow, none over land', higher > 0 && higher < low.wet * 0.5 && slower > 0 && slower < low.wet && slow === 0 && land === 0, `${higher} ${slower} ${slow} ${land}`);
+  check('spray: it is gone two seconds after the sea is left, a new wake starts afresh, none indoors', !gone && again === 1 && !indoors, `${gone} ${again} ${indoors}`);
+  flight.pos.y = keep.y; flight.speed = keep.speed; game.scenery = keep.scenery; flyOne();
+  jet.setAirframe(first, PAINTS[0]);
 }
 console.log(`look jet: ${passes} passed, ${fails} failed${fails ? '' : ' (all passed)'}`);
 process.exit(fails ? 1 : 0);
