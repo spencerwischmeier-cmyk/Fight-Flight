@@ -3,13 +3,18 @@
 // The arsenal adds three of its own: on.weapon (switch between the missile and the special weapon), on.swap
 // (carry the next special weapon) and on.pick(n) (carry special weapon n, counted from 0); and two orders for a
 // wingman: on.attack ("Attack my target": the B key), on.cover ("Cover me": the N key) and on.order (the next of
-// the two: the controller's Create button, and the one small button the arsenal puts on a touch screen).
+// the two: the controller's touchpad click or its Create button, and the one small button the arsenal puts on a
+// touch screen).
 // (Until round 7 the left stick's click was "Attack my target". A hard push on the stick clicks it, so the order
 // went out unasked in a hard turn: it is off the sticks for good. Every other button was taken, so Create, which
-// a thumb must leave the stick to reach, gives the order the touch button would: attack, then cover.)
+// a thumb must leave the stick to reach, gives the order the touch button would: attack, then cover. Round 8: on
+// an iPhone a double press of Create takes a screenshot and a long press records the screen, so the touchpad's
+// click gives the order too, and a second press within ORDER_WAIT of the first is ignored: the two orders are
+// never a double press.)
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const STICK_RADIUS = 66;          // how far the thumb travels for full stick, in CSS pixels
+const ORDER_WAIT = 0.6;           // seconds after an order from the controller in which another press gives none
 
 // A stick's dead zone and response curve, worked on how far it is pushed rather than on each axis: it answers
 // the same in every direction, and a diagonal push reaches full deflection. With `aid`, a push that is very
@@ -41,7 +46,7 @@ export class Controls {
     this._btn = { boost: 0, brake: 0 };
     this._keys = new Set();
     this._prev = {};
-    this._hold = 0; this._flareBoth = false;
+    this._hold = 0; this._flareBoth = false; this._orderT = 0;
     this._stick = stick; this._knob = knob;
 
     const t = this._t;
@@ -196,7 +201,13 @@ export class Controls {
       edge(9, this.on.pause);       // options
       edge(15, this.on.weapon);     // d-pad right: missile or special weapon
       edge(14, this.on.swap);       // d-pad left: carry the next special weapon
-      edge(8, this.on.order);       // create (share): an order for the wingman, "Attack my target" and then "Cover me"
+      // the touchpad's click (button 17, where the controller reports it) or create: an order for the wingman,
+      // "Attack my target" and then "Cover me". One press, one order: a press that follows another within
+      // ORDER_WAIT gives none (a double press of Create is the phone's own screenshot).
+      if (this._orderT > 0) this._orderT -= dt;
+      const ord = down(17) || down(8);
+      if (ord && !this._prev.order && !(this._orderT > 0)) { this._orderT = ORDER_WAIT; this.on.order?.(); }
+      this._prev.order = ord;
       // (the left stick's click by itself does nothing: a hard push on the stick clicks it)
       // both sticks clicked together also drops flares
       const both = down(10) && down(11);

@@ -204,6 +204,20 @@ function fight(model, dt = 1 / 60) {
   check('the left stick clicked by itself, or in a hard push, gives no order', got.length === 0, got.join());
   got.length = 0; press(8, true); frame(); frame(); press(8, false); frame();
   check('the Create button asks for the next order, once a press', got.join() === 'order', got.join());
+  // (round 8: on an iPhone a double press of Create is the phone's own screenshot, so a second press within 0.6 s
+  // of the first gives no order; and the touchpad's click, button 17, gives the order as Create does)
+  press(8, true); frame(); press(8, false); frame();
+  check('a second press straight after the first gives no order', got.join() === 'order', got.join());
+  for (let i = 0; i < 40; i++) frame();
+  press(17, true); frame(); frame(); press(17, false); frame();
+  check('the touchpad\'s click gives the order too, once a press', got.join() === 'order,order', got.join());
+  for (let i = 0; i < 12; i++) frame();
+  press(8, true); frame(); press(8, false); frame();
+  check('Create a quarter of a second after the touchpad gives none either', got.join() === 'order,order', got.join());
+  for (let i = 0; i < 30; i++) frame();
+  press(8, true); frame(); press(8, false); frame();
+  check('and 0.6 s after the first press of the two, a press is an order again', got.join() === 'order,order,order', got.join());
+  for (let i = 0; i < 40; i++) frame();
   got.length = 0; press(10, true); frame(); press(11, true); frame(); frame(); press(11, false); frame(); press(10, false); frame(); frame();
   check('both sticks clicked together are still the flares, and no order or change of view', got.join() === 'flare', got.join());
   got.length = 0; press(11, true); frame(); press(11, false); frame();
