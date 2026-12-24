@@ -332,8 +332,13 @@ export function install() {
     return wingman;
   }
   for (const b of wingButtons) b.addEventListener('click', () => { game.sound?.click?.(); setWingman(b.dataset.wing === 'on'); });
-  on('begin', opts => { sortie = opts?.mode ?? 'free'; wing = null; fitWingman(false); });
-  on('wave', () => fitWingman(true));          // one that was shot down or sent home is replaced as the next wave arrives
+  // One that is shot down or sent home is replaced half a minute later; one cleared away with the rest of the sky
+  // (the Enemies switch does that) is back at once.
+  let wingAt = 0;
+  on('begin', opts => { sortie = opts?.mode ?? 'free'; wing = null; wingAt = 0; fitWingman(false); });
+  on('friend:down', () => { wingAt = game.time + 30; });
+  on('friend:gone', () => { wingAt = game.time + 30; });
+  on('tick', (dt, input, time) => { if (wingman && time >= wingAt && sortie === 'free' && combat.friendsAlive === 0) fitWingman(true); });
   // (a friend's missile, or one sent after a friend, is heard from where it is: never the player's own launch or a warning)
   on('friend:launch', m => { if (m?.pos) play('launch', { pos: m.pos, gain: 0.8, ref: 900 }); if (m?.by) radio('wFox', { pri: 2, every: 16, ttl: 2 }); });
   on('friend:kill', () => radio('wKill', { pri: 4, every: 7, wait: 0.8, ttl: 4 }));

@@ -346,8 +346,9 @@ so nothing of the player's locks, boxes, hits or counts them. Each has the field
   `hud.drawsFriends = true` and the arsenal's marks stand aside.
 - **Free flight's wingman**: a row "Wingman: Off / On" in the pause menu (made by arsenal.js after the difficulty
   row; saved as `wingman`; off unless asked; `?wingman=1` for testing; `game.arsenal.setWingman(v)`, `.wingman`,
-  news `'wingman:change'`). On, one friend is on the wing as flying starts, and one lost is replaced as the next
-  wave arrives. Its words are `LINES` `wJoin`, `wFox`, `wKill`, `wHit`, `wBack` (speaker `'wing'`, named "Ember
+  news `'wingman:change'`). On, one friend is on the wing as flying starts; one shot down or sent home is replaced
+  half a minute later, flying in from behind, and one cleared away with the rest of the sky (the pause menu's
+  Enemies switch does that) is back at once. Its words are `LINES` `wJoin`, `wFox`, `wKill`, `wHit`, `wBack` (speaker `'wing'`, named "Ember
   Two" through `WHO.wing`, set by the arsenal) and `wDown` (Sundial): shown as words until recorded. When they are
   recorded audio.js needs a radio voice for `'wing'` (`this.set.wing`).
 
