@@ -522,6 +522,10 @@ const UP = new THREE.Vector3(0, 1, 0), ACROSS = new THREE.Vector3(1, 0, 0);
 const KEEP = 2;      // (the lead, at the round 5 merge: 3 sets were 144 MB on the card, too much to risk on a phone nobody has measured)
 // Spray off the sea: none from this height up, and all of it from this height down (metres over the water)
 const SPRAY_TOP = 78, SPRAY_FULL = 44;
+// The two ribbons of a wake: how wide each starts (half its width, metres), how much wider it gets, over how many
+// points its head fades in, and how opaque it is at its strongest. Thin and soft on purpose (see the constructor).
+const SPRAY = { thin: 1.6, spread: 22, lead: 10, alpha: 0.34 }, FURROW = { thin: 1.2, spread: 7, lead: 10, alpha: 0.3 };
+const wakeTrail = k => { const t = new Trail(48, k.thin, k.spread); t.lead = k.lead; return t; };
 // How strongly the studio's lights reflect (an odd number on purpose: render() tells by it whether the scenery
 // has put a sky's own strength back while the showroom is open).
 const STUDIO_ENV = 1.0375;
@@ -699,8 +703,7 @@ export class Jet {
     // (the flight model's lowest height is 40 m: that IS the low pass, so the wake is at its strongest there)
     // Thin and soft on purpose: seen from 40 m up a strong one reads as a white bar lying on the sea. It starts
     // narrow, comes in over ten points and is never more than a third opaque. `sprayOn = false` switches it off.
-    this.spray = new Trail(48, 1.2, 17); this.furrow = new Trail(48, 1.0, 6); this.wet = 0; this.sprayT = 0; this.sprayOn = true;
-    this.spray.lead = this.furrow.lead = 10;
+    this.spray = wakeTrail(SPRAY); this.furrow = wakeTrail(FURROW); this.wet = 0; this.sprayT = 0; this.sprayOn = true;
     this.furrow.mesh.renderOrder = -0.4; this.spray.mesh.renderOrder = -0.3;
     this.spray.mesh.visible = this.furrow.mesh.visible = false;
     this.scene.add(this.furrow.mesh, this.spray.mesh);
@@ -1140,8 +1143,8 @@ export class Jet {
         // the water is torn under the tail: the spray stands a little off the surface, the furrow lies on it
         this._v.copy(this.pipes).applyQuaternion(flight.quat).add(flight.pos);
         const x = this._v.x, z = this._v.z;
-        this.spray.push(this._v.set(x, 1.0 + 3.0 * wet, z), wet * 0.34);
-        this.furrow.push(this._v.set(x, 0.2, z), wet * 0.3);
+        this.spray.push(this._v.set(x, 1.0 + 3.0 * wet, z), wet * SPRAY.alpha);
+        this.furrow.push(this._v.set(x, 0.2, z), wet * FURROW.alpha);
       }
     }
   }
@@ -1231,4 +1234,20 @@ export class Jet {
     renderer.clear(false, true, false);
     renderer.render(this.scene, camera);
   }
+}
+
+// The wake over the sea as the game builds it, laid on a flat blue sea with an aircraft 40 m above it: for the model
+// viewer, to judge its width and softness without flying (the light is the viewer's, not the game's).
+//   node /home/claude/run/tools/modelshot.mjs <worktree> src/jet.js:sprayPreview shots/x.png '{"ownMaterials":true,"sky":"noon"}'
+export async function sprayPreview(id = FIRST, opts = {}) {
+  const group = new THREE.Group(), wet = opts.wet ?? 1, step = opts.step ?? 5.3, v = new THREE.Vector3();
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(260, 330).rotateX(-Math.PI / 2).translate(0, 0, 110), new THREE.MeshBasicMaterial({ color: 0x0c3f63 }));
+  const spray = wakeTrail(SPRAY), furrow = wakeTrail(FURROW);
+  for (let i = 47; i >= 0; i--) { spray.push(v.set(0, 1.0 + 3.0 * wet, 8 + i * step), wet * SPRAY.alpha); furrow.push(v.set(0, 0.2, 8 + i * step), wet * FURROW.alpha); }
+  for (const t of [furrow, spray]) t.rebuild(v.set(0, 300, 60));      // (laid flat: the game turns it to face the camera)
+  spray.material.uniforms.uColor.value.set(1, 1, 1); furrow.material.uniforms.uColor.value.set(0.02, 0.05, 0.08);
+  const jet = await lookPreview(id, { paint: 'grey' });
+  jet.position.y = opts.height ?? 40;
+  group.add(sea, furrow.mesh, spray.mesh, jet);
+  return group;
 }

@@ -132,10 +132,11 @@ puts the studio's back. The cloud on the jet is off indoors (`uVeilOn`, and `uPr
 ## Spray over the sea (round 6)
 
 Under 78 m over water (`game.scenery.heightAt(x, z) < 0.5`: asked only below that) and faster than 90 m/s the jet
-drags two ribbons (`Trail`s): `spray`, white, a metre or more off the water and 36 m wide at its end, and
+drags two ribbons (`Trail`s, numbers in `SPRAY` and `FURROW`): `spray`, white, a metre or more off the water and 47 m wide at its end, and
 `furrow`, dark, on the water. Both are thin and soft on purpose (a strong one read as a white bar lying on the sea
 from 40 m up): narrow at the head, faded in over ten points (`Trail.lead`), never more than a third opaque.
-`jet.sprayOn = false` switches them off. `wet` is the strength: full from 44 m down at 260 m/s (`SPRAY_FULL`, `SPRAY_TOP`: the
+`jet.sprayOn = false` switches them off. `sprayPreview` (an export of `jet.js`, like `lookPreview`) lays the wake on a
+flat blue sea under an aircraft at 40 m for the model viewer: `src/jet.js:sprayPreview` with `{"ownMaterials":true}`. `wet` is the strength: full from 44 m down at 260 m/s (`SPRAY_FULL`, `SPRAY_TOP`: the
 flight model's lowest height is 40 m, `FLOOR` in `flight.js`, so that is the low pass). They start under
 the jet pipes, linger 1.6 s after the sea is left, and are not drawn at all otherwise. They are in the jet's own
 picture, which is drawn over the scenery with the depth cleared: an island between the camera and the wake does
