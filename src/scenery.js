@@ -89,7 +89,9 @@ void main() {
   float broken = 0.4 + 0.6 * smoothstep(0.3, 0.6, texture2D(uNoise, p / 23.0 + vec2(uTime * 0.02, 0.0)).r);
   float foam = (1.0 - smoothstep(wide * 0.4, wide, abs(h + 0.25 + wash))) * broken;
   foam *= mix(1.0, 0.35, smoothstep(1.0, 12.0, px));
-  col = mix(col, (uAmbSky * 1.5 + sunE * sun * (0.03 + 0.25 * max(uSunDir.y, 0.0))) * 0.8, foam);
+  // (the sun's share is taken half way to white light: lit by the red sun alone the surf read pink)
+  vec3 sunW = mix(sunE, vec3(dot(sunE, vec3(0.2126, 0.7152, 0.0722))), 0.55);
+  col = mix(col, (uAmbSky * 1.5 + sunW * sun * (0.03 + 0.25 * max(uSunDir.y, 0.0))) * 0.8, foam);
   alpha = max(alpha, foam * 0.85);
 
   // haze: thick near the sea, thin up high

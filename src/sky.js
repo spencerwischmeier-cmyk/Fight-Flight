@@ -13,7 +13,7 @@
 //   sunTint    tint and strength of the sunlight itself
 //   disc       brightness of the disc; discSize its inner and outer edge; stars their brightness
 //   veil       the high cloud sheet: [patches from, to, wisps from, to], veilK how solid, veilTint its colour
-//   water      the colour that comes back up out of the sea
+//   water      the colour that comes back up out of the sea; glint the strength of the sun's glitter on it
 //   cloudSun, cloudAmb   strength of sunlight and skylight on the clouds
 //   landSun, landAmb     the same on the islands
 //   env        how strongly the jets pick up the sky around them
@@ -26,7 +26,7 @@ export function duskFrom(atmo) {
     dust: atmo.dust, sat: 1, tint: [1, 1, 1], lift: 0, sunTint: [1, 1, 1],
     disc: 380, discSize: [0.0040, 0.0086], stars: 0,
     veil: [0.52, 0.74, 0.40, 0.84], veilK: 0.30, veilTint: [1, 1, 1],
-    water: [0.010, 0.060, 0.085],
+    water: [0.010, 0.060, 0.085], glint: 1,
     cloudSun: 1, cloudAmb: 1, landSun: 1, landAmb: 1, env: 2.6,
   };
 }
@@ -38,7 +38,7 @@ export const SKIES = {
     dust: 0.8, sat: 1, tint: [1.03, 0.97, 1.08], lift: 0, sunTint: [1, 0.97, 0.94],
     disc: 300, discSize: [0.0040, 0.0086], stars: 0,
     veil: [0.50, 0.72, 0.38, 0.84], veilK: 0.40, veilTint: [1.05, 0.92, 0.98],
-    water: [0.010, 0.056, 0.088],
+    water: [0.010, 0.056, 0.088], glint: 1,
     cloudSun: 1, cloudAmb: 1, landSun: 1, landAmb: 1, env: 2.6,
   },
   // a high sun in clear air: blue sky, bright white cloud, deep blue water with glitter under the sun
@@ -47,7 +47,7 @@ export const SKIES = {
     dust: 0, sat: 1.05, tint: [1, 1, 1], lift: 0, sunTint: [1, 1, 1],
     disc: 380, discSize: [0.0040, 0.0086], stars: 0,
     veil: [0.52, 0.74, 0.40, 0.84], veilK: 0.35, veilTint: [1, 1, 1],
-    water: [0.004, 0.026, 0.050],
+    water: [0.004, 0.026, 0.050], glint: 0.5,
     cloudSun: 1, cloudAmb: 1.3, landSun: 1, landAmb: 1, env: 1.8,
   },
   // a heavy grey sheet overhead with brighter breaks in it: flat light, no sun to be seen, a dark sea
@@ -55,17 +55,17 @@ export const SKIES = {
     el: 38, az: 20, E0: 18, mie: 0.8, ms: 1.5,
     dust: 0, sat: 0.08, tint: [0.70, 0.71, 0.73], lift: 2.0, sunTint: [0.07, 0.07, 0.075],
     disc: 0, discSize: [0.0040, 0.0086], stars: 0,
-    veil: [0.10, 0.42, 0.02, 0.40], veilK: 0.94, veilTint: [0.60, 0.61, 0.64],
-    water: [0.010, 0.036, 0.046],
+    veil: [0.34, 0.58, 0.02, 0.40], veilK: 0.94, veilTint: [0.56, 0.57, 0.60],
+    water: [0.010, 0.036, 0.046], glint: 1,
     cloudSun: 1, cloudAmb: 0.45, landSun: 1, landAmb: 1.1, env: 2.6,
   },
   // a high moon: stars, a dark sea with the moon's path across it, cloud tops silvered from above
   night: {
-    el: 21, az: 44, E0: 1.5, mie: 1.0, ms: 1.5,
+    el: 18, az: 44, E0: 1.6, mie: 1.0, ms: 1.5,
     dust: 0, sat: 0.8, tint: [1.6, 2.0, 2.6], lift: 0, sunTint: [0.80, 0.90, 1.0],
     disc: 14, discSize: [0.0105, 0.0125], stars: 0.9,
     veil: [0.52, 0.74, 0.40, 0.84], veilK: 0.20, veilTint: [1, 1, 1],
-    water: [0.008, 0.045, 0.075],
+    water: [0.008, 0.045, 0.075], glint: 1,
     cloudSun: 1.3, cloudAmb: 1.5, landSun: 1, landAmb: 1.5, env: 4.0,
   },
 };

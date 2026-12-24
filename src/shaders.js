@@ -216,6 +216,7 @@ uniform vec4 uVeil;            // the high cloud sheet: how much sky its patches
 uniform vec4 uVeilLook;        // its tint, and how solid it is
 uniform vec2 uDisc;            // inner and outer edge of the sun's (or moon's) disc
 uniform float uStars;          // brightness of the stars; 0 by day
+uniform float uGlint;          // strength of the sun's glitter on the water
 
 const float HAZE_B = 4.6e-5;   // haze at sea level, per metre
 const float HAZE_H = 1300.0;   // and how fast it thins with height
@@ -285,7 +286,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   float D = exp(-(1.0 - c2) / (c2 * a2)) / (PI * a2 * c2 * c2);
   float G = min(1.0, min(2.0 * NH * NV / VH, 2.0 * NH * NL / VH));
   float F = 0.02 + 0.98 * pow(1.0 - VH, 5.0);
-  vec3 spec = uSunE * sunVis * min(F * D * G / (4.0 * NV), 90.0);
+  vec3 spec = uSunE * sunVis * min(F * D * G / (4.0 * NV), 90.0) * uGlint;
 
   // sky mirrored in the water, a little blurred upward by the roughness
   vec3 R = reflect(rd, N);
