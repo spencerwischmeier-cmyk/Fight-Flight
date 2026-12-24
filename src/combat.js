@@ -20,6 +20,9 @@ const FAR_JET = 900;            // an enemy jet further than this from the camer
 const MAX_BITS = 48;            // pieces of broken aircraft in the air at once
 const G0 = 9.81, LEAN = 2.2;     // (LEAN softens the bank a turn asks for: 1 would be the true bank for the speed and rate of turn)
 const ZAXIS = new THREE.Vector3(0, 0, 1);
+const TURN_COST = 60;            // a jet pulling all the turn it has loses this much speed every second (m/s): the engine has to win it back
+const AGILE = 1;                // every jet's turn is multiplied by this (to keep whole fights as hard as they were, now that turns cost speed)
+const SLOW = [120, 85];         // below 205 m/s (for a fighter) a jet's turn falls away, to half of it at 162: [where it would be nothing, the span]
 const DROP = 0.24, KICK = 60;   // a missile falls clear of its rail for this long before its motor lights; the push the motor gives as it does (m/s)
 // what each kind's pieces are painted (its own top colour, a little scorched)
 const BIT_PAINT = { fighter: [0.42, 0.39, 0.32], ace: [0.3, 0.07, 0.06], heavy: [0.24, 0.29, 0.37], drone: [0.55, 0.58, 0.63], player: [0.5, 0.52, 0.55] };
@@ -479,11 +482,17 @@ export class Combat {
 
     _c.subVectors(goal, e.pos).normalize();
     _d.copy(e.fwd);
-    steer(e.fwd, _c, rate * dt);
-    // Lean into the turn as hard as the turn is: the bank a real aircraft holds for its speed and rate of turn
-    // (softened, so a gentle weave is a gentle lean), no further and no quicker than its kind can roll.
-    const inv = 1 / Math.max(dt, 1e-4), yawRate = (_d.z * e.fwd.x - _d.x * e.fwd.z) * inv;     // turning left is positive
-    e.bank += (clamp(Math.atan(-yawRate * e.speed / (G0 * LEAN)), -k.bank, k.bank) - e.bank) * ease(dt, k.roll);
+    // Roll, then pull. The bank it needs is the bank for the turn it wants: the one a real aircraft holds for its
+    // speed and that rate of turn (softened, so a gentle weave is a gentle lean), no further and no quicker than
+    // its kind can roll. Until its wings have come round to that bank it can pull only part of its turn, so coming
+    // about the other way costs it half a second. And a jet that has bled its speed away turns worse (see SLOW).
+    const inv = 1 / Math.max(dt, 1e-4), bomber = k.brain === 'bomber';
+    const yawWant = clamp(Math.atan2(_d.z * _c.x - _d.x * _c.z, _d.x * _c.x + _d.z * _c.z) / 0.35, -rate, rate);     // turning left is positive
+    const lean = clamp(Math.atan(-yawWant * e.speed / (G0 * LEAN)), -k.bank, k.bank);
+    e.bank += (lean - e.bank) * ease(dt, k.roll);
+    const rolled = bomber ? 1 : 1 - 0.65 * clamp(Math.abs(lean - e.bank) / (k.bank * 1.2), 0, 1);
+    const slow = bomber ? 1 : clamp((e.speed / k.speed - SLOW[0]) / SLOW[1], 0.5, 1);
+    steer(e.fwd, _c, rate * AGILE * rolled * slow * dt);
     // How hard it is pulling: when it pulls, the nose leads the way it is going by a few degrees.
     _n.set(0, 1, 0).applyQuaternion(e.quat);                                  // its own up, as it was a frame ago
     const lift = _x.subVectors(e.fwd, _d).dot(_n) * inv;                      // radians a second, toward its own up
@@ -493,6 +502,8 @@ export class Combat {
     const more = want * k.speed - e.speed;
     e.burn += ((k.burner && (more > 14 || e.state === 'evade' || e.jink > 0) ? 1 : 0) - e.burn) * ease(dt, 3);
     e.speed += more * ease(dt, 0.8);
+    // a hard turn costs speed, by the square of how much of its turn it is pulling (a bomber does not turn hard enough to count)
+    if (!bomber) { const share = Math.min(1.4, e.pull / Math.max(e.turn, 0.05)); e.speed = Math.max(110 * k.speed, e.speed - TURN_COST * share * share * dt); }
     e.vel.copy(e.fwd).multiplyScalar(e.speed);
     e.pos.addScaledVector(e.vel, dt);
     if (land > 0) { const here = G(e.pos.x, e.pos.z) + 60; if (e.pos.y < here) e.pos.y = here; }       // never into a hillside
