@@ -741,6 +741,7 @@ export class Jet {
     this.burnAt = new THREE.Vector3();
     this.scene.add(this.burn);
     this.dark = 0.7;                            // how dark the sky is, 0 (noon) to 1 (night): lamps and light strips
+    this.film = false;                          // the take-off film was on at the last update (see update)
     this._v = new THREE.Vector3(); this._f = new THREE.Vector3();
     this.time = 0;
     this.scheme = null;
@@ -1164,6 +1165,10 @@ export class Jet {
     } else this.group.quaternion.copy(flight.quat);
     this._floor();
     // every moving part follows the pilot and the air: the stick's surfaces at once, the heavy ones slowly
+    // (the take-off film begins with the legs down and ends in a cut to a flight with the legs up: at both the legs
+    // go where the flight says at once, so none unfold on the runway and none hang in the flight after the cut)
+    const film = !!game.takeoff?.on;
+    if (film !== this.film || (film && game.takeoff.t < 0.3)) { this.film = film; if (!studio) this.inputs.gearNow(flight.gear); }
     const input = studio ? this._parked(dt) : this.inputs.update(dt, flight);
     poseMovers(this.model, this.movers, input, this.pose);
     if (studio && this.mirror) poseMovers(this.model, this.mirror.movers, input, this.pose2);      // (the reflection moves with it)
