@@ -24,6 +24,8 @@ The jet starts at (25600, 38400) heading for the sun: open sea ahead, Harrow 14.
 - `islands`: `[{ name, kind, x, z, radius, peak }]`; `radius` is half the side of the square the island sits in.
 - `ships`: empty for now. `setWeather()`: does nothing yet.
 - News: `scenery:ready` once, when the islands are in place.
+- `world.onRender = (camera, time) => ...` (in `src/world.js`) is the scenery's own hook, called once a frame just
+  before anything is drawn; it holds one function, so do not take it over.
 
 ## Keeping things out of the ground
 
@@ -39,4 +41,4 @@ The jet starts at (25600, 38400) heading for the sun: open sea ahead, Harrow 14.
 
 - `?islands=0` in the page address leaves the sea empty (no meshes, no ground).
 - `game.scenery.look.amb` and `.sun` scale the skylight and sunlight on the land (for tuning; both 1).
-- "Smoothest" draws the land from every other grid point: about 12,800 triangles instead of 49,500.
+- "Smoothest" draws the land from every other grid point: about 14,600 triangles instead of 56,300.
