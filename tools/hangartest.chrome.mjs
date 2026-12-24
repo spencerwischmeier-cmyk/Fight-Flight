@@ -148,10 +148,15 @@ async function newPage(w, h) {
         const sheet = box('#hangar .sheet'), look = box('#hg-look'), log = box('#hg-jet-log'), trade = box('#hg-jet-trade'), title = box('.hg-title'), W = innerWidth, H = innerHeight;
         const on = q => !q.up || (q.l >= 0 && q.t >= 0 && q.r <= W && q.b <= H);
         const seconds = [...document.querySelectorAll('#hg-jet-bars u')].map(u => u.getBoundingClientRect().width > 0);
-        return { look, log, trade, onScreen: on(look) && on(log) && on(trade), clear: !hit(look, sheet) && !hit(log, sheet) && !hit(trade, sheet) && !hit(look, log) && !hit(look, title) && !hit(log, title), seconds, titleBottom: title.b, H };
+        // (the words under the title, line by line: the title's own box is as wide as its widest line)
+        const words = [...document.querySelectorAll('.hg-title > *')].filter(e => e.getClientRects().length > 0).map(e => { const g = document.createRange(); g.selectNodeContents(e); const r = g.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, up: true }; });
+        // where the aircraft is drawn: the middle of the space beside the panel (above it on a tall screen), about a sixth of the screen's height tall
+        const cx = sheet.r - sheet.l > W * 0.7 ? W / 2 : sheet.l / 2, cy = sheet.r - sheet.l > W * 0.7 ? (64 + sheet.t) / 2 : H / 2, jet = { l: cx - 80, r: cx + 80, t: cy - 30, b: cy + 30, up: true };
+        return { look, log, trade, onScreen: on(look) && on(log) && on(trade), clear: !hit(look, sheet) && !hit(log, sheet) && !hit(look, log) && !words.some(q => hit(look, q) || hit(log, q)), offJet: !hit(jet, log) && !hit(jet, look) && !words.some(q => hit(jet, q)), seconds, titleBottom: title.b, jet, H };
       });
       check(`${name}: the ${jet} against the one flown: a second bar on all five, the trade in a line, its record, and "Look closer", none over the panel or each other`,
         show.seconds.length === 5 && show.seconds.every(Boolean) && show.trade.up && /than your Ashwing\.$/.test(show.trade.text) && show.log.up && /Not yet\. A first flight pays 200 credits\./.test(show.log.text) && show.look.up && show.onScreen && show.clear, JSON.stringify(show));
+      check(`${name}: ...and none of those words lies over the aircraft`, show.offJet, `aircraft about ${JSON.stringify(show.jet)}, words under the title end at ${show.titleBottom}, the lines about it start at ${show.log.t}`);
       if (jet === 'st44') {
         // looking closer: the panel away, the aircraft mid-screen, one button to come back
         const away = await page.evaluate(async (w, h) => {
