@@ -13,8 +13,9 @@
 | `night` | a moon low ahead and to the right of the start heading, stars, its path on the water, silvered cloud |
 
 - `setSky(name)` returns true, or false for a name it does not know (the sky is left alone). The first use of a
-  sky takes about a fifth of a second (its colours are worked out, the hills' shadows redone, the jets'
-  reflections repainted); after that it is kept and changing to it takes a few hundredths. Call it as a flight
+  sky took 0.17 to 0.43 s on the build machine, depending on how busy it was (its colours are worked out in one
+  block of arithmetic, the hills' shadows redone, the jets' reflections repainted); after that it is kept and
+  changing to it takes a few hundredths. Not measured on a phone. Call it as a flight
   starts (`mission:start` or `begin`), not every frame.
 - `game.scenery.sky` is the current name, `game.scenery.skies` the list, `game.scenery.skyMs` how long the last
   change took. News: `sky:change` with the name.
