@@ -71,6 +71,51 @@ another part's corner with `?.` and carry on sensibly when it is not there.
   controller is in use; `?perf=1` and `game.perf` for frame timings.
 - main.js: the news `'camera'` (camera, dt, rig), every drawn frame once the camera is placed.
 
+## Added in round 3 (each part's own guide has the details)
+
+- **Missions** (`docs/MISSIONS.md`): five missions (`last-light`, `harrow-watch`, `wasp-season`, `salt-road`,
+  `midnight-hold`). `'mission:objective'` also carries `at: [{ x, y, z, name }]` (places to point at; sent again as
+  they move). `'mission:end'` has `sunk`. `game.missions.goal` is `{ x, z, reach, name, base }` or null;
+  `game.missions.cargo`, `.marks`. The saved record gains `fast` (quickest win).
+- **Arsenal** (`docs/ARSENAL.md`): ground targets: `combat.spawnSites([{ kind: 'gun'|'missile'|'radar'|'fuel', x, z,
+  heading, calm }])` (also `game.arsenal.spawnSites`), `combat.sites`, `sitesAlive`; a site has `e.site` true (and
+  `e.ship` true, like a ship). `follow: i` in `spawnShips` keeps a ship in station on ship i. News: `'skim'`,
+  `'lockLost'`, `'crash'` (speed, `'ship'`), `'kill'` (left, `'site'`, the site). `game.arsenal.upgradeInfo(line,
+  level)` gives plain words for an upgrade; `game.arsenal.freeSites`, `.lines`. Far-off jets are drawn from a cheap
+  shape beyond `combat.farAt`; `combat.drawn` = `{ near, far }`.
+- **Hangar** (`docs/HANGAR.md`): more than one aircraft. `src/airframes.js` holds `AIRFRAMES` (one entry an
+  aircraft: `id, name, short, kind, price, serial, about, fly: { top, thrust, turn, roll }, armour, missiles`),
+  `airframeById`, `JET_IDS`, `FIRST_JET`. `game.progress.airframe` is what the fight needs to know about the one
+  being flown. `game.jet.setAirframe(id, scheme)` changes the shape on screen; `flight.setAirframe(fly)` its flying
+  numbers (multiplied with the upgrades). `game.hangar.open('jets')` opens the Jets tab.
+- **Scenery** (`docs/SCENERY.md`): an airfield at `game.scenery.base` (`parts`: 13 entries `{ kind, x, y, z, h, r }`),
+  `lighthouses`, clouds that differ by sky, `setHomeSky(name)` / `homeSky` (the sky of free flight and the title
+  screen; news `'sky:home'`), `prepareSky(name)` (works a sky out ahead, a step a frame).
+- **Menus and display** (`docs/MENUS.md`): `game.sound.ui(name)` (menu sounds), a Settings sheet on the title
+  screen (`#settings-open`, `#menu.settings`), a sky row (`#row-sky`), markers for `at`.
+- **Aircraft models**: `src/airframe-kit.js` (the kit every flyable aircraft is built with) and `src/jet-detail.js`
+  (the first jet in detail), guide `docs/MODELS-PLAYER.md`; `src/enemy-shapes.js` (four enemy kinds and three
+  missiles, close and far), guide `docs/MODELS-ENEMY.md`. From round 4 `docs/AIRCRAFT.md` is the contract for a
+  flyable aircraft.
+- **Sound**: new effects `fuelBlast`, `burnerLight` (the afterburner lighting), `sonicBoom`, `creak` (the airframe
+  under G), `breath` (the pilot under G); new lines `m4Brief1 m4Brief2 m4Brief3 m4Rockets m4Second m4Leak m4Last
+  m4Win m5Brief1 m5Brief2 m5Waves m5Dark mSites mSiteDown`.
+
+## Coming in round 4 (reach for these with `?.` until they land)
+
+The owner asked for six more flyable aircraft (nine in all) and for the aircraft to be "hyper realistic in look and
+feel". What the other parts can rely on once round 4 is merged:
+
+- `game.progress.airframe` grows: `{ id, name, kind, armour, missiles, special, gun, engines, fly }`. `special`
+  multiplies the rounds of every special weapon carried (1 = as now), `gun` the gun's damage (1 = as now),
+  `engines` is 1 or 2, `fly` the flying numbers (`top, thrust, turn, roll`, and optionally `mass, stall, grip`).
+- `game.jet.airframe` is the id on screen, `game.jet.eye` the pilot's eye in the aircraft's own coordinates (a
+  `THREE.Vector3`; the cockpit view sits there), `game.jet.model` the built model (`docs/AIRCRAFT.md`: parts,
+  movers, anchors). News `'airframe'` (id) is sent whenever the aircraft on screen changes.
+- What the aircraft's moving parts follow is on the flight model, each frame: `flight.stickX`, `stickY` (eased, -1
+  to 1), `boost` (0 to 1), `turn`, `speed` are there today; the FEEL bot adds `flight.yawIn` (-1 to 1) and
+  `flight.brake` (0 to 1) in round 4, and anything else for the eye (G, buffet, Mach), listed in `docs/FEEL.md`.
+
 ## Sound (src/audio.js, reached as `game.sound`)
 
 - `say(key, opts)` queues a radio or cockpit line. The recorded lines are listed in `src/sounds.js` (`VOICE`); a key
