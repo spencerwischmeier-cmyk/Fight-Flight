@@ -165,12 +165,12 @@ export class World {
   // Draws sky, sea and clouds into this.hdr. Whatever comes next (the jet) draws on top of it.
   render(camera, time, frame) {
     const r = this.renderer;
-    if (this.onRender) this.onRender(camera, time);       // the scenery places its islands for this camera (scenery.js)
     this.setCamera(camera);
     const camKm = Math.max(0.02, this.shared.uCamPos.value.y / 1000);
     const e = this.atmo.sunIrradiance(camKm);
     this.bgPass.u.uSunE.value.set(e[0], e[1], e[2]);
     this.sunAtCamera = e;
+    if (this.onRender) this.onRender(camera, time);       // the scenery places its islands for this camera (scenery.js)
     this.bgPass.u.uTime.value = time;
     this.field.uWind.value.set(time * 0.0012, 0, time * 0.0005);
     this.cloudPass.u.uFrame.value = frame % 64;

@@ -1,6 +1,6 @@
 // Checks the islands' shapes and the "where is the ground" answers, with no graphics.
 // usage: node tools/scenerytest.node.mjs
-import { WORLD, buildIslands, heightAt, landBetween, shadeIsland, countTriangles } from '../src/island-shape.js';
+import { WORLD, buildIslands, heightAt, landBetween, shadeIsland, countTriangles, nearestCopy } from '../src/island-shape.js';
 import { Flight } from '../src/flight.js';
 
 let fails = 0;
@@ -105,6 +105,28 @@ check('islands build quickly', ms < 1500, `${Math.round(ms)} ms here for ${islan
   check('the cliff island has cliffs', steepest > 1.7, `steepest ground ${Math.round(Math.atan(steepest) * 180 / Math.PI)} degrees`);
   const a = byName('Lantern Atoll');
   check('the atoll has a lagoon in the middle and is low', at(a.x, a.z) === 0 && a.peak < 20, `highest sand ${a.peak.toFixed(1)} m`);
+}
+
+// the repeating world: an island is drawn at its copy nearest the camera, and nothing jumps at the seam
+{
+  const s = byName('Harrow'), a = { dx: 0, dz: 0, fade: 0 }, b = { dx: 0, dz: 0, fade: 0 };
+  let jump = 0, fadeJump = 0, far = 0, flip = 0;
+  for (const z of [100, 20000, 40000, 65000]) {
+    // the jet crosses x = WORLD and is stepped back to x = 0: the island must stay put as the camera sees it
+    nearestCopy(s, WORLD - 2, z, a); nearestCopy(s, 2, z, b);
+    jump = Math.max(jump, Math.abs((b.dx - a.dx) - (-4)), Math.abs(b.dz - a.dz)); fadeJump = Math.max(fadeJump, Math.abs(b.fade - a.fade));
+    nearestCopy(s, z, WORLD - 2, a); nearestCopy(s, z, 2, b);
+    jump = Math.max(jump, Math.abs((b.dz - a.dz) - (-4)), Math.abs(b.dx - a.dx)); fadeJump = Math.max(fadeJump, Math.abs(b.fade - a.fade));
+  }
+  for (let x = 0; x < WORLD; x += 97) {
+    nearestCopy(s, x, s.z, a);
+    far = Math.max(far, Math.abs(a.dx));
+    if (Math.abs(a.dx) > WORLD / 2 - 1200) flip = Math.max(flip, a.fade);      // about to change copy: must be invisible by now
+  }
+  check('crossing the seam leaves every island where it was', jump < 1e-6 && fadeJump < 0.003, `largest jump ${jump.toExponential(1)} m, fade changed by at most ${fadeJump.toFixed(4)} over the 4 m flown`);
+  check('an island is never drawn more than half a world away, and has faded out before it changes copy', far <= WORLD / 2 && flip === 0, `furthest ${Math.round(far)} m`);
+  nearestCopy(s, s.x - 25000, s.z, a);
+  check('an island 25 km away is still drawn in full', a.fade === 1 && a.dx === 25000);
 }
 
 // cost, and the light worked out in advance

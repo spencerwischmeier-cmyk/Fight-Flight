@@ -5,12 +5,7 @@
 // where the ground is. The meshes live in the jet's own scene, so land and jets hide each other properly.
 import * as THREE from 'three';
 import { game, on, emit } from './game.js';
-import { WORLD, SEEN_DEPTH, buildIslands, shadeIsland, heightAt, landBetween } from './island-shape.js';
-
-const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-// An island is drawn at whichever copy of the repeating world is nearest the camera. It fades out before it gets
-// half a world away, where "nearest" flips from one side to the other, so the change of copy is never seen.
-const FADE_FROM = 27000, FADE_TO = 31500;
+import { SEEN_DEPTH, buildIslands, shadeIsland, heightAt, landBetween, nearestCopy } from './island-shape.js';
 
 const LAND_VERT = /* glsl */`
 attribute vec2 aShade;       // sunlight that gets past the hills, and how open the spot is to the sky (worked out once)
@@ -31,7 +26,7 @@ const LAND_FRAG = /* glsl */`
 uniform sampler2D uSkyLut, uNoise, uCloudTex;
 uniform vec2 uSunAz, uVeilRes;
 uniform vec3 uSunDir, uSunLow, uSunHigh, uAmbSky;
-uniform float uTime, uFade, uBare, uAmbK, uSunK;
+uniform float uTime, uFade, uBare, uAmbK, uSunK, uFill;
 varying vec3 vWorld, vNormal, vShade;
 
 const float HAZE_B = 4.6e-5, HAZE_H = 1300.0;      // the sea's haze (shaders.js), so shore and water fade together
@@ -59,11 +54,14 @@ void main() {
   // rock on steep ground and high up, green on gentle ground, pale sand low down by the water
   float rocky = max(uBare, smoothstep(0.2, 0.36, steep + (mid - 0.5) * 0.16 + 0.22 * smoothstep(650.0, 1250.0, h)));
   float sandy = (1.0 - smoothstep(2.5, 7.0, h + (big - 0.5) * 3.0)) * (1.0 - smoothstep(0.2, 0.45, steep)) * (1.0 - 0.7 * uBare);
-  vec3 green = mix(vec3(0.045, 0.085, 0.022), vec3(0.13, 0.16, 0.05), big);
-  green = mix(green, vec3(0.17, 0.14, 0.07), 0.75 * smoothstep(450.0, 1000.0, h));       // thin and tawny higher up
-  vec3 rock = mix(vec3(0.16, 0.14, 0.125), vec3(0.3, 0.27, 0.235), mid) * (0.84 + 0.26 * sin(vWorld.y * 0.11 + big * 9.0));
-  vec3 alb = mix(mix(green, rock, rocky), vec3(0.56, 0.47, 0.33), sandy);
+  vec3 green = mix(vec3(0.06, 0.11, 0.03), vec3(0.17, 0.21, 0.065), big);
+  green = mix(green, vec3(0.22, 0.18, 0.09), 0.75 * smoothstep(450.0, 1000.0, h));       // thin and tawny higher up
+  float strata = texture2D(uNoise, vec2((p.x + p.y) / 1300.0, vWorld.y / 70.0)).r;       // uneven layers across a rock face
+  vec3 rock = mix(vec3(0.2, 0.175, 0.155), vec3(0.37, 0.33, 0.29), mid) * (0.78 + 0.44 * strata);
+  vec3 alb = mix(mix(green, rock, rocky), vec3(0.58, 0.49, 0.35), sandy);
   alb *= (0.72 + 0.56 * fine) * mix(0.62, 1.0, smoothstep(0.0, 1.4, h));                // wet at the water's edge
+  float depth = max(-h, 0.0);
+  alb = mix(alb, vec3(0.2, 0.62, 0.58), 0.85 * smoothstep(0.0, 1.2, depth));             // a pale sea bed through clear water
 
   // light: the low sun where the hills and clouds let it through, the sky above, and the glow of whichever
   // horizon the slope faces
@@ -71,14 +69,14 @@ void main() {
   vec3 sunE = mix(uSunLow, uSunHigh, clamp(vWorld.y / 1400.0, 0.0, 1.0)) * uSunK;        // summits catch more of it
   float sun = vShade.x * vShade.z, up = max(N.y, 0.0);
   vec3 facing = min(skyLut(normalize(vec3(N.x, 0.1, N.z + 1e-4))), vec3(0.7));
-  vec3 amb = (uAmbSky * (0.3 + 0.7 * up) + facing * 0.4 * (1.0 - up)) * uAmbK * vShade.y;
+  // (uFill follows the sea's own brightness, which grows as the camera climbs, so land and water keep in step)
+  vec3 amb = ((uAmbSky * (0.3 + 0.7 * up) + facing * 0.4 * (1.0 - up)) * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * (0.45 + 0.55 * up)) * uAmbK * vShade.y;
   vec3 col = alb * (sunE * max(dot(N, uSunDir), 0.0) * sun * 0.3183 + amb);
 
   // under water: the sea soaks up red first, hides the bottom as it deepens, and from low down mirrors the sky instead
-  float depth = max(-h, 0.0);
   col *= exp(-depth * vec3(0.42, 0.1, 0.07));
   float graze = pow(1.0 - max(-rd.y, 0.0), 5.0);
-  float alpha = h >= 0.0 ? 1.0 : exp(-depth / 2.4) * 0.92 * (1.0 - graze) * (1.0 - smoothstep(6.0, -float(${SEEN_DEPTH}), depth));
+  float alpha = h >= 0.0 ? 1.0 : exp(-depth / 3.5) * 0.92 * (1.0 - graze) * (1.0 - smoothstep(6.0, -float(${SEEN_DEPTH}), depth));
 
   // surf along the shore, never thinner than a pixel or so, so the waterline still reads from miles off
   float px = fwidth(vWorld.y), wide = max(0.9, px * 1.3);
@@ -142,7 +140,7 @@ export function install() {
   const shades = islands.map(s => shadeIsland(s, sun.x / flat, sun.z / flat, sun.y / flat));
 
   // what every island's material shares; the sky, cloud and noise are the ones the sea and the jets already use
-  const look = { amb: 2.6, sun: 1 };                             // strength of skylight and sunlight on the land
+  const look = { amb: 1, sun: 1 };                             // strength of skylight and sunlight on the land
   const low = atmo.sunIrradiance(0.03), high = atmo.sunIrradiance(1.4), a = atmo.ambSky;
   const shared = {
     uSkyLut: world.shared.uSkyLut, uSunDir: world.shared.uSunDir, uSunAz: world.shared.uSunAz,
@@ -150,7 +148,7 @@ export function install() {
     uCloudTex: jet.far.uCloudTex, uVeilRes: jet.far.uVeilRes,
     uSunLow: { value: new THREE.Vector3(low[0], low[1], low[2]) }, uSunHigh: { value: new THREE.Vector3(high[0], high[1], high[2]) },
     uAmbSky: { value: new THREE.Vector3(a[0], a[1], a[2]) },
-    uTime: { value: 0 }, uAmbK: { value: look.amb }, uSunK: { value: look.sun },
+    uTime: { value: 0 }, uAmbK: { value: look.amb }, uSunK: { value: look.sun }, uFill: { value: 0.13 },
   };
   const BARE = { mountain: 0, cliffs: 0.08, atoll: 0, stacks: 0.8, rocks: 1 };
   const items = islands.map((isl, k) => {
@@ -170,6 +168,7 @@ export function install() {
 
   // "Smoothest" draws the land from every other grid point
   let detail = 0, triangles = 0;
+  const copy = { dx: 0, dz: 0, fade: 1 };
   const setDetail = step => {
     detail = step; triangles = 0;
     for (const it of items) {
@@ -187,14 +186,13 @@ export function install() {
     if (step !== detail) setDetail(step);
     const cx = camera.position.x, cz = camera.position.z;
     for (let k = 0; k < items.length; k++) {
-      const it = items[k];
-      let dx = it.isl.x - cx, dz = it.isl.z - cz;
-      dx -= WORLD * Math.round(dx / WORLD); dz -= WORLD * Math.round(dz / WORLD);
-      const f = (1 - smooth(FADE_FROM, FADE_TO, Math.abs(dx))) * (1 - smooth(FADE_FROM, FADE_TO, Math.abs(dz)));
-      it.mesh.visible = f > 0.004;
-      it.mesh.position.set(cx + dx, 0, cz + dz);
-      it.fade.value = f;
+      const it = items[k], c = nearestCopy(it.isl, cx, cz, copy);
+      it.mesh.visible = c.fade > 0.004;
+      it.mesh.position.set(cx + c.dx, 0, cz + c.dz);
+      it.fade.value = c.fade;
     }
+    const e = world.sunAtCamera;
+    shared.uFill.value = 0.065 * (0.2126 * e[0] + 0.7152 * e[1] + 0.0722 * e[2]);
     shared.uTime.value = time; shared.uAmbK.value = look.amb; shared.uSunK.value = look.sun;
   };
 

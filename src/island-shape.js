@@ -86,7 +86,7 @@ const SHAPES = {
       const d = Math.hypot(x - px, z - pz) / rad * (1 + 0.22 * fbm(x / 70, z / 70, s + 1, 2));
       if (d > 3) continue;
       const apron = -14 + 17 * (1 - smooth(1, 2.1, d));
-      const body = tall * (1 - smooth(0.6, 1, d)) * (0.88 + 0.12 * fbm(x / 40, z / 40, s + 9, 2));
+      const body = tall * (1 - smooth(0.55, 0.95, d)) * (0.86 + 0.14 * fbm(x / 40, z / 40, s + 9, 2));
       h = Math.max(h, apron, body);
     }
     return h;
@@ -122,7 +122,7 @@ export function buildIslands() {
       p.list = [];
       for (let i = 0; i < p.count; i++) {
         const a = rnd() * 6.283, r = Math.sqrt(rnd()) * half * 0.62, tall = p.kind === 'stacks';
-        p.list.push([Math.cos(a) * r, Math.sin(a) * r, tall ? 42 + rnd() * 34 : 70 + rnd() * 110, tall ? 55 + rnd() * 100 : 6 + rnd() * 26]);
+        p.list.push([Math.cos(a) * r, Math.sin(a) * r, tall ? 42 + rnd() * 30 : 70 + rnd() * 110, tall ? 75 + rnd() * 120 : 6 + rnd() * 26]);
       }
     }
     const h = new Float32Array(n1 * n1);
@@ -158,6 +158,18 @@ export function heightAt(islands, x, z) {
     if (h > best) best = h;
   }
   return best;
+}
+
+// Where to draw an island for a camera at (cx, cz): the copy of it nearest the camera, as an offset from the camera
+// (out.dx, out.dz), and how solidly to draw it (out.fade, 1 to 0). An island fades out before it gets half a world
+// away, where "nearest" flips from one side to the other, so the change of copy is never seen.
+export const FADE_FROM = 27000, FADE_TO = 31500;
+export function nearestCopy(isl, cx, cz, out) {
+  let dx = isl.x - cx, dz = isl.z - cz;
+  dx -= WORLD * Math.round(dx / WORLD); dz -= WORLD * Math.round(dz / WORLD);
+  out.dx = dx; out.dz = dz;
+  out.fade = (1 - smooth(FADE_FROM, FADE_TO, Math.abs(dx))) * (1 - smooth(FADE_FROM, FADE_TO, Math.abs(dz)));
+  return out;
 }
 
 // Is there land in the way of the straight line between two points ({x, y, z} each)? For missiles and lock-on.
