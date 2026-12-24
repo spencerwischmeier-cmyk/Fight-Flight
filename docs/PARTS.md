@@ -49,6 +49,25 @@ another part's corner with `?.` and carry on sensibly when it is not there.
 - `combat.player`: `damage` (0 to 100), `dead`, `kills`, `losses`, `ammo`, `flares`.
 - `combat.alive` is how many enemy jets are left; `combat.enemies` is the pool (check `e.alive`).
 
+## Sound (src/audio.js, reached as `game.sound`)
+
+- `say(key, opts)` queues a radio or cockpit line. The recorded lines are listed in `src/sounds.js` (`VOICE`); a key
+  with no recording is still shown as words on screen if you pass them: `say('m2Intro', { who: 'awacs', text: '...' })`
+  (`who` is 'awacs' for Sundial, 'enemy' for an enemy pilot). Keep every such line in a data file of your own with its
+  key, speaker and exact words: recordings are made from those words between rounds, and then play by themselves.
+  opts also takes `pri` (higher wins), `every` (seconds before the same key may play again), `wait`, `ttl`.
+- Recorded mission lines ready to use: `mWin mLose mObjective mNext mTime mMinute mLastLife mHalf mFlawless mAces
+  mHeavy mDrones mShips mLeak mGround mTargets mProtect` (Sundial), `eAce eAceDown` (an enemy ace),
+  `bSpecial bEmpty bTerrain bRange bMulti` (the cockpit voice), `medal` and `newPaint` (Sundial, for the hangar).
+  The words of each are in `src/sounds.js`.
+- New effects for `play(name)`: `rockets` (a ripple of rockets), `launchBig` (a heavy missile leaving), `switch`
+  (a weapon selector clunk), `medal` (a two-note chime), `buy` (a ratchet and click).
+- `setScene(name)` chooses the music: 'title', 'fight', 'pause' (main.js looks after those three), and for other
+  screens 'hangar', 'brief' (the same calm track as the hangar) and 'debrief'. Set it when your screen opens; set
+  'title' when it closes back to the title screen.
+- `sting('win' | 'lose')` plays a short piece once over everything; the looping music steps back while it plays.
+- `play(name, opts)` plays an effect from `SFX`; `beep(freq, dur, gain, type)` a plain tone; `click()` the menu tick.
+
 ## Screens
 
 - Title screen: `#start`. Buttons `#campaign` (missions shows it), `#fly` (free flight), `#hangar-open` (hangar shows it).
