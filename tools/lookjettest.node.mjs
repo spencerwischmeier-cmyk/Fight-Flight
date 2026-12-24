@@ -304,6 +304,18 @@ if (jet) {
     const lowest = Math.min(...M.anchors.gear.map(p => p.y));
     check(`${id}: real gear down in flight: legs (${kinds.gear}), tyres (${kinds.tyre}) and doors (${kinds.door}) all drawn and all throwing shadow; tyres in rubber`, kinds.gear >= 3 && kinds.tyre >= 3 && kinds.door >= 3 && legs.every(m => m.mesh.visible && m.mesh.castShadow) && legs.filter(m => modelOf(m.name).material === 'tyre').every(m => m.mesh.material === jet.mats.tyre), JSON.stringify(kinds));
     check(`${id}: the landing lamp is lit while the gear is down (by day too), on the nose leg under the nose`, lamp.aOn.getX(4) === 1 && jet.lamps.visible && jet.lamps.material.uniforms.uOn.value === 0 && jet.landing?.on === nose.name && Math.abs(at.x) < 0.25 && at.y < nose.rest.y - 0.1 && at.y > lowest + 0.2 && at.z < nose.rest.z + 0.3 && at.z > nose.rest.z - 1.2, `${lamp.aOn.getX(4)} ${at.toArray().map(v => v.toFixed(2))} hinge ${nose.rest.toArray().map(v => v.toFixed(2))} ground ${lowest.toFixed(2)}`);
+    { // can the lamp be seen? A straight line to it from an eye ahead of the nose and a little low must meet nothing
+      jet.scene.updateMatrixWorld(true);
+      const lampW = at.clone().applyMatrix4(jet.group.matrixWorld), ray = new THREE.Raycaster();
+      const clear = deg => {
+        const a = deg * Math.PI / 180, eye = lampW.clone().add(new THREE.Vector3(Math.sin(a) * 14, -0.35, -Math.cos(a) * 14)), d = lampW.clone().sub(eye);
+        ray.set(eye, d.clone().normalize()); ray.far = d.length() - 0.03;
+        return ray.intersectObjects(jet.body.group.children, true).length === 0;
+      };
+      const seen = [0, 10, -10, 25, -25, 45, -45].map(clear);
+      check(`${id}: the landing lamp can be seen from dead ahead and a little low (nothing of the aircraft is in front of it)`, seen[0], seen.join());
+      if (process.argv.includes('--lamp')) console.log(id, 'lamp seen from 0, 10, -10, 25, -25, 45, -45 degrees off the nose:', seen.join(' '));
+    }
     flight.gear = 0;
     let frames = 0, hidden = 0, last = 1, back = false, lampOutAt = -1;
     while (jet.inputs.now.gear > 0 && frames < 600) {

@@ -63,9 +63,11 @@ frame after a change of aircraft, and any gap over a quarter of a second, jumps 
   a hinge of its own) and puts the lamp 26% of the way from its hinge to where the nose wheels meet the ground,
   16 cm ahead of the leg (`jet.landing`, an anchor that rides the leg). `update` lights it from 55% down to fully
   down (`landingOn`, 0 to 1) and moves it with the leg. The shapes bring no anchor for it: if one comes
-  (`anchors.landing`), use that in `_mount` and drop the sum. It sits between the two nose doors, so it shows
-  from nearly head-on and from below only; in round 7 it was checked by its numbers and never seen in a picture
-  (the doors or the body were in front of it in every view taken): look at it first.
+  (`anchors.landing`), use that in `_mount` and drop the sum. It sits between the two nose doors: `lookjettest` sends a ray at
+  it from ahead and a little low (`node tools/lookjettest.node.mjs --lamp` prints the angles): in clear view from
+  dead ahead and 10 degrees either side on sf26, vg31 and bw52; from 25 degrees off the doors hide it on sf26 and
+  bw52. In round 7 its glow was never seen in a picture (the doors or the body were in front of it in every view
+  taken): look at it first, from dead ahead and low.
 
 ## Moving parts on show (round 7)
 
