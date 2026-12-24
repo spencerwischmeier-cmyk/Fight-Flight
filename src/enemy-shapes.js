@@ -12,6 +12,7 @@ const cr = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * 
 
 // ---- paint: one colour a vertex. Top and belly differ (countershading); glass, jet pipes and insides are dark
 const DARK = [0.015, 0.015, 0.018], METAL = [0.13, 0.125, 0.12], GLASS = [0.07, 0.055, 0.03];
+const PALE = [0.80, 0.80, 0.78];            // bare, worn metal: what a leading edge is rubbed down to
 const PAINT = {
   fighter: { top: [0.47, 0.44, 0.36], bot: [0.64, 0.63, 0.60], radome: [0.29, 0.28, 0.26], trim: [0.36, 0.34, 0.29] },
   ace: { top: [0.20, 0.045, 0.045], bot: [0.19, 0.19, 0.20], radome: [0.06, 0.06, 0.065], trim: [0.62, 0.09, 0.07] },
@@ -26,7 +27,8 @@ const colOf = (col, k, n) => typeof col === 'function' ? col(k, n) : col;
 class Part {
   constructor() { this.p = []; this.c = []; this.i = []; }
   v(p, col) { this.p.push(p[0], p[1], p[2]); this.c.push(col[0], col[1], col[2]); return this.p.length / 3 - 1; }
-  ring(pts, col) { const first = this.p.length / 3; for (let k = 0; k < pts.length; k++) this.v(pts[k], colOf(col, k, pts.length)); return first; }
+  // (f: this ring's paint a little lighter or darker than the next: panels, soot)
+  ring(pts, col, f = 1) { const first = this.p.length / 3; for (let k = 0; k < pts.length; k++) { const c = colOf(col, k, pts.length); this.v(pts[k], f === 1 ? c : [c[0] * f, c[1] * f, c[2] * f]); } return first; }
   tri(a, b, c) { if (a !== b && b !== c && a !== c) this.i.push(a, b, c); }
   quad(a, b, c, d) { this.tri(a, b, c); this.tri(a, c, d); }
   // faces must look outward: a closed part whose volume comes out negative is inside out, so turn every triangle round
@@ -84,11 +86,11 @@ function skin(rings, capA, capB) {
   const P = new Part(), n = rings[0].pts.length;
   let prev = -1;
   rings.forEach((r, k) => {
-    let cur = P.ring(r.pts, r.col);
+    let cur = P.ring(r.pts, r.col, r.f);
     if (k === 0) cap(P, cur, n, r, capA, false);
     else for (let j = 0; j < n; j++) { const j1 = (j + 1) % n; P.quad(prev + j, prev + j1, cur + j1, cur + j); }
     if (k === rings.length - 1) cap(P, cur, n, r, capB, true);
-    else if (r.hard) cur = P.ring(r.pts, r.col2 ?? r.col);
+    else if (r.hard) cur = P.ring(r.pts, r.col2 ?? r.col, r.f2 ?? r.f);
     prev = cur;
   });
   return P.seal();
@@ -101,6 +103,14 @@ function hull(rows, n, col, far, o = {}) {
   const cx = o.x ?? 0, a = rows[0], b = rows[rows.length - 1], rings = [];
   const ov = (r, f = 1, z = r[0]) => oval(z, cx, r[4], r[1] * f, r[2] * f, r[3] * f, n, r[5]);
   const band = k => { let c = col; for (const [from, cc] of o.bands ?? []) if (rows[k][0] >= from - 1e-6) c = cc; return c; };
+  // The finish of a close shape (the far one and the missiles stay plain): the paint's tone steps a little from
+  // one stretch of skin to the next, as panels do; it is sooty toward a jet pipe and grimy round an intake's lip.
+  const len = (b[0] - a[0]) || 1;
+  const wear = (r, c) => {
+    if (far || c === DARK || c === METAL || c === GLASS) return 1;
+    const t = (r[0] - a[0]) / len, e = x => { const u = Math.min(1, Math.max(0, x)); return u * u * (3 - 2 * u); };
+    return (1 + 0.045 * (Math.sin(r[0] * 1.3 + cx * 0.7) > 0 ? 1 : -1)) * (o.nozzle ? 1 - 0.36 * e((t - 0.78) / 0.22) : 1) * (o.mouth ? 0.8 + 0.2 * e(t / 0.12) : 1);
+  };
   let capA, capB;
   if (o.mouth && !far) {
     rings.push({ pts: ov(a, 0.68, a[0] + o.mouth), col: DARK }, { pts: ov(a, 0.9), col: DARK, hard: true, col2: band(0) });
@@ -108,7 +118,7 @@ function hull(rows, n, col, far, o = {}) {
   } else capA = o.nose ? { apex: o.nose } : { col: o.mouth ? DARK : band(0) };
   rows.forEach((r, k) => {
     const c0 = band(Math.max(0, k - 1)), c1 = band(k);
-    rings.push({ pts: ov(r), col: c0, hard: c0 !== c1 || (k === 0 && !!o.mouth && !far), col2: c1 });
+    rings.push({ pts: ov(r), col: c0, hard: c0 !== c1 || (k === 0 && !!o.mouth && !far), col2: c1, f: wear(r, c0), f2: wear(r, c1) });
   });
   if (o.nozzle && !far) {
     const last = rings[rings.length - 1]; last.hard = true; last.col2 = METAL;
@@ -128,10 +138,17 @@ function panel(o, dir, st, top, bot, far, mx = 1) {
   const P = new Part(), cf = far ? CF_FAR : CF, th = far ? TH_FAR : TH, m = cf.length, S = st.length;
   const dx = Math.cos(dir * DEG), dy = Math.sin(dir * DEG);
   const at = (k, j, side) => { const s = st[k], h = side * th[j] * s[3] / 2; return [mx * (o[0] + dx * s[0] - dy * h), o[1] + dy * s[0] + dx * h, lerp(s[1], s[2], cf[j])]; };
+  // the finish of a close shape: a leading edge worn pale, the trailing fifth (where the control surfaces are)
+  // a shade darker, and grime at the root
+  const lit = (col, j, k) => {
+    if (far) return col;
+    const c = j <= 1 ? mix(col, PALE, 0.16) : col, f = (j >= m - 2 ? 0.87 : 1) * (k === 0 ? 0.92 : 1);
+    return [c[0] * f, c[1] * f, c[2] * f];
+  };
   const U = [], L = [];
   for (let k = 0; k < S; k++) {
-    U.push(cf.map((_, j) => P.v(at(k, j, 1), top)));
-    L.push(cf.map((_, j) => j === 0 ? U[k][0] : P.v(at(k, j, -1), bot)));
+    U.push(cf.map((_, j) => P.v(at(k, j, 1), lit(top, j, k))));
+    L.push(cf.map((_, j) => j === 0 ? U[k][0] : P.v(at(k, j, -1), lit(bot, j, k))));
   }
   for (let k = 0; k < S - 1; k++) for (let j = 0; j < m - 1; j++) {
     P.quad(U[k][j], U[k][j + 1], U[k + 1][j + 1], U[k + 1][j]);

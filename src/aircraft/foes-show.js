@@ -38,3 +38,14 @@ export function stores(opts = {}) {
   });
   return group;
 }
+// The enemy's shapes in their own paint (vertex colours), side by side: '{"args":[{"kinds":["fighter","ace","drone"]}],"look":"clay"}'
+import { buildEnemyShape } from '../enemy-shapes.js';
+export function enemies(opts = {}) {
+  const group = new THREE.Group(), kinds = opts.kinds ?? ['fighter', 'ace', 'drone'];
+  kinds.forEach((kind, i) => {
+    const m = new THREE.Mesh(buildEnemyShape(kind, !!opts.far), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.1 }));
+    m.name = kind; m.position.x = (i - (kinds.length - 1) / 2) * (opts.gap ?? 13);
+    group.add(m);
+  });
+  return group;
+}
