@@ -87,12 +87,17 @@ export class Hud {
   // One tape on the glass: a boxed number with a short scale beside it that runs past as the number changes.
   // It sits a few degrees to one side of the nose, in the aircraft's own frame and as far off as the sky.
   _tape(camera, flight, side, value, unit, gw) {
-    const az = side * 5.1 * DEG, el = -0.8 * DEG, ce = Math.cos(el);
+    const az = (side < 0 ? -5 : 4.9) * DEG, el = -0.8 * DEG, ce = Math.cos(el);
     this._f.set(Math.sin(az) * ce, Math.sin(el), -Math.cos(az) * ce).applyQuaternion(flight.quat).multiplyScalar(3000).add(camera.position);
     const p = this._project(this._f, camera);
     if (!p.front) return;
-    const g = this.g, x = p.x, y = p.y, bw = gw * (side < 0 ? 0.2 : 0.27), bh = gw * 0.12, sp = gw * 0.075, i0 = side < 0 ? 0 : 1;
+    // (the height can run to five figures, the speed to four: the boxes are as wide as those need)
+    const g = this.g, x = p.x, y = p.y, bw = gw * (side < 0 ? 0.24 : 0.3), bh = gw * 0.12, sp = gw * 0.075, i0 = side < 0 ? 0 : 1;
     const frac = (((value % unit) + unit) % unit) / unit, tx = x - side * (bw / 2 + 1.5);
+    // a dark backing under the box and its scale: the number reads against a noon sky, and a rung of the ladder
+    // passing behind does not tangle with it
+    g.fillStyle = EDGE; g.fillRect(x - bw / 2 - 1, y - bh / 2 - 1, bw + 2, bh + 2); g.fillRect(side < 0 ? tx - 0.5 : tx - 3.5, y - 3.2 * sp, 4, 6.4 * sp);
+    g.fillStyle = GLASS;
     g.lineWidth = 1; g.beginPath();
     for (let i = -3; i <= 3; i++) { const ty = y + (i + frac) * sp; g.moveTo(tx, ty); g.lineTo(tx - side * 3, ty); }
     this._stroke();
