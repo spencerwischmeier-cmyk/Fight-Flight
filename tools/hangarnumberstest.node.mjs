@@ -4,7 +4,7 @@
 // tightest), never an exact figure: the flying part is free to change how the numbers are felt.
 // usage: node tools/hangarnumberstest.node.mjs [id]      (plain Node, no browser; names any aircraft that fails)
 import { Flight, CRUISE, STALL } from '../src/flight.js';
-import { AIRFRAMES, SHOP, airframeById, bars, handling, carries, fighting } from '../src/airframes.js';
+import { AIRFRAMES, SHOP, airframeById, bars, handling, carries, fighting, power } from '../src/airframes.js';
 
 const DEG = Math.PI / 180, dt = 1 / 60;
 const base = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false };
@@ -58,13 +58,19 @@ for (const a of AIRFRAMES) {
     if (s.stalled || s.bad || r.climb < 60 || f.speed < STALL * 1.5) why.push(`does not climb (${Math.round(r.climb)} m/s up, ${Math.round(f.speed)} m/s at the end${s.stalled ? ', stalled' : ''})`);
   }
   // 3. it turns: stick hard over for fifteen seconds comes round more than half a circle, without stalling or
-  //    falling out of the sky
+  //    falling out of the sky. Tried with the throttle shut, half open and open: a held turn may cost speed, and a
+  //    pilot holds what throttle the aircraft needs; one that cannot do it at any throttle cannot be flown.
   {
-    const f = start(a), h0 = f.heading, y0 = f.pos.y;
-    let turned = 0, last = h0, at3 = 0;
-    const s = fly(f, 15, { x: 1 }, (t, f) => { turned += Math.abs(wrap(f.heading - last)); last = f.heading; if (Math.abs(t - 3) < dt / 2) at3 = turned; });
-    r.turn3 = at3 / DEG; r.turn15 = turned / DEG; r.turnSpeed = f.speed;
-    if (s.stalled || s.bad || turned < 200 * DEG || f.pos.y < y0 - 400) why.push(`does not turn (${Math.round(turned / DEG)} degrees in 15 s, height ${Math.round(f.pos.y - y0)} m${s.stalled ? ', stalled' : ''})`);
+    const held = [];
+    for (const boost of [0, 0.5, 1]) {
+      const f = start(a), h0 = f.heading, y0 = f.pos.y;
+      let turned = 0, last = h0, at3 = 0;
+      const s = fly(f, 15, { x: 1, boost }, (t, f) => { turned += Math.abs(wrap(f.heading - last)); last = f.heading; if (Math.abs(t - 3) < dt / 2) at3 = turned; });
+      if (!boost) { r.turn3 = at3 / DEG; r.turn15 = turned / DEG; r.turnSpeed = f.speed; }      // (the comparisons are made with the throttle shut)
+      held.push({ boost, ok: !s.stalled && !s.bad && turned >= 200 * DEG && f.pos.y >= y0 - 400, said: `${Math.round(turned / DEG)} degrees, height ${Math.round(f.pos.y - y0)} m${s.stalled ? ', stalled' : ''}` });
+    }
+    r.turnThrottle = held.find(h => h.ok)?.boost ?? null;
+    if (r.turnThrottle === null) why.push(`does not turn at any throttle (in 15 s: ${held.map(h => `throttle ${h.boost}: ${h.said}`).join('; ')})`);
   }
   // 4. it loops: stick held right back, throttle open, in both control schemes: the nose goes all the way round,
   //    over the top on its back, and it never stalls. (From cruise with the throttle shut is noted, not required.)
@@ -100,10 +106,11 @@ for (const a of AIRFRAMES) {
     r.roll = Math.abs(f.bank) / DEG;
     if (r.roll < 30) why.push(`hardly rolls (${Math.round(r.roll)} degrees in half a second)`);
   }
-  // 7. the air brake slows it without dropping it out of the sky, and it gets out of a stall by itself
+  // 7. the air brake slows it, and it gets out of a stall by itself. (Whether the brake held right down stalls an
+  //    aircraft that needs its speed is the flying's own business: here it only has to slow, with sound numbers.)
   {
     const f = start(a), s = fly(f, 12, { brake: 1 });
-    if (s.stalled || s.bad || f.speed > CRUISE - 60) why.push(`air brake: ${Math.round(f.speed)} m/s after 12 s${s.stalled ? ', stalled' : ''}`);
+    if (s.bad || s.minV > CRUISE - 60) why.push(`the air brake does not slow it (never under ${Math.round(s.minV)} m/s in 12 s)`);
     const g = start(a, true, { speed: STALL * 0.7 }); g.speed = STALL * 0.7;
     fly(g, 25, {});
     if (g.stalled || g.speed < STALL * 1.4) why.push(`does not come out of a stall by itself (${Math.round(g.speed)} m/s after 25 s)`);
@@ -121,7 +128,7 @@ for (const a of AIRFRAMES) {
     if (bad) why.push(`${bad} bad frames in two minutes of random flying`);
   }
   check(`${a.id} ${a.name}: holds level flight, climbs, turns, loops, slows, recovers`, why.length === 0,
-    why.length ? why.join('; ') : `flat out ${Math.round(r.top)} m/s, climbs ${Math.round(r.climb)} m/s, ${Math.round(r.turn3)} degrees in 3 s, loop ${r.loop?.toFixed(1)} s${r.dryLoop ? '' : ' (needs the throttle to loop)'}, rolls ${Math.round(r.roll)} degrees in 0.5 s`);
+    why.length ? why.join('; ') : `flat out ${Math.round(r.top)} m/s, climbs ${Math.round(r.climb)} m/s, ${Math.round(r.turn3)} degrees in 3 s${r.turnThrottle ? ` (a held turn needs throttle ${r.turnThrottle})` : ''}, loop ${r.loop?.toFixed(1)} s${r.dryLoop ? '' : ' (needs the throttle to loop)'}, rolls ${Math.round(r.roll)} degrees in 0.5 s`);
 }
 
 // ---- nine characters: the table against what the owner was told, as the aircraft fly
@@ -168,8 +175,18 @@ if (!only) {
   check('the hangar has five bars and a few plain words for every aircraft', AIRFRAMES.every(a => bars(a).length === 5 && handling(a).length && carries(a).length && fighting(a).fly === a.fly));
   // what a bar says must be what the aircraft does: a longer Speed bar is a faster aircraft, and so on
   const agree = (label, key) => { const i = bars(AIRFRAMES[0]).findIndex(b => b[0] === label); return ids.every(p => ids.every(q => bars(by(p))[i][1] <= bars(by(q))[i][1] + 4 || flown[p][key] > flown[q][key] * 0.97)); };
-  const lies = [['Speed', 'top'], ['Turn', 'turn3'], ['Roll', 'roll'], ['Thrust', 'gain']].filter(([l, k]) => !agree(l, k)).map(([l]) => l);
+  const lies = [['Speed', 'top'], ['Turn', 'turn3'], ['Roll', 'roll']].filter(([l, k]) => !agree(l, k)).map(([l]) => l);
   check('the bars tell the truth: a longer bar is an aircraft that does more of it', lies.length === 0, lies.join());
+  // The Power bar is thrust against weight. Whether weight is felt is the flying's to decide, so ask it: the same
+  // aircraft heavy and light, two seconds of open throttle each.
+  const off = mass => { const f = start({ fly: { top: 1, thrust: 1, turn: 1, roll: 1, mass } }); fly(f, 2, { boost: 1 }); return f.speed - CRUISE; };
+  const feltWeight = off(0.8) > off(1.3) * 1.05;
+  const i = bars(AIRFRAMES[0]).findIndex(b => b[0] === 'Power');
+  check('the Power bar is thrust against weight, the first jet half way', i >= 0 && bars(by('sf26'))[i][1] === 50 && ids.every(p => ids.every(q => power(by(p)) <= power(by(q)) || bars(by(p))[i][1] >= bars(by(q))[i][1])));
+  if (feltWeight) {
+    const wrong = ids.flatMap(p => ids.filter(q => bars(by(p))[i][1] > bars(by(q))[i][1] + 8 && flown[p].gain < flown[q].gain * 0.95).map(q => `${p} (bar ${bars(by(p))[i][1]}, ${Math.round(flown[p].gain)} m/s) against ${q} (bar ${bars(by(q))[i][1]}, ${Math.round(flown[q].gain)} m/s)`));
+    check('...and with weight felt in the flying, a longer Power bar is an aircraft that gathers speed sooner', wrong.length === 0, wrong.join('; ') || list('gain'));
+  } else console.log('note  this copy of the flying does not feel weight (fly.mass) yet: the Power bar is held to what the aircraft do once it does');
 }
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

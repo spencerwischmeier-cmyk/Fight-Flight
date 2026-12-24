@@ -277,6 +277,7 @@ export function install() {
     // (the list scrolls: a row given the focus is brought into view)
     b.addEventListener('focus', () => { b.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); showJet(a.id); });
     b.addEventListener('pointerdown', () => { tapWas = lookJet; });
+    b.addEventListener('pointercancel', () => { tapWas = undefined; });      // (the finger went on to scroll the list: no tap)
     b.addEventListener('click', () => {
       const again = tapWas === undefined || tapWas === a.id;
       tapWas = undefined;
@@ -425,7 +426,9 @@ export function install() {
       const w = weaponById(lookWp) ?? weaponById(on) ?? weapons[0], have = progress.owns('weapon', w.id);
       say(ui.wpName, w.name ?? w.id);
       say(ui.wpState, w.id === on ? 'Carried' : have ? 'Owned' : `${num(priceOf(w))} credits`);
-      say(ui.wpAbout, `${w.about ?? ''}\n${w.carried ?? '?'} rounds carried` + (w.range ? `, good to ${num(w.range)} m.` : '.') + (have && w.id !== on ? '\nChoose it to carry it.' : ''));
+      // (the aircraft flown carries more or fewer rounds of every special: say so beside the standard load)
+      const jet = progress.flying, share = Math.round(((jet.special ?? 1) - 1) * 100);
+      say(ui.wpAbout, `${w.about ?? ''}\n${w.carried ?? '?'} rounds carried` + (w.range ? `, good to ${num(w.range)} m.` : '.') + (share ? `\nThe ${jet.short} carries ${Math.abs(share)}% ${share > 0 ? 'more' : 'fewer'}.` : '') + (have && w.id !== on ? '\nChoose it to carry it.' : ''));
       offer(ui.wpBuy, have ? null : priceOf(w), `Buy for ${num(priceOf(w))}`);
     }
     // record

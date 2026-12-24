@@ -14,9 +14,9 @@
 //   sf26 Ashwing     the all-rounder: no number below the standard, and free
 //   cj3 Pennant      the cheapest: simple, slow, a good gun, few missiles
 //   tb12 Wishbone    the lightest, rolls quickest, breaks easily
-//   dl9 Quickthorn   quickest off the mark, sharp in the turn, thin-skinned
+//   dl9 Quickthorn   quickest off the mark (the most thrust for its weight), sharp in the turn, thin-skinned
 //   aj8 Ironbark     the slowest and the toughest, the biggest gun: best against ships and ground targets
-//   st44 Bulwark     the fast heavy: second for speed and for armour, wide in the turn
+//   st44 Bulwark     the fast heavy: second for speed and for armour, wide in the turn, needs its speed
 //   vg31 Longreach   the fastest
 //   fs17 Switchback  turns tightest
 //   bw52 Broadleaf   carries the most (missiles and specials), turns widest
@@ -59,10 +59,13 @@ export const PACE = { perMinute: 200 };
 export const minutesFor = credits => credits / PACE.perMinute;
 
 // The five numbers that show as bars in the hangar: [label, 0 to 100]. Half way is the first jet.
+// "Power" is thrust against weight: how quickly it gathers speed as the throttle opens, which is what a pilot
+// feels (a light aircraft with a middling engine is away sooner than a heavy one with a strong engine).
 const bar = x => Math.round(Math.min(1, Math.max(0.06, (x - 0.6) / 0.8)) * 100);
+export const power = a => a.fly.thrust / (a.fly.mass ?? 1);
 export function bars(a) {
   return [
-    ['Speed', bar(a.fly.top * a.fly.top)], ['Thrust', bar(a.fly.thrust)], ['Turn', bar(a.fly.turn)],
+    ['Speed', bar(a.fly.top * a.fly.top)], ['Power', bar(power(a))], ['Turn', bar(a.fly.turn)],
     ['Roll', bar(a.fly.roll)], ['Armour', bar(a.armour)],
   ];
 }

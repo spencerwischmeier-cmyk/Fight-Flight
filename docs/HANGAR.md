@@ -17,8 +17,8 @@ Tests, all plain Node unless they say Chrome:
 - `tools/hangartrytest.node.mjs`: the real `hangar.js` behind a stand-in page whose buttons can be pressed: the
   list, a test flight, buying, choosing by touch and by controller, the nameplate and the cards.
 - `tools/hangarjointest.node.mjs`: hangar.js against the real flying and the real fight (armour, missiles).
-- Chrome, each one load of the page and well under two minutes: `tools/hangartest.chrome.mjs` (pictures and fit of
-  every tab at three phone sizes, about 25 s with `tabs`), `tools/hangarflowtest.chrome.mjs` (the real page by touch),
+- Chrome, each one load of the page and well under two minutes: `tools/hangartest.chrome.mjs` (the fit of every tab
+  at three phone sizes, the nameplate and the take-off card: about 25 s; `paint` adds pictures of the paint schemes), `tools/hangarflowtest.chrome.mjs` (the real page by touch),
   `tools/hangarpadtest.chrome.mjs` (controller, keys, a flight, a restart, a tall screen),
   `tools/hangarflytest.chrome.mjs` (a save that flies another aircraft).
 
@@ -31,11 +31,11 @@ fights as it always has. `SHOP` is the same list in the order the hangar shows i
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `sf26` | SF-26 Ashwing, all-rounder | free | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 60 | 1 | 1 | no weak point |
 | `cj3` | CJ-3 Pennant, early swept-wing jet | 2,500 | 0.85 | 0.82 | 1.02 | 1 | 0.9 | 0.9 | 0.95 | 0.9 | 36 | 0.7 | 1.2 | the cheapest; simple, a good gun |
-| `tb12` | TB-12 Wishbone, twin-boom light fighter | 4,500 | 0.92 | 1.02 | 1.08 | 1.4 | 0.8 | 0.85 | 0.9 | 0.75 | 40 | 0.75 | 1.1 | the lightest, rolls quickest |
-| `dl9` | DL-9 Quickthorn, light delta | 6,000 | 0.96 | 1.1 | 1.16 | 1.25 | 1 | 1 | 1 | 0.8 | 44 | 0.8 | 1 | quick off the mark, sharp |
+| `tb12` | TB-12 Wishbone, twin-boom light fighter | 4,500 | 0.92 | 0.96 | 1.08 | 1.4 | 0.8 | 0.85 | 0.9 | 0.75 | 40 | 0.75 | 1.1 | the lightest, rolls quickest |
+| `dl9` | DL-9 Quickthorn, light delta | 6,000 | 0.96 | 1.1 | 1.16 | 1.25 | 0.85 | 0.95 | 0.95 | 0.8 | 44 | 0.8 | 1 | quickest off the mark, sharp |
 | `aj8` | AJ-8 Ironbark, straight-wing attack jet | 7,500 | 0.78 | 0.85 | 0.95 | 0.85 | 1.25 | 0.78 | 1.1 | 1.5 | 72 | 1.4 | 1.6 | slowest, toughest, best on ships and ground |
-| `st44` | ST-44 Bulwark, heavy striker | 8,500 | 1.1 | 0.95 | 0.86 | 0.8 | 1 | 1 | 1 | 1.3 | 84 | 1.25 | 1 | the fast heavy: second for speed and armour |
-| `vg31` | VG-31 Longreach, swing-wing interceptor | 10,000 | 1.22 | 1 | 0.88 | 0.9 | 1.15 | 0.9 | 1 | 0.95 | 56 | 0.9 | 1 | the fastest |
+| `st44` | ST-44 Bulwark, heavy striker | 8,500 | 1.1 | 0.95 | 0.86 | 0.8 | 1.25 | 1.1 | 1.1 | 1.3 | 84 | 1.25 | 1 | the fast heavy: second for speed and armour |
+| `vg31` | VG-31 Longreach, swing-wing interceptor | 10,000 | 1.22 | 1.08 | 0.88 | 0.9 | 1.15 | 0.9 | 1 | 0.95 | 56 | 0.9 | 1 | the fastest |
 | `fs17` | FS-17 Switchback, forward-swept fighter | 11,000 | 0.98 | 1.05 | 1.28 | 1.15 | 0.92 | 0.85 | 0.85 | 0.85 | 48 | 0.9 | 1 | turns tightest |
 | `bw52` | BW-52 Broadleaf, flying-wing striker | 12,000 | 0.92 | 0.9 | 0.8 | 0.78 | 1.28 | 0.95 | 1.2 | 1.15 | 96 | 1.5 | 0.9 | carries the most, turns widest |
 
@@ -43,11 +43,16 @@ fights as it always has. `SHOP` is the same list in the order the hangar shows i
   player can feel or count, and none is matched or beaten on every count (speed, getting up to speed, turn, roll,
   armour, missiles, specials, gun) by another that costs no more. The six the owner was told about are held to his
   words exactly (fastest, tightest, most and widest, slowest and toughest, cheapest, lightest and quickest roll).
-- `dl9` and `st44` have no `mass`, `stall` or `grip` yet (so 1): the flying's own check compares them with the
-  first jet, and they were left alone until the flying part has settled what those three mean.
+- `mass`, `stall`, `grip` as the flying part makes them felt (its `docs/FEEL.md`): a heavier aircraft answers the
+  stick later and takes longer to top speed (in proportion to its mass); `stall` multiplies the stalling speed of
+  90 m/s; `grip` 1.2 loses a fifth less speed in a hard turn, 0.8 a fifth more. `dl9` and `st44` were given theirs
+  in round 4 (the striker's are the flying part's own suggestion; the delta is kept even when slow and in the turn
+  so that its words in the hangar are its own).
 - `special` multiplies the rounds of every special weapon carried, `gun` the gun's damage, `engines` is 1 or 2:
   `fighting(a)` hands all of it to the fight as `game.progress.airframe` (the arsenal applies them).
-- `bars(a)` gives the five bars (speed, thrust, turn, roll, armour; half way is the first jet). `handling(a)` gives
+- `bars(a)` gives the five bars (Speed, Power, Turn, Roll, Armour; half way is the first jet). Power is thrust
+  against weight (`power(a)` = `fly.thrust / fly.mass`): how soon it gathers speed, which is what a pilot feels.
+  `hangarnumberstest` asks the flying whether it feels weight and, if it does, holds the bar to it. `handling(a)` gives
   `mass`, `stall` and `grip` as plain words, each only when it is clearly off 1 ("Heavy", "Light", "Steady when
   slow", "Needs its speed", "Holds speed in a turn", "Loses speed in a turn", or "Even-handed"). `carries(a)` gives
   the load ("96 missiles", "specials +50%", "gun −10%", "one engine"). The `about` of an entry is 58 characters at

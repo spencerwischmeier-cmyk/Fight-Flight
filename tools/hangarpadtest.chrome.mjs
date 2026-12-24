@@ -75,6 +75,9 @@ async function newPage(w, h) {
       };
     });
     await page.evaluate(() => window.__game.progress.earn(2500, 'test'));
+    // (the ring starts where the touch half leaves it, on the Hangar button: coming Back from the hangar puts it
+    // there. On a page just loaded Cross would press the title screen's first button instead.)
+    await tap('#hangar-open'); await tap('#hg-back');
     const pad = (fn, ...a) => page.evaluate(fn, ...a);
     await pad(() => window.__press(0)); await sleep(300); s = await state();
     check('pad: Cross on the Hangar button opens the hangar and does not start a flight', s.open && !s.flying && s.focus === 'night', JSON.stringify({ open: s.open, flying: s.flying, focus: s.focus }));

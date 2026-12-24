@@ -1,16 +1,18 @@
 // Looks at the hangar in headless Chrome, in single frames through the test hook (nothing runs in real time):
-// every paint scheme on the jet, then every tab at three phone sizes (does it fit, is anything cut short, are the
-// buttons 44 px), the nameplate on the title screen and the card at take-off. About forty seconds.
+// every tab at three phone sizes (does it fit, is anything cut short, are the buttons 44 px, does the list of
+// aircraft scroll), the nameplate on the title screen and the card at take-off. About 25 seconds.
+// With `paint` it first pictures every paint scheme and two more aircraft from above, below and the side (how
+// aircraft are drawn and painted is the drawing code's business now, so that part is only run when asked for).
 // The hangar worked on the real page is two more files, each well under two minutes: hangarflowtest.chrome.mjs
 // (by touch) and hangarpadtest.chrome.mjs (controller, keys, a flight, a restart, a tall screen). The thinking
 // behind the buttons is checked without a browser by tools/hangartrytest.node.mjs.
-// usage: flock -w 300 /tmp/chrome.lock node tools/hangartest.chrome.mjs [tabs]      (tabs: leave the paint pictures out)
+// usage: flock -w 300 /tmp/chrome.lock node tools/hangartest.chrome.mjs [paint]
 import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
 fs.mkdirSync('shots', { recursive: true });      // screenshots land here
-const what = process.argv[2] ?? 'looks';
+const what = process.argv[2] === 'paint' ? 'paint' : 'tabs';
 const root = path.resolve(import.meta.dirname, '..'), threeDir = path.resolve(import.meta.dirname, '../node_modules/three/build');
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.png': 'image/png', '.json': 'application/json' };
 const server = http.createServer((req, res) => {
@@ -44,7 +46,7 @@ async function newPage(w, h) {
   await page.goto(`${base}?nosw=1&still=1`, { waitUntil: 'load', timeout: 120000 });
   await page.waitForFunction('window.__ready === true', { timeout: 300000 });
   const ids = await page.evaluate(async () => { const m = await import('./src/paint.js'); window.__paints = m.PAINTS; return m.PAINTS.map(p => p.id); });
-  // every scheme from above and from below (left out by `tabs`, which only looks at the hangar's screens)
+  // every scheme from above and from below (only with `paint`)
   for (const id of what === 'tabs' ? [] : ids) {
     for (const [name, orbit] of [['top', 2.45], ['under', -2.62]]) {
       const ms = await page.evaluate((id, orbit) => {
@@ -136,7 +138,7 @@ async function newPage(w, h) {
       check(`${name}: ...and everything about it shows without scrolling the details`, fit.detailOver <= 0 && fit.seen >= 3, `details ${fit.detailOver} px over, ${fit.seen} rows of the list in view, details ${fit.detail} px wide`);
       if (jet === 'st44') {
         const said = await page.evaluate(() => ({ all: document.querySelector('#hg-jets').innerText.replace(/\s+/g, ' '), cap: getComputedStyle(document.querySelector('#hg-jet-cap')).display !== 'none', about: getComputedStyle(document.querySelector('#hg-jet-about')).display !== 'none', words: document.querySelector('#hg-jet-cap').textContent }));
-        check(`${name}: it says what it is, what it costs, how it handles and what it carries, and offers Try it and Buy`, /ST-44 Bulwark/.test(said.all) && /Heavy striker/i.test(said.all) && /Bulwark 8,500/.test(said.all) && /Armour/i.test(said.all) && /Handling\s*Even-handed/i.test(said.all) && /Carries\s*84 missiles, specials \+25%/i.test(said.all) && /Try it/i.test(said.all) && /Need 6,550 more/i.test(said.all)
+        check(`${name}: it says what it is, what it costs, how it handles and what it carries, and offers Try it and Buy`, /ST-44 Bulwark/.test(said.all) && /Heavy striker/i.test(said.all) && /Bulwark 8,500/.test(said.all) && /Armour/i.test(said.all) && /Handling\s*Heavy, Needs its speed, Holds speed in a turn/i.test(said.all) && /Carries\s*84 missiles, specials \+25%/i.test(said.all) && /Try it/i.test(said.all) && /Need 6,550 more/i.test(said.all)
           && said.cap !== said.about && /Turns wide/.test(said.words), JSON.stringify(said));
       }
     }
