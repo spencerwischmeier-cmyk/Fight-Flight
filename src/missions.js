@@ -360,9 +360,10 @@ function courseTick(dt) {
   const sec = Math.floor(lap.time);
   if (sec !== shown.sec) { shown.sec = sec; put('clock', ui.clock, clock(sec)); }
   if (lap.next !== before) {
-    // (the chime `gate` is to be recorded: until then two short notes, or one low one for a gate flown too flat)
-    if (lap.flat) { game.sound?.beep?.(300, 0.16, 0.14, 'sawtooth'); game.toast?.(`Too flat: ${lap.course.penalty} seconds added`, 'bad'); }
-    else { game.sound?.beep?.(880, 0.07, 0.12); game.sound?.beep?.(1320, 0.1, 0.1); }
+    // (the recorded chime `gate`, or the low buzz `gateFlat` for a gate flown too flat; where the sound has
+    // neither to play, two short notes or one low one stand in)
+    if (lap.flat) { if (!game.sound?.play?.('gateFlat')) game.sound?.beep?.(300, 0.16, 0.14, 'sawtooth'); game.toast?.(`Too flat: ${lap.course.penalty} seconds added`, 'bad'); }
+    else if (!game.sound?.play?.('gate')) { game.sound?.beep?.(880, 0.07, 0.12); game.sound?.beep?.(1320, 0.1, 0.1); }
     if (lap.course.gates.length) rings?.show(lap.course, f.pos, lap.next);
     if (intro > 0) { intro = 0; ui.banner.hidden = true; ui.banner.classList.remove('intro'); }
     gate();
