@@ -77,7 +77,7 @@ const SHAPES = {
     const crest = smooth(0, 1, 1 - Math.abs(d) / wide);
     const islet = smooth(-0.12, 0.3, fbm(x / 520, z / 520, s + 3, 3));
     const sea = d > 0 ? -1.2 - Math.max(0, d - wide * 0.6) * 0.2 : -1.6 - 12 * smooth(0, 1, -d / 700);
-    return sea + (-0.7 + 12 * islet - sea) * crest;
+    return sea + (-1.6 + 13 * islet - sea) * crest;        // (the reef flat sits just too deep for surf to cover it)
   },
   // sea stacks: tall pillars of rock standing in the water
   stacks(x, z, s, p) {
@@ -112,7 +112,7 @@ const PLAN = [
   { name: 'The Tines', kind: 'stacks', x: 31300, z: 23300, size: 1600, n: 80, seed: 41, count: 7 },
   { name: 'Gull Rocks', kind: 'rocks', x: 27200, z: 48600, size: 1800, n: 72, seed: 53, count: 9 },
   // behind the start, where the title screen's camera first looks: its cliffs face the sun and glow
-  { name: 'Kiln Head', kind: 'cliffs', x: 17800, z: 46200, size: 3600, n: 96, seed: 71, scale: 0.7, tall: 0.85 },
+  { name: 'Kiln Head', kind: 'cliffs', x: 19000, z: 47800, size: 3600, n: 96, seed: 71, scale: 0.7, tall: 0.85 },
 ];
 
 // Builds every island's grid of heights. The same every time.
