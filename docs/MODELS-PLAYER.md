@@ -1,14 +1,70 @@
 # The player's jets: how the models are built (JETS bot)
 
-Two new files, neither used by the game yet:
-
 - `src/airframe-kit.js`: the kit. Functions that take measurements and return geometry with paint coordinates.
-- `src/jet-detail.js`: the first jet rebuilt from the kit: same design, same size, same paint layout as
+- `src/jet-detail.js`: the first jet (SF-26) rebuilt from the kit: same design, same size, same paint layout as
   `src/jet-shape.js` (the numbers are copied, and `tools/jetdetailtest.node.mjs` fails if they drift apart).
+- `src/aircraft/vg31.js`, `bw52.js`, `tb12.js` (round 4): three whole aircraft built with the kit, each
+  `export function build({ far })` in the format of `docs/AIRCRAFT.md`. See "The three round 4 aircraft" below.
 
 Look at any model in seconds: `flock -w 300 /tmp/chrome.lock node /home/claude/run/tools/modelshot.mjs <worktree>
-src/jet-detail.js:assembleJetDetail shots/x.png '{"compare":"src/jet-shape.js:buildJetGeometry"}'`.
-Test: `node tools/jetdetailtest.node.mjs` (also part of `bash tools/check.sh quick`).
+src/aircraft/index.js:assembleAircraft shots/x.png '{"args":["vg31"]}'`; `tools/modelviews.mjs` has ready-made
+exports (`vg31`, `vg31Full`, ...: at rest, and with every control full) for the viewer's `compare`, which cannot
+take arguments. Tests (both in `bash tools/check.sh quick`): `node tools/jetdetailtest.node.mjs` (the first jet)
+and `node tools/modeljetstest.node.mjs` (the three: every mover a closed solid facing outward, every control
+moving its surface the right way, the wing's sweep, the far-off versions).
+
+## The three round 4 aircraft
+
+All invented, and each checked against one question: does it read as any one real aircraft? The answers are in
+the file headers. Triangles (`node tools/aircrafttest.node.mjs vg31 bw52 tb12` prints them): about 14,900 for the
+VG-31, 14,300 for the BW-52, 11,800 for the TB-12; far off about 700, 600 and 750.
+
+| id | what makes it its own | movers (what drives them; positive angle) |
+|---|---|---|
+| `vg31` Longreach | ONE wide raked intake under the body with a blade down its middle; a glove each side and an outer wing on a pivot at (2.5, 0.42, 0.8); tailplanes that droop 20 degrees; one tall fin and two small leaning fins under the engines | `wingR/L` (sweep 45 deg about an upright pivot: 20 to 65 degrees of sweep; positive carries the tip back), `stabR/L` (pitch -18, roll -7 a side; positive = trailing edge down), `rudder` (yaw 22; positive = trailing edge right), `brake` (plate on the back, 50; positive = open) |
+| `bw52` Broadleaf | no tail at all: a lens-shaped middle blended into one swept wing with a W trailing edge; scoops on top; two FLAT exhausts (a round pipe squashed to 0.42 of its height) | `inboardR/L` (pitch -14), `elevonR/L` (pitch -18, roll -15 a side), `splitUpR/L` and `splitDownR/L` (the split tips: yaw 8, brake 28; they REST 8 degrees open each, so the side away from the yaw can shut exactly while the other opens: the two halves never cross) |
+| `tb12` Wishbone | a pod with shoulder scoops and one engine; two booms; the tail is two surfaces leaning in from the boom ends to meet over the jet (no tailplane, `STAB: null`, drawn on the fin sheet) | `ruddervatorR/L` (pitch 20 with opposite signs, yaw 15 the same sign; positive = trailing edge to the right on both), `aileronR/L` (roll 22), `flapR/L` (flap 32; positive = down), `brake` (plate under the belly, 55) |
+
+Every aircraft also has: `frame`, `pilot`, `seat`, `lights` (formation strips), a pitot
+and two aerials in `dark`, pylons and rails, a gun fairing, and full `anchors` and `paint`. With `{ far: true }`
+the small things, the brake and every hinged trailing edge (the split tips too) are left out; the VG-31 keeps its
+swinging wings and tailplanes.
+
+Why the split tips rest open: a drive is `angle = input x number`, so a surface that should open for yaw one way
+and do nothing the other way cannot be said. Real flying wings solve the same problem the same way: both drag
+rudders fly a little open, and one opens further while the other closes.
+
+Known limits of the three (round 4):
+- Anchors cannot ride on a mover. On the VG-31 the vapour trails therefore start where the tips are when the wing
+  is SWEPT (4.74, 0.42, 4.79), and the navigation lights sit on the gloves' outer corners, which never move.
+- A mover cannot carry a mover, so the VG-31's swinging wing has no slats, flaps or spoilers of its own: their
+  outlines are in `paint.more` for the painter instead (drawn where the wing sits when spread).
+- The BW-52's exhausts are flat (1.14 m wide, 0.48 m tall) but `flameWide` is one number: a round flame is too
+  tall for them. Squash the flame to 0.42 of its height for this aircraft if the drawing code can.
+- The far-off versions keep the outline and the pipes but shade roughly (two chord steps a surface).
+- Looked at in the model viewer's grey metal and in the face-direction look, and once in the real game with a
+  plain grey material: never yet with the game's own paint sheet.
+
+## What round 4 added to the kit (all additions: nothing that existed changed what it takes or returns)
+
+| function | gives |
+|---|---|
+| `uvTop`, `uvBottom`, `uvTail` | the paint sheet's layout, so a module need not copy it |
+| `bubble({ z0, z1, w, h, topY, peak })` | a canopy bubble: `{ at, point }` for `canopy()`, and `well(zA, zB)`, the cockpit opening's outline for `paint.well` |
+| `slab(grid, thick, uv, normal)` | a closed plate that follows a grid of points |
+| `airbrake({ x0, x1, z0, z1, skinY, up, uv })` | `{ moving, hinge, well }`: a plate lying on a skin, hinged at its front edge; positive angle opens it; `up: -1` for one under the belly; add `well` to the dark pieces |
+| `halfFoil(stations, normal, uv, c0, side)` | the upper (1) or lower (-1) half of a split trailing edge, closed along the chord plane |
+| `swing(pieces, pivot, axis)` | `{ moving, hinge }`: any pieces rebuilt round a pivot (a swing wing, an all-moving tailplane) |
+| `preTurn(geo, axis, angle)` | turns a piece already built round its hinge (a surface that rests a little open) |
+| `pylon({ x, y, z0, z1, drop, rail, uv })` | a blade under a wing with a launch rail (rail 0: just the blade, as the splitter in the VG-31's intake) |
+| `squash(pieces, x, y, ky)` | flattens round pieces in place: `nozzle()` pieces become a flat exhaust; with it `fuselage({ pipes: { xs, y, r, ry } })` opens an ellipse in the back end |
+| `strip(edgeA, edgeB, normal)` | a thin panel just proud of a surface (formation lights) |
+| `fairing({ x, z0, z1, rx, ry, skinY, up, uv })` | a streamlined bump lying on a skin (pivot covers, gun fairings, a bay bulge) |
+
+A round or D-shaped intake needs no new function: `intake({ square: 0.6 })` (1 is an ellipse). An intake on top
+of a body or under it is the same call with the ring's centre sunk part way into the skin and its last `outer`
+rows shrunk (`grow` 0.5 to 0.7) so the cowl sinks back into the body. A blended wing root is a wide lens-shaped
+body (`a` about 1.9, `b` about 1.25) with the chine in the wing's plane and a thick wing root inside it.
 
 ## What `buildJetDetail()` returns
 
@@ -52,7 +108,11 @@ Flaperons run from 4.15 m to 6.15 m out (`FLAPERON`), rudders from 0.35 m to 2.3
 `pitotTip` (z -11.03). The paint functions `uvTop`, `uvBottom`, `uvTail` and the outlines `WING`, `STAB`, `TAIL`
 are unchanged, so today's painter fits without change.
 
-## To switch the game over (next round)
+## To switch the game over (notes from round 3, for the first jet)
+
+Written before `src/aircraft/index.js` existed. From round 4 the drawing code takes every aircraft through
+`buildAircraft(id)` (the LOOK bot's work in `src/jet.js`; `docs/AIRCRAFT.md` is the contract), so read the steps
+below as notes on the first jet's pieces, not as a to-do list.
 
 `src/jet.js`
 1. Line 5: import `buildJetDetail` (and `HEAD`) from `./jet-detail.js`; line 510: `const geo = buildJetDetail();`.
@@ -79,6 +139,9 @@ old canopy outline) is now painted skin through `uvTop`: paint it body colour, w
 (z + 6.75) / 4.4) or drop it, since the frame is now real. Hinge lines need no paint: they are real gaps.
 
 ## Building a new aircraft with the kit
+
+`src/aircraft/tb12.js` is the shortest whole aircraft to copy (150 lines: body, two wing panels with a flap and an
+aileron, booms, a leaning tail, scoops, brake, canopy, crew, anchors, paint). The pieces, one by one:
 
 ```js
 import * as K from './airframe-kit.js';
@@ -108,4 +171,5 @@ Things to know:
 - `K.pod` makes booms, rails, tanks and fairings; `K.blade` an aerial; `K.surface` any strip (light panels).
 - Every surface is checked for which way it faces as it is made; the test file shows how to check a closed
   piece (no open edges, positive volume).
-- Not in the kit yet: a blended wing root (fillet), round or chin intakes, landing gear, pylons, airbrakes.
+- A mover cannot carry another mover: the VG-31's swinging wing has no flaps or spoilers of its own for that reason.
+- Not in the kit yet: landing gear, a true fillet between wing and body, weapons on the rails, a canopy that opens.
