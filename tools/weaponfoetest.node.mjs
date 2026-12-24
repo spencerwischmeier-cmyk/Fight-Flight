@@ -195,7 +195,9 @@ const live = list => list.filter(x => x.alive).length;
   const heavy = F.place('heavy', 0, 0, 300);
   F.step(1.2, null, { ...still, gun: true });
   const off = 300 - heavy.hp;
-  check('its gun does half as much again', off > 0 && Math.abs(off / (GUN.damage * 1.5) - Math.round(off / (GUN.damage * 1.5))) < 1e-9 && Math.round(off / 15) >= 1, `${off} armour off in ${off / 15} hits`);
+  // (a bigger gun is a slower, heavier one: each round takes off 1.5 x 1.21 as much, and they come 1.21 times as far apart)
+  const each = GUN.damage * 1.5 * 1.21;
+  check('its gun does half as much again, in fewer, heavier rounds', off > 0 && Math.abs(off / each - Math.round(off / each)) < 1e-6 && Math.abs(c.gunWeight - 1.21) < 1e-9 && Math.round(off / each) <= Math.ceil(1.2 / (GUN.every * 1.21)) + 1, `${off.toFixed(1)} armour off in ${(off / each).toFixed(2)} rounds`);
   up = c.setUpgrades(null, { id: 'plain' });
   check('numbers an aircraft does not give count as 1', up.hit === 1 && up.ammo === 60 && up.special === 1 && up.gun === 1 && up.engines === 1 && c.rounds.cinder === 36 && up.airframe === 'plain');
   up = c.setUpgrades(null, null);
