@@ -17,27 +17,41 @@ const STORE = 0.55;          // a missile hangs 0.35 m under its rail and its fi
 //       `from` (left out: straight above the leg). r, w: the tyre. wheels: 1 or 2. fork: one wheel in a fork.
 // fold: 'fwd' or 'aft' (about a hinge across the aircraft), 'in' (toward the middle line).
 // seg:  how many sides its wheels have (22; fewer on the ST-44, whose six wheels would break the triangle limit).
+// fold: what the search in `solve` found for this aircraft, kept so that building it does not search again:
+//       [h, phi, psi, deg] for the nose leg and the right main leg: the hinge h metres inside the skin, pointing
+//       phi degrees round from the right wing toward the tail and psi degrees up, and the leg turning deg about it.
+//       Left out (a new aircraft, a moved leg), the search finds it; tools/geartest.node.mjs prints the numbers
+//       to write here and fails while the ones here are not what the search finds.
 const SETS = {
   // the first jet: twin nose wheels under the cockpit, mains on the body's shoulders under the wing roots
-  sf26: { sit: 1.9, nose: { z: -5.6, r: 0.27, w: 0.17, wheels: 2 }, main: { x: 1.95, from: 1.55, z: 1.9, r: 0.39, w: 0.25 } },
+  sf26: { sit: 1.9, nose: { z: -5.6, r: 0.27, w: 0.17, wheels: 2 }, main: { x: 1.95, from: 1.55, z: 1.9, r: 0.39, w: 0.25 },
+    fold: { nose: [0.4, 180, 0, 88], main: [0.4, 195, 0, 98] } },
   // the tailless delta: a light fork at the nose, mains in the wing roots inside the inner pylons
-  dl9: { sit: 1.52, nose: { z: -4.8, r: 0.24, w: 0.16, fork: true }, main: { x: 1.36, z: 2.3, r: 0.33, w: 0.2 } },
+  dl9: { sit: 1.52, nose: { z: -4.8, r: 0.24, w: 0.16, fork: true }, main: { x: 1.36, z: 2.3, r: 0.33, w: 0.2 },
+    fold: { nose: [0.4, 0, 0, 88], main: [0.12, 210, -24, 108] } },
   // the heavy two-seater: two wheels a leg all round, the mains under the low wing beside the weapons pack
-  st44: { sit: 1.9, seg: 12, nose: { z: -5.6, r: 0.28, w: 0.18, wheels: 2, tube: 0.08 }, main: { x: 1.75, z: 1.7, r: 0.36, w: 0.24, wheels: 2, tube: 0.085 } },
+  st44: { sit: 1.9, seg: 12, nose: { z: -5.6, r: 0.28, w: 0.18, wheels: 2, tube: 0.08 }, main: { x: 1.75, z: 1.7, r: 0.36, w: 0.24, wheels: 2, tube: 0.085 },
+    fold: { nose: [0.4, 0, 0, 88], main: [0.26, 270, 0, 88] } },
   // the early jet: its wing is too high to carry a leg, so the mains splay out from the body, close together
-  cj3: { sit: 1.62, nose: { z: -4.6, r: 0.24, w: 0.16, fork: true }, main: { x: 1.08, from: 0.62, z: 1.3, r: 0.31, w: 0.19 } },
+  cj3: { sit: 1.62, nose: { z: -4.6, r: 0.24, w: 0.16, fork: true }, main: { x: 1.08, from: 0.62, z: 1.3, r: 0.31, w: 0.19 },
+    fold: { nose: [0.4, 0, 0, 88], main: [0.54, 210, 0, 88] } },
   // the twin-boom: a fork under each boom, folding back into it (a small wheel: the boom is slim), and a small
   // nose wheel under the pod
-  tb12: { sit: 1.35, nose: { z: -3.7, r: 0.21, w: 0.14, fork: true, tube: 0.06 }, main: { x: 2.0, z: 1.0, r: 0.26, w: 0.17, fork: true, fold: 'aft', tube: 0.06 } },
+  tb12: { sit: 1.35, nose: { z: -3.7, r: 0.21, w: 0.14, fork: true, tube: 0.06 }, main: { x: 2.0, z: 1.0, r: 0.26, w: 0.17, fork: true, fold: 'aft', tube: 0.06 },
+    fold: { nose: [0.26, 180, 0, 88], main: [0.26, 180, 0, 88] } },
   // the attack jet: short thick legs from the body's lower corners, fat tyres set wide
-  aj8: { sit: 1.62, nose: { z: -4.7, r: 0.27, w: 0.2, fork: true, tube: 0.085 }, main: { x: 1.45, from: 0.8, z: 1.6, r: 0.37, w: 0.27, tube: 0.09 } },
+  aj8: { sit: 1.62, nose: { z: -4.7, r: 0.27, w: 0.2, fork: true, tube: 0.085 }, main: { x: 1.45, from: 0.8, z: 1.6, r: 0.37, w: 0.27, tube: 0.09 },
+    fold: { nose: [0.4, 0, 0, 88], main: [0.54, 210, 0, 108] } },
   // the swing-wing: mains from the body under the fixed gloves (nothing hangs on a wing that moves), splayed out
-  vg31: { sit: 2.1, nose: { z: -5.6, r: 0.27, w: 0.17, wheels: 2 }, main: { x: 1.95, from: 1.4, z: 1.8, r: 0.4, w: 0.27, tube: 0.085 } },
+  vg31: { sit: 2.1, nose: { z: -5.6, r: 0.27, w: 0.17, wheels: 2 }, main: { x: 1.95, from: 1.4, z: 1.8, r: 0.4, w: 0.27, tube: 0.085 },
+    fold: { nose: [0.4, 180, 0, 88], main: [0.4, 180, -24, 98] } },
   // the forward-swept jet: nose leg ahead of the chin intake, mains from the body's shoulders
-  fs17: { sit: 1.85, nose: { z: -4.8, r: 0.25, w: 0.16, wheels: 2 }, main: { x: 1.8, from: 1.3, z: 2.2, r: 0.37, w: 0.24 } },
+  fs17: { sit: 1.85, nose: { z: -4.8, r: 0.25, w: 0.16, wheels: 2 }, main: { x: 1.8, from: 1.3, z: 2.2, r: 0.37, w: 0.24 },
+    fold: { nose: [0.4, 0, 0, 88], main: [0.12, 240, 0, 108] } },
   // the flying wing: low on short legs. Its mains stand between the inner and outer rails, where the wing is deep
   // enough to take a wheel (further out it is 0.33 m thick: no wheel goes in there)
-  bw52: { sit: 1.58, nose: { z: -3.6, r: 0.24, w: 0.16, wheels: 2 }, main: { x: 2.15, z: 1.0, r: 0.34, w: 0.23 } },
+  bw52: { sit: 1.58, nose: { z: -3.6, r: 0.24, w: 0.16, wheels: 2 }, main: { x: 2.15, z: 1.0, r: 0.34, w: 0.23 },
+    fold: { nose: [0.4, 0, 0, 88], main: [0.54, 345, 0, 88] } },
 };
 export const GEAR_SETS = SETS;
 
@@ -147,9 +161,11 @@ function legPoints({ top, foot, r, w, wheels, side, tube, lamp }) {
   return { pts, knee, end, cross: h => [...along(h / Math.max(0.2, -d[1])), tube + 0.04] };
 }
 
-// how each leg of each aircraft was found to fold (for the tests and the notes): { nose, main: { h, axis, turn,
-// margin, bay: { x0, x1, z0, z1 } } }, the right main leg's (the left is its mirror)
+// how each leg of each aircraft folds (for the tests and the notes): { nose, main: { h, axis, turn, margin,
+// bay: { x0, x1, z0, z1 }, found: [h, phi, psi, deg], searched } }, the right main leg's (the left is its mirror).
+// `found` is what SETS keeps as `fold`; `searched` says the search ran for this leg (it should not, in the game).
 export const GEAR_FOLDS = {};
+export const GEAR_SEARCH = { always: false };          // (tools/geartest.node.mjs sets it, to prove the kept folds are the search's)
 const NEED = 0.03, HS = [0.12, 0.26, 0.4, 0.54], TURNS = [88, 78, 98, 108, 68];
 
 export function gearFor(id, shape) {
@@ -193,52 +209,61 @@ export function gearFor(id, shape) {
   // it inside the aircraft's outline, clear of the stores on the way, with a bay no door of which hangs over a
   // store. The plainest way that fits wins: straight forward or back, then sideways toward the middle line, then
   // about a hinge skewed in plan or tilted (which twists the wheel flat as it goes, as many real legs do).
-  const solve = (P, sign) => {
+  const solve = (P, sign, kept) => {
     const want = { fwd: 0, aft: 180, in: 270 }[P.fold] ?? -1, q = [0, 0, 0];
-    let best = null;
+    let best = null, searched = false;
+    // one way of folding weighed (hinge h inside the skin, pointing phi round and psi up, turning deg), and kept
+    // in `best` if it is the best so far
+    const weigh = (st, lp, h, phi, psi, deg, least) => {
+      const T = st.top, cp = Math.cos(psi * DEG), a = [cp * Math.cos(phi * DEG), Math.sin(psi * DEG), cp * Math.sin(phi * DEG)], th = deg * DEG, cos = Math.cos(th), sin = Math.sin(th);
+      const off = Math.min(phi % 90, 90 - phi % 90), pen = (psi ? 1 + Math.abs(psi) / 24 : 0) + off / 15 * 0.5 + (off === 0 && phi === 90 ? 2 : 0) + Math.abs(deg - 88) / 10 * 0.3 + h * 1.5 - (phi === want ? 0.6 : 0);
+      if (best && best.margin >= NEED && pen >= best.pen) return;
+      const floor = best && best.margin >= NEED ? NEED : Math.max(least, best ? best.margin : -Infinity);
+      turnInto(q, lp.end, T, a, cos, sin);
+      const link = q[2] - T[2] < -0.2 ? -1 : q[2] - T[2] > 0.2 ? 1 : -1, all = [...lp.pts, lp.knee(link)];
+      const bay = { x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity };
+      let margin = Infinity;
+      for (const p of all) {
+        turnInto(q, p, T, a, cos, sin);
+        margin = Math.min(margin, G.inside(q[0], q[1], q[2]) - p[3], sign ? q[0] - p[3] - 0.04 : Infinity);
+        if (margin < floor) break;
+        bay.x0 = Math.min(bay.x0, q[0] - p[3]); bay.x1 = Math.max(bay.x1, q[0] + p[3]); bay.z0 = Math.min(bay.z0, q[2] - p[3]); bay.z1 = Math.max(bay.z1, q[2] + p[3]);
+      }
+      if (margin < floor || (best && margin < NEED && margin <= best.margin)) return;
+      // on the way: nothing through a missile under a rail
+      for (const f of [0.15, 0.3, 0.45, 0.6, 0.75, 0.9]) {
+        const c = Math.cos(th * f), s = Math.sin(th * f);
+        for (const p of all) {
+          turnInto(q, p, T, a, c, s);
+          if (inStore(q[0], q[1], q[2])) return;
+          // (where it crosses the skin on the way is part of the bay too)
+          const low = G.low(q[0], q[2]);
+          if (low !== null && Math.abs(q[1] - low) < 0.1 + p[3]) { bay.x0 = Math.min(bay.x0, q[0] - p[3]); bay.x1 = Math.max(bay.x1, q[0] + p[3]); bay.z0 = Math.min(bay.z0, q[2] - p[3]); bay.z1 = Math.max(bay.z1, q[2] + p[3]); }
+        }
+      }
+      for (const p of [off3(T, a, 0.15 + st.tube), off3(T, a, -0.15 - st.tube), lp.cross(h)]) { const m = p[3] ?? 0.02; bay.x0 = Math.min(bay.x0, p[0] - m); bay.x1 = Math.max(bay.x1, p[0] + m); bay.z0 = Math.min(bay.z0, p[2] - m); bay.z1 = Math.max(bay.z1, p[2] + m); }
+      bay.x0 -= 0.03; bay.x1 += 0.03; bay.z0 -= 0.03; bay.z1 += 0.03;
+      const doors = doorsFor(bay, st.skin);
+      if (!doors) return;
+      best = { h, axis: a, turn: th, link, margin, pen, bay, st, doors, found: [h, phi, psi, deg], searched };
+    };
+    // The fold found before, kept in SETS as four numbers, is weighed alone: its bay, doors and link come out as
+    // the search made them, and building an aircraft does not search. (Only if it no longer fits, because a skin
+    // or a rail has moved, does the search below run again.)
+    if (kept && !GEAR_SEARCH.always) {
+      const [h, phi, psi, deg] = kept, st = stand(P, sign, h), T = st.top;
+      if (G.inside(T[0], T[1], T[2]) >= st.tube) weigh(st, legPoints(st), h, phi, psi, deg, -Infinity);
+      if (best) return best;
+    }
     // (three passes, so the plain case is quick: only folds that fit; then the best of those nearly in; then any)
+    searched = true;
     for (const least of [NEED, -0.15, -Infinity]) {
       if (best) break;
       for (const h of HS) {
-      const st = stand(P, sign, h), T = st.top, lp = legPoints(st);
-      if (G.inside(T[0], T[1], T[2]) < st.tube) continue;                       // (the hinge itself must be inside)
-      for (let phi = 0; phi < 360; phi += sign ? 15 : 180) for (const psi of sign ? [0, 12, -12, 24, -24] : [0]) for (const deg of TURNS) {
-        const cp = Math.cos(psi * DEG), a = [cp * Math.cos(phi * DEG), Math.sin(psi * DEG), cp * Math.sin(phi * DEG)], th = deg * DEG, cos = Math.cos(th), sin = Math.sin(th);
-        const off = Math.min(phi % 90, 90 - phi % 90), pen = (psi ? 1 + Math.abs(psi) / 24 : 0) + off / 15 * 0.5 + (off === 0 && phi === 90 ? 2 : 0) + Math.abs(deg - 88) / 10 * 0.3 + h * 1.5 - (phi === want ? 0.6 : 0);
-        if (best && best.margin >= NEED && pen >= best.pen) continue;
-        const floor = best && best.margin >= NEED ? NEED : Math.max(least, best ? best.margin : -Infinity);
-        turnInto(q, lp.end, T, a, cos, sin);
-        const link = q[2] - T[2] < -0.2 ? -1 : q[2] - T[2] > 0.2 ? 1 : -1, all = [...lp.pts, lp.knee(link)];
-        const bay = { x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity };
-        let margin = Infinity;
-        for (const p of all) {
-          turnInto(q, p, T, a, cos, sin);
-          margin = Math.min(margin, G.inside(q[0], q[1], q[2]) - p[3], sign ? q[0] - p[3] - 0.04 : Infinity);
-          if (margin < floor) break;
-          bay.x0 = Math.min(bay.x0, q[0] - p[3]); bay.x1 = Math.max(bay.x1, q[0] + p[3]); bay.z0 = Math.min(bay.z0, q[2] - p[3]); bay.z1 = Math.max(bay.z1, q[2] + p[3]);
-        }
-        if (margin < floor || (best && margin < NEED && margin <= best.margin)) continue;
-        // on the way: nothing through a missile under a rail
-        let hit = false;
-        for (const f of [0.15, 0.3, 0.45, 0.6, 0.75, 0.9]) {
-          const c = Math.cos(th * f), s = Math.sin(th * f);
-          for (const p of all) {
-            turnInto(q, p, T, a, c, s);
-            if (inStore(q[0], q[1], q[2])) { hit = true; break; }
-            // (where it crosses the skin on the way is part of the bay too)
-            const low = G.low(q[0], q[2]);
-            if (low !== null && Math.abs(q[1] - low) < 0.1 + p[3]) { bay.x0 = Math.min(bay.x0, q[0] - p[3]); bay.x1 = Math.max(bay.x1, q[0] + p[3]); bay.z0 = Math.min(bay.z0, q[2] - p[3]); bay.z1 = Math.max(bay.z1, q[2] + p[3]); }
-          }
-          if (hit) break;
-        }
-        if (hit) continue;
-        for (const p of [off3(T, a, 0.15 + st.tube), off3(T, a, -0.15 - st.tube), lp.cross(h)]) { const m = p[3] ?? 0.02; bay.x0 = Math.min(bay.x0, p[0] - m); bay.x1 = Math.max(bay.x1, p[0] + m); bay.z0 = Math.min(bay.z0, p[2] - m); bay.z1 = Math.max(bay.z1, p[2] + m); }
-        bay.x0 -= 0.03; bay.x1 += 0.03; bay.z0 -= 0.03; bay.z1 += 0.03;
-        const doors = doorsFor(bay, st.skin);
-        if (!doors) continue;
-        best = { h, axis: a, turn: th, link, margin, pen, bay, st, doors };
+        const st = stand(P, sign, h), T = st.top, lp = legPoints(st);
+        if (G.inside(T[0], T[1], T[2]) < st.tube) continue;                       // (the hinge itself must be inside)
+        for (let phi = 0; phi < 360; phi += sign ? 15 : 180) for (const psi of sign ? [0, 12, -12, 24, -24] : [0]) for (const deg of TURNS) weigh(st, lp, h, phi, psi, deg, least);
       }
-    }
     }
     if (!best) throw new Error(`${id}: a leg has nowhere to fold`);
     return best;
@@ -293,8 +318,8 @@ export function gearFor(id, shape) {
       if (one !== 'low') door(`${name}DoorBack${tag}`, { x0: b.x0, x1: b.x1, z0: zm, z1: b.z1, nx: 5, nz: one ? 4 : 2 }, 'z1');
     }
   };
-  const nose = solve(S.nose, 0), main = solve(S.main, 1);
-  const note = F => ({ h: F.h, axis: F.axis, turn: F.turn, margin: F.margin, bay: F.bay, doors: F.doors });
+  const nose = solve(S.nose, 0, S.fold?.nose), main = solve(S.main, 1, S.fold?.main);
+  const note = F => ({ h: F.h, axis: F.axis, turn: F.turn, margin: F.margin, bay: F.bay, doors: F.doors, found: F.found, searched: F.searched });
   GEAR_FOLDS[id] = { nose: note(nose), main: note(main) };
   leg('nose', '', S.nose, 0, nose);
   leg('main', 'R', S.main, 1, main);
