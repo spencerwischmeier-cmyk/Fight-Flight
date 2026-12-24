@@ -37,6 +37,8 @@ export function mountAircraft(model, materials, glow) {
     if (mv.origin) m.position.copy(mv.origin);
     movers.push({ name: mv.name, mesh: m, axis: mv.axis ?? new THREE.Vector3(1, 0, 0) });
   }
+  // (JETS, round 5) a mover on a mover rides it, as docs/AIRCRAFT.md says: a flap on a swinging wing
+  for (const mv of model.movers ?? []) { const a = mv.parent && movers.find(m => m.name === mv.name), b = a && movers.find(m => m.name === mv.parent); if (b) b.mesh.add(a.mesh); }
   return { group, mesh, discs, movers };
 }
 

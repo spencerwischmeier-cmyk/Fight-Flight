@@ -3,7 +3,7 @@
 - `src/airframe-kit.js`: the kit. Functions that take measurements and return geometry with paint coordinates.
 - `src/jet-detail.js`: the first jet (SF-26) rebuilt from the kit: same design, same size, same paint layout as
   `src/jet-shape.js` (the numbers are copied, and `tools/jetdetailtest.node.mjs` fails if they drift apart).
-- `src/aircraft/vg31.js`, `bw52.js`, `tb12.js` (round 4): three whole aircraft built with the kit, each
+- `src/aircraft/vg31.js`, `bw52.js`, `tb12.js` (round 4), `dl9.js`, `st44.js` (round 5): whole aircraft built with the kit, each
   `export function build({ far })` in the format of `docs/AIRCRAFT.md`. See "The three round 4 aircraft" below.
 
 Look at any model in seconds: `flock -w 300 /tmp/chrome.lock node /home/claude/run/tools/modelshot.mjs <worktree>
@@ -12,6 +12,44 @@ exports (`vg31`, `vg31Full`, ...: at rest, and with every control full) for the 
 take arguments. Tests (both in `bash tools/check.sh quick`): `node tools/jetdetailtest.node.mjs` (the first jet)
 and `node tools/modeljetstest.node.mjs` (the three: every mover a closed solid facing outward, every control
 moving its surface the right way, the wing's sweep, the far-off versions).
+
+## Round 5: the two older jets rebuilt, and truer movement
+
+- `src/aircraft/dl9.js` **DL-9 Quickthorn** (16.9 m long, 10.3 m span, 12,900 triangles): no foreplanes and no
+  tailplane now. A cranked delta (leading edge 66 degrees to the crank at x 2.1, 53 outboard), a fin with a stub
+  below it on each wingtip (`rudderR/L`), and the one engine fed by a scoop on its BACK behind the canopy
+  (`K.intake` with its lower half buried in the spine, raked with a negative `rake[1]`). `inboardR/L` pitch,
+  `elevonR/L` pitch and roll, `brake` under the belly. It brings its own nozzle petals: twelve movers `petal0` to
+  `petal11` on `thrust`, drawn with the `nozzles` material (`drives[name].material`), each hinged at its front end
+  on a tangent to the pipe so a positive angle swings its back end outward (`K.petals()`, new in the kit; the
+  TB-12 uses it too). The kit's fixed petals are left out of its `nozzles` (the ring, the seal and the lip stay). `src/jet.js` already stands its drawn-in pinch aside for
+  any model with a mover on `thrust`.
+- `src/aircraft/st44.js` **ST-44 Bulwark** (19.8 m, 13.6 m span, 15,400 triangles): a wide flat body with two
+  engines side by side, a LOW wing with a tooth in its leading edge (two panels: `flapR/L` inboard, `aileronR/L`
+  outboard), a scoop on each SHOULDER above the wing root, two crew under one long canopy (`pilot` and `seat`
+  hold both; `anchors.head` and `eye` are the front seat's), and no fin on the body: the twin fins stand on the
+  tips of a wide fixed tailplane (`elevatorR/L`, `rudderR/L`). A pod on each wingtip, a weapons pack under the
+  belly, `brake` on the back.
+- The `spec` blocks in `src/airframe-dl9.js` and `src/airframe-st44.js` are no longer what the game draws; only
+  `buildAircraft(id, { old: true })` and `src/airframe-shape.js` still read them.
+- **VG-31**: `flapR/L` are cut out of the swinging wings and ride them (`drives.flapR.parent = 'wingR'`, hinge
+  origin measured from the wing's pivot); the hinge gap's dark strips are merged into the wing so they swing with
+  it. `anchors.wingtipR/L` and `lights.right/left` are `{ on: 'wingR', at: [...] }` (given with the wing spread).
+  The rails stay plain points: they are on the gloves and under the body, which do not move. `slatR/L` ride the
+  wings too: the kit can only cut a surface out of a TRAILING edge, so a slat is a thin closed shell lying 3 mm
+  off the wing's nose (`slat()` in the module), hinged below and behind the leading edge so that a negative angle
+  slides it forward and down; the wing's own nose stays behind it, as the fixed leading edge does on a real one.
+- **BW-52**: the split tips rest shut. `yaw` is a one-way pair on each half (`[0, x]` on the right tip, `[x, 0]`
+  on the left), so only the tip on the inside of the turn opens (22 degrees each half); `brake` opens all four
+  (32 degrees).
+- **TB-12, BW-52**: `paint.well` now starts 0.88 m ahead of the eye, as the first jet's does. The shared cockpit's
+  instrument panel stands 0.85 m ahead of the eye; any skin left nearer than that shows from the seat as a pale
+  band across the panel. Rule for a new aircraft: `well: CAN.well(EYE_Z - 0.88, EYE_Z + 0.73)`.
+- **First jet**: `ANCHORS` in `src/jet-detail.js` gained `lights`, `gun` and `rails` (in the contract's form), and
+  the shape gained what they sit on: a pylon with a rail under each wing (`PYLON`) and a gun blister on the right
+  shoulder (`GUN`). `firstJet()` in `src/aircraft/index.js` still uses its own numbers until the lead switches it.
+- `tools/modeljetstest.node.mjs` now covers all five modules: which way every surface goes, the petals, the
+  riding anchors, the one-way split tips.
 
 ## The three round 4 aircraft
 

@@ -8,7 +8,7 @@
 // The design numbers are the first jet's, copied from src/jet-shape.js so this file does not break while that one
 // is being changed; tools/jetdetailtest.node.mjs fails if the two ever drift apart.
 import * as THREE from 'three';
-import { DEG, lerp, clamp, mix3, surface, merge, makeBody, fuselage, flyingSurface, taper, halfThick, chordOf, pod, intake, nozzle, canopy, crew, pitot, blade, assemble } from './airframe-kit.js';
+import { DEG, lerp, clamp, mix3, surface, merge, makeBody, fuselage, flyingSurface, taper, halfThick, chordOf, pod, intake, nozzle, canopy, crew, pitot, blade, assemble, pylon, fairing } from './airframe-kit.js';
 
 const gauss = x => Math.exp(-x * x);
 const ramp = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -143,6 +143,17 @@ export const ANCHORS = {
   pipeEndR: new THREE.Vector3(ENGINE_X, ENGINE_Y, PIPE_END), pipeEndL: new THREE.Vector3(-ENGINE_X, ENGINE_Y, PIPE_END),
   pitotTip: new THREE.Vector3(0, 0, NOSE_Z - 0.825),
 };
+// Lights, gun and missile rails, in the form docs/AIRCRAFT.md asks of every aircraft (round 5): each sits on a
+// piece of the shape. The navigation lights are on the noses of the wingtip rails, the tail light on the body's
+// end between the fins, the beacon on the spine; the gun's muzzle is at the front of the blister on the right
+// shoulder; missiles leave from the wingtip rails and from the rail under each wing's pylon.
+export const GUN = { x: 0.95, z0: -4.7, z1: -3.1 }, PYLON = { x: 4.6, z0: 2.2, z1: 3.8, drop: 0.32 };
+const pylonY = wingStation(1, PYLON.x).le[1] - 0.02;
+Object.assign(ANCHORS, {
+  lights: { right: [6.62, -0.124, 2.22], left: [-6.62, -0.124, 2.22], tail: [0, topY(8.3, 0) + 0.03, 8.4], beacon: [0, topY(2.2, 0) + 0.05, 2.2] },
+  gun: [GUN.x, topY(GUN.z0 + 0.12, GUN.x) + 0.035, GUN.z0 + 0.1],
+  rails: [[6.6, -0.24, 2.3], [-6.6, -0.24, 2.3], [PYLON.x, pylonY - PYLON.drop - 0.1, PYLON.z0 - 0.45], [-PYLON.x, pylonY - PYLON.drop - 0.1, PYLON.z0 - 0.45]],
+});
 
 // Everything, as separate pieces. With { far: true } it is the same jet in about 600 triangles, for a long way off:
 // the same named parts as the old builder and nothing that moves except the tailplanes.
@@ -161,6 +172,8 @@ export function buildJetDetail(opts = {}) {
       // short booms that carry the tailplanes past the engines, and a slim rail that finishes each raked wingtip
       skin.push(pod({ x: s * 2.0, y: 0.02, rx: 0.34, ry: 0.2, uvTop, uvBottom, stations: [[6.25, 0.03], [6.6, 1], [7.4, 1], [8.4, 1], [9.3, 1], [9.75, 0.4], [9.86, 0.03]] }));
       skin.push(pod({ x: s * 6.6, y: -0.124, rx: 0.075, ry: 0.095, n: 8, phase: Math.PI / 8, uvTop, uvBottom, stations: [[2.15, 0.04], [2.5, 1], [4.9, 1], [5.08, 0.6], [5.12, 0.03]] }));
+      // a pylon with its launch rail under each wing (ANCHORS.rails says where its missile leaves from)
+      skin.push(...pylon({ x: s * PYLON.x, y: pylonY, z0: PYLON.z0, z1: PYLON.z1, drop: PYLON.drop, uv: uvBottom }));
     }
     // air intakes: slanted boxes tucked under the leading-edge extension
     const it = intake({
@@ -179,6 +192,7 @@ export function buildJetDetail(opts = {}) {
     const c = crew({ head: HEAD });
     skin.push(can.fairing);
     dark.push(c.visor, pitot([0, 0, NOSE_Z]), blade(0, topY(1.2, 0), 1.2, 1), blade(0, bottomY(-6.4, 0), -6.4, -1));
+    skin.push(fairing({ x: GUN.x, z0: GUN.z0, z1: GUN.z1, rx: 0.1, ry: 0.06, skinY: topY, uv: uvTop }));          // the gun's blister, on the right shoulder (ANCHORS.gun is its muzzle)
     Object.assign(out, moving, { frame: can.frame, pilot: c.pilot, seat: c.seat, lights: lightStrips() });
   }
   out.skin = merge(skin); out.dark = merge(dark); out.nozzles = merge(noz); out.bores = merge(bores);

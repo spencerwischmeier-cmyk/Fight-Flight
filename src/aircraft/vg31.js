@@ -40,7 +40,7 @@ const { topY, bottomY } = BODY;
 
 // ---- the swing wing. The pivot sits in the glove; the outer wing is drawn (and painted) where it sits when spread.
 const WING_Y = 0.42, PIVOT = [2.5, WING_Y, 0.8], AHEAD = 0.9, BEHIND = 1.6, REACH = 4.5;      // chord ahead of and behind the pivot; pivot to tip
-const SPREAD = 20 * DEG, SWEPT = 65 * DEG, GLOVE_X = 3.12;
+const SPREAD = 20 * DEG, SWEPT = 65 * DEG, GLOVE_X = 3.12, FLAP = { a: 0.78, b: 3.9 };      // (the flap: from just outside the glove, along the wing from the pivot)
 const wingAt = sign => s => {
   const f = clamp(s / REACH, 0, 1);
   const st = { le: [sign * (PIVOT[0] + s), WING_Y, PIVOT[2] - AHEAD + s * Math.tan(SPREAD)], te: [sign * (PIVOT[0] + s), WING_Y, PIVOT[2] + BEHIND + s * 0.098], s };
@@ -48,6 +48,27 @@ const wingAt = sign => s => {
   st.t = K.chordOf(st) * lerp(0.052, 0.036, f);
   return st;
 };
+// A leading-edge slat: a thin shell lying on the wing's nose from SLAT.a to SLAT.b along the wing. Its hinge line
+// runs below and behind the leading edge, so a NEGATIVE angle slides it forward and down and opens a slot behind
+// it (the same on both sides). It is mounted on the wing, and swings back with it.
+const SLAT = { a: 0.95, b: 3.95 };
+function slat(sign) {
+  const sts = [SLAT.a, lerp(SLAT.a, SLAT.b, 1 / 3), lerp(SLAT.a, SLAT.b, 2 / 3), SLAT.b].map(wingAt(sign));
+  const CS = [[1, 0.15], [1, 0.09], [1, 0.045], [1, 0.012], [0, 0], [-1, 0.012], [-1, 0.03], [-1, 0.055]];       // round the nose: [upper or lower face, how far along the chord]
+  const shell = lift => sts.map(st => CS.map(([side, c]) => { const p = K.mix3(st.le, st.te, c); return [p[0], p[1] + side * (K.halfThick(st, c) + lift), p[2] - (side ? 0 : lift)]; }));
+  const O = shell(0.015), I = shell(0.003), n = sts.length - 1, e = CS.length - 1;
+  const mid = K.mix3(K.mix3(sts[1].le, sts[1].te, 0.07), K.mix3(sts[2].le, sts[2].te, 0.07), 0.5);
+  const uv = (x, y, z) => (y >= WING_Y ? uvTop(x, z) : uvBottom(x, z)), col = (g, k) => g.map(r => r[k]);
+  const geo = K.merge([
+    K.surface(O, uv, null, mid), K.surface(I, uv, null, mid, true),
+    K.surface([col(O, 0), col(I, 0)], uv, [0, 0, 1]), K.surface([col(O, e), col(I, e)], uv, [0, 0, 1]),
+    K.surface([O[0], I[0]], uv, [-sign, 0, 0]), K.surface([O[n], I[n]], uv, [sign, 0, 0]),
+  ]);
+  const ha = [sts[0].le[0], WING_Y - 0.3, sts[0].le[2] + 0.22], hb = [sts[n].le[0], WING_Y - 0.3, sts[n].le[2] + 0.22];
+  geo.translate(-ha[0], -ha[1], -ha[2]);
+  const axis = new THREE.Vector3(hb[0] - ha[0], 0, hb[2] - ha[2]).normalize().multiplyScalar(sign);      // along the leading edge, toward +X on both sides
+  return { geo, origin: new THREE.Vector3(ha[0], ha[1], ha[2]), axis };
+}
 // The glove: its leading edge is the line the swept wing's leading edge falls on (through the glove's outer corner).
 const GLOVE_LE = x => PIVOT[2] - AHEAD + (GLOVE_X - PIVOT[0]) * Math.tan(SPREAD) - (GLOVE_X - x) * Math.tan(SWEPT);
 const GLOVE_TE = x => lerp(4.3, 3.5, (x - 1.45) / (GLOVE_X - 1.45));
@@ -91,10 +112,23 @@ export function build({ far = false } = {}) {
     // the fixed glove, thick enough to swallow the wing's root
     skin.push(...K.flyingSurface({ at: gloveAt(s), spans: far ? [1.0, GLOVE_X] : [1.0, 1.5, 2.1, 2.7, GLOVE_X], normal: [0, 1, 0], K: Kc, uvUp: top, uvDown: bottom }).fixed);
     // the outer wing, one piece that turns about the pivot
-    const w = K.flyingSurface({ at: wingAt(s), spans: far ? [-0.4, REACH] : [-0.4, 0, 0.62, 1.6, 2.6, 3.6, REACH - 0.12, REACH], normal: [0, 1, 0], K: Kc, rootWall: true, uvUp: top, uvDown: bottom });
-    const sw = K.swing(w.fixed, [s * PIVOT[0], PIVOT[1], PIVOT[2]], [0, -s, 0]);       // a positive angle carries the tip back
+    const w = K.flyingSurface({ at: wingAt(s), far, cut: { ...FLAP, frac: st => 1 - lerp(0.62, 0.48, st.s / REACH) / K.chordOf(st) }, spans: far ? [-0.4, REACH] : [-0.4, 0, 0.62, 1.6, 2.6, 3.6, REACH - 0.12, REACH], normal: [0, 1, 0], K: Kc, rootWall: true, uvUp: top, uvDown: bottom });
+    const pv = [s * PIVOT[0], PIVOT[1], PIVOT[2]];
+    const sw = K.swing(w.moving ? [...w.fixed, ...w.dark] : w.fixed, pv, [0, -s, 0]);       // a positive angle carries the tip back
     out['wing' + side] = sw.moving; hinges['wing' + side] = sw.hinge;
     drives['wing' + side] = { sweep: SWEPT - SPREAD, max: 50 * DEG };
+    if (w.moving) {
+      // the flap rides the wing: its hinge is measured from the wing's pivot, and it swings back with the wing
+      // (the axis is turned so a positive angle puts the trailing edge DOWN on both sides)
+      if (s < 0) w.hinge.axis.negate();
+      out['flap' + side] = w.moving;
+      hinges['flap' + side] = { origin: w.hinge.origin.clone().sub(new THREE.Vector3(...pv)), axis: w.hinge.axis };
+      drives['flap' + side] = { flap: 30 * DEG, max: 35 * DEG, parent: 'wing' + side };
+      const sl = slat(s);
+      out['slat' + side] = sl.geo;
+      hinges['slat' + side] = { origin: sl.origin.sub(new THREE.Vector3(...pv)), axis: sl.axis };
+      drives['slat' + side] = { flap: -16 * DEG, max: 18 * DEG, parent: 'wing' + side };
+    }
 
     // all-moving tailplanes, drooping steeply: they pitch together and roll against each other
     const tipY = STAB_PIVOT[1] - STAB_DROP;
@@ -178,16 +212,15 @@ export function build({ far = false } = {}) {
 
   const tipX = PIVOT[0] + REACH, tipLE = PIVOT[2] - AHEAD + REACH * Math.tan(SPREAD), gx = GLOVE_X;
   const WING = [[gx, GLOVE_LE(gx)], [tipX, tipLE], [tipX, tipLE + 0.9], [5.0, PIVOT[2] + BEHIND + 2.5 * 0.098], [gx, PIVOT[2] + BEHIND + 0.06]];
-  // Anchors cannot ride on a moving piece, and this wing moves. So the vapour trails start where the tips are when
-  // the wing is SWEPT (hard turns happen fast), and the navigation lights sit on the gloves' outer corners, which
-  // never move (as they do on real swing-wing aircraft).
-  const turn = SWEPT - SPREAD, rx = REACH - 0.1, rz = -AHEAD + REACH * Math.tan(SPREAD) + 0.5;      // a point near the tip, from the pivot
-  const sweptTip = [PIVOT[0] + rx * Math.cos(turn) - rz * Math.sin(turn), WING_Y, PIVOT[2] + rx * Math.sin(turn) + rz * Math.cos(turn)];
+  // The wingtips move, so the vapour trails and the navigation lights RIDE the wings: each is given where it is with
+  // the wing spread, and goes back with it. (The rails are on the gloves and under the body, which never move.)
+  const rx = REACH - 0.1, rz = -AHEAD + REACH * Math.tan(SPREAD);                                   // the tip's leading edge, from the pivot
+  const tip = (sign, back) => ({ on: sign > 0 ? 'wingR' : 'wingL', at: [sign * (PIVOT[0] + rx), WING_Y, PIVOT[2] + rz + back] });
   out.anchors = {
     eye: new THREE.Vector3(0, HEAD[1] - 0.02, HEAD_Z - 0.35), head: new THREE.Vector3(...HEAD),
     flames: [[ENGINE_X, ENGINE_Y, EXIT - 0.12], [-ENGINE_X, ENGINE_Y, EXIT - 0.12]], flameWide: 0.62 / 0.66,
-    wingtipR: sweptTip, wingtipL: [-sweptTip[0], sweptTip[1], sweptTip[2]],
-    lights: { right: [GLOVE_X - 0.03, WING_Y, GLOVE_LE(GLOVE_X) + 0.3], left: [-GLOVE_X + 0.03, WING_Y, GLOVE_LE(GLOVE_X) + 0.3], tail: [0, FIN_Y + FIN_H, 9.0], beacon: [0, topY(0.4, 0) + 0.06, 0.9] },
+    wingtipR: tip(1, 0.55), wingtipL: tip(-1, 0.55),
+    lights: { right: tip(1, 0.12), left: tip(-1, 0.12), tail: [0, FIN_Y + FIN_H, 9.0], beacon: [0, topY(0.4, 0) + 0.06, 0.9] },
     gun: [0.42, bottomY(-6.9, 0.42) - 0.03, -6.95],
     rails: [[2.35, WING_Y - 0.5, -1.2], [-2.35, WING_Y - 0.5, -1.2], [0.95, bottomY(1.5, 0.95) - 0.08, 1.2], [-0.95, bottomY(1.5, 0.95) - 0.08, 1.2]],
   };
@@ -203,7 +236,6 @@ export function build({ far = false } = {}) {
       { pts: [[1.5, GLOVE_LE(1.5)], [gx, GLOVE_LE(gx)], [gx, GLOVE_TE(gx)], [1.5, GLOVE_TE(1.5)]], mirror: true },      // the glove
       { pts: [[gx, GLOVE_LE(gx)], [gx, GLOVE_TE(gx)]], mirror: true },                                                   // the slot the wing slides into
       { pts: [[gx + 0.1, GLOVE_LE(gx) + 0.42], [tipX - 0.15, tipLE + 0.24]], mirror: true },                             // the slat along the wing's leading edge
-      { pts: [[gx + 0.1, PIVOT[2] + BEHIND - 0.55], [tipX - 0.5, tipLE + 0.83]], mirror: true },                         // the flap's hinge line
       { pts: [[3.9, 1.6], [5.3, 1.8], [5.3, 2.15], [3.9, 1.98]], closed: true, mirror: true },                           // a spoiler on the wing, just ahead of the flap
       { pts: [[1.5, GLOVE_LE(1.5) + 1.2], [2.6, GLOVE_LE(2.6) + 0.7]], mirror: true },                                   // a panel break across the glove
       { pts: [[-0.5, 1.7], [0.5, 1.7], [0.5, 3.5], [-0.5, 3.5]], closed: true },                                         // the air brake

@@ -3,7 +3,7 @@
 // every moving piece is a closed solid that faces outward, and each control moves it the right way.
 //   node tools/modeljetstest.node.mjs            (add --list to see every check with its numbers)
 import * as THREE from 'three';
-import { buildAircraft, poseOf } from '../src/aircraft/index.js';
+import { buildAircraft, poseOf, anchorNow } from '../src/aircraft/index.js';
 
 let failed = 0, passed = 0;
 const list = process.argv.includes('--list');          // --list prints every check with its numbers, not only the failures
@@ -26,7 +26,7 @@ const box = g => { g.computeBoundingBox(); return g.boundingBox; };
 function placed(model, name, input) {
   const m = model.movers.find(v => v.name === name), q = new THREE.Quaternion().setFromAxisAngle(m.axis, poseOf(model, input)[name]);
   const p = m.geo.attributes.position, out = [], v = new THREE.Vector3();
-  for (let i = 0; i < p.count; i++) out.push(v.fromBufferAttribute(p, i).applyQuaternion(q).add(m.origin).clone());
+  for (let i = 0; i < p.count; i++) out.push(v.fromBufferAttribute(p, i).applyQuaternion(q).add(m.rest ?? m.origin).clone());      // (a mover on a mover: where it sits with its parent at rest)
   return out;
 }
 // The points of a mover that sit furthest behind its hinge at rest (its trailing edge), as indexes.
@@ -44,19 +44,23 @@ function trailing(model, name, input) {
 }
 const span = pts => { let lo = Infinity, hi = -Infinity; for (const p of pts) { lo = Math.min(lo, p.x); hi = Math.max(hi, p.x); } return [lo, hi]; };
 
-for (const id of ['vg31', 'bw52', 'tb12']) {
+for (const id of ['vg31', 'bw52', 'tb12', 'dl9', 'st44']) {
   const m = buildAircraft(id), t = id + ':', names = m.movers.map(v => v.name);
   ok(m.source === 'module', `${t} has a shape module of its own`);
   ok(m.triangles <= 16000, `${t} is inside the 16,000 triangle budget (${m.triangles})`);
   for (const v of m.movers) {
     const s = measure(v.geo);
-    ok(s.open < 1e-4, `${t} ${v.name} is a closed piece (${s.open.toExponential(1)})`);
+    // (the VG-31's wing has a flap cut out of it: the front of that bay is closed at its ends by the pieces beside it)
+    ok(s.open < (id === 'vg31' && v.name.startsWith('wing') ? 1e-2 : 1e-4), `${t} ${v.name} is a closed piece (${s.open.toExponential(1)})`);
     ok(s.vol > 0, `${t} ${v.name} faces outward (volume ${s.vol.toFixed(4)})`);
-    const biggest = Math.max(...Object.values(v.by).map(Math.abs));
+    const biggest = Math.max(...Object.values(v.by).flat().map(Math.abs));        // (a one-way drive is a pair)
     ok(biggest >= 5 * DEG && v.max <= 60 * DEG, `${t} ${v.name} moves a believable amount (${(biggest / DEG).toFixed(0)} of ${(v.max / DEG).toFixed(0)} degrees)`);
   }
   for (const k of ['pilot', 'seat']) { const s = measure(m.parts[k]); ok(s.open < 1e-4 && s.vol > 0, `${t} ${k} is closed and faces outward`); }
   for (const k of ['frame', 'lights', 'dark']) ok(!!m.parts[k], `${t} has the part ${k}`);
+  // from the seat the skin is cut away along `paint.well`; the shared instrument panel stands 0.85 m ahead of the
+  // eye, and any skin left nearer than that shows as a pale band across it (the BW-52 and the TB-12 in round 4)
+  { const ahead = m.anchors.eye.z - Math.min(...m.paint.well.map(p => p[1])); ok(ahead >= 0.85, `${t} the cockpit opening starts at least 0.85 m ahead of the eye (${ahead.toFixed(2)} m)`); }
   // the pilot's head is under the glass; the eye is ahead of the head and behind the windscreen
   const glass = box(m.parts.canopy), A = m.anchors;
   ok(A.head.y < glass.max.y - 0.1 && A.head.z > glass.min.z && A.head.z < glass.max.z, `${t} the pilot's head is under the glass`);
@@ -93,7 +97,7 @@ for (const id of ['vg31', 'bw52', 'tb12']) {
       const sweepOf = input => {
         const pts = placed(m, k, input), q = new THREE.Quaternion().setFromAxisAngle(mv.axis, -poseOf(m, input)[k]);
         const lead = d => { let best = null; pts.forEach(p => { const r = p.clone().sub(mv.origin).applyQuaternion(q); if (Math.abs(r.x * s - d) < 0.3 && (!best || r.z < best.r.z)) best = { r, p }; }); return best.p; };
-        const a = lead(1.6), b = lead(3.6);
+        const a = lead(0.62), b = lead(3.9);          // (two stations the wing still has now a flap is cut out of it)
         return Math.atan2(b.z - a.z, (b.x - a.x) * s) / DEG;
       };
       const a0 = sweepOf({}), a1 = sweepOf({ sweep: 1 });
@@ -106,7 +110,7 @@ for (const id of ['vg31', 'bw52', 'tb12']) {
       const G = m.paint.more[0].pts, slope = (G[1][1] - G[0][1]) / (G[1][0] - G[0][0]), mv = m.movers.find(v => v.name === 'wingR');
       const pts = placed(m, 'wingR', { sweep: 1 }), q = new THREE.Quaternion().setFromAxisAngle(mv.axis, -poseOf(m, { sweep: 1 }).wingR);
       let worst = 0, n = 0;
-      for (const d of [0.62, 1.6, 2.6, 3.6]) {            // four of the wing's own stations, in metres out from the pivot
+      for (const d of [0.62, 1.82, 2.86, 3.9]) {         // four of the wing's own stations, in metres out from the pivot (the flap is cut between 0.78 and 3.9)
         let best = null;
         pts.forEach(p => { const r = p.clone().sub(mv.origin).applyQuaternion(q); if (Math.abs(r.x - d) < 0.05 && (!best || r.z < best.r.z)) best = { r, p }; });
         const off = (best.p.z - G[1][1]) - slope * (best.p.x - G[1][0]);            // how far behind the glove's line, along z
@@ -132,6 +136,44 @@ for (const id of ['vg31', 'bw52', 'tb12']) {
     for (const k of ['flapR', 'flapL']) ok(trailing(m, k, { flap: 1 }).y < -0.1, `${t} ${k} comes down for slow flight`);
     ok(trailing(m, 'brake', { brake: 1 }).y < -0.4, `${t} the air brake opens downward under the belly`);
   }
+  if (id === 'vg31') {
+    for (const k of ['flapR', 'flapL']) {
+      ok(m.moverByName[k].parent === 'wing' + k.slice(-1), `${t} ${k} rides the swinging wing`);
+      ok(trailing(m, k, { flap: 1 }).y < -0.1, `${t} ${k} comes down for slow flight`);
+    }
+    for (const k of ['slatR', 'slatL']) {
+      const mean = input => placed(m, k, input).reduce((a, p) => a.add(p), new THREE.Vector3()).divideScalar(m.moverByName[k].geo.attributes.position.count);
+      const d = mean({ flap: 1 }).sub(mean({}));
+      ok(m.moverByName[k].parent === 'wing' + k.slice(-1) && d.z < -0.04 && d.y < -0.03, `${t} ${k} rides the wing and slides forward and down for slow flight (${d.z.toFixed(2)} m, ${d.y.toFixed(2)} m)`);
+    }
+    const tipR = m.anchors.wingtips[0], lampR = m.anchors.lights.right;
+    ok(tipR.on === 'wingR' && lampR.on === 'wingR', `${t} the right trail and navigation light ride the right wing`);
+    const a0 = anchorNow(m, poseOf(m, {}), tipR).clone(), a1 = anchorNow(m, poseOf(m, { sweep: 1 }), tipR).clone();
+    ok(a1.x < a0.x - 1 && a1.z > a0.z + 1, `${t} swept, the trail starts further in and further back (x ${a0.x.toFixed(1)} to ${a1.x.toFixed(1)}, z ${a0.z.toFixed(1)} to ${a1.z.toFixed(1)})`);
+  }
+  if (id === 'dl9') {
+    ok(m.paint.STAB === null && !names.some(n => /stab|fore/.test(n)), `${t} has no tailplane and no foreplanes`);
+    for (const k of ['inboardR', 'inboardL', 'elevonR', 'elevonL']) ok(trailing(m, k, { pitch: 1 }).y > 0.1, `${t} stick back lifts the trailing edge of ${k}`);
+    ok(trailing(m, 'elevonR', { roll: 1 }).y > 0.05 && trailing(m, 'elevonL', { roll: 1 }).y < -0.05, `${t} stick right: right elevon up, left elevon down`);
+    for (const k of ['rudderR', 'rudderL']) ok(trailing(m, k, { yaw: 1 }).x > 0.05, `${t} yaw right swings the trailing edge of ${k} to the right`);
+    ok(box(m.moverByName.rudderR.geo).min.x + m.moverByName.rudderR.origin.x > 4.5, `${t} the fins stand on the wingtips`);
+    ok(trailing(m, 'brake', { brake: 1 }).y < -0.4, `${t} the air brake opens downward under the belly`);
+  }
+  if (id === 'st44') {
+    ok(m.anchors.flames.length === 2 && names.includes('rudderR') && names.includes('rudderL'), `${t} has two engines and two fins`);
+    ok(box(m.moverByName.rudderR.geo).min.x + m.moverByName.rudderR.origin.x > 3.3, `${t} the fins stand on the tailplane's tips, not on the body`);
+    for (const k of ['elevatorR', 'elevatorL']) ok(trailing(m, k, { pitch: 1 }).y > 0.1, `${t} stick back lifts the trailing edge of ${k}`);
+    ok(trailing(m, 'aileronR', { roll: 1 }).y > 0.05 && trailing(m, 'aileronL', { roll: 1 }).y < -0.05, `${t} stick right: right aileron up, left aileron down`);
+    for (const k of ['flapR', 'flapL']) ok(trailing(m, k, { flap: 1 }).y < -0.1, `${t} ${k} comes down for slow flight`);
+    for (const k of ['rudderR', 'rudderL']) ok(trailing(m, k, { yaw: 1 }).x > 0.05, `${t} yaw right swings the trailing edge of ${k} to the right`);
+    ok(trailing(m, 'brake', { brake: 1 }).y > 0.4, `${t} the air brake opens upward on the back`);
+  }
+  if (id === 'dl9' || id === 'tb12') {
+    // the one-engined jets bring their own nozzle petals (measured from the pipe's middle line: x 0, the flame's height)
+    const petals = m.movers.filter(v => v.name.startsWith('petal')), cy = m.anchors.flames[0].y;
+    ok(petals.length === 12 && petals.every(v => v.material === 'nozzles' && v.by.thrust > 0), `${t} brings its own nozzle petals, drawn as bare metal, on thrust`);
+    ok(petals.every(v => { const d = trailing(m, v.name, { thrust: 1 }), ox = v.origin.x, oy = v.origin.y - cy; return d.x * ox + d.y * oy > 0.02 * Math.hypot(ox, oy); }), `${t} every petal swings outward as the afterburner lights`);
+  }
   if (id === 'bw52') {
     ok(m.paint.STAB === null && m.paint.TAIL === null, `${t} has no tail for the painter`);
     ok(!names.some(n => /rudder|stab|fin/.test(n)), `${t} has no tail surfaces`);
@@ -143,9 +185,9 @@ for (const id of ['vg31', 'bw52', 'tb12']) {
       return y('splitUp' + side) - y('splitDown' + side);
     };
     const rest = gape('R', {});
-    ok(rest > 0.05 && Math.abs(rest - gape('L', {})) < 1e-6, `${t} the split tips rest a little open, the same both sides (${rest.toFixed(2)} m)`);
-    ok(gape('R', { yaw: 1 }) > rest + 0.05 && Math.abs(gape('L', { yaw: 1 })) < 0.02, `${t} yaw right opens the right tip (${gape('R', { yaw: 1 }).toFixed(2)} m) and shuts the left (${gape('L', { yaw: 1 }).toFixed(3)} m)`);
-    ok(gape('L', { yaw: -1 }) > rest + 0.05 && Math.abs(gape('R', { yaw: -1 })) < 0.02, `${t} yaw left opens the left tip and shuts the right`);
+    ok(Math.abs(rest) < 0.02 && Math.abs(rest - gape('L', {})) < 1e-6, `${t} the split tips rest shut, the same both sides (${rest.toFixed(3)} m)`);
+    ok(gape('R', { yaw: 1 }) > rest + 0.1 && Math.abs(gape('L', { yaw: 1 })) < 0.02, `${t} yaw right opens the right tip (${gape('R', { yaw: 1 }).toFixed(2)} m) and leaves the left shut (${gape('L', { yaw: 1 }).toFixed(3)} m)`);
+    ok(gape('L', { yaw: -1 }) > rest + 0.1 && Math.abs(gape('R', { yaw: -1 })) < 0.02, `${t} yaw left opens the left tip and leaves the right shut`);
     ok(gape('R', { brake: 1 }) > 0.5 && gape('L', { brake: 1 }) > 0.5, `${t} the brake opens both tips wide (${gape('R', { brake: 1 }).toFixed(2)} m)`);
     let never = true;
     for (const yaw of [-1, -0.5, 0, 0.5, 1]) for (const brake of [0, 0.5, 1]) for (const side of ['R', 'L']) if (gape(side, { yaw, brake }) < 0) never = false;

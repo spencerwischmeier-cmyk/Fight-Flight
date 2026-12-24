@@ -500,3 +500,27 @@ export function fairing({ x, z0, z1, rx, ry, skinY, up = 1, uv, n = 8, rows = 8 
   }
   return surface(grid, (px, py, pz) => uv(px, pz), [0, up, 0]);
 }
+
+// ================= round 5 (an addition; nothing above changed)
+//   petals   a jet pipe's petals as separate plates, each on its own hinge, to open as the afterburner lights
+// For the pipe handed to nozzle() ({ x, y, start, exit, r0, r1 }): gives [{ geo, hinge }], one a petal, each built
+// round a hinge at its front end that lies along the pipe's rim, so a POSITIVE angle swings its back end outward.
+// Make each a mover on `thrust` drawn as bare metal (drives[name] = { thrust: 0.16, max: 0.18, material:
+// 'nozzles' }), and leave the kit's fixed petals out of the pipe: they are shell[1] to shell[petals] of what
+// nozzle() returns (shell[0] is the outer ring; the seal and the lip come after them and stay).
+export function petals({ x = 0, y = 0, start, exit, r0, r1, count = 12, thick = 0.022 }) {
+  const out = [], z0 = lerp(start, exit, 0.5), ra = r0 * 0.985;
+  for (let i = 0; i < count; i++) {
+    const a0 = 2 * Math.PI * i / count + 0.02, a1 = 2 * Math.PI * (i + 1) / count - 0.02, am = (a0 + a1) / 2, grid = [];
+    for (const f of [0, 0.35, 0.7, 1]) {
+      const z = lerp(z0, exit, f), r = lerp(ra, r1, Math.pow(f, 1.3)) + (i % 2) * 0.008;
+      grid.push([a0, am, a1].map(a => [x + Math.cos(a) * r, y + Math.sin(a) * r, z]));
+    }
+    // (every petal uses the same strip of the pipe's own sheet, so its paint coordinates stay inside 0 to 1)
+    const geo = slab(grid, thick, (px, py, pz, v, u) => [u * 7 / count, clamp((pz - start) / (exit - start), 0, 1)], [Math.cos(am), Math.sin(am), 0]);
+    const o = [x + Math.cos(am) * ra, y + Math.sin(am) * ra, z0];
+    geo.translate(-o[0], -o[1], -o[2]);
+    out.push({ geo, hinge: { origin: new THREE.Vector3(o[0], o[1], o[2]), axis: new THREE.Vector3(-Math.sin(am), Math.cos(am), 0) } });
+  }
+  return out;
+}
