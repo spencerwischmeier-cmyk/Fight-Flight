@@ -288,7 +288,7 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 #hangar .seg button{flex:1;height:44px;font-size:12px;letter-spacing:.2em;text-transform:uppercase}
 #hangar .wide{height:44px}
 /* (the body is let out by 5px each side so the focus ring round a button is not cut off by the scrolling box) */
-.hg-body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:8px;overflow:hidden auto;touch-action:pan-y;margin:-5px;padding:5px}
+.hg-body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:8px;overflow-x:hidden;overflow-y:auto;touch-action:pan-y;margin:-5px;padding:5px}
 .hg-swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .hg-swatches button{position:relative;height:48px;border-radius:10px;border:1.5px solid var(--line);background:linear-gradient(135deg,var(--a) 0 46%,var(--b) 46% 73%,var(--c) 73%)}
 .hg-swatches button[aria-pressed="true"]{border-color:var(--amber);box-shadow:0 0 0 2px rgba(255,180,94,.55)}
