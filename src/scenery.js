@@ -104,8 +104,9 @@ void main() {
 #ifdef BASE
   // the airfield's paving, painted onto the levelled ground (base.js has the plan). Everything is worked out as
   // how much of the pixel it covers, so from miles off the paint fades into a paler runway instead of sparkling.
+  vec2 baseW = max(fwidth(vBase), vec2(0.02));              // metres to a pixel (asked outside the if: some phones need that)
   if (abs(vBase.x) < RUN.x + 30.0 && abs(vBase.y + 60.0) < 120.0) {
-    vec2 b = vBase, w = max(fwidth(vBase), vec2(0.02));
+    vec2 b = vBase, w = baseW;
     float ax = abs(b.x), ay = abs(b.y);
     float run = band(b.x, 0.0, RUN.x, w.x) * band(b.y, 0.0, RUN.y, w.y);
     float taxi = band(b.x, 0.0, TAXI.z, w.x) * band(b.y, TAXI.x, TAXI.y, w.y);
