@@ -293,8 +293,63 @@ body.sp-on #missile.on[data-sp]{background:rgba(255,180,94,.34);border-color:var
 
 <!-- ==== zone: hangar (src/hangar.js): jets, paint, upgrades, medals, the pilot's record ==== -->
 <style>
+/* layout: the jet stays on show; the panel keeps to the right-hand side, or to the bottom on a tall screen */
+#hangar{position:fixed;inset:0;box-sizing:border-box;display:flex;justify-content:flex-end;align-items:stretch;padding:var(--gt) var(--gr) var(--gb) var(--gl);
+  cursor:grab;background:linear-gradient(90deg,rgba(10,15,22,.34),rgba(10,15,22,0) 30%,rgba(10,15,22,0) 55%,rgba(10,15,22,.5))}
+.hg-title{position:absolute;left:var(--gl);top:var(--gt);pointer-events:none;text-shadow:0 1px 10px rgba(0,0,0,.6)}
+.hg-title h2{margin:0;font-family:var(--display);font-weight:300;font-size:clamp(26px,7.5vmin,44px);line-height:1;letter-spacing:.2em;text-transform:uppercase}
+.hg-title p{margin:5px 0 0;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-dim)}
+.hg-title b{margin-left:6px;font-family:var(--display);font-weight:500;font-size:24px;letter-spacing:.04em;color:var(--amber);font-variant-numeric:tabular-nums;vertical-align:-2px}
+#hangar .sheet{display:flex;flex-direction:column;gap:10px;width:min(300px,42vw);max-height:100%;padding:12px;cursor:auto}
+#hangar .seg{flex:none}
+#hangar .seg button{flex:1;height:44px;font-size:12px;letter-spacing:.2em;text-transform:uppercase}
+#hangar .wide{height:44px}
+/* (the body is let out by 5px each side so the focus ring round a button is not cut off by the scrolling box) */
+.hg-body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:8px;overflow-x:hidden;overflow-y:auto;touch-action:pan-y;margin:-5px;padding:5px}
+.hg-swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.hg-swatches button{position:relative;height:48px;border-radius:10px;border:1.5px solid var(--line);background:linear-gradient(135deg,var(--a) 0 46%,var(--b) 46% 73%,var(--c) 73%)}
+.hg-swatches button[aria-pressed="true"]{border-color:var(--amber);box-shadow:0 0 0 2px rgba(255,180,94,.55)}
+/* the scheme in use carries an amber dot; one still to buy carries a small padlock */
+.hg-swatches button[data-state="on"]::after{content:"";position:absolute;right:5px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 2px rgba(10,15,22,.85)}
+.hg-swatches button[data-state="locked"]::after{content:"";position:absolute;right:5px;top:9px;width:10px;height:8px;border-radius:2px;background:var(--ink);box-shadow:0 0 0 1.5px rgba(10,15,22,.85)}
+.hg-swatches button[data-state="locked"]::before{content:"";position:absolute;right:7px;top:4px;width:3px;height:5px;border:1.5px solid var(--ink);border-bottom:0;border-radius:4px 4px 0 0;filter:drop-shadow(0 0 1px rgba(10,15,22,.9))}
+.hg-name{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:2px 0 0;font-size:14px}
+.hg-name span{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--amber);white-space:nowrap}
+.hg-about{margin:0;font-size:12px;line-height:1.35;color:var(--ink-dim)}
+#hg-buy{flex:none;border-color:var(--amber);background:rgba(255,180,94,.16)}
+#hg-buy:disabled{border-color:var(--line);background:none;color:var(--ink-dim);cursor:default}
+.hg-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 10px;margin:0}
+.hg-stats dt{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);white-space:nowrap}
+.hg-stats dd{margin:0;font-family:var(--display);font-weight:300;font-size:21px;line-height:1.05;letter-spacing:.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hg-medals{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;justify-items:center}
+.hg-medals button{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);font-family:var(--display);font-weight:500;font-size:17px;letter-spacing:.02em;color:var(--ink-dim)}
+.hg-medals button[data-earned="1"]{border-color:var(--amber);background:var(--amber);color:var(--night)}
+.hg-medals button[aria-pressed="true"]{box-shadow:0 0 0 2px rgba(14,19,27,.9),0 0 0 4px var(--ink)}
+#hg-back{flex:none}
+@media (orientation:portrait){
+  #hangar{flex-direction:column;background:linear-gradient(rgba(10,15,22,.4),rgba(10,15,22,0) 26%,rgba(10,15,22,0) 50%,rgba(10,15,22,.6))}
+  #hangar .sheet{width:100%;height:min(48%,348px)}
+}
+@media (max-height:420px){#hangar .sheet{gap:8px;padding:10px 12px}.hg-body{gap:6px}.hg-stats{gap:4px 10px}}
 </style>
-<section id="hangar" hidden></section>
+<section id="hangar" hidden>
+  <div class="hg-title"><h2>Hangar</h2><p>Credits<b id="hg-credits">0</b></p><p>Drag to turn the jet</p></div>
+  <div class="sheet" role="dialog" aria-label="Hangar">
+    <div class="seg"><button data-hg-tab="paint" aria-pressed="true">Paint</button><button data-hg-tab="record" aria-pressed="false">Record</button></div>
+    <div class="hg-body" id="hg-paint">
+      <div class="hg-swatches" id="hg-swatches"></div>
+      <p class="hg-name"><b id="hg-paint-name"></b><span id="hg-paint-state"></span></p>
+      <p class="hg-about" id="hg-paint-about"></p>
+      <button class="wide" id="hg-buy" hidden></button>
+    </div>
+    <div class="hg-body" id="hg-record" hidden>
+      <dl class="hg-stats" id="hg-stats"></dl>
+      <div class="hg-medals" id="hg-medals"></div>
+      <p class="hg-about" id="hg-medal-info" aria-live="polite"></p>
+    </div>
+    <button class="wide" id="hg-back" data-back>Back</button>
+  </div>
+</section>
 <!-- ==== end of zone: hangar ==== -->
 
 
