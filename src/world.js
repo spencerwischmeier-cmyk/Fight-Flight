@@ -1,0 +1,195 @@
+// The scenery: sky, sea and clouds, drawn as a few full-screen passes.
+import * as THREE from 'three';
+import { Pass, makeWeather, makeWaves, makeNoise2D, makeNoise3D } from './textures.js';
+import { BACKGROUND_FRAG, CLOUDS_FRAG, CLOUD_ACCUM_FRAG } from './shaders.js';
+
+export const QUALITY = {
+  best:   { cloudScale: 3, steps: 80, lightSteps: 5, stepK: '0.022', stepMin: '24.0', stepMax: '900.0' },
+  smooth: { cloudScale: 4, steps: 56, lightSteps: 4, stepK: '0.034', stepMin: '30.0', stepMax: '1200.0' },
+};
+
+export class World {
+  constructor(renderer, atmo, opts = {}) {
+    this.renderer = renderer;
+    this.atmo = atmo;
+    this.qualityName = opts.quality ?? 'best';
+    this.cloudsOn = opts.clouds ?? true;
+
+    this.weather = makeWeather();
+    const waves = makeWaves(), noise = makeNoise2D();
+    this.noise = noise;
+    const shape = makeNoise3D(renderer, opts.shapeSize ?? 128, 0);
+    const detail = makeNoise3D(renderer, 32, 1);
+    this.shapeData = shape.image.data; this.shapeN = shape.image.width;     // kept for cloudAt() below
+    this._n = [0, 0, 0, 0];
+
+    // uniforms every pass shares
+    this.shared = {
+      uSkyLut: { value: atmo.texture }, uSunDir: { value: atmo.sunDir }, uSunAz: { value: atmo.sunAz },
+      uCamPos: { value: new THREE.Vector3() }, uCamRight: { value: new THREE.Vector3() },
+      uCamUp: { value: new THREE.Vector3() }, uCamFwd: { value: new THREE.Vector3() },
+    };
+    this.field = {
+      uShape: { value: shape }, uDetail: { value: detail }, uWeather: { value: this.weather.texture },
+      uWind: { value: new THREE.Vector3() },
+    };
+
+    this.cloudPass = new Pass(CLOUDS_FRAG, {
+      ...this.shared, ...this.field,
+      uSunE: { value: new THREE.Vector3() }, uAmbTop: { value: new THREE.Vector3() }, uAmbBot: { value: new THREE.Vector3() },
+      uFrame: { value: 0 }, uHazeK: { value: 1 / 42000 },
+    });
+    this.prev = { uPrevPos: { value: new THREE.Vector3() }, uPrevRight: { value: new THREE.Vector3(1, 0, 0) }, uPrevUp: { value: new THREE.Vector3(0, 1, 0) }, uPrevFwd: { value: new THREE.Vector3(0, 0, -1) } };
+    this.accumPass = new Pass(CLOUD_ACCUM_FRAG, {
+      ...this.shared, ...this.prev,
+      uCurr: { value: null }, uDist: { value: null }, uHist: { value: null }, uTexel: { value: new THREE.Vector2() }, uReset: { value: 1 },
+    });
+    this.accum = []; this.accIdx = 0; this.reset = true;
+    this.bgPass = new Pass(BACKGROUND_FRAG, {
+      ...this.shared,
+      uSunE: { value: new THREE.Vector3() }, uSunEHigh: { value: new THREE.Vector3() },
+      uAmbSky: { value: new THREE.Vector3() }, uAmbZenith: { value: new THREE.Vector3() },
+      uWave: { value: waves }, uNoise: { value: noise }, uClouds: { value: null }, uWeather: { value: this.weather.texture },
+      uTime: { value: 0 }, uPixelAngle: { value: 0.001 }, uSunDisc: { value: 380 },
+    });
+    this.setQuality(this.qualityName);
+    this.applyAtmosphere();
+    this.width = 0; this.height = 0;
+  }
+
+  setQuality(name) {
+    const q = QUALITY[name] ?? QUALITY.best;
+    this.qualityName = name; this.q = q;
+    const m = this.cloudPass.material;
+    m.defines = { STEPS: q.steps, LIGHT_STEPS: q.lightSteps, STEP_K: q.stepK, STEP_MIN: q.stepMin, STEP_MAX: q.stepMax };
+    m.needsUpdate = true;
+    if (this.width) this.resize(this.width, this.height);
+  }
+
+  applyAtmosphere() {
+    const a = this.atmo, c = this.cloudPass.u, b = this.bgPass.u;
+    const e = a.sunIrradiance(3.4);
+    c.uSunE.value.set(e[0], e[1], e[2]);
+    c.uAmbTop.value.set(a.ambSky[0], a.ambSky[1], a.ambSky[2]).multiplyScalar(1.0);
+    c.uAmbBot.value.set(a.ambHorizon[0], a.ambHorizon[1], a.ambHorizon[2]).multiplyScalar(0.3);
+    const eh = a.sunIrradiance(10.5);
+    b.uSunEHigh.value.set(eh[0], eh[1], eh[2]);
+    b.uAmbSky.value.set(a.ambSky[0], a.ambSky[1], a.ambSky[2]);
+    b.uAmbZenith.value.set(a.ambZenith[0], a.ambZenith[1], a.ambZenith[2]);
+  }
+
+  resize(w, h) {
+    this.width = w; this.height = h;
+    const cw = Math.max(8, Math.round(w / this.q.cloudScale)), ch = Math.max(8, Math.round(h / this.q.cloudScale));
+    const mk = (tw, th, depth) => {
+      const rt = new THREE.WebGLRenderTarget(tw, th, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: depth });
+      rt.texture.minFilter = rt.texture.magFilter = THREE.LinearFilter;
+      rt.texture.generateMipmaps = false;
+      return rt;
+    };
+    for (const rt of [this.hdr, this.cloudRT, ...this.accum]) if (rt) rt.dispose();
+    this.hdr = mk(w, h, true);
+    // the cloud pass writes colour and distance side by side
+    this.cloudRT = new THREE.WebGLRenderTarget(cw, ch, { count: 2, type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false });
+    for (const t of this.cloudRT.textures) { t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; }
+    this.accum = [mk(cw, ch, false), mk(cw, ch, false)];
+    this.accumPass.u.uTexel.value.set(1 / cw, 1 / ch);
+    this.reset = true;
+  }
+
+  // ---- the cloud shape again, worked out here instead of on the graphics chip, so the game can ask
+  // "is this point inside a cloud?" and "is there cloud between these two?" (lock-on, hiding from missiles).
+  // It follows cloudDensity() in shaders.js, without the fine wisps.
+  cloudAt(x, y, z) {
+    const h = (y - 1400) / 5000;
+    if (h <= 0 || h >= 1) return 0;
+    const w = this.weather, N = w.N, M = N - 1;
+    const fx = x / 128 - 0.5, fz = z / 128 - 0.5, x0 = Math.floor(fx), z0 = Math.floor(fz), tx = fx - x0, tz = fz - z0;
+    const i00 = (z0 & M) * N + (x0 & M), i10 = (z0 & M) * N + ((x0 + 1) & M), i01 = ((z0 + 1) & M) * N + (x0 & M), i11 = ((z0 + 1) & M) * N + ((x0 + 1) & M);
+    const lerp2 = a => (a[i00] * (1 - tx) + a[i10] * tx) * (1 - tz) + (a[i01] * (1 - tx) + a[i11] * tx) * tz;
+    const cov = lerp2(w.cov);
+    if (cov < 0.004) return 0;
+    const hr = h / Math.max(lerp2(w.top), 0.04);
+    if (hr >= 1) return 0;
+    const ss = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const covH = cov * ss(0, 0.06, hr) * (1 - ss(0.3, 1, hr));
+    if (covH <= 0.001) return 0;
+    const S = 12 / 65536, wind = this.field.uWind.value, n = this._shape(x * S + wind.x, y * S + wind.y, z * S + wind.z);
+    const fbm = n[1] * 0.625 + n[2] * 0.25 + n[3] * 0.125;
+    const base = Math.min(1, Math.max(0, ((n[0] - (fbm - 1)) / (2 - fbm) - 0.61) * 2.9));
+    const d = ((base - (1 - covH)) / covH - 0.15) / 0.85;        // the 0.15 stands in for the wisps eaten off the edges
+    return d <= 0 ? 0 : Math.min(1, d) * (0.6 + 0.8 * Math.min(1, hr));
+  }
+
+  // One blended sample of the big cloud-shape noise, wrapping round at the edges.
+  _shape(u, v, w) {
+    const N = this.shapeN, M = N - 1, d = this.shapeData, out = this._n;
+    const x = (u - Math.floor(u)) * N - 0.5, y = (v - Math.floor(v)) * N - 0.5, z = (w - Math.floor(w)) * N - 0.5;
+    const x0 = Math.floor(x), y0 = Math.floor(y), z0 = Math.floor(z), fx = x - x0, fy = y - y0, fz = z - z0;
+    out[0] = out[1] = out[2] = out[3] = 0;
+    for (let k = 0; k < 8; k++) {
+      const dx = k & 1, dy = (k >> 1) & 1, dz = k >> 2;
+      const wgt = (dx ? fx : 1 - fx) * (dy ? fy : 1 - fy) * (dz ? fz : 1 - fz) / 255;
+      const i = ((((z0 + dz) & M) * N + ((y0 + dy) & M)) * N + ((x0 + dx) & M)) * 4;
+      out[0] += d[i] * wgt; out[1] += d[i + 1] * wgt; out[2] += d[i + 2] * wgt; out[3] += d[i + 3] * wgt;
+    }
+    return out;
+  }
+
+  // How much cloud lies on the straight line between two points: 0 is clear air, above about 1 it hides what is behind.
+  cloudBetween(a, b) {
+    const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, len = Math.hypot(dx, dy, dz);
+    const n = Math.min(64, Math.max(4, Math.ceil(len / 75))), ds = len / n;
+    let tau = 0;
+    for (let i = 0; i < n && tau < 3; i++) {
+      const t = (i + 0.5) / n;
+      tau += this.cloudAt(a.x + dx * t, a.y + dy * t, a.z + dz * t) * 0.05 * ds;
+    }
+    return tau;
+  }
+
+  // The finished clouds for this frame: light in rgb, how much shows through in alpha.
+  get cloudTexture() { return this.accum[this.accIdx].texture; }
+
+  setCamera(camera) {
+    camera.updateMatrixWorld();
+    const e = camera.matrixWorld.elements, s = this.shared;
+    const th = Math.tan(camera.fov * Math.PI / 360);
+    s.uCamRight.value.set(e[0], e[1], e[2]).multiplyScalar(th * camera.aspect);
+    s.uCamUp.value.set(e[4], e[5], e[6]).multiplyScalar(th);
+    s.uCamFwd.value.set(-e[8], -e[9], -e[10]);
+    s.uCamPos.value.set(e[12], e[13], e[14]);
+    this.bgPass.u.uPixelAngle.value = 2 * th / this.height;
+  }
+
+  // Draws sky, sea and clouds into this.hdr. Whatever comes next (the jet) draws on top of it.
+  render(camera, time, frame) {
+    const r = this.renderer;
+    this.setCamera(camera);
+    const camKm = Math.max(0.02, this.shared.uCamPos.value.y / 1000);
+    const e = this.atmo.sunIrradiance(camKm);
+    this.bgPass.u.uSunE.value.set(e[0], e[1], e[2]);
+    this.sunAtCamera = e;
+    this.bgPass.u.uTime.value = time;
+    this.field.uWind.value.set(time * 0.0012, 0, time * 0.0005);
+    this.cloudPass.u.uFrame.value = frame % 64;
+
+    const next = 1 - this.accIdx;
+    if (this.cloudsOn) {
+      this.cloudPass.render(r, this.cloudRT);
+      const a = this.accumPass.u;
+      a.uCurr.value = this.cloudRT.textures[0]; a.uDist.value = this.cloudRT.textures[1];
+      a.uHist.value = this.accum[this.accIdx].texture; a.uReset.value = this.reset ? 1 : 0;
+      this.accumPass.render(r, this.accum[next]);
+    } else {
+      r.setRenderTarget(this.accum[next]);
+      r.setClearColor(0x000000, 1); r.clear(true, false, false);
+    }
+    this.accIdx = next; this.reset = false;
+    const s = this.shared, p = this.prev;
+    p.uPrevPos.value.copy(s.uCamPos.value); p.uPrevRight.value.copy(s.uCamRight.value);
+    p.uPrevUp.value.copy(s.uCamUp.value); p.uPrevFwd.value.copy(s.uCamFwd.value);
+    this.bgPass.u.uClouds.value = this.cloudTexture;
+    this.bgPass.render(r, this.hdr);
+  }
+}

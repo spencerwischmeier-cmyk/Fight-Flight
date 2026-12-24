@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sunset flight test</title>
+<meta name="claude:search" content="A sunset air combat test for phones: fly a grey stealth-style fighter jet over a glittering ocean and through thick 3D clouds, and fight waves of enemy jets with lock-on missiles, a gun and flares. Target boxes, radar, missile warnings and smoke trails. Full loops, rolls, high-G turns and stalls, with Standard or Expert controls, and a cockpit view with working instruments. Play with a thumb stick and buttons or a game controller. In the style of an arcade air combat game such as Ace Combat.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Extra+Condensed:wght@300;500&family=Saira:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* layout: the picture is the page; readouts top-left, tools top-right, thumb controls in the lower corners */
+  --ink:#f6ecda; --ink-dim:rgba(246,236,218,.62); --amber:#ffb45e; --glass:rgba(16,20,28,.44);
+  --line:rgba(246,236,218,.32); --night:#0a0f16; --red:#ff5c4d;
+  --display:"Saira Extra Condensed","Arial Narrow","Roboto Condensed",sans-serif;
+  --body:"Saira",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --gl:max(16px,env(safe-area-inset-left)); --gr:max(16px,env(safe-area-inset-right));
+  --gt:max(14px,env(safe-area-inset-top)); --gb:max(16px,env(safe-area-inset-bottom));
+  color-scheme:dark;
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html,body{height:100%;margin:0;background:var(--night);color:var(--ink);font-family:var(--body);overflow:hidden;
+  overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;touch-action:none}
+button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+[hidden]{display:none!important}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
+</head>
+<body>
+
+<style>
+#view{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hudc{position:fixed;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#touch{position:fixed;inset:0}
+#stick{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none}
+#stick::before{content:"";position:absolute;left:-58px;top:-58px;width:116px;height:116px;border-radius:50%;
+  border:1.5px solid var(--line);background:radial-gradient(circle,rgba(16,20,28,0) 55%,rgba(16,20,28,.3))}
+#knob{position:absolute;left:-26px;top:-26px;width:52px;height:52px;border-radius:50%;background:rgba(246,236,218,.2);border:1.5px solid var(--ink)}
+</style>
+<canvas id="view" aria-label="A fighter jet flying over the ocean among clouds at sunset"></canvas>
+<canvas id="hudc" aria-hidden="true"></canvas>
+<div id="touch"></div>
+<div id="stick" hidden><div id="knob"></div></div>
+
+<style>
+.hud{position:fixed;left:var(--gl);top:var(--gt);pointer-events:none;text-shadow:0 1px 8px rgba(0,0,0,.5);opacity:0;transition:opacity .5s}
+.flying .hud{opacity:1}
+.readouts{display:flex;gap:clamp(14px,4vmin,30px)}
+.read{display:grid;grid-template-columns:auto auto;column-gap:4px;align-items:baseline}
+.read span{grid-column:1/-1;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-dim)}
+.read b{font-family:var(--display);font-weight:300;font-size:clamp(30px,8.5vmin,46px);line-height:.95;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.read i{font-style:normal;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--amber)}
+.fps{margin:6px 0 0;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);font-variant-numeric:tabular-nums}
+.stat{display:grid;grid-template-columns:auto auto;justify-content:start;gap:3px 16px;margin:5px 0 0;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);font-variant-numeric:tabular-nums}
+.stat b{font-weight:600;color:var(--ink)}
+.stat.hurt #s-dmg{color:var(--red)}
+.rail{display:inline-block;position:relative;width:13px;height:5px;margin-left:3px;border:1px solid var(--line);vertical-align:1px}
+.rail::after{content:"";position:absolute;inset:0;background:var(--amber);transform-origin:left;transform:scaleX(var(--f,1))}
+.clean .hud,.clean .pads,.clean .steer{display:none}
+@media (max-width:520px){.read:nth-child(3){display:none}}
+</style>
+<div class="hud" id="hud">
+  <div class="readouts">
+    <div class="read"><span>Speed</span><b id="spd">505</b><i>kt</i></div>
+    <div class="read"><span>Altitude</span><b id="alt">9,840</b><i>ft</i></div>
+    <div class="read"><span>Heading</span><b id="hdg">020</b><i>deg</i></div>
+  </div>
+  <p class="fps" id="fps">&nbsp;</p>
+  <p class="stat" id="stat">
+    <span>Missiles <b id="s-msl">60</b><i class="rail" id="rail0"></i><i class="rail" id="rail1"></i></span>
+    <span>Flares <b id="s-flr">3</b></span>
+    <span>Damage <b id="s-dmg">0%</b></span>
+    <span>Kills <b id="s-kills">0</b></span>
+  </p>
+</div>
+
+<style>
+.tools{position:fixed;right:var(--gr);top:var(--gt);display:flex;gap:10px;opacity:0;pointer-events:none;transition:opacity .5s}
+.flying .tools{opacity:1;pointer-events:auto}
+.clean .tools{opacity:.35}
+.tools button{width:44px;height:44px;border-radius:50%;background:var(--glass);border:1px solid var(--line);display:grid;place-items:center;
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.tools button:active{background:rgba(255,180,94,.3);border-color:var(--amber)}
+.tools svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#toast{position:fixed;left:50%;top:calc(var(--gt) + 62px);transform:translateX(-50%);margin:0;padding:7px 14px;border-radius:999px;white-space:nowrap;
+  background:var(--glass);border:1px solid var(--line);font-size:11px;letter-spacing:.18em;text-indent:.18em;text-transform:uppercase;opacity:0;pointer-events:none}
+#toast[data-kind="good"]{border-color:var(--amber);color:var(--amber)}
+#toast[data-kind="bad"]{border-color:var(--red);color:var(--red)}
+#toast.show{animation:toast 1.8s ease-out}
+@keyframes toast{0%{opacity:0}12%{opacity:1}70%{opacity:1}100%{opacity:0}}
+#flash{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(255,60,40,0) 40%,rgba(255,60,40,.5))}
+#flash.show{animation:flash .7s ease-out}
+@keyframes flash{0%{opacity:1}100%{opacity:0}}
+</style>
+<nav class="tools" aria-label="View and settings">
+  <button id="btn-cam" aria-label="Change camera view"><svg viewBox="0 0 24 24"><path d="M3 8h11v9H3z"/><path d="M14 11l6-3v9l-6-3"/></svg></button>
+  <button id="btn-hud" aria-label="Show or hide the readouts"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg></button>
+  <button id="btn-menu" aria-label="Pause and settings"><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></button>
+</nav>
+<p id="toast" role="status"></p>
+<div id="flash" aria-hidden="true"></div>
+
+<style>
+.pads{position:fixed;right:var(--gr);bottom:var(--gb);display:grid;grid-template-areas:". tgt flr" "brk bst msl";gap:8px 12px;align-items:end;justify-items:center;
+  opacity:0;pointer-events:none;transition:opacity .5s}
+.steer{position:fixed;left:calc(var(--gl) + 18px);bottom:calc(var(--gb) + 14px);width:104px;height:104px;border-radius:50%;border:1.5px dashed var(--line);
+  display:grid;place-items:center;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--ink-dim);pointer-events:none;opacity:0;transition:opacity .5s}
+.flying .pads,.flying .steer{opacity:1}
+.flying .pads button{pointer-events:auto}
+.flying.pad .pads,.flying.pad .steer,.used .steer{opacity:0}
+.flying.pad .pads button{pointer-events:none}
+.pads button{border-radius:50%;background:var(--glass);border:1.5px solid var(--line);font-size:11px;letter-spacing:.2em;text-transform:uppercase;
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);text-shadow:0 1px 6px rgba(0,0,0,.5)}
+#brake{grid-area:brk;width:66px;height:66px}
+#boost{grid-area:bst;width:82px;height:82px;border-color:rgba(255,180,94,.7);color:var(--amber)}
+#missile{grid-area:msl;width:88px;height:88px;border-color:var(--ink)}
+#target{grid-area:tgt;width:54px;height:54px;font-size:9px;letter-spacing:.12em}
+#flare{grid-area:flr;width:54px;height:54px;font-size:9px;letter-spacing:.12em}
+#missile[data-ready="0"]{color:var(--ink-dim);border-color:var(--line)}
+.locked #missile:not([data-ready="0"]){border-color:var(--red);color:var(--red);background:rgba(255,92,77,.22)}
+.pads button.on{background:rgba(255,180,94,.34);border-color:var(--amber);color:var(--ink)}
+@media (max-width:520px){.pads{gap:8px 9px}#brake{width:58px;height:58px}#boost{width:70px;height:70px}#missile{width:76px;height:76px}
+  #target,#flare{width:48px;height:48px}.pads button{letter-spacing:.12em}}
+</style>
+<div class="steer" aria-hidden="true">Steer</div>
+<div class="pads">
+  <button id="target" aria-label="Pick the next target">Target</button>
+  <button id="flare" aria-label="Drop flares to throw off a missile">Flare</button>
+  <button id="brake" aria-label="Brake, hold to slow down and turn tighter">Brake</button>
+  <button id="boost" aria-label="Boost, hold to speed up">Boost</button>
+  <button id="missile" aria-label="Fire a missile" data-ready="2">Missile</button>
+</div>
+
+<style>
+#start{position:fixed;inset:0;padding:calc(var(--gt) + 4px) var(--gr) calc(var(--gb) + 6px) var(--gl);display:flex;flex-direction:column;align-items:center;
+  justify-content:space-between;text-align:center;text-shadow:0 1px 10px rgba(0,0,0,.6);pointer-events:none;
+  background:linear-gradient(rgba(10,15,22,.42),rgba(10,15,22,0) 26%,rgba(10,15,22,0) 58%,rgba(10,15,22,.66))}
+#start h1{margin:0;font-family:var(--display);font-weight:300;font-size:clamp(30px,9vmin,64px);line-height:1;letter-spacing:.2em;text-indent:.2em;text-transform:uppercase;text-wrap:balance}
+#start h1 em{font-style:normal;font-weight:500;color:var(--amber)}
+#start .how{display:flex;flex-direction:column;align-items:center;gap:8px}
+#start .cols{display:flex;gap:10px 34px;justify-content:center;text-align:left}
+#start h2{margin:0 0 2px;font-size:10px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--amber)}
+#start p{margin:0;max-width:46ch;font-size:12.5px;line-height:1.38;color:rgba(246,236,218,.84)}
+#start .note{max-width:none;font-size:11.5px;color:var(--ink-dim)}
+@media (orientation:portrait){#start .cols{flex-direction:column;text-align:center}}
+@media (orientation:landscape) and (max-width:760px){#start .cols{gap:10px 20px}#start p{font-size:10.8px}#start .note{font-size:10.5px}}
+#start .turn{display:none}
+@media (orientation:portrait){#start .turn{display:block}}
+#fly{margin-top:6px;min-width:168px;height:50px;border-radius:999px;border:1.5px solid var(--amber);background:rgba(255,180,94,.2);color:var(--ink);pointer-events:auto;
+  font-size:14px;letter-spacing:.3em;text-transform:uppercase;text-indent:.3em;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#fly:active{background:rgba(255,180,94,.45)}
+@media (max-height:420px){#start .how{gap:5px}#start p{font-size:11.5px;line-height:1.32}#fly{height:44px;margin-top:2px}}
+</style>
+<section id="start" hidden>
+  <h1>Sunset <em>flight test</em></h1>
+  <div class="how">
+    <div class="cols">
+      <div><h2>Touch</h2>
+        <p>Left thumb steers. Hold it back to loop right over.<br>Hold Boost or Brake. Brake in a hard turn pulls a high-G turn.<br>Missile when the box turns red. The gun fires itself up close.<br>Missile coming? Flare, or turn hard. Tap a jet to pick it.</p></div>
+      <div><h2>Controller</h2>
+        <p>Left stick flies. Hold it back to loop right over.<br>R2 throttle, L2 brake, both in a turn for a high-G turn.<br>L1 and R1 yaw; both together level the jet out.<br>Circle missile, Cross gun, Square flares, Triangle target.</p></div>
+    </div>
+    <p class="note">The camera button (D-pad up, or a click of the right stick) steps through the views, cockpit included. Expert controls are in the pause menu.</p>
+    <p class="turn">Turn the phone sideways for a wider view.</p>
+    <button id="fly">Fly</button>
+  </div>
+</section>
+
+<style>
+#menu{position:fixed;inset:0;display:grid;place-items:center;background:rgba(10,15,22,.5);padding:var(--gt) var(--gr) var(--gb) var(--gl);overflow:auto}
+.sheet{width:min(420px,100%);display:flex;flex-direction:column;gap:12px;padding:18px;border-radius:18px;background:rgba(14,19,27,.82);border:1px solid var(--line);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-sizing:border-box}
+.sheet h2{margin:0 0 2px;font-family:var(--display);font-weight:300;font-size:30px;letter-spacing:.2em;text-transform:uppercase}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px}
+.seg{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex:none}
+.seg button{padding:0 14px;height:40px;font-size:12px;letter-spacing:.06em;color:var(--ink-dim)}
+.seg button[aria-pressed="true"]{background:rgba(255,180,94,.26);color:var(--ink)}
+@media (max-height:420px){.sheet{gap:8px;padding:14px 18px}.sheet h2{font-size:24px}.seg button{height:34px}.sheet .wide{height:40px}}
+.sheet .wide{height:46px;border-radius:999px;border:1px solid var(--line);font-size:12px;letter-spacing:.24em;text-transform:uppercase}
+#resume{border-color:var(--amber);background:rgba(255,180,94,.16)}
+#status{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;max-width:80vw;text-align:center;font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--ink-dim)}
+#status.bad{letter-spacing:.04em;text-transform:none;font-size:14px;color:var(--ink);background:rgba(14,19,27,.85);padding:14px 18px;border-radius:12px;border:1px solid var(--line)}
+</style>
+<section id="menu" hidden>
+  <div class="sheet" role="dialog" aria-label="Paused">
+    <h2>Paused</h2>
+    <div class="row"><span>Picture</span><div class="seg"><button data-quality="best" aria-pressed="true">Best looking</button><button data-quality="smooth" aria-pressed="false">Smoothest</button></div></div>
+    <div class="row"><span>Controls</span><div class="seg"><button data-assist="1" aria-pressed="true">Standard</button><button data-assist="0" aria-pressed="false">Expert</button></div></div>
+    <div class="row"><span>Enemy jets</span><div class="seg"><button data-enemies="1" aria-pressed="true">On</button><button data-enemies="0" aria-pressed="false">Off</button></div></div>
+    <div class="row"><span>Pull back to climb</span><div class="seg"><button data-invert="0" aria-pressed="true">On</button><button data-invert="1" aria-pressed="false">Off</button></div></div>
+    <button class="wide" id="fullscreen" hidden>Full screen</button>
+    <button class="wide" id="resume">Resume</button>
+  </div>
+</section>
+<p id="status" role="status">Loading…</p>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

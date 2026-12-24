@@ -1,0 +1,290 @@
+// Textures the scene is built from. Nothing is downloaded: each one is generated at start-up.
+import * as THREE from 'three';
+
+// Everything that tiles, tiles on this many metres, so the world can wrap without a seam.
+export const WORLD = 65536;
+
+export function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+const smoothstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+// Tileable 2D gradient noise (period up to 256 cells).
+class Perlin2 {
+  constructor(seed) {
+    const rnd = mulberry32(seed);
+    const perm = Array.from({ length: 256 }, (_, i) => i);
+    for (let i = 255; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [perm[i], perm[j]] = [perm[j], perm[i]]; }
+    this.p = new Uint8Array(512);
+    for (let i = 0; i < 512; i++) this.p[i] = perm[i & 255];
+    this.gx = new Float32Array(256); this.gy = new Float32Array(256);
+    for (let i = 0; i < 256; i++) { const a = rnd() * Math.PI * 2; this.gx[i] = Math.cos(a); this.gy[i] = Math.sin(a); }
+  }
+  noise(x, y, period) {
+    const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
+    const ix0 = ((x0 % period) + period) % period, iy0 = ((y0 % period) + period) % period;
+    const ix1 = (ix0 + 1) % period, iy1 = (iy0 + 1) % period;
+    const p = this.p, gx = this.gx, gy = this.gy;
+    const h00 = p[p[ix0] + iy0], h10 = p[p[ix1] + iy0], h01 = p[p[ix0] + iy1], h11 = p[p[ix1] + iy1];
+    const u = fx * fx * fx * (fx * (fx * 6 - 15) + 10), v = fy * fy * fy * (fy * (fy * 6 - 15) + 10);
+    const a = gx[h00] * fx + gy[h00] * fy, b = gx[h10] * (fx - 1) + gy[h10] * fy;
+    const c = gx[h01] * fx + gy[h01] * (fy - 1), d = gx[h11] * (fx - 1) + gy[h11] * (fy - 1);
+    return ((a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v) * 1.5;
+  }
+  // u, v in [0, 1); returns about -1..1
+  fbm(u, v, period, octaves, gain = 0.5) {
+    let a = 1, s = 0, n = 0, f = period;
+    for (let o = 0; o < octaves; o++) { s += a * this.noise(u * f, v * f, f); n += a; a *= gain; f *= 2; }
+    return s / n;
+  }
+}
+
+// Where the clouds are. R = cover, G = how tall the column grows, B = distance to the nearest cloud,
+// A = the tallest top nearby.
+export function makeWeather(seed = 1337) {
+  const N = 512;
+  const A = new Perlin2(seed), B = new Perlin2(seed + 11), C = new Perlin2(seed + 23), D = new Perlin2(seed + 37);
+  const cov = new Float32Array(N * N), top = new Float32Array(N * N);
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const u = x / N, v = y / N, i = y * N + x;
+      const cells = A.fbm(u, v, 11, 5, 0.5);             // individual cloud groups, about 6 km apart
+      const regions = B.fbm(u, v, 3, 3, 0.5);            // broad clear and busy areas
+      let c = cells * 0.86 + 0.5 + regions * 0.30;
+      c = 0.88 * smoothstep(0.575, 0.80, c);
+      cov[i] = c;
+      const tall = C.fbm(u, v, 5, 3, 0.5) * 0.5 + 0.5;
+      const ragged = D.fbm(u, v, 24, 2, 0.5) * 0.5 + 0.5;
+      top[i] = Math.min(1, 0.24 + 0.88 * Math.pow(c, 0.6) * (0.42 + 0.58 * smoothstep(0.25, 0.75, tall)) * (0.85 + 0.3 * ragged));
+    }
+  }
+  // Distance to the nearest covered texel (chamfer, wrapped), so rays can jump across clear air.
+  const d = new Float32Array(N * N);
+  for (let i = 0; i < N * N; i++) d[i] = cov[i] > 0.003 ? 0 : 1e9;
+  const at = (x, y) => d[((y + N) % N) * N + ((x + N) % N)];
+  for (let pass = 0; pass < 2; pass++) {
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const i = y * N + x;
+      d[i] = Math.min(d[i], at(x - 1, y) + 1, at(x, y - 1) + 1, at(x - 1, y - 1) + 1.4142, at(x + 1, y - 1) + 1.4142);
+    }
+    for (let y = N - 1; y >= 0; y--) for (let x = N - 1; x >= 0; x--) {
+      const i = y * N + x;
+      d[i] = Math.min(d[i], at(x + 1, y) + 1, at(x, y + 1) + 1, at(x + 1, y + 1) + 1.4142, at(x - 1, y + 1) + 1.4142);
+    }
+  }
+  // Tallest top within about a kilometre, so rays above the cloud deck can take long strides too.
+  const R = 9, tmp = new Float32Array(N * N), maxTop = new Float32Array(N * N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    let m = 0;
+    for (let k = -R; k <= R; k++) { const j = y * N + ((x + k + N) % N); if (cov[j] > 0.003 && top[j] > m) m = top[j]; }
+    tmp[y * N + x] = m;
+  }
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    let m = 0;
+    for (let k = -R; k <= R; k++) { const v = tmp[((y + k + N) % N) * N + x]; if (v > m) m = v; }
+    maxTop[y * N + x] = m;
+  }
+  const data = new Uint8Array(N * N * 4);
+  for (let i = 0; i < N * N; i++) {
+    data[i * 4] = Math.round(cov[i] * 255);
+    data[i * 4 + 1] = Math.round(top[i] * 255);
+    data[i * 4 + 2] = Math.min(255, Math.floor(d[i] * 2));     // 64 m steps
+    data[i * 4 + 3] = Math.min(255, Math.ceil(maxTop[i] * 255));
+  }
+  const tex = new THREE.DataTexture(data, N, N, THREE.RGBAFormat, THREE.UnsignedByteType);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.minFilter = tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = false;
+  tex.needsUpdate = true;
+  return { texture: tex, cov, top, N };
+}
+
+// Sea surface slopes. R, G = slope across and along (rms 0.25 once unpacked), B = height.
+export function makeWaves(seed = 7) {
+  const N = 256, rnd = mulberry32(seed), wind = 0.6;
+  const comps = [];
+  for (let i = 0; i < 56; i++) {
+    const k = 1 + Math.floor(Math.pow(rnd(), 1.5) * 34);
+    const ang = wind + (rnd() - 0.5) * 2.3;
+    let kx = Math.round(k * Math.cos(ang)), kz = Math.round(k * Math.sin(ang));
+    if (kx === 0 && kz === 0) kx = 1;
+    const kk = Math.hypot(kx, kz);
+    comps.push({ kx, kz, amp: Math.pow(kk, -1.3), ph: rnd() * Math.PI * 2 });
+  }
+  const H = new Float32Array(N * N), SX = new Float32Array(N * N), SZ = new Float32Array(N * N);
+  const cosT = new Float32Array(N), sinT = new Float32Array(N);
+  for (const c of comps) {
+    // cos(a + b) split so the inner loop has no trig calls
+    for (let x = 0; x < N; x++) { const a = 2 * Math.PI * c.kx * x / N + c.ph; cosT[x] = Math.cos(a); sinT[x] = Math.sin(a); }
+    for (let y = 0; y < N; y++) {
+      const b = 2 * Math.PI * c.kz * y / N, cb = Math.cos(b), sb = Math.sin(b), row = y * N;
+      for (let x = 0; x < N; x++) {
+        const co = cosT[x] * cb - sinT[x] * sb, si = sinT[x] * cb + cosT[x] * sb;
+        H[row + x] += c.amp * co;
+        SX[row + x] -= c.amp * c.kx * si;
+        SZ[row + x] -= c.amp * c.kz * si;
+      }
+    }
+  }
+  let s2 = 0, hmin = 1e9, hmax = -1e9;
+  for (let i = 0; i < N * N; i++) { s2 += SX[i] * SX[i] + SZ[i] * SZ[i]; hmin = Math.min(hmin, H[i]); hmax = Math.max(hmax, H[i]); }
+  const k = 0.25 / Math.sqrt(s2 / (2 * N * N));
+  const data = new Uint8Array(N * N * 4);
+  for (let i = 0; i < N * N; i++) {
+    data[i * 4] = Math.round(Math.min(1, Math.max(0, SX[i] * k * 0.5 + 0.5)) * 255);
+    data[i * 4 + 1] = Math.round(Math.min(1, Math.max(0, SZ[i] * k * 0.5 + 0.5)) * 255);
+    data[i * 4 + 2] = Math.round((H[i] - hmin) / (hmax - hmin) * 255);
+    data[i * 4 + 3] = 255;
+  }
+  const tex = new THREE.DataTexture(data, N, N, THREE.RGBAFormat, THREE.UnsignedByteType);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = true;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+// General-purpose soft noise: R, G = two unrelated cloudy fields, B = ridged, A = static.
+export function makeNoise2D(seed = 5) {
+  const N = 256, A = new Perlin2(seed), B = new Perlin2(seed + 3), C = new Perlin2(seed + 9), rnd = mulberry32(seed + 77);
+  const data = new Uint8Array(N * N * 4);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const u = x / N, v = y / N, i = (y * N + x) * 4;
+    data[i] = Math.round(Math.min(1, Math.max(0, A.fbm(u, v, 4, 6, 0.55) * 0.5 + 0.5)) * 255);
+    data[i + 1] = Math.round(Math.min(1, Math.max(0, B.fbm(u, v, 8, 5, 0.5) * 0.5 + 0.5)) * 255);
+    data[i + 2] = Math.round(Math.min(1, Math.abs(C.fbm(u, v, 6, 5, 0.5)) * 1.6) * 255);
+    data[i + 3] = Math.floor(rnd() * 256);
+  }
+  const tex = new THREE.DataTexture(data, N, N, THREE.RGBAFormat, THREE.UnsignedByteType);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = true;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+const NOISE3D_FRAG = /* glsl */`
+precision highp float;
+in vec2 vUv;
+out vec4 o;
+uniform float uZ;
+uniform int uKind;
+
+vec3 hash33(vec3 p) {
+  uvec3 q = uvec3(ivec3(p)) * uvec3(1597334673U, 3812015801U, 2798796415U);
+  q = (q.x ^ q.y ^ q.z) * uvec3(1597334673U, 3812015801U, 2798796415U);
+  return -1.0 + 2.0 * vec3(q) * (1.0 / 4294967295.0);
+}
+float remap(float x, float a, float b, float c, float d) { return (((x - a) / (b - a)) * (d - c)) + c; }
+
+float gradientNoise(vec3 x, float freq) {
+  vec3 p = floor(x), w = fract(x);
+  vec3 u = w * w * w * (w * (w * 6.0 - 15.0) + 10.0);
+  vec3 ga = hash33(mod(p + vec3(0, 0, 0), freq)), gb = hash33(mod(p + vec3(1, 0, 0), freq));
+  vec3 gc = hash33(mod(p + vec3(0, 1, 0), freq)), gd = hash33(mod(p + vec3(1, 1, 0), freq));
+  vec3 ge = hash33(mod(p + vec3(0, 0, 1), freq)), gf = hash33(mod(p + vec3(1, 0, 1), freq));
+  vec3 gg = hash33(mod(p + vec3(0, 1, 1), freq)), gh = hash33(mod(p + vec3(1, 1, 1), freq));
+  float va = dot(ga, w - vec3(0, 0, 0)), vb = dot(gb, w - vec3(1, 0, 0));
+  float vc = dot(gc, w - vec3(0, 1, 0)), vd = dot(gd, w - vec3(1, 1, 0));
+  float ve = dot(ge, w - vec3(0, 0, 1)), vf = dot(gf, w - vec3(1, 0, 1));
+  float vg = dot(gg, w - vec3(0, 1, 1)), vh = dot(gh, w - vec3(1, 1, 1));
+  return va + u.x * (vb - va) + u.y * (vc - va) + u.z * (ve - va) + u.x * u.y * (va - vb - vc + vd)
+       + u.y * u.z * (va - vc - ve + vg) + u.z * u.x * (va - vb - ve + vf)
+       + u.x * u.y * u.z * (-va + vb + vc - vd + ve - vf - vg + vh);
+}
+float worley(vec3 uv, float freq) {
+  vec3 id = floor(uv), p = fract(uv);
+  float minDist = 10000.0;
+  for (float x = -1.0; x <= 1.0; x += 1.0) for (float y = -1.0; y <= 1.0; y += 1.0) for (float z = -1.0; z <= 1.0; z += 1.0) {
+    vec3 offset = vec3(x, y, z);
+    vec3 h = hash33(mod(id + offset, vec3(freq))) * 0.5 + 0.5;
+    h += offset;
+    vec3 d = p - h;
+    minDist = min(minDist, dot(d, d));
+  }
+  return 1.0 - minDist;
+}
+float perlinFbm(vec3 p, float freq, int octaves) {
+  float G = exp2(-0.85), amp = 1.0, n = 0.0;
+  for (int i = 0; i < octaves; ++i) { n += amp * gradientNoise(p * freq, freq); freq *= 2.0; amp *= G; }
+  return n;
+}
+float worleyFbm(vec3 p, float freq) {
+  return worley(p * freq, freq) * 0.625 + worley(p * freq * 2.0, freq * 2.0) * 0.25 + worley(p * freq * 4.0, freq * 4.0) * 0.125;
+}
+void main() {
+  vec3 p = vec3(vUv, uZ);
+  if (uKind == 0) {
+    float pf = mix(1.0, perlinFbm(p, 4.0, 6), 0.5);
+    pf = abs(pf * 2.0 - 1.0);
+    float g = worleyFbm(p, 4.0), b = worleyFbm(p, 8.0), a = worleyFbm(p, 16.0);
+    o = vec4(clamp(remap(pf, 0.0, 1.0, g, 1.0), 0.0, 1.0), g, b, a);
+  } else {
+    float r = worleyFbm(p, 2.0), g = worleyFbm(p, 4.0), b = worleyFbm(p, 8.0);
+    o = vec4(r * 0.625 + g * 0.25 + b * 0.125, r, g, b);
+  }
+}`;
+
+export const FS_VERT = /* glsl */`
+in vec3 position;
+out vec2 vUv;
+void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+
+let fsGeo = null;
+export function fullscreenGeometry() {
+  if (!fsGeo) {
+    fsGeo = new THREE.BufferGeometry();
+    fsGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
+  }
+  return fsGeo;
+}
+
+// One full-screen shader drawn into a target.
+export class Pass {
+  constructor(fragmentShader, uniforms = {}, opts = {}) {
+    this.material = new THREE.RawShaderMaterial({
+      glslVersion: THREE.GLSL3, vertexShader: FS_VERT, fragmentShader, uniforms,
+      depthTest: false, depthWrite: false, ...opts,
+    });
+    this.mesh = new THREE.Mesh(fullscreenGeometry(), this.material);
+    this.mesh.frustumCulled = false;
+    this.scene = new THREE.Scene();
+    this.scene.add(this.mesh);
+    this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  }
+  get u() { return this.material.uniforms; }
+  render(renderer, target = null) {
+    renderer.setRenderTarget(target);
+    renderer.render(this.scene, this.camera);
+  }
+}
+
+// Cloud-shaped 3D noise, drawn a slice at a time and read back into a volume texture.
+export function makeNoise3D(renderer, size, kind) {
+  const pass = new Pass(NOISE3D_FRAG, { uZ: { value: 0 }, uKind: { value: kind } });
+  const rt = new THREE.WebGLRenderTarget(size, size, { depthBuffer: false, type: THREE.UnsignedByteType, format: THREE.RGBAFormat });
+  rt.texture.minFilter = rt.texture.magFilter = THREE.NearestFilter;
+  const data = new Uint8Array(size * size * size * 4);
+  const slice = new Uint8Array(size * size * 4);
+  for (let z = 0; z < size; z++) {
+    pass.u.uZ.value = (z + 0.5) / size;
+    pass.render(renderer, rt);
+    renderer.readRenderTargetPixels(rt, 0, 0, size, size, slice);
+    data.set(slice, z * size * size * 4);
+  }
+  renderer.setRenderTarget(null);
+  rt.dispose(); pass.material.dispose();
+  const tex = new THREE.Data3DTexture(data, size, size, size);
+  tex.format = THREE.RGBAFormat; tex.type = THREE.UnsignedByteType;
+  tex.wrapS = tex.wrapT = tex.wrapR = THREE.RepeatWrapping;
+  tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = true; tex.unpackAlignment = 1;
+  tex.needsUpdate = true;
+  return tex;
+}

@@ -1,0 +1,6 @@
+# installed libraries, test screenshots
+node_modules/
+shots/
+# the test tools install fresh each time; nothing is locked
+package-lock.json
+.DS_Store

@@ -1,0 +1,304 @@
+// How the jet flies, and how the camera follows it.
+//
+// The handling follows Ace Combat 7. Its two control schemes are both here:
+//   Standard - stick left/right turns the jet, which banks itself and levels out when the stick is let go;
+//   Expert   - stick left/right only rolls, and you turn by rolling over and pulling.
+// In both, stick back/forward pitches about the wings with no limit, so holding it back flies a full loop.
+// Also as in that game: R2/L2 are throttle and air brake, L1/R1 yaw, L1+R1 together level the jet out,
+// both throttle controls held in a turn make a high-G turn (tighter, but it eats speed), and letting the
+// speed fall too far stalls the jet: the nose drops until it has flying speed again.
+import * as THREE from 'three';
+import { WORLD } from './textures.js';
+import { EYE } from './jet-shape.js';
+
+const DEG = Math.PI / 180;
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const ease = (dt, rate) => 1 - Math.exp(-dt * rate);
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+
+// speeds, metres per second
+export const CRUISE = 260;      // throttle left alone
+export const BOOST = 500;       // throttle held
+export const STALL = 90;        // below this the wings stop flying
+const BRAKE_TO = 100, V_MIN = 55, V_MAX = 525;      // the air brake alone stops just short of a stall in level flight
+// what moves the speed, metres per second each second
+const THRUST = 60, IDLE = 12, AIR_BRAKE = 52, TURN_DRAG = 10, HIGH_G_DRAG = 58, GRAVITY = 9.81 * 1.9;
+// how fast the nose can be moved
+const PITCH_RATE = 54 * DEG, ROLL_RATE = 200 * DEG, YAW_RATE = 13 * DEG, BANK = 70 * DEG;
+const FLOOR = 40, CEILING = 9300;
+
+// The jet turns tightest at middling speed: wide when fast, mushy near the stall.
+function agility(v) {
+  const slow = 0.22 + 0.78 * smooth(60, 150, v);
+  const fast = Math.pow(Math.min(1, 185 / Math.max(v, 185)), 0.72);
+  return slow * fast;
+}
+
+export class Flight {
+  constructor(start = {}) {
+    this.pos = new THREE.Vector3(...(start.pos ?? [25600, 3000, 38400]));
+    this.quat = new THREE.Quaternion();
+    this.forward = new THREE.Vector3(0, 0, -1);
+    this.up = new THREE.Vector3(0, 1, 0);
+    this.right = new THREE.Vector3(1, 0, 0);
+    // read off the attitude every frame, for the display and for anything that needs "which way is level"
+    this.heading = (start.hdg ?? -20) * DEG;     // turning right makes this smaller
+    this.pitch = (start.pitch ?? 1) * DEG;       // nose above the horizon is positive
+    this.bank = 0;                               // right wing down is positive; 180 degrees is upside down
+    this.speed = CRUISE;
+    this.assist = true;                          // true: Standard controls, false: Expert
+    this.invert = false;
+    this.stalled = false; this.stallTime = 0;
+    this.highG = 0;                              // 0..1, eased
+    this.boost = 0;                              // 0..1, eased, for flames and camera
+    this.turn = 0;                               // how hard the jet is being pulled around, 0 to about 1.3
+    this.stickX = 0; this.stickY = 0;            // eased copies of the stick, for control surfaces
+    this.shift = new THREE.Vector3();            // set when the world wraps, so trails can follow
+    this._e = new THREE.Euler(0, 0, 0, 'YXZ');
+    this._dq = new THREE.Quaternion();
+    this._level = new THREE.Vector3(1, 0, 0);    // the level direction off the right wing
+    this._axis = new THREE.Vector3();
+    this._sync();
+  }
+
+  // Set the attitude from heading, pitch and bank (the start, a respawn, the test rig).
+  _sync() {
+    this._e.set(this.pitch, this.heading, -this.bank, 'YXZ');
+    this.quat.setFromEuler(this._e);
+    this._read();
+  }
+
+  // Back to straight and level on the same heading.
+  levelOut() {
+    this.pitch = 0; this.bank = 0; this.stalled = false; this.stallTime = 0; this.highG = 0;
+    this.speed = Math.max(this.speed, CRUISE);
+    this._sync();
+  }
+
+  // Work out forward/up/right and the heading, pitch and bank from the attitude.
+  _read() {
+    const f = this.forward.set(0, 0, -1).applyQuaternion(this.quat);
+    const u = this.up.set(0, 1, 0).applyQuaternion(this.quat);
+    this.right.set(1, 0, 0).applyQuaternion(this.quat);
+    const h = Math.hypot(f.x, f.z);              // 1 flying level, 0 pointing straight up or down
+    this.flat = h;
+    this.pitch = Math.asin(clamp(f.y, -1, 1));
+    if (h > 0.15) this.heading = Math.atan2(-f.x, -f.z);      // pointing straight up has no heading: keep the last one
+    if (h > 1e-4) {
+      const l = this._level.set(-f.z / h, 0, f.x / h);       // level, off to the right of the nose
+      // "up" for a jet with level wings on this heading is l x f; the bank is how far the real up leans from it
+      const ux = l.y * f.z - l.z * f.y, uy = l.z * f.x - l.x * f.z, uz = l.x * f.y - l.y * f.x;
+      this.bank = Math.atan2(u.dot(l), u.x * ux + u.y * uy + u.z * uz);
+    }
+  }
+
+  _turnWorld(axis, angle) { this.quat.premultiply(this._dq.setFromAxisAngle(axis, angle)); }
+  _turnBody(pitch, yaw, roll) {                // nose up, nose left, right wing down
+    this._e.set(pitch, yaw, -roll, 'XYZ');
+    this.quat.multiply(this._dq.setFromEuler(this._e));
+  }
+
+  update(dt, input) {
+    let sx = input.x, sy = input.y * (this.invert ? -1 : 1);
+    const len = Math.hypot(sx, sy);
+    if (len > 1) { sx /= len; sy /= len; }
+    const pull = Math.min(1, len), yaw = input.yaw ?? 0, level = !!input.level;
+    this.stickX += (sx - this.stickX) * ease(dt, 9);
+    this.stickY += (sy - this.stickY) * ease(dt, 9);
+
+    // ---- speed
+    const v = this.speed;
+    const wantHighG = !!input.highG && pull > 0.3 && !this.stalled && !level;
+    this.highG += ((wantHighG ? 1 : 0) - this.highG) * ease(dt, 8);
+    let acc;
+    if (wantHighG) {
+      // a high-G turn trades speed for turn: no thrust to speak of, and a lot of drag
+      acc = -HIGH_G_DRAG * pull * pull * Math.min(1.2, v / CRUISE);
+    } else {
+      let target = CRUISE + input.boost * (BOOST - CRUISE) - input.brake * (CRUISE - BRAKE_TO);
+      if (this.stalled) target = Math.max(target, CRUISE);         // the engines spool up by themselves in a stall
+      acc = clamp((target - v) * 1.2, -AIR_BRAKE, input.boost > 0.1 || this.stalled ? THRUST : IDLE);
+      acc -= TURN_DRAG * pull * pull * (v / CRUISE) * (v / CRUISE);     // hard turning scrubs speed off
+    }
+    acc -= this.forward.y * GRAVITY;                                // climbing costs speed, diving gives it back
+    this.speed = clamp(v + acc * dt, V_MIN, V_MAX);
+    // a stall lasts until there is real flying speed again, and at least a second
+    if (!this.stalled && this.speed < STALL) { this.stalled = true; this.stallTime = 0; }
+    else if (this.stalled && (this.stallTime += dt) > 1 && this.speed > STALL + 45) this.stalled = false;
+    this.boost += (input.boost * (wantHighG ? 0.4 : 1) - this.boost) * ease(dt, 3.5);
+
+    // ---- attitude
+    const rate = PITCH_RATE * agility(this.speed) * (1 + 0.45 * this.highG) * (this.stalled ? 0.3 : 1);
+    const f = this.forward, l = this._level, flat = this.flat;
+    const horizon = smooth(0.12, 0.45, flat);      // how far the horizon can be trusted to say which way is level
+    if (level) {
+      // both yaw buttons: roll the right way up and bring the nose to the horizon
+      if (flat > 0.1) {
+        this._turnWorld(f, clamp(-this.bank * 4, -ROLL_RATE, ROLL_RATE) * horizon * dt);
+        this._turnWorld(l, clamp(-this.pitch * 2.5, -rate, rate) * dt);
+      } else this._turnBody(-Math.sign(f.y) * rate * dt, 0, 0);
+    } else if (this.assist) {
+      // Standard. Left/right turns flat round the sky while the jet is the right way up. As it nears vertical,
+      // or goes onto its back, the turn follows the jet instead, so the nose always goes the way the stick points.
+      const upright = this.up.y, g = clamp(upright * 4, -1, 1);
+      this._axis.copy(this.up).multiplyScalar(1 - Math.abs(g)); this._axis.y += g; this._axis.normalize();
+      this._turnWorld(this._axis, -sx * rate * 0.95 * dt);
+      // Back/forward pitches about the wings, with no limit: hold it and the jet goes right over the top.
+      this._turnBody(sy * rate * dt, -yaw * YAW_RATE * dt, 0);
+      this._read();
+      if (this.flat > 1e-3) {
+        // Bank into the turn, and level the wings when the stick is centred. While the jet is on its back and
+        // still being pulled round (the far side of a loop), leave the roll alone, or it could never finish one.
+        const looping = this.up.y < -0.05 && Math.abs(sy) > 0.2;
+        if (!looping) this._turnWorld(this.forward, clamp(wrap(sx * BANK - this.bank) * 3.4, -160 * DEG, 160 * DEG) * horizon * dt);
+        // and let the nose settle back to the horizon when the stick is let go
+        if (Math.abs(sy) < 0.06 && this.up.y > 0.2) this._turnWorld(this._level, -this.pitch * ease(dt, 0.4) * horizon);
+      }
+    } else {
+      // Expert. Left/right rolls, back/forward pitches, the shoulder buttons yaw. Nothing rights itself.
+      this._turnBody(sy * rate * dt, -yaw * YAW_RATE * dt, sx * ROLL_RATE * (this.stalled ? 0.4 : 1) * dt);
+    }
+    this._read();
+
+    // stalled: the nose falls toward the sea until there is flying speed again
+    if (this.stalled && this.pitch > -72 * DEG) {
+      if (this.flat > 0.02) this._turnWorld(this._level, -42 * DEG * dt);
+      else this._turnBody(-42 * DEG * dt, 0, 0);
+      this._read();
+    }
+
+    this.turn += (Math.min(1.3, pull * (1 + 0.3 * this.highG)) - this.turn) * ease(dt, 4);
+    this.pos.addScaledVector(this.forward, this.speed * dt);
+
+    // keep out of the sea...
+    if (this.pos.y < FLOOR) {
+      this.pos.y = FLOOR;
+      if (this.forward.y < 0.03) {
+        if (this.flat > 0.02) this._turnWorld(this._level, (0.04 - this.pitch) * ease(dt, 8));
+        else this._turnBody(3 * PITCH_RATE * dt, 0, 0);
+        this._read();
+      }
+    }
+    // ...and below the thin air, where the nose is eased back down
+    if (this.pos.y > CEILING - 300 && this.forward.y > 0 && this.flat > 0.02) {
+      this._turnWorld(this._level, -this.pitch * ease(dt, 3 * smooth(CEILING - 300, CEILING, this.pos.y)));
+      this._read();
+    }
+    if (this.pos.y > CEILING) this.pos.y = CEILING;
+    this.quat.normalize();
+
+    // the world repeats; step back across the seam so numbers stay small
+    this.shift.set(0, 0, 0);
+    if (this.pos.x < 0) this.shift.x = WORLD; else if (this.pos.x >= WORLD) this.shift.x = -WORLD;
+    if (this.pos.z < 0) this.shift.z = WORLD; else if (this.pos.z >= WORLD) this.shift.z = -WORLD;
+    this.pos.add(this.shift);
+  }
+}
+
+export const CAMERA_MODES = ['chase', 'close', 'cockpit', 'nose', 'orbit'];
+
+export class CameraRig {
+  constructor(camera) {
+    this.camera = camera;
+    this.mode = 'chase';
+    this.q = new THREE.Quaternion();
+    this.lookYaw = 0; this.lookPitch = 0;
+    this.orbit = 0;
+    this.shake = 0;
+    this.started = false;
+    this._q = new THREE.Quaternion(); this._qa = new THREE.Quaternion();
+    this._v = new THREE.Vector3(); this._up = new THREE.Vector3(); this._t = new THREE.Vector3();
+    this._e = new THREE.Euler(0, 0, 0, 'YXZ');
+    this._m = new THREE.Matrix4();
+    this.time = 0;
+  }
+
+  next() {
+    const i = CAMERA_MODES.indexOf(this.mode);
+    this.mode = CAMERA_MODES[(i + 1) % CAMERA_MODES.length];
+    return this.mode;
+  }
+
+  // a knock, from a hit or a near miss
+  hit(amount) { this.shake = Math.max(this.shake, amount); }
+
+  update(dt, flight, input, aspect, lookTarget = null) {
+    const cam = this.camera;
+    this.time += dt;
+    this.shake *= Math.exp(-dt * 4.5);
+    if (!this.started) { this.q.copy(flight.quat); this.started = true; }
+    // follow the jet's attitude a beat late, so it moves on screen when it turns
+    // (from the pilot's seat the view keeps up almost at once: a little lag reads as the pilot's head catching up)
+    const seat = this.mode === 'cockpit';
+    this.q.slerp(flight.quat, ease(dt, seat ? 26 : this.mode === 'nose' ? 14 : 4.6));
+
+    // looking around: sticks set a target, a finger drag adds to it, and it drifts home when let go
+    if (lookTarget) {
+      // swing round so the target sits beyond the jet
+      this._v.subVectors(lookTarget, flight.pos).normalize().applyQuaternion(this._qa.copy(this.q).invert());
+      const dy = Math.atan2(-this._v.x, -this._v.z) - this.lookYaw;
+      this.lookYaw += Math.atan2(Math.sin(dy), Math.cos(dy)) * ease(dt, 7);
+      this.lookYaw = Math.atan2(Math.sin(this.lookYaw), Math.cos(this.lookYaw));
+      this.lookPitch += (clamp(-Math.asin(clamp(this._v.y, -1, 1)), -60 * DEG, 70 * DEG) - this.lookPitch) * ease(dt, 7);
+    } else if (input.lookActive) {
+      this.lookYaw = clamp(this.lookYaw + input.lookDX * 0.28 * DEG, -170 * DEG, 170 * DEG);
+      this.lookPitch = clamp(this.lookPitch + input.lookDY * 0.22 * DEG, -55 * DEG, 70 * DEG);
+    } else if (Math.abs(input.lookX) > 0.02 || Math.abs(input.lookY) > 0.02) {
+      this.lookYaw += (input.lookX * -165 * DEG - this.lookYaw) * ease(dt, 6);
+      this.lookPitch += (input.lookY * 55 * DEG - this.lookPitch) * ease(dt, 6);
+    } else {
+      this.lookYaw -= this.lookYaw * ease(dt, 2.2);
+      this.lookPitch -= this.lookPitch * ease(dt, 2.2);
+    }
+
+    const boost = flight.boost;
+    let dist = 29 + 8 * boost, height = 5.4, ahead = 26, fovH = 1;
+    if (this.mode === 'close') { dist = 19 + 4 * boost; height = 3.4; ahead = 30; }
+    let yaw = this.lookYaw, pitch = this.lookPitch;
+    if (this.mode === 'orbit') {
+      this.orbit += dt * 0.16;
+      yaw += this.orbit; pitch += 0.06 + 0.16 * Math.sin(this.orbit * 0.6);
+      dist = 34; height = 2; ahead = 0;
+    }
+
+    if (seat) pitch += 4.5 * DEG;               // sitting, the eyes rest a little below the nose: the panel shows under the view ahead
+    if (this.debugDist) { dist = this.debugDist; height = this.debugHeight ?? height; ahead = 0; }
+    this._e.set(-pitch, yaw, 0, 'YXZ');
+    this._q.copy(this.q).multiply(this._qa.setFromEuler(this._e));
+    this._up.set(0, 1, 0).applyQuaternion(this._q);
+
+    if (seat) {
+      cam.position.copy(EYE).applyQuaternion(flight.quat).add(flight.pos);      // the seat moves with the jet exactly
+      cam.quaternion.copy(this._q);
+    } else if (this.mode === 'nose') {
+      cam.position.copy(flight.pos).addScaledVector(this._up, 1.2);
+      cam.quaternion.copy(this._q);
+    } else {
+      this._v.set(0, height, dist).applyQuaternion(this._q);
+      cam.position.copy(flight.pos).add(this._v);
+      // aim a little ahead of the jet so it sits in the lower part of the frame
+      const lookBack = Math.min(1, Math.abs(yaw) / (60 * DEG));
+      this._t.set(0, 0, -ahead * (1 - lookBack)).applyQuaternion(this._q).add(flight.pos);
+      this._m.lookAt(cam.position, this._t, this._up);
+      cam.quaternion.setFromRotationMatrix(this._m);
+    }
+
+    // a touch of buffet at speed
+    const sh = (0.0018 * boost + this.shake) * (this.mode === 'nose' || seat ? 0.5 : 1);
+    if (sh > 0) {
+      const t = this.time * 43;
+      this._e.set(Math.sin(t * 1.3) * sh, Math.sin(t * 1.71 + 1.3) * sh, Math.sin(t * 0.93 + 2.1) * sh * 0.6, 'XYZ');
+      cam.quaternion.multiply(this._qa.setFromEuler(this._e));
+    }
+
+    // wide on a wide screen, and wider still when boosting; a tall screen keeps a sensible width
+    const base = (seat ? 56 + 3 * boost : 50 + 10 * boost) * DEG;
+    cam.near = seat ? 0.08 : 1;                  // close enough to see the panel in front of the pilot
+    const fit = Math.max(1, 1.55 / aspect);
+    const fov = Math.min(84 * DEG, 2 * Math.atan(Math.tan(base / 2) * Math.pow(fit, 0.82)));
+    cam.fov = fov / DEG * fovH;
+    cam.aspect = aspect;
+    cam.updateProjectionMatrix();
+  }
+}

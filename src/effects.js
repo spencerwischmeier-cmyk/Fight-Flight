@@ -1,0 +1,249 @@
+// Things that glow, smoke and streak: sprites for fire and flares, ribbons for missile smoke,
+// lines for gun tracers. All of them check the cloud picture so they hide behind clouds properly.
+import * as THREE from 'three';
+
+// Shared by every shader here: is there cloud between the camera and a point this far away?
+export const FAR_PARS = /* glsl */`
+uniform sampler2D uCloudTex, uCloudDist;
+uniform vec2 uVeilRes;
+float cloudInFront(float dist) {
+  vec2 uv = gl_FragCoord.xy / uVeilRes;
+  float through = texture2D(uCloudTex, uv).a;
+  float cd = texture2D(uCloudDist, uv).r;
+  return smoothstep(cd * 0.8, cd * 1.2 + 60.0, dist) * (1.0 - through);
+}`;
+
+// Lets a standard three.js material (the enemy jets) fade into haze and hide behind cloud.
+export function withFar(mat, far) {
+  mat.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, far);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vFarWorld;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+        vec4 farPos = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          farPos = instanceMatrix * farPos;
+        #endif
+        vFarWorld = (modelMatrix * farPos).xyz;`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vFarWorld;\nuniform vec3 uHaze;\n' + FAR_PARS)
+      .replace('#include <dithering_fragment>', `{
+          float dist = length(vFarWorld - cameraPosition);
+          vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes);
+          vec3 col = mix(uHaze, gl_FragColor.rgb, exp(-dist / 42000.0));
+          gl_FragColor.rgb = mix(col, cl.rgb / max(1.0 - cl.a, 0.2), cloudInFront(dist));
+        }
+        #include <dithering_fragment>`);
+  };
+  mat.customProgramCacheKey = () => 'far-' + mat.type;
+  return mat;
+}
+
+// ---------------------------------------------------------------- sprites
+// Round, camera-facing puffs. Each has a glow colour (adds light) and a smoke amount (covers what is behind).
+export class Sprites {
+  constructor(max, far, noise) {
+    this.max = max; this.count = 0;
+    const g = new THREE.InstancedBufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
+    g.setIndex([0, 1, 2, 0, 2, 3]);
+    this.aPos = new Float32Array(max * 4); this.aCol = new Float32Array(max * 4); this.aMisc = new Float32Array(max * 3);
+    const attr = (arr, n) => new THREE.InstancedBufferAttribute(arr, n).setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute('aPos', attr(this.aPos, 4)); g.setAttribute('aCol', attr(this.aCol, 4)); g.setAttribute('aMisc', attr(this.aMisc, 3));
+    g.instanceCount = 0;
+    this.material = new THREE.ShaderMaterial({
+      uniforms: { ...far, uNoise: { value: noise }, uSunView: { value: new THREE.Vector3(0, 0, 1) } },
+      vertexShader: /* glsl */`
+        attribute vec4 aPos, aCol; attribute vec3 aMisc;
+        varying vec2 vUv; varying vec3 vMisc; varying vec4 vCol; varying float vDist;
+        void main() {
+          vec4 mv = viewMatrix * vec4(aPos.xyz, 1.0);
+          vDist = length(mv.xyz);
+          mv.xy += position.xy * aPos.w;
+          vUv = position.xy; vCol = aCol; vMisc = aMisc;
+          gl_Position = projectionMatrix * mv;
+        }`,
+      fragmentShader: /* glsl */`
+        uniform sampler2D uNoise; uniform vec3 uSmoke, uSunView;
+        varying vec2 vUv; varying vec3 vMisc; varying vec4 vCol; varying float vDist;
+        ${FAR_PARS}
+        void main() {
+          float r = length(vUv);
+          if (r > 1.0) discard;
+          float n = texture2D(uNoise, vUv * 0.27 + vMisc.x).r, n2 = texture2D(uNoise, vUv * 0.5 - vMisc.x * 1.7).g;
+          float shape = smoothstep(1.0, 0.2, r + ((n - 0.5) * 1.1 + (n2 - 0.5) * 0.5) * vMisc.y);
+          float a = vCol.a * shape;
+          // smoke is shaded like a ball: brighter on the side that faces the sun
+          vec3 nrm = vec3(vUv, sqrt(max(0.0, 1.0 - r * r)));
+          vec3 smoke = uSmoke * vMisc.z * (0.62 + 0.5 * dot(nrm, uSunView)) * (0.55 + 0.8 * n2);
+          // fire is hottest in the middle and broken up toward the edge
+          vec3 glow = vCol.rgb * mix(exp(-r * r * 5.0) * (1.0 - r * r), shape * shape * (0.35 + 1.3 * n), vMisc.y);
+          gl_FragColor = vec4(smoke * a + glow, a) * (1.0 - cloudInFront(vDist));
+        }`,
+      transparent: true, depthWrite: false,
+      blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
+      blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+      blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+    });
+    this.mesh = new THREE.Mesh(g, this.material);
+    this.mesh.frustumCulled = false; this.mesh.renderOrder = 6;
+  }
+  begin() { this.count = 0; }
+  // smoke: how much it covers; rag: 0 for a clean glow, 1 for a ragged puff; shade: how pale the smoke is
+  add(p, size, r, g, b, smoke, seed, rag, shade = 1) {
+    if (this.count >= this.max) return;
+    const i = this.count++;
+    this.aPos[i * 4] = p.x; this.aPos[i * 4 + 1] = p.y; this.aPos[i * 4 + 2] = p.z; this.aPos[i * 4 + 3] = size;
+    this.aCol[i * 4] = r; this.aCol[i * 4 + 1] = g; this.aCol[i * 4 + 2] = b; this.aCol[i * 4 + 3] = smoke;
+    this.aMisc[i * 3] = seed; this.aMisc[i * 3 + 1] = rag; this.aMisc[i * 3 + 2] = shade;
+  }
+  finish() {
+    const g = this.mesh.geometry;
+    g.instanceCount = this.count;
+    g.attributes.aPos.needsUpdate = g.attributes.aCol.needsUpdate = g.attributes.aMisc.needsUpdate = true;
+  }
+}
+
+// ---------------------------------------------------------------- smoke ribbons
+// A pool of trails. Each remembers where its head has been and when, and thins out with age.
+export class Ribbons {
+  constructor(count, points, far, noise) {
+    this.K = count; this.N = points;
+    const nv = count * points * 2;
+    this.pos = new Float32Array(nv * 3); this.misc = new Float32Array(nv * 4);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('aMisc', new THREE.BufferAttribute(this.misc, 4).setUsage(THREE.DynamicDrawUsage));
+    const idx = [];
+    for (let k = 0; k < count; k++) for (let i = 0; i < points - 1; i++) { const a = (k * points + i) * 2; idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
+    g.setIndex(idx);
+    this.material = new THREE.ShaderMaterial({
+      uniforms: { ...far, uNoise: { value: noise } },
+      vertexShader: /* glsl */`
+        attribute vec4 aMisc; varying vec4 vMisc; varying float vDist;
+        void main() { vMisc = aMisc; vec4 mv = modelViewMatrix * vec4(position, 1.0); vDist = length(mv.xyz); gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: /* glsl */`
+        uniform sampler2D uNoise; uniform vec3 uSmoke; varying vec4 vMisc; varying float vDist;
+        ${FAR_PARS}
+        void main() {
+          float n = texture2D(uNoise, vec2(vMisc.z, vMisc.x * 0.22)).r;
+          float across = abs(vMisc.x * 2.0 - 1.0);
+          float soft = smoothstep(1.0, 0.15, across + (n - 0.5) * 0.7);
+          gl_FragColor = vec4(uSmoke * vMisc.w * (0.8 + 0.5 * n), vMisc.y * soft * (0.6 + 0.8 * n) * (1.0 - cloudInFront(vDist)));
+        }`,
+      transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    });
+    this.mesh = new THREE.Mesh(g, this.material);
+    this.mesh.frustumCulled = false; this.mesh.renderOrder = 4;
+    this.items = Array.from({ length: count }, () => ({
+      used: false, open: false, len: 0, pts: new Float32Array(points * 3), born: new Float32Array(points),
+      life: 3, w0: 0.3, w1: 4, strength: 0.7, shade: 1, last: -1e9,
+    }));
+    this._t = new THREE.Vector3(); this._c = new THREE.Vector3(); this._s = new THREE.Vector3();
+  }
+  // shade: 1 for white rocket smoke, lower for the dark smoke of something burning
+  open(life, w0, w1, strength, shade = 1) {
+    const k = this.items.findIndex(r => !r.used);
+    if (k < 0) return -1;
+    Object.assign(this.items[k], { used: true, open: true, len: 0, life, w0, w1, strength, shade, last: -1e9 });
+    return k;
+  }
+  // Call every frame with the head's position; a new point is laid down every `every` seconds.
+  feed(k, p, now, every = 0.033) {
+    if (k < 0) return;
+    const r = this.items[k], P = r.pts;
+    if (r.len === 0 || now - r.last >= every) {
+      P.copyWithin(3, 0, (this.N - 1) * 3); r.born.copyWithin(1, 0, this.N - 1);
+      r.len = Math.min(this.N, r.len + 1); r.last = now; r.born[0] = now;
+    }
+    P[0] = p.x; P[1] = p.y; P[2] = p.z;
+  }
+  close(k) { if (k >= 0) this.items[k].open = false; }
+  shift(v) { for (const r of this.items) if (r.used) for (let i = 0; i < r.len; i++) { r.pts[i * 3] += v.x; r.pts[i * 3 + 2] += v.z; } }
+  rebuild(cam, now) {
+    const N = this.N;
+    for (let k = 0; k < this.K; k++) {
+      const r = this.items[k], base = k * N;
+      if (!r.used) { if (r.dirty) { this.misc.fill(0, base * 8, (base + N) * 8); r.dirty = false; } continue; }
+      const P = r.pts, last = Math.max(0, r.len - 1);
+      let any = false;
+      for (let i = 0; i < N; i++) {
+        const j = Math.min(i, last), a = Math.max(0, j - 1), b = Math.min(last, j + 1);
+        const px = P[j * 3], py = P[j * 3 + 1], pz = P[j * 3 + 2];
+        this._t.set(P[a * 3] - P[b * 3], P[a * 3 + 1] - P[b * 3 + 1], P[a * 3 + 2] - P[b * 3 + 2]);
+        this._c.set(cam.x - px, cam.y - py, cam.z - pz);
+        this._s.crossVectors(this._t, this._c);
+        const age = Math.min(1, (now - r.born[j]) / r.life), l = this._s.length() || 1, cd = this._c.length();
+        // never thinner than about a pixel, so a trail still reads from miles away
+        const w = Math.max(r.w0 + r.w1 * Math.pow(age, 0.6), cd * 0.0011) / l, o = (base + i) * 6;
+        this.pos[o] = px + this._s.x * w; this.pos[o + 1] = py + this._s.y * w; this.pos[o + 2] = pz + this._s.z * w;
+        this.pos[o + 3] = px - this._s.x * w; this.pos[o + 4] = py - this._s.y * w; this.pos[o + 5] = pz - this._s.z * w;
+        const live = i < r.len ? r.strength * Math.pow(1 - age, 1.5) * Math.min(1, i / 1.5) : 0;
+        if (live > 0.002) any = true;
+        // smoke right beside the camera thins out, so flying up your own missile trail does not blank the view
+        const alpha = live * Math.min(1, Math.max(0, (cd - 10) / 80));
+        const m = (base + i) * 8, along = r.born[j] * 1.7 + k * 0.37;
+        this.misc[m] = 0; this.misc[m + 1] = alpha; this.misc[m + 2] = along; this.misc[m + 3] = r.shade;
+        this.misc[m + 4] = 1; this.misc[m + 5] = alpha; this.misc[m + 6] = along; this.misc[m + 7] = r.shade;
+      }
+      r.dirty = true;
+      if (!r.open && !any) r.used = false;        // faded right out: back in the pool
+    }
+    this.mesh.geometry.attributes.position.needsUpdate = true;
+    this.mesh.geometry.attributes.aMisc.needsUpdate = true;
+  }
+}
+
+// ---------------------------------------------------------------- gun tracers
+// Each round is a thin glowing streak, kept at least a pixel or so wide so it shows at any distance.
+export class Tracers {
+  constructor(max = 48) {
+    this.max = max;
+    this.items = Array.from({ length: max }, () => ({ alive: false, pos: new THREE.Vector3(), prev: new THREE.Vector3(), vel: new THREE.Vector3(), life: 0 }));
+    this.arr = new Float32Array(max * 12);
+    const uv = new Float32Array(max * 8), idx = [];
+    for (let i = 0; i < max; i++) {
+      uv.set([-1, 0, 1, 0, -1, 1, 1, 1], i * 8);
+      idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(this.arr, 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'varying vec2 vUv; void main() { float a = (1.0 - vUv.x * vUv.x) * (1.0 - 0.9 * vUv.y); gl_FragColor = vec4(vec3(15.0, 8.5, 2.4) * a, 1.0); }',
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    });
+    this.mesh = new THREE.Mesh(g, mat);
+    this.mesh.frustumCulled = false; this.mesh.renderOrder = 5;
+    this._d = new THREE.Vector3(); this._s = new THREE.Vector3(); this._c = new THREE.Vector3();
+  }
+  fire(pos, vel) {
+    const t = this.items.find(i => !i.alive);
+    if (!t) return;
+    t.alive = true; t.pos.copy(pos); t.prev.copy(pos); t.vel.copy(vel); t.life = 1.5; t.age = 0;
+  }
+  update(dt) {
+    for (const t of this.items) {
+      if (!t.alive) continue;
+      t.prev.copy(t.pos); t.pos.addScaledVector(t.vel, dt); t.life -= dt; t.age += dt;
+      if (t.life <= 0 || t.pos.y < 0) t.alive = false;
+    }
+  }
+  shift(v) { for (const t of this.items) if (t.alive) { t.pos.add(v); t.prev.add(v); } }
+  rebuild(cam) {
+    const a = this.arr;
+    this.items.forEach((t, i) => {
+      const o = i * 12;
+      if (!t.alive) { a.fill(0, o, o + 12); return; }
+      const d = this._d.copy(t.vel).normalize(), c = this._c.subVectors(cam, t.pos);
+      const len = Math.min(34, t.age * t.vel.length());                       // grows out of the muzzle
+      const s = this._s.crossVectors(d, c).normalize().multiplyScalar(Math.max(0.16, c.length() * 0.0011));
+      const p = t.pos, qx = p.x - d.x * len, qy = p.y - d.y * len, qz = p.z - d.z * len;
+      a[o] = p.x - s.x; a[o + 1] = p.y - s.y; a[o + 2] = p.z - s.z; a[o + 3] = p.x + s.x; a[o + 4] = p.y + s.y; a[o + 5] = p.z + s.z;
+      a[o + 6] = qx - s.x; a[o + 7] = qy - s.y; a[o + 8] = qz - s.z; a[o + 9] = qx + s.x; a[o + 10] = qy + s.y; a[o + 11] = qz + s.z;
+    });
+    this.mesh.geometry.attributes.position.needsUpdate = true;
+  }
+}

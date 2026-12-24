@@ -1,0 +1,380 @@
+// Sunset flight test: start-up, the frame loop, and the page's buttons and readouts.
+import * as THREE from 'three';
+import { Atmosphere } from './atmosphere.js';
+import { World } from './world.js';
+import { Post } from './post.js';
+import { Flight, CameraRig, CAMERA_MODES } from './flight.js';
+import { Controls } from './controls.js';
+import { Jet } from './jet.js';
+import { Combat, MSL, EMSL, PLAYER_TARGET } from './combat.js';
+import { Hud } from './hud.js';
+
+const params = new URLSearchParams(location.search);
+const num = (k, d) => (params.has(k) ? parseFloat(params.get(k)) : d);
+const STILL = params.has('still');            // test rig: draw single frames on request, no loop
+const $ = id => document.getElementById(id);
+const nextFrame = () => new Promise(r => requestAnimationFrame(() => r()));
+const DEG = Math.PI / 180;
+
+const store = {
+  get(k, d) { try { return localStorage.getItem('sft-' + k) ?? d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('sft-' + k, v); } catch (e) { /* private mode */ } },
+};
+
+const ui = {
+  status: $('status'), start: $('start'), fly: $('fly'), menu: $('menu'),
+  spd: $('spd'), alt: $('alt'), hdg: $('hdg'), fps: $('fps'), stat: $('stat'), toast: $('toast'), flash: $('flash'), missile: $('missile'),
+  msl: $('s-msl'), flr: $('s-flr'), dmg: $('s-dmg'), kills: $('s-kills'), rails: [$('rail0'), $('rail1')],
+};
+const fail = msg => { ui.status.textContent = msg; ui.status.hidden = false; ui.status.classList.add('bad'); };
+addEventListener('error', e => fail('Something went wrong: ' + (e.message || 'unknown error')));
+addEventListener('unhandledrejection', e => fail('Something went wrong: ' + (e.reason?.message || e.reason || 'unknown error')));
+
+const canvas = $('view');
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
+} catch (e) {
+  fail('This needs WebGL 2 graphics, which this browser did not provide.');
+  throw e;
+}
+renderer.autoClear = false;
+renderer.toneMapping = THREE.NoToneMapping;
+if (!renderer.extensions.has('EXT_color_buffer_half_float') && !renderer.extensions.has('EXT_color_buffer_float')) {
+  fail('This device cannot draw the bright-range picture this scene needs.');
+}
+
+const camera = new THREE.PerspectiveCamera(52, 16 / 9, 1, 45000);
+let atmo, world, post, flight, rig, controls, jet, combat, hud;
+let quality = params.get('q') ?? store.get('quality', 'best');
+let scale = 1, simTime = 0, frameNo = 0, started = false, paused = false, hudOn = true;
+
+function resize() {
+  const cssW = canvas.clientWidth || innerWidth, cssH = canvas.clientHeight || innerHeight;
+  const dpr = Math.min(devicePixelRatio || 1, quality === 'best' ? 2 : 1.5);
+  let w = cssW * dpr * scale, h = cssH * dpr * scale;
+  const k = Math.sqrt(Math.min(1, (quality === 'best' ? 1.55e6 : 1.0e6) / (w * h)));   // cap the pixel count
+  w = Math.max(64, Math.round(w * k)); h = Math.max(64, Math.round(h * k));
+  setSize(w, h);
+  hud.resize();
+}
+
+function setSize(w, h) {
+  if (world.width === w && world.height === h) return;
+  renderer.setPixelRatio(1);
+  renderer.setSize(w, h, false);
+  world.resize(w, h);
+  post.resize(w, h);
+}
+
+function draw() {
+  world.render(camera, simTime, frameNo);
+  combat.prepare(camera);
+  jet.render(renderer, camera, world, rig.mode !== 'nose' && !combat.player.dead, rig.mode === 'cockpit');
+  post.render(world.hdr, simTime);
+  frameNo++;
+}
+
+// Changing the picture's size wipes it, so a change asked for mid-frame waits for the start of the next
+// frame, just before drawing. (Done straight away, it showed as one blank frame.)
+let resizeSoon = false;
+
+// ---- frame-rate watch: drop the resolution a notch if the phone cannot keep up, raise it again if it can
+const perf = { acc: 0, n: 0, fps: 60, good: 0, settle: 3 };
+function watch(dt) {
+  perf.acc += dt; perf.n++;
+  if (perf.acc < 0.75) return;
+  const ms = perf.acc / perf.n * 1000;
+  perf.fps = 1000 / ms; perf.acc = 0; perf.n = 0;
+  if (perf.settle > 0) { perf.settle--; return; }        // the first moments include one-off set-up work
+  if (ms > 21.5 && scale > 0.56) { scale = Math.max(0.55, scale * 0.9); perf.good = 0; resizeSoon = true; }
+  else if (ms < 17.2 && scale < 1) { if (++perf.good >= 6) { scale = Math.min(1, scale * 1.06); perf.good = 0; resizeSoon = true; } }
+  else perf.good = 0;
+  ui.fps.textContent = `${Math.round(perf.fps)} fps · ${world.width}×${world.height}`;
+}
+
+function readouts() {
+  const P = combat.player;
+  ui.spd.textContent = Math.round(flight.speed * 1.944);
+  ui.alt.textContent = (Math.round(flight.pos.y * 3.281 / 10) * 10).toLocaleString('en-US');
+  ui.hdg.textContent = String(Math.round(((-flight.heading / DEG) % 360 + 360) % 360)).padStart(3, '0');
+  ui.msl.textContent = P.ammo; ui.flr.textContent = P.flares; ui.dmg.textContent = P.damage + '%'; ui.kills.textContent = P.kills;
+  ui.stat.classList.toggle('hurt', P.damage >= 60);
+  let ready = 0;
+  for (let i = 0; i < 2; i++) {             // the two missile rails refill one after the other
+    const f = P.ammo > 0 ? Math.min(1, Math.max(0, 1 - (P.rails[i] - simTime) / MSL.reload)) : 0;
+    ui.rails[i].style.setProperty('--f', f.toFixed(2));
+    if (f >= 1) ready++;
+  }
+  if (ui.missile.dataset.ready !== String(ready)) ui.missile.dataset.ready = ready;
+  document.body.classList.toggle('locked', combat.locked);
+}
+
+// Where the camera should turn to, if anywhere: the wreck when shot down, the target while its button is held.
+function lookAt(input) {
+  const w = combat.playerWreck;
+  if (combat.player.dead && w && w.alive) return w.pos;
+  return input.targetHold && combat.target ? combat.target.pos : null;
+}
+
+let last = 0, hudClock = 0;
+const still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false, targetHold: false, lookX: 0, lookY: 0, lookActive: false, lookDX: 0, lookDY: 0 };
+const idle = { ...still };
+function tick(now) {
+  requestAnimationFrame(tick);
+  if (document.hidden) { last = now; return; }
+  const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
+  last = now;
+  if (resizeSoon) { resizeSoon = false; resize(); }
+  const input = controls.poll(dt), down = started && combat.player.dead;
+  if (!paused) {
+    if (down) flight.update(dt, still);                    // shot down: the controls go dead until the jet is back
+    else if (started) flight.update(dt, input);
+    else { idle.x = 0.1 * Math.sin(simTime * 0.13); flight.update(dt, idle); }   // drifting along behind the title
+    if (flight.shift.lengthSq() > 0) {          // the world wrapped: bring last frame's camera and the fight along
+      world.prev.uPrevPos.value.add(flight.shift);
+      combat.shift(flight.shift);
+    }
+    jet.update(dt, flight);
+    if (started) combat.update(dt, input, simTime);
+    if (flight.stalled) rig.hit(0.006); else if (flight.highG > 0.5) rig.hit(0.0035);      // buffet
+    if (rig.mode === 'cockpit') jet.cockpit.update(flight, combat);                          // the panel's screens
+    simTime += dt;
+  }
+  rig.update(paused ? 0.0001 : dt, flight, started ? input : idle, world.width / world.height, started ? lookAt(input) : null);
+  draw();
+  if (started && hudOn) hud.draw(combat, camera, flight, simTime, rig.mode === 'cockpit'); else hud.clear();
+  watch(dt);
+  hudClock += dt;
+  if (hudClock > 0.1) { hudClock = 0; readouts(); }
+}
+
+// ---- buttons
+function toast(text, kind = 'info') {
+  const t = ui.toast;
+  t.textContent = text; t.dataset.kind = kind;
+  t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
+}
+function setPaused(v) {
+  paused = v; perf.settle = 2;
+  ui.menu.hidden = !v;
+  if (v) $('resume').focus({ preventScroll: true });
+}
+function begin() {
+  if (started) return;
+  started = true;
+  ui.start.hidden = true;
+  document.body.classList.add('flying');
+  rig.mode = CAMERA_MODES.includes(store.get('view', 'chase')) ? store.get('view', 'chase') : 'chase';     // the view used last time
+  world.reset = true;
+}
+function nextCamera() {
+  if (!started) return;
+  rig.next();
+  world.reset = true;          // a camera cut: start the cloud picture afresh
+  store.set('view', rig.mode);
+  toast({ chase: 'Chase view', close: 'Close view', cockpit: 'Cockpit view', nose: 'Nose view', orbit: 'Circling view' }[rig.mode]);
+}
+function toggleHud() { hudOn = !hudOn; document.body.classList.toggle('clean', !hudOn); }
+const pressed = (attr, on) => { for (const b of document.querySelectorAll(`[data-${attr}]`)) b.setAttribute('aria-pressed', String(on(b.dataset[attr]))); };
+function setQuality(q) {
+  quality = q; store.set('quality', q); scale = 1;
+  world.setQuality(q);
+  if (last) resizeSoon = true; else resize();            // (before the first frame there is nothing on screen to wipe)
+  pressed('quality', v => v === q);
+}
+function setAssist(v) { flight.assist = v; store.set('assist', v ? '1' : '0'); pressed('assist', x => (x === '1') === v); }
+function setInvert(v) { flight.invert = v; store.set('invert', v ? '1' : '0'); pressed('invert', x => (x === '1') === v); }
+function setEnemies(v) { combat.setEnabled(v); store.set('enemies', v ? '1' : '0'); pressed('enemies', x => (x === '1') === v); }
+
+async function boot() {
+  ui.status.textContent = 'Painting the sky…';
+  await nextFrame(); await nextFrame();
+  atmo = new Atmosphere({ sunElevationDeg: num('sunel', 1.4), sunAzimuthDeg: num('sunaz', 20), mieScale: num('mie', 1.6), msStrength: num('ms', 1.5) });
+  ui.status.textContent = 'Growing the clouds…';
+  await nextFrame();
+  world = new World(renderer, atmo, { quality, shapeSize: num('shape', 128), clouds: params.get('clouds') !== '0' });
+  const clear = new THREE.DataTexture(new Uint8Array([255, 0, 0, 255]), 1, 1);     // "full sun, clear air", until the jet says otherwise
+  clear.needsUpdate = true;
+  post = new Post(renderer, { exposure: num('exp', 0.5), tone: num('tone', 0), bloom: num('bloom', 0.075), grain: num('grain', 0.028), probe: clear, noise: world.noise });
+  ui.status.textContent = 'Rolling out the jets…';
+  await nextFrame();
+  flight = new Flight();
+  jet = new Jet(renderer, world, atmo);
+  post.final.u.uProbe.value = jet.probeRT.texture;
+  combat = new Combat({ jet, world, flight });
+  combat.onToast = toast;
+  combat.onHit = () => {
+    rig.hit(0.03);
+    ui.flash.classList.remove('show'); void ui.flash.offsetWidth; ui.flash.classList.add('show');
+  };
+  hud = new Hud($('hudc'));
+  rig = new CameraRig(camera);
+  rig.mode = 'orbit';
+  rig.orbit = 2.45;             // open on the jet's sunlit front quarter
+
+  const live = fn => () => { if (started && !paused) fn(); };
+  controls = new Controls({
+    surface: $('touch'), stick: $('stick'), knob: $('knob'), boost: $('boost'), brake: $('brake'),
+    missile: ui.missile, flare: $('flare'), target: $('target'),
+    on: {
+      camera: nextCamera, hud: toggleHud, start: begin,
+      pause: () => { if (started) setPaused(!paused); },
+      pad: v => document.body.classList.toggle('pad', v),
+      missile: live(() => combat.fireMissile()),
+      flare: live(() => combat.flare()),
+      target: live(() => combat.nextTarget()),
+      tap: (x, y) => { if (started && !paused) { const r = canvas.getBoundingClientRect(); combat.selectAt(x - r.left, y - r.top); } },
+    },
+  });
+  ui.fly.addEventListener('click', begin);
+  $('touch').addEventListener('pointerdown', () => { if (started) document.body.classList.add('used'); });
+  $('btn-cam').addEventListener('click', nextCamera);
+  $('btn-hud').addEventListener('click', toggleHud);
+  $('btn-menu').addEventListener('click', () => setPaused(true));
+  $('resume').addEventListener('click', () => setPaused(false));
+  for (const b of document.querySelectorAll('[data-quality]')) b.addEventListener('click', () => setQuality(b.dataset.quality));
+  for (const b of document.querySelectorAll('[data-assist]')) b.addEventListener('click', () => setAssist(b.dataset.assist === '1'));
+  for (const b of document.querySelectorAll('[data-invert]')) b.addEventListener('click', () => setInvert(b.dataset.invert === '1'));
+  for (const b of document.querySelectorAll('[data-enemies]')) b.addEventListener('click', () => setEnemies(b.dataset.enemies === '1'));
+  const fs = $('fullscreen');
+  if (document.fullscreenEnabled) {
+    fs.hidden = false;
+    fs.addEventListener('click', () => {
+      const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+      p?.catch?.(() => { fs.textContent = 'Full screen is not available here'; });
+    });
+  }
+  setQuality(quality);
+  setAssist(store.get('assist', '1') === '1');
+  setInvert(store.get('invert', '0') === '1');
+  setEnemies(params.get('enemies') !== '0' && store.get('enemies', '1') === '1');
+
+  if (STILL) { installTestHook(); return; }
+
+  resize();
+  new ResizeObserver(() => { resizeSoon = true; }).observe(canvas);
+  addEventListener('orientationchange', () => setTimeout(() => { resizeSoon = true; }, 250));
+  flight.update(0.016, idle);
+  jet.update(0.016, flight);
+  rig.update(0.016, flight, idle, world.width / world.height);
+  draw();
+  ui.status.hidden = true;
+  ui.start.hidden = false;
+  document.body.classList.add('ready');
+  window.__game = { flight, combat, rig, world, jet, begin };  // for poking at from the console
+  last = performance.now();
+  requestAnimationFrame(tick);
+}
+
+// Test rig: place the jet, camera and a staged fight exactly, draw frames, and stop.
+function installTestHook() {
+  ui.status.hidden = true;
+  const local = (x, y, z) => new THREE.Vector3(x, y, -z).applyQuaternion(flight.quat).add(flight.pos);   // right, up, ahead
+  window.__flight = {
+    atmo, world, post, camera, renderer, flight, rig, controls, combat,
+    still(o = {}) {
+      const s = performance.now();
+      document.body.classList.toggle('ready', !!o.ui);
+      document.body.classList.toggle('flying', !!o.ui);
+      ui.start.hidden = !o.startPanel;
+      setSize(o.w ?? 960, o.h ?? 540);
+      hud.resize();
+      if (o.q && o.q !== world.qualityName) { world.setQuality(o.q); }
+      if (o.exp != null) post.final.u.uExposure.value = o.exp;
+      if (o.tone != null) post.final.u.uTone.value = o.tone;
+      if (o.bloom != null) post.final.u.uBloomStrength.value = o.bloom;
+      flight.pos.set(...(o.pos ?? [25600, 3000, 38400]));
+      flight.heading = (o.hdg ?? -20) * DEG; flight.pitch = (o.pitch ?? 0) * DEG; flight.bank = (o.bank ?? 0) * DEG;
+      flight.boost = o.boost ?? 0; flight.speed = o.speed ?? 260; flight.turn = o.turn ?? 0;
+      flight._sync();
+      rig.mode = o.cam ?? 'chase';
+      rig.debugDist = o.dist ?? 0; rig.debugHeight = o.height;
+      rig.started = false; rig.lookYaw = (o.lookYaw ?? 0) * DEG; rig.lookPitch = (o.lookPitch ?? 0) * DEG; rig.orbit = o.orbit ?? 0;
+      simTime = o.t ?? 10;
+      // stage a fight: positions are given as right, up, ahead of the player
+      combat.setEnabled(false); combat.enabled = !!o.waves; combat.waveTimer = 0.1;
+      const P = combat.player;
+      Object.assign(P, { damage: o.damage ?? 0, dead: false, invuln: 0, ammo: 60, flares: 3, flareT: 0, kills: 0, losses: 0 }); P.rails[0] = P.rails[1] = 0;
+      combat.wave = 0;
+      for (const p of combat.parts) p.alive = false;
+      (o.enemies ?? []).forEach((d, i) => {
+        const e = combat.enemies[i];
+        Object.assign(e, { alive: true, hp: d[6] ?? 100, state: d[4] ?? 'attack', speed: 285, bank: 0, turn: 0.42, cooldown: d[5] ?? 99, timer: d[4] === 'extend' ? 30 : 3, orbit: i, flared: 0, flareT: 0, smokeT: 0 });
+        e.pos.copy(local(d[0], d[1], d[2]));
+        e.fwd.copy(flight.forward).applyAxisAngle(new THREE.Vector3(0, 1, 0), (d[3] ?? 0) * DEG);
+        e.vel.copy(e.fwd).multiplyScalar(e.speed);
+      });
+      if (o.enemies) { combat.target = combat.enemies[o.target ?? 0]; combat.lock = o.lock ?? 0; combat.locked = (o.lock ?? 0) >= 1; }
+      const inp = { ...still, x: o.x ?? 0, y: o.y ?? 0, boost: o.boostIn ?? 0, brake: o.brake ?? 0, highG: !!o.highG, level: !!o.level, gun: !!o.gun };
+      if (o.assist != null) flight.assist = !!o.assist;
+      flight.stalled = false; flight.highG = 0;
+      const log = [], wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+      if (o.emsl) { if (o.emsl.turn) EMSL.turn = o.emsl.turn * DEG; if (o.emsl.seek) EMSL.seek = o.emsl.seek * DEG; if (o.emsl.speed) EMSL.speed = o.emsl.speed; if (o.emsl.dodge != null) EMSL.dodge = o.emsl.dodge; }
+      combat.onToast = (text, kind) => { if (o.log) log.push(`${(simTime - (o.t ?? 10)).toFixed(1)} ${text}`); };
+      const launch = Combat.prototype._launch;
+      combat._launch = function (pos, dir, speed, target, mine) {
+        if (o.log && !mine) log.push(`${(simTime - (o.t ?? 10)).toFixed(1)} enemy fires from ${Math.round(pos.distanceTo(flight.pos))} m`);
+        return launch.call(this, pos, dir, speed, target, mine);
+      };
+      const pilot = () => {
+        const t = combat.target;
+        inp.x = 0; inp.y = 0; inp.boost = 0; inp.brake = 0;
+        if (t) {
+          // steer by where the target sits from the cockpit: off to the right, push right; above the nose, pull
+          const v = t.pos.clone().sub(flight.pos), d = v.length();
+          const ex = Math.atan2(v.dot(flight.right), v.dot(flight.forward)), ey = Math.asin(Math.max(-1, Math.min(1, v.dot(flight.up) / Math.max(d, 1))));
+          inp.x = Math.max(-1, Math.min(1, ex * 3)); inp.y = Math.max(-1, Math.min(1, ey * 3));
+          if (d > 2600 && Math.abs(ex) < 0.5) inp.boost = 1;
+          if (d < 900 && Math.abs(ex) > 0.6) inp.brake = 1;
+          if (combat.locked) combat.fireMissile();
+        }
+        if (flight.pos.y < 500 && flight.forward.y < 0.1) { inp.y = flight.up.y > 0 ? 1 : -1; inp.x = 0; }
+        if (o.pilot === 'break') {          // no flares: turn hard across any missile that gets close
+          for (const m of combat.missiles) if (m.alive && m.target === PLAYER_TARGET && m.pos.distanceTo(flight.pos) < (o.breakAt ?? 1500)) {
+            const side = (m.pos.x - flight.pos.x) * flight.forward.z - (m.pos.z - flight.pos.z) * flight.forward.x;
+            inp.x = side > 0 ? 1 : -1; inp.y = 0.25; inp.boost = 0; break;
+          }
+        } else if (o.pilot !== 'noflare' && combat.inbound > 0 && combat.player.flares > 0) {
+          for (const m of combat.missiles) if (m.alive && m.target === PLAYER_TARGET && m.pos.distanceTo(flight.pos) < 1100) { combat.flare(); break; }
+        }
+      };
+      const step = (drawIt, i) => {
+        if (o.pilot) pilot();
+        flight.update(1 / 60, combat.player.dead ? still : inp);
+        if (flight.shift.lengthSq() > 0) combat.shift(flight.shift);
+        jet.update(1 / 60, flight);
+        if (o.fire && i === (o.fireAt ?? 0)) combat.fireMissile();
+        if (o.incoming && i === 0) combat._launch(local(o.incoming[0], o.incoming[1], o.incoming[2]), flight.forward.clone().multiplyScalar(o.incoming[3] ?? -1), 500, PLAYER_TARGET, false);
+        if (o.flare && i === o.flare) combat.flare();
+        if (o.explode && i === (o.explodeAt ?? 0)) combat.explode(local(...o.explode), 1.3);
+        combat.update(1 / 60, inp, simTime);
+        simTime += 1 / 60;
+        rig.update(1 / 60, flight, idle, world.width / world.height, lookAt(inp));
+        if (rig.mode === 'cockpit') jet.cockpit.update(flight, combat);
+        if (drawIt) { frameNo = i; draw(); }
+      };
+      world.reset = true;
+      const skip = o.skip ?? 0, frames = o.frames ?? 1;
+      if (o.advance) {
+        for (let i = 0; i < skip; i++) step(false, i);
+        for (let i = 0; i < frames; i++) step(true, skip + i);
+      } else {
+        for (let i = 0; i < frames; i++) {
+          jet.update(o.dt ?? 0.016, flight);
+          rig.update(0.0001, flight, { ...idle, lookActive: true }, world.width / world.height);
+          if (rig.mode === 'cockpit') jet.cockpit.update(flight, combat);
+          frameNo = (o.frame ?? 0) + i;
+          draw();
+        }
+      }
+      if (o.ui) { hud.draw(combat, camera, flight, simTime, rig.mode === 'cockpit'); readouts(); } else hud.clear();
+      renderer.getContext().finish();
+      combat.onToast = toast; delete combat._launch;
+      return { ms: performance.now() - s, nose: Math.round(flight.pitch / DEG), upY: +flight.up.y.toFixed(2), alt: Math.round(flight.pos.y), v: Math.round(flight.speed), stalled: flight.stalled, kills: P.kills, losses: P.losses, damage: P.damage, ammo: P.ammo, wave: combat.wave, alive: combat.alive, lock: +combat.lock.toFixed(2), locked: combat.locked, inbound: combat.inbound, ...(o.log ? { log } : {}) };
+    },
+  };
+  window.__ready = true;
+}
+
+boot().catch(e => { fail('Could not start: ' + (e?.message || e)); console.error(e); });

@@ -1,0 +1,13 @@
+{
+  "name": "fight-flight",
+  "private": true,
+  "type": "module",
+  "description": "An arcade air-combat game for phones, in the style of Ace Combat 7.",
+  "scripts": {
+    "test": "node tools/flighttest.mjs"
+  },
+  "devDependencies": {
+    "puppeteer-core": "26.0.0",
+    "three": "0.187.0"
+  }
+}

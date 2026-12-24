@@ -1,0 +1,190 @@
+// Touch, controller and keyboard input, merged into one state the flight code reads.
+// One-off actions (fire a missile, drop flares, next target, change view) arrive as callbacks.
+
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const STICK_RADIUS = 58;
+
+function shape(v, dead, power) {
+  const a = Math.abs(v);
+  if (a <= dead) return 0;
+  return Math.sign(v) * Math.pow((a - dead) / (1 - dead), power);
+}
+
+export class Controls {
+  constructor({ surface, stick, knob, boost, brake, missile, flare, target, on = {} }) {
+    this.state = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false, targetHold: false, lookX: 0, lookY: 0, lookActive: false, lookDX: 0, lookDY: 0 };
+    this.on = on;
+    this.pad = false;
+    this.padName = '';
+    this._t = { stickId: null, ox: 0, oy: 0, x: 0, y: 0, lookId: null, lx: 0, ly: 0, dx: 0, dy: 0 };
+    this._taps = new Map();
+    this._btn = { boost: 0, brake: 0 };
+    this._keys = new Set();
+    this._prev = {};
+    this._hold = 0; this._flareBoth = false;
+    this._stick = stick; this._knob = knob;
+
+    const t = this._t;
+    surface.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      this._setPad(false);
+      this._taps.set(e.pointerId, { x: e.clientX, y: e.clientY, t: e.timeStamp });
+      const r = surface.getBoundingClientRect();
+      if (e.clientX - r.left < r.width * 0.5 && t.stickId === null) {
+        t.stickId = e.pointerId; t.ox = e.clientX; t.oy = e.clientY; t.x = t.y = 0;
+        this._drawStick(true);
+      } else if (t.lookId === null) {
+        t.lookId = e.pointerId; t.lx = e.clientX; t.ly = e.clientY;
+      } else return;
+      try { surface.setPointerCapture(e.pointerId); } catch (err) { /* older browsers */ }
+      e.preventDefault();
+    });
+    surface.addEventListener('pointermove', e => {
+      if (e.pointerId === t.stickId) {
+        let dx = e.clientX - t.ox, dy = e.clientY - t.oy;
+        const len = Math.hypot(dx, dy);
+        if (len > STICK_RADIUS) {            // the stick follows a thumb that slides past its edge
+          t.ox += dx * (1 - STICK_RADIUS / len); t.oy += dy * (1 - STICK_RADIUS / len);
+          dx = e.clientX - t.ox; dy = e.clientY - t.oy;
+        }
+        t.x = dx / STICK_RADIUS; t.y = dy / STICK_RADIUS;
+        this._drawStick(true);
+      } else if (e.pointerId === t.lookId) {
+        t.dx += e.clientX - t.lx; t.dy += e.clientY - t.ly; t.lx = e.clientX; t.ly = e.clientY;
+      }
+    });
+    const release = e => {
+      // a quick touch that did not move is a tap: used to pick a target
+      const tap = this._taps.get(e.pointerId);
+      this._taps.delete(e.pointerId);
+      // (timed by when the finger moved, not when the page got round to hearing about it, so a slow frame cannot eat a tap)
+      if (tap && e.type === 'pointerup' && e.timeStamp - tap.t < 450 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 12) this.on.tap?.(e.clientX, e.clientY);
+      if (e.pointerId === t.stickId) { t.stickId = null; t.x = t.y = 0; this._drawStick(false); }
+      if (e.pointerId === t.lookId) t.lookId = null;
+    };
+    surface.addEventListener('pointerup', release);
+    surface.addEventListener('pointercancel', release);
+    surface.addEventListener('contextmenu', e => e.preventDefault());
+
+    const hold = (el, key) => {
+      el.addEventListener('pointerdown', e => {
+        this._btn[key] = 1; el.classList.add('on'); this._setPad(false);
+        try { el.setPointerCapture(e.pointerId); } catch (err) { /* fine */ }
+        e.preventDefault();
+      });
+      for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+        el.addEventListener(ev, () => { this._btn[key] = 0; el.classList.remove('on'); });
+      }
+      el.addEventListener('contextmenu', e => e.preventDefault());
+    };
+    const press = (el, fn) => {
+      if (!el) return;
+      el.addEventListener('pointerdown', e => {
+        this._setPad(false); el.classList.add('on'); fn();
+        setTimeout(() => el.classList.remove('on'), 140);
+        e.preventDefault();
+      });
+      el.addEventListener('contextmenu', e => e.preventDefault());
+    };
+    hold(boost, 'boost'); hold(brake, 'brake');
+    press(missile, () => this.on.missile?.());
+    press(flare, () => this.on.flare?.());
+    press(target, () => this.on.target?.());
+
+    addEventListener('keydown', e => {
+      if (e.target instanceof HTMLElement && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+      if (e.repeat) return;
+      this._keys.add(e.code);
+      if (e.code === 'KeyC') this.on.camera?.();
+      if (e.code === 'KeyH') this.on.hud?.();
+      if (e.code === 'KeyP' || e.code === 'Escape') this.on.pause?.();
+      if (e.code === 'Enter') this.on.start?.();
+      if (e.code === 'KeyF') this.on.missile?.();
+      if (e.code === 'KeyX') this.on.flare?.();
+      if (e.code === 'KeyT' || e.code === 'Tab') this.on.target?.();
+      if (/^Arrow|Space|Tab/.test(e.code)) e.preventDefault();
+    });
+    addEventListener('keyup', e => this._keys.delete(e.code));
+    addEventListener('blur', () => { this._keys.clear(); this._btn.boost = this._btn.brake = 0; });
+  }
+
+  _setPad(v) {
+    if (this.pad === v) return;
+    this.pad = v;
+    this.on.pad?.(v);
+  }
+
+  _drawStick(show) {
+    const t = this._t, s = this._stick;
+    s.hidden = !show;
+    if (!show) return;
+    s.style.transform = `translate(${t.ox}px, ${t.oy}px)`;
+    this._knob.style.transform = `translate(${t.x * STICK_RADIUS}px, ${t.y * STICK_RADIUS}px)`;
+  }
+
+  // Call once a frame.
+  poll(dt = 0.016) {
+    const s = this.state, t = this._t, k = this._keys;
+    let x = shape(clamp(t.x, -1, 1), 0.08, 1.35), y = shape(clamp(t.y, -1, 1), 0.08, 1.35);
+    let yaw = 0, boost = this._btn.boost, brake = this._btn.brake, lx = 0, ly = 0, gun = k.has('KeyG'), hold = false;
+    let level = k.has('KeyQ') && k.has('KeyE');             // both yaw controls together: level the jet out
+
+    if (k.has('ArrowLeft') || k.has('KeyA')) x -= 1;
+    if (k.has('ArrowRight') || k.has('KeyD')) x += 1;
+    if (k.has('ArrowDown') || k.has('KeyS')) y += 1;
+    if (k.has('ArrowUp') || k.has('KeyW')) y -= 1;
+    if (k.has('KeyQ')) yaw -= 1;
+    if (k.has('KeyE')) yaw += 1;
+    if (k.has('ShiftLeft') || k.has('ShiftRight')) boost = 1;
+    if (k.has('Space')) brake = 1;
+
+    let gp = null;
+    try {
+      const list = navigator.getGamepads ? navigator.getGamepads() : [];
+      for (const g of list) if (g && g.connected) { gp = g; break; }
+    } catch (err) { /* blocked inside some embedded viewers */ }
+    if (gp) {
+      const ax = i => shape(gp.axes[i] ?? 0, 0.12, 1.5);
+      const val = i => (gp.buttons[i] ? gp.buttons[i].value : 0);
+      const down = i => !!(gp.buttons[i] && gp.buttons[i].pressed);
+      const gx = ax(0), gy = ax(1), rx = ax(2), ry = ax(3);
+      if (gx || gy || rx || ry || gp.buttons.some(b => b.pressed)) { this.padName = gp.id; this._setPad(true); }
+      if (this.pad) {
+        x += gx; y += gy; lx = rx; ly = ry;
+        yaw += (down(5) ? 1 : 0) - (down(4) ? 1 : 0);        // R1 / L1
+        if (down(5) && down(4)) level = true;
+        boost = Math.max(boost, val(7)); brake = Math.max(brake, val(6));   // R2 / L2
+        gun = gun || down(0);                                 // cross
+      }
+      const edge = (i, fn) => { const d = down(i); if (d && !this._prev[i]) fn?.(); this._prev[i] = d; };
+      edge(0, this.on.start);       // cross also leaves the title screen
+      edge(1, this.on.missile);     // circle
+      edge(2, this.on.flare);       // square
+      edge(12, this.on.camera);     // d-pad up
+      edge(13, this.on.hud);        // d-pad down
+      edge(9, this.on.pause);       // options
+      // both sticks clicked together also drops flares
+      const both = down(10) && down(11);
+      if (both && !this._flareBoth) this.on.flare?.();
+      this._flareBoth = both;
+      // the right stick clicked by itself changes the view (on letting go, so a two-stick press is not mistaken for it)
+      if (down(11)) { this._r3 = this._r3 === 'both' || down(10) ? 'both' : 'alone'; }
+      else { if (this._r3 === 'alone') this.on.camera?.(); this._r3 = null; }
+      // triangle: a quick press picks the next target, holding it turns the camera to look at the target
+      if (down(3)) { this._hold += dt; hold = this._hold > 0.3; }
+      else { if (this._hold > 0 && this._hold <= 0.3) this.on.target?.(); this._hold = 0; }
+    }
+
+    s.x = clamp(x, -1, 1); s.y = clamp(y, -1, 1); s.yaw = level ? 0 : clamp(yaw, -1, 1); s.level = level;
+    s.boost = clamp(boost, 0, 1); s.brake = clamp(brake, 0, 1);
+    // High-G turn: throttle and brake held together. One thumb cannot hold two buttons, so with touch
+    // it is Brake held while the stick is well over (the game this follows offers the same choice).
+    const thumb = t.stickId !== null ? Math.hypot(t.x, t.y) : 0;
+    s.highG = (s.boost > 0.5 && s.brake > 0.5) || (this._btn.brake > 0 && thumb > 0.55);
+    s.gun = gun; s.targetHold = hold || k.has('KeyV');
+    s.lookX = lx; s.lookY = ly;
+    s.lookActive = t.lookId !== null; s.lookDX = t.dx; s.lookDY = t.dy;
+    t.dx = t.dy = 0;
+    return s;
+  }
+}

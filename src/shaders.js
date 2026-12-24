@@ -1,0 +1,469 @@
+// GLSL for the sky, sea, clouds and the final image.
+
+export const COMMON = /* glsl */`
+precision highp float;
+precision highp sampler2D;
+precision highp sampler3D;
+const float PI = 3.14159265359;
+#define saturate(x) clamp(x, 0.0, 1.0)
+
+uniform sampler2D uSkyLut;
+uniform vec3 uSunDir;
+uniform vec2 uSunAz;
+uniform vec3 uCamPos, uCamRight, uCamUp, uCamFwd;
+
+// Sky colour in a direction, from the table built in atmosphere.js.
+vec3 skyLut(vec3 d) {
+  float e = asin(clamp(d.y, 0.0, 1.0));
+  float v = sqrt(e * 0.63661977);
+  vec2 h = d.xz / max(length(d.xz), 1e-5);
+  float u = acos(clamp(dot(h, uSunAz), -1.0, 1.0)) * 0.31830989;
+  return texture(uSkyLut, vec2(u * (127.0 / 128.0) + 0.5 / 128.0, v * (63.0 / 64.0) + 0.5 / 64.0)).rgb;
+}
+vec3 hazeColor(vec3 rd) {
+  return skyLut(normalize(vec3(rd.x, 0.0, rd.z) + vec3(0.0, 0.004, 0.0)));
+}
+float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+float hgPhase(float mu, float g) {
+  float g2 = g * g;
+  return (1.0 - g2) / (4.0 * PI * pow(max(1.0 + g2 - 2.0 * g * mu, 1e-4), 1.5));
+}
+float remap(float x, float a, float b, float c, float d) { return c + (x - a) / (b - a) * (d - c); }
+vec3 viewRay(vec2 uv) {
+  vec2 n = uv * 2.0 - 1.0;
+  return normalize(uCamFwd + n.x * uCamRight + n.y * uCamUp);
+}
+`;
+
+// Shared by the cloud pass and by anything that needs to know how thick the air is at a point.
+export const CLOUD_FIELD = /* glsl */`
+uniform sampler3D uShape, uDetail;
+uniform sampler2D uWeather;
+uniform vec3 uWind;
+
+const float CLOUD_BASE = 1400.0;
+const float CLOUD_THICK = 5000.0;
+const float INV_WORLD = 1.0 / 65536.0;
+const float SHAPE_SCALE = 12.0 / 65536.0;
+const float DETAIL_SCALE = 112.0 / 65536.0;
+const float SIGMA = 0.05;            // how quickly cloud blocks light, per metre at full density
+
+vec4 weatherAt(vec2 xz) { return textureLod(uWeather, xz * INV_WORLD, 0.0); }
+
+float cloudDensity(vec3 p, vec4 w, float lod, bool detail) {
+  float h = (p.y - CLOUD_BASE) / CLOUD_THICK;
+  float hr = h / max(w.g, 0.04);                 // 0 at the base, 1 at the top of this column
+  if (h <= 0.0 || hr >= 1.0) return 0.0;
+  // flat bottom, widest low down, breaking into turrets toward the top
+  float prof = smoothstep(0.0, 0.06, hr) * smoothstep(1.0, 0.3, hr);
+  float covH = w.r * prof;
+  vec4 n = textureLod(uShape, p * SHAPE_SCALE + uWind, lod);
+  float fbm = n.g * 0.625 + n.b * 0.25 + n.a * 0.125;
+  float base = remap(n.r, fbm - 1.0, 1.0, 0.0, 1.0);
+  base = saturate((base - 0.61) * 2.9);          // this noise sits in a narrow band; stretch it to 0..1
+  float d = remap(base, 1.0 - covH, 1.0, 0.0, 1.0);
+  if (d <= 0.0) return 0.0;
+  if (detail) {
+    float hf = saturate((textureLod(uDetail, p * DETAIL_SCALE + uWind * 5.0, max(lod - 0.5, 0.0)).r - 0.36) * 1.75);
+    float m = mix(hf, 1.0 - hf, saturate(hr * 3.0));
+    d = remap(d, m * 0.30, 1.0, 0.0, 1.0);
+  }
+  return saturate(d) * (0.6 + 0.8 * saturate(hr));
+}
+`;
+
+export const CLOUDS_FRAG = COMMON + CLOUD_FIELD + /* glsl */`
+in vec2 vUv;
+layout(location = 0) out vec4 fragColor;
+layout(location = 1) out vec4 fragDist;     // how far away the cloud in this pixel is
+uniform vec3 uSunE;            // sunlight at cloud height
+uniform vec3 uAmbTop, uAmbBot;
+uniform float uFrame, uHazeK;
+
+const float MAX_DIST = 70000.0;
+
+float lightDepth(vec3 p, float lod, float scale) {
+  float od = 0.0, s = 50.0 * scale, t = 0.0;
+  float j = ign(gl_FragCoord.xy * 1.37 + uFrame * 3.17 + 19.0);
+  for (int i = 0; i < LIGHT_STEPS; i++) {
+    vec3 q = p + uSunDir * (t + s * j);
+    vec4 w = weatherAt(q.xz);
+    if (w.r > 0.01) od += cloudDensity(q, w, min(lod + 1.0, 2.2), false) * s;
+    t += s; s *= 1.9;
+  }
+  // two long, soft samples for the shadows of towers further toward the sun
+  vec3 q1 = p + uSunDir * (t + 700.0), q2 = p + uSunDir * (t + 2800.0);
+  vec4 w1 = weatherAt(q1.xz), w2 = weatherAt(q2.xz);
+  if (w1.r > 0.01) od += cloudDensity(q1, w1, 2.6, false) * 1400.0;
+  if (w2.r > 0.01) od += cloudDensity(q2, w2, 2.8, false) * 2400.0;
+  return od * SIGMA;
+}
+
+void main() {
+  vec3 ro = uCamPos, rd = viewRay(vUv);
+  float top = CLOUD_BASE + CLOUD_THICK;
+  float ta = (CLOUD_BASE - ro.y) / rd.y, tb = (top - ro.y) / rd.y;
+  float tMin = max(min(ta, tb), 0.0), tMax = min(max(ta, tb), MAX_DIST);
+  if (abs(rd.y) < 1e-5) { tMin = 0.0; tMax = (ro.y > CLOUD_BASE && ro.y < top) ? MAX_DIST : -1.0; }
+  if (tMax <= tMin) { fragColor = vec4(0.0, 0.0, 0.0, 1.0); fragDist = vec4(40000.0, 0.0, 0.0, 1.0); return; }
+
+  float mu = dot(rd, uSunDir);
+  float ph0 = mix(hgPhase(mu, -0.25), hgPhase(mu, 0.80), 0.62);
+  float ph1 = mix(hgPhase(mu, -0.12), hgPhase(mu, 0.40), 0.62);
+  float ph2 = mix(hgPhase(mu, -0.06), hgPhase(mu, 0.20), 0.62);
+  float hlen = max(length(rd.xz), 0.02);
+
+  vec3 S = vec3(0.0);
+  float T = 1.0, wsum = 0.0, dsum = 0.0;
+  float jitter = ign(gl_FragCoord.xy + uFrame * 5.588238);
+  float t = tMin;
+  float dt = clamp(t * STEP_K, STEP_MIN, STEP_MAX);
+  t += dt * jitter;
+  float grow = 1.0;
+  for (int i = 0; i < STEPS; i++) {
+    if (t >= tMax || T < 0.015) break;
+    vec3 p = ro + rd * t;
+    dt = clamp(t * STEP_K, STEP_MIN, STEP_MAX);
+    vec4 w = weatherAt(p.xz);
+    float h = (p.y - CLOUD_BASE) / CLOUD_THICK;
+    if (w.r < 0.004) {                      // clear column: jump to the nearest cloud
+      t += max(0.0, (w.b * 16320.0 - 220.0) / hlen) + dt * (0.35 + jitter);   // keep each pixel's own phase
+      continue;
+    }
+    if (h > w.a + 0.012) {                  // above every top nearby
+      float s = 900.0 / hlen;
+      if (rd.y < 0.0) s = min(s, (h - w.a) * CLOUD_THICK / max(-rd.y, 1e-4));
+      t += s + dt * jitter;
+      continue;
+    }
+    float lod = clamp(log2(dt / 42.0), 0.0, 1.5);   // coarser levels of the noise turn into visible blocks and rings
+    float d = cloudDensity(p, w, lod, true);
+    if (d > 0.0005) {
+      d *= 1.0 - smoothstep(MAX_DIST * 0.75, MAX_DIST, t);
+      float od = lightDepth(p, lod, 1.0 + t / 5000.0);
+      float sun = ph0 * exp(-od) + 0.6 * ph1 * exp(-od * 0.4) + 0.36 * ph2 * exp(-od * 0.16);
+      float hr = saturate(h / max(w.g, 0.04));
+      // skylight, plus the dim glow of sunlight that has bounced its way deep into the cloud
+      vec3 amb = mix(uAmbBot, uAmbTop, hr * 0.75 + 0.25) * (1.15 + 0.6 * exp(-d * 2.5)) + uSunE * 0.005;
+      // the mist right around the camera is kept brighter than it would really be, so flying inside a cloud is not murky
+      amb += (uSunE * 0.022 + uAmbTop * 2.2) * exp(-t / 350.0);
+      vec3 L = uSunE * sun * 1.7 + amb;
+      float Tr = exp(-d * SIGMA * dt);
+      float wgt = T * (1.0 - Tr);
+      S += wgt * L; wsum += wgt; dsum += wgt * t;
+      T *= Tr;
+      grow = 1.0;
+      t += dt;
+    } else {
+      t += dt * grow;
+      grow = min(grow * 1.4, 2.5);
+    }
+  }
+  T = max(0.0, (T - 0.015) / 0.985);            // the march stops just short of opaque; finish the job
+  float dist = wsum > 1e-5 ? dsum / wsum : max(tMax, 20000.0);
+  float fog = 1.0 - exp(-dist * uHazeK);
+  S = mix(S, hazeColor(rd) * (1.0 - T), fog);
+  fragColor = vec4(S, T);
+  fragDist = vec4(dist, 0.0, 0.0, 1.0);
+}
+`;
+
+// Each frame's clouds are grainy on purpose. This blends every new frame into the ones before it,
+// following the clouds as the camera moves, so the grain averages out into a clean picture.
+export const CLOUD_ACCUM_FRAG = /* glsl */`
+precision highp float;
+precision highp sampler2D;
+in vec2 vUv;
+out vec4 fragColor;
+uniform sampler2D uCurr, uDist, uHist;
+uniform vec2 uTexel;
+uniform vec3 uCamPos, uCamRight, uCamUp, uCamFwd;
+uniform vec3 uPrevPos, uPrevRight, uPrevUp, uPrevFwd;
+uniform float uReset;
+void main() {
+  vec4 c = texture(uCurr, vUv), sum = c, sq = c * c;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    if (i == 0 && j == 0) continue;
+    vec4 t = texture(uCurr, vUv + vec2(float(i), float(j)) * uTexel);
+    sum += t; sq += t * t;
+  }
+  vec4 avg = sum / 9.0;
+  // how much the neighbours disagree sets how far the remembered picture may differ from this frame
+  vec4 dev = sqrt(max(sq / 9.0 - avg * avg, 0.0)) * 2.0 + 0.004;
+  vec4 mn = avg - dev, mx = avg + dev;
+  // where was this bit of cloud on screen last frame?
+  vec2 n = vUv * 2.0 - 1.0;
+  vec3 rd = normalize(uCamFwd + n.x * uCamRight + n.y * uCamUp);
+  vec3 v = uCamPos + rd * texture(uDist, vUv).r - uPrevPos;
+  float f = dot(v, uPrevFwd);
+  vec2 q = vec2(dot(v, uPrevRight) / dot(uPrevRight, uPrevRight), dot(v, uPrevUp) / dot(uPrevUp, uPrevUp)) / max(f, 1e-3) * 0.5 + 0.5;
+  float ok = step(1e-3, f) * step(0.0, q.x) * step(q.x, 1.0) * step(0.0, q.y) * step(q.y, 1.0) * (1.0 - uReset);
+  vec4 h = clamp(texture(uHist, q), mn, mx);
+  fragColor = ok > 0.5 ? mix(h, c, 0.1) : avg;
+}`;
+
+export const BACKGROUND_FRAG = COMMON + /* glsl */`
+in vec2 vUv;
+out vec4 fragColor;
+uniform vec3 uSunE;            // sunlight at the camera's height
+uniform vec3 uSunEHigh;        // sunlight far above, for the cirrus
+uniform vec3 uAmbSky, uAmbZenith;
+uniform sampler2D uWave, uNoise, uClouds, uWeather;
+uniform float uTime, uPixelAngle, uSunDisc;
+
+const float HAZE_B = 4.6e-5;   // haze at sea level, per metre
+const float HAZE_H = 1300.0;   // and how fast it thins with height
+const vec3 WATER = vec3(0.010, 0.060, 0.085);
+
+vec3 ocean(vec3 ro, vec3 rd) {
+  float t = ro.y / max(-rd.y, 1e-5);
+  vec2 P = ro.xz + rd.xz * t;
+  float foot = uPixelAngle * t / sqrt(max(-rd.y, 0.003));
+
+  // three sizes of wave, each fading into "roughness" once it is too small to see
+  vec2 slope = vec2(0.0);
+  float var = 0.0009, hgt = 0.0;
+  {
+    float lod = log2(max(foot * 8.0, 1e-3));
+    vec4 w = textureLod(uWave, P / 32.0 + uTime * vec2(0.031, 0.017), lod);
+    slope += 0.46 * (w.xy * 2.0 - 1.0);
+    var += 0.0132 * smoothstep(-1.0, 4.5, lod);
+  }
+  {
+    vec2 q = vec2(P.x + P.y, P.y - P.x) / 512.0;
+    float lod = log2(max(foot * 0.7, 1e-3));
+    vec4 w = textureLod(uWave, q + uTime * vec2(-0.011, 0.016), lod);
+    slope += 0.40 * (mat2(0.7071, 0.7071, -0.7071, 0.7071) * (w.xy * 2.0 - 1.0));
+    var += 0.0100 * smoothstep(-1.0, 4.5, lod);
+    hgt += w.z;
+  }
+  {
+    float lod = log2(max(foot * 0.0625, 1e-3));
+    vec4 w = textureLod(uWave, P.yx / 4096.0 + uTime * vec2(0.0021, 0.0013), lod);
+    slope += 0.16 * (w.yx * 2.0 - 1.0);
+    var += 0.0016 * smoothstep(-1.0, 4.5, lod);
+    hgt += w.z;
+  }
+  vec3 N = normalize(vec3(-slope.x, 1.0, -slope.y));
+  vec3 V = -rd, L = uSunDir;
+
+  // is the sun reaching this patch of water, or is a cloud bank in the way?
+  float sunVis = 1.0;
+  {
+    vec2 az = L.xz / max(L.y, 0.02);
+    vec4 wa = texture(uWeather, (P + az * 1700.0) / 65536.0);
+    vec4 wb = texture(uWeather, (P + az * 3200.0) / 65536.0);
+    sunVis = (1.0 - 0.9 * wa.r) * (1.0 - 0.9 * wb.r * smoothstep(0.3, 0.6, wb.g));
+  }
+
+  // sun glitter: how many wave facets are tilted just right
+  vec3 H = normalize(L + V);
+  float NH = max(dot(N, H), 1e-4), NV = max(dot(N, V), 0.03), NL = max(dot(N, L), 0.0), VH = max(dot(V, H), 1e-4);
+  float a2 = 2.0 * var, c2 = NH * NH;
+  float D = exp(-(1.0 - c2) / (c2 * a2)) / (PI * a2 * c2 * c2);
+  float G = min(1.0, min(2.0 * NH * NV / VH, 2.0 * NH * NL / VH));
+  float F = 0.02 + 0.98 * pow(1.0 - VH, 5.0);
+  vec3 spec = uSunE * sunVis * min(F * D * G / (4.0 * NV), 90.0);
+
+  // sky mirrored in the water, a little blurred upward by the roughness
+  vec3 R = reflect(rd, N);
+  R.y = abs(R.y) + sqrt(var) * 0.7;
+  vec3 skyR = skyLut(normalize(R));
+  float Fs = 0.02 + 0.98 * pow(1.0 - max(dot(N, V), 0.0), 5.0) * 0.62;
+
+  // light coming back up out of the water
+  vec3 body = WATER * (uAmbSky * 2.6 + uSunE * mix(1.0, sunVis, 0.3) * (0.12 + 0.5 * max(L.y, 0.0)));
+  float crest = saturate(hgt * 0.5);
+  body += vec3(0.0, 0.035, 0.03) * uSunE * sunVis * pow(saturate(dot(rd, L) * 0.5 + 0.5), 4.0) * crest;
+
+  vec3 col = mix(body, skyR, Fs) + spec;
+
+  // whitecaps
+  {
+    float lod = log2(max(foot * 10.0, 1e-3));
+    float n1 = textureLod(uNoise, P / 24.0 + uTime * 0.01, lod).r;
+    float n2 = textureLod(uNoise, vec2(P.x + P.y, P.y - P.x) / 512.0 * vec2(1.0, 2.0), max(lod - 4.0, 0.0)).g;
+    float foam = smoothstep(0.69, 0.76, n1 * 0.72 + n2 * 0.26 + crest * 0.12);
+    vec3 foamCol = (uAmbSky * 1.5 + uSunE * sunVis * (0.03 + 0.25 * max(L.y, 0.0))) * 0.8;
+    col = mix(col, foamCol, foam * 0.7);
+  }
+
+  // haze thickens toward the horizon
+  float od = HAZE_B * HAZE_H * (1.0 - exp(-ro.y / HAZE_H)) / max(-rd.y, 1e-5);
+  return mix(hazeColor(rd), col, exp(-od));
+}
+
+vec3 sky(vec3 rd) {
+  vec3 c = skyLut(rd);
+  float mu = dot(rd, uSunDir);
+
+  // thin high cloud catching the light
+  if (rd.y > 0.012) {
+    float tc = (10500.0 - uCamPos.y) / rd.y;
+    vec2 p = uCamPos.xz + rd.xz * tc;
+    float patches = texture(uNoise, p / 131072.0 + vec2(0.13, 0.4)).r;
+    vec2 q = vec2(p.x + p.y, p.y - p.x);
+    float wisps = texture(uNoise, q / 32768.0 * vec2(1.0, 0.45)).g;
+    float fine = texture(uNoise, q / 8192.0 * vec2(1.0, 0.5) + 0.37).r;
+    float m = smoothstep(0.52, 0.74, patches) * smoothstep(0.40, 0.84, wisps * 0.72 + fine * 0.42);
+    float fade = smoothstep(0.012, 0.10, rd.y) * exp(-tc / 110000.0);
+    vec3 lit = uSunEHigh * (hgPhase(mu, 0.6) * 1.1 + 0.022) + uAmbZenith * 0.8;
+    c = mix(c, lit, m * fade * 0.30);
+  }
+
+  // glow close around the sun
+  c += uSunE * (0.010 * hgPhase(mu, 0.975) + 0.0012 * hgPhase(mu, 0.9965));
+
+  // the sun itself
+  float ang = length(cross(rd, uSunDir));
+  float disc = (1.0 - smoothstep(0.0040, 0.0086, ang)) * step(0.0, mu);
+  c += uSunE * uSunDisc * disc;
+  return c;
+}
+
+void main() {
+  vec3 rd = viewRay(vUv);
+  vec3 col = rd.y < 0.0 ? ocean(uCamPos, rd) : sky(rd);
+  vec4 cl = texture(uClouds, vUv);
+  col = col * cl.a + cl.rgb;
+  fragColor = vec4(col, 1.0);
+}
+`;
+
+export const BLOOM_DOWN_FRAG = /* glsl */`
+precision highp float;
+in vec2 vUv;
+out vec4 fragColor;
+uniform sampler2D uTex;
+uniform vec2 uTexel;
+uniform float uFirst;
+vec3 pick(vec2 uv) {
+  vec3 c = texture(uTex, uv).rgb;
+  if (uFirst > 0.5) {
+    c = min(c, vec3(160.0));
+    float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    c *= smoothstep(0.9, 2.6, l);                 // only what is brighter than the scene's whites blooms
+  }
+  return c;
+}
+void main() {
+  vec3 a = pick(vUv), b = pick(vUv + uTexel * vec2(-1.0, -1.0)), c = pick(vUv + uTexel * vec2(1.0, -1.0));
+  vec3 d = pick(vUv + uTexel * vec2(-1.0, 1.0)), e = pick(vUv + uTexel * vec2(1.0, 1.0));
+  if (uFirst > 0.5) {
+    // weight down single very bright pixels so the sun and glints do not flicker
+    float wa = 1.0 / (1.0 + dot(a, vec3(0.3))), wb = 1.0 / (1.0 + dot(b, vec3(0.3))), wc = 1.0 / (1.0 + dot(c, vec3(0.3)));
+    float wd = 1.0 / (1.0 + dot(d, vec3(0.3))), we = 1.0 / (1.0 + dot(e, vec3(0.3)));
+    fragColor = vec4((a * wa * 4.0 + b * wb + c * wc + d * wd + e * we) / (wa * 4.0 + wb + wc + wd + we), 1.0);
+  } else {
+    fragColor = vec4((a * 4.0 + b + c + d + e) / 8.0, 1.0);
+  }
+}`;
+
+export const BLOOM_UP_FRAG = /* glsl */`
+precision highp float;
+in vec2 vUv;
+out vec4 fragColor;
+uniform sampler2D uTex, uAdd;
+uniform vec2 uTexel;
+void main() {
+  vec3 s = texture(uTex, vUv).rgb * 4.0;
+  s += (texture(uTex, vUv + vec2(uTexel.x, 0.0)).rgb + texture(uTex, vUv - vec2(uTexel.x, 0.0)).rgb
+      + texture(uTex, vUv + vec2(0.0, uTexel.y)).rgb + texture(uTex, vUv - vec2(0.0, uTexel.y)).rgb) * 2.0;
+  s += texture(uTex, vUv + uTexel).rgb + texture(uTex, vUv - uTexel).rgb
+     + texture(uTex, vUv + vec2(uTexel.x, -uTexel.y)).rgb + texture(uTex, vUv + vec2(-uTexel.x, uTexel.y)).rgb;
+  fragColor = vec4(s / 16.0 + texture(uAdd, vUv).rgb, 1.0);
+}`;
+
+export const FINAL_FRAG = /* glsl */`
+precision highp float;
+in vec2 vUv;
+out vec4 fragColor;
+uniform sampler2D uHdr, uBloom, uProbe, uNoise;
+uniform float uExposure, uTime, uTone, uBloomStrength, uGrain;
+uniform vec2 uRes;
+
+vec3 agxContrast(vec3 x) {
+  vec3 x2 = x * x, x4 = x2 * x2;
+  return 15.5 * x4 * x2 - 40.14 * x4 * x + 31.96 * x4 - 6.868 * x2 * x + 0.4298 * x2 + 0.1191 * x - 0.00232;
+}
+// AgX tone curve (as in Blender and three.js), with a slightly punchier look applied.
+vec3 tonemap(vec3 color) {
+  const mat3 toRec2020 = mat3(0.6274, 0.0691, 0.0164, 0.3293, 0.9195, 0.0880, 0.0433, 0.0113, 0.8956);
+  const mat3 toSrgb = mat3(1.6605, -0.1246, -0.0182, -0.5876, 1.1329, -0.1006, -0.0728, -0.0083, 1.1187);
+  const mat3 inset = mat3(0.856627153315983, 0.137318972929847, 0.11189821299995,
+                          0.0951212405381588, 0.761241990602591, 0.0767994186031903,
+                          0.0482516061458583, 0.101439036467562, 0.811302368396859);
+  const mat3 outset = mat3(1.1271005818144368, -0.1413297634984383, -0.14132976349843826,
+                           -0.11060664309660323, 1.157823702216272, -0.11060664309660294,
+                           -0.016493938717834573, -0.016493938717834257, 1.2519364065950405);
+  color = inset * (toRec2020 * color);
+  color = clamp((log2(max(color, 1e-10)) + 12.47393) / 16.5, 0.0, 1.0);
+  color = agxContrast(color);
+  float l = dot(color, vec3(0.2126, 0.7152, 0.0722));
+  color = pow(max(color, 0.0), vec3(1.22));
+  l = dot(color, vec3(0.2126, 0.7152, 0.0722));
+  color = l + 1.22 * (color - l);
+  color = outset * color;
+  color = pow(max(vec3(0.0), color), vec3(2.2));
+  return clamp(toSrgb * color, 0.0, 1.0);
+}
+vec3 toDisplay(vec3 c) {
+  return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
+}
+vec3 aces(vec3 color) {
+  const mat3 inM = mat3(0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777);
+  const mat3 outM = mat3(1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602);
+  vec3 v = inM * (color / 0.6);
+  vec3 a = v * (v + 0.0245786) - 0.000090537, b = v * (0.983729 * v + 0.4329510) + 0.238081;
+  return clamp(outM * (a / b), 0.0, 1.0);
+}
+float hash12(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+// Edge smoothing (FXAA), done on a quick stand-in for the tone curve so bright edges are treated fairly.
+const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+vec3 squash(vec2 uv) { vec3 c = texture(uHdr, uv).rgb * uExposure; return c / (1.0 + dot(c, LUMA)); }
+vec3 smoothEdges(vec2 uv) {
+  vec2 px = 1.0 / uRes;
+  vec3 nw = squash(uv + vec2(-1.0, -1.0) * px), ne = squash(uv + vec2(1.0, -1.0) * px);
+  vec3 sw = squash(uv + vec2(-1.0, 1.0) * px), se = squash(uv + vec2(1.0, 1.0) * px), m = squash(uv);
+  float lnw = dot(nw, LUMA), lne = dot(ne, LUMA), lsw = dot(sw, LUMA), lse = dot(se, LUMA), lm = dot(m, LUMA);
+  float lmin = min(lm, min(min(lnw, lne), min(lsw, lse))), lmax = max(lm, max(max(lnw, lne), max(lsw, lse)));
+  vec3 outc = m;
+  if (lmax - lmin > max(0.03, lmax * 0.12)) {
+    vec2 dir = vec2(-((lnw + lne) - (lsw + lse)), (lnw + lsw) - (lne + lse));
+    float reduce = max((lnw + lne + lsw + lse) * 0.03125, 0.0078125);
+    dir = clamp(dir / (min(abs(dir.x), abs(dir.y)) + reduce), vec2(-8.0), vec2(8.0)) * px;
+    vec3 a = 0.5 * (squash(uv + dir * (1.0 / 3.0 - 0.5)) + squash(uv + dir * (2.0 / 3.0 - 0.5)));
+    vec3 b = a * 0.5 + 0.25 * (squash(uv - dir * 0.5) + squash(uv + dir * 0.5));
+    float lb = dot(b, LUMA);
+    outc = (lb < lmin || lb > lmax) ? a : b;
+  }
+  return outc / max(1.0 - dot(outc, LUMA), 1e-3) / uExposure;
+}
+void main() {
+  vec3 c = smoothEdges(vUv);
+  c += texture(uBloom, vUv).rgb * uBloomStrength;
+  // inside a cloud: mist streaming past, out from the middle of the screen
+  float inCloud = texture(uProbe, vec2(0.5)).g;
+  if (inCloud > 0.004) {
+    vec2 p = (vUv - 0.5) * vec2(uRes.x / uRes.y, 1.0);
+    float r = length(p), a = atan(p.y, p.x);
+    float n1 = texture(uNoise, vec2(a * 0.63662, r * 0.30 - uTime * 1.7)).r;
+    float n2 = texture(uNoise, vec2(a * 1.27324 + 0.3, r * 0.55 - uTime * 2.9)).g;
+    c *= 1.0 + (n1 * 0.6 + n2 * 0.4 - 0.5) * 0.65 * inCloud * smoothstep(0.03, 0.45, r);
+  }
+  // corners fall off a little, like a real lens
+  vec2 q = (vUv - 0.5) * vec2(uRes.x / uRes.y, 1.0) / max(uRes.x / uRes.y, 1.0);
+  c *= mix(1.0, 0.62, smoothstep(0.25, 0.78, length(q)));
+  c = uTone > 0.5 ? aces(c * uExposure) : tonemap(c * uExposure);
+  c = toDisplay(c);
+  // fine film grain, strongest in the mid tones
+  float g = hash12(gl_FragCoord.xy + fract(uTime) * 311.7) - 0.5;
+  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  c += g * uGrain * (0.35 + 0.65 * (1.0 - abs(l * 2.0 - 1.0)));
+  fragColor = vec4(c, 1.0);
+}
+`;
