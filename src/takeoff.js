@@ -23,8 +23,9 @@ export const FILM = {
   noseTime: 0.9,         // seconds for the nose to come up
   nose: 8 * DEG,         // how far it comes up on the runway
   liftAfter: 0.7,        // seconds from the nose starting up to the wheels leaving the ground
-  gearAfter: 0.8,        // seconds in the air before the legs are sent up
-  climb: 2.7,            // seconds of film after the wheels leave the ground (the legs take 1.5 s to go)
+  gearAfter: 0.6,        // seconds in the air before the legs are sent up
+  gearTime: 2.5,         // seconds the legs take to go: `gear` runs evenly from 1 to 0 (the doors and legs take their turns from that one number)
+  climb: 3.1,            // seconds of film after the wheels leave the ground: it ends as the legs are home
   climbTo: 10 * DEG,     // how steeply it is climbing by the end
   inset: 60,             // metres in from the runway's land end to where it stands
   step: 1 / 120,
@@ -84,7 +85,7 @@ export function plan({ base, thrust = 1, mass = 1, stall = 90, wheels, heightAt 
       out.x = sx + ux * s; out.z = sz + uz * s; out.y = y0 + clear(pitch) + h;
       out.pitch = pitch; out.heading = heading; out.climb = climbAt(t);
       out.speed = speedAt(t);
-      out.gear = t < gearUp ? 1 : 0;
+      out.gear = clamp(1 - (t - gearUp) / F.gearTime, 0, 1);      // (evenly, not a step: a step left the doors to the drawing's own six-second ease)
       // the engines: winding up on the brakes, then everything they have
       out.spool = t < brakes ? 0.5 * smooth(0.2, brakes, t) : 0.5 + 0.5 * smooth(brakes, brakes + 0.5, t);
       out.boost = smooth(brakes - 0.15, brakes + 0.35, t);
@@ -137,6 +138,8 @@ export class Takeoff {
     this.input = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false, targetHold: false, lookX: 0, lookY: 0, lookActive: false, lookDX: 0, lookDY: 0 };      // what the sound takes for the pilot's hands
     this.onCut = null;           // called at every change of shot (the cloud picture starts afresh)
     this.onEnd = null;           // called once as the film ends, with 'end', 'skip' or 'error'
+    this.onGear = null;          // called once as the legs start up (main.js plays their sound)
+    this._gearSaid = false;
     this._kept = null; this._fresh = false; this._flight = null;
     this._size = { span: 11, length: 16 };
     this._ground = null;
@@ -154,7 +157,7 @@ export class Takeoff {
     if (!this.plan || !o.flight) return false;
     this._flight = o.flight; this._ground = typeof o.heightAt === 'function' ? o.heightAt : null;
     if (o.size?.span > 1 && o.size?.length > 1) { this._size.span = o.size.span; this._size.length = o.size.length; }
-    this.on = true; this._fresh = true; this._kept = null; this.t = 0; this.shot = -1; this.input.boost = 0;
+    this.on = true; this._fresh = true; this._kept = null; this.t = 0; this.shot = -1; this.input.boost = 0; this._gearSaid = false;
     this._pads = true;
     return true;
   }
@@ -169,6 +172,7 @@ export class Takeoff {
       const p = this.plan.at(this.t, this.now);
       pose(fl, this.plan, p);
       this.input.boost = p.boost > 0.5 ? 1 : 0;
+      if (!this._gearSaid && this.t >= this.plan.gearUp) { this._gearSaid = true; try { this.onGear?.(); } catch (e) { console.error(e); } }
       if (p.done) this.finish('end');
     } catch (e) { console.error('The take-off failed:', e); this.finish('error'); }
     return true;
@@ -195,13 +199,19 @@ export class Takeoff {
       along = this._cutAt - (S.length * 1.2 + 7) + 0.78 * (p.along - this._cutAt); side = -S.span * 0.3; high = 1.1; fov = 31;
       at.set(p.x, p.y - 0.4, p.z);
     }
+    // (a tall screen sees less to either side: open the lens so the aircraft still fits...)
+    const want = clamp(fov / Math.min(1, aspect / 1.5), fov, 78);
+    if (shot === 1) {
+      // (...and, upright, the tracking shot stands further off: far enough that the aircraft is whole, nose to tail,
+      // with room to spare. Held sideways it already is, and nothing changes there.)
+      const need = S.length * 1.3 / (2 * Math.tan(want * DEG / 2) * Math.max(0.2, aspect));
+      if (side < need) side = need;
+    }
     cam.set(P.start.x + P.ux * along + rx * side, P.ground + high, P.start.z + P.uz * along + rz * side);
     if (this._ground) { const g = this._ground(cam.x, cam.z); if (Number.isFinite(g)) cam.y = Math.max(cam.y, g + high); }
     camera.position.copy(cam);
     camera.up.set(0, 1, 0);
     camera.lookAt(at);
-    // (a tall screen sees less to either side: open the lens so the aircraft still fits)
-    const want = clamp(fov / Math.min(1, aspect / 1.5), fov, 78);
     if (Math.abs(camera.fov - want) > 0.01) { camera.fov = want; camera.updateProjectionMatrix(); }
     camera.updateMatrixWorld();
   }
@@ -215,7 +225,10 @@ export class Takeoff {
     if (this._pads) { if (!down) this._pads = false; return false; }
     return down;
   }
-  skip() { if (this.on && !this._fresh && this.t > 0.4) this.finish('skip'); }
+  // A press ends it, from its very first frame (round 8; before the first frame nothing has been moved, and the
+  // flight is simply left as it is). The press that began the flight never gets here: main.js listens for presses
+  // as they go down, and that one went down before the film was on.
+  skip() { if (this.on) this.finish('skip'); }
   // The film is over, however it ended: the flight is as it was before it, with the legs up.
   finish(why = 'end') {
     if (!this.on) return;

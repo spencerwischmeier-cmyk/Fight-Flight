@@ -61,6 +61,10 @@ const FLOOR = 40, CEILING = 9300;
 // ship, the floor is FLOOR as it always was. The floor in force (flight.floor) moves between the two at a walk, so
 // the jet is lifted over a shore before it gets there and is never thrown upward. Above LOW_LOOK nothing is asked.
 export const SEA_FLOOR = 15, LAND_FLOOR = FLOOR;
+// Does the cockpit voice say "altitude"? (round 8: by the floor in force.) Over land, under 110 m, as it always
+// was. On a low pass over open water the floor is 15 m and flying level just above it is what the pilot means to
+// do: there it is only said under 41 m and still sinking. `y` and `floor` in metres, `sink` in m/s downward.
+export const lowCall = (y, floor = FLOOR, sink = 0) => y < 2.75 * floor && (floor >= FLOOR - 1 || sink > 2);
 const SHORE = 0.5, LOW_LOOK = 130, WING_LOOK = 350, FLOOR_UP = 40, FLOOR_DOWN = 14;      // (metres; the last two metres a second)
 // The camera outside the jet never goes under the water or into the ground: below CAM_KNEE metres above it the
 // camera is eased up, and it is never lower than CAM_LOW.

@@ -347,7 +347,17 @@ export function madeUpSeat(eye = EYE) {
 // a needle: a sliver from a little behind the middle out toward the rim, in a dial one unit across (the short one for thousands of feet)
 const sliver = (w, back, out) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-w, -back, 0, w, -back, 0, 0, out, 0], 3)); return g; };
 const NEEDLE = sliver(0.05, 0.16, 0.84), NEEDLE_SHORT = sliver(0.075, 0.1, 0.5);
+export const FLOOD_DAY = 0.55, FLOOD_DARK = 2.1;      // the instrument lighting's strength under a bright sky and under a dim one
 const REST = { speed: 0, pos: { y: 0 }, g: 1, heading: 0, spool: 0, brake: 0, stickX: 0, stickY: 0 };
+
+// A lever's grip, from the data (round 8): [half its width, its height] in metres. An aircraft may give `grip` (half
+// the width) with its stick or throttle; with none the lever's own length decides, so a short side stick has a
+// small grip and a long heavy stick a thick one (a hand is a hand: never under 2.4 cm across, never over 5.6).
+export function gripSize(kind, len, given) {
+  const half = Number.isFinite(given) && given > 0 ? given : kind === 'throttle' ? 0.026 : len * 0.055;
+  const grip = Math.min(0.028, Math.max(0.012, half));
+  return [grip, Math.min(len * 0.62, Math.max(0.075, len * 0.3))];
+}
 
 export class Cockpit {
   // `wrap` adds the jet's own handling of cloud and sunlight to a material
@@ -389,6 +399,7 @@ export class Cockpit {
     });
     add(canopy, this.glass, false).renderOrder = 8;
     this.tick = 0;
+    this.fresh = true;          // a cockpit has just gone up: every screen is drawn on the next look, whatever its turn
     this.pane = PANE;           // where the head-up glass is, for the flat display (with group.position, when carried to another eye)
     // an aircraft's own cockpit (setSeat): its pieces hang here, in the aircraft's own coordinates
     this.own = new THREE.Group(); this.group.add(this.own);
@@ -422,6 +433,7 @@ export class Cockpit {
     for (const m of [...this.own.children]) { this.own.remove(m); m.traverse?.(o => { const g = o.geometry; if (g && g !== this.seat?.tub && g !== NEEDLE && g !== NEEDLE_SHORT) g.dispose(); }); }
     this.needles.length = 0; this.stick = this.throttle = null;
     this.seat = seat ?? null;
+    this.fresh = true;
     for (const m of this.first) m.visible = !seat;
     this._eye.copy(eye ?? EYE);
     if (!seat) { this.pane = PANE; this.sight = false; this.live = [true, true, true]; this.flood.position.set(0, 0.38, -5.5); this.setEye(eye); return; }
@@ -469,19 +481,20 @@ export class Cockpit {
     if (G && G.length === 4) { put(quad(G), this.mats.pane).renderOrder = 9; this.pane = G.map(c => new THREE.Vector3(c[0], c[1], c[2])); this.sight = false; }
     else { this.pane = null; this.sight = true; }
     // the stick and the throttle: each a lever on its own pivot, moved with the pilot's hands (update)
-    const lever = (L, grip) => {
+    const lever = (L, kind) => {
       if (!L?.base || !L?.top) return null;
       const base = new THREE.Vector3(...L.base), dir = new THREE.Vector3(...L.top).sub(base), len = dir.length();
       if (!(len > 0.02)) return null;
+      const [grip, tall] = gripSize(kind, len, L.grip), rod = Math.min(0.011, grip * 0.7);
       const t = new Tris();
-      t.box(-0.011, 0.011, 0, len * 0.72, -0.011, 0.011, 0.8, 0.45);
-      t.box(-grip, grip, len * 0.68, len, -grip * 1.15, grip * 1.15, 1, 0.85);
+      t.box(-rod, rod, 0, len - tall * 0.9, -rod, rod, 0.8, 0.45);
+      t.box(-grip, grip, len - tall, len, -grip * 1.15, grip * 1.15, 1, 0.85);
       const pivot = new THREE.Group(), mesh = new THREE.Mesh(t.build(), this.mats.metal);
       mesh.quaternion.setFromUnitVectors(_up.set(0, 1, 0), dir.normalize());
       pivot.position.copy(base); pivot.add(mesh); this.own.add(pivot);
       return pivot;
     };
-    this.stick = lever(seat.stick, 0.02); this.throttle = lever(seat.throttle, 0.026);
+    this.stick = lever(seat.stick, 'stick'); this.throttle = lever(seat.throttle, 'throttle');
     this._hands(null);
   }
   _faceMat(kind) {
@@ -506,8 +519,13 @@ export class Cockpit {
 
   // Called every frame: the floodlight is only lit in the cockpit view (it stays in the scene either way,
   // so switching views never changes how many lights the shaders are built for), and the glass takes its sheen from the sky.
+  // The instrument lighting is turned up as the sky dims (round 8): by day the sun does the work and it is as faint as
+  // it always was; at dusk, dawn and night the tubs' dark paint was a black hole under it, and now dials, switches
+  // and placards can be read. It reaches 1.15 m and no further: nothing outside the cockpit is lit by it.
   light(on, horizon, sun) {
-    this.flood.intensity = on ? 0.55 : 0;
+    const sky = 0.2126 * horizon[0] + 0.7152 * horizon[1] + 0.0722 * horizon[2];      // (noon 0.54, overcast 0.66; dusk 0.25, dawn 0.28, night 0.11)
+    this.lamp = FLOOD_DAY + (FLOOD_DARK - FLOOD_DAY) * (1 - smooth(0.3, 0.5, sky));
+    this.flood.intensity = on ? this.lamp : 0;
     this.glass.uniforms.uSheen.value.set(horizon[0] * 1.5 + sun[0] * 0.02, horizon[1] * 1.5 + sun[1] * 0.02, horizon[2] * 1.5 + sun[2] * 0.02);
   }
 
@@ -515,9 +533,11 @@ export class Cockpit {
   update(flight, combat) {
     const [scope, attitude, status] = this.screens, live = this.live;      // (a screen this cockpit has no place for is not drawn)
     if (live[1]) { drawAttitude(attitude.g, flight); attitude.tex.needsUpdate = true; }
-    if (live[0] && this.tick % 6 === 0) { drawScope(scope.g, flight, combat); scope.tex.needsUpdate = true; }
-    // (and on the very first look: the status screen was blank until its turn came round, which a single staged frame never reached)
-    if (live[2] && (this.tick % 12 === 3 || this.tick === 0)) { drawStatus(status.g, flight, combat); status.tex.needsUpdate = true; }
+    // (and all three on the first look after a cockpit goes up: a screen was blank until its turn came round, which
+    // a single staged frame never reached, and another aircraft's last picture stood on it until then)
+    const first = this.fresh; this.fresh = false;
+    if (live[0] && (first || this.tick % 6 === 0)) { drawScope(scope.g, flight, combat); scope.tex.needsUpdate = true; }
+    if (live[2] && (first || this.tick % 12 === 3)) { drawStatus(status.g, flight, combat); status.tex.needsUpdate = true; }
     if (this.seat) this._hands(flight);
     this.tick++;
   }

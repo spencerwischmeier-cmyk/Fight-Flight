@@ -1,7 +1,10 @@
 // The take-off film in the real page, in one short run of headless Chrome: five stills along it for each of three
 // aircraft (a small one, the swing-wing, the flying wing), with the page's frames stepped by hand so nine seconds
 // of film take a few (frames nobody looks at are worked out and not drawn).
-// usage: flock -w 300 /tmp/chrome.lock node tools/takeofflook.mjs [ids, comma separated] [name]   -> shots/<name>-<id>-<n>.jpg, one line of numbers
+// usage: flock -w 300 /tmp/chrome.lock node tools/takeofflook.mjs [ids, comma separated] [name] [brief]   -> shots/<name>-<id>-<n>.jpg, one line of numbers
+// ('brief', round 8: two stills an aircraft, so all nine fit one short run: the tracking shot, and in the air with the
+// legs half way home; then the tracking shot upright for the last aircraft, the tool buttons during the film, a press on
+// the first frame, and a Restart)
 import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
@@ -14,7 +17,7 @@ const server = http.createServer((req, res) => {
   fs.readFile(f, (err, data) => { if (err) { res.writeHead(404); res.end('nf'); return; } res.writeHead(200, { 'content-type': mime[path.extname(f)] ?? 'application/octet-stream' }); res.end(data); });
 });
 await new Promise(r => server.listen(0, r));
-const ids = (process.argv[2] ?? 'tb12,vg31,bw52').split(','), name = process.argv[3] ?? 'takeoff', W = 844, H = 390;
+const ids = (process.argv[2] ?? 'tb12,vg31,bw52').split(','), name = process.argv[3] ?? 'takeoff', brief = process.argv[4] === 'brief', W = 844, H = 390;
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage', '--hide-scrollbars', '--autoplay-policy=no-user-gesture-required'] });
 const page = await browser.newPage();
 await page.setViewport({ width: W, height: H, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
@@ -51,7 +54,7 @@ await page.evaluateOnNewDocument(() => {
     while (F.on && F.t < t - 0.034 && n++ < 900) window.__step(1, 33.3, 0);
     if (F.on) window.__step(draw, 4, draw);          // (drawn a few times over, close together: the cloud picture needs frames to settle after a cut)
     const f = window.__game.flight, j = window.__game.jet;
-    return { on: F.on, t: +F.t.toFixed(2), shot: F.shot, phase: F.now.phase, v: Math.round(f.speed), up: +(F.now.up ?? 0).toFixed(1), pitch: +(f.pitch * 57.3).toFixed(1), gear: f.gear, legs: +(j.pose?.gear ?? j.mount?.now?.gear ?? -1).toFixed?.(2), view: window.__game.rig.mode };
+    return { on: F.on, t: +F.t.toFixed(2), shot: F.shot, phase: F.now.phase, v: Math.round(f.speed), up: +(F.now.up ?? 0).toFixed(1), pitch: +(f.pitch * 57.3).toFixed(1), gear: +f.gear.toFixed(3), tools: getComputedStyle(document.querySelector('.tools') ?? document.body).opacity, legs: +(j.pose?.gear ?? j.mount?.now?.gear ?? -1).toFixed?.(2), view: window.__game.rig.mode };
   };
 });
 const t0 = Date.now(), out = {};
@@ -85,9 +88,9 @@ for (const id of ids) {
   }, id);
   const pl = o.begun.plan;
   if (!o.begun.on || !pl) continue;
-  const at = [1.0, pl.brakes + 0.9 + 0.55 * (pl.rotate - pl.brakes - 0.9), pl.lift - 0.04, pl.lift + 0.7, pl.gearUp + 0.8];
+  const at = brief ? [pl.brakes + 0.9 + 0.55 * (pl.rotate - pl.brakes - 0.9), pl.gearUp + 1.25] : [1.0, pl.brakes + 0.9 + 0.55 * (pl.rotate - pl.brakes - 0.9), pl.lift - 0.04, pl.lift + 0.7, pl.gearUp + 0.8];
   for (let i = 0; i < at.length; i++) {
-    o.stills.push(await page.evaluate(t => window.__filmTo(t), at[i]));
+    o.stills.push(await page.evaluate((t, d) => window.__filmTo(t, d), at[i], brief ? 4 : 6));
     await page.screenshot({ path: `shots/${name}-${id}-${i + 1}.jpg`, type: 'jpeg', quality: 88 });
   }
   // to the end of the film, then the first frames of the flight itself
@@ -96,8 +99,22 @@ for (const id of ids) {
     const f = G.flight;
     return { on: G.takeoff.on, gear: f.gear, pos: { x: Math.round(f.pos.x), y: Math.round(f.pos.y), z: Math.round(f.pos.z) }, v: Math.round(f.speed), view: G.rig.mode, film: document.body.classList.contains('film'), skipShown: !document.getElementById('film-skip').hidden, hud: getComputedStyle(document.getElementById('hud')).display };
   });
-  if (id === ids[0]) await page.screenshot({ path: `shots/${name}-${id}-6.jpg`, type: 'jpeg', quality: 88 });
+  if (id === ids[0] && !brief) await page.screenshot({ path: `shots/${name}-${id}-6.jpg`, type: 'jpeg', quality: 88 });
   await page.evaluate(() => { window.__game.end(); window.__step(2, 16.7, 0); });
+}
+if (brief) {
+  // upright: the tracking shot holds the whole aircraft (the last one asked for)
+  await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await new Promise(r => setTimeout(r, 400));
+  out.upright = await page.evaluate(() => { const G = window.__game; G.begin({ mode: 'free' }); window.__step(2, 16.7, 0); const pl = G.takeoff.plan; return pl ? window.__filmTo(pl.brakes + 0.9 + 0.6 * (pl.rotate - pl.brakes - 0.9), 4) : null; });
+  await page.screenshot({ path: `shots/${name}-upright.jpg`, type: 'jpeg', quality: 86 });
+  await page.evaluate(() => { window.__game.end(); window.__step(2, 16.7, 0); });
+  await page.setViewport({ width: W, height: H, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await new Promise(r => setTimeout(r, 400));
+  // a press on the very first frame ends it; a Restart (the flight ended and begun again in one breath) shows no film; a flight begun later does
+  out.first = await page.evaluate(() => { const G = window.__game; G.begin({ mode: 'free' }); const was = G.takeoff.on; window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ' })); const on = G.takeoff.on; window.__step(2, 16.7, 0); return { was, on, film: document.body.classList.contains('film'), gear: G.flight.gear, y: Math.round(G.flight.pos.y) }; });
+  out.restart = await page.evaluate(() => { const G = window.__game; G.end(); G.begin({ mode: 'free' }); const r = { on: G.takeoff.on, film: document.body.classList.contains('film') }; window.__step(2, 16.7, 0); G.end(); return r; });
+  await new Promise(r => setTimeout(r, 450));
+  out.later = await page.evaluate(() => { const G = window.__game; G.begin({ mode: 'free' }); const r = { on: G.takeoff.on }; window.__step(2, 16.7, 0); G.end(); window.__step(1, 16.7, 0); return r; });
+  await new Promise(r => setTimeout(r, 450));
 }
 // a skip: a key half way down the runway goes straight to the flight
 out.skip = await page.evaluate(() => {

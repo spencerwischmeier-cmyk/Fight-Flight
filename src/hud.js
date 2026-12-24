@@ -42,6 +42,8 @@ export class Hud {
     // coordinates, and how far the whole cockpit has been carried for another aircraft's eye. From the pilot's seat
     // the flight display is drawn on that plate and nowhere else. `onGlass = false` puts it back across the picture.
     this.pane = null; this.paneAt = null; this.onGlass = true;
+    this.paneEye = null;      // the pilot's eye in the aircraft's own coordinates (main.js): how wide and how high the plate is from there
+    this._fitP = undefined; this._fitEye = undefined; this._kx = 1; this._ky = 1;
     this.sight = false;       // a cockpit with no head-up glass (an early jet): from the seat, a gunsight ring and nothing else
     this.ring = false;        // whether the last frame drew that ring (for the checks)
     this.drawsFriends = true; // friendly aircraft are marked here (blue ring and name, hollow blue radar mark): the arsenal's stand-ins step aside
@@ -60,6 +62,7 @@ export class Hud {
   // Returns false when the glass is not in front of the pilot at all (looking back over a shoulder).
   _glass(camera, flight) {
     const g = this.g, P = this.pane, at = this.paneAt, c = this._c;
+    if (this._fitP !== P || this._fitEye !== this.paneEye) this.fit(P, at, this.paneEye);
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     for (let i = 0; i < 4; i++) {
       this._f.copy(P[i]); if (at) this._f.add(at);
@@ -103,11 +106,28 @@ export class Hud {
     return true;
   }
 
+  // How this plate compares with the one the display was laid out for (the first jet's: 14.7 degrees to either side
+  // of the nose at its foot, its top 13.2 degrees up). A narrower plate brings the two tapes in toward the nose and
+  // a lower one brings the heading down by the same share, so the plate's edge cuts nothing in any cockpit (round
+  // 8: four of the nine cut the tapes' boxes or the heading). Worked out once for each plate, not every frame.
+  fit(P, at, eye) {
+    this._fitP = P; this._fitEye = eye; this._kx = 1; this._ky = 1;
+    if (!P || !eye) return;
+    let half = 9, top = 9;
+    for (let i = 0; i < 4; i++) {
+      const x = P[i].x + (at ? at.x : 0) - eye.x, y = P[i].y + (at ? at.y : 0) - eye.y, z = P[i].z + (at ? at.z : 0) - eye.z;
+      if (!(z < -0.05)) return;
+      half = Math.min(half, Math.abs(Math.atan2(x, -z)));
+      if (i > 1) top = Math.min(top, Math.atan2(y, Math.hypot(x, z)));
+    }
+    this._kx = Math.min(1, Math.max(0.55, half / (14.7 * DEG))); this._ky = Math.min(1, Math.max(0.55, top / (13.15 * DEG)));
+  }
+
   // One tape on the glass: a boxed number with a short scale beside it that runs past as the number changes.
   // It sits a few degrees to one side of the nose, in the aircraft's own frame and as far off as the sky.
   // (`under`: a word written small beneath the box: G under the speed, Mach under the height)
   _tape(camera, flight, side, value, unit, gw, under = '') {
-    const az = (side < 0 ? -9.2 : 8.9) * DEG, el = -0.8 * DEG, ce = Math.cos(el);
+    const az = (side < 0 ? -9.2 : 8.9) * DEG * this._kx, el = -0.8 * DEG, ce = Math.cos(el);      // (brought in on a narrow plate: fit())
     this._f.set(Math.sin(az) * ce, Math.sin(el), -Math.cos(az) * ce).applyQuaternion(flight.quat).multiplyScalar(3000).add(camera.position);
     const p = this._project(this._f, camera);
     if (!p.front) return;
@@ -130,7 +150,7 @@ export class Hud {
   // The heading on the glass: a boxed number near the top of the plate, and a scale under it with a tick every five
   // degrees that runs past as the jet turns (turning right the number rises, so the scale runs to the left).
   _heading(camera, flight, gw) {
-    const el = 9.3 * DEG;
+    const el = 9.3 * DEG * this._ky;      // (lower on a low plate: fit())
     this._f.set(0, Math.sin(el), -Math.cos(el)).applyQuaternion(flight.quat).multiplyScalar(3000).add(camera.position);
     const p = this._project(this._f, camera);
     if (!p.front) return;

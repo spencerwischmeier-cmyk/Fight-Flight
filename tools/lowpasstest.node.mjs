@@ -100,5 +100,11 @@ check('the numbers: 15 m over open water, 40 m over land', SEA_FLOOR === 15 && L
   check('...nor in the ground over land', lowLand >= 3 - 1e-6, `lowest ${lowLand.toFixed(2)} m above it`);
   check('...and at height it sits where it always did', high > 3 && high < 9, `${high.toFixed(2)} m above the jet`);
 }
+{ // (round 8) the cockpit voice's "altitude" goes by the floor in force
+  const { lowCall } = await import('../src/flight.js');
+  check('"altitude" over land: under 110 m as it always was, level or not', lowCall(109, 40, 0) && lowCall(60, 40, 0) && !lowCall(111, 40, 0) && !lowCall(111, 40, 30));
+  check('...and not on a level low pass over open water, at 15 m or at 100', !lowCall(15, 15, 0) && !lowCall(25, 15, 1) && !lowCall(100, 15, 0) && !lowCall(100, 15, 20));
+  check('...but still said over open water when low and sinking', lowCall(35, 15, 6) && !lowCall(45, 15, 6));
+}
 console.log(`${passes} PASS, ${fails} FAIL`);
 process.exit(fails ? 1 : 0);
