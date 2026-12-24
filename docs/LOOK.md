@@ -1,7 +1,10 @@
 # How the aircraft look (the LOOK bot's guide)
 
 Everything here draws ANY aircraft that `buildAircraft(id)` gives (`src/aircraft/index.js`, contract in
-`docs/AIRCRAFT.md`). Nothing knows an aircraft by name. Check with `node tools/lookjointest.node.mjs` (plain Node).
+`docs/AIRCRAFT.md`). Nothing knows an aircraft by name. Two checks in plain Node: `tools/lookjointest.node.mjs`
+(mounting, the eased inputs, the painter and the normal map, on all nine aircraft and a made-up flying wing) and
+`tools/lookjettest.node.mjs` (the whole `Jet` behind a stand-in renderer: every aircraft in every scheme, flown and
+drawn; it finds a mistake in the JavaScript, not in a shader).
 
 ## The files
 
@@ -59,6 +62,10 @@ sheets, painted when the aircraft changes, not for every scheme (`ownFor`).
   `pinch` at cruise and let out in afterburner. Left alone on an aircraft that has movers driven by `thrust`.
 - Flames (`makeFlame`): two shells in one mesh, a thin bright core with rings and a faint halo; one a `flames` anchor.
   `burn` is a point light behind the pipes. The pipes' back walls (`glow`) go from dull red to white.
+- The pilot (`makePilot`) is one piece of geometry: what lies within a helmet's reach of `anchors.head` is the
+  pale helmet, the rest an olive suit with a harness.
+- `burn` sits in the scene, not on the jet, and the cockpit's floodlight is always there too: never add a light
+  that comes and goes, or every material is built again the first time it does.
 - Lamps (`makeLamps`): four points at `anchors.lights` (green right, red left, white tail, flashing red beacon), and
   the `lights` part (formation strips) glows; both by `SKIES[sky].lamps`, so none at noon.
 - Vapour: wingtip trails, a sheet of mist over each wing (`makeVapour`, from `paint.WING`), a collar as the jet

@@ -372,7 +372,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
       }
       if (P.gun && isTop) {
         const [gx, gz] = P.gun;
-        streak(g, gx, gz, 2.1, 0.26, '9,9,10', 0.34, gx < 0 ? -0.12 : 0.12); streak(g, gx, gz, 1.2, 0.11, '6,6,7', 0.5);
+        streak(g, gx, gz + 0.1, 2.3, 0.3, '9,9,10', 0.2, gx < 0 ? -0.14 : 0.14); streak(g, gx, gz + 0.1, 1.3, 0.12, '6,6,7', 0.34);
         g.strokeStyle = 'rgba(5,5,6,0.9)'; g.lineWidth = 0.06; g.beginPath(); g.moveTo(gx, gz - 0.1); g.lineTo(gx, gz + 0.16); g.stroke();
       }
     }

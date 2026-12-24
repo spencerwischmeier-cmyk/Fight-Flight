@@ -372,7 +372,31 @@ class Trail {
 // ---------------------------------------------------------------- materials
 // Every kind of surface a model can name. `veil` adds the jet's own handling of cloud and sunlight to a material
 // (the model viewer passes one that changes nothing); `paint` is the three sheets from paintJet.
-function makeMaterials(veil, paint, petals) {
+// The pilot is one piece (helmet and shoulders): everything within a helmet's reach of `uHead` is the pale,
+// glossy helmet, the rest a dull olive flying suit with a dark harness across it.
+function makePilot(veil, head) {
+  const m = veil(new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.0, roughness: 0.5 }));
+  const veiled = m.onBeforeCompile;
+  m.onBeforeCompile = sh => {
+    veiled(sh);
+    sh.uniforms.uHead = head;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vPilot;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPilot = position;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vPilot; uniform vec3 uHead;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        { float helmet = 1.0 - smoothstep(0.17, 0.185, distance(vPilot, uHead));
+          float strap = step(0.045, abs(abs(vPilot.x - uHead.x) - 0.1)) * 0.6 + 0.4;
+          diffuseColor.rgb = mix(vec3(0.16, 0.17, 0.11) * strap, vec3(0.62, 0.64, 0.61), helmet); }`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        roughnessFactor = mix(0.85, 0.3, 1.0 - smoothstep(0.17, 0.185, distance(vPilot, uHead)));`);
+  };
+  m.customProgramCacheKey = () => 'veil-pilot';
+  return m;
+}
+
+function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0, 0.86, -4.8) }) {
   const skin = veil(new THREE.MeshStandardMaterial({
     map: paint.map, roughnessMap: paint.orm, metalnessMap: paint.orm, normalMap: paint.normal,
     roughness: 1, metalness: 1, envMapIntensity: 1.0,
@@ -390,7 +414,7 @@ function makeMaterials(veil, paint, petals) {
     // under the glass: the canopy's frame, the seat, and a pilot in a pale helmet
     frame: veil(new THREE.MeshStandardMaterial({ color: 0x1d2024, metalness: 0.6, roughness: 0.45 })),
     seat: veil(new THREE.MeshStandardMaterial({ color: 0x1b1c20, metalness: 0.1, roughness: 0.8 })),
-    pilot: veil(new THREE.MeshStandardMaterial({ color: 0xb9bdb6, metalness: 0.0, roughness: 0.34 })),
+    pilot: makePilot(veil, head),
     // formation-light strips: pale and dull by day, glowing when the sky is dark (see render)
     lights: veil(new THREE.MeshStandardMaterial({ color: 0xb9c29a, metalness: 0, roughness: 0.6, emissive: 0xc8ff9a, emissiveIntensity: 0 })),
   };
@@ -406,7 +430,7 @@ export async function lookPreview(id, opts = {}) {
   const paint = paintJet({ capabilities: { getMaxAnisotropy: () => 8 } }, scheme, null, { ...model.paint, gun: gun ? [gun.x, gun.z] : null });
   const plain = m => { m.onBeforeCompile = () => {}; return m; };
   const petals = { uPipe: { value: [0, 1, 2, 3].map(i => (model.anchors.flames[Math.min(i, model.anchors.flames.length - 1)] ?? new THREE.Vector3(0, 0, 99)).clone()) }, uPinch: { value: opts.pinch ?? 0.2 } };
-  const mats = makeMaterials(plain, paint, petals);
+  const mats = makeMaterials(plain, paint, petals, { value: (model.anchors.head ?? model.anchors.eye).clone() });
   mats.skin.envMapIntensity = scheme.shine ?? 1;
   mats.lights.emissiveIntensity = 1.3 * (opts.dark ?? 0);
   if (!model.parts.frame) mats.canopy = mats.canopyFramed;
@@ -464,7 +488,8 @@ export class Jet {
     this.petals = { uPipe: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(0, 0, 99)) }, uPinch: { value: 0 } };
     this.glow = new THREE.MeshBasicMaterial({ color: 0x000000 });
     // every kind of surface a model can name (anything else is drawn like skin)
-    this.mats = makeMaterials(veil, paint, this.petals);
+    this.head = { value: new THREE.Vector3() };                  // the middle of the pilot's helmet, for the pilot's colours
+    this.mats = makeMaterials(veil, paint, this.petals, this.head);
     this.skin = this.mats.skin;
     this.glass = { clear: this.mats.canopy, framed: this.mats.canopyFramed };
 
@@ -490,8 +515,10 @@ export class Jet {
     this.vapour = makeVapour(); this.group.add(this.vapour);
     this.collar = makeCollar(); this.group.add(this.collar);
     // the afterburners light the tail (it shows at dusk and at night; by day the sun drowns it)
+    // (it sits in the scene, not on the jet: hiding the jet must not change how many lights the shaders are built for)
     this.burn = new THREE.PointLight(new THREE.Color(1, 0.5, 0.2), 0, 11, 1.6);
-    this.group.add(this.burn);
+    this.burnAt = new THREE.Vector3();
+    this.scene.add(this.burn);
     this.dark = 0.7;                            // how dark the sky is, 0 (noon) to 1 (night): lamps and light strips
     this._v = new THREE.Vector3(); this._f = new THREE.Vector3();
     this.time = 0;
@@ -516,6 +543,7 @@ export class Jet {
     this.model = model;
     this.airframe = this.airframeId = model.id;             // (airframeId is the older name: the hangar reads it)
     this.eye.copy(model.anchors.eye);
+    this.head.value.copy(model.anchors.head ?? model.anchors.eye);
     const at = model.anchors.flames ?? [];
     while (this.flames.length < at.length) { const f = makeFlame(); this.group.add(f); this.flames.push(f); }
     this.flames.forEach((f, i) => { f.visible = i < at.length; if (f.visible) f.position.copy(at[i]); });
@@ -525,7 +553,7 @@ export class Jet {
     this.contrail.count = 0;
     // the middle of the jet pipes: the engines' trail starts here, and the burners' light sits just behind it
     this.pipes = at.length ? at.reduce((a, p) => a.add(p), new THREE.Vector3()).multiplyScalar(1 / at.length) : new THREE.Vector3(0, 0, model.size?.box?.max.z ?? 9);
-    this.burn.position.copy(this.pipes); this.burn.position.z += 1.6; this.burn.position.y += 0.5;
+    this.burnAt.copy(this.pipes); this.burnAt.z += 1.6; this.burnAt.y += 0.5;
     // the petals: each pipe's middle line and end. An aircraft whose petals are real moving pieces (driven by
     // `thrust`) closes its own, so the pipes are left alone there.
     this.petals.uPipe.value.forEach((v, i) => v.copy(at[Math.min(i, at.length - 1)] ?? v.set(0, 0, 99)));
@@ -607,6 +635,7 @@ export class Jet {
     // the back wall of each pipe: a dull red at cruise, white-hot in afterburner
     this.glow.color.setRGB(1.0 * (0.05 + 9 * b * b), 0.42 * (0.05 + 9 * b * b), 0.12 * (0.05 + 9 * b * b));
     this.burn.intensity = 7 * b * b * (0.92 + 0.08 * Math.sin(this.time * 61));
+    this.burn.position.copy(this.burnAt).applyQuaternion(flight.quat).add(flight.pos);
     this.lamps.material.uniforms.uTime.value = this.time;
     this.vapour.material.uniforms.uTime.value = this.time;
     // vapour: trails off the wingtips when the jet is pulled hard, mist over the wings when it is pulled harder
