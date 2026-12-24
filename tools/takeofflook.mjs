@@ -59,6 +59,19 @@ await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&tak
 await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 200000 });
 out.loadS = +((Date.now() - t0) / 1000).toFixed(1);
 out.row = await page.evaluate(() => { const r = document.getElementById('row-takeoff'); return { there: !!r, on: document.querySelector('[data-takeoff="1"]')?.getAttribute('aria-pressed'), webdriver: navigator.webdriver }; });
+// the Settings sheet from the title: the Take-off row is there, the sheet fits, the switch is kept
+const fit = () => page.evaluate(() => { const m = document.getElementById('menu'), s = m.querySelector('.sheet').getBoundingClientRect(), r = document.getElementById('row-takeoff'), seen = e => e.getClientRects().length > 0;
+  return { h: innerHeight, sheet: [Math.round(s.top), Math.round(s.bottom)], scrolls: m.scrollHeight > m.clientHeight + 1, row: seen(r), rows: [...m.querySelectorAll('.col')].map(c => [...c.querySelectorAll('.row')].filter(seen).length),
+    small: [...m.querySelectorAll('button')].filter(seen).filter(b => { const q = b.getBoundingClientRect(); return q.height < 43.5 || q.width < 43.5; }).length }; });
+await page.evaluate(() => document.getElementById('settings-open').click());
+await new Promise(r => setTimeout(r, 250));
+out.settings844 = await fit();
+await page.screenshot({ path: `shots/${name}-settings.jpg`, type: 'jpeg', quality: 85 });
+out.switch = await page.evaluate(() => { const off = document.querySelector('[data-takeoff="0"]'), on = document.querySelector('[data-takeoff="1"]'); off.click(); const a = [off.getAttribute('aria-pressed'), window.__game.store.get('takeoff', '?')]; on.click(); return { off: a, on: [on.getAttribute('aria-pressed'), window.__game.store.get('takeoff', '?')] }; });
+await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await new Promise(r => setTimeout(r, 500));
+out.settings390 = await fit();
+await page.setViewport({ width: W, height: H, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await new Promise(r => setTimeout(r, 500));
+await page.evaluate(() => document.getElementById('resume').click());
 for (const id of ids) {
   const o = out[id] = { stills: [] };
   o.begun = await page.evaluate(id => {
@@ -92,6 +105,21 @@ out.skip = await page.evaluate(() => {
   const was = G.takeoff.on; window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ' })); window.__step(2, 16.7, 0);
   const r = { was, on: G.takeoff.on, gear: G.flight.gear, y: Math.round(G.flight.pos.y), film: document.body.classList.contains('film') }; G.end(); return r;
 });
+// a real low pass: held down over open water for six seconds, then a picture from the chase view
+out.low = await page.evaluate(() => {
+  const G = window.__game, f = G.flight; G.begin({ mode: 'free' }); window.__step(2, 16.7, 0); window.__filmTo(3, 0);
+  window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ' })); window.__step(2, 16.7, 0);
+  G.combat.setEnabled?.(false);
+  const sea = G.scenery?.heightAt?.(f.pos.x, f.pos.z) ?? 0;
+  f.pos.y = 200; f.pitch = -0.2; f._sync();
+  const push = { x: 0, y: -0.45, yaw: 0, boost: 1, brake: 0, level: false, highG: false, gun: false, lookX: 0, lookY: 0, lookActive: false, lookDX: 0, lookDY: 0 };
+  let low = Infinity;
+  for (let i = 0; i < 480; i++) { f.update(1 / 60, push); G.jet.update(1 / 60, f); low = Math.min(low, f.pos.y); }
+  window.__step(40, 16.7, 8);
+  const r = { sea, low: +low.toFixed(2), y: +f.pos.y.toFixed(1), floor: +f.floor.toFixed(1), cam: +G.camera.position.y.toFixed(1), wet: +(G.jet.wet ?? -1).toFixed(2), v: Math.round(f.speed), view: G.rig.mode, pauseRow: (G.setPaused(true), document.getElementById('row-takeoff').getClientRects().length) };
+  G.setPaused(false); return r;
+});
+await page.screenshot({ path: `shots/${name}-low.jpg`, type: 'jpeg', quality: 88 });
 out.tookS = +((Date.now() - t0) / 1000).toFixed(1);
 console.log(JSON.stringify(out));
 console.log(`errors: ${errors}`);

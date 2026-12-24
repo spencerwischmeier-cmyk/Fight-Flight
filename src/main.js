@@ -370,6 +370,18 @@ function landMaps() {
   });
 }
 
+// "How to fly" names the wingman's two orders. Which buttons give them is the arsenal's to say (they moved in round
+// 7): game.arsenal.orderHelp may be { touch, pad, keys }, a sentence each, or game.arsenal.orderNames { attack: {
+// pad, keys }, cover: { pad, keys } }, the names of the controls. With neither, the page's own words stand, and
+// they name no button.
+function wingHelp() {
+  const A = game.arsenal, H = A?.orderHelp, N = A?.orderNames;
+  for (const dd of ui.help.querySelectorAll('[data-wing]')) {
+    const tab = dd.dataset.wing, a = N?.attack?.[tab], c = N?.cover?.[tab];
+    const words = typeof H?.[tab] === 'string' && H[tab] ? H[tab] : typeof a === 'string' && typeof c === 'string' && a && c ? `With a wingman: ${a} for Attack my target, ${c} for Cover me.` : null;
+    if (words && dd.textContent !== words) dd.textContent = words;
+  }
+}
 // ---- the take-off film (src/takeoff.js). On unless the Settings row says Off; never under ?still; and off when a
 // test drives the page (navigator.webdriver) unless the address says ?takeoff=1, so no browser check is slowed.
 // (a real low pass: near a ship the jet is kept as high as it always was; over open water it may go lower, src/flight.js)
@@ -726,6 +738,7 @@ async function boot() {
   const helpTab = tab => {
     for (const b of ui.help.querySelectorAll('[data-help]')) b.setAttribute('aria-pressed', String(b.dataset.help === tab));
     for (const l of ui.help.querySelectorAll('[data-help-list]')) l.hidden = l.dataset.helpList !== tab;
+    wingHelp();
   };
   const openHelp = from => {
     helpFrom = from;
