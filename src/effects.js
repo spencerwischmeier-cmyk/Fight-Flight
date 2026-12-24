@@ -199,7 +199,7 @@ export class Ribbons {
 export class Tracers {
   constructor(max = 48) {
     this.max = max;
-    this.items = Array.from({ length: max }, () => ({ alive: false, pos: new THREE.Vector3(), prev: new THREE.Vector3(), vel: new THREE.Vector3(), life: 0 }));
+    this.items = Array.from({ length: max }, () => ({ alive: false, pos: new THREE.Vector3(), prev: new THREE.Vector3(), vel: new THREE.Vector3(), life: 0, age: 0, foe: false, dmg: 0 }));
     this.arr = new Float32Array(max * 12);
     const uv = new Float32Array(max * 8), idx = [];
     for (let i = 0; i < max; i++) {
@@ -219,10 +219,13 @@ export class Tracers {
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 5;
     this._d = new THREE.Vector3(); this._s = new THREE.Vector3(); this._c = new THREE.Vector3();
   }
-  fire(pos, vel) {
+  // Returns the round, so whoever fired it can mark it (a ship's or a bomber's rounds are marked foe and given
+  // the damage they do); a round is the player's own unless marked.
+  fire(pos, vel, life = 1.5) {
     const t = this.items.find(i => !i.alive);
-    if (!t) return;
-    t.alive = true; t.pos.copy(pos); t.prev.copy(pos); t.vel.copy(vel); t.life = 1.5; t.age = 0;
+    if (!t) return null;
+    t.alive = true; t.pos.copy(pos); t.prev.copy(pos); t.vel.copy(vel); t.life = life; t.age = 0; t.foe = false; t.dmg = 0;
+    return t;
   }
   update(dt) {
     for (const t of this.items) {

@@ -57,6 +57,8 @@ export const KINDS = {
   ace: {
     id: 'ace', name: 'Ace', many: 'aces', tag: 'ACE', armour: 160, speed: 1.12, turn: 1.3, size: 1.05, tint: [0.92, 0.2, 0.2], gap: 1.3,
     brain: 'dogfight', fire: 0.6, hold: 0.6, fireRange: 4400, fireCone: 19 * DEG, evade: true, flareAt: 2000, flareEvery: 0.25, spoof: 0.45, score: 300,
+    jink: 1.35,              // it breaks across a lock that is building, turning this much harder while it does
+    placed: 0.6,             // it holds its fire while the player's nose is on it (within about 53 degrees): it shoots from the side or behind
   },
   // a bomber: big, slow and thickly armoured. It does not fight back, it just keeps coming.
   heavy: {
@@ -67,6 +69,7 @@ export const KINDS = {
   drone: {
     id: 'drone', name: 'Drone', many: 'drones', tag: 'DRONE', armour: 30, speed: 0.9, turn: 1.1, size: 0.55, tint: [1.2, 1.5, 2.2], gap: 0.5,
     brain: 'dogfight', fire: 1.8, hold: 1.4, fireRange: 2600, fireCone: 12 * DEG, evade: false, flareAt: 0, flareEvery: 0.35, spoof: 0, score: 40,
+    split: 1400,             // a swarm splits round the player: each drone swings this far (m) out to its own side
   },
 };
 
@@ -107,3 +110,60 @@ export function waveMix(wave) {
 // The same in words, for the notice when the wave arrives: "3 fighters, 1 ace".
 export function waveWords(wave) { return waveMix(wave).map(([kind, n]) => `${n} ${n === 1 ? KINDS[kind].name.toLowerCase() : KINDS[kind].many}`).join(', '); }
 export function waveSize(wave) { let n = 0; for (const g of waveMix(wave)) n += g[1]; return n; }
+
+// Ships: targets on the sea. They sit in the same list as the enemy jets (combat.enemies) with e.ship true, so they
+// are boxed, locked and shot at the same way; these are their numbers.
+//   armour, score        as for the jets (the standard missile takes 60 off, a full burst of rockets 270)
+//   speed, turn          metres a second through the water; how fast it can come round (it only turns to miss land)
+//   length, beam, deck   metres; deck is how far above the water missiles and the gun aim
+//   gunRange             its guns put up tracer inside this (0: unarmed); gunEvery: seconds between rounds;
+//                        gunHit: armour a round takes off the player; gunSpeed, gunSpread: how the rounds fly
+//   flakRange            flak bursts inside this; flakEvery: seconds between them; flakHit: armour a burst right
+//                        beside the jet takes off; flakNear: how close (m) a burst has to be to hurt at all
+//   mslMin, mslRange     it launches missiles when the player is between these; mslEvery: seconds between them
+export const SHIPS = {
+  // a warship: guns, flak and missiles. Come in low and fast, or from far out.
+  escort: {
+    id: 'escort', name: 'Escort', many: 'escorts', tag: 'ESCORT', ship: true, armour: 360, score: 600, speed: 14, turn: 3 * DEG, size: 1.5,
+    length: 132, beam: 15, deck: 9, gunRange: 2400, gunEvery: 0.11, gunHit: 3, gunSpeed: 880, gunSpread: 0.03,
+    flakRange: 3800, flakEvery: 1.1, flakHit: 8, flakNear: 55, mslMin: 2200, mslRange: 6500, mslEvery: 15, spoof: 0, flareAt: 0, evade: false,
+  },
+  // a freighter: slow, unarmed, and worth sinking
+  cargo: {
+    id: 'cargo', name: 'Cargo ship', many: 'cargo ships', tag: 'CARGO', ship: true, armour: 240, score: 300, speed: 8, turn: 2 * DEG, size: 1.5,
+    length: 170, beam: 22, deck: 8, gunRange: 0, gunEvery: 0, gunHit: 0, gunSpeed: 0, gunSpread: 0,
+    flakRange: 0, flakEvery: 0, flakHit: 0, flakNear: 0, mslMin: 0, mslRange: 0, mslEvery: 0, spoof: 0, flareAt: 0, evade: false,
+  },
+};
+export const SINK = 16;                // seconds a ship takes to go down
+
+// A heavy's tail gun: it fires at a jet close behind it. The numbers read like a ship's guns.
+export const TAIL = { gunRange: 950, gunEvery: 0.13, gunHit: 4, gunSpeed: 820, gunSpread: 0.028, behind: -0.25 };
+export const THROUGH = 450;            // a heavy sent to a goal is through when it is this close to it (m)
+
+// Meeting the land or the sea. `closing` is how fast the jet and the surface were coming together (m/s): below
+// skim nothing happens, at fatal or above the jet is lost, and in between it costs armour.
+export const CRASH = { skim: 30, fatal: 85, base: 10, cost: 0.9 };
+export function crashDamage(closing) {
+  if (!(closing >= CRASH.skim)) return 0;
+  if (closing >= CRASH.fatal) return 100;
+  return Math.round(CRASH.base + (closing - CRASH.skim) * CRASH.cost);
+}
+
+// Upgrades bought in the hangar: game.progress.upgrades = { engine, agility, armour, missiles, flares }, each a level
+// from 0 to 3. The fighting ones, and what a level of each does:
+//   armour     10% less damage from every hit (a crash that loses the jet still loses it)
+//   missiles   10 more standard missiles, one more press of each special weapon, and reloads 8 / 15 / 22% quicker
+//   flares     one more flare
+// (These are the numbers the hangar's upgrade screen tells the player: FIGHT in its upgrades.js. Keep the two in step.)
+export const UPGRADE_MAX = 3;
+const RELOAD = [1, 0.92, 0.85, 0.78];          // reload time at each level of the missiles upgrade
+export function upgradeEffects(u) {
+  const lv = k => Math.min(UPGRADE_MAX, Math.max(0, Math.round(+(u?.[k]) || 0)));
+  const a = lv('armour'), m = lv('missiles'), f = lv('flares');
+  return { armour: a, missiles: m, flares: f, hit: 1 - 0.1 * a, ammo: 60 + 10 * m, extra: m, reload: RELOAD[m], flareCount: 3 + f };
+}
+
+// A convoy for free flight: what it is made of, in the order they sail (the escort leads).
+export const CONVOY = ['escort', 'cargo', 'cargo'];
+export const CONVOY_EVERY = 3;         // waves between convoys (the first comes with wave 2)
