@@ -9,7 +9,20 @@ const patch = `(() => { if (window.__patched) return; window.__patched = true;
   const F = window.__flight, c = F.combat, f = F.flight, orig = c.setEnabled.bind(c);
   c.setEnabled = v => { orig(v);
     const S = window.__st || {};
-    c.farAt = S.farAt == null ? 380 : S.farAt;
+    c.farAt = S.farAt == null ? 900 : S.farAt;
+    // jets of any kind, each [kind, right, up, ahead, heading, { hp: share of armour, burn, bank, pull, fall, spin, launch }]
+    (S.jets || []).forEach(j => {
+      const [e] = c.spawn(1, { kind: j[0], hold: 999 }), o = j[5] || {}, T = window.THREE_UP || (window.THREE_UP = f.up.clone().set(0, 1, 0));
+      e.pos.copy(f.pos).addScaledVector(f.right, j[1]).addScaledVector(f.up, j[2]).addScaledVector(f.forward, j[3]);
+      e.fwd.copy(f.forward).applyAxisAngle(T, (j[4] || 0) * Math.PI / 180); e.vel.copy(e.fwd).multiplyScalar(e.speed); e.cx = e.fwd.x; e.cz = e.fwd.z;
+      if (o.hp != null) e.hp = e.maxHp * o.hp;
+      if (o.fall) { c._kill(e); e.fall = o.fall; if (o.spin != null) e.spin = o.spin; }
+      if (o.launch) c._offRail(c._launch(e.pos.clone().addScaledVector(T, -0.9), e.fwd, e.speed + 40, null, false), o.launch);
+      e.stage = o;
+    });
+    if (S.jets && !c.__staged) { c.__staged = true; const enemy = c._enemy.bind(c);
+      // (a staged jet is flown by the fight as usual, then held to what the picture asks for: its bank, burner and pull)
+      c._enemy = (e, dt) => { enemy(e, dt); const o = e.stage; if (!o || !e.alive) return; if (o.burn != null) e.burn = o.burn; if (o.pull != null) e.pull = o.pull; }; }
     const at = (r, a) => ({ x: f.pos.x + f.right.x * r + f.forward.x * a, z: f.pos.z + f.right.z * r + f.forward.z * a });
     const hd = Math.atan2(-f.forward.x, -f.forward.z) * 180 / Math.PI;
     const ships = c.spawnShips((S.ships || []).map(s => ({ kind: s[0], ...at(s[1], s[2]), heading: hd + (s[3] || 0) })));
@@ -46,4 +59,22 @@ const shots = [
   { ...base, out: 'shots/r2-k-fire-night.png', pos: [25600, 260, 38400], advance: true, skip: 60, eval: sky('night') + st(fire) },
   { ...base, out: 'shots/r2-l-sitefight-night.png', pos: from(1500, 230), hdg, pitch: -5, advance: true, skip: 120, eval: st({ sites: 2 }) },
 ];
-console.log(JSON.stringify(shots));
+// Round 4: the enemy aircraft in their own shapes: each kind close, far off, beside the player's jet, burner lit,
+// hit and smoking, shot down and falling, breaking up, and a missile dropping from its rail.
+//   node tools/arsenalshots.mjs foes
+const J = (kind, r, u, a, h, o) => [kind, r, u, a, h ?? 0, o ?? {}];
+const sky0 = [25600, 2600, 38400], shot = (out, o) => ({ ...base, out: 'shots/' + out, pos: sky0, advance: true, skip: 2, ...o });
+const foes = [
+  shot('r4-a-fighter-close.png', { eval: patch + sky('noon') + st({ jets: [J('fighter', 9, 1, 34, 25), J('ace', -14, 3, 44, -20)] }) }),
+  shot('r4-b-heavy-drone.png', { eval: st({ jets: [J('heavy', 26, 6, 95, 20), J('drone', -9, 0, 30, -25), J('drone', -15, 3, 38, -25)] }) }),
+  shot('r4-c-beside.png', { dist: 34, eval: st({ jets: [J('fighter', 17, 0, 0), J('ace', -18, 0, 0), J('drone', 9, 5, 12), J('heavy', -52, 10, 40)] }) }),
+  shot('r4-d-far.png', { eval: st({ jets: [J('fighter', 60, 10, 950, 30), J('ace', -80, 30, 1100, -30), J('heavy', 200, 80, 2100, 40), J('drone', -30, -20, 560, 20), J('fighter', 0, 0, 3200), J('fighter', 150, 60, 5200)] }) }),
+  shot('r4-e-burner-dusk.png', { skip: 30, eval: sky('dusk') + st({ jets: [J('fighter', 7, 1, 40, 6, { burn: 1 }), J('ace', -11, 2, 55, -5, { burn: 1 }), J('fighter', 30, 8, 90, 0, { burn: 0 })] }) }),
+  shot('r4-f-hit.png', { skip: 70, eval: sky('noon') + st({ jets: [J('fighter', 10, 0, 60, 8, { hp: 0.6 }), J('fighter', -16, 4, 75, -6, { hp: 0.3 }), J('heavy', 50, 12, 150, 10, { hp: 0.3 })] }) }),
+  shot('r4-g-falling.png', { skip: 50, eval: st({ jets: [J('fighter', 12, 6, 80, 12, { fall: 3, spin: 2.5 }), J('ace', -24, 10, 110, -8, { fall: 3, spin: -2 }), J('heavy', 70, 20, 220, 10, { fall: 4, spin: 0.8 })] }) }),
+  shot('r4-h-breakup.png', { skip: 44, eval: st({ jets: [J('fighter', 8, 2, 70, 10, { fall: 0.5 }), J('heavy', 60, 16, 190, 10, { fall: 0.45 })] }) }),
+  shot('r4-i-missile.png', { skip: 9, fire: true, fireAt: 0, dist: 16, enemies: [[0, 0, 1500, 0]], lock: 1, eval: st({}) }),
+  shot('r4-j-smoke.png', { skip: 150, fire: true, fireAt: 0, enemies: [[60, 20, 2600, 0]], lock: 1, eval: st({ jets: [J('fighter', 30, 5, 60, 0, { launch: 0.2 })] }) }),
+  shot('r4-k-turn-night.png', { skip: 40, eval: sky('night') + st({ jets: [J('fighter', 9, 1, 45, 60, { burn: 1, pull: 0.45 }), J('ace', -15, 3, 60, -70, { burn: 1, pull: 0.45 })] }) }),
+];
+console.log(JSON.stringify(process.argv[2] === 'foes' ? foes : shots));

@@ -464,7 +464,7 @@ export class Combat {
           && (!k.placed || toP.dot(P.fwd) > -k.placed * dist)
           && !P.dead && P.invuln <= 0 && this.inbound < L.inbound && !this.hidden(e.pos, P.pos)) {
         e.cooldown = (7 + Math.random() * 7) * k.fire * L.fire;
-        this._launch(_c.copy(e.pos).addScaledVector(UP, -0.9), e.fwd, e.speed + 40, PLAYER_TARGET, false, DROP * 0.7);
+        this._offRail(this._launch(_c.copy(e.pos).addScaledVector(UP, -0.9), e.fwd, e.speed + 40, PLAYER_TARGET, false), DROP * 0.7);
       }
     }
     // do not wander off, stay inside the sky, and stay clear of the land (looked for a few seconds ahead)
@@ -688,7 +688,7 @@ export class Combat {
     const rail = P.rails[0] <= this.now ? 0 : P.rails[1] <= this.now ? 1 : -1;
     if (rail < 0) return false;
     P.rails[rail] = this.now + MSL.reload * this.up.reload; P.ammo--;
-    this._launch(this._rail(rail ? -3.4 : 3.4, -0.75, 0.6), P.fwd, P.speed + 60, this.locked ? this.target : null, true, DROP);
+    this._offRail(this._launch(this._rail(rail ? -3.4 : 3.4, -0.75, 0.6), P.fwd, P.speed + 60, this.locked ? this.target : null, true));
     return true;
   }
   // Where the next round leaves the player's aircraft: the next of its own rails in turn, when its model gives
@@ -751,7 +751,7 @@ export class Combat {
       this.rounds[W.id]--;
       if (W.lock === 'none') { this._rocket(W, i, side); continue; }
       const t = S.salvo[i] ?? null;
-      const m = this._launch(this._rail(side * (3.4 - (i >> 1) * 1.3), -0.75, 0.6), P.fwd, P.speed + 60, t && t.alive ? t : null, true, DROP);
+      const m = this._offRail(this._launch(this._rail(side * (3.4 - (i >> 1) * 1.3), -0.75, 0.6), P.fwd, P.speed + 60, t && t.alive ? t : null, true));
       if (m) { m.max = W.speed; m.turn = W.turn; m.seek = Math.cos(W.seek); m.life = W.life; m.fuse = W.fuse; m.dmg = W.damage; m.shape = W.shape ?? 'short'; }
     }
     if (S.burst <= 0) {
@@ -850,16 +850,23 @@ export class Combat {
     }
   }
 
-  // drop: seconds the missile falls clear of its rail before its motor lights (0 for one fired off a launcher on
-  // a ship or the ground: that one is burning as it leaves).
-  _launch(pos, dir, speed, target, mine, drop = 0) {
+  _launch(pos, dir, speed, target, mine) {
     const m = this.missiles.find(x => !x.alive);
     if (!m) return null;
     const k = mine ? MSL : EMSL;
-    Object.assign(m, { alive: true, speed, target, mine, max: k.speed, turn: k.turn * (mine ? 1 : this.level.missile), seek: Math.cos(k.seek), life: k.life, fuse: k.fuse, age: 0, prev: 1e9, spoof: false, dmg: mine ? MSL.damage : 0, prox: 0, shape: 'short', drop, sink: 5, lit: drop <= 0, ribbon: -1 });
+    Object.assign(m, { alive: true, speed, target, mine, max: k.speed, turn: k.turn * (mine ? 1 : this.level.missile), seek: Math.cos(k.seek), life: k.life, fuse: k.fuse, age: 0, prev: 1e9, spoof: false, dmg: mine ? MSL.damage : 0, prox: 0, shape: 'short', drop: 0, sink: 0, lit: true });
     m.pos.copy(pos); m.dir.copy(dir).normalize();
-    if (drop > 0) m.speed = Math.max(60, speed - KICK); else m.ribbon = this.ribbons.open(5, 0.35, mine ? 2.6 : 3.4, 0.6);
+    m.ribbon = this.ribbons.open(5, 0.35, mine ? 2.6 : 3.4, 0.6);
     this.emit('launch', m);
+    return m;
+  }
+  // A missile let go from an aircraft's rail does not light at once: it falls clear first, still at the aircraft's
+  // own speed, with no flame and no smoke (see _missile). One fired off a launcher on a ship or the ground burns
+  // as it leaves, and never comes through here.
+  _offRail(m, secs = DROP) {
+    if (!m) return m;
+    this.ribbons.close(m.ribbon); m.ribbon = -1;
+    m.lit = false; m.drop = secs; m.sink = 5; m.speed = Math.max(60, m.speed - KICK);
     return m;
   }
   // The motor lights: a flash at the tail, the push of it, and the smoke begins.
