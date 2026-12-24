@@ -1,0 +1,188 @@
+// Every flyable aircraft as one built model, in one format, whoever made its shape.
+//
+// This is the join between the bots that build aircraft and the code that draws them (docs/AIRCRAFT.md is the
+// contract; this file is the lead's):
+//   - a shape module (src/aircraft/<id>.js) exports build(), which returns pieces made with the kit
+//     (src/airframe-kit.js): named geometries, `hinges`, `drives`, `anchors`, `paint`;
+//   - buildAircraft(id) hands back the same thing tidied into fixed `parts`, a list of `movers`, `anchors` and
+//     `paint`, for ANY aircraft in the table: one with a module of its own, the first jet (built in detail by
+//     jet-detail.js), or one that still comes from measurements (airframe-shape.js) or from a stand-in;
+//   - poseOf(model, input) says how far each mover is turned for what the pilot is doing;
+//   - assembleAircraft(id, opts) puts it all together as a THREE.Group, for the model viewer and for tests.
+// jet.js should need nothing else to draw an aircraft, and should never need to know an aircraft by name.
+import * as THREE from 'three';
+import { airframeById, FIRST_JET } from '../airframes.js';
+import { buildAirframeGeometry, airframeShape } from '../airframe-shape.js';
+import * as J from '../jet-shape.js';
+import { buildJetDetail } from '../jet-detail.js';
+import { build as vg31 } from './vg31.js';
+import { build as fs17 } from './fs17.js';
+import { build as bw52 } from './bw52.js';
+import { build as aj8 } from './aj8.js';
+import { build as cj3 } from './cj3.js';
+import { build as tb12 } from './tb12.js';
+
+const DEG = Math.PI / 180;
+// the aircraft with a shape module of their own (null in a module means: not built yet, show the stand-in)
+const OWN = { vg31, fs17, bw52, aj8, cj3, tb12 };
+
+// The pieces that do not move, by the name jet.js picks a material from. A model may leave any of them out, and may
+// add others (they are drawn like `skin` unless `materials` in the module says otherwise).
+export const PART_NAMES = ['skin', 'dark', 'canopy', 'frame', 'pilot', 'seat', 'nozzles', 'bores', 'lights'];
+// What can turn a mover. pitch, roll, yaw run from -1 to 1 (stick back, stick right, nose right are +1);
+// sweep, brake, flap and thrust run from 0 to 1.
+export const DRIVE_INPUTS = ['pitch', 'roll', 'yaw', 'sweep', 'brake', 'flap', 'thrust'];
+
+const v3 = p => (p?.isVector3 ? p.clone() : Array.isArray(p) ? new THREE.Vector3(p[0], p[1], p[2]) : null);
+
+// ---- the shapes that are not modules yet, put into the module format
+// the first jet's outlines for the painter (the same numbers as P0 in jet.js)
+const firstPaint = () => ({
+  fus: J.fus, NOSE_Z: J.NOSE_Z, TAIL_Z: J.TAIL_Z, WING: J.WING, wingFull: [[1.4, -2.4], ...J.WING, [1.4, 6.2]],
+  STAB: J.STAB, stabHinge: [[1.95, 8.55], [4.6, 9.75]],
+  TAIL: J.TAIL, tailFull: [[3.2, -0.4], J.TAIL[0], J.TAIL[1], J.TAIL[2], J.TAIL[3], [8.2, -0.4]],
+  soot: [[J.ENGINE_X, 8.5], [-J.ENGINE_X, 8.5]], mark: { x: 4.55, z: 3.35, tx: 4.5, tz: 3.45 },
+  finMark: { x: 6.35, y: 1.42, sx: 6.2, sy: 0.74, rx: 7.05, ry: 2.25 },
+});
+// how the tailplanes of those shapes answer the stick, as jet.js has always turned them: 13 degrees for full
+// pitch, 8 for full roll, about an axis along +X, trailing edge up to pitch up (side: +1 right, -1 left)
+const stabDrive = (pitch, roll, side) => ({ pitch: -13 * DEG * pitch, roll: -8 * DEG * roll * side, max: 24 * DEG });
+const stabHinges = pivot => ({
+  stabR: { origin: new THREE.Vector3(pivot.x, pivot.y, pivot.z), axis: new THREE.Vector3(1, 0, 0) },
+  stabL: { origin: new THREE.Vector3(-pivot.x, pivot.y, pivot.z), axis: new THREE.Vector3(1, 0, 0) },
+});
+
+// a shape that comes from measurements (airframe-shape.js), or the first jet as jet-shape.js builds it
+function fromMeasurements(id) {
+  const S = airframeShape(id);                                  // null for the first jet
+  const geo = S ? buildAirframeGeometry(id) : J.buildJetGeometry();
+  const pivot = S ? S.pivot : J.STAB_PIVOT, tip = S ? S.wingtip : J.WINGTIP;
+  return {
+    skin: geo.skin, dark: geo.dark, canopy: geo.canopy, nozzles: geo.nozzles, bores: geo.bores, discs: geo.discs,
+    stabR: geo.stabR, stabL: geo.stabL,
+    hinges: stabHinges(pivot),
+    drives: { stabR: stabDrive(S ? S.stabPitch : 1, S ? S.stabRoll : 1, 1), stabL: stabDrive(S ? S.stabPitch : 1, S ? S.stabRoll : 1, -1) },
+    anchors: {
+      eye: J.EYE, wingtipR: tip, flameWide: S ? S.flameWide : 1,
+      flames: S ? S.flames : [[J.ENGINE_X, 0.02, 9.6], [-J.ENGINE_X, 0.02, 9.6]],
+    },
+    paint: S ? S.paint : firstPaint(),
+  };
+}
+// the first jet in detail (jet-detail.js, built from the kit): flaperons and rudders move as well as the tailplanes
+function firstJet(opts) {
+  const d = buildJetDetail(opts), A = d.anchors;
+  const drives = { stabR: stabDrive(1, 1, 1), stabL: stabDrive(1, 1, -1) };
+  if (d.flaperonR) {
+    // (positive is trailing edge down on both flaperons, and trailing edge to the right on both rudders)
+    drives.flaperonR = { roll: -17 * DEG, pitch: 4 * DEG, flap: 20 * DEG, max: 30 * DEG };
+    drives.flaperonL = { roll: 17 * DEG, pitch: 4 * DEG, flap: 20 * DEG, max: 30 * DEG };
+    drives.rudderR = { yaw: 20 * DEG, max: 25 * DEG };
+    drives.rudderL = { yaw: 20 * DEG, max: 25 * DEG };
+  }
+  return {
+    ...d, drives,
+    anchors: {
+      eye: A.eye, head: A.head, wingtipR: A.wingtipR, wingtipL: A.wingtipL, flameWide: 1,
+      flames: [[A.nozzleR.x, A.nozzleR.y, A.nozzleR.z - 0.12], [A.nozzleL.x, A.nozzleL.y, A.nozzleL.z - 0.12]],
+      lights: { right: [6.6, -0.1, 3.4], left: [-6.6, -0.1, 3.4], tail: [0, 0.2, 9.9], beacon: [0, 1.0, 1.2] },
+      gun: [0.95, 0.1, -3.4],
+      rails: [[6.6, -0.12, 2.3], [-6.6, -0.12, 2.3], [4.6, -0.34, 2.2], [-4.6, -0.34, 2.2]],
+    },
+    paint: firstPaint(),
+  };
+}
+
+// ---- one format for all of them
+const triangles = g => (g.index ? g.index.count : g.attributes.position.count) / 3;
+function tidy(id, raw, entry, source) {
+  const hinges = raw.hinges ?? {}, drives = raw.drives ?? {}, materials = raw.materials ?? {};
+  const parts = {}, movers = [], box = new THREE.Box3(), b = new THREE.Box3();
+  let count = 0;
+  for (const [name, g] of Object.entries(raw)) {
+    if (!g?.isBufferGeometry) continue;
+    count += triangles(g);
+    g.computeBoundingBox(); b.copy(g.boundingBox);
+    const h = hinges[name];
+    if (h) {
+      const d = drives[name] ?? {}, by = {};
+      for (const k of DRIVE_INPUTS) if (typeof d[k] === 'number' && d[k] !== 0) by[k] = d[k];
+      const origin = v3(h.origin), axis = v3(h.axis).normalize();
+      movers.push({ name, geo: g, material: d.material ?? materials[name] ?? 'skin', origin, axis, by, max: d.max ?? 0.6 });
+      b.translate(origin);
+    } else parts[name] = g;
+    box.union(b);
+  }
+  const discs = (raw.discs ?? []).filter(g => g?.isBufferGeometry);
+  for (const g of discs) count += triangles(g);
+  const A = raw.anchors ?? {};
+  const tipR = v3(A.wingtipR) ?? new THREE.Vector3(box.max.x, 0, (box.min.z + box.max.z) / 2);
+  const tipL = v3(A.wingtipL) ?? new THREE.Vector3(-tipR.x, tipR.y, tipR.z);
+  const L = A.lights ?? {};
+  const anchors = {
+    eye: v3(A.eye) ?? J.EYE.clone(),                                    // the pilot's eye (the cockpit view sits here)
+    head: v3(A.head),                                                    // the middle of the pilot's helmet, or null
+    flames: (A.flames ?? [A.nozzleR, A.nozzleL].filter(Boolean)).map(v3),   // where each afterburner flame starts
+    flameWide: A.flameWide ?? 1,                                         // against the first jet's pipes (0.66 m across)
+    wingtips: [tipR, tipL],                                              // right, left: the vapour trails start here
+    lights: { right: v3(L.right) ?? tipR.clone(), left: v3(L.left) ?? tipL.clone(), tail: v3(L.tail), beacon: v3(L.beacon) },
+    gun: v3(A.gun),                                                      // the gun's muzzle, or null
+    rails: (A.rails ?? []).map(v3),                                      // where missiles leave from, or []
+  };
+  const size = box.getSize(new THREE.Vector3());
+  return {
+    id, name: entry.name, source, parts, discs, movers, anchors, materials,
+    paint: { ...(raw.paint ?? firstPaint()), serial: entry.serial ?? '' },
+    size: { span: size.x, height: size.y, length: size.z, box },
+    triangles: count,
+  };
+}
+
+const built = new Map();
+// The model of an aircraft in the table (anything unknown gives the first jet). Built once and kept.
+//   opts.far   a cheap version for a long way off, where the module offers one
+//   opts.old   the shape from before round 4 (the first jet from jet-shape.js; a stand-in for a module's aircraft)
+export function buildAircraft(id, opts = {}) {
+  const entry = airframeById(id) ?? airframeById(FIRST_JET);
+  id = entry.id;
+  const far = !!opts.far, old = !!opts.old, key = `${id}${far ? ':far' : ''}${old ? ':old' : ''}`;
+  if (built.has(key)) return built.get(key);
+  const own = OWN[id];
+  let raw, source;
+  if (typeof own === 'function' && !old) { raw = own({ far }); source = 'module'; }
+  else if (id === FIRST_JET && !old) { raw = firstJet({ far }); source = 'detail'; }
+  else { raw = fromMeasurements(id); source = id in OWN ? 'stand-in' : 'measurements'; }
+  const model = tidy(id, raw, entry, source);
+  built.set(key, model);
+  return model;
+}
+// true once an aircraft has a shape of its own (not a stand-in)
+export const hasOwnShape = id => typeof OWN[id] === 'function' || !(id in OWN);
+
+// How far each mover is turned, in radians, for what the pilot is doing: { name: angle }. `input` holds any of
+// DRIVE_INPUTS; what is missing counts as 0. Pass `out` to reuse an object every frame.
+export function poseOf(model, input = {}, out = {}) {
+  for (const m of model.movers) {
+    let a = 0;
+    for (const k in m.by) a += m.by[k] * (input[k] ?? 0);
+    out[m.name] = Math.min(m.max, Math.max(-m.max, a));
+  }
+  return out;
+}
+
+// The whole aircraft as a THREE.Group with every mover on its hinge, turned for `opts.input` (see poseOf).
+// For the model viewer and for tests: jet.js mounts the pieces itself, with its own materials.
+//   node /home/claude/run/tools/modelshot.mjs <worktree> src/aircraft/index.js:assembleAircraft shots/x.png '{"args":["vg31",{"input":{"pitch":1}}]}'
+export function assembleAircraft(id, opts = {}) {
+  const model = buildAircraft(id, opts), group = new THREE.Group(), pose = poseOf(model, opts.input ?? {});
+  const put = (name, geo) => { const m = new THREE.Mesh(geo); m.name = name; group.add(m); return m; };
+  for (const [name, geo] of Object.entries(model.parts)) put(name, geo);
+  model.discs.forEach((d, i) => put('disc' + i, d));
+  for (const m of model.movers) {
+    const mesh = put(m.name, m.geo);
+    mesh.position.copy(m.origin);
+    mesh.quaternion.setFromAxisAngle(m.axis, pose[m.name]);
+  }
+  group.userData = { model };
+  return group;
+}

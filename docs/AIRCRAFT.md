@@ -1,0 +1,124 @@
+# Flyable aircraft: the contract (the lead's file)
+
+The owner asked for nine aircraft to fly and for them to be "hyper realistic in look and feel". Four bots work on
+them at once, so this page says exactly where one bot's work ends and the next begins. `tools/aircrafttest.node.mjs`
+checks every aircraft against it in plain Node: `node tools/aircrafttest.node.mjs <id>`.
+
+## One aircraft is two small files, already listed where they need to be
+
+| File | Holds | Owner |
+| --- | --- | --- |
+| `src/airframe-<id>.js` | plain data: name, price, flying numbers, armour, weapons (no 3D library: tests read it in Node) | HANGAR |
+| `src/aircraft/<id>.js` | `export function build({ far })`: the shape, made with the kit `src/airframe-kit.js` | JETS or FOES |
+| `src/airframes.js` | the table `AIRFRAMES` (all nine are in it) | HANGAR |
+| `src/aircraft/index.js` | `buildAircraft(id)`, `poseOf(model, input)`, `assembleAircraft(id, opts)`: every aircraft in one format | lead |
+| `src/jet.js`, `src/paint.js`, `src/textures.js` | mounting, materials, the painter, lights, flames, vapour | LOOK |
+| `src/flight.js`, `src/cockpit.js`, `src/audio.js`, `src/hud.js` | how it flies, sounds and reads | FEEL |
+
+The nine: `sf26` SF-26 Ashwing (the first jet; built in detail by `src/jet-detail.js`), `dl9` DL-9 Quickthorn and
+`st44` ST-44 Bulwark (still built from measurements by `src/airframe-shape.js`), and six new ones whose shape
+modules start as `export const build = null` (the game shows a stand-in until `build` is a function):
+`vg31` VG-31 Longreach (swing-wing interceptor), `bw52` BW-52 Broadleaf (flying-wing striker), `tb12` TB-12 Wishbone
+(twin-boom light fighter): JETS. `fs17` FS-17 Switchback (forward-swept fighter), `aj8` AJ-8 Ironbark (straight-wing
+attack jet), `cj3` CJ-3 Pennant (early swept-wing jet, intake in the nose): FOES.
+Every one is an invented design with an invented name: realistic, never a copy of a real aircraft, no real names,
+makers, air forces or insignia.
+
+## Axes and sizes
+
+Nose along -Z, right wing along +X, up +Y, metres, the aircraft's middle near the origin. Everything painted from
+the paint sheet must lie inside x -7.2 to 7.2 and z -10.5 to 10.5 (so: span at most 14.4 m, length at most 21 m),
+and a fin inside z 3.4 to 9.2 and at most 3.1 m tall (`uvTop`, `uvBottom`, `uvTail` in `src/jet-detail.js` are the
+sheet's layout: copy them). A pitot or aerial drawn dark may poke out. At most 16,000 triangles an aircraft (the
+first jet in detail is 15,220); `build({ far: true })` may give a cheap one of about 600 with the same names.
+
+## What `build()` returns
+
+The kit's own format (see "Building a new aircraft with the kit" in `docs/MODELS-PLAYER.md`), plus `drives`, the
+full `anchors` and `paint`:
+
+```js
+export function build({ far = false } = {}) {
+  return {
+    skin, dark, canopy, nozzles, bores,        // BufferGeometry each: painted skin; unlit dark bits; the glass;
+                                               // the jet pipes' outsides; their insides
+    discs: [geo, ...],                         // the glowing back wall of each pipe, one an engine
+    frame, pilot, seat, lights,                // canopy frame, the pilot (helmet and shoulders), seat, light strips
+    aileronR, aileronL, ...,                   // every moving piece: a geometry built round its own hinge
+    hinges: { aileronR: { origin: Vector3, axis: Vector3 }, ... },     // where each moving piece sits and turns
+    drives: { aileronR: { roll: -0.3, max: 0.45 }, ... },              // what turns it, and how far (radians)
+    anchors: { eye, head, flames, flameWide, wingtipR, wingtipL, lights, gun, rails },
+    paint: { fus, NOSE_Z, TAIL_Z, WING, wingFull, STAB, stabHinge, TAIL, tailFull, soot, mark, finMark, well, more },
+  };
+}
+```
+
+Any other named geometry is drawn like `skin` (or as `materials: { name: 'dark' }` says). Every geometry needs
+positions, normals and `uv`; surfaces closed and facing outward (the kit checks as it builds).
+
+### Moving parts
+
+A piece listed in `hinges` is a mover: it is mounted at `origin` and turned about `axis` (right-hand rule) by
+`angle = clamp(sum of drives[name][input] x input, -max, max)`. The inputs:
+
+| input | range | means |
+| --- | --- | --- |
+| `pitch` | -1 to 1 | stick pulled back is +1 (nose up) |
+| `roll` | -1 to 1 | stick to the right is +1 |
+| `yaw` | -1 to 1 | nose to the right is +1 |
+| `sweep` | 0 to 1 | 0 slow (wings spread), 1 fast (wings swept back) |
+| `brake` | 0 to 1 | air brake out |
+| `flap` | 0 to 1 | slow flight: flaps and slats out |
+| `thrust` | 0 to 1 | afterburner (nozzle petals, if they are movers) |
+
+You choose each drive's sign so the surface goes the right way, and you prove it by eye (below). To pitch up a
+tailplane's trailing edge goes UP, a foreplane's leading edge goes UP; to roll right the right aileron's trailing
+edge goes UP and the left one's DOWN; to yaw right a rudder's trailing edge goes to the RIGHT. Real surfaces move
+15 to 30 degrees, a swing wing 40 or more. Name the two sides `...R` and `...L`. Expected on every aircraft:
+something for pitch, something for roll, a rudder (or split tips on a flying wing) for yaw, an air brake; on the
+swing-wing its two wings on `sweep`. As it stands: the first jet has `stabR/L`, `flaperonR/L`, `rudderR/L`.
+
+### Anchors (all in the aircraft's own coordinates; `[x, y, z]` or `Vector3`)
+
+`eye` the pilot's eye (the cockpit view sits here: on the middle line, under the glass); `head` the middle of the
+helmet; `flames` where each afterburner flame starts, one an engine (at the nozzle's exit); `flameWide` the
+nozzle's width against the first jet's 0.66 m; `wingtipR`, `wingtipL` where vapour trails start; `lights: { right,
+left, tail, beacon }` navigation lights; `gun` the muzzle; `rails` where missiles leave from, in pairs.
+
+### What the painter needs (`paint`)
+
+The painter (`paintJet` in `src/jet.js`) draws panel lines, hinge lines, wear and markings on a 2048 sheet from
+outlines seen from above, in metres: `fus` (a function: `fus(z).w` is the body's half-width at z; the kit's
+`makeBody(...).fus`), `NOSE_Z`, `TAIL_Z`; `WING` (the right wing outside the body, five points `[x, z]`: root
+leading edge, tip leading edge, tip trailing edge, a kink, root trailing edge) and `wingFull` (the same carried into
+the body at both ends); `STAB` (the right tailplane or foreplane, four points) and `stabHinge` (two points), or
+`STAB: null` when there is none; `TAIL` (one fin as `[z, distance up]`, four points) with `tailFull` and `finMark`
+(`{ x, y, sx, sy, rx, ry }`: where the roundel, the serial and the number go on the fin), or `TAIL: null`; `soot`
+(`[x, z]` behind each pipe); `mark` (`{ x, z, tx, tz }`: roundel and "07" on the wing); `well` (the outline of the
+cockpit opening the painter cuts out of the skin under the glass, `[x, z]` points, or `null` for none; left out, it
+is the first jet's); `more` (optional extra lines: `[{ pts: [[x, z], ...], closed: true, mirror: true }]`, for
+booms, a second tail, gloves, hinge lines of your movers). `src/airframe-dl9.js` shows a full `paint` block.
+
+## What `buildAircraft(id)` gives the drawing code
+
+`{ id, name, source, parts: { skin, dark, canopy, ... }, discs: [...], movers: [{ name, geo, material, origin,
+axis, by: { roll: -0.3 }, max }], anchors: { eye, head, flames: [Vector3], flameWide, wingtips: [right, left],
+lights: { right, left, tail, beacon }, gun, rails: [Vector3] }, paint: { ..., serial }, size: { span, height,
+length, box }, triangles }`. `source` is `'module'`, `'detail'` (the first jet), `'measurements'` or `'stand-in'`.
+`buildAircraft(id, { old: true })` gives the shape from before round 4. `poseOf(model, input, out)` gives `{ name:
+angle }`. The drawing code publishes `game.jet.airframe` (the id), `game.jet.eye` (a `Vector3`: `anchors.eye`),
+`game.jet.model`, and sends the news `'airframe'` (id) when the aircraft changes. It must never need to know an
+aircraft by name.
+
+## Looking at an aircraft without the game
+
+```
+W=/home/claude/wt/<you>; V=/home/claude/run/tools/modelshot.mjs
+flock -w 300 /tmp/chrome.lock node $V $W src/aircraft/index.js:assembleAircraft shots/vg31.png '{"args":["vg31"]}'
+flock -w 300 /tmp/chrome.lock node $V $W src/aircraft/index.js:assembleAircraft shots/vg31-pull.png '{"args":["vg31",{"input":{"pitch":1,"roll":1,"yaw":1,"brake":1,"sweep":1}}]}'
+flock -w 300 /tmp/chrome.lock node $V $W src/aircraft/index.js:assembleAircraft shots/vg31-n.png '{"args":["vg31"],"look":"normals"}'
+```
+
+Eight views on one sheet in about five seconds; `"compare":"src/aircraft/index.js:assembleAircraft"` does not take
+arguments, so to see two aircraft side by side make two sheets. In the game: `__game.jet.setAirframe('<id>')` in
+the page's console, or choose it in the hangar's Jets tab.

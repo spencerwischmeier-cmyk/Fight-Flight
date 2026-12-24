@@ -77,6 +77,8 @@ const sortie = () => { game.begin({ mode: 'free' }); const r = { hit: combat.up.
   const s = sortie();
   check('the striker carries 84 missiles (104 with the upgrade at level 2) and shrugs off more', s.ammo === 104 && s.loaded === 104 && Math.abs(s.hit - 0.9 / 1.3) < 1e-12 && s.by === 'st44', JSON.stringify(s));
   check('...and is fastest, with the wide turn', flight.tune.top === k.fly.top && Math.abs(flight.tune.turn - 1.05 * k.fly.turn) < 1e-12);
+  p.earn(400000, 'test'); for (const j of AIRFRAMES) if (!p.owns('jet', j.id)) p.buy('jet', j.id);      // (however many jets the table holds)
+  p.select('jet', 'st44');
   check('a record with every jet has the medal for it', !!p.medals['all-jets'] && !!p.medals['first-upgrade']);
 }
 // ---- back to the first jet, and a fight that fits the airframe itself
@@ -92,7 +94,7 @@ const sortie = () => { game.begin({ mode: 'free' }); const r = { hit: combat.up.
   check('when the fight marks that it has fitted the airframe, the hangar stands aside', s.ammo === 50 && Math.abs(s.hit - 0.9) < 1e-12, JSON.stringify(s));
   combat.setUpgrades = setUp; stop();
   const again = JSON.parse(kept.get('pilot'));
-  check('the jets and the one flown are in the save', again.v === 3 && again.owned.jets.join() === 'sf26,dl9,st44' && again.selected.jet === 'dl9');
+  check('the jets and the one flown are in the save', again.v === 3 && again.owned.jets.slice(0, 3).join() === 'sf26,dl9,st44' && again.owned.jets.length === AIRFRAMES.length && again.selected.jet === 'dl9');
   check('every jet in the table can be flown', AIRFRAMES.every(a => p.select('jet', a.id) && flight.tune.top === a.fly.top * 1 && p.airframe.missiles === a.missiles));
 }
 console.log(fails ? `${fails} checks FAILED` : 'all passed');

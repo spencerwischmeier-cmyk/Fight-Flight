@@ -9,6 +9,12 @@
 // The first jet's numbers are all exactly 1 (and 60 missiles), so it flies and fights as it always has.
 import dl9 from './airframe-dl9.js';
 import st44 from './airframe-st44.js';
+import vg31 from './airframe-vg31.js';
+import fs17 from './airframe-fs17.js';
+import bw52 from './airframe-bw52.js';
+import aj8 from './airframe-aj8.js';
+import cj3 from './airframe-cj3.js';
+import tb12 from './airframe-tb12.js';
 
 export const FIRST_JET = 'sf26';
 
@@ -19,9 +25,11 @@ export const AIRFRAMES = [
     id: 'sf26', name: 'SF-26 Ashwing', short: 'Ashwing', kind: 'All-rounder', price: 0, serial: 'SF 26-117',
     about: 'The jet you know. Quick enough, tight enough, and it forgives a hit or two.',
     fly: { top: 1, thrust: 1, turn: 1, roll: 1 }, armour: 1, missiles: 60,      // (its shape is the one in jet-shape.js)
+    special: 1, gun: 1, engines: 2,
   },
   dl9,
   st44,
+  cj3, tb12, aj8, vg31, fs17, bw52,      // (round 4: six more, cheapest first)
 ];
 
 export const airframeById = id => AIRFRAMES.find(a => a.id === id) ?? null;
@@ -37,4 +45,9 @@ export function bars(a) {
 }
 
 // What the fight needs to know about the jet being flown: this is published as game.progress.airframe.
-export const fighting = a => ({ id: a.id, name: a.name, armour: a.armour, missiles: a.missiles });
+// (special multiplies the rounds of every special weapon carried, gun the gun's damage, engines is 1 or 2: all
+// optional in an entry)
+export const fighting = a => ({
+  id: a.id, name: a.name, kind: a.kind, armour: a.armour, missiles: a.missiles,
+  special: a.special ?? 1, gun: a.gun ?? 1, engines: a.engines ?? 2, fly: a.fly,
+});
