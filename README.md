@@ -165,6 +165,7 @@ To add a check, name the file `tools/<name>test.node.mjs` (or `.chrome.mjs` if i
 The Chrome scripts look for Chrome at `/usr/bin/google-chrome`; set `CHROME` to point somewhere else.
 Screenshots go in `shots/`.
 
+- `npm run test:play` is the whole-game play-through by itself (about three minutes with software drawing).
 - `npm run test:sound` starts the game by touch, makes each sound happen, and measures how loud each part
   of the mix comes out; then the hangar, briefing and debrief music, the win and lose stings, a line with no
   recording (shown as words) and the terrain warning. `tools/radiotest.mjs` flies a fight and lists what the

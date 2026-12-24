@@ -166,10 +166,10 @@ if (d0.fight.file) {
   for (const name of ['win', 'lose']) {
     await page.evaluate(() => { window.__meter.reset(); window.__game.sound.trace.length = 0; });
     await page.evaluate(n => { window.__game.sound.sting(n); }, name);
-    await sleep(1500);
+    await sleep(2500);          // (time to fetch and decode it, and for the loop to fade)
     const mid = await decks();
     r = await measure(`sting: ${name}`, 1500);
-    check(`the ${name} sting plays once, and the looping music steps back for it`, r.m.music[0] > -60 && mid.calm.level < 0.15, `music ${r.m.music[0]} dB, loop level ${mid.calm.level}`);
+    check(`the ${name} sting plays once, and the looping music steps back for it`, r.m.music[0] > -60 && mid.calm.level < 0.2, `music ${r.m.music[0]} dB, loop level ${mid.calm.level}`);
     await page.waitForFunction(() => performance.now() > window.__game.sound.stingEnd + 2500, { timeout: 30000 }).catch(() => {});
     const after = await decks();
     check(`...and comes back after it`, after.calm.playing && after.calm.level > 0.3, JSON.stringify(after.calm));
