@@ -87,6 +87,19 @@ const TOPS = {
     return finish(o);
   },
 };
+// One site with its moving part in place, for a look at it outside the game (the lead's modelshot tool draws
+// whatever this gives): buildSitePreview('gun', 0.7, 0.5) is a gun site with its barrels turned and raised.
+export function buildSitePreview(kind = 'gun', aimH = 0.7, aimV = 0.5) {
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0.05 }), group = new THREE.Group();
+  const base = new THREE.Mesh((SHAPES[kind] ?? SHAPES.gun)(), mat);
+  base.name = 'base'; group.add(base);
+  if (TOPS[kind]) {
+    const top = new THREE.Mesh(TOPS[kind](), mat);
+    top.name = 'moving'; top.position.fromArray(PIVOT[kind]); top.rotation.set(aimV, aimH, 0, 'YXZ');
+    group.add(top);
+  }
+  return group;
+}
 // How many triangles each shape has, its moving part counted in (for the notes and the tests).
 export function siteTriangles() {
   const out = {};

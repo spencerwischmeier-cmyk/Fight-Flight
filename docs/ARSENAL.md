@@ -1,15 +1,22 @@
 # The arsenal: special weapons, kinds of enemy, difficulty
 
 Numbers and rules: `src/weapon-data.js` (no page, no 3D: plain Node can import it). The fighting: `src/combat.js`.
-Ship shapes and wakes: `src/ships.js`. Ground target shapes: `src/sites.js`. The far-off jet shape: the end of
-`src/jet-shape.js`. The buttons, readout, sounds and news: `src/arsenal.js`.
+Ship shapes and wakes: `src/ships.js`. Ground target shapes: `src/sites.js`. Enemy aircraft and missile shapes:
+`src/enemy-shapes.js` (the FOES part's: read only; guide `docs/MODELS-ENEMY.md`). Smoke, glows, tracers and the
+pieces of broken aircraft: `src/effects.js`. The buttons, readout, sounds and news: `src/arsenal.js`.
 Tests: `node tools/weapontest.node.mjs` (weapons, kinds, levels, whole fights), `node tools/shiptest.node.mjs`
-(ships, land, crashes, upgrades, how each kind flies) and `node tools/sitetest.node.mjs` (ground targets, convoys
-keeping station, steering round land, flying into a ship, the far shape, upgrade words), all fast and with no
-browser; and `flock /tmp/chrome.lock node tools/weapontest.chrome.mjs` (the real game, slow).
-Looking at it: `tools/arsenalshots.mjs` prints a list of staged pictures for `tools/shot.mjs` (its first lines
-say how to run it): sites, a site fight, convoys, an escort firing, flak, a sinking, near and far jets, under
-dusk, noon and night, a dozen frames in about fifteen seconds of Chrome.
+(ships, land, crashes, upgrades, how each kind flies), `node tools/sitetest.node.mjs` (ground targets, convoys
+keeping station, steering round land, flying into a ship, upgrade words), `node tools/weaponfoetest.node.mjs`
+(round 4: shapes at true size, banking, burner, smoke, the fall and break-up, the missile's drop, the aircraft's
+own numbers and anchors, a heavy's and a ship's goal, sites that point and tip) and `node
+tools/weaponuitest.node.mjs` (the arsenal joined to a stand-in page), all fast and with no browser; and `flock
+/tmp/chrome.lock node tools/weapontest.chrome.mjs` (the real game, slow).
+Looking at it: `tools/arsenalshots.mjs` prints lists of staged pictures for `tools/shot.mjs` (its first lines say
+how to run it): with no word, round 3's (sites, convoys, flak, a sinking); `foes` and `more` are round 4's (each
+kind close, far and beside the player's jet, burner, hit, falling, breaking up, sites). In a staged picture the
+player flies on at 260 m/s while frames are skipped: put anything that does not fly along with it that much
+further ahead (two of round 4's pictures missed for this). A site with its moving part can be drawn without the
+game: `modelshot.mjs <worktree> src/sites.js:buildSitePreview x.png '{"args":["gun",0.7,0.6]}'`.
 
 ## What lives in `combat.enemies`
 
@@ -27,13 +34,48 @@ A site does not move (`e.vel` is zero, `e.speed` 0), except that it is kept at t
 as the world repeats (every 65,536 m), the way the islands are drawn. A destroyed site stays as a wreck (`e.alive` false, `e.wreck`
 true) until `combat.reset()` or `combat.remove(e)`.
 
-## Far-off jets
+## Enemy aircraft: how they are drawn
 
-An enemy jet further than `combat.farAt` (380 m for a fighter, in proportion to its size) from the camera is drawn
-from `buildFarEnemyGeometry()`: the same outline and paint in 128 triangles, against 12,504 for the full airframe.
-Two instanced meshes share one material (`combat.enemyMesh`, `combat.farMesh`); `combat.drawn` = `{ near, far }`
-says how many went to each last frame. Sixteen jets in the distance are about 2,000 triangles. The missile shape
-is 96 triangles and was left alone.
+Each kind has its own shape from `src/enemy-shapes.js`, in true metres, its paint in the shape's vertex colours:
+`combat.foeMesh[kind] = { close, far }`, two instanced meshes a kind, one material for all (`vertexColors`). A jet
+is drawn at scale ONE (never `e.size`: that is for hits, boxes and scores only); from the close shape inside
+`combat.farAt` (900 m for a fighter, times `e.size` for other kinds, so 1,890 m for a heavy), from the far shape
+beyond. `combat.drawn` = `{ near, far }` counts them. A mesh with nothing in it has `visible` false and costs
+nothing. The instance colour is not a tint any more: white leaves the paint alone, a hit flashes it for a tenth of
+a second (`e.hitT`), damage soots it by up to 30%, a falling wreck is scorched to 0.3, and `KINDS[kind].shade`
+darkens a kind (the ace, 0.8). Missiles: `combat.mslMesh.short / long / rocket`, chosen by `m.shape` (the weapon's
+`shape` in `SPECIALS`; the standard missile and the enemy's are `short`). `combat.enemyMesh` is now only a
+stand-in `{ material: { map } }` for the hangar's Chrome check (see "Requests" in round 4's report).
+
+Glows and trails come from `enemyAnchors(kind)`: a glow in every `nozzles` place (four on the heavy), dull close
+up and from the side, the old bright spark beyond 2,600 m so a far-off jet still shows; a heavy's tail gun fires
+from `tailGun`. Smoke and vapour use a second pool of ribbons, `combat.trails` (36 trails of 48 points); the
+player's missiles and wreck stay in `combat.ribbons`.
+
+## Enemy aircraft: how they move and how they leave
+
+- **Bank**: `e.bank` goes to `atan(turn rate x speed / (9.81 x LEAN))` (`LEAN` 2.2 softens the true bank), capped
+  at the kind's `bank` and eased at its `roll` (`KINDS`: a fighter 1.4 rad and 3.2, a heavy 0.6 and 1.1).
+- **Nose**: `e.pull` is how hard it is turning (rad/s); when it pulls, `e.aoa` (up to about ten degrees) tips the
+  nose inside the turn. It is in `e.quat` only: `e.fwd` is still the way it is going.
+- **Burner**: `e.burn` (0 to 1) rises while the kind has one (`burner`: fighter and ace) and it is gathering more
+  than 14 m/s, breaking from a missile or jinking; it shows as a white-hot pipe and a three-puff flame.
+- **Vapour**: a fighter or ace pulling more than 0.3 rad/s within 3 km drags thin white trails from `wingtips`.
+- **Hit**: below 70% armour a thin grey trail from the first nozzle (`e.trailLv` 1); below 40% a thick black one
+  and a flame on the engine (2). No particles are spent on this.
+- **Shot down**: `_kill` still takes the jet out of the fight at once (`alive` false, the `'kill'` news, the
+  count, the score), but its place in the pool keeps `e.fall` seconds (`KINDS[kind].fall`: at least and extra):
+  it falls under gravity, rolling at `e.spin`, scorched, on fire, dragging black smoke, and is still drawn. When
+  the time is up or it meets the surface, `_breakUp`: the big blast and `KINDS[kind].pieces` pieces from
+  `combat.bits` (48, pooled; one instanced mesh, `Shards` in effects.js, each in the kind's paint): two wings, then
+  smaller parts, tumbling and falling, three of them smoking, one in three burning. So a kill is two blasts: 0.7
+  size at the hit, 1.3 at the break-up. A new jet takes a falling jet's place only when no other is free.
+  `combat.remove(e)` and `reset()` clear a fall. Nothing but drawing reads `e.fall`.
+- **Missiles**: one let go from an aircraft (`_offRail(m, seconds)`: the player's, 0.24 s; an enemy jet's, 0.17 s)
+  falls clear at the aircraft's own speed with no flame and no smoke (`m.lit` false, `m.drop` seconds left), then
+  lights (`_light`: a flash, +60 m/s, the smoke begins; news `'light'`). One off a ship or a site burns as it
+  leaves. Smoke (every ribbon) now drifts with `ribbons.wind` (m/s) and wanders by `ribbons.curl`, and thins into
+  wisps as it ages (the `aAge` attribute and the `wisp` line in the ribbon shader).
 
 ## Special weapons
 
@@ -118,8 +160,8 @@ wave after, if none is afloat; one left 26 km behind is forgotten. `combat.convo
 
 `combat.spawnSites([{ kind: 'gun' | 'missile' | 'radar' | 'fuel', x, z, heading, calm }])` (also
 `game.arsenal.spawnSites`) returns the site objects: `alive`, `hp`, `maxHp`, `kind`, `pos`, `base` (the ground it
-stands on), `site: true`, `score`. Twelve at most (`MAX_SITES`). Each stands on the highest ground under its slab
-(`combat.ground`, which is the scenery's `heightAt`) on a deep footing, so a slope is fine; one asked for over
+stands on), `site: true`, `score`. Twelve at most (`MAX_SITES`). Each stands on the ground under its middle
+(`combat.ground`, which is the scenery's `heightAt`), its slab tipped to the slope there, on a deep footing; one asked for over
 water is still built at sea level, so ask `heightAt` first. `calm: true` holds a missile site's fire until the jet
 is inside 3 km or any site is hit. Locked like a ship (the lock looks at a point 30 m above the site, so its own
 slope does not read as LAND); the gun and rockets hit within `radius` of it; a missile or rocket that goes off on
@@ -152,6 +194,17 @@ then the usual `'hit'` (and `'down'`).
 
 ## Upgrades
 
+**The aircraft itself.** On `'begin'` the arsenal also reads `game.progress?.airframe` (`armour`, `missiles`,
+`special`, `gun`, `engines`, each `?? 1`, missiles `?? 60`) and gives it to `combat.setUpgrades(u, frame)`, which
+fits it on fresh numbers every time: `up.hit /= armour`, `up.ammo += missiles - 60`, `up.special` multiplies the
+rounds of every special weapon (kept to whole presses: `_carried`), `up.gun` multiplies the gun's damage,
+`up.engines` is only recorded. It sets `up.airframe` (the id): the hangar's stop-gap (`arm()` in hangar.js) sees
+that and stands aside, so nothing is fitted twice (proved in weaponfoetest and weaponuitest). `setUpgrades(u)`
+with no second argument keeps the aircraft given last time; `setUpgrades(u, null)` forgets it.
+**Where its weapons leave from.** If `game.jet.model.anchors` has `rails: [[x, y, z], ...]` and `gun: [x, y, z]`
+(the aircraft's own metres, nose along -Z; a `THREE.Vector3` works too), missiles and rockets leave the rails in
+turn (`combat._rail`) and tracer leaves the gun; without them, from where the first jet's are.
+
 On `'begin'` the arsenal reads `game.progress?.upgrades` and calls `combat.setUpgrades(u)`. Levels 0 to 3
 (`upgradeEffects` in weapon-data.js): **armour** 10% less damage a level from every hit; **missiles** 10 more
 standard missiles and one more press of each special a level, reloads 8 / 15 / 22% quicker; **flares** one more a
@@ -170,6 +223,10 @@ weapon-data.js with speaker and words: `mConvoy`, `mSunk`, `mFlak`, `mSites`, `m
 `bFire` (cockpit), `eAceBreak` (an ace). Until one is recorded, Sundial's and the ace's show as words alone and the
 cockpit's stay silent. Enemy tracer is pale green and fatter than the player's amber; flak is a small flash and a
 hard dark knot of smoke (particle kind `'flak'`).
+
+Recorded and playing since round 4: all of those lines and effects, and `fuelBlast` when fuel tanks go up. The
+Swap button is hidden while fewer than two special weapons are owned (the D-pad and the Z key still answer, with
+"no other bought").
 
 ## Difficulty
 
@@ -202,6 +259,15 @@ hard dark knot of smoke (particle kind `'flak'`).
   0.8 s). `combat.player.damage` is the truth either way.
 - main.js hands on all three details of the fight's news; the arsenal's wrapper round `combat.onEvent` only takes
   the grazes out of the sound's `'hit'` (and still hands on the third detail itself if whoever set `onEvent` takes two).
+- Round 4, for the missions: a heavy sent with `goal` arrives already facing it, and `combat.honoursGoal` is
+  `true` to say so. A ship may be given `goal: { x, z, reach }` in `spawnShips` (reach 400 m if left out): it
+  steers for the place (round land, as ever), and inside `reach` the news `'arrive'` (the ship) goes out once and
+  it slows and stops there, still afloat and still a target (`e.arrived`); a ship following it stops on station.
+  News `'light'` (a missile's motor lit: the missile).
+- Round 4, sites: `e.tiltX`, `e.tiltZ` are the x and z of the ground's upward normal where it stands (zero on the
+  level; the slope is taken as no steeper than about twenty degrees each way), `e.aimH` and `e.aimV` where its moving part points (a heading,
+  and radians up): gun barrels and launch boxes follow the jet once the site is roused, in reach and in sight,
+  and a radar's dish turns all the time. The moving parts are `TOPS` in sites.js, on `PIVOT`; a wreck has none.
 - "Wave cleared" and the `'clear'` news are only sent while `combat.enabled` is true (free flight).
 - `combat.player.score` adds up what the jets shot down were worth (see the table above); `combat.reset()` zeroes it.
 - Rounds: `combat.rounds[id]` for each special weapon; `combat.reset()` refills them and goes back to the missile.
