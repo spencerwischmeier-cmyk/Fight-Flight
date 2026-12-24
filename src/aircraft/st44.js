@@ -157,8 +157,7 @@ export function build({ far = false } = {}) {
     dark.push(K.flat(ball));
   }
 
-  const can = K.canopy({ point: CAN.point, at: CAN.at, z0: CAN.z0, z1: CAN.z1, glassEnd: GLASS_END, bowZ: BOW_Z, rows: far ? 5 : 20, cols: far ? 5 : 17, uvSkin: uvTop, far, topY });
-  if (can.floor) dark.push(can.floor);                                   // (the dark floor under the whole of the glass)
+  const can = K.canopy({ point: CAN.point, at: CAN.at, z0: CAN.z0, z1: CAN.z1, glassEnd: GLASS_END, bowZ: BOW_Z, rows: far ? 5 : 20, cols: far ? 5 : 17, uvSkin: uvTop, far });
   const c = K.crew({ head: HEAD }), c2 = K.crew({ head: HEAD2 });
   if (can.fairing) skin.push(can.fairing);
   if (!far) dark.push(c.visor, c2.visor, K.pitot([0, -0.04, NOSE_Z]), K.blade(0, topY(1.2, 0), 1.2, 1), K.blade(0.5, bottomY(-4.6, 0.5), -4.6, -1), K.blade(-0.5, bottomY(-4.6, -0.5), -4.6, -1));

@@ -14,6 +14,32 @@ and `node tools/modeljetstest.node.mjs` (the five: every mover a closed solid fa
 moving its surface the right way, the wing's sweep, the far-off versions), `node tools/geartest.node.mjs` (all
 nine standing on their wheels).
 
+## Round 8: the folds kept as numbers, and every leg watched going up
+
+- **Building an aircraft does not search.** What `solve` found for each leg is kept in `SETS` in
+  `src/aircraft/gear.js` as `fold: { nose: [h, phi, psi, deg], main: [h, phi, psi, deg] }` (the hinge `h` metres
+  inside the skin, pointing `phi` degrees round from the right wing toward the tail and `psi` up, the leg turning
+  `deg` about it). `solve` weighs that one fold alone, so the bay, the doors and the link come out exactly as the
+  search made them. The search still runs for an aircraft with no `fold`, or whose kept fold no longer fits.
+  **After moving a leg or changing a skin, run `node tools/geartest.node.mjs`**: it builds every aircraft again
+  with the search on (`GEAR_SEARCH.always`) and fails "the kept fold is the one the search finds", printing the
+  line to write into `SETS`. `GEAR_FOLDS[id].nose.searched` says whether a build searched.
+- **Where the build time really goes** (`node tools/jetstime.node.mjs`; `SEARCH=1` in front searches every build,
+  as before round 8). With the engine warm an aircraft builds in 20 to 25 ms: its shape 7 to 12, its gear 10 to
+  12. Of the gear's share the search was only 0.5 to 2.7 ms; `bellyOf` (it looks at every triangle of the skin for
+  every point asked) is about 6 and `skinGrid` about 3. The next saving is there: sort the skin's triangles into
+  squares once, so that both look at the few triangles near a point.
+- **Watching the gear go up**: `src/aircraft/gear-show.js:goingUp` draws one aircraft at gear 0.8, 0.6, 0.4 and
+  0.2, its side along the top and its belly (turned to the camera and the light) underneath, no floor:
+  `modelshot.mjs <worktree> src/aircraft/gear-show.js:goingUp shots/up.png '{"args":["dl9"],"views":[[90,0]],"w":3800,"h":1100,"cols":1,"sky":"noon"}'`,
+  then cut the big picture into pieces to look closely. `row(...ids)` stands several aircraft wing tip to wing tip.
+- **A dark floor under the glass: tried, and taken out again.** A dark sheet 2 cm above the skin under the whole
+  of the glass (made by `K.canopy` from the body's `topY`) was built and measured, then put back as it was: the
+  outside model is still drawn from the pilot's seat, with the cockpit opening cut out of the skin
+  (`skin.alphaTest` in `src/jet.js`) and `dark` not hidden, so a sheet over the whole footprint would lie across
+  that opening and hide the cockpit below the sills. To do it right the sheet must leave the opening's span out
+  (`CAN.well(zA, zB)`: only ahead of zA and behind zB), or go in a piece that the cockpit view hides.
+
 ## Round 7: an undercarriage that can be watched going up
 
 `gearFor(id, shape)` now FINDS how each leg folds instead of swinging it 88 degrees to lie under the belly.

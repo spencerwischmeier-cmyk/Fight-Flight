@@ -186,8 +186,7 @@ export function buildJetDetail(opts = {}) {
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
     hinges['stab' + side] = { origin: new THREE.Vector3(s * STAB_PIVOT.x, STAB_PIVOT.y, STAB_PIVOT.z), axis: new THREE.Vector3(1, 0, 0) };
   }
-  const can = canopy({ point: canopyPoint, at: canopyAt, z0: CANOPY_Z[0], z1: CANOPY_Z[1], glassEnd: GLASS_END, bowZ: BOW_Z, rows: far ? 5 : 22, cols: far ? 5 : 19, uvSkin: uvTop, far, topY });
-  if (can.floor) dark.push(can.floor);                                   // (the dark floor under the whole of the glass)
+  const can = canopy({ point: canopyPoint, at: canopyAt, z0: CANOPY_Z[0], z1: CANOPY_Z[1], glassEnd: GLASS_END, bowZ: BOW_Z, rows: far ? 5 : 22, cols: far ? 5 : 19, uvSkin: uvTop, far });
   const out = { canopy: can.glass, stabR: stabilator(1, far), stabL: stabilator(-1, far), discs, hinges, anchors: ANCHORS };
   if (!far) {
     const c = crew({ head: HEAD });
