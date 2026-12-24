@@ -55,6 +55,12 @@ the last mission still uncleared, the news `'campaign:done'` goes out once with 
 reached from the last debrief and, once the campaign is done, from "Campaign report" on the mission list, which
 also says "Complete · 7 missions cleared" above its title.
 
+**"Fly it again on Hard" (round 7).** The record keeps the hardest level each mission has been won at (`level`
+on its entry; one kept before this was noted counts as Normal's), `campaign().level` is the easiest of those once
+every mission is cleared, and when that is `'normal'` the report shows a third button, `#end-hard`: it sets the
+level to Hard through `game.arsenal.setLevel('hard')` (kept, as when it is set in the menu) and opens the list of
+missions. Checked in Node (`missiontest.node.mjs`); the button has not been seen in a browser.
+
 ## Friends (round 6)
 
 Friendly aircraft are the arsenal's (`combat.spawnFriends`, docs/ARSENAL.md "Friends"). A phase asks for them in
