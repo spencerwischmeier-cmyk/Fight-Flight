@@ -91,6 +91,11 @@ if (what !== 'looks') {
   });
   await page.goto(`${base}?nosw=1&q=smooth`, { waitUntil: 'load', timeout: 120000 });
   await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 240000 });
+  // when the looks ran first in this browser they left a pilot's record behind: start this part from a fresh one
+  if (await page.evaluate(() => { const had = !!localStorage.getItem('sft-pilot'); localStorage.clear(); return had; })) {
+    await page.reload({ waitUntil: 'load', timeout: 120000 });
+    await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 240000 });
+  }
   await sleep(600);
   await page.screenshot({ path: 'shots/flow-1-title.jpg', type: 'jpeg', quality: 86 });
   let s = await state();

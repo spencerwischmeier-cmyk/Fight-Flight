@@ -48,7 +48,7 @@ check('iPhone Home Screen tags', !!head.touch && head.capable === 'yes' && head.
 await page.waitForFunction(() => navigator.serviceWorker.controller || navigator.serviceWorker.ready.then(r => !!r.active), { timeout: 30000 });
 const counts = async () => page.evaluate(async () => { const out = {}; let bytes = 0; for (const name of await caches.keys()) { const c = await caches.open(name), keys = await c.keys(); out[name] = keys.length;
   for (const k of keys) { const r = await c.match(k); bytes += (await r.clone().arrayBuffer()).byteLength; } } return { out, mb: +(bytes / 1048576).toFixed(2) }; });
-let saved, wanted = await page.evaluate(async () => { const m = await import('./src/sounds.js'); return Object.values(m.SFX).flatMap(x => x.files).length + Object.values(m.VOICE).flatMap(g => g.lines.flatMap(l => l.slice(1))).length + m.MUSIC.title.length + m.MUSIC.fight.length; });
+let saved, wanted = await page.evaluate(async () => { const m = await import('./src/sounds.js'); return Object.values(m.SFX).flatMap(x => x.files).length + Object.values(m.VOICE).flatMap(g => g.lines.flatMap(l => l.slice(1))).length + Object.values(m.MUSIC).flatMap(v => Array.isArray(v) ? v : Object.values(v)).length; });
 for (let i = 0; i < 60; i++) { saved = await counts(); const n = Object.values(saved.out).reduce((a, b) => a + b, 0); if (n >= wanted + 20) break; await sleep(1000); }
 console.log('  saved copy:', JSON.stringify(saved), `(${wanted} sound files wanted)`);
 const list = await page.evaluate(async () => { const all = []; for (const name of await caches.keys()) for (const k of await (await caches.open(name)).keys()) all.push(k.url); return all; });
@@ -72,7 +72,7 @@ check('its typeface is there offline', font);
 const b = await (await page.$('#fly')).boundingBox();
 await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
 await page.waitForFunction('window.__game.sound.state === "ready"', { timeout: 30000 });
-check('sound effects load offline', await page.evaluate(() => window.__game.sound.buffers.size) === 26);
+check('sound effects load offline', await page.evaluate(async () => window.__game.sound.buffers.size === Object.values((await import('./src/sounds.js')).SFX).flatMap(x => x.files).length));
 const part = await page.evaluate(async () => { const r = await fetch('audio/sfx/gun-1.mp3', { headers: { Range: 'bytes=100-299' } }); return { status: r.status, len: (await r.arrayBuffer()).byteLength, range: r.headers.get('content-range') }; });
 check('a slice of a sound file comes from the saved copy', part.status === 206 && part.len === 200, JSON.stringify(part));
 await sleep(2500);

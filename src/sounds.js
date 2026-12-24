@@ -18,6 +18,8 @@ export const SFX = {
   switch: { gain: 0.5, files: ["switch-1", "switch-2"] },
   medal: { gain: 0.5, files: ["medal-1", "medal-2"] },
   buy: { gain: 0.5, files: ["buy-1"] },
+  "ui-move": { gain: 0.35, files: ["ui-move-1"] },
+  "ui-back": { gain: 0.35, files: ["ui-back-1"] },
 };
 
 // who is speaking, as shown beside the words on screen
@@ -231,6 +233,30 @@ export const VOICE = {
   ] },
   newPaint: { who: 'awacs', lines: [
     ["New colours, Ember One. Looking sharp.", "newpaint-1a"],
+  ] },
+  mScouts: { who: 'awacs', lines: [
+    ["Two scouts ahead of the main flight. Take them first.", "mscouts-1a"],
+  ] },
+  mRaiders: { who: 'awacs', lines: [
+    ["Four raiders inbound, in pairs. Do not let them through.", "mraiders-1a"],
+  ] },
+  mLeader: { who: 'awacs', lines: [
+    ["Their leader is coming in with an escort. He is tougher than the rest.", "mleader-1a"],
+  ] },
+  mHold: { who: 'awacs', lines: [
+    ["Relief flight is three minutes out. Hold the sky until then.", "mhold-1a"],
+  ] },
+  mRelief: { who: 'awacs', lines: [
+    ["Relief flight is on station. Well held, Ember.", "mrelief-1a"],
+  ] },
+  mSweep: { who: 'awacs', lines: [
+    ["Twelve kills before the light goes. The clock is running.", "msweep-1a"],
+  ] },
+  mRearm: { who: 'awacs', lines: [
+    ["You are re-armed. Stand by for the next group.", "mrearm-1a"],
+  ] },
+  mLand: { who: 'awacs', lines: [
+    ["Ember One, high ground ahead. Watch your height.", "mland-1a"],
   ] },
 };
 

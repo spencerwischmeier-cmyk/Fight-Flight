@@ -14,13 +14,17 @@ A part may split itself into more files (`src/mission-data.js`, `src/progress.js
 imports another part. Parts meet through `src/game.js`: the shared `game` object and the `on` / `emit` notice board.
 Read the comment at the top of `src/game.js` first.
 
+Each part keeps its own guide: `docs/SCENERY.md`, `docs/ARSENAL.md`, `docs/MISSIONS.md`, `docs/HANGAR.md`, and
+`docs/MENUS.md` for the controller and keyboard navigation (`src/padnav.js`, reached as `game.nav`).
+
 ## What each part puts on `game`
 
 Every part publishes its own corner of `game` when it installs. Parts arrive at different times, so always reach for
 another part's corner with `?.` and carry on sensibly when it is not there.
 
-- `game.scenery`: `heightAt(x, z)` metres of ground above the sea at a point (0 over water); `islands`, `ships`
-  lists; `setWeather(name)`.
+- `game.scenery`: `heightAt(x, z)` metres of ground above the sea at a point (0 over water); `landBetween(a, b)`
+  whether land blocks the line between two points; `islands` (names and places). The jet is kept above the ground
+  through `flight.ground` (set by the scenery part).
 - `game.arsenal`: `weapons` (the special weapons there are), `current` (the one carried), `select(id)`,
   `kinds` (the kinds of enemy `combat.spawn(n, { kind })` understands), `level` / `setLevel('easy'|'normal'|'hard')`.
 - `game.missions`: `list` (every mission, with whether it is unlocked and the best rank so far), `current`
@@ -59,9 +63,11 @@ another part's corner with `?.` and carry on sensibly when it is not there.
 - Recorded mission lines ready to use: `mWin mLose mObjective mNext mTime mMinute mLastLife mHalf mFlawless mAces
   mHeavy mDrones mShips mLeak mGround mTargets mProtect` (Sundial), `eAce eAceDown` (an enemy ace),
   `bSpecial bEmpty bTerrain bRange bMulti` (the cockpit voice), `medal` and `newPaint` (Sundial, for the hangar).
+  For the first three missions: `mScouts mRaiders mLeader mHold mRelief mSweep mRearm`; and `mLand` ("high ground ahead").
   The words of each are in `src/sounds.js`.
 - New effects for `play(name)`: `rockets` (a ripple of rockets), `launchBig` (a heavy missile leaving), `switch`
   (a weapon selector clunk), `medal` (a two-note chime), `buy` (a ratchet and click).
+  For menus: `ui-move` and `ui-back`, two soft ticks.
 - `setScene(name)` chooses the music: 'title', 'fight', 'pause' (main.js looks after those three), and for other
   screens 'hangar', 'brief' (the same calm track as the hangar) and 'debrief'. Set it when your screen opens; set
   'title' when it closes back to the title screen.

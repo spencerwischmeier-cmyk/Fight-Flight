@@ -68,6 +68,7 @@ await page.waitForFunction('document.body.classList.contains("ready")', { timeou
 await frames(3);
 
 // ---- the title screen by controller
+await show(['campaign', 'hangar-open'], false);      // (the missions and hangar parts show these at start-up: first, the title with Fly alone)
 await press(RIGHT);
 check('the first push brings the ring out on Fly', (await st()).ring === 'fly', JSON.stringify(await st()));
 await show(['campaign', 'hangar-open', 'install'], true);
