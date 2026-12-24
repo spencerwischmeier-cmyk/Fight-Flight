@@ -10,7 +10,7 @@ drawn; it finds a mistake in the JavaScript, not in a shader).
 
 | File | Holds |
 | --- | --- |
-| `src/jet.js` | `Jet`: materials (`makeMaterials`), the canopy glass, nozzle petals, flames, lamps, vapour, trails, shadow, cloud on the jet; `setAirframe`, `setPaint`, `update`, `render`; `lookPreview` for the model viewer |
+| `src/jet.js` | `Jet`: materials (`makeMaterials`), the canopy glass, nozzle petals, flames, lamps, vapour, trails, shadow, cloud on the jet, damage on the skin (`withScorch`), the showroom (`setStudio`, `makeStage`), stores on the rails; `setAirframe`, `setPaint`, `paintNow`, `update`, `render`; `lookPreview` for the model viewer |
 | `src/jet-mount.js` | `mountAircraft(model, materials, glow)`: parts by material, movers on their hinges. `Inputs`: the eased inputs. `poseMovers`. No page needed. |
 | `src/jet-paint.js` | `paintJet`: the three sheets. `normalFromHeight`. `paintCanopy`, `paintNozzle`. Only asks the page for canvases. |
 | `src/paint.js` | what a paint scheme is (ids and prices are read by the hangar: keep them) |
@@ -19,7 +19,8 @@ drawn; it finds a mistake in the JavaScript, not in a shader).
 
 `airframe` (the id; `airframeId` is the older name the hangar reads), `eye` (a `Vector3`, the pilot's eye), `model`
 (what `buildAircraft` gave), `mesh` (`{ partName: Mesh, discs: [Mesh] }`), `movers`, `flames`, `inputs.now` (the
-eased inputs), `paint` (`{ map, orm, normal }`: the plain grey sheets the enemies borrow), `far`, `scene`. It sends
+eased inputs), `paint` (`{ map, orm, normal }`: the plain grey sheets the enemies borrow), `far`, `scene`,
+`setStudio(on)` and `studio`, `paintNow()`, `job` (a set of sheets still being painted, or null). It sends
 the news `'airframe'` (id) when `setAirframe` changes the aircraft. The cockpit's inside is moved to `eye` by the
 cockpit itself if it has `setEye`; if it has not, `_mount` shifts its group.
 
@@ -47,17 +48,61 @@ sheet (2048) that `normalFromHeight` turns into the normal map. Rules that make 
 - Every random thing takes its own seeded generator (`mulberry32(n)`), so the three layers stay in step.
 - Wear: `edgeWear` (leading edges, chips to metal), scuffs at the wing roots, oil stains (glossy in the roughness
   sheet), soot behind the pipes and the gun (`P.gun`, passed on from `anchors.gun`), `shade` where parts meet.
+- Marks near the body's outline are stretched down the flanks (the top view is laid straight down on a round body):
+  keep small marks inside half the body's width there (`halfAt(z) * 0.5`), as the service rings and data blocks are.
 - An aircraft's outlines may be missing or wrong: `good()` and `safe()` make that a gap in the paint, never an error.
   `STAB: null`, `TAIL: null`, `well: null`, `more: [...]` are all handled.
 - The cockpit opening (`well`) is painted dark with alpha 0.3. `render` sets the skin's `alphaTest` to 0.5 from the
   pilot's seat (the opening is cut out) and 0.15 from outside (it stays, as the dark floor under the glass).
-- Fins: both outer faces share one strip of the sheet, and one of them is laid on it the other way round so its
-  lettering reads right. That face sees the strip mirrored end to end, so (a) a fin at one end of the strip gets
-  its markings a second time at the mirrored place, where the first face cannot see them, and (b) the shapes
-  painted for the fin (edge band, inset panel, hinge line) are the wrong way round on that face: a known flaw
-  that needs a strip of its own on the sheet.
+- Fins: both outer faces share one strip of the sheet (`tailOut`), and one of them is laid on it the other way round
+  so its lettering reads right; that face saw the strip mirrored end to end. From round 5 the player's aircraft gives
+  that face a strip of its own: `ownFinStrip` in `jet-mount.js` finds the triangles of skin-material pieces that lie
+  on `tailOut` the other way round (the sheet's u falls as z rises) and moves their corners onto `tailFlip`
+  (`FAR_FIN`: three quarters of a sheet to the right, a little squashed so it stops under the corner patches; the
+  strip next to `tailIn` is NOT free, the heavy enemy's shape uses it), where the painter draws the fin once more in its true place with only the lettering
+  turned (`fin(true, true)`). It works on a copy: the model's own geometry is untouched. `tailOut` is still painted
+  as before (markings a second time at the mirrored place for a fin at one end of the strip), because the enemy
+  jets borrow the plain sheet with their own shapes. The inner faces (`tailIn`) are not treated.
 The first jet uses the shared plain sheets (`jet.paint`); any other aircraft gets its own roughness and normal
-sheets, painted when the aircraft changes, not for every scheme (`ownFor`).
+sheets, painted once for all its schemes (`looks`, see below).
+
+## Sheets kept, and painted over frames (round 5)
+
+`setPaint` no longer repaints on every change. `coats` keeps the colour sheets of the last three aircraft-and-scheme
+pairs and `looks` the roughness and normal sheets of the last three aircraft (`KEEP`), on the graphics card only:
+`_send` uploads a sheet (`renderer.initTexture`) and hands its canvas back at once. A full set is 48 MB there
+(2048 colour 21 MB, 2048 normal 21 MB, 1024 roughness 5 MB, with their smaller copies), so at most 144 MB kept.
+A set that is not kept is painted over frames while the game is being drawn: `paintJet(..., later)` fills a list of
+small steps (each region of each layer, cut at the `yield`s in `plan`; the normal map in twelve strips; one upload a
+frame) and `render` gives them 7 ms a frame through `runSteps`; the plain sheets are worn until then. It is painted
+at once when nothing is being drawn (start-up), with `?still` in the address (the test rig), when `jet.spread` is
+false, while flying (`game.started`), and as flying begins (`paintNow` on the news `'begin'`, and for a second after). A new choice drops a half-painted set.
+
+## The showroom (round 5)
+
+`jet.setStudio(true)` (the hangar calls it): the aircraft stands level, movers at rest, pipes closed and cold, no
+flames, trails or mist, lamps and light strips lit, every rail loaded. `makeStage` adds, inside the jet's own
+picture, a dark wall all round (it writes depth, so whatever is drawn after the jet stays behind it), a floor that
+fades into it, a soft pool of shadow, and the aircraft's pieces once more upside down under the floor (the
+reflection: the floor is 90% opaque). The lights are the jet's own two put to new work, because adding a light
+rebuilds every material: `sun` is the key light (it still throws the shadow), `burn` the rim light high behind the
+tail (its `distance` and `decay` are changed and put back). `makeStudioEnvironment` is what the paint and glass
+reflect: a soft light overhead and a band of light all round; it and the stage are built once, two and a half
+seconds after start-up (`_stage`, on a timer), so the hangar does not wait for them. The scenery sets `scene.environment` and
+`environmentIntensity` itself when the sky changes: `render` notices (`STUDIO_ENV`), keeps the sky's for later and
+puts the studio's back. The cloud on the jet is off indoors (`uVeilOn`, and `uProbe` points at `clearSky`).
+
+## Stores and damage (round 5)
+
+- Stores: one `InstancedMesh` a kind (`short`, `long`), a missile at every `anchors.rails` through `anchorNow`, placed
+  every frame (`_stores`). The outermost pair of rails carries `short`, the rest `long`. The shape comes from
+  `buildStore(kind)` in `src/aircraft/stores.js` when that file loads, else from `buildMissileShape`
+  (`standInStore`). News: `'rail' (i)` or `(i, false)` takes rail i's missile away for 3.2 s, `(i, seconds)` for that
+  long, `(i, true)` puts it back; until the fight has sent `'rail'` once, every `'launch'` of the player's hides the
+  next rail for two seconds. `'respawn'` and `'begin'` load every rail.
+- Damage: `hurt.value` follows `game.combat.player.damage / 100`. `withScorch` darkens the skin where a noise of
+  the position on the aircraft passes a level that falls as damage rises (soot, a thin rim of bare metal, a smear
+  round it): nothing is repainted. Past 50 one engine trails thin grey smoke (`smoke`, a `Trail`), black past 80.
 
 ## Glass, engines, lamps, vapour
 

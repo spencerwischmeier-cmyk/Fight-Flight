@@ -178,8 +178,19 @@ const wing = {
   const count = P => { let n = 0; const c = canvas(), g = c.getContext('2d'); g.fillText = str => { if (str === '07') n++; }; paintJet(renderer, PAINTS[1], c, P); return n; };
   const fin = z => ({ TAIL: [[z, 0], [z + 1.6, 2.4], [z + 2.4, 2.4], [z + 2.6, 0]], tailFull: [[z - 0.2, -0.4], [z, 0], [z + 1.6, 2.4], [z + 2.4, 2.4], [z + 2.6, 0], [z + 2.6, -0.4]], finMark: { x: z + 1.6, y: 1.2, sx: z + 1.6, sy: 0.6, rx: z + 2.0, ry: 1.9 } });
   const first = count(buildAircraft('sf26').paint), back = count({ ...wing.paint, ...fin(6.4) }), mid = count({ ...wing.paint, ...fin(5.0) }), none = count(wing.paint);
-  check("the number is painted on the wings top and bottom, once on a fin in the middle of its strip, twice on a fin at one end, never on no fin",
-    none === 2 && first === 3 && mid === 3 && back === 4, JSON.stringify({ none, first, mid, back }));
+  // (from round 5 the far face of a fin has a strip of its own on the player's aircraft: one more number a fin)
+  check("the number is painted on the wings top and bottom, once on a fin in the middle of its strip, twice on a fin at one end, once more on the far face's own strip, never on no fin",
+    none === 2 && first === 4 && mid === 4 && back === 5, JSON.stringify({ none, first, mid, back }));
+}
+{ // the far face of a fin is moved onto its own strip of the sheet, the near face and the model's own geometry stay
+  const { ownFinStrip } = await import('../src/jet-mount.js');
+  for (const id of ['sf26', 'cj3', 'vg31']) {
+    const m = buildAircraft(id), g = m.parts.skin, before = Array.from(g.attributes.uv.array), f = ownFinStrip(g), u = f.attributes.uv;
+    let far = 0, near = 0, bad = 0;
+    for (let i = 0; i < u.count; i++) { const x = u.getX(i), y = u.getY(i); if (y >= 0.72 && y <= 0.9502 && x >= 0.7498) far++; else if (y >= 0.751 && x <= 0.2502) near++; if (y > 0.7525 && x > 0.5005 && x < 0.7495) bad++; if (!Number.isFinite(x)) bad++; }
+    let hi = 0; for (let i = 0; i < f.index.count; i++) hi = Math.max(hi, f.index.getX(i));
+    check(`${id}: a fin face on its own strip, one left on the shared strip, the model's geometry untouched, every corner real`, f !== g && far > 10 && near > 10 && bad === 0 && hi < u.count && f.index.count === g.index.count && before.every((v, i) => v === g.attributes.uv.array[i]) && ownFinStrip(g) === f, JSON.stringify({ far, near, bad, hi, n: u.count }));
+  }
 }
 { // the engine's own power, when the flight model gives it, drives the nozzle in place of the throttle
   const a = new Inputs().update(0, { speed: 300, tune: { top: 1 }, boost: 1, spool: 0.25 }), b = new Inputs().update(0, { speed: 300, tune: { top: 1 }, boost: 1 });

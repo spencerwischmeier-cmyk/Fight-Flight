@@ -12,6 +12,8 @@ import { fus, WING, STAB, TAIL, ENGINE_X, NOSE_Z, TAIL_Z, wellOutline } from './
 // colour canvas of the player's, only the colour is painted, onto that: the other two sheets are the same for
 // every scheme, so the player's jet shares them (`extra` = { o, n } canvases paints those too: another aircraft).
 export const SHEET = 2048;
+// where a fin's far face goes on the sheet: u is moved by `u`, and v from 0.76 + 0.23 h to `v` + `tall` h (h: height over 3.1 m)
+export const FAR_FIN = { u: 0.75, v: 0.756, tall: 0.19 };
 // The outlines the painter works from. P0 is the first jet's, with the numbers that used to be written into the
 // painter itself; the other jets bring their own (airframe-shape.js), so the panels, the hinge lines and the
 // markings land on their wings and fins.
@@ -21,7 +23,9 @@ export const P0 = {
   soot: [[ENGINE_X, 8.5], [-ENGINE_X, 8.5]], mark: { x: 4.55, z: 3.35, tx: 4.5, tz: 3.45 },
   finMark: { x: 6.35, y: 1.42, sx: 6.2, sy: 0.74, rx: 7.05, ry: 2.25 }, serial: 'SF 26-117',
 };
-export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null) {
+// `later`, an empty list, spreads the work: nothing is drawn now, the list is filled with small steps to be called
+// one after another over the coming frames (a step that gives back true wants calling again). See runSteps below.
+export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null, later = null) {
   const S = SHEET, H = 1024;
   const mk = n => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
   const all = !own || !!(extra?.o && extra?.n);            // paint the roughness and height sheets as well as the colour
@@ -41,14 +45,34 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     bottom: n => [-n * 0.5 / 14.4, n * 0.74 / 21, n * 0.75, n * 10.5 * 0.74 / 21, [n * 0.5, 0, n * 0.5, n * 0.75]],
     tailOut: n => [n * 0.25 / 5.8, n * 0.23 / 3.1, -3.4 * n * 0.25 / 5.8, n * 0.76, [0, n * 0.752, n * 0.25, n * 0.248]],
     tailIn: n => [n * 0.25 / 5.8, n * 0.23 / 3.1, n * 0.25 - 3.4 * n * 0.25 / 5.8, n * 0.76, [n * 0.25, n * 0.752, n * 0.25, n * 0.248]],
+    // the fin face that is laid on the sheet the other way round (see `fin` below) has this strip to itself on the
+    // player's aircraft: the same strip as tailOut, mirrored end to end, three quarters of a sheet to the right and
+    // a little lower (it stops short of the flat patches in the corner; the strip next to tailIn is not free: the
+    // heavy enemy's shape uses it). FAR_FIN says the same to jet-mount.js, which moves the face's corners here.
+    tailFlip: n => [-n * 0.25 / 5.8, n * FAR_FIN.tall / 3.1, n * FAR_FIN.u + 9.2 * n * 0.25 / 5.8, n * FAR_FIN.v, [n * FAR_FIN.u, n * 0.752, n * 0.25, n * 0.198]],
   };
+  // One region of the sheet, on every layer. `fn` may be a generator (it yields between its stages, so a spread
+  // paint can stop there for this frame): nothing else draws on that layer until it has finished.
   const draw = (region, fn) => {
     for (const L of layers) {
-      const [a, d, e, f, clip] = REG[region](L.n), g = L.g;
-      g.save(); g.beginPath(); g.rect(...clip); g.clip(); g.setTransform(a, 0, 0, d, e, f);
-      try { fn(g, L.k); } finally { g.restore(); }
+      let it = null;
+      const step = () => {
+        const g = L.g;
+        try {
+          if (!it) {
+            const [a, d, e, f, clip] = REG[region](L.n);
+            g.save(); g.beginPath(); g.rect(...clip); g.clip(); g.setTransform(a, 0, 0, d, e, f);
+            it = fn(g, L.k) ?? {};
+          }
+          if (it.next && !it.next().done) return true;
+        } catch (e) { console.warn(`The painter skipped part of ${region}:`, e?.message ?? e); }
+        g.restore();
+        return false;
+      };
+      if (later) later.push(step); else while (step());
     }
   };
+  const run = fn => { if (later) later.push(() => { fn(); }); else fn(); };
   const PX = 14.4 / (S * 0.5);                    // one pixel of the colour sheet, in metres
   const path = (g, pts, close = true) => { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); if (close) g.closePath(); };
   const mirror = pts => pts.map(p => [-p[0], p[1]]);
@@ -199,7 +223,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
   const stabEdge = P.STAB ? [P.STAB[0], P.STAB[1], P.STAB[2], P.STAB[3]] : null;      // (null: no tailplane)
   const ribs = [0.22, 0.44, 0.63, 0.82].map(t => P.WING[0][0] + (P.WING[1][0] - P.WING[0][0]) * t);      // where the wing's panels meet, out along the span
 
-  const plan = isTop => (g, k) => {
+  const plan = isTop => function* (g, k) {
     const side = isTop ? 0 : 500;
     const cuts = (isTop ? [-8.45, -6.95, -2.25, -0.55, 1.45, 3.3, 5.1, 6.7, 7.85] : [-8.45, -6.2, -3.9, -1.4, 3.9, 5.6, 7.85]).map(zf);
     const cutLine = z => zig(z, halfAt(z) * 1.02, z < zf(-8) ? 0.14 : 0.16, z < zf(-8) ? 0.3 : 0.46);
@@ -274,6 +298,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
         if (ST) tone(g, k, R, ST, 0.8);
       }
     }
+    yield;
     mottle(g, k, mulberry32(21 + side + (k === 'o' ? 7 : 0)), 620, -7, 7, -10.5, 10.5, true);
     // darker panels set into the wings and tailplanes, lighter edging round everything
     for (const { s, W, full, ST } of wings) {
@@ -320,6 +345,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
         }
       }
     });
+    yield;
     // ---- shading where parts meet: along the body's sides and the wing roots, and where each tailplane joins
     shade(g, k, body, 0.62, 0.05, true);
     for (const { s, W, ST } of wings) {
@@ -329,6 +355,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     }
     if (k === 'c' && !isTop) { g.fillStyle = 'rgba(6,8,10,0.07)'; g.fillRect(-7.4, -10.7, 14.8, 21.8); }       // the belly sits in its own shade
 
+    yield;
     seams();
 
     // ---- wear: leading edges, and where the crews walk
@@ -346,6 +373,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
         for (let i = 0; i < 60; i++) { const x = cx + (R() - 0.5) * 2, z = cz + (R() - 0.5) * 2.2, a = R() * 6.3, l = 0.08 + R() * 0.3; g.beginPath(); g.moveTo(x, z); g.lineTo(x + Math.cos(a) * l, z + Math.sin(a) * l); g.stroke(); }
       }
     }
+    yield;
     if (k === 'o') {      // oil and hydraulic fluid dry glossy: the stains are smoother than the paint round them
       const R = mulberry32(91 + side);
       for (let i = 0; i < (isTop ? 8 : 20); i++) { const z = P.NOSE_Z + 2 + R() * (P.TAIL_Z - P.NOSE_Z - 4), x = (R() * 2 - 1) * (halfAt(z) + 1.2); streak(g, x, z, 0.5 + R() * 2.2, 0.04 + R() * 0.08, '0,46,138', 0.6); }
@@ -375,6 +403,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
         g.strokeStyle = 'rgba(5,5,6,0.9)'; g.lineWidth = 0.06; g.beginPath(); g.moveTo(gx, gz - 0.1); g.lineTo(gx, gz + 0.16); g.stroke();
       }
     }
+    yield;
     // markings
     const fx = !isTop, where = isTop ? 'top' : 'bottom', small = stencil(isTop, 'rgba(206,211,215,0.82)');
     if (P.mark) {
@@ -385,7 +414,10 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
       text(g, 'NO STEP', s * 3.0, 5.25, 0.13, { flipX: fx, rot: s * 0.28, col: small });
       text(g, 'NO STEP', s * 1.9, -1.0, 0.12, { flipX: fx, col: small });
       // fuel and service points
-      for (const [x, z] of [[2.55, 1.2], [1.25, 4.3], [0.78, -3.3]]) {
+      for (const [px, z] of [[2.55, 1.2], [1.25, 4.3], [0.78, -3.3]]) {
+        // (one that falls near the body's outline is moved in toward the middle: out there the sheet is stretched
+        // down a steep flank and a small ring comes out as a tall red mark)
+        const hw = halfAt(z), x = px < hw * 1.3 ? Math.min(px, hw * 0.5) : px;
         g.strokeStyle = 'rgba(176,52,44,0.9)'; g.lineWidth = 0.022; g.beginPath(); g.arc(s * x, z, 0.075, 0, 7); g.stroke();
       }
     }
@@ -396,7 +428,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     // blocks of small stencilled data
     const D = mulberry32(44 + side);
     for (let i = 0; i < 26; i++) {
-      const z = -8 + D() * 15.5, x = (D() * 2 - 1) * halfAt(z) * 0.85;
+      const z = -8 + D() * 15.5, x = (D() * 2 - 1) * halfAt(z) * 0.6;      // (kept off the flanks, where the sheet is stretched)
       g.fillStyle = stencil(isTop, 'rgba(214,218,221,0.6)');
       for (let r = 0; r < 2 + Math.floor(D() * 3); r++) g.fillRect(x, z + r * 0.045, 0.1 + D() * 0.22, 0.018);
     }
@@ -406,7 +438,9 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
   safe('the top', () => draw('top', plan(true)));
   safe('the underside', () => draw('bottom', plan(false)));
 
-  const fin = outer => (g, k) => {
+  // `far`: the strip of the face laid the other way round, where everything is painted in its true place and only
+  // the lettering is turned to read right
+  const fin = (outer, far = false) => (g, k) => {
     const T = P.TAIL, c = centre(T), full = P.tailFull, seed = outer ? 600 : 700;
     const seams = () => inside(g, full, () => {
       line(g, k, offset(T[3], T[2], 1.0, c), 0.022);               // rudder hinge
@@ -441,11 +475,12 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
       const col = mark('fin', 'rgba(200,205,209,0.74)');
       const FM = P.finMark;
       const marks = at => {
-        text(g, '07', at(FM.x), FM.y, 0.66, { flipY: true, col });
-        text(g, P.serial ?? '', at(FM.sx), FM.sy, 0.15, { flipY: true, col });
+        text(g, '07', at(FM.x), FM.y, 0.66, { flipY: true, flipX: far, col });
+        text(g, P.serial ?? '', at(FM.sx), FM.sy, 0.15, { flipY: true, flipX: far, col });
         g.save(); g.translate(at(FM.rx), FM.ry); g.scale(1, -1); g.rotate(-Math.PI / 2); roundel(g, 0, 0, 0.2, col); g.restore();
       };
       marks(z => z);
+      if (far) return;
       // One of the two outer faces is laid on the sheet the other way round, so its lettering reads the right way
       // (the right face of a single fin, the outside of a right-hand fin): it sees this strip mirrored end to end
       // about its middle. Where a fin sits to one end of the strip that face would see no markings at all, so
@@ -462,17 +497,18 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
   if (P.TAIL && P.tailFull) {                                        // (null: no fin)
     safe('the fin', () => draw('tailOut', fin(true)));
     safe('the inside of the fin', () => draw('tailIn', fin(false)));
+    safe('the far face of the fin', () => draw('tailFlip', fin(true, true)));
   }
 
   // The opening where the pilot sits. From the pilot's seat the skin is cut away along this line to show the
   // cockpit underneath (alpha under 0.5 is cut: see `alphaTest` in jet.js). From outside it is not cut: the well
   // is left as a dark floor under the glass, with the seat and the pilot standing out of it.
-  if (well) safe('the cockpit opening', () => {
+  if (well) run(() => safe('the cockpit opening', () => {
     const [a, d, e, f] = REG.top(S), g = layers[0].g;
     g.save(); g.setTransform(a, 0, 0, d, e, f);
     path(g, well); g.fillStyle = '#0b0c0e'; g.fill();
     g.globalCompositeOperation = 'destination-out'; g.globalAlpha = 0.7; path(g, well); g.fill(); g.restore();
-  });
+  }));
 
   // flat patches in one corner: black for the insides of intakes, plus gold glass and burnt metal
   // for the enemy jets, whose canopy and jet pipes share this sheet
@@ -480,12 +516,11 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     layers[0].g.fillStyle = col; layers[0].g.fillRect(S * u, S * 0.95, S * 0.05, S * 0.05);
     if (layers[1]) { layers[1].g.fillStyle = orm; layers[1].g.fillRect(H * u, H * 0.95, H * 0.05, H * 0.05); }
   };
-  patch(0.95, '#050506', 'rgb(0,230,0)');
-  patch(0.89, '#b98a3a', 'rgb(0,26,255)');
-  patch(0.83, '#453f3b', 'rgb(0,112,215)');
+  run(() => { patch(0.95, '#050506', 'rgb(0,230,0)'); patch(0.89, '#b98a3a', 'rgb(0,26,255)'); patch(0.83, '#453f3b', 'rgb(0,112,215)'); });
   const free = c => { c.width = c.height = 0; };            // (a phone has little room for canvases: hand this one back at once)
   if (own) {
-    if (all) { safe('the normal map', () => normalFromHeight(bc, extra.n)); free(bc); }
+    if (all && later) { normalFromHeight(bc, extra.n, later); later.push(() => { free(bc); }); }
+    else if (all) { safe('the normal map', () => normalFromHeight(bc, extra.n)); free(bc); }
     return null;
   }
 
@@ -504,13 +539,12 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
 // Turn a height sheet (grey: 128 is level, darker is cut in, lighter stands proud) into a normal map on `out`
 // (a new canvas if none is given). It also adds what a canvas's 256 greys cannot hold: the slight dishing of the
 // skin between its frames and stringers, which only shows where the sky's reflection rolls over it.
-export function normalFromHeight(src, out = null) {
+// Given `later` (a list of steps, see paintJet) the work is split into strips, one a step.
+export function normalFromHeight(src, out = null, later = null) {
   const n = src.width;
   if (!out) { out = document.createElement('canvas'); out.width = out.height = n; }
-  const h4 = src.getContext('2d').getImageData(0, 0, n, n).data;
-  const og = out.getContext('2d'), img = og.createImageData(n, n), o = img.data;
-  const h = new Uint8Array(n * n);
-  for (let i = 0, j = 0; i < h.length; i++, j += 4) h[i] = h4[j];
+  const og = out.getContext('2d'), h = new Uint8Array(n * n);
+  const read = () => { const h4 = src.getContext('2d').getImageData(0, 0, n, n).data; for (let i = 0, j = 0; i < h.length; i++, j += 4) h[i] = h4[j]; };
   // the dishing: a frame every half metre along the aircraft and a stringer every 0.36 m across it, then a
   // slower, larger unevenness so no two bays are quite alike (as tables: a row and a column each)
   const tab = (period, phase, fn) => { const t = new Float32Array(n); for (let i = 0; i < n; i++) t[i] = fn(i * 2 * Math.PI / period + phase); return t; };
@@ -518,19 +552,38 @@ export function normalFromHeight(src, out = null) {
   const s1x = tab(25.6 * k, 0, Math.sin), c1x = tab(25.6 * k, 0, Math.cos), s1y = tab(36.1 * k, 0.7, Math.sin), c1y = tab(36.1 * k, 0.7, Math.cos);
   const s2x = tab(211 * k, 1.9, Math.sin), c2x = tab(211 * k, 1.9, Math.cos), s2y = tab(337 * k, 0.3, Math.sin), c2y = tab(337 * k, 0.3, Math.cos);
   const K = 0.0011, T1 = 0.004, T2 = 0.011;      // gentle: a seam should be felt in the light, not seen as a bright line
-  for (let y = 0; y < n; y++) {
-    const a = (y > 0 ? y - 1 : y) * n, b = y * n, c = (y < n - 1 ? y + 1 : y) * n;
-    for (let x = 0; x < n; x++) {
-      const l = x > 0 ? x - 1 : x, r = x < n - 1 ? x + 1 : x;
-      const gx = h[a + r] + 2 * h[b + r] + h[c + r] - h[a + l] - 2 * h[b + l] - h[c + l];
-      const gy = h[c + l] + 2 * h[c + x] + h[c + r] - h[a + l] - 2 * h[a + x] - h[a + r];
-      const nx = -gx * K + T1 * c1x[x] * s1y[y] + T2 * c2x[x] * s2y[y], ny = -gy * K + T1 * s1x[x] * c1y[y] + T2 * s2x[x] * c2y[y];
-      const inv = 127.5 / Math.sqrt(nx * nx + ny * ny + 1), i = (b + x) * 4;
-      o[i] = 127.5 + nx * inv; o[i + 1] = 127.5 + ny * inv; o[i + 2] = 127.5 + inv; o[i + 3] = 255;
+  const rows = (y0, y1) => {
+    const img = og.createImageData(n, y1 - y0), o = img.data;
+    for (let y = y0; y < y1; y++) {
+      const a = (y > 0 ? y - 1 : y) * n, b = y * n, c = (y < n - 1 ? y + 1 : y) * n, row = (y - y0) * n;
+      for (let x = 0; x < n; x++) {
+        const l = x > 0 ? x - 1 : x, r = x < n - 1 ? x + 1 : x;
+        const gx = h[a + r] + 2 * h[b + r] + h[c + r] - h[a + l] - 2 * h[b + l] - h[c + l];
+        const gy = h[c + l] + 2 * h[c + x] + h[c + r] - h[a + l] - 2 * h[a + x] - h[a + r];
+        const nx = -gx * K + T1 * c1x[x] * s1y[y] + T2 * c2x[x] * s2y[y], ny = -gy * K + T1 * s1x[x] * c1y[y] + T2 * s2x[x] * c2y[y];
+        const inv = 127.5 / Math.sqrt(nx * nx + ny * ny + 1), i = (row + x) * 4;
+        o[i] = 127.5 + nx * inv; o[i + 1] = 127.5 + ny * inv; o[i + 2] = 127.5 + inv; o[i + 3] = 255;
+      }
     }
-  }
-  og.putImageData(img, 0, 0);
+    og.putImageData(img, 0, y0);
+  };
+  if (later) {
+    const STRIPS = 12;
+    later.push(() => { read(); });
+    for (let i = 0; i < STRIPS; i++) later.push(() => { rows(Math.floor(n * i / STRIPS), Math.floor(n * (i + 1) / STRIPS)); });
+  } else { read(); rows(0, n); }
   return out;
+}
+
+// Call the steps of a spread paint for about `ms` thousandths of a second (at least one step). `job` is
+// { steps, i }; gives back true once every step has been called.
+export function runSteps(job, ms = 5) {
+  const t0 = performance.now();
+  while (job.i < job.steps.length) {
+    if (!job.steps[job.i]()) job.i++;
+    if (performance.now() - t0 >= ms) break;
+  }
+  return job.i >= job.steps.length;
 }
 
 // Canopy frame: a dark sill and one hoop, for aircraft that bring no frame of their own (white is glass).
