@@ -20,6 +20,9 @@ export const MISSION_KINDS = [...new Set(MISSIONS.map(missionKind))];
 // the kinds this pilot has won a mission in
 export const kindsWon = r => MISSION_KINDS.filter(k => MISSIONS.some(m => missionKind(m) === k && cleared(r, m.id)));
 
+// What finishing the campaign pays, with its medal: half an hour's flying, any one of the first four aircraft outright.
+export const CAMPAIGN_PAY = 6000;
+
 export const MEDALS = [
   { id: 'first-kill', name: 'First kill', mark: '1', how: 'Shoot down an enemy jet.', test: r => kills(r) >= 1 },
   { id: 'ten-kills', name: 'Ten down', mark: '10', how: 'Shoot down 10 enemy jets.', test: r => kills(r) >= 10 },
@@ -35,6 +38,7 @@ export const MEDALS = [
   { id: 'three-jets', name: 'Three on the line', mark: 'J3', how: 'Own three aircraft.', test: r => jets(r) >= 3 },
   { id: 'six-jets', name: 'Six on the line', mark: 'J6', how: 'Own six aircraft.', test: r => jets(r) >= 6 },
   { id: 'all-jets', name: 'Full hangar', mark: 'J', how: 'Own every aircraft.', test: r => JETS.every(id => r.owned.jets.includes(id)) },
+  { id: 'every-seat', name: 'Every seat', mark: '9', how: 'Fly a sortie in every aircraft. A test flight counts.', test: r => JETS.every(id => (r.jets?.[id]?.sorties ?? 0) >= 1) },
   { id: 'every-kind', name: 'All trades', mark: '◆', how: `Win a mission of every kind: ${MISSION_KINDS.join(', ')}.`, test: r => MISSION_KINDS.length > 0 && kindsWon(r).length === MISSION_KINDS.length },
   { id: 'clear-last-light', name: 'Last Light', mark: 'I', how: 'Clear the mission Last Light.', test: r => cleared(r, 'last-light') },
   { id: 'clear-harrow-watch', name: 'Harrow Watch', mark: 'II', how: 'Clear the mission Harrow Watch.', test: r => cleared(r, 'harrow-watch') },
@@ -43,6 +47,9 @@ export const MEDALS = [
   { id: 'clear-midnight-hold', name: 'Midnight Hold', mark: 'V', how: 'Clear the mission Midnight Hold.', test: r => cleared(r, 'midnight-hold') },
   { id: 'clear-cold-morning', name: 'Cold Morning', mark: 'VI', how: 'Clear the mission Cold Morning.', test: r => cleared(r, 'cold-morning') },
   { id: 'clear-long-shadows', name: 'Long Shadows', mark: 'VII', how: 'Clear the mission Long Shadows.', test: r => cleared(r, 'long-shadows') },
+  // the campaign: every mission there is, cleared. It pays (progress.js pays a medal's `pay` once, when it is first held).
+  { id: 'campaign', name: 'Dawn Watch', mark: '★', how: `Clear every mission of the campaign. Pays ${CAMPAIGN_PAY.toLocaleString('en-US')} credits.`, pay: CAMPAIGN_PAY,
+    test: r => MISSIONS.length > 0 && MISSIONS.every(m => cleared(r, m.id)) },
 ];
 
 export const medalById = id => MEDALS.find(m => m.id === id) ?? null;

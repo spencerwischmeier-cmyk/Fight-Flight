@@ -7,7 +7,7 @@ import { MEDALS } from './medals.js';
 import { UPGRADES, MAX_LEVEL, upgradePrice } from './upgrades.js';
 import { AIRFRAMES, FIRST_JET, airframeById, fighting } from './airframes.js';
 
-export const VERSION = 3;                      // 2 added upgrades and special weapons, 3 more jets; older saves still load
+export const VERSION = 4;                      // 2 added upgrades and special weapons, 3 more jets, 4 a record for each aircraft; older saves still load
 export const KEY = 'pilot';                    // the name the record is saved under in game.store
 export const RANKS = ['C', 'B', 'A', 'S'];     // worst to best
 export const JET = FIRST_JET;                  // the jet every pilot starts with (the jets are in airframes.js)
@@ -20,11 +20,13 @@ export const PAY = {
   missile: 100, gun: 150, clear: 150, mission: 400, rank: { S: 800, A: 500, B: 250, C: 100 },
   kind: { fighter: 100, drone: 40, heavy: 250, ace: 300, cargo: 200, escort: 400 }, gunExtra: 50,
   firstWin: 600,
+  firstFlight: 200,                             // the first sortie in each aircraft (a test flight counts): a minute's flying, 1,800 for all nine
 };
 
 const STATS = ['missileKills', 'gunKills', 'sorties', 'time', 'shotDown', 'hits', 'waves', 'cleanWaves', 'bestStreak',
   'missionsFlown', 'missionsCleared', 'bought', 'earned', 'spent'];      // (bought: paint schemes; spent: credits on anything)
 
+const NEVER = Object.freeze({ sorties: 0, kills: 0, time: 0 });
 const count = v => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0);
 const plainObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
 // a special weapon's id comes from the arsenal part, so all that can be asked of a saved one is that it looks like one
@@ -40,6 +42,7 @@ export function fresh() {
     upgrades: Object.fromEntries(UPGRADES.map(u => [u.id, 0])),      // engine, agility, armour, missiles, flares: 0 to 3
     owned: { jets: [JET], paints: [...FREE_PAINTS], weapons: [] },    // weapons: special weapons, by the arsenal's ids
     selected: { jet: JET, paint: DEFAULT_PAINT, weapon: null },       // weapon: the special carried (null: the arsenal's own choice)
+    jets: {},                                   // by aircraft id: { sorties, kills, time } flown in it (a test flight counts)
   };
 }
 
@@ -76,6 +79,13 @@ export function read(text) {
   for (const id of jets) if (typeof id === 'string' && airframeById(id) && !r.owned.jets.includes(id)) r.owned.jets.push(id);
   const flown = plainObject(d.selected) ? d.selected.jet : null;
   if (r.owned.jets.includes(flown)) r.selected.jet = flown;
+  // (and one from before each aircraft kept its own record starts them all at nothing)
+  if (plainObject(d.jets)) {
+    for (const a of AIRFRAMES) {
+      const j = d.jets[a.id];
+      if (plainObject(j)) r.jets[a.id] = { sorties: Math.floor(count(j.sorties)), kills: Math.floor(count(j.kills)), time: count(j.time) };
+    }
+  }
   return r;
 }
 
@@ -92,7 +102,7 @@ export class Progress {
     this._hit = false;              // has the jet been hit since the last wave was cleared
     this.lastPay = { n: 0, why: '' };
     this._sortie = null;            // the tally of the flight in hand
-    this.lastSortie = null;         // { mode, kills, time, credits, shotDown, medals: [names], jet, trial } once a flight has ended
+    this.lastSortie = null;         // { mode, kills, time, credits, shotDown, medals: [names], jet, trial, first } once a flight has ended
     this.trial = null;              // the id of an aircraft being tried before buying (never saved), or null
     this._award(true);              // medals an older save already deserves, without the fanfare
   }
@@ -105,6 +115,10 @@ export class Progress {
   get selected() { return this.record.selected; }
   get upgrades() { return this.record.upgrades; }      // { engine, agility, armour, missiles, flares }, each 0 to 3
   get kills() { return this.record.stats.missileKills + this.record.stats.gunKills; }
+  // What has been flown in one aircraft: { sorties, kills, time } (all 0 for one never flown). Read only.
+  flownIn(id) { return this.record.jets[id] ?? NEVER; }
+  // how many of the aircraft there are have been flown at least once
+  get seats() { return AIRFRAMES.filter(a => (this.record.jets[a.id]?.sorties ?? 0) > 0).length; }
   // The jet being flown, as the fight needs it: { id, name, armour, missiles, ... } (src/airframes.js says what each
   // is). On a test flight it is the aircraft being tried, not the one chosen.
   get flying() { return airframeById(this.trial) ?? airframeById(this.record.selected.jet) ?? AIRFRAMES[0]; }
@@ -210,7 +224,7 @@ export class Progress {
     this._flying = true; this._t0 = this._clock(); this._flown = 0; this._counted = false;
     this._streak = 0; this._hit = false;
     const s = this.record.stats;
-    this._sortie = { mode, kills: this.kills, earned: s.earned, shotDown: s.shotDown, medals: [], jet: this.flying.id, trial: !!this.trial };
+    this._sortie = { mode, kills: this.kills, earned: s.earned, shotDown: s.shotDown, medals: [], jet: this.flying.id, trial: !!this.trial, first: false };
   }
   end() {
     if (!this._flying) return;
@@ -219,7 +233,7 @@ export class Progress {
     this._changed();
     // what that flight came to, for the card on the title screen
     const s = this.record.stats, t = this._sortie;
-    this.lastSortie = { mode: t.mode, kills: this.kills - t.kills, time: this._flown, credits: s.earned - t.earned, shotDown: s.shotDown - t.shotDown, medals: t.medals, jet: t.jet, trial: t.trial };
+    this.lastSortie = { mode: t.mode, kills: this.kills - t.kills, time: this._flown, credits: s.earned - t.earned, shotDown: s.shotDown - t.shotDown, medals: t.medals, jet: t.jet, trial: t.trial, first: t.first };
     this._sortie = null;
   }
   // Save the flight so far (the time flown) without ending it: for when the game is put in the background.
@@ -228,6 +242,7 @@ export class Progress {
   kill(left, how, kind) {
     const s = this.record.stats, gun = how === 'gun';
     if (gun) s.gunKills++; else s.missileKills++;
+    if (this._flying) this._jet().kills++;
     if (++this._streak > s.bestStreak) s.bestStreak = this._streak;
     const worth = typeof kind === 'string' && Object.hasOwn(PAY.kind, kind) ? PAY.kind[kind] : PAY.missile;
     this.earn(worth + (gun ? PAY.gunExtra : 0), 'kill');
@@ -289,15 +304,33 @@ export class Progress {
     this._t0 = now;
     if (!(dt > 0) || dt > 3600) return;           // the clock jumped: leave it out
     this.record.stats.time += dt; this._flown += dt;
-    if (!this._counted && this._flown >= 10) { this._counted = true; this.record.stats.sorties++; }
+    const j = this._jet();
+    j.time += dt;
+    if (!this._counted && this._flown >= 10) {
+      this._counted = true; this.record.stats.sorties++;
+      // the first sortie in an aircraft pays a little, once for each (whoever called is about to save and tell)
+      if (++j.sorties === 1) {
+        const n = PAY.firstFlight, id = this._sortie?.jet ?? this.flying.id;
+        this.record.credits += n; this.record.stats.earned += n; this.lastPay = { n, why: 'first flight' };
+        if (this._sortie) this._sortie.first = true;
+        this._announce('first-flight', { id, name: airframeById(id)?.name ?? id, pay: n });
+      }
+    }
   }
+  // the record of the aircraft this sortie is flown in (the one it began in, even if the choice has changed since)
+  _jet() {
+    const id = this._sortie?.jet ?? this.flying.id;
+    return this.record.jets[id] ?? (this.record.jets[id] = { sorties: 0, kills: 0, time: 0 });
+  }
+  // (a medal may pay: `pay` credits the moment it is first held, and to an older save that already deserves it)
   _award(quiet = false) {
     for (const m of MEDALS) {
       if (this.record.medals[m.id] || !m.test(this.record)) continue;
       this.record.medals[m.id] = 1;
+      if (m.pay > 0) { this.record.credits += m.pay; this.record.stats.earned += m.pay; this.lastPay = { n: m.pay, why: 'medal' }; }
       if (quiet) continue;
       this._sortie?.medals.push(m.name);
-      this._announce('medal', { id: m.id, name: m.name });
+      this._announce('medal', { id: m.id, name: m.name, pay: m.pay ?? 0 });
     }
   }
   _changed() {

@@ -91,6 +91,35 @@ export function carries(a) {
   return [`${a.missiles} missiles`, share(a.special ?? 1, 'specials'), share(a.gun ?? 1, 'gun'), (a.engines ?? 2) === 1 ? 'one engine' : null].filter(Boolean);
 }
 
+// The rounds of a special weapon an aircraft really takes off with: whole salvos, rounded as the fight rounds them
+// (combat.js `_carried`, before any upgrade). `w` is a weapon from game.arsenal.weapons ({ carried, burst }).
+export function rounds(a, w) {
+  const carried = w?.carried, burst = w?.burst > 0 ? w.burst : 1;
+  if (!(carried > 0)) return null;
+  return Math.max(burst, Math.round(carried * (a?.special ?? 1) / burst) * burst);
+}
+
+// One aircraft against another in plain words, for the hangar: "Faster, turns wider, takes more hits". The three
+// differences that are largest; anything within 4% is not worth a word.
+const TRADE = [
+  [a => a.fly.top, 'faster', 'slower'], [a => power(a), 'quicker off the mark', 'slower off the mark'],
+  [a => a.fly.turn, 'turns tighter', 'turns wider'], [a => a.fly.roll, 'rolls quicker', 'rolls slower'],
+  [a => a.armour, 'takes more hits', 'takes fewer hits'], [a => a.missiles, 'carries more', 'carries less'],
+];
+export function trade(a, mine, most = 3) {
+  if (!a || !mine || a.id === mine.id) return '';
+  const out = [];
+  TRADE.forEach(([of, more, less], i) => {
+    const r = of(a) / of(mine);
+    // (the load counts for half: missiles differ by far more than anything in the flying, and would always lead)
+    if (Math.abs(r - 1) >= 0.04) out.push([Math.abs(Math.log(r)) * (i === 5 ? 0.5 : 1), i, r > 1 ? more : less]);
+  });
+  if (!out.length) return 'Much the same to fly';
+  // the largest few, then said in the table's order: the flying first, the fight after
+  const s = out.sort((x, y) => y[0] - x[0]).slice(0, most).sort((x, y) => x[1] - y[1]).map(x => x[2]).join(', ');
+  return s[0].toUpperCase() + s.slice(1);
+}
+
 // What the fight needs to know about the jet being flown: this is published as game.progress.airframe.
 // (special multiplies the rounds of every special weapon carried, gun the gun's damage, engines is 1 or 2: all
 // optional in an entry)
