@@ -118,7 +118,7 @@ check('the debrief: accomplished, a rank, the title words out of the way, the fo
 check('the debrief has its own music, and says what was earned when the hangar pays', s.scene === 'debrief' && (!(await page.evaluate(() => !!window.__game.progress)) || /credits earned/.test(s.earned)), JSON.stringify([s.scene, s.earned]));
 check('the debrief fits the screen', s.sheet && s.sheet[0] >= 0 && s.sheet[1] <= s.sheet[2], JSON.stringify(s.sheet));
 check('the news went out: start, objectives, end', s.news[0] === 'mission:start' && s.news.filter(n => n === 'mission:objective').length >= 6 && /^mission:end\(won [SABC]\)$/.test(s.news.at(-1)), s.news.join(' '));
-check('the win is saved', /"last-light":\{"cleared":true,"rank":"[SABC]","score":\d+/.test(s.saved ?? ''), s.saved);
+check('the win is saved', /"last-light":\{"cleared":true,(?:"level":"\w+",)?"rank":"[SABC]","score":\d+/.test(s.saved ?? ''), s.saved);
 const ended = await page.evaluate(() => window.__news.at(-1)[1]);
 check('mission:end carries the whole result', ended.id === 'last-light' && ended.won && ended.kills === 9 && ended.score > 7000 && ended.time > 0 && ended.damage === 0 && ended.losses === 0, JSON.stringify(ended));
 await shot('7-debrief');
