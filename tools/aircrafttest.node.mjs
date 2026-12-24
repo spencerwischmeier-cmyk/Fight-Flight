@@ -4,7 +4,7 @@
 //   node tools/aircrafttest.node.mjs --strict   also fail while any aircraft still shows a stand-in shape
 // One line an aircraft says where its shape comes from, how big it is and what moves.
 import { AIRFRAMES } from '../src/airframes.js';
-import { buildAircraft, poseOf, anchorNow, assembleAircraft, hasOwnShape, DRIVE_INPUTS } from '../src/aircraft/index.js';
+import { buildAircraft, poseOf, anchorNow, assembleAircraft, hasOwnShape, cockpitFor, DRIVE_INPUTS } from '../src/aircraft/index.js';
 
 const args = process.argv.slice(2), strict = args.includes('--strict'), only = args.filter(a => !a.startsWith('--'));
 let fails = 0, passes = 0;
@@ -87,6 +87,42 @@ for (const a of AIRFRAMES) {
   check(`${t} the lights are on the aircraft`, inBox(A.lights.right) && inBox(A.lights.left) && A.lights.right.x > 0 && A.lights.left.x < 0 && (!A.lights.tail || inBox(A.lights.tail)) && (!A.lights.beacon || inBox(A.lights.beacon)));
   if (mine) check(`${t} says where the gun and the missile rails are`, !!A.gun && inBox(A.gun) && A.rails.length >= 2 && A.rails.length % 2 === 0 && A.rails.every(r => inBox(r)));
   if (mine) check(`${t} has a pilot under the glass`, !!m.parts.pilot && !!A.head && inBox(A.head, 0));
+
+  // the undercarriage, once an aircraft has one
+  const G = m.anchors.gear ?? [];
+  if (G.length) {
+    const ys = G.map(p => p.y), down = poseOf(m, { gear: 1 }), up = poseOf(m, { gear: 0 });
+    const legs = m.movers.filter(v => v.by.gear !== undefined);
+    check(`${t} stands on three wheels or more`, G.length >= 3 && G.every(p => finite(p.toArray())), `${G.length}`);
+    check(`${t} stands level`, Math.max(...ys) - Math.min(...ys) <= 0.02, ys.map(y => y.toFixed(3)).join(' '));
+    check(`${t} its wheels are under it`, G.every(p => p.y < b.min.y + 0.6 && Math.abs(p.x) <= b.max.x) && G.some(p => p.z < 0) && G.some(p => p.z > 0));
+    check(`${t} has legs that come down on the gear input`, legs.length >= 3 && legs.some(v => Math.abs(down[v.name] - up[v.name]) > 0.5), `${legs.length} movers`);
+  }
+  // the view from the seat, once an aircraft has its own
+  let seat = null;
+  try { seat = cockpitFor(a.id); } catch (e) { check(`${t} its cockpit builds`, false, String(e).slice(0, 200)); }
+  if (seat) {
+    const E = m.anchors.eye, near = p => Math.hypot(p[0] - E.x, p[1] - E.y, p[2] - E.z) < 2.2;
+    const quad = q => Array.isArray(q) && q.length === 4 && q.every(p => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite) && near(p));
+    const T = seat.tub;
+    check(`${t} cockpit: a tub with positions, normals and colours`, !!T?.isBufferGeometry && !!T.attributes.position && !!T.attributes.normal && !!T.attributes.color && finite(T.attributes.position.array));
+    if (T?.isBufferGeometry) { T.computeBoundingSphere(); check(`${t} cockpit: the tub is round the pilot`, T.boundingSphere.center.distanceTo(E) < 1.6 && T.boundingSphere.radius < 3.2, `${T.boundingSphere.center.distanceTo(E).toFixed(2)} m off, radius ${T.boundingSphere.radius.toFixed(2)}`); }
+    check(`${t} cockpit: its screens are four corners each, near the eye`, !seat.screens || Object.values(seat.screens).every(quad));
+    check(`${t} cockpit: something to read speed and height from`, (seat.screens && Object.keys(seat.screens).length > 0) || (seat.dials ?? []).length >= 2);
+    check(`${t} cockpit: dials have a place and a size`, (seat.dials ?? []).every(d => typeof d.kind === 'string' && near(d.centre) && d.radius > 0.01 && d.radius < 0.2 && Array.isArray(d.normal)));
+    check(`${t} cockpit: the head-up glass is a plate ahead of the eye, or null`, seat.glass === null || (quad(seat.glass?.corners) && seat.glass.corners.every(p => p[2] < E.z)));
+    // nothing but the glass and thin bars in the pilot's view ahead: count the tub's corners inside that window
+    if (T?.isBufferGeometry) {
+      const P = T.attributes.position; let inWindow = 0;
+      for (let i = 0; i < P.count; i++) {
+        const dx = P.getX(i) - E.x, dy = P.getY(i) - E.y, dz = P.getZ(i) - E.z;
+        if (dz >= -0.05) continue;
+        const side = Math.atan2(Math.abs(dx), -dz) * 180 / Math.PI, upDeg = Math.atan2(dy, Math.hypot(dx, dz)) * 180 / Math.PI;
+        if (side < 12 && upDeg > -10 && upDeg < 25) inWindow++;
+      }
+      check(`${t} cockpit: the view straight ahead is clear`, inWindow <= P.count * 0.02, `${inWindow} of ${P.count} corners in the window`);
+    }
+  }
 
   // what the painter needs
   const P = m.paint;

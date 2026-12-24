@@ -113,6 +113,44 @@ cockpit opening the painter cuts out of the skin under the glass, `[x, z]` point
 is the first jet's); `more` (optional extra lines: `[{ pts: [[x, z], ...], closed: true, mirror: true }]`, for
 booms, a second tail, gloves, hinge lines of your movers). `src/airframe-dl9.js` shows a full `paint` block.
 
+## Undercarriage (round 6: `src/aircraft/gear.js`, the JETS bot's, for all nine)
+
+`gearFor(id, shape)` returns the same kind of pieces a shape does, for the legs, wheels and doors: named
+geometries built round their own hinges, `hinges`, `drives` (every one on the input `gear`: 0 up with the doors
+shut, 1 down; a door may open on a one-way drive), `materials` (`'gear'` for legs and wheel hubs: satin pale grey
+metal; `'tyre'` for tyres: matt black; until the drawing code knows those names they fall back to the skin, so
+point their `uv` at the sheet's dark patch) and `anchors: { gear: [[x, y, z], ...] }`: where each wheel meets the
+ground with the gear down, at least three, the same `y` for all within 2 cm so the aircraft stands level, the
+main wheels behind the aircraft's middle and the nose wheel ahead of it. `shape` is what the aircraft's own
+`build()` returned (measure the belly from its `skin`). The drawing code may hide every mover driven only by
+`gear` while the gear is up, so nothing needs a real wheel well. A shape that brings `anchors.gear` itself is
+left alone.
+
+## The view from the seat (round 6: `src/aircraft/cockpits.js`, the FOES bot's, for all nine)
+
+`buildCockpit(id, model)` returns what the pilot sees inside, in the aircraft's own coordinates, built round
+`model.anchors.eye` (the pilot looks along -Z; everything within about 1.6 m of the eye), or `null`:
+
+```js
+{
+  tub,        // BufferGeometry: everything fixed inside: coaming, panel face, side consoles, sills, floor, seat
+              // sides, the canopy frame seen from within. `position`, `normal`, and `color` (vertex colours: dark
+              // greys, a few coloured switches). It is drawn matt, lit by the sun through the glass.
+  screens,    // { radar, attitude, status }: where the three live screens go: four corners each, [x, y, z],
+              // bottom-left, bottom-right, top-right, top-left as the pilot sees them. Any may be left out.
+  dials,      // [{ kind: 'speed' | 'height' | 'attitude' | 'compass' | 'g' | 'power', centre: [x, y, z],
+              //    radius, normal: [x, y, z] }]: round gauges with needles, for an aircraft of an earlier age
+  glass,      // { corners: [four [x, y, z]] } the head-up glass plate the flight display is drawn on, or null
+              // for an aircraft with none (a gunsight ring is then drawn across the view)
+  stick,      // { base: [x, y, z], top: [x, y, z] } or null; `throttle` the same
+}
+```
+
+The cockpit code (`src/cockpit.js`, the FEEL bot's) reads it through `cockpitFor(id)` in `src/aircraft/index.js`
+and falls back to the first jet's inside when it is `null`. Nothing in a cockpit may cover the view ahead: from
+the eye, everything above 12 degrees below the horizon and within 25 degrees either side of straight ahead stays
+clear, except the head-up glass and the frame's own bars.
+
 ## What `buildAircraft(id)` gives the drawing code
 
 `{ id, name, source, parts: { skin, dark, canopy, ... }, discs: [...], movers: [{ name, geo, material, origin,

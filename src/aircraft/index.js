@@ -23,6 +23,8 @@ import { build as cj3 } from './cj3.js';
 import { build as tb12 } from './tb12.js';
 import { build as dl9 } from './dl9.js';
 import { build as st44 } from './st44.js';
+import { gearFor } from './gear.js';
+import { buildCockpit } from './cockpits.js';
 
 const DEG = Math.PI / 180;
 // the aircraft with a shape module of their own (null in a module means: not built yet, show the stand-in)
@@ -89,9 +91,11 @@ function firstJet(opts) {
     anchors: {
       eye: A.eye, head: A.head, wingtipR: A.wingtipR, wingtipL: A.wingtipL, flameWide: 1,
       flames: [[A.nozzleR.x, A.nozzleR.y, A.nozzleR.z - 0.12], [A.nozzleL.x, A.nozzleL.y, A.nozzleL.z - 0.12]],
-      lights: { right: [6.6, -0.1, 3.4], left: [-6.6, -0.1, 3.4], tail: [0, 0.2, 9.9], beacon: [0, 1.0, 1.2] },
-      gun: [0.95, 0.1, -3.4],
-      rails: [[6.6, -0.12, 2.3], [-6.6, -0.12, 2.3], [4.6, -0.34, 2.2], [-4.6, -0.34, 2.2]],
+      // (jet-detail.js gives these itself from round 5; the numbers here are the lead's stand-ins until it does)
+      lights: A.lights ?? { right: [6.6, -0.1, 3.4], left: [-6.6, -0.1, 3.4], tail: [0, 0.2, 9.9], beacon: [0, 1.0, 1.2] },
+      gun: A.gun ?? [0.95, 0.1, -3.4],
+      rails: A.rails ?? [[6.6, -0.12, 2.3], [-6.6, -0.12, 2.3], [4.6, -0.34, 2.2], [-4.6, -0.34, 2.2]],
+      gear: A.gear,
     },
     paint: firstPaint(),
   };
@@ -172,10 +176,28 @@ export function buildAircraft(id, opts = {}) {
   if (typeof own === 'function' && !old) { raw = own({ far }); source = 'module'; }
   else if (id === FIRST_JET && !old) { raw = firstJet({ far }); source = 'detail'; }
   else { raw = fromMeasurements(id); source = BORROWED.has(id) ? 'stand-in' : 'measurements'; }
+  // the undercarriage (src/aircraft/gear.js makes it for every aircraft, unless a shape brings its own)
+  if (!far && !raw.anchors?.gear?.length) {
+    let g = null;
+    try { g = gearFor(id, raw); } catch (e) { g = null; }
+    if (g) {
+      const { hinges = {}, drives = {}, anchors = {}, materials = {}, ...pieces } = g;
+      raw = { ...raw, ...pieces, hinges: { ...raw.hinges, ...hinges }, drives: { ...raw.drives, ...drives }, materials: { ...raw.materials, ...materials }, anchors: { ...raw.anchors, gear: anchors.gear ?? [] } };
+    }
+  }
   const model = tidy(id, raw, entry, source);
   built.set(key, model);
   return model;
 }
+// What the pilot sees inside (src/aircraft/cockpits.js), or null for an aircraft that has none of its own yet: then
+// the cockpit view shows the first jet's, carried to this aircraft's eye point. Built once and kept.
+const seats = new Map();
+export function cockpitFor(id) {
+  const entry = airframeById(id) ?? airframeById(FIRST_JET);
+  if (!seats.has(entry.id)) { let c = null; try { c = buildCockpit(entry.id, buildAircraft(entry.id)) ?? null; } catch (e) { c = null; } seats.set(entry.id, c); }
+  return seats.get(entry.id);
+}
+
 // true once an aircraft has a shape of its own (not a stand-in)
 export const hasOwnShape = id => typeof OWN[id] === 'function' || !BORROWED.has(id);
 
