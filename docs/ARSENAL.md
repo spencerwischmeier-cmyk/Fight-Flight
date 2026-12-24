@@ -50,7 +50,7 @@ stand-in `{ material: { map } }` for the hangar's Chrome check (see "Requests" i
 Glows and trails come from `enemyAnchors(kind)`: a glow in every `nozzles` place (four on the heavy), dull close
 up and from the side, the old bright spark beyond 2,600 m so a far-off jet still shows; a heavy's tail gun fires
 from `tailGun`. Smoke and vapour use a second pool of ribbons, `combat.trails` (36 trails of 48 points); the
-player's missiles and wreck stay in `combat.ribbons`.
+player's missiles and wreck stay in `combat.ribbons`. Either pool's mesh is hidden while it has nothing in the air.
 
 ## Enemy aircraft: how they move and how they leave
 
@@ -70,7 +70,13 @@ player's missiles and wreck stay in `combat.ribbons`.
   `combat.bits` (48, pooled; one instanced mesh, `Shards` in effects.js, each in the kind's paint): two wings, then
   smaller parts, tumbling and falling, three of them smoking, one in three burning. So a kill is two blasts: 0.7
   size at the hit, 1.3 at the break-up. A new jet takes a falling jet's place only when no other is free.
-  `combat.remove(e)` and `reset()` clear a fall. Nothing but drawing reads `e.fall`.
+  `combat.remove(e)` and `reset()` clear a fall. Nothing but drawing reads `e.fall`. One piece is torn off at the
+  hit and the rest go at the break-up (`_throw`); the player's own jet throws five when it is shot down. News
+  `'breakup'` (the jet, true if against the surface); the effects `breakUp` and `motorLight` are asked for by name
+  and stay silent until recorded.
+- **Lights**: with the sun low or down (`uSunDir.y` under 0.3) a jet within 5 km shows a red light on its left
+  wingtip, green on its right and a white flash on its fin: they give its bank away, and at night they are what
+  there is to see.
 - **Missiles**: one let go from an aircraft (`_offRail(m, seconds)`: the player's, 0.24 s; an enemy jet's, 0.17 s)
   falls clear at the aircraft's own speed with no flame and no smoke (`m.lit` false, `m.drop` seconds left), then
   lights (`_light`: a flash, +60 m/s, the smoke begins; news `'light'`). One off a ship or a site burns as it
@@ -268,6 +274,7 @@ Swap button is hidden while fewer than two special weapons are owned (the D-pad 
   level; the slope is taken as no steeper than about twenty degrees each way), `e.aimH` and `e.aimV` where its moving part points (a heading,
   and radians up): gun barrels and launch boxes follow the jet once the site is roused, in reach and in sight,
   and a radar's dish turns all the time. The moving parts are `TOPS` in sites.js, on `PIVOT`; a wreck has none.
+  A site's tracer and missiles leave from the ends of its barrels or boxes (`combat._muzzle`).
 - "Wave cleared" and the `'clear'` news are only sent while `combat.enabled` is true (free flight).
 - `combat.player.score` adds up what the jets shot down were worth (see the table above); `combat.reset()` zeroes it.
 - Rounds: `combat.rounds[id]` for each special weapon; `combat.reset()` refills them and goes back to the missile.

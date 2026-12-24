@@ -169,9 +169,11 @@ export class Ribbons {
   shift(v) { for (const r of this.items) if (r.used) for (let i = 0; i < r.len; i++) { r.pts[i * 3] += v.x; r.pts[i * 3 + 2] += v.z; } }
   rebuild(cam, now) {
     const N = this.N, wx = this.wind.x, wy = this.wind.y, wz = this.wind.z, curl = this.curl;
+    let used = 0;
     for (let k = 0; k < this.K; k++) {
       const r = this.items[k], base = k * N;
       if (!r.used) { if (r.dirty) { this.misc.fill(0, base * 8, (base + N) * 8); r.dirty = false; } continue; }
+      used++;
       const P = r.pts, last = Math.max(0, r.len - 1);
       let any = false;
       for (let i = 0; i < N; i++) {
@@ -199,6 +201,8 @@ export class Ribbons {
       r.dirty = true;
       if (!r.open && !any) r.used = false;        // faded right out: back in the pool
     }
+    this.mesh.visible = used > 0;          // with no smoke in the air there is nothing to draw, or to send to the graphics card
+    if (!used) return;
     this.mesh.geometry.attributes.position.needsUpdate = true;
     this.mesh.geometry.attributes.aMisc.needsUpdate = true;
     this.mesh.geometry.attributes.aAge.needsUpdate = true;

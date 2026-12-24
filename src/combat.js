@@ -22,7 +22,7 @@ const G0 = 9.81, LEAN = 2.2;     // (LEAN softens the bank a turn asks for: 1 wo
 const ZAXIS = new THREE.Vector3(0, 0, 1);
 const DROP = 0.24, KICK = 60;   // a missile falls clear of its rail for this long before its motor lights; the push the motor gives as it does (m/s)
 // what each kind's pieces are painted (its own top colour, a little scorched)
-const BIT_PAINT = { fighter: [0.42, 0.39, 0.32], ace: [0.3, 0.07, 0.06], heavy: [0.24, 0.29, 0.37], drone: [0.55, 0.58, 0.63] };
+const BIT_PAINT = { fighter: [0.42, 0.39, 0.32], ace: [0.3, 0.07, 0.06], heavy: [0.24, 0.29, 0.37], drone: [0.55, 0.58, 0.63], player: [0.5, 0.52, 0.55] };
 const wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 // the player's missile, the enemy's missile, and the gun
@@ -161,6 +161,8 @@ export class Combat {
     this.ribbons = new Ribbons(30, 96, far, world.noise);
     this.trails = new Ribbons(36, 48, far, world.noise);       // the enemy jets' own: damage smoke, wingtip vapour, the smoke of wrecks and pieces
     this.honoursGoal = true;          // a heavy sent with a goal arrives facing it (the missions part need not turn it)
+    // (the player's own jet, as the thing its pieces are thrown from when it is shot down)
+    this.mine = { kind: 'player', k: KINDS.fighter, size: 1, pos: flight.pos, vel: this.player.vel, quat: flight.quat };
     this.tracers = new Tracers(96);            // the player's gun, and the ships' and bombers'
     this.fleet = new Fleet(far);
     this.outposts = new Outposts(far);
@@ -568,6 +570,7 @@ export class Combat {
     T.close(e.trail); e.trail = -1; e.trailLv = 0;
     if (low) e.pos.y = land + 5;
     this.explode(e.pos, 1.3 * clamp(e.size, 0.6, 1.7));
+    this.emit('breakup', e, low);          // (for the sound: an airframe coming apart; true if it was against the surface)
     for (let i = 0; i < k.pieces - 1; i++) this._throw(e, i, low);
     if (low && land <= 0) this._spawn('smoke', e.pos, 0, 14, 0, 1.6, 8, 30);          // into the sea
   }
@@ -1025,6 +1028,8 @@ export class Combat {
       // what is left of the jet falls away burning; the camera watches it go
       this.playerWreck = this._spawn('wreck', P.pos, P.vel.x * 0.75, P.vel.y * 0.75, P.vel.z * 0.75, 6, 9, 9);
       if (this.playerWreck) this.playerWreck.ribbon = this.ribbons.open(4.5, 1.5, 11, 0.6, 0.3);
+      this.mine.quat = this.flight.quat;
+      for (let i = 0; i < 5; i++) this._throw(this.mine, i, false);          // and its wings and pieces are thrown clear, like anyone's
       for (const m of this.missiles) if (m.alive && !m.mine) this._end(m);
       this.toast(why === 'crash' ? 'Crashed' : 'Shot down', 'bad');
     } else if (why === 'hit') this.toast('You are hit', 'bad');

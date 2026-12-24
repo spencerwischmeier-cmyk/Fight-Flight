@@ -64,7 +64,7 @@ const live = list => list.filter(x => x.alive).length;
   const m = new THREE.Matrix4(), s = new THREE.Vector3();
   M.heavy.close.getMatrixAt(0, m); s.setFromMatrixScale(m);
   check('drawn at true size: scale one, not e.size', Math.abs(s.x - 1) < 1e-5 && Math.abs(s.y - 1) < 1e-5 && Math.abs(s.z - 1) < 1e-5, s.toArray().map(v => v.toFixed(3)).join(' '));
-  check('a mesh with nothing in it is not drawn', M.drone.close.visible === false && M.fighter.close.visible === true && c.shards.mesh.visible === false);
+  check('a mesh with nothing in it is not drawn', M.drone.close.visible === false && M.fighter.close.visible === true && c.shards.mesh.visible === false && c.trails.mesh.visible === false && c.ribbons.mesh.visible === false);
   check('the far-off change comes at 900 m for a fighter and further for a heavy', c.farAt === 900 && c.farAt * KINDS.heavy.size > 1800);
 }
 
@@ -108,9 +108,9 @@ const live = list => list.filter(x => x.alive).length;
   check('it falls away rolling, and is still drawn', a.pos.y < y0 - 3 && a.fall > 0 && Math.abs(a.bank) > 0.5 && c.drawn.near + c.drawn.far === c.alive + 1, `${(y0 - a.pos.y).toFixed(0)} m down, rolled ${a.bank.toFixed(1)} rad`);
   F.step(fallFor - 0.8 + 0.1);
   const pieces = live(c.bits);
-  check('then it breaks up: a second blast and its pieces, from the pool', a.fall === 0 && pieces === KINDS.fighter.pieces && F.count('explode') === booms + 2 && a.trail === -1, `${pieces} pieces`);
+  check('then it breaks up: a second blast and its pieces, from the pool', a.fall === 0 && pieces === KINDS.fighter.pieces && F.count('explode') === booms + 2 && a.trail === -1 && F.count('breakup') === 1, `${pieces} pieces`);
   F.draw();
-  check('the pieces are one instanced mesh', c.shards.mesh.isInstancedMesh && c.shards.mesh.count === pieces && c.shards.mesh.visible);
+  check('the pieces are one instanced mesh, and the smoke is drawn while there is some', c.shards.mesh.isInstancedMesh && c.shards.mesh.count === pieces && c.shards.mesh.visible && c.trails.mesh.visible === true);
   // a place in the pool whose jet is still falling is left alone while another is free
   c._hitEnemy(b, 9999);
   const fresh = c.spawn(1, { kind: 'drone', hold: 999 })[0];
@@ -121,6 +121,10 @@ const live = list => list.filter(x => x.alive).length;
   F.step(9); F.draw();
   check('pieces fall and are gone; every trail is let go', live(c.bits) === 0 && c.shards.mesh.count === 0 && c.trails.items.every(r => !r.open), `${live(c.bits)} pieces, ${c.trails.items.filter(r => r.open).length} trails open`);
   check('a heavy breaks into more pieces than a drone', KINDS.heavy.pieces > KINDS.fighter.pieces && KINDS.fighter.pieces > KINDS.drone.pieces);
+  F.draw();          // (a trail that has faded right out goes back to the pool as it is laid out; the frame after, nothing is left)
+  check('with no smoke left in the air the smoke meshes are not drawn', c.trails.mesh.visible === false, `${c.trails.items.filter(r => r.used).length} still in use`);
+  c._hurt(100);
+  check('the player\'s own jet throws its pieces too when it is shot down', c.player.dead && live(c.bits) === 5 && c.bits.filter(b => b.alive).every(b => b.pos.distanceTo(F.flight.pos) < 12));
 }
 
 // ---------------------------------------------------------------- a missile drops, then lights

@@ -165,6 +165,10 @@ export function install() {
   });
   on('foeGun', pos => fx('shipGun', 'gun', { pos, gain: SFX.shipGun ? 0.8 : 0.5, ref: 500 }));
   on('skim', () => fx('skim', null, { gain: 0.8 }));
+  // (two effects asked for in round 4, silent until they are recorded: a jet coming apart, and the clunk and
+  // rush of the player's own missile lighting under the wing)
+  on('breakup', e => fx('breakUp', null, { pos: e?.pos, gain: 1, ref: 1200 }));
+  on('light', m => { if (m?.mine) fx('motorLight', null, { gain: 0.7 }); });
   on('lockLost', () => radio('bLockLost', { pri: 3, every: 6, ttl: 1.5 }));
   on('lockBroken', () => { radio('eAceBreak', { pri: 3, every: 20, wait: 0.4, ttl: 3 }); radio('bLockLost', { pri: 3, every: 6, ttl: 1.5 }); });
   on('hit', (damage, why) => { if (why === 'gun' && damage < 100) radio('bFire', { pri: 5, every: 12, ttl: 2 }); });
