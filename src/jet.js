@@ -590,10 +590,11 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
 
 // One aircraft as the game paints it, standing still: for the model viewer, which needs no world or sky.
 //   node /home/claude/run/tools/modelshot.mjs <worktree> src/jet.js:lookPreview shots/x.png '{"args":["sf26",{"paint":"grey"}],"ownMaterials":true}'
-// opts: paint (a scheme's id from paint.js, or a scheme), input (what turns the moving parts, see poseOf), dark (0 to 1: light strips)
+// opts: paint (a scheme's id from paint.js, or a scheme), input (what turns the moving parts, see poseOf), dark (0 to 1: light strips), gear ('made-up')
 export async function lookPreview(id, opts = {}) {
   const { paintById } = await import('./paint.js');
-  const model = buildAircraft(id), gun = model.anchors.gun;
+  // (`gear: 'made-up'` puts the look tests' made-up undercarriage on; `input: { gear: 1 }` lets any gear down)
+  const model = opts.gear === 'made-up' ? madeUpGear(buildAircraft(id)) : buildAircraft(id), gun = model.anchors.gun;
   const scheme = typeof opts.paint === 'string' ? paintById(opts.paint) ?? {} : opts.paint ?? {};
   const paint = paintJet({ capabilities: { getMaxAnisotropy: () => 8 } }, scheme, null, { ...model.paint, gun: gun ? [gun.x, gun.z] : null });
   const plain = m => { m.onBeforeCompile = () => {}; return m; };

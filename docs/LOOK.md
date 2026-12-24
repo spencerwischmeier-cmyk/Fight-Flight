@@ -180,5 +180,9 @@ not hide it.
 V=/home/claude/run/tools/modelshot.mjs; W=<your worktree>
 node $V $W src/jet.js:lookPreview shots/x.png '{"args":["sf26",{"paint":"grey","boost":1,"dark":1,"input":{"pitch":1}}],"ownMaterials":true,"sky":"night","zoom":2,"target":[0,0.2,8.5]}'
 ```
-`ownMaterials` makes the viewer keep the game's own materials and sheets. In the game: `tools/shot.mjs` with
+`ownMaterials` makes the viewer keep the game's own materials and sheets. `"gear":"made-up","input":{"gear":1}` in
+the second argument stands the aircraft on the made-up undercarriage (`"input":{"gear":1}` alone lets real gear down).
+`tools/jetlookshot.mjs` is `tools/shot.mjs` at a phone's touch screen: `"page": true` saves the whole page (the
+hangar's panels over the picture: open it in `"eval"` with `__flight.game.hangar.open({snap:true})`), and a fifth
+argument is JavaScript run in the REAL game after Fly is pressed (saved as `shots/r6-real.jpg`). In the game: `tools/shot.mjs` with
 `"cam":"orbit","orbit":0.7,"dist":15,"height":3` and `"eval":"__flight.game.scenery.setSky(\"noon\")"`.
