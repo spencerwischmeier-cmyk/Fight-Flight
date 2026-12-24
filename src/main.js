@@ -239,7 +239,7 @@ function tick(now) {
   const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
   last = now;
   const t0 = PERF ? performance.now() : 0;
-  if (resizeSoon) { resizeSoon = false; resize(); pauseDraws = 2; }      // (a new size wipes the picture: draw it again even if paused)
+  if (resizeSoon) { resizeSoon = false; resize(); pauseDraws = 24; }     // (a new size wipes the picture: draw it again even if paused, long enough for the clouds to settle)
   nav.update(dt);                                 // the menus get the controller first...
   let input = controls.poll(dt);
   if (nav.panel) input = still;                   // ...and while one is up the jet gets no orders from it
@@ -362,7 +362,7 @@ const pressed = (attr, on) => { for (const b of document.querySelectorAll(`[data
 function setQuality(q) {
   quality = q; store.set('quality', q); scale = 1;
   world.setQuality(q);
-  pauseDraws = 3;                                        // (changed from the pause menu: show the new picture)
+  pauseDraws = 24;                                       // (changed from the pause menu: show the new picture)
   if (last) resizeSoon = true; else resize();            // (before the first frame there is nothing on screen to wipe)
   pressed('quality', v => v === q);
 }
@@ -465,7 +465,7 @@ async function boot() {
     helpTab(document.body.classList.contains('pad') ? 'pad' : nav.show || !matchMedia('(pointer:coarse)').matches ? 'keys' : 'touch');
     ui.help.hidden = false;
     nav.forget(ui.help); $('help-back').focus({ preventScroll: true });
-    sound.click();
+    if (!from.closest('#menu')) sound.click();      // (the pause menu clicks for its own buttons)
   };
   $('help-open').addEventListener('click', e => openHelp(e.currentTarget));
   $('help-open2').addEventListener('click', e => openHelp(e.currentTarget));

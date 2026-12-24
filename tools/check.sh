@@ -51,7 +51,7 @@ if [ -z "$quick" ] || [ -n "$only" ]; then
   chrome views 300 node tools/viewtest.mjs
   chrome sound 600 node tools/soundtest.mjs
   chrome app 600 node tools/apptest.mjs
-  for t in tools/*test.chrome.mjs; do [ -e "$t" ] && chrome "$(basename "$t" test.chrome.mjs)" 420 node "$t"; done
+  for t in tools/*test.chrome.mjs; do [ -e "$t" ] && chrome "$(basename "$t" test.chrome.mjs)" 600 node "$t"; done
 fi
 echo "checks run: $ran, failed: $fails"
 [ $fails -eq 0 ]

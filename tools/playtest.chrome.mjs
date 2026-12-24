@@ -178,7 +178,7 @@ await tap('#help-back');
 await tap('#campaign'); await tap('#mission-rows button[data-mission]:not([disabled])'); await tap('#br-launch'); await frames(6);
 await tap('#btn-menu'); await frames(2);
 await page.evaluate(() => { for (const id of ['fullscreen', 'install2']) document.getElementById(id).hidden = false; });
-await fits('667x375 pause menu with every button showing', '#menu', 23);
+await fits('667x375 pause menu with every button showing', '#menu', 22);
 await shot('pause-667x375');
 await tap('#quit'); await frames(4);
 check('667x375: back on the title', (await st()).title && !(await st()).started);
@@ -190,14 +190,15 @@ await tap('#fly'); await frames(4);
 const terr = await page.evaluate(async () => {
   const G = window.__game, S = G.scenery, isl = S?.islands?.find(i => (i.peak ?? 0) > 200);
   if (!isl || !S.heightAt) return null;
-  const wait = n => new Promise(done => { const step = () => (n-- > 0 ? requestAnimationFrame(step) : done()); step(); });
+  let seen = false;      // (the warning comes and goes as the ground does: note whether it was ever on)
+  const wait = n => new Promise(done => { const step = () => { seen ||= G.hud.terrain; if (n-- > 0) requestAnimationFrame(step); else done(); }; step(); });
   G.sound.trace = [];
   G.flight.pos.set(isl.x - isl.radius * 3, 2500, isl.z); G.flight.heading = -Math.PI / 2; G.flight.pitch = 0; G.flight.bank = 0; G.flight._sync?.();
   await wait(6);
-  const high = G.hud.terrain, ground = S.heightAt(isl.x, isl.z);
+  const high = seen, ground = S.heightAt(isl.x, isl.z);
   G.flight.pos.set(isl.x, ground + 45, isl.z); G.flight._sync?.();
   await wait(10);
-  return { island: isl.name, ground: Math.round(ground), high, low: G.hud.terrain, said: G.sound.trace.includes('say:bTerrain') };
+  return { island: isl.name, ground: Math.round(ground), high, low: seen, said: G.sound.trace.includes('say:bTerrain') };
 });
 check('low over land the display warns of terrain and the cockpit voice is asked for; high over the sea it does not', !!terr && terr.high === false && terr.low === true && terr.said, JSON.stringify(terr));
 await shot('terrain-844x390');

@@ -64,9 +64,23 @@ check('each part (scenery, arsenal, missions, hangar) exports install(game)', no
 // ---- sounds: every clip the game lists is in the folder
 const { SFX, VOICE, MUSIC } = await import('../src/sounds.js');
 const clips = Object.values(SFX).flatMap(x => x.files.map(f => `audio/sfx/${f}.mp3`))
-  .concat(Object.values(VOICE).flatMap(g => g.lines.flatMap(l => l.slice(1).map(f => `audio/voice/${f}.mp3`))), [...MUSIC.title, ...MUSIC.fight].map(m => `audio/music/${m[0]}.mp3`));
+  .concat(Object.values(VOICE).flatMap(g => g.lines.flatMap(l => l.slice(1).map(f => `audio/voice/${f}.mp3`))), Object.values(MUSIC).flatMap(v => Array.isArray(v) ? v : Object.values(v)).map(m => `audio/music/${m[0]}.mp3`));      // (every scene's music, and the stings)
 const gone = clips.filter(f => !fs.existsSync(path.join(root, f)));
 check(`all ${clips.length} sound clips listed in src/sounds.js are in audio/`, gone.length === 0, `${gone.length} missing: ` + gone.slice(0, 8).join(', '));
+
+// ---- the title screen and How to fly
+const go = /<div class="go">([\s\S]*?)<\/div>/.exec(markup)?.[1] ?? '';
+const order = [...go.matchAll(/<button id="([\w-]+)"/g)].map(m => m[1]);
+check('title buttons: Campaign, then Free flight straight after it (the amber style depends on the order), Hangar, How to fly',
+  order.indexOf('campaign') === 0 && order.indexOf('fly') === 1 && order.includes('hangar-open') && order.includes('help-open') && />Free flight</.test(go), order.join(', '));
+const lists = [...markup.matchAll(/<dl data-help-list="(\w+)"[^>]*>([\s\S]*?)<\/dl>/g)].map(m => ({ name: m[1], words: m[2].replace(/<[^>]+>/g, ' ') }));
+const thin = lists.filter(l => !/special weapon/i.test(l.words) || !/missile/i.test(l.words) || !/flare/i.test(l.words) || !/target/i.test(l.words)).map(l => l.name);
+check('How to fly has a list each for touch, controller and keys, and each covers missiles, flares, targets and the special weapon',
+  lists.map(l => l.name).join() === 'touch,pad,keys' && thin.length === 0 && ['touch', 'pad', 'keys'].every(t => markup.includes(`data-help="${t}"`)), `lists: ${lists.map(l => l.name).join()}; thin: ${thin.join()}`);
+const keysList = lists.find(l => l.name === 'keys')?.words ?? '', controlsJs = read('src/controls.js');
+const named = { F: 'KeyF', G: 'KeyG', X: 'KeyX', T: 'KeyT', V: 'KeyV', R: 'KeyR', Z: 'KeyZ', C: 'KeyC', H: 'KeyH', P: 'KeyP', Q: 'KeyQ', E: 'KeyE' };
+const stale = Object.entries(named).filter(([k, code]) => !new RegExp(`\\b${k}\\b`).test(keysList) || !controlsJs.includes(`'${code}'`)).map(([k]) => k);
+check('every key the How to fly panel names is one the controls listen for', stale.length === 0, 'not in both: ' + stale.join(', '));
 
 // ---- the web app's files
 let man = null;

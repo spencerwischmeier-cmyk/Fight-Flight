@@ -228,7 +228,7 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 /* ?perf=1: where a frame's time goes */
 #perf{position:fixed;left:var(--gl);bottom:calc(var(--gb) + 132px);margin:0;padding:6px 9px;border-radius:8px;background:rgba(10,15,22,.7);border:1px solid var(--line);
   font:11px/1.35 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);white-space:pre;pointer-events:none}
-#status{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;max-width:80vw;text-align:center;font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--ink-dim)}
+#status{position:fixed;z-index:40;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;max-width:80vw;text-align:center;font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--ink-dim)}
 #status.bad{letter-spacing:.04em;text-transform:none;font-size:14px;color:var(--ink);background:rgba(14,19,27,.96);padding:14px 18px;border-radius:12px;border:1px solid var(--line)}
 </style>
 <pre id="perf" hidden></pre>
