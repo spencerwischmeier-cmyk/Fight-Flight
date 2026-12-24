@@ -130,7 +130,7 @@ async function newPage(w, h) {
       const lt = await pad(() => window.__walk('[data-look="tail"]'));
       if (lt) await pad(() => window.__press(0));
       await sleep(900);
-      const fx = await pad(() => { const g = window.__game; return { fixed: g.hangar.fixed, orbit: +g.rig.orbit.toFixed(2), focus: document.activeElement?.dataset?.look ?? document.activeElement?.id, closer: g.hangar.closer, floor: g.jet.floorY ?? null, cam: +(g.camera.position.y - g.flight.pos.y).toFixed(2) }; });
+      const fx = await pad(() => { const g = window.__game; return { fixed: g.hangar.fixed, orbit: +g.rig.orbit.toFixed(2), focus: document.activeElement?.dataset?.look ?? document.activeElement?.id, closer: g.hangar.closer, floor: (typeof g.jet.floorY === 'number' && Math.abs(g.jet.floorY) > 100 ? +(g.jet.floorY - g.flight.pos.y).toFixed(2) : g.jet.floorY ?? null), cam: +(g.camera.position.y - g.flight.pos.y).toFixed(2) }; });
       check('pad: along from the way back to the fixed looks, and Cross takes one', lt && fx.fixed === 'tail' && fx.closer && fx.focus === 'tail' && (typeof fx.floor !== 'number' || fx.cam > fx.floor + 0.4), JSON.stringify(fx));
       await page.screenshot({ path: 'shots/flow-3e-look-tail-pad.jpg', type: 'jpeg', quality: 86 });
       await pad(() => window.__press(1)); await sleep(600); c = await room();

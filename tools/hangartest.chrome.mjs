@@ -193,7 +193,7 @@ async function newPage(w, h) {
         for (const lk of name === 'land' ? ['nose', 'cockpit', 'tail', 'above'] : ['cockpit']) {
           const at = await page.evaluate((lk, w, h) => {
             const g = window.__flight.game; g.hangar.lookFrom(lk, true); window.__flight.still({ w, h, cam: 'orbit', orbit: g.rig.orbit });
-            const floor = g.jet.floorY, cam = g.camera.position.y - g.flight.pos.y;
+            const world = g.jet.floorY, floor = typeof world === 'number' && Math.abs(world) > 100 ? +(world - g.flight.pos.y).toFixed(2) : world, cam = g.camera.position.y - g.flight.pos.y;      // (the floor is given in world metres: the lead, at the round 6 merge)
             return { fixed: g.hangar.fixed, tilt: +g.hangar.view.tilt.toFixed(3), low: g.hangar.view.low, floor, cam: +cam.toFixed(2), pressed: document.querySelector(`#hg-looks [data-look="${lk}"]`).getAttribute('aria-pressed') };
           }, lk, w, h);
           await page.screenshot({ path: `shots/hangar-${name}-look-${lk}.png` });
