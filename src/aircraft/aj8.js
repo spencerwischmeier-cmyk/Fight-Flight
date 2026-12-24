@@ -86,8 +86,8 @@ export function build({ far = false } = {}) {
   skin.push(it.skin); dark.push(it.inside);
 
   const can = K.canopy({ point: CAN.point, at: CAN.at, z0: CAN.z0, z1: CAN.z1, glassEnd: GLASS_END, bowZ: BOW_Z, rows: far ? 5 : 22, cols: far ? 5 : 19, uvSkin: F.uvTop, far });
-  const c = K.crew({ head: HEAD });
-  dark.push(c.visor);
+  const c = far ? null : K.crew({ head: HEAD });          // (no pilot in the far shape: nobody can see one from there)
+  if (c) dark.push(c.visor);
   if (!far) {
     // the gun: a fairing low on the right side of the nose and seven barrels in a ring poking out of it
     skin.push(K.pod({ x: GUN.x, y: GUN.y, rx: 0.2, ry: 0.19, uvTop: F.uvBottom, uvBottom: F.uvBottom, stations: [[-7.5, 0.05], [-7.32, 0.8], [-6.9, 1], [-5.2, 1], [-4.4, 0.05]] }));
@@ -99,7 +99,7 @@ export function build({ far = false } = {}) {
     dark.push(K.flat(ball), K.pitot([-6.6, wingY(6.6), -1.03], 0.7), K.blade(0, BODY.bottomY(-2.0, 0), -2.0, -1), K.blade(0, BODY.bottomY(3.6, 0), 3.6, -1));
     out.frame = can.frame; out.seat = c.seat; out.lights = K.merge(lights);
   }
-  Object.assign(out, { skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, pilot: c.pilot, nozzles: K.merge(noz), bores: K.merge(bores), discs });
+  Object.assign(out, { skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, pilot: c?.pilot, nozzles: K.merge(noz), bores: K.merge(bores), discs });
 
   out.anchors = {
     eye: EYE, head: HEAD, flames: [[ENGINE_X, ENGINE_Y, EXIT_Z - 0.1], [-ENGINE_X, ENGINE_Y, EXIT_Z - 0.1]], flameWide: 0.76,
