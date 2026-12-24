@@ -1,9 +1,13 @@
 // The parts of the display that track things in the world: target boxes, lock ring, missile warnings, radar.
 import * as THREE from 'three';
 import { MSL, GUN, PLAYER_TARGET } from './combat.js';
+import { WORLD } from './textures.js';
 
 const INK = '#f6ecda', DIM = 'rgba(246,236,218,0.6)', AMBER = '#ffb45e', RED = '#ff5c4d', EDGE = 'rgba(8,12,18,0.5)';
 const NM = 1852, CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+const LAND = 'rgba(168,186,140,0.5)';
+// the nearest copy of something, in a world that repeats every WORLD metres
+const lap = d => d - WORLD * Math.round(d / WORLD);
 
 export class Hud {
   constructor(canvas) {
@@ -11,6 +15,11 @@ export class Hud {
     this.w = 1; this.h = 1; this.dpr = 1;
     this._v = new THREE.Vector3(); this._f = new THREE.Vector3(); this._r = new THREE.Vector3();
     this._p = { x: 0, y: 0, on: false, front: false, cx: 0, cy: 0 };
+    // What main.js tells the display about the rest of the game (all of it may be missing):
+    this.goal = false;        // a mission objective is on: every jet left gets an off-screen arrow, not only the chosen one
+    this.base = null;         // { x, y, z } the island base, when the scenery has one
+    this.land = null;         // [{ x, z, radius, map }] the islands, each with a small picture of its shape for the radar
+    this.terrain = false;     // low over land, or flying at a hillside
   }
 
   resize() {
@@ -86,18 +95,40 @@ export class Hud {
             this._text('LOCK', p.x, p.y - s - 9);
           } else if (game.lock > 0) {
             g.beginPath(); g.arc(p.x, p.y, s + 8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * game.lock); this._stroke();
-          } else if (dist < MSL.range) {
+          } else if (dist < (game.aim?.range ?? MSL.range)) {
             g.globalAlpha = 0.5; g.beginPath(); g.arc(p.x, p.y, s + 8, 0, 7); this._stroke(); g.globalAlpha = 1;
           }
         }
-      } else if (isT) {
-        // off screen: an arrow on a ring round the middle, pointing the way to turn
+      } else if (isT || this.goal) {
+        // off screen: an arrow on a ring round the middle, pointing the way to turn. On a mission every jet left
+        // gets one, smaller and fainter than the chosen target's, so the last of a group is never lost.
         const a = Math.atan2(-p.cy, p.cx), k = Math.min(W, H) * 0.29;
         const x = W / 2 + Math.cos(a) * k, y = H / 2 + Math.sin(a) * k;
         g.save(); g.translate(x, y); g.rotate(a);
+        if (!isT) { g.scale(0.6, 0.6); g.globalAlpha = 0.75; }
+        g.fillStyle = EDGE; g.beginPath(); g.moveTo(16, 0); g.lineTo(-9, -10.5); g.lineTo(-4, 0); g.lineTo(-9, 10.5); g.closePath(); g.fill();
         g.fillStyle = col; g.beginPath(); g.moveTo(13, 0); g.lineTo(-7, -8); g.lineTo(-2, 0); g.lineTo(-7, 8); g.closePath(); g.fill();
         g.restore();
-        g.fillStyle = col; this._text((dist / NM).toFixed(1), x - Math.cos(a) * 24, y - Math.sin(a) * 24);
+        if (isT) { g.fillStyle = col; this._text((dist / NM).toFixed(1), x - Math.cos(a) * 24, y - Math.sin(a) * 24); }
+      }
+    }
+
+    // the island base: a marker on it, or an arrow the way to it when it is out of sight
+    const B = this.base;
+    if (B && !P.dead) {
+      const bx = flight.pos.x + lap(B.x - flight.pos.x), bz = flight.pos.z + lap(B.z - flight.pos.z);
+      const p = this._project(this._f.set(bx, B.y, bz), camera), d = Math.hypot(bx - flight.pos.x, bz - flight.pos.z);
+      g.strokeStyle = AMBER; g.fillStyle = AMBER;
+      if (p.on) {
+        g.beginPath(); g.moveTo(p.x, p.y - 20); g.lineTo(p.x - 6, p.y - 9); g.lineTo(p.x + 6, p.y - 9); g.closePath(); this._stroke();
+        this._text('BASE ' + (d / NM).toFixed(1), p.x, p.y - 28);
+      } else {
+        const a = Math.atan2(-p.cy, p.cx), k = Math.min(W, H) * 0.37;
+        const x = W / 2 + Math.cos(a) * k, y = H / 2 + Math.sin(a) * k;
+        g.save(); g.translate(x, y); g.rotate(a);
+        g.beginPath(); g.moveTo(11, 0); g.lineTo(-6, -7); g.lineTo(-6, 7); g.closePath(); this._stroke();
+        g.restore();
+        this._text('BASE', x - Math.cos(a) * 26, y - Math.sin(a) * 26);
       }
     }
 
@@ -142,7 +173,7 @@ export class Hud {
     // flying warnings: stalled, about to meet the sea, or (not a warning) pulling a high-G turn
     if (!P.dead) {
       const sink = -flight.forward.y * flight.speed, y = H > W ? H * 0.42 : H * 0.5 - 2;
-      const word = flight.stalled ? 'STALL' : sink > 25 && (flight.pos.y - 40) / sink < 2.8 ? 'PULL UP' : null;
+      const word = flight.stalled ? 'STALL' : this.terrain ? 'TERRAIN' : sink > 25 && (flight.pos.y - 40) / sink < 2.8 ? 'PULL UP' : null;
       if (word) {
         if (Math.sin(now * 14) > -0.6) { g.fillStyle = RED; g.font = '600 15px "Saira", system-ui, sans-serif'; this._text(word, W / 2, y); g.font = '600 11px "Saira", system-ui, sans-serif'; }
       } else if (flight.highG > 0.5) { g.fillStyle = AMBER; this._text('HIGH-G', W / 2, y); }
@@ -159,16 +190,40 @@ export class Hud {
     g.globalAlpha = 0.3; g.beginPath(); g.arc(rx, ry, rr * 0.5, 0, 7); this._stroke(); g.globalAlpha = 1;
     g.fillStyle = INK; g.beginPath(); g.moveTo(rx, ry - 5); g.lineTo(rx + 4, ry + 4); g.lineTo(rx - 4, ry + 4); g.closePath(); g.fill();
     const f = this._f.set(-Math.sin(flight.heading), 0, -Math.cos(flight.heading)), r = this._r.set(-f.z, 0, f.x);
-    const blip = (pos, col, size, ring) => {
-      const dx = pos.x - flight.pos.x, dz = pos.z - flight.pos.z;
+    // land: each island's own shape, turned with the radar (drawn under the own-jet mark and the blips)
+    const L = this.land;
+    if (L && L.length) {
+      g.save(); g.beginPath(); g.arc(rx, ry, rr - 1, 0, 7); g.clip();
+      for (let i = 0; i < L.length; i++) {
+        const s = L[i], dx = lap(s.x - flight.pos.x), dz = lap(s.z - flight.pos.z);
+        if (dx * dx + dz * dz > (range + s.radius * 1.5) * (range + s.radius * 1.5)) continue;
+        const x = (dx * r.x + dz * r.z) / range, y = -(dx * f.x + dz * f.z) / range, k = s.radius / range * rr;
+        g.save(); g.translate(rx + x * rr, ry + y * rr); g.rotate(flight.heading);
+        if (s.map) g.drawImage(s.map, -k, -k, k * 2, k * 2);
+        else { g.fillStyle = LAND; g.beginPath(); g.arc(0, 0, k * 0.7, 0, 7); g.fill(); }
+        g.restore();
+      }
+      g.restore();
+      g.fillStyle = INK; g.beginPath(); g.moveTo(rx, ry - 5); g.lineTo(rx + 4, ry + 4); g.lineTo(rx - 4, ry + 4); g.closePath(); g.fill();
+    }
+    // a blip: a dot for a fighter, a diamond for an ace, a square for a heavy, a speck for a drone
+    const blip = (pos, col, size, ring, kind) => {
+      const dx = lap(pos.x - flight.pos.x), dz = lap(pos.z - flight.pos.z);
       let x = (dx * r.x + dz * r.z) / range, y = -(dx * f.x + dz * f.z) / range;
       const l = Math.hypot(x, y);
       if (l > 0.94) { x *= 0.94 / l; y *= 0.94 / l; g.globalAlpha = 0.55; }
-      g.fillStyle = col; g.beginPath(); g.arc(rx + x * rr, ry + y * rr, size, 0, 7); g.fill();
-      if (ring) { g.strokeStyle = col; g.beginPath(); g.arc(rx + x * rr, ry + y * rr, size + 3, 0, 7); this._stroke(); }
+      const bx = rx + x * rr, by = ry + y * rr;
+      g.fillStyle = col; g.beginPath();
+      if (kind === 'ace') { const d = size + 1.6; g.moveTo(bx, by - d); g.lineTo(bx + d, by); g.lineTo(bx, by + d); g.lineTo(bx - d, by); g.closePath(); }
+      else if (kind === 'heavy') g.rect(bx - size - 0.8, by - size - 0.8, size * 2 + 1.6, size * 2 + 1.6);
+      else if (kind === 'base') { const d = size + 1.5; g.moveTo(bx, by - d); g.lineTo(bx + d, by + d); g.lineTo(bx - d, by + d); g.closePath(); }
+      else g.arc(bx, by, kind === 'drone' ? size * 0.62 : size, 0, 7);
+      g.fill();
+      if (ring) { g.strokeStyle = col; g.beginPath(); g.arc(bx, by, size + 3, 0, 7); this._stroke(); }
       g.globalAlpha = 1;
     };
-    for (const e of game.enemies) if (e.alive) blip(e.pos, e === game.target ? (game.locked ? RED : AMBER) : INK, 2.4, e === game.target);
+    if (B) blip(B, AMBER, 2.6, true, 'base');
+    for (const e of game.enemies) if (e.alive) blip(e.pos, e === game.target ? (game.locked ? RED : AMBER) : INK, 2.4, e === game.target, e.kind);
     for (const m of game.missiles) if (m.alive && m.target === PLAYER_TARGET && Math.sin(now * 20) > 0) blip(m.pos, RED, 1.6, false);
   }
 }
