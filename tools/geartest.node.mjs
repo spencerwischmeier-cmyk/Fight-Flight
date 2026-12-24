@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { AIRFRAMES } from '../src/airframes.js';
 import { buildAircraft, poseOf, anchorNow } from '../src/aircraft/index.js';
 import { standing, STORE } from '../src/aircraft/gear-show.js';
-import { GEAR_SETS } from '../src/aircraft/gear.js';
+import { GEAR_SETS, GEAR_FOLDS, skinGrid } from '../src/aircraft/gear.js';
 import { mountAircraft, poseMovers } from '../src/jet-mount.js';
 
 const only = process.argv.slice(2);
@@ -40,7 +40,7 @@ for (const a of AIRFRAMES) {
     const mv = o.isMesh && m.moverByName[o.name];
     if (!mv || !gearOnly(mv)) return;
     const P = o.geometry.attributes.position, isTyre = mv.material === 'tyre';
-    if (mv.material === 'gear') legs++; else if (!isTyre) doors++;
+    if (mv.material === 'gear') { if (!/((Pin|Bush)[RL]?|Hinge)$/.test(mv.name)) legs++; } else if (!isTyre) doors++;
     for (let i = 0; i < P.count; i++) {
       v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld);
       under = Math.min(under, v.y); if (isTyre) tyre = Math.min(tyre, v.y);
@@ -48,7 +48,7 @@ for (const a of AIRFRAMES) {
       for (const r of rails) if (Math.abs(v.x - r.x) < 0.25 && v.y < r.y - 0.08 && v.y > r.y - STORE.drop - 0.25 && v.z > r.z - 1.2 && v.z < r.z + STORE.length) hit = `${o.name} at ${v.x.toFixed(2)} ${v.y.toFixed(2)} ${v.z.toFixed(2)}`;
     }
   });
-  check(`${t} three legs and their doors`, legs === 3 && doors >= 6, `${legs} legs, ${doors} doors`);
+  check(`${t} three legs and their doors`, legs === 3 && doors >= 3, `${legs} legs, ${doors} doors`);
   check(`${t} nothing goes through the floor`, under >= ground - 0.012, `${(under - ground).toFixed(3)} m`);
   check(`${t} the tyres touch the floor`, Math.abs(tyre - ground) <= 0.012, `${(tyre - ground).toFixed(3)} m`);
   check(`${t} the undercarriage is clear of what hangs on the rails`, !hit, hit);
@@ -59,7 +59,49 @@ for (const a of AIRFRAMES) {
   check(`${t} the mains are near the middle, not at the tail`, mz - mid < m.size.length * 0.22, `${(mz - mid).toFixed(2)} m behind`);
   check(`${t} a wheelbase and a track to taxi on`, mz - nz > m.size.length * 0.25 && track >= 1.9 && track > -ground * 0.9, `wheelbase ${(mz - nz).toFixed(2)}, track ${track.toFixed(2)}`);
   check(`${t} the gear is the same on both sides`, Math.abs(mains.reduce((s, p) => s + p.x, 0)) < 0.01);
-  check(`${t} the gear folds away with the input`, m.movers.filter(gearOnly).every(mv => poseOf(m, { gear: 0 })[mv.name] === 0 && Math.abs(rest[mv.name]) > 1.2));
+  // the travel: a leg (its own turn and its hinge pin's together) does not move until the doors are open, a third
+  // of the way; the doors are shut at 0 and wide open from a third on
+  {
+    const turn = (mv, g) => { const p = poseOf(m, { gear: g }); let sum = 0; for (let x = mv; x; x = m.moverByName[x.parent]) sum += p[x.name]; return sum; };
+    const riders = m.movers.filter(mv => gearOnly(mv) && /(Leg|Tyre)[RL]?$/.test(mv.name)), doorsOf = m.movers.filter(mv => gearOnly(mv) && mv.parent && mv.material !== 'gear' && mv.material !== 'tyre');
+    check(`${t} the gear folds away with the input`, m.movers.filter(gearOnly).every(mv => poseOf(m, { gear: 0 })[mv.name] === 0) && riders.length === 6 && riders.every(mv => Math.abs(turn(mv, 1)) > 1.1));
+    check(`${t} no piece turns more than a quarter turn on its own hinge`, m.movers.filter(gearOnly).every(mv => mv.max <= Math.PI / 2));
+    check(`${t} the legs wait for the doors`, riders.every(mv => Math.abs(turn(mv, 0.33)) < 0.02 && Math.abs(turn(mv, 0.66)) > 0.4));
+    check(`${t} the doors are open after a third of the travel`, doorsOf.length >= 3 && doorsOf.every(mv => Math.abs(turn(mv, 0.34)) > 1.3 && Math.abs(turn(mv, 0.34) - turn(mv, 1)) < 1e-6 && Math.abs(turn(mv, 0.02)) < 0.1));
+  }
+  // The travel itself, at four places on the way up. Nothing may be in a missile's room at any of them; where a
+  // leg or a tyre crosses the belly's skin it does so inside its own bay; and nearly up (0.02) nothing is outside
+  // the aircraft's outline (its skin's lowest and highest surface, measured every 5 cm) by more than 5 cm.
+  {
+    const grid = skinGrid(m.parts.skin), F = GEAR_FOLDS[a.id];
+    // (how far outside a point is: below or above the skin where it is, or one 5 cm step sideways from skin that holds it)
+    const outBy = (x, y, z) => { let q = grid.inside(x, y, z); if (q < 0) for (const [dx, dz] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const n = grid.inside(x + dx * grid.cell, y, z + dz * grid.cell); if (n > -9) q = Math.max(q, Math.min(n, 0) - grid.cell); } return -q; };
+    let worst = 0, worstName = '';
+    for (const gear of [0.75, 0.5, 0.25, 0.02]) {
+      const g2 = standing(a.id, { floor: false, stores: false, input: { gear } });
+      g2.updateMatrixWorld(true);
+      let hit2 = '', out = 0, outName = '', through = '';
+      g2.traverse(o => {
+        const mv = o.isMesh && m.moverByName[o.name];
+        if (!mv || !gearOnly(mv)) return;
+        const P = o.geometry.attributes.position, bay = mv.parent && /(Leg|Tyre)[RL]?$/.test(mv.name) ? F[/^nose/.test(mv.name) ? 'nose' : 'main'].bay : null;
+        for (let i = 0; i < P.count; i++) {
+          v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld);
+          for (const r of rails) if (Math.abs(v.x - r.x) < 0.25 && v.y < r.y - 0.08 && v.y > r.y - STORE.drop - 0.25 && v.z > r.z - 1.2 && v.z < r.z + STORE.length) hit2 = `${o.name} at ${v.x.toFixed(2)} ${v.y.toFixed(2)} ${v.z.toFixed(2)}`;
+          if (gear === 0.02 || (gear <= 0.25 && /(Leg|Tyre|Pin|Bush)[RL]?$/.test(mv.name))) { const d = outBy(v.x, v.y, v.z); if (d > out) { out = d; outName = `${o.name} at ${v.x.toFixed(2)} ${v.y.toFixed(2)} ${v.z.toFixed(2)}`; } }
+          else if (bay) {
+            const low = grid.low(v.x, v.z), ax = /^nose/.test(mv.name) ? v.x : Math.abs(v.x);
+            if (low !== null && Math.abs(v.y - low) < 0.03 && (ax < bay.x0 - 0.05 || ax > bay.x1 + 0.05 || v.z < bay.z0 - 0.05 || v.z > bay.z1 + 0.05)) through = `${o.name} at ${v.x.toFixed(2)} ${v.y.toFixed(2)} ${v.z.toFixed(2)}`;
+          }
+        }
+      });
+      check(`${t} gear ${gear}: nothing is in a missile's room`, !hit2, hit2);
+      if (gear <= 0.25) check(`${t} gear ${gear}: ${gear === 0.02 ? 'nothing' : 'no leg, wheel or hinge'} is outside the aircraft's outline by more than 5 cm`, out <= 0.05 + 1e-6, `${outName} is ${out.toFixed(3)} m out`);
+      else check(`${t} gear ${gear}: a leg crosses the skin only inside its bay`, !through, through);
+      if (gear === 0.02) { worst = out; worstName = outName.split(' ')[0]; }
+    }
+    console.log(`      folds: nose ${(F.nose.turn / Math.PI * 180).toFixed(0)} deg about [${F.nose.axis.map(n => n.toFixed(2))}], mains ${(F.main.turn / Math.PI * 180).toFixed(0)} deg about [${F.main.axis.map(n => n.toFixed(2))}] (${F.main.doors === 'both' ? 'two doors' : 'one door'}); nearly up, the furthest out is ${worst.toFixed(3)} m (${worstName})`);
+  }
   // the drawing code (src/jet-mount.js): a stowed leg is not drawn at all, and comes back with the input
   {
     const body = mountAircraft(m, { skin: new THREE.MeshBasicMaterial() }, null), isGear = x => gearOnly(m.moverByName[x.name]);
