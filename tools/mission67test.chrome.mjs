@@ -2,8 +2,8 @@
 // the strike's briefing with the aircraft being flown and the way to the hangar and back, the strike flown (targets
 // on the real island, the radar first, a fuel tank taking its neighbours), the last mission run fast, the closing
 // screen, and the list showing the campaign as done. Screenshots in shots/r-*.jpg. (Measured at 122 s on the
-// shared build machine, before seven of its thirteen pictures and three changes of screen size were dropped; it
-// prints how long it took.)
+// shared build machine, before seven of its thirteen pictures and three changes of screen size were dropped and
+// the page was drawn one pixel to the point, not two, which a software renderer feels; it prints how long it took.)
 // usage: flock -w 300 /tmp/chrome.lock node tools/mission67test.chrome.mjs [prefix for screenshots, default shots/r]
 import puppeteer from 'puppeteer-core';
 import http from 'http';
@@ -21,7 +21,7 @@ await new Promise(r => server.listen(0, r));
 const prefix = process.argv[2] ?? 'shots/r';
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage', '--hide-scrollbars'] });
 const page = await browser.newPage();
-await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
 await page.setRequestInterception(true);
 page.on('request', req => {
   const m = req.url().match(/cdn\.jsdelivr\.net\/npm\/three@[^/]+\/build\/(.+)$/);
@@ -144,10 +144,10 @@ await shot('10-end');
 await page.evaluate(() => document.body.classList.add('pad')); await sleep(100);
 check('and still fits with the controller hint showing', await fits(), await sheet());
 await page.evaluate(() => document.body.classList.remove('pad'));
-await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await sleep(400);
+await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await sleep(400);
 check('and a phone held upright', await fits(), await sheet());
 await shot('11-end-portrait');
-await page.setViewport({ width: 667, height: 375, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await sleep(400);
+await page.setViewport({ width: 667, height: 375, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await sleep(400);
 check('and a small phone', await fits(), await sheet());
 await tapEl('#end-list');
 check('the list says the campaign is complete and offers the report again', await vis('mission-list') && await vis('list-sub') && /Complete/.test(await text('list-sub')) && await vis('list-end') && await page.evaluate(() => [...document.querySelectorAll('.m-row')].every(b => !b.disabled)), await text('list-sub'));
