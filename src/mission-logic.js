@@ -46,7 +46,7 @@ export class MissionRun {
     this.damage = 0; this.losses = 0;
     this.over = false; this.result = null;
     this.shown = { text: '', done: 0, total: 0, left: undefined };      // the objective as last shown
-    this._dmg = 0;
+    this._dmg = 0; this._warned = false;
   }
 
   // The score as it stands, for the readout while flying.
@@ -72,6 +72,10 @@ export class MissionRun {
     this.losses = Math.max(this.losses, facts.losses);
     if (this.losses > (m.lives ?? 2)) return this._end(false, 'down');
     if (m.time && this.time >= m.time) return this._end(false, 'time');
+    if (m.time && !this._warned && m.time - this.time <= 60) {       // a mission against the clock: say when it is nearly up
+      this._warned = true;
+      if (m.time > 90) this.io.notice?.({ kind: 'bad', toast: 'One minute left' });
+    }
 
     for (let guard = 0; guard < 4; guard++) {       // (a phase with no rest hands straight on to the next)
       if (!this.st) {

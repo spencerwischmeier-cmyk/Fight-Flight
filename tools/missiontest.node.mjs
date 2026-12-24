@@ -104,6 +104,8 @@ function fly(mission, { every = 8, cap = 8, gun = 0, hitEvery = 0, limit = 1200,
 
   const slow = fly(m, { every: 0, limit: 2000 });
   check('out of time: mission failed', slow.log.result?.won === false && slow.log.result.why === 'time' && Math.abs(slow.t - m.time) < 0.5, JSON.stringify(slow.log.result));
+  check('out of time: the player is told once, a minute before', slow.log.notices.filter(n => n === 'One minute left').length === 1, slow.log.notices.join(' | '));
+  check('no such warning in a mission with no time limit', !fly(byId('long-dusk'), { every: 0 }).log.notices.includes('One minute left'));
   const quit = new MissionRun(m, { spawn: g => g.n });
   quit.update(3, { alive: 2, damage: 0, losses: 0, dead: false }); quit.kill('missile', 'fighter');
   const q = quit.abandon();
