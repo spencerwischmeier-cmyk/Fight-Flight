@@ -372,7 +372,7 @@ export function buildCockpit(id, model) {
       const arc = bow.pts.filter(p => p[1] > mid).map(p => [Math.abs(p[0]), p[1]]).sort((a, b) => a[0] - b[0]);
       let yb = null;
       for (let i = 0; i < arc.length - 1 && yb === null; i++) if (arc[i + 1][0] >= xb) yb = arc[i + 1][0] - arc[i][0] > 1e-6 ? lerp(arc[i][1], arc[i + 1][1], clamp((xb - arc[i][0]) / (arc[i + 1][0] - arc[i][0]), 0, 1)) : Math.min(arc[i][1], arc[i + 1][1]);
-      if (yb !== null) th = Math.max(Math.tan(5 * DEG), Math.min(th, yb / (-bow.z + bow.wide / 2) - Math.tan(1 * DEG)));
+      if (yb !== null) th = Math.max(Math.tan(7.5 * DEG) /* (the lead, at the round 8 merge: 5 left the ST-44's plate too short for the flight display; the thin bow may now cross its upper corners) */, Math.min(th, yb / (-bow.z + bow.wide / 2) - Math.tan(1 * DEG)));
     }
     // (a shallow windscreen also brings it nearer, but never nearer than the coaming's edge; its top may stand a hand proud of the glass)
     let d = pz + 0.14; while (d > pz - S.over + 0.06 && th * d > sill(-d).top + 0.09) d -= 0.01;
