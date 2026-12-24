@@ -43,6 +43,9 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     bottom: n => [-n * 0.5 / 14.4, n * 0.74 / 21, n * 0.75, n * 10.5 * 0.74 / 21, [n * 0.5, 0, n * 0.5, n * 0.75]],
     tailOut: n => [n * 0.25 / 5.8, n * 0.23 / 3.1, -3.4 * n * 0.25 / 5.8, n * 0.76, [0, n * 0.752, n * 0.25, n * 0.248]],
     tailIn: n => [n * 0.25 / 5.8, n * 0.23 / 3.1, n * 0.25 - 3.4 * n * 0.25 / 5.8, n * 0.76, [n * 0.25, n * 0.752, n * 0.25, n * 0.248]],
+    // the fin face that is laid on the sheet the other way round (see `fin` below) has this strip to itself on the
+    // player's aircraft: the same strip as tailOut, mirrored end to end, half a sheet to the right
+    tailFlip: n => [-n * 0.25 / 5.8, n * 0.23 / 3.1, n * 0.5 + 9.2 * n * 0.25 / 5.8, n * 0.76, [n * 0.5, n * 0.752, n * 0.25, n * 0.248]],
   };
   // One region of the sheet, on every layer. `fn` may be a generator (it yields between its stages, so a spread
   // paint can stop there for this frame): nothing else draws on that layer until it has finished.
@@ -431,7 +434,9 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
   safe('the top', () => draw('top', plan(true)));
   safe('the underside', () => draw('bottom', plan(false)));
 
-  const fin = outer => (g, k) => {
+  // `far`: the strip of the face laid the other way round, where everything is painted in its true place and only
+  // the lettering is turned to read right
+  const fin = (outer, far = false) => (g, k) => {
     const T = P.TAIL, c = centre(T), full = P.tailFull, seed = outer ? 600 : 700;
     const seams = () => inside(g, full, () => {
       line(g, k, offset(T[3], T[2], 1.0, c), 0.022);               // rudder hinge
@@ -466,11 +471,12 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
       const col = mark('fin', 'rgba(200,205,209,0.74)');
       const FM = P.finMark;
       const marks = at => {
-        text(g, '07', at(FM.x), FM.y, 0.66, { flipY: true, col });
-        text(g, P.serial ?? '', at(FM.sx), FM.sy, 0.15, { flipY: true, col });
+        text(g, '07', at(FM.x), FM.y, 0.66, { flipY: true, flipX: far, col });
+        text(g, P.serial ?? '', at(FM.sx), FM.sy, 0.15, { flipY: true, flipX: far, col });
         g.save(); g.translate(at(FM.rx), FM.ry); g.scale(1, -1); g.rotate(-Math.PI / 2); roundel(g, 0, 0, 0.2, col); g.restore();
       };
       marks(z => z);
+      if (far) return;
       // One of the two outer faces is laid on the sheet the other way round, so its lettering reads the right way
       // (the right face of a single fin, the outside of a right-hand fin): it sees this strip mirrored end to end
       // about its middle. Where a fin sits to one end of the strip that face would see no markings at all, so
@@ -487,6 +493,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
   if (P.TAIL && P.tailFull) {                                        // (null: no fin)
     safe('the fin', () => draw('tailOut', fin(true)));
     safe('the inside of the fin', () => draw('tailIn', fin(false)));
+    safe('the far face of the fin', () => draw('tailFlip', fin(true, true)));
   }
 
   // The opening where the pilot sits. From the pilot's seat the skin is cut away along this line to show the

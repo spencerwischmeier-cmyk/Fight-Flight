@@ -54,13 +54,16 @@ sheet (2048) that `normalFromHeight` turns into the normal map. Rules that make 
   `STAB: null`, `TAIL: null`, `well: null`, `more: [...]` are all handled.
 - The cockpit opening (`well`) is painted dark with alpha 0.3. `render` sets the skin's `alphaTest` to 0.5 from the
   pilot's seat (the opening is cut out) and 0.15 from outside (it stays, as the dark floor under the glass).
-- Fins: both outer faces share one strip of the sheet, and one of them is laid on it the other way round so its
-  lettering reads right. That face sees the strip mirrored end to end, so (a) a fin at one end of the strip gets
-  its markings a second time at the mirrored place, where the first face cannot see them, and (b) the shapes
-  painted for the fin (edge band, inset panel, hinge line) are the wrong way round on that face: a known flaw
-  that needs a strip of its own on the sheet.
+- Fins: both outer faces share one strip of the sheet (`tailOut`), and one of them is laid on it the other way round
+  so its lettering reads right; that face saw the strip mirrored end to end. From round 5 the player's aircraft gives
+  that face a strip of its own: `ownFinStrip` in `jet-mount.js` finds the triangles of skin-material pieces that lie
+  on `tailOut` the other way round (the sheet's u falls as z rises) and moves their corners half a sheet to the
+  right, onto `tailFlip`, where the painter draws the fin once more in its true place with only the lettering
+  turned (`fin(true, true)`). It works on a copy: the model's own geometry is untouched. `tailOut` is still painted
+  as before (markings a second time at the mirrored place for a fin at one end of the strip), because the enemy
+  jets borrow the plain sheet with their own shapes. The inner faces (`tailIn`) are not treated.
 The first jet uses the shared plain sheets (`jet.paint`); any other aircraft gets its own roughness and normal
-sheets, painted when the aircraft changes, not for every scheme (`ownFor`).
+sheets, painted once for all its schemes (`looks`, see below).
 
 ## Sheets kept, and painted over frames (round 5)
 
@@ -83,7 +86,8 @@ fades into it, a soft pool of shadow, and the aircraft's pieces once more upside
 reflection: the floor is 90% opaque). The lights are the jet's own two put to new work, because adding a light
 rebuilds every material: `sun` is the key light (it still throws the shadow), `burn` the rim light high behind the
 tail (its `distance` and `decay` are changed and put back). `makeStudioEnvironment` is what the paint and glass
-reflect: a soft light overhead and a band of light all round. The scenery sets `scene.environment` and
+reflect: a soft light overhead and a band of light all round; it and the stage are built once, forty frames
+after the game first draws (`_stage`), so the hangar does not wait for them. The scenery sets `scene.environment` and
 `environmentIntensity` itself when the sky changes: `render` notices (`STUDIO_ENV`), keeps the sky's for later and
 puts the studio's back. The cloud on the jet is off indoors (`uVeilOn`, and `uProbe` points at `clearSky`).
 

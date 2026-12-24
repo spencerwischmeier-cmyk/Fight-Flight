@@ -11,6 +11,60 @@ const SHADOW = {
   pilot: [false, true], seat: [false, true],
 };
 
+// One outer face of a fin is laid on the sheet the other way round, so that its lettering reads the right way; it
+// then saw everything else painted for the fin (edge band, panel, hinge line) the wrong way round: a pale stripe
+// across it. The painter gives that face a strip of its own, half a sheet to the right (`tailFlip` in
+// jet-paint.js), and here the face's corners are moved onto it. The model's own geometry is left as it was built
+// (the enemy jets and the other tools use it): a changed copy is made once and kept.
+const finFixed = new WeakMap();
+export function ownFinStrip(geo) {
+  if (finFixed.has(geo)) return finFixed.get(geo);
+  let out = geo;
+  try {
+    const uv = geo.attributes.uv, pos = geo.attributes.position, idx = geo.index;
+    if (uv && pos && uv.count === pos.count && !uv.isInterleavedBufferAttribute) {
+      const nTri = Math.floor((idx ? idx.count : pos.count) / 3), at = (t, c) => (idx ? idx.getX(t * 3 + c) : t * 3 + c);
+      const inStrip = i => uv.getX(i) <= 0.2502 && uv.getY(i) >= 0.751;
+      const far = [], use = new Uint8Array(pos.count);        // use: 1 a far-face triangle has this corner, 2 another has
+      for (let t = 0; t < nTri; t++) {
+        const a = at(t, 0), b = at(t, 1), c = at(t, 2);
+        let f = false;
+        if (inStrip(a) && inStrip(b) && inStrip(c)) {
+          // which way round is it laid? How the sheet's u changes along the aircraft across this triangle
+          const z1 = pos.getZ(b) - pos.getZ(a), y1 = pos.getY(b) - pos.getY(a), z2 = pos.getZ(c) - pos.getZ(a), y2 = pos.getY(c) - pos.getY(a);
+          const det = z1 * y2 - z2 * y1;
+          if (Math.abs(det) > 1e-7) f = ((uv.getX(b) - uv.getX(a)) * y2 - (uv.getX(c) - uv.getX(a)) * y1) / det < 0;
+        }
+        if (f) far.push(t);
+        use[a] |= f ? 1 : 2; use[b] |= f ? 1 : 2; use[c] |= f ? 1 : 2;
+      }
+      if (far.length) {
+        out = geo.clone();
+        // a corner shared with a face that stays is copied, so only the far face moves
+        const dup = new Map();
+        if (idx) for (const t of far) for (let c = 0; c < 3; c++) { const i = at(t, c); if (use[i] === 3 && !dup.has(i)) dup.set(i, pos.count + dup.size); }
+        if (dup.size) {
+          for (const name of Object.keys(out.attributes)) {
+            const A = out.attributes[name], arr = new A.array.constructor((A.count + dup.size) * A.itemSize);
+            arr.set(A.array);
+            for (const [from, to] of dup) for (let k = 0; k < A.itemSize; k++) arr[to * A.itemSize + k] = A.array[from * A.itemSize + k];
+            out.setAttribute(name, new THREE.BufferAttribute(arr, A.itemSize, A.normalized));
+          }
+          if (pos.count + dup.size > 65535 && !(out.index.array instanceof Uint32Array)) out.setIndex(new THREE.BufferAttribute(new Uint32Array(out.index.array), 1));
+        }
+        const U = out.attributes.uv, moved = new Set();
+        for (const t of far) for (let c = 0; c < 3; c++) {
+          let i = at(t, c);
+          if (dup.has(i)) { i = dup.get(i); out.index.setX(t * 3 + c, i); }
+          if (!moved.has(i)) { moved.add(i); U.setX(i, U.getX(i) + 0.5); }
+        }
+      }
+    }
+  } catch (e) { console.warn('A fin kept its shared strip of the sheet:', e?.message ?? e); out = geo; }
+  finFixed.set(geo, out);
+  return out;
+}
+
 // Build the meshes. `materials` is { skin, dark, canopy, nozzles, bores, frame, pilot, seat, lights } (anything a
 // model names that is not in it is drawn like skin); `glow` is the material of the lit back wall of each jet pipe.
 // Gives { group, mesh: { name: Mesh }, discs: [Mesh], movers: [{ name, mesh, axis }] }.
@@ -18,6 +72,7 @@ export function mountAircraft(model, materials, glow) {
   const group = new THREE.Group(), mesh = {}, discs = [], movers = [];
   const pick = kind => materials[kind] ?? materials.skin;
   const add = (name, geo, kind) => {
+    if (pick(kind) === materials.skin && materials.skin) geo = ownFinStrip(geo);      // (a fin's far face gets its own strip of the sheet)
     const m = new THREE.Mesh(geo, pick(kind)), s = SHADOW[kind] ?? [true, true];
     m.name = name; m.castShadow = s[0]; m.receiveShadow = s[1];
     group.add(m);
