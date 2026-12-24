@@ -8,7 +8,7 @@ import { MISSIONS, KINDS } from './mission-data.js';
 import { LINES, CLOSING } from './mission-lines.js';
 import { MissionRun, LEVELS, SHIP, limits, leakWords, hasShips, hasSites, placeBy, levelSpot, wrap, score, rank, clock, readSaved, mergeBest, listFor, campaign as sumUp, fit } from './mission-logic.js';
 
-import { COURSES, ORDER, CourseRun, courseFor, fliesFor, built, isBuilt, asks, total, medalFor, nextMedal, readProving, mergeProving } from './mission-proving.js';
+import { COURSES, ORDER, CourseRun, courseFor, fliesFor, built, isBuilt, asks, total, aims, medalFor, nextMedal, readProving, mergeProving } from './mission-proving.js';
 import { Gates } from './mission-gates.js';
 
 const $ = id => document.getElementById(id);
@@ -315,14 +315,17 @@ function beginCourse(k) {
   if (ui.enemiesRow) ui.enemiesRow.hidden = true;
   // what the course asks, in the middle of the screen for the run-in (the clock has not started)
   ui.banner.firstChild.textContent = c.name;
-  ui.banner.lastChild.textContent = `${total(c)} ${c.sites ? 'targets' : 'gates'}${c.bank ? ' · on your side' : ''} · gold ${secs(c.medals.gold)}`;
+  ui.banner.lastChild.textContent = `${total(c)} ${aims(c) ? 'targets' : 'gates'}${c.bank ? ' · on your side' : ''} · gold ${secs(c.medals.gold)}`;
   // (set lower and smaller than the words at the end, so the first ring ahead is not hidden behind them)
   ui.banner.classList.remove('lost'); ui.banner.classList.add('intro'); ui.banner.hidden = false;
   intro = 5;
   if (f && c.gates.length) ringsUp()?.show(c, f.pos, 0);
   // a course of targets: they are stood on its island the way a mission's are, and the island is what is pointed at
-  targets.length = 0; hurt = 0; hurtWas = 0;
-  if (c.sites) { goal = { x: c.at.x, z: c.at.z, reach: 0, name: c.at.name, base: false }; io.sites({ sites: c.sites }); }
+  targets.length = 0; hurt = 0; hurtWas = 0; spare = null;
+  if (aims(c)) goal = { x: c.at.x, z: c.at.z, reach: 0, name: c.at.name, base: false };
+  if (c.sites) io.sites({ sites: c.sites });
+  // (ships of a course lie at anchor where its data puts them: the fight's own ships, with no way on)
+  if (c.ships) for (const e of game.combat?.spawnShips?.(c.ships.map(s => ({ kind: s.kind, x: c.at.x + s.x, z: c.at.z + s.z, heading: s.heading ?? 0, speed: 0 }))) ?? []) if (e) targets.push(e);
   lent = c.arms ? game.combat?.special?.id ?? null : null;
   if (c.arms) gunsOnly();
   gate();
@@ -331,6 +334,7 @@ function beginCourse(k) {
 // up as the weapon the trigger fires, lent for the flight whether or not the player has bought them. Looked at
 // every frame of the flight, so nothing that re-arms the jet on the way (being shot down, say) hands the missiles back.
 let lent = null;           // the special weapon carried before such a flight, to put back after it
+let spare = null;          // the missiles left on a course flown with one load (`once`)
 function gunsOnly() {
   const c = game.combat, P = c?.player;
   if (!P) return;
@@ -344,19 +348,22 @@ function gate() {
   put('count', ui.count, `${lap.next}/${total(c)}`);
   marks.length = 0;
   if (g && !lap.over) { const k = markPool[0]; k.x = g[0]; k.y = g[1]; k.z = g[2]; k.name = `Gate ${lap.next + 1}`; marks[0] = k; }
-  else if (c.sites && !lap.over) { const k = markPool[0]; k.x = c.at.x; k.y = 0; k.z = c.at.z; k.name = c.at.name; marks[0] = k; }
+  else if (aims(c) && !lap.over) { const k = markPool[0]; k.x = c.at.x; k.y = 0; k.z = c.at.z; k.name = c.at.name; marks[0] = k; }
   emit('mission:objective', { text: c.goal, done: lap.next, total: total(c), at: marks });
 }
 function courseTick(dt) {
   if (lap.over) { if ((moment -= dt) <= 0) game.end(); return; }
   const before = lap.next, f = game.flight;
   if (lap.course.arms) gunsOnly();
+  // one load of missiles for the whole of such a course (`once`): being shot down does not hang new ones on the
+  // rails. (The first second is the arsenal's, to arm the jet; nothing is in reach to fire at that soon.)
+  if (lap.course.once) { const P = game.combat?.player; if (P) { if (spare == null || lap.time < 1 || P.ammo < spare) spare = P.ammo; else if (P.ammo > spare) P.ammo = spare; } }
   if (intro > 0 && ((intro -= dt) <= 0 || lap.started)) { intro = 0; ui.banner.hidden = true; ui.banner.classList.remove('intro'); }
   // (damage taken is added up as it comes: the fight starts the count again each time the jet is shot down)
-  const dmg = lap.course.sites ? game.combat?.player?.damage ?? 0 : 0;
+  const dmg = aims(lap.course) ? game.combat?.player?.damage ?? 0 : 0;
   if (dmg > hurtWas) hurt += dmg - hurtWas;
   hurtWas = dmg;
-  lap.update(dt, f.pos, f.bank ?? 0, lap.course.sites ? lap.course.sites.length - targets.length : 0, hurt);
+  lap.update(dt, f.pos, f.bank ?? 0, aims(lap.course) ? aims(lap.course) - targets.length : 0, hurt);
   const sec = Math.floor(lap.time);
   if (sec !== shown.sec) { shown.sec = sec; put('clock', ui.clock, clock(sec)); }
   if (lap.next !== before) {
@@ -377,7 +384,7 @@ function courseTick(dt) {
   gate();
   rings?.hide();
   ui.banner.firstChild.textContent = r.won ? 'Course complete' : 'Out of time';
-  ui.banner.lastChild.textContent = r.won ? `${c.name} · ${secs(r.time)}${r.medal ? ' · ' + r.medal : ''}${fresh ? ' · new best' : ''}` : `${r.gates} of ${total(c)} ${c.sites ? 'targets' : 'gates'}`;
+  ui.banner.lastChild.textContent = r.won ? `${c.name} · ${secs(r.time)}${r.medal ? ' · ' + r.medal : ''}${fresh ? ' · new best' : ''}` : `${r.gates} of ${total(c)} ${aims(c) ? 'targets' : 'gates'}`;
   ui.banner.classList.toggle('lost', !r.won); ui.banner.classList.remove('intro');
   ui.banner.hidden = false;
   moment = 2.6;
@@ -402,7 +409,7 @@ function showProve(kind, done = null) {
     // the end card: the time, the medal, this aircraft's best, and what the next medal takes
     const up = done.won ? nextMedal(c, done.time) : null;
     ui.pvTime.textContent = done.won ? done.time.toFixed(1) : '–';
-    const things = c.sites ? 'targets' : 'gates';
+    const things = aims(c) ? 'targets' : 'gates';
     ui.pvMedal.textContent = !done.won ? `${done.gates} of ${total(c)} ${things}` : done.medal ? `${done.medal} medal` : 'No medal';
     ui.pvBest.textContent = !done.won ? (best ? `${who ?? 'Best'}: ${secs(best)}` : '') : done.fresh ? `A new best${who ? ' for the ' + who : ''}` : best && best < done.time ? `${who ? who + "'s best" : 'Best'}: ${secs(best)}` : `${who ? 'The ' + who + "'s first time here" : 'A first time'}`;
     ui.pvWords.append(el('p', 'sub', c.name));
@@ -497,7 +504,8 @@ function readout() {
 // The fight says what was shot down or sunk (the third detail of its 'kill' news is the enemy itself).
 function onKill(left, how, e) {
   if (lap) {        // a proving flight with targets: one of its own destroyed is one off the list
-    const j = e && (how === 'site' || e.site) ? targets.indexOf(e) : -1;
+    // (counted by what was destroyed, a site or a ship of the course's own, never by how or by whom)
+    const j = e ? targets.indexOf(e) : -1;
     if (j >= 0) targets.splice(j, 1);
     return;
   }

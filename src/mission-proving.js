@@ -25,6 +25,13 @@ function weave(x, z, n, step, side, y) {
 // The gun run's targets: three gun sites, a missile site, and two fuel tanks close enough to go up together.
 const STRIKE_SITES = [{ kind: 'gun', x: -420, z: 180 }, { kind: 'gun', x: 380, z: -260 }, { kind: 'missile', x: 40, z: 520 }, { kind: 'fuel', x: 60, z: -80 }, { kind: 'fuel', x: 150, z: -80, beside: true }, { kind: 'gun', x: -60, z: -420 }];
 
+// The range's targets (round 7): six ships at anchor in a line on the run-in to Kiln Head (x and z metres from the
+// island's middle; the jet comes from the west, so they lie broadside to it), then twelve sites close together on
+// the island behind them. In hits it is fifty-four standard missiles' worth on Normal (an escort takes six, a cargo
+// ship four, a site two), and the stand-in spends 66 to 74 on it: the six lighter aircraft are dry before the end.
+const RANGE_SHIPS = [0, 1, 2, 3, 4, 5].map(i => ({ kind: i % 2 ? 'escort' : 'cargo', x: -8200 + i * 900, z: i % 2 ? 170 : -160 }));
+const RANGE_SITES = [-330, -110, 110, 330].flatMap((x, i) => [-220, 0, 220].map((z, j) => ({ kind: (i + j) % 2 ? 'missile' : 'gun', x, z })));
+
 export const COURSES = {
   // the fastest: eight gates in a long shallow zigzag from Kiln Head out past Gull Rocks. Fifteen kilometres.
   dash: {
@@ -60,6 +67,21 @@ export const COURSES = {
     sites: STRIKE_SITES,
     gates: [], radius: 0, arms: 'guns', hurt: 0.2, limit: 150, medals: { gold: 0, silver: 0, bronze: 0 },       // SWITCHED OFF: no medal times, so it counts as not built (see isBuilt)
   },
+  // the one that carries the most and takes the most (round 7, in the gun run's place): eighteen hard targets in a
+  // line, ships at anchor and then sites on the island, all shooting back. Missiles are what clear it: the three
+  // heavy aircraft never run out, a light one is dry half way down and has to finish with its gun. The clock runs
+  // from the start and every point of damage taken adds `hurt` seconds, so armour can fly straight in.
+  // (`ships` are anchored where they are put, x and z metres from the middle of the island named by `at`.)
+  range: {
+    id: 'range', name: 'The range', goal: 'Range: targets', for: 'load', sky: 'overcast',
+    blurb: 'Six ships at anchor off Kiln Head and twelve sites on the island behind them, all shooting back.',
+    start: { x: 5200, y: 700, z: 47800, heading: -Math.PI / 2 },
+    at: { x: 19000, z: 47800, name: 'Kiln Head' },
+    ships: RANGE_SHIPS, sites: RANGE_SITES,
+    words: ['Destroy all 18 targets: the ships on the way in, then the sites on the island. All of them shoot back.', 'It takes more missiles than most aircraft carry. When yours are gone, finish with the gun.', 'The clock starts at once, and every hit you take adds to your time.'],
+    // `once`: one load of missiles for the whole flight (being shot down does not hang new ones on the rails).
+    gates: [], radius: 0, once: true, hurt: 0.2, limit: 360, medals: { gold: 250, silver: 300, bronze: 350 },       // (stand-in, round 7, three flights each: Bulwark 184 to 192 s, Ironbark 169 to 204, Broadleaf 200 to 233; the first jet 323 to 326, dry at 105 s)
+  },
   // the lightest on the stick: ten gates in a shallow weave that only count when flown on a wing tip. An aircraft
   // that rolls quickly can leave it late and keep its line; a slow one has to roll early or take the penalty.
   roll: {
@@ -70,11 +92,15 @@ export const COURSES = {
     radius: 150, bank: 50 * Math.PI / 180, penalty: 3, limit: 100, medals: { gold: 22.8, silver: 27, bronze: 40 },      // (stand-in, round 6: the Wishbone 21.8 s and the Quickthorn 21.0, both clean, whose course it is; the Pennant 23.4; the first jet 36.0 with four gates flat)
   },
 };
-export const ORDER = ['dash', 'slalom', 'strike', 'roll'];
-export const isBuilt = kind => (COURSES[kind]?.gates.length ?? 0) > 0 || ((COURSES[kind]?.sites?.length ?? 0) > 0 && COURSES[kind].medals.gold > 0);
+// (the gun run, `strike`, is kept but is not one of the four: the range took its place in round 7)
+export const ORDER = ['dash', 'slalom', 'range', 'roll'];
+// A course of targets (no gates): how many it has, ships and sites together.
+export const aims = c => (c?.sites?.length ?? 0) + (c?.ships?.length ?? 0);
+export const isBuilt = kind => (COURSES[kind]?.gates.length ?? 0) > 0 || (aims(COURSES[kind]) > 0 && COURSES[kind].medals.gold > 0);
 // How many gates a course has, and what it asks of the pilot in plain words (for the card shown before it).
-export const total = c => (c?.gates.length || c?.sites?.length) ?? 0;
+export const total = c => (c?.gates.length || aims(c)) ?? 0;
 export function asks(c) {
+  if (c.words) return c.words;
   if (c.sites) return [`Destroy all ${total(c)} targets on ${c.at.name}. Its guns and missiles will be shooting back.`, 'The clock starts at once, and every hit you take adds to your time.'];
   const out = [`Fly through all ${total(c)} gates in order. The amber ring is the next one.`];
   if (c.bank) out.push(`Be banked hard over as you pass each one: roll onto your side. A gate flown too flat costs ${c.penalty} seconds.`);
@@ -93,7 +119,8 @@ export const built = kind => (isBuilt(kind) ? kind : ORDER.find(isBuilt) ?? null
 // How far an aircraft stands above the first jet (all 1) in what each course shows off.
 export function leanings(a) {
   const f = a?.fly ?? {}, n = v => (Number.isFinite(v) ? v : 1);
-  return { dash: n(f.top), slalom: n(f.turn), strike: (n(a?.armour) + n(a?.special) + n(a?.gun)) / 3, roll: n(f.roll) };
+  // (the range: what it carries and what it can take; the first jet carries 60)
+  return { dash: n(f.top), slalom: n(f.turn), strike: (n(a?.armour) + n(a?.special) + n(a?.gun)) / 3, range: (n(a?.armour) + n(a?.missiles / 60)) / 2, roll: n(f.roll) };
 }
 // Which course is this aircraft's own: the one it leans furthest toward (a tie goes to the earlier in ORDER, so
 // the first jet, which leans nowhere, gets the speed run).
@@ -118,7 +145,7 @@ export function fliesFor(a) {
 // (the run-in is free, but not for ever), and the flight is over at the last gate or when the time is up.
 export class CourseRun {
   constructor(course) { this.course = course; this.next = 0; this.time = 0; this.wait = 0; this.over = false; this.result = null; this.flat = false; this.inside = false; this.faults = 0; this.hurt = 0; }
-  get started() { return this.next > 0 || !!this.course.sites; }
+  get started() { return this.next > 0 || aims(this.course) > 0; }
   // `bank` is the jet's bank in radians (either way), for a course whose gates must be flown on a wing tip. Such
   // a gate counts the moment the jet is banked hard enough inside it. Flown right through without that, it is
   // behind the jet all the same: `penalty` seconds go on the clock, `faults` counts it, `flat` is set for that
@@ -127,9 +154,9 @@ export class CourseRun {
   update(dt, pos, bank = 0, down = 0, hurt = 0) {
     if (this.over) return;
     const c = this.course, g = c.gates[this.next];
-    if (c.sites) {
-      this.time += dt; this.next = Math.min(down, c.sites.length); this.hurt = hurt;
-      if (this.next >= c.sites.length) return this._end(true);
+    if (aims(c)) {
+      this.time += dt; this.next = Math.min(down, aims(c)); this.hurt = hurt;
+      if (this.next >= aims(c)) return this._end(true);
       if (this.time >= c.limit) this._end(false);
       return;
     }
