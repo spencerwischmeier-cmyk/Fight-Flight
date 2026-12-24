@@ -64,6 +64,8 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 .read span{grid-column:1/-1;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-dim)}
 .read b{font-family:var(--display);font-weight:300;font-size:clamp(30px,8.5vmin,46px);line-height:.95;font-variant-numeric:tabular-nums;letter-spacing:.02em}
 .read i{font-style:normal;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--amber)}
+.read em{grid-column:1/-1;margin-top:2px;font-style:normal;font-size:11px;font-weight:600;letter-spacing:.14em;color:var(--ink);font-variant-numeric:tabular-nums}
+.read em.hard{color:var(--amber)}
 .fps{margin:6px 0 0;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);font-variant-numeric:tabular-nums}
 .stat{display:grid;grid-template-columns:auto auto;justify-content:start;gap:3px 16px;margin:5px 0 0;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);font-variant-numeric:tabular-nums}
 .stat b{font-weight:600;color:var(--ink)}
@@ -75,8 +77,8 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 </style>
 <div class="hud" id="hud">
   <div class="readouts">
-    <div class="read"><span>Speed</span><b id="spd">505</b><i>kt</i></div>
-    <div class="read"><span>Altitude</span><b id="alt">9,840</b><i>ft</i></div>
+    <div class="read"><span>Speed</span><b id="spd">505</b><i>kt</i><em id="mach">M 0.78</em></div>
+    <div class="read"><span>Altitude</span><b id="alt">9,840</b><i>ft</i><em id="gee">G 1.0</em></div>
     <div class="read"><span>Heading</span><b id="hdg">020</b><i>deg</i></div>
   </div>
   <p class="fps" id="fps">&nbsp;</p>
@@ -249,6 +251,7 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
       <div class="row"><span>Music</span><div class="seg"><button data-music="0" aria-pressed="false">Off</button><button data-music="1" aria-pressed="false">Quiet</button><button data-music="2" aria-pressed="true">Loud</button></div></div>
       <div class="row"><span>Sound effects</span><div class="seg"><button data-effects="1" aria-pressed="true">On</button><button data-effects="0" aria-pressed="false">Off</button></div></div>
       <div class="row"><span>Radio voices</span><div class="seg"><button data-voices="1" aria-pressed="true">On</button><button data-voices="0" aria-pressed="false">Off</button></div></div>
+      <div class="row" id="row-rumble" hidden><span>Controller rumble</span><div class="seg"><button data-rumble="1" aria-pressed="true">On</button><button data-rumble="0" aria-pressed="false">Off</button></div></div>
       <div class="row" id="row-sky" hidden><span>Free flight sky</span><div class="seg"><button id="sky-next" aria-label="Change the sky">Dusk</button></div></div>
     </div>
     <div class="btns">

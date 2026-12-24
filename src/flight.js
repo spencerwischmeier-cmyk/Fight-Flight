@@ -344,6 +344,10 @@ export class CameraRig {
     this._e = new THREE.Euler(0, 0, 0, 'YXZ');
     this._m = new THREE.Matrix4();
     this.time = 0;
+    this.eye = null;            // where the pilot's eye is in the aircraft on screen (main.js sets it from game.jet.eye); the first jet's when null
+    this.surge = 0;             // -1 to 1, eased: thrown forward under braking, pressed back under thrust
+    this.headX = 0; this.headY = 0;      // the pilot's head, pressed aside and down by G (metres, in the seat)
+    this.feel = 1;              // how much of the buffet, rattle and head movement to show (0 turns them off)
   }
 
   next() {
@@ -363,7 +367,11 @@ export class CameraRig {
     // follow the jet's attitude a beat late, so it moves on screen when it turns
     // (from the pilot's seat the view keeps up almost at once: a little lag reads as the pilot's head catching up)
     const seat = this.mode === 'cockpit';
-    this.q.slerp(flight.quat, ease(dt, seat ? 26 : this.mode === 'nose' ? 14 : 4.6));
+    // what the flying is doing to whoever is watching (all of it may be missing on a stand-in flight model)
+    const G = flight.g ?? 1, buffet = (flight.buffet ?? 0) * this.feel, low = (flight.low ?? 0) * this.feel;
+    this.surge += (clamp((flight.accel ?? 0) / 55, -1, 1) - this.surge) * ease(dt, 2.6);
+    // (the harder the pull, the further the chase camera is left behind: the jet swings across the picture)
+    this.q.slerp(flight.quat, ease(dt, seat ? 26 : this.mode === 'nose' ? 14 : 4.6 * (1 - 0.3 * smooth(2.5, 9, Math.abs(G)))));
 
     // looking around: sticks set a target, a finger drag adds to it, and it drifts home when let go
     if (lookTarget) {
@@ -384,9 +392,10 @@ export class CameraRig {
       this.lookPitch -= this.lookPitch * ease(dt, 2.2);
     }
 
-    const boost = flight.boost;
-    let dist = 29 + 8 * boost, height = 5.4, ahead = 26, fovH = 1;
-    if (this.mode === 'close') { dist = 19 + 4 * boost; height = 3.4; ahead = 30; }
+    // pushed back and widened under thrust, pulled in under braking
+    const boost = flight.boost, surge = this.surge;
+    let dist = 29 + 6 * boost + 4.5 * surge, height = 5.4, ahead = 26, fovH = 1;
+    if (this.mode === 'close') { dist = 19 + 3 * boost + 2.8 * surge; height = 3.4; ahead = 30; }
     let yaw = this.lookYaw, pitch = this.lookPitch;
     if (this.mode === 'orbit') {
       this.orbit += dt * 0.16;
@@ -395,13 +404,20 @@ export class CameraRig {
     }
 
     if (seat) pitch += 4.5 * DEG;               // sitting, the eyes rest a little below the nose: the panel shows under the view ahead
+    if (seat) {
+      // G presses the pilot's head down into the seat (and lifts it, pushing over), and a flat turn leans it aside
+      this.headY += (clamp(-(G - 1) * 0.011, -0.085, 0.03) * this.feel - this.headY) * ease(dt, 6);
+      this.headX += (clamp(-(flight.gSide ?? 0) * 0.022, -0.05, 0.05) * this.feel - this.headX) * ease(dt, 6);
+      pitch += clamp((G - 1) * 0.35, -1.2, 2.6) * DEG * this.feel;      // ...and the chin comes down with it
+    }
     if (this.debugDist) { dist = this.debugDist; height = this.debugHeight ?? height; ahead = 0; }
     this._e.set(-pitch, yaw, 0, 'YXZ');
     this._q.copy(this.q).multiply(this._qa.setFromEuler(this._e));
     this._up.set(0, 1, 0).applyQuaternion(this._q);
 
     if (seat) {
-      cam.position.copy(EYE).applyQuaternion(flight.quat).add(flight.pos);      // the seat moves with the jet exactly
+      const eye = this.eye ?? EYE;              // the seat moves with the jet exactly; the head in it gives a little
+      cam.position.set(eye.x + this.headX, eye.y + this.headY, eye.z + 0.035 * surge * this.feel).applyQuaternion(flight.quat).add(flight.pos);
       cam.quaternion.copy(this._q);
     } else if (this.mode === 'nose') {
       cam.position.copy(flight.pos).addScaledVector(this._up, 1.2);
@@ -416,16 +432,18 @@ export class CameraRig {
       cam.quaternion.setFromRotationMatrix(this._m);
     }
 
-    // a touch of buffet at speed
-    const sh = (0.0018 * boost + this.shake) * (this.mode === 'nose' || seat ? 0.5 : 1);
-    if (sh > 0) {
-      const t = this.time * 43;
-      this._e.set(Math.sin(t * 1.3) * sh, Math.sin(t * 1.71 + 1.3) * sh, Math.sin(t * 0.93 + 2.1) * sh * 0.6, 'XYZ');
+    // a touch of buffet at speed, more near the stall and in a very hard turn, and a quick rattle skimming the surface
+    const sh = (0.0018 * boost * this.feel + this.shake + 0.006 * buffet) * (this.mode === 'nose' || seat ? 0.5 : 1);
+    const rattle = 0.0026 * low * (this.mode === 'orbit' ? 0 : 1);
+    if (sh > 0 || rattle > 0) {
+      const t = this.time * 43, t2 = this.time * 97;
+      this._e.set(Math.sin(t * 1.3) * sh + Math.sin(t2 * 1.17) * rattle, Math.sin(t * 1.71 + 1.3) * sh + Math.sin(t2 * 0.83 + 0.7) * rattle * 0.5, Math.sin(t * 0.93 + 2.1) * sh * 0.6, 'XYZ');
       cam.quaternion.multiply(this._qa.setFromEuler(this._e));
     }
 
-    // wide on a wide screen, and wider still when boosting; a tall screen keeps a sensible width
-    const base = (seat ? 56 + 3 * boost : 50 + 10 * boost) * DEG;
+    // wide on a wide screen, and wider still when boosting (widest in the first kick of it); braking narrows it;
+    // a tall screen keeps a sensible width
+    const base = (seat ? 56 + 3 * boost + 1.5 * surge : 50 + 8 * boost + 3.5 * surge) * DEG;
     cam.near = seat ? 0.08 : 1;                  // close enough to see the panel in front of the pilot
     const fit = Math.max(1, 1.55 / aspect);
     const fov = Math.min(84 * DEG, 2 * Math.atan(Math.tan(base / 2) * Math.pow(fit, 0.82)));

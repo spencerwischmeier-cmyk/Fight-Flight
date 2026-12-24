@@ -2,7 +2,7 @@
 // screens, the glare shield over it, head-up display glass, the seat, and the canopy's frame.
 // An original layout, built from simple shapes. It only shows in the cockpit view.
 import * as THREE from 'three';
-import { topY, canopyAt, canopyPoint, WELL, wellHalf, CANOPY_Z } from './jet-shape.js';
+import { topY, canopyAt, canopyPoint, WELL, wellHalf, CANOPY_Z, EYE } from './jet-shape.js';
 
 const DEG = Math.PI / 180;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -274,6 +274,13 @@ export class Cockpit {
     });
     add(canopy, this.glass, false).renderOrder = 8;
     this.tick = 0;
+  }
+
+  // Another aircraft on screen: its pilot's eye is somewhere else along the fuselage. The frame, the panel and the
+  // seat are still the first jet's, so the whole cockpit is carried to sit round the new eye just as it sat round
+  // the first jet's. (`eye` is game.jet.eye, in the aircraft's own coordinates; nothing, or the first jet's, puts it back.)
+  setEye(eye) {
+    if (eye) this.group.position.copy(eye).sub(EYE); else this.group.position.set(0, 0, 0);
   }
 
   // Called every frame: the floodlight is only lit in the cockpit view (it stays in the scene either way,
