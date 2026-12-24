@@ -43,6 +43,7 @@ export const SFX = {
   engineOldLoop: { gain: 0.5, files: ["engineoldloop-1"], loop: true },
   gate: { gain: 0.45, files: ["gate-1"] },
   gateFlat: { gain: 0.4, files: ["gateflat-1"] },
+  gunHeavy: { gain: 0.6, files: ["gunheavy-1"] },
 };
 
 // who is speaking, as shown beside the words on screen
@@ -448,6 +449,24 @@ export const VOICE = {
   ] },
   pLate: { who: 'awacs', lines: [
     ["Out of time, Ember One. Come round and fly it again.", "plate-1a"],
+  ] },
+  wJoin: { who: 'wing', lines: [
+    ["On your wing, Ember One.", "wjoin-1a"],
+  ] },
+  wFox: { who: 'wing', lines: [
+    ["Missile away.", "wfox-1a"],
+  ] },
+  wKill: { who: 'wing', lines: [
+    ["Bandit down.", "wkill-1a"],
+  ] },
+  wHit: { who: 'wing', lines: [
+    ["I am hit. Heading home.", "whit-1a"],
+  ] },
+  wBack: { who: 'wing', lines: [
+    ["Back with you, Ember One.", "wback-1a"],
+  ] },
+  wDown: { who: 'awacs', lines: [
+    ["We have lost one of ours, Ember One.", "wdown-1a"],
   ] },
 };
 

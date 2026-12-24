@@ -144,6 +144,47 @@ feel". `docs/AIRCRAFT.md` is the contract for a flyable aircraft.
   mid-flight); changing aircraft repaints three sheets (a quarter to half a second on a slow machine); the two
   older jets (`dl9`, `st44`) have no pilot, frame or moving surfaces yet.
 
+## Added in round 5 (each part's own guide has the details)
+
+- **The showroom and the look** (`src/jet.js`, LOOK): `game.jet.setStudio(on)` and `jet.studio` (the aircraft
+  level and at rest between dark walls on a floor that reflects it; the hangar switches it); a missile on every
+  rail (`src/aircraft/stores.js`, FOES: `STORE_KINDS`, `buildStore(kind)` gives `{ geo, length, radius }`),
+  gone when fired and back when reloaded; damage on the skin and smoke from `game.combat.player.damage`; two
+  painted sets kept on the graphics card (`KEEP`), a new one painted a little a frame on the title and in the
+  hangar and at once when flying (`jet.paintNow()`).
+- **The fight** (`src/combat.js`, `src/arsenal.js`, ARSENAL): news `'rail'` (index into `anchors.rails`, the
+  kind fired) and `'rail:load'` (index); `combat.player.loaded[i]`. Friendly aircraft:
+  `combat.spawnFriends(n, { aircraft, bearing, distance, height, hold })` (also `game.arsenal.spawnFriends`,
+  `removeFriend`, `friends`), kept in `combat.friends` and never in `enemies`, each `friend: true` with `name`,
+  `alive`, `pos`, `home`, `dist`, `on`, `sx`, `sy`; news `'friend:launch'`, `'friend:kill'` (the friend, the
+  enemy), `'friend:home'`, `'friend:gone'`, `'friend:down'`. **A friend's kill also sends `'kill'` with
+  `'friend'` as its second argument: it counts for a mission's jets left and is never the player's** (no pay,
+  no record, no rank). A "Wingman" row in the pause menu (`?wingman=1`). `combat.gunFlash` (1 in a frame with
+  a flash), `combat.gunWarm` (0 to 1).
+- **The hangar** (`src/hangar.js`, `src/progress.js`, HANGAR): `progress.flownIn(id)`, `progress.seats`,
+  `record.jets` (each aircraft's sorties, kills, time and bests), `PAY.firstFlight` and the news `'first-flight'`
+  `{ id, name, pay }`, `'medal'` carries `pay`, `CAMPAIGN_PAY` and the news `'campaign:done'`, `trade(a, mine)`,
+  `rounds(a, weapon)`, `game.hangar.lookCloser(on)`, `.closer`, `.view`, `lastSortie.first`.
+- **Missions** (`src/missions.js`, MISSIONS): proving flights are flown: `game.missions.openProving(kind)`,
+  `game.missions.prove()`, `game.missions.proving` (`{ courses, mine, flies, best }`), `.proved`, the news
+  `'proving:end'` gains `faults` and `added`; every mission has a `kind` (`KINDS`); gates are
+  `src/mission-gates.js`; the Chrome check `tools/missionprovetest.chrome.mjs` if present, and
+  `tools/missionprovetest.node.mjs`.
+- **Feel** (`src/flight.js`, `src/main.js`, `src/photo.js`, FEEL): the nose leads the stick
+  (`tools/fluidtest.node.mjs`); `game.photo` (photo mode, `#photo-open`); `game.warm` (one frame that builds
+  every shader before flying; `?nowarm=1`), `game.perf.top`; the comfort choice `data-comfort="shake"`; the
+  speaker `wing` ("Ember Two") with a radio voice of its own; `hud.pane`, `hud.onGlass`, `rig.feel`, `rig.size`.
+- **The kit and the shapes** (JETS, FOES): `petals()` in the kit, `slat` and `eyelid` in `foes-kit.js`; a mover
+  may hang from a mover (`parent`); an anchor may ride one (`{ on, at }`); the first jet's anchors are `ANCHORS`
+  in `src/jet-detail.js`; `buildRailMissileShape` in `src/enemy-shapes.js`.
+- **For round 6** (stubs the lead put in place; see `docs/AIRCRAFT.md`): `gearFor(id, shape)` in
+  `src/aircraft/gear.js`, `buildCockpit(id, model)` in `src/aircraft/cockpits.js`, read through the registry
+  (`cockpitFor(id)`; gear arrives as movers on the input `gear` with `anchors.gear`).
+- **Recorded in round 5** (all in `src/sounds.js`): Sundial `tryJet`, `campaignMedal`, `firstFlight`, `pGold`,
+  `pDone`, `pLate`, `wDown`; the wingman (who `wing`) `wJoin`, `wFox`, `wKill`, `wHit`, `wBack`; effects `gate`,
+  `gateFlat`, `gunHeavy` (0.3 s: two or three heavy rounds, to be repeated while the gun fires); six loops marked
+  `loop: true`: `engineLoop`, `burnerLoop`, `engineSmallLoop`, `engineOldLoop`, `engineOutLoop`, `windLoop`.
+
 ## Sound (src/audio.js, reached as `game.sound`)
 
 - `say(key, opts)` queues a radio or cockpit line. The recorded lines are listed in `src/sounds.js` (`VOICE`); a key
