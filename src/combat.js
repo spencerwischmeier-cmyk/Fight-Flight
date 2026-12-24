@@ -888,8 +888,9 @@ export class Combat {
 
   _missile(m, dt) {
     if (m.drop > 0) {
-      // off the rail and falling clear, still at the aircraft's own speed: no flame and no smoke yet
-      m.drop -= dt; m.sink += 22 * dt;
+      // off the rail and falling clear, still at the aircraft's own speed: no flame and no smoke yet (its seeker is
+      // already awake: the time counts toward when it may start to turn, so it steers as soon as it lights)
+      m.drop -= dt; m.sink += 22 * dt; m.age += dt;
       m.pos.addScaledVector(m.dir, m.speed * dt); m.pos.y -= m.sink * dt;
       if (m.drop <= 0) this._light(m);
       return;
