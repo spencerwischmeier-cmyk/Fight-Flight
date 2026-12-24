@@ -335,7 +335,8 @@ function onRespawn() {
 // the player walked away from it) hold the moment before the debrief.
 function finish(r, t) {
   const m = r.mission, s = score(m, t), rk = rank(m, s.total, t.won);
-  result = { id: m.id, won: t.won, why: t.why, score: s.total, rows: s.rows, rank: rk, kills: t.kills, time: t.time, damage: t.damage, losses: t.losses, leaks: t.leaks, level: t.level, fresh: null, before: saved[m.id] ?? null };
+  const flown = game.progress?.airframe;       // what it was flown in, for the debrief and for whoever keeps count
+  result = { id: m.id, won: t.won, why: t.why, score: s.total, rows: s.rows, rank: rk, kills: t.kills, time: t.time, damage: t.damage, losses: t.losses, leaks: t.leaks, level: t.level, fresh: null, before: saved[m.id] ?? null, jet: flown?.short ?? flown?.name ?? '' };
   if (t.won) {
     const was = sumUp(MISSIONS, saved).done;
     saved = mergeBest(saved, m.id, result);
@@ -344,7 +345,7 @@ function finish(r, t) {
     result.finale = !was && sumUp(MISSIONS, saved).done;       // this win was the one that finished the campaign
   }
   marks.length = 0;
-  emit('mission:end', { id: m.id, won: t.won, score: s.total, rank: rk, kills: t.kills, sunk: t.sunk, wrecked: t.wrecked, time: Math.round(t.time * 10) / 10, damage: Math.round(t.damage), losses: t.losses, leaks: t.leaks, level: t.level, quit: t.why === 'quit' });
+  emit('mission:end', { id: m.id, won: t.won, score: s.total, rank: rk, kills: t.kills, sunk: t.sunk, wrecked: t.wrecked, time: Math.round(t.time * 10) / 10, damage: Math.round(t.damage), losses: t.losses, leaks: t.leaks, level: t.level, quit: t.why === 'quit', jet: flown?.id ?? null });
   result.pay = t.won ? game.progress?.lastPay?.n ?? 0 : 0;       // what the hangar has just paid for it, if the hangar is there
   if (result.finale) { const c = sumUp(MISSIONS, saved); emit('campaign:done', { missions: c.missions, score: c.score, time: c.time, rank: c.rank }); }
   if (t.why === 'quit') return;
@@ -493,7 +494,7 @@ function showBrief(id) {
 
 function showDebrief() {
   const r = result, m = byId(r.id), list = listFor(MISSIONS, saved), i = list.findIndex(x => x.id === r.id), next = list[i + 1];
-  ui.dbSub.textContent = `Mission ${i + 1} · ${m.name}`;
+  ui.dbSub.textContent = `Mission ${i + 1} · ${m.name}${r.jet ? ' · ' + r.jet : ''}`;       // (and the aircraft it was flown in)
   ui.dbTitle.textContent = r.won ? 'Mission accomplished' : 'Mission failed';
   ui.dbTitle.classList.toggle('lost', !r.won);
   ui.dbRank.classList.toggle('lost', !r.won);

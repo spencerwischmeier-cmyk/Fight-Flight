@@ -55,7 +55,7 @@ also says "Complete · 7 missions cleared" above its title.
 ## The aircraft on the briefing
 
 The briefing reads `game.progress?.airframe` (`name`, `short`, `kind`, `armour`, `missiles`, `fly`) and says what is
-being flown ("Aircraft: SF-26 Ashwing · All-rounder"). Each mission has `suits: { by, text }`: one plain line of
+being flown ("Aircraft: SF-26 Ashwing · All-rounder."); the debrief's top line names it too. Each mission has `suits: { by, text }`: one plain line of
 advice, and what the mission leans on (`armour`, `turn`, `speed` or `missiles`). `fit(mission, airframe)` compares
 that number with the first jet's (1, or 60 missiles): 7% or more above adds "Your Ashwing fits.", 7% or more below
 "...is not built for it: fly with care.". It never keys on an id or a kind, and nothing is ever locked.
@@ -145,8 +145,8 @@ because Sundial says the minutes out loud. Turning the level down in the pause m
   shows the mission list.
 - News: `campaign:done { missions, score, time, rank }` (once, when the last mission is first cleared),
   `mission:start { id, name }`, `mission:objective { text, done, total, at }`, and
-  `mission:end { id, won, score, rank, kills, sunk, wrecked, time, damage, losses, leaks, level, quit }` (`wrecked`: ground
-  targets destroyed). `quit` is true when the
+  `mission:end { id, won, score, rank, kills, sunk, wrecked, time, damage, losses, leaks, level, quit, jet }` (`wrecked`: ground
+  targets destroyed; `jet`: the id of the aircraft it was flown in, or null). `quit` is true when the
   player left by the pause menu (Main menu or Restart); such a mission is never `won`.
 - Saved under `game.store` key `missions`: `{ [id]: { cleared, rank, score, time, fast } }`: the best rank, the best
   score with its time, and `fast`, the quickest win.
