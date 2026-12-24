@@ -87,11 +87,40 @@ figure climbs at well under half the rate (`knee`), so the hardest high-G turn a
 - **Knocks** (`knock()` in main.js, from the fight's news): the gun hammers the picture a little while it fires, a
   missile leaving the rail and a skim off the sea jolt it, and anything blowing up within 700 m shakes it, harder
   the nearer and the bigger. The controller gets the same knocks.
+- **By the aircraft's size**: `rig.size` moves the chase, close and circling cameras back or in.
+  `sizeScale(size, first)` in `src/flight.js` works it out from `game.jet.model.size` (`{ span, length }` in metres)
+  against the first jet's, which main.js measures when the first jet is the one on screen (`FIRST_SIZE`, 13.4 by
+  18.7 m, until then). The first jet gives exactly 1; three quarters of any difference goes to the camera, so a
+  9.8 by 12.4 m aircraft is followed from 22.8 m (0.77) and still looks nine tenths the size, and a 14 by 21 m one
+  from 31.3 m (1.06). Limits 0.6 and 1.5. The cockpit view takes no notice.
 - **Under a long pull** the edges of the picture darken and the colour drains with `flight.strain`. The last pass of
   the picture does it with one number (`uStrain` in `FINAL_FRAG`, `src/shaders.js`): no extra pass, no extra layer.
   The readouts and buttons stay bright.
 
+## The comfort setting: "Shake and darkening"
+
+One row in the settings sheet (`#row-comfort`, buttons `data-comfort="full" | "less" | "off"`, kept on the device as
+`comfort`). It sets `rig.feel` to 1, 0.5 or 0, and main.js multiplies the darkening (`uStrain`) by the same number.
+`rig.feel` scales the buffet, the rattle, the knocks (`rig.knock()`), the head's movement, the kick of the
+afterburner on the camera and how much further the camera trails under G. At 0 the camera is the one from before
+round 4 exactly: 29 m back and 8 more with the throttle, 50 degrees and 10 more, following at the same rate whatever
+the G, the eye still at the eye point, and no shake but a hit's own (`rig.hit()`, as it always was).
+`tools/feeltest.node.mjs` flies it low and fast, through a high-G turn and into a stall and compares every frame.
+The rumble has its own switch. The flight model does not change with it.
+
 ## The flight display (`src/hud.js`)
+
+- **From the pilot's seat it is on the head-up glass.** `Cockpit.pane` (`PANE` in `src/cockpit.js`) is the glass
+  plate's four corners; main.js hands them to the display as `hud.pane`, with `hud.paneAt` (how far the cockpit has
+  been carried for another aircraft's eye). `Hud._glass()` cuts the drawing off at the plate's edges and draws, in
+  green: the pitch ladder (a rung every 5 degrees, the number in the gap of every other one), the flight-path
+  marker (held, fainter, at the plate's edge when the jet is going somewhere off it), a speed tape on the left
+  (knots) and a height tape on the right (feet), each a boxed number with a short scale that runs past. Everything
+  is placed by direction, as far off as the sky: when G presses the pilot's head down the plate slides up in the
+  view and the display stays on the world (so under a hard pull the bottom of it is cut off, as in a real one).
+  Sizes follow the plate's width on screen (99 by 87 px at 844x390). With the plate behind the pilot there is no
+  flight display. `hud.onGlass = false` puts the old ladder back across the picture; `hud.glass` says whether the
+  last frame drew on the plate.
 
 - **Pitch ladder.** A line for the horizon and a rung every few degrees, placed as far off as the sky along the
   jet's heading and projected through the camera, so it rolls and slides exactly as the world does in any view.

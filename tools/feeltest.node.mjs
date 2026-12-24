@@ -86,7 +86,8 @@ const rigged = (mode, o = {}) => {
     stalled ||= f.stalled;
   });
   check('Off: the chase camera is exactly the one from before this round (distance, width, how it follows), and nothing shakes it, low and fast, in a high-G turn or stalled',
-    offDist < 1e-9 && offFov < 1e-9 && offTurn < 1e-6 && offShake < 1e-6 && stalled,      // (an angle between two attitudes is only good to about a ten-millionth of a radian) `off by ${offDist.toExponential(1)} m, ${offFov.toExponential(1)} degrees, ${offTurn.toExponential(1)} and ${offShake.toExponential(1)} radians`);
+    // (an angle between two attitudes is only good to about a ten-millionth of a radian)
+    offDist < 1e-9 && offFov < 1e-9 && offTurn < 1e-6 && offShake < 1e-6 && stalled, `off by ${offDist.toExponential(1)} m, ${offFov.toExponential(1)} degrees, ${offTurn.toExponential(1)} and ${offShake.toExponential(1)} radians`);
   const seat = rigged('cockpit'); seat.rig.feel = 0; seat.flight.assist = false; let offEye = 0, offSeatFov = 0;
   for (const [secs, input] of [[1, { boost: 1 }], [1.5, { y: 1, boost: 1 }], [1, { x: 1, brake: 1 }]]) seat.run(secs, input, () => {
     const at = seat.camera.position.clone().sub(seat.flight.pos).applyQuaternion(seat.flight.quat.clone().invert());

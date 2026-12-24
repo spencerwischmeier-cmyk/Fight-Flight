@@ -83,6 +83,12 @@ gets it for nothing if the screen follows a few rules. main.js owns the one `Pad
 
 ## Settings added in round 4
 
+- "Shake and darkening" (`#row-comfort`, buttons `data-comfort="full"`, `"less"`, `"off"`): how much of the camera's
+  buffet, knocks and head movement and of the darkening under G to show. Kept on the device as `comfort`.
+  `docs/FEEL.md` says exactly what Off leaves.
+- The sheet has room for five rows a column on a phone 375 px high. With the rumble row, the sky row and this one
+  all showing (a controller that can rumble, in free flight) the right-hand column has six and the sheet scrolls.
+
 - "Controller rumble" (`#row-rumble`, buttons `data-rumble="1"` and `"0"`): in the pause menu and the title
   screen's Settings sheet, shown only while a controller that can rumble is connected (`game.haptics.can`). Kept
   on the device as `rumble`. `src/haptics.js` and `docs/FEEL.md` say what is felt.

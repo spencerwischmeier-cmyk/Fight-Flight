@@ -234,7 +234,7 @@ function fitAircraft() {
   hud.pane = jet.cockpit?.pane ?? null; hud.paneAt = jet.cockpit?.group?.position ?? null;      // the head-up glass the flight display is drawn on
   // the chase camera sits back by the aircraft's size (the first jet's own size is measured when it is the one on screen)
   const size = jet.model?.size ?? null;
-  if (size && (jet.airframe ?? jet.airframeId) === 'sf26') firstSize = { span: size.span, length: size.length };
+  if (size && size.span > 1 && size.length > 1 && (jet.airframe ?? jet.airframeId) === 'sf26') firstSize = { span: size.span, length: size.length };
   rig.size = sizeScale(size, firstSize ?? FIRST_SIZE);
   sound.setEngine(game.progress?.airframe ?? null);
 }
