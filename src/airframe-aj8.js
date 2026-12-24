@@ -9,6 +9,6 @@ export default {
   id: 'aj8', name: 'AJ-8 Ironbark', short: 'Ironbark', kind: 'Straight-wing attack jet', price: 7500, serial: 'AJ 8-142',
   about: 'Slow and the toughest. Big gun: best on ships and ground.',
   fly: { top: 0.78, thrust: 0.85, turn: 0.95, roll: 0.85, mass: 1.25, stall: 0.78, grip: 1.1 }, armour: 1.5, missiles: 72,
-  special: 1.4, gun: 1.6, engines: 2,
+  special: 1.4, gun: 1.6, engines: 2, era: 'classic',
   spec: standIn.spec,
 };

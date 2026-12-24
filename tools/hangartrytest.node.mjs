@@ -331,7 +331,7 @@ const fly = secs => { game.time += secs; };
   const seen = off => { const q = W.copy(off).applyQuaternion(flight.quat).add(at).project(cam); return { x: q.x * 0.5 + 0.5, y: 0.5 - q.y * 0.5 }; };
   const high = off => { W.copy(off).applyQuaternion(flight.quat).add(at); const d = cam.position.distanceTo(W); return { d, elev: Math.asin((cam.position.y - W.y) / d) }; };
   H.open({ tab: 'jets', snap: true });
-  check('four fixed looks: nose, cockpit, tail, above', H.looks.join() === 'nose,cockpit,tail,above' && H.fixed === null);
+  check('five fixed looks: nose, cockpit, tail, above, wheels', H.looks.join() === 'nose,cockpit,tail,above,wheels' && H.fixed === null);
   H.lookFrom('nose', true); place();
   let v = high(V.set(0, 0, 0));
   check('nose on: the camera stands ahead of the nose, nearly level', H.fixed === 'nose' && Math.abs(game.rig.orbit - Math.PI) < 1e-9 && Math.abs(v.elev - 0.06) < 0.01 && v.d < 34 * 0.7, JSON.stringify(v));
@@ -379,6 +379,92 @@ const fly = secs => { game.time += secs; };
   delete game.jet.floorY; delete game.jet.eye;
   H.close();
   check('closing the hangar lets go of the fixed look', H.fixed === null && H.view.aim === 0);
+}
+// ---- round 7: the looks aimed from each aircraft's own anchors, a look at the wheels, moving parts, the era
+{
+  const cam = game.camera, at = flight.pos, V = new THREE.Vector3(), W = new THREE.Vector3(), v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  cam.fov = 50; cam.aspect = 844 / 390; cam.updateProjectionMatrix();
+  // (this stand-in rig stands the camera where the real one does: 34 m off at `rig.orbit`, 0 behind the tail, positive on the right)
+  const place = (dt = 1 / 60) => { const o = game.rig.orbit; cam.position.copy(at).add(V.set(Math.sin(o) * 34, 2, Math.cos(o) * 34)); cam.lookAt(at); cam.updateMatrixWorld(); emit('camera', cam, dt, game.rig); cam.updateMatrixWorld(); };
+  const seen = off => { const q = W.copy(off).applyQuaternion(flight.quat).add(at).project(cam); return { x: q.x * 0.5 + 0.5, y: 0.5 - q.y * 0.5 }; };
+  const from = off => { W.copy(off).applyQuaternion(flight.quat).add(at); return { d: cam.position.distanceTo(W), up: cam.position.y - W.y, z: cam.position.z - at.z, x: cam.position.x - at.x }; };
+  // two made-up aircraft measured as buildAircraft hands them back: a small single and a big swing-wing twin
+  const small = { size: { span: 8, length: 11, height: 3.6, box: new THREE.Box3(v3(-4, -1.9, -5.5), v3(4, 1.7, 5.5)) }, movers: [{ name: 'flapR', by: { flap: 0.6 } }, { name: 'legN', by: { gear: 1 } }],
+    anchors: { eye: v3(0, 0.8, -2.6), gun: v3(0.4, -0.3, -4.4), flames: [v3(0, 0.1, 5.2)], gear: [v3(0, -1.9, -3.2), v3(1.3, -1.9, 0.9), v3(-1.3, -1.9, 0.9)] } };
+  const big = { size: { span: 20, length: 21, height: 5.4, box: new THREE.Box3(v3(-10, -2.6, -11), v3(10, 2.8, 10)) }, movers: [{ name: 'wingR', by: { sweep: 0.8 } }, { name: 'flapR', by: { flap: 0.6 }, parent: 'wingR' }],
+    anchors: { eye: v3(0, 1.1, -6.2), gun: v3(-0.7, 0.2, -7.5), flames: [v3(1.1, -0.2, 9.4), v3(-1.1, -0.2, 9.4)], gear: [v3(0, -2.6, -6.8), v3(2.4, -2.6, 1.6), v3(-2.4, -2.6, 1.6)] } };
+  const quatWas = flight.quat.clone(); flight.quat.identity();      // (level and heading north, so the aircraft's own axes are the world's here)
+  const th = Math.tan(25 * Math.PI / 180);
+  const wear = m => { game.jet.model = m; game.jet.eye = m.anchors.eye; game.jet.floorY = at.y + m.anchors.gear[0].y; };      // (the floor in world metres, as the drawing code gives it)
+  H.open({ tab: 'jets', snap: true });
+  const hx = H.view.cx * 2 * th * cam.aspect, hy = 0.5 * 2 * th, off = (w, h, near) => Math.min(34, Math.max(w / hx, h / hy, near));
+  const look = name => { H.lookFrom(name, true); place(); place(); };
+  const got = {};
+  for (const [id, m] of [['small', small], ['big', big]]) {
+    wear(m); const A = m.anchors, box = m.size.box, g = got[id] = {};
+    look('nose');
+    let aim = v3(0, A.gun.y, box.min.z * 0.35), f = from(aim), s = seen(aim);
+    g.nose = f.d;
+    check(`${id}: Nose stands ahead of the nose, a little above the gun's height, and takes in the span`, Math.abs(game.rig.orbit - Math.PI) < 1e-9 && f.z < box.min.z - 1 && f.up > 0.2 && f.up < 2.5
+      && Math.abs(f.d - off(m.size.span * 0.56, m.size.height * 0.8, m.size.length * 0.5)) < 0.4 && Math.abs(s.x - H.view.cx) < 0.01 && Math.abs(s.y - H.view.cy) < 0.01, JSON.stringify({ f, s }));
+    look('cockpit'); f = from(A.eye); s = seen(A.eye);
+    check(`${id}: Cockpit aims at the pilot's eye from close on the left`, f.d < 7.5 && f.d > 5.5 && f.x < 0 && Math.abs(s.x - H.view.cx) < 0.01 && Math.abs(s.y - H.view.cy) < 0.01, JSON.stringify({ f, s }));
+    look('tail'); aim = v3(0, A.flames[0].y, A.flames[0].z); f = from(aim); s = seen(aim);
+    g.tail = aim.z;
+    check(`${id}: Tail aims at the middle of its own jet pipes, from behind and a little to the right`, f.z > aim.z + 3 && f.x > 1 && f.d < 9 && Math.abs(s.x - H.view.cx) < 0.01 && Math.abs(s.y - H.view.cy) < 0.01, JSON.stringify({ f, s }));
+    look('above'); aim = v3(0, 0, (box.min.z + box.max.z) / 2); f = from(aim); s = seen(aim);
+    check(`${id}: Above looks down on the middle of its length`, f.up > f.d * 0.9 && Math.abs(s.x - H.view.cx) < 0.01 && Math.abs(s.y - H.view.cy) < 0.02, JSON.stringify({ f, s }));
+    look('wheels'); aim = v3(0, A.gear[1].y * 0.6, A.gear[1].z); f = from(aim); s = seen(aim);
+    const floor = cam.position.y - (at.y + A.gear[0].y);
+    g.wheels = f.d;
+    check(`${id}: Wheels looks along the floor at the main legs: low, close, above the floor`, H.fixed === 'wheels' && floor >= 0.45 - 1e-6 && floor < 1.6 && f.d < 8.5 && f.z < aim.z && f.x > 0
+      && Math.abs(s.x - H.view.cx) < 0.01 && Math.abs(s.y - H.view.cy) < 0.02, JSON.stringify({ f, s, floor }));
+  }
+  check('a big aircraft is looked at from further off than a small one, each by its own measure', got.big.nose > got.small.nose + 2 && got.big.tail > got.small.tail + 3 && got.big.wheels > got.small.wheels, JSON.stringify(got));
+  key('keydown', 'Digit5');
+  check('the key 5 takes the look at the wheels', H.fixed === 'wheels');
+  H.lookFrom(null); for (let i = 0; i < 120; i++) place();
+  check('let go, the aim eases back to the middle of the aircraft', H.fixed === null && H.view.aim === 0 && Math.abs(seen(V.set(0, 0, 0)).x - H.view.cx) < 0.01);
+  // the looks row: with the panel only while "Look closer" is on (a phone); a wide screen is the page's CSS and a media query
+  check('on a phone the looks are not on the page beside the panel', $('hg-looks').hidden === true);
+  H.lookCloser(true);
+  check('"Look closer" brings the looks; with nothing to move the aircraft\'s parts, no "Move" button', $('hg-looks').hidden === false && $('hg-move').hidden === true && H.move() === false && H.moved === null);
+  H.lookCloser(false);
+  // moving parts on show: the drawing code's `show(inputs)`
+  const showed = [];
+  game.jet.show = inp => { showed.push(inp); };
+  wear(small); H.lookCloser(true);
+  check('with `jet.show` there is a "Move" button beside the looks', $('hg-move').hidden === false && $('hg-moved').textContent === '' && H.moved === null && H.moves.length === 5);
+  const names = [];
+  for (let i = 0; i < 5; i++) { $('hg-move').click(); names.push(H.moved); }
+  check('each press shows the next: flaps and slats, airbrake, stick over, pipes open, then back to rest (no swing wing on this one)',
+    names.join() === 'Flaps and slats out,Airbrake out,Stick over,Pipes open,' && JSON.stringify(showed) === JSON.stringify([{ flap: 1 }, { brake: 1 }, { pitch: 0.6, roll: -0.6 }, { thrust: 1 }, null]), JSON.stringify({ names, showed }));
+  check('...the words name what is shown, and go when it is back at rest', $('hg-moved').hidden === true && $('hg-move').attrs['aria-pressed'] === 'false');
+  wear(big); showed.length = 0; names.length = 0;
+  for (let i = 0; i < 3; i++) { key('keydown', 'KeyM'); names.push(H.moved); }
+  check('an aircraft with a mover driven by `sweep` shows its wings swept (M is the key)', names.join() === 'Flaps and slats out,Airbrake out,Wings swept' && JSON.stringify(showed.at(-1)) === '{"sweep":1}'
+    && $('hg-moved').textContent === 'Wings swept' && $('hg-moved').hidden === false && $('hg-move').attrs['aria-pressed'] === 'true', JSON.stringify({ names, showed }));
+  H.lookCloser(false);
+  check('leaving "Look closer" puts everything back', H.moved === null && showed.at(-1) === null && $('hg-moved').hidden === true);
+  H.lookCloser(true); H.move(); H.move();
+  const n = showed.length;
+  game.jet.airframe = game.jet.airframe === 'sf26' ? 'dl9' : 'sf26'; emit('frame', 1 / 60);
+  check('another aircraft on show starts with everything at rest', H.moved === null && showed.length === n + 1 && showed.at(-1) === null);
+  H.move(3);
+  H.close();
+  check('leaving the hangar puts everything back', H.moved === null && showed.at(-1) === null && H.move() === false);
+  delete game.jet.show; delete game.jet.model; delete game.jet.floorY; delete game.jet.eye; flight.quat.copy(quatWas);
+  // every aircraft says its age, the fight is told it, and the card shows it
+  const eras = Object.fromEntries(AIRFRAMES.map(a => [a.id, a.era]));
+  check('each aircraft says its age: the Pennant early; Bulwark, Longreach and Ironbark classic; the other five modern',
+    eras.cj3 === 'early' && ['st44', 'vg31', 'aj8'].every(id => eras[id] === 'classic') && ['sf26', 'dl9', 'tb12', 'fs17', 'bw52'].every(id => eras[id] === 'modern') && AIRFRAMES.length === 9, JSON.stringify(eras));
+  check('the aircraft flown carries its age to the fight, the sound and the cockpit', p.airframe.era === airframeById(p.flying.id).era && ['early', 'classic', 'modern'].includes(p.airframe.era), p.airframe.era);
+  H.open({ tab: 'jets', snap: true });
+  tap(row('cj3'));
+  const early = text('hg-jet-era');
+  tap(row('vg31'));
+  check('the card shows it beside the name', early === 'Early jet' && text('hg-jet-era') === 'Classic' && /classic/.test(row('vg31').attrs['aria-label']), `${early} / ${text('hg-jet-era')} / ${row('vg31').attrs['aria-label']}`);
+  H.close();
 }
 // ---- round 6: a page for each aircraft, from the Record tab
 {

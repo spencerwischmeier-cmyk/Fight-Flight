@@ -9,6 +9,8 @@
 //   special   multiplies the rounds of every special weapon carried; gun multiplies the gun's damage; engines 1 or 2
 //   fly.mass, fly.stall, fly.grip   how heavy it feels, how slowly it can fly, how well it keeps its speed in a
 //             turn, each against the first jet's 1 (the flying part makes them felt; left out, they are 1)
+//   era       its age: 'early' (the first swept-wing jets), 'classic' (the big fast jets that followed) or 'modern'.
+//             Every aircraft says one (ERAS below); the sound and the cockpit tell an early jet by it
 //
 // NINE CHARACTERS (tools/hangarnumberstest.node.mjs flies every one and holds the table to these):
 //   sf26 Ashwing     the all-rounder: no number below the standard, and free
@@ -41,12 +43,16 @@ export const AIRFRAMES = [
     id: 'sf26', name: 'SF-26 Ashwing', short: 'Ashwing', kind: 'All-rounder', price: 0, serial: 'SF 26-117',
     about: 'The jet you know. Nothing it does badly.',
     fly: { top: 1, thrust: 1, turn: 1, roll: 1 }, armour: 1, missiles: 60,      // (its shape is built in detail by src/jet-detail.js)
-    special: 1, gun: 1, engines: 2,
+    special: 1, gun: 1, engines: 2, era: 'modern',
   },
   dl9,
   st44,
   cj3, tb12, aj8, vg31, fs17, bw52,      // (round 4: six more, cheapest first)
 ];
+
+// An aircraft's age in the player's words (round 7). One that says none, or one not known, counts as modern.
+export const ERAS = { early: 'Early jet', classic: 'Classic', modern: 'Modern' };
+export const eraOf = a => (Object.hasOwn(ERAS, a?.era) ? a.era : 'modern');
 
 export const airframeById = id => AIRFRAMES.find(a => a.id === id) ?? null;
 export const JET_IDS = AIRFRAMES.map(a => a.id);
@@ -122,8 +128,8 @@ export function trade(a, mine, most = 3) {
 
 // What the fight needs to know about the jet being flown: this is published as game.progress.airframe.
 // (special multiplies the rounds of every special weapon carried, gun the gun's damage, engines is 1 or 2: all
-// optional in an entry)
+// optional in an entry; era is always one of ERAS' three)
 export const fighting = a => ({
   id: a.id, name: a.name, kind: a.kind, armour: a.armour, missiles: a.missiles,
-  special: a.special ?? 1, gun: a.gun ?? 1, engines: a.engines ?? 2, fly: a.fly,
+  special: a.special ?? 1, gun: a.gun ?? 1, engines: a.engines ?? 2, fly: a.fly, era: eraOf(a),
 });

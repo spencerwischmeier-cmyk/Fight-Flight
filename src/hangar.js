@@ -12,7 +12,7 @@ import { PAINTS, paintById } from './paint.js';
 import { MEDALS, medalById } from './medals.js';
 import { UPGRADES, MAX_LEVEL, upgradeById, upgradePrice, effect, weaponPrice } from './upgrades.js';
 import { ENGINE, AGILITY, BOOST } from './flight.js';
-import { AIRFRAMES, SHOP, airframeById, bars, handling, carries, trade, rounds } from './airframes.js';
+import { AIRFRAMES, SHOP, airframeById, bars, handling, carries, trade, rounds, ERAS, eraOf } from './airframes.js';
 import { VOICE, SFX } from './sounds.js';      // (only to ask whether a line or an effect has been recorded yet)
 
 const FLY = { ENGINE, AGILITY, BOOST };        // the flying's own numbers, for the words about the engine and agility lines
@@ -270,7 +270,7 @@ export function install() {
     jets: $('hg-jet-tiles'), jetName: $('hg-jet-name'), jetKind: $('hg-jet-kind'), jetAbout: $('hg-jet-about'), jetBars: $('hg-jet-bars'), jetBuy: $('hg-jet-buy'), jetFly: $('hg-jet-fly'),
     jetTry: $('hg-jet-try'), jetHandling: $('hg-jet-handling'), jetCarries: $('hg-jet-carries'), jetDetail: $('hg-jet-detail'), jetCap: $('hg-jet-cap'),
     jetTrade: $('hg-jet-trade'), jetLog: $('hg-jet-log'), jetFlown: $('hg-jet-flown'), jetProve: $('hg-jet-prove'), look: $('hg-look'),
-    looks: $('hg-looks'), foot: $('hg-foot'), each: $('hg-each'), page: $('hg-page'), pageSeats: $('hg-page-seats'), pageName: $('hg-page-name'), pageState: $('hg-page-state'),
+    looks: $('hg-looks'), move: $('hg-move'), moved: $('hg-moved'), jetEra: $('hg-jet-era'), foot: $('hg-foot'), each: $('hg-each'), page: $('hg-page'), pageSeats: $('hg-page-seats'), pageName: $('hg-page-name'), pageState: $('hg-page-state'),
     pageFlown: $('hg-page-flown'), pageRows: $('hg-page-rows'), pageBack: $('hg-page-back'),
     hint: $('hg-hint'), tabsRow: $('hg-tabs'), bodies: { jets: $('hg-jets'), paint: $('hg-paint'), upgrades: $('hg-upgrades'), loadout: $('hg-loadout'), record: $('hg-record') },
     tabs: [...el.querySelectorAll('[data-hg-tab]')],
@@ -506,12 +506,13 @@ export function install() {
         const a = airframeById(b.dataset.jet), have = progress.owns('jet', a.id);
         mark(b, 'data-state', a.id === flown ? 'on' : have ? 'owned' : 'locked');
         mark(b, 'aria-pressed', String(a.id === lookJet));
-        mark(b, 'aria-label', `${a.name}, ${a.kind}: ${a.id === flown ? 'the one you fly' : have ? 'owned' : num(a.price) + ' credits'}`);
+        mark(b, 'aria-label', `${a.name}, ${a.kind}, ${ERAS[eraOf(a)].toLowerCase()}: ${a.id === flown ? 'the one you fly' : have ? 'owned' : num(a.price) + ' credits'}`);
         say(b.lastChild, a.id === flown ? 'Flying' : have ? 'Owned' : num(a.price));
       }
       const a = airframeById(lookJet) ?? AIRFRAMES[0], have = progress.owns('jet', a.id);
       say(ui.jetName, a.name);
       say(ui.jetKind, a.kind);
+      if (ui.jetEra) say(ui.jetEra, ERAS[eraOf(a)]);      // its age, beside its name
       say(ui.jetAbout, a.about);
       if (ui.jetCap) say(ui.jetCap, a.about);      // (the same words under the hangar's title: the page shows one or the other, by the screen's height)
       bars(a).forEach(([, v], i) => { const w = `${v}%`; if (jetBars[i].style.getPropertyValue('--v') !== w) jetBars[i].style.setProperty('--v', w); });
@@ -629,6 +630,7 @@ export function install() {
     if (ui.jetCap) ui.jetCap.hidden = a || tab !== 'jets';
     if (ui.jetLog) ui.jetLog.hidden = a || tab !== 'jets';
     if (ui.look && ui.look.hidden !== a) ui.look.hidden = a;      // (a question about a purchase is answered first)
+    looksShown();
     tradeShown();
   }
 
@@ -659,8 +661,9 @@ export function install() {
   // a tall screen. It is the real camera that turns, so the sea, the sky and everything else stay in step.
   // The showroom: a pinch (the triggers, + and -, the wheel) brings the aircraft closer, a drag up or down looks
   // over or under it, and "Look closer" slides the panel away so the aircraft has the middle of the screen.
-  // (aim: what the camera aims at, 1 the cockpit, 0 the middle, below 0 back towards the tail; lift: how high the rig
-  // itself has the camera, radians above level; low: the lowest tilt the showroom's floor allows, null with no floor known)
+  // (aim: how far what the camera aims at is from the aircraft's middle, in metres, 0 at the middle; lift: how high
+  // the rig itself has the camera, radians above level; low: the lowest tilt the showroom's floor allows, null with
+  // no floor known)
   const view = { k: 0, cx: 0.5, cy: 0.5, closer: 0.1, zoom: 0, tilt: 0, look: 0, aim: 0, lift: 0, low: null };      // k: 0 the rig's own view, 1 fully turned; look: 0 beside the panel, 1 mid-screen
   const ZOOM = 0.5, TILT = [-0.2, 1.25];       // how much of the way in a full pinch goes; how far under and over (radians)
   const ABOVE = 0.45, HIGH = 1.45;             // metres the camera keeps above the showroom's floor; the steepest look down (radians above level)
@@ -670,32 +673,111 @@ export function install() {
   const turnWay = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));      // the short way round to an angle
   // The fixed looks, a tap away beside the free drag. orbit: where the camera stands about the aircraft (0 behind
   // the tail, pi ahead of the nose, negative on its left); elev: how high it looks from, radians above level;
-  // zoom: how close (a fixed look may stand closer than a pinch goes); aim: see `view`.
+  // zoom: how close when the aircraft cannot be measured (a fixed look may stand closer than a pinch goes).
+  // What each aims at, and how far off it stands, comes from the aircraft's own anchors: see aimFor.
   const LOOKS = {
-    nose: { orbit: Math.PI, elev: 0.06, zoom: 0.95, aim: 0 },
-    cockpit: { orbit: -1.75, elev: 0.1, zoom: 1.15, aim: 1 },
-    tail: { orbit: 0.5, elev: 0.14, zoom: 1.05, aim: -1.7 },
-    above: { orbit: 0, elev: 1.4, zoom: 0.1, aim: 0 },
+    nose: { orbit: Math.PI, elev: 0.06, zoom: 0.95 },
+    cockpit: { orbit: -1.75, elev: 0.1, zoom: 1.15 },
+    tail: { orbit: 0.5, elev: 0.14, zoom: 1.05 },
+    above: { orbit: 0, elev: 1.4, zoom: 0.1 },
+    wheels: { orbit: 2.3, elev: -0.04, zoom: 1.2 },      // low on the lit front quarter, looking along the floor
   };
+  // What a fixed look aims at on the aircraft on show, in the aircraft's own metres (x right, y up, z aft: the nose
+  // is at -z), and what it should fill the picture with: `need.w` and `need.h` are the half-width and half-height in
+  // metres to keep in the picture, `need.near` the nearest the camera may stand. From that aircraft's own anchors
+  // (docs/AIRCRAFT.md), not a share of its length: Nose from ahead at the gun's height, Cockpit at the pilot's eye,
+  // Tail at the middle of the jet pipes, Above over the middle of its length, Wheels half way up the main legs.
+  // False when the drawing code holds no model to measure (then the pilot's eye and the table's zoom stand in).
+  const want3 = new THREE.Vector3(), cur3 = new THREE.Vector3(), need = { w: 0, h: 0, near: 0 };
+  function aimFor(name) {
+    const jet = game.jet, m = jet?.model, A = m?.anchors, box = m?.size?.box, eye = jet?.eye ?? A?.eye;
+    want3.set(0, 0, 0);
+    if (!A || !box) {
+      if (eye && name === 'cockpit') want3.set(0, eye.y ?? 0, eye.z ?? 0);
+      else if (eye && name === 'tail') want3.set(0, 0, (eye.z ?? 0) * -1.7);
+      else if (name === 'wheels') want3.set(0, -1.2, 0);
+      return false;
+    }
+    const span = m.size.span || 12, len = m.size.length || 16, tall = m.size.height || 4;
+    if (name === 'nose') {                     // head on: the whole span, from a little above the gun
+      want3.set(0, A.gun?.y ?? 0, box.min.z * 0.35);
+      need.w = span * 0.56; need.h = tall * 0.8; need.near = len * 0.5;
+    } else if (name === 'cockpit') {
+      if (eye) want3.set(0, eye.y ?? 0, eye.z ?? 0);
+      need.w = 3.4; need.h = 1.6; need.near = 6.5;
+    } else if (name === 'tail') {              // the middle of the pipes, however many and wherever they are
+      const F = A.flames ?? [];
+      let wide = 0;
+      if (F.length) { for (const f of F) { want3.add(f); wide = Math.max(wide, Math.abs(f.x)); } want3.multiplyScalar(1 / F.length); want3.x = 0; }
+      else want3.set(0, 0, box.max.z);
+      need.w = wide + 2.6; need.h = 1.7; need.near = 6.5;
+    } else if (name === 'above') {
+      want3.set(0, 0, (box.min.z + box.max.z) / 2);
+      need.w = span * 0.54; need.h = len * 0.54; need.near = 8;
+    } else if (name === 'wheels') {            // the main legs: every wheel but the foremost (the nose wheel)
+      const G = A.gear ?? [];
+      let n = 0, wide = 0, front = Infinity;
+      for (const g of G) front = Math.min(front, g.z);
+      for (const g of G) if (G.length < 3 || g.z > front + 0.5) { want3.add(g); wide = Math.max(wide, Math.abs(g.x)); n++; }
+      if (n) { want3.multiplyScalar(1 / n); want3.x = 0; want3.y *= 0.6; } else want3.set(0, box.min.y * 0.6, 0);
+      need.w = wide + 1.9; need.h = 1.5; need.near = 5;
+    }
+    return true;
+  }
   let fix = null;                              // the fixed look being held or eased to (null: the free drag has the camera)
+  let closer = false;                          // "Look closer" is on: the panel is away and the aircraft has the screen
   let lookBtns = [];
   // (a hand on the aircraft takes it back from a fixed look)
   const free = () => { if (!fix) return; fix = null; for (const b of lookBtns) mark(b, 'aria-pressed', 'false'); };
-  const nearer = d => { free(); view.zoom = clamp(view.zoom + d, 0, Math.max(1, view.zoom)); };
+  // (a fixed look may stand closer than a pinch goes, or further back: a pinch from there starts where it was)
+  const nearer = d => { free(); view.zoom = clamp(view.zoom + d, Math.min(0, view.zoom), Math.max(1, view.zoom)); };
   // (parked on the showroom's floor: no lower than the floor lets the camera go, when the drawing code says where
   // it is (`jet.floorY`); with a showroom and no floor known, no lower than level, as before)
   const lowest = () => view.low ?? (typeof game.jet?.setStudio === 'function' ? -0.05 : TILT[0]);
   const tilted = d => { free(); view.tilt = clamp(view.tilt + d, lowest(), TILT[1]); };
-  // Stand the camera at one of the fixed looks ('nose', 'cockpit', 'tail', 'above'); `snap` goes there at once
-  // (for staged pictures and tests), otherwise it eases over about half a second.
+  // Stand the camera at one of the fixed looks ('nose', 'cockpit', 'tail', 'above', 'wheels'); `snap` goes there at
+  // once (for staged pictures and tests), otherwise it eases over about half a second.
   function lookFrom(name, snap = false) {
     if (name == null) { free(); return true; }      // (no name: let go of the look, the view stays where it is)
     const to = LOOKS[name];
     if (!to || !isOpen) return false;
     fix = { ...to, name, snap: !!snap };
-    if (snap) { game.rig.orbit = to.orbit; view.zoom = to.zoom; view.aim = to.aim; }
+    if (snap) { game.rig.orbit = to.orbit; view.zoom = to.zoom; }
     for (const b of lookBtns) mark(b, 'aria-pressed', String(b.dataset.look === name));
     return true;
+  }
+  // ---- moving parts on show (round 7). "Move" beside the looks: each press shows the next of these on the aircraft
+  // in the showroom, and one more press puts everything back; the words under the looks name what is shown. The
+  // drawing code does the moving (`game.jet.show(inputs)` holds its movers there, `show(null)` lets go); with no
+  // such call there is no button. "Wings swept" is only for an aircraft with a mover driven by `sweep`.
+  const MOVES = [
+    ['Flaps and slats out', { flap: 1 }], ['Airbrake out', { brake: 1 }], ['Wings swept', { sweep: 1 }, 'sweep'],
+    ['Stick over', { pitch: 0.6, roll: -0.6 }], ['Pipes open', { thrust: 1 }],
+  ];
+  let moved = -1, movedOn = null;              // which of MOVES is on show (-1: at rest), and on which aircraft
+  const canMove = () => typeof game.jet?.show === 'function';
+  const driven = by => !!game.jet?.model?.movers?.some?.(m => m?.by && m.by[by]);
+  // `to`: left out, the next one; null, back to rest; a number, that one of MOVES
+  function move(to) {
+    let i = to === null ? -1 : typeof to === 'number' ? to : moved + 1;
+    if (!canMove() || !isOpen) i = -1;
+    while (i >= 0 && i < MOVES.length && MOVES[i][2] && !driven(MOVES[i][2])) i++;      // (nothing on this one to show it)
+    if (!(i >= 0 && i < MOVES.length)) i = -1;
+    if (i === moved && i < 0) return false;
+    moved = i; movedOn = i < 0 ? null : onShow();
+    if (canMove()) { try { game.jet.show(i < 0 ? null : MOVES[i][1]); } catch (e) { console.error('The aircraft would not show its moving parts:', e); } }
+    if (ui.move) mark(ui.move, 'aria-pressed', String(i >= 0));
+    if (ui.moved) { say(ui.moved, i < 0 ? '' : MOVES[i][0]); if (ui.moved.hidden !== i < 0) ui.moved.hidden = i < 0; }
+    return i >= 0;
+  }
+  // The looks and "Move" are on the page while the aircraft has the screen ("Look closer"), and on a wide screen
+  // beside the panel as well, one tap from the hangar (the page's CSS places them; a phone has no room there).
+  const wide = typeof matchMedia === 'function' ? matchMedia('(min-width:1000px) and (orientation:landscape)') : null;
+  function looksShown() {
+    if (!ui.looks) return;
+    const hide = !(closer || wide?.matches) || !!asking;
+    if (ui.looks.hidden !== hide) ui.looks.hidden = hide;
+    if (ui.move && ui.move.hidden !== !canMove()) ui.move.hidden = !canMove();
   }
   function measure() {
     const r = ui.panel.getBoundingClientRect(), W = innerWidth || 1, H = innerHeight || 1;
@@ -709,19 +791,31 @@ export function install() {
     const k = view.k, th = Math.tan(cam.fov * Math.PI / 360);      // half the picture's height, a metre out
     // a fixed look is eased to: where the camera stands, how close, what it aims at (its height a little further down)
     const ease = Math.min(1, (dt || 0) * 5), e = fix?.snap ? 1 : ease;
+    // where the aircraft sits in the picture (looking closer, it comes to the middle), and so how much of the
+    // picture is free about it: half its width and half its height, a metre out
+    const cx = view.cx + (0.5 - view.cx) * view.look, cy = view.cy + (0.5 - view.cy) * view.look;
+    const hx = Math.max(0.05, Math.min(cx, 1 - cx) * 2 * th * cam.aspect), hy = Math.max(0.05, Math.min(cy, 1 - cy) * 2 * th);
+    let off = 0;                               // how far off a measured look stands, in metres (0: not measured)
     if (fix) {
       const d = turnWay(fix.orbit - rig.orbit);
       rig.orbit = Math.abs(d) < 0.02 ? fix.orbit : rig.orbit + d * e;      // (held there: the rig's own slow circling is taken back out)
-      view.zoom += (fix.zoom - view.zoom) * e;
-    }
-    const aim = fix ? fix.aim : 0;
-    if (view.aim !== aim) { view.aim += (aim - view.aim) * (fix ? e : ease); if (Math.abs(aim - view.aim) < 0.004) view.aim = aim; }
-    // (aiming at the cockpit, or back towards the tail: the camera is carried along with what it aims at, so the
+      if (aimFor(fix.name)) off = Math.max(need.w / hx, need.h / hy, need.near);
+    } else want3.set(0, 0, 0);
+    // (what it aims at is eased to as well; back at the middle of the aircraft when the look is let go)
+    if (!cur3.equals(want3)) { cur3.lerp(want3, fix ? e : ease); if (cur3.distanceToSquared(want3) < 1e-5) cur3.copy(want3); }
+    view.aim = cur3.length();
+    // (aiming at the cockpit, the pipes or the legs: the camera is carried along with what it aims at, so the
     // angle and the distance stay as they were)
-    const at = aim3.copy(game.flight.pos), eye = game.jet?.eye;
-    if (view.aim && eye) {
-      off3.set(0, view.aim > 0 ? (eye.y ?? 0) * view.aim : 0, (eye.z ?? 0) * view.aim).applyQuaternion(game.jet?.group?.quaternion ?? game.flight.quat).multiplyScalar(k);
+    const at = aim3.copy(game.flight.pos);
+    if (view.aim) {
+      off3.copy(cur3).applyQuaternion(game.jet?.group?.quaternion ?? game.flight.quat).multiplyScalar(k);
       at.add(off3); cam.position.add(off3);
+    }
+    if (fix) {
+      // how close: a measured look stands `off` metres from what it aims at, whatever the rig's own distance is
+      let z = fix.zoom;
+      if (off > 0) z = clamp((1 - off / (cam.position.distanceTo(at) || 1) - view.closer - 0.08 * view.look) / ZOOM, -0.15, 1.5);
+      view.zoom += (z - view.zoom) * e;
     }
     cam.position.lerp(at, (view.closer + ZOOM * view.zoom + 0.08 * view.look) * k);
     // how high the rig itself has the camera, and how low the showroom's floor lets it go: `jet.floorY` is the
@@ -745,8 +839,7 @@ export function install() {
       cam.position.copy(arm3.applyQuaternion(turnQ).add(at));
       cam.quaternion.premultiply(turnQ);
     }
-    // turn right to move the jet left on screen, look down to move it up (looking closer, it comes to the middle)
-    const cx = view.cx + (0.5 - view.cx) * view.look, cy = view.cy + (0.5 - view.cy) * view.look;
+    // turn right to move the jet left on screen, look down to move it up
     turnE.set(-Math.atan((0.5 - cy) * 2 * th) * k, -Math.atan((0.5 - cx) * 2 * th * cam.aspect) * k, 0);
     cam.quaternion.multiply(turnQ.setFromEuler(turnE));
   });
@@ -754,7 +847,7 @@ export function install() {
   // "Look closer": the panel and the words slide away (the page's CSS, on #hangar[data-closer]) and the aircraft
   // comes to the middle; the same button, Circle or Escape brings them back. While it is away the panel is taken
   // out of the page once it has slid, so the controller's ring cannot wander onto a button nobody can see.
-  let closer = false, closerTimer = 0, lastIn = null;          // lastIn: the panel's button that last had the focus
+  let closerTimer = 0, lastIn = null;          // lastIn: the panel's button that last had the focus
   ui.panel.addEventListener('focusin', e => { lastIn = e.target; });
   function lookCloser(want = !closer) {
     want = !!want && isOpen && !asking;
@@ -774,8 +867,8 @@ export function install() {
       if (closer) ui.look.setAttribute('data-back', ''); else ui.look.removeAttribute?.('data-back');
       if (closer) ui.look.focus({ preventScroll: true });
     }
-    // (the fixed looks stand beside that button while the aircraft has the screen)
-    if (ui.looks && ui.looks.hidden !== !closer) ui.looks.hidden = !closer;
+    if (!closer) move(null);                   // (the moving parts go back to rest with the panel)
+    looksShown();
   }
   const studio = on => { try { game.jet?.setStudio?.(on); } catch (e) { console.error('The showroom lights would not switch:', e); } };
 
@@ -792,12 +885,13 @@ export function install() {
     if (noteEl) { noteEl.hidden = true; noteText = ''; }
     el.hidden = false;
     game.ui.start.hidden = true;
-    view.zoom = 0; view.tilt = 0; view.aim = 0; free(); rest = 0; page = null;
+    view.zoom = 0; view.tilt = 0; view.aim = 0; cur3.set(0, 0, 0); free(); rest = 0; page = null;
     studio(true);                              // parked under the lights (the drawing code's; nothing happens until it has them)
     game.sound?.setScene?.('hangar');
     showTab(opts.tab ?? (back ? 'jets' : 'paint'));
     render();
     measure();
+    looksShown();
     if (opts.snap) slide(1);
     const first = tab === 'jets' ? jetTiles.find(b => b.dataset.jet === lookJet) : tab === 'paint' ? swatches.find(b => b.dataset.paint === look) : tab === 'upgrades' ? upTiles.find(b => b.dataset.up === lookUp)
       : tab === 'loadout' ? wpTiles.find(b => b.dataset.wp === lookWp) : null;
@@ -807,6 +901,7 @@ export function install() {
   function shut(quiet = false) {
     if (!isOpen) { if (quiet) slide(0); return; }
     lookCloser(false);
+    move(null);                                // everything back at rest (on a wide screen "Move" is there without looking closer)
     isOpen = false; drag.id = null; pinch.id = null; spin = 0; push = 0; asking = null; rest = 0; page = null; free();
     el.hidden = true;
     studio(false);
@@ -908,11 +1003,12 @@ export function install() {
   ui.look?.addEventListener('click', () => lookCloser());
   lookBtns = [...(ui.looks?.querySelectorAll?.('[data-look]') ?? [])];
   for (const b of lookBtns) b.addEventListener('click', () => lookFrom(b.dataset.look));
+  ui.move?.addEventListener('click', () => move());
   ui.yes.addEventListener('click', () => answer(true));
   ui.no.addEventListener('click', () => answer(false));
   el.addEventListener('click', e => { if (e.target.closest('button')) game.sound?.click?.(); });
   on('progress:change', () => { if (isOpen) render(); });
-  addEventListener('resize', () => { if (isOpen) { measure(); if (view.k >= 1) slide(1); } });
+  addEventListener('resize', () => { if (isOpen) { measure(); looksShown(); if (view.k >= 1) slide(1); } });
 
   // ---- turning the jet round: a finger dragged across the picture, the right stick, or Q and E
   // (one finger turns it and looks over or under it; a second finger makes it a pinch, which brings it closer)
@@ -953,7 +1049,8 @@ export function install() {
     if (!isOpen) return;
     // (Escape is the menu navigation's: it presses the button marked as the way back. Without it, do that here.)
     if (e.code === 'Escape' && !game.nav) { e.preventDefault(); if (asking) answer(false); else if (page) closePage(); else if (closer) lookCloser(false); else shut(); }
-    else if (/^Digit[1-4]$/.test(e.code) && !asking) lookFrom(Object.keys(LOOKS)[+e.code.slice(5) - 1]);      // (1 to 4: the fixed looks)
+    else if (/^Digit[1-5]$/.test(e.code) && !asking) lookFrom(Object.keys(LOOKS)[+e.code.slice(5) - 1]);      // (1 to 5: the fixed looks)
+    else if (e.code === 'KeyM' && !asking) move();      // (M: the next of the moving parts, see move)
     else if (/^Arrow/.test(e.code)) arrows.add(e.code);
     else if (e.code === 'KeyQ') spin = -1;
     else if (e.code === 'KeyE') spin = 1;
@@ -989,6 +1086,7 @@ export function install() {
         pad = true; break;
       }
     } catch (err) { /* blocked inside some embedded viewers */ }
+    if (moved >= 0 && onShow() !== movedOn) move(null);      // (another aircraft on show: nothing of it is held out)
     // the aircraft the ring has come to rest on goes on show (see showJet)
     if (rest > 0 && (!moving || (lull += dt) > STUCK) && (rest -= dt) <= 0) { rest = 0; wearJet(lookJet); }
     if (zoom) nearer(zoom * dt * 1.1);
@@ -1005,6 +1103,7 @@ export function install() {
   game.hangar = {
     open, close: () => shut(), get isOpen() { return isOpen; }, get turned() { return view.k; }, lookCloser, get closer() { return closer; }, get view() { return view; },
     lookFrom, get looks() { return Object.keys(LOOKS); }, get fixed() { return fix?.name ?? null; },      // the showroom's fixed looks
+    move, get moves() { return MOVES.map(m => m[0]); }, get moved() { return moved < 0 ? null : MOVES[moved][0]; },      // moving parts on show
     get waiting() { return rest > 0 ? lookJet : null; },      // the aircraft named but not yet on show (the ring has not rested)
     showPage, get page() { return page; },                    // a page for each aircraft (the Record tab)
   };

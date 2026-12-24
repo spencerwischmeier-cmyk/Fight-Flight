@@ -11,7 +11,7 @@ export default {
   id: 'dl9', name: 'DL-9 Quickthorn', short: 'Quickthorn', kind: 'Light delta', price: 6000, serial: 'DL 9-204',
   about: 'Small tip-finned delta. Quick off the mark, turns sharp.',
   fly: { top: 0.96, thrust: 1.1, turn: 1.16, roll: 1.25, mass: 0.85, stall: 0.95, grip: 0.95 }, armour: 0.8, missiles: 44,
-  special: 0.8, gun: 1, engines: 1,
+  special: 0.8, gun: 1, engines: 1, era: 'modern',
   spec: {
     tailZ: 8.6,
     keys: [

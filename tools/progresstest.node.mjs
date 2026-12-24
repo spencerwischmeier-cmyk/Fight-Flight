@@ -471,5 +471,28 @@ function rig(saved = null) {
   check('a damaged list of proving medals keeps only what is sound', odd.proving.dash === 'gold' && Object.keys(odd.proving).length === 1, JSON.stringify(odd.proving));
   check('a save from before proving medals starts with none', Object.keys(read(JSON.stringify({ v: 4, credits: 5 })).proving).length === 0 && Object.keys(fresh().proving).length === 0);
 }
+// ---- round 7: pay by the mission's news as it is now: `kills` are the pilot's own, `friendKills` the friends'
+{
+  const sortie = friends => {
+    const r = rig();
+    r.p.begin('m1'); r.now += 120;
+    for (let i = 0; i < 3; i++) r.p.kill(1, i ? 'missile' : 'gun', 'fighter');      // the pilot's own three
+    for (let i = 0; i < friends; i++) r.p.kill(1, 'friend', 'fighter');             // what the wingmen shot down
+    const pay = r.p.missionEnd({ id: 'm1', won: true, score: 4000, rank: 'A', kills: 3, friendKills: friends, time: 120, damage: 0, losses: 0 });
+    r.p.end();
+    return { pay, credits: r.p.credits, kills: r.p.kills, sortie: r.p.lastSortie, jet: r.p.flownIn(r.p.flying.id).kills, streak: r.p.stats.bestStreak };
+  };
+  const alone = sortie(0), led = sortie(5);
+  const own = 3 * PAY.kind.fighter + PAY.gunExtra, mission = PAY.mission + PAY.rank.A + PAY.firstWin;
+  check('a mission pays its own sum, whatever the friends shot down', alone.pay === mission && led.pay === mission, JSON.stringify([alone.pay, led.pay]));
+  check('the sortie pays the pilot\'s three kills, the mission and a first flight: five friends\' kills add nothing',
+    alone.credits === own + mission + PAY.firstFlight && led.credits === alone.credits, JSON.stringify([alone.credits, led.credits, own, mission]));
+  check('kills are counted by the news\'s own `kills`: three in the record, the sortie, the aircraft and the streak',
+    led.kills === 3 && led.sortie.kills === 3 && led.jet === 3 && led.streak === 3 && alone.kills === 3, JSON.stringify(led));
+  const r = rig();
+  r.p.begin('m1');
+  const odd = r.p.missionEnd({ id: 'm1', won: true, rank: 'C', kills: 0, friendKills: 40 });
+  check('a mission the friends won alone pays the mission and nothing a kill', odd === PAY.mission + PAY.rank.C + PAY.firstWin && r.p.kills === 0 && r.p.credits === odd, `${odd} ${r.p.credits}`);
+}
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

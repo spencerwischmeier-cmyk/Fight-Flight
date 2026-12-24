@@ -281,7 +281,9 @@ export class Progress {
     this._hit = false;
     this.earn(PAY.clear, 'wave');
   }
-  // { id, won, score, rank, kills, time, damage, losses } from the missions (docs/PARTS.md)
+  // { id, won, score, rank, kills, friendKills, time, damage, losses } from the missions (docs/PARTS.md). `kills`
+  // are the pilot's own and were each paid and counted as they fell (kill() above); `friendKills` are the
+  // friends': nothing here pays or counts by them, so a mission pays the same however many they shot down.
   missionEnd(res) {
     if (!plainObject(res)) return 0;
     if (res.quit && !res.won) return 0;           // left by the pause menu: not flown to the end, so not a defeat
