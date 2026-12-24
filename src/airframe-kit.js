@@ -132,7 +132,8 @@ export function fuselage(body, { rings = 60, cols = 29, bias = 1.25, uvTop, uvBo
   for (let c = 0; c < capCols; c++) {
     const x = -w * Math.cos(Math.PI * c / (capCols - 1)), yt = body.topY(z, x), yb = body.bottomY(z, x);
     let d = 0;
-    if (pipes) for (const px of pipes.xs) d = Math.max(d, Math.sqrt(Math.max(0, pipes.r * pipes.r - (x - px) ** 2)));
+    // (pipes.ry, if given, makes each opening an ellipse r wide and ry tall, for a flat exhaust)
+    if (pipes) for (const px of pipes.xs) d = Math.max(d, (pipes.ry ?? pipes.r) * Math.sqrt(Math.max(0, 1 - ((x - px) / pipes.r) ** 2)));
     lo[0].push([x, yb, z]); lo[1].push([x, clamp(cy - d, yb, yt), z]);
     hi[0].push([x, clamp(cy + d, yb, yt), z]); hi[1].push([x, yt, z]);
   }
@@ -342,4 +343,160 @@ export function assemble(parts, pose = {}) {
   }
   group.userData = { hinges, anchors: parts.anchors };
   return group;
+}
+
+// ================= round 4: what the first new aircraft needed (all additions; nothing above changed its shape)
+//   uvTop, uvBottom, uvTail   the paint sheet's layout, the same for every aircraft
+//   bubble                    a canopy bubble from four numbers: gives canopy() its point() and at(), and the well
+//   slab                      a closed plate that follows a grid of points: panels, doors, brakes
+//   airbrake                  a plate lying on a skin that opens about its front edge, and the dark well under it
+//   halfFoil                  the upper or lower half of a split trailing edge (drag rudders, split flaps)
+//   swing                     any piece rebuilt round a pivot so it can turn there (a swing wing, a tailplane)
+//   pylon                     a blade under a wing with a launch rail on it
+//   squash                    flatten round pieces (a jet pipe into a flat exhaust)
+//   strip                     a thin panel just proud of a surface (formation lights, walkways)
+//   fairing                   a streamlined bump lying on a skin (sensor bumps, gun fairings, hinge covers)
+
+// Where each surface lands in the 2048 paint sheet: tops on the left half, undersides mirrored on the right,
+// fins in a band along the top (z 3.4 to 9.2, up to 3.1 m tall; `inner` is the second fin face of a twin).
+export const uvTop = (x, z) => [0.25 + x * (0.5 / 14.4), (z + 10.5) * (0.74 / 21.0)];
+export const uvBottom = (x, z) => [0.75 - x * (0.5 / 14.4), (z + 10.5) * (0.74 / 21.0)];
+export const uvTail = (z, s, flip, inner) => {
+  let u = (z - 3.4) / 5.8;
+  if (flip) u = 1 - u;
+  return [(inner ? 0.25 : 0) + u * 0.25, 0.76 + (s / 3.1) * 0.23];
+};
+
+// A canopy bubble: from z0 to z1, `w` half-wide and `h` tall at its fullest, sitting on the body (`topY(z, x)`).
+// `peak` = [where it is widest, where it is tallest] (lower numbers push the bulge toward the windscreen).
+// Gives what canopy() asks for ({ at, point }) and `well(zA, zB)`: the cockpit opening's outline for the painter.
+export function bubble({ z0, z1, w, h, topY, sink = 0.05, peak = [0.62, 0.55], round = 0.85 }) {
+  const at = z => {
+    const t = clamp((z - z0) / (z1 - z0), 0, 1);
+    const ww = 0.03 + (w - 0.03) * Math.pow(Math.sin(Math.PI * Math.pow(t, peak[0])), 0.75);
+    const hh = 0.02 + (h - 0.02) * Math.pow(Math.sin(Math.PI * Math.pow(t, peak[1])), 0.9);
+    return { w: ww, h: hh, base: topY(z, ww) - sink, mid: topY(z, 0) };
+  };
+  const point = (z, a) => { const c = at(z), s = Math.sin(a); return [-c.w * Math.cos(a), lerp(c.base, c.mid, s) + c.h * Math.pow(s, round), z]; };
+  const well = (zA, zB, inset = 0.055, n = 6) => {
+    const R = [], L = [];
+    for (let i = 0; i <= n; i++) { const z = lerp(zA, zB, i / n), x = Math.max(0.05, at(z).w - inset); R.push([x, z]); L.unshift([-x, z]); }
+    return [...R, ...L];
+  };
+  return { at, point, well, z0, z1 };
+}
+
+// A closed plate: `grid` is its outer face (rows of points), `thick` how deep it goes along -normal.
+export function slab(grid, thick, uvFn, normal = [0, 1, 0], uvUnder = null) {
+  const R = grid.length, C = grid[0].length, under = uvUnder ?? uvFn;
+  const low = grid.map(row => row.map(p => [p[0] - normal[0] * thick, p[1] - normal[1] * thick, p[2] - normal[2] * thick]));
+  const mid = [0, 0, 0];
+  for (const g of [grid, low]) for (const row of g) for (const p of row) { mid[0] += p[0]; mid[1] += p[1]; mid[2] += p[2]; }
+  for (let i = 0; i < 3; i++) mid[i] /= 2 * R * C;
+  const col = (g, k) => g.map(r => r[k]);
+  return merge([
+    surface(grid, uvFn, normal), surface(low, under, neg3(normal)),
+    surface([grid[0], low[0]], under, null, mid), surface([grid[R - 1], low[R - 1]], under, null, mid),
+    surface([col(grid, 0), col(low, 0)], under, null, mid), surface([col(grid, C - 1), col(low, C - 1)], under, null, mid),
+  ]);
+}
+
+// An air brake: a plate lying on a skin (`skinY(z, x)` is the skin's height; up = 1 on top of the aircraft, -1
+// underneath) between x0..x1 and z0..z1, hinged along its front edge. Gives { moving, hinge, well }: mount `moving`
+// at hinge.origin; a POSITIVE angle about hinge.axis opens it into the airflow (drive it with `brake`). `well` is
+// the dark recess it leaves behind (add it to the dark pieces).
+export function airbrake({ x0, x1, z0, z1, skinY, up = 1, thick = 0.035, uv, nx = 4, nz = 6 }) {
+  const grid = [], well = [];
+  for (let r = 0; r <= nz; r++) {
+    const z = lerp(z0, z1, r / nz), a = [], b = [];
+    for (let c = 0; c <= nx; c++) { const x = lerp(x0, x1, c / nx), y = skinY(z, x); a.push([x, y + up * 0.012, z]); b.push([x, y + up * 0.004, z]); }
+    grid.push(a); well.push(b);
+  }
+  const xm = (x0 + x1) / 2, origin = new THREE.Vector3(xm, skinY(z0, xm), z0);
+  const moving = slab(grid, thick, (x, y, z) => uv(x, z), [0, up, 0]);
+  moving.translate(-origin.x, -origin.y, -origin.z);
+  return { moving, hinge: { origin, axis: new THREE.Vector3(-up, 0, 0) }, well: surface(well, DARK_UV, [0, up, 0]) };
+}
+
+// Half of a split trailing edge: the skin on one side of the chord plane (side 1 the upper or outer face, -1 the
+// other) from chord fraction c0(station) back to the trailing edge, closed along the chord plane. Two of them, one
+// each side, make a drag rudder: turned opposite ways about the same hinge they open like a clam.
+export function halfFoil(sts, nrm, uvFn, c0, side = 1, K = 4, uvInner = null) {
+  const outer = [], inner = [];
+  for (const st of sts) {
+    const a = [], b = [], f0 = c0(st);
+    for (let k = 0; k <= K; k++) {
+      const c = lerp(f0, 1, k / K), p = mix3(st.le, st.te, c), h = side * Math.max(halfThick(st, c), 0.005), e = side * 0.0015;
+      a.push([p[0] + nrm[0] * h, p[1] + nrm[1] * h, p[2] + nrm[2] * h]);
+      b.push([p[0] + nrm[0] * e, p[1] + nrm[1] * e, p[2] + nrm[2] * e]);
+    }
+    outer.push(a); inner.push(b);
+  }
+  const n = sts.length - 1, face = side > 0 ? nrm : neg3(nrm), col = (rows, k) => rows.map(r => r[k]);
+  const fwd = dir3(sts[0].te, sts[0].le), span = dir3(sts[0].le, sts[n].le);
+  return merge([
+    surface(outer, uvFn, face), surface(inner, uvInner ?? uvFn, neg3(face)),
+    surface([col(outer, 0), col(inner, 0)], uvFn, fwd), surface([col(outer, K), col(inner, K)], uvFn, neg3(fwd)),
+    surface([outer[0], inner[0]], uvFn, neg3(span)), surface([outer[n], inner[n]], uvFn, span),
+  ]);
+}
+
+// Pieces rebuilt round a pivot so they can turn there: gives { moving, hinge } (the pieces are merged and used up).
+export function swing(pieces, pivot, axis = [1, 0, 0]) {
+  const moving = merge(Array.isArray(pieces) ? pieces : [pieces]);
+  moving.translate(-pivot[0], -pivot[1], -pivot[2]);
+  return { moving, hinge: { origin: new THREE.Vector3(pivot[0], pivot[1], pivot[2]), axis: new THREE.Vector3(axis[0], axis[1], axis[2]).normalize() } };
+}
+// Turn a piece that is already built round its hinge (for a surface that rests a little open).
+export function preTurn(geo, axis, angle) {
+  geo.applyMatrix4(new THREE.Matrix4().makeRotationAxis(axis.isVector3 ? axis : new THREE.Vector3(axis[0], axis[1], axis[2]).normalize(), angle));
+  return geo;
+}
+
+// A weapon pylon: a thin swept blade hanging `drop` metres under (x, y) from z0 to z1, with a launch rail on its
+// lower end (rail = how far the rail runs ahead of the blade; 0 for none). A list of pieces for the skin.
+export function pylon({ x, y, z0, z1, drop = 0.3, thick = 0.07, rail = 0.5, uv }) {
+  const at = s => ({ le: [x, y - s, z0 + s * 0.5], te: [x, y - s, z1 - s * 0.15], t: thick, s });
+  const paint = (px, py, pz) => uv(px, pz);
+  const out = foil([-0.06, drop * 0.5, drop].map(at), [1, 0, 0], paint, paint, () => 0, () => 1, 5, { last: true });
+  if (rail) out.push(pod({ x, y: y - drop - 0.04, rx: 0.045, ry: 0.055, n: 8, phase: Math.PI / 8, uvTop: uv, uvBottom: uv,
+    stations: [[z0 - rail, 0.05], [z0 - rail + 0.12, 1], [z1 + 0.05, 1], [z1 + 0.2, 0.05]] }));
+  return out;
+}
+
+// Flatten pieces toward the height y (ky under 1) and widen them about x (kx): a round jet pipe becomes a flat
+// exhaust. Works on the pieces in place and gives the same list back.
+export function squash(pieces, x, y, ky, kx = 1) {
+  for (const g of pieces) {
+    g.translate(-x, -y, 0); g.scale(kx, ky, 1); g.translate(x, y, 0);
+    const before = g.attributes.normal.array.slice();
+    g.computeVertexNormals();
+    // keep each face looking the way it was built to look (insides stay insides)
+    const n = g.attributes.normal;
+    let dot = 0;
+    for (let i = 0; i < n.count * 3; i++) dot += before[i] * n.array[i];
+    if (dot < 0) for (let i = 0; i < n.count * 3; i++) n.array[i] = -n.array[i];
+  }
+  return pieces;
+}
+
+// A thin panel a little proud of a surface, between two edge lines of points (formation lights, walkways).
+export function strip(edgeA, edgeB, normal, uvFn = () => [0.5, 0.5], lift = 0.008) {
+  const up = p => [p[0] + normal[0] * lift, p[1] + normal[1] * lift, p[2] + normal[2] * lift];
+  return surface([edgeA.map(up), edgeB.map(up)], uvFn, normal);
+}
+
+// A streamlined bump lying on a skin: half of a pod, `rx` wide, `ry` proud, from z0 to z1 at x (`skinY(z, x)` is the
+// skin; up = -1 under the aircraft). Sensor bumps, gun fairings, hinge covers.
+export function fairing({ x, z0, z1, rx, ry, skinY, up = 1, uv, n = 8, rows = 8 }) {
+  const grid = [];
+  for (let r = 0; r <= rows; r++) {
+    const t = r / rows, z = lerp(z0, z1, t), k = Math.pow(Math.sin(Math.PI * Math.pow(t, 0.7)), 0.6), row = [];
+    for (let c = 0; c <= n; c++) {
+      const a = Math.PI * c / n, px = x - Math.cos(a) * rx * k;
+      row.push([px, skinY(z, px) + up * (Math.sin(a) * ry * k - 0.01), z]);
+    }
+    grid.push(row);
+  }
+  return surface(grid, (px, py, pz) => uv(px, pz), [0, up, 0]);
 }
