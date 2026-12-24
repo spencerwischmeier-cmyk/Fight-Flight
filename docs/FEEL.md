@@ -1,0 +1,131 @@
+# How flying feels
+
+The controls are Ace Combat style and stay that way: Standard and Expert, the stick places the nose, holding it back
+flies a full loop, nothing is taken away from the player. Inside that, each aircraft is a heavy, powerful machine
+with its own weight, and the pilot's eyes, ears and hands are told what the airframe is doing. This is feel, not a
+simulator: every number below was chosen by flying it, not from a textbook.
+
+Files: `src/flight.js` (the flight model `Flight` and the camera `CameraRig`), `src/hud.js` (the flight display),
+`src/audio.js` (engine, wind, creak, boom), `src/haptics.js` (rumble), a few lines of `src/main.js` that join them.
+Checks: `node tools/flighttest.mjs` (84 checks, under a second), `tools/hudtest.node.mjs`, `tools/feeltest.node.mjs`.
+
+## The numbers an aircraft gives: `fly` in `src/airframes.js`
+
+`flight.setAirframe(fly)` takes them. Every one is a multiplier against the first jet, whose numbers are all 1.
+A number that is missing or makes no sense counts as 1. The hangar's engine and agility upgrades multiply on top.
+
+| Number | Range | Exactly what it does |
+| --- | --- | --- |
+| `top` | 0.5 to 2 | Top speed with the throttle held (500 m/s times this), and the speed limit in a dive. |
+| `thrust` | 0.5 to 2 | The push of the engine at full power (60 m/s each second times this, divided by `mass`). |
+| `turn` | 0.5 to 2 | How fast the nose comes round, up and down and in a turn, at every speed. |
+| `roll` | 0.5 to 2 | Roll rate (Expert) and how briskly it banks into a turn (Standard). |
+| `mass` | 0.6 to 1.6 (use 0.8 to 1.3) | Weight. Three things, all from this one number. (1) The stick is answered later: the time the aircraft takes to take up what the stick asks is multiplied by `mass` to the power 1.8, so 1.3 takes 1.6 times as long and 0.8 two thirds as long (a quarter of a second after the stick comes back the first jet's nose is up 6 degrees, a 1.3 is up 4.6, a 0.8 is up 7.4). (2) More momentum: the flight path catches the nose up `mass` times more slowly, so it slides further in a hard pull (the nose leads by 7 degrees in the first jet, 9 at 1.3, 6 at 0.8). (3) Every change of speed from the engine, the air brake, coasting and turn drag is divided by `mass`, and the engine spools `mass` times more slowly: 260 to 480 m/s takes 4.2 s in the first jet, 5.5 s at 1.3, 3.4 s at 0.8; coasting from 480 for three seconds leaves 402, 420 and 382 m/s. Top speed, steady turn rate and what a climb costs do not change with it. |
+| `stall` | 0.6 to 1.4 (use 0.8 to 1.15) | The speed below which it will not hold its nose up: 90 m/s times this (72 m/s at 0.8, 103 at 1.15). The whole slow end moves with it: where the turn goes mushy (below 150 m/s times this), where the buffet starts (38 m/s above the stall), where the air brake alone stops in level flight (100 m/s times this, always just short of the stall), and the speed at which a stall ends (the stall speed plus 45). |
+| `grip` | 0.5 to 1.5 (use 0.8 to 1.2) | How well it keeps its speed in a hard turn. The speed a turn costs, plain or high-G, is multiplied by (2 minus `grip`): 1.2 loses a fifth less than the first jet, 0.8 a fifth more. A full turn held for six seconds at cruise leaves the first jet at 220 m/s, a 1.2 at 234, a 0.8 at 207. |
+
+`tools/flighttest.mjs` checks each of these sentences, and that every aircraft in the table, and the heaviest and
+lightest the numbers allow, still flies a full loop from cruise without stalling in both control schemes.
+
+## What the flight model does now (first jet's numbers)
+
+- **Thrust builds.** `flight.spool` (0 cruise power to 1 full afterburner) winds up at 2.4 a second and down at 3.2,
+  and the push is 12 m/s each second at cruise power rising to 60 with it. The first third of a second of throttle
+  gives 8 m/s, not 18.
+- **It coasts.** Throttle let go, the jet slows at 26 m/s each second at most; the air brake makes that 52.
+- **A hard turn bleeds speed.** Turn drag is 22 m/s each second at full stick at cruise, growing with the square of
+  speed and of stick. Held at cruise power a full turn settles near 190 m/s, which is where the jet turns best;
+  with the afterburner it holds about 430. Letting go, the speed comes back at 12 m/s each second at most.
+- **Best turn at a middle speed** (as before): 47 degrees a second at 185 m/s, 24 at 480, 29 at 105.
+- **The nose leads the flight path.** `flight.path` (a unit vector) is the way the jet is really going. It chases
+  `flight.forward` at 6 a second at speed (2.7 a second at the stall: the jet mushes), divided by `mass`. The jet
+  moves along `path`, climbing costs speed along `path`, and `flight.aoa` is the angle between the two.
+  Flying straight they are the same. Anything that places the jet afresh (`_sync()`, `levelOut()`) sets the path
+  to the nose.
+
+## What the flight model publishes, every frame (read only)
+
+For the moving parts (LOOK), the eye, the ear and the hands. All eased; all safe to read at any time.
+
+| On `flight` | Range | What it is |
+| --- | --- | --- |
+| `stickX`, `stickY` | -1 to 1 | the stick (there before) |
+| `yawIn` | -1 to 1 | the rudder: L1/R1, Q/E |
+| `brake` | 0 to 1 | the air brake |
+| `boost` | 0 to 1 | the throttle held (there before); `spool` is the engine catching it up |
+| `spool` | 0 to 1 | engine power: what is heard and what pushes |
+| `g` | about -5 to 12 | G through the seat: 1 level, -1 on its back, about 6 or 7 in a full pull, 9 in a high-G turn |
+| `gSide` | about -2 to 2 | G toward the right wing (a flat Standard turn presses the pilot aside) |
+| `mach` | 0.2 to 1.9 | speed over the speed of sound at this height (340 m/s at the sea, 302 at the ceiling) |
+| `sonic` | -1, 0, 1 | 1 on the one frame it goes up through Mach 1, -1 coming down through 0.96 |
+| `supersonic` | true/false | above Mach 1 (for a shock cone or vapour) |
+| `path` | unit vector | the way the jet is really going |
+| `aoa` | radians, 0 to about 0.25 | how far the nose is off the path |
+| `buffet` | 0 to 1 | the airframe shaking: 1 stalled, 0.6 in a high-G turn, rising from 38 m/s above the stall and past 7 G |
+| `strain` | 0 to 1 | what a long hard pull has done to the pilot: builds above 6.6 G (four seconds of a full pull at top speed, two and a half of a high-G turn), clears in about a second |
+| `accel` | m/s each second | along the path: positive under thrust |
+| `low` | 0 to 1 | skimming the surface at speed (under 170 m and over 170 m/s; 1 below 55 m at 400 m/s) |
+| `agl` | metres | height above the sea or the ground underneath |
+| `stallSpeed` | m/s | this aircraft's stall speed |
+
+G is scaled (`G_FEEL` in `src/flight.js`): the jet turns about three times as hard as a real one, so the true figure
+would read 20. The scale makes a full pull read what it reads in a real cockpit.
+
+## What the pilot sees
+
+- **Chase and close views** (`CameraRig`): the camera is pushed back and the view widened under thrust, most in the
+  first kick of it (`rig.surge`, from `flight.accel`), and pulled in and narrowed under braking. It trails the jet's
+  attitude further the harder the pull (up to 30% slower past 9 G), so the jet swings across the picture. It shakes
+  with `flight.buffet` and rattles, faster and finer, with `flight.low`.
+- **Cockpit view**: the eye sits at `rig.eye` (main.js sets it from `game.jet.eye` on the news `'airframe'`, on
+  `'progress:change'` and when flying begins; the first jet's `EYE` when there is none). `Cockpit.setEye(eye)` in
+  `src/cockpit.js` carries the first jet's frame and panel to sit round it. G presses the head down (up to 8.5 cm,
+  `rig.headY`) and the chin with it, a flat turn leans it aside (`rig.headX`), thrust presses it back.
+  `rig.feel = 0` turns all the head and camera movement off.
+- **Under a long pull** the edges of the picture darken and the colour drains with `flight.strain`. The last pass of
+  the picture does it with one number (`uStrain` in `FINAL_FRAG`, `src/shaders.js`): no extra pass, no extra layer.
+  The readouts and buttons stay bright.
+
+## The flight display (`src/hud.js`)
+
+- **Pitch ladder.** A line for the horizon and a rung every few degrees, placed as far off as the sky along the
+  jet's heading and projected through the camera, so it rolls and slides exactly as the world does in any view.
+  From the pilot's seat: a rung every 5 degrees with its number at each end, broken lines below the horizon. In the
+  chase, close and nose views: the horizon and one rung either side, short and faint, no numbers. None in the
+  circling view. `hud.view` is the camera's view (main.js sets it), `hud.ladder = false` turns it off, `hud.rungs`
+  and `hud.fpm` say what the last frame drew.
+  The horizon line is true level (0 degrees of pitch). High up it sits above where the sea meets the sky, because
+  the sea is only drawn out to a few kilometres: fly the flight-path marker along the line to fly level.
+- **Flight-path marker.** A small winged circle on `flight.path`. Flying straight it sits under the nose marker and
+  is not drawn; in a hard pull it slides out (it fades in between 5 and 13 pixels apart) and shows the slip.
+- **G and Mach** are words on the page, under the height and the speed (`#gee`, `#mach`), written ten times a
+  second and only when they change. G turns amber past 6.5.
+
+## What the pilot hears (`src/audio.js`)
+
+- `sound.setEngine(airframe)` gives the engine its voice from `game.progress.airframe` (`engines`, `fly.mass`,
+  `fly.thrust`): one small engine sings high and thin (a clean octave between its two tones); two big ones sit
+  lower with more roar under them, a harder afterburner rasp, and two tones that beat against each other. How fast
+  it winds up is `flight.spool`, the same number that pushes the jet.
+- Wind rises with speed, and tears with `buffet` and `low`.
+- `burnerLight` thumps under the old `burner` as the afterburner lights; `sonicBoom` at `flight.sonic > 0` (main.js
+  jolts the camera and the controller on the same frame); `creak` as G goes past 5.2 and again every three or four
+  seconds while it is held past 7; `breath` every 2.3 s while `strain` is above 0.22.
+
+## What the hands feel (`src/haptics.js`, `game.haptics`)
+
+Controller rumble through the Gamepad API's `vibrationActuator`, silently absent where the browser or the
+controller has none (most iPhones). Steady: afterburner (low), the gun (a buzz), buffet, skimming the sea. Knocks:
+`haptics.pulse(strong, weak, ms)` for a hit, a graze, the afterburner lighting and Mach 1. The switch is
+"Controller rumble" in the settings sheet (`#row-rumble`, shown only while a controller that can rumble is
+connected; kept on the device as `rumble`). It stops when the game is paused or ended.
+
+## For the next bot
+
+- To retune the first jet, the constants are at the top of `src/flight.js` (`TURN_DRAG`, `COAST`, `SPOOL_UP`,
+  `SLIDE`, `G_FEEL`). Run `node tools/flighttest.mjs` after every change: the loop, stall and high-G checks have
+  little room.
+- The fight (`src/combat.js`) still takes the player's velocity to be along the nose. It is within a few degrees;
+  `flight.path` is there when the arsenal wants it exact.
+- Not done: wing-rock or a departure at the stall, speed-dependent roll, trim. All would start to take the
+  controls away from the player; ask the owner before adding any.

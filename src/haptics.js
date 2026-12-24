@@ -58,8 +58,9 @@ export class Haptics {
   // A one-off knock. It is felt at once, and kept up through the steady rumble for as long as it lasts.
   pulse(strong, weak = strong, ms = 160) {
     if (!this.on) return;
-    this.kickS = Math.max(this.kickS, strong); this.kickW = Math.max(this.kickW, weak); this.kickT = Math.max(this.kickT, ms / 1000);
-    this._send(this.kickS, this.kickW, ms);
+    const s = Math.max(this.kickS, strong), w = Math.max(this.kickW, weak);
+    if (!this._send(s, w, ms)) return;                    // nothing here to rumble: nothing to keep up either
+    this.kickS = s; this.kickW = w; this.kickT = Math.max(this.kickT, ms / 1000);
     this.next = this.clock + Math.min(0.09, ms / 1000);
   }
 
