@@ -138,5 +138,52 @@ check('no marks, no words left over', words().length === 0, words().join(' '));
   fight.enemies = [];
 }
 
+// ---- from the pilot's seat the flight display is on the head-up glass: cut off at the plate's edges, and
+// placed by direction (as far off as the sky), so it stays on the world when G moves the pilot's head
+{
+  const { PANE } = await import('../src/cockpit.js');
+  const { EYE } = await import('../src/jet-shape.js');
+  const DEG = Math.PI / 180;
+  const seatCam = new THREE.PerspectiveCamera(56, W / H, 0.08, 60000);
+  const look = (dx = 0, dy = 0, back = false) => { seatCam.position.set(EYE.x + dx, 2000 + EYE.y + dy, EYE.z); seatCam.lookAt(seatCam.position.x, seatCam.position.y, seatCam.position.z + (back ? 1000 : -1000)); seatCam.updateMatrixWorld(true); };
+  const f = { pos: new THREE.Vector3(0, 2000, 0), forward: new THREE.Vector3(0, 0, -1), quat: new THREE.Quaternion(), heading: 0, pitch: 0, speed: 250, stalled: false, highG: 0, path: new THREE.Vector3(0, -Math.sin(4 * DEG), -Math.cos(4 * DEG)) };
+  const seatDraw = () => { log.length = 0; hud.draw(fight, seatCam, f, 1, true); return log; };
+  const at = word => { const c = log.find(c => c[0] === 'fillText' && c[1] === word); return c ? [c[2], c[3]] : null; };
+  fight.enemies = []; fight.target = null; hud.goal = false; hud.marks = null; hud.view = 'cockpit';
+  hud.pane = PANE; hud.paneAt = null; look(); seatDraw();
+  const clipAt = log.findIndex(c => c[0] === 'clip'), plate = log.slice(0, clipAt).filter(c => c[0] === 'moveTo' || c[0] === 'lineTo').slice(-4).map(c => [c[1], c[2]]);
+  const xs = plate.map(p => p[0]), ys = plate.map(p => p[1]), wide = Math.max(...xs) - Math.min(...xs), tall = Math.max(...ys) - Math.min(...ys);
+  const kt = String(Math.round(250 * 1.944)), ft = String(Math.round(2000 * 3.281 / 10) * 10);
+  const spd = at(kt), alt = at(ft), inside = p => p && p[0] > Math.min(...xs) && p[0] < Math.max(...xs) && p[1] > Math.min(...ys) && p[1] < Math.max(...ys);
+  check('from the seat the flight display is drawn on the head-up glass, cut off at its edges', hud.glass === true && clipAt > 0 && plate.length === 4 && wide > 80 && wide < 160 && tall > 70 && tall < 150 && Math.abs((Math.min(...xs) + Math.max(...xs)) / 2 - W / 2) < 1, `the plate is ${wide.toFixed(0)} by ${tall.toFixed(0)} px on a ${W}x${H} screen`);
+  check('...with a speed tape on the left and a height tape on the right, both on the plate', inside(spd) && inside(alt) && spd[0] < W / 2 - 15 && alt[0] > W / 2 + 15 && Math.abs(spd[1] - alt[1]) < 1, `${kt} kt at ${spd?.map(Math.round)}, ${ft} ft at ${alt?.map(Math.round)}`);
+  const rungAt = log.filter(c => c[0] === 'translate').map(c => [c[1], c[2]]), level = rungAt.find(r => Math.abs(r[1] - H / 2) < 1);
+  check('...the pitch ladder, with the horizon across the middle when the eye looks level', hud.rungs >= 3 && !!level && Math.abs(level[0] - W / 2) < 1 && rungAt.filter(inside).length >= 3 && hud.fpm === true, `${hud.rungs} rungs, ${rungAt.filter(inside).length} of them on the plate`);
+  const bird = [hud._a.x, hud._a.y];
+  // G presses the head down 8 cm and 3 cm aside: the plate slides in the view, what is written on it stays on the world
+  look(0.03, -0.08); seatDraw();
+  const clip2 = log.findIndex(c => c[0] === 'clip'), plate2 = log.slice(0, clip2).filter(c => c[0] === 'moveTo' || c[0] === 'lineTo').slice(-4).map(c => [c[1], c[2]]);
+  const moved = Math.hypot(plate2[0][0] - plate[0][0], plate2[0][1] - plate[0][1]), spd2 = at(kt), alt2 = at(ft), level2 = log.filter(c => c[0] === 'translate').map(c => [c[1], c[2]]).find(r => Math.abs(r[1] - H / 2) < 1);
+  const drift = Math.max(Math.hypot(spd2[0] - spd[0], spd2[1] - spd[1]), Math.hypot(alt2[0] - alt[0], alt2[1] - alt[1]), level2 ? Math.hypot(level2[0] - level[0], level2[1] - level[1]) : 99);
+  check('the head moves under G: the plate slides in the view, the ladder and the tapes stay put on the world', moved > 15 && drift < 0.05, `the plate moved ${moved.toFixed(1)} px, the display ${drift.toFixed(3)} px`);
+  // the jet going somewhere off the plate: the marker is held at its edge
+  look(); f.path = new THREE.Vector3(0, -Math.sin(14 * DEG), -Math.cos(14 * DEG)); seatDraw();
+  check('a flight path that leaves the plate holds the marker at its edge', hud.fpm === true && hud._a.y <= Math.max(...ys) - 5 && hud._a.y > bird[1] && Math.abs(hud._a.x - W / 2) < 1, `at ${Math.round(hud._a.y)} px, the plate ends at ${Math.round(Math.max(...ys))}`);
+  f.path = f.forward.clone();
+  // another aircraft's eye: the plate goes with the cockpit
+  hud.paneAt = new THREE.Vector3(0, 0.3, 1); seatCam.position.set(0, 2000 + EYE.y + 0.3, EYE.z + 1); seatCam.lookAt(0, seatCam.position.y, -5000); seatCam.updateMatrixWorld(true); seatDraw();
+  const clip3 = log.findIndex(c => c[0] === 'clip'), plate3 = log.slice(0, clip3).filter(c => c[0] === 'moveTo' || c[0] === 'lineTo').slice(-4).map(c => [c[1], c[2]]);
+  check('carried to another aircraft\'s eye, the plate is in the same place in the view', hud.glass === true && plate3.every((p, i) => Math.hypot(p[0] - plate[i][0], p[1] - plate[i][1]) < 0.01));
+  hud.paneAt = null;
+  // looking back over a shoulder: no plate in view, and nothing across the picture in its place
+  look(0, 0, true); seatDraw();
+  check('looking back, with the plate behind: no flight display at all', hud.glass === false && hud.rungs === 0 && !log.some(c => c[0] === 'clip') && hud.fpm === false);
+  look(); hud.onGlass = false; seatDraw();
+  check('hud.onGlass = false puts the ladder back across the picture', hud.glass === false && hud.rungs >= 3 && !log.some(c => c[0] === 'clip'));
+  hud.onGlass = true; fight.player.dead = true; seatDraw();
+  check('and a jet that has been shot down has none', hud.glass === false && hud.rungs === 0);
+  fight.player.dead = false; hud.pane = null; hud.view = 'chase';
+}
+
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

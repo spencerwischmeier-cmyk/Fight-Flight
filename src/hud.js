@@ -8,6 +8,7 @@ const INK = '#f6ecda', DIM = 'rgba(246,236,218,0.6)', AMBER = '#ffb45e', RED = '
 const NM = 1852, CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
 const LAND = 'rgba(168,186,140,0.5)';
 const DEG = Math.PI / 180;
+const GLASS = '#a8ffc8';     // what is written on the cockpit's head-up glass: a bright green that holds against a noon sky and glows at night
 const SITE_MARKS = { gun: 'gun', missile: 'missile', radar: 'radar', fuel: 'fuel' };      // the radar's mark for each kind of ground site
 const FAR_SITE = 9000;       // a ground site further off than this gets no box unless it is the chosen target (a dozen boxes on one island hid the island)
 const RUNG = Array.from({ length: 91 }, (_, i) => String(i));      // the ladder's numbers, made once
@@ -34,20 +35,97 @@ export class Hud {
     this.rungs = 0;           // how many rungs the last frame drew, and whether the flight-path marker was shown (for the checks)
     this.fpm = false;
     this._a = { x: 0, y: 0 };
+    // The cockpit's head-up glass (main.js gives these from src/cockpit.js): its four corners in the aircraft's own
+    // coordinates, and how far the whole cockpit has been carried for another aircraft's eye. From the pilot's seat
+    // the flight display is drawn on that plate and nowhere else. `onGlass = false` puts it back across the picture.
+    this.pane = null; this.paneAt = null; this.onGlass = true;
+    this.glass = false;       // whether the last frame drew the flight display on the glass (for the checks)
+    this._c = [0, 0, 0, 0, 0, 0, 0, 0];
+    this._tv = [NaN, NaN]; this._ts = ['', '']; this._fs = 0; this._font = '';
+  }
+
+  // The flight display on the head-up glass, from the pilot's seat: the pitch ladder, the flight-path marker and a
+  // speed tape (left, knots) and a height tape (right, feet), cut off at the edges of the plate as a real one's
+  // picture is. Everything on it is placed by its direction, as far off as the sky, not by where the glass is: so
+  // when G presses the pilot's head down the plate slides in the view and the ladder stays on the world.
+  // Returns false when the glass is not in front of the pilot at all (looking back over a shoulder).
+  _glass(camera, flight) {
+    const g = this.g, P = this.pane, at = this.paneAt, c = this._c;
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (let i = 0; i < 4; i++) {
+      this._f.copy(P[i]); if (at) this._f.add(at);
+      const p = this._project(this._f.applyQuaternion(flight.quat).add(flight.pos), camera);
+      if (!(this._v.z < -0.05)) return false;
+      c[i * 2] = p.x; c[i * 2 + 1] = p.y;
+      x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y);
+    }
+    const gw = Math.hypot(c[2] - c[0], c[3] - c[1]);
+    if (gw < 40 || x1 < 0 || x0 > this.w || y1 < 0 || y0 > this.h) return true;      // too small to read, or out of the picture
+    g.save();
+    g.beginPath(); g.moveTo(c[0], c[1]); g.lineTo(c[2], c[3]); g.lineTo(c[4], c[5]); g.lineTo(c[6], c[7]); g.closePath(); g.clip();
+    const fs = Math.max(8, Math.min(13, Math.round(gw * 0.09)));
+    if (fs !== this._fs) { this._fs = fs; this._font = `600 ${fs}px "Saira", system-ui, sans-serif`; }
+    g.font = this._font;
+    this._ladder(camera, flight, true, gw);
+    g.strokeStyle = GLASS; g.fillStyle = GLASS;
+    // the flight-path marker, held at the edge of the plate (and fainter) when the jet is going somewhere off it
+    const n = this._project(this._f.copy(flight.pos).addScaledVector(flight.forward, 1500), camera), nx = n.x, ny = n.y;
+    const m = this._project(this._f.copy(flight.pos).addScaledVector(flight.path ?? flight.forward, 1500), camera);
+    const apart = Math.hypot(m.x - nx, m.y - ny);
+    if (m.front && apart > 5) {
+      const mx = Math.min(x1 - 7, Math.max(x0 + 7, m.x)), my = Math.min(y1 - 6, Math.max(y0 + 6, m.y));
+      this._bird(mx, my, smooth(5, 13, apart) * (mx !== m.x || my !== m.y ? 0.55 : 1), GLASS);
+    }
+    this._tape(camera, flight, -1, Math.round(flight.speed * 1.944), 10, gw);
+    this._tape(camera, flight, 1, Math.round(flight.pos.y * 3.281 / 10) * 10, 100, gw);
+    g.restore();
+    g.font = '600 11px "Saira", system-ui, sans-serif'; g.lineWidth = 1.5;
+    this.glass = true;
+    return true;
+  }
+
+  // One tape on the glass: a boxed number with a short scale beside it that runs past as the number changes.
+  // It sits a few degrees to one side of the nose, in the aircraft's own frame and as far off as the sky.
+  _tape(camera, flight, side, value, unit, gw) {
+    const az = side * 5.1 * DEG, el = -0.8 * DEG, ce = Math.cos(el);
+    this._f.set(Math.sin(az) * ce, Math.sin(el), -Math.cos(az) * ce).applyQuaternion(flight.quat).multiplyScalar(3000).add(camera.position);
+    const p = this._project(this._f, camera);
+    if (!p.front) return;
+    const g = this.g, x = p.x, y = p.y, bw = gw * (side < 0 ? 0.2 : 0.27), bh = gw * 0.12, sp = gw * 0.075, i0 = side < 0 ? 0 : 1;
+    const frac = (((value % unit) + unit) % unit) / unit, tx = x - side * (bw / 2 + 1.5);
+    g.lineWidth = 1; g.beginPath();
+    for (let i = -3; i <= 3; i++) { const ty = y + (i + frac) * sp; g.moveTo(tx, ty); g.lineTo(tx - side * 3, ty); }
+    this._stroke();
+    g.lineWidth = 1.2; this._rect(x - bw / 2, y - bh / 2, bw, bh);
+    if (this._tv[i0] !== value) { this._tv[i0] = value; this._ts[i0] = String(value); }
+    this._text(this._ts[i0], x, y + 0.5);
+  }
+
+  // The flight-path marker: a solid dot with wings and a fin (the nose marker is the open ring).
+  _bird(x, y, alpha, ink) {
+    const g = this.g;
+    g.globalAlpha = alpha;
+    g.strokeStyle = ink; g.fillStyle = ink; g.lineWidth = 1.5; g.beginPath();
+    g.moveTo(x - 12, y); g.lineTo(x - 4, y); g.moveTo(x + 4, y); g.lineTo(x + 12, y); g.moveTo(x, y - 4); g.lineTo(x, y - 9); this._stroke();
+    g.beginPath(); g.arc(x, y, 4, 0, 7); g.strokeStyle = EDGE; g.lineWidth = 1; g.stroke(); g.fill(); g.lineWidth = 1.5;
+    g.globalAlpha = 1;
+    this.fpm = true; this._a.x = x; this._a.y = y;
   }
 
   // The pitch ladder: a line for the horizon and a rung every few degrees above and below it, as far off as the
   // sky itself and along the jet's own heading, so it rolls and slides just as the real horizon does. From the
   // pilot's seat it is the full ladder: a numbered rung every ten degrees and a short one between; in the chase
   // views only the horizon and the two rungs either side of it, short and faint, so it never crowds the target boxes.
-  _ladder(camera, flight, seat) {
+  // (gw: the width of the head-up glass on the screen, when the ladder is being drawn on it: everything is sized to
+  // the plate, the numbers sit in the gap in the middle of each rung, and the plate's own edge is the only limit)
+  _ladder(camera, flight, seat, gw = 0) {
     const g = this.g, hdg = flight.heading ?? 0, hx = -Math.sin(hdg), hz = -Math.cos(hdg), cam = camera.position;
-    const here = (flight.pitch ?? 0) / DEG, step = seat ? 5 : 10, span = seat ? 13 : 12;
-    const gap = seat ? 30 : 36, len = seat ? 66 : 58, a0 = this._a;
-    const floor = seat ? this.h * 0.6 : this.h;      // (from the seat the instrument panel fills the bottom of the picture: no rungs drawn across it)
+    const glass = gw > 0, here = (flight.pitch ?? 0) / DEG, step = seat ? 5 : 10, span = glass ? 10 : seat ? 13 : 12;
+    const gap = glass ? gw * 0.085 : seat ? 30 : 36, len = glass ? gw * 0.2 : seat ? 66 : 58, a0 = this._a;
+    const floor = glass ? 1e9 : seat ? this.h * 0.6 : this.h;      // (from the seat the instrument panel fills the bottom of the picture: no rungs drawn across it)
     this.rungs = 0;
-    g.strokeStyle = DIM; g.fillStyle = DIM; g.lineWidth = 1.2;
-    const alpha = seat ? 0.85 : 0.5;
+    g.strokeStyle = glass ? GLASS : DIM; g.fillStyle = glass ? GLASS : DIM; g.lineWidth = 1.2;
+    const alpha = glass ? 1 : seat ? 0.85 : 0.5, parts = glass ? 2 : 3;
     for (let a = Math.ceil((here - span) / step) * step; a <= here + span; a += step) {
       if (a > 85 || a < -85) continue;
       const e = a * DEG, ce = Math.cos(e), se = Math.sin(e);
@@ -58,17 +136,19 @@ export class Hud {
       p = this._project(this._f.set(cam.x + (hx * ce - hz * 0.02) * 4000, cam.y + se * 4000, cam.z + (hz * ce + hx * 0.02) * 4000), camera);
       if (!p.front) continue;
       const tilt = Math.atan2(p.y - a0.y, p.x - a0.x), level = a === 0, half = a % 10 !== 0;      // (half: the short rung between two numbered ones)
-      const L = level ? len * 1.7 : half ? gap + (len - gap) * 0.45 : len, tick = a > 0 ? 5 : -5;
+      const L = level ? (glass ? len : len * 1.7) : half ? gap + (len - gap) * 0.45 : glass ? len * 0.86 : len, tick = a > 0 ? 5 : -5;
       g.save(); g.translate(a0.x, a0.y); g.rotate(tilt);
       g.globalAlpha = alpha * (level ? 1 : half ? 0.6 : 0.8);
       g.beginPath();
       if (a < 0 && !half) {
         // below the horizon the rungs are broken lines, as on a real head-up display
-        for (let sgn = -1; sgn <= 1; sgn += 2) for (let k = 0; k < 3; k++) { const x0 = gap + (L - gap) * k / 3, x1 = x0 + (L - gap) / 3 - 5; g.moveTo(sgn * x0, 0); g.lineTo(sgn * x1, 0); }
+        for (let sgn = -1; sgn <= 1; sgn += 2) for (let k = 0; k < parts; k++) { const x0 = gap + (L - gap) * k / parts, x1 = x0 + (L - gap) / parts - (glass ? 2.5 : 5); g.moveTo(sgn * x0, 0); g.lineTo(sgn * x1, 0); }
       } else { g.moveTo(-L, 0); g.lineTo(-gap, 0); g.moveTo(gap, 0); g.lineTo(L, 0); }
-      if (!level && !half) { g.moveTo(-L, 0); g.lineTo(-L, tick); g.moveTo(L, 0); g.lineTo(L, tick); }      // the ends point at the horizon
+      if (!level && !half && !glass) { g.moveTo(-L, 0); g.lineTo(-L, tick); g.moveTo(L, 0); g.lineTo(L, tick); }      // the ends point at the horizon
+      if (glass && level) g.lineWidth = 1.8;
       this._stroke();
-      if (seat && !level && !half) { const n = RUNG[Math.abs(a)]; this._text(n, -L - 11, 0); this._text(n, L + 11, 0); }
+      if (glass) { g.lineWidth = 1.2; if (!level && !half) this._text(RUNG[Math.abs(a)], 0, 0.5); }
+      else if (seat && !level && !half) { const n = RUNG[Math.abs(a)]; this._text(n, -L - 11, 0); this._text(n, L + 11, 0); }
       g.restore();
       this.rungs++;
     }
@@ -141,8 +221,10 @@ export class Hud {
 
     // the flight display, under everything else: the ladder first
     const view = seat ? 'cockpit' : this.view;
-    this.fpm = false; this.rungs = 0;
-    if (!P.dead && this.ladder && view !== 'orbit') this._ladder(camera, flight, seat);
+    this.fpm = false; this.rungs = 0; this.glass = false;
+    // (from the seat it is on the head-up glass, when main.js has said where the glass is; null: not that way)
+    const plate = !P.dead && seat && this.ladder && this.onGlass && this.pane && flight.quat ? this._glass(camera, flight) : null;
+    if (plate === null && !P.dead && this.ladder && view !== 'orbit') this._ladder(camera, flight, seat);
 
     // where the nose is pointing
     if (!P.dead) {
@@ -154,18 +236,11 @@ export class Hud {
       }
       // ...and where the jet is really going: in a hard pull the nose leads, and this marker slides out from under
       // the nose marker to show the slip (flying straight the two sit together, so only one is drawn)
-      if (flight.path && this.ladder && view !== 'orbit') {
+      if (flight.path && this.ladder && view !== 'orbit' && plate === null) {
         const m = this._project(this._f.copy(flight.pos).addScaledVector(flight.path, 1500), camera);
         const apart = Math.hypot(m.x - nx, m.y - ny);
-        if (m.on && non && apart > 5) {
-          g.globalAlpha = smooth(5, 13, apart);
-          // (a solid dot with wings and a fin, so it is never taken for the open ring of the nose marker)
-          g.strokeStyle = INK; g.fillStyle = INK; g.beginPath();
-          g.moveTo(m.x - 12, m.y); g.lineTo(m.x - 4, m.y); g.moveTo(m.x + 4, m.y); g.lineTo(m.x + 12, m.y); g.moveTo(m.x, m.y - 4); g.lineTo(m.x, m.y - 9); this._stroke();
-          g.beginPath(); g.arc(m.x, m.y, 4, 0, 7); g.strokeStyle = EDGE; g.lineWidth = 1; g.stroke(); g.fill(); g.lineWidth = 1.5;
-          g.globalAlpha = 1;
-          this.fpm = true; this._a.x = m.x; this._a.y = m.y;
-        }
+        // (a solid dot with wings and a fin, so it is never taken for the open ring of the nose marker)
+        if (m.on && non && apart > 5) this._bird(m.x, m.y, smooth(5, 13, apart), INK);
       }
     }
 

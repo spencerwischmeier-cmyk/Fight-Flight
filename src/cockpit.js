@@ -57,6 +57,10 @@ const hoodY = (x, z) => {
 const LEFT = [-0.335, -0.155, 0.33, 0.51], MID = [-0.085, 0.085, 0.355, 0.545], RIGHT = [0.155, 0.335, 0.33, 0.51];
 const HUD = { x: 0.12, y0: 0.715, y1: 0.935, z0: -6.1, z1: -6.04 };
 
+// The head-up glass's four corners (bottom left, bottom right, top right, top left) in the aircraft's own
+// coordinates: the flat display (src/hud.js) draws the flight display on this plate when seen from the seat.
+export const PANE = [[-HUD.x, HUD.y0, HUD.z0], [HUD.x, HUD.y0, HUD.z0], [HUD.x, HUD.y1, HUD.z1], [-HUD.x, HUD.y1, HUD.z1]].map(c => new THREE.Vector3(...c));
+
 function buildShapes() {
   const { z0, z1, floor } = WELL, N = 8;
   const zs = Array.from({ length: N + 1 }, (_, i) => lerp(z0, z1, i / N));
@@ -274,6 +278,7 @@ export class Cockpit {
     });
     add(canopy, this.glass, false).renderOrder = 8;
     this.tick = 0;
+    this.pane = PANE;           // where the head-up glass is, for the flat display (with group.position, when carried to another eye)
   }
 
   // Another aircraft on screen: its pilot's eye is somewhere else along the fuselage. The frame, the panel and the

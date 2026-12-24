@@ -231,6 +231,7 @@ function fitAircraft() {
   const eye = jet.eye ?? null;
   rig.eye = eye;
   jet.cockpit?.setEye?.(eye);
+  hud.pane = jet.cockpit?.pane ?? null; hud.paneAt = jet.cockpit?.group?.position ?? null;      // the head-up glass the flight display is drawn on
   sound.setEngine(game.progress?.airframe ?? null);
 }
 
