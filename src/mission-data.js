@@ -81,7 +81,7 @@ export const MISSIONS = [
       {
         goal: 'Hold the sky: minute 2', plan: 'Hold through the second minute',
         objective: { type: 'survive', seconds: 60 },
-        groups: [{ n: 2, bearing: -90, distance: 7000, hold: 6, kind: 'fighter' }],
+        groups: [{ n: 2, bearing: -20, distance: 7000, hold: 6, kind: 'fighter' }],
         reinforce: { keep: 3, n: 1, every: 9, first: 6, hold: 6, bearings: [100, -40, 180, 30], kinds: ['fighter', 'drone'] },
         start: { toast: 'More on the way', say: 'wave' },
         done: { toast: 'Two minutes held' }, rest: 0,
@@ -118,7 +118,7 @@ export const MISSIONS = [
       {
         goal: 'Twelve kills: four more', plan: 'Shoot down four more',
         objective: { type: 'destroy', count: 4 },
-        reinforce: { keep: 3, n: 2, every: 5, hold: 5, bearings: [-60, 60, 150, -150], kinds: ['fighter', 'fighter', 'drone'] },
+        reinforce: { keep: 3, n: 2, every: 5, hold: 5, bearings: [-15, 60, 150, -150], kinds: ['fighter', 'fighter', 'drone'] },
         start: { say: 'wave' },
         done: { toast: 'Eight down. Four to go' }, rest: 0,
       },

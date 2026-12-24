@@ -112,6 +112,13 @@ function onKill(left, how) {
   run.kill(how, kind);
 }
 
+// The pause menu goes over everything: our readout and the end-of-mission words step aside while it is up.
+function onPause(v) {
+  if (!run) return;
+  ui.objective.hidden = v;
+  ui.banner.hidden = v || !run.over || moment <= 0;
+}
+
 // Back in the air after being shot down: say how many more times that can happen.
 function onRespawn() {
   if (!run || run.over) return;
@@ -268,12 +275,15 @@ export function install() {
     get list() { return listFor(MISSIONS, saved); },
     get current() { return run ? run.mission : null; },
     get run() { return run; },             // the flight in progress (score so far, phase): for tests and other parts
+    get speed() { return speed; }, set speed(v) { speed = Math.max(1, +v || 1); },       // test rig: mission time runs faster
     start, open: showList,
   };
 
   const campaign = $('campaign');
   campaign.hidden = false;
-  campaign.addEventListener('click', () => { game.sound?.click(); showList(); });
+  campaign.addEventListener('click', () => { if (game.started) return; game.sound?.click(); showList(); });
+  // Enter on the title screen means "Fly" to the keyboard controls; on this button it means this button
+  campaign.addEventListener('keydown', e => { if (e.code === 'Enter') e.stopPropagation(); });
   ui.panel.addEventListener('click', e => { if (e.target.closest('button')) game.sound?.click(); });
   ui.rows.addEventListener('click', e => { const b = e.target.closest('button[data-mission]'); if (b && !b.disabled) showBrief(b.dataset.mission); });
   $('mission-close').addEventListener('click', close);
@@ -288,5 +298,6 @@ export function install() {
   on('tick', onTick);
   on('kill', onKill);
   on('respawn', onRespawn);
+  on('pause', onPause);
   on('end', onEnd);
 }

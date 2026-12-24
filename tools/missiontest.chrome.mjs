@@ -180,6 +180,39 @@ await sleep(400); s = await look();
 check('667x375: the debrief fits the screen', s.sheet && s.sheet[0] >= 0 && s.sheet[1] <= s.sheet[2], JSON.stringify(s.sheet));
 await shot('17-debrief-small');
 
+// ---- a real fight: a stand-in pilot flies the start of Mission 1 with real missiles, at the mission's real pace
+await tapEl('#db-menu');
+await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+await sleep(500);
+await page.evaluate(() => {
+  const g = window.__game, c = g.combat, f = g.flight, poll = g.controls.poll.bind(g.controls);
+  g.missions.speed = 1;
+  g.controls.poll = dt => {
+    const inp = poll(dt), t = c.target;
+    if (!g.started || !g.missions.run) return inp;
+    inp.x = 0; inp.y = 0; inp.boost = 0; inp.brake = 0;
+    if (t) {           // steer by where the target sits from the cockpit; fire when the box is red
+      const vx = t.pos.x - f.pos.x, vy = t.pos.y - f.pos.y, vz = t.pos.z - f.pos.z, d = Math.hypot(vx, vy, vz), dot = v => vx * v.x + vy * v.y + vz * v.z;
+      const ex = Math.atan2(dot(f.right), dot(f.forward)), ey = Math.asin(Math.max(-1, Math.min(1, dot(f.up) / Math.max(d, 1))));
+      inp.x = Math.max(-1, Math.min(1, ex * 3)); inp.y = Math.max(-1, Math.min(1, ey * 3));
+      if (d > 2600 && Math.abs(ex) < 0.5) inp.boost = 1;
+      if (d < 900 && Math.abs(ex) > 0.6) inp.brake = 1;
+      if (c.locked) c.fireMissile();
+    }
+    if (f.pos.y < 500 && f.forward.y < 0.1) { inp.y = f.up.y > 0 ? 1 : -1; inp.x = 0; }
+    if (c.inbound > 0 && c.player.flares > 0) for (const m of c.missiles) if (m.alive && !m.mine && m.pos.distanceTo(f.pos) < 1100) { c.flare(); break; }
+    return inp;
+  };
+});
+await tapEl('#campaign'); await tapEl('.m-row[data-mission="last-light"]'); await tapEl('#br-launch');
+const t1 = Date.now();
+const scouts = await wait('window.__game.missions.run && window.__game.missions.run.phase >= 1', 150000);
+const fight = await page.evaluate(() => { const g = window.__game, r = g.missions.run, P = g.combat.player; return r && { phase: r.phase, missionKills: r.kills, combatKills: P.kills, points: r.points, time: Math.round(r.time), damage: P.damage, losses: P.losses, ammo: P.ammo }; });
+check('a real fight: the stand-in shoots the scouts down with missiles and the mission moves on', scouts && fight.missionKills >= 2 && fight.missionKills === fight.combatKills && fight.points >= 1000, JSON.stringify(fight));
+console.log(`     stand-in after ${Math.round((Date.now() - t1) / 1000)} s of real time: ${JSON.stringify(fight)}`);
+await shot('18-real-fight');
+await page.evaluate(() => window.__game.end());
+
 console.log('final', JSON.stringify({ news: (await look()).news.length, saved: (await look()).saved }), 'errors:', errors, failed ? `${failed} FAILED` : 'all passed');
 await browser.close(); server.close();
 process.exit(failed || errors ? 1 : 0);
