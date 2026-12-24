@@ -56,6 +56,15 @@ const G_FEEL = 0.33;
 // how fast the nose can be moved
 const PITCH_RATE = 54 * DEG, ROLL_RATE = 200 * DEG, YAW_RATE = 13 * DEG, BANK = 70 * DEG;
 const FLOOR = 40, CEILING = 9300;
+// A real low pass (round 7): over open water the jet may come down to SEA_FLOOR, low enough to raise spray. Over
+// land, with land anywhere near (where it is, one and two seconds along its way, and off each wing) and near a
+// ship, the floor is FLOOR as it always was. The floor in force (flight.floor) moves between the two at a walk, so
+// the jet is lifted over a shore before it gets there and is never thrown upward. Above LOW_LOOK nothing is asked.
+export const SEA_FLOOR = 15, LAND_FLOOR = FLOOR;
+const SHORE = 0.5, LOW_LOOK = 130, WING_LOOK = 350, FLOOR_UP = 40, FLOOR_DOWN = 14;      // (metres; the last two metres a second)
+// The camera outside the jet never goes under the water or into the ground: below CAM_KNEE metres above it the
+// camera is eased up, and it is never lower than CAM_LOW.
+const CAM_LOW = 3, CAM_KNEE = 11;
 // How quickly the jet answers the stick, per second (bigger is snappier): about 1/ANSWER seconds to get most of
 // the way there. It is a little quicker to stop a movement than to start one, so the nose can still be placed.
 const ANSWER = { pitch: 7.5, turn: 6, roll: 10, yaw: 4.5, stop: 1.35 };
@@ -119,6 +128,7 @@ export class Flight {
     this.accel = 0;                              // metres per second each second along the flight path, eased (thrust pushes the pilot back)
     this.low = 0;                                // 0 to 1: skimming the surface at speed
     this.agl = 3000;                             // metres above the sea or the ground underneath
+    this.floor = FLOOR;                          // how low the jet may go just now, in metres above the sea or the ground underneath (see SEA_FLOOR)
     this.gear = 0;                               // the undercarriage: 0 up, 1 down (only the take-off film, src/takeoff.js, puts it down; the drawing eases it)
     this.stallSpeed = STALL;                     // this airframe's own stall speed
     this.tune = { top: 1, thrust: 1, turn: 1, roll: 1, mass: 1, stall: 1, grip: 1, lag: 1, drag: 1 };      // what the airframe and the upgrades multiply between them (see ENGINE and AGILITY above)
@@ -133,6 +143,22 @@ export class Flight {
   }
 
   // Set the attitude from heading, pitch and bank (the start, a respawn, the test rig).
+  // How low the jet may go this frame: FLOOR over land, near land and near ships (flight.crowded, set by main.js,
+  // says whether a ship is close), SEA_FLOOR over open water. It never jumps, except onto FLOOR over land itself.
+  _floorNow(dt, land) {
+    if (this.agl > LOW_LOOK) return this.floor = FLOOR;        // high up: nothing to ask, and the way down starts from the old floor
+    if (land > SHORE) return this.floor = FLOOR;               // over land: exactly as it always was
+    let want = SEA_FLOOR;
+    const x = this.pos.x, z = this.pos.z, g = this.ground;
+    if (this.crowded && this.crowded(x, z)) want = FLOOR;
+    else if (g) {
+      const p = this.path, v = this.speed, flat = Math.hypot(p.x, p.z) || 1, wx = -p.z / flat * WING_LOOK, wz = p.x / flat * WING_LOOK;
+      if (g(x + p.x * v, z + p.z * v) > SHORE || g(x + p.x * v * 2, z + p.z * v * 2) > SHORE || g(x + wx, z + wz) > SHORE || g(x - wx, z - wz) > SHORE) want = FLOOR;
+    }
+    this.floor += clamp(want - this.floor, -FLOOR_DOWN * dt, FLOOR_UP * dt);
+    return this.floor;
+  }
+
   _sync() {
     this._e.set(this.pitch, this.heading, -this.bank, 'YXZ');
     this.quat.setFromEuler(this._e);
@@ -338,8 +364,9 @@ export class Flight {
     const land = this.ground ? this.ground(this.pos.x, this.pos.z) : 0;
     this.agl = this.pos.y - land;
     this.low = smooth(170, 55, this.agl) * smooth(170, 400, this.speed);
-    if (this.pos.y < FLOOR + land) {
-      this.pos.y = FLOOR + land;
+    const floor = this._floorNow(dt, land);
+    if (this.pos.y < floor + land) {
+      this.pos.y = floor + land;
       // ground rising ahead lifts the nose with it, so the jet climbs a slope rather than ploughing into it
       const rise = this.ground ? Math.max(0, this.ground(this.pos.x + this.forward.x * 120, this.pos.z + this.forward.z * 120) - land) / 120 : 0;
       if (this.forward.y < 0.03 + rise) {
@@ -487,6 +514,11 @@ export class CameraRig {
     } else {
       this._v.set(0, height, dist).applyQuaternion(this._q);
       cam.position.copy(flight.pos).add(this._v);
+      // never under the water or in the ground (the jet may be 15 m over the sea with its nose up): eased up as it nears
+      if (cam.position.y < 400) {
+        const under = flight.ground ? Math.max(0, flight.ground(cam.position.x, cam.position.z)) : 0, h = cam.position.y - under;
+        if (h < CAM_KNEE) cam.position.y = under + CAM_LOW + (CAM_KNEE - CAM_LOW) * Math.exp((h - CAM_KNEE) / (CAM_KNEE - CAM_LOW));
+      }
       // aim a little ahead of the jet so it sits in the lower part of the frame
       const lookBack = Math.min(1, Math.abs(yaw) / (60 * DEG));
       this._t.set(0, 0, -ahead * (1 - lookBack)).applyQuaternion(this._q).add(flight.pos);

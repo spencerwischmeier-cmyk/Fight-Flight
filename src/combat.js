@@ -1472,7 +1472,7 @@ export class Combat {
     const P = this.player, f = this.flight, G = this.ground;
     if (P.dead || P.invuln > 0 || this.now < P.crashT) return;
     const land = G ? G(f.pos.x, f.pos.z) : 0;
-    if (f.pos.y > land + FLOOR + 0.5) { P.low = false; return; }
+    if (f.pos.y > land + (f.floor ?? FLOOR) + 0.5) { P.low = false; return; }      // (f.floor: lower over open water since round 7, src/flight.js)
     const was = P.low;
     P.low = true;
     // how fast the jet and the surface were closing: its own sink, and the ground rising to meet it

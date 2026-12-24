@@ -23,8 +23,8 @@ export const FILM = {
   noseTime: 0.9,         // seconds for the nose to come up
   nose: 8 * DEG,         // how far it comes up on the runway
   liftAfter: 0.7,        // seconds from the nose starting up to the wheels leaving the ground
-  gearAfter: 0.5,        // seconds in the air before the legs are sent up
-  climb: 2.5,            // seconds of film after the wheels leave the ground (the legs take 1.5 s to go)
+  gearAfter: 0.8,        // seconds in the air before the legs are sent up
+  climb: 2.7,            // seconds of film after the wheels leave the ground (the legs take 1.5 s to go)
   climbTo: 10 * DEG,     // how steeply it is climbing by the end
   inset: 60,             // metres in from the runway's land end to where it stands
   step: 1 / 120,
@@ -183,16 +183,16 @@ export class Takeoff {
     let along, side, high, fov;
     if (shot === 0) {
       // standing ahead and a little to one side, a metre off the runway, as it sits on the brakes and starts toward us
-      along = S.length * 0.5 + 0.8 * S.length + 5; side = S.span * 0.34 + 2 + 0.5 * t; high = 0.9; fov = 36;
+      along = S.length * 0.5 + 0.6 * S.length + 4; side = S.span * 0.32 + 1.5 + 0.5 * t; high = 0.9; fov = 36;
       at.set(p.x, p.y + 0.3, p.z);
     } else if (shot === 1) {
       // beside it, keeping pace as it gathers speed; it draws slowly ahead, and the camera stays down as it lifts
       const k = (t - P.brakes - 0.9) / Math.max(0.5, P.lift - P.brakes);
-      along = p.along + S.length * (0.3 - 0.45 * k); side = S.span * 0.5 + S.length * 0.95 + 8; high = 1.5; fov = 31;
+      along = p.along + S.length * (0.3 - 0.45 * k); side = S.span * 0.5 + S.length * 0.85 + 6; high = 1.5; fov = 31;
       at.set(p.x + P.ux * S.length * 0.06, p.y + 0.4, p.z + P.uz * S.length * 0.06);
     } else {
-      // behind and below as it goes: following at half its pace, so it climbs away from us with its legs folding
-      along = this._cutAt - (S.length * 1.35 + 9) + 0.55 * (p.along - this._cutAt); side = -S.span * 0.3; high = 1.1; fov = 34;
+      // behind and below as it goes: following at most of its pace, so it climbs away from us with its legs folding
+      along = this._cutAt - (S.length * 1.2 + 7) + 0.78 * (p.along - this._cutAt); side = -S.span * 0.3; high = 1.1; fov = 31;
       at.set(p.x, p.y - 0.4, p.z);
     }
     cam.set(P.start.x + P.ux * along + rx * side, P.ground + high, P.start.z + P.uz * along + rz * side);

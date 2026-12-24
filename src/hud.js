@@ -457,7 +457,7 @@ export class Hud {
       const sink = -flight.forward.y * flight.speed;
       let y = H > W ? H * 0.42 : H * 0.5 - 2;
       if (this.fpm && Math.abs(this._a.y - y) < 15 && Math.abs(this._a.x - W / 2) < 48) y += 24;      // (not written across the flight-path marker)
-      const word = flight.stalled ? 'STALL' : this.terrain ? 'TERRAIN' : sink > 25 && (flight.pos.y - 40) / sink < 2.8 ? 'PULL UP' : null;
+      const word = flight.stalled ? 'STALL' : this.terrain ? 'TERRAIN' : sink > 25 && (flight.pos.y - (flight.floor ?? 40)) / sink < 2.8 ? 'PULL UP' : null;
       if (word) {
         if (Math.sin(now * 14) > -0.6) { g.fillStyle = RED; g.font = '600 15px "Saira", system-ui, sans-serif'; this._text(word, W / 2, y); g.font = '600 11px "Saira", system-ui, sans-serif'; }
       } else if (flight.highG > 0.5) { g.fillStyle = AMBER; this._text('HIGH-G', W / 2, y); }

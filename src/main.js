@@ -372,6 +372,8 @@ function landMaps() {
 
 // ---- the take-off film (src/takeoff.js). On unless the Settings row says Off; never under ?still; and off when a
 // test drives the page (navigator.webdriver) unless the address says ?takeoff=1, so no browser check is slowed.
+// (a real low pass: near a ship the jet is kept as high as it always was; over open water it may go lower, src/flight.js)
+const crowded = (list, x, z) => { if (list) for (let i = 0; i < list.length; i++) { const e = list[i]; if (e.alive && e.ship && !e.site) { const dx = e.pos.x - x, dz = e.pos.z - z; if (dx * dx + dz * dz < 490000) return true; } } return false; };
 const film = new Takeoff();
 game.takeoff = film;
 const TAKEOFF = params.get('takeoff');
@@ -644,6 +646,7 @@ async function boot() {
   ui.status.textContent = 'Rolling out the jets…';
   await nextFrame();
   flight = new Flight();
+  flight.crowded = (x, z) => crowded(combat?.enemies, x, z) || crowded(combat?.friends, x, z);
   jet = new Jet(renderer, world, atmo);
   post.final.u.uProbe.value = jet.probeRT.texture;
   combat = new Combat({ jet, world, flight });

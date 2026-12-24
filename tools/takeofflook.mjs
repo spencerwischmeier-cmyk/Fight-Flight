@@ -46,10 +46,10 @@ await page.evaluateOnNewDocument(() => {
     }
   };
   // step the film on to `t` seconds in (or to its end), then draw
-  window.__filmTo = (t, draw = 2) => {
+  window.__filmTo = (t, draw = 6) => {
     const F = window.__game.takeoff; let n = 0;
     while (F.on && F.t < t - 0.034 && n++ < 900) window.__step(1, 33.3, 0);
-    if (F.on) window.__step(draw, 16.7, draw);
+    if (F.on) window.__step(draw, 4, draw);          // (drawn a few times over, close together: the cloud picture needs frames to settle after a cut)
     const f = window.__game.flight, j = window.__game.jet;
     return { on: F.on, t: +F.t.toFixed(2), shot: F.shot, phase: F.now.phase, v: Math.round(f.speed), up: +(F.now.up ?? 0).toFixed(1), pitch: +(f.pitch * 57.3).toFixed(1), gear: f.gear, legs: +(j.pose?.gear ?? j.mount?.now?.gear ?? -1).toFixed?.(2), view: window.__game.rig.mode };
   };
@@ -72,7 +72,7 @@ for (const id of ids) {
   }, id);
   const pl = o.begun.plan;
   if (!o.begun.on || !pl) continue;
-  const at = [1.0, pl.brakes + 0.9 + 0.55 * (pl.rotate - pl.brakes - 0.9), pl.lift - 0.04, pl.lift + 0.75, pl.gearUp + 0.85];
+  const at = [1.0, pl.brakes + 0.9 + 0.55 * (pl.rotate - pl.brakes - 0.9), pl.lift - 0.04, pl.lift + 0.7, pl.gearUp + 0.8];
   for (let i = 0; i < at.length; i++) {
     o.stills.push(await page.evaluate(t => window.__filmTo(t), at[i]));
     await page.screenshot({ path: `shots/${name}-${id}-${i + 1}.jpg`, type: 'jpeg', quality: 88 });
