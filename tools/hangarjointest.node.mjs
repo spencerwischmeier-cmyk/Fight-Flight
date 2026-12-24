@@ -20,6 +20,8 @@ globalThis.innerWidth = 844; globalThis.innerHeight = 390;
 const { game, on, emit } = await import('../src/game.js');
 const { install } = await import('../src/hangar.js');
 
+const { PAY } = await import('../src/progress.js');
+const PAY_FIGHTER = PAY.kind.fighter;
 let fails = 0;
 const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, extra); };
 
@@ -96,6 +98,23 @@ const sortie = () => { game.begin({ mode: 'free' }); const r = { hit: combat.up.
   const again = JSON.parse(kept.get('pilot'));
   check('the jets and the one flown are in the save', again.v === 4 && again.owned.jets.slice(0, 3).join() === 'sf26,dl9,st44' && again.owned.jets.length === AIRFRAMES.length && again.selected.jet === 'dl9');
   check('every jet in the table can be flown', AIRFRAMES.every(a => p.select('jet', a.id) && flight.tune.top === a.fly.top * 1 && p.airframe.missiles === a.missiles));
+}
+// ---- round 6: a friend's kill, through the real fight: it is the friend's, and the mission still sees one jet fewer
+{
+  if (game.started) game.end();
+  p.select('jet', 'sf26');
+  game.begin({ mode: 'free' }); game.time += 30;
+  const heard = [], stop = on('kill', (left, how) => heard.push(`${how}:${left}`));
+  const foes = combat.spawn(2, { kind: 'fighter', distance: 3000 });
+  const friend = combat.spawnFriends?.(1, {})?.[0] ?? { kills: 0, name: 'Ember Two', friend: true };
+  emit('hit', 1);                                 // (anything that makes the record count the sortie, so the kills below are the only pay)
+  const was = { credits: p.credits, kills: p.kills, own: p.flownIn('sf26').kills, missile: p.stats.missileKills, mine: combat.player.kills };
+  combat._kill(foes[0], 'missile', friend);
+  check("the real fight sends a friend's kill as 'friend', with one enemy fewer left", heard.length === 1 && heard[0] === 'friend:1' && friend.kills === 1 && combat.player.kills === was.mine, heard.join());
+  check('...and the record is paid nothing and counts nothing for it', p.credits === was.credits && p.kills === was.kills && p.stats.missileKills === was.missile && p.flownIn('sf26').kills === was.own, `${p.credits - was.credits} credits, ${p.kills - was.kills} kills`);
+  combat._kill(foes[1], 'missile');
+  check("the player's own kill straight after pays and counts", heard[1] === 'missile:0' && p.kills === was.kills + 1 && p.credits >= was.credits + PAY_FIGHTER && p.flownIn('sf26').kills === was.own + 1, `${heard.join()} +${p.credits - was.credits}`);
+  stop(); game.end();
 }
 console.log(fails ? `${fails} checks FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);
