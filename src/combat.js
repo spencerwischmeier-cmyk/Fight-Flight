@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { buildEnemyGeometry, buildMissileGeometry } from './jet-shape.js';
 import { Sprites, Ribbons, Tracers, withFar } from './effects.js';
-import { SPECIALS, KINDS, LEVELS, HIT, waveMix } from './weapon-data.js';
+import { SPECIALS, KINDS, LEVELS, HIT, waveMix, waveWords } from './weapon-data.js';
 
 const DEG = Math.PI / 180;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -200,7 +200,7 @@ export class Combat {
     }
     P.ammo = 60; P.flares = 3; this._rearm();
     if (!P.dead) P.damage = Math.max(0, P.damage - 34);
-    this.toast(`Wave ${this.wave}: ${n} bandits`, 'info');
+    this.toast(`Wave ${this.wave}: ${mix.length === 1 ? n + ' bandits' : waveWords(this.wave)}`, 'info');       // a mixed wave says what is in it
     this.emit('wave', this.wave, n);
   }
 

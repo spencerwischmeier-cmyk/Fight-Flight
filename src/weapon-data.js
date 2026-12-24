@@ -49,22 +49,22 @@ export const SPECIALS = {
 //   score     what shooting one down is worth
 export const KINDS = {
   fighter: {
-    id: 'fighter', name: 'Fighter', tag: '', armour: 100, speed: 1, turn: 1, size: 1, tint: [1, 1, 1], gap: 1,
+    id: 'fighter', name: 'Fighter', many: 'fighters', tag: '', armour: 100, speed: 1, turn: 1, size: 1, tint: [1, 1, 1], gap: 1,
     brain: 'dogfight', fire: 1, hold: 1, fireRange: 3800, fireCone: 15 * DEG, evade: true, flareAt: 1500, flareEvery: 0.35, spoof: 0.3, score: 100,
   },
   // the other side's best: tougher, quicker, fires sooner and from further out, throws more flares; dark red paint
   ace: {
-    id: 'ace', name: 'Ace', tag: 'ACE', armour: 160, speed: 1.12, turn: 1.3, size: 1.05, tint: [0.92, 0.2, 0.2], gap: 1.3,
+    id: 'ace', name: 'Ace', many: 'aces', tag: 'ACE', armour: 160, speed: 1.12, turn: 1.3, size: 1.05, tint: [0.92, 0.2, 0.2], gap: 1.3,
     brain: 'dogfight', fire: 0.6, hold: 0.6, fireRange: 4400, fireCone: 19 * DEG, evade: true, flareAt: 2000, flareEvery: 0.25, spoof: 0.45, score: 300,
   },
   // a bomber: big, slow and thickly armoured. It does not fight back, it just keeps coming.
   heavy: {
-    id: 'heavy', name: 'Heavy', tag: 'HEAVY', armour: 300, speed: 0.72, turn: 0.4, size: 2.1, tint: [0.4, 0.5, 0.74], gap: 1.8,
+    id: 'heavy', name: 'Heavy', many: 'heavies', tag: 'HEAVY', armour: 300, speed: 0.72, turn: 0.4, size: 2.1, tint: [0.4, 0.5, 0.74], gap: 1.8,
     brain: 'bomber', fire: 0, hold: 1, fireRange: 0, fireCone: 0, evade: false, flareAt: 1500, flareEvery: 0.5, spoof: 0.2, score: 250,
   },
   // small, cheap and weak, sent in swarms; no flares, no clever flying, and it has to get close to shoot
   drone: {
-    id: 'drone', name: 'Drone', tag: 'DRONE', armour: 30, speed: 0.9, turn: 1.1, size: 0.55, tint: [1.2, 1.5, 2.2], gap: 0.5,
+    id: 'drone', name: 'Drone', many: 'drones', tag: 'DRONE', armour: 30, speed: 0.9, turn: 1.1, size: 0.55, tint: [1.2, 1.5, 2.2], gap: 0.5,
     brain: 'dogfight', fire: 1.8, hold: 1.4, fireRange: 2600, fireCone: 12 * DEG, evade: false, flareAt: 0, flareEvery: 0.35, spoof: 0, score: 40,
   },
 };
@@ -103,4 +103,6 @@ export function waveMix(wave) {
   if (turn === 1) { const aces = late ? 2 : 1; return [['fighter', n - aces * 2], ['ace', aces]]; }               // an ace for two
   return [['fighter', n - 3], ['heavy', 1], ['drone', 2]];                                                       // a heavy and its escort for three
 }
+// The same in words, for the notice when the wave arrives: "3 fighters, 1 ace".
+export function waveWords(wave) { return waveMix(wave).map(([kind, n]) => `${n} ${n === 1 ? KINDS[kind].name.toLowerCase() : KINDS[kind].many}`).join(', '); }
 export function waveSize(wave) { let n = 0; for (const g of waveMix(wave)) n += g[1]; return n; }

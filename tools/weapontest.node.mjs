@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { Flight } from '../src/flight.js';
 import { Combat, MSL, EMSL, GUN, PLAYER_TARGET } from '../src/combat.js';
-import { SPECIALS, KINDS, LEVELS, HIT, WAVE_MAX, armourOf, hitDamage, hitsToKill, waveMix, waveSize } from '../src/weapon-data.js';
+import { SPECIALS, KINDS, LEVELS, HIT, WAVE_MAX, armourOf, hitDamage, hitsToKill, waveMix, waveSize, waveWords } from '../src/weapon-data.js';
 
 const DEG = Math.PI / 180, dt = 1 / 60;
 let fails = 0;
@@ -80,6 +80,7 @@ function fight(level = 'normal') {
     for (const g of mix) seen.add(g[0]);
   }
   check('from the third wave on, every wave mixes kinds', mixed, [3, 4, 5, 6, 7, 8].map(w => `${w}: ${waveMix(w).map(g => g[1] + ' ' + g[0]).join(' + ')}`).join('; '));
+  check('a mixed wave is announced in words', waveWords(5) === '4 fighters, 1 heavy, 2 drones' && waveWords(4) === '4 fighters, 1 ace', waveWords(7));
   check('every kind turns up, and no wave outgrows the pool', seen.size === 4 && fits && WAVE_MAX === 7);
 }
 
