@@ -440,9 +440,23 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     if (outer && P.finMark) {
       const col = mark('fin', 'rgba(200,205,209,0.74)');
       const FM = P.finMark;
-      text(g, '07', FM.x, FM.y, 0.66, { flipY: true, col });
-      text(g, P.serial ?? '', FM.sx, FM.sy, 0.15, { flipY: true, col });
-      g.save(); g.translate(FM.rx, FM.ry); g.scale(1, -1); g.rotate(-Math.PI / 2); roundel(g, 0, 0, 0.2, col); g.restore();
+      const marks = at => {
+        text(g, '07', at(FM.x), FM.y, 0.66, { flipY: true, col });
+        text(g, P.serial ?? '', at(FM.sx), FM.sy, 0.15, { flipY: true, col });
+        g.save(); g.translate(at(FM.rx), FM.ry); g.scale(1, -1); g.rotate(-Math.PI / 2); roundel(g, 0, 0, 0.2, col); g.restore();
+      };
+      marks(z => z);
+      // One of the two outer faces is laid on the sheet the other way round, so its lettering reads the right way
+      // (the right face of a single fin, the outside of a right-hand fin): it sees this strip mirrored end to end
+      // about its middle. Where a fin sits to one end of the strip that face would see no markings at all, so
+      // they are painted once more at the mirrored place, but only if the first face cannot see them there.
+      const flip = z => 3.4 + 9.2 - z;
+      const within = (z, y) => { let hit = false; for (let i = 0, j = full.length - 1; i < full.length; j = i++) { const a = full[i], b = full[j]; if ((a[1] > y) !== (b[1] > y) && z < a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1])) hit = !hit; } return hit; };
+      const z0 = Math.min(FM.x - 0.45, FM.sx - 0.6, FM.rx - 0.25), z1 = Math.max(FM.x + 0.45, FM.sx + 0.6, FM.rx + 0.25);
+      const y0 = Math.min(FM.y, FM.sy, FM.ry) - 0.3, y1 = Math.max(FM.y, FM.sy, FM.ry) + 0.3;
+      let seen = false;
+      for (let i = 0; i <= 4 && !seen; i++) for (let j = 0; j <= 4 && !seen; j++) seen = within(flip(z0 + (z1 - z0) * i / 4), y0 + (y1 - y0) * j / 4);
+      if (!seen) marks(flip);
     }
   };
   if (P.TAIL && P.tailFull) {                                        // (null: no fin)

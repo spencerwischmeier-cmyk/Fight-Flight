@@ -173,6 +173,14 @@ const wing = {
   check('a seam is gentle: it leans less than 25 degrees', left[2] > 255 * 0.5 * (1 + Math.cos(25 * Math.PI / 180)) - 1, String(left[2]));
   check('level skin stays very nearly level (only the slight dishing between frames)', Math.abs(flat[0] - 127.5) < 3 && Math.abs(flat[1] - 127.5) < 3 && flat[2] > 250 && flat[3] === 255, JSON.stringify(flat));
 }
+{ // fin markings: one outer face sees the fin's strip of the sheet mirrored end to end, so a fin that sits to one
+  // end of the strip gets its markings a second time at the mirrored place; a fin in the middle does not need them
+  const count = P => { let n = 0; const c = canvas(), g = c.getContext('2d'); g.fillText = str => { if (str === '07') n++; }; paintJet(renderer, PAINTS[1], c, P); return n; };
+  const fin = z => ({ TAIL: [[z, 0], [z + 1.6, 2.4], [z + 2.4, 2.4], [z + 2.6, 0]], tailFull: [[z - 0.2, -0.4], [z, 0], [z + 1.6, 2.4], [z + 2.4, 2.4], [z + 2.6, 0], [z + 2.6, -0.4]], finMark: { x: z + 1.6, y: 1.2, sx: z + 1.6, sy: 0.6, rx: z + 2.0, ry: 1.9 } });
+  const first = count(buildAircraft('sf26').paint), back = count({ ...wing.paint, ...fin(6.4) }), mid = count({ ...wing.paint, ...fin(5.0) }), none = count(wing.paint);
+  check("the number is painted on the wings top and bottom, once on a fin in the middle of its strip, twice on a fin at one end, never on no fin",
+    none === 2 && first === 3 && mid === 3 && back === 4, JSON.stringify({ none, first, mid, back }));
+}
 { // the engine's own power, when the flight model gives it, drives the nozzle in place of the throttle
   const a = new Inputs().update(0, { speed: 300, tune: { top: 1 }, boost: 1, spool: 0.25 }), b = new Inputs().update(0, { speed: 300, tune: { top: 1 }, boost: 1 });
   check("the nozzle follows the engine's spool where there is one, the throttle where there is not", a.thrust === 0.25 && b.thrust === 1);
