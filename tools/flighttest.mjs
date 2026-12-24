@@ -166,5 +166,38 @@ for (const [name, inp] of [['back and right', { x: 0.7, y: 0.7 }], ['back and a 
   console.log(`-- Standard, ${name}`); console.log('   ' + trace.join('\n   '));
   check(`Standard, ${name}: smooth all the way (no snap)`, jerk < 230 && finite(f), `fastest the attitude moved: ${Math.round(jerk)} degrees a second`);
 }
+// ---- upgrades: level 0 is the jet as it always was, level 3 is faster and turns tighter
+{
+  const same = (a, b) => a.speed === b.speed && a.pos.equals(b.pos) && a.quat.equals(b.quat);
+  const fly = (levels, secs, input, assist = true) => { const f = fresh(assist); if (levels) f.setUpgrades(levels); run(f, secs, input); return f; };
+  const mix = t => ({ x: Math.sin(t * 1.7), y: Math.cos(t * 0.9), boost: t % 5 < 3 ? 1 : 0, brake: t % 7 > 5 ? 1 : 0, highG: t % 11 > 9 });
+  check('upgrades at level 0 change nothing at all (to the last digit)',
+    same(fly(null, 20, mix), fly({ engine: 0, agility: 0 }, 20, mix)) && same(fly(null, 20, mix, false), fly({ engine: 0, agility: 0 }, 20, mix, false)));
+  check('levels that make no sense count as level 0', same(fly(null, 8, mix), fly({ engine: -2, agility: 'lots' }, 8, mix)) && same(fly(null, 8, mix), fly(undefined, 8, mix))
+    && same(fly({ engine: 3, agility: 3 }, 8, mix), fly({ engine: 99, agility: 7 }, 8, mix)));
+  const top = [0, 1, 2, 3].map(e => fly({ engine: e }, 14, { boost: 1 }).speed);
+  check('each engine level has a higher top speed', top[0] < 501 && top[1] > top[0] + 10 && top[2] > top[1] + 10 && top[3] > top[2] + 10 && top[3] < 570, top.map(Math.round).join(' < ') + ' m/s');
+  const reach = e => { const f = fresh(true); f.setUpgrades({ engine: e }); let t = 0; while (f.speed < 480 && t < 20) { f.update(dt, { ...base, boost: 1 }); t += dt; } return t; };
+  check('engine level 3 gets up to speed sooner', reach(3) < reach(0) - 0.8, `${reach(0).toFixed(1)} s to 480 m/s as it came, ${reach(3).toFixed(1)} s at level 3`);
+  const turned = (a, e = 0) => { const f = fly({ agility: a, engine: e }, 3, { x: 1 }); return wrapd(fresh(true).heading - f.heading) / DEG; };
+  check('each agility level turns tighter', turned(1) > turned(0) + 2 && turned(2) > turned(1) + 2 && turned(3) > turned(2) + 2, [0, 1, 2, 3].map(a => Math.round(turned(a))).join(' < ') + ' degrees in 3 s');
+  const loop = a => { const f = fresh(true); f.setUpgrades({ agility: a }); let swept = 0, last = f.forward.clone(), t = 0; while (swept < 2 * Math.PI && t < 30) { f.update(dt, { ...base, y: 1 }); swept += Math.acos(Math.min(1, last.dot(f.forward))); last.copy(f.forward); t += dt; } return t; };
+  check('agility level 3 loops quicker', loop(3) < loop(0) - 0.4, `${loop(0).toFixed(1)} s as it came, ${loop(3).toFixed(1)} s at level 3`);
+  const rolled = a => fly({ agility: a }, 0.45, { x: 1 }, false).bank / DEG;
+  check('agility level 3 rolls faster (Expert)', rolled(3) > rolled(0) + 8, `${Math.round(rolled(0))} against ${Math.round(rolled(3))} degrees in 0.45 s`);
+  check('the engine alone does not change the turn, nor agility the top speed', turned(0, 3) === turned(0) && fly({ agility: 3 }, 14, { boost: 1 }).speed === top[0]);
+  // the same thrashing as above, with everything at level 3
+  let bad = 0, seed = 11;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  for (const assist of [true, false]) {
+    const f = fresh(assist); f.setUpgrades({ engine: 3, agility: 3 }); let inp = { ...base };
+    for (let i = 0; i < 300 * 60; i++) {
+      if (i % 40 === 0) inp = { x: rnd() * 2 - 1, y: rnd() * 2 - 1, yaw: Math.round(rnd() * 2 - 1), boost: rnd() < 0.4 ? 1 : 0, brake: rnd() < 0.3 ? 1 : 0, level: rnd() < 0.05, highG: rnd() < 0.2 };
+      f.update(dt, inp);
+      if (!finite(f) || f.pos.y < 39.9 || f.pos.y > 9300.01 || f.speed < 54 || f.speed > 525 * 1.12 + 1) bad++;
+    }
+  }
+  check('five minutes of random stick in each mode at level 3: no bad numbers, never out of bounds', bad === 0, `${bad} bad frames`);
+}
 function wrapd(a) { return Math.atan2(Math.sin(a), Math.cos(a)); }
 console.log(fails ? `${fails} FAILED` : 'all passed');
