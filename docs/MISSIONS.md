@@ -33,10 +33,12 @@ Four files in `src/`, and the `zone: missions` part of `index.html`:
    everything else ("Destroy the targets 1/8", counted over the whole mission, so a target knocked out early still
    shows): three gun sites, two missile sites and two fuel tanks. The fuel tanks stand 90 m apart with a gun site
    beside them: one blast takes all three. Two fighters fly cover and two more come later. No clock and nothing
-   to guard: only being shot down loses it. The east missile site is behind the summit from the way in.
+   to guard: only being shot down loses it, and it allows five times (ground fire never stops). The east missile
+   site is behind the summit from the way in.
 7. **Long Shadows** (Sable Reach, dusk, where Mission 1 was flown): the enemy's best, "Thorn flight". Three aces one
    after another (on 45 seconds each, or as soon as the sky is clear: a slow pilot meets two at once), a re-arm,
-   then their leader (an ace with 1.6 times the armour, `tough`) with a wingman coming round behind on each side.
+   then their leader (an ace with 1.6 times the armour, `tough`) with an ace wingman coming round behind on each
+   side and two fighters half a minute later: eight kills in all.
    Winning it finishes the campaign: the debrief's main button becomes "Campaign report".
 
 ## The end of the campaign

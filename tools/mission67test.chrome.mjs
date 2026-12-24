@@ -127,11 +127,11 @@ await tapEl('#br-launch');
 check('the first ace arrives alone', await wait('window.__game.combat.alive === 1', 30000) && await page.evaluate(() => window.__game.combat.enemies.find(e => e.alive)?.kind) === 'ace');
 check('the readout counts the three aces', await text('ob-goal') === 'Beat the three aces' && await text('ob-count') === '0/3', `${await text('ob-goal')} ${await text('ob-count')}`);
 await page.evaluate(() => { window.__game.combat.player.invuln = 600; });
-check('six aces down wins it', await sweep() && /Mission accomplished/.test(await text('mission-banner')), await text('mission-banner'));
+check('the whole of Thorn flight down wins it', await sweep() && /Mission accomplished/.test(await text('mission-banner')), await text('mission-banner'));
 check('then the debrief', await wait('!document.getElementById("mission-debrief").hidden', 60000));
 await sleep(300);
 const end7 = await page.evaluate(() => window.__news.filter(n => n[0] === 'mission:end').at(-1)?.[1]), done = await page.evaluate(() => window.__news.filter(n => n[0] === 'campaign:done').map(n => n[1]));
-check('six kills, and the rest of the game is told the campaign is done, once', end7?.id === 'long-shadows' && end7.won && end7.kills === 6 && done.length === 1 && done[0].missions === 7, JSON.stringify([end7, done]));
+check('eight kills (six aces, two fighters), and the rest of the game is told the campaign is done, once', end7?.id === 'long-shadows' && end7.won && end7.kills === 8 && done.length === 1 && done[0].missions === 7, JSON.stringify([end7, done]));
 check('the debrief leads on to the campaign report', await vis('db-next') && await text('db-next') === 'Campaign report' && await page.evaluate(() => document.activeElement?.id) === 'db-next' && /campaign is complete/.test(await text('db-note')) && await fits(), `${await text('db-next')} ${await text('db-note')} ${await sheet()}`);
 
 // ---- the closing screen

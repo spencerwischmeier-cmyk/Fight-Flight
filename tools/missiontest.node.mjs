@@ -344,7 +344,7 @@ function fly(mission, { every = 8, cap = 8, gun = 0, hitEvery = 0, limit = 1200,
   const none = fly(m, { every: 0, limit: 300 });
   check('Mission 6: nothing destroyed, nothing won: it waits for the pilot', !none.run.over && none.run.phase === 0 && none.log.shown.at(-1) === 'Knock out the radar 0/1');
   const down = fly(m, { every: 60, hitEvery: 3 });
-  check('Mission 6: shot down five times and it is lost', down.log.result?.won === false && down.log.result.why === 'down', JSON.stringify(down.log.result));
+  check('Mission 6: five lives, one more than the air fights, and shot down a sixth time it is lost', m.lives === 5 && down.log.result?.won === false && down.log.result.why === 'down', JSON.stringify(down.log.result));
   // step by step: the frame that builds the targets is never the one that finishes
   const r = new MissionRun(m, { sites: g => g.sites.map(t => t.kind) }), f = { alive: 0, damage: 0, losses: 0, dead: false, targets: 0, kinds: {} };
   for (let t = 0; t < 5 && r.sites === 0; t += 0.1) r.update(0.1, f);       // (the count of those standing is always a frame behind the building)
@@ -376,12 +376,12 @@ function fly(mission, { every = 8, cap = 8, gun = 0, hitEvery = 0, limit = 1200,
 {
   const m = byId('long-shadows');
   const { run, log, t } = fly(m, { every: 9 });
-  check('Mission 7: a steady pilot beats all six aces and wins', log.result?.won && run.kills === 6 && log.sent.ace === 6 && log.spawned === 6 && run.killPoints === 6 * POINTS.ace, JSON.stringify(log.result));
+  check('Mission 7: a steady pilot beats all six aces and the two fighters and wins', log.result?.won && run.kills === 8 && log.sent.ace === 6 && log.sent.fighter === 2 && log.spawned === 8 && run.killPoints === 6 * POINTS.ace + 2 * POINTS.fighter, JSON.stringify(log.result));
   check('Mission 7: three aces, then their leader', log.goals.join('|') === 'Beat the three aces|Beat their leader', log.goals.join('|'));
-  check('Mission 7: the aces come one after another for a pilot who keeps up', fly(m, { every: 9, limit: 44 }).log.peak === 1 && log.peak === 3, String(log.peak));
+  check('Mission 7: the aces come one after another for a pilot who keeps up', fly(m, { every: 9, limit: 44 }).log.peak === 1 && log.peak >= 3 && log.peak <= 5, String(log.peak));
   const slow = fly(m, { every: 60, limit: 98 });
   check('Mission 7: a slow pilot has the next ace arrive before the last is down', slow.log.peak === 2 || slow.log.peak === 3, String(slow.log.peak));
-  check('Mission 7: the leader is tougher than the rest and brings two wingmen', m.phases[1].groups[0].tough > 1 && m.phases[1].groups[0].n === 1 && m.phases[1].groups.slice(1).reduce((n, g) => n + g.n, 0) === 2 && m.phases[1].groups.every(g => g.kind === 'ace'));
+  check('Mission 7: the leader is tougher than the rest and brings two ace wingmen, with two fighters to follow', m.phases[1].groups[0].tough > 1 && m.phases[1].groups[0].n === 1 && m.phases[1].groups.filter(g => g.kind === 'ace').reduce((n, g) => n + g.n, 0) === 3 && m.phases[1].groups.filter(g => g.kind === 'fighter' && g.at > 0).reduce((n, g) => n + g.n, 0) === 2);
   check('Mission 7: Sundial calls the aces and the leader, the leader speaks, and the win has its own line', ['mAces', 'm7Half', 'mLeader', 'e7Leader'].every(k => log.says.includes(k)) && m.calls.win === 'm7Win' && LINES.e7Leader.who === 'enemy', log.says.join(' '));
   check('Mission 7: re-armed and patched up before the leader', log.resupplies === 2 && m.phases[0].rest >= 6);
   check('Mission 7: no clock and nothing to guard: only being shot down loses it', !m.time && !m.leaks && !m.goal && fly(m, { every: 60, hitEvery: 3 }).log.result?.why === 'down');

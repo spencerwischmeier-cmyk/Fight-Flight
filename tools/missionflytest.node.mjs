@@ -205,7 +205,7 @@ for (const m of MISSIONS) {
   const seen = m && on('tick', () => { for (const e of combat.enemies) if (e.alive && e.kind === 'ace') { if (e.maxHp > plain && plain) tough = Math.max(tough, e.maxHp); plain = plain ? Math.min(plain, e.maxHp) : e.maxHp; } });
   const r = m && flyMission(m, 2);
   seen?.(); stop?.();
-  if (m) check(`${m.name}: six aces, and the leader has more armour than the others`, (!r.won || r.kills === 6) && tough > plain * 1.4, `${JSON.stringify(r)} leader ${tough}, others ${plain}`);
+  if (m) check(`${m.name}: six aces and two fighters, and the leader has more armour than the others`, (!r.won || r.kills === 8) && tough > plain * 1.4, `${JSON.stringify(r)} leader ${tough}, others ${plain}`);
   if (m) check(`${m.name}: the aces, the leader and the enemy leader are all heard`, ['mAces', 'mLeader', 'e7Leader', 'eAce'].every(k => said.includes(k)), said.join(' '));
   const c = game.missions.campaign;
   check('with every mission cleared the campaign is done, and says so to the rest of the game', c.done && c.missions === 7 && c.rows.every(x => x.cleared && x.rank) && c.score > 0, JSON.stringify({ done: c.done, score: c.score, time: c.time, rank: c.rank }));

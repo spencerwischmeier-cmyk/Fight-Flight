@@ -242,7 +242,7 @@ export const MISSIONS = [
     brief: ['m6Brief1', 'm6Brief2'],
     expect: 'Eight targets on the island: a radar on the summit, three gun sites, two missile sites and two fuel tanks. Missiles lock them like anything else; rockets and the gun work from close in. A few fighters fly cover.',
     suits: { by: 'armour', text: 'Tough and well armed does well here: there is flak all the way in.' },
-    lives: 4, par: 270, ranks: { S: 9200, A: 7800, B: 6400 },
+    lives: 5, par: 270, ranks: { S: 9200, A: 7800, B: 6400 },       // (ground fire never stops: one more life than the air fights)
     goal: { island: 'Stonewake', reach: 2600 },
     start: { out: 13000 },
     calls: { win: 'm6Win' },
@@ -279,9 +279,9 @@ export const MISSIONS = [
     id: 'long-shadows', name: 'Long Shadows', place: 'Sable Reach', sky: 'dusk',
     blurb: 'Thorn flight, their best, is coming for Ember One. End it.',
     brief: ['m7Brief1', 'm7Brief2'],
-    expect: 'Three aces, one after another, then their leader with two more on his wing. An ace breaks a lock and comes at you from the side: keep turning, save your flares, and fire the moment the box turns red.',
+    expect: 'Three aces, one after another, then their leader with an ace on each wing and two fighters close behind. An ace breaks a lock and comes at you from the side: keep turning, save your flares, and fire the moment the box turns red.',
     suits: { by: 'turn', text: 'Bring the best turning aircraft you have: every one of them is an ace.' },
-    lives: 4, par: 330, ranks: { S: 12400, A: 10600, B: 8800 },
+    lives: 4, par: 330, ranks: { S: 13400, A: 11400, B: 9200 },
     calls: { win: 'm7Win' },
     phases: [
       {
@@ -297,12 +297,13 @@ export const MISSIONS = [
         done: { toast: 'Three aces down', say: 'm7Half' }, rest: 8,
       },
       {
-        goal: 'Beat their leader', plan: 'Beat their leader and his two wingmen',
+        goal: 'Beat their leader', plan: 'Beat their leader, his two wingmen and the last two fighters',
         objective: { type: 'destroyAll' },
         groups: [
           { n: 1, kind: 'ace', tough: 1.6, bearing: 0, distance: 8500, hold: 8, say: 'e7Leader' },
           { n: 1, kind: 'ace', bearing: 135, distance: 7600, hold: 6 },         // (his wingmen come round behind, one each side)
           { n: 1, kind: 'ace', bearing: -135, distance: 7600, hold: 6 },
+          { n: 2, at: 30, kind: 'fighter', bearing: 180, distance: 7000, hold: 5, toast: 'Two more, behind you' },       // (and the last of the flight, to keep it a melee)
         ],
         start: { toast: 'Their leader, with two wingmen', say: 'mLeader' },
         tips: [{ at: 22, toast: 'The leader takes a lot of hits' }],
