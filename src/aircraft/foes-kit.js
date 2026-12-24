@@ -152,7 +152,7 @@ export function slat({ sign = 1, at, a, b, frac = 0.14, under = 0.07, normal = [
 // the front and r1 at the back. Both halves turn about the level line across the pipe at `pivot`: turned toward
 // each other they close the pipe's round end to a flattened oval. Built round `pivot`, in the nozzle's own paint.
 export function eyelid({ x, y, z0, z1, r0, r1, up = 1, pivot, thick = 0.016, n = 12 }) {
-  const zs = [z0, lerp(z0, z1, 0.5), z1], A0 = 5 * Math.PI / 180, outer = [], inner = [];
+  const zs = [z0, lerp(z0, z1, 0.5), z1], A0 = 1.5 * Math.PI / 180, outer = [], inner = [];
   for (const z of zs) {
     const r = lerp(r0, r1, (z - z0) / (z1 - z0)), o = [], i = [];
     for (let c = 0; c <= n; c++) { const a = lerp(A0, Math.PI - A0, c / n), cx = Math.cos(a), sy = Math.sin(a) * up; o.push([x + cx * r, y + sy * r, z]); i.push([x + cx * (r - thick), y + sy * (r - thick), z]); }
