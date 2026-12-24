@@ -125,10 +125,14 @@ a half-good one keeps what can be kept.
     arsenal's ids).
 - `earn(n, why)` adds credits; `spend(n)` takes them if they are there and says whether it did.
 - `owns(kind, id)` for `'paint'`, `'weapon'`, `'jet'`; `select('paint' | 'weapon' | 'jet', id)`; `price(kind, id)`.
-- `airframe`: `{ id, name, armour, missiles }` of the jet chosen (see "The jets").
+- `airframe`: `{ id, name, kind, armour, missiles, special, gun, engines, fly }` of the aircraft being flown (see
+  "The aircraft"); `flying` is its whole entry in the table. On a test flight both are the aircraft being tried.
+- `trial` (the id of an aircraft being tried, or null; never saved) and `tryOut(id)` / `tryOut(null)`: see "Trying
+  an aircraft before buying".
 - `buy('paint', id)`, `buy('upgrade', line)` (the next level), `buy('jet', id)`, `buy('weapon', id, price)`: gives
   `'ok' | 'owned' | 'max' | 'short' | 'unknown'`. `give('weapon', id)` hands over a free one.
-- `lastSortie`: `{ mode, kills, time, credits, shotDown, medals: [names] }` for the flight that last ended.
+- `lastSortie`: `{ mode, kills, time, credits, shotDown, medals: [names], jet, trial }` for the flight that last
+  ended (`jet`: the id flown; `trial`: it was a test flight).
 - It sends `progress:change` (the record) after any change and `medal` (`{ id, name }`) when one is earned.
 
 What pays (`PAY` in progress.js): a kill pays by what went down (fighter 100, drone 40, heavy 250, ace 300, cargo
@@ -197,7 +201,7 @@ Circle or Escape puts it away, and so does starting anything else. No card after
 
 ## `game.hangar`
 
-`open({ tab: 'jets' | 'paint' | 'upgrades' | 'loadout' | 'record' })`, `close()`, `isOpen`. Opening hides `#start`
+`open({ tab: 'jets' | 'paint' | 'upgrades' | 'loadout' | 'record' })` (or just `open('jets')`), `close()`, `isOpen`. Opening hides `#start`
 and sets the music to `'hangar'`; closing shows `#start` again and sets `'title'`.
 While it is open the camera is turned a little after the rig has placed it (on main.js's `'camera'` news), so
 the jet shows beside the panel and not behind it. The turn eases away when it closes and stops when flying begins.
