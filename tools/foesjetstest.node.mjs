@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { buildAircraft, poseOf } from '../src/aircraft/index.js';
 import { AIRFRAMES } from '../src/airframes.js';
+import { wellHalf, topY, WELL, EYE } from '../src/jet-shape.js';
 
 let fails = 0, passes = 0;
 const check = (name, ok, extra = '') => { if (ok) passes++; else { fails++; console.log('FAIL', name, extra); } };
@@ -32,11 +33,51 @@ const moved = (model, name, input, front = false) => {
   return edge(m, pose[name], front).sub(edge(m, 0, front));
 };
 
+// ---- the view from the seat. The cockpit the pilot sees is the first jet's, carried to this aircraft's eye
+// (src/cockpit.js): its panel is 0.85 m ahead of the eye and its tub up to 0.46 m wide to each side. This aircraft's
+// own skin is still drawn, cut away only where `paint.well` says (the painter gives that part of the sheet a low
+// alpha). So: lines of sight from the eye to the panel, the consoles and the tub's walls, and what skin they meet.
+const EYE0 = [EYE.x, EYE.y, EYE.z];
+const inPoly = (pts, x, z) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const a = pts[i], b = pts[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+function blocked(model) {
+  const eye = model.anchors.eye, o = new THREE.Vector3(eye.x, eye.y, eye.z), off = [eye.x - EYE0[0], eye.y - EYE0[1], eye.z - EYE0[2]];
+  const targets = [], hits = [], well = model.paint.well;
+  for (let x = -0.42; x <= 0.421; x += 0.06) for (let y = 0.12; y <= 0.581; y += 0.0575) targets.push([x, y, WELL.z0 + 0.01]);          // the panel
+  for (const s of [1, -1]) for (let z = -5.9; z <= -5.3; z += 0.15) targets.push([s * 0.37, 0.2, z]);                                  // the consoles
+  for (const s of [1, -1]) for (let z = WELL.z0 + 0.05; z <= -5.2; z += 0.1) { const x = wellHalf(z); for (let y = -0.2; y <= topY(z, x); y += 0.1) targets.push([s * x, y, z]); }      // the tub's walls
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), hit = new THREE.Vector3(), bc = new THREE.Vector3(), ray = new THREE.Ray(), to = new THREE.Vector3(), d = new THREE.Vector3();
+  for (const name of ['skin', 'dark']) {
+    const g = model.parts[name]; if (!g) continue;
+    const P = g.attributes.position, U = g.attributes.uv, I = g.index, n = I ? I.count : P.count, nearby = [];
+    for (let i = 0; i < n; i += 3) {
+      const ia = I ? I.getX(i) : i, ib = I ? I.getX(i + 1) : i + 1, ic = I ? I.getX(i + 2) : i + 2;
+      a.fromBufferAttribute(P, ia); b.fromBufferAttribute(P, ib); c.fromBufferAttribute(P, ic);
+      if (Math.max(a.z, b.z, c.z) < eye.z - 1.0 || Math.min(a.z, b.z, c.z) > eye.z + 0.05 || Math.min(Math.abs(a.x), Math.abs(b.x), Math.abs(c.x)) > 0.7) continue;
+      nearby.push([ia, ib, ic]);
+    }
+    for (const t of targets) {
+      to.set(t[0] + off[0], t[1] + off[1], t[2] + off[2]); d.copy(to).sub(o); const len = d.length(); ray.set(o, d.normalize());
+      for (const [ia, ib, ic] of nearby) {
+        a.fromBufferAttribute(P, ia); b.fromBufferAttribute(P, ib); c.fromBufferAttribute(P, ic);
+        if (!ray.intersectTriangle(a, b, c, false, hit)) continue;
+        const dist = hit.distanceTo(o); if (dist < 0.03 || dist > len - 0.01) continue;
+        if (name === 'skin' && well) {          // is this bit of skin cut away from the seat? (where its paint falls inside the opening)
+          THREE.Triangle.getBarycoord(hit, a, b, c, bc);
+          const u = U.getX(ia) * bc.x + U.getX(ib) * bc.y + U.getX(ic) * bc.z, v2 = U.getY(ia) * bc.x + U.getY(ib) * bc.y + U.getY(ic) * bc.z;
+          if (u < 0.5 && v2 < 0.745 && inPoly(well, (u - 0.25) * 28.8, v2 * 21 / 0.74 - 10.5)) continue;
+        }
+        hits.push({ name, at: hit.toArray().map(x => +x.toFixed(2)) });
+      }
+    }
+  }
+  return { hits: hits.length, rays: targets.length, where: hits };
+}
+
 const WANT = {
   fs17: { engines: 2, pitch: [['stabR'], ['stabL']], roll: ['flaperonR', 'flaperonL'], yaw: ['rudder'], brake: [['brake', 'y', 1]], flap: ['flaperonR', 'flaperonL'] },
   aj8: { engines: 2, pitch: [['ruddervatorR'], ['ruddervatorL']], roll: ['aileronTopR', 'aileronTopL'], roll2: ['aileronBottomR', 'aileronBottomL'], yaw: ['ruddervatorR', 'ruddervatorL'],
     brake: [['aileronTopR', 'y', 1], ['aileronTopL', 'y', 1], ['aileronBottomR', 'y', -1], ['aileronBottomL', 'y', -1]], flap: ['flapR', 'flapL'], rails: 8 },
-  cj3: { engines: 1, pitch: [['stabR'], ['stabL']], roll: ['aileronR', 'aileronL'], yaw: ['rudder'], brake: [['brakeR', 'x', 1], ['brakeL', 'x', -1]], flap: ['flapR', 'flapL'] },
+  cj3: { engines: 1, pitch: [['stabR'], ['stabL']], roll: ['aileronR', 'aileronL'], yaw: ['rudder'], brake: [['brakeR', 'x', 1], ['brakeL', 'x', -1]], flap: ['flapR', 'flapL'], nozzle: [['eyelidTop', 1], ['eyelidBottom', -1]] },
 };
 
 for (const id of Object.keys(WANT)) {
@@ -64,9 +105,25 @@ for (const id of Object.keys(WANT)) {
     const d = moved(m, name, { flap: 1 });
     check(`${t} flap: ${name} goes down`, !!d && d.y < -0.03, d ? d.y.toFixed(3) : 'missing');
   }
+  // slats: the NOSE of each goes down with the flaps (and the slat is ahead of the wing's middle, on its own side)
+  for (const side of ['R', 'L']) {
+    const name = 'slat' + side, d = moved(m, name, { flap: 1 }, true), mv = m.movers.find(x => x.name === name);
+    check(`${t} flap: ${name}'s nose goes down and forward`, !!d && d.y < -0.04 && d.z < -0.03 && Math.abs(d.x) < 0.08, d ? `${d.y.toFixed(3)} ${d.z.toFixed(3)} ${d.x.toFixed(3)}` : 'missing');
+    check(`${t} ${name} is on its own side and turns about the leading edge`, !!mv && Math.sign(mv.origin.x) === (side === 'R' ? 1 : -1) && mv.axis.x > 0.7, mv ? `${mv.origin.x.toFixed(2)} ${mv.axis.x.toFixed(2)}` : 'missing');
+    const push = moved(m, name, { pitch: -1 }, true);
+    check(`${t} ${name} never rises above the wing`, !!push && push.y < 0.001, push ? push.y.toFixed(3) : 'missing');
+  }
+  // nozzle pieces that are movers: with the burner lit the top one's back edge is HIGHER and the bottom one's LOWER (open)
+  for (const [name, sign] of W.nozzle ?? []) {
+    const d = moved(m, name, { thrust: 1 }), mv = m.movers.find(x => x.name === name);
+    check(`${t} burner: ${name} opens`, !!d && d.y * sign > 0.05, d ? d.y.toFixed(3) : 'missing');
+    check(`${t} ${name} is drawn in the nozzle's own metal`, mv?.material === 'nozzles', mv?.material);
+  }
+  // from the pilot's seat nothing of the aircraft's own skin stands between the eye and the instrument panel
+  { const r = blocked(m); check(`${t} the pilot sees the whole instrument panel (${r.rays} lines of sight)`, r.hits === 0, `${r.hits} blocked, first at ${r.where[0]?.at}`); }
   // every mover turns a real amount for its main input and no more than a real surface does
   for (const mv of m.movers) {
-    const most = Math.max(...Object.values(mv.by).map(Math.abs));
+    const most = Math.max(...Object.values(mv.by).flat().map(Math.abs));          // (a drive may be a pair: one way only)
     check(`${t} ${mv.name} moves between 10 and 60 degrees`, most >= 10 * Math.PI / 180 && mv.max <= 60 * Math.PI / 180 + 1e-9, `${(most * 180 / Math.PI).toFixed(0)} of ${(mv.max * 180 / Math.PI).toFixed(0)}`);
   }
   if (W.rails) check(`${t} has ${W.rails} missile rails`, m.anchors.rails.length === W.rails, `${m.anchors.rails.length}`);

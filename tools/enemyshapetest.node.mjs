@@ -116,5 +116,33 @@ for (const view of ['above', 'side', 'front']) {
   }
   console.log(`      overlap from ${view}: ${row.join(', ')}`);
 }
+// ---- round 5: the finish, the rail missile, and nothing taken away
+{
+  const M = await import('../src/enemy-shapes.js');
+  // everything the arsenal and the stores draw from is still exported
+  const names = ['ENEMY_KINDS', 'ENEMY_LIMITS', 'buildEnemyShape', 'enemyAnchors', 'MISSILE_KINDS', 'MISSILE_LIMIT', 'buildMissileShape', 'missileAnchors', 'UV_SPAN',
+    'buildFighterClose', 'buildFighterFar', 'buildAceClose', 'buildAceFar', 'buildHeavyClose', 'buildHeavyFar', 'buildDroneClose', 'buildDroneFar',
+    'Part', 'oval', 'along', 'rowsOf', 'skin', 'hull', 'panel', 'both', 'tipOf', 'finish', 'tone', 'PAINT', 'DARK', 'METAL', 'GLASS', 'buildRailMissileShape'];
+  ok(names.every(n => M[n] !== undefined), 'every export of rounds 3 and 4 is still there: ' + names.filter(n => M[n] === undefined).join(' '));
+  const tones = g => { const c = g.attributes.color, seen = new Set(); for (let i = 0; i < c.count; i++) seen.add(`${Math.round(c.getX(i) * 200)},${Math.round(c.getY(i) * 200)},${Math.round(c.getZ(i) * 200)}`); return seen.size; };
+  for (const kind of ENEMY_KINDS) {
+    const close = buildEnemyShape(kind, false), far = buildEnemyShape(kind, true), c = close.attributes.color;
+    let bad = 0;
+    for (let i = 0; i < c.array.length; i++) if (!(c.array[i] >= 0 && c.array[i] <= 1)) bad++;
+    ok(bad === 0, `${kind}: every colour is between 0 and 1 (${bad} are not)`);
+    ok(tones(close) >= tones(far) + 12, `${kind}: the close shape carries a finish (${tones(close)} tones against the far shape's ${tones(far)})`);
+  }
+  // the missiles that fly are as they were: four plain colours each, nothing added
+  for (const kind of MISSILE_KINDS) ok(tones(buildMissileShape(kind)) <= 5, `missile ${kind}: plain paint (${tones(buildMissileShape(kind))} tones)`);
+  // the rail missile: the same missile, and no fin standing on the middle line above it (where the rail is)
+  for (const kind of MISSILE_KINDS) {
+    const a = buildMissileShape(kind), b = M.buildRailMissileShape(kind), P = b.attributes.position, r = missileAnchors(kind).nozzleRadius / 0.8;
+    a.computeBoundingBox(); b.computeBoundingBox();
+    let up = 0;
+    for (let i = 0; i < P.count; i++) if (Math.abs(P.getX(i)) < 0.03 && P.getY(i) > r + 0.02) up++;
+    ok(a.index.count === b.index.count && Math.abs((a.boundingBox.max.z - a.boundingBox.min.z) - (b.boundingBox.max.z - b.boundingBox.min.z)) < 1e-6, `rail missile ${kind}: the same missile as the one that flies`);
+    ok(up === 0, `rail missile ${kind}: no fin stands on the middle line (${up} corners do)`);
+  }
+}
 console.log(`${fails ? 'FAIL' : 'ok'}  enemy shapes: ${checks - fails} of ${checks} checks passed`);
 process.exit(fails ? 1 : 0);

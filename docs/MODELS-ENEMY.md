@@ -1,6 +1,6 @@
 # Enemy aircraft and missile models
 
-Code: `src/enemy-shapes.js` (new in round 3; nothing in the game uses it yet). Check: `node tools/enemyshapetest.node.mjs`
+Code: `src/enemy-shapes.js` (the arsenal draws every enemy and missile from it: `src/combat.js`). Check: `node tools/enemyshapetest.node.mjs`
 (plain Node, a second; part of `bash tools/check.sh quick`). Pictures: `flock -w 300 /tmp/chrome.lock node
 /home/claude/run/tools/modelshot.mjs <worktree> src/enemy-shapes.js:buildEnemyShape shots/x.png '{"args":["heavy",false]}'`.
 
@@ -139,7 +139,7 @@ opening under the glass, soot behind each pipe).
 `finSections` (stations from a short list of cross-sections; a `cant` past 90 degrees gives a fin that hangs
 down), `wingPanel`, `fin` (`single: true` for a fin on the middle line), `allMoving`, `halfFoil` (half of a split
 aileron), `plate` and `door` (an air-brake panel lifted off the skin, with its dark well), `bubble`, `wellOf`,
-`hoop` (canopy), `box`, `barrel`, `rail`, `fence`, `bodyStrip`, `finStrip`, `mover`. Three tricks worth keeping:
+`hoop` (canopy), `box`, `barrel`, `rail`, `fence`, `bodyStrip`, `finStrip`, `mover`, and from round 5 `slat`. Three tricks worth keeping:
 a round nose or pod intake is `K.intake` with `square: 1` (the body's first section is then an open ring the lip
 covers); an intake on the back or under the nose is ONE `K.intake` with `sign: 1` and its centre on the middle
 line; two control surfaces on one wing are two `wingPanel`s that meet between them.
@@ -148,4 +148,64 @@ Looking at them: `src/aircraft/foes-show.js` exports `row` (side by side) and `s
 close-ups of noses or tails) so one viewer run shows all three:
 `... modelshot.mjs <worktree> src/aircraft/foes-show.js:stack shots/x.png '{"args":[{}],"views":[[55,12]],"zoom":1.7,"target":[0,0,-4.5],"w":1100,"h":1500}'`.
 Triangles: fs17 15,312, aj8 14,144, cj3 13,960 (limit 16,000); far shapes about 800 each, no pilot.
-Not done: nozzle petals that open with `thrust`, leading-edge slats on `flap`, landing gear, stores on the rails.
+Not done after round 4: nozzle petals that open with `thrust`, landing gear (round 5 added slats and stores: below).
+
+## Round 5: what hangs on the rails, slats, the view from the seat, the enemy's finish
+
+**Stores** (`src/aircraft/stores.js`, check `node tools/storestest.node.mjs`, picture `foes-show.js:stores`).
+`STORE_KINDS = ['short', 'long', 'pod']`; `buildStore(kind)` gives `{ geo, length, radius, drop, triangles, kind }`,
+built once and kept (clone before changing). True size, nose along -Z, and **the origin is the point that sits on
+the rail**: the middle of the top of the shoe. The store's long axis is `drop` below the origin and its middle is
+straight below it. `color` is its paint (white body, dark nose, brown ring, grey fins, dark shoe), every `uv` is
+`[0.985, 0.985]`. 220, 220 and 222 triangles.
+
+| kind | length | radius | drop | what it is |
+|---|---|---|---|---|
+| `short` | 2.9 m | 0.064 m | 0.139 m | the short-range missile that flies (`buildMissileShape('short')`), its steering fins turned 45 degrees so every fin passes either side of the rail (`buildRailMissileShape`, new, in `enemy-shapes.js`) |
+| `long` | 4.2 m | 0.10 m | 0.20 m | the long-range missile that flies, unchanged (its fins already stand at 45 degrees) |
+| `pod` | 1.9 m | 0.19 m | 0.275 m | a drum of seven launch tubes (their dark mouths in its flat face), a cone at the back |
+
+Nothing within 6 cm of the middle line rises above the origin. Fin tips do, out to the sides: up to 8.6 cm
+(`short`, 22 cm out) and 10 cm (`long`, 30 cm out), so a rail must be slimmer than 30 cm and the wing at least
+12 cm above the anchor. On fs17, aj8 and cj3 every `anchors.rails` point is now the MIDDLE of its rail's underside
+(30 to 33 cm under the wing; in round 4 it was the rail's front end), so a store hangs centred under its rail and
+the missile that leaves starts where the hung one was.
+
+**Slats** (`F.slat` in `foes-kit.js`): a shell over the wing's nose, a hair clear of the wing's own skin, which stays
+whole under it. The hinge line is UNDER the wing below the slat's rear edge (the middle of the curved track a real
+one runs on) and its axis always points toward the right wingtip, so a NEGATIVE angle sends both slats forward and
+down and opens a slot behind their upper edge: `{ flap: -19 * DEG }`. All three aircraft have `slatR/L`; the
+FS-17's also droop in a pull through a one-way drive (`pitch: [0, -5 * DEG]`). 156 triangles each.
+
+**The view from the seat** (the rule that cured the CJ-3's band across the panel). What the pilot sees inside is the
+FIRST jet's cockpit carried to this aircraft's `anchors.eye` (`src/cockpit.js`): its panel stands 0.85 m ahead of
+the eye and its tub is up to 0.46 m wide to each side, with its rim 0.45 m below the eye. This aircraft's own
+skin is still drawn, cut away only inside `paint.well`. So: `paint.well` must reach past the panel (at least 0.9 m
+ahead of the eye) and be as wide as that tub, which means a windscreen that long and a hood that wide (0.47 m or
+more), and the body's skin beside the opening must not stand higher than 0.4 m below the eye (seat the pilot
+higher, or lower the shoulders). `foesjetstest` now sends 243 lines of sight from the eye to the panel, the
+consoles and the tub's walls on each aircraft and fails if any meets skin that is not cut away (`blocked()`).
+`F.wellOf(bubble, z0, z1, n, sill)`: `sill` is how much skin is left between the opening and the glass's edge.
+
+**The enemy's finish** (close shapes only; the far shapes and the missiles are untouched, and nothing exported
+changed). `hull` steps the paint's tone a little from one stretch of skin to the next (4.5% up or down, about
+every 2.4 m), darkens it by up to 36% over the last fifth before a jet pipe and by 20% round an intake's lip;
+`panel` gives every wing, tailplane and fin a leading edge worn pale, a trailing fifth a shade darker and grime at
+the root. All of it is vertex colour, so the arsenal draws it as it stands. What vertex colour cannot give, and
+what `src/combat.js` would have to change to have it: (1) panel LINES, a roundel and numbers: one small sheet
+painted from above (the `uv` is already `0.5 + (x, z) / UV_SPAN` on every shape) set as `map` on the shared
+material; (2) glass and jet pipes that shine differently from paint: the same sheet's second channel as
+`roughnessMap`/`metalnessMap`, or a second geometry a kind for glass and metal; (3) moving surfaces and nozzle
+petals: a second `InstancedMesh` a kind for the movers.
+
+**The CJ-3's nozzle** (`F.eyelid`): its pipe ends in two eyelids, the two-piece nozzle of an early afterburning
+engine: `eyelidTop` and `eyelidBottom`, movers on `thrust` drawn in the nozzle's own metal (`material: 'nozzles'`
+in the drive). Each is BUILT SHUT (`K.preTurn`), so the drive opens it: at rest the pipe's end is a flat oval, with
+the burner lit it is round. Both turn about the level line across the end of the pipe. Because the aircraft now
+has thrust movers, the drawing code leaves its pipe alone (no drawing-in of the fixed ring).
+
+Triangles now: fs17 15,624, aj8 14,696, cj3 14,976 (limit 16,000).
+Not done: a ring of petals as real movers on the two twin-engined aircraft (the LOOK bot's pipes already draw in
+with thrust in the shader, at no cost, on any aircraft without thrust movers; real petals would be 14 more meshes
+an engine and would switch that off), landing gear, a wing-root fairing on the FS-17 (its body's edge is the
+fairing).

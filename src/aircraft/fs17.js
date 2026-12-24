@@ -49,11 +49,13 @@ const RUDDER = { a: 0.5, b: 2.7, frac: st => 1 - lerp(1.0, 0.6, st.s / 3.0) / K.
 const underAt = sign => F.finSections(sign, [1.2, -0.3], Math.PI - 25 * DEG, [[-0.3, 5.7, 8.1, 0.04], [0, 5.9, 8.1, 0.04], [0.95, 7.2, 8.3, 0.035], [1.0, 7.4, 8.28, 0.03]]);
 const CHIN = { y: -0.86, half: [0.72, 0.38], lip: -4.1 };
 const BRAKE = { z0: 0.9, z1: 3.1, half: 0.4 };
+const SLAT = { a: 3.0, b: 6.2, frac: 0.15, under: 0.08, lift: 0.008, thick: 0.01 };
 const RAILS = [3.6, 5.0], TIP_RAIL = [6.6, -0.03];
 
 export function build({ far = false } = {}) {
   const skin = K.fuselage(BODY, { rings: far ? 10 : 60, cols: far ? 9 : 29, capCols: far ? 9 : 81, uvTop: F.uvTop, uvBottom: F.uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.56 } });
   const dark = [], noz = [], bores = [], discs = [], lights = [], out = { hinges: {}, drives: {} };
+  let slatLine = null;
 
   for (const s of [1, -1]) {
     const side = s > 0 ? 'R' : 'L';
@@ -62,6 +64,12 @@ export function build({ far = false } = {}) {
     skin.push(...w.fixed);
     // (the flaperons also droop a little when the stick comes back, as manoeuvre flaps)
     if (w.moving) { dark.push(...w.dark); F.mover(out, 'flaperon' + side, w.moving, w.hinge.origin, w.hinge.axis, { roll: -s * 19 * DEG, pitch: 5 * DEG, flap: 18 * DEG, max: 28 * DEG }); }
+    // the outer leading edge droops for slow flight (and a little in a hard pull, with the flaperons)
+    if (w.moving) {
+      const sl = F.slat({ sign: s, at, ...SLAT });
+      F.mover(out, 'slat' + side, sl.geo, sl.origin, sl.axis, { flap: -17 * DEG, pitch: [0, -5 * DEG], max: 20 * DEG });
+      if (s > 0) slatLine = sl.line;
+    }
     // the tailplane tilts whole: trailing edge up to pitch up (a negative turn about +X), and a little with roll
     const pivot = [s * STAB_PIVOT[0], STAB_PIVOT[1], STAB_PIVOT[2]];
     F.mover(out, 'stab' + side, F.allMoving({ at: stabAt(s), spans: far ? [1.3, 3.7, 3.82] : [1.3, 2.0, 2.9, 3.7, 3.82], pivot, far }), pivot, [1, 0, 0], { pitch: -15 * DEG, roll: -s * 6 * DEG, max: 22 * DEG });
@@ -117,8 +125,9 @@ export function build({ far = false } = {}) {
     wingtipR: [6.6, 0.0, 1.2], wingtipL: [-6.6, 0.0, 1.2],
     lights: { right: [6.67, -0.03, -0.2], left: [-6.67, -0.03, -0.2], tail: [0, 3.35, 9.0], beacon: [0, BODY.topY(-0.4, 0) + 0.05, -0.4] },
     gun: [1.0, 0.14, -3.9],
-    rails: [[TIP_RAIL[0], TIP_RAIL[1] - 0.1, -1.4], [-TIP_RAIL[0], TIP_RAIL[1] - 0.1, -1.4],
-      ...RAILS.flatMap(x => { const st = wingAt(1)(x); return [[x, st.le[1] - 0.34, st.le[2] - 0.3], [-x, st.le[1] - 0.34, st.le[2] - 0.3]]; })],
+    // (each at the middle of its rail's underside: a store hangs with the top of its shoe here, stores.js)
+    rails: [[TIP_RAIL[0], TIP_RAIL[1] - 0.085, -0.175], [-TIP_RAIL[0], TIP_RAIL[1] - 0.085, -0.175],
+      ...RAILS.flatMap(x => { const st = wingAt(1)(x); return [[x, st.le[1] - st.t * 0.4 - 0.305, st.le[2] + 0.575], [-x, st.le[1] - st.t * 0.4 - 0.305, st.le[2] + 0.575]]; })],
   };
   const WING = [[1.7, 1.25], [6.4, -1.05], [6.4, 0.9], [2.7, 5.05], [1.7, 5.42]];
   const TAIL = [[3.9, 0], [7.3, 3.0], [9.1, 3.0], [8.3, 0]];
@@ -127,7 +136,8 @@ export function build({ far = false } = {}) {
     STAB: [[1.5, 6.65], [3.7, 8.3], [3.7, 9.7], [1.5, 8.97]], stabHinge: [[1.55, 8.05], [3.7, 9.1]],
     TAIL, tailFull: [[3.5, -0.35], ...TAIL, [8.3, -0.35]], finMark: { x: 6.9, y: 1.5, sx: 6.3, sy: 0.6, rx: 7.9, ry: 2.68 },          // (the roundel above the light strip, ahead of the rudder's hinge)
     soot: [[ENGINE_X, 8.1], [-ENGINE_X, 8.1]], mark: { x: 4.3, z: 1.4, tx: 4.3, tz: 1.5 }, well: F.wellOf(CAN, -5.85, -3.9),
-    more: [{ pts: [[-BRAKE.half, BRAKE.z0], [BRAKE.half, BRAKE.z0], [BRAKE.half, BRAKE.z1], [-BRAKE.half, BRAKE.z1]], closed: true }],      // the air brake
+    more: [{ pts: [[-BRAKE.half, BRAKE.z0], [BRAKE.half, BRAKE.z0], [BRAKE.half, BRAKE.z1], [-BRAKE.half, BRAKE.z1]], closed: true },      // the air brake
+      ...(slatLine ? [{ pts: slatLine, mirror: true }] : [])],                                                                                  // the drooping leading edges' rear edges
   };
   return out;
 }

@@ -17,17 +17,21 @@ const KEYS = [
   [-5.9, 0.66, 0.68, -0.68, 0.00, 2, 0.5],
   [-4.6, 0.80, 0.82, -0.84, -0.01, 2, 0.5],
   [-2.8, 0.88, 0.88, -0.92, -0.02, 2, 0.5],
-  [-0.5, 0.90, 0.88, -0.94, -0.03, 2, 0.5],
-  [2.0, 0.86, 0.84, -0.90, -0.03, 2, 0.5],
-  [4.2, 0.76, 0.76, -0.76, 0.00, 2, 0.5],
+  [-0.5, 0.92, 0.88, -0.94, -0.03, 2.5, 0.5],          // (squarer shoulders where the wing is carried, and a waist behind it)
+  [2.0, 0.84, 0.84, -0.90, -0.03, 2.5, 0.5],
+  [4.2, 0.76, 0.76, -0.76, 0.00, 2.2, 0.5],
   [6.0, 0.62, 0.64, -0.58, 0.03, 2, 0.5],
   [7.2, 0.53, 0.56, -0.50, 0.03, 2, 0.5],
 ];
 const NOSE_Z = -7.05, TAIL_Z = 7.2, PIPE_Y = 0.03;
 // a spine from behind the canopy to the foot of the fin
 const BODY = K.makeBody(KEYS, (z, x, xh) => 0.21 * F.ramp(-3.7, -2.3, z) * (1 - F.ramp(3.4, 5.2, z)) * F.gauss(x / 0.3) * (1 - Math.pow(xh, 5)), [2, 0.5]);
-const CAN = F.bubble({ z0: -5.55, z1: -2.2, w: 0.43, h: 0.5, topY: BODY.topY });
-const GLASS_END = -3.1, BOW_Z = -4.72, EYE = [0, 1.07, -4.25], HEAD = [0, 1.09, -3.95];
+// (the windscreen is long and starts well ahead of the instrument panel: from the seat nothing of the body's own
+// skin may stand between the eye and the panel, and the opening cut under the glass has to reach past it)
+// The pilot sits high and the hood is as wide as the first jet's: the cockpit seen from the seat is that jet's,
+// carried to this eye, and its tub has to fit inside this opening with the sills below its rim.
+const CAN = F.bubble({ z0: -5.95, z1: -2.2, w: 0.5, h: 0.57, topY: BODY.topY, peak: 0.58 });
+const GLASS_END = -3.1, BOW_Z = -4.78, WELL_Z = [-5.42, -3.3], EYE = [0, 1.14, -4.25], HEAD = [0, 1.16, -3.95];
 
 const wingY = x => lerp(0.44, 0.22, (x - 0.5) / 4.8), TIP_X = 5.3;
 const wingAt = sign => F.sections(sign, [[0.5, -2.75, 0.9, wingY(0.5), 0.1], [TIP_X, 1.0, 2.55, wingY(TIP_X), 0.085]]);
@@ -40,11 +44,14 @@ const STAB_Y = -0.2, STAB_PIVOT = [0.6, STAB_Y, 6.4];
 const stabAt = sign => F.sections(sign, [[0.3, 5.2, 6.9, STAB_Y, 0.06], [2.5, 7.0, 7.9, STAB_Y, 0.05], [2.62, 7.3, 7.85, STAB_Y, 0.045]]);
 const underAt = sign => F.finSections(sign, [0.3, -0.42], Math.PI - 28 * DEG, [[-0.25, 4.9, 6.9, 0.05], [0, 5.1, 6.9, 0.05], [0.75, 6.2, 7.0, 0.04], [0.8, 6.35, 6.98, 0.035]]);
 const BRAKE = { z0: 2.6, z1: 3.95, arc: 34 * DEG };
+const SLAT = { a: 3.25, b: 5.15, frac: 0.15, under: 0.07 };
+const EYELID = { z: 7.85, len: 0.34, shut: 15 * DEG };
 const RAILS = [2.9, 4.3];
 
 export function build({ far = false } = {}) {
   const skin = K.fuselage(BODY, { rings: far ? 10 : 56, cols: far ? 9 : 27, capCols: far ? 9 : 61, bias: 1.1, uvTop: F.uvTop, uvBottom: F.uvBottom, pipes: far ? null : { xs: [0], y: PIPE_Y, r: 0.5 } });
   const dark = [], out = { hinges: {}, drives: {} };
+  let slatLine = null;
 
   // the intake: a ring with a rounded lip ahead of the body, the duct running back into the dark, a splitter in it
   const it = K.intake({
@@ -67,11 +74,21 @@ export function build({ far = false } = {}) {
       dark.push(...inner.dark, ...outer.dark);
       F.mover(out, 'aileron' + side, outer.moving, outer.hinge.origin, outer.hinge.axis, { roll: -s * 20 * DEG, max: 25 * DEG });
       F.mover(out, 'flap' + side, inner.moving, inner.hinge.origin, inner.hinge.axis, { flap: 28 * DEG, max: 32 * DEG });
+      // a slat along the outer leading edge: out with the flaps for slow flight
+      const sl = F.slat({ sign: s, at, ...SLAT });
+      F.mover(out, 'slat' + side, sl.geo, sl.origin, sl.axis, { flap: -19 * DEG, max: 21 * DEG });
+      if (s > 0) slatLine = sl.line;
     }
     // the tailplane tilts whole: trailing edge up to pitch up (a negative turn about +X), and a little with roll
     const pivot = [s * STAB_PIVOT[0], STAB_PIVOT[1], STAB_PIVOT[2]];
     F.mover(out, 'stab' + side, F.allMoving({ at: stabAt(s), spans: far ? [0.3, 2.5, 2.62] : [0.3, 0.9, 1.7, 2.5, 2.62], pivot, far }), pivot, [1, 0, 0], { pitch: -16 * DEG, roll: -s * 5 * DEG, max: 22 * DEG });
-    // a small fairing over the tailplane's pivot
+      // what makes the body more than a tube: a long fairing where the wing leaves the shoulder, and a blister low
+    // on the nose that the two gun barrels come out of
+    if (!far) skin.push(
+      K.pod({ x: s * 0.8, y: 0.43, rx: 0.17, ry: 0.26, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[-3.35, 0.04], [-2.75, 0.6], [-1.6, 1], [0.0, 1], [1.1, 0.7], [1.95, 0.04]] }),
+      K.pod({ x: s * 0.53, y: -0.36, rx: 0.15, ry: 0.19, n: 10, uvTop: F.uvBottom, uvBottom: F.uvBottom, stations: [[-6.36, 0.3], [-6.1, 0.82], [-5.5, 1], [-4.9, 0.8], [-4.2, 0.04]] }),
+    );
+  // a small fairing over the tailplane's pivot
     if (!far) skin.push(K.pod({ x: s * 0.55, y: STAB_Y, rx: 0.22, ry: 0.11, n: 10, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[4.95, 0.04], [5.4, 0.9], [6.0, 1], [6.9, 0.9], [7.25, 0.04]] }));
     const u = underAt(s);
     skin.push(...K.flyingSurface({ at: u, spans: far ? [-0.25, 0.8] : [-0.25, 0, 0.4, 0.75, 0.8], normal: u.normal, K: far ? 2 : 8, uvUp: F.down, uvDown: F.down }).fixed);
@@ -98,6 +115,13 @@ export function build({ far = false } = {}) {
 
   const nz = K.nozzle({ x: 0, y: PIPE_Y, start: 6.95, exit: 7.85, r0: 0.53, r1: 0.42, pipeEnd: 6.0, n: far ? 8 : 28, far });
   dark.push(...nz.dark);
+  // The pipe ends in two eyelids, as an early afterburning engine's does: shut to a flat oval at rest, they open to
+  // the pipe's full round as the burner lights (`thrust`). Each is built shut, so its drive opens it.
+  if (!far) for (const up of [1, -1]) {
+    const pivot = [0, PIPE_Y, EYELID.z], wide = up < 0 ? 0.014 : 0;           // (the lower one a hair wider: they overlap at the sides)
+    const lid = K.preTurn(F.eyelid({ x: 0, y: PIPE_Y, z0: EYELID.z - 0.05, z1: EYELID.z + EYELID.len, r0: 0.462 + wide, r1: 0.44 + wide, up, pivot }), [1, 0, 0], up * EYELID.shut);
+    F.mover(out, up > 0 ? 'eyelidTop' : 'eyelidBottom', lid, pivot, [1, 0, 0], { thrust: -up * EYELID.shut, max: EYELID.shut, material: 'nozzles' });
+  }
   const can = K.canopy({ point: CAN.point, at: CAN.at, z0: CAN.z0, z1: CAN.z1, glassEnd: GLASS_END, bowZ: BOW_Z, rows: far ? 5 : 22, cols: far ? 5 : 19, uvSkin: F.uvTop, far });
   const c = far ? null : K.crew({ head: HEAD });          // (no pilot in the far shape: nobody can see one from there)
   if (c) dark.push(c.visor);
@@ -114,7 +138,8 @@ export function build({ far = false } = {}) {
     wingtipR: [TIP_X + 0.14, wingY(TIP_X), 3.7], wingtipL: [-TIP_X - 0.14, wingY(TIP_X), 3.7],
     lights: { right: [TIP_X + 0.34, wingY(TIP_X), 1.7], left: [-TIP_X - 0.34, wingY(TIP_X), 1.7], tail: [0, 3.55, 8.4], beacon: [0, BODY.topY(0.5, 0) + 0.04, 0.5] },
     gun: [0.5, -0.3, -6.65],
-    rails: RAILS.flatMap(x => { const st = wingAt(1)(x); return [[x, st.le[1] - st.t * 0.42 - 0.28, st.le[2] + 0.2], [-x, st.le[1] - st.t * 0.42 - 0.28, st.le[2] + 0.2]]; }),
+    // (each at the middle of its rail's underside: a store hangs with the top of its shoe here, stores.js)
+    rails: RAILS.flatMap(x => { const st = wingAt(1)(x); return [[x, st.le[1] - st.t * 0.42 - 0.305, st.le[2] + 0.95], [-x, st.le[1] - st.t * 0.42 - 0.305, st.le[2] + 0.95]]; }),
   };
   const WING = [[0.78, -2.53], [TIP_X, 1.0], [TIP_X, 2.55], [3.18, 1.82], [0.78, 1.0]];
   const TAIL = [[3.6, 0], [6.9, 2.9], [8.5, 2.9], [7.3, 0]];
@@ -122,9 +147,10 @@ export function build({ far = false } = {}) {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [[0.3, -2.9], ...WING, [0.3, 0.83]],
     STAB: [[0.6, 5.45], [2.5, 7.0], [2.5, 7.9], [0.6, 7.03]], stabHinge: [[0.6, 6.4], [2.5, 7.5]],
     TAIL, tailFull: [[3.3, -0.3], ...TAIL, [7.3, -0.3]], finMark: { x: 6.4, y: 1.6, sx: 5.5, sy: 0.5, rx: 7.1, ry: 2.5 },          // (the number 0.8 m wide and the roundel 0.4 m: both between the leading edge and the rudder's hinge)
-    soot: [[0, 6.9]], mark: { x: 3.9, z: 0.8, tx: 3.9, tz: 0.85 }, well: F.wellOf(CAN, -4.95, -3.3),
+    soot: [[0, 6.9]], mark: { x: 3.9, z: 0.8, tx: 3.9, tz: 0.85 }, well: F.wellOf(CAN, WELL_Z[0], WELL_Z[1], 10, 0.03),
     more: [
       { pts: [[1.15, 0.4], [3.05, 1.05]], mirror: true }, { pts: [[3.3, 1.2], [5.1, 1.97]], mirror: true },                  // flap and aileron hinges
+      ...(slatLine ? [{ pts: slatLine, mirror: true }] : []),                                                                // the slats' rear edges
       { pts: [[5.24, 0.1], [5.24, 3.3], [5.64, 3.3], [5.64, 0.1]], closed: true, mirror: true },                             // the tip tanks
     ],
   };

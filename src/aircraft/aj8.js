@@ -40,12 +40,14 @@ const VEE = 42 * DEG;
 const veeAt = sign => F.finSections(sign, [0.72, 0.62], VEE, [[-0.4, 5.3, 8.3, 0.07], [0, 5.6, 8.35, 0.07], [3.0, 7.7, 9.15, 0.06], [3.1, 7.95, 9.1, 0.05]]);
 const RUDDERVATOR = { a: 0.45, b: 2.75, frac: () => 0.66 };
 const SCOOP = { y: 0.96, half: [0.76, 0.42], lip: -1.1 };
+const SLAT = { a: 3.7, b: 6.45, frac: 0.13, under: 0.06 };
 const RAILS = [1.9, 3.1, 4.3, 5.5];
 const GUN = { x: 0.44, y: -0.58, z: -8.02 };
 
 export function build({ far = false } = {}) {
   const skin = K.fuselage(BODY, { rings: far ? 10 : 50, cols: far ? 9 : 27, capCols: far ? 9 : 61, bias: 1.15, uvTop: F.uvTop, uvBottom: F.uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.46 } });
   const dark = [], noz = [], bores = [], discs = [], lights = [], out = { hinges: {}, drives: {} };
+  let slatLine = null;
 
   for (const s of [1, -1]) {
     const side = s > 0 ? 'R' : 'L';
@@ -54,9 +56,15 @@ export function build({ far = false } = {}) {
     const inner = F.wingPanel({ sign: s, at, far, spans: [0.4, 1.0, 2.2, 3.5], cut: FLAP });
     const outer = F.wingPanel({ sign: s, at, far, spans: [3.5, 3.62, 5.2, 6.5, 6.6, 6.85], cut: AILERON });
     skin.push(...inner.fixed, ...outer.fixed);
+    // a long fairing where the thick wing leaves the shoulder
+    if (!far) skin.push(K.pod({ x: s * 0.92, y: 0.5, rx: 0.2, ry: 0.34, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[-2.35, 0.04], [-1.75, 0.6], [-0.8, 1], [0.8, 1], [1.9, 0.65], [2.75, 0.04]] }));
     if (outer.moving) {
       dark.push(...inner.dark, ...outer.dark);
       F.mover(out, 'flap' + side, inner.moving, inner.hinge.origin, inner.hinge.axis, { flap: 30 * DEG, max: 34 * DEG });
+      // a slat along the outer leading edge, ahead of the aileron: out with the flaps for slow flight
+      const sl = F.slat({ sign: s, at, ...SLAT });
+      F.mover(out, 'slat' + side, sl.geo, sl.origin, sl.axis, { flap: -20 * DEG, max: 22 * DEG });
+      if (s > 0) slatLine = sl.line;
       outer.moving.dispose();
       // positive is trailing edge down: to roll right the right aileron goes up; the brake opens the two halves apart
       const half = which => F.halfFoil({ at, ...AILERON, normal: [0, 1, 0], side: which, origin: outer.hinge.origin });
@@ -106,7 +114,8 @@ export function build({ far = false } = {}) {
     wingtipR: [6.8, wingY(6.8), 0.6], wingtipL: [-6.8, wingY(6.8), 0.6],
     lights: { right: [6.85, wingY(6.85), 0.2], left: [-6.85, wingY(6.85), 0.2], tail: [0, 0.6, TAIL_Z], beacon: [0, SCOOP.y + SCOOP.half[1] + 0.03, 0.6] },
     gun: [GUN.x, GUN.y, GUN.z],
-    rails: RAILS.flatMap(x => { const st = wingAt(1)(x); return [[x, st.le[1] - st.t * 0.42 - 0.3, st.le[2] + 0.15], [-x, st.le[1] - st.t * 0.42 - 0.3, st.le[2] + 0.15]]; }),
+    // (each at the middle of its rail's underside: a store hangs with the top of its shoe here, stores.js)
+    rails: RAILS.flatMap(x => { const st = wingAt(1)(x); return [[x, st.le[1] - st.t * 0.42 - 0.325, st.le[2] + 1.0], [-x, st.le[1] - st.t * 0.42 - 0.325, st.le[2] + 1.0]]; }),
   };
   const WING = [[1.0, -1.55], [6.6, -1.03], [6.6, 1.23], [3.5, 1.54], [1.0, 1.79]];
   const TAIL = [[5.6, 0], [7.7, 3.0], [9.15, 3.0], [8.35, 0]];
@@ -114,10 +123,11 @@ export function build({ far = false } = {}) {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [[0.3, -1.61], ...WING, [0.3, 1.86]],
     STAB: null, stabHinge: null,
     TAIL, tailFull: [[5.3, -0.4], ...TAIL, [8.3, -0.4]], finMark: { x: 7.45, y: 1.6, sx: 7.1, sy: 0.7, rx: 8.0, ry: 2.72 },          // (all ahead of the ruddervator's hinge; the roundel above the light strip)
-    soot: [[ENGINE_X, 8.0], [-ENGINE_X, 8.0]], mark: { x: 4.9, z: -0.05, tx: 4.9, tz: 0 }, well: F.wellOf(CAN, -5.8, -4.05),
+    soot: [[ENGINE_X, 8.0], [-ENGINE_X, 8.0]], mark: { x: 4.9, z: -0.05, tx: 4.9, tz: 0 }, well: F.wellOf(CAN, -5.9, -4.05, 8, 0.02),
     more: [
       { pts: [[-0.76, SCOOP.lip], [0.76, SCOOP.lip], [0.76, 2.6], [0, 5.4], [-0.76, 2.6]], closed: true },                 // the intake cowl on the back
       { pts: [[1.25, 0.86], [3.35, 0.7]], mirror: true }, { pts: [[3.8, 0.66], [6.4, 0.5]], mirror: true },                 // flap and aileron hinges
+      ...(slatLine ? [{ pts: slatLine, mirror: true }] : []),                                                               // the slats' rear edges
     ],
   };
   return out;
