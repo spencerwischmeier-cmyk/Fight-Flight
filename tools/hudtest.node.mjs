@@ -93,9 +93,14 @@ check('no marks, no words left over', words().length === 0, words().join(' '));
   const chase = hud.rungs;
   check('chase view: the horizon and one rung either side of it, no numbers', chase === 3 && numbers().length === 0 && hud.fpm === false, `${chase} rungs, words: ${words().join(' ')}`);
   log.length = 0; hud.draw(fight, camera, flight, 1, true);
-  check('from the pilot\'s seat: the full ladder, a rung every five degrees with its number at each end', hud.rungs === 5 && numbers().filter(w => w === '5').length === 4 && numbers().filter(w => w === '10').length === 4, `${hud.rungs} rungs, numbers: ${numbers().join(' ')}`);
+  check('from the pilot\'s seat: the full ladder, a rung every five degrees and a number at each end of every other one', hud.rungs === 4 && numbers().filter(w => w === '10').length === 2 && numbers().length === 2, `${hud.rungs} rungs (the one 10 below would lie across the panel), numbers: ${numbers().join(' ')}`);
   flight.pitch = 30 * DEG; log.length = 0; hud.draw(fight, camera, flight, 1, true);
-  check('...and it follows the nose: 30 degrees up shows the rungs round 30', numbers().includes('30') && !numbers().includes('5'), numbers().join(' '));
+  check('...and it follows the nose: 30 degrees up shows the rungs round 30', numbers().includes('30') && numbers().includes('20') && numbers().includes('40') && !numbers().includes('10'), numbers().join(' '));
+  // (looking level with the nose 30 degrees up, the rungs below 30 would fall across the instrument panel: not drawn)
+  camera.lookAt(0, 2000 + 1000 * Math.tan(30 * DEG), -1000); camera.updateMatrixWorld(true); log.length = 0; hud.draw(fight, camera, flight, 1, true);
+  const ys = log.filter(c => c[0] === 'translate').map(c => Math.round(c[2]));
+  check('...and no rung is drawn across the instrument panel', ys.length >= 3 && ys.every(y => y <= H * 0.6), JSON.stringify(ys));
+  camera.lookAt(0, 2000, -1000); camera.updateMatrixWorld(true);
   flight.pitch = 0;
   hud.view = 'orbit'; draw();
   check('the circling view has no ladder', hud.rungs === 0);

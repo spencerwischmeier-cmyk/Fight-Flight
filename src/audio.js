@@ -167,7 +167,8 @@ export class Sound {
     set(E.roar.gain, on * (1.0 + 1.5 * rpm) * V.body * (inside ? 0.85 : nose ? 0.6 : 1));
     // the air: a hiss that rises with speed, and tears when the airframe is being wrung
     set(E.rushF.frequency, 800 + 2200 * v);
-    set(E.rush.gain, (s.started ? 1 : 0.45) * (0.1 + 1.25 * v * v + 0.45 * buffet + 0.35 * (f.low ?? 0)) * (nose ? 1.3 : 1) * (s.dead ? 0.5 : 1));
+    // (the air brake out in the airflow roars too, the more the faster)
+    set(E.rush.gain, (s.started ? 1 : 0.45) * (0.1 + 1.25 * v * v + 0.45 * buffet + 0.35 * (f.low ?? 0) + 0.5 * (f.brake ?? 0) * v) * (nose ? 1.3 : 1) * (s.dead ? 0.5 : 1));
     set(E.burnF.frequency, (360 + 300 * boost) * V.pitch);
     set(E.burn.gain, on * boost * spool * 0.5 * V.rough);
     const w = (1700 + 2300 * rpm) * V.pitch;

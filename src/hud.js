@@ -10,6 +10,7 @@ const LAND = 'rgba(168,186,140,0.5)';
 const DEG = Math.PI / 180;
 const SITE_MARKS = { gun: 'gun', missile: 'missile', radar: 'radar', fuel: 'fuel' };      // the radar's mark for each kind of ground site
 const FAR_SITE = 9000;       // a ground site further off than this gets no box unless it is the chosen target (a dozen boxes on one island hid the island)
+const RUNG = Array.from({ length: 91 }, (_, i) => String(i));      // the ladder's numbers, made once
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // the nearest copy of something, in a world that repeats every WORLD metres
 const lap = d => d - WORLD * Math.round(d / WORLD);
@@ -37,12 +38,13 @@ export class Hud {
 
   // The pitch ladder: a line for the horizon and a rung every few degrees above and below it, as far off as the
   // sky itself and along the jet's own heading, so it rolls and slides just as the real horizon does. From the
-  // pilot's seat it is the full ladder with its numbers; in the chase views only the horizon and the two rungs
-  // either side of it, short and faint, so it never crowds the target boxes.
+  // pilot's seat it is the full ladder: a numbered rung every ten degrees and a short one between; in the chase
+  // views only the horizon and the two rungs either side of it, short and faint, so it never crowds the target boxes.
   _ladder(camera, flight, seat) {
     const g = this.g, hdg = flight.heading ?? 0, hx = -Math.sin(hdg), hz = -Math.cos(hdg), cam = camera.position;
     const here = (flight.pitch ?? 0) / DEG, step = seat ? 5 : 10, span = seat ? 13 : 12;
     const gap = seat ? 30 : 36, len = seat ? 66 : 58, a0 = this._a;
+    const floor = seat ? this.h * 0.6 : this.h;      // (from the seat the instrument panel fills the bottom of the picture: no rungs drawn across it)
     this.rungs = 0;
     g.strokeStyle = DIM; g.fillStyle = DIM; g.lineWidth = 1.2;
     const alpha = seat ? 0.85 : 0.5;
@@ -51,21 +53,22 @@ export class Hud {
       const e = a * DEG, ce = Math.cos(e), se = Math.sin(e);
       // the middle of the rung, and a point a little along it to the right: between them they give its tilt on screen
       let p = this._project(this._f.set(cam.x + hx * ce * 4000, cam.y + se * 4000, cam.z + hz * ce * 4000), camera);
-      if (!p.front) continue;
+      if (!p.front || p.y > floor) continue;
       a0.x = p.x; a0.y = p.y;
       p = this._project(this._f.set(cam.x + (hx * ce - hz * 0.02) * 4000, cam.y + se * 4000, cam.z + (hz * ce + hx * 0.02) * 4000), camera);
       if (!p.front) continue;
-      const tilt = Math.atan2(p.y - a0.y, p.x - a0.x), level = a === 0, L = level ? len * 1.7 : len, tick = a > 0 ? 5 : -5;
+      const tilt = Math.atan2(p.y - a0.y, p.x - a0.x), level = a === 0, half = a % 10 !== 0;      // (half: the short rung between two numbered ones)
+      const L = level ? len * 1.7 : half ? gap + (len - gap) * 0.45 : len, tick = a > 0 ? 5 : -5;
       g.save(); g.translate(a0.x, a0.y); g.rotate(tilt);
-      g.globalAlpha = alpha * (level ? 1 : 0.8);
+      g.globalAlpha = alpha * (level ? 1 : half ? 0.6 : 0.8);
       g.beginPath();
-      if (a < 0) {
+      if (a < 0 && !half) {
         // below the horizon the rungs are broken lines, as on a real head-up display
-        for (const sgn of [-1, 1]) for (let k = 0; k < 3; k++) { const x0 = gap + (L - gap) * k / 3, x1 = x0 + (L - gap) / 3 - 5; g.moveTo(sgn * x0, 0); g.lineTo(sgn * x1, 0); }
+        for (let sgn = -1; sgn <= 1; sgn += 2) for (let k = 0; k < 3; k++) { const x0 = gap + (L - gap) * k / 3, x1 = x0 + (L - gap) / 3 - 5; g.moveTo(sgn * x0, 0); g.lineTo(sgn * x1, 0); }
       } else { g.moveTo(-L, 0); g.lineTo(-gap, 0); g.moveTo(gap, 0); g.lineTo(L, 0); }
-      if (!level) { g.moveTo(-L, 0); g.lineTo(-L, tick); g.moveTo(L, 0); g.lineTo(L, tick); }      // the ends point at the horizon
+      if (!level && !half) { g.moveTo(-L, 0); g.lineTo(-L, tick); g.moveTo(L, 0); g.lineTo(L, tick); }      // the ends point at the horizon
       this._stroke();
-      if (seat && !level) { this._text(String(Math.abs(a)), -L - 11, 0); this._text(String(Math.abs(a)), L + 11, 0); }
+      if (seat && !level && !half) { const n = RUNG[Math.abs(a)]; this._text(n, -L - 11, 0); this._text(n, L + 11, 0); }
       g.restore();
       this.rungs++;
     }
@@ -156,8 +159,10 @@ export class Hud {
         const apart = Math.hypot(m.x - nx, m.y - ny);
         if (m.on && non && apart > 5) {
           g.globalAlpha = smooth(5, 13, apart);
-          g.strokeStyle = INK; g.beginPath(); g.arc(m.x, m.y, 4, 0, 7);
+          // (a solid dot with wings and a fin, so it is never taken for the open ring of the nose marker)
+          g.strokeStyle = INK; g.fillStyle = INK; g.beginPath();
           g.moveTo(m.x - 12, m.y); g.lineTo(m.x - 4, m.y); g.moveTo(m.x + 4, m.y); g.lineTo(m.x + 12, m.y); g.moveTo(m.x, m.y - 4); g.lineTo(m.x, m.y - 9); this._stroke();
+          g.beginPath(); g.arc(m.x, m.y, 4, 0, 7); g.strokeStyle = EDGE; g.lineWidth = 1; g.stroke(); g.fill(); g.lineWidth = 1.5;
           g.globalAlpha = 1;
           this.fpm = true;
         }

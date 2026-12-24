@@ -372,7 +372,9 @@ export class CameraRig {
     const G = flight.g ?? 1, buffet = (flight.buffet ?? 0) * this.feel, low = (flight.low ?? 0) * this.feel;
     this.surge += (clamp((flight.accel ?? 0) / 55, -1, 1) - this.surge) * ease(dt, 2.6);
     // (the harder the pull, the further the chase camera is left behind: the jet swings across the picture)
-    this.q.slerp(flight.quat, ease(dt, seat ? 26 : this.mode === 'nose' ? 14 : 4.6 * (1 - 0.3 * smooth(2.5, 9, Math.abs(G)))));
+    // (...and a heavy aircraft is followed a little more lazily than a light one: it reads as weight)
+    const lazy = (1 - 0.3 * smooth(2.5, 9, Math.abs(G))) / Math.sqrt(flight.tune?.mass ?? 1);
+    this.q.slerp(flight.quat, ease(dt, seat ? 26 : this.mode === 'nose' ? 14 : 4.6 * lazy));
 
     // looking around: sticks set a target, a finger drag adds to it, and it drifts home when let go
     if (lookTarget) {

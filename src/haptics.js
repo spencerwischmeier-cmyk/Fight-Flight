@@ -6,7 +6,8 @@
 // settings sheet (kept on the device as 'rumble').
 //
 //   update(dt, s)   every frame while flying: s = { flight, firing, dead }. The afterburner is a steady low rumble,
-//                   the gun a quick buzz, buffet (near the stall, in a high-G turn) a shake, skimming the sea a rattle.
+//                   the gun a quick buzz, buffet (near the stall, in a high-G turn) a shake, skimming the sea and
+//                   the air brake at speed a rattle.
 //   pulse(strong, weak, ms)   a one-off knock: a hit, the afterburner lighting, going through Mach 1.
 //   stop()          quiet at once (paused, shot down, back on the title screen).
 const clamp01 = x => Math.min(1, Math.max(0, x));
@@ -73,8 +74,9 @@ export class Haptics {
     let strong = this.kickS, weak = this.kickW;
     if (f && !s.dead) {
       const burn = (f.spool ?? f.boost ?? 0) * (f.boost ?? 0), buffet = f.buffet ?? 0, low = f.low ?? 0;
+      const drag = (f.brake ?? 0) * Math.min(1, (f.speed ?? 0) / 500);      // the air brake out in the airflow
       strong = Math.max(strong, 0.16 * burn, 0.55 * buffet, s.firing ? 0.3 : 0);
-      weak = Math.max(weak, 0.22 * burn, 0.35 * buffet, 0.3 * low, s.firing ? 0.7 : 0);
+      weak = Math.max(weak, 0.22 * burn, 0.35 * buffet, 0.3 * low, 0.3 * drag, s.firing ? 0.7 : 0);
     }
     if (strong > 0.02 || weak > 0.02) this._send(strong, weak, 140);
     else if (this.live) this.stop();
