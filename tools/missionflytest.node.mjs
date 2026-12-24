@@ -218,10 +218,10 @@ for (const m of MISSIONS) {
   const most = limits(m4, level).leaks, sent = [], real = combat.spawnShips, was = combat.honoursGoal;
   combat.honoursGoal = true;
   combat.spawnShips = function (list) { sent.push(...list.map(d => ({ ...d }))); return real.call(this, list); };
-  let told1 = -1, left1 = -1, nose = null;
+  let told1 = -1, left1 = -1, nose = null, late = null;
   const stop = on('tick', () => {
     const ms = game.missions;
-    if (told1 < 0 && ms.current === m4 && ms.cargo.length === 2) { const e = ms.cargo[0]; emit('arrive', e, combat.shipsAlive); told1 = ms.run.leaks; left1 = ms.cargo.length; }
+    if (told1 < 0 && ms.current === m4 && ms.cargo.length === 2) { const e = ms.cargo[0]; emit('arrive', e, combat.shipsAlive); told1 = ms.run.leaks; left1 = ms.cargo.length; late = [ms.run.sunk, (combat._kill(e, 'missile'), ms.run.sunk), ms.run.leaks]; }
     if (nose === null && ms.current === m2 && ms.bombers.length === 2) { const e = ms.bombers[0]; nose = (wrap(ms.goal.x - e.pos.x) * e.fwd.x + wrap(ms.goal.z - e.pos.z) * e.fwd.z) / Math.hypot(wrap(ms.goal.x - e.pos.x), wrap(ms.goal.z - e.pos.z)); }
   });
   const r4 = flyMission(m4, 1, null, true), r2 = flyMission(m2, 1, null, true);
@@ -230,6 +230,7 @@ for (const m of MISSIONS) {
   // (the escort leads, so its berth is one place further in; the first cargo ship's is where the old ring was)
   check('honoursGoal: every ship of a convoy is given a berth on its own line, the first cargo ship\'s where it would have been through', sent.length >= 3 && sent.every(d => d.goal?.reach > 0) && [0, 1, 2].every(i => Math.abs(short[i] - (m4.goal.reach + (i - 1) * 430)) < 5), short.map(Math.round).join(' '));
   check("honoursGoal: the fight's 'arrive' counts a cargo ship through, once", told1 === 1 && left1 === 1, `${told1} through, ${left1} still under way`);
+  check('honoursGoal: a cargo ship sunk at its berth after it is through counts once: still through, not sunk as well', late && late[0] === 0 && late[1] === 0 && late[2] === 1, JSON.stringify(late));
   // (the rest arrive by the fight's own word where it gives one, or at the backstop ring further in where it does not)
   check('honoursGoal: the ships left alone are still counted through, and too many loses it', r4.won === false && r4.why === 'leak' && r4.leaks === most && (most === 1 || r4.time > 300), JSON.stringify(r4));
   check('honoursGoal: bombers left alone still reach the island and lose the base', nose !== null && r2.won === false && r2.why === 'leak', JSON.stringify(r2));
@@ -293,5 +294,64 @@ for (const m of MISSIONS) {
   game.progress = undefined; game.hangar = undefined;
 }
 check('every mission that ended told the rest of the game', ended.length >= MISSIONS.length && ended.every(r => typeof r.won === 'boolean' && r.score >= 0), String(ended.length));
+// ---- the gun run: a proving flight with ground targets, flown by the same stand-in over the real Kiln Head with
+// each aircraft's own fighting numbers (armour, missiles, gun) fitted the way the arsenal fits them
+function flyStrike(a, dice = 1) {
+  const { was, kit } = { was: game.progress, kit: { id: a.id, armour: a.armour ?? 1, missiles: a.missiles ?? 60, special: a.special ?? 1, gun: a.gun ?? 1, engines: a.engines ?? 1 } };
+  seed(dice); ground(true);
+  game.progress = { airframe: a };
+  flight.setAirframe?.(a.fly);
+  let res = null, now = 0, out = false, built = 0;
+  const stop = on('proving:end', r => { res = r; });
+  if (game.missions.prove('strike')) {
+    combat.setUpgrades?.(null, kit);
+    const c = combat, f = flight, inp = { ...still }, v = new THREE.Vector3();
+    built = game.missions.targets.length;
+    while (game.started && now < 400) {
+      const sites = game.missions.targets;
+      if (sites.length && (!c.target || !c.target.site || !c.target.alive)) {
+        let best = null;
+        for (const e of sites) if (e.alive && (!best || e.pos.distanceToSquared(f.pos) < best.pos.distanceToSquared(f.pos))) best = e;
+        if (best) { c.target = best; c.lock = 0; c.locked = false; c.picked = true; }
+      }
+      const t = c.target;
+      inp.x = 0; inp.y = 0; inp.boost = 0; inp.brake = 0;
+      if (t) {
+        v.copy(t.pos).sub(f.pos);
+        const d = v.length(), ex = Math.atan2(v.dot(f.right), v.dot(f.forward)), ey = Math.asin(Math.max(-1, Math.min(1, v.dot(f.up) / Math.max(d, 1))));
+        inp.x = Math.max(-1, Math.min(1, ex * 3)); inp.y = Math.max(-1, Math.min(1, ey * 3));
+        if (d > 2600 && Math.abs(ex) < 0.5) inp.boost = 1;
+        if (d < 1300) out = true; else if (d > 3500) out = false;
+        if (out) { const away = Math.atan2(-v.dot(f.right), -v.dot(f.forward)); inp.x = Math.max(-1, Math.min(1, away * 3)); inp.y = Math.max(-1, Math.min(1, (1400 - f.pos.y) / 600 - f.forward.y * 3)); inp.boost = 1; }
+        if (c.locked) c.fireMissile();
+      }
+      const under = Math.max(G(f.pos.x, f.pos.z), G(f.pos.x + f.forward.x * 700, f.pos.z + f.forward.z * 700), G(f.pos.x + f.forward.x * 1400, f.pos.z + f.forward.z * 1400));
+      if (f.pos.y - under < 500 && f.forward.y < 0.1) { inp.y = f.up.y > 0 ? 1 : -1; inp.x = 0; }
+      if (c.inbound > 0 && c.player.flares > 0) for (const mm of c.missiles) if (mm.alive && mm.target === PLAYER_TARGET && mm.pos.distanceTo(f.pos) < 1100) { c.flare(); break; }
+      f.update(dt, c.player.dead ? still : inp);
+      if (f.shift.lengthSq() > 0) c.shift(f.shift);
+      c.update(dt, inp, now);
+      now += dt;
+      emit('tick', dt, inp, now);
+    }
+  }
+  if (game.started) game.end();
+  stop(); ground(false); game.progress = was; flight.setAirframe?.({ top: 1, thrust: 1, turn: 1, roll: 1 }); combat.setUpgrades?.(null, null);
+  return res ? { ...res, built, losses: combat.player.losses } : null;
+}
+// (the gun run is switched off for the player: it has no medal times yet. It is given some here for the flight, so
+// what is there keeps working until it is finished: the targets stand on the island and can all be destroyed.)
+{
+  const { AIRFRAMES } = await import('../src/airframes.js');
+  const { COURSES, isBuilt } = await import('../src/mission-proving.js');
+  const off = !isBuilt('strike'), kept2 = COURSES.strike.medals;
+  COURSES.strike.medals = { gold: 60, silver: 80, bronze: 110 };
+  const rows = ['aj8', 'sf26', 'tb12'].map(id => ({ id, o: flyStrike(AIRFRAMES.find(x => x.id === id), 1) }));
+  COURSES.strike.medals = kept2;
+  for (const r of rows) console.log(`     gun run, ${r.id}: ${r.o ? `${r.o.won ? r.o.time + ' s' : 'out of time ' + r.o.gates + '/6'} (${r.o.added} s of it for damage), ${r.o.built} targets built` : 'did not start'}`);
+  check('gun run (switched off for the player): its six targets stand on Kiln Head and the stand-in destroys them all inside the time', rows.every(r => r.o?.course === 'strike' && r.o.built === 6 && r.o.won && r.o.gates === 6 && r.o.time < COURSES.strike.limit), JSON.stringify(rows.map(r => r.o)));
+  check('gun run: it is not offered to the player until it has medal times', off && !isBuilt('strike') && game.missions.proving.courses.strike.medals.gold === 0);
+  check('gun run: nothing of it is left behind', game.missions.targets.length === 0 && game.missions.goal === null && game.missions.course === null && !game.started);
+}
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

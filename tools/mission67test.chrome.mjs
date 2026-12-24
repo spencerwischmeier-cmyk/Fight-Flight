@@ -68,11 +68,11 @@ const sheet = () => page.evaluate(() => { const s = [...document.querySelectorAl
 
 // ---- the list: seven missions
 await tapEl('#campaign');
-const rows = await page.evaluate(() => [...document.querySelectorAll('.m-row')].map(b => `${b.disabled ? 'locked' : 'open'}:${b.querySelector('.best').textContent}`).join(' '));
+const rows = await page.evaluate(() => [...document.querySelectorAll('.m-row[data-mission]')].map(b => `${b.disabled ? 'locked' : 'open'}:${b.querySelector('.best').textContent}`).join(' '));
 check('the list has seven missions, the sixth open and the seventh locked', rows === 'open:S1:36 open:B2:20 open:A2:51 open:C2:30 open:A3:05 open:New locked:Locked', rows);
 check('the ring starts on the newest mission', await page.evaluate(() => document.activeElement?.dataset?.mission) === 'cold-morning');
 check('the list of seven fits a phone held sideways', await fits(), await sheet());
-check('every row is tall enough for a thumb', await page.evaluate(() => [...document.querySelectorAll('.m-row')].every(b => b.getBoundingClientRect().height >= 44)));
+check('every row is tall enough for a thumb', await page.evaluate(() => [...document.querySelectorAll('.m-row[data-mission]')].every(b => b.getBoundingClientRect().height >= 44)));
 check('a campaign still under way does not say it is complete', !/Complete/.test(await text('list-sub')) && !(await vis('list-end')), await text('list-sub'));
 await shot('1-list7');
 
@@ -150,7 +150,7 @@ await shot('11-end-portrait');
 await page.setViewport({ width: 667, height: 375, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await sleep(400);
 check('and a small phone', await fits(), await sheet());
 await tapEl('#end-list');
-check('the list says the campaign is complete and offers the report again', await vis('mission-list') && await vis('list-sub') && /Complete/.test(await text('list-sub')) && await vis('list-end') && await page.evaluate(() => [...document.querySelectorAll('.m-row')].every(b => !b.disabled)), await text('list-sub'));
+check('the list says the campaign is complete and offers the report again', await vis('mission-list') && await vis('list-sub') && /Complete/.test(await text('list-sub')) && await vis('list-end') && await page.evaluate(() => [...document.querySelectorAll('.m-row[data-mission]')].every(b => !b.disabled)), await text('list-sub'));
 check('the finished list fits a small phone', await fits(), await sheet());
 await shot('13-list-done');
 await tapEl('#list-end');

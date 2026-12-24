@@ -75,6 +75,11 @@ export const LINES = {
   // ---- the end of the campaign: Sundial's closing words (written in round 4: waiting for a recording)
   mEnd1: { who: 'awacs', text: 'Ember One, Sundial. That was the last of them. The sky over the islands is quiet again.' },
   mEnd2: { who: 'awacs', text: 'Seven missions, and you saw every one through. It has been an honour. Sundial, out.' },
+
+  // ---- proving flights: Sundial's word at the end of one (written in round 5: waiting for a recording)
+  pGold: { who: 'awacs', text: 'That is a gold time, Ember One. Nothing wasted.' },
+  pDone: { who: 'awacs', text: 'Course complete, Ember One. Your time is on the board.' },
+  pLate: { who: 'awacs', text: 'Out of time, Ember One. Come round and fly it again.' },
 };
 
 // Lines the missions use that already had a recording before this file existed (src/sounds.js has the words).

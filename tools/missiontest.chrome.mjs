@@ -45,7 +45,7 @@ const look = () => page.evaluate(() => {
     restart: vis('restart'), enemiesRow: !document.querySelector('#menu [data-enemies]').closest('.row').hidden, menu: vis('menu'),
     goal: document.getElementById('ob-goal').textContent, count: document.getElementById('ob-count').textContent, clock: document.getElementById('ob-clock').textContent, score: document.getElementById('ob-score').textContent,
     focus: document.activeElement?.id || document.activeElement?.dataset?.mission || document.activeElement?.tagName, title: document.getElementById('db-title').textContent,
-    letter: document.getElementById('db-letter').textContent, bannerText: document.getElementById('mission-banner').textContent, rows: [...document.querySelectorAll('.m-row')].map(b => `${b.disabled ? 'locked' : 'open'}:${b.querySelector('.best').textContent}`),
+    letter: document.getElementById('db-letter').textContent, bannerText: document.getElementById('mission-banner').textContent, rows: [...document.querySelectorAll('.m-row[data-mission]')].map(b => `${b.disabled ? 'locked' : 'open'}:${b.querySelector('.best').textContent}`),
     objBox: vis('objective') ? box('objective') : null, sheet: [...document.querySelectorAll('#mission .sheet')].filter(s => !s.hidden).map(s => { const r = s.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom), innerHeight]; })[0] ?? null,
     leakBox: vis('ob-leak-box'), leaks: document.getElementById('ob-leaks').textContent, earned: vis('db-earned') ? document.getElementById('db-earned').textContent : '', scene: g.sound?.scene,
     limits: document.getElementById('br-limits').textContent, table: document.getElementById('db-table').textContent,

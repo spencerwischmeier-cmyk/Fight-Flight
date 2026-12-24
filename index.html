@@ -381,6 +381,9 @@ body.sp-on #missile.on[data-sp]{background:rgba(255,180,94,.34);border-color:var
 #mission-banner.lost b{color:var(--red)}
 #mission-banner span{display:block;margin-top:8px;font-size:11px;letter-spacing:.2em;text-indent:.2em;text-transform:uppercase}
 @keyframes m-banner{0%{opacity:0;transform:scale(1.08)}100%{opacity:1;transform:none}}
+/* a proving flight's opening words: lower and smaller, so the first ring ahead shows above them */
+#mission-banner.intro{top:58%}
+#mission-banner.intro b{font-size:clamp(20px,6.5vmin,34px)}
 /* the campaign screens: mission list, briefing, debrief. One shows at a time, over the title scene */
 #mission{position:fixed;inset:0;display:grid;place-items:center;background:rgba(10,15,22,.5);padding:var(--gt) var(--gr) var(--gb) var(--gl);overflow:auto}
 #mission,#mission *{touch-action:pan-y}
@@ -411,7 +414,17 @@ body.sp-on #missile.on[data-sp]{background:rgba(255,180,94,.34);border-color:var
 .end-table .no,.end-table b{color:var(--amber)}
 .end-table b{font-family:var(--display);font-weight:500;font-size:15px;line-height:1;text-align:center}
 .end-table span:nth-child(5n+4),.end-table span:nth-child(5n){text-align:right;color:var(--ink-dim)}
-#db-title.lost{color:var(--red)}
+#db-title.lost,#pv-name.lost{color:var(--red)}
+/* the proving card: the time is the big figure; under the medal times, the four courses to pick from */
+.pv-rank b{font-size:64px;min-width:0;font-variant-numeric:tabular-nums}
+.pv-rank .total{font-size:26px}
+#mission-prove .db-table{margin-top:-6px}
+.pv-picks{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pv-picks button{min-height:44px;padding:3px 8px;border-radius:12px;border:1px solid var(--line);font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;text-align:center}
+.pv-picks button i{display:block;font-style:normal;font-weight:400;font-size:10px;letter-spacing:.06em;text-transform:none;color:var(--ink-dim)}
+.pv-picks button i.mine{color:var(--amber)}
+.pv-picks button[aria-pressed="true"]{border-color:var(--amber);background:rgba(255,180,94,.16)}
+.pv-picks button[disabled]{opacity:.45;cursor:default}
 .db-rank{display:flex;align-items:center;gap:16px}
 .db-rank b{font-family:var(--display);font-weight:500;font-size:84px;line-height:.9;color:var(--amber);min-width:52px;text-align:center}
 .db-rank.lost b{font-size:40px;color:var(--red)}
@@ -421,7 +434,7 @@ body.sp-on #missile.on[data-sp]{background:rgba(255,180,94,.34);border-color:var
 .db-table span:nth-child(3n){text-align:right}
 .db-table .neg{color:var(--red)}
 .db-table .sum{margin-top:3px;padding-top:5px;border-top:1px solid var(--line);font-weight:600}
-@media (max-height:420px){.m-rows{gap:5px}.m-row{min-height:44px;padding:2px 16px}.m-row .no{font-size:26px}.m-row .best b{font-size:24px}.db-rank b{font-size:64px}.db-rank.lost b{font-size:34px}#mission .words{font-size:12px;line-height:1.36}}
+@media (max-height:420px){.pv-rank b{font-size:48px}#mission-prove{gap:8px 26px}#mission-prove .col{gap:8px}.m-rows{gap:5px}.m-row{min-height:44px;padding:2px 16px}.m-row .no{font-size:26px}.m-row .best b{font-size:24px}.db-rank b{font-size:64px}.db-rank.lost b{font-size:34px}#mission .words{font-size:12px;line-height:1.36}}
 </style>
 <div id="objective" hidden>
   <p class="goal"><span id="ob-goal"></span><b id="ob-count"></b></p>
@@ -475,6 +488,23 @@ body.sp-on #missile.on[data-sp]{background:rgba(255,180,94,.34);border-color:var
     <div class="col"><div class="end-table" id="end-table"></div><p class="dim" id="end-jets" hidden></p></div>
     <div class="btns"><button class="wide" id="end-list" data-back>Missions</button><button class="wide main" id="end-menu">Main menu</button></div>
     <p class="padhint full"><b>Cross</b> main menu · <b>Circle</b> back to the missions</p>
+  </div>
+  <!-- a proving flight's card: before the flight what the course asks, after it the time, the medal and the best -->
+  <div class="sheet" id="mission-prove" role="dialog" aria-label="Proving flight" hidden>
+    <p class="sub full" id="pv-sub"></p>
+    <h2 id="pv-name"></h2>
+    <div class="col">
+      <div class="db-rank pv-rank" id="pv-result" hidden><b id="pv-time"></b><div><p class="sub">Seconds</p><p class="total" id="pv-medal"></p><p class="dim" id="pv-best"></p></div></div>
+      <div class="col words" id="pv-words"></div>
+      <p class="dim" id="pv-note"></p>
+    </div>
+    <div class="col">
+      <p class="sub">Medal times</p>
+      <div class="db-table" id="pv-table"></div>
+      <div class="pv-picks" id="pv-picks" role="group" aria-label="Courses"></div>
+    </div>
+    <div class="btns"><button class="wide" id="pv-back" data-back>Missions</button><button class="wide main" id="pv-fly">Fly</button></div>
+    <p class="padhint full"><b>Cross</b> fly · <b>D-pad</b> pick a course · <b>Circle</b> back</p>
   </div>
 </section>
 <!-- ==== end of zone: missions ==== -->
