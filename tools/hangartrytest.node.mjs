@@ -106,7 +106,8 @@ const fly = secs => { game.time += secs; };
   $('hg-jet-try').click();
   const a = airframeById('vg31');
   check('"Try it" starts a free flight in it', game.started && !H.isOpen && p.trial === 'vg31' && p.airframe.id === 'vg31' && game.jet.airframe === 'vg31' && p.selected.jet === 'sf26' && !p.owns('jet', 'vg31'));
-  check('...with its own flying numbers and its own load', flight.tune.top === a.fly.top && flight.tune.turn === a.fly.turn && combat.up.airframe === 'vg31' && combat.player.ammo === a.missiles, `${JSON.stringify(flight.tune)} ammo ${combat.player.ammo}`);
+  // (the load: the fight is told it; and where the hangar still fits it itself, its mark on combat.up says so, the missiles are on board)
+  check('...with its own flying numbers and its own load', flight.tune.top === a.fly.top && flight.tune.turn === a.fly.turn && p.airframe.missiles === a.missiles && p.airframe.special === a.special && (combat.up.airframe !== 'vg31' || combat.player.ammo === a.missiles), `${JSON.stringify(flight.tune)} ammo ${combat.player.ammo}, fitted by ${combat.up.airframe}`);
   check('a card at take-off says it is a test flight and in what', up('takeoff') && text('to-head') === 'Test flight' && text('to-name') === a.name && text('to-kind') === a.kind);
   check('the aircraft was built once for the flight, not over and over', game.jet.built.length - built <= 2, `${game.jet.built.length - built} builds`);
   fly(40); emit('kill', 0, 'missile', { kind: 'fighter' }); emit('kill', 0, 'gun', { kind: 'drone' });

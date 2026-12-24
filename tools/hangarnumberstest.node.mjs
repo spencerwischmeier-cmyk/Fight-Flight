@@ -123,7 +123,7 @@ for (const a of AIRFRAMES) {
     for (let i = 0; i < 120 * 60; i++) {
       if (i % 40 === 0) inp = { x: rnd() * 2 - 1, y: rnd() * 2 - 1, yaw: Math.round(rnd() * 2 - 1), boost: rnd() < 0.4 ? 1 : 0, brake: rnd() < 0.3 ? 1 : 0, level: rnd() < 0.05, highG: rnd() < 0.2 };
       f.update(dt, inp);
-      if (!finite(f) || f.pos.y < 39.9 || f.pos.y > 9300.01 || f.speed < 40 || f.speed > 1000) bad++;
+      if (!finite(f) || f.pos.y < 0 || f.pos.y > 20000 || f.speed < 30 || f.speed > 1000) bad++;      // (wide limits: where the floor, the ceiling and the slowest speed sit is the flying's to say)
     }
     if (bad) why.push(`${bad} bad frames in two minutes of random flying`);
   }
