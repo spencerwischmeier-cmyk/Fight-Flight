@@ -116,3 +116,16 @@ gets it for nothing if the screen follows a few rules. main.js owns the one `Pad
 - The play test is split: `bash tools/check.sh quick play` is the touch route and the panels, `... play2` the fight,
   the controller, the keys and the lost picture.
 
+
+## Round 7
+
+- **Settings: "Take-off: On / Off"** (`#row-takeoff`, buttons `data-takeoff`, store key `takeoff`). It shows in
+  the Settings sheet from the title screen only (`#menu:not(.settings) #row-takeoff` is hidden: the pause menu
+  is full). First column, so a sideways phone's sheet is no taller than before.
+- **The take-off film** shows `#film-skip` ("Tap or press to skip") and the hangar's "You fly" card over the
+  picture; `body.film` hides `.hud`, `.pads`, `.steer`, `#objective` and `.tools`. Any tap, key or button ends it.
+- **How to fly** has a Wingman row on each tab (`[data-wing="touch" | "pad" | "keys"]`). The page's own words
+  name no button. `wingHelp()` in `src/main.js` puts in `game.arsenal.orderHelp[tab]` (a sentence) or, from
+  `game.arsenal.orderNames = { attack: { pad, keys }, cover: { pad, keys } }`, "X for Attack my target, Y for
+  Cover me", when the arsenal gives either. The controller tab's Pause and Menus rows are one row now, so the
+  sheet is no taller.
