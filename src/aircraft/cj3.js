@@ -104,7 +104,8 @@ export function build({ far = false } = {}) {
   if (!far) {
     skin.push(can.fairing);
     dark.push(K.pitot([TIP_X + 0.14, wingY(TIP_X), -0.28], 0.6), K.blade(0, BODY.bottomY(-1.5, 0), -1.5, -1));
-    out.frame = K.merge([can.frame, F.hoop(CAN, -3.9)]);          // a framed hood: one more hoop over the pilot out.seat = c.seat; out.lights = K.merge(lights);
+    // a framed hood: one more hoop over the pilot
+    out.frame = K.merge([can.frame, F.hoop(CAN, -3.9)]); out.seat = c.seat; out.lights = K.merge(lights);
   }
   Object.assign(out, { skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, pilot: c.pilot, nozzles: K.merge(nz.shell), bores: nz.bore, discs: [nz.disc] });
 
