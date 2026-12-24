@@ -74,6 +74,10 @@ function fight(model) {
   check('the player\'s gun and missiles pass it by', w.hp === hp && w.alive && c.player.kills === mine);
   c.removeFriend(w); F.draw();
   check('removed: gone from the sky and the picture', !w.alive && K.mesh.count === 0 && c.friendsAlive === 0);
+  const kinds = ['vg31', 'fs17', 'bw52', 'aj8', 'cj3', 'tb12'].map(id => c._friendKind(id));
+  check('the six new aircraft each have a friendly shape of their own, 500 to 900 triangles', kinds.every((K, i) => K && K.id === ['vg31', 'fs17', 'bw52', 'aj8', 'cj3', 'tb12'][i] && K.triangles >= 500 && K.triangles <= 900 && K.anchors.nozzles.length >= 1 && K.anchors.wingtips.length === 2), kinds.map(K => `${K?.id} ${K?.triangles}`).join(', '));
+  const heavy = ['dl9', 'st44'].map(id => c._friendKind(id));
+  check('no friend is drawn with more than 3,000 triangles (one with no far-off shape yet flies as the first jet)', heavy.every(K => K && K.triangles <= 3000) && Object.values(c.friendMesh).every(K => !K || K.triangles <= 3000), heavy.map(K => `${K?.id} ${K?.triangles}`).join(', '));
   const all = c.spawnFriends(6, { aircraft: 'no-such-aircraft' });
   check('four at most; an aircraft that cannot be built is flown as the first jet', all.length === 4 && all.every(f => f.alive && f.mesh) && new Set(all.map(f => f.name)).size === 4, all.map(f => f.name + ' ' + f.aircraft).join(', '));
 }
@@ -102,6 +106,7 @@ function fight(model) {
   F.step(0.2);
   const [w] = c.spawnFriends(1, { bearing: 0, distance: 1300, hold: 999 });
   const [e] = c.spawn(1, { kind: 'fighter', bearing: 0, distance: 4200, hold: 0.5 });
+  e.cooldown = 1;          // (ready to fire as soon as it is placed: the dice are not asked how long it waits)
   let after = 0, prey = false;
   F.step(12, () => { after = Math.max(after, c._after(w)); prey ||= e.prey === w; });
   check('an enemy jet takes a nearer friend for its target and fires at it', prey && after >= 1 && c.inbound === 0 && F.count('launch') === 0, `${after} after the friend, ${c.inbound} after the player`);

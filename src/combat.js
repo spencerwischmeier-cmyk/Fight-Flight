@@ -21,6 +21,7 @@ const SITE_SEEN = 9000;         // the target picker leaves out ground targets f
 const FAR_JET = 900;            // an enemy jet further than this from the camera is drawn from its far-off shape (m, for a fighter)
 const MAX_BITS = 48;            // pieces of broken aircraft in the air at once
 const MAX_FRIENDS = 4;          // friendly aircraft in the sky at once
+const FRIEND_MOST = 3000;       // a friend's shape may have this many triangles at most (the far-off shapes have 600 to 800)
 const G0 = 9.81, LEAN = 2.2;     // (LEAN softens the bank a turn asks for: 1 would be the true bank for the speed and rate of turn)
 const ZAXIS = new THREE.Vector3(0, 0, 1);
 const TURN_COST = 60;            // a jet pulling all the turn it has loses this much speed every second (m/s): the engine has to win it back
@@ -484,8 +485,11 @@ export class Combat {
     if (F) return F;
     if (F === null) return id !== FIRST_JET ? this._friendKind(FIRST_JET) : null;
     try {
-      const model = buildAircraft(id, { far: true }), A = model.anchors;
-      const mesh = this._many(friendShape(model), MAX_FRIENDS);
+      const model = buildAircraft(id, { far: true }), A = model.anchors, shape = friendShape(model);
+      // (an aircraft with no cheap far-off shape yet comes back in full detail, twelve thousand triangles: too many
+      // to draw four of on a phone, so it is flown as the first jet's shape until its module offers `far`)
+      if (shape.attributes.position.count / 3 > FRIEND_MOST && id !== FIRST_JET) { shape.dispose(); throw new Error('no far shape'); }
+      const mesh = this._many(shape, MAX_FRIENDS);
       this.jetMeshes.push(mesh); this.jet.scene.add(mesh);
       F = { id, mesh, triangles: mesh.geometry.attributes.position.count / 3, anchors: {
         nozzles: A.flames?.length ? A.flames : [new THREE.Vector3(0, 0, model.size.length * 0.48)], nozzleRadius: 0.33 * (A.flameWide ?? 1),
@@ -502,7 +506,7 @@ export class Combat {
     const P = this.player;
     let best = null, bs = 1e9;
     for (const e of this.enemies) {
-      if (!e.alive || e.ship || e.pos.distanceToSquared(P.pos) > 14000 * 14000) continue;
+      if (!e.alive || e.ship || e.pos.distanceToSquared(P.pos) > 9000 * 9000) continue;
       let d = e.pos.distanceTo(f.pos);
       for (const o of this.friends) if (o !== f && o.alive && o.target === e) d += 2500;
       if (e === this.target) d += 1200;
@@ -723,6 +727,9 @@ export class Combat {
     const G = this.ground, land = G ? Math.max(G(e.pos.x, e.pos.z), G(e.pos.x + e.vel.x * 2.5, e.pos.z + e.vel.z * 2.5), G(e.pos.x + e.vel.x * 5, e.pos.z + e.vel.z * 5)) : 0;
     if (e.pos.y < land + 400) goal.y = Math.max(goal.y, e.pos.y + 900);
     if (e.pos.y > 7800) goal.y = Math.min(goal.y, e.pos.y - 900);
+    // (a friend chasing a low enemy down from a great height must not follow it into the sea: it begins its
+    // pull-out in good time for how fast it is coming down. The enemy's own flying is left exactly as it was.)
+    if (e.friend && e.vel.y < 0 && e.pos.y - land < 400 - e.vel.y * 5) goal.y = Math.max(goal.y, e.pos.y + 900);
 
     _c.subVectors(goal, e.pos).normalize();
     _d.copy(e.fwd);
@@ -751,6 +758,7 @@ export class Combat {
     e.vel.copy(e.fwd).multiplyScalar(e.speed);
     e.pos.addScaledVector(e.vel, dt);
     if (land > 0) { const here = G(e.pos.x, e.pos.z) + 60; if (e.pos.y < here) e.pos.y = here; }       // never into a hillside
+    else if (e.friend && e.pos.y < 60) { e.pos.y = 60; if (e.fwd.y < 0) { e.fwd.y = 0; e.fwd.normalize(); } }      // (nor a friend into the sea)
     attitude(e.fwd, e.bank, e.right, e.quat);
     if (Math.abs(e.aoa) > 1e-3) e.quat.multiply(_q.setFromAxisAngle(XAXIS, e.aoa));
   }

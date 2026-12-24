@@ -315,14 +315,16 @@ so nothing of the player's locks, boxes, hits or counts them. Each has the field
   hinge, nothing turned) baked into one geometry in one plain friendly paint (`FRIEND_PAINT`: blue-grey skin,
   dark canopy and pipes), one instanced mesh an aircraft kind (`combat.friendMesh[id] = { mesh, triangles,
   anchors }`, built the first time that kind is sent, and added to `combat.jetMeshes`, so it is hidden while
-  empty). 616 triangles for the first jet, 676 for the VG-31. Pipe glows, burner flame, wingtip lights, hit flash,
+  empty). 576 to 820 triangles: 616 for the first jet, 676 for the VG-31. **The DL-9 and the ST-44 have no far
+  version yet** (`{ far: true }` hands back all 11,652 and 12,504 triangles): a shape over `FRIEND_MOST` (3,000)
+  is refused and that friend is drawn as the first jet until its module offers `far`. Pipe glows, burner flame, wingtip lights, hit flash,
   soot and scorch are the enemy's own code (`prepare` walks the enemies, then the friends).
   `modelshot.mjs <worktree> src/combat.js:buildFriendPreview x.png '{"args":["vg31"]}'` draws one without the game.
 - **Flying** is `_fly(e, goal, rate, want, dt)`, the enemy's own manners lifted out of `_enemy` and shared: bank
   for the turn, roll then pull, the nose leading, the burner, the cost of a turn; `_wear` gives the smoke when hit
   and the vapour. With nothing to fight a friend keeps station on the player's wing (it steers for a point
   1,800 m ahead of its place, so it slides in and does not weave); otherwise it chases its target.
-- **Fighting** (`_friend`): it picks the nearest enemy JET within 14 km of the player that no other friend has
+- **Fighting** (`_friend`): it picks the nearest enemy JET within 9 km of the player that no other friend has
   (the player's own target last), fires a real missile from 600 to 3,800 m inside 20 degrees (every 7 to 13 s;
   three quarters of the player's damage, 0.6 of its turn) and its gun inside 850 m (0.8 of a player's round;
   jets only). A missile coming for it: flares, and a break across its path.
