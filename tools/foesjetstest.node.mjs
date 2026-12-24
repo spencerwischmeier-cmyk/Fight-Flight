@@ -1,0 +1,97 @@
+// The FOES bot's three flyable aircraft (fs17, aj8, cj3): do the moving surfaces go the RIGHT WAY, and is each
+// aircraft the shape its name promises? Plain Node, no browser. tools/aircrafttest.node.mjs checks the contract's
+// form; this checks its meaning (docs/AIRCRAFT.md, "Moving parts"):
+//   stick back: a tailplane's or elevator's trailing edge goes UP, a foreplane's leading edge goes UP
+//   stick right: the right aileron's trailing edge goes UP and the left one's DOWN
+//   nose right: a rudder's trailing edge goes to the RIGHT
+//   brake: the brake surfaces open away from the aircraft; flap: flaps go DOWN
+import * as THREE from 'three';
+import { buildAircraft, poseOf } from '../src/aircraft/index.js';
+import { AIRFRAMES } from '../src/airframes.js';
+
+let fails = 0, passes = 0;
+const check = (name, ok, extra = '') => { if (ok) passes++; else { fails++; console.log('FAIL', name, extra); } };
+
+// where a mover's rearmost (or foremost) points are, in the aircraft's own axes, for a pose
+const v = new THREE.Vector3(), q = new THREE.Quaternion();
+function edge(m, angle, front = false) {
+  const P = m.geo.attributes.position; m.geo.computeBoundingBox();
+  const b = m.geo.boundingBox, lim = front ? b.min.z + (b.max.z - b.min.z) * 0.15 : b.max.z - (b.max.z - b.min.z) * 0.15;
+  const sum = new THREE.Vector3(); let n = 0;
+  q.setFromAxisAngle(m.axis, angle);
+  for (let i = 0; i < P.count; i++) {
+    if (front ? P.getZ(i) > lim : P.getZ(i) < lim) continue;
+    sum.add(v.fromBufferAttribute(P, i).applyQuaternion(q).add(m.origin)); n++;
+  }
+  return sum.multiplyScalar(1 / n);
+}
+const moved = (model, name, input, front = false) => {
+  const m = model.movers.find(x => x.name === name);
+  if (!m) return null;
+  const pose = poseOf(model, input);
+  return edge(m, pose[name], front).sub(edge(m, 0, front));
+};
+
+const WANT = {
+  fs17: { engines: 2, pitch: [['foreplaneR', 'front'], ['foreplaneL', 'front']], roll: ['flaperonR', 'flaperonL'], yaw: ['rudderR', 'rudderL'], brake: [['brake', 'y', 1]], flap: ['flaperonR', 'flaperonL'] },
+  aj8: { engines: 2, pitch: [['ruddervatorR'], ['ruddervatorL']], roll: ['aileronTopR', 'aileronTopL'], roll2: ['aileronBottomR', 'aileronBottomL'], yaw: ['ruddervatorR', 'ruddervatorL'],
+    brake: [['aileronTopR', 'y', 1], ['aileronTopL', 'y', 1], ['aileronBottomR', 'y', -1], ['aileronBottomL', 'y', -1]], flap: ['flapR', 'flapL'], rails: 8 },
+  cj3: { engines: 1, pitch: [['elevatorR'], ['elevatorL']], roll: ['aileronR', 'aileronL'], yaw: ['rudder'], brake: [['brakeR', 'x', 1], ['brakeL', 'x', -1]], flap: ['flapR', 'flapL'] },
+};
+
+for (const id of Object.keys(WANT)) {
+  const W = WANT[id], m = buildAircraft(id), t = `${id}:`, entry = AIRFRAMES.find(a => a.id === id);
+  check(`${t} has a shape of its own`, m.source === 'module', m.source);
+  check(`${t} stays inside the 16,000 triangles the contract allows`, m.triangles <= 16000, `${m.triangles}`);
+  check(`${t} has as many jet pipes as the table has engines`, m.discs.length === W.engines && entry.engines === W.engines);
+  for (const [name, where] of W.pitch) {
+    const d = moved(m, name, { pitch: 1 }, where === 'front');
+    check(`${t} stick back: ${name} ${where === 'front' ? 'leading' : 'trailing'} edge goes up`, !!d && d.y > 0.05, d ? d.y.toFixed(3) : 'missing');
+  }
+  for (const pair of [W.roll, W.roll2].filter(Boolean)) {
+    const r = moved(m, pair[0], { roll: 1 }), l = moved(m, pair[1], { roll: 1 });
+    check(`${t} stick right: ${pair[0]} trailing edge up, ${pair[1]} down`, !!r && !!l && r.y > 0.03 && l.y < -0.03, r && l ? `${r.y.toFixed(3)} ${l.y.toFixed(3)}` : 'missing');
+  }
+  for (const name of W.yaw) {
+    const d = moved(m, name, { yaw: 1 });
+    check(`${t} nose right: ${name} trailing edge goes right`, !!d && d.x > 0.05, d ? d.x.toFixed(3) : 'missing');
+  }
+  for (const [name, axis, sign] of W.brake) {
+    const d = moved(m, name, { brake: 1 });
+    check(`${t} brake: ${name} opens outward`, !!d && d[axis] * sign > 0.1, d ? d[axis].toFixed(3) : 'missing');
+  }
+  for (const name of W.flap) {
+    const d = moved(m, name, { flap: 1 });
+    check(`${t} flap: ${name} goes down`, !!d && d.y < -0.03, d ? d.y.toFixed(3) : 'missing');
+  }
+  // every mover turns a real amount for its main input and no more than a real surface does
+  for (const mv of m.movers) {
+    const most = Math.max(...Object.values(mv.by).map(Math.abs));
+    check(`${t} ${mv.name} moves between 10 and 60 degrees`, most >= 10 * Math.PI / 180 && mv.max <= 60 * Math.PI / 180 + 1e-9, `${(most * 180 / Math.PI).toFixed(0)} of ${(mv.max * 180 / Math.PI).toFixed(0)}`);
+  }
+  if (W.rails) check(`${t} has ${W.rails} missile rails`, m.anchors.rails.length === W.rails, `${m.anchors.rails.length}`);
+  // the pilot's head is under the glass: the top of the helmet is below the top of the canopy
+  const glass = m.parts.canopy; glass.computeBoundingBox();
+  check(`${t} the helmet fits under the glass`, m.anchors.head.y + 0.15 < glass.boundingBox.max.y && m.anchors.eye.y < glass.boundingBox.max.y, `${m.anchors.head.y.toFixed(2)} under ${glass.boundingBox.max.y.toFixed(2)}`);
+  // a cheap far version builds and keeps the fixed parts' names
+  const far = buildAircraft(id, { far: true });
+  check(`${t} has a cheap far shape with the same main parts`, ['skin', 'canopy', 'nozzles', 'bores'].every(k => far.parts[k]) && far.triangles < 2600 && far.discs.length === W.engines, `${far.triangles} triangles`);
+}
+
+// what makes each one itself
+{
+  const P = id => buildAircraft(id).paint;
+  const fs = P('fs17').WING;      // root leading edge, tip leading edge: the tip must be AHEAD of the root
+  check('fs17: the wing sweeps forward (tip ahead of the root, front and back)', fs[1][1] < fs[0][1] - 1 && fs[2][1] < fs[4][1] - 2, `${fs[0][1]} to ${fs[1][1]}`);
+  const aj = P('aj8').WING;
+  check('aj8: the wing is straight (hardly any sweep)', Math.abs(aj[1][1] - aj[0][1]) < 1, `${aj[0][1]} to ${aj[1][1]}`);
+  const cj = P('cj3').WING;
+  check('cj3: the wing sweeps back', cj[1][1] > cj[0][1] + 2.5, `${cj[0][1]} to ${cj[1][1]}`);
+  const a = buildAircraft('aj8').anchors, c = buildAircraft('cj3');
+  check('aj8: two pipes side by side at the very tail, the gun low on one side of the nose', a.flames.every(f => Math.abs(f.x) < 0.8 && f.z > 8) && a.gun.y < -0.3 && a.gun.x > 0.3 && a.gun.z < -7);
+  check('aj8: a butterfly tail (no tailplane, nothing called a rudder or an elevator)', buildAircraft('aj8').paint.STAB === null && !buildAircraft('aj8').movers.some(v => /^(rudder|elevator|stab)[RL]?$/.test(v.name)));
+  check('cj3: one pipe on the middle line at the very tail', c.anchors.flames.length === 1 && Math.abs(c.anchors.flames[0].x) < 0.01 && c.anchors.flames[0].z > c.paint.TAIL_Z);
+}
+
+console.log(fails ? `${fails} checks FAILED (${passes} passed)` : `foesjets: ${passes} passed, 0 failed`);
+process.exit(fails ? 1 : 0);
