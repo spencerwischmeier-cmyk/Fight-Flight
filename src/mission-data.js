@@ -3,6 +3,8 @@
 // A mission:
 //   id, name, place    (names are made up for this game; the places are the scenery's own islands where they fit)
 //   sky       the time of day or weather it is flown in: 'dawn', 'noon', 'dusk', 'overcast' or 'night'
+//   kind      what sort of mission it is, in one word, said here so nobody has to guess it from the first objective:
+//             'dogfight', 'defence', 'strike' or 'hold-out' (KINDS; the hangar's medals read it, the briefing shows it)
 //   blurb     one line for the mission list
 //   brief     what Sundial says at the briefing: keys of lines in src/mission-lines.js
 //   expect    what the player should expect, in a line or two
@@ -49,10 +51,13 @@
 // the arsenal does not know, so a leader is still tougher than the rest without that part.
 // The difficulty level (Easy, Normal, Hard) changes lives, time and leaks: see LEVELS in mission-logic.js.
 
+// The kinds of mission there are, with the word the briefing shows for each.
+export const KINDS = { dogfight: 'Dogfight', defence: 'Defence', strike: 'Strike', 'hold-out': 'Hold-out' };
+
 export const MISSIONS = [
   // A first dogfight: weak scouts to learn on, then pairs, then a leader worth the name.
   {
-    id: 'last-light', name: 'Last Light', place: 'Sable Reach', sky: 'dusk',
+    id: 'last-light', name: 'Last Light', place: 'Sable Reach', sky: 'dusk', kind: 'dogfight',
     blurb: 'Raiders are crossing the Reach at sunset. Turn them back.',
     brief: ['m1Brief1', 'm1Brief2'],
     expect: 'Two drones, six fighters and an ace, in three groups. You are re-armed and patched up after each group.',
@@ -91,7 +96,7 @@ export const MISSIONS = [
 
   // Something to guard: bombers that do not fight but will not stop, and the island they are making for.
   {
-    id: 'harrow-watch', name: 'Harrow Watch', place: 'Harrow', sky: 'overcast',
+    id: 'harrow-watch', name: 'Harrow Watch', place: 'Harrow', sky: 'overcast', kind: 'defence',
     blurb: 'Heavy bombers are making for the island base. Stop them.',
     brief: ['m2Brief1', 'm2Brief2'],
     expect: 'Eight bombers in three waves, each with an escort. Bombers take a lot of hits: rockets and the gun work well up close.',
@@ -135,7 +140,7 @@ export const MISSIONS = [
 
   // Numbers: a sky full of small weak things, a clock, and the ace who leads the last of them in.
   {
-    id: 'wasp-season', name: 'Wasp Season', place: 'Lantern Atoll', sky: 'noon',
+    id: 'wasp-season', name: 'Wasp Season', place: 'Lantern Atoll', sky: 'noon', kind: 'dogfight',
     blurb: 'A drone swarm and the ace who leads it. Twenty-four kills, seven minutes.',
     brief: ['m3Brief1', 'm3Brief2'],
     expect: 'One missile downs a drone and the gun shreds them. They only fire from close in, so keep moving and take whatever is in front of you.',
@@ -172,7 +177,7 @@ export const MISSIONS = [
 
   // Ships: slow targets that shoot back hard, a place they must not reach, and a weapon made for them.
   {
-    id: 'salt-road', name: 'Salt Road', place: 'Kiln Head', sky: 'noon',
+    id: 'salt-road', name: 'Salt Road', place: 'Kiln Head', sky: 'noon', kind: 'strike',
     blurb: 'Two supply convoys are running for Kiln Head. Sink the cargo ships.',
     brief: ['m4Brief1', 'm4Brief2', 'm4Brief3'],
     expect: 'Four cargo ships in two convoys, each led by a warship with flak, guns and missiles. Fighters fly cover. The warships are worth a lot, but only the cargo ships have to go down.',
@@ -209,7 +214,7 @@ export const MISSIONS = [
 
   // The hold-out: nothing to chase and nowhere to go. Three minutes over the base in the dark, and they keep coming.
   {
-    id: 'midnight-hold', name: 'Midnight Hold', place: 'Harrow', sky: 'night',
+    id: 'midnight-hold', name: 'Midnight Hold', place: 'Harrow', sky: 'night', kind: 'hold-out',
     blurb: 'Hold the night sky over the base until the relief flight arrives.',
     brief: ['m5Brief1', 'm5Brief2'],
     expect: 'Three minutes. Fighters and drones come from every side and keep coming, and an ace joins for the last minute. Staying in the air matters more than the kills.',
@@ -238,7 +243,7 @@ export const MISSIONS = [
   // The strike: nothing here comes to the player. Targets that sit still and shoot back, an order worth doing them
   // in (the radar first), and fuel tanks that take whatever stands beside them.
   {
-    id: 'cold-morning', name: 'Cold Morning', place: 'Stonewake', sky: 'dawn',
+    id: 'cold-morning', name: 'Cold Morning', place: 'Stonewake', sky: 'dawn', kind: 'strike',
     blurb: 'A strike post has gone up on Stonewake. Destroy it at first light.',
     brief: ['m6Brief1', 'm6Brief2'],
     expect: 'Eight targets on the island: a radar on the summit, three gun sites, two missile sites and two fuel tanks. Missiles lock them like anything else; rockets and the gun work from close in. A few fighters fly cover.',
@@ -277,7 +282,7 @@ export const MISSIONS = [
 
   // The last one. No place to guard and nothing to count: their best pilots, one at a time, and then all at once.
   {
-    id: 'long-shadows', name: 'Long Shadows', place: 'Sable Reach', sky: 'dusk',
+    id: 'long-shadows', name: 'Long Shadows', place: 'Sable Reach', sky: 'dusk', kind: 'dogfight',
     blurb: 'Thorn flight, their best, is coming for Ember One. End it.',
     brief: ['m7Brief1', 'm7Brief2'],
     expect: 'Three aces, one after another, then their leader with an ace on each wing and two fighters close behind. An ace breaks a lock and comes at you from the side: keep turning, save your flares, and fire the moment the box turns red.',

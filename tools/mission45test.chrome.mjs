@@ -65,7 +65,7 @@ await sleep(400);
 
 // ---- the list: five missions, best rank and quickest time
 await tapEl('#campaign');
-const rows = await page.evaluate(() => [...document.querySelectorAll('.m-row')].map(b => `${b.disabled ? 'locked' : 'open'}:${b.querySelector('.best').textContent}`).join(' '));
+const rows = await page.evaluate(() => [...document.querySelectorAll('.m-row[data-mission]')].map(b => `${b.disabled ? 'locked' : 'open'}:${b.querySelector('.best').textContent}`).join(' '));
 check('the list has seven missions, with best rank and quickest time, the fourth open and the rest locked', rows === 'open:S1:36 open:B2:20 open:A2:51 open:New locked:Locked locked:Locked locked:Locked', rows);
 check('the ring starts on the newest mission', await page.evaluate(() => document.activeElement?.dataset?.mission) === 'salt-road');
 check('the list of seven fits a phone held sideways', await fits());

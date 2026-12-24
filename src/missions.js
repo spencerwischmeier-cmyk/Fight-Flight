@@ -4,7 +4,7 @@
 // mission-data.js. This file is the page's side of it: the campaign screens (mission list, briefing, debrief), the
 // objective readout while flying, and the wiring into the fight.
 import { game, on, emit } from './game.js';
-import { MISSIONS } from './mission-data.js';
+import { MISSIONS, KINDS } from './mission-data.js';
 import { LINES, CLOSING } from './mission-lines.js';
 import { MissionRun, LEVELS, SHIP, limits, leakWords, hasShips, hasSites, placeBy, levelSpot, wrap, score, rank, clock, readSaved, mergeBest, listFor, campaign as sumUp, fit } from './mission-logic.js';
 
@@ -644,7 +644,7 @@ function showBrief(id) {
   const m = byId(id), it = listFor(MISSIONS, saved).find(x => x.id === id);
   if (!m || !it?.unlocked) return;
   briefed = m;
-  ui.brSub.textContent = `Mission ${it.number} · ${m.place}`;
+  ui.brSub.textContent = `Mission ${it.number} · ${m.place}${KINDS[m.kind] ? ' · ' + KINDS[m.kind] : ''}`;
   ui.brName.textContent = m.name;
   ui.brWords.textContent = '';
   ui.brWords.append(el('p', 'sub', 'Sundial'), ...m.brief.map(k => el('p', '', LINES[k]?.text ?? k)));

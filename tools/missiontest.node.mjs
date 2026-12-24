@@ -1,6 +1,7 @@
 // Checks the mission rules in plain Node: phases advance, the fail rules, the score, the rank, the saved record.
 // usage: node tools/missiontest.node.mjs
-import { MISSIONS } from '../src/mission-data.js';
+import { MISSIONS, KINDS } from '../src/mission-data.js';
+import { missionKind, MISSION_KINDS } from '../src/medals.js';
 import { MissionRun, OBJECTIVES, POINTS, TARGETS, SCORE, LEVELS, SHIP, limits, leakWords, hasShips, hasSites, placeBy, levelSpot, wrap, score, rank, clock, readSaved, mergeBest, listFor, campaign, fit } from '../src/mission-logic.js';
 import { buildIslands, heightAt } from '../src/island-shape.js';
 import { LINES, RECORDED, CLOSING, wanted } from '../src/mission-lines.js';
@@ -474,5 +475,11 @@ function fly(mission, { every = 8, cap = 8, gun = 0, hitEvery = 0, limit = 1200,
   check('page: every button of the campaign screens is tall enough for a thumb by its class', [...zone.matchAll(/<button class="([^"]*)" id="([\w-]+)"/g)].every(x => /\bwide\b/.test(x[1])), [...zone.matchAll(/<button class="([^"]*)" id="([\w-]+)"/g)].filter(x => !/\bwide\b/.test(x[1])).map(x => x[2]).join(' '));
 }
 
+// ---- every mission says what kind it is, and the hangar's medals read the same
+{
+  const want = { 'last-light': 'dogfight', 'harrow-watch': 'defence', 'wasp-season': 'dogfight', 'salt-road': 'strike', 'midnight-hold': 'hold-out', 'cold-morning': 'strike', 'long-shadows': 'dogfight' };
+  check('kind: every mission says its kind in its data, one of the four, with a word for the briefing', MISSIONS.every(m => m.kind === want[m.id] && KINDS[m.kind]), MISSIONS.map(m => `${m.id}:${m.kind}`).join(' '));
+  check('kind: the hangar\'s medals read that kind (the strike on ground targets is a strike, not a dogfight)', MISSIONS.every(m => missionKind(m) === m.kind) && missionKind(MISSIONS.find(m => m.id === 'cold-morning')) === 'strike' && MISSION_KINDS.length === 4, MISSIONS.map(m => missionKind(m)).join(' '));
+}
 console.log(failed ? `${failed} FAILED` : 'all passed');
 process.exit(failed ? 1 : 0);
