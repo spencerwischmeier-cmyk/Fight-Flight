@@ -359,6 +359,11 @@ const fly = secs => { game.time += secs; };
   }
   check('with a floor the camera can be brought low, and never to the floor or under it', lowest >= 0.45 - 1e-6 && lowest < 0.6, `lowest ${lowest.toFixed(3)} m above the floor`);
   check('...lower than the old limit let it go', H.view.tilt < -0.05, `${H.view.tilt}`);
+  // (the floor's height is another part's number: one given as a height in the world is read as that, and one that makes no sense is not believed)
+  H.close(); H.open({ tab: 'jets', snap: true });
+  const lowAt = fy => { game.jet.floorY = fy; place(); return H.view.low; };
+  const rel = lowAt(-2.8), world = lowAt(at.y - 2.8), silly = [lowAt(at.y + 40), lowAt(0.5 + at.y), lowAt(-400 + at.y), lowAt(NaN), lowAt('low')];
+  check('a floor given as a height in the world reads the same; one above the aircraft or far below it is not believed', typeof rel === 'number' && rel < 0 && Math.abs(world - rel) < 1e-9 && silly.every(v => v === null), JSON.stringify({ rel, world, silly, y: at.y }));
   delete game.jet.floorY; delete game.jet.eye;
   H.close();
   check('closing the hangar lets go of the fixed look', H.fixed === null && H.view.aim === 0);

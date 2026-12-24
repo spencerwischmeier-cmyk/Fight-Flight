@@ -25,9 +25,11 @@ Tests, all plain Node unless they say Chrome:
   second bars, the trade line, the record line and the proving flight. Round 6: the ring that must rest before a
   shape is built (a controller's D-pad at the menus' own pace, with the builds counted), the four fixed looks and
   the floor the camera stays above, a page for each aircraft, a friend's kill, the proving medals.
-- `tools/hangarjointest.node.mjs`: hangar.js against the real flying and the real fight (armour, missiles).
+- `tools/hangarjointest.node.mjs`: hangar.js against the real flying and the real fight (armour, missiles; round 6:
+  a friend's kill sent by the real fight's own `_kill`).
 - `tools/hangarlisttest.node.mjs`: the game's own D-pad rule walked over the Jets tab at three screen sizes, with
-  "Look closer" and "Proving flight" in place.
+  "Look closer" and "Proving flight" in place; round 6: over the way back and the four fixed looks while looking
+  closer, and over Back and "By aircraft" on the Record tab.
 - Chrome, each one load of the page and well under two minutes: `tools/hangartest.chrome.mjs` (the fit of every tab
   at three phone sizes, the nameplate and the take-off card: about 25 s; `paint` adds pictures of the paint schemes), `tools/hangarflowtest.chrome.mjs` (the real page by touch),
   `tools/hangarpadtest.chrome.mjs` (controller, keys, a flight, a restart, a tall screen),
@@ -163,7 +165,8 @@ The aircraft can be handled wherever the panel is not:
   floor is (`game.jet.floorY`, against the aircraft's own middle), the camera never comes nearer than 0.45 m above
   it (`ABOVE`), however close and however low: `view.low` is the lowest tilt that allows, worked out each frame
   from the camera's distance, and both the drag and the fixed looks are held to it, so the low looks along the
-  floor are there to be had. With a showroom and no `floorY` the old limit stands (0.05 radians under the rig's
+  floor are there to be had. The number is read with care: a height in the world is taken as one, and a floor
+  that is not 0.2 to 15 m under the aircraft is not believed. With a showroom and no `floorY` the old limit stands (0.05 radians under the rig's
   view). The steepest look down is 1.45 radians above level (`HIGH`).
 With a controller the D-pad reaches the button along from Back (a phone on its side) or up from the tabs (held
 upright): `hangarlisttest` walks the game's own rule over all three sizes with it in place, and `hangarpadtest`

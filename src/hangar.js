@@ -729,7 +729,11 @@ export function install() {
     arm3.copy(cam.position).sub(at);
     const far = arm3.length() || 1, lift = Math.asin(clamp(arm3.y / far, -1, 1)), fy = game.jet?.studio ? game.jet.floorY : null;
     view.lift = lift;
-    view.low = typeof fy === 'number' && Number.isFinite(fy) ? Math.asin(clamp((game.flight.pos.y + fy + ABOVE - at.y) / far, -1, 1)) - lift : null;
+    // (read with care, it is another part's number: a height in the world is taken as one, and a floor that is
+    // not a little way under the aircraft, 0.2 to 15 m, is not believed: the old limit then stands)
+    let under = typeof fy === 'number' && Number.isFinite(fy) ? (fy < 0 && fy > -15 ? fy : fy - game.flight.pos.y) : NaN;
+    if (!(under < -0.2 && under > -15)) under = NaN;
+    view.low = under === under ? Math.asin(clamp((game.flight.pos.y + under + ABOVE - at.y) / far, -1, 1)) - lift : null;
     if (fix) { view.tilt += (clamp(fix.elev - lift, lowest(), TILT[1]) - view.tilt) * e; fix.snap = false; }
     // looking over or under it: the camera swings about the aircraft on its own level axis, so the aircraft stays put
     let tilt = view.tilt * k;
