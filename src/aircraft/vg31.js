@@ -204,7 +204,7 @@ export function build({ far = false } = {}) {
       { pts: [[gx, GLOVE_LE(gx)], [gx, GLOVE_TE(gx)]], mirror: true },                                                   // the slot the wing slides into
       { pts: [[gx + 0.1, GLOVE_LE(gx) + 0.42], [tipX - 0.15, tipLE + 0.24]], mirror: true },                             // the slat along the wing's leading edge
       { pts: [[gx + 0.1, PIVOT[2] + BEHIND - 0.55], [tipX - 0.5, tipLE + 0.83]], mirror: true },                         // the flap's hinge line
-      { pts: [[3.9, 1.35], [5.3, 1.6], [5.3, 1.95], [3.9, 1.72]], closed: true, mirror: true },                          // a spoiler on the wing
+      { pts: [[3.9, 1.6], [5.3, 1.8], [5.3, 2.15], [3.9, 1.98]], closed: true, mirror: true },                           // a spoiler on the wing, just ahead of the flap
       { pts: [[1.5, GLOVE_LE(1.5) + 1.2], [2.6, GLOVE_LE(2.6) + 0.7]], mirror: true },                                   // a panel break across the glove
       { pts: [[-0.5, 1.7], [0.5, 1.7], [0.5, 3.5], [-0.5, 3.5]], closed: true },                                         // the air brake
       { pts: [[-0.92, -3.5], [0.92, -3.5], [0.92, -1.0], [-0.92, -1.0]], closed: true },                                 // the intake's cowl (underneath)

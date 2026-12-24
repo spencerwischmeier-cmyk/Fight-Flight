@@ -1,12 +1,13 @@
 // The JETS bot's three aircraft (VG-31, BW-52, TB-12) in plain Node. Beyond the contract's own test
 // (tools/aircrafttest.node.mjs) this proves, by numbers, the things the contract asks to be proven by eye:
 // every moving piece is a closed solid that faces outward, and each control moves it the right way.
-//   node tools/modeljetstest.node.mjs
+//   node tools/modeljetstest.node.mjs            (add --list to see every check with its numbers)
 import * as THREE from 'three';
 import { buildAircraft, poseOf } from '../src/aircraft/index.js';
 
 let failed = 0, passed = 0;
-const ok = (cond, what) => { if (cond) passed++; else { failed++; console.log('FAIL ' + what); } };
+const list = process.argv.includes('--list');          // --list prints every check with its numbers, not only the failures
+const ok = (cond, what) => { if (cond) { passed++; if (list) console.log('ok   ' + what); } else { failed++; console.log('FAIL ' + what); } };
 const DEG = Math.PI / 180;
 
 // volume (positive when the faces look outward) and how far from closed a piece is (0 = no open edges)
@@ -98,6 +99,20 @@ for (const id of ['vg31', 'bw52', 'tb12']) {
       const a0 = sweepOf({}), a1 = sweepOf({ sweep: 1 });
       ok(Math.abs(a0 - 20) < 2.5 && Math.abs(a1 - 65) < 2.5, `${t} ${k} sweeps from about 20 degrees to about 65 (${a0.toFixed(1)} to ${a1.toFixed(1)})`);
       ok(Math.abs(mv.axis.y) > 0.999, `${t} ${k} turns about an upright pivot`);
+    }
+    // swept, the wing's leading edge falls on the line of the glove's (so the two read as one edge): the glove's
+    // outline is the first of the painter's extra lines, the wing's leading edge is found from its points
+    {
+      const G = m.paint.more[0].pts, slope = (G[1][1] - G[0][1]) / (G[1][0] - G[0][0]), mv = m.movers.find(v => v.name === 'wingR');
+      const pts = placed(m, 'wingR', { sweep: 1 }), q = new THREE.Quaternion().setFromAxisAngle(mv.axis, -poseOf(m, { sweep: 1 }).wingR);
+      let worst = 0, n = 0;
+      for (const d of [0.62, 1.6, 2.6, 3.6]) {            // four of the wing's own stations, in metres out from the pivot
+        let best = null;
+        pts.forEach(p => { const r = p.clone().sub(mv.origin).applyQuaternion(q); if (Math.abs(r.x - d) < 0.05 && (!best || r.z < best.r.z)) best = { r, p }; });
+        const off = (best.p.z - G[1][1]) - slope * (best.p.x - G[1][0]);            // how far behind the glove's line, along z
+        worst = Math.max(worst, Math.abs(off)); n++;
+      }
+      ok(n === 4 && worst < 0.12, `${t} swept, the wing's leading edge lies on the glove's line (within ${worst.toFixed(3)} m)`);
     }
     // swept back, the wing stays clear of the tailplanes
     const wingBack = Math.max(...placed(m, 'wingR', { sweep: 1 }).filter(p => p.x > 1.9).map(p => p.z));

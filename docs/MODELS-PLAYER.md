@@ -125,6 +125,9 @@ old canopy outline) is now painted skin through `uvTop`: paint it body colour, w
 
 ## Building a new aircraft with the kit
 
+`src/aircraft/tb12.js` is the shortest whole aircraft to copy (150 lines: body, two wing panels with a flap and an
+aileron, booms, a leaning tail, scoops, brake, canopy, crew, anchors, paint). The pieces, one by one:
+
 ```js
 import * as K from './airframe-kit.js';
 const body = K.makeBody(KEYS);                       // rows of [z, half-width, top, bottom, chine height, a, b]
