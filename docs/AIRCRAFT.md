@@ -12,7 +12,7 @@ checks every aircraft against it in plain Node: `node tools/aircrafttest.node.mj
 | `src/aircraft/<id>.js` | `export function build({ far })`: the shape, made with the kit `src/airframe-kit.js` | JETS or FOES |
 | `src/airframes.js` | the table `AIRFRAMES` (all nine are in it) | HANGAR |
 | `src/aircraft/index.js` | `buildAircraft(id)`, `poseOf(model, input)`, `assembleAircraft(id, opts)`: every aircraft in one format | lead |
-| `src/jet.js`, `src/paint.js`, `src/textures.js` | mounting, materials, the painter, lights, flames, vapour | LOOK |
+| `src/jet.js`, `src/jet-paint.js`, `src/jet-mount.js`, `src/paint.js`, `src/textures.js` | mounting, materials, the painter, lights, flames, vapour (`docs/LOOK.md`) | LOOK |
 | `src/flight.js`, `src/cockpit.js`, `src/audio.js`, `src/hud.js` | how it flies, sounds and reads | FEEL |
 
 The nine: `sf26` SF-26 Ashwing (the first jet; built in detail by `src/jet-detail.js`), `dl9` DL-9 Quickthorn and
@@ -101,7 +101,7 @@ left, tail, beacon }` navigation lights; `gun` the muzzle; `rails` where missile
 
 ### What the painter needs (`paint`)
 
-The painter (`paintJet` in `src/jet.js`) draws panel lines, hinge lines, wear and markings on a 2048 sheet from
+The painter (`src/jet-paint.js`; `docs/LOOK.md` says what it does with each outline) draws panel lines, hinge lines, wear and markings on a 2048 sheet from
 outlines seen from above, in metres: `fus` (a function: `fus(z).w` is the body's half-width at z; the kit's
 `makeBody(...).fus`), `NOSE_Z`, `TAIL_Z`; `WING` (the right wing outside the body, five points `[x, z]`: root
 leading edge, tip leading edge, tip trailing edge, a kink, root trailing edge) and `wingFull` (the same carried into

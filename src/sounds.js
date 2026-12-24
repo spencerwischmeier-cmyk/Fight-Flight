@@ -31,6 +31,10 @@ export const SFX = {
   sonicBoom: { gain: 0.9, files: ["sonicboom-1"] },
   creak: { gain: 0.5, files: ["creak-1"] },
   breath: { gain: 0.5, files: ["breath-1", "breath-2"] },
+  brakeOut: { gain: 0.6, files: ["brakeout-1"] },
+  rattle: { gain: 0.45, files: ["rattle-1", "rattle-2"] },
+  breakUp: { gain: 0.95, files: ["breakup-1"] },
+  motorLight: { gain: 0.7, files: ["motorlight-1"] },
 };
 
 // who is speaking, as shown beside the words on screen
@@ -379,6 +383,45 @@ export const VOICE = {
   ] },
   mSiteDown: { who: 'awacs', lines: [
     ["Target destroyed. Nice work.", "msitedown-1a"],
+  ] },
+  m6Brief1: { who: 'awacs', lines: [
+    ["Ember One, Sundial. They have built a strike post on Stonewake: guns, missile sites and a fuel dump.", "m6brief1-1a"],
+  ] },
+  m6Brief2: { who: 'awacs', lines: [
+    ["Go in at first light. Knock out the radar on the summit first, then destroy everything else.", "m6brief2-1a"],
+  ] },
+  m6Radar: { who: 'awacs', lines: [
+    ["The radar is down. Their missile sites are slower without it.", "m6radar-1a"],
+  ] },
+  m6Fuel: { who: 'awacs', lines: [
+    ["Hit the fuel tanks. They will take the gun beside them too.", "m6fuel-1a"],
+  ] },
+  m6Win: { who: 'awacs', lines: [
+    ["Every target is burning. Stonewake is out of the fight.", "m6win-1a"],
+  ] },
+  m7Brief1: { who: 'awacs', lines: [
+    ["Ember One, Sundial. Thorn flight is in the air. They are the best the enemy has, and they are asking for you.", "m7brief1-1a"],
+  ] },
+  m7Brief2: { who: 'awacs', lines: [
+    ["Three aces will come one at a time, then their leader with two wingmen. Beat them and this is over.", "m7brief2-1a"],
+  ] },
+  m7Half: { who: 'awacs', lines: [
+    ["Three aces down. You are re-armed. Their leader is next.", "m7half-1a"],
+  ] },
+  m7Win: { who: 'awacs', lines: [
+    ["Thorn flight is finished. It is over, Ember One. Come home.", "m7win-1a"],
+  ] },
+  e7Leader: { who: 'enemy', lines: [
+    ["Ember One. I have waited a long time for this.", "e7leader-1a"],
+  ] },
+  mEnd1: { who: 'awacs', lines: [
+    ["Ember One, Sundial. That was the last of them. The sky over the islands is quiet again.", "mend1-1a"],
+  ] },
+  mEnd2: { who: 'awacs', lines: [
+    ["Seven missions, and you saw every one through. It has been an honour. Sundial, out.", "mend2-1a"],
+  ] },
+  newJet: { who: 'awacs', lines: [
+    ["New jet on the line, Ember One.", "newjet-1a"],
   ] },
 };
 

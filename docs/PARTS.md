@@ -101,20 +101,48 @@ another part's corner with `?.` and carry on sensibly when it is not there.
   under G), `breath` (the pilot under G); new lines `m4Brief1 m4Brief2 m4Brief3 m4Rockets m4Second m4Leak m4Last
   m4Win m5Brief1 m5Brief2 m5Waves m5Dark mSites mSiteDown`.
 
-## Coming in round 4 (reach for these with `?.` until they land)
+## Added in round 4 (each part's own guide has the details)
 
 The owner asked for six more flyable aircraft (nine in all) and for the aircraft to be "hyper realistic in look and
-feel". What the other parts can rely on once round 4 is merged:
+feel". `docs/AIRCRAFT.md` is the contract for a flyable aircraft.
 
-- `game.progress.airframe` grows: `{ id, name, kind, armour, missiles, special, gun, engines, fly }`. `special`
-  multiplies the rounds of every special weapon carried (1 = as now), `gun` the gun's damage (1 = as now),
-  `engines` is 1 or 2, `fly` the flying numbers (`top, thrust, turn, roll`, and optionally `mass, stall, grip`).
-- `game.jet.airframe` is the id on screen, `game.jet.eye` the pilot's eye in the aircraft's own coordinates (a
-  `THREE.Vector3`; the cockpit view sits there), `game.jet.model` the built model (`docs/AIRCRAFT.md`: parts,
-  movers, anchors). News `'airframe'` (id) is sent whenever the aircraft on screen changes.
-- What the aircraft's moving parts follow is on the flight model, each frame: `flight.stickX`, `stickY` (eased, -1
-  to 1), `boost` (0 to 1), `turn`, `speed` are there today; the FEEL bot adds `flight.yawIn` (-1 to 1) and
-  `flight.brake` (0 to 1) in round 4, and anything else for the eye (G, buffet, Mach), listed in `docs/FEEL.md`.
+- **Aircraft** (`docs/AIRCRAFT.md`, `docs/MODELS-PLAYER.md`, `docs/MODELS-ENEMY.md`): nine in `AIRFRAMES`
+  (`sf26 dl9 st44 cj3 tb12 aj8 vg31 fs17 bw52`). A shape is `src/aircraft/<id>.js` (`build()`), its numbers
+  `src/airframe-<id>.js`. `src/aircraft/index.js`: `buildAircraft(id)` (parts, movers, anchors, paint, size),
+  `poseOf(model, input)`, `anchorNow(model, pose, anchor)`, `assembleAircraft(id, opts)`.
+  `node tools/aircrafttest.node.mjs --strict` checks all nine.
+- **Look** (`docs/LOOK.md`): `src/jet.js` draws whatever `buildAircraft(id)` gives; the painter is
+  `src/jet-paint.js`, the mounting `src/jet-mount.js`. `game.jet.airframe` (the id on screen; `airframeId` too),
+  `game.jet.eye` (the pilot's eye, a `THREE.Vector3` in the aircraft's coordinates), `game.jet.model`,
+  `game.jet.setAirframe(id, scheme)`, `setPaint(scheme)`, `paintId`; news `'airframe'` (id). `jet.paint.normal`
+  is a normal map for anything that borrows the plain sheet.
+- **Feel** (`docs/FEEL.md`): on `flight`, every frame: `stickX`, `stickY`, `yawIn`, `boost`, `spool` (engine
+  power, 0 to 1), `brake`, `g`, `gSide`, `mach`, `sonic`, `supersonic`, `path` (where it is really going), `aoa`,
+  `buffet`, `strain`, `accel`, `low`, `agl`, `stallSpeed`, `turn`, `speed`. `fly.mass`, `fly.stall`, `fly.grip`
+  arrive through `flight.setAirframe(fly)`. The camera: `rig.feel` (1, 0.5, 0: the comfort setting), `rig.size`.
+  The flight display: `hud.pane`, `hud.onGlass`, `#mach`, `#gee`. `game.haptics` (controller rumble),
+  `#row-rumble`, `#row-comfort`. `uStrain` in the last shader pass darkens the picture under G: keep it. The test
+  hook `still(o)` sets `spool`, `brake`, `yaw`, `x`, `y`, `gSide`, `aoa` for staged pictures.
+- **Hangar** (`docs/HANGAR.md`): `game.progress.airframe` = `{ id, name, kind, armour, missiles, special, gun,
+  engines, fly }` (on a test flight, the aircraft being tried). `game.progress.trial`, `tryOut(id)`, `flying`,
+  `lastSortie.jet` and `.trial`, `PAY.firstWin`; in `src/airframes.js`: `SHOP`, `power`, `handling`, `carries`.
+  `game.hangar.open({ tab: 'jets' })`.
+- **Arsenal** (`docs/ARSENAL.md`): enemies are drawn from `src/enemy-shapes.js` at true size: `combat.foeMesh`,
+  `mslMesh`, `farAt` (900 m), `combat.lights`. `combat.setUpgrades(u, frame)` fits the aircraft flown and sets
+  `combat.up.airframe`, `.special`, `.gun`, `.engines`. Missiles leave `game.jet.model.anchors.rails` in turn and
+  tracer leaves `anchors.gun`. News: `'light'`, `'breakup'`, `'arrive'` (a ship that reached its `goal: { x, z,
+  reach }`, after which it stops and stays a target). `combat.honoursGoal` is true: a heavy sent with `goal`
+  faces it. `buildEnemyGeometry`, `buildFarEnemyGeometry` and `buildMissileGeometry` in `src/jet-shape.js` have
+  no users left.
+- **Missions** (`docs/MISSIONS.md`): seven missions (ids add `cold-morning`, `long-shadows`) and a campaign
+  report. News `'campaign:done' { missions, score, time, rank }`, `'proving:end' { course, won, time, medal,
+  gates, jet }`; `'mission:end'` gains `wrecked` and `jet`. `game.missions.targets`, `.campaign`, `.prove(kind)`,
+  `.proving`, `.course`; mode `'proving'`; store key `proving`; each aircraft has its own best on every mission.
+- **Sound**: new effects `brakeOut`, `rattle`, `breakUp`, `motorLight`; new lines `m6Brief1 m6Brief2 m6Radar
+  m6Fuel m6Win m7Brief1 m7Brief2 m7Half m7Win e7Leader mEnd1 mEnd2 newJet`.
+- **Known and open**: nothing precompiles shaders (a mesh hidden from the start builds its shader at first sight,
+  mid-flight); changing aircraft repaints three sheets (a quarter to half a second on a slow machine); the two
+  older jets (`dl9`, `st44`) have no pilot, frame or moving surfaces yet.
 
 ## Sound (src/audio.js, reached as `game.sound`)
 
