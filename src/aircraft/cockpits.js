@@ -114,9 +114,9 @@ function measure(model) {
 // pz: how far ahead the panel stands; over: how far the coaming overhangs it; lip: how many degrees below level the
 // coaming's edge is seen (never less than 13: the view ahead stays clear); sill: how far inside the canopy's foot
 // the tub's wall stands. Screens are [x0, x1, d0, d1] and dials [kind, x, d, radius], d measured down the panel
-// from the coaming's edge. glass: [half-width, bottom, top] in degrees from the eye, then the frame's thickness.
-// (No glass is narrower than 13 degrees each side or tops out under 10 degrees up: on a smaller plate the flight
-// display's tapes or its heading box are cut off. Seen in the game.)
+// from the coaming's edge. glass: [half-width, bottom, top] in degrees from the eye, then how heavy its posts are
+// (they are drawn at half this, 5 to 12 mm). The top is the most it may be: it is brought down to stand a degree
+// under the windscreen's bow where the bow is low (st44, bw52, dl9). No glass is narrower than 13 degrees each side.
 const C = {
   cloth: [0.016, 0.016, 0.018], panel: [0.026, 0.027, 0.03], bezel: [0.075, 0.078, 0.084], bolt: [0.24, 0.24, 0.22], worn: [0.17, 0.17, 0.16],
   sw: [0.3, 0.3, 0.27], yellow: [0.55, 0.38, 0.03], red: [0.42, 0.035, 0.03], white: [0.46, 0.46, 0.42], leather: [0.1, 0.055, 0.03], black: [0.01, 0.01, 0.012],

@@ -240,17 +240,29 @@ How a cockpit is measured from its aircraft (`measure(model)`; everything is rel
   back until its top is no more than 9 cm proud of the glass, but never behind the coaming's edge.
 - **The view ahead**: the coaming's edge is `lip` degrees below level as seen from the eye (never less than 13);
   panels are laid out downward from it (`d` in a spec is metres below the edge).
-- The canopy's own `frame` part is drawn again 4% inside the glass as the frame seen from within; the early and
-  older hoods get more hoops (`hoop()`), taken from the canopy's own rings.
+- **The frame seen from within (round 8).** From the seat the game hides the outside `frame` part, the pilot and
+  the seat (`jet.under`), so the only frame the pilot sees is the one in the tub. The frame part's sill rails are
+  drawn again 4% inside the glass as they are. Its hoops (the windscreen bow, the hoop behind the head, any more a
+  hood has) are bands 8 to 13 cm wide fore and aft: copied whole they were a bar five degrees thick across the
+  view. Each is now drawn once, as a band on its middle ring whose width is worked out (`thin()`) so that it looks
+  no thicker than 1.45 degrees from the eye anywhere round it. The early and older hoods get more hoops (`hoop()`,
+  from the canopy's own rings, as thin; not where the frame has one already), and the cj3 a finger-wide spine.
+- **Under the glass (round 8).** The box the picture is thrown from is low (2 cm over the coaming) and narrow
+  (well inside the posts); the two posts are 5 to 12 mm thick. The plate's top is kept a degree under the bow at
+  its corners as the pilot sees it, but never under 5 degrees up: on the st44 that makes a plate from 7.8 below to
+  5 above (its windscreen is that shallow), on the bw52 to 7.7 above, on the dl9 to 9; the rest are as they were.
 Details in the tub (all vertex colours, one mesh): surrounds and bolts round screens and dials, a rubbed-bare rail
 along each wall's top, a rolled coaming edge (leather on the cj3), a switch row with pale placards and one guarded
 red switch, console plates with switches and bolts, pull handles, three seats (tall head box with posts; wide rest
 with a striped loop; leather bucket with an armour plate), the box the head-up picture is thrown from.
 
-`tools/cockpitstest.node.mjs` (203 checks): the contract and the lead's window for each; the kind each must be; only
+`tools/cockpitstest.node.mjs` (220 checks; round 8 added: the bow is there once and no thicker than a degree and a
+half up the view ahead, and nothing of the frame crosses the glass's upper corners): the contract and the lead's window for each; the kind each must be; only
 cj3 without a glass; nothing on a panel lying over anything else; then lines of sight from each eye, every 7.5 degrees
 round: below the canopy's foot every one must end on the tub, and just over the rim none may end on the strip of
 skin inside the glass; last, each is put up in the real `Cockpit` class behind a stand-in page.
 Seeing them: `node tools/seatviews.mjs [down] [degrees right] [ids]` prints viewer options for
 `src/aircraft/foes-show.js:seats` (all nine in a row, a view from each eye, the tub brightened), and in the game
 `tools/shot.mjs` with `"cam":"cockpit"` and `"eval":"window.__flight.game.jet.setAirframe('<id>')"`.
+Looking round from the seat in a still: `"lookYaw"` (degrees, left is positive) and `"lookPitch"` (down is positive);
+noon is `window.__flight.game.scenery.setSky('noon')` in the same `eval`.
