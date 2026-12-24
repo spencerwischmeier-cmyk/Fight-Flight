@@ -210,6 +210,33 @@ for (const m of MISSIONS) {
   const c = game.missions.campaign;
   check('with every mission cleared the campaign is done, and says so to the rest of the game', c.done && c.missions === 7 && c.rows.every(x => x.cleared && x.rank) && c.score > 0, JSON.stringify({ done: c.done, score: c.score, time: c.time, rank: c.rank }));
 }
+{
+  // a fight that takes bombers and ships to a goal by itself (combat.honoursGoal, the arsenal's from round 4):
+  // what missions.js does by hand stands aside, and the mission still counts everything that gets there
+  const m4 = MISSIONS.find(x => x.id === 'salt-road'), m2 = MISSIONS.find(x => x.id === 'harrow-watch'), isle = game.scenery.islands[1];
+  const most = limits(m4, level).leaks, sent = [], real = combat.spawnShips;
+  combat.honoursGoal = true;
+  combat.spawnShips = function (list) { sent.push(...list.map(d => ({ ...d }))); return real.call(this, list); };
+  let told1 = -1, left1 = -1, nose = null;
+  const stop = on('tick', () => {
+    const ms = game.missions;
+    if (told1 < 0 && ms.current === m4 && ms.cargo.length === 2) { const e = ms.cargo[0]; emit('arrive', e, combat.shipsAlive); told1 = ms.run.leaks; left1 = ms.cargo.length; }
+    if (nose === null && ms.current === m2 && ms.bombers.length === 2) { const e = ms.bombers[0]; nose = (wrap(ms.goal.x - e.pos.x) * e.fwd.x + wrap(ms.goal.z - e.pos.z) * e.fwd.z) / Math.hypot(wrap(ms.goal.x - e.pos.x), wrap(ms.goal.z - e.pos.z)); }
+  });
+  const r4 = flyMission(m4, 1, null, true), r2 = flyMission(m2, 1, null, true);
+  stop(); combat.honoursGoal = undefined; combat.spawnShips = real;
+  const short = sent.map(d => d.goal ? Math.hypot(wrap(d.goal.x - isle.x), wrap(d.goal.z - isle.z)) : -1);
+  check('honoursGoal: every ship of a convoy is given a goal on its own line, where it would have been through', sent.length >= 3 && short.every(d => Math.abs(d - m4.goal.reach) < 5), short.map(Math.round).join(' '));
+  check("honoursGoal: the fight's 'arrive' counts a cargo ship through, once", told1 === 1 && left1 === 1, `${told1} through, ${left1} still under way`);
+  check('honoursGoal: a ship the fight never reports is still counted, further in', r4.won === false && r4.why === 'leak' && r4.leaks === most && (most === 1 || r4.time > 385), JSON.stringify(r4));
+  check('honoursGoal: a bomber is not turned by hand, and bombers left alone still lose the base', nose !== null && nose < 0.5 && r2.won === false && r2.why === 'leak', `nose ${nose?.toFixed(2)} ${JSON.stringify(r2)}`);
+  // and with the switch off again the old way is back: ships with no goal of their own
+  sent.length = 0;
+  combat.spawnShips = function (list) { sent.push(...list.map(d => ({ ...d }))); return real.call(this, list); };
+  flyMission(m4, 1, null, true);
+  combat.spawnShips = real;
+  check('without it the ships are sent as before, with no goal of their own', sent.length >= 3 && sent.every(d => d.goal === undefined));
+}
 check('every mission that ended told the rest of the game', ended.length >= MISSIONS.length && ended.every(r => typeof r.won === 'boolean' && r.score >= 0), String(ended.length));
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);
