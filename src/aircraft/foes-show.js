@@ -24,3 +24,17 @@ export function stack(opts = {}) {
   });
   return group;
 }
+// What hangs on the rails (stores.js), side by side, each under a short dark bar standing in for the rail:
+//   '{"look":"clay","views":[[35,18],[90,0],[0,0],[-35,-25]],"cols":2}'
+import { STORE_KINDS, buildStore } from './stores.js';
+export function stores(opts = {}) {
+  const group = new THREE.Group();
+  STORE_KINDS.forEach((kind, i) => {
+    const s = buildStore(kind), m = new THREE.Mesh(s.geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }));
+    m.name = kind; m.position.x = (i - 1) * (opts.gap ?? 0.9);
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.04, 1.6), new THREE.MeshStandardMaterial({ color: 0x303236 }));
+    bar.name = 'rail'; bar.position.set(m.position.x, 0.02, 0);
+    group.add(m, bar);
+  });
+  return group;
+}

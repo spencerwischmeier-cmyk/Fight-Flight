@@ -288,14 +288,18 @@ const MISSILES = {
 };
 export const MISSILE_KINDS = Object.keys(MISSILES);
 export const MISSILE_LIMIT = 300;
-export function buildMissileShape(kind = 'short') {
+export function buildMissileShape(kind = 'short') { return finish(missileParts(kind, false)); }
+// The same missile as it hangs on a rail (src/aircraft/stores.js): a set of fins that stands upright is turned to
+// 45 degrees, so no fin stands on the middle line, where the rail is. Otherwise the very same shape.
+export function buildRailMissileShape(kind = 'short') { return finish(missileParts(kind, true)); }
+function missileParts(kind, railed) {
   const M = MISSILES[kind] ?? MISSILES.short, h = M.len / 2, r = M.r, parts = [];
   const at = (z, f = 1) => [z, r * f, r * f, r * f];
   const rows = full([at(-h + M.nose * 0.28, 0.5), at(-h + M.nose * 0.6, 0.82), at(-h + M.nose), ...(M.band < h ? [at(M.band), at(M.band + 0.12)] : []), at(h - 0.06), at(h, 0.8)]);
   parts.push(hull(rows, 8, M_BODY, true, { nose: [0, 0, -h], capCol: DARK, bands: [[-99, M_NOSE], [-h + M.nose, M_BODY], [M.band, M_BAND], [M.band + 0.12, M_BODY]] }));
   // fins: [leading edge z at the root, leading edge z at the tip, trailing edge z, how far out, turned by degrees]
-  for (const f of M.fins) for (let k = 0; k < 4; k++) parts.push(panel([r * 0.6, 0], 0, [[0, f[0], f[2], 0.016], [f[3] + r * 0.4, f[1], f[2], 0.008]], M_FIN, M_FIN, true).spin(f[4] + k * 90));
-  return finish(parts);
+  for (const f of M.fins) for (let k = 0; k < 4; k++) parts.push(panel([r * 0.6, 0], 0, [[0, f[0], f[2], 0.016], [f[3] + r * 0.4, f[1], f[2], 0.008]], M_FIN, M_FIN, true).spin(f[4] + (railed && f[4] % 90 === 0 ? 45 : 0) + k * 90));
+  return parts;
 }
 // turn a finished part about the long axis (fins round a missile)
 Part.prototype.spin = function (deg) {
