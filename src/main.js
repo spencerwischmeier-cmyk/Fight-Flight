@@ -10,6 +10,7 @@ import { Combat, MSL, EMSL, PLAYER_TARGET } from './combat.js';
 import { Hud } from './hud.js';
 import { Sound } from './audio.js';
 import { Shell } from './shell.js';
+import { PadNav } from './padnav.js';
 import { SFX, VOICE, MUSIC } from './sounds.js';
 import { game, emit } from './game.js';
 import { install as scenery } from './scenery.js';
@@ -18,7 +19,7 @@ import { install as missions } from './missions.js';
 import { install as hangar } from './hangar.js';
 
 const params = new URLSearchParams(location.search);
-const num = (k, d) => (params.has(k) ? parseFloat(params.get(k)) : d);
+const num = (k, d) => { const v = parseFloat(params.get(k)); return Number.isFinite(v) ? v : d; };      // (a mistyped option falls back to the usual value)
 const STILL = params.has('still');            // test rig: draw single frames on request, no loop
 const $ = id => document.getElementById(id);
 const nextFrame = () => new Promise(r => requestAnimationFrame(() => r()));
@@ -39,7 +40,10 @@ const ui = {
   spd: $('spd'), alt: $('alt'), hdg: $('hdg'), fps: $('fps'), stat: $('stat'), toast: $('toast'), flash: $('flash'), missile: $('missile'),
   msl: $('s-msl'), flr: $('s-flr'), dmg: $('s-dmg'), kills: $('s-kills'), rails: [$('rail0'), $('rail1')],
 };
+let lost = false;                           // the graphics have been taken away (see below)
 const fail = msg => { ui.status.textContent = msg; ui.status.hidden = false; ui.status.classList.add('bad'); };
+// Once the game is up, a tap puts an error message away (it sits in the middle of the picture otherwise).
+ui.status.addEventListener('click', () => { if (lost) location.reload(); else if (document.body.classList.contains('ready')) ui.status.hidden = true; });
 addEventListener('error', e => fail('Something went wrong: ' + (e.message || 'unknown error')));
 addEventListener('unhandledrejection', e => fail('Something went wrong: ' + (e.reason?.message || e.reason || 'unknown error')));
 
@@ -57,11 +61,37 @@ if (!renderer.extensions.has('EXT_color_buffer_half_float') && !renderer.extensi
   fail('This device cannot draw the bright-range picture this scene needs.');
 }
 
+
+// ---- the picture can be taken away: the phone ran short of graphics memory, or put the page aside for a while.
+// Say so plainly and stop drawing. When the picture comes back the page starts again, because the sky and clouds
+// are worked out on the graphics chip at start-up and went with the old picture. (Settings are kept on the device.)
+canvas.addEventListener('webglcontextlost', e => {
+  e.preventDefault();                       // (without this the browser never hands the picture back)
+  lost = true;
+  if (started && !paused) setPaused(true);
+  fail('The picture was lost. Bringing it back…');
+  setTimeout(() => { if (lost) fail('The picture was lost. Tap here to start again.'); }, 4000);
+});
+canvas.addEventListener('webglcontextrestored', () => {
+  let tried = 0;
+  try { tried = +sessionStorage.getItem('sft-restart') || 0; } catch (e) { /* private mode */ }
+  if (Date.now() - tried < 20000) { fail('The picture was lost. Tap here to start again.'); return; }      // just tried: do not go round in circles
+  try { sessionStorage.setItem('sft-restart', String(Date.now())); } catch (e) { /* private mode */ }
+  location.reload();
+});
+
 const camera = new THREE.PerspectiveCamera(52, 16 / 9, 1, 45000);
 let atmo, world, post, flight, rig, controls, jet, combat, hud;
-let quality = params.get('q') ?? store.get('quality', 'best');
+let quality = (params.get('q') ?? store.get('quality', 'best')) === 'smooth' ? 'smooth' : 'best';
 let scale = 1, simTime = 0, frameNo = 0, started = false, paused = false, hudOn = true;
 let mode = 'free', enemiesOn = true;      // what kind of flying this is, and whether free flight has enemy jets
+
+// Menus by controller and keyboard (padnav.js). The title screen starts on Campaign when there is one, the pause
+// menu on Resume; Circle or Escape in the pause menu resumes.
+const nav = new PadNav({
+  first: p => (p === ui.start ? ($('campaign').hidden ? ui.fly : $('campaign')) : p === ui.menu ? $('resume') : null),
+  back: p => { if (p !== ui.menu) return false; setPaused(false); return true; },
+});
 
 function resize() {
   const cssW = canvas.clientWidth || innerWidth, cssH = canvas.clientHeight || innerHeight;
@@ -107,17 +137,20 @@ function watch(dt) {
   ui.fps.textContent = `${Math.round(perf.fps)} fps · ${world.width}×${world.height}`;
 }
 
+// A readout is only written when it has changed: writing the same words again still costs the browser a layout.
+const put = (el, v) => { v = String(v); if (el.textContent !== v) el.textContent = v; };
+const railShown = ['', ''];
 function readouts() {
   const P = combat.player;
-  ui.spd.textContent = Math.round(flight.speed * 1.944);
-  ui.alt.textContent = (Math.round(flight.pos.y * 3.281 / 10) * 10).toLocaleString('en-US');
-  ui.hdg.textContent = String(Math.round(((-flight.heading / DEG) % 360 + 360) % 360)).padStart(3, '0');
-  ui.msl.textContent = P.ammo; ui.flr.textContent = P.flares; ui.dmg.textContent = P.damage + '%'; ui.kills.textContent = P.kills;
+  put(ui.spd, Math.round(flight.speed * 1.944));
+  put(ui.alt, (Math.round(flight.pos.y * 3.281 / 10) * 10).toLocaleString('en-US'));
+  put(ui.hdg, String(Math.round(((-flight.heading / DEG) % 360 + 360) % 360)).padStart(3, '0'));
+  put(ui.msl, P.ammo); put(ui.flr, P.flares); put(ui.dmg, P.damage + '%'); put(ui.kills, P.kills);
   ui.stat.classList.toggle('hurt', P.damage >= 60);
   let ready = 0;
   for (let i = 0; i < 2; i++) {             // the two missile rails refill one after the other
-    const f = P.ammo > 0 ? Math.min(1, Math.max(0, 1 - (P.rails[i] - simTime) / MSL.reload)) : 0;
-    ui.rails[i].style.setProperty('--f', f.toFixed(2));
+    const f = P.ammo > 0 ? Math.min(1, Math.max(0, 1 - (P.rails[i] - simTime) / MSL.reload)) : 0, s = f.toFixed(2);
+    if (railShown[i] !== s) { railShown[i] = s; ui.rails[i].style.setProperty('--f', s); }
     if (f >= 1) ready++;
   }
   if (ui.missile.dataset.ready !== String(ready)) ui.missile.dataset.ready = ready;
@@ -137,11 +170,13 @@ const still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: fal
 const idle = { ...still };
 function tick(now) {
   requestAnimationFrame(tick);
-  if (document.hidden) { last = now; return; }
+  if (document.hidden || lost) { last = now; return; }
   const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
   last = now;
   if (resizeSoon) { resizeSoon = false; resize(); }
+  nav.update(dt);                                 // the menus get the controller first...
   const input = controls.poll(dt), down = started && combat.player.dead;
+  if (nav.held) input.gun = false;                // ...and Cross pressed on a menu button is not also the gun
   if (!paused) {
     if (down) flight.update(dt, still);                    // shot down: the controls go dead until the jet is back
     else if (started) flight.update(dt, input);
@@ -164,7 +199,7 @@ function tick(now) {
   emit('frame', dt);
   watch(dt);
   hudClock += dt;
-  if (hudClock > 0.1) { hudClock = 0; readouts(); }
+  if (hudClock > 0.1) { hudClock = 0; if (started) readouts(); }      // (the readouts are out of sight on the title screen)
 }
 
 // ---- buttons
@@ -174,11 +209,12 @@ function toast(text, kind = 'info') {
   t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
 }
 function setPaused(v) {
+  if (v && !started) return;                 // there is nothing to pause on the title screen
   paused = v; perf.settle = 2;
   ui.menu.hidden = !v;
   sound.setPaused(v);
   if (v) appButtons();
-  if (v) $('resume').focus({ preventScroll: true });
+  if (v) { nav.forget(ui.menu); $('resume').focus({ preventScroll: true }); }      // the ring starts on Resume every time
   emit('pause', v);
 }
 // Leave the title screen and fly. opts.mode is 'free' (waves of enemy jets, for ever) unless a part of the game
@@ -212,6 +248,8 @@ function end() {
   world.reset = true;
   document.body.classList.remove('flying', 'used', 'locked');
   ui.start.hidden = false;
+  ui.radio.hidden = true;
+  readouts();                                // so nothing from the last flight shows when the next one starts
   sound.setPaused(false); sound.hush(); sound.setScene('title');
   shell.keepAwake(false);
   emit('end');
@@ -283,18 +321,21 @@ async function boot() {
   rig.mode = 'orbit';
   rig.orbit = 2.45;             // open on the jet's sunlit front quarter
 
-  const live = fn => () => { if (started && !paused) fn(); };
+  // the fight's buttons only work while flying: not paused, and not while a menu has the controller (Circle
+  // is "go back" there, the D-pad moves the ring)
+  const live = fn => () => { if (started && !paused && !nav.busy) fn(); };
   controls = new Controls({
     surface: $('touch'), stick: $('stick'), knob: $('knob'), boost: $('boost'), brake: $('brake'),
     missile: ui.missile, flare: $('flare'), target: $('target'),
     on: {
-      camera: nextCamera, hud: toggleHud, start: () => { if (!ui.start.hidden) begin(); },      // only from the title screen itself
+      camera: live(nextCamera), hud: live(toggleHud),
+      // (Cross and Enter on the title screen press the button in the ring: see padnav.js)
       pause: () => { if (started) setPaused(!paused); },
       pad: v => document.body.classList.toggle('pad', v),
       missile: live(() => combat.fireMissile()),
       flare: live(() => combat.flare()),
       target: live(() => combat.nextTarget()),
-      tap: (x, y) => { if (started && !paused) { const r = canvas.getBoundingClientRect(); combat.selectAt(x - r.left, y - r.top); } },
+      tap: (x, y) => { if (started && !paused && !nav.panel) { const r = canvas.getBoundingClientRect(); combat.selectAt(x - r.left, y - r.top); } },
     },
   });
   ui.fly.addEventListener('click', () => begin());
@@ -317,6 +358,10 @@ async function boot() {
   $('install').addEventListener('click', () => shell.install(steps));
   $('install2').addEventListener('click', () => shell.install(steps));
   $('howto-ok').addEventListener('click', () => { $('howto').hidden = true; });
+  // Leaving the game (another app, a call, the screen locking) or losing the controller pauses the flight,
+  // so nobody comes back to a jet that flew on without them.
+  document.addEventListener('visibilitychange', () => { if (document.hidden && started && !paused) setPaused(true); });
+  addEventListener('gamepaddisconnected', () => { if (started && !paused && controls.pad) setPaused(true); });
   appButtons();
   setQuality(quality);
   setAssist(store.get('assist', '1') === '1');
@@ -325,7 +370,7 @@ async function boot() {
   setMusic(sound.level.music); setEffects(sound.level.effects); setVoices(sound.level.voices);
 
   // the rest of the game: each part is handed the shared objects and sets itself up (see game.js)
-  Object.assign(game, { renderer, camera, canvas, atmo, world, post, flight, rig, controls, jet, combat, hud, sound, shell, store, params, ui, toast, begin, end, setPaused });
+  Object.assign(game, { renderer, camera, canvas, atmo, world, post, flight, rig, controls, jet, combat, hud, sound, shell, nav, store, params, ui, toast, begin, end, setPaused });
   Object.defineProperties(game, { started: { get: () => started }, paused: { get: () => paused }, mode: { get: () => mode }, time: { get: () => simTime } });
   ui.status.textContent = 'Arming…';
   for (const [name, part] of [['scenery', scenery], ['arsenal', arsenal], ['missions', missions], ['hangar', hangar]]) {

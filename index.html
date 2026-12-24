@@ -33,6 +33,9 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--ink);font-fam
   overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;touch-action:none}
 button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+/* the ring that a controller or the arrow keys move around a menu (src/padnav.js) */
+.navfocus{outline:2px solid var(--amber)!important;outline-offset:3px;box-shadow:0 0 0 6px rgba(255,180,94,.2),0 0 20px rgba(255,180,94,.55)}
+.seg .navfocus{outline-offset:-3px;border-radius:999px;box-shadow:inset 0 0 14px rgba(255,180,94,.5)}
 [hidden]{display:none!important}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
@@ -174,7 +177,7 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
   font-size:11px;letter-spacing:.2em;text-transform:uppercase;text-indent:.2em;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 @media (max-height:420px){#start .how{gap:5px}#start p{font-size:11.5px;line-height:1.32}#fly,#install,#campaign,#hangar-open{height:44px;margin-top:2px}}
 </style>
-<section id="start" hidden>
+<section id="start" data-quick hidden>
   <h1>Fight <em>Flight</em></h1>
   <div class="how">
     <div class="cols">
@@ -196,14 +199,17 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 .sheet h2{margin:0 0 2px;font-family:var(--display);font-weight:300;font-size:30px;letter-spacing:.2em;text-transform:uppercase}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px}
 .seg{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex:none}
-.seg button{padding:0 14px;height:40px;font-size:12px;letter-spacing:.06em;color:var(--ink-dim)}
+.seg button{padding:0 14px;height:44px;min-width:50px;font-size:12px;letter-spacing:.06em;color:var(--ink-dim)}
 .seg button[aria-pressed="true"]{background:rgba(255,180,94,.26);color:var(--ink)}
 .sheet .wide{height:46px;border-radius:999px;border:1px solid var(--line);font-size:12px;letter-spacing:.24em;text-transform:uppercase}
 .sheet .col{display:flex;flex-direction:column;gap:12px}
 .sheet .btns{display:flex;gap:10px;flex-wrap:wrap}
 .sheet .btns .wide{flex:1 1 130px}
 @media (orientation:landscape) and (max-height:620px){.sheet{width:min(780px,100%);display:grid;grid-template-columns:1fr 1fr;gap:10px 26px}.sheet h2,.sheet .btns{grid-column:1/-1}}
-@media (max-height:420px){.sheet{gap:8px 26px;padding:12px 18px}.sheet .col{gap:8px}.sheet h2{font-size:22px;margin:0}.seg button{height:34px}.sheet .wide{height:40px}}
+/* a phone on its side is short: the rows close up (the buttons stay a full 44 px) and the big buttons share one line */
+@media (max-height:420px){#menu{padding-top:max(6px,env(safe-area-inset-top));padding-bottom:max(6px,env(safe-area-inset-bottom))}
+  .sheet{gap:6px 26px;padding:10px 16px}.sheet .col{gap:4px}.sheet h2{font-size:20px;line-height:1;margin:0}.sheet .wide{height:44px}
+  .sheet .btns{flex-wrap:nowrap;gap:8px}.sheet .btns .wide{flex:1 1 0;min-width:0;padding:0 6px;font-size:11px;letter-spacing:.12em;line-height:1.15}}
 #howto{position:fixed;inset:0;display:grid;place-items:center;background:rgba(10,15,22,.72);padding:var(--gt) var(--gr) var(--gb) var(--gl)}
 #howto .sheet{display:flex;width:min(400px,100%);gap:10px}
 #howto ol{margin:0;padding-left:20px;font-size:13.5px;line-height:1.5}
@@ -245,7 +251,7 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
       <li>Tap Add to Home Screen, then Add.</li>
     </ol>
     <p>Open Fight Flight from the Home Screen and it runs full screen, like an app.</p>
-    <button class="wide" id="howto-ok">OK</button>
+    <button class="wide" id="howto-ok" data-back>OK</button>
   </div>
 </section>
 
