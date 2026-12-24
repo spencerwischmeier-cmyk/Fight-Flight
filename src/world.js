@@ -170,6 +170,7 @@ export class World {
     const e = this.atmo.sunIrradiance(camKm);
     this.bgPass.u.uSunE.value.set(e[0], e[1], e[2]);
     this.sunAtCamera = e;
+    if (this.onRender) this.onRender(camera, time);       // the scenery places its islands for this camera (scenery.js)
     this.bgPass.u.uTime.value = time;
     this.field.uWind.value.set(time * 0.0012, 0, time * 0.0005);
     this.cloudPass.u.uFrame.value = frame % 64;

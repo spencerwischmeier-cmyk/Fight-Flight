@@ -188,11 +188,14 @@ export class Flight {
     this.turn += (Math.min(1.3, pull * (1 + 0.3 * this.highG)) - this.turn) * ease(dt, 4);
     this.pos.addScaledVector(this.forward, this.speed * dt);
 
-    // keep out of the sea...
-    if (this.pos.y < FLOOR) {
-      this.pos.y = FLOOR;
-      if (this.forward.y < 0.03) {
-        if (this.flat > 0.02) this._turnWorld(this._level, (0.04 - this.pitch) * ease(dt, 8));
+    // keep out of the sea, and off the land: the scenery sets flight.ground = (x, z) => metres of ground above the sea
+    const land = this.ground ? this.ground(this.pos.x, this.pos.z) : 0;
+    if (this.pos.y < FLOOR + land) {
+      this.pos.y = FLOOR + land;
+      // ground rising ahead lifts the nose with it, so the jet climbs a slope rather than ploughing into it
+      const rise = this.ground ? Math.max(0, this.ground(this.pos.x + this.forward.x * 120, this.pos.z + this.forward.z * 120) - land) / 120 : 0;
+      if (this.forward.y < 0.03 + rise) {
+        if (this.flat > 0.02) this._turnWorld(this._level, (0.04 + Math.atan(rise) - this.pitch) * ease(dt, 8));
         else this._turnBody(3 * PITCH_RATE * dt, 0, 0);
         this._read();
       }
