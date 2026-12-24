@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { Flight } from '../src/flight.js';
 import { Combat, MSL, GUN, PLAYER_TARGET } from '../src/combat.js';
 import { SPECIALS, KINDS, SHIPS, SINK, TAIL, CRASH, CONVOY, HIT, crashDamage, upgradeEffects } from '../src/weapon-data.js';
-import { buildEscortGeometry, buildCargoGeometry, MAX_SHIPS } from '../src/ships.js';
+import { buildEscortGeometry, buildCargoGeometry, Fleet, MAX_SHIPS } from '../src/ships.js';
 
 const DEG = Math.PI / 180, dt = 1 / 60;
 let fails = 0;
@@ -59,6 +59,11 @@ function fight(level = 'normal') {
   check('one full burst of rockets sinks a cargo ship', SPECIALS.cinder.burst * SPECIALS.cinder.damage >= SHIPS.cargo.armour);
   const a = buildEscortGeometry(), b = buildCargoGeometry();
   check('ship shapes are low-polygon and have colours', a.attributes.position.count / 3 < 400 && b.attributes.position.count / 3 < 400 && !!a.attributes.color && !!b.attributes.normal, `${a.attributes.position.count / 3} and ${b.attributes.position.count / 3} triangles`);
+  // the ships' paint is the standard material with two changes: haze and cloud (as the jets have), and nothing drawn under the water
+  const sh = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+  const fleet = new Fleet({});
+  fleet.mesh.escort.material.onBeforeCompile(sh);
+  check('the hull below the water is not drawn', sh.fragmentShader.split('if (vFarWorld.y < 0.0) discard;').length === 2 && sh.fragmentShader.includes('varying vec3 vFarWorld;') && sh.vertexShader.includes('vFarWorld = (modelMatrix * farPos).xyz;') && fleet.meshes.length === 3);
   check('a skim costs nothing, a hard hit armour, a dive the jet', crashDamage(0) === 0 && crashDamage(CRASH.skim - 1) === 0 && crashDamage(CRASH.skim) > 0 && crashDamage(60) > crashDamage(40) && crashDamage(60) < 100 && crashDamage(CRASH.fatal) === 100, `${crashDamage(30)} / ${crashDamage(60)} / ${crashDamage(85)} at 30 / 60 / 85 m/s`);
   const u0 = upgradeEffects(null), u3 = upgradeEffects({ engine: 3, agility: 3, armour: 3, missiles: 3, flares: 3 }), odd = upgradeEffects({ armour: 9, missiles: -2, flares: 'x' });
   check('no upgrades changes nothing', u0.hit === 1 && u0.ammo === 60 && u0.reload === 1 && u0.flareCount === 3 && u0.extra === 0);

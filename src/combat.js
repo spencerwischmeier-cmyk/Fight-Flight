@@ -69,6 +69,7 @@ export class Combat {
     // the land: (x, z) => metres of ground above the sea there, and (a, b) => is land in the way between two points.
     // The arsenal sets both from the scenery; with neither, the world is open sea.
     this.ground = null; this.landBetween = null;
+    this.convoys = true;              // does free flight meet a convoy now and then?
     this.up = upgradeEffects(null);   // what the hangar's upgrades do for this jet (see setUpgrades)
     this.flak = Array.from({ length: 10 }, () => ({ t: 0, pos: new THREE.Vector3(), hit: 0, near: 0 }));      // bursts on their way up
     this.foeGunT = 0;
@@ -78,7 +79,7 @@ export class Combat {
       damage: 0, dead: false, respawn: 0, invuln: 0, kills: 0, losses: 0,
       score: 0,                                                 // what the jets shot down were worth, added up
       ammo: 60, rails: [0, 0], flares: 3, flareT: 0,          // flareT: when the next flare may go
-      vy: 0, crashT: 0, fireT: 0,                               // how fast it was climbing a frame ago; when a crash or a 'taking fire' notice may next count
+      vy: 0, crashT: 0, fireT: 0, flashT: 0,                            // how fast it was climbing a frame ago; when a crash or a 'taking fire' notice may next count
     };
     // (the last MAX_SHIPS places are for ships: e.ship is true for those, and jets never take them)
     this.enemies = Array.from({ length: MAX_ENEMIES + MAX_SHIPS }, (_, i) => ({
@@ -189,7 +190,7 @@ export class Combat {
     for (const m of this.missiles) if (m.alive) this._end(m);
     for (const p of this.parts) if (p.alive) { p.alive = false; if (p.ribbon >= 0) this.ribbons.close(p.ribbon); }
     const P = this.player;
-    Object.assign(P, { damage: 0, dead: false, respawn: 0, invuln: 0, kills: 0, losses: 0, score: 0, ammo: this.up.ammo, flares: this.up.flareCount, flareT: 0, vy: 0, crashT: 0, fireT: 0 });
+    Object.assign(P, { damage: 0, dead: false, respawn: 0, invuln: 0, kills: 0, losses: 0, score: 0, ammo: this.up.ammo, flares: this.up.flareCount, flareT: 0, vy: 0, crashT: 0, fireT: 0, flashT: 0 });
     for (const b of this.flak) b.t = 0;
     P.rails[0] = P.rails[1] = 0;
     this.target = null; this.lock = 0; this.locked = false; this.firing = false; this.playerWreck = null;
@@ -244,7 +245,7 @@ export class Combat {
     P.ammo = this.up.ammo; P.flares = this.up.flareCount; this._rearm();
     if (!P.dead) P.damage = Math.max(0, P.damage - 34);
     // now and then there is a convoy on the sea as well
-    const convoy = this.wave % CONVOY_EVERY === 2 && this.shipsAlive === 0 && this._convoy().length > 0;
+    const convoy = this.convoys && this.wave % CONVOY_EVERY === 2 && this.shipsAlive === 0 && this._convoy().length > 0;
     this.toast(`Wave ${this.wave}: ${mix.length === 1 ? n + ' bandits' : waveWords(this.wave)}${convoy ? ' + convoy' : ''}`, 'info');       // a mixed wave says what is in it
     this.emit('wave', this.wave, n);
   }
@@ -785,8 +786,11 @@ export class Combat {
     } else if (why === 'hit') this.toast('You are hit', 'bad');
     else if (why === 'crash') this.toast('Too low: armour damaged', 'bad');
     else if (this.now >= P.fireT) { P.fireT = this.now + 4; this.toast(why === 'flak' ? 'Flak' : 'Taking fire', 'bad'); }      // (not a notice a round)
-    this.onHit?.(P.damage);
-    this.emit('hit', P.damage, why);
+    // a round or a flak burst that only takes a little off is a graze: no flash and shake for every one of them,
+    // and the news says so with a third detail (true), so the sound can be a rattle and not a missile's bang
+    const light = !P.dead && (why === 'gun' || why === 'flak');
+    if (!light || this.now >= P.flashT) { P.flashT = this.now + 0.8; this.onHit?.(P.damage); }
+    if (light) this.emit('hit', P.damage, why, true); else this.emit('hit', P.damage, why);
     if (P.dead) this.emit('down', P.losses);
   }
 

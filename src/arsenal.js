@@ -28,7 +28,8 @@ export function install() {
   const handOn = combat.onEvent;
   combat.onEvent = (name, a, b, c) => {
     if (c === undefined) { handOn?.(name, a, b); return; }
-    game.sound?.event?.(name, a, b);
+    if (name === 'hit') play('hits', { gain: 0.9 });          // a graze from a gun or flak: a rattle, not the bang of a missile
+    else game.sound?.event?.(name, a, b);
     emit(name, a, b, c);
   };
 

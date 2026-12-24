@@ -101,6 +101,28 @@ combat._hitPlayer(); combat._hitPlayer(); combat._hitPlayer();
 let downs = 0; on('down', () => downs++);
 combat.player.dead = false; combat.player.damage = 90; combat._hitPlayer();
 check('"down" reaches the notice board', downs === 1);
+
+// round two: the third detail of 'kill', ships through the arsenal, the land from the scenery, upgrades from the hangar
+let killed = null; on('kill', (left, how, e) => { killed = { left, how, e }; });
+const ace = combat.spawn(1, { kind: 'ace' })[0];
+combat._kill(ace, 'gun');
+check("'kill' reaches the notice board with the enemy as its third detail", killed && killed.e === ace && killed.how === 'gun' && killed.e.kind === 'ace');
+const said = []; game.sound.say = key => said.push(key); game.sound.play = name => said.push(name);
+game.scenery = { heightAt: () => 123, landBetween: () => true };
+check('the fight is given the land by the scenery', combat.ground(1, 2) === 123 && combat.landBetween({}, {}) === true);
+game.scenery = null;
+check('and open sea without it', combat.ground(1, 2) === 0 && combat.landBetween({}, {}) === false);
+const fleet = A.spawnShips([{ kind: 'escort', x: flight.pos.x, z: flight.pos.z - 3000, heading: 90 }]);
+check('ships through the arsenal', fleet.length === 1 && fleet[0].kind === 'escort' && A.ships.includes('cargo') && A.ships.escort.armour === 360);
+combat._kill(fleet[0]);
+check('a sunk ship is news too', killed.how === 'ship' && killed.e === fleet[0]);
+game.progress = { upgrades: { engine: 1, agility: 1, armour: 2, missiles: 1, flares: 3 } };
+combat.reset(); emit('begin', {});
+check('upgrades from the hangar are applied as flying starts', combat.player.ammo === 70 && combat.player.flares === 6 && Math.abs(A.upgrades.hit - 0.76) < 1e-9 && combat.rounds.cinder === 42, `${combat.player.ammo} missiles, ${combat.player.flares} flares, ${combat.rounds.cinder} rockets`);
+game.progress = null; combat.reset(); emit('begin', {});
+check('no hangar, no upgrades', combat.player.ammo === 60 && combat.player.flares === 3 && combat.rounds.cinder === 36);
+emit('special', 'cinder', 6); emit('special', 'sunlance', 1); emit('empty', 'cinder'); emit('crash', 50, 'sea'); emit('wave', 4); emit('ships', 3);
+check('the new sounds and lines are asked for', ['rockets', 'launchBig', 'bEmpty', 'bTerrain', 'mAces', 'eAce', 'mShips'].every(k => said.includes(k)), said.join(' '));
 emit('end');
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

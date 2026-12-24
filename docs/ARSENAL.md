@@ -64,8 +64,8 @@ detail (its first detail is the ships still afloat); it then burns, rolls and go
 
 Flak is set to go off where the jet will be if it flies on as it is, so turning beats it; tracer is aimed ahead
 too, with spread. Free flight meets a convoy (an escort and two cargo ships, `CONVOY`) with wave 2 and every third
-wave after, if none is afloat; one left 26 km behind is forgotten. `?ships=1` in the page address puts a convoy
-just ahead as flying starts (for testing).
+wave after, if none is afloat; one left 26 km behind is forgotten. `combat.convoys = false` turns that off.
+`?ships=1` in the page address puts a convoy just ahead as flying starts (for testing).
 
 ## The land, and crashing
 
@@ -109,7 +109,11 @@ standard missiles, one more press of each special and 8% quicker reloads a level
 - More news: `'through'` (a heavy reached its goal: the enemy, jets left); `'crash'`; `'ships'` (a convoy arrived:
   how many); `'flak'` (where a burst went off); `'foeGun'` (where a ship or bomber is firing from); `'empty'` and
   `'range'` (a special with no rounds, or fired out of range); `'lockBroken'` (an ace shook a lock off).
-  `'hit'` now has a second detail: `'hit'` (a missile), `'gun'`, `'flak'` or `'crash'`.
+  `'hit'` now has a second detail: `'hit'` (a missile), `'gun'`, `'flak'` or `'crash'`; a gun round or flak burst
+  that only grazes has a third, `true` (the arsenal plays a rattle for those, and the screen flashes at most every
+  0.8 s). `combat.player.damage` is the truth either way.
+- The third detail of any news is handed on by the arsenal (`combat.onEvent` is wrapped in `src/arsenal.js`),
+  because main.js hands on two.
 - "Wave cleared" and the `'clear'` news are only sent while `combat.enabled` is true (free flight).
 - `combat.player.score` adds up what the jets shot down were worth (see the table above); `combat.reset()` zeroes it.
 - Rounds: `combat.rounds[id]` for each special weapon; `combat.reset()` refills them and goes back to the missile.
