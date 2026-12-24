@@ -163,6 +163,27 @@ ui.target.fire('pointerdown'); run(0.1); const t1 = combat.target;
 ui.flare.fire('pointerdown'); run(0.1); ui.missile.fire('pointerdown'); run(0.1);
 check('touch: Target moves to another jet, Flare drops one, Missile fires one', !!t0 && t1 !== t0 && combat.player.flares === f0 - 1 && combat.player.ammo === a0 - 1, `target ${combat.enemies.indexOf(t0)} -> ${combat.enemies.indexOf(t1)}, flares ${f0} -> ${combat.player.flares}, missiles ${a0} -> ${combat.player.ammo}`);
 
+// a tap on a boxed jet picks that jet: the real display says where each box is, the real fight picks from them
+{
+  globalThis.innerWidth = W; globalThis.innerHeight = H; globalThis.devicePixelRatio = 1;
+  const { Hud } = await import('../src/hud.js');
+  const ink = new Proxy({}, { get: (t, k) => k in t ? t[k] : () => {}, set: (t, k, v) => { t[k] = v; return true; } });
+  const hud = new Hud({ clientWidth: W, clientHeight: H, width: W, height: H, getContext: () => ink });
+  hud.resize();
+  fresh(); rig.mode = 'chase'; twoJets(); run(0.5);
+  // put the two where they are sure to be in view and apart: ahead, one to each side
+  const [a, b] = combat.enemies.filter(e => e.alive);
+  a.pos.copy(flight.pos).addScaledVector(flight.forward, 2500).addScaledVector(flight.right, -500);
+  b.pos.copy(flight.pos).addScaledVector(flight.forward, 2500).addScaledVector(flight.right, 500);
+  camera.updateMatrixWorld(true);
+  combat.target = a;
+  hud.draw(combat, camera, flight, clock);
+  const picked = combat.selectAt(b.sx, b.sy), t1 = combat.target;
+  const missed = combat.selectAt(W / 2, 20);
+  check('touch: a tap on a jet\'s box picks that jet, a tap on empty sky picks nothing', a.on && b.on && Math.abs(a.sx - b.sx) > 60 && picked !== false && t1 === b && missed === false && combat.target === b,
+    JSON.stringify({ a: [Math.round(a.sx), Math.round(a.sy), a.on], b: [Math.round(b.sx), Math.round(b.sy), b.on], picked: t1 === b, missed }));
+}
+
 // ================================================================ keys
 fresh(); calls.length = 0;
 for (const code of ['KeyC', 'KeyH', 'KeyP', 'Escape', 'Enter', 'KeyF', 'KeyX', 'KeyT', 'Tab', 'KeyR', 'KeyZ', 'Digit2']) { key('keydown', code); key('keyup', code); }
