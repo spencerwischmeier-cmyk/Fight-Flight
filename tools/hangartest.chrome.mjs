@@ -186,11 +186,12 @@ async function newPage(w, h) {
         // round 6: the fixed looks stand beside the way back, on screen and clear of it; each is a picture to look at
         const looks = await page.evaluate(() => {
           const lk = document.querySelector('#hg-look').getBoundingClientRect(), hit = r => !(r.right <= lk.left || r.left >= lk.right || r.bottom <= lk.top || r.top >= lk.bottom);
-          const bs = [...document.querySelectorAll('#hg-looks button')].map(b => b.getBoundingClientRect());
+          const bs = [...document.querySelectorAll('#hg-looks button')].filter(b => b.getClientRects().length > 0).map(b => b.getBoundingClientRect());      // ("Move" is away when nothing can be moved)
           return { n: bs.length, low: bs.filter(r => r.width < 43.5 || r.height < 43.5).length, off: bs.filter(r => r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight).length, over: bs.filter(hit).length, names: window.__flight.game.hangar.looks.join() };
         });
-        check(`${name}: four fixed looks beside the way back, each 44 px, on screen and clear of it`, looks.n === 4 && looks.low === 0 && looks.off === 0 && looks.over === 0 && looks.names === 'nose,cockpit,tail,above', JSON.stringify(looks));
-        for (const lk of name === 'land' ? ['nose', 'cockpit', 'tail', 'above'] : ['cockpit']) {
+        const moves = await page.evaluate(() => typeof window.__flight.game.jet.show === 'function');
+        check(`${name}: five fixed looks beside the way back (and "Move" when parts can be shown), each 44 px, on screen and clear of it`, looks.n === (moves ? 6 : 5) && looks.low === 0 && looks.off === 0 && looks.over === 0 && looks.names === 'nose,cockpit,tail,above,wheels', JSON.stringify(looks));
+        for (const lk of name === 'land' ? ['nose', 'cockpit', 'tail', 'above', 'wheels'] : ['cockpit', 'wheels']) {
           const at = await page.evaluate((lk, w, h) => {
             const g = window.__flight.game; g.hangar.lookFrom(lk, true); window.__flight.still({ w, h, cam: 'orbit', orbit: g.rig.orbit });
             const world = g.jet.floorY, floor = typeof world === 'number' && Math.abs(world) > 100 ? +(world - g.flight.pos.y).toFixed(2) : world, cam = g.camera.position.y - g.flight.pos.y;      // (the floor is given in world metres: the lead, at the round 6 merge)

@@ -680,18 +680,19 @@ export function install() {
     cockpit: { orbit: -1.75, elev: 0.1, zoom: 1.15 },
     tail: { orbit: 0.5, elev: 0.14, zoom: 1.05 },
     above: { orbit: 0, elev: 1.4, zoom: 0.1 },
-    wheels: { orbit: 2.3, elev: -0.04, zoom: 1.2 },      // low on the lit front quarter, looking along the floor
+    wheels: { orbit: Math.PI - 0.4, elev: -0.04, zoom: 1.2 },      // low, just off the nose on the lit side, looking along the floor
   };
   // What a fixed look aims at on the aircraft on show, in the aircraft's own metres (x right, y up, z aft: the nose
   // is at -z), and what it should fill the picture with: `need.w` and `need.h` are the half-width and half-height in
   // metres to keep in the picture, `need.near` the nearest the camera may stand. From that aircraft's own anchors
   // (docs/AIRCRAFT.md), not a share of its length: Nose from ahead at the gun's height, Cockpit at the pilot's eye,
   // Tail at the middle of the jet pipes, Above over the middle of its length, Wheels half way up the main legs.
+  // `need.orbit` and `need.elev` stand in for the table's when an aircraft's shape asks for another place to stand.
   // False when the drawing code holds no model to measure (then the pilot's eye and the table's zoom stand in).
-  const want3 = new THREE.Vector3(), cur3 = new THREE.Vector3(), need = { w: 0, h: 0, near: 0 };
+  const want3 = new THREE.Vector3(), cur3 = new THREE.Vector3(), need = { w: 0, h: 0, near: 0, orbit: null, elev: null };
   function aimFor(name) {
     const jet = game.jet, m = jet?.model, A = m?.anchors, box = m?.size?.box, eye = jet?.eye ?? A?.eye;
-    want3.set(0, 0, 0);
+    want3.set(0, 0, 0); need.orbit = null; need.elev = null;
     if (!A || !box) {
       if (eye && name === 'cockpit') want3.set(0, eye.y ?? 0, eye.z ?? 0);
       else if (eye && name === 'tail') want3.set(0, 0, (eye.z ?? 0) * -1.7);
@@ -711,16 +712,24 @@ export function install() {
       if (F.length) { for (const f of F) { want3.add(f); wide = Math.max(wide, Math.abs(f.x)); } want3.multiplyScalar(1 / F.length); want3.x = 0; }
       else want3.set(0, 0, box.max.z);
       need.w = wide + 2.6; need.h = 1.7; need.near = 6.5;
+      // (pipes well ahead of the aircraft's end, between twin booms or under a long tail: from straight behind and
+      // low, where they show between what stands aft of them, not from the quarter, where a boom hides them)
+      const aft = box.max.z - want3.z;
+      if (aft > 2.5 && aft > len * 0.18) { need.orbit = 0.12; need.elev = 0.12; need.near = aft + 4; }
     } else if (name === 'above') {
-      want3.set(0, 0, (box.min.z + box.max.z) / 2);
-      need.w = span * 0.54; need.h = len * 0.54; need.near = 8;
+      // (it looks down from a little behind, so the tail is nearer the camera than the nose: aim a little aft)
+      want3.set(0, 0, (box.min.z + box.max.z) / 2 + len * 0.06);
+      need.w = span * 0.54; need.h = len * 0.62; need.near = 8;
     } else if (name === 'wheels') {            // the main legs: every wheel but the foremost (the nose wheel)
       const G = A.gear ?? [];
       let n = 0, wide = 0, front = Infinity;
       for (const g of G) front = Math.min(front, g.z);
       for (const g of G) if (G.length < 3 || g.z > front + 0.5) { want3.add(g); wide = Math.max(wide, Math.abs(g.x)); n++; }
-      if (n) { want3.multiplyScalar(1 / n); want3.x = 0; want3.y *= 0.6; } else want3.set(0, box.min.y * 0.6, 0);
-      need.w = wide + 1.9; need.h = 1.5; need.near = 5;
+      if (n) { want3.multiplyScalar(1 / n); want3.x = 0; } else want3.set(0, box.min.y, 0);
+      // (from just ahead of the nose wheel, so that leg stands in the foreground and the main legs behind it, with
+      // nothing hung under the wings in the way)
+      need.w = wide + 1.8; need.h = 1.5; need.near = n && n < G.length ? (want3.z - front) / Math.cos(0.4) + 1.5 : 5;
+      want3.y *= 0.6;
     }
     return true;
   }
@@ -742,7 +751,7 @@ export function install() {
     const to = LOOKS[name];
     if (!to || !isOpen) return false;
     fix = { ...to, name, snap: !!snap };
-    if (snap) { game.rig.orbit = to.orbit; view.zoom = to.zoom; }
+    if (snap) { aimFor(name); game.rig.orbit = need.orbit ?? to.orbit; view.zoom = to.zoom; }
     for (const b of lookBtns) mark(b, 'aria-pressed', String(b.dataset.look === name));
     return true;
   }
@@ -796,10 +805,12 @@ export function install() {
     const cx = view.cx + (0.5 - view.cx) * view.look, cy = view.cy + (0.5 - view.cy) * view.look;
     const hx = Math.max(0.05, Math.min(cx, 1 - cx) * 2 * th * cam.aspect), hy = Math.max(0.05, Math.min(cy, 1 - cy) * 2 * th);
     let off = 0;                               // how far off a measured look stands, in metres (0: not measured)
+    let elev = 0;
     if (fix) {
-      const d = turnWay(fix.orbit - rig.orbit);
-      rig.orbit = Math.abs(d) < 0.02 ? fix.orbit : rig.orbit + d * e;      // (held there: the rig's own slow circling is taken back out)
       if (aimFor(fix.name)) off = Math.max(need.w / hx, need.h / hy, need.near);
+      const to = need.orbit ?? fix.orbit, d = turnWay(to - rig.orbit);
+      rig.orbit = Math.abs(d) < 0.02 ? to : rig.orbit + d * e;      // (held there: the rig's own slow circling is taken back out)
+      elev = need.elev ?? fix.elev;
     } else want3.set(0, 0, 0);
     // (what it aims at is eased to as well; back at the middle of the aircraft when the look is let go)
     if (!cur3.equals(want3)) { cur3.lerp(want3, fix ? e : ease); if (cur3.distanceToSquared(want3) < 1e-5) cur3.copy(want3); }
@@ -828,7 +839,7 @@ export function install() {
     let under = typeof fy === 'number' && Number.isFinite(fy) ? (fy < 0 && fy > -15 ? fy : fy - game.flight.pos.y) : NaN;
     if (!(under < -0.2 && under > -15)) under = NaN;
     view.low = under === under ? Math.asin(clamp((game.flight.pos.y + under + ABOVE - at.y) / far, -1, 1)) - lift : null;
-    if (fix) { view.tilt += (clamp(fix.elev - lift, lowest(), TILT[1]) - view.tilt) * e; fix.snap = false; }
+    if (fix) { view.tilt += (clamp(elev - lift, lowest(), TILT[1]) - view.tilt) * e; fix.snap = false; }
     // looking over or under it: the camera swings about the aircraft on its own level axis, so the aircraft stays put
     let tilt = view.tilt * k;
     if (view.low !== null && tilt < view.low) tilt = view.low;      // never under the floor, however close and however low

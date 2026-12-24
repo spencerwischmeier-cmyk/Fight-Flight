@@ -3,7 +3,7 @@
 // three phone sizes, each aimed from that aircraft's own anchors; the camera above the floor in every one; the row
 // of looks on screen, 44 px, clear of the way back; "Move" there only when the drawing code can show moving parts,
 // and what each press shows; the aircraft's age on its card. About 40 seconds. Pictures: shots/look-<size>-<id>-<look>.png
-// usage: flock -w 300 /tmp/chrome.lock node tools/hangarlooktest.chrome.mjs
+// usage: flock -w 300 /tmp/chrome.lock node tools/hangarlooktest.chrome.mjs [land] [small] [port]
 import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
@@ -35,7 +35,9 @@ async function newPage(w, h) {
   return page;
 }
 
-const SIZES = [['land', 844, 390], ['small', 667, 375], ['port', 390, 844]];
+// (name sizes to do fewer: `node tools/hangarlooktest.chrome.mjs land port`)
+const only = process.argv.slice(2);
+const SIZES = [['land', 844, 390], ['small', 667, 375], ['port', 390, 844]].filter(s => !only.length || only.includes(s[0]));
 const JETS = ['tb12', 'vg31', 'bw52'];
 for (const [name, w, h] of SIZES) {
   const page = await newPage(w, h);

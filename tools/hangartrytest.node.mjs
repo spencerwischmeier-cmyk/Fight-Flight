@@ -409,17 +409,26 @@ const fly = secs => { game.time += secs; };
       && Math.abs(f.d - off(m.size.span * 0.56, m.size.height * 0.8, m.size.length * 0.5)) < 0.4 && Math.abs(s.x - H.view.cx) < 0.01 && Math.abs(s.y - H.view.cy) < 0.01, JSON.stringify({ f, s }));
     look('cockpit'); f = from(A.eye); s = seen(A.eye);
     check(`${id}: Cockpit aims at the pilot's eye from close on the left`, f.d < 7.5 && f.d > 5.5 && f.x < 0 && Math.abs(s.x - H.view.cx) < 0.01 && Math.abs(s.y - H.view.cy) < 0.01, JSON.stringify({ f, s }));
-    look('tail'); aim = v3(0, A.flames[0].y, A.flames[0].z); f = from(aim); s = seen(aim);
+    look('above'); look('tail'); aim = v3(0, A.flames[0].y, A.flames[0].z); f = from(aim); s = seen(aim);
     g.tail = aim.z;
     check(`${id}: Tail aims at the middle of its own jet pipes, from behind and a little to the right`, f.z > aim.z + 3 && f.x > 1 && f.d < 9 && Math.abs(s.x - H.view.cx) < 0.01 && Math.abs(s.y - H.view.cy) < 0.01, JSON.stringify({ f, s }));
-    look('above'); aim = v3(0, 0, (box.min.z + box.max.z) / 2); f = from(aim); s = seen(aim);
+    look('above'); aim = v3(0, 0, (box.min.z + box.max.z) / 2 + m.size.length * 0.06); f = from(aim); s = seen(aim);      // (a little aft of the middle: it looks down from behind)
     check(`${id}: Above looks down on the middle of its length`, f.up > f.d * 0.9 && Math.abs(s.x - H.view.cx) < 0.01 && Math.abs(s.y - H.view.cy) < 0.02, JSON.stringify({ f, s }));
     look('wheels'); aim = v3(0, A.gear[1].y * 0.6, A.gear[1].z); f = from(aim); s = seen(aim);
     const floor = cam.position.y - (at.y + A.gear[0].y);
     g.wheels = f.d;
-    check(`${id}: Wheels looks along the floor at the main legs: low, close, above the floor`, H.fixed === 'wheels' && floor >= 0.45 - 1e-6 && floor < 1.6 && f.d < 8.5 && f.z < aim.z && f.x > 0
+    // (from just ahead of the nose wheel and a little to the right: that leg in the foreground, the main legs behind it)
+    check(`${id}: Wheels looks along the floor at the main legs from just ahead of the nose wheel: low, above the floor`, H.fixed === 'wheels' && floor >= 0.45 - 1e-6 && floor < 1.6 && f.z < A.gear[0].z - 0.8 && f.z > A.gear[0].z - 3 && f.x > 0.5
       && Math.abs(s.x - H.view.cx) < 0.01 && Math.abs(s.y - H.view.cy) < 0.02, JSON.stringify({ f, s, floor }));
   }
+  // pipes between twin booms, well ahead of the aircraft's end: looked at from straight behind and low, clear of the booms
+  const booms = { ...small, size: { ...small.size, box: new THREE.Box3(v3(-4, -1.9, -5.5), v3(4, 1.7, 7.5)) }, anchors: { ...small.anchors, flames: [v3(0, 0.1, 3)] } };
+  wear(booms); look('tail');
+  let fb = from(v3(0, 0.1, 3)), sb = seen(v3(0, 0.1, 3));
+  check('pipes between twin booms are looked at from straight behind, beyond the booms\' ends, and still mid-picture', Math.abs(game.rig.orbit - 0.12) < 1e-9 && Math.abs(fb.x) < 1.2 && fb.z > 7.5 + 2 && fb.up > 0.3 && fb.up < 1.6
+    && Math.abs(sb.x - H.view.cx) < 0.01 && Math.abs(sb.y - H.view.cy) < 0.01, JSON.stringify({ fb, sb, orbit: game.rig.orbit }));
+  wear(big); look('tail');
+  check('...and an aircraft whose pipes are its end is looked at from the quarter again', Math.abs(game.rig.orbit - 0.5) < 1e-9);
   check('a big aircraft is looked at from further off than a small one, each by its own measure', got.big.nose > got.small.nose + 2 && got.big.tail > got.small.tail + 3 && got.big.wheels > got.small.wheels, JSON.stringify(got));
   key('keydown', 'Digit5');
   check('the key 5 takes the look at the wheels', H.fixed === 'wheels');

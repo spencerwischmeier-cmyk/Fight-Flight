@@ -25,11 +25,16 @@ Tests, all plain Node unless they say Chrome:
   second bars, the trade line, the record line and the proving flight. Round 6: the ring that must rest before a
   shape is built (a controller's D-pad at the menus' own pace, with the builds counted), the four fixed looks and
   the floor the camera stays above, a page for each aircraft, a friend's kill, the proving medals.
+  Round 7: the five looks on two made-up aircraft with anchors of their own (what each aims at, how far off, the
+  camera above the floor), "Move" against a stand-in `jet.show`, each aircraft's age on its card.
 - `tools/hangarjointest.node.mjs`: hangar.js against the real flying and the real fight (armour, missiles; round 6:
   a friend's kill sent by the real fight's own `_kill`).
 - `tools/hangarlisttest.node.mjs`: the game's own D-pad rule walked over the Jets tab at three screen sizes, with
   "Look closer" and "Proving flight" in place; round 6: over the way back and the four fixed looks while looking
   closer, and over Back and "By aircraft" on the Record tab.
+- `tools/hangarlooktest.chrome.mjs` (round 7, about 40 s): the five looks pictured on three aircraft (a small one,
+  the swing-wing, the flying wing) at three phone sizes, the camera above the floor in each, the row of looks,
+  "Move" press by press, the age on the card. Pictures: `shots/look-<size>-<id>-<look>.png`, `shots/move-*.png`.
 - Chrome, each one load of the page and well under two minutes: `tools/hangartest.chrome.mjs` (the fit of every tab
   at three phone sizes, the nameplate and the take-off card: about 25 s; `paint` adds pictures of the paint schemes), `tools/hangarflowtest.chrome.mjs` (the real page by touch),
   `tools/hangarpadtest.chrome.mjs` (controller, keys, a flight, a restart, a tall screen),
@@ -39,6 +44,12 @@ Tests, all plain Node unless they say Chrome:
 
 One table, `AIRFRAMES`, nine entries. The first jet's numbers are all exactly 1 (and 60 missiles): it flies and
 fights as it always has. `SHOP` is the same list in the order the hangar shows it: the free one, then cheapest first.
+
+**Each aircraft says its age (round 7)**: `era: 'early' | 'classic' | 'modern'` in every `src/airframe-<id>.js`
+(the first jet's is in the table itself): the Pennant early; Bulwark, Longreach and Ironbark classic; Ashwing,
+Quickthorn, Wishbone, Switchback and Broadleaf modern. `ERAS` gives the player's words ("Early jet", "Classic",
+"Modern"), `eraOf(a)` the era of an entry (modern when it says none). It is carried to the fight, the sound and
+the cockpit on `game.progress.airframe.era`, and shown beside the aircraft's name on its card (`#hg-jet-era`).
 
 | id | Name, kind | Price | top | thrust | turn | roll | mass | stall | grip | armour | missiles | special | gun | Its character |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -152,18 +163,36 @@ The aircraft can be handled wherever the panel is not:
   has slid (300 ms), so a controller's ring has only that one button to be on; when the panel returns the ring
   goes back to the button it last had in the panel. The button is hidden while a purchase is being asked about.
   `game.hangar.lookCloser(on)`, `.closer` and `.view` are there for tests.
-- **the fixed looks (round 6)**: while looking closer, four buttons stand bottom right where the panel was (along
-  the bottom on a tall screen; `#hg-looks`): Nose, Cockpit, Tail, Above; keys 1 to 4 do the same whenever the hangar
-  is open. `LOOKS` in hangar.js says where the camera stands for each (`orbit`: 0 behind the tail, pi ahead of the
-  nose, negative on the left), how high (`elev`, radians above level, whatever height the rig itself has it at),
-  how close (`zoom`; a fixed look may stand closer than a pinch goes, and a pinch out from there backs away
-  without a jump) and what it aims at (`aim`: 1 the pilot's eye from `game.jet.eye`, 0 the middle, below 0 back
-  towards the tail; the camera is carried along with its aim, so the angle and the distance stay). The camera
-  eases there in about half a second and is held against the rig's slow circling; any hand on the aircraft (drag,
-  pinch, wheel, right stick, triggers, Q and E, + and -) takes it back from where the look left it.
-  `game.hangar.lookFrom(name, snap)` (`null` lets go), `.looks`, `.fixed`.
+- **the fixed looks (rounds 6 and 7)**: while looking closer, a row of buttons stands bottom right where the panel
+  was (along the bottom on a tall screen; `#hg-looks`): Nose, Cockpit, Tail, Above, Wheels; keys 1 to 5 do the same
+  whenever the hangar is open. On a screen 1000 px wide or more, lying on its side, the row is there beside the
+  panel as well, next to "Look closer" (`looksShown` in hangar.js and one media query in the page; a phone has no
+  room for it there). `LOOKS` says where the camera stands for each (`orbit`: 0 behind the tail, pi ahead of the
+  nose, negative on the left) and how high (`elev`, radians above level, whatever height the rig itself has it
+  at). **What each aims at, and how far off it stands, is measured on the aircraft on show** (`aimFor`, from
+  `game.jet.model`: its `anchors` and `size`, docs/AIRCRAFT.md), not a share of its length: Nose from ahead, aimed
+  at the height of `anchors.gun`, far enough off to take in the span; Cockpit at `jet.eye`; Tail at the middle of
+  `anchors.flames`; Above over the middle of its length, far enough to take in span and length; Wheels half way
+  up the main legs (every point of `anchors.gear` but the foremost), low on the lit front quarter, looking along
+  the floor. Each says what it must keep in the picture (`need.w`, `need.h`, half-width and half-height in metres,
+  and `need.near`, the nearest it may stand); the distance is worked out from the free part of the picture (beside
+  the panel, or all of it while looking closer), so the same look fits a phone on its side and upright. With no
+  model to measure (a test's stand-in) the pilot's eye and the table's `zoom` stand in. The camera is carried
+  along with its aim (`view.aim`: metres from the aircraft's middle), eases there in about half a second and is
+  held against the rig's slow circling; any hand on the aircraft (drag, pinch, wheel, right stick, triggers, Q and
+  E, + and -) takes it back from where the look left it. `game.hangar.lookFrom(name, snap)` (`null` lets go),
+  `.looks`, `.fixed`.
+- **moving parts on show (round 7)**: "Move" (`#hg-move`, the last button of the row; the key M) shows the next of
+  `MOVES` on the aircraft in the showroom: flaps and slats out, airbrake out, wings swept (only an aircraft whose
+  model has a mover driven by `sweep`), stick over, pipes open, and one more press puts everything back. The
+  words over the row (`#hg-moved`) name what is shown. The drawing code does the moving:
+  `game.jet.show(inputs)` (`{ flap: 1 }`, `{ brake: 1 }`, `{ sweep: 1 }`, `{ pitch: 0.6, roll: -0.6 }`,
+  `{ thrust: 1 }`) and `game.jet.show(null)`; **with no `game.jet.show` the button is not on the page**. Leaving
+  "Look closer" or the hangar, or another aircraft coming on show, puts everything back.
+  `game.hangar.move(to)` (nothing: the next; `null`: rest; a number: that one), `.moves`, `.moved`.
 - **the floor (round 6)**: when the drawing code is showing its showroom (`game.jet.studio`) and says where the
-  floor is (`game.jet.floorY`, against the aircraft's own middle), the camera never comes nearer than 0.45 m above
+  floor is (`game.jet.floorY`: its height in world metres as the drawing code gives it; a height against the
+  aircraft's own middle is understood too), the camera never comes nearer than 0.45 m above
   it (`ABOVE`), however close and however low: `view.low` is the lowest tilt that allows, worked out each frame
   from the camera's distance, and both the drag and the fixed looks are held to it, so the low looks along the
   floor are there to be had. The number is read with care: a height in the world is taken as one, and a floor
@@ -254,7 +283,7 @@ a half-good one keeps what can be kept.
     arsenal's ids).
 - `earn(n, why)` adds credits; `spend(n)` takes them if they are there and says whether it did.
 - `owns(kind, id)` for `'paint'`, `'weapon'`, `'jet'`; `select('paint' | 'weapon' | 'jet', id)`; `price(kind, id)`.
-- `airframe`: `{ id, name, kind, armour, missiles, special, gun, engines, fly }` of the aircraft being flown (see
+- `airframe`: `{ id, name, kind, armour, missiles, special, gun, engines, fly, era }` of the aircraft being flown (see
   "The aircraft"); `flying` is its whole entry in the table. On a test flight both are the aircraft being tried.
 - `trial` (the id of an aircraft being tried, or null; never saved) and `tryOut(id)` / `tryOut(null)`: see "Trying
   an aircraft before buying".
@@ -296,6 +325,11 @@ medal's `pay` itself and holds `oncePay` to the same).
 A friendly aircraft's kill (round 6) arrives as `'kill'` with `'friend'` as how: it pays nothing and counts
 nothing (no credits, no kill in the totals or the aircraft's record, no streak, no medal). hangar.js leaves it
 out, and `progress.kill` itself returns at once for it.
+`'mission:end'` (round 7) carries `kills`, the pilot's own, and `friendKills`: every one of the pilot's kills was
+paid and counted as it fell, so `missionEnd` pays the mission's own sum (400, the rank, 600 for a first win) and
+reads neither number; a mission pays the same however many the friends shot down (`tools/progresstest.node.mjs`
+flies it both ways). The gun fires 18 rounds a second on every aircraft (the arsenal's number; `gun` multiplies
+the damage of each round, so the Pennant's fighter falls to 8 rounds, about 0.45 s on target, not 10).
 
 It hears `begin`, `end`, `kill` (enemies left, how, and the enemy if the fight sends it), `hit` (damage; 100 is shot down),
 `respawn`, `wave`, `clear` and `mission:end` (`{ id, won, score, rank, ... }`; one with `quit: true` and not won is
@@ -346,7 +380,7 @@ Circle or Escape puts it away, and so does starting anything else. No card after
 ## `game.hangar`
 
 `open({ tab: 'jets' | 'paint' | 'upgrades' | 'loadout' | 'record' })` (or just `open('jets')`), `close()`, `isOpen`,
-`lookCloser(on)`, `closer`, `view`, `lookFrom(name, snap)`, `looks`, `fixed` (see "The showroom"), `waiting`
+`lookCloser(on)`, `closer`, `view`, `lookFrom(name, snap)`, `looks`, `fixed`, `move(to)`, `moves`, `moved` (see "The showroom"), `waiting`
 (see "Jets tab"), `showPage(id)`, `page` (see "A page for each aircraft"). Opening hides `#start`
 and sets the music to `'hangar'`; closing shows `#start` again and sets `'title'`.
 While it is open the camera is turned a little after the rig has placed it (on main.js's `'camera'` news), so
