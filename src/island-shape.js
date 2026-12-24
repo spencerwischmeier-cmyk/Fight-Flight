@@ -52,8 +52,8 @@ const SHAPES = {
     const coast = 1 - Math.hypot(u, v) + 0.16 * fbm(x / 1700, z / 1700, s + 3, 4);
     if (coast <= 0) return coast * 90;                       // the sea bed shelves away gently
     const inland = smooth(0, 0.72, coast);
-    const ridge = ridged(wx / 2600 + 3.1, wz / 2600 + 7.7, s + 5, 6);
-    const massif = Math.pow(inland, 1.5) * (0.22 + 0.78 * ridge) * 1500;
+    const ridge = 0.6 * ridged(wx / 2600 + 3.1, wz / 2600 + 7.7, s + 5, 6) + 0.4 * ridged(wx / 1150 + 1.3, wz / 1150 + 4.9, s + 6, 5);
+    const massif = Math.pow(inland, 1.5) * (0.16 + 0.84 * ridge) * 1500;
     const hills = smooth(0.02, 0.3, coast) * (25 + 55 * (fbm(x / 620, z / 620, s + 9, 4) * 0.5 + 0.5));
     return 110 * Math.min(coast, 0.05) + hills + massif;
   },
