@@ -74,7 +74,7 @@ await show(['campaign', 'hangar-open', 'install'], true);
 await press(LEFT); const t1 = await st();
 await press(RIGHT); await press(RIGHT); const t2 = await st();
 check('left and right move along the title buttons', t1.ring === 'campaign' && t2.ring === 'hangar-open' && t2.rings === 1, `${t1.ring}, then ${t2.ring}`);
-await page.evaluate(() => { dispatchEvent(new Event('pointerdown')); window.__game.nav.forget(document.getElementById('start')); });
+await page.evaluate(() => { dispatchEvent(new Event('pointerdown')); document.activeElement?.blur(); window.__game.nav.forget(document.getElementById('start')); });
 const t3 = await st();
 await press(DOWN); const t4 = await st();
 check('a touch puts the ring away; it comes back on Campaign when Campaign is showing', t3.ring === null && t4.ring === 'campaign', `${t3.ring}, then ${t4.ring}`);
@@ -90,6 +90,32 @@ await press(RIGHT);
 await press(CROSS); const f1 = await st();
 check('Cross presses the button in the ring: Fly starts free flight', f1.ring === null && f1.flying && f1.started, JSON.stringify(f1));
 await show(['campaign', 'hangar-open', 'install'], false);
+
+// ---- a part's own screen (a stand-in for a briefing): opened over the title, as the other parts do
+await page.evaluate(() => window.__game.end());
+await frames(2);
+await page.evaluate(() => {
+  const m = document.getElementById('mission');
+  m.style.cssText = 'position:fixed;inset:0;display:grid;place-items:center;gap:8px;background:rgba(10,15,22,.8)';
+  m.innerHTML = '<button id="t-back" data-back style="height:48px;padding:0 20px">Back</button><button id="t-a" style="height:48px;padding:0 20px">One</button><button id="t-go" style="height:48px;padding:0 20px">Launch</button>';
+  window.__went = 0;
+  const back = () => { m.hidden = true; document.getElementById('start').hidden = false; window.__went++; };
+  document.getElementById('t-back').onclick = back;
+  // (pressing Launch swaps the screen inside the panel for another, as a briefing gives way to the next thing)
+  document.getElementById('t-go').onclick = () => { m.innerHTML = '<button id="t-back2" data-back style="height:48px;padding:0 20px">Back</button><button id="t-next" style="height:48px;padding:0 20px">Next</button>'; document.getElementById('t-back2').onclick = back; };
+  document.getElementById('start').hidden = true; m.hidden = false;
+  document.getElementById('t-go').focus();
+});
+await frames(3); const m1 = await st();
+await press(UP); const m2 = await st();
+await press(DOWN); await press(CROSS); await frames(2); const m3 = await st();
+check('a part\'s screen: the ring starts on the button it focused, moves, and follows a change of screen', m1.ring === 't-go' && m2.ring === 't-a' && m3.ring === 't-next' && m3.rings === 1, `${m1.ring}, ${m2.ring}, ${m3.ring}`);
+await press(CIRCLE); await frames(2); const m4 = await st();
+check('...and Circle presses its back button', m4.title && await page.evaluate(() => window.__went === 1 && document.getElementById('mission').hidden), JSON.stringify(m4));
+await page.evaluate(() => { const m = document.getElementById('mission'); m.innerHTML = ''; m.style.cssText = ''; });
+for (let i = 0; i < 5 && (await st()).ring !== 'fly'; i++) await press((await st()).ring === 'campaign' ? RIGHT : LEFT);
+await press(CROSS); await frames(2);
+check('back on the title, Cross on Fly flies again', (await st()).flying, JSON.stringify(await st()));
 
 // ---- flying: the menus keep out of the way
 await frames(3);

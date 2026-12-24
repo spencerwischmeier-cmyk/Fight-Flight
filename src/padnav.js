@@ -7,7 +7,8 @@
 // What counts as a panel: a <section> (or anything with data-panel) directly inside <body> that is showing and
 // fills the screen. When several are up the top one gets the controller: the highest z-index, then the latest in the page.
 // What a panel can say about itself, in its markup:
-//   data-first on a button   the ring starts there (otherwise on the first button that is not the back button)
+//   focus a button when the panel opens (button.focus()): the ring starts there, and follows the focus if it is moved
+//   data-first on a button   otherwise the ring starts there (or on the first button that is not the back button)
 //   data-back on a button    Circle and Escape press it
 //   data-quick on the panel  Cross presses the first button straight away, even before the ring is out (the title screen)
 // Buttons that are hidden, disabled or aria-disabled="true" are passed over. The ring is the class "navfocus".
@@ -75,6 +76,11 @@ export class PadNav {
     this._way = 0; this._wait = 0; this._stick = 0;
     this._els = []; this._boxes = [];
     addEventListener('keydown', e => this._key(e), true);          // ahead of the flying keys, so a menu can keep a key to itself
+    // a part of the game that moves the browser's focus to one of its buttons moves the ring with it
+    addEventListener('focusin', e => {
+      const el = e.target;
+      if (this.show && this.panel && el !== this.focus && el instanceof Element && this.panel.contains(el) && el.matches(BUTTONS) && usable(el)) this._ring(el);
+    });
     for (const type of ['pointerdown', 'touchstart']) addEventListener(type, () => this._touched(), { capture: true, passive: true });
   }
 
@@ -90,6 +96,8 @@ export class PadNav {
     const panel = this._top();
     if (panel !== this.panel) this._enter(panel);
     if (!panel && !this.held) return;                           // flying: nothing to do
+    // the screen inside the panel changed and took the ringed button with it: start again on the new one
+    if (panel && this.show && !usable(this.focus)) this._ring(this._start());
     let down = 0, pad = null;
     try {
       const list = navigator.getGamepads ? navigator.getGamepads() : [];
@@ -157,6 +165,8 @@ export class PadNav {
   _start() {
     const p = this.panel;
     if (!p) return null;
+    const act = document.activeElement;          // the panel's own choice: it focused a button as it opened
+    if (act && act !== document.body && p.contains(act) && act.matches(BUTTONS) && usable(act)) return act;
     const last = this._last.get(p);
     if (usable(last) && p.contains(last)) return last;
     const asked = this.first?.(p);
@@ -228,10 +238,11 @@ export class PadNav {
     if (panel !== this.panel) this._enter(panel);
     if (!panel) return;                                         // flying: the key is the game's
     if (way) this._go(way);
-    else if (c === 'Escape') { if (e.repeat || !this._back()) return; }      // nothing to go back to: leave it for the pause key
-    else if (!e.repeat) this._press();
+    else if (c === 'Escape') {
+      if (e.repeat || !this._back()) return;                    // nothing to go back to: leave it for the pause key
+      e.stopPropagation();                                      // gone back: Escape must not also pause
+    } else if (!e.repeat) this._press();
     e.preventDefault();          // (Enter would otherwise press whatever the browser has focused, a second time)
-    e.stopPropagation();
   }
 
   // A finger or the mouse is in use: put the ring away until the controller or keyboard is used again.

@@ -38,6 +38,10 @@ const check = (name, ok, extra = '') => console.log(ok ? 'PASS' : 'FAIL', name, 
 await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=smooth`, { waitUntil: 'load' });
 await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 240000 });
 await sleep(500);
+// Cross presses the button in the menu's ring (src/padnav.js). The ring starts on Campaign when there is one,
+// so walk it along to Fly first: the first push only brings the ring out.
+for (let i = 0; i < 5 && !(await page.evaluate(() => document.querySelector('.navfocus')?.id === 'fly')); i++) await press(15);
+check('the D-pad puts the ring on Fly', await page.evaluate(() => document.querySelector('.navfocus')?.id === 'fly'));
 await press(0);
 check('Cross starts', (await st()).cls.includes('flying'));
 check('controller hides the touch buttons', (await st()).cls.includes('pad'));

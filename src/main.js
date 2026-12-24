@@ -175,8 +175,10 @@ function tick(now) {
   last = now;
   if (resizeSoon) { resizeSoon = false; resize(); }
   nav.update(dt);                                 // the menus get the controller first...
-  const input = controls.poll(dt), down = started && combat.player.dead;
-  if (nav.held) input.gun = false;                // ...and Cross pressed on a menu button is not also the gun
+  let input = controls.poll(dt);
+  if (nav.panel) input = still;                   // ...and while one is up the jet gets no orders from it
+  else if (nav.held) input.gun = false;           // (Cross, still down from pressing a menu button, is not the gun)
+  const down = started && combat.player.dead;
   if (!paused) {
     if (down) flight.update(dt, still);                    // shot down: the controls go dead until the jet is back
     else if (started) flight.update(dt, input);
@@ -373,8 +375,15 @@ async function boot() {
   Object.assign(game, { renderer, camera, canvas, atmo, world, post, flight, rig, controls, jet, combat, hud, sound, shell, nav, store, params, ui, toast, begin, end, setPaused });
   Object.defineProperties(game, { started: { get: () => started }, paused: { get: () => paused }, mode: { get: () => mode }, time: { get: () => simTime } });
   ui.status.textContent = 'Arming…';
+  const mine = new Set(Object.keys(controls.on));
   for (const [name, part] of [['scenery', scenery], ['arsenal', arsenal], ['missions', missions], ['hangar', hangar]]) {
     try { await part(game); } catch (e) { console.error(`Could not set up the ${name}:`, e); }
+  }
+  // Buttons a part added for the flying (controls.on.<name>) keep quiet while a menu has the controller or the
+  // game is paused, like the fight's own: the D-pad moves the ring in a menu, it must not also change weapon.
+  for (const k of Object.keys(controls.on)) {
+    const fn = controls.on[k];
+    if (!mine.has(k) && typeof fn === 'function') controls.on[k] = (a, b) => { if (!paused && !nav.busy) fn(a, b); };
   }
 
   if (STILL) { installTestHook(); return; }

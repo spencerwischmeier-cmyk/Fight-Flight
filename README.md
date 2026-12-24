@@ -66,12 +66,18 @@ The clips, voices and music were generated with ElevenLabs.
 | Look around | Drag the right half | Right stick |
 | Change view | Camera button | D-pad up, or click the right stick |
 | Pause | Pause button | Options |
+| Menus | Tap | D-pad or left stick moves the ring, Cross presses, Circle goes back |
 
 The pause menu has Standard or Expert controls (Expert: the stick rolls the jet and you pull to turn),
 picture quality, a switch to fly with no enemies, and the sound switches.
 
 Keyboard, for testing on a computer: arrows or WASD fly, Shift throttle, Space brake, Q/E yaw, F missile,
-G gun, X flares, T target, C view, H display, P pause.
+G gun, X flares, T target, C view, H display, P pause. In a menu the arrows move the ring, Enter presses and
+Escape goes back.
+
+Leaving the game (another app, a call, the screen locking) or losing the controller pauses the flight. If the
+phone takes the picture away (it can, when short of graphics memory) the game says so and starts again when
+the picture is back.
 
 ## What is in here
 
@@ -80,6 +86,9 @@ G gun, X flares, T target, C view, H display, P pause.
 | `index.html` | The page: layout, buttons, menus, instructions |
 | `manifest.json`, `sw.js`, `icons/` | The web app: its name and icons, and the saved copy for offline play |
 | `src/main.js` | Start-up, the frame loop, readouts |
+| `src/game.js`, `docs/PARTS.md` | The notice board the parts of the game meet through, and how they fit together |
+| `src/scenery.js`, `src/arsenal.js`, `src/missions.js`, `src/hangar.js` | The four parts: scenery, weapons and enemies, missions, the hangar |
+| `src/padnav.js` | Menus by controller and keyboard: the ring, and which button is "that way" |
 | `src/shell.js` | Installing, full screen, keeping the screen awake |
 | `src/audio.js`, `src/sounds.js` | The sound: engine, effects, tones, radio, music; and the list of clips |
 | `audio/` | Sound clips, voice lines and music |
@@ -96,17 +105,38 @@ G gun, X flares, T target, C view, H display, P pause.
 
 ## Tests
 
-`tools/flighttest.mjs` flies the flight model through loops, rolls, turns, stalls and edge cases with
-no graphics. It needs Node 20.11 or newer:
+One command checks everything, and says in one line each what passed and what failed. It needs Node 20.11
+or newer:
 
 ```
 npm install
-npm test
+npm run check:quick     # the checks that run in plain Node: a few seconds
+npm run check           # those, then the ones that drive the real page in headless Chrome: minutes
 ```
 
-The other scripts in `tools/` drive the real page in headless Chrome (touch, a stand-in controller,
-simulated fights, screenshots). They look for Chrome at `/usr/bin/google-chrome`; set `CHROME` to point
-somewhere else. Screenshots go in `shots/`.
+`npm run check` ends with `checks run: N, failed: N` and fails (a non-zero exit code) if anything did. Run
+the quick one after every change and the full one before putting a change live. To run only some of the
+Chrome checks, name them: `bash tools/check.sh quick menu pad`.
+
+What it runs (`tools/check.sh`):
+
+- every script is read for syntax errors;
+- `tools/flighttest.mjs` flies the flight model through loops, rolls, turns, stalls and edge cases with
+  no graphics (`npm test` runs just this);
+- every `tools/<name>test.node.mjs`, in plain Node. `pagetest` checks the page and the scripts fit together
+  (no id used twice, every button main.js looks for is there, every import and sound clip exists);
+  `padnavtest` checks which button the controller's ring moves to;
+- then in Chrome, one at a time: `touch.mjs` (the fight by touch), `pad2.mjs` (by controller),
+  `viewtest.mjs`, `soundtest.mjs`, `apptest.mjs`, and every `tools/<name>test.chrome.mjs`. `menutest` checks
+  that the title screen and pause menu fit a phone both ways up with every button at least 44 px, that a
+  controller and the keyboard can work them, that Main menu clears the flight away, and that a lost picture
+  is reported and recovered from.
+
+To add a check, name the file `tools/<name>test.node.mjs` (or `.chrome.mjs` if it needs the page), print
+`PASS ...` or `FAIL ...` lines, and exit with a non-zero code if anything failed. It is picked up by its name.
+
+The Chrome scripts look for Chrome at `/usr/bin/google-chrome`; set `CHROME` to point somewhere else.
+Screenshots go in `shots/`.
 
 - `npm run test:sound` starts the game by touch, makes each sound happen, and measures how loud each part
   of the mix comes out. `tools/radiotest.mjs` flies a fight and lists what the radio said.

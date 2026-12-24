@@ -4,7 +4,10 @@
   "type": "module",
   "description": "An arcade air-combat game for phones, in the style of Ace Combat 7.",
   "scripts": {
+    "check": "bash tools/check.sh",
+    "check:quick": "bash tools/check.sh quick",
     "test": "node tools/flighttest.mjs",
+    "test:menu": "node tools/menutest.chrome.mjs",
     "test:sound": "node tools/soundtest.mjs",
     "test:app": "node tools/apptest.mjs"
   },
