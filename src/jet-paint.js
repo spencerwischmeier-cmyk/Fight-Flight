@@ -28,7 +28,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
   const all = !own || !!(extra?.o && extra?.n);            // paint the roughness and height sheets as well as the colour
   const cc = own ?? mk(S), oc = all ? extra?.o ?? mk(H) : null, bc = all ? (own ? scratch ?? (scratch = mk(S)) : mk(S)) : null;
   const layers = [{ g: cc.getContext('2d'), n: S, k: 'c' }];
-  if (all) layers.push({ g: oc.getContext('2d'), n: H, k: 'o' }, { g: bc.getContext('2d'), n: S, k: 'b' });
+  if (all) layers.push({ g: oc.getContext('2d'), n: H, k: 'o' }, { g: bc.getContext('2d', { willReadFrequently: true }), n: S, k: 'b' });      // (the height sheet is read back to make the normal map)
   // the coating: a soft metallic sheen (roughness in green, metal in blue), level height
   const BASE = { c: scheme.base ?? '#888d92', o: 'rgb(0,108,138)', b: 'rgb(128,128,128)' };
   for (const L of layers) { L.g.globalCompositeOperation = 'source-over'; L.g.globalAlpha = 1; L.g.fillStyle = BASE[L.k]; L.g.fillRect(0, 0, L.n, L.n); }
@@ -83,6 +83,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
   const band = (g, k, outline, edge, width, col) => {
     if (!col[k]) return;
     g.save(); path(g, outline); g.clip(); path(g, edge, false);
+    if (k === 'c') g.globalAlpha = 0.72;            // (a lighter edge, not a painted outline)
     g.strokeStyle = col[k]; g.lineWidth = width * 2; g.lineJoin = 'miter'; g.stroke(); g.restore();
   };
   const inside = (g, outline, fn) => { g.save(); path(g, outline); g.clip(); try { fn(); } finally { g.restore(); } };

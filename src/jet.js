@@ -283,6 +283,27 @@ function makeVapour() {
   mesh.frustumCulled = false; mesh.visible = false;
   return mesh;
 }
+// The collar of mist that stands round an aircraft for a moment as it goes through the speed of sound: a short
+// cone opening backward round the wing roots, thickest in its middle and where its wall is seen edge on.
+function makeCollar() {
+  const g = new THREE.CylinderGeometry(5.0, 1.7, 2.8, 28, 4, true);
+  g.rotateX(Math.PI / 2);
+  const m = new THREE.ShaderMaterial({
+    uniforms: { uAmount: { value: 0 }, uColor: { value: new THREE.Vector3(1, 1, 1) } },
+    vertexShader: 'varying vec2 vUv; varying vec3 vN, vV; void main() { vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalMatrix * normal; vV = -mv.xyz; gl_Position = projectionMatrix * mv; }',
+    fragmentShader: /* glsl */`
+      uniform float uAmount; uniform vec3 uColor; varying vec2 vUv; varying vec3 vN, vV;
+      void main() {
+        float facing = abs(dot(normalize(vN), normalize(vV)));
+        float a = pow(sin(3.14159 * vUv.y), 1.4) * (0.3 + 0.7 * pow(1.0 - facing, 1.5));
+        gl_FragColor = vec4(uColor, a * uAmount);
+      }`,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  });
+  const mesh = new THREE.Mesh(g, m);
+  mesh.visible = false;
+  return mesh;
+}
 // the sheets' shape for one aircraft: a fan from the middle of each wing out to its outline, lifted off the skin
 function vapourGeometry(geo, wing, y) {
   const ok = Array.isArray(wing) && wing.length >= 3 && wing.every(p => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]));
@@ -398,8 +419,12 @@ export async function lookPreview(id, opts = {}) {
   petals.uPinch.value *= 1 - b;
   if (b > 0) for (const at of model.anchors.flames) {      // the afterburners, as update() sets them
     const f = makeFlame(); f.name = 'flame'; f.position.copy(at); f.scale.set(wide, wide, 0.5 + 5.6 * b);
-    f.material.uniforms.uPower.value = 0.05 + 3.4 * b * b; f.material.uniforms.uLength.value = 0.5 + 5.6 * b;
+    f.material.uniforms.uPower.value = 0.05 + 2.3 * b * b; f.material.uniforms.uLength.value = 0.5 + 5.6 * b;
     body.group.add(f);
+  }
+  if (opts.mist) {                                           // the mist over the wings in a hard pull
+    const v = makeVapour(); v.name = 'mist'; v.visible = true; v.material.uniforms.uAmount.value = opts.mist;
+    if (vapourGeometry(v.geometry, model.paint.WING, model.anchors.wingtips[0]?.y ?? 0)) body.group.add(v);
   }
   return body.group;
 }
@@ -463,6 +488,7 @@ export class Jet {
     for (const t of [...this.trails, this.contrail]) this.scene.add(t.mesh);
     this.lamps = makeLamps(); this.group.add(this.lamps);
     this.vapour = makeVapour(); this.group.add(this.vapour);
+    this.collar = makeCollar(); this.group.add(this.collar);
     // the afterburners light the tail (it shows at dusk and at night; by day the sun drowns it)
     this.burn = new THREE.PointLight(new THREE.Color(1, 0.5, 0.2), 0, 11, 1.6);
     this.group.add(this.burn);
@@ -508,7 +534,13 @@ export class Jet {
     [L.right, L.left, L.tail, L.beacon].forEach((p, i) => { lo.setX(i, p ? 1 : 0); if (p) lp.setXYZ(i, p.x * 1.01, p.y + (i === 3 ? 0.06 : 0), p.z); });
     lp.needsUpdate = lo.needsUpdate = true;
     this.vapour.userData.ok = vapourGeometry(this.vapour.geometry, model.paint.WING, this.wingtips[0]?.y ?? 0);
-    this.cockpit.group.position.copy(this.eye).sub(EYE);    // the cockpit's inside goes where this pilot sits
+    const box = model.size?.box;
+    this.collar.position.set(0, 0, box ? (box.min.z + box.max.z) / 2 + 1.2 : 1.2);
+    this.collar.scale.setScalar((model.size?.span ?? 13.4) / 13.4);
+    this.shock = 0; this.wasFast = null;
+    // the cockpit's inside goes where this pilot sits. A cockpit that can do that itself (setEye, called by its
+    // own listener for the news 'airframe') is left to it, so it is never moved twice.
+    if (typeof this.cockpit.setEye !== 'function') this.cockpit.group.position.copy(this.eye).sub(EYE);
     this.inputs.fresh = true;                               // the moving parts start where they should be, not from zero
   }
 
@@ -562,13 +594,14 @@ export class Jet {
     // every moving part follows the pilot and the air: the stick's surfaces at once, the heavy ones slowly
     const input = this.inputs.update(dt, flight);
     poseMovers(this.model, this.movers, input, this.pose);
-    const b = flight.boost, shut = this.pinch * (1 - input.thrust), wide = this.flameWide * (1 - shut);
+    // (the engine's own power as it winds up, where the flight model gives it; else the throttle)
+    const b = flight.spool ?? flight.boost, shut = this.pinch * (1 - input.thrust), wide = this.flameWide * (1 - shut);
     this.petals.uPinch.value = shut;
     for (const f of this.flames) {
       if (!f.visible) continue;
       f.scale.set(wide, wide, 0.5 + 5.6 * b);
       f.material.uniforms.uTime.value = this.time;
-      f.material.uniforms.uPower.value = 0.05 + 3.4 * b * b;
+      f.material.uniforms.uPower.value = 0.05 + 2.3 * b * b;
       f.material.uniforms.uLength.value = 0.5 + 5.6 * b;
     }
     // the back wall of each pipe: a dull red at cruise, white-hot in afterburner
@@ -578,7 +611,15 @@ export class Jet {
     this.vapour.material.uniforms.uTime.value = this.time;
     // vapour: trails off the wingtips when the jet is pulled hard, mist over the wings when it is pulled harder
     // still (more readily low down, where the air is damp), and high up a short white trail behind the engines
-    const pull = flight.turn ?? 0, alt = flight.pos.y;
+    // (how hard: from the G through the seat where the flight model gives it, 1 level and about 6 in a full pull,
+    // with a little more when the nose leads the flight path; else from how hard the jet is being turned)
+    const pull = flight.g != null ? Math.max(0, (Math.abs(flight.g) - 1) / 6.5) + Math.min(0.25, Math.abs(flight.aoa ?? 0)) : flight.turn ?? 0, alt = flight.pos.y;
+    // going through the speed of sound, either way: a collar of mist round the wing roots for a moment
+    const fast = !!flight.supersonic;
+    if (fast !== this.wasFast) { if (this.wasFast != null) this.shock = 1; this.wasFast = fast; }
+    this.shock = Math.max(0, (this.shock ?? 0) - dt / 0.9);
+    this.collar.visible = this.shock > 0.01;
+    this.collar.material.uniforms.uAmount.value = Math.sin(Math.PI * Math.min(1, this.shock * 1.15)) * 0.5;
     const s = Math.min(1, Math.max(0, (pull - 0.3) / 0.5)) * 0.4;
     const damp = 1 - 0.5 * Math.min(1, Math.max(0, (alt - 2500) / 6000));
     const mist = Math.min(1, Math.max(0, (pull - 0.62) / 0.45)) * damp * 0.55;
@@ -628,9 +669,11 @@ export class Jet {
       t.rebuild(camera.position);
       t.material.uniforms.uColor.value.set(a[0] * 3 + e[0] * 0.1, a[1] * 3 + e[1] * 0.1, a[2] * 3 + e[2] * 0.1);
     }
-    this.contrail.rebuild(camera.position);
+    this.contrail.mesh.visible = pos.y > 6000;               // (nothing to draw lower down)
+    if (this.contrail.mesh.visible) this.contrail.rebuild(camera.position);
     this.contrail.material.uniforms.uColor.value.set(a[0] * 3.4 + e[0] * 0.13, a[1] * 3.4 + e[1] * 0.13, a[2] * 3.4 + e[2] * 0.13);
     this.vapour.material.uniforms.uColor.value.set(a[0] * 3.2 + e[0] * 0.12, a[1] * 3.2 + e[1] * 0.12, a[2] * 3.2 + e[2] * 0.12);
+    this.collar.material.uniforms.uColor.value.copy(this.vapour.material.uniforms.uColor.value);
     // lamps and formation strips: lit by how dark the sky is (the scenery's own number for its lamps), off at noon
     const dark = SKIES[game.scenery?.sky]?.lamps ?? 0.7;
     this.dark = dark;

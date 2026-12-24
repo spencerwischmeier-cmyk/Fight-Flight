@@ -61,7 +61,7 @@ export class Inputs {
   target(flight) {
     const w = this.want, k = (flight.speed ?? 0) / topSpeedOf(flight);
     w.pitch = flight.stickY ?? 0; w.roll = flight.stickX ?? 0; w.yaw = flight.yawIn ?? 0;
-    w.brake = clamp01(flight.brake ?? 0); w.thrust = clamp01(flight.boost ?? 0);
+    w.brake = clamp01(flight.brake ?? 0); w.thrust = clamp01(flight.spool ?? flight.boost ?? 0);      // (spool: the engine's own power, where the flight model gives it)
     w.sweep = smooth(0.45, 0.8, k);                 // wings spread when slow, swept right back at speed
     w.flap = 1 - smooth(0.30, 0.42, k);             // flaps and slats out for slow flight only
     return w;

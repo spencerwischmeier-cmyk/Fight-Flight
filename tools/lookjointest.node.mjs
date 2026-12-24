@@ -24,7 +24,7 @@ const warn = console.warn; console.warn = (...a) => { warned.push(a.join(' ')); 
 const { buildAircraft, poseOf } = await import('../src/aircraft/index.js');
 const { AIRFRAMES } = await import('../src/airframes.js');
 const { mountAircraft, Inputs, poseMovers, topSpeedOf } = await import('../src/jet-mount.js');
-const { paintJet, SHEET } = await import('../src/jet-paint.js');
+const { paintJet, SHEET, normalFromHeight } = await import('../src/jet-paint.js');
 const { PAINTS } = await import('../src/paint.js');
 
 let fails = 0, passes = 0;
@@ -146,6 +146,36 @@ const wing = {
   check('the nozzle follows the engine', took.thrust > took.pitch && took.thrust < took.sweep);
   const z = new Inputs(); z.update(1 / 60, fl(300)); const a = z.update(0.5, fl(300, { stickX: 1 }));
   check('a long gap between frames jumps instead of crawling', a.roll === 1);
+}
+
+// ---- the sheets
+{
+  const sheets = paintJet(renderer, {}, null, buildAircraft('sf26').paint);
+  check('the plain sheets are a colour, a roughness-and-metal sheet and a normal map, the normal map as big as the colour',
+    sheets.map?.isTexture && sheets.orm?.isTexture && sheets.normal?.isTexture && sheets.map.image.width === SHEET && sheets.normal.image.width === SHEET && sheets.orm.image.width === 1024);
+  // another aircraft's own sheets: the colour alone for a change of scheme, all three when the aircraft changes
+  let put = 0;
+  const own = () => { const c = canvas(), g = c.getContext('2d'); g.putImageData = () => { put++; }; c.width = c.height = 8; return c; };
+  const o = own(), n = own();
+  check('a change of scheme paints the colour only', paintJet(renderer, PAINTS[1], canvas(), wing.paint) === null && put === 0);
+  check('a change of aircraft paints its normal map too', paintJet(renderer, PAINTS[1], canvas(), wing.paint, { o, n }) === null && put === 1, 'normal maps written: ' + put);
+}
+{ // a normal map from a height sheet: a groove cut into level skin
+  const N = 64, data = new Uint8ClampedArray(N * N * 4).fill(128);
+  for (let y = 0; y < N; y++) for (const x of [30, 31]) data[(y * N + x) * 4] = 58;
+  let out = null;
+  const src = { width: N, height: N, getContext: () => ({ getImageData: () => ({ data }) }) };
+  const dst = { width: N, height: N, getContext: () => ({ createImageData: (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }), putImageData: img => { out = img.data; } }) };
+  normalFromHeight(src, dst);
+  const at = (x, y) => [0, 1, 2, 3].map(i => out[(y * N + x) * 4 + i]);
+  const left = at(29, 20), right = at(32, 20), flat = at(10, 20);
+  check('the skin leans into a groove from both sides', left[0] > 132 && right[0] < 123, JSON.stringify({ left, right }));
+  check('a seam is gentle: it leans less than 25 degrees', left[2] > 255 * 0.5 * (1 + Math.cos(25 * Math.PI / 180)) - 1, String(left[2]));
+  check('level skin stays very nearly level (only the slight dishing between frames)', Math.abs(flat[0] - 127.5) < 3 && Math.abs(flat[1] - 127.5) < 3 && flat[2] > 250 && flat[3] === 255, JSON.stringify(flat));
+}
+{ // the engine's own power, when the flight model gives it, drives the nozzle in place of the throttle
+  const a = new Inputs().update(0, { speed: 300, tune: { top: 1 }, boost: 1, spool: 0.25 }), b = new Inputs().update(0, { speed: 300, tune: { top: 1 }, boost: 1 });
+  check("the nozzle follows the engine's spool where there is one, the throttle where there is not", a.thrust === 0.25 && b.thrust === 1);
 }
 
 console.warn = warn;
