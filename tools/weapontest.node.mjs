@@ -137,6 +137,7 @@ for (const [level, hp] of [['easy', 60], ['normal', 100], ['hard', 120]]) {
   check('four rounds used, and it must reload', c.rounds.quartet === 12 && c.fireSpecial() === false);
   F.step(5);
   check('the swarm is gone', drones.every(d => !d.alive) && c.player.kills === 4 && c.lastKill.kind === 'drone' && c.lastKill.score === 40, `kills ${c.player.kills}`);
+  check('and each kill adds what it was worth to the score', c.player.score === 160, `score ${c.player.score}`);
   F.step(1);
   check('reloaded after six seconds; nothing locked, nothing fired', c.now >= c.sp.ready && c.fireSpecial() === false && c.rounds.quartet === 12);
 }

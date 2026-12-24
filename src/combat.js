@@ -67,6 +67,7 @@ export class Combat {
     this.player = {
       pos: flight.pos, fwd: flight.forward, vel: new THREE.Vector3(), speed: 0,
       damage: 0, dead: false, respawn: 0, invuln: 0, kills: 0, losses: 0,
+      score: 0,                                                 // what the jets shot down were worth, added up
       ammo: 60, rails: [0, 0], flares: 3, flareT: 0,          // flareT: when the next flare may go
     };
     this.enemies = Array.from({ length: MAX_ENEMIES }, () => ({
@@ -148,7 +149,7 @@ export class Combat {
     for (const m of this.missiles) if (m.alive) this._end(m);
     for (const p of this.parts) if (p.alive) { p.alive = false; if (p.ribbon >= 0) this.ribbons.close(p.ribbon); }
     const P = this.player;
-    Object.assign(P, { damage: 0, dead: false, respawn: 0, invuln: 0, kills: 0, losses: 0, ammo: 60, flares: 3, flareT: 0 });
+    Object.assign(P, { damage: 0, dead: false, respawn: 0, invuln: 0, kills: 0, losses: 0, score: 0, ammo: 60, flares: 3, flareT: 0 });
     P.rails[0] = P.rails[1] = 0;
     this.target = null; this.lock = 0; this.locked = false; this.firing = false; this.playerWreck = null;
     this.wave = 0; this.waveTimer = 3.5;
@@ -625,7 +626,7 @@ export class Combat {
     // what is left falls away burning
     const w = this._spawn('wreck', e.pos, e.vel.x * 0.7, e.vel.y * 0.7, e.vel.z * 0.7, 5, 9, 9);
     if (w) w.ribbon = this.ribbons.open(4.5, 1.5, 11, 0.6, 0.3);
-    this.player.kills++;
+    this.player.kills++; this.player.score += e.score;
     if (this.target === e) { this.target = null; this.lock = 0; this.locked = false; }
     const left = this.alive;
     this.emit('kill', left, how);

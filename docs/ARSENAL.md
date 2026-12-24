@@ -53,4 +53,5 @@ it arrived on (`e.cx`, `e.cz`: set these to send it somewhere else). Free flight
   its id, how many rounds); `multilock` (how many jets the salvo now has locked).
 - In a `'kill'` listener, `game.combat.lastKill` (or `game.arsenal.lastKill`) is `{ kind, score, how }` for the jet
   that just went down; `how` is `'missile'`, `'gun'` or `'rocket'`.
+- `combat.player.score` adds up what the jets shot down were worth (see the table above); `combat.reset()` zeroes it.
 - Rounds: `combat.rounds[id]` for each special weapon; `combat.reset()` refills them and goes back to the missile.
