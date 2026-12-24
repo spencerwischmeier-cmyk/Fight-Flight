@@ -212,7 +212,8 @@ export function install() {
     b.dataset.jet = a.id;
     b.innerHTML = '<span></span><b></b>';
     b.firstChild.textContent = a.short; b.lastChild.textContent = a.name.split(' ')[0];
-    b.addEventListener('focus', () => showJet(a.id));
+    // (with many jets the row scrolls sideways: one given the focus is brought into view)
+    b.addEventListener('focus', () => { b.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); showJet(a.id); });
     b.addEventListener('click', () => showJet(a.id));
     ui.jets.appendChild(b);
     return b;
@@ -283,7 +284,7 @@ export function install() {
     const b = document.createElement('button');
     b.dataset.medal = m.id; b.textContent = m.mark;
     const show = () => { lookMedal = m.id; render(); };
-    b.addEventListener('focus', show); b.addEventListener('click', show);
+    b.addEventListener('focus', () => { b.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); show(); }); b.addEventListener('click', show);
     ui.medals.appendChild(b);
     return b;
   });

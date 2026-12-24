@@ -1,12 +1,13 @@
 # The hangar's corner of the game
 
 Files: `src/hangar.js` (joins everything to the game, runs the `#hangar` screen and the sortie card),
-`src/progress.js` (the saved pilot record, pure logic), `src/airframes.js` (the jets and their numbers, pure data),
-`src/airframe-shape.js` (the shapes of the second and third jet), `src/upgrades.js` (the upgrade lines, the prices
+`src/progress.js` (the saved pilot record, pure logic), `src/airframes.js` (the list of jets), `src/airframe-<id>.js`
+(one module a jet: numbers and measurements, pure data), `src/airframe-shape.js` (builds a shape from those), `src/upgrades.js` (the upgrade lines, the prices
 and the words, pure data), `src/paint.js` (the paint schemes, pure data), `src/medals.js` (the medals, pure data),
 the airframe and upgrade multipliers in `src/flight.js` and the painter in `src/jet.js`. Tests:
-`tools/progresstest.node.mjs`, `tools/flighttest.mjs` and `tools/hangarshapetest.node.mjs` (plain Node) and
-`tools/hangartest.chrome.mjs` (headless Chrome; `looks`, `flow` or both).
+`tools/progresstest.node.mjs`, `tools/flighttest.mjs`, `tools/hangarshapetest.node.mjs` and
+`tools/hangarjointest.node.mjs` (plain Node: the last runs hangar.js against the real flying and fight), and
+`tools/hangartest.chrome.mjs` (headless Chrome; `looks`, `flow` or both) and `tools/hangarflytest.chrome.mjs`.
 
 ## The jets (`src/airframes.js`)
 
@@ -33,17 +34,44 @@ always has, and `tools/flighttest.mjs` checks that to the last digit.
     match, and `combat.up.airframe = id` as a mark. **When the fight applies them itself it must set
     `combat.up.airframe`** (any value): the hangar then stands aside, and nothing is applied twice.
 - **Shapes.** The first jet is `buildJetGeometry()` in jet-shape.js, untouched. The others are built in
-  airframe-shape.js from their own measurements (`SPECS`: fuselage stations behind a nose and cockpit all three
-  share, wing, fins, tilting surfaces, intakes, pipes) with the same helpers; about 11,700 and 12,550 triangles
+  airframe-shape.js from their own measurements (`spec` in each jet's module: fuselage stations behind a nose and
+  cockpit all three share, wing, fins, tilting surfaces, intakes, pipes) with the same helpers; about 11,700 and 12,550 triangles
   against the first jet's 12,552. All share one paint sheet layout, so every paint scheme goes on all three:
   a shape must stay inside x -7.2 to 7.2 and z -10.5 to 10.5, and a fin inside z 3.4 to 9.2 and 3.1 m tall
   (hangarshapetest checks). `game.jet.setAirframe(id, scheme)` swaps the meshes' shapes and paints the sheets
   again for the new outlines (`P` in jet.js's painter; a jet that is not the first has a roughness and a bump sheet
   of its own); `jet.airframeId` says which is on. The cockpit view is the first jet's in all three.
-- **To add a jet:** an entry in `AIRFRAMES`, a `SPECS` entry in airframe-shape.js, and its id in `JETS` in medals.js.
-- **Jets tab:** a tile each; tapping one or moving the focus puts it on show (the shape on screen changes) with its
-  six numbers as bars (half way along is the first jet), then Buy (asking first) or "Fly this one". A jet looked
-  at but not chosen goes back when the hangar closes or flying starts.
+- **To add a jet: one module and one entry in a list.** Copy `src/airframe-dl9.js` to `src/airframe-<id>.js`, then
+  import it in `src/airframes.js` and add it to `AIRFRAMES`. Nothing else needs to know: the record, the Jets tab,
+  the bars, the medal for owning every jet, the flying, the fight's numbers and the shape builder read that list.
+  The module's default export must be plain data (no 3D library, so the record's tests still run in Node):
+  - `id` (lower case letters and digits), `name`, `short` (the tile), `kind`, `price`, `serial` (painted on the fin),
+    `about` (under 90 characters), `fly: { top, thrust, turn, roll }` (each 0.5 to 2), `armour`, `missiles`;
+  - `spec`, the measurements the shared builder in airframe-shape.js makes the shape from: `tailZ`; `keys`
+    (fuselage stations behind the shared nose: z, half-width, top, bottom, chine height, two shape numbers);
+    `humps` (spine and engines along the back); `wing`, `stab` (the surfaces that tilt with the stick, with their
+    `pivot` and how they answer `pitch` and `roll`), `fins` (one `mid` or a pair), `intakes`, `booms`,
+    `pipes: { xs, y, z, r }` (jet pipes; flames and glow follow them), `wingtip` (where the trails start), and
+    `paint`: the outlines the painter needs (`WING` five points, `STAB` four, `TAIL` four, `wingIn`, `tailIn`,
+    `stabHinge`, `soot`, and where the markings go: `mark`, `finMark`).
+  - Try it: `node tools/hangarshapetest.node.mjs` (builds, no bad numbers, inside the paint sheet, triangle
+    count) and `node tools/progresstest.node.mjs`; then pictures with
+    `flock /tmp/chrome.lock node tools/hangartest.chrome.mjs looks` (add the id to the jets it pictures), or in the
+    page's console `__game.jet.setAirframe('<id>')`; `node tools/hangarflytest.chrome.mjs` flies a saved jet.
+- **Not behind the list yet (for whoever takes the models on):** (1) the first jet: its shape is
+  `buildJetGeometry()` and its measurements are constants in jet-shape.js (`EYE`, `WINGTIP`, `STAB_PIVOT`,
+  `ENGINE_X`, `WING`, ...) with `P0` in jet.js; jet.js reads `airframeShape(id)` for every other jet and falls back
+  to those for the first. (2) A module cannot bring its own shape builder: every shape after the first comes from
+  `spec` through the shared builder, so all share the nose, the canopy and the kinds of part; a `build()` in the
+  module, used by `buildAirframeGeometry` when present, is the next step. (3) The eye point and the cockpit
+  (cockpit.js) are the first jet's for every aircraft. (4) The paint sheet has one layout for all; only the
+  outlines and the places of the markings are per aircraft. (5) combat.js and effects.js were not looked at for
+  sizes taken from the first jet.
+- **Jets tab:** a tile each, in one row that scrolls sideways when there are more than three (a tile given the
+  focus is brought into view); tapping one or moving the focus puts it on show (the shape on screen changes) with
+  its six numbers as bars (half way along is the first jet), then Buy (asking first) or "Fly this one". A jet
+  looked at but not chosen goes back when the hangar closes or flying starts. The medals on the Record tab are two
+  rows that scroll sideways in the same way.
 
 ## `game.progress` (the saved pilot record)
 
