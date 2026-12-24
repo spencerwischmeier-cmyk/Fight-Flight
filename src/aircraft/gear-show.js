@@ -18,3 +18,35 @@ export function standing(id, opts = {}) {
   }
   return group;
 }
+
+// One aircraft with its gear going up, for the viewer looking from the right side (views [[90, 0]]): along the top
+// its side four times over, at gear 0.8, 0.6, 0.4 and 0.2 (nose to the right); underneath, the same four turned
+// belly to the camera and the light, as seen from below and ahead (that row is upside down: the sky is at the foot).
+//   node /home/claude/run/tools/modelshot.mjs <worktree> src/aircraft/gear-show.js:goingUp shots/up.png '{"args":["dl9"],"views":[[90,0]],"w":3800,"h":1100,"cols":1}'
+export function goingUp(id, opts = {}) {
+  const all = new THREE.Group(), stages = opts.stages ?? [0.8, 0.6, 0.4, 0.2];
+  stages.forEach((gear, i) => {
+    for (const below of [false, true]) {
+      const a = standing(id, { floor: false, stores: opts.stores !== false, input: { gear } }), m = a.userData.model, box = m.size.box;
+      const step = Math.max(m.size.length, m.size.span * 0.9) + 1, yaw = new THREE.Group(), tip = new THREE.Group();
+      a.position.set(0, -(box.min.y + box.max.y) / 2, -(box.min.z + box.max.z) / 2);                 // (turned about its own middle)
+      yaw.add(a); tip.add(yaw); all.add(tip);
+      if (below) { yaw.rotation.y = -(opts.yaw ?? 55) * Math.PI / 180; tip.rotation.z = (180 - (opts.tilt ?? 50)) * Math.PI / 180; }
+      tip.position.set(0, below ? -(m.size.height / 2 + m.size.span * 0.45 + 1) : 0, -i * step);
+    }
+  });
+  return all;
+}
+
+// Several aircraft in a row, wing tip to wing tip with their noses in line, for looking down through every canopy
+// at once in the viewer (views from above, a wide picture).
+export function row(...ids) {
+  const all = new THREE.Group();
+  let x = 0;
+  for (const id of ids) {
+    const a = assembleAircraft(id, { input: { gear: 0 } }), m = a.userData.model;
+    a.position.set(x + m.size.span / 2, 0, -m.size.box.min.z); all.add(a);
+    x += m.size.span + 0.5;
+  }
+  return all;
+}

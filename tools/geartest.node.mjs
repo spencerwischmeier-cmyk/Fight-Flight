@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { AIRFRAMES } from '../src/airframes.js';
 import { buildAircraft, poseOf, anchorNow } from '../src/aircraft/index.js';
 import { standing, STORE } from '../src/aircraft/gear-show.js';
-import { GEAR_SETS, GEAR_FOLDS, skinGrid } from '../src/aircraft/gear.js';
+import { GEAR_SETS, GEAR_FOLDS, GEAR_SEARCH, skinGrid } from '../src/aircraft/gear.js';
 import { mountAircraft, poseMovers } from '../src/jet-mount.js';
 
 const only = process.argv.slice(2);
@@ -111,6 +111,25 @@ for (const a of AIRFRAMES) {
     check(`${t} the drawing code leaves the gear out while it is up and draws it once it is down`, up && body.movers.every(x => x.mesh.visible));
   }
   console.log(`${a.id.padEnd(5)} sits ${(-ground).toFixed(2)} m up, its lowest point (${what}) ${(low - ground).toFixed(2)} m off the ground, wheelbase ${(mz - nz).toFixed(2)} m, track ${track.toFixed(2)} m, ${m.movers.filter(gearOnly).reduce((s, mv) => s + mv.geo.index.count / 3, 0)} triangles`);
+}
+// Building an aircraft does not search for its folds: they are kept in GEAR_SETS as four numbers a leg. Proved here:
+// the builds above did not search, and the search itself (switched on, in a fresh copy of the aircraft table's code
+// that has built nothing yet) finds those same numbers, and from them the same bays, doors and room.
+{
+  const kept = { ...GEAR_FOLDS }, same = (x, y) => !!x && !!y && x.length === 4 && x.every((n, i) => n === y[i]), near = (x, y) => Math.abs(x - y) < 1e-9;
+  GEAR_SEARCH.always = true;
+  const fresh = await import('../src/aircraft/index.js?search=1');
+  for (const a of AIRFRAMES) {
+    if ((only.length && !only.includes(a.id)) || !GEAR_SETS[a.id]) continue;
+    const was = kept[a.id], S = GEAR_SETS[a.id].fold;
+    check(`${a.id}: building it did not search for a fold`, !!was && !was.nose.searched && !was.main.searched && !!S, S ? '' : 'no fold kept in GEAR_SETS');
+    fresh.buildAircraft(a.id);
+    const F = GEAR_FOLDS[a.id];
+    check(`${a.id}: the kept fold is the one the search finds`, F.nose.searched && F.main.searched && same(S?.nose, F.nose.found) && same(S?.main, F.main.found),
+      `write into GEAR_SETS: fold: { nose: [${F.nose.found.join(', ')}], main: [${F.main.found.join(', ')}] }`);
+    check(`${a.id}: and it gives the same bays, doors and room`, !!was && ['nose', 'main'].every(k => near(was[k].margin, F[k].margin) && was[k].doors === F[k].doors && ['x0', 'x1', 'z0', 'z1'].every(e => near(was[k].bay[e], F[k].bay[e]))));
+  }
+  GEAR_SEARCH.always = false;
 }
 console.log(fails ? `${fails} checks FAILED (${passes} passed)` : `gear: ${passes} passed, 0 failed`);
 process.exit(fails ? 1 : 0);
