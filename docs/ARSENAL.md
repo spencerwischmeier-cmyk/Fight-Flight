@@ -50,6 +50,8 @@ weapon-data.js). The pool holds 16 jets. Each kind flies its own way:
 the ship objects: `alive`, `hp`, `maxHp`, `kind`, `pos`, `ship: true`, `score`. `x`, `z` are world metres;
 `heading` is degrees, the same way round as the jet's own (0 sails toward -z, 90 toward -x); `speed` is m/s and
 may be left out. A ship asked for on land is moved back along its course to open water. Six ships at most.
+`calm: true` makes an escort hold its missiles until the jet comes inside flak range or any ship is hit (free
+flight's convoys are calm; yours are roused from the start unless you ask).
 
 Ships live in `combat.enemies` beside the jets (their places are the last six; `e.ship` is true), which is why they
 are boxed on the flat display, shown on the radar, locked by the missile and the specials, and hit by rockets and

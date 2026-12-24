@@ -55,6 +55,7 @@ export class Combat {
     this.now = 0;
     this.wave = 0; this.waveTimer = 3.5;
     this.target = null; this.lock = 0; this.locked = false; this.targetHidden = false; this.targetLand = false;
+    this.picked = false;              // did the player choose the target (a tap, or the next-target control)?
     this.gunHeat = 0; this.gunSide = 1; this.firing = false;
     this.onToast = null; this.onHit = null; this.onEvent = null; this.playerWreck = null;
     this.gunT = null;                 // when the gun last fired a round
@@ -70,6 +71,7 @@ export class Combat {
     // The arsenal sets both from the scenery; with neither, the world is open sea.
     this.ground = null; this.landBetween = null;
     this.convoys = true;              // does free flight meet a convoy now and then?
+    this.alarm = false;               // a calm convoy has been roused: its escorts may use their missiles
     this.up = upgradeEffects(null);   // what the hangar's upgrades do for this jet (see setUpgrades)
     this.flak = Array.from({ length: 10 }, () => ({ t: 0, pos: new THREE.Vector3(), hit: 0, near: 0 }));      // bursts on their way up
     this.foeGunT = 0;
@@ -89,7 +91,7 @@ export class Combat {
       kind: 'fighter', k: KINDS.fighter, size: 1, maxHp: 100, score: 100, cx: 0, cz: -1,       // what sort of enemy it is
       spLock: 0, spCan: false, spT: 0, spHid: false, spScore: 0,                                 // the multi-target lock's hold on it
       gx: 0, gz: 0, hasGoal: false, gunT: 0, jink: 0, jinkT: 0,                                    // a heavy's goal and tail gun; an ace's breaks
-      ship: i >= MAX_ENEMIES, heading: 0, down: 0, list: 0, trim: 0, sink: 0, flakT: 0, landT: 0, veer: 0,      // a ship: where it points, how far it has sunk
+      ship: i >= MAX_ENEMIES, heading: 0, down: 0, list: 0, trim: 0, sink: 0, flakT: 0, landT: 0, veer: 0, hot: true,      // a ship: where it points, how far it has sunk, is it roused
     }));
     this.missiles = Array.from({ length: MAX_MISSILES }, () => ({
       alive: false, pos: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, -1), right: new THREE.Vector3(1, 0, 0),
@@ -402,14 +404,14 @@ export class Combat {
   _score(e) {
     _a.subVectors(e.pos, this.player.pos);
     const d = _a.length();
-    return Math.acos(clamp(_a.dot(this.player.fwd) / Math.max(d, 1), -1, 1)) + d / 30000 + (e.ship ? 0.35 : 0);      // (a jet before a ship)
+    return Math.acos(clamp(_a.dot(this.player.fwd) / Math.max(d, 1), -1, 1)) + d / 30000 + (e.ship ? 10 : 0);      // (any jet before any ship)
   }
   _sorted() { return this.enemies.filter(e => e.alive).map(e => [this._score(e), e]).sort((p, q) => p[0] - q[0]).map(p => p[1]); }
   nextTarget() {
     const list = this._sorted();
     if (!list.length) return;
     this.target = list[(list.indexOf(this.target) + 1) % list.length];
-    this.lock = 0; this.locked = false;
+    this.lock = 0; this.locked = false; this.picked = true;
   }
   // A tap on the screen: pick the boxed jet nearest the finger. Far-off jets bunch up into one spot,
   // so tapping the same bunch again steps through it.
@@ -428,12 +430,15 @@ export class Combat {
     let best = bunch[0];
     if (again || best === this.target) best = bunch[(bunch.indexOf(this.target) + 1) % bunch.length];
     if (best !== this.target) { this.target = best; this.lock = 0; this.locked = false; }
+    this.picked = true;
     return true;
   }
   _targeting(dt) {
     const P = this.player;
     if (this.target && !this.target.alive) this.target = null;
-    if (!this.target) { this.target = this._sorted()[0] ?? null; this.lock = 0; this.locked = false; }
+    // a ship the fight chose by itself (there was no jet to choose) gives way when jets arrive; one the player chose stays
+    if (this.target && this.target.ship && !this.picked && this.alive > 0) this.target = null;
+    if (!this.target) { this.target = this._sorted()[0] ?? null; this.lock = 0; this.locked = false; this.picked = false; }
     const t = this.target;
     if (!t) return;
     _a.subVectors(t.pos, P.pos);
@@ -841,6 +846,8 @@ export class Combat {
   // x and z are world metres (the same as flight.pos and the scenery). heading is in degrees, the same way round as
   // the jet's own: 0 sails toward -z, 90 toward -x. speed is metres a second (left out: the class's own).
   // A ship asked for on land is moved back along its course to open water, or left out if there is none near.
+  // calm: true makes an escort hold its missiles until the jet comes inside flak range or any ship is hit (the
+  // convoys of free flight are calm; a ship is roused from the start unless calm is asked for).
   // The ships are in combat.enemies with the jets (e.ship is true), so they are boxed, locked and shot the same way.
   spawnShips(list = []) {
     const out = [];
@@ -855,7 +862,7 @@ export class Combat {
       Object.assign(e, {
         alive: true, kind: k.id, k, size: k.size, score: k.score, heading: h, speed: d.speed ?? k.speed, down: 0, list: 0, trim: 0, sink: 0,
         state: 'sail', timer: 0, gunT: 0, flakT: 1 + Math.random() * 2, landT: 0, veer: 0, cooldown: 4 + Math.random() * 5, smokeT: 0, flared: 0, bank: 0,
-        hasGoal: false, spLock: 0, spCan: false, spT: 0, spHid: false, dist: 1e9, on: false,
+        hasGoal: false, spLock: 0, spCan: false, spT: 0, spHid: false, dist: 1e9, on: false, hot: !d.calm,
       });
       e.hp = e.maxHp = Math.round(k.armour * this.level.armour);
       e.pos.set(x, k.deck, z); e.vel.copy(e.fwd).multiplyScalar(e.speed);
@@ -875,7 +882,8 @@ export class Combat {
       let open = true;
       for (let i = -3; i <= 5 && open; i++) if (G && G(x + hx * i * 450, z + hz * i * 450) > 0) open = false;
       if (!open) continue;
-      const ships = this.spawnShips(CONVOY.map((kind, i) => ({ kind, x: x - hx * i * 430, z: z - hz * i * 430, heading: h, speed: SHIPS.cargo.speed })));
+      this.alarm = false;
+      const ships = this.spawnShips(CONVOY.map((kind, i) => ({ kind, x: x - hx * i * 430, z: z - hz * i * 430, heading: h, speed: SHIPS.cargo.speed, calm: true })));
       if (ships.length) this.emit('ships', ships.length);
       return ships;
     }
@@ -900,6 +908,8 @@ export class Combat {
       if (this.target === e) { this.target = null; this.lock = 0; this.locked = false; }
       return;
     }
+    // a calm ship is roused by a jet inside flak range or by a hit on it, and the rest of its convoy with it
+    if (!e.hot && (this.alarm || e.hp < e.maxHp || dist < SHIPS.escort.flakRange)) { e.hot = true; this.alarm = true; }
     // a ship that has taken a beating smokes
     if (e.hp <= e.maxHp * 0.5 && (e.smokeT -= dt) <= 0) {
       e.smokeT = 0.3;
@@ -928,7 +938,7 @@ export class Combat {
       }
     }
     // a missile at a jet that stands off, when the ship can see it
-    if (dist > k.mslMin && dist < k.mslRange && (e.cooldown -= dt) <= 0 && this.inbound < L.inbound && !this.hidden(e.pos, P.pos)) {
+    if (e.hot && dist > k.mslMin && dist < k.mslRange && (e.cooldown -= dt) <= 0 && this.inbound < L.inbound && !this.hidden(e.pos, P.pos)) {
       e.cooldown = k.mslEvery * (0.8 + Math.random() * 0.5) * L.fire;
       _c.copy(e.pos).addScaledVector(e.fwd, -47); _c.y = 15;
       _d.copy(toP).normalize(); _d.y += 0.5;

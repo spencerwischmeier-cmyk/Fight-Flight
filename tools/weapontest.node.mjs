@@ -215,7 +215,8 @@ function sortie(level, secs, special = null, dice = 1) {
     }
   };
   for (let i = 0; i < secs * 60; i++) { pilot(); F.step(dt, inp); }
-  return { level, special, kills: c.player.kills, losses: c.player.losses, wave: c.wave, hits: F.count('hit'), enemyShots: F.news.filter(n => n[0] === 'launch' && n[1] === 'theirs').length, specialShots: F.count('special') };
+  return { level, special, kills: c.player.kills, losses: c.player.losses, wave: c.wave, hits: F.count('hit'), enemyShots: F.news.filter(n => n[0] === 'launch' && n[1] === 'theirs').length, specialShots: F.count('special'),
+    left: c.alive, ships: c.shipsAlive, target: c.target ? `${c.target.kind} ${Math.round(c.target.dist)} m` : 'none', missiles: c.player.ammo, height: Math.round(f.pos.y) };          // (how it stood at the end, for when a sortie goes badly)
 }
 {
   const secs = +(process.argv[2] ?? 240), runs = 3;

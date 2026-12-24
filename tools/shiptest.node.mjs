@@ -87,6 +87,21 @@ function fight(level = 'normal') {
   c.target = e; c.lock = 0;
   F.step(1.5);
   check('a ship can be locked', c.locked && c.target === e, `lock ${c.lock.toFixed(2)}, ${Math.round(e.dist)} m`);
+  {
+    // jets come before ships: one the fight chose for itself gives way to a jet, one the player chose does not
+    const G = fight(), g = G.combat;
+    const s1 = G.ship('cargo', 0, 3000);
+    G.step(0.2);
+    const auto = g.target === s1;
+    const jet = G.place('fighter', 900, 300, 2500);
+    G.step(0.2);
+    const gave = g.target === jet;
+    g._kill(jet); G.step(0.2);
+    g.nextTarget();                                   // the player asks for the ship
+    const j2 = G.place('fighter', 900, 300, 2500);
+    G.step(0.2);
+    check('a jet is targeted before a ship, unless the player chose the ship', auto && gave && g.target === s1 && g.picked, `${auto} ${gave} ${g.target?.kind}`);
+  }
   // missiles until it sinks
   let fired = 0, sunkAt = 0;
   for (let i = 0; i < 40 && e.alive; i++) { if (c.locked && c.fireMissile()) fired++; F.step(0.5, still); if (F.flight.pos.distanceTo(e.pos) < 2200) F.flight.pos.addScaledVector(F.flight.forward, -1500); }
@@ -299,6 +314,13 @@ function fight(level = 'normal') {
   const ships = c.ships;
   check('wave two brings a small convoy: an escort and two cargo ships', c.wave === 2 && ships.length === CONVOY.length && ships.filter(s => s.kind === 'cargo').length === 2 && ships.filter(s => s.kind === 'escort').length === 1 && F.count('ships') === 1, ships.map(s => `${s.kind} ${Math.round(s.dist)} m`).join(', '));
   check('the wave still counts only jets', c.alive === 4);
+  const escort = ships.find(x => x.kind === 'escort'), cargo = ships.find(x => x.kind === 'cargo');
+  F.step(3);
+  check('a convoy left alone holds its missiles', ships.every(x => !x.hot) && !c.alarm);
+  cargo.hp -= 10;
+  F.step(0.2);
+  check('hit one ship and the whole convoy is roused', ships.every(x => x.hot) && c.alarm);
+  check('ships sent in by a mission are roused from the start', c.spawnShips([{ kind: 'escort', x: escort.pos.x + 900, z: escort.pos.z }])[0].hot === true);
 }
 
 console.log(fails ? `${fails} FAILED` : 'all passed');
