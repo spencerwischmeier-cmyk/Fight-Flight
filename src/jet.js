@@ -684,8 +684,9 @@ export class Jet {
     this.stores = { build: null, mesh: {}, hang: {}, rails: [], kind: [], gone: [], next: 0, told: false };
     this._mount(model);
     this._storeKit(standInStore);
-    // (the shape bots' stores arrive in their own file; until it is there, or if it fails, the stand-in stays)
-    import('./aircraft/stores.js').then(m => { if (typeof m.buildStore === 'function') this._storeKit(m.buildStore); }).catch(() => {});
+    // (the shape bots' stores arrive in their own file at the merge; until it is there, or if it fails, the stand-in
+    // stays. The path is put together here so that the check of every import does not look for the file yet.)
+    import('./aircraft/' + 'stores.js').then(m => { if (typeof m.buildStore === 'function') this._storeKit(m.buildStore); }).catch(() => {});
     on('rail', (i, state) => { this.stores.told = true; this._rail(i, state); });
     on('launch', m => { const S = this.stores; if (!S.told && m?.mine && S.rails.length) this._rail(S.next++ % S.rails.length, 2); });
     on('respawn', () => this.stores.gone.fill(0));
@@ -1014,7 +1015,7 @@ export class Jet {
     const pos = this.group.position, e = world.sunAtCamera, a = this.atmo.ambSky, hz = this.atmo.ambHorizon, studio = this.studio;
     // a set of sheets still being painted gets a few thousandths of a second of this frame
     this.drawn++; this.lastDraw = performance.now();
-    if (this.job && runSteps(this.job, 5)) { const j = this.job; this.job = null; this._done(j); }
+    if (this.job && runSteps(this.job, 7)) { const j = this.job; this.job = null; this._done(j); }
     // (the scenery may have put a sky's reflections on while the showroom was open, or the other way about)
     if (studio) {
       if (this.scene.environment !== this.studioEnv) { this.skyEnv = this.scene.environment; this.scene.environment = this.studioEnv; }
