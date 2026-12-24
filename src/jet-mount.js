@@ -66,6 +66,14 @@ export function ownFinStrip(geo) {
   return out;
 }
 
+// Give a shape's memory on the graphics card back (the copy made for a fin's own strip with it). The numbers stay
+// with whoever built it: drawn again, it is simply sent again.
+export function dropShape(geo) {
+  const own = finFixed.get(geo);
+  if (own && own !== geo) own.dispose();
+  geo.dispose();
+}
+
 // Build the meshes. `materials` is { skin, dark, canopy, nozzles, bores, frame, pilot, seat, lights } (anything a
 // model names that is not in it is drawn like skin); `glow` is the material of the lit back wall of each jet pipe.
 // Gives { group, mesh: { name: Mesh }, discs: [Mesh], movers: [{ name, mesh, axis }] }.
@@ -132,8 +140,10 @@ export class Inputs {
     return w;
   }
   // move on by dt seconds; returns the eased inputs (the same object every time)
-  update(dt, flight) {
-    const w = this.target(flight), x = this.now, v = this.vel;
+  update(dt, flight) { return this.ease(dt, this.target(flight)); }
+  // the same easing toward inputs given outright (`w`, every input named): the showroom's moving parts on show
+  ease(dt, w) {
+    const x = this.now, v = this.vel;
     if (this.fresh || !(dt > 0) || dt > 0.25) {
       for (const k in x) { x[k] = w[k]; v[k] = 0; }
       this.fresh = false;

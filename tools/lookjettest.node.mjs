@@ -261,5 +261,91 @@ if (jet) {
   flight.pos.y = keep.y; flight.speed = keep.speed; game.scenery = keep.scenery; flyOne();
   jet.setAirframe(first, PAINTS[0]);
 }
+if (jet) {
+  // ---- round 7: glass you see into, moving parts on show, the real undercarriage through its whole travel, the
+  // landing lamp, and the shapes of an aircraft no longer kept given back
+  const { poseOf, anchorNow } = await import('../src/aircraft/index.js');
+  const flyOne = (dt = 1 / 60) => { jet.update(dt, flight); jet.render(renderer, camera, world, true, false); };
+  const first = buildAircraft().id, three = ['sf26', 'vg31', 'bw52'].filter(id => AIRFRAMES.some(a => a.id === id));
+  game.combat = { player: { damage: 0 } }; game.started = false; jet.spread = false; game.scenery = { sky: 'dusk' };
+  for (const [name, G] of Object.entries(jet.glass)) {
+    const sh = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+    G.onBeforeCompile(sh);
+    check(`glass (${name}): one layer that tints what is behind and lays the reflections on top; the picture's alpha is left alone`, G.transparent && G.depthWrite && G.blending === THREE.CustomBlending && G.blendSrc === THREE.SrcAlphaFactor && G.blendDst === THREE.SrcColorFactor && G.blendSrcAlpha === THREE.ZeroFactor && G.blendDstAlpha === THREE.OneFactor && G.roughness <= 0.03);
+    check(`glass (${name}): its shader darkens toward the edge and fades in mist (both changes found their place)`, sh.fragmentShader.includes('gEdge') && sh.fragmentShader.includes('gl_FragColor.a * tv') && !sh.fragmentShader.includes('cl.rgb / max(1.0 - cl.a, 0.25), gl_FragColor.rgb, tv') && !sh.fragmentShader.includes('#include <opaque_fragment>\n#include <opaque_fragment>'));
+  }
+  check('a tyre is never shiny, and the pilot and seat can glow after dark', jet.mats.tyre.roughness >= 0.9 && jet.mats.tyre.metalness === 0 && jet.mats.tyre.envMapIntensity <= 0.5 && jet.mats.pilot.emissiveIntensity === 1 * (jet.dark ?? 0) && jet.mats.seat.emissive.getHex() > 0);
+  const asked = { flap: 1, brake: 1, sweep: 1, pitch: 0.6, roll: -0.6, thrust: 1, gear: 0 };
+  for (const id of three) {
+    jet.setAirframe(id, PAINTS[0]); jet.setStudio(true); flyOne();
+    const M = jet.model, rest = { ...jet.pose }, want = poseOf(M, { ...asked, gear: 1 }), big = M.movers.filter(m => Math.abs(want[m.name] - rest[m.name]) > 0.05).map(m => m.name);
+    jet.show(asked); flyOne();
+    const early = { ...jet.pose };
+    for (let i = 0; i < 480; i++) jet.update(1 / 60, flight);
+    flyOne();
+    const full = { ...jet.pose }, gearOnly = jet.movers.filter(m => m.gearOnly);
+    check(`${id}: on show, the moving parts ease to what is asked (not there in one frame, there in the end)`, big.length > 0 && big.every(n => Math.abs(early[n] - rest[n]) < Math.abs(want[n] - rest[n]) * 0.5 && Math.abs(full[n] - want[n]) < 2e-3), JSON.stringify({ big, early, full, want }).slice(0, 400));
+    check(`${id}: on show, the gear stays down whatever is asked, no flame is lit, and the pipes open if they are the drawn-in kind`, jet.showIn.now.gear === 1 && gearOnly.length >= 3 && gearOnly.every(m => m.mesh.visible) && jet.flames.every(f => !f.visible) && jet.petals.uPinch.value < 1e-3, `${jet.showIn.now.gear} ${jet.petals.uPinch.value}`);
+    check(`${id}: on show, the reflection moves with the aircraft and carries its missiles`, jet.mirror.movers.every((m, i) => m.mesh.quaternion.angleTo(jet.movers[i].mesh.quaternion) < 1e-6) && Object.keys(jet.stores.mesh).every(k => jet.mirror.stores[k]?.count === jet.stores.mesh[k].count && jet.mirror.stores[k].instanceMatrix === jet.stores.mesh[k].instanceMatrix && jet.mirror.stores[k].parent === jet.mirror.group) && Object.values(jet.stores.mesh).reduce((n, m) => n + m.count, 0) === M.anchors.rails.length);
+    const own = new Set(); jet.body.group.traverse(o => { if (o.geometry) own.add(o.geometry); }); for (const m of Object.values(jet.stores.mesh)) own.add(m.geometry);
+    let extra = 0; jet.mirror.group.traverse(o => { if (o.geometry && !own.has(o.geometry)) extra++; });
+    check(`${id}: the reflection holds no shape of its own (nothing to give back but the aircraft's)`, extra === 0, String(extra));
+    jet.show(null);
+    for (let i = 0; i < 480; i++) jet.update(1 / 60, flight);
+    check(`${id}: show(null) puts everything back`, M.movers.every(m => Math.abs(jet.pose[m.name] - rest[m.name]) < 2e-3));
+    jet.show({ brake: 1 }); jet.setStudio(false); flyOne();
+    check(`${id}: closing the showroom forgets what was on show; no floor, no wheel patches outside it`, jet.shown === null && jet.floorY === null && jet.stage.group.visible === false && jet.mirror === null);
+
+    // the real undercarriage in flight: down, then up over a second and a half, every piece drawn all the way
+    const legs = jet.movers.filter(m => m.gearOnly), modelOf = n => M.moverByName[n], lamp = jet.lamps.geometry.attributes;
+    const kinds = { gear: 0, tyre: 0, door: 0 }; for (const m of legs) kinds[modelOf(m.name).material === 'gear' ? 'gear' : modelOf(m.name).material === 'tyre' ? 'tyre' : 'door']++;
+    flight.gear = 1; jet.inputs.fresh = true; game.scenery.sky = 'noon'; flyOne();
+    const at = new THREE.Vector3().fromBufferAttribute(lamp.position, 4), nose = legs.map(m => modelOf(m.name)).filter(m => m.material === 'gear').reduce((a, m) => (m.rest.z < a.rest.z ? m : a));
+    const lowest = Math.min(...M.anchors.gear.map(p => p.y));
+    check(`${id}: real gear down in flight: legs (${kinds.gear}), tyres (${kinds.tyre}) and doors (${kinds.door}) all drawn and all throwing shadow; tyres in rubber`, kinds.gear >= 3 && kinds.tyre >= 3 && kinds.door >= 3 && legs.every(m => m.mesh.visible && m.mesh.castShadow) && legs.filter(m => modelOf(m.name).material === 'tyre').every(m => m.mesh.material === jet.mats.tyre), JSON.stringify(kinds));
+    check(`${id}: the landing lamp is lit while the gear is down (by day too), on the nose leg under the nose`, lamp.aOn.getX(4) === 1 && jet.lamps.visible && jet.lamps.material.uniforms.uOn.value === 0 && jet.landing?.on === nose.name && Math.abs(at.x) < 0.25 && at.y < nose.rest.y - 0.1 && at.y > lowest + 0.2 && at.z < nose.rest.z + 0.3 && at.z > nose.rest.z - 1.2, `${lamp.aOn.getX(4)} ${at.toArray().map(v => v.toFixed(2))} hinge ${nose.rest.toArray().map(v => v.toFixed(2))} ground ${lowest.toFixed(2)}`);
+    { // can the lamp be seen? A straight line to it from an eye ahead of the nose and a little low must meet nothing
+      jet.scene.updateMatrixWorld(true);
+      const lampW = at.clone().applyMatrix4(jet.group.matrixWorld), ray = new THREE.Raycaster();
+      const clear = deg => {
+        const a = deg * Math.PI / 180, eye = lampW.clone().add(new THREE.Vector3(Math.sin(a) * 14, -0.35, -Math.cos(a) * 14)), d = lampW.clone().sub(eye);
+        ray.set(eye, d.clone().normalize()); ray.far = d.length() - 0.03;
+        return ray.intersectObjects(jet.body.group.children, true).length === 0;
+      };
+      const seen = [0, 10, -10, 25, -25, 45, -45].map(clear);
+      check(`${id}: the landing lamp can be seen from dead ahead and a little low (nothing of the aircraft is in front of it)`, seen[0], seen.join());
+      if (process.argv.includes('--lamp')) console.log(id, 'lamp seen from 0, 10, -10, 25, -25, 45, -45 degrees off the nose:', seen.join(' '));
+    }
+    flight.gear = 0;
+    let frames = 0, hidden = 0, last = 1, back = false, lampOutAt = -1;
+    while (jet.inputs.now.gear > 0 && frames < 600) {
+      flyOne(); frames++;
+      if (jet.inputs.now.gear > 0 && !legs.every(m => m.mesh.visible)) hidden++;
+      if (jet.inputs.now.gear > last + 1e-9) back = true; last = jet.inputs.now.gear;
+      if (lampOutAt < 0 && lamp.aOn.getX(4) === 0) lampOutAt = jet.inputs.now.gear;
+    }
+    flyOne();
+    check(`${id}: the gear comes up in view: over ${(frames / 60).toFixed(1)} s, never going back, every leg, wheel and door drawn until it is home`, frames > 45 && frames < 400 && hidden === 0 && !back, `${frames} ${hidden} ${back}`);
+    check(`${id}: gear up: nothing of it drawn (so no shadow of it), the landing lamp out, no lamps at noon`, legs.every(m => !m.mesh.visible) && lamp.aOn.getX(4) === 0 && lampOutAt > 0.3 && !jet.lamps.visible && jet.stage.group.visible === false, `${lampOutAt} ${jet.lamps.visible}`);
+    delete flight.gear; game.scenery.sky = 'dusk';
+  }
+  // shapes: the last two aircraft's stay on the card, an older one's are given back
+  const shapes = m => [...Object.values(m.parts), ...m.discs, ...m.movers.map(v => v.geo)].filter(g => g?.isBufferGeometry);
+  const gone = new Map(), ids = AIRFRAMES.map(a => a.id);
+  for (const id of ids) for (const g of new Set(shapes(buildAircraft(id)))) g.addEventListener('dispose', () => gone.set(g, (gone.get(g) ?? 0) + 1));
+  if (three.length === 3) {
+    const [a, b, c] = three.map(id => buildAircraft(id));
+    jet.setAirframe(a.id, PAINTS[0]); flyOne(); jet.setAirframe(b.id, PAINTS[0]); flyOne(); gone.clear();
+    jet.setStudio(true); flyOne(); jet.setAirframe(c.id, PAINTS[0]); flyOne();
+    const kept = new Set([...shapes(b), ...shapes(c), jet.cockpitShape]), mine = shapes(a).filter(g => !kept.has(g));
+    check('a third aircraft pushes the oldest out: every shape of its own is given back once, none of the two kept', mine.length > 10 && mine.every(g => gone.get(g) === 1) && [...kept].every(g => !gone.has(g)) && jet.worn.map(m => m.id).join() === `${b.id},${c.id}`, `${mine.length} ${mine.filter(g => gone.get(g) === 1).length} ${jet.worn.map(m => m.id)}`);
+    let most = 0, sheets = 0;
+    for (let i = 0; i < 20; i++) { jet.setAirframe(ids[(i + 1) % ids.length], PAINTS[i % 2]); flyOne(); most = Math.max(most, jet.worn.length); sheets = Math.max(sheets, jet.looks.size, jet.coats.size); }
+    const live = ids.filter(id => shapes(buildAircraft(id)).some(g => (gone.get(g) ?? 0) === 0 && g !== jet.cockpitShape && !jet.worn.some(m => shapes(m).includes(g))));
+    check('twenty changes round all nine: never more than two aircraft\'s shapes and two sets of sheets kept', most === 2 && sheets <= 2 && jet.worn.length === 2, `${most} ${sheets} still held: ${live}`);
+    jet.setStudio(false); flyOne();
+  }
+  jet.setAirframe(first, PAINTS[0]); flyOne();
+}
 console.log(`look jet: ${passes} passed, ${fails} failed${fails ? '' : ' (all passed)'}`);
 process.exit(fails ? 1 : 0);
