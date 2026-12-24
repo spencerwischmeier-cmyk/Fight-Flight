@@ -1,11 +1,13 @@
-// Scenery: islands, ships, weather and anything else that makes the world more than sea and cloud.
+// Scenery: islands, skies, ships and anything else that makes the world more than sea and cloud.
 //
-// This round: islands. Their shapes come from island-shape.js (plain numbers, no graphics); this file turns each one
+// Skies: setSky(name) near the bottom changes the whole world's light to one of the presets in sky.js.
+// Islands: Their shapes come from island-shape.js (plain numbers, no graphics); this file turns each one
 // into a mesh, colours and lights it to sit in the same sunset as the sea and the jets, and tells the flight model
 // where the ground is. The meshes live in the jet's own scene, so land and jets hide each other properly.
 import * as THREE from 'three';
 import { game, on, emit } from './game.js';
-import { SEEN_DEPTH, buildIslands, shadeIsland, heightAt, landBetween, nearestCopy } from './island-shape.js';
+import { SEEN_DEPTH, buildIslands, shadeIsland, heightAt, landBetween, nearestCopy, findBase } from './island-shape.js';
+import { SKIES, duskFrom } from './sky.js';
 
 export const LAND_VERT = /* glsl */`
 attribute vec2 aShade;       // sunlight that gets past the hills, and how open the spot is to the sky (worked out once)
@@ -132,6 +134,16 @@ function landGeometry(isl, shade, step) {
   return g;
 }
 
+// How far an island's land reaches from its middle, in metres (for drawing it on a radar).
+function landReach(isl) {
+  const { n, cell, h, radius } = isl, n1 = n + 1;
+  let far = 0;
+  for (let j = 0; j < n1; j++) for (let i = 0; i < n1; i++) {
+    if (h[j * n1 + i] > 0) far = Math.max(far, Math.hypot(i * cell - radius, j * cell - radius));
+  }
+  return Math.round(far);
+}
+
 // Called once by main.js when the game has been built, before the title screen shows.
 export function install() {
   const { world, atmo, jet, flight, params } = game;
@@ -202,15 +214,65 @@ export function install() {
   const ground = (x, z) => heightAt(islands, x, z);
   if (!off) flight.ground = ground;
 
+  // ---- skies. 'dusk' is the sky everything was built under a moment ago, kept exactly; the others are worked
+  // out the first time they are asked for (a fraction of a second) and kept, so going back to one is instant.
+  const skies = { dusk: duskFrom(atmo), ...SKIES };
+  const shadeFor = new Map([['dusk', shades]]), envFor = new Map([['dusk', jet.scene.environment]]);
+  atmo.keep('dusk');
+  let sky = 'dusk', skyMs = 0;
+  const setSky = name => {
+    const p = skies[name];
+    if (!p) return false;
+    if (name === sky) return true;
+    const t = performance.now();
+    atmo.use(name, p);                                    // the sky's colours, the sun or moon, the ambient light
+    world.applyAtmosphere(p);                             // sea, clouds, the disc, stars, the high cloud sheet
+    // the land: its light, and the shadows the hills throw with the sun where it now stands
+    const lo = atmo.sunIrradiance(0.03), hi = atmo.sunIrradiance(1.4), am = atmo.ambSky;
+    shared.uSunLow.value.set(lo[0], lo[1], lo[2]); shared.uSunHigh.value.set(hi[0], hi[1], hi[2]);
+    shared.uAmbSky.value.set(am[0], am[1], am[2]);
+    look.amb = p.landAmb; look.sun = p.landSun;
+    let sh = shadeFor.get(name);
+    if (!sh) {
+      const d = atmo.sunDir, f = Math.hypot(d.x, d.z) || 1;
+      shadeFor.set(name, sh = islands.map(isl => shadeIsland(isl, d.x / f, d.z / f, d.y / f)));
+    }
+    for (let k = 0; k < items.length; k++) items[k].shade = sh[k];
+    if (items.length) setDetail(detail);
+    // the jets: what their paint and canopies reflect
+    let env = envFor.get(name);
+    if (!env && jet.skyChanged) envFor.set(name, env = jet.skyChanged());
+    if (env) jet.scene.environment = env;
+    jet.scene.environmentIntensity = p.env;
+    sky = name; skyMs = Math.round(performance.now() - t);
+    emit('sky:change', name);
+    return true;
+  };
+  // every flight starts from the home sky unless a mission asks for another: back to it when flying ends
+  const home = skies[params?.get('sky')] ? params.get('sky') : 'dusk';
+  on('end', () => setSky(home));
+
+  // a place for a base on the largest island (missions send bombers at it)
+  const big = islands.reduce((a, b) => (!a || b.size > a.size ? b : a), null);
+  const spot = big && findBase(big);
+  const base = spot ? { x: spot.x, z: spot.z, height: spot.height, heading: spot.heading, island: big.name } : null;
+
   game.scenery = {
-    islands: islands.map(s => ({ name: s.name, kind: s.kind, x: s.x, z: s.z, radius: s.radius, peak: s.peak })),
+    // x, z: the middle; radius: half the square it sits in (sea included); land: how far the land itself reaches
+    islands: islands.map(s => ({ name: s.name, kind: s.kind, x: s.x, z: s.z, radius: s.radius, land: landReach(s), peak: s.peak })),
     ships: [],                                            // none yet
     heightAt: ground,                                     // metres of ground above the sea at (x, z); 0 over water
     landBetween: (p, q) => landBetween(islands, p, q),     // is there land in the way between two points?
     setWeather() { return false; },                       // not built yet
+    setSky,                                               // 'dusk' | 'dawn' | 'noon' | 'overcast' | 'night'; false if unknown
+    get sky() { return sky; },
+    skies: Object.keys(skies),
+    get skyMs() { return skyMs; },                        // how long the last change of sky took
+    base,                                                 // { x, z, height, heading, island } or null
     look,
     get triangles() { return triangles; },
     buildMs: Math.round(performance.now() - t0),
   };
   emit('scenery:ready');
+  if (home !== 'dusk') setSky(home);                      // ?sky=night in the page address, for looking at one
 }

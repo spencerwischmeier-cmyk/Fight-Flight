@@ -218,6 +218,32 @@ export function shadeIsland(isl, sunX, sunZ, tanEl) {
   return { lit, open };
 }
 
+// A place for a base on an island: the most level stretch of low ground big enough for a short runway (about
+// 900 m by 240 m), clear of the water. Returns { x, z, height, heading, rough } in world metres; heading is the way
+// the runway would run (radians, 0 along +X), rough is how many metres the ground varies along it.
+export function findBase(isl, REACH = 450, WIDE = 120) {
+  const { n, cell, h, radius } = isl, n1 = n + 1, at = (i, j) => h[clamp(j, 0, n) * n1 + clamp(i, 0, n)];
+  const reach = Math.round(REACH / cell), wide = Math.max(1, Math.round(WIDE / cell));
+  let best = null;
+  for (let j = reach; j <= n - reach; j += 2) for (let i = reach; i <= n - reach; i += 2) {
+    const h0 = at(i, j);
+    if (h0 < 12 || h0 > 260) continue;
+    for (let d = 0; d < 4; d++) {                           // four ways a runway could lie
+      const ax = [1, 0, 0.707, 0.707][d], az = [0, 1, 0.707, -0.707][d];
+      let lo = h0, hi = h0;
+      for (let s = -reach; s <= reach && hi - lo < 90; s++) for (let w = -wide; w <= wide; w += wide) {
+        const v = at(Math.round(i + ax * s - az * w), Math.round(j + az * s + ax * w));
+        if (v < lo) lo = v; if (v > hi) hi = v;
+      }
+      const rough = hi - lo + (lo < 8 ? 200 : 0) + h0 * 0.02;      // level, dry, and rather low than high
+      if (!best || rough < best.score) best = { score: rough, i, j, heading: Math.atan2(az, ax), rough: hi - lo };
+    }
+  }
+  if (!best) return null;
+  const { i, j } = best;
+  return { x: isl.x + i * cell - radius, z: isl.z + j * cell - radius, height: Math.round(h[j * n1 + i]), heading: best.heading, rough: Math.round(best.rough) };
+}
+
 // Which grid squares get drawn at a given coarseness (1 = every square, 2 = every other): those with any corner
 // above the deepest water that can be seen through. Returns the triangle count, for keeping an eye on the cost.
 export const SEEN_DEPTH = -8;

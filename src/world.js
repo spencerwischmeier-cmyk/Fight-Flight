@@ -51,7 +51,11 @@ export class World {
       uAmbSky: { value: new THREE.Vector3() }, uAmbZenith: { value: new THREE.Vector3() },
       uWave: { value: waves }, uNoise: { value: noise }, uClouds: { value: null }, uWeather: { value: this.weather.texture },
       uTime: { value: 0 }, uPixelAngle: { value: 0.001 }, uSunDisc: { value: 380 },
+      // the rest of what a sky preset sets (applyAtmosphere below); these are the values for 'dusk'
+      uWater: { value: new THREE.Vector3(0.010, 0.060, 0.085) }, uVeil: { value: new THREE.Vector4(0.52, 0.74, 0.40, 0.84) },
+      uVeilLook: { value: new THREE.Vector4(1, 1, 1, 0.30) }, uDisc: { value: new THREE.Vector2(0.0040, 0.0086) }, uStars: { value: 0 },
     });
+    this.cloudSun = 1; this.cloudAmb = 1;                  // a preset's own strength for sun and skylight on the clouds
     this.setQuality(this.qualityName);
     this.applyAtmosphere();
     this.width = 0; this.height = 0;
@@ -66,12 +70,23 @@ export class World {
     if (this.width) this.resize(this.width, this.height);
   }
 
-  applyAtmosphere() {
+  // Take the light from the atmosphere as it now stands. `look` is the rest of a sky preset (sky.js): the sun or
+  // moon's disc, stars, the high cloud sheet, the colour of the water. Nothing here adds work to a frame: it only
+  // sets numbers the passes already read.
+  applyAtmosphere(look) {
     const a = this.atmo, c = this.cloudPass.u, b = this.bgPass.u;
+    if (look) {
+      b.uSunDisc.value = look.disc; b.uDisc.value.set(look.discSize[0], look.discSize[1]); b.uStars.value = look.stars;
+      b.uVeil.value.set(look.veil[0], look.veil[1], look.veil[2], look.veil[3]);
+      b.uVeilLook.value.set(look.veilTint[0], look.veilTint[1], look.veilTint[2], look.veilK);
+      b.uWater.value.set(look.water[0], look.water[1], look.water[2]);
+      this.cloudSun = look.cloudSun; this.cloudAmb = look.cloudAmb;
+      this.reset = true;                                   // the clouds remembered from earlier frames are in the old light
+    }
     const e = a.sunIrradiance(3.4);
-    c.uSunE.value.set(e[0], e[1], e[2]);
-    c.uAmbTop.value.set(a.ambSky[0], a.ambSky[1], a.ambSky[2]).multiplyScalar(1.0);
-    c.uAmbBot.value.set(a.ambHorizon[0], a.ambHorizon[1], a.ambHorizon[2]).multiplyScalar(0.3);
+    c.uSunE.value.set(e[0], e[1], e[2]).multiplyScalar(this.cloudSun);
+    c.uAmbTop.value.set(a.ambSky[0], a.ambSky[1], a.ambSky[2]).multiplyScalar(1.0 * this.cloudAmb);
+    c.uAmbBot.value.set(a.ambHorizon[0], a.ambHorizon[1], a.ambHorizon[2]).multiplyScalar(0.3 * this.cloudAmb);
     const eh = a.sunIrradiance(10.5);
     b.uSunEHigh.value.set(eh[0], eh[1], eh[2]);
     b.uAmbSky.value.set(a.ambSky[0], a.ambSky[1], a.ambSky[2]);

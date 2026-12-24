@@ -1,0 +1,73 @@
+// The skies a mission can be flown under. Plain numbers, no graphics: scenery.js hands them to the atmosphere
+// (the sky's colours), the world (sea, clouds, the sun or moon's disc, stars) and the land.
+//
+// Brightness is set by the light itself (E0), never by the camera's exposure, so flames, tracers and explosions
+// look the same under every sky. No sky adds work to a frame, except that 'night' works out its stars (a little
+// arithmetic for each pixel of sky, no extra texture reads).
+//
+//   el, az     where the sun (or moon) stands: degrees above the horizon, and round from -Z toward +X
+//   E0         its strength; mie = how hazy the air is; ms = how much the sky lights itself
+//   dust       how far the low sky away from the sun is pulled toward dusty mauve
+//   sat, tint  colourfulness of the finished sky, and a tint on top
+//   lift       brightens the sky toward the top (an overcast sky is as bright overhead as at the horizon)
+//   sunTint    tint and strength of the sunlight itself
+//   disc       brightness of the disc; discSize its inner and outer edge; stars their brightness
+//   veil       the high cloud sheet: [patches from, to, wisps from, to], veilK how solid, veilTint its colour
+//   water      the colour that comes back up out of the sea
+//   cloudSun, cloudAmb   strength of sunlight and skylight on the clouds
+//   landSun, landAmb     the same on the islands
+//   env        how strongly the jets pick up the sky around them
+
+// 'dusk' is the sky the game was tuned under. Its sun comes from the atmosphere as main.js built it (so the page
+// address's ?sunel= and the rest still work); everything else here is what used to be written into the shaders.
+export function duskFrom(atmo) {
+  return {
+    el: atmo.sunElevation * 180 / Math.PI, az: atmo.sunAzimuth * 180 / Math.PI, E0: atmo.E0, mie: atmo.mieScale, ms: atmo.msStrength,
+    dust: atmo.dust, sat: 1, tint: [1, 1, 1], lift: 0, sunTint: [1, 1, 1],
+    disc: 380, discSize: [0.0040, 0.0086], stars: 0,
+    veil: [0.52, 0.74, 0.40, 0.84], veilK: 0.30, veilTint: [1, 1, 1],
+    water: [0.010, 0.060, 0.085],
+    cloudSun: 1, cloudAmb: 1, landSun: 1, landAmb: 1, env: 2.6,
+  };
+}
+
+export const SKIES = {
+  // the sun just up on the other side: clearer, cooler air, gold on the clouds and pink away from the sun
+  dawn: {
+    el: 5, az: 200, E0: 13, mie: 0.9, ms: 1.5,
+    dust: 0.8, sat: 1, tint: [1.03, 0.97, 1.08], lift: 0, sunTint: [1, 0.97, 0.94],
+    disc: 300, discSize: [0.0040, 0.0086], stars: 0,
+    veil: [0.50, 0.72, 0.38, 0.84], veilK: 0.40, veilTint: [1.05, 0.92, 0.98],
+    water: [0.010, 0.056, 0.088],
+    cloudSun: 1, cloudAmb: 1, landSun: 1, landAmb: 1, env: 2.6,
+  },
+  // a high sun in clear air: blue sky, bright white cloud, deep blue water with glitter under the sun
+  noon: {
+    el: 40, az: 65, E0: 16, mie: 0.7, ms: 1.5,
+    dust: 0, sat: 1.05, tint: [1, 1, 1], lift: 0, sunTint: [1, 1, 1],
+    disc: 380, discSize: [0.0040, 0.0086], stars: 0,
+    veil: [0.52, 0.74, 0.40, 0.84], veilK: 0.35, veilTint: [1, 1, 1],
+    water: [0.004, 0.026, 0.050],
+    cloudSun: 1, cloudAmb: 1.3, landSun: 1, landAmb: 1, env: 1.8,
+  },
+  // a heavy grey sheet overhead with brighter breaks in it: flat light, no sun to be seen, a dark sea
+  overcast: {
+    el: 38, az: 20, E0: 18, mie: 0.8, ms: 1.5,
+    dust: 0, sat: 0.08, tint: [0.70, 0.71, 0.73], lift: 2.0, sunTint: [0.07, 0.07, 0.075],
+    disc: 0, discSize: [0.0040, 0.0086], stars: 0,
+    veil: [0.10, 0.42, 0.02, 0.40], veilK: 0.94, veilTint: [0.60, 0.61, 0.64],
+    water: [0.010, 0.036, 0.046],
+    cloudSun: 1, cloudAmb: 0.45, landSun: 1, landAmb: 1.1, env: 2.6,
+  },
+  // a high moon: stars, a dark sea with the moon's path across it, cloud tops silvered from above
+  night: {
+    el: 21, az: 44, E0: 1.5, mie: 1.0, ms: 1.5,
+    dust: 0, sat: 0.8, tint: [1.6, 2.0, 2.6], lift: 0, sunTint: [0.80, 0.90, 1.0],
+    disc: 14, discSize: [0.0105, 0.0125], stars: 0.9,
+    veil: [0.52, 0.74, 0.40, 0.84], veilK: 0.20, veilTint: [1, 1, 1],
+    water: [0.008, 0.045, 0.075],
+    cloudSun: 1.3, cloudAmb: 1.5, landSun: 1, landAmb: 1.5, env: 4.0,
+  },
+};
+
+export const SKY_NAMES = ['dusk', ...Object.keys(SKIES)];
