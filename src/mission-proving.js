@@ -32,13 +32,14 @@ export const COURSES = {
     gates: [[17000, 700, 47400], [19000, 800, 47800], [21200, 500, 48300], [23400, 350, 47900], [25400, 300, 48500], [27200, 250, 48600], [29400, 400, 48100], [31600, 600, 48500]],
     radius: 280, limit: 120, medals: { gold: 27.5, silver: 31.5, bronze: 38 },       // (stand-in: the fastest aircraft 26.0 s, the next 28.3, the first jet 30.4)
   },
-  // the tightest turner: ten gates in a hard zigzag low over the sea stacks of The Tines, half a kilometre apart
+  // the tightest turner: ten gates in a hard zigzag over the sea stacks of The Tines, each leg a turn of ninety
+  // degrees or so. Nobody threads it clean: how soon an aircraft is round and back on the line is what it measures.
   slalom: {
     id: 'slalom', name: 'Stack slalom', goal: 'Slalom: gates', for: 'turn', sky: 'dawn',
     blurb: 'Ten gates in a tight zigzag low over the sea stacks of The Tines.',
-    start: { x: 27400, y: 320, z: 23300, heading: -Math.PI / 2 },
-    gates: weave(29400, 23300, 10, 520, 340, 300),
-    radius: 120, limit: 100, medals: { gold: 49.5, silver: 57, bronze: 70 },      // (stand-in: the tightest turner 47.8 s, the next 51.6, the first jet 65.0)
+    start: { x: 27400, y: 340, z: 23300, heading: -Math.PI / 2 },
+    gates: weave(29400, 23300, 10, 560, 300, 340),
+    radius: 150, limit: 100, medals: { gold: 42.5, silver: 50, bronze: 60 },      // (stand-in: the tightest turner 41.2 s, the next 43.6, the first jet 53.3; every aircraft in the order of its turn)
   },
   // the toughest, with the most rockets and the biggest gun: a short strike through ground fire
   // (no gates: `sites` are stood on the island named by `at`, x and z metres from its middle, the way a mission's

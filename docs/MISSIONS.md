@@ -76,7 +76,7 @@ built one it leans furthest toward.
 | Course | For | Read from | The flight | Gold / silver / bronze | State |
 | --- | --- | --- | --- | --- | --- |
 | `dash`, Speed run | the fastest | `fly.top` | eight gates in a shallow zigzag from Kiln Head out past Gull Rocks, 15 km, noon | 27.5 / 31.5 / 38 s | built |
-| `slalom`, Stack slalom | the tightest turner | `fly.turn` | ten gates 520 m apart, 340 m to each side, 300 m up over the sea stacks of The Tines, dawn | 49.5 / 57 / 70 s | built |
+| `slalom`, Stack slalom | the tightest turner | `fly.turn` | ten gates 560 m apart, 300 m to each side, 340 m up over the sea stacks of The Tines, each 150 m wide, dawn | 42.5 / 50 / 60 s | built |
 | `roll`, Knife edge | the lightest on the stick | `fly.roll` | ten gates 900 m apart in a shallow weave north of Kiln Head, each to be flown banked 50 degrees or more, dusk | 25 / 30 / 40 s | built |
 | `strike`, Gun run | the toughest, most rockets, biggest gun | `armour`, `special`, `gun` | six ground targets on Kiln Head, guns and a missile site shooting back, overcast | none yet | written, switched off |
 
@@ -95,7 +95,7 @@ medal }`).
 **The medals** are set by flying, not by guessing: `tools/missionprovetest.node.mjs` flies each course with the
 real jet and the real aircraft's numbers through the real `missions.js`. Gold is what the stand-in pilot makes in
 the aircraft the course is for and cannot in the first jet: speed run Longreach 26.0 s (Bulwark 28.3, Ashwing
-30.4, Ironbark 38.6); slalom Switchback 47.8 (Quickthorn 51.6, Ashwing 65.0, Longreach 74.4); knife edge Wishbone
+30.4, Ironbark 38.6); slalom Switchback 41.2 (Quickthorn 43.6, Ashwing 53.3, Ironbark 57.0, Longreach 62.3: the order of their `turn`); knife edge Wishbone
 24.1 clean (Quickthorn 26.6 with one gate flat, Ashwing a minute with three, Broadleaf out of the medals). The
 stand-in points at the next gate, boosts when lined up, brakes when the gate is far off the nose; on the knife
 edge it rolls for the gate after two tenths of a second before each gate and holds the jet on its side until the
