@@ -58,6 +58,7 @@ export const KINDS = {
     id: 'ace', name: 'Ace', many: 'aces', tag: 'ACE', armour: 160, speed: 1.12, turn: 1.3, size: 1.05, tint: [0.92, 0.2, 0.2], gap: 1.3,
     brain: 'dogfight', fire: 0.6, hold: 0.6, fireRange: 4400, fireCone: 19 * DEG, evade: true, flareAt: 2000, flareEvery: 0.25, spoof: 0.45, score: 300,
     jink: 1.35,              // it breaks across a lock that is building, turning this much harder while it does
+    placed: 0.6,             // it holds its fire while the player's nose is on it (within about 53 degrees): it shoots from the side or behind
   },
   // a bomber: big, slow and thickly armoured. It does not fight back, it just keeps coming.
   heavy: {

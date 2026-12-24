@@ -303,6 +303,21 @@ function fight(level = 'normal') {
   check('a fighter does not', b.jink === 0 && F2.count('lockBroken') === 0);
 }
 
+{
+  // an ace fires only when well placed: never while the player's nose is on it
+  const F = fight(), c = F.combat, f = F.flight, v = new THREE.Vector3();
+  const a = F.place('ace', 0, 0, 3000);
+  const shots = [];
+  let seen = 0;
+  F.step(40, still, () => {
+    if (a.cooldown > 1) a.cooldown = 0.2;                                  // (always ready, so only its placing holds it back)
+    const n = F.news.filter(x => x[0] === 'launch' && x[1] === 'theirs').length;
+    if (n > seen) { seen = n; v.subVectors(f.pos, a.pos); shots.push(+(v.dot(f.forward) / v.length()).toFixed(2)); }
+    if (c.player.damage > 0) { c.player.damage = 0; }
+  });
+  check('an ace fires when well placed, never into the player\'s nose', shots.length >= 1 && shots.every(x => x > -0.62), `${shots.length} shots; how far off the nose it was each time (1 is dead astern): ${shots.slice(0, 6).join(', ')}`);
+}
+
 // ---------------------------------------------------------------- free flight meets a convoy
 {
   const F = fight(), c = F.combat;

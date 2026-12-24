@@ -35,7 +35,8 @@ weapon-data.js). The pool holds 16 jets. Each kind flies its own way:
 - **Drone**: a swarm splits in two and comes round both sides of the player (`split`, 1,400 m), closing in from
   1,500 m.
 - **Ace**: when a lock is building on it, it breaks hard across and throws flares (about every 8 s); if the lock
-  was complete the flares shake it off 6 times in 10 ("Lock broken", news `'lockBroken'`).
+  was complete the flares shake it off 6 times in 10 ("Lock broken", news `'lockBroken'`). It holds its fire while
+  the player's nose is on it (`placed`): its missiles come from the side or from behind.
 
 | Kind | Armour | Notes | Score |
 | --- | --- | --- | --- |

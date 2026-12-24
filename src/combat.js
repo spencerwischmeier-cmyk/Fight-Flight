@@ -370,7 +370,9 @@ export class Combat {
       if (dist < 420 && cosOff < 0.3) { e.state = 'extend'; e.timer = 4 + Math.random() * 3; }
       if (dist < 240) goal.copy(e.pos).addScaledVector(toP, -3).addScaledVector(UP, 300);      // do not ram
       e.cooldown -= dt;
+      // (an ace waits until it is well placed: off the player's nose, where its shot cannot be answered)
       if (e.cooldown <= 0 && k.fire > 0 && dist > 700 && dist < k.fireRange && cosOff > Math.cos(k.fireCone)
+          && (!k.placed || toP.dot(P.fwd) > -k.placed * dist)
           && !P.dead && P.invuln <= 0 && this.inbound < L.inbound && !this.hidden(e.pos, P.pos)) {
         e.cooldown = (7 + Math.random() * 7) * k.fire * L.fire;
         this._launch(e.pos, e.fwd, e.speed + 40, PLAYER_TARGET, false);
