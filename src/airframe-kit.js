@@ -524,3 +524,107 @@ export function petals({ x = 0, y = 0, start, exit, r0, r1, count = 12, thick = 
   }
   return out;
 }
+
+// ================= round 6 (additions; nothing above changed)
+//   wheel      a tyre and its hub, the axle lying along X
+//   gearLeg    one undercarriage leg standing DOWN: outer tube, bright oleo, scissor link, axle or fork, wheels, a stay
+//   gearDoor   a door cut to the belly, built round the hinge along one of its edges
+//   stow       pieces built standing down, folded up into the aircraft about their hinge (a `gear` drive undoes it)
+//   rod, bar   a round or a flat member between two points (legs, stays, links, jacks)
+//   slat, eyelid   the FOES bot's two makers (src/aircraft/foes-kit.js), here for every shape bot
+const _up = new THREE.Vector3(0, 1, 0);
+// (a ready-made shape's triangles made to face the way its normals point: a lathe winds either way)
+function wound(geo) {
+  const P = geo.attributes.position, N = geo.attributes.normal, I = geo.index.array;
+  let dot = 0;
+  for (let i = 0; i < I.length; i += 3) {
+    const a = I[i], b = I[i + 1], c = I[i + 2];
+    const ux = P.getX(b) - P.getX(a), uy = P.getY(b) - P.getY(a), uz = P.getZ(b) - P.getZ(a), vx = P.getX(c) - P.getX(a), vy = P.getY(c) - P.getY(a), vz = P.getZ(c) - P.getZ(a);
+    dot += (uy * vz - uz * vy) * (N.getX(a) + N.getX(b) + N.getX(c)) + (uz * vx - ux * vz) * (N.getY(a) + N.getY(b) + N.getY(c)) + (ux * vy - uy * vx) * (N.getZ(a) + N.getZ(b) + N.getZ(c));
+  }
+  if (dot < 0) for (let i = 0; i < I.length; i += 3) { const t = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = t; }
+  return geo;
+}
+const between = (geo, p, q) => {
+  // (always built from the lower end up, so a flat bar keeps its wide face the way it was asked for)
+  if (q[1] < p[1]) { const t = p; p = q; q = t; }
+  const d = new THREE.Vector3(q[0] - p[0], q[1] - p[1], q[2] - p[2]).normalize();
+  geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(_up, d));
+  geo.translate((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2);
+  return flat(geo);
+};
+const span3 = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) || 1e-6;
+// A round member from p to q, `r` thick (n sides), and a flat one `wide` along X (or upright, when it lies along X)
+// by `thick`. Both point their paint at the sheet's dark patch.
+export const rod = (p, q, r, n = 10) => between(new THREE.CylinderGeometry(r, r, span3(p, q), n, 1), p, q);
+export const bar = (p, q, wide, thick) => between(new THREE.BoxGeometry(wide, span3(p, q), thick), p, q);
+
+// A wheel at `at` (the middle of its axle, which lies along X): r and w are the tyre's radius and width. Gives
+// { tyre, hub }: a tyre with shoulders and a flat tread, and a dished hub with a cap either side.
+export function wheel({ at, r, w, n = 16 }) {
+  const V = (a, b) => new THREE.Vector2(a, b), rim = r * 0.56, h = w / 2;
+  const tyre = wound(new THREE.LatheGeometry([V(rim, -h * 0.78), V(r * 0.8, -h), V(r * 0.94, -h * 0.86), V(r, -h * 0.45), V(r, h * 0.45), V(r * 0.94, h * 0.86), V(r * 0.8, h), V(rim, h * 0.78)], n));
+  const hub = wound(new THREE.LatheGeometry([V(0.002, -h * 0.92), V(r * 0.2, -h * 0.92), V(r * 0.27, -h * 0.5), V(rim * 0.94, -h * 0.6), V(rim, -h * 0.8), V(rim, h * 0.8), V(rim * 0.94, h * 0.6), V(r * 0.27, h * 0.5), V(r * 0.2, h * 0.92), V(0.002, h * 0.92)], 12));
+  for (const g of [tyre, hub]) { g.rotateZ(-Math.PI / 2); g.translate(at[0], at[1], at[2]); flat(g); }
+  return { tyre, hub };
+}
+
+// One undercarriage leg standing DOWN, in the aircraft's own coordinates. `top` is where it is hinged (at the
+// skin), `foot` the middle of where its wheels meet the ground, r and w the tyre's radius and width. One wheel sits
+// beside the leg on a stub axle (side: +1 on the leg's +X side, -1 the other) or in a fork (side: 0); two sit
+// either side of it. `link` says which way the scissor link's knee points (+1 back, -1 forward); `brace` is a
+// point on the airframe a stay runs up to (or null); `lamp` puts a landing light on the tube, looking forward.
+// Gives { leg, tyre, contacts }: everything metal, the rubber, and [x, y, z] on the ground under each wheel.
+export function gearLeg({ top, foot, r, w, wheels = 1, side = 1, tube = 0.07, link = 1, brace = null, lamp = false }) {
+  const C = [foot[0], foot[1] + r, foot[2]], metal = [], rubber = [], contacts = [];
+  const fork = wheels === 1 && side === 0, hx = w / 2 + tube * 0.75 + 0.025;
+  // where the leg itself ends: beside one wheel, between two, or at a fork's crown over the tyre
+  const end = fork ? [C[0], C[1] + r + 0.07, C[2]] : wheels === 2 ? C : [C[0] - side * hx, C[1], C[2]];
+  const d = dir3(top, end), L = span3(top, end), along = k => [top[0] + d[0] * k, top[1] + d[1] * k, top[2] + d[2] * k];
+  const split = L * (fork ? 0.64 : 0.57);
+  metal.push(rod(top, along(split), tube, 12), rod(along(0.03), along(0.12), tube * 1.32, 12));         // the outer tube and its collar at the pivot
+  metal.push(rod(along(split - 0.06), along(split + 0.012), tube * 1.2, 12));                           // the gland ring
+  metal.push(rod(along(split), along(L + (fork ? 0 : tube * 0.5)), tube * 0.6, 10));                    // the oleo's bright piston
+  { // the scissor link: two flat arms meeting at a knee, from the tube's lower end to the foot of the piston
+    const a = along(split - 0.03), b = along(L - (fork ? 0.03 : 0.08)), reach = Math.max(0.15, 0.42 * (L - split)) + tube * 0.7;
+    const off = p => [p[0], p[1], p[2] + link * tube * 0.7], knee = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2 + link * reach];
+    metal.push(bar(off(a), knee, tube * 1.15, 0.03), bar(knee, off(b), tube * 1.15, 0.03));
+  }
+  if (brace) metal.push(rod(along(split * 0.7), brace, tube * 0.42, 8), rod(along(split * 0.7 - 0.05), along(split * 0.7 + 0.05), tube * 1.18, 10));
+  if (lamp) { const p = along(split * 0.45); metal.push(rod([p[0], p[1], p[2] - tube * 0.8], [p[0], p[1] + 0.001, p[2] - tube * 0.8 - 0.07], 0.06, 12)); }
+  const centres = wheels === 2 ? [[C[0] - hx, C[1], C[2]], [C[0] + hx, C[1], C[2]]] : [C];
+  if (fork) {
+    const fx = w / 2 + 0.04;
+    metal.push(bar([C[0] - fx - 0.015, end[1], C[2]], [C[0] + fx + 0.015, end[1] + 0.001, C[2]], 0.06, tube * 1.5));
+    for (const s of [-1, 1]) metal.push(bar([C[0] + s * fx, C[1] - 0.03, C[2]], [C[0] + s * fx, end[1], C[2]], 0.03, tube * 1.3));
+    metal.push(rod([C[0] - fx - 0.02, C[1], C[2]], [C[0] + fx + 0.02, C[1] + 0.001, C[2]], 0.032, 8));
+  } else {
+    const x0 = wheels === 2 ? centres[0][0] - w * 0.5 : Math.min(end[0], C[0] + side * w * 0.5), x1 = wheels === 2 ? centres[1][0] + w * 0.5 : Math.max(end[0], C[0] + side * w * 0.5);
+    metal.push(rod([x0 - 0.02, C[1], C[2]], [x1 + 0.02, C[1] + 0.001, C[2]], tube * 0.5, 10));
+  }
+  for (const c of centres) { const wh = wheel({ at: c, r, w }); metal.push(wh.hub); rubber.push(wh.tyre); contacts.push([c[0], foot[1], c[2]]); }
+  return { leg: merge(metal), tyre: merge(rubber), contacts };
+}
+
+// A gear door cut to the belly: the patch of skin from x0 to x1 and z0 to z1 (`skinY(x, z)` is the skin's height),
+// a little proud of it, built round a hinge along one of its edges ('x0', 'x1', 'z0' or 'z1'). Gives { moving,
+// hinge, open }: mount `moving` at hinge.origin and drive it with `gear: open` (a signed angle): its free edge
+// swings down and away from the bay.
+export function gearDoor({ x0, x1, z0, z1, skinY, edge = 'x1', uv = uvBottom, open = 80 * DEG, thick = 0.022, lift = 0.012, nx = 2, nz = 4 }) {
+  const grid = [];
+  for (let i = 0; i <= nz; i++) { const z = lerp(z0, z1, i / nz), row = []; for (let j = 0; j <= nx; j++) { const x = lerp(x0, x1, j / nx); row.push([x, skinY(x, z) - lift, z]); } grid.push(row); }
+  const moving = slab(grid, thick, (px, py, pz) => uv(px, pz), [0, -1, 0], DARK_UV);
+  const alongZ = edge === 'x0' || edge === 'x1', far = edge === 'x1' || edge === 'z1';
+  const o = alongZ ? [far ? x1 : x0, 0, (z0 + z1) / 2] : [(x0 + x1) / 2, 0, far ? z1 : z0];
+  o[1] = skinY(o[0], o[2]) - lift;
+  moving.translate(-o[0], -o[1], -o[2]);
+  return { moving, hinge: { origin: new THREE.Vector3(o[0], o[1], o[2]), axis: new THREE.Vector3(alongZ ? 0 : 1, 0, alongZ ? 1 : 0) }, open: (alongZ ? 1 : -1) * (far ? 1 : -1) * open };
+}
+
+// Pieces built standing down, folded up about a hinge: gives { moving, hinge } with the pieces already turned
+// `fold` radians about `axis` at `pivot` (their rest: gear up). Drive it with `gear: -fold` and it comes down.
+export function stow(pieces, pivot, axis, fold) {
+  const s = swing(pieces, pivot, axis);
+  preTurn(s.moving, s.hinge.axis, fold);
+  return s;
+}
