@@ -6,6 +6,9 @@
 //   blurb     one line for the mission list
 //   brief     what Sundial says at the briefing: keys of lines in src/mission-lines.js
 //   expect    what the player should expect, in a line or two
+//   suits     { by, text }: one plain line of advice about the aircraft to bring, and what the mission leans on
+//             ('armour', 'turn', 'speed' or 'missiles': the briefing says when the aircraft being flown is strong
+//             or weak in it). Advice only: every aircraft may fly every mission.
 //   lives     how many times the player may be shot down; once more and the mission is failed
 //   time      seconds allowed; running out is a failure (leave out for no limit)
 //   par       seconds; finishing sooner earns a time bonus (leave out for none)
@@ -22,13 +25,20 @@
 //     plan       the same thing as the briefing lists it
 //     objective  { type: 'destroyAll' } | { type: 'destroy', count } | { type: 'survive', seconds } |
 //                { type: 'protect' } (deal with every bomber this phase sends: shot down, or through) |
-//                { type: 'sink' } (deal with every cargo ship this phase sends: sunk, or through)
+//                { type: 'sink' } (deal with every cargo ship this phase sends: sunk, or through) |
+//                { type: 'targets' } (destroy every ground target the mission has put down so far; with
+//                `kind: 'radar'`, every one of that kind: the count is the whole mission's)
 //     groups     enemies to send in: { n, at (seconds into the phase), bearing (degrees right of the player's
 //                nose), distance, height (metres), hold (seconds before they may fire), kind, hp, toast, say }.
 //                In a mission with a goal a group can be placed by the goal instead: { run, side }: `run` metres
 //                from the goal, `side` degrees round it from the line that runs from the goal out through the player.
 //                A group of ships is { ships: ['escort', 'cargo', ...], run, side, speed }: they sail in line for the
 //                goal, the first named leading. The fight holds six ships at most, sinking ones included.
+//                A group of ground targets is { sites: [{ kind, x, z, calm, beside }] }: kind is 'gun', 'missile',
+//                'radar' or 'fuel'; x and z are metres east and south of the middle of the goal's island (each is
+//                moved to the nearest level ground). `beside: true` keeps a target at its place next to the one
+//                before it (fuel tanks take what stands within 130 m with them). The fight holds twelve.
+//                A group of jets may have `tough`: its armour is multiplied by this (a leader).
 //     reinforce  { keep, n, every, first, hold, bearings, kinds }: while fewer than `keep` are in the sky, send n more
 //                (or { run, sides } in place of bearings, to bring each top-up in by the goal)
 //     start, done   { toast, say }: a notice and a radio line as the phase begins and ends
@@ -45,6 +55,7 @@ export const MISSIONS = [
     blurb: 'Raiders are crossing the Reach at sunset. Turn them back.',
     brief: ['m1Brief1', 'm1Brief2'],
     expect: 'Two drones, six fighters and an ace, in three groups. You are re-armed and patched up after each group.',
+    suits: { by: 'turn', text: 'Any aircraft will do for a first fight. One that turns well makes it easier.' },
     lives: 3, time: 540, par: 300, ranks: { S: 8200, A: 7200, B: 6200 },
     phases: [
       {
@@ -83,6 +94,7 @@ export const MISSIONS = [
     blurb: 'Heavy bombers are making for the island base. Stop them.',
     brief: ['m2Brief1', 'm2Brief2'],
     expect: 'Eight bombers in three waves, each with an escort. Bombers take a lot of hits: rockets and the gun work well up close.',
+    suits: { by: 'speed', text: 'Fast does well here: the bombers have a long start and there is a lot of sky to cross.' },
     lives: 4, par: 330, ranks: { S: 12500, A: 10500, B: 8500 },
     goal: { island: 'Harrow', reach: 2600 },
     start: { out: 30000 },
@@ -126,6 +138,7 @@ export const MISSIONS = [
     blurb: 'A drone swarm and the ace who leads it. Twenty-four kills, seven minutes.',
     brief: ['m3Brief1', 'm3Brief2'],
     expect: 'One missile downs a drone and the gun shreds them. They only fire from close in, so keep moving and take whatever is in front of you.',
+    suits: { by: 'missiles', text: 'Plenty of missiles does well here: there are twenty-four of them.' },
     lives: 4, time: 420, par: 240, ranks: { S: 11200, A: 9600, B: 8200 },
     phases: [
       {
@@ -162,6 +175,7 @@ export const MISSIONS = [
     blurb: 'Two supply convoys are running for Kiln Head. Sink the cargo ships.',
     brief: ['m4Brief1', 'm4Brief2', 'm4Brief3'],
     expect: 'Four cargo ships in two convoys, each led by a warship with flak, guns and missiles. Fighters fly cover. The warships are worth a lot, but only the cargo ships have to go down.',
+    suits: { by: 'armour', text: 'Slow and tough does well here: the warships hit hard and rockets want a steady run in.' },
     lives: 4, par: 300, ranks: { S: 10500, A: 8800, B: 7200 },
     goal: { island: 'Kiln Head', reach: 3200 },
     start: { out: 15000 },
@@ -198,6 +212,7 @@ export const MISSIONS = [
     blurb: 'Hold the night sky over the base until the relief flight arrives.',
     brief: ['m5Brief1', 'm5Brief2'],
     expect: 'Three minutes. Fighters and drones come from every side and keep coming, and an ace joins for the last minute. Staying in the air matters more than the kills.',
+    suits: { by: 'armour', text: 'Tough beats fast tonight: staying in the air is the whole job.' },
     lives: 4, ranks: { S: 10000, A: 8000, B: 6000 },
     goal: { island: 'Harrow', reach: 2600 },
     start: { out: 7000 },
@@ -215,6 +230,82 @@ export const MISSIONS = [
         start: { toast: 'Hold for three minutes', say: 'mHold' },
         tips: [{ at: 9, say: 'mLand' }, { at: 40, toast: 'Trust the display in the dark', say: 'm5Dark' }, { at: 90, toast: 'Halfway', say: 'mHalf' }, { at: 121, toast: 'One minute to go' }],
         done: { toast: 'Relief flight on station' },
+      },
+    ],
+  },
+
+  // The strike: nothing here comes to the player. Targets that sit still and shoot back, an order worth doing them
+  // in (the radar first), and fuel tanks that take whatever stands beside them.
+  {
+    id: 'cold-morning', name: 'Cold Morning', place: 'Stonewake', sky: 'dawn',
+    blurb: 'A strike post has gone up on Stonewake. Destroy it at first light.',
+    brief: ['m6Brief1', 'm6Brief2'],
+    expect: 'Eight targets on the island: a radar on the summit, three gun sites, two missile sites and two fuel tanks. Missiles lock them like anything else; rockets and the gun work from close in. A few fighters fly cover.',
+    suits: { by: 'armour', text: 'Tough and well armed does well here: there is flak all the way in.' },
+    lives: 4, par: 270, ranks: { S: 9200, A: 7800, B: 6400 },
+    goal: { island: 'Stonewake', reach: 2600 },
+    start: { out: 13000 },
+    calls: { win: 'm6Win' },
+    phases: [
+      {
+        goal: 'Knock out the radar', plan: 'Knock out the radar on the summit: the missile sites fire slower without it',
+        objective: { type: 'targets', kind: 'radar' },
+        groups: [
+          { sites: [
+            { kind: 'radar', x: 200, z: -700 }, { kind: 'gun', x: 0, z: -500 },                    // the summit
+            { kind: 'fuel', x: -900, z: -800 }, { kind: 'fuel', x: -810, z: -800, beside: true }, { kind: 'gun', x: -855, z: -720, beside: true },      // the west terrace: one blast takes all three
+            { kind: 'missile', x: 900, z: -800 },                                                  // the east terrace, behind the summit
+            { kind: 'missile', x: 300, z: 300 }, { kind: 'gun', x: -300, z: 400 },                 // the slope that faces the way in
+          ] },
+          { n: 2, kind: 'fighter', run: 2600, side: 0, height: 2400, hold: 16 },
+        ],
+        start: { toast: 'Radar on the summit: hit it first', say: 'mSites' },
+        tips: [{ at: 9, toast: 'Missiles lock ground targets too' }, { at: 18, toast: 'Flak ahead? Keep turning', say: 'mGround' }],
+        done: { toast: 'Radar down: missile sites are slower', say: 'm6Radar' }, rest: 0,
+      },
+      {
+        goal: 'Destroy the targets', plan: 'Then destroy the rest: guns, missile sites and fuel tanks',
+        objective: { type: 'targets' },
+        groups: [{ n: 2, at: 30, kind: 'fighter', run: 7000, side: 140, height: 2600, hold: 10, toast: 'Fighters coming in over the island' }],
+        start: { toast: 'Now the rest of the targets', say: 'mTargets' },
+        tips: [{ at: 9, toast: 'Fuel tanks take their neighbours too', say: 'm6Fuel' }, { at: 45, toast: 'Rockets and the gun work up close' }],
+        done: { toast: 'Stonewake is out of the fight' },
+      },
+    ],
+  },
+
+  // The last one. No place to guard and nothing to count: their best pilots, one at a time, and then all at once.
+  {
+    id: 'long-shadows', name: 'Long Shadows', place: 'Sable Reach', sky: 'dusk',
+    blurb: 'Thorn flight, their best, is coming for Ember One. End it.',
+    brief: ['m7Brief1', 'm7Brief2'],
+    expect: 'Three aces, one after another, then their leader with two more on his wing. An ace breaks a lock and comes at you from the side: keep turning, save your flares, and fire the moment the box turns red.',
+    suits: { by: 'turn', text: 'Bring the best turning aircraft you have: every one of them is an ace.' },
+    lives: 4, par: 330, ranks: { S: 11500, A: 9800, B: 8000 },
+    calls: { win: 'm7Win' },
+    phases: [
+      {
+        goal: 'Beat the three aces', plan: 'Beat three aces, one after another',
+        objective: { type: 'destroyAll' },
+        groups: [
+          { n: 1, kind: 'ace', bearing: 0, distance: 8000, hold: 9 },
+          { n: 1, at: 55, kind: 'ace', bearing: 110, distance: 7500, hold: 7, toast: 'The next ace is coming in' },
+          { n: 1, at: 110, kind: 'ace', bearing: -110, distance: 7500, hold: 6, toast: 'The third ace is coming in' },
+        ],
+        start: { toast: 'Thorn flight: three aces, in turn', say: 'mAces' },
+        tips: [{ at: 12, toast: 'Aces break a lock: fire at once' }, { at: 40, toast: 'Missile coming? Flare, or turn hard' }],
+        done: { toast: 'Three aces down', say: 'm7Half' }, rest: 8,
+      },
+      {
+        goal: 'Beat their leader', plan: 'Beat their leader and his two wingmen',
+        objective: { type: 'destroyAll' },
+        groups: [
+          { n: 1, kind: 'ace', tough: 1.6, bearing: 0, distance: 8500, hold: 8, say: 'e7Leader' },
+          { n: 2, kind: 'ace', bearing: 14, distance: 9200, hold: 14 },
+        ],
+        start: { toast: 'Their leader, with two wingmen', say: 'mLeader' },
+        tips: [{ at: 22, toast: 'The leader takes a lot of hits' }],
+        done: { toast: 'Thorn flight is finished' },
       },
     ],
   },

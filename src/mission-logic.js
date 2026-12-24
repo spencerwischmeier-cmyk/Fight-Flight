@@ -5,12 +5,16 @@
 // points for shooting down each kind of enemy, and for everything else that moves the score
 export const POINTS = { fighter: 500, drone: 300, heavy: 900, ace: 1500, cargo: 700, escort: 1500 };
 export const SHIP = { cargo: true, escort: true };       // the kinds that are sunk, not shot down
+// Ground targets are scored apart from jets and ships (a missile site is not a missile kill): by what they are.
+export const TARGETS = { gun: 600, missile: 700, radar: 500, fuel: 400 };
 export const SCORE = { gun: 250, clear: 2000, second: 10, damage: 4, loss: 1000, leak: 750 };
 // The words for whatever must not get through in a mission: bombers unless the mission says otherwise (`through`).
 const BOMBERS = { one: 'A bomber', many: 'bombers', row: 'Bombers through', why: 'Too many bombers got through' };
 export const leakWords = mission => mission?.through ?? BOMBERS;
 // Does this mission send ships in?
 export const hasShips = mission => !!mission?.phases?.some(p => p.groups?.some(g => g.ships));
+// Does it put targets on the ground?
+export const hasSites = mission => !!mission?.phases?.some(p => p.groups?.some(g => g.sites));
 export const RANKS = ['S', 'A', 'B', 'C'];
 
 // What the difficulty level (the arsenal's Easy, Normal, Hard) does to a mission, on top of what it does to the
@@ -82,11 +86,25 @@ export const OBJECTIVES = {
   // how many are still under way; the escorts are the player's to sink or to leave, and jets still to come do not
   // hold the end up: a pilot quick enough never meets them)
   sink: (o, st, f) => answer(Math.min(st.sunk, st.cargo), st.cargo, !st.fresh && !st.pending.some(g => g.ships) && (f?.cargo ?? 0) === 0),
+  // every ground target the mission has put down so far is destroyed; or, with `kind`, every one of that kind
+  // ("the radar first"). The count is the whole mission's, not the phase's, so a target knocked out early still
+  // shows. facts.targets is how many still stand and facts.kinds how many of each kind; jets do not hold the end up.
+  targets: (o, st, f, run) => {
+    const placing = st.fresh || st.pending.some(g => g.sites);
+    if (o.kind) {
+      const all = run?.placed?.[o.kind] ?? 0, left = f?.kinds?.[o.kind] ?? 0;
+      return answer(Math.max(0, all - left), all, !placing && left === 0);
+    }
+    const all = run?.sites ?? 0;
+    return answer(Math.min(run?.wrecked ?? 0, all), all, !placing && (f?.targets ?? 0) === 0);
+  },
 };
 
 // One flight of one mission. `io` is how it acts on the game; every part of it is optional:
 //   spawn(group)      send in a group of enemies; returns how many actually went in (the sky can be full)
 //   ships(group)      put a group's ships on the sea ({ ships: [kinds], run, side, speed })
+//   sites(group)      put a group's ground targets on the land ({ sites: [{ kind, x, z }] }); returns the kinds
+//                     that were placed (or nothing, when every one was)
 //   notice(n)         n is { toast, say, kind }: a short notice on screen and/or a radio line
 //   objective(o)      the objective to show has changed: { text, done, total, left }
 //   resupply()        a phase is done: re-arm the jet and patch it up
@@ -102,6 +120,8 @@ export class MissionRun {
     this.gap = mission.lead ?? 2;   // seconds of quiet before the next phase begins
     this.kills = 0; this.gunKills = 0; this.killPoints = 0;
     this.sunk = 0; this.shipPoints = 0;     // ships are counted apart from jets
+    this.sites = 0; this.placed = {};       // ground targets put down so far, in all and of each kind
+    this.wrecked = 0; this.sitePoints = 0;  // and those destroyed
     this.damage = 0; this.losses = 0;
     this.over = false; this.result = null;
     this.shown = { text: '', done: 0, total: 0, left: undefined };      // the objective as last shown
@@ -112,9 +132,10 @@ export class MissionRun {
   get points() { return score(this.mission, this._tally(false)).total; }
 
   // An enemy was shot down: how ('gun' or 'missile') and what kind it was.
-  // A ship that was sunk comes here too, as kind 'cargo' or 'escort'.
+  // A ship that was sunk comes here too, as kind 'cargo' or 'escort'; a ground target as how 'site', with its kind.
   kill(how = 'missile', kind = 'fighter') {
     if (this.over) return;
+    if (how === 'site') { this.wrecked++; this.sitePoints += TARGETS[kind] ?? TARGETS.gun; return; }
     if (SHIP[kind]) {
       this.sunk++; this.shipPoints += POINTS[kind];
       if (this.st && kind === 'cargo') this.st.sunk++;
@@ -171,7 +192,7 @@ export class MissionRun {
       const ph = m.phases[this.phase], st = this.st;
       if (!facts.dead) st.time += dt;               // a phase's own clock stops while the player is down
       this._send(dt, ph, st, facts);
-      const p = OBJECTIVES[ph.objective.type](ph.objective, st, facts);
+      const p = OBJECTIVES[ph.objective.type](ph.objective, st, facts, this);
       this._show(ph.goal, p);
       if (p.failed) return this._end(false, p.failed);
       if (!p.complete) return;
@@ -207,6 +228,14 @@ export class MissionRun {
     st.clear = alive === 0 ? st.clear + dt : 0;
     while (st.pending.length && (st.pending[0].at <= st.time || (early && st.clear > 1.5 && st.time > 0.1))) {
       const g = st.pending[0];
+      if (g.sites) {                    // ground targets are built where the mission says
+        const put = this.io.sites?.(g), kinds = Array.isArray(put) ? put : g.sites.map(t => t.kind);
+        for (const k of kinds) { this.sites++; this.placed[k] = (this.placed[k] ?? 0) + 1; }
+        st.fresh = true;
+        if (g.toast || g.say) this.io.notice?.({ kind: 'info', toast: g.toast, say: g.say });
+        st.pending.shift();
+        continue;
+      }
       if (g.ships) {                    // ships go on the sea, not in the sky
         this.io.ships?.(g); st.fresh = true;
         if (g.toast || g.say) this.io.notice?.({ kind: 'info', toast: g.toast, say: g.say });
@@ -250,7 +279,7 @@ export class MissionRun {
   }
 
   _tally(won) {
-    return { won, time: this.time, kills: this.kills, gunKills: this.gunKills, killPoints: this.killPoints, sunk: this.sunk, shipPoints: this.shipPoints, damage: this.damage, losses: this.losses, leaks: this.leaks, level: this.lim.level };
+    return { won, time: this.time, kills: this.kills, gunKills: this.gunKills, killPoints: this.killPoints, sunk: this.sunk, shipPoints: this.shipPoints, wrecked: this.wrecked, sitePoints: this.sitePoints, damage: this.damage, losses: this.losses, leaks: this.leaks, level: this.lim.level };
   }
 
   _end(won, why) {
@@ -274,8 +303,8 @@ export function score(mission, t) {
   const clear = t.won ? SCORE.clear : 0;
   const quick = t.won && mission.par ? Math.max(0, Math.round(mission.par - t.time)) * SCORE.second : 0;
   const damage = -Math.round(t.damage) * SCORE.damage, losses = -t.losses * SCORE.loss, leaks = -(t.leaks ?? 0) * SCORE.leak;
-  const ships = t.shipPoints ?? 0;
-  const sub = Math.max(0, t.killPoints + ships + gun + clear + quick + damage + losses + leaks);
+  const ships = t.shipPoints ?? 0, sites = t.sitePoints ?? 0;
+  const sub = Math.max(0, t.killPoints + ships + sites + gun + clear + quick + damage + losses + leaks);
   const L = LEVELS[t.level] ?? LEVELS.normal, total = Math.round(sub * L.score);
   const rows = [
     ['Enemies shot down', String(t.kills), t.killPoints],
@@ -286,6 +315,7 @@ export function score(mission, t) {
     ['Shot down', String(t.losses), losses],
   ];
   if (ships || hasShips(mission)) rows.splice(1, 0, ['Ships sunk', String(t.sunk ?? 0), ships]);
+  if (sites || hasSites(mission)) rows.splice(1, 0, ['Targets destroyed', String(t.wrecked ?? 0), sites]);
   if (mission.leaks) rows.push([leakWords(mission).row, String(t.leaks ?? 0), leaks]);
   if (L.score !== 1) rows.push([`${L.name} difficulty`, `x${L.score}`, total - sub]);
   return { total, rows };
@@ -327,4 +357,41 @@ export function listFor(missions, saved) {
     // (time: the quickest win in seconds, or for a record kept before that was noted, the time of the best score)
     return { id: m.id, name: m.name, place: m.place, blurb: m.blurb, number: i + 1, unlocked, cleared: !!s.cleared, rank: s.rank ?? null, score: s.score ?? 0, time: s.cleared ? s.fast ?? s.time ?? null : null };
   });
+}
+
+// The whole campaign as the closing screen and the mission list show it: is it done, and what was the best of
+// each mission. `time` adds up the quickest wins, `score` the best scores; `ranks` counts each letter.
+export function campaign(missions, saved) {
+  const rows = listFor(missions, saved), ranks = { S: 0, A: 0, B: 0, C: 0 };
+  let cleared = 0, total = 0, time = 0;
+  for (const r of rows) {
+    if (!r.cleared) continue;
+    cleared++; total += r.score; time += r.time ?? 0;
+    if (r.rank in ranks) ranks[r.rank]++;
+  }
+  // the letter for the whole of it: the worst rank among the seven (an S across the board is the only S)
+  const worst = cleared === rows.length ? [...RANKS].reverse().find(k => ranks[k] > 0) ?? null : null;
+  return { done: rows.length > 0 && cleared === rows.length, cleared, missions: rows.length, score: total, time, ranks, rank: worst, rows };
+}
+
+// Does the aircraft being flown suit a mission? The mission says what it leans on (`suits.by`: 'armour', 'turn',
+// 'speed' or 'missiles'); the aircraft's own numbers answer, measured against the first jet's (1 each, 60
+// missiles). 'good', 'poor' or null (nothing to say, or not enough known). Advice only: nothing is ever locked.
+export function fit(mission, airframe) {
+  const by = mission?.suits?.by, a = airframe;
+  if (!by || !a) return null;
+  const v = by === 'armour' ? a.armour : by === 'turn' ? a.fly?.turn : by === 'speed' ? a.fly?.top : by === 'missiles' ? (a.missiles ?? NaN) / 60 : NaN;
+  if (!Number.isFinite(v)) return null;
+  return v >= 1.07 ? 'good' : v <= 0.93 ? 'poor' : null;
+}
+
+// A spot of fairly level land near (x, z), for standing a ground target on: looked for at fixed points going out
+// round it, so it is the same every time. G is the scenery's heightAt. Null when there is none within `reach`
+// metres. `out` is filled in and returned.
+export function levelSpot(G, x, z, reach = 420, out = {}) {
+  for (let n = 0; n < 60; n++) {
+    const a = n * 2.4, r = Math.sqrt(n / 60) * reach, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r, h = G(px, pz);
+    if (h > 6 && Math.abs(G(px + 25, pz) - h) < 5 && Math.abs(G(px - 25, pz) - h) < 5 && Math.abs(G(px, pz + 25) - h) < 5 && Math.abs(G(px, pz - 25) - h) < 5) { out.x = px; out.z = pz; out.h = h; return out; }
+  }
+  return null;
 }
