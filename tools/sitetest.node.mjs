@@ -48,7 +48,7 @@ function fight() {
   const tris = ENEMY_KINDS.map(k => [k, buildEnemyShape(k, false).index.count / 3, buildEnemyShape(k, true).index.count / 3]);
   check('each kind\'s far-off shape is a fifth of the triangles or fewer', tris.every(([, full, far]) => far * 5 <= full && far > 60), tris.map(t => `${t[0]} ${t[2]} against ${t[1]}`).join(', '));
   check('upgrade words state the numbers the fight uses', upgradeInfo('armour', 2).includes('20%') && upgradeInfo('missiles', 3).includes(String(upgradeEffects({ missiles: 3 }).ammo)) && upgradeInfo('missiles', 1).includes('1 more press') && upgradeInfo('flares', 2).startsWith(String(upgradeEffects({ flares: 2 }).flareCount)) && upgradeInfo('engine', 1) === '', `${upgradeInfo('missiles', 3)} | ${upgradeInfo('armour', 2)} | ${upgradeInfo('flares', 2)}`);
-  check('every radio line has a speaker and words', Object.values(LINES).every(l => ['awacs', 'jet', 'enemy'].includes(l[0]) && l[1].length > 5));
+  check('every radio line has a speaker and words', Object.values(LINES).every(l => ['awacs', 'jet', 'enemy', 'wing'].includes(l[0]) && l[1].length > 5));
 }
 
 // ---------------------------------------------------------------- standing on a slope; locked and hit

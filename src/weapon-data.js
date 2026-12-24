@@ -234,6 +234,13 @@ export const LINES = {
   bLockLost: ['jet', 'Lock lost.'],
   bFire: ['jet', 'Taking fire.'],
   eAceBreak: ['enemy', 'Not that easy.'],
+  // the wingman ("Ember Two"; speaker 'wing'), shown as words until recorded
+  wJoin: ['wing', 'On your wing, Ember One.'],
+  wFox: ['wing', 'Missile away.'],
+  wKill: ['wing', 'Bandit down.'],
+  wHit: ['wing', 'I am hit. Heading home.'],
+  wBack: ['wing', 'Back with you, Ember One.'],
+  wDown: ['awacs', 'We have lost one of ours, Ember One.'],
 };
 
 // A convoy for free flight: what it is made of, in the order they sail (the escort leads).
