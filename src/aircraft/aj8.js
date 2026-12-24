@@ -40,12 +40,14 @@ const VEE = 42 * DEG;
 const veeAt = sign => F.finSections(sign, [0.72, 0.62], VEE, [[-0.4, 5.3, 8.3, 0.07], [0, 5.6, 8.35, 0.07], [3.0, 7.7, 9.15, 0.06], [3.1, 7.95, 9.1, 0.05]]);
 const RUDDERVATOR = { a: 0.45, b: 2.75, frac: () => 0.66 };
 const SCOOP = { y: 0.96, half: [0.76, 0.42], lip: -1.1 };
+const SLAT = { a: 3.7, b: 6.45, frac: 0.13, under: 0.06 };
 const RAILS = [1.9, 3.1, 4.3, 5.5];
 const GUN = { x: 0.44, y: -0.58, z: -8.02 };
 
 export function build({ far = false } = {}) {
   const skin = K.fuselage(BODY, { rings: far ? 10 : 50, cols: far ? 9 : 27, capCols: far ? 9 : 61, bias: 1.15, uvTop: F.uvTop, uvBottom: F.uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.46 } });
   const dark = [], noz = [], bores = [], discs = [], lights = [], out = { hinges: {}, drives: {} };
+  let slatLine = null;
 
   for (const s of [1, -1]) {
     const side = s > 0 ? 'R' : 'L';
@@ -57,6 +59,10 @@ export function build({ far = false } = {}) {
     if (outer.moving) {
       dark.push(...inner.dark, ...outer.dark);
       F.mover(out, 'flap' + side, inner.moving, inner.hinge.origin, inner.hinge.axis, { flap: 30 * DEG, max: 34 * DEG });
+      // a slat along the outer leading edge, ahead of the aileron: out with the flaps for slow flight
+      const sl = F.slat({ sign: s, at, ...SLAT });
+      F.mover(out, 'slat' + side, sl.geo, sl.origin, sl.axis, { flap: -20 * DEG, max: 22 * DEG });
+      if (s > 0) slatLine = sl.line;
       outer.moving.dispose();
       // positive is trailing edge down: to roll right the right aileron goes up; the brake opens the two halves apart
       const half = which => F.halfFoil({ at, ...AILERON, normal: [0, 1, 0], side: which, origin: outer.hinge.origin });
@@ -118,6 +124,7 @@ export function build({ far = false } = {}) {
     more: [
       { pts: [[-0.76, SCOOP.lip], [0.76, SCOOP.lip], [0.76, 2.6], [0, 5.4], [-0.76, 2.6]], closed: true },                 // the intake cowl on the back
       { pts: [[1.25, 0.86], [3.35, 0.7]], mirror: true }, { pts: [[3.8, 0.66], [6.4, 0.5]], mirror: true },                 // flap and aileron hinges
+      ...(slatLine ? [{ pts: slatLine, mirror: true }] : []),                                                               // the slats' rear edges
     ],
   };
   return out;

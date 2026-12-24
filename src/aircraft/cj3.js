@@ -44,11 +44,13 @@ const STAB_Y = -0.2, STAB_PIVOT = [0.6, STAB_Y, 6.4];
 const stabAt = sign => F.sections(sign, [[0.3, 5.2, 6.9, STAB_Y, 0.06], [2.5, 7.0, 7.9, STAB_Y, 0.05], [2.62, 7.3, 7.85, STAB_Y, 0.045]]);
 const underAt = sign => F.finSections(sign, [0.3, -0.42], Math.PI - 28 * DEG, [[-0.25, 4.9, 6.9, 0.05], [0, 5.1, 6.9, 0.05], [0.75, 6.2, 7.0, 0.04], [0.8, 6.35, 6.98, 0.035]]);
 const BRAKE = { z0: 2.6, z1: 3.95, arc: 34 * DEG };
+const SLAT = { a: 3.25, b: 5.15, frac: 0.15, under: 0.07 };
 const RAILS = [2.9, 4.3];
 
 export function build({ far = false } = {}) {
   const skin = K.fuselage(BODY, { rings: far ? 10 : 56, cols: far ? 9 : 27, capCols: far ? 9 : 61, bias: 1.1, uvTop: F.uvTop, uvBottom: F.uvBottom, pipes: far ? null : { xs: [0], y: PIPE_Y, r: 0.5 } });
   const dark = [], out = { hinges: {}, drives: {} };
+  let slatLine = null;
 
   // the intake: a ring with a rounded lip ahead of the body, the duct running back into the dark, a splitter in it
   const it = K.intake({
@@ -71,6 +73,10 @@ export function build({ far = false } = {}) {
       dark.push(...inner.dark, ...outer.dark);
       F.mover(out, 'aileron' + side, outer.moving, outer.hinge.origin, outer.hinge.axis, { roll: -s * 20 * DEG, max: 25 * DEG });
       F.mover(out, 'flap' + side, inner.moving, inner.hinge.origin, inner.hinge.axis, { flap: 28 * DEG, max: 32 * DEG });
+      // a slat along the outer leading edge: out with the flaps for slow flight
+      const sl = F.slat({ sign: s, at, ...SLAT });
+      F.mover(out, 'slat' + side, sl.geo, sl.origin, sl.axis, { flap: -19 * DEG, max: 21 * DEG });
+      if (s > 0) slatLine = sl.line;
     }
     // the tailplane tilts whole: trailing edge up to pitch up (a negative turn about +X), and a little with roll
     const pivot = [s * STAB_PIVOT[0], STAB_PIVOT[1], STAB_PIVOT[2]];
@@ -129,6 +135,7 @@ export function build({ far = false } = {}) {
     soot: [[0, 6.9]], mark: { x: 3.9, z: 0.8, tx: 3.9, tz: 0.85 }, well: F.wellOf(CAN, WELL_Z[0], WELL_Z[1], 10, 0.03),
     more: [
       { pts: [[1.15, 0.4], [3.05, 1.05]], mirror: true }, { pts: [[3.3, 1.2], [5.1, 1.97]], mirror: true },                  // flap and aileron hinges
+      ...(slatLine ? [{ pts: slatLine, mirror: true }] : []),                                                                // the slats' rear edges
       { pts: [[5.24, 0.1], [5.24, 3.3], [5.64, 3.3], [5.64, 0.1]], closed: true, mirror: true },                             // the tip tanks
     ],
   };

@@ -4,6 +4,7 @@
 //   sections, finSections     stations for a wing or a fin given as a short list of cross-sections (cranks allowed)
 //   wingPanel, fin, allMoving a wing piece with its control surface, a fin with its rudder, a surface that tilts whole
 //   halfFoil                  the top or the bottom half of a control surface, for ailerons that split open
+//   slat                      a leading-edge slat: a shell over the wing's nose that droops and opens a slot
 //   plate, door               a panel with thickness lying on the skin (air brakes), built round its hinge
 //   bubble, wellOf, hoop      a canopy shape sitting on a body, the cockpit opening under it, one more frame hoop
 //   box, barrel, rail, fence  small hard parts: plates, gun barrels, a pylon with its missile rail, a wing fence
@@ -104,6 +105,45 @@ export function halfFoil({ at, a, b, frac, normal, side, origin, n = 4 }) {
   ]);
   g.translate(-origin.x, -origin.y, -origin.z);
   return g;
+}
+
+// A leading-edge slat: a shell lying over the front of a wing between the spans a and b, back to the chord share
+// `frac` on top and `under` below, `lift` clear of the wing's own skin (which stays whole underneath it). Its hinge
+// line runs along the span UNDER the wing, below the slat's rear edge (the middle of the curved track a real one
+// runs on): turned NOSE DOWN about it (a NEGATIVE angle on both sides: the axis always points toward the right
+// wingtip) the whole slat goes forward and down and a slot opens behind its upper edge. Gives
+// { geo (built round `origin`), origin, axis, line: where its rear edge is seen from above, [x, z] twice }.
+export function slat({ sign = 1, at, a, b, frac = 0.14, under = 0.07, normal = [0, 1, 0], lift = 0.012, thick = 0.014 }) {
+  const GAP = 0.02, sts = [a + GAP, lerp(a, b, 1 / 3), lerp(a, b, 2 / 3), b - GAP].map(at);
+  const fr = [...[1, 0.62, 0.3, 0.1, 0.02].map(k => [k * frac, 1]), [0, 0], ...[0.03, 0.14, 0.45, 1].map(k => [k * under, -1])], NOSE = 5;
+  const outer = [], inner = [], hinge = [];
+  for (const st of sts) {
+    const C = K.chordOf(st), d = dir(st.le, st.te), prof = fr.map(([f, side]) => [f * C, side * K.halfThick(st, f)]);
+    const o = [], i = [];
+    prof.forEach((p, k) => {
+      // the way out of the wing at this point of the section (the section is walked top, nose, bottom)
+      const q0 = prof[Math.max(0, k - 1)], q1 = prof[Math.min(prof.length - 1, k + 1)], ex = q1[0] - q0[0], ey = q1[1] - q0[1], el = Math.hypot(ex, ey) || 1, nx = ey / el, ny = -ex / el;
+      const put = h => { const u = p[0] + nx * h, v = p[1] + ny * h; return [st.le[0] + d[0] * u + normal[0] * v, st.le[1] + d[1] * u + normal[1] * v, st.le[2] + d[2] * u + normal[2] * v]; };
+      o.push(put(lift + thick)); i.push(put(lift));
+    });
+    outer.push(o); inner.push(i);
+    { const u = frac * C, v = -0.75 * frac * C; hinge.push([st.le[0] + d[0] * u + normal[0] * v, st.le[1] + d[1] * u + normal[1] * v, st.le[2] + d[2] * u + normal[2] * v]); }
+  }
+  const last = sts.length - 1, mid = sts[1], centre = mix3(mid.le, mid.te, frac * 0.5), span = dir(sts[0].le, sts[last].le), back = dir(mid.le, mid.te);
+  const cut = (rows, k0, k1) => rows.map(r => r.slice(k0, k1 + 1)), col = (rows, k) => rows.map(r => r[k]), E = fr.length - 1;
+  const top = K.surface(cut(outer, 0, NOSE), up, null, centre), bottom = K.surface(cut(outer, NOSE, E), down, null, centre);
+  // the two halves meet along the nose with different paint: give that line one direction so no crease shows
+  { const nt = top.attributes.normal, nb = bottom.attributes.normal, Ct = NOSE + 1, Cb = E - NOSE + 1;
+    for (let r = 0; r <= last; r++) { const it = r * Ct + NOSE, ib = r * Cb, x = nt.getX(it) + nb.getX(ib), y = nt.getY(it) + nb.getY(ib), z = nt.getZ(it) + nb.getZ(ib), l = Math.hypot(x, y, z) || 1; nt.setXYZ(it, x / l, y / l, z / l); nb.setXYZ(ib, x / l, y / l, z / l); } }
+  const g = K.merge([
+    top, bottom, K.surface(inner, K.DARK_UV, null, centre, true),
+    K.surface([col(outer, 0), col(inner, 0)], up, back), K.surface([col(outer, E), col(inner, E)], down, back),
+    K.surface([outer[0], inner[0]], up, neg(span)), K.surface([outer[last], inner[last]], up, span),
+  ]);
+  const origin = hinge[1], h = dir(hinge[0], hinge[last]);
+  g.translate(-origin[0], -origin[1], -origin[2]);
+  const rear = st => { const p = mix3(st.le, st.te, frac); return [Math.abs(p[0]), p[2]]; };
+  return { geo: g, origin, axis: h.map(v => v * sign), line: [rear(sts[0]), rear(sts[last])] };
 }
 
 // ---- panels that lie on the skin
