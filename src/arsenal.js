@@ -129,9 +129,16 @@ export function install() {
   }
   // With a controller the pad of buttons is hidden, so nothing shows that the D-pad works the weapons:
   // say so a few seconds into each of the first few sorties.
-  let hintAt = 0;
+  let hintAt = 0, gunVoice = null;
   on('tick', (dt, input, time) => {
     refresh();
+    // A bigger gun sounds it: each burst of the gun's sound is played lower and slower, and a little louder, by the
+    // gun's weight (the sound itself is audio.js's: this only turns down the speed of the burst it has just begun).
+    const gv = game.sound?.gun?.voice;
+    if (gv && gv !== gunVoice) {
+      gunVoice = gv;
+      if (combat.gunWeight > 1.1 && gv.src?.playbackRate) { gv.src.playbackRate.value *= 1 / combat.gunWeight; if (gv.gain?.gain) gv.gain.gain.value *= 1.15; }
+    }
     if (hintAt && time > hintAt) {
       hintAt = 0;
       if (controls.pad && combat.weapon === 'standard') { game.toast('D-pad right: special. Left: swap', 'info'); store.set('pad-hint', String(+store.get('pad-hint', '0') + 1)); }
@@ -277,8 +284,11 @@ export function install() {
         const p = hud._project?.(f.pos, camera);
         if (p?.on) {
           f.on = true; f.sx = p.x; f.sy = p.y;
-          g.beginPath(); g.arc(p.x, p.y, 9, 0, 7); line(g, BLUE);
-          if (f.dist > 150) { g.fillStyle = BLUE; label(g, f.home ? `${f.name} (hit)`.toUpperCase() : f.name.toUpperCase(), p.x, p.y + 18); }
+          // (one flying close alongside needs no mark: the ring would only hide it)
+          if (f.dist > 130) {
+            g.beginPath(); g.arc(p.x, p.y, 9, 0, 7); line(g, BLUE);
+            g.fillStyle = BLUE; label(g, f.home ? (f.tagHit ??= `${f.name} (hit)`.toUpperCase()) : (f.tag ??= f.name.toUpperCase()), p.x, p.y + 18);          // (the words are made once, not every frame)
+          }
         }
         if (!radar) continue;
         const dx = f.pos.x - fl.pos.x, dz = f.pos.z - fl.pos.z;
@@ -302,8 +312,8 @@ export function install() {
     ui.row.after(wingRow);
   }
   const wingButtons = wingRow ? [...wingRow.querySelectorAll('[data-wing]')] : [];
-  let wingman = false, wing = null;
-  const freeNow = () => game.started && (game.mode ?? 'free') === 'free';
+  let wingman = false, wing = null, sortie = 'free';          // (sortie: what the latest 'begin' said it was)
+  const freeNow = () => game.started && sortie === 'free';
   // bring the sky into line with the switch: one wingman while it is on in free flight, none of ours when it is off
   function fitWingman(arriving = false) {
     if (wingman && freeNow()) {
@@ -322,7 +332,7 @@ export function install() {
     return wingman;
   }
   for (const b of wingButtons) b.addEventListener('click', () => { game.sound?.click?.(); setWingman(b.dataset.wing === 'on'); });
-  on('begin', () => { wing = null; fitWingman(false); });
+  on('begin', opts => { sortie = opts?.mode ?? 'free'; wing = null; fitWingman(false); });
   on('wave', () => fitWingman(true));          // one that was shot down or sent home is replaced as the next wave arrives
   // (a friend's missile, or one sent after a friend, is heard from where it is: never the player's own launch or a warning)
   on('friend:launch', m => { if (m?.pos) play('launch', { pos: m.pos, gain: 0.8, ref: 900 }); if (m?.by) radio('wFox', { pri: 2, every: 16, ttl: 2 }); });

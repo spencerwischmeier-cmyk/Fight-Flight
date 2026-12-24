@@ -336,8 +336,9 @@ so nothing of the player's locks, boxes, hits or counts them. Each has the field
   usual `'kill'` (jets left, `'friend'`, the enemy) so whoever counts jets hears of it; `lastKill.how` is
   `'friend'`; the player's `kills` and `score` are not touched. A missile that is a friend's, or after a friend,
   is `quiet`: no `'launch'`, no warning, no "Miss" or "Missile evaded".
-- **Marks**: the arsenal draws a blue ring and the name on the display and a hollow blue ring on the radar from
-  its `'hud'` listener (copying hud.js's radar layout). If the display learns to draw friends itself it should set
+- **Marks**: the arsenal draws a blue ring and the name on the display (only beyond 130 m: one flying close
+  alongside needs no mark) and a hollow blue ring on the radar from its `'hud'` listener (copying hud.js's radar
+  layout: if that moves, move this). If the display learns to draw friends itself it should set
   `hud.drawsFriends = true` and the arsenal's marks stand aside.
 - **Free flight's wingman**: a row "Wingman: Off / On" in the pause menu (made by arsenal.js after the difficulty
   row; saved as `wingman`; off unless asked; `?wingman=1` for testing; `game.arsenal.setWingman(v)`, `.wingman`,
@@ -371,6 +372,11 @@ come from pods). `combat.player.rails` is still the two reload clocks the readou
   to 1.5: the time between rounds is multiplied by it and so is each round's damage (on top of `gun` itself), so
   the armour taken off a second is what the number says. The AJ-8 (`gun` 1.6): weight 1.25, 12 rounds a second
   against 15 at 60 frames a second, 20 armour a round against 10, tracer and flash half as big again. The sound of
-  the gun is audio.js's: it could take `combat.gunWeight` to play the loop lower and slower.
+  the gun is audio.js's; the arsenal's `'tick'` listener turns down the speed of each burst it begins
+  (`game.sound.gun.voice.src.playbackRate`) by the gun's weight and lifts it 15%, so a bigger gun is lower and
+  slower. Nobody has heard that yet.
+- Staged pictures: `node tools/arsenalshots.mjs r5` (friends close by and hit, the gun from the side and the
+  seat, rounds striking a heavy, the bigger gun). Its `window.__st` takes `friends: [[aircraft, right, up, ahead,
+  share of armour]]` and `frame: { id, gun }`.
 - `steer()` no longer kicks the nose up when it is within a thousandth of a radian of where it wants to be (it
   took "almost there" for "dead opposite"): anything flying steadily for a far-off point flew with a twitch.

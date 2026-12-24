@@ -10,6 +10,10 @@ const patch = `(() => { if (window.__patched) return; window.__patched = true;
   c.setEnabled = v => { orig(v);
     const S = window.__st || {};
     c.farAt = S.farAt == null ? 900 : S.farAt;
+    // round 5: friends, each [aircraft, right, up, ahead, share of armour], held on that station by their own flying;
+    // and the aircraft flown (frame: { id, gun, ... }) for the gun's pictures
+    (S.friends || []).forEach(d => { const w = c.spawnFriends(1, { aircraft: d[0], hold: 999 })[0]; if (!w) return; w.wingX = d[1]; w.wingZ = -d[3]; w.pos.set(d[1], d[2], -d[3]).applyQuaternion(f.quat).add(f.pos); w.fwd.copy(f.forward); w.vel.copy(w.fwd).multiplyScalar(w.speed); if (d[4]) w.hp = w.maxHp * d[4]; });
+    if (S.frame !== undefined) c.setUpgrades(null, S.frame);
     // jets of any kind, each [kind, right, up, ahead, heading, { hp: share of armour, burn, bank, pull, fall, spin, launch }]
     (S.jets || []).forEach(j => {
       const [e] = c.spawn(1, { kind: j[0], hold: 999 }), o = j[5] || {}, T = window.THREE_UP || (window.THREE_UP = f.up.clone().set(0, 1, 0));
@@ -96,8 +100,17 @@ const more = [
   shot('r4-v-lights-night.png', { skip: 6, eval: sky('night') + st({ jets: [J('fighter', 8, 2, 30), J('ace', -14, 4, 45), J('heavy', 40, 12, 120), J('fighter', -60, 20, 400, 30)] }) }),
   shot('r4-w-lights-night2.png', { skip: 24, dist: 14, eval: st({ jets: [J('fighter', 6, 2, 22), J('ace', -10, 3, 30), J('drone', 3, -2, 14)] }) }),
 ];
+// round 5 (`r5`): friends close by and hit, the gun from the side, from the seat, striking a heavy, and a bigger gun
+const r5 = [
+  shot('r5-a-friends.png', { skip: 20, ui: true, eval: patch + sky('noon') + st({ friends: [['sf26', 14, 2, 46], ['aj8', -18, 5, 70], ['vg31', 44, 10, 150]] }) }),
+  shot('r5-b-friend-hit.png', { skip: 90, dist: 30, eval: st({ friends: [['fs17', 13, 1, 34, 0.55], ['bw52', -17, 3, 52, 0.35]] }) }),
+  shot('r5-c-gun-side.png', { skip: 40, gun: true, cam: 'orbit', orbit: 1.57, dist: 14, eval: st({}) }),
+  shot('r5-d-gun-seat.png', { skip: 40, gun: true, cam: 'cockpit', eval: st({}) }),
+  shot('r5-e-strike.png', { skip: 50, gun: true, eval: st({ jets: [J('heavy', 0, 0, 240, 0)] }) }),
+  shot('r5-f-biggun-side.png', { skip: 150, gun: true, cam: 'orbit', orbit: 1.57, dist: 14, eval: st({ frame: { id: 'aj8', gun: 1.6 } }) }),
+];
 const pick = process.argv[2];
 // (`again`: the ones worth a second look: smoke from the side, the drop, a fall, a break-up, lights at night)
 const again = more.filter(s => /-(o|p|p2|q|r|n|v|w)-/.test(s.out));
 if (again[0]) again[0].eval = patch + sky('noon') + again[0].eval;
-console.log(JSON.stringify(pick === 'foes' ? foes : pick === 'more' ? more : pick === 'again' ? again : shots));
+console.log(JSON.stringify(pick === 'r5' ? r5 : pick === 'foes' ? foes : pick === 'more' ? more : pick === 'again' ? again : shots));
