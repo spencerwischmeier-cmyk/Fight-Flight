@@ -6,6 +6,7 @@ import { AIRFRAMES } from '../src/airframes.js';
 import { buildAircraft, poseOf, anchorNow } from '../src/aircraft/index.js';
 import { standing, STORE } from '../src/aircraft/gear-show.js';
 import { GEAR_SETS } from '../src/aircraft/gear.js';
+import { mountAircraft, poseMovers } from '../src/jet-mount.js';
 
 const only = process.argv.slice(2);
 let fails = 0, passes = 0;
@@ -59,6 +60,14 @@ for (const a of AIRFRAMES) {
   check(`${t} a wheelbase and a track to taxi on`, mz - nz > m.size.length * 0.25 && track >= 1.9 && track > -ground * 0.9, `wheelbase ${(mz - nz).toFixed(2)}, track ${track.toFixed(2)}`);
   check(`${t} the gear is the same on both sides`, Math.abs(mains.reduce((s, p) => s + p.x, 0)) < 0.01);
   check(`${t} the gear folds away with the input`, m.movers.filter(gearOnly).every(mv => poseOf(m, { gear: 0 })[mv.name] === 0 && Math.abs(rest[mv.name]) > 1.2));
+  // the drawing code (src/jet-mount.js): a stowed leg is not drawn at all, and comes back with the input
+  {
+    const body = mountAircraft(m, { skin: new THREE.MeshBasicMaterial() }, null), isGear = x => gearOnly(m.moverByName[x.name]);
+    poseMovers(m, body.movers, { pitch: 1, brake: 1 }, {});
+    const up = body.movers.filter(isGear).every(x => !x.mesh.visible) && body.movers.filter(x => !isGear(x)).every(x => x.mesh.visible);
+    poseMovers(m, body.movers, { gear: 1 }, {});
+    check(`${t} the drawing code leaves the gear out while it is up and draws it once it is down`, up && body.movers.every(x => x.mesh.visible));
+  }
   console.log(`${a.id.padEnd(5)} sits ${(-ground).toFixed(2)} m up, its lowest point (${what}) ${(low - ground).toFixed(2)} m off the ground, wheelbase ${(mz - nz).toFixed(2)} m, track ${track.toFixed(2)} m, ${m.movers.filter(gearOnly).reduce((s, mv) => s + mv.geo.index.count / 3, 0)} triangles`);
 }
 console.log(fails ? `${fails} checks FAILED (${passes} passed)` : `gear: ${passes} passed, 0 failed`);

@@ -564,7 +564,7 @@ export const bar = (p, q, wide, thick) => between(new THREE.BoxGeometry(wide, sp
 export function wheel({ at, r, w, n = 16 }) {
   const V = (a, b) => new THREE.Vector2(a, b), rim = r * 0.56, h = w / 2;
   const tyre = wound(new THREE.LatheGeometry([V(rim, -h * 0.78), V(r * 0.8, -h), V(r * 0.94, -h * 0.86), V(r, -h * 0.45), V(r, h * 0.45), V(r * 0.94, h * 0.86), V(r * 0.8, h), V(rim, h * 0.78)], n));
-  const hub = wound(new THREE.LatheGeometry([V(0.002, -h * 0.92), V(r * 0.2, -h * 0.92), V(r * 0.27, -h * 0.5), V(rim * 0.94, -h * 0.6), V(rim, -h * 0.8), V(rim, h * 0.8), V(rim * 0.94, h * 0.6), V(r * 0.27, h * 0.5), V(r * 0.2, h * 0.92), V(0.002, h * 0.92)], 12));
+  const hub = wound(new THREE.LatheGeometry([V(0.002, -h * 0.92), V(r * 0.2, -h * 0.92), V(r * 0.27, -h * 0.5), V(rim * 0.94, -h * 0.6), V(rim, -h * 0.8), V(rim, h * 0.8), V(rim * 0.94, h * 0.6), V(r * 0.27, h * 0.5), V(r * 0.2, h * 0.92), V(0.002, h * 0.92)], Math.min(12, n - 4)));
   for (const g of [tyre, hub]) { g.rotateZ(-Math.PI / 2); g.translate(at[0], at[1], at[2]); flat(g); }
   return { tyre, hub };
 }
@@ -574,8 +574,9 @@ export function wheel({ at, r, w, n = 16 }) {
 // beside the leg on a stub axle (side: +1 on the leg's +X side, -1 the other) or in a fork (side: 0); two sit
 // either side of it. `link` says which way the scissor link's knee points (+1 back, -1 forward); `brace` is a
 // point on the airframe a stay runs up to (or null); `lamp` puts a landing light on the tube, looking forward.
+// `jack` is a point in the bay the retraction jack pushes from (or null); `seg` how many sides a wheel has.
 // Gives { leg, tyre, contacts }: everything metal, the rubber, and [x, y, z] on the ground under each wheel.
-export function gearLeg({ top, foot, r, w, wheels = 1, side = 1, tube = 0.07, link = 1, brace = null, lamp = false }) {
+export function gearLeg({ top, foot, r, w, wheels = 1, side = 1, tube = 0.07, link = 1, brace = null, lamp = false, jack = null, seg = 16 }) {
   const C = [foot[0], foot[1] + r, foot[2]], metal = [], rubber = [], contacts = [];
   const fork = wheels === 1 && side === 0, hx = w / 2 + tube * 0.75 + 0.025;
   // where the leg itself ends: beside one wheel, between two, or at a fork's crown over the tyre
@@ -591,6 +592,7 @@ export function gearLeg({ top, foot, r, w, wheels = 1, side = 1, tube = 0.07, li
     metal.push(bar(off(a), knee, tube * 1.15, 0.03), bar(knee, off(b), tube * 1.15, 0.03));
   }
   if (brace) metal.push(rod(along(split * 0.7), brace, tube * 0.42, 8), rod(along(split * 0.7 - 0.05), along(split * 0.7 + 0.05), tube * 1.18, 10));
+  if (jack) { const p = along(split * 0.36), q = mix3(jack, p, 0.55); metal.push(rod(jack, q, tube * 0.46, 8), rod(q, p, tube * 0.26, 8)); }      // the jack: a barrel and its bright rod
   if (lamp) { const p = along(split * 0.45); metal.push(rod([p[0], p[1], p[2] - tube * 0.8], [p[0], p[1] + 0.001, p[2] - tube * 0.8 - 0.07], 0.06, 12)); }
   const centres = wheels === 2 ? [[C[0] - hx, C[1], C[2]], [C[0] + hx, C[1], C[2]]] : [C];
   if (fork) {
@@ -602,7 +604,7 @@ export function gearLeg({ top, foot, r, w, wheels = 1, side = 1, tube = 0.07, li
     const x0 = wheels === 2 ? centres[0][0] - w * 0.5 : Math.min(end[0], C[0] + side * w * 0.5), x1 = wheels === 2 ? centres[1][0] + w * 0.5 : Math.max(end[0], C[0] + side * w * 0.5);
     metal.push(rod([x0 - 0.02, C[1], C[2]], [x1 + 0.02, C[1] + 0.001, C[2]], tube * 0.5, 10));
   }
-  for (const c of centres) { const wh = wheel({ at: c, r, w }); metal.push(wh.hub); rubber.push(wh.tyre); contacts.push([c[0], foot[1], c[2]]); }
+  for (const c of centres) { const wh = wheel({ at: c, r, w, n: seg }); metal.push(wh.hub); rubber.push(wh.tyre); contacts.push([c[0], foot[1], c[2]]); }
   return { leg: merge(metal), tyre: merge(rubber), contacts };
 }
 

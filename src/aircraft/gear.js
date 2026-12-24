@@ -15,13 +15,14 @@ const STORE = 0.55;          // a missile hangs 0.35 m under its rail and its fi
 // nose: the leg on the middle line at z. main: the right leg (the left mirrors it): its wheels at x, hinged at
 //       `from` (left out: straight above the leg). r, w: the tyre. wheels: 1 or 2. fork: one wheel in a fork.
 // fold: 'fwd' or 'aft' (about a hinge across the aircraft), 'in' (toward the middle line).
+// seg:  how many sides its wheels have (22; fewer on the ST-44, whose six wheels would break the triangle limit).
 const SETS = {
   // the first jet: twin nose wheels under the cockpit, mains on the body's shoulders under the wing roots
   sf26: { sit: 1.9, nose: { z: -5.6, r: 0.27, w: 0.17, wheels: 2 }, main: { x: 1.95, from: 1.55, z: 1.9, r: 0.39, w: 0.25 } },
   // the tailless delta: a light fork at the nose, mains in the wing roots inside the inner pylons
   dl9: { sit: 1.52, nose: { z: -4.8, r: 0.24, w: 0.16, fork: true }, main: { x: 1.36, z: 2.3, r: 0.33, w: 0.2 } },
   // the heavy two-seater: two wheels a leg all round, the mains under the low wing beside the weapons pack
-  st44: { sit: 1.9, nose: { z: -5.6, r: 0.28, w: 0.18, wheels: 2, tube: 0.08 }, main: { x: 1.75, z: 1.7, r: 0.36, w: 0.24, wheels: 2, tube: 0.085 } },
+  st44: { sit: 1.9, seg: 14, nose: { z: -5.6, r: 0.28, w: 0.18, wheels: 2, tube: 0.08 }, main: { x: 1.75, z: 1.7, r: 0.36, w: 0.24, wheels: 2, tube: 0.085 } },
   // the early jet: its wing is too high to carry a leg, so the mains splay out from the body, close together
   cj3: { sit: 1.62, nose: { z: -4.6, r: 0.24, w: 0.16, fork: true }, main: { x: 1.08, from: 0.62, z: 1.3, r: 0.31, w: 0.19 } },
   // the twin-boom: a fork under each boom, folding back into it, and a small nose wheel under the pod
@@ -90,7 +91,9 @@ export function gearFor(id, shape) {
     const fold = P.fold ?? 'fwd', axis = fold === 'in' ? [0, 0, 1] : [1, 0, 0];
     const turn = fold === 'fwd' ? FOLD : fold === 'aft' ? -FOLD : -sign * FOLD, back = fold === 'aft' ? -1 : 1;
     const bz = P.z + (fold === 'in' ? -0.5 : back * 0.55);                     // the stay goes the other way from the fold
-    const g = K.gearLeg({ top, foot, r: P.r, w: P.w, wheels: P.wheels ?? 1, side, tube, link: -back, brace: [tx, skinY(tx, bz, skin) + 0.04, bz], lamp: !sign });
+    const jz = P.z - (fold === 'in' ? -0.4 : back * 0.42);                    // the jack pushes from inside the bay, on the side it folds to
+    const g = K.gearLeg({ top, foot, r: P.r, w: P.w, wheels: P.wheels ?? 1, side, tube, link: -back, lamp: !sign, seg: S.seg ?? 22,
+      brace: [tx, skinY(tx, bz, skin) + 0.04, bz], jack: [tx, skinY(tx, jz, skin) + 0.04, jz] });
     mover(`${name}Leg${tag}`, K.stow([g.leg], top, axis, turn), -turn, 'gear');
     mover(`${name}Tyre${tag}`, K.stow([g.tyre], top, axis, turn), -turn, 'tyre');
     out.anchors.gear.push(...g.contacts);
