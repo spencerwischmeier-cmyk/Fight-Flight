@@ -130,6 +130,37 @@ check('no hangar, no upgrades', combat.player.ammo === 60 && combat.player.flare
 emit('special', 'cinder', 6); emit('special', 'sunlance', 1); emit('empty', 'cinder'); emit('crash', 50, 'sea'); emit('wave', 4); emit('ships', 3);
 check('the new sounds and lines are asked for', ['rockets', 'launchBig', 'bEmpty', 'bTerrain', 'mAces', 'eAce'].every(k => said.includes(k)) && (said.includes('mShips') || said.includes('mConvoy')), said.join(' '));   // three ships are a convoy once that line is recorded
 emit('end');
+// round four: the aircraft itself. On 'begin' the arsenal hands game.progress.airframe to the fight, which fits it
+// once and marks combat.up.airframe; the hangar's own fitting (as in hangar.js, and listening after the arsenal, as
+// in the game) sees the mark and stands aside. Swap hides while only one special weapon is owned.
+{
+  game.progress = { upgrades: { armour: 1, missiles: 1 }, owns: () => true, airframe: { id: 'test-strike', name: 'Test', kind: 'strike', armour: 1.25, missiles: 44, special: 1.5, gun: 1.3, engines: 2 } };
+  let stood = 0;
+  const hangarArm = () => { const up = combat.up, a = game.progress?.airframe; if (!a || !up || up.airframe !== undefined || typeof up.hit !== 'number' || typeof up.ammo !== 'number') { stood++; return; } up.airframe = a.id; up.hit = up.hit / a.armour; up.ammo = Math.max(1, Math.round(up.ammo + a.missiles - 60)); combat.player.ammo = up.ammo; };
+  const stop = on('begin', hangarArm);
+  const right = () => Math.abs(A.upgrades.hit - 0.9 / 1.25) < 1e-9 && A.upgrades.ammo === 54 && combat.player.ammo === 54 && A.upgrades.airframe === 'test-strike';
+  combat.reset(); emit('begin', {});
+  check("the aircraft's own numbers are fitted by the fight as flying starts", right() && A.upgrades.special === 1.5 && A.upgrades.gun === 1.3 && A.upgrades.engines === 2, JSON.stringify(A.upgrades));
+  check('its special weapons carry half as many again, in whole presses', combat.rounds.quartet === 32 && combat.rounds.sunlance === 11 && combat.rounds.cinder === 66, JSON.stringify(combat.rounds));
+  emit('end'); combat.reset(); emit('begin', {});
+  check('a second sortie is the same: fitted once each time, never on top, and the hangar stood aside', right() && stood === 2, `hangar stood aside ${stood} times`);
+  stop();
+  game.progress.airframe = { id: 'plain', name: 'Plain', kind: 'fighter', armour: 1, missiles: 60 };
+  emit('end'); combat.reset(); emit('begin', {});
+  check('an aircraft that gives no special, gun or engines counts as 1 for each', A.upgrades.special === 1 && A.upgrades.gun === 1 && A.upgrades.engines === 1 && Math.abs(A.upgrades.hit - 0.9) < 1e-9 && combat.player.ammo === 70 && combat.rounds.cinder === 42);
+  game.progress.owns = (what, id) => what !== 'weapon' || id === 'quartet';
+  emit('progress:change', game.progress);
+  check('Swap is hidden while one special weapon is owned', page.swap.hidden === true && page.special.hidden === false);
+  game.progress.owns = () => true; emit('progress:change', game.progress);
+  check('and comes back when a second is bought', page.swap.hidden === false);
+  said.length = 0;
+  const [tank] = A.spawnSites([{ kind: 'fuel', x: 300, z: 300 }]);
+  combat._kill(tank);
+  check('fuel tanks going up have their own blast', said.includes('fuelBlast') && said.includes('mSiteDown'), said.join(' '));
+  game.progress = null; emit('end'); combat.reset(); emit('begin', {});
+  check('no hangar: no mark, and the jet as it always was', A.upgrades.airframe === undefined && combat.player.ammo === 60 && page.swap.hidden === false);
+  emit('end');
+}
 // round three: free flight's sites on the islands, Sundial's word about them, and the words for the hangar's upgrades
 {
   game.scenery = { islands: [{ name: 'Big', x: 5000, z: 5000, peak: 900 }, { name: 'Mesa', x: -9000, z: 2000, peak: 300 }, { name: 'Reef', x: 0, z: -9000, peak: 8 }], base: { x: 5200, z: 5300, island: 'Big' }, heightAt: () => 20, landBetween: () => false };

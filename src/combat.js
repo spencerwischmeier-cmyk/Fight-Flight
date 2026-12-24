@@ -422,7 +422,7 @@ export class Combat {
       // its tail gun: short bursts at a jet close behind it
       if (dist < TAIL.gunRange && !P.dead && P.invuln <= 0 && toP.dot(e.fwd) < TAIL.behind * dist) {
         if ((e.timer -= dt) < -1.5) e.timer = 1.1;
-        if (e.timer > 0 && (e.gunT -= dt) <= 0) { e.gunT = TAIL.gunEvery; this._foeRound(_c.copy(e.pos).addScaledVector(e.fwd, -11 * e.size), TAIL); }
+        if (e.timer > 0 && (e.gunT -= dt) <= 0) { e.gunT = TAIL.gunEvery; const tail = enemyAnchors(e.kind).tailGun; this._foeRound(tail ? placeOf(tail, e.quat, e.pos, _c) : _c.copy(e.pos).addScaledVector(e.fwd, -11 * e.size), TAIL); }          // (from the barrels in its tail)
       }
       e.orbit += dt * 0.25;
       goal.set(e.pos.x + e.cx * 3000, e.pos.y + Math.sin(e.orbit) * 120, e.pos.z + e.cz * 3000);
@@ -1185,6 +1185,7 @@ export class Combat {
       const dx = sx - e.pos.x, dz = sz - e.pos.z, along = dx * lead.fwd.x + dz * lead.fwd.z;
       want = Math.atan2(-(dx + lead.fwd.x * 420), -(dz + lead.fwd.z * 420));
       speed = clamp(lead.speed + along * 0.04, lead.speed * 0.4, k.speed * 1.15);
+      if (lead.arrived && along < 80) speed = 0;          // its guide has stopped at its goal: so does it, on station
     } else if (lead) { e.lead = null; e.course = e.heading; want = e.course; }          // its guide is gone: it sails on as it is going
     // A ship sent somewhere (goal: { x, z, reach }) steers for the place; inside `reach` of it, it has arrived: the
     // news 'arrive' goes out once, and it slows and stops there. It stays in the fight, where it can still be sunk.
