@@ -180,5 +180,22 @@ function fight() {
   check('flying over one is not', d.player.losses === 0 && G.count('crash') === 0);
 }
 
+// ---------------------------------------------------------------- round 7: a gun site points before it fires, as a ship's mount does
+{
+  const F = fight(), c = F.combat;
+  F.flight.pos.y = 500;
+  F.step(0.1);
+  const here = F.flight.pos.clone();
+  const p = F.at(0, 0, 1200), [s] = c.spawnSites([{ kind: 'gun', x: p.x, z: p.z }]);
+  const wrap = a => Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
+  s.hot = true; s.aimH = Math.atan2(-(F.flight.pos.x - s.pos.x), -(F.flight.pos.z - s.pos.z)) + Math.PI;          // its barrels turned right away from the jet
+  s.timer = 1.4; s.gunT = 0;
+  let early = 0, late = 0;
+  const fire = c.tracers.fire.bind(c.tracers);
+  c.tracers.fire = (...a) => { const t = fire(...a); if (t) { const offNow = wrap(Math.atan2(-(F.flight.pos.x - s.pos.x), -(F.flight.pos.z - s.pos.z)) - s.aimH); if (offNow > 0.3) early++; else late++; } return t; };
+  F.step(5, () => { F.flight.pos.copy(here); });          // (the jet held where it is, 1,300 m from the site)
+  check('a gun site with its barrels turned away fires no round until they have come round to the jet', early === 0 && late > 3, `${early} rounds fired off the jet, ${late} once laid`);
+}
+
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

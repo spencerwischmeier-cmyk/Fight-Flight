@@ -374,5 +374,28 @@ function fight(level = 'normal') {
   check('with nothing in reach they go back to fore and aft', off(e.gunH[0] - e.heading) < 0.1 && off(e.gunH[1] - e.heading - Math.PI) < 0.1 && e.gunV < 0.2);
 }
 
+// ---------------------------------------------------------------- round 7: the mounts' arcs (never through the bridge or the mast)
+{
+  const F = fight(), c = F.combat, f = F.flight;
+  F.step(0.1);
+  const e = F.ship('escort', 1500, 600, 14, 0);
+  const off = a => Math.atan2(Math.sin(a), Math.cos(a)), deg = a => (a * 180 / Math.PI).toFixed(0);
+  let nF = 0, nA = 0, worstF = 0, worstA = 0;
+  const fire = c.tracers.fire.bind(c.tracers);
+  c.tracers.fire = (pos, ...a) => { const t = fire(pos, ...a); if (t) { if ((pos.x - e.pos.x) * -Math.sin(e.heading) + (pos.z - e.pos.z) * -Math.cos(e.heading) > 0) nF++; else nA++; } return t; };
+  // the jet held at a bearing off the ship's bow (degrees, port positive), 1,500 m out and 700 m up
+  const hold = bearing => () => { const h = e.heading + bearing * Math.PI / 180; f.pos.set(e.pos.x - Math.sin(h) * 1500, 700, e.pos.z - Math.cos(h) * 1500);
+    if (e.gunH) { worstF = Math.max(worstF, Math.abs(off(e.gunH[0] - e.heading))); worstA = Math.max(worstA, Math.abs(off(e.gunH[1] - e.heading - Math.PI))); } };
+  F.step(6, still, hold(180));
+  check('a jet dead astern: the forward mount stops at the edge of its arc and holds its fire, the after mount fires', nF === 0 && nA > 5 && Math.abs(Math.abs(off(e.gunH[0] - e.heading)) - 2.55) < 0.05, `forward ${nF} rounds, ${deg(off(e.gunH[0] - e.heading))} degrees off the bow; aft ${nA} rounds`);
+  nF = nA = 0;
+  F.step(8, still, hold(0));
+  check('a jet dead ahead: the after mount holds its fire, the forward mount fires', nA === 0 && nF > 5, `forward ${nF} rounds, aft ${nA}`);
+  // from one quarter to the other: each mount goes round by way of its rest, never through the ship
+  F.step(5, still, hold(140)); const port = off(e.gunH[0] - e.heading);
+  F.step(6, still, hold(-140)); const star = off(e.gunH[0] - e.heading);
+  check('from the port quarter to the starboard the forward mount comes round by the bow, and neither is ever turned through the ship', port > 2.2 && star < -2.2 && worstF <= 2.56 && worstA <= 2.56, `forward ${deg(port)} then ${deg(star)}; furthest off their rests ${deg(worstF)} and ${deg(worstA)} degrees`);
+}
+
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);
