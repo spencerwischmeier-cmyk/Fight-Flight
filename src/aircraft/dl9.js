@@ -31,7 +31,7 @@ const KEYS = [
   [7.0, 0.60, 0.54, -0.54, 0.00, 2.0, 0.75],
 ];
 const NOSE_Z = -8.4, TAIL_Z = 7.0, ENGINE_Y = 0, EXIT = 7.85, MOUTH_Z = -2.35;
-const BODY = K.makeBody(KEYS, (z, x, xh) => 0.2 * ramp(-2.0, -0.2, z) * (1 - ramp(3.4, 6.7, z)) * gauss(x / 0.5) * (1 - Math.pow(xh, 5)));
+const BODY = K.makeBody(KEYS, (z, x, xh) => 0.24 * ramp(-2.0, -0.2, z) * (1 - ramp(3.4, 6.7, z)) * gauss(x / 0.5) * (1 - Math.pow(xh, 5)));
 const { topY, bottomY } = BODY;
 
 // ---- the wing, seen from above: the leading edge runs back steeply to a crank, then less steeply to a cropped tip
@@ -106,9 +106,9 @@ export function build({ far = false } = {}) {
   }
 
   // the scoop on the back: a wide low mouth standing out of the spine behind the canopy, its lower half buried
-  const yC = topY(MOUTH_Z, 0) - 0.06;
+  const yC = topY(MOUTH_Z, 0) - 0.04;
   const it = K.intake({
-    sign: 1, centre: [0, yC], half: [0.52, 0.36], square: 0.55, lean: 0, rakeFrom: [0, yC + 0.06], rake: [0, -0.7], uv: uvTop, n: far ? 8 : 24, probe: far ? 0 : 5,
+    sign: 1, centre: [0, yC], half: [0.54, 0.42], square: 0.55, lean: 0, rakeFrom: [0, yC + 0.04], rake: [0, -0.7], uv: uvTop, n: far ? 8 : 24, probe: far ? 0 : 5,
     outer: far ? [[MOUTH_Z + 0.1, 1.0, 1], [0.9, 0.45, 0]] : [[0.9, 0.45, 0], [0.0, 0.8, 0], [-0.9, 0.97, 0.3], [-1.6, 1.01, 0.7], [-2.2, 1.0, 1], [-2.3, 0.985, 1], [-2.33, 0.95, 1], [-2.29, 0.9, 1], [-2.1, 0.88, 0.9]],
     duct: far ? [[MOUTH_Z + 0.12, 0.95, 1], [MOUTH_Z + 0.18, 0.03, 1]] : [[-2.1, 0.88, 0.9], [-1.7, 0.84, 0.5], [-1.3, 0.74, 0.2], [-1.0, 0.6, 0], [-0.9, 0.03, 0]],
   });
