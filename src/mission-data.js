@@ -281,7 +281,7 @@ export const MISSIONS = [
     brief: ['m7Brief1', 'm7Brief2'],
     expect: 'Three aces, one after another, then their leader with two more on his wing. An ace breaks a lock and comes at you from the side: keep turning, save your flares, and fire the moment the box turns red.',
     suits: { by: 'turn', text: 'Bring the best turning aircraft you have: every one of them is an ace.' },
-    lives: 4, par: 330, ranks: { S: 11500, A: 9800, B: 8000 },
+    lives: 4, par: 330, ranks: { S: 12400, A: 10600, B: 8800 },
     calls: { win: 'm7Win' },
     phases: [
       {
@@ -289,8 +289,8 @@ export const MISSIONS = [
         objective: { type: 'destroyAll' },
         groups: [
           { n: 1, kind: 'ace', bearing: 0, distance: 8000, hold: 9 },
-          { n: 1, at: 55, kind: 'ace', bearing: 110, distance: 7500, hold: 7, toast: 'The next ace is coming in' },
-          { n: 1, at: 110, kind: 'ace', bearing: -110, distance: 7500, hold: 6, toast: 'The third ace is coming in' },
+          { n: 1, at: 45, kind: 'ace', bearing: 120, distance: 7000, hold: 6, toast: 'The next ace is coming in' },
+          { n: 1, at: 90, kind: 'ace', bearing: -120, distance: 7000, hold: 5, toast: 'The third ace is coming in' },
         ],
         start: { toast: 'Thorn flight: three aces, in turn', say: 'mAces' },
         tips: [{ at: 12, toast: 'Aces break a lock: fire at once' }, { at: 40, toast: 'Missile coming? Flare, or turn hard' }],
@@ -301,7 +301,8 @@ export const MISSIONS = [
         objective: { type: 'destroyAll' },
         groups: [
           { n: 1, kind: 'ace', tough: 1.6, bearing: 0, distance: 8500, hold: 8, say: 'e7Leader' },
-          { n: 2, kind: 'ace', bearing: 14, distance: 9200, hold: 14 },
+          { n: 1, kind: 'ace', bearing: 135, distance: 7600, hold: 6 },         // (his wingmen come round behind, one each side)
+          { n: 1, kind: 'ace', bearing: -135, distance: 7600, hold: 6 },
         ],
         start: { toast: 'Their leader, with two wingmen', say: 'mLeader' },
         tips: [{ at: 22, toast: 'The leader takes a lot of hits' }],

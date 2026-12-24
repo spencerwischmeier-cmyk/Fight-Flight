@@ -6,7 +6,7 @@
 import { game, on, emit } from './game.js';
 import { MISSIONS } from './mission-data.js';
 import { LINES, CLOSING } from './mission-lines.js';
-import { MissionRun, LEVELS, SHIP, limits, leakWords, hasShips, hasSites, placeBy, levelSpot, wrap, score, rank, clock, readSaved, mergeBest, listFor, campaign, fit } from './mission-logic.js';
+import { MissionRun, LEVELS, SHIP, limits, leakWords, hasShips, hasSites, placeBy, levelSpot, wrap, score, rank, clock, readSaved, mergeBest, listFor, campaign as sumUp, fit } from './mission-logic.js';
 
 const $ = id => document.getElementById(id);
 const SAVE = 'missions';                  // our key in game.store
@@ -337,16 +337,16 @@ function finish(r, t) {
   const m = r.mission, s = score(m, t), rk = rank(m, s.total, t.won);
   result = { id: m.id, won: t.won, why: t.why, score: s.total, rows: s.rows, rank: rk, kills: t.kills, time: t.time, damage: t.damage, losses: t.losses, leaks: t.leaks, level: t.level, fresh: null, before: saved[m.id] ?? null };
   if (t.won) {
-    const was = campaign(MISSIONS, saved).done;
+    const was = sumUp(MISSIONS, saved).done;
     saved = mergeBest(saved, m.id, result);
     result.fresh = saved.fresh;
     game.store.set(SAVE, JSON.stringify(saved));
-    result.finale = !was && campaign(MISSIONS, saved).done;       // this win was the one that finished the campaign
+    result.finale = !was && sumUp(MISSIONS, saved).done;       // this win was the one that finished the campaign
   }
   marks.length = 0;
   emit('mission:end', { id: m.id, won: t.won, score: s.total, rank: rk, kills: t.kills, sunk: t.sunk, time: Math.round(t.time * 10) / 10, damage: Math.round(t.damage), losses: t.losses, leaks: t.leaks, level: t.level, quit: t.why === 'quit' });
   result.pay = t.won ? game.progress?.lastPay?.n ?? 0 : 0;       // what the hangar has just paid for it, if the hangar is there
-  if (result.finale) { const c = campaign(MISSIONS, saved); emit('campaign:done', { missions: c.missions, score: c.score, time: c.time, rank: c.rank }); }
+  if (result.finale) { const c = sumUp(MISSIONS, saved); emit('campaign:done', { missions: c.missions, score: c.score, time: c.time, rank: c.rank }); }
   if (t.why === 'quit') return;
   ui.banner.firstChild.textContent = t.won ? 'Mission accomplished' : 'Mission failed';
   ui.banner.lastChild.textContent = t.won ? `${m.name} · ${num(s.total)} points` : why(result);
@@ -443,7 +443,7 @@ function showList() {
     ui.rows.append(b);
   }
   // a campaign that has been seen through says so, and its closing screen can be read again
-  const c = campaign(MISSIONS, saved);
+  const c = sumUp(MISSIONS, saved);
   if (ui.listSub) { ui.listSub.hidden = !c.done; ui.listSub.textContent = c.done ? `Complete · ${c.missions} missions cleared` : ''; }
   if (ui.toEnd) ui.toEnd.hidden = !c.done;
   // the focus starts on the first mission not yet cleared (or the first of all, when every one is)
@@ -525,7 +525,7 @@ function showDebrief() {
   // credits in hand: the hangar is one press away
   if (ui.toHangar) ui.toHangar.hidden = !(r.pay > 0 && game.hangar?.open);
   // after the last mission there is no next one: the same button leads to the campaign's closing screen
-  const ended = !next && campaign(MISSIONS, saved).done;
+  const ended = !next && sumUp(MISSIONS, saved).done;
   ui.next.hidden = !(ended || (next && next.unlocked));
   ui.next.textContent = ended ? 'Campaign report' : 'Next mission';
   ui.next.dataset.mission = next?.id ?? '';
@@ -536,7 +536,7 @@ function showDebrief() {
 
 // The closing screen: every mission's best rank and quickest time, the totals, and Sundial's last words.
 function showEnd() {
-  const c = campaign(MISSIONS, saved);
+  const c = sumUp(MISSIONS, saved);
   if (!ui.end || !c.done) return showList();
   ui.endWords.textContent = '';
   ui.endWords.append(el('p', 'sub', 'Sundial'), ...CLOSING.map(k => el('p', '', LINES[k]?.text ?? '')));
@@ -600,7 +600,7 @@ export function install() {
     get cargo() { return cargo; },         // the cargo ships still under way
     get marks() { return marks; },         // the places worth pointing at now: [{ x, y, z, name }] (the `at` of 'mission:objective')
     get targets() { return targets; },     // the ground targets of this mission still standing
-    get campaign() { return campaign(MISSIONS, saved); },       // { done, cleared, missions, score, time, ranks, rank, rows }
+    get campaign() { return sumUp(MISSIONS, saved); },       // { done, cleared, missions, score, time, ranks, rank, rows }
     get speed() { return speed; }, set speed(v) { speed = Math.max(1, +v || 1); },       // test rig: mission time runs faster
     start, open: openCampaign,
   };

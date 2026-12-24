@@ -33,7 +33,7 @@ combat.setEnabled(false); combat.setLevel(level);
 const kept = new Map([['missions', JSON.stringify(Object.fromEntries(MISSIONS.map(m => [m.id, { cleared: true, rank: 'C', score: 1 }])))]]);      // every mission open
 const said = [], ended = [], skies = [], told = [];
 Object.assign(game, {
-  scenery: { islands: [{ name: 'Harrow', x: 36200, z: 28400 }, { name: 'Kiln Head', x: 19000, z: 47800 }], base: { x: 36900, z: 27700, height: 30, heading: 0, island: 'Harrow' }, setSky(name) { skies.push(name); return true; } },
+  scenery: { islands: [{ name: 'Harrow', x: 36200, z: 28400 }, { name: 'Kiln Head', x: 19000, z: 47800 }, { name: 'Stonewake', x: 25350, z: 12750 }], base: { x: 36900, z: 27700, height: 30, heading: 0, island: 'Harrow' }, setSky(name) { skies.push(name); return true; } },
   flight, combat, world, rig: {}, ui: { start: el() }, params: new URLSearchParams(''), started: false,
   store: { get: (k, d) => kept.get(k) ?? d, set: (k, v) => kept.set(k, v) },
   toast() {}, sound: { say(key) { said.push(key); return true; }, sting() {}, setScene() {}, beep() {}, click() {}, radio: { queue: [] } },
@@ -54,7 +54,7 @@ function flyMission(m, dice, special = null, idle = false) {
   if (special) combat.setSpecial?.(special);
   const c = combat, f = flight, inp = { ...still }, v = new THREE.Vector3();
   const run = game.missions.run;
-  let now = 0, far = 0;
+  let now = 0, far = 0, out = false;
   const pilot = () => {
     // bombers first: the nearest one still on its way
     const bombers = game.missions.bombers;
@@ -70,6 +70,13 @@ function flyMission(m, dice, special = null, idle = false) {
       for (const e of cargo) if (e.alive && (!best || e.pos.distanceToSquared(f.pos) < best.pos.distanceToSquared(f.pos))) best = e;
       if (best) { c.target = best; c.lock = 0; c.locked = false; c.picked = true; }
     }
+    // and the same for targets on the ground: the radar first, as Sundial asks, then whichever is nearest
+    const sites = game.missions.targets;
+    if (sites.length && c.alive === 0 && (!c.target || !c.target.site || !c.target.alive)) {
+      let best = sites.find(e => e.alive && e.kind === 'radar') ?? null;
+      if (!best) for (const e of sites) if (e.alive && (!best || e.pos.distanceToSquared(f.pos) < best.pos.distanceToSquared(f.pos))) best = e;
+      if (best) { c.target = best; c.lock = 0; c.locked = false; c.picked = true; }
+    }
     const t = c.target;
     inp.x = 0; inp.y = 0; inp.boost = 0; inp.brake = 0;
     if (t) {
@@ -79,6 +86,15 @@ function flyMission(m, dice, special = null, idle = false) {
       inp.x = Math.max(-1, Math.min(1, ex * 3)); inp.y = Math.max(-1, Math.min(1, ey * 3));
       if (d > 2600 && Math.abs(ex) < 0.5) inp.boost = 1;
       if (d < 900 && Math.abs(ex) > 0.6) inp.brake = 1;
+      // a target on the ground cannot be turned onto from on top of it (a jet circles it for ever): once close, fly
+      // out to three and a half kilometres at a safe height, then come back in for another run
+      if (!t.site) out = false;
+      else if (d < 1300) out = true;
+      else if (d > 3500) out = false;
+      if (t.site && out) {
+        const away = Math.atan2(-v.dot(f.right), -v.dot(f.forward));
+        inp.x = Math.max(-1, Math.min(1, away * 3)); inp.y = Math.max(-1, Math.min(1, (1400 - f.pos.y) / 600 - f.forward.y * 3)); inp.boost = 1; inp.brake = 0;
+      }
       if (special && c.special) {
         const W = c.special, ready = c.now >= c.sp.ready && c.rounds[W.id] > 0 && c.sp.burst === 0;
         let ahead = 0;
@@ -104,7 +120,7 @@ function flyMission(m, dice, special = null, idle = false) {
   }
   const r = run.result ?? run.abandon(), s = score(m, r);
   game.end();
-  return { won: r.won, why: r.why, time: Math.round(r.time), kills: r.kills, sunk: r.sunk, gun: r.gunKills, leaks: r.leaks, damage: Math.round(r.damage), losses: r.losses, score: s.total, rank: rank(m, s.total, r.won), lines: new Set(said).size, far: Math.round(far) };
+  return { won: r.won, why: r.why, time: Math.round(r.time), kills: r.kills, sunk: r.sunk, wrecked: r.wrecked, built: run.sites, gun: r.gunKills, leaks: r.leaks, damage: Math.round(r.damage), losses: r.losses, score: s.total, rank: rank(m, s.total, r.won), lines: new Set(said).size, far: Math.round(far) };
 }
 
 for (const m of MISSIONS) {
@@ -115,7 +131,7 @@ for (const m of MISSIONS) {
     if (!r) { check(`${m.name}: starts`, false); break; }
     if (r.won) wins++;
     out.push(r);
-    console.log(`     ${m.name}, flight ${k} (${level}): ${r.won ? 'won, rank ' + r.rank : 'lost: ' + r.why}, ${clock(r.time)}, ${r.kills} kills (${r.gun} gun)${r.sunk ? ', ' + r.sunk + ' sunk' : ''}${m.leaks ? ', ' + r.leaks + ' through' : ''}, damage ${r.damage}, shot down ${r.losses}, ${r.score} points, ${r.lines} radio lines`);
+    console.log(`     ${m.name}, flight ${k} (${level}): ${r.won ? 'won, rank ' + r.rank : 'lost: ' + r.why}, ${clock(r.time)}, ${r.kills} kills (${r.gun} gun)${r.sunk ? ', ' + r.sunk + ' sunk' : ''}${r.built ? ', ' + r.wrecked + ' of ' + r.built + ' targets' : ''}${m.leaks ? ', ' + r.leaks + ' through' : ''}, damage ${r.damage}, shot down ${r.losses}, ${r.score} points, ${r.lines} radio lines`);
   }
   check(`${m.name}: the stand-in pilot wins it on ${level} (${wins} of ${out.length} flights)`, wins * 2 > out.length, JSON.stringify(out.map(r => r.why)));
 }
@@ -148,6 +164,29 @@ for (const m of MISSIONS) {
   // (the three minutes do not run while the jet is down, so a flight with losses takes a few seconds longer)
   if (m) check(`${m.name}: held for three minutes and relieved`, r.won ? r.time >= 181 && r.time <= 205 && said.includes('mHold') && said.includes('mRelief') : r.why === 'down', JSON.stringify(r));
   check('each mission is flown under its own sky', MISSIONS.every(x => skies.includes(x.sky)) && skies.at(-1) === 'night', [...new Set(skies)].join(' '));
+}
+{
+  // the strike: eight targets built on the island, all destroyed, and the display pointed at the island meanwhile
+  const m = MISSIONS.find(x => x.id === 'cold-morning'), r = m && flyMission(m, 3);
+  if (m) check(`${m.name}: eight targets are built and a win means all eight destroyed`, r.built === 8 && (!r.won || r.wrecked === 8), JSON.stringify(r));
+  if (m) check(`${m.name}: the news points at Stonewake while targets stand`, told.some(o => o.at.some(p => p.name === 'Stonewake')) && told.some(o => o.text === 'Knock out the radar' && o.total === 1) && told.some(o => o.text === 'Destroy the targets' && o.total === 8), JSON.stringify(told.at(-1)));
+  if (m) check(`${m.name}: Sundial's lines for it are said`, ['mSites', 'mTargets'].every(k => said.includes(k)), said.join(' '));
+  // left alone nothing is destroyed and nothing ends: a strike waits for the pilot
+  const idle = m && flyMission(m, 1, null, true);
+  if (m) check(`${m.name}: left alone, the targets stand and the mission goes on`, idle.won === false && idle.why === 'quit' && idle.wrecked === 0 && idle.built === 8, JSON.stringify(idle));
+}
+{
+  // the last one: six aces, the leader tougher than the rest; and with all seven cleared the campaign is done
+  const m = MISSIONS.find(x => x.id === 'long-shadows');
+  let tough = 0, plain = 0;
+  const stop = m && on('wave', () => {});
+  const seen = m && on('tick', () => { for (const e of combat.enemies) if (e.alive && e.kind === 'ace') { if (e.maxHp > plain && plain) tough = Math.max(tough, e.maxHp); plain = plain ? Math.min(plain, e.maxHp) : e.maxHp; } });
+  const r = m && flyMission(m, 2);
+  seen?.(); stop?.();
+  if (m) check(`${m.name}: six aces, and the leader has more armour than the others`, (!r.won || r.kills === 6) && tough > plain * 1.4, `${JSON.stringify(r)} leader ${tough}, others ${plain}`);
+  if (m) check(`${m.name}: the aces, the leader and the enemy leader are all heard`, ['mAces', 'mLeader', 'e7Leader', 'eAce'].every(k => said.includes(k)), said.join(' '));
+  const c = game.missions.campaign;
+  check('with every mission cleared the campaign is done, and says so to the rest of the game', c.done && c.missions === 7 && c.rows.every(x => x.cleared && x.rank) && c.score > 0, JSON.stringify({ done: c.done, score: c.score, time: c.time, rank: c.rank }));
 }
 check('every mission that ended told the rest of the game', ended.length >= MISSIONS.length && ended.every(r => typeof r.won === 'boolean' && r.score >= 0), String(ended.length));
 console.log(fails ? `${fails} FAILED` : 'all passed');
