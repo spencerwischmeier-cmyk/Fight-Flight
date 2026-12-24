@@ -3,6 +3,9 @@
 // main menu, hangar, a change of paint, free flight, the special weapon, difficulty, main menu), then the same
 // route once with a stand-in controller through the menu ring, then a little by keyboard, then a lost picture.
 // On every screen: no button under 44 px, nothing off the screen, nothing on top of anything else.
+// It also carries what tools/touch.mjs, pad2.mjs and viewtest.mjs used to load three more pages for and only a real
+// page can show: the fight buttons on the screen and on the controller reaching the fight, the views, and the
+// chosen view being kept. (How each control flies the jet is checked in plain Node: tools/controlstest.node.mjs.)
 // usage: node tools/playtest.chrome.mjs [prefix for screenshots, default shots/play]
 import puppeteer from 'puppeteer-core';
 import http from 'http';
@@ -97,8 +100,8 @@ for (const [w, h] of [[844, 390], [390, 844]]) {
   await size(w, h); await sleep(600); await frames(2);
   // ---- title
   const t0 = await page.evaluate(() => ({ fly: document.getElementById('fly').textContent, amber: getComputedStyle(document.getElementById('campaign')).borderTopColor, plain: getComputedStyle(document.getElementById('fly')).borderTopColor,
-    shown: ['campaign', 'fly', 'hangar-open', 'help-open'].filter(id => !document.getElementById(id).hidden) }));
-  check(`${at} title: Campaign is the amber main button, Free flight a plain one`, t0.shown.length === 4 && t0.fly === 'Free flight' && t0.amber === 'rgb(255, 180, 94)' && t0.plain !== t0.amber, JSON.stringify(t0));
+    shown: ['campaign', 'fly', 'hangar-open', 'help-open', 'settings-open'].filter(id => !document.getElementById(id).hidden) }));
+  check(`${at} title: Campaign is the amber main button, Free flight a plain one`, t0.shown.length === 5 && t0.fly === 'Free flight' && t0.amber === 'rgb(255, 180, 94)' && t0.plain !== t0.amber, JSON.stringify(t0));
   await fits(`${at} title`, '#start', 4);
   await shot(`title-${at}`);
   // ---- How to fly
@@ -112,6 +115,17 @@ for (const [w, h] of [[844, 390], [390, 844]]) {
   }
   await tap('#help-back'); const h2 = await st();
   check(`${at} How to fly opens from the title, shows touch, controller and keys (special weapon in each), and closes`, h1.help && tabs.every(Boolean) && !h2.help && h2.title && !h2.started, JSON.stringify({ tabs, h2 }));
+  // ---- settings from the title: the pause menu's sheet, without Resume, Restart and Main menu
+  await tap('#settings-open'); const s1 = await st();
+  const sv = await page.evaluate(() => ({ title: document.getElementById('menu-title').textContent, back: document.getElementById('resume').textContent,
+    gone: ['restart', 'quit', 'help-open2'].filter(id => document.getElementById(id).getClientRects().length === 0).length }));
+  await fits(`${at} settings`, '#menu', 18, h > w);
+  await shot(`settings-${at}`);
+  await tap('[data-voices="0"]'); const v0 = await page.evaluate(() => window.__game.sound.level.voices);
+  await tap('[data-voices="1"]'); const v1 = await page.evaluate(() => window.__game.sound.level.voices);
+  await tap('#resume'); const s2 = await st();
+  check(`${at} Settings opens from the title with only Back to leave by, a switch works, Back returns to the title`,
+    s1.menu && !s1.title && !s1.started && !s1.paused && sv.title === 'Settings' && sv.back === 'Back' && sv.gone === 3 && !v0 && !!v1 && !s2.menu && s2.title && !s2.started, JSON.stringify({ sv, v0, v1, s2 }));
   // ---- campaign, briefing, launch
   await tap('#campaign'); const c1 = await st();
   await fits(`${at} campaign list`, '#mission', 2, true);
@@ -134,6 +148,8 @@ for (const [w, h] of [[844, 390], [390, 844]]) {
   await frames(6); const p2 = await st();
   check(`${at} pause: the menu is up and the scene behind it is left alone`, p1.paused && p1.menu && d1 > d0 && p2.drawn === p1.drawn, `flying ${d0} -> ${d1} draws, paused ${p1.drawn} -> ${p2.drawn}`);
   await fits(`${at} pause menu`, '#menu', 20, h > w);
+  const pm = await page.evaluate(() => ({ title: document.getElementById('menu-title').textContent, resume: document.getElementById('resume').textContent, quit: document.getElementById('quit').getClientRects().length }));
+  check(`${at} ...and it is the pause menu again, not the settings sheet`, pm.title === 'Paused' && pm.resume === 'Resume' && pm.quit > 0, JSON.stringify(pm));
   await shot(`pause-${at}`);
   await tap('#help-open2'); const p3 = await st();
   await tap('#help-back'); const p4 = await st();
@@ -177,8 +193,8 @@ await shot('help-pad-667x375');
 await tap('#help-back');
 await tap('#campaign'); await tap('#mission-rows button[data-mission]:not([disabled])'); await tap('#br-launch'); await frames(6);
 await tap('#btn-menu'); await frames(2);
-await page.evaluate(() => { for (const id of ['fullscreen', 'install2']) document.getElementById(id).hidden = false; });
-await fits('667x375 pause menu with every button showing', '#menu', 22);
+await page.evaluate(() => { for (const id of ['fullscreen', 'install2', 'row-sky']) document.getElementById(id).hidden = false; });
+await fits('667x375 pause menu with every button and the sky row showing', '#menu', 23);
 await shot('pause-667x375');
 await tap('#quit'); await frames(4);
 check('667x375: back on the title', (await st()).title && !(await st()).started);
@@ -212,6 +228,35 @@ const perf = await page.evaluate(async () => {
 console.log('perf (this machine draws in software: the times are not a phone\'s; draws and triangles are the same anywhere):', JSON.stringify(perf));
 check('?perf=1 reports script time, draws and triangles', perf.script > 0 && perf.calls > 0 && perf.triangles > 0 && await page.evaluate(() => /script .* ms/.test(document.getElementById('perf').textContent)), JSON.stringify(perf));
 await shot('fight-844x390');
+// ---- the fight buttons by touch, with those eight in the sky: Target, Flare, Missile, the camera button
+const fb = () => page.evaluate(() => { const G = window.__game, c = G.combat; return { target: c.enemies.indexOf(c.target), ammo: c.player.ammo, flares: c.player.flares, cam: G.rig.mode, alive: c.alive, enabled: c.enabled, clean: document.body.classList.contains('clean') }; });
+await page.evaluate(() => { const c = window.__game.combat; c.player.invuln = 1e9; if (!c.target) c.nextTarget(); });
+const q0 = await fb();
+await tap('#target'); const q1 = await fb();
+await tap('#flare'); const q2 = await fb();
+await tap('#missile'); const q3 = await fb();
+check('touch, flying: Target picks another jet, Flare drops one, Missile fires one', q0.target >= 0 && q1.target !== q0.target && q1.target >= 0 && q2.flares === q1.flares - 1 && q3.ammo === q2.ammo - 1, JSON.stringify([q0, q3]));
+const seen = [q3.cam];
+for (let i = 0; i < 5; i++) { await tap('#btn-cam'); seen.push((await fb()).cam); }
+check('touch, flying: the camera button steps through the five views and comes back to the first', seen[5] === seen[0] && new Set(seen).size === 5 && seen.includes('cockpit'), seen.join(' > '));
+// ---- the pause menu in free flight: Enemy jets off and on, and the sky button (with a stand-in if the scenery has none yet)
+await page.evaluate(() => {
+  const G = window.__game, S = G.scenery ?? (G.scenery = {}), real = S.setHomeSky?.bind(S);
+  if (!S.skies?.length) S.skies = ['dusk', 'noon'];
+  S.setHomeSky = n => { window.__home = n; real?.(n); };
+  window.__skyReal = !!real;
+});
+await tap('#btn-menu'); await frames(2);
+const sk0 = await page.evaluate(() => ({ hidden: document.getElementById('row-sky').hidden, label: document.getElementById('sky-next').textContent }));
+await tap('#sky-next');
+const sk1 = await page.evaluate(() => ({ label: document.getElementById('sky-next').textContent, home: window.__home, skies: window.__game.scenery.skies, real: window.__skyReal }));
+check('free flight: the pause menu has a sky button, and a tap asks the scenery for the next sky', !sk0.hidden && !!sk1.home && sk1.home === sk1.skies[(sk1.skies.indexOf(sk0.label.toLowerCase()) + 1) % sk1.skies.length] && sk1.label.toLowerCase() === sk1.home, JSON.stringify({ sk0, sk1 }));
+await fits('844x390 pause menu in free flight, with the sky row', '#menu', 20);
+await shot('pause-sky-844x390');
+await tap('[data-enemies="0"]'); const e0 = await fb();
+await tap('[data-enemies="1"]'); const e1 = await fb();
+check('free flight: Enemy jets Off clears the sky, On brings the waves back', !e0.enabled && e0.alive === 0 && e1.enabled, JSON.stringify({ off: [e0.enabled, e0.alive], on: e1.enabled }));
+await tap('#resume'); await frames(2);
 await page.evaluate(() => window.__game.end()); await frames(3);
 
 // ================================================================ the same route with a controller, through the menu ring
@@ -255,8 +300,12 @@ check('pad: Cross on Campaign opens the campaign and does not start a flight', b
 const sm = await seek('#mission-rows button[data-mission]:not([disabled])'); await press(CROSS); await frames(3); const b2 = await st();
 const sl = await seek('#br-launch'); await press(CROSS); await frames(10); const b3 = await st();
 check('pad: a mission, its briefing, Launch', sm && b2.brief && sl && b3.started && !!b3.flown && !b3.mission && b3.ring === null, JSON.stringify(b3));
+await page.evaluate(() => { window.__game.sound.trace = []; });
 await press(OPTIONS); const b4 = await st();
-const sr = await seek('#restart'); await press(CROSS); await frames(8); const b5 = await st();
+const sr = await seek('#restart');
+const ticks = await page.evaluate(() => window.__game.sound.trace.filter(t => /ui-/.test(t)));
+check('pad: the ring ticks as it moves, in the pause menu too', ticks.includes('play:ui-move'), JSON.stringify(ticks));
+await press(CROSS); await frames(8); const b5 = await st();
 check('pad: Options pauses with the ring on Resume; Restart restarts', b4.paused && b4.ring === 'resume' && sr && b5.started && !b5.paused && b5.flown === b3.flown, JSON.stringify(b5));
 await press(OPTIONS); const sq = await seek('#quit'); await press(CROSS); await frames(4); const b6 = await st();
 check('pad: Main menu', sq && b6.title && !b6.started && b6.flown === null, JSON.stringify(b6));
@@ -265,6 +314,20 @@ await press(RIGHT); const d2 = await st();
 await press(LEFT); const d3 = await st();
 await press(RIGHT); const d4 = await st();
 check('pad: Cross on Free flight flies; D-pad right swaps to the special weapon and back, D-pad left changes it', sf && d1.started && d1.mode === 'free' && d2.weapon === 'special' && d4.weapon !== 'special', JSON.stringify({ d2: d2.weapon, carried: [d2.special, d3.special], d4: d4.weapon }));
+// ---- the fight buttons on the controller
+await page.evaluate(() => { const c = window.__game.combat; c.player.invuln = 1e9; if (c.alive < 2) c.spawn(2, { distance: 2500 }); });
+await frames(3);
+await page.evaluate(() => { const c = window.__game.combat; if (!c.target) c.nextTarget(); });
+const y0 = await fb();
+await press(CIRCLE); const y1 = await fb();
+await press(2); const y2 = await fb();
+await press(3); const y3 = await fb();
+await press(UP); const y4 = await fb();
+await press(DOWN); const y5 = await fb(); await press(DOWN);
+for (let i = 0; i < 4; i++) await press(UP);
+const y6 = await fb();
+check('pad, flying: Circle fires a missile, Square drops flares, a tap of Triangle picks the next target, D-pad up changes the view, D-pad down hides the display',
+  y1.ammo === y0.ammo - 1 && y2.flares === y1.flares - 1 && y3.target !== y2.target && y3.target >= 0 && y4.cam !== y3.cam && y5.clean && !y6.clean && y6.cam === y0.cam, JSON.stringify([y0, y5, y6]));
 await press(OPTIONS);
 const lv = (await st()).level, other = lv === 'easy' ? 'normal' : 'easy';
 const se = await seek(`#row-level [data-level="${other}"]`, true); if (se) await press(CROSS); const d5 = await st();
@@ -276,8 +339,16 @@ await press(CIRCLE); await frames(2); const d8 = await st();
 check('pad: How to fly from the pause menu opens on the controller list; Circle closes it, back to the pause menu', sh && d7.help && d7.ring === 'help-back' && tabOk && !d8.help && d8.menu && d8.paused
   && await page.evaluate(() => !document.querySelector('#help [data-help-list="pad"]').hidden), JSON.stringify(d8));
 const am = (await st()).ammo;
+await page.evaluate(() => { window.__game.sound.trace = []; });
 await press(CIRCLE); await frames(2); const d9 = await st();
 check('pad: Circle resumes, and is not also a missile', !d9.paused && !d9.menu && d9.started && d9.ammo === am, JSON.stringify(d9));
+check('pad: going back has its own tick', await page.evaluate(() => window.__game.sound.trace.includes('play:ui-back')), await page.evaluate(() => JSON.stringify(window.__game.sound.trace)));
+// ---- settings from the title, by controller: Cross opens it, Circle is Back
+await press(OPTIONS); await seek('#quit'); await press(CROSS); await frames(4);
+const ss = await seek('#settings-open'); await press(CROSS); await frames(2); const z1 = await st();
+await press(CIRCLE); await frames(2); const z2 = await st();
+check('pad: Cross on Settings opens it with the ring on Back, Circle goes back to the title', ss && z1.menu && !z1.started && z1.ring === 'resume' && !z2.menu && z2.title && !z2.started, JSON.stringify({ z1: z1.ring, z2: z2.ring }));
+await seek('#fly'); await press(CROSS); await frames(6);
 await press(OPTIONS); await seek('#quit'); await press(CROSS); await frames(4);
 
 // ================================================================ a little by keyboard
@@ -295,6 +366,13 @@ const cam0 = await page.evaluate(() => window.__game.rig.mode);
 await page.keyboard.press('ArrowUp'); await page.keyboard.press('ArrowDown'); const k4 = await st();
 await page.keyboard.press('Escape'); await frames(2); const k5 = await st();
 check('keys: P pauses, the arrows move the ring, Escape resumes', k4.paused && k4.ring !== null && !k5.paused && k5.started && cam0 === await page.evaluate(() => window.__game.rig.mode), JSON.stringify(k5));
+// the views: C steps round to the cockpit; the choice is saved (and looked for again below, once the page has started afresh)
+let camNow = await page.evaluate(() => window.__game.rig.mode);
+for (let i = 0; i < 5 && camNow !== 'cockpit'; i++) { await page.keyboard.press('KeyC'); await frames(2); camNow = await page.evaluate(() => window.__game.rig.mode); }
+await frames(8);
+const seat = await page.evaluate(() => { const G = window.__game; return { mode: G.rig.mode, shown: G.jet.cockpit.group.visible, near: G.rig.camera.near, kept: G.store.get('view', '') }; });
+check('keys: C steps the view round to the cockpit, the cockpit is drawn, and the choice is saved', seat.mode === 'cockpit' && seat.shown && seat.near < 0.2 && seat.kept === 'cockpit', JSON.stringify(seat));
+await shot('cockpit-844x390');
 
 // ================================================================ a lost picture says so, pauses, and the page starts again
 await page.evaluate(() => { window.__lose = window.__game.renderer.getContext().getExtension('WEBGL_lose_context'); window.__lose.loseContext(); });
@@ -306,8 +384,9 @@ const again = await Promise.all([
   page.evaluate(() => { window.__lose.restoreContext(); }).catch(() => {}),
 ]);
 const back = again[0] && await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 240000 }).then(() => true, () => false);
-const g2 = back ? await page.evaluate(() => ({ title: !document.getElementById('start').hidden, status: document.getElementById('status').hidden })) : null;
+const g2 = back ? await page.evaluate(() => ({ title: !document.getElementById('start').hidden, status: document.getElementById('status').hidden, view: window.__game.store.get('view', '') })) : null;
 check('when the picture comes back the game starts again by itself', !!back && g2.title && g2.status, JSON.stringify(g2));
+check('...and the view chosen last time is still the one kept', !!back && g2.view === 'cockpit', JSON.stringify(g2));
 
 console.log(errors ? `${errors} page errors` : 'no page errors', '|', fails ? `${fails} checks FAILED` : 'all checks passed');
 await browser.close(); server.close();

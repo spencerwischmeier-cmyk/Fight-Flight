@@ -185,7 +185,7 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
   <div class="how">
     <p class="note">Touch, controller or keyboard. New here? Open How to fly.</p>
     <p class="turn">Turn the phone sideways for a wider view.</p>
-    <div class="go"><button id="campaign" hidden>Campaign</button><button id="fly">Free flight</button><button id="hangar-open" hidden>Hangar</button><button id="help-open">How to fly</button><button id="install" hidden>Install app</button></div>
+    <div class="go"><button id="campaign" hidden>Campaign</button><button id="fly">Free flight</button><button id="hangar-open" hidden>Hangar</button><button id="help-open">How to fly</button><button id="settings-open">Settings</button><button id="install" hidden>Install app</button></div>
     <p class="padhint"><b>Cross</b> choose · <b>D-pad</b> move</p>
   </div>
 </section>
@@ -214,6 +214,7 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 #howto p{margin:0;font-size:12px;color:var(--ink-dim)}
 #resume{border-color:var(--amber);background:rgba(255,180,94,.16)}
 #menu h2{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+#menu.settings #restart,#menu.settings #quit,#menu.settings #help-open2{display:none}
 /* How to fly: one list each for touch, controller and keys */
 #help{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(10,15,22,.72);padding:var(--gt) var(--gr) var(--gb) var(--gl);overflow:auto}
 #help .sheet{display:flex;width:min(760px,100%);gap:10px}
@@ -236,7 +237,7 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 <pre id="perf" hidden></pre>
 <section id="menu" hidden>
   <div class="sheet" role="dialog" aria-label="Paused">
-    <h2>Paused <small class="padhint"><b>Cross</b> choose · <b>Circle</b> resume · <b>D-pad</b> move</small></h2>
+    <h2><span id="menu-title">Paused</span> <small class="padhint"><b>Cross</b> choose · <b>Circle</b> back · <b>D-pad</b> move</small></h2>
     <div class="col">
       <div class="row"><span>Picture</span><div class="seg"><button data-quality="best" aria-pressed="true">Best looking</button><button data-quality="smooth" aria-pressed="false">Smoothest</button></div></div>
       <div class="row"><span>Controls</span><div class="seg"><button data-assist="1" aria-pressed="true">Standard</button><button data-assist="0" aria-pressed="false">Expert</button></div></div>
@@ -248,6 +249,7 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
       <div class="row"><span>Music</span><div class="seg"><button data-music="0" aria-pressed="false">Off</button><button data-music="1" aria-pressed="false">Quiet</button><button data-music="2" aria-pressed="true">Loud</button></div></div>
       <div class="row"><span>Sound effects</span><div class="seg"><button data-effects="1" aria-pressed="true">On</button><button data-effects="0" aria-pressed="false">Off</button></div></div>
       <div class="row"><span>Radio voices</span><div class="seg"><button data-voices="1" aria-pressed="true">On</button><button data-voices="0" aria-pressed="false">Off</button></div></div>
+      <div class="row" id="row-sky" hidden><span>Free flight sky</span><div class="seg"><button id="sky-next" aria-label="Change the sky">Dusk</button></div></div>
     </div>
     <div class="btns">
       <button class="wide" id="fullscreen" hidden>Full screen</button>

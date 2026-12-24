@@ -211,6 +211,19 @@ export class Sound {
   }
   click() { if (this.ctx) this.beep(1500, 0.03, 0.05, 'sine', 0, 0, this.master); }      // a button press; heard in the pause menu too
 
+  // A menu tick: the ring moving ('ui-move') or going back ('ui-back'). Menus are mostly up while the game is
+  // paused, when play() is silent, so these go straight to the output, as click() does. The plain click stands in
+  // until the effect has been fetched (the title screen, before the first flight).
+  ui(name) {
+    const c = this.ctx, set = SFX[name], buf = set && this.buffers.get(set.files[0]);
+    if (!c || !this.level.effects) return;
+    if (!buf) { this.click(); return; }
+    this._note('play', name);
+    const src = c.createBufferSource(), g = this._gain(set.gain);
+    src.buffer = buf; src.connect(g); g.connect(this.master);
+    src.start();
+  }
+
   // The engine spooling down after a hit that finishes the jet.
   _flameout() {
     const c = this.ctx;

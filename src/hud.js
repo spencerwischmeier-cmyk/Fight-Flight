@@ -29,9 +29,12 @@ export class Hud {
   // (On an oval a little inside the edge, so it keeps clear of the corners, where the thumbs and buttons are.)
   _edge(p, label) {
     const g = this.g, W = this.w, H = this.h, a = Math.atan2(-p.cy, p.cx);
-    const x = W / 2 + Math.cos(a) * (W / 2 - Math.max(52, W * 0.1));
-    let y = H / 2 + Math.sin(a) * (H / 2 - Math.max(44, H * 0.1));
-    if (W >= H && Math.abs(x - W / 2) < 76) y = Math.min(y, H - 136);          // (wide screens: the radar is at the bottom, in the middle)
+    // (the oval is drawn in from the sides on a wide screen, and from top and bottom on a tall one: that is where
+    // the readouts and the buttons are; on a wide screen the radar sits at the bottom in the middle)
+    const x = W / 2 + Math.cos(a) * Math.min(W / 2 - 52, W * 0.33);
+    let y = H / 2 + Math.sin(a) * (H > W ? Math.max(90, H / 2 - 215) : H / 2 - 50);
+    if (W >= H && Math.abs(x - W / 2) < 76) y = Math.min(y, H - 136);
+    if (W >= H && x < 270) y = Math.max(y, 150);
     g.save(); g.translate(x, y); g.rotate(a);
     g.beginPath(); g.moveTo(12, 0); g.lineTo(-6, -8); g.lineTo(-6, 8); g.closePath(); this._stroke(); g.globalAlpha = 0.35; g.fill(); g.globalAlpha = 1;
     g.restore();

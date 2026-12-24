@@ -138,9 +138,16 @@ npm run check:quick     # the checks that run in plain Node: a few seconds
 npm run check           # those, then the ones that drive the real page in headless Chrome: minutes
 ```
 
-`npm run check` ends with `checks run: N, failed: N` and fails (a non-zero exit code) if anything did. Run
-the quick one after every change and the full one before putting a change live. To run only some of the
-Chrome checks, name them: `bash tools/check.sh quick play pad`.
+`npm run check` ends with `checks run: N, failed: N, took M min S s` and fails (a non-zero exit code) if
+anything did; time spent waiting for a turn with Chrome is counted by itself on that line. Run the quick one
+after every change and the full one before putting a change live. To run only some of the Chrome checks, name
+them: `bash tools/check.sh quick play sound`.
+
+Chrome is the slow part (it draws in software here), so anything that can be checked without a real page is
+checked in plain Node behind a stand-in page, with the game's clock stepped by hand: a five second loop takes
+a few milliseconds. Only put in a Chrome check what needs a real page (layout, the buttons on the screen,
+real sound), wait on the page and not on the clock (the game's clock runs behind the wall's when frames are
+slow), and add to a check that already loads the page before writing one that loads it again.
 
 What it runs (`tools/check.sh`):
 
@@ -149,12 +156,17 @@ What it runs (`tools/check.sh`):
   no graphics (`npm test` runs just this);
 - every `tools/<name>test.node.mjs`, in plain Node. `pagetest` checks the page and the scripts fit together
   (no id used twice, every button main.js looks for is there, every import and sound clip exists);
-  `padnavtest` checks which button the controller's ring moves to;
-- then in Chrome, one at a time: `touch.mjs` (the fight by touch), `pad2.mjs` (by controller),
-  `viewtest.mjs`, `soundtest.mjs`, `apptest.mjs`, and every `tools/<name>test.chrome.mjs`. `playtest` plays
+  `padnavtest` checks which button the controller's ring moves to; `controlstest` works every control (touch,
+  controller, keys) on the real controls, jet, camera and fight: turns, the loop, levelling out, the high-G
+  turn, target, missile, flares, gun, the views; `hudtest` draws the display on a stand-in canvas and checks
+  the arrows, the radar's marks for ships and ground sites, and the markers a mission asks for;
+- then in Chrome, one at a time: `soundtest.mjs`, `apptest.mjs`, and every `tools/<name>test.chrome.mjs`.
+  (`touch.mjs`, `pad2.mjs` and `viewtest.mjs` are no longer part of the check: what they covered is in
+  `controlstest` and `playtest`. They still run by hand and save pictures of the fight.) `playtest` plays
   the whole game the way a player would: by touch at 844x390 and at 390x844 (title, How to fly, Campaign, a
   briefing, a mission, pause, Restart, Main menu, the hangar and a change of paint, free flight, the special
-  weapon, difficulty), then the same route with a stand-in controller through the menu ring, then by keyboard.
+  weapon, difficulty, Settings from the title, the fight buttons and the views), then the same route with a
+  stand-in controller through the menu ring, then by keyboard.
   On every screen it checks that no button is under 44 px, nothing is off the screen and nothing overlaps;
   that a paused game draws nothing; that Cross or Enter starts a flight only from Free flight; and that a lost
   picture is reported and recovered from. It also prints the `?perf=1` numbers for a full fight over an island.

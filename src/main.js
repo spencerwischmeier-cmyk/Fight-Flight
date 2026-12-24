@@ -99,11 +99,11 @@ let mode = 'free', enemiesOn = true;      // what kind of flying this is, and wh
 // menu on Resume; Circle or Escape in the pause menu resumes.
 const nav = new PadNav({
   first: p => (p === ui.start ? ($('campaign').hidden ? ui.fly : $('campaign')) : p === ui.menu ? $('resume') : null),
-  back: p => { if (p !== ui.menu) return false; uiTick('ui-back'); setPaused(false); return true; },
+  back: p => { if (p !== ui.menu) return false; uiTick('ui-back'); if (settingsUp) setSettings(false); else setPaused(false); return true; },
   moved: () => uiTick('ui-move'),
 });
-// The ring's own two soft ticks, once they are recorded; until then the menu click.
-function uiTick(name) { if (SFX[name]) sound.play(name); else sound.click(); }
+// The ring's own two soft ticks (heard in the pause menu too: see sound.ui).
+function uiTick(name) { sound.ui(name); }
 
 function resize() {
   const cssW = canvas.clientWidth || innerWidth, cssH = canvas.clientHeight || innerHeight;
@@ -299,6 +299,36 @@ function toast(text, kind = 'info') {
   t.textContent = text; t.dataset.kind = kind;
   t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
 }
+// The sky for free flight: one button that steps through the skies the scenery offers. The row is hidden when
+// the scenery cannot do it, and on a mission (a mission's sky is its own).
+const skyName = s => (s ? s[0].toUpperCase() + s.slice(1) : '');
+let homeSky = null;                            // the last one chosen here, in case the scenery does not say which it holds
+function skyRow() {
+  const S = game.scenery, can = !!(S && typeof S.setHomeSky === 'function' && S.skies?.length);
+  $('row-sky').hidden = !can || (started && mode !== 'free');
+  if (can) $('sky-next').textContent = skyName(S.homeSky ?? homeSky ?? S.sky ?? S.skies[0]);
+}
+function nextSky() {
+  const S = game.scenery, list = S?.skies ?? [];
+  if (!list.length || typeof S.setHomeSky !== 'function') return;
+  const next = list[(list.indexOf(S.homeSky ?? homeSky ?? S.sky ?? list[0]) + 1) % list.length];
+  S.setHomeSky(next); homeSky = next;
+  $('sky-next').textContent = skyName(next);
+  pauseDraws = 24;                             // (show the new sky behind the pause menu)
+}
+// The same sheet as the pause menu, opened from the title screen: sound, controls and difficulty before flying.
+// It has no Resume, Restart or Main menu: its one way out is Back.
+let settingsUp = false;
+function setSettings(v) {
+  if (started || settingsUp === v) return;
+  settingsUp = v;
+  ui.menu.classList.toggle('settings', v);
+  $('menu-title').textContent = v ? 'Settings' : 'Paused';
+  $('resume').textContent = v ? 'Back' : 'Resume';
+  ui.menu.hidden = !v; ui.start.hidden = v;          // (the page's styles hide Restart, Main menu and How to fly for .settings)
+  if (v) { appButtons(); $('row-enemies').hidden = false; skyRow(); nav.forget(ui.menu); $('resume').focus({ preventScroll: true }); }
+  else $('settings-open').focus({ preventScroll: true });
+}
 function setPaused(v) {
   if (v && !started) return;                 // there is nothing to pause on the title screen
   paused = v; perf.settle = 2;
@@ -306,6 +336,7 @@ function setPaused(v) {
   sound.setPaused(v);
   if (v) appButtons();
   if (v) $('row-enemies').hidden = mode !== 'free';      // (a mission's enemies are its own business: the switch would do nothing)
+  if (v) skyRow();
   if (v) { nav.forget(ui.menu); $('resume').focus({ preventScroll: true }); }      // the ring starts on Resume every time
   if (v) pauseDraws = 2; else ui.help.hidden = true;
   emit('pause', v);
@@ -314,6 +345,7 @@ function setPaused(v) {
 // starts something else, a mission say, and looks after the enemies itself.
 function begin(opts = {}) {
   if (started) return;
+  setSettings(false);                        // (a flight started from somewhere else while the settings were up)
   started = true;
   mode = opts.mode ?? 'free';
   if (mode === 'free') { hud.goal = false; hud.marks = null; }      // (a mission says what its objective is, sometimes just before it begins)
@@ -447,7 +479,9 @@ async function boot() {
   $('btn-cam').addEventListener('click', nextCamera);
   $('btn-hud').addEventListener('click', toggleHud);
   $('btn-menu').addEventListener('click', () => setPaused(true));
-  $('resume').addEventListener('click', () => setPaused(false));
+  $('resume').addEventListener('click', () => { if (settingsUp) setSettings(false); else setPaused(false); });
+  $('settings-open').addEventListener('click', () => { sound.click(); setSettings(true); });
+  $('sky-next').addEventListener('click', nextSky);
   $('quit').addEventListener('click', () => end());
   for (const b of document.querySelectorAll('[data-quality]')) b.addEventListener('click', () => setQuality(b.dataset.quality));
   for (const b of document.querySelectorAll('[data-assist]')) b.addEventListener('click', () => setAssist(b.dataset.assist === '1'));
