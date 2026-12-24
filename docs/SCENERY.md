@@ -1,6 +1,6 @@
 # Scenery: the islands, for the other parts
 
-Five islands, grown by code from fixed seeds (the same every time). The world repeats every 65,536 m; all of the
+Six islands, grown by code from fixed seeds (the same every time). The world repeats every 65,536 m; all of the
 answers below know that, so give them any x and z.
 
 | Name | Kind | Middle (x, z) | Across | Highest ground |
@@ -10,9 +10,10 @@ answers below know that, so give them any x and z.
 | Lantern Atoll | ring of reef and sandy islets round a lagoon | 20700, 31300 | about 2.5 km | 11 m |
 | The Tines | seven sea stacks | 31300, 23300 | 1 km | about 180 m |
 | Gull Rocks | low rocks | 27200, 48600 | 1 km | 31 m |
+| Kiln Head | small tableland with sunward cliffs | 17800, 46200 | about 2.5 km | about 360 m |
 
 The jet starts at (25600, 38400) heading for the sun: open sea ahead, Harrow 14.5 km off to the right, the atoll
-8 km to the left. No land stands taller than the bottom of the clouds (1,400 m).
+8 km to the left, Kiln Head 11 km behind. No land stands taller than the bottom of the clouds (1,400 m).
 
 ## What `game.scenery` gives
 

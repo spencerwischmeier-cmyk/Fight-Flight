@@ -104,13 +104,15 @@ const SHAPES = {
 };
 
 // Where each one sits. The jet starts at (25600, 38400) heading for the sun: open sea ahead, the mountain off to the
-// right, the atoll close by on the left.
+// right, the atoll close by on the left, a small cliff island behind.
 const PLAN = [
   { name: 'Harrow', kind: 'mountain', x: 36200, z: 28400, size: 9600, n: 160, seed: 11, peak: 1380 },
   { name: 'Stonewake', kind: 'cliffs', x: 25350, z: 12750, size: 4800, n: 128, seed: 23 },
   { name: 'Lantern Atoll', kind: 'atoll', x: 20700, z: 31300, size: 3600, n: 120, seed: 37 },
   { name: 'The Tines', kind: 'stacks', x: 31300, z: 23300, size: 1600, n: 80, seed: 41, count: 7 },
   { name: 'Gull Rocks', kind: 'rocks', x: 27200, z: 48600, size: 1800, n: 72, seed: 53, count: 9 },
+  // behind the start, where the title screen's camera first looks: its cliffs face the sun and glow
+  { name: 'Kiln Head', kind: 'cliffs', x: 17800, z: 46200, size: 3600, n: 96, seed: 71, scale: 0.7, tall: 0.85 },
 ];
 
 // Builds every island's grid of heights. The same every time.
@@ -129,7 +131,8 @@ export function buildIslands() {
     let peak = 0;
     for (let j = 0; j < n1; j++) for (let i = 0; i < n1; i++) {
       const x = i * cell - half, z = j * cell - half;
-      let v = f(x, z, p.seed, p);
+      const sc = p.scale ?? 1;                              // the same kind of island, smaller
+      let v = f(x / sc, z / sc, p.seed, p) * (p.tall ?? 1);
       const rim = smooth(0.86, 0.97, Math.max(Math.abs(x), Math.abs(z)) / half);      // always sea at the edge of the grid
       if (rim > 0 && v > -30) v += (-30 - v) * rim;
       h[j * n1 + i] = v;

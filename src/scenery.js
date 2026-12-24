@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { game, on, emit } from './game.js';
 import { SEEN_DEPTH, buildIslands, shadeIsland, heightAt, landBetween, nearestCopy } from './island-shape.js';
 
-const LAND_VERT = /* glsl */`
+export const LAND_VERT = /* glsl */`
 attribute vec2 aShade;       // sunlight that gets past the hills, and how open the spot is to the sky (worked out once)
 uniform sampler2D uWeather;
 uniform vec3 uSunDir;
@@ -22,7 +22,7 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`;
 
-const LAND_FRAG = /* glsl */`
+export const LAND_FRAG = /* glsl */`
 uniform sampler2D uSkyLut, uNoise, uCloudTex;
 uniform vec2 uSunAz, uVeilRes;
 uniform vec3 uSunDir, uSunLow, uSunHigh, uAmbSky;
@@ -45,8 +45,10 @@ void main() {
   vec3 rd = toFrag / dist;
   vec2 p = vWorld.xz;
   // the grid of heights is coarse; noise carries the detail between its points
-  float big = texture2D(uNoise, p / 2900.0).r, mid = texture2D(uNoise, p / 330.0).r, fine = texture2D(uNoise, p / 41.0).g;
-  vec2 bump = texture2D(uNoise, p / 130.0).rg - 0.5;
+  // (looked up a little aslant, so a cliff face gets pattern down its height instead of vertical streaks)
+  vec2 q = p + vWorld.y * vec2(0.83, 0.55);
+  float big = texture2D(uNoise, p / 2900.0).r, mid = texture2D(uNoise, q / 330.0).r, fine = texture2D(uNoise, q / 41.0).g;
+  vec2 bump = texture2D(uNoise, q / 130.0).rg - 0.5;
   vec3 Ng = normalize(vNormal);
   float h = vWorld.y + (mid - 0.5) * 1.6;                   // a ragged waterline rather than a ruled one
   float steep = 1.0 - Ng.y;
@@ -56,8 +58,8 @@ void main() {
   float sandy = (1.0 - smoothstep(2.5, 7.0, h + (big - 0.5) * 3.0)) * (1.0 - smoothstep(0.2, 0.45, steep)) * (1.0 - 0.7 * uBare);
   vec3 green = mix(vec3(0.06, 0.11, 0.03), vec3(0.17, 0.21, 0.065), big);
   green = mix(green, vec3(0.22, 0.18, 0.09), 0.75 * smoothstep(450.0, 1000.0, h));       // thin and tawny higher up
-  float strata = texture2D(uNoise, vec2((p.x + p.y) / 1300.0, vWorld.y / 70.0)).r;       // uneven layers across a rock face
-  vec3 rock = mix(vec3(0.2, 0.175, 0.155), vec3(0.37, 0.33, 0.29), mid) * (0.78 + 0.44 * strata);
+  float strata = texture2D(uNoise, vec2((p.x + p.y) / 1300.0, vWorld.y / 52.0)).r;       // uneven layers across a rock face
+  vec3 rock = mix(vec3(0.17, 0.15, 0.135), vec3(0.32, 0.285, 0.25), mid) * (0.66 + 0.68 * strata);
   vec3 alb = mix(mix(green, rock, rocky), vec3(0.58, 0.49, 0.35), sandy);
   alb *= (0.72 + 0.56 * fine) * mix(0.62, 1.0, smoothstep(0.0, 1.4, h));                // wet at the water's edge
   float depth = max(-h, 0.0);
@@ -68,9 +70,10 @@ void main() {
   vec3 N = normalize(Ng + vec3(bump.x, 0.0, bump.y) * (0.25 + 0.45 * rocky));
   vec3 sunE = mix(uSunLow, uSunHigh, clamp(vWorld.y / 1400.0, 0.0, 1.0)) * uSunK;        // summits catch more of it
   float sun = vShade.x * vShade.z, up = max(N.y, 0.0);
-  vec3 facing = min(skyLut(normalize(vec3(N.x, 0.1, N.z + 1e-4))), vec3(0.7));
+  vec3 facing = min(skyLut(normalize(vec3(N.x, 0.1, N.z + 1e-4))), vec3(0.4));
+  float open = mix(0.5, 1.0, vShade.y);
   // (uFill follows the sea's own brightness, which grows as the camera climbs, so land and water keep in step)
-  vec3 amb = ((uAmbSky * (0.3 + 0.7 * up) + facing * 0.4 * (1.0 - up)) * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * (0.45 + 0.55 * up)) * uAmbK * vShade.y;
+  vec3 amb = ((uAmbSky * (0.3 + 0.7 * up) + facing * 0.2 * (1.0 - up)) * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * (0.45 + 0.55 * up)) * uAmbK * open;
   vec3 col = alb * (sunE * max(dot(N, uSunDir), 0.0) * sun * 0.3183 + amb);
 
   // under water: the sea soaks up red first, hides the bottom as it deepens, and from low down mirrors the sky instead
@@ -83,7 +86,6 @@ void main() {
   float wash = 0.35 * sin(uTime * 0.8 + big * 40.0);        // the water's edge breathes in and out
   float broken = 0.4 + 0.6 * smoothstep(0.3, 0.6, texture2D(uNoise, p / 23.0 + vec2(uTime * 0.02, 0.0)).r);
   float foam = (1.0 - smoothstep(wide * 0.4, wide, abs(h + 0.25 + wash))) * broken;
-  foam = max(foam, 0.55 * (1.0 - smoothstep(0.0, 0.6, abs(h + 2.1 + wash * 1.6))) * smoothstep(0.45, 0.7, mid));   // breakers further out
   foam *= mix(1.0, 0.35, smoothstep(1.0, 12.0, px));
   col = mix(col, (uAmbSky * 1.5 + sunE * sun * (0.03 + 0.25 * max(uSunDir.y, 0.0))) * 0.8, foam);
   alpha = max(alpha, foam * 0.85);

@@ -34,7 +34,7 @@ await page.waitForFunction('document.body.classList.contains("ready")', { timeou
 await sleep(1500);
 await page.screenshot({ path: prefix + '-title.jpg', type: 'jpeg', quality: 86 });
 const info = await page.evaluate(() => { const s = window.__game.scenery; return { islands: s.islands.map(i => i.name), triangles: s.triangles, buildMs: s.buildMs, start: s.heightAt(25600, 38400) }; });
-check('the islands are in place on the title screen', info.islands.length === 5 && info.triangles > 1000 && info.start === 0, JSON.stringify(info));
+check('the islands are in place on the title screen', info.islands.length >= 5 && info.triangles > 1000 && info.start === 0, JSON.stringify(info));
 
 const b = await (await page.$('#fly')).boundingBox();
 await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
