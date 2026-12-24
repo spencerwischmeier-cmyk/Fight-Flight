@@ -58,6 +58,9 @@ for (const id of ['vg31', 'bw52', 'tb12', 'dl9', 'st44']) {
   }
   for (const k of ['pilot', 'seat']) { const s = measure(m.parts[k]); ok(s.open < 1e-4 && s.vol > 0, `${t} ${k} is closed and faces outward`); }
   for (const k of ['frame', 'lights', 'dark']) ok(!!m.parts[k], `${t} has the part ${k}`);
+  // from the seat the skin is cut away along `paint.well`; the shared instrument panel stands 0.85 m ahead of the
+  // eye, and any skin left nearer than that shows as a pale band across it (the BW-52 and the TB-12 in round 4)
+  { const ahead = m.anchors.eye.z - Math.min(...m.paint.well.map(p => p[1])); ok(ahead >= 0.85, `${t} the cockpit opening starts at least 0.85 m ahead of the eye (${ahead.toFixed(2)} m)`); }
   // the pilot's head is under the glass; the eye is ahead of the head and behind the windscreen
   const glass = box(m.parts.canopy), A = m.anchors;
   ok(A.head.y < glass.max.y - 0.1 && A.head.z > glass.min.z && A.head.z < glass.max.z, `${t} the pilot's head is under the glass`);
