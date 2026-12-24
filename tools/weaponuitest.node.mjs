@@ -130,5 +130,18 @@ check('no hangar, no upgrades', combat.player.ammo === 60 && combat.player.flare
 emit('special', 'cinder', 6); emit('special', 'sunlance', 1); emit('empty', 'cinder'); emit('crash', 50, 'sea'); emit('wave', 4); emit('ships', 3);
 check('the new sounds and lines are asked for', ['rockets', 'launchBig', 'bEmpty', 'bTerrain', 'mAces', 'eAce', 'mShips'].every(k => said.includes(k)), said.join(' '));
 emit('end');
+// round three: free flight's sites on the islands, Sundial's word about them, and the words for the hangar's upgrades
+{
+  game.scenery = { islands: [{ name: 'Big', x: 5000, z: 5000, peak: 900 }, { name: 'Mesa', x: -9000, z: 2000, peak: 300 }, { name: 'Reef', x: 0, z: -9000, peak: 8 }], base: { x: 5200, z: 5300, island: 'Big' }, heightAt: () => 20, landBetween: () => false };
+  said.length = 0;
+  combat.reset(); combat.enabled = true; emit('begin', { mode: 'free' });
+  const kinds = combat.sites.map(e => e.kind).sort().join(' ');
+  check('free flight puts sites by the base and on the other high island, and Sundial says so', kinds === 'fuel gun gun missile radar radar' && combat.sites.every(e => e.site && !e.hot && e.base === 20) && said.includes('mSites'), `${kinds}; said ${said.join(' ')}`);
+  combat.reset(); emit('begin', { mode: 'mission' });
+  check('a mission gets none of them', combat.sitesAlive === 0);
+  check('the arsenal hands out site spawning and upgrade words', A.spawnSites([{ kind: 'radar', x: 0, z: 0 }]).length === 1 && A.sites.includes('fuel') && A.upgradeInfo('armour', 3).includes('30%') && typeof A.lines.mSunk[1] === 'string');
+  combat.reset(); combat.enabled = false; game.scenery = null;
+}
+
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

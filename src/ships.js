@@ -3,16 +3,17 @@
 // this file only draws them.
 import * as THREE from 'three';
 import { withFar, FAR_PARS } from './effects.js';
+import { SHIP_SCALE } from './weapon-data.js';
 
 export const MAX_SHIPS = 6;
 
-const GREY = [0.34, 0.37, 0.41], DECK = [0.25, 0.27, 0.3], HOUSE = [0.52, 0.55, 0.58], DARK = [0.1, 0.11, 0.13];
-const BLACK = [0.07, 0.09, 0.12], RUST = [0.42, 0.16, 0.1], TEAL = [0.1, 0.33, 0.36], SAND = [0.56, 0.47, 0.3], WHITE = [0.72, 0.72, 0.7];
+const GREY = [0.43, 0.47, 0.52], DECK = [0.27, 0.29, 0.32], HOUSE = [0.66, 0.69, 0.72], DARK = [0.1, 0.11, 0.13];
+const BLACK = [0.07, 0.09, 0.12], RUST = [0.42, 0.16, 0.1], TEAL = [0.1, 0.33, 0.36], SAND = [0.56, 0.47, 0.3], WHITE = [0.86, 0.86, 0.82];
 
 // One box of a ship: w wide, h tall, l long, its middle at (x, y, z); the bow is toward -z. `plan` pinches the
 // box along its length (a width for each station from bow to stern) to make a pointed hull, and `keel` narrows
 // its bottom edge.
-function part(out, w, h, l, x, y, z, col, plan = null, keel = 1) {
+export function part(out, w, h, l, x, y, z, col, plan = null, keel = 1) {
   const n = plan ? plan.length - 1 : 1;
   const g = new THREE.BoxGeometry(w, h, l, 1, 1, n).toNonIndexed(), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
@@ -24,7 +25,7 @@ function part(out, w, h, l, x, y, z, col, plan = null, keel = 1) {
   }
   g.dispose();
 }
-function finish(out) {
+export function finish(out) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(out.pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(out.col, 3));
@@ -60,7 +61,7 @@ export function buildCargoGeometry() {
   return finish(o);
 }
 
-const _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _m = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1);
+const _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _m = new THREE.Matrix4(), _big = new THREE.Vector3(SHIP_SCALE, SHIP_SCALE, SHIP_SCALE);
 
 export class Fleet {
   constructor(far) {
@@ -96,11 +97,11 @@ export class Fleet {
         void main() {
           // churned water down the middle, a line of foam along each edge, all of it fading astern
           float across = abs(vUv.x), fade = 1.0 - vUv.y;
-          float middle = smoothstep(0.55, 0.0, across) * fade * fade;
-          float arms = smoothstep(0.22, 0.0, abs(across - 0.76)) * fade * 0.7;
-          float streak = 0.75 + 0.25 * sin(vUv.y * 90.0 + across * 9.0);
-          float a = clamp((middle * 0.85 + arms) * streak, 0.0, 1.0) * smoothstep(0.0, 0.04, vUv.y);
-          gl_FragColor = vec4(uSmoke * 1.15, a * 0.8 * (1.0 - cloudInFront(vDist)));
+          float middle = smoothstep(0.5, 0.0, across) * fade;
+          float arms = smoothstep(0.2, 0.0, abs(across - 0.8)) * pow(fade, 0.6);
+          float streak = 0.72 + 0.28 * sin(vUv.y * 70.0 + across * 9.0);
+          float a = clamp((middle + arms) * streak, 0.0, 1.0) * smoothstep(0.0, 0.03, vUv.y);
+          gl_FragColor = vec4(uSmoke * 1.8 + 0.03, a * 0.92 * (1.0 - cloudInFront(vDist)));
         }`,
       transparent: true, depthWrite: false, side: THREE.DoubleSide,
     }));
@@ -117,10 +118,11 @@ export class Fleet {
     const mesh = this.mesh[e.kind];
     if (!mesh || mesh.count >= MAX_SHIPS) return;
     _e.set(e.trim, e.heading, e.list);
-    mesh.setMatrixAt(mesh.count++, _m.compose(_p.set(e.pos.x, -e.down, e.pos.z), _q.setFromEuler(_e), _one));
+    mesh.setMatrixAt(mesh.count++, _m.compose(_p.set(e.pos.x, -e.down, e.pos.z), _q.setFromEuler(_e), _big));
     if (!e.alive || e.speed < 1 || this.wakes >= MAX_SHIPS) return;          // a sinking ship leaves no wake
     const a = this.wakePos, o = this.wakes++ * 12, k = e.k, fx = e.fwd.x, fz = e.fwd.z;
-    const sx = e.pos.x - fx * k.length * 0.42, sz = e.pos.z - fz * k.length * 0.42, len = 24 * e.speed, w0 = k.beam * 0.5, w1 = k.beam * 2.6;
+    // (long and wide: from a jet the wake is what gives a ship away, and which way it is going)
+    const sx = e.pos.x + fx * k.length * 0.36, sz = e.pos.z + fz * k.length * 0.36, len = k.length + 52 * e.speed, w0 = k.beam * 0.75, w1 = k.beam * 0.75 + len * 0.17;
     a[o] = sx + fz * w0; a[o + 1] = 1.2; a[o + 2] = sz - fx * w0; a[o + 3] = sx - fz * w0; a[o + 4] = 1.2; a[o + 5] = sz + fx * w0;
     const tx = sx - fx * len, tz = sz - fz * len;
     a[o + 6] = tx + fz * w1; a[o + 7] = 1.2; a[o + 8] = tz - fx * w1; a[o + 9] = tx - fz * w1; a[o + 10] = 1.2; a[o + 11] = tz + fx * w1;

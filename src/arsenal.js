@@ -3,7 +3,8 @@
 // player touches: the weapon switch and its buttons, the special weapon's line in the readouts, the extra marks on
 // the flat display, the difficulty row in the pause menu, and what the other parts of the game are told.
 import { game, on, emit } from './game.js';
-import { SPECIALS, KINDS, LEVELS, SHIPS, waveMix } from './weapon-data.js';
+import { SPECIALS, KINDS, LEVELS, SHIPS, SITES, LINES, waveMix, upgradeInfo } from './weapon-data.js';
+import { SFX, VOICE } from './sounds.js';          // (only to ask which recordings exist yet)
 
 const INK = '#f6ecda', AMBER = '#ffb45e', RED = '#ff5c4d', EDGE = 'rgba(8,12,18,0.5)';
 const FONT = '600 11px "Saira", system-ui, sans-serif', SMALL = '600 9px "Saira", system-ui, sans-serif';
@@ -18,6 +19,17 @@ export function install() {
   const flying = () => game.started && !game.paused;
   const say = (key, opts) => game.sound?.say?.(key, opts);          // a recorded radio or cockpit line, when there is sound
   const play = (name, opts) => game.sound?.play?.(name, opts);
+  // an effect that may not be recorded yet: play it if it is there, or the stand-in (if any) until it is
+  const fx = (name, standIn, opts) => { const n = SFX[name] ? name : standIn; return n ? play(n, opts) : null; };
+  // one of the arsenal's own radio lines (LINES in weapon-data.js): the recording if there is one; if not, Sundial's
+  // and the enemy's are shown as words alone, and the cockpit voice stays silent (a notice says the same thing)
+  function radio(key, opts) {
+    if (VOICE[key]) return say(key, opts);
+    const l = LINES[key];
+    if (!l || l[0] === 'jet') return false;
+    opts.who = l[0]; opts.text = l[1];
+    return say(key, opts);
+  }
 
   // ---- the land, for the fight: enemy jets, missiles and gun rounds keep out of it, and it blocks a lock
   combat.ground = (x, z) => game.scenery?.heightAt?.(x, z) ?? 0;
@@ -25,12 +37,12 @@ export function install() {
 
   // main.js hands on two details with each piece of the fight's news. Some news now carries a third (the enemy
   // or ship a 'kill' is about), so that news is handed on from here, all three details of it.
-  const handOn = combat.onEvent;
+  const handOn = combat.onEvent, three = (handOn?.length ?? 0) >= 4;          // main.js hands on all three details of the fight's news now
   combat.onEvent = (name, a, b, c) => {
-    if (c === undefined) { handOn?.(name, a, b); return; }
-    if (name === 'hit') play('hits', { gain: 0.9 });          // a graze from a gun or flak: a rattle, not the bang of a missile
-    else game.sound?.event?.(name, a, b);
-    emit(name, a, b, c);
+    // a graze from a gun or flak is a rattle, not the bang of a missile: the sound's own 'hit' is not told of it
+    if (name === 'hit' && c === true) { fx('graze', 'hits', { gain: 0.9 }); emit(name, a, b, c); return; }
+    if (c === undefined || three) { handOn?.(name, a, b, c); return; }
+    game.sound?.event?.(name, a, b, c); emit(name, a, b, c);          // (whoever was listening before hands on two details only)
   };
 
   // ---- which special weapon is carried, and which weapon the fire control fires
@@ -117,10 +129,12 @@ export function install() {
       if (controls.pad && combat.weapon === 'standard') { game.toast('D-pad right: special. Left: swap', 'info'); store.set('pad-hint', String(+store.get('pad-hint', '0') + 1)); }
     }
   });
-  on('begin', () => {
+  on('begin', opts => {
     // the hangar's upgrades: the fight looks after armour, missiles and flares (the hangar does engine and agility)
     combat.setUpgrades(game.progress?.upgrades ?? null);
     met.clear();
+    // free flight has things on the islands to attack, and Sundial says so once the first wave has been met
+    if ((opts?.mode ?? 'free') === 'free' && combat.enabled && freeSites().length) radio('mSites', { pri: 3, every: 240, wait: 24, ttl: 15 });
     if (params.get('ships')) {
       // (for testing: ?ships=1 puts a small convoy just ahead as flying starts)
       const f = game.flight, h = Math.atan2(-f.forward.x, -f.forward.z) * 180 / Math.PI;
@@ -138,8 +152,15 @@ export function install() {
   on('empty', () => say('bEmpty', { pri: 4, every: 8, ttl: 3 }));
   on('range', () => say('bRange', { pri: 3, every: 10, ttl: 2 }));
   on('crash', () => say('bTerrain', { pri: 6, every: 8, ttl: 2 }));
-  on('flak', pos => play('boomB', { pos, gain: 0.5, ref: 700 }));
-  on('foeGun', pos => play('gun', { pos, gain: 0.5, ref: 500 }));
+  on('flak', pos => {
+    fx('flak', 'boomB', { pos, gain: SFX.flak ? 0.9 : 0.5, ref: 700 });
+    if (pos.distanceToSquared(combat.player.pos) < 350 * 350) radio('mFlak', { pri: 4, every: 45, wait: 0.6, ttl: 4 });
+  });
+  on('foeGun', pos => fx('shipGun', 'gun', { pos, gain: SFX.shipGun ? 0.8 : 0.5, ref: 500 }));
+  on('skim', () => fx('skim', null, { gain: 0.8 }));
+  on('lockLost', () => radio('bLockLost', { pri: 3, every: 6, ttl: 1.5 }));
+  on('lockBroken', () => { radio('eAceBreak', { pri: 3, every: 20, wait: 0.4, ttl: 3 }); radio('bLockLost', { pri: 3, every: 6, ttl: 1.5 }); });
+  on('hit', (damage, why) => { if (why === 'gun' && damage < 100) radio('bFire', { pri: 5, every: 12, ttl: 2 }); });
   // free flight: Sundial calls each kind of enemy the first time it turns up in a sortie, and an ace has a word too
   const FIRST = { ace: 'mAces', heavy: 'mHeavy', drone: 'mDrones' }, met = new Set();
   on('wave', wave => {
@@ -150,8 +171,35 @@ export function install() {
       if (kind === 'ace') say('eAce', { pri: 3, every: 90, wait: 9, ttl: 9 });
     }
   });
-  on('ships', () => say('mShips', { pri: 5, every: 90, wait: 5, ttl: 10 }));
-  on('kill', (left, how, e) => { if (e?.kind === 'ace') say('eAceDown', { pri: 4, every: 12, wait: 0.5, ttl: 3 }); });
+  on('ships', n => { if (VOICE.mConvoy && n === 3) say('mConvoy', { pri: 5, every: 90, wait: 5, ttl: 10 }); else say('mShips', { pri: 5, every: 90, wait: 5, ttl: 10 }); });
+  on('kill', (left, how, e) => {
+    if (e?.kind === 'ace') say('eAceDown', { pri: 4, every: 12, wait: 0.5, ttl: 3 });
+    else if (how === 'ship') { fx('shipSink', null, { pos: e?.pos, gain: 1, ref: 1500 }); radio('mSunk', { pri: 5, every: 15, wait: 1.4, ttl: 5 }); }
+    else if (how === 'site') radio('mSiteDown', { pri: 4, every: 25, wait: 1.4, ttl: 5 });
+  });
+
+  // ---- free flight: a few things on the islands to attack (a mission places its own with combat.spawnSites)
+  // A spot of fairly level, low land near (x, z): looked for at fixed points round it, so it is the same every time.
+  function levelSpot(x, z, i) {
+    const G = game.scenery?.heightAt;
+    if (!G) return null;
+    for (let n = 0; n < 40; n++) {
+      const a = i * 2.4 + n * 0.9, r = 60 + n * 45, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r, h = G(px, pz);
+      if (h > 4 && h < 420 && Math.abs(G(px + 25, pz) - h) < 6 && Math.abs(G(px - 25, pz) - h) < 6 && Math.abs(G(px, pz + 25) - h) < 6 && Math.abs(G(px, pz - 25) - h) < 6) return { x: px, z: pz };
+    }
+    return null;
+  }
+  // Fuel tanks, a radar, guns and a missile site by the base on the big island; guns and a radar on each of the
+  // other islands that stand high enough to build on. They hold their fire until the jet comes close or hits one.
+  function freeSites() {
+    const sc = game.scenery, want = [], list = [];
+    if (!sc?.islands || params.get('sites') === '0') return [];
+    const b = sc.base;
+    if (b) want.push(['fuel', b.x, b.z], ['radar', b.x + 260, b.z + 130], ['gun', b.x - 270, b.z + 70], ['missile', b.x + 90, b.z - 330]);
+    for (const isl of sc.islands) if (isl.peak >= 100 && !(b && (isl === b.island || isl.name === b.island))) want.push(['gun', isl.x, isl.z], ['radar', isl.x + 220, isl.z + 160]);
+    want.forEach(([kind, x, z], i) => { const p = levelSpot(x, z, i); if (p) list.push({ kind, x: p.x, z: p.z, calm: true }); });
+    return combat.spawnSites(list);
+  }
 
   // ---- extra marks on the flat display: what kind each enemy is, how much armour a big one has left, the other
   // boxes of a multi-target lock, and where to put the nose for rockets
@@ -170,7 +218,8 @@ export function install() {
       // (on the left of the box, clear of the gun ring's own word; one drone in a swarm is named, not all of them)
       // a hill between the jet and its target: no lock, and the box says why (as it does for cloud)
       if (mine && combat.targetLand) { g.font = FONT; g.textAlign = 'center'; g.fillStyle = AMBER; g.globalAlpha = 0.75; label(g, 'LAND', e.sx, e.sy - s - 9); g.globalAlpha = 1; g.font = SMALL; }
-      if (e.k.tag && (mine || e.kind !== 'drone')) { g.textAlign = 'right'; g.fillStyle = e.kind === 'ace' ? RED : INK; label(g, e.k.tag, e.sx - s - 5, e.sy); }
+      // (and a far-off site is not named until it is chosen)
+      if (e.k.tag && (mine || (e.kind !== 'drone' && !(e.site && e.dist > 7000)))) { g.textAlign = 'right'; g.fillStyle = e.kind === 'ace' ? RED : INK; label(g, e.k.tag, e.sx - s - 5, e.sy); }
       if (e.maxHp > 150 && e.hp < e.maxHp) {
         const w = 26, f = clamp(e.hp / e.maxHp, 0, 1);
         g.fillStyle = EDGE; g.fillRect(e.sx - w / 2 - 1, e.sy - s - 7, w + 2, 5);
@@ -211,13 +260,18 @@ export function install() {
   ui.row.hidden = false;
 
   // ---- what the other parts of the game can see and do
-  const weapons = Object.values(SPECIALS), kinds = Object.keys(KINDS), ships = Object.keys(SHIPS);
+  const weapons = Object.values(SPECIALS), kinds = Object.keys(KINDS), ships = Object.keys(SHIPS), sites = Object.keys(SITES);
+  Object.assign(sites, SITES);               // and for ground targets (what combat.spawnSites([{ kind }]) takes)
   Object.assign(weapons, SPECIALS);          // the list, and each weapon by its id as well
   Object.assign(kinds, KINDS);               // the names (what combat.spawn(n, { kind }) takes), and each kind's numbers by name
   Object.assign(ships, SHIPS);               // the same for ships (what combat.spawnShips([{ kind }]) takes)
   game.arsenal = {
-    weapons, kinds, ships, levels: LEVELS,
+    weapons, kinds, ships, sites, levels: LEVELS,
     spawnShips: list => combat.spawnShips(list),              // [{ kind: 'escort' | 'cargo', x, z, heading, speed }] -> the ship objects
+    spawnSites: list => combat.spawnSites(list),              // [{ kind: 'gun' | 'missile' | 'radar' | 'fuel', x, z }] -> the site objects
+    freeSites,                                                // put free flight's own sites on the islands (it does this itself as flying starts)
+    upgradeInfo,                                              // (line, level) -> what that level of 'armour', 'missiles' or 'flares' does, in plain words
+    lines: LINES,                                             // the arsenal's own radio lines: key -> [speaker, words]
     get upgrades() { return combat.up; },                     // what the hangar's upgrades are doing for this jet
     get current() { return combat.special; },                 // the special weapon carried
     get selected() { return combat.weapon; },                 // 'standard' or 'special': what the fire control fires
