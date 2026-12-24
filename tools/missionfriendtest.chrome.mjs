@@ -57,6 +57,7 @@ const friends = () => page.evaluate(() => { const g = window.__game, P = g.comba
 await page.evaluate(() => { const g = window.__game; g.missions.start('midnight-hold'); g.missions.speed = 40; g.combat.player.invuln = 600; });
 check('Midnight Hold: the relief flight comes in the last quarter of a minute', await wait('window.__came === 2', 30000), String(await page.evaluate(() => window.__came)));
 let fr = await friends();
+const far0 = Math.min(...fr.map(f => f.far)), time0 = await page.evaluate(() => window.__game.time);
 console.log(`     as they are sent: ${JSON.stringify(fr)}`);
 check('two friends, sent from five kilometres off', fr.length === 2 && fr.every(f => f.alive && f.far > 4000), JSON.stringify(fr));
 await sleep(1200);
@@ -65,7 +66,9 @@ await page.evaluate(() => { window.__game.combat.player.invuln = 600; });
 await sleep(3800);
 fr = await friends();
 console.log(`     five seconds on: ${JSON.stringify(fr)}`);
-check('and seen to arrive: closer by a kilometre in five seconds (a slow machine flies less of them)', fr.length === 2 && fr.every(f => f.alive) && Math.min(...fr.map(f => f.far)) < 4200, JSON.stringify(fr));
+// (by the game's own clock, not the wall's: a loaded machine flies fewer seconds of the game in five of its own)
+const flew = (await page.evaluate(() => window.__game.time)) - time0, closed = far0 - Math.min(...fr.map(f => f.far));
+check('and seen to arrive: closing at 250 metres or more for every second of the game flown', fr.length === 2 && fr.every(f => f.alive) && flew > 0.5 && closed / flew >= 250, JSON.stringify({ flew: Math.round(flew * 10) / 10, closed: Math.round(closed), fr }));
 await shot('2-relief-near');
 await page.evaluate(() => { window.__game.missions.speed = 40; });
 check('the hold is won at its time, with the relief flight in the sky', await wait('window.__ends.length === 1', 30000) && await page.evaluate(() => window.__ends[0].won && window.__ends[0].id === 'midnight-hold'), JSON.stringify(await page.evaluate(() => window.__ends)));

@@ -245,7 +245,7 @@ export const MISSIONS = [
         ],
         reinforce: { keep: 4, n: 2, every: 9, first: 45, hold: 8, run: 7500, sides: [90, -130, 30, 180, -45], kinds: ['fighter', 'drone', 'drone', 'fighter'] },
         // the relief flight is seen to arrive: two friendly aircraft fly in from ahead for the last quarter of a minute
-        friends: { n: 2, at: 165, bearing: 12, distance: 5200, hold: 2, toast: 'Relief flight in sight', say: 'm5Sight' },
+        friends: { n: 2, at: 165, bearing: 12, distance: 5200, hold: 2, spread: 600, toast: 'Relief flight in sight', say: 'm5Sight' },       // (`spread`, round 7: far off, the two marks lay on top of each other; the arsenal sets them apart when it can)
         start: { toast: 'Hold for three minutes', say: 'mHold' },
         tips: [{ at: 9, say: 'mLand' }, { at: 40, toast: 'Trust the display in the dark', say: 'm5Dark' }, { at: 90, toast: 'Halfway', say: 'mHalf' }, { at: 121, toast: 'One minute to go' }],
         done: { toast: 'Relief flight on station' },
