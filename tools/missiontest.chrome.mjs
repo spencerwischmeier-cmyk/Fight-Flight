@@ -1,12 +1,15 @@
-// Plays the campaign by touch in headless Chrome: Campaign, briefing, Launch, the three phases of Mission 1 (the
-// enemies are shot down for it), the debrief, then Restart, Main menu, a lost mission and a look in portrait.
-// usage: flock /tmp/chrome.lock node tools/missiontest.chrome.mjs [prefix for screenshots, default shots/m] [fight]
-// With `fight`, a stand-in pilot then flies the start of Mission 1 with real missiles (about three minutes more).
+// The campaign's screens and Mission 1 in headless Chrome, by touch: the title, the list of seven, the briefing,
+// Mission 1 won at 844x390 (readout, pause menu, debrief, what is saved and told), Restart and Main menu from the
+// pause menu, and Mission 1 lost at 390x844. About a minute and a half. Missions 2 and 3 are in
+// tools/mission23test.chrome.mjs, 4 and 5 in mission45test, 6, 7 and the closing screen in mission67test.
+// It uses ?mspeed=6, which makes mission time (not the fight) run six times as fast. Screenshots in shots/m-*.jpg.
+// usage: flock -w 300 /tmp/chrome.lock node tools/missiontest.chrome.mjs [prefix for screenshots] [fight]
 import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
 fs.mkdirSync('shots', { recursive: true });      // screenshots land here
+const t00 = Date.now();                         // (how long the whole run takes is printed at the end: keep it under two minutes)
 const root = path.resolve(import.meta.dirname, '..'), threeDir = path.resolve(import.meta.dirname, '../node_modules/three/build');
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => {
@@ -64,17 +67,11 @@ const sweep = async (ms = 120000) => {
   return false;
 };
 
+// (one load of the page, not two: the record is emptied before the game first reads it)
+await page.evaluateOnNewDocument(() => { if (!sessionStorage.getItem('fresh')) { sessionStorage.setItem('fresh', '1'); localStorage.removeItem('sft-missions'); } });
 await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=smooth&mspeed=6`, { waitUntil: 'load' });
 await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 240000 });
-await sleep(600);
-await page.evaluate(async () => {
-  localStorage.removeItem('sft-missions');
-  const { on } = await import('/src/game.js');
-  window.__news = [];
-  for (const n of ['mission:start', 'mission:objective', 'mission:end']) on(n, d => window.__news.push([n, d]));
-});
-await page.reload({ waitUntil: 'load' });          // (so the game starts from an empty record)
-await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 240000 });
+console.log(`     the page was ready after ${Math.round((Date.now() - t00) / 1000)} s`);
 await page.evaluate(async () => {
   const { on } = await import('/src/game.js');
   window.__news = [];
@@ -89,7 +86,7 @@ await shot('1-title');
 await tapEl('#campaign'); s = await look();
 check('Campaign opens the mission list over the title scene', s.panel && s.list && !s.start && !s.flying, JSON.stringify(s));
 check('the briefing music is chosen for the mission list', s.scene === 'brief', s.scene);
-check('five missions: the first open, the others locked', s.rows.join(' ') === 'open:New locked:Locked locked:Locked locked:Locked locked:Locked', s.rows.join(' '));
+check('seven missions: the first open, the others locked', s.rows.join(' ') === 'open:New' + ' locked:Locked'.repeat(6), s.rows.join(' '));
 check('the focus starts on the first mission', s.focus === 'last-light', s.focus);
 check('the list fits the screen', s.sheet && s.sheet[0] >= 0 && s.sheet[1] <= s.sheet[2], JSON.stringify(s.sheet));
 await shot('2-list');
@@ -129,7 +126,7 @@ await tapEl('#db-next'); s = await look();
 check('Next mission goes to the next briefing', s.brief && await page.evaluate(() => document.getElementById('br-name').textContent) === 'Harrow Watch');
 await shot('8-brief2');
 await tapEl('#br-back'); s = await look();
-check('the list now shows the rank and has opened Mission 2', s.list && /^open:[SABC]\d+:\d\d open:New locked:Locked locked:Locked locked:Locked$/.test(s.rows.join(' ')), s.rows.join(' '));
+check('the list now shows the rank and has opened Mission 2', s.list && /^open:[SABC]\d+:\d\d open:New( locked:Locked){5}$/.test(s.rows.join(' ')), s.rows.join(' '));
 await shot('9-list2');
 
 // ---- Restart and Main menu from the pause menu
@@ -167,59 +164,7 @@ check('portrait: the debrief fits the screen', s.sheet && s.sheet[0] >= 0 && s.s
 await shot('14-debrief-lost-portrait');
 await tapEl('#db-menu'); s = await look();
 check('Main menu closes the debrief and the title words come back', s.start && !s.panel && !s.flying, JSON.stringify(s));
-
-// ---- the small phone, sideways: Mission 2, the bombers
-await page.setViewport({ width: 667, height: 375, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-await sleep(500);
 check('back on the title the title music is chosen again', (await look()).scene === 'title', (await look()).scene);
-await tapEl('#campaign'); await tapEl('.m-row[data-mission="harrow-watch"]'); s = await look();
-check('667x375: the briefing fits the screen', s.sheet && s.sheet[0] >= 0 && s.sheet[1] <= s.sheet[2], JSON.stringify(s.sheet));
-check('667x375: it says how many bombers may get through', /Lost if 4 bombers get through/.test(s.limits), s.limits);
-await shot('15-brief-small');
-await tapEl('#br-launch');
-await wait('window.__game.combat.alive >= 4'); await sleep(300); s = await look();
-check('667x375: Mission 2 flies, counting bombers stopped and bombers through', s.current === 'harrow-watch' && s.goal === 'Stop the bombers' && s.count === '0/2' && s.leakBox && s.leaks === '0/4' && s.objBox[0] > 250, JSON.stringify([s.current, s.goal, s.count, s.leakBox, s.leaks, s.objBox]));
-const lay = await page.evaluate(() => {
-  const g = window.__game, m = g.missions, f = g.flight, w = d => d - 65536 * Math.round(d / 65536);
-  const dx = w(m.goal.x - f.pos.x), dz = w(m.goal.z - f.pos.z), d = Math.hypot(dx, dz);
-  return {
-    out: Math.round(d), nose: (dx * f.forward.x + dz * f.forward.z) / d, n: m.bombers.length, kinds: g.combat.enemies.filter(e => e.alive).map(e => e.kind).sort().join(' '),
-    bombers: m.bombers.map(e => { const bx = w(m.goal.x - e.pos.x), bz = w(m.goal.z - e.pos.z), bd = Math.hypot(bx, bz); return { togo: Math.round(bd), line: (bx * e.cx + bz * e.cz) / bd, nose: (bx * e.fwd.x + bz * e.fwd.z) / bd, ahead: (w(e.pos.x - f.pos.x) * f.forward.x + w(e.pos.z - f.pos.z) * f.forward.z) }; }),
-  };
-});
-check('667x375: the jet starts well out to sea, pointing at the island', lay.out > 26000 && lay.out < 30500 && lay.nose > 0.98, JSON.stringify(lay));
-check('667x375: two bombers and two fighters, the bombers ahead of the jet and heading for the island', lay.kinds === 'fighter fighter heavy heavy' && lay.n === 2 && lay.bombers.every(b => b.togo > 20000 && b.togo < 26000 && b.line > 0.99 && b.nose > 0.9 && b.ahead > 2000), JSON.stringify(lay));
-await shot('16-flying-small');
-// one bomber is put at the island's door: it gets through, and is counted
-// (the fight counts a bomber through within 450 m of where it was sent)
-await page.evaluate(() => { const m = window.__game.missions, e = m.bombers[0]; e.pos.x = m.goal.x + 300; e.pos.z = m.goal.z; });
-check('667x375: a bomber that reaches the island is counted as through', await wait('document.getElementById("ob-leaks").textContent === "1/4"', 20000) && (await page.evaluate(() => window.__game.combat.enemies.filter(e => e.alive && e.kind === 'heavy').length)) === 1, JSON.stringify(await look()));
-await shot('16b-leak-small');
-check('667x375: the other seven shot down wins it', await sweep() && /Mission accomplished/.test((await look()).bannerText), (await look()).bannerText);
-check('then the debrief', await wait('!document.getElementById("mission-debrief").hidden', 60000));
-await sleep(400); s = await look();
-check('667x375: the debrief counts the bomber that got through', /Bombers through1/.test(s.table), s.table);
-check('667x375: the debrief fits the screen', s.sheet && s.sheet[0] >= 0 && s.sheet[1] <= s.sheet[2], JSON.stringify(s.sheet));
-await shot('17-debrief-small');
-
-// ---- Mission 3 by keyboard alone (the same ring a controller moves): Escape back, arrows and Enter to launch
-await page.keyboard.press('Escape'); await sleep(500); s = await look();
-check('keys: Escape leaves the debrief for the title', s.start && !s.panel, JSON.stringify({ start: s.start, panel: s.panel }));
-await tapEl('#campaign'); s = await look();
-check('keys: the list opens with the ring on the newest mission', s.focus === 'wasp-season' && /^open:[SABC]\d+:\d\d open:[SABC]\d+:\d\d open:New locked:Locked locked:Locked$/.test(s.rows.join(' ')), `${s.focus} ${s.rows.join(' ')}`);
-// (the first push of anything only brings the ring out, on the button that has the focus)
-await page.keyboard.press('ArrowUp'); await sleep(200); await page.keyboard.press('Enter'); await sleep(400); s = await look();
-check('keys: Enter on a mission opens its briefing', s.brief && await page.evaluate(() => document.getElementById('br-name').textContent) === 'Wasp Season', JSON.stringify({ brief: s.brief, list: s.list, focus: s.focus }));
-await shot('19-brief3-small');
-await page.keyboard.press('ArrowLeft'); await sleep(200); await page.keyboard.press('ArrowRight'); await sleep(200); await page.keyboard.press('Enter'); await sleep(600); s = await look();
-check('keys: Enter on Launch flies it', s.flying && s.current === 'wasp-season', JSON.stringify({ flying: s.flying, current: s.current, focus: s.focus }));
-check('Mission 3: the drones arrive', await wait('window.__game.combat.alive >= 4', 30000), `alive ${(await look()).alive}`);
-await sleep(300); s = await look();
-check('Mission 3: a count of drones against the clock', s.goal === 'Break the swarm' && s.count === '0/6' && /^[0-6]:\d\d$/.test(s.clock) && !s.leakBox, JSON.stringify([s.goal, s.count, s.clock, s.leakBox]));
-await shot('20-swarm-small');
-check('Mission 3: twenty-four shot down wins it', await sweep() && /Mission accomplished/.test((await look()).bannerText) && (await page.evaluate(() => window.__news.at(-1)[1].kills)) === 24, JSON.stringify(await page.evaluate(() => window.__news.at(-1)[1])));
-check('then the debrief', await wait('!document.getElementById("mission-debrief").hidden', 60000));
-await sleep(300); await shot('21-debrief3-small');
 
 // ---- a real fight: a stand-in pilot flies the start of Mission 1 with real missiles, at the mission's real pace
 if (process.argv[3] === 'fight') {
@@ -256,6 +201,7 @@ await shot('18-real-fight');
 await page.evaluate(() => window.__game.end());
 }
 
+console.log(`     took ${Math.round((Date.now() - t00) / 1000)} s of Chrome`);
 console.log('final', JSON.stringify({ news: (await look()).news.length, saved: (await look()).saved }), 'errors:', errors, failed ? `${failed} FAILED` : 'all passed');
 await browser.close(); server.close();
 process.exit(failed || errors ? 1 : 0);

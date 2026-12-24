@@ -16,6 +16,10 @@ export const LINES = {
   mRelief: { who: 'awacs', text: 'Relief flight is on station. Well held, Ember.' },
   mSweep: { who: 'awacs', text: 'Twelve kills before the light goes. The clock is running.' },
   mRearm: { who: 'awacs', text: 'You are re-armed. Stand by for the next group.' },
+  // ---- recorded in rounds 1 and 3 and first used by Mission 6: the same rule
+  mSites: { who: 'awacs', text: 'Guns and missile sites on the islands, Ember One. Stay low on the way in.' },
+  mGround: { who: 'awacs', text: 'Ground fire ahead. Stay unpredictable.' },
+  mTargets: { who: 'awacs', text: 'Targets on the island. Take them out.' },
 
   // ---- Mission 1, Last Light
   m1Brief1: { who: 'awacs', text: 'Ember One, Sundial. Raiders are crossing Sable Reach under the last of the light.' },
@@ -53,10 +57,30 @@ export const LINES = {
   m5Brief2: { who: 'awacs', text: 'The relief flight needs three minutes to reach you. Hold the sky over the base until it does. Their ace will come late.' },
   m5Waves: { who: 'awacs', text: 'Drones, coming in low from the sea. Stay over the base.' },
   m5Dark: { who: 'awacs', text: 'It is dark out there. Trust your display, not your eyes.' },
+
+  // ---- Mission 6, Cold Morning (written in round 4: waiting for a recording)
+  m6Brief1: { who: 'awacs', text: 'Ember One, Sundial. They have built a strike post on Stonewake: guns, missile sites and a fuel dump.' },
+  m6Brief2: { who: 'awacs', text: 'Go in at first light. Knock out the radar on the summit first, then destroy everything else.' },
+  m6Radar: { who: 'awacs', text: 'The radar is down. Their missile sites are slower without it.' },
+  m6Fuel: { who: 'awacs', text: 'Hit the fuel tanks. They will take the gun beside them too.' },
+  m6Win: { who: 'awacs', text: 'Every target is burning. Stonewake is out of the fight.' },
+
+  // ---- Mission 7, Long Shadows (written in round 4: waiting for a recording)
+  m7Brief1: { who: 'awacs', text: 'Ember One, Sundial. Thorn flight is in the air. They are the best the enemy has, and they are asking for you.' },
+  m7Brief2: { who: 'awacs', text: 'Three aces will come one at a time, then their leader with two wingmen. Beat them and this is over.' },
+  m7Half: { who: 'awacs', text: 'Three aces down. You are re-armed. Their leader is next.' },
+  m7Win: { who: 'awacs', text: 'Thorn flight is finished. It is over, Ember One. Come home.' },
+  e7Leader: { who: 'enemy', text: 'Ember One. I have waited a long time for this.' },
+
+  // ---- the end of the campaign: Sundial's closing words (written in round 4: waiting for a recording)
+  mEnd1: { who: 'awacs', text: 'Ember One, Sundial. That was the last of them. The sky over the islands is quiet again.' },
+  mEnd2: { who: 'awacs', text: 'Seven missions, and you saw every one through. It has been an honour. Sundial, out.' },
 };
 
 // Lines the missions use that already had a recording before this file existed (src/sounds.js has the words).
-export const RECORDED = ['mWin', 'mLose', 'mTime', 'mMinute', 'mLastLife', 'mHalf', 'mFlawless', 'mHeavy', 'mDrones', 'mLeak', 'eAce', 'eAceDown', 'mShips', 'mAces', 'mLand'];
+export const RECORDED = ['mWin', 'mLose', 'mTime', 'mMinute', 'mLastLife', 'mHalf', 'mFlawless', 'mHeavy', 'mDrones', 'mLeak', 'eAce', 'eAceDown', 'mShips', 'mAces', 'mLand', 'mSiteDown', 'eAceBreak'];
+// Sundial's words on the closing screen, in order.
+export const CLOSING = ['mEnd1', 'mEnd2'];
 
 // The lines still waiting for a recording, given the keys that have one: [key, who, words] each.
 export function wanted(have = []) {
