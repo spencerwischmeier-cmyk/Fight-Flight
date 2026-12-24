@@ -21,11 +21,11 @@ const KEYS = [
   [-5.8, 0.30, 0.16, -0.22, -0.05, 2.0, 0.85],
   [-4.8, 0.78, 0.40, -0.40, -0.06, 1.9, 1.00],
   [-3.6, 1.35, 0.60, -0.54, -0.07, 1.8, 1.15],
-  [-2.2, 1.85, 0.72, -0.64, -0.08, 1.8, 1.25],
-  [-0.6, 2.15, 0.76, -0.70, -0.08, 1.9, 1.30],
-  [1.2, 2.20, 0.72, -0.70, -0.08, 2.0, 1.25],
-  [2.8, 2.00, 0.58, -0.62, -0.07, 2.2, 1.00],
-  [4.0, 1.70, 0.42, -0.48, -0.05, 2.8, 0.75],
+  [-2.2, 2.20, 0.72, -0.64, -0.08, 1.8, 1.25],
+  [-0.6, 2.80, 0.76, -0.70, -0.08, 1.9, 1.30],
+  [1.2, 2.90, 0.72, -0.70, -0.08, 2.0, 1.25],
+  [2.8, 2.50, 0.58, -0.62, -0.07, 2.2, 1.00],
+  [4.0, 1.85, 0.42, -0.48, -0.05, 2.8, 0.75],
   [4.8, 1.45, 0.32, -0.36, -0.03, 3.4, 0.60],
 ];
 const NOSE_Z = -6.4, TAIL_Z = 4.8, ENGINE_X = 0.74, ENGINE_Y = -0.02, EXIT = 5.25, FLAT = 0.42;
@@ -90,7 +90,7 @@ export function build({ far = false } = {}) {
 
     // a raked scoop on top for each engine, half sunk into the hump behind it
     const it = K.intake({
-      sign: s, centre: [0.85, 0.52], half: [0.36, 0.2], square: 0.45, lean: 0, rakeFrom: [0.5, 0.4], rake: [0.45, -0.6], uv: uvTop, n: far ? 6 : 24, probe: far ? 0 : 5,
+      sign: s, centre: [0.86, 0.56], half: [0.42, 0.25], square: 0.42, lean: 0, rakeFrom: [0.5, 0.4], rake: [0.45, -0.6], uv: uvTop, n: far ? 6 : 24, probe: far ? 0 : 5,
       outer: far ? [[-1.3, 1.0, 1], [0.9, 0.6, 0]] : [[0.9, 0.55, 0], [0.2, 0.9, 0], [-0.5, 1.02, 0.4], [-1.0, 1.01, 0.8], [-1.28, 1.0, 1], [-1.35, 0.985, 1], [-1.37, 0.95, 1], [-1.33, 0.9, 1], [-1.15, 0.88, 0.9]],
       duct: far ? [[-1.32, 0.95, 1], [-1.25, 0.03, 1]] : [[-1.15, 0.88, 0.9], [-0.8, 0.84, 0.5], [-0.4, 0.74, 0.2], [0.0, 0.6, 0], [0.1, 0.03, 0]],
     });
@@ -113,15 +113,15 @@ export function build({ far = false } = {}) {
   const can = K.canopy({ point: CAN.point, at: CAN.at, z0: CAN.z0, z1: CAN.z1, glassEnd: GLASS_END, bowZ: BOW_Z, rows: far ? 5 : 20, cols: far ? 5 : 17, uvSkin: uvTop, far });
   const c = K.crew({ head: HEAD });
   if (can.fairing) skin.push(can.fairing);
-  dark.push(c.visor);
-  if (!far) dark.push(K.pitot([0, -0.05, NOSE_Z], 0.5), K.blade(0, topY(1.6, 0), 1.6, 1), K.blade(0, bottomY(-3.0, 0), -3.0, -1));
-  if (!lights.length) lights.push(K.strip([[0.1, topY(-5, 0.1), -5.2], [0.1, topY(-5, 0.1), -4.9]], [[0.2, topY(-5, 0.2), -5.2], [0.2, topY(-5, 0.2), -4.9]], [0, 1, 0]));
+  // a long shallow bulge under the middle for the weapon bay
+  if (!far) skin.push(K.fairing({ x: 0, z0: -1.9, z1: 3.0, rx: 1.0, ry: 0.13, skinY: bottomY, up: -1, uv: uvBottom, n: 12, rows: 12 }));
+  if (!far) dark.push(c.visor, K.pitot([0, -0.05, NOSE_Z], 0.5), K.blade(0, topY(1.6, 0), 1.6, 1), K.blade(0, bottomY(-3.0, 0), -3.0, -1));
 
   Object.assign(out, {
     skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, nozzles: K.merge(noz), bores: K.merge(bores), discs,
-    pilot: c.pilot, seat: c.seat, lights: K.merge(lights), hinges, drives,
+    hinges, drives,
   });
-  if (can.frame) out.frame = can.frame;
+  if (!far) Object.assign(out, { frame: can.frame, pilot: c.pilot, seat: c.seat, lights: K.merge(lights) });        // far off: none of the small things
 
   out.anchors = {
     eye: new THREE.Vector3(0, HEAD[1] - 0.02, HEAD_Z - 0.33), head: new THREE.Vector3(...HEAD),

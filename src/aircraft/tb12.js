@@ -107,25 +107,28 @@ export function build({ far = false } = {}) {
     }
   }
 
-  // the air brake: a plate under the belly, opening downward about its front edge
-  const brake = K.airbrake({ x0: -0.3, x1: 0.3, z0: -0.5, z1: 0.6, skinY: bottomY, up: -1, uv: uvBottom });
-  out.brake = brake.moving; hinges.brake = brake.hinge; drives.brake = { brake: 55 * DEG, max: 60 * DEG };
-  dark.push(brake.well);
+  if (!far) {
+    // the air brake: a plate under the belly, opening downward about its front edge
+    const brake = K.airbrake({ x0: -0.3, x1: 0.3, z0: -0.5, z1: 0.6, skinY: bottomY, up: -1, uv: uvBottom });
+    out.brake = brake.moving; hinges.brake = brake.hinge; drives.brake = { brake: 55 * DEG, max: 60 * DEG };
+    dark.push(brake.well);
+    // a bullet fairing where the two tail surfaces meet, and a gun fairing under the nose on the right
+    skin.push(K.pod({ x: 0, y: APEX_Y - 0.02, rx: 0.075, ry: 0.085, n: 8, uvTop, uvBottom, stations: [[4.3, 0.04], [4.6, 1], [5.6, 1], [5.95, 0.5], [6.05, 0.04]] }));
+    skin.push(K.fairing({ x: 0.22, z0: -5.0, z1: -3.4, rx: 0.1, ry: 0.06, skinY: bottomY, up: -1, uv: uvBottom }));
+  }
 
   const nz = K.nozzle({ x: 0, y: ENGINE_Y, start: 1.75, exit: EXIT, r0: 0.5, r1: 0.38, pipeEnd: 0.95, petals: 12, n: far ? 8 : 24, far });
   dark.push(...nz.dark);
   const can = K.canopy({ point: CAN.point, at: CAN.at, z0: CAN.z0, z1: CAN.z1, glassEnd: GLASS_END, bowZ: BOW_Z, rows: far ? 5 : 20, cols: far ? 5 : 17, uvSkin: uvTop, far });
   const c = K.crew({ head: HEAD });
   if (can.fairing) skin.push(can.fairing);
-  dark.push(c.visor);
-  if (!far) dark.push(K.pitot([0, 0, NOSE_Z], 0.6), K.blade(0, topY(0.9, 0), 0.9, 1), K.blade(0, bottomY(-3.2, 0), -3.2, -1));
-  if (!lights.length) lights.push(K.strip([[0.1, topY(-4.4, 0.1), -4.5], [0.1, topY(-4.2, 0.1), -4.2]], [[0.2, topY(-4.4, 0.2), -4.5], [0.2, topY(-4.2, 0.2), -4.2]], [0, 1, 0]));
+  if (!far) dark.push(c.visor, K.pitot([0, 0, NOSE_Z], 0.6), K.blade(0, topY(0.9, 0), 0.9, 1), K.blade(0, bottomY(-3.2, 0), -3.2, -1));
 
   Object.assign(out, {
     skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, nozzles: K.merge(nz.shell), bores: nz.bore, discs: [nz.disc],
-    pilot: c.pilot, seat: c.seat, lights: K.merge(lights), hinges, drives,
+    hinges, drives,
   });
-  if (can.frame) out.frame = can.frame;
+  if (!far) Object.assign(out, { frame: can.frame, pilot: c.pilot, seat: c.seat, lights: K.merge(lights) });        // far off: none of the small things
 
   const tipY = WING_Y + (TIP_X - 0.7) * 0.035;
   out.anchors = {
@@ -133,7 +136,7 @@ export function build({ far = false } = {}) {
     flames: [[0, ENGINE_Y, EXIT - 0.1]], flameWide: 0.5 / 0.66,
     wingtipR: [TIP_X, tipY, 0.6], wingtipL: [-TIP_X, tipY, 0.6],
     lights: { right: [TIP_X + 0.05, tipY + 0.14, LE(TIP_X) - 0.2], left: [-TIP_X - 0.05, tipY + 0.14, LE(TIP_X) - 0.2], tail: [0, APEX_Y + 0.03, 5.62], beacon: [0, topY(0.9, 0) + 0.05, 0.4] },
-    gun: [0.22, -0.3, -4.5],
+    gun: [0.22, bottomY(-4.9, 0.22) - 0.03, -4.95],
     rails: [[TIP_X + 0.02, tipY + 0.14, LE(TIP_X) - 0.5], [-TIP_X - 0.02, tipY + 0.14, LE(TIP_X) - 0.5], [3.05, WING_Y - 0.36, -1.0], [-3.05, WING_Y - 0.36, -1.0]],
   };
   const WING = [[0.8, LE(0.8)], [TIP_X, LE(TIP_X)], [TIP_X, TE(TIP_X)], [BOOM_X, TE(BOOM_X)], [0.8, TE(0.8)]];

@@ -57,7 +57,16 @@ const gloveAt = sign => x => {
   return st;
 };
 
+const gloveTop = (z, x) => { const st = gloveAt(1)(Math.abs(x)); return WING_Y + K.halfThick(st, clamp((z - st.le[2]) / (st.te[2] - st.le[2]), 0, 1)); };
+
 // ---- tail
+// two small fins under the engines, leaning outward
+const VFIN = { x: 1.05, y: -0.7, cant: 28 * DEG, h: 0.8 };
+const vfinAt = sign => s => {
+  const f = clamp(s / VFIN.h, 0, 1), st = { le: [sign * (VFIN.x + s * Math.sin(VFIN.cant)), VFIN.y - s * Math.cos(VFIN.cant), lerp(5.2, 6.5, f)], te: [sign * (VFIN.x + s * Math.sin(VFIN.cant)), VFIN.y - s * Math.cos(VFIN.cant), lerp(8.1, 7.8, f)], s };
+  st.t = Math.max(0.04, K.chordOf(st) * 0.05);
+  return st;
+};
 const STAB_PIVOT = [1.45, -0.05, 8.0], DROOP = 20 * DEG, STAB_DROP = 2.85 * Math.tan(DROOP);      // the tailplanes hang 20 degrees below level
 const STAB = [[1.45, 5.9], [4.3, 8.7], [4.3, 10.1], [1.45, 9.3]];
 const FIN_Y = 0.5, FIN_H = 3.0, RUDDER = { a: 0.45, b: 2.7 };
@@ -101,7 +110,11 @@ export function build({ far = false } = {}) {
     const nz = K.nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 8.3, exit: EXIT, r0: 0.62, r1: 0.47, pipeEnd: 7.4, petals: 16, n: far ? 8 : 28, far });
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
 
+    // a fin under each engine
+    skin.push(...K.flyingSurface({ at: vfinAt(s), spans: far ? [-0.25, VFIN.h] : [-0.25, 0, 0.4, VFIN.h], normal: [s * Math.cos(VFIN.cant), Math.sin(VFIN.cant), 0], K: far ? 2 : 8, uvUp: bottom, uvDown: bottom }).fixed);
     if (!far) {
+      // the round fairing over the wing's pivot, on top of the glove
+      skin.push(K.fairing({ x: s * PIVOT[0], z0: PIVOT[2] - 1.0, z1: PIVOT[2] + 1.15, rx: 0.5, ry: 0.075, skinY: gloveTop, uv: uvTop, n: 10, rows: 10 }));
       // a pylon under each glove with its rail, and a formation-light strip along the nose
       skin.push(...K.pylon({ x: s * 2.35, y: WING_Y - 0.12, z0: -0.9, z1: 0.7, drop: 0.34, uv: uvBottom }));
       const edge = k => [-8.3, -7.9, -7.5, -7.1].map(z => { const w = BODY.fus(z).w * k; return [s * w, topY(z, s * w), z]; });
@@ -129,29 +142,37 @@ export function build({ far = false } = {}) {
     drives.rudder = { yaw: 22 * DEG, max: 26 * DEG };                    // a positive angle puts the trailing edge to the right
   }
 
-  // the air brake: a plate on the back between the engines, opening upward about its front edge
-  const brake = K.airbrake({ x0: -0.5, x1: 0.5, z0: 1.7, z1: 3.5, skinY: topY, uv: uvTop });
-  out.brake = brake.moving; hinges.brake = brake.hinge; drives.brake = { brake: 50 * DEG, max: 55 * DEG };
-  dark.push(brake.well);
+  if (!far) {
+    // the air brake: a plate on the back between the engines, opening upward about its front edge
+    const brake = K.airbrake({ x0: -0.5, x1: 0.5, z0: 1.7, z1: 3.5, skinY: topY, uv: uvTop });
+    out.brake = brake.moving; hinges.brake = brake.hinge; drives.brake = { brake: 50 * DEG, max: 55 * DEG };
+    dark.push(brake.well);
+    // a blade down the middle of the intake's mouth: one duct for each engine
+    skin.push(...K.pylon({ x: 0, y: -0.72, z0: -3.55, z1: -2.3, drop: 0.54, thick: 0.07, rail: 0, uv: uvBottom }));
+    // between the jet pipes, a pointed fairing; a gun fairing low on the right of the nose; a sensor ball under it
+    skin.push(K.pod({ x: 0, y: 0.08, rx: 0.2, ry: 0.3, uvTop, uvBottom, stations: [[7.3, 0.05], [7.9, 1], [8.8, 0.9], [9.5, 0.45], [9.75, 0.04]] }));
+    skin.push(K.fairing({ x: 0.42, z0: -7.0, z1: -4.9, rx: 0.13, ry: 0.07, skinY: bottomY, up: -1, uv: uvBottom }));
+    const ball = new THREE.SphereGeometry(0.115, 12, 8); ball.translate(0, bottomY(-8.3, 0) - 0.03, -8.3);
+    dark.push(K.flat(ball));
+  }
 
   const can = K.canopy({ point: CAN.point, at: CAN.at, z0: CAN.z0, z1: CAN.z1, glassEnd: GLASS_END, bowZ: BOW_Z, rows: far ? 5 : 22, cols: far ? 5 : 19, uvSkin: uvTop, far });
   const c = K.crew({ head: HEAD });
   if (can.fairing) skin.push(can.fairing);
-  dark.push(c.visor);
   if (!far) {
-    dark.push(K.pitot([0, 0, NOSE_Z]), K.blade(0, topY(0.4, 0), 0.4, 1), K.blade(0, bottomY(-5.6, 0), -5.6, -1));
+    dark.push(c.visor, K.pitot([0, 0, NOSE_Z]), K.blade(0, topY(0.4, 0), 0.4, 1), K.blade(0, bottomY(-5.6, 0), -5.6, -1));
     // a light strip on each side of the fin
     for (const n of [1, -1]) {
       const row = sv => [0.34, 0.5].map(cf => { const st = finAt(sv), p = K.mix3(st.le, st.te, cf); return [n * K.halfThick(st, cf), p[1], p[2]]; });
       lights.push(K.strip(row(2.3), row(2.4), [n, 0, 0]));
     }
-  } else lights.push(K.strip([[0.2, topY(-8, 0.2), -8.2], [0.2, topY(-8, 0.2), -7.8]], [[0.3, topY(-8, 0.3), -8.2], [0.3, topY(-8, 0.3), -7.8]], [0, 1, 0]));
+  }
 
   Object.assign(out, {
     skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, nozzles: K.merge(noz), bores: K.merge(bores), discs,
-    pilot: c.pilot, seat: c.seat, lights: K.merge(lights), hinges, drives,
+    hinges, drives,
   });
-  if (can.frame) out.frame = can.frame;
+  if (!far) Object.assign(out, { frame: can.frame, pilot: c.pilot, seat: c.seat, lights: K.merge(lights) });        // far off: none of the small things
 
   const tipX = PIVOT[0] + REACH, tipLE = PIVOT[2] - AHEAD + REACH * Math.tan(SPREAD), gx = GLOVE_X;
   const WING = [[gx, GLOVE_LE(gx)], [tipX, tipLE], [tipX, tipLE + 0.9], [5.0, PIVOT[2] + BEHIND + 2.5 * 0.098], [gx, PIVOT[2] + BEHIND + 0.06]];
@@ -160,7 +181,7 @@ export function build({ far = false } = {}) {
     flames: [[ENGINE_X, ENGINE_Y, EXIT - 0.12], [-ENGINE_X, ENGINE_Y, EXIT - 0.12]], flameWide: 0.62 / 0.66,
     wingtipR: [tipX, WING_Y, tipLE + 0.7], wingtipL: [-tipX, WING_Y, tipLE + 0.7],
     lights: { right: [tipX, WING_Y, tipLE + 0.2], left: [-tipX, WING_Y, tipLE + 0.2], tail: [0, FIN_Y + FIN_H, 9.0], beacon: [0, topY(0.4, 0) + 0.06, 0.9] },
-    gun: [0.74, 0.2, -5.9],
+    gun: [0.42, bottomY(-6.9, 0.42) - 0.03, -6.95],
     rails: [[2.35, WING_Y - 0.5, -1.2], [-2.35, WING_Y - 0.5, -1.2], [0.95, bottomY(1.5, 0.95) - 0.08, 1.2], [-0.95, bottomY(1.5, 0.95) - 0.08, 1.2]],
   };
   out.paint = {
