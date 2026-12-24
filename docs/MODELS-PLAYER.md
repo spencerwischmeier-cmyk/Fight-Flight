@@ -21,11 +21,11 @@ VG-31, 14,300 for the BW-52, 11,800 for the TB-12; far off about 700, 600 and 75
 
 | id | what makes it its own | movers (what drives them; positive angle) |
 |---|---|---|
-| `vg31` Longreach | two seats in tandem; ONE wide raked intake under the body with a blade down its middle; a glove each side and an outer wing on a pivot at (2.5, 0.42, 0.8); tailplanes that droop 20 degrees; one tall fin and two small leaning fins under the engines | `wingR/L` (sweep 45 deg about an upright pivot: 20 to 65 degrees of sweep; positive carries the tip back), `stabR/L` (pitch -18, roll -7 a side; positive = trailing edge down), `rudder` (yaw 22; positive = trailing edge right), `brake` (plate on the back, 50; positive = open) |
+| `vg31` Longreach | ONE wide raked intake under the body with a blade down its middle; a glove each side and an outer wing on a pivot at (2.5, 0.42, 0.8); tailplanes that droop 20 degrees; one tall fin and two small leaning fins under the engines | `wingR/L` (sweep 45 deg about an upright pivot: 20 to 65 degrees of sweep; positive carries the tip back), `stabR/L` (pitch -18, roll -7 a side; positive = trailing edge down), `rudder` (yaw 22; positive = trailing edge right), `brake` (plate on the back, 50; positive = open) |
 | `bw52` Broadleaf | no tail at all: a lens-shaped middle blended into one swept wing with a W trailing edge; scoops on top; two FLAT exhausts (a round pipe squashed to 0.42 of its height) | `inboardR/L` (pitch -14), `elevonR/L` (pitch -18, roll -15 a side), `splitUpR/L` and `splitDownR/L` (the split tips: yaw 8, brake 28; they REST 8 degrees open each, so the side away from the yaw can shut exactly while the other opens: the two halves never cross) |
 | `tb12` Wishbone | a pod with shoulder scoops and one engine; two booms; the tail is two surfaces leaning in from the boom ends to meet over the jet (no tailplane, `STAB: null`, drawn on the fin sheet) | `ruddervatorR/L` (pitch 20 with opposite signs, yaw 15 the same sign; positive = trailing edge to the right on both), `aileronR/L` (roll 22), `flapR/L` (flap 32; positive = down), `brake` (plate under the belly, 55) |
 
-Every aircraft also has: `frame`, `pilot` (two heads on the VG-31), `seat`, `lights` (formation strips), a pitot
+Every aircraft also has: `frame`, `pilot`, `seat`, `lights` (formation strips), a pitot
 and two aerials in `dark`, pylons and rails, a gun fairing, and full `anchors` and `paint`. With `{ far: true }`
 the small things, the brake and every hinged trailing edge (the split tips too) are left out; the VG-31 keeps its
 swinging wings and tailplanes.

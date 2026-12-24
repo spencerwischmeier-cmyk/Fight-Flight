@@ -76,7 +76,7 @@ export function build({ far = false } = {}) {
     keep('aileron' + side, outer, { roll: -22 * DEG * s, max: 25 * DEG });
 
     // the boom, and on its end one half of the wishbone tail
-    skin.push(K.pod({ x: s * BOOM_X, y: BOOM_Y, rx: 0.21, ry: 0.25, n: far ? 6 : 12, uvTop, uvBottom, stations: [[-2.45, 0.04], [-2.2, 0.45], [-1.6, 0.9], [-0.8, 1], [1.2, 1], [3.6, 0.82], [5.5, 0.62], [5.95, 0.3], [6.05, 0.04]] }));
+    skin.push(K.pod({ x: s * BOOM_X, y: BOOM_Y, rx: 0.23, ry: 0.26, n: far ? 6 : 12, uvTop, uvBottom, stations: [[-2.45, 0.04], [-2.2, 0.45], [-1.6, 0.9], [-0.8, 1], [1.2, 1], [3.6, 0.82], [5.5, 0.62], [5.95, 0.3], [6.05, 0.04]] }));
     const fin = K.flyingSurface({
       at: finAt(s), far, K: Kc, normal: finNormal(s), spans: far ? [-0.2, FIN_L + 0.03] : [-0.2, 0, 0.9, 1.8, FIN_L - 0.2, FIN_L + 0.03],
       cut: { ...RUDDERVATOR, frac: st => 1 - lerp(0.7, 0.46, st.s / FIN_L) / K.chordOf(st) },
@@ -96,6 +96,9 @@ export function build({ far = false } = {}) {
     skin.push(it.skin); dark.push(it.inside);
 
     if (!far) {
+      // a small bumper fin under each boom's end
+      const bumper = sv => ({ le: [s * BOOM_X, BOOM_Y - 0.1 - sv, 4.45 + sv * 1.2], te: [s * BOOM_X, BOOM_Y - 0.1 - sv, 5.8 - sv * 0.35], t: 0.05, s: sv });
+      skin.push(...K.flyingSurface({ at: bumper, spans: [-0.1, 0.2, 0.4], normal: [s, 0, 0], K: 6, uvUp: bottom, uvDown: bottom }).fixed);
       // a slim missile rail on each wingtip, a pylon under each wing, and a light strip on each fin
       skin.push(K.pod({ x: s * (TIP_X + 0.02), y: WING_Y + 0.14, rx: 0.06, ry: 0.075, n: 8, phase: Math.PI / 8, uvTop, uvBottom, stations: [[LE(TIP_X) - 0.55, 0.04], [LE(TIP_X) - 0.3, 1], [TE(TIP_X) + 0.1, 1], [TE(TIP_X) + 0.24, 0.6], [TE(TIP_X) + 0.28, 0.04]] }));
       skin.push(...K.pylon({ x: s * 3.05, y: WING_Y + 0.02, z0: -0.55, z1: 0.5, drop: 0.3, uv: uvBottom }));
