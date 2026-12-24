@@ -3,6 +3,10 @@
 // noise and oscillators, so they can follow the throttle; one-shots and voices are recorded clips; the
 // music plays from two ordinary audio elements wired into the same mix.
 import { SFX, VOICE, MUSIC, WHO } from './sounds.js';
+// Who is speaking, as shown beside the words. sounds.js names the first three; the wingman (lines with
+// who: 'wing', round 5) is "Ember Two" here until sounds.js says otherwise. A wingman is a radio voice like the
+// controller's: keyed on and off with a click, its words on screen, and always the same pilot (no change of pitch).
+const SPEAKER = { wing: 'Ember Two', ...WHO };
 
 const BASE = 'audio/';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -272,7 +276,8 @@ export class Sound {
       input.connect(hp); hp.connect(pk); pk.connect(sh); sh.connect(lp); lp.connect(comp); comp.connect(out); out.connect(this.bus.voice);
       return input;
     };
-    this.set = { awacs: make(380, 3200, 2.6, 0.8, 1900), enemy: make(560, 2500, 6, 0.55, 1500), jet: make(160, 6500, 1.1, 0.62, 2600) };
+    this.set = { awacs: make(380, 3200, 2.6, 0.8, 1900), enemy: make(560, 2500, 6, 0.55, 1500), jet: make(160, 6500, 1.1, 0.62, 2600),
+      wing: make(450, 2900, 3.6, 0.72, 1700) };      // (another cockpit's radio: a little narrower and rougher than the controller's desk)
   }
 
   // The click and hiss of a radio keying on and off.
@@ -349,7 +354,7 @@ export class Sound {
     this._note('say', item.key);
     if (item.group.words) {            // nothing to play: show the words for about as long as they would take to say
       cur.end = this.clock + Math.min(7, 1.4 + line[0].length * 0.055);
-      if (who !== 'jet') { cur.shown = true; this.onSubtitle?.(who, WHO[who], line[0]); this._squelch(0, 0.07, 0.16); }
+      if (who !== 'jet') { cur.shown = true; this.onSubtitle?.(who, SPEAKER[who] ?? '', line[0]); this._squelch(0, 0.07, 0.16); }
       return;
     }
     this._clip(file).then(buf => {
@@ -358,12 +363,12 @@ export class Sound {
       const src = c.createBufferSource(), g = this._gain(1);
       src.buffer = buf;
       if (who === 'enemy') src.playbackRate.value = 0.94 + Math.random() * 0.14;       // a different pilot each time, near enough
-      src.connect(g); g.connect(this.set[who]);
+      src.connect(g); g.connect(this.set[who] ?? this.set.awacs);      // (a speaker nobody has named yet is heard as a radio voice)
       const dur = buf.duration / src.playbackRate.value;
       if (radio) { this._squelch(0, 0.07, 0.16); this._squelch(lead + dur, 0.14, 0.11); }
       src.start(c.currentTime + lead);
       cur.src = src; cur.gain = g; cur.end = this.clock + lead + dur + (radio ? 0.16 : 0.05);
-      if (radio) { cur.shown = true; this.onSubtitle?.(who, WHO[who], line[0]); }
+      if (radio) { cur.shown = true; this.onSubtitle?.(who, SPEAKER[who] ?? '', line[0]); }
     }).catch(() => { if (ch.cur === cur) ch.cur = null; });
   }
 

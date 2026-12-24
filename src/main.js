@@ -519,7 +519,7 @@ function setVoices(v) { sound.setVoices(v); pressed('voices', x => (x === '1') =
 // "Shake and darkening": how much of the buffet, rattle, knocks, head movement and darkening under G to show.
 // Off leaves the picture as steady as it was before any of them existed.
 const COMFORT = { full: 1, shake: 1, less: 0.5, off: 0 };
-// ("Shake only", round 5: all of the camera's movement, and the picture never greys or darkens under G)
+// ("Shake", round 5: all of the camera's movement, and the picture never greys or darkens under G)
 let greying = 1;
 function setComfort(v) {
   if (!(v in COMFORT)) v = 'full';
