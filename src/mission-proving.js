@@ -20,6 +20,9 @@ function weave(x, z, n, step, side, y) {
   return Array.from({ length: n }, (_, i) => [x + i * step, y + (i % 2) * 40, z + (i % 2 ? side : -side)]);
 }
 
+// The gun run's targets: three gun sites, a missile site, and two fuel tanks close enough to go up together.
+const STRIKE_SITES = [{ kind: 'gun', x: -420, z: 180 }, { kind: 'gun', x: 380, z: -260 }, { kind: 'missile', x: 40, z: 520 }, { kind: 'fuel', x: 60, z: -80 }, { kind: 'fuel', x: 150, z: -80, beside: true }, { kind: 'gun', x: -60, z: -420 }];
+
 export const COURSES = {
   // the fastest: eight gates in a long shallow zigzag from Kiln Head out past Gull Rocks. Fifteen kilometres.
   dash: {
@@ -38,7 +41,20 @@ export const COURSES = {
     radius: 120, limit: 100, medals: { gold: 49.5, silver: 57, bronze: 70 },      // (stand-in: the tightest turner 47.8 s, the next 51.6, the first jet 65.0)
   },
   // the toughest, with the most rockets and the biggest gun: a short strike through ground fire
-  strike: { id: 'strike', name: 'Gun run', goal: 'Gun run: targets', for: 'armour', sky: 'overcast', blurb: 'Six targets on Kiln Head and ninety seconds of flak.', gates: [], radius: 0, limit: 90, medals: {} },
+  // (no gates: `sites` are stood on the island named by `at`, x and z metres from its middle, the way a mission's
+  // are. The clock runs from the start, and every point of damage taken adds `hurt` seconds.)
+  // It flies (tools/missionflytest.node.mjs destroys all six with the real fight) but is switched off: by seconds
+  // and damage the stand-in, which fires missiles only, is quicker in the first jet (57 s) and quickest in the
+  // lightest aircraft (39 to 48 s) than in the three tough ones the course is for (60 to 62 s). It needs a rule
+  // that lets a big gun, many rockets and thick armour tell before it is given medal times and switched on.
+  strike: {
+    id: 'strike', name: 'Gun run', goal: 'Gun run: targets', for: 'armour', sky: 'overcast',
+    blurb: 'Six targets on Kiln Head, with guns and a missile site shooting back.',
+    start: { x: 12600, y: 900, z: 47800, heading: -Math.PI / 2 },
+    at: { x: 19000, z: 47800, name: 'Kiln Head' },
+    sites: STRIKE_SITES,
+    gates: [], radius: 0, hurt: 0.2, limit: 150, medals: { gold: 0, silver: 0, bronze: 0 },       // SWITCHED OFF: no medal times, so it counts as not built (see isBuilt)
+  },
   // the lightest on the stick: ten gates in a shallow weave that only count when flown on a wing tip. An aircraft
   // that rolls quickly can leave it late and keep its line; a slow one has to roll early or take the penalty.
   roll: {
@@ -50,10 +66,11 @@ export const COURSES = {
   },
 };
 export const ORDER = ['dash', 'slalom', 'strike', 'roll'];
-export const isBuilt = kind => (COURSES[kind]?.gates.length ?? 0) > 0;
+export const isBuilt = kind => (COURSES[kind]?.gates.length ?? 0) > 0 || ((COURSES[kind]?.sites?.length ?? 0) > 0 && COURSES[kind].medals.gold > 0);
 // How many gates a course has, and what it asks of the pilot in plain words (for the card shown before it).
-export const total = c => c?.gates.length ?? 0;
+export const total = c => (c?.gates.length || c?.sites?.length) ?? 0;
 export function asks(c) {
+  if (c.sites) return [`Destroy all ${total(c)} targets on ${c.at.name}. Its guns and missiles will be shooting back.`, 'The clock starts at once, and every hit you take adds to your time.'];
   const out = [`Fly through all ${total(c)} gates in order. The amber ring is the next one.`];
   if (c.bank) out.push(`Be banked hard over as you pass each one: roll onto your side. A gate flown too flat costs ${c.penalty} seconds.`);
   out.push('The clock starts at the first gate and stops at the last.');
@@ -95,15 +112,22 @@ export function fliesFor(a) {
 // One flight of a gate course. update() is told where the jet is once a frame. The clock starts at the first gate
 // (the run-in is free, but not for ever), and the flight is over at the last gate or when the time is up.
 export class CourseRun {
-  constructor(course) { this.course = course; this.next = 0; this.time = 0; this.wait = 0; this.over = false; this.result = null; this.flat = false; this.inside = false; this.faults = 0; }
-  get started() { return this.next > 0; }
+  constructor(course) { this.course = course; this.next = 0; this.time = 0; this.wait = 0; this.over = false; this.result = null; this.flat = false; this.inside = false; this.faults = 0; this.hurt = 0; }
+  get started() { return this.next > 0 || !!this.course.sites; }
   // `bank` is the jet's bank in radians (either way), for a course whose gates must be flown on a wing tip. Such
   // a gate counts the moment the jet is banked hard enough inside it. Flown right through without that, it is
   // behind the jet all the same: `penalty` seconds go on the clock, `faults` counts it, `flat` is set for that
   // frame so the page can say so, and the next gate is the one to fly.
-  update(dt, pos, bank = 0) {
+  // A course of targets has no gates: `down` is how many of them are destroyed and `hurt` the damage taken so far.
+  update(dt, pos, bank = 0, down = 0, hurt = 0) {
     if (this.over) return;
     const c = this.course, g = c.gates[this.next];
+    if (c.sites) {
+      this.time += dt; this.next = Math.min(down, c.sites.length); this.hurt = hurt;
+      if (this.next >= c.sites.length) return this._end(true);
+      if (this.time >= c.limit) this._end(false);
+      return;
+    }
     if (this.started) this.time += dt; else if ((this.wait += dt) > 90) return this._end(false);
     this.flat = false;
     const within = !!g && Math.hypot(wrap(pos.x - g[0]), pos.y - g[1], wrap(pos.z - g[2])) <= c.radius;
@@ -114,9 +138,10 @@ export class CourseRun {
     if (this.time >= c.limit) this._end(false);
   }
   _end(won) {
-    const t = this.time;
+    // (the time that counts: the seconds flown, and on a course of targets the seconds the damage taken adds)
+    const added = (this.course.hurt ?? 0) * (this.hurt ?? 0), t = this.time + added;
     this.over = true;
-    this.result = { won, time: Math.round(t * 10) / 10, gates: this.next, faults: this.faults, medal: won ? medalFor(this.course, t) : null };
+    this.result = { won, time: Math.round(t * 10) / 10, gates: this.next, faults: this.faults, added: Math.round(added * 10) / 10, medal: won ? medalFor(this.course, t) : null };
   }
 }
 

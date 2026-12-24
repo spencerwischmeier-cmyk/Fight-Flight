@@ -78,7 +78,7 @@ built one it leans furthest toward.
 | `dash`, Speed run | the fastest | `fly.top` | eight gates in a shallow zigzag from Kiln Head out past Gull Rocks, 15 km, noon | 27.5 / 31.5 / 38 s | built |
 | `slalom`, Stack slalom | the tightest turner | `fly.turn` | ten gates 520 m apart, 340 m to each side, 300 m up over the sea stacks of The Tines, dawn | 49.5 / 57 / 70 s | built |
 | `roll`, Knife edge | the lightest on the stick | `fly.roll` | ten gates 900 m apart in a shallow weave north of Kiln Head, each to be flown banked 50 degrees or more, dusk | 25 / 30 / 40 s | built |
-| `strike`, Gun run | the toughest, most rockets, biggest gun | `armour`, `special`, `gun` | six ground targets on Kiln Head and ninety seconds of flak | none yet | designed, switched off |
+| `strike`, Gun run | the toughest, most rockets, biggest gun | `armour`, `special`, `gun` | six ground targets on Kiln Head, guns and a missile site shooting back, overcast | none yet | written, switched off |
 
 Whose course is whose (round 5's nine aircraft): speed run Ashwing and Longreach; slalom Switchback and Pennant;
 knife edge Wishbone and Quickthorn; gun run Bulwark, Ironbark and Broadleaf, who meanwhile fly the speed run
@@ -100,7 +100,8 @@ the aircraft the course is for and cannot in the first jet: speed run Longreach 
 stand-in points at the next gate, boosts when lined up, brakes when the gate is far off the nose; on the knife
 edge it rolls for the gate after two tenths of a second before each gate and holds the jet on its side until the
 gate is behind, which only a quick roller is over in time for. A person who rolls earlier can do better in a
-slower-rolling aircraft: that is skill, and allowed. To build another course: give its entry gates, fly it in the
+slower-rolling aircraft: that is skill, and allowed. Sundial has a word at the end (`pGold`, `pDone`, `pLate` in
+`mission-lines.js`: shown as words until recorded). To build another course: give its entry gates, fly it in the
 test, set the medals from the times, and check the line from gate to gate stays 100 m clear of `heightAt`.
 
 **The gates in the world** (`Gates` in `src/mission-gates.js`): one instanced mesh in the jet's scene
@@ -128,11 +129,18 @@ aircraft under `game.store` key `proving` (`{ [aircraftId]: { [course]: seconds 
 course, won, time, medal, gates, faults, jet }`; no `'mission:end'` is sent, so nothing is paid and no medal of
 the hangar's is earned. `game.begin({ mode: 'proving', course })` is the mode.
 
-**The gun run, for whoever builds it.** `io.sites` and `combat.spawnSites` will stand six targets on Kiln Head
-(it needs `goal` set to the island for the flight), `onKill` with how `'site'` counts them, and the stand-in in
-`tools/missionflytest.node.mjs` already attacks ground targets. What is missing is a fair medal: by time alone the
-slow, tough aircraft the course is for would lose to the first jet. Count seconds plus seconds for damage taken,
-so armour tells, and fly it with each aircraft's armour, gun and rockets as the arsenal applies them.
+**The gun run: written, flown in Node, switched off.** Its data is in `COURSES.strike` (`sites` stood on the
+island named by `at` through `io.sites`, the clock running from the start, `hurt` seconds added for each point of
+damage taken) and `missions.js` flies it: targets counted on the readout through `'kill'`, the island marked for
+the display, the same cards. It is off because it has no medal times (`isBuilt` asks for them), so the card says
+"Not built yet" and nothing the player can press reaches it. `tools/missionflytest.node.mjs` gives it medal times
+for one flight each in three aircraft, with the real fight over the real Kiln Head and each aircraft's armour,
+missiles and gun fitted as the arsenal fits them: all six targets destroyed, Ironbark 62.1 s, Ashwing 57.2 s,
+Wishbone 38.8 s. That is the trouble: by seconds, the stand-in (which fires missiles only and is seldom hit: damage
+added 0 to 3 s) is quicker in the first jet than in the three tough aircraft the course is for, and quickest in the
+lightest. Before it is switched on it needs a rule that lets a big gun, many rockets and thick armour tell (the
+gun and rockets only, say, so every pass is made through the flak), a stand-in that flies that way, and gold set
+where the Ironbark makes it and the Ashwing cannot. Then give `medals` their times: that is the switch.
 
 ## The aircraft on the briefing
 
@@ -269,7 +277,7 @@ bomber or cargo ship through; then times the difficulty. Each mission sets the t
   takes the radar first and flies out to 3.5 km between runs (a jet that steers straight at a point on the ground
   circles it for ever). Its sea is flat: the targets stand at sea level there, so it says nothing about the hill.
   It also leaves the bombers, the convoy and the strike alone to see what happens, and reads the marks.
-- Chrome, four short files, each one page load and well under two minutes; run any of them as
+- Chrome, five short files, each one page load and well under two minutes; run any of them as
   `flock -w 300 /tmp/chrome.lock node tools/<file>` (screenshots in `shots/`). All use `?mspeed=6`, which makes
   mission time (not the fight) run six times as fast.
   - `missiontest.chrome.mjs`: title, list, briefing, Mission 1 by touch at 844x390, Restart and Main menu from the
@@ -280,3 +288,9 @@ bomber or cargo ship through; then times the difficulty. Each mission sets the t
   - `mission67test.chrome.mjs`: the list of seven, the strike's briefing with the aircraft line and the way to the
     hangar and back, the strike on the real island (radar first, a fuel tank taking its neighbours), the last
     mission, the closing screen at three sizes, the finished list (`shots/r-*.jpg`).
+  - `missionprovetest.chrome.mjs` (44 to 60 s): the list's top line and "Best" lines, the report's aircraft line, the
+    row for the proving flights, the card, a speed run from the first ring to the end card, the knife edge at dusk
+    and at night, the card on a phone held upright (`shots/p-*.jpg`).
+- `node tools/missionprovetest.node.mjs`: the proving flights in plain Node: which course each aircraft gets, the
+  rules (gates, the knife edge's bank and penalty), the rings, the saved times, the cards, and every built course
+  flown with real aircraft to prove its medal times.

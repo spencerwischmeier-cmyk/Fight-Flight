@@ -33,6 +33,7 @@ let rings = null;          // the gates drawn in the world (src/mission-gates.js
 let proved = null;         // how the last proving flight came out, for its end card
 let carded = null;         // the course on the proving card
 let intro = 0;             // seconds left of the words shown as a proving flight begins
+let hurt = 0, hurtWas = 0; // damage taken on a course of targets so far, and the fight's own count last frame
 const facts = { alive: 0, damage: 0, losses: 0, dead: false, bombers: 0, cargo: 0, targets: 0, kinds: { gun: 0, missile: 0, radar: 0, fuel: 0 } };
 const shown = { goal: null, count: null, clock: null, score: null, leaks: null, sec: -1, kills: -1, late: false };      // what the readout says now
 let goal = null;           // the place this mission is about (what its bombers or ships are making for): { x, z, reach, name, base }, or null
@@ -298,32 +299,40 @@ function beginCourse(k) {
   if (ui.enemiesRow) ui.enemiesRow.hidden = true;
   // what the course asks, in the middle of the screen for the run-in (the clock has not started)
   ui.banner.firstChild.textContent = c.name;
-  ui.banner.lastChild.textContent = `${total(c)} gates${c.bank ? ' · on your side' : ''} · gold ${secs(c.medals.gold)}`;
+  ui.banner.lastChild.textContent = `${total(c)} ${c.sites ? 'targets' : 'gates'}${c.bank ? ' · on your side' : ''} · gold ${secs(c.medals.gold)}`;
   ui.banner.classList.remove('lost'); ui.banner.hidden = false;
   intro = 5;
-  if (f) ringsUp()?.show(c, f.pos, 0);
+  if (f && c.gates.length) ringsUp()?.show(c, f.pos, 0);
+  // a course of targets: they are stood on its island the way a mission's are, and the island is what is pointed at
+  targets.length = 0; hurt = 0; hurtWas = 0;
+  if (c.sites) { goal = { x: c.at.x, z: c.at.z, reach: 0, name: c.at.name, base: false }; io.sites({ sites: c.sites }); }
   gate();
 }
 // The next gate: counted on the readout, and marked for the display the way a mission marks a place.
 function gate() {
   const c = lap.course, g = c.gates[lap.next];
-  put('count', ui.count, `${lap.next}/${c.gates.length}`);
+  put('count', ui.count, `${lap.next}/${total(c)}`);
   marks.length = 0;
   if (g && !lap.over) { const k = markPool[0]; k.x = g[0]; k.y = g[1]; k.z = g[2]; k.name = `Gate ${lap.next + 1}`; marks[0] = k; }
-  emit('mission:objective', { text: c.goal, done: lap.next, total: c.gates.length, at: marks });
+  else if (c.sites && !lap.over) { const k = markPool[0]; k.x = c.at.x; k.y = 0; k.z = c.at.z; k.name = c.at.name; marks[0] = k; }
+  emit('mission:objective', { text: c.goal, done: lap.next, total: total(c), at: marks });
 }
 function courseTick(dt) {
   if (lap.over) { if ((moment -= dt) <= 0) game.end(); return; }
   const before = lap.next, f = game.flight;
   if (intro > 0 && ((intro -= dt) <= 0 || lap.started)) { intro = 0; ui.banner.hidden = true; }
-  lap.update(dt, f.pos, f.bank ?? 0);
+  // (damage taken is added up as it comes: the fight starts the count again each time the jet is shot down)
+  const dmg = lap.course.sites ? game.combat?.player?.damage ?? 0 : 0;
+  if (dmg > hurtWas) hurt += dmg - hurtWas;
+  hurtWas = dmg;
+  lap.update(dt, f.pos, f.bank ?? 0, lap.course.sites ? lap.course.sites.length - targets.length : 0, hurt);
   const sec = Math.floor(lap.time);
   if (sec !== shown.sec) { shown.sec = sec; put('clock', ui.clock, clock(sec)); }
   if (lap.next !== before) {
     // (the chime `gate` is to be recorded: until then two short notes, or one low one for a gate flown too flat)
     if (lap.flat) { game.sound?.beep?.(300, 0.16, 0.14, 'sawtooth'); game.toast?.(`Too flat: ${lap.course.penalty} seconds added`, 'bad'); }
     else { game.sound?.beep?.(880, 0.07, 0.12); game.sound?.beep?.(1320, 0.1, 0.1); }
-    rings?.show(lap.course, f.pos, lap.next);
+    if (lap.course.gates.length) rings?.show(lap.course, f.pos, lap.next);
     if (intro > 0) { intro = 0; ui.banner.hidden = true; }
     gate();
   } else if (rings && f.shift?.lengthSq?.() > 0) rings.show(lap.course, f.pos, lap.next);        // the world wrapped round the jet
@@ -336,12 +345,13 @@ function courseTick(dt) {
   gate();
   rings?.hide();
   ui.banner.firstChild.textContent = r.won ? 'Course complete' : 'Out of time';
-  ui.banner.lastChild.textContent = r.won ? `${c.name} · ${secs(r.time)}${r.medal ? ' · ' + r.medal : ''}${fresh ? ' · new best' : ''}` : `${r.gates} of ${c.gates.length} gates`;
+  ui.banner.lastChild.textContent = r.won ? `${c.name} · ${secs(r.time)}${r.medal ? ' · ' + r.medal : ''}${fresh ? ' · new best' : ''}` : `${r.gates} of ${total(c)} ${c.sites ? 'targets' : 'gates'}`;
   ui.banner.classList.toggle('lost', !r.won);
   ui.banner.hidden = false;
   moment = 2.6;
   game.sound?.sting?.(r.won ? 'win' : 'lose');
-  emit('proving:end', { course: c.id, won: r.won, time: r.time, medal: r.medal, gates: r.gates, faults: r.faults, jet });
+  say(!r.won ? 'pLate' : r.medal === 'Gold' ? 'pGold' : 'pDone', 8, 0.4, 6);       // (Sundial's word on it: shown as words until recorded)
+  emit('proving:end', { course: c.id, won: r.won, time: r.time, medal: r.medal, gates: r.gates, faults: r.faults, added: r.added, jet });
 }
 
 // ---- the proving card: before a flight it says what the course asks; after one, how it went
@@ -360,11 +370,13 @@ function showProve(kind, done = null) {
     // the end card: the time, the medal, this aircraft's best, and what the next medal takes
     const up = done.won ? nextMedal(c, done.time) : null;
     ui.pvTime.textContent = done.won ? done.time.toFixed(1) : '–';
-    ui.pvMedal.textContent = !done.won ? `${done.gates} of ${total(c)} gates` : done.medal ? `${done.medal} medal` : 'No medal';
+    const things = c.sites ? 'targets' : 'gates';
+    ui.pvMedal.textContent = !done.won ? `${done.gates} of ${total(c)} ${things}` : done.medal ? `${done.medal} medal` : 'No medal';
     ui.pvBest.textContent = !done.won ? (best ? `${who ?? 'Best'}: ${secs(best)}` : '') : done.fresh ? `A new best${who ? ' for the ' + who : ''}` : best && best < done.time ? `${who ? who + "'s best" : 'Best'}: ${secs(best)}` : `${who ? 'The ' + who + "'s first time here" : 'A first time'}`;
     ui.pvWords.append(el('p', 'sub', c.name));
     if (done.faults) ui.pvWords.append(el('p', '', `${done.faults} ${done.faults === 1 ? 'gate' : 'gates'} flown too flat: ${done.faults * (c.penalty ?? 0)} seconds added.`));
-    ui.pvWords.append(el('p', '', !done.won ? `Out of time after ${done.gates} of ${total(c)} gates. The clock allows ${c.limit} seconds.` : up ? `${up.name} takes ${secs(up.time)}: ${secs(done.time - up.time)} to find.` : 'Gold. Nothing quicker to prove here.'));
+    if (done.added > 0) ui.pvWords.append(el('p', '', `Damage taken added ${secs(done.added)}.`));
+    ui.pvWords.append(el('p', '', !done.won ? `Out of time after ${done.gates} of ${total(c)} ${things}. The clock allows ${c.limit} seconds.` : up ? `${up.name} takes ${secs(up.time)}: ${secs(done.time - up.time)} to find.` : 'Gold. Nothing quicker to prove here.'));
   } else {
     ui.pvWords.append(el('p', '', c.blurb), ...asks(c).map(t => el('p', '', t)));
   }
@@ -451,6 +463,11 @@ function readout() {
 
 // The fight says what was shot down or sunk (the third detail of its 'kill' news is the enemy itself).
 function onKill(left, how, e) {
+  if (lap) {        // a proving flight with targets: one of its own destroyed is one off the list
+    const j = e && (how === 'site' || e.site) ? targets.indexOf(e) : -1;
+    if (j >= 0) targets.splice(j, 1);
+    return;
+  }
   if (!run) return;
   const kind = e?.kind ?? game.combat.lastKill?.kind ?? 'fighter';
   if (how === 'site' || e?.site) {             // a ground target: counted only if it is one this mission put down
@@ -522,7 +539,7 @@ function finish(r, t) {
 function onEnd() {
   if (lap) {       // a proving flight: no debrief and no pay, but its own end card when it was flown to the end
     const seen = lap.over && !quiet && proved;
-    lap = null; marks.length = 0; intro = 0; rings?.hide();
+    lap = null; marks.length = 0; intro = 0; rings?.hide(); targets.length = 0; goal = null;
     ui.objective.hidden = true; ui.banner.hidden = true; ui.restart.hidden = true;
     if (ui.enemiesRow) ui.enemiesRow.hidden = false;
     if (seen) showProve(proved.course, proved);
