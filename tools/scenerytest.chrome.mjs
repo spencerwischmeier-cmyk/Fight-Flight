@@ -93,9 +93,34 @@ check('each sky takes, in well under a second', Object.entries(took).every(([n, 
 check('each change sends the news', news === 'dawn,noon,overcast,night,dusk', news);
 const again = await page.evaluate(n => window.__sky(n), 'night');
 check('a sky already seen comes back faster', again.ok && again.ms <= took.night.ms, `${again.ms} ms, first time ${took.night.ms} ms`);
+// the airfield: a low pass along the runway at night, in the real game, with every lamp lit
+const field = await page.evaluate(async () => {
+  const g = window.__game, f = g.flight, s = g.scenery, b = s.base, ax = Math.cos(b.heading), az = Math.sin(b.heading);
+  f.pos.set(b.x - ax * 1500, b.height + 90, b.z - az * 1500); f.heading = -Math.PI / 2 - b.heading; f.pitch = 0; f.bank = 0; f._sync();
+  await new Promise(done => { let n = 0; const step = () => (++n > 8 ? done() : requestAnimationFrame(step)); requestAnimationFrame(step); });
+  const built = g.jet.scene.getObjectByName('built'), lamps = g.jet.scene.getObjectByName('lamps');
+  const ahead = { x: f.forward.x * ax + f.forward.z * az, clear: f.pos.y - s.heightAt(f.pos.x, f.pos.z) };
+  return { parts: b.parts.length, kinds: [...new Set(b.parts.map(p => p.kind))].join(), y: b.y, built: built ? built.geometry.index.count / 3 : 0, lamps: lamps ? lamps.geometry.attributes.position.count : 0,
+    lit: lamps?.visible, lighthouses: s.lighthouses.length, onPad: b.parts.every(p => Math.abs(s.heightAt(p.x, p.z) - b.height) < 0.01), ahead: +ahead.x.toFixed(2), sky: s.sky };
+});
+await sleep(500);
+await page.screenshot({ path: prefix + '-base-night.jpg', type: 'jpeg', quality: 88 });
+check('the airfield is built: parts published, one mesh, its lamps lit at night', field.parts === 13 && field.kinds === 'runway,hangar,tower,radar,tank,hut' && field.y === 27 && field.built > 300 && field.built < 3000 && field.lamps > 80 && field.lit === true && field.lighthouses === 4 && field.onPad && field.ahead > 0.99 && field.sky === 'night', JSON.stringify(field));
 const home = await page.evaluate(async () => { const g = window.__game; g.end(); await new Promise(r => setTimeout(r, 300)); window.__skyStop(); return g.scenery.sky; });
 check('back on the title screen the sky is dusk again', home === 'dusk', home);
 await page.screenshot({ path: prefix + '-title2.jpg', type: 'jpeg', quality: 86 });
+// a sky of the player's own for free flight: shown at once on the title screen, kept, used when flying, and still there afterwards
+const own = await page.evaluate(async () => {
+  const g = window.__game, s = g.scenery, frames = n => new Promise(done => { let k = 0; const step = () => (++k > n ? done() : requestAnimationFrame(step)); requestAnimationFrame(step); });
+  const r = { took: s.setHomeSky('noon'), title: s.sky, kept: g.store.get('scenery.sky', ''), bad: s.setHomeSky('purple'), home: s.homeSky };
+  await frames(3);
+  g.begin({ mode: 'free' }); await frames(6); r.flying = s.sky;
+  s.setSky('night'); g.end(); await frames(3); r.after = s.sky;
+  s.setHomeSky('dusk'); r.back = s.sky + ',' + g.store.get('scenery.sky', '');
+  return r;
+});
+check('a home sky of the player\'s own is shown at once, kept, flown under and come back to', own.took === true && own.title === 'noon' && own.kept === 'noon' && own.bad === false && own.home === 'noon' && own.flying === 'noon' && own.after === 'noon' && own.back === 'dusk,dusk', JSON.stringify(own));
+await page.screenshot({ path: prefix + '-title3.jpg', type: 'jpeg', quality: 86 });
 console.log('errors:', errors, fails ? `${fails} FAILED` : 'all passed');
 await browser.close(); server.close();
 process.exit(errors || fails ? 1 : 0);

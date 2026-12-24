@@ -6,6 +6,7 @@ import { SKIES, SKY_NAMES } from '../src/sky.js';
 import { makeSkyClouds, packWeather } from '../src/sky-clouds.js';
 import { makeWeather, makeNoise2D } from '../src/textures.js';
 import { World } from '../src/world.js';
+import { Atmosphere } from '../src/atmosphere.js';
 
 let fails = 0;
 const check = (ok, what) => { console.log(`${ok ? 'PASS' : 'FAIL'} ${what}`); if (!ok) fails++; };
@@ -137,6 +138,22 @@ const nc = column(maps.noon, c => c > 0.6);
 check(W.cloudAt(nc.x, 1400 + nc.top * 5000 * 0.3, nc.z) > 0.08 && W.cloudAt(nc.x, 3400, nc.z) === 0, 'noon: inside a heap is cloud, above it is clear');
 use('dusk');
 check(W.weather.cov === dusk.cov && W.weather.texture.image.data === dusk.data && W.cloudLift === 0 && W.cloudDense === 1 && W.cloudFill === 0, 'back at dusk the clouds are dusk\'s own again');
+
+// ---- a sky worked out ahead of time (prepareSky): the sky in use is left exactly as it was, and the change is then quick
+const atmo = new Atmosphere({ sunElevationDeg: 1.4, sunAzimuthDeg: 20, mieScale: 1.6, msStrength: 1.5 });
+atmo.keep('dusk');
+const lut0 = Float32Array.from(atmo.lutData), sun0 = atmo.sunIrradiance(3.4).join(), dir0 = atmo.sunDir.clone(), amb0 = atmo.ambSky.join(), tex0 = atmo.texture.image.data;
+let t = performance.now();
+const did = atmo.prepare('night', SKIES.night), prepMs = Math.round(performance.now() - t);
+let moved = 0; for (let i = 0; i < lut0.length; i++) if (lut0[i] !== atmo.lutData[i]) moved++;
+check(did === true && moved === 0 && atmo.sunIrradiance(3.4).join() === sun0 && atmo.sunDir.equals(dir0) && atmo.ambSky.join() === amb0 && atmo.texture.image.data === tex0 && atmo.kept.has('night') && atmo.prepare('night', SKIES.night) === false,
+  `a sky worked out ahead (${prepMs} ms here) leaves the sky in use exactly as it was`);
+t = performance.now();
+atmo.use('night', SKIES.night);
+const useMs = performance.now() - t, fresh = new Atmosphere({ sunElevationDeg: 1.4, sunAzimuthDeg: 20, mieScale: 1.6, msStrength: 1.5 });
+fresh.use('night', SKIES.night);
+let off = 0; for (let i = 0; i < fresh.lutData.length; i++) if (fresh.lutData[i] !== atmo.lutData[i]) off++;
+check(useMs < 20 && off === 0 && fresh.sunIrradiance(3.4).join() === atmo.sunIrradiance(3.4).join(), `changing to it then takes ${useMs.toFixed(1)} ms and gives the same sky as working it out on the spot`);
 
 console.log(fails ? `${fails} checks FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

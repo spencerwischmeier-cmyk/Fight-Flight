@@ -79,7 +79,7 @@ export const SKIES = {
     disc: 14, discSize: [0.0105, 0.0125], stars: 0.9,
     veil: [0.52, 0.74, 0.40, 0.84], veilK: 0.20, veilTint: [1, 1, 1],
     water: [0.008, 0.045, 0.075], glint: 1,
-    cloudSun: 1.7, cloudAmb: 1.3, landSun: 1, landAmb: 1.5, env: 4.0,
+    cloudSun: 1.7, cloudAmb: 1.3, landSun: 1, landAmb: 2.1, env: 4.0,     // (the land lifted a little: it must read on a phone in daylight)
     // a few tall clouds, their edges silvered by the moon behind them
     cloud: { kind: 'few', lift: 0, dense: 1, fill: 0, from: 0.4, to: 0.85 },
     lamps: 1,

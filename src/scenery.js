@@ -141,7 +141,7 @@ void main() {
   vec3 amb = ((uAmbSky * (0.3 + 0.7 * up) + facing * 0.2 * (1.0 - up)) * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * (0.45 + 0.55 * up)) * uAmbK * open;
   vec3 col = alb * (sunE * max(dot(N, uSunDir), 0.0) * sun * 0.3183 + amb);
 #ifdef STRUCT
-  col += vTint.a * uLamps * vec3(1.0, 0.7, 0.38) * 1.5;     // lit windows, an open hangar, a lighthouse's lantern
+  col += vTint.a * uLamps * vec3(1.0, 0.7, 0.38) * 0.1;     // lit windows, an open hangar, a lighthouse's lantern
 #endif
 
   // under water: the sea soaks up red first, hides the bottom as it deepens, and from low down mirrors the sky instead
@@ -471,6 +471,7 @@ export function install() {
     return true;
   };
   on('frame', () => { if (jobs.length) jobs.shift()(); });
+  on('mission:brief', m => prepareSky(m?.sky));           // (if the missions part says when a briefing opens)
 
   // every flight starts from the home sky unless a mission asks for another: back to it when flying ends.
   // The home sky is the player's own choice for free flight and the title screen, kept on the device.
