@@ -348,6 +348,62 @@ class Trail {
   }
 }
 
+// ---------------------------------------------------------------- materials
+// Every kind of surface a model can name. `veil` adds the jet's own handling of cloud and sunlight to a material
+// (the model viewer passes one that changes nothing); `paint` is the three sheets from paintJet.
+function makeMaterials(veil, paint, petals) {
+  const skin = veil(new THREE.MeshStandardMaterial({
+    map: paint.map, roughnessMap: paint.orm, metalnessMap: paint.orm, normalMap: paint.normal,
+    roughness: 1, metalness: 1, envMapIntensity: 1.0,
+  }));
+  // The cockpit opening is painted with a low alpha (see paintJet). From the pilot's seat it is cut out of the
+  // skin (alpha under 0.5 goes); from outside it stays, as the dark floor under the glass. See render().
+  skin.alphaTest = 0.15;
+  return {
+    skin,
+    dark: veil(new THREE.MeshBasicMaterial({ color: 0x040405 })),
+    // the canopy: glass you see into. One for an aircraft that brings its own frame, one with a frame painted on.
+    canopy: makeGlass(veil, null), canopyFramed: makeGlass(veil, paintCanopy()),
+    nozzles: withPetals(veil(new THREE.MeshStandardMaterial({ map: paintNozzle(), color: 0xffffff, metalness: 0.9, roughness: 0.48, side: THREE.DoubleSide })), petals),
+    bores: withPetals(veil(new THREE.MeshStandardMaterial({ color: 0x1b1614, metalness: 0.2, roughness: 0.9, envMapIntensity: 0.08 })), petals),
+    // under the glass: the canopy's frame, the seat, and a pilot in a pale helmet
+    frame: veil(new THREE.MeshStandardMaterial({ color: 0x1d2024, metalness: 0.6, roughness: 0.45 })),
+    seat: veil(new THREE.MeshStandardMaterial({ color: 0x1b1c20, metalness: 0.1, roughness: 0.8 })),
+    pilot: veil(new THREE.MeshStandardMaterial({ color: 0xb9bdb6, metalness: 0.0, roughness: 0.34 })),
+    // formation-light strips: pale and dull by day, glowing when the sky is dark (see render)
+    lights: veil(new THREE.MeshStandardMaterial({ color: 0xb9c29a, metalness: 0, roughness: 0.6, emissive: 0xc8ff9a, emissiveIntensity: 0 })),
+  };
+}
+
+// One aircraft as the game paints it, standing still: for the model viewer, which needs no world or sky.
+//   node /home/claude/run/tools/modelshot.mjs <worktree> src/jet.js:lookPreview shots/x.png '{"args":["sf26",{"paint":"grey"}],"ownMaterials":true}'
+// opts: paint (a scheme's id from paint.js, or a scheme), input (what turns the moving parts, see poseOf), dark (0 to 1: light strips)
+export async function lookPreview(id, opts = {}) {
+  const { paintById } = await import('./paint.js');
+  const model = buildAircraft(id), gun = model.anchors.gun;
+  const scheme = typeof opts.paint === 'string' ? paintById(opts.paint) ?? {} : opts.paint ?? {};
+  const paint = paintJet({ capabilities: { getMaxAnisotropy: () => 8 } }, scheme, null, { ...model.paint, gun: gun ? [gun.x, gun.z] : null });
+  const plain = m => { m.onBeforeCompile = () => {}; return m; };
+  const petals = { uPipe: { value: [0, 1, 2, 3].map(i => (model.anchors.flames[Math.min(i, model.anchors.flames.length - 1)] ?? new THREE.Vector3(0, 0, 99)).clone()) }, uPinch: { value: opts.pinch ?? 0.2 } };
+  const mats = makeMaterials(plain, paint, petals);
+  mats.skin.envMapIntensity = scheme.shine ?? 1;
+  mats.lights.emissiveIntensity = 1.3 * (opts.dark ?? 0);
+  if (!model.parts.frame) mats.canopy = mats.canopyFramed;
+  const glow = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 0.2, 0.06) });
+  const body = mountAircraft(model, mats, glow);
+  poseMovers(model, body.movers, opts.input ?? {}, {});
+  if (body.mesh.canopy) body.mesh.canopy.renderOrder = 1;
+  const b = opts.boost ?? 0, wide = (model.anchors.flameWide ?? 1) * (1 - petals.uPinch.value * (1 - b));
+  glow.color.setRGB(0.05 + 9 * b * b, 0.42 * (0.05 + 9 * b * b), 0.12 * (0.05 + 9 * b * b));
+  petals.uPinch.value *= 1 - b;
+  if (b > 0) for (const at of model.anchors.flames) {      // the afterburners, as update() sets them
+    const f = makeFlame(); f.name = 'flame'; f.position.copy(at); f.scale.set(wide, wide, 0.5 + 5.6 * b);
+    f.material.uniforms.uPower.value = 0.05 + 3.4 * b * b; f.material.uniforms.uLength.value = 0.5 + 5.6 * b;
+    body.group.add(f);
+  }
+  return body.group;
+}
+
 // ---------------------------------------------------------------- the jet itself
 export class Jet {
   constructor(renderer, world, atmo) {
@@ -380,30 +436,12 @@ export class Jet {
     };
 
     const veil = m => withVeil(m, this.shared);
-    const skin = veil(new THREE.MeshStandardMaterial({
-      map: paint.map, roughnessMap: paint.orm, metalnessMap: paint.orm, normalMap: paint.normal,
-      roughness: 1, metalness: 1, envMapIntensity: 1.0,
-    }));
-    // The cockpit opening is painted with a low alpha (see paintJet). From the pilot's seat it is cut out of the
-    // skin (alpha under 0.5 goes); from outside it stays, as the dark floor under the glass. See render().
-    skin.alphaTest = 0.15;
-    this.skin = skin;
-    // the canopy: glass you see into. One for an aircraft that brings its own frame, one with a frame painted on.
-    const glass = makeGlass(veil, null), glassFramed = makeGlass(veil, paintCanopy());
-    this.glass = { clear: glass, framed: glassFramed };
     this.petals = { uPipe: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(0, 0, 99)) }, uPinch: { value: 0 } };
-    const bore = withPetals(veil(new THREE.MeshStandardMaterial({ color: 0x1b1614, metalness: 0.2, roughness: 0.9, envMapIntensity: 0.08 })), this.petals);
-    const pipe = withPetals(veil(new THREE.MeshStandardMaterial({ map: paintNozzle(), color: 0xffffff, metalness: 0.9, roughness: 0.48, side: THREE.DoubleSide })), this.petals);
-    const dark = veil(new THREE.MeshBasicMaterial({ color: 0x040405 }));
-    // under the glass: the canopy's frame, the seat, and a pilot in a flying suit and a pale helmet
-    const frame = veil(new THREE.MeshStandardMaterial({ color: 0x1d2024, metalness: 0.6, roughness: 0.45 }));
-    const seat = veil(new THREE.MeshStandardMaterial({ color: 0x1b1c20, metalness: 0.1, roughness: 0.8 }));
-    const pilot = veil(new THREE.MeshStandardMaterial({ color: 0xb9bdb6, metalness: 0.0, roughness: 0.34 }));
-    // formation-light strips: pale and dull by day, glowing when the sky is dark (see render)
-    const lights = veil(new THREE.MeshStandardMaterial({ color: 0xb9c29a, metalness: 0, roughness: 0.6, emissive: 0xc8ff9a, emissiveIntensity: 0 }));
     this.glow = new THREE.MeshBasicMaterial({ color: 0x000000 });
     // every kind of surface a model can name (anything else is drawn like skin)
-    this.mats = { skin, dark, canopy: glass, nozzles: pipe, bores: bore, frame, pilot, seat, lights };
+    this.mats = makeMaterials(veil, paint, this.petals);
+    this.skin = this.mats.skin;
+    this.glass = { clear: this.mats.canopy, framed: this.mats.canopyFramed };
 
     // what the pilot sees around them, shown only in the cockpit view. It was built round the first jet's seat:
     // on another aircraft it moves with the pilot's eye (see _mount)

@@ -71,11 +71,12 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
       g.setLineDash([]); path(g, pts, close); g.strokeStyle = BASE.b; g.lineWidth = 0.075; g.stroke();
       return;
     }
+    const main = w >= 0.02;                         // a main seam; the rest (hatches, ribs) are fainter still
     if (k === 'c') {
-      path(g, pts, close); g.strokeStyle = `rgba(14,16,19,${w > 0.02 ? 0.05 : 0.03})`; g.lineWidth = w * 5; g.stroke();
-      g.globalAlpha = 0.3 + w * 7; path(g, pts, close); g.strokeStyle = LINE.c; g.lineWidth = PX * 1.1; g.stroke(); g.globalAlpha = 1;
-    } else if (k === 'o') { g.globalAlpha = 0.5; path(g, pts, close); g.strokeStyle = LINE.o; g.lineWidth = PX * 2.2; g.stroke(); g.globalAlpha = 1; }
-    else { path(g, pts, close); g.strokeStyle = LINE.b; g.lineWidth = PX * 1.5; g.stroke(); }
+      path(g, pts, close); g.strokeStyle = `rgba(14,16,19,${main ? 0.05 : 0.028})`; g.lineWidth = w * 5; g.stroke();
+      g.globalAlpha = main ? 0.44 : 0.27; path(g, pts, close); g.strokeStyle = LINE.c; g.lineWidth = PX * 1.1; g.stroke(); g.globalAlpha = 1;
+    } else if (k === 'o') { if (main) { g.globalAlpha = 0.3; path(g, pts, close); g.strokeStyle = LINE.o; g.lineWidth = PX * 2.2; g.stroke(); g.globalAlpha = 1; } }
+    else { path(g, pts, close); g.strokeStyle = main ? LINE.b : 'rgb(98,98,98)'; g.lineWidth = PX * 1.5; g.stroke(); }
   };
   const fill = (g, k, pts, col, alpha = 1) => { if (!col[k]) return; g.globalAlpha = k === 'c' ? alpha : 1; path(g, pts); g.fillStyle = col[k]; g.fill(); g.globalAlpha = 1; };
   // a stripe of colour just inside part of an outline
@@ -125,7 +126,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     if (k === 'b') return;
     for (let i = 0; i < n; i++) {
       const x = x0 + R() * (x1 - x0), z = z0 + R() * (z1 - z0), r = 0.15 + R() * 1.1, a = R(), big = i % 9 === 0 ? 2.2 : 1;
-      g.fillStyle = k === 'c' ? (a < 0.5 ? `rgba(255,255,255,${big > 1 ? 0.022 : 0.03})` : `rgba(0,0,0,${big > 1 ? 0.028 : 0.038})`) : `rgba(0,${a < 0.5 ? 56 : 200},138,0.075)`;
+      g.fillStyle = k === 'c' ? (a < 0.5 ? `rgba(255,255,255,${big > 1 ? 0.018 : 0.024})` : `rgba(0,0,0,${big > 1 ? 0.024 : 0.032})`) : `rgba(0,${a < 0.5 ? 56 : 200},138,0.075)`;
       g.beginPath(); g.ellipse(x, z, r * (along ? 0.6 : 1.7) * big, r * (along ? 1.7 : 0.6) * big, 0, 0, 7); g.fill();
     }
   };
@@ -221,7 +222,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
           }
         }
         // small access hatches: each a shade off its surroundings, some standing a hair proud of the skin
-        for (let i = 0; i < (isTop ? 34 : 26); i++) {
+        for (let i = 0; i < (isTop ? 16 : 13); i++) {
           const z = zf(-9 + R() * 17), w = halfAt(z) * 0.82, x = (R() * 2 - 1) * w, a = 0.14 + R() * 0.3, b = 0.14 + R() * 0.36, t = R();
           const box = [[x - a, z - b], [x + a, z - b], [x + a, z + b], [x - a, z + b]];
           if (!rivets) {
@@ -501,7 +502,7 @@ export function normalFromHeight(src, out = null) {
   const k = n / 2048;
   const s1x = tab(25.6 * k, 0, Math.sin), c1x = tab(25.6 * k, 0, Math.cos), s1y = tab(36.1 * k, 0.7, Math.sin), c1y = tab(36.1 * k, 0.7, Math.cos);
   const s2x = tab(211 * k, 1.9, Math.sin), c2x = tab(211 * k, 1.9, Math.cos), s2y = tab(337 * k, 0.3, Math.sin), c2y = tab(337 * k, 0.3, Math.cos);
-  const K = 0.0013, T1 = 0.004, T2 = 0.011;      // gentle: a seam should be felt in the light, not seen as a bright line
+  const K = 0.0011, T1 = 0.004, T2 = 0.011;      // gentle: a seam should be felt in the light, not seen as a bright line
   for (let y = 0; y < n; y++) {
     const a = (y > 0 ? y - 1 : y) * n, b = y * n, c = (y < n - 1 ? y + 1 : y) * n;
     for (let x = 0; x < n; x++) {
