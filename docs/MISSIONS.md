@@ -116,8 +116,9 @@ is flown and when the world wraps round the jet.
 **On screen.** The mission list ends with a "Proving flights" row (the aircraft's time and medal on the course it
 flies). It opens the card, `#mission-prove`: what the course asks, the medal times with the ones this aircraft
 holds, its best, whose course it is, and the four courses to pick from (one not built cannot be picked); "Fly"
-flies it. In the air the course's name, its gates and the gold time stand in the middle of the screen until the
-first gate (the run-in is free); the readout counts gates and the next gate goes out as the `at` of
+flies it. In the air the course's name, its gates and the gold time stand a little below the middle of the screen
+(`#mission-banner.intro`: lower and smaller than the words at the end, so the first ring shows above them) until
+the first gate or five seconds (the run-in is free); the readout counts gates and the next gate goes out as the `at` of
 `'mission:objective'` so the display points at it. After the last gate the banner gives the time, and then the
 same sheet comes back as the end card: the time as the big figure, the medal, "A new best for the ..." or the
 aircraft's best, gates flown flat, and what the next medal takes; "Fly again" or back to the card. Leaving by the
