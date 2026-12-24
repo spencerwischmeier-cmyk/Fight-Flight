@@ -11,12 +11,13 @@ cd "$(dirname "$0")/.." || exit 2
 quick=""; only=""
 for a in "$@"; do if [ "$a" = quick ]; then quick=quick; else only="$only $a "; fi; done
 fails=0; ran=0
-limit() { if command -v timeout >/dev/null; then timeout "$@"; else shift; "$@"; fi; }      # (no timeout on a Mac: run without)
-turn() { if command -v flock >/dev/null; then flock /tmp/chrome.lock "$@"; else "$@"; fi; }
-run() {   # name, seconds allowed, command...
-  local name=$1 secs=$2; shift 2
-  local t0=$SECONDS out code last
-  out=$(limit "$secs" "$@" 2>&1); code=$?
+have() { command -v "$1" >/dev/null 2>&1; }
+run() {   # name, seconds allowed, "turn" if it must wait its turn for Chrome (else ""), command...
+  local name=$1 secs=$2 turn=$3; shift 3
+  local t0=$SECONDS out code last cmd=("$@")
+  have timeout && cmd=(timeout "$secs" "${cmd[@]}")                              # (a Mac has neither of these: it runs without)
+  [ -n "$turn" ] && have flock && cmd=(flock /tmp/chrome.lock "${cmd[@]}")       # (the wait for a turn is not counted in the time allowed)
+  out=$("${cmd[@]}" 2>&1); code=$?
   ran=$((ran+1))
   last=$(echo "$out" | grep -v '^[[:space:]]*$' | tail -n 1 | cut -c1-200)
   if [ $code -ne 0 ] || echo "$out" | grep -qE '^FAIL|checks FAILED|\[pageerror\]|\[console error\]|errors: [1-9]|(^|[^0-9])[1-9][0-9]* page errors'; then
@@ -42,8 +43,8 @@ chrome() {   # name, seconds allowed, command...
 }
 
 syntax
-run flight 120 node tools/flighttest.mjs
-for t in tools/*test.node.mjs; do [ -e "$t" ] && run "$(basename "$t" test.node.mjs)" 180 node "$t"; done
+run flight 120 "" node tools/flighttest.mjs
+for t in tools/*test.node.mjs; do [ -e "$t" ] && run "$(basename "$t" test.node.mjs)" 180 "" node "$t"; done
 if [ -z "$quick" ] || [ -n "$only" ]; then
   chrome touch 420 node tools/touch.mjs
   chrome pad 420 node tools/pad2.mjs

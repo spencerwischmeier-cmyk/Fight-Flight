@@ -41,7 +41,13 @@ const ui = {
   msl: $('s-msl'), flr: $('s-flr'), dmg: $('s-dmg'), kills: $('s-kills'), rails: [$('rail0'), $('rail1')],
 };
 let lost = false;                           // the graphics have been taken away (see below)
-const fail = msg => { ui.status.textContent = msg; ui.status.hidden = false; ui.status.classList.add('bad'); };
+let failTimer = 0;
+const fail = msg => {
+  ui.status.textContent = msg; ui.status.hidden = false; ui.status.classList.add('bad');
+  // once the game is up and running, a slip in one corner of it should not sit over the picture for ever
+  clearTimeout(failTimer);
+  if (!lost && document.body.classList.contains('ready')) failTimer = setTimeout(() => { if (!lost) ui.status.hidden = true; }, 8000);
+};
 // Once the game is up, a tap puts an error message away (it sits in the middle of the picture otherwise).
 ui.status.addEventListener('click', () => { if (lost) location.reload(); else if (document.body.classList.contains('ready')) ui.status.hidden = true; });
 addEventListener('error', e => fail('Something went wrong: ' + (e.message || 'unknown error')));
