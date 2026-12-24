@@ -513,6 +513,7 @@ export function install() {
     for (const k in ui.bodies) ui.bodies[k].hidden = a || k !== tab;
     if (ui.jetCap) ui.jetCap.hidden = a || tab !== 'jets';
     if (ui.jetLog) ui.jetLog.hidden = a || tab !== 'jets';
+    if (ui.look && ui.look.hidden !== a) ui.look.hidden = a;      // (a question about a purchase is answered first)
     tradeShown();
   }
 
