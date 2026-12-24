@@ -1407,7 +1407,7 @@ export class Combat {
       this.emit('kill', this.sitesAlive, how, e);          // (for a site, the number is the sites still standing)
       if (by) this.emit('friend:kill', by, e);
       this.toast(`${k.name} destroyed`, 'good');
-      if (k.chain) for (const o of this.enemies) if (o.site && o.alive && o.pos.distanceToSquared(e.pos) < k.chain * k.chain) this._hitEnemy(o, k.chainHit, how);
+      if (k.chain) for (const o of this.enemies) if (o.site && o.alive && o.pos.distanceToSquared(e.pos) < k.chain * k.chain) this._hitEnemy(o, k.chainHit, how, by);          // (what the blast takes with it is whoever's the tanks were)
       return;
     }
     if (e.ship) {

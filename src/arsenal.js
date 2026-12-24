@@ -217,6 +217,8 @@ export function install() {
   });
   on('ships', n => { if (VOICE.mConvoy && n === 3) say('mConvoy', { pri: 5, every: 90, wait: 5, ttl: 10 }); else say('mShips', { pri: 5, every: 90, wait: 5, ttl: 10 }); });
   on('kill', (left, how, e) => {
+    // (a friend's kill says 'friend' whatever it was, so what went down is read from the thing itself)
+    if (e?.site) how = 'site'; else if (e?.ship) how = 'ship';
     if (e?.kind === 'ace') say('eAceDown', { pri: 4, every: 12, wait: 0.5, ttl: 3 });
     else if (how === 'ship') { fx('shipSink', null, { pos: e?.pos, gain: 1, ref: 1500 }); radio('mSunk', { pri: 5, every: 15, wait: 1.4, ttl: 5 }); }
     else if (how === 'site') {
@@ -362,7 +364,7 @@ export function install() {
   on('tick', (dt, input, time) => { if (wingman && time >= wingAt && sortie === 'free' && combat.friendsAlive === 0) fitWingman(true); });
   // (a friend's missile, or one sent after a friend, is heard from where it is: never the player's own launch or a warning)
   on('friend:launch', m => { if (m?.pos) play('launch', { pos: m.pos, gain: 0.8, ref: 900 }); if (m?.by) radio('wFox', { pri: 2, every: 16, ttl: 2 }); });
-  on('friend:kill', () => radio('wKill', { pri: 4, every: 7, wait: 0.8, ttl: 4 }));
+  on('friend:kill', (f, e) => { if (!e?.ship) radio('wKill', { pri: 4, every: 7, wait: 0.8, ttl: 4 }); });          // ("Bandit down" is for a jet: a ship or a site has Sundial's own line)
   on('friend:home', () => radio('wHit', { pri: 5, every: 5, wait: 0.5, ttl: 5 }));
   on('friend:down', () => radio('wDown', { pri: 5, every: 5, wait: 1.2, ttl: 6 }));
 
