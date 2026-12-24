@@ -152,6 +152,8 @@ export function build({ far = false } = {}) {
     // between the jet pipes, a pointed fairing; a gun fairing low on the right of the nose; a sensor ball under it
     skin.push(K.pod({ x: 0, y: 0.08, rx: 0.2, ry: 0.3, uvTop, uvBottom, stations: [[7.3, 0.05], [7.9, 1], [8.8, 0.9], [9.5, 0.45], [9.75, 0.04]] }));
     skin.push(K.fairing({ x: 0.42, z0: -7.0, z1: -4.9, rx: 0.13, ry: 0.07, skinY: bottomY, up: -1, uv: uvBottom }));
+    // a fixed refuelling probe along the right of the nose (real aircraft are not the same on both sides)
+    skin.push(K.pod({ x: 0.5, y: topY(-7.0, 0.5) + 0.05, rx: 0.045, ry: 0.045, n: 8, uvTop, uvBottom, stations: [[-8.15, 0.05], [-8.05, 0.7], [-7.9, 1], [-6.9, 1], [-6.5, 0.6], [-6.3, 0.05]] }));
     const ball = new THREE.SphereGeometry(0.115, 12, 8); ball.translate(0, bottomY(-8.3, 0) - 0.03, -8.3);
     dark.push(K.flat(ball));
   }
@@ -195,6 +197,10 @@ export function build({ far = false } = {}) {
     more: [
       { pts: [[1.5, GLOVE_LE(1.5)], [gx, GLOVE_LE(gx)], [gx, GLOVE_TE(gx)], [1.5, GLOVE_TE(1.5)]], mirror: true },      // the glove
       { pts: [[gx, GLOVE_LE(gx)], [gx, GLOVE_TE(gx)]], mirror: true },                                                   // the slot the wing slides into
+      { pts: [[gx + 0.1, GLOVE_LE(gx) + 0.42], [tipX - 0.15, tipLE + 0.24]], mirror: true },                             // the slat along the wing's leading edge
+      { pts: [[gx + 0.1, PIVOT[2] + BEHIND - 0.55], [tipX - 0.5, tipLE + 0.83]], mirror: true },                         // the flap's hinge line
+      { pts: [[3.9, 1.35], [5.3, 1.6], [5.3, 1.95], [3.9, 1.72]], closed: true, mirror: true },                          // a spoiler on the wing
+      { pts: [[1.5, GLOVE_LE(1.5) + 1.2], [2.6, GLOVE_LE(2.6) + 0.7]], mirror: true },                                   // a panel break across the glove
       { pts: [[-0.5, 1.7], [0.5, 1.7], [0.5, 3.5], [-0.5, 3.5]], closed: true },                                         // the air brake
       { pts: [[-0.92, -3.5], [0.92, -3.5], [0.92, -1.0], [-0.92, -1.0]], closed: true },                                 // the intake's cowl (underneath)
     ],

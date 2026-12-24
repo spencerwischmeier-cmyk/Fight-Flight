@@ -151,6 +151,8 @@ export function build({ far = false } = {}) {
     more: [
       { pts: [[BOOM_X - 0.21, -1.6], [BOOM_X + 0.21, -1.6], [BOOM_X + 0.17, 3.6], [BOOM_X + 0.13, 5.5], [BOOM_X - 0.13, 5.5], [BOOM_X - 0.17, 3.6]], closed: true, mirror: true },   // the booms
       { pts: [[-0.3, -0.5], [0.3, -0.5], [0.3, 0.6], [-0.3, 0.6]], closed: true },                                            // the air brake (underneath)
+      { pts: [[0.25, 0.1], [0.6, 0.1], [0.55, 1.6], [0.25, 1.6]], closed: true, mirror: true },                               // engine doors on the pod
+      { pts: [[BOOM_X + 0.3, LE(BOOM_X + 0.3) + 0.3], [TIP_X - 0.15, LE(TIP_X - 0.15) + 0.22]], mirror: true },               // a panel line along the wing's front spar
     ],
   };
   return out;

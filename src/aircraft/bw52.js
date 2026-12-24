@@ -141,6 +141,9 @@ export function build({ far = false } = {}) {
     more: [
       { pts: [[0.5, -1.3], [1.25, -0.9], [1.25, 0.9], [0.5, 0.9]], closed: true, mirror: true },          // the scoops
       { pts: [[0.6, -0.6], [1.9, -0.6], [1.9, 2.2], [0.6, 2.2]], closed: true, mirror: true },            // the weapon bay doors (underneath)
+      { pts: [[ROOT_X, LE(ROOT_X) + 0.5], [TIP_X - 0.3, LE(TIP_X - 0.3) + 0.3]], mirror: true },          // the leading edge's sharp strip
+      { pts: [[KINK_X, LE(KINK_X) + 0.4], [KINK_X, TE(KINK_X) - 0.9]], mirror: true },                    // the break where the outer wing joins
+      { pts: [[5.6, LE(5.6) + 0.35], [5.6, TE(5.6) - 0.7]], mirror: true },
     ],
   };
   return out;
