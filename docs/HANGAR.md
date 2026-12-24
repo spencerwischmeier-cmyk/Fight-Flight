@@ -206,6 +206,12 @@ The aircraft can be handled wherever the panel is not:
   `game.jet.show(inputs)` (`{ flap: 1 }`, `{ brake: 1 }`, `{ sweep: 1 }`, `{ pitch: 0.6, roll: -0.6 }`,
   `{ thrust: 1 }`) and `game.jet.show(null)`; **with no `game.jet.show` the button is not on the page**. Leaving
   "Look closer" or the hangar, or another aircraft coming on show, puts everything back.
+  Seen in a browser in round 8 on the swing-wing, all six presses: a press while the last is still easing names
+  the new one at once and the old one eases back as the new one eases out (the drawing code's one spring: nothing
+  jumps); leaving "Look closer" half way through lets go at once (`moved` null, `jet.shown` null, the name gone)
+  and the parts ease back to rest behind the returning panel. A fixed look is NOT let go by leaving "Look closer":
+  it holds beside the panel, fitted to the free part of the picture, until a hand is on the aircraft (on purpose:
+  the keys 1 to 5 take a look with the panel up as well).
   `game.hangar.move(to)` (nothing: the next; `null`: rest; a number: that one), `.moves`, `.moved`.
 - **the near distance (round 8)**: the rig draws nothing nearer than 1 m (`cam.near`, set every frame in
   flight.js). From 0.45 m over the floor the floor under the bottom of a tall picture is nearer than that (an
