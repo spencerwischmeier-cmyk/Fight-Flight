@@ -283,3 +283,48 @@ off (`PhotoCam.setLens`, and `reach` lets a long lens back off further). `TILTS`
 left and right lean. Keys: L, and Q and E. Every visit starts with the normal lens, level. Proved in plain Node
 (`tools/phototest.node.mjs`); the row with seven buttons has not been seen in a browser.
 
+
+## Round 7: the take-off, a real low pass, the outside engines
+
+**The take-off film** (`src/takeoff.js`, `game.takeoff`). Before every flight (free flight, missions, proving
+flights) the aircraft stands on its wheels at the land end of Harrow's runway, winds up, rolls, lifts its nose
+at 0.9 of its own stall speed, leaves the ground, sends its legs up and climbs away; then the flight begins
+exactly as it would have. About nine seconds (8.1 s for the Wishbone, 11.1 s for the Bulwark: `FILM.push` times
+the aircraft's thrust over its mass is the push).
+- `plan({ base, thrust, mass, stall, wheels, heightAt })` is only numbers: the whole path summed ahead in 1/120 s
+  steps, so any frame rate shows the same film. `plan.at(t, out)` gives place, pitch, speed, `gear`, `spool`,
+  `boost`, `stick`, `phase` (`stand`, `roll`, `rotate`, `climb`). It rolls toward whichever end of the runway
+  the ground says is the sea's. `null` (no film) with no airfield, no wheels (`model.anchors.gear`), a runway
+  under 700 m, or a roll that would run off the end.
+- `Takeoff` is the film: `start(o)`, `step(dt)` (main.js calls it IN PLACE of `flight.update()`), `look(camera,
+  aspect)` (its own camera after the rig's: low off the nose, beside it and tracking, behind and below; `onCut`
+  at each change), `skip()`, `finish(why)`, `onEnd`. The flight as it stood is kept on the film's first frame
+  (`keep`: every number, switch and vector of the flight) and given back at the end (`giveBack`), then
+  `flight.gear = 0`. While it runs main.js sends no `'tick'`, runs no fight, no knocks, no terrain warning and
+  draws no flight display; `body.film` hides the readouts, sticks and tool buttons; the view is `chase` until
+  the end, then the player's own.
+- `flight.gear` (0 up, 1 down) is new in `src/flight.js`; only the film sets it. The drawing eases it (LOOK).
+- On or off: the Settings row "Take-off" (store key `takeoff`, on by default); never under `?still`; off when
+  `navigator.webdriver` is true unless the address says `?takeoff=1`; `?takeoff=0` is always off.
+- Any tap, key or controller button ends it (not in its first 0.4 s; a controller button held as it began must
+  be let go first). Any error ends it the same way: straight to the flight.
+- Sundial's line over it (`toClear`, free flight only) is words on the radio line until it is recorded.
+- Checks: `node tools/takeofftest.node.mjs` (all nine aircraft); a look in the real page:
+  `flock -w 300 /tmp/chrome.lock node tools/takeofflook.mjs [ids] [name]` (five stills an aircraft, the
+  Settings sheet, a skip, a low pass; the page's frames stepped by hand, about 20 s).
+
+**A real low pass** (`src/flight.js`). `flight.floor` is how low the jet may go just now: `SEA_FLOOR` 15 m over
+open water, 40 m over land, with land one or two seconds ahead or 350 m off either wing, and within 700 m of a
+ship (`flight.crowded(x, z)`, set by main.js from the fight's ships). It walks between the two (up 40 m/s, down
+14 m/s) and is only asked below 130 m. The fight's surface check, the display's PULL UP and the cockpit voice
+all go by `flight.floor`. The camera outside the jet is eased up below 11 m and never under 3 m above the water
+or the ground under it. `node tools/lowpasstest.node.mjs`.
+
+**The outside loops by kind** (`src/audio.js`): `outsideLoopFor(a, more)` gives `engineOldOutLoop`,
+`engineSmallOutLoop` or `engineOutLoop` as `insideLoopFor` chooses the inside ones. An aircraft's `era` (`early`,
+`classic`, `modern`), when the hangar gives one, decides what is an early jet; without it the old rule (a cockpit
+with no glass, a year, the words of its kind).
+
+**Small things**: the cockpit's status screen is drawn on the first look (it waited its turn and a single staged
+frame never got there). NOT done this round: the sky stall was not measured (`?skywarm=1` is still off), and
+the play test's halves were not put on a stepped clock.

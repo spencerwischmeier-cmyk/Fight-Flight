@@ -1,0 +1,142 @@
+// The take-off film (src/takeoff.js) in plain Node, for every aircraft: the path (wheels on the runway until the
+// nose lifts and never under it after, speed only rising, the legs down then up, once), that each aircraft's own
+// thrust and weight decide the roll, the camera's three shots, and that the flight after the film is the very
+// flight that would have begun without it (also after a skip).
+//   node tools/takeofftest.node.mjs
+import * as THREE from 'three';
+
+globalThis.document ??= { addEventListener() {}, hidden: false };
+let pads = [];
+Object.defineProperty(globalThis, 'navigator', { value: { getGamepads: () => pads }, configurable: true, writable: true });
+const { Flight } = await import('../src/flight.js');
+const { AIRFRAMES } = await import('../src/airframes.js');
+const { buildAircraft } = await import('../src/aircraft/index.js');
+const { plan, Takeoff, keep, FILM } = await import('../src/takeoff.js');
+
+let fails = 0, passes = 0;
+const check = (name, ok, extra = '') => { if (ok) passes++; else fails++; if (!ok) console.log('FAIL', name, extra); };
+const DEG = Math.PI / 180, dt = 1 / 60;
+// a runway like Harrow's: 1,000 m, 27 m up; the sea lies the other way from `heading`, and the ground says so
+const base = { x: 38000, y: 27, z: 31280, height: 27, heading: 0.6, length: 1000 };
+const seaSide = (x, z) => ((x - base.x) * Math.cos(base.heading) + (z - base.z) * Math.sin(base.heading) < -560 ? 0 : 27);
+const same = (a, b) => {
+  for (const k in a) {
+    const x = a[k], y = b[k];
+    if (x && typeof x === 'object') { if (!x.equals(y)) return k; } else if (x !== y) return k;
+  }
+  return '';
+};
+const still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false, lookX: 0, lookY: 0, lookActive: false, lookDX: 0, lookDY: 0 };
+const rolls = {};
+
+for (const a of AIRFRAMES) {
+  const t = `${a.id}:`, m = buildAircraft(a.id), W = m.anchors.gear ?? [];
+  check(`${t} has wheels to stand on`, W.length >= 3, `${W.length}`);
+  if (W.length < 3) continue;
+  const mk = () => { const f = new Flight({}); f.setAirframe(a.fly); f.assist = true; return f; };
+  const fl = mk();
+  const P = plan({ base, thrust: fl.tune.thrust, mass: fl.tune.mass, stall: fl.stallSpeed, wheels: W, heightAt: seaSide });
+  check(`${t} a take-off is planned`, !!P);
+  if (!P) continue;
+  rolls[a.id] = P.lift - P.brakes;
+  // it starts at the land end and goes toward the sea
+  const s0 = (P.start.x - base.x) * Math.cos(base.heading) + (P.start.z - base.z) * Math.sin(base.heading);
+  check(`${t} it stands at the land end, ${FILM.inset} m in, facing the sea`, Math.abs(s0 - (500 - FILM.inset)) < 0.01 && Math.abs(P.ux + Math.cos(base.heading)) < 1e-9, `${s0.toFixed(1)}`);
+  // ---- the path, a frame at a time
+  let wheelsOff = 0, wheelsUnder = 0, lowOff = 0, vBack = 0, hBack = 0, gears = [], lastV = -1, lastH = -1, liftV = 0, top = 0, vAtLift = 0;
+  const o = {};
+  for (let time = 0; time <= P.end + 0.5; time += dt) {
+    P.at(time, o);
+    const c = Math.cos(o.pitch), s = Math.sin(o.pitch);
+    let low = Infinity, high = -Infinity;
+    for (const w of W) { const h = o.y + w.y * c - w.z * s - P.ground; low = Math.min(low, h); high = Math.max(high, h); }
+    if (time < P.rotate && (Math.abs(low) > 0.02 || Math.abs(high) > 0.02)) wheelsOff++;        // every wheel on the runway until the nose lifts
+    if (time < P.lift && Math.abs(low) > 0.02) lowOff++;                                         // the main wheels until it flies
+    if (low < -0.001) wheelsUnder++;                                                             // never under it
+    if (o.speed < lastV - 1e-9) vBack++;
+    if (o.up < lastH - 1e-6) hBack++;
+    lastV = o.speed; lastH = o.up;
+    if (gears[gears.length - 1] !== o.gear) gears.push(o.gear);
+    if (!vAtLift && time >= P.lift) vAtLift = o.speed;
+    top = Math.max(top, o.pitch);
+  }
+  check(`${t} every wheel within 2 cm of the runway until the nose lifts`, wheelsOff === 0, `${wheelsOff} frames`);
+  check(`${t} the main wheels stay on it until it flies`, lowOff === 0, `${lowOff} frames`);
+  check(`${t} no wheel ever under the runway`, wheelsUnder === 0, `${wheelsUnder} frames`);
+  check(`${t} speed only rises, height only rises`, vBack === 0 && hBack === 0, `${vBack} ${hBack}`);
+  check(`${t} the legs are down, then up, once`, gears.join() === '1,0', gears.join());
+  check(`${t} it leaves the ground near its stall speed`, vAtLift > 0.9 * fl.stallSpeed && vAtLift < 1.25 * fl.stallSpeed, `${vAtLift.toFixed(0)} against ${fl.stallSpeed.toFixed(0)} m/s`);
+  check(`${t} the film is about nine seconds`, P.end > 6.5 && P.end < 12.5, `${P.end.toFixed(1)} s`);
+  check(`${t} it is off well before the runway ends and climbing at the end`, P.at(P.lift, o).along < 1000 - FILM.inset - 150 && P.at(P.end, o).up > 12 && o.climb > 8 * DEG && top < 20 * DEG, `${P.at(P.lift, o).along.toFixed(0)} m, ${P.at(P.end, o).up.toFixed(0)} m up`);
+  check(`${t} the legs have their second and a half to go`, P.end - P.gearUp >= 1.5);
+
+  // ---- the film on a real flight: afterwards it is the flight that would have begun without it
+  const A = mk(), B = mk();
+  for (let i = 0; i < 90; i++) { A.update(dt, { ...still, x: 0.3, y: 0.2 }); B.update(dt, { ...still, x: 0.3, y: 0.2 }); }
+  const film = new Takeoff(), cam = new THREE.PerspectiveCamera(60, 844 / 390, 0.5, 60000);
+  let cuts = 0, ended = '', camLow = 0, camOff = 0, seen = [], frames = 0, moved = false;
+  film.onCut = () => { cuts++; }; film.onEnd = why => { ended = why; };
+  check(`${t} the film starts`, film.start({ flight: B, base, heightAt: seaSide, wheels: W, size: m.size }) === true && film.on);
+  const dir = new THREE.Vector3(), fwd = new THREE.Vector3();
+  while (film.on && frames < 2000) {
+    film.step(dt); frames++;
+    if (!film.on) break;
+    if (B.pos.distanceTo(A.pos) > 1000) moved = true;
+    if (seen[seen.length - 1] !== B.gear) seen.push(B.gear);
+    film.look(cam, 844 / 390);
+    if (cam.position.y < P.ground + 0.5) camLow++;
+    cam.getWorldDirection(fwd); dir.copy(B.pos).sub(cam.position).normalize();
+    if (fwd.dot(dir) < 0.97) camOff++;
+  }
+  check(`${t} it plays out by itself, in three shots, the aircraft on the runway`, ended === 'end' && cuts === 3 && moved && Math.abs(frames * dt - P.end) < 0.1, `${ended} ${cuts} ${frames}`);
+  check(`${t} the flight's legs: down through the film, up before it ends, up after`, seen.join() === '1,0' && B.gear === 0, seen.join());
+  check(`${t} the camera stays above the ground with the aircraft in the middle of the picture`, camLow === 0 && camOff === 0, `${camLow} ${camOff}`);
+  const diff = same(keep(A), keep(B));
+  check(`${t} the flight is put back exactly as it was`, diff === '', diff);
+  for (let i = 0; i < 300; i++) { const inp = { ...still, x: Math.sin(i / 40), y: 0.6, boost: i > 100 ? 1 : 0 }; A.update(dt, inp); B.update(dt, inp); }
+  check(`${t} and five seconds on it is the same flight as one begun without the film`, same(keep(A), keep(B)) === '' && A.pos.equals(B.pos) && A.quat.equals(B.quat) && A.speed === B.speed);
+  // ---- a skip: not in the first moments (the tap that began the flight), then at once, and the flight is as it was
+  const C = mk(), before = keep(C), f2 = new Takeoff();
+  f2.start({ flight: C, base, heightAt: seaSide, wheels: W, size: m.size });
+  f2.step(dt); f2.skip();
+  const early = f2.on;
+  for (let i = 0; i < 120; i++) f2.step(dt);
+  const mid = C.gear === 1 && C.pos.distanceTo(before.pos) > 1000;
+  f2.skip();
+  check(`${t} a skip ends it and gives the flight back with its legs up`, early && mid && !f2.on && same(before, keep(C)) === '' && C.gear === 0);
+}
+check('the Pennant takes longer to get off than the Quickthorn', rolls.cj3 > rolls.dl9 + 0.5, `${rolls.cj3?.toFixed(2)} against ${rolls.dl9?.toFixed(2)} s`);
+
+// ---- nothing to take off from, or on: no film, and nothing is touched
+{
+  const m = buildAircraft('sf26'), W = m.anchors.gear, D = new Flight({}), before = keep(D), f = new Takeoff();
+  check('no airfield: no film', f.start({ flight: D, base: null, wheels: W }) === false && !f.on);
+  check('no wheels: no film', f.start({ flight: D, base, wheels: [] }) === false && !f.on);
+  check('a runway too short: no film', f.start({ flight: D, base: { ...base, length: 300 }, wheels: W }) === false && !f.on);
+  check('a broken airfield: no film', f.start({ flight: D, base: { x: NaN, z: 0, y: 0, heading: 0 }, wheels: W }) === false && !f.on);
+  check('...and the flight was not touched', same(before, keep(D)) === '' && f.step(dt) === false);
+  // the ground decides which end is the sea's: with the sea on the other side it goes the other way
+  const other = (x, z) => ((x - base.x) * Math.cos(base.heading) + (z - base.z) * Math.sin(base.heading) > 560 ? 0 : 27);
+  const P1 = plan({ base, wheels: W, heightAt: seaSide }), P2 = plan({ base, wheels: W, heightAt: other }), P3 = plan({ base, wheels: W });
+  check('it rolls toward whichever end the sea is at', P1.ux === -P2.ux && P1.uz === -P2.uz && P3.ux === P1.ux);
+  // a controller: a button held as the film begins does not skip it; let go and pressed again, it does
+  const E = new Flight({}), g = new Takeoff();
+  pads = [{ buttons: [{ pressed: true }] }];
+  g.start({ flight: E, base, wheels: W }); g.step(dt);
+  const held = g.padPressed();
+  pads = [{ buttons: [{ pressed: false }] }]; const free = g.padPressed();
+  pads = [{ buttons: [{ pressed: true }] }]; const again = g.padPressed();
+  check('a controller button skips only once it has been let go and pressed again', !held && !free && again);
+  // a failure inside the film ends it and gives the flight back
+  const H = new Flight({}), kept = keep(H), h = new Takeoff();
+  let why = ''; h.onEnd = w => { why = w; };
+  h.start({ flight: H, base, wheels: W }); h.step(dt); h.step(dt);
+  const quiet = console.error; console.error = () => {};
+  h.plan.at = () => { throw new Error('made to fail'); };
+  h.step(dt);
+  console.error = quiet;
+  check('an error in the film ends it and the flight is as it was', !h.on && why === 'error' && same(kept, keep(H)) === '' && H.gear === 0);
+}
+
+console.log(`${passes} PASS, ${fails} FAIL`);
+process.exit(fails ? 1 : 0);

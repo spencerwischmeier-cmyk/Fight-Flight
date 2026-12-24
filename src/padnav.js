@@ -60,8 +60,12 @@ function reveal(el, panel) {
   for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
     if (p.scrollHeight > p.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(p).overflowY)) {
       const r = el.getBoundingClientRect(), b = p.getBoundingClientRect();
+      // (round 7: upright, the pause menu's buttons stay at the foot of the screen while its rows scroll under them:
+      // a row is in view only above that block, so the ring never rests on a row hidden behind the buttons)
+      let foot = b.bottom;
+      for (const s of p.querySelectorAll?.('.btns') ?? []) if (!s.contains(el) && getComputedStyle(s).position === 'sticky') foot = Math.min(foot, s.getBoundingClientRect().top);
       if (r.top < b.top + 10) p.scrollTop -= b.top + 10 - r.top;
-      else if (r.bottom > b.bottom - 10) p.scrollTop += r.bottom - (b.bottom - 10);
+      else if (r.bottom > foot - 10) p.scrollTop += r.bottom - (foot - 10);
     }
     if (p === panel) break;
   }

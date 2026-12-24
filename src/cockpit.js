@@ -516,7 +516,8 @@ export class Cockpit {
     const [scope, attitude, status] = this.screens, live = this.live;      // (a screen this cockpit has no place for is not drawn)
     if (live[1]) { drawAttitude(attitude.g, flight); attitude.tex.needsUpdate = true; }
     if (live[0] && this.tick % 6 === 0) { drawScope(scope.g, flight, combat); scope.tex.needsUpdate = true; }
-    if (live[2] && this.tick % 12 === 3) { drawStatus(status.g, flight, combat); status.tex.needsUpdate = true; }
+    // (and on the very first look: the status screen was blank until its turn came round, which a single staged frame never reached)
+    if (live[2] && (this.tick % 12 === 3 || this.tick === 0)) { drawStatus(status.g, flight, combat); status.tex.needsUpdate = true; }
     if (this.seat) this._hands(flight);
     this.tick++;
   }

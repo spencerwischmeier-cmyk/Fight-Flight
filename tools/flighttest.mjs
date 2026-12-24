@@ -134,7 +134,7 @@ for (const assist of [true, false]) {
     for (const assist of [true, false]) {
       const f = fresh(assist, o); f.pos.y = 300; let minY = 1e9;
       run(f, 6, { y: 0 }, (t, f) => { minY = Math.min(minY, f.pos.y); });
-      check(`${assist ? 'Standard' : 'Expert'}: ${name} into the sea skims off it`, minY >= 39.9 && f.forward.y > -0.02 && finite(f), `lowest ${Math.round(minY)} m, nose now ${deg(f.pitch)}`);
+      check(`${assist ? 'Standard' : 'Expert'}: ${name} into the sea skims off it (15 m over open water since round 7)`, minY >= 14.9 && f.forward.y > -0.02 && finite(f), `lowest ${Math.round(minY)} m, nose now ${deg(f.pitch)}`);
     }
   }
   const f = fresh(false, { pitch: 70 * DEG }); f.pos.y = 8600; let maxY = 0;
@@ -150,7 +150,7 @@ for (const assist of [true, false]) {
     for (let i = 0; i < 600 * 60; i++) {
       if (i % 40 === 0) inp = { x: rnd() * 2 - 1, y: rnd() * 2 - 1, yaw: Math.round(rnd() * 2 - 1), boost: rnd() < 0.4 ? 1 : 0, brake: rnd() < 0.3 ? 1 : 0, level: rnd() < 0.05, highG: rnd() < 0.2 };
       f.update(dt, inp);
-      if (!finite(f) || f.pos.y < 39.9 || f.pos.y > 9300.01 || f.speed < 54 || f.speed > 526) bad++;
+      if (!finite(f) || f.pos.y < 14.9 || f.pos.y > 9300.01 || f.speed < 54 || f.speed > 526) bad++;
     }
   }
   check('ten minutes of random stick in each mode: no bad numbers, never out of bounds', bad === 0, `${bad} bad frames`);
@@ -195,7 +195,7 @@ for (const [name, inp] of [['back and right', { x: 0.7, y: 0.7 }], ['back and a 
     for (let i = 0; i < 300 * 60; i++) {
       if (i % 40 === 0) inp = { x: rnd() * 2 - 1, y: rnd() * 2 - 1, yaw: Math.round(rnd() * 2 - 1), boost: rnd() < 0.4 ? 1 : 0, brake: rnd() < 0.3 ? 1 : 0, level: rnd() < 0.05, highG: rnd() < 0.2 };
       f.update(dt, inp);
-      if (!finite(f) || f.pos.y < 39.9 || f.pos.y > 9300.01 || f.speed < 54 || f.speed > 525 * 1.12 + 1) bad++;
+      if (!finite(f) || f.pos.y < 14.9 || f.pos.y > 9300.01 || f.speed < 54 || f.speed > 525 * 1.12 + 1) bad++;
     }
   }
   check('five minutes of random stick in each mode at level 3: no bad numbers, never out of bounds', bad === 0, `${bad} bad frames`);
@@ -225,7 +225,7 @@ for (const [name, inp] of [['back and right', { x: 0.7, y: 0.7 }], ['back and a 
     for (let i = 0; i < 120 * 60; i++) {
       if (i % 40 === 0) inp = { x: rnd() * 2 - 1, y: rnd() * 2 - 1, yaw: Math.round(rnd() * 2 - 1), boost: rnd() < 0.4 ? 1 : 0, brake: rnd() < 0.3 ? 1 : 0, level: rnd() < 0.05, highG: rnd() < 0.2 };
       g.update(dt, inp);
-      if (!finite(g) || g.pos.y < 39.9 || g.pos.y > 9300.01 || g.speed < 54 || g.speed > 525 * 1.12 * 1.1 + 1) bad++;
+      if (!finite(g) || g.pos.y < 14.9 || g.pos.y > 9300.01 || g.speed < 54 || g.speed > 525 * 1.12 * 1.1 + 1) bad++;
     }
   }
   check('two minutes of random stick in each new jet, fully upgraded: no bad numbers, never out of bounds', bad === 0, `${bad} bad frames`);
@@ -331,7 +331,7 @@ for (const [name, inp] of [['back and right', { x: 0.7, y: 0.7 }], ['back and a 
       if (i % 40 === 0) inp = { x: rnd() * 2 - 1, y: rnd() * 2 - 1, yaw: Math.round(rnd() * 2 - 1), boost: rnd() < 0.4 ? 1 : 0, brake: rnd() < 0.3 ? 1 : 0, level: rnd() < 0.05, highG: rnd() < 0.2 };
       g.update(dt, inp);
       const okNum = [g.g, g.gSide, g.mach, g.aoa, g.buffet, g.strain, g.accel, g.spool, g.yawIn, g.brake, g.low, g.path.x, g.path.y, g.path.z].every(Number.isFinite);
-      if (!finite(g) || !okNum || g.pos.y < 39.9 || g.pos.y > 9300.01 || g.speed < 54 || g.speed > 525 * 1.12 * 1.1 + 1 || g.strain < 0 || g.strain > 1 || g.buffet < 0 || g.buffet > 1.001 || g.aoa > 40 * DEG) bad++;
+      if (!finite(g) || !okNum || g.pos.y < 14.9 || g.pos.y > 9300.01 || g.speed < 54 || g.speed > 525 * 1.12 * 1.1 + 1 || g.strain < 0 || g.strain > 1 || g.buffet < 0 || g.buffet > 1.001 || g.aoa > 40 * DEG) bad++;
     }
   }
   check('two minutes of random stick in the heaviest and the lightest, each mode: no bad numbers, the nose never more than 40 degrees off the path', bad === 0, `${bad} bad frames`);

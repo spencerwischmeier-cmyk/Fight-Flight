@@ -20,11 +20,21 @@ const FADE = 0.3, AHEAD = 0.6;
 const FADE_IN = Float32Array.from({ length: 17 }, (_, i) => Math.sin(i / 16 * Math.PI / 2));      // equal power: no dip half way
 const FADE_OUT = Float32Array.from({ length: 17 }, (_, i) => Math.cos(i / 16 * Math.PI / 2));
 // which recorded engine is heard from the seat: an early turbojet's, a small single's, or a twin's
-export function insideLoopFor(a, more) {
+// (is it an early jet? The hangar's own word for it decides when there is one, `era`: 'early', 'classic' or
+// 'modern' (round 7). Without it: a cockpit with no head-up glass (`more.old`), a year, or what its kind is called.)
+function earlyJet(a, more) {
+  if (a?.era === 'early') return true;
+  if (a?.era === 'classic' || a?.era === 'modern') return false;
   const words = `${a?.kind ?? ''} ${typeof a?.age === 'string' ? a.age : ''} ${a?.era ?? ''}`;
   const year = [a?.year, a?.age, a?.since].find(v => typeof v === 'number' && v > 1900);
-  const old = more?.old ?? a?.old ?? (year ? year < 1962 : /early|vintage|veteran|classic|first[- ]gen|turbojet/i.test(words));
-  return old ? 'engineOldLoop' : a?.engines === 1 ? 'engineSmallLoop' : 'engineLoop';
+  return !!(more?.old ?? a?.old ?? (year ? year < 1962 : /early|vintage|veteran|classic|first[- ]gen|turbojet/i.test(words)));
+}
+export function insideLoopFor(a, more) {
+  return earlyJet(a, more) ? 'engineOldLoop' : a?.engines === 1 ? 'engineSmallLoop' : 'engineLoop';
+}
+// ...and which is heard from outside, in the chase views (round 7): the same three kinds, recorded from behind
+export function outsideLoopFor(a, more) {
+  return earlyJet(a, more) ? 'engineOldOutLoop' : a?.engines === 1 ? 'engineSmallOutLoop' : 'engineOutLoop';
 }
 
 // A soft-clipping curve for a WaveShaper: more drive, more grit.
@@ -162,7 +172,7 @@ export class Sound {
   // under the Sound setting, duck under the radio and stop with the pause menu as the engine does.
   _loops() {
     const mk = name => ({ name, out: this._gain(0), cur: null, level: 0, heardAt: -9 });
-    this.loops = { inside: mk(this.loopInside), outside: mk('engineOutLoop'), burner: mk('burnerLoop'), wind: mk('windLoop') };
+    this.loops = { inside: mk(this.loopInside), outside: mk(this.loopOutside ?? 'engineOutLoop'), burner: mk('burnerLoop'), wind: mk('windLoop') };
     for (const k in this.loops) this.loops[k].out.connect(this.bus.engine);
   }
   // One loop, looked at every twentieth of a second: `level` 0 to 1 (0: silent, and after a second its sources
@@ -216,8 +226,8 @@ export class Sound {
   // Anything missing gives the first jet's voice.
   setEngine(a, more) {
     // (the recorded loop heard from the seat is this aircraft's too: `more.old` true for an early jet)
-    this.loopInside = insideLoopFor(a, more);
-    if (this.loops) this.loops.inside.name = this.loopInside;
+    this.loopInside = insideLoopFor(a, more); this.loopOutside = outsideLoopFor(a, more);
+    if (this.loops) { this.loops.inside.name = this.loopInside; this.loops.outside.name = this.loopOutside; }
     const fly = a?.fly ?? {}, ok = (v, d) => (typeof v === 'number' && v > 0.3 && v < 3 ? v : d);
     const n = a?.engines === 1 ? 1 : 2, mass = ok(fly.mass, 1), thrust = ok(fly.thrust, 1), V = this.voice;
     V.engines = n;
@@ -771,8 +781,8 @@ export class Sound {
     // the sea coming up
     if (!dead) {
       const sink = -f.forward.y * f.speed;
-      if (sink > 5 && f.pos.y < 900 && (f.pos.y - 40) / sink < 3.2) this.say('bPullUp', { pri: 7, every: 2.2, ttl: 1 });
-      else if (f.pos.y < 110) this.say('bAltitude', { pri: 4, every: 6, ttl: 1.5 });
+      if (sink > 5 && f.pos.y < 900 && (f.pos.y - (f.floor ?? 40)) / sink < 3.2) this.say('bPullUp', { pri: 7, every: 2.2, ttl: 1 });
+      else if (f.pos.y < 110 && !s.film) this.say('bAltitude', { pri: 4, every: 6, ttl: 1.5 });      // (not on the runway in the take-off film)
     }
 
     // other jets: one flashing past close, one sitting behind

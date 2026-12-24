@@ -73,6 +73,13 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 .rail{display:inline-block;position:relative;width:13px;height:5px;margin-left:3px;border:1px solid var(--line);vertical-align:1px}
 .rail::after{content:"";position:absolute;inset:0;background:var(--amber);transform-origin:left;transform:scaleX(var(--f,1))}
 .clean .hud,.clean .pads,.clean .steer{display:none}
+/* the take-off film: the picture alone (the readouts and sticks come back as the flight begins) */
+.film .hud,.film .pads,.film .steer,.film #objective{display:none}
+body.film .tools,.flying.film .tools{opacity:0;pointer-events:none;transition:none}
+#film-skip{position:fixed;right:calc(var(--gr) + 14px);bottom:calc(var(--gb) + 10px);margin:0;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-dim);pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+#film-skip[hidden]{display:none}
+/* the Take-off row is for the Settings sheet on the title screen only (the pause menu is full) */
+#menu:not(.settings) #row-takeoff{display:none}
 @media (max-width:520px){.read:nth-child(3){display:none}}
 </style>
 <div class="hud" id="hud">
@@ -123,6 +130,8 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 </nav>
 <p id="toast" role="status"></p>
 <p id="radio" hidden><b></b><span></span></p>
+<!-- the take-off film (src/takeoff.js): all that shows over it besides the radio and the "You fly" card -->
+<p id="film-skip" hidden>Tap or press to skip</p>
 <div id="flash" aria-hidden="true"></div>
 
 <style>
@@ -271,6 +280,7 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
       <div class="row"><span>Radio voices</span><div class="seg"><button data-voices="1" aria-pressed="true">On</button><button data-voices="0" aria-pressed="false">Off</button></div></div>
       <div class="row" id="row-comfort"><span>Shake and darkening</span><div class="seg"><button data-comfort="full" aria-pressed="true">Full</button><button data-comfort="shake" aria-pressed="false" aria-label="Shake only, no darkening">Shake</button><button data-comfort="less" aria-pressed="false">Less</button><button data-comfort="off" aria-pressed="false">Off</button></div></div>
       <div class="row" id="row-rumble" hidden><span>Controller rumble</span><div class="seg"><button data-rumble="1" aria-pressed="true">On</button><button data-rumble="0" aria-pressed="false">Off</button></div></div>
+      <div class="row" id="row-takeoff"><span>Take-off</span><div class="seg"><button data-takeoff="1" aria-pressed="true">On</button><button data-takeoff="0" aria-pressed="false">Off</button></div></div>
       <div class="row" id="row-sky" hidden><span>Free flight sky</span><div class="seg"><button id="sky-next" aria-label="Change the sky">Dusk</button></div></div>
     </div>
     <div class="btns">
@@ -338,6 +348,7 @@ body.photo .hud,body.photo .pads,body.photo .steer,body.photo .tools,body.photo 
       <div><dt>Target</dt><dd>Tap a jet, or press Target for the next one.</dd></div>
       <div><dt>Flare</dt><dd>Missile coming? Press Flare, or turn hard across it.</dd></div>
       <div><dt>Special</dt><dd>The button above Brake swaps missiles for the special weapon. Swap changes which one you carry.</dd></div>
+      <div><dt>Wingman</dt><dd data-wing="touch">With a wingman, the Wing button sends it at your target or calls it back.</dd></div>
       <div><dt>Look</dt><dd>Drag on the right side of the screen.</dd></div>
       <div><dt>Views</dt><dd>The camera button, top right. The eye hides the readouts.</dd></div>
     </dl>
@@ -350,10 +361,10 @@ body.photo .hud,body.photo .pads,body.photo .steer,body.photo .tools,body.photo 
       <div><dt>Target</dt><dd>Triangle for the next one. Hold it to watch the target.</dd></div>
       <div><dt>Flare</dt><dd>Square, or click both sticks.</dd></div>
       <div><dt>Special</dt><dd>D-pad right swaps missiles for the special weapon. D-pad left changes which one you carry.</dd></div>
+      <div><dt>Wingman</dt><dd data-wing="pad">Two orders: Attack my target, and Cover me. A notice names their buttons as a wingman joins.</dd></div>
       <div><dt>Look</dt><dd>Right stick.</dd></div>
       <div><dt>Views</dt><dd>D-pad up, or click the right stick. D-pad down hides the readouts.</dd></div>
-      <div><dt>Pause</dt><dd>Options.</dd></div>
-      <div><dt>Menus</dt><dd>D-pad or left stick to move, Cross to choose, Circle to go back.</dd></div>
+      <div><dt>Menus</dt><dd>Options pauses. D-pad or left stick to move, Cross to choose, Circle to go back.</dd></div>
     </dl>
     <dl data-help-list="keys" hidden>
       <div><dt>Steer</dt><dd>W A S D or the arrow keys.</dd></div>
@@ -364,6 +375,7 @@ body.photo .hud,body.photo .pads,body.photo .steer,body.photo .tools,body.photo 
       <div><dt>Target</dt><dd>T or Tab for the next one. Hold V to watch the target.</dd></div>
       <div><dt>Flare</dt><dd>X.</dd></div>
       <div><dt>Special</dt><dd>R swaps missiles for the special weapon. Z, or 1 to 3, changes which one you carry.</dd></div>
+      <div><dt>Wingman</dt><dd data-wing="keys">With a wingman, two orders: Attack my target, and Cover me.</dd></div>
       <div><dt>Views</dt><dd>C changes the view. H hides the readouts.</dd></div>
       <div><dt>Pause</dt><dd>P or Escape.</dd></div>
       <div><dt>Menus</dt><dd>Arrow keys to move, Enter to choose, Escape to go back.</dd></div>

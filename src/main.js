@@ -15,6 +15,7 @@ import { PadNav } from './padnav.js';
 import { Haptics } from './haptics.js';
 import { SFX, VOICE, MUSIC } from './sounds.js';
 import { game, emit, on } from './game.js';
+import { Takeoff } from './takeoff.js';
 import { install as scenery } from './scenery.js';
 import { install as arsenal } from './arsenal.js';
 import { install as missions } from './missions.js';
@@ -43,7 +44,7 @@ const ui = {
   status: $('status'), start: $('start'), fly: $('fly'), menu: $('menu'), radio: $('radio'),
   spd: $('spd'), alt: $('alt'), hdg: $('hdg'), mach: $('mach'), gee: $('gee'), fps: $('fps'), stat: $('stat'), toast: $('toast'), flash: $('flash'), missile: $('missile'),
   msl: $('s-msl'), flr: $('s-flr'), dmg: $('s-dmg'), kills: $('s-kills'), rails: [$('rail0'), $('rail1')],
-  help: $('help'), perf: $('perf'),
+  help: $('help'), perf: $('perf'), film: $('film-skip'),
 };
 let lost = false;                           // the graphics have been taken away (see below)
 let failTimer = 0;
@@ -369,9 +370,58 @@ function landMaps() {
   });
 }
 
+// "How to fly" names the wingman's two orders. Which buttons give them is the arsenal's to say (they moved in round
+// 7): game.arsenal.orderHelp may be { touch, pad, keys }, a sentence each, or game.arsenal.orderNames { attack: {
+// pad, keys }, cover: { pad, keys } }, the names of the controls. With neither, the page's own words stand, and
+// they name no button.
+function wingHelp() {
+  const A = game.arsenal, H = A?.orderHelp, N = A?.orderNames;
+  for (const dd of ui.help.querySelectorAll('[data-wing]')) {
+    const tab = dd.dataset.wing, a = N?.attack?.[tab], c = N?.cover?.[tab];
+    const words = typeof H?.[tab] === 'string' && H[tab] ? H[tab] : typeof a === 'string' && typeof c === 'string' && a && c ? `With a wingman: ${a} for Attack my target, ${c} for Cover me.` : null;
+    if (words && dd.textContent !== words) dd.textContent = words;
+  }
+}
+// ---- the take-off film (src/takeoff.js). On unless the Settings row says Off; never under ?still; and off when a
+// test drives the page (navigator.webdriver) unless the address says ?takeoff=1, so no browser check is slowed.
+// (a real low pass: near a ship the jet is kept as high as it always was; over open water it may go lower, src/flight.js)
+const crowded = (list, x, z) => { if (list) for (let i = 0; i < list.length; i++) { const e = list[i]; if (e.alive && e.ship && !e.site) { const dx = e.pos.x - x, dz = e.pos.z - z; if (dx * dx + dz * dz < 490000) return true; } } return false; };
+const film = new Takeoff();
+game.takeoff = film;
+const TAKEOFF = params.get('takeoff');
+let takeoffOn = store.get('takeoff', '1') !== '0', viewKept = null;
+const filmWanted = () => !STILL && TAKEOFF !== '0' && (TAKEOFF === '1' || (takeoffOn && !navigator.webdriver));
+function setTakeoff(v) { takeoffOn = v; store.set('takeoff', v ? '1' : '0'); pressed('takeoff', x => (x === '1') === v); }
+// As a flight begins: the aircraft goes to the runway and the film's camera takes over. With no airfield, no
+// wheels or any error it simply does not start, and the flight begins as it always has.
+function startFilm() {
+  if (!filmWanted()) return;
+  try {
+    const S = game.scenery, wheels = jet.model?.anchors?.gear;
+    if (!S?.base || !wheels?.length) return;
+    if (!film.start({ flight, base: S.base, heightAt: S.heightAt, wheels, size: jet.model?.size })) return;
+    viewKept = rig.mode; rig.mode = 'chase';                    // (from outside, whatever view the flight will open in)
+    document.body.classList.add('film');
+    ui.film.hidden = false;
+    // (a line of its own when it has been recorded; until then the words alone, and only when the radio is free)
+    if (mode === 'free') sound.say('toClear', { who: 'awacs', text: 'Ember One, runway is yours. Cleared for take-off.', pri: 1, ttl: 2, every: 30 });
+  } catch (e) { console.error('No take-off:', e); film.finish('error'); }
+}
+film.onCut = () => { world.reset = true; };                      // a camera cut: start the cloud picture afresh
+// The film is over (played out, skipped or failed): the flight has been put back as it was; cut to it.
+film.onEnd = () => {
+  if (viewKept) rig.mode = viewKept;
+  viewKept = null;
+  rig.started = false;                                          // the camera is placed afresh, not swung over from the runway
+  world.reset = true;
+  document.body.classList.remove('film');
+  ui.film.hidden = true;
+};
+const skipFilm = () => { if (film.on) film.skip(); };
+
 let last = 0, hudClock = 0, pauseDraws = 0;      // pauseDraws: frames still to draw while paused (see tick)
 let photo = null;                                // photo mode (src/photo.js): the game frozen, the camera the player's own
-const heard = { flight: null, combat: null, camera, view: '', started: false, input: null, dead: false };      // what the sound needs to know each frame
+const heard = { flight: null, combat: null, camera, view: '', started: false, input: null, dead: false, film: false };      // what the sound needs to know each frame
 const still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false, targetHold: false, lookX: 0, lookY: 0, lookActive: false, lookDX: 0, lookDY: 0 };
 const idle = { ...still };
 function tick(now) {
@@ -388,7 +438,10 @@ function tick(now) {
   else if (nav.held) input.gun = false;           // (Cross, still down from pressing a menu button, is not the gun)
   const down = started && combat.player.dead;
   if (!paused) {
-    if (down) flight.update(dt, still);                    // shot down: the controls go dead until the jet is back
+    if (film.on && film.padPressed()) film.skip();          // (any button of a controller ends the take-off film)
+    const filming = film.on;                               // the take-off film (src/takeoff.js): the flight model stands still, the film moves the aircraft
+    if (filming) { input = still; film.step(dt); }
+    else if (down) flight.update(dt, still);               // shot down: the controls go dead until the jet is back
     else if (started) flight.update(dt, input);
     else { idle.x = 0.1 * Math.sin(simTime * 0.13); flight.update(dt, idle); }   // drifting along behind the title
     if (flight.shift.lengthSq() > 0) {          // the world wrapped: bring last frame's camera and the fight along
@@ -396,11 +449,12 @@ function tick(now) {
       combat.shift(flight.shift);
     }
     jet.update(dt, flight);
-    if (started) { combat.update(dt, input, simTime); emit('tick', dt, input, simTime); }
+    // (while the film runs nothing of the flight to come moves on: no fight, no mission clock, no knocks)
+    if (started && !filming) { combat.update(dt, input, simTime); emit('tick', dt, input, simTime); }
     // (buffet near the stall and in a hard turn is the camera's own business now: it reads flight.buffet)
-    if (started && !down) feel(dt);
+    if (started && !down && !filming) feel(dt);
     if (rig.mode === 'cockpit') jet.cockpit.update(flight, combat);                          // the panel's screens
-    heard.flight = flight; heard.combat = combat; heard.view = rig.mode; heard.started = started; heard.input = started ? input : idle;
+    heard.flight = flight; heard.combat = combat; heard.view = rig.mode; heard.started = started; heard.input = filming ? film.input : started ? input : idle; heard.film = filming;
     sound.update(dt, heard);
     simTime += dt;
   }
@@ -418,12 +472,13 @@ function tick(now) {
     if (photo?.on) photo.frame(dt);           // the player's own camera, round a frozen aircraft
     else {
       rig.update(paused ? 0.0001 : dt, flight, started ? input : idle, world.width / world.height, started ? lookAt(input) : null);
+      if (film.on) film.look(camera, world.width / world.height);      // (the film's own camera, in place of the rig's)
       emit('camera', camera, dt, rig);        // the camera is placed for this frame: a part may still move it before the picture is drawn
     }
     draw();
     if (PERF) t2 = performance.now();
     hud.view = rig.mode;
-    if (started && hudOn && !photo?.on) { hud.draw(combat, camera, flight, simTime, rig.mode === 'cockpit'); emit('hud', hud, camera, simTime); } else hud.clear();
+    if (started && hudOn && !photo?.on && !film.on) { hud.draw(combat, camera, flight, simTime, rig.mode === 'cockpit'); emit('hud', hud, camera, simTime); } else hud.clear();
     if (PERF) t3 = performance.now();
   }
   emit('frame', dt);
@@ -432,7 +487,7 @@ function tick(now) {
   if (hudClock > 0.1) {
     hudClock = 0;
     if (started) readouts();      // (the readouts are out of sight on the title screen)
-    if (started && !paused) {
+    if (started && !paused && !film.on) {
       const low = lowOverLand();
       if (low) sound.say('bTerrain', { pri: 7, every: 4, ttl: 1 });
       hud.terrain = low;
@@ -516,11 +571,13 @@ function begin(opts = {}) {
   // started from a controller, with no tap yet: the browser will not let sound begin until there is one
   setTimeout(() => { if (sound.locked && sound.state !== 'none') toast('Tap the screen for sound'); }, 1500);
   emit('begin', opts);
+  startFilm();
 }
 // Back to the title screen: the fight is cleared away and the jet drifts along behind the menu again.
 function end() {
   if (!started) return;
   photo?.leave(true);
+  film.finish('skip');
   started = false; paused = false; mode = 'free';
   ui.menu.hidden = true; ui.help.hidden = true;
   hud.goal = false; hud.terrain = false; hud.marks = null;
@@ -601,6 +658,7 @@ async function boot() {
   ui.status.textContent = 'Rolling out the jets…';
   await nextFrame();
   flight = new Flight();
+  flight.crowded = (x, z) => crowded(combat?.enemies, x, z) || crowded(combat?.friends, x, z);
   jet = new Jet(renderer, world, atmo);
   post.final.u.uProbe.value = jet.probeRT.texture;
   combat = new Combat({ jet, world, flight });
@@ -663,6 +721,11 @@ async function boot() {
   for (const b of document.querySelectorAll('[data-effects]')) b.addEventListener('click', () => setEffects(b.dataset.effects === '1'));
   for (const b of document.querySelectorAll('[data-voices]')) b.addEventListener('click', () => setVoices(b.dataset.voices === '1'));
   for (const b of document.querySelectorAll('[data-rumble]')) b.addEventListener('click', () => setRumble(b.dataset.rumble === '1'));
+  for (const b of document.querySelectorAll('[data-takeoff]')) b.addEventListener('click', () => { setTakeoff(b.dataset.takeoff === '1'); sound.click(); });
+  setTakeoff(takeoffOn);
+  // any tap, press or key ends the take-off film (the tap that began the flight is too early to count: see skip())
+  window.addEventListener('pointerdown', skipFilm, true);
+  window.addEventListener('keydown', skipFilm, true);
   for (const b of document.querySelectorAll('[data-comfort]')) b.addEventListener('click', () => setComfort(b.dataset.comfort));
   ui.menu.addEventListener('click', e => { if (e.target.closest('button')) sound.click(); });
   $('fullscreen').addEventListener('click', () => shell.toggleFullscreen());
@@ -675,6 +738,7 @@ async function boot() {
   const helpTab = tab => {
     for (const b of ui.help.querySelectorAll('[data-help]')) b.setAttribute('aria-pressed', String(b.dataset.help === tab));
     for (const l of ui.help.querySelectorAll('[data-help-list]')) l.hidden = l.dataset.helpList !== tab;
+    wingHelp();
   };
   const openHelp = from => {
     helpFrom = from;
