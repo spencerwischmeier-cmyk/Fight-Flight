@@ -9,8 +9,16 @@
 //   start    { x, y, z, heading }: where the jet begins (world metres; heading as the flight model has it)
 //   gates    [[x, y, z], ...] flown in order; one is passed by coming within `radius` metres of it
 //   limit    seconds allowed from the first gate; medals  seconds for gold, silver and bronze
+//   bank     (knife edge) how far over, in radians, the jet must be inside a gate; penalty  seconds for one flown flat
+// Gold is set so that the stand-in pilot makes it in an aircraft the course is for and not in the first jet.
 // A course with no gates is designed but not built yet (see docs/MISSIONS.md, "Proving flights").
 import { wrap } from './mission-logic.js';
+
+// Gates in a zigzag running east from (x, z): n of them, `step` metres on each time and `side` metres to one side
+// and then the other, at height y (every other one a little higher, so the line rises and falls as well).
+function weave(x, z, n, step, side, y) {
+  return Array.from({ length: n }, (_, i) => [x + i * step, y + (i % 2) * 40, z + (i % 2 ? side : -side)]);
+}
 
 export const COURSES = {
   // the fastest: eight gates in a long shallow zigzag from Kiln Head out past Gull Rocks. Fifteen kilometres.
@@ -19,17 +27,44 @@ export const COURSES = {
     blurb: 'Eight gates in a line from Kiln Head out past Gull Rocks. Boost all the way.',
     start: { x: 15000, y: 900, z: 47400, heading: -Math.PI / 2 },
     gates: [[17000, 700, 47400], [19000, 800, 47800], [21200, 500, 48300], [23400, 350, 47900], [25400, 300, 48500], [27200, 250, 48600], [29400, 400, 48100], [31600, 600, 48500]],
-    radius: 280, limit: 120, medals: { gold: 31, silver: 35, bronze: 42 },       // (the first jet on a perfect line: 30.0 s; one with 15% more speed: 26.3 s)
+    radius: 280, limit: 120, medals: { gold: 27.5, silver: 31.5, bronze: 38 },       // (stand-in: the fastest aircraft 26.0 s, the next 28.3, the first jet 30.4)
   },
-  // the tightest turner: in and out of the seven sea stacks of The Tines, low down
-  slalom: { id: 'slalom', name: 'Stack slalom', goal: 'Slalom: gates', for: 'turn', sky: 'dawn', blurb: 'In and out of the sea stacks of The Tines, low and tight.', gates: [], radius: 160, limit: 100, medals: {} },
+  // the tightest turner: ten gates in a hard zigzag low over the sea stacks of The Tines, half a kilometre apart
+  slalom: {
+    id: 'slalom', name: 'Stack slalom', goal: 'Slalom: gates', for: 'turn', sky: 'dawn',
+    blurb: 'Ten gates in a tight zigzag low over the sea stacks of The Tines.',
+    start: { x: 27400, y: 320, z: 23300, heading: -Math.PI / 2 },
+    gates: weave(29400, 23300, 10, 520, 340, 300),
+    radius: 120, limit: 100, medals: { gold: 49.5, silver: 57, bronze: 70 },      // (stand-in: the tightest turner 47.8 s, the next 51.6, the first jet 65.0)
+  },
   // the toughest, with the most rockets and the biggest gun: a short strike through ground fire
   strike: { id: 'strike', name: 'Gun run', goal: 'Gun run: targets', for: 'armour', sky: 'overcast', blurb: 'Six targets on Kiln Head and ninety seconds of flak.', gates: [], radius: 0, limit: 90, medals: {} },
-  // the lightest on the stick: gates that have to be flown on a knife edge, turn after turn
-  roll: { id: 'roll', name: 'Knife edge', goal: 'Knife edge: gates', for: 'roll', sky: 'dusk', blurb: 'Roll through each gate on your side and turn for the next.', gates: [], radius: 140, limit: 100, medals: {} },
+  // the lightest on the stick: ten gates in a shallow weave that only count when flown on a wing tip. An aircraft
+  // that rolls quickly can leave it late and keep its line; a slow one has to roll early or take the penalty.
+  roll: {
+    id: 'roll', name: 'Knife edge', goal: 'Knife edge: gates', for: 'roll', sky: 'dusk',
+    blurb: 'Ten gates in a weave off Kiln Head. Each one has to be flown on your side.',
+    start: { x: 20600, y: 420, z: 43600, heading: -Math.PI / 2 },
+    gates: weave(22600, 43600, 10, 900, 160, 400),
+    radius: 150, bank: 50 * Math.PI / 180, penalty: 3, limit: 100, medals: { gold: 25, silver: 30, bronze: 40 },      // (stand-in: the lightest on the stick 24.1 s clean, the next quickest roller 26.6 with one gate flat, the first jet a minute with three)
+  },
 };
 export const ORDER = ['dash', 'slalom', 'strike', 'roll'];
 export const isBuilt = kind => (COURSES[kind]?.gates.length ?? 0) > 0;
+// How many gates a course has, and what it asks of the pilot in plain words (for the card shown before it).
+export const total = c => c?.gates.length ?? 0;
+export function asks(c) {
+  const out = [`Fly through all ${total(c)} gates in order. The amber ring is the next one.`];
+  if (c.bank) out.push(`Be banked hard over as you pass each one: roll onto your side. A gate flown too flat costs ${c.penalty} seconds.`);
+  out.push('The clock starts at the first gate and stops at the last.');
+  return out;
+}
+// The medal a time earns, and the next one up with the time it takes (null at gold).
+export function medalFor(c, t) { const m = c?.medals ?? {}; return !(t > 0) ? null : t <= m.gold ? 'Gold' : t <= m.silver ? 'Silver' : t <= m.bronze ? 'Bronze' : null; }
+export function nextMedal(c, t) {
+  const m = c?.medals ?? {}, has = medalFor(c, t);
+  return has === 'Gold' ? null : has === 'Silver' ? { name: 'Gold', time: m.gold } : has === 'Bronze' ? { name: 'Silver', time: m.silver } : { name: 'Bronze', time: m.bronze };
+}
 // The course to fly when one is asked for: itself if it has been built, or else the first that has.
 export const built = kind => (isBuilt(kind) ? kind : ORDER.find(isBuilt) ?? null);
 
@@ -50,21 +85,28 @@ export function courseFor(a) {
 // One flight of a gate course. update() is told where the jet is once a frame. The clock starts at the first gate
 // (the run-in is free, but not for ever), and the flight is over at the last gate or when the time is up.
 export class CourseRun {
-  constructor(course) { this.course = course; this.next = 0; this.time = 0; this.wait = 0; this.over = false; this.result = null; }
+  constructor(course) { this.course = course; this.next = 0; this.time = 0; this.wait = 0; this.over = false; this.result = null; this.flat = false; this.inside = false; this.faults = 0; }
   get started() { return this.next > 0; }
-  update(dt, pos) {
+  // `bank` is the jet's bank in radians (either way), for a course whose gates must be flown on a wing tip. Such
+  // a gate counts the moment the jet is banked hard enough inside it. Flown right through without that, it is
+  // behind the jet all the same: `penalty` seconds go on the clock, `faults` counts it, `flat` is set for that
+  // frame so the page can say so, and the next gate is the one to fly.
+  update(dt, pos, bank = 0) {
     if (this.over) return;
     const c = this.course, g = c.gates[this.next];
     if (this.started) this.time += dt; else if ((this.wait += dt) > 90) return this._end(false);
-    if (g && Math.hypot(wrap(pos.x - g[0]), pos.y - g[1], wrap(pos.z - g[2])) <= c.radius) {
-      if (++this.next >= c.gates.length) return this._end(true);
-    }
+    this.flat = false;
+    const within = !!g && Math.hypot(wrap(pos.x - g[0]), pos.y - g[1], wrap(pos.z - g[2])) <= c.radius;
+    let passed = within && !(c.bank && Math.abs(bank) < c.bank);
+    if (c.bank && !within && this.inside) { passed = true; this.flat = true; this.faults++; this.time += c.penalty ?? 0; }
+    this.inside = within && !passed;
+    if (passed && ++this.next >= c.gates.length) return this._end(true);
     if (this.time >= c.limit) this._end(false);
   }
   _end(won) {
-    const m = this.course.medals ?? {}, t = this.time;
+    const t = this.time;
     this.over = true;
-    this.result = { won, time: Math.round(t * 10) / 10, gates: this.next, medal: !won ? null : t <= m.gold ? 'Gold' : t <= m.silver ? 'Silver' : t <= m.bronze ? 'Bronze' : null };
+    this.result = { won, time: Math.round(t * 10) / 10, gates: this.next, faults: this.faults, medal: won ? medalFor(this.course, t) : null };
   }
 }
 
