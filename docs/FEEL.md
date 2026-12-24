@@ -226,8 +226,8 @@ frame while it is on and calls `photo.frame(dt)` in place of the flying camera.
 
 `warmUp()` in `src/main.js` draws one frame, never seen (the true frame is drawn over it in the same turn), with
 every object in the game's one scene (`jet.scene`) made visible and none left out for being off the picture, so
-every shader (the shadows' too) and texture is built before take-off: once behind the title screen, again as each
-flight begins. Lights are left alone (how many are lit is part of what a shader is built for). `game.warm` says
+every shader (the shadows' too) and texture is built before take-off: once behind the title screen, and again as a
+flight begins if the scene holds a different number of things by then. Lights are left alone (how many are lit is part of what a shader is built for). `game.warm` says
 what the last one did (`ms`, `built`, `programs`); `?nowarm=1` turns it off. `?perf=1` now also shows the longest
 frame of the last five seconds, and `game.perf.top` holds the five longest frames since take-off with their times.
 

@@ -143,15 +143,22 @@ function draw() {
 // texture only sent to the chip then: so the first missile, flame, explosion or look round the cockpit of a flight
 // each cost one long frame. The warm-up draws one frame, out of sight, with everything the game's one scene holds
 // made visible and nothing left out for being off the picture: every shader (the shadows' too) and every texture
-// is ready before take-off. It runs once behind the title screen and again as each flight begins (the second
-// time there is little left to build), always just before a true frame is drawn over it, so it is never seen.
+// is ready before take-off. It runs once behind the title screen, and again as a flight begins if the scene has
+// gained or lost anything since, always just before a true frame is drawn over it, so it is never seen.
 // ?nowarm=1 turns it off, to measure against. game.warm says what the last one did.
 const NOWARM = params.has('nowarm');
 let warmSoon = 12;                            // frames until the next warm-up (0: none due); the first, a moment after the title appears
 const warmList = [];
+let warmedN = -1;                             // how many things the scene held when it was last warmed
 function warmUp() {
   if (NOWARM || lost) return;
   const t = performance.now(), had = renderer.info.programs?.length ?? 0, real = renderer.render, scene = jet.scene;
+  // (a flight that begins with nothing new in the scene since the last warm-up has nothing left to build: the
+  // frame with everything in it is heavy to draw, so it is not drawn again for nothing)
+  let n = 0;
+  scene.traverse(() => { n++; });
+  if (n === warmedN) { if (game.warm) game.warm.skipped = (game.warm.skipped ?? 0) + 1; return; }
+  warmedN = n;
   renderer.render = function (sc, cam) {
     if (sc !== scene) return real.call(this, sc, cam);
     // (lights are left as they are: how many are lit is part of what a shader is built for)
