@@ -21,7 +21,7 @@
   `game.scenery.homeSky` is the current choice; news `sky:home` (name). A mission keeps its own sky while it is
   flown; the choice is there again when it ends.
 - `game.scenery.prepareSky(name)` works a sky out ahead of time without changing to it, a little each frame (its
-  clouds, the hills' shadows an island a frame, then its table of colours in one block of about 0.1 to 0.25 s).
+  clouds, the hills' shadows an island a frame, then its table of colours in one block of 0.1 to 0.4 s on the build machine).
   Call it when a briefing opens and `setSky` at the start of the flight then takes a few hundredths.
   `game.scenery.preparing` is how many steps are still to do.
 
