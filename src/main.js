@@ -132,6 +132,7 @@ let resizeSoon = false;
 // ---- frame-rate watch: drop the resolution a notch if the phone cannot keep up, raise it again if it can
 const perf = { acc: 0, n: 0, fps: 60, good: 0, settle: 3 };
 function watch(dt) {
+  if (paused) { perf.acc = 0; perf.n = 0; perf.good = 0; return; }      // the pause menu's blur is not the game's speed: leave the picture's size alone
   perf.acc += dt; perf.n++;
   if (perf.acc < 0.75) return;
   const ms = perf.acc / perf.n * 1000;
@@ -222,6 +223,7 @@ function setPaused(v) {
   ui.menu.hidden = !v;
   sound.setPaused(v);
   if (v) appButtons();
+  if (v) $('row-enemies').hidden = mode !== 'free';      // (a mission's enemies are its own business: the switch would do nothing)
   if (v) { nav.forget(ui.menu); $('resume').focus({ preventScroll: true }); }      // the ring starts on Resume every time
   emit('pause', v);
 }

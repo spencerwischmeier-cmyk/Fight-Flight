@@ -91,18 +91,18 @@ await press(CROSS); const f1 = await st();
 check('Cross presses the button in the ring: Fly starts free flight', f1.ring === null && f1.flying && f1.started, JSON.stringify(f1));
 await show(['campaign', 'hangar-open', 'install'], false);
 
-// ---- a part's own screen (a stand-in for a briefing): opened over the title, as the other parts do
+// ---- a part's own screen (a stand-in for the hangar: a strip along the bottom), opened over the title as the parts do
 await page.evaluate(() => window.__game.end());
 await frames(2);
 await page.evaluate(() => {
   const m = document.getElementById('mission');
-  m.style.cssText = 'position:fixed;inset:0;display:grid;place-items:center;gap:8px;background:rgba(10,15,22,.8)';
-  m.innerHTML = '<button id="t-back" data-back style="height:48px;padding:0 20px">Back</button><button id="t-a" style="height:48px;padding:0 20px">One</button><button id="t-go" style="height:48px;padding:0 20px">Launch</button>';
+  m.style.cssText = 'position:fixed;left:0;right:0;bottom:0;height:48%;display:grid;place-items:center;gap:6px;background:rgba(10,15,22,.8)';
+  m.innerHTML = '<button id="t-back" data-back style="height:44px;padding:0 20px">Back</button><button id="t-a" style="height:44px;padding:0 20px">One</button><button id="t-go" style="height:44px;padding:0 20px">Launch</button>';
   window.__went = 0;
   const back = () => { m.hidden = true; document.getElementById('start').hidden = false; window.__went++; };
   document.getElementById('t-back').onclick = back;
   // (pressing Launch swaps the screen inside the panel for another, as a briefing gives way to the next thing)
-  document.getElementById('t-go').onclick = () => { m.innerHTML = '<button id="t-back2" data-back style="height:48px;padding:0 20px">Back</button><button id="t-next" style="height:48px;padding:0 20px">Next</button>'; document.getElementById('t-back2').onclick = back; };
+  document.getElementById('t-go').onclick = () => { m.innerHTML = '<button id="t-back2" data-back style="height:44px;padding:0 20px">Back</button><button id="t-next" style="height:44px;padding:0 20px">Next</button>'; document.getElementById('t-back2').onclick = back; };
   document.getElementById('start').hidden = true; m.hidden = false;
   document.getElementById('t-go').focus();
 });

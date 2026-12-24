@@ -12,9 +12,11 @@ gets it for nothing if the screen follows a few rules. main.js owns the one `Pad
 
 ## Rules for a screen
 
-1. **Make it a panel.** A `<section>` (or any element with `data-panel`) directly inside `<body>`, filling the screen,
-   hidden with the `hidden` attribute when it is not up. `#mission` and `#hangar` already are. The panel on top
-   gets the controller: the highest `z-index`, then the latest in the page.
+1. **Make it a panel.** A `<section>` directly inside `<body>`, hidden with the `hidden` attribute when it is not
+   up. `#mission` and `#hangar` already are. Away from the flying it need not fill the screen (the hangar can be a
+   strip along the bottom); a screen put up during a flight must fill it, or carry `data-panel`, because a small
+   section that shows while flying is taken for a readout. The panel on top gets the controller: the highest
+   `z-index`, then the latest in the page.
 2. **Use real `<button>` elements.** Hidden, `disabled` and `aria-disabled="true"` buttons are passed over.
 3. **Say where the ring starts.** Call `button.focus()` on the main button when the screen opens, or when the
    screen inside the panel changes; the ring follows the browser's focus. Without that it starts on the button

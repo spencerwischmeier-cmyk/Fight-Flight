@@ -4,8 +4,10 @@
 // the arrow keys move a ring among its buttons, to the nearest one that way. Cross or Enter presses the button in
 // the ring; Circle or Escape goes back. While flying with no panel up this does nothing, and reads no controller.
 //
-// What counts as a panel: a <section> (or anything with data-panel) directly inside <body> that is showing and
-// fills the screen. When several are up the top one gets the controller: the highest z-index, then the latest in the page.
+// What counts as a panel: a <section> directly inside <body> that is showing and either fills the screen or, away
+// from the flying (on the title screen, in the hangar), has a button in it. Anything directly inside <body> marked
+// data-panel counts too. When several are up the top one gets the controller: the highest z-index, then the latest
+// in the page. (A small <section> that shows during the flight is a readout, not a menu, and is left alone.)
 // What a panel can say about itself, in its markup:
 //   focus a button when the panel opens (button.focus()): the ring starts there, and follows the focus if it is moved
 //   data-first on a button   otherwise the ring starts there (or on the first button that is not the back button)
@@ -45,6 +47,11 @@ export function nearest(boxes, from, dx, dy) {
 // Can this button be pressed right now?
 function usable(el) {
   return !!el && el.isConnected && !el.disabled && el.getAttribute('aria-disabled') !== 'true' && el.getClientRects().length > 0;
+}
+
+function hasButton(panel) {
+  for (const el of panel.querySelectorAll(BUTTONS)) if (usable(el)) return true;
+  return false;
 }
 
 // Bring a button into view inside a panel that scrolls (the pause menu on a phone held upright).
@@ -136,17 +143,17 @@ export class PadNav {
 
   // The panel on top, or null.
   _top() {
-    const kids = document.body.children, W = innerWidth, H = innerHeight;
+    const kids = document.body.children, W = innerWidth, H = innerHeight, flying = document.body.classList.contains('flying');
     let top = null, topZ = -Infinity;
     for (let i = 0; i < kids.length; i++) {
       const el = kids[i];
       if (el.hidden || (el.tagName !== 'SECTION' && !el.hasAttribute('data-panel'))) continue;
       let f = this._fits.get(el);
       if (!f) this._fits.set(el, f = { at: -1, ok: false, z: 0 });
-      if (f.at < 0 || this._clock - f.at > 0.5 || f.w !== W || f.h !== H) {
+      if (f.at < 0 || this._clock - f.at > 0.5 || f.w !== W || f.h !== H || f.flying !== flying) {
         const r = el.getBoundingClientRect();
-        f.at = this._clock; f.w = W; f.h = H;
-        f.ok = r.width >= W * 0.8 && r.height >= H * 0.8;
+        f.at = this._clock; f.w = W; f.h = H; f.flying = flying;
+        f.ok = r.width > 0 && (el.hasAttribute('data-panel') || (r.width >= W * 0.8 && r.height >= H * 0.8) || (!flying && hasButton(el)));
         f.z = parseInt(getComputedStyle(el).zIndex, 10) || 0;
       }
       if (f.ok && f.z >= topZ) { top = el; topZ = f.z; }
