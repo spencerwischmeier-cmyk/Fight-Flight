@@ -138,6 +138,11 @@ for (const id of ['vg31', 'bw52', 'tb12', 'dl9', 'st44']) {
       ok(m.moverByName[k].parent === 'wing' + k.slice(-1), `${t} ${k} rides the swinging wing`);
       ok(trailing(m, k, { flap: 1 }).y < -0.1, `${t} ${k} comes down for slow flight`);
     }
+    for (const k of ['slatR', 'slatL']) {
+      const mean = input => placed(m, k, input).reduce((a, p) => a.add(p), new THREE.Vector3()).divideScalar(m.moverByName[k].geo.attributes.position.count);
+      const d = mean({ flap: 1 }).sub(mean({}));
+      ok(m.moverByName[k].parent === 'wing' + k.slice(-1) && d.z < -0.04 && d.y < -0.03, `${t} ${k} rides the wing and slides forward and down for slow flight (${d.z.toFixed(2)} m, ${d.y.toFixed(2)} m)`);
+    }
     const tipR = m.anchors.wingtips[0], lampR = m.anchors.lights.right;
     ok(tipR.on === 'wingR' && lampR.on === 'wingR', `${t} the right trail and navigation light ride the right wing`);
     const a0 = anchorNow(m, poseOf(m, {}), tipR).clone(), a1 = anchorNow(m, poseOf(m, { sweep: 1 }), tipR).clone();

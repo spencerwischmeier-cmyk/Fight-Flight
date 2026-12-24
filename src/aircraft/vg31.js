@@ -48,6 +48,27 @@ const wingAt = sign => s => {
   st.t = K.chordOf(st) * lerp(0.052, 0.036, f);
   return st;
 };
+// A leading-edge slat: a thin shell lying on the wing's nose from SLAT.a to SLAT.b along the wing. Its hinge line
+// runs below and behind the leading edge, so a NEGATIVE angle slides it forward and down and opens a slot behind
+// it (the same on both sides). It is mounted on the wing, and swings back with it.
+const SLAT = { a: 0.95, b: 3.95 };
+function slat(sign) {
+  const sts = [SLAT.a, lerp(SLAT.a, SLAT.b, 1 / 3), lerp(SLAT.a, SLAT.b, 2 / 3), SLAT.b].map(wingAt(sign));
+  const CS = [[1, 0.15], [1, 0.09], [1, 0.045], [1, 0.012], [0, 0], [-1, 0.012], [-1, 0.03], [-1, 0.055]];       // round the nose: [upper or lower face, how far along the chord]
+  const shell = lift => sts.map(st => CS.map(([side, c]) => { const p = K.mix3(st.le, st.te, c); return [p[0], p[1] + side * (K.halfThick(st, c) + lift), p[2] - (side ? 0 : lift)]; }));
+  const O = shell(0.015), I = shell(0.003), n = sts.length - 1, e = CS.length - 1;
+  const mid = K.mix3(K.mix3(sts[1].le, sts[1].te, 0.07), K.mix3(sts[2].le, sts[2].te, 0.07), 0.5);
+  const uv = (x, y, z) => (y >= WING_Y ? uvTop(x, z) : uvBottom(x, z)), col = (g, k) => g.map(r => r[k]);
+  const geo = K.merge([
+    K.surface(O, uv, null, mid), K.surface(I, uv, null, mid, true),
+    K.surface([col(O, 0), col(I, 0)], uv, [0, 0, 1]), K.surface([col(O, e), col(I, e)], uv, [0, 0, 1]),
+    K.surface([O[0], I[0]], uv, [-sign, 0, 0]), K.surface([O[n], I[n]], uv, [sign, 0, 0]),
+  ]);
+  const ha = [sts[0].le[0], WING_Y - 0.3, sts[0].le[2] + 0.22], hb = [sts[n].le[0], WING_Y - 0.3, sts[n].le[2] + 0.22];
+  geo.translate(-ha[0], -ha[1], -ha[2]);
+  const axis = new THREE.Vector3(hb[0] - ha[0], 0, hb[2] - ha[2]).normalize().multiplyScalar(sign);      // along the leading edge, toward +X on both sides
+  return { geo, origin: new THREE.Vector3(ha[0], ha[1], ha[2]), axis };
+}
 // The glove: its leading edge is the line the swept wing's leading edge falls on (through the glove's outer corner).
 const GLOVE_LE = x => PIVOT[2] - AHEAD + (GLOVE_X - PIVOT[0]) * Math.tan(SPREAD) - (GLOVE_X - x) * Math.tan(SWEPT);
 const GLOVE_TE = x => lerp(4.3, 3.5, (x - 1.45) / (GLOVE_X - 1.45));
@@ -103,6 +124,10 @@ export function build({ far = false } = {}) {
       out['flap' + side] = w.moving;
       hinges['flap' + side] = { origin: w.hinge.origin.clone().sub(new THREE.Vector3(...pv)), axis: w.hinge.axis };
       drives['flap' + side] = { flap: 30 * DEG, max: 35 * DEG, parent: 'wing' + side };
+      const sl = slat(s);
+      out['slat' + side] = sl.geo;
+      hinges['slat' + side] = { origin: sl.origin.sub(new THREE.Vector3(...pv)), axis: sl.axis };
+      drives['slat' + side] = { flap: -16 * DEG, max: 18 * DEG, parent: 'wing' + side };
     }
 
     // all-moving tailplanes, drooping steeply: they pitch together and roll against each other
