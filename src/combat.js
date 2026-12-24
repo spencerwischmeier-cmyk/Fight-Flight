@@ -82,7 +82,9 @@ function steer(fwd, want, maxAngle) {
   const ang = Math.acos(clamp(fwd.dot(want), -1, 1));
   if (ang < 1e-4) return;
   const s = Math.sin(ang);
-  if (s < 1e-3) { fwd.addScaledVector(UP, 0.02).normalize(); return; }       // dead opposite: nudge off the line
+  // dead opposite: nudge off the line. (All but there already: take it. This used to be nudged as well, which
+  // kicked the nose of anything flying steadily for a far-off point up by a degree every few frames.)
+  if (s < 1e-3) { if (ang > 1) fwd.addScaledVector(UP, 0.02).normalize(); else fwd.copy(want); return; }
   const t = Math.min(1, maxAngle / ang);
   fwd.multiplyScalar(Math.sin((1 - t) * ang) / s).addScaledVector(want, Math.sin(t * ang) / s).normalize();
 }
@@ -585,7 +587,11 @@ export class Combat {
       _a.subVectors(_c, f.pos);
       const off = _a.length(), along = _a.dot(P.fwd);
       if (off > 1200) { goal.copy(_c).addScaledVector(P.vel, Math.min(off / 400, 3)); want = 420; }
-      else { goal.copy(_c).addScaledVector(P.fwd, 700); want = clamp(P.speed + clamp(along * 0.35, -70, 110), 150, 520); }
+      else {
+        // (it steers for a point a long way ahead of its place, so it slides into station and does not weave about it)
+        goal.copy(_c).addScaledVector(P.fwd, 1800); rate *= 0.7;
+        want = clamp(P.speed + clamp(along * 0.5, -70, 130), 150, 520);
+      }
     }
     this._fly(f, goal, rate, want, dt);
     this._wear(f);
