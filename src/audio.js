@@ -552,6 +552,7 @@ export class Sound {
         else if (a >= 3) this.say('eTaunt', { pri: 1, every: 40, chance: 0.2, wait: 4, ttl: 6 });
         break;
       case 'clear': this.say('clear', { pri: 5, every: 5, wait: 1.6, ttl: 5 }); break;
+      case 'lockBroken': this.beep(980, 0.14, 0.09, 'triangle', 0, 0.55); break;      // the lock tone falling away: the target shook it off
       case 'wave':                      // a: wave number
         this.say(a === 1 ? 'start' : 'wave', { pri: 6, every: 3, ttl: 6 });
         this.say('eEngage', { pri: 2, every: 20, chance: 0.8, wait: 5, ttl: 7 });

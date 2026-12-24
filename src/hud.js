@@ -107,7 +107,8 @@ export class Hud {
       n.fill(Infinity);
       for (const e of game.enemies) {
         if (!e.alive || e === game.target || this._project(e.pos, camera).on) continue;
-        let d = e.pos.distanceToSquared(flight.pos);
+        const far = e.pos.distanceTo(flight.pos);
+        let d = far * far;          // (worked out the same way as below, so the last of the few is never a hair outside its own limit)
         for (let i = 0; i < n.length; i++) if (d < n[i]) { const t = n[i]; n[i] = d; d = t; }
       }
       cut = n[n.length - 1];

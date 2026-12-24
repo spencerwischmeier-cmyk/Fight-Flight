@@ -7,6 +7,8 @@
     "check": "bash tools/check.sh",
     "check:quick": "bash tools/check.sh quick",
     "test": "node tools/flighttest.mjs",
+    "test:controls": "node tools/controlstest.node.mjs",
+    "test:display": "node tools/hudtest.node.mjs",
     "test:play": "node tools/playtest.chrome.mjs",
     "test:sound": "node tools/soundtest.mjs",
     "test:app": "node tools/apptest.mjs"

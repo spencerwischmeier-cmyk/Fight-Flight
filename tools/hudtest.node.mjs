@@ -54,6 +54,20 @@ const rim = log.filter(c => c[0] === 'arc' && Math.abs(Math.hypot(c[1] - rx, c[2
 check('radar: jets beyond its range sit on the rim, on the side they are on', rim.length === 2 && rim.some(p => p[0] < -35 && p[1] === 0) && rim.some(p => p[0] === 0 && p[1] > 35), JSON.stringify(rim));
 check('...and on a mission each has its arrow on the screen', hud.arrows === 2, `${hud.arrows} small arrows`);
 
+// ---- and over a thousand random skies the number of small arrows is always the lesser of five and those out of sight
+{
+  let n = 7, wrong = 0;
+  const dice = () => { n = (n + 0x6D2B79F5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  for (let k = 0; k < 1000; k++) {
+    fight.enemies = Array.from({ length: 1 + Math.floor(dice() * 14) }, () => jet((dice() - 0.5) * 30000, dice() * 6000, (dice() - 0.5) * 30000, { alive: dice() > 0.1 }));
+    fight.target = dice() > 0.3 ? fight.enemies[0] : null;
+    draw();
+    if (hud.arrows !== Math.min(5, fight.enemies.filter(e => e.alive && e !== fight.target && !e.on).length)) wrong++;
+  }
+  check('a thousand random skies: never more than five small arrows, never fewer than there should be', wrong === 0, `${wrong} wrong`);
+  fight.target = null;
+}
+
 // ---- markers from a mission
 fight.enemies = [];
 hud.goal = true; hud.marks = [{ x: 0, y: 0, z: -10000 }];
