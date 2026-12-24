@@ -35,6 +35,19 @@ const FLOOR = 40, CEILING = 9300;
 // the way there. It is a little quicker to stop a movement than to start one, so the nose can still be placed.
 const ANSWER = { pitch: 7.5, turn: 6, roll: 10, yaw: 4.5, stop: 1.35 };
 
+// ---- UPGRADES. The engine and agility lines bought in the hangar (src/upgrades.js) change these numbers and
+// nothing else in the flying. Each list runs from level 0 to level 3, and level 0 multiplies by exactly 1, so a
+// jet with no upgrades flies precisely as it always has (tools/flighttest.mjs checks both ends).
+export const ENGINE = {
+  top: [1, 1.04, 1.08, 1.12],          // top speed with the throttle held
+  thrust: [1, 1.15, 1.3, 1.45],        // how hard the engine pushes to get there
+};
+export const AGILITY = {
+  turn: [1, 1.05, 1.1, 1.15],          // how fast the nose comes round, up and down and in a turn
+  roll: [1, 1.08, 1.16, 1.24],         // how fast it rolls (Expert), and how briskly it banks into a turn (Standard)
+};
+const level = n => (Number.isInteger(n) && n > 0 ? Math.min(n, 3) : 0);
+
 // The jet turns tightest at middling speed: wide when fast, mushy near the stall.
 function agility(v) {
   const slow = 0.22 + 0.78 * smooth(60, 150, v);
@@ -63,6 +76,7 @@ export class Flight {
     this.stickX = 0; this.stickY = 0;            // eased copies of the stick, for control surfaces
     this.cx = 0; this.cy = 0; this.cyaw = 0;     // what the jet is really doing about the stick: these follow it a moment behind
     this.shift = new THREE.Vector3();            // set when the world wraps, so trails can follow
+    this.tune = { top: 1, thrust: 1, turn: 1, roll: 1 };      // what the upgrades multiply (see ENGINE and AGILITY above)
     this._e = new THREE.Euler(0, 0, 0, 'YXZ');
     this._dq = new THREE.Quaternion();
     this._level = new THREE.Vector3(1, 0, 0);    // the level direction off the right wing
@@ -75,6 +89,12 @@ export class Flight {
     this._e.set(this.pitch, this.heading, -this.bank, 'YXZ');
     this.quat.setFromEuler(this._e);
     this._read();
+  }
+
+  // Fit the jet's upgrades: { engine, agility }, each a level from 0 to 3. Anything else counts as level 0.
+  setUpgrades(levels) {
+    const e = level(levels?.engine), a = level(levels?.agility), t = this.tune;
+    t.top = ENGINE.top[e]; t.thrust = ENGINE.thrust[e]; t.turn = AGILITY.turn[a]; t.roll = AGILITY.roll[a];
   }
 
   // Back to straight and level on the same heading.
@@ -122,7 +142,7 @@ export class Flight {
     const cyaw = this.cyaw = follow(this.cyaw, yaw, ANSWER.yaw);
 
     // ---- speed
-    const v = this.speed;
+    const v = this.speed, tune = this.tune;      // (tune: the upgrades; every number in it is 1 on a jet with none)
     const wantHighG = !!input.highG && pull > 0.3 && !this.stalled && !level;
     this.highG += ((wantHighG ? 1 : 0) - this.highG) * ease(dt, 8);
     let acc;
@@ -130,20 +150,20 @@ export class Flight {
       // a high-G turn trades speed for turn: no thrust to speak of, and a lot of drag
       acc = -HIGH_G_DRAG * pull * pull * Math.min(1.2, v / CRUISE);
     } else {
-      let target = CRUISE + input.boost * (BOOST - CRUISE) - input.brake * (CRUISE - BRAKE_TO);
+      let target = CRUISE + input.boost * (BOOST * tune.top - CRUISE) - input.brake * (CRUISE - BRAKE_TO);
       if (this.stalled) target = Math.max(target, CRUISE);         // the engines spool up by themselves in a stall
-      acc = clamp((target - v) * 1.2, -AIR_BRAKE, input.boost > 0.1 || this.stalled ? THRUST : IDLE);
+      acc = clamp((target - v) * 1.2, -AIR_BRAKE, input.boost > 0.1 || this.stalled ? THRUST * tune.thrust : IDLE);
       acc -= TURN_DRAG * pull * pull * (v / CRUISE) * (v / CRUISE);     // hard turning scrubs speed off
     }
     acc -= this.forward.y * GRAVITY;                                // climbing costs speed, diving gives it back
-    this.speed = clamp(v + acc * dt, V_MIN, V_MAX);
+    this.speed = clamp(v + acc * dt, V_MIN, V_MAX * tune.top);
     // a stall lasts until there is real flying speed again, and at least a second
     if (!this.stalled && this.speed < STALL) { this.stalled = true; this.stallTime = 0; }
     else if (this.stalled && (this.stallTime += dt) > 1 && this.speed > STALL + 45) this.stalled = false;
     this.boost += (input.boost * (wantHighG ? 0.4 : 1) - this.boost) * ease(dt, 3.5);
 
     // ---- attitude
-    const rate = PITCH_RATE * agility(this.speed) * (1 + 0.45 * this.highG) * (this.stalled ? 0.3 : 1);
+    const rate = PITCH_RATE * agility(this.speed) * (1 + 0.45 * this.highG) * (this.stalled ? 0.3 : 1) * tune.turn;
     const f = this.forward, l = this._level, flat = this.flat;
     const horizon = smooth(0.12, 0.45, flat);      // how far the horizon can be trusted to say which way is level
     if (level) {
@@ -167,14 +187,14 @@ export class Flight {
         // That hand-over fades with how far over the jet is and how hard the stick is held, so nothing jumps.
         const onBack = smooth(0.1, -0.15, this.up.y), pulling = smooth(0.1, 0.3, Math.abs(sy));
         const help = 1 - onBack * pulling;
-        if (help > 0) this._turnWorld(this.forward, clamp(wrap(cx * BANK - this.bank) * 4.2, -190 * DEG, 190 * DEG) * horizon * help * dt);
+        if (help > 0) this._turnWorld(this.forward, clamp(wrap(cx * BANK - this.bank) * 4.2, -190 * DEG, 190 * DEG) * horizon * help * dt * tune.roll);
         // and let the nose settle back to the horizon as the stick is let go
         const rest = (1 - smooth(0.04, 0.16, Math.abs(sy))) * smooth(0.1, 0.3, this.up.y);
         if (rest > 0) this._turnWorld(this._level, -this.pitch * ease(dt, 0.4 * rest) * horizon);
       }
     } else {
       // Expert. Left/right rolls, back/forward pitches, the shoulder buttons yaw. Nothing rights itself.
-      this._turnBody(cy * rate * dt, -cyaw * YAW_RATE * dt, cx * ROLL_RATE * (this.stalled ? 0.4 : 1) * dt);
+      this._turnBody(cy * rate * dt, -cyaw * YAW_RATE * dt, cx * ROLL_RATE * (this.stalled ? 0.4 : 1) * dt * tune.roll);
     }
     this._read();
 

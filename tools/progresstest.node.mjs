@@ -3,6 +3,8 @@
 import { Progress, read, fresh, PAY, VERSION, KEY } from '../src/progress.js';
 import { PAINTS, FREE_PAINTS, paintById } from '../src/paint.js';
 import { MEDALS } from '../src/medals.js';
+import { UPGRADES, MAX_LEVEL, PRICES, upgradePrice, effect, weaponPrice, WEAPON_PRICES, FIGHT } from '../src/upgrades.js';
+import { ENGINE, AGILITY, BOOST } from '../src/flight.js';
 
 let fails = 0;
 const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, extra); };
@@ -140,6 +142,128 @@ function rig(saved = null) {
   const o = rig(JSON.stringify(old));
   check('an older save is given the medals it already deserves, quietly', o.p.medals['first-kill'] === 1 && o.p.medals['ten-kills'] === 1 && o.medals().length === 0);
   check('the storage key is our own', KEY === 'pilot');
+}
+
+// ---- upgrades: five lines, three levels each, bought one level at a time
+{
+  const r = rig(), p = r.p, lines = ['engine', 'agility', 'armour', 'missiles', 'flares'];
+  check('five upgrade lines, all at level 0 on a new jet', UPGRADES.map(u => u.id).join() === lines.join() && lines.every(id => p.upgrades[id] === 0) && Object.keys(p.upgrades).length === 5);
+  check('every line has a name and says what it is for', UPGRADES.every(u => u.name && u.about && u.about.length < 80));
+  check('three levels, each dearer than the last', MAX_LEVEL === 3 && PRICES.length === 3 && PRICES[0] < PRICES[1] && PRICES[1] < PRICES[2] && upgradePrice(0) === null && upgradePrice(4) === null && upgradePrice(1) === PRICES[0]);
+  check('no credits: nothing is bought', p.buy('upgrade', 'engine') === 'short' && p.upgrades.engine === 0 && p.credits === 0 && r.saves === 0);
+  p.earn(PRICES[0] - 1, 'test');
+  check('one credit short is still short', p.buy('upgrade', 'engine') === 'short' && p.upgrades.engine === 0 && p.credits === PRICES[0] - 1);
+  p.earn(1, 'test');
+  check('the price says what the next level costs', p.price('upgrade', 'engine') === PRICES[0] && p.price('upgrade', 'wings') === null && p.price('paint', 'night') === paintById('night').price && p.price('paint', 'grey') === null);
+  check('with the credits, level 1 is bought and paid for', p.buy('upgrade', 'engine') === 'ok' && p.upgrades.engine === 1 && p.credits === 0 && p.stats.spent === PRICES[0] && p.price('upgrade', 'engine') === PRICES[1]);
+  check('the level is saved, and everyone is told', JSON.parse(r.saved).upgrades.engine === 1 && r.news.at(-1)[0] === 'progress:change');
+  check('buying an upgrade is not buying paint', p.stats.bought === 0 && !p.medals['new-colours']);
+  check('a line that does not exist cannot be bought', p.buy('upgrade', 'wings') === 'unknown' && p.buy('upgrade', '__proto__') === 'unknown' && p.buy('upgrade', 'constructor') === 'unknown' && p.buy('upgrade') === 'unknown');
+  p.earn(100000, 'test');
+  check('levels go up one at a time to 3, then stop', p.buy('upgrade', 'engine') === 'ok' && p.buy('upgrade', 'engine') === 'ok' && p.upgrades.engine === 3 && p.buy('upgrade', 'engine') === 'max' && p.upgrades.engine === 3 && p.price('upgrade', 'engine') === null);
+  check('the three levels cost what the list says', p.stats.spent === PRICES[0] + PRICES[1] + PRICES[2] && p.credits === 100000 - PRICES[1] - PRICES[2]);
+  for (const id of lines) while (p.buy('upgrade', id) === 'ok');
+  check('every line can be taken to the top', lines.every(id => p.upgrades[id] === 3) && p.stats.spent === 5 * (PRICES[0] + PRICES[1] + PRICES[2]));
+  const again = rig(r.saved);
+  check('the levels come back after a restart', lines.every(id => again.p.upgrades[id] === 3) && again.p.credits === p.credits && again.p.stats.spent === p.stats.spent);
+  again.p.wipe();
+  check('wiping puts every line back to 0', lines.every(id => again.p.upgrades[id] === 0));
+  // what the hangar says each level does: plain words with the numbers, different at every level
+  const fly = { ENGINE, AGILITY, BOOST };
+  const said = lines.map(id => [0, 1, 2, 3].map(l => effect(id, l, fly)));
+  check('every level of every line is described, each differently', said.every(w => w.every(t => t && /[0-9]|Standard/.test(t)) && new Set(w).size === 4), said.map(w => w[3]).join(' | '));
+  check('the engine words match the flying', effect('engine', 0, fly) === 'Top speed 972' && effect('engine', 3, fly) === `Top speed ${Math.round(BOOST * ENGINE.top[3] * 1.944).toLocaleString('en-US')}, speeds up 45% quicker`, effect('engine', 3, fly));
+  check('each list of numbers has a level 0 that changes nothing', [ENGINE.top, ENGINE.thrust, AGILITY.turn, AGILITY.roll].every(l => l.length === 4 && l[0] === 1 && l[3] > l[2] && l[2] > l[1] && l[1] > 1)
+    && FIGHT.armour.less[0] === 0 && FIGHT.missiles.carried[0] === 60 && FIGHT.missiles.quicker[0] === 0 && FIGHT.flares.carried[0] === 3);
+}
+
+// ---- special weapons: the first is free, the rest are bought, and one is carried
+{
+  const r = rig(), p = r.p;
+  check('a new pilot owns no special weapon until the hangar hands over the free one', p.owned.weapons.length === 0 && p.selected.weapon === null && !p.owns('weapon', 'quartet'));
+  check('the free one is handed over once', p.give('weapon', 'quartet') === true && p.give('weapon', 'quartet') === true && p.owned.weapons.join() === 'quartet' && p.credits === 0 && r.saves === 1);
+  check('and can be carried', p.select('weapon', 'quartet') === true && p.selected.weapon === 'quartet' && JSON.parse(r.saved).selected.weapon === 'quartet');
+  check('the first weapon in the list is free, the rest cost more each', weaponPrice(0) === 0 && weaponPrice(1) > 0 && weaponPrice(2) > weaponPrice(1) && weaponPrice(9) === WEAPON_PRICES.at(-1) && weaponPrice(-3) === 0);
+  check('one not owned cannot be carried', p.select('weapon', 'sunlance') === false && p.selected.weapon === 'quartet');
+  check('no credits: not bought', p.buy('weapon', 'sunlance', 2000) === 'short' && !p.owns('weapon', 'sunlance'));
+  p.earn(2500, 'test');
+  check('bought with the credits, and carried at once', p.buy('weapon', 'sunlance', 2000) === 'ok' && p.owns('weapon', 'sunlance') && p.selected.weapon === 'sunlance' && p.credits === 500 && p.stats.spent === 2000);
+  check('cannot be bought twice, or without a sound price or name', p.buy('weapon', 'sunlance', 2000) === 'owned' && p.buy('weapon', 'cinder') === 'unknown' && p.buy('weapon', 'cinder', -5) === 'unknown' && p.buy('weapon', 'cinder', NaN) === 'unknown'
+    && p.buy('weapon', '', 0) === 'unknown' && p.buy('weapon', '__proto__', 0) === 'unknown' && p.buy('weapon', 7, 0) === 'unknown' && p.credits === 500);
+  check('the other can be carried again', p.select('weapon', 'quartet') === true && p.selected.weapon === 'quartet');
+  const again = rig(r.saved);
+  check('weapons owned and the one carried come back after a restart', again.p.owned.weapons.join() === 'quartet,sunlance' && again.p.selected.weapon === 'quartet');
+}
+
+// ---- the sortie: what one flight came to (for the card on the title screen)
+{
+  const r = rig(), p = r.p;
+  check('no sortie to speak of before the first flight', p.lastSortie === null);
+  p.begin(); p.wave(); r.now = 20; p.kill(1, 'missile'); p.kill(0, 'gun'); p.clear(); r.now = 61.5; p.end();
+  const s = p.lastSortie;
+  check('a free flight is added up: kills, time, credits', s.mode === 'free' && s.kills === 2 && Math.abs(s.time - 61.5) < 1e-9 && s.credits === PAY.missile + PAY.gun + PAY.clear && s.shotDown === 0, JSON.stringify(s));
+  check('with the medals earned on it, by name', ['First kill', 'Close work', 'Untouched'].every(n => s.medals.includes(n)) && s.medals.length === 3, s.medals.join(', '));
+  r.now = 100; p.begin('mission'); r.now = 130; p.kill(0, 'missile'); p.hit(100); r.now = 140; p.end();
+  const m = p.lastSortie;
+  check('the next flight starts its own count, and says what kind it was', m.mode === 'mission' && m.kills === 1 && Math.abs(m.time - 40) < 1e-9 && m.credits === PAY.missile && m.shotDown === 1 && m.medals.length === 0, JSON.stringify(m));
+  p.end();
+  check('ending twice changes nothing', p.lastSortie === m);
+  // the tenth sortie earns its medal as it ends: that belongs on the card too
+  const t = rig(JSON.stringify({ ...fresh(), stats: { ...fresh().stats, sorties: 9 } }));
+  t.p.begin(); t.now = 4; t.p.end();
+  check('a false start of a few seconds is no sortie', t.p.stats.sorties === 9 && t.p.lastSortie.time === 4 && t.p.lastSortie.medals.length === 0);
+  t.p.begin(); t.now = 30; t.p.end();
+  check('a medal earned as the flight ends is on its card', t.p.stats.sorties === 10 && t.p.lastSortie.medals.join() === 'Regular');
+}
+
+// ---- a mission left by the pause menu is not a defeat
+{
+  const r = rig(), p = r.p;
+  p.begin('mission');
+  check('a mission that was quit pays nothing and is not counted as flown', p.missionEnd({ id: 'last-light', won: false, quit: true, score: 0, rank: null }) === 0 && p.stats.missionsFlown === 0 && p.stats.missionsCleared === 0 && r.saves === 0);
+  check('a mission lost is counted as flown', p.missionEnd({ id: 'last-light', won: false, score: 300, rank: null }) === 0 && p.stats.missionsFlown === 1 && p.stats.missionsCleared === 0);
+  check('a mission won pays, whatever else it says', p.missionEnd({ id: 'last-light', won: true, quit: false, score: 4200, rank: 'A' }) === PAY.mission + PAY.rank.A && p.missions['last-light'].rank === 'A' && p.medals['mission-one'] === 1);
+}
+
+// ---- old and damaged saves, now that there are upgrades
+{
+  // exactly what last round's game wrote: version 1, no upgrades, no weapons, no 'spent'
+  const v1 = '{"v":1,"credits":900,"stats":{"missileKills":7,"gunKills":2,"sorties":3,"time":412.5,"shotDown":1,"hits":4,"waves":2,"cleanWaves":1,"bestStreak":5,"missionsFlown":0,"missionsCleared":0,"bought":1,"earned":2400},'
+    + '"missions":{},"medals":{"first-kill":1,"gun-kill":1,"streak":1,"clean-wave":1,"new-colours":1},"owned":{"jets":["sf26"],"paints":["grey","storm","night"]},"selected":{"jet":"sf26","paint":"night"}}';
+  const o = rig(v1), p = o.p;
+  check('a save from last round still loads: credits, kills, medals and paint', p.credits === 900 && p.kills === 9 && p.stats.time === 412.5 && p.medals.streak === 1 && p.owns('paint', 'night') && p.selected.paint === 'night');
+  check('...and is given the new parts at their starting values', Object.values(p.upgrades).join() === '0,0,0,0,0' && p.owned.weapons.length === 0 && p.selected.weapon === null && p.stats.spent === 0 && o.saves === 0 && o.news.length === 0);
+  check('...and can buy an upgrade, which is then saved as the new version', p.buy('upgrade', 'agility') === 'ok' && JSON.parse(o.saved).v === VERSION && VERSION === 2 && JSON.parse(o.saved).upgrades.agility === 1 && JSON.parse(o.saved).credits === 900 - PRICES[0]);
+  const bad = read(JSON.stringify({
+    credits: 5000, upgrades: { engine: 7, agility: -2, armour: 'max', missiles: 2.9, flares: null, wings: 3, __proto__: { engine: 3 } },
+    owned: { weapons: ['quartet', 'quartet', 5, null, 'DROP TABLE', 'x'.repeat(60), '__proto__', 'cinder'] }, selected: { weapon: 'sunlance' },
+  }));
+  check('damaged upgrade levels are put back in range', bad.upgrades.engine === 3 && bad.upgrades.agility === 0 && bad.upgrades.armour === 0 && bad.upgrades.missiles === 2 && bad.upgrades.flares === 0 && !('wings' in bad.upgrades) && Object.keys(bad.upgrades).length === 5, JSON.stringify(bad.upgrades));
+  check('damaged weapon lists keep only what looks like a weapon, once', bad.owned.weapons.join() === 'quartet,cinder' && bad.selected.weapon === null, bad.owned.weapons.join());
+  for (const [name, d] of [['a list for upgrades', { upgrades: [3, 3, 3] }], ['a number for upgrades', { upgrades: 3 }], ['text for weapons', { owned: { weapons: 'all' } }], ['a weapon chosen but none owned', { selected: { weapon: 'quartet' } }]]) {
+    const g = read(JSON.stringify({ credits: 10, ...d }));
+    check(`a save with ${name} gives the starting values, and keeps the rest`, g.credits === 10 && Object.values(g.upgrades).join() === '0,0,0,0,0' && g.owned.weapons.length === 0 && g.selected.weapon === null);
+  }
+  const many = read(JSON.stringify({ owned: { weapons: Array.from({ length: 500 }, (_, i) => 'w' + i) } }));
+  check('a save with hundreds of weapons is cut short', many.owned.weapons.length <= 24);
+}
+
+// ---- a kill pays by what was shot down
+{
+  const r = rig(), p = r.p; p.begin();
+  const paid = (how, kind) => { const c = p.credits; p.kill(0, how, kind); return p.credits - c; };
+  check('a fighter pays what a kill always paid, by missile or by gun', paid('missile', 'fighter') === PAY.missile && paid('gun', 'fighter') === PAY.gun && paid('missile') === PAY.missile && paid('gun') === PAY.gun);
+  check('a drone pays less, an ace and a heavy more, a warship most', paid('missile', 'drone') === 40 && paid('rocket', 'heavy') === 250 && paid('missile', 'ace') === 300 && paid('ship', 'escort') === 400 && paid('ship', 'cargo') === 200 && paid('gun', 'drone') === 90);
+  check('a kind nobody has heard of pays as a fighter', paid('missile', 'balloon') === PAY.missile && paid('missile', 'constructor') === PAY.missile && paid('missile', 7) === PAY.missile && paid('missile', null) === PAY.missile);
+  check('every kill is counted, whatever it was', p.kills === 14 && p.stats.gunKills === 3);
+}
+
+// ---- prices and earnings make sense together
+{
+  const sortie = 8 * PAY.missile + 2 * PAY.clear;                      // an ordinary free flight: eight kills, two waves cleared
+  const all = 5 * PRICES.reduce((a, b) => a + b, 0) + PAINTS.reduce((a, q) => a + q.price, 0) + WEAPON_PRICES.slice(0, 3).reduce((a, b) => a + b, 0);
+  check('a first upgrade after one or two sorties', PRICES[0] <= 2 * sortie && PRICES[0] >= sortie * 0.5, `level 1 costs ${PRICES[0]}, a sortie pays about ${sortie}`);
+  check('everything bought after a few hours (about 12,000 credits an hour)', all / 12000 >= 2 && all / 12000 <= 5, `${all} credits in all, about ${(all / 12000).toFixed(1)} hours`);
 }
 
 console.log(fails ? `${fails} FAILED` : 'all passed');

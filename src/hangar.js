@@ -1,14 +1,19 @@
 // Hangar: the jets and paint to choose from, upgrades, medals and the pilot's saved record.
 //
-// The thinking is in three plain files with no page in them: progress.js (the saved record), paint.js (the paint
-// schemes) and medals.js. This file joins them to the game: it passes the news on to the record, puts the chosen
-// paint on the jet, and runs the hangar screen (the #hangar section in index.html), which sits over the live
-// picture with the jet circling behind it.
+// The thinking is in four plain files with no page in them: progress.js (the saved record), paint.js (the paint
+// schemes), upgrades.js (the upgrade lines and the prices) and medals.js. This file joins them to the game: it
+// passes the news on to the record, puts the chosen paint, upgrades and special weapon on the jet, runs the hangar
+// screen (the #hangar section in index.html), which sits over the live picture with the jet circling behind it,
+// and shows what a free flight came to on the title screen afterwards.
 import * as THREE from 'three';
 import { game, on, emit } from './game.js';
 import { Progress, KEY } from './progress.js';
 import { PAINTS, paintById } from './paint.js';
 import { MEDALS, medalById } from './medals.js';
+import { UPGRADES, MAX_LEVEL, upgradeById, upgradePrice, effect, weaponPrice } from './upgrades.js';
+import { ENGINE, AGILITY, BOOST } from './flight.js';
+
+const FLY = { ENGINE, AGILITY, BOOST };        // the flying's own numbers, for the words about the engine and agility lines
 
 const $ = id => document.getElementById(id);
 const num = n => Math.round(n).toLocaleString('en-US');
@@ -20,6 +25,7 @@ const clock = s => {
 // write to the page only when the words have changed
 const say = (el, text) => { if (el.textContent !== text) el.textContent = text; };
 const mark = (el, name, value) => { if (el.getAttribute(name) !== value) el.setAttribute(name, value); };
+const shown = el => !!el && !el.disabled && el.getClientRects().length > 0;
 
 // Called once by main.js when the game has been built, before the title screen shows.
 export function install() {
@@ -31,9 +37,10 @@ export function install() {
 
   // ---- the news from the fight and the missions goes into the record
   let clearAway = () => {};                  // closes the hangar screen, once there is one (set further down)
-  on('begin', () => { clearAway(); progress.begin(); });
-  on('end', () => progress.end());
-  on('kill', (left, how) => progress.kill(left, how));
+  on('begin', opts => { clearAway(); hideCard(); progress.begin(opts?.mode ?? 'free'); takeOff(); });
+  on('end', () => { progress.end(); showCard(); });
+  // (what went down: the enemy itself comes as the third detail once the fight sends it; until then the fight's note of its last kill)
+  on('kill', (left, how, enemy) => progress.kill(left, how, enemy?.kind ?? game.combat?.lastKill?.kind));
   on('hit', damage => progress.hit(damage));
   on('respawn', () => progress.respawn());
   on('wave', () => progress.wave());
@@ -52,9 +59,9 @@ export function install() {
     if (!m) return;
     const text = `Medal earned: ${m.name}`;
     game.toast(text, 'good');
-    if (!m.again) {                            // two rising notes, made from the game's own beeps
-      const snd = game.sound;
-      snd?.beep?.(988, 0.09, 0.09, 'sine', 0, 0, snd.master); snd?.beep?.(1319, 0.22, 0.09, 'sine', 0.1, 0, snd.master);
+    if (!m.again) {                            // the chime, and now and then a word from Sundial
+      game.sound?.play?.('medal');
+      game.sound?.say?.('medal', { every: 45 });
     }
     // if the fight talks over it straight away, say it once more a little later
     if (!m.again) setTimeout(() => {
@@ -70,18 +77,90 @@ export function install() {
   const wear = id => game.jet?.setPaint?.(paintById(id) ?? PAINTS[0]);
   wear(progress.selected.paint);
 
+  // ---- upgrades: the engine and agility levels go into the flying, now and whenever the record changes. (The
+  // fighting lines, armour, missiles and flares, are read from game.progress.upgrades by the arsenal part.)
+  const fit = () => game.flight?.setUpgrades?.(progress.upgrades);
+  fit();
+  on('progress:change', fit);
+
+  // ---- the special weapon. The arsenal part has the weapons; the first in its list is free, the others are
+  // bought here, and the one chosen is carried: at start-up, when the choice changes, and at each take-off.
+  const arsenal = game.arsenal;
+  const weapons = Array.isArray(arsenal?.weapons) ? arsenal.weapons.filter(w => w && typeof w.id === 'string') : [];
+  const named = !!game.params?.get?.('special');       // the page address names a weapon, for testing: leave that one on
+  const priceOf = w => weaponPrice(weapons.indexOf(w));
+  const weaponById = id => weapons.find(w => w.id === id) ?? null;
+  function carry(id) {
+    if (!weaponById(id) || !progress.select('weapon', id)) return false;
+    try { arsenal.select?.(id); } catch (e) { console.error('The arsenal would not take the special weapon:', e); }
+    return true;
+  }
+  function takeOff() { if (weapons.length && !named && progress.selected.weapon) carry(progress.selected.weapon); }
+  if (weapons.length) {
+    progress.give('weapon', weapons[0].id);
+    const kept = progress.selected.weapon, now = arsenal.current?.id;
+    const want = weaponById(kept) ? kept : progress.owns('weapon', now) ? now : weapons[0].id;
+    if (named) progress.select('weapon', want); else carry(want);
+    // (a record wiped clean still owns the free one, and carries it)
+    on('progress:change', () => { if (!progress.owns('weapon', weapons[0].id)) { progress.give('weapon', weapons[0].id); carry(weapons[0].id); } });
+  }
+
+  // ---- the sortie card: what a free flight came to, over the title screen until it is tapped away. (A mission
+  // has its own debrief, and a false start of a few seconds with nothing shot down gets no card.)
+  const card = { el: $('sortie'), kills: $('so-kills'), time: $('so-time'), credits: $('so-credits'), medals: $('so-medals'), hint: $('so-hint') };
+  let cardUp = false, circleWas = true;
+  function showCard() {
+    const s = progress.lastSortie;
+    if (!card.el || !card.medals || !s || s.mode !== 'free' || (s.time < 10 && !s.kills) || game.ui.start.hidden) return;
+    say(card.kills, num(s.kills)); say(card.time, clock(s.time)); say(card.credits, `+${num(s.credits)}`);
+    say(card.medals, s.medals.length ? `${s.medals.length > 1 ? 'Medals' : 'Medal'}: ${s.medals.join(', ')}` : '');
+    card.medals.hidden = !s.medals.length;
+    card.el.hidden = false; cardUp = true; circleWas = true;
+  }
+  function hideCard() {
+    if (!cardUp) return;
+    cardUp = false; card.el.hidden = true;
+  }
+  if (card.el) {
+    card.el.addEventListener('click', () => { hideCard(); game.sound?.click?.(); });
+    addEventListener('keydown', e => { if (cardUp && e.code === 'Escape') hideCard(); });
+    // it belongs to the title screen: when another screen takes the title's place, it goes too
+    new MutationObserver(() => { if (game.ui.start.hidden) hideCard(); }).observe(game.ui.start, { attributes: true, attributeFilter: ['hidden'] });
+    // Circle on a controller puts it away as well (Cross is the title screen's, and starts the next flight)
+    on('frame', () => {
+      if (!cardUp) return;
+      let circle = false;
+      try {
+        const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+        for (const gp of pads) if (gp && gp.connected) { circle = !!gp.buttons[1]?.pressed; break; }
+      } catch (err) { /* blocked inside some embedded viewers */ }
+      if (circle && !circleWas) hideCard();
+      circleWas = circle;
+      if (card.hint) say(card.hint, game.nav?.show ? 'Circle to close' : 'Tap to close');      // (the ring is out: a controller or the keyboard is in use)
+    });
+  }
+
   // ---- the hangar screen
   const el = $('hangar'), openBtn = $('hangar-open');
   let isOpen = false, tab = 'paint';
   let look = progress.selected.paint;          // the scheme being looked at (it may not be owned yet)
+  let lookUp = UPGRADES[0].id;                 // the upgrade line being looked at
+  let lookWp = null;                           // the special weapon being looked at
   let lookMedal = null;                        // the medal whose words are showing
-  if (!el || !openBtn || !$('hg-swatches')) { game.hangar = { open() {}, close() {}, get isOpen() { return false; } }; return; }
+  let asking = null;                           // the purchase waiting for a yes or no (see ask() below)
+  if (!el || !openBtn || !$('hg-swatches') || !$('hg-ups') || !$('hg-ask')) { game.hangar = { open() {}, close() {}, get isOpen() { return false; } }; return; }
 
   const ui = {
     panel: el.querySelector('.sheet'), credits: $('hg-credits'), swatches: $('hg-swatches'), name: $('hg-paint-name'), state: $('hg-paint-state'),
     about: $('hg-paint-about'), buy: $('hg-buy'), stats: $('hg-stats'), medals: $('hg-medals'), info: $('hg-medal-info'), back: $('hg-back'),
-    bodies: { paint: $('hg-paint'), record: $('hg-record') }, tabs: [...el.querySelectorAll('[data-hg-tab]')],
+    ups: $('hg-ups'), upName: $('hg-up-name'), upState: $('hg-up-state'), upAbout: $('hg-up-about'), upBuy: $('hg-up-buy'),
+    wps: $('hg-wps'), wpName: $('hg-wp-name'), wpState: $('hg-wp-state'), wpAbout: $('hg-wp-about'), wpBuy: $('hg-wp-buy'),
+    ask: $('hg-ask'), askName: $('hg-ask-name'), askCost: $('hg-ask-cost'), askText: $('hg-ask-text'), yes: $('hg-yes'), no: $('hg-no'),
+    hint: $('hg-hint'), tabsRow: $('hg-tabs'), bodies: { paint: $('hg-paint'), upgrades: $('hg-upgrades'), loadout: $('hg-loadout'), record: $('hg-record') },
+    tabs: [...el.querySelectorAll('[data-hg-tab]')],
   };
+  const hasLoadout = weapons.length > 0;       // no arsenal, no Loadout tab
+  for (const b of ui.tabs) if (b.dataset.hgTab === 'loadout') b.hidden = !hasLoadout;
 
   // one button a scheme, showing its three main colours
   const swatches = PAINTS.map(p => {
@@ -93,6 +172,39 @@ export function install() {
     ui.swatches.appendChild(b);
     return b;
   });
+  // one tile an upgrade line, with a pip for each level bought
+  const upTiles = UPGRADES.map(u => {
+    const b = document.createElement('button');
+    b.dataset.up = u.id;
+    b.innerHTML = '<span></span><em><i></i><i></i><i></i></em>';
+    b.firstChild.textContent = u.name;
+    const show = () => { if (lookUp !== u.id) { lookUp = u.id; render(); } };
+    b.addEventListener('focus', show); b.addEventListener('click', show);
+    ui.ups.appendChild(b);
+    return b;
+  });
+  // one tile a special weapon, with the rounds it carries. Tapping one that is owned carries it.
+  const wpTiles = weapons.map(w => {
+    const b = document.createElement('button');
+    b.dataset.wp = w.id;
+    b.innerHTML = '<span></span><b></b>';
+    b.firstChild.textContent = w.name ?? w.id; b.lastChild.textContent = `×${w.carried ?? '?'}`;
+    b.addEventListener('focus', () => { if (lookWp !== w.id) { lookWp = w.id; render(); } });
+    b.addEventListener('click', () => { lookWp = w.id; if (progress.owns('weapon', w.id)) carry(w.id); render(); });
+    ui.wps.appendChild(b);
+    return b;
+  });
+  // what an upgrade line gives at a level, in words. (The arsenal part may say it for the fighting lines itself.)
+  const words = (id, level) => arsenal?.upgradeInfo?.(id, level) || effect(id, level, FLY);
+  // a Buy button: gone when there is nothing to buy, greyed and saying what is missing when the credits are short
+  function offer(btn, cost, label) {
+    const none = cost === null;
+    if (btn.hidden !== none) btn.hidden = none;
+    if (none) return;
+    const short = cost - progress.credits;
+    if (btn.disabled !== short > 0) btn.disabled = short > 0;
+    say(btn, short > 0 ? `Need ${num(short)} more` : label);
+  }
   const STATS = [
     ['Missile kills', s => num(s.missileKills)], ['Gun kills', s => num(s.gunKills)], ['Shot down', s => num(s.shotDown)],
     ['Sorties', s => num(s.sorties)], ['Time flown', s => clock(s.time)],
@@ -128,14 +240,37 @@ export function install() {
       mark(b, 'aria-pressed', String(p.id === look));
       mark(b, 'aria-label', `${p.name}: ${p.id === mine ? 'in use' : owned ? 'owned' : num(p.price) + ' credits'}`);
     }
-    const p = paintById(look) ?? PAINTS[0], owned = progress.owns('paint', p.id), short = p.price - progress.credits;
+    const p = paintById(look) ?? PAINTS[0], owned = progress.owns('paint', p.id);
     say(ui.name, p.name);
     say(ui.state, p.id === mine ? 'In use' : owned ? 'Owned' : `${num(p.price)} credits`);
     say(ui.about, p.about);
-    if (ui.buy.hidden !== owned) ui.buy.hidden = owned;
-    if (!owned) {
-      if (ui.buy.disabled !== short > 0) ui.buy.disabled = short > 0;
-      say(ui.buy, short > 0 ? `Need ${num(short)} more` : `Buy for ${num(p.price)}`);
+    offer(ui.buy, owned ? null : p.price, `Buy for ${num(p.price)}`);
+    // upgrades
+    for (const b of upTiles) {
+      const lv = progress.upgrades[b.dataset.up] ?? 0;
+      mark(b, 'data-level', String(lv));
+      mark(b, 'aria-pressed', String(b.dataset.up === lookUp));
+      mark(b, 'aria-label', `${upgradeById(b.dataset.up).name}: level ${lv} of ${MAX_LEVEL}`);
+    }
+    const u = upgradeById(lookUp) ?? UPGRADES[0], lv = progress.upgrades[u.id] ?? 0, next = upgradePrice(lv + 1);
+    say(ui.upName, u.name);
+    say(ui.upState, next === null ? 'Fully upgraded' : `Level ${lv} of ${MAX_LEVEL}`);
+    say(ui.upAbout, `${u.about}\nNow: ${words(u.id, lv)}.` + (next === null ? '' : `\nLevel ${lv + 1}: ${words(u.id, lv + 1)}.`));
+    offer(ui.upBuy, next, `Level ${lv + 1} for ${num(next ?? 0)}`);
+    // loadout
+    if (hasLoadout) {
+      const on = progress.selected.weapon;
+      for (const b of wpTiles) {
+        const w = weaponById(b.dataset.wp), mineToo = progress.owns('weapon', w.id);
+        mark(b, 'data-state', w.id === on ? 'on' : mineToo ? 'owned' : 'locked');
+        mark(b, 'aria-pressed', String(w.id === lookWp));
+        mark(b, 'aria-label', `${w.name}: ${w.id === on ? 'carried' : mineToo ? 'owned' : num(priceOf(w)) + ' credits'}`);
+      }
+      const w = weaponById(lookWp) ?? weaponById(on) ?? weapons[0], have = progress.owns('weapon', w.id);
+      say(ui.wpName, w.name ?? w.id);
+      say(ui.wpState, w.id === on ? 'Carried' : have ? 'Owned' : `${num(priceOf(w))} credits`);
+      say(ui.wpAbout, `${w.about ?? ''}\n${w.carried ?? '?'} rounds carried` + (w.range ? `, good to ${num(w.range)} m.` : '.') + (have && w.id !== on ? '\nChoose it to carry it.' : ''));
+      offer(ui.wpBuy, have ? null : priceOf(w), `Buy for ${num(priceOf(w))}`);
     }
     // record
     for (const s of STATS) say(s.dd, s.value(progress.stats));
@@ -152,9 +287,36 @@ export function install() {
   }
 
   function showTab(name) {
-    tab = name;
-    for (const b of ui.tabs) mark(b, 'aria-pressed', String(b.dataset.hgTab === name));
-    for (const k in ui.bodies) ui.bodies[k].hidden = k !== name;
+    tab = ui.bodies[name] && (name !== 'loadout' || hasLoadout) ? name : 'paint';
+    for (const b of ui.tabs) mark(b, 'aria-pressed', String(b.dataset.hgTab === tab));
+    layout();
+  }
+  // which parts of the panel are showing: the tabs and the chosen one's body, or the question about a purchase
+  function layout() {
+    const a = !!asking;
+    ui.tabsRow.hidden = a; ui.back.hidden = a; ui.ask.hidden = !a;
+    for (const k in ui.bodies) ui.bodies[k].hidden = a || k !== tab;
+  }
+
+  // ---- asking before anything is spent. The tab gives way to one question: what it is, what it does, what it
+  // costs and what will be left, with Cancel (also Circle and Escape) and Buy.
+  //   q: { name, cost, text, buy(): did it go through, then(): the button to go back to }
+  function ask(q) {
+    asking = q;
+    say(ui.askName, q.name); say(ui.askCost, `${num(q.cost)} credits`);
+    say(ui.askText, `${q.text}\nYou have ${num(progress.credits)} credits. This leaves ${num(progress.credits - q.cost)}.`);
+    layout();
+    ui.yes.focus({ preventScroll: true });
+  }
+  function answer(yes) {
+    const q = asking;
+    if (!q) return;
+    asking = null;
+    layout();
+    if (yes && q.buy()) game.sound?.play?.('buy');
+    render();
+    const to = q.then?.();
+    (shown(to) ? to : ui.back).focus({ preventScroll: true });
   }
 
   // ---- where the jet sits on screen. The title screen's camera circles the jet and looks straight at it, which
@@ -183,25 +345,29 @@ export function install() {
   function open(opts = {}) {
     if (isOpen) return;
     if (game.started) game.end();              // a key or controller press that also started a flight: come back
-    isOpen = true;
-    look = progress.selected.paint; lookMedal = null;
+    isOpen = true; asking = null;
+    look = progress.selected.paint; lookMedal = null; lookWp = progress.selected.weapon;
     el.hidden = false;
     game.ui.start.hidden = true;
+    game.sound?.setScene?.('hangar');
     showTab(opts.tab ?? 'paint');
     render();
     measure();
     if (opts.snap) slide(1);
-    (swatches.find(b => b.dataset.paint === look) ?? ui.back).focus({ preventScroll: true });
+    const first = tab === 'paint' ? swatches.find(b => b.dataset.paint === look) : tab === 'upgrades' ? upTiles.find(b => b.dataset.up === lookUp)
+      : tab === 'loadout' ? wpTiles.find(b => b.dataset.wp === lookWp) : null;
+    (first ?? ui.back).focus({ preventScroll: true });
   }
   // `quiet` is for when flying starts: the title screen is not coming back
   function shut(quiet = false) {
     if (!isOpen) { if (quiet) slide(0); return; }
-    isOpen = false; drag.id = null; spin = 0;
+    isOpen = false; drag.id = null; spin = 0; asking = null;
     el.hidden = true;
     look = progress.selected.paint;
     wear(look);                                // a scheme tried on but not bought comes off again
     if (quiet) { slide(0); return; }
     game.ui.start.hidden = false;
+    game.sound?.setScene?.('title');
     openBtn.focus({ preventScroll: true });
   }
 
@@ -213,11 +379,46 @@ export function install() {
   for (const b of ui.tabs) b.addEventListener('click', () => { showTab(b.dataset.hgTab); render(); });
   ui.buy.addEventListener('click', () => {
     const p = paintById(look);
-    if (!p || progress.buy('paint', p.id) !== 'ok') { render(); return; }
-    game.toast(`${p.name} is yours`, 'good');
-    render();
-    swatches.find(b => b.dataset.paint === p.id)?.focus({ preventScroll: true });      // the Buy button has gone
+    if (!p || progress.owns('paint', p.id) || p.price > progress.credits) { render(); return; }
+    ask({
+      name: p.name, cost: p.price, text: p.about, then: () => swatches.find(b => b.dataset.paint === p.id),      // (the Buy button will have gone)
+      buy: () => {
+        if (progress.buy('paint', p.id) !== 'ok') return false;
+        game.toast(`${p.name} is yours`, 'good');
+        game.sound?.say?.('newPaint', { every: 30 });
+        return true;
+      },
+    });
   });
+  ui.upBuy.addEventListener('click', () => {
+    const u = upgradeById(lookUp), lv = progress.upgrades[u?.id] ?? 0, cost = upgradePrice(lv + 1);
+    if (!u || cost === null || cost > progress.credits) { render(); return; }
+    ask({
+      name: `${u.name} level ${lv + 1}`, cost, text: `${words(u.id, lv + 1)}.\nNow: ${words(u.id, lv)}.`,
+      then: () => (shown(ui.upBuy) ? ui.upBuy : upTiles.find(b => b.dataset.up === u.id)),
+      buy: () => {
+        if (progress.buy('upgrade', u.id) !== 'ok') return false;
+        game.toast(`${u.name} is now level ${lv + 1}`, 'good');
+        return true;
+      },
+    });
+  });
+  ui.wpBuy.addEventListener('click', () => {
+    const w = weaponById(lookWp), cost = w ? priceOf(w) : 0;
+    if (!w || progress.owns('weapon', w.id) || cost > progress.credits) { render(); return; }
+    ask({
+      name: w.name ?? w.id, cost, text: `${w.about ?? ''}\n${w.carried ?? '?'} rounds carried. It takes the place of the one you carry now.`,
+      then: () => wpTiles.find(b => b.dataset.wp === w.id),
+      buy: () => {
+        if (progress.buy('weapon', w.id, cost) !== 'ok') return false;
+        carry(w.id);
+        game.toast(`${w.name ?? w.id} is yours`, 'good');
+        return true;
+      },
+    });
+  });
+  ui.yes.addEventListener('click', () => answer(true));
+  ui.no.addEventListener('click', () => answer(false));
   el.addEventListener('click', e => { if (e.target.closest('button')) game.sound?.click?.(); });
   on('progress:change', () => { if (isOpen) render(); });
   addEventListener('resize', () => { if (isOpen) { measure(); if (view.k >= 1) slide(1); } });
@@ -239,7 +440,8 @@ export function install() {
   el.addEventListener('pointerup', drop); el.addEventListener('pointercancel', drop);
   addEventListener('keydown', e => {
     if (!isOpen) return;
-    if (e.code === 'Escape') { e.preventDefault(); shut(); }
+    // (Escape is the menu navigation's: it presses the button marked as the way back. Without it, do that here.)
+    if (e.code === 'Escape' && !game.nav) { e.preventDefault(); if (asking) answer(false); else shut(); }
     else if (e.code === 'KeyQ') spin = -1;
     else if (e.code === 'KeyE') spin = 1;
   });
@@ -255,11 +457,13 @@ export function install() {
       slide(k);
     }
     if (!isOpen) return;
-    let turn = spin;
+    let turn = spin, pad = false;
     try {
       const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-      for (const gp of pads) if (gp && gp.connected) { const x = gp.axes[2] ?? 0; if (Math.abs(x) > 0.15) turn += x; break; }
+      for (const gp of pads) if (gp && gp.connected) { const x = gp.axes[2] ?? 0; if (Math.abs(x) > 0.15) turn += x; pad = true; break; }
     } catch (err) { /* blocked inside some embedded viewers */ }
+    // say how the jet is turned with what is in the player's hands (the ring is out when a controller or the keyboard is in use)
+    if (ui.hint) say(ui.hint, !game.nav?.show ? 'Drag to turn the jet' : pad ? 'Right stick turns the jet' : 'Q and E turn the jet');
     const rig = game.rig;
     if (turn) rig.orbit += turn * dt * 2.2;
     if (turn || drag.id !== null) rig.orbit -= dt * 0.16;          // while it is being turned by hand it does not drift on by itself

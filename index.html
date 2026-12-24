@@ -385,9 +385,9 @@ body.sp-on #missile.on[data-sp]{background:rgba(255,180,94,.34);border-color:var
 .hg-title h2{margin:0;font-family:var(--display);font-weight:300;font-size:clamp(26px,7.5vmin,44px);line-height:1;letter-spacing:.2em;text-transform:uppercase}
 .hg-title p{margin:5px 0 0;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-dim)}
 .hg-title b{margin-left:6px;font-family:var(--display);font-weight:500;font-size:24px;letter-spacing:.04em;color:var(--amber);font-variant-numeric:tabular-nums;vertical-align:-2px}
-#hangar .sheet{display:flex;flex-direction:column;gap:10px;width:min(300px,42vw);max-height:100%;padding:12px;cursor:auto}
+#hangar .sheet{display:flex;flex-direction:column;gap:10px;width:min(330px,46vw);max-height:100%;padding:12px;cursor:auto}
 #hangar .seg{flex:none}
-#hangar .seg button{flex:1;height:44px;font-size:12px;letter-spacing:.2em;text-transform:uppercase}
+#hangar .seg button{flex:1 1 0;min-width:44px;height:44px;padding:0 2px;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase}
 #hangar .wide{height:44px}
 /* (the body is let out by 5px each side so the focus ring round a button is not cut off by the scrolling box) */
 .hg-body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:8px;overflow-x:hidden;overflow-y:auto;touch-action:pan-y;margin:-5px;padding:5px}
@@ -400,9 +400,37 @@ body.sp-on #missile.on[data-sp]{background:rgba(255,180,94,.34);border-color:var
 .hg-swatches button[data-state="locked"]::before{content:"";position:absolute;right:7px;top:4px;width:3px;height:5px;border:1.5px solid var(--ink);border-bottom:0;border-radius:4px 4px 0 0;filter:drop-shadow(0 0 1px rgba(10,15,22,.9))}
 .hg-name{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:2px 0 0;font-size:14px}
 .hg-name span{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--amber);white-space:nowrap}
-.hg-about{margin:0;font-size:12px;line-height:1.35;color:var(--ink-dim)}
-#hg-buy{flex:none;border-color:var(--amber);background:rgba(255,180,94,.16)}
-#hg-buy:disabled{border-color:var(--line);background:none;color:var(--ink-dim);cursor:default}
+.hg-about{margin:0;font-size:12px;line-height:1.35;color:var(--ink-dim);white-space:pre-line}
+#hangar .hg-buy{flex:none;border-color:var(--amber);background:rgba(255,180,94,.16)}
+#hangar .hg-buy:disabled{border-color:var(--line);background:none;color:var(--ink-dim);cursor:default}
+/* upgrades: a tile a line, with a pip for each level bought; special weapons: a tile each, with the rounds carried */
+.hg-tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.hg-tiles button{position:relative;min-width:0;height:48px;border-radius:10px;border:1.5px solid var(--line);background:var(--glass);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  font-size:9px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.hg-tiles button[aria-pressed="true"]{border-color:var(--amber);box-shadow:0 0 0 2px rgba(255,180,94,.55)}
+.hg-tiles em{display:flex;gap:3px}
+.hg-tiles em i{width:9px;height:5px;border-radius:1.5px;background:rgba(246,236,218,.22)}
+.hg-tiles button[data-level="1"] i:nth-child(-n+1),.hg-tiles button[data-level="2"] i:nth-child(-n+2),.hg-tiles button[data-level="3"] i{background:var(--amber)}
+.hg-weapons{grid-template-columns:repeat(3,1fr)}
+.hg-weapons button{font-size:11px;letter-spacing:.08em;gap:3px}
+.hg-weapons button b{font-family:var(--display);font-weight:500;font-size:15px;line-height:1;letter-spacing:.04em;color:var(--ink-dim)}
+.hg-weapons button[data-state="on"] b{color:var(--amber)}
+.hg-weapons button[data-state="on"]::after{content:"";position:absolute;right:5px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--amber)}
+.hg-weapons button[data-state="locked"]{color:var(--ink-dim)}
+.hg-two{display:flex;gap:8px;flex:none}
+#hangar .hg-two .wide{flex:1 1 0;min-width:0}
+/* the sortie card: what a free flight came to, over the title screen (under its name) until it is tapped away */
+#sortie{position:fixed;left:0;right:0;top:calc(var(--gt) + clamp(40px,11vmin,74px));display:flex;justify-content:center;padding:0 var(--gr) 0 var(--gl);pointer-events:none}
+#sortie-card{pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:230px;max-width:100%;padding:8px 20px 7px;border-radius:14px;border:1px solid var(--amber);
+  background:rgba(14,19,27,.82);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:sortie .35s ease-out}
+@keyframes sortie{from{opacity:0;transform:translateY(-8px)}}
+.so-head{font-size:10px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--amber)}
+.so-nums{display:flex;gap:26px}
+.so-nums>span{display:flex;flex-direction:column;align-items:center}
+.so-nums i{font-style:normal;font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim)}
+.so-nums b{font-family:var(--display);font-weight:300;font-size:25px;line-height:1.05;letter-spacing:.03em;font-variant-numeric:tabular-nums}
+.so-medals{font-size:12px;color:var(--amber);text-wrap:balance}
+.so-hint{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim)}
 .hg-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 10px;margin:0}
 .hg-stats dt{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);white-space:nowrap}
 .hg-stats dd{margin:0;font-family:var(--display);font-weight:300;font-size:21px;line-height:1.05;letter-spacing:.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -418,23 +446,50 @@ body.sp-on #missile.on[data-sp]{background:rgba(255,180,94,.34);border-color:var
 @media (max-height:420px){#hangar .sheet{gap:8px;padding:10px 12px}.hg-body{gap:6px}.hg-stats{gap:4px 10px}}
 </style>
 <section id="hangar" hidden>
-  <div class="hg-title"><h2>Hangar</h2><p>Credits<b id="hg-credits">0</b></p><p>Drag to turn the jet</p></div>
+  <div class="hg-title"><h2>Hangar</h2><p>Credits<b id="hg-credits">0</b></p><p id="hg-hint">Drag to turn the jet</p></div>
   <div class="sheet" role="dialog" aria-label="Hangar">
-    <div class="seg"><button data-hg-tab="paint" aria-pressed="true">Paint</button><button data-hg-tab="record" aria-pressed="false">Record</button></div>
+    <div class="seg" id="hg-tabs"><button data-hg-tab="paint" aria-pressed="true">Paint</button><button data-hg-tab="upgrades" aria-pressed="false">Upgrades</button><button data-hg-tab="loadout" aria-pressed="false" hidden>Loadout</button><button data-hg-tab="record" aria-pressed="false">Record</button></div>
     <div class="hg-body" id="hg-paint">
       <div class="hg-swatches" id="hg-swatches"></div>
       <p class="hg-name"><b id="hg-paint-name"></b><span id="hg-paint-state"></span></p>
       <p class="hg-about" id="hg-paint-about"></p>
-      <button class="wide" id="hg-buy" hidden></button>
+      <button class="wide hg-buy" id="hg-buy" hidden></button>
+    </div>
+    <div class="hg-body" id="hg-upgrades" hidden>
+      <div class="hg-tiles" id="hg-ups"></div>
+      <p class="hg-name"><b id="hg-up-name"></b><span id="hg-up-state"></span></p>
+      <p class="hg-about" id="hg-up-about"></p>
+      <button class="wide hg-buy" id="hg-up-buy" hidden></button>
+    </div>
+    <div class="hg-body" id="hg-loadout" hidden>
+      <div class="hg-tiles hg-weapons" id="hg-wps"></div>
+      <p class="hg-name"><b id="hg-wp-name"></b><span id="hg-wp-state"></span></p>
+      <p class="hg-about" id="hg-wp-about"></p>
+      <button class="wide hg-buy" id="hg-wp-buy" hidden></button>
     </div>
     <div class="hg-body" id="hg-record" hidden>
       <dl class="hg-stats" id="hg-stats"></dl>
       <div class="hg-medals" id="hg-medals"></div>
       <p class="hg-about" id="hg-medal-info" aria-live="polite"></p>
     </div>
+    <!-- the question asked before anything is spent: it takes the place of the tabs until it is answered -->
+    <div class="hg-body" id="hg-ask" hidden>
+      <p class="hg-name"><b id="hg-ask-name"></b><span id="hg-ask-cost"></span></p>
+      <p class="hg-about" id="hg-ask-text" aria-live="polite"></p>
+      <div class="hg-two"><button class="wide" id="hg-no" data-back>Cancel</button><button class="wide hg-buy" id="hg-yes">Buy</button></div>
+    </div>
     <button class="wide" id="hg-back" data-back>Back</button>
   </div>
 </section>
+<!-- (an aside, not a section: it is a notice on the title screen, and must not take the controller from it) -->
+<aside id="sortie" hidden>
+  <button id="sortie-card" aria-label="Sortie summary. Tap to close.">
+    <span class="so-head">Sortie over</span>
+    <span class="so-nums"><span><i>Kills</i><b id="so-kills">0</b></span><span><i>Time</i><b id="so-time">0:00</b></span><span><i>Credits</i><b id="so-credits">+0</b></span></span>
+    <span class="so-medals" id="so-medals" hidden></span>
+    <span class="so-hint" id="so-hint">Tap to close</span>
+  </button>
+</aside>
 <!-- ==== end of zone: hangar ==== -->
 
 

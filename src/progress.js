@@ -4,20 +4,27 @@
 // device's storage, the game's clock and the notice board, and passes on the news from the fight and the missions.
 import { FREE_PAINTS, DEFAULT_PAINT, paintById } from './paint.js';
 import { MEDALS } from './medals.js';
+import { UPGRADES, MAX_LEVEL, upgradePrice } from './upgrades.js';
 
-export const VERSION = 1;
+export const VERSION = 2;                      // 2 added upgrades and special weapons; a save from version 1 still loads
 export const KEY = 'pilot';                    // the name the record is saved under in game.store
 export const RANKS = ['C', 'B', 'A', 'S'];     // worst to best
 export const JET = 'sf26';                     // the one jet there is so far
 
-// What things pay, in credits.
-export const PAY = { missile: 100, gun: 150, clear: 150, mission: 400, rank: { S: 800, A: 500, B: 250, C: 100 } };
+// What things pay, in credits. A kill pays by what was shot down (the arsenal's kinds of enemy and ship; a kind not
+// listed here pays `missile`), and one made with the gun pays `gunExtra` on top: so a fighter is 100, or 150 by gun.
+export const PAY = {
+  missile: 100, gun: 150, clear: 150, mission: 400, rank: { S: 800, A: 500, B: 250, C: 100 },
+  kind: { fighter: 100, drone: 40, heavy: 250, ace: 300, cargo: 200, escort: 400 }, gunExtra: 50,
+};
 
 const STATS = ['missileKills', 'gunKills', 'sorties', 'time', 'shotDown', 'hits', 'waves', 'cleanWaves', 'bestStreak',
-  'missionsFlown', 'missionsCleared', 'bought', 'earned'];
+  'missionsFlown', 'missionsCleared', 'bought', 'earned', 'spent'];      // (bought: paint schemes; spent: credits on anything)
 
 const count = v => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0);
 const plainObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
+// a special weapon's id comes from the arsenal part, so all that can be asked of a saved one is that it looks like one
+const weaponId = v => typeof v === 'string' && /^[a-z][a-z0-9-]{0,23}$/.test(v);
 
 export function fresh() {
   const stats = {};
@@ -26,8 +33,9 @@ export function fresh() {
     v: VERSION, credits: 0, stats,
     missions: {},                               // by mission id: { cleared, rank (the best so far), score (the best) }
     medals: {},                                 // by medal id: 1 once earned
-    owned: { jets: [JET], paints: [...FREE_PAINTS] },
-    selected: { jet: JET, paint: DEFAULT_PAINT },
+    upgrades: Object.fromEntries(UPGRADES.map(u => [u.id, 0])),      // engine, agility, armour, missiles, flares: 0 to 3
+    owned: { jets: [JET], paints: [...FREE_PAINTS], weapons: [] },    // weapons: special weapons, by the arsenal's ids
+    selected: { jet: JET, paint: DEFAULT_PAINT, weapon: null },       // weapon: the special carried (null: the arsenal's own choice)
   };
 }
 
@@ -52,6 +60,13 @@ export function read(text) {
   for (const id of paints) if (typeof id === 'string' && paintById(id) && !r.owned.paints.includes(id)) r.owned.paints.push(id);
   const chosen = plainObject(d.selected) ? d.selected.paint : null;
   if (r.owned.paints.includes(chosen)) r.selected.paint = chosen;
+  // (a save from before there were upgrades has none of what follows, and keeps the fresh values)
+  const up = plainObject(d.upgrades) ? d.upgrades : {};
+  for (const u of UPGRADES) r.upgrades[u.id] = Math.min(MAX_LEVEL, Math.floor(count(up[u.id])));
+  const weapons = plainObject(d.owned) && Array.isArray(d.owned.weapons) ? d.owned.weapons.slice(0, 24) : [];
+  for (const id of weapons) if (weaponId(id) && !r.owned.weapons.includes(id)) r.owned.weapons.push(id);
+  const carried = plainObject(d.selected) ? d.selected.weapon : null;
+  if (r.owned.weapons.includes(carried)) r.selected.weapon = carried;
   return r;
 }
 
@@ -67,6 +82,8 @@ export class Progress {
     this._streak = 0;               // kills since the jet was last shot down
     this._hit = false;              // has the jet been hit since the last wave was cleared
     this.lastPay = { n: 0, why: '' };
+    this._sortie = null;            // the tally of the flight in hand
+    this.lastSortie = null;         // { mode, kills, time, credits, shotDown, medals: [names] } once a flight has ended
     this._award(true);              // medals an older save already deserves, without the fanfare
   }
 
@@ -76,6 +93,7 @@ export class Progress {
   get missions() { return this.record.missions; }
   get owned() { return this.record.owned; }
   get selected() { return this.record.selected; }
+  get upgrades() { return this.record.upgrades; }      // { engine, agility, armour, missiles, flares }, each 0 to 3
   get kills() { return this.record.stats.missileKills + this.record.stats.gunKills; }
   // the best rank on any mission, or null
   get bestRank() {
@@ -97,27 +115,57 @@ export class Progress {
   spend(n) {
     n = Math.floor(count(n));
     if (n > this.record.credits) return false;
-    if (n) { this.record.credits -= n; this._changed(); }
+    if (n) { this.record.credits -= n; this.record.stats.spent += n; this._changed(); }
     return true;
   }
 
   // ---- owning and choosing
   owns(kind, id) {
-    const list = kind === 'paint' ? this.record.owned.paints : kind === 'jet' ? this.record.owned.jets : null;
+    const o = this.record.owned;
+    const list = kind === 'paint' ? o.paints : kind === 'jet' ? o.jets : kind === 'weapon' ? o.weapons : null;
     return !!list && list.includes(id);
   }
-  // Buy a paint scheme and put it on. Gives back 'ok', 'owned', 'short' (not enough credits) or 'unknown'.
-  buy(kind, id) {
-    const item = kind === 'paint' ? paintById(id) : null;
-    if (!item) return 'unknown';
-    if (this.owns(kind, id)) return 'owned';
-    if (item.price > this.record.credits) return 'short';
-    this.record.credits -= item.price;
-    this.record.owned.paints.push(id);
-    this.record.stats.bought++;
-    this.record.selected.paint = id;
+  // What the next thing costs: a paint scheme, the next level of an upgrade line, or null if there is nothing to buy.
+  price(kind, id) {
+    if (kind === 'paint') return paintById(id) && !this.owns('paint', id) ? paintById(id).price : null;
+    if (kind === 'upgrade') return id in this.record.upgrades ? upgradePrice(this.record.upgrades[id] + 1) : null;
+    return null;
+  }
+  // Buy something and put it to use. Gives back 'ok', 'owned', 'max' (an upgrade line already at the top), 'short'
+  // (not enough credits) or 'unknown'.
+  //   buy('paint', id)            a paint scheme, which goes straight on
+  //   buy('upgrade', id)          the next level of 'engine', 'agility', 'armour', 'missiles' or 'flares'
+  //   buy('weapon', id, price)    a special weapon, which is then the one carried. The weapons are the arsenal
+  //                               part's, so the hangar says what this one costs (upgrades.js prices them).
+  buy(kind, id, price) {
+    const r = this.record;
+    let cost;
+    if (kind === 'paint') {
+      const item = paintById(id);
+      if (!item) return 'unknown';
+      cost = item.price;
+    } else if (kind === 'upgrade') {
+      if (!Object.hasOwn(r.upgrades, id)) return 'unknown';
+      if (r.upgrades[id] >= MAX_LEVEL) return 'max';
+      cost = upgradePrice(r.upgrades[id] + 1);
+    } else if (kind === 'weapon') {
+      if (!weaponId(id) || !Number.isFinite(price) || price < 0) return 'unknown';
+      cost = Math.floor(price);
+    } else return 'unknown';
+    if (kind !== 'upgrade' && this.owns(kind, id)) return 'owned';
+    if (cost > r.credits) return 'short';
+    r.credits -= cost; r.stats.spent += cost;
+    if (kind === 'paint') { r.owned.paints.push(id); r.stats.bought++; r.selected.paint = id; }
+    else if (kind === 'upgrade') r.upgrades[id]++;
+    else { r.owned.weapons.push(id); r.selected.weapon = id; }
     this._changed();
     return 'ok';
+  }
+  // Hand over something that costs nothing (the first special weapon). Says whether it is owned afterwards.
+  give(kind, id) {
+    if (kind !== 'weapon' || !weaponId(id)) return false;
+    if (!this.owns(kind, id)) { this.record.owned.weapons.push(id); this._changed(); }
+    return true;
   }
   select(kind, id) {
     if (!this.owns(kind, id)) return false;
@@ -126,23 +174,32 @@ export class Progress {
   }
 
   // ---- the news, as hangar.js hears it
-  begin() {
+  // mode is 'free' for free flight, or whatever game.begin() was given (a mission)
+  begin(mode = 'free') {
     this._flying = true; this._t0 = this._clock(); this._flown = 0; this._counted = false;
     this._streak = 0; this._hit = false;
+    const s = this.record.stats;
+    this._sortie = { mode, kills: this.kills, earned: s.earned, shotDown: s.shotDown, medals: [] };
   }
   end() {
     if (!this._flying) return;
     this._fold();
     this._flying = false;
     this._changed();
+    // what that flight came to, for the card on the title screen
+    const s = this.record.stats, t = this._sortie;
+    this.lastSortie = { mode: t.mode, kills: this.kills - t.kills, time: this._flown, credits: s.earned - t.earned, shotDown: s.shotDown - t.shotDown, medals: t.medals };
+    this._sortie = null;
   }
   // Save the flight so far (the time flown) without ending it: for when the game is put in the background.
   keep() { if (this._flying) this._changed(); }
-  kill(left, how) {
+  // how: 'gun', or anything else ('missile', 'rocket', 'ship'); kind: what went down ('fighter', 'ace', ...), if known
+  kill(left, how, kind) {
     const s = this.record.stats, gun = how === 'gun';
     if (gun) s.gunKills++; else s.missileKills++;
     if (++this._streak > s.bestStreak) s.bestStreak = this._streak;
-    this.earn(gun ? PAY.gun : PAY.missile, 'kill');
+    const worth = typeof kind === 'string' && Object.hasOwn(PAY.kind, kind) ? PAY.kind[kind] : PAY.missile;
+    this.earn(worth + (gun ? PAY.gunExtra : 0), 'kill');
   }
   // the player's jet was hit; damage is 0 to 100, and 100 means shot down
   hit(damage) {
@@ -164,6 +221,7 @@ export class Progress {
   // { id, won, score, rank, kills, time, damage, losses } from the missions (docs/PARTS.md)
   missionEnd(res) {
     if (!plainObject(res)) return 0;
+    if (res.quit && !res.won) return 0;           // left by the pause menu: not flown to the end, so not a defeat
     const s = this.record.stats, id = res.id == null ? '' : String(res.id);
     let pay = 0;
     s.missionsFlown++;
@@ -204,7 +262,9 @@ export class Progress {
     for (const m of MEDALS) {
       if (this.record.medals[m.id] || !m.test(this.record)) continue;
       this.record.medals[m.id] = 1;
-      if (!quiet) this._announce('medal', { id: m.id, name: m.name });
+      if (quiet) continue;
+      this._sortie?.medals.push(m.name);
+      this._announce('medal', { id: m.id, name: m.name });
     }
   }
   _changed() {
