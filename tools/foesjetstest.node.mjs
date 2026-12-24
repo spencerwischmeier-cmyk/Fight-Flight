@@ -77,7 +77,7 @@ const WANT = {
   fs17: { engines: 2, pitch: [['stabR'], ['stabL']], roll: ['flaperonR', 'flaperonL'], yaw: ['rudder'], brake: [['brake', 'y', 1]], flap: ['flaperonR', 'flaperonL'] },
   aj8: { engines: 2, pitch: [['ruddervatorR'], ['ruddervatorL']], roll: ['aileronTopR', 'aileronTopL'], roll2: ['aileronBottomR', 'aileronBottomL'], yaw: ['ruddervatorR', 'ruddervatorL'],
     brake: [['aileronTopR', 'y', 1], ['aileronTopL', 'y', 1], ['aileronBottomR', 'y', -1], ['aileronBottomL', 'y', -1]], flap: ['flapR', 'flapL'], rails: 8 },
-  cj3: { engines: 1, pitch: [['stabR'], ['stabL']], roll: ['aileronR', 'aileronL'], yaw: ['rudder'], brake: [['brakeR', 'x', 1], ['brakeL', 'x', -1]], flap: ['flapR', 'flapL'] },
+  cj3: { engines: 1, pitch: [['stabR'], ['stabL']], roll: ['aileronR', 'aileronL'], yaw: ['rudder'], brake: [['brakeR', 'x', 1], ['brakeL', 'x', -1]], flap: ['flapR', 'flapL'], nozzle: [['eyelidTop', 1], ['eyelidBottom', -1]] },
 };
 
 for (const id of Object.keys(WANT)) {
@@ -112,6 +112,12 @@ for (const id of Object.keys(WANT)) {
     check(`${t} ${name} is on its own side and turns about the leading edge`, !!mv && Math.sign(mv.origin.x) === (side === 'R' ? 1 : -1) && mv.axis.x > 0.7, mv ? `${mv.origin.x.toFixed(2)} ${mv.axis.x.toFixed(2)}` : 'missing');
     const push = moved(m, name, { pitch: -1 }, true);
     check(`${t} ${name} never rises above the wing`, !!push && push.y < 0.001, push ? push.y.toFixed(3) : 'missing');
+  }
+  // nozzle pieces that are movers: with the burner lit the top one's back edge is HIGHER and the bottom one's LOWER (open)
+  for (const [name, sign] of W.nozzle ?? []) {
+    const d = moved(m, name, { thrust: 1 }), mv = m.movers.find(x => x.name === name);
+    check(`${t} burner: ${name} opens`, !!d && d.y * sign > 0.05, d ? d.y.toFixed(3) : 'missing');
+    check(`${t} ${name} is drawn in the nozzle's own metal`, mv?.material === 'nozzles', mv?.material);
   }
   // from the pilot's seat nothing of the aircraft's own skin stands between the eye and the instrument panel
   { const r = blocked(m); check(`${t} the pilot sees the whole instrument panel (${r.rays} lines of sight)`, r.hits === 0, `${r.hits} blocked, first at ${r.where[0]?.at}`); }

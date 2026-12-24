@@ -196,7 +196,14 @@ material; (2) glass and jet pipes that shine differently from paint: the same sh
 `roughnessMap`/`metalnessMap`, or a second geometry a kind for glass and metal; (3) moving surfaces and nozzle
 petals: a second `InstancedMesh` a kind for the movers.
 
-Triangles now: fs17 15,624, aj8 14,696, cj3 14,672 (limit 16,000).
-Not done: nozzle petals as real movers on `thrust` (the LOOK bot's pipes already draw in with thrust in the
-shader, at no cost, on any aircraft without thrust movers; real petals would be 14 more meshes an engine and
-would switch that off), landing gear, a wing-root fairing on the FS-17 (its body's edge is the fairing).
+**The CJ-3's nozzle** (`F.eyelid`): its pipe ends in two eyelids, the two-piece nozzle of an early afterburning
+engine: `eyelidTop` and `eyelidBottom`, movers on `thrust` drawn in the nozzle's own metal (`material: 'nozzles'`
+in the drive). Each is BUILT SHUT (`K.preTurn`), so the drive opens it: at rest the pipe's end is a flat oval, with
+the burner lit it is round. Both turn about the level line across the end of the pipe. Because the aircraft now
+has thrust movers, the drawing code leaves its pipe alone (no drawing-in of the fixed ring).
+
+Triangles now: fs17 15,624, aj8 14,696, cj3 14,976 (limit 16,000).
+Not done: a ring of petals as real movers on the two twin-engined aircraft (the LOOK bot's pipes already draw in
+with thrust in the shader, at no cost, on any aircraft without thrust movers; real petals would be 14 more meshes
+an engine and would switch that off), landing gear, a wing-root fairing on the FS-17 (its body's edge is the
+fairing).

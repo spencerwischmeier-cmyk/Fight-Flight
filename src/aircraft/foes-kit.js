@@ -5,6 +5,7 @@
 //   wingPanel, fin, allMoving a wing piece with its control surface, a fin with its rudder, a surface that tilts whole
 //   halfFoil                  the top or the bottom half of a control surface, for ailerons that split open
 //   slat                      a leading-edge slat: a shell over the wing's nose that droops and opens a slot
+//   eyelid                    half of a two-piece jet nozzle that closes the pipe's end to a flat oval
 //   plate, door               a panel with thickness lying on the skin (air brakes), built round its hinge
 //   bubble, wellOf, hoop      a canopy shape sitting on a body, the cockpit opening under it, one more frame hoop
 //   box, barrel, rail, fence  small hard parts: plates, gun barrels, a pylon with its missile rail, a wing fence
@@ -144,6 +145,27 @@ export function slat({ sign = 1, at, a, b, frac = 0.14, under = 0.07, normal = [
   g.translate(-origin[0], -origin[1], -origin[2]);
   const rear = st => { const p = mix3(st.le, st.te, frac); return [Math.abs(p[0]), p[2]]; };
   return { geo: g, origin, axis: h.map(v => v * sign), line: [rear(sts[0]), rear(sts[last])] };
+}
+
+// One eyelid of a two-piece jet nozzle (what an early afterburning engine has in place of a ring of petals): half
+// of a short sleeve round the end of the pipe, the top half (`up` 1) or the bottom (-1), from z0 to z1, r0 wide at
+// the front and r1 at the back. Both halves turn about the level line across the pipe at `pivot`: turned toward
+// each other they close the pipe's round end to a flattened oval. Built round `pivot`, in the nozzle's own paint.
+export function eyelid({ x, y, z0, z1, r0, r1, up = 1, pivot, thick = 0.016, n = 12 }) {
+  const zs = [z0, lerp(z0, z1, 0.5), z1], A0 = 5 * Math.PI / 180, outer = [], inner = [];
+  for (const z of zs) {
+    const r = lerp(r0, r1, (z - z0) / (z1 - z0)), o = [], i = [];
+    for (let c = 0; c <= n; c++) { const a = lerp(A0, Math.PI - A0, c / n), cx = Math.cos(a), sy = Math.sin(a) * up; o.push([x + cx * r, y + sy * r, z]); i.push([x + cx * (r - thick), y + sy * (r - thick), z]); }
+    outer.push(o); inner.push(i);
+  }
+  const C = [x, y, (z0 + z1) / 2], uv = (px, py, pz, v, u) => [0.05 + 0.4 * u, 0.45 + 0.55 * (pz - z0) / (z1 - z0)]        /* (inside one petal's width of the nozzle's sheet: a lid is one plain piece) */, col = (rows, k) => rows.map(r => r[k]);
+  const g = K.merge([
+    K.surface(outer, uv, null, C), K.surface(inner, uv, null, C, true),
+    K.surface([outer[0], inner[0]], uv, [0, 0, -1]), K.surface([outer[2], inner[2]], uv, [0, 0, 1]),
+    K.surface([col(outer, 0), col(inner, 0)], uv, [0, -up, 0]), K.surface([col(outer, n), col(inner, n)], uv, [0, -up, 0]),
+  ]);
+  g.translate(-pivot[0], -pivot[1], -pivot[2]);
+  return g;
 }
 
 // ---- panels that lie on the skin

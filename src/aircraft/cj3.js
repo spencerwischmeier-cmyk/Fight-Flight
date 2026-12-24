@@ -45,6 +45,7 @@ const stabAt = sign => F.sections(sign, [[0.3, 5.2, 6.9, STAB_Y, 0.06], [2.5, 7.
 const underAt = sign => F.finSections(sign, [0.3, -0.42], Math.PI - 28 * DEG, [[-0.25, 4.9, 6.9, 0.05], [0, 5.1, 6.9, 0.05], [0.75, 6.2, 7.0, 0.04], [0.8, 6.35, 6.98, 0.035]]);
 const BRAKE = { z0: 2.6, z1: 3.95, arc: 34 * DEG };
 const SLAT = { a: 3.25, b: 5.15, frac: 0.15, under: 0.07 };
+const EYELID = { z: 7.85, len: 0.34, shut: 15 * DEG };
 const RAILS = [2.9, 4.3];
 
 export function build({ far = false } = {}) {
@@ -114,6 +115,13 @@ export function build({ far = false } = {}) {
 
   const nz = K.nozzle({ x: 0, y: PIPE_Y, start: 6.95, exit: 7.85, r0: 0.53, r1: 0.42, pipeEnd: 6.0, n: far ? 8 : 28, far });
   dark.push(...nz.dark);
+  // The pipe ends in two eyelids, as an early afterburning engine's does: shut to a flat oval at rest, they open to
+  // the pipe's full round as the burner lights (`thrust`). Each is built shut, so its drive opens it.
+  if (!far) for (const up of [1, -1]) {
+    const pivot = [0, PIPE_Y, EYELID.z], wide = up < 0 ? 0.014 : 0;           // (the lower one a hair wider: they overlap at the sides)
+    const lid = K.preTurn(F.eyelid({ x: 0, y: PIPE_Y, z0: EYELID.z - 0.05, z1: EYELID.z + EYELID.len, r0: 0.462 + wide, r1: 0.44 + wide, up, pivot }), [1, 0, 0], up * EYELID.shut);
+    F.mover(out, up > 0 ? 'eyelidTop' : 'eyelidBottom', lid, pivot, [1, 0, 0], { thrust: -up * EYELID.shut, max: EYELID.shut, material: 'nozzles' });
+  }
   const can = K.canopy({ point: CAN.point, at: CAN.at, z0: CAN.z0, z1: CAN.z1, glassEnd: GLASS_END, bowZ: BOW_Z, rows: far ? 5 : 22, cols: far ? 5 : 19, uvSkin: F.uvTop, far });
   const c = far ? null : K.crew({ head: HEAD });          // (no pilot in the far shape: nobody can see one from there)
   if (c) dark.push(c.visor);
