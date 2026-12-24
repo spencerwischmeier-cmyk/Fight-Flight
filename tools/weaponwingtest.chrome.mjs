@@ -85,11 +85,14 @@ const sum = () => page.evaluate('window.__sum()');
 const step = (n, draw = 1, ms = 50) => page.evaluate(`window.__step(${n}, ${ms}, ${draw})`);
 
 await tap('#fly');
-await step(120, 2);
+// (the first wave is held off for this look: with an enemy to go for the wingman leaves its place at once, as it
+// did in round 6's third run, four seconds in, and the look said nothing about its place)
+await page.evaluate('window.__game.combat.waveTimer = 14');
+await step(160, 2);
 let s = await sum();
 console.log('a', took(), JSON.stringify(s));
 check(s.friends === 1, `a wingman is in the sky as free flight starts (${s.friends})`);
-check(!!s.f && s.f.on && s.f.rel[2] > 20 && s.f.sx > 440 && s.f.sx < 830 && s.f.sy > 40 && s.f.sy < 330, `six seconds in it is in the picture, ahead on the right (${JSON.stringify(s.f?.rel)} at ${s.f?.sx}, ${s.f?.sy})`);
+check(!!s.f && s.f.on && s.f.rel[2] > 20 && s.f.sx > 440 && s.f.sx < 830 && s.f.sy > 40 && s.f.sy < 330, `eight seconds in, with no enemy yet, it is in the picture, ahead on the right (${JSON.stringify(s.f?.rel)} at ${s.f?.sx}, ${s.f?.sy})`);
 await shot('a-join');
 
 if (what === 'wing') {
