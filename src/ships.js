@@ -38,13 +38,26 @@ export function buildEscortGeometry() {
   const o = { pos: [], col: [] };
   part(o, 15, 9, 132, 0, 3.5, 0, GREY, [0.04, 0.6, 0.94, 1, 1, 0.95, 0.72], 0.5);
   part(o, 10, 0.6, 96, 0, 8.2, 6, DECK);
-  part(o, 5.5, 3, 6.5, 0, 9.8, -42, HOUSE); part(o, 0.8, 0.8, 9, 0, 10.4, -49, DARK);
+  part(o, 7, 0.5, 7, 0, 8.4, -42, DARK); part(o, 6, 0.5, 6, 0, 8.4, 57, DARK);          // (the rings the two gun mounts turn on: the mounts are TURRETS, below)
   part(o, 11, 8, 18, 0, 12.4, -18, HOUSE); part(o, 8, 4, 10, 0, 18.4, -17.5, HOUSE); part(o, 8.3, 1.2, 10.3, 0, 18.9, -17.5, DARK);
   part(o, 1.3, 15, 1.3, 0, 27.5, -12, DARK); part(o, 8, 1, 1.6, 0, 33, -12, DARK);
   part(o, 5, 9, 8, 0, 13, 8, HOUSE); part(o, 5.3, 2, 8.3, 0, 18.4, 8, DARK);
   part(o, 10, 5, 20, 0, 10.9, 30, HOUSE);
   part(o, 6.5, 4, 6.5, 0, 10.4, 47, DARK);
-  part(o, 4.5, 2.6, 5.5, 0, 9.7, 57, HOUSE); part(o, 0.7, 0.7, 7, 0, 10.2, 62.5, DARK);
+  return finish(o);
+}
+
+// The escort's two gun mounts, forward and aft, are pieces of their own so that they can turn to what they fire at
+// (round 6). TURRETS: where each stands on the hull (the ship's own metres, before SHIP_SCALE; the bow is toward
+// -z), the way it points at rest (0: ahead; PI: astern), how high its barrel sits and how long it is.
+export const TURRETS = [{ x: 0, y: 8.3, z: -42, rest: 0 }, { x: 0, y: 8.3, z: 57, rest: Math.PI }];
+export const BARREL = { up: 2.1, length: 11.5 };
+// One mount's house (turning about its own middle, standing on y = 0) or its barrel (pointing at -z from the
+// house's middle, turning and lifting about its own inner end).
+export function buildTurretGeometry(which = 'house') {
+  const o = { pos: [], col: [] };
+  if (which === 'house') { part(o, 5.5, 3, 6.5, 0, 1.5, 0, HOUSE); part(o, 5.7, 0.5, 4, 0, 3.2, 1, DARK); }
+  else part(o, 0.8, 0.8, 9.5, 0, 0, -6.75, DARK);
   return finish(o);
 }
 
@@ -62,6 +75,7 @@ export function buildCargoGeometry() {
 }
 
 const _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _m = new THREE.Matrix4(), _big = new THREE.Vector3(SHIP_SCALE, SHIP_SCALE, SHIP_SCALE);
+const _t = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1);
 
 export class Fleet {
   constructor(far) {
@@ -75,6 +89,9 @@ export class Fleet {
     this.mesh = {
       escort: new THREE.InstancedMesh(buildEscortGeometry(), skin(), MAX_SHIPS),
       cargo: new THREE.InstancedMesh(buildCargoGeometry(), skin(), MAX_SHIPS),
+      // the escorts' gun mounts: two a ship, a house and a barrel each (the same skin as the hulls, so no new shader)
+      house: new THREE.InstancedMesh(buildTurretGeometry('house'), skin(), MAX_SHIPS * 2),
+      barrel: new THREE.InstancedMesh(buildTurretGeometry('barrel'), skin(), MAX_SHIPS * 2),
     };
     for (const k in this.mesh) { const m = this.mesh[k]; m.count = 0; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); }
 
@@ -110,15 +127,25 @@ export class Fleet {
   }
 
   // The meshes, for the scene.
-  get meshes() { return [this.mesh.escort, this.mesh.cargo, this.wake]; }
+  get meshes() { return [this.mesh.escort, this.mesh.cargo, this.mesh.house, this.mesh.barrel, this.wake]; }
 
-  begin() { this.mesh.escort.count = 0; this.mesh.cargo.count = 0; this.wakes = 0; }
+  begin() { for (const k in this.mesh) this.mesh[k].count = 0; this.wakes = 0; }
   // One ship for this frame. e: { kind, k (its numbers), pos, fwd, heading, speed, down, list, trim, alive }.
   add(e) {
     const mesh = this.mesh[e.kind];
     if (!mesh || mesh.count >= MAX_SHIPS) return;
     _e.set(e.trim, e.heading, e.list);
     mesh.setMatrixAt(mesh.count++, _m.compose(_p.set(e.pos.x, -e.down, e.pos.z), _q.setFromEuler(_e), _big));
+    // an escort's gun mounts ride the hull (as it rolls and goes down too) and point where the fight says:
+    // e.gunH[i], a heading for each mount the same way round as the ship's own, and e.gunV, radians up
+    if (e.kind === 'escort') {
+      const H = this.mesh.house, B = this.mesh.barrel;
+      for (let i = 0; i < TURRETS.length && H.count < MAX_SHIPS * 2; i++) {
+        const T = TURRETS[i], yaw = (e.gunH ? e.gunH[i] - e.heading : T.rest);
+        H.setMatrixAt(H.count++, _m2.multiplyMatrices(_m, _t.compose(_p.set(T.x, T.y, T.z), _q.setFromEuler(_e.set(0, yaw, 0)), _one)));
+        B.setMatrixAt(B.count++, _m2.multiplyMatrices(_m, _t.compose(_p.set(T.x, T.y + BARREL.up, T.z), _q.setFromEuler(_e.set(e.gunV ?? 0.08, yaw, 0)), _one)));
+      }
+    }
     if (!e.alive || e.speed < 1 || this.wakes >= MAX_SHIPS) return;          // a sinking ship leaves no wake
     const a = this.wakePos, o = this.wakes++ * 12, k = e.k, fx = e.fwd.x, fz = e.fwd.z;
     // (long and wide: from a jet the wake is what gives a ship away, and which way it is going)
@@ -128,7 +155,7 @@ export class Fleet {
     a[o + 6] = tx + fz * w1; a[o + 7] = 1.2; a[o + 8] = tz - fx * w1; a[o + 9] = tx - fz * w1; a[o + 10] = 1.2; a[o + 11] = tz + fx * w1;
   }
   finish() {
-    this.mesh.escort.instanceMatrix.needsUpdate = true; this.mesh.cargo.instanceMatrix.needsUpdate = true;
+    for (const k in this.mesh) { const m = this.mesh[k]; m.instanceMatrix.needsUpdate = true; if (k === 'house' || k === 'barrel') m.visible = m.count > 0; }
     this.wakePos.fill(0, this.wakes * 12);
     this.wake.geometry.attributes.position.needsUpdate = true;
   }

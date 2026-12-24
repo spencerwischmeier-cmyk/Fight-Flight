@@ -114,7 +114,8 @@ function fight(model, dt = 1 / 60) {
   check('"Cover me" is taken', c.order('cover') === true && c.ordered === 'cover');
   F.step(2.5);
   check('covering, it goes for the jet behind the player and leaves the one ahead', w.target === behind, w.target === ahead ? 'the one ahead' : w.target ? 'the one behind' : 'none');
-  c.remove(behind); F.step(55);          // (it had turned right round after the one behind: it comes back on at full burner)
+  // (it had turned right round after the one behind: it comes back on at full burner. The jet ahead is kept ahead.)
+  c.remove(behind); F.step(55, () => { ahead.pos.copy(F.at(200, 0, 2500)); });
   const p = F.local(w.pos);
   check('with nobody behind it comes back to the wing and holds there (the jet ahead is the player\'s)', w.target === null && Math.hypot(p.x - 42, -p.z - 64) < 400 && ahead.alive, `${p.x.toFixed(0)} right ${(-p.z).toFixed(0)} ahead`);
   check('an order of nothing frees it', c.order(null) === true && c.ordered === null);

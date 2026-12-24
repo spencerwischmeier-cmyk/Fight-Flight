@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { ENEMY_KINDS, MISSILE_KINDS, buildEnemyShape, enemyAnchors, buildMissileShape, missileAnchors } from './enemy-shapes.js';
 import { Sprites, Ribbons, Tracers, Shards, withFar } from './effects.js';
 import { SPECIALS, KINDS, LEVELS, HIT, SHIPS, SINK, TAIL, THROUGH, CONVOY, CONVOY_EVERY, STATIONS, SITES, MAX_SITES, RADAR_HELP, SPLASH, SHIP_SCALE, SHIP_TOP, crashDamage, upgradeEffects, waveMix, waveWords } from './weapon-data.js';
-import { Fleet, MAX_SHIPS } from './ships.js';
+import { Fleet, MAX_SHIPS, TURRETS, BARREL } from './ships.js';
 import { Outposts } from './sites.js';
 import { WORLD } from './textures.js';
 import { buildAircraft } from './aircraft/index.js';
@@ -1557,7 +1557,7 @@ export class Combat {
       if (tries > 12) continue;
       Object.assign(e, {
         alive: true, kind: k.id, k, size: k.size, score: k.score, heading: h, speed: d.speed ?? k.speed, down: 0, list: 0, trim: 0, sink: 0,
-        state: 'sail', timer: 0, gunT: 0, flakT: 1 + Math.random() * 2, landT: 0, veer: 0, cooldown: 4 + Math.random() * 5, smokeT: 0, flared: 0, bank: 0,
+        state: 'sail', timer: 0, gunT: 0, gunH: null, gunV: 0.08, mark: null, flakT: 1 + Math.random() * 2, landT: 0, veer: 0, cooldown: 4 + Math.random() * 5, smokeT: 0, flared: 0, bank: 0,
         hasGoal: false, spLock: 0, spCan: false, spT: 0, spHid: false, dist: 1e9, on: false, hot: !d.calm,
         course: h, aim: h, cruise: d.speed ?? k.speed, lead: null, ax: 0, az: 0, see: true, seeT: 0, wreck: false, arrived: false, reach: 0,
       });
@@ -1664,7 +1664,28 @@ export class Combat {
       _c.copy(e.pos).addScaledVector(e.fwd, rnd(k.length * 0.3)); _c.y = 14 * SHIP_SCALE;
       this._spawn('smoke', _c, rnd(3), 13, rnd(3), 3.5, 12, 48);
     }
+    // An escort's two gun mounts turn to what it is firing at (e.mark, set by _fight a frame ago: the player, or a
+    // friend), at 1.2 rad/s, and back to fore and aft when there is nothing in reach: they point before they fire.
+    if (k.gunRange) {
+      const M = e.mark, on = !!M && e.see && (M.friend ? M.alive : !M.dead), to = on ? _c.subVectors(M.pos, e.pos) : null;
+      const H = (e.gunH ??= [e.heading, e.heading + Math.PI]), far = on ? to.length() : 0, aim = on && far < Math.max(k.gunRange, k.flakRange) * 1.15;
+      for (let i = 0; i < 2; i++) {
+        const h = aim ? Math.atan2(-to.x, -to.z) : e.heading + TURRETS[i].rest;
+        H[i] = wrapPi(H[i] + clamp(wrapPi(h - H[i]), -1.2 * dt, 1.2 * dt));
+      }
+      e.gunV += clamp((aim ? clamp(Math.asin(clamp(to.y / Math.max(far, 1), -1, 1)), 0.03, 1.2) : 0.08) - e.gunV, -0.9 * dt, 0.9 * dt);
+    }
     this._fight(e, dt, dist, toP);
+  }
+  // The end of one of an escort's gun barrels (into _c), if that mount has come round to the bearing of what it
+  // is to fire at (`to`: from the ship to it); false while it is still turning.
+  _shipMuzzle(e, i, to) {
+    const H = e.gunH, T = TURRETS[i];
+    if (!H) { _c.copy(e.pos).addScaledVector(e.fwd, -T.z * SHIP_SCALE); _c.y = 12 * SHIP_SCALE; return true; }
+    if (Math.abs(wrapPi(Math.atan2(-to.x, -to.z) - H[i])) > 0.16) return false;
+    const flat = Math.cos(e.gunV) * BARREL.length * SHIP_SCALE;
+    _c.set(e.pos.x - e.fwd.x * T.z * SHIP_SCALE - Math.sin(H[i]) * flat, (T.y + BARREL.up) * SHIP_SCALE + Math.sin(e.gunV) * BARREL.length * SHIP_SCALE, e.pos.z - e.fwd.z * T.z * SHIP_SCALE - Math.cos(H[i]) * flat);
+    return true;
   }
 
   // The guns of a ship or a ground site: bursts of tracer at a jet in close, flak further out, and a missile now
@@ -1693,9 +1714,10 @@ export class Combat {
       if ((e.timer -= dt) < -1.6) e.timer = 1.4;
       if (e.timer > 0 && (e.gunT -= dt) <= 0) {
         e.gunT = k.gunEvery; e.bank = -e.bank || 1;
+        let laid = true;
         if (e.site) this._muzzle(e, 14, 7.5);          // (from the ends of its barrels, wherever they point)
-        else { _c.copy(e.pos).addScaledVector(e.fwd, (e.bank > 0 ? 42 : -57) * SHIP_SCALE); _c.y = 12 * SHIP_SCALE; }
-        this._foeRound(_c, k, P);
+        else laid = this._shipMuzzle(e, e.bank > 0 ? 0 : 1, toP);          // (a ship's mount holds its fire until it has come round)
+        if (laid) this._foeRound(_c, k, P);
       }
     }
     // flak: a burst set to go off where the jet will be if it flies on as it is. Turning is the answer to it.
