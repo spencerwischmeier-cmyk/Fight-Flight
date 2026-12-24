@@ -167,7 +167,9 @@ straight below it. `color` is its paint (white body, dark nose, brown ring, grey
 
 Nothing within 6 cm of the middle line rises above the origin. Fin tips do, out to the sides: up to 8.6 cm
 (`short`, 22 cm out) and 10 cm (`long`, 30 cm out), so a rail must be slimmer than 30 cm and the wing at least
-12 cm above the anchor. On fs17, aj8 and cj3 the anchor is 28 cm under the wing, at the bottom of the rail.
+12 cm above the anchor. On fs17, aj8 and cj3 every `anchors.rails` point is now the MIDDLE of its rail's underside
+(30 to 33 cm under the wing; in round 4 it was the rail's front end), so a store hangs centred under its rail and
+the missile that leaves starts where the hung one was.
 
 **Slats** (`F.slat` in `foes-kit.js`): a shell over the wing's nose, a hair clear of the wing's own skin, which stays
 whole under it. The hinge line is UNDER the wing below the slat's rear edge (the middle of the curved track a real

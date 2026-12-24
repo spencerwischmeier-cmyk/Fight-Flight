@@ -114,7 +114,8 @@ export function build({ far = false } = {}) {
     wingtipR: [6.8, wingY(6.8), 0.6], wingtipL: [-6.8, wingY(6.8), 0.6],
     lights: { right: [6.85, wingY(6.85), 0.2], left: [-6.85, wingY(6.85), 0.2], tail: [0, 0.6, TAIL_Z], beacon: [0, SCOOP.y + SCOOP.half[1] + 0.03, 0.6] },
     gun: [GUN.x, GUN.y, GUN.z],
-    rails: RAILS.flatMap(x => { const st = wingAt(1)(x); return [[x, st.le[1] - st.t * 0.42 - 0.3, st.le[2] + 0.15], [-x, st.le[1] - st.t * 0.42 - 0.3, st.le[2] + 0.15]]; }),
+    // (each at the middle of its rail's underside: a store hangs with the top of its shoe here, stores.js)
+    rails: RAILS.flatMap(x => { const st = wingAt(1)(x); return [[x, st.le[1] - st.t * 0.42 - 0.325, st.le[2] + 1.0], [-x, st.le[1] - st.t * 0.42 - 0.325, st.le[2] + 1.0]]; }),
   };
   const WING = [[1.0, -1.55], [6.6, -1.03], [6.6, 1.23], [3.5, 1.54], [1.0, 1.79]];
   const TAIL = [[5.6, 0], [7.7, 3.0], [9.15, 3.0], [8.35, 0]];

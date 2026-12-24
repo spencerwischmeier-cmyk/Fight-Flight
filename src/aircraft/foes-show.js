@@ -49,3 +49,16 @@ export function enemies(opts = {}) {
   });
   return group;
 }
+// An aircraft with a store hung at every rail anchor (what the drawing code does in the game), to see sizes and
+// clearances: '{"args":["cj3",{"kinds":["short","long","pod"]}],"views":[[35,-14],[0,0],[90,0]]}'
+import { buildAircraft } from './index.js';
+export function armed(id = 'cj3', opts = {}) {
+  const group = new THREE.Group(), rails = buildAircraft(id).anchors.rails, kinds = opts.kinds ?? ['short', 'long', 'pod'];
+  group.add(assembleAircraft(id, opts));
+  rails.forEach((p, i) => {
+    const m = new THREE.Mesh(buildStore(kinds[(i >> 1) % kinds.length]).geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }));
+    m.name = 'store' + i; m.position.copy(p);
+    group.add(m);
+  });
+  return group;
+}
