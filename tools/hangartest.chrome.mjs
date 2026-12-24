@@ -103,6 +103,14 @@ async function newPage(w, h) {
     await page.screenshot({ path: `shots/hangar-${name}-record.png` });
     const rec = await page.evaluate(() => { const body = document.querySelector('#hg-record'); return { scrolls: body.scrollHeight - body.clientHeight, info: document.querySelector('#hg-medal-info').textContent, worn: window.__flight.game.jet.paintId }; });
     check(`${name}: the record tab fits`, rec.scrolls <= 0, JSON.stringify(rec));
+    // (round 8) "Proving ground" has the longest words of any medal: four courses, and that the range needs a heavy aircraft
+    const pg8 = await page.evaluate(() => {
+      document.querySelector('[data-medal="proving-all"]').click();
+      const body = document.querySelector('#hg-record'), info = document.querySelector('#hg-medal-info'), r = info.getBoundingClientRect(), b = body.getBoundingClientRect();
+      return { scrolls: body.scrollHeight - body.clientHeight, info: info.textContent, cut: info.scrollHeight - info.clientHeight, wide: info.scrollWidth - info.clientWidth, inside: r.top >= b.top - 0.5 && r.bottom <= b.bottom + 0.5 && r.left >= 0 && r.right <= innerWidth, lines: Math.round(r.height) };
+    });
+    await page.screenshot({ path: `shots/hangar-${name}-proving-medal.png` });
+    check(`${name}: the "Proving ground" medal says four courses and that the range needs a heavy aircraft, and the record tab still fits`, /all four proving flights/.test(pg8.info) && /The range needs a heavy aircraft\./.test(pg8.info) && pg8.scrolls <= 0 && pg8.cut <= 0 && pg8.wide <= 0 && pg8.inside, JSON.stringify(pg8));
     // round 6: a page for each aircraft, from "By aircraft" beside Back on the Record tab
     const pg = await page.evaluate(() => {
       const g = window.__flight.game, q = s => document.querySelector(s), box = s => q(s).getBoundingClientRect();

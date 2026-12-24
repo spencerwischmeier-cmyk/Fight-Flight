@@ -35,6 +35,11 @@ Tests, all plain Node unless they say Chrome:
 - `tools/hangarlooktest.chrome.mjs` (round 7, about 40 s): the five looks pictured on three aircraft (a small one,
   the swing-wing, the flying wing) at three phone sizes, the camera above the floor in each, the row of looks,
   "Move" press by press, the age on the card. Pictures: `shots/look-<size>-<id>-<look>.png`, `shots/move-*.png`.
+  Round 8: from Wheels every wheel is in the picture (each point of `anchors.gear` through the camera that drew
+  it) and the floor is drawn right up to the camera; the name of what is moved is on screen and on no button at
+  every size; "Move" pressed while the last is still easing (the name is the new one at once, nothing jumps, only
+  the new one ends up out); "Look closer" left half way through a move (nothing held, the parts ease back to
+  rest). Name `wide` (1024x600, only run when named) for the row beside the panel: `shots/wide-*.png`.
 - Chrome, each one load of the page and well under two minutes: `tools/hangartest.chrome.mjs` (the fit of every tab
   at three phone sizes, the nameplate and the take-off card: about 25 s; `paint` adds pictures of the paint schemes), `tools/hangarflowtest.chrome.mjs` (the real page by touch),
   `tools/hangarpadtest.chrome.mjs` (controller, keys, a flight, a restart, a tall screen),
@@ -71,12 +76,16 @@ missiles, rounds of Quartet / Sunlance / Cinder, gun rounds to down a fighter.
 | hits (Easy / Normal / Hard) | 5/3/2 | 5/3/2 | 4/3/2 | 4/3/2 | 7/5/3 | 6/4/3 | 5/3/2 | 4/3/2 | 6/4/3 |
 | missiles | 60 | 36 | 40 | 44 | 72 | 84 | 56 | 48 | 96 |
 | specials | 16/6/36 | 12/4/24 | 12/5/30 | 12/5/30 | 24/8/48 | 20/8/48 | 16/5/30 | 16/5/30 | 28/10/60 |
-| gun rounds | 10 | 8 | 10 | 10 | 7 | 10 | 10 | 10 | 12 |
+| gun rounds | 12 | 10 | 12 | 12 | 8 | 12 | 12 | 12 | 14 |
+
+(The gun rounds row is as of round 8: the gun now fires 18 rounds a second, each taking less, so a fighter takes
+twelve of the first jet's rounds where it took ten at 15 a second: the same armour off in a second. `hangarnumberstest`
+prints the row as the fight has it.)
 
 The fight rounds specials to whole salvos (`rounds(a, weapon)` in airframes.js does the same sum, and the test holds
 the two together), so a multiplier only counts when it crosses a salvo: at 1.5 the flying wing carried 24 Quartet,
 no more than the attack jet, which is why it is 1.65; at 1.2 the early jet's gun took 9 rounds to the first jet's
-10, which nobody would feel, so it is 1.25 (8). Armour under 1 does not change the count of missile hits on Normal
+10 (as the gun then was), which nobody would feel, so it is 1.25 (now 10 rounds to the first jet's 12). Armour under 1 does not change the count of missile hits on Normal
 (three for all six): a thin skin is felt in gun, flak and crash damage, and on Easy. Left so on purpose: two
 missiles to down the cheap aircraft would make them unflyable for a new pilot.
 
@@ -165,16 +174,22 @@ The aircraft can be handled wherever the panel is not:
   `game.hangar.lookCloser(on)`, `.closer` and `.view` are there for tests.
 - **the fixed looks (rounds 6 and 7)**: while looking closer, a row of buttons stands bottom right where the panel
   was (along the bottom on a tall screen; `#hg-looks`): Nose, Cockpit, Tail, Above, Wheels; keys 1 to 5 do the same
-  whenever the hangar is open. On a screen 1000 px wide or more, lying on its side, the row is there beside the
-  panel as well, next to "Look closer" (`looksShown` in hangar.js and one media query in the page; a phone has no
-  room for it there). `LOOKS` says where the camera stands for each (`orbit`: 0 behind the tail, pi ahead of the
+  whenever the hangar is open. **The row beside the panel on a wide screen (round 7: 1000 px or more, lying on its
+  side) is switched off (round 8, `WIDE_ROW = false` in hangar.js)**: it was never seen in a browser, and by the
+  page's own numbers the name of what is moved lands on the record line over "Look closer" there (`#hg-jet-log`).
+  The media query is still in the page and does nothing while the row is hidden. To bring it back: `WIDE_ROW =
+  true`, move `#hg-moved` clear of `#hg-jet-log`, and picture it with `hangarlooktest wide` (1024x600). `LOOKS` says where the camera stands for each (`orbit`: 0 behind the tail, pi ahead of the
   nose, negative on the left) and how high (`elev`, radians above level, whatever height the rig itself has it
   at). **What each aims at, and how far off it stands, is measured on the aircraft on show** (`aimFor`, from
   `game.jet.model`: its `anchors` and `size`, docs/AIRCRAFT.md), not a share of its length: Nose from ahead, aimed
   at the height of `anchors.gun`, far enough off to take in the span; Cockpit at `jet.eye`; Tail at the middle of
-  `anchors.flames`; Above over the middle of its length, far enough to take in span and length; Wheels half way
-  up the main legs (every point of `anchors.gear` but the foremost), from just ahead of the nose wheel and a little
-  to its lit side, a hand's height over the floor: the nose leg in the foreground, the main legs behind it. A Tail
+  `anchors.flames`; Above over the middle of its length, far enough to take in span and length; Wheels from ahead of the
+  nose wheel and `OFF_NOSE` (0.4 rad) to its lit side, a hand's height over the floor, aimed half way along the
+  wheelbase (round 8; the main legs are every point of `anchors.gear` but the foremost): the nose wheel is then on
+  one side of the picture and the main legs on the other, and it stands where all of them are in it, on a phone
+  upright too, and no nearer the nose wheel than 2.5 m (`need.w` with `need.d`, `need.w2` with `need.d2`: a
+  half-width that must fit, and how much nearer or further than the aim it stands). Before, it aimed at the main
+  legs from beside the nose wheel, which stood at the picture's edge, or out of an upright one. A Tail
   look at pipes that sit well ahead of the aircraft's end (twin booms) stands straight behind and low instead of
   on the quarter (`need.orbit`, `need.elev`). Each says what it must keep in the picture (`need.w`, `need.h`, half-width and half-height in metres,
   `need.near`, the nearest it may stand, and `need.cap`, the furthest the width may push it); the distance is worked out from the free part of the picture (beside
@@ -191,7 +206,21 @@ The aircraft can be handled wherever the panel is not:
   `game.jet.show(inputs)` (`{ flap: 1 }`, `{ brake: 1 }`, `{ sweep: 1 }`, `{ pitch: 0.6, roll: -0.6 }`,
   `{ thrust: 1 }`) and `game.jet.show(null)`; **with no `game.jet.show` the button is not on the page**. Leaving
   "Look closer" or the hangar, or another aircraft coming on show, puts everything back.
+  Seen in a browser in round 8 on the swing-wing, all six presses: a press while the last is still easing names
+  the new one at once and the old one eases back as the new one eases out (the drawing code's one spring: nothing
+  jumps); leaving "Look closer" half way through lets go at once (`moved` null, `jet.shown` null, the name gone)
+  and the parts ease back to rest behind the returning panel. A fixed look is NOT let go by leaving "Look closer":
+  it holds beside the panel, fitted to the free part of the picture, until a hand is on the aircraft (on purpose:
+  the keys 1 to 5 take a look with the panel up as well).
   `game.hangar.move(to)` (nothing: the next; `null`: rest; a number: that one), `.moves`, `.moved`.
+- **the near distance (round 8)**: the rig draws nothing nearer than 1 m (`cam.near`, set every frame in
+  flight.js). From 0.45 m over the floor the floor under the bottom of a tall picture is nearer than that (an
+  upright phone looks 42 degrees down), so it was cut away along a level line and the reflection under it showed
+  through on black: the "dark band" along the bottom of Wheels upright (worked out, then seen gone: 0.45 / 1 m is
+  half of tan 42, and the band began half way down the lower half). While the camera is under 2 m over the
+  showroom's floor, hangar.js (the end of its `'camera'` handler) sets `cam.near` to half that height (no less than
+  0.15 m) and makes the projection again; the rig puts 1 m back by itself on the next frame, so nothing outside
+  the hangar is touched. `hangarlooktest` holds it (`near` no more than 0.6 of the height, at Wheels).
 - **the floor (round 6)**: when the drawing code is showing its showroom (`game.jet.studio`) and says where the
   floor is (`game.jet.floorY`: its height in world metres as the drawing code gives it; a height against the
   aircraft's own middle is understood too), the camera never comes nearer than 0.45 m above
@@ -237,8 +266,11 @@ to the record" (`data-back`: Circle and Escape) puts the tabs back. The aircraft
 the showroom, once the ring has rested on its button. The missions come from `game.missions.listFor?.(id)` if the
 missions part ever offers it (rows with `mine`), and until then from what it keeps: `game.missions.campaign.rows`
 for the names and the overall bests, and its store key `missions` for `by[aircraft id]` (`rank`, `fast`), with its
-own rule that a mission cleared before aircraft were noted counts for all. The proving lines come from
-`game.missions.proving` (`courses` with their `medals` times, `best[aircraft id][course]`). `game.hangar.showPage(id)`
+own rule that a mission cleared before aircraft were noted counts for all. The proving lines are the missions
+part's own for that aircraft (round 8: `listFor(id).proving`, one entry for each course that can be flown, `{ name,
+time, medal }`, time and medal null if it has not flown it; a time with no medal is shown without one), and with
+no such answer they come from `game.missions.proving` (`courses` with their `medals` times, `best[aircraft
+id][course]`). `game.hangar.showPage(id)`
 and `.page` are there for tests.
 
 **Proving medals (round 6).** `'proving:end'` with `won` puts the course's medal in the record:
@@ -247,6 +279,13 @@ and `.page` are there for tests.
 quickest times the missions part holds are read once, so golds flown before this round count. Two medals come of
 it: "Gold run" (gold on any course) and "Proving ground" (gold on every course that can be flown: `PROVING` in
 medals.js, from the missions part's `ORDER` and `isBuilt`, so a course switched on later joins by itself).
+Round 8: there are four, and the range is one of them, which only an aircraft that carries the most flies in gold
+time (the first jet is dry half way down and makes bronze). The medal says so in its own words, made from the
+tables so they stay true (`provingWords` in medals.js: the count of `PROVING`, and the heavy sentence only while
+some aircraft's own course is the range, `heavyNames`: Bulwark, Ironbark, Broadleaf): "Gold on all four proving
+flights. The range needs a heavy aircraft." It does not name them: with the medal's name before and "Not yet."
+after, three lines overflow the Record tab at 667x375 (seen as three lines, with 10 px to spare, at 844x390), and
+this is two. `progresstest` holds the words to the tables; `hangartest` clicks the medal at each size.
 
 **Proving flight**: an aircraft that is owned has a "Proving flight" button on the Jets tab. It makes the aircraft
 on show the one flown and calls `game.missions.prove()` (the course is the missions part's choice, from the
@@ -331,7 +370,7 @@ out, and `progress.kill` itself returns at once for it.
 paid and counted as it fell, so `missionEnd` pays the mission's own sum (400, the rank, 600 for a first win) and
 reads neither number; a mission pays the same however many the friends shot down (`tools/progresstest.node.mjs`
 flies it both ways). The gun fires 18 rounds a second on every aircraft (the arsenal's number; `gun` multiplies
-the damage of each round, so the Pennant's fighter falls to 8 rounds, about 0.45 s on target, not 10).
+the damage of each round, so the Pennant's fighter falls to 10 rounds, about 0.55 s on target, not 12).
 
 It hears `begin`, `end`, `kill` (enemies left, how, and the enemy if the fight sends it), `hit` (damage; 100 is shot down),
 `respawn`, `wave`, `clear` and `mission:end` (`{ id, won, score, rank, ... }`; one with `quit: true` and not won is
