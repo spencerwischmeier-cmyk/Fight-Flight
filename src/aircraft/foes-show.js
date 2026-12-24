@@ -63,7 +63,7 @@ export function armed(id = 'cj3', opts = {}) {
   return group;
 }
 // Every cockpit (cockpits.js) as its pilot sees it, the nine set far apart in a row, for the viewer's views from a place:
-//   node shots/seatviews.mjs prints the options (a view from each eye); the tub is brightened so its shapes can be read.
+//   node tools/seatviews.mjs prints the options (a view from each eye); the tub is brightened so its shapes can be read.
 import { cockpitFor } from './index.js';
 export const SEAT_IDS = ['sf26', 'fs17', 'bw52', 'st44', 'vg31', 'aj8', 'dl9', 'tb12', 'cj3'], SEAT_GAP = 40;
 export function seats(opts = {}) {
