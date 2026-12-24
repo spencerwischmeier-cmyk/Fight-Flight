@@ -7,7 +7,7 @@ simulator: every number below was chosen by flying it, not from a textbook.
 
 Files: `src/flight.js` (the flight model `Flight` and the camera `CameraRig`), `src/hud.js` (the flight display),
 `src/audio.js` (engine, wind, creak, boom), `src/haptics.js` (rumble), a few lines of `src/main.js` that join them.
-Checks: `node tools/flighttest.mjs` (83 checks, under a second), `tools/hudtest.node.mjs`, `tools/feeltest.node.mjs`.
+Checks: `node tools/flighttest.mjs` (84 checks, under a second), `tools/hudtest.node.mjs`, `tools/feeltest.node.mjs`.
 
 ## The numbers an aircraft gives: `fly` in `src/airframes.js`
 
@@ -62,7 +62,7 @@ For the moving parts (LOOK), the eye, the ear and the hands. All eased; all safe
 | `path` | unit vector | the way the jet is really going |
 | `aoa` | radians, 0 to about 0.25 | how far the nose is off the path |
 | `buffet` | 0 to 1 | the airframe shaking: 1 stalled, 0.6 in a high-G turn, rising from 38 m/s above the stall and past 7 G |
-| `strain` | 0 to 1 | what a long hard pull has done to the pilot: builds above 6.6 G (four seconds of a full pull at top speed, two and a half of a high-G turn), clears in about a second |
+| `strain` | 0 to 1 | what a long hard pull has done to the pilot: builds above 6.6 G (four seconds of a full pull at top speed, two and a half of a high-G turn) and clears in about a second. How far it goes depends on the G: a turn held at 7 to 8 G settles part of the way (about 0.4 at 7.6 G), 8.5 G and more goes all the way to 1 |
 | `accel` | m/s each second | along the path: positive under thrust |
 | `low` | 0 to 1 | skimming the surface at speed (under 170 m and over 170 m/s; 1 below 55 m at 400 m/s) |
 | `agl` | metres | height above the sea or the ground underneath |

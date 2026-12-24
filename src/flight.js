@@ -297,8 +297,11 @@ export class Flight {
     this.buffet += (shake - this.buffet) * ease(dt, 6);
     // and a long hard pull tells on the pilot: it builds over a couple of seconds above about 6.5 G and clears quicker
     // (about four seconds of a full pull at top speed, two and a half of a high-G turn; a full pull at cruise never gets there)
-    const over = smooth(6.6, 9.6, this.g);
-    this.strain = clamp(this.strain + (over > 0.05 ? over * 0.42 : -0.9) * dt, 0, 1);
+    // How far it goes depends on how hard the pull is: a turn held at 7 or 8 G greys the picture part of the way and
+    // stays there; only 8.5 G and more closes it right in. Ease the pull and it clears to whatever the new G allows.
+    const over = smooth(6.6, 9.6, this.g), most = over > 0.05 ? Math.min(1, over * 1.6) : 0;
+    if (this.strain < most) this.strain = Math.min(most, this.strain + over * 0.42 * dt);
+    else this.strain = Math.max(most, this.strain - 0.9 * dt);
 
     // keep out of the sea, and off the land: the scenery sets flight.ground = (x, z) => metres of ground above the sea
     const land = this.ground ? this.ground(this.pos.x, this.pos.z) : 0;
