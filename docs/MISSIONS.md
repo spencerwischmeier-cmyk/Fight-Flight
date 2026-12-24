@@ -82,7 +82,9 @@ built one it leans furthest toward.
 
 Whose course is whose (round 5's nine aircraft): speed run Ashwing and Longreach; slalom Switchback and Pennant;
 knife edge Wishbone and Quickthorn; gun run Bulwark, Ironbark and Broadleaf, who meanwhile fly the speed run
-(Bulwark, Broadleaf) and the slalom (Ironbark).
+(Bulwark, Broadleaf) and the slalom (Ironbark). Gold goes to the stand-in only in the aircraft that leans furthest
+to a course (Longreach, Switchback, Wishbone); in the second of each pair (Ashwing, Pennant, Quickthorn) it makes
+silver, and in the three waiting for the gun run silver or bronze on the course they fly meanwhile.
 
 **The rules.** A gate course is `{ start, gates: [[x, y, z]], radius, limit, medals: { gold, silver, bronze } }`.
 A gate is passed by coming within `radius` of it, in order; the clock starts at the first gate; out of time (or
