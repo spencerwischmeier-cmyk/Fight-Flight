@@ -1,5 +1,7 @@
 // Touch, controller and keyboard input, merged into one state the flight code reads.
 // One-off actions (fire a missile, drop flares, next target, change view) arrive as callbacks.
+// The arsenal adds three of its own: on.weapon (switch between the missile and the special weapon), on.swap
+// (carry the next special weapon) and on.pick(n) (carry special weapon n, counted from 0).
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const STICK_RADIUS = 66;          // how far the thumb travels for full stick, in CSS pixels
@@ -90,7 +92,7 @@ export class Controls {
       }
       el.addEventListener('contextmenu', e => e.preventDefault());
     };
-    const press = (el, fn) => {
+    const press = this._press = (el, fn) => {
       if (!el) return;
       el.addEventListener('pointerdown', e => {
         this._setPad(false); el.classList.add('on'); fn();
@@ -115,11 +117,17 @@ export class Controls {
       if (e.code === 'KeyF') this.on.missile?.();
       if (e.code === 'KeyX') this.on.flare?.();
       if (e.code === 'KeyT' || e.code === 'Tab') this.on.target?.();
+      if (e.code === 'KeyR') this.on.weapon?.();
+      if (e.code === 'KeyZ') this.on.swap?.();
+      if (/^Digit[1-9]$/.test(e.code)) this.on.pick?.(+e.code.slice(5) - 1);
       if (/^Arrow|Space|Tab/.test(e.code)) e.preventDefault();
     });
     addEventListener('keyup', e => this._keys.delete(e.code));
     addEventListener('blur', () => { this._keys.clear(); this._btn.boost = this._btn.brake = 0; });
   }
+
+  // Make an on-screen button fire one of the on.<name> actions when it is pressed, the way Missile and Flare do.
+  bind(el, name) { this._press(el, () => this.on[name]?.()); }
 
   _setPad(v) {
     if (this.pad === v) return;
@@ -179,6 +187,8 @@ export class Controls {
       edge(12, this.on.camera);     // d-pad up
       edge(13, this.on.hud);        // d-pad down
       edge(9, this.on.pause);       // options
+      edge(15, this.on.weapon);     // d-pad right: missile or special weapon
+      edge(14, this.on.swap);       // d-pad left: carry the next special weapon
       // both sticks clicked together also drops flares
       const both = down(10) && down(11);
       if (both && !this._flareBoth) this.on.flare?.();
