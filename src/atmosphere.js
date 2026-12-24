@@ -192,6 +192,25 @@ export class Atmosphere {
     return true;
   }
 
+  // Work a named sky out and keep it without changing to it (scenery.js asks while a briefing is on screen, so the
+  // flight itself starts without a pause). The sky in use is put back exactly as it was. False if already kept.
+  prepare(name, p) {
+    if (this.kept.has(name)) return false;
+    const now = {
+      el: this.sunElevation, az: this.sunAzimuth, mie: this.mieScale, ms: this.msStrength, E0: this.E0, dust: this.dust,
+      sat: this.skySat, tint: this.skyTint, lift: this.skyLift, sunTint: this.sunTint, lut: this.lutData, half: this.half,
+      ambSky: this.ambSky, ambHorizon: this.ambHorizon, ambZenith: this.ambZenith, sunDir: this.sunDir.clone(), sunAz: this.sunAz.clone(),
+    };
+    this.use(name, p);                                      // works it out and keeps it
+    this.sunElevation = now.el; this.sunAzimuth = now.az; this.mieScale = now.mie; this.msStrength = now.ms; this.E0 = now.E0;
+    this.dust = now.dust; this.skySat = now.sat; this.skyTint = now.tint; this.skyLift = now.lift; this.sunTint = now.sunTint;
+    this.lutData = now.lut; this.half = now.half;
+    this.ambSky = now.ambSky; this.ambHorizon = now.ambHorizon; this.ambZenith = now.ambZenith;
+    this.sunDir.copy(now.sunDir); this.sunAz.copy(now.sunAz);
+    this.texture.image.data = now.half; this.texture.needsUpdate = true;
+    return true;
+  }
+
   update() {
     const el = this.sunElevation, az = this.sunAzimuth;
     this.sunDir.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));

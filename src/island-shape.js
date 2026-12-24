@@ -255,3 +255,40 @@ export function countTriangles(isl, step = 1) {
   }
   return quads * 2;
 }
+
+// Level the ground for an airfield: a flat pad `height` metres up around a point given in the island's own
+// metres (x, z from its middle), `along` by `across` metres each way from it along `heading`, with the ground
+// blended back into the hillside over `skirt` metres beyond. Changes the island's heights in place, so the mesh,
+// the shadows and heightAt() all see the same ground. Call it before anything is shaded or drawn.
+export function levelPad(isl, x, z, heading, height, along, across, skirt = 200) {
+  const { n, cell, h, radius } = isl, n1 = n + 1, ax = Math.cos(heading), az = Math.sin(heading);
+  const reach = Math.hypot(along, across) + skirt;
+  const i0 = clamp(Math.floor((x + radius - reach) / cell), 0, n), i1 = clamp(Math.ceil((x + radius + reach) / cell), 0, n);
+  const j0 = clamp(Math.floor((z + radius - reach) / cell), 0, n), j1 = clamp(Math.ceil((z + radius + reach) / cell), 0, n);
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+    const dx = i * cell - radius - x, dz = j * cell - radius - z;
+    const u = Math.abs(dx * ax + dz * az) - along, v = Math.abs(-dx * az + dz * ax) - across;
+    const out = Math.hypot(Math.max(u, 0), Math.max(v, 0));         // metres outside the pad (0 on it)
+    if (out >= skirt) continue;
+    const o = j * n1 + i;
+    h[o] += (height - h[o]) * (1 - smooth(0, skirt, out));
+  }
+}
+
+// A headland for a lighthouse: the dry ground farthest from the island's middle that is not a bare skerry (there
+// is more land behind it). Returns { x, z, height } in world metres, or null.
+export function findHeadland(isl, least = 6) {
+  const { n, cell, h, radius } = isl, n1 = n + 1;
+  let best = null, far = 0;
+  for (let j = 2; j < n - 1; j++) for (let i = 2; i < n - 1; i++) {
+    const v = h[j * n1 + i];
+    if (v < least) continue;
+    const x = i * cell - radius, z = j * cell - radius, d = Math.hypot(x, z);
+    if (d <= far) continue;
+    // the next grid point toward the middle must be land too, or this is only a rock in the surf
+    const k = Math.max(d, 1), bi = Math.round(i - x / k * 2), bj = Math.round(j - z / k * 2);
+    if (h[bj * n1 + bi] < least * 0.5) continue;
+    far = d; best = { x: isl.x + x, z: isl.z + z, height: v };
+  }
+  return best;
+}

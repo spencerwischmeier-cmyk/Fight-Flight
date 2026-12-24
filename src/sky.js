@@ -17,6 +17,8 @@
 //   cloudSun, cloudAmb   strength of sunlight and skylight on the clouds
 //   landSun, landAmb     the same on the islands
 //   env        how strongly the jets pick up the sky around them
+//   cloud      the clouds themselves: what kind, how high, how solid (sky-clouds.js says what each number does)
+//   lamps      how brightly the lights of the base and the lighthouses show (0 is off, 1 is full night)
 
 // 'dusk' is the sky the game was tuned under. Its sun comes from the atmosphere as main.js built it (so the page
 // address's ?sunel= and the rest still work); everything else here is what used to be written into the shaders.
@@ -28,6 +30,8 @@ export function duskFrom(atmo) {
     veil: [0.52, 0.74, 0.40, 0.84], veilK: 0.30, veilTint: [1, 1, 1],
     water: [0.010, 0.060, 0.085], glint: 1,
     cloudSun: 1, cloudAmb: 1, landSun: 1, landAmb: 1, env: 2.6,
+    cloud: { kind: 'towers', lift: 0, dense: 1, fill: 0 },     // scattered and tall: the map the game was tuned with
+    lamps: 0.7,
   };
 }
 
@@ -40,6 +44,9 @@ export const SKIES = {
     veil: [0.50, 0.72, 0.38, 0.84], veilK: 0.40, veilTint: [1.05, 0.92, 0.98],
     water: [0.010, 0.056, 0.088], glint: 1,
     cloudSun: 1, cloudAmb: 1, landSun: 1, landAmb: 1, env: 2.6,
+    // thin broken sheets high up (4,000 m), letting the light through
+    cloud: { kind: 'sheet', lift: 2600, dense: 0.5, fill: 0.2, clear: 0.45, whole: 0.8, cover: 0.8, thick: [0.07, 0.12] },
+    lamps: 0.45,
   },
   // a high sun in clear air: blue sky, bright white cloud, deep blue water with glitter under the sun
   noon: {
@@ -49,6 +56,9 @@ export const SKIES = {
     veil: [0.52, 0.74, 0.40, 0.84], veilK: 0.35, veilTint: [1, 1, 1],
     water: [0.004, 0.026, 0.050], glint: 0.5,
     cloudSun: 1, cloudAmb: 1.3, landSun: 1, landAmb: 1, env: 1.8,
+    // fair-weather heaps: many, small, flat-bottomed, none of them tall
+    cloud: { kind: 'puffs', lift: 0, dense: 1, fill: 0, clear: 0.72, whole: 0.94, cover: 0.85, thick: [0.13, 0.32] },
+    lamps: 0,
   },
   // a heavy grey sheet overhead with brighter breaks in it: flat light, no sun to be seen, a dark sea
   overcast: {
@@ -58,6 +68,9 @@ export const SKIES = {
     veil: [0.34, 0.58, 0.02, 0.40], veilK: 0.94, veilTint: [0.56, 0.57, 0.60],
     water: [0.010, 0.036, 0.046], glint: 1,
     cloudSun: 1, cloudAmb: 0.45, landSun: 1, landAmb: 1.1, env: 2.6,
+    // one low grey layer from horizon to horizon, with rifts in it
+    cloud: { kind: 'deck', lift: 0, dense: 1, fill: 0.45, clear: 0.13, whole: 0.34, cover: 0.97, thick: [0.12, 0.22] },
+    lamps: 0.5,
   },
   // a high moon: stars, a dark sea with the moon's path across it, cloud tops silvered from above
   night: {
@@ -66,7 +79,10 @@ export const SKIES = {
     disc: 14, discSize: [0.0105, 0.0125], stars: 0.9,
     veil: [0.52, 0.74, 0.40, 0.84], veilK: 0.20, veilTint: [1, 1, 1],
     water: [0.008, 0.045, 0.075], glint: 1,
-    cloudSun: 1.3, cloudAmb: 1.5, landSun: 1, landAmb: 1.5, env: 4.0,
+    cloudSun: 1.7, cloudAmb: 1.3, landSun: 1, landAmb: 2.1, env: 4.0,     // (the land lifted a little: it must read on a phone in daylight)
+    // a few tall clouds, their edges silvered by the moon behind them
+    cloud: { kind: 'few', lift: 0, dense: 1, fill: 0, from: 0.4, to: 0.85 },
+    lamps: 1,
   },
 };
 
