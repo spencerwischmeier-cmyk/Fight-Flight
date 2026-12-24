@@ -153,7 +153,9 @@ export function build({ far = false } = {}) {
     TAIL: [[3.7, 0], [4.6, FIN_L], [5.62, FIN_L], [5.78, 0]], tailFull: [[3.5, -0.2], [3.7, 0], [4.6, FIN_L], [5.62, FIN_L], [5.78, 0], [5.85, -0.2]],
     finMark: { x: 4.6, y: 1.15, sx: 4.55, sy: 0.55, rx: 4.72, ry: 1.8 },          // each in the middle of the fixed part, ahead of the hinge
     soot: [[0, 2.2]], mark: { x: 3.5, z: -0.1, tx: 3.5, tz: 0.0 },
-    well: CAN.well(-3.7, -2.35),
+    // (the opening runs 0.88 m ahead of the eye, as the first jet's does: the shared instrument panel stands 0.85 m
+    // ahead, and any skin left nearer than that showed as a pale band across it from the seat)
+    well: CAN.well(HEAD_Z - 0.33 - 0.88, -2.35, 0.045, 8),
     more: [
       { pts: [[BOOM_X - 0.21, -1.6], [BOOM_X + 0.21, -1.6], [BOOM_X + 0.17, 3.6], [BOOM_X + 0.13, 5.5], [BOOM_X - 0.13, 5.5], [BOOM_X - 0.17, 3.6]], closed: true, mirror: true },   // the booms
       { pts: [[-0.3, -0.5], [0.3, -0.5], [0.3, 0.6], [-0.3, 0.6]], closed: true },                                            // the air brake (underneath)

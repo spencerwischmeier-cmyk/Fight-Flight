@@ -137,7 +137,9 @@ export function build({ far = false } = {}) {
     WING, wingFull: [[0.6, LE(0.6)], ...WING, [0.6, TE(0.6)]],
     STAB: null, TAIL: null,
     soot: [[ENGINE_X, 4.5], [-ENGINE_X, 4.5]], mark: { x: 4.7, z: 1.3, tx: 4.7, tz: 1.4 },
-    well: CAN.well(-4.3, -2.95),
+    // (the opening runs 0.88 m ahead of the eye, as the first jet's does: the shared instrument panel stands 0.85 m
+    // ahead, and any skin left nearer than that showed as a pale band across it from the seat)
+    well: CAN.well(HEAD_Z - 0.33 - 0.88, -2.95, 0.03, 8),
     more: [
       { pts: [[0.5, -1.3], [1.25, -0.9], [1.25, 0.9], [0.5, 0.9]], closed: true, mirror: true },          // the scoops
       { pts: [[0.6, -0.6], [1.9, -0.6], [1.9, 2.2], [0.6, 2.2]], closed: true, mirror: true },            // the weapon bay doors (underneath)
