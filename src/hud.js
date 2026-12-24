@@ -164,7 +164,7 @@ export class Hud {
           g.moveTo(m.x - 12, m.y); g.lineTo(m.x - 4, m.y); g.moveTo(m.x + 4, m.y); g.lineTo(m.x + 12, m.y); g.moveTo(m.x, m.y - 4); g.lineTo(m.x, m.y - 9); this._stroke();
           g.beginPath(); g.arc(m.x, m.y, 4, 0, 7); g.strokeStyle = EDGE; g.lineWidth = 1; g.stroke(); g.fill(); g.lineWidth = 1.5;
           g.globalAlpha = 1;
-          this.fpm = true;
+          this.fpm = true; this._a.x = m.x; this._a.y = m.y;
         }
       }
     }
@@ -305,7 +305,9 @@ export class Hud {
 
     // flying warnings: stalled, about to meet the sea, or (not a warning) pulling a high-G turn
     if (!P.dead) {
-      const sink = -flight.forward.y * flight.speed, y = H > W ? H * 0.42 : H * 0.5 - 2;
+      const sink = -flight.forward.y * flight.speed;
+      let y = H > W ? H * 0.42 : H * 0.5 - 2;
+      if (this.fpm && Math.abs(this._a.y - y) < 15 && Math.abs(this._a.x - W / 2) < 48) y += 24;      // (not written across the flight-path marker)
       const word = flight.stalled ? 'STALL' : this.terrain ? 'TERRAIN' : sink > 25 && (flight.pos.y - 40) / sink < 2.8 ? 'PULL UP' : null;
       if (word) {
         if (Math.sin(now * 14) > -0.6) { g.fillStyle = RED; g.font = '600 15px "Saira", system-ui, sans-serif'; this._text(word, W / 2, y); g.font = '600 11px "Saira", system-ui, sans-serif'; }

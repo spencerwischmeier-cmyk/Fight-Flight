@@ -7,7 +7,7 @@ simulator: every number below was chosen by flying it, not from a textbook.
 
 Files: `src/flight.js` (the flight model `Flight` and the camera `CameraRig`), `src/hud.js` (the flight display),
 `src/audio.js` (engine, wind, creak, boom), `src/haptics.js` (rumble), a few lines of `src/main.js` that join them.
-Checks: `node tools/flighttest.mjs` (84 checks, under a second), `tools/hudtest.node.mjs`, `tools/feeltest.node.mjs`.
+Checks: `node tools/flighttest.mjs` (83 checks, under a second), `tools/hudtest.node.mjs`, `tools/feeltest.node.mjs`.
 
 ## The numbers an aircraft gives: `fly` in `src/airframes.js`
 
@@ -82,6 +82,9 @@ would read 20. The scale makes a full pull read what it reads in a real cockpit.
   `src/cockpit.js` carries the first jet's frame and panel to sit round it. G presses the head down (up to 8.5 cm,
   `rig.headY`) and the chin with it, a flat turn leans it aside (`rig.headX`), thrust presses it back.
   `rig.feel = 0` turns all the head and camera movement off.
+- **Knocks** (`knock()` in main.js, from the fight's news): the gun hammers the picture a little while it fires, a
+  missile leaving the rail and a skim off the sea jolt it, and anything blowing up within 700 m shakes it, harder
+  the nearer and the bigger. The controller gets the same knocks.
 - **Under a long pull** the edges of the picture darken and the colour drains with `flight.strain`. The last pass of
   the picture does it with one number (`uStrain` in `FINAL_FRAG`, `src/shaders.js`): no extra pass, no extra layer.
   The readouts and buttons stay bright.
@@ -115,8 +118,9 @@ would read 20. The scale makes a full pull read what it reads in a real cockpit.
 ## What the hands feel (`src/haptics.js`, `game.haptics`)
 
 Controller rumble through the Gamepad API's `vibrationActuator`, silently absent where the browser or the
-controller has none (most iPhones). Steady: afterburner (low), the gun (a buzz), buffet, skimming the sea. Knocks:
-`haptics.pulse(strong, weak, ms)` for a hit, a graze, the afterburner lighting and Mach 1. The switch is
+controller has none (most iPhones). Steady: afterburner (low), the gun (a buzz), buffet, skimming the sea, the air
+brake at speed. Knocks: `haptics.pulse(strong, weak, ms)` for a hit, a graze, the afterburner lighting, Mach 1, a
+missile leaving, flares, a skim and an explosion close by. The switch is
 "Controller rumble" in the settings sheet (`#row-rumble`, shown only while a controller that can rumble is
 connected; kept on the device as `rumble`). It stops when the game is paused or ended.
 

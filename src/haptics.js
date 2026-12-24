@@ -11,6 +11,7 @@
 //   pulse(strong, weak, ms)   a one-off knock: a hit, the afterburner lighting, going through Mach 1.
 //   stop()          quiet at once (paused, shot down, back on the title screen).
 const clamp01 = x => Math.min(1, Math.max(0, x));
+const quiet = () => {};        // a rumble that could not be played is nobody's problem
 
 export class Haptics {
   constructor({ store } = {}) {
@@ -50,8 +51,8 @@ export class Haptics {
       if (a?.playEffect) {
         const fx = this._fx;
         fx.duration = ms; fx.strongMagnitude = strong; fx.weakMagnitude = weak;
-        a.playEffect(a.type === 'dual-rumble' || !a.type ? 'dual-rumble' : a.type, fx)?.catch?.(() => {});
-      } else p.hapticActuators?.[0]?.pulse?.(Math.max(strong, weak), ms)?.catch?.(() => {});      // (an older shape of the same thing)
+        a.playEffect(a.type === 'dual-rumble' || !a.type ? 'dual-rumble' : a.type, fx)?.catch?.(quiet);
+      } else p.hapticActuators?.[0]?.pulse?.(Math.max(strong, weak), ms)?.catch?.(quiet);      // (an older shape of the same thing)
     } catch (e) { /* this controller, or this browser, will not: carry on without */ }
     return true;
   }
@@ -88,7 +89,7 @@ export class Haptics {
     this.live = false;
     try {
       const a = this._pad()?.vibrationActuator;
-      if (a?.reset) a.reset()?.catch?.(() => {}); else if (a?.playEffect) { const fx = this._fx; fx.duration = 1; fx.strongMagnitude = 0; fx.weakMagnitude = 0; a.playEffect('dual-rumble', fx)?.catch?.(() => {}); }
+      if (a?.reset) a.reset()?.catch?.(quiet); else if (a?.playEffect) { const fx = this._fx; fx.duration = 1; fx.strongMagnitude = 0; fx.weakMagnitude = 0; a.playEffect('dual-rumble', fx)?.catch?.(quiet); }
     } catch (e) { /* nothing to stop */ }
   }
 }

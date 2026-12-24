@@ -211,7 +211,19 @@ function feel(dt) {
   wasBurning = burning;
   felt.flight = flight; felt.dead = combat.player.dead;
   felt.firing = combat.gunT != null && combat.now - combat.gunT < 0.09;
+  if (felt.firing) rig.hit(0.002);              // the gun hammers the airframe while it fires
   haptics.update(dt, felt);
+}
+// The smaller knocks of a fight, through the camera and the controller: a missile leaving the rail, flares going,
+// the belly kissing the sea, and anything blowing up close by (the nearer and the bigger, the harder).
+function knock(name, a, b) {
+  if (name === 'launch') { if (a?.mine) { rig.hit(0.005); haptics.pulse(0.35, 0.5, 120); } }
+  else if (name === 'flare') haptics.pulse(0.15, 0.4, 80);
+  else if (name === 'skim') { rig.hit(0.02); haptics.pulse(0.8, 0.6, 200); }
+  else if (name === 'explode' && a) {
+    const d = Math.hypot(a.x - flight.pos.x, a.y - flight.pos.y, a.z - flight.pos.z);
+    if (d < 700) { const k = (1 - d / 700) * (1 - d / 700) * Math.min(1.5, b ?? 1); rig.hit(0.024 * k); haptics.pulse(0.9 * k, 0.6 * k, 220); }
+  }
 }
 // The aircraft on screen changed (or the pilot's record did): seat the pilot's eye where this one's cockpit is,
 // and give the engine this aircraft's voice.
@@ -487,6 +499,7 @@ async function boot() {
       if (c === true) haptics.pulse(0.3, 0.5, 90); else haptics.pulse(1, 1, 320);
       ui.flash.classList.remove('show'); ui.flash.classList.toggle('graze', c === true); void ui.flash.offsetWidth; ui.flash.classList.add('show');
     }
+    else if (started && !combat.player.dead) knock(name, a, b);
     sound.event(name, a, b, c); emit(name, a, b, c);
   };
   sound.onSubtitle = (who, name, words) => {          // the radio's words, on screen while they are spoken
