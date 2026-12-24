@@ -519,6 +519,8 @@ const REST = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0
 const UP = new THREE.Vector3(0, 1, 0), ACROSS = new THREE.Vector3(1, 0, 0);
 // How many painted sets are kept on the graphics card for going back to (see setPaint).
 const KEEP = 2;      // (the lead, at the round 5 merge: 3 sets were 144 MB on the card, too much to risk on a phone nobody has measured)
+// Spray off the sea: none from this height up, and all of it from this height down (metres over the water)
+const SPRAY_TOP = 78, SPRAY_FULL = 44;
 // How strongly the studio's lights reflect (an odd number on purpose: render() tells by it whether the scenery
 // has put a sky's own strength back while the showroom is open).
 const STUDIO_ENV = 1.0375;
@@ -692,7 +694,8 @@ export class Jet {
     for (const t of [...this.trails, this.contrail, this.smoke]) this.scene.add(t.mesh);
     // low over the sea at speed the jet drags a wake of white spray behind it, and a faint dark furrow on the water
     // under it: two ribbons, drawn only while there is any (`wet` is how strong, 0 to 1; `sprayT` how long it lingers)
-    this.spray = new Trail(44, 2.0, 10); this.furrow = new Trail(44, 1.4, 3.2); this.wet = 0; this.sprayT = 0;
+    // (the flight model's lowest height is 40 m: that IS the low pass, so the wake is at its strongest there)
+    this.spray = new Trail(48, 3.0, 15); this.furrow = new Trail(48, 2.4, 5); this.wet = 0; this.sprayT = 0;
     this.furrow.mesh.renderOrder = -0.4; this.spray.mesh.renderOrder = -0.3;
     this.spray.mesh.visible = this.furrow.mesh.visible = false;
     this.scene.add(this.furrow.mesh, this.spray.mesh);
@@ -1112,12 +1115,13 @@ export class Jet {
     const smoke = hurt > 0.5 ? 0.5 + 0.5 * this.sooty : 0;
     this.smoke.spread = 3 + 4.5 * this.sooty;
     this.smokeT = smoke > 0 ? 1.2 : Math.max(0, this.smokeT - dt);
-    // spray off the sea: under about 40 m over open water, stronger the lower and the faster; nothing over land
-    // (the scenery says how high the ground is: 0 is water) and nothing while slow
+    // spray off the sea: on the deck over open water (full at 44 m and under: the flight model holds the jet at 40;
+    // none from 78 m up), stronger the lower and the faster; nothing over land (the scenery says how high the
+    // ground is: 0 is water) and nothing while slow
     let wet = 0;
-    if (!studio && alt < 45 && alt > -5) {
+    if (!studio && alt < SPRAY_TOP && alt > -5) {
       const fast = Math.min(1, Math.max(0, ((flight.speed ?? 0) - 90) / 170));
-      if (fast > 0 && (game.scenery?.heightAt?.(flight.pos.x, flight.pos.z) ?? 0) < 0.5) wet = Math.min(1, Math.max(0, (42 - alt) / 30)) * (0.35 + 0.65 * fast);
+      if (fast > 0 && (game.scenery?.heightAt?.(flight.pos.x, flight.pos.z) ?? 0) < 0.5) wet = Math.min(1, (SPRAY_TOP - alt) / (SPRAY_TOP - SPRAY_FULL)) * (0.35 + 0.65 * fast);
     }
     if (wet > 0.01 && this.sprayT <= 0) this.spray.count = this.furrow.count = 0;      // (a new wake does not join the last one)
     this.wet = wet; this.sprayT = wet > 0.01 ? 1.6 : Math.max(0, this.sprayT - dt);
@@ -1131,8 +1135,8 @@ export class Jet {
         // the water is torn under the tail: the spray stands a little off the surface, the furrow lies on it
         this._v.copy(this.pipes).applyQuaternion(flight.quat).add(flight.pos);
         const x = this._v.x, z = this._v.z;
-        this.spray.push(this._v.set(x, 1.0 + 3.0 * wet, z), wet * 0.62);
-        this.furrow.push(this._v.set(x, 0.2, z), wet * 0.4);
+        this.spray.push(this._v.set(x, 1.0 + 3.0 * wet, z), wet * 0.66);
+        this.furrow.push(this._v.set(x, 0.2, z), wet * 0.42);
       }
     }
   }

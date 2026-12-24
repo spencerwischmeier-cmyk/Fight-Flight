@@ -197,6 +197,46 @@ const wing = {
   check("the nozzle follows the engine's spool where there is one, the throttle where there is not", a.thrust === 0.25 && b.thrust === 1);
 }
 
+// ---- round 6: an undercarriage (made up here: no shape has brought one yet) and anchors that ride a mover
+{
+  const { madeUpGear } = await import('../src/jet-mount.js');
+  const { anchorNow } = await import('../src/aircraft/index.js');
+  const mats = { skin: new THREE.MeshBasicMaterial(), gear: new THREE.MeshBasicMaterial(), tyre: new THREE.MeshBasicMaterial() };
+  for (const a of AIRFRAMES) {
+    const base = buildAircraft(a.id), n = base.movers.length, model = madeUpGear(base, 0.3);
+    const body = mountAircraft(model, mats, null), legs = body.movers.filter(m => m.gearOnly), pose = {};
+    poseMovers(model, body.movers, { gear: 0 }, pose);
+    const up = legs.length === 3 && legs.every(m => !m.mesh.visible) && body.movers.filter(m => !m.gearOnly).every(m => m.mesh.visible);
+    poseMovers(model, body.movers, { gear: 1 }, pose);
+    body.group.updateMatrixWorld(true);
+    // gear down, each tyre's lowest point is where anchors.gear says the wheel meets the ground
+    const wheels = ['gearNoseWheel', 'gearRightWheel', 'gearLeftWheel'].map(w => body.movers.find(m => m.name === w).mesh);
+    const off = wheels.map((w, i) => new THREE.Vector3().setFromMatrixPosition(w.matrixWorld).sub(model.anchors.gear[i]));
+    const down = legs.every(m => m.mesh.visible) && off.every(d => Math.abs(d.x) < 1e-6 && Math.abs(d.z) < 1e-6 && Math.abs(d.y - 0.33) < 1e-6);
+    check(`${a.id}: made-up gear: not drawn when up, drawn when down with every tyre on its place on the ground`, up && down, `${up} ${down} ${off.map(d => d.toArray().map(v => v.toFixed(3)))}`);
+    check(`${a.id}: made-up gear: in its own materials, and the kept model is not changed`, wheels.every(w => w.material === mats.tyre) && legs.every(m => m.mesh.material === mats.gear) && base.movers.length === n && !(base.anchors.gear?.length) && model.anchors.gear.length === 3 && model.anchors.gear[0].y < model.anchors.gear[1].y);
+  }
+  const g = new Inputs(); g.update(0, { speed: 100, tune: { top: 1 }, gear: 1 });
+  const downNow = g.now.gear; let least = 1, back = false;
+  for (let i = 0; i < 600; i++) { const v = g.update(1 / 60, { speed: 100, tune: { top: 1 } }).gear; if (v > least + 1e-9) back = true; least = Math.min(least, v); }
+  check('the gear input: down at once on a first frame, then eased up without a bounce, and exactly 0 when up', downNow === 1 && !back && g.now.gear === 0, `${downNow} ${back} ${g.now.gear}`);
+  check('the gear input: up in flight when the flight model says nothing', new Inputs().update(0, { speed: 100, tune: { top: 1 } }).gear === 0);
+  // the swing wing: tips, lamps and rails ride the wing
+  if (AIRFRAMES.some(a => a.id === 'vg31')) {
+    const M = buildAircraft('vg31'), tip = M.anchors.wingtips[0], lamp = M.anchors.lights.right;
+    const spread = poseOf(M, { sweep: 0 }, {}), swept = poseOf(M, { sweep: 1 }, {});
+    const a0 = anchorNow(M, spread, tip, new THREE.Vector3()), a1 = anchorNow(M, swept, tip, new THREE.Vector3()), l1 = anchorNow(M, swept, lamp, new THREE.Vector3());
+    // mount it and find the same point by hand on the wing's own mesh: where the drawn wing has carried its tip
+    const body = mountAircraft(M, mats, null); poseMovers(M, body.movers, { sweep: 1 }, {}); body.group.updateMatrixWorld(true);
+    const wing = body.movers.find(m => m.name === tip.on), hinge = M.moverByName[tip.on].rest;
+    const byMesh = wing ? tip.clone().sub(hinge).applyMatrix4(wing.mesh.matrixWorld) : null;
+    check('vg31 unswept: the tip is where it was built', a0.distanceTo(tip) < 1e-9);
+    check('vg31 swept: the tip has gone back and in with the wing, exactly where the drawn wing carries it', !!byMesh && a1.distanceTo(byMesh) < 1e-5 && a1.z > tip.z + 0.5 && Math.abs(a1.x) < Math.abs(tip.x) - 0.3, `${a1.toArray()} ${byMesh?.toArray()} ${tip.toArray()}`);
+    check('vg31 swept: the wing lamp stays on the tip', l1.distanceTo(a1) < 0.6 && l1.distanceTo(lamp) > 0.5, `${l1.distanceTo(a1)}`);
+    check('vg31: every rail on the wing rides it too', M.anchors.rails.filter(r => r.on).every(r => anchorNow(M, swept, r, new THREE.Vector3()).distanceTo(r) > 0.05));
+  }
+}
+
 console.warn = warn;
 check('the paint sheet is 2048 across', SHEET === 2048);
 console.log(`look join: ${passes} passed, ${fails} failed${fails ? '' : ' (all passed)'}`);

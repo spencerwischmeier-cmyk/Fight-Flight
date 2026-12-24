@@ -20,13 +20,15 @@ drawn; it finds a mistake in the JavaScript, not in a shader).
 `airframe` (the id; `airframeId` is the older name the hangar reads), `eye` (a `Vector3`, the pilot's eye), `model`
 (what `buildAircraft` gave), `mesh` (`{ partName: Mesh, discs: [Mesh] }`), `movers`, `flames`, `inputs.now` (the
 eased inputs), `paint` (`{ map, orm, normal }`: the plain grey sheets the enemies borrow), `far`, `scene`,
-`setStudio(on)` and `studio`, `paintNow()`, `job` (a set of sheets still being painted, or null). It sends
+`setStudio(on)` and `studio`, `floorY` (the showroom floor's height in the world, metres, while the showroom is on;
+`null` when it is off: the hangar's camera stays above it), `wet` (0 to 1: how much spray the jet is dragging off
+the sea), `tryGear(on)` (tests only), `paintNow()`, `job` (a set of sheets still being painted, or null). It sends
 the news `'airframe'` (id) when `setAirframe` changes the aircraft. The cockpit's inside is moved to `eye` by the
 cockpit itself if it has `setEye`; if it has not, `_mount` shifts its group.
 
 ## Mounting and moving
 
-A part's material is picked by its name (`skin dark canopy nozzles bores frame pilot seat lights`), or by
+A part's material is picked by its name (`skin dark canopy nozzles bores frame pilot seat lights gear tyre`), or by
 `model.materials[name]`, or by a mover's `material`; anything else is skin. The canopy uses the clear glass when
 the model brings a `frame` part and the glass with a painted frame when it does not. From the pilot's seat every
 piece drawn with the frame, pilot or seat material is hidden (`under`): the cockpit has its own inside.
@@ -35,6 +37,26 @@ works out `sweep` (0 below 45% of top speed, 1 at 80%) and `flap` (1 below 30%, 
 `flight.topSpeed ?? 525 * flight.tune.top`. Each input is eased by a spring that cannot overshoot; `TIME` in
 `jet-mount.js` holds how long each takes (stick 0.07 s, nozzle 0.35, brake 0.55, flap 0.9, sweep 1.7). The first
 frame after a change of aircraft, and any gap over a quarter of a second, jumps straight there.
+
+## Undercarriage (round 6)
+
+- Materials: `'gear'` (satin pale grey metal: legs, hubs, the insides of doors) and `'tyre'` (matt black rubber).
+  No sheet: plain colours, lit and shadowed like everything else.
+- The input `gear`: `REST` (the showroom's pose) has `gear: 1`; in flight `Inputs` gives `flight.gear ?? 0`, eased
+  over 1.5 s (the flight model has no wheels yet; when it has, the legs come down by themselves).
+- `mountAircraft` marks a mover `gearOnly` when every one of its drives is `gear` (or it is a `gear`/`tyre` piece with
+  no drive and no parent); `poseMovers` does not draw those (no shadow either) while `gear` is 0, so no shape needs
+  a wheel well. A wheel that hangs from a leg (`parent`) goes with its leg.
+- `madeUpGear(model, nose)` in `jet-mount.js` gives a copy of a model with three made-up legs, wheels and
+  `anchors.gear` (the nose leg `nose` metres longer): what both look tests and `jet.tryGear(true)` use. Throw it
+  away once every aircraft has its own.
+
+## Anchors that ride a mover (round 6)
+
+`anchors.wingtips`, `anchors.lights` and `anchors.rails` may carry `.on` (the mover they ride). Every reader goes
+through `anchorNow(model, jet.pose, anchor, out)` each frame: the stores (`_stores`), the wingtip trails (`update`,
+where the trails are pushed) and the lamps (`lampAt`, `lampRide`: the four points are moved only when one has
+moved). The mist over the wings (`vapourGeometry`) is still fixed to the wing as built.
 
 ## The paint (one 2048 sheet: top view, underside, both faces of a fin)
 
@@ -68,10 +90,10 @@ sheets, painted once for all its schemes (`looks`, see below).
 
 ## Sheets kept, and painted over frames (round 5)
 
-`setPaint` no longer repaints on every change. `coats` keeps the colour sheets of the last three aircraft-and-scheme
-pairs and `looks` the roughness and normal sheets of the last three aircraft (`KEEP`), on the graphics card only:
+`setPaint` no longer repaints on every change. `coats` keeps the colour sheets of the last two aircraft-and-scheme
+pairs and `looks` the roughness and normal sheets of the last two aircraft (`KEEP = 2`, the lead's number), on the graphics card only:
 `_send` uploads a sheet (`renderer.initTexture`) and hands its canvas back at once. A full set is 48 MB there
-(2048 colour 21 MB, 2048 normal 21 MB, 1024 roughness 5 MB, with their smaller copies), so at most 144 MB kept.
+(2048 colour 21 MB, 2048 normal 21 MB, 1024 roughness 5 MB, with their smaller copies), so at most 96 MB kept.
 A set that is not kept is painted over frames while the game is being drawn: `paintJet(..., later)` fills a list of
 small steps (each region of each layer, cut at the `yield`s in `plan`; the normal map in twelve strips; one upload a
 frame) and `render` gives them 7 ms a frame through `runSteps`; the plain sheets are worn until then. It is painted
@@ -92,14 +114,41 @@ seconds after start-up (`_stage`, on a timer), so the hangar does not wait for t
 `environmentIntensity` itself when the sky changes: `render` notices (`STUDIO_ENV`), keeps the sky's for later and
 puts the studio's back. The cloud on the jet is off indoors (`uVeilOn`, and `uProbe` points at `clearSky`).
 
+### The floor at the wheels, and a true reflection (round 6)
+
+- `_park` finds the floor in the aircraft's own coordinates: with `anchors.gear` (three or more) it is the plane the
+  tyres rest on (the best line of height against distance along the aircraft, so a long nose leg means a nose-high
+  stance); without, level and 0.75 m under the lowest point as before. `floorAt` is its height under the aircraft's
+  origin and `tilt` its slope. The stage group is tilted to that plane and `update` tilts the whole aircraft back
+  by the same angle, so the floor is level in the world and every tyre is on it. `stage.wheels` is one instanced
+  mesh: a soft dark patch under each wheel.
+- The reflection is the aircraft's pieces mounted once more with the matrix "turn over through the floor"
+  (`_s * flip * _si`). It wears the SAME materials. `withVeil` lights a piece whose model matrix mirrors
+  (`vMirror`, from the matrix's determinant) from where the real point is, with the real normal and line of sight
+  (`mirrorUp`, `vRealView`, `uFloorY`): so the belly seen in the floor is dark, lit only by what bounces. It works
+  by changing two lines of three.js's `lights_fragment_begin`; if those lines ever change (`MIRROR_OK` false) the
+  reflection is lit as in round 5. Nothing else in the jet's picture may have a mirroring matrix.
+
+## Spray over the sea (round 6)
+
+Under 78 m over water (`game.scenery.heightAt(x, z) < 0.5`: asked only below that) and faster than 90 m/s the jet
+drags two ribbons (`Trail`s): `spray`, white, a metre or more off the water and 36 m wide at its end, and
+`furrow`, dark, on the water. `wet` is the strength: full from 44 m down at 260 m/s (`SPRAY_FULL`, `SPRAY_TOP`: the
+flight model's lowest height is 40 m, `FLOOR` in `flight.js`, so that is the low pass). They start under
+the jet pipes, linger 1.6 s after the sea is left, and are not drawn at all otherwise. They are in the jet's own
+picture, which is drawn over the scenery with the depth cleared: an island between the camera and the wake does
+not hide it.
+
 ## Stores and damage (round 5)
 
 - Stores: one `InstancedMesh` a kind (`short`, `long`), a missile at every `anchors.rails` through `anchorNow`, placed
   every frame (`_stores`). The outermost pair of rails carries `short`, the rest `long`. The shape comes from
   `buildStore(kind)` in `src/aircraft/stores.js` when that file loads, else from `buildMissileShape`
-  (`standInStore`). News: `'rail' (i)` or `(i, false)` takes rail i's missile away for 3.2 s, `(i, seconds)` for that
-  long, `(i, true)` puts it back; until the fight has sent `'rail'` once, every `'launch'` of the player's hides the
-  next rail for two seconds. `'respawn'` and `'begin'` load every rail.
+  (`standInStore`). Which rails are loaded: `game.combat.player.loaded[i]` is the truth every frame wherever it has
+  one answer a rail (`false` is empty). Without it the news is followed: `'rail' (i, kind)` empties rail i until
+  `'rail:load' (i)` (rockets, `'cinder'`, take nothing: they come from pods); the older forms `(i)`, `(i, seconds)`
+  and `(i, true)` still work; until the fight has sent `'rail'` once, every `'launch'` of the player's hides the
+  next rail for two seconds. `'respawn'` and `'begin'` load every rail. In the showroom every rail is loaded.
 - Damage: `hurt.value` follows `game.combat.player.damage / 100`. `withScorch` darkens the skin where a noise of
   the position on the aircraft passes a level that falls as damage rises (soot, a thin rim of bare metal, a smear
   round it): nothing is repainted. Past 50 one engine trails thin grey smoke (`smoke`, a `Trail`), black past 80.
