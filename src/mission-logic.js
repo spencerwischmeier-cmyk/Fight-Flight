@@ -4,8 +4,47 @@
 
 // points for shooting down each kind of enemy, and for everything else that moves the score
 export const POINTS = { fighter: 500, drone: 300, heavy: 900, ace: 1500 };
-export const SCORE = { gun: 250, clear: 2000, second: 10, damage: 4, loss: 1000 };
+export const SCORE = { gun: 250, clear: 2000, second: 10, damage: 4, loss: 1000, leak: 750 };
 export const RANKS = ['S', 'A', 'B', 'C'];
+
+// What the difficulty level (the arsenal's Easy, Normal, Hard) does to a mission, on top of what it does to the
+// enemy: the score is multiplied; time allowed is multiplied; lives and the bombers that may get through are added to.
+export const LEVELS = {
+  easy: { name: 'Easy', score: 0.8, time: 1.25, lives: 1, leaks: 1 },
+  normal: { name: 'Normal', score: 1, time: 1, lives: 0, leaks: 0 },
+  hard: { name: 'Hard', score: 1.25, time: 1, lives: 0, leaks: -1 },
+};
+// A mission's own limits at a level: { level, lives, time (0: none), leaks (0: nothing to guard), score }.
+export function limits(mission, level) {
+  const id = LEVELS[level] ? level : 'normal', L = LEVELS[id];
+  return {
+    level: id, score: L.score,
+    lives: (mission.lives ?? 2) + L.lives,
+    time: mission.time ? Math.round(mission.time * L.time) : 0,
+    leaks: mission.leaks ? Math.max(1, mission.leaks + L.leaks) : 0,
+  };
+}
+
+// The world repeats every 65,536 m: the short way from one place to another along one axis.
+export const WORLD = 65536;
+export const wrap = d => d - WORLD * Math.round(d / WORLD);
+
+// Where to ask the fight for a group that is placed by the goal: `run` metres from the goal, `side` degrees round
+// it from the line that runs from the goal out through the player. Answers as the fight wants it: a bearing
+// (degrees right of the player's nose) and a distance from the player. `out` is filled in and returned.
+export function placeBy(goal, px, pz, fx, fz, run, side, out = {}) {
+  let ux = wrap(px - goal.x), uz = wrap(pz - goal.z);
+  const d = Math.hypot(ux, uz);
+  if (d < 1) { ux = 0; uz = 1; } else { ux /= d; uz /= d; }
+  const a = side * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+  const wx = goal.x + (ux * c - uz * s) * run, wz = goal.z + (ux * s + uz * c) * run;       // the place itself
+  const dx = wrap(wx - px), dz = wrap(wz - pz), f = Math.hypot(fx, fz) || 1;
+  const ahead = (dx * fx + dz * fz) / f, right = (dx * -fz + dz * fx) / f;
+  out.x = wx; out.z = wz;
+  out.distance = Math.max(600, Math.hypot(dx, dz));
+  out.bearing = Math.atan2(right, ahead) * 180 / Math.PI;
+  return out;
+}
 
 // 95 seconds -> "1:35"
 export function clock(seconds) {
@@ -27,6 +66,11 @@ export const OBJECTIVES = {
   destroyAll: (o, st) => answer(Math.min(st.kills, st.total), st.total, st.pending.length === 0 && (st.kills >= st.total || st.alive === 0)),
   destroy: (o, st) => answer(Math.min(st.kills, o.count), o.count, st.kills >= o.count),
   survive: (o, st) => answer(Math.min(o.seconds, Math.floor(st.time)), o.seconds, st.time >= o.seconds, Math.max(0, o.seconds - st.time)),
+  // every bomber this phase sends has been dealt with: shot down, or through to what it was after (the count of
+  // those through, and losing the mission by it, belong to the whole flight: see leak() below)
+  // (facts.bombers is how many are still on their way; it was counted before this frame's arrivals, so a frame
+  // that sent some in is never the one that finishes)
+  protect: (o, st, f) => answer(Math.min(st.stopped, st.heavies), st.heavies, !st.fresh && st.pending.length === 0 && (f?.bombers ?? 0) === 0),
 };
 
 // One flight of one mission. `io` is how it acts on the game; every part of it is optional:
@@ -36,8 +80,10 @@ export const OBJECTIVES = {
 //   resupply()        a phase is done: re-arm the jet and patch it up
 //   end(result)       the mission is over: { won, why, time, kills, gunKills, killPoints, damage, losses }
 export class MissionRun {
-  constructor(mission, io = {}) {
+  constructor(mission, io = {}, level = 'normal') {
     this.mission = mission; this.io = io;
+    this.lim = limits(mission, level);   // lives, time and leaks allowed at this difficulty
+    this.leaks = 0;                 // bombers that got through
     this.time = 0;                  // seconds flown
     this.phase = -1;                // which phase is being flown
     this.st = null;                 // that phase's own counts; null between phases
@@ -58,10 +104,28 @@ export class MissionRun {
     this.kills++;
     if (how === 'gun') this.gunKills++;
     this.killPoints += POINTS[kind] ?? POINTS.fighter;
-    if (this.st) this.st.kills++;
+    if (this.st) { this.st.kills++; if (kind === 'heavy') this.st.stopped++; }
   }
 
-  // Once a frame while flying. facts: { alive (enemy jets in the sky), damage (0 to 100), losses, dead }.
+  // A bomber reached what the player is guarding. Too many and the mission is lost.
+  leak() {
+    if (this.over) return;
+    this.leaks++;
+    if (this.st) this.st.through++;
+    const max = this.lim.leaks, calls = this.mission.calls ?? {};
+    if (max && this.leaks >= max) return this._end(false, 'leak');
+    const last = max && this.leaks === max - 1;
+    this.io.notice?.({ kind: 'bad', toast: max ? `A bomber got through: ${this.leaks} of ${max}` : 'A bomber got through', say: (last && calls.lastLeak) || calls.leak || 'mLeak' });
+  }
+
+  // The difficulty was changed in the pause menu: the score goes by the easiest level the mission was flown at.
+  eased(level) {
+    const l = limits(this.mission, level);
+    if (l.score < this.lim.score) { this.lim.score = l.score; this.lim.level = l.level; }
+  }
+
+  // Once a frame while flying. facts: { alive (enemy jets in the sky), damage (0 to 100), losses, dead, and for a
+  // mission with something to guard, bombers (how many are still on their way to it) }.
   update(dt, facts) {
     if (this.over) return;
     const m = this.mission;
@@ -70,11 +134,12 @@ export class MissionRun {
     if (facts.damage > this._dmg) this.damage += facts.damage - this._dmg;
     this._dmg = facts.damage;
     this.losses = Math.max(this.losses, facts.losses);
-    if (this.losses > (m.lives ?? 2)) return this._end(false, 'down');
-    if (m.time && this.time >= m.time) return this._end(false, 'time');
-    if (m.time && !this._warned && m.time - this.time <= 60) {       // a mission against the clock: say when it is nearly up
+    const lim = this.lim;
+    if (this.losses > lim.lives) return this._end(false, 'down');
+    if (lim.time && this.time >= lim.time) return this._end(false, 'time');
+    if (lim.time && !this._warned && lim.time - this.time <= 60) {       // a mission against the clock: say when it is nearly up
       this._warned = true;
-      if (m.time > 90) this.io.notice?.({ kind: 'bad', toast: 'One minute left' });
+      if (lim.time > 90) this.io.notice?.({ kind: 'bad', toast: 'One minute left', say: 'mMinute' });
     }
 
     for (let guard = 0; guard < 4; guard++) {       // (a phase with no rest hands straight on to the next)
@@ -104,7 +169,10 @@ export class MissionRun {
     const ph = this.mission.phases[i];
     this.phase = i;
     const pending = (ph.groups ?? []).map(g => ({ at: 0, ...g })).sort((a, b) => a.at - b.at);
-    this.st = { time: 0, kills: 0, total: pending.reduce((n, g) => n + g.n, 0), pending, alive: 0, clear: 0, reT: ph.reinforce?.first ?? 0, reN: 0, tip: 0 };
+    this.st = {
+      time: 0, kills: 0, total: pending.reduce((n, g) => n + g.n, 0), pending, alive: 0, clear: 0, reT: ph.reinforce?.first ?? 0, reN: 0, tip: 0,
+      heavies: pending.reduce((n, g) => n + (g.kind === 'heavy' ? g.n : 0), 0), stopped: 0, through: 0, fresh: false,       // for 'protect'
+    };
     if (ph.start) this.io.notice?.({ kind: 'info', ...ph.start });
   }
 
@@ -112,11 +180,13 @@ export class MissionRun {
   // moment, so nobody waits about), then top-ups while the sky is thinner than the phase wants it.
   _send(dt, ph, st, facts) {
     let alive = facts.alive;
+    st.fresh = false;
     st.clear = alive === 0 ? st.clear + dt : 0;
     while (st.pending.length && (st.pending[0].at <= st.time || (st.clear > 1.5 && st.time > 0.1))) {
       const g = st.pending[0];
       const sent = Math.min(g.n, this.io.spawn?.(g) ?? g.n);
-      alive += sent; st.clear = 0;
+      alive += sent; st.clear = 0; st.fresh = true;
+      if (sent > 0 && !g.told && (g.toast || g.say)) { g.told = true; this.io.notice?.({ kind: 'info', toast: g.toast, say: g.say }); }
       if (sent < g.n) { g.n -= sent; g.at = st.time + 2; break; }       // the sky is full: the rest follow shortly
       st.pending.shift();
     }
@@ -126,9 +196,15 @@ export class MissionRun {
     const r = ph.reinforce;
     if (!r) return;
     st.reT -= dt;
-    if (st.reT > 0 || st.pending.length) return;
+    if (st.reT > 0) return;
     let want = (r.keep ?? 2) - alive;
-    if (ph.objective.type === 'destroy') want = Math.min(want, ph.objective.count - st.kills - alive);
+    // the last phase of a count sends exactly as many as are needed, so the last kill leaves an empty sky; earlier
+    // phases keep the sky stocked and hand on whatever is left
+    if (ph.objective.type === 'destroy' && this.phase >= this.mission.phases.length - 1) {
+      let waiting = 0;
+      for (let i = 0; i < st.pending.length; i++) waiting += st.pending[i].n;
+      want = Math.min(want, ph.objective.count - st.kills - alive - waiting);
+    }
     if (want <= 0) return;
     const i = st.reN++, bearings = r.bearings ?? [0], kinds = r.kinds ?? [r.kind ?? 'fighter'];
     const n = Math.min(r.n ?? 1, want);
@@ -144,7 +220,7 @@ export class MissionRun {
   }
 
   _tally(won) {
-    return { won, time: this.time, kills: this.kills, gunKills: this.gunKills, killPoints: this.killPoints, damage: this.damage, losses: this.losses };
+    return { won, time: this.time, kills: this.kills, gunKills: this.gunKills, killPoints: this.killPoints, damage: this.damage, losses: this.losses, leaks: this.leaks, level: this.lim.level };
   }
 
   _end(won, why) {
@@ -167,19 +243,20 @@ export function score(mission, t) {
   const gun = t.gunKills * SCORE.gun;
   const clear = t.won ? SCORE.clear : 0;
   const quick = t.won && mission.par ? Math.max(0, Math.round(mission.par - t.time)) * SCORE.second : 0;
-  const damage = -Math.round(t.damage) * SCORE.damage, losses = -t.losses * SCORE.loss;
-  const total = Math.max(0, t.killPoints + gun + clear + quick + damage + losses);
-  return {
-    total,
-    rows: [
-      ['Enemies shot down', String(t.kills), t.killPoints],
-      ['With the gun', String(t.gunKills), gun],
-      ['Mission complete', t.won ? 'Yes' : 'No', clear],
-      ['Time', clock(t.time), quick],
-      ['Damage taken', `${Math.round(t.damage)}%`, damage],
-      ['Shot down', String(t.losses), losses],
-    ],
-  };
+  const damage = -Math.round(t.damage) * SCORE.damage, losses = -t.losses * SCORE.loss, leaks = -(t.leaks ?? 0) * SCORE.leak;
+  const sub = Math.max(0, t.killPoints + gun + clear + quick + damage + losses + leaks);
+  const L = LEVELS[t.level] ?? LEVELS.normal, total = Math.round(sub * L.score);
+  const rows = [
+    ['Enemies shot down', String(t.kills), t.killPoints],
+    ['With the gun', String(t.gunKills), gun],
+    ['Mission complete', t.won ? 'Yes' : 'No', clear],
+    ['Time', clock(t.time), quick],
+    ['Damage taken', `${Math.round(t.damage)}%`, damage],
+    ['Shot down', String(t.losses), losses],
+  ];
+  if (mission.leaks) rows.push(['Bombers through', String(t.leaks ?? 0), leaks]);
+  if (L.score !== 1) rows.push([`${L.name} difficulty`, `x${L.score}`, total - sub]);
+  return { total, rows };
 }
 
 // S, A, B or C for a mission that was won; null for one that was not.

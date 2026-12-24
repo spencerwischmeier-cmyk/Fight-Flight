@@ -1,134 +1,148 @@
 // The campaign's missions, as data. src/mission-logic.js flies them; src/missions.js shows them.
 //
 // A mission:
-//   id, name, place    (names are made up for this game)
+//   id, name, place    (names are made up for this game; the places are the scenery's own islands where they fit)
+//   sky       the time of day or weather it is flown in: 'dawn', 'noon', 'dusk', 'overcast' or 'night'
 //   blurb     one line for the mission list
-//   brief     what Sundial says at the briefing, a sentence or two each
+//   brief     what Sundial says at the briefing: keys of lines in src/mission-lines.js
 //   expect    what the player should expect, in a line or two
 //   lives     how many times the player may be shot down; once more and the mission is failed
 //   time      seconds allowed; running out is a failure (leave out for no limit)
 //   par       seconds; finishing sooner earns a time bonus (leave out for none)
 //   ranks     the score needed for S, A and B; any other win is a C
+//   goal      for a mission with something to guard: { island, reach }: bombers make for that island's base, and one
+//             that comes within `reach` metres of it has got through
+//   leaks     how many bombers getting through loses the mission
+//   start     { out }: the player starts this many metres from the goal, pointing at it
+//   calls     radio lines for things that can happen at any time: { leak, lastLeak, win }
 //   phases    flown in order. Each has:
 //     goal       the objective as the readout shows it while flying (keep it short)
 //     plan       the same thing as the briefing lists it
-//     objective  { type: 'destroyAll' } | { type: 'destroy', count } | { type: 'survive', seconds }
+//     objective  { type: 'destroyAll' } | { type: 'destroy', count } | { type: 'survive', seconds } |
+//                { type: 'protect' } (deal with every bomber this phase sends: shot down, or through)
 //     groups     enemies to send in: { n, at (seconds into the phase), bearing (degrees right of the player's
-//                nose), distance, height (metres), hold (seconds before they may fire), kind, hp }
+//                nose), distance, height (metres), hold (seconds before they may fire), kind, hp, toast, say }.
+//                In a mission with a goal a group can be placed by the goal instead: { run, side }: `run` metres
+//                from the goal, `side` degrees round it from the line that runs from the goal out through the player.
 //     reinforce  { keep, n, every, first, hold, bearings, kinds }: while fewer than `keep` are in the sky, send n more
-//     start, done   { toast, say }: a notice and a radio line (a key from src/sounds.js) as the phase begins and ends
-//     tips       [{ at, toast }]: reminders, so many seconds into the phase
+//     start, done   { toast, say }: a notice and a radio line as the phase begins and ends
+//     tips       [{ at, toast, say }]: reminders, so many seconds into the phase
 //     rest       seconds of quiet before the next phase; the jet is re-armed and patched up as each phase ends
 // `kind` is one of the arsenal's kinds of enemy ('fighter', 'ace', 'heavy', 'drone'). `hp` is only used for a kind
-// the arsenal does not know yet, so a leader is still tougher than the rest before that part arrives.
+// the arsenal does not know, so a leader is still tougher than the rest without that part.
+// The difficulty level (Easy, Normal, Hard) changes lives, time and leaks: see LEVELS in mission-logic.js.
 
 export const MISSIONS = [
+  // A first dogfight: weak scouts to learn on, then pairs, then a leader worth the name.
   {
-    id: 'last-light', name: 'Last Light', place: 'Sable Reach',
+    id: 'last-light', name: 'Last Light', place: 'Sable Reach', sky: 'dusk',
     blurb: 'Raiders are crossing the Reach at sunset. Turn them back.',
-    brief: [
-      'Ember One, Sundial. Raiders are crossing Sable Reach under the last of the light.',
-      'Two scouts are out in front. Take them first: they will hold their fire for a while.',
-      'Four more follow in pairs, then their leader with an escort. The leader is tougher than the rest.',
-    ],
-    expect: 'Nine enemy jets in three groups. You are re-armed and patched up after each group.',
-    lives: 3, time: 540, par: 330, ranks: { S: 8500, A: 7500, B: 6500 },
+    brief: ['m1Brief1', 'm1Brief2'],
+    expect: 'Two drones, six fighters and an ace, in three groups. You are re-armed and patched up after each group.',
+    lives: 3, time: 540, par: 300, ranks: { S: 8200, A: 7200, B: 6200 },
     phases: [
       {
-        goal: 'Shoot down the scouts', plan: 'Shoot down the two scouts',
+        goal: 'Shoot down the scouts', plan: 'Shoot down the two scout drones',
         objective: { type: 'destroyAll' },
-        groups: [{ n: 2, bearing: 8, distance: 6000, hold: 45, kind: 'fighter' }],
-        start: { toast: 'Two scouts ahead', say: 'start' },
+        groups: [{ n: 2, bearing: 8, distance: 5200, hold: 40, kind: 'drone' }],
+        start: { toast: 'Two scouts ahead', say: 'mScouts' },
         tips: [{ at: 5, toast: 'Missile when the box turns red' }, { at: 24, toast: 'Tap a jet to pick it' }],
-        done: { toast: 'Scouts down' }, rest: 6,
+        done: { toast: 'Scouts down', say: 'mRearm' }, rest: 6,
       },
       {
         goal: 'Stop the raiders', plan: 'Stop the four raiders',
         objective: { type: 'destroyAll' },
-        groups: [{ n: 2, bearing: -25, distance: 7000, hold: 14, kind: 'fighter' }, { n: 2, at: 30, bearing: 35, distance: 7000, hold: 10, kind: 'fighter' }],
-        start: { toast: 'Four raiders inbound', say: 'wave' },
+        groups: [
+          { n: 2, bearing: -25, distance: 7000, hold: 14, kind: 'fighter' },
+          { n: 2, at: 30, bearing: 35, distance: 7000, hold: 10, kind: 'fighter', toast: 'Second pair, from the right', say: 'm1Second' },
+        ],
+        start: { toast: 'Four raiders inbound', say: 'mRaiders' },
         tips: [{ at: 12, toast: 'Missile coming? Flare, or turn hard' }],
-        done: { toast: 'Raiders down' }, rest: 6,
+        done: { toast: 'Raiders down', say: 'mRearm' }, rest: 6,
       },
       {
         goal: "Beat the leader's flight", plan: 'Beat the leader and two escorts',
         objective: { type: 'destroyAll' },
         groups: [{ n: 1, bearing: 0, distance: 8000, hold: 9, kind: 'ace', hp: 160 }, { n: 2, bearing: 14, distance: 8600, hold: 11, kind: 'fighter' }],
-        start: { toast: 'Their leader is coming in', say: 'wave' },
+        start: { toast: 'Their leader is coming in', say: 'mLeader' },
         tips: [{ at: 14, toast: 'The gun fires itself up close' }],
         done: { toast: 'Leader down' },
       },
     ],
   },
+
+  // Something to guard: bombers that do not fight but will not stop, and the island they are making for.
   {
-    id: 'long-dusk', name: 'The Long Dusk', place: 'Cinder Bank',
-    blurb: 'Hold the sky for three minutes until the relief flight arrives.',
-    brief: [
-      'Sundial to Ember One. Our relief flight is three minutes out, and until it arrives you are all there is over Cinder Bank.',
-      'You do not have to shoot them all down. Keep moving, save your flares for the close ones, and stay in the air.',
-    ],
-    expect: 'They come from every side, more each minute. You are re-armed and patched up as each minute ends.',
-    lives: 2, ranks: { S: 8000, A: 6000, B: 4500 },
+    id: 'harrow-watch', name: 'Harrow Watch', place: 'Harrow', sky: 'overcast',
+    blurb: 'Heavy bombers are making for the island base. Stop them.',
+    brief: ['m2Brief1', 'm2Brief2'],
+    expect: 'Eight bombers in three waves, each with an escort. Bombers take a lot of hits: rockets and the gun work well up close.',
+    lives: 2, par: 330, ranks: { S: 12500, A: 10500, B: 8500 },
+    goal: { island: 'Harrow', reach: 2600 },
+    start: { out: 30000 },
+    leaks: 4,
+    calls: { leak: 'mLeak', lastLeak: 'm2Last', win: 'mRelief' },
     phases: [
       {
-        goal: 'Hold the sky: minute 1', plan: 'Stay in the air for the first minute',
-        objective: { type: 'survive', seconds: 60 },
-        groups: [{ n: 2, bearing: 0, distance: 6500, hold: 9, kind: 'fighter' }],
-        reinforce: { keep: 2, n: 1, every: 10, first: 12, hold: 7, bearings: [70, -70, 160, -20] },
-        start: { toast: 'Hold for three minutes', say: 'start' },
-        done: { toast: 'One minute held' }, rest: 0,
+        goal: 'Stop the bombers', plan: 'First wave: two bombers and two fighters',
+        objective: { type: 'protect' },
+        groups: [{ n: 2, kind: 'heavy', run: 25000, side: 0, height: 3000 }, { n: 2, kind: 'fighter', run: 24200, side: 3, height: 3300, hold: 12 }],
+        start: { toast: 'Bombers ahead, bound for Harrow', say: 'm2Start' },
+        tips: [{ at: 12, toast: 'Bombers take a lot of hits', say: 'm2Armour' }, { at: 34, toast: 'Rockets and the gun work up close' }],
+        done: { toast: 'First wave dealt with', say: 'mRearm' }, rest: 8,
       },
       {
-        goal: 'Hold the sky: minute 2', plan: 'Hold through the second minute',
-        objective: { type: 'survive', seconds: 60 },
-        groups: [{ n: 2, bearing: -20, distance: 7000, hold: 6, kind: 'fighter' }],
-        reinforce: { keep: 3, n: 1, every: 9, first: 6, hold: 6, bearings: [100, -40, 180, 30], kinds: ['fighter', 'drone'] },
-        start: { toast: 'More on the way', say: 'wave' },
-        done: { toast: 'Two minutes held' }, rest: 0,
+        goal: 'Stop the second wave', plan: 'Second wave: three bombers and two fighters',
+        objective: { type: 'protect' },
+        groups: [{ n: 3, kind: 'heavy', run: 27000, side: 26, height: 3000 }, { n: 2, kind: 'fighter', run: 25500, side: 24, height: 3300, hold: 9 }],
+        start: { toast: 'Second wave: three bombers', say: 'm2Second' },
+        done: { toast: 'Second wave dealt with', say: 'mRearm' }, rest: 8,
       },
       {
-        goal: 'Hold the sky: last minute', plan: 'Hold through the last minute',
-        objective: { type: 'survive', seconds: 60 },
-        groups: [{ n: 1, bearing: 20, distance: 7500, hold: 5, kind: 'ace', hp: 160 }],
-        reinforce: { keep: 4, n: 2, every: 9, first: 4, hold: 5, bearings: [-110, 110, 180, 0] },
-        start: { toast: 'Last minute. Their best is here', say: 'wave' },
-        done: { toast: 'Relief flight is here' },
+        goal: 'Stop the last wave', plan: 'Last wave: three bombers, an ace and two drones',
+        objective: { type: 'protect' },
+        groups: [
+          { n: 3, kind: 'heavy', run: 27000, side: -28, height: 3000 },
+          { n: 1, kind: 'ace', run: 25500, side: -26, height: 3300, hold: 8, hp: 160 },
+          { n: 2, kind: 'drone', run: 25000, side: -30, height: 2800, hold: 8 },
+        ],
+        start: { toast: 'Last wave: an ace is with them', say: 'm2Third' },
+        done: { toast: 'The sky is clear' },
       },
     ],
   },
+
+  // Numbers: a sky full of small weak things, a clock, and the ace who leads the last of them in.
   {
-    id: 'clean-sweep', name: 'Clean Sweep', place: 'Lantern Strait',
-    blurb: 'Twelve kills before the light goes. The clock is running.',
-    brief: [
-      'Ember One, Sundial. A full squadron is forming up over Lantern Strait and the light is nearly gone.',
-      'Take twelve of them out of the sky before the clock runs down and the rest will turn for home.',
-      'Their leader joins the fight for the last four.',
-    ],
-    expect: 'A crowded sky from the start. Fresh jets arrive as fast as you can shoot them down.',
-    lives: 2, time: 360, par: 240, ranks: { S: 9200, A: 8200, B: 7200 },
+    id: 'wasp-season', name: 'Wasp Season', place: 'Lantern Atoll', sky: 'noon',
+    blurb: 'A drone swarm and the ace who leads it. Twenty-four kills, six minutes.',
+    brief: ['m3Brief1', 'm3Brief2'],
+    expect: 'One missile downs a drone and the gun shreds them. They only fire from close in, so keep moving and take whatever is in front of you.',
+    lives: 3, time: 360, par: 220, ranks: { S: 11500, A: 10000, B: 8500 },
     phases: [
       {
-        goal: 'Twelve kills: first four', plan: 'Shoot down four',
-        objective: { type: 'destroy', count: 4 },
-        groups: [{ n: 3, bearing: 0, distance: 6500, hold: 8, kind: 'fighter' }],
-        reinforce: { keep: 2, n: 2, every: 5, first: 8, hold: 6, bearings: [45, -45, 120, -120] },
-        start: { toast: 'Twelve kills. Six minutes', say: 'start' },
-        done: { toast: 'Four down. Eight to go' }, rest: 0,
+        goal: 'Break the swarm', plan: 'Shoot down six drones',
+        objective: { type: 'destroy', count: 6 },
+        groups: [{ n: 4, bearing: -6, distance: 6000, hold: 10, kind: 'drone' }, { n: 2, at: 6, bearing: 30, distance: 6500, hold: 8, kind: 'drone' }],
+        reinforce: { keep: 5, n: 3, every: 5, first: 10, hold: 6, bearings: [45, -45, 120, -120], kind: 'drone' },
+        start: { toast: 'Twenty-four kills. Six minutes', say: 'mDrones' },
+        tips: [{ at: 7, say: 'm3Start' }, { at: 20, toast: 'One missile each. Do not chase' }],
+        done: { toast: 'Six down. Eighteen to go' }, rest: 0,
       },
       {
-        goal: 'Twelve kills: four more', plan: 'Shoot down four more',
-        objective: { type: 'destroy', count: 4 },
-        reinforce: { keep: 3, n: 2, every: 5, hold: 5, bearings: [-15, 60, 150, -150], kinds: ['fighter', 'fighter', 'drone'] },
-        start: { say: 'wave' },
-        done: { toast: 'Eight down. Four to go' }, rest: 0,
+        goal: 'Six more', plan: 'Six more, with fighters among them',
+        objective: { type: 'destroy', count: 6 },
+        reinforce: { keep: 6, n: 2, every: 5, hold: 5, bearings: [-15, 60, 150, -150], kinds: ['drone', 'fighter', 'drone'] },
+        start: { say: 'm3More' },
+        done: { toast: 'Halfway. Twelve to go', say: 'mHalf' }, rest: 0,
       },
       {
-        goal: 'Twelve kills: last four', plan: 'Shoot down the last four',
-        objective: { type: 'destroy', count: 4 },
-        groups: [{ n: 1, bearing: 0, distance: 7000, hold: 5, kind: 'ace', hp: 160 }],
-        reinforce: { keep: 4, n: 2, every: 4, hold: 5, bearings: [90, -90, 180, 20] },
-        start: { toast: 'Their leader has joined in', say: 'wave' },
-        done: { toast: 'Twelve down' },
+        goal: 'The last twelve', plan: 'The last twelve, their ace among them',
+        objective: { type: 'destroy', count: 12 },
+        groups: [{ n: 1, at: 20, bearing: 0, distance: 7500, hold: 5, kind: 'ace', hp: 160, toast: 'Their ace has joined in', say: 'm3Ace' }],
+        reinforce: { keep: 6, n: 3, every: 4, hold: 5, bearings: [90, -90, 180, 20], kind: 'drone' },
+        start: { toast: 'Twelve to go', say: 'mSweep' },
+        done: { toast: 'Twenty-four down' },
       },
     ],
   },
