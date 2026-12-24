@@ -281,8 +281,9 @@ function knock(name, a, b) {
 function seatToHud() {
   hud.pane = jet.cockpit?.pane ?? null; hud.paneAt = jet.cockpit?.group?.position ?? null; hud.sight = !!jet.cockpit?.sight;
 }
-// (for the checks and for a look by hand: put up any cockpit of the docs/AIRCRAFT.md kind; nothing puts the aircraft's own back)
-game.setSeat = seat => { jet.cockpit?.setSeat?.(seat ?? null, jet.eye ?? null); seatToHud(); };
+// (for the checks and for a look by hand: put up any cockpit of the docs/AIRCRAFT.md kind, or null for the first
+// jet's; called with nothing, the aircraft's own goes back)
+game.setSeat = seat => { if (seat === undefined) return fitAircraft(); jet.cockpit?.setSeat?.(seat, jet.eye ?? null); seatToHud(); };
 function fitAircraft() {
   const eye = jet.eye ?? null;
   rig.eye = eye;
@@ -293,7 +294,8 @@ function fitAircraft() {
   const size = jet.model?.size ?? null;
   if (size && size.span > 1 && size.length > 1 && (jet.airframe ?? jet.airframeId) === 'sf26') firstSize = { span: size.span, length: size.length };
   rig.size = sizeScale(size, firstSize ?? FIRST_SIZE);
-  sound.setEngine(game.progress?.airframe ?? null);
+  // (a cockpit with no head-up glass is the early jet's: it gets the early turbojet's recorded engine)
+  sound.setEngine(game.progress?.airframe ?? null, jet.cockpit?.sight ? { old: true } : undefined);
 }
 
 // Low over land, or flying at a hillside: looked for ten times a second, a few seconds along the way the jet is going.

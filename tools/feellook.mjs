@@ -50,6 +50,14 @@ out.perf = await page.evaluate(() => document.getElementById('perf')?.textConten
 // the glass from the seat: noon, then night
 await page.evaluate(() => { window.__game.rig.mode = 'cockpit'; window.__game.scenery?.setSky('noon'); });
 await sleep(1500); await shot('noon');
+// a cockpit of an aircraft's own (made up: a tub of boxes, one screen, four dials, no glass, so a gunsight ring),
+// with a friend ahead; then the friend from the chase view; then the aircraft's own cockpit back
+out.seat = await page.evaluate(async () => { const m = await import('/src/cockpit.js'), G = window.__game; G.setSeat(m.madeUpSeat(G.jet.eye)); const f = G.combat.spawnFriends?.(1, { bearing: 6, distance: 500 }) ?? []; return { sight: G.hud.sight, pane: G.hud.pane, needles: G.jet.cockpit.needles.length, friends: f.length }; });
+await sleep(1300); await shot('seat');
+out.seatDrawn = await page.evaluate(() => { const G = window.__game, r = { ring: G.hud.ring, friendMarks: G.hud.friendMarks, drawsFriends: G.hud.drawsFriends }; G.rig.mode = 'chase'; return r; });
+await sleep(700); await shot('friend');
+out.friendChase = await page.evaluate(() => { const G = window.__game, r = { friendMarks: G.hud.friendMarks, friendBlips: G.hud.friendBlips, loops: G.sound.loopState?.() ?? null }; G.setSeat(); G.rig.mode = 'cockpit'; return r; });
+await sleep(300);
 await page.evaluate(() => { window.__game.scenery?.setSky('night'); });
 await sleep(1500); await shot('night');
 out.glass = await page.evaluate(() => ({ on: window.__game.hud.glass, fs: window.__game.hud._fs }));

@@ -14,6 +14,18 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const rnd = (k = 1) => (Math.random() * 2 - 1) * k;
 const MUSIC_LEVEL = [0, 0.36, 0.72];         // off, quiet, loud
 const ENGINE = 0.17;                         // how loud the engine and wind sit in the mix
+// The recorded loops (round 6): each is two sources that cross-fade over FADE seconds, the next one booked up to
+// AHEAD seconds before it is due, on the sound chip's own clock (so a slow frame never leaves a gap).
+const FADE = 0.3, AHEAD = 0.6;
+const FADE_IN = Float32Array.from({ length: 17 }, (_, i) => Math.sin(i / 16 * Math.PI / 2));      // equal power: no dip half way
+const FADE_OUT = Float32Array.from({ length: 17 }, (_, i) => Math.cos(i / 16 * Math.PI / 2));
+// which recorded engine is heard from the seat: an early turbojet's, a small single's, or a twin's
+export function insideLoopFor(a, more) {
+  const words = `${a?.kind ?? ''} ${typeof a?.age === 'string' ? a.age : ''} ${a?.era ?? ''}`;
+  const year = [a?.year, a?.age, a?.since].find(v => typeof v === 'number' && v > 1900);
+  const old = more?.old ?? a?.old ?? (year ? year < 1962 : /early|vintage|veteran|classic|first[- ]gen|turbojet/i.test(words));
+  return old ? 'engineOldLoop' : a?.engines === 1 ? 'engineSmallLoop' : 'engineLoop';
+}
 
 // A soft-clipping curve for a WaveShaper: more drive, more grit.
 function drive(k) {
@@ -50,6 +62,7 @@ export class Sound {
     // the engine's voice (setEngine gives each aircraft its own; these are the first jet's)
     this.voice = { engines: 2, pitch: 1, body: 1, rough: 1, beat: 1.497, whine: 1 };
     this.gPrev = 1; this.breathAt = 0; this.prevBrake = 0;
+    this.loops = null; this.loopInside = 'engineLoop';      // the recorded loops under the engine voice (_loops)
     this.trace = null;                 // tests set this to an array to see what was played
     document.addEventListener('visibilitychange', () => this._visible());
   }
@@ -105,6 +118,7 @@ export class Sound {
     for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     this.noise = buf;
     this._engine();
+    this._loops();
     this._radioSets();
     this._decks();
   }
@@ -141,13 +155,69 @@ export class Sound {
     src.connect(E.buffetF); E.buffetF.connect(chop); chop.connect(E.buffet); E.buffet.connect(out);
   }
 
+  // Recorded loops laid under the made engine voice, never in place of it: the engine as heard from the seat (one of
+  // three, by the aircraft: insideLoopFor), the engine from behind for the chase views, the afterburner, and the air
+  // over the canopy. They are MP3s, which never join end to start without a click, so nothing is played with
+  // `loop = true`: each is two sources cross-fading over 0.3 s. They go through the engine's own bus, so they sit
+  // under the Sound setting, duck under the radio and stop with the pause menu as the engine does.
+  _loops() {
+    const mk = name => ({ name, out: this._gain(0), cur: null, level: 0, heardAt: -9 });
+    this.loops = { inside: mk(this.loopInside), outside: mk('engineOutLoop'), burner: mk('burnerLoop'), wind: mk('windLoop') };
+    for (const k in this.loops) this.loops[k].out.connect(this.bus.engine);
+  }
+  // One loop, looked at every twentieth of a second: `level` 0 to 1 (0: silent, and after a second its sources
+  // are let go), `rate` its pitch (kept within a few per cent of 1), `t` the sound chip's clock.
+  _loop(L, level, rate, t) {
+    const set = SFX[L.name], buf = set && this.buffers.get(set.files[0]);
+    L.level = level;
+    L.out.gain.setTargetAtTime(level * (set?.gain ?? 0.5), t, 0.12);
+    if (!buf || !(level > 0.002)) {
+      if (L.cur && t - L.heardAt > 1) { this._loopEnd(L.cur, t); L.cur = null; }
+      return;
+    }
+    L.heardAt = t;
+    let cur = L.cur;
+    if (cur && t > cur.at) { cur.pos += (t - cur.at) * cur.rate; cur.at = t; }
+    if (cur) { cur.rate = rate; cur.src.playbackRate.setTargetAtTime(rate, t, 0.1); }
+    const D = buf.duration;
+    // when the one playing will reach its last FADE seconds (now, if there is none, it has run out, or it is another loop's)
+    let due = t;
+    if (cur && cur.buf === buf && cur.pos < D) { due = Math.max(t, cur.at) + (D - cur.pos) / rate - FADE; if (due - t > AHEAD) return; due = Math.max(t, due); }
+    if (cur) this._loopEnd(cur, due);
+    const c = this.ctx, src = c.createBufferSource(), g = this._gain(0);
+    src.buffer = buf; src.playbackRate.value = rate; src.connect(g); g.connect(L.out);
+    const from = cur && cur.buf === buf ? 0 : Math.random() * Math.max(0, D - 2 * FADE - 1);      // (the first starts anywhere in the loop)
+    try { g.gain.setValueCurveAtTime(FADE_IN, due, FADE); } catch (e) { g.gain.value = 1; }
+    src.start(due, from);
+    L.cur = { src, g, buf, pos: from, at: due, rate };
+    this._note('loop', L.name);
+  }
+  _loopEnd(v, t) {
+    // (a source let go while it is still fading in cannot take a second curve: it is ramped down plainly)
+    try { v.g.gain.setValueCurveAtTime(FADE_OUT, t, FADE); } catch (e) {
+      try { v.g.gain.cancelScheduledValues(0); v.g.gain.setValueAtTime(v.g.gain.value, t); v.g.gain.linearRampToValueAtTime(0, t + FADE); } catch (e2) { /* it stops in a moment anyway */ }
+    }
+    try { v.src.stop(t + FADE * 2); } catch (e) { /* never started */ }
+    v.src.onended = () => { try { v.src.disconnect(); v.g.disconnect(); } catch (e) { /* gone already */ } };
+  }
+  // what the loops are doing, for the checks: { inside: { name, level, playing }, ... }
+  loopState() {
+    if (!this.loops) return null;
+    const out = {};
+    for (const k in this.loops) { const L = this.loops[k]; out[k] = { name: L.name, level: +L.level.toFixed(3), playing: !!L.cur, loaded: !!this.buffers.get(SFX[L.name]?.files?.[0]) }; }
+    return out;
+  }
+
   // The engine's voice: every aircraft has its own. `a` is what the hangar publishes about the aircraft being flown
   // (game.progress.airframe: `engines` 1 or 2, and `fly` with its thrust and mass). A light aircraft with one small
   // engine sings high and thin; a heavy one with two big engines sits lower, with more roar under it and a harder
   // rasp in afterburner, and its two engines never quite agree, so their whines beat against each other. How fast
   // it spools is the flight model's own (flight.spool), so what is heard is exactly what pushes.
   // Anything missing gives the first jet's voice.
-  setEngine(a) {
+  setEngine(a, more) {
+    // (the recorded loop heard from the seat is this aircraft's too: `more.old` true for an early jet)
+    this.loopInside = insideLoopFor(a, more);
+    if (this.loops) this.loops.inside.name = this.loopInside;
     const fly = a?.fly ?? {}, ok = (v, d) => (typeof v === 'number' && v > 0.3 && v < 3 ? v : d);
     const n = a?.engines === 1 ? 1 : 2, mass = ok(fly.mass, 1), thrust = ok(fly.thrust, 1), V = this.voice;
     V.engines = n;
@@ -180,6 +250,17 @@ export class Sound {
     set(E.whine.gain, on * (inside ? 0.075 : 0.03) * (0.55 + 0.45 * rpm) * V.whine);
     set(E.buffet.gain, 5 * buffet, 0.12);
     set(this.cabin.frequency, inside ? 1700 : 19000, 0.12);
+    // the recorded loops under all of that: silent behind the title, with the effects off, and with the pilot gone.
+    // The inside loops from the seat, the outside one in the chase views (less of it from the nose camera), the
+    // burner with the engine's own spool, the wind with speed. Pitch moves a few per cent, no more.
+    if (this.loops) {
+      const L = this.loops, fly = s.started && !s.dead && this.level.effects ? 1 : 0;
+      const rate = clamp((0.97 + 0.07 * rpm) * Math.pow(V.pitch, 0.12), 0.92, 1.08);
+      this._loop(L.inside, fly * (inside ? 0.8 : 0) * (0.65 + 0.35 * rpm), rate, t);
+      this._loop(L.outside, fly * (inside ? 0 : nose ? 0.4 : 0.8) * (0.45 + 0.55 * rpm), rate, t);
+      this._loop(L.burner, fly * spool * spool * (inside ? 0.9 : 0.6), clamp(0.98 + 0.04 * spool, 0.92, 1.08), t);
+      this._loop(L.wind, fly * clamp(v * v, 0, 1) * (inside ? 0.9 : nose ? 1 : 0.55), 0.96 + 0.07 * Math.min(1, v), t);
+    }
   }
 
   // ---------------------------------------------------------------- one-shot effects
@@ -573,7 +654,9 @@ export class Sound {
           if (a >= 66) { this.say('bDamage', { pri: 5, every: 10, wait: 0.9, ttl: 3 }); this.say('critical', { pri: 6, every: 20, wait: 2.6, ttl: 5 }); }
         }
         break;
-      case 'kill':                      // a: jets left (for a ship: ships afloat), b: 'gun', 'missile' or 'ship'
+      case 'kill':                      // a: jets left (for a ship: ships afloat), b: 'gun', 'missile', 'ship' or 'friend'
+        // (a friend's kill is the friend's: the wingman says his own line, and the player's kill line stays unsaid)
+        if (b === 'friend') break;
         // (nobody bails out of a ship on the radio, and its count is not the jets': no "last one" from it)
         if (b === 'ship') { this.say('kill', { pri: 5, every: 1.5, wait: 0.9, ttl: 3.5 }); break; }
         this.say('eDown', { pri: 3, every: 5, chance: 0.45, ttl: 1.2 });

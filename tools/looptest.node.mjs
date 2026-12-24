@@ -1,0 +1,104 @@
+// The recorded engine loops (src/audio.js), in plain Node on a stand-in sound chip that writes down every source
+// started: each loop is two sources cross-fading over 0.3 s (never `loop = true`), booked ahead on the chip's own
+// clock; the inside loops are heard from the seat, the outside one in the chase views, the burner with the engine's
+// spool, the wind with speed; all silent behind the title and with the effects off; pitch moved only a little.
+// usage: node tools/looptest.node.mjs
+globalThis.document = { addEventListener() {} };
+const { Sound, insideLoopFor } = await import('../src/audio.js');
+const { SFX } = await import('../src/sounds.js');
+
+let fails = 0;
+const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, extra); };
+
+let now = 0;
+const started = [];
+const param = v => ({ value: v, log: [], setTargetAtTime(x, t) { this.value = x; this.log.push(['to', x, t]); }, setValueCurveAtTime(c, t, d) { this.log.push([c[0] < c[c.length - 1] ? 'in' : 'out', t, d]); }, setValueAtTime(x) { this.value = x; }, cancelScheduledValues() {} });
+const node = more => ({ connect() {}, disconnect() {}, gain: param(1), frequency: param(1), ...more });
+const ctx = {
+  get currentTime() { return now; },
+  createGain: () => node(),
+  createBufferSource: () => { const s = node({ playbackRate: param(1), loop: false, buffer: null, start(t, from) { s.startAt = t; s.from = from; started.push(s); }, stop(t) { s.stopAt = t; } }); return s; },
+};
+const D = 8;
+const make = () => {
+  const s = new Sound({ store: { get: (k, d) => d, set() {} } });
+  s.ctx = ctx; s.bus = { engine: node() }; s.cabin = node(); s.eng = new Proxy({}, { get: () => node() });
+  s._loops();
+  for (const k of ['engineLoop', 'burnerLoop', 'engineSmallLoop', 'engineOldLoop', 'engineOutLoop', 'windLoop']) s.buffers.set(SFX[k].files[0], { duration: D });
+  return s;
+};
+const flight = (more = {}) => ({ boost: 0, speed: 260, spool: 0, brake: 0, stalled: false, highG: 0, ...more });
+const fly = (s, seconds, state, step = 0.05) => { for (let t = 0; t < seconds; t += step) { now += step; s._engineUpdate({ flight: state.flight, started: state.started ?? true, view: state.view, input: {}, dead: state.dead ?? false }); } };
+const of = name => started.filter(x => x.buffer && x.name === name);
+// (name each source by the loop it was started for)
+const tag = s => { const real = s._loop.bind(s); s._loop = (L, level, rate, t) => { const n = started.length; real(L, level, rate, t); for (let i = n; i < started.length; i++) started[i].name = L.name; }; };
+
+check('all six loops are in the list of sounds, each marked as a loop', ['engineLoop', 'burnerLoop', 'engineSmallLoop', 'engineOldLoop', 'engineOutLoop', 'windLoop'].every(k => SFX[k]?.loop === true && SFX[k].files.length === 1));
+
+// ---- behind the title: nothing
+let s = make(); tag(s);
+fly(s, 3, { flight: flight(), view: 'chase', started: false });
+check('silent in the menus: no loop is started behind the title', started.length === 0 && Object.values(s.loopState()).every(l => l.level === 0 && !l.playing));
+
+// ---- from the seat, thirty seconds at cruise
+fly(s, 30, { flight: flight(), view: 'cockpit' });
+let st = s.loopState();
+check('from the seat: the inside engine and the wind, not the outside engine, no burner at cruise', st.inside.playing && st.inside.level > 0.4 && st.wind.playing && st.wind.level > 0.1 && st.outside.level === 0 && !st.outside.playing && st.burner.level === 0 && !st.burner.playing, JSON.stringify(st));
+const ins = of('engineLoop'), rate = ins[0].playbackRate.value;
+check('never played with loop = true', started.every(x => x.loop === false));
+check('pitch is within a few per cent of the recording', started.every(x => x.playbackRate.value > 0.92 && x.playbackRate.value < 1.08), `the engine at ${rate.toFixed(3)}`);
+{
+  let ok = ins.length >= 4, worst = 0;
+  for (let i = 1; i < ins.length; i++) {
+    const a = ins[i - 1], b = ins[i], ends = a.startAt + (D - a.from) / rate, over = ends - b.startAt;
+    worst = Math.max(worst, Math.abs(over - 0.3));
+    const fadeIn = b.connected ?? true;
+    if (Math.abs(over - 0.3) > 0.02 || b.from !== 0 || !(a.stopAt >= b.startAt + 0.3)) ok = false;
+  }
+  check('each next source comes in 0.3 s before the last one ends, and the last is let run that long', ok, `${ins.length} sources in 30 s, worst ${(worst * 1000).toFixed(0)} ms off`);
+}
+
+// ---- a slow machine: two and a half looks a second
+started.length = 0; s = make(); tag(s);
+fly(s, 30, { flight: flight(), view: 'chase' }, 0.4);
+{
+  const out = of('engineOutLoop'), r = out[0]?.playbackRate.value ?? 1;
+  let gap = 0;
+  for (let i = 1; i < out.length; i++) gap = Math.max(gap, out[i].startAt - (out[i - 1].startAt + (D - out[i - 1].from) / r - 0.3));
+  st = s.loopState();
+  check('in the chase view: the outside engine, not the inside one', st.outside.playing && st.outside.level > 0.3 && st.inside.level === 0 && !st.inside.playing && out.length >= 4);
+  check('at 2.5 frames a second the cross-fade is still on time (booked ahead on the chip\'s clock)', out.length >= 4 && gap < 0.02, `latest ${(gap * 1000).toFixed(0)} ms`);
+}
+
+// ---- the burner follows the engine's spool, the wind follows speed
+fly(s, 1, { flight: flight({ spool: 0.5, boost: 1 }), view: 'chase' });
+const half = s.loopState().burner.level;
+fly(s, 1, { flight: flight({ spool: 1, boost: 1 }), view: 'chase' });
+const full = s.loopState().burner.level;
+check('the burner loop comes up with the engine\'s spool', half > 0.1 && full > half * 3 && s.loopState().burner.playing, `${half} at half, ${full} at full`);
+fly(s, 0.5, { flight: flight({ speed: 120 }), view: 'cockpit' }); const slow = s.loopState().wind.level;
+fly(s, 0.5, { flight: flight({ speed: 480 }), view: 'cockpit' }); const fast = s.loopState().wind.level;
+check('the wind over the canopy rises with speed', fast > slow * 5, `${slow} at 120 m/s, ${fast} at 480`);
+fly(s, 2, { flight: flight(), view: 'cockpit' });
+check('a loop not heard for a second is let go', !s.loopState().outside.playing && s.loopState().inside.playing);
+
+// ---- effects off, and the pilot gone
+s.level.effects = false; fly(s, 0.2, { flight: flight({ spool: 1, boost: 1 }), view: 'cockpit' });
+check('under the Sound setting: effects off, every loop at nothing', Object.values(s.loopState()).every(l => l.level === 0));
+s.level.effects = true; fly(s, 0.2, { flight: flight(), view: 'chase', dead: true });
+check('...and with the jet shot down', Object.values(s.loopState()).every(l => l.level === 0));
+
+// ---- each aircraft its own loop from the seat
+check('a twin gets the twin, a single the small single, an early jet the early turbojet', insideLoopFor({ engines: 2 }) === 'engineLoop' && insideLoopFor({ engines: 1 }) === 'engineSmallLoop' && insideLoopFor({ engines: 1 }, { old: true }) === 'engineOldLoop' && insideLoopFor({ engines: 2, kind: 'Early jet' }) === 'engineOldLoop' && insideLoopFor({ engines: 1, age: 1954 }) === 'engineOldLoop' && insideLoopFor(null) === 'engineLoop');
+started.length = 0; s = make(); tag(s);
+fly(s, 1, { flight: flight(), view: 'cockpit' });
+s.setEngine({ engines: 1, fly: { mass: 0.8 } });
+fly(s, 1, { flight: flight(), view: 'cockpit' });
+check('changing aircraft changes the loop, cross-faded', of('engineLoop').length === 1 && of('engineSmallLoop').length === 1 && of('engineLoop')[0].stopAt > 0 && s.loopState().inside.name === 'engineSmallLoop');
+// ---- no recordings (not loaded yet, or the file missing): the made voice carries on alone
+started.length = 0; s = make(); tag(s); s.buffers.clear();
+fly(s, 2, { flight: flight(), view: 'cockpit' });
+check('with no recording loaded nothing is started and nothing breaks', started.length === 0);
+
+console.log(fails ? `${fails} checks FAILED` : 'loops: all checks passed');
+process.exit(fails ? 1 : 0);
