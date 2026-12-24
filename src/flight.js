@@ -276,11 +276,12 @@ export class Flight {
 
     // ---- where it goes. The flight path chases the nose: quickly at speed, lazily near the stall (the jet mushes),
     // and later the heavier the aircraft. So a hard pull swings the nose first and the jet slides before it bites.
-    const p = this.path, f2 = this.forward, ox = p.x, oy = p.y, oz = p.z;
-    if (p.dot(f2) < 0.5) p.copy(f2);              // (set somewhere else entirely, by a respawn say: no slide across the sky)
-    else p.lerp(f2, ease(dt, SLIDE * (0.45 + 0.55 * smooth(stallV, 220, this.speed)) / mass)).normalize();
+    const p = this.path;
+    if (p.dot(f) < 0.5) p.copy(f);                // (set somewhere else entirely, by a respawn say: no slide across the sky, and no G from the jump)
+    const ox = p.x, oy = p.y, oz = p.z;
+    p.lerp(f, ease(dt, SLIDE * (0.45 + 0.55 * smooth(stallV, 220, this.speed)) / mass)).normalize();
     this.pos.addScaledVector(p, this.speed * dt);
-    this.aoa = Math.acos(clamp(p.dot(f2), -1, 1));
+    this.aoa = Math.acos(clamp(p.dot(f), -1, 1));
     // G: how hard the path is being bent, with gravity's share, along the jet's own up and out along its right wing
     const k = this.speed * G_FEEL / (9.81 * dt), nx = (p.x - ox) * k, ny = (p.y - oy) * k + 1, nz = (p.z - oz) * k, u = this.up, r = this.right;
     const eg = ease(dt, 7);

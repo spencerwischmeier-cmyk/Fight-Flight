@@ -75,8 +75,9 @@ would read 20. The scale makes a full pull read what it reads in a real cockpit.
 
 - **Chase and close views** (`CameraRig`): the camera is pushed back and the view widened under thrust, most in the
   first kick of it (`rig.surge`, from `flight.accel`), and pulled in and narrowed under braking. It trails the jet's
-  attitude further the harder the pull (up to 30% slower past 9 G), so the jet swings across the picture. It shakes
-  with `flight.buffet` and rattles, faster and finer, with `flight.low`.
+  attitude further the harder the pull (up to 30% slower past 9 G), so the jet swings across the picture, and a
+  heavy aircraft is followed more lazily than a light one (by the square root of `mass`). It shakes with
+  `flight.buffet` and rattles, faster and finer, with `flight.low`.
 - **Cockpit view**: the eye sits at `rig.eye` (main.js sets it from `game.jet.eye` on the news `'airframe'`, on
   `'progress:change'` and when flying begins; the first jet's `EYE` when there is none). `Cockpit.setEye(eye)` in
   `src/cockpit.js` carries the first jet's frame and panel to sit round it. G presses the head down (up to 8.5 cm,
@@ -93,14 +94,16 @@ would read 20. The scale makes a full pull read what it reads in a real cockpit.
 
 - **Pitch ladder.** A line for the horizon and a rung every few degrees, placed as far off as the sky along the
   jet's heading and projected through the camera, so it rolls and slides exactly as the world does in any view.
-  From the pilot's seat: a rung every 5 degrees with its number at each end, broken lines below the horizon. In the
-  chase, close and nose views: the horizon and one rung either side, short and faint, no numbers. None in the
-  circling view. `hud.view` is the camera's view (main.js sets it), `hud.ladder = false` turns it off, `hud.rungs`
+  From the pilot's seat: a numbered rung every 10 degrees with a short plain one between, broken lines below the
+  horizon, and none drawn across the instrument panel (the bottom two fifths of the picture). In the chase, close
+  and nose views: the horizon and one rung either side, short and faint, no numbers. None in the circling view. `hud.view` is the camera's view (main.js sets it), `hud.ladder = false` turns it off, `hud.rungs`
   and `hud.fpm` say what the last frame drew.
   The horizon line is true level (0 degrees of pitch). High up it sits above where the sea meets the sky, because
   the sea is only drawn out to a few kilometres: fly the flight-path marker along the line to fly level.
-- **Flight-path marker.** A small winged circle on `flight.path`. Flying straight it sits under the nose marker and
-  is not drawn; in a hard pull it slides out (it fades in between 5 and 13 pixels apart) and shows the slip.
+- **Flight-path marker.** A solid dot with wings and a fin on `flight.path` (the nose marker is the open ring).
+  Flying straight it sits under the nose marker and is not drawn; in a hard pull it slides out (it fades in between
+  5 and 13 pixels apart) and shows the slip. The warning word (STALL, PULL UP, HIGH-G) steps down a line rather
+  than be written across it.
 - **G and Mach** are words on the page, under the height and the speed (`#gee`, `#mach`), written ten times a
   second and only when they change. G turns amber past 6.5.
 

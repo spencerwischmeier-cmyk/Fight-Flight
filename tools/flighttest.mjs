@@ -270,6 +270,11 @@ for (const [name, inp] of [['back and right', { x: 0.7, y: 0.7 }], ['back and a 
   const st = fresh(true, { pitch: 45 * DEG }); st.pos.y = 5000; let stShake = 0; run(st, 6, { brake: 1, y: 0.17 }, (t, f) => { stShake = Math.max(stShake, f.buffet); });
   check('a long high-G turn tells on the pilot and clears when it is eased; a plain loop at cruise does not', worst > 0.5 && cleared === 0 && easyStrain < 0.2, `strain ${worst.toFixed(2)} after 3 s of high-G turn, ${cleared.toFixed(2)} two seconds after, ${easyStrain.toFixed(2)} at most in a loop`);
   check('the airframe buffets in a high-G turn and at the stall, and not flying level', shook > 0.4 && stShake > 0.9 && level.buffet < 0.01, `${shook.toFixed(2)} in the high-G turn, ${stShake.toFixed(2)} stalled, ${level.buffet.toFixed(3)} level`);
+  // a jet turned right round by something that writes its attitude directly (a respawn, a mission's start)
+  const spun = fresh(true); run(spun, 1, {}); spun.quat.set(0, 1, 0, 0); spun._read();
+  let jolt = 0, skid = 0; run(spun, 0.5, {}, (t, f) => { jolt = Math.max(jolt, Math.abs(f.g - 1)); skid = Math.max(skid, f.aoa); });
+  const placed = fresh(true); run(placed, 1, { y: 1 }); placed.heading = 1; placed.pitch = 0; placed.bank = 0; placed._sync();
+  check('a jet placed afresh goes where it points at once: no slide across the sky, no jolt of G', jolt < 0.05 && skid < 0.01 && placed.aoa === 0 && placed.path.equals(placed.forward) && Math.abs(placed.g - 1) < 1e-9 && placed.strain === 0, `G off by ${jolt.toFixed(3)}, slide ${(skid / DEG).toFixed(2)} degrees`);
   const lowF = fresh(true, { speed: 420 }); lowF.pos.y = 70; run(lowF, 0.5, { boost: 1 });
   check('skimming the sea at speed is felt, and cruising high is not', lowF.low > 0.8 && level.low === 0, `${lowF.low.toFixed(2)} at 70 m and ${Math.round(lowF.speed)} m/s`);
 }
