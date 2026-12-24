@@ -114,7 +114,7 @@ export function install() {
   let plateTimer = 0;
   function plate() {
     if (!flownEl) return;
-    const a = progress.flying, up = !game.ui?.start || game.ui.start.hidden;
+    const a = progress.flying, up = !game.ui?.start || game.ui.start.hidden || $('sortie')?.hidden === false;      // (not under the sortie card)
     say($('fl-name'), a.name); say($('fl-kind'), a.kind);
     if (flownEl.hidden !== up) flownEl.hidden = up;
   }
@@ -198,11 +198,13 @@ export function install() {
       card.jet.hidden = !a;
     }
     card.el.hidden = false; cardUp = true; circleWas = true;
+    plate();
     if (SFX.card) game.sound?.play?.('card');
   }
   function hideCard() {
     if (!cardUp) return;
     cardUp = false; card.el.hidden = true;
+    plate();
   }
   if (card.el) {
     card.el.addEventListener('click', () => { hideCard(); game.sound?.click?.(); });
@@ -240,7 +242,7 @@ export function install() {
     wps: $('hg-wps'), wpName: $('hg-wp-name'), wpState: $('hg-wp-state'), wpAbout: $('hg-wp-about'), wpBuy: $('hg-wp-buy'),
     ask: $('hg-ask'), askName: $('hg-ask-name'), askCost: $('hg-ask-cost'), askText: $('hg-ask-text'), yes: $('hg-yes'), no: $('hg-no'),
     jets: $('hg-jet-tiles'), jetName: $('hg-jet-name'), jetKind: $('hg-jet-kind'), jetAbout: $('hg-jet-about'), jetBars: $('hg-jet-bars'), jetBuy: $('hg-jet-buy'), jetFly: $('hg-jet-fly'),
-    jetTry: $('hg-jet-try'), jetHandling: $('hg-jet-handling'), jetCarries: $('hg-jet-carries'), jetDetail: $('hg-jet-detail'),
+    jetTry: $('hg-jet-try'), jetHandling: $('hg-jet-handling'), jetCarries: $('hg-jet-carries'), jetDetail: $('hg-jet-detail'), jetCap: $('hg-jet-cap'),
     hint: $('hg-hint'), tabsRow: $('hg-tabs'), bodies: { jets: $('hg-jets'), paint: $('hg-paint'), upgrades: $('hg-upgrades'), loadout: $('hg-loadout'), record: $('hg-record') },
     tabs: [...el.querySelectorAll('[data-hg-tab]')],
   };
@@ -379,6 +381,7 @@ export function install() {
       say(ui.jetName, a.name);
       say(ui.jetKind, a.kind);
       say(ui.jetAbout, a.about);
+      if (ui.jetCap) say(ui.jetCap, a.about);      // (the same words under the hangar's title: the page shows one or the other, by the screen's height)
       bars(a).forEach(([, v], i) => { const w = `${v}%`; if (jetBars[i].style.getPropertyValue('--v') !== w) jetBars[i].style.setProperty('--v', w); });
       say(ui.jetHandling, handling(a).join(', ')); say(ui.jetCarries, carries(a).join(', '));
       offer(ui.jetBuy, have ? null : a.price, `Buy for ${num(a.price)}`);
@@ -449,6 +452,7 @@ export function install() {
     const a = !!asking;
     ui.tabsRow.hidden = a; ui.back.hidden = a; ui.ask.hidden = !a;
     for (const k in ui.bodies) ui.bodies[k].hidden = a || k !== tab;
+    if (ui.jetCap) ui.jetCap.hidden = a || tab !== 'jets';
   }
 
   // ---- asking before anything is spent. The tab gives way to one question: what it is, what it does, what it

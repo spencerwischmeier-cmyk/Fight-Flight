@@ -532,21 +532,29 @@ body.sp-on #missile.on[data-sp]{background:rgba(255,180,94,.34);border-color:var
 .hg-detail{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column;gap:4px;overflow-x:hidden;overflow-y:auto;touch-action:pan-y;scrollbar-width:none}
 .hg-detail .hg-name{margin:0}
 .hg-kind{margin:0;font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
-.hg-traits{margin:0;font-size:11px;line-height:1.3;color:var(--ink)}
+.hg-traits{margin:0;font-size:11px;line-height:1.2;color:var(--ink)}
 .hg-traits i{font-style:normal;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim);margin-right:5px}
 .hg-bars{flex:none;display:grid;grid-template-columns:1fr;gap:2px}
-.hg-bars div{display:flex;align-items:center;gap:6px;font-size:9px;line-height:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim)}
+.hg-bars div{display:flex;align-items:center;gap:6px;font-size:9px;line-height:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim)}
 .hg-bars span{flex:0 0 48px}
 #hangar .hg-two #hg-jet-try{flex:0 0 88px}
+/* (on a short screen, a phone on its side, the line about the aircraft is said under the hangar's title, beside the
+   aircraft itself, so that everything else about it shows without scrolling) */
+.hg-title .hg-cap{display:none;margin-top:8px;max-width:min(40vw,290px);font-size:12px;line-height:1.3;letter-spacing:.01em;text-transform:none;color:var(--ink)}
+@media (max-height:480px){.hg-title .hg-cap:not([hidden]){display:block}#hg-jet-about{display:none}.hg-detail{gap:3px}}
 /* which aircraft is being flown: a nameplate on the title screen, and a card for a few seconds as a sortie starts */
 #flown{position:fixed;right:calc(var(--gr) + 12px);top:calc(var(--gt) + 10px);display:flex;flex-direction:column;align-items:flex-end;gap:1px;pointer-events:none;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+#flown[hidden],#takeoff[hidden]{display:none}
 #flown i,#takeoff i{font-style:normal;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-dim)}
 #flown b{font-family:var(--display);font-weight:400;font-size:17px;letter-spacing:.06em;line-height:1.1}
 #flown span{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
-#takeoff{position:fixed;left:0;right:0;top:calc(var(--gt) + 100px);display:flex;justify-content:center;pointer-events:none}
-#takeoff div{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 18px 7px;border-radius:12px;border:1px solid var(--line);background:rgba(14,19,27,.6);animation:takeoff 4.2s ease-out both}
-#takeoff b{font-family:var(--display);font-weight:300;font-size:22px;letter-spacing:.1em;line-height:1.1}
-#takeoff span{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--amber)}
+/* (held upright the game's name fills the top: the nameplate goes under it, in the middle) */
+@media (orientation:portrait){#flown{left:0;right:0;top:calc(var(--gt) + 62px);align-items:center}}
+/* the card at take-off is one slim line just under the game's notice line, clear of the gunsight */
+#takeoff{position:fixed;left:0;right:0;top:calc(var(--gt) + 95px);display:flex;justify-content:center;padding:0 10px;pointer-events:none}
+#takeoff div{display:flex;align-items:baseline;gap:9px;max-width:100%;box-sizing:border-box;padding:4px 14px 5px;border-radius:999px;border:1px solid var(--line);background:rgba(14,19,27,.6);white-space:nowrap;overflow:hidden;animation:takeoff 4.2s ease-out both}
+#takeoff b{font-family:var(--display);font-weight:400;font-size:14px;letter-spacing:.08em;line-height:1.1}
+#takeoff span{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);overflow:hidden;text-overflow:ellipsis}
 @keyframes takeoff{0%{opacity:0;transform:translateY(6px)}8%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
 .hg-bars i{flex:1 1 0;height:5px;border-radius:3px;background:rgba(246,236,218,.18);overflow:hidden}
 .hg-bars i b{display:block;width:var(--v,50%);height:100%;border-radius:3px;background:var(--amber);transition:width .25s ease-out}
@@ -561,7 +569,7 @@ body.sp-on #missile.on[data-sp]{background:rgba(255,180,94,.34);border-color:var
 @media (max-height:420px){#hangar .sheet{gap:8px;padding:10px 12px}.hg-body{gap:6px}.hg-stats{gap:4px 10px}}
 </style>
 <section id="hangar" hidden>
-  <div class="hg-title"><h2>Hangar</h2><p>Credits<b id="hg-credits">0</b></p><p id="hg-hint">Drag to turn the jet</p><p class="hg-note" id="hg-note" aria-live="polite" hidden></p></div>
+  <div class="hg-title"><h2>Hangar</h2><p>Credits<b id="hg-credits">0</b></p><p id="hg-hint">Drag to turn the jet</p><p class="hg-cap" id="hg-jet-cap" hidden></p><p class="hg-note" id="hg-note" aria-live="polite" hidden></p></div>
   <div class="sheet" role="dialog" aria-label="Hangar">
     <div class="seg" id="hg-tabs"><button data-hg-tab="jets" aria-pressed="false">Jets</button><button data-hg-tab="paint" aria-pressed="true">Paint</button><button data-hg-tab="upgrades" aria-pressed="false">Upgrades</button><button data-hg-tab="loadout" aria-pressed="false" hidden>Loadout</button><button data-hg-tab="record" aria-pressed="false">Record</button></div>
     <div class="hg-body" id="hg-paint">

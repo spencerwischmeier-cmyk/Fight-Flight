@@ -1,0 +1,160 @@
+// The hangar on the real page, the second half: a controller alone (D-pad, Cross, Circle), the keyboard, a flight
+// that pays and earns medals, the sortie card, a restart that keeps it all, a tall screen, and a flight in
+// another aircraft. It starts from a saved record like the one the touch half (tools/hangarflowtest.chrome.mjs)
+// ends with, so each half is one load of the page and well under two minutes.
+// usage: flock -w 300 /tmp/chrome.lock node tools/hangarpadtest.chrome.mjs
+import puppeteer from 'puppeteer-core';
+import http from 'http';
+import fs from 'fs';
+import path from 'path';
+fs.mkdirSync('shots', { recursive: true });      // screenshots land here
+const root = path.resolve(import.meta.dirname, '..'), threeDir = path.resolve(import.meta.dirname, '../node_modules/three/build');
+const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.png': 'image/png', '.json': 'application/json' };
+const server = http.createServer((req, res) => {
+  let f = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname));
+  fs.readFile(f, (err, data) => { if (err) { res.writeHead(404); res.end('nf'); return; } res.writeHead(200, { 'content-type': mime[path.extname(f)] ?? 'application/octet-stream', 'cache-control': 'no-store' }); res.end(data); });
+});
+await new Promise(r => server.listen(0, r));
+const base = `http://localhost:${server.address().port}/index.html`;
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage', '--hide-scrollbars'] });
+let errors = 0, fails = 0;
+const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, extra); };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function newPage(w, h) {
+  const page = await browser.newPage();
+  await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  await page.setRequestInterception(true);
+  page.on('request', req => {
+    const m = req.url().match(/cdn\.jsdelivr\.net\/npm\/three@[^/]+\/build\/(.+)$/);
+    if (m) return req.respond({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(path.join(threeDir, m[1])) });
+    req.continue();
+  });
+  page.on('pageerror', err => { errors++; console.log('[pageerror]', String(err).slice(0, 600)); });
+  page.on('console', msg => { const t = msg.text(); if (msg.type() === 'error' && !/404|GPU stall|ERR_/.test(t)) { errors++; console.log('[console error]', t.slice(0, 400)); } });
+  return page;
+}
+// ---- the real page: controller, keys, a flight, a restart
+{
+  const page = await newPage(844, 390);
+  const tap = async sel => { const b = await (await page.$(sel)).boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await sleep(350); };
+  const state = () => page.evaluate(() => {
+    const g = window.__game, p = g.progress;
+    return { open: !document.getElementById('hangar').hidden, start: !document.getElementById('start').hidden, flying: document.body.classList.contains('flying'), worn: g.jet.paintId, chosen: p.selected.paint,
+      credits: p.credits, owned: p.owned.paints.join(), buy: document.getElementById('hg-buy').hidden ? 'hidden' : document.getElementById('hg-buy').textContent + (document.getElementById('hg-buy').disabled ? ' (off)' : ''),
+      slid: g.hangar.turned > 0, toast: document.getElementById('toast').textContent, saved: localStorage.getItem('sft-pilot'), focus: document.activeElement?.dataset?.paint ?? document.activeElement?.dataset?.up ?? document.activeElement?.dataset?.wp ?? document.activeElement?.id ?? '',
+      ask: !document.getElementById('hg-ask').hidden, askText: document.getElementById('hg-ask').innerText.replace(/\s+/g, ' '), scene: g.sound.scene, up: JSON.stringify(p.upgrades), turn: g.flight.tune.turn, weapon: g.arsenal?.current?.id, carried: p.selected.weapon,
+      weapons: p.owned.weapons.join(), card: !document.getElementById('sortie').hidden, cardText: document.getElementById('sortie').innerText.replace(/\s+/g, ' '),
+      upBuy: document.getElementById('hg-up-buy').hidden ? 'hidden' : document.getElementById('hg-up-buy').textContent + (document.getElementById('hg-up-buy').disabled ? ' (off)' : '') };
+  });
+  // Start where the touch half (hangarflowtest.chrome.mjs) leaves a pilot: 700 credits, the night paint bought and
+  // worn, agility at level 1, the delta bought, the first jet flown. Once: the restart further down must keep what
+  // is earned here.
+  const SEED = { v: 3, credits: 700, stats: { bought: 1, earned: 9000, spent: 8300 }, missions: {}, medals: { 'new-colours': 1, 'first-upgrade': 1 },
+    upgrades: { engine: 0, agility: 1, armour: 0, missiles: 0, flares: 0 }, owned: { jets: ['sf26', 'dl9'], paints: ['grey', 'storm', 'night'], weapons: ['quartet'] }, selected: { jet: 'sf26', paint: 'night', weapon: 'quartet' } };
+  await page.evaluateOnNewDocument(seed => { if (!sessionStorage.getItem('seeded')) { localStorage.clear(); localStorage.setItem('sft-pilot', seed); sessionStorage.setItem('seeded', '1'); } }, JSON.stringify(SEED));
+  await page.goto(`${base}?nosw=1&q=smooth`, { waitUntil: 'load', timeout: 120000 });
+  await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 240000 });
+  await sleep(600);
+  let s = await state();
+  // ---- the whole hangar with a controller: D-pad and Cross alone (a stand-in pad, read by the game's own menu navigation)
+  {
+    await page.evaluate(() => {
+      const pad = window.__pad = { connected: true, id: 'test pad', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+      navigator.getGamepads = () => [pad];
+      const frames = n => new Promise(r => { const go = () => (n-- > 0 ? requestAnimationFrame(go) : r()); go(); });
+      window.__press = async i => { pad.buttons[i].pressed = true; await frames(2); pad.buttons[i].pressed = false; await frames(2); };
+      // walk the ring to a button with the D-pad: up or down until level with it, then along
+      window.__walk = async sel => {
+        const to = document.querySelector(sel);
+        for (let n = 0; n < 14 && document.activeElement !== to; n++) {
+          const f = document.activeElement.getBoundingClientRect(), t = to.getBoundingClientRect();
+          const dy = (t.top + t.bottom - f.top - f.bottom) / 2, dx = (t.left + t.right - f.left - f.right) / 2;
+          await window.__press(Math.abs(dy) > 12 ? (dy < 0 ? 12 : 13) : dx < 0 ? 14 : 15);
+        }
+        return document.activeElement === to;
+      };
+    });
+    await page.evaluate(() => window.__game.progress.earn(2500, 'test'));
+    const pad = (fn, ...a) => page.evaluate(fn, ...a);
+    await pad(() => window.__press(0)); await sleep(300); s = await state();
+    check('pad: Cross on the Hangar button opens the hangar and does not start a flight', s.open && !s.flying && s.focus === 'night', JSON.stringify({ open: s.open, flying: s.flying, focus: s.focus }));
+    let ok = await pad(async () => (await window.__walk('[data-hg-tab="loadout"]')) && (await window.__press(0), true)); s = await state();
+    const tabOn = await pad(() => !document.getElementById('hg-loadout').hidden);
+    check('pad: the D-pad reaches the Loadout tab and Cross opens it', ok && tabOn, `${ok} ${tabOn} focus ${s.focus}`);
+    ok = await pad(() => window.__walk('[data-wp="sunlance"]'));
+    const seen = await pad(() => document.getElementById('hg-wp-name').textContent + ' / ' + document.getElementById('hg-wp-state').textContent);
+    check('pad: moving onto a weapon shows what it is and what it costs', ok && seen === 'Sunlance / 2,000 credits', seen);
+    ok = await pad(async () => (await window.__walk('#hg-wp-buy')) && (await window.__press(0), true)); s = await state();
+    check('pad: Cross on Buy asks first, with the ring on the answer', ok && s.ask && s.focus === 'hg-yes' && s.credits === 3200, JSON.stringify({ ok, ask: s.ask, focus: s.focus, credits: s.credits }));
+    await pad(() => window.__press(1)); s = await state();
+    check('pad: Circle cancels the question, and the hangar stays open', !s.ask && s.open && s.credits === 3200 && s.weapons === 'quartet', JSON.stringify({ ask: s.ask, open: s.open, focus: s.focus }));
+    ok = await pad(async () => { if (!(await window.__walk('#hg-wp-buy'))) return false; await window.__press(0); await window.__press(0); return true; }); await sleep(300); s = await state();
+    check('pad: Cross twice buys it, and it is carried at once', ok && !s.ask && s.credits === 1200 && s.weapons === 'quartet,sunlance' && s.carried === 'sunlance' && s.weapon === 'sunlance' && s.focus === 'sunlance', JSON.stringify({ ok, credits: s.credits, weapons: s.weapons, carried: s.carried, weapon: s.weapon, focus: s.focus }));
+    await page.screenshot({ path: 'shots/flow-3b-loadout-pad.jpg', type: 'jpeg', quality: 86 });
+    ok = await pad(async () => (await window.__walk('[data-wp="quartet"]')) && (await window.__press(0), true)); s = await state();
+    check('pad: Cross on a weapon that is owned carries it', ok && s.carried === 'quartet' && s.weapon === 'quartet', `${s.carried} ${s.weapon}`);
+    ok = await pad(async () => (await window.__walk('[data-wp="sunlance"]')) && (await window.__press(0), true));
+    const reach = await pad(async () => { const out = []; for (const sel of ['[data-hg-tab="upgrades"]', '[data-hg-tab="record"]', '#hg-back', '[data-hg-tab="paint"]']) out.push(await window.__walk(sel)); await window.__press(0); out.push(await window.__walk('[data-paint="display"]'), await window.__walk('#hg-back')); return out.join(); });
+    check('pad: every tab, the swatches and Back can be reached with the D-pad', ok && reach === 'true,true,true,true,true,true', reach);
+    await pad(() => window.__press(1)); await sleep(300); s = await state();
+    check('pad: Circle leaves the hangar', !s.open && s.start && s.carried === 'sunlance' && s.weapon === 'sunlance', JSON.stringify({ open: s.open, start: s.start, carried: s.carried }));
+    await pad(() => { delete navigator.getGamepads; });
+    await tap('#hangar-open'); await tap('#hg-back');      // (a touch puts the ring away again)
+  }
+  await page.keyboard.press('Enter'); await sleep(400); s = await state();
+  check('Enter on the Hangar button opens the hangar and does not start a flight', s.open && !s.flying && !s.start);
+  await page.keyboard.press('Escape'); await sleep(400); s = await state();
+  check('Escape goes back', !s.open && s.start);
+  await sleep(1500);
+  await tap('#fly'); await sleep(1500); s = await state();
+  check('Fly still starts the game, with the picture back in the middle', s.flying && !s.open && !s.slid, JSON.stringify({ flying: s.flying, slid: s.slid }));
+  await page.evaluate(() => { const c = window.__game.combat; document.getElementById('toast').textContent = ''; c.onEvent('kill', 1, 'gun'); c.onEvent('kill', 0, 'missile'); c.onEvent('clear'); });
+  // (the fight's own notices share the line, so catch ours when it comes rather than at a fixed moment)
+  const told = await page.waitForFunction(() => /Medal earned: (First kill|Close work|Untouched)/.test(document.getElementById('toast').textContent), { timeout: 9000, polling: 100 }).then(() => true, () => false);
+  s = await state();
+  check('kills in flight pay credits and earn medals', s.credits === 1200 + 150 + 100 + 150 && told && JSON.parse(s.saved).stats.gunKills === 1, `${s.credits} "${s.toast}"`);
+  await page.screenshot({ path: 'shots/flow-4-fly.jpg', type: 'jpeg', quality: 86 });
+  // (as if the weapon had been swapped in flight for one that is not owned: the hangar's choice must come back)
+  await page.evaluate(() => { window.__game.arsenal.select('cinder'); window.__game.end(); }); await sleep(500); s = await state();
+  check('back on the title screen a card says what the sortie came to', s.card && s.start && /Kills 2/i.test(s.cardText) && /Credits \+400/i.test(s.cardText) && /Medals: /.test(s.cardText) && /First kill/.test(s.cardText), s.cardText);
+  await page.screenshot({ path: 'shots/flow-4b-card.jpg', type: 'jpeg', quality: 86 });
+  const clear = await page.evaluate(() => { const c = document.getElementById('sortie-card').getBoundingClientRect(), hit = b => b.width && !(b.right < c.left || b.left > c.right || b.bottom < c.top || b.top > c.bottom);
+    return { card: [c.left, c.top, c.right, c.bottom].map(Math.round), over: [...document.querySelectorAll('#start button, #start h1, #start .cols')].filter(e => hit(e.getBoundingClientRect())).map(e => e.id || e.tagName), panel: window.__game.nav.panel?.id }; });
+  check('the card covers nothing on the title screen and leaves it the controller', clear.over.length === 0 && clear.panel === 'start' && clear.card[0] >= 0 && clear.card[2] <= 844, JSON.stringify(clear));
+  await tap('#sortie-card'); s = await state();
+  check('a tap puts the card away', !s.card && s.start && !s.flying);
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 240000 });
+  s = await state();
+  check('after a restart the paint and the record are still there', s.worn === 'night' && s.chosen === 'night' && s.credits === 1600 && s.owned === 'grey,storm,night', JSON.stringify({ worn: s.worn, credits: s.credits, owned: s.owned }));
+  check('...and the upgrade is fitted and the chosen special weapon is carried again', s.turn === 1.05 && s.up === '{"engine":0,"agility":1,"armour":0,"missiles":0,"flares":0}' && s.carried === 'sunlance' && s.weapon === 'sunlance' && !s.card, JSON.stringify({ turn: s.turn, up: s.up, carried: s.carried, weapon: s.weapon, card: s.card }));
+  // the same on a phone held upright
+  await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  await sleep(1200);
+  await page.screenshot({ path: 'shots/flow-5-title-tall.jpg', type: 'jpeg', quality: 86 });
+  await tap('#hangar-open'); await tap('[data-hg-tab="record"]');
+  await sleep(2500); s = await state();
+  check('the hangar opens on a tall screen too', s.open && !s.start && s.slid);
+  await page.screenshot({ path: 'shots/flow-6-hangar-tall.jpg', type: 'jpeg', quality: 86 });
+  // the sortie card on a tall screen
+  await tap('#hg-back'); await tap('#fly'); await sleep(1200);
+  await page.evaluate(() => { const g = window.__game; g.combat.onEvent('kill', 0, 'missile'); g.end(); }); await sleep(500); s = await state();
+  const tall = await page.evaluate(() => { const c = document.getElementById('sortie-card').getBoundingClientRect(), hit = b => b.width && !(b.right < c.left || b.left > c.right || b.bottom < c.top || b.top > c.bottom);
+    return { card: [c.left, c.top, c.right, c.bottom].map(Math.round), over: [...document.querySelectorAll('#start button, #start h1, #start .cols')].filter(e => hit(e.getBoundingClientRect())).map(e => e.id || e.tagName) }; });
+  check('the card fits a tall screen too', s.card && /Kills 1/i.test(s.cardText) && tall.over.length === 0 && tall.card[0] >= 0 && tall.card[2] <= 390, JSON.stringify(tall) + ' ' + s.cardText);
+  await page.screenshot({ path: 'shots/flow-7-card-tall.jpg', type: 'jpeg', quality: 86 });
+  // last, a flight in the other jet: its shape, its flying numbers, its armour and its missiles
+  {
+    await tap('#sortie-card'); await tap('#hangar-open'); await tap('[data-hg-tab="jets"]'); await tap('[data-jet="dl9"]'); await tap('#hg-jet-fly'); await tap('#hg-back');
+    await tap('#fly'); await sleep(1500);
+    const j = await page.evaluate(() => { const g = window.__game, c = g.combat; return { flying: document.body.classList.contains('flying'), shown: g.jet.airframe ?? g.jet.airframeId, flown: g.progress.selected.jet, top: g.flight.tune.top, hit: c.up.hit, ammo: c.up.ammo, loaded: c.player.ammo, by: c.up.airframe, take: document.getElementById('takeoff').innerText.replace(/\s+/g, ' ') }; });
+    check('the delta flies: its own numbers, lighter armour and 44 missiles, and the card at take-off names it', j.flying && j.shown === 'dl9' && j.flown === 'dl9' && j.top === 0.96 && Math.abs(j.hit - 1 / 0.8) < 1e-9 && j.ammo === 44 && j.loaded === 44 && j.by === 'dl9' && /You fly DL-9 Quickthorn/i.test(j.take), JSON.stringify(j));
+    await page.screenshot({ path: 'shots/flow-8-delta.jpg', type: 'jpeg', quality: 86 });
+    await page.evaluate(() => window.__game.end()); await sleep(400);
+  }
+  await page.close();
+}
+
+console.log('errors:', errors);
+await browser.close(); server.close();
+process.exit(fails || errors ? 1 : 0);

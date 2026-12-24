@@ -77,6 +77,7 @@ const fly = secs => { game.time += secs; };
   check('the title screen names the aircraft being flown', up('flown') && text('fl-name') === 'SF-26 Ashwing' && text('fl-kind') === 'All-rounder', `${text('fl-name')} / ${text('fl-kind')}`);
   H.open({ tab: 'jets' });
   check('the hangar opens on the Jets tab, and the nameplate goes with the title screen', H.isOpen && up('hg-jets') && !up('flown') && document.activeElement === row('sf26'));
+  check('the line about the aircraft is ready under the title too, for a short screen', up('hg-jet-cap') && text('hg-jet-cap') === AIRFRAMES[0].about);
   check('nine rows or more, the free one first and then cheapest first', rows.length === AIRFRAMES.length && rows.length >= 9 && rows.map(e => e.dataset.jet).join() === SHOP.map(a => a.id).join() && rows[0].dataset.jet === 'sf26' && rows[1].dataset.jet === 'cj3', rows.map(e => e.dataset.jet).join());
   check('each row says its name and its price, or that it is the one flown', rows.every(e => e.firstChild.textContent === airframeById(e.dataset.jet).short) && row('sf26').lastChild.textContent === 'Flying' && row('cj3').lastChild.textContent === '2,500' && row('bw52').lastChild.textContent === '12,000',
     rows.map(e => `${e.firstChild.textContent} ${e.lastChild.textContent}`).join(' | '));
@@ -113,9 +114,10 @@ const fly = secs => { game.time += secs; };
   check('kills on a test flight pay as always', p.credits === earned, `${p.credits}`);
   check('nothing about the test flight is in the save', !/vg31/.test(kept.get('pilot') ?? ''));
   game.end();
-  check('back on the title screen the aircraft has gone back', !game.started && p.trial === null && p.airframe.id === 'sf26' && game.jet.airframe === 'sf26' && flight.tune.top === 1 && flight.tune.turn === 1 && text('fl-name') === 'SF-26 Ashwing' && up('flown'));
+  check('back on the title screen the aircraft has gone back', !game.started && p.trial === null && p.airframe.id === 'sf26' && game.jet.airframe === 'sf26' && flight.tune.top === 1 && flight.tune.turn === 1 && text('fl-name') === 'SF-26 Ashwing');
   check('...the credits are kept', p.credits === earned && JSON.parse(kept.get('pilot')).credits === earned);
   check('...and the card says it was a test flight and what the aircraft costs', up('sortie') && text('so-head') === 'Test flight over' && up('so-jet') && /VG-31 Longreach: 9,810 credits more/.test(text('so-jet')) && !up('takeoff'), `${text('so-head')} / ${text('so-jet')}`);
+  check('the nameplate keeps out from under the card, and comes back when the card is tapped away', !up('flown') && ($('sortie').click(), !up('sortie') && up('flown')));
   H.open();
   check('the hangar then opens on that aircraft, ready to be bought', up('hg-jets') && game.jet.airframe === 'vg31' && text('hg-jet-name') === a.name && document.activeElement === row('vg31'));
   // buying it: asked first
