@@ -500,6 +500,19 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     safe('the far face of the fin', () => draw('tailFlip', fin(true, true)));
   }
 
+  // The floor under the glass: the skin under the whole canopy (`P.glass`: its triangles seen from above, from
+  // jet.js) is dark, so thin glass shows a dark cockpit with the pilot in it, not pale paint. It is not cut out.
+  if (P.glass && P.glass.length >= 6) run(() => safe('the floor under the glass', () => {
+    const [a, d, e, f] = REG.top(S), g = layers[0].g, q = P.glass;
+    g.save(); g.setTransform(a, 0, 0, d, e, f);
+    g.fillStyle = g.strokeStyle = '#0b0c0e'; g.lineWidth = 0.03; g.lineJoin = 'round';
+    for (let i = 0; i + 5 < q.length; i += 6) {
+      if (!(Number.isFinite(q[i] + q[i + 1] + q[i + 2] + q[i + 3] + q[i + 4] + q[i + 5]))) continue;
+      g.beginPath(); g.moveTo(q[i], q[i + 1]); g.lineTo(q[i + 2], q[i + 3]); g.lineTo(q[i + 4], q[i + 5]); g.closePath(); g.fill(); g.stroke();
+    }
+    g.restore();
+  }));
+
   // The opening where the pilot sits. From the pilot's seat the skin is cut away along this line to show the
   // cockpit underneath (alpha under 0.5 is cut: see `alphaTest` in jet.js). From outside it is not cut: the well
   // is left as a dark floor under the glass, with the seat and the pilot standing out of it.
