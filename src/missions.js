@@ -477,7 +477,7 @@ function showBrief(id) {
   }
   // the aircraft being flown, and a line of advice about what suits this mission (advice: nothing is locked)
   const a = game.progress?.airframe, suited = fit(m, a);
-  if (ui.brJet) { ui.brJet.hidden = !a?.name; ui.brJet.textContent = a?.name ? `Aircraft: ${a.name}${a.kind ? ' · ' + a.kind : ''}` : ''; }
+  if (ui.brJet) { ui.brJet.hidden = !a?.name; ui.brJet.textContent = a?.name ? `Aircraft: ${a.name}${a.kind ? ' · ' + a.kind : ''}.` : ''; }
   if (ui.brSuits) {
     const own = a?.short ?? a?.name;
     ui.brSuits.hidden = !m.suits?.text;

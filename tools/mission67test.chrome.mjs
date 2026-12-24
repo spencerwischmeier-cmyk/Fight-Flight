@@ -2,7 +2,8 @@
 // the strike's briefing with the aircraft being flown and the way to the hangar and back, the strike flown (targets
 // on the real island, the radar first, a fuel tank taking its neighbours), the last mission run fast, the closing
 // screen, and the list showing the campaign as done. Screenshots in shots/r-*.jpg. (Measured at 122 s on the
-// shared build machine before five of its thirteen pictures were dropped; it prints how long it took.)
+// shared build machine, before seven of its thirteen pictures and three changes of screen size were dropped; it
+// prints how long it took.)
 // usage: flock -w 300 /tmp/chrome.lock node tools/mission67test.chrome.mjs [prefix for screenshots, default shots/r]
 import puppeteer from 'puppeteer-core';
 import http from 'http';
@@ -88,9 +89,7 @@ await tapEl('#br-change'); await sleep(250);
 check('it opens the hangar on its Jets tab', await vis('hangar') && !(await vis('mission')) && await page.evaluate(() => !!document.activeElement?.dataset?.jet || !!document.querySelector('#hangar [data-jet]')?.getClientRects().length), await page.evaluate(() => document.activeElement?.outerHTML?.slice(0, 120)));
 await page.evaluate(() => window.__game.hangar.close()); await sleep(250);
 check('closing the hangar comes back to the same briefing', await vis('mission-brief') && !(await vis('hangar')) && !(await vis('start')) && await text('br-name') === 'Cold Morning' && await page.evaluate(() => document.activeElement?.id) === 'br-launch', `${await text('br-name')} ${await page.evaluate(() => document.activeElement?.id)}`);
-await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await sleep(400);
-check('the briefing fits a phone held upright', await fits(), await sheet());
-await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await sleep(400);
+// (a briefing held upright, aircraft line and all, is looked at in tools/mission45test.chrome.mjs)
 
 // ---- the strike flown
 await tapEl('#br-launch');
@@ -114,8 +113,6 @@ await page.evaluate(() => { const c = window.__game.combat; c._kill(window.__gam
 check('the radar down: now every target, counted from one', await wait('document.getElementById("ob-goal").textContent === "Destroy the targets" && document.getElementById("ob-count").textContent === "1/8"', 15000), `${await text('ob-goal')} ${await text('ob-count')}`);
 await page.evaluate(() => { const c = window.__game.combat; c._kill(window.__game.missions.targets.find(e => e.kind === 'fuel'), 'missile'); });
 check('one fuel tank takes the other and the gun beside them: 4/8', await wait('document.getElementById("ob-count").textContent === "4/8"', 15000), await text('ob-count'));
-await sleep(500);
-await shot('6-fuel');
 check('the rest destroyed wins it', await sweep() && /Mission accomplished/.test(await text('mission-banner')), await text('mission-banner'));
 check('then the debrief', await wait('!document.getElementById("mission-debrief").hidden', 60000));
 await sleep(300);
@@ -152,7 +149,6 @@ check('and a phone held upright', await fits(), await sheet());
 await shot('11-end-portrait');
 await page.setViewport({ width: 667, height: 375, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await sleep(400);
 check('and a small phone', await fits(), await sheet());
-await shot('12-end-small');
 await tapEl('#end-list');
 check('the list says the campaign is complete and offers the report again', await vis('mission-list') && await vis('list-sub') && /Complete/.test(await text('list-sub')) && await vis('list-end') && await page.evaluate(() => [...document.querySelectorAll('.m-row')].every(b => !b.disabled)), await text('list-sub'));
 check('the finished list fits a small phone', await fits(), await sheet());

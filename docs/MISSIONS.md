@@ -143,7 +143,8 @@ because Sundial says the minutes out loud. Turning the level down in the pause m
   shows the mission list.
 - News: `campaign:done { missions, score, time, rank }` (once, when the last mission is first cleared),
   `mission:start { id, name }`, `mission:objective { text, done, total, at }`, and
-  `mission:end { id, won, score, rank, kills, sunk, time, damage, losses, leaks, level, quit }`. `quit` is true when the
+  `mission:end { id, won, score, rank, kills, sunk, wrecked, time, damage, losses, leaks, level, quit }` (`wrecked`: ground
+  targets destroyed). `quit` is true when the
   player left by the pause menu (Main menu or Restart); such a mission is never `won`.
 - Saved under `game.store` key `missions`: `{ [id]: { cleared, rank, score, time, fast } }`: the best rank, the best
   score with its time, and `fast`, the quickest win.
