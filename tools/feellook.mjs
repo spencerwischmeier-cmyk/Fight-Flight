@@ -53,6 +53,10 @@ await sleep(1500); await shot('noon');
 await page.evaluate(() => { window.__game.scenery?.setSky('night'); });
 await sleep(1500); await shot('night');
 out.glass = await page.evaluate(() => ({ on: window.__game.hud.glass, fs: window.__game.hud._fs }));
+out.cockpit = await frames(out.firing.at);      // (the first look round the cockpit, and two changes of sky)
+out.top = await page.evaluate(() => window.__game.perf?.top ?? null);
+// the comfort row: "Shake only" keeps the camera's movement and never greys the picture
+out.comfort = await page.evaluate(() => { const G = window.__game, b = document.querySelector('[data-comfort="shake"]'); if (!b) return null; const was = document.querySelector('[data-comfort][aria-pressed="true"]')?.dataset.comfort; b.click(); const r = { feel: G.rig.feel, pressed: b.getAttribute('aria-pressed') }; document.querySelector(`[data-comfort="${was}"]`)?.click(); return r; });
 // photo mode
 await page.evaluate(() => { window.__game.scenery?.setSky('dusk'); window.__game.rig.mode = 'chase'; });
 await sleep(700);
