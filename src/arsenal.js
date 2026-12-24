@@ -59,7 +59,7 @@ export function install() {
     if (!flying()) return;
     let next = ids.indexOf(combat.special.id);
     for (let i = 0; i < ids.length; i++) { next = (next + 1) % ids.length; if (owned(ids[next])) break; }
-    if (ids[next] === combat.special.id) { use('special'); note(`${combat.special.name} is the only special bought`); return; }
+    if (ids[next] === combat.special.id) { use('special'); note(`${combat.special.name}: no other bought`); return; }
     select(ids[next]);
     use('special');
     play('switch');
