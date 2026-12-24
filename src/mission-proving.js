@@ -39,7 +39,7 @@ export const COURSES = {
     blurb: 'Ten gates in a tight zigzag low over the sea stacks of The Tines.',
     start: { x: 27400, y: 340, z: 23300, heading: -Math.PI / 2 },
     gates: weave(29400, 23300, 10, 560, 300, 340),
-    radius: 150, limit: 100, medals: { gold: 42.5, silver: 50, bronze: 60 },      // (stand-in: the tightest turner 41.2 s, the next 43.6, the first jet 53.3; every aircraft in the order of its turn)
+    radius: 150, limit: 100, medals: { gold: 42.5, silver: 46.5, bronze: 60 },   /* (the lead, at the round 5 merge: the flight model that was merged turns quicker; times now 40.6, 41.4 and 48.5) */      // (stand-in: the tightest turner 41.2 s, the next 43.6, the first jet 53.3; every aircraft in the order of its turn)
   },
   // the toughest, with the most rockets and the biggest gun: a short strike through ground fire
   // (no gates: `sites` are stood on the island named by `at`, x and z metres from its middle, the way a mission's
