@@ -289,7 +289,7 @@ left and right lean. Keys: L, and Q and E. Every visit starts with the normal le
 **The take-off film** (`src/takeoff.js`, `game.takeoff`). Before every flight (free flight, missions, proving
 flights) the aircraft stands on its wheels at the land end of Harrow's runway, winds up, rolls, lifts its nose
 at 0.9 of its own stall speed, leaves the ground, sends its legs up and climbs away; then the flight begins
-exactly as it would have. About nine seconds (7.9 s for the Wishbone, 10.9 s for the Bulwark: `FILM.push` times
+exactly as it would have. About nine seconds (8.1 s for the Wishbone, 11.1 s for the Bulwark: `FILM.push` times
 the aircraft's thrust over its mass is the push).
 - `plan({ base, thrust, mass, stall, wheels, heightAt })` is only numbers: the whole path summed ahead in 1/120 s
   steps, so any frame rate shows the same film. `plan.at(t, out)` gives place, pitch, speed, `gear`, `spool`,
