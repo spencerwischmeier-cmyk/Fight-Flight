@@ -689,10 +689,10 @@ export function install() {
   // Tail at the middle of the jet pipes, Above over the middle of its length, Wheels half way up the main legs.
   // `need.orbit` and `need.elev` stand in for the table's when an aircraft's shape asks for another place to stand.
   // False when the drawing code holds no model to measure (then the pilot's eye and the table's zoom stand in).
-  const want3 = new THREE.Vector3(), cur3 = new THREE.Vector3(), need = { w: 0, h: 0, near: 0, orbit: null, elev: null };
+  const want3 = new THREE.Vector3(), cur3 = new THREE.Vector3(), need = { w: 0, h: 0, near: 0, cap: Infinity, orbit: null, elev: null };
   function aimFor(name) {
     const jet = game.jet, m = jet?.model, A = m?.anchors, box = m?.size?.box, eye = jet?.eye ?? A?.eye;
-    want3.set(0, 0, 0); need.orbit = null; need.elev = null;
+    want3.set(0, 0, 0); need.orbit = null; need.elev = null; need.cap = Infinity;
     if (!A || !box) {
       if (eye && name === 'cockpit') want3.set(0, eye.y ?? 0, eye.z ?? 0);
       else if (eye && name === 'tail') want3.set(0, 0, (eye.z ?? 0) * -1.7);
@@ -730,6 +730,9 @@ export function install() {
       // nothing hung under the wings in the way)
       need.w = wide + 1.8; need.h = 1.5; need.near = n && n < G.length ? (want3.z - front) / Math.cos(0.4) + 1.5 : 5;
       want3.y *= 0.6;
+      // (on a narrow, upright picture the width would stand it 20 m off, beyond the showroom's floor: no further
+      // than this for the width's sake, and the outer wheels may then touch the picture's edges)
+      need.cap = need.near + 2.5;
     }
     return true;
   }
@@ -807,7 +810,7 @@ export function install() {
     let off = 0;                               // how far off a measured look stands, in metres (0: not measured)
     let elev = 0;
     if (fix) {
-      if (aimFor(fix.name)) off = Math.max(need.w / hx, need.h / hy, need.near);
+      if (aimFor(fix.name)) off = Math.max(Math.min(need.w / hx, need.cap), need.h / hy, need.near);
       const to = need.orbit ?? fix.orbit, d = turnWay(to - rig.orbit);
       rig.orbit = Math.abs(d) < 0.02 ? to : rig.orbit + d * e;      // (held there: the rig's own slow circling is taken back out)
       elev = need.elev ?? fix.elev;

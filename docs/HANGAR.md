@@ -173,9 +173,11 @@ The aircraft can be handled wherever the panel is not:
   `game.jet.model`: its `anchors` and `size`, docs/AIRCRAFT.md), not a share of its length: Nose from ahead, aimed
   at the height of `anchors.gun`, far enough off to take in the span; Cockpit at `jet.eye`; Tail at the middle of
   `anchors.flames`; Above over the middle of its length, far enough to take in span and length; Wheels half way
-  up the main legs (every point of `anchors.gear` but the foremost), low on the lit front quarter, looking along
-  the floor. Each says what it must keep in the picture (`need.w`, `need.h`, half-width and half-height in metres,
-  and `need.near`, the nearest it may stand); the distance is worked out from the free part of the picture (beside
+  up the main legs (every point of `anchors.gear` but the foremost), from just ahead of the nose wheel and a little
+  to its lit side, a hand's height over the floor: the nose leg in the foreground, the main legs behind it. A Tail
+  look at pipes that sit well ahead of the aircraft's end (twin booms) stands straight behind and low instead of
+  on the quarter (`need.orbit`, `need.elev`). Each says what it must keep in the picture (`need.w`, `need.h`, half-width and half-height in metres,
+  `need.near`, the nearest it may stand, and `need.cap`, the furthest the width may push it); the distance is worked out from the free part of the picture (beside
   the panel, or all of it while looking closer), so the same look fits a phone on its side and upright. With no
   model to measure (a test's stand-in) the pilot's eye and the table's `zoom` stand in. The camera is carried
   along with its aim (`view.aim`: metres from the aircraft's middle), eases there in about half a second and is
