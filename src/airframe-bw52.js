@@ -6,8 +6,8 @@
 import standIn from './airframe-st44.js';
 
 export default {
-  id: 'bw52', name: 'BW-52 Broadleaf', short: 'Broadleaf', kind: 'Flying-wing striker', price: 13000, serial: 'BW 52-006',
-  about: 'A flying wing with no tail. Carries the most, turns the widest.',
+  id: 'bw52', name: 'BW-52 Broadleaf', short: 'Broadleaf', kind: 'Flying-wing striker', price: 12000, serial: 'BW 52-006',
+  about: 'A flying wing. Carries the most, turns the widest.',
   fly: { top: 0.92, thrust: 0.9, turn: 0.8, roll: 0.78, mass: 1.28, stall: 0.95, grip: 1.2 }, armour: 1.15, missiles: 96,
   special: 1.5, gun: 0.9, engines: 2,
   spec: standIn.spec,

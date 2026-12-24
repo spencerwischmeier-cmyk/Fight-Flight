@@ -6,8 +6,8 @@
 import standIn from './airframe-dl9.js';
 
 export default {
-  id: 'fs17', name: 'FS-17 Switchback', short: 'Switchback', kind: 'Forward-swept fighter', price: 12000, serial: 'FS 17-311',
-  about: 'Forward-swept wings. Turns tightest of all, and pays for it in speed.',
+  id: 'fs17', name: 'FS-17 Switchback', short: 'Switchback', kind: 'Forward-swept fighter', price: 11000, serial: 'FS 17-311',
+  about: 'Turns tightest of all, and loses speed doing it.',
   fly: { top: 0.98, thrust: 1.05, turn: 1.28, roll: 1.15, mass: 0.92, stall: 0.85, grip: 0.85 }, armour: 0.85, missiles: 48,
   special: 0.9, gun: 1, engines: 2,
   spec: standIn.spec,

@@ -14,9 +14,12 @@ export const JET = FIRST_JET;                  // the jet every pilot starts wit
 
 // What things pay, in credits. A kill pays by what was shot down (the arsenal's kinds of enemy and ship; a kind not
 // listed here pays `missile`), and one made with the gun pays `gunExtra` on top: so a fighter is 100, or 150 by gun.
+// Round 4, with nine aircraft to buy: the first win of each mission pays `firstWin` on top, so a new pilot's first
+// won mission all but buys the cheapest aircraft by itself (src/airframes.js has the prices and what they assume).
 export const PAY = {
   missile: 100, gun: 150, clear: 150, mission: 400, rank: { S: 800, A: 500, B: 250, C: 100 },
   kind: { fighter: 100, drone: 40, heavy: 250, ace: 300, cargo: 200, escort: 400 }, gunExtra: 50,
+  firstWin: 600,
 };
 
 const STATS = ['missileKills', 'gunKills', 'sorties', 'time', 'shotDown', 'hits', 'waves', 'cleanWaves', 'bestStreak',
@@ -89,7 +92,8 @@ export class Progress {
     this._hit = false;              // has the jet been hit since the last wave was cleared
     this.lastPay = { n: 0, why: '' };
     this._sortie = null;            // the tally of the flight in hand
-    this.lastSortie = null;         // { mode, kills, time, credits, shotDown, medals: [names] } once a flight has ended
+    this.lastSortie = null;         // { mode, kills, time, credits, shotDown, medals: [names], jet, trial } once a flight has ended
+    this.trial = null;              // the id of an aircraft being tried before buying (never saved), or null
     this._award(true);              // medals an older save already deserves, without the fanfare
   }
 
@@ -101,8 +105,20 @@ export class Progress {
   get selected() { return this.record.selected; }
   get upgrades() { return this.record.upgrades; }      // { engine, agility, armour, missiles, flares }, each 0 to 3
   get kills() { return this.record.stats.missileKills + this.record.stats.gunKills; }
-  // The jet being flown, as the fight needs it: { id, name, armour, missiles } (src/airframes.js says what each is)
-  get airframe() { return fighting(airframeById(this.record.selected.jet) ?? AIRFRAMES[0]); }
+  // The jet being flown, as the fight needs it: { id, name, armour, missiles, ... } (src/airframes.js says what each
+  // is). On a test flight it is the aircraft being tried, not the one chosen.
+  get flying() { return airframeById(this.trial) ?? airframeById(this.record.selected.jet) ?? AIRFRAMES[0]; }
+  get airframe() { return fighting(this.flying); }
+  // Try an aircraft before buying it: until tryOut(null) the pilot flies it, and nothing about it is saved. Says
+  // whether there is such an aircraft. (One already owned is simply chosen: there is nothing to try.)
+  tryOut(id) {
+    const a = id == null ? null : airframeById(id);
+    if (id != null && !a) return false;
+    const next = a && !this.owns('jet', a.id) ? a.id : null;
+    if (a && !next) return this.select('jet', a.id);
+    if (next !== this.trial) { this.trial = next; this._announce('progress:change', this.record); }
+    return true;
+  }
   // the best rank on any mission, or null
   get bestRank() {
     let best = -1;
@@ -194,7 +210,7 @@ export class Progress {
     this._flying = true; this._t0 = this._clock(); this._flown = 0; this._counted = false;
     this._streak = 0; this._hit = false;
     const s = this.record.stats;
-    this._sortie = { mode, kills: this.kills, earned: s.earned, shotDown: s.shotDown, medals: [] };
+    this._sortie = { mode, kills: this.kills, earned: s.earned, shotDown: s.shotDown, medals: [], jet: this.flying.id, trial: !!this.trial };
   }
   end() {
     if (!this._flying) return;
@@ -203,7 +219,7 @@ export class Progress {
     this._changed();
     // what that flight came to, for the card on the title screen
     const s = this.record.stats, t = this._sortie;
-    this.lastSortie = { mode: t.mode, kills: this.kills - t.kills, time: this._flown, credits: s.earned - t.earned, shotDown: s.shotDown - t.shotDown, medals: t.medals };
+    this.lastSortie = { mode: t.mode, kills: this.kills - t.kills, time: this._flown, credits: s.earned - t.earned, shotDown: s.shotDown - t.shotDown, medals: t.medals, jet: t.jet, trial: t.trial };
     this._sortie = null;
   }
   // Save the flight so far (the time flown) without ending it: for when the game is put in the background.
@@ -243,13 +259,15 @@ export class Progress {
     if (res.won) {
       const rank = RANKS.includes(res.rank) ? res.rank : null;
       s.missionsCleared++;
+      let first = false;                          // (a mission with no name cannot be told from the last: no first-win pay)
       if (id && id !== '__proto__') {
         const m = this.record.missions[id] ?? (this.record.missions[id] = { cleared: 0, rank: null, score: 0 });
+        first = m.cleared === 0;
         m.cleared++;
         if (RANKS.indexOf(rank) > RANKS.indexOf(m.rank)) m.rank = rank;
         m.score = Math.max(m.score, Math.floor(count(res.score)));
       }
-      pay = PAY.mission + (rank ? PAY.rank[rank] : 0);
+      pay = PAY.mission + (rank ? PAY.rank[rank] : 0) + (first ? PAY.firstWin : 0);      // (one sum, so lastPay is the whole of it)
     }
     if (pay) this.earn(pay, 'mission'); else this._changed();
     return pay;
