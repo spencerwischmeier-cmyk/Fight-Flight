@@ -3,7 +3,7 @@
 // player touches: the weapon switch and its buttons, the special weapon's line in the readouts, the extra marks on
 // the flat display, the difficulty row in the pause menu, and what the other parts of the game are told.
 import { game, on, emit } from './game.js';
-import { SPECIALS, KINDS, LEVELS } from './weapon-data.js';
+import { SPECIALS, KINDS, LEVELS, SHIPS, waveMix } from './weapon-data.js';
 
 const INK = '#f6ecda', AMBER = '#ffb45e', RED = '#ff5c4d', EDGE = 'rgba(8,12,18,0.5)';
 const FONT = '600 11px "Saira", system-ui, sans-serif', SMALL = '600 9px "Saira", system-ui, sans-serif';
@@ -16,6 +16,21 @@ export function install() {
   const ui = { special: $('special'), swap: $('swap'), fire: $('missile'), line: $('s-sp'), row: $('row-level') };
   const ids = Object.keys(SPECIALS);
   const flying = () => game.started && !game.paused;
+  const say = (key, opts) => game.sound?.say?.(key, opts);          // a recorded radio or cockpit line, when there is sound
+  const play = (name, opts) => game.sound?.play?.(name, opts);
+
+  // ---- the land, for the fight: enemy jets, missiles and gun rounds keep out of it, and it blocks a lock
+  combat.ground = (x, z) => game.scenery?.heightAt?.(x, z) ?? 0;
+  combat.landBetween = (a, b) => game.scenery?.landBetween?.(a, b) ?? false;
+
+  // main.js hands on two details with each piece of the fight's news. Some news now carries a third (the enemy
+  // or ship a 'kill' is about), so that news is handed on from here, all three details of it.
+  const handOn = combat.onEvent;
+  combat.onEvent = (name, a, b, c) => {
+    if (c === undefined) { handOn?.(name, a, b); return; }
+    game.sound?.event?.(name, a, b);
+    emit(name, a, b, c);
+  };
 
   // ---- which special weapon is carried, and which weapon the fire control fires
   // Carry a special weapon. The choice is remembered for next time.
@@ -27,26 +42,28 @@ export function install() {
   }
   // Set the fire control to 'standard' (the missile) or 'special'.
   function use(which) { combat.setWeapon(which); refresh(); }
-  function say(text) { if (game.started) game.toast(text, 'info'); }
+  function note(text) { if (game.started) game.toast(text, 'info'); }
 
   // the controls: one fire control, a switch between the two weapons, and a way to carry a different special
   controls.on.weapon = () => {
     if (!flying()) return;
     use(combat.weapon === 'special' ? 'standard' : 'special');
-    game.sound?.click();
-    say(combat.weapon === 'special' ? `${combat.special.name} selected` : 'Missile selected');
+    play('switch');
+    note(combat.weapon === 'special' ? `${combat.special.name} selected` : 'Missile selected');
+    if (combat.weapon === 'special' && combat.specialAmmo > 0) say('bSpecial', { pri: 3, every: 25, ttl: 2 });
   };
   controls.on.swap = () => {
     if (!flying()) return;
     select(ids[(ids.indexOf(combat.special.id) + 1) % ids.length]);
     use('special');
-    game.sound?.click();
-    say(`${combat.special.name}: ${combat.special.hint}`);            // (short: the notice is one line, and a phone held upright is narrow)
+    play('switch');
+    note(`${combat.special.name}: ${combat.special.hint}`);            // (short: the notice is one line, and a phone held upright is narrow)
   };
   controls.on.pick = n => {
     if (!flying() || !ids[n]) return;
     select(ids[n]); use('special');
-    say(`${combat.special.name} selected`);
+    play('switch');
+    note(`${combat.special.name} selected`);
   };
 
   // ---- the buttons and the readout line. Everything here is written only when what it shows has changed.
@@ -93,11 +110,41 @@ export function install() {
       if (controls.pad && combat.weapon === 'standard') { game.toast('D-pad right: special. Left: swap', 'info'); store.set('pad-hint', String(+store.get('pad-hint', '0') + 1)); }
     }
   });
-  on('begin', () => { refresh(); hintAt = +store.get('pad-hint', '0') < 3 ? game.time + 8 : 0; });
+  on('begin', () => {
+    // the hangar's upgrades: the fight looks after armour, missiles and flares (the hangar does engine and agility)
+    combat.setUpgrades(game.progress?.upgrades ?? null);
+    met.clear();
+    if (params.get('ships')) {
+      // (for testing: ?ships=1 puts a small convoy just ahead as flying starts)
+      const f = game.flight, h = Math.atan2(-f.forward.x, -f.forward.z) * 180 / Math.PI;
+      combat.spawnShips(['escort', 'cargo', 'cargo'].map((kind, i) => ({ kind, x: f.pos.x + f.forward.x * (2600 + i * 350) + f.forward.z * (i - 1) * 300, z: f.pos.z + f.forward.z * (2600 + i * 350) - f.forward.x * (i - 1) * 300, heading: h + 70 })));
+    }
+    refresh(); hintAt = +store.get('pad-hint', '0') < 3 ? game.time + 8 : 0;
+  });
   on('end', refresh);
 
   // a rising pip as each jet of a multi-target lock is caught
-  on('multilock', n => game.sound?.beep(1500 + n * 180, 0.05, 0.14));
+  on('multilock', n => { game.sound?.beep(1500 + n * 180, 0.05, 0.14); if (n >= 2) say('bMulti', { pri: 3, every: 20, ttl: 2 }); });
+
+  // ---- sounds and radio lines for the weapons, the kinds of enemy and the ships (each held back so it does not nag)
+  on('special', id => { if (id === 'cinder') play('rockets'); else if (id === 'sunlance') play('launchBig'); });
+  on('empty', () => say('bEmpty', { pri: 4, every: 8, ttl: 3 }));
+  on('range', () => say('bRange', { pri: 3, every: 10, ttl: 2 }));
+  on('crash', () => say('bTerrain', { pri: 6, every: 8, ttl: 2 }));
+  on('flak', pos => play('boomB', { pos, gain: 0.5, ref: 700 }));
+  on('foeGun', pos => play('gun', { pos, gain: 0.5, ref: 500 }));
+  // free flight: Sundial calls each kind of enemy the first time it turns up in a sortie, and an ace has a word too
+  const FIRST = { ace: 'mAces', heavy: 'mHeavy', drone: 'mDrones' }, met = new Set();
+  on('wave', wave => {
+    for (const [kind] of waveMix(wave)) {
+      if (!FIRST[kind] || met.has(kind)) continue;
+      met.add(kind);
+      say(FIRST[kind], { pri: 5, every: 90, wait: 3, ttl: 9 });
+      if (kind === 'ace') say('eAce', { pri: 3, every: 90, wait: 9, ttl: 9 });
+    }
+  });
+  on('ships', () => say('mShips', { pri: 5, every: 90, wait: 5, ttl: 10 }));
+  on('kill', (left, how, e) => { if (e?.kind === 'ace') say('eAceDown', { pri: 4, every: 12, wait: 0.5, ttl: 3 }); });
 
   // ---- extra marks on the flat display: what kind each enemy is, how much armour a big one has left, the other
   // boxes of a multi-target lock, and where to put the nose for rockets
@@ -155,11 +202,14 @@ export function install() {
   ui.row.hidden = false;
 
   // ---- what the other parts of the game can see and do
-  const weapons = Object.values(SPECIALS), kinds = Object.keys(KINDS);
+  const weapons = Object.values(SPECIALS), kinds = Object.keys(KINDS), ships = Object.keys(SHIPS);
   Object.assign(weapons, SPECIALS);          // the list, and each weapon by its id as well
   Object.assign(kinds, KINDS);               // the names (what combat.spawn(n, { kind }) takes), and each kind's numbers by name
+  Object.assign(ships, SHIPS);               // the same for ships (what combat.spawnShips([{ kind }]) takes)
   game.arsenal = {
-    weapons, kinds, levels: LEVELS,
+    weapons, kinds, ships, levels: LEVELS,
+    spawnShips: list => combat.spawnShips(list),              // [{ kind: 'escort' | 'cargo', x, z, heading, speed }] -> the ship objects
+    get upgrades() { return combat.up; },                     // what the hangar's upgrades are doing for this jet
     get current() { return combat.special; },                 // the special weapon carried
     get selected() { return combat.weapon; },                 // 'standard' or 'special': what the fire control fires
     get ammo() { return combat.rounds[combat.special.id]; },  // rounds left for the special weapon carried

@@ -1,0 +1,133 @@
+// Ships: low-polygon hulls made in code (an escort warship and a cargo ship, both invented), one instanced mesh
+// for each class and one mesh for every wake. The fight (combat.js) moves the ships and says where they are;
+// this file only draws them.
+import * as THREE from 'three';
+import { withFar, FAR_PARS } from './effects.js';
+
+export const MAX_SHIPS = 6;
+
+const GREY = [0.34, 0.37, 0.41], DECK = [0.25, 0.27, 0.3], HOUSE = [0.52, 0.55, 0.58], DARK = [0.1, 0.11, 0.13];
+const BLACK = [0.07, 0.09, 0.12], RUST = [0.42, 0.16, 0.1], TEAL = [0.1, 0.33, 0.36], SAND = [0.56, 0.47, 0.3], WHITE = [0.72, 0.72, 0.7];
+
+// One box of a ship: w wide, h tall, l long, its middle at (x, y, z); the bow is toward -z. `plan` pinches the
+// box along its length (a width for each station from bow to stern) to make a pointed hull, and `keel` narrows
+// its bottom edge.
+function part(out, w, h, l, x, y, z, col, plan = null, keel = 1) {
+  const n = plan ? plan.length - 1 : 1;
+  const g = new THREE.BoxGeometry(w, h, l, 1, 1, n).toNonIndexed(), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    let px = p.getX(i);
+    const py = p.getY(i), pz = p.getZ(i);
+    if (plan) px *= plan[Math.round((pz / l + 0.5) * n)];
+    if (py < 0) px *= keel;
+    out.pos.push(px + x, py + y, pz + z); out.col.push(col[0], col[1], col[2]);
+  }
+  g.dispose();
+}
+function finish(out) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(out.pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(out.col, 3));
+  g.computeVertexNormals();               // (no shared corners, so every face is flat: the low-polygon look)
+  return g;
+}
+
+// The escort: a long grey hull, a gun forward, a bridge with a mast, one funnel, a missile box and a gun aft.
+export function buildEscortGeometry() {
+  const o = { pos: [], col: [] };
+  part(o, 15, 9, 132, 0, 3.5, 0, GREY, [0.04, 0.6, 0.94, 1, 1, 0.95, 0.72], 0.5);
+  part(o, 10, 0.6, 96, 0, 8.2, 6, DECK);
+  part(o, 5.5, 3, 6.5, 0, 9.8, -42, HOUSE); part(o, 0.8, 0.8, 9, 0, 10.4, -49, DARK);
+  part(o, 11, 8, 18, 0, 12.4, -18, HOUSE); part(o, 8, 4, 10, 0, 18.4, -17.5, HOUSE); part(o, 8.3, 1.2, 10.3, 0, 18.9, -17.5, DARK);
+  part(o, 1.3, 15, 1.3, 0, 27.5, -12, DARK); part(o, 8, 1, 1.6, 0, 33, -12, DARK);
+  part(o, 5, 9, 8, 0, 13, 8, HOUSE); part(o, 5.3, 2, 8.3, 0, 18.4, 8, DARK);
+  part(o, 10, 5, 20, 0, 10.9, 30, HOUSE);
+  part(o, 6.5, 4, 6.5, 0, 10.4, 47, DARK);
+  part(o, 4.5, 2.6, 5.5, 0, 9.7, 57, HOUSE); part(o, 0.7, 0.7, 7, 0, 10.2, 62.5, DARK);
+  return finish(o);
+}
+
+// The cargo ship: a deep dark hull, blocks of cargo down the deck, and the bridge right aft.
+export function buildCargoGeometry() {
+  const o = { pos: [], col: [] };
+  part(o, 22, 12, 170, 0, 4.5, 0, BLACK, [0.06, 0.72, 1, 1, 1, 1, 0.86], 0.7);
+  part(o, 22.2, 1.6, 150, 0, 1, 4, RUST, [0.5, 0.92, 1, 1, 1, 1, 0.86], 0.9);
+  const cargo = [RUST, TEAL, SAND, TEAL, RUST];
+  for (let i = 0; i < 5; i++) part(o, 17, i % 2 ? 9 : 6.5, 21, 0, 10.5 + (i % 2 ? 4.5 : 3.25), -58 + i * 24, cargo[i]);
+  part(o, 1.4, 14, 1.4, 0, 17, -74, DARK);
+  part(o, 20, 15, 15, 0, 18, 66, WHITE); part(o, 20.4, 1.4, 15.4, 0, 22, 66, DARK);
+  part(o, 6, 8, 6, 0, 29.5, 70, DARK);
+  return finish(o);
+}
+
+const _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _m = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1);
+
+export class Fleet {
+  constructor(far) {
+    // (ships sit in the sea, which is painted, not built: the part of a hull below the water is simply not drawn)
+    const skin = () => {
+      const mat = withFar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.05 }), far), base = mat.onBeforeCompile;
+      mat.onBeforeCompile = sh => { base(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', 'if (vFarWorld.y < 0.0) discard;\n#include <dithering_fragment>'); };
+      mat.customProgramCacheKey = () => 'far-ship';
+      return mat;
+    };
+    this.mesh = {
+      escort: new THREE.InstancedMesh(buildEscortGeometry(), skin(), MAX_SHIPS),
+      cargo: new THREE.InstancedMesh(buildCargoGeometry(), skin(), MAX_SHIPS),
+    };
+    for (const k in this.mesh) { const m = this.mesh[k]; m.count = 0; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); }
+
+    // every wake is one four-cornered patch of foam on the water behind its ship, all in one mesh
+    this.wakePos = new Float32Array(MAX_SHIPS * 12);
+    const uv = new Float32Array(MAX_SHIPS * 8), idx = [];
+    for (let i = 0; i < MAX_SHIPS; i++) { uv.set([-1, 0, 1, 0, -1, 1, 1, 1], i * 8); idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(this.wakePos, 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    this.wake = new THREE.Mesh(g, new THREE.ShaderMaterial({
+      uniforms: { ...far },
+      vertexShader: /* glsl */`
+        varying vec2 vUv; varying float vDist;
+        void main() { vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vDist = length(mv.xyz); gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: /* glsl */`
+        uniform vec3 uSmoke; varying vec2 vUv; varying float vDist;
+        ${FAR_PARS}
+        void main() {
+          // churned water down the middle, a line of foam along each edge, all of it fading astern
+          float across = abs(vUv.x), fade = 1.0 - vUv.y;
+          float middle = smoothstep(0.55, 0.0, across) * fade * fade;
+          float arms = smoothstep(0.22, 0.0, abs(across - 0.76)) * fade * 0.7;
+          float streak = 0.75 + 0.25 * sin(vUv.y * 90.0 + across * 9.0);
+          float a = clamp((middle * 0.85 + arms) * streak, 0.0, 1.0) * smoothstep(0.0, 0.04, vUv.y);
+          gl_FragColor = vec4(uSmoke * 1.15, a * 0.8 * (1.0 - cloudInFront(vDist)));
+        }`,
+      transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    }));
+    this.wake.frustumCulled = false; this.wake.renderOrder = 3;
+    this.wakes = 0;
+  }
+
+  // The meshes, for the scene.
+  get meshes() { return [this.mesh.escort, this.mesh.cargo, this.wake]; }
+
+  begin() { this.mesh.escort.count = 0; this.mesh.cargo.count = 0; this.wakes = 0; }
+  // One ship for this frame. e: { kind, k (its numbers), pos, fwd, heading, speed, down, list, trim, alive }.
+  add(e) {
+    const mesh = this.mesh[e.kind];
+    if (!mesh || mesh.count >= MAX_SHIPS) return;
+    _e.set(e.trim, e.heading, e.list);
+    mesh.setMatrixAt(mesh.count++, _m.compose(_p.set(e.pos.x, -e.down, e.pos.z), _q.setFromEuler(_e), _one));
+    if (!e.alive || e.speed < 1 || this.wakes >= MAX_SHIPS) return;          // a sinking ship leaves no wake
+    const a = this.wakePos, o = this.wakes++ * 12, k = e.k, fx = e.fwd.x, fz = e.fwd.z;
+    const sx = e.pos.x - fx * k.length * 0.42, sz = e.pos.z - fz * k.length * 0.42, len = 24 * e.speed, w0 = k.beam * 0.5, w1 = k.beam * 2.6;
+    a[o] = sx + fz * w0; a[o + 1] = 1.2; a[o + 2] = sz - fx * w0; a[o + 3] = sx - fz * w0; a[o + 4] = 1.2; a[o + 5] = sz + fx * w0;
+    const tx = sx - fx * len, tz = sz - fz * len;
+    a[o + 6] = tx + fz * w1; a[o + 7] = 1.2; a[o + 8] = tz - fx * w1; a[o + 9] = tx - fz * w1; a[o + 10] = 1.2; a[o + 11] = tz + fx * w1;
+  }
+  finish() {
+    this.mesh.escort.instanceMatrix.needsUpdate = true; this.mesh.cargo.instanceMatrix.needsUpdate = true;
+    this.wakePos.fill(0, this.wakes * 12);
+    this.wake.geometry.attributes.position.needsUpdate = true;
+  }
+}
