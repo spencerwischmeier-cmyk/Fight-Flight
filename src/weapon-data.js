@@ -65,6 +65,7 @@ export const KINDS = {
     jink: 1.35,              // it breaks across a lock that is building, turning this much harder while it does
     placed: 0.6,             // it holds its fire while the player's nose is on it (within about 53 degrees): it shoots from the side or behind
     bank: 1.48, roll: 4.2, burner: true, fall: [1.6, 1.6], pieces: 6,
+    shade: 0.8,              // its paint is drawn this much darker (dark red, not pink, under a noon sun)
   },
   // a bomber: big, slow and thickly armoured. It does not fight back, it just keeps coming.
   heavy: {

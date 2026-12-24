@@ -177,7 +177,7 @@ export class Ribbons {
       for (let i = 0; i < N; i++) {
         const j = Math.min(i, last), a = Math.max(0, j - 1), b = Math.min(last, j + 1);
         // where this bit of smoke has drifted to since it was left: with the wind, and wandering a little of its own
-        const secs = now - r.born[j], wob = r.born[j] * 2.3 + k;
+        const secs = Math.max(0, now - r.born[j]), wob = r.born[j] * 2.3 + k;
         const px = P[j * 3] + (wx + Math.sin(wob) * curl) * secs, py = P[j * 3 + 1] + (wy + Math.sin(wob * 1.7 + 1) * curl * 0.6) * secs, pz = P[j * 3 + 2] + (wz + Math.cos(wob * 1.3) * curl) * secs;
         this._t.set(P[a * 3] - P[b * 3], P[a * 3 + 1] - P[b * 3 + 1], P[a * 3 + 2] - P[b * 3 + 2]);
         this._c.set(cam.x - px, cam.y - py, cam.z - pz);

@@ -1127,8 +1127,11 @@ export class Combat {
         alive: true, kind: k.id, k, size: k.size, score: k.score, heading: h, speed: d.speed ?? k.speed, down: 0, list: 0, trim: 0, sink: 0,
         state: 'sail', timer: 0, gunT: 0, flakT: 1 + Math.random() * 2, landT: 0, veer: 0, cooldown: 4 + Math.random() * 5, smokeT: 0, flared: 0, bank: 0,
         hasGoal: false, spLock: 0, spCan: false, spT: 0, spHid: false, dist: 1e9, on: false, hot: !d.calm,
-        course: h, aim: h, cruise: d.speed ?? k.speed, lead: null, ax: 0, az: 0, see: true, seeT: 0, wreck: false,
+        course: h, aim: h, cruise: d.speed ?? k.speed, lead: null, ax: 0, az: 0, see: true, seeT: 0, wreck: false, arrived: false, reach: 0,
       });
+      // somewhere to sail to: it steers for the place, and stops when it is within `reach` of it (see _ship)
+      const g = d.goal;
+      if (g && Number.isFinite(g.x) && Number.isFinite(g.z)) { e.hasGoal = true; e.gx = g.x; e.gz = g.z; e.reach = g.reach > 0 ? g.reach : 400; }
       e.hp = e.maxHp = Math.round(k.armour * this.level.armour);
       e.pos.set(x, k.deck, z); e.vel.copy(e.fwd).multiplyScalar(e.speed);
       out.push(e); made[made.length - 1] = e;
@@ -1183,9 +1186,17 @@ export class Combat {
       want = Math.atan2(-(dx + lead.fwd.x * 420), -(dz + lead.fwd.z * 420));
       speed = clamp(lead.speed + along * 0.04, lead.speed * 0.4, k.speed * 1.15);
     } else if (lead) { e.lead = null; e.course = e.heading; want = e.course; }          // its guide is gone: it sails on as it is going
+    // A ship sent somewhere (goal: { x, z, reach }) steers for the place; inside `reach` of it, it has arrived: the
+    // news 'arrive' goes out once, and it slows and stops there. It stays in the fight, where it can still be sunk.
+    if (e.hasGoal) {
+      const gx = e.gx - e.pos.x, gz = e.gz - e.pos.z;
+      if (!e.arrived && gx * gx + gz * gz < e.reach * e.reach) { e.arrived = true; e.course = e.heading; this.emit('arrive', e); }
+      if (e.arrived) { speed = 0; want = e.heading; }
+      else if (!(lead && lead.alive)) want = Math.atan2(-gx, -gz);
+    }
     // land: twice a second it looks along the way it wants to go, and if land is there, a little further round to
     // each side in turn until the way is open (the side it chose last time first, so it does not dither)
-    if (!G) e.aim = want;
+    if (!G || e.arrived) e.aim = want;
     else if ((e.landT -= dt) <= 0) {
       e.landT = 0.5;
       const first = e.veer || 1;
@@ -1453,7 +1464,7 @@ export class Combat {
       if (off) far++; else n++;
       mesh.setMatrixAt(i, _m.compose(e.pos, e.quat, _one));
       // its one colour: white leaves the paint as it is; a hit flashes it, damage soots it, a wreck is scorched
-      const t = !e.alive ? 0.3 : now < e.hitT ? 2.6 : 1 - 0.3 * clamp(1 - e.hp / e.maxHp, 0, 1);
+      const t = !e.alive ? 0.3 : now < e.hitT ? 2.6 : (e.k.shade ?? 1) * (1 - 0.3 * clamp(1 - e.hp / e.maxHp, 0, 1));
       c[i * 3] = t; c[i * 3 + 1] = t > 1 ? t * 0.9 : t; c[i * 3 + 2] = t > 1 ? t * 0.7 : t;
     }
     this.drawn = { near: n, far };          // (how many jets were drawn from each shape this frame, for the tests)
@@ -1500,7 +1511,9 @@ export class Combat {
       if (d > 2600) { S.add(placeOf(A.nozzles[0], e.quat, e.pos, _a), clamp(d * 0.0016, 1.3, 14) * (1 + 0.5 * b), (5 + 9 * b) * behind, (1.9 + 4.5 * b) * behind, (0.45 + 2.2 * b) * behind, 0, 0, 0); }
       else for (const nz of A.nozzles) {
         placeOf(nz, e.quat, e.pos, _a);
-        S.add(_a, Math.max(R * (1.9 + 1.3 * b), d * 0.0016), (5 + 13 * b) * behind, (1.9 + 7 * b) * behind, (0.45 + 4.5 * b) * behind, 0, 0, 0);
+        // (close up a cruising engine is a dull glow down the pipe, not a sun: the full brightness is for the far-off spark)
+        const dim = 0.3 + 0.7 * clamp((d - 200) / 1200, 0, 1);
+        S.add(_a, Math.max(R * (1.5 + 1.3 * b), d * 0.0016), (5 * dim + 9 * b) * behind, (1.9 * dim + 5 * b) * behind, (0.45 * dim + 3.2 * b) * behind, 0, 0, 0);
         if (b < 0.06) continue;
         for (let j = 1; j <= 3; j++) {          // the flame: three puffs, each smaller and redder than the last
           _b.copy(_a).addScaledVector(e.fwd, -R * 2.1 * j * (0.5 + 0.6 * b));
