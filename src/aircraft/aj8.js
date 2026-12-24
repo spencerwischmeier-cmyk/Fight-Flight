@@ -56,6 +56,8 @@ export function build({ far = false } = {}) {
     const inner = F.wingPanel({ sign: s, at, far, spans: [0.4, 1.0, 2.2, 3.5], cut: FLAP });
     const outer = F.wingPanel({ sign: s, at, far, spans: [3.5, 3.62, 5.2, 6.5, 6.6, 6.85], cut: AILERON });
     skin.push(...inner.fixed, ...outer.fixed);
+    // a long fairing where the thick wing leaves the shoulder
+    if (!far) skin.push(K.pod({ x: s * 0.92, y: 0.5, rx: 0.2, ry: 0.34, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[-2.35, 0.04], [-1.75, 0.6], [-0.8, 1], [0.8, 1], [1.9, 0.65], [2.75, 0.04]] }));
     if (outer.moving) {
       dark.push(...inner.dark, ...outer.dark);
       F.mover(out, 'flap' + side, inner.moving, inner.hinge.origin, inner.hinge.axis, { flap: 30 * DEG, max: 34 * DEG });
