@@ -31,7 +31,7 @@ const KEYS = [
 const NOSE_Z = -6.4, TAIL_Z = 4.8, ENGINE_X = 0.74, ENGINE_Y = -0.02, EXIT = 5.25, FLAT = 0.42;
 const BODY = K.makeBody(KEYS, (z, x, xh) => {
   const keep = 1 - Math.pow(xh, 5);
-  return 0.3 * ramp(-1.5, 0.2, z) * (1 - ramp(2.4, 4.7, z)) * gauss((Math.abs(x) - 0.85) / 0.5) * keep      // a hump over each engine
+  return 0.36 * ramp(-1.5, 0.2, z) * (1 - ramp(2.4, 4.7, z)) * gauss((Math.abs(x) - 0.85) / 0.52) * keep      // a hump over each engine
     + 0.14 * ramp(-3.0, -1.8, z) * (1 - ramp(-0.8, 1.6, z)) * gauss(x / 0.45) * keep;                        // the spine behind the canopy
 }, [3.0, 0.6]);
 const { topY, bottomY } = BODY;
@@ -90,7 +90,7 @@ export function build({ far = false } = {}) {
 
     // a raked scoop on top for each engine, half sunk into the hump behind it
     const it = K.intake({
-      sign: s, centre: [0.86, 0.56], half: [0.42, 0.25], square: 0.42, lean: 0, rakeFrom: [0.5, 0.4], rake: [0.45, -0.6], uv: uvTop, n: far ? 6 : 24, probe: far ? 0 : 5,
+      sign: s, centre: [0.86, 0.72], half: [0.42, 0.27], square: 0.42, lean: 0, rakeFrom: [0.5, 0.4], rake: [0.45, -0.6], uv: uvTop, n: far ? 6 : 24, probe: far ? 0 : 5,
       outer: far ? [[-1.3, 1.0, 1], [0.9, 0.6, 0]] : [[0.9, 0.55, 0], [0.2, 0.9, 0], [-0.5, 1.02, 0.4], [-1.0, 1.01, 0.8], [-1.28, 1.0, 1], [-1.35, 0.985, 1], [-1.37, 0.95, 1], [-1.33, 0.9, 1], [-1.15, 0.88, 0.9]],
       duct: far ? [[-1.32, 0.95, 1], [-1.25, 0.03, 1]] : [[-1.15, 0.88, 0.9], [-0.8, 0.84, 0.5], [-0.4, 0.74, 0.2], [0.0, 0.6, 0], [0.1, 0.03, 0]],
     });
