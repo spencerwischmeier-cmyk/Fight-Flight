@@ -818,6 +818,8 @@ function showEnd() {
   ui.endBest.textContent = `Ranks: ${letters}. Quickest times add up to ${clock(c.time)}.`;
   ui.endNote.textContent = c.rank === 'S' ? 'An S on every mission. There is nothing left to prove.'
     : 'The overall rank is your lowest. Fly any mission again to raise it.';
+  // (round 7) a campaign won on Normal is offered again on Hard, where the arsenal lets the level be set
+  if (ui.endHard) ui.endHard.hidden = !(c.level === 'normal' && game.arsenal?.setLevel);
   ui.endTable.textContent = '';
   for (const r of c.rows) {
     ui.endTable.append(el('span', 'no', String(r.number)), el('span', '', r.name), el('b', '', r.rank ?? '-'), el('span', '', r.time ? clock(r.time) : '-'), el('span', '', num(r.score)));
@@ -870,7 +872,7 @@ export function install() {
     restart: $('restart'), enemiesRow: document.querySelector('#menu [data-enemies]')?.closest('.row') ?? null,
     brJet: $('br-jet'), brSuits: $('br-suits'), change: $('br-change'), listSub: $('list-sub'), toEnd: $('list-end'),
     end: $('mission-end'), endWords: $('end-words'), endLetter: $('end-letter'), endTotal: $('end-total'), endBest: $('end-best'), endNote: $('end-note'),
-    endTable: $('end-table'), endMenu: $('end-menu'), endJets: $('end-jets'),
+    endTable: $('end-table'), endMenu: $('end-menu'), endJets: $('end-jets'), endHard: $('end-hard'),
     prove: $('mission-prove'), pvSub: $('pv-sub'), pvName: $('pv-name'), pvResult: $('pv-result'), pvTime: $('pv-time'), pvMedal: $('pv-medal'), pvBest: $('pv-best'),
     pvWords: $('pv-words'), pvNote: $('pv-note'), pvTable: $('pv-table'), pvPicks: $('pv-picks'), pvBack: $('pv-back'), pvFly: $('pv-fly'),
   };
@@ -921,6 +923,8 @@ export function install() {
   ui.change?.addEventListener('click', changeAircraft);
   ui.toEnd?.addEventListener('click', showEnd);
   ui.endMenu?.addEventListener('click', close);
+  // "Fly it again on Hard": the level is set (and kept, as when it is set in the menu) and the list of missions opens
+  ui.endHard?.addEventListener('click', () => { hush(); game.arsenal?.setLevel?.('hard'); showList(); });
   $('end-list')?.addEventListener('click', () => { hush(); showList(); });        // (the closing words still waiting are dropped)
   const hg = $('hangar');
   if (hg && typeof MutationObserver === 'function' && hg.nodeType === 1) new MutationObserver(backFromHangar).observe(hg, { attributes: true, attributeFilter: ['hidden'] });

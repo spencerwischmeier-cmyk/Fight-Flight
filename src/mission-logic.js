@@ -374,11 +374,14 @@ export function readSaved(text) {
   try { const o = JSON.parse(text || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; }
 }
 
+const HARDER = { easy: 0, normal: 1, hard: 2 };
 // Fold one result into the record. Returns a new record; says through `.fresh` what was beaten.
 export function mergeBest(saved, id, r) {
   const old = saved[id] ?? {}, next = { ...old };
   const fresh = { rank: false, score: false, cleared: false, fast: false };
   if (r.won && !old.cleared) { next.cleared = true; fresh.cleared = true; }
+  // the hardest level it has been won at (round 7: the campaign's report offers Hard to a campaign won on Normal)
+  if (r.won && HARDER[r.level] != null && HARDER[r.level] > (HARDER[old.level] ?? -1)) next.level = r.level;
   if (r.won && better(r.rank, old.rank) !== old.rank) { next.rank = r.rank; fresh.rank = true; }
   if (r.won && r.score > (old.score ?? -1)) { next.score = r.score; next.time = Math.round(r.time); fresh.score = true; }
   // the quickest win is kept apart from the best score: they need not be the same flight
@@ -424,6 +427,9 @@ export function campaign(missions, saved) {
   }
   // the letter for the whole of it: the worst rank among the seven (an S across the board is the only S)
   const worst = cleared === rows.length ? [...RANKS].reverse().find(k => ranks[k] > 0) ?? null : null;
+  // the level the whole campaign has been won at: the easiest of its missions' hardest wins (a win kept before
+  // levels were noted counts as Normal's, the level the game starts on); null until every mission is cleared
+  const lv = missions.map(m => (HARDER[saved[m.id]?.level] != null ? saved[m.id].level : 'normal')), level = cleared !== rows.length || !rows.length ? null : lv.includes('easy') ? 'easy' : lv.every(l => l === 'hard') ? 'hard' : 'normal';
   // each aircraft's own campaign: how many missions it has cleared (one cleared before aircraft were noted counts
   // for all of them), and whether that is every one. The furthest along comes first.
   const crafts = new Map();
@@ -436,7 +442,7 @@ export function campaign(missions, saved) {
   }
   const aircraft = [...crafts.values()].map(e => ({ id: e.id, name: e.name, cleared: e.cleared + loose, all: e.cleared + loose === missions.length }))
     .sort((a, b) => b.cleared - a.cleared || String(a.name).localeCompare(String(b.name)));
-  return { done: rows.length > 0 && cleared === rows.length, cleared, missions: rows.length, score: total, time, ranks, rank: worst, rows, aircraft };
+  return { done: rows.length > 0 && cleared === rows.length, cleared, missions: rows.length, score: total, time, ranks, rank: worst, level, rows, aircraft };
 }
 
 // Does the aircraft being flown suit a mission? The mission says what it leans on (`suits.by`: 'armour', 'turn',

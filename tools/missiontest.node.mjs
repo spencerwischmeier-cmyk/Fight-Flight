@@ -506,6 +506,18 @@ function fly(mission, { every = 8, cap = 8, gun = 0, hitEvery = 0, limit = 1200,
   check('friends: a pilot who leaves the rest to them does not win: they go home and the jets left are still there', left.r.won === false && left.r.why === 'quit' && left.r.friendKills === 2 && left.log.home === 1 && left.r.kills === 2, JSON.stringify(left.r));
   const real = MISSIONS.filter(x => x.phases.some(p => p.friends));
   check('friends: the missions that have them: the hold\'s relief flight in its last minute, and wingmen only after the three aces', real.map(x => x.id).join() === 'salt-road,midnight-hold,long-shadows' && real[1].phases[0].friends.at >= 150 && real[1].phases[0].friends.distance > 1500 && !real[2].phases[0].friends && real[2].phases[1].friends.most === 2 && real[2].phases[1].friends.distance < 1500, real.map(x => x.id).join());
+  {
+    // (round 7) the hardest level each mission has been won at is kept, and the campaign's own level is the easiest of those
+    const win = lv => ({ won: true, rank: 'B', score: 5000, time: 100, level: lv });
+    let rec = {};
+    for (const m of MISSIONS) rec = mergeBest(rec, m.id, win('normal'));
+    const onNormal = campaign(MISSIONS, rec).level, old = campaign(MISSIONS, Object.fromEntries(MISSIONS.map(m => [m.id, { cleared: true, rank: 'C', score: 1 }]))).level;
+    rec = mergeBest(rec, MISSIONS[0].id, win('hard')); rec = mergeBest(rec, MISSIONS[0].id, win('easy'));
+    const mixed = campaign(MISSIONS, rec).level, kept1 = rec[MISSIONS[0].id].level;
+    for (const m of MISSIONS) rec = mergeBest(rec, m.id, win('hard'));
+    let easy = {}; for (const m of MISSIONS) easy = mergeBest(easy, m.id, win('easy'));
+    check('campaign: won on Normal it says so (so Hard can be offered), a record kept before levels were noted counts as Normal, and Hard or Easy throughout say that', onNormal === 'normal' && old === 'normal' && kept1 === 'hard' && mixed === 'normal' && campaign(MISSIONS, rec).level === 'hard' && campaign(MISSIONS, easy).level === 'easy' && campaign(MISSIONS, {}).level === null, JSON.stringify({ onNormal, old, kept1, mixed }));
+  }
   // (round 7) friends sent at ships go home after one sinking, in a phase with two cargo ships to sink and more to come after it
   const sr = real[0].phases[0], cargoOf = ph => ph.groups.flatMap(g => g.ships ?? []).filter(k => k === 'cargo').length;
   check('friends: the pair sent at Salt Road\'s first convoy may sink one ship, fewer than its cargo ships, and no pair goes with the second', sr.friends.after === 'ships' && sr.friends.most === 1 && sr.friends.most < cargoOf(sr) && !real[0].phases[1].friends && cargoOf(real[0].phases[1]) >= 2, JSON.stringify(sr.friends));
