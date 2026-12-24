@@ -50,8 +50,8 @@ export const COURSES = {
   // flight). It flies (tools/missionflytest.node.mjs strafes it with the real fight) but is STILL switched off: a
   // strafing stand-in at its best is quicker in the first jet (105 s) and the light aircraft (112 to 123 s) than in
   // the three tough ones the course is for (131 to 159 s). With targets scattered over the island, how soon an
-  // aircraft is round for the next pass decides it, not its gun or its armour. Next: the targets in one line, so a
-  // big gun and many rockets take them in one straight run where a small one has to come round again.
+  // aircraft is round for the next pass decides it, not its gun or its armour. The targets in one line were tried in
+  // a scratch run and were worse with the same pilot: a better strafing pilot comes first (docs/MISSIONS.md).
   strike: {
     id: 'strike', name: 'Gun run', goal: 'Gun run: targets', for: 'armour', sky: 'overcast',
     blurb: 'Six targets on Kiln Head, with guns and a missile site shooting back.',

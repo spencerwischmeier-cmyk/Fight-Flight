@@ -199,10 +199,14 @@ fitted as the arsenal fits them. Measured over three flights each with that pilo
 Ashwing 105, Switchback 112, Quickthorn 113, Wishbone 114, Pennant 123, Ironbark 131, Longreach 136, Bulwark 148,
 Broadleaf 159, with some flights of the last two out of time. So it is still the wrong way round, and the pilot is
 touchy (other break-off distances fail to finish in every aircraft). With the targets scattered over the island,
-how soon an aircraft is round for the next pass decides it, and a pass kills one target whatever the gun. What
-to try next: the six targets in one line down the island, 250 to 300 m apart, so a big gun and many rockets take
-them in one straight run where a small gun has to come round again; then gold where the Ironbark makes it and the
-Ashwing cannot. Then give `medals` their times: that is the switch.
+how soon an aircraft is round for the next pass decides it, and this pilot kills one target a pass whatever the
+gun. Also tried, in a scratch run only: the same six in one line 250 to 300 m apart, as they are and with 2.5 and
+4 times the armour. Worse: most flights ran out of time in every aircraft. The pilot is the weak link, so it comes
+first: one that holds the nose down the line, fires rockets from 1,200 m and the gun from 1,000 m, and does not
+break off while the next target is ahead. Then the layout and the targets' armour can be set so a big gun takes
+the line in one run where a small one comes round again, with gold where the Ironbark makes it and the Ashwing
+cannot. Then give `medals` their times: that is the switch. The gun run's cards and readout have still never been
+in a browser.
 
 ## The aircraft on the briefing
 
