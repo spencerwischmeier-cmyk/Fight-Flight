@@ -6,9 +6,9 @@
 const DEG = Math.PI / 180;
 
 export default {
-  id: 'st44', name: 'ST-44 Bulwark', short: 'Bulwark', kind: 'Heavy striker', price: 9000, serial: 'ST 44-031',
-  about: 'Big twin-engine striker. Fastest and toughest, carries the most, but turns wide.',
-  fly: { top: 1.1, thrust: 0.95, turn: 0.86, roll: 0.8 }, armour: 1.3, missiles: 84,
+  id: 'st44', name: 'ST-44 Bulwark', short: 'Bulwark', kind: 'Heavy striker', price: 8500, serial: 'ST 44-031',
+  about: 'Big, fast in a straight line and tough. Turns wide.',
+  fly: { top: 1.1, thrust: 0.95, turn: 0.86, roll: 0.8, mass: 1.25, stall: 1.1, grip: 1.1 }, armour: 1.3, missiles: 84,
   special: 1.25, gun: 1, engines: 2,
   spec: {
     tailZ: 9.0,

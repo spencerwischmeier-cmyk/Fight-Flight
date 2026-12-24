@@ -3,12 +3,22 @@
 // `mark` is the few characters shown on the medal's badge in the hangar; `how` is what the player has to do.
 
 import { JET_IDS } from './airframes.js';
+import { MISSIONS } from './mission-data.js';      // (the missions part's, read only: to know what kinds of mission there are)
 
 const kills = r => r.stats.missileKills + r.stats.gunKills;
 const anyRank = (r, rank) => Object.values(r.missions).some(m => m.rank === rank);
 const cleared = (r, id) => (r.missions[id]?.cleared ?? 0) >= 1;        // (the ids are the missions part's, in src/mission-data.js)
 const upgraded = r => Object.values(r.upgrades ?? {}).some(v => v >= 1);
 const JETS = JET_IDS;                                                   // every jet there is
+const jets = r => JETS.filter(id => r.owned.jets.includes(id)).length;  // how many of them this pilot owns
+
+// The kinds of mission, in plain words, by what the first part of one asks for (a mission may also say its own
+// `kind`). A kind nobody has written a mission for is not asked of the pilot.
+const KIND = { destroyAll: 'dogfight', destroy: 'dogfight', protect: 'defence', sink: 'strike', sites: 'strike', strike: 'strike', survive: 'hold-out' };
+export const missionKind = m => (typeof m?.kind === 'string' && m.kind ? m.kind : KIND[m?.phases?.[0]?.objective?.type] ?? 'dogfight');
+export const MISSION_KINDS = [...new Set(MISSIONS.map(missionKind))];
+// the kinds this pilot has won a mission in
+export const kindsWon = r => MISSION_KINDS.filter(k => MISSIONS.some(m => missionKind(m) === k && cleared(r, m.id)));
 
 export const MEDALS = [
   { id: 'first-kill', name: 'First kill', mark: '1', how: 'Shoot down an enemy jet.', test: r => kills(r) >= 1 },
@@ -22,7 +32,10 @@ export const MEDALS = [
   { id: 'regular', name: 'Regular', mark: '10×', how: 'Fly 10 sorties.', test: r => r.stats.sorties >= 10 },
   { id: 'new-colours', name: 'New colours', mark: 'P', how: 'Buy a paint scheme.', test: r => r.stats.bought >= 1 },
   { id: 'first-upgrade', name: 'Tuned up', mark: 'U', how: 'Buy your first upgrade.', test: upgraded },
-  { id: 'all-jets', name: 'Full hangar', mark: 'J', how: 'Own every jet.', test: r => JETS.every(id => r.owned.jets.includes(id)) },
+  { id: 'three-jets', name: 'Three on the line', mark: 'J3', how: 'Own three aircraft.', test: r => jets(r) >= 3 },
+  { id: 'six-jets', name: 'Six on the line', mark: 'J6', how: 'Own six aircraft.', test: r => jets(r) >= 6 },
+  { id: 'all-jets', name: 'Full hangar', mark: 'J', how: 'Own every aircraft.', test: r => JETS.every(id => r.owned.jets.includes(id)) },
+  { id: 'every-kind', name: 'All trades', mark: '◆', how: `Win a mission of every kind: ${MISSION_KINDS.join(', ')}.`, test: r => MISSION_KINDS.length > 0 && kindsWon(r).length === MISSION_KINDS.length },
   { id: 'clear-last-light', name: 'Last Light', mark: 'I', how: 'Clear the mission Last Light.', test: r => cleared(r, 'last-light') },
   { id: 'clear-harrow-watch', name: 'Harrow Watch', mark: 'II', how: 'Clear the mission Harrow Watch.', test: r => cleared(r, 'harrow-watch') },
   { id: 'clear-wasp-season', name: 'Wasp Season', mark: 'III', how: 'Clear the mission Wasp Season.', test: r => cleared(r, 'wasp-season') },

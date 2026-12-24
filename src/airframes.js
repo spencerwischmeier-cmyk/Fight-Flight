@@ -6,6 +6,22 @@
 //             still apply on top): top speed, thrust, turn (pitch and turn rate) and roll
 //   armour    how much the jet can take, against the first jet's 1: every hit's damage is divided by it
 //   missiles  standard missiles carried before any upgrade (the missiles upgrade adds its 10 a level on top)
+//   special   multiplies the rounds of every special weapon carried; gun multiplies the gun's damage; engines 1 or 2
+//   fly.mass, fly.stall, fly.grip   how heavy it feels, how slowly it can fly, how well it keeps its speed in a
+//             turn, each against the first jet's 1 (the flying part makes them felt; left out, they are 1)
+//
+// NINE CHARACTERS (tools/hangarnumberstest.node.mjs flies every one and holds the table to these):
+//   sf26 Ashwing     the all-rounder: no number below the standard, and free
+//   cj3 Pennant      the cheapest: simple, slow, a good gun, few missiles
+//   tb12 Wishbone    the lightest, rolls quickest, breaks easily
+//   dl9 Quickthorn   quickest off the mark (the most thrust for its weight), sharp in the turn, thin-skinned
+//   aj8 Ironbark     the slowest and the toughest, the biggest gun: best against ships and ground targets
+//   st44 Bulwark     the fast heavy: second for speed and for armour, wide in the turn, needs its speed
+//   vg31 Longreach   the fastest
+//   fs17 Switchback  turns tightest
+//   bw52 Broadleaf   carries the most (missiles and specials), turns widest
+// PRICES. Assumed: flying pays about 200 credits a minute (PACE below). No aircraft costs more than an hour of
+// that, the cheapest an eighth of an hour; docs/HANGAR.md ("What it all costs") has the whole sum.
 // The first jet's numbers are all exactly 1 (and 60 missiles), so it flies and fights as it always has.
 import dl9 from './airframe-dl9.js';
 import st44 from './airframe-st44.js';
@@ -23,7 +39,7 @@ export const FIRST_JET = 'sf26';
 export const AIRFRAMES = [
   {
     id: 'sf26', name: 'SF-26 Ashwing', short: 'Ashwing', kind: 'All-rounder', price: 0, serial: 'SF 26-117',
-    about: 'The jet you know. Quick enough, tight enough, and it forgives a hit or two.',
+    about: 'The jet you know. Nothing it does badly.',
     fly: { top: 1, thrust: 1, turn: 1, roll: 1 }, armour: 1, missiles: 60,      // (its shape is the one in jet-shape.js)
     special: 1, gun: 1, engines: 2,
   },
@@ -34,14 +50,45 @@ export const AIRFRAMES = [
 
 export const airframeById = id => AIRFRAMES.find(a => a.id === id) ?? null;
 export const JET_IDS = AIRFRAMES.map(a => a.id);
+// the order the hangar lists them in: the one every pilot has, then cheapest first
+export const SHOP = [...AIRFRAMES].sort((a, b) => a.price - b.price);
 
-// The six numbers as bars for the hangar: [label, 0 to 100]. Half way is the first jet.
+// What the prices were set against: credits a minute of flying (a wave of four fighters and its bonus every three
+// minutes in free flight, or a mission of six to eight minutes that pays 1,500 to 2,500).
+export const PACE = { perMinute: 200 };
+export const minutesFor = credits => credits / PACE.perMinute;
+
+// The five numbers that show as bars in the hangar: [label, 0 to 100]. Half way is the first jet.
+// "Power" is thrust against weight: how quickly it gathers speed as the throttle opens, which is what a pilot
+// feels (a light aircraft with a middling engine is away sooner than a heavy one with a strong engine).
 const bar = x => Math.round(Math.min(1, Math.max(0.06, (x - 0.6) / 0.8)) * 100);
+export const power = a => a.fly.thrust / (a.fly.mass ?? 1);
 export function bars(a) {
   return [
-    ['Speed', bar(a.fly.top * a.fly.top)], ['Thrust', bar(a.fly.thrust)], ['Turn', bar(a.fly.turn)],
-    ['Roll', bar(a.fly.roll)], ['Armour', bar(a.armour)], ['Missiles', bar(a.missiles / 60)],
+    ['Speed', bar(a.fly.top * a.fly.top)], ['Power', bar(power(a))], ['Turn', bar(a.fly.turn)],
+    ['Roll', bar(a.fly.roll)], ['Armour', bar(a.armour)],
   ];
+}
+
+// The rest in plain words, so the hangar needs no wall of bars. How it handles: the three numbers the flying part
+// makes felt, each named only when it is clearly off the first jet's 1.
+const HANDLING = [
+  ['mass', 1.12, 'Heavy', 0.9, 'Light'],
+  ['stall', 1.06, 'Needs its speed', 0.9, 'Steady when slow'],
+  ['grip', 1.08, 'Holds speed in a turn', 0.92, 'Loses speed in a turn'],
+];
+export function handling(a) {
+  const out = [];
+  for (const [key, hi, more, lo, less] of HANDLING) {
+    const v = a.fly[key] ?? 1;
+    if (v >= hi) out.push(more); else if (v <= lo) out.push(less);
+  }
+  return out.length ? out : ['Even-handed'];
+}
+// What it carries, against the first jet: missiles as a number, specials and the gun as a share more or less.
+const share = (x, what) => { const p = Math.round((x - 1) * 100); return p ? `${what} ${p > 0 ? '+' : '\u2212'}${Math.abs(p)}%` : null; };
+export function carries(a) {
+  return [`${a.missiles} missiles`, share(a.special ?? 1, 'specials'), share(a.gun ?? 1, 'gun'), (a.engines ?? 2) === 1 ? 'one engine' : null].filter(Boolean);
 }
 
 // What the fight needs to know about the jet being flown: this is published as game.progress.airframe.
