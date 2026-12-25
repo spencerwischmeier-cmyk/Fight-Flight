@@ -41,7 +41,7 @@ const DOWN = 0.05, UP = 0.45, HOLD = 0.45;
 // 'fight' is the piece untouched: the owner once found the music too low, so nothing here takes from it while anybody is near.
 const HEAT = { fight: [1, 20000, 0], lift: [1.13, 20000, 2.5], rest: [0.75, 1600, 0], still: [0.75, 1600, 0] };
 const AFTER = { boss: 1, storm: 1, north: 1 };      // moods with one piece only: when it has run out a fight's piece follows, then it again (a duel plays its own over and over, a low run rests and begins again)
-const SILENCE = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQIAAAAAAA==';      // (one sample of nothing: what the spare deck plays at the first tap, so that code may start it later)
+const SILENCE = 'data:audio/wav;base64,' + btoa('RIFF' + '\x44\x03\0\0' + 'WAVEfmt ' + '\x10\0\0\0\x01\0\x01\0\x40\x1f\0\0\x40\x1f\0\0\x01\0\x08\0' + 'data' + '\x20\x03\0\0' + '\x80'.repeat(800));      // (a tenth of a second of nothing: what the spare deck plays at the first tap, so that code may start it later)
 // Ten engines out of seven recordings (round 12): what sort of engine this is, by what the hangar says of the aircraft, and what
 // is done to the recordings for it. loop: their pitch; hz, db, q: the note that stands out of the roar; whine and high: how much of the
 // turbine's own tone is heard, and how high; flutter: [how deep, how many a second], the growl of a big engine; level: brings all
