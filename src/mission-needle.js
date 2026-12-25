@@ -19,7 +19,7 @@ export const NEEDLE = {
   brief: ['m11Brief1', 'm11Brief2'],
   expect: 'Below the rim their radars look over the top of you. The guns on the ledges are awake. Ease off for the bends, and follow the marks.',
   suits: { by: 'turn', text: 'One that turns well does best here.' },
-  lives: 4, par: 210, ranks: { S: 4500, A: 4100, B: 2200, easy: { S: 4850, A: 3600, B: 3300 }, hard: { S: 5450, A: 4800, B: 2500 } },
+  lives: 4, par: 210, ranks: { S: 4500, A: 4100, B: 2200, easy: { S: 4850, A: 3600, B: 2900 }, hard: { S: 5450, A: 4800, B: 2500 } },
   worth: { radar: 200, gun: 200, missile: 200, fuel: 700, dock: 1400 },
   goal: { island: 'Cleftmoor', reach: 2600 },
   start: { at: { x: -10600, y: 130, z: 200, toward: { x: -4300, z: 160 } } },
