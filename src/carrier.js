@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { game } from './game.js';
 import { fortressMaterial, PART_SLOTS } from './fortress-look.js';
 import { buildEscortGeometry } from './ships.js';
-import { buildWake, wakeMaterial, ROUND_RUN } from './carrier-wake.js';
+import { buildWake, wakeMaterial, force, ROUND_RUN } from './carrier-wake.js';
 import { DECK, DISHES, LAMPS, PARKED, deckAt, runX, solid, carrierSteps, buildCarrierHull, buildCarrierPiece } from './carrier-shape.js';
 
 const DEG = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -151,7 +151,7 @@ export class Carrier {
     if (this.held >= 0 || this.wasHeld !== this.held) { this._lay(this.rope, () => this._ropes()); this.wasHeld = this.held; }
     this.squad.visible = near; this.panel.visible = this.rope.visible = small; this.guard.visible = this.dish.visible = true;
     for (const m of this.pieces) if (m.visible) m.matrixWorld.copy(this.body);
-    this.wake.visible = this.speed > 1.5; if (this.wake.visible) { this.wake.matrixWorld.copy(this.body); const u = this.wake.material.uniforms; u.uRun.value = this.run; u.uPace.value = this.speed; }
+    this.wake.visible = this.speed > 1.5; if (this.wake.visible) { this.wake.matrixWorld.copy(this.body); const u = this.wake.material.uniforms; u.uRun.value = this.run; u.uPace.value = this.speed; u.uForce.value = force(this.speed); }
   }
   // Its lamps, the ball and the catapult's steam, as sprites in the fight's one mesh of them
   glow(S, cam, now) {

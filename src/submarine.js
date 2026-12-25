@@ -50,7 +50,7 @@ const LINES = Object.fromEntries(Object.entries(SUB_LINES).map(([k, v]) => ['fw'
 export const HOLLOWTIDE = {
   name: SUBMARINE, news: 'sub', parts: PARTS, core: -1, kinds: KINDS, lines: LINES, solid, opens: 8, guns: { easy: 1, normal: 2, hard: 2 }, pay: 600, reach: 120, muzzle: [10, 0.95],
   say: { found: `${SUBMARINE}: something under the water`, falls: `${SUBMARINE}'s back is broken`, down: `${SUBMARINE} is sunk`, under: 'UNDER WATER' },
-  make: (far, many, combat) => new SubMeshes(far, many, combat.fleet?.wake?.material),
+  make: (far, many) => new SubMeshes(far, many),
 };
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _one = new THREE.Vector3(1, 1, 1), _m = new THREE.Matrix4(), _n = new THREE.Matrix4();

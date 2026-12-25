@@ -44,7 +44,7 @@ const LINES = Object.fromEntries(Object.entries(CRUISER_LINES).map(([k, v]) => [
 export const IRONWAKE = {
   name: CRUISER, news: 'cruiser', parts: PARTS, core: CORE, kinds: KINDS, lines: LINES, solid, opens: 5, guns: { easy: 1, normal: 2, hard: 3 }, pay: 700, reach: 175, muzzle: [27, 3.3],
   say: { found: `${CRUISER}: take her apart`, open: 'Her magazine is open: hit it from above', falls: `${CRUISER} is going down`, down: `${CRUISER} is sunk`, bare: 'MAGAZINE OPEN' },
-  make: (far, many, combat) => new CruiserMeshes(far, many, combat.fleet?.wake?.material),
+  make: (far, many) => new CruiserMeshes(far, many),
 };
 
 const _a = new THREE.Vector3(), _c = new THREE.Vector3(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _one = new THREE.Vector3(1, 1, 1), _low = new THREE.Vector3();

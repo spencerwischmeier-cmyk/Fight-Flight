@@ -37,7 +37,7 @@ void main() {
   vAt = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`;
 export const WAKE_FRAG = /* glsl */`
-uniform vec3 uSmoke, uHaze; uniform float uRun, uPace; varying vec4 vSea; varying float vSheet; varying vec3 vAt;
+uniform vec3 uSmoke, uHaze; uniform float uRun, uPace, uForce; varying vec4 vSea; varying float vSheet; varying vec3 vAt;
 ${FAR_PARS}
 float dot1(vec2 p) { p = mod(p, 256.0); return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float soft(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(dot1(i), dot1(i + vec2(1, 0)), f.x), mix(dot1(i + vec2(0, 1)), dot1(i + vec2(1, 1)), f.x), f.y); }
@@ -62,14 +62,15 @@ void main() {
   }
   // the swell she draws: crests in ranks along two lines, one flank to the sky and one in shade
   float cusp = (x - ${CUSP} * s) / (9.0 + 0.055 * s), wave = 0.6667 * uPace * uPace * 0.6405, turn = (x * 0.577 - s * 0.816) * 6.2832 / max(wave, 8.0) + (slow - 0.5) * 1.5;
-  float rank = exp(-cusp * cusp) * smoothstep(0.35, 0.9, t) * exp(-t * 0.55) * smoothstep(4.4, 3.2, t), crest = sin(turn);
+  float rank = uForce * exp(-cusp * cusp) * smoothstep(0.35, 0.9, t) * exp(-t * 0.55) * smoothstep(4.4, 3.2, t), crest = sin(turn);
   want = max(want, 0.62 * rank * smoothstep(0.55, 1.0, crest) * exp(-t * 0.35));
+  want *= uForce; pale *= uForce;
   // foam breaks up as it thins: whole near the ship, then lace, then threads drawn out along her way
   float lace = 1.0 - abs(2.0 * mix(0.5, soft(q / 4.0 + 2.5 * mid), near) - 1.0), thread = soft(vec2(q.x / 2.0, q.y / 16.0) + mid);
   float curd = 1.0 - abs(2.0 * mix(0.5, soft(q + 1.7 * fine), nearer) - 1.0);          // (seen from close by: the small stuff)
   float grain = 0.3 * lace + 0.16 * curd + 0.22 * mix(0.5, fine, near) + 0.32 * mix(mid, thread, clamp(aft / L, 0.0, 1.0));
   float foam = smoothstep(1.0 - want * 0.98, 1.34 - want * 0.72, grain + 0.12) * step(0.02, want);
-  if (vSheet > 0.0) { float up = fract(vSheet * 0.9999), torn = 0.6 * soft(vec2(s * 0.5 - uRun, up * 3.0 + s * 0.1)) + 0.4 * soft(vec2(s * 2.0 - uRun * 2.0, up * 9.0)); grain = 0.35 + 0.75 * torn; foam = smoothstep(0.2, 0.75, exp(-t * 8.0) * (1.15 - 0.7 * up) + 0.75 * (torn - 0.42)) * smoothstep(0.0, 0.012, t); }
+  if (vSheet > 0.0) { float up = fract(vSheet * 0.9999), torn = 0.6 * soft(vec2(s * 0.5 - uRun, up * 3.0 + s * 0.1)) + 0.4 * soft(vec2(s * 2.0 - uRun * 2.0, up * 9.0)); grain = 0.35 + 0.75 * torn; foam = smoothstep(0.2, 0.75, uForce * exp(-t * 8.0) * (1.15 - 0.7 * up) + 0.75 * (torn - 0.42)) * smoothstep(0.0, 0.012, t) * uForce; }
   float a = max(foam * 0.95, max(pale * 0.5 * (0.7 + 0.6 * mid), 0.0)), lift = rank * (1.0 - a);
   vec3 white = uSmoke * 0.8 + 0.015, sea = white * vec3(0.14, 0.5, 0.53);
   vec3 col = mix(sea, white * (0.3 + 0.85 * grain + 0.22 * fine), clamp(foam / max(a, 0.001), 0.0, 1.0));
@@ -80,5 +81,20 @@ void main() {
   gl_FragColor = vec4(mix(uHaze, col, exp(-dist / 30000.0)), min(a, 1.0));
 }`;
 export function wakeMaterial(far) {
-  return new THREE.ShaderMaterial({ uniforms: { ...far, uRun: { value: 0 }, uPace: { value: 12 } }, vertexShader: WAKE_VERT, fragmentShader: WAKE_FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  return new THREE.ShaderMaterial({ uniforms: { ...far, uRun: { value: 0 }, uPace: { value: 12 }, uForce: { value: 1 } }, vertexShader: WAKE_VERT, fragmentShader: WAKE_FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+}
+// how much of a wake there is at this speed (m/s): none lying still, all of it from 11 on
+export const force = v => { const t = Math.min(1, Math.max(0, (v - 0.8) / 10)); return t * (2 - t); };
+// The wake of one ship by itself (the Ironwake, the Hollowtide): b half her breadth at the water, L her length there, stem where on her
+// the stem is (z). sail(x, z, heading, speed) every frame. An empty speck until it is first wanted.
+const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(1, 1, 1), UP = new THREE.Vector3(0, 1, 0);
+export function shipWake(far, b, L, stem, long) {
+  const w = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)), wakeMaterial(far)); let made = false, x0 = 0, z0 = 0;
+  w.name = 'wake of a ship'; w.visible = false; w.frustumCulled = false; w.renderOrder = 3; w.matrixAutoUpdate = w.matrixWorldAutoUpdate = false;
+  w.sail = (x, z, heading, speed) => {
+    w.visible = speed > 1; if (!w.visible) return; if (!made) { made = true; w.geometry = buildWake([[0, stem, b, L, long]]); }
+    const u = w.material.uniforms, went = Math.hypot(x - x0, z - z0); x0 = x; z0 = z; if (went < 60) u.uRun.value = (u.uRun.value + went) % ROUND_RUN; u.uPace.value = speed; u.uForce.value = force(speed);
+    w.matrixWorld.copy(_m.compose(_p.set(x, 0, z), _q.setFromAxisAngle(UP, heading), _s));
+  };
+  return w;
 }
