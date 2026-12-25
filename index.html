@@ -1251,7 +1251,7 @@ body.m-words #toast{visibility:hidden}
   <!-- (before the panel in the page, so that while the panel is away Circle and Escape find this button first) -->
   <button id="hg-look" aria-pressed="false">Look closer</button>
   <!-- the showroom's fixed looks: shown beside that button while the aircraft has the screen -->
-  <div id="hg-looks" hidden><button data-look="nose" aria-pressed="false">Nose</button><button data-look="cockpit" aria-pressed="false">Cockpit</button><button data-look="tail" aria-pressed="false">Tail</button><button data-look="above" aria-pressed="false">Above</button><button data-look="wheels" aria-pressed="false">Wheels</button><button id="hg-move" aria-pressed="false" hidden>Parts</button><div id="hg-works" hidden><p id="hg-moved" aria-live="polite" hidden></p></div></div>
+  <div id="hg-looks" data-rows hidden><button data-look="nose" aria-pressed="false">Nose</button><button data-look="cockpit" aria-pressed="false">Cockpit</button><button data-look="tail" aria-pressed="false">Tail</button><button data-look="above" aria-pressed="false">Above</button><button data-look="wheels" aria-pressed="false">Wheels</button><button id="hg-move" aria-pressed="false" hidden>Parts</button><div id="hg-works" hidden><p id="hg-moved" aria-live="polite" hidden></p></div></div>
   <div id="hg-jet-log" hidden><p class="hg-best" id="hg-jet-best"></p><p class="hg-trade" id="hg-jet-trade" hidden></p><p><i>Flown</i><span id="hg-jet-flown"></span></p></div>
   <!-- opened from a briefing: the two aircraft that suit the mission, and why (src/hangar-suits.js) -->
   <div id="hg-suit" hidden><p id="hg-suit-for"></p><button aria-pressed="false"><b></b><i></i><span></span></button><button aria-pressed="false"><b></b><i></i><span></span></button></div>

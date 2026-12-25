@@ -12,6 +12,7 @@
 //   focus a button when the panel opens (button.focus()): the ring starts there, and follows the focus if it is moved
 //   data-first on a button   otherwise the ring starts there (or on the first button that is not the back button)
 //   data-back on a button    Circle and Escape press it
+//   data-rows on a block     rows of unlike length in it: up and down always find the next row, however far along its nearest button is
 //   data-quick on the panel  Cross presses the first button straight away, even before the ring is out (the title screen)
 // Buttons that are hidden, disabled or aria-disabled="true" are passed over. The ring is the class "navfocus".
 
@@ -23,7 +24,8 @@ const BUTTONS = 'button, [role="button"], a[href], input, select';
 // Which box is nearest to box number `from`, going the way (dx, dy) points: (1,0) right, (0,-1) up and so on?
 // boxes are { x, y, w, h } with y running down the screen. Returns its number, or -1 if there is nothing that way.
 // A box straight ahead (overlapping ours across the way) beats a closer one off to the side.
-export function nearest(boxes, from, dx, dy) {
+// `any`: however far round to the side it is, as long as it lies wholly that way (see data-rows).
+export function nearest(boxes, from, dx, dy, any = false) {
   const a = boxes[from];
   if (!a) return -1;
   const ax = a.x + a.w / 2, ay = a.y + a.h / 2;
@@ -37,11 +39,20 @@ export function nearest(boxes, from, dx, dy) {
     // edge to edge: the gap ahead, and how far out of line it sits (0 when the two overlap across the way)
     const gap = dx ? (dx > 0 ? b.x - (a.x + a.w) : a.x - (b.x + b.w)) : (dy > 0 ? b.y - (a.y + a.h) : a.y - (b.y + b.h));
     const off = dx ? Math.max(0, b.y - (a.y + a.h), a.y - (b.y + b.h)) : Math.max(0, b.x - (a.x + a.w), a.x - (b.x + b.w));
-    if (off > 0 && aside > ahead * 1.2) continue;              // too far round to the side to be "that way"
+    if (off > 0 && (any ? gap < 0 : aside > ahead * 1.2)) continue;              // too far round to the side to be "that way"
     const score = (off > 0 ? 1e6 : 0) + Math.max(0, gap) + off * 2.5 + aside * 0.01;      // (in line always comes first)
     if (score < bestScore) { bestScore = score; best = i; }
   }
   return best;
+}
+
+// The same up or down inside a block of rows (data-rows): what is straight ahead in it, else the next row's nearest
+// button, and only then something outside it. `inside(i)`: is box i in the block?
+export function inRows(boxes, from, dy, inside) {
+  const i = nearest(boxes, from, 0, dy);
+  if (i >= 0 && inside(i)) return i;
+  const k = nearest(boxes.map((b, n) => (inside(n) ? b : null)), from, 0, dy, true);
+  return k >= 0 ? k : i;
 }
 
 // Can this button be pressed right now?
@@ -228,7 +239,8 @@ export class PadNav {
       if (el === this.focus) from = els.length;
       els.push(el); boxes.push({ x: r.left, y: r.top, w: r.width, h: r.height });
     }
-    const i = nearest(boxes, from, way === RIGHT ? 1 : way === LEFT ? -1 : 0, way === DOWN ? 1 : way === UP ? -1 : 0);
+    const dy = way === DOWN ? 1 : way === UP ? -1 : 0, rows = dy ? this.focus.closest?.('[data-rows]') : null;
+    const i = rows ? inRows(boxes, from, dy, n => rows.contains(els[n])) : nearest(boxes, from, way === RIGHT ? 1 : way === LEFT ? -1 : 0, dy);
     if (i >= 0) { this._ring(els[i]); this.moved?.(); }
     els.length = 0;
   }
