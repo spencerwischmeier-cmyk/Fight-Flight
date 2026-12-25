@@ -32,18 +32,19 @@ export function gunsWide(C, k, d) {
 // or take `miss` metres. At the player it is under the same account as the guns (round 14): the first few after a quiet spell burst round him, seen and
 // not felt; so do those that come when he has lost enough lately; and on his last fifth they keep their distance (not on Hard).
 export function layFlak(C, b, M, k, d, miss) {
-  const tof = d / 900 + 0.3; let least = 0;
+  const tof = d / 900 + 0.3; let least = 0, ahead = 0;
   if (M === C.player) {
     const S = C.gunfire, F = GUNFIRE[C.level.id] ?? GUNFIRE.normal, now = C.now, gap = now - S.burst, hurt = M.damage;
     reckon(S, F, now, hurt);
     if (gap > QUIET || gap < 0) { S.burstFrom = now; if (now - S.toldFlak > 60 || now < S.toldFlak) { S.toldFlak = now; C.toast('Flak: keep turning', 'bad'); C.emit('flak:open'); } }
     S.burst = now;
-    const w = 3 * Math.max(0, 1 - (now - S.burstFrom) / (F.walk * 1.8)) + Math.max(0, S.heat + S.air + S.up - F.most) * 0.4 + (hurt > 80 ? F.last : 0);
+    ahead = Math.max(0, 1 - (now - S.burstFrom) / (F.walk * 1.8));          // (the first ones ahead of him, up to a second's flight, where he sees them: beside him they are gone in a wink)
+    const w = 3 * ahead + Math.max(0, S.heat + S.air + S.up - F.most) * 0.4 + (hurt > 80 ? F.last : 0);
     miss *= 1 + Math.min(w, 4) * 0.35; least = k.flakNear * Math.min(1.35, w * 0.6);
     const p = k.flakNear / miss; if (least < k.flakNear) S.up += k.flakHit * 0.6 * C.level.hit * Math.min(1, 0.87 * p * p * p);
   }
   b.t = tof; b.hit = k.flakHit; b.near = k.flakNear;
-  let x = (Math.random() * 2 - 1) * miss, y = (Math.random() * 2 - 1) * miss * 0.6, z = (Math.random() * 2 - 1) * miss; const q = Math.sqrt(x * x + y * y + z * z);
+  let x = (Math.random() * 2 - 1) * miss + M.vel.x * ahead, y = (Math.random() * 2 - 1) * miss * 0.6 + M.vel.y * ahead, z = (Math.random() * 2 - 1) * miss + M.vel.z * ahead; const q = Math.sqrt(x * x + y * y + z * z);
   if (q < least) { const s = least / Math.max(q, 0.01); x *= s; y *= s; z *= s; }
   b.pos.copy(M.pos).addScaledVector(M.vel, tof); b.pos.x += x; b.pos.y = Math.max(30, b.pos.y + y); b.pos.z += z;
 }

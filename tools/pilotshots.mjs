@@ -23,8 +23,8 @@ const S = {
   duo: { ...hud, out: `shots/r13-duo.png`, skip: 60, eval: act('dusk', `if (!n) { c._friendKind('sf26'); c.enabled = true; c.wave = 8; c.waveTimer = 0; } if (n === 1) { c.enabled = false; c.enemies.filter(e => e.alive && e.ace).forEach((e, i) => { e.pos.copy(at(i ? 34 : -26, i ? 14 : 2, i ? 150 : 95)); e.fwd.copy(f.forward).applyAxisAngle(f.up, i ? 0.5 : -0.6); e.cooldown = 99; }); }`) },
   over: { ...hud, out: `shots/r13-over.png`, skip: 330, eval: act('noon', `f.pos.y = 90; f.pitch = 0; f.bank = 0; if (!n) { c.spawnFriends(1, {}); import('./src/wingman.js').then(m => { this.W = m; m.coverBegins(c, 'free'); }); } if (this.W) this.W.coverStep(c, 1 / 60, { way: { dx: f.forward.x, dz: f.forward.z, y: 30 }, phase: 'roll' });`) },
   // round 14: the first flak of an escort, thrown round him and not at him, with the word for it; the same a little later
-  flak: { ...hud, out: `shots/r14-flak.png`, skip: 250, eval: act('noon', FLAK) },
-  flak2: { ...hud, out: `shots/r14-flak2.png`, skip: 700, eval: act('dusk', FLAK) },
+  flak: { ...hud, out: `shots/r14-flak.png`, skip: 124, eval: act('noon', FLAK) },
+  flak2: { ...hud, out: `shots/r14-flak2.png`, skip: 172, eval: act('dusk', FLAK) },
 };
 const want = process.argv.slice(2);
 console.log(JSON.stringify(Object.entries(S).filter(([k]) => !want.length || want.includes(k)).map(([, v]) => v)));
