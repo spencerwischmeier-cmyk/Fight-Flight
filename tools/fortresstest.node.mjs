@@ -56,7 +56,7 @@ function fight(level = 'normal', dice = 1) {
 }
 {
   const g = fight(), c = g.combat, F = c.fortress;
-  check('there is room for its parts and none is up', c.enemies.filter(e => e.fort).length === FORT_PARTS && !F.up && c.sites.length === 0);
+  check('there is room for its parts and none is up', c.enemies.filter(e => e.own === F).length === FORT_PARTS && !F.up && c.sites.length === 0);
   const f = c.spawnFortress({ x: g.flight.pos.x, z: g.flight.pos.z - 6000, y: 2500, heading: 90 });
   check('spawnFortress gives the ship, flying', f === F && f.up && f.phase === 'armoured' && f.parts.length === FORT_PARTS - 1 && f.health === 1, `${f.parts.length} parts`);
   check('its parts are not counted as jets, ships or ground sites', c.alive === 0 && c.shipsAlive === 0 && c.sitesAlive === 0);

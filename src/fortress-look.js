@@ -9,11 +9,13 @@ export const PART_SLOTS = PARTS.length + 1;          // (slot 0 is the ship itse
 // The ship's paint: the corners' own colours, plating drawn by sums (no picture, so no memory: seams every few metres and
 // no two plates quite the same grey, faded out where they would be finer than a pixel), its own lights, and for each
 // part one number, `life`: 1 as it is, over 1 a flash as it is hit, 0 burnt black, crumpled and dark.
-export function fortressMaterial(far, life, lights) {
+// at sea: 1 for a ship of the sea (src/cruiser-look.js): planked decks and a red foot instead of the Nightwharf's stripes, and
+// nothing drawn under the water. One shader for both.
+export function fortressMaterial(far, life, lights, atSea = 0) {
   const mat = withFar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.22 }), far), first = mat.onBeforeCompile;
   mat.onBeforeCompile = sh => {
     first(sh);
-    sh.uniforms.uLife = life; sh.uniforms.uLights = lights;
+    sh.uniforms.uLife = life; sh.uniforms.uLights = lights; sh.uniforms.uSea = { value: atSea };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>\nattribute vec2 aTag; uniform float uLife[${PART_SLOTS}]; varying vec2 vTag; varying vec3 vShip; varying vec3 vFace;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -21,7 +23,7 @@ export function fortressMaterial(far, life, lights) {
         vTag = vec2(life, aTag.y); vShip = position; vFace = abs(normal);
         if (life < 0.5) transformed += 0.75 * vec3(sin(position.z * 1.7 + position.y), sin(position.x * 2.3 + position.z * 0.9) - 0.5, sin(position.y * 3.1 + position.x));`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vTag; varying vec3 vShip; varying vec3 vFace; uniform float uLights;')
+      .replace('#include <common>', '#include <common>\nvarying vec2 vTag; varying vec3 vShip; varying vec3 vFace; uniform float uLights, uSea;')
       .replace('#include <color_fragment>', `#include <color_fragment>
         {
           vec2 on = vFace.y > 0.6 ? vShip.xz : vFace.x > vFace.z ? vShip.zy : vShip.xy;
@@ -36,13 +38,24 @@ export function fortressMaterial(far, life, lights) {
           // dirt drawn back along the sides, and paint: a cream band round each wing, warning stripes about the core's pit
           float run = fract(sin(floor(vShip.y * 1.9) * 17.3 + floor(vShip.z / 17.0) * 5.1) * 913.7);
           if (vFace.x > 0.6) diffuseColor.rgb *= 1.0 - 0.16 * run * show;
-          float ax = abs(vShip.x), wing = step(84.0, ax) * step(ax, 88.5) * step(0.5, vFace.y) * step(-6.0, vShip.y) * step(2.0, vShip.z);
+          float ax = abs(vShip.x), wing = step(84.0, ax) * step(ax, 88.5) * step(0.5, vFace.y) * step(-6.0, vShip.y) * step(2.0, vShip.z) * (1.0 - uSea);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.6, 0.55, 0.43), wing);
-          float pit = length(vShip.xz - vec2(0.0, 12.0)), ring = step(7.7, pit) * step(pit, 9.7) * step(0.8, vFace.y) * step(7.0, vShip.y) * step(vShip.y, 9.6);
+          float pit = length(vShip.xz - vec2(0.0, 12.0)), ring = step(7.7, pit) * step(pit, 9.7) * step(0.8, vFace.y) * step(7.0, vShip.y) * step(vShip.y, 9.6) * (1.0 - uSea);
           diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.03), vec3(0.62, 0.36, 0.04), step(0.5, fract((vShip.x + vShip.z) * 0.42))), ring);
+          if (uSea > 0.5) {
+            // red below the load line, a black band over it, rust run down from the scuppers; planks on what is painted as wood
+            float side = step(vFace.y, 0.6), foot = vShip.y + 0.35 * sin(vShip.z * 0.05);
+            float weep = smoothstep(0.86, 1.0, fract(sin(floor(vShip.z / 1.9) * 91.7) * 437.5)) * smoothstep(-2.0, 13.0, vShip.y) * step(vShip.y, 14.5);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.24, 0.085, 0.035), side * weep * 0.4 * show);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.02), side * step(foot, 2.6));
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.26, 0.035, 0.022), side * step(foot, 1.3));
+            float wood = step(0.6, vFace.y) * step(1.35, vColor.r / max(vColor.b, 0.001)) * step(vColor.r, 0.3), plank = vShip.x / 0.42, pw = max(fwidth(plank), 0.001), near = clamp(1.0 - pw * 1.6, 0.0, 1.0);
+            diffuseColor.rgb *= mix(1.0, (0.8 + 0.36 * fract(sin(floor(plank) * 12.9 + floor(vShip.z / 6.5 + fract(sin(floor(plank) * 7.7) * 91.0)) * 3.3) * 437.5)) * (1.0 - 0.45 * smoothstep(0.34, 0.5, abs(fract(plank) - 0.5))), wood * near);
+          }
           diffuseColor.rgb *= vTag.x < 0.999 ? mix(0.1, 1.0, vTag.x) : 1.0;
         }`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n        totalEmissiveRadiance += vColor.rgb * vTag.y * uLights * clamp(vTag.x, 0.0, 1.0) + vec3(0.5, 0.3, 0.14) * max(vTag.x - 1.0, 0.0);');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n        totalEmissiveRadiance += vColor.rgb * vTag.y * uLights * clamp(vTag.x, 0.0, 1.0) + vec3(0.5, 0.3, 0.14) * max(vTag.x - 1.0, 0.0);')
+      .replace('#include <dithering_fragment>', 'if (uSea > 0.5 && vFarWorld.y < 0.0) discard;\n#include <dithering_fragment>');
   };
   mat.customProgramCacheKey = () => 'far-fortress';
   return mat;

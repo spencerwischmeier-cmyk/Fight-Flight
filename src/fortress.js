@@ -59,29 +59,35 @@ export const FORTRESS_LINES = {
   fwWing2: ['wing', 'We did that. We actually did that.'],
 };
 
+// What makes this ship itself. The rest of this file is how any great ship of parts fights: the cruiser (src/cruiser.js)
+// gives a list of its own. news: what its news is called; reach: nothing of it lies further than this from its middle (m)
+export const NIGHTWHARF = { name: NAME, news: 'fortress', parts: PARTS, core: CORE, kinds: FORT, lines: FORTRESS_LINES, solid, opens: OPENS, guns: GUNS, pay: PAY, reach: 140, muzzle: [13, 1.25],
+  say: { found: `${NAME}: take it apart`, open: 'The core is open: hit it from above', falls: `${NAME} is breaking up`, down: `${NAME} is down`, bare: 'CORE OPEN' }, make: (far, many) => new FortressMeshes(far, many) };
+
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _l = new THREE.Vector3();
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _m = new THREE.Matrix4(), _n = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1), _pipe = new THREE.Vector3().setScalar(PIPE);
 
 export class Fortress {
   // slots: the entries of combat.enemies that are this ship's parts, in the order of PARTS. many: combat's maker of instanced meshes
-  constructor(combat, far, many, slots) {
-    this.C = combat; this.slots = slots;
-    this.look = new FortressMeshes(far, many);
+  constructor(combat, far, many, slots, S = NIGHTWHARF) {
+    this.C = combat; this.slots = slots; this.S = S;
+    this.look = S.make(far, many, combat);
     this.phase = 'none';                 // 'none', 'armoured', 'open' (the core can be hit), 'falling'
     this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.quat = new THREE.Quaternion(); this.fwd = new THREE.Vector3(0, 0, -1);
     this.body = new THREE.Matrix4(); this.inv = new THREE.Matrix4(); this.halves = [new THREE.Matrix4(), new THREE.Matrix4()];
     this.last = new THREE.Vector3(1e6, 0, 0);
-    this.aim = PARTS.filter(p => p.kind === 'turret').map(() => [0, 0.3]);
+    this.aim = S.parts.filter(p => p.kind === 'turret').map(() => [0, 0.3]);
     this.burning = [];                   // parts shot away, burning where they stood: { at, half, since }
     this.dist = Infinity;                // how far it is from the player (m), for its engines' sound; Infinity when there is none
     this.mark = null;                    // the one part of it the round map shows (with the chosen one)
     this.route = []; this.leg = 0; this.laid = 0; this.waves = false;
-    slots.forEach((e, i) => { e.fort = PARTS[i]; e.fortI = i; e.box = 2600; e.plain = true; });          // (box: past this only the chosen part is boxed; plain: only the chosen part is named)
+    slots.forEach((e, i) => { e.fort = S.parts[i]; e.own = this; e.fortI = i; e.box = 2600; e.plain = true; });          // (box: past this only the chosen part is boxed; plain: only the chosen part is named)
   }
   get meshes() { return this.look.all; }
   _say(key, wait = 0.5, pri = 5) {
-    if (this.silent || (FORTRESS_LINES[key][0] === 'wing' && !(this.C.friendsUp > 0))) return;
-    try { game.sound?.say?.(key, { who: FORTRESS_LINES[key][0], text: FORTRESS_LINES[key][1], pri, wait, ttl: 7, every: 60 }); } catch (e) { /* only words */ }
+    const line = this.S.lines[key];
+    if (!line || this.silent || (line[0] === 'wing' && !(this.C.friendsUp > 0))) return;
+    try { game.sound?.say?.(key, { who: line[0], text: line[1], pri, wait, ttl: 7, every: 60 }); } catch (e) { /* only words */ }
   }
   get up() { return this.phase === 'armoured' || this.phase === 'open'; }          // still flying
   get busy() { return this.phase !== 'none'; }                                      // flying or falling
@@ -91,7 +97,7 @@ export class Fortress {
   get health() {
     if (!this.up) return 0;
     let have = 0, all = 0;
-    for (const e of this.slots) { all += e.maxHp; have += e.fortI === CORE && this.phase === 'armoured' ? e.maxHp : e.alive ? Math.max(0, e.hp) : 0; }
+    for (const e of this.slots) { all += e.maxHp; have += e.fortI === this.S.core && this.phase === 'armoured' ? e.maxHp : e.alive ? Math.max(0, e.hp) : 0; }
     return all ? have / all : 0;
   }
 
@@ -107,7 +113,7 @@ export class Fortress {
     if (C.ground) this.pos.y = Math.max(this.pos.y, C.ground(this.pos.x, this.pos.z) + 500);
     this.heading = o.heading != null ? o.heading * DEG : Math.atan2(-_a.x, -_a.z) + 125 * DEG;          // (by itself it comes slantwise across the jet's bows, its side to be seen)
     this.route = (o.route ?? []).filter(p => Number.isFinite(p?.x) && Number.isFinite(p?.z)).map(p => new THREE.Vector3(p.x, p.y ?? this.pos.y, p.z));
-    this.opens = o.opens ?? OPENS; this.dive = o.dive ?? 9;          // (a mission may keep the core shut until it calls unfold(), and say how fast the ship may sink)
+    this.opens = o.opens ?? this.S.opens; this.dive = o.dive ?? 9;          // (a mission may keep the core shut until it calls unfold(), and say how fast the ship may sink)
     this.leg = 0; this.loop = o.loop !== false; this.arrived = false; this.height = this.pos.y; this.top = o.speed ?? 90; this.speed = this.top; this.bank = 0; this.pitch = 0;
     this.silent = o.radio === false; this.said = 0;
     this.hot = !o.calm; this.drones = !!o.drones; this.droneT = 25; this.flakT = 2; this.crewT = 0; this.open = 0; this.dish = 0; this.age = 0; this.smokeT = 0; this.pops = [];
@@ -115,14 +121,14 @@ export class Fortress {
     this.look.life.value.fill(1); this.burning.length = 0;
     this._place();
     for (const e of this.slots) {
-      const k = FORT[e.fort.kind];
-      Object.assign(e, { alive: e.fortI !== CORE, kind: k.id, k, size: k.size, score: k.score, sink: 0, wreck: false, fall: 0, pops: 0, bank: 0, speed: this.speed, base: 0, heading: this.heading,
+      const k = this.S.kinds[e.fort.kind];
+      Object.assign(e, { alive: e.fortI !== this.S.core, kind: k.id, k, size: k.size, score: k.score, sink: 0, wreck: false, fall: 0, pops: 0, bank: 0, speed: this.speed, base: 0, heading: this.heading,
         timer: rnd(1.5), gunT: 0, cooldown: 7 + Math.random() * 8, smokeT: 0, flared: 0, lead: null, hasGoal: false, holdCourse: false, spLock: 0, spCan: false, spT: 0, spHid: false, on: false, hot: true, see: false, seeT: Math.random() * 0.3, laid: false, tiltX: 0, tiltZ: 0, aimH: 0, aimV: 0, state: 'fort', hitT: 0, arrived: false });
       e.hp = e.maxHp = Math.round(k.armour * C.level.armour);
       this._ride(e);
     }
     this.dist = this.pos.distanceTo(P.pos); this.groanT = 20; mood('boss');
-    C.emit('fortress', this); C.emit('fortress:phase', { phase: 'armoured', fortress: this });
+    C.emit(this.S.news, this); C.emit(`${this.S.news}:phase`, { phase: 'armoured', fortress: this });
     this._say('fwArrive', 1.5, 6); this._say('fwCapt1', 7); this._say('fwWing', 10);
     return this;
   }
@@ -137,7 +143,7 @@ export class Fortress {
   // ---------------------------------------------------------------- free flight
   // Is this wave its own? Every tenth; and ?fortress=1 sends it first.
   due(wave) { return wave % EVERY === 0 || (wave === 1 && game.params?.get?.('fortress') === '1'); }
-  arrive() { this.send(); this.waves = true; this.C.toast(`${NAME}: take it apart`, 'bad'); game.progress?.wave?.(); }          // (not the news 'wave': that brings the radio's "bandits inbound")
+  arrive() { this.send(); this.waves = true; this.C.toast(this.S.say.found, 'bad'); game.progress?.wave?.(); }          // (not the news 'wave': that brings the radio's "bandits inbound")
 
   // ---------------------------------------------------------------- where it is
   // Its place this frame, and each half's: one ship until its back breaks.
@@ -173,7 +179,7 @@ export class Fortress {
       if (d < 700) {
         if (this.leg + 1 < this.route.length) this.leg++;
         else if (this.loop) this.leg = 0;
-        else { this.route.length = 0; this.height = p.y; if (!this.arrived) { this.arrived = true; C.emit('fortress:arrive', this); } }
+        else { this.route.length = 0; this.height = p.y; if (!this.arrived) { this.arrived = true; C.emit(`${this.S.news}:arrive`, this); } }
       }
     } else if (!this.arrived) turn = 0.55;          // (nowhere to go: a circle of about four kilometres)
     if (engines <= 2) aimY = Math.min(aimY, 1100);
@@ -235,7 +241,7 @@ export class Fortress {
   // ---------------------------------------------------------------- its guns
   _fight(dt) {
     const C = this.C, P = C.player, L = C.level, quiet = P.dead || P.invuln > 0, radar = this.count('radar') > 0;
-    const crew = GUNS[L.id] ?? 3;
+    const crew = this.S.guns[L.id] ?? 3, [out, wide] = this.S.muzzle;
     let firing = 0, reach = 0;
     // each turret swings to the jet, led by the time its rounds take, as far as its own arc lets it: a turret on the
     // deck cannot reach under the ship, one under the belly cannot reach over it, and none fires through the ship
@@ -252,7 +258,7 @@ export class Fortress {
         h = Math.atan2(-_l.x, -_l.z); v = Math.asin(clamp(_l.y, -1, 1));
         if ((e.seeT -= dt) <= 0) {
           e.seeT = 0.3; e.see = v > -0.07 && v < 1.4;
-          for (let s = 14; e.see && s <= 74; s += 10) { _c.copy(e.pos).addScaledVector(_b, s).applyMatrix4(this.inv); if (solid(_c.x, _c.y, _c.z, 0)) e.see = false; }
+          for (let s = 14; e.see && s <= 74; s += 10) { _c.copy(e.pos).addScaledVector(_b, s).applyMatrix4(this.inv); if (this.S.solid(_c.x, _c.y, _c.z, 0)) e.see = false; }
           if (e.see && C.landBetween?.(e.pos, P.pos)) e.see = false;
         }
       } else e.see = false;
@@ -264,14 +270,14 @@ export class Fortress {
       if ((e.timer -= dt) < -1.8) e.timer = 1.3;
       if (e.timer > 0 && ++firing <= crew && (e.gunT -= dt) <= 0) {
         e.gunT = k.gunEvery; e.side = -e.side || 1;
-        _c.copy(e.pos).addScaledVector(_b, 13); _c.addScaledVector(_d.set(1, 0, 0).applyQuaternion(this.quat), 1.25 * e.side);
+        _c.copy(e.pos).addScaledVector(_b, out); _c.addScaledVector(_d.set(1, 0, 0).applyQuaternion(this.quat), wide * e.side);
         C._foeRound(_c, radar ? k : (this.wild ??= { ...k, gunSpread: k.gunSpread * RADAR_LOST }), P);
         if (e.dist < 3000) C._spawn('flash', _c, this.vel.x, this.vel.y, this.vel.z, 0.05, 1.5, 4.5);
       }
     }
     // flak: one fuse for the whole ship, quicker the more turrets can reach the jet. It bursts where the jet will be if
     // it flies straight on: turning is the answer to it.
-    const far = this.pos.distanceTo(P.pos), T = FORT.turret;
+    const far = this.pos.distanceTo(P.pos), T = this.S.kinds.turret;
     if (reach && far > 700 && far < T.flakRange && (this.flakT -= dt * Math.sqrt(reach)) <= 0) {
       this.flakT = T.flakEvery * (0.7 + Math.random() * 0.6) * L.fire;
       const b = C.flak.find(x => x.t <= 0);
@@ -317,12 +323,12 @@ export class Fortress {
   // A round of the player's (or a friend's) that did not find a part: has the ship itself stopped it? One that strikes an
   // engine's casing anywhere along its length has hit that engine.
   stops(t) {
-    if (!this.up || t.pos.distanceToSquared(this.pos) > 140 * 140) return false;
+    if (!this.up || t.pos.distanceToSquared(this.pos) > this.S.reach ** 2) return false;
     _a.copy(t.prev).applyMatrix4(this.inv); _b.copy(t.pos).applyMatrix4(this.inv);
     const n = Math.max(1, Math.ceil(_a.distanceTo(_b) / 3));
     for (let i = 1; i <= n; i++) {
       _l.lerpVectors(_a, _b, i / n);
-      if (!solid(_l.x, _l.y, _l.z, 0)) continue;
+      if (!this.S.solid(_l.x, _l.y, _l.z, 0)) continue;
       _c.copy(_l).applyMatrix4(this.body);
       this.C._strike(_c, t.fat || 1, this.vel);
       if (!t.by && _l.y < -2) for (const e of this.slots) if (e.alive && e.fort.kind === 'engine' && Math.abs(_l.x - e.fort.at[0]) < 6 && Math.abs(_l.y - e.fort.at[1]) < 6 && Math.abs(_l.z - e.fort.at[2]) < 22) return e;
@@ -334,9 +340,9 @@ export class Fortress {
   _rockets() {
     const C = this.C;
     for (const m of C.missiles) {
-      if (!m.alive || !(m.prox > 0) || m.pos.distanceToSquared(this.pos) > 140 * 140) continue;
+      if (!m.alive || !(m.prox > 0) || m.pos.distanceToSquared(this.pos) > this.S.reach ** 2) continue;
       _l.copy(m.pos).applyMatrix4(this.inv);
-      if (solid(_l.x, _l.y, _l.z, 1)) { C.explode(m.pos, 0.5); C._end(m); }
+      if (this.S.solid(_l.x, _l.y, _l.z, 1)) { C.explode(m.pos, 0.5); C._end(m); }
     }
   }
   // A friend about to fly into it is eased over or under: nobody steers for them round a thing this big.
@@ -344,7 +350,7 @@ export class Fortress {
     for (const f of this.C.friends) {
       if (!f.alive || f.pos.distanceToSquared(this.pos) > 160 * 160) continue;
       _l.copy(f.pos).addScaledVector(f.vel, 0.25).addScaledVector(this.vel, -0.25).applyMatrix4(this.inv);
-      if (solid(_l.x, _l.y, _l.z, 12)) f.pos.addScaledVector(_c.set(0, _l.y >= -2 ? 1 : -1, 0).applyQuaternion(this.quat), 110 * dt);
+      if (this.S.solid(_l.x, _l.y, _l.z, 12)) f.pos.addScaledVector(_c.set(0, _l.y >= -2 ? 1 : -1, 0).applyQuaternion(this.quat), 110 * dt);
     }
   }
   // The jet against the ship's real outline, with the way it has come since the last frame looked over in steps: into
@@ -354,9 +360,9 @@ export class Fortress {
     _b.copy(P.pos).applyMatrix4(this.inv);
     const was = this.last, n = Math.min(6, Math.ceil(was.distanceTo(_b) / 2));
     let what = 0;
-    if (!P.dead && !(P.invuln > 0) && _b.lengthSq() < 140 * 140 && was.lengthSq() < 200 * 200) for (let i = 1; i <= n && what < 2; i++) {
+    if (!P.dead && !(P.invuln > 0) && _b.lengthSq() < this.S.reach ** 2 && was.lengthSq() < (this.S.reach + 60) ** 2) for (let i = 1; i <= n && what < 2; i++) {
       _l.lerpVectors(was, _b, i / n);
-      if (solid(_l.x, _l.y, _l.z, 0.3)) what = 2; else if (solid(_l.x, _l.y, _l.z, 2.2)) what = 1;
+      if (this.S.solid(_l.x, _l.y, _l.z, 0.3)) what = 2; else if (this.S.solid(_l.x, _l.y, _l.z, 2.2)) what = 1;
     }
     was.copy(_b);
     if (what === 2) { C.emit('crash', Math.round(P.speed), 'ship'); C._hurt(100, 'crash'); }
@@ -378,23 +384,23 @@ export class Fortress {
     if (p.kind === 'core') { if (!by) C.player.kills++; this._break(how, by); return; }
     const left = this.count(p.kind);
     C.toast(`${k.name} destroyed${left ? `: ${left} left` : ''}`, 'good');
-    C.emit('fortress:part', { kind: p.kind, left, health: this.health, by, part: e });
+    C.emit(`${this.S.news}:part`, { kind: p.kind, left, health: this.health, by, part: e });
     let gone = 0; for (const s of this.slots) if (!s.alive) gone += s.k.worth;
-    if (this.phase === 'armoured' && gone < (this.opens ?? OPENS)) {
+    if (this.phase === 'armoured' && gone < this.opens) {
       if (p.kind === 'radar') this._say('fwRadar', 0.8); else if (p.kind === 'engine' && left === 5) this._say('fwEngine', 0.8); else if (p.kind === 'engine' && left === 3) this._say('fwCapt2', 1); else if (this.burning.length === 6) this._say('fwHalf', 1, 4);
     }
-    if (this.phase === 'armoured' && gone >= (this.opens ?? OPENS)) this.unfold();
+    if (this.phase === 'armoured' && gone >= this.opens) this.unfold();
   }
   // The leaves over its core swing up (by themselves when enough of it is gone, or when a mission says so).
   unfold() {
     if (this.phase !== 'armoured') return;
     const C = this.C;
     this.phase = 'open';
-    const core = this.slots[CORE]; core.alive = true; core.spLock = 0; core.hp = core.maxHp = Math.round(core.k.armour * C.level.armour); this._ride(core);
+    const core = this.slots[this.S.core]; core.alive = true; core.spLock = 0; core.hp = core.maxHp = Math.round(core.k.armour * C.level.armour); this._ride(core);
     if (!C.picked || !C.target) { C.target = core; C.lock = 0; C.locked = false; }
     C.explode(core.pos, 1.6);
-    C.toast('The core is open: hit it from above', 'good');
-    C.emit('fortress:phase', { phase: 'open', fortress: this });
+    C.toast(this.S.say.open, 'good');
+    C.emit(`${this.S.news}:phase`, { phase: 'open', fortress: this });
     this._say('fwOpen', 0.6, 7);
   }
   // Its core is gone: every gun falls silent, its lights go out, and its back breaks.
@@ -404,8 +410,8 @@ export class Fortress {
     let lean = 0; for (const e of this.slots) { if (e.fort.kind === 'engine' && !e.alive) lean -= Math.sign(e.fort.at[0]); e.alive = false; e.on = false; if (C.target === e) { C.target = null; C.lock = 0; C.locked = false; } }
     this.rollTo = lean < 0 ? -1 : 1; this.fallY = this.pos.y; this.popT = 0.1; this.nextBoom = 4;
     hear('hullGroan', this.pos); hear('fortressFall', this.pos);
-    C.toast(`${NAME} is breaking up`, 'good');
-    C.emit('fortress:phase', { phase: 'falling', fortress: this });
+    C.toast(this.S.say.falls, 'good');
+    C.emit(`${this.S.news}:phase`, { phase: 'falling', fortress: this });
     this._say('fwCapt3', 0.6, 7); this._say('fwFall', 4, 7);
   }
   _falling(dt) {
@@ -428,14 +434,18 @@ export class Fortress {
     this._air();
     for (let i = 0; i < 3; i++) { this.world([rnd(60), 0, rnd(60)], _c, i % 2); _c.y = land + 6; C.explode(_c, 3 + Math.random() * 1.5); }
     if (land <= 0) for (let i = 0; i < 26; i++) { this.world([rnd(80), 0, rnd(70)], _c, i % 2); _c.y = 8; C._spawn('puff', _c, rnd(16), 55 + Math.random() * 75, rnd(16), 3.4 + Math.random() * 2.4, 14, 60 + Math.random() * 60); }          // (the sea thrown up where it went in)
-    const done = this.slots[CORE], waves = this.waves;
+    this._over();
+  }
+  // Gone: its pay, its news, and in free flight the next wave
+  _over() {
+    const C = this.C, done = this.slots[this.S.core], waves = this.waves;
     hear('bigBoom', this.pos); mood(null); this.dist = Infinity;
     this.phase = 'none'; this.burning.length = 0; this.waves = false;
-    const K = C.lastKill; K.kind = done.kind; K.score = done.score; K.how = 'fortress';
-    game.progress?.earn?.(PAY, 'fortress');
-    C.toast(`${NAME} is down`, 'good');
+    const K = C.lastKill; K.kind = done.kind; K.score = done.score; K.how = this.S.news;
+    game.progress?.earn?.(this.S.pay, this.S.news);
+    C.toast(this.S.say.down, 'good');
     this._say('fwDown', 1.5, 7); this._say('fwWing2', 5);
-    C.emit('fortress:down', { x: this.pos.x, z: this.pos.z, how: this.how, by: this.by, time: this.age });
+    C.emit(`${this.S.news}:down`, { x: this.pos.x, z: this.pos.z, how: this.how, by: this.by, time: this.age });
     if (waves) { C.waveTimer = 9; C.emit('clear'); }
   }
 
@@ -491,8 +501,8 @@ export class Fortress {
 // Sixteen boxes on one ship would bury it: the chosen part has the usual box (src/hud.js), the others a small mark, a
 // ring on an engine and a square on what shoots; and along the top, the ship's name and how much of it is left.
 const INK = '#fff6e6', EDGE = 'rgba(20,12,6,0.55)', RED = '#ff6a52', AMBER = '#ffbe6b';
-on('hud', hud => {
-  const F = game.combat?.fortress;
+on('hud', hud => { marks(hud, game.combat?.fortress); marks(hud, game.combat?.cruiser); });
+function marks(hud, F) {
   if (!F?.up) return;
   const g = hud.g, C = F.C;
   for (let pass = 0; pass < 2; pass++) {
@@ -508,9 +518,9 @@ on('hud', hud => {
   const h = Math.max(0, Math.min(1, F.health)), w = Math.min(150, hud.w * 0.34), x = hud.w / 2 - w / 2, y = (hud.w > hud.h ? 0.075 : 0.2) * hud.h;
   g.fillStyle = EDGE; g.fillRect(x - 1, y - 1, w + 2, 5); g.fillStyle = F.phase === 'open' ? RED : h > 0.4 ? INK : AMBER; g.fillRect(x, y, w * h, 3);
   g.font = "600 9px 'Saira', system-ui, sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = EDGE; g.lineWidth = 3;
-  const words = F.phase === 'open' ? `${NAME.toUpperCase()}  CORE OPEN` : NAME.toUpperCase();
+  const words = F.phase === 'open' ? `${F.S.name.toUpperCase()}  ${F.S.say.bare}` : F.S.name.toUpperCase();
   g.strokeText(words, hud.w / 2, y - 8); g.fillStyle = INK; g.fillText(words, hud.w / 2, y - 8);
-});
+}
 
 let PLAYER = { isPlayer: true };
 export function playerIs(target) { PLAYER = target; }          // (combat.js hands over its own marker for "the player" as it starts: this file must not import it back)

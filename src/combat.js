@@ -13,7 +13,8 @@ import { buildAircraft } from './aircraft/index.js';
 import { FIRST_JET } from './airframes.js';
 // fortress: the Nightwharf (src/fortress.js)
 import { Fortress, FORT_PARTS, playerIs } from './fortress.js';
-import { Hideout } from './hideout.js';          // foes: the yard in Cleftmoor's gorge. end foes
+import { Hideout } from './hideout.js';          // foes: the yard in Cleftmoor's gorge, and the great cruiser
+import { Cruiser, CRUISER_PARTS } from './cruiser.js';          // end foes
 import { FriendMids } from './friend-shape.js';          // (a friend close up)
 import { dressFoes, answer } from './foe-look.js';               // (and an enemy)
 // end fortress
@@ -173,7 +174,7 @@ export class Combat {
     };
     // (after the jets come MAX_SHIPS places for ships, then MAX_SITES for ground targets. e.ship is true for all of
     // those: things on the surface, which jets never take the place of. e.site is true for the ground targets.)
-    this.enemies = Array.from({ length: MAX_ENEMIES + MAX_SHIPS + MAX_SITES + FORT_PARTS }, (_, i) => ({
+    this.enemies = Array.from({ length: MAX_ENEMIES + MAX_SHIPS + MAX_SITES + CRUISER_PARTS + FORT_PARTS }, (_, i) => ({
       alive: false, pos: new THREE.Vector3(), fwd: new THREE.Vector3(0, 0, -1), vel: new THREE.Vector3(), right: new THREE.Vector3(1, 0, 0),
       quat: new THREE.Quaternion(), speed: 285, bank: 0, hp: 100, state: 'attack', timer: 0, cooldown: 6, turn: 0.4, side: 1,
       orbit: 0, flareT: 0, flared: 0, smokeT: 0, dist: 0, sx: 0, sy: 0, on: false,
@@ -262,7 +263,10 @@ export class Combat {
     playerIs(PLAYER_TARGET);
     this.fortress = new Fortress(this, far, many, this.enemies.slice(-FORT_PARTS));
     jet.scene.add(...this.fortress.meshes);
-    this.hideout = new Hideout(this, far); jet.scene.add(...this.hideout.meshes);          // foes: end foes
+    // foes: (the cruiser's parts stand just before the fortress' in `enemies`)
+    this.hideout = new Hideout(this, far); this.cruiser = new Cruiser(this, far, many, this.enemies.slice(-FORT_PARTS - CRUISER_PARTS, -FORT_PARTS));
+    jet.scene.add(...this.hideout.meshes, ...this.cruiser.meshes);
+    // end foes
     this.friendMids = new FriendMids(this, far, MAX_FRIENDS);
     dressFoes(this.foeMesh, far);          // (seams, glass and badges on the close enemy shapes: src/foe-look.js)
     // end fortress
@@ -283,7 +287,7 @@ export class Combat {
   setEnabled(v) {
     this.enabled = v;
     this.fortress.clear();          // fortress: end fortress
-    this.hideout.clear();          // foes: end foes
+    this.hideout.clear(); this.cruiser.clear();          // foes: end foes
     for (const e of this.enemies) this._clear(e);
     for (const m of this.missiles) if (m.alive) this._end(m);
     for (const b of this.flak) b.t = 0;
@@ -373,7 +377,7 @@ export class Combat {
   // Clear the sky and put the player's jet back to new: used when a sortie starts or ends.
   reset() {
     this.fortress.clear();          // fortress: end fortress
-    this.hideout.clear();          // foes: end foes
+    this.hideout.clear(); this.cruiser.clear();          // foes: end foes
     for (const e of this.enemies) this._clear(e);
     for (const f of this.friends) this._clearFriend(f);
     for (const m of this.missiles) if (m.alive) this._end(m);
@@ -413,6 +417,7 @@ export class Combat {
   // The world wrapped round under the player: bring everything along.
   shift(v) {
     this.fortress.shift(v);          // fortress: (its parts are carried by it) end fortress
+    this.cruiser.shift(v);          // foes: end foes
     for (const e of this.enemies) if (!e.fort && (e.alive || e.sink > 0 || e.wreck || e.fall > 0)) { e.pos.add(v); e.gx += v.x; e.gz += v.z; }
     for (const f of this.friends) if (f.alive || f.fall > 0) f.pos.add(v);
     for (const b of this.bits) if (b.alive) b.pos.add(v);
@@ -428,19 +433,21 @@ export class Combat {
   spawnFortress(opts) { return this.fortress.send(opts); }
   // foes: put the Underquay in the gorge: { gorge, calm, gates, after, guns, launchers, radio }, all optional (docs/MODELS-ENEMY.md)
   spawnHideout(opts) { return this.hideout.send(opts); }
+  // and send in the Ironwake: { x, z, heading, route, loop, speed, calm, opens, radio }, all optional
+  spawnCruiser(opts) { return this.cruiser.send(opts); }
   // end foes
   // end fortress
 
   _flow(dt) {
-    if (this.alive > 0 || this.fortress.busy) return;          // fortress: no wave while it flies. end fortress
+    if (this.alive > 0 || this.fortress.busy || this.cruiser.busy) return;          // fortress: no wave while it flies (or the cruiser is afloat). end fortress
     this.waveTimer -= dt;
     if (this.waveTimer > 0) return;
     this.wave++;
     const P = this.player, mix = waveMix(this.wave);
     // fortress: every tenth wave is the Nightwharf by itself
-    if (this.fortress.due(this.wave)) {
+    if (this.fortress.due(this.wave) || this.cruiser.due(this.wave)) {          // (foes: the cruiser every thirteenth. end foes)
       P.ammo = this.up.ammo; P.flares = this.up.flareCount; this._rearm(); if (!P.dead) P.damage = Math.max(0, P.damage - 34);
-      this.fortress.arrive();
+      (this.cruiser.due(this.wave) ? this.cruiser : this.fortress).arrive();
       return;
     }
     // end fortress
@@ -1493,7 +1500,7 @@ export class Combat {
         if (on) { t.alive = false; if (on.fort) { on.hp -= t.dmg || GUN.damage * (this.up.gun ?? 1); on.hitT = this.now + 0.1; this.emit('gunhit', t.pos); if (on.hp <= 0) this._kill(on, 'gun', t.by); } }
       }
       // end fortress
-      if (t.alive && !t.by && this.hideout.stops(t)) t.alive = false;          // foes: the rock and the gates of the dock. end foes
+      if (t.alive && ((this.cruiser.up && this.cruiser.stops(t)) || (!t.by && this.hideout.stops(t)))) t.alive = false;          // foes: the cruiser's hull; the rock and the gates of the dock. end foes
       // into the land or the sea's edge: a spark and a kick of dust
       if (under && t.alive) { t.alive = false; this._spawn('spark', t.pos, rnd(8), 6, rnd(8), 0.16, 3, 6); this._spawn('puff', t.pos, rnd(3), 9, rnd(3), 0.7, 2, 9 * (t.fat || 1)); }
     }
@@ -1754,7 +1761,7 @@ export class Combat {
 
   _kill(e, how = 'missile', by = null) {
     if (!e.alive) return;
-    if (e.fort) { this.fortress.lose(e, how, by); return; }          // fortress: a part of it. end fortress
+    if (e.fort) { e.own.lose(e, how, by); return; }          // fortress: a part of it. end fortress
     e.alive = false;
     if (e.ship) how = e.site ? 'site' : 'ship';
     const K = this.lastKill;                    // for whoever hears the 'kill' news: what it was and what it is worth
@@ -2363,7 +2370,7 @@ export class Combat {
       if (e.site && !e.fort && (e.alive || e.wreck)) this._nearest(e);
     }
     this.fortress.update(dt);          // fortress: end fortress
-    this.hideout.update(dt);          // foes: end foes
+    this.cruiser.update(dt); this.hideout.update(dt);          // foes: end foes
     this.radars = radars; this.moving = moving;
     this.friendsUp = this.friendsAlive;
     jamStep(this, dt);
@@ -2546,7 +2553,7 @@ export class Combat {
     this.outposts.finish();
     this.beamMesh.draw(this.beam, this.special, eye, now, warm);
     this.fortress.draw(camera, now);          // fortress: end fortress
-    this.hideout.draw(camera);          // foes: end foes
+    this.cruiser.draw(camera); this.hideout.draw(camera);          // foes: end foes
 
     const S = this.sprites;
     S.material.uniforms.uSunView.value.copy(this.world.shared.uSunDir.value).transformDirection(camera.matrixWorldInverse);
@@ -2564,7 +2571,7 @@ export class Combat {
       S.add(_a, clamp(_a.distanceTo(cam) * 0.0022, 0.8, 16), 30, 17, 6, 0, 0, 0);
     }
     this.fortress.glow(S, cam, now);          // fortress: end fortress
-    this.hideout.glow(S, cam, now);          // foes: end foes
+    this.cruiser.glow(S, cam, now); this.hideout.glow(S, cam, now);          // foes: end foes
     // The gun: a flash at the muzzle with each round (no two the same size), a wider, dimmer glow with it that
     // lights the nose, and a barrel that glows dull red after a long burst and fades as it cools.
     this.gunFlash = 0;
