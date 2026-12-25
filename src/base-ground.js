@@ -134,6 +134,9 @@ export const GROUND_MAIN = /* glsl */`
     float link = min(band(b.x, LINKS.x, 8.0, w.x) + band(b.x, LINKS.y, 8.0, w.x) + band(b.x, LINKS.z, 8.0, w.x), 1.0)
                * band(b.y, 0.5 * (TAXI.x - RUN.y), 0.5 * (-RUN.y - TAXI.x) + 1.0, w.y);
     float apron = band(b.x, APRON.x, APRON.z, w.x) * band(b.y, APRON.y, APRON.w, w.y);
+    // the way from the runway to each of the four shelters across it (base-near.js: u 86, 208, 330, 452; their mouths at v 84), poured in the same slabs
+    float shelter = 100.0, fore = 0.0;
+    if (b.y > 20.0 && b.y < 90.0 && b.x > 25.0 && b.x < 513.0) { shelter = mod(b.x - 25.0, 122.0) - 61.0; fore = band(shelter, 0.0, mix(8.0, 11.0, clamp((b.y - 74.0) / 10.0, 0.0, 1.0)), w.x) * band(b.y, 53.2, 31.2, w.y); apron = max(apron, fore); }
     // (the runway has a tarred shoulder outside its lamps. Its edge has crumbled, a hand's breadth here and a foot there)
     float eat = 0.9 * ragged + near * 0.9 * smoothstep(0.56, 0.66, grain) * (1.0 - smoothstep(0.15, 0.9, W));
     float hard = max(band(b.x, 0.0, RUN.x + 24.0 - eat, w.x) * band(b.y, 0.0, RUN.y + 5.0 - eat, w.y), max(band(b.x, 0.0, TAXI.z, w.x) * band(b.y, TAXI.x, TAXI.y - 0.5 * eat, w.y), link));
@@ -244,6 +247,7 @@ export const GROUND_MAIN = /* glsl */`
         // (and before the runway, across each link, the four lines where one waits to be let on: two whole, two broken)
         yellow += link * (1.0 - run) * (band(abs(b.y + 33.2), 0.45, 0.15, w.y) + band(abs(b.y + 31.4), 0.45, 0.15, w.y) * mix(band(mod(b.x, 1.8), 0.9, 0.45, w.x), 0.5, smoothstep(0.5, 1.2, w.x)));
         yellow += apron * (band(b.y, -88.0, 0.15, w.y) + band(mod(b.x, 26.0), 13.0, 0.15, w.x) * band(b.y, -104.0, 16.0, w.y) * step(13.0, b.x) * step(b.x, 143.0) + band(mod(b.x + 160.0, 80.0), 40.0, 0.15, w.x) * band(b.y, -120.0, 32.0, w.y) * step(b.x, 0.0));
+        yellow += fore * band(shelter, 0.0, 0.12, w.x) * step(25.0, b.y);
         pave = mix(pave, vec3(0.50, 0.33, 0.028), 0.85 * worn * min(yellow, 1.0));
         pave = mix(pave, vec3(0.42, 0.04, 0.03), 0.8 * worn * apron * band(b.y, -141.0, 0.2, w.y) * step(b.x, 150.0));
       }

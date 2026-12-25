@@ -80,7 +80,7 @@ export function shelter(K, u, v, n, shut) {
   }
   if (!shut) { K.face([0, -9, 0], [[-10.5, 0.045, -13.6], [10.5, 0.045, -13.6], [10.5, 0.045, 14], [-10.5, 0.045, 14]], [0.24, 0.24, 0.23], CAST); for (const x of [-4.5, 4.5]) for (const z of [-8, 0, 8]) K.box(x, z, 6.0, 6.15, 0.25, 2.6, LIT, 1, true); chest(K, -8.5, -4); chest(K, 8.6, 1, [0.05, 0.10, 0.2]); drum(K, 8.8, 3, DULL); }
   K.inside = 1; const D = shut ? 5.3 : 15.6; for (const s of [-1, 1]) { K.box(s * D, 14.7, 0, 7.2, shut ? 10.6 : 9.4, 0.5, [0.185, 0.20, 0.13], PLATE); for (const x of [-4, 0, 4]) K.box(s * D + x, 15.02, 0, 7.2, 0.3, 0.16, STEEL); for (const y of [1.6, 5.4]) K.box(s * D, 15.0, y, y + 0.3, 9.4, 0.14, STEEL); K.box(s * 13.2, 10, 0, 2.2, 1.2, 7, CONCRETE, CAST); }
-  K.face([0, -9, 0], [[-11, 0.045, 14], [11, 0.045, 14], [8, 0.045, 24], [-8, 0.045, 24]], [0.29, 0.285, 0.26], CAST).face([0, -9, 0], [[-8, 0.045, 24], [8, 0.045, 24], [8, 0.045, 76], [-8, 0.045, 76]], [0.29, 0.285, 0.26], CAST).face([0, -9, 0], [[-0.1, 0.06, 10], [0.1, 0.06, 10], [0.1, 0.06, 74], [-0.1, 0.06, 74]], YELLOW);
+  // (the way from its mouth to the runway is painted on the ground: base-ground.js, fore)
   K.box(0, 14.9, 0, 0.05, 44, 0.12, STEEL).figure(n, 0, 7.95, 14.06, 0.75, WHITE); wallLamp(K, 0, 14.05, 7.35); fanBox(K, -15, 2, 0.05, 1.3); K.log([-15, 1.2, 0], [-11.6, 3.6, 0], 0.3, 8, ZINC); for (const [x, z] of [[-6, 17], [6, 17.2], [-6, 24], [6, 24]]) cone(K, x, z);
 }
 
