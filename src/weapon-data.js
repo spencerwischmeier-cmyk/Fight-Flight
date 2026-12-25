@@ -41,7 +41,7 @@ export const SPECIALS = {
   // (round 10; how the next two work: src/new-weapons.js)
   // a glide bomb for things on the sea and the ground: it goes for the one nearest the middle of a circle shown ahead
   millstone: {
-    id: 'millstone', name: 'Millstone', shape: 'long', about: 'A heavy glide bomb. It finds the nearest ship or ground target inside the circle on the ground, and hurts what stands beside it.', hint: 'for ships and sites',
+    id: 'millstone', name: 'Millstone', shape: 'long', about: 'A glide bomb. It finds the nearest ship or ground target in the circle shown ahead.', hint: 'for ships and sites',
     lock: 'ground', targets: 1, range: 6500, cone: 0, keep: 0, time: 0,
     speed: 390, turn: 42 * DEG, seek: 180 * DEG, life: 40, fuse: 26, damage: 240, reload: 4, carried: 8, burst: 1, every: 0,
     near: 1200, glide: 2.4,          // the circle's middle is this far ahead (m), and so much further for every metre of height
@@ -50,7 +50,7 @@ export const SPECIALS = {
   },
   // a beam: a second on one target burns through it. Nothing shakes it off, and then it has to cool
   noonfire: {
-    id: 'noonfire', name: 'Noonfire', shape: 'short', about: 'A beam of light that no flare can fool. Keep your nose on one target for a second and it burns through. Then it must cool.', hint: 'hold your nose on it',
+    id: 'noonfire', name: 'Noonfire', shape: 'short', about: 'A beam no flare can fool. Hold your nose on one target for a second and it burns through.', hint: 'hold your nose on it',
     lock: 'beam', targets: 1, range: 2600, cone: 8 * DEG, keep: 11 * DEG, time: 0,
     speed: 0, turn: 0, seek: 0, life: 0, fuse: 0, damage: 170, reload: 9, carried: 10, burst: 1, every: 0,
     burn: 3, through: 1,             // seconds one press lasts; seconds on one target until it is through

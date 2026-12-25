@@ -286,7 +286,7 @@ export class Combat {
     for (const b of this.flak) b.t = 0;
     for (const f of this.friends) this._clearFriend(f);
     this._sweep();
-    this.target = null; this.lock = 0; this.locked = false;
+    this.target = null; this.lock = 0; this.locked = false; this.jammer = null; this.targetJammed = false;          // (cleared away, not shot down: no news of it)
     this.wave = 0; this.waveTimer = 3;
   }
   // Clear away the pieces of broken aircraft.
@@ -2480,8 +2480,8 @@ export class Combat {
         r = 40 * k; g = 19 * k; b = 4.5 * k; rag = 0;
       }
       else if (p.kind === 'dust') { sm = 0.6 * Math.min(1, t * 9) * Math.pow(1 - t, 1.3); sd = p.seed + p.age * 0.03; sh = 0.5; }
-      else if (p.kind === 'foam') { sm = 0.5 * Math.min(1, t * 9) * Math.pow(1 - t, 1.2); }
-      else if (p.kind === 'spout') { sm = 0.8 * Math.min(1, t * 9) * Math.pow(1 - t, 0.9); sd = p.seed + p.age * 0.05; }
+      else if (p.kind === 'foam') { sm = 0.75 * Math.min(1, t * 9) * Math.pow(1 - t, 1.1); }
+      else if (p.kind === 'spout') { sm = 0.96 * Math.min(1, t * 9) * Math.pow(1 - t, 0.45); sd = p.seed + p.age * 0.05; }
       else if (p.kind === 'clod') { sm = 0.95 * (1 - t * t * t); rag = 0.7; sh = 0.1; }
       else if (p.kind === 'puff') { sm = 0.3 * Math.min(1, t * 8) * Math.pow(1 - t, 1.2); }
       else if (p.kind === 'flare') { const k = (1 - t * t) * (0.8 + 0.2 * Math.sin(this.now * 40 + p.seed)); w = Math.max(size, p.pos.distanceTo(cam) * 0.003); r = 38 * k; g = 26 * k; b = 12 * k; rag = 0; }
