@@ -1188,8 +1188,8 @@ export class Sound {
   }
   _goingBy(e, dx, dy, dz, d, dt, gain) {
     if (d > 1700) { e.hearAt = undefined; return; }
-    const due = this._passes(e, dx, dy, dz, dt, 0.9, 380);
-    if (due >= 0 && !(e.heardAt > this.clock)) { e.heardAt = this.clock + 5; this.due = due; this._crack(e); this.play((e.kind === 'heavy' || e.kind === 'gunship' || e.aircraft === 'transport') && SFX.flybyHeavy ? 'flybyHeavy' : 'flyby', { pos: e.pos, gain, ref: 900, of: e, due }); }
+    const due = this._passes(e, dx, dy, dz, dt, 0.9, e.speed > SOUND * 1.03 ? 900 : 380);      // (a crack carries further than a roar)
+    if (due >= 0 && !(e.heardAt > this.clock)) { e.heardAt = this.clock + 5; this.due = due; this._crack(e); if (this.miss < 380) this.play((e.kind === 'heavy' || e.kind === 'gunship' || e.aircraft === 'transport') && SFX.flybyHeavy ? 'flybyHeavy' : 'flyby', { pos: e.pos, gain, ref: 900, of: e, due }); }
   }
 
   _instead(kind, o) { const l = this.level.voices && !this.paused ? this.chatter.instead(kind) : null; return !!l && this.say(l[0], { ...o, who: l[1], text: l[2], every: 600 }); }
