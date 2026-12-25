@@ -377,10 +377,14 @@ export function buildCockpit(id, model) {
     let z = bowNow.z + 0.04, x0 = 0, x1 = 0, y = 0;
     for (; z < -0.24; z += 0.01) { y = -z * Math.tan(3.8 * DEG); x1 = wideAt(z, y) - 0.012; x0 = x1 + z * 0.17; if (x0 > -z * Math.tan(25.6 * DEG)) break; }
     const high = -z * 0.037;
+    let edge = null;                                   // how far out the bow is there, brought to the mirrors' own distance
+    { const e = y / -z, a = bowNow.pts.map(p => [Math.abs(p[0]) / -bowNow.z, p[1] / -bowNow.z]);
+      for (let i = 0; i < a.length - 1; i++) { const [p, q] = [a[i], a[i + 1]]; if ((p[1] - e) * (q[1] - e) <= 0 && p[1] !== q[1]) edge = Math.max(edge ?? 0, lerp(p[0], q[0], (e - p[1]) / (q[1] - p[1])) * -z); } }
     if (z < -0.24) for (const s of [1, -1]) {
       const X = u => s * lerp(x0, x1, u), Y = v => y - high + 2 * high * v, W = (u0, u1, v0, v1, lo, hi, lift = 0.0045) => { const q = [[X(u0), Y(v0), z + lift], [X(u1), Y(v0), z + lift], [X(u1), Y(v1), z + lift], [X(u0), Y(v1), z + lift]]; if (s > 0) t.quad(q[0], q[1], q[2], q[3], lo, hi); else t.quad(q[1], q[0], q[3], q[2], lo, hi); };
       t.box(Math.min(X(-0.05), X(1.05)), Math.max(X(-0.05), X(1.05)), Y(-0.1), Y(1.1), z - 0.004, z + 0.003, mul(wall, 0.7), mul(wall, 0.3));          // its case
-      t.box(Math.min(X(0.95), X(1.05)), Math.max(X(0.95), X(1.05)), Y(0.5), Y(0.62), bowNow.z, z, mul(wall, 0.5), mul(wall, 0.3));                        // the arm from the bow
+      // the arm: from whichever edge is nearer the bow, across to where the bow is at that height as the pilot sees it
+      if (edge !== null) { const from = edge < x0 ? edge : x1, to = edge < x0 ? x0 : edge; if (to - from > 0.002) t.box(Math.min(s * from, s * to), Math.max(s * from, s * to), Y(0.46), Y(0.66), z - 0.006, z + 0.002, mul(wall, 0.9), mul(wall, 0.4)); }
       W(0, 1, 0, 0.4, [0.03, 0.05, 0.065], [0.09, 0.13, 0.16]); W(0, 1, 0.4, 0.5, [0.34, 0.36, 0.36], [0.4, 0.42, 0.44]); W(0, 1, 0.5, 1, [0.27, 0.34, 0.42], [0.1, 0.17, 0.27]);
       W(0.16, 0.27, 0, 0.72, [0.05, 0.055, 0.06], [0.12, 0.13, 0.14], 0.006);          // (a fin, close to the inner edge: each mirror looks back past the tail)
     }
