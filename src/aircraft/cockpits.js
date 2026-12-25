@@ -515,8 +515,9 @@ export function buildCockpit(id, model) {
     for (const s of [1, -1]) for (let i = 0; i < 3; i++) { const x = s * (0.125 + i * 0.052); t.k = KIND.rubber; t.knob(x, Math.min(y - 0.062, -0.55), 0.013, zf, zp + 0.018, mul(C.sw, 0.25)); t.k = KIND.lamp; t.key(x, Math.min(y - 0.062, -0.55) + 0.026, 0.007, 0.004, zf, zp + 0.003, i === 1 ? mul(C.amber, 0.5) : mul(C.green, 0.6)); t.k = 0; }
   }
   // the lamps that say something is wrong: one each side under the coaming's edge, clear of the instruments, and a short row in the older ones
+  const warn = [];          // (where the red ones are: src/hurt-show.js lights them)
   { const x = wide + 0.004, y = seeY - 0.014; t.k = KIND.lamp;
-    for (const s of [1, -1]) if (x < rim(-pz).x * 0.8) { t.key(s * x, y, 0.009, 0.0065, zf, zp + 0.008, mul(C.red, 0.55)); t.key(s * x, y - 0.019, 0.009, 0.0065, zf, zp + 0.008, mul(C.amber, 0.5)); }
+    for (const s of [1, -1]) if (x < rim(-pz).x * 0.8) { t.key(s * x, y, 0.009, 0.0065, zf, zp + 0.008, mul(C.red, 0.55)); warn.push(abs([s * x, y, zp + 0.012])); t.key(s * x, y - 0.019, 0.009, 0.0065, zf, zp + 0.008, mul(C.amber, 0.5)); }
     t.k = 0; }
   // ---- the pedestal between the pilot's knees, and the rudder pedals in their wells
   { const h = 0.1, z1 = -pz + 0.2, y0 = Math.min(seeY - low - 0.075, -0.56), y1 = y0 - 0.13;
@@ -693,5 +694,5 @@ export function buildCockpit(id, model) {
   if (S.stick === 'side') { const p = onQuarter(1, 0.52, 0.012, 0.06); stick = lever('stick', [p[0], p[1] - 0.12, p[2] + 0.01], p, [-0.18, 0.95, -0.22], 1, [0.26, -0.6, -0.17]); }
   else stick = lever('stick', [0, floor + 0.02, -0.5], [0, S.stick === 'heavy' ? -0.37 : -0.385, -0.53], [-0.08, 0.95, -0.2], 1, [0.21, -0.63, -0.15]);
 
-  return { id, tub: t.build(), screens, dials, glass, stick, throttle };
+  return { id, tub: t.build(), screens, dials, glass, stick, throttle, warn };
 }

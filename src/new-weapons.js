@@ -109,7 +109,7 @@ export function beamStep(C, dt) {
   if (!e) {
     B.to.copy(P.pos).addScaledVector(P.fwd, W.range);
     const G = C.ground;          // (it stops at the land and the sea)
-    for (let i = 1; i <= 8; i++) { _a.copy(P.pos).addScaledVector(P.fwd, W.range * i / 8); if (_a.y < Math.max(0, G ? G(_a.x, _a.z) : 0)) { B.to.copy(_a); break; } }
+    for (let i = 1; i <= 26; i++) { _a.copy(P.pos).addScaledVector(P.fwd, W.range * i / 26); if (_a.y < Math.max(0, G ? G(_a.x, _a.z) : 0)) { B.to.copy(_a); break; } }
   } else {
     B.to.copy(e.pos); B.held += dt; e.hitT = Math.max(e.hitT, C.now + (B.held > W.through * 0.6 ? 0.05 : 0));
     if ((B.tick -= dt) <= 0) {

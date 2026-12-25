@@ -8,6 +8,8 @@ import { SPECIALS, KINDS, LEVELS, SHIPS, SITES, LINES, waveMix, upgradeInfo } fr
 import { installMarks } from './weapon-marks.js';
 import { installJam } from './jam-show.js';
 import { installWarning } from './warning.js';
+import { installHurt } from './hurt-show.js';
+import { archAt, SITE as GORGE } from './gorge.js';
 import { SFX, VOICE, WHO } from './sounds.js';     // (only to ask which recordings exist yet, and to name a speaker of our own)
 
 const INK = '#f6ecda', AMBER = '#ffb45e', RED = '#ff5c4d', EDGE = 'rgba(8,12,18,0.5)';
@@ -39,11 +41,15 @@ export function install() {
   // ---- the land, for the fight: enemy jets, missiles and gun rounds keep out of it, and it blocks a lock
   combat.ground = (x, z) => game.scenery?.heightAt?.(x, z) ?? 0;
   combat.landBetween = (a, b) => game.scenery?.landBetween?.(a, b) ?? false;
+  // (the natural arches in the gorge stand on nothing, so the ground's height does not know them: src/gorge.js does)
+  const round = d => d - 65536 * Math.round(d / 65536);
+  combat.arch = (x, y, z) => y < 700 && !!game.scenery?.gorge && Math.abs(round(x - GORGE.x)) < 5000 && !!archAt(round(x - GORGE.x), y, round(z - GORGE.z), 1);
   // enemy aircraft show their lights under every sky but a clear noon (night's moon stands too high to go by the sun)
   const fitLights = () => { const sky = game.scenery?.sky; combat.lights = typeof sky === 'string' ? sky !== 'noon' : null; };
   on('sky:change', fitLights); on('begin', fitLights); on('scenery:ready', fitLights);
   fitLights();
 
+  installHurt(game, on);          // the player's own jet when it is hurt, and the feel of a hit
   game.buildPlume = buildPlume;
   // PLUME: the burners of enemy and friendly aircraft are the LOOK part's own plumes when it hands over its maker
   // (buildPlume in src/plume.js) as game.buildPlume; without it, soft puffs as before

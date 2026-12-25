@@ -544,6 +544,11 @@ body.sp-on #missile.on[data-sp]{background:rgba(255,180,94,.34);border-color:var
 #order b{font-size:9px;font-weight:600;letter-spacing:.06em;color:var(--ink)}
 #order.on{background:rgba(127,208,255,.3)}
 @media (max-width:520px){#order{width:44px;height:44px}}
+/* the player's jet badly hurt (src/hurt-show.js): the flat display and the readouts stutter, and the damage figure stands out */
+.cut-out #hudc{opacity:.22}
+.cut-out .stat{opacity:.3}
+.hurt-1 #s-dmg{color:var(--amber)}
+.hurt-2 #s-dmg{color:var(--red);font-weight:700}
 </style>
 <!-- ==== end of zone: arsenal ==== -->
 
