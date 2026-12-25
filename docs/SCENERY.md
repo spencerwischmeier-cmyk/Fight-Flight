@@ -189,16 +189,16 @@ only if a flight begins there. The warm-up behind the title builds its two shade
 
 | What it costs, noon | Draw calls | Triangles |
 | --- | --- | --- |
-| Further than 10.5 km (nothing beyond 36) | 1 | 8,000 |
-| In the mouth or the Sound, "Best looking" | 12 to 18 | 20,000 to 33,000 all told |
+| Further than 10.5 km (nothing beyond 36) | 1 | 8,000, from 17 km on 2,000 |
+| In the Sound, everything in the picture, "Best looking" (mean of 88 views; the gorge in the same count: 17.5 and 67,000) | 16 | 43,000 |
+| The same on "Smoothest" (the gorge: 15.5 and 29,000) | 16 | 21,000 |
 | of that: icebergs and the ice front; drift ice; the settlements | 3 | 4,300; 920; 1,920 |
 
-Land takes 10 texture reads a pixel (11 or 12 on ice), drift ice 5, icebergs as land. One new texture, 256 x 256 in two channels (0.17 MB): the ice plates.
+A pixel of open snow takes 8 texture reads, of rock 12 (as the gorge's), of drift ice 5 (over the sea's own 5 to 8). One new texture, 256 x 256 in two channels (0.17 MB): the ice plates.
 In the land's shader `NORTH` is the snow, `aIce` how much of a spot is ice. Snow lies where the ground is not too steep; its brightness (`white`) is set so that noon stays below white. `world.chill(k)` darkens
 the water, from 17 km out to 9. To move an iceberg or add one, change a line of `BERGS`; `driftAt` says where the plates lie. `node tools/scenerynorthtest.node.mjs` checks all of it (22 checks).
 
-**Parts by distance** (`splitUp`, `showParts` in `src/scenery.js`): the gorge and the north are drawn in 25 parts, each kept in two grades: every point of the grid, and every
-other. Which is drawn goes by how far the part is: 2,600 m (gorge), 1,500 m (north), and on "Smoothest" 350 m, so that the rock beside the wing is the rock that is solid. A curtain of 140 m hangs from
+**Parts by distance** (`splitUp`, `showParts` in `src/scenery.js`): the gorge and the north are drawn in 25 parts, each kept in three grades: every point of the grid within 2,300 m (gorge) or 1,700 m (north), every other to 5,000 m, every third beyond; on "Smoothest" 260 m and 1,500 m, so that the rock beside the wing is the rock that is solid. A curtain of 140 m hangs from
 each part's edges, so no gap shows where the grades meet. The gorge's parts are now built as somebody comes near and not at the start.
 
 **Names**: an island's name, or the Long Sound's, comes up for four seconds as one gets there, once a flight. On the big map in free flight Hoarfell and Cleftmoor are named on the rim with their distance (nautical miles).
@@ -223,9 +223,9 @@ mist on the water.
 
 | What Cleftmoor costs at noon on "Best looking" | Draw calls | Triangles |
 | --- | --- | --- |
-| Inside or at the rim (round 12: far parts are coarser) | 7 to 10 | about 21,000 (28,000 before) |
-| The same on "Smoothest" (the parts beside the jet in full) | 7 to 10 | about 10,000 (7,000 before) |
-| Its trees, near the ledges and the top (as on the other islands) | 2 | 20,700 at most |
+| Inside, all that is in the picture, mean of 88 views (round 11's numbers after the stroke) | 17.5 / 13.9 | 67,000 / 72,800 |
+| The same on "Smoothest", the parts beside the jet in full | 15.5 / 12.9 | 29,300 / 27,800 |
+| Its trees, near the ledges and the top (as on the other islands) | 2 | 19,300 at most |
 | From further than 9.5 km (the falls and mist from 16 km) | 1 to 3 | 4,232 to 8,800 |
 
 Its rock takes twelve texture reads a pixel, a layer of mist three; there are two layers of it. Its heights add about a quarter of a second to the start on the build machine (0.5 to 0.6 s for all the islands, 0.32 to 0.34 before), its shadows 20 to 60 ms to each new sky. A sky seen before now
@@ -265,7 +265,7 @@ under each is levelled at 6 m when the game starts. Nothing stands more than 42 
 | --- | --- | --- |
 | A town within 3,200 m | 1 | 4,388 (Harrow Quay), 3,962 (Stonewake Harbour) |
 | A town further off, to 24 km | 1 | 1,080, 996 |
-| Trees, within reach of Harrow or Stonewake and below 2,600 m | 2 ("Smoothest" 1) | 20,700 ("Smoothest" 9,400) |
+| Trees, within reach of Harrow or Stonewake and below 2,600 m | 2 ("Smoothest" 1) | 19,300 ("Smoothest" 8,500) |
 
 - `src/town.js`: where everything stands and its shapes (`buildTown`, near and far), the lamps, and `COUNTRY_GLSL`, the
   rules for where fields, woods and streets are. The land's shader paints by those rules and `src/trees.js` plants by them, so

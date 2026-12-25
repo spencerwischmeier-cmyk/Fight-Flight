@@ -189,7 +189,7 @@ void main() {
     float hold = steep + 0.24 * (mid - 0.5) + 0.14 * (fine - 0.5) + 0.10 * face, snow = 1.0 - smoothstep(0.25, 0.37, hold);
     // (gullies down the faces, filled with snow, wider and more of them the less steep it is; and a thin line here and there on a ledge)
     float along = (Ng.x * Ng.x + (mid - 0.5) * 0.9 * steep > Ng.z * Ng.z ? p.y : p.x + 700.0) + 46.0 * (mid - 0.5) + 30.0 * sin(vWorld.y / 95.0 + 9.0 * big);
-    float gully = textureLod(uNoise, vec2(along / 350.0, vWorld.y / 1900.0 + 0.13), log2(metres * 0.8)).g + 0.35 * (fine - 0.5);
+    float gully = snow > 0.98 ? 0.0 : textureLod(uNoise, vec2(along / 350.0, vWorld.y / 1900.0 + 0.13), log2(metres * 0.8)).g + 0.35 * (fine - 0.5);
     snow = max(snow, smoothstep(0.0, 0.05, gully - 0.40 - 0.42 * smoothstep(0.25, 0.75, steep)));
     snow = max(snow, 0.75 * smoothstep(0.62, 0.72, strata + 0.35 * face + 0.5 * (mid - 0.5)) * (1.0 - smoothstep(0.45, 0.65, steep)));
     snow *= smoothstep(1.0, 10.0, h + 14.0 * (mid - 0.5));
