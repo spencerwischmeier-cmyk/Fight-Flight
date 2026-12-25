@@ -12,7 +12,7 @@ import http from 'http';
 import fs from 'fs';
 import path from 'path';
 fs.mkdirSync('shots', { recursive: true });      // screenshots land here
-const what = process.argv[2] === 'paint' ? 'paint' : 'tabs';
+const what = ['paint', 'go'].includes(process.argv[2]) ? process.argv[2] : 'tabs';      // (go: only the last part, from the hangar into the air and on to the missions)
 const root = path.resolve(import.meta.dirname, '..'), threeDir = path.resolve(import.meta.dirname, '../node_modules/three/build');
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.png': 'image/png', '.json': 'application/json' };
 const server = http.createServer((req, res) => {
@@ -41,7 +41,7 @@ async function newPage(w, h) {
 
 // ---- looks: single frames through the test hook in main.js, so nothing has to run in real time
 // ---- looks: single frames through the test hook in main.js, so nothing has to run in real time
-{
+if (what !== 'go') {
   const page = await newPage(640, 360);
   await page.goto(`${base}?nosw=1&still=1`, { waitUntil: 'load', timeout: 120000 });
   await page.waitForFunction('window.__ready === true', { timeout: 300000 });
@@ -323,6 +323,39 @@ async function newPage(w, h) {
     });
     check(`${name}: "Reset to standard" asks once more, then puts every row back`, back.one === 'Reset to standard' && back.two === 'Press again to reset' && back.kept && back.done && back.three === 'All as standard' && back.off, JSON.stringify(back));
   }
+  await page.close();
+}
+
+// ---- round 12: from the hangar into the air and on to the missions, on the real page with every part there. Stepped by hand: no waiting.
+{
+  const page = await newPage(844, 390);
+  await page.goto(`${base}?nosw=1&still=1`, { waitUntil: 'load', timeout: 120000 });
+  await page.waitForFunction('window.__ready === true', { timeout: 300000 });
+  const pic = async name => { await page.evaluate(() => window.__flight.still({ w: 844, h: 390, cam: 'orbit', orbit: 2.45 })); await page.screenshot({ path: `shots/go-${name}.png` }); };
+  const at = () => page.evaluate(() => { const g = window.__flight.game, up = s => { const e = document.querySelector(s); return !!e && e.getClientRects().length > 0; }; return { hangar: g.hangar.isOpen, title: up('#start'), flying: g.started, mission: up('#mission'), list: up('#mission-list'), brief: up('#mission-brief'), words: document.querySelector('#mission-brief')?.innerText.replace(/\s+/g, ' ').slice(0, 160), jet: g.progress.flying.id, focus: document.activeElement?.id }; });
+  const go = pick => page.evaluate(pick => { const g = window.__flight.game, q = s => document.querySelector(s); g.ui.start.hidden = false; g.hangar.open({ tab: 'jets', snap: true }); q('#hg-off').click(); const next = q('#hg-go-next').textContent; q(pick).click(); return next; }, pick);
+  const words = await go('#hg-go-next'); let a = await at();
+  await pic('next');
+  check('"Next" in the hangar goes straight to that mission\'s briefing', !a.hangar && !a.title && !a.flying && a.brief && !a.list && a.words.toLowerCase().includes(words.replace('Next: ', '').toLowerCase()), JSON.stringify([words, a]));
+  await page.evaluate(() => { document.querySelector('#mission').hidden = true; });
+  await go('#hg-go-list'); a = await at();
+  check('"All missions" opens their list', !a.hangar && !a.title && a.list && !a.brief, JSON.stringify(a));
+  await page.evaluate(() => { document.querySelector('#mission').hidden = true; });
+  await go('#hg-go-free'); a = await at();
+  check('"Free flight" is in the air, the hangar and the title gone', a.flying && !a.hangar && !a.title && !a.mission, JSON.stringify(a));
+  const log = await page.evaluate(() => {
+    const g = window.__flight.game;
+    g.time += 80; g.combat.onEvent?.('kill', 1, 'gun', { kind: 'ace', pos: g.flight.pos }); g.time += 5; g.end();
+    const card = document.querySelector('#sortie').innerText.replace(/\s+/g, ' ');
+    g.hangar.open({ tab: 'record', snap: true }); document.querySelector('#hg-book-open').click();
+    return { card, line: document.querySelector('#hg-log').children[1]?.innerText.replace(/\s+/g, ' '), kinds: document.querySelector('#hg-kinds').textContent, saved: localStorage.getItem('sft-pilot')?.length };
+  });
+  await pic('book');
+  check('the flight is in the logbook, and saved', /Free flight Ashwing 1 1:2\d/.test(log.line) && /1 ace/.test(log.kinds) && log.saved > 200, JSON.stringify(log));
+  await page.evaluate(() => { const g = window.__flight.game; g.hangar.close(); g.ui.start.hidden = false; g.hangar.open({ tab: 'record', snap: true }); });
+  await pic('record');
+  await go('#hg-go-prove'); a = await at();
+  check('the proving flight flies', a.flying && !a.hangar && !a.title, JSON.stringify(a));
   await page.close();
 }
 
