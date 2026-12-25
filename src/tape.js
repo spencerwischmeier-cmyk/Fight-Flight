@@ -13,9 +13,9 @@ export const RATE = 12, SECONDS = 75, N = RATE * SECONDS;
 export const JETS = 20, FOES = 16;            // 16 places for enemy jets, then 4 for friends
 export const SHOTS = 14;                      // missiles written down at one look, at most
 export const SURFACE = 18, SLOW = SECONDS + 3, SF = 11;      // ships and sites: places, looks (one a second), numbers for each
-export const EV = { boom: 1, kill: 2, breakup: 3, launch: 4, flare: 5, foeFlare: 6, flak: 7, down: 8, hit: 9, ground: 10, sea: 11, strike: 12 };
-export const HOW = { missile: 1, gun: 2, ship: 3, site: 4, friend: 5, rocket: 1, special: 1 };
-export const PF = 13, FF = 10, EVENTS = 420;
+export const EV = { boom: 1, kill: 2, breakup: 3, launch: 4, flare: 5, foeFlare: 6, flak: 7, down: 8, hit: 9, ground: 10, sea: 11, strike: 12, cut: 13, wheels: 14 };
+export const HOW = { missile: 1, gun: 2, ship: 3, site: 4, friend: 5, rocket: 1, special: 1, beam: 2 };
+export const PF = 13, FF = 10, EVENTS = 420, ROUNDS = 1200, RF = 7, CREWS = 24;
 const Q = 32767;
 
 export class Tape {
@@ -30,16 +30,20 @@ export class Tape {
     this.F = new Float32Array(N * FF);        // the fortress: x y z, pitch, heading, bank, phase, seconds falling, its parts still there, core open
     this.ST = new Float32Array(SLOW); this.S = new Float32Array(SLOW * SURFACE * SF); this.SB = new Uint8Array(SLOW * SURFACE * 2);
     this.ET = new Float32Array(EVENTS); this.E = new Float32Array(EVENTS * 4); this.EK = new Uint8Array(EVENTS * 2); this.ES = new Int8Array(EVENTS * 2);
+    this.B = new Float32Array(N * 3); this.BB = new Uint8Array(N * 2);      // the beam: where it ends; 0 out, 1 on nothing, else whom it is on (the place in the pool, plus two), and how far through
+    this.RT = new Float32Array(ROUNDS); this.R = new Float32Array(ROUNDS * RF); this.RB = new Uint8Array(ROUNDS); this.age = new Float32Array(96);      // tracer that is not the player's: when, from where, how fast, for how long; 1 the enemy's, 2 a friend's
+    this.crews = Array.from({ length: CREWS }, () => ({ t: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), up: new THREE.Vector3(), friend: false }));      // whoever got out
     this.kinds = []; this.shapes = [];        // the kinds seen on this flight, by number ({ kind, k, size, ... } as the fight had them)
     this.wrap = new THREE.Vector3();
     this.clear();
   }
   get bytes() { let n = 0; for (const k in this) if (ArrayBuffer.isView(this[k])) n += this[k].byteLength; return n; }
-  clear() { this.n = 0; this.head = 0; this.sn = 0; this.shead = 0; this.en = 0; this.ehead = 0; this.time = 0; this.due = 0; this.slowDue = 0; this.kinds.length = 0; this.wrap.set(0, 0, 0); this.sky = null; this.jet = null; }
+  clear() { this.n = 0; this.head = 0; this.sn = 0; this.shead = 0; this.en = 0; this.ehead = 0; this.time = 0; this.due = 0; this.slowDue = 0; this.kinds.length = 0; this.wrap.set(0, 0, 0); this.sky = null; this.jet = null; this.rn = 0; this.rhead = 0; this.age.fill(1e9); this.cn = 0; this.touch = 0; this.course = null; }
   // the i-th look still held, oldest first, as a place in the ring; the same for the slow looks and the events
   at(i) { return (this.head - this.n + i + N * 2) % N; }
   slowAt(i) { return (this.shead - this.sn + i + SLOW * 2) % SLOW; }
   eventAt(i) { return (this.ehead - this.en + i + EVENTS * 2) % EVENTS; }
+  roundAt(i) { return (this.rhead - this.rn + i + ROUNDS * 2) % ROUNDS; }
   get length() { return this.n > 1 ? this.T[this.at(this.n - 1)] - this.T[this.at(0)] : 0; }
 
   _kind(e) {
@@ -53,9 +57,24 @@ export class Tape {
     if (flight.shift.x || flight.shift.z) this.wrap.add(flight.shift);
     this.time += dt; this.due -= dt; this.slowDue -= dt;
     if (this.slowDue <= 0) { this.slowDue += 1; if (this.slowDue < 0) this.slowDue = 1; this._surface(combat); }
+    this._rounds(combat);
     if (this.due > 0) return;
     this.due += 1 / RATE; if (this.due < 0) this.due = 1 / RATE;
     this._look(flight, combat);
+  }
+  // every round of the enemy's and of the friends' that has left a gun since the last frame (the player's own are made afresh in the replay)
+  _rounds(C) {
+    const L = C.tracers?.items; if (!L) return;
+    for (let i = 0; i < L.length && i < 96; i++) {
+      const t = L[i];
+      if (!t.alive) { this.age[i] = 1e9; continue; }
+      const fresh = t.age < this.age[i]; this.age[i] = t.age;
+      if (!fresh || t.dim || !(t.foe || t.by)) continue;
+      const k = this.rhead, o = k * RF, R = this.R; this.rhead = (k + 1) % ROUNDS; this.rn = Math.min(ROUNDS, this.rn + 1);
+      this.RT[k] = this.time - t.age; this.RB[k] = t.foe ? 1 : 2;
+      R[o] = t.pos.x - t.vel.x * t.age - this.wrap.x; R[o + 1] = t.pos.y - t.vel.y * t.age; R[o + 2] = t.pos.z - t.vel.z * t.age - this.wrap.z;
+      R[o + 3] = t.vel.x; R[o + 4] = t.vel.y; R[o + 5] = t.vel.z; R[o + 6] = t.life + t.age;
+    }
   }
   _look(f, C) {
     const i = this.head, wx = this.wrap.x, wz = this.wrap.z, P = C.player;
@@ -66,7 +85,7 @@ export class Tape {
     A[o + 7] = f.speed; A[o + 8] = f.spool; A[o + 9] = f.g; A[o + 10] = f.stickX; A[o + 11] = f.stickY; A[o + 12] = f.yawIn;
     o = i * 6; const B = this.PB, L = P.loaded;
     let rails = 0; for (let r = 0; r < L.length && r < 16; r++) if (L[r]) rails |= 1 << r;
-    B[o] = Math.min(100, P.damage); B[o + 1] = (P.dead ? 1 : 0) | (C.gunT != null && C.now - C.gunT < 0.1 ? 2 : 0); B[o + 2] = f.brake * 255; B[o + 3] = f.boost * 255; B[o + 4] = rails & 255; B[o + 5] = rails >> 8;
+    B[o] = Math.min(100, P.damage); B[o + 1] = (P.dead ? 1 : 0) | (C.gunT != null && C.now - C.gunT < 0.1 ? 2 : 0) | (f.gear > 0.5 ? 4 : 0); B[o + 2] = f.brake * 255; B[o + 3] = f.boost * 255; B[o + 4] = rails & 255; B[o + 5] = rails >> 8;
     for (let s = 0; s < JETS; s++) {
       const e = s < FOES ? C.enemies[s] : C.friends[s - FOES], b = (i * JETS + s) * 4, state = !e || e.ship ? 0 : e.alive ? 1 : e.fall > 0 ? 2 : 0;
       this.JB[b] = state;
@@ -75,6 +94,13 @@ export class Tape {
       this.J[p] = e.pos.x - wx; this.J[p + 1] = e.pos.y; this.J[p + 2] = e.pos.z - wz;
       this.JQ[b] = e.quat.x * Q; this.JQ[b + 1] = e.quat.y * Q; this.JQ[b + 2] = e.quat.z * Q; this.JQ[b + 3] = e.quat.w * Q;
       this.JB[b + 1] = this._kind(e); this.JB[b + 2] = (e.burn || 0) * 255; this.JB[b + 3] = Math.max(0, Math.min(1, e.hp / (e.maxHp || 1))) * 255;
+    }
+    const Y = C.beam, y = i * 2;
+    this.BB[y] = 0;
+    if (Y?.left > 0) {
+      const who = Y.on ? C.enemies.indexOf(Y.on) : -1;
+      this.BB[y] = who >= 0 && who < 250 ? who + 2 : 1; this.BB[y + 1] = Y.on ? Math.min(1, Y.held / (C.special?.through || 1)) * 255 : 0;
+      this.B[i * 3] = Y.to.x - wx; this.B[i * 3 + 1] = Y.to.y; this.B[i * 3 + 2] = Y.to.z - wz;
     }
     let n = 0;
     for (let m = 0; m < C.missiles.length && n < SHOTS; m++) {
@@ -122,7 +148,7 @@ export class Tape {
 export function listen(tape, on, game) {
   const live = () => game.started && !game.replay?.on;
   const slotOf = e => (e?.friend ? FOES + e.slot : game.combat.enemies.indexOf(e));
-  let lastBoom = -1;
+  let lastBoom = -1, bomb = -1, bombT = -1;
   on('explode', (pos, k) => { if (live()) lastBoom = tape.note(EV.boom, pos, k); });
   on('kill', (left, how, e) => {
     if (!live() || !e) return;
@@ -131,11 +157,22 @@ export function listen(tape, on, game) {
     if (e.ship && !e.fort && lastBoom >= 0 && tape.ET[lastBoom] === tape.time) tape.EK[lastBoom * 2] = e.site ? EV.ground : EV.sea;
     let m = -1;
     if (mine) for (let i = 0; i < C.missiles.length; i++) { const x = C.missiles[i]; if (x.alive && x.mine && !x.by && x.target === e) { m = i; break; } }
+    if (mine && m < 0 && bombT === tape.time) m = bomb;      // (a glide bomb is spent before what it hit goes up)
     tape.note(EV.kill, e.pos, e.size ?? 1, slotOf(e), m, mine ? (e.site ? HOW.site : e.ship ? HOW.ship : HOW[how] ?? 1) : HOW.friend);
   });
   on('fortress:part', d => { if (live() && d?.part && !d.by) tape.note(EV.kill, d.part.pos, 1, slotOf(d.part), -1, HOW.site); });      // (a piece of the flying fortress is a kill worth seeing, though it is not counted as one)
   on('breakup', (e, low) => { if (live()) tape.note(EV.breakup, e.pos, low ? 1 : 0, slotOf(e)); });
   on('launch', m => { if (live()) tape.note(EV.launch, m.pos, 1, game.combat.missiles.indexOf(m), -1, m.mine ? 1 : 0); });
+  on('bomb', pos => { if (live()) { bombT = tape.time; bomb = game.combat.missiles.findIndex(x => x.pos === pos); } });
+  on('eject', (who, pos) => {
+    const c = live() ? game.combat.chutes?.items.find(x => x.pos === pos) : null; if (!c) return;
+    const o = tape.crews[tape.cn++ % CREWS]; o.t = tape.time; o.p.copy(pos).sub(tape.wrap); o.v.copy(c.vel); o.up.copy(c.up); o.friend = !!c.friend;
+  });
+  // the landing (src/landing.js) is written down from the last kilometre on: before it is a cut, and so is what comes after
+  on('landing:rec', (dt, first) => { if (!live()) return; if (first) { tape.note(EV.cut, null); tape.due = 0; } tape.tick(dt, game.flight, game.combat); });
+  on('landing:wheels', (k, front) => { if (!live()) return; if (!front && k > 0) tape.touch = tape.time; tape.note(EV.wheels, game.flight.pos, Math.abs(k), front ? 1 : 0); });
+  on('landing:end', r => { if (live() && r?.why !== 'landed') { tape.touch = 0; tape.note(EV.cut, null); } });
+  on('proving:end', d => { if (live()) tape.course = d?.course ?? null; });
   on('flare', () => { if (live()) tape.note(EV.flare, game.flight.pos); });
   on('enemyFlare', pos => { if (live()) tape.note(EV.foeFlare, pos); });
   on('flak', pos => { if (live()) tape.note(EV.flak, pos); });

@@ -34,6 +34,28 @@ export const FILM = {
 // (a wheel's place: a Vector3, { x, y, z } or [x, y, z])
 const wheelsOf = list => (Array.isArray(list) ? list : []).map(p => (Array.isArray(p) ? { y: p[1], z: p[2] } : { y: p?.y, z: p?.z })).filter(p => Number.isFinite(p.y) && Number.isFinite(p.z));
 
+// Which way along the runway the sea lies (the guide says `heading` points the other way; the ground itself is asked when it can be).
+export function seaward(base, heightAt) {
+  const x0 = base.pos?.x ?? base.x, z0 = base.pos?.z ?? base.z, L = base.length ?? 1000;
+  let ux = -Math.cos(base.heading), uz = -Math.sin(base.heading);
+  if (typeof heightAt === 'function') {
+    const far = L / 2 + 250, a = heightAt(x0 + ux * far, z0 + uz * far), b = heightAt(x0 - ux * far, z0 - uz * far);
+    if (Number.isFinite(a) && Number.isFinite(b) && a > b + 1) { ux = -ux; uz = -uz; }
+  }
+  return { ux, uz };
+}
+// How an aircraft sits on its wheels: `sit`, nose up or down by whatever its legs make it, and clear(pitch), the height of its middle
+// above the ground with the nose `pitch` up and its lowest wheel exactly on the runway. (Null without two wheels at least.)
+export function stance(wheels) {
+  const W = wheelsOf(wheels);
+  if (W.length < 2) return null;
+  let front = W[0], back = W[0];
+  for (const p of W) { if (p.z < front.z) front = p; if (p.z > back.z) back = p; }
+  const sit = back.z - front.z > 0.5 ? Math.atan((front.y - back.y) / (front.z - back.z)) : 0;
+  const clear = pitch => { const c = Math.cos(pitch), s = Math.sin(pitch); let low = Infinity; for (const p of W) low = Math.min(low, p.y * c - p.z * s); return -low; };
+  return { sit, clear, front, back };
+}
+
 // The whole take-off, worked out before it is shown. Give it the airfield (`game.scenery.base`), the aircraft's
 // thrust, mass and stall speed (m/s), where its wheels meet the ground (`model.anchors.gear`, in the aircraft's
 // own coordinates: up is +y, the nose is toward -z) and, if there is one, the scenery's heightAt (to tell the
@@ -43,18 +65,7 @@ export function plan({ base, thrust = 1, mass = 1, stall = 90, wheels, heightAt 
   if (!base || W.length < 2) return null;
   const x0 = base.pos?.x ?? base.x, z0 = base.pos?.z ?? base.z, y0 = base.y ?? base.height ?? base.pos?.y, L = base.length ?? 1000, hdg = base.heading;
   if (![x0, z0, y0, L, hdg].every(Number.isFinite) || L < 700) return null;
-  // the way it goes: toward the sea (the guide says `heading` points the other way; the ground itself is asked when it can be)
-  let ux = -Math.cos(hdg), uz = -Math.sin(hdg);
-  if (typeof heightAt === 'function') {
-    const far = L / 2 + 250, a = heightAt(x0 + ux * far, z0 + uz * far), b = heightAt(x0 - ux * far, z0 - uz * far);
-    if (Number.isFinite(a) && Number.isFinite(b) && a > b + 1) { ux = -ux; uz = -uz; }
-  }
-  // how it sits: on all its wheels, so nose up or down by whatever its legs make it
-  let front = W[0], back = W[0];
-  for (const p of W) { if (p.z < front.z) front = p; if (p.z > back.z) back = p; }
-  const sit = back.z - front.z > 0.5 ? Math.atan((front.y - back.y) / (front.z - back.z)) : 0;
-  // the aircraft's middle above the ground with the nose `pitch` up: its lowest wheel is exactly on the runway
-  const clear = pitch => { const c = Math.cos(pitch), s = Math.sin(pitch); let low = Infinity; for (const p of W) low = Math.min(low, p.y * c - p.z * s); return -low; };
+  const { ux, uz } = seaward(base, heightAt), { sit, clear } = stance(W);
 
   const F = FILM, ok = (v, d) => (Number.isFinite(v) && v > 0 ? v : d);
   const acc = F.push * clamp(ok(thrust, 1) / ok(mass, 1), 0.5, 1.6), vStall = clamp(ok(stall, 90), 50, 140), vR = F.rotateAt * vStall;
