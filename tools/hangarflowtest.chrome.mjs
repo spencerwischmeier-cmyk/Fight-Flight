@@ -164,7 +164,7 @@ async function newPage(w, h) {
   const onJets = await page.evaluate(() => !document.getElementById('hg-jets').hidden && document.activeElement?.dataset?.jet);
   check('the hangar then opens on the aircraft that was tried', onJets === 'cj3' && j.shown === 'cj3' && j.flown === 'sf26', `${onJets} ${JSON.stringify(j)}`);
   await tap('[data-hg-tab="paint"]');
-  await tap('[data-paint="display"]'); await tap('[data-hg-tab="record"]'); await tap('[data-medal="new-colours"]');
+  await tap('[data-paint="display"]'); await tap('[data-hg-tab="record"]'); await page.$eval('[data-medal="new-colours"]', e => e.scrollIntoView({ block: 'nearest' })); await tap('[data-medal="new-colours"]');
   await sleep(600); s = await state();
   await page.screenshot({ path: 'shots/flow-3-record.jpg', type: 'jpeg', quality: 86 });
   await tap('#hg-back'); s = await state();
