@@ -1109,7 +1109,7 @@ export function openings(skin, boxes) {
     for (let i = 0; i < poly.length; i++) {
       const a = poly[i], b = poly[(i + 1) % poly.length], da = (X(a, k) - at) * sign, db = (X(b, k) - at) * sign;
       if (da >= 0) yes.push(a); if (da <= 0) no.push(a);
-      if (da * db < 0) { const u = da / (da - db), p = corner(a), q = corner(b), id = n0 + extra.length / W; for (let j = 0; j < W; j++) extra.push(lerp(p[j], q[j], u)); yes.push(id); no.push(id); }
+      if (da * db < 0) { const u = da / (da - db), p = corner(a), q = corner(b), id = n0 + extra.length / W; for (let j = 0; j < W; j++) extra.push(lerp(p[j], q[j], u)); const n = extra.length - 5, l = Math.hypot(extra[n], extra[n + 1], extra[n + 2]) || 1; for (let j = 0; j < 3; j++) extra[n + j] /= l; yes.push(id); no.push(id); }
     }
     return [yes, no];
   };

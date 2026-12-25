@@ -14,6 +14,36 @@ and `node tools/modeljetstest.node.mjs` (the five: every mover a closed solid fa
 moving its surface the right way, the wing's sweep, the far-off versions), `node tools/geartest.node.mjs` (all
 nine standing on their wheels).
 
+## Round 11: finer, real wells, weapon bays
+
+**The allowance** is 32,000 triangles for the player's own aircraft, all in (up to 27,000 flying; wheels, wells and bays are not
+drawn in flight). The ST-44 is nearest, 250 short. `finer(n, from, k)` in the kit raises the counts the aircraft files give for
+round things (`pod`, `intake`, `nozzle`, `canopy`): the numbers in those files mean what they always did. `pod`, `podBody` and
+`podJoin` lay one smooth curve through a pod's stations (`profile`).
+- **Friends do not grow**: `buildAircraft(id, { plain: true })` builds with `GRADE.plain` on (the round 10 counts, no small
+  hardware, no wheels), and `src/friend-shape.js` thins that. Anything new and small: leave it out while `GRADE.plain`.
+- **Built in many short steps**: each shape is a generator (`steps`, with a `yield` between its parts), `K.whole(steps)` is
+  `build`; `gearSteps` the same. `stages` in `src/aircraft/index.js` runs them, `src/ahead.js` does as many a frame as fit in 3 ms.
+- **Pipes**: outer petals are plates with turned-down edges, each with a hinge bracket, every other one with a link; inner petals ribbed.
+- **Control surfaces** (`foil`'s `roll` and `lip`): a rounded front edge, and 4 mm of raised lip ahead of the gap.
+- **Launch rails**: `K.launcher` (squared beam, raked nose, collar, dark slot); `K.pylon` and `F.rail` use it, and the wingtips.
+- **`K.tipJoin`**: the hollow join where a fin stands on a wing's tip (DL-9) or a tailplane's (ST-44).
+
+**Wells and bays** (`K.openings`, `K.well`, `src/aircraft/gear.js`). The skin over a well is cut along the bay's edges and its triangles
+go to the END of the skin's list; `skin.userData.open` says how much of the list to draw with the wheels down (`gear`) or only
+the weapon bay open (`bay`), and `poseMovers` sets the draw range. So a shut aircraft is one whole skin and costs no draw call.
+**Whoever changes the order of the skin's triangles after `gearSteps` breaks this.** In the well: dark walls and roof (`darkWells`)
+and pale frames and pipes (`wellFrames`, the `gear` material): one draw call more on the ground than before.
+- A weapon bay is one line in a shape: `out.bays = [{ x0, x1, z0, z1, deep }]` (seen from above, metres), and rails
+  `{ at: [x, y, z], bay: true, leave: [x, y, z] }`: `leave` is where the missile is let go (`_rail` in `src/combat.js`). SF-26: one
+  bay, two long missiles, its short ones still on the tips. BW-52: two bays, all four inside.
+- The input `bay` (0 shut, 1 open): `Inputs.openBay()` on the news `'rail'` for a rail inside; open in 0.2 s, shut 0.9 s later. It stands
+  open in the showroom (`REST` in `src/jet.js`). `flight.bay` opens it too (for a replay or a film; nobody sets it yet).
+- `tools/baytest.node.mjs` proves all this. `softview` takes `{"gear":1}`, `{"bay":1}` and `{"stores":1}` (missiles on the rails).
+
+**Stores** (`src/aircraft/stores.js`): the two missiles are built there now (396 triangles each: seeker glass or pale nose, joints,
+bands), to the flying missile's measurements.
+
 ## Round 10: bodies that flow, and a pilot who looks about
 
 **The soft joins** (`K.fillet({ body, at, normal, from, r, out, to, K, M, fine, uvUp, uvDown })`): a blend where a wing or a fin grows
