@@ -297,6 +297,9 @@ not hide it.
   aircraft for each gunship (six at most), an ember a hundred, a dart ten. `refresh` runs on the title and in the hangar only
   and does nothing until the record, aircraft or paint changes; `near` leaves it off under 75 pixels a metre (the chase view
   has about 40), so it is no draw call in flight. One sheet of 1024 by 128 (0.7 MB).
+- The Paint tab says where the marks are, under the paint in use, once there is one to see; the hangar's Cockpit look shows them.
+- The gun's stain: `gunPlan(model)` (jet-mount.js) gives [x, z, face]: which of the sheet's two views the skin at the muzzle is
+  painted from (below 0: the underside, as on seven of the ten) and how squarely it is seen, by which the stain is narrowed.
 - `node tools/lookhurttest.node.mjs`: the sums, the places on all ten shapes, and three.js's whole skin shader compiled.
 
 ## Glass, engines, lamps, vapour
