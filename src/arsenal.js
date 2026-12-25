@@ -10,6 +10,9 @@ import { installJam } from './jam-show.js';
 import { installWarning } from './warning.js';
 import { installSpots } from './spots.js';
 import { installMap } from './bigmap.js';
+import { installSchool } from './school.js';
+import { installPartMarks } from './marks.js';
+import { installSize } from './hud-size.js';
 import { installHurt } from './hurt-show.js';
 import { archAt, SITE as GORGE } from './gorge.js';
 import { SFX, VOICE, WHO } from './sounds.js';     // (only to ask which recordings exist yet, and to name a speaker of our own)
@@ -291,7 +294,7 @@ export function install() {
       // a hill between the jet and its target: no lock, and the box says why (as it does for cloud)
       if (mine && combat.targetLand) { g.font = FONT; g.textAlign = 'center'; g.fillStyle = AMBER; g.globalAlpha = 0.75; label(g, 'LAND', e.sx, e.sy - s - 9); g.globalAlpha = 1; g.font = SMALL; }
       // (and a far-off site is not named until it is chosen; nor one a mission marks `plain`: the range's far targets)
-      if (e.k.tag && !e.k.jam && (mine || (e.kind !== 'drone' && !e.plain && !(e.site && e.dist > 7000) && (hud.room?.(e.sx - s - 26, e.sy, 46, 11) ?? true)))) { g.textAlign = 'right'; g.fillStyle = mine && hud.glass && hud.onPlate?.(e.sx, e.sy) ? '#a8ffc8' : e.kind === 'ace' ? RED : INK; label(g, e.k.tag, e.sx - s - 5, e.sy); }          // (on the head-up glass everything is its green)
+      if (e.k.tag && !e.k.jam && (mine || (e.kind !== 'drone' && !e.plain && !(e.site && e.dist > 7000) && (hud.room?.(e.sx - s - 26, e.sy, 46, 11) ?? true)))) { g.textAlign = e.fort ? 'left' : 'right'; g.fillStyle = mine && hud.glass && hud.onPlate?.(e.sx, e.sy) ? '#a8ffc8' : e.kind === 'ace' ? RED : INK; label(g, e.k.tag, e.fort ? e.sx + s + 12 : e.sx - s - 5, e.sy); }          // (a part of a great ship at the right: the ship's other names are at the left, src/marks.js; on the head-up glass everything is its green)
       if (e.maxHp > 150 && e.hp < e.maxHp) {
         const w = 26, f = clamp(e.hp / e.maxHp, 0, 1);
         g.fillStyle = EDGE; g.fillRect(e.sx - w / 2 - 1, e.sy - s - 7, w + 2, 5);
@@ -357,7 +360,7 @@ export function install() {
     g.font = FONT; g.textAlign = 'center';
   });
   installJam(game, { label, radio });          // (src/jam-show.js: a jammer's noise, and which one to hit)
-  installSpots(game, { label }); installMap(game, { label });          // (src/spots.js: a hit and a kill said where they happen; src/bigmap.js: the big map)
+  installSpots(game, { label }); installMap(game, { label }); installSchool(game); installPartMarks(game, { label }); installSize(game);          // (src/spots.js: a hit and a kill said where they happen; src/bigmap.js: the big map; src/school.js: flight school; src/marks.js: great ships' parts, a wingman's target, the hideout's gates; src/hud-size.js: Display size)
   const warning = installWarning(game, { label, radio });          // (src/warning.js: a lock, a missile, no flares, and the lesson)
   const orderSay = { text: '', more: '', both: null, until: 0, x: -1, y: 0 };
   // (more: a second thing to say, on a line of its own under the first. Where the readout row is on the page is

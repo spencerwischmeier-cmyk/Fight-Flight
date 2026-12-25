@@ -31,7 +31,7 @@ await page.evaluate(() => { const C = window.__game.combat; C._kill(window.__e, 
 const killed = await listen(700), note = await page.evaluate(() => document.getElementById('toast').textContent);
 check('a kill is said where it happened, with its points, and not at the top too', killed.includes('DOWN') && killed.some(w => /^\+\d+$/.test(w)) && !/destroyed/i.test(note), `${killed.filter(w => /DOWN|\+/.test(w)).join(' ')} | notice: "${note}"`);
 await stage('ace');
-await tap('#radar-map'); await sleep(250);
+await page.evaluate(() => { const S = window.__game.hud.radar, T = document.getElementById('touch'), o = { pointerId: 7, pointerType: 'touch', clientX: S.x, clientY: S.y, bubbles: true, isPrimary: true }; T.dispatchEvent(new PointerEvent('pointerdown', o)); T.dispatchEvent(new PointerEvent('pointerup', o)); }); await sleep(250);
 const up = await page.evaluate(() => window.__game.hud.mapUp === true), words = await listen(300); await page.screenshot({ path: 'shots/hudplay-map.jpg', type: 'jpeg', quality: 86 });
 check('a tap on the radar brings up the map, with north and names on it', up && words.includes('N') && words.some(w => /^[A-Z][A-Z ]{5,}$/.test(w)), words.filter(w => /^[A-Z ]+$/.test(w)).join(', '));
 // (it stays two seconds by the game's own clock, which on a crowded machine runs far behind the real one: so wait by that clock)

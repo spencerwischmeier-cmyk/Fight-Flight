@@ -91,16 +91,21 @@ check('a box is half the size far off', near > 8 && far < near * 0.65, `${near.t
   check('a tap brings it up for two seconds, with north and the goal on it', mid && !hud.mapUp);
   game.controls.on.map(true); draw(now + 4); const held = hud.mapUp; game.controls.on.map(false); draw(now + 0.5); check('held, it stays while it is held', held && !hud.mapUp);
   game.controls.on.map(true); draw(now + 0.1); fight.missiles = [m]; draw(now + 0.1); check('a missile puts it away', !hud.mapUp); fight.missiles = []; game.controls.on.map(false); hud.marks = null;
-  // by touch: the radar is the button; a tap, a hold, a second tap, and a touch the phone takes away
+  // by touch, through the real controls: a tap on the round radar that does not move; a thumb that lands there and steers never
   {
-    const heard = {}, was = globalThis.document, b = { addEventListener: (n, fn) => { heard[n] = fn; } }, hear = game.controls.on.map;
-    globalThis.document = { getElementById: id => (id === 'radar-map' ? b : null) };
-    const m2 = installMap(game, { label }); globalThis.document = was; game.controls.on.map = hear;
-    const at = d => { now += d; fight.now = now; return m2.up(); };
-    heard.pointerdown({}); const a = at(0.1); heard.pointerup({}); const b1 = at(1.5), c = at(1);
-    heard.pointerdown({}); const d = at(5); heard.pointercancel({}); const e = at(0.3);
-    heard.pointerdown({}); at(0.1); heard.pointerup({}); at(0.5); heard.pointerdown({}); const f = at(0.05); heard.pointerup({}); const h = at(0.05);
-    check('by touch: a tap shows it for two seconds, a hold for as long as it is held, a second tap puts it away', a && b1 && !c && d && !e && !f && !h, [a, b1, c, d, e, f, h].join(' '));
+    const heard = {}, picks = [], hear = game.controls, fake = () => ({ addEventListener() {}, style: {}, classList: { add() {}, remove() {} } }), wasAdd = globalThis.addEventListener;
+    globalThis.addEventListener = () => {};
+    const surface = { addEventListener: (n, fn) => { heard[n] = fn; }, getBoundingClientRect: () => ({ left: 0, width: 844 }), setPointerCapture() {} };
+    const C = game.controls = new Controls({ surface, stick: fake(), knob: fake(), boost: fake(), brake: fake(), on: { tap: (x, y) => picks.push(x) } });
+    const m2 = installMap(game, { label }); globalThis.addEventListener = wasAdd; game.started = true; game.hud = hud;
+    let t = 0; const at = d => { now += d; fight.now = now; return m2.up(); }, S = hud.radar;
+    const touch = (x, y, path, ms) => { heard.pointerdown({ pointerId: 1, pointerType: 'touch', clientX: x, clientY: y, timeStamp: t, preventDefault() {} }); let out = 0; for (const [dx, dy] of path) { heard.pointermove({ pointerId: 1, clientX: x + dx, clientY: y + dy }); out = Math.max(out, Math.abs(C._t.x)); } const [dx, dy] = path.at(-1) ?? [0, 0]; heard.pointerup({ type: 'pointerup', pointerId: 1, clientX: x + dx, clientY: y + dy, timeStamp: t += ms }); t += 1000; return out; };
+    touch(S.x - 20, S.y, [[2, 1]], 120); const a = at(0.1), b = at(1.5), c = at(1);
+    touch(S.x - 20, S.y, [], 120); at(0.3); touch(S.x - 20, S.y, [], 120); const d = at(0.05);
+    check('by touch: a tap on the radar shows the map for two seconds, a second tap puts it away', a && b && !c && !d, [a, b, c, d].join(' '));
+    const s1 = touch(S.x - 20, S.y, [[-40, 0]], 300), e = at(0.05), s2 = touch(S.x - 20, S.y, [[-40, 5], [0, 0]], 300), f = at(0.05); touch(S.x - 20, S.y, [], 900); const h = at(0.05);
+    check('...a thumb that lands there and steers never does, nor one that comes back, nor one that rests there; and it steers', !e && !f && !h && s1 > 0.5 && s2 > 0.5, [e, f, h, s1.toFixed(2)].join(' '));
+    const n = picks.length; touch(300, 120, [], 100); check('a tap elsewhere picks a target as before', picks.length === n + 1 && !at(0.05)); game.controls = hear; game.started = false;
   }
   // on the controller: a press of the D-pad down is the readouts, a hold is the map
   const heard = [], pad = { connected: true, id: 'p', axes: [0, 0, 0, 0], buttons: Array.from({ length: 18 }, () => ({ value: 0, pressed: false })) };
