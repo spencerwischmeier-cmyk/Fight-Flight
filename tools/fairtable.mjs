@@ -7,7 +7,7 @@ const LEAST = { easy: 3.5, normal: 2.5, hard: 2.5 }, min = a => (a.length ? Math
 const none = h => h.can && !(h.can[1] ?? h.can[0] ?? h.can[2] ?? [3])[1] && (h.can[1] ?? h.can[0] ?? h.can[2] ?? [3])[0] < 2;
 const broke = h => { const L = []; if (/own flying/.test(h.src)) return L; const missile = /missile/.test(h.src);
   if (missile && (h.lock == null || h.lock < LEAST[h.lv] || h.air < LEAST[h.lv] - 1)) L.push('late'); if (none(h)) L.push('no answer'); if (missile && h.lock == null) L.push('no lock heard');
-  if (!missile && (h.run ?? h.n) > 40 && (h.lock ?? 0) < LEAST[h.lv]) L.push('over 40 unwarned'); if (!missile && h.dead && (h.lock ?? 0) < LEAST[h.lv]) L.push('killed unwarned'); if (h.src === 'ram' && h.lock < LEAST[h.lv]) L.push('late'); return L; };
+  if (!missile && (h.run ?? h.n) > 40 && (h.lock ?? 0) < LEAST[h.lv]) L.push('over 40 unwarned'); if (!missile && h.dead && (h.lock ?? (h.why === 'flak' ? 99 : 0)) < LEAST[h.lv]) L.push('killed unwarned'); if (h.src === 'ram' && h.lock < LEAST[h.lv]) L.push('late'); return L; };
 const rows = new Map();
 for (const h of hits) { const k = `${h.lv}|${h.src}`; (rows.get(k) ?? rows.set(k, []).get(k)).push(h); }
 const T = [...rows].map(([k, H]) => { const [lv, src] = k.split('|'), dmg = H.reduce((a, h) => a + h.n, 0), bad = H.filter(h => broke(h).length); return { lv, src, H, dmg, bad, worst: bad.length * 100 + dmg }; }).sort((a, b) => b.bad.length / b.H.length * 1000 + b.dmg - a.bad.length / a.H.length * 1000 - a.dmg);
