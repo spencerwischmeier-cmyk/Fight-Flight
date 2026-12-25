@@ -47,14 +47,16 @@ atmo.keep('dusk'); const duskMap = { cov: W.weather.cov, top: W.weather.top, N: 
 let up = 'dusk', sets = 0, land = null; const foul = { on: false, share: 1 };
 const setSky = name => { sets++; atmo.use(name, all[name]); W.applyAtmosphere(all[name]); W.setClouds(mapOf(name), all[name].cloud); foul.on = name === 'storm'; up = name; };
 const C = makeSkyChange({ atmo, world: W, skies: all, setSky, prepareSky: n => { atmo.prepare(n, all[n]); }, now: () => up, storm: foul, clouds: mapOf, turned: n => { up = n; }, weather: n => { foul.on = n === 'storm'; }, light: p => { land = { sun: p.landSun, amb: p.landAmb, env: p.env }; } });
-const seen = () => { const b = W.bgPass.u, c = W.cloudPass.u, L = atmo.half, px = i => THREE.DataUtils.fromHalfFloat(L[i]); return [...c.uSunE.value.toArray(), ...c.uAmbTop.value.toArray(), ...b.uAmbSky.value.toArray(), ...b.uWater.value.toArray(), ...b.uVeil.value.toArray(), b.uVeilLook.value.w, b.uStars.value, b.uGlint.value, b.uBow.value, b.uSea.value, b.uFront.value.z, atmo.sunDir.x, atmo.sunDir.y, atmo.sunDir.z, px(4 * 640), px(4 * 3000 + 1), px(4 * 6000 + 2), W.cloudDense]; };
-const names = ['dusk', 'noon', 'storm', 'night', 'mist', 'rainbow', 'overcast', 'dawn', 'dusk']; let jump = 0, where = '', swapped = 1, exact = true, t = 100;
+const seen = () => { const b = W.bgPass.u, c = W.cloudPass.u, L = atmo.half, px = i => THREE.DataUtils.fromHalfFloat(L[i]); return [...c.uSunE.value.toArray(), ...c.uAmbTop.value.toArray(), ...b.uAmbSky.value.toArray(), ...b.uWater.value.toArray(), ...b.uVeil.value.toArray(), b.uVeilLook.value.w, b.uStars.value, b.uGlint.value, b.uBow.value, b.uSea.value, b.uFront.value.z, atmo.sunDir.x, atmo.sunDir.y, atmo.sunDir.z, px(4 * 640), px(4 * 3000 + 1), px(4 * 6000 + 2), W.meet?.split ? NaN : W.cloudDense]; };      // (two layers at two heights: the camera goes from one to the other in the clear strip between, `open` below)
+const overhead = () => { const c = W.shared.uCamPos.value, d = W.field.uDrift.value, m = v => Math.floor(v / 128) & 511; return W.weather.cov[m(c.z - d.y) * 512 + m(c.x - d.x)]; };
+const names = ['dusk', 'noon', 'storm', 'night', 'mist', 'rainbow', 'overcast', 'dawn', 'dusk']; let jump = 0, where = '', swapped = 1, exact = true, open = true, parted = 0, t = 100;
 for (let n = 1; n < names.length; n++) {
   const first = seen(); setSky(names[n]); const last = seen(); setSky(names[n - 1]);
   const span = first.map((x, i) => Math.max(Math.abs(x - last[i]), i > 20 ? 1 : 0.02, 0.3 * Math.max(Math.abs(x), Math.abs(last[i]))));
   C.start(names[n], 16); let old = seen(), map = W.weather.cov;
   for (let k = 0; k < 60 * 17; k++) {
-    t += 1 / 60; C.step(t); const v = seen();
+    const lift = W.cloudLift; t += 1 / 60; C.step(t); W.meet?.map.rows(16, W.field.uDrift.value.x, W.field.uDrift.value.y); const v = seen();
+    if (W.meet?.split && W.cloudLift !== lift) { parted++; if (overhead() > 0.004) open = false; }
     if (W.weather.cov !== map && !C.front && C.to) swapped = Math.min(swapped, 1 - W.cloudDense);
     map = W.weather.cov;
     v.forEach((x, i) => { const j = Math.abs(x - old[i]) / span[i]; if (j > jump) { jump = j; where = `${names[n - 1]} to ${names[n]}, number ${i}, ${(k / 60).toFixed(1)} s`; } }); old = v;
@@ -62,7 +64,7 @@ for (let n = 1; n < names.length; n++) {
   if (up !== names[n] || C.to || old.some((x, i) => Math.abs(x - last[i]) > 1e-6)) exact = false;
 }
 check(`eight skies turn one into the next with no jump: the most in a frame is ${(100 * jump).toFixed(1)}% of the way (${where})`, jump < 0.035);
-check('and each ends exactly as its preset has it; where no front can join the two, the clouds are changed with none in the sky', exact && swapped === 1);
+check(`and each ends exactly as its preset has it; between two layers at two heights the camera changes over with no cloud above or below it, once a change (${parted})`, exact && swapped === 1 && open && parted === 4);
 C.start('noon', 10); for (let k = 0; k < 120; k++) C.step(t += 1 / 60); C.stop(); setSky('night'); C.step(t += 1 / 60);
 check('dropped half way, another sky can be put up at once', !C.to && up === 'night' && W.cloudDense === 1 && atmo.sunElevation === SKIES.night.el * Math.PI / 180);
 check('a sky nobody knows is refused, and the one that is up is no work', !C.start('fog') && C.start('night') && !C.to);

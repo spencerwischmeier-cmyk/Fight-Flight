@@ -1,6 +1,7 @@
-// The storm: rain on the air and on the lens, curtains of it under the tallest clouds, lightning, and gusts.
-// scenery.js makes one of these at start-up and tells it which sky is up; only 'storm' wakes it, and under every other
-// sky all it does is wet the glass in a cloud (_mist).
+// The storm: rain on the air and on the lens, curtains of it under the tallest clouds, lightning, and gusts. And snow: over the
+// cold north (north.js) a storm's rain turns to it, and an overcast lets it fall, in squalls with lighter spells between.
+// scenery.js makes one of these at start-up and tells it which sky is up; only 'storm' wakes it (and 'overcast', near the north), and
+// under every other sky all it does is wet the glass in a cloud (_mist).
 //
 // What it costs while it is on: at most three draw calls (rain and drops 1, curtains 1, a bolt 1 for a third of a
 // second), about 1,600 triangles, no full-screen pass, no garbage. Above the rain clouds the rain is not drawn.
@@ -10,6 +11,7 @@
 import * as THREE from 'three';
 import { FarLights } from './far-lights.js';
 import { CloudWake } from './cloud-wake.js';
+import { NORTH } from './north.js';
 
 const WORLD = 65536, HALF = WORLD / 2;
 const near = d => d - WORLD * Math.floor((d + HALF) / WORLD);          // a distance on a world that repeats, the short way round
@@ -46,6 +48,10 @@ export function gustAt(t, out) {
   out.x = Math.cos(a); out.z = Math.sin(a);
   return out;
 }
+// How far the cold reaches at (x, z), 0 to 1: all of it within 9 km of the middle of the north, none past 17
+export function coldAt(x, z) { const t = Math.min(1, Math.max(0, (17000 - Math.hypot(near(x - NORTH.x), near(z - NORTH.z))) / 8000)); return t * t * (3 - 2 * t); }
+// How hard it snows there at time t, 0.3 to 1: squalls some 5 km across that drift with the wind, and breaks of light between them
+export const squallAt = (x, z, t) => 0.65 + 0.35 * Math.sin(near(x - NORTH.x) / 1500 - t * 0.011) * Math.sin(near(z - NORTH.z) / 1900 - t * 0.006 + 1.1);
 const WIND = { a: 0.42, v: 16 };                                       // the way the storm's wind blows, and how fast (m/s)
 
 const RAIN = 700, DROPS = 26, BOX = [72, 48, 72], SHUTTER = 0.042;     // streaks round the camera; the box of air they fill (m); how long each is smeared (s)
@@ -56,7 +62,7 @@ const RAIN_VERT = /* glsl */`
 attribute vec4 aSeed;            // where in the box (or on the lens), and which: under 0 is a drop on the lens
 uniform vec3 uOff, uRel, uBox;   // how far the box has moved past the rain, and how far a drop moves past the camera while the shutter is open
 uniform vec2 uRes;
-uniform float uTime, uRain, uWet, uSpeed;
+uniform float uTime, uRain, uWet, uSpeed, uSnow;
 varying vec3 vAt;                // across, along, and how solid
 varying float vLens;
 float h1(float n) { return fract(sin(n * 91.345) * 47453.5453); }
@@ -87,14 +93,16 @@ void main() {
   float len = max(length(along), 1e-5);
   vec2 side = vec2(-along.y, along.x) / len;
   vec4 p = mix(pa, pb, position.y * 0.5 + 0.5);
-  float true2 = 0.010 * projectionMatrix[1][1] / p.w, least = max(1.3, uRes.y / 420.0) / uRes.y, w = max(true2, least);      // never thinner than a pixel, only fainter
-  p.xy += side * vec2(1.0 / aspect, 1.0) * position.x * w * p.w;
+  // (a flake is drawn as big as it seems, not as it is, and is round when nothing moves)
+  float true2 = mix(0.010, 0.042, uSnow) * projectionMatrix[1][1] / p.w, least = mix(1.0, 1.5, uSnow) * max(1.3, uRes.y / 420.0) / uRes.y, w = max(true2, least);      // never thinner than a pixel, only fainter
+  p.xy += (side * position.x + along / len * position.y * uSnow) * vec2(1.0 / aspect, 1.0) * w * p.w;
   gl_Position = p;
   float d = -va.z;
   vAt = vec3(position.x, position.y, clamp(true2 / least, 0.5, 1.0) * smoothstep(3.0, 9.0, d) * (1.0 - smoothstep(uBox.x * 0.34, uBox.x * 0.5, length(c.xz))));
 }`;
 const RAIN_FRAG = /* glsl */`
 uniform vec3 uLight;
+uniform float uSnow;
 varying vec3 vAt;
 varying float vLens;
 void main() {
@@ -106,7 +114,7 @@ void main() {
     // a bead of water shows the scene upside down: bright below, dark above, and a hard rim
     c *= mix(0.35, 1.7, smoothstep(0.5, -0.7, vAt.y));
     a = vAt.z * (0.10 + 0.34 * r2 * r2) * (1.0 - smoothstep(0.8, 1.0, r2));
-  } else a = 0.9 * vAt.z * (1.0 - vAt.x * vAt.x) * (1.0 - vAt.y * vAt.y);
+  } else c *= 1.0 + 0.2 * uSnow, a = mix(0.9, 0.75, uSnow) * vAt.z * (1.0 - vAt.x * vAt.x) * (1.0 - vAt.y * vAt.y);
   gl_FragColor = vec4(c, a);
 }`;
 
@@ -115,7 +123,7 @@ attribute vec4 aAt;              // x, z (the copy nearest the camera), how far 
 uniform float uLow;
 varying vec3 vWorld;
 varying vec4 vC;
-varying vec2 vWall;              // is this a piece of a front's wall; how far off it is, in reaches of 6 km
+varying vec3 vWall;              // is this a piece of a front's wall; how far off it is, in reaches of 6 km; is it snow (aAt.w is 2 more)
 void main() {
   vec2 to = aAt.xy - cameraPosition.xz;
   float d = max(length(to), 1.0);
@@ -123,18 +131,19 @@ void main() {
   float up = position.y * 0.5 + 0.5;
   vec3 p = vec3(aAt.x, up * (uLow + 260.0), aAt.y);
   p.xz += side * position.x * abs(aAt.z) + vec2(0.91, 0.41) * (up - 1.0) * uLow * -0.35;      // the wind carries the rain along as it falls
-  vWorld = p; vWall = vec2(step(aAt.z, 0.0), d / 6000.0);
-  vC = vec4(position.x, up, aAt.w * (aAt.z < 0.0 ? smoothstep(250.0, 1000.0, d) : smoothstep(700.0, 2600.0, d)) * (1.0 - smoothstep(${(SEEN * 0.7).toFixed(1)}, ${SEEN.toFixed(1)}, d)), fract(aAt.x * 0.00137));
+  float snow = step(1.5, aAt.w);
+  vWorld = p; vWall = vec3(step(aAt.z, 0.0), d / 6000.0, snow);
+  vC = vec4(position.x, up, (aAt.w - 2.0 * snow) * (aAt.z < 0.0 ? smoothstep(250.0, 1000.0, d) : smoothstep(700.0, 2600.0, d)) * (1.0 - smoothstep(${(SEEN * 0.7).toFixed(1)}, ${SEEN.toFixed(1)}, d)), fract(aAt.x * 0.00137));
   gl_Position = vC.z > 0.004 ? projectionMatrix * viewMatrix * vec4(p, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);      // (one that cannot be seen is not drawn: near by it would cover the whole picture for nothing)
 }`;
 const CURTAIN_FRAG = /* glsl */`
 uniform sampler2D uNoise, uCloudTex, uSkyLut;
 uniform vec2 uVeilRes, uSunAz;
 uniform vec3 uLight;
-uniform float uTime, uLow;
+uniform float uTime, uLow, uHazeB;
 varying vec3 vWorld;
 varying vec4 vC;
-varying vec2 vWall;
+varying vec3 vWall;
 vec3 skyLut(vec3 d) {
   float e = asin(clamp(d.y, 0.0, 1.0)), v = sqrt(e * 0.63661977);
   vec2 h = d.xz / max(length(d.xz), 1e-5);
@@ -151,9 +160,10 @@ void main() {
   vec3 to = vWorld - cameraPosition;
   float dist = length(to);
   vec3 rd = to / dist, c = mix(skyLut(normalize(vec3(rd.x, 0.02, rd.z))) * mix(0.36, 0.46, vWall.x), uLight * mix(0.24, 0.30, vWall.x), smoothstep(0.0, 0.7, vC.y));      // dark against the pale horizon, and into the dark of the cloud it hangs from
+  if (vWall.z > 0.5) { c = skyLut(normalize(vec3(rd.x, 0.05, rd.z))) * 1.06; a *= 0.85; }      // (snow is as pale as the sky it comes out of)
   float h0 = cameraPosition.y, h1 = max(vWorld.y, 0.0), dh = h0 - h1;
   float thick = abs(dh) > 1.0 ? 1300.0 * (exp(-h1 / 1300.0) - exp(-h0 / 1300.0)) / dh : exp(-h0 / 1300.0);
-  a *= exp(-4.6e-5 * dist * thick);
+  a *= exp(-uHazeB * dist * thick);
   a *= mix(1.0, texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes).a, smoothstep(uLow, uLow + 40.0, cameraPosition.y));      // (from above, the clouds hide it)
   gl_FragColor = vec4(c, a);
 }`;
@@ -202,6 +212,8 @@ export class Storm {
     this.on = false; this.places = []; this.low = 950; this.light = [0.2, 0.22, 0.25];
     this.gust = { k: 0, x: 1, z: 0 };
     this.rain = 0;                                         // how hard it is raining on the jet, 0 to 1
+    this.snow = 0;                                         // how hard it is snowing on it: never both at full
+    this.grey = false; this.murk = 0;                      // is it an overcast, which snows over the north; how far the snow has closed the air in
     this.wet = 0;                                          // how wet the glass is, 0 to 1: from the rain, or from the inside of any sky's cloud
     this.flash = 0;                                        // how bright the sky is lit this instant, 0 to 1 (eased by distance)
     this.share = 1;                                        // how far the storm has come up, 0 to 1 (sky-change.js)
@@ -221,13 +233,13 @@ export class Storm {
     g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seeds, 4));
     this.drops = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...keep, side: THREE.DoubleSide, vertexShader: RAIN_VERT, fragmentShader: RAIN_FRAG, uniforms: this.u = {
       uOff: { value: this.off }, uRel: { value: this.rel }, uBox: { value: new THREE.Vector3(...BOX) }, uRes: res, uTime: shared.uTime,
-      uRain: { value: 0 }, uWet: { value: 0 }, uSpeed: { value: 0 }, uLight: light } }));
+      uRain: { value: 0 }, uWet: { value: 0 }, uSpeed: { value: 0 }, uSnow: { value: 0 }, uLight: light } }));
     this.drops.name = 'rain'; this.drops.renderOrder = 60;
 
     g = quad(); this.at = new THREE.InstancedBufferAttribute(new Float32Array((CURTAINS + WALL) * 4), 4); this.at.setUsage(THREE.DynamicDrawUsage);
     g.setAttribute('aAt', this.at); g.instanceCount = 0;
     this.curtains = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...keep, side: THREE.DoubleSide, vertexShader: CURTAIN_VERT, fragmentShader: CURTAIN_FRAG, uniforms: {
-      uNoise: shared.uNoise, uCloudTex: shared.uCloudTex, uSkyLut: shared.uSkyLut, uVeilRes: res, uSunAz: shared.uSunAz, uTime: shared.uTime, uLight: light, uLow: low } }));
+      uNoise: shared.uNoise, uCloudTex: shared.uCloudTex, uSkyLut: shared.uSkyLut, uVeilRes: res, uSunAz: shared.uSunAz, uTime: shared.uTime, uHazeB: shared.uHazeB ?? { value: 4.6e-5 }, uLight: light, uLow: low } }));
     this.curtains.name = 'rain curtains'; this.curtains.renderOrder = -5;      // (behind smoke, flames and trails)
 
     g = quad();
@@ -241,6 +253,8 @@ export class Storm {
     for (const m of [this.drops, this.curtains, this.bolt]) { m.frustumCulled = false; m.visible = false; scene.add(m); }
     this.nearby = []; this.sorted = 0;
     this.wall = Array.from({ length: WALL }, () => ({ x: 0, z: 0, r: 1700, d: 0, k: 1, wall: true }));
+    // snow falls where it likes over the north, not under towers (an overcast has none): nine squalls round its middle
+    this.squalls = Array.from({ length: 9 }, (_, i) => ({ x: NORTH.x + Math.cos(i * 2.4) * (2500 + 1250 * i), z: NORTH.z + Math.sin(i * 2.4) * (2500 + 1250 * i), r: 1500 + 260 * (i % 4), d: 0, k: 1, snow: true }));
     this.night = false; this.lamps = 0;                     // is it the night sky (lightning far off); how brightly the sky's lamps are lit
     this.lights = shared.uCloudDist ? new FarLights(scene, shared) : null;
     this.shreds = shared.uCloudDist && shared.uNoise ? new CloudWake(scene, shared, world) : null;
@@ -251,62 +265,71 @@ export class Storm {
 
   // Wake under the storm's sky (`map` is its weather map, `low` the bottom of its clouds, `light` the colour of its
   // daylight), or go back to sleep.
-  // `more`: { night, lamps } of the sky (lightning a long way off under the night's; the lights of far aircraft).
+  // `more`: { night, grey, lamps } of the sky (lightning a long way off under the night's; snow over the north under a grey one; the lights of far aircraft).
   set(on, map, low, light, more) {
     this.night = !!more?.night; this.lamps = more?.lamps ?? 0; if (this.night) this.places = rainPlaces(map); this.nightNext = -1; if (this.lights) this.lights.mesh.visible = false;
-    this.on = on; this.last = -1; this.flash = 0; this.born = -9;
+    this.grey = !on && !!more?.grey; this.on = on; this.last = -1; this.flash = 0; this.born = -9;
     for (const l of this.late) l.at = -1;
     if (light) this.uLight.set(light[0], light[1], light[2]);
     if (on) { this.places = rainPlaces(map); this.low = this.uLow.value = low; this.light = light; this.sorted = -9; }
-    else { this.drops.visible = this.curtains.visible = this.bolt.visible = false; this.rain = this.wet = 0; this.gust.k = 0; }
+    else { this.drops.visible = this.curtains.visible = this.bolt.visible = false; this.rain = this.wet = 0; this.gust.k = 0; if (this.grey) { this.low = this.uLow.value = low; this.sorted = -9; } }
   }
 
   // Out of sight for now, though its sky is still up: the hangar's showroom is open. The next update takes up afresh.
   rest() {
     if (this.lights) this.lights.mesh.visible = false;
     this.shreds?.rest();
-    this.drops.visible = this.curtains.visible = this.bolt.visible = false; this.rain = this.wet = 0; this.gust.k = 0; this.flash = 0; this.last = -1;
-    this.world.setFlash?.(0, 0, 0, 0);
+    this.drops.visible = this.curtains.visible = this.bolt.visible = false; this.rain = this.wet = this.snow = this.murk = 0; this.gust.k = 0; this.flash = 0; this.last = -1;
+    this.world.setMurk?.(0); this.world.setFlash?.(0, 0, 0, 0);
   }
 
   // Once a frame, just before the picture is drawn.
   update(camera, time) {
     this.lights?.update(camera.position, time, this.lamps); this.shreds?.update(camera.position, time);
-    if (!this.on) { if (this.night) this._farStrike(camera.position, time); this._mist(camera.position, time); return; }
+    const cold = this.on || this.grey ? coldAt(camera.position.x, camera.position.z) : 0;
+    this._closeIn(camera.position, time, cold);
+    if (!this.on && cold < 0.003 && this.snow < 0.01) {
+      if (this.snow) { this.snow = 0; this.u.uSnow.value = 0; this.curtains.visible = false; }
+      if (this.night) this._farStrike(camera.position, time); this._mist(camera.position, time); return;
+    }
     const c = camera.position, first = this.last < 0 || time < this.last, dt = first ? 0 : Math.min(0.1, time - this.last);
     if (first) { this.last = time; this.next = time + 2.5; this.was.copy(c); this.born = -9; this.sorted = -9; }
     this.last = time;
-    gustAt(time, this.gust);
+    if (this.on) gustAt(time, this.gust); else this.gust.k = 0;      // (an overcast's snow falls in still air)
     if (time - this.sorted > 0.7 || first || this.front) { this.sorted = time; this._place(c); }      // (a front moves on 100 m in a quarter of a second)
-    const here = this._here(c.x, c.z);
+    const here = this.on ? this._here(c.x, c.z) : 1;
 
     // the rain: none above the clouds it falls from, more of it close to a curtain
     let wet = 0;
     for (let i = 0; i < this.nearby.length; i++) { const p = this.nearby[i], d = Math.hypot(near(p.x - c.x), near(p.z - c.z)); wet = Math.max(wet, (1 - d / (p.r * 2.4)) * p.k); }
     const under = Math.min(1, Math.max(0, (this.low + 260 - c.y) / 260));
     this.gust.k *= here;
-    const want = here * under * (0.42 + 0.58 * Math.min(1, wet * 1.6));
+    const falls = this.on ? here * under * (0.42 + 0.58 * Math.min(1, wet * 1.6)) : under, want = this.on ? falls * (1 - cold) : 0, flakes = falls * cold * squallAt(c.x, c.z, time);
     this.rain = first ? want : this.rain + (want - this.rain) * Math.min(1, dt * 1.5);
-    this.wet = Math.max(this.rain, Math.min(1, 1.5 * (this.world.cloudAt?.(c.x, c.y, c.z) ?? 0)));
-    this.drops.visible = this.wet > 0.02;
+    this.snow = first ? flakes : this.snow + (flakes - this.snow) * Math.min(1, dt * 0.8);
+    const fall = this.rain + this.snow, white = fall > 0.001 ? this.snow / fall : 0;
+    this.wet = Math.max(this.rain, 0.3 * this.snow, Math.min(1, 1.5 * (this.world.cloudAt?.(c.x, c.y, c.z) ?? 0)));
+    this.drops.visible = this.wet > 0.02 || this.snow > 0.02;
     // how the air moves past the camera: worked out from where the camera was a frame ago, unless it has just been put somewhere else
     if (dt > 0.001) {
       const vx = near(c.x - this.was.x) / dt, vy = (c.y - this.was.y) / dt, vz = near(c.z - this.was.z) / dt, v = Math.hypot(vx, vy, vz);
       if (v < 1200) {
-        const wx = Math.cos(WIND.a) * WIND.v, wz = Math.sin(WIND.a) * WIND.v, k = SHUTTER;
-        this.rel.set((wx - vx) * k, (-11 - vy) * k, (wz - vz) * k);
-        const l = this.rel.length(); if (l > 13) this.rel.multiplyScalar(13 / l);
-        this.off.x -= wx * dt / BOX[0]; this.off.y += 11 * dt / BOX[1]; this.off.z -= wz * dt / BOX[2];
+        const B = this.u.uBox.value.set(BOX[0], BOX[1], BOX[2]).multiplyScalar(1 - 0.35 * white);      // (as many flakes as drops, closer in: thicker)
+        const blow = WIND.v * (this.on ? 1 : 0.35), wx = Math.cos(WIND.a) * blow, wz = Math.sin(WIND.a) * blow, k = SHUTTER * (1 - 0.6 * white), down = 11 - 9.4 * white, most = 13 - 9.8 * white;      // (short soft dashes: long ones are rain)
+        this.rel.set((wx - vx) * k, (-down - vy) * k, (wz - vz) * k);
+        const l = this.rel.length(); if (l > most) this.rel.multiplyScalar(most / l);
+        this.off.x -= wx * dt / B.x; this.off.y += down * dt / B.y; this.off.z -= wz * dt / B.z;
         this.u.uSpeed.value = Math.min(1, v / 260);
       }
-      this.off.x += near(c.x - this.was.x) / BOX[0]; this.off.y += (c.y - this.was.y) / BOX[1]; this.off.z += near(c.z - this.was.z) / BOX[2];
+      { const B = this.u.uBox.value; this.off.x += near(c.x - this.was.x) / B.x; this.off.y += (c.y - this.was.y) / B.y; this.off.z += near(c.z - this.was.z) / B.z; }
       this.off.x -= Math.floor(this.off.x); this.off.y -= Math.floor(this.off.y); this.off.z -= Math.floor(this.off.z);
     }
     this.was.copy(c);
-    this.u.uRain.value = this.rain; this.u.uWet.value = this.wet * 0.8;
+    this.u.uRain.value = Math.min(1, this.rain + 1.6 * this.snow); this.u.uSnow.value = white; this.u.uWet.value = this.wet * 0.8;
     this.drops.geometry.instanceCount = DROPS + (this.world.qualityName === 'smooth' ? RAIN * 0.55 | 0 : RAIN);
 
     // lightning
+    if (!this.on) return;
     if (time > this.next) this._strike(c, time);
     const s = this.strike, f = flashAt(time - this.born) * this.strength;
     const sx = c.x + near(s.x - c.x), sz = c.z + near(s.z - c.z);
@@ -315,6 +338,13 @@ export class Storm {
     this.bolt.visible = s.bolt && f > 0.01;
     if (this.bolt.visible) { this.boltAt.set(sx, 0, sz); this.glow.value = 26 * f; }
     for (const l of this.late) if (l.at > 0 && time >= l.at) { l.at = -1; this.thunder?.(l.distance); }
+  }
+
+  // Falling snow closes the air in, to a mile or so in a squall; from above the clouds it is not seen
+  _closeIn(c, time, cold) {
+    const dt = this.last < 0 || time < this.last ? 9 : time - this.last, to = cold < 0.003 ? 0 : cold * (this.on ? this._here(c.x, c.z) : 1) * squallAt(c.x, c.z, time) ** 1.5;
+    this.murk += (to - this.murk) * Math.min(1, dt * 0.7); if (this.murk < 0.002 && !to) this.murk = 0;
+    this.world.setMurk?.(this.murk, c.y);
   }
 
   // Under the night's sky: a storm beyond the horizon. Every 5 to 14 seconds a tower 17 to 34 km off is lit from inside, silent
@@ -354,7 +384,8 @@ export class Storm {
   // besides, on its rainy side, each hanging at its own place along the line and going on with it.
   _place(c) {
     const list = this.nearby, f = this.front; list.length = 0;
-    for (const p of this.places) { p.d = Math.hypot(near(p.x - c.x), near(p.z - c.z)); if (p.d < SEEN) { p.k = this._here(p.x, p.z); if (p.k > 0.03) list.push(p); } }
+    if (this.on) for (const p of this.places) { p.d = Math.hypot(near(p.x - c.x), near(p.z - c.z)); if (p.d < SEEN) { p.k = this._here(p.x, p.z); p.snow = coldAt(p.x, p.z) > 0.5; if (p.k > 0.03) list.push(p); } }
+    if (this.grey || coldAt(c.x, c.z) > 0) for (const p of this.squalls) { p.d = Math.hypot(near(p.x - c.x), near(p.z - c.z)); p.k = this.on ? this._here(p.x, p.z) : 0.9; if (p.d < SEEN && p.k > 0.03) list.push(p); }
     list.sort((a, b) => a.d - b.d);
     if (list.length > CURTAINS) list.length = CURTAINS;
     if (f) {
@@ -369,7 +400,7 @@ export class Storm {
         list.sort((a, b) => a.d - b.d);
       }
     }
-    for (let i = 0; i < list.length; i++) { const p = list[list.length - 1 - i]; this.at.setXYZW(i, c.x + near(p.x - c.x), c.z + near(p.z - c.z), p.wall ? -p.r : p.r, 0.72 * Math.min(1.2, p.k)); }
+    for (let i = 0; i < list.length; i++) { const p = list[list.length - 1 - i]; this.at.setXYZW(i, c.x + near(p.x - c.x), c.z + near(p.z - c.z), p.wall ? -p.r : p.r, 0.72 * Math.min(1.2, p.k) + (p.snow ? 2 : 0)); }
     this.at.needsUpdate = true;
     this.curtains.geometry.instanceCount = list.length; this.curtains.visible = list.length > 0;
   }

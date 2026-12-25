@@ -27,11 +27,11 @@ export function withFar(mat, far) {
         #endif
         vFarWorld = (modelMatrix * farPos).xyz;`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vFarWorld;\nuniform vec3 uHaze;\n' + FAR_PARS)
+      .replace('#include <common>', '#include <common>\nvarying vec3 vFarWorld;\nuniform vec3 uHaze; uniform vec4 uMurk;\n' + FAR_PARS)
       .replace('#include <dithering_fragment>', `{
           float dist = length(vFarWorld - cameraPosition);
           vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes);
-          vec3 col = mix(uHaze, gl_FragColor.rgb, exp(-dist / 42000.0));
+          vec3 col = mix(uHaze, gl_FragColor.rgb, exp(-dist * (1.0 / 42000.0 + uMurk.w)));      // (uMurk: falling snow, World.setMurk)
           gl_FragColor.rgb = mix(col, cl.rgb / max(1.0 - cl.a, 0.2), cloudInFront(dist));
         }
         #include <dithering_fragment>`);

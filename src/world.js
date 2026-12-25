@@ -5,6 +5,7 @@ import { Pass, makeWeather, makeWaves, makeNoise2D, makeNoise3D } from './textur
 import { MOMENT } from './moment.js';
 import { BACKGROUND_FRAG, CLOUDS_FRAG, CLOUD_ACCUM_FRAG } from './shaders.js';
 import { MixedMap, TALL } from './sky-front.js';
+import { Aurora, LIGHT, GLOW } from './aurora.js';
 
 // What the clouds may cost: the picture is `cloudScale` times smaller each way than the screen's, a ray takes at most
 // `steps` steps, looks `lightSteps` times toward the sun from a step inside cloud (from every step, or with `lightHold` 1
@@ -38,6 +39,7 @@ function target(w, h, depth) {
 const ss = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };      // (a smooth step)
 // How high above its lowest the tallest cloud of a weather map stands, in metres. Most skies fill a small part of the 5,000 m a
 // cloud may have, and a ray that passes over all of them then costs nothing.
+const sideOf = l => ({ cloudLift: l.lift ?? 0, cloudDense: l.dense ?? 1, cloudFill: l.fill ?? 0, cloudRag: l.ragged ?? 0, tall: 0 });      // (one layer's numbers, by the names World has them under: cloudAt)
 function ceilingOf(map) {
   if (map.ceiling) return map.ceiling;
   const d = map.data ?? map.texture.image.data;      // (cover and height, 0 to 255, side by side: the picture's own copy)
@@ -80,6 +82,7 @@ export class World {
       uShape: { value: shape }, uDetail: { value: detail }, uWeather: { value: this.weather.texture },
       uWind: { value: new THREE.Vector3() },
       uDrift: { value: new THREE.Vector3() },                    // metres the wind has carried the weather map; z, how billowy the clouds are
+      uMurk: { value: new THREE.Vector4(0, 0, 0, 0) },      // falling snow (setMurk)
       uCloudLook: { value: new THREE.Vector4(0, 0, 0, 0) },     // lift, thinning, fill: see setClouds() and shaders.js
     };
     this.fullDense = 1; this.cloudLift = 0; this.cloudDense = 1; this.cloudFill = 0; this.cloudRag = 0;   // the same three numbers, for cloudAt() below
@@ -89,7 +92,7 @@ export class World {
       uMarch: { value: new THREE.Vector4(0.022, 24, 900, 80) }, uLightN: { value: new THREE.Vector2(5, 0) },
       uSunE: { value: new THREE.Vector3() }, uAmbTop: { value: new THREE.Vector3() }, uAmbBot: { value: new THREE.Vector3() },
       uFrame: { value: 0 }, uHazeK: { value: 1 / 42000 }, uFlash: { value: new THREE.Vector4(0, 0, 0, 0) },
-      uCeiling: { value: ceilingOf(this.weather) }, uTownA: { value: new THREE.Vector4(0, 0, 0, 0) }, uTownB: { value: new THREE.Vector4(0, 0, 0, 0) },
+      uLookB: { value: new THREE.Vector4(0, 0, 0, 0) }, uSplit: { value: new THREE.Vector4(1, 0, 0, 0) }, uCeiling: { value: ceilingOf(this.weather) }, uTownA: { value: new THREE.Vector4(0, 0, 0, 0) }, uTownB: { value: new THREE.Vector4(0, 0, 0, 0) },
     }, { defines: { ...MARCH_DEFINES } });
     this.prev = { uPrevPos: { value: new THREE.Vector3() }, uPrevRight: { value: new THREE.Vector3(1, 0, 0) }, uPrevUp: { value: new THREE.Vector3(0, 1, 0) }, uPrevFwd: { value: new THREE.Vector3(0, 0, -1) } };
     this.accumPass = new Pass(CLOUD_ACCUM_FRAG, {
@@ -108,7 +111,10 @@ export class World {
       uWater: { value: new THREE.Vector3(0.010, 0.060, 0.085) }, uVeil: { value: new THREE.Vector4(0.52, 0.74, 0.40, 0.84) },
       uVeilLook: { value: new THREE.Vector4(1, 1, 1, 0.30) }, uDisc: { value: new THREE.Vector2(0.0040, 0.0086) }, uStars: { value: 0 }, uGlint: { value: 1 }, uBow: { value: 0 },
       uTrailA: { value: new THREE.Vector4(0, 0, 1, 0) }, uTrailB: { value: new THREE.Vector4(0, 0, 0, 1) }, uHigh: { value: new THREE.Vector2(0, 0) }, uSea: { value: 1 }, uCloudLow: { value: 1400 }, uFront: { value: new THREE.Vector3(0, 0, 0) },
+      uNorth: { value: null }, uNorthK: { value: 0 }, uHazeB: { value: 4.6e-5 }, uMurk: this.field.uMurk,
     });
+    this.haze = this.bgPass.u.uHazeB; this.murk = 0;        // how thick the air is at sea level, for whatever has a haze of its own too (the land, trees, lamps)
+    this.aurora = new Aurora(this);                        // the northern lights: asleep but for a clear night near the north
     this.meet = null;                                      // two skies' clouds at once, while one gives way to the other (meetClouds)
     this._blown = {}; this.windFrom = [0, 0];              // where the noise stood when this sky's wind took it over
     this.cloudSun = 1; this.cloudAmb = 1;                  // a preset's own strength for sun and skylight on the clouds
@@ -197,7 +203,7 @@ export class World {
     this.cloudDrift = look.drift ?? 0; this.cloudBillow = look.billow ?? 0; this.field.uDrift?.value.set(0, 0, this.cloudBillow);
     this.glows = look.glow ? look.thin : null;             // towns whose lamps light the cloud over them, [x, z, how far]
     const cu = this.cloudPass?.u; if (this.bgPass) this.bgPass.u.uCloudLow.value = 1400 + this.cloudLift;
-    if (cu) { cu.uCeiling.value = ceilingOf(map ?? w); cu.uTownA.value.w = cu.uTownB.value.w = 0; this.glows?.forEach((t, i) => { if (i < 2) cu[i ? 'uTownB' : 'uTownA'].value.set(t[0], t[1], 1 / (t[2] * 0.42), 0.32 * look.glow); }); }
+    if (cu) { cu.uSplit?.value.setW(0); cu.uCeiling.value = ceilingOf(map ?? w); cu.uTownA.value.w = cu.uTownB.value.w = 0; this.glows?.forEach((t, i) => { if (i < 2) cu[i ? 'uTownB' : 'uTownA'].value.set(t[0], t[1], 1 / (t[2] * 0.42), 0.32 * look.glow); }); }
     this.field.uCloudLook.value.set(this.cloudLift, this.cloudDense - 1, this.cloudFill, this.cloudRag);
     this.reset = true;
   }
@@ -205,13 +211,16 @@ export class World {
   // The clouds of two skies at once, `a` giving way to `b` along a front (sky-front.js): { cov, top, N, data } maps and their looks as
   // for setClouds, `foul` as in MixedMap. meetAt(k) moves it on; setClouds(b's) ends it. A few rows of the map are worked out and
   // sent to the chip each frame (16 of 512: about 0.2 ms), so the line moves on without a stall.
-  meetClouds(a, b, lookA, lookB, front, foul) {
+  // `split`: the two layers lie at quite different heights (dawn's, the mist's). Then each keeps its own height, thickness and
+  // look on its own side of the line, with a strip of open sky between them.
+  meetClouds(a, b, lookA, lookB, front, foul, split) {
     const w = this.weather, t = this.lastTime ?? 0, oa = blown(lookA.drift ?? 0, t, {}), ob = blown(lookB.drift ?? 0, t, {}), wind = this.field.uWind.value;
     const rx = Math.round(near(oa.x - ob.x) / 128), rz = Math.round(near(oa.z - ob.z) / 128);
-    const map = new MixedMap(a, b, rx, rz, front, { data: this.noise.image.data, N: this.noise.image.width }, foul);
-    this.meet = { a, b, lookA, lookB, front, foul, map, rx, rz, k: 0, time: t, u: wind.x, v: wind.z, oa, ob, sea: [0, 0] };
+    const map = new MixedMap(a, b, rx, rz, front, { data: this.noise.image.data, N: this.noise.image.width }, foul, split ? Math.min(0.45, 0.06 + 1.2 * front.pace) : 0);      // (the strip is wide enough for the rows of the map that are half a second old)
+    this.meet = { a, b, lookA, lookB, front, foul, map, rx, rz, k: 0, time: t, u: wind.x, v: wind.z, oa, ob, sea: [0, 0], split: split ? [sideOf(lookA), sideOf(lookB)] : null };
     w.cov = map.cov; w.top = map.top; w.texture.clearUpdateRanges?.(); w.texture.image.data = map.data; w.texture.needsUpdate = true;
-    const cu = this.cloudPass.u; cu.uCeiling.value = Math.max(ceilingOf(a), ceilingOf(b), foul ? TALL * 5000 + 40 : 0);
+    const cu = this.cloudPass.u, wall = foul ? TALL * 5000 + 40 : 0; cu.uCeiling.value = Math.max(ceilingOf(a), ceilingOf(b), wall);
+    if (split) { this.meet.split[0].tall = Math.max(ceilingOf(a), foul < 0 ? wall : 0); this.meet.split[1].tall = Math.max(ceilingOf(b), foul > 0 ? wall : 0); }
     this.glows = null; cu.uTownA.value.w = cu.uTownB.value.w = 0;
     this.meetAt(0);
   }
@@ -220,10 +229,17 @@ export class World {
     const A = m.lookA, B = m.lookB, mid = (n, d) => (A[n] ?? d) + ((B[n] ?? d) - (A[n] ?? d)) * k;
     m.k = k; m.front.at(k); this.bgPass.u.uCloudLow.value = 1400 + mid('lift', 0);
     this.cloudLift = mid('lift', 0); this.cloudDense = this.fullDense = mid('dense', 1); this.cloudFill = mid('fill', 0); this.cloudRag = mid('ragged', 0); this.cloudBillow = mid('billow', 0);
-    this.field.uCloudLook.value.set(this.cloudLift, this.cloudDense - 1, this.cloudFill, this.cloudRag);
+    if (m.split) this._sides(); else this.field.uCloudLook.value.set(this.cloudLift, this.cloudDense - 1, this.cloudFill, this.cloudRag);
     // the lamps of a town under the cloud (night's) go down or come up with their sky
     const t = B.glow ? B : A.glow ? A : null, g = B.glow ? k : 1 - k; this.glows = t?.thin ?? null;
     t?.thin.forEach((p, i) => { if (i < 2) this.cloudPass.u[i ? 'uTownB' : 'uTownA'].value.set(p[0], p[1], 1 / (p[2] * 0.42), 0.32 * t.glow * g); });
+  }
+  // ...where the two layers have each their own height: the one the camera is under is the sky's own, the other lies beyond the line
+  _sides() {
+    const m = this.meet, f = m.front, c = this.shared.uCamPos.value, u = this.cloudPass.u, off = f.line - f.along(c.x, c.z), here = m.split[off > 0 ? 1 : 0], there = m.split[off > 0 ? 0 : 1];
+    this.cloudLift = here.cloudLift; this.cloudDense = this.fullDense = here.cloudDense; this.cloudFill = here.cloudFill; this.cloudRag = here.cloudRag;
+    this.field.uCloudLook.value.set(here.cloudLift, here.cloudDense - 1, here.cloudFill, here.cloudRag); u.uCeiling.value = here.tall;
+    u.uLookB.value.set(there.cloudLift, there.cloudDense - 1, there.cloudFill, there.cloudRag); u.uSplit.value.set(f.dx, f.dz, off, there.tall);
   }
   // ...once a frame: both winds blow, the map slides the last few metres to where the new sky's belongs, and the sea learns where the line is
   _meeting(time) {
@@ -235,6 +251,7 @@ export class World {
     const n = 16, first = m.map.rows(n, x, z);
     for (let r = 0; r < n; r++) tex.addUpdateRange?.((first + r) % N * N * 4, N * 4);
     tex.needsUpdate = true;
+    if (m.split) this._sides();
     const c = this.shared.uCamPos.value, f = m.front, w = 0.5 / f.wide, [ga, gb] = m.sea;
     if (ga !== gb) { const s = gb > ga ? 1 : -1, q = 0.5 + (f.line - f.along(c.x, c.z)) * w; this.bgPass.u.uFront.value.set(-f.dx * w * s, -f.dz * w * s, s > 0 ? q : 1 - q); }
   }
@@ -244,6 +261,15 @@ export class World {
   thinClouds(share) {
     this.cloudDense = (this.fullDense ?? 1) * share;
     this.field.uCloudLook.value.y = this.cloudDense - 1;
+  }
+
+  // Falling snow (storm.js): the air closes in to a mile or two, for the sea, the land, the sky, the clouds and the jets alike.
+  // `k` 0 to 1, `y` the camera's height (it thins on the way up, as the haze does). Numbers the shaders already read: no work added.
+  setMurk(k, y = 0) {
+    if (!k && !this.murk) return;
+    this.murk = k;
+    const more = 1.5e-3 * k, here = more * Math.exp(-Math.max(0, y) / 1300), h = this.atmo.ambHorizon;
+    this.haze.value = 4.6e-5 + more; this.field.uMurk.value.set(h[0], h[1], h[2], here); this.cloudPass.u.uHazeK.value = 1 / 42000 + 0.8 * here;
   }
 
   // Lightning (storm.js): lights the clouds round a point from inside, and the open sea and shore from above.
@@ -281,7 +307,8 @@ export class World {
   // "is this point inside a cloud?" and "is there cloud between these two?" (lock-on, hiding from missiles).
   // It follows cloudDensity() in shaders.js, without the fine wisps.
   cloudAt(x, y, z) {
-    const h = (y - 1400 - this.cloudLift) / 5000;
+    const m = this.meet, L = m?.split ? m.split[m.front.along(x, z) < m.front.line ? 1 : 0] : this;      // (which side of a front that parts two layers)
+    const h = (y - 1400 - L.cloudLift) / 5000;
     if (h <= 0 || y >= 6400) return 0;
     const w = this.weather, N = w.N, M = N - 1, gone = this.field.uDrift?.value;
     const fx = (x - (gone?.x ?? 0)) / 128 - 0.5, fz = (z - (gone?.y ?? 0)) / 128 - 0.5, x0 = Math.floor(fx), z0 = Math.floor(fz), tx = fx - x0, tz = fz - z0;
@@ -292,14 +319,14 @@ export class World {
     if (cov < 0.004) return 0;
     const hr = h / Math.max(a[i00 * 4 + 1] * k00 + a[i10 * 4 + 1] * k10 + a[i01 * 4 + 1] * k01 + a[i11 * 4 + 1] * k11, 0.04);
     if (hr >= 1) return 0;
-    const covH = cov * ss(0, 0.06, hr) * (1 - ss(0.3, 1, hr)) * (1 - 1.1 * this.cloudFill * ss(0.19, 0.36, h));
+    const covH = cov * ss(0, 0.06, hr) * (1 - ss(0.3, 1, hr)) * (1 - 1.1 * L.cloudFill * ss(0.19, 0.36, h));
     if (covH <= 0.001) return 0;
     const S = 12 / 65536, wind = this.field.uWind.value, n = this._shape(x * S + wind.x, y * S + wind.y, z * S + wind.z);
     const fbm = n[1] * 0.625 + n[2] * 0.25 + n[3] * 0.125;
     const torn = ((n[0] - (fbm - 1)) / (2 - fbm) - 0.61) * 2.9, b = this.cloudBillow || 0;
-    const base = Math.min(1, Math.max(0, torn + (0.46 + (n[1] * 0.45 + n[2] * 0.27 + n[3] * 0.28 - 0.68) * 3.4 - torn) * b + cov * (this.cloudFill * (1 - ss(0.24, 0.42, h)) * (this.cloudRag > 0 ? ss(0, this.cloudRag, h) : 1) + Math.max(-this.cloudRag, 0) * (1 - ss(0.05, 0.45, hr)))));
+    const base = Math.min(1, Math.max(0, torn + (0.46 + (n[1] * 0.45 + n[2] * 0.27 + n[3] * 0.28 - 0.68) * 3.4 - torn) * b + cov * (L.cloudFill * (1 - ss(0.24, 0.42, h)) * (L.cloudRag > 0 ? ss(0, L.cloudRag, h) : 1) + Math.max(-L.cloudRag, 0) * (1 - ss(0.05, 0.45, hr)))));
     const eaten = 0.15 - 0.11 * b, d = ((base - (1 - covH)) / covH - eaten) / (1 - eaten);        // (what the wisps eat off the edges)
-    return d <= 0 ? 0 : Math.min(1, d * (1 + 2 * b)) * (0.6 + 0.8 * Math.min(1, hr)) * this.cloudDense;
+    return d <= 0 ? 0 : Math.min(1, d * (1 + 2 * b)) * (0.6 + 0.8 * Math.min(1, hr)) * L.cloudDense;
   }
 
   // One blended sample of the big cloud-shape noise, wrapping round at the edges.
@@ -351,6 +378,13 @@ export class World {
     put(u.uTrailA.value, 36000, 30000, 0.829, -0.559, 236); put(u.uTrailB.value, 12000, 16000, -0.391, 0.920, 251);
   }
 
+  // The northern lights, and what they lend the clouds under them (the land and the aircraft take theirs in scenery.js)
+  _northern(time) {
+    const n = this.aurora, was = n.light, a = this.atmo.ambSky, k = 0.55 * this.cloudAmb;
+    n.update(this.shared.uCamPos.value, time, Math.min(1, this.bgPass.u.uStars.value / 0.9));
+    if (n.light || was) this.cloudPass.u.uAmbTop.value.set(a[0] * this.cloudAmb + LIGHT[0] * GLOW * k * n.light, a[1] * this.cloudAmb + LIGHT[1] * GLOW * k * n.light, a[2] * this.cloudAmb + LIGHT[2] * GLOW * k * n.light);
+  }
+
   // Draws sky, sea and clouds into this.hdr. Whatever comes next (the jet) draws on top of it.
   render(camera, time, frame) {
     const r = this.renderer;
@@ -362,6 +396,7 @@ export class World {
     if (this.onRender) this.onRender(camera, time);       // the scenery places its islands for this camera (scenery.js)
     this.bgPass.u.uTime.value = time;
     if (this.bgPass.u.uHigh.value.x > 0) this._overhead(time);
+    this._northern(time);
     this.lastTime = time;
     if (this.meet) this._meeting(time);
     else {

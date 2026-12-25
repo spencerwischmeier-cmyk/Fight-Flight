@@ -72,7 +72,9 @@ for (const v of views) {
   flight.pos.copy(cam.position);
   if (v.field) flight.pos.y += 900;
   if (v.jet) { flight.pos.set(...onField(v.jet)); flight.quat.setFromEuler(new THREE.Euler(0, -game.scenery.base.heading - Math.PI / 2, 0)); flight.gear = 1; }      // (the jet's shadow, without the jet: [u, up, v])
-  for (let k = v.run ?? 0; k > 0; k--) world.render(cam, t - k / 60, 0);         // (what moves with the frames gets some)
+  const fly = (v.fly ?? 0) / 60, on = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion), end = cam.position.clone();      // (`fly`: metres a second it goes ahead meanwhile)
+  for (let k = v.run ?? 0; k > 0; k--) { cam.position.copy(end).addScaledVector(on, -fly * k); cam.updateMatrixWorld(); world.render(cam, t - k / 60, 0); }         // (what moves with the frames gets some)
+  cam.position.copy(end); cam.updateMatrixWorld();
   world.render(cam, t, 0);
   if (v.with) (await import(v.with)).default({ scene, world, atmo, cam, v, time: t });          // (FOES: ships in the picture, tools/shipsin.mjs)
   const draws = [];

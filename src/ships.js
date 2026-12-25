@@ -127,13 +127,18 @@ export class Fleet {
       fragmentShader: /* glsl */`
         uniform vec3 uSmoke; varying vec2 vUv; varying float vDist;
         ${FAR_PARS}
+        float h1(vec2 i) { return fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5453); }
+        float grain(vec2 x) { vec2 i = floor(x), t = fract(x); t = t * t * (3.0 - 2.0 * t); return mix(mix(h1(i), h1(i + vec2(1.0, 0.0)), t.x), mix(h1(i + vec2(0.0, 1.0)), h1(i + vec2(1.0, 1.0)), t.x), t.y); }
         void main() {
-          // churned water down the middle, a line of foam along each edge, all of it fading astern
-          float across = abs(vUv.x), fade = 1.0 - vUv.y;
-          float middle = smoothstep(0.5, 0.0, across) * fade;
-          float arms = smoothstep(0.2, 0.0, abs(across - 0.8)) * pow(fade, 0.6);
-          float streak = 0.72 + 0.28 * sin(vUv.y * 70.0 + across * 9.0);
-          float a = clamp((middle + arms) * streak, 0.0, 1.0) * smoothstep(0.0, 0.03, vUv.y);
+          // churned water down the middle, a broken line of foam along each edge, old foam between, all of it fading astern: torn
+          // into patches and lace, for a ruled white line is no water. What is too small for a pixel gives way to its average
+          vec2 p = vUv; float px = fwidth(p.y);
+          float n = mix(grain(vec2(p.x * 4.0 + 7.0, p.y * 95.0)), 0.5, smoothstep(0.3, 1.0, px * 95.0)), f = mix(grain(vec2(p.x * 13.0 + 3.0, p.y * 330.0 + n * 2.0)), 0.5, smoothstep(0.3, 1.0, px * 330.0));
+          float g = grain(vec2(sign(p.x) * 3.0 + 5.0, p.y * 13.0)), fade = 1.0 - p.y, across = abs(p.x) + 0.30 * (n - 0.5) * (0.4 + p.y) + 0.10 * (f - 0.5);
+          float middle = (1.0 - smoothstep(0.0, 0.60, across)) * fade * (0.6 + 0.4 * g);
+          float arms = smoothstep(0.45, 0.80, across) * (1.0 - smoothstep(0.80, 0.98, across)) * (0.35 + 0.65 * g) * pow(fade, 0.7);
+          float b = max(max(middle, arms), 0.30 * (1.0 - smoothstep(0.70, 0.95, across)) * fade);
+          float a = smoothstep(0.40, 1.05, 0.5 * (n + f) + 0.55 * b) * min(1.25 * b, 1.0) * smoothstep(0.0, 0.03, p.y);
           gl_FragColor = vec4(uSmoke * 1.8 + 0.03, a * 0.92 * (1.0 - cloudInFront(vDist)));
         }`,
       transparent: true, depthWrite: false, side: THREE.DoubleSide,

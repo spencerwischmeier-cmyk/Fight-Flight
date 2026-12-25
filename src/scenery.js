@@ -15,6 +15,7 @@ import { EnvMelt } from './sky-env.js';
 import { Hours, lateOf, keyOf } from './sky-hours.js';
 import { makeSkyClouds, cloudSteps } from './sky-clouds.js';
 import { Storm } from './storm.js';
+import { LIGHT, GLOW } from './aurora.js';
 import { TOWNS, PAD, SEGS, STACK, FAR, COUNTRY_GLSL, frameOf, spotOf, roadSegments, buildTown, townLamps } from './town.js';
 import { Trees } from './trees.js';
 import { MOMENT, MOMENT_PARS, SNOW_LIGHT } from './moment.js';
@@ -37,7 +38,7 @@ attribute vec2 aShade;       // sunlight that gets past the hills, and how open 
 uniform sampler2D uWeather;
 uniform vec3 uDrift;
 uniform vec3 uSunDir;
-uniform float uCloudLow;
+uniform float uShadeLow;         // how high the clouds are that throw shadows here, in metres
 varying vec3 vWorld, vNormal, vShade;
 #ifdef STRUCT
 uniform float uTime;
@@ -116,7 +117,7 @@ void main() {
 #endif
   // cloud banks toward the sun dim the land the same way they dim the sea (see ocean() in shaders.js)
   vec2 az = uSunDir.xz / max(uSunDir.y, 0.0244);
-  vec4 wa = texture2D(uWeather, (wp.xz - uDrift.xy + az * (uCloudLow + 300.0)) / 65536.0), wb = texture2D(uWeather, (wp.xz - uDrift.xy + az * (uCloudLow + 1800.0)) / 65536.0);
+  vec4 wa = texture2D(uWeather, (wp.xz - uDrift.xy + az * (uShadeLow + 300.0)) / 65536.0), wb = texture2D(uWeather, (wp.xz - uDrift.xy + az * (uShadeLow + 1800.0)) / 65536.0);
   vShade = vec3(aShade, (1.0 - 0.9 * wa.r) * (1.0 - 0.9 * wb.r * smoothstep(0.3, 0.6, wb.g)));
 #ifdef STRUCT
 #ifdef MANY
@@ -177,7 +178,7 @@ varying float vIce;
 ${COUNTRY_GLSL.replace(/uniform vec4 uTown;[^\n]*\n/, '')}
 #endif
 
-const float HAZE_B = 4.6e-5, HAZE_H = 1300.0;      // the sea's haze (shaders.js), so shore and water fade together
+uniform float uHazeB; const float HAZE_H = 1300.0;      // the sea's haze (shaders.js), so shore and water fade together
 uniform float uCloudLow;                            // the bottom of this sky's clouds, in metres
 
 vec3 skyLut(vec3 d) {
@@ -543,7 +544,7 @@ ${AROUND_WET}#endif
   // haze: thick near the sea, thin up high
   float h0 = cameraPosition.y, h1 = max(vWorld.y, 0.0), dh = h0 - h1;
   float thick = abs(dh) > 1.0 ? HAZE_H * (exp(-h1 / HAZE_H) - exp(-h0 / HAZE_H)) / dh : exp(-h0 / HAZE_H);
-  col = mix(skyLut(normalize(vec3(rd.x, 0.004, rd.z))), col, exp(-HAZE_B * dist * thick)
+  col = mix(skyLut(normalize(vec3(rd.x, 0.004, rd.z))), col, exp(-uHazeB * dist * thick)
 #ifdef BASE
     * (1.0 - valley(dist, vWorld.y))
 #endif
@@ -625,7 +626,7 @@ function landReach(isl) {
 // still read as two strings of beads from miles off.
 export const LAMP_VERT = /* glsl */`
 attribute vec3 aCol, aLamp;      // colour; size in metres, seconds between flashes (0 is steady), where in the cycle it starts
-uniform float uTime, uLamps;
+uniform float uTime, uLamps, uHazeB;
 uniform vec2 uVeilRes, uAlong;  // (uAlong: which way the airfield's runway lies)
 varying vec3 vCol;
 varying float vClose;
@@ -648,7 +649,7 @@ void main() {
   // the sea's own haze (shaders.js), and gone by the distance at which the islands themselves fade out
   float h0 = cameraPosition.y, h1 = max(p.y, 0.0), dh = h0 - h1;
   float thick = abs(dh) > 1.0 ? 1300.0 * (exp(-h1 / 1300.0) - exp(-h0 / 1300.0)) / dh : exp(-h0 / 1300.0);
-  float far = clamp(1800.0 / dist, 0.16, 1.0) * exp(-4.6e-5 * dist * thick) * (1.0 - smoothstep(27000.0, 31500.0, dist));
+  float far = clamp(1800.0 / dist, 0.16, 1.0) * exp(-uHazeB * dist * thick) * (1.0 - smoothstep(27000.0, 31500.0, dist));
   vCol = aCol * (uLamps * on * far * (0.6 + 0.4 * min(aLamp.x / 3.0, 3.0)));
   // a runway's lamps look along it, and dazzle who stands in their way; the four boxes of the way down are white from above their own angle and red from below it (base.js)
   vec3 to = cameraPosition - p; float flat2 = max(length(to.xz), 1.0), along = dot(to.xz, uAlong) / flat2;
@@ -712,7 +713,7 @@ export function install() {
     uCloudTex: jet.far.uCloudTex, uVeilRes: jet.far.uVeilRes, uCloudDist: jet.far.uCloudDist,
     uSunLow: { value: new THREE.Vector3(low[0], low[1], low[2]) }, uSunHigh: { value: new THREE.Vector3(high[0], high[1], high[2]) },
     uAmbSky: { value: new THREE.Vector3(a[0], a[1], a[2]) },
-    uCloudLow: { value: 1400 }, uTime: { value: 0 }, uAmbK: { value: look.amb }, uSunK: { value: look.sun }, uFill: { value: 0.13 }, ...MOMENT,
+    uCloudLow: { value: 1400 }, uShadeLow: { value: 1400 }, uTime: { value: 0 }, uHazeB: world.haze ?? { value: 4.6e-5 }, uAmbK: { value: look.amb }, uSunK: { value: look.sun }, uFill: { value: 0.13 }, ...MOMENT,
   };
   const lamps = { value: skyLamps(0.7) };                  // how brightly lamps and windows show under this sky
   // the shadows round the airfield's buildings (base-near.js): plain daylight until they are worked out
@@ -874,9 +875,9 @@ export function install() {
       ready = 0;
       // (its shadows in eight goes. Which sky it is, is asked as the first of these is done: this may be called in the middle of a change)
       tasks = [() => {
-        const sh = shadeFor.get(sky), p = skies[sky], az = p.az * Math.PI / 180, tan = Math.tan(p.el * Math.PI / 180), n = (isl.n + 1) ** 2, into = { lit: new Uint8Array(n), open: new Uint8Array(n) };
-        tasks.unshift(...(sh[k] ? [] : [0, 1, 2, 3, 4, 5, 6, 7].map(q => () => { shadeIsland(isl, Math.sin(az), -Math.cos(az), tan, q * 32, q < 7 ? q * 32 + 32 : 1e9, into); if (q === 7) sh[k] = into; })), () => { frost.shade = sh[k]; });
-      }, () => { remake(frost, frost, 'mid', 3 * (detail || 1)); remake(frost, frost, 'far', 6); ready = 1; }, ...extras.map(f => () => { if (!f.done) { f.done = true; f(); } }), () => { shadeThing(frost.huts, shadeFor.get(sky)); shadeBergs(); },
+        const sh = shadeFor.get(sky), p = skies[sky], old = hours.k < 0.1, el = old || !late[sky] ? p.el : p.el + (late[sky].el - p.el) * hours.k, az = p.az * Math.PI / 180, tan = Math.tan(el * Math.PI / 180), n = (isl.n + 1) ** 2, into = { lit: new Uint8Array(n), open: new Uint8Array(n) };
+        tasks.unshift(...(sh[k] && old ? [] : [0, 1, 2, 3, 4, 5, 6, 7].map(q => () => { shadeIsland(isl, Math.sin(az), -Math.cos(az), tan, q * 32, q < 7 ? q * 32 + 32 : 1e9, into); if (q === 7 && old) sh[k] = into; })), () => { frost.shade = sh[k] && old ? sh[k] : into; });      // (the sun may have moved since this sky went up, sky-hours.js: then with the sun where it is)
+      }, () => { remake(frost, frost, 'mid', 3 * (detail || 1)); remake(frost, frost, 'far', 6); ready = 1; }, ...extras.map(f => () => { if (!f.done) { f.done = true; f(); } }), () => { const sh = [...shadeFor.get(sky)]; sh[k] = frost.shade; shadeThing(frost.huts, sh); shadeBergs(); },
         ...partTasks(frost), () => { ready = 2; }];
     };
     frost.plan = () => { if (frost.planned) plan(); };
@@ -1083,7 +1084,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     g.setAttribute('aCol', new THREE.BufferAttribute(lc, 3));
     g.setAttribute('aLamp', new THREE.BufferAttribute(ll, 3));
     lights = new THREE.Points(g, new THREE.ShaderMaterial({
-      uniforms: { uTime: shared.uTime, uLamps: lamps, uVeilRes: shared.uVeilRes, uCloudTex: shared.uCloudTex, uCloudLow: shared.uCloudLow, uAlong: { value: new THREE.Vector2(field?.ax ?? 1, field?.az ?? 0) } },
+      uniforms: { uTime: shared.uTime, uHazeB: shared.uHazeB, uLamps: lamps, uVeilRes: shared.uVeilRes, uCloudTex: shared.uCloudTex, uCloudLow: shared.uCloudLow, uAlong: { value: new THREE.Vector2(field?.ax ?? 1, field?.az ?? 0) } },
       vertexShader: LAMP_VERT, fragmentShader: LAMP_FRAG, transparent: true, depthWrite: false,
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
       blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
@@ -1138,6 +1139,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     if (gorge) for (const f of gorge.falls) fall = Math.min(fall, Math.hypot(wrap(f.x - cx), wrap(f.z - cz), Math.max(0, camera.position.y - f.top)));
     falls = (1 - fall / 1500) ** 2;
     change.step(time); hours.step(time, game.started && !change.to && !jet.studio);
+    northernLight();
     if (jet.studio) { if (storm.on || storm.wet || storm.shreds?.mesh.visible) storm.rest(); }      // (it does not rain in the hangar's showroom)
     else if (storm.on) weather(camera, time); else { storm.strength = 0.45 + 0.55 * (game.rig?.feel ?? 1); storm.update(camera, time); }
   };
@@ -1157,6 +1159,14 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     const want = !!game.started && sky === 'storm';
     if (want === moody && !(want && again)) return;
     moody = want; game.sound?.setMood?.(want ? 'storm' : null);
+  };
+  // the northern lights (aurora.js) lend their colour to the snow, everything built and the aircraft under them
+  let lent = 0;
+  const northernLight = () => {
+    const n = world.aurora?.light ?? 0; if (n === lent) return;
+    lent = n; const am = atmo.ambSky, g = GLOW * n;
+    shared.uAmbSky.value.set(am[0] + LIGHT[0] * g, am[1] + LIGHT[1] * g, am[2] + LIGHT[2] * g);
+    jet.shared?.uAloft?.value.set(LIGHT[0], LIGHT[1], LIGHT[2]).multiplyScalar(14 * g);
   };
   let lit = 0;
   const weather = (camera, time) => {
@@ -1220,7 +1230,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     if (items.length) setDetail(detail);
     shadeBuilt(sh); shadeTowns(sh); shadeClose(sh[islands.indexOf(big)]);
   };
-  const lowOf = name => 1400 + (skies[name].cloud?.lift ?? 0), wake = name => storm.set(name === 'storm', cloudsOf(name), lowOf(name), [atmo.ambSky[0] * 1.5, atmo.ambSky[1] * 1.5, atmo.ambSky[2] * 1.5], { night: name === 'night', lamps: skies[name].lamps });
+  const lowOf = name => 1400 + (skies[name].cloud?.lift ?? 0), wake = name => storm.set(name === 'storm', cloudsOf(name), lowOf(name), [atmo.ambSky[0] * 1.5, atmo.ambSky[1] * 1.5, atmo.ambSky[2] * 1.5], { night: name === 'night', grey: name === 'overcast', lamps: skies[name].lamps });
   const setSky = (name, again) => {
     const p = skies[name];
     if (!p) return false;
@@ -1240,10 +1250,11 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     // the jets: what their paint and canopies reflect
     let env = envFor.get(name);
     if (!env && jet.skyChanged) envFor.set(name, env = jet.skyChanged());
-    if (env) jet.scene.environment = env;
+    if (env) jet.scene.environment = jet.skyEnv = env;
     jet.scene.environmentIntensity = p.env;
     melt.end();                                           // (the blend of two reflections a slow change was using)
-    shared.uCloudLow.value = lowOf(name); wake(name);
+    freeMirrors(name);
+    shared.uCloudLow.value = shared.uShadeLow.value = lowOf(name); wake(name);
     lit = 0; if (name !== 'storm') world.setFlash?.(0, 0, 0, 0);
     const was = sky;
     sky = name; skyMs = Math.round(performance.now() - t);
@@ -1258,6 +1269,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   // `mirrors`: what the aircraft reflect under it too (4 MB, and one longer frame): for a sky the weather is sure to turn to in this flight.
   const prepareSky = (name, mirrors) => {
     if (!skies[name]) return false;
+    if (mirrors) turnsTo.add(name);
     if (asked.has(name)) { if (mirrors) jobs.push(() => mirrorOf(name)); prepareLate(name); return true; }
     asked.add(name);
     let slices = null;                                    // (its clouds, a slice a frame: in one go they were a tenth of a second)
@@ -1286,6 +1298,16 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   // the slow way from one sky to another, for weather that turns in the middle of a flight (sky-change.js)
   // What the jets mirror under the sky that is coming is made as the change begins, in a frame of its own; a sky's are kept.
   const melt = new EnvMelt(world.renderer);
+  // A picture of the surroundings is 3 MB, and one was kept for every sky ever seen. Only those that may be wanted at any moment are
+  // now: the home sky's, the one that is up (`name`), and those the weather is to turn to in this flight. Another is made afresh, in the
+  // same frame as the rest of its sky, under the fade.
+  const turnsTo = new Set();
+  const freeMirrors = name => {
+    for (const [n, env] of envFor) {
+      if (n === name || n === home || turnsTo.has(n) || n === change.from || n === change.to || !env?.userData?.free || env === jet.scene.environment || env === jet.skyEnv || env === jet.studioEnv) continue;
+      envFor.delete(n); env.userData.free();
+    }
+  };
   const mirrorOf = name => {
     if (envFor.get(name) || !jet.skyChanged || change.k > 0) return;
     const now = sky, had = jet.scene.environment;
@@ -1297,7 +1319,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   const shadePart = (i, name, k) => {
     const a = shadesOf(name), b = shadesOf(keyOf(name), null, late[name]);
     if (between.name !== name) { between.name = name; between.sh = a.map(s => s && { lit: s.lit.slice(), open: s.open }); }
-    if (items[i]?.lazy) return;                             // (the north keeps its shadows as the hour moves: it makes them when one comes near)
+    if (items[i]?.lazy) return;                             // (the north's are made when one comes near, for the hour it is then, and stay: in ten minutes at most 9 points in 100 of it change, dusk's 2)
     if (i < items.length) {
       const it = items[i], m = between.sh[i].lit, p = a[i].lit, q = b[i].lit;
       for (let v = 0; v < m.length; v++) m[v] = p[v] + (q[v] - p[v]) * k + 0.5;
@@ -1327,7 +1349,10 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     },
     light: (p, k) => {
       light(p);
-      if (change.front) shared.uCloudLow.value = storm.low = storm.uLow.value = lowOf(change.from) + (lowOf(change.to) - lowOf(change.from)) * k;
+      if (!change.front) return;
+      // (two layers at two heights, sky-change.js: what stands on the ground looks through the lower one, and a storm's rain falls from the storm's own)
+      const a = lowOf(change.from), b = lowOf(change.to), low = shared.uShadeLow.value = a + (b - a) * k, two = !!world.meet?.split;
+      shared.uCloudLow.value = two ? Math.min(a, b) : low; storm.low = storm.uLow.value = !two ? low : change.from === 'storm' ? a : b;
     } });
   const flown = new THREE.Vector3(), turning = { from: '', to: '', k: 0, lamps: 0 };
   const changeSky = (name, seconds) => {
@@ -1350,7 +1375,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     emit('sky:home', name);
     return true;
   };
-  on('end', () => { setSky(home, hours.begin()); mood(); if (north?.stands === false) north.standIns(true); });
+  on('end', () => { turnsTo.clear(); setSky(home, hours.begin()); freeMirrors(sky); mood(); if (north?.stands === false) north.standIns(true); });
   on('begin', () => { if (hours.begin()) setSky(sky, true); prepareLate(sky); mood(true); });
 
   // the base on the largest island (missions send bombers at it): where it is, and everything that stands there
@@ -1382,6 +1407,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     skies: Object.keys(skies),
     gust: storm.gust,                                     // the storm's wind: k 0 (none) to 1, and the way it pushes, x and z (a unit vector)
     get rain() { return storm.rain; },                    // how hard it is raining on the jet, 0 to 1
+    get snow() { return storm.snow; },                    // how hard it is snowing on the jet, 0 to 1 (over the cold north, under an overcast or a storm)
     get wet() { return storm.wet; },                      // how wet its glass is: rain, or the inside of a cloud
     storm,
     get skyMs() { return skyMs; },                        // how long the last change of sky took

@@ -33,10 +33,10 @@ for (let i = 0; i < 64; i++) M.rows(16, 0, 0); const c0 = process.cpuUsage(); fo
 
 // the world: from one sky's clouds to the other's with no jump in where they are or in their shape
 const cam = new THREE.PerspectiveCamera(60, 2, 1, 80000); cam.position.set(25600, 1500, 38400); W.cloudsOn = false; W.resize(320, 160); W.backdrop = { parent: 1 };
-const part = d => Math.abs(d - Math.round(d)), pairs = [['overcast', 'storm'], ['storm', 'rainbow'], ['dusk', 'noon'], ['night', 'overcast']]; let slide = 0, swirl = 0, end = true, t = 900;
+const part = d => Math.abs(d - Math.round(d)), pairs = [['overcast', 'storm'], ['storm', 'rainbow'], ['dusk', 'noon'], ['night', 'overcast'], ['mist', 'dawn']]; let slide = 0, swirl = 0, end = true, t = 900;
 for (const [a, b] of pairs) {
   W.setClouds(maps[a], all[a].cloud); W.render(cam, t, 0); const u = W.field, front = new Front().begin(25600, 38400, 1, 0, 30);
-  W.meetClouds(maps[a], maps[b], all[a].cloud, all[b].cloud, front, 0); W.meet.sea[1] = 1; let d0 = u.uDrift.value.clone(), w0 = u.uWind.value.clone();
+  W.meetClouds(maps[a], maps[b], all[a].cloud, all[b].cloud, front, 0, !sameHeight(all[a], all[b])); W.meet.sea[1] = 1; let d0 = u.uDrift.value.clone(), w0 = u.uWind.value.clone();
   const look = () => { const d = u.uDrift.value, w = u.uWind.value; slide = Math.max(slide, Math.abs(d.x - d0.x), Math.abs(d.y - d0.y)); swirl = Math.max(swirl, part(w.x - w0.x), part(w.z - w0.z)); d0 = d.clone(); w0 = w.clone(); };
   for (let i = 1; i <= 1800; i++) { W.meetAt(i / 1800); t += 1 / 60; W.render(cam, t, i); look(); }
   // (where the new sky's own map has a cloud, the mixed one has it too: the same spot of the world, a cell's rounding apart)
@@ -44,8 +44,28 @@ for (const [a, b] of pairs) {
   W.setClouds(maps[b], all[b].cloud); t += 1 / 60; W.render(cam, t, 0); const ex = u.uDrift.value; let n = 0; for (let x = 0; x < 65536; x += 128) if (Math.abs(mixed[x / 128] - W.weather.cov[(Math.floor((38400 - ex.y) / 128) & 511) * 512 + (Math.floor((x + 64 - ex.x) / 128) & 511)]) > 0.25) n++;
   d0.x -= 128 * Math.round((d0.x - ex.x) / 128); d0.y -= 128 * Math.round((d0.y - ex.y) / 128); look(); if (n > 12 || W.meet) { end = false; console.log(a, b, n); }
 }
-check(`the clouds slide ${slide.toFixed(2)} m a frame at most, their shapes ${(swirl * 5461).toFixed(2)} m, over four changes and at their ends`, slide < 1 && swirl * 5461 < 1.5);
+check(`the clouds slide ${slide.toFixed(2)} m a frame at most, their shapes ${(swirl * 5461).toFixed(2)} m, over five changes and at their ends`, slide < 1 && swirl * 5461 < 1.5);
 check('and at the end the new sky\'s clouds stand where its own map has them', end);
 { const o = order(all.overcast, all.storm, 0.35), p = order(all.storm, all.rainbow, 0.35), q = order(all.storm, all.rainbow, 0.38); check(`the light goes before the storm (${o.light.toFixed(2)} at 0.35) and comes after it (${p.light.toFixed(2)}); the sun is in its place before it shines (${q.place.toFixed(2)}, ${q.sun.toFixed(3)})`, o.light > 0.5 && p.light < 0.05 && q.place > 0.98 && q.sun < 0.01); }
-check('dawn\'s high sheets and the mist do not share a map with the rest', !sameHeight(all.dawn, all.noon) && !sameHeight(all.mist, all.storm) && sameHeight(all.overcast, all.storm) && sameHeight(all.storm, all.rainbow));
+W._shape = function () { this._n[0] = 0.86; this._n[1] = this._n[2] = this._n[3] = 0.7; return this._n; };      // (lumpy enough for cloud wherever the map allows it)
+// (a cloud's edge, half way to a clear square of the map, may take that square's height for a few metres: hence the room above)
+// two layers at two heights: each has its own on its own side of the line, and the strip between them is clear
+for (const [a, b, foul, na, nb] of [['mist', 'dawn', 0, [25, 260], [4000, 5600]], ['dawn', 'storm', 1, [4000, 5600], [950, 6400]]]) {
+  const g = new Front().begin(25600, 38400, 0, 1, 40); W.setClouds(maps[a], all[a].cloud); W.render(cam, t, 0); W.meetClouds(maps[a], maps[b], all[a].cloud, all[b].cloud, g, foul, true);
+  for (let i = 0; i <= 32; i++) { W.meetAt(0.45); W.render(cam, t, i); }
+  let wrong = 0, strip = 0, old = 0, fresh = 0; const m = W.meet.map;
+  for (let i = 0; i < 40000; i++) {
+    const s = (Math.random() * 2 - 1) * 12000 + g.line, x = 25600 + (Math.random() * 2 - 1) * 12000, y = Math.random() * 6500, d = W.cloudAt(x, y, 38400 + s); if (d <= 0) continue;
+    const mine = s < g.line ? nb : na; if (s < g.line) fresh++; else old++; if (y < mine[0] || y > mine[1]) wrong++; if (Math.abs(s - g.line) < 150) strip++;
+  }
+  let near = 0; for (let i = 0; i < 6000; i++) {
+    const x = Math.floor(Math.random() * 512), z = Math.floor(Math.random() * 512), d = m.data[(z * 512 + x) * 4 + 2] / 2, w = Math.random() * 6.28, r = Math.random() * Math.max(0, d - 1.5);
+    if (d > 2 && m.cov[((z + Math.round(Math.sin(w) * r)) & 511) * 512 + ((x + Math.round(Math.cos(w) * r)) & 511)] > 0.004) near++;
+  }
+  const u = W.cloudPass.u, off = g.line - g.along(u.uCamPos.value.x, u.uCamPos.value.z), here = off > 0 ? b : a, there = off > 0 ? a : b;
+  const told = Math.abs(u.uSplit.value.z - off) < 1e-6 && u.uSplit.value.w > 0 && W.field.uCloudLook.value.x === (all[here].cloud.lift ?? 0) && u.uLookB.value.x === (all[there].cloud.lift ?? 0);
+  check(`${a} to ${b}: every cloud at its own sky's height (${old} old and ${fresh} new looked into, ${wrong} wrong), none at the line itself (${strip}), rays may trust the map (${near}), the shader is told which is which`, old > 20 && fresh > 20 && !wrong && !strip && !near && told);
+  W.setClouds(maps[b], all[b].cloud); check(`...and when it is over there is one layer again`, u.uSplit.value.w === 0 && !W.meet && W.cloudLift === (all[b].cloud.lift ?? 0));
+}
+check('dawn\'s high sheets and the mist do not run into the rest', !sameHeight(all.dawn, all.noon) && !sameHeight(all.mist, all.storm) && sameHeight(all.overcast, all.storm) && sameHeight(all.storm, all.rainbow));
 console.log(bad ? `${bad} checks FAILED` : 'all passed'); process.exit(bad ? 1 : 0);

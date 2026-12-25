@@ -11,11 +11,12 @@ const ease = x => { const t = x < 0 ? 0 : x > 1 ? 1 : x; return t * t * (3 - 2 *
 // Distances are squeezed so that all the world has changed when the time is up, though the line crosses the sky near by at a
 // speed one can watch: s metres from the start along its way count as s / (1 + |s| / R), never more than R.
 export class Front {
-  constructor() { this.x = this.z = 0; this.dx = 1; this.dz = 0; this.R = 8000; this.W = 1400; this.lead = -9400; this.line = -1e6; this.wide = 1e6; }
+  constructor() { this.x = this.z = 0; this.dx = 1; this.dz = 0; this.R = 8000; this.W = 1400; this.lead = -9400; this.line = -1e6; this.wide = 1e6; this.pace = 0; }
   // from (x, z), moving along (dx, dz); `seconds`: how long it all takes
   begin(x, z, dx, dz, seconds) {
     const l = Math.hypot(dx, dz) || 1;
     this.x = x; this.z = z; this.dx = dx / l; this.dz = dz / l; this.R = Math.min(10000, Math.max(5000, seconds * 180)); this.W = 1400;
+    this.pace = (this.R + this.W) / (this.W * seconds);              // how much of its own width it moves on in a second
     return this.at(0);
   }
   // k of the way through: `line` is how far from the start the middle of it is now (metres), `wide` half its width there
@@ -31,17 +32,18 @@ export class Front {
 
 // The weather map of the two skies at once. `a` and `b` are maps as sky-clouds.js makes them; b is laid `rx`, `rz` squares over,
 // so that each lies where the wind has carried it. `lumps` is the tiling noise's bytes ({ data, N }); `foul` 1 where the new sky
-// is the storm, -1 where the old one is, 0 for neither. rows() works out some rows of it at a time, a few each frame.
+// is the storm, -1 where the old one is, 0 for neither. `split`: the two lie at different heights, so no cloud may belong to both:
+// each thins out toward the line and this share of the way from it to its edge is clear. rows() works out some rows of it at a time, a few each frame.
 //
 // A ray crossing the sky is told how far off the nearest cloud is and how high the tallest near by stands (packWeather in
 // sky-clouds.js). Both are kept true, and close, here: well clear of the line a sky's own answers hold, up to the line itself.
 export class MixedMap {
-  constructor(a, b, rx, rz, front, lumps, foul) {
-    Object.assign(this, { N: a.N, a, b, rx, rz, front, foul, cov: Float32Array.from(a.cov), top: Float32Array.from(a.top), data: Uint8Array.from(a.data), row: 0, swell: foul ? swellOf(lumps) : null });
+  constructor(a, b, rx, rz, front, lumps, foul, split = 0) {
+    Object.assign(this, { N: a.N, a, b, rx, rz, front, foul, split, cov: Float32Array.from(a.cov), top: Float32Array.from(a.top), data: Uint8Array.from(a.data), row: 0, swell: foul || split ? swellOf(lumps) : null });
   }
   // `n` rows more, from where the last call ended; ox, oz: how far the wind has carried the map. Returns the first of them
   rows(n, ox, oz) {
-    const { N, a, b, front: f, cov, top, data, foul } = this, M = N - 1, first = this.row, two = 1 / (2 * f.W), A = a.data, B = b.data, off = 4 * f.W / CELL;
+    const { N, a, b, front: f, cov, top, data, foul, split } = this, M = N - 1, first = this.row, two = 1 / (2 * f.W), A = a.data, B = b.data, off = 4 * f.W / CELL;
     const { rise, near: high, n: ln } = this.swell ?? { n: 256 }, lm = ln - 1, lx = foul > 0 ? this.rx : 0;      // (the storm's own towers grow from this same noise: sky-clouds.js. So the wall's are the ones that stay)
     for (let r = 0; r < n; r++) {
       const z = (first + r) & M, zn = near((z + 0.5) * CELL + oz - f.z), zs = zn * f.dz, ze = Math.abs(zn), bz = ((z + this.rz) & M) * N, lz = ((foul > 0 ? z + this.rz : z) & lm) * ln;
@@ -52,10 +54,14 @@ export class MixedMap {
         if (q <= 0) { c = a.cov[i]; t = a.top[i]; d = Math.min(A[o + 2], Math.max(B[p + 2], Math.min(-q * off - 8, seam))); h = q < -0.55 && seam > 12 ? A[o + 3] : Math.max(A[o + 3], B[p + 3]); }
         else if (q >= 1) { c = b.cov[j]; t = b.top[j]; d = Math.min(B[p + 2], Math.max(A[o + 2], Math.min((q - 1) * off - 8, seam))); h = q > 1.55 && seam > 12 ? B[p + 3] : Math.max(A[o + 3], B[p + 3]); }
         else {
-          const l = foul ? rise[lz + ((x + lx) & lm)] : 0.5, k = ease(q + 3.2 * (l - 0.5) * q * (1 - q) * 0.6);      // (its edge runs in and out)
-          const ca = a.cov[i], cb = b.cov[j], ta = a.top[i], tb = b.top[j];
-          c = ca * (1 - k) + cb * k; t = cb <= 0.003 ? ta : ca <= 0.003 ? tb : ta * (1 - k) + tb * k; d = Math.min(A[o + 2], B[p + 2]); h = Math.max(A[o + 3], B[p + 3]);
-          if (foul && c > 0.02) {      // the wall: towers along the line, wherever there is cloud for them to grow from
+          const l = foul || split ? rise[lz + ((x + lx) & lm)] : 0.5, k = ease(q + 3.2 * (l - 0.5) * q * (1 - q) * 0.6);      // (its edge runs in and out)
+          const ca = a.cov[i], cb = b.cov[j], ta = a.top[i], tb = b.top[j]; d = Math.min(A[o + 2], B[p + 2]); h = Math.max(A[o + 3], B[p + 3]);
+          if (split) {
+            const old = q < 0.5, u = ((old ? 1 - 2 * q : 2 * q - 1) - split) / (1 - split);      // (0 where the clear strip ends, 1 where this side's own weather begins)
+            c = u <= 0 ? 0 : (old ? ca : cb) * ease((u - 0.5 * (1 - l)) / (1 - 0.5 * (1 - l))); t = old ? ta : tb;
+            if (foul && old === foul < 0 && c > 0.02) { const w = 4 * u * (1 - u) * l; c += (0.95 - c) * Math.min(1, w * 1.3); if (TALL * w > t) t = TALL * w; }
+          } else c = ca * (1 - k) + cb * k; t = cb <= 0.003 ? ta : ca <= 0.003 ? tb : ta * (1 - k) + tb * k;
+          if (!split && foul && c > 0.02) {      // the wall: towers along the line, wherever there is cloud for them to grow from
             const w = 4 * k * (1 - k) * l;
             c += (0.95 - c) * Math.min(1, w * 1.3); if (TALL * w > t) t = TALL * w;
           }

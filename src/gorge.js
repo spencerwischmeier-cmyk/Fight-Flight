@@ -235,7 +235,7 @@ export const AIR_FRAG = /* glsl */`
 uniform sampler2D uSkyLut, uNoise, uCloudTex;
 uniform vec2 uSunAz, uVeilRes;
 uniform vec3 uSunDir, uSunLow, uAmbSky;
-uniform float uTime, uFade, uFill, uAmbK, uSunK, uCloudLow;
+uniform float uTime, uFade, uFill, uAmbK, uSunK, uCloudLow, uHazeB;
 varying vec4 vAir;
 varying vec3 vWorld;
 void main() {
@@ -259,7 +259,7 @@ void main() {
   float thick = abs(dh) > 1.0 ? 1300.0 * (exp(-h1 / 1300.0) - exp(-h0 / 1300.0)) / dh : exp(-h0 / 1300.0);
   vec2 az = normalize(to.xz + 1e-4);
   float u = acos(clamp(dot(az, uSunAz), -1.0, 1.0)) * 0.31830989;
-  col = mix(texture2D(uSkyLut, vec2(u * (127.0 / 128.0) + 0.5 / 128.0, 0.045)).rgb, col, exp(-4.6e-5 * dist * thick));
+  col = mix(texture2D(uSkyLut, vec2(u * (127.0 / 128.0) + 0.5 / 128.0, 0.045)).rgb, col, exp(-uHazeB * dist * thick));
   float above = smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y);
   if (above > 0.0) { vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes); a *= mix(1.0, cl.a, above); }
   gl_FragColor = vec4(col, a * uFade);

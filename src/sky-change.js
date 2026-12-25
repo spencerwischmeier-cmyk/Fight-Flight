@@ -4,8 +4,8 @@
 // Where one of the two skies is the storm the line is a wall of towers with the rain under it, seen from far off and flown into
 // like any other cloud, and the gale's sea begins there. The light goes before the storm and comes back after it. A sun that has
 // far to go moves while it cannot be seen (under the sky that has none), and the hills' shadows are changed in the same dark.
-// Two skies whose clouds lie at quite different heights (dawn's high sheets, the mist) cannot share one map: there the old
-// clouds thin out to nothing by half time and the new ones gather after it.
+// Two skies whose clouds lie at quite different heights (dawn's high sheets, the mist) keep each their own height on their own
+// side of the line, with a strip of open sky between (World.meetClouds, `split`).
 //
 // scenery.js makes one; game.scenery.changeSky(name, seconds) starts it. A second change asked for meanwhile waits its turn.
 //
@@ -42,7 +42,7 @@ export function order(a, b, k, out = {}) {
   out.shade = out0 === out1 ? 0.5 : out0 ? 0.38 : 0.61;
   return out;
 }
-// can the two skies' clouds stand in one map? (their lowest within 800 m of each other)
+// may the two skies' clouds run into each other? (their lowest within 800 m of each other)
 export const sameHeight = (a, b) => Math.abs((a.cloud?.lift ?? 0) - (b.cloud?.lift ?? 0)) <= 800;
 
 // `o`: { atmo, world, storm, skies, now (the name of the sky that is up), setSky (all of it, at once), prepareSky, busy (still working something out),
@@ -86,12 +86,12 @@ export function makeSkyChange(o) {
   // the first step, once the new sky has been worked out: the front is laid across the way of whoever flies, a little to windward
   function set() {
     const { a, b, A, B } = on, el = A.el - B.el, d = turn(A.az - B.az) * Math.cos((A.el + B.el) / 2); on.apart = Math.hypot(el, d);
-    if (!sameHeight(a, b) || !world.meetClouds || !o.clouds) return;
+    if (!world.meetClouds || !o.clouds) return;
     const c = on.from3 ?? { x: 0, z: 0, fx: 0, fz: 0 }, way = foul(b) && !foul(a) ? 1 : foul(a) && !foul(b) ? -1 : 0;
     on.front = front.begin(c.x, c.z, 0.55 * 0.91 - c.fx, 0.55 * 0.41 - c.fz, on.long);
     if (way > 0) o.weather?.(on.to);
     if (way && o.storm) { o.storm.front = front; o.storm.side = way; }
-    world.meetClouds(o.clouds(on.from), o.clouds(on.to), a.cloud ?? {}, b.cloud ?? {}, front, way);
+    world.meetClouds(o.clouds(on.from), o.clouds(on.to), a.cloud ?? {}, b.cloud ?? {}, front, way, !sameHeight(a, b));
     world.meet.sea[0] = a.sea?.[1] ?? 0; world.meet.sea[1] = b.sea?.[1] ?? 0;
   }
 

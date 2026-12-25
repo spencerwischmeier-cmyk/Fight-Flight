@@ -36,6 +36,7 @@ varying vec3 vVeilWorld;
 uniform sampler2D uCloudTex, uProbe;
 uniform vec2 uVeilRes;
 uniform float uVeilOn;      // 0 in the showroom: no weather indoors
+uniform vec4 uMurk;         // falling snow: its colour, and how much light a metre of it takes
 float remap(float x, float a, float b, float c, float d) { return c + (x - a) / (b - a) * (d - c); }
 ` + CLOUD_FIELD;
 // A cloud between the jet and the sun dims the sun, and only the sun: said where three.js reads that light, or the burner, a
@@ -47,11 +48,11 @@ const PROBE_READ = '\n#define JET_PROBE\nvec4 jetProbe = texture2D(uProbe, vec2(
 const VEIL_LIGHT = SUN_OK ? '' : 'reflectedLight.directDiffuse *= jetProbe.r; reflectedLight.directSpecular *= jetProbe.r;';
 // Light from below: sunlit land or a cloud deck under the jet lights its belly (the sea's own faint light is in the
 // surroundings already). Land: `uGround`, from what the scenery says is under it; cloud: `uDeck`, as much of it as the
-// probe finds under the jet. Only on the paint that takes the sun by `uDay` (see withVeil).
+// probe finds under the jet. And from above, `uAloft`: the northern lights (aurora.js), 0 at any other time. Only on the paint that takes the sun by `uDay` (see withVeil).
 const BELOW_LIGHT = /* glsl */`
 { float down = 0.5 - 0.5 * (vec4(normal, 0.0) * viewMatrix).y;
   vec3 floorE = mix(uGround, uDeck, jetProbe.b * uVeilOn) * uDay.x;
-  reflectedLight.indirectDiffuse += floorE * (down * down) * BRDF_Lambert(diffuseColor.rgb * (1.0 - 0.6 * metalnessFactor));
+  reflectedLight.indirectDiffuse += (floorE * (down * down) + uAloft * ((1.0 - down) * (1.0 - down))) * BRDF_Lambert(diffuseColor.rgb * (1.0 - 0.6 * metalnessFactor));
   // (and in its polish: the surroundings it mirrors have dark sea below, whatever it stands on or flies over)
   float seen = smoothstep(0.05, -0.6, (vec4(reflect(-geometryViewDir, normal), 0.0) * viewMatrix).y);
   reflectedLight.indirectSpecular += floorE * (seen * 0.3183) * mix(vec3(0.05), diffuseColor.rgb, metalnessFactor); }`;
@@ -72,6 +73,7 @@ const VEIL_MAIN = /* glsl */`
     vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes);
     gl_FragColor.rgb = mix(cl.rgb / max(1.0 - cl.a, 0.25), gl_FragColor.rgb, tv);
   }
+  if (uMurk.w > 0.0) gl_FragColor.rgb = mix(uMurk.rgb, gl_FragColor.rgb, exp(-uMurk.w * length(toFrag)));      // (falling snow, World.setMurk)
 }`;
 
 // The showroom's reflection is the aircraft's pieces once more, turned upside down under the floor (a model matrix
@@ -104,7 +106,7 @@ function withVeil(mat, shared) {
     if (mat.userData.shine) {
       // (`day`, see render: how much of the sun and of the sky's light a surface gives back)
       sh.uniforms.uShine = { get value() { return mat.envMapIntensity; } }; sh.uniforms.uDay = mat.userData.day;
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uShine; uniform vec2 uDay; uniform vec3 uGround, uDeck;')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uShine; uniform vec2 uDay; uniform vec3 uGround, uDeck, uAloft;')
         .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= uDay.x; reflectedLight.directSpecular *= uDay.x;\n' + METAL_LIGHT + 'reflectedLight.indirectDiffuse *= uShine * uDay.y; reflectedLight.indirectSpecular *= uShine * (0.5 + 0.5 * uDay.y);\n' + BELOW_LIGHT);
     }
     if (MIRROR_OK) sh.fragmentShader = sh.fragmentShader
@@ -196,6 +198,7 @@ function makeEnvironment(renderer, atmo) {
   const pmrem = pmremFor(renderer);
   const rt = pmrem.fromScene(scene, 0, 0.1, 200);
   restBlur(pmrem); ball.dispose();
+  rt.texture.userData.free = () => rt.dispose();      // (whoever keeps it can give its memory back: 3 MB)
   return rt.texture;
 }
 
@@ -848,12 +851,12 @@ export class Jet {
     this.probe = new Pass(PROBE_FRAG, { uSunDir: world.shared.uSunDir, uCamPos: world.shared.uCamPos, uJetPos: { value: new THREE.Vector3() }, uHill: { value: 0 }, uStruck: { value: 0 }, ...world.field });
     this.moment = new Moment(); this.burnNow = 0;      // what else throws light: blasts, motors, lightning (src/moment.js)
     this.hill = 0; this.hillIn = 0;
-    this.shared = { uCloudTex: { value: null }, uProbe: { value: this.probeRT.texture }, uVeilRes: { value: new THREE.Vector2(1, 1) }, uVeilOn: { value: 1 }, uGround: { value: new THREE.Vector3() }, uDeck: { value: new THREE.Vector3() }, ...world.field };
+    this.shared = { uCloudTex: { value: null }, uProbe: { value: this.probeRT.texture }, uVeilRes: { value: new THREE.Vector2(1, 1) }, uVeilOn: { value: 1 }, uGround: { value: new THREE.Vector3() }, uAloft: { value: new THREE.Vector3() }, uDeck: { value: new THREE.Vector3() }, ...world.field };
     this.clearSky = new THREE.DataTexture(new Uint8Array([255, 0, 0, 255]), 1, 1); this.clearSky.needsUpdate = true;      // "nothing between the jet and the light", for the showroom
     // for everything further away than the player's own jet: enemies, missiles, smoke
     this.far = {
       uCloudTex: this.shared.uCloudTex, uVeilRes: this.shared.uVeilRes, uCloudDist: { value: null },
-      uHaze: { value: new THREE.Vector3() }, uSmoke: { value: new THREE.Vector3(1, 1, 1) },
+      uHaze: { value: new THREE.Vector3() }, uSmoke: { value: new THREE.Vector3(1, 1, 1) }, uMurk: this.shared.uMurk ?? { value: new THREE.Vector4() },
     };
 
     const veil = m => withVeil(m, this.shared);

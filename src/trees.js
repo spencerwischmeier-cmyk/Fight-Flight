@@ -35,7 +35,7 @@ uniform vec4 uField;             // the airfield, as the land's shader has it
 uniform float uStood;            // 1 when the trees round it are drawn by around.js
 uniform vec3 uSunDir, uSunLow, uAmbSky;
 uniform vec2 uSunAz;
-uniform float uAmbK, uSunK, uFill, uFade, uCloudLow;
+uniform float uAmbK, uSunK, uFill, uFade, uCloudLow, uShadeLow, uHazeB;
 ${MOMENT_PARS}
 varying vec3 vCol;
 varying float vHaze;
@@ -109,7 +109,7 @@ void main() {
   // light, as the land under it is lit (LAND_FRAG in scenery.js), worked out at the corners: dark at the skirt
   vec3 N = normalize(vec3(q.x, 0.55, q.z));
   vec2 az = uSunDir.xz / max(uSunDir.y, 0.0244);
-  float shade = g.g * (1.0 - 0.9 * textureLod(uWeather, (w - uDrift.xy + az * (uCloudLow + 300.0)) / 65536.0, 0.0).r);
+  float shade = g.g * (1.0 - 0.9 * textureLod(uWeather, (w - uDrift.xy + az * (uShadeLow + 300.0)) / 65536.0, 0.0).r);
   vec3 alb = mix(vec3(0.030, 0.052, 0.022), vec3(0.060, 0.080, 0.030), fract(r.z * 37.0 + r.y)) * (0.45 + 0.75 * position.y);
 #ifdef CLOSE_UP
   alb *= 0.55 + 0.75 * aRound.w;                            // (dark in under the skirt above)
@@ -121,7 +121,7 @@ void main() {
   vec3 to = wp - cameraPosition;
   float dist = length(to), h0 = cameraPosition.y, h1 = max(wp.y, 0.0), dh = h0 - h1;
   float thick = abs(dh) > 1.0 ? 1300.0 * (exp(-h1 / 1300.0) - exp(-h0 / 1300.0)) / dh : exp(-h0 / 1300.0);
-  vHaze = exp(-4.6e-5 * dist * thick);
+  vHaze = exp(-uHazeB * dist * thick);
   vAir = skyLut(normalize(vec3(to.x / dist, 0.004, to.z / dist))) * (1.0 - vHaze);
   vCol = col * vHaze;
   vHaze = 1.0 - step(uCloudLow, 700.0) * smoothstep(uCloudLow + 120.0, uCloudLow + 240.0, wp.y);      // (from here on: how much of the cloud on the way may lie in front of it; none, on a hill above a sea mist)

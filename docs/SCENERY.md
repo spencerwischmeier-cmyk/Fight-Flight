@@ -124,7 +124,10 @@ ahead with `prepareSky(name, true)` when its briefing opens: `true` makes the re
   seen (storm and overcast have none), and the hills' shadows change in that dark.
 - **Melted, not swapped**: the two seas, breeze and gale (`uFront` in `ocean()`: both are worked out only along the line), the aircraft's reflections
   (`src/sky-env.js`: one small square of the cube a frame), the picture's grade and the paint's share of light (`src/sky-grade.js`), the lamps.
-- Dawn's sheets (4,000 m) and the mist (25 m) share no map with the rest: to or from them the clouds thin out by half time and gather after it, as in round 11.
+- **Two layers at two heights** (round 13): dawn's sheets (4,000 m) and the mist (25 m) stand on their own side of the line at their own height, thickness and look (`split` in `World.meetClouds` and
+  `MixedMap`), with a clear strip between, wide enough for rows of the map that are half a second old. `uCloudLook` is always the layer the camera is under; `uLookB` and `uSplit` tell the cloud pass
+  what lies beyond the line, and a ray does the one stretch, then the other: no read more than one layer takes, and nothing at all in a sky that is not turning. While it lasts `uCloudLow` is the lower
+  of the two (land is veiled only by what lies below the eye), `uShadeLow` the height the shadows on the land fall from.
 - Costs while it runs, nothing at other times: about 0.25 ms of script a frame, one draw of at most 256 x 256, 4 MB, up to ten curtains more.
 - See it: `turn` in `tools/skysoft.mjs` (no rain drawn there). Checks: `skyfronttest`, `skylightstest`, `skysceneryrun` (`.node.mjs`, all without a browser).
 
@@ -135,6 +138,27 @@ Cloud shadows on sea, land and trees fall from the sky's own cloud base (`uCloud
 **Grain** (round 12): what made lit tops look sprinkled with salt was the light's own samples jumping about; they are now moved just enough to hide the cells of the noise,
 and half of what the blending pass takes in is evened out over its neighbours. `skysoft.mjs` counts processor time, so its times hold on a busy machine:
 overcast is 20 to 40% cheaper than round 10's (16 texture reads against 27 from 1,100 m, 27 against 39 from 2,700 m).
+
+## Northern lights and snow (round 13)
+
+**Northern lights** (`src/aurora.js`): two curtains that run east and west over the cold north, one overhead and one 21 km to the
+north so that it shows in level flight, on any sky with stars (`uStars`, so on `night`). They are worked out into a small picture of
+the whole sky (1024 x 128, round the compass by up from the horizon), a quarter of it a frame; the sky pass reads it once for a pixel of
+sky and once for one of the sea's mirror (`northern()` in `shaders.js`), and not at all while `uNorthK` is 0. `stand(x, z)` says where
+they hang for an eye there and how strong: 1 over Hoarfell, 0.38 at the start. Every curve in the shader has whole waves round the
+world, so there is no seam. `LIGHT` and `GLOW` are what they lend the clouds (`World._northern`), the land (`northernLight` in
+`scenery.js`) and the aircraft's upper sides (`uAloft` in `jet.js`), only within about 20 km. The night has no clouds within 17 km of
+the north (`open` in `sky.js`). `tools/auroratest.node.mjs`; `tools/skysoft.mjs` draws them.
+
+**Snow** (`src/storm.js`): not a sky but what `overcast` and `storm` do within 9 km of the middle of Hoarfell (`coldAt`: none past 17 km).
+The storm's rain turns to it; an overcast lets it fall in still air, with no sound of rain (`scenery.rain` stays 0; `scenery.snow` 0 to 1).
+It is the rain's own draw (rounder, slower, closer in) and its curtains (nine squalls of their own, paler). `squallAt` lets it thicken and
+thin as one flies. The air closes in with it: `World.setMurk(k, height)` raises `world.haze` (the uniform `uHazeB`, which every shader with
+a haze of its own reads in place of 4.6e-5: use it in a new one) and `uMurk` (the sky, the clouds, the aircraft). At its thickest a third
+of the light comes through a kilometre near the sea. No draws or passes more than a storm has; an overcast near the north has two.
+
+**Reflections** are kept for the home sky, the one that is up and those a flight's weather turns to (`freeMirrors`); others are freed (3 MB each).
+The north's shadows are made for the hour it is when somebody comes near and then stay: in ten minutes at most 9 points in 100 change.
 
 ## Time that passes (round 12)
 

@@ -293,7 +293,7 @@ attribute vec4 aLook;            // which picture (0 to 3), a number of its own,
 uniform sampler2D uWeather, uSkyLut;
 uniform vec3 uDrift, uSunDir, uSunLow, uAmbSky;
 uniform vec2 uSunAz;
-uniform float uAmbK, uSunK, uFill, uFade, uCloudLow, uAround, uTime;
+uniform float uAmbK, uSunK, uFill, uFade, uCloudLow, uShadeLow, uAround, uTime;
 ${MOMENT_PARS}
 ${DUSKY}varying vec2 vPic;
 varying vec3 vSide, vSun, vAmb, vAlb, vAir;
@@ -318,7 +318,7 @@ void main() {
   vPic = vec2((kind + 0.5 + side * 0.97) / 4.0, position.y * (bush > 0.5 ? 0.49 : 0.985) + 0.004);
   vSide = vec3(position.x * 2.0, position.y, own); vSun = vec3(dot(uSunDir, right), uSunDir.y, -dot(uSunDir.xz, normalize(in1.xz)));
   vec2 az = uSunDir.xz / max(uSunDir.y, 0.0244);
-  float shade = aLook.w / 255.0 * (1.0 - 0.9 * textureLod(uWeather, (foot.xz - uDrift.xy + az * (uCloudLow + 300.0)) / 65536.0, 0.0).r);
+  float shade = aLook.w / 255.0 * (1.0 - 0.9 * textureLod(uWeather, (foot.xz - uDrift.xy + az * (uShadeLow + 300.0)) / 65536.0, 0.0).r);
   vAlb = kind < 0.5 ? mix(vec3(0.025, 0.041, 0.016), vec3(0.047, 0.062, 0.020), own) : kind < 1.5 ? mix(vec3(0.042, 0.060, 0.029), vec3(0.066, 0.080, 0.032), own) : kind < 2.5 ? mix(vec3(0.062, 0.084, 0.028), vec3(0.110, 0.108, 0.036), own * own) : mix(vec3(0.048, 0.062, 0.024), vec3(0.120, 0.098, 0.036), own * own);
   vec3 sunE = uSunLow * uSunK * shade * 0.3183;
   vAmb = (uAmbSky * 0.62 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.72) * uAmbK * dusky();
@@ -356,7 +356,7 @@ attribute vec4 aSpot, aLook;
 attribute vec2 aLean;            // the ground's slope there, east and south
 uniform sampler2D uWeather;
 uniform vec3 uDrift, uSunDir, uSunLow, uAmbSky;
-uniform float uAmbK, uSunK, uFill, uFade, uCloudLow, uAround;
+uniform float uAmbK, uSunK, uFill, uFade, uCloudLow, uShadeLow, uAround;
 varying vec2 vPic;
 varying float vDark;
 ${DUSKY}
@@ -366,7 +366,7 @@ void main() {
   float dist = length(foot - cameraPosition), kind = floor(aLook.x + 0.5), bush = step(2.5, kind), own = aLook.y / 255.0;
   float sunUp = max(uSunDir.y, 0.0), s = dot(uSunLow, vec3(0.3, 0.6, 0.1)) * uSunK * sunUp * 0.3183, a = dot((uAmbSky * 2.6 + vec3(0.8, 0.95, 1.15) * uFill) * uAmbK * dusky(), vec3(0.3, 0.6, 0.1));
   vec2 az = uSunDir.xz / max(uSunDir.y, 0.0244);
-  float lit = aLook.w / 255.0 * (1.0 - 0.9 * textureLod(uWeather, (foot.xz - uDrift.xy + az * (uCloudLow + 300.0)) / 65536.0, 0.0).r);
+  float lit = aLook.w / 255.0 * (1.0 - 0.9 * textureLod(uWeather, (foot.xz - uDrift.xy + az * (uShadeLow + 300.0)) / 65536.0, 0.0).r);
   vDark = s * lit / (s * lit + a) * (1.0 - smoothstep(600.0, 1000.0, dist)) * uFade;
   if (vDark < 0.02) return;
   float tall = aSpot.w * uFade, wide = tall * (bush > 0.5 ? 1.55 : 0.5) * aLook.z / 228.0;

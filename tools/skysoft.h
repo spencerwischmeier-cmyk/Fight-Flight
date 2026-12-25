@@ -43,6 +43,7 @@ EACH2(gmin, b < a ? b : a) EACH2(gmax, a < b ? b : a) EACH2(gpow, powf(a, b)) EA
 template <class T> I T gclamp(T a, float lo, float hi) { return gmin(gmax(a, lo), hi); }
 template <class T, int n = N_<T>::n> I T gclamp(T a, T lo, T hi) { return gmin(gmax(a, lo), hi); }
 I float gstep(float e, float x) { return x < e ? 0.f : 1.f; }
+template <class T, int n = N_<T>::n> I T gstep(T e, T x) { T o; for (int i = 0; i < n; i++) o[i] = x[i] < e[i] ? 0.f : 1.f; return o; }
 template <class T, int n = N_<T>::n> I T gstep(float e, T x) { T o; for (int i = 0; i < n; i++) o[i] = x[i] < e ? 0.f : 1.f; return o; }
 I float gmix(float a, float b, float t) { return a + (b - a) * t; }
 template <class T, int n = N_<T>::n> I T gmix(T a, T b, float t) { return a + (b - a) * t; }

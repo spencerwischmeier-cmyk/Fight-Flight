@@ -8,7 +8,7 @@ const chip = new Proxy({}, { get: (_, k) => (k === 'capabilities' ? { maxTexture
 const atmo = new Atmosphere({ sunElevationDeg: 1.4, sunAzimuthDeg: 20, mieScale: 1.6 }), world = new World(chip, atmo, { shapeSize: 4 }), scene = new THREE.Scene();
 scene.environment = {}; world.shapeData.fill(200);      // (the stand-in draws no noise: clouds solid all through)
 world.cloudsOn = false; world.resize(320, 180); world.backdrop = { parent: 1 };
-const jet = { scene, studio: false, far: { uCloudTex: u(null), uCloudDist: u(null), uVeilRes: u(new THREE.Vector2(320, 180)) }, skyChanged: () => ({}), group: new THREE.Group() };
+let made = 0, freed = 0; const jet = { scene, studio: false, far: { uCloudTex: u(null), uCloudDist: u(null), uVeilRes: u(new THREE.Vector2(320, 180)) }, skyChanged() { made++; return this.scene.environment = this.skyEnv = { userData: { free: () => freed++ } }; }, group: new THREE.Group() };
 Object.assign(game, { renderer: chip, world, atmo, jet, flight: { pos: new THREE.Vector3(25600, 3000, 38400) }, params: new URLSearchParams(''), started: true, paused: false, mode: 'free', combat: { enemies: [], friends: [] } });
 let bad = 0; const check = (name, ok) => { if (!ok) bad++; console.log(ok ? 'PASS' : 'FAIL', name); };
 const S = (await import('../src/scenery.js')); S.install(); const G = game.scenery, cam = new THREE.PerspectiveCamera(60, 16 / 9, 1, 80000); cam.position.set(25600, 3000, 38400);
@@ -23,4 +23,21 @@ cam.position.y = 600; news.length = 0; G.changeSky('rainbow', 4); frames(30); co
 check(`the rain goes out with the front (${still.toFixed(2)}, then ${G.rain}), and the sky after that comes too (${news})`, still > 0.3 && G.rain === 0 && !G.storm.on && G.sky === 'noon' && news.join() === 'rainbow,noon');
 cam.position.y = 3000; G.changeSky('dawn', 6); frames(90); emit('end'); check('a flight that ends half way goes back to its own sky', G.sky === G.homeSky && world.cloudDense === 1); frames(120); check('and stays there', G.sky === G.homeSky);
 cam.position.set(25600, 1900, 38400); let wet = 0; G.setSky('overcast'); for (let i = 0; i < 40; i++) { cam.position.x += 400; frames(6); wet = Math.max(wet, G.wet); } check(`through the overcast deck the glass gets wet (${wet.toFixed(2)})`, wet > 0.2 && G.rain === 0);
+// two layers at two heights: the land looks through the lower one all the while, its shadows come down slowly, a storm's rain keeps to the storm's own base
+{ const T = game.scenery.trees?.u ?? null, u = T ?? {}; G.setSky('mist'); frames(3); G.changeSky('dawn', 4); frames(200); const a = [u.uCloudLow?.value, u.uShadeLow?.value, !!world.meet?.split]; frames(200);
+  G.setSky('dawn'); frames(3); G.changeSky('storm', 4); frames(180); const b = G.storm.low; frames(200);
+  check(`mist gives way to dawn along a front (land veiled from ${a[0]} m, shadows from ${Math.round(a[1])} m), and dawn to the storm, whose rain falls from ${b} m`, a[2] && (!T || a[0] === 25 && a[1] > 25 && a[1] < 4000) && b === 950 && G.sky === 'storm' && !world.meet); }
+// reflections: only the home sky's, the one that is up and (while a flight lasts) those the weather turned to are kept
+emit('end'); frames(2); for (const n of G.skies) { G.setSky(n); frames(1); } check(`every sky's reflections but two are given back (${made} made, ${freed} freed)`, made - freed <= 2 && made > 6);
+// the cold north: snow under an overcast and in a storm, none elsewhere; the northern lights on a clear night
+const N = G.north, over = (n, x, z, y = 600) => { cam.position.set(x, y, z); G.setSky(n, true); frames(150); };
+over('overcast', N.x, N.z); check(`an overcast lets snow fall over the north (${G.snow.toFixed(2)}), and no rain`, G.snow > 0.25 && G.rain === 0 && G.gust.k === 0 && G.storm.drops.visible && G.storm.curtains.visible && world.haze.value > 3e-4);
+frames(1); cam.position.set(25600, 600, 38400); frames(900); check('and not far from it, where the air is clear again', G.snow === 0 && world.haze.value === 4.6e-5 && world.field.uMurk.value.w === 0 && !G.storm.curtains.visible);
+over('storm', N.x, N.z); check(`a storm's rain is snow there (${G.snow.toFixed(2)}, rain ${G.rain.toFixed(2)})`, G.snow > 0.25 && G.rain < 0.01 && G.storm.on);
+over('storm', 25600, 38400); frames(700); check('and rain at the start', G.rain > 0.3 && G.snow < 0.01 && world.haze.value < 5e-5);
+over('noon', N.x, N.z); check('no snow under a clear sky', G.snow === 0 && world.haze.value === 4.6e-5);
+const plain = () => G.storm && atmo.ambSky[1]; let land = null; scene.traverse(o => { if (!land && o.material?.uniforms?.uAmbK) land = o.material.uniforms; });
+over('night', N.x, N.z); check(`the northern lights colour the snow (${(land.uAmbSky.value.y / plain()).toFixed(1)} times as green)`, world.bgPass.u.uNorthK.value > 0.1 && land.uAmbSky.value.y > 1.5 * plain());
+over('night', 25600, 38400); check('and not the land at the start', world.bgPass.u.uNorthK.value > 0.02 && Math.abs(land.uAmbSky.value.y - plain()) < 1e-6);
+over('dusk', N.x, N.z); check('and are gone by day', world.bgPass.u.uNorthK.value === 0 && !world.aurora.rt);
 console.log(bad ? `${bad} checks FAILED` : 'all passed'); process.exit(bad ? 1 : 0);
