@@ -66,7 +66,8 @@ export class FortressMeshes {
   // warm: left in the picture, empty of anything to see, for the first frames, so its shader is built on the title screen
   hide(warm = false) {
     for (const m of this.pieces) { m.count = 0; m.visible = warm; }
-    for (const m of this.near) m.visible = false;
+    // (the hull too, shrunk to nothing: the graphics card has its corners before the ship is ever met)
+    for (const m of this.near) { m.visible = warm; m.frustumCulled = !warm; if (warm) m.matrixWorld.makeScale(1e-6, 1e-6, 1e-6); }
     for (const m of this.simple) { m.visible = warm; m.frustumCulled = !warm; if (warm) m.matrixWorld.makeScale(1e-6, 1e-6, 1e-6); }
   }
   _put(mesh, half, at, quat, scale, shade) {

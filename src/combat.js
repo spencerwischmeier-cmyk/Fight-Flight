@@ -11,6 +11,7 @@ import { FIRST_JET } from './airframes.js';
 // fortress: the Nightwharf (src/fortress.js)
 import { Fortress, FORT_PARTS, playerIs } from './fortress.js';
 import { FriendMids } from './friend-shape.js';          // (a friend close up)
+import { dressFoes } from './foe-look.js';               // (and an enemy)
 // end fortress
 
 const DEG = Math.PI / 180;
@@ -239,6 +240,7 @@ export class Combat {
     this.fortress = new Fortress(this, far, many, this.enemies.slice(-FORT_PARTS));
     jet.scene.add(...this.fortress.meshes);
     this.friendMids = new FriendMids(this, far, MAX_FRIENDS);
+    dressFoes(this.foeMesh, far);          // (seams, glass and badges on the close enemy shapes: src/foe-look.js)
     // end fortress
     jet.scene.add(...jetMeshes, this.shards.mesh, ...this.fleet.meshes, ...this.outposts.meshes, this.ribbons.mesh, this.trails.mesh, this.tracers.mesh, this.sprites.mesh);
   }

@@ -349,6 +349,16 @@ second after the first friend of a kind comes inside 1,200 m; the far shape is d
 general mesh thinner (quadric error, holds open edges and edges between materials). Check: `node tools/friendshapetest.node.mjs`. Picture:
 `modelshot.mjs <worktree> src/aircraft/foes-show.js:friends shots/x.png '{"args":[["sf26","vg31"]]}'`.
 
+## Round 9: the enemy's finish close up (`src/foe-look.js`)
+
+The four close enemy shapes keep their paint in their corners; `foeMaterial` adds plating seams, glass that shines, bare pipes, and a badge on each wing (a dark
+disc with a pale broken bar). `dressFoes(meshes, far)` puts it on them, one call in `src/combat.js`. No picture, no more draw calls. It knows glass and metal by
+their exact paint (`GLASS`, `METAL` in `enemy-shapes.js`): change those there and in the shader together. The far shapes keep the plain material.
+
+**Seeing it with the game's own materials**, without the game: `modelshot.mjs <worktree> src/aircraft/foes-show.js:real shots/x.png
+'{"args":[{"sky":"noon"}],"w":700,"h":420,"cols":3,"views":[[0,0],[1,0],[2,0],[3,0],[4,0],[5,0]]}'` draws enemies, friends and the Nightwharf (near with parts
+burnt and the core open, and far) in ten seconds, and fails loudly if any of their shaders does not build.
+
 ## Round 9: the seat and the mirrors (`src/aircraft/cockpits.js`)
 
 What is behind the head is a hand away, so it hides more than anything else in a cockpit. The seats' head rests are now slim pads set 7 cm further back, narrower at

@@ -31,5 +31,10 @@ for (const id of ['sf26', 'dl9', 'st44', 'cj3', 'tb12', 'aj8', 'vg31', 'fs17', '
   const S = near.geometry.attributes.aStick;
   check('its surfaces answer a pull and a roll to the right', S.getX(0) > 0.3 && S.getY(0) > 0.5, `${S.getX(0).toFixed(2)} ${S.getY(0).toFixed(2)}`);
 }
+{
+  // the enemy's badge (src/foe-look.js) sits on each kind's wing, clear of the body and the tip
+  const { badgeOf } = await import('../src/foe-look.js'), { buildEnemyShape, ENEMY_KINDS } = await import('../src/enemy-shapes.js');
+  for (const k of ENEMY_KINDS) { const g = buildEnemyShape(k), half = new THREE.Box3().setFromBufferAttribute(g.attributes.position).max.x, [x, z, r] = badgeOf(g); check(`${k}: a badge on its wing`, r > 0.25 && x - r > half * 0.25 && x + r < half * 0.9 && Number.isFinite(z), `${x.toFixed(1)} m out, ${(r * 2).toFixed(1)} m across`); }
+}
 console.log(`friend shapes: ${passed} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);
