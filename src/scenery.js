@@ -261,6 +261,7 @@ void main() {
   vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes);
   // (and a summit that stands up into a low cloud goes into it)
   float above = max(smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y), smoothstep(uCloudLow - 40.0, uCloudLow + 160.0, vWorld.y));
+  above *= 1.0 - step(uCloudLow, 700.0) * smoothstep(uCloudLow + 120.0, uCloudLow + 240.0, vWorld.y);      // (a hilltop stands clear out of a mist that lies on the sea)
   col = col * mix(1.0, cl.a, above) + cl.rgb * above;
   gl_FragColor = vec4(col, alpha * uFade);
 }`;
@@ -390,7 +391,7 @@ export function install() {
   const shared = {
     uSkyLut: world.shared.uSkyLut, uSunDir: world.shared.uSunDir, uSunAz: world.shared.uSunAz,
     uWeather: world.field.uWeather, uDrift: world.field.uDrift, uNoise: { value: world.noise },
-    uCloudTex: jet.far.uCloudTex, uVeilRes: jet.far.uVeilRes,
+    uCloudTex: jet.far.uCloudTex, uVeilRes: jet.far.uVeilRes, uCloudDist: jet.far.uCloudDist,
     uSunLow: { value: new THREE.Vector3(low[0], low[1], low[2]) }, uSunHigh: { value: new THREE.Vector3(high[0], high[1], high[2]) },
     uAmbSky: { value: new THREE.Vector3(a[0], a[1], a[2]) },
     uCloudLow: { value: 1400 }, uTime: { value: 0 }, uAmbK: { value: look.amb }, uSunK: { value: look.sun }, uFill: { value: 0.13 },
@@ -616,7 +617,7 @@ export function install() {
     seeTowns(camera);
     trees?.update(camera, step === 2);
     if (jet.studio) { if (storm.on || storm.wet) storm.rest(); }      // (it does not rain in the hangar's showroom)
-    else if (storm.on) weather(camera, time); else storm.update(camera, time);
+    else if (storm.on) weather(camera, time); else { storm.strength = 0.45 + 0.55 * (game.rig?.feel ?? 1); storm.update(camera, time); }
   };
 
   // ---- foul weather (storm.js): asleep under every sky but 'storm'. It is made now, with everything else, so the
@@ -703,7 +704,7 @@ export function install() {
     if (env) jet.scene.environment = env;
     jet.scene.environmentIntensity = p.env;
     shared.uCloudLow.value = 1400 + (p.cloud?.lift ?? 0);
-    storm.set(name === 'storm', cloudsOf(name), shared.uCloudLow.value, [atmo.ambSky[0] * 1.5, atmo.ambSky[1] * 1.5, atmo.ambSky[2] * 1.5]);
+    storm.set(name === 'storm', cloudsOf(name), shared.uCloudLow.value, [atmo.ambSky[0] * 1.5, atmo.ambSky[1] * 1.5, atmo.ambSky[2] * 1.5], { night: name === 'night', lamps: p.lamps });
     lit = 0; if (name !== 'storm') world.setFlash?.(0, 0, 0, 0);
     sky = name; skyMs = Math.round(performance.now() - t);
     mood();

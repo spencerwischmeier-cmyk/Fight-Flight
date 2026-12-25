@@ -82,7 +82,8 @@ export class World {
       uTime: { value: 0 }, uPixelAngle: { value: 0.001 }, uSunDisc: { value: 380 },
       // the rest of what a sky preset sets (applyAtmosphere below); these are the values for 'dusk'
       uWater: { value: new THREE.Vector3(0.010, 0.060, 0.085) }, uVeil: { value: new THREE.Vector4(0.52, 0.74, 0.40, 0.84) },
-      uVeilLook: { value: new THREE.Vector4(1, 1, 1, 0.30) }, uDisc: { value: new THREE.Vector2(0.0040, 0.0086) }, uStars: { value: 0 }, uGlint: { value: 1 }, uBow: { value: 0 }, uSea: { value: new THREE.Vector2(1, 0) },
+      uVeilLook: { value: new THREE.Vector4(1, 1, 1, 0.30) }, uDisc: { value: new THREE.Vector2(0.0040, 0.0086) }, uStars: { value: 0 }, uGlint: { value: 1 }, uBow: { value: 0 },
+      uTrailA: { value: new THREE.Vector4(0, 0, 1, 0) }, uTrailB: { value: new THREE.Vector4(0, 0, 0, 1) }, uHigh: { value: new THREE.Vector2(0, 0) }, uSea: { value: new THREE.Vector2(1, 0) },
     });
     this.cloudSun = 1; this.cloudAmb = 1;                  // a preset's own strength for sun and skylight on the clouds
     this.setQuality(this.qualityName);
@@ -128,7 +129,7 @@ export class World {
       b.uSunDisc.value = look.disc; b.uDisc.value.set(look.discSize[0], look.discSize[1]); b.uStars.value = look.stars;
       b.uVeil.value.set(look.veil[0], look.veil[1], look.veil[2], look.veil[3]);
       b.uVeilLook.value.set(look.veilTint[0], look.veilTint[1], look.veilTint[2], look.veilK);
-      b.uWater.value.set(look.water[0], look.water[1], look.water[2]); b.uGlint.value = look.glint; b.uBow.value = look.bow ?? 0;
+      b.uWater.value.set(look.water[0], look.water[1], look.water[2]); b.uGlint.value = look.glint; b.uBow.value = look.bow ?? 0; b.uHigh.value.set(look.trails ?? 0, look.ice ?? 0);
       b.uSea.value.set(look.sea?.[0] ?? 1, look.sea?.[1] ?? 0);
       this.cloudSun = look.cloudSun; this.cloudAmb = look.cloudAmb;
       this.reset = true;                                   // the clouds remembered from earlier frames are in the old light
@@ -159,10 +160,12 @@ export class World {
   }
 
   // Lightning (storm.js): lights the clouds round a point from inside, and the open sea and shore from above.
-  setFlash(x, y, z, k) {
+  // `near`: how much of it reaches the sea and the shore here (a storm beyond the horizon lights next to none).
+  setFlash(x, y, z, k, near = 1) {
     const f = this.cloudPass.u.uFlash.value, a = this.atmo.ambSky;
     if (k <= 0 && f.w === 0) return;
     f.set(x, y, z, k);
+    k *= near;
     this.bgPass.u.uAmbSky.value.set(a[0] + 0.35 * k, a[1] + 0.40 * k, a[2] + 0.50 * k);      // (back to the sky's own as k reaches 0)
   }
 
@@ -253,6 +256,14 @@ export class World {
     this.bgPass.u.uPixelAngle.value = 2 * th / this.height;
   }
 
+  // Two airliners' worth of traffic high above everything: only the lines they draw are ever seen (shaders.js, trail()).
+  // Each crosses the repeating world for ever; these are the places of their nearest copies, from the camera.
+  _overhead(time) {
+    const c = this.shared.uCamPos.value, L = 65536, near = d => d - L * Math.round(d / L), u = this.bgPass.u;
+    const put = (v, x, z, dx, dz, speed) => v.set(near(x + dx * speed * time - c.x), near(z + dz * speed * time - c.z), dx, dz);
+    put(u.uTrailA.value, 36000, 30000, 0.829, -0.559, 236); put(u.uTrailB.value, 12000, 16000, -0.391, 0.920, 251);
+  }
+
   // Draws sky, sea and clouds into this.hdr. Whatever comes next (the jet) draws on top of it.
   render(camera, time, frame) {
     const r = this.renderer;
@@ -263,6 +274,7 @@ export class World {
     this.sunAtCamera = e;
     if (this.onRender) this.onRender(camera, time);       // the scenery places its islands for this camera (scenery.js)
     this.bgPass.u.uTime.value = time;
+    if (this.bgPass.u.uHigh.value.x > 0) this._overhead(time);
     // the wind: under dusk the noise blows through clouds that stand still; a sky with `drift` (metres a second) has the whole
     // map carried along and the noise with it, so a cloud keeps its shape and its shadow crosses the sea below it
     if (this.cloudDrift) {

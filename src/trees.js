@@ -25,7 +25,7 @@ uniform vec4 uMid;               // the middle of each ring, likewise
 uniform vec4 uField;             // the airfield, as the land's shader has it
 uniform vec3 uSunDir, uSunLow, uAmbSky;
 uniform vec2 uSunAz;
-uniform float uAmbK, uSunK, uFill, uFade;
+uniform float uAmbK, uSunK, uFill, uFade, uCloudLow;
 varying vec3 vCol;
 varying float vHaze;
 varying vec3 vAir;
@@ -83,6 +83,7 @@ void main() {
   vHaze = exp(-4.6e-5 * dist * thick);
   vAir = skyLut(normalize(vec3(to.x / dist, 0.004, to.z / dist))) * (1.0 - vHaze);
   vCol = col * vHaze;
+  vHaze = 1.0 - step(uCloudLow, 700.0) * smoothstep(uCloudLow + 120.0, uCloudLow + 240.0, wp.y);      // (from here on: how much of the cloud on the way may lie in front of it; none, on a hill above a sea mist)
 }`;
 const FRAG = /* glsl */`
 uniform sampler2D uCloudTex;
@@ -92,7 +93,7 @@ varying vec3 vCol, vAir;
 varying float vHaze;
 void main() {
   vec3 col = vCol + vAir;
-  float above = smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y);
+  float above = vHaze * smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y);
   if (above > 0.0) { vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes); col = mix(col, col * cl.a + cl.rgb, above); }
   gl_FragColor = vec4(col, 1.0);
 }`;

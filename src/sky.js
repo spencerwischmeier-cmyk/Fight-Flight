@@ -19,6 +19,7 @@
 //   landSun, landAmb     the same on the islands
 //   env        how strongly the jets pick up the sky around them
 //   cloud      the clouds themselves: what kind, how high, how solid (sky-clouds.js says what each number does)
+//   trails, ice   how white the lines drawn by far aircraft are; how much ice the high sheet holds (a ring round the sun, sun dogs)
 //   bow        a rainbow opposite the sun, and how strong (left out: none). Costs a little arithmetic for each pixel of sky
 //   lamps      how brightly the lights of the base and the lighthouses show (0 is off, 1 is full night)
 
@@ -29,6 +30,7 @@ export function duskFrom(atmo) {
     el: atmo.sunElevation * 180 / Math.PI, az: atmo.sunAzimuth * 180 / Math.PI, E0: atmo.E0, mie: atmo.mieScale, ms: atmo.msStrength,
     dust: atmo.dust, sat: 1, tint: [1, 1, 1], lift: 0, sunTint: [1, 1, 1],
     disc: 380, discSize: [0.0040, 0.0086], stars: 0,
+    trails: 0.7, ice: 0,
     veil: [0.52, 0.74, 0.40, 0.84], veilK: 0.30, veilTint: [1, 1, 1],
     water: [0.010, 0.060, 0.085], glint: 1, sea: [1, 0],
     cloudSun: 1, cloudAmb: 1, landSun: 1, landAmb: 1, env: 2.6,
@@ -43,6 +45,7 @@ export const SKIES = {
     el: 5, az: 200, E0: 13, mie: 0.9, ms: 1.5,
     dust: 0.8, sat: 1, tint: [1.03, 0.97, 1.08], lift: 0, sunTint: [1, 0.97, 0.94],
     disc: 300, discSize: [0.0040, 0.0086], stars: 0,
+    trails: 0.75, ice: 0.6,
     veil: [0.50, 0.72, 0.38, 0.84], veilK: 0.40, veilTint: [1.05, 0.92, 0.98],
     water: [0.010, 0.056, 0.088], glint: 1, sea: [1, 0],
     cloudSun: 1, cloudAmb: 1, landSun: 1, landAmb: 1, env: 2.6,
@@ -56,6 +59,7 @@ export const SKIES = {
     el: 8, az: 205, E0: 14, mie: 0.75, ms: 1.5,
     dust: 0.55, sat: 0.95, tint: [1.04, 1.0, 1.04], lift: 0, sunTint: [1, 0.96, 0.90],
     disc: 320, discSize: [0.0040, 0.0086], stars: 0,
+    trails: 0.8, ice: 1,
     veil: [0.55, 0.78, 0.42, 0.86], veilK: 0.30, veilTint: [1.04, 0.95, 0.98],
     water: [0.012, 0.052, 0.074], glint: 1, sea: [0.55, 0],
     cloudSun: 1.15, cloudAmb: 1.15, landSun: 1, landAmb: 1.1, env: 2.4,
@@ -67,6 +71,7 @@ export const SKIES = {
     el: 40, az: 65, E0: 16, mie: 0.7, ms: 1.5,
     dust: 0, sat: 1.05, tint: [1, 1, 1], lift: 0, sunTint: [1, 1, 1],
     disc: 380, discSize: [0.0040, 0.0086], stars: 0,
+    trails: 0.8, ice: 0.35,
     veil: [0.49, 0.73, 0.38, 0.84], veilK: 0.40, veilTint: [1, 1, 1],
     water: [0.004, 0.026, 0.050], glint: 0.5, sea: [1, 0],
     cloudSun: 1, cloudAmb: 0.85, landSun: 1, landAmb: 1, env: 1.8,
@@ -91,6 +96,7 @@ export const SKIES = {
     el: 18, az: 44, E0: 1.6, mie: 1.0, ms: 1.5,
     dust: 0, sat: 0.8, tint: [1.6, 2.0, 2.6], lift: 0, sunTint: [0.80, 0.90, 1.0],
     disc: 14, discSize: [0.0105, 0.0125], stars: 0.9,
+    trails: 0.4, ice: 0.5,
     veil: [0.52, 0.74, 0.40, 0.84], veilK: 0.20, veilTint: [1, 1, 1],
     water: [0.008, 0.045, 0.075], glint: 1, sea: [1, 0],
     cloudSun: 1.7, cloudAmb: 1.3, landSun: 1, landAmb: 2.1, env: 4.0,     // (the land lifted a little: it must read on a phone in daylight)
@@ -116,6 +122,7 @@ export const SKIES = {
     el: 5, az: 110, E0: 17, mie: 0.6, ms: 1.5,
     dust: 0.5, sat: 1.02, tint: [1.02, 0.99, 1.04], lift: 0, sunTint: [1.06, 0.92, 0.98],
     disc: 360, discSize: [0.0040, 0.0086], stars: 0, bow: 1,
+    trails: 0.7, ice: 0,
     veil: [0.54, 0.76, 0.40, 0.84], veilK: 0.35, veilTint: [1.05, 0.93, 0.96],
     water: [0.008, 0.044, 0.070], glint: 0.9, sea: [1, 0],
     cloudSun: 1.9, cloudAmb: 0.9, landSun: 1.05, landAmb: 1, env: 2.3,

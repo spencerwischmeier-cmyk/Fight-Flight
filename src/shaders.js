@@ -307,6 +307,8 @@ uniform vec4 uVeil;            // the high cloud sheet: how much sky its patches
 uniform vec4 uVeilLook;        // its tint, and how solid it is
 uniform vec2 uDisc;            // inner and outer edge of the sun's (or moon's) disc
 uniform float uStars;          // brightness of the stars; 0 by day
+uniform vec4 uTrailA, uTrailB; // two aircraft far overhead: where each is from the camera (x, z in metres), and the way it flies
+uniform vec2 uHigh;            // how white the lines are that those two draw, and how much ice there is up there (halo and sun dogs)
 uniform float uBow;            // a rainbow opposite the sun, and how strong
 uniform float uGlint;          // strength of the sun's glitter on the water
 uniform vec3 uDrift;           // how far the wind has carried the clouds, so their shadows go with them
@@ -327,11 +329,12 @@ float stars(vec3 rd) {
   else { uv = rd.xy / a.z; face = rd.z > 0.0 ? 3.0 : 4.0; }
   vec2 g = uv * 46.0, id = floor(g);
   vec3 h = fract(sin(vec3(dot(id, vec2(127.1, 311.7)), dot(id, vec2(269.5, 183.3)), dot(id, vec2(419.2, 371.9))) + face * 17.0) * 43758.5453);
-  if (h.z < 0.85) return 0.0;
+  if (h.z < 0.72) return 0.0;
   vec2 su = (id + 0.2 + 0.6 * h.xy) / 46.0;
   float ang = length(normalize(vec3(uv, 1.0)) - normalize(vec3(su, 1.0)));
-  float r = max(uPixelAngle * 1.5, 0.0009), b = (h.z - 0.85) / 0.15;
-  return (1.0 - smoothstep(r * 0.35, r, ang)) * (0.22 + 0.78 * b * b) * smoothstep(0.015, 0.14, rd.y);
+  // (most are faint and only a few bright: sizes and brightness from one number, so the sky is not sown with equal beads)
+  float b = (h.z - 0.72) / 0.28, big = b * b * b * b * b * b, r = max(uPixelAngle * (1.0 + 0.7 * big), 0.0007 + 0.0004 * big);
+  return (1.0 - smoothstep(r * 0.25, r, ang)) * (0.07 + 0.13 * b + 0.95 * big) * smoothstep(0.015, 0.20, rd.y);
 }
 
 // ---- the sea in a gale (uSea.y above 0). Every wave number here is a whole number of waves in the 65,536 m the world
@@ -467,10 +470,25 @@ vec3 ocean(vec3 ro, vec3 rd) {
   return mix(hazeColor(rd), col, exp(-od));
 }
 
+// The line a far aircraft draws on the high sky, seen at p (metres from the camera on the plane it flies in). Sharp and white
+// behind it, wider, thinner and more broken with age, gone after 24 km. px: metres to a pixel out there.
+float trail(vec2 p, vec4 a, float px, float worn) {
+  vec2 d = p - a.xy;
+  float back = -dot(d, a.zw), off = abs(dot(d, vec2(-a.w, a.z)));
+  if (back < 0.0 || back > 24000.0) return 0.0;
+  float age = back / 24000.0, wide = 20.0 + 380.0 * age * age + 210.0 * age * (worn - 0.35), w = max(wide, px);
+  return (1.0 - smoothstep(0.0, w, off)) * min(wide / w, 1.0) * smoothstep(90.0, 260.0, back) * (1.0 - age) * mix(1.0, smoothstep(0.30, 0.62, worn), smoothstep(0.1, 0.7, age))
+    * (1.0 - smoothstep(24000.0, 31000.0, length(a.xy)));
+}
+
 vec3 sky(vec3 rd) {
   vec3 c = skyLut(rd);
   float mu = dot(rd, uSunDir);
-  if (uStars > 0.0) c += vec3(0.9, 0.95, 1.0) * (stars(rd) * uStars);
+  if (uStars > 0.0) {
+    // stars, fewer to be seen close to the moon, and a faint band of those too far to tell apart
+    float milk = 1.0 - smoothstep(0.0, 0.34, abs(dot(rd, vec3(0.62, 0.46, -0.636))));
+    c += vec3(0.86, 0.93, 1.0) * uStars * (stars(rd) * (1.0 - smoothstep(0.90, 0.995, mu)) + milk * milk * 0.020 * smoothstep(0.05, 0.4, rd.y) * smoothstep(0.25, 0.75, texture(uNoise, rd.xz * 0.9 + 0.2).r));
+  }
 
   // thin high cloud catching the light
   if (rd.y > 0.012) {
@@ -481,9 +499,23 @@ vec3 sky(vec3 rd) {
     float wisps = texture(uNoise, q / 32768.0 * vec2(1.0, 0.45)).g;
     float fine = texture(uNoise, q / 8192.0 * vec2(1.0, 0.5) + 0.37).r;
     float m = smoothstep(uVeil.x, uVeil.y, patches) * smoothstep(uVeil.z, uVeil.w, wisps * 0.72 + fine * 0.42);
+    // the grain of ice falling through the wind: threads drawn out one way, only where there is sheet to draw them in
+    m *= 0.62 + 0.85 * smoothstep(0.30, 0.72, fine);
     float fade = smoothstep(0.012, 0.10, rd.y) * exp(-tc / 110000.0);
     vec3 lit = (uSunEHigh * (hgPhase(mu, 0.6) * 1.1 + 0.022) + uAmbZenith * 0.8) * uVeilLook.rgb;
-    c = mix(c, lit, m * fade * uVeilLook.a);
+    c = mix(c, lit, min(m * uVeilLook.a, 1.0) * fade);
+    if (uHigh.x > 0.0) {
+      vec2 q2 = rd.xz * tc; float px = uPixelAngle * tc * 1.3;
+      float line = max(trail(q2, uTrailA, px, fine), trail(q2, uTrailB, px, wisps));
+      c = mix(c, lit * 1.1, line * uHigh.x * smoothstep(0.03, 0.12, rd.y));
+    }
+    // ice in the high sheet: a ring 22 degrees round the sun, and a bright spot on it to either side, level with the sun
+    if (uHigh.y > 0.0 && mu > 0.86) {
+      float a = acos(min(mu, 1.0)) * 57.29578, ice = uHigh.y * (0.25 + 0.75 * smoothstep(0.35, 0.65, patches));
+      vec3 x = (vec3(21.7, 22.1, 22.5) - a) / 0.65, ring = mix(exp(-x * x), vec3(0.55), smoothstep(22.0, 23.0, a)) * (1.0 - smoothstep(22.6, 27.0, a)) * smoothstep(20.6, 21.6, a);
+      float level = exp(-(rd.y - uSunDir.y) * (rd.y - uSunDir.y) * 1100.0);
+      c += uSunEHigh * ring * ice * (0.010 + 0.055 * level);
+    }
   }
 
   // glow close around the sun
@@ -492,6 +524,10 @@ vec3 sky(vec3 rd) {
   // the sun itself
   float ang = length(cross(rd, uSunDir));
   float disc = (1.0 - smoothstep(uDisc.x, uDisc.y, ang)) * step(0.0, mu);
+  if (uStars > 0.0 && disc > 0.0) {            // the moon has its darker seas
+    vec2 at = vec2(dot(rd.xz, vec2(-uSunAz.y, uSunAz.x)), rd.y - uSunDir.y) / uDisc.y;
+    disc *= 0.50 + 0.62 * smoothstep(0.34, 0.60, texture(uNoise, at * 0.11 + vec2(0.31, 0.62)).r);
+  }
   c += uSunE * uSunDisc * disc;
   return c;
 }
