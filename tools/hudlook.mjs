@@ -54,7 +54,8 @@ if (!chrome) {
   Object.defineProperties(game, { started: { get: () => true, configurable: true }, paused: { get: () => false, configurable: true }, time: { get: () => combat.now, configurable: true } });
   const hudc = { clientWidth: 844, clientHeight: 390, width: 844, height: 390, getContext: () => ctx }, ctx = new Ctx(), hud = game.hud = new Hud(hudc);
   hud.land = [{ x: 27600, z: 33500, radius: 1500 }, { x: 22000, z: 36800, radius: 900 }];
-  hud.objectives = null;
+  const isles = (await import('../src/island-shape.js')).ISLANDS ?? [];
+  game.scenery = { islands: isles.map(i => ({ name: i.name, x: i.x, z: i.z, radius: i.size / 2 })) }; if (isles.length) hud.land = game.scenery.islands;
   (await import('../src/arsenal.js')).install(game);
   const camera = new THREE.PerspectiveCamera(60, 844 / 390, 0.5, 60000), rig = new CameraRig(camera), inp = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false };
   const FIRST_PANE = [[-0.262, -0.17, -1], [0.262, -0.17, -1], [0.245, 0.235, -1], [-0.245, 0.235, -1]];          // (a plate about as wide and as high as the first jet's from its eye)
@@ -76,7 +77,7 @@ if (!chrome) {
       const seat = cam === 'cockpit', look = t => { hud.draw(combat, camera, flight, t, seat); emit('hud', hud, camera, t); };
       look(10); s.after?.();
       if (extra.includes('kill')) { const [a, b] = combat.enemies.filter(e => e.alive && e.on && !e.fort && e !== combat.target); if (a) combat._kill(a, 'missile'); if (b) combat._kill(b, 'gun', combat.friends.find(f => f.alive)); }
-      if (extra.includes('map')) game.controls.on.map?.(true);
+      if (extra.includes('map')) { for (const m of combat.missiles) m.alive = false; hud.marks = [{ x: 29500, y: 0, z: 25500 }]; game.controls.on.map?.(true); } else hud.marks = null;
       look(10.02); for (let i = 0; i < 25; i++) emit('tick', 1 / 60); look(10.45);
       const calls = ctx.calls, dom = [], T = (x, y, px, t, c = '#f6ecda', an = 'start', w = 600) => dom.push(`<text x="${x}" y="${y}" font-size="${px}" font-weight="${w}" text-anchor="${an}" fill="${c}" font-family="DejaVu Sans Condensed,Arial">${esc(t)}</text>`);
       const tall = H > W, big = Math.min(46, Math.max(30, Math.min(W, H) * 0.085)), glass = seat, top = glass ? 24 : 76;
@@ -136,7 +137,7 @@ for (const name of want) {
       const { emit } = await import('/src/game.js');
       hud.goal = true; look(10); s.after?.();
       if (extra.includes('kill')) { const [a, b] = combat.enemies.filter(e => e.alive && e.on && !e.fort && e !== combat.target); if (a) combat._kill(a, 'missile'); if (b) combat._kill(b, 'gun', combat.friends.find(f => f.alive)); }
-      if (extra.includes('map')) game.controls.on.map?.(true);
+      if (extra.includes('map')) { for (const m of combat.missiles) m.alive = false; hud.marks = [{ x: 29500, y: 0, z: 25500 }]; game.controls.on.map?.(true); } else hud.marks = null;
       F.combat.render?.(camera); F.draw?.();
       look(10.02); for (let i = 0; i < 25; i++) emit('tick', 1 / 60); look(10.45); emit('hud', hud, camera, 10.45);
       const at = id => { const e = typeof id === 'string' ? document.querySelector(id) : id; if (!e) return null; const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };

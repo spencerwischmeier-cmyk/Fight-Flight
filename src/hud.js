@@ -566,13 +566,20 @@ export class Hud {
         g.restore();
       }
     }
+    // badly hit: a red bar down either side of the picture, longer the worse it is, breathing slowly (faster near the end)
+    if (P.damage >= 60 && !P.dead) {
+      const half = H * (0.08 + 0.24 * Math.min(1, (P.damage - 60) / 40));
+      g.strokeStyle = RED; g.lineWidth = 4; g.globalAlpha = 0.55 + 0.35 * Math.sin(now * (P.damage >= 85 ? 9 : 4));
+      g.beginPath(); g.moveTo(5, H / 2 - half); g.lineTo(5, H / 2 + half); g.moveTo(W - 5, H / 2 - half); g.lineTo(W - 5, H / 2 + half); g.stroke();
+      g.globalAlpha = 1; g.lineWidth = 1.5;
+    }
     // the word itself, in the one place, blinking; or, when nothing is wrong, that a high-G turn is being pulled
     if (this.word) {
       const fast = this.word === 'MISSILE' ? this.near < 900 : true;
       if (Math.sin(now * (fast ? 30 : 17)) > -0.4) { g.fillStyle = RED; g.font = '600 16px "Saira", system-ui, sans-serif'; this._text(this.word, W / 2 - (this.word === 'MISSILE' ? 32 : 0), this.warnY); g.font = '600 11px "Saira", system-ui, sans-serif'; }
     } else if (!P.dead && flight.highG > 0.5 && !this.glass) { g.fillStyle = AMBER; this._text('HIGH-G', W / 2, this.warnY); }
 
-    this._page(P, seat && this.ladder && this.onGlass && !!this.pane, !!this.word);
+    this._page(P, seat && this.ladder && this.onGlass && !!this.pane, !!this.word || !!this.mapUp);
     this.friendBlips = 0;
     const S = this.radar, tall = H > W, rr = Math.min(42, H * 0.11);
     S.r = rr; S.x = tall ? W - rr - 18 : W / 2; S.y = tall ? 92 + rr : H - rr - 16;
@@ -616,7 +623,7 @@ export class Hud {
     R.rx = rx; R.ry = ry; R.rr = rr; R.range = range; R.big = big; R.k = big ? 1.7 : 1;
     R.fx = -Math.sin(flight.heading); R.fz = -Math.cos(flight.heading); R.px = flight.pos.x; R.py = flight.pos.y; R.pz = flight.pos.z;
     this.edge = false;
-    g.fillStyle = big ? 'rgba(10,15,22,0.72)' : 'rgba(12,17,24,0.42)'; g.strokeStyle = 'rgba(246,236,218,0.4)'; g.lineWidth = 1.5;
+    g.fillStyle = big ? 'rgba(10,15,22,0.82)' : 'rgba(12,17,24,0.42)'; g.strokeStyle = 'rgba(246,236,218,0.4)'; g.lineWidth = 1.5;
     g.beginPath(); g.arc(rx, ry, rr, 0, 7); g.fill(); g.stroke();
     g.globalAlpha = 0.3; g.beginPath();
     for (let k = big ? 3 : 1, i = 1; i <= k; i++) { const q = rr * i / (k + 1); g.moveTo(rx + q, ry); g.arc(rx, ry, q, 0, 7); }

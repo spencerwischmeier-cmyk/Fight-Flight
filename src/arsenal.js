@@ -338,13 +338,13 @@ export function install() {
       }
     }
     // an order, said on the display for two seconds as it is given and as it ends, in the friends' blue. On a wide
-    // screen it is written at the left, under the arsenal's own readout row: the middle of the picture holds the
+    // screen it is written at the right, over the Wing button that gives it (the radio has the left): the middle of the picture holds the
     // pitch ladder, the radio's line (the wingman's answer comes up there at the same moment), a mission's goal
     // and the target itself. Upright, or with no readout row to go by, it is one line over the middle.
     if (orderSay.text && game.time < orderSay.until && game.time >= orderSay.until - 2) {
-      const side = hud.w > hud.h && orderSay.x >= 0;
-      g.font = FONT; g.textAlign = side ? 'left' : 'center'; g.fillStyle = BLUE;
-      if (side) { label(g, orderSay.text, orderSay.x, orderSay.y); if (orderSay.more) label(g, orderSay.more, orderSay.x, orderSay.y + 14); }
+      const side = hud.w > hud.h && orderSay.x >= 0, sx = hud.w - 20, sy = Math.round(hud.h * 0.34);
+      g.font = FONT; g.textAlign = side ? 'right' : 'center'; g.fillStyle = BLUE;
+      if (side) { label(g, orderSay.text, sx, sy); if (orderSay.more) label(g, orderSay.more, sx, sy + 14); }
       else label(g, orderSay.more ? (orderSay.both ??= `${orderSay.text} (${orderSay.more})`) : orderSay.text, hud.w / 2, Math.round(hud.h * (hud.h > hud.w ? 0.22 : 0.3)));
     }
     g.font = FONT; g.textAlign = 'center';

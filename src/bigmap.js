@@ -62,7 +62,7 @@ export function installMap(game, { label }) {
       if (hud.room(p.x, p.y - 12, name.length * 7, 13)) label(g, name, p.x, p.y - 12);
     }
     const t = combat.target;
-    if (t && t.alive) { const p = hud._place(t.pos); g.font = FONT; g.fillStyle = combat.locked ? '#ff5c4d' : AMBER; if (hud.room(p.x, p.y + 15, 34, 13)) label(g, miles(off(t.pos)), p.x, p.y + 15); }
+    if (t && t.alive) { const p = hud._place(t.pos); g.font = FONT; g.fillStyle = combat.locked ? '#ff5c4d' : AMBER; if (Math.hypot(p.x - x, p.y - y) > 34 && hud.room(p.x, p.y + 15, 34, 13)) label(g, miles(off(t.pos)), p.x, p.y + 15); }
     // north on the rim, and how far the rim is
     const a = f.heading - Math.PI / 2;
     g.font = FONT; g.fillStyle = INK; label(g, 'N', x + Math.cos(a) * (R - 9), y + Math.sin(a) * (R - 9));
