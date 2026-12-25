@@ -22,7 +22,7 @@ import * as THREE from 'three';
 //   dia      how bright the diamonds are                            orange  how soon the violet turns orange (0 to 1)
 //   soot     how much smoke it makes                                gas     how thick and bright the sheath is
 export const ENGINES = {
-  big:     { len: 15.5, cell: 2.35, dia: 1.0,  orange: 0.42, soot: 0.0,  gas: 1.0 },
+  big:     { len: 14.0, cell: 2.35, dia: 1.0,  orange: 0.42, soot: 0.0,  gas: 1.0 },
   small:   { len: 12.0, cell: 1.75, dia: 1.15, orange: 0.24, soot: 0.0,  gas: 0.85 },
   classic: { len: 18.0, cell: 2.6,  dia: 0.8,  orange: 0.66, soot: 0.12, gas: 1.15 },
   early:   { len: 20.0, cell: 2.1,  dia: 0.28, orange: 1.0,  soot: 0.75, gas: 1.2 },
@@ -35,7 +35,7 @@ const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const LIGHT = 0.5, OUT = 0.38;              // the engine power at which the burner catches, and at which it goes out
 const REACH = 0.34, DIE = 0.3;                     // seconds for the plume to reach out, and to fall back
 export class Burner {
-  constructor() { this.fresh = true; this.lit = false; this.reach = 0; this.flash = 0; this.puff = 0; this.power = 0; this.heat = 0; this.length = 0; this.thin = 0; }
+  constructor() { this.fresh = true; this.lit = false; this.reach = 0; this.flash = 0; this.puff = 0; this.power = 0; this.heat = 0; this.length = 0; this.thin = 0; this.dry = 0; }
   // `thrust` 0 (cruise) to 1 (full); `height` metres; `mach`. The first call, and any gap over a quarter of a
   // second (a staged picture, a cut), goes straight to how the fire would be by then.
   update(dt, thrust, height = 0, mach = 0.8) {
@@ -44,7 +44,7 @@ export class Burner {
     this.fresh = false;
     this.lit = thrust > (this.lit ? OUT : LIGHT);
     const full = this.lit ? 0.55 + 0.45 * clamp((thrust - OUT) / (1 - OUT)) : 0;
-    this.thin = clamp(height / 12000);
+    this.dry = thrust; this.thin = clamp(height / 12000);
     const long = (0.55 + 0.45 * full) * (1 + 0.45 * this.thin) * (1 + 0.14 * clamp(mach - 0.6, 0, 1.4));
     if (jump) { this.reach = this.lit ? 1 : 0; this.flash = this.puff = 0; this.power = full; this.heat = this.lit ? 1 : 0; this.length = long; return this; }
     if (this.lit && !was) { this.flash = 1; this.puff = 1; }
@@ -153,12 +153,12 @@ void main() {
 
 const FRAG = /* glsl */`
 uniform sampler2D uNoise;
-uniform float uTime, uDeep, uGain, uPuff;
+uniform float uTime, uDeep, uGain, uPuff, uDry;
 uniform vec4 uKind;          // how bright the diamonds, how soon it turns orange, smoke, how thick the sheath
 uniform vec3 uAir;           // the light in the air, for the smoke
 varying vec3 vP, vD; varying float vGlow;
 flat varying vec4 vFire; flat varying vec4 vRun;
-const vec3 HOT = vec3(0.80, 0.88, 1.0), VIOLET = vec3(0.34, 0.24, 1.0), ORANGE = vec3(1.0, 0.36, 0.07), GOLD = vec3(1.0, 0.62, 0.26);
+const vec3 HOT = vec3(0.66, 0.82, 1.0), VIOLET = vec3(0.36, 0.26, 1.35), ORANGE = vec3(1.25, 0.30, 0.035), GOLD = vec3(1.2, 0.60, 0.16);
 // (smoothstep, but also defined when it runs downhill)
 float slope(float a, float b, float x) { x = clamp((x - a) / (b - a), 0.0, 1.0); return x * x * (3.0 - 2.0 * x); }
 void main() {
@@ -197,24 +197,28 @@ void main() {
     float body = slope(1.12, 0.25, rr) * (1.0 - slope(0.62, 1.0, x + n.y * 0.35));
     body *= slope(x * 1.25 - 0.62, x * 1.25 - 0.12, n.x + 0.5 + 0.25 * (1.0 - rr));                  // the ragged tail
     float on = slope(head + 0.2, head - 1.6, z + n.x * 1.5);                                         // the plume reaching out
-    float fade = exp(-2.1 * x) * on;
-    float core = exp(-r * r / (0.30 * (1.0 - 0.6 * x))) * exp(-3.4 * x) * on;
-    float diamond = slope(0.0, 0.55, 1.0 - r / (0.70 - 0.02 * z) - wave * 0.95);
-    diamond = mix(diamond, 0.30 * slope(0.75, 0.0, r), blur) * exp(-0.36 * z / cell) * step(0.0, z) * on * (1.0 + n.y * 0.9);
-    float warm = slope(0.0, 1.0, (x * 1.9 + 0.16 * rr) * (0.55 + 1.1 * uKind.y) + uKind.y * 0.5 - 0.12);
-    float ball = uPuff * exp(-pow((z - head * 0.86) / 1.5, 2.0)) * slope(1.7, 0.2, r + n.x * 1.5 + n.y);
-    vec3 glow = mix(VIOLET, ORANGE, warm) * body * fade * (0.62 * uKind.w)
-      + mix(HOT, GOLD, warm * 0.8) * core * (1.15 - 0.4 * uKind.y)
-      + mix(HOT, vec3(1.0, 0.80, 0.58), uKind.y * 0.8) * diamond * uKind.x * 5.0
-      + (GOLD * 2.2 + 0.4) * ball
+    body *= mix(1.0, 0.15 + 1.75 * (n.y + 0.5), 0.35 + 0.65 * slope(0.0, 0.6, x));                        // streaks in it, stronger as it goes
+    float fade = exp(-1.9 * x) * on;
+    float core = (0.8 * exp(-r * r / 0.34) * exp(-6.5 * x) + 1.3 * exp(-r * r / 0.05) * exp(-3.0 * x)) * on;   // hot gas filling the mouth, and a thin thread on down the middle
+    float diamond = slope(0.0, 0.5 + 0.9 * x, 1.0 - r / (0.72 - 0.015 * z) - wave * (0.95 - 0.45 * x)) * (1.0 - 0.45 * x);   // (sharp at first, longer and softer as they go)
+    diamond = mix(diamond, 0.30 * slope(0.75, 0.0, r), blur) * exp(-0.52 * z / cell) * step(0.0, z) * on * (1.0 + n.y * 0.9);
+    float warm = slope(0.12, 1.0, (x * 1.9 + 0.16 * rr) * (0.55 + 1.1 * uKind.y) + uKind.y * 0.5 - 0.12);
+    float ball = uPuff * exp(-pow((z - head * 0.80 + n.x * 2.0) / 1.7, 2.0)) * slope(1.45, 0.1, r + abs(n.x) * 2.2 + n.y * 0.8);
+    vec3 aged = mix(HOT, GOLD, min(1.0, slope(0.10, 0.5, x) + uKind.y * uKind.y));                         // the hot parts turn gold as they cool, then orange
+    aged = mix(aged, ORANGE, slope(0.35, 0.85, x));
+    vec3 glow = mix(VIOLET * (1.0 + 1.3 * exp(-0.4 * s)), ORANGE, warm) * body * fade * (1.05 * uKind.w)
+      + aged * core * 2.4
+      + aged * diamond * uKind.x * 9.0
+      + mix(ORANGE, GOLD, 0.45 + n.y) * 1.5 * ball
       + vec3(1.0, 0.86, 0.72) * flash * 5.0 * exp(-0.35 * s) * exp(-r * r * 1.1);
     float smoke = soot * slope(0.35, 0.8, x) * slope(1.2, 0.3, rr) * (0.4 + n.x + n.y) * on * (1.0 - slope(0.86, 1.0, x));
-    float thick = (0.30 * body * fade + 0.5 * core + 0.35 * ball) + max(smoke, 0.0) * 0.5;
+    float thick = (0.30 * body * fade + 0.5 * core + 0.15 * ball) + max(smoke, 0.0) * 0.5;
     float keep = exp(-thick * dt * 0.62);
-    light += clear * (glow * power * uGain * dt + uAir * (1.0 - keep) * step(0.001, smoke) * 0.35);
+    // no burner: the hot breath of the engine, dull orange in the pipe and gone a pipe's width behind it
+    glow = glow * power + ORANGE * uDry * (0.5 + n.y) * slope(1.0, 0.15, r) * exp(-0.75 * s);
+    light += clear * (glow * uGain * dt + uAir * (1.0 - keep) * step(0.001, smoke) * 0.35);
     clear *= keep;
   }
-  // barely lit (no burner): a trace of hot gas, so an idling engine is not a dead one
   gl_FragColor = vec4(light, (1.0 - clear) * min(1.0, power * 1.4));
 }`;
 
@@ -224,7 +228,7 @@ function plumeMaterial({ kind = 'big', many = false, steps = 10, deep = 2.6, pro
   return new THREE.ShaderMaterial({
     defines: { STEPS: steps, ...(many ? { MANY: '' } : {}) },
     uniforms: {
-      uNoise: { value: plumeNoise() }, uProbe: probe ?? { value: null }, uTime: { value: 0 }, uDeep: { value: deep }, uGain: { value: 1 }, uPuff: { value: 0 },
+      uNoise: { value: plumeNoise() }, uProbe: probe ?? { value: null }, uTime: { value: 0 }, uDeep: { value: deep }, uGain: { value: 1 }, uPuff: { value: 0 }, uDry: { value: 0 },
       uKind: { value: new THREE.Vector4(K.dia, K.orange, K.soot, K.gas) }, uAir: { value: new THREE.Vector3(0.3, 0.3, 0.32) },
       uFire: { value: new THREE.Vector4(1, 1, 0, 0) }, uSize: { value: new THREE.Vector2(K.len, K.cell) }, uBend: { value: new THREE.Vector2() },
     },
@@ -253,7 +257,9 @@ export function setPlume(m, fire, time, bend, seed = 0) {
   const u = m.material.uniforms, K = m.userData.kind;
   u.uTime.value = time;
   u.uFire.value.set(fire.power, fire.reach, fire.flash * fire.flash, seed);
-  u.uSize.value.set(K.len * fire.length, K.cell * (0.72 + 0.28 * fire.power) * (1 + 0.55 * fire.thin));
+  const lit = fire.reach > 0 || fire.power > 0.01;
+  u.uDry.value = lit ? 0 : 0.03 + 0.06 * fire.dry;
+  u.uSize.value.set(lit ? K.len * fire.length : 3.2, K.cell * (0.72 + 0.28 * fire.power) * (1 + 0.55 * fire.thin));
   u.uPuff.value = fire.puff * Math.min(1, fire.reach * 4);
   if (bend) u.uBend.value.copy(bend);
 }

@@ -31,7 +31,7 @@ const check = (name, ok, extra = '') => { if (ok) passes++; else { fails++; cons
 
 const atmo = { ambSky: [0.2, 0.3, 0.5], ambHorizon: [0.4, 0.4, 0.5], sunIrradiance: () => [3, 2.5, 2], texture: null, sunAz: new THREE.Vector2(1, 0), sunDir: new THREE.Vector3(0.3, 0.5, 0.8).normalize() };
 const world = { shared: { uSunDir: { value: atmo.sunDir }, uCamPos: { value: new THREE.Vector3() } }, field: {}, sunAtCamera: [3, 2.5, 2], cloudTexture: null, width: 844, height: 390, cloudRT: { textures: [null, null] }, hdr: null };
-const camera = { position: new THREE.Vector3(0, 3010, 30) };
+const camera = new THREE.PerspectiveCamera(); camera.position.set(0, 3010, 30);
 const flight = { pos: new THREE.Vector3(0, 3000, 0), quat: new THREE.Quaternion(), stickX: 0.4, stickY: -0.6, boost: 0.5, turn: 0.9, speed: 300, shift: new THREE.Vector3(), tune: { top: 1 } };
 
 let jet = null, threw = '';
@@ -85,11 +85,12 @@ if (jet) {
   }
   // the afterburner: flames grow, the pipes' mouths open, the tail is lit
   flight.boost = 0; for (let i = 0; i < 120; i++) jet.update(1 / 60, flight);
-  const cruise = { len: jet.flames[0].scale.z, pinch: jet.petals.uPinch.value, light: jet.burn.intensity };
+  const long = () => jet.flames[0].material.uniforms.uSize.value.x * jet.flames[0].scale.z;
+  const cruise = { len: long(), pinch: jet.petals.uPinch.value, light: jet.burn.intensity };
   flight.boost = 1; for (let i = 0; i < 120; i++) jet.update(1 / 60, flight);
-  const burner = { len: jet.flames[0].scale.z, pinch: jet.petals.uPinch.value, light: jet.burn.intensity };
+  const burner = { len: long(), pinch: jet.petals.uPinch.value, light: jet.burn.intensity };
   check('at cruise the nozzles are closed down and the flame is short; in afterburner they open and it is long and lights the tail',
-    cruise.pinch > 0.15 && burner.pinch < 0.01 && burner.len > cruise.len * 5 && cruise.light === 0 && burner.light > 3, JSON.stringify({ cruise, burner }));
+    cruise.pinch > 0.15 && burner.pinch < 0.01 && burner.len > 7 && burner.len > cruise.len * 3 && cruise.light === 0 && burner.light > 3, JSON.stringify({ cruise, burner }));
   check('nothing was skipped by the painter', warned.length === 0, warned.slice(0, 3).join(' | '));
 }
 console.warn = warn;
@@ -271,8 +272,8 @@ if (jet) {
   for (const [name, G] of Object.entries(jet.glass)) {
     const sh = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
     G.onBeforeCompile(sh);
-    check(`glass (${name}): one layer that tints what is behind and lays the reflections on top; the picture's alpha is left alone`, G.transparent && G.depthWrite && G.blending === THREE.CustomBlending && G.blendSrc === THREE.SrcAlphaFactor && G.blendDst === THREE.SrcColorFactor && G.blendSrcAlpha === THREE.ZeroFactor && G.blendDstAlpha === THREE.OneFactor && G.roughness <= 0.03);
-    check(`glass (${name}): its shader darkens toward the edge and fades in mist (both changes found their place)`, sh.fragmentShader.includes('gEdge') && sh.fragmentShader.includes('gl_FragColor.a * tv') && !sh.fragmentShader.includes('cl.rgb / max(1.0 - cl.a, 0.25), gl_FragColor.rgb, tv') && !sh.fragmentShader.includes('#include <opaque_fragment>\n#include <opaque_fragment>'));
+    check(`glass (${name}): one layer that dims what is behind and lays the reflections on top; the picture's alpha is left alone`, G.transparent && G.depthWrite && G.blending === THREE.CustomBlending && G.blendSrc === THREE.OneFactor && G.blendDst === THREE.OneMinusSrcAlphaFactor && G.blendSrcAlpha === THREE.ZeroFactor && G.blendDstAlpha === THREE.OneFactor && G.roughness <= 0.06);
+    check(`glass (${name}): its shader darkens toward the edge and fades in mist (both changes found their place)`, sh.fragmentShader.includes('gEdge') && sh.fragmentShader.includes('gl_FragColor *= tv') && sh.fragmentShader.includes('uCoat') && !sh.fragmentShader.includes('cl.rgb / max(1.0 - cl.a, 0.25), gl_FragColor.rgb, tv') && !sh.fragmentShader.includes('#include <opaque_fragment>\n#include <opaque_fragment>'));
   }
   check('a tyre is never shiny, and the pilot and seat can glow after dark', jet.mats.tyre.roughness >= 0.9 && jet.mats.tyre.metalness === 0 && jet.mats.tyre.envMapIntensity <= 0.5 && jet.mats.pilot.emissiveIntensity === 1 * (jet.dark ?? 0) && jet.mats.seat.emissive.getHex() > 0);
   const asked = { flap: 1, brake: 1, sweep: 1, pitch: 0.6, roll: -0.6, thrust: 1, gear: 0 };

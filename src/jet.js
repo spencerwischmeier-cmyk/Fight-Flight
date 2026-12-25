@@ -141,43 +141,71 @@ function makeEnvironment(renderer, atmo) {
 }
 
 // ---------------------------------------------------------------- the canopy's glass
-// Smoky gold glass you see into. One blended layer, no copy of the picture: the blend is
-//   picture = tint * (what is behind + shine)
-// (source factor: the alpha written; destination factor: the colour written), so what is behind (the pilot's
-// helmet, the seat) comes through tinted gold, channel by channel, and the sky and the lights lie on top as sharp
-// reflections with the gold of the coating. The tint is thin looking straight in and darkens toward the edges,
-// where the eye looks along the glass. `map` is a painted frame (dark is frame), or null. The picture is drawn in
-// half floats, so the alpha (the shine, in units of the tint) may be far over 1 for the sun's glint.
-const GLASS_TINT = [0.76, 0.63, 0.41];      // (two thirds of the light gets through: the floor under the whole glass is painted dark, see glassPlan, so no pale skin shines up through it)
+// Glass you see into: one blended layer, no copy of the picture. The blend is
+//   picture = what the glass reflects + what is behind it * how much it lets through
+// (premultiplied). What it reflects is worked out here, not by the material's own light: the sky and the sea as they
+// lie round the aircraft, with the horizon drawn as a crisp line where the glass really mirrors it (the reflection
+// table is far too coarse for one, which is what made it swim), a little of it looking straight in and a great deal
+// along the glass, in the colour of the coating; and the sun, a hard point with a thin bright line through it where
+// the glass is curved one way only. `coat` says whose glass it is: gold on the modern ones, smoke on the older
+// ones, clear on the earliest. `map` is a painted frame (dark is frame), or null.
+//   coat   what it reflects looking straight in, as a colour         through   how much of what is behind comes through
+export const COATS = {
+  gold:  { coat: [0.235, 0.150, 0.052], through: 0.66 },
+  smoke: { coat: [0.085, 0.088, 0.092], through: 0.62 },
+  clear: { coat: [0.048, 0.050, 0.052], through: 0.86 },
+};
+const coatOf = era => COATS[era === 'early' ? 'clear' : era === 'classic' ? 'smoke' : 'gold'];
+const GLASS_PARS = /* glsl */`
+uniform vec4 uCoat; uniform vec3 uSunAt, uSunLit;      // uSunAt: toward the sun, in the camera's coordinates
+vec3 glassSky(vec3 d) { return textureLod(envMap, envMapRotation * d, 0.0).rgb; }`;
 const GLASS = /* glsl */`
 {
-  const vec3 gLuma = vec3(0.2126, 0.7152, 0.0722);
   float gFrame = 0.0;
   #ifdef USE_MAP
     gFrame = 1.0 - smoothstep(0.25, 0.7, texture2D(map, vMapUv).g);
   #endif
-  float gNdv = saturate(dot(normal, mirrorUp(normalize(vViewPosition))));      // (in the floor's reflection both are the real ones)
-  float gEdge = (1.0 - gNdv) * (1.0 - gNdv);                              // 0 looking straight in, 1 along the glass
-  vec3 gTint = vec3(${GLASS_TINT.join(', ')}) * (1.0 - 0.74 * gEdge);     // how much of what is behind gets through
-  // what the glass adds: its reflections, and a breath of dust on it; a frame is lit like dark paint and lets nothing by
-  float gShine = mix(dot(totalSpecular + totalDiffuse * 0.012, gLuma), dot(totalDiffuse, gLuma) * 0.22, gFrame);
-  outgoingLight = mix(gTint, vec3(0.02), gFrame);
-  diffuseColor.a = gShine / dot(outgoingLight, gLuma);
+  vec3 gEye = mirrorUp(normalize(vViewPosition));                          // (in the floor's reflection this and the normal are the real ones)
+  float gNdv = saturate(dot(normal, gEye));
+  float gEdge = (1.0 - gNdv) * (1.0 - gNdv); gEdge *= gEdge * (1.0 - gNdv);
+  vec3 gAway = reflect(-gEye, normal), gDir = normalize((vec4(gAway, 0.0) * viewMatrix).xyz);
+  vec3 gPic;
+  #ifdef ENVMAP_TYPE_PMREM
+    if (uVeilOn > 0.5) {      // out of doors: sky above, sea below, and the line between them where it truly is
+      float gW = clamp(fwidth(gDir.y) * 1.2, 0.004, 0.08);
+      vec3 gUp = glassSky(normalize(vec3(gDir.x, max(gDir.y, 0.035), gDir.z))), gLow = glassSky(normalize(vec3(gDir.x, min(gDir.y, -0.05), gDir.z)));
+      gPic = mix(gLow * 0.72, gUp, smoothstep(-gW, gW, gDir.y));
+    } else gPic = glassSky(gDir) * 1.15;
+  #else
+    gPic = vec3(0.4);
+  #endif
+  vec3 gMirror = uCoat.rgb + (1.0 - uCoat.rgb) * gEdge;                    // how much of it the glass mirrors, by angle
+  float gSun = saturate(dot(gAway, uSunAt));
+  vec3 gGlint = uSunLit * (texture2D(uProbe, vec2(0.5)).r * uVeilOn) * (90.0 * pow(gSun, 6000.0) + 2.2 * pow(gSun, 420.0) + 0.05 * pow(gSun, 24.0));
+  vec3 gShine = gMirror * (gPic + gGlint) + reflectedLight.directSpecular * (0.35 - 0.2 * uVeilOn) + totalDiffuse * 0.004;      // (and a breath of dust)
+  outgoingLight = mix(gShine, totalDiffuse * 0.12, gFrame);
+  diffuseColor.a = 1.0 - mix(uCoat.a * (1.0 - gEdge) * (0.80 + 0.20 * gNdv), 0.0, gFrame);
 }`;
 // (mist between the eye and the glass: the glass fades out of the picture; what is behind it is already misted)
-const GLASS_VEIL = VEIL_MAIN.replace('gl_FragColor.rgb = mix(cl.rgb / max(1.0 - cl.a, 0.25), gl_FragColor.rgb, tv);', 'gl_FragColor = vec4(mix(vec3(1.0), gl_FragColor.rgb, tv), gl_FragColor.a * tv);');
-function makeGlass(veil, map) {
+const GLASS_VEIL = VEIL_MAIN.replace('gl_FragColor.rgb = mix(cl.rgb / max(1.0 - cl.a, 0.25), gl_FragColor.rgb, tv);', 'gl_FragColor *= tv;');
+const glassLook = () => ({ uCoat: { value: new THREE.Vector4(...COATS.gold.coat, COATS.gold.through) }, uSunAt: { value: new THREE.Vector3(0, 1, 0) }, uSunLit: { value: new THREE.Vector3() } });
+function makeGlass(veil, map, look = glassLook()) {
   const m = veil(new THREE.MeshStandardMaterial({
-    map, color: 0xffffff, metalness: 0.1, roughness: 0.02, envMapIntensity: 1.45, transparent: true, depthWrite: true,
-    blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.SrcColorFactor,
+    map, color: 0xffffff, metalness: 0, roughness: 0.05, transparent: true, depthWrite: true,
+    blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,      // (the picture's own alpha is left as it was)
   }));
   const veiled = m.onBeforeCompile;
+  m.userData.look = look;
   m.onBeforeCompile = sh => {
     veiled(sh);
-    sh.fragmentShader = sh.fragmentShader.replace(VEIL_MAIN, GLASS_VEIL).replace('#include <opaque_fragment>', GLASS + '\n#include <opaque_fragment>');
+    Object.assign(sh.uniforms, look);
+    sh.fragmentShader = sh.fragmentShader.replace(VEIL_MAIN, GLASS_VEIL).replace('#include <opaque_fragment>', GLASS + '\n#include <opaque_fragment>')
+      .replace('void main() {', GLASS_PARS + '\nvoid main() {');
+    // (the model viewer has no weather: it gets a plain "no cloud, full sun")
+    if (!sh.uniforms.uVeilOn) sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'const float uVeilOn = 1.0;\nvoid main() {');
   };
-  m.customProgramCacheKey = () => 'veil-glass3-' + (map ? 'framed' : 'clear');
+  m.customProgramCacheKey = () => 'veil-glass4-' + (map ? 'framed' : 'clear');
   return m;
 }
 
@@ -218,6 +246,25 @@ function pipeShapes(model) {
   });
 }
 const PIPE_R = 0.66;                                // the radius of a pipe's mouth where an aircraft's `flameWide` is 1, metres
+// The back wall itself: looking up a real pipe you see the turbine's cone, and round it the rings and spokes that hold
+// the flame. They glow first, with darkness between them; in full burner it is all one glare. (Its disc's own uv.)
+function makeGlow() {
+  const m = new THREE.MeshBasicMaterial({ color: 0x000000 });
+  m.defines = { USE_UV: '' };
+  m.onBeforeCompile = sh => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `{
+      vec2 g = vUv * 2.0 - 1.0; float r = length(g), a = atan(g.y, g.x) * 0.15915494;
+      vec3 k = (vec3(r) - vec3(0.44, 0.67, 0.90)) * 26.0; k = exp(-k * k);
+      float s = abs(fract(a * 14.0) - 0.5) * r * 0.449 * 26.0;
+      float iron = max(max(k.x, max(k.y, k.z)), exp(-s * s * 1.6) * smoothstep(0.24, 0.32, r) * 0.8);
+      iron = mix(iron, 0.30 + 0.35 * g.y, smoothstep(0.30, 0.25, r));
+      outgoingLight *= mix(0.16 + 1.15 * iron, 1.0, smoothstep(0.8, 6.0, diffuse.r));
+    }
+    #include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => 'pipe-glow';
+  return m;
+}
 // How the back wall of a pipe glows, from how hot it is (0 cold iron, 1 in full burner): black, dull red, orange,
 // yellow-white, as metal does; it cools back down through the same colours.
 function hotIron(c, heat, dry = 0.05) { const h = heat * heat; return c.setRGB(dry + 9.5 * h * (0.35 + 0.65 * heat), 0.42 * dry + 4.6 * h * h, 0.12 * dry + 2.3 * h * h * h); }
@@ -539,6 +586,7 @@ function makePilot(veil, head) {
 }
 
 function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0, 0.86, -4.8) }, hurt = { value: 0 }) {
+  const look = glassLook();                                  // (both kinds of glass share one coating)
   const skin = withScorch(veil(new THREE.MeshStandardMaterial({
     map: paint.map, roughnessMap: paint.orm, metalnessMap: paint.orm, normalMap: paint.normal,
     roughness: 1, metalness: 1, envMapIntensity: 1.0,
@@ -551,11 +599,11 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
     // blades, probes, visors: dark, but lit like everything else (unlit they read as holes against a bright sky)
     dark: veil(new THREE.MeshStandardMaterial({ color: 0x0d0e10, metalness: 0.55, roughness: 0.4 })),
     // the canopy: glass you see into. One for an aircraft that brings its own frame, one with a frame painted on.
-    canopy: makeGlass(veil, null), canopyFramed: makeGlass(veil, paintCanopy()),
+    canopy: makeGlass(veil, null, look), canopyFramed: makeGlass(veil, paintCanopy(), look),
     nozzles: withPetals(veil(new THREE.MeshStandardMaterial({ map: paintNozzle(), color: 0xffffff, metalness: 0.9, roughness: 0.48, side: THREE.DoubleSide })), petals),
     bores: withPetals(veil(new THREE.MeshStandardMaterial({ color: 0x1b1614, metalness: 0.2, roughness: 0.9, envMapIntensity: 0.08, emissive: new THREE.Color(1, 0.3, 0.07), emissiveIntensity: 0 })), petals),      // (emissive: they glow after the burner has been lit, see update)
     // under the glass: the canopy's frame, the seat, and a pilot in a pale helmet
-    frame: veil(new THREE.MeshStandardMaterial({ color: 0x1d2024, metalness: 0.6, roughness: 0.45 })),
+    frame: veil(new THREE.MeshStandardMaterial({ color: 0x121417, metalness: 0, roughness: 0.82, envMapIntensity: 0.6 })),      // (dark and matt, so the glass is the bright thing)
     seat: veil(new THREE.MeshStandardMaterial({ color: 0x2c2f35, metalness: 0.1, roughness: 0.7, emissive: 0x1c2a24, emissiveIntensity: 0 })),      // (emissive: the glow of the instruments after dark, see render)
     pilot: makePilot(veil, head),
     // formation-light strips: pale and dull by day, glowing when the sky is dark (see render)
@@ -581,7 +629,7 @@ export async function lookPreview(id, opts = {}) {
   mats.skin.envMapIntensity = scheme.shine ?? 1;
   mats.lights.emissiveIntensity = 1.3 * (opts.dark ?? 0);
   if (!model.parts.frame) mats.canopy = mats.canopyFramed;
-  const glow = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 0.2, 0.06) });
+  const glow = makeGlow();
   const body = mountAircraft(model, mats, glow);
   poseMovers(model, body.movers, opts.input ?? {}, {});
   if (body.mesh.canopy) body.mesh.canopy.renderOrder = 1;
@@ -637,7 +685,7 @@ export class Jet {
 
     const veil = m => withVeil(m, this.shared);
     this.petals = { uPipe: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(0, 0, 99)) }, uPinch: { value: 0 } };
-    this.glow = new THREE.MeshBasicMaterial({ color: 0x000000 });
+    this.glow = makeGlow();
     // every kind of surface a model can name (anything else is drawn like skin)
     this.head = { value: new THREE.Vector3() };                  // the middle of the pilot's helmet, for the pilot's colours
     this.hurt = { value: 0 };                                    // how scorched the skin is, 0 to 1 (the fight's damage)
@@ -947,6 +995,8 @@ export class Jet {
       f.position.copy(at[i]); dressPlume(f, engine, (pipes[i]?.deep ?? 1.2) / (PIPE_R * this.flameWide));
     });
     this.burner.fresh = true;
+    const coat = coatOf(airframeById(model.id)?.era);
+    this.glass.clear.userData.look.uCoat.value.set(...coat.coat, coat.through);
     this.wingtips = model.anchors.wingtips;
     for (const t of this.trails) t.count = 0;
     this.contrail.count = 0;
@@ -1156,7 +1206,7 @@ export class Jet {
     if (studio) fire.fresh = true; else { fire.update(dt, b, flight.pos.y, flight.mach ?? 0.8); this._bend(dt, flight); }
     for (let i = 0; i < this.flames.length; i++) {
       const f = this.flames[i];
-      f.visible = !!f.userData.on && !studio && (fire.reach > 0 || fire.power > 0.01);
+      f.visible = !!f.userData.on && !studio;
       if (!f.visible) continue;
       f.scale.set(wide, wide * f.userData.tall, wide);
       setPlume(f, fire, this.time, this.bend, i * 0.37);
@@ -1164,7 +1214,7 @@ export class Jet {
     // the pipes' back walls and their insides: a dull red at cruise, white-hot in afterburner, and slow to cool
     // (nearly cold in the showroom)
     const hot = studio ? 0 : fire.heat, surge = fire.flash * fire.flash;
-    hotIron(this.glow.color, hot, studio ? 0.006 : 0.05 + 0.1 * b);
+    hotIron(this.glow.color, hot, studio ? 0.02 : 0.10 + 0.25 * b);
     this.mats.bores.emissiveIntensity = studio ? 0 : hot * hot * 1.5 + surge * 2;
     if (studio) {                                            // the rim light, high behind the tail
       this.burn.intensity = 850;
@@ -1293,6 +1343,7 @@ export class Jet {
       this.sun.position.copy(focus).addScaledVector(this.atmo.sunDir, 40);
     }
     this.sun.target.position.copy(focus);
+    const G = this.glass.clear.userData.look; G.uSunLit.value.set(e[0], e[1], e[2]); G.uSunAt.value.copy(this.atmo.sunDir); if (camera.matrixWorldInverse) { camera.updateMatrixWorld(); G.uSunAt.value.transformDirection(camera.matrixWorldInverse); }
     for (const t of this.trails) {
       if (studio) break;
       t.rebuild(camera.position);
