@@ -272,7 +272,7 @@ ours had done anything (a matt paint, a tyre and the inside of a pipe shone alik
 A material made through `own` (in `makeMaterials`, or `jet.own`) has `userData.shine`: `withVeil` then multiplies the
 surroundings' light by it. The cockpit's materials do not, on purpose (they were tuned without).
 `jet.day` (two numbers, `render`) is how much of the sun and of the sky's diffuse light those surfaces give back: 1 and 1
-under every sky but noon, 0.55 and 0.58 there. That is what made the noon white go: the camera cannot close its iris.
+under every sky but noon, 0.58 and 0.46 there. That is what made the noon white go: the camera cannot close its iris.
 
 ## Looking at it
 

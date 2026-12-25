@@ -37,7 +37,7 @@ try {
   const wavy = new THREE.DataTexture(nd, 128, 128); wavy.wrapS = wavy.wrapT = THREE.RepeatWrapping; wavy.magFilter = wavy.minFilter = THREE.LinearFilter; wavy.needsUpdate = true;      // (stands in for the game's noise)
   const post = new Post(renderer, { probe: clear, noise: wavy }); post.resize(W, H); game.post = post;
   game.scenery = { sky: 'dusk' }; game.params = new URLSearchParams('still=1');
-  const jet = new Jet(renderer, world, atmo); jet.spread = false;
+  const jet = new Jet(renderer, world, atmo); jet.spread = false; jet.staged = false;
   // the sky behind: the same table of colours the game's sky is drawn from, and a plain sea under it
   const back = new THREE.Scene(), bm = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false,
     uniforms: { uSkyLut: { value: atmo.texture }, uSunAz: { value: atmo.sunAz }, uSun: { value: atmo.sunDir }, uSea: vec(), uE: vec() },

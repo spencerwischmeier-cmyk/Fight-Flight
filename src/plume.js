@@ -23,7 +23,7 @@ import * as THREE from 'three';
 //   soot     how much smoke it makes                                gas     how thick and bright the sheath is
 export const ENGINES = {
   big:     { len: 14.0, cell: 2.35, dia: 1.0,  orange: 0.42, soot: 0.0,  gas: 1.0 },
-  small:   { len: 12.0, cell: 1.75, dia: 1.15, orange: 0.24, soot: 0.0,  gas: 0.85 },
+  small:   { len: 13.5, cell: 1.75, dia: 1.15, orange: 0.24, soot: 0.0,  gas: 0.85 },
   classic: { len: 18.0, cell: 2.6,  dia: 0.8,  orange: 0.66, soot: 0.12, gas: 1.15 },
   early:   { len: 20.0, cell: 2.1,  dia: 0.28, orange: 1.0,  soot: 0.75, gas: 1.2 },
 };
@@ -216,7 +216,8 @@ void main() {
     float core = (0.8 * exp(-r * r / 0.34) * exp(-6.5 * x) + 1.3 * exp(-r * r / 0.05) * exp(-3.0 * x)) * on;   // hot gas filling the mouth, and a thin thread on down the middle
     float diamond = lengthwise * 0.30 * slope(0.75, 0.0, r) * exp(-0.52 * z / cell) * step(0.0, z) * on;
     float warm = slope(0.12, 1.0, (x * 1.9 + 0.16 * rr) * (0.55 + 1.1 * uKind.y) + uKind.y * 0.5 - 0.12);
-    float ball = uPuff * exp(-pow((z - head * 0.80 + n.x * 2.0) / 1.7, 2.0)) * slope(1.45, 0.1, r + abs(n.x) * 2.2 + n.y * 0.8);
+    float bz = (z - head * 0.80 + n.x * 2.0) / 1.7;
+    float ball = uPuff * exp(-bz * bz) * slope(1.45, 0.1, r + abs(n.x) * 2.2 + n.y * 0.8);
     vec3 old = aged(HOT, x);
     vec3 glow = mix(VIOLET * (1.0 + 1.3 * exp(-0.4 * s)), ORANGE, warm) * body * fade * (1.05 * uKind.w)
       + old * core * 2.4
@@ -238,7 +239,8 @@ void main() {
     float shine = diamonds(z, r, x, cell, n, wave) * exp(-0.50 * z / cell) * slope(head + 0.2, head - 1.6, z) * slope(len, len * 0.8, z);
     light += aged(HOT, x) * shine * (1.0 - lengthwise) * uKind.x * 5.2 * min(1.0 / slant, 2.6) * mix(clear, 1.0, 0.6) * power * uGain;
   }
-  gl_FragColor = vec4(light, (1.0 - clear) * min(1.0, power * 1.4));
+  // (never less than nothing, never a runaway: one bad pixel would spread through the whole glow)
+  gl_FragColor = vec4(clamp(light, 0.0, 80.0), (1.0 - clear) * min(1.0, power * 1.4));
 }`;
 
 // ---------------------------------------------------------------- the material and the meshes

@@ -1226,6 +1226,10 @@ export class Jet {
     const b = studio ? 0 : flight.spool ?? flight.boost ?? 0, shut = this.pinch * (1 - input.thrust), wide = PIPE_R * this.flameWide * (1 - shut);
     this.petals.uPinch.value = shut;
     const fire = this.burner;
+    // (the test rig draws one staged picture after another: a throttle that jumps there is a new picture, not a burner catching)
+    if (this.staged == null && game.params) this.staged = !!game.params.has?.('still');
+    if (this.staged && Math.abs(b - (this.lastB ?? b)) > 0.3) fire.fresh = true;
+    this.lastB = b;
     if (studio) fire.fresh = true; else { fire.update(dt, b, flight.pos.y, flight.mach ?? 0.8); this._bend(dt, flight); }
     for (let i = 0; i < this.flames.length; i++) {
       const f = this.flames[i];
@@ -1307,7 +1311,7 @@ export class Jet {
     if (dt > 0.002 && dt < 0.25 && Math.abs(q.w) > 0.9) { const k = 2 * Math.sign(q.w) / dt; up = q.x * k; side = -q.y * k; }
     const e = 1 - Math.exp(-dt * 7), lim = v => Math.min(1.6, Math.max(-1.6, v));
     // (per pipe radius squared: about a metre at the tail in the hardest pull)
-    this.bend.x += (lim(side) * 0.0065 - this.bend.x) * e; this.bend.y += (lim(up) * 0.0065 - this.bend.y) * e;
+    this.bend.x += (lim(side) * 0.0095 - this.bend.x) * e; this.bend.y += (lim(up) * 0.0095 - this.bend.y) * e;
   }
 
   // The sky has changed (scenery.js, setSky): paint the jets' reflections again from the new one.
@@ -1392,7 +1396,7 @@ export class Jet {
     // At noon the sun and the sky are so bright that grey paint came out white. A camera would close its iris; this one
     // cannot, so the paint takes less of both: a satin mid grey with real shade under the wings, as in photographs.
     const noon = studio ? 0 : 1 - Math.min(1, dark * 2.5);
-    this.day.value.set(1 - 0.45 * noon, 1 - 0.42 * noon);
+    this.day.value.set(1 - 0.42 * noon, 1 - 0.54 * noon);
     const steps = world.qualityName === 'smooth' ? 7 : 10;                     // (fewer steps through the fire where the phone asks for less work)
     for (const f of this.flames) { const u = f.material.uniforms; u.uSteps.value = steps; u.uGain.value = 1.3 - 0.3 * Math.min(1, dark * 1.4); u.uAir.value.set(a[0] * 1.6 + e[0] * 0.05, a[1] * 1.6 + e[1] * 0.05, a[2] * 1.6 + e[2] * 0.05); }
     this.lamps.visible = (dark > 0.01 || this.landingOn > 0) && !inside;      // (the landing lamp is lit by day too)
