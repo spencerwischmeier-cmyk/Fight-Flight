@@ -135,6 +135,48 @@ function attitude(fwd, bank, right, out) {
   return out.setFromRotationMatrix(_m);
 }
 
+// A jet, a ship, a ground target or a friend: every field any of them will ever have is named here, whoever uses it. (Round 11: enemies and
+// friends used to be made in two places and were given some fields later. To the engine they were things of several kinds, and every number
+// read from one in the code they share made garbage: most of what the fight made. So: a new field goes in here. See docs/PILOTS.md.)
+class Craft {
+  constructor(own) {
+    this.alive = false; this.pos = new THREE.Vector3(); this.fwd = new THREE.Vector3(0, 0, -1); this.vel = new THREE.Vector3(); this.right = new THREE.Vector3(1, 0, 0);
+    this.quat = new THREE.Quaternion(); this.speed = 285; this.bank = 0; this.hp = 100; this.state = 'attack'; this.timer = 0; this.cooldown = 6; this.turn = 0.4;
+    this.side = 1;
+    this.orbit = 0; this.flareT = 0; this.flared = 0; this.smokeT = 0; this.dist = 0; this.sx = 0; this.sy = 0; this.on = false;
+    // what sort of enemy it is
+    this.kind = 'fighter'; this.k = KINDS.fighter; this.size = 1; this.maxHp = 100; this.score = 100; this.cx = 0; this.cz = -1;
+    // the multi-target lock's hold on it
+    this.spLock = 0; this.spCan = false; this.spT = 0; this.spHid = false; this.spScore = 0;
+    // a heavy's goal and tail gun; an ace's breaks
+    this.gx = 0; this.gz = 0; this.hasGoal = false; this.holdCourse = false; this.gunT = 0; this.jink = 0; this.jinkT = 0;
+    // a ship: where it points, how far it has sunk, is it roused
+    this.ship = false; this.heading = 0; this.down = 0; this.list = 0; this.trim = 0; this.sink = 0; this.flakT = 0; this.landT = 0; this.veer = 0; this.hot = true;
+    // its course, the ship it keeps station on and where; can its guns see the jet
+    this.course = 0; this.aim = 0; this.cruise = 0; this.lead = null; this.ax = 0; this.az = 0; this.see = true; this.seeT = 0;
+    // a ground target: the ground it stands on; is it a burnt-out wreck
+    this.site = false; this.base = 0; this.wreck = false; this.pops = 0;
+    // a jet: how hard it is turning, nose-up for it, burner (0 to 1), hit flash, its smoke and wingtip trails
+    this.pull = 0; this.aoa = 0; this.burn = 0; this.hitT = 0; this.trail = -1; this.trailLv = 0; this.vapL = -1; this.vapR = -1;
+    // hidden by a jammer; the other of its pair; the move it is flying (pilots.js); what a gunship was sent after
+    this.jammed = false; this.pal = null; this.second = null; this.trick = ''; this.mv = ''; this.mvT = 0; this.mvFor = 0; this.mvWait = 0; this.mvSide = 1; this.mvX = 0;
+    this.mvZ = -1; this.twist = 0; this.hunt = null; this.prey = null; this.mate = null; this.preyT = 0; this.huntT = 0; this.mvMate = null; this.aircraft = '';
+    this.gunH = null; this.gunV = 0.08; this.mark = null; this.plain = false; this.ace = null; this.craft = null; this.anchors = null; this.tint = null; this.force = '';
+    this.way = ''; this.wayT = 0; this.gate = -1; this.lane = 0; this.fired = false; this.route = null; this.awayX = 0; this.awayY = 0; this.awayZ = 0; this.landAt = 0;
+    this.landOn = 0;
+    // shot down: seconds until it breaks up, and how fast it rolls on the way
+    this.fall = 0; this.spin = 0;
+    // a ship's goal; the slope a site stands on and where its guns point
+    this.reach = 0; this.arrived = false; this.tiltX = 0; this.tiltZ = 0; this.aimH = 0; this.aimV = 0;
+    // a friend's: which of the four it is, whom it is after, its orders, and its place on the wing: the frame it is laid off in, where it is from the player, how fast that moves
+    this.friend = false; this.slot = -1; this.name = ''; this.mesh = null; this.target = null; this.pickT = 0; this.home = false; this.dead = false; this.invuln = 0;
+    this.kills = 0; this.pilot = null; this.order = null; this.after = 'jets'; this.low = null;
+    this.fan = 0; this.head = 0; this.formed = false; this.away = false; this.broke = false; this.flakOk = 0; this.wingX = 0; this.wingZ = 0; this.runT = 0;
+    this.flashT = 0; this.gunN = 0; this.frame = null; this.off = null; this.offV = null;
+    Object.assign(this, own);
+  }
+}
+
 export class Combat {
   constructor({ jet, world, flight }) {
     this.world = world; this.flight = flight; this.jet = jet;
@@ -175,21 +217,7 @@ export class Combat {
     };
     // (after the jets come MAX_SHIPS places for ships, then MAX_SITES for ground targets. e.ship is true for all of
     // those: things on the surface, which jets never take the place of. e.site is true for the ground targets.)
-    this.enemies = Array.from({ length: MAX_ENEMIES + MAX_SHIPS + MAX_SITES + FORT_PARTS }, (_, i) => ({
-      alive: false, pos: new THREE.Vector3(), fwd: new THREE.Vector3(0, 0, -1), vel: new THREE.Vector3(), right: new THREE.Vector3(1, 0, 0),
-      quat: new THREE.Quaternion(), speed: 285, bank: 0, hp: 100, state: 'attack', timer: 0, cooldown: 6, turn: 0.4, side: 1,
-      orbit: 0, flareT: 0, flared: 0, smokeT: 0, dist: 0, sx: 0, sy: 0, on: false,
-      kind: 'fighter', k: KINDS.fighter, size: 1, maxHp: 100, score: 100, cx: 0, cz: -1,       // what sort of enemy it is
-      spLock: 0, spCan: false, spT: 0, spHid: false, spScore: 0,                                 // the multi-target lock's hold on it
-      gx: 0, gz: 0, hasGoal: false, holdCourse: false, gunT: 0, jink: 0, jinkT: 0,                                 // a heavy's goal and tail gun; an ace's breaks
-      ship: i >= MAX_ENEMIES, heading: 0, down: 0, list: 0, trim: 0, sink: 0, flakT: 0, landT: 0, veer: 0, hot: true,      // a ship: where it points, how far it has sunk, is it roused
-      course: 0, aim: 0, cruise: 0, lead: null, ax: 0, az: 0, see: true, seeT: 0,                                  // its course, the ship it keeps station on and where; can its guns see the jet
-      site: i >= MAX_ENEMIES + MAX_SHIPS, base: 0, wreck: false, pops: 0,                                            // a ground target: the ground it stands on; is it a burnt-out wreck
-      pull: 0, aoa: 0, burn: 0, hitT: 0, trail: -1, trailLv: 0, vapL: -1, vapR: -1,      // a jet: how hard it is turning, nose-up for it, burner (0 to 1), hit flash, its smoke and wingtip trails
-      jammed: false, pal: null, second: null, trick: '', mv: '', mvT: 0, mvFor: 0, mvWait: 0, mvSide: 1, mvX: 0, mvZ: -1, twist: 0, hunt: null, ace: null, craft: null, anchors: null, tint: null, force: '', way: '', wayT: 0, gate: -1, lane: 0, fired: false, route: null, awayX: 0, awayY: 0, awayZ: 0,      // hidden by a jammer; the other of its pair; the move it is flying (pilots.js); what a gunship was sent after
-      fall: 0, spin: 0,                                                                  // shot down: seconds until it breaks up, and how fast it rolls on the way
-      reach: 0, arrived: false, tiltX: 0, tiltZ: 0, aimH: 0, aimV: 0,                    // a ship's goal; the slope a site stands on and where its guns point
-    }));
+    this.enemies = Array.from({ length: MAX_ENEMIES + MAX_SHIPS + MAX_SITES + FORT_PARTS }, (_, i) => new Craft({ ship: i >= MAX_ENEMIES, site: i >= MAX_ENEMIES + MAX_SHIPS }));
     this.missiles = Array.from({ length: MAX_MISSILES }, () => ({
       alive: false, pos: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, -1), right: new THREE.Vector3(1, 0, 0),
       speed: 0, max: 0, turn: 0, seek: 0, life: 0, fuse: 0, age: 0, prev: 1e9, target: null, mine: true, ribbon: -1, spoof: false,
@@ -203,14 +231,9 @@ export class Combat {
     }));
     // friendly aircraft: a small pool of their own, never in `enemies` (nothing of the player's locks or hits them).
     // Each has the fields an enemy jet has, so it flies, smokes, falls and breaks up by the same code.
-    this.friends = Array.from({ length: MAX_FRIENDS }, (_, i) => ({
-      alive: false, friend: true, slot: i, name: FRIEND_NAMES[i], aircraft: FIRST_JET, anchors: null, mesh: null,
-      pos: new THREE.Vector3(), fwd: new THREE.Vector3(0, 0, -1), vel: new THREE.Vector3(), right: new THREE.Vector3(1, 0, 0),
-      quat: new THREE.Quaternion(), speed: 285, bank: 0, hp: FRIEND.armour, maxHp: FRIEND.armour, state: 'attack', timer: 0, cooldown: 4, turn: 0.44, side: 1,
-      orbit: 0, flareT: 0, flared: 0, dist: 0, sx: 0, sy: 0, on: false, kind: 'friend', k: FRIEND, size: 1, score: 0,
-      pull: 0, aoa: 0, burn: 0, hitT: 0, trail: -1, trailLv: 0, vapL: -1, vapR: -1, fall: 0, spin: 0,
-      target: null, pickT: 0, gunT: 0, home: false, dead: false, invuln: 0, kills: 0, ship: false, site: false,
-      frame: new THREE.Quaternion(), off: new THREE.Vector3(), offV: new THREE.Vector3(),          // its place on the wing: the frame it is laid off in, where it is from the player, how fast that moves
+    this.friends = Array.from({ length: MAX_FRIENDS }, (_, i) => new Craft({
+      friend: true, slot: i, name: FRIEND_NAMES[i], aircraft: FIRST_JET, hp: FRIEND.armour, maxHp: FRIEND.armour, cooldown: 4, turn: 0.44, kind: 'friend', k: FRIEND, score: 0, low: 400,
+      frame: new THREE.Quaternion(), off: new THREE.Vector3(), offV: new THREE.Vector3(),
     }));
     this.friendMesh = {};             // one instanced mesh an aircraft kind, built the first time one of that kind is sent
     this.parts = Array.from({ length: 300 }, () => ({ alive: false, kind: '', pos: new THREE.Vector3(), vel: new THREE.Vector3(), age: 0, life: 1, s0: 1, s1: 1, seed: 0, ribbon: -1, puff: 0 }));
@@ -1044,49 +1067,83 @@ export class Combat {
 
   // Fly a jet (an enemy's or a friend's) toward `goal` (a point; _b is fine) for one step: clear of the land, banked
   // for the turn, pulling, gaining and losing speed. rate: the turn it may use (rad/s); want: the speed it wants.
+  // (Round 11: written out long. A number handed to a small function that is not folded into this one is made into an object
+  // first, and clamp(), ease() and steer() called from here were most of the garbage the fight made: 950 bytes a jet a frame.
+  // The land ahead is looked up ten times a second, not every frame: it is five seconds off.)
   _fly(e, goal, rate, want, dt) {
-    const k = e.k;
-    const G = this.ground, land = !G ? 0 : e.route ? Math.max(0, G(e.pos.x, e.pos.z)) : Math.max(G(e.pos.x, e.pos.z), G(e.pos.x + e.vel.x * 2.5, e.pos.z + e.vel.z * 2.5), G(e.pos.x + e.vel.x * 5, e.pos.z + e.vel.z * 5));
+    const k = e.k, G = this.ground, pos = e.pos, vel = e.vel, fwd = e.fwd;
+    let land = 0;
+    if (G) {
+      land = G(pos.x, pos.z);
+      if (!e.route) {
+        if (this.now >= e.landAt || e.landAt > this.now + 0.2) { e.landAt = this.now + 0.1; e.landOn = Math.max(G(pos.x + vel.x * 2.5, pos.z + vel.z * 2.5), G(pos.x + vel.x * 5, pos.z + vel.z * 5)); }
+        if (e.landOn > land) land = e.landOn;
+      } else if (land < 0) land = 0;
+    }
     const floor = e.route ? 35 : e.mv === 'deck' ? 80 : e.low ?? (k.low ? k.low * 0.6 : 400);          // (a friend keeping station follows the player lower than this: see _friend)
-    if (e.pos.y < land + floor) goal.y = Math.max(goal.y, e.pos.y + 900);
-    if (e.pos.y > 7800) goal.y = Math.min(goal.y, e.pos.y - 900);
+    if (pos.y < land + floor && goal.y < pos.y + 900) goal.y = pos.y + 900;
+    if (pos.y > 7800 && goal.y > pos.y - 900) goal.y = pos.y - 900;
     // (a friend chasing a low enemy down from a great height must not follow it into the sea: it begins its
     // pull-out in good time for how fast it is coming down. The enemy's own flying is left exactly as it was.)
-    if (e.friend && e.vel.y < 0 && e.pos.y - land < floor - e.vel.y * (floor < 400 ? 2.5 : 5)) goal.y = Math.max(goal.y, e.pos.y + 900);
+    if (e.friend && vel.y < 0 && pos.y - land < floor - vel.y * (floor < 400 ? 2.5 : 5) && goal.y < pos.y + 900) goal.y = pos.y + 900;
 
-    _c.subVectors(goal, e.pos).normalize();
-    if (e.route) e.awayY *= 0.3;
-    if (e.awayX || e.awayY || e.awayZ) { _c.x += e.awayX; _c.y += e.awayY; _c.z += e.awayZ; _c.normalize(); }          // (out of another jet's way: apart() in pilots.js)
-    _d.copy(e.fwd);
+    // where it wants to point (cx, cy, cz), and out of another jet's way: apart() in pilots.js
+    const ax = e.awayX, ay = e.route ? e.awayY * 0.3 : e.awayY, az = e.awayZ;
+    let cx = goal.x - pos.x, cy = goal.y - pos.y, cz = goal.z - pos.z, l = Math.sqrt(cx * cx + cy * cy + cz * cz) || 1;
+    cx = cx / l + ax; cy = cy / l + ay; cz = cz / l + az;
+    if (ax !== 0 || ay !== 0 || az !== 0) { l = Math.sqrt(cx * cx + cy * cy + cz * cz) || 1; cx /= l; cy /= l; cz /= l; }
+    const dx = fwd.x, dy = fwd.y, dz = fwd.z;          // (the way it points now)
     // Roll, then pull. The bank it needs is the bank for the turn it wants: the one a real aircraft holds for its
     // speed and that rate of turn (softened, so a gentle weave is a gentle lean), no further and no quicker than
     // its kind can roll. Until its wings have come round to that bank it can pull only part of its turn, so coming
     // about the other way costs it half a second. And a jet that has bled its speed away turns worse (see SLOW).
     const inv = 1 / Math.max(dt, 1e-4), bomber = k.brain !== 'dogfight';          // (or a jammer, or a gunship: anything big)
-    const yawWant = clamp(Math.atan2(_d.z * _c.x - _d.x * _c.z, _d.x * _c.x + _d.z * _c.z) / 0.35, -rate, rate);     // turning left is positive
-    const lean = clamp(Math.atan(-yawWant * e.speed / (G0 * LEAN)), -k.bank, k.bank);
-    e.bank += (lean - e.bank) * ease(dt, k.roll);
-    const rolled = bomber ? 1 : 1 - 0.65 * clamp(Math.abs(lean - e.bank) / (k.bank * 1.2), 0, 1);
-    const slow = bomber ? 1 : clamp((e.speed / k.speed - SLOW[0]) / SLOW[1], 0.5, 1);
-    steer(e.fwd, _c, rate * AGILE * rolled * slow * dt);
+    const yawWant = Math.min(rate, Math.max(-rate, Math.atan2(dz * cx - dx * cz, dx * cx + dz * cz) / 0.35));     // turning left is positive
+    const lean = Math.min(k.bank, Math.max(-k.bank, Math.atan(-yawWant * e.speed / (G0 * LEAN))));
+    const bank = e.bank + (lean - e.bank) * (1 - Math.exp(-dt * k.roll));
+    e.bank = bank;
+    const rolled = bomber ? 1 : 1 - 0.65 * Math.min(1, Math.abs(lean - bank) / (k.bank * 1.2));
+    const slow = bomber ? 1 : Math.min(1, Math.max(0.5, (e.speed / k.speed - SLOW[0]) / SLOW[1]));
+    // turn toward it by at most `most` (steer(), written out)
+    const most = rate * AGILE * rolled * slow * dt, ang = Math.acos(Math.min(1, Math.max(-1, dx * cx + dy * cy + dz * cz)));
+    let fx = dx, fy = dy, fz = dz;
+    if (ang >= 1e-4) {
+      const sn = Math.sin(ang);
+      if (sn < 1e-3) { if (ang > 1) fy += 0.02; else { fx = cx; fy = cy; fz = cz; } }
+      else { const t = Math.min(1, most / ang), a = Math.sin((1 - t) * ang) / sn, b = Math.sin(t * ang) / sn; fx = dx * a + cx * b; fy = dy * a + cy * b; fz = dz * a + cz * b; }
+      l = Math.sqrt(fx * fx + fy * fy + fz * fz) || 1; fx /= l; fy /= l; fz /= l;
+    }
     // How hard it is pulling: when it pulls, the nose leads the way it is going by a few degrees.
-    _n.set(0, 1, 0).applyQuaternion(e.quat);                                  // its own up, as it was a frame ago
-    const lift = _x.subVectors(e.fwd, _d).dot(_n) * inv;                      // radians a second, toward its own up
-    e.pull += (_d.distanceTo(e.fwd) * inv - e.pull) * ease(dt, 4);
-    e.aoa += (clamp(lift * 0.36, -0.05, 0.17) - e.aoa) * ease(dt, 5);
+    const q = e.quat, mx = fx - dx, my = fy - dy, mz = fz - dz;
+    const lift = (mx * 2 * (q.x * q.y - q.w * q.z) + my * (1 - 2 * (q.x * q.x + q.z * q.z)) + mz * 2 * (q.y * q.z + q.w * q.x)) * inv;          // radians a second, toward its own up (as that was a frame ago)
+    const pull = e.pull + (Math.sqrt(mx * mx + my * my + mz * mz) * inv - e.pull) * (1 - Math.exp(-dt * 4));
+    e.pull = pull;
+    const aoa = e.aoa + (Math.min(0.17, Math.max(-0.05, lift * 0.36)) - e.aoa) * (1 - Math.exp(-dt * 5));
+    e.aoa = aoa;
     // The burner: lit while it gathers speed or breaks away, out again when it settles or slows.
     const more = want * k.speed - e.speed;
-    e.burn += ((k.burner && (more > 14 || e.state === 'evade' || e.jink > 0) ? 1 : 0) - e.burn) * ease(dt, 3);
-    e.speed += more * ease(dt, 0.8);
+    e.burn += ((k.burner && (more > 14 || e.state === 'evade' || e.jink > 0) ? 1 : 0) - e.burn) * (1 - Math.exp(-dt * 3));
+    let v = e.speed + more * (1 - Math.exp(-dt * 0.8));
     // a hard turn costs speed, by the square of how much of its turn it is pulling (a bomber does not turn hard enough to count)
-    if (!bomber) { const share = Math.min(1.4, e.pull / Math.max(e.turn, 0.05)); e.speed = Math.max(110 * k.speed, e.speed - TURN_COST * share * share * dt); }
-    e.vel.copy(e.fwd).multiplyScalar(e.speed);
-    e.pos.addScaledVector(e.vel, dt);
+    if (!bomber) { const share = Math.min(1.4, pull / Math.max(e.turn, 0.05)); v = Math.max(110 * k.speed, v - TURN_COST * share * share * dt); }
+    e.speed = v;
+    fwd.x = fx; fwd.y = fy; fwd.z = fz; vel.x = fx * v; vel.y = fy * v; vel.z = fz * v;
+    pos.x += vel.x * dt; pos.y += vel.y * dt; pos.z += vel.z * dt;
     if (e.route) keepIn(this, e);
-    else if (land > 0) { const here = G(e.pos.x, e.pos.z) + 60; if (e.pos.y < here) e.pos.y = here; }       // never into a hillside
-    else if (e.friend && e.pos.y < 60) { e.pos.y = 60; if (e.fwd.y < 0) { e.fwd.y = 0; e.fwd.normalize(); } }      // (nor a friend into the sea)
-    attitude(e.fwd, e.bank + (e.twist || 0), e.right, e.quat);
-    if (Math.abs(e.aoa) > 1e-3) e.quat.multiply(_q.setFromAxisAngle(XAXIS, e.aoa));
+    else if (land > 0) { const here = G(pos.x, pos.z) + 60; if (pos.y < here) pos.y = here; }       // never into a hillside
+    else if (e.friend && pos.y < 60) { pos.y = 60; if (fwd.y < 0) { fwd.y = 0; fwd.normalize(); } }      // (nor a friend into the sea)
+    // its attitude: along fwd, its wings banked about that, and the nose up by aoa (attitude(), written out as well)
+    let rx = -fwd.z, rz = fwd.x; l = Math.sqrt(rx * rx + rz * rz);
+    if (l < 1e-3) { rx = e.right.x; rz = e.right.z; l = Math.sqrt(rx * rx + rz * rz) || 1; }
+    rx /= l; rz /= l;
+    e.right.x = rx; e.right.y = 0; e.right.z = rz;
+    const roll = bank + (e.twist || 0), co = Math.cos(roll), si = Math.sin(roll), ux = -rz * fwd.y, uy = rz * fwd.x - rx * fwd.z, uz = rx * fwd.y;          // (u: up, wings level)
+    const M = _m.elements;
+    M[0] = rx * co - ux * si; M[1] = -uy * si; M[2] = rz * co - uz * si;
+    M[4] = ux * co + rx * si; M[5] = uy * co; M[6] = uz * co + rz * si;
+    M[8] = -fwd.x; M[9] = -fwd.y; M[10] = -fwd.z;
+    q.setFromRotationMatrix(_m);
+    if (Math.abs(aoa) > 1e-3) { const h = Math.sin(aoa / 2), w = Math.cos(aoa / 2), a = q.x, b = q.y, c = q.z, d = q.w; q.set(a * w + d * h, b * w + c * h, c * w - b * h, d * w - a * h); }          // (turned about its own x)
   }
 
   // What a living jet trails: smoke once it has been hit (thin and grey, then thick and black with fire when it is

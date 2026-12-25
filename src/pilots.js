@@ -191,24 +191,33 @@ export function comeIn(e, P, dist, goal) {
 
 // Jets keep out of each other's way: whoever would pass within `room` of another in the next moment and a half is nudged off its
 // line, each its own way (e.awayX, Y, Z: _fly adds it to where it is going). Once a step, for enemies and friends together; no garbage.
-const LOOK = 1.6, all = [];
+// (The places and speeds are copied into plain arrays of numbers first, and the sums done on those.)
+const LOOK = 1.6, MOST = 24, who = [], N = new Float64Array(MOST * 7), W = new Float64Array(MOST * 3);
 export function apart(C) {
-  all.length = 0;
-  for (const e of C.enemies) if (e.alive && !e.ship) { e.awayX = e.awayY = e.awayZ = 0; all.push(e); }
-  for (const f of C.friends) if (f.alive) { f.awayX = f.awayY = f.awayZ = 0; if (!f.formed) all.push(f); }
-  // (and out of the player's: he is the last on the list, with more room, and is of course not nudged himself)
-  if (!C.player.dead) all.push(C.player);
-  for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
-    const a = all[i], b = all[j], me = b === C.player;
-    if (me && a.friend) continue;
-    const x = b.pos.x - a.pos.x, y = b.pos.y - a.pos.y, z = b.pos.z - a.pos.z, dd = x * x + y * y + z * z;
+  let n = 0;
+  const E = C.enemies, F = C.friends, me = C.player;
+  for (let i = 0; i < E.length && n < MOST - 1; i++) { const e = E[i]; if (e.alive && !e.ship) put(e, n++, 85 * e.size); }
+  const jets = n;
+  for (let i = 0; i < F.length && n < MOST - 1; i++) { const f = F[i]; if (!f.alive) continue; if (f.formed) f.awayX = f.awayY = f.awayZ = 0; else put(f, n++, 85); }
+  const others = n;
+  // (and out of the player's: he is the last on the list, and is of course not nudged himself)
+  if (!me.dead) put(me, n++, 0);
+  for (let i = 0; i < others; i++) for (let j = i + 1; j < n; j++) {
+    if (j === others && i >= jets) continue;
+    const a = i * 7, b = j * 7, x = N[b] - N[a], y = N[b + 1] - N[a + 1], z = N[b + 2] - N[a + 2], dd = x * x + y * y + z * z;
     if (dd > 1.44e6) continue;
-    const u = b.vel.x - a.vel.x, v = b.vel.y - a.vel.y, w = b.vel.z - a.vel.z, t = Math.min(LOOK, Math.max(0, -(x * u + y * v + z * w) / (u * u + v * v + w * w + 1)));
+    const u = N[b + 3] - N[a + 3], v = N[b + 4] - N[a + 4], w = N[b + 5] - N[a + 5], t = Math.min(LOOK, Math.max(0, -(x * u + y * v + z * w) / (u * u + v * v + w * w + 1)));
     let mx = x + u * t, my = y + v * t, mz = z + w * t;
-    const room = me ? 150 : 85 * (a.size + b.size), m = Math.hypot(mx, my, mz);
+    const room = j === others ? 150 : N[a + 6] + N[b + 6], m = Math.sqrt(mx * mx + my * my + mz * mz);
     if (m > room) continue;
     if (m < 12) { mx = 0; my = 12; mz = 0; }          // (dead on: one goes over, the other under)
     const k = 1.6 * (1 - m / room) / Math.max(m, 12);
-    a.awayX -= mx * k; a.awayY -= my * k; a.awayZ -= mz * k; if (!me) { b.awayX += mx * k; b.awayY += my * k; b.awayZ += mz * k; }
+    W[i * 3] -= mx * k; W[i * 3 + 1] -= my * k; W[i * 3 + 2] -= mz * k; W[j * 3] += mx * k; W[j * 3 + 1] += my * k; W[j * 3 + 2] += mz * k;
   }
+  for (let i = 0; i < others; i++) { const e = who[i]; e.awayX = W[i * 3]; e.awayY = W[i * 3 + 1]; e.awayZ = W[i * 3 + 2]; }
+}
+function put(e, i, room) {
+  const p = e.pos, v = e.vel, a = i * 7;
+  who[i] = e; N[a] = p.x; N[a + 1] = p.y; N[a + 2] = p.z; N[a + 3] = v.x; N[a + 4] = v.y; N[a + 5] = v.z; N[a + 6] = room;
+  W[i * 3] = W[i * 3 + 1] = W[i * 3 + 2] = 0;
 }

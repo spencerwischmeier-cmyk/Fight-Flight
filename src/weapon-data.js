@@ -72,7 +72,9 @@ export const SPECIALS = {
 //   bank, roll    how far it leans into a turn at most (radians) and how briskly it rolls (bigger is quicker)
 //   burner    does its engine have an afterburner (the flame shows when it speeds up or breaks away)
 //   fall      once shot down it falls burning for fall[0] to fall[0] + fall[1] seconds, then breaks into `pieces`
-export const KINDS = {
+// (every kind has every field, empty where it has no use for it: things made alike are read without making garbage)
+const alike = T => { const all = [...new Set(Object.values(T).flatMap(k => Object.keys(k)))]; for (const id in T) { const k = {}; for (const f of all) k[f] = T[id][f]; T[id] = k; } return T; };
+export const KINDS = alike({
   fighter: {
     id: 'fighter', name: 'Fighter', many: 'fighters', tag: '', armour: 100, speed: 1, turn: 1, size: 1, tint: [1, 1, 1], gap: 1,
     brain: 'dogfight', fire: 1, hold: 1, fireRange: 3800, fireCone: 15 * DEG, evade: true, flareAt: 1500, flareEvery: 0.35, spoof: 0.3, score: 100,
@@ -121,7 +123,7 @@ export const KINDS = {
     bank: 0.3, roll: 0.9,          // (it leans little: leaning hard into its circle, the guns on the outside looked at the sea)
     burner: false, fall: [2.6, 1.6], pieces: 10,
   },
-};
+});
 // From how far off a jet the jammer hides can still be locked (m), by level.
 export const JAM = { easy: 2000, normal: 1500, hard: 1200 };
 // Until a kind has a shape of its own (src/enemy-shapes.js) it is drawn from this one's far-off shape, in its tint.
