@@ -72,6 +72,7 @@ def texture(t):
     gl.glTexImage2D(0x0DE1, 0, inner, t['w'], t['h'], 0, fmt, 0x140B if half else KIND[t['kind']][1], a.ctypes.data)
     if t['mips']: gl.glGenerateMipmap(0x0DE1)
     gl.glTexParameteri(0x0DE1, 0x2801, 0x2703 if t['mips'] else 0x2601 if t['linear'] else 0x2600); gl.glTexParameteri(0x0DE1, 0x2800, 0x2601 if t['linear'] else 0x2600)
+    if t.get('aniso', 1) > 1: gl.glTexParameterf(0x0DE1, 0x84FE, C.c_float(t['aniso']))
     gl.glTexParameteri(0x0DE1, 0x2802, 0x2901 if t['repeatS'] else 0x812F); gl.glTexParameteri(0x0DE1, 0x2803, 0x2901 if t['repeatT'] else 0x812F)
     return id
 def buffer(target, f):

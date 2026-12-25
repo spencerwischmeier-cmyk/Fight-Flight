@@ -25,8 +25,9 @@ import { installPlaces } from './places.js';
 import { CRAGS, findFeet, buildCrags } from './crags.js';
 import { FLOE_VERT, FLOE_FRAG, bergMesh, driftMesh, floeTexels, publishNorth } from './north.js';
 import { buildNorth, northLamps } from './north-built.js';
+import { GROUND, GROUND_PARS, GROUND_MAIN, GROUND_LIGHT, loadGround, stepGround } from './base-ground.js';
 import { NEAR as FIELD_NEAR, YARD, nearJobs, yardShadow } from './base-near.js';
-import { FIELD, FIELD_GLSL, layoutBase, builder, buildField, buildLighthouse, fieldLamps, lighthouseLamps } from './base.js';
+import { FIELD, layoutBase, builder, buildField, buildLighthouse, fieldLamps, lighthouseLamps } from './base.js';
 
 export const LAND_VERT = /* glsl */`
 attribute vec2 aShade;       // sunlight that gets past the hills, and how open the spot is to the sky (worked out once)
@@ -99,9 +100,7 @@ varying vec4 vTint;
 varying vec2 vBase;
 uniform float uLamps;
 uniform sampler2D uYard;     // round the buildings: how much sun and how much sky reach the ground past them (base-near.js)
-${FIELD_GLSL}
-// how much of a pixel w metres wide, centred on x, falls inside the stripe c - hw to c + hw
-float band(float x, float c, float hw, float w) { return clamp((min(x + 0.5 * w, c + hw) - max(x - 0.5 * w, c - hw)) / w, 0.0, 1.0); }
+${GROUND_PARS}
 #endif
 // (the edge of a wood is ragged by the size of a tree)
 #define RAGGED (0.030 * (cover.r - 0.42) + 0.10 * (mid - 0.5))
@@ -290,81 +289,7 @@ void main() {
   }
 #endif
 #ifdef BASE
-  // the airfield's paving, painted onto the levelled ground (base.js has the plan). Everything is worked out as
-  // how much of the pixel it covers, so from miles off the paint fades into a paler runway instead of sparkling.
-  // It is seen from a man's height when one lands: concrete in slabs with tarred joints, rubber where the wheels come down, mown grass.
-  vec2 baseW = max(fwidth(vBase), vec2(0.02)), yard = vec2(1.0);        // metres to a pixel (asked outside the if: some phones need that)
-  float sheen = 0.0, pool = 0.0;
-  if (abs(vBase.x) < 760.0 && abs(vBase.y + 50.0) < 260.0) {
-    vec2 b = vBase, w = baseW;
-    float ax = abs(b.x), ay = abs(b.y), lod = 0.5 * log2(w.x * w.y), W = max(w.x, w.y);
-    float grain = textureLod(uNoise, b / 9.0, lod + 4.8).g, patchy = textureLod(uNoise, b / 67.0 + 0.3, lod + 1.9).r;
-    float run = band(b.x, 0.0, RUN.x, w.x) * band(b.y, 0.0, RUN.y, w.y);
-    float taxi = band(b.x, 0.0, TAXI.z, w.x) * band(b.y, TAXI.x, TAXI.y, w.y);
-    float link = min(band(b.x, LINKS.x, 8.0, w.x) + band(b.x, LINKS.y, 8.0, w.x) + band(b.x, LINKS.z, 8.0, w.x), 1.0)
-               * band(b.y, 0.5 * (TAXI.x - RUN.y), 0.5 * (-RUN.y - TAXI.x) + 1.0, w.y);
-    float apron = band(b.x, APRON.x, APRON.z, w.x) * band(b.y, APRON.y, APRON.w, w.y);
-    float hard = max(band(b.x, 0.0, RUN.x + 24.0, w.x) * band(b.y, 0.0, RUN.y + 5.0, w.y), max(taxi, link));      // (the runway has a tarred edge outside its lamps)
-    float run2 = max(hard, apron), slabs = max(run, apron * (1.0 - hard)); paved = max(paved, run2);
-    float kept = (1.0 - smoothstep(600.0, 740.0, ax)) * (1.0 - smoothstep(140.0, 215.0, abs(b.y + 45.0)));
-    float blades = textureLod(uNoise, b / vec2(2.3, 1.7), lod + 6.9).g;
-    lift *= 1.0 - kept;
-    if (run2 < 0.999) {
-      // the grass: cut in strips along the runway, rough and dry beyond, thin and stony along the paving
-      float mown = (1.0 - smoothstep(560.0, 562.0 + w.x, ax)) * (1.0 - smoothstep(88.0, 88.8 + w.y, ay));
-      float strip = mix(0.5, clamp((abs(mod(b.y, 22.0) - 11.0) - 5.5) / max(w.y, 0.5) + 0.5, 0.0, 1.0), 1.0 - smoothstep(6.0, 16.0, w.y));
-      vec3 turf = mix(mix(vec3(0.185, 0.180, 0.080), vec3(0.115, 0.140, 0.052), patchy * 1.4 - 0.2), mix(vec3(0.088, 0.128, 0.040), vec3(0.128, 0.168, 0.058), strip), mown);
-      turf *= (0.55 + 0.9 * blades) * (0.75 + 0.5 * mid) * (0.8 + 0.4 * grain);
-      alb = mix(alb, turf, kept * (1.0 - rocky));
-      float verge = band(b.x, 0.0, RUN.x + 27.0, w.x) * (1.0 - smoothstep(RUN.y + 6.0, RUN.y + 7.4 + w.y, ay + 5.0 * (grain - 0.5)));
-      alb = mix(alb, vec3(0.20, 0.175, 0.125) * (0.6 + 0.8 * blades), 0.55 * verge * kept);
-    }
-    if (run2 > 0.001) {
-      // slabs of concrete, 7.5 m by 5.5, each poured on a day of its own; between the slabs a line of tar
-      vec2 cell = vec2(7.5, 5.5), id = floor(b / cell), at = mod(b, cell);
-      float tone = mix(fract(sin(dot(id, vec2(127.1, 311.7))) * 43758.5453), 0.5, smoothstep(2.0, 6.0, W));
-      float joint = max(band(min(at.x, cell.x - at.x), 0.0, 0.07, w.x), band(min(at.y, cell.y - at.y), 0.0, 0.07, w.y));
-      vec3 pave = mix(vec3(0.070, 0.071, 0.076), mix(vec3(0.300, 0.290, 0.265), vec3(0.185, 0.182, 0.174), run), slabs);
-      pave *= (0.72 + 0.56 * grain) * (0.80 + 0.40 * blades) * (0.86 + 0.28 * patchy) * mix(1.0, 0.86 + 0.28 * tone, slabs);
-      pave = mix(pave, vec3(0.035), 0.75 * joint * slabs);
-      // rubber where wheels come down, in streaks along the way they run; oil under the parked aircraft and along the taxiway's line
-      float smear = 0.0, rub = 0.0, oil = 0.0;
-      if (run > 0.0) {
-        smear = textureLod(uNoise, vec2(b.x / 260.0, b.y / 5.5), max(lod, log2(w.y)) + 5.5).r;
-        rub = smoothstep(235.0, 330.0, ax) * (1.0 - smoothstep(395.0, 455.0, ax)) * (exp(-(ay - 2.6) * (ay - 2.6) / 5.8) + 0.35 * exp(-ay * ay / 60.0)) + 0.22 * exp(-(ay - 2.6) * (ay - 2.6) / 3.2);
-        pave = mix(pave, vec3(0.028, 0.028, 0.030), run * clamp(rub * (0.25 + 1.5 * smoothstep(0.30, 0.68, smear)), 0.0, 0.88));
-      } else oil = apron * smoothstep(0.60, 0.72, textureLod(uNoise, b / 23.0, lod + 3.5).r) * smoothstep(0.45, 0.6, patchy) + taxi * 0.4 * exp(-(b.y - TAXI.x) * (b.y - TAXI.x) / 2.6);
-      pave *= 1.0 - 0.55 * oil;
-      float worn = 0.92 * (0.55 + 0.45 * smoothstep(0.30, 0.52, grain)) * (1.0 - 0.6 * clamp(rub, 0.0, 1.0));
-      if (run > 0.0) {
-        // white paint, worn where wheels cross it: edge lines, a dashed centre line, the bars across each end, the aiming blocks, the runway's number
-        float edge = band(ay, RUN.y - 2.6, 0.45, w.y) * band(b.x, 0.0, RUN.x - 4.0, w.x);
-        float dash = mix(band(mod(b.x, 50.0), 25.0, 15.0, w.x), 0.6, smoothstep(12.0, 25.0, w.x));
-        float centre = band(b.y, 0.0, 0.45, w.y) * dash * band(b.x, 0.0, RUN.x - 84.0, w.x);
-        float keys = mix(band(mod(b.y, 4.4), 2.2, 1.1, w.y), 0.5, smoothstep(1.1, 2.2, w.y)) * band(ax, RUN.x - 30.0, 16.0, w.x) * band(b.y, 0.0, RUN.y - 4.4, w.y);
-        float aim = band(ax, RUN.x - 170.0, 22.0, w.x) * band(ay, 8.0, 3.2, w.y) + (band(ax, RUN.x - 100.0, 11.0, w.x) + band(ax, RUN.x - 250.0, 11.0, w.x)) * (band(ay, 7.0, 0.9, w.y) + band(ay, 10.0, 0.9, w.y));
-        pave = mix(pave, vec3(0.62, 0.62, 0.60), worn * run * min(max(max(edge, centre), max(keys, aim)) + runwayName(b, w), 1.0));
-      }
-      if (run < 1.0) {
-        // yellow paint: the taxiway's line and its edges, the lines that lead to each place on the apron, the red line nobody taxies past
-        float yellow = taxi * (band(b.y, TAXI.x, 0.15, w.y) + band(abs(b.y - TAXI.x), TAXI.y - 1.0, 0.12, w.y)) + link * (1.0 - run) * (band(b.x, LINKS.x, 0.15, w.x) + band(b.x, LINKS.y, 0.15, w.x) + band(b.x, LINKS.z, 0.15, w.x));
-        yellow += apron * (band(b.y, -88.0, 0.15, w.y) + band(mod(b.x, 26.0), 13.0, 0.15, w.x) * band(b.y, -104.0, 16.0, w.y) * step(13.0, b.x) * step(b.x, 143.0) + band(mod(b.x + 160.0, 80.0), 40.0, 0.15, w.x) * band(b.y, -120.0, 32.0, w.y) * step(b.x, 0.0));
-        pave = mix(pave, vec3(0.52, 0.36, 0.03), 0.85 * worn * min(yellow, 1.0));
-        pave = mix(pave, vec3(0.42, 0.04, 0.03), 0.8 * worn * apron * band(b.y, -141.0, 0.2, w.y) * step(b.x, 150.0));
-      }
-      alb = mix(alb, pave, run2);
-    }
-    // what stands here keeps the sun and some of the sky off the ground round it
-    vec2 y = (b - vec2(${YARD.u.toFixed(1)}, ${YARD.v.toFixed(1)})) / vec2(${(2 * YARD.hu).toFixed(1)}, ${(2 * YARD.hv).toFixed(1)}) + 0.5;
-    if (y.x > 0.0 && y.x < 1.0 && y.y > 0.0 && y.y < 1.0) yard = textureLod(uYard, y, 0.0).rg;
-    // seen along its surface all paving shines a little: the bright sky low down in it
-    sheen = mix(0.13 * blades + 0.03, 0.30 * (0.6 + 0.5 * grain), run2) * kept * yard.y;
-    if (uLamps > 0.05) {
-      // and the lamps light the ground they stand on: along the runway, under the masts of the apron, before the sheds
-      vec2 e = vec2(mod(b.x + 25.0, 50.0) - 25.0, ay - RUN.y - 2.0), m = vec2(mod(b.x + 40.0, 80.0) - 40.0, b.y + 134.0), d = vec2(mod(b.x + 80.0, 80.0) - 40.0, b.y + 146.0);
-      pool = 0.55 * exp(-dot(e, e) / 9.0) * step(ax, RUN.x + 10.0) + step(abs(b.x + 120.0), 160.0) * (0.42 * exp(-dot(m, m) / 700.0) + step(b.x, 0.0) * 0.5 * exp(-d.x * d.x / 420.0 - abs(d.y) / 14.0)) + 0.30 * exp(-dot(b - vec2(52.0, -160.0), b - vec2(52.0, -160.0)) / 500.0);
-    }
-  }
+${GROUND_MAIN}
 #endif
 #ifdef STRUCT
   alb = vTint.rgb * (0.8 + 0.4 * fine); paved = 1.0; depth = 0.0;
@@ -415,7 +340,7 @@ void main() {
   vec3 facing = min(skyLut(normalize(vec3(N.x, 0.1, N.z + 1e-4))), vec3(0.4));
   float open = mix(0.5, 1.0, vShade.y);
 #ifdef BASE
-  sun *= yard.x; open *= yard.y;
+  sun *= yard.x * (1.0 + relief * 1.4); open *= yard.y * (1.0 + relief * 0.35);
 #endif
 #ifdef CLOSE
   open = mix(0.12, 1.0, vShade.y);                           // (it is dark inside a shed)
@@ -436,11 +361,7 @@ void main() {
 #endif
 
 #ifdef BASE
-  if (sheen + pool > 0.0) {
-    vec3 low = skyLut(normalize(vec3(rd.x, abs(rd.y) + 0.10, rd.z)));
-    col = mix(col, mix(low, vec3(dot(low, vec3(0.25, 0.60, 0.15))), 0.45) * 0.85, sheen * pow(1.0 - max(-rd.y, 0.0), 6.0));
-    col += alb * pool * uLamps * vec3(1.0, 0.76, 0.46) * 0.55;
-  }
+${GROUND_LIGHT}
 #endif
 
   // under water: the sea soaks up red first, hides the bottom as it deepens, and from low down mirrors the sky instead
@@ -656,7 +577,7 @@ export function install() {
     const paved = field && isl === big;                    // this island's ground carries the airfield's paving
     const material = new THREE.ShaderMaterial({
       uniforms: { ...shared, uFade: fade, uBare: { value: BARE[isl.kind] ?? 0 },
-        ...(paved ? { uLamps: lamps, uYard: { value: yardTex }, uBaseAt: { value: new THREE.Vector4(spot.x - big.x, spot.z - big.z, field.ax, field.az) } } : {}),
+        ...(paved ? { ...GROUND, uLamps: lamps, uYard: { value: yardTex }, uBaseAt: { value: new THREE.Vector4(spot.x - big.x, spot.z - big.z, field.ax, field.az) } } : {}),
         ...countryOf(isl) },
       defines: { ...(paved ? { BASE: 1 } : {}), ...(towns.some(t => t.isl === isl) ? { TOWN: 1 } : {}), ...(isl.kind === 'gorge' ? { GORGE: 1 } : {}), ...(isl.kind === 'north' ? { NORTH: 1 } : {}) },
       vertexShader: LAND_VERT, fragmentShader: LAND_FRAG,
@@ -911,6 +832,10 @@ export function install() {
     if (!close) return;
     const c = camera.position, x = wrap(spot.x - c.x), z = wrap(spot.z - c.z), d = Math.hypot(x, z);
     if (d < 11000) (close.ready ? close.yard : close.tasks).shift()?.();
+    if (d < 6000) {                                          // the ground there (base-ground.js): its photographs, the wet, the jet's shadow
+      const model = jet.model; if (close.ready) loadGround();
+      stepGround({ time: shared.uTime.value, sky, rain: storm.rain, field, sun: atmo.sunDir, flight: game.flight, smooth: world.qualityName === 'smooth', renderer: world.renderer, flying: game.started, size: model?.size?.length > 1 ? model.size : null });
+    }
     camera.getWorldDirection(look3);
     const near = close.ready && d < (world.qualityName === 'smooth' ? 1400 : FIELD_NEAR) && c.y < spot.height + 1500;
     close.mesh.visible = near && (d < 900 || x * look3.x - c.y * look3.y + z * look3.z + 700 > 0);

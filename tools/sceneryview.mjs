@@ -27,6 +27,15 @@ const scene = new THREE.Scene();
 const flight = { pos: new THREE.Vector3(25600, 900, 38400), vel: new THREE.Vector3(), quat: new THREE.Quaternion() };
 Object.assign(game, { world, atmo, flight, params: new URLSearchParams(''), jet: { scene, studio: false, far: { uCloudTex: { value: null }, uVeilRes: { value: new THREE.Vector2(W, H) }, uCloudDist: { value: null } } } });
 scenery.install();
+// the photographs of the airfield's ground (src/base-ground.js), which a browser would fetch: unpacked by Python here ("photos":0 in the first view leaves them out)
+if (views[0].photos !== 0) {
+  const { GROUND } = await import('../src/base-ground.js');
+  for (const [k, file] of [['uConcrete', 'runway'], ['uAsphalt', 'apron'], ['uTurf', 'grass'], ['uGravel', 'gravel']]) {
+    const r = spawnSync('python3', ['-c', 'import sys;from PIL import Image;sys.stdout.buffer.write(Image.open(sys.argv[1]).convert("RGB").getchannel(0).tobytes())', fileURLToPath(new URL(`../art/${file}.webp`, import.meta.url))], { maxBuffer: 1 << 23 });
+    if (r.stdout?.length !== 1024 * 1024) continue;
+    const t = new THREE.DataTexture(new Uint8Array(r.stdout), 1024, 1024, THREE.RedFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.magFilter = THREE.LinearFilter; t.anisotropy = 8; GROUND[k].value = t;
+  }
+}
 scene.add(world.makeBackdrop());
 world.resize(W, H);
 
@@ -35,7 +44,7 @@ let files = 0; const known = new Map();
 const put = a => { let f = known.get(a); if (!f) { known.set(a, f = `${files++}.bin`); writeFileSync(dir + f, new Uint8Array(a.buffer, a.byteOffset, a.byteLength)); } return f; };
 const texture = t => {
   if (!t?.image?.data) return { none: 1 };
-  return { file: put(t.image.data), kind: t.image.data.constructor.name, w: t.image.width, h: t.image.height, format: t.format, mips: !!t.generateMipmaps, linear: t.magFilter === THREE.LinearFilter, repeatS: t.wrapS === THREE.RepeatWrapping, repeatT: t.wrapT === THREE.RepeatWrapping };
+  return { file: put(t.image.data), kind: t.image.data.constructor.name, w: t.image.width, h: t.image.height, format: t.format, mips: !!t.generateMipmaps, linear: t.magFilter === THREE.LinearFilter, repeatS: t.wrapS === THREE.RepeatWrapping, repeatT: t.wrapT === THREE.RepeatWrapping, aniso: t.anisotropy };
 };
 const plain = v => v == null ? { none: 1 } : typeof v === 'number' ? [v] : typeof v === 'boolean' ? [+v] : v.isTexture ? texture(v) : v.toArray ? v.toArray() : Array.isArray(v) || ArrayBuffer.isView(v) ? Array.from(v).flatMap(x => (typeof x === 'number' ? [x] : x.toArray())) : { none: 1 };
 const uniforms = u => Object.fromEntries(Object.entries(u).map(([k, x]) => [k, plain(x.value)]));
@@ -48,12 +57,17 @@ for (const v of views) {
   const cam = new THREE.PerspectiveCamera(v.fov ?? 52, W / H, 1, 45000), t = v.time ?? 10;
   let a = v.at ?? [25600, 900, 38400];
   if (v.mover) { const { MOVERS, moverAt } = await import('../src/life.js'), m = moverAt(MOVERS[v.mover[0]], t); a = [m.x + v.mover[1], v.mover[2], m.z + v.mover[3]]; v.look = [m.x, v.mover[4] ?? 3, m.z]; }      // (from beside one of life.js's boats)
+  // (on the airfield: "field":[u, metres up, v] and "to":[u, metres up, v], in its own metres)
+  const onField = q => { const b = game.scenery.base, c = Math.cos(b.heading), s = Math.sin(b.heading); return [b.x + c * q[0] - s * q[2], b.height + q[1], b.z + s * q[0] + c * q[2]]; };
+  if (v.field) a = onField(v.field); if (v.to) v.look = onField(v.to);
   cam.position.set(...a);
   if (v.above) cam.position.y = v.above + game.scenery.heightAt(a[0], a[2]);
   const y = (v.heading ?? 20) * Math.PI / 180, p = (v.pitch ?? -8) * Math.PI / 180;
   if (v.look) cam.lookAt(...v.look); else cam.lookAt(cam.position.x + Math.sin(y) * Math.cos(p), cam.position.y + Math.sin(p), cam.position.z - Math.cos(y) * Math.cos(p));
   cam.updateMatrixWorld(); cam.updateProjectionMatrix();
   flight.pos.copy(cam.position);
+  if (v.field) flight.pos.y += 900;
+  if (v.jet) { flight.pos.set(...onField(v.jet)); flight.quat.setFromEuler(new THREE.Euler(0, -game.scenery.base.heading - Math.PI / 2, 0)); flight.gear = 1; }      // (the jet's shadow, without the jet: [u, up, v])
   for (let k = v.run ?? 0; k > 0; k--) world.render(cam, t - k / 60, 0);         // (what moves with the frames gets some)
   world.render(cam, t, 0);
   const draws = [];

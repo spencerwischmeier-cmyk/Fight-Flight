@@ -1,0 +1,290 @@
+// The ground of the airfield on Harrow as one sees it standing on it: what the land's shader (scenery.js) paints inside the
+// airfield's fence. The player lands here and is filmed from two metres up, so it goes down to the centimetre: concrete poured in
+// slabs, grooved, cracked and patched; tar in the joints; rubber; paint worn to the stone; a tarred shoulder that crumbles into
+// gravel and grass; and after rain a film of water with puddles in the hollows. Four photographs (art/, 1024 x 1024, seamless)
+// carry the grain, one channel each (1.4 MB apiece on the graphics chip); until they have arrived, or if they never do, each is one grey dot and
+// everything else still stands. On "Smoothest" they are not asked at all (uFine 0).
+//
+// base.js has the plan (FIELD), base-near.js what stands on it, base-lamps.js the lamps and the grass one can count.
+import * as THREE from 'three';
+import { FIELD, FIELD_GLSL } from './base.js';
+import { YARD } from './base-near.js';
+
+// the photographs: file, and the mean of its red channel, which is the grey dot that stands in for it
+const PHOTOS = { uConcrete: ['runway', 0.668], uAsphalt: ['apron', 0.395], uTurf: ['grass', 0.510], uGravel: ['gravel', 0.505] };
+const dot = m => { const t = new THREE.DataTexture(new Uint8Array([Math.round(m * 255)]), 1, 1, THREE.RedFormat); t.needsUpdate = true; return t; };
+export const GROUND = {
+  ...Object.fromEntries(Object.entries(PHOTOS).map(([k, [, m]]) => [k, { value: dot(m) }])),
+  uFine: { value: 1 },                                       // 1: the photographs and all that is fine; 0: "Smoothest"
+  uWetGround: { value: 0 }, uRainHere: { value: 0 },         // how wet the paving is, and whether drops are falling, 0 to 1
+  uHot: { value: 0 },                                        // how much the air shimmers over the far end
+  uSunHere: { value: new THREE.Vector3(1, 0, 0.1) },         // the way to the sun in the field's own directions, and the tangent of its height
+  uJetAt: { value: new THREE.Vector4(0, 0, 0, 0) },          // the jet over the field: u, v, wheels over the ground, and 1 when it is near at all
+  uJetWay: { value: new THREE.Vector4(1, 0, 8, 5.5) },       // which way its nose points (cos, sin), half its length, half its span
+  uJetLamp: { value: 0 },                                    // its landing light
+};
+let asked = false; const arrived = [];
+export function loadGround() {                               // fetches the photographs, once, when somebody comes near (or on the title screen)
+  if (asked || typeof Image === 'undefined') return; asked = true;
+  for (const [k, [file]] of Object.entries(PHOTOS)) {
+    const im = new Image(); im.src = new URL(`../art/${file}.webp`, import.meta.url).href;
+    im.decode().then(() => arrived.push([k, im]), () => {}); // (unpacked aside, not in a frame; if one is not there, its grey dot stays)
+  }
+}
+
+// Once a frame while somebody is near (scenery.js, seeField): the weather on the ground, the sun's direction, and where the jet is over it.
+const wrap = d => d - 65536 * Math.round(d / 65536), ease = (a, b, k) => a + (b - a) * k;
+let last = -1;
+export function stepGround({ time, sky, rain, field, sun, flight, smooth, renderer, size, flying }) {
+  const G = GROUND, dt = last < 0 ? 0 : Math.min(0.1, Math.max(0, time - last)), first = last < 0 || !flying; last = time;      // (behind the title nothing has to dry)
+  if (arrived.length) {                                      // one photograph a frame
+    const [k, im] = arrived.shift(), t = new THREE.Texture(im), old = G[k].value;
+    t.format = THREE.RedFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true;
+    renderer?.initTexture?.(t); G[k].value = t; old.dispose();
+  }
+  G.uFine.value = smooth ? 0 : 1;
+  // it gets wet in half a minute and dries in three; after rain (the sky with the bow) the puddles are still there
+  const wet = sky === 'storm' ? 1 : sky === 'rainbow' ? 0.72 : 0;
+  G.uWetGround.value = first ? wet : G.uWetGround.value + Math.max(-dt / 180, Math.min(dt / 30, wet - G.uWetGround.value));
+  G.uRainHere.value = sky === 'storm' ? Math.max(0.35, Math.min(1, rain || 0)) : 0;
+  G.uHot.value = ease(G.uHot.value, sky === 'noon' ? 1 : 0, first ? 1 : Math.min(1, dt));
+  const flat = Math.hypot(sun.x, sun.z) || 1;
+  G.uSunHere.value.set((sun.x * field.ax + sun.z * field.az) / flat, (sun.z * field.ax - sun.x * field.az) / flat, Math.max(0.004, sun.y / flat));
+  const J = G.uJetAt.value; J.w = 0; G.uJetLamp.value = 0;
+  if (flight?.pos) {
+    const x = wrap(flight.pos.x - field.x), z = wrap(flight.pos.z - field.z), u = x * field.ax + z * field.az, v = z * field.ax - x * field.az, legs = size?.legs ?? 2.1, up = flight.pos.y - field.height - legs;
+    if (up < 160 && Math.abs(u) < 900 && Math.abs(v) < 300 && flight.quat) {
+      NOSE.set(0, 0, -1).applyQuaternion(flight.quat); const l = Math.hypot(NOSE.x, NOSE.z) || 1;
+      J.set(u, v, Math.max(0, up), 1); G.uJetWay.value.set((NOSE.x * field.ax + NOSE.z * field.az) / l, (NOSE.z * field.ax - NOSE.x * field.az) / l, (size?.length ?? 16) / 2, (size?.span ?? 11) / 2);
+      if ((flight.gear ?? 0) > 0.5) G.uJetLamp.value = Math.min(1, (flight.gear - 0.5) * 3);
+    }
+  }
+}
+const NOSE = new THREE.Vector3();
+
+export const GROUND_PARS = /* glsl */`
+${FIELD_GLSL}
+uniform sampler2D uConcrete, uAsphalt, uTurf, uGravel;
+uniform float uFine, uWetGround, uRainHere, uHot, uJetLamp;
+uniform vec3 uSunHere;
+uniform vec4 uJetAt, uJetWay, uBaseAt;
+// how much of a pixel w metres wide, centred on x, falls inside the stripe c - hw to c + hw
+float band(float x, float c, float hw, float w) { return clamp((min(x + 0.5 * w, c + hw) - max(x - 0.5 * w, c - hw)) / w, 0.0, 1.0); }
+float dice(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+vec2 gX = vec2(0.0), gY = vec2(0.0);      // how far the field's metres move from one pixel to the next
+// a photograph of the ground, one tile to 1 / s metres, turned a quarter when q is 1; what it says is how much lighter or darker than its own mean
+float photo(sampler2D t, vec2 b, float s, float mean) { float v = textureGrad(t, b * s, gX * s, gY * s).r / mean; return v * v; }
+// rings that drops make in standing water: the slope of the surface, from two sets of cells that take turns
+vec2 rings(vec2 b, float t) {
+  vec2 sum = vec2(0.0);
+  for (int k = 0; k < 2; k++) {
+    vec2 g = b * (k == 0 ? 3.1 : 4.3) + float(k) * 7.7, id = floor(g), f = fract(g) - 0.5;
+    float n = dice(id), age = fract(t * 1.3 + n), turn = floor(t * 1.3 + n);
+    vec2 d = f - (vec2(dice(id + turn), dice(id - turn + 3.3)) - 0.5) * 0.5; float l = length(d), r = age * 0.42;
+    sum += d / max(l, 0.01) * sin((l - r) * 46.0) * exp(-abs(l - r) * 22.0) * (1.0 - age) * (1.0 - age);
+  }
+  return sum;
+}
+// how far a point is outside the outline of the jet's wings and tailplanes, seen from above (L, S: half its length, half its span)
+float plate(vec2 p, float L, float S) {
+  float y = abs(p.y);
+  return min(max(max(p.x - 0.30 * L + 0.95 * y, -0.44 * L - 0.05 * y - p.x), y - S), max(max(p.x + 0.58 * L + 0.7 * y, -0.94 * L - 0.25 * y - p.x), y - 0.56 * S));
+}
+// how much of the sun is kept from the ground at p by a box of the jet's: its middle a metres along the jet, half sizes, from y0 to y1 above the wheels
+float boxShade(vec2 p, vec2 s, float a, vec2 half2, float y0, float y1) {
+  p.x -= a; vec2 inv = 1.0 / (abs(s) + 1e-3) * (step(0.0, s) * 2.0 - 1.0), n = -p * inv, k = abs(inv) * half2;
+  float t0 = max(max(n.x - k.x, n.y - k.y), 0.0), t1 = min(n.x + k.x, n.y + k.y), soft = 0.05 + 0.02 * t0;
+  float lo = t0 * uSunHere.z - uJetAt.z, hi = t1 * uSunHere.z - uJetAt.z;
+  return smoothstep(-soft, soft, t1 - t0) * smoothstep(y0 - soft, y0 + soft, hi) * (1.0 - smoothstep(y1 - soft, y1 + soft, lo));
+}
+`;
+
+// Between the land's colour and its light: `alb` painted over inside the fence, and what the light needs to know of it.
+export const GROUND_MAIN = /* glsl */`
+  // the airfield's paving, painted onto the levelled ground (base.js has the plan). Everything is worked out as
+  // how much of the pixel it covers, so from miles off the paint fades into a paler runway instead of sparkling.
+  vec2 baseW = max(fwidth(vBase), vec2(0.004)), yard = vec2(1.0);        // metres to a pixel (asked outside the if: some phones need that)
+  gX = dFdx(vBase); gY = dFdy(vBase);
+  float sheen = 0.0, pool = 0.0, water = 0.0, puddle = 0.0, relief = 0.0; vec2 ripple = vec2(0.0);
+  if (abs(vBase.x) < 760.0 && abs(vBase.y + 50.0) < 260.0) {
+    vec2 b = vBase, w = baseW;
+    float ax = abs(b.x), ay = abs(b.y), lod = 0.5 * log2(w.x * w.y), W = max(w.x, w.y), near = uFine * (1.0 - smoothstep(0.35, 1.6, min(w.x, w.y) * 3.0));
+    float grain = textureLod(uNoise, b / 9.0, lod + 4.8).g, patchy = textureLod(uNoise, b / 67.0 + 0.3, lod + 1.9).r;
+    float ragged = near * (textureLod(uNoise, b / 2.7, lod + 6.6).g - 0.5);
+    vec2 toSun2 = uSunHere.xy * max(0.012, min(W, 0.05));        // a step nearer the sun: what stands up there is lit, what lies behind it is not
+    float run = band(b.x, 0.0, RUN.x, w.x) * band(b.y, 0.0, RUN.y, w.y);
+    float taxi = band(b.x, 0.0, TAXI.z, w.x) * band(b.y, TAXI.x, TAXI.y, w.y);
+    float link = min(band(b.x, LINKS.x, 8.0, w.x) + band(b.x, LINKS.y, 8.0, w.x) + band(b.x, LINKS.z, 8.0, w.x), 1.0)
+               * band(b.y, 0.5 * (TAXI.x - RUN.y), 0.5 * (-RUN.y - TAXI.x) + 1.0, w.y);
+    float apron = band(b.x, APRON.x, APRON.z, w.x) * band(b.y, APRON.y, APRON.w, w.y);
+    // (the runway has a tarred shoulder outside its lamps. Its edge has crumbled, a hand's breadth here and a foot there)
+    float eat = 0.9 * ragged + near * 0.9 * smoothstep(0.56, 0.66, grain);
+    float hard = max(band(b.x, 0.0, RUN.x + 24.0 - eat, w.x) * band(b.y, 0.0, RUN.y + 5.0 - eat, w.y), max(band(b.x, 0.0, TAXI.z, w.x) * band(b.y, TAXI.x, TAXI.y - 0.5 * eat, w.y), link));
+    float run2 = max(hard, apron), slabs = max(run, apron * (1.0 - hard)); paved = max(paved, run2);
+    float kept = (1.0 - smoothstep(600.0, 740.0, ax)) * (1.0 - smoothstep(140.0, 215.0, abs(b.y + 45.0)));
+    float blades = textureLod(uNoise, b / vec2(2.3, 1.7), lod + 6.9).g;
+    lift *= 1.0 - kept;
+    if (run2 < 0.999) {
+      // the grass: cut in strips along the runway, rough and dry beyond, thin and stony along the paving
+      float mown = (1.0 - smoothstep(560.0, 562.0 + w.x, ax)) * (1.0 - smoothstep(88.0, 88.8 + w.y, ay));
+      float strip = mix(0.5, clamp((abs(mod(b.y, 22.0) - 11.0) - 5.5) / max(w.y, 0.5) + 0.5, 0.0, 1.0), 1.0 - smoothstep(6.0, 16.0, w.y));
+      vec3 turf = mix(mix(vec3(0.185, 0.170, 0.080), vec3(0.105, 0.122, 0.050), patchy * 1.4 - 0.2), mix(vec3(0.082, 0.108, 0.038), vec3(0.122, 0.146, 0.055), strip), mown);
+      float straw = smoothstep(0.46, 0.68, patchy + 0.5 * (mid - 0.5));                                      // (burnt dry in drifts)
+      turf = mix(turf, vec3(0.190, 0.160, 0.082), 0.55 * straw);
+      float tile = blades;
+      if (uFine > 0.5) {
+        // (two looks at the photograph, one turned and at another size, so that no clover leaf comes round again in step)
+        float k = smoothstep(0.42, 0.58, grain), t0 = photo(uTurf, b, 0.333, 0.510), t1 = photo(uTurf, vec2(b.y, -b.x) + 0.7, 0.2217, 0.510);
+        float g = mix(t0, t1, k); relief = (g - mix(photo(uTurf, b + toSun2, 0.333, 0.510), t1, k)) * 0.8;
+        turf *= mix(vec3(0.78, 1.10, 0.62), vec3(1.30, 1.04, 0.96), smoothstep(0.55, 1.7, g)) * (0.25 + 0.75 * g) * (0.62 + 0.76 * blades) * (0.8 + 0.4 * mid);
+        turf = mix(turf, vec3(0.135, 0.105, 0.070) * (0.45 + 0.6 * g), smoothstep(0.66, 0.74, grain + 0.28 * (patchy - 0.5)) * 0.8);          // bare earth
+      } else turf *= (0.55 + 0.9 * blades) * (0.75 + 0.5 * mid) * (0.8 + 0.4 * grain);
+      alb = mix(alb, turf, kept * (1.0 - rocky));
+      // gravel along the shoulder, that thins out into the grass, stone by stone
+      float off = max(ay - RUN.y - 5.0, ax - RUN.x - 24.0) + eat, verge = 1.0 - smoothstep(0.7, 3.6, off + 5.0 * (grain - 0.5) + 2.0 * ragged);
+      verge = max(verge, 0.8 * (1.0 - smoothstep(0.2, 1.6, abs(b.y - TAXI.x) - TAXI.y + 3.0 * (grain - 0.5))) * step(ax, TAXI.z + 1.0));
+      if (verge > 0.001) {
+        float s = uFine > 0.5 ? photo(uGravel, b, 0.5, 0.505) : 0.6 + 0.8 * blades;
+        relief = mix(relief, uFine > 0.5 ? 0.7 * (s - photo(uGravel, b + toSun2, 0.5, 0.505)) : 0.0, verge);
+        alb = mix(alb, vec3(0.185, 0.170, 0.145) * (0.25 + 0.75 * s) * (0.8 + 0.4 * mid), smoothstep(0.25, 0.75, verge + 0.35 * near * (s - 1.0)) * kept);
+      }
+    }
+    if (run2 > 0.001) {
+      // slabs of concrete, 7.5 m by 5.5, each poured on a day of its own; between the slabs a line of tar that has crept
+      vec2 cell = vec2(7.5, 5.5), id = floor(b / cell), at = b - id * cell;
+      float die = dice(id), tone = mix(die, 0.5, smoothstep(2.0, 6.0, W)), creep = 0.06 + 0.05 * near * smoothstep(0.35, 0.7, blades) + 0.03 * ragged;
+      float joint = max(band(min(at.x, cell.x - at.x) + 0.05 * ragged, 0.0, creep, w.x), band(min(at.y, cell.y - at.y) + 0.05 * ragged, 0.0, creep, w.y));
+      vec3 pave = mix(vec3(0.074, 0.071, 0.066), mix(vec3(0.300, 0.288, 0.262), vec3(0.205, 0.200, 0.189), run), slabs);
+      float stone = 1.0, bold = 1.0;
+      if (uFine > 0.5) {
+        // each slab its own piece of the photograph (its grooves run across the runway), so nothing ever comes round again; the tar shoulder two pieces, mixed
+        if (slabs > 0.5) {
+          vec2 at2 = vec2(b.y, b.x * (die < 0.5 ? 1.0 : -1.0)) + vec2(dice(id + 5.1), dice(id + 9.7)) * 3.0; vec2 kX = gX, kY = gY; float flip = die < 0.5 ? 1.0 : -1.0;
+          gX = vec2(kX.y, kX.x * flip); gY = vec2(kY.y, kY.x * flip);
+          stone = photo(uConcrete, at2, 0.333, 0.668); relief = 1.5 * (stone - photo(uConcrete, at2 + vec2(toSun2.y, toSun2.x * flip), 0.333, 0.668));
+          gX = kX; gY = kY;
+        } else {
+          float k = smoothstep(0.40, 0.60, grain + 0.3 * ragged);
+          stone = mix(photo(uAsphalt, b, 0.25, 0.395), photo(uAsphalt, vec2(-b.y, b.x) + 1.3, 0.186, 0.395), k); relief = 0.8 * (stone - mix(photo(uAsphalt, b + toSun2, 0.25, 0.395), stone, k));
+        }
+        bold = mix(0.72 + 0.28 * stone, stone, 0.75);
+        pave *= bold * (0.82 + 0.36 * grain) * (0.84 + 0.32 * patchy) * mix(1.0, 0.80 + 0.40 * tone, slabs);
+        // a slab in thirty broken out and laid again in tar or in new concrete; and rain has carried dirt along the joints
+        float mend = step(0.965, dice(id + 31.0)) * slabs * step(0.35, at.x) * step(at.x, 7.1) * step(0.3, at.y) * step(at.y, 5.2) * (1.0 - smoothstep(1.0, 4.0, W));
+        pave = mix(pave, (die < 0.6 ? vec3(0.058) : vec3(0.27, 0.262, 0.24)) * (0.55 + 0.45 * stone), 0.85 * mend);
+        float hem = exp(-min(min(at.x, cell.x - at.x), min(at.y, cell.y - at.y)) / 0.28) * slabs * near;
+        pave *= 1.0 - 0.30 * hem * (0.5 + grain);
+        // chipped corners along the joints show their pale stones
+        pave = mix(pave, vec3(0.30, 0.27, 0.235) * (0.4 + 0.6 * stone), near * slabs * smoothstep(0.72, 0.80, blades + 0.25 * hem) * smoothstep(0.35, 0.7, hem) * 0.8);
+      } else pave *= (0.72 + 0.56 * grain) * (0.80 + 0.40 * blades) * (0.86 + 0.28 * patchy) * mix(1.0, 0.86 + 0.28 * tone, slabs);
+      pave = mix(pave, vec3(0.026) * (0.6 + 0.8 * blades), 0.85 * joint * slabs);
+      // rubber where wheels come down, in streaks along the way they run, thickest on the way of the main wheels; oil under the parked aircraft and along the taxiway's line
+      float smear = 0.0, rub = 0.0, oil = 0.0, thin = 0.0;
+      if (run > 0.0) {
+        float rl = max(lod, log2(w.y));
+        smear = textureLod(uNoise, vec2(b.x / 260.0, b.y / 5.5), rl + 5.5).r; thin = textureLod(uNoise, vec2(b.x / 170.0 + 0.4, b.y / 1.25), rl + 7.6).g;
+        rub = smoothstep(235.0, 330.0, ax) * (1.0 - smoothstep(395.0, 455.0, ax)) * (exp(-(ay - 2.6) * (ay - 2.6) / 5.8) + 0.45 * exp(-ay * ay / 60.0)) + 0.22 * exp(-(ay - 2.6) * (ay - 2.6) / 3.2);
+        // where jets stand and run up before they go: scorched, in fans that open toward the end
+        float back = ax - 446.0; oil = 0.75 * smoothstep(0.0, 14.0, back) * (1.0 - smoothstep(30.0, 52.0, back)) * exp(-pow(ay / (3.0 + 0.10 * max(back, 0.0)), 2.0)) * (0.5 + smear);
+      } else oil = apron * smoothstep(0.60, 0.72, textureLod(uNoise, b / 23.0, lod + 3.5).r) * smoothstep(0.45, 0.6, patchy) + taxi * 0.4 * exp(-(b.y - TAXI.x) * (b.y - TAXI.x) / 2.6);
+      pave *= 1.0 - 0.55 * min(oil, 1.0);
+      // (paint goes first where the stone stands proud, and along every crack)
+      float worn = 0.93 * (0.50 + 0.50 * smoothstep(0.30, 0.52, grain)); if (uFine > 0.5) worn = 0.95 * mix(1.0, smoothstep(0.42, 0.80, stone + 1.1 * (grain - 0.44) + 0.7 * ragged), 0.35 + 0.65 * near) * (0.78 + 0.22 * smoothstep(0.3, 0.5, grain));
+      vec3 white = vec3(0.60, 0.60, 0.575) * (uFine > 0.5 ? 0.55 + 0.45 * min(stone, 1.3) : 1.0);
+      if (run > 0.0) {
+        // white paint, worn where wheels cross it: edge lines, a dashed centre line, the bars across each end, the aiming blocks, the runway's number
+        float edge = band(ay, RUN.y - 2.6, 0.45, w.y) * band(b.x, 0.0, RUN.x - 4.0, w.x);
+        float dash = mix(band(mod(b.x, 50.0), 25.0, 15.0, w.x), 0.6, smoothstep(12.0, 25.0, w.x));
+        float centre = band(b.y, 0.0, 0.45, w.y) * dash * band(b.x, 0.0, RUN.x - 84.0, w.x);
+        float keys = mix(band(mod(b.y, 4.4), 2.2, 1.1, w.y), 0.5, smoothstep(1.1, 2.2, w.y)) * band(ax, RUN.x - 30.0, 16.0, w.x) * band(b.y, 0.0, RUN.y - 4.4, w.y);
+        float aim = band(ax, RUN.x - 170.0, 22.0, w.x) * band(ay, 8.0, 3.2, w.y) + (band(ax, RUN.x - 100.0, 11.0, w.x) + band(ax, RUN.x - 250.0, 11.0, w.x)) * (band(ay, 7.0, 0.9, w.y) + band(ay, 10.0, 0.9, w.y));
+        pave = mix(pave, white, worn * run * min(max(max(edge, centre), max(keys, aim)) + runwayName(b, w), 1.0));
+        // (the rubber lies over the paint, and paint still shows through it)
+        float black = clamp(rub * (0.18 + 1.25 * smoothstep(0.30, 0.68, smear) + 0.75 * smoothstep(0.45, 0.62, thin)), 0.0, 0.90);
+        pave = mix(pave, vec3(0.024, 0.024, 0.026) * (0.7 + 0.3 * stone), run * black);
+      }
+      if (run < 1.0) {
+        // yellow paint: the taxiway's line and its edges, the lines that lead to each place on the apron, the red line nobody taxies past
+        float yellow = taxi * (band(b.y, TAXI.x, 0.15, w.y) + band(abs(b.y - TAXI.x), TAXI.y - 1.0, 0.12, w.y)) + link * (1.0 - run) * (band(b.x, LINKS.x, 0.15, w.x) + band(b.x, LINKS.y, 0.15, w.x) + band(b.x, LINKS.z, 0.15, w.x));
+        // (and before the runway, across each link, the four lines where one waits to be let on: two whole, two broken)
+        yellow += link * (1.0 - run) * (band(abs(b.y + 33.2), 0.45, 0.15, w.y) + band(abs(b.y + 31.4), 0.45, 0.15, w.y) * mix(band(mod(b.x, 1.8), 0.9, 0.45, w.x), 0.5, smoothstep(0.5, 1.2, w.x)));
+        yellow += apron * (band(b.y, -88.0, 0.15, w.y) + band(mod(b.x, 26.0), 13.0, 0.15, w.x) * band(b.y, -104.0, 16.0, w.y) * step(13.0, b.x) * step(b.x, 143.0) + band(mod(b.x + 160.0, 80.0), 40.0, 0.15, w.x) * band(b.y, -120.0, 32.0, w.y) * step(b.x, 0.0));
+        pave = mix(pave, vec3(0.50, 0.33, 0.028), 0.85 * worn * min(yellow, 1.0));
+        pave = mix(pave, vec3(0.42, 0.04, 0.03), 0.8 * worn * apron * band(b.y, -141.0, 0.2, w.y) * step(b.x, 150.0));
+      }
+      // weeds in the joints of the shoulder and in cracks where nobody rolls
+      pave = mix(pave, vec3(0.060, 0.078, 0.026), 0.7 * near * smoothstep(0.62, 0.72, grain) * max(joint * slabs * smoothstep(12.0, 21.0, ay), (1.0 - slabs) * smoothstep(0.55, 0.30, stone) * 0.8));
+      alb = mix(alb, pave, run2);
+      if (uWetGround > 0.003) {
+        // water: a film over everything, standing in the hollows, along the joints and in the wheels' ways
+        float low = 0.62 * patchy + 0.38 * grain + 0.05 * (1.0 - smoothstep(0.0, 0.9, abs(ay - 2.7))) * run + 0.05 * joint - 0.03 * (stone - 1.0) * near;
+        puddle = smoothstep(0.0, 0.035 + 0.02 * W, low - mix(0.60, 0.485, uWetGround)) * run2; water = run2 * max(puddle, smoothstep(0.15, 0.75, uWetGround + 0.6 * (grain - 0.5)));
+        alb *= mix(1.0, 0.50, water);
+        if (uRainHere > 0.01 && W < 0.12) ripple = rings(b, uTime) * uRainHere * puddle * (1.0 - smoothstep(0.03, 0.12, W));
+        relief *= 1.0 - puddle;
+      }
+    }
+    if (uWetGround > 0.0) alb *= 1.0 - 0.28 * uWetGround * kept * (1.0 - run2);
+    // what stands here keeps the sun and some of the sky off the ground round it
+    vec2 y = (b - vec2(${YARD.u.toFixed(1)}, ${YARD.v.toFixed(1)})) / vec2(${(2 * YARD.hu).toFixed(1)}, ${(2 * YARD.hv).toFixed(1)}) + 0.5;
+    if (y.x > 0.0 && y.x < 1.0 && y.y > 0.0 && y.y < 1.0) yard = textureLod(uYard, y, 0.0).rg;
+    // and so does the jet as it comes down: a soft dark patch that closes on it, and the shadow the sun throws, which meets the wheels as they touch
+    if (uJetAt.w > 0.0) {
+      vec2 d = b - uJetAt.xy, j = vec2(dot(d, uJetWay.xy), dot(d, vec2(-uJetWay.y, uJetWay.x))); float hi = max(uJetAt.z, 0.0), L = uJetWay.z, S = uJetWay.w;
+      if (dot(d, d) < 90000.0) {
+        float body = length(vec2(max(abs(j.x) - L * 0.72, 0.0), max(abs(j.y) - 0.7, 0.0))), wing = max(plate(j, L, S), 0.0);
+        float soft = 0.5 + 0.7 * hi; yard.y *= 1.0 - 0.80 * exp(-min(body, wing) / soft) / (1.0 + 0.16 * hi * hi);
+        vec2 s = vec2(dot(uSunHere.xy, uJetWay.xy), dot(uSunHere.xy, vec2(-uJetWay.y, uJetWay.x)));
+        // (wings and tail are flat, so their shadow is their own outline carried along the light; body and fin have height)
+        float t = (hi + 1.75) / uSunHere.z, blur = 0.05 + 0.006 * t;
+        float dark = max(1.0 - smoothstep(-blur, blur, plate(j + s * t, L, S)), max(boxShade(j, s, 0.0, vec2(L * 0.90, 0.75), 1.1, 2.6), boxShade(j, s, -0.72 * L, vec2(0.12 * L, 0.10), 2.2, 4.4)));
+        yard.x *= 1.0 - dark * (1.0 - smoothstep(60.0, 160.0, hi));
+        pool += uJetLamp * 2.2 * exp(-pow((j.x - 38.0 - 5.0 * hi) / (26.0 + 2.0 * hi), 2.0) - pow(j.y / (3.0 + 0.16 * max(j.x, 0.0)), 2.0)) * step(0.0, j.x) / (1.0 + 0.05 * hi);
+      }
+    }
+    // seen along its surface all paving shines a little: the bright sky low down in it
+    sheen = mix(0.13 * blades + 0.03, 0.30 * (0.6 + 0.5 * grain) * clamp(1.0 + 1.6 * relief, 0.4, 1.8), run2) * kept * yard.y;
+    if (uLamps > 0.05) {
+      // and the lamps light the ground they stand on: along the runway, under the masts of the apron, before the sheds
+      vec2 e = vec2(mod(b.x + 25.0, 50.0) - 25.0, ay - RUN.y - 2.0), m = vec2(mod(b.x + 40.0, 80.0) - 40.0, b.y + 134.0), d = vec2(mod(b.x + 80.0, 80.0) - 40.0, b.y + 146.0);
+      pool += (0.40 * exp(-dot(e, e) / 14.0) + 0.9 * exp(-dot(e, e) / 1.1)) * step(ax, RUN.x + 10.0) + step(abs(b.x + 120.0), 160.0) * (0.42 * exp(-dot(m, m) / 700.0) + step(b.x, 0.0) * 0.5 * exp(-d.x * d.x / 420.0 - abs(d.y) / 14.0)) + 0.30 * exp(-dot(b - vec2(52.0, -160.0), b - vec2(52.0, -160.0)) / 500.0);
+    }
+    relief = clamp(relief, -0.8, 1.0);
+  }
+`;
+
+// After the light: what the ground gives back of the sky, the sun and the lamps, dry and wet.
+export const GROUND_LIGHT = /* glsl */`
+  if (sheen + pool + water > 0.0) {
+    float down = max(-rd.y, 0.0), graze6 = pow(1.0 - down, 6.0);
+    vec3 low = skyLut(normalize(vec3(rd.x, abs(rd.y) + 0.10, rd.z)));
+    vec3 lampE = vec3(1.0, 0.76, 0.46) * uLamps;
+    col = mix(col, mix(low, vec3(dot(low, vec3(0.25, 0.60, 0.15))), 0.45) * 0.85, sheen * graze6 * (1.0 - water));
+    // the low sun in the polish that wheels have given it
+    vec3 mirror = vec3(rd.x, -rd.y, rd.z); float glare = max(dot(mirror, uSunDir), 0.0);
+    col += sunE * sun * paved * (0.010 + 0.16 * graze6) * pow(glare, 24.0) * clamp(1.0 + 3.0 * relief, 0.2, 2.5) * (1.0 - water) * 0.5;
+    col += alb * pool * lampE * 0.55;
+    if (water > 0.0) {
+      // wet: the sky upside down, sharp in a puddle and torn by the grain elsewhere; dark where the hill and the trees stand in it
+      vec2 way2 = uBaseAt.zw; vec2 slope = (bump * 0.05 + 0.10 * relief) * (1.0 - 0.85 * puddle) + ripple * 0.16;
+      vec3 r = normalize(vec3(rd.x + slope.x, abs(rd.y) + 0.012 + 0.10 * (1.0 - puddle), rd.z + slope.y));
+      float side = dot(r.xz, vec2(-way2.y, way2.x)), land = mix(0.022, 0.21, smoothstep(-0.10, -0.75, side)) * (0.8 + 0.4 * mid);
+      vec3 sky = skyLut(r); sky = mix(sky * vec3(0.10, 0.13, 0.11), sky, smoothstep(land * 0.75, land * 1.15 + 0.01, abs(rd.y) + 0.35 * length(slope)));
+      float f = water * (0.03 + 0.97 * pow(1.0 - down, 5.0)) * mix(0.62, 0.95, puddle);
+      col = mix(col, sky, f * yard.y) + sunE * sun * f * pow(max(dot(r, uSunDir), 0.0), mix(60.0, 600.0, puddle)) * mix(0.8, 5.0, puddle);
+      // each lamp along the runway drawn out in it toward whoever looks
+      if (uLamps > 0.05) {
+        vec2 go = vec2(dot(rd.xz, way2), dot(rd.xz, vec2(-way2.y, way2.x))); float wall = (go.y > 0.0 ? 24.0 : -24.0), t = (wall - vBase.y) / (abs(go.y) > 1e-3 ? go.y : 1e-3);
+        if (t > 0.0 && abs(vBase.x) < 512.0) {
+          float u = vBase.x + go.x * t, du = mod(u + 25.0, 50.0) - 25.0 + 6.0 * slope.x * t, dy = down * t - 0.5, sp = 0.10 + 0.012 * t;
+          col += lampE * f * 1.5 * step(abs(u), RUN.x + 10.0) * exp(-du * du / (sp * sp)) * exp(-abs(dy) / mix(0.5 + 0.05 * t, 0.16 + 0.01 * t, puddle)) / (1.0 + 0.02 * t);
+        }
+      }
+    }
+    // heat over the far end on a warm day: the paving there mirrors the sky, in shreds that come and go
+    if (uHot > 0.01 && paved > 0.5) {
+      float shiver = 0.0011 * sin(uTime * 3.1 + vBase.x * 0.21) + 0.0009 * sin(uTime * 4.7 + vBase.y * 0.9 + vBase.x * 0.07);
+      col = mix(col, skyLut(normalize(vec3(rd.x, 0.02, rd.z))), uHot * 0.8 * smoothstep(0.0078, 0.0046, down + shiver));
+    }
+  }
+`;
