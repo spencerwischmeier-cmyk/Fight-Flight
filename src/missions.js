@@ -12,7 +12,7 @@ import { COURSES, ORDER, CourseRun, courseFor, fliesFor, built, isBuilt, asks, t
 import { Gates } from './mission-gates.js';
 import { Hunt } from './mission-fortress.js';
 import { FORT } from './fortress.js';
-import { dailyFor, dayKey, dayWords, TWISTS, readDaily, recordDay, dayOf, streakOn, payFor } from './mission-daily.js';
+import { dailyFor, dayKey, dayWords, TWISTS, readDaily, recordDay, dayOf, streakOn, payFor, weekOf } from './mission-daily.js';
 import { Convoy, Line } from './mission-convoy.js';
 import { EXTRAS } from './mission-needle.js';
 import { DUELS, RIVALS, RIVAL_LINES, lineOf, talk, badgeOf } from './mission-rivals.js';
@@ -126,7 +126,7 @@ const io = {
       if (g.hp && !knownKind(g.kind)) e.hp = g.hp;         // until the arsenal knows this kind, make it tougher by hand
       if (g.tough > 0 && e.maxHp > 0) e.hp = e.maxHp = Math.round(e.maxHp * g.tough);      // a leader takes more than the rest
       if (opts.goal) { bombers.push(e); if (!honours()) faceGoal(e, opts.goal); }
-      if (g.by === 'convoy') drove?.hunt(e);               // (after the transports, until the player takes it on)
+      if (g.by === 'convoy' && g.kind !== 'gunship') drove?.hunt(e);               // (after the transports, until the player takes it on)
     }
     if (g.kind === 'ace' && list.length) say('eAce', 3, 5, 8);        // their best has something to say
     return list.length;
@@ -1102,6 +1102,16 @@ function showList() {
   open('list', first);
 }
 
+// The daily sortie's last seven days: a square a day, with the rank it was won with.
+function week(key) {
+  const rec = diary(), days = weekOf(rec, key), won = days.filter(d => d.rank).length, box = el('div', 'm-week');
+  box.setAttribute('role', 'img');
+  box.setAttribute('aria-label', `The last seven days: ${won} won. ${streakOn(rec, key)} running, the longest ${rec.longest ?? 0}.`);
+  for (const d of days) { const c = el('span', d.today ? 'today' : ''); c.append(el('i', '', d.letter), el('b', '', d.rank ?? '\u2013')); box.append(c); }
+  if (rec.longest > 1) box.append(el('p', 'dim', `Longest run ${rec.longest} days`));
+  return box;
+}
+
 function showBrief(id) {
   const m = byId(id), it = m?.daily ? { unlocked: true } : rowOf(id);
   if (!m || !it?.unlocked) return;
@@ -1119,13 +1129,13 @@ function showBrief(id) {
   ui.brWords.append(el('p', 'sub', 'Sundial'), ...m.brief.map(k => el('p', '', LINES[k]?.text ?? k)));
   ui.brPlan.textContent = '';
   ui.brPlan.append(...m.phases.filter(p => p.plan !== false).map(p => el('li', '', p.plan ?? p.goal)));
-  if (d) ui.brWords.append(el('p', 'sub', TWISTS[m.daily.twist].tag), el('p', '', m.expect));
+  if (d) ui.brWords.append(el('p', 'sub', TWISTS[m.daily.twist].tag), el('p', '', m.expect), week(m.daily.key));
   ui.brExpect.textContent = d ? `The same sortie for everybody today, and a new one at midnight. ${d.won ? `Best today: ${d.rank}, ${num(d.best)} points.` : `The first win today pays ${num(payFor(running + 1))} credits.`}${running ? ` ${running} ${running === 1 ? 'day' : 'days'} running.` : ''}` : m.expect;
   // the limits are the difficulty level's: more room on Easy, less on Hard
   const lim = limits(m, levelNow());
   const times = lim.lives === 1 ? 'once' : lim.lives === 2 ? 'twice' : `${lim.lives} times`;
   const few = leakWords(m);
-  ui.brLimits.textContent = `${LEVELS[lim.level].name}. ${lim.time ? `Time limit ${clock(lim.time)}. ` : ''}${lim.leaks ? `Lost if ${lim.leaks === 1 ? few.one.toLowerCase() + ' gets' : lim.leaks + ' ' + few.many + ' get'} through. ` : ''}${m.convoy ? 'Lost if every transport goes down. ' : ''}You can be shot down ${times}; once more and the mission is lost.`;
+  ui.brLimits.textContent = `${LEVELS[lim.level].name}. ${lim.time ? `Time limit ${clock(lim.time)}. ` : ''}${lim.leaks ? `Lost if ${lim.leaks === 1 ? few.one.toLowerCase() + ' gets' : lim.leaks + ' ' + few.many + ' get'} through. ` : ''}${m.convoy ? 'Lost if every transport goes down. ' : ''}You can be shot down ${times}; once more and the ${m.rival ? 'duel' : 'mission'} is lost.`;
   // ships want rockets: say whether the player has them (they are bought in the hangar), and what to do without
   if (ui.brTip) {
     const rockets = game.progress?.owns?.('weapon', 'cinder') !== false;

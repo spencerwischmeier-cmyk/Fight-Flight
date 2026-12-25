@@ -126,6 +126,10 @@ export const LINES = {
   w10Dry: { who: 'wing', text: 'That is me out of missiles. Finish it for both of us, Ember One.' },
   w10Home: { who: 'wing', text: 'Nobody at home is going to believe a word of this.' },
 
+  // ---- the jammer in Cold Morning and the gunship in Slow Freight (written in round 11: waiting for a recording)
+  m6Jam: { who: 'awacs', text: 'There is a jammer with them. You will not get a lock near it, Ember One. Take the jammer first.' },
+  m8Gunship: { who: 'awacs', text: 'Gunship, low, dead ahead of the transports. Get above it: straight above, its guns cannot reach you.' },
+
   // ---- the extra mission, Needle's Eye (written in round 11: waiting for a recording)
   m11Brief1: { who: 'awacs', text: 'There is one yard of theirs we never found, Ember One. Now we have. Cleftmoor: up the gorge, behind the waterfall.' },
   m11Brief2: { who: 'awacs', text: 'Go in below the rim, and under the arch. Wreck what you find at the falls, then leave by the south arm.' },

@@ -20,7 +20,7 @@ const byId = id => MISSIONS.find(m => m.id === id);
 //   `escorts` is set; dock: seconds a cargo ship needs to get where it is going
 //   targets on the ground: once the sky is empty the pilot destroys them one by one, the radar first unless
 //   `radarLast` is set; a fuel tank takes the next thing in the list with it when `chain` is set
-const COST = { fighter: 1, drone: 0.5, ace: 1.6, heavy: 2.5, cargo: 2, escort: 3, gun: 1, missile: 1, radar: 0.8, fuel: 0.6 };
+const COST = { fighter: 1, drone: 0.5, ace: 1.6, heavy: 2.5, jammer: 1.6, gunship: 3, cargo: 2, escort: 3, gun: 1, missile: 1, radar: 0.8, fuel: 0.6 };
 function fly(mission, { every = 8, cap = 8, gun = 0, hitEvery = 0, limit = 1200, deadFrom = -1, deadFor = 0, arrive = 112, dock = 370, escorts = false, level = 'normal', radarLast = false, chain = false } = {}) {
   const land = [];
   const log = { spawned: 0, kinds: [], goals: [], notices: [], says: [], resupplies: 0, result: null, objectives: 0, peak: 0, sent: {}, first: {}, sides: new Set(), afloat: 0 };
@@ -350,7 +350,7 @@ function fly(mission, { every = 8, cap = 8, gun = 0, hitEvery = 0, limit = 1200,
   check('Mission 6: a steady pilot destroys all eight targets and wins', log.result?.won && run.wrecked === 8 && run.sites === 8 && log.sent.radar === 1 && log.sent.gun === 3 && log.sent.missile === 2 && log.sent.fuel === 2, JSON.stringify(log.result));
   check('Mission 6: the radar first, then the rest', log.goals.join('|') === 'Knock out the radar|Destroy the targets', log.goals.join('|'));
   check('Mission 6: the readout counts the radar, then every target', log.shown.includes('Knock out the radar 0/1') && log.shown.includes('Destroy the targets 1/8') && log.shown.includes('Destroy the targets 7/8'), log.shown.join(', '));
-  check('Mission 6: targets are scored apart from jets, each kind at its own worth', run.sitePoints === worth && run.killPoints === 4 * POINTS.fighter && run.kills === 4, `${run.sitePoints} ${run.killPoints}`);
+  check('Mission 6: targets are scored apart from jets, each kind at its own worth', run.sitePoints === worth && run.killPoints === 4 * POINTS.fighter + POINTS.jammer && run.kills === 5, `${run.sitePoints} ${run.killPoints}`);
   const s = score(m, log.result);
   check('Mission 6: the debrief has a row for targets destroyed, and the table adds up', s.rows[1][0] === 'Targets destroyed' && s.rows[1][1] === '8' && s.rows[1][2] === worth && s.rows.reduce((n, r) => n + r[2], 0) === s.total, JSON.stringify(s.rows));
   check('Mission 6: other missions have no such row', !score(byId('salt-road'), fly(byId('salt-road')).log.result).rows.some(r => r[0] === 'Targets destroyed') && !hasSites(byId('salt-road')));

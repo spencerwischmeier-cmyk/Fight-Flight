@@ -38,7 +38,7 @@
 <link rel="modulepreload" href="src/governor.js" data-kb="4">
 <link rel="modulepreload" href="src/scenery.js" data-kb="16">
 <link rel="modulepreload" href="src/arsenal.js" data-kb="13">
-<link rel="modulepreload" href="src/missions.js" data-kb="29">
+<link rel="modulepreload" href="src/missions.js" data-kb="32">
 <link rel="modulepreload" href="src/hangar.js" data-kb="24">
 <link rel="modulepreload" href="lib/three-0.187.0/three.core.js" data-kb="127">
 <link rel="modulepreload" href="src/textures.js" data-kb="4">
@@ -64,6 +64,7 @@
 <link rel="modulepreload" href="src/fortress.js" data-kb="13">
 <link rel="modulepreload" href="src/friend-shape.js" data-kb="8">
 <link rel="modulepreload" href="src/foe-look.js" data-kb="3">
+<link rel="modulepreload" href="src/mission-rivals.js" data-kb="4">
 <link rel="modulepreload" href="src/island-shape.js" data-kb="6">
 <link rel="modulepreload" href="src/sky-clouds.js" data-kb="3">
 <link rel="modulepreload" href="src/storm.js" data-kb="7">
@@ -75,16 +76,18 @@
 <link rel="modulepreload" href="src/jam-show.js" data-kb="2">
 <link rel="modulepreload" href="src/warning.js" data-kb="3">
 <link rel="modulepreload" href="src/mission-data.js" data-kb="11">
-<link rel="modulepreload" href="src/mission-lines.js" data-kb="4">
+<link rel="modulepreload" href="src/mission-lines.js" data-kb="5">
 <link rel="modulepreload" href="src/mission-logic.js" data-kb="13">
 <link rel="modulepreload" href="src/mission-proving.js" data-kb="6">
 <link rel="modulepreload" href="src/mission-gates.js" data-kb="2">
 <link rel="modulepreload" href="src/mission-fortress.js" data-kb="3">
 <link rel="modulepreload" href="src/mission-daily.js" data-kb="5">
 <link rel="modulepreload" href="src/mission-convoy.js" data-kb="3">
+<link rel="modulepreload" href="src/mission-needle.js" data-kb="2">
 <link rel="modulepreload" href="src/mission-low.js" data-kb="1">
-<link rel="modulepreload" href="src/progress.js" data-kb="7">
 <link rel="modulepreload" href="src/paint.js" data-kb="2">
+<link rel="modulepreload" href="src/rival-paints.js" data-kb="2">
+<link rel="modulepreload" href="src/progress.js" data-kb="7">
 <link rel="modulepreload" href="src/medals.js" data-kb="3">
 <link rel="modulepreload" href="src/upgrades.js" data-kb="2">
 <link rel="modulepreload" href="src/airframe-kit.js" data-kb="30">
@@ -607,8 +610,10 @@ body.m-words #toast{visibility:hidden}
 @media (orientation:landscape) and (max-height:620px){.m-rows{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}.m-row>span:nth-child(2){min-width:0}.m-row .line{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 /* twelve rows now (round 10): on a phone held sideways the title and the buttons share one line above them; upright, each is a line shorter */
 @media (orientation:landscape) and (max-height:620px){#mission-list h2{grid-column:1;grid-row:2;align-self:start}#mission-list .sub+h2{margin-top:0}#mission-list .sub{grid-column:1;align-self:end;letter-spacing:.1em;white-space:nowrap}#mission-list .btns{grid-column:2;grid-row:1/3}#mission-list .btns .wide{padding:0 8px;letter-spacing:.1em}#mission-list .sub{grid-row:1}#mission-list .m-rows{grid-row:3}}
+@media (orientation:portrait){#mission-list .btns{flex-wrap:nowrap;gap:8px}#mission-list .btns .wide{flex:1 1 0;min-width:0;padding:0 6px;font-size:11px;letter-spacing:.1em;line-height:1.15}}
 @media (orientation:portrait) and (max-height:900px){.m-rows{gap:6px}.m-row{min-height:46px;padding:3px 14px}.m-row>span:nth-child(2){min-width:0}.m-row .line{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.m-row .no{font-size:26px}.m-row .best b{font-size:23px}#mission-list{gap:10px}}
 .m-row .face,.m-row .face svg{display:block}.m-face{display:grid;grid-template-columns:auto 1fr;gap:0 14px;align-items:center}.m-face svg{grid-row:1/3}.m-face p:nth-of-type(1){align-self:end}.m-face p:nth-of-type(2){align-self:start}
+.m-week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;max-width:300px}.m-week span{display:grid;justify-items:center;padding:3px 0;border:1px solid var(--line);border-radius:7px}.m-week .today{border-color:var(--amber)}.m-week i{font-style:normal;font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-dim)}.m-week b{font-family:var(--display);font-weight:500;font-size:16px;line-height:1.1}.m-week p{grid-column:1/-1}
 .m-row.day{border-color:var(--amber);background:rgba(255,180,94,.1)}
 #mission .dim b{font-weight:600;color:var(--ink)}
 #mission #br-change{padding:0 6px;letter-spacing:.12em}      /* (two words in a third of the row: closer set, so they never touch the rim) */

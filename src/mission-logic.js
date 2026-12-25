@@ -3,7 +3,7 @@
 // asks for; src/mission-data.js holds the missions themselves and says what a mission is made of.
 
 // points for shooting down each kind of enemy, and for everything else that moves the score
-export const POINTS = { fighter: 500, drone: 300, heavy: 900, ace: 1500, cargo: 700, escort: 1500 };
+export const POINTS = { fighter: 500, drone: 300, heavy: 900, ace: 1500, jammer: 800, gunship: 1200, cargo: 700, escort: 1500 };
 export const SHIP = { cargo: true, escort: true };       // the kinds that are sunk, not shot down
 // Ground targets are scored apart from jets and ships (a missile site is not a missile kill): by what they are.
 export const TARGETS = { gun: 600, missile: 700, radar: 500, fuel: 400 };
