@@ -18,6 +18,7 @@ export const TOWNS = [
 ];
 export const PAD = { along: 310, across: 135, mid: 130, skirt: 170 };      // the ground levelled for a town: half sizes, and how far inland its middle is
 export const QUAY = { half: 280, front: -98, back: 22 };                    // the concrete along the water: from u -280 to 280, v -98 to 22
+export const STACK = { u: 214, v: 6, high: 34 };                              // the power house on the quay: where its middle is, and how high its chimney
 export const SEGS = 14;                                                     // the most lengths of road one island can have
 
 export const frameOf = t => ({ ax: Math.sin(t.inland), az: -Math.cos(t.inland) });   // +u along the shore, +v inland
@@ -91,6 +92,8 @@ export function buildTown(B, t, ground, far = false) {
     B.box(u, v, y, y + 0.4 + 2.6 * (1 + Math.floor(rnd() * (far ? 2 : 3))), far ? 26 : 12.2, far ? 9 : 2.5, pick(CARGO));
   }
   for (let k = 0; k < 6; k++) { const u = -232 + k * 78; if (far) B.box(u, q.back - 16, y, y + 11, 62, 24, SHEDTOP); else house(B, u, q.back - 16, y, 62, 24, 8.5, 4, SHED, SHEDTOP, k % 2 ? 0.12 : 0); }
+  // the power house and its chimney: life.js has the smoke
+  B.box(STACK.u, STACK.v, y, y + 10, 30, 22, [0.24, 0.14, 0.10], far ? 0 : PANES).drum(STACK.u + 6, STACK.v, y + 8, y + STACK.high, 2.4, 1.6, far ? 4 : 8, [0.30, 0.17, 0.12]);
   // fuel tanks at one end
   for (let k = 0; k < t.tanks; k++) {
     const u = q.half + 4 - (k % 2) * 30, v = q.back + 32 + Math.floor(k / 2) * 32;

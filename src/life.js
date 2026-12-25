@@ -156,7 +156,7 @@ void main() {
     vec3 fw = to / dist, r = normalize(vec3(-fw.z, 0.0, fw.x)), u = cross(r, fw);
     to += (r * position.x + u * position.y) * size;
     solid = 0.0; a = 1.0;
-    col = (toward > 0.0 ? vec3(1.0, 0.86, 0.62) * (0.25 + 0.75 * toward) : vec3(0.75, 0.05, 0.02) * 0.6) * uLamps * 0.16 * clamp(3.0 / size, 0.25, 1.0);
+    col = (toward > 0.0 ? vec3(1.0, 0.86, 0.62) * (0.25 + 0.75 * toward) : vec3(0.75, 0.05, 0.02) * 0.6) * uLamps * 6.0 * clamp(3.0 / size, 0.25, 1.0);
   } else {
     // a beam: aSoft: height of the lantern, seconds to a turn, where it starts, which of its two ends
     if (uLamps < 0.5) return;
@@ -168,7 +168,7 @@ void main() {
     to += across * position.x * (1.6 + 0.022 * s);
     solid = 0.0; a = 1.0;
     float face = max(dot(d, -normalize(root)), 0.0);          // much brighter when it swings toward the eye
-    col = vec3(1.0, 0.90, 0.68) * uLamps * (0.006 + 0.05 * pow(face, 24.0)) * pow(1.0 - position.y, 1.5);
+    col = vec3(1.0, 0.90, 0.68) * uLamps * (0.20 + 0.7 * pow(face, 24.0)) * pow(1.0 - position.y, 1.5);
   }
   float dist = length(to), k = hazeTo(to, dist);
   vCol = vec4(col * k + vAir * solid, a); vAir = vec3(solid);

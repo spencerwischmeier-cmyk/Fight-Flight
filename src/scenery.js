@@ -10,7 +10,7 @@ import { SEEN_DEPTH, buildIslands, shadeIsland, heightAt, landBetween, nearestCo
 import { SKIES, duskFrom } from './sky.js';
 import { makeSkyClouds } from './sky-clouds.js';
 import { Storm } from './storm.js';
-import { TOWNS, PAD, SEGS, FAR, COUNTRY_GLSL, frameOf, spotOf, roadSegments, buildTown, townLamps } from './town.js';
+import { TOWNS, PAD, SEGS, STACK, FAR, COUNTRY_GLSL, frameOf, spotOf, roadSegments, buildTown, townLamps } from './town.js';
 import { Trees } from './trees.js';
 import { AIR_VERT, AIR_FRAG, airMesh, archMesh, keepOut, publish } from './gorge.js';
 import { makeGround } from './ground.js';
@@ -625,7 +625,7 @@ export function install() {
   // boats, birds, whales, smoke, cars and beams (life.js)
   const life = off ? null : new Life({ scene: jet.scene, shared, lamps, heightAt: (x, z) => heightAt(islands, x, z), roads: towns.flatMap(t => t.roads),
     lighthouses: lampList.length ? lighthouses.map((l, k) => { const [x, y, z] = lighthouseLamps(l.at, k)[0]; return { x, y, z }; }) : [],
-    chimneys: towns.map(t => { const p = spotOf(t, 236, 60); return { x: p.x, z: p.z, y: t.height + 30, size: 7 }; }) });
+    chimneys: towns.map(t => { const p = spotOf(t, STACK.u + 6, STACK.v); return { x: p.x, z: p.z, y: t.height + STACK.high, size: 6 }; }) });
 
   // "Smoothest" draws the land from every other grid point
   let detail = 0, triangles = 0;
