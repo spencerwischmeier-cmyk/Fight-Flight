@@ -368,7 +368,8 @@ export function* gearSteps(id, shape) {
     const xm = (b.x0 + b.x1) / 2;
     for (const [side, x0, x1, edge] of [['L', b.x0, xm, 'x0'], ['R', xm, b.x1, 'x1']]) {
       const d = K.gearDoor({ x0, x1, z0: b.z0, z1: b.z1, nx: 3, nz: 8, edge, skinY: sk, lift: 0.004, open: 84 * DEG });
-      mover(`bayDoor${i || ''}${side}`, d.moving, d.hinge, { bay: d.open, max: Math.abs(d.open) + 0.01 }, null);
+      const ribbed = K.merge([d.moving, ...K.doorFrame({ x0, x1, z0: b.z0, z1: b.z1, skinY: sk, edge, hinge: d.hinge.origin })]);
+      mover(`bayDoor${i || ''}${side}`, ribbed, d.hinge, { bay: d.open, max: Math.abs(d.open) + 0.01 }, null);
     }
   }
   if (inBay.length) { mover('bayWell', K.merge(inBay), still(), { bay: 1e-5, max: 1e-4 }, null); mover('bayFrames', K.merge(bayRibs), still(), { bay: 1e-5, max: 1e-4 }, 'gear'); }

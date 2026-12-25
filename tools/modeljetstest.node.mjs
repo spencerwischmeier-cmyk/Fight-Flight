@@ -60,7 +60,8 @@ for (const id of ['vg31', 'bw52', 'tb12', 'dl9', 'st44']) {
     if (/^(wellFrames|bayFrames)$/.test(v.name)) { const s = measure(v.geo); ok((gearOnly(v) || bayOnly(v)) && s.open < 2e-2 && s.vol > 0, `${t} ${v.name}: frames and pipes face outward (${s.open.toExponential(1)})`); continue; }
     const s = measure(v.geo);
     // (the VG-31's wing has a flap cut out of it: the front of that bay is closed at its ends by the pieces beside it)
-    ok(s.open < (id === 'vg31' && v.name.startsWith('wing') ? 1e-2 : 1e-4), `${t} ${v.name} is a closed piece (${s.open.toExponential(1)})`);
+    // (the ribs inside a weapon bay's door leave out the faces that lie on the door: nobody can see them)
+    ok(s.open < (v.name.startsWith('bayDoor') ? 0.1 : id === 'vg31' && v.name.startsWith('wing') ? 1e-2 : 1e-4), `${t} ${v.name} is a closed piece (${s.open.toExponential(1)})`);
     ok(s.vol > 0, `${t} ${v.name} faces outward (volume ${s.vol.toFixed(4)})`);
     const biggest = Math.max(...Object.values(v.by).flat().map(Math.abs));        // (a one-way drive is a pair)
     // (a leg, a tyre or a door rides a pin or a hinge rod that turns too, so that it can wait: what counts is all

@@ -757,7 +757,7 @@ export function canopy({ hood: H, bowZ, hoops = [], struts = [], bow = 0.04, hoo
 export function crew({ head, hood: H = null }) {
   const [hx, hy, hz] = head, box = (w, h, l, x, y, z, lean = 0) => { const g = new THREE.BoxGeometry(w, h, l); if (lean) g.rotateX(lean); g.translate(hx + x, hy + y, hz + z); return flat(g); };
   // (what it is made of: see KINDS in src/pilot-suit.js; `turn` 1 goes with the head, 0 stays with the shoulders)
-  const HELMET = 0.1, VISOR = 0.3, RUBBER = 0.5, SUIT = 0.7, STRAP = 0.9, ball = (r, a, b, k, x, y, z, made, turn, part = []) => { const g = new THREE.SphereGeometry(r, a, b, ...part); g.scale(...k); g.translate(hx + x, hy + y, hz + z); return flat(g, made, turn); };
+  const HELMET = 0.1, VISOR = 0.3, RUBBER = 0.5, SUIT = 0.7, STRAP = 0.9, HANDLE = 1, ball = (r, a, b, k, x, y, z, made, turn, part = []) => { const g = new THREE.SphereGeometry(r, a, b, ...part); g.scale(...k); g.translate(hx + x, hy + y, hz + z); return flat(g, made, turn); };
   const visor = [1.5 * Math.PI - 1.3, 2.6, 0.31 * Math.PI, 0.26 * Math.PI];
   const hose = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, -0.11, -0.17], [0.03, -0.19, -0.2], [0.09, -0.27, -0.17], [0.13, -0.38, -0.12]].map(([x, y, z]) => new THREE.Vector3(hx + x, hy + y, hz + z))), 5, 0.017, 4);
   { const uv = hose.attributes.uv, P = hose.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, RUBBER, clamp((P.getY(i) - hy + 0.3) / 0.18, 0, 1)); }
@@ -767,7 +767,10 @@ export function crew({ head, hood: H = null }) {
     const x = s * (0.115 - 0.045 * Math.max(0, a)) + o, k = Math.sqrt(1 - (x / body[0]) ** 2) * 1.05;
     return [hx + x, hy + CY + body[1] * k * Math.cos(a), hz + CZ - body[2] * k * Math.sin(a)];
   })), () => [STRAP, 0], [0, 0.7, -0.7]);
+  // the two yellow handles over the head box, that fire the seat: a bent rod each, three-sided (one bends out of the other's way)
+  const loop = s => { const c = [[0.012, 0.085, 0.24], [0.02, 0.135, 0.205], [0.1, 0.135, 0.205], [0.108, 0.085, 0.24]].map(([x, y, z]) => [hx + s * x, hy + y, hz + z]); return c.slice(1).map((q, i) => flat(rod(c[i], q, 0.011, 3), HANDLE, 0)); };
   const pilot = merge([
+    ...(GRADE.plain ? [] : [1, -1].flatMap(loop)),
     ball(0.14, 12, 8, [1, 1.04, 1.1], 0, 0, 0, HELMET, 1), ball(0.147, 9, 3, [1, 1.02, 1.1], 0, 0, -0.002, VISOR, 1, visor),
     ball(0.062, 7, 5, [0.9, 1.05, 1], 0, -0.083, -0.122, RUBBER, 1), hose,
     ball(1, 9, 6, body, 0, CY, CZ, SUIT, 0), ...[1, -1].flatMap(s => [
@@ -777,7 +780,9 @@ export function crew({ head, hood: H = null }) {
   ]);
   pilot.setAttribute('neck', new THREE.BufferAttribute(new Float32Array(pilot.attributes.position.count * 3).map((_, i) => [hx, hy - 0.1, hz + 0.03][i % 3]), 3));
   const seat = [box(0.24, 0.2, 0.14, 0, 0.01, 0.27, 0.16), box(0.4, 0.5, 0.1, 0, -0.36, 0.28, 0.16)];
-  for (const s of [1, -1]) seat.push(box(0.045, 0.74, 0.07, s * 0.165, -0.2, 0.33, 0.16));
+  for (const s of [1, -1]) seat.push(box(0.045, 0.68, 0.07, s * 0.165, -0.23, 0.33, 0.16));
+  // the ears of the head box that hold the head in, the two rails the seat runs up, and the bar that ties them at the top (the front seat only)
+  if (!GRADE.plain) { for (const s of [1, -1]) seat.push(...(H ? [box(0.03, 0.15, 0.13, s * 0.135, 0.0, 0.17, 0.16)] : []), box(0.028, 0.6, 0.045, s * 0.2, -0.28, 0.37, 0.16)); if (H) seat.push(box(0.43, 0.03, 0.04, 0, -0.03, 0.41, 0.16)); }
   if (H) {
     const rows = [[-0.9, -0.24], [-0.97, -0.215], [-1.2, -0.235], [-1.5, -0.33]].map(([dz, dy]) => {
       const z = hz + dz, w = H.at(z).w * 0.8;
@@ -1027,7 +1032,7 @@ const between = (geo, p, q) => {
 const span3 = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) || 1e-6;
 // A round member from p to q, `r` thick (n sides), and a flat one `wide` along X (or upright, when it lies along X)
 // by `thick`. Both point their paint at the sheet's dark patch.
-export const rod = (p, q, r, n = 10) => between(new THREE.CylinderGeometry(r, r, span3(p, q), n, 1), p, q);
+export const rod = (p, q, r, n = 10, open = false) => between(new THREE.CylinderGeometry(r, r, span3(p, q), n, 1, open), p, q);
 export const bar = (p, q, wide, thick) => between(new THREE.BoxGeometry(wide, span3(p, q), thick), p, q);
 
 // A wheel at `at` (the middle of its axle, which lies along X): r and w are the tyre's radius and width. Gives
@@ -1092,6 +1097,27 @@ export function gearDoor({ x0, x1, z0, z1, skinY, edge = 'x1', uv = uvBottom, op
   o[1] = skinY(o[0], o[2]) - lift;
   moving.translate(-o[0], -o[1], -o[2]);
   return { moving, hinge: { origin: new THREE.Vector3(o[0], o[1], o[2]), axis: new THREE.Vector3(alongZ ? 0 : 1, 0, alongZ ? 1 : 0) }, open: (alongZ ? 1 : -1) * (far ? 1 : -1) * open };
+}
+
+// What the inside of such a door carries (round 12, the weapon bays' doors): a frame round its edge, ribs across it, a pipe
+// along it with its clips, and two arms at the hinge. Pieces for the door's own mesh, as it lies shut; `hinge` is the
+// door's hinge origin. They wear the belly's own colour, taken from one spot of it, as the inside of a real door does.
+// (of a bar that lies on a door: without the face on the door and the two ends, which nobody ever sees; half the triangles)
+const topOnly = g => {
+  const N = g.attributes.normal, keep = [...g.index.array].filter((v, i, I) => (i < 12 || i >= 24) && N.getY(I[i - i % 6]) > -0.7);
+  g.setIndex(keep); return g;
+};
+export function doorFrame({ x0, x1, z0, z1, skinY, edge = 'x1', hinge, thick = 0.026, every = 0.42, uv = uvBottom }) {
+  const out = [], c = uv((x0 + x1) / 2 + 0.06, (z0 + z1) / 2 + 0.09), s = edge === 'x1' ? 1 : -1, near = s > 0 ? x1 : x0, far = s > 0 ? x0 : x1;
+  const at = (x, z, up = 0) => [x, skinY(x, z) + thick + up, z], N = Math.min(6, Math.max(3, Math.round((z1 - z0) / every))), half = Math.ceil(N / 2), put = g => out.push(flat(g.type === 'BoxGeometry' ? topOnly(g) : g, c[0], c[1])), a = near - s * 0.03, b = far + s * 0.03;
+  for (let i = 0; i < half; i++) {      // (the long edges in pieces, so that they follow a curved belly)
+    const p = lerp(z0 + 0.02, z1 - 0.02, i / half), q = lerp(z0 + 0.02, z1 - 0.02, (i + 1) / half);
+    put(bar(at(a, p), at(a, q), 0.035, 0.045)); put(bar(at(b, p), at(b, q), 0.035, 0.03));
+  }
+  for (let i = 0; i <= N; i++) { const z = lerp(z0 + 0.03, z1 - 0.03, i / N); put(bar(at(a, z), at(b, z), i % N ? 0.03 : 0.04, i % N ? 0.04 : 0.03)); }
+  const x = lerp(a, b, 0.36); put(rod(at(x, z0 + 0.12, 0.035), at(x, z1 - 0.2, 0.035), 0.013, 5, true));
+  for (const k of [0.14, 0.86]) { const z = lerp(z0, z1, k); put(bar(at(lerp(a, b, 0.45), z, 0.015), at(near - s * 0.02, z, 0.09), 0.05, 0.035)); }
+  return out.map(g => g.translate(-hinge.x, -hinge.y, -hinge.z));
 }
 
 // Openings in a finished skin (round 11: wheel wells, weapon bays). `boxes`: { x0, x1, z0, z1, floor(x, z), roof(x, z), top, late }:
