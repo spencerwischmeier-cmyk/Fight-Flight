@@ -46,7 +46,7 @@ export function gustAt(t, out) {
 }
 const WIND = { a: 0.42, v: 16 };                                       // the way the storm's wind blows, and how fast (m/s)
 
-const RAIN = 700, DROPS = 26, BOX = [72, 48, 72], SHUTTER = 0.034;     // streaks round the camera; the box of air they fill (m); how long each is smeared (s)
+const RAIN = 700, DROPS = 26, BOX = [72, 48, 72], SHUTTER = 0.042;     // streaks round the camera; the box of air they fill (m); how long each is smeared (s)
 const CURTAINS = 14, SEEN = 21000;
 
 const RAIN_VERT = /* glsl */`
@@ -84,7 +84,7 @@ void main() {
   float len = max(length(along), 1e-5);
   vec2 side = vec2(-along.y, along.x) / len;
   vec4 p = mix(pa, pb, position.y * 0.5 + 0.5);
-  float true2 = 0.010 * projectionMatrix[1][1] / p.w, least = 1.3 / uRes.y, w = max(true2, least);      // never thinner than a pixel, only fainter
+  float true2 = 0.010 * projectionMatrix[1][1] / p.w, least = max(1.3, uRes.y / 420.0) / uRes.y, w = max(true2, least);      // never thinner than a pixel, only fainter
   p.xy += side * vec2(1.0 / aspect, 1.0) * position.x * w * p.w;
   gl_Position = p;
   float d = -va.z;
@@ -96,14 +96,14 @@ varying vec3 vAt;
 varying float vLens;
 void main() {
   float a;
-  vec3 c = uLight * 1.7;            // (water catches the light of the whole sky: brighter than what is behind it)
+  vec3 c = uLight * 2.5;            // (water catches the light of the whole sky: brighter than what is behind it)
   if (vLens > 0.5) {
     float r2 = dot(vAt.xy, vAt.xy);
     if (r2 > 1.0) discard;
     // a bead of water shows the scene upside down: bright below, dark above, and a hard rim
     c *= mix(0.35, 1.7, smoothstep(0.5, -0.7, vAt.y));
     a = vAt.z * (0.10 + 0.34 * r2 * r2) * (1.0 - smoothstep(0.8, 1.0, r2));
-  } else a = 0.8 * vAt.z * (1.0 - vAt.x * vAt.x) * (1.0 - vAt.y * vAt.y);
+  } else a = 0.9 * vAt.z * (1.0 - vAt.x * vAt.x) * (1.0 - vAt.y * vAt.y);
   gl_FragColor = vec4(c, a);
 }`;
 
@@ -271,7 +271,7 @@ export class Storm {
       if (v < 1200) {
         const wx = Math.cos(WIND.a) * WIND.v, wz = Math.sin(WIND.a) * WIND.v, k = SHUTTER;
         this.rel.set((wx - vx) * k, (-11 - vy) * k, (wz - vz) * k);
-        const l = this.rel.length(); if (l > 11) this.rel.multiplyScalar(11 / l);
+        const l = this.rel.length(); if (l > 13) this.rel.multiplyScalar(13 / l);
         this.off.x -= wx * dt / BOX[0]; this.off.y += 11 * dt / BOX[1]; this.off.z -= wz * dt / BOX[2];
         this.u.uSpeed.value = Math.min(1, v / 260);
       }

@@ -40,7 +40,7 @@ for (let f = 0; f < 36000; f++) {
   cam.position.y = f < 18000 ? 500 : 2600;
   S.update(cam, now);
   if (f === 17999) rainLow = S.rain; if (f === 19000) rainHigh = S.rain;
-  if (!(S.off.x >= 0 && S.off.x <= 1 && S.rel.length() <= 11.001 && isFinite(S.rel.y))) bad++;
+  if (!(S.off.x >= 0 && S.off.x <= 1 && S.rel.length() <= 13.001 && isFinite(S.rel.y))) bad++;
   curt = Math.max(curt, S.curtains.geometry.instanceCount); n++;
 }
 check(rainLow > 0.3 && rainHigh < 0.02, 'it rains below the clouds and not above them', `${rainLow.toFixed(2)}, ${rainHigh.toFixed(2)}`);

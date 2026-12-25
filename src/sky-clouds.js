@@ -14,6 +14,7 @@
 //   lift    metres the whole layer is raised above its usual 1,400 m
 //   dense   how solid the cloud is (1 as at dusk; 0.5 lets light through)
 //   fill    how far a covered column is filled in between its lumps (a deck is 0.4 or so; 0 leaves heaps)
+//   ragged  how deep (a share of 5,000 m) the underside of a filled layer hangs in lumps (0 or left out: flat)
 //   clear, whole   the share of the sky with no cloud at all, and the share that is less than fully covered
 //           (so clear 0.13 leaves rifts over an eighth of the sky; for 'few', from and to are levels of dusk's cover)
 //   cover   how solid the fullest cover is

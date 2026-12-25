@@ -34,7 +34,7 @@ export class World {
       uWind: { value: new THREE.Vector3() },
       uCloudLook: { value: new THREE.Vector4(0, 0, 0, 0) },     // lift, thinning, fill: see setClouds() and shaders.js
     };
-    this.cloudLift = 0; this.cloudDense = 1; this.cloudFill = 0;   // the same three numbers, for cloudAt() below
+    this.cloudLift = 0; this.cloudDense = 1; this.cloudFill = 0; this.cloudRag = 0;   // the same three numbers, for cloudAt() below
 
     this.cloudPass = new Pass(CLOUDS_FRAG, {
       ...this.shared, ...this.field,
@@ -105,8 +105,8 @@ export class World {
       w.cov = map.cov; w.top = map.top;
       w.texture.image.data = map.data; w.texture.needsUpdate = true;
     }
-    this.cloudLift = look.lift ?? 0; this.cloudDense = look.dense ?? 1; this.cloudFill = look.fill ?? 0;
-    this.field.uCloudLook.value.set(this.cloudLift, this.cloudDense - 1, this.cloudFill, 0);
+    this.cloudLift = look.lift ?? 0; this.cloudDense = look.dense ?? 1; this.cloudFill = look.fill ?? 0; this.cloudRag = look.ragged ?? 0;
+    this.field.uCloudLook.value.set(this.cloudLift, this.cloudDense - 1, this.cloudFill, this.cloudRag);
     this.reset = true;
   }
 
@@ -156,7 +156,7 @@ export class World {
     if (covH <= 0.001) return 0;
     const S = 12 / 65536, wind = this.field.uWind.value, n = this._shape(x * S + wind.x, y * S + wind.y, z * S + wind.z);
     const fbm = n[1] * 0.625 + n[2] * 0.25 + n[3] * 0.125;
-    const base = Math.min(1, Math.max(0, ((n[0] - (fbm - 1)) / (2 - fbm) - 0.61) * 2.9 + this.cloudFill * cov * (1 - ss(0.24, 0.42, h))));
+    const base = Math.min(1, Math.max(0, ((n[0] - (fbm - 1)) / (2 - fbm) - 0.61) * 2.9 + this.cloudFill * cov * (1 - ss(0.24, 0.42, h)) * (this.cloudRag > 0 ? ss(0, this.cloudRag, h) : 1)));
     const d = ((base - (1 - covH)) / covH - 0.15) / 0.85;        // the 0.15 stands in for the wisps eaten off the edges
     return d <= 0 ? 0 : Math.min(1, d) * (0.6 + 0.8 * Math.min(1, hr)) * this.cloudDense;
   }

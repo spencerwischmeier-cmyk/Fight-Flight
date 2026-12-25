@@ -92,9 +92,9 @@ export const SKIES = {
     dust: 0, sat: 0.12, tint: [0.50, 0.545, 0.60], lift: 1.0, sunTint: [0.032, 0.035, 0.041],
     disc: 0, discSize: [0.0040, 0.0086], stars: 0,
     veil: [0.20, 0.42, 0.0, 0.30], veilK: 0.96, veilTint: [0.50, 0.53, 0.58],
-    water: [0.020, 0.036, 0.041], glint: 0.8, sea: [1.35, 1],
+    water: [0.020, 0.036, 0.041], glint: 0.8, sea: [1.15, 1],
     cloudSun: 1, cloudAmb: 0.42, landSun: 1, landAmb: 1.2, env: 2.8,
-    cloud: { kind: 'storm', lift: -450, dense: 1, fill: 0.45, clear: 0.10, whole: 0.30, cover: 0.97, thick: [0.10, 0.17], towers: [0.78, 0.94], tall: 0.80 },
+    cloud: { kind: 'storm', lift: -450, dense: 1, fill: 0.45, ragged: 0.065, clear: 0.10, whole: 0.30, cover: 0.97, thick: [0.10, 0.17], towers: [0.78, 0.94], tall: 0.80 },
     lamps: 0.9,
   },
 };

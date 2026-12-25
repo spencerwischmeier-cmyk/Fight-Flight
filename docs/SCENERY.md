@@ -95,7 +95,13 @@ the last answer about the light. The jets' own cloud look-ups still use `cloudDe
 - A stroke is two pulses in half a second and never more often than every 4.5 s; its brightness follows the "Shake and
   darkening" setting (`game.rig.feel`), down to under half.
 - Cost while it is on: 700 streaks, 26 drops on the lens (none in the middle of the picture), 14 curtains, a bolt: three
-  draw calls and 1,572 triangles at most; two more texture reads for each pixel of sea.
+  draw calls and 1,572 triangles at most. Its sea takes six texture reads a pixel where the calm sea takes seven.
+- **Its sea** is `galeSea()` in `src/shaders.js`, used only when a preset's `sea` has a second number above 0; every other sky keeps
+  the old sea to the last digit. Three trains of swell (290, 181 and 127 m) are worked out, not looked up, each with its own sets
+  and bends; the chop is the wave texture at three unrelated scales and angles. All wave numbers are whole numbers of waves in 65,536 m,
+  so nothing jumps at the world's seam: keep them whole. What is smaller than a pixel turns into roughness or an average tone. Foam is
+  on crests higher than `BREAK_AT` (lower is more foam; now 3.6% of the surface) and `FOAM_MEAN` is its tone far off: change both together.
+- The deck's underside hangs in lumps: `ragged` in the preset's `cloud` block (a share of 5,000 m), read by `cloudAt` too.
 - A free flight starts in open air: no tower stands within 2.7 km of its first 6 km (check it if the towers' noise is changed).
 
 ## The harbour towns, fields, roads and woods (round 9)
