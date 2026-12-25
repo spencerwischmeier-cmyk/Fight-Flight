@@ -5,7 +5,7 @@
 // Beyond the grid the painted woods carry on by themselves.
 //
 // Two rings, both pushed out ahead of the camera, where they are seen: single trees to about 400 m, and clumps two to
-// three trees wide from there to 1,400 m. One draw call, about 15,700 triangles (9,400 on "Smoothest"), and only within reach of one of those islands below 2,600 m.
+// three trees wide from there to 1,400 m. One draw call, about 14,200 triangles (8,500 on "Smoothest"), and only within reach of one of those islands below 2,600 m.
 // The nearest, to about 180 m ahead, are drawn a second way instead: firs of three skirts of boughs with torn edges, and round crowns
 // (18 triangles each, 5,100 in all, one more draw call, not on "Smoothest"). It is the same tree in the same place either way.
 import * as THREE from 'three';
@@ -14,7 +14,7 @@ import { COUNTRY_GLSL } from './town.js';
 const WORLD = 65536;
 const near = d => d - WORLD * Math.round(d / WORLD);
 // [instances each way from the ring's middle, metres between them, how far ahead of the camera the middle is pushed]
-const RINGS = [{ half: 20, step: 14, ahead: 130 }, { half: 23, step: 43, ahead: 460 }];
+const RINGS = [{ half: 20, step: 14, ahead: 130 }, { half: 21, step: 47, ahead: 460 }];
 const REACH = RINGS[1].half * RINGS[1].step, INNER = RINGS[0].half * RINGS[0].step;
 const CLOSE = { half: 9, ahead: 60 };                        // (the nearest: in the inner ring's own grid)
 
@@ -82,7 +82,7 @@ void main() {
   float alone = 0.035 * (1.0 - busy) * step(steep, 0.2);
   if (r.z > max(wood, alone)) return;
   float kind = fract(r.x * 7.31 + r.y * 3.7), tall = (aCell.z < 0.5 ? 9.0 + 7.0 * fract(r.z * 91.7 + r.x) : 11.0 + 6.0 * r.x) * size;
-  float wide = (kind < 0.6 ? 0.36 : 0.54) * tall * (aCell.z < 0.5 ? 1.0 : 2.5);
+  float wide = (kind < 0.6 ? 0.36 : 0.54) * tall * (aCell.z < 0.5 ? 1.0 : 2.7);
   if (kind >= 0.6) tall *= 0.8;
   vec3 at = vec3(p.x, g.r - 2.2, p.y);
   float turn = r.y * 6.2832, c = cos(turn), s = sin(turn);

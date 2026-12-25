@@ -136,6 +136,7 @@ and close to (below 300 m or so) a fifth, ripples in tiles of 9 m. The broad one
 - **The small waves are the steep ones** (0.42, 0.25, 0.115). The long ones used to be as steep, and where only they were left the road broke into hard rows. That was the seam.
 - The two smaller sizes are not looked up where nothing of them would be left, so from a height most of the sea takes five texture reads a pixel (it was seven); close to it takes eight.
 - Clouds dim 72% of the water's own sunlight, so their shadows show.
+- A sun below about 17 degrees hardly gets into the water (`low` in `ocean()`): its red light in green water made the near sea olive at dusk. What is left is the sky's own light, blue going to violet (round 12).
 
 ## Seeing the sea and the land without a browser (round 11)
 
@@ -152,6 +153,8 @@ along x and once along z, up the face. Its smaller copies come out at each patte
 Edges (rock to grass, sand to grass, the rim of a wood) are moved by the same pattern, so they break up tuft by tuft. Rock's look-ups are made only on rock, the surf's only near the water,
 the clouds' only from above them: a hillside takes 7 or 8 reads a pixel where it took 9 or 10, a gorge wall 12 as before.
 
+The waterline is moved in and out by about eight metres along any gentle shore (`lean`), so the straight edges of the grid do not show.
+
 Surf: a white edge that breathes, and breakers that rise in about four metres of water and roll in, one every eleven seconds, each its own length along the shore. `src/crags.js`
 puts fallen rocks at the foot of every sheer shore: one mesh an island (at most 3,450 triangles), one draw call, within 4 km of its square, not on "Smoothest".
 
@@ -161,6 +164,44 @@ puts fallen rocks at the foot of every sheer shore: one mesh an island (at most 
 500 m; three whales 5 km off the start; smoke from the ferry and from the power house in each town (`STACK` in `src/town.js`), leaning with the wind; cars on the roads and the lighthouses' turning
 beams once the lamps are on. Two draw calls and about 1,700 triangles in all; no JavaScript as they move (each corner knows whose it is, the vertex shader asks the clock); off on "Smoothest" and above 5,000 m.
 Nothing of it can be hit. To add a boat, write a line in `MOVERS`; `moverAt(m, time)` says where one is; `node tools/scenerylifetest.node.mjs` checks that all of them stay on water.
+
+## Hoarfell, the cold north (round 12)
+
+`src/north.js` (shape, ice), `src/north-built.js` (what people built), `src/places.js` (names as one arrives). A country of its own at (60480, 9980), 10 km
+square, 30.5 km from the middle of the nearest other island and 42 km from the start of a free flight: due west and north, across the world's seam
+(the short way; the square itself, x 55440 to 65520, does not cross it). Snow mountains to 1,359 m, a fjord, a glacier, icebergs, drift ice, two settlements.
+
+`game.scenery.north` (null with `?islands=0`):
+
+- `sound`: the Long Sound's middle line, the same kind of list as `gorge` (`{ x, z, width, floor, heading }`, 102 points, with empty `arms`, `arches`, `falls`), from the open sea in
+  the south-west to the foot of the glacier: 9.3 km, 540 to 660 m of water, 1,200 m at the head; no bend tighter than 1,750 m round. Its walls rise to 500 m and more.
+- `mouth` (56845, 12977) and `head` (62630, 9020) are two of those points. Way in: north-east (`mouth.heading`). At the head an ice cliff 60 to 80 m high; climb out over the glacier.
+- `glacier`: `{ x, z, width }` up the middle of the ice, 60 m at its cliff to 650 m at the snowfield 3.6 km on.
+- `town` Candle Bay (58269, 12799), 6 m up, on the south shore just inside the mouth. `station` Farwatch (61337, 10333), 64 m up, on a shelf over the water near the head,
+  opposite the glacier. `{ name, x, y, z, inland }`; both level for 230 (150) m each way along the shore. Scenery: nothing can be hit yet.
+- `bergs`: `{ x, z, r, top }`. 14 stand outside the mouth with 148 m and more of water between them (the biggest 200 m across the middle, none over 85 m high), 8 small ones in the Sound.
+- **Open water for ships**: south and west of (55000, 15500), and all round the island beyond 6 km from its middle. Not in the field of ice outside the mouth.
+- `heightAt` counts the icebergs; the jet is held off their walls and the Sound's as in the gorge (`keepOut`), and `between` in `src/scrape.js` counts the Sound as "between the walls" (ground warning, head-on crashes).
+
+How it is built. Nobody starts near it, so nothing of it is made before the title shows. Its grid (241 x 241, 42 m) fills three rows a frame behind the title (about 80 frames); a
+question about a height before that is worked out for that point alone (`isl.one`). Within 36 km of its middle its shadows and meshes are made one small piece a frame; all at once
+only if a flight begins there. The warm-up behind the title builds its two shaders from one speck of each kind. A new sky asks for its shadows again, at once only if it can be seen.
+
+| What it costs, noon | Draw calls | Triangles |
+| --- | --- | --- |
+| Further than 10.5 km (nothing beyond 36) | 1 | 8,000 |
+| In the mouth or the Sound, "Best looking" | 12 to 18 | 20,000 to 33,000 all told |
+| of that: icebergs and the ice front; drift ice; the settlements | 3 | 4,300; 920; 1,920 |
+
+Land takes 10 texture reads a pixel (11 or 12 on ice), drift ice 5, icebergs as land. One new texture, 256 x 256 in two channels (0.17 MB): the ice plates.
+In the land's shader `NORTH` is the snow, `aIce` how much of a spot is ice. Snow lies where the ground is not too steep; its brightness (`white`) is set so that noon stays below white. `world.chill(k)` darkens
+the water, from 17 km out to 9. To move an iceberg or add one, change a line of `BERGS`; `driftAt` says where the plates lie. `node tools/scenerynorthtest.node.mjs` checks all of it (22 checks).
+
+**Parts by distance** (`splitUp`, `showParts` in `src/scenery.js`): the gorge and the north are drawn in 25 parts, each kept in two grades: every point of the grid, and every
+other. Which is drawn goes by how far the part is: 2,600 m (gorge), 1,500 m (north), and on "Smoothest" 350 m, so that the rock beside the wing is the rock that is solid. A curtain of 140 m hangs from
+each part's edges, so no gap shows where the grades meet. The gorge's parts are now built as somebody comes near and not at the start.
+
+**Names**: an island's name, or the Long Sound's, comes up for four seconds as one gets there, once a flight. On the big map in free flight Hoarfell and Cleftmoor are named on the rim with their distance (nautical miles).
 
 ## Cleftmoor and its gorge (round 10)
 
@@ -177,14 +218,14 @@ mist on the water.
   the beam, bombs and falling wrecks stop there; `landBetween` counts them; and `archNear(x, z)` says how high one within 700 m stands, so that enemy jets climb over.
 - The jet: `flight.walls` (one line in `src/flight.js`, before it looks at the ground) calls `keepOut`, which holds the jet off a sheer wall sideways and turns its
   nose along the rock. Without it flight.js lifts a jet up a cliff to its top in one frame. A touch is told as the fight's own `skim` (sound, shake), at most twice a second. A slope gentler than about 35 degrees is still flight.js's.
-- Its grid is finer than the others' (35 m). Within 9.5 km it is drawn as sixteen parts, only those in the picture; further off as one coarse mesh.
+- Its grid is finer than the others' (35 m). Within 9.5 km it is drawn in parts, only those in the picture, the far ones coarser ("Parts by distance" above); further off as one coarse mesh.
 - Check: `node tools/scenerygorgetest.node.mjs` (flies 135 times into the walls, under both arches, and straight at them).
 
 | What Cleftmoor costs at noon on "Best looking" | Draw calls | Triangles |
 | --- | --- | --- |
-| At the rim, 560 m up, looking across | 7 | 28,000 |
-| Inside, 110 m up | 6 | 28,400 |
-| Its trees, near the ledges and the top (as on the other islands) | 1 | 17,220 at most |
+| Inside or at the rim (round 12: far parts are coarser) | 7 to 10 | about 21,000 (28,000 before) |
+| The same on "Smoothest" (the parts beside the jet in full) | 7 to 10 | about 10,000 (7,000 before) |
+| Its trees, near the ledges and the top (as on the other islands) | 2 | 20,700 at most |
 | From further than 9.5 km (the falls and mist from 16 km) | 1 to 3 | 4,232 to 8,800 |
 
 Its rock takes twelve texture reads a pixel, a layer of mist three; there are two layers of it. Its heights add about a quarter of a second to the start on the build machine (0.5 to 0.6 s for all the islands, 0.32 to 0.34 before), its shadows 20 to 60 ms to each new sky. A sky seen before now
@@ -224,13 +265,14 @@ under each is levelled at 6 m when the game starts. Nothing stands more than 42 
 | --- | --- | --- |
 | A town within 3,200 m | 1 | 4,388 (Harrow Quay), 3,962 (Stonewake Harbour) |
 | A town further off, to 24 km | 1 | 1,080, 996 |
-| Trees, within reach of Harrow or Stonewake and below 2,600 m | 1 | 17,220 ("Smoothest" 10,330) |
+| Trees, within reach of Harrow or Stonewake and below 2,600 m | 2 ("Smoothest" 1) | 20,700 ("Smoothest" 9,400) |
 
 - `src/town.js`: where everything stands and its shapes (`buildTown`, near and far), the lamps, and `COUNTRY_GLSL`, the
   rules for where fields, woods and streets are. The land's shader paints by those rules and `src/trees.js` plants by them, so
   change them there and both follow.
 - A face whose glow (the fourth number of `aTint`) is over 2 has windows drawn on it, about half of them lit after dark.
 - Roads are up to 14 straight lengths an island (`TOWNS[].roads`), found once by a search for the gentlest way.
+- The nearest trees, to about 170 m ahead, are a mesh of their own (`CLOSE_UP` in `src/trees.js`): firs of three skirts with torn edges, and round crowns, 18 triangles each. Same places, same sizes.
 - The trees cost no JavaScript as the jet moves: an instance is a place in a grid pushed out ahead of the camera, and its vertex shader asks a small
   texture of the island's heights where the ground is. That texture is made again after a change of sky (3 to 8 ms here, one island a frame).
 
@@ -259,7 +301,7 @@ null with `?islands=0`.
 
 ## The islands
 
-Seven islands, grown by code from fixed seeds (the same every time). The world repeats every 65,536 m; all of the
+Eight islands, grown by code from fixed seeds (the same every time). The world repeats every 65,536 m; all of the
 answers below know that, so give them any x and z.
 
 | Name | Kind | Middle (x, z) | Across | Highest ground |
@@ -271,6 +313,7 @@ answers below know that, so give them any x and z.
 | Gull Rocks | low rocks | 27200, 48600 | 1 km | 31 m |
 | Kiln Head | small tableland with sunward cliffs | 19000, 47800 | about 2.5 km | about 360 m |
 | Cleftmoor | tableland cut through by a gorge | 51500, 46000 | about 7.5 km | about 490 m |
+| Hoarfell | snow mountains, a fjord, a glacier, icebergs | 60480, 9980 | about 9 km | 1,359 m |
 
 The jet starts at (25600, 38400) heading for the sun: open sea ahead, Harrow 14.5 km off to the right, the atoll
 8 km to the left, Kiln Head 11.5 km behind. No land stands taller than the bottom of the clouds (1,400 m).

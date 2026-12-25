@@ -538,30 +538,31 @@ export function install() {
   });
 
   // ---- the two finely gridded islands, the gorge and the north, are drawn in SPLIT x SPLIT parts when the camera is near, only those in the
-  // picture: each from every point of the grid if it is within `full` metres of the camera and from every other if not. On
+  // picture: each from every point of the grid if it is within `full` metres of the camera, from every other within `half`, and from every third beyond. On
   // "Smoothest" too the ones the jet is next to are drawn in full, or its wing would dip into rock that is not drawn.
   // Nobody starts near either, so the parts are built one a frame when somebody comes, or all at once if a flight begins there.
-  const SPLIT = 5, BESIDE = 350;
+  const SPLIT = 5, BESIDE = 260;
   const splitUp = (it, name, blank) => {
     const isl = it.isl, S = isl.n / SPLIT;
     it.parts = [];
     for (let q = 0; q < SPLIT * SPLIT; q++) {
       const i = (q % SPLIT) * S, j = Math.floor(q / SPLIT) * S, m = new THREE.Mesh(blank(), it.mesh.material);
       m.name = name + ' ' + q; m.visible = false; jet.scene.add(m);
-      it.parts.push({ mesh: m, at: [i, i + S, j, j + S], x: (i + S / 2) * isl.cell - isl.radius, z: (j + S / 2) * isl.cell - isl.radius, half: S / 2 * isl.cell, fine: null, rough: null });
+      it.parts.push({ mesh: m, at: [i, i + S, j, j + S], x: (i + S / 2) * isl.cell - isl.radius, z: (j + S / 2) * isl.cell - isl.radius, half: S / 2 * isl.cell, fine: null, rough: null, bare: null });
     }
   };
   const remake = (it, o, key, step, part, skirt) => {        // (only the light has changed: the same mesh with new shadows)
     if (o[key]?.userData.step === step) { reshade(o[key], it.shade); return; }
     o[key]?.dispose(); o[key] = landGeometry(it.isl, it.shade, step, part, skirt); o[key].userData.step = step;
   };
-  const partTasks = it => it.parts.flatMap(q => [() => remake(it, q, 'fine', 1, q.at, 140), () => remake(it, q, 'rough', 2, q.at, 140)]);
-  const showParts = (it, c, near, full) => {
+  const partTasks = it => it.parts.flatMap(q => [() => remake(it, q, 'fine', 1, q.at, 140), () => { remake(it, q, 'rough', 2, q.at, 140); remake(it, q, 'bare', 3, q.at, 140); }]);
+  const showParts = (it, c, near, full, half) => {
     const p = it.mesh.position;
     for (const q of it.parts) {
       q.mesh.visible = near && q.fine.index.count > 0; if (!q.mesh.visible) continue;
       q.mesh.position.copy(p);
-      q.mesh.geometry = Math.hypot(Math.max(Math.abs(c.dx + q.x) - q.half, 0), Math.max(Math.abs(c.dz + q.z) - q.half, 0)) < full ? q.fine : q.rough;
+      const d = Math.hypot(Math.max(Math.abs(c.dx + q.x) - q.half, 0), Math.max(Math.abs(c.dz + q.z) - q.half, 0));
+      q.mesh.geometry = d < full ? q.fine : d < half ? q.rough : q.bare;
     }
   };
 
@@ -588,7 +589,7 @@ export function install() {
     const d = Math.hypot(c.dx, c.dz), near = d < CLOSE && fade > 0.004, p = cleft.mesh.position;
     if (cleft.tasks.length && d < CLOSE + 7000) do cleft.tasks.shift()(); while (near && cleft.tasks.length);
     cleft.mesh.visible = !near && fade > 0.004;
-    showParts(cleft, c, near, world.qualityName === 'smooth' ? BESIDE : 2600);
+    if (world.qualityName === 'smooth') showParts(cleft, c, near, BESIDE, 1500); else showParts(cleft, c, near, 2300, 5000);
     cleft.arch.visible = fade > 0.004; cleft.arch.position.copy(p);
     air.visible = Math.hypot(c.dx, c.dz) < 16000; air.position.copy(p);
   };
@@ -637,7 +638,7 @@ export function install() {
       tasks = [() => {
         const sh = shadeFor.get(sky), p = skies[sky], az = p.az * Math.PI / 180, tan = Math.tan(p.el * Math.PI / 180), n = (isl.n + 1) ** 2, into = { lit: new Uint8Array(n), open: new Uint8Array(n) };
         tasks.unshift(...(sh[k] ? [] : [0, 1, 2, 3, 4, 5, 6, 7].map(q => () => { shadeIsland(isl, Math.sin(az), -Math.cos(az), tan, q * 32, q < 7 ? q * 32 + 32 : 1e9, into); if (q === 7) sh[k] = into; })), () => { frost.shade = sh[k]; });
-      }, () => { remake(frost, frost.mesh, 'geometry', 3 * (detail || 1)); ready = 1; }, ...extras.map(f => () => { if (!f.done) { f.done = true; f(); } }), () => { shadeThing(frost.huts, shadeFor.get(sky)); shadeBergs(); },
+      }, () => { remake(frost, frost, 'mid', 3 * (detail || 1)); remake(frost, frost, 'far', 6); ready = 1; }, ...extras.map(f => () => { if (!f.done) { f.done = true; f(); } }), () => { shadeThing(frost.huts, shadeFor.get(sky)); shadeBergs(); },
         ...partTasks(frost), () => { ready = 2; }];
     };
     frost.plan = () => { if (frost.planned) plan(); };
@@ -651,8 +652,8 @@ export function install() {
         while (tasks.length && ((fade > 0.004 && ready < 1) || (d < NEARBY && ready < 2))) tasks.shift()();      // (a flight that begins here, or a new sky over it)
       }
       const seen = fade > 0.004 && ready > 0, near = seen && d < NEARBY && ready === 2;
-      frost.mesh.visible = seen && !near;
-      showParts(frost, c, near, world.qualityName === 'smooth' ? BESIDE : 1500);
+      frost.mesh.visible = seen && !near; if (seen) frost.mesh.geometry = d < 17000 ? frost.mid : frost.far;
+      if (world.qualityName === 'smooth') showParts(frost, c, near, BESIDE, 1500); else showParts(frost, c, near, 1700, 5000);
       bergs.visible = seen && ready === 2 && d < 20000; bergs.position.copy(p);
       drift.visible = seen && ready === 2 && d < 16000; drift.position.copy(p);
       if (frost.huts) { camera.getWorldDirection(look3); frost.huts.meshes[0].visible = seen && ready === 2 && d < 15000 && (d < 5500 || c.dx * look3.x + c.dz * look3.z > 0); }
