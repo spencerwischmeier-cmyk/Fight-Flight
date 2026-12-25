@@ -6,6 +6,7 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const ease = (dt, rate) => 1 - Math.exp(-dt * rate);
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
+const WALK = 8;            // metres a second at which the brakes let it roll on
 export const LAND = {
   out: 4000,             // metres before the aiming point that the cut puts him at
   aim: 150,              // metres in from the runway's sea end: where the rings and the sign lead to
@@ -122,11 +123,13 @@ export class Approach {
     this.phase = 'roll'; this.since = 0; this.touchSpeed = this.spd; this.touchPitch = this.pitch; this.touchU = this.u; this.gam = 0; this.sink = 0;
     this.marks = marksFor({ off: this.spd - this.ref, side: this.v, sink: s, E: this.E, gos: this.gos, bounces: this.bounces });
   }
+  // how far it still rolls until it is down to a walk
+  toWalk() { const v = this.spd, a = Math.max(9, v * v / (2 * Math.max(40, this.way.half - 50 - this.u))); return Math.max(0, (v * v - WALK * WALK) / (2 * a)); }
   // the roll-out: nobody steers. The nose stays up for a moment, comes down, and the brakes stop it before the end.
   _roll(dt) {
     const t = this.since, left = Math.max(40, this.way.half - 50 - this.u), before = this.spd;
     const a = t < 0.7 ? 3 : Math.max(9, this.spd * this.spd / (2 * left));
-    this.spd = Math.max(0, this.spd - a * smooth(0, 0.5, t) * dt);
+    this.spd = Math.max(WALK, this.spd - a * smooth(0, 0.5, t) * dt); this.slow = this.spd > WALK ? 0 : (this.slow ?? 0) + dt;
     this.brake += ((t > 0.5 ? 1 : 0) - this.brake) * ease(dt, 4); this.push = 0; this.cx *= 1 - ease(dt, 4);
     this.acc = (this.spd - before) / dt;
     this.v += Math.sin(this.psi) * this.spd * dt; this.u += this.spd * dt; this.h = 0;
@@ -134,7 +137,7 @@ export class Approach {
     const k = smooth(0.8, 2.3, t), sit = this.stance.sit;
     this.pitch = this.touchPitch + (sit - this.touchPitch) * k;
     if (!this.nose && t > 2.15) { this.nose = true; return 'nose'; }
-    if (this.spd < 9 || t > 14) { this.phase = 'done'; return 'done'; }
+    if (this.slow > 1.6 || t > 15) { this.phase = 'done'; return 'done'; }
     return '';
   }
   // where the aircraft's middle is and how it stands, into `f` (a Flight)

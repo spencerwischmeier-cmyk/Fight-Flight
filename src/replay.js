@@ -512,7 +512,7 @@ export class Reel {
       }
       const side = lookFrom(game.scenery?.base, _c.x, _c.z, this.o.sun?.());
       this.cam.copy(_a).addScaledVector(_c, here ? 38 : 6); const off = side * (this.aspect < 1 ? 44 : 27); this.cam.x += -_c.z * off; this.cam.z += _c.x * off;
-      this.cam.y = (this.o.heightAt?.(this.cam.x, this.cam.z) ?? 0) + 2.1;
+      this.cam.y = (this.o.heightAt?.(this.cam.x, this.cam.z) ?? 0) + 1.3;
     } else if (view === 'target') {
       const e = this.moment.slot < 0 ? null : this.o.combat.enemies[this.moment.slot], site = e && e.ship;
       const s = e?.fort ? 9 : site ? 5 : clamp(e?.size ?? 1, 0.8, 3);
