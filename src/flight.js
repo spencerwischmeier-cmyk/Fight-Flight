@@ -601,7 +601,7 @@ export class CameraRig {
 
     // wide on a wide screen, and wider still when boosting (widest in the first kick of it); braking narrows it;
     // a tall screen keeps a sensible width
-    const base = (seat ? 56 + 3 * boost + 1.5 * surge : 50 + (10 - 2 * feel) * boost + 3.5 * surge) * DEG;
+    const base = (seat ? 56 + 3 * boost + 1.5 * surge : 50 + (10 - 2 * feel) * boost + 3.5 * surge + 2.2 * feel * smooth(300, 500, flight.speed ?? 0)) * DEG;      // (and a little by the speed itself, so a dive with the throttle shut widens too)
     cam.near = seat ? 0.08 : 1;                  // close enough to see the panel in front of the pilot
     const fit = Math.max(1, 1.55 / aspect);
     const fov = Math.min(84 * DEG, 2 * Math.atan(Math.tan(base / 2) * Math.pow(fit, 0.82)));
