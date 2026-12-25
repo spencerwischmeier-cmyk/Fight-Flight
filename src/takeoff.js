@@ -235,7 +235,12 @@ export class Takeoff {
     const rx = -P.uz, rz = P.ux, big = Math.max(S.span, S.length);                  // the aircraft's right, flat on the ground
     const wide = 1 / Math.min(1, aspect / 1.5);      // (a tall screen sees less to either side: the lens opens so the aircraft still fits)
     let along, side, high, fov, dy = 0, lead = 0;
-    if (shot === 0) {
+    if (shot === 0 && this.take % 2 && P.sheds > 0) {
+      // from the grass beside the runway, between the marshaller with his wands and the man with his thumb up (u 448, v 27 and u 455, v 28.5 in
+      // the field's metres: src/base-crew.js), across to him with the hillside and the field behind
+      along = P.half - FILM.inset - 455 + 0.12 * t; side = -33.5; high = 1.55; dy = 0.9;
+      fov = clamp(lensFor(big, Math.hypot(along, side), 0.4, aspect), 28, 80);
+    } else if (shot === 0) {
       // (close, and looking up a little: he stands large against the sky over the hill, not small in front of it)
       along = S.length * 0.5 + big * (0.25 + 0.12 * (wide - 1)) + 5 - 0.35 * t; side = near * (S.span * 0.5 + big * 0.12 + 2.4 - 0.25 * t); high = 0.55; dy = 1.1;
       fov = clamp(lensFor(big * 1.2, Math.hypot(along, side), 0.62, aspect), 24, 82);

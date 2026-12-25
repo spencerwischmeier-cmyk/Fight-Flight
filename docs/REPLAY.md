@@ -13,7 +13,7 @@ enemies switched off, whenever he is within 8 km of the airfield below 2,600 m).
   Ended from the pause menu, it is not called: the flight's own `end` news says so. News: `landing:begin`, `landing:touch`, `landing:end` (result). `why: 'free'` ends the flight itself.
 - **What happens**: a cut to 4 km out over the sea (`way()` asks the ground which end is clear: the sea end, 27 m of room at the least; the other
   end has 180 m of hill), wheels down, three rings, two signs (height right, speed left), 45 s of flying, the touch, 10 s of roll-out. About a minute.
-- **The pictures of it**: beside the wheels from the hangars' side (`lookFrom()`: hills and sea behind the aircraft, not a wall; the other side when the sun is well round there), then from ahead of it, giving ground;
+- **The pictures of it**: beside the wheels from the side away from the hangars (`lookFrom()`: they, the tower and the parked aircraft are behind him; the hangars' own side when the sun is well round there), then from ahead of it, giving ground;
   from 6.2 s on still, in the grass on the far side from the hangars, a little beyond where it comes to a walk (`toWalk()`): it rolls up to us with the hangars and the tower behind it.
 - **How it flies** (`Approach`): places along (`u`), across (`v`) and above (`h`) the runway; not the flight model, which will not go under 40 m
   over land or stay slow. The stick banks and bends the way down; let go, it stays where it was put. `LAND` has the geometry, `EASE` how forgiving
@@ -40,7 +40,8 @@ Both ways follow her if she moves; while a film or a landing is on she lies stil
   deck's own frame, so the mark for where he is going is true though she moves. No easing off over the deck. The height sign is the ball, on the left of her
   deck; the speed sign is on the right. Easy flies it hands off; Normal finds line and slope a little by itself; Hard begins off both and has a side wind.
 - **The end of it**: the hook (`way.hook` metres behind the aircraft's middle: `anchors.hook.z`, else 0.4 of its length) takes the first wire at or beyond where it comes
-  down; `SHIP.stop` metres to standing (2.7 s, 2.6 g), a small roll back, hook up. Past the last wire (`grace` metres are forgiven), or more than 12 m off the middle: a bolter,
+  down; `SHIP.stop` metres to standing (2.7 s, 2.6 g), a small roll back, hook up. Three pictures (`trapLook`): the port edge, close ahead, and from the foot of her island as the crew run in; the replay
+  begins with a fourth, past the landing officers up the slope (`OFFICERS`). The deck trembles under cameras that stand on it (`ship.close.shake`, 0 to 1). Past the last wire (`grace` metres are forgiven), or more than 12 m off the middle: a bolter,
   4 s of burner off the angle and round again from 1.9 km. Over the stern too low: `ramp` metres are forgiven, below that it is a wreck. As on land a wreck costs nothing.
 - **The catapult**: `launch()` is a plan like the airfield's, from the clock alone; `CAT` has the times: nose down on the shuttle, burner, a dip of the nose, 2.15 s down
   102 m of deck, a sink of 2.7 m, away; 8.5 s. Four pictures (`plan.cuts` has when each ends): his nose and the crew from low ahead; from beside, where the man who sends him off
@@ -49,7 +50,7 @@ Both ways follow her if she moves; while a film or a landing is on she lies stil
 
 ## The take-off film's cameras (`Takeoff.look`, round 13)
 The film itself is in `docs/FEEL.md`. Its cameras are calm, 0.6 to 0.8 m above the ground, with long lenses (`lensFor`: what fills how much of the picture's width).
-Four pictures, `plan.cuts` has when each ends: ahead of him on the brakes; behind him as he goes, with the hangars and the tower beyond; still, in the grass at `plan.post`
+Four pictures, `plan.cuts` has when each ends: him on the brakes, from the grass between the marshaller and his mate or, every other time, from close ahead; behind him as he goes, with the hangars and the tower beyond; still, in the grass at `plan.post`
 (half way between two edge lamps) looking back up the runway as he comes and lifts, or every other time from the tower's gallery; behind and below as he climbs. The first and the
 third stand on the side away from the hangars, unless the sun is well round on the hangars' side. The tests hold every corner of every aircraft inside every picture, sideways and upright.
 

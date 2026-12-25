@@ -38,12 +38,13 @@ export function way(base, heightAt) {
   return null;
 }
 
-// Which side of the runway to look from (1 the right, going the way dx, dz): the one the hangars stand on, so that hills and sea are
-// behind the aircraft and not a wall; the other when the sun is well round there and it would be only a dark shape.
+// Which side of the runway to look from (1 the right, going the way dx, dz): away from the hangars, so that they, the tower and the parked
+// aircraft are behind him; the hangars' own side when the sun is well round there and he would be only a dark shape. (Round 13: until the
+// field was built to be looked at from close by it was the other way about.)
 export function lookFrom(base, dx, dz, sun) {
-  const built = Number.isFinite(base?.heading) && dx * Math.cos(base.heading) + dz * Math.sin(base.heading) < 0 ? 1 : -1;      // (they stand at -v: src/base.js)
-  if (!sun) return built;
-  return (sun.x * -dz + sun.z * dx) * built / Math.max(0.1, Math.hypot(sun.x, sun.z)) < -0.5 ? -built : built;
+  const far = Number.isFinite(base?.heading) && dx * Math.cos(base.heading) + dz * Math.sin(base.heading) < 0 ? -1 : 1;      // (they stand at -v: src/base.js)
+  if (!sun) return far;
+  return (sun.x * -dz + sun.z * dx) * far / Math.max(0.1, Math.hypot(sun.x, sun.z)) < -0.5 ? -far : far;
 }
 
 // White smoke off the wheels as they spin up: the main wheels, or (front) the one under the nose. (The replay uses it too.)
@@ -283,7 +284,7 @@ export function makeLanding(o) {
       // and still, in the grass on the far side from the hangars, a little beyond where it comes to a walk: it rolls up to us with the hangars
       // and the tower beyond it (round 13; the place is worked out once, and stays)
       if (looked < 2) { looked = 2; cut(); rest = A.u + A.toWalk(); }
-      const v = -lookFrom(S()?.base, W.dx, W.dz) * 26, big = Math.max(size.length, size.span);
+      const v = lookFrom(S()?.base, W.dx, W.dz) * 28, big = Math.max(size.length, size.span);
       spot(rest + 20 + big * 0.9, v, 0.95); AT.copy(f.pos); AT.y += 0.4;
       fov = clamp(2 * Math.atan(big * 1.1 / (0.9 * Math.max(0.2, aspect) * camera.position.distanceTo(AT))) / DEG, 6, 80) / tall;
     } else {
