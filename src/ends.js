@@ -438,8 +438,10 @@ export class Ends {
     S.add(_a, Math.max((end === 'dive' ? 5 : 3.8) * w * k, d * 0.002), 13 * out, 5 * out, 0.8 * out, 0.45, flick, 1, 0.12);
     if (end === 'dive' || !end) S.add(e.pos, 4.4 * w * k, 9, 3.2, 0.4, 0.45, flick + 2, 1, 0.12);
     if (d < 4500) {          // the flame drawn out behind it: longer the faster it goes
-      const l = -Math.min(1, e.speed / 200) * 2 * w / (e.vel.length() || 1);
-      for (let j = 1; j <= 5; j++) { _a.addScaledVector(e.vel, l); S.add(_a, (3.7 - 0.3 * j + 0.5 * Math.sin(now * 37 + j * 2 + e.orbit)) * w, (13 - 2.3 * j) * out, (5 - 1 * j) * out * 0.95, Math.max(0, 0.7 - 0.25 * j), 0.3 + 0.12 * j, flick + j, 1, 0.11); }
+      // (two long tongues, where five round puffs were: hot at the root, dull and sooty at the end. Red never without its yellow: that came out pink.)
+      const l = -Math.min(1, e.speed / 200) * w / (e.vel.length() || 1), beat = Math.sin(now * 37 + e.orbit);
+      _a.addScaledVector(e.vel, l * 3.2); S.add(_a, (2.9 + 0.4 * beat) * w, 11 * out, 4.1 * out, 0.55 * out, 0.45, flick + 1, 1, 0.11); S.streak(e.vel.x * l * 2.6, e.vel.y * l * 2.6, e.vel.z * l * 2.6);
+      _a.addScaledVector(e.vel, l * 5); S.add(_a, (2.7 - 0.5 * beat) * w, 5 * out, 1.7 * out, 0.2 * out, 0.8, flick + 2.7, 1, 0.09); S.streak(e.vel.x * l * 4.6, e.vel.y * l * 4.6, e.vel.z * l * 4.6);
     }
   }
   // And on the parts.
@@ -451,8 +453,9 @@ export class Ends {
         const p = h.pieces[i];
         if (!p.alive || !p.loose || !p.fire) continue;
         _a.copy(h.shape.hot[i]).sub(h.shape.mids[i]).applyQuaternion(p.quat).add(p.pos);
-        const d = _a.distanceTo(cam), f = Math.max(0.45, 1 - p.age / 16), l = -1.6 * h.w / (p.vel.length() || 1), n = d < 4000 ? 4 : 1;
-        for (let j = 0; j < n; j++) { S.add(_a, Math.max((3 - 0.32 * j + 0.5 * Math.sin(now * 31 + j * 2 + p.seed)) * h.w, d * 0.0015), (13 - 2.7 * j) * f, (5 - 1.3 * j) * f, Math.max(0, 0.7 - 0.3 * j) * f, 0.35 + 0.12 * j, p.seed + Math.floor(now * 16) * 0.61 + j, 1, 0.12); _a.addScaledVector(p.vel, l); }
+        const d = _a.distanceTo(cam), f = Math.max(0.45, 1 - p.age / 16), l = -h.w / (p.vel.length() || 1);
+        S.add(_a, Math.max((2.8 + 0.5 * Math.sin(now * 31 + p.seed)) * h.w, d * 0.0015), 13 * f, 5 * f, 0.7 * f, 0.4, p.seed + Math.floor(now * 16) * 0.61, 1, 0.12);
+        if (d < 4000) { _a.addScaledVector(p.vel, l * 3.4); S.add(_a, (2.3 + 0.4 * Math.sin(now * 37 + p.seed)) * h.w, 8 * f, 2.7 * f, 0.3 * f, 0.6, p.seed + Math.floor(now * 16) * 0.61 + 1, 1, 0.1); S.streak(p.vel.x * l * 3, p.vel.y * l * 3, p.vel.z * l * 3); }
       }
     }
   }

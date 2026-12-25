@@ -49,7 +49,7 @@ export function withFar(mat, far) {
 // One may be drawn out into a streak instead (round 9: a spark is a line of light, not a dot): see `streak`.
 export class Sprites {
   constructor(max, far, noise) {
-    this.max = max; this.count = 0;
+    this.max = max; this.count = 0; this.left = false; this.sees = false; this.ex = this.ey = this.ez = this.fx = this.fy = 0; this.fz = -1; this.wide = 1; this.least = 0;
     const g = new THREE.InstancedBufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
     g.setIndex([0, 1, 2, 0, 2, 3]);
@@ -61,21 +61,22 @@ export class Sprites {
       uniforms: { ...far, uNoise: { value: noise }, uSunView: { value: new THREE.Vector3(0, 0, 1) } },
       vertexShader: /* glsl */`
         attribute vec4 aPos, aCol; attribute vec3 aMisc, aDir;
-        varying vec2 vUv; varying vec3 vMisc; varying vec4 vCol; varying float vDist;
+        varying vec2 vUv, vTurn; varying vec3 vMisc; varying vec4 vCol; varying float vDist;
         void main() {
           vec4 mv = viewMatrix * vec4(aPos.xyz, 1.0);
           vDist = length(mv.xyz);
           // a streak: the puff drawn out along the way it is going, as seen from here
           vec2 dir = mat3(viewMatrix)[0].xy * aDir.x + mat3(viewMatrix)[1].xy * aDir.y + mat3(viewMatrix)[2].xy * aDir.z;
           float len = length(dir);
-          if (len > 1e-4) { dir /= len; mv.xy += dir * position.y * (aPos.w + len) + vec2(dir.y, -dir.x) * position.x * aPos.w; }          // (that way round: the other shows its back, and is not drawn)
+          vTurn = position.xy;          // (the same corner as the picture has it: the sun does not turn with a streak)
+          if (len > 1e-4) { dir /= len; vTurn = dir * position.y + vec2(dir.y, -dir.x) * position.x; mv.xy += dir * position.y * (aPos.w + len) + vec2(dir.y, -dir.x) * position.x * aPos.w; }          // (that way round: the other shows its back, and is not drawn)
           else mv.xy += position.xy * aPos.w;
           vUv = position.xy; vCol = aCol; vMisc = aMisc;
           gl_Position = projectionMatrix * mv;
         }`,
       fragmentShader: /* glsl */`
         uniform sampler2D uNoise; uniform vec3 uSmoke, uSunView;
-        varying vec2 vUv; varying vec3 vMisc; varying vec4 vCol; varying float vDist;
+        varying vec2 vUv, vTurn; varying vec3 vMisc; varying vec4 vCol; varying float vDist;
         ${FAR_PARS}
         void main() {
           float r = length(vUv);
@@ -84,7 +85,7 @@ export class Sprites {
           float shape = smoothstep(1.0, 0.2, r + ((n - 0.5) * 1.1 + (n2 - 0.5) * 0.5) * vMisc.y);
           float a = vCol.a * shape;
           // smoke is shaded like a ball: brighter on the side that faces the sun
-          vec3 nrm = vec3(vUv, sqrt(max(0.0, 1.0 - r * r)));
+          vec3 nrm = vec3(vTurn, sqrt(max(0.0, 1.0 - r * r)));
           vec3 smoke = uSmoke * vMisc.z * (0.62 + 0.5 * dot(nrm, uSunView)) * (0.55 + 0.8 * n2);
           // fire is hottest in the middle and broken up toward the edge
           vec3 glow = vCol.rgb * mix(exp(-r * r * 5.0) * (1.0 - r * r), shape * shape * (0.35 + 1.3 * n), vMisc.y);
@@ -99,9 +100,23 @@ export class Sprites {
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 6;
   }
   begin() { this.count = 0; this.streaks = 0; }
+  // Who is looking: from here on a puff that is out of the picture is not laid out, nor smoke that would be less than two points
+  // across in a picture `tall` points high (more than half of all there is in a fight). Without a camera everything is.
+  look(camera, tall = 500) {
+    const e = camera.matrixWorld.elements, t = Math.tan((camera.fov ?? 60) * Math.PI / 360) / (camera.zoom || 1), a = camera.aspect || 1;
+    this.ex = e[12]; this.ey = e[13]; this.ez = e[14]; this.fx = -e[8]; this.fy = -e[9]; this.fz = -e[10]; this.wide = t * Math.sqrt(1 + a * a); this.least = 2 * t / tall; this.sees = true;
+  }
   // smoke: how much it covers; rag: 0 for a clean glow, 1 for a ragged puff; shade: how pale the smoke is
   add(p, size, r, g, b, smoke, seed, rag, shade = 1) {
-    if (this.count >= this.max) return;
+    if (this.sees) {          // (inside the cone round the picture's corners, with room for its size and for a streak's length?)
+      const x = p.x - this.ex, y = p.y - this.ey, z = p.z - this.ez, deep = x * this.fx + y * this.fy + z * this.fz, side = deep * this.wide + size * 1.6 + 30;
+      const far = x * x + y * y + z * z;
+      if (side <= 0 || far - deep * deep > side * side || (r < 0.5 && size < deep * this.least)) { this.left = true; return; }
+      // (smoke the eye is about to go into thins out, and what it is inside of is not drawn: each such puff painted the whole picture over)
+      if (smoke > 0.2 && size > 6 && far < size * size * 1.44) { const k = (Math.sqrt(far) / size - 0.4) * 1.25; if (k <= 0.02) { this.left = true; return; } smoke *= k; r *= k; g *= k; b *= k; }
+      this.left = false;
+    }
+    if (this.count >= this.max) { this.left = true; return; }
     const i = this.count++;
     this.aPos[i * 4] = p.x; this.aPos[i * 4 + 1] = p.y; this.aPos[i * 4 + 2] = p.z; this.aPos[i * 4 + 3] = size;
     this.aCol[i * 4] = r; this.aCol[i * 4 + 1] = g; this.aCol[i * 4 + 2] = b; this.aCol[i * 4 + 3] = smoke;
@@ -111,7 +126,7 @@ export class Sprites {
   // The puff just added becomes a streak: (x, y, z) is half of it, in metres, along the way it is going.
   streak(x, y, z) {
     const i = this.count - 1;
-    if (i < 0) return;
+    if (i < 0 || this.left) return;          // (it was left out)
     this.aDir[i * 3] = x; this.aDir[i * 3 + 1] = y; this.aDir[i * 3 + 2] = z; this.streaks++;
   }
   finish() {
