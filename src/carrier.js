@@ -9,7 +9,7 @@
 // draw calls near by, four from far off, none while it is not there. docs/MODELS-ENEMY.md has the rest.
 import * as THREE from 'three';
 import { game } from './game.js';
-import { buildWake, wakeMaterial, force, ROUND_RUN } from './carrier-wake.js';
+import { buildWake, wakeMaterial, force, foamLight, ROUND_RUN } from './carrier-wake.js';
 import { fortressMaterial, PART_SLOTS } from './fortress-look.js';
 import { buildEscortGeometry } from './ships.js';
 import { DeckClose } from './carrier-deck.js';
@@ -150,7 +150,7 @@ export class Carrier {
     const want = this.shield ?? (onCat && _b.z > C.z - 40 ? 1 : 0), was = this.up; this.up += clamp(want - was, -dt * 0.35, dt * 0.55);
     if (this.up !== was) this._lay(this.panel, () => this._panels());
     if (this.held >= 0 || this.wasHeld !== this.held) { this._lay(this.rope, () => this._ropes()); this.wasHeld = this.held; }
-    { const u = this.wake.material.uniforms; u.uRun.value = this.run; u.uPace.value = this.speed; u.uForce.value = force(this.speed); }
+    this.wake.material.uniforms.uWay.value[0].set(this.run, this.speed, force(this.speed)); foamLight();
     if (near) this.hull.geometry.setDrawRange(0, (this.close?.on && this.hull.geometry.userData.plain) || Infinity);          // (DECK's close-up has a finer one of the rest)
     this.squad.visible = near; this.panel.visible = this.rope.visible = small; this.guard.visible = this.dish.visible = true;
     for (const m of this.pieces) if (m.visible) m.matrixWorld.copy(this.body);

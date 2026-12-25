@@ -2,10 +2,15 @@
 // for each class and one mesh for every wake. The fight (combat.js) moves the ships and says where they are;
 // this file only draws them.
 import * as THREE from 'three';
-import { withFar, FAR_PARS } from './effects.js';
+import { withFar } from './effects.js';
+import { fleetWake } from './carrier-wake.js';
 import { SHIP_SCALE } from './weapon-data.js';
 
 export const MAX_SHIPS = 6;
+// Each kind's wake: half her breadth and her length at the water, where her stem is (z), how far astern it is drawn (m, as drawn)
+export const WAKES = {
+  escort: [6.4 * SHIP_SCALE, 126 * SHIP_SCALE, -62 * SHIP_SCALE, 680], cargo: [8.6 * SHIP_SCALE, 166 * SHIP_SCALE, -82 * SHIP_SCALE, 640], breaker: [8.6 * SHIP_SCALE, 116 * SHIP_SCALE, -58 * SHIP_SCALE, 420],
+};
 
 const GREY = [0.43, 0.47, 0.52], DECK = [0.27, 0.29, 0.32], HOUSE = [0.66, 0.69, 0.72], DARK = [0.1, 0.11, 0.13];
 const BLACK = [0.07, 0.09, 0.12], RUST = [0.42, 0.16, 0.1], TEAL = [0.1, 0.33, 0.36], SAND = [0.56, 0.47, 0.3], WHITE = [0.86, 0.86, 0.82];
@@ -111,46 +116,13 @@ export class Fleet {
     };
     for (const k in this.mesh) { const m = this.mesh[k]; m.count = 0; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); }
 
-    // every wake is one four-cornered patch of foam on the water behind its ship, all in one mesh
-    this.wakePos = new Float32Array(MAX_SHIPS * 12);
-    const uv = new Float32Array(MAX_SHIPS * 8), idx = [];
-    for (let i = 0; i < MAX_SHIPS; i++) { uv.set([-1, 0, 1, 0, -1, 1, 1, 1], i * 8); idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3); }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(this.wakePos, 3).setUsage(THREE.DynamicDrawUsage));
-    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-    g.setIndex(idx);
-    this.wake = new THREE.Mesh(g, new THREE.ShaderMaterial({
-      uniforms: { ...far },
-      vertexShader: /* glsl */`
-        varying vec2 vUv; varying float vDist;
-        void main() { vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vDist = length(mv.xyz); gl_Position = projectionMatrix * mv; }`,
-      fragmentShader: /* glsl */`
-        uniform vec3 uSmoke; varying vec2 vUv; varying float vDist;
-        ${FAR_PARS}
-        float h1(vec2 i) { return fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5453); }
-        float grain(vec2 x) { vec2 i = floor(x), t = fract(x); t = t * t * (3.0 - 2.0 * t); return mix(mix(h1(i), h1(i + vec2(1.0, 0.0)), t.x), mix(h1(i + vec2(0.0, 1.0)), h1(i + vec2(1.0, 1.0)), t.x), t.y); }
-        void main() {
-          // churned water down the middle, a broken line of foam along each edge, old foam between, all of it fading astern: torn
-          // into patches and lace, for a ruled white line is no water. What is too small for a pixel gives way to its average
-          vec2 p = vUv; float px = fwidth(p.y);
-          float n = mix(grain(vec2(p.x * 4.0 + 7.0, p.y * 95.0)), 0.5, smoothstep(0.3, 1.0, px * 95.0)), f = mix(grain(vec2(p.x * 13.0 + 3.0, p.y * 330.0 + n * 2.0)), 0.5, smoothstep(0.3, 1.0, px * 330.0));
-          float g = grain(vec2(sign(p.x) * 3.0 + 5.0, p.y * 13.0)), fade = 1.0 - p.y, across = abs(p.x) + 0.30 * (n - 0.5) * (0.4 + p.y) + 0.10 * (f - 0.5);
-          float middle = (1.0 - smoothstep(0.0, 0.60, across)) * fade * (0.6 + 0.4 * g);
-          float arms = smoothstep(0.45, 0.80, across) * (1.0 - smoothstep(0.80, 0.98, across)) * (0.35 + 0.65 * g) * pow(fade, 0.7);
-          float b = max(max(middle, arms), 0.30 * (1.0 - smoothstep(0.70, 0.95, across)) * fade);
-          float a = smoothstep(0.40, 1.05, 0.5 * (n + f) + 0.55 * b) * min(1.25 * b, 1.0) * smoothstep(0.0, 0.03, p.y);
-          gl_FragColor = vec4(uSmoke * 1.8 + 0.03, a * 0.92 * (1.0 - cloudInFront(vDist)));
-        }`,
-      transparent: true, depthWrite: false, side: THREE.DoubleSide,
-    }));
-    this.wake.frustumCulled = false; this.wake.renderOrder = 3;
-    this.wakes = 0;
+    this.wake = fleetWake(far);          // (every wake in one mesh, with the big ships' own shader: src/carrier-wake.js)
   }
 
   // The meshes, for the scene.
   get meshes() { return [this.mesh.escort, this.mesh.cargo, this.mesh.house, this.mesh.barrel, this.wake]; }
 
-  begin() { for (const k in this.mesh) this.mesh[k].count = 0; this.wakes = 0; }
+  begin() { for (const k in this.mesh) this.mesh[k].count = 0; this.wake.begin(); }
   // One ship for this frame. e: { kind, k (its numbers), pos, fwd, heading, speed, down, list, trim, alive }.
   add(e) {
     const mesh = this.mesh[e.kind];
@@ -167,17 +139,10 @@ export class Fleet {
         B.setMatrixAt(B.count++, _m2.multiplyMatrices(_m, _t.compose(_p.set(T.x, T.y + BARREL.up, T.z), _q.setFromEuler(_e.set(e.gunV ?? 0.08, yaw, 0)), _one)));
       }
     }
-    if (!e.alive || e.speed < 1 || this.wakes >= MAX_SHIPS) return;          // a sinking ship leaves no wake
-    const a = this.wakePos, o = this.wakes++ * 12, k = e.k, fx = e.fwd.x, fz = e.fwd.z;
-    // (long and wide: from a jet the wake is what gives a ship away, and which way it is going)
-    const sx = e.pos.x + fx * k.length * 0.36, sz = e.pos.z + fz * k.length * 0.36, len = k.length + 52 * e.speed, w0 = k.beam * 0.75, w1 = k.beam * 0.75 + len * 0.17;
-    a[o] = sx + fz * w0; a[o + 1] = 1.2; a[o + 2] = sz - fx * w0; a[o + 3] = sx - fz * w0; a[o + 4] = 1.2; a[o + 5] = sz + fx * w0;
-    const tx = sx - fx * len, tz = sz - fz * len;
-    a[o + 6] = tx + fz * w1; a[o + 7] = 1.2; a[o + 8] = tz - fx * w1; a[o + 9] = tx - fz * w1; a[o + 10] = 1.2; a[o + 11] = tz + fx * w1;
+    if (e.alive && e.speed > 1 && WAKES[e.kind]) this.wake.add(e, e.pos.x, e.pos.z, e.heading, e.speed, WAKES[e.kind]);          // a sinking ship leaves no wake
   }
   finish() {
     for (const k in this.mesh) { const m = this.mesh[k]; m.instanceMatrix.needsUpdate = true; if (k === 'house' || k === 'barrel') m.visible = m.count > 0; }
-    this.wakePos.fill(0, this.wakes * 12);
-    this.wake.geometry.attributes.position.needsUpdate = true;
+    this.wake.finish();
   }
 }
