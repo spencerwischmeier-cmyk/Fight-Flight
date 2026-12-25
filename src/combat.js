@@ -7,6 +7,8 @@ import { PILOTS, TRICKS, choose, begin, fly, bracket, turnsStep, comeIn, goOut, 
 import { dropStep, bombAway, bombFlies, newBeam, beamFires, beamStep, BeamMesh } from './new-weapons.js';
 import { hurtShows, burst, scrap, gunStrike, motorLights, corkscrew, rockAhead, rockBurst } from './hits.js';
 import { Chutes, getsOut } from './chutes.js';
+import { Ends } from './ends.js';          // how one that is shot down ends, and what that leaves on the sea and the land
+import { Scars } from './scars.js';
 import { jamStep, hiddenByJam, jammerFlies, gunshipFlies, gunshipFires, facing } from './big-foes.js';
 import { spawnAce, aceHit, aceStep, aceFlare, aceDown } from './duels.js';
 import { startRoute, follow, den, keepIn, ledges } from './routes.js';
@@ -169,8 +171,9 @@ class Craft {
     this.gunH = null; this.gunV = 0.08; this.mark = null; this.plain = false; this.ace = null; this.craft = null; this.anchors = null; this.tint = null; this.force = '';
     this.way = ''; this.wayT = 0; this.gate = -1; this.lane = 0; this.fired = false; this.route = null; this.awayX = 0; this.awayY = 0; this.awayZ = 0; this.landAt = 0;
     this.landOn = 0;
-    // shot down: seconds until it breaks up, and how fast it rolls on the way
-    this.fall = 0; this.spin = 0;
+    // shot down: seconds until it breaks up, and how fast it rolls on the way; which end it has come to, for how long, how far into it, on which
+    // side it was hit; the broken jet drawn in its place (ends.js)
+    this.fall = 0; this.spin = 0; this.end = ''; this.endT = 0; this.endN = 0; this.endSide = 1; this.hulk = null;
     // a ship's goal; the slope a site stands on and where its guns point
     this.reach = 0; this.arrived = false; this.tiltX = 0; this.tiltZ = 0; this.aimH = 0; this.aimV = 0;
     // a friend's: which of the four it is, whom it is after, its orders, and its place on the wing: the frame it is laid off in, where it is from the player, how fast that moves
@@ -300,6 +303,7 @@ export class Combat {
     this.mine = { kind: 'player', k: KINDS.fighter, size: 1, pos: flight.pos, vel: this.player.vel, quat: flight.quat };
     this.tracers = new Tracers(96);            // the player's gun, and the ships' and bombers'
     this.beamMesh = new BeamMesh();
+    this.ends = new Ends(this, far); this.scars = new Scars(this, far, world.noise);
     this.chutes = new Chutes(far); this.thrown = null;          // the crews that got out (chutes.js); the piece _throw threw last
     this.fleet = new Fleet(far);
     this.outposts = new Outposts(far);
@@ -320,7 +324,7 @@ export class Combat {
     this.friendMids = new FriendMids(this, far, MAX_FRIENDS + 2);
     dressFoes(this.foeMesh, far);          // (seams, glass and badges on the close enemy shapes: src/foe-look.js)
     // end fortress
-    jet.scene.add(...jetMeshes, this.shards.mesh, ...this.fleet.meshes, ...this.outposts.meshes, this.ribbons.mesh, this.trails.mesh, this.tracers.mesh, this.sprites.mesh, this.beamMesh.mesh, ...this.chutes.meshes);
+    jet.scene.add(...jetMeshes, this.shards.mesh, ...this.fleet.meshes, ...this.outposts.meshes, this.ribbons.mesh, this.trails.mesh, this.tracers.mesh, this.sprites.mesh, this.beamMesh.mesh, ...this.chutes.meshes, ...this.ends.meshes, this.scars.mesh);
   }
   _steer(dir, want, most) { steer(dir, want, most); }          // (for new-weapons.js)
 
@@ -347,12 +351,14 @@ export class Combat {
     this.wave = 0; this.waveTimer = 3;
   }
   // Clear away the pieces of broken aircraft.
-  _sweep() { this.chutes.clear(); for (const b of this.bits) if (b.alive) { b.alive = false; this.trails.close(b.ribbon); b.ribbon = -1; } }
+  _sweep() { this.chutes.clear(); this.ends.clear(); this.scars.clear(); for (const b of this.bits) if (b.alive) { b.alive = false; this.trails.close(b.ribbon); b.ribbon = -1; } }
   // A jet's smoke and wingtip trails, let go (what is in the air fades out by itself).
   _trailsOff(e) { const T = this.trails; T.close(e.trail); T.close(e.vapL); T.close(e.vapR); e.trail = e.vapL = e.vapR = -1; e.trailLv = 0; }
 
   // An enemy's place in the pool, emptied: whoever takes it next starts as a plain fighter.
   _clear(e) {
+    if (e.hulk) this.ends.letGo(e);          // (what was falling in this place goes on without it)
+    e.end = '';
     e.alive = false; e.kind = 'fighter'; e.k = KINDS.fighter; e.size = 1; e.maxHp = 100; e.score = KINDS.fighter.score; e.spLock = 0; e.spCan = false; e.sink = 0; e.hasGoal = false; e.wreck = false; e.lead = null;
     e.fall = 0; e.arrived = false; e.burn = 0; e.pull = 0; e.aoa = 0; e.hitT = 0; e.prey = null; e.mate = null;
     e.jammed = false; e.pal = null; e.second = null; e.trick = ''; e.mv = ''; e.twist = 0; e.hunt = null; e.way = ''; e.gate = -1; e.route = null; e.ace = null; e.craft = null; e.anchors = null; e.tint = null; e.force = '';
@@ -479,7 +485,7 @@ export class Combat {
     for (const b of this.bits) if (b.alive) b.pos.add(v);
     for (const b of this.flak) if (b.t > 0) b.pos.add(v);
     for (const m of this.missiles) if (m.alive) { m.pos.add(v); if (m.bomb) m.aimAt.add(v); }
-    this.beam.from.add(v); this.beam.to.add(v); this.chutes.shift(v);
+    this.beam.from.add(v); this.beam.to.add(v); this.chutes.shift(v); this.ends.shift(v); this.scars.shift(v);
     for (const p of this.parts) if (p.alive) p.pos.add(v);
     this.ribbons.shift(v); this.trails.shift(v); this.tracers.shift(v);
   }
@@ -1196,19 +1202,18 @@ export class Combat {
     if (e.vapL >= 0) T.feed(e.vapL, placeOf(A.wingtips[1], e.quat, e.pos, _a), this.now, 0.03);
   }
 
-  // A jet that has been shot down: no engine, and no lift worth the name. It falls away rolling, its nose following
-  // the way it goes, burning and dragging black smoke; when its time is up, or it meets the sea or the land, it
-  // breaks up (see _breakUp). It is out of the fight from the moment it was hit: this is only what is seen.
-  _fallStart(e) {
+  // A jet that has been shot down: which of six ends it comes to, and how it goes there, is in ends.js. It is out of the
+  // fight from the moment it was hit: this is only what is seen. Returns true if its end begins with a blast of its own.
+  _fallStart(e, how = 'missile') {
     const w = clamp(e.size, 0.6, 1.8), T = this.trails;
-    e.fall = e.k.fall[0] + Math.random() * e.k.fall[1];
-    e.spin = (Math.random() < 0.5 ? -1 : 1) * (1 + Math.random() * 2.4) / w;
-    e.burn = 0; e.aoa = 0;
     this._trailsOff(e);
-    e.trail = T.open(3.2, 1.1 * w, 13 * w, 0.8, 0.2); e.trailLv = 3;
-    if (getsOut(e)) this.chutes.send(e, 0.35 + Math.random() * 0.5);          // (its crew may get out: chutes.js)
-    this._throw(e, e.k.pieces - 1, false);          // the hit tears a piece off it straight away; the rest go when it breaks up
+    const own = this.ends.start(e, how);
+    if (e.fall > 0.2) { e.trail = T.open(6, 1.1 * w, 13 * w, 0.8, 0.14); e.trailLv = 3; }
+    if (e.friend || (e.end !== 'ball' && e.end !== 'skip' && getsOut(e))) this.chutes.send(e, 0.35 + Math.random() * 0.5);          // (its crew may get out: chutes.js)
+    if (e.end !== 'skip') this._throw(e, e.k.pieces - 1, false);          // the hit tears a piece off it straight away
+    return own;
   }
+  _pose(e) { attitude(e.fwd, e.bank, e.right, e.quat); }
   // One piece of a jet, thrown clear: the first two of a kind's pieces are its wings, torn off at the root; the
   // rest are smaller: fins, tailplanes, lengths of skin. Each tumbles and falls in the jet's own paint.
   _throw(e, i, low) {
@@ -1231,33 +1236,11 @@ export class Combat {
     b.ribbon = i < 3 ? this.trails.open(2.2, 0.3 * w, 4 * w, 0.55, 0.25) : -1;
     b.r = paint[0] * shade; b.g = paint[1] * shade; b.b = paint[2] * shade;
   }
-  _falling(e, dt) {
-    e.fall -= dt;
-    e.vel.y -= G0 * 1.6 * dt;
-    e.vel.multiplyScalar(Math.exp(-0.1 * dt));
-    e.pos.addScaledVector(e.vel, dt);
-    e.speed = e.vel.length();
-    steer(e.fwd, _c.copy(e.vel).normalize(), 1.1 * dt);
-    e.bank += e.spin * dt;
-    attitude(e.fwd, e.bank, e.right, e.quat);
-    this.trails.feed(e.trail, placeOf((e.anchors ?? enemyAnchors(e.kind)).nozzles[0], e.quat, e.pos, _a), this.now, 0.05);
-    const land = this.ground && e.pos.y < 1200 ? this.ground(e.pos.x, e.pos.z, e.pos.y) : 0;
-    if (e.fall <= 0 || e.pos.y < land + 5) this._breakUp(e, land);
-  }
-  // The end of a falling jet: the big blast, and the rest of its pieces thrown clear (see _throw), a few of them smoking.
-  _breakUp(e, land = 0) {
-    const k = e.k, low = e.pos.y < land + 5, T = this.trails;
-    e.fall = 0;
-    T.close(e.trail); e.trail = -1; e.trailLv = 0;
-    if (low) e.pos.y = land + 5;
-    this.explode(e.pos, 1.3 * clamp(e.size, 0.6, 1.7));
-    this.emit('breakup', e, low);          // (for the sound: an airframe coming apart; true if it was against the surface)
-    for (let i = 0; i < k.pieces - 1; i++) this._throw(e, i, low);
-    if (low && land <= 0) this._spawn('smoke', e.pos, 0, 14, 0, 1.6, 8, 30);          // into the sea
-  }
+  _falling(e, dt) { this.ends.step(e, dt); }
   // The pieces: each tumbles, slows and falls until it meets the surface or burns out.
   _debris(dt) {
     const G = this.ground;
+    this.ends.fly(dt);
     for (const b of this.bits) {
       if (!b.alive) continue;
       b.age += dt;
@@ -1609,7 +1592,7 @@ export class Combat {
         t.alive = false; e.hp -= (t.by ? FRIEND_ROUND : t.dmg || GUN.damage * (this.up.gun ?? 1)) * this._side(e, t.vel, t.by); e.hitT = this.now + 0.1;
         this._strike(_c, t.fat || 1, e.vel, e);
         if (!t.by) this.emit('gunhit', _c, e);
-        if (e.hp <= 0) this._kill(e, 'gun', t.by);
+        if (e.hp <= 0) { this.ends.struck.copy(_c); this.ends.struckAt = this.now; this._kill(e, 'gun', t.by); }
         break;
       }
       // fortress: a round that strikes the ship itself stops there (on an engine's casing, it has hit the engine)
@@ -1768,6 +1751,7 @@ export class Combat {
         const armed = !isP || (this.now >= m.armAt && this.now >= this.clearAt);
         if (dist < fuse ? armed : !isP && dist > m.prev && m.prev < fuse * 3.2) {       // there, or as close as it will get
           this.explode(m.pos, 0.7);
+          this.ends.struck.copy(m.pos); this.ends.struckAt = this.now;
           if (isP) this._hitPlayer(m); else if (t.friend) this._hitFriend(t, HIT * 0.85); else this._hitEnemy(t, m.dmg * this._side(t, m.dir, m.by), 'missile', m.by);
           this._end(m);
           return;
@@ -1804,7 +1788,7 @@ export class Combat {
           _b.copy(m.pos).addScaledVector(m.dir, u);
           if (_b.distanceToSquared(e.pos) > r * r) continue;
         }
-        this.explode(_b, 0.5);
+        this.explode(_b, 0.5); this.ends.struck.copy(_b); this.ends.struckAt = this.now;
         this._hitEnemy(e, m.dmg * this._side(e, m.dir), 'rocket');
         m.pos.copy(_b);
         this._end(m);
@@ -1921,8 +1905,7 @@ export class Combat {
     }
     // a jet does not vanish in one flash: the hit that finishes it sets it burning, and what is left falls away
     // rolling and dragging black smoke until it breaks up (see _fallStart)
-    this.explode(e.pos, 0.7 * clamp(e.size, 0.6, 1.7));
-    this._fallStart(e);
+    if (!this._fallStart(e, how)) this.explode(e.pos, 0.7 * clamp(e.size, 0.6, 1.7));
     // (a friend's kill is the friend's: it is not added to the player's count or score. The 'kill' news still goes
     // out, saying 'friend', so whoever counts the jets left hears of it; then 'friend:kill' with the friend.)
     if (by) { by.kills++; K.how = how = 'friend'; } else { this.player.kills++; this.player.score += e.score; }
@@ -2549,7 +2532,7 @@ export class Combat {
     let n = 0, far = 0;
     for (let k = 0, E = this.enemies; k < E.length; k++) {
       const e = E[k];
-      if (e.ship || !(e.alive || e.fall > 0)) continue;
+      if (e.ship || !(e.alive || e.fall > 0) || e.hulk) continue;          // (hulk: it is broken, and ends.js draws it)
       if (e.craft) {          // (a named ace, in an aircraft of the player's own kind and in his own colour)
         const mesh = this.friendMids.mesh(e, e.craft.id, eye) ?? e.craft.mesh, i = mesh.count++, c = mesh.instanceColor.array, T = e.tint;
         mesh.setMatrixAt(i, _m.compose(e.pos, e.quat, _one));
@@ -2587,10 +2570,7 @@ export class Combat {
       if (e.ship || !(e.alive || e.fall > 0)) continue;
       const A = e.anchors ?? enemyAnchors(e.kind), R = A.nozzleRadius, d = e.pos.distanceTo(cam), flick = Math.floor(now * 17) * 0.61 + e.orbit;
       if (!e.alive) {
-        // a wreck on its way down: fire along the airframe, bigger as it burns (and a spark of it a long way off)
-        const w = clamp(e.size, 0.6, 1.8), k = 0.8 + 0.2 * Math.sin(now * 29 + e.orbit);
-        S.add(e.pos, Math.max(5.5 * w * k, d * 0.002), 11, 3, 0.35, 0.5, flick, 1, 0.16);
-        S.add(placeOf(A.nozzles[0], e.quat, e.pos, _a), 4 * w * k, 9, 2.4, 0.3, 0.4, flick + 2, 1, 0.16);
+        this.ends.burns(S, e, d, now);          // (a wreck on its way down)
         continue;
       }
       // the engines, seen from behind: a dull glow in each pipe when cruising, white-hot with a flame out behind
@@ -2696,7 +2676,7 @@ export class Combat {
       const left = Math.min(1, (b.life - b.age) / 0.4);
       B.add(b.pos, b.quat, left < 1 ? _s.copy(b.scale).multiplyScalar(Math.max(left, 0.01)) : b.scale, b.r, b.g, b.b);
     }
-    B.finish(warm); this.chutes.draw(now, warm);
+    B.finish(warm); this.chutes.draw(now, warm); this.ends.draw(warm, this.laid); this.scars.draw(now, warm);
     this.fleet.begin();
     for (let k = 0, E = this.enemies; k < E.length; k++) { const e = E[k]; if (e.ship && !e.site && (e.alive || e.sink > 0)) this.fleet.add(e); }
     this.fleet.finish();
@@ -2715,6 +2695,7 @@ export class Combat {
     const cam = camera.position, dusk = this.lights ?? this.world.shared.uSunDir.value.y < 0.3;
     this.plume?.begin(now, dusk ? 1 : 1.3);
     this._drawJets(S, cam, now, dusk);
+    this.ends.glow(S, cam, now); this.scars.glow(S, cam, now);
     for (let k = 0, B = this.bits; k < B.length; k++) { const b = B[k]; if (b.alive && b.fire) S.add(b.pos, 1.6 + 1.2 * Math.sin(now * 23 + b.seed), 8, 2.2, 0.28, 0.25, b.seed + Math.floor(now * 15), 1, 0.16); }
     for (let k = 0, M = this.missiles; k < M.length; k++) {
       const m = M[k];

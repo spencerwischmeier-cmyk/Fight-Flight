@@ -1,0 +1,110 @@
+// What a crash leaves behind (round 12), for combat.js. On the sea: a ring of foam that opens and fades, churned water, a dark
+// slick of oil, and for a minute fire on it. On land: a scorched crater with rays, a fire in it and a black column that leans
+// off on the wind. At most MANY of them; a new one takes the place of the one nearest its end. The marks are flat patches, all
+// in one mesh (one call to draw, none when there are none). The fire and the smoke are worked out from the clock each frame and
+// belong to nobody: they take no puffs from the fight's pool and make nothing to be cleared away.
+import * as THREE from 'three';
+import { FAR_PARS } from './effects.js';
+
+export const MANY = 10;
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), fract = x => x - Math.floor(x);
+const _a = new THREE.Vector3();
+
+class Scar {
+  constructor() { this.on = false; this.land = false; this.pos = new THREE.Vector3(); this.nx = 0; this.nz = 0; this.size = 10; this.born = 0; this.life = 60; this.fire = 0; this.seed = 0; }
+}
+export class Scars {
+  constructor(C, far, noise) {
+    this.C = C; this.items = Array.from({ length: MANY }, () => new Scar());
+    const g = new THREE.InstancedBufferGeometry(), attr = (n, k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MANY * n), n).setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a.array; };
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, -1, -1, 0, 1, 1, 0, 1, 1, 0, -1]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    this.aAt = attr(4, 'aAt'); this.aHow = attr(4, 'aHow'); this.aUp = attr(2, 'aUp'); g.instanceCount = 0;
+    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
+      uniforms: { ...far, uNoise: { value: noise } },
+      vertexShader: /* glsl */`
+        attribute vec4 aAt, aHow; attribute vec2 aUp; varying vec2 vUv; varying vec4 vHow; varying float vDist;
+        void main() {
+          vec3 p = vec3(position.x, 0.0, position.z) * aAt.w;
+          p.y = -(aUp.x * p.x + aUp.y * p.z) / sqrt(max(0.2, 1.0 - dot(aUp, aUp)));          // (laid along the slope)
+          vUv = position.xz; vHow = aHow; vec4 mv = viewMatrix * vec4(aAt.xyz + p, 1.0); vDist = length(mv.xyz); gl_Position = projectionMatrix * mv;
+        }`,
+      fragmentShader: /* glsl */`
+        uniform sampler2D uNoise; uniform vec3 uSmoke; varying vec2 vUv; varying vec4 vHow; varying float vDist;   // vHow: 1 on land (0 to -1 at sea: how much oil), age (s), how much is left (1 to 0), seed
+        ${FAR_PARS}
+        void main() {
+          float r = length(vUv);
+          if (r > 1.0) discard;
+          float age = vHow.y, left = vHow.z, n = texture2D(uNoise, vUv * 0.31 + vHow.w).r, m = texture2D(uNoise, vUv * 1.1 - vHow.w * 1.7).g;
+          vec3 col; float a;
+          if (vHow.x > 0.5) {
+            // burnt black in the middle, thrown earth round it, and soot in rays
+            float turn = atan(vUv.y, vUv.x), ray = 0.62 + 0.38 * sin(turn * 7.0 + vHow.w * 9.0 + n * 5.0) * sin(turn * 3.0 - vHow.w * 4.0);
+            float pit = 1.0 - smoothstep(0.2, 0.42, r + (n - 0.5) * 0.3), lip = smoothstep(0.22, 0.36, r) * (1.0 - smoothstep(0.36, 0.56, r + (m - 0.5) * 0.25)), soot = (1.0 - smoothstep(0.3, 1.0, r / ray + (n - 0.5) * 0.4)) * 0.8;
+            a = clamp(max(pit, soot) + lip * 0.5, 0.0, 0.92) * min(1.0, left * 5.0); col = mix(vec3(0.012, 0.011, 0.01), uSmoke * 0.16 * vec3(1.0, 0.8, 0.6), lip * m);
+          } else {
+            float out1 = 0.2 + 0.72 * (1.0 - exp(-age * 0.5)), ring = smoothstep(0.17, 0.0, abs(r - out1 + (n - 0.5) * 0.16)) * exp(-age * 0.15);
+            float churn = (1.0 - smoothstep(0.1, 0.62, r + (n - 0.5) * 0.5)) * exp(-age * 0.12), foam = clamp((ring * 0.9 + churn) * (0.25 + 1.3 * m), 0.0, 0.95) * smoothstep(1.0, 0.85, r);
+            float wide = 0.6 * (1.0 - exp(-0.3 - age * 0.12)), oil = (1.0 - smoothstep(wide * 0.55, wide, r + (n - 0.5) * 0.34)) * 0.72 * min(1.0, left * 6.0) * -vHow.x;          // (no oil where nothing burns)
+            a = 1.0 - (1.0 - oil) * (1.0 - foam);
+            col = mix(vec3(0.013, 0.013, 0.015), uSmoke * 1.7 + 0.03, foam / max(a, 1e-3));
+          }
+          gl_FragColor = vec4(col, a * (1.0 - cloudInFront(vDist)));
+        }`,
+      transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8,
+    }));
+    this.mesh.frustumCulled = false; this.mesh.renderOrder = 3; this.mesh.visible = false;
+  }
+  clear() { for (const s of this.items) s.on = false; }
+  shift(v) { for (const s of this.items) if (s.on) s.pos.add(v); }
+  get count() { let n = 0; for (const s of this.items) if (s.on) n++; return n; }
+
+  // land: the height of the ground there (0 or less: the sea). size: metres from its middle to its edge. fire: 0 (none, and no
+  // oil either) to 1. life: how long it stays (s).
+  add(pos, land, size, fire = 1, life = fire > 0 ? 62 : 14) {
+    const C = this.C, now = C.now, G = C.ground; let s = null, least = 1e9;
+    for (const x of this.items) { const left = x.on ? x.life - (now - x.born) + x.fire * 20 : -1; if (left < least) { least = left; s = x; } }
+    if (fire <= 0 && least > 25) return null;          // (a ring of foam does not put a fire out)
+    s.on = true; s.land = land > 0; s.pos.set(pos.x, Math.max(0, land) + (land > 0 ? 0.7 : 1), pos.z); s.size = size; s.fire = fire; s.life = life; s.born = now; s.seed = Math.random();
+    s.nx = s.nz = 0;
+    if (s.land && G) { const r = 6, dx = (G(pos.x + r, pos.z) - G(pos.x - r, pos.z)) / (2 * r), dz = (G(pos.x, pos.z + r) - G(pos.x, pos.z - r)) / (2 * r), l = Math.hypot(dx, 1, dz); s.nx = clamp(-dx / l, -0.6, 0.6); s.nz = clamp(-dz / l, -0.6, 0.6); }
+    return s;
+  }
+  draw(now, warm) {
+    let n = 0; const A = this.aAt, H = this.aHow, U = this.aUp;
+    for (let i = 0; i < MANY; i++) {
+      const s = this.items[i];
+      if (!s.on) continue;
+      const age = now - s.born;
+      if (age > s.life || age < -1) { s.on = false; continue; }
+      A[n * 4] = s.pos.x; A[n * 4 + 1] = s.pos.y; A[n * 4 + 2] = s.pos.z; A[n * 4 + 3] = s.size;
+      H[n * 4] = s.land ? 1 : -Math.min(1, s.fire * 2); H[n * 4 + 1] = age; H[n * 4 + 2] = 1 - age / s.life; H[n * 4 + 3] = s.seed; U[n * 2] = s.nx; U[n * 2 + 1] = s.nz; n++;
+    }
+    const g = this.mesh.geometry; g.instanceCount = n; this.mesh.visible = n > 0 || warm;
+    if (n) for (const k in g.attributes) if (k !== 'position') g.attributes[k].needsUpdate = true;
+  }
+  // The fires: tongues of flame low on the mark, and a column of black smoke. Where each puff of it is follows from how long it
+  // has been burning; fewer and larger ones for a fire far off.
+  glow(S, cam, now) {
+    const W = this.C.ribbons.wind;
+    for (let i = 0; i < MANY; i++) {
+      const s = this.items[i];
+      if (!s.on || s.fire <= 0) continue;
+      const age = now - s.born, d = s.pos.distanceTo(cam), left = Math.min(1, (s.life - age) / 14), hot = s.fire * left;
+      if (d > 14000 || hot <= 0) continue;
+      const k = Math.sqrt(s.size / 20) * (0.5 + 0.5 * hot), near = d < 5000, flames = near ? 6 : 2, puffs = near ? 11 : 5, tall = s.land ? 1.25 : 0.9;
+      for (let j = 0; j < flames; j++) {
+        const u = fract(now * (0.8 + 0.13 * j) + j * 0.37 + s.seed), a = j * 2.4 + s.seed * 6 + Math.floor(now * (0.8 + 0.13 * j) + j * 0.37 + s.seed) * 1.9, r = s.size * (s.land ? 0.16 : 0.3) * fract(j * 0.618 + s.seed), h = (1 - u) * Math.min(1, u * 6) * hot;
+        _a.set(s.pos.x + Math.cos(a) * r, s.pos.y + (1 + u * 9) * k, s.pos.z + Math.sin(a) * r);
+        S.add(_a, Math.max((2.4 + 3.4 * u) * k * (near ? 1 : 1.7), d * 0.0016), 13 * h, 3.6 * h, 0.4 * h, 0.35 * h, s.seed + j + Math.floor(now * 12) * 0.37, 1, 0.12);
+      }
+      const every = 9;          // (seconds a puff takes from the fire to nothing)
+      for (let j = 0; j < puffs; j++) {
+        const u = fract(age / every + j / puffs), t = u * every;
+        if (t > age) continue;          // (the column has not got that high yet)
+        const y = Math.pow(u, 0.8) * 150 * tall * k, w = 7 * j + s.seed * 9;
+        _a.set(s.pos.x + W.x * t * 0.9 + Math.sin(w) * 9 * u * k, s.pos.y + 3 * k + y, s.pos.z + W.z * t * 0.9 + Math.cos(w * 1.3) * 9 * u * k);
+        S.add(_a, (4.5 + 25 * u) * k * (near ? 1 : 1.5), 0, 0, 0, 0.8 * Math.min(1, u * 9) * Math.pow(1 - u, 1.1) * Math.min(1, hot * 1.6), s.seed * 5 + j * 1.7 + now * 0.02, 1, 0.09 + 0.2 * u);
+      }
+    }
+  }
+}

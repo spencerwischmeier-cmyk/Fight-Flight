@@ -222,6 +222,7 @@ export function install() {
   // (two effects asked for in round 4, silent until they are recorded: a jet coming apart, and the clunk and
   // rush of the player's own missile lighting under the wing)
   on('breakup', e => fx('breakUp', null, { pos: e?.pos, gain: 1, ref: 1200 }));
+  on('splash', (pos, k) => { if (k > 0.45) fx('skim', null, { pos, gain: Math.min(1, 0.5 + 0.4 * k), ref: 500 }); });          // (a piece of one, or the whole of it, meeting the sea)
   on('light', m => { if (m?.mine && !m.bomb) fx('motorLight', null, { gain: 0.7 }); });
   on('lockLost', () => radio('bLockLost', { pri: 3, every: 6, ttl: 1.5 }));
   // (the recorded ace is a stranger: he says nothing while a named one is about, who has a voice of his own)

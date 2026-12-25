@@ -1,0 +1,95 @@
+// How a shot-down aircraft ends (src/ends.js) and what it leaves (src/scars.js), in plain Node: the shapes cut in four, the choice
+// of an end, each of the six flown to its end over the sea and over land, the pools never overrun, no garbage to speak of.
+//   node tools/weaponendtest.node.mjs [show]     show: each end's way down, a line a second
+import * as THREE from 'three';
+import { Combat } from '../src/combat.js';
+import { Flight } from '../src/flight.js';
+import { ENDS, HULKS, PARTS, chooseEnd, endOdds, cutShape } from '../src/ends.js';
+import { MANY } from '../src/scars.js';
+import { ENEMY_KINDS, buildEnemyShape } from '../src/enemy-shapes.js';
+const dt = 1 / 60, show = process.argv.includes('show');
+let fails = 0;
+const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, extra); };
+let n = 3; const seed = k => { n = k * 7919; };
+Math.random = () => { n = (n + 0x6D2B79F5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false };
+function fight(ground = null) {
+  const flight = new Flight({ pitch: 0 });
+  const world = { noise: null, cloudAt: () => 0, cloudBetween: () => 0, shared: { uSunDir: { value: new THREE.Vector3(0.3, 0.8, 0.5).normalize() } } };
+  const c = new Combat({ jet: { far: {}, paint: { map: null, orm: null }, scene: new THREE.Scene() }, world, flight });
+  const news = []; c.onEvent = (name, a, b) => news.push([name, a, b]);
+  c.setEnabled(false); c.ground = ground; c.convoys = false;
+  const F = { flight, c, news, now: 0, input: { ...still } }, camera = new THREE.PerspectiveCamera(60, 2, 1, 60000);
+  F.step = (secs, each) => { for (let i = 0; i < Math.round(secs * 60); i++) { flight.update(dt, F.input); if (flight.shift.lengthSq() > 0) c.shift(flight.shift); c.update(dt, F.input, F.now); F.now += dt; each?.(); } };
+  F.draw = () => { camera.position.copy(flight.pos).addScaledVector(flight.forward, -20); camera.lookAt(flight.pos); camera.updateMatrixWorld(); c.prepare(camera); };
+  F.count = name => news.filter(x => x[0] === name).length;
+  return F;
+}
+// one jet at a height, shot down in a given way
+function down(end, high, kind = 'fighter', ground = null, k = 1) {
+  seed(k); const F = fight(ground), c = F.c; F.flight.pos.set(20000, Math.max(high, 300) + 200, 20000);          // (well inside the world, which wraps round at its edge)
+  const [e] = c.spawn(1, { kind, hold: 999 }); e.pos.set(20200, high, 19100); e.vel.copy(e.fwd.set(0.6, 0, -0.8)).multiplyScalar(240); e.speed = 240; e.hp = 1; F.step(1 / 60); e.pos.set(20200, high, 19100); e.vel.set(144, 0, -192); e.fwd.set(0.6, 0, -0.8);
+  c.ends.force = end; F.news.length = 0; c._hitEnemy(e, 999, 'missile');
+  F.e = e; return F;
+}
+
+{ // ---- the shapes
+  let worst = 0, bad = '';
+  for (const kind of ENEMY_KINDS) {
+    const S = cutShape(kind), g = S.geometry, P = g.attributes.position, A = g.attributes.aPart, I = g.index, whole = buildEnemyShape(kind, false, false).index.count / 3, seen = [0, 0, 0, 0];
+    for (let t = 0; t < I.count; t += 3) { const p = A.getX(I.getX(t)); seen[p]++; if (A.getX(I.getX(t + 1)) !== p || A.getX(I.getX(t + 2)) !== p) bad += ` ${kind}: a triangle in two parts`; }
+    if (seen.some(x => x < 40)) bad += ` ${kind}: ${seen}`;
+    if (Math.abs(seen[1] - seen[2]) > 2 || Math.abs(S.mids[1].x + S.mids[2].x) > 0.05) bad += ` ${kind}: wings that do not match`;
+    for (let i = 0; i < P.count; i++) if (!Number.isFinite(P.getX(i) + P.getY(i) + P.getZ(i))) bad += ` ${kind}: not a number`;
+    worst = Math.max(worst, S.tris / whole);
+  }
+  check('every kind is cut into a nose, two wings that match and a tail', !bad, bad);
+  check('and is hardly more to draw than it was whole', worst < 1.45, `at most ${worst.toFixed(2)} times its triangles`);
+}
+{ // ---- the choice
+  const share = (o, k = 4000) => { const got = {}; seed(5); for (let i = 0; i < k; i++) { const e = chooseEnd(o); got[e] = (got[e] ?? 0) + 1 / k; } return got; }, base = { kind: 'fighter', size: 1, how: 'missile', side: 0, aft: 0, height: 1500, sea: true, sink: 0, cut: true };
+  const a = share(base), flank = share({ ...base, side: 0.9 }), gun = share({ ...base, how: 'gun', aft: 0.9 }), low = share({ ...base, height: 120 }), whole = share({ ...base, cut: false });
+  check('five ends high up, none of them more than half of all', Object.keys(a).length === 5 && Math.max(...Object.values(a)) < 0.5, JSON.stringify(Object.fromEntries(Object.entries(a).map(([k, v]) => [k, +v.toFixed(2)]))));
+  check('hit in the wing it loses the wing, most often', flank.wing > 0.3 && Object.values(flank).every(v => v <= flank.wing), flank.wing.toFixed(2));
+  check('gunned in the engine it burns or rolls on the other', gun.roll + gun.dive > 0.6, (gun.roll + gun.dive).toFixed(2));
+  check('low over the sea it comes down on the water, over land never', low.skip > 0.4 && !share({ ...base, height: 120, sea: false }).skip, low.skip.toFixed(2));
+  check('one that cannot be cut keeps to the ends that leave it whole', Object.keys(whole).every(k => ['dive', 'roll', 'ball'].includes(k)));
+  check('a drone never skips or rolls, a friend is never a fireball', !endOdds({ ...base, kind: 'drone', height: 100 }).skip && !endOdds({ ...base, kind: 'drone' }).roll && !endOdds({ ...base, kind: 'friend' }).ball);
+}
+// ---- each end, over the sea and over land
+const land = (x, z) => 140 + 0.05 * (x - 20000);
+for (const end of ENDS.slice(1)) for (const [where, G, high] of end === 'skip' ? [['sea', null, 160]] : [['sea', null, 900], ['land', land, 700]]) for (const kind of end === 'skip' || end === 'wing' ? ['fighter', 'heavy'] : ['fighter']) {
+  const F = down(end, high, kind, G, 11), c = F.c, e = F.e; let last = 0, wild = 0, rolled = 0, turned = 0, was = null, most = 0, touches = 0, under = false;
+  const w = new THREE.Vector3(0, 0, -1); let t = 0;
+  F.step(45, () => {
+    t += dt; if (e.fall > 0) last = t;
+    if (![e.pos.x, e.pos.y, e.pos.z, e.quat.x, e.quat.w].every(Number.isFinite)) wild++;
+    if (e.fall > 0) { const h = Math.atan2(-e.fwd.x, -e.fwd.z); if (was !== null) turned += Math.abs(Math.atan2(Math.sin(h - was), Math.cos(h - was))); was = h; rolled = Math.max(rolled, Math.abs(e.bank)); if (e.pos.y < -2) under = true; }
+    for (const h of c.ends.hulks) for (const p of h.pieces) if (h.on && p.alive && p.loose) { most = Math.max(most, p.vel.length()); if (!Number.isFinite(p.pos.x + p.quat.x)) wild++; }
+    if (Math.round(t * 60) % 20 === 0) F.draw();
+    if (show && Math.round(t * 60) % 60 === 0 && t < 26 && (e.fall > 0 || c.ends.up)) console.log(`   ${end} ${where} ${t.toFixed(0)}s  y ${e.pos.y.toFixed(0)} v ${e.speed.toFixed(0)} bank ${e.bank.toFixed(1)} fall ${e.fall.toFixed(1)} touched ${e.endN.toFixed(0)}  loose ${c.ends.hulks.flatMap(h => h.pieces).filter(p => p.alive && p.loose).map(p => p.pos.y.toFixed(0)).join('/')}  marks ${c.scars.count}`);
+  });
+  const splashes = F.count('splash'), booms = F.count('explode'), broke = F.count('breakup');
+  const right = end === 'wing' ? turned > 7 && last > 5 : end === 'dive' ? last > 6 : end === 'roll' ? rolled > 2 && last > 3.5 : end === 'parts' ? last < 1 : end === 'ball' ? last < 0.1 : under && splashes >= 3 && last > 14;
+  check(`${end} (${where}, ${kind}): it goes as it should`, right && !wild && booms <= 4 && broke === (end === 'skip' ? 0 : 1) && most < 330, `${last.toFixed(1)} s, turned ${(turned / 6.28).toFixed(1)} times round, rolled ${rolled.toFixed(1)}, ${booms} blasts, ${splashes} splashes`);
+  check(`   and leaves nothing behind but a mark`, c.ends.up === 0 && e.hulk === null && c.trails.items.every(r => !r.open) && c.bits.every(b => !b.alive), `${c.ends.up} hulks, ${c.trails.items.filter(r => r.open).length} trails, ${c.scars.count} marks`);
+}
+{ // ---- the marks
+  const F = down('dive', 260), c = F.c; F.step(9); const s = c.scars.items.find(x => x.on && x.fire > 0), born = s?.born;
+  check('a crash at sea leaves burning oil', !!s && !s.land && s.size > 25); F.draw(); check('it is one mesh', c.scars.mesh.visible && c.scars.mesh.geometry.instanceCount === c.scars.count);
+  const lit = c.sprites.count; F.step(40); F.flight.pos.set(s.pos.x, 700, s.pos.z + 1500); c.update(dt, F.input, F.now); F.draw(); check('it burns for a minute', s.on && s.born === born && c.sprites.count > 8, `${lit} puffs, then ${c.sprites.count}`); F.step(24); for (let i = 0; i < 6; i++) F.draw(); check('and is gone', c.scars.count === 0 && !c.scars.mesh.visible);
+  const g = down('dive', 700, 'fighter', land); g.step(12); const q = g.c.scars.items.find(x => x.on); check('on land a crater lies along the slope', !!q && q.land && q.nx < -0.03 && Math.abs(q.pos.y - land(q.pos.x)) < 3);
+  for (let i = 0; i < 40; i++) c.scars.add(new THREE.Vector3(i * 50, 0, 0), 0, 20, i % 3 ? 0 : 1); check('never more than the pool holds, and foam does not put out a fire', c.scars.count <= MANY && c.scars.items.filter(x => x.on && x.fire > 0).length >= 8, `${c.scars.count}`);
+}
+{ // ---- a sky full of them
+  seed(21); const F = fight(), c = F.c; F.flight.pos.set(20000, 1500, 20000); let hulks = 0, trails = 0, puffs = 0, sprites = 0, bits = 0, t0 = 0, steps = 0;
+  for (let r = 0; r < 14; r++) {
+    c.setEnabled(false); const S = c.spawn(8, { hold: 999, kind: r % 3 ? 'fighter' : 'heavy' });
+    for (const e of S) { e.pos.set(F.flight.pos.x + (Math.random() - 0.5) * 3000, 200 + Math.random() * 1500, F.flight.pos.z - 500 - Math.random() * 2000); c._hitEnemy(e, 9999, ['missile', 'gun', 'rocket', 'beam'][r % 4]); }
+    F.step(6, () => { const a = performance.now(); if (steps++ % 2 === 0) F.draw(); t0 += performance.now() - a; hulks = Math.max(hulks, c.ends.up); trails = Math.max(trails, c.trails.items.filter(x => x.open).length); puffs = Math.max(puffs, c.parts.filter(p => p.alive).length); sprites = Math.max(sprites, c.sprites.count); bits = Math.max(bits, c.bits.filter(b => b.alive).length); });
+  }
+  check('eight shot down at once, again and again: every pool holds', hulks <= HULKS && c.ends.hulks.length === HULKS && c.ends.hulks[0].pieces.length === PARTS && sprites <= 500, `${hulks} broken jets, ${trails} trails, ${puffs} puffs, ${sprites} sprites, ${bits} scraps at the most`);
+  c.reset(); check('a new sortie starts with a clean sky and sea', c.ends.up === 0 && c.scars.count === 0 && c.enemies.every(e => !e.hulk && e.end === ''));
+}
+console.log(fails ? `${fails} FAILED` : 'all passed');
+process.exit(fails ? 1 : 0);

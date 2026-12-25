@@ -129,14 +129,15 @@ const live = list => list.filter(x => x.alive).length;
   c._hitEnemy(a, 30); F.step(0.1);
   check('badly hit, the smoke turns thick and black', a.trailLv === 2 && a.trail >= 0 && c.trails.items[a.trail].open && c.trails.items[a.trail].shade < 0.3);
   const left = c.alive, booms = F.count('explode');
+  c.ends.force = 'roll';          // (which of the six ends: tools/weaponendtest.node.mjs has the others)
   c._hitEnemy(a, 999);
   const fallFor = a.fall, y0 = a.pos.y, vy0 = a.vel.y;          // (it may have been climbing when it was hit: it falls away from the line it was on)
   check('shot down: out of the fight at once, but it does not vanish', !a.alive && fallFor > 1 && c.alive === left - 1 && F.count('kill') === 1 && c.player.kills === 1 && a.trailLv === 3 && F.count('explode') === booms + 1, `falls for ${fallFor.toFixed(1)} s`);
-  F.step(0.8); F.draw();
-  check('it falls away rolling, and is still drawn', a.pos.y < y0 + vy0 * 0.8 - 3 && a.fall > 0 && Math.abs(a.bank) > 0.5 && c.drawn.near + c.drawn.far === c.alive + 1, `${(y0 + vy0 * 0.8 - a.pos.y).toFixed(0)} m below the line it was flying, rolled ${a.bank.toFixed(1)} rad`);
-  F.step(fallFor - 0.8 + 0.1);
-  const pieces = live(c.bits);
-  check('then it breaks up: a second blast and its pieces, from the pool', a.fall === 0 && pieces >= KINDS.fighter.pieces && pieces <= KINDS.fighter.pieces + 5 && F.count('explode') === booms + 2 && a.trail === -1 && F.count('breakup') === 1, `${pieces} pieces`);
+  F.step(2); F.draw();
+  check('it falls away rolling, and is still drawn', a.pos.y < y0 + vy0 * 2 - 3 && a.fall > 0 && Math.abs(a.bank) > 0.5 && c.drawn.near + c.drawn.far === c.alive + 1, `${(y0 + vy0 * 2 - a.pos.y).toFixed(0)} m below the line it was flying, rolled ${a.bank.toFixed(1)} rad`);
+  F.step(fallFor - 2 + 0.1);
+  const pieces = live(c.bits), parts = c.ends.hulks.flatMap(h => h.pieces).filter(p => p.alive && p.loose).length;
+  check('then it breaks up: a second blast and its pieces, from the pool', a.fall === 0 && parts >= 2 && pieces >= 2 && pieces <= KINDS.fighter.pieces + 5 && F.count('explode') === booms + 2 && a.trail === -1 && F.count('breakup') === 1, `${parts} big parts, ${pieces} scraps`);
   F.draw();
   check('the pieces are one instanced mesh, and the smoke is drawn while there is some', c.shards.mesh.isInstancedMesh && c.shards.mesh.count === pieces && c.shards.mesh.visible && c.trails.mesh.visible === true);
   // a place in the pool whose jet is still falling is left alone while another is free
@@ -146,8 +147,8 @@ const live = list => list.filter(x => x.alive).length;
   c.spawn(16, { hold: 999 });
   check('and gives it up when there is none', c.alive === 16 && b.alive && b.fall === 0);
   for (const e of c.enemies) if (e.alive && !e.ship) c.remove(e);
-  F.step(9); F.draw();
-  check('pieces fall and are gone; every trail is let go', live(c.bits) === 0 && c.shards.mesh.count === 0 && c.trails.items.every(r => !r.open), `${live(c.bits)} pieces, ${c.trails.items.filter(r => r.open).length} trails open`);
+  F.step(42); F.draw();
+  check('pieces fall and are gone; every trail is let go', live(c.bits) === 0 && c.ends.up === 0 && c.shards.mesh.count === 0 && c.trails.items.every(r => !r.open), `${live(c.bits)} pieces, ${c.trails.items.filter(r => r.open).length} trails open`);
   check('a heavy breaks into more pieces than a drone', KINDS.heavy.pieces > KINDS.fighter.pieces && KINDS.fighter.pieces > KINDS.drone.pieces);
   F.draw();          // (a trail that has faded right out goes back to the pool as it is laid out; the frame after, nothing is left)
   check('with no smoke left in the air the smoke meshes are not drawn', c.trails.mesh.visible === false, `${c.trails.items.filter(r => r.used).length} still in use`);

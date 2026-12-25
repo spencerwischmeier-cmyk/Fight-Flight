@@ -60,7 +60,7 @@ export class Chutes {
   // Somebody will leave `e` in `wait` seconds (it goes on falling meanwhile, and they go with it).
   send(e, wait = 0.5) {
     const c = this.items.find(x => !x.alive) ?? this.items.reduce((a, b) => (a.age > b.age ? a : b));
-    c.alive = true; c.from = e; c.wait = wait; c.age = 0; c.land = 0; c.down = false; c.seed = Math.random() * 7; c.friend = !!e.friend;
+    c.alive = true; c.from = e; c.pos.copy(e.pos); c.vel.copy(e.vel); c.quat.copy(e.quat); c.wait = wait; c.age = 0; c.land = 0; c.down = false; c.seed = Math.random() * 7; c.friend = !!e.friend;
     return c;
   }
   // C: the fight (its sparks, smoke and pieces, and the ground).
