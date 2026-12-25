@@ -172,7 +172,7 @@ const gorgePilot = high => () => {
   if (tank && c.locked) fire();
   if (mk) {
     const to = { x: f.pos.x + wrap(mk.x - f.pos.x), z: f.pos.z + wrap(mk.z - f.pos.z) }, a = toward({ x: to.x, y: f.pos.y, z: to.z });
-    let land = 0; const L = Math.min(1, 1000 / Math.max(a.d, 1)); for (let i = 0; i <= 8; i++) land = Math.max(land, G(f.pos.x + (to.x - f.pos.x) * L * i / 8, f.pos.z + (to.z - f.pos.z) * L * i / 8));       // (out over the top of the island he stays over it until there is water below)
+    let land = 0; const L = Math.min(1, 2200 / Math.max(a.d, 1)); for (let i = 0; i <= 14; i++) land = Math.max(land, G(f.pos.x + (to.x - f.pos.x) * L * i / 14, f.pos.z + (to.z - f.pos.z) * L * i / 14), i < 8 ? G(f.pos.x + f.forward.x * i * 90, f.pos.z + f.forward.z * i * 90) * (run.phase === 2 && f.pos.y > 180 ? 1 : 0) : 0);       // (out over the top of the island he stays over it until there is water below)
     const want = land > 60 ? land + 110 : high;
     inp.y = clamp((clamp((want - f.pos.y) / 300, -0.35, 0.6) - f.forward.y) * 5, -1, 1);
     if (Math.abs(a.ex) > 0.5) inp.brake = 1; else if (tank) inp.brake = f.speed > 270 ? 1 : 0; else if (Math.abs(a.ex) < 0.12 && a.d > 700) inp.boost = 1;

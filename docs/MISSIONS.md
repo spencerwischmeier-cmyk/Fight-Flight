@@ -574,7 +574,7 @@ round 11 laid over ours, unfinished; the letters are by the ranks before that ru
 | Long Shadows | 10,256 1:37 SAABA / 10,152 1:44 AAAAA / 9,584 2:19 ABBBA | 12,120 2:00 ABABB / 12,200 2:06 SBBBA / 10,650 3:21 BBBBB | 15,113 2:05 BSABA / 14,063 2:29 ABBSB / 12,558 4:10 CBCBB |
 | Slow Freight | 13,613 3:24 SSSSS / 13,419 3:24 SSSBS / 10,821 3:24 BCCBB | 16,398 3:24 BSSAS / 14,200 3:24 BBABA / 10,250 3:24 BCCCC | 19,313 3:24 ABAAB / 14,750 3:24 BBACB / 12,813 3:24 BC--C |
 | Low Tide | 4,712 2:02 AAAAA / 4,867 1:40 SSSSS / 992 1:40 CCCCC | 5,890 2:02 SSSSS / 5,498 2:03 AAAAA / 0 2:08 CCCCC | 7,193 2:08 SSSSS / 6,943 2:10 -AAAA / 0 2:19 -C-CC |
-| Needle's Eye | 3,786 1:12 AAAAA / 3,622 1:30 AAAAA / 3,390 1:49 BBBBB | 4,440 1:41 AAAAA / 4,258 1:53 BAAAB / 840 2:55 CCCCC | 3,638 1:45 BBBBB / 2,025 2:21 B-CBC / 0/5 won |
+| Needle's Eye | 4,891 1:10 SSSSS / 3,632 1:30 AAAAA / 4,362 1:49 ABAAA | 4,486 1:31 ASBSS / 4,422 1:37 AAAAA / 2,264 2:43 CBBCB | 5,463 1:34 BSSSA / 5,203 1:55 BABAA / 0 2:52 C-CCC |
 | Nightwharf | 10,086 4:09 SSABA / 10,483 5:31 SSSAA / 8,794 7:47 BBBBB | 12,436 5:16 AAAAA / 10,990 7:37 AAAAB / 8,292 11:55 CCCBC | 14,560 6:02 SSASS / 11,100 9:23 AAACB / 6,970 16:32 ---C- |
 
 The duels (five each, all won; seconds on Normal, sharp / fair / slow): Magpie 38 / 47 / 82, Tollgate 38 / 50 / 77, Wren 42 / 50 / 78, Lamplighter 41 / 51 / 74, Daybreak 53 / 63 / 104,
