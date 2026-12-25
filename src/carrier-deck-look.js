@@ -209,7 +209,7 @@ void main() {
   if (vKind > 5.5 && vKind < 6.5) p.z += uShuttle;
   // rails, wires and ladders (201 to 249: how thick, in millimetres over 200): never thinner than most of a pixel, or
   // they are drawn as dashes; and not at all where they would be a fifth of one
-  if (vKind > 200.5 && vKind < 249.5) { float r = (vKind - 200.0) * 0.001, w = length((modelMatrix * vec4(p, 1.0)).xyz - cameraPosition) / (projectionMatrix[1][1] * uVeilRes.y); p += n * max(0.0, min(w, 5.0 * r) - r); vThin = clamp(1.0 - r / max(w, 1e-4), 0.0, 0.75); if (r < 0.2 * w) p = vec3(0.0, -50.0, 0.0); vKind = 0.0; }
+  if (vKind > 200.5 && vKind < 249.5) { float r = (vKind - 200.0) * 0.001, w = length((modelMatrix * vec4(p, 1.0)).xyz - cameraPosition) / (projectionMatrix[1][1] * uVeilRes.y); p += n * (r < 0.2 * w ? 0.0 : max(0.0, min(w, 5.0 * r) - r)); vThin = clamp(1.0 - r / max(w, 1e-4), 0.0, 0.75); if (r < 0.2 * w) p -= n * r; vKind = 0.0; }
 #endif
   vShip = p; vec4 w = modelMatrix * vec4(p, 1.0); vW = w.xyz; vN = n; gl_Position = projectionMatrix * viewMatrix * w;
 }`;

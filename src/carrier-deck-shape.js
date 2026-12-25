@@ -113,7 +113,7 @@ export function* aircraft(K, T, x, z, turn, dy, i) {
   yield;
 }
 // The squadron where FOES has it, but the row aft behind the red and white line as it must be (theirs stands with its tails on the run), and two more squeezed in
-export const HERE = [...PARKED.filter(([x, z]) => !(x > 15 && z > 90)), [23.2, -53.5, 20, 0], [24.2, 90.2, 62, 0], [24.8, 99.4, 60, 0], [25.7, 115.5, 26, 0]];
+export const HERE = [...PARKED.filter(([x, z]) => !(x > 15 && z > 90)), [24, -53.5, 20, 0], [24.2, 90.2, 62, 0], [24.8, 99.4, 60, 0], [25.7, 115.5, 26, 0]];
 
 // ---------------------------------------------------------------- the deck's own vehicles
 function tug(K, x, z, a, i) {

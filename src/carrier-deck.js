@@ -28,7 +28,7 @@ export class DeckClose {
     this.crew = new Crew(mat(FIT_VERT, FIT_FRAG, { CREW: 1 }), Object.assign(mat(SHADE_VERT, SHADE_FRAG), { transparent: true, depthWrite: false, side: THREE.DoubleSide })); this.crew.mesh.renderOrder = -3;
     this.meshes = [this.fit, this.crew.mesh, this.skin, this.crew.shade];
   }
-  get plain() { return game.world?.qualityName === 'smooth'; }
+  get plain() { return !game.world || game.world.qualityName === 'smooth'; }          // (no world: a test in plain Node)
   // Made with the ship, a step at a time (the title screen runs them); after that only the shadows are worked out, while the deck is on show
   *steps() {
     if (this.ready || this.plain) return;
@@ -106,7 +106,7 @@ export class DeckClose {
     u.uLights.value = S.lights.value > 0.5 ? clamp((jet?.dark ?? 0.7) * 1.05, 0.15, 1) : 0.12; u.uTime.value = now % 3600;
     if (!this.job && this.maskAt.distanceToSquared(u.uSunShip.value) > 0.0012) { this.maskAt.copy(u.uSunShip.value); this.job = this._shadows(this.maskAt.clone()); }
     if (this.job) { const t0 = clock(); try { while (clock() - t0 < 3) if (this.job.next().done) { this.job = null; break; } } catch (e) { console.error(e); this.job = null; } }
-    this._moments(now, dt); this.crew.update(now, this.stage);
+    this._moments(now, dt); this.beat = (this.beat ?? 0) + 1; if (d < 380 || this.beat % 3 === 0) this.crew.update(now, this.stage);          // (from further off a third as often does)
   }
   // What the catapult and the wires are doing, read from the film and the landing (nothing here is kept by them for my sake)
   _moments(now, dt) {
@@ -139,9 +139,10 @@ export class DeckClose {
     // what the shield throws up: the burner's heat over its edge
     const f = this.u.uFire.value; if (f > 0.2 && G.stand) for (let i = 0; i < 7; i++) { const q = (now * 1.3 + i / 7) % 1; puff(C.x + Math.sin(i * 9.1) * 4.2, Y + 2.8 + q * 6.5, DECK.shieldZ - 0.5 + q * 5, 1.4 + 4 * q, 0.085 * f * Math.sin(q * Math.PI), i + 90, 0.75); }
     // rubber burnt off as the wheels come down and as the wire takes him: two streaks of blue-grey that hang and drift aft
-    if (G.trap >= 0 && G.trap < 3.2 && G.jet) for (let i = 0; i < 14; i++) { const born = i * 0.09, t = G.trap - born; if (t < 0 || t > 1.9) continue; const k = t / 1.9; puff(G.jet[0] + (i % 2 ? 1.8 : -1.8) + Math.sin(i * 4) * 0.4, Y + 0.3 + 1.4 * k, G.jet[1] + 3 + t * wind * 1.2 + i * 0.4, 0.6 + 2.6 * k, 0.20 * (1 - k) * Math.max(0, 1 - G.trap / 3.2), i + 120, 0.8); }
+    if (G.trap >= 0 && G.trap < 3.2 && G.jet) for (let i = 0; i < 14; i++) { const born = i * 0.09, t = G.trap - born; if (t < 0 || t > 1.9) continue; const k = t / 1.9; puff(G.jet[0] + (i % 2 ? 1.8 : -1.8) + Math.sin(i * 4) * 0.4, Y + 0.3 + 1.4 * k, G.jet[1] + 3 + t * wind * 1.2 + i * 0.4, 0.6 + 2.6 * k, 0.32 * (1 - k) * Math.max(0, 1 - G.trap / 3.2), i + 120, 0.8); }
     // spray over the bow as she puts it down into a sea, and a white line of it along her side
-    if (ship.speed > 3 && d < 700) for (let i = 0; i < 12; i++) { const beat = now / 6.5 + i * 0.013, q = beat % 1, n = Math.floor(beat), s = i % 2 ? 1 : -1; if (q > 0.42 || (n * 7) % 3 === 0) continue; const k = q / 0.42; puff(s * (5 + 9 * k + (i % 5) * 1.3), 5 + (17 + (i % 4) * 2) * Math.sin(Math.min(1, k * 1.15) * 2.4), -147 + k * (16 + (i % 3) * 7) - (i % 4), 2.2 + 6 * k, 0.16 * Math.sin(k * Math.PI), i + 160, 1.5); }
+    const sea = clamp(0.25 + this.u.uWet.value, 0, 1);          // (in a calm it stays low about the bow; in foul weather it comes over the deck)
+    if (ship.speed > 3 && d < 700) for (let i = 0; i < 12; i++) { const beat = now / 6.5 + i * 0.013, q = beat % 1, n = Math.floor(beat), s = i % 2 ? 1 : -1; if (q > 0.42 || (n * 7) % 3 === 0) continue; const k = q / 0.42; puff(s * (5 + 9 * k + (i % 5) * 1.3), 3 + (6 + 14 * sea + (i % 4) * 2) * Math.sin(Math.min(1, k * 1.15) * 2.4), -147 + k * (16 + (i % 3) * 7) - (i % 4), 1.6 + (2.4 + 4.5 * sea) * k, (0.07 + 0.12 * sea) * Math.sin(k * Math.PI), i + 160, 1.5); }
   }
 }
 
