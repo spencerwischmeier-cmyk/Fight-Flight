@@ -139,7 +139,7 @@ export function* steps({ far = false } = {}) {
     if (!far) { const sp = K.splitter({ back: 0.85, deep: 1.25, body: BODY, lip: -3.21, sign: s, centre: [1.22, 0.22], half: [0.4, 0.34], rakeFrom: [0.85, 0.5], rake: [0.7, 0.2], uv: uvTop }); skin.push(...sp.skin); dark.push(...sp.dark); }      // the plate that keeps the mouth off the body, and the slot behind it
 
     yield;
-    const nz = K.nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 7.9, exit: EXIT, r0: 0.62, r1: 0.46, pipeEnd: 7.0, tail: TAIL_Z, petals: 14, n: far ? 8 : 26, far });
+    const nz = K.nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 7.9, exit: EXIT, r0: 0.62, r1: 0.46, pipeEnd: 7.0, tail: TAIL_Z, petals: 12, n: far ? 8 : 26, far });
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
 
     if (!far) {
@@ -179,7 +179,7 @@ export function* steps({ far = false } = {}) {
   if (can.fairing) skin.push(can.fairing);
   if (!far) dark.push(...K.probes(BODY, [-9.0, -8.6]), ...K.muzzle({ x: -0.36, y: bottomY(-7.1, -0.36) - 0.03, z: -7.2, skinY: bottomY, up: -1 }),
     ...[1, -1].flatMap(s => K.louvres({ x0: s * (ENGINE_X - 0.3), x1: s * (ENGINE_X + 0.3), z: 5.5, rake: 0.15, skinY: topY })),
-    K.pitot([0, -0.15, NOSE_Z]), K.blade(0, topY(1.2, 0), 1.2, 1), K.blade(0.5, bottomY(-4.6, 0.5), -4.6, -1), K.blade(-0.5, bottomY(-4.6, -0.5), -4.6, -1));
+    K.blade(0, topY(-0.7, 0), -0.7, 1), K.blade(0, topY(2.4, 0), 2.4, 1), K.blade(0.5, bottomY(-4.6, 0.5), -4.6, -1), K.blade(-0.5, bottomY(-4.6, -0.5), -4.6, -1));
 
   Object.assign(out, {
     skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, nozzles: K.merge(noz), bores: K.merge(bores), discs,

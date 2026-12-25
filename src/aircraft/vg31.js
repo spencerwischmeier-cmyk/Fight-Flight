@@ -148,7 +148,7 @@ export function* steps({ far = false } = {}) {
     drives['stab' + side] = { pitch: -18 * DEG, roll: -7 * DEG * s, max: 24 * DEG };
 
     yield;
-    const nz = K.nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 8.3, exit: EXIT, r0: 0.62, r1: 0.47, pipeEnd: 7.4, tail: TAIL_Z, petals: 16, n: far ? 8 : 28, far });
+    const nz = K.nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 8.3, exit: EXIT, r0: 0.62, r1: 0.47, pipeEnd: 7.4, tail: TAIL_Z, petals: 10, n: far ? 8 : 28, far });
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
 
     // a fin under each engine
@@ -215,7 +215,7 @@ export function* steps({ far = false } = {}) {
   if (!far) {
     dark.push(...K.probes(BODY, [-8.95, -8.6]), ...K.muzzle({ x: 0.42, y: bottomY(-6.75, 0.42) - 0.03, z: -6.85, skinY: bottomY, up: -1 }),
       ...[1, -1].flatMap(s => K.louvres({ x0: s * (ENGINE_X - 0.13), x1: s * (ENGINE_X + 0.13), z: 4.2, n: 9, gap: 0.1, deep: 0.04, skinY: topY })),
-    K.pitot([0, -0.14, NOSE_Z]), K.blade(0, topY(0.4, 0), 0.4, 1), K.blade(0, bottomY(-5.6, 0), -5.6, -1));
+    K.pitot([0, -0.14, NOSE_Z]), K.blade(0, topY(-0.9, 0), -0.9, 1), K.blade(0, bottomY(-5.6, 0), -5.6, -1));
     // a light strip on each side of the fin, up on the cap: above the roundel and the number, clear of the rudder
     for (const n of [1, -1]) {
       const row = sv => [0.3, 0.58].map(cf => { const st = finAt(sv), p = K.mix3(st.le, st.te, cf); return [n * K.halfThick(st, cf), p[1], p[2]]; });

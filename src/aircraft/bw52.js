@@ -131,8 +131,7 @@ export function* steps({ far = false } = {}) {
   if (!far) skin.push(K.fairing({ x: 0, z0: -1.9, z1: 3.0, rx: 1.0, ry: 0.13, skinY: bottomY, up: -1, uv: uvBottom, n: 12, rows: 12 }));
   // and a flat tail between the two pipes, where there was only a dark gap
   if (!far) skin.push(...boatTail({ body: BODY, x: ENGINE_X, y: ENGINE_Y, r0: 0.57 * WIDE, r1: 0.46 * WIDE, start: 4.25, exit: EXIT, z0: TAIL_Z, z1: 5.6, edge: 0.025, wide: 0.42, flat: FLAT / WIDE, p: 5, uvTop, uvBottom }));
-  if (!far) dark.push(...K.probes(BODY, [-5.9, -5.5], 0.8),
-    K.blade(0, topY(1.6, 0), 1.6, 1), K.blade(0, bottomY(-3.0, 0), -3.0, -1));
+  if (!far) dark.push(...K.probes(BODY, [-5.9, -5.5], 0.8));          // (no aerials and no boom standing out: it hides from radar)
 
   Object.assign(out, {
     skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, nozzles: K.merge(noz), bores: K.merge(bores), discs,

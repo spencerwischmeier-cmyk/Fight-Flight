@@ -22,3 +22,9 @@ export function tails(ids = NINE, input = {}) {
   });
   return all;
 }
+// The same in paint, one 40 m behind another, for {"ownMaterials":true}: list is [[id, scheme], ...]; heads at the zero point.
+export async function painted(list, input = { gear: 0 }) {
+  const { lookPreview } = await import('../jet.js'), { buildAircraft } = await import('./index.js'), all = new THREE.Group();
+  for (const [i, [id, paint]] of list.entries()) { const g = await lookPreview(id, { paint, input }), h = buildAircraft(id).anchors.head; g.position.set(-h.x, -h.y, -h.z - 40 * i); all.add(g); }
+  return all;
+}
