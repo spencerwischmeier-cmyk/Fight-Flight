@@ -8,24 +8,26 @@ import { Flight } from '../src/flight.js';
 import { Combat } from '../src/combat.js';
 
 const VERT = `#include <common>
-attribute vec3 color; varying vec3 vColor; varying vec3 vN; varying vec3 vW;
+attribute vec4 color; varying vec4 vTinted; varying vec3 vN; varying vec3 vW;
 #ifdef USE_INSTANCING
 attribute vec3 instanceColor;
 #endif
 void main() {
-  vec3 n = normal; vColor = color;
+  vec3 n = normal; vTinted = color;
   #include <begin_vertex>
   vec4 p = vec4(transformed, 1.0);
   #ifdef USE_INSTANCING
-  p = instanceMatrix * p; n = mat3(instanceMatrix) * n; vColor *= instanceColor;
+  p = instanceMatrix * p; n = mat3(instanceMatrix) * n; vTinted.rgb *= instanceColor;
   #endif
   #include <project_vertex>
   vN = mat3(modelMatrix) * n; vW = (modelMatrix * p).xyz; gl_Position = projectionMatrix * modelViewMatrix * p;
 }`;
 const FRAG = `#include <common>
-varying vec3 vColor; varying vec3 vN; varying vec3 vW; uniform vec3 uSunTo, uSunIs, uUp, uDown; uniform float uRough, uMetal, uEnv;
+varying vec4 vTinted; varying vec3 vN; varying vec3 vW; uniform vec3 uSunTo, uSunIs, uUp, uDown; uniform float uRough, uMetal, uEnv;
+#define vColor vTinted.rgb
+uniform float uPlain;
 void main() {
-  vec4 diffuseColor = vec4(1.0); vec3 totalEmissiveRadiance = vec3(0.0); diffuseColor.rgb *= vColor;
+  vec4 diffuseColor = vTinted; vec3 totalEmissiveRadiance = vec3(0.0);
   #include <color_fragment>
   float roughnessFactor = uRough;
   #include <roughnessmap_fragment>
@@ -37,7 +39,8 @@ void main() {
   vec3 col = uSunIs * nl * (base / 3.14159 + F0 * a * a / (3.14159 * d * d) * 0.25);
   vec3 sky = mix(uDown, uUp, normal.y * 0.5 + 0.5), R = reflect(-V, normal); float fr = pow(1.0 - max(dot(normal, V), 0.0), 5.0);
   col += uEnv * (sky * base + mix(uDown, uUp, smoothstep(-0.2, 0.3, R.y)) * (F0 + (1.0 - F0) * fr * (1.0 - a) * 0.6) * (1.0 - 0.5 * a));
-  gl_FragColor = vec4(col + totalEmissiveRadiance, 1.0);
+  if (uPlain > 0.5) col = diffuseColor.rgb;
+  gl_FragColor = vec4(col + totalEmissiveRadiance, diffuseColor.a);
   #include <dithering_fragment>
 }`;
 const REST = { common: '', begin_vertex: 'vec3 transformed = position;', project_vertex: '', color_fragment: '', roughnessmap_fragment: '', normal_fragment_maps: '', emissivemap_fragment: '', dithering_fragment: '' };
@@ -47,7 +50,7 @@ function drawn(m) {
   if (m.isShaderMaterial) return m; if (known.has(m)) return known.get(m);
   const sh = { uniforms: {}, vertexShader: VERT, fragmentShader: FRAG }; m.onBeforeCompile(sh);
   for (const k of ['vertexShader', 'fragmentShader']) sh[k] = sh[k].replace(/#include <(\w+)>/g, (_, n) => REST[n] ?? '');
-  const s = new THREE.ShaderMaterial({ uniforms: { ...sh.uniforms, ...light, uRough: { value: m.roughness ?? 1 }, uMetal: { value: m.metalness ?? 0 }, uEnv: { value: 1 } }, vertexShader: sh.vertexShader, fragmentShader: sh.fragmentShader, transparent: m.transparent, depthWrite: m.depthWrite, side: m.side });
+  const s = new THREE.ShaderMaterial({ uniforms: { ...sh.uniforms, ...light, uRough: { value: m.roughness ?? 1 }, uMetal: { value: m.metalness ?? 0 }, uEnv: { value: 1 }, uPlain: { value: m.isMeshBasicMaterial ? 1 : 0 } }, vertexShader: sh.vertexShader, fragmentShader: sh.fragmentShader, transparent: m.transparent, depthWrite: m.depthWrite, side: m.side });
   known.set(m, s); return s;
 }
 // before each picture: v.ship places the carrier, v.does (a line of JavaScript with C, G) does anything else to the fight
@@ -55,7 +58,7 @@ export default function prepare({ scene, world, atmo, cam, v, time }) {
   if (!fight) {
     const flight = new Flight({ pitch: 0 }), far = game.jet.far; far.uHaze = { value: new THREE.Color() }; far.uSmoke = { value: new THREE.Vector3() };
     const jet = { far, paint: { map: null, orm: null }, scene: new THREE.Scene() };
-    fight = new Combat({ jet, world: { noise: null, cloudAt: () => 0, cloudBetween: () => 0 }, flight }); Object.assign(game, { flight, combat: fight }); put = jet.scene;
+    fight = new Combat({ jet, world: { noise: null, cloudAt: () => 0, cloudBetween: () => 0, shared: { uSunDir: { value: new THREE.Vector3(0, 1, 0) } } }, flight }); Object.assign(game, { flight, combat: fight }); put = jet.scene;
   }
   const e = atmo.sunIrradiance(2.6), a = atmo.ambSky, h = atmo.ambHorizon, F = game.jet.far, env = v.env ?? 2.6;
   F.uHaze.value.setRGB(h[0], h[1], h[2]); F.uSmoke.value.set(a[0] * 3.2 + e[0] * 0.085, a[1] * 3.2 + e[1] * 0.085, a[2] * 3.2 + e[2] * 0.085);
