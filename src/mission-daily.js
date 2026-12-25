@@ -23,7 +23,7 @@ export const TWISTS = {
   aces: { tag: 'Aces', line: 'Their best are up today: there is an ace in every group.', not: ['strike'] },
   gunship: { tag: 'Gunship', line: 'A gunship is out, low and slow. Come down on it from straight above, where its guns cannot reach.', kind: 'gunship', not: ['bombers'] },
   jammer: { tag: 'Jammer', line: 'A jammer is up: no lock holds near it. Bring it down first.', kind: 'jammer', not: ['strike'] },       // (only where the fight has one)
-  helis: { tag: 'Helicopters', line: 'Helicopters are out, low over the land. A lock is slow to come on one down there: the gun is quicker.', kind: 'heli', n: 3, over: true, not: ['sweep', 'bombers', 'convoy'] },       // (src/heli.js)
+  helis: { tag: 'Helicopters', line: 'Helicopters are out, low over the land. A lock is slow to come on one down there: the gun is quicker.', kind: 'heli', n: 3, over: true, not: ['sweep', 'bombers', 'convoy', 'strike'] },       // (src/heli.js)
 };
 
 // The strikes' ground: places known to be level (Mission 6's on Stonewake, the range's on Kiln Head)
@@ -113,7 +113,7 @@ const SKIES = ['dawn', 'noon', 'dusk', 'overcast', 'night', 'storm', 'mist', 'ra
 function worth(m) {
   let n = SCORE.clear;
   for (const p of m.phases) {
-    for (const g of p.groups) { if (g.ships) for (const k of g.ships) n += k === 'cargo' ? POINTS.cargo : 0; else if (g.sites) for (const t of g.sites) n += TARGETS[t.kind]; else n += g.n * (POINTS[g.kind] ?? POINTS.fighter); }
+    for (const g of p.groups) { if (g.ships) for (const k of g.ships) n += k === 'cargo' ? POINTS.cargo : 0; else if (g.sites) for (const t of g.sites) n += TARGETS[t.kind]; else if (!g.over) n += g.n * (POINTS[g.kind] ?? POINTS.fighter); }
     if (p.reinforce) n += 2600;       // (about what the top-ups of two and a half minutes come to)
   }
   return n;

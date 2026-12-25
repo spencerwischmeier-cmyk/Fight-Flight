@@ -37,7 +37,7 @@ export function seaPilots(ctx) {
     calm();
     const run0 = game.missions.run, ph = run0.mission.phases[Math.max(0, run0.phase)], F = c.cruiser, G = game.missions.goal, type = ph.objective.type;
     const jet = jetNear(type === 'close' ? 6000 : 4500);
-    if (jet && type !== 'reach') { pick(jet); dog(jet); }
+    if (jet && type !== 'reach' && !(haste && type === 'close')) { pick(jet); dog(jet); }
     else if (type === 'close' && F.up) { const a = toward({ x: F.pos.x, y: high, z: F.pos.z }); if (haste) inp.boost = Math.abs(a.ex) < 0.4 ? 1 : 0; else if (run0.st?.time < 34 && a.d < 11500) inp.brake = 1; }
     else if (F.up) {
       if (!aim?.alive || !aim.fort) { let b = null; for (const k of type === 'core' ? ['core'] : first) { b = F.parts.filter(e => e.fort.kind === k).sort((p, q) => p.pos.distanceTo(f.pos) - q.pos.distanceTo(f.pos))[0]; if (b) break; } pick(b ?? F.parts[0]); }
