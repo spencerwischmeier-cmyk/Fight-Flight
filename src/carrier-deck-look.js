@@ -1,0 +1,248 @@
+// How the Morrow's deck is drawn from close by (src/carrier-deck.js says when): the skin of the flight deck, worked out where it
+// is looked at (metres of the ship's own; one photograph of worn non-skid and the game's noise sheet over it), everything that
+// stands on it, and the people. Three shaders that share one sort of light: the same sun, sky and haze as the land's.
+import * as THREE from 'three';
+import { FAR_PARS } from './effects.js';
+import { DECK } from './carrier-shape.js';
+
+const f = x => Number(x).toFixed(4), K = 1 / Math.cos(DECK.angle), along = z => (DECK.run.z0 - z) * K;
+export const MASK = { x0: -46, z0: -154, w: 84, l: 308 };          // what the sheet of shadows covers, in metres
+
+const PARS = /* glsl */`
+precision highp sampler2D;
+uniform sampler2D uSkyLut, uNoise, uMask; uniform vec3 uSunDir, uSunE, uAmb, uHaze, uSunShip, uFireAt; uniform vec2 uSunAz; uniform float uLights, uWet, uTime, uFire, uFar;
+varying vec3 vShip, vW;
+${FAR_PARS}
+vec3 skyLut(vec3 d) {
+  float e = asin(clamp(d.y, 0.0, 1.0)), v = sqrt(e * 0.63661977); vec2 h = d.xz / max(length(d.xz), 1e-5);
+  float u = acos(clamp(dot(h, uSunAz), -1.0, 1.0)) * 0.31830989;
+  return texture2D(uSkyLut, vec2(u * (127.0 / 128.0) + 0.5 / 128.0, v * (63.0 / 64.0) + 0.5 / 64.0)).rgb;
+}
+float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+// the sun's glint on something this rough, and how much of the sky it gives back at this slant
+float glint(vec3 N, vec3 V, float r) { vec3 H = normalize(V + uSunDir); float a = r * r, nh = max(dot(N, H), 0.0), d = nh * nh * (a * a - 1.0) + 1.0, nl = max(dot(N, uSunDir), 0.0), nv = max(dot(N, V), 0.05), k = a * 0.5; return a * a / (3.1416 * d * d) * nl / (4.0 * (nl * (1.0 - k) + k) * (nv * (1.0 - k) + k)) * 0.05; }
+float slant(float nv, float r, float f0) { return f0 + (max(1.0 - r, f0) - f0) * pow(clamp(1.0 - nv, 0.0, 1.0), 5.0); }
+vec3 hazed(vec3 col) {
+  float dist = length(vW - cameraPosition); vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes);
+  return mix(mix(uHaze, col, exp(-dist / 42000.0)), cl.rgb / max(1.0 - cl.a, 0.2), cloudInFront(dist));
+}
+// after dark: yellow floodlights along the island, a white one at the catapult, and the burner of whoever stands on it
+vec3 lamplight(vec3 p, vec3 N) {
+  vec3 l = vec3(0.0);
+  if (uLights > 0.3) {
+    for (int i = 0; i < 4; i++) { vec3 d = vec3(21.0, 29.5, 6.0 + 13.0 * float(i)) - p; float q = dot(d, d); l += vec3(1.0, 0.66, 0.30) * max(dot(N, d) / sqrt(q) + 0.12, 0.0) * 74.0 / (q + 46.0); }
+    vec3 d = vec3(20.5, 28.0, -30.0) - p; float q = dot(d, d); l += vec3(1.0, 0.86, 0.66) * max(dot(N, d) / sqrt(q) + 0.12, 0.0) * 60.0 / (q + 60.0);
+  }
+  l *= uLights * uLights * 0.62;
+  if (uFire > 0.0) { vec3 d = uFireAt - p; float q = dot(d, d); l += uFire * vec3(1.0, 0.46, 0.16) * max(dot(N, d) / sqrt(q) + 0.25, 0.0) * 60.0 / (q + 9.0); }
+  return l;
+}`;
+
+// ---------------------------------------------------------------- the skin
+export const SKIN_VERT = /* glsl */`
+attribute vec2 aEdge; varying vec3 vShip, vW; varying vec2 vEdge;
+void main() { vShip = position; vEdge = aEdge; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
+
+export const SKIN_FRAG = /* glsl */`${PARS}
+uniform sampler2D uPhoto; uniform float uHas; uniform vec4 uJet; uniform vec3 uJetSize;
+varying vec2 vEdge;
+#define BAR(d, h, w) (clamp(((h) - abs(d)) / (w) + 0.5, 0.0, 1.0) * min(1.0, 2.0 * (h) / (w)))
+float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float boxd(vec2 p, vec2 b) { vec2 d = abs(p) - b; return max(d.x, d.y); }
+void main() {
+  vec2 p = vShip.xz; vec3 toEye = cameraPosition - vW; float dist = length(toEye); vec3 V = toEye / dist;
+  if (uFar > 0.0 && dist > uFar * (0.84 + 0.16 * ign(gl_FragCoord.xy))) discard;          // (it gives way to the plain deck under it a speckle at a time)
+  vec2 rel = p - vec2(${f(DECK.run.x0)}, ${f(DECK.run.z0)}), sc = vec2(${f(Math.sin(DECK.angle))}, ${f(Math.cos(DECK.angle))});
+  float u = -dot(rel, sc), v = rel.x * sc.y - rel.y * sc.x, av = abs(v);
+  float wx = fwidth(p.x) + 1e-4, wz = fwidth(p.y) + 1e-4, wu = fwidth(u) + 1e-4, wv = fwidth(v) + 1e-4, px = max(wx, wz);
+  float onRun = clamp((u + 3.0) / wu, 0.0, 1.0) * clamp((209.0 - u) / wu, 0.0, 1.0), inRun = onRun * smoothstep(17.0, 12.0, av);
+  // ---- the coat: noise from a hand's breadth to half the ship
+  vec4 nA = texture2D(uNoise, p / 61.0), nB = texture2D(uNoise, vec2(u, v) / vec2(19.0, 7.3) + 0.31), nC = texture2D(uNoise, p.yx / 2.7);
+  float broad = nA.r * 0.6 + nA.g * 0.4, mid = nB.r * 0.55 + nB.g * 0.45, fine = nC.g * 0.5 + nC.b * 0.5;
+  vec3 base = vec3(0.047, 0.0495, 0.0525);
+  // laid in lanes with a roller, and mended in rectangles of newer, darker coat that nobody lined up
+  vec2 cell = vec2(floor((p.x + 60.0) / 11.0), 0.0); float push = 9.0 * hash(cell.xx); cell.y = floor((p.y + push) / 17.0); float h1 = hash(cell), h2 = hash(cell + 7.7), h3 = hash(cell + 3.1);
+  vec2 inCell = vec2(p.x + 60.0, p.y + push) - (cell + 0.5) * vec2(11.0, 17.0); float turn = (h3 - 0.5) * 0.16; inCell += turn * vec2(-inCell.y, inCell.x);
+  float fresh = step(0.60, h1) * (0.35 + 0.65 * hash(cell + 5.9)) * smoothstep(-0.06 - px, 0.10 + px, -boxd(inCell - (vec2(h2, h3) - 0.5) * vec2(5.0, 6.0), vec2(0.9 + 2.0 * h2, 1.2 + 4.2 * h3 * h3)) + 0.24 * (mid - 0.5));
+  float lane = hash(vec2(floor(p.x / 0.92), floor(p.y / 23.0)));
+  // worn: along the run, up to the catapult, and where aircraft are pushed about
+  float trod = clamp(inRun * (0.45 + 0.55 * exp(-pow((u - 84.0) / 46.0, 2.0))) + 0.6 * exp(-pow((p.x - 9.0) / 5.0, 2.0)) * step(p.y, -18.0) + 0.35 * smoothstep(0.42, 0.62, broad), 0.0, 1.0) * (1.0 - 0.8 * fresh);
+  float scuff = 0.0, tooth = 0.0;
+  if (uHas > 0.0) {
+    // (from the photograph the grain only, at its true size: the picture less its own blur. Its scrapes run along x and are laid along the way
+    // aircraft come in; taken again three times as big and turned, they show only where the large noise lets them: no repeat to be seen)
+    vec2 q = vec2(u, v) / 3.0; vec3 a = texture2D(uPhoto, q).rgb, soft_ = textureLod(uPhoto, q, 6.0).rgb; vec3 grain = clamp(a / max(soft_, 0.02), 0.35, 1.9);
+    vec3 b = texture2D(uPhoto, vec2(u * 0.985 + v * 0.17, v * 0.985 - u * 0.17) / 10.3 + 0.37).rgb; float l = dot(b, vec3(0.33));
+    scuff = smoothstep(0.17, 0.44, l) * smoothstep(0.40, 0.60, 0.6 * nA.b + 0.4 * mid + 0.12 * trod); tooth = dot(grain, vec3(0.33)) - 1.0; base *= mix(vec3(1.0), grain, 0.85); base *= 0.82 + 1.3 * min(l, 0.2);
+  }
+  base *= (0.62 + 0.76 * broad) * (0.80 + 0.40 * mid) * (0.86 + 0.28 * lane) * (0.8 + 0.4 * mix(0.5, fine, clamp(1.4 - px * 9.0, 0.0, 1.0)));
+  base *= mix(1.0, 0.64, fresh);
+  base = mix(base, base * vec3(1.55, 1.6, 1.62) + 0.012, trod * smoothstep(0.42, 0.66, mid));
+  base += vec3(0.16, 0.165, 0.165) * scuff * (0.10 + 0.55 * trod) * (1.0 - fresh);
+  // salt left as the spray dries, and rust that has crept out of every fitting
+  base = mix(base, vec3(0.115, 0.12, 0.122), 0.42 * smoothstep(0.55, 0.74, nA.g * 0.5 + nB.b * 0.5) * (1.0 - fresh));
+  base = mix(base, vec3(0.105, 0.052, 0.026), 0.45 * smoothstep(0.66, 0.8, nC.r * 0.45 + nB.a * 0.55));
+  // plates under the coat: one can just see where they are welded
+  { float s = max(BAR(mod(p.x + 1.4, 3.05) - 1.525, 0.012, wx * 1.5), BAR(mod(p.y, 9.15) - 4.575, 0.014, wz * 1.5)); base *= 1.0 - 0.34 * s; }
+  // ---- oil: drips where they are parked, trails where they were towed
+  float drip = smoothstep(0.60, 0.70, nB.g * 0.4 + nC.b * 0.6) * smoothstep(0.46, 0.6, nA.a), spill = smoothstep(0.63, 0.72, nA.b * 0.55 + nB.r * 0.45); base *= 1.0 - 0.6 * drip * (1.0 - inRun); base *= 1.0 - 0.45 * spill;
+  float shine = 0.7 * spill + 0.5 * drip;
+  // ---- rubber: hundreds of streaks, none quite straight, thickest where the wheels come down
+  float sway = 0.5 * sin(u * 0.043) + 0.35 * sin(u * 0.017 + 2.0);
+  float s1 = texture2D(uNoise, vec2((v + sway) * 0.71, u * 0.0041)).r, s2 = texture2D(uNoise, vec2((v - sway * 0.6) * 0.33 + 0.4, u * 0.0063 + 0.2)).g, s3 = texture2D(uNoise, vec2((v + 0.02 * u) * 0.52, u * 0.0095 + 0.7)).b;
+  float where = exp(-pow((av - 1.9) / 1.5, 2.0)) + 0.8 * exp(-v * v / 22.0), when = exp(-pow((u - 78.0) / 40.0, 2.0)) + 0.16;
+  float rub = clamp(where * when * (0.55 * smoothstep(0.48, 0.58, s1) + 0.5 * smoothstep(0.5, 0.62, s2) + 0.45 * smoothstep(0.52, 0.6, s3) + 0.22), 0.0, 1.0) * onRun;
+  // aircraft swung round on one wheel: arcs by the shield and at the foot of the island
+  for (int i = 0; i < 3; i++) { vec2 c = i == 0 ? vec2(15.0, -14.0) : i == 1 ? vec2(4.0, 6.0) : vec2(12.0, 46.0); float r = length(p - c), R = i == 0 ? 7.5 : i == 1 ? 9.5 : 8.2; rub = max(rub, 0.6 * (BAR(r - R, 0.17, px) + BAR(r - R - 3.6, 0.17, px)) * smoothstep(0.40, 0.56, nA.r + 0.35 * sin(atan(p.y - c.y, p.x - c.x) + float(i) * 2.0))); }
+  // ---- the paint
+  float worn = smoothstep(0.30, 0.52, 0.5 * fine + 0.5 * mid + 0.10 + 0.25 * tooth), white = 0.0, yellow = 0.0, red = 0.0;
+  worn *= 1.0 - 0.55 * scuff;
+  white = max(white, BAR(av - 12.6, 0.42, wv) * onRun);
+  white = max(white, BAR(v, 0.42, wv) * onRun * step(0.42, fract(u / 15.0)));
+  white = max(white, BAR(av - 4.6, 0.23, wv) * onRun);
+  white = max(white, clamp((3.6 - abs(u - 9.0)) / wu + 0.5, 0.0, 1.0) * step(av, 11.4) * step(1.0, av) * BAR(fract(v / 1.9) * 1.9 - 0.95, 0.52, wv));
+  float foul = v - 16.2 - 0.09 * max(0.0, 40.0 - u), foulOn = onRun * clamp((196.0 - u) / wu, 0.0, 1.0), check = step(0.5, fract(u / 6.0));
+  white = max(white, BAR(foul, 0.36, wv) * foulOn * check); red = max(red, BAR(foul, 0.36, wv) * foulOn * (1.0 - check));
+  // yellow lines to steer by: from the run to the catapult's foot, along the island, and a bar where the nose wheel stands
+  { float tx = 9.0 + 9.0 * smoothstep(-22.0, 34.0, p.y), on = step(-41.0, p.y) * step(p.y, 58.0); yellow = max(yellow, BAR((p.x - tx) * 0.98, 0.10, wx) * on * step(0.12, fract(p.y / 7.0))); yellow = max(yellow, BAR(p.x - 20.4, 0.16, wx) * step(p.y, 58.0) * step(-34.0, p.y)); }
+  yellow = max(yellow, BAR(p.y + 49.3, 0.09, wz) * BAR(p.x - 9.0, 1.5, wx));
+  float cz = clamp((-40.0 - p.y) / wz, 0.0, 1.0) * clamp((p.y + 147.0) / wz, 0.0, 1.0), c1 = p.x - ${f(DECK.cat.x)}, c2 = p.x + 8.0, cc = min(abs(c1), abs(c2));
+  white = max(white, cz * BAR(cc - 1.55, 0.10, wx));
+  // where nobody may stand while it fires: a red and white line each side
+  { float g = BAR(abs(c1) - 7.0, 0.12, wx) * cz * step(p.y, -48.0), k = step(0.5, fract(p.y / 3.0)); white = max(white, g * k); red = max(red, g * (1.0 - k)); }
+  // numbered spots: a ring and a bar
+  for (int i = 0; i < 6; i++) { vec2 c = i < 3 ? vec2(19.6, -37.0 + 15.0 * float(i)) : vec2(16.5, 102.0 + 14.0 * float(i - 3)); float r = length(p - c); white = max(white, BAR(r - 0.62, 0.07, px) + BAR(p.x - c.x, 0.06, wx) * step(abs(p.y - c.y), 0.34)); }
+  // the ship's number, big, between the catapults at the bow, to be read on the way in
+  { vec2 q = (p - vec2(0.2, -134.5)) / 0.9; float one = -boxd(q + vec2(3.1, 0.0), vec2(0.85, 6.2)); vec2 r = q - vec2(2.1, -2.9); float ring = 0.85 - abs(length(r * vec2(1.0, 0.92)) - 2.5), tail = -boxd(q - vec2(3.75, 1.5), vec2(0.85, 4.7)), foot = -boxd(q - vec2(2.2, 5.4), vec2(2.4, 0.8)); white = max(white, 0.86 * clamp(max(max(one, ring), max(tail, foot)) / px + 0.5, 0.0, 1.0)); }
+  // lifts: a gap one can see down, a steel lip, and yellow and black round it
+  float lift = 0.0;
+  for (int i = 0; i < 2; i++) { float rim = boxd(p - (i == 0 ? vec2(27.4, -39.0) : vec2(-34.0, 58.0)), i == 0 ? vec2(6.0, 9.5) : vec2(5.0, 9.5)), s = step(0.5, fract((p.x + p.y) / 1.7)); yellow = max(yellow, BAR(rim - 0.45, 0.26, px) * s); base *= 1.0 - 0.7 * BAR(rim - 0.45, 0.26, px) * (1.0 - s); lift = max(lift, BAR(rim, 0.05, px)); base = mix(base, vec3(0.10), 0.7 * BAR(rim + 0.13, 0.08, px)); }
+  { float rim = boxd(p - vec2(28.7, 73.0), vec2(7.6, 11.0)); yellow = max(yellow, BAR(rim - 0.5, 0.2, px) * step(0.5, fract((p.x + p.y) / 1.7))); }
+  // hatches and flush covers, each with its rim, let into the deck here and there
+  { vec2 hc = floor(p / vec2(8.3, 13.7)); float hh = hash(hc + 4.4); vec2 q = p - (hc + 0.25 + 0.5 * vec2(hash(hc + 1.0), hash(hc + 2.0))) * vec2(8.3, 13.7); float b = boxd(q, hh > 0.86 ? vec2(0.55, 0.8) : vec2(0.34)), has = step(0.62, hh) * (1.0 - inRun * step(av, 11.0)) * (1.0 - smoothstep(5.0, 1.0, abs(c1)) * step(p.y, -18.0));
+    base = mix(base, vec3(0.085, 0.09, 0.095) * (0.8 + 0.5 * fine), has * clamp(-b / px, 0.0, 1.0) * 0.75); base *= 1.0 - 0.85 * has * BAR(b, 0.02, px); vec2 bolt = abs(abs(q) - (hh > 0.86 ? vec2(0.48, 0.73) : vec2(0.27))); base *= 1.0 - 0.6 * has * (1.0 - smoothstep(0.02, 0.03 + px, length(bolt))) * clamp(1.0 - px * 9.0, 0.0, 1.0); }
+  // the paint goes on, thin and chipped, and the rubber over it
+  base = mix(base, vec3(0.52, 0.525, 0.50) * (0.75 + 0.35 * mid), clamp(white, 0.0, 1.0) * (0.22 + 0.72 * worn));
+  base = mix(base, vec3(0.56, 0.33, 0.02) * (0.75 + 0.35 * mid), clamp(yellow, 0.0, 1.0) * (0.22 + 0.72 * worn));
+  base = mix(base, vec3(0.33, 0.022, 0.014) * (0.8 + 0.3 * mid), clamp(red, 0.0, 1.0) * (0.25 + 0.7 * worn));
+  base *= 1.0 - 0.80 * rub; float rough = 0.80 - 0.18 * rub - 0.35 * shine;
+  // ---- the catapults: steel plates down the track, grease worked into the coat beside them, the slot; heat has browned what lies behind
+  float grease = cz * exp(-cc * cc / 3.4) * (0.55 + 0.6 * mid); base = mix(base, vec3(0.020, 0.0175, 0.014), clamp(grease * 0.8, 0.0, 0.9)); rough -= 0.22 * grease;
+  float track = cz * BAR(cc, 0.52, wx); vec3 steel = vec3(0.125, 0.128, 0.13) * (0.62 + 0.6 * texture2D(uNoise, vec2(p.x * 1.9, p.y * 0.045)).r) * (0.72 + 0.5 * mid);
+  steel *= 1.0 - 0.75 * BAR(mod(p.y, 3.66) - 1.83, 0.014, wz * 1.5); steel *= 1.0 - 0.5 * BAR(cc - 0.3, 0.02, wx); steel = mix(steel, vec3(0.09, 0.05, 0.025), 0.45 * smoothstep(0.5, 0.7, nB.a));
+  base = mix(base, steel, track * 0.93); rough = mix(rough, 0.42, track); base = mix(base, vec3(0.003), cz * BAR(cc, 0.055, wx)); base = mix(base, vec3(0.24), cz * BAR(cc - 0.085, 0.022, wx) * 0.8);
+  // ---- the shield's bed: water-cooled panels let into the deck, and the soot the engines leave before it
+  { vec2 q = p - vec2(${f(DECK.cat.x)}, ${f(DECK.shieldZ + 2.1)}); float bed = boxd(q, vec2(5.6, 2.5)), in_ = clamp(-bed / px, 0.0, 1.0);
+    vec3 pan = vec3(0.075, 0.072, 0.068) * (0.6 + 0.8 * mid); pan *= 1.0 - 0.8 * max(BAR(mod(q.x + 5.6, 3.73), 0.05, wx), BAR(mod(q.y + 0.6, 1.25) - 0.62, 0.02, wz)); pan = mix(pan, vec3(0.13, 0.07, 0.035), 0.4 * smoothstep(0.45, 0.7, nB.g));
+    base = mix(base, pan, in_ * 0.9); base *= 1.0 - 0.9 * BAR(bed, 0.05, px); rough = mix(rough, 0.5, in_);
+    float jet_ = smoothstep(5.0, 0.0, abs(c1) - 0.16 * (p.y + 38.0)) * smoothstep(-41.0, -33.0, p.y) * smoothstep(-6.0, -27.0, p.y); base *= 1.0 - 0.62 * jet_ * (0.6 + 0.5 * nB.r); base = mix(base, vec3(0.10, 0.092, 0.082), 0.30 * jet_ * smoothstep(0.5, 0.68, nC.g)); }
+  // ---- the wires: the deck is scraped bright across the run at each of them, and forward of it where they are dragged out
+  float scrape = 0.0;
+  ${DECK.wires.map(z => `{ float d = u - ${f(along(z))}; scrape = max(scrape, exp(-d * d / 0.5) * 0.7 + 0.5 * smoothstep(-0.4, 0.4, d) * exp(-max(d, 0.0) / 5.0) * smoothstep(0.55, 0.66, texture2D(uNoise, vec2(u * 0.9 + 0.25 * av, v * 0.02)).g)); base = mix(base, vec3(0.012), 0.75 * BAR(d, 0.05, wu) * step(av, 15.6)); }`).join('\n  ')}
+  scrape *= step(av, 15.6) * (0.4 + 0.9 * nB.b); base = mix(base, vec3(0.20, 0.195, 0.185), clamp(scrape, 0.0, 0.62)); rough = mix(rough, 0.45, clamp(scrape, 0.0, 0.6));
+  // ---- the cups they are tied down by, in rows over the whole deck: a bowl, a cross in it, a steel rim, and rust run out of it
+  { float seen = clamp(1.35 - px * 11.0, 0.0, 1.0);
+    if (seen > 0.0) { vec2 id = floor(p / 1.83), q = (fract(p / 1.83) - 0.5) * 1.83; float r = length(q), keep = (1.0 - track) * seen; vec2 cr = abs(q);
+      float bowl = 1.0 - smoothstep(0.088, 0.088 + px, r), bar = bowl * (1.0 - smoothstep(0.014, 0.014 + px, min(cr.x, cr.y))), rim = BAR(r - 0.105, 0.016, px), weep = exp(-abs(q.x + 0.05 * (hash(id) - 0.5)) * 16.0) * smoothstep(0.7, 0.1, q.y) * step(0.0, q.y) * step(0.55, hash(id + 0.5));
+      base = mix(base, vec3(0.15, 0.062, 0.022), 0.45 * weep * keep); base = mix(base, vec3(0.012), bowl * keep); base = mix(base, vec3(0.15, 0.14, 0.13), bar * keep); base = mix(base, vec3(0.20, 0.195, 0.19), rim * 0.7 * keep); } }
+  // ---- the edge: a gutter, its rust, and the painted coaming
+  float e = min(vEdge.x, vEdge.y); base *= 1.0 - 0.45 * smoothstep(1.1, 0.25, e); base = mix(base, vec3(0.11, 0.05, 0.024), 0.5 * smoothstep(0.9, 0.2, e) * smoothstep(0.45, 0.6, nB.b)); base = mix(base, vec3(0.17, 0.18, 0.185), BAR(e - 0.1, 0.1, px) * 0.8);
+  base = mix(base, vec3(0.003), lift);
+  // ---- water: a film everywhere, standing in the low places
+  float pool = uWet * smoothstep(0.50, 0.60, 0.55 * nA.g + 0.3 * mid + 0.15 * nA.b + 0.10 * uWet), film = uWet * (0.55 + 0.45 * mid);
+  base *= mix(1.0, 0.45, film); rough = mix(mix(rough, 0.36, film), 0.05, pool);
+  // ---- light
+  vec3 bump = (vec3(nC.r - 0.5, 0.0, nC.a - 0.5) * 0.55) * clamp(1.0 - px * 6.0, 0.0, 1.0) + vec3(nB.a - 0.5, 0.0, nB.b - 0.5) * 0.10;
+  if (uWet > 0.0) bump += pool * vec3(sin(dot(p, vec2(5.0, 2.0)) + uTime * 5.0), 0.0, sin(dot(p, vec2(-3.0, 6.0)) - uTime * 6.0)) * 0.012;
+  vec3 N = normalize(vec3(0.0, 1.0, 0.0) + bump * (1.0 - 0.95 * pool)); float nv = max(dot(N, V), 0.02);
+  vec4 M = texture2D(uMask, (p - vec2(${f(MASK.x0)}, ${f(MASK.z0)})) / vec2(${f(MASK.w)}, ${f(MASK.l)})); float sun = 1.0 - M.r, open = 1.0 - 0.72 * M.g;
+  // the player's own aircraft: its shadow as body, wings and tail, soft in proportion to how high it is, and the dark under it
+  if (uJet.y < 60.0) {
+    float c = cos(uJet.w), s = sin(uJet.w); vec2 sh = uSunShip.xz / max(uSunShip.y, 0.05) * uJet.y;
+    for (int i = 0; i < 2; i++) {
+      vec2 q = p - uJet.xz + (i == 0 ? sh : vec2(0.0)); q = vec2(q.x * c - q.y * s, q.x * s + q.y * c); float L = uJetSize.x, S = uJetSize.y, soft = i == 0 ? 0.05 + 0.035 * uJet.y / max(uSunShip.y, 0.2) : 1.0 + 0.6 * uJet.y;
+      float body_ = max(abs(q.x) - 0.085 * L * smoothstep(-0.52 * L, -0.1 * L, q.y), abs(q.y) - 0.49 * L), wing = max(max(q.y - 0.26 * L, -(q.y + 0.10 * L) + 0.72 * abs(q.x) - 0.02 * L), abs(q.x) - 0.5 * S), tail = max(max(q.y - 0.5 * L, -(q.y - 0.32 * L) + 0.6 * abs(q.x)), abs(q.x) - 0.3 * S);
+      float d = min(body_, min(wing, tail)), k = clamp(0.5 - d / soft, 0.0, 1.0); if (i == 0) sun *= 1.0 - k; else open *= 1.0 - 0.75 * k * exp(-uJet.y * 0.16);
+    }
+  }
+  float fr = slant(nv, rough * 0.8, mix(0.035, 0.05, uWet));
+  vec3 R = reflect(-V, N); R.y = abs(R.y); vec3 sky = skyLut(normalize(R + vec3(0.0, 0.35 * rough, 0.0)));
+  vec3 col = base * (uSunE * max(dot(N, uSunDir), 0.0) * sun * 0.3183 + uAmb * open) + sky * fr * open * (1.0 - 0.42 * rough) + uSunE * sun * glint(N, V, max(rough, 0.07)) * mix(0.5, 1.0, uWet);
+  // lamps: what they light, themselves let into the deck, and their long reflections when it is wet
+  vec3 lamp = lamplight(vec3(p.x, ${f(DECK.y)}, p.y), N); col += base * lamp + lamp * fr * 0.12 * uWet;
+  float bulbs = BAR(length(vec2(v, mod(u + 6.0, 12.0) - 6.0)), 0.13, max(wu, wv)) + BAR(length(vec2(av - 12.6, mod(u, 12.0) - 6.0)), 0.11, max(wu, wv)), halo = exp(-length(vec2(av - 12.6, mod(u, 12.0) - 6.0)) * 1.6) + exp(-length(vec2(v, mod(u + 6.0, 12.0) - 6.0)) * 1.6);
+  col += uLights * onRun * (vec3(3.4, 3.1, 2.4) * bulbs + base * vec3(1.5, 1.3, 1.0) * halo);
+  gl_FragColor = vec4(hazed(col), 1.0);
+}`;
+
+// ---------------------------------------------------------------- what stands on it
+// aCol: the colour (square roots, a byte each) and what it is: 0 matt, 1 gloss, 2 glass, 3 lit after dark, 4 tyre, 5 net, 6 the shuttle, 7 bare steel, 100 to 200 cloth, more toward its loose end
+export const FIT_VERT = /* glsl */`
+attribute vec4 aCol; varying vec3 vShip, vW, vN, vCol; varying float vKind, vThin; uniform float uTime, uShuttle; uniform vec2 uVeilRes;
+#ifdef CREW
+attribute vec4 aLimb, iAt, iPose, iArms; attribute vec3 iTone, iLegs;
+vec2 turn2(vec2 a, float t) { float c = cos(t), s = sin(t); return vec2(a.x * c - a.y * s, a.x * s + a.y * c); }
+#endif
+void main() {
+  vec3 p = position, n = normal; vKind = floor(aCol.a * 255.0 + 0.5); vThin = 0.0; vCol = aCol.rgb * aCol.rgb;
+#ifdef CREW
+  // aLimb: which limb (0 trunk, 1 and 2 arms, 3 and 4 legs, 5 head), whether it lies past the joint in the middle of it, its side
+  // iPose: how far he leans on, how far down he is (0 stands, 1 kneels), his head's turn, his own moment; iArms: left up, left bent, right up, right bent; iLegs: left, right, the running knee
+  float limb = floor(aLimb.x + 0.5), low = aLimb.y, sd = aLimb.z, down = iPose.y;
+  if (vKind > 249.5) vCol = iTone * vCol;
+  if (limb > 0.5 && limb < 2.5) {
+    float up = limb < 1.5 ? iArms.x : iArms.z, bend = limb < 1.5 ? iArms.y : iArms.w;
+    if (low > 0.5) { p.y -= 1.13; p.yz = turn2(p.yz, bend); n.yz = turn2(n.yz, bend); p.y += 1.13; }
+    vec3 j = vec3(sd * 0.215, 1.43, 0.0); p -= j; p.yz = turn2(p.yz, up); n.yz = turn2(n.yz, up); float o = sd * (0.09 + 0.30 * max(0.0, sin(up))); p.xy = turn2(p.xy, o); n.xy = turn2(n.xy, o); p += j;
+  } else if (limb > 2.5 && limb < 4.5) {
+    bool left = limb < 3.5; float sw = left ? iLegs.x : iLegs.y, knee = left ? max(0.0, iLegs.z) : max(0.0, -iLegs.z);
+    sw = mix(sw, left ? 1.5 : -0.12, down); knee = mix(knee, left ? 1.55 : 1.7, down);
+    if (low > 0.5) { p.y -= 0.47; p.yz = turn2(p.yz, -knee); n.yz = turn2(n.yz, -knee); p.y += 0.47; }
+    vec3 j = vec3(sd * 0.1, 0.9, 0.0); p -= j; p.yz = turn2(p.yz, sw); n.yz = turn2(n.yz, sw); p += j;
+  } else if (limb > 4.5) { p.xz = turn2(p.xz, iPose.z); n.xz = turn2(n.xz, iPose.z); }
+  if (limb < 2.5 || limb > 4.5) { p.y -= 0.9; float l = -iPose.x + 0.012 * sin(uTime * 1.7 + iPose.w); p.yz = turn2(p.yz, l); n.yz = turn2(n.yz, l); p.y += 0.9; }
+  p.y -= 0.45 * down;
+  if (limb < 0.5) p += n * 0.010 * sin(uTime * 23.0 + iPose.w + p.y * 21.0);          // (his jersey flaps in the wind)
+  float c = cos(iAt.w), s = sin(iAt.w); p = vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c) + iAt.xyz; n = vec3(n.x * c + n.z * s, n.y, -n.x * s + n.z * c);
+#else
+  if (vKind > 99.5 && vKind < 200.5) { float k = (vKind - 100.0) * 0.01, a = uTime * 9.0 - p.z * 2.6 + p.y; p.x += k * (0.28 * sin(a) + 0.1 * sin(a * 2.3)); p.y += 0.09 * k * sin(a * 0.7); n = normalize(n + vec3(0.0, 0.0, 0.7 * k * cos(a))); }
+  if (vKind > 5.5 && vKind < 6.5) p.z += uShuttle;
+  // rails, wires and ladders (201 to 249: how thick, in millimetres over 200): never thinner than most of a pixel, or
+  // they are drawn as dashes; and not at all where they would be a fifth of one
+  if (vKind > 200.5 && vKind < 249.5) { float r = (vKind - 200.0) * 0.001, w = length((modelMatrix * vec4(p, 1.0)).xyz - cameraPosition) / (projectionMatrix[1][1] * uVeilRes.y); p += n * max(0.0, min(0.7 * w, 4.0 * r) - r); vThin = clamp(1.0 - r / max(w, 1e-4), 0.0, 0.75); if (r < 0.2 * w) p = vec3(0.0, -50.0, 0.0); vKind = 0.0; }
+#endif
+  vShip = p; vec4 w = modelMatrix * vec4(p, 1.0); vW = w.xyz; vN = n; gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+export const FIT_FRAG = /* glsl */`${PARS}
+uniform mat3 uTurn; varying vec3 vN, vCol; varying float vKind, vThin;
+void main() {
+  vec3 toEye = cameraPosition - vW; float dist = length(toEye), k = vKind; vec3 V = toEye / dist, n = normalize(vN), c = vCol;
+  if (uFar > 0.0 && dist > uFar * (0.84 + 0.16 * ign(gl_FragCoord.xy))) discard;
+  if (!gl_FrontFacing) n = -n;
+  vec2 q = abs(n.y) > 0.7 ? vShip.xz : abs(n.x) > abs(n.z) ? vShip.zy : vShip.xy; float px = max(fwidth(q.x), fwidth(q.y)) + 1e-4;
+  if (k > 4.5 && k < 5.5) { vec2 g = abs(fract(vec2(vShip.z, vShip.y * 1.3 + vShip.x) / 0.16) - 0.5) * 0.16; float net = 1.0 - smoothstep(0.012, 0.012 + px, min(0.08 - g.x, 0.08 - g.y)); if (mix(net, 0.30, clamp(px * 9.0, 0.0, 1.0)) < 0.02 + 0.96 * ign(gl_FragCoord.xy)) discard; }
+  vec3 N = normalize(uTurn * n); float rough = 0.72, f0 = 0.04, metal = 0.0;
+#ifndef CREW
+  // dirt: broad, fine, and run down the sides from every edge
+  vec4 a = texture2D(uNoise, q / 3.3), b = texture2D(uNoise, vec2(q.x * 0.31, q.y * 0.035)); float dirt = a.r * 0.5 + a.g * 0.5, run = smoothstep(0.52, 0.72, b.g) * step(abs(n.y), 0.6);
+  if (k < 1.5 || k > 6.5) { c *= (0.72 + 0.5 * dirt) * (1.0 - 0.32 * run); c = mix(c, vec3(0.13, 0.055, 0.022), 0.30 * smoothstep(0.62, 0.75, b.r * 0.6 + a.b * 0.4) * step(k, 0.5)); }
+#endif
+  if (k > 0.5 && k < 1.5) rough = 0.38; else if (k > 1.5 && k < 2.5) rough = 0.06; else if (k > 3.5 && k < 4.5) rough = 0.9; else if (k > 6.5 && k < 7.5) { rough = 0.36; metal = 0.6; }
+  rough = mix(rough, min(rough, 0.3), uWet * 0.8); c *= 1.0 - 0.25 * uWet; f0 = mix(f0, 0.35, metal);
+  float foot = clamp((vShip.y - ${f(DECK.y)}) / 0.9, 0.0, 1.0), open = vShip.y > ${f(DECK.y - 0.2)} ? mix(0.5, 1.0, foot) : 0.72, up = 0.5 + 0.5 * N.y, nv = max(dot(N, V), 0.03);
+  vec3 R = reflect(-V, N), amb = uAmb * mix(0.34, 1.0, up) + uSunE * 0.012 * (1.0 - up);
+  vec3 col = c * (1.0 - metal * 0.6) * (uSunE * max(dot(N, uSunDir), 0.0) * 0.3183 + amb * open);
+  float fr = slant(nv, rough, f0); vec3 sky = R.y > 0.0 ? skyLut(normalize(R + vec3(0.0, 0.2 * rough, 0.0))) : uAmb * 0.25; col += mix(vec3(1.0), c * 3.0, metal) * sky * fr * open * (1.0 - 0.55 * rough) + uSunE * glint(N, V, max(rough, 0.09)) * (k > 1.5 && k < 2.5 ? 1.0 : 0.6);
+  col += c * lamplight(vShip, n);
+  if (k > 2.5 && k < 3.5) col += vCol * (0.35 + 5.0 * uLights * uLights);
+  gl_FragColor = vec4(hazed(col), 1.0);
+}`;
+
+// The numbers all three share, taken from the game's own light.
+export function deckUniforms(far, world, atmo) {
+  const v = value => ({ value }), S = world?.shared ?? {};
+  return {
+    ...far, uSkyLut: S.uSkyLut ?? v(atmo?.texture ?? null), uSunDir: S.uSunDir ?? v(new THREE.Vector3(0, 1, 0)), uSunAz: S.uSunAz ?? v(new THREE.Vector2(1, 0)), uNoise: v(world?.noise ?? null), uMask: v(null), uPhoto: v(null), uHas: v(0),
+    uSunE: v(new THREE.Vector3(3, 2.6, 2)), uAmb: v(new THREE.Vector3(0.3, 0.4, 0.5)), uSunShip: v(new THREE.Vector3(0, 1, 0)), uTurn: v(new THREE.Matrix3()), uLights: v(1), uWet: v(0), uTime: v(0), uFire: v(0), uFireAt: v(new THREE.Vector3()), uFar: v(1300), uShuttle: v(0), uJet: v(new THREE.Vector4(0, 999, 0, 0)), uJetSize: v(new THREE.Vector3(16, 11, 0)), uHaze: far?.uHaze ?? v(new THREE.Vector3(0.4, 0.45, 0.5)),
+  };
+}
