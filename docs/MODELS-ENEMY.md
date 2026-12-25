@@ -353,5 +353,5 @@ general mesh thinner (quadric error, holds open edges and edges between material
 
 What is behind the head is a hand away, so it hides more than anything else in a cockpit. The seats' head rests are now slim pads set 7 cm further back, narrower at
 the top, on backs that slope in at the shoulders: of the sky behind (100 to 180 degrees round, level to 35 up) they hide 5 to 8 in a hundred; it was 25 to 42. Two
-mirrors hang back from the bow, 26 degrees out and more, 7 up, so the 25 degrees either side that must stay clear are. What is in them is painted (sky, horizon,
+mirrors hang back from the bow, 26 degrees out and more, 4 up, so the 25 degrees either side that must stay clear are. What is in them is painted (sky, horizon,
 sea, a fin), 40 triangles the pair in the tub's own mesh.

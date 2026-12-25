@@ -84,7 +84,7 @@ for (const a of AIRFRAMES) {
     for (let az = 100; az <= 260; az += 4) for (let el = 1; el <= 35; el += 3) { all++; ray.set(E, aim(az, el)); if (ray.intersectObject(back).length) hid++; }
     check(`${t} the view back over the shoulder is open`, hid / all < 0.17, `${(100 * hid / all).toFixed(0)}% of it hidden`);
     // the mirrors: one each side, outside the 25 degrees that stay clear, inside the glass
-    let m = 0; for (const side of [1, -1]) { ray.far = 1; let on = 0; for (let az = 26; az < 48; az += 0.5) { ray.set(E, aim(side * az, 7.5)); const h = ray.intersectObject(back)[0]; if (h && h.point.z - E.z > -0.7) on++; } if (on >= 8) m++; }
+    let m = 0; for (const side of [1, -1]) { ray.far = 1; let on = 0; for (let az = 26; az < 48; az += 0.5) { ray.set(E, aim(side * az, 3.8)); const h = ray.intersectObject(back)[0]; if (h && h.point.z - E.z > -0.7) on++; } if (on >= 8) m++; }
     check(`${t} a mirror on each side of the bow`, m === 2, `${m}`); }
 
   // ---- closed all round below the glass

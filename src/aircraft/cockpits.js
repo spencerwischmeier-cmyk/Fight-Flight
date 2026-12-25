@@ -375,7 +375,7 @@ export function buildCockpit(id, model) {
     // (as far forward as the glass is wide enough for one to clear the view ahead)
     const wideAt = (z, y) => { const c = sill(z); return c.w * Math.sqrt(Math.max(0, 1 - ((y - c.y) / Math.max(c.top - c.y, 0.05)) ** 2)) * 0.95; };
     let z = bowNow.z + 0.04, x0 = 0, x1 = 0, y = 0;
-    for (; z < -0.24; z += 0.01) { y = -z * Math.tan(7.5 * DEG); x1 = wideAt(z, y) - 0.012; x0 = x1 + z * 0.17; if (x0 > -z * Math.tan(25.6 * DEG)) break; }
+    for (; z < -0.24; z += 0.01) { y = -z * Math.tan(3.8 * DEG); x1 = wideAt(z, y) - 0.012; x0 = x1 + z * 0.17; if (x0 > -z * Math.tan(25.6 * DEG)) break; }
     const high = -z * 0.037;
     if (z < -0.24) for (const s of [1, -1]) {
       const X = u => s * lerp(x0, x1, u), Y = v => y - high + 2 * high * v, W = (u0, u1, v0, v1, lo, hi, lift = 0.0045) => { const q = [[X(u0), Y(v0), z + lift], [X(u1), Y(v0), z + lift], [X(u1), Y(v1), z + lift], [X(u0), Y(v1), z + lift]]; if (s > 0) t.quad(q[0], q[1], q[2], q[3], lo, hi); else t.quad(q[1], q[0], q[3], q[2], lo, hi); };
