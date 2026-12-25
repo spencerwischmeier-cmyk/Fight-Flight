@@ -15,7 +15,10 @@ export function puffArea(x, y, z, size, dx = 0, dy = 0, dz = 0) {
   v.set(x, y, z).applyMatrix4(cam.matrixWorldInverse); if (v.z > -1) return 0;
   const k = F0 / -v.z, px = W / 2 + v.x * k, py = H / 2 - v.y * k, r = size * k;
   u.set(dx, dy, dz).transformDirection(cam.matrixWorldInverse).multiplyScalar(Math.hypot(dx, dy, dz)); const l = Math.hypot(u.x, u.y);
-  if (l > 1e-4) return px < -99 || py < -99 || px > W + 99 || py > H + 99 ? 0 : 4 * r * (r + l * k) / (W * H);
+  if (l > 1e-4) {          // (a long one: of the upright box round it, the part inside the picture)
+    const L = r + l * k, a = Math.abs(u.x / l), b = Math.abs(u.y / l), w = a * L + b * r, h = b * L + a * r;
+    return 4 * r * L * clip(px - w, px + w, W) * clip(py - h, py + h, H) / (4 * w * h) / (W * H);
+  }
   return clip(px - r, px + r, W) * clip(py - r, py + r, H) / (W * H);
 }
 const P = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];

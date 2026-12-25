@@ -752,6 +752,10 @@ always was: 0.03 to 0.04 of a screen on average, 0.2 in the worst twentieth of t
 - Smoke is drawn out along its way (`streak`) in place of strings of round puffs: a fire's column is 6 (was 10), its flames 3 (5), the fire on a falling jet 3 (7), on a loose part 2 (4), a flare's
   trail half as many (kind `'wake'`: `rx ry rz` is half its length). A long puff is lit as it stands (`vTurn`).
 
+**What a puff looks like** (the sprite shader in `src/effects.js`). Nearly all of the game's noise lies between 0.35 and 0.65, so a puff was a ball and a flame an egg in one flat yellow, though the old
+bench drew them ragged (it had a stronger noise of its own). The shader now spreads the noise over the whole range, and fire has a heat: bright yellow in the middle, orange, then dull red at the rim.
+No texture and no look-up more. `tools/weaponfirelook.py` reads the game's own noise now (`old` after its name: fire as it was), so what it shows is what the phone shows, but for the last picture's tones.
+
 **What breaks**: friends and named aces (`cutCraft`: their far-off shape cut by planes; what sticks out past 0.3 of the half span and hangs together with the widest lot is the wing).
 `combat._friendKind` tells `ends.expect(F)`, and the shape is cut in a frame of its own soon after; its mesh is `ends.mesh['*' + id]`. A hulk has a colour (`r g b`: an ace's own). A helicopter's
 `wing` end takes its tail off and it turns round and round, at any height. A big one (size 1.6 and more, not a helicopter) hit below 53 of 100 loses the engine nearest to the blow
@@ -782,4 +786,5 @@ cruiser and of a submarine that is up (seven tenths of its damage and a third of
 | submarine | - | 20% (12) | 55% (5) | 20% (4) | 4% (5) | **74% (3)** | 14% (2) |
 | cruiser | - | 21% (8) | 39% (4) | 21% (3) | - | **68% (4)** | 9% (1) |
 
-The cards (`about` in `src/weapon-data.js`) say the same in a sentence; change both together. Pictures of the ends from where the player sees them: `tools/weaponendseen.mjs`.
+The cards (`about` in `src/weapon-data.js`) say the same in a sentence; change both together. Pictures of the ends from where the player sees them: `tools/weaponendseen.mjs`
+(he is carried along behind what falls; `splash` is a bomber meeting the sea).
