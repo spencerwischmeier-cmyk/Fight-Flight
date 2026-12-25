@@ -124,7 +124,11 @@ function* steps({ far = false } = {}) {
     const side = s > 0 ? 'R' : 'L', at = wingAt(s);
     const w = F.wingPanel({ sign: s, at, far, spans: far ? [1.2, 3.3, JOINT] : [1.2, 1.9, 2.6, 3.3, 3.36, 4.25, 5.12, JOINT], wicks: 3, cut: ELEVON });
     skin.push(...w.fixed);
-    if (!far) skin.push(...K.fillet({ body: BODY, at, normal: [0, 1, 0], from: 1.2, r: 0.42, out: 0.6, to: ELEVON.a - 0.06, uvUp: F.up, uvDown: F.down }));
+    if (!far) {      // the soft join where it grows out of the body, and its front edge run forward along the body's own sharp edge
+      const blade = { x0: 1.3, x1: 2.95, ahead: 2.0 };
+      skin.push(...K.fillet({ body: BODY, at: K.rooted(at, blade.x0, blade.x1, blade.ahead), normal: [0, 1, 0], from: 1.2, r: 0.42, out: 0.6, to: ELEVON.a - 0.06, uvUp: F.up, uvDown: F.down }));
+      skin.push(...K.rootBlade({ at, ...blade, uvUp: F.up, uvDown: F.down }));
+    }
     if (w.moving) { dark.push(...w.dark); F.mover(out, 'elevon' + side, w.moving, w.hinge.origin, w.hinge.axis, { pitch: -13 * DEG, roll: -s * 16 * DEG, flap: 10 * DEG, max: 28 * DEG }); }
 
     yield;
