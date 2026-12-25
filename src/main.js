@@ -1058,6 +1058,7 @@ function installTestHook() {
       flight.pos.set(...(o.pos ?? [25600, 3000, 38400]));
       flight.heading = (o.hdg ?? -20) * DEG; flight.pitch = (o.pitch ?? 0) * DEG; flight.bank = (o.bank ?? 0) * DEG;
       flight.boost = o.boost ?? 0; flight.speed = o.speed ?? 260; flight.turn = o.turn ?? 0;
+      if (o.gear != null) { flight.gear = o.gear; jet.inputs?.gearNow?.(o.gear); }
       flight._sync();
       // (for pictures of the flight display and of the pilot under G: slide the flight path off the nose by `aoa`
       // degrees, set the G and how far a long pull has told on the pilot)

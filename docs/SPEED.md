@@ -77,6 +77,21 @@ corners: `FINAL_VERT` in `src/post.js`), 1.3 million looks a frame at full size,
 
 **Placing the scene costs nothing** (278 things, 0.01 ms). Script for a drawn frame: 1.6 to 2.6 ms here, all of it three.js handing over some 63 draws.
 
+**The aircraft's moving pieces are drawn a kind at a time** (`src/jet-join.js`, round 13). Every flap, rudder and tailplane was a drawing of its own, and once more for the shadow; with the wheels down so
+was every leg, pin, tyre and door. Now each kind is one shape whose corners know their piece, turned in the material's own shader:
+
+| Draws fewer (picture and shadow) | sf26 | dl9 | st44 | cj3 | tb12 | aj8 | vg31 | fs17 | bw52 | vt70 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| wheels up, of about 65 a frame | 10 | 12 | 20 | 20 | 12 | 18 | 18 | 14 | 14 | 10 |
+| wheels down (take-off, landing; in the hangar the reflection in the floor as well), bay open | 60 | 58 | 66 | 66 | 58 | 64 | 56 | 60 | 68 | 64 |
+
+Placing them is 3 to 6 millionths of a second a frame. A new piece in `skin`, `gear` or `tyre` is joined by itself; a new material needs `withMoves` (24 places a list). A shape that wears such a
+material and never moves must say so (`still`; `mountAircraft` does it): a list left out reads whatever the last drawing left there. `tools/jetjointest.node.mjs` holds every corner against its own piece.
+
+**The airfield** (`tools/fieldcost.node.mjs [src folder]`, plain Node, four seconds): what is in view from six spots of a take-off and a landing. At the start of round 13: 7 or 8 drawings and some 50,000
+triangles beside the aircraft's own. The joined legs give back about 50 drawings just there. That is the room for more on the field, not a reason to spend all of it: at 40 drawings and 150,000 triangles in one view the aircraft on
+its wheels costs what it did before.
+
 ## Single long frames (round 13)
 
 A steady 60 with one frame of 30 ms in it is felt as a jerk, and an average never shows it. Two tools fly the same thing several times over from the same throw of the dice and keep the least time each frame took:

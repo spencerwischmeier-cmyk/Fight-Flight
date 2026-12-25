@@ -30,7 +30,7 @@ const VIEWS = {
   storm: ['storm', { cam: 'chase', pos: [25600, 900, 38400] }],
   seat: ['noon', { cam: 'cockpit', pos: [25600, 1500, 38400] }],
   fight: ['noon', { cam: 'chase', pos: [25600, 1500, 38400], enemies: foes, advance: true, skip: 420, frames: 0, pilot: 'noflare', incoming: [300, 60, 1500, -1], explode: [40, 20, 260], explodeAt: 400, boostIn: 1 }],
-  surfaces: ['noon', { cam: 'orbit', orbit: 2.6, dist: 15, height: 7, x: 1, y: 1, yaw: 1, brake: 1, damage: 80 }],      // (every moving surface over, and torn: is the picture the same?)
+  surfaces: ['noon', { cam: 'orbit', orbit: 2.6, dist: 14, height: -6, x: 1, y: 1, yaw: 1, brake: 1, gear: 1, damage: 80 }],      // (from below, every moving surface over, wheels down, and torn: is the picture the same?)
 };
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage'], protocolTimeout: 240000 });
 const all = {}, t0 = Date.now(), copies = [];
