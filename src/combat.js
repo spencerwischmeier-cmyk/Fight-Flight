@@ -2002,10 +2002,18 @@ export class Combat {
     if (left === 0 && this.enabled && !this.submarine.busy) { this.toast('Wave cleared', 'good'); this.emit('clear'); } else this.toast(by ? `${by.name}: got one` : 'Destroyed', 'good');
   }
 
+  // After a hit (by the missile m, or a ram): nobody launches for a while, and whatever is in the air already is put off, all of it alike, so that they
+  // still come one behind the other. One too near to slow down that much goes by.
+  _breather(m = null) {
+    const F = this.fair; this.restAt = this.now + F.rest; this.clearAt = Math.max(this.clearAt, this.now + F.after);
+    let first = 1e9; for (const o of this.missiles) if (o !== m && o.alive && o.target === PLAYER_TARGET) first = Math.min(first, Math.max(o.due, this.now));
+    const late = this.clearAt - first; if (late > 0) for (const o of this.missiles) if (o !== m && o.alive && o.target === PLAYER_TARGET) { o.due = Math.max(o.due, this.now) + late; o.life += late; }
+  }
+
   // (m: the missile. After a hit nobody launches for a while, and one already on its way does not land on its heels)
   _hitPlayer(m = null) {
     this.hitFrom.copy(m ? _t.copy(m.dir).negate() : this.flight.forward);          // (which side it came from, for the red at the edge)
-    this.restAt = this.now + this.fair.rest; this.clearAt = this.now + this.fair.gap;
+    this._breather(m);
     if (this.threat) { this.threat = null; this.emit('threat', null, 'hit'); }
     this._hurt(HIT * this.level.hit * this.up.hit);
   }
