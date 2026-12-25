@@ -1252,7 +1252,7 @@ export class Combat {
       const land = G && b.pos.y < 1200 ? G(b.pos.x, b.pos.z) : 0, down = b.pos.y < land + 1;
       if (down || b.age >= b.life) {
         b.alive = false; this.trails.close(b.ribbon); b.ribbon = -1;
-        if (down && land > 0) this._spawn('spark', b.pos, 0, 6, 0, 0.25, 3, 7); else if (down) this._spawn('smoke', b.pos, 0, 10, 0, 1.2, 3, 12);
+        if (down && land > 0) this._spawn('spark', b.pos, 0, 6, 0, 0.25, 3, 7); else if (down) { _a.copy(b.pos).setY(2.5); this._spawn('spout', _a, b.vel.x * 0.15, 19, b.vel.z * 0.15, 1.15, 1.4, 5); }          // (each a small splash of its own)
         continue;
       }
       this.trails.feed(b.ribbon, b.pos, this.now, 0.06);
