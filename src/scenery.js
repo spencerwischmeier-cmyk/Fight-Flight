@@ -316,7 +316,7 @@ void main() {
     float tone = mix(fract(sin(dot(id, vec2(127.1, 311.7))) * 43758.5453), 0.5, smoothstep(2.0, 6.0, W));
     float joint = max(band(min(at.x, cell.x - at.x), 0.0, 0.07, w.x), band(min(at.y, cell.y - at.y), 0.0, 0.07, w.y));
     vec3 pave = mix(vec3(0.070, 0.071, 0.076), mix(vec3(0.300, 0.290, 0.265), vec3(0.185, 0.182, 0.174), run), slabs);
-    pave *= (0.72 + 0.56 * grain) * (0.86 + 0.28 * patchy) * mix(1.0, 0.86 + 0.28 * tone, slabs);
+    pave *= (0.72 + 0.56 * grain) * (0.80 + 0.40 * blades) * (0.86 + 0.28 * patchy) * mix(1.0, 0.86 + 0.28 * tone, slabs);
     pave = mix(pave, vec3(0.035), 0.75 * joint * slabs);
     // rubber where wheels come down, in streaks along the way they run; oil under the parked aircraft and along the taxiway's line
     float smear = textureLod(uNoise, vec2(b.x / 260.0, b.y / 5.5), max(lod, log2(w.y)) + 5.5).r;

@@ -198,6 +198,8 @@ puts fallen rocks at the foot of every sheer shore: one mesh an island (at most 
 
 ## Life (round 11)
 
+(Round 13: while `game.carrier.on`, boats, their wakes and gulls, and whales keep 560 m from it: `uShip`, `BERTH` in `src/life.js`; one whose way leads right through the ship is not drawn.)
+
 `src/life.js`, `game.scenery.life`: ten fishing boats and a ferry between the two harbours, with wakes; gulls behind five of the boats and over four cliffs, which burst outward when a jet comes within
 500 m; three whales 5 km off the start; smoke from the ferry and from the power house in each town (`STACK` in `src/town.js`), leaning with the wind; cars on the roads and the lighthouses' turning
 beams once the lamps are on. Two draw calls and about 1,700 triangles in all; no JavaScript as they move (each corner knows whose it is, the vertex shader asks the clock); off on "Smoothest" and above 5,000 m.
@@ -216,7 +218,11 @@ square, 30.5 km from the middle of the nearest other island and 42 km from the s
 - `mouth` (56845, 12977) and `head` (62630, 9020) are two of those points. Way in: north-east (`mouth.heading`). At the head an ice cliff 60 to 80 m high; climb out over the glacier.
 - `glacier`: `{ x, z, width }` up the middle of the ice, 60 m at its cliff to 650 m at the snowfield 3.6 km on.
 - `town` Candle Bay (58269, 12799), 6 m up, on the south shore just inside the mouth. `station` Farwatch (61337, 10333), 64 m up, on a shelf over the water near the head,
-  opposite the glacier. `{ name, x, y, z, inland }`; both level for 230 (150) m each way along the shore. Scenery: nothing can be hit yet.
+  opposite the glacier. `{ name, x, y, z, inland, heading, pads }`; both level for 230 (150) m each way along the shore.
+- `station.pads`, `town.pads` (round 13): the level places where a fight's targets stand, `[{ what, x, y, z, r }]`: at Farwatch two for domes, a mast, generators, four guns, two launchers, tractors,
+  sledges; at Candle Bay four guns, two launchers, a radar and two moorings for ships (`what: 'ship'`, y 0). Nothing of the scenery stands on them (tested) but two domes and the great mast at
+  Farwatch: call `north.standIns(false)` when a fight puts its own there, and they and their lamp are gone; `standIns(true)`, or the end of the flight, brings them back.
+  `heading`: a thing whose front is toward -z, given `rotation.y = heading`, looks out over the water.
 - `ledges`: eleven level places above the Sound, mouth to head, 7 to 267 m up, for guns, radars and launchers: `{ x, y, z }`.
 - `bergs`: `{ x, z, r, top }`. 14 stand outside the mouth with 146 m and more of water between them (the biggest some 360 by 550 m, none over 85 m high), 8 small ones in the Sound.
 - **Open water for ships**: south and west of (55000, 15500), and all round the island beyond 6 km from its middle. Not in the field of ice outside the mouth.
@@ -236,6 +242,9 @@ only if a flight begins there. The warm-up behind the title builds its two shade
 A pixel of open snow takes 8 texture reads, of rock 12 (as the gorge's), of a broken ice face 14 (two for its flutes and cracks), of drift ice 5 (over the sea's own 5 to 8). One new texture, 256 x 256 in two channels (0.17 MB): the ice plates.
 In the land's shader `NORTH` is the snow, `aIce` how much of a spot is ice. Snow lies where the ground is not too steep; its brightness (`white`) is set so that noon stays below white. `world.chill(k)` darkens
 the water, from 17 km out to 9. To move an iceberg or add one, change a line of `BERGS`; `driftAt` says where the plates lie. `node tools/scenerynorthtest.node.mjs` checks all of it (23 checks).
+
+**Far parts joined** (round 13, `joinFar`): all parts of the coarsest grade are one mesh and one draw call; its list of triangles is written again when a part joins or leaves (once in several seconds). Looking in
+at the fjord's mouth took 31 draw calls and takes 16, with the same triangles and, pixel for pixel, the same picture.
 
 **Parts by distance** (`splitUp`, `showParts` in `src/scenery.js`): the gorge and the north are drawn in 25 parts, each kept in three grades: every point of the grid within 2,300 m (gorge) or 1,700 m (north), every other to 5,000 m, every third beyond; on "Smoothest" 260 m and 1,500 m, so that the rock beside the wing is the rock that is solid. A curtain of 140 m hangs from
 each part's edges, so no gap shows where the grades meet. The gorge's parts are now built as somebody comes near and not at the start.
@@ -332,11 +341,23 @@ null with `?islands=0`.
   level ground from the numbers in `src/base.js` (`FIELD`), so it cannot flicker against the ground and fades
   properly with distance. The buildings and the lighthouses are one mesh (`built`, about 800 triangles) drawn with
   the land's shader, so haze, cloud and every sky treat them as land. Every lamp is one set of points (`lamps`,
-  about 100): white down both sides of the runway, green at the sea end, red at the far end, flashing approach
+  148): white down both sides of the runway, green at the sea end, red at the far end, flashing approach
   lights toward the sea, blue along the taxiway, red on the tower, dome and tanks. Two draw calls in all.
 - `game.scenery.lighthouses` is `[{ island, x, y, z }]`: one on a headland of Harrow, Stonewake, Lantern Atoll and
   Kiln Head, each with a slow flash that shows from far off at night. `game.scenery.lamps` is how many lamps there are.
-- To add a building: a line in `PLAN` and a shape in `buildField` (`src/base.js`); lamps in `fieldLamps`.
+- To add a building: a line in `PLAN`, a plain shape in `buildField` (`src/base.js`), a full one in `src/base-near.js`; lamps in `fieldLamps`.
+
+**Close to** (round 13, `src/base-near.js`). The player lands here and is filmed from the runway's edge at a man's height, so within 2,600 m (1,400 on "Smoothest") the plain shapes give way to one mesh of
+23,150 triangles, one draw call, no texture: three sheds with ribs, sliding doors and lit insides, the tower with its glass and gallery, the dome, tanks with stairs in a walled yard, huts, seven
+parked aircraft (the friends' far shapes on their wheels), lorries, tugs, fire engines, people, windsocks that move, signs, the lamps' stalks and gantries. It is made in 23 pieces, one a frame, on the title
+screen or when somebody comes within 11 km. What a face is made of is the fourth number of its colour (list at the top of the file; `CLOSE` in the land's shader): windows, glass, glossy paint,
+ribbed sheet metal, cloth. Keep it under 25,000 triangles and 65,536 corners, and keep everything but lamps 30 m from the runway's middle: the landing's cameras stand at 27 and 44 m.
+
+- **The ground** (`BASE` in the land's shader): slabs of 7.5 by 5.5 m with tarred joints, rubber where wheels come down, the runway's numbers (`FIELD.names`, 05 and 23: tested against the
+  compass), oil, yellow lines, grass mown in strips, a sheen of low sky along the paving, pools of lamplight after dark. Seven more texture reads a pixel, only on the field itself.
+- **Shadows on the ground** round the buildings: a map of 512 x 136 in two channels (0.14 MB), sun and sky, worked out from boxes (`K.cast`) in 16 small goes when the sky changes or the hour moves.
+- **Lamps** close to are a small bright glass in a faint halo (`vClose` in `LAMP_VERT`), far off what they were. 148 on the field.
+- From its ground the full-grown trees stand further out (`Trees.update`, `out`), at the field's edge, where they can be seen.
 
 ## The islands
 
