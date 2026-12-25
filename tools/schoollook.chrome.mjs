@@ -25,18 +25,18 @@ await page.evaluate(async () => {
   const r = document.getElementById('radio'); r.hidden = false; r.firstChild.textContent = 'Sundial'; r.lastChild.textContent = 'Practice drone ahead. Get in close, nose on the ring. The gun fires by itself.';
 });
 const files = [];
-for (const [w, h, who, cue, name] of LIST) {
+for (const [w, h, who, cue, name, large] of LIST) {
   await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
-  const over = await page.evaluate((who, cue, name) => {
+  const over = await page.evaluate((who, cue, name, large) => {
     const $ = id => document.getElementById(id), B = document.body.classList, sheet = ['ask', 'help', 'end'].includes(cue);
     g.controls.pad = who === 'pad'; B.toggle('pad', who === 'pad'); B.toggle('flying', !sheet || cue === 'end'); dispatchEvent(new Event(who === 'keys' ? 'keydown' : 'touchstart')); $('help').hidden = cue !== 'help'; $('school-ask')?.remove(); $('start').hidden = cue !== 'ask';
-    $('campaign').hidden = false;
-    if (cue === 'ask') $('fly').click(); else if (cue === 'end') f.end(() => {}); else if (!sheet) f.show(cue, 3, 11, name, 0.6);
+    $('campaign').hidden = false; B.toggle('big-hud', !!large); $('objective').hidden = false; $('objective').innerHTML = large ? '<p class="goal">Clear the sky over the relay <b>4 of 9</b></p><p class="meta">Time <b>3:12</b> Score <b>1,450</b></p>' : ''; if (cue === 'plain') { f.hide(); $('stat').lastElementChild.hidden = false; $('s-sp').innerHTML = 'Quartet <b>4</b>'; }
+    if (cue === 'ask') $('fly').click(); else if (cue === 'end') f.end(() => {}); else if (!sheet && cue !== 'plain') f.show(cue, 3, 11, name, 0.6);
     if (sheet) f.hide();
     const box = e => { const r = e?.getBoundingClientRect(); return r && r.width ? [r.left, r.top, r.right, r.bottom].map(Math.round) : null; }, a = box(document.querySelector('#school .card')), hit = (p, q) => p && q && p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3];
-    const l = box(document.querySelector('#school button')), rd = box(document.querySelector('.readouts')), tl = box(document.querySelector('.tools')), rm = box($('radar-map')), p = document.querySelector('#school p');
+    const ob = box($('objective')), ra = box($('radio')), st = box($('stat')); if (large) return JSON.stringify({ readouts: box(document.querySelector('.readouts')), stat: st, radio: ra, goal: ob, tools: box(document.querySelector('.tools')), pads: box(document.querySelector('.pads')) }); const l = box(document.querySelector('#school button')), rd = box(document.querySelector('.readouts')), tl = box(document.querySelector('.tools')), rm = box($('radar-map')), p = document.querySelector('#school p');
     return JSON.stringify({ card: a, leave: l, clash: [hit(a, rd) && 'readouts', hit(l, rd) && 'leave-readouts', hit(l, tl) && 'leave-tools', hit(l, rm) && 'leave-radar'].filter(Boolean), cut: p ? p.scrollWidth > p.clientWidth + 1 : false, help: cue === 'help' ? [document.querySelector('#help .sheet').scrollHeight, innerHeight] : undefined });
-  }, who, cue, name);
+  }, who, cue, name, large);
   await new Promise(r => setTimeout(r, 620));
   const f = path.join(root, 'shots', `school-${files.length}.png`); await page.screenshot({ path: f }); files.push(f);
   console.log(w, h, who, cue, over);

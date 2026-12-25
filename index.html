@@ -236,9 +236,15 @@ body.film .tools,.flying.film .tools{opacity:0;pointer-events:none;transition:no
 #film-skip{position:fixed;right:calc(var(--gr) + 14px);bottom:calc(var(--gb) + 10px);margin:0;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-dim);pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.7)}
 #film-skip[hidden]{display:none}
 /* the Take-off row is for the Settings sheet on the title screen only (the pause menu is full) */
-#menu:not(.settings) #row-takeoff,#menu:not(.settings) #row-killcam{display:none}
+#menu:not(.settings) #row-takeoff,#menu:not(.settings) #row-killcam,#menu:not(.settings) #row-size{display:none}
 body.killcam .hud,body.killcam #hudc{visibility:hidden}
 @media (max-width:520px){.read:nth-child(3){display:none}}
+/* Display size: Large (src/hud-size.js): figures, weapon list and radio a fifth larger */
+.big-hud .readouts{gap:clamp(12px,3.4vmin,30px)}
+.big-hud .read b{font-size:clamp(36px,10.2vmin,55px)}.big-hud .read span{font-size:12px;letter-spacing:.14em}.big-hud .read i,.big-hud .read em{font-size:13px}
+.big-hud .stat,.big-hud .fps{font-size:12px;letter-spacing:.1em;gap:3px 13px}
+@media (orientation:landscape){.big-hud.flying:not(.film) #radio{font-size:14.5px;line-height:1.25;top:calc(var(--gt) + 141px);max-width:max(176px,calc(50vw - 43vh - var(--gl)))}.big-hud #radio b{font-size:12px}}
+@media (orientation:portrait){.big-hud.flying:not(.film) #radio{font-size:15px;max-width:90vw}.big-hud .read b{font-size:38px}.big-hud .readouts{gap:10px}.big-hud .read span{letter-spacing:.08em}.big-hud .read i{letter-spacing:.04em}}
 </style>
 <div class="hud" id="hud">
   <div class="readouts">
@@ -485,6 +491,7 @@ body.ready #status::after{display:none}
       <div class="row" id="row-rumble" hidden><span>Controller rumble</span><div class="seg"><button data-rumble="1" aria-pressed="true">On</button><button data-rumble="0" aria-pressed="false">Off</button></div></div>
       <div class="row" id="row-takeoff"><span>Take-off</span><div class="seg"><button data-takeoff="1" aria-pressed="true">On</button><button data-takeoff="0" aria-pressed="false">Off</button></div></div>
       <div class="row" id="row-sky" hidden><span>Free flight sky</span><div class="seg"><button id="sky-next" aria-label="Change the sky">Dusk</button></div></div>
+      <div class="row" id="row-size"><span>Display size</span><div class="seg"><button data-size="normal" aria-pressed="true">Normal</button><button data-size="large" aria-pressed="false">Large</button></div></div>
       <div class="row" id="row-rate"><span>Show frame rate</span><div class="seg"><button data-rate="0" aria-pressed="true">Off</button><button data-rate="1" aria-pressed="false">On</button></div></div>
     </div>
     <div class="btns">

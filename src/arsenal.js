@@ -12,6 +12,7 @@ import { installSpots } from './spots.js';
 import { installMap } from './bigmap.js';
 import { installSchool } from './school.js';
 import { installPartMarks } from './marks.js';
+import { installSize } from './hud-size.js';
 import { installHurt } from './hurt-show.js';
 import { archAt, SITE as GORGE } from './gorge.js';
 import { SFX, VOICE, WHO } from './sounds.js';     // (only to ask which recordings exist yet, and to name a speaker of our own)
@@ -359,7 +360,7 @@ export function install() {
     g.font = FONT; g.textAlign = 'center';
   });
   installJam(game, { label, radio });          // (src/jam-show.js: a jammer's noise, and which one to hit)
-  installSpots(game, { label }); installMap(game, { label }); installSchool(game); installPartMarks(game, { label });          // (src/spots.js: a hit and a kill said where they happen; src/bigmap.js: the big map; src/school.js: flight school; src/marks.js: great ships' parts, a wingman's target, the hideout's gates)
+  installSpots(game, { label }); installMap(game, { label }); installSchool(game); installPartMarks(game, { label }); installSize(game);          // (src/spots.js: a hit and a kill said where they happen; src/bigmap.js: the big map; src/school.js: flight school; src/marks.js: great ships' parts, a wingman's target, the hideout's gates; src/hud-size.js: Display size)
   const warning = installWarning(game, { label, radio });          // (src/warning.js: a lock, a missile, no flares, and the lesson)
   const orderSay = { text: '', more: '', both: null, until: 0, x: -1, y: 0 };
   // (more: a second thing to say, on a line of its own under the first. Where the readout row is on the page is

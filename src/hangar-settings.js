@@ -20,10 +20,11 @@ const ROWS = [
   ['[data-comfort]', 'picture', 2, 'Less, if it makes you queasy'],
   ['#sky-next', 'picture', 3, 'Tap for the next one'],
   ['[data-rate]', 'picture', 4, 'A line of figures in flight'],
+  ['[data-size]', 'picture', 5, 'Figures and words in flight'],
 ];
 // How the game comes: the button of each row that is pressed for a player who has changed nothing.
 export const STANDARD = ['[data-assist="1"]', '[data-level="normal"]', '[data-invert="0"]', '[data-rumble="1"]', '[data-enemies="1"]', '[data-takeoff="1"]',
-  '[data-music="2"]', '[data-effects="1"]', '[data-voices="1"]', '[data-quality="auto"]', '[data-comfort="full"]', '[data-rate="0"]'];
+  '[data-music="2"]', '[data-effects="1"]', '[data-voices="1"]', '[data-quality="auto"]', '[data-comfort="full"]', '[data-rate="0"]', '[data-size="normal"]'];
 
 export function installSettings() {
   const menu = document.getElementById('menu'), tabs = document.getElementById('set-tabs'), reset = document.getElementById('set-reset');

@@ -58,6 +58,7 @@ export class Hud {
     this._tv = [NaN, NaN]; this._ts = ['', '']; this._fs = 0; this._font = '';
     this.used = new Float32Array(160); this.usedN = 0;      // the places already written on this frame, so a lesser word is never laid over another (room)
     this.seen = 0;            // how many enemies the last frame found in the picture: with few, every box has its distance
+    this.size = 1;            // how large the words are: 1, or 1.2 (src/hud-size.js)
     this.word = '';           // what stands in the one place for warnings this frame: 'MISSILE', 'PULL UP'... (src/warning.js reads it)
     this.radar = { x: 0, y: 0, r: 42, range: 9000 };      // where the radar is and how far it reaches now: whoever draws on it asks here
     this._R = { x: 0, y: 0, rim: false, rx: 0, ry: 0, rr: 0, range: 1, fx: 0, fz: 0, px: 0, py: 0, pz: 0, k: 1, big: false };          // the plan being drawn: its middle, size and reach, and where the last place fell on it
@@ -287,6 +288,7 @@ export class Hud {
   // Is there room for a word `w` by `h` about (x, y)? If so it is taken, and `true`. The chosen target, a missile and a
   // kill take theirs first (claim); a word with no room is left out, for a far jet's distance is worth less than a clear picture.
   room(x, y, w, h) {
+    if (this.size > 1) { w *= this.size; h *= this.size; }          // (Display size: Large, src/hud-size.js)
     const b = this.used, x0 = x - w / 2, y0 = y - h / 2, x1 = x0 + w, y1 = y0 + h;
     for (let i = 0; i < this.usedN; i += 4) if (x0 < b[i + 2] && x1 > b[i] && y0 < b[i + 3] && y1 > b[i + 1]) return false;
     this.claim(x, y, w, h);

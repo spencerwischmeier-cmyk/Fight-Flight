@@ -72,7 +72,7 @@ export function installPartMarks(game, { label }) {
     if (!p.on || p.y > hud.sill()) return;
     const name = F.tagUp ??= F.S.name.replace(/^The /, '').toUpperCase(), y = p.y - 24;
     g.font = FONT; g.textAlign = 'center'; g.fillStyle = INK;
-    if (hud.room(p.x, y, name.length * 7.5, 13)) { label(g, name, p.x, y); if (!(t?.alive && t.own === F) && hud.room(p.x, y - 12, 26, 11)) label(g, miles(d), p.x, y - 12); }
+    if (hud.room(p.x, y, name.length * 7.5, 13)) { label(g, name, p.x, y); if (!(t?.alive && t.own === F) && hud.room(p.x, y - 13, 26, 11)) label(g, miles(d), p.x, y - 13); }
   }
 
   // Who a friend has gone after: a blue dart at the top corner of the box, pointing in
