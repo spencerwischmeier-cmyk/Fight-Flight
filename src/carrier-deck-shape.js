@@ -43,7 +43,7 @@ export class Kit {
     for (let k = 0; k < prof.length - 1; k++) {
       const [r0, h0] = prof[k], [r1, h1] = prof[k + 1], l = Math.hypot(r1 - r0, h1 - h0) || 1, nr = (h1 - h0) / l, nh = (r0 - r1) / l; let last = null;
       const put = (r, h, c, s) => (axis === 1 ? this.corner([x + c * r, y + h, z - s * r], [c * nr, nh, -s * nr], col, kind) : this.corner([x + c * r, y + s * r, z + h], [c * nr, s * nr, nh], col, kind));
-      for (let i = 0; i <= n; i++) { const t = i / n * 6.2832, c = Math.cos(t), s = Math.sin(t), e = [put(r0, h0, c, s), put(r1, h1, c, s)]; if (last) this.idx.push(last[0], e[0], e[1], last[0], e[1], last[1]); last = e; }
+      for (let i = 0; i <= n; i++) { const t = i / n * 6.2832, c = Math.cos(t), s = Math.sin(t), e = [put(r0, h0, c, s), put(r1, h1, c, s)]; if (last && r0 > 0) this.idx.push(last[0], e[0], e[1]); if (last && r1 > 0) this.idx.push(last[0], e[1], last[1]); last = e; }
     }
     return this;
   }
