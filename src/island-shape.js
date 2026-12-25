@@ -197,10 +197,11 @@ export function landBetween(islands, a, b) {
 // (lit), and how open the spot is to the sky (open). Both 0 to 255.
 export function shadeIsland(isl, sunX, sunZ, tanEl) {
   const { n, cell, h } = isl, n1 = n + 1, lit = new Uint8Array(n1 * n1), open = new Uint8Array(n1 * n1);
+  const every = n > 200 ? 2 : 1;                          // (the gorge's fine grid is asked at every other point and the rest are filled in: a quarter of the work)
   const soft = 0.006;                                     // the sun is a disc, so the edge of a shadow is a little soft
-  for (let j = 0; j < n1; j++) for (let i = 0; i < n1; i++) {
+  for (let j = 0; j < n1; j += every) for (let i = 0; i < n1; i += every) {
     const o = j * n1 + i, h0 = h[o];
-    if (h0 < -9) continue;                                // too deep to be seen
+    if (h0 < -9 && every === 1) continue;                                // too deep to be seen
     const base = Math.max(h0, 0) + 1.5;
     let horizon = -1, t = 1.5, step = 1;                  // walk toward the sun, a cell at a time and then faster
     for (;;) {
@@ -220,6 +221,10 @@ export function shadeIsland(isl, sunX, sunZ, tanEl) {
       }
     }
     open[o] = Math.round(255 * clamp(1 - hidden / 16 * 1.7, 0.3, 1));
+  }
+  if (every === 2) for (const a of [lit, open]) {
+    for (let j = 0; j < n1; j += 2) for (let i = 1; i < n; i += 2) a[j * n1 + i] = (a[j * n1 + i - 1] + a[j * n1 + i + 1]) >> 1;
+    for (let j = 1; j < n; j += 2) for (let i = 0; i < n1; i++) a[j * n1 + i] = (a[(j - 1) * n1 + i] + a[(j + 1) * n1 + i]) >> 1;
   }
   return { lit, open };
 }

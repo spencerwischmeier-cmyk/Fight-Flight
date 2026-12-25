@@ -27,18 +27,27 @@ function through(pts, widths, step = 90) {                  // a smooth line thr
   return out;
 }
 const MAIN = []; for (let x = -4300; x <= 4300; x += 86) MAIN.push([x, mainZ(x), mainW(x)]);
-const FALLS_ARM = through([[-820, mainZ(-820)], [-560, mainZ(-820) - 620], [-820, mainZ(-820) - 1250], [-560, mainZ(-820) - 1800]], [118, 108, 100, 104]);
-const SOUTH_ARM = through([[1180, mainZ(1180)], [1560, mainZ(1180) + 640], [1300, mainZ(1180) + 1400], [1640, mainZ(1180) + 2250], [1560, mainZ(1180) + 3300]], [120, 108, 100, 112, 130]);
+const FALLS_ARM = through([[-820, mainZ(-820)], [-650, mainZ(-820) - 620], [-770, mainZ(-820) - 1250], [-640, mainZ(-820) - 1850]], [118, 108, 100, 104]);
+const SOUTH_ARM = through([[1180, mainZ(1180)], [1390, mainZ(1180) + 700], [1290, mainZ(1180) + 1500], [1470, mainZ(1180) + 2350], [1440, mainZ(1180) + 3300]], [120, 108, 100, 112, 130]);
 export const LINES = [MAIN, FALLS_ARM, SOUTH_ARM];
 
-// How far (x, z) is outside the water's edge of the nearest line (below 0: over the water)
+// How far (x, z) is outside the water's edge of the nearest line (below 0: over the water); 1e9 anywhere further than REACH.
+// Each 300 m square keeps a list of the lengths of line that can matter to it, so most points ask three or four, or none.
+const REACH = 440, SQ = 300, squares = new Map();
+for (const L of LINES) for (let i = 1; i < L.length; i++) {
+  const a = L[i - 1], b = L[i], far = REACH + Math.max(a[2], b[2]);
+  const seg = [a[0], a[1], b[0] - a[0], b[1] - a[1], a[2], b[2] - a[2], 1 / ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2)];
+  for (let j = Math.floor((Math.min(a[1], b[1]) - far) / SQ); j <= (Math.max(a[1], b[1]) + far) / SQ; j++)
+    for (let k = Math.floor((Math.min(a[0], b[0]) - far) / SQ); k <= (Math.max(a[0], b[0]) + far) / SQ; k++) {
+      const key = j * 1000 + k; if (!squares.has(key)) squares.set(key, []); squares.get(key).push(seg);
+    }
+}
 function outside(x, z) {
+  const list = squares.get(Math.floor(z / SQ) * 1000 + Math.floor(x / SQ));
   let best = 1e9;
-  for (const L of LINES) for (let i = 1; i < L.length; i++) {
-    const a = L[i - 1], b = L[i], ax = x - a[0], az = z - a[1];
-    if (ax * ax + az * az > (best + 360) ** 2) continue;
-    const bx = b[0] - a[0], bz = b[1] - a[1], t = clamp((ax * bx + az * bz) / (bx * bx + bz * bz), 0, 1);
-    const d = Math.hypot(ax - bx * t, az - bz * t) - (a[2] + (b[2] - a[2]) * t);
+  if (list) for (let i = 0; i < list.length; i++) {
+    const s = list[i], ax = x - s[0], az = z - s[1], t = clamp((ax * s[2] + az * s[3]) * s[6], 0, 1), ex = ax - s[2] * t, ez = az - s[3] * t;
+    const d = Math.sqrt(ex * ex + ez * ez) - s[4] - s[5] * t;
     if (d < best) best = d;
   }
   return best;
@@ -46,6 +55,7 @@ function outside(x, z) {
 
 // The height of the ground. `fbm` is island-shape.js's own noise (bumps on bumps, about -0.5 to 0.5).
 export function gorgeHeight(x, z, s, fbm) {
+  if (Math.hypot(x / 3700, z / 3150) > 1.3) return -40;     // (open sea, well clear of the coast)
   const wx = x + 380 * fbm(x / 1300, z / 1300, s + 1, 3), wz = z + 380 * fbm(x / 1300, z / 1300, s + 2, 3);
   const coast = 1 - Math.hypot(wx / 3700, wz / 3150) + 0.12 * fbm(x / 900, z / 900, s + 3, 4);
   let h = coast * 240;
@@ -55,8 +65,9 @@ export function gorgeHeight(x, z, s, fbm) {
     h = top * smooth(0, 0.045 + 0.5 * lee, coast) + 6 * Math.min(1, coast * 40);
   }
   // the gorge: deep water, a foot of fallen rock, a sheer wall, a ledge (wide here, gone there), and a second wall to the rim
-  const d = outside(x, z) + 34 * fbm(x / 210, z / 210, s + 11, 3);
-  if (d < 420) {
+  let d = h > -9 ? outside(x, z) : 1e9;
+  if (d < REACH) {
+    d += 34 * fbm(x / 210, z / 210, s + 11, 3);
     const ledge = 12 + 100 * smooth(-0.08, 0.22, fbm(x / 420, z / 420, s + 13, 2)), low = 88 + 60 * fbm(x / 700, z / 700, s + 15, 2);
     let wall;
     if (d < 0) wall = Math.max(-9, -2.5 + d * 0.12);
@@ -70,7 +81,7 @@ export function gorgeHeight(x, z, s, fbm) {
 }
 
 // ---- the arches: a bar of rock from wall to wall. `k` is which point of which line it crosses at
-const ARCHES = [{ line: 0, k: 23, top: 238, thick: 50, wide: 42, seed: 3 }, { line: 2, k: 18, top: 206, thick: 44, wide: 34, seed: 8 }];
+const ARCHES = [{ line: 0, k: 23, top: 238, thick: 50, wide: 42, seed: 3 }, { line: 2, k: 14, top: 206, thick: 44, wide: 34, seed: 8 }];
 const wrap = (d, W = 65536) => d - W * Math.round(d / W);
 function across(L, k) {                                     // the way over the gorge at a point of its line
   const a = L[Math.max(0, k - 1)], b = L[Math.min(L.length - 1, k + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -86,16 +97,20 @@ function bar(a, s) {
   return { y1, y0, w: a.wide * (0.8 + 0.9 * t * t) * (1 + 0.12 * Math.sin(s / 27 + a.seed)) };
 }
 // Is (x, y, z), in the island's own metres, inside an arch or within `room` metres of one? Returns the way out: { y } the nearest
-// clear height straight up or down, or { u } a step sideways along the gorge; null when clear.
-const out3 = { x: 0, y: 0, z: 0 };
+// clear height straight up or down, or { x, z } a step along the gorge; null when clear.
+const out3 = { x: 0, y: 0, z: 0, slip: 0 };
 export function archAt(x, y, z, room = 0) {
   for (const a of arches) {
     const dx = x - a.x, dz = z - a.z, s = dx * a.nx + dz * a.nz, u = dx * a.nz - dz * a.nx;
     if (Math.abs(s) > a.half || Math.abs(u) > 90 + room) continue;
     const b = bar(a, s), up = b.y1 + room - y, down = y - (b.y0 - room), side = b.w + room - Math.abs(u);
     if (up <= 0 || down <= 0 || side <= 0) continue;
-    out3.x = out3.y = out3.z = 0;
-    if (side < up && side < down) { const k = u < 0 ? -side : side; out3.x = a.nz * k; out3.z = -a.nx * k; }
+    out3.x = out3.y = out3.z = out3.slip = 0;
+    // under the haunch, where the bar comes down to the wall: out toward the middle of the gorge, as off the wall itself
+    let inward = 1e9;
+    if (Math.abs(s) > 40) for (let d = 2; d < 160; d += 3) if (bar(a, s - Math.sign(s) * d).y0 - room > y) { inward = d; break; }
+    if (inward < side && inward < up && (inward < down || Math.abs(s) > a.gap)) { const k = -Math.sign(s) * inward; out3.x = a.nx * k; out3.z = a.nz * k; }
+    else if (side < up && side < down) { const k = u < 0 ? -side : side; out3.x = a.nz * k; out3.z = -a.nx * k; out3.slip = up < down ? 3 : -3; }      // (met head on: held off its face, and slipped over or under it)
     else out3.y = up < down ? up : -down;
     return out3;
   }
@@ -242,19 +257,20 @@ export function publish(isl, heightAt, falls) {
 // hundreds of metres in one frame. Here it is held off sideways instead and its nose is turned along the rock, as a hand on a rail.
 // `ground(x, z)`: world metres. Called by flight.js each step before it looks at the ground; gives back whether the jet was touching.
 const WALL = 9, ROOM = 14;                                  // a rise under the jet of more than this many metres past its floor is a wall; the jet's own size
-const UP = { x: 0, y: 1, z: 0 };
+const UP = { x: 0, y: 1, z: 0 }, clear = { x: 0, z: 0 };
 export function keepOut(flight, isl, ground, floor = 40) {
   const P = flight.pos, x = wrap(P.x - isl.x), z = wrap(P.z - isl.z);
   if (P.y > 700 || Math.abs(x) > isl.radius || Math.abs(z) > isl.radius) return false;
   let hit = false;
-  const g = ground(P.x, P.z);
-  if (g + floor - P.y > WALL) {
+  const wall = (x, z) => ground(x, z) + floor - P.y;
+  if (wall(P.x, P.z) > WALL) {
     let nx = ground(P.x - 24, P.z) - ground(P.x + 24, P.z), nz = ground(P.x, P.z - 24) - ground(P.x, P.z + 24);
-    const l = Math.hypot(nx, nz);
-    if (l > 34) {                                           // (gentler than about 35 degrees: a hillside, and flight.js deals with it)
-      nx /= l; nz /= l;
+    const l = Math.hypot(nx, nz), bx = wrap(clear.x - P.x), bz = wrap(clear.z - P.z), back = Math.hypot(bx, bz);
+    if (l > 34 || back < 30) {                              // (gentler than about 35 degrees, or put down here by a mission: a hillside, and flight.js deals with it)
       let s = 0;
-      while (s < 90 && ground(P.x + nx * s, P.z + nz * s) + floor - P.y > WALL * 0.5) s += 3;
+      nx /= l || 1; nz /= l || 1;
+      while (s < 90 && wall(P.x + nx * s, P.z + nz * s) > WALL * 0.5) s += 3;
+      if (s >= 90 && back > 0 && back < 30) { nx = bx / back; nz = bz / back; s = back; }       // (a corner with no way down out of it: back to where it was last clear)
       if (s < 90) {
         P.x += nx * s; P.z += nz * s; hit = true;
         const f = flight.forward, into = -(f.x * nx + f.z * nz);
@@ -263,6 +279,7 @@ export function keepOut(flight, isl, ground, floor = 40) {
     }
   }
   const o = archAt(wrap(P.x - isl.x), P.y, wrap(P.z - isl.z), ROOM);
-  if (o) { P.x += o.x; P.y += o.y; P.z += o.z; hit = true; }
+  if (o) { P.x += o.x; P.y += o.y || o.slip; P.z += o.z; hit = true; }
+  if (!hit) { clear.x = P.x; clear.z = P.z; }
   return hit;
 }
