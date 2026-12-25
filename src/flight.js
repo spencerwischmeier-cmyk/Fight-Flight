@@ -19,7 +19,8 @@
 // the stick still places the nose, loops still go right round.
 import * as THREE from 'three';
 import { WORLD } from './textures.js';
-import { EYE } from './jet-shape.js';
+// (the first jet's own eye, as jet-shape.js has it: written out here so that the title does not wait for that aircraft's 36 KB; smoothtest compares)
+const EYE = new THREE.Vector3(0, 0.84, -5.15);
 
 const DEG = Math.PI / 180;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -126,6 +127,11 @@ export class Flight {
     this.rockT = 0; this.rock = [0, 0, 0];       // how far a gust has the jet rocked just now: roll, pitch, yaw (radians)
     this.leadP = 0; this.leadT = 0;              // how far the nose has been swung ahead of the turn, up and round (radians; see LEAD)
     this.shift = new THREE.Vector3();            // set when the world wraps, so trails can follow
+    // what the jet is touching this step, when flight.walls held it off sheer rock (src/scrape.js reads it): the way out of the
+    // rock (a unit vector), how straight into it the jet was going (0 along it, 1 head on), and where and which way that was
+    this.rocky = false;                          // between the gorge's walls (main.js looks ten times a second)
+    this.elbow = 12;                             // the room the jet keeps from a sheer face there, metres
+    this.rub = { on: false, x: 0, y: 0, z: 0, into: 0, at: new THREE.Vector3(), way: new THREE.Vector3() };
     // ---- for the moving parts, the eye, the ear and the hands (docs/FEEL.md): all read only, worked out every frame
     this.path = new THREE.Vector3(0, 0, -1);     // the way the jet is really going: it follows the nose a moment behind
     this.yawIn = 0;                              // the rudder, eased, -1 to 1
@@ -352,6 +358,11 @@ export class Flight {
       p.applyAxisAngle(this.right, cy * rate * dt).applyAxisAngle(this.up, -cyaw * YAW_RATE * dt);
       this._turnBody(cy * rate * dt + dP, -cyaw * YAW_RATE * dt, cx * ROLL_RATE * (this.stalled ? 0.4 : 1) * dt * tune.roll);
     }
+    // (the gun's help close to a target: a small turn of the nose and of the way it is going together, src/aim.js)
+    if (this.carry && !level && !this.stalled) {
+      const a = this.carry.length();
+      if (a > 0) { this._axis.copy(this.carry).multiplyScalar(1 / a); this._turnWorld(this._axis, a); p.applyAxisAngle(this._axis, a); }
+    }
     this._read();
     if (this.gust) this._blow(dt, this.gust);
 
@@ -395,15 +406,19 @@ export class Flight {
     else this.strain = Math.max(most, this.strain - 0.9 * dt);
 
     // keep out of the sea, and off the land: the scenery sets flight.ground = (x, z) => metres of ground above the sea
-    this.walls?.(this);                          // (sheer rock and arches hold the jet off sideways: src/gorge.js)
+    if (this.walls) this._rub(this.rub);         // (sheer rock and arches hold the jet off sideways: src/gorge.js)
     const land = this.ground ? this.ground(this.pos.x, this.pos.z) : 0;
     this.agl = this.pos.y - land;
     this.low = smooth(170, 55, this.agl) * smooth(170, 400, this.speed);
     const floor = this._floorNow(dt, land);
     if (this.pos.y < floor + land) {
-      this.pos.y = floor + land;
+      // (between sheer walls the rock may lift the jet no faster than a climb: what is left over, once it is nine metres, is a wall to
+      // flight.walls, which holds the jet off sideways. Lifted all the way at once it rode up the face and over the rim)
+      const lift = floor + land - this.pos.y;
+      this.pos.y += this.rocky && lift < 9 ? Math.min(lift, 60 * dt) : lift;
       // ground rising ahead lifts the nose with it, so the jet climbs a slope rather than ploughing into it
-      const rise = this.ground ? Math.max(0, this.ground(this.pos.x + this.forward.x * 120, this.pos.z + this.forward.z * 120) - land) / 120 : 0;
+      let rise = this.ground ? Math.max(0, this.ground(this.pos.x + this.forward.x * 120, this.pos.z + this.forward.z * 120) - land) / 120 : 0;
+      if (this.rocky) rise = Math.min(rise, 0.22);       // (between sheer walls it is held off sideways: it is not to be stood on its tail and carried over the rim)
       if (this.forward.y < 0.03 + rise) {
         if (this.flat > 0.02) this._turnWorld(this._level, (0.04 + Math.atan(rise) - this.pitch) * ease(dt, 8));
         else this._turnBody(3 * PITCH_RATE * dt, 0, 0);
@@ -423,6 +438,33 @@ export class Flight {
     if (this.pos.x < 0) this.shift.x = WORLD; else if (this.pos.x >= WORLD) this.shift.x = -WORLD;
     if (this.pos.z < 0) this.shift.z = WORLD; else if (this.pos.z >= WORLD) this.shift.z = -WORLD;
     this.pos.add(this.shift);
+  }
+
+  // The walls know the jet as a point with room under it, and a sheer face can be five metres from that point: half a wing deep.
+  // So feel all round for rock at the jet's own height, a wing and a little more away, and step off from it.
+  _elbow() {
+    const P = this.pos, g = this.ground, W = this.elbow; let moved = false;
+    for (let n = 0; n < 6; n++) {
+      let x = 0, z = 0;
+      for (let i = 0; i < 8; i++) { const c = Math.cos(i * Math.PI / 4) * W, s = Math.sin(i * Math.PI / 4) * W; if (g(P.x + c, P.z + s) > P.y - 3) { x -= c; z -= s; } }
+      const l = Math.hypot(x, z);
+      if (l < 1) return moved;
+      P.x += x / l * 2.5; P.z += z / l * 2.5; moved = true;
+    }
+    return moved;
+  }
+
+  // Ask the rock to hold the jet off, and note what it did: moved the jet means touching.
+  _rub(r) {
+    const P = this.pos;
+    r.at.copy(P); r.way.copy(this.path);
+    r.on = !!this.walls(this);
+    if (this.rocky && this.ground && this._elbow()) r.on = true;
+    if (!r.on) return;
+    const x = P.x - r.at.x, y = P.y - r.at.y, z = P.z - r.at.z, l = Math.hypot(x, y, z);
+    if (l < 1e-3) { r.on = false; return; }
+    r.x = x / l; r.y = y / l; r.z = z / l;
+    r.into = Math.max(0, -(r.way.x * r.x + r.way.y * r.y + r.way.z * r.z));
   }
 }
 

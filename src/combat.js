@@ -1815,13 +1815,14 @@ export class Combat {
       this.mine.quat = this.flight.quat;
       for (let i = 0; i < 5; i++) this._throw(this.mine, i, false);          // and its wings and pieces are thrown clear, like anyone's
       for (const m of this.missiles) if (m.alive && !m.mine) this._end(m);
-      this.toast(why === 'crash' ? 'Crashed' : 'Shot down', 'bad');
+      this.toast(why === 'crash' || why === 'rock' ? 'Crashed' : 'Shot down', 'bad');
     } else if (why === 'hit') this.toast('You are hit', 'bad');
     else if (why === 'crash') this.toast('Too low: armour damaged', 'bad');
+    else if (why === 'rock') { if (this.now >= P.fireT) { P.fireT = this.now + 4; this.toast('Scraping the rock', 'bad'); } }      // (src/scrape.js)
     else if (this.now >= P.fireT) { P.fireT = this.now + 4; this.toast(why === 'flak' ? 'Flak' : 'Taking fire', 'bad'); }      // (not a notice a round)
     // a round or a flak burst that only takes a little off is a graze: no flash and shake for every one of them,
     // and the news says so with a third detail (true), so the sound can be a rattle and not a missile's bang
-    const light = !P.dead && (why === 'gun' || why === 'flak');
+    const light = !P.dead && (why === 'gun' || why === 'flak' || why === 'rock');
     if (!light || this.now >= P.flashT) { P.flashT = this.now + 0.8; this.onHit?.(P.damage); }
     if (light) this.emit('hit', P.damage, why, true); else this.emit('hit', P.damage, why);
     if (P.dead) this.emit('down', P.losses);
@@ -1839,7 +1840,7 @@ export class Combat {
     P.low = true;
     // how fast the jet and the surface were closing: its own sink, and the ground rising to meet it
     let closing = Math.max(0, -P.vy);
-    if (G) closing += Math.max(0, G(f.pos.x + f.forward.x * 60, f.pos.z + f.forward.z * 60) - land) / 60 * f.speed * Math.hypot(f.forward.x, f.forward.z);
+    if (G && !f.rocky) closing += Math.max(0, G(f.pos.x + f.forward.x * 60, f.pos.z + f.forward.z * 60) - land) / 60 * f.speed * Math.hypot(f.forward.x, f.forward.z);      // (rocky: between the walls of the gorge, where src/scrape.js is the judge of a wall)
     const cost = crashDamage(closing);
     if (cost <= 0) { if (!was) this.emit('skim', Math.round(closing), land > 0 ? 'land' : 'sea'); return; }          // a skim: no harm done
     P.crashT = this.now + 1.5;

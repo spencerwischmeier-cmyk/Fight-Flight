@@ -85,6 +85,7 @@ What has to come before the title can be tapped, as sent (compressed):
 | three.js | 422 KB, from another site | 234 KB, from our own (`lib/three-0.187.0/`) |
 | The game's scripts | 607 KB in five waves, each found out about when the one before had come | 603 KB, all asked for at once |
 | The page | 18 KB, and kept blank until the type's style sheet came from a third site | 20 KB, shown at once |
+| Of all that, before the game begins to set itself up | everything | round 11: 343 KB of 926 (the counts here are gzip's, whole scripts with comments) |
 | Sounds, voices, music | none | none |
 | In the first seconds of the first flight | the flight's own sounds together with ALL of the music and voices for offline play: 34.5 MB asked for within 12 s of the tap | the engine, burner and gun sounds first, then the other effects, then the voices; one music track as it plays |
 
@@ -101,7 +102,13 @@ own share up to the title is mostly shaders being built and waited for; of the g
 - **The list in the head** (`tools/preload.mjs` writes it): run it after adding or renaming a script. A script missing from
   it still loads, a moment later; the check fails only when many are missing or one on it is gone. The import map
   must stay above the list: Safari ignores one that comes after.
-- **The bar** is the list's kilobytes as they come (two thirds), then the steps of setting up (`step()` in `src/main.js`).
+- **Two waves** (round 11). `src/main.js` imports outright only what the sky, the clouds and the sound need, and three.js; the
+  aircraft, the fight, the display, the scenery, the missions and the hangar are asked for at the same moment (`rest`, at the top of the file) but
+  waited for in `boot()`, just before the aircraft is made. So the first second of setting up is done while they come. In the
+  list they stand after the others, marked `fetchpriority="low"`; `preload.mjs` finds them by their `import('./name.js')`.
+  A part that `main.js` uses outright pulls all it imports into the first wave: look at what `preload.mjs` prints
+  ("the game begins after the first 17, 343 KB") after adding an import to `world`, `flight`, `audio`, `takeoff` or `padnav`.
+- **The bar** is two thirds the list's kilobytes as they come and one third the steps of setting up (`step()` in `src/main.js`), the two together.
 - **Offline**: the scripts, icons and type are kept a few seconds after the first title; a sound is kept as it is first
   used; the rest of the sounds and all the music (30 MB) are asked for when a first flight ends, two files at a time, or
   at the title on any later visit. So: one flight, then about half a minute on the title or in the hangar on
@@ -120,7 +127,7 @@ uniform (`World.setCost`).
   a second or so: one step. One long frame in a window is a stall and does not count.
 - **Up**: one step after 5 s without a late frame, on trial for 4 s. A failed trial shuts that step for 30 s, then 90 s,
   270 s, up to ten minutes. It has to try: a page is only ever shown on the screen's beat, so room to spare cannot be seen.
-- **The screen's own pace** is measured on six empty frames at start-up and behind the pause menu. 30 a second there
+- **The screen's own pace** is measured on seven frames at start-up (the quickest five) and behind the pause menu. 30 a second there
   means Low Power Mode, and then 30 is the aim. Switched on in flight it is found out: half the work and every frame
   still 33 ms. A 120 a second screen is held to 60 or better.
 - **Kept** as `sft-gov-auto` (`-best`, `-smooth`) once a step has lasted 8 s; the next flight starts there.

@@ -11,18 +11,23 @@ export function scripts() {
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), three = JSON.parse(/<script type="importmap">(.*?)<\/script>/s.exec(html)[1]).imports.three;
   const seen = [], add = f => { if (!seen.includes(f)) seen.push(f); };
   add('src/main.js'); if (three.startsWith('./')) add(three.slice(2));
-  for (let i = 0; i < seen.length; i++) {      // (breadth first: what main.js itself needs, then what those need)
+  const later = [...fs.readFileSync(path.join(root, 'src/main.js'), 'utf8').matchAll(/import\('\.\/([^']+)'\)/g)].map(m => 'src/' + m[1]);
+  // (breadth first: what main.js itself needs, then what those need. Then the same for what main.js asks for without waiting)
+  for (let i = 0; i < seen.length || later.length; i++) {
+    if (i === seen.length) { seen.first ??= i; add(later.shift()); if (i === seen.length) { i--; continue; } }
     const s = fs.readFileSync(path.join(root, seen[i]), 'utf8');
     for (const m of s.matchAll(/^(?:import|export)\s[^'"`;]*?from\s*['"](\.[^'"]+)['"]|^import\s*['"](\.[^'"]+)['"]/gm)) add(path.posix.join(path.posix.dirname(seen[i]), m[1] ?? m[2]));
   }
+  seen.first ??= seen.length;                  // (how many the game waits for before it begins)
   return seen;
 }
 export const listed = () => [...fs.readFileSync(path.join(root, 'index.html'), 'utf8').matchAll(/<link rel="modulepreload" href="([^"]+)"/g)].map(m => m[1]);
 if (import.meta.filename === process.argv[1]) {
   const all = scripts(), kb = f => Math.max(1, Math.round(zlib.gzipSync(fs.readFileSync(path.join(root, f))).length / 1024));
   const file = path.join(root, 'index.html'), html = fs.readFileSync(file, 'utf8');
-  const made = html.replace(/(<!-- preload:[^>]*-->\n)[\s\S]*?(<!-- end of preload -->)/, (_, a, b) => a + all.map(f => `<link rel="modulepreload" href="${f}" data-kb="${kb(f)}">\n`).join('') + b);
+  const made = html.replace(/(<!-- preload:[^>]*-->\n)[\s\S]*?(<!-- end of preload -->)/, (_, a, b) => a + all.map((f, i) => `<link rel="modulepreload" href="${f}" data-kb="${kb(f)}"${i < all.first ? '' : ' fetchpriority="low"'}>\n`).join('') + b);
   if (!/<!-- end of preload -->/.test(made)) throw new Error('no preload comments in index.html');
   fs.writeFileSync(file, made);
-  console.log(`${all.length} scripts, ${all.reduce((a, f) => a + kb(f), 0)} KB as sent`);
+  const sum = l => l.reduce((a, f) => a + kb(f), 0);
+  console.log(`${all.length} scripts, ${sum(all)} KB as sent; the game begins after the first ${all.first}, ${sum(all.slice(0, all.first))} KB`);
 }
