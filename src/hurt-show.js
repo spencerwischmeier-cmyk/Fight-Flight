@@ -55,6 +55,6 @@ export function installHurt(game, on) {
     if (show) mat.uniforms.uOn.value = b > 1 || time - hitAt < 5 ? (time * 2.2 % 1 < 0.6 ? 1 : 0.06) : 0.75;
   });
   // rounds striking home: a knock for each through the seat and the controller. (Firing itself is only a tremble: main.js.)
-  on('gunhit', () => { game.rig?.knock?.(0.0042); game.haptics?.pulse?.(0.6, 0.45, 70); });
+  on('gunhit', () => { game.rig?.knock?.(0.0042); game.haptics?.pulse?.(0.75, 0.9, 70); });
   return { get bad() { return bad; }, get lamps() { return lamps; } };
 }

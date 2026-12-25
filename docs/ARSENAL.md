@@ -106,11 +106,11 @@ The jet carries the standard missile and one special weapon. One fire control fi
 | Weapon | Locks | Range | Damage | Reload | Carried | For |
 | --- | --- | --- | --- | --- | --- | --- |
 | (standard missile) | the chosen target, 0.85 s | 4,800 m | 60 | 3.2 s a rail | 60 | everything |
-| Quartet | up to four jets at once, 0.6 s each | 4,200 m | 50 each | 6 s | 16 | swarms |
+| Quartet | up to four jets at once, 0.6 s each; with fewer, two go after each (more after a big jet) | 4,200 m | 60 each | 6 s | 16 | swarms and pairs |
 | Sunlance | the chosen target, 1.5 s, narrow cone | 9,000 m | 120 | 5 s | 6 | one jet from far out; turns too wide up close |
-| Cinder | none: six rockets straight ahead | about 2,200 m | 45 each | 3.5 s | 36 | up close, big targets; later ships and ground targets |
-| Millstone | none: the ship or ground target nearest the middle of a circle shown ahead | 1,400 to 8,000 m, further from higher up | 240, and up to 130 within 170 m | 4 s | 8 | ships and ground targets, from outside their guns |
-| Noonfire | none: a beam on whoever is nearest the nose | 2,600 m | 170 after a second on one target, then 110 a second | cools for up to 9 s | 10 | one target, whatever its flares or a jammer do |
+| Cinder | none: six rockets straight ahead | about 2,200 m | 50 each | 3.5 s | 36 | up close, big targets; later ships and ground targets |
+| Millstone | none: the ship or ground target nearest the middle of a circle shown ahead | 1,400 to 8,000 m, further from higher up | 440, and up to 150 within 200 m | 4 s | 8 | ships and ground targets, from outside their guns |
+| Noonfire | none: a beam on whoever is nearest the nose | 2,600 m | 150 after 1.25 s on one target, then 100 a second | cools for up to 11 s | 8 | one target, whatever its flares or a jammer do |
 
 Controls: **switch** between missile and special: the button above Brake, D-pad right, or R. **Change** the special
 carried: Swap, D-pad left, Z, or 1 to 5. Fire is the Missile button, Circle or F as before.
@@ -676,3 +676,33 @@ handed to a call that the browser does not fold into its caller are each made in
 loop that is not compiled yet: hence `_drawParts` with its one `S.add`, and the counted loops.
 
 Tests: `node tools/weaponmovetest.node.mjs` (`time` alone: only how long waves take), `node tools/weaponnewtest.node.mjs`. Staged pictures: `tools/weaponnewshots.mjs [names]`.
+
+## Round 11: hits you can feel
+
+**Files.** `src/hits.js` (what a hit looks like: `hurtShows`, `gunStrike`, `burst`, `scrap`, `sparks`, `motorLights`, `corkscrew`, `rockAhead`,
+`rockBurst`), `src/chutes.js` (the crews that get out), `src/hurt-show.js` (the player's own jet when hurt, and the feel of a round striking).
+
+**A hurt jet** shows how far gone it is by the share of armour lost (`STAGES` 0.24, 0.48, 0.72; `stageOf(e)`, kept in `e.trailLv`; 4 is not used, and a
+falling one is 3): a thin white trail; black smoke and a flicker of fire; burning, with scraps coming off and one wing dropping (`e.droop`, seen only: how it
+flies is `pilots.js`' business). Every missile hit that does not kill throws fire and scraps.
+
+**Crews** (`combat.chutes`): some of those shot down get out (`CHANCE`, by kind; a drone never, a friend and the player always). They are not in `enemies`, so
+nothing can lock, aim at or hit them. Six at most, two draw calls while there are any (150 and 108 triangles each). News `eject` (the friend, or null; where).
+
+**The gun** trembles as it fires and knocks as it hits: `gunhit` (where, what was hit) drives the camera and the controller from `hurt-show.js`. Particle kind `glint` is
+a spark drawn along the way it left what it came off (`p.rx ry rz`), not along the way that was flying.
+
+**Smoke** (`Ribbons` in `effects.js`): ten seconds, lit by the sun (`ribbons.sun`, set each frame), thick where the motor lit (`puff`), curling with age. `feed`'s last
+number is how much longer a straight trail may go without a new length. When every trail is in use the oldest closed one is given up. Eighteen trails now take
+0.15 ms where twelve took 0.45 (Node, this machine): how each length wanders is settled as it is laid, not worked out again every frame.
+
+**Rock** stops every missile: `rockAhead` looks every 12 m along the step (a step can be 50 m), at the ground and at the gorge's arches (`combat.arch`, set by
+`arsenal.js`), and `rockBurst` throws dust off the way the rock faces. News `rock` (where).
+
+**The player's jet**: past half its armour the display stutters (`cutOut`: 3 to 5% of the time, never while a missile is after the player) and a red lamp
+lights on the panel (`seat.warn` in `src/aircraft/cockpits.js` says where; body classes `hurt-1 hurt-2 cut-out`).
+
+**Which weapon for what**: `node tools/weaponmatch.node.mjs [levels] [tries] [weapons] [enemies]` flies each one against each enemy and prints seconds and presses. The
+stand-in pilot is poor at coming round for a second pass, so read a dash against ships as "not in one pass".
+
+Tests: `node tools/weaponhittest.node.mjs`. Staged pictures: `tools/weaponhitshots.mjs [names]`.

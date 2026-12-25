@@ -76,8 +76,8 @@ export class Haptics {
     if (f && !s.dead) {
       const burn = (f.spool ?? f.boost ?? 0) * (f.boost ?? 0), buffet = f.buffet ?? 0, low = f.low ?? 0;
       const drag = (f.brake ?? 0) * Math.min(1, (f.speed ?? 0) / 500);      // the air brake out in the airflow
-      strong = Math.max(strong, 0.16 * burn, 0.55 * buffet, s.firing ? 0.12 : 0);
-      weak = Math.max(weak, 0.22 * burn, 0.35 * buffet, 0.3 * low, 0.3 * drag, s.firing ? 0.4 : 0);
+      strong = Math.max(strong, 0.16 * burn, 0.55 * buffet, s.firing ? 0.3 : 0);
+      weak = Math.max(weak, 0.22 * burn, 0.35 * buffet, 0.3 * low, 0.3 * drag, s.firing ? 0.7 : 0);
     }
     if (strong > 0.02 || weak > 0.02) this._send(strong, weak, 140);
     else if (this.live) this.stop();
