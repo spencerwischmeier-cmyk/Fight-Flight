@@ -5,7 +5,7 @@ import { Sprites, Ribbons, Tracers, Shards, withFar } from './effects.js';
 import { SPECIALS, KINDS, LEVELS, FAIR, HIT, SHIPS, SINK, TAIL, THROUGH, CONVOY, CONVOY_EVERY, STATIONS, SITES, MAX_SITES, RADAR_HELP, SPLASH, SHIP_SCALE, SHIP_TOP, STAND_IN, crashDamage, upgradeEffects, waveMix, waveWords } from './weapon-data.js';
 import { PILOTS, TRICKS, choose, begin, fly, bracket } from './pilots.js';
 import { dropStep, bombAway, bombFlies, newBeam, beamFires, beamStep, BeamMesh } from './new-weapons.js';
-import { hurtShows, burst, scrap, gunStrike, motorLights, rockAhead, rockBurst } from './hits.js';
+import { hurtShows, burst, scrap, gunStrike, motorLights, corkscrew, rockAhead, rockBurst } from './hits.js';
 import { Chutes, getsOut } from './chutes.js';
 import { jamStep, hiddenByJam, jammerFlies, gunshipFlies, gunshipFires, facing } from './big-foes.js';
 import { Fleet, MAX_SHIPS, TURRETS, BARREL } from './ships.js';
@@ -1353,6 +1353,7 @@ export class Combat {
     Object.assign(m, { alive: true, quiet: false, by: null, bomb: null, speed: P.speed + 300, target: null, mine: true, max: W.speed, turn: 0, seek: 1, life: W.life, fuse: W.fuse, age: 0, prev: 1e9, spoof: false, dmg: W.damage, prox: W.fuse, shape: W.shape ?? 'rocket', drop: 0, lit: true });
     m.pos.copy(this._rail(side * (2.3 + (i >> 1) * 0.45), -0.95, -1.5, W.id, 0));          // (rockets come from pods: no missile leaves the rail)
     m.dir.copy(S.aim ?? P.fwd).addScaledVector(f.right, rnd(W.spread)).addScaledVector(f.up, rnd(W.spread)).normalize();
+    m.twirl = (i + 1) * side; m.litAt = this.now;
     m.ribbon = this._smoke(m, true);
     if (i % 3 === 0) this.emit('launch', m);          // two whooshes for the burst, not six on top of each other
   }
@@ -1506,7 +1507,7 @@ export class Combat {
       const F = this.fair, d = _t.subVectors(this.player.pos, pos).length(), rec = this.player.vel.dot(_t) / Math.max(d, 1);
       m.armAt = this.now + F.flight; m.due = 0; m.due = this.now + this._plan(d, rec, m); m.life = m.due - this.now + 4; m.slip = 0; m.fooled = 0; m.eta = m.due - this.now;
     }
-    m.bomb = null;
+    m.bomb = null; m.litAt = this.now;
     m.ribbon = this._smoke(m, mine);
     m.quiet = quiet; m.by = by;          // (by: the friend that fired it)
     this.emit(quiet ? 'friend:launch' : 'launch', m);
@@ -1591,7 +1592,7 @@ export class Combat {
   }
   // The motor lights: a flash at the tail, the push of it, and the smoke begins.
   _light(m) {
-    m.lit = true; m.drop = 0; m.speed += KICK;
+    m.lit = true; m.drop = 0; m.speed += KICK; m.litAt = this.now;
     m.ribbon = this._smoke(m, m.mine);
     if (!m.bomb) motorLights(this, m, this.mslTail[m.shape] ?? 1.7);
     this.emit('light', m);
@@ -1650,6 +1651,7 @@ export class Combat {
         if (m.target && m.age > 0.25) {
           _b.copy(tp).addScaledVector(tv, Math.min(dist / Math.max(m.speed, 100), 3) * 0.85).sub(m.pos);
           if (t.site) _b.y += clamp((dist - 150) * 0.12, 0, 40);          // (in over the crest in front of it, not into it: the lock looks from 30 m above a site too)
+          if (m.mine && m.shape === 'long') _b.y += clamp(dist - 1800, 0, 5000) * 0.16;          // (the long one climbs on its way out and comes down on what it is after)
           _b.normalize();
           steer(m.dir, _b, m.turn * (isP ? 1 - EMSL.dodge * Math.min(1, this.effort) : 1) * dt);
         }
@@ -1684,7 +1686,7 @@ export class Combat {
       this._end(m, m.pos.y < 3);
       return;
     }
-    this.ribbons.feed(m.ribbon, m.pos, this.now, m.prox > 0 ? 0.03 : 0.05, 2);
+    if (m.prox > 0) this.ribbons.feed(m.ribbon, corkscrew(m, _a), this.now, 0.03); else this.ribbons.feed(m.ribbon, m.pos, this.now, 0.05, 2);
   }
 
   // Into the land, theirs or ours: it goes off on the rock, and a site standing close by is caught in it.
@@ -2532,7 +2534,7 @@ export class Combat {
       const m = M[k];
       if (!m.alive) continue;
       const mesh = this.mslMesh[m.shape] ?? this.mslMesh.short;
-      mesh.setMatrixAt(mesh.count++, _m.compose(m.pos, attitude(m.dir, 0, m.right, _q), _one));
+      mesh.setMatrixAt(mesh.count++, _m.compose(m.prox > 0 ? corkscrew(m, _a) : m.pos, attitude(m.dir, m.prox > 0 ? m.age * 9 : 0, m.right, _q), _one));
     }
     for (const m of this.jetMeshes) { m.visible = warm || m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }
     // the pieces of broken aircraft (each shrinks away at the very end of its time, so none pops out of the sky)
@@ -2564,9 +2566,14 @@ export class Combat {
     for (let k = 0, B = this.bits; k < B.length; k++) { const b = B[k]; if (b.alive && b.fire) S.add(b.pos, 1.6 + 1.2 * Math.sin(now * 23 + b.seed), 8, 2.2, 0.28, 0.25, b.seed + Math.floor(now * 15), 1, 0.16); }
     for (let k = 0, M = this.missiles; k < M.length; k++) {
       const m = M[k];
-      if (!m.alive || !m.lit || m.bomb) continue;          // (one still falling clear of its rail has not lit)
-      _a.copy(m.pos).addScaledVector(m.dir, -(this.mslTail[m.shape] ?? 1.7));
-      S.add(_a, clamp(_a.distanceTo(cam) * 0.0022, 0.8, 16), 30, 17, 6, 0, 0, 0);
+      if (!m.alive || !m.lit) continue;          // (one still falling clear of its rail has not lit)
+      const from = m.pos.distanceTo(cam);
+      // (a bomb has no motor: a small lamp on its tail, blinking, so it can be watched all the way down)
+      if (m.bomb) { if (now * 2.5 % 1 < 0.5) S.add(_a.copy(m.pos).addScaledVector(m.dir, -2), Math.max(0.35, from * 0.0026), 30, 9, 2, 0, 0, 0); continue; }
+      (m.prox > 0 ? corkscrew(m, _a) : _a.copy(m.pos)).addScaledVector(m.dir, -(this.mslTail[m.shape] ?? 1.7));
+      const kick = 1 + 1.6 * Math.exp((m.litAt - now) * 5);          // (the motor flares as it catches)
+      S.add(_a, clamp(from * 0.0022, 0.8, 16) * kick, 30, 17, 6, 0, 0, 0);
+      if (from < 2500) { const l = (m.shape === 'rocket' ? 1.3 : 2.4) * kick * (0.85 + 0.15 * Math.sin(now * 71 + k)); S.add(_a.addScaledVector(m.dir, -l), 0.42 * Math.sqrt(kick), 26, 9.5, 1.8, 0, 0, 0); S.streak(m.dir.x * l, m.dir.y * l, m.dir.z * l); }
     }
     this.fortress.glow(S, cam, now);          // fortress: end fortress
     // The gun: a flash at the muzzle with each round (no two the same size), a wider, dimmer glow with it that

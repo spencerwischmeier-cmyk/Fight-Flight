@@ -81,6 +81,13 @@ export function motorLights(C, m, tail) {
   if (m.shape !== 'rocket') for (let i = 0; i < 3; i++) C._spawn('puff', _a, m.dir.x * v * (0.4 + i * 0.3) + rnd(9), m.dir.y * v * (0.4 + i * 0.3) + rnd(9), m.dir.z * v * (0.4 + i * 0.3) + rnd(9), 1.1 + i * 0.25, 1.1 * big, 7.5 * big);
 }
 
+// Where a rocket is drawn: they corkscrew out round the line they fly, each its own way about (what it hits is worked out
+// from the line itself). out: a vector to fill in.
+export function corkscrew(m, out) {
+  const r = 1.9 * Math.min(1, m.age * 1.6), a = m.age * (m.twirl > 0 ? 11 : -11) + (m.twirl ?? 0) * 1.7, h = Math.hypot(m.dir.x, m.dir.z) || 1, rx = -m.dir.z / h, rz = m.dir.x / h, c = Math.cos(a) * r, s = Math.sin(a) * r;
+  return out.set(m.pos.x + rx * c - m.dir.x * m.dir.y / h * s, m.pos.y + h * s, m.pos.z + rz * c - m.dir.z * m.dir.y / h * s);
+}
+
 // ---------------------------------------------------------------- rock
 // Moves a missile on by `far` metres along its way and says whether it met the land (or an arch of rock) in doing it: if so
 // it is left standing on the rock where it struck. Looked at every 12 m; high above every hill it costs nothing.

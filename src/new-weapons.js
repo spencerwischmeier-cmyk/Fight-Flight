@@ -155,8 +155,10 @@ export class BeamMesh {
         float ripple = 0.82 + 0.18 * sin(along * 0.09 - uLook.x * 70.0) * sin(along * 0.023 + uLook.x * 31.0);
         float core = smoothstep(0.2 + 0.08 * uLook.z, 0.0, x), glow = pow(max(0.0, 1.0 - x), 3.2);
         vec3 c = vec3(26.0, 22.0, 15.0) * core * (0.6 + 0.6 * uLook.z) + mix(vec3(5.0, 1.9, 0.35), vec3(8.0, 4.4, 1.2), uLook.z) * glow * ripple;
-        gl_FragColor = vec4(c * uLook.y * smoothstep(0.0, 0.004, vUv.y), 1.0); }`,
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+        // (it covers a little of what is behind it as well as shining: light alone is lost against a bright sky)
+        float k = uLook.y * smoothstep(0.0, 0.004, vUv.y); gl_FragColor = vec4(c * k, clamp(core + glow * (0.55 + 0.25 * uLook.z), 0.0, 1.0) * k); }`,
+      transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
     }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 6; this.mesh.visible = false;
   }
