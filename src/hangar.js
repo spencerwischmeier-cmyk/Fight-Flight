@@ -841,7 +841,7 @@ export function install() {
   // (aim: how far what the camera aims at is from the aircraft's middle, in metres, 0 at the middle; lift: how high
   // the rig itself has the camera, radians above level; low: the lowest tilt the showroom's floor allows, null with
   // no floor known)
-  const view = { k: 0, cx: 0.5, cy: 0.5, closer: 0.1, zoom: 0, tilt: 0, look: 0, aim: 0, lift: 0, low: null, tele: 0 };      // k: 0 the rig's own view, 1 fully turned; look: 0 beside the panel, 1 mid-screen
+  const view = { k: 0, cx: 0.5, cy: 0.5, closer: 0.1, zoom: 0, tilt: 0, look: 0, aim: 0, lift: 0, low: null, tele: 0, mid: null };      // k: 0 the rig's own view, 1 fully turned; look: 0 beside the panel, 1 mid-screen
   const OFF_NOSE = 0.4;                        // radians off the nose the look at the wheels stands
   const ZOOM = 0.5, TILT = [-0.2, 1.25];       // how much of the way in a full pinch goes; how far under and over (radians)
   const ABOVE = 0.45, HIGH = 1.45;             // metres the camera keeps above the showroom's floor; the steepest look down (radians above level)
@@ -1016,6 +1016,25 @@ export function install() {
     else { view.cx = r.left / 2 / W; view.cy = card > 90 ? (72 + card) / 2 / H : 0.5; }                                // panel down the right-hand side
   }
   const slide = k => { view.k = k; };
+  // How far to turn (radians) for half way between the aircraft's ends, as this camera sees them, to stand at `x` in the
+  // picture (sideways, a metre out) where its middle in metres would have stood; 0 with no model to measure.
+  function middle(cam, x) {
+    const S = game.jet?.model?.size, box = S?.box;
+    if (!box) return 0;
+    turnQ.copy(cam.quaternion).invert();
+    let lo = Infinity, hi = -Infinity;
+    for (let i = 0; i < 6; i++) {
+      const wing = i === 2 || i === 3, tail = i > 3, s = i & 1 ? 1 : -1;
+      arm3.set(wing ? s * S.span * 0.5 : tail ? s * S.span * 0.28 : 0, 0, i === 0 ? box.min.z : wing ? box.max.z * 0.35 : box.max.z);
+      arm3.applyQuaternion(game.jet.group?.quaternion ?? game.flight.quat).add(game.flight.pos).sub(cam.position).applyQuaternion(turnQ);
+      if (arm3.z > -1) return 0;                 // (among it, or past it: there is no middle to find)
+      const a = Math.atan2(arm3.x, -arm3.z); if (a < lo) lo = a; if (a > hi) hi = a;
+    }
+    // (a picture stretches toward its edges: put right in three goes)
+    const at = Math.atan(x); let turn = at - (lo + hi) / 2;
+    for (let i = 0; i < 3; i++) turn += at - Math.atan((Math.tan(lo + turn) + Math.tan(hi + turn)) / 2);
+    return at - turn;
+  }
   on('camera', (cam, dt) => works.frame(dt || 0, cam));      // (the parts worked by hand: once the jet has placed itself, before the picture)
   // (main.js sends 'camera' every drawn frame, once the rig has placed the camera and before the picture is drawn)
   on('camera', (cam, dt, rig) => {
@@ -1093,8 +1112,13 @@ export function install() {
     // the long lens (the rig sets its own angle again on the next frame)
     let half = th;
     if (view.tele > 0) { half = th / (1 + 3.2 * view.tele * view.tele + 0.8 * view.tele); cam.fov = Math.atan(half) * 360 / Math.PI; cam.updateProjectionMatrix(); }
+    // Its middle on the screen is not its middle in metres: what is nearer looks bigger, and from the quarter a tail ran off
+    // the edge of a small phone with room to spare at the nose. So the view is centred between its ends as they are seen
+    // (nose, tail, tips and tailplane). Not in a fixed look, which has an aim of its own, and less and less as one goes closer.
+    const mid = fix || held ? 0 : middle(cam, (cx - 0.5) * 2 * half * cam.aspect) * clamp(1 - 2.5 * view.zoom, 0, 1);
+    view.mid = view.mid === null ? mid : view.mid + (mid - view.mid) * ease;
     // turn right to move the jet left on screen, look down to move it up
-    turnE.set(-Math.atan((0.5 - cy) * 2 * half) * k, -Math.atan((0.5 - cx) * 2 * half * cam.aspect) * k, 0);
+    turnE.set(-Math.atan((0.5 - cy) * 2 * half) * k, -(Math.atan((0.5 - cx) * 2 * half * cam.aspect) + view.mid) * k, 0);
     cam.quaternion.multiply(turnQ.setFromEuler(turnE));
   });
 
@@ -1143,7 +1167,7 @@ export function install() {
     if (noteEl) { noteEl.hidden = true; noteText = ''; }
     el.hidden = false;
     game.ui.start.hidden = true;
-    view.zoom = 0; view.tilt = 0; view.aim = 0; cur3.set(0, 0, 0); free(); rest = 0; page = null; sheet = null; rec.reset(); shoulder = true; view.tele = 0; held = null; parts = false;
+    view.zoom = 0; view.tilt = 0; view.aim = 0; cur3.set(0, 0, 0); free(); rest = 0; page = null; sheet = null; rec.reset(); shoulder = true; view.tele = 0; view.mid = null; held = null; parts = false;
     level(true);
     studio(true);                              // parked under the lights (the drawing code's; nothing happens until it has them)
     game.sound?.setScene?.('hangar');

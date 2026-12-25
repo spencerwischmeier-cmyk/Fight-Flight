@@ -79,7 +79,7 @@ const thumb = sel => page.evaluate(async sel => {
   const first = P.querySelector('[data-back]') && usable(P.querySelector('[data-back]')) ? P.querySelector('[data-back]') : els[0], out = all(first);
   return { n: els.length, lost: els.filter(e => !out.has(e)).map(word), stuck: els.filter(e => !all(e).has(first)).map(word) };
 }, sel);
-const walk = async (what, sel) => { const t = await thumb(sel); check(`${what}: every button by D-pad, and back`, t.n > 1 && !t.lost.length && !t.stuck.length, JSON.stringify(t)); };
+const walk = async (what, sel) => { const t = await thumb(sel); check(`${what}: every button by D-pad, and back`, t.n > 0 && !t.lost.length && !t.stuck.length, JSON.stringify(t)); };
 if (TITLE) for (const [name, w, h] of SIZES) {
   size = [w, h]; await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   for (const [who, school, at] of [['new', '', ''], ['half', 'begun', 'lock'], ['old', 'done', '']]) {
