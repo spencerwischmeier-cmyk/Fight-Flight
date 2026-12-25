@@ -91,6 +91,7 @@ const honours = () => game.combat?.honoursGoal === true;
 const spot = {};           // (used again for each group placed by the goal)
 // Places worth pointing at, for the display: the `at` of our 'mission:objective' news. The same few objects are
 // used again and kept up to date every frame, so whoever keeps the list has the ships where they are now.
+const softSites = {};      // and a station's guns on the ground, the same way
 const softGuns = {};       // a bomber's tail gun at a share of its strength, by that share (a group's `guns`)
 const marks = [], markPool = Array.from({ length: 8 }, () => ({ x: 0, y: 0, z: 0, name: '' }));
 let told = null, tellT = 0;       // the objective as last sent out, and how long ago
@@ -300,7 +301,8 @@ function station(g) {
   const all = h && [h.domes, h.sites, h.targets, h.posts, h.slots, h.parts].filter(Array.isArray).flat().map(x => x?.e ?? x).filter((e, i, l) => e?.pos && e.alive && e.site && l.indexOf(e) === i);
   if (!all?.length) return null;
   for (const e of all) {
-    if (g.soft && e.kind === 'dome') e.hp = e.maxHp = Math.round(e.maxHp * g.soft);       // (two or three missiles each: one good pass)
+    if (g.soft && e.kind === 'dome') e.hp = e.maxHp = Math.round(e.maxHp * g.soft);       // (two missiles each: one good pass)
+    if (g.guns && e.kind === 'gun') e.k = softSites[g.guns] ??= { ...e.k, gunHit: e.k.gunHit * g.guns, flakHit: e.k.flakHit * g.guns };
     targets.push(e); plots.set(e, { kind: e.kind, post: 'farwatch', yard: true });
     if (watch && !awake.has('farwatch')) sleep(e);
     if (SEES.has(e.kind)) dishes.push({ e, post: 'farwatch', x: 0, z: 0, live: true, clear: false });

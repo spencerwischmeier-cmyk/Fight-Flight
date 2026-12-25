@@ -13,7 +13,7 @@ export const IRONWAKE = {
   brief: ['m13Brief1', 'm13Brief2'],
   expect: 'Wait for the storm, and cloud hides you from her radar. Break that first and no more fighters come; break two turrets first and Ember Two comes in.',
   suits: { by: 'missiles', text: 'An aircraft with plenty of missiles does well: she has eight parts to break.' },
-  lives: 4, par: 330, ranks: { S: 8000, A: 6700, B: 4300, easy: { S: 7000, A: 6200, B: 5000 }, hard: { S: 6800, A: 5500, B: 3500 } },
+  lives: 4, par: 330, ranks: { S: 7700, A: 6600, B: 4200, easy: { S: 7000, A: 6200, B: 5000 }, hard: { S: 7400, A: 5800, B: 3200 } },
   goal: { island: 'Harrow', reach: 2600 },
   start: { at: { x: -2000, y: 620, z: -31000, toward: { x: 14000, z: -18000 } } },
   // the ship, metres from the goal: where she is, her lap, how far her radar sees; the escorts' places beside her (right, ahead)

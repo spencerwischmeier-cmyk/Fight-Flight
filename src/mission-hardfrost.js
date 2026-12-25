@@ -16,7 +16,7 @@ export const HARDFROST = {
   brief: ['m14Brief1', 'm14Brief2'],
   expect: 'From a ship, in the dark. Low between the walls of the Long Sound their radar cannot see you, and the station sleeps: the first pass is free. Two aces wait behind it.',
   suits: { by: 'turn', text: 'One that turns well does best: two aces who work together are at the end of it.' },
-  lives: 4, par: 330, ranks: { S: 9000, A: 7600, B: 5200 },
+  lives: 5, par: 330, ranks: { S: 11200, A: 9000, B: 5500, easy: { S: 9500, A: 8800, B: 6600 }, hard: { S: 10800, A: 8800, B: 4200 } },       // (one more life than the air fights, for the station's guns)
   worth: { dome: 900, radar: 900, power: 300, mast: 250, fuel: 300, gun: 250, missile: 300 },
   goal: { island: 'Hoarfell', reach: 2600 },
   // the ship, metres from the goal; `heading` the way her bow points, toward the mouth of the Sound
@@ -33,7 +33,7 @@ export const HARDFROST = {
       to: { ...FARWATCH, y: 90, name: 'Farwatch' },
       via: [{ x: -5000, z: 4120, name: 'The Sound', near: 700 }, ...way(16, 76, 12, 'The Sound')],
       groups: [
-        { station: { calm: true, guns: 2, launchers: 1, radio: false }, soft: 0.6, sites: [
+        { station: { calm: true, guns: 2, launchers: 1, radio: false }, soft: 0.45, guns: 0.6, sites: [
           { kind: 'radar', x: PADS[0][0], z: PADS[0][1], exact: true, post: 'farwatch' }, { kind: 'radar', x: PADS[1][0], z: PADS[1][1], exact: true, post: 'farwatch' },
           { kind: 'gun', x: 748, z: 458, exact: true, post: 'farwatch' }, { kind: 'gun', x: 986, z: 276, exact: true, post: 'farwatch' },
           { kind: 'missile', x: 773, z: 507, exact: true, post: 'farwatch' }, { kind: 'fuel', x: 894, z: 478, exact: true, post: 'farwatch' },

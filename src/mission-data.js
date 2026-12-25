@@ -138,7 +138,7 @@ export const MISSIONS = [
     brief: ['m2Brief1', 'm2Brief2'],
     expect: 'Eight bombers in three waves, each with an escort. Bombers take a lot of hits, and there is a gun in every tail: come at them from the side, not from behind.',
     suits: { by: 'speed', text: 'Fast does well here: the bombers have a long start and there is a lot of sky to cross.' },
-    lives: 4, par: 330, ranks: { S: 11700, A: 10200, B: 8000, easy: { S: 9850, A: 9300, B: 8000 }, hard: { S: 12900, A: 11000, B: 9000 } },
+    lives: 4, par: 330, ranks: { S: 12300, A: 10700, B: 8000, easy: { S: 10600, A: 9800, B: 8400 }, hard: { S: 13500, A: 11500, B: 9000 } },
     goal: { island: 'Harrow', reach: 2600 },
     start: { out: 30000 },
     leaks: 4,
