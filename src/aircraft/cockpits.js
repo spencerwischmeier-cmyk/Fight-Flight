@@ -118,7 +118,7 @@ function area(a, b, c) { const x = cross(sub(b, a), sub(c, a)); return x[0] * x[
 function spline(pts, n) {
   const c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], p[1], p[2] ?? 0)), false, 'centripetal');
   // (closer together about its middle: a bow's top is what is looked at, its feet are out of sight)
-  return Array.from({ length: n + 1 }, (_, i) => { const v = i / n * 2 - 1, p = c.getPointAt(0.5 + 0.5 * v * (0.64 + 0.36 * v * v)); return [p.x, p.y, p.z]; });
+  return Array.from({ length: n + 1 }, (_, i) => { const v = i / n * 2 - 1, p = c.getPointAt(0.5 + 0.5 * v * (0.69 + 0.31 * v * v)); return [p.x, p.y, p.z]; });
 }
 
 // ---------------------------------------------------------------- the pilot's hands
