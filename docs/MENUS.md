@@ -160,6 +160,7 @@ gets it for nothing if the screen follows a few rules. main.js owns the one `Pad
 - `src/hangar-settings.js` marks each `.row` with its group (`data-set`), its place (`--o`) and a few words (`data-say` on its name, shown
   by `::after`). **A row you add to `#menu`** shows under Flying until it has a line in `ROWS` there; give it one, and, if it has a
   standard, its button in `STANDARD`.
+- Round 12: Picture also has "Display size" (`#row-size`, the display's own setting) and "Kill camera" (one button, on or off: the reset puts it off).
 - "Reset to standard" presses the buttons in `STANDARD` that are not pressed; it asks once more first, and is greyed ("All as standard") when there is
   nothing to put back.
 - `tools/hangartest.chrome.mjs` measures all three groups at 844x390, 667x375 and 390x844 with every row showing: no scrolling, nothing

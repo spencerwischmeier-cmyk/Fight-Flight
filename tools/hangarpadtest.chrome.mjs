@@ -209,8 +209,8 @@ async function newPage(w, h) {
   await page.screenshot({ path: 'shots/flow-7-card-tall.jpg', type: 'jpeg', quality: 86 });
   // last, a flight in the other jet: its shape, its flying numbers, its armour and its missiles
   {
-    await tap('#sortie-card'); await tap('#hangar-open'); await tap('[data-hg-tab="jets"]'); await tap('[data-jet="dl9"]'); await tap('#hg-jet-fly'); await tap('#hg-back');
-    await tap('#fly'); await sleep(1500);
+    await tap('#sortie-card'); await tap('#hangar-open'); await tap('[data-hg-tab="jets"]'); await tap('[data-jet="dl9"]'); await tap('#hg-jet-fly');
+    await tap('#hg-off'); await tap('#hg-go-free'); await sleep(1500);      // (round 12: straight from the hangar)
     const j = await page.evaluate(() => { const g = window.__game, c = g.combat; return { flying: document.body.classList.contains('flying'), shown: g.jet.airframe ?? g.jet.airframeId, flown: g.progress.selected.jet, top: g.flight.tune.top, hit: c.up.hit, ammo: c.up.ammo, loaded: c.player.ammo, by: c.up.airframe, take: document.getElementById('takeoff').innerText.replace(/\s+/g, ' ') }; });
     check('the delta flies: its own numbers, lighter armour and 44 missiles, and the card at take-off names it', j.flying && j.shown === 'dl9' && j.flown === 'dl9' && j.top === 0.96 && Math.abs(j.hit - 1 / 0.8) < 1e-9 && j.ammo === 44 && j.loaded === 44 && j.by === 'dl9' && /You fly DL-9 Quickthorn/i.test(j.take), JSON.stringify(j));
     await page.screenshot({ path: 'shots/flow-8-delta.jpg', type: 'jpeg', quality: 86 });

@@ -12,7 +12,15 @@ shapes (`src/aircraft/`, `src/airframe-shape.js`): see `docs/AIRCRAFT.md`.
 Round 11: `src/progress-career.js` (the pilot's grades and the gorge run, pure logic), `src/hangar-career.js` (the
 grade on the page, the card when a pilot rises), `src/hangar-settings.js` (Settings in three groups: `docs/MENUS.md`).
 
+Round 12: `src/progress-keep.js` (the record joined to the game: `keepRecord()`), `src/hangar-record.js` (the medals in their groups, the
+logbook).
+
 Tests, all plain Node unless they say Chrome:
+- `tools/hangarbuytest.node.mjs` (round 12): the real hangar and the game's real menu navigation on the hangar's own markup, read out of
+  index.html by `tools/hangarpage.mjs` (a stand-in page that knows roughly where every button stands). Every thing for sale on every tab
+  is walked to with the D-pad at three screen sizes, asked about and bought; an aimless walk of 2,000 presses a size; "Take off"; the
+  groups, the medals and the logbook. **A new button in the panel is in this test by itself**, so long as its layout is a kind `lay()` knows.
+- `tools/progresskeeptest.node.mjs` (round 12): the record with no hangar, missions or drawing code; what it may import; the logbook's facts.
 - `tools/careertest.node.mjs` (round 11): the grades, their pace and pay, an older save, the newer medals, an aircraft that is
   a prize, a paint scheme that was won, the gorge flown.
 - `tools/progresstest.node.mjs`: the record, pay, prices and pace (with what is paid once taken off), medals, trying
@@ -49,6 +57,30 @@ Tests, all plain Node unless they say Chrome:
   at three phone sizes, the nameplate and the take-off card: about 25 s; `paint` adds pictures of the paint schemes), `tools/hangarflowtest.chrome.mjs` (the real page by touch),
   `tools/hangarpadtest.chrome.mjs` (controller, keys, a flight, a restart, a tall screen),
   `tools/hangarflytest.chrome.mjs` (a save that flies another aircraft).
+
+## Round 12: from the hangar into the air
+
+- **"Take off"** (`#hg-off`, at the foot of every tab but the Record's; on the Jets tab only while the aircraft on show is the one flown)
+  opens `#hg-go`, "where to": free flight (`game.begin()`), "Next: <mission>" (the first one open and not cleared; with all cleared, the
+  daily sortie until today's is won), all missions, the proving flight. The missions are opened with `game.missions.open()` and the row of
+  the one wanted is pressed (or `game.missions.brief(id)`, should there ever be one): the hangar goes with `shut(true)`, so the title is never up in
+  between. Opened from a briefing ("Change"), the missions part puts that briefing back whatever was chosen: its own rule. With a controller Cross on
+  the aircraft flown goes to "Take off", and so does "Fly this one".
+- **Buying by controller**: Cross on anything still to buy goes to its own Buy button (`toBuy`), on every tab; walking there would pass over
+  another tile, and that one would be bought. With too few credits it says how many are missing and stays.
+- **Pages that have the panel to themselves**: `sheet` is 'go' or 'book' (`showSheet`, `closeSheet`, `game.hangar.sheet`), beside `page` (an
+  aircraft's) and `asking` (a purchase). `layout()` is the one place that says which shows.
+- **The Record tab** (`src/hangar-record.js`): a button a group (`GROUPS` in medals.js: each medal has its `group`), then a line for each
+  medal. "Newest" is the last six won and the three nearest to being won; a group lists those held, the newest first, then the nearest (`inOrder`). A medal that is counted
+  has `so: r => [have, need]`, which must agree with its `test` (`progresskeeptest` holds them together).
+- **The logbook** (`#hg-book`, "Logbook" at the foot of the Record tab): twelve facts, what was shot down by kind, and the last ten flights. A wide page.
+- **What the record keeps for it** (the save's version is unchanged, all empty in an older save): `kinds` and `used` (kills by what went down and by what did it), `when` (by medal:
+  the second it was earned), `log` (ten flights: `{ at, jet, mode, id, won, rank, kills, time, pay, lost, landed }`), and in `stats` `landings`, `longest`,
+  `highest`, `lowest` (metres; 0 for none yet). `kill(left, how, kind, { with, far })`, `passed(high, low)`, `landed()`.
+- **`keepRecord()`** (`src/progress-keep.js`) reads the record, sets `game.progress` and writes the news of the fight into it. It needs nothing of the hangar, so
+  it can be called before the hangar is loaded; `hangar.js` calls it too and gets the one there is. High and low are looked at four times a second: a low
+  pass is under 150 m at 110 m/s or more, away from the airfield, and counts once the jet has come out of it. A weapon is told by the missile's numbers (`madeWith`). The landing's
+  own news `landing:touch` counts a landing.
 
 ## A pilot's career (round 11)
 
@@ -329,9 +361,7 @@ Round 8: there are four, and the range is one of them, which only an aircraft th
 time (the first jet is dry half way down and makes bronze). The medal says so in its own words, made from the
 tables so they stay true (`provingWords` in medals.js: the count of `PROVING`, and the heavy sentence only while
 some aircraft's own course is the range, `heavyNames`: Bulwark, Ironbark, Broadleaf): "Gold on all four proving
-flights. The range needs a heavy aircraft." It does not name them: with the medal's name before and "Not yet."
-after, three lines overflow the Record tab at 667x375 (seen as three lines, with 10 px to spare, at 844x390), and
-this is two. `progresstest` holds the words to the tables; `hangartest` clicks the medal at each size.
+flights. The range needs a heavy aircraft." It does not name them, to stay short. `progresstest` holds the words to the tables.
 
 **Proving flight**: an aircraft that is owned has a "Proving flight" button on the Jets tab. It makes the aircraft
 on show the one flown and calls `game.missions.prove()` (the course is the missions part's choice, from the
@@ -469,7 +499,7 @@ Circle or Escape puts it away, and so does starting anything else. No card after
 
 `open({ tab: 'jets' | 'paint' | 'upgrades' | 'loadout' | 'record' })` (or just `open('jets')`), `close()`, `isOpen`,
 `lookCloser(on)`, `closer`, `view`, `lookFrom(name, snap)`, `looks`, `fixed`, `move(to)`, `moves`, `moved` (see "The showroom"), `waiting`
-(see "Jets tab"), `showPage(id)`, `page` (see "A page for each aircraft"). Opening hides `#start`
+(see "Jets tab"), `showPage(id)`, `page` (see "A page for each aircraft"), `showSheet('go' | 'book')`, `sheet`, `record` (round 12). Opening hides `#start`
 and sets the music to `'hangar'`; closing shows `#start` again and sets `'title'`.
 While it is open the camera is turned a little after the rig has placed it (on main.js's `'camera'` news), so
 the jet shows beside the panel and not behind it. The turn eases away when it closes and stops when flying begins.
