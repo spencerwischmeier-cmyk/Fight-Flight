@@ -6,7 +6,7 @@ page's own words over it (`.hud`, `#toast`, `#radio`, `#objective`). The missile
 **To look at it, no browser is needed**: `node tools/hudlook.mjs [scenes] [chase,cockpit] [844x390,...] [kill] [map]` flies the
 real fight and the real display in Node on a canvas that writes an SVG, over a plain sky, in two seconds
 (`shots/hud-<scene>.png`; the page's words are sketched in). The worst moments are in `tools/hudscenes.mjs`: `wave` (a jammer, a gunship, an ace, a missile), `fortress`,
-`convoy`, `ground`. With `chrome` as the first word it takes the same pictures of the real page. Checks: `tools/hudtest.node.mjs`, `tools/hudhottest.node.mjs`, `tools/hudmarkstest.node.mjs`, `tools/schooltest.node.mjs`, `tools/hudlighttest.node.mjs`. More scenes: `boss`, `cruiser`, `hideout`, `gates`, `guns`.
+`convoy`, `ground`. With `chrome` as the first word it takes the same pictures of the real page. Checks: `tools/hudtest.node.mjs`, `tools/hudhottest.node.mjs`, `tools/hudmarkstest.node.mjs`, `tools/schooltest.node.mjs`, `tools/hudlighttest.node.mjs`. The stand-in canvas is `tools/svgcanvas.mjs`. More scenes: `boss`, `cruiser`, `hideout`, `gates`, `guns`.
 
 ## Who has which place
 
@@ -78,14 +78,26 @@ hideout's mouth: SHUT with a bar (and how many posts must go first), or OPEN and
 
 Three amber dashes running in from the ring, on the side the rounds come from (places as for a missile; they step aside for its arc and for a lock's arrow,
 and in from under the buttons). In the picture: four ticks round the place. Bright, with the word GUNS, for the first 2.5 s of a spell (ten quiet seconds
-make a new one), then fainter, gone 1.6 s after the last round. Told by `foeGun` (every gun, twice a second at most); `combat.gunfire.last === combat.now` says
-the round was at the player. A gun fired through `combat._foeRound` has all this by itself.
+make a new one), then fainter. **A place is shown for 4.5 s and is known then**; it comes back for 1.6 s when he is hit from there, with 5 s between at least
+(round 14: among four ships the dashes had stood there 87 per cent of the fight; now 31). Gone 1.6 s after the last round. Told by `foeGun` (every gun, twice a
+second at most); `combat.gunfire.last === combat.now` says the round was at the player. A gun fired through `combat._foeRound` has all this by itself.
+`node tools/gunswatch.node.mjs [normal]` flies whole fights and counts how long and how often they are up (over a minute; exits 1 if too much).
 
 The warning in the middle is a place marks give way to as well (`hud._wp`, as wide as the lesson under it: `hud.lesson`); LOCK then goes under its box.
 
 The carrier (`game.carrier.on`, `pos`, `heading`, `name`): a hollow blue bar on the radar lying as she lies, her name and distance in the picture from 700 m to
 20 km. A submarine under water: a soft ring on the radar at `combat.submarine.goal`, where it will come up. While a landing is flown the display is
 not drawn at all (`main.js`), so the approach signs have the whole picture.
+
+## The landing's signs (`L.draw` in `src/landing.js`) and the films (round 14)
+
+Speed at the left, height at the right (on the ship the ball at the left, speed at the right), the runway's outline and how far, where the wheels would touch,
+and one short word in the sky over the far end (0.27 of the height, 0.36 upright). **Nothing over the runway's middle or his own aircraft**: the ball stops at half height,
+the touch mark steps back over the start. To look: `node tools/hudland.mjs [field,ship] [sizes] [white] [large]`, no browser, ten seconds; the real page in three
+skies, and the films: `tools/signlook.chrome.mjs`.
+
+In a film the display is off the picture, by one rule in `index.html` ("The films"): `body.film` (take-off), `body.killcam`, `body.rolling` (the roll-out), `body.wreck` (a landing gone
+wrong; its one notice stays). The radio's words stay in all of them. A medal won by the landing is told on the landing's own card. A new thing on the page in flight belongs in that rule too.
 
 ## Display size (`src/hud-size.js`)
 

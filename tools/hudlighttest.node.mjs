@@ -79,6 +79,10 @@ combat.missiles = [];
   check('guns: a box of bombers is one place, three sides are three', one === 1 && three === 3, `${one} ${three}`);
   check('guns: bright at first, then plain, then forgotten', q.fresh(6.4) && !q.fresh(8) && live(8.1) === 0);
   q.at(v(0, 1000, 900), me, 9); const same = q.fresh(9); q.at(v(0, 1000, 900), me, 25); const anew = q.fresh(25.1); q.at(v(0, 1000, 900), me, 1); check('guns: a pause of two seconds is the same spell, sixteen a new one; and a new sortie starts clean', !same && anew && q.fresh(1.1) && live(1.1) === 1, `${same} ${anew} ${live(1.1)}`);
+  // ships all round him, for a long time: each place is shown, then known, and comes back for a moment when he is hit from there
+  const w = newGuns(THREE.Vector3), at = [v(-900, 900, 0), v(900, 900, 0)]; let up = 0, all = 0, back = 0; w.at(at[0], me, 99.9);
+  for (let i = 0; i < 1200; i++) { const now = 100 + i / 20; if (i % 10 === 0) w.at(at[i / 10 % 2], me, now); const n = w.spots.filter(q => w.seen(q, now) > 0).length; all++; if (n) up++; if (i > 200 && i < 600 && n) back++; if (i > 600 && i % 8 === 0) w.hit(now); }
+  check('guns: a place is known after a few seconds, and stays quiet while he is not hit', back === 0, back); check('guns: under steady fire the dashes are up less than half of the time', up / all > 0.1 && up / all < 0.45, (up / all).toFixed(2));
 }
 
 // ---- the carrier and the submarine

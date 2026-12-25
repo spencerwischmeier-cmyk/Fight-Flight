@@ -3,7 +3,7 @@
 // for the first few, and the red at the edge of the picture on the side a hit came from. In every view: it is drawn
 // on the flat display after hud.js has drawn its own "MISSILE" (at hud.warnY), on the same line and under it.
 // The rules behind it are FAIR in weapon-data.js and _ask, _launch and _shaken in combat.js.
-// And guns that open up on the player: three amber dashes running in from the edge on the side they fire from (newGuns).
+// And guns that open up on the player: three amber dashes running in from the edge on the side they fire from, until he knows (newGuns).
 import { on } from './game.js';
 import { PLAYER_TARGET } from './combat.js';
 import { AMBER, EDGE, LINE } from './glare.js';
@@ -19,12 +19,14 @@ export const FLARE_WITH = { pad: 'Square', key: 'X', touch: 'Flare button' };
 // Metres as the display says them, falling: in hundreds from far off, then in twenties.
 export const metres = d => (d >= 1000 ? Math.round(d / 100) * 100 : Math.max(0, Math.round(d / 20) * 20));
 
-// Where the guns at the player are: up to three places, two of them within 25 degrees of each other (as he sees them) being one.
+// Where the guns at the player are: up to four places, those within 25 degrees of each other (as he sees them) or 600 m apart being one.
 // Told twice a second at most by 'foeGun', which is every gun's; `combat.gunfire.last` (gunfire.js) says whether that round was at
-// him. A place is forgotten 1.6 s after its last round; the first 2.5 s of a spell are bright and have the word.
-export const GUNS = { hold: 1.6, open: 2.5, quiet: 10, near: 0.906 };
+// him. The first 2.5 s of a spell are bright and have the word. A place shows for its first `tell` seconds and is known then: with ships all
+// round him the dashes stood there nine tenths of a fight. After that it comes back only as he is hit from there, `again` seconds at a time
+// with `rest` between; and it is a new one when it has been quiet for ten (tools/gunswatch.node.mjs counts all this in whole fights).
+export const GUNS = { hold: 1.6, open: 2.5, quiet: 10, near: 0.906, far: 600, tell: 4.5, again: 1.6, rest: 5 };
 export function newGuns(V3) {
-  const spots = [0, 1, 2].map(() => ({ pos: new V3(), t: -99 })), a = new V3(), b = new V3();
+  const spots = [0, 1, 2, 3].map(() => ({ pos: new V3(), t: -99, show: -99 })), a = new V3(), b = new V3();
   return {
     spots, from: -99, last: -99,
     at(pos, eye, now) {
@@ -33,12 +35,21 @@ export function newGuns(V3) {
       let s = null, old = spots[0];
       a.subVectors(pos, eye).normalize();
       for (const q of spots) {
-        if (q.t > now) q.t = -99;          // (a new sortie: the clock began again)
-        if (now - q.t < GUNS.hold && b.subVectors(q.pos, eye).normalize().dot(a) > GUNS.near) s = q;
+        if (q.t > now) q.t = q.show = -99;          // (a new sortie: the clock began again)
+        if (now - q.t < GUNS.quiet && (q.pos.distanceTo(pos) < GUNS.far || (now - q.t < GUNS.hold && b.subVectors(q.pos, eye).normalize().dot(a) > GUNS.near)) && !(s && s.t > q.t)) s = q;
         if (q.t < old.t) old = q;
       }
-      s ??= old; s.pos.copy(pos); s.t = now;
+      if (!s) { s = old; s.show = now + GUNS.tell; }
+      s.pos.copy(pos); s.t = now;
     },
+    // hit by a round: where the last one came from is worth a look again
+    hit(now) {
+      let s = spots[0];
+      for (const q of spots) if (q.t > s.t) s = q;
+      if (now - s.t < GUNS.hold && now >= s.t && now - s.show > GUNS.rest) s.show = now + GUNS.again;
+    },
+    // how strongly a place is drawn now, 0 to 1: it goes softly as it falls quiet, or as it is known
+    seen(q, now) { return now < q.t || now - q.t > GUNS.hold ? 0 : Math.max(0, Math.min(1, (GUNS.hold - now + q.t) * 2.5, (q.show - now) * 2.5)); },
     fresh(now) { return now - this.from < GUNS.open; },
   };
 }
@@ -72,21 +83,22 @@ export function installWarning(game, { label, radio }) {
     const S = combat.gunfire;
     if (from && (S ? S.last === combat.now : !(combat.friendsUp > 0))) guns.at(from, combat.player.pos, combat.now);
   });
+  on('hit', (damage, why) => { if (why === 'gun') guns.hit(combat.now); });
   // The dashes: at the edge for guns out of the picture, stepping aside for a missile's arc or a lock's arrow; for the first
   // seconds four ticks round the place itself when it is in the picture (its tracer says the rest).
   function gunMarks(hud, camera, T) {
     const now = combat.now, seat = hud.view === 'cockpit', sill = seat ? hud.sill() : 1e9, fresh = guns.fresh(now), g = hud.g, W = hud.w, H = hud.h, R = Math.min(W, H) * 0.4;
     let mine = 9, lock = 9, said = false;
     for (const q of guns.spots) {
-      const age = now - q.t;
-      if (age < 0 || age > GUNS.hold) continue;
+      const k = guns.seen(q, now);
+      if (k <= 0) continue;
       if (mine === 9) {
         const M = hud._behind?.m; let p;
         mine = lock = 8;
         if (M) { p = hud._project(M.pos, camera); if (!p.on || (seat && p.y > sill)) mine = hud._way(p); }
         if (T) { p = hud._project(T.by.pos, camera); if (!p.on) lock = hud._way(p); }
       }
-      const p = hud._project(q.pos, camera), dim = (fresh ? 1 : 0.6) * Math.min(1, (GUNS.hold - age) * 2.5);
+      const p = hud._project(q.pos, camera), dim = (fresh ? 1 : 0.6) * k;
       g.beginPath();
       if (p.on && !(seat && p.y > sill)) {
         if (!fresh) continue;

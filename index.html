@@ -316,7 +316,7 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 /* the take-off film: the picture alone (the readouts and sticks come back as the flight begins) */
 .film .hud,.film .pads,.film .steer,.film #objective{display:none}
 body.film .tools,.flying.film .tools{opacity:0;pointer-events:none;transition:none}
-#film-skip{position:fixed;right:calc(var(--gr) + 14px);bottom:calc(var(--gb) + 10px);margin:0;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-dim);pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+#film-skip{position:fixed;right:calc(var(--gr) + 14px);bottom:calc(var(--gb) + 10px);margin:0;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);pointer-events:none;text-shadow:0 0 2px rgba(8,12,18,.9),0 0 5px rgba(8,12,18,.75)}
 #film-skip[hidden]{display:none}
 /* the Take-off row is for the Settings sheet on the title screen only (the pause menu is full) */
 #menu:not(.settings) #row-takeoff,#menu:not(.settings) #row-killcam{display:none}
@@ -325,7 +325,10 @@ body.film .tools,.flying.film .tools{opacity:0;pointer-events:none;transition:no
 #menu:not(.settings) .pairs #row-size{order:1}#menu:not(.settings) .pairs #row-sky[hidden]~:is(#row-size,#row-rate){order:0;grid-column:auto;gap:8px}
 #menu:not(.settings) #row-size span{line-height:1.05}#menu:not(.settings) #row-size .seg button{padding:0 5px;min-width:44px}
 @media (max-height:420px){#menu:not(.settings) #row-sky:not([hidden])~#row-size{display:none}}
-body.killcam .hud,body.killcam #hudc{visibility:hidden}
+/* The films (take-off, kill camera, the roll-out after a landing, a wreck): the picture alone. What takes touches only goes clear, so
+   that a finger that is on a button already keeps it. (A medal won by the landing is told on the landing's own card.) */
+:is(body.killcam,body.rolling,body.wreck) .hud,:is(body.film,body.killcam,body.rolling,body.wreck) :is(#hudc,#objective,#school),:is(body.film,body.killcam,body.rolling) #toast{visibility:hidden}
+:is(body.killcam,body.rolling,body.wreck) :is(.pads,.steer,.tools){opacity:0;transition:none}body.rolling .tools{pointer-events:none}
 @media (max-width:520px){.read:nth-child(3){display:none}}
 /* Read on white: the brighter it is behind the words (src/glare.js says how bright, 0 to 3), the darker the soft edge round each,
    the deeper the amber and the less pale the quiet ones. At 0, by night above all, nothing is changed. */
@@ -646,7 +649,7 @@ body.ready #status::after{display:none}
 #land-bar{left:auto;transform:none;right:calc(var(--gr) + 4px);top:calc(var(--gt) + 54px)}#land-bar button{padding:4px 13px;font-size:10px}
 #land-card{position:fixed;left:50%;bottom:calc(var(--gb) + 20px);transform:translateX(-50%);padding:9px 20px 10px;border-radius:14px;border:1px solid var(--amber);background:rgba(14,19,27,.78);text-align:center;pointer-events:none;white-space:nowrap}
 #land-card p{margin:0;display:flex;gap:12px;align-items:baseline;justify-content:center}#land-card b{font-family:var(--display);font-weight:400;font-size:22px;letter-spacing:.04em}#land-card i{font-style:normal;font-size:20px;color:var(--amber);font-variant-numeric:tabular-nums}
-#land-card span{font-size:11px;letter-spacing:.06em;color:var(--ink-dim)}
+#land-card span{display:block;white-space:pre;font-size:11px;letter-spacing:.06em;color:var(--ink-dim)}
 body.landing #missile,body.landing #flare,body.landing #target,body.landing #special,body.landing #swap,body.landing .stat,body.landing #radar-map,body.landing #objective,body.landing #sp-pick{visibility:hidden}
 body.rolling .hud,body.rolling .pads,body.rolling .steer,body.rolling #hudc{visibility:hidden}
 @media (orientation:portrait){#land{top:calc(var(--gt) + 250px)}}
