@@ -1,6 +1,6 @@
 // The ship on the real page: the catapult's three pictures, the way in, the trap, the replay of it. Pictures: shots/deck-*.jpg.
 // Nothing is waited for: the film and the landing are stepped to where each picture is wanted.
-// usage: node tools/decklook.chrome.mjs [what: film,cat,trap,wire,replay,land,prove] [sky] [picture: smooth or best]
+// usage: node tools/decklook.chrome.mjs [what: film,cat,trap,wire,replay,land,prove,row] [sky] [picture: smooth or best]
 import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
@@ -97,10 +97,10 @@ try {
     check('a proving flight can be seen again', await page.evaluate(() => { const b = document.getElementById('pv-replay'); b.click(); return window.__game.replay.on; }));
     console.log(JSON.stringify(await page.evaluate(() => window.to(window.__game.replay.from + 6)))); await shot('pv-replay', 4);
   }
-  if (what.includes('prove')) {          // and the row in Settings that says where to take off from, on the smaller phone
-    await size(667, 375); await page.evaluate(() => { const G = window.__game; G.replay.leave?.(); if (G.replay.on) document.getElementById('rp-back').click(); G.begin({ mode: 'free' }); G.takeoff.skip(); G.setPaused(true); document.getElementById('settings-open').click(); document.getElementById('row-takeoff').scrollIntoView({ block: 'center' }); });
-    const row = await page.evaluate(() => { const r = document.getElementById('row-takeoff'), R = r.getBoundingClientRect(); return { w: Math.round(R.width), over: r.scrollWidth - r.clientWidth, buttons: [...r.querySelectorAll('button')].map(b => { const q = b.getBoundingClientRect(); return [b.textContent, Math.round(q.width), Math.round(q.height), q.right <= R.right + 1 && b.scrollWidth <= b.clientWidth + 1]; }) }; });
-    check('the row for where to take off from fits', row.over <= 0 && row.buttons.length === 3 && row.buttons.every(b => b[3] && b[2] >= 40), JSON.stringify(row)); await shot('settings', 3);
+  if (what.includes('row')) for (const [w, h] of [[667, 375], [390, 844]]) {          // and the row in Settings that says where to take off from
+    await size(w, h); const row = await page.evaluate(() => { const m = document.getElementById('menu'), r = document.getElementById('row-takeoff'); m.hidden = false; m.classList.add('settings'); r.hidden = false; r.scrollIntoView({ block: 'center' });
+      const R = r.getBoundingClientRect(); return { w: Math.round(R.width), over: r.scrollWidth - r.clientWidth, buttons: [...r.querySelectorAll('button')].map(b => { const q = b.getBoundingClientRect(); return [b.textContent, Math.round(q.width), Math.round(q.height), q.right <= R.right + 1 && b.scrollWidth <= b.clientWidth + 1]; }) }; });
+    check(`the row for where to take off from fits ${w} wide`, row.w > 100 && row.over <= 0 && row.buttons.length === 3 && row.buttons.every(b => b[3] && b[2] >= 40), JSON.stringify(row)); await shot(`settings-${w}`, 1);
   }
 } catch (e) { fails++; console.log('FAIL', String(e).slice(0, 400)); }
 await browser.close(); server.close();
