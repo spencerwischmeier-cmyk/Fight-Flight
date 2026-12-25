@@ -207,8 +207,9 @@ export function installSchool(game = shared, face = installFace(game)) {
     if (!S.over) face.show(S.cue, S.i + 1, STEPS.length, S.step?.name ?? '', Math.max(0, S.bar));
   }
 
-  function start() {
-    Object.assign(S, { on: true, over: false, i: -1, t: 0, rest: 3.2, said: 0, bar: 0, cue: 'hello', step: null, lost: 0, live: false, hurt: 0, hello: false });
+  // (`from`: the lesson to go on with, from the title's button)
+  function start(from) {
+    Object.assign(S, { on: true, over: false, i: Math.max(-1, STEPS.findIndex(s => s.id === from) - 1), t: 0, rest: 3.2, said: 0, bar: 0, cue: 'hello', step: null, lost: 0, live: false, hurt: 0, hello: false });
     S.took.length = 0; S.foes = []; S.f = S.u = null;
     game.store?.set('school', game.store.get('school', '') || 'begun');
     if (game.hud) { game.hud.goal = false; game.hud.marks = null; }
@@ -232,13 +233,13 @@ export function installSchool(game = shared, face = installFace(game)) {
     if (was) combat.setSpecial?.(was);
     was = null;
   }
-  on('begin', opts => { stop(); if (opts?.mode === 'school') start(); });
+  on('begin', opts => { stop(); if (opts?.mode === 'school') start(opts.from); });
   on('end', stop);
 
   // ---- the offer: once, to somebody who has never flown (not when a test drives the page, unless the address asks: ?school=1)
   const P = game.params, asked = P?.get('school') ?? null, robot = typeof navigator !== 'undefined' && navigator.webdriver;
   const offered = () => asked === '0' || (asked !== '1' && (robot || !!game.store?.get('school', '') || game.store?.get('flown', '0') === '1'));
   face.offer({ offered, begin: () => game.begin({ mode: 'school' }), seen: () => game.store?.set('school', 'offered') });
-  return game.school = { get on() { return S.on; }, get step() { return S.step?.id ?? ''; }, get took() { return S.took; }, get cue() { return S.cue; }, steps: STEPS.map(s => s.id), start: () => game.begin({ mode: 'school' }), leave,
+  return game.school = { get on() { return S.on; }, get step() { return S.step?.id ?? ''; }, get took() { return S.took; }, get cue() { return S.cue; }, steps: STEPS.map(s => s.id), names: STEPS.map(s => s.name), start: () => game.begin({ mode: 'school' }), leave,
     jump(id) { clearFoes(); S.i = STEPS.findIndex(s => s.id === id) - 1; S.rest = 0; next(); } };          // (jump: for the tests, straight to one thing)
 }
