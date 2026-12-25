@@ -64,6 +64,8 @@ const st = () => page.evaluate(() => {
 const layout = sel => page.evaluate(sel => {
   const W = innerWidth, H = innerHeight, bad = [];
   const boxes = [...document.querySelectorAll(sel)].flatMap(p => [...p.querySelectorAll('button')]).filter(b => b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden')
+    // (one that a list has scrolled out of its own window is not on show)
+    .filter(b => { for (let p = b.parentElement; p && p !== document.body; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowY)) { const w = p.getBoundingClientRect(), r = b.getBoundingClientRect(); return r.top >= w.top - 1 && r.bottom <= w.bottom + 1 || p.scrollHeight <= p.clientHeight + 1; } return true; })
     .map(b => { const r = b.getBoundingClientRect(); return { id: b.id || b.textContent.trim().slice(0, 18) || b.getAttribute('aria-label') || 'button', x: r.left, y: r.top, w: r.width, h: r.height }; });
   for (const b of boxes) {
     if (b.w < 43.5 || b.h < 43.5) bad.push(`${b.id} is only ${Math.round(b.w)}x${Math.round(b.h)}`);

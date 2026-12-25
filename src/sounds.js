@@ -77,10 +77,20 @@ export const SFX = {
   gorgeLoop: { gain: 0.6, files: ["gorgeloop-1"], loop: true },
   hangarLoop: { gain: 0.35, files: ["hangarloop-1"], loop: true },
   bayDoor: { gain: 0.6, files: ["baydoor-1"] },
-  gates: { gain: 0.9, files: ["gates-1"] },
-  eject: { gain: 0.8, files: ["eject-1"] },
   rockHit: { gain: 0.95, files: ["rockhit-1"] },
   cloudLoop: { gain: 0.5, files: ["cloudloop-1"], loop: true },
+  gearDown: { gain: 0.7, files: ["geardown-1"] },
+  gates: { gain: 0.9, files: ["gates-1"] },
+  eject: { gain: 0.85, files: ["eject-1"] },
+  gustFront: { gain: 0.8, files: ["gustfront-1"] },
+  wells: { gain: 0.8, files: ["wells-1"] },
+  splashBig: { gain: 0.9, files: ["splashbig-1"] },
+  iceFall: { gain: 0.8, files: ["icefall-1"] },
+  tankDrop: { gain: 0.5, files: ["tankdrop-1"] },
+  rollOut: { gain: 0.5, files: ["rollout-1"], loop: true },
+  rotorLoop: { gain: 0.6, files: ["rotorloop-1"], loop: true },
+  coldWind: { gain: 0.4, files: ["coldwind-1"], loop: true },
+  touchDown: { gain: 0.85, files: ["touchdown-1", "touchdown-2"] },
 };
 
 // who is speaking, as shown beside the words on screen
@@ -1048,6 +1058,171 @@ export const VOICE = {
   ] },
   crCapt3: { who: 'enemy', lines: [
     ["Abandon ship. Everyone. Now.", "crcapt3-1a"],
+  ] },
+  m13Light: { who: 'awacs', lines: [
+    ["The rain is going. Look to your left when you can. You will want to remember that one.", "m13light-1a"],
+  ] },
+  m13Storm: { who: 'awacs', lines: [
+    ["The weather is turning. Get up in the cloud and let it cover you.", "m13storm-1a"],
+  ] },
+  m12Leak: { who: 'awacs', lines: [
+    ["One got through. There is smoke over the quay.", "m12leak-1a"],
+  ] },
+  landClear: { who: 'awacs', lines: [
+    ["Ember One, the runway is yours. Bring it in.", "landclear-1a"],
+  ] },
+  m12Brief1: { who: 'awacs', lines: [
+    ["A boat got out of that yard before you did, Ember One. The Hollowtide. She is a submarine, and her missiles have wings.", "m12brief1-1a"],
+  ] },
+  m12Boat: { who: 'awacs', lines: [
+    ["That is all of them. Now the boat herself. She has to come up to fire again.", "m12boat-1a"],
+  ] },
+  m12Win: { who: 'awacs', lines: [
+    ["They are out on the quay, waving. I told them which way you would come in.", "m12win-1a"],
+  ] },
+  m13Win: { who: 'awacs', lines: [
+    ["That was the last of them, Ember One. The sea is empty, and it is only weather now.", "m13win-1a"],
+  ] },
+  m13Brief1: { who: 'awacs', lines: [
+    ["One ship left, Ember One. The Ironwake. She has waited for a storm, and now she has one, and she is coming here.", "m13brief1-1a"],
+  ] },
+  northArrive: { who: 'awacs', lines: [
+    ["Ember One, that is Hoarfell below you. Mind the ice.", "northarrive-1a"],
+  ] },
+  m12Brief2: { who: 'awacs', lines: [
+    ["She is off Harrow Quay. Catch the missiles from behind before they reach the town. Then the boat, when she comes up to fire.", "m12brief2-1a"],
+  ] },
+  m13Stop: { who: 'awacs', lines: [
+    ["Her escorts have stopped to pick up her people. Let them. Come home, Ember One.", "m13stop-1a"],
+  ] },
+  driven: { who: 'awacs', lines: [
+    ["He is running for home, Ember One. Let him go or finish him.", "driven-1a"],
+  ] },
+  m13Brief2: { who: 'awacs', lines: [
+    ["The storm is yours too: her radar cannot see through cloud. Come down on top of her, and choose what you break first.", "m13brief2-1a"],
+  ] },
+  landDown: { who: 'awacs', lines: [
+    ["You are down, Ember One. That will do.", "landdown-1a"],
+  ] },
+  landHome: { who: 'awacs', lines: [
+    ["Welcome home, Ember One.", "landhome-1a"],
+  ] },
+  sbOut: { who: 'enemy', lines: [
+    ["Surface. Open the wells. Send them all.", "sbout-1a"],
+  ] },
+  sbCapt3: { who: 'enemy', lines: [
+    ["Flooding, all decks. All decks!", "sbcapt3-1a"],
+  ] },
+  w13Two: { who: 'wing', lines: [
+    ["I see a gap in her guns. Ember Two, coming in.", "w13two-1a"],
+  ] },
+  scLoop: { who: 'awacs', lines: [
+    ["Now a loop. Pull right back and keep pulling, all the way over.", "scloop-1a"],
+  ] },
+  scDone: { who: 'awacs', lines: [
+    ["That is all of it, Ember One. The sky is yours.", "scdone-1a"],
+  ] },
+  scWarn: { who: 'awacs', lines: [
+    ["This one shoots back, with a practice round. When it says missile, turn hard across it, or drop a flare.", "scwarn-1a"],
+  ] },
+  scBoost: { who: 'awacs', lines: [
+    ["Afterburner. Hold it and feel the push.", "scboost-1a"],
+  ] },
+  scSpecial: { who: 'awacs', lines: [
+    ["Two together. That is a job for your special weapon. Switch to it, then fire.", "scspecial-1a"],
+  ] },
+  scMap: { who: 'awacs', lines: [
+    ["Your radar opens up into a big map. Try it.", "scmap-1a"],
+  ] },
+  scBrake: { who: 'awacs', lines: [
+    ["Now the brake. Slow jets turn tighter.", "scbrake-1a"],
+  ] },
+  scLock: { who: 'awacs', lines: [
+    ["Next one is further off. Keep it in front of you. When the box says lock, fire.", "sclock-1a"],
+  ] },
+  scAgain: { who: 'awacs', lines: [
+    ["It is ahead of you again.", "scagain-1a"],
+  ] },
+  scHit: { who: 'awacs', lines: [
+    ["That one got you. Practice only, no harm done. Here comes another.", "schit-1a"],
+  ] },
+  scLook: { who: 'awacs', lines: [
+    ["Take a look round. Good pilots never stop looking.", "sclook-1a"],
+  ] },
+  scTurn: { who: 'awacs', lines: [
+    ["Lean the jet over, then pull back. That is how you turn.", "scturn-1a"],
+  ] },
+  scGun: { who: 'awacs', lines: [
+    ["Practice drone ahead. Get in close, nose on the ring. The gun fires by itself.", "scgun-1a"],
+  ] },
+  scEnough: { who: 'awacs', lines: [
+    ["You have the idea. Turn sooner, and hold the turn.", "scenough-1a"],
+  ] },
+  scWing: { who: 'awacs', lines: [
+    ["Ember Two is on your wing. Send it after that drone.", "scwing-1a"],
+  ] },
+  scShaken: { who: 'awacs', lines: [
+    ["Shaken off. Well flown.", "scshaken-1a"],
+  ] },
+  scHello: { who: 'awacs', lines: [
+    ["Ember One, Sundial. Flight school. One thing at a time.", "schello-1a"],
+  ] },
+  sbStern: { who: 'awacs', lines: [
+    ["Stern hit. It can hardly steer.", "sbstern-1a"],
+  ] },
+  sbArrive: { who: 'awacs', lines: [
+    ["Something very big is moving under the water. Watch for a dark shape.", "sbarrive-1a"],
+  ] },
+  sbHow: { who: 'awacs', lines: [
+    ["Hit the wells on its back while they are open. That is where it hurts.", "sbhow-1a"],
+  ] },
+  sbDive: { who: 'awacs', lines: [
+    ["It is diving. Follow the bubbles, it will be back.", "sbdive-1a"],
+  ] },
+  sbTower: { who: 'awacs', lines: [
+    ["Its tower is gone. Those gunners are shooting blind.", "sbtower-1a"],
+  ] },
+  sbFire: { who: 'awacs', lines: [
+    ["Winged missile away. It is slow and low. Run it down from behind.", "sbfire-1a"],
+  ] },
+  sbFall: { who: 'awacs', lines: [
+    ["Its back is broken. It is going down for good.", "sbfall-1a"],
+  ] },
+  sbUp: { who: 'awacs', lines: [
+    ["There! It is coming up. That is the Hollowtide.", "sbup-1a"],
+  ] },
+  sbDown: { who: 'awacs', lines: [
+    ["The Hollowtide is gone. The sea can keep it.", "sbdown-1a"],
+  ] },
+  sbSpent: { who: 'awacs', lines: [
+    ["It has nothing left to fire and it cannot dive. Finish it.", "sbspent-1a"],
+  ] },
+  sbNear: { who: 'awacs', lines: [
+    ["That missile is nearly there. Stop it now.", "sbnear-1a"],
+  ] },
+  prFury: { who: 'enemy', lines: [
+    ["You will answer for that.", "prfury-1a"],
+  ] },
+  prRight: { who: 'enemy', lines: [
+    ["I am coming in on his right. Keep him looking at you.", "prright-1a"],
+  ] },
+  eSpite: { who: 'enemy', lines: [
+    ["Then you are coming with me.", "espite-1a"],
+  ] },
+  prSwap: { who: 'enemy', lines: [
+    ["He has turned on me. Your turn.", "prswap-1a"],
+  ] },
+  eHome: { who: 'enemy', lines: [
+    ["I am hit. I am going home.", "ehome-1a"],
+  ] },
+  prCold: { who: 'enemy', lines: [
+    ["Alone, then. I have all day.", "prcold-1a"],
+  ] },
+  prLeft: { who: 'enemy', lines: [
+    ["I am coming in on his left. Keep him looking at you.", "prleft-1a"],
+  ] },
+  eCover: { who: 'enemy', lines: [
+    ["Go, go. I will keep him busy.", "ecover-1a"],
   ] },
 };
 

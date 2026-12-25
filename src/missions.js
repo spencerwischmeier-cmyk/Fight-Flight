@@ -967,6 +967,9 @@ function finish(r, t) {
   const day = m.daily ? recordDay(diary(), m.daily.key, { won: t.won, score: s.total, rank: rk, time: t.time, level: t.level }) : null;
   const tried = day ? day.rec.tries : tries[m.id] ?? 1;
   s.rows.push(['Tries', String(tried), 0]);       // (how many flights it has taken, this one included, since the game was opened or it was last won)
+  // (nine rows are what the smallest phone on its side has room for: beyond that, what never happened need not be said)
+  for (let i = s.rows.length - 1; i > 0 && s.rows.length > 9; i--) if (!s.rows[i][2] && /^(0|0%|1)$/.test(s.rows[i][1])) s.rows.splice(i, 1);
+  if (s.rows.length > 9 && !s.rows[0][2] && s.rows[0][1] === '0') s.rows.shift();
   if (t.won) tries[m.id] = 0;
   result = { id: m.id, won: t.won, why: t.why, score: s.total, rows: s.rows, rank: rk, kills: t.kills, time: t.time, damage: t.damage, losses: t.losses, leaks: t.leaks, level: t.level, fresh: null, checkpoint: t.checkpoint ?? null, resumed: !!t.resumed, tries: tried, before: day ? (b => (b.won ? { cleared: true, rank: b.rank, score: b.best } : null))(dayOf(diary(), m.daily.key)) : saved[m.id] ?? null, rival: m.rival ?? null, jet: flown?.short ?? flown?.name ?? '',
     craft: flown?.id ? { id: flown.id, name: flown.short ?? flown.name ?? flown.id } : null };      // (craft: whose own record this flight goes on)
