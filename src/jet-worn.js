@@ -33,7 +33,7 @@ if (uWorn.y > 0.01) {
   // salt and dust: a pale dry bloom, thickest forward and below, patchy, rubbed into streaks, lying in the low places
   float fore = mix(1.0, 0.5, smoothstep(-6.0, 7.0, vHurtAt.z)) * (!skinFin && vNormalMapUv.x > 0.5 ? 1.0 : 0.8);
   float bloom = smoothstep(0.52 - 0.42 * uWorn.y, 1.10 - 0.18 * uWorn.y, skinSheen.g * 0.62 + skinSheen.b * 0.42 + skinSheen.r * 0.2 + skinGrain * 0.22 + skinGrime * 0.3) * fore * uWorn.y * (1.0 - hurtSoot) * (1.0 - uSoak);
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.50, 0.495, 0.47), bloom * 0.46);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.50, 0.495, 0.47), bloom * 0.40);
   roughnessFactor = mix(roughnessFactor, 0.9, min(1.0, bloom * 1.5)); metalnessFactor *= 1.0 - 0.8 * bloom;
 }
 if (uWorn.w > 0.01) {

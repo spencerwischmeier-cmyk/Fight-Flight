@@ -26,7 +26,7 @@ import { SKIES, duskFrom } from '/src/sky.js';
 import { Post } from '/src/post.js';
 import { Jet } from '/src/jet.js';
 import { game } from '/src/game.js';
-import { PAINTS } from '/src/paint.js';
+import { paintById } from '/src/paint.js';
 import { prepareHurt } from '/src/aircraft/hurt.js';
 import { decode, schemeOf } from '/src/paint-own.js';
 import { buildPlume } from '/src/plume.js';
@@ -61,7 +61,7 @@ try {
   for (const s of ${shotsArg}) {
     const want = s.sky ?? 'dusk', p = want === 'dusk' ? dusk : SKIES[want];
     if (want !== sky) { atmo.use(want, p); jet.scene.environment = envs[want] ??= jet.skyChanged(); jet.scene.environmentIntensity = p.env; sky = game.scenery.sky = want; }
-    const scheme = PAINTS.find(q => q.id === (s.paint ?? 'grey')) ?? (/^[\\d.]+$/.test(s.paint) ? schemeOf(decode(s.paint)) : {}); const p0 = performance.now(), wore = jet.airframe + jet.paintId; jet.setAirframe(s.jet ?? 'sf26', scheme); if (jet.scheme !== scheme) jet.setPaint(scheme); const took = wore !== jet.airframe + jet.paintId ? ' (put on in ' + Math.round(performance.now() - p0) + ' ms)' : '';
+    const scheme = paintById(s.paint ?? 'grey') ?? (/^[\\d.]+$/.test(s.paint) ? schemeOf(decode(s.paint)) : {}); const p0 = performance.now(), wore = jet.airframe + jet.paintId; jet.setAirframe(s.jet ?? 'sf26', scheme); if (jet.scheme !== scheme) jet.setPaint(scheme); const took = wore !== jet.airframe + jet.paintId ? ' (put on in ' + Math.round(performance.now() - p0) + ' ms)' : '';
     if (jet.studio !== !!s.studio) jet.setStudio(!!s.studio);
     const L = s.light ?? {}, out = a => new THREE.Vector3(a[0], a[1], a[2]).applyQuaternion(flight.quat).add(flight.pos);
     game.combat = { player: { damage: s.damage ?? 0 }, now: 10, parts: [], missiles: [], flashT: L.gun ? 11 : 0, gunN: 1, gunAt: new THREE.Vector3(0.6, 0.2, -5) }; jet.moment = new jet.moment.constructor();

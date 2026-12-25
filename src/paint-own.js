@@ -20,7 +20,7 @@ export const FINISHES = [
   { id: 'metal', name: 'Metal', rough: 0.54, metal: 1.82, shine: 1.25 },
 ];
 // polished aluminium gives back most of what falls on it: as pale as this, or it reads as grey paint (round 13)
-const BARE = '#d3d4d2', BARE_UNDER = '#c6c8c8';
+const BARE = '#c6c8c7', BARE_UNDER = '#bcbfc0';
 
 export const PARTS = ['main', 'second', 'trim', 'pattern', 'finish', 'number', 'badge', 'edge'];
 const MOST = { main: TINS.length, second: TINS.length, trim: TINS.length, pattern: PATTERNS.length, finish: FINISHES.length, number: 100, badge: BADGES.length, edge: EDGES.length };
