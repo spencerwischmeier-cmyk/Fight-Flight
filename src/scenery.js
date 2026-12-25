@@ -1011,7 +1011,7 @@ export function install() {
 const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h.flight = game.flight; h.smooth = world.qualityName === 'smooth'; h.flying = game.started; h.spare = world.spare ?? 0;
       h.combat = game.combat; h.gear = model?.anchors?.gear; h.size = model?.size?.length > 1 ? model.size : null; stepGround(h);
     }
-    camera.getWorldDirection(look3); trees?.stood(around.see(c, d, x, z, look3, world.qualityName === 'smooth'), c);
+    camera.getWorldDirection(look3); trees?.stood(around.see(c, d, x, z, look3, world.qualityName === 'smooth', undefined, world.spare), c);
     camera.getWorldDirection(look3);
     const near = close.ready && d < (world.qualityName === 'smooth' ? 1400 : FIELD_NEAR) && c.y < spot.height + 1500;
     close.mesh.visible = near && (d < 900 || x * look3.x - c.y * look3.y + z * look3.z + 700 > 0);

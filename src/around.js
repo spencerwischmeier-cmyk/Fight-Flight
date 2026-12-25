@@ -431,6 +431,7 @@ export class Around {
       () => {
         const p = this.under.geometry, s1 = new Float32Array(at.length * 4), l1 = new Uint8Array(at.length * 4); at.forEach((i, j) => { s1.set(spot.subarray(i * 4, i * 4 + 4), j * 4); l1.set(look.subarray(i * 4, i * 4 + 4), j * 4); });
         p.dispose(); p.setAttribute('aSpot', new THREE.InstancedBufferAttribute(s1, 4)); p.setAttribute('aLook', new THREE.InstancedBufferAttribute(l1, 4)); p.setAttribute('aLean', new THREE.InstancedBufferAttribute(new Float32Array(lean), 2)); p.instanceCount = at.length;
+        this.shaded = at; this.spared = 0;
         this.ready = true; this.tasks = []; this.onReady?.();
       }];
   }
@@ -449,7 +450,10 @@ export class Around {
     for (const { geometry: { attributes: a } } of [this.stand, this.under]) { const s = a.aSpot.array, l = a.aLook.array; for (let i = 0; i < a.aSpot.count; i++) l[i * 4 + 3] = lit[Math.round((s[i * 4 + 2] - isl.z + isl.radius) / isl.cell) * n1 + Math.round((s[i * 4] - isl.x + isl.radius) / isl.cell)]; a.aLook.needsUpdate = true; }
   }
   // x, z: from the camera to the airfield; look: the way the camera looks. The relief comes and goes softly, the trees shrink into the painted woods high up.
-  see(c, d, x, z, look, smooth, dt = 0.016) {
+  see(c, d, x, z, look, smooth, dt = 0.016, spare = 0) {
+    if (this.ready && spare !== this.spared) {               // (what the governor wants spared: a tenth fewer trees at each step, and their shadows with them)
+      this.spared = spare; const n = this.stand.geometry.instanceCount = Math.round(this.count * (1 - 0.1 * spare)); let m = this.shaded.length; while (m > 0 && this.shaded[m - 1] >= n) m--; this.under.geometry.instanceCount = m;
+    }
     const on = this.ready && !smooth; this.share = on ? Math.min(1, this.share + dt / 1.5) : 0; this.u.uAround.value = this.share;
     const k = on ? 1 - step01(700, 1050, c.y) : 0, seen = k > 0.02 && d < SEEN && (d < 1900 || x * look.x + z * look.z + 1900 > 0);
     this.uFade.value = k * this.share; this.stand.visible = seen; this.under.visible = seen && d < 1900 && c.y < 450; this.stones.visible = seen && d < 2600;

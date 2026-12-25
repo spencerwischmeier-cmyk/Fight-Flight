@@ -263,7 +263,7 @@ uniform (`World.setCost`).
 - **The small things first** (round 13): `spare` on each rung, 0 to 3, is `world.spare`, and whoever draws them asks: the last wisps of old smoke and how many puffs may lie over one
   another (`CUT`, `LAID` in `combat.js`; 11, 18 and 28% less smoke to fill), shreds of cloud (`cloud-wake.js`), trees (a tenth fewer at each, the near ones from lower down, none at 3:
   `trees.js`), at the airfield and on the ship the looks a point takes at a photograph on the ground seen slantwise (8, 5, 4, 2: `lookLess` in `base-ground.js`) and the tufts of
-  grass (22% fewer at each: `base-lamps.js`), people from further than 900, 800 or 700 m, how often the passing of time is worked out (`sky-hours.js`: every 5, 9, 13, 17 s). Soot is not on the list: it is four looks a point on one aircraft, and only when hurt.
+  grass (22% fewer at each: `base-lamps.js`), the trees round it and their shadows (a tenth fewer: `around.js`), people from further than 900, 800 or 700 m, how often the passing of time is worked out (`sky-hours.js`: every 5, 9, 13, 17 s). Soot is not on the list: it is four looks a point on one aircraft, and only when hurt.
 - **A screen of 100 beats a second or more** (`Pacer`): the loop draws on every second beat, an even 60. Before, a picture that took 10 ms was shown for one beat and the next for two.
   A 90 one is drawn on every beat.
 - **Kept** as `sft-gov-auto` (`-best`, `-smooth`) once a step has lasted 8 s; the next flight starts there.
