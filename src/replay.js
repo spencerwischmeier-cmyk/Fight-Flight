@@ -441,3 +441,75 @@ export class Reel {
     this.lens = (this.lens ?? new THREE.Vector3()).copy(eye);
   }
 }
+
+// Join it to the page. `o`: { game, flight, camera, jet, combat, world, sound }. Returns the Reel (null-safe for main.js:
+// `on`, `dt`, step, run), with `tape`, `play()` and `leave()`.
+export function makeReplay(o) {
+  const { combat, sound, world } = o, $ = id => (typeof document === 'undefined' ? null : document.getElementById(id));
+  const layer = $('replay'), bar = $('rp-bar'), word = $('rp-view'), clock = $('rp-clock'), starts = [$('db-replay'), $('so-replay')].filter(Boolean);
+  const tape = new Tape();
+  let sky0 = null, shown = 0, wasDown = true, downAt = 0;
+  const put = (el, text) => { if (el && el.textContent !== text) el.textContent = text; };
+  const hear = (name, a, b) => {
+    if (name === 'explode') sound.event('explode', a, b);
+    else if (name === 'launch') sound.play('launch', { pos: a, gain: 0.9, ref: b ? 500 : 900 });
+    else if (name === 'flare') sound.play('flare', { pos: a, gain: 0.8, ref: 350 });
+    else if (name === 'gun') { if (sound.gun) sound.gun.voice = sound.play('gun', { gain: 0.8, vary: 0.03 }); }
+    else if (name === 'gunStop' && sound.gun?.voice) sound._gunStop?.();
+  };
+  const reel = new Reel({
+    flight: o.flight, combat, jet: o.jet, tape, heightAt: (x, z) => game.scenery?.heightAt?.(x, z) ?? 0, sound: hear,
+    onCut: v => { world.reset = true; put(word, VIEWS[v] ?? ''); },
+    onEnd: why => {
+      world.reset = true;
+      document.body.classList.remove('replay'); if (layer) layer.hidden = true;
+      if (sky0 && why !== 'begin' && game.scenery?.sky !== sky0) game.scenery.setSky(sky0);
+      sky0 = null;
+    },
+  });
+  const offer = v => { for (const b of starts) b.hidden = !v; };
+  reel.play = () => {
+    if (game.started || reel.on || !reel.can) return false;
+    const S = game.scenery; sky0 = S?.sky ?? null;
+    try {
+      if (tape.sky && S?.setSky && S.sky !== tape.sky) S.setSky(tape.sky);
+      if (!reel.start()) return false;
+    } catch (e) { console.error('No replay:', e); reel.stop('error'); offer(false); return false; }
+    document.body.classList.add('replay'); if (layer) layer.hidden = false;
+    marks(); $('rp-cam')?.focus({ preventScroll: true });
+    return true;
+  };
+  // a small mark on the bar for every moment there is to go to
+  function marks() {
+    if (!bar) return;
+    for (const m of [...bar.querySelectorAll('b')]) m.remove();
+    for (const m of reel.moments) { const b = document.createElement('b'); b.style.left = `${(100 * (m.t - reel.from) / (reel.to - reel.from)).toFixed(1)}%`; bar.append(b); }
+  }
+  listen(tape, on, game);
+  on('begin', () => { reel.stop('begin'); tape.clear(); offer(false); });
+  on('tick', dt => { tape.tick(dt, o.flight, combat); if (tape.sky !== game.scenery?.sky) tape.sky = game.scenery?.sky ?? null; });
+  on('end', () => offer(reel.can));
+  // main.js has placed its own camera: the replay's goes in its place
+  on('camera', camera => { if (reel.on) try { reel.look(camera, world.width / world.height); } catch (e) { console.error('The replay failed:', e); reel.stop('error'); } });
+  on('frame', dt => {
+    // Triangle on a controller starts it from the free-flight card, which the title screen's buttons cannot reach
+    const so = starts[starts.length - 1];
+    if (!reel.on && !game.started && so && !so.hidden && so.offsetParent) {
+      let down = false; try { for (const p of navigator.getGamepads?.() ?? []) if (p?.connected) { down = !!p.buttons[3]?.pressed; break; } } catch (e) { /* no controllers here */ }
+      if (down && !wasDown) reel.play();
+      wasDown = down;
+    } else wasDown = true;
+    if (!reel.on || (shown += dt) < 0.1) return;
+    shown = 0;
+    const left = Math.max(0, Math.ceil(reel.to - reel.t));
+    put(clock, `0:${String(left % 60).padStart(2, '0')}`.replace(/^0/, String(Math.floor(left / 60))));
+    bar?.style.setProperty('--p', ((reel.t - reel.from) / (reel.to - reel.from)).toFixed(3));
+  });
+  for (const b of starts) b.addEventListener('click', e => { e.stopPropagation(); reel.play(); });
+  $('rp-back')?.addEventListener('click', () => reel.stop('leave'));
+  $('rp-cam')?.addEventListener('click', () => reel.change());
+  $('rp-next')?.addEventListener('click', () => reel.next());
+  layer?.addEventListener('pointerdown', e => { downAt = e.target.closest?.('button') ? 0 : e.timeStamp; });
+  layer?.addEventListener('pointerup', e => { if (downAt && e.timeStamp - downAt < 500) reel.change(); downAt = 0; });
+  return reel;
+}

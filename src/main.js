@@ -17,6 +17,7 @@ import { SFX, VOICE, MUSIC } from './sounds.js';
 import { game, emit, on } from './game.js';
 import { Takeoff } from './takeoff.js';
 import { Ahead, friendAhead } from './ahead.js';
+import { makeReplay } from './replay.js';          // replay: end replay
 import { Governor, Beat } from './governor.js';
 import { install as scenery } from './scenery.js';
 import { install as arsenal } from './arsenal.js';
@@ -495,7 +496,7 @@ let aheadIn = 200;                               // frames until the friends' sh
 // The friends' shapes are asked for behind the title, the hangar and the briefing: the player's own kind (a wingman
 // flies what the player flies), and on a briefing the transport too (the one other kind a mission brings).
 function workAhead() {
-  if (started || lost) return;
+  if (started || lost || replay?.on) return;
   if (!NOWARM && --aheadIn <= 0 && !game.hangar?.isOpen && !jet.job) {
     aheadIn = 45;
     const id = jet.airframeId; if (id) ahead.want('friend:' + id, () => friendAhead(id, combat, jet));
@@ -503,6 +504,7 @@ function workAhead() {
   }
   ahead.step();
 }
+let replay = null;                               // replay: the flight just flown, seen again (src/replay.js) end replay
 let photo = null;                                // photo mode (src/photo.js): the game frozen, the camera the player's own
 const heard = { flight: null, combat: null, camera, view: '', started: false, input: null, dead: false, film: false, scenery: null };      // what the sound needs to know each frame
 const still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false, targetHold: false, lookX: 0, lookY: 0, lookActive: false, lookDX: 0, lookDY: 0 };
@@ -527,12 +529,14 @@ function tick(now) {
     if (filming) { input = still; film.step(dt); }
     else if (down) flight.update(dt, still);               // shot down: the controls go dead until the jet is back
     else if (started) { flight.gust = game.scenery?.gust ?? null; flight.update(dt, input); }
+    else if (replay?.step(dt));                            // replay: the recording moves the jet end replay
     else { idle.x = 0.1 * Math.sin(simTime * 0.13); flight.update(dt, idle); }   // drifting along behind the title
     if (flight.shift.lengthSq() > 0) {          // the world wrapped: bring last frame's camera and the fight along
       world.prev.uPrevPos.value.add(flight.shift);
       combat.shift(flight.shift);
     }
-    jet.update(dt, flight);
+    jet.update(replay?.on ? replay.dt : dt, flight);
+    if (replay?.on) replay.run();                          // replay: and everything else in the sky end replay
     // (while the film runs nothing of the flight to come moves on: no fight, no mission clock, no knocks)
     if (started && !filming) { combat.update(dt, input, simTime); emit('tick', dt, input, simTime); }
     // (buffet near the stall and in a hard turn is the camera's own business now: it reads flight.buffet)
@@ -869,6 +873,7 @@ async function boot() {
   Object.defineProperties(game, { started: { get: () => started }, paused: { get: () => paused }, mode: { get: () => mode }, time: { get: () => simTime } });
   game.photo = photo = makePhoto({ game, flight, camera, jet, rig, world, menu: ui.menu, redraw: () => { pauseDraws = 24; } });
   step('Arming…', 0.9);
+  game.replay = replay = makeReplay({ game, flight, camera, jet, combat, world, sound });      // replay: end replay
   // the display points at what a mission is asking for, and its radar shows the land
   // (`at` is a list of places the objective is about, { x, y, z } each: the display marks them)
   on('mission:objective', o => { hud.goal = !!(o && o.text); hud.marks = o && Array.isArray(o.at) && o.at.length ? o.at : null; });

@@ -35,6 +35,7 @@
 <link rel="modulepreload" href="src/game.js" data-kb="1">
 <link rel="modulepreload" href="src/takeoff.js" data-kb="6">
 <link rel="modulepreload" href="src/ahead.js" data-kb="1">
+<link rel="modulepreload" href="src/replay.js" data-kb="12">
 <link rel="modulepreload" href="src/governor.js" data-kb="4">
 <link rel="modulepreload" href="src/scenery.js" data-kb="16">
 <link rel="modulepreload" href="src/arsenal.js" data-kb="13">
@@ -64,6 +65,7 @@
 <link rel="modulepreload" href="src/fortress.js" data-kb="13">
 <link rel="modulepreload" href="src/friend-shape.js" data-kb="8">
 <link rel="modulepreload" href="src/foe-look.js" data-kb="3">
+<link rel="modulepreload" href="src/tape.js" data-kb="4">
 <link rel="modulepreload" href="src/island-shape.js" data-kb="6">
 <link rel="modulepreload" href="src/sky-clouds.js" data-kb="3">
 <link rel="modulepreload" href="src/storm.js" data-kb="7">
@@ -414,6 +416,12 @@ body.ready #status::after{display:none}
   </div>
 </section>
 <!-- Photo mode (src/photo.js): the layer takes the fingers; the row is all that shows. Not a panel: the sticks are the camera's. -->
+<!-- the replay (src/replay.js): tap the picture for another camera -->
+<section id="replay" aria-label="Replay" hidden>
+  <p id="rp-head"><b>Replay</b> <span id="rp-view"></span></p>
+  <div id="rp-foot"><div id="rp-bar"><i></i></div><span id="rp-clock"></span>
+    <button id="rp-back" data-back>Back</button><button id="rp-cam">Camera</button><button id="rp-next">Next kill</button></div>
+</section>
 <div id="photo" hidden>
   <div id="photo-row">
     <button id="photo-back">Back<small class="ph">Circle</small></button>
@@ -426,6 +434,18 @@ body.ready #status::after{display:none}
   </div>
 </div>
 <style>
+#replay{position:fixed;inset:0;z-index:60;touch-action:none}
+#replay[hidden]{display:none}
+#rp-head{position:absolute;left:calc(var(--gl) + 14px);top:calc(var(--gt) + 10px);margin:0;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);text-shadow:0 1px 3px rgba(0,0,0,.7);pointer-events:none}
+#rp-head b{color:var(--amber);font-weight:600;margin-right:6px}
+#rp-foot{position:absolute;left:calc(var(--gl) + 14px);right:calc(var(--gr) + 14px);bottom:calc(var(--gb) + 10px);display:flex;align-items:center;gap:8px}
+#rp-bar{position:relative;flex:1 1 auto;height:3px;border-radius:2px;background:rgba(255,255,255,.28)}
+#rp-bar i{position:absolute;inset:0;border-radius:2px;background:var(--amber);transform-origin:0 50%;transform:scaleX(var(--p,0))}
+#rp-bar b{position:absolute;top:-4px;width:3px;height:11px;margin-left:-1px;border-radius:1px;background:var(--ink)}
+#rp-clock{min-width:34px;font-size:12px;font-variant-numeric:tabular-nums;text-align:right;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+#rp-foot button{min-width:44px;height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--glass);color:var(--ink);font-size:11px;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+@media (max-width:560px){#rp-foot{flex-wrap:wrap;justify-content:center}#rp-bar{flex:1 1 calc(100% - 50px)}}
+body.replay #start,body.replay #mission,body.replay #sortie,body.replay #flown,body.replay #toast,body.replay #radio,body.replay #hudc{display:none!important}
 #photo{position:fixed;inset:0;z-index:60;touch-action:none;cursor:grab}
 #photo-row{position:absolute;left:50%;bottom:calc(var(--gb) + 10px);transform:translateX(-50%);display:flex;gap:8px;max-width:calc(100% - var(--gl) - var(--gr) - 12px);padding:6px;border-radius:999px;background:var(--glass);border:1px solid var(--line);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 #photo-row[hidden]{display:none}
@@ -679,7 +699,7 @@ body.m-words #toast{visibility:hidden}
       <p class="dim earned" id="db-earned" hidden></p>
     </div>
     <div class="db-table" id="db-table"></div>
-    <div class="btns"><button class="wide" id="db-menu" data-back>Main menu</button><button class="wide" id="db-hangar" hidden>Hangar</button><button class="wide" id="db-again">Fly again</button><button class="wide" id="db-from" hidden>From the checkpoint</button><button class="wide main" id="db-next">Next mission</button></div>
+    <div class="btns"><button class="wide" id="db-menu" data-back>Main menu</button><button class="wide" id="db-hangar" hidden>Hangar</button><button class="wide" id="db-replay" hidden>Watch the replay</button><button class="wide" id="db-again">Fly again</button><button class="wide" id="db-from" hidden>From the checkpoint</button><button class="wide main" id="db-next">Next mission</button></div>
     <p class="padhint full"><b>D-pad</b> move · <b>Cross</b> choose · <b>Circle</b> main menu</p>
   </div>
   <div class="sheet" id="mission-end" role="dialog" aria-label="Campaign complete" hidden>
@@ -762,6 +782,7 @@ body.m-words #toast{visibility:hidden}
 #hangar .hg-two .wide{flex:1 1 0;min-width:0}
 /* the sortie card: what a free flight came to, over the title screen (under its name) until it is tapped away */
 #sortie{position:fixed;left:0;right:0;top:calc(var(--gt) + clamp(40px,11vmin,74px));display:flex;justify-content:center;padding:0 var(--gr) 0 var(--gl);pointer-events:none}
+#sortie{align-items:center;gap:8px}#so-replay{pointer-events:auto;min-height:48px;max-width:120px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--glass);color:var(--ink);font-size:11px;letter-spacing:.12em;text-transform:uppercase}#so-replay[hidden]{display:none}#so-replay .ph{display:none;font-size:9px;color:var(--ink-dim)}.pad #so-replay .ph{display:block}
 #sortie-card{pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:230px;max-width:100%;padding:8px 20px 7px;border-radius:14px;border:1px solid var(--amber);
   background:rgba(14,19,27,.82);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:sortie .35s ease-out}
 @keyframes sortie{from{opacity:0;transform:translateY(-8px)}}
@@ -965,6 +986,7 @@ body.m-words #toast{visibility:hidden}
     <span class="so-medals" id="so-jet" hidden></span>
     <span class="so-hint" id="so-hint">Tap to close</span>
   </button>
+  <button id="so-replay" hidden>Watch the replay<small class="ph">Triangle</small></button>
 </aside>
 <!-- which aircraft is being flown: on the title screen (asides, so the controller stays with the title screen)... -->
 <aside id="flown" hidden><i>Your aircraft</i><b id="fl-name"></b><span id="fl-kind"></span></aside>
