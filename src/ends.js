@@ -50,10 +50,11 @@ export function chooseEnd(o, r = Math.random()) {
 }
 
 // ---------------------------------------------------------------- the enemy's shape, cut in four
-const shapes = {};
+const shapes = {}, uncut = {};
+const wholeShape = kind => (uncut[kind] ??= buildEnemyShape(kind, false, false));          // (half the work of a cut: on the title screen it has a frame to itself)
 export function cutShape(kind) {
   if (shapes[kind]) return shapes[kind];
-  const g = buildEnemyShape(kind, false, false), P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, I = g.index?.array, n = P.count, T = (I ? I.length : n) / 3, at = k => (I ? I[k] : k), PA = P.array, NA = N.array, CA = C.array;
+  const g = wholeShape(kind), P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, I = g.index?.array, n = P.count, T = (I ? I.length : n) / 3, at = k => (I ? I[k] : k), PA = P.array, NA = N.array, CA = C.array;
   // the closed parts it was built from: corners that share a triangle or a place belong together
   const up = new Int32Array(n), seen = new Map(), find = a => { while (up[a] !== a) a = up[a] = up[up[a]]; return a; };
   for (let i = 0; i < n; i++) up[i] = i;
@@ -119,7 +120,7 @@ export function cutShape(kind) {
     mids.push(new THREE.Vector3((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2)); reach.push(Math.max(hi[0] - lo[0], hi[2] - lo[2]) / 2);
     hot.push(p === NOSE || p === TAIL ? new THREE.Vector3(0, 0.2, zm) : new THREE.Vector3(root[p] * 1.1, mids[p].y, mids[p].z));
   }
-  g.dispose();
+  g.dispose(); delete uncut[kind];
   return (shapes[kind] = { geometry: geo, mids, reach, hot, tris: idx.length / 3 });
 }
 // For the viewer: a broken jet with its parts pulled `gap` metres apart (modelshot, shapeview: src/ends.js:buildBroken).
@@ -409,7 +410,7 @@ export class Ends {
 
   // ---------------------------------------------------------------- drawing
   // Lay out the broken ones for this frame. warm: the first frames, with everything drawn empty so its shader is built; after
-  // those, one kind's shape is cut a frame, while the title is still up.
+  // those, one kind's shape is built or cut every fourth frame, while the title is still up.
   draw(warm, laid = 0) {
     for (const m of this.meshes) m.geometry.instanceCount = 0;
     for (let k = 0; k < HULKS; k++) {
@@ -427,7 +428,7 @@ export class Ends {
       }
     }
     for (const m of this.meshes) m.visible = m.geometry.instanceCount > 0 || (warm && m === this.meshes[0]);
-    if (!warm && this.made < this.meshes.length && laid > 20 && laid % 4 === 0) this._ready(ENEMY_KINDS[this.made++]);
+    if (!warm && this.made < this.meshes.length && laid > 20 && laid % 4 === 0) { const kind = ENEMY_KINDS[this.made]; if (laid % 8) { if (!shapes[kind]) wholeShape(kind); } else { this._ready(kind); this.made++; } }
   }
   // The fire on one that is falling (combat.js, _drawJets), d metres from the camera.
   burns(S, e, d, now) {
