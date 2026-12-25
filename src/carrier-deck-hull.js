@@ -47,7 +47,7 @@ void main() {
   vec3 rust = mix(vec3(0.17, 0.062, 0.022), vec3(0.075, 0.032, 0.018), a.b); float rusty = 0.55 * weld * smoothstep(0.55, 0.72, a.b);
   // what has run out of a scupper or off a bracket, and the mouth it came from
   float mouth = 0.0;
-  if (level < 0.5 && vGlow < 0.05) for (int i = 0; i < 2; i++) {
+  if (level < 0.5 && vGlow < 0.05 && pw < 0.6) for (int i = 0; i < 2; i++) {
     float w = i == 0 ? 3.9 : 6.3, k = q.x / w + float(i) * 0.37, col = floor(k), r = h1(col + float(i) * 17.0 + isle * 53.0 + step(0.0, p.x) * 91.0); if (r < 0.38) continue;
     float y0 = isle > 0.5 ? (r > 0.7 ? 25.3 : 30.3) - 2.6 * h1(col * 3.1) : (r > 0.72 ? 15.4 : 11.2) - 5.0 * h1(col * 3.1), x = (fract(k) - 0.25 - 0.5 * h1(col * 7.7)) * w + 0.05 * sin(q.y * 2.1 + col), down = y0 - q.y, len = 1.2 + 5.0 * h1(col * 5.3), wide = 0.05 + 0.035 * max(down, 0.0);
     rusty = max(rusty, step(0.0, down) * exp(-down / len) * exp(-x * x / (wide * wide)) * (0.55 + 0.6 * a.g) * (i == 0 ? 0.85 : 0.6)); mouth = max(mouth, SOFT(length(vec2(x, down)), 0.09) * show);
@@ -93,7 +93,7 @@ void main() {
   vec3 N = normalize(uTurn * normalize(n - T * dish.x - B * (dish.y + 0.25 * weld * sign(fc.y - 0.5)))); float up = 0.5 + 0.5 * N.y, nv = max(dot(N, V), 0.03), f0 = 0.04; rough = mix(rough, min(rough, 0.28), uWet * 0.7); c *= 1.0 - 0.22 * uWet;
   if (glass + lit > 0.5) rough = 0.08;
   vec3 R = reflect(-V, N), amb = uAmb * mix(0.36, 1.0, up) + uSunE * 0.012 * (1.0 - up);
-  if (below > 0.5) { float sea = max(-n.y, 0.0) + 0.25; vec2 w = q * 0.07 + vec2(uTime * 0.035, p.y * 0.05); float net = texture2D(uNoise, w).g * texture2D(uNoise, w * 1.7 - vec2(uTime * 0.05, 0.3)).g; amb += sea * (uAmb * 0.35 + uSunE * max(s.y, 0.0) * (0.012 + 0.09 * smoothstep(0.14, 0.48, net) * exp(-p.y / 14.0))); }          // (light that dances on her side)
+  if (below > 0.5) { float sea = max(-n.y, 0.0) + 0.25; amb += sea * (uAmb * 0.35 + uSunE * max(s.y, 0.0) * 0.012); if (s.y > 0.12 && pw < 0.5) { vec2 w = q * 0.07 + vec2(uTime * 0.035, p.y * 0.05); float net = texture2D(uNoise, w).g * texture2D(uNoise, w * 1.7 - vec2(uTime * 0.05, 0.3)).g; amb += sea * uSunE * s.y * 0.09 * smoothstep(0.14, 0.48, net) * exp(-p.y / 14.0); } }          // (light that dances on her side)
   vec3 col = c * (uSunE * max(dot(N, uSunDir), 0.0) * 0.3183 * lets + amb * open);
   float fr_ = slant(nv, rough, f0); vec3 sky = R.y > 0.0 ? skyLut(normalize(R + vec3(0.0, 0.2 * rough, 0.0))) : uAmb * 0.25; col += sky * fr_ * open * (1.0 - 0.55 * rough) * mix(0.75, 1.0, lets) + uSunE * lets * glint(N, V, max(rough, 0.09)) * 0.8;
   col += c * lamplight(p, n);
