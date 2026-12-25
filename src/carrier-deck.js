@@ -21,7 +21,7 @@ export class DeckClose {
   constructor(ship, far) {
     this.ship = ship; this.on = false; this.ready = false; this.shake = 0; this.then = 0; this.job = null; this.maskAt = new THREE.Vector3(); this.fast = 0;
     this.stage = { shot: -99, stand: false, jet: null, trap: -1, free: -1, coming: Infinity }; this._jet = [0, 0]; this.fired = -99; this.wired = -99; this.freed = -99; this.held = -1; this.shuttle = 0;
-    this.u = deckUniforms(far, game.world, game.atmo ?? game.world?.atmo);
+    const world = game.world ?? ship.C?.world, atmo = game.atmo ?? ship.C?.jet?.atmo; this.u = deckUniforms(far, world, atmo);          // (made with the fight, before the notice board has the world on it)
     const mat = (v, f, defines = {}) => new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: v, fragmentShader: f, defines });
     const mesh = (g, m, name, order) => { const o = new THREE.Mesh(g, m); o.name = name; o.visible = false; o.frustumCulled = false; o.renderOrder = order; o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; return o; };
     this.skin = mesh(new THREE.BufferGeometry(), mat(SKIN_VERT, SKIN_FRAG), 'deck skin', -1); this.fit = mesh(new THREE.BufferGeometry(), mat(FIT_VERT, FIT_FRAG), 'deck fittings', -2); this.fit.material.side = THREE.DoubleSide;
