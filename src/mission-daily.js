@@ -124,7 +124,7 @@ export function dailyFor(key, kinds = []) {
   const twist = D.pick(twists), T = TWISTS[twist], sky = D.pick(SKIES), m = JOBS[job](D, twist === 'aces' ? 'ace' : null, twist === 'guns'), name = `${D.pick(NAMES[0])} ${D.pick(NAMES[1])}`;
   if (T.kind) m.phases[0].groups.push({ n: 1, at: 3, kind: T.kind, bearing: 0, distance: 8500, hold: 20 });
   m.phases[0].start = { toast: T.tag };
-  const all = worth(m) * (twist === 'guns' && job === 'hold' ? 0.55 : 1), up = f => Math.round(all * f / 100) * 100;
+  const all = worth(m) * (twist === 'guns' && job === 'hold' ? 0.85 : 1), up = f => Math.round(all * f / 100) * 100;
   return {
     id: 'daily', name, sky, ...m, blurb: T.tag, expect: T.line, brief: [m.text],
     lives: twist === 'once' ? 0 : 3, time: twist === 'fuel' ? FUEL[job] : undefined,

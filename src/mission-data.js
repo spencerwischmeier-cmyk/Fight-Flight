@@ -288,7 +288,7 @@ export const MISSIONS = [
     blurb: 'A strike post has gone up on Stonewake. Destroy it at first light.',
     checkpoints: true,
     brief: ['m6Brief1', 'm6Brief2'],
-    expect: 'Eight targets on the island: a radar on the summit, three gun sites, two missile sites and two fuel tanks. Missiles lock them like anything else; rockets and the gun work from close in. A few fighters fly cover, and later a jammer: while it is up you can lock nothing that flies until you are close, but it can be locked itself.',
+    expect: 'Eight targets on the island: a radar, three gun sites, two missile sites and two fuel tanks. Missiles lock them; rockets and the gun work from close in. Later a jammer comes with fighters: take it first, they cannot be locked near it.',
     suits: { by: 'armour', text: 'Tough and well armed does well here: there is flak all the way in.' },
     lives: 5, par: 270, ranks: { S: 9400, A: 8700, B: 7000, easy: { S: 7700, A: 7350, B: 6500 }, hard: { S: 9400, A: 8000, B: 4500 } },       // (ground fire never stops: one more life than the air fights)
     goal: { island: 'Stonewake', reach: 2600 },
@@ -375,7 +375,7 @@ export const MISSIONS = [
     blurb: 'Three transports are crossing to Harrow. See them over the water.',
     checkpoints: true,
     brief: ['m8Brief3', 'm8Brief2'],
-    expect: 'Three and a half minutes. Flights come from every side and go for the transports until a lock or a hit turns them on you. A gunship waits on the way: its guns point up and out, so come down on it from right above. Every transport across counts.',
+    expect: 'Three and a half minutes. Flights from every side go for the transports until a lock or a hit turns them on you. A gunship waits low on the way: come down on it from right above.',
     suits: { by: 'speed', text: 'Fast does well here: the flights come in far apart.' },
     lives: 4, ranks: { S: 16200, A: 14500, B: 11000, easy: { S: 13200, A: 12900, B: 10500 }, hard: { S: 20300, A: 17500, B: 13000 } },
     goal: { island: 'Harrow', reach: 2600 },
