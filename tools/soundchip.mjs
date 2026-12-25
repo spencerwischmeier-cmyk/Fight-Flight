@@ -220,7 +220,7 @@ class Element_ extends Node_ {
   run() {
     const el = this.el; if (!el.playing || el.muted || !el.buf) return SILENT;
     const L = el.buf.getChannelData(0), R = el.buf.getChannelData(1); let p = el.pos;
-    for (let i = 0; i < BLOCK; i++, p++) { if (p >= L.length) p = 0; this.out[0][i] = L[p]; this.out[1][i] = R[p]; }
+    for (let i = 0; i < BLOCK; i++, p++) { if (p >= L.length) { p = 0; if (!el.loop) { el.done = true; el.playing = false; for (const f of el.on.ended ?? []) f(); } } this.out[0][i] = L[p]; this.out[1][i] = R[p]; }
     el.pos = p; return this.out;
   }
 }
@@ -277,13 +277,19 @@ export function wav({ L, R }, file) {
 }
 
 // ---- the page the Sound class expects, on a clock stepped by hand
-export async function bench({ store = {}, seed = 7 } = {}) {
+// (from: at what second a piece of music starts; 20 lies past every quiet beginning, for measuring)
+export async function bench({ store = {}, seed = 7, ...opts } = {}) {
   let r = seed; Math.random = () => { r = (r * 16807) % 2147483647; return r / 2147483647; };
   let now = 0; const timers = new Map(); let id = 1; const realImmediate = setImmediate;
   globalThis.document = { addEventListener() {}, hidden: false }; globalThis.window = globalThis; window.AudioContext = Chip;
   Object.defineProperty(performance, 'now', { value: () => now * 1000, configurable: true });
   globalThis.setTimeout = (f, ms = 0) => { timers.set(id, { f, at: now + ms / 1000 }); return id++; }; globalThis.clearTimeout = i => timers.delete(i);
-  globalThis.Audio = class { constructor() { this.pos = 0; this.playing = false; this.muted = false; } addEventListener() {} play() { this.playing = true; return Promise.resolve(); } pause() { this.playing = false; } set src(u) { this.url = u; this.buf = clip(u.replace(/^audio\//, '')); this.pos = Math.round(20 * RATE); } get src() { return this.url; } };
+  globalThis.Audio = class {
+    constructor() { this.pos = 0; this.playing = false; this.muted = false; this.on = {}; } addEventListener(n, f) { (this.on[n] ??= []).push(f); } play() { this.playing = true; this.done = false; return Promise.resolve(); } pause() { this.playing = false; }
+    set src(u) { this.url = u; this.done = false; this.playing = false; if (u.startsWith('data:')) { this.buf = null; this.pos = 0; return; } this.buf = clip(u.replace(/^audio\//, '')); this.pos = Math.round((opts.from ?? 20) * RATE); } get src() { return this.url; }
+    get paused() { return !this.playing; } get ended() { return !!this.done; } get readyState() { return this.buf ? 4 : 0; } get duration() { return this.buf?.duration ?? 0; }
+    get currentTime() { return this.pos / RATE; } set currentTime(t) { this.pos = Math.round(t * RATE); }
+  };
   globalThis.fetch = async u => { const f = path.join(ROOT, String(u)); if (!existsSync(f)) return { ok: false }; const b = readFileSync(f); return { ok: true, arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }; };
   const { Sound } = await import('../src/audio.js');
   const keep = { ...store }, s = new Sound({ store: { get: (k, d) => keep[k] ?? d, set: (k, v) => { keep[k] = v; } } });

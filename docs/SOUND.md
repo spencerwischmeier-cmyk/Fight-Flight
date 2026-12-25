@@ -13,7 +13,11 @@ Everything heard is in `src/audio.js` (`game.sound`). What clips there are, how 
 - `node tools/enginelab.mjs [chase|cockpit] [out.wav]`: the ten engines one after another, how loud, how high, how much they flutter. `node tools/cliplab.mjs sfx|voice [names]`: every
   recording by itself, to put a new one where its fellows are (`TRIM`, `LOOP`, `EVEN`). `node tools/enginetest.node.mjs` holds both to account.
 - `node tools/soundweighttest.node.mjs`: what it weighs (below). `tools/soundweight.chrome.mjs`: the same store in a real browser on a bare page, a few seconds.
+- `tools/musicdeck.chrome.mjs`: the music's two decks with real audio elements on a bare page, half a minute.
 - `tools/soundlive.chrome.mjs`: the real game with its drawing switched off (every WebGL draw call does nothing), so the machine is free for the sound: the store, the new effects, a duel's lines, another engine.
+- `node tools/placetest.node.mjs`: the airfield and the deck, and the own jet heard by a camera that stands by the runway.
+- `node tools/conductortest.node.mjs`: the music that follows the fight. `node tools/soundfartest.node.mjs`: what is far off, and what the world does near by.
+- `node tools/musicmap.mjs write`: finds the bars of every piece and writes `src/music-map.js`. **Run it whenever a piece is added** (a minute): without its line a piece is changed at once and not on the bar.
 - `node tools/soundtest.mjs [brief]` is the browser's word on it (Chrome queue).
 - The chip has the browsers' own compressor in it, make-up gain and all: 3 dB on the limiter, 11 on each radio. Not an exact copy of a phone: levels agree, tone colour is not judged.
 
@@ -24,8 +28,9 @@ Everything heard is in `src/audio.js` (`game.sound`). What clips there are, how 
     engine from the seat, wind on the glass, mask, hum -> bus.seat ---------------> effects                          +-> master -> limiter -> out (0.9)
     alarm -> from (left or right) -> bus.tone -> 4.2 kHz cut ---------------------> effects                          |
     Sundial, wing, enemy, drover -> own radio each -> talk --+-> bus.voice (Setting) --------------------------------+
-    the cockpit's voice -> own set --------------------------+                      music decks, stings -> bus.music +
+    the cockpit's voice -> own set --------------------------+                      music (below), stings -> bus.music +
 
+- Music: the flying's two decks -> `tune.cut` (takes the top off) -> `tune.lift` (adds some) -> `tune.heat` (how loud) -> bus.music; the calm deck goes straight there.
 - The **soft ceiling** is why a blast has weight: it thickens there and grows overtones a small loudspeaker can play, and does not lean on the limiter,
   which would press the music down with every bang (pumping).
 - **Stepping back** (`STEP`, `_duck`): music, engine and shots go down together in a twentieth of a second while someone speaks or a missile is coming
@@ -46,7 +51,7 @@ bytes (14 MB): some 90 MB and growing with every recording. Now (`SoundStore`):
 | Music | never: two audio elements read it as they play | 0 |
 
 - **Half rate.** Voices, and the effects in `DULL` (nothing to speak of over 8.5 kHz), are made ready at 24 kHz through an `OfflineAudioContext`: half the weight. A browser that refuses gets them whole.
-- **Packs** (`packOf(key)`): lines go together by their key: `m7...`, `e7...`, `w7...`, `d7...` are Mission 7; `rvWren...` a rival; `fw` fortress, `cr` cruiser, `uq` hideout, `ch` small talk, `ground`
+- **Packs** (`packOf(key)`): lines go together by their key: `m7...`, `e7...`, `w7...`, `d7...` are Mission 7; `rvWren...` a rival; `fw` fortress, `cr` cruiser, `uq` hideout, `sb` submarine, `sc` flight school, `ch` small talk, `ground`
   the hangar and debrief, `any` the fight's own. Name a new line by this and it finds its pack. A pack is fetched when `sound.expect(mission)` is called (the briefing does), when one of its
   lines is asked for, or when the enemy it belongs to is there; four are held.
 - **Nothing late.** A line's take is chosen and made ready when it is asked for, not when its turn comes. `_foresee` looks once a second at what is about (ships, a heavy, the fortress, rain, the gorge, the cockpit) and makes
@@ -72,6 +77,53 @@ burner catches (one bang or two, how far apart, how deep). Two of one sort diffe
 
 All within 2 dB of the Ashwing in the chase view. Seven sound nodes more that are always there (104, was 97); script the same.
 
+## The music follows the fight (round 13)
+
+`src/conductor.js` looks at the fight three times a second and says what the music ought to be doing; `audio.js` does it, always on a bar of the piece that plays.
+
+| State | When | What is heard |
+|---|---|---|
+| `fight` | an enemy within 5.2 km (until all are past 7), a missile in the air, the gun | the piece as it was made: exactly as loud against the engine as before round 13 |
+| `lift` | the last of a wave of three or more; the last minute of a mission against the clock | 1 dB louder, 2.5 dB more over 2.5 kHz |
+| `rest` | a wave is down and the piece is young (under 45 s), or nobody near for 14 s | the same piece further off: about 5 dB down on a phone, its top gone. A minute at most, then as it was |
+| `still` | a wave is down and the piece has been heard for 45 s | it ends over two bars; wind and engine alone; the next wave (or 16 s) brings the next piece from its own quiet beginning, which builds up while they are on their way |
+
+- **On the bar.** `src/music-map.js` has for each piece: how long a bar is, where its first begins, from where it has got going, where its last full bar ends. All pieces keep one tempo (no drift found in any), so `_barIn` is one division.
+  Bars longer than 2.2 s count by the half. Measured in Node: every change within 0.02 s of a bar line. By ear nobody has checked which beat is the "one": the tempo is certain, the first beat of the bar is a good guess.
+- **Two decks for the flying** (`deck.fight` always is the one that plays, `deck.next` the spare; they change places in `_turn`). The spare is woken at the first tap with one sample of silence, as a phone wants. The next piece is tried on it without a sound first; a phone that refuses gets
+  the change in its place (`_inPlace`), as before.
+- **Nothing twice running.** A mood with one piece (`boss`, `storm`, `north`) takes a fight's piece when its own has run out, then its own again (`AFTER`). `duel` plays its own over and over from where it has got going; `low` ends, is silent to the end of its file and begins again; `home` and `duel` are never held down.
+- A new flight starts a new piece from its beginning (it used to go on in the middle of the last one). In the middle of a fight the next piece starts where it has got going.
+- `setMood(name)` as ever ('boss', 'storm', 'low', 'duel', 'home', 'north'); 'north' has a piece since round 13.
+
+## Far off (round 13)
+
+`behind(metres)`: how late a sound is. Up to 500 m a bang goes with its flash (a third of a second at most), then it falls behind until at 2 km it is as late as sound really is, three seconds at most: 700 m 0.55 s, 1 km 1.3, 1.5 km 2.5. Every sound played with a `pos` has this,
+but for `NOW` (rounds striking, a missile leaving, what is timed by `_passes`) and `lag: 0`. It waits in `_later` with its place and is played when it arrives, from where the jet is by then: fly at a blast and it comes sooner. Sixteen at most; the pause menu holds them, the end of the sortie drops them.
+The dullness was there already: cut at 20 kHz x e^(-d / 1.5 km). Thunder was right already (`src/storm.js`: distance / 340 m/s).
+Something that goes by faster than Mach 1.03 cracks after it has passed (`_crack`), by how far off it passed.
+
+New and wired: `gustFront` (the line of a front goes over: `scenery.front.share`), `wells` ('sub:up' and 2.6 s), `splashBig` and `heliCrash` ('breakup'), `iceFall` (within 3.2 km of the glacier's front, every 18 to 52 s), `tankDrop`, `rotorLoop` (the nearest helicopter within 1.7 km: its side, its distance, quicker as it
+comes), `coldWind` (Hoarfell, the lower the louder), `touchDown` for `play('tyres')`, `catapult`, `trap`, `deckClunk` by name.
+
+## The places: airfield and deck (round 13)
+
+`src/place-sound.js` (`game.sound.places`) is what is heard round the jet where it takes off and lands. It looks ten times a second, only within 2.4 km of `scenery.base` or of `game.carrier` when she is out.
+
+- **Standing sounds** (`FIELD`, `SHIP`): the sheds, the huts' generator, the fuel farm's pump, the air of the day or the evening; on the ship the wind, the island, the bow wave, a tug. Each hangs on a thing
+  (a `kind` in `scenery.base.parts`, so it follows whatever BASE builds; on the ship a place in her own space), is louder, clearer and to its own side as one comes near, and has three sound nodes only while it is heard.
+- **Now and then** (`FIELD_NOW`, `SHIP_NOW`): one at a time, every 2.5 to 7.5 s, never the same twice running, chosen one ahead so that it is ready.
+- **Answers** (`ANSWERS`): what follows the film's beginning, the shuttle, the catapult, the wire, the stop at the end.
+- **How fast the ear goes** decides how much there is: all of it standing still, nothing from 160 m/s. A camera beside the runway hears the field; a jet that tears over it does not.
+- **A recording that is not there yet** gives way to its stand-in (`or: [name, how much, pitch]`) or to nothing. On the day its name is in `src/sounds.js` it plays: nothing to wire. Today's stand-ins: `hangarLoop`, `coldWind`, `sprayLoop`, `deckClunk`, `flybyHeavy`, `gulls`.
+- **For BASE and DECK**: `const q = game.sound.places.from('truckLoop', pos, { gone: 300, loud: 1, rate: 1, or: null })`. `pos` is looked at as it moves; `q.loud`, `q.rate` may be moved; `q.off()` at the end. Twelve at most.
+- Stopped with the wheels down (`flight.wheels` or 'landing:wheels', under 4 m/s, no throttle) the engine sinks to a ground idle, 7 dB down over two seconds, the music as far with it (`sunk`), and the place comes up round it: 3 to 4 dB over the idle alone, through a phone.
+
+**The own jet from a camera that stands still** (`_afar`): the take-off film, the cameras along the runway, a replay. Past 45 m it is quieter and duller by distance, its pitch bends as it passes (1.27 at 120 m coming, 0.82 going,
+for 90 m/s), whine in front, roar behind. The camera that flies along with it and the seat have nothing of this. In a film the ear is where the camera is, though his own view may be the cockpit.
+
+Checked by `node tools/placetest.node.mjs`.
+
 ## Radios
 
 Each rival has a set of their own (`RADIO`, `_setFor`), made when they first speak, and the one before is let go: Magpie tinny, Tollgate boxed in, Wren clear with the gorge's walls answering,
@@ -79,9 +131,9 @@ Lamplighter close, Daybreak thin, Old Seven worn. Each about 1 dB under Sundial.
 
 ## Landing (for REPLAY)
 
-`play('gearDown')` (the legs' whine and thumps, a shade lower than up), `play('touchDown', { gain })` (0.3 a feather, 1 a thump: two chirps, the legs, loose fittings) and `flight.wheels` (0 to 1: how much weight is on
+`play('gearDown')` (the legs' whine and thumps, a shade lower than up), `play('touchDown', { gain })` or `play('tyres', { gain })` (0.3 a feather, 1 a thump: two chirps, the legs, loose fittings) and `flight.wheels` (0 to 1: how much weight is on
 the wheels; the roll is heard for as long as it is over 0, by speed). `src/landing.js` needs none of these by name: `flight.gear` going up plays the legs, its `play('tyres', ...)` is the
-touch-down, and its news 'landing:wheels' starts the roll, until `flight.gear` is 0 again. All three are stand-ins and give way to `gearDown`, `touchDown` and `rollOut` (a loop) once these are recorded.
+touch-down, and its news 'landing:wheels' starts the roll, until `flight.gear` is 0 again. All three are recorded since round 13.
 
 ## The plan, loudest first (loudness in LUFS at the output through a phone's loudspeaker, loudest 0.4 s, chase view)
 
@@ -131,19 +183,47 @@ A mission's own lines are not touched.
 
 To add a line: one row in `src/chatter-lines.js`, then have it recorded under its key.
 
+## Sounds wanted now: the places (round 13)
+
+Each has its hook already and plays on the day its name is in `SFX`. Real places, recorded outdoors at a distance, not in a studio; no music. Words only where words are given. Loops even, with no single event that gives the repeat away.
+One-shots begin at once. LUFS near -16 for loops, -14 for one-shots, peak under -1 dB. In order of worth:
+
+| Name | Long | Takes | Exactly |
+|---|---|---|---|
+| `generatorLoop` | 8 s | 1 | Loop. A diesel ground generator on a trailer, idling evenly, heard from fifteen metres on open concrete: a steady clattering mid-pitched throb with a cooling fan's rush over it |
+| `fieldDusk` | 14 s | 1 | Loop. An airfield at dusk, wide and open: crickets in long grass, a soft low wind, very far off one vehicle; no birds, no aircraft, no voices |
+| `fieldDay` | 14 s | 1 | Loop. An airfield by day near the sea: light wind over mown grass, two or three larks high up, a far-off diesel hum; no aircraft, no voices |
+| `deckWind` | 12 s | 1 | Loop. Strong steady wind across the open steel deck of a big ship at sea: a broad rush, a low moan in wires and railings, a loose cover flapping softly; no waves breaking, no voices |
+| `islandLoop` | 10 s | 1 | Loop. Beside the superstructure of a large warship: big ventilation fans, a deep even engine hum through steel, faint hiss of steam |
+| `catSteam` | 3 s | 2 | Just after a ship's steam catapult has fired: a heavy watery thud as the piston stops, then a long loud hiss of steam pouring up through a slot and torn off by wind |
+| `wireBack` | 3.5 s | 1 | A thick steel cable hauled back quickly across a steel deck: a ringing scrape and slither with a winch's whine under it, ending in a hard clank |
+| `tannoyGo` | 3 s | 1 | A woman's calm voice over an airfield's horn loudspeakers a hundred metres away, thin and boxy with a double echo off the sheds: "Runway is clear. Ember One, you are go." |
+| `tannoyHome` | 3 s | 1 | The same voice and loudspeakers: "Ember One is down. Crash crew, stand down." |
+| `tannoy` | 3 to 4 s | 4 | The same voice and loudspeakers, one take each: "Fuel truck to stand four." / "Ground crew, clear the north taxiway." / "Shed two, close the doors, please." / "All stands, wind is picking up. Check your chocks." |
+| `deckTannoy` | 3 s | 3 | A man's voice over a ship's deck loudspeakers in strong wind, harsh and clipped, echoing off steel: "Stand clear of the wires." / "Aircraft on final. Clear the deck." / "Mind the jet blast." |
+| `deckShout` | 1.2 s | 4 | One or two deck crew shouting over jet noise and wind from fifteen metres off, half lost in it, one take each: "Clear!" / "Hooked up!" / "Go, go!" / "Hands clear!" |
+| `crewShout` | 1.5 s | 4 | A mechanic calling across a concrete apron from forty metres, relaxed, some echo off a shed, one take each: "Chocks in!" / "Bring the ladder!" / "All yours!" / "Mind your heads!" |
+| `crewCheer` | 2.5 s | 2 | Six or eight ground crew clapping and whooping for a pilot who made it home, outdoors, from fifty metres; no words |
+| `deckCheer` | 2.5 s | 1 | A dozen sailors cheering on an open deck in strong wind, from thirty metres; no words |
+| `shipHorn` | 4 s | 1 | One long deep blast of a very large ship's horn, heard on her own deck, rolling away over open water |
+| `truckBy` | 5 s | 2 | An old heavy truck crossing concrete joints twenty metres away: gears, diesel, a rattling tailboard, gone again |
+| `truckLoop`, `tugLoop` | 6 s | 1 each | Loop. A heavy truck's diesel at an even slow drive, close. / Loop. A small low aircraft tug, engine revving evenly, close |
+| `toolDrop` | 1.5 s | 4 | One sound from inside a big metal shed forty metres away, with its echo: a spanner dropped on concrete / three hammer blows on metal / an air wrench's burst / a drum rolled and set down |
+| `chainDrag` | 1.5 s | 3 | A tie-down chain dragged over a steel deck and dropped, in the open |
+| `flagRope` | 3 s | 2 | A rope slapping and pinging on a hollow metal flagpole in a light wind, five or six uneven taps |
+| `farJet` | 7 s | 2 | A pair of jet fighters passing two kilometres off behind low hills: a soft swelling rumble, a slow tearing fade |
+| `pumpLoop` | 6 s | 1 | Loop. An electric fuel pump by a storage tank: an even hum with a faint gurgle in pipes |
+| `shedLoop`, `bowWash` | 10 s | 1 each | Better than their stand-ins, last of all. Loop: a big open aircraft shed by day, strip lights humming, a radio murmuring too far off to make out. / Loop: a large ship's bow wave from the deck twenty metres above |
+| `gullsNear` | 3 s | 2 | Three or four gulls close round a ship's stern, wind behind them |
+
 ## Sounds wanted
 
-Round 12's are at the top; the rest below them has come (round 11's list), and stays as the record of what was asked. Every one is already wired: it is used from the day its name is in `SFX`. Dry (no reverb), no music, no voices, no beeps unless said. One-shots begin
+Everything in this table has come (round 11's list; round 12's came too and is wired), and it stays as the record of what was asked. Every one is already wired: it is used from the day its name is in `SFX`. Dry (no reverb), no music, no voices, no beeps unless said. One-shots begin
 at once, with no silence in front. Loops must be even, with no single event that gives the repeat away. LUFS near -14, peak under -1 dB. (Two or three takes
 where it says so.)
 
 | Name | Long | Takes | Exactly |
 |---|---|---|---|
-| `gearDown` | 2.5 s | 1 | A fighter's undercarriage coming down, heard from the cockpit: a clunk as the doors unlock, a rising rush of air and a hydraulic whine, then three heavy thumps close together as the legs lock |
-| `touchDown` | 1.2 s | 3 | A fighter's main wheels meeting a concrete runway, from the cockpit: two short sharp tyre chirps, not quite together, a dull thump of the legs taking the weight, a rattle of loose fittings dying away |
-| `rollOut` | 8 s | 1 | Loop. A jet rolling fast on a concrete runway with its engine at idle, from the cockpit: a low even rumble of tyres with the quick soft tick of the slab joints, a little wind; no engine whine, no brakes |
-| `gates` | 4 s | 1 | (again: what there is is loud for a third of a second and then near silence) Two huge rusted steel gates grinding open across a cave mouth: a heavy clank of the bolts, then a long groaning scrape, loud throughout, a last boom as they strike the stops |
-| `eject` | 2 s | 1 | (again: it has 0.9 s of near silence in front, which is skipped) An ejection seat leaving a fighter close by: a sharp crack of the canopy going, at once the harsh roar of the seat's rocket for a third of a second, then falling away |
 | `burnerOff` | 1.2 s | 2 | A jet afterburner shutting off heard from close behind: the tearing roar drops away in a third of a second to a low hollow rumble, with two soft coughs of flame |
 | `boomFar` | 3 s | 3 | An aircraft exploding two or three kilometres away over the sea: a dull soft thump, then a long low roll dying away; no crack, no debris |
 | `debris` | 1.4 s | 3 | Bits of metal pattering and pinging along a jet's skin just after a blast close by: ten or so sharp small hits, then a scrape |
