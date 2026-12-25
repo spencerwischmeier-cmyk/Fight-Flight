@@ -136,6 +136,20 @@ if (all) {
   if (isBuilt('range')) check('range: the Ironbark makes gold, the first jet and the Pennant do not', by('aj8').os[0].medal === 'Gold' && by('sf26').os[0].medal !== 'Gold' && by('cj3').os[0].medal !== 'Gold', rows.map(r => `${r.a.id} ${r.os[0].time} ${r.os[0].medal}`).join(', '));
   else check('range (switched off): it is not offered to the player until it has medal times', !isBuilt('range') && AIRFRAMES.every(a => isBuilt(fliesFor(a))));
 }
+{
+  // and on the page: flown on Hard, the card and the end card go by Hard's times, and the time is kept for Hard alone
+  const was = combat.level.id;
+  combat.setLevel('hard'); game.progress = { airframe: AIRFRAMES.find(a => a.id === 'aj8') }; kept.delete('proving');
+  game.missions.openProving('range');
+  const note = els.get('pv-note').textContent;
+  game.missions.prove('range');
+  for (let i = 0; i < 90; i++) emit('tick', 1 / 60, {}, i / 60);
+  for (const e of [...game.missions.targets]) combat._kill(e, 'missile');
+  for (let i = 0; i < 60 * 5 && game.started; i++) emit('tick', 1 / 60, {}, i / 60);
+  const mine = JSON.parse(kept.get('proving') ?? '{}').aj8 ?? {};
+  check("the range's card and end card on Hard: Hard's medal times, a medal, and a time kept apart from Normal's", /medal times for Hard/.test(note) && !game.started && els.get('pv-medal').textContent === 'Gold medal' && mine['range:hard'] > 0 && mine.range === undefined, `${note} / ${els.get('pv-medal').textContent} / ${JSON.stringify(mine)}`);
+  combat.setLevel(was); game.progress = undefined;
+}
 check('range: nothing of it is left behind', game.missions.targets.length === 0 && game.missions.goal === null && game.missions.course === null && !game.started);
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

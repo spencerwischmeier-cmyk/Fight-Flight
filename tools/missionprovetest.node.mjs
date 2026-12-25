@@ -228,19 +228,5 @@ if (flight.setAirframe) {
   check('the range earns its medal at the level it is flown at; eased on the way it goes by the easier level, and made harder it stays', fly('normal', 240).medal === 'Gold' && fly('easy', 240).medal === 'Silver' && fly('hard', H.gold - 1).medal === 'Gold' && fly('normal', 240, 'easy').medal === 'Silver' && fly('normal', 240, 'easy').level === 'easy' && fly('easy', 240, 'hard').level === 'easy');
   check('its best times are kept apart for each level; a course of gates is the same at every level', keyFor(c, 'easy') === 'range:easy' && keyFor(c, 'normal') === 'range' && keyFor(c, 'hard') === 'range:hard' && ['easy', 'normal', 'hard'].every(l => keyFor(COURSES.dash, l) === 'dash' && forLevel(COURSES.dash, l) === COURSES.dash));
 }
-{
-  // and on the page: flown on Hard, the card and the end card go by Hard's times, and the time is kept for Hard alone
-  const was = combat.level.id;
-  combat.setLevel('hard'); game.progress = { airframe: jetOf('aj8') }; kept.delete('proving');
-  game.missions.openProving('range');
-  const note = els.get('pv-note').textContent;
-  game.missions.prove('range');
-  for (let i = 0; i < 90; i++) emit('tick', 1 / 60, {}, i / 60);
-  for (const e of [...game.missions.targets]) combat._kill(e, 'missile');
-  for (let i = 0; i < 60 * 5 && game.started; i++) emit('tick', 1 / 60, {}, i / 60);
-  const mine = readProving(kept.get('proving')).aj8 ?? {};
-  check("the range's card and end card on Hard: Hard's medal times, a medal, and a time kept apart from Normal's", /medal times for Hard/.test(note) && !game.started && els.get('pv-medal').textContent === 'Gold medal' && mine['range:hard'] > 0 && mine.range === undefined, `${note} / ${els.get('pv-medal').textContent} / ${JSON.stringify(mine)}`);
-  combat.setLevel(was); game.progress = undefined;
-}
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);
