@@ -63,8 +63,8 @@ check('it pays: the least speed left after a hard half turn, among the thinnest 
   const m = buildAircraft('vt70'), f = { position: new THREE.Vector3(), rotation: { x: 0 } }, at = (inp, i) => { steerFlame(m, poseOf(m, inp), i, f); return { y: f.position.y, z: f.position.z, a: f.rotation.x }; };
   const still = at({}, 0), pull = at({ pitch: 1 }, 0), push = at({ pitch: -1 }, 0), r = at({ roll: 1 }, 0), l = at({ roll: 1 }, 1), hot = at({ thrust: 1 }, 0);
   check('at rest the flame starts where the model says and blows straight back', Math.abs(still.y - m.anchors.flames[0].y) < 1e-9 && Math.abs(still.z - m.anchors.flames[0].z) < 1e-9 && still.a === 0 && Math.abs(hot.a) < 1e-9);
-  check('stick back: the jets blow upward (a negative turn), and the other way with it forward', pull.a < -0.3 && pull.y > 0.25 && push.a > 0.3 && push.y < -0.25, `${(pull.a / DEG).toFixed(0)} degrees`);
-  check('stick right: the right jet up, the left one down', r.a < -0.1 && l.a > 0.1);
+  check('stick back: the jets blow upward (a negative turn), and the other way with it forward', pull.a < -0.2 && pull.y > 0.25 && push.a > 0.2 && push.y < -0.25, `${(pull.a / DEG).toFixed(0)} degrees`);
+  check('stick right: the right jet up, the left one down', r.a < -0.08 && l.a > 0.08);
   const o = buildAircraft('sf26'); f.rotation.x = 1; steerFlame(o, poseOf(o, { pitch: 1 }), 0, f); check('any other aircraft\'s flame is left blowing straight', f.rotation.x === 0);
 }
 console.log(fails ? `${fails} FAILED` : 'all passed');

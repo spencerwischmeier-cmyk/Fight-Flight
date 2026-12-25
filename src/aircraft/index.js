@@ -254,7 +254,8 @@ export function steerFlame(model, pose, i, f) {
   for (const n of by) { const m = model.moverByName[n]; a += pose[n] ?? 0; y += m.rest.y; z += m.rest.z; }
   a /= by.length; y /= by.length; z /= by.length;
   const l = at.z - z;
-  f.position.set(at.x, y - Math.sin(a) * l, z + Math.cos(a) * l); f.rotation.x = a;
+  f.position.set(at.x, y - Math.sin(a) * l, z + Math.cos(a) * l);
+  f.rotation.x = a * 0.7;      // (the air straightens it again: at the full angle the plume stood up in front of the aircraft from the chase camera)
 }
 
 // The whole aircraft as a THREE.Group with every mover on its hinge, turned for `opts.input` (see poseOf).
