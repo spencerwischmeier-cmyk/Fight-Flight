@@ -100,6 +100,8 @@ for (const end of ENDS.slice(1)) for (const [where, G, high] of end === 'skip' ?
   c.ground = () => 0; k = shoot(20300, 20, 19000); check('and into the sea, spurts of water', k.spout === 6 && !k.dust, JSON.stringify(k));
   c.ground = null; wipe(); const m = c._launch(new THREE.Vector3(20300, 12, 19000), new THREE.Vector3(0, -0.6, -0.8), 500, null, true, true); for (let i = 0; i < 6 && m.alive; i++) c._missile(m, dt); k = kinds();
   check('a missile that misses at sea sends up a column and leaves a ring', !m.alive && k.spout >= 3 && k.foam >= 5 && c.scars.count === 1 && c.scars.items.find(x => x.on).fire === 0, JSON.stringify(k));
+  c.ground = () => 40; c.scars.clear(); wipe(); const lost = c._launch(new THREE.Vector3(20300, 70, 19000), new THREE.Vector3(0, -0.6, -0.8), 500, null, true, true); for (let i = 0; i < 20 && lost.alive; i++) c._missile(lost, dt); const burnt = c.scars.items.find(x => x.on);
+  check('one that misses over open ground leaves a burnt patch and no fire', !lost.alive && !!burnt && burnt.land && burnt.fire === 0 && burnt.size < 12, `${burnt?.size} m`);
   c.ground = land; c.scars.clear(); const [fuel] = c.spawnSites([{ kind: 'fuel', x: 20500, z: 19000 }]); F.news.length = 0; F.flight.pos.set(20000, 700, 20000); c._hitEnemy(fuel, 9999); F.step(9); F.flight.pos.set(20000, 700, 20000);
   check('a depot goes on going up, and the last is the big one', F.count('explode') >= 8 && fuel.pops === 0 && Math.max(...F.news.filter(x => x[0] === 'explode').slice(1).map(x => x[2])) >= 2, `${F.count('explode')} blasts`);
   c.update(dt, F.input, F.now); F.draw(); const lit = c.sprites.count; check('and burns with a column of smoke', lit >= 15, `${lit} puffs`);
