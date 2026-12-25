@@ -348,7 +348,7 @@ function feel(dt) {
 }
 // Against the gorge's walls (src/scrape.js has the rules): sparks off the wing tip on the rock's side and dust off the rock, a
 // shake, a grinding, and what it costs.
-const tip = new THREE.Vector3(), slow = new THREE.Vector3();
+const tip = new THREE.Vector3();
 let sparkIn = 0, grindIn = 0;
 function scraping(dt) {
   sparkIn -= dt; grindIn -= dt;
@@ -358,12 +358,17 @@ function scraping(dt) {
   const r = flight.rub, first = what === 'touch', hard = Math.min(1, 0.35 + rock.closing / 160);
   if (first) { rig.hit(0.012 + 0.02 * hard); haptics.pulse(0.6 + 0.4 * hard, 0.8, 220); } else { rig.knock(0.007); haptics.pulse(0.45, 0.7, 100); }
   if (sparkIn <= 0) {
-    sparkIn = 0.045;
-    const w = flight.right, side = r.x * w.x + r.y * w.y + r.z * w.z > 0 ? -1 : 1, half = (jet.model?.size?.span ?? 13) / 2;
-    tip.copy(flight.pos).addScaledVector(w, side * half); slow.copy(flight.path).multiplyScalar(flight.speed * 0.8);
-    combat._strike(tip, first ? 2 : 1.1, slow);
-    tip.x -= r.x * 7; tip.y -= r.y * 7; tip.z -= r.z * 7; slow.multiplyScalar(0.35);
-    combat._spawn('dust', tip, slow.x + r.x * 9, 4, slow.z + r.z * 9, 0.9, 2.5, 13);
+    sparkIn = 0.03;
+    // thin streaks thrown back and off the rock (not the fight's round sparks: beside the camera those are glowing balls)
+    const w = flight.right, side = r.x * w.x + r.y * w.y + r.z * w.z > 0 ? -1 : 1, half = (jet.model?.size?.span ?? 13) / 2, v = flight.speed, d = flight.path, any = n => (Math.random() - 0.5) * n;
+    tip.copy(flight.pos).addScaledVector(w, side * half);
+    if (first) combat._spawn('flash', tip, d.x * v, d.y * v, d.z * v, 0.07, 0.5, 2.2);
+    for (let i = first ? 9 : 2; i > 0; i--) {
+      const k = v * (0.62 + Math.random() * 0.24), off = 4 + Math.random() * 16;
+      combat._spawn('bit', tip, d.x * k + r.x * off + any(16), d.y * k + any(20) + 5, d.z * k + r.z * off + any(16), 0.2 + Math.random() * 0.35, 0.16, 0.06);
+    }
+    tip.x -= r.x * 2; tip.y -= r.y * 2; tip.z -= r.z * 2;
+    combat._spawn('dust', tip, d.x * v * 0.35 + r.x * 5, 3, d.z * v * 0.35 + r.z * 5, 0.7, 1.2, 5.5);
   }
   // (until there is a recording of rock on metal, the rattle of rounds on the skin stands in)
   if (grindIn <= 0 || first) grindIn = sound.play('scrape', { gain: 0.5 + 0.5 * hard }) ? 0.55 : (sound.play('graze', { gain: 0.7 + 0.3 * hard }), 0.13);

@@ -112,7 +112,7 @@ await touch('touchStart', [{ x: sx, y: sy, id: 1 }]);
 await touch('touchMove', [{ x: sx + 30, y: sy, id: 1 }]);
 await clock.until('window.__game.combat.player.damage > 0', 3);
 await clock.shot(`${prefix}-6-rock.jpg`);
-const rock = await page.evaluate(() => { const G = window.__game, c = G.combat; return { armourLost: c.player.damage, dead: c.player.dead, sparks: c.parts.filter(p => p.alive && p.kind === 'spark').length, toast: document.getElementById('toast').textContent, warned: G.hud.terrain }; });
+const rock = await page.evaluate(() => { const G = window.__game, c = G.combat; return { armourLost: c.player.damage, dead: c.player.dead, sparks: c.parts.filter(p => p.alive && p.kind === 'bit').length, toast: document.getElementById('toast').textContent, warned: G.hud.terrain }; });
 await touch('touchEnd', []);
 check('held against the rock: sparks, and some armour gone', rock.armourLost > 0 && !rock.dead && rock.sparks > 0, JSON.stringify(rock));
 await page.evaluate(() => { const f = window.__game.flight; f.pos.y = 3000; f.levelOut(); });

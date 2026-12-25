@@ -112,7 +112,7 @@ check('R2+L2 in a turn is a high-G turn', hg.highG > 0.8 && hg.v < v0 - 30, `spe
 await page.evaluate(() => { window.__pad.vibrationActuator = { type: 'dual-rumble', playEffect: (t, e) => { window.__rumble = Math.max(window.__rumble ?? 0, e.strongMagnitude); return Promise.resolve(); }, reset: () => Promise.resolve() }; });
 await intoRock(page, 0.3, 120); const hitRock = await clock.until('window.__game.combat.player.damage > 0', 3); await sleep(60);
 await clock.shot('shots/pad-rock.jpg');
-const rub = await page.evaluate(() => { const G = window.__game, c = G.combat; return { armourLost: c.player.damage, dead: c.player.dead, sparks: c.parts.filter(p => p.alive && p.kind === 'spark').length, dust: c.parts.filter(p => p.alive && p.kind === 'dust').length, rumble: +(window.__rumble ?? 0).toFixed(2), rocky: G.flight.rocky, toast: document.getElementById('toast')?.textContent }; });
+const rub = await page.evaluate(() => { const G = window.__game, c = G.combat; return { armourLost: c.player.damage, dead: c.player.dead, sparks: c.parts.filter(p => p.alive && p.kind === 'bit').length, dust: c.parts.filter(p => p.alive && p.kind === 'dust').length, rumble: +(window.__rumble ?? 0).toFixed(2), rocky: G.flight.rocky, toast: document.getElementById('toast')?.textContent }; });
 check('a wing along the rock costs some armour, with sparks, dust and a rumble', hitRock && rub.armourLost > 0 && rub.armourLost < 60 && !rub.dead && rub.sparks + rub.dust > 0 && rub.rumble > 0.3, JSON.stringify(rub));
 await intoRock(page, 1.4, 260); await clock.until('window.__game.combat.player.dead', 4);
 check('flown straight into it the jet is lost', await page.evaluate(() => window.__game.combat.player.dead));
