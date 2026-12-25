@@ -8,6 +8,7 @@
 // the numbers below, so it is sharp from the cockpit and costs no triangles.
 import { Piece, block, drum, tag, merge, STEEL, RUST, CREAM, DARK, METAL, WARM, COLD } from './fortress-shape.js';
 import { hull, rowsOf } from './enemy-shapes.js';
+import { islandSteps, bar } from './carrier-island.js';
 
 const ANGLE = 9 * Math.PI / 180, SIN = Math.sin(ANGLE), COS = Math.cos(ANGLE), TAN = Math.tan(ANGLE);
 // (the same numbers are in /home/claude/run/carrier-deck.json for whoever flies from it)
@@ -113,7 +114,7 @@ export function* carrierSteps(far = false) {
   { // the island close up: windows, galleries, arms on the mast, its number on both sides
     const row = (x, y, z, l, s, col, glow, gap = 2.6, h = 0.8) => { const n = Math.floor(l / gap), P = new Piece(), D = new Piece(); for (let k = 0; k < n; k++) { const m = z - l / 2 + (k + 0.5) * l / n, on = glow > 1.3 || (k * 7 + Math.round(y * 3 + z)) % 10 > 3; face(on ? P : D, s, x, y, y + h, m - gap * 0.32, m + gap * 0.32, on ? col : DARK); } put(P, glow); put(D); };
     for (const s of [1, -1]) {
-      row(26.7 + s * 5.13, 22.4, 20, 28, s, WARM, 1.1, 3); row(26.7 + s * 4.62, 28, 21.5, 28, s, WARM, 1.1); row(26.2 + s * 4.98, 33.4, 14.6, 13, s, COLD, 1.4, 1.5, 1.3); row(26.7 + s * 3.56, 37.8, 17, 9, s, WARM, 1, 2.2);
+      row(26.7 + s * 5.13, 22.4, 20, 28, s, WARM, 1.1, 3); row(26.7 + s * 4.62, 28, 21.5, 28, s, WARM, 1.1); row(26.2 + s * 4.98, 33.4, 14.6, 13, s, COLD, 1.4, 1.5, 1.3);
       const P = new Piece(), x = 26.7 + s * 5.14, hi = 4.2, wi = 2.6; number((u, v, w, h) => { const z = 41 + (s > 0 ? -1 : 1) * (u - 2.7); face(P, s, x + s * 0.02, 20 + v, 20 + v + h, z - w / 2, z + w / 2, WHITE); }, wi, hi); put(P);
       for (const [y, x0, z, w, l] of [[25.5, 26.7, 26.8, 11.4, 47], [30.5, 26.7, 21.4, 10.6, 32.6]]) { put(block(x0, y, z, s > 0 ? w : 0.1, 0.24, l, LEAD)); const R = new Piece(); for (const q of [1, -1]) face(R, q * s, x0 + s * w / 2, y + 1.05, y + 1.2, z - l / 2, z + l / 2, DARK); put(R); }
       put(block(26.7 + s * 3.6, 40.4, 20.5, 0.4, 5, 0.4, DARK, 0.4));
@@ -123,6 +124,7 @@ export function* carrierSteps(far = false) {
     put(drum(26.7, 43.4, 16, 1.3, 1, 1.2, LEAD, 10)); put(block(26.7, 44, MAST.z + 1.6, 5, 0.3, 4.4, LEAD)); put(drum(24.4, 44.3, MAST.z + 2.6, 1.1, 0.8, 1.7, CREAM, 10));
     for (let k = 0; k < 3; k++) put(lean(FUNNEL.x + FUNNEL.dx + 0.5 + (k - 1) * 0.1, FUNNEL.y + FUNNEL.h + 1.7, FUNNEL.z + FUNNEL.dz + (k - 1) * 3.2 + 0.4, 1.7, 1.5, 1.7, 0.3, 0.3, 0.9, METAL, DARK));
   }
+  yield; yield* islandSteps(out, tag, { mast: MAST, funnel: FUNNEL });
   yield;
   { // round the edge: a walkway below the deck, life-raft drums, gun and missile tubs on their platforms, lamps
     const W = new Piece(), lamp = [];
@@ -133,6 +135,7 @@ export function* carrierSteps(far = false) {
       s > 0 ? W.quad([e, y, q], [b, y, q], [a, y, z], [e, y, z], DARK) : W.quad([b, y, q], [e, y, q], [e, y, z], [a, y, z], DARK);
       W.quad(...(s > 0 ? [[a, y + 0.1, z], [b, y + 0.1, q], [b, y - 0.5, q], [a, y - 0.5, z]] : [[a, y - 0.5, z], [b, y - 0.5, q], [b, y + 0.1, q], [a, y + 0.1, z]]), LEAD);
       W.quad([a, y - 0.5, z], [b, y - 0.5, q], [f - s * 0.5, y - 0.5, q], [e - s * 0.5, y - 0.5, z], LEAD);
+      put(bar([s * (beamAt(z) + (Math.abs(e) - beamAt(z)) * 0.3), 11.2, z + 0.2], [e + s * 1.1, y - 0.5, z + 0.2], 0.13, LEAD)); put(bar([e + s * 1.25, y, z + 0.2], [e + s * 1.25, y + 1.05, z + 0.2], 0.045, LEAD));          // (what carries the walkway, and a stanchion)
       if (Math.round(z / 7.1) % 2) lamp.push(block(e - s * 0.35, Y, z, 0.34, 0.16, 0.34, COLD));
       if (Math.round(z / 7.1) % 3 === 0) for (const k of [0, 1.5, 3]) put(block(e + s * 1.75, Y - 2.6, z + 1 + k, 0.9, 0.9, 1.25, CREAM, 0.8));
     }

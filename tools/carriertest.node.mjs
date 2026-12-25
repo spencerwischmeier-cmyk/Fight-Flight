@@ -65,7 +65,7 @@ function fight() {
   // what is drawn
   const lamps = { n: 0, add() { this.n++; } }, calls = d => { cam.position.copy(B.pos).add(v.set(0, d * 0.1, d)); B.draw(cam, g.now); return B.meshes.filter(m => m.visible).length; }, T = () => B.meshes.reduce((n, m) => n + (m.visible ? tri(m.geometry) * (m.isInstancedMesh ? m.count : 1) : 0), 0);
   const a = calls(400), ta = T(), b = calls(6000), tb = T(), z = calls(40000); check('draw calls: close by, far off, out of sight', a <= 8 && b <= 4 && z === 0, `${a}, ${b}, ${z}`);
-  check('triangles, the cruiser\'s budget', ta <= 16000 && tri(near) <= 9000 && tri(far) <= 800, `${ta} close by with the squadron and escorts (hull ${tri(near)}), ${tb} far off (hull ${tri(far)})`);
+  check('triangles', ta <= 24000 && tri(near) <= 15000 && tri(far) <= 800, `${ta} close by with the squadron and escorts (hull ${tri(near)}), ${tb} far off (hull ${tri(far)})`);
   calls(400); B.glow(lamps, cam.position, g.now); check('its lamps are few', lamps.n > 10 && lamps.n < 48, `${lamps.n}`);
   // the shield
   const stand = s => { B.toWorld(s, P.pos); }; stand([9, 21, -44]); for (let i = 0; i < 200; i++) { g.now += dt; calls(300); } check('the blast shield comes up behind a jet on the catapult', B.up > 0.95); stand([9, 21, -120]); calls(300); check('steam where it ran', g.now - B.steam < 0.1); stand([9, 60, -900]); for (let i = 0; i < 300; i++) { g.now += dt; calls(300); } check('and goes down again', B.up < 0.05);

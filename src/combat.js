@@ -2721,7 +2721,7 @@ export class Combat {
     this.outposts.finish();
     this.beamMesh.draw(this.beam, this.special, eye, now, warm);
     this.fortress.draw(camera, now);          // fortress: end fortress
-    this.cruiser.draw(camera); this.submarine.draw(camera); this.hideout.draw(camera); this.station.draw(camera); this.carrier.draw(camera, now); this.breakers.draw(now);          // foes: end foes
+    this.cruiser.draw(camera); this.submarine.draw(camera); this.hideout.draw(camera); this.station.draw(camera); this.carrier.draw(camera, now, warm); this.breakers.draw(now);          // foes: end foes
 
     const S = this.sprites;
     S.material.uniforms.uSunView.value.copy(this.world.shared.uSunDir.value).transformDirection(camera.matrixWorldInverse);

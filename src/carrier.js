@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { game } from './game.js';
 import { fortressMaterial, PART_SLOTS } from './fortress-look.js';
 import { buildEscortGeometry } from './ships.js';
+import { buildWake, wakeMaterial, ROUND_RUN } from './carrier-wake.js';
 import { DECK, DISHES, LAMPS, PARKED, deckAt, runX, solid, carrierSteps, buildCarrierHull, buildCarrierPiece } from './carrier-shape.js';
 
 const DEG = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -32,22 +33,14 @@ export class Carrier {
     this.pieces = [this.squad, this.dish, this.panel, this.rope, this.guard];
     // (every piece is laid out in the ship's own space and carried by its mesh: what does not move on it is laid out once)
     for (const m of this.pieces) { m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; }
-    this.wake = this._wake(combat.fleet?.wake?.material);
-    this.all = [this.hull, this.simple, ...this.pieces, ...(this.wake ? [this.wake] : [])]; this.built = false;
+    this.wake = this._wake(far); this.run = 0;
+    this.all = [this.hull, this.simple, ...this.pieces, this.wake]; this.built = false;
   }
   get meshes() { return this.all; }
-  // Three wakes, its own and its escorts', laid out in the ship's own space: one mesh for all of it. Each ship has churned water
-  // astern (the middle of the fleet's foam, without its two hard edges) and a bow wave that is gone a ship's length on.
-  // A patch: [x, from z, half its breadth there, and at its end, how long, foam from, to (0 is thickest, 1 is none), how much of the pattern across]
-  _wake(foam) {
-    if (!foam) return null; const pos = [], uv = [], idx = [], L = LONG_ESCORT;
-    const list = [[0, 146, 13, 30, 760, 0.3, 1, 0.5], [0, -142, 5, 46, 330, 0.25, 1, 1]]; for (const [x, z, k] of ESCORTS) list.push([x, z + L * k * 0.9, 6, 15, 420, 0.3, 1, 0.5], [x, z - L * k * 0.92, 3, 26, 230, 0.2, 1, 1]);
-    for (const [x, z, w0, w1, long, v0, v1, across] of list) {
-      const o = pos.length / 3, rows = 8; for (let j = 0; j <= rows; j++) for (let i = 0; i <= 4; i++) { const t = j / rows, u = i / 2 - 1; pos.push(x + u * (w0 + (w1 - w0) * t), across < 1 ? 1.2 : 1.35, z + t * long); uv.push(u * across, v0 + (v1 - v0) * t); }
-      for (let j = 0; j < rows; j++) for (let i = 0; i < 4; i++) { const a = o + j * 5 + i; idx.push(a, a + 1, a + 5, a + 5, a + 1, a + 6); }
-    }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uv), 2)); g.setIndex(idx);
-    const w = new THREE.Mesh(g, foam); w.visible = false; w.frustumCulled = false; w.renderOrder = 3; w.matrixAutoUpdate = w.matrixWorldAutoUpdate = false; return w;
+  // Three wakes, its own and its escorts', in one mesh laid out in the ship's own space (src/carrier-wake.js)
+  _wake(far) {
+    const w = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)), wakeMaterial(far));
+    w.name = 'carrier wake'; w.visible = false; w.frustumCulled = false; w.renderOrder = 3; w.matrixAutoUpdate = w.matrixWorldAutoUpdate = false; return w;
   }
   // Building it, a step at a time: `const job = game.carrier.ahead()`, then job.next() now and then, before it is wanted
   *ahead() {
@@ -56,7 +49,7 @@ export class Carrier {
     const pieces = ['dish', 'shield', 'wire'].map(buildCarrierPiece); yield;
     const squad = this._squadron(); yield; const guard = buildEscortGeometry();
     if (this.built) return;          // (somebody could not wait, and built it at once)
-    this.hull.geometry = hull; this.simple.geometry = far; [this.dish.geometry, this.panel.geometry, this.rope.geometry] = pieces; if (squad) this.squad.geometry = squad; this.guard.geometry = guard; this.built = true;
+    this.hull.geometry = hull; this.simple.geometry = far; [this.dish.geometry, this.panel.geometry, this.rope.geometry] = pieces; if (squad) this.squad.geometry = squad; this.guard.geometry = guard; this.wake.geometry = buildWake([[0, -141, 19.2, 291, 1750], ...ESCORTS.map(([x, z, k]) => [x, z - LONG_ESCORT * k * 0.94, 6 * k, LONG_ESCORT * k * 1.9, 620])]); this.built = true;
   }
   build() { for (const _ of this.ahead()) void _; }
   // A parked aircraft: the friends' far-off shape, with legs under it and its shadow on the deck
@@ -97,7 +90,7 @@ export class Carrier {
   update(dt) {
     if (!this.on) return;
     this.age += dt; this.easy = Math.max(0, this.easy - dt);
-    this.pos.addScaledVector(this.vel, dt); this._place();
+    this.pos.addScaledVector(this.vel, dt); this.run = (this.run + this.speed * dt) % ROUND_RUN; this._place();
     this._touch(); this._shells();
     if ((this.hazeT = (this.hazeT ?? 0) - dt) <= 0) { this.hazeT = 0.3; if (this.C.player.pos.distanceToSquared(this.pos) < 6e7) { this.toWorld(TOP, _c); this.C._spawn('smoke', _c, this.vel.x * 0.4 + 2, 5, this.vel.z * 0.4 + 1, 3.2, 3, 17); } }          // (heat and a little smoke from its funnel)
   }
@@ -136,7 +129,9 @@ export class Carrier {
       for (const s of [1, -1]) { _p.set(x + s * half * cos, DECK.y + 0.1, z - s * half * sin); const dx = mx - _p.x, dy = my - _p.y, dz = mz - _p.z; this._put(this.rope, _p, Math.atan2(-dx, -dz), Math.atan2(dy, Math.hypot(dx, dz)), 1, Math.hypot(dx, dy, dz)); }
     }
   }
-  draw(camera, now = 0) {
+  // (warm: the first frames of the game, when shaders are built: the wake has one of its own)
+  draw(camera, now = 0, warm = false) {
+    if (warm && !this.on) { this.wake.visible = true; this.wake.matrixWorld.makeScale(0, 0, 0); this.warmed = true; return; } if (this.warmed) { this.warmed = false; if (!this.on) this.wake.visible = false; }
     const d = this.on ? camera.position.distanceTo(this.pos) : 1e9;
     if (d > SEEN) { if (this.hull.visible || this.simple.visible) this.hide(); return; }
     const near = d < NEAR, small = d < SMALL, dt = clamp(now - this.thenT, 0, 0.1); this.thenT = now;
@@ -156,7 +151,7 @@ export class Carrier {
     if (this.held >= 0 || this.wasHeld !== this.held) { this._lay(this.rope, () => this._ropes()); this.wasHeld = this.held; }
     this.squad.visible = near; this.panel.visible = this.rope.visible = small; this.guard.visible = this.dish.visible = true;
     for (const m of this.pieces) if (m.visible) m.matrixWorld.copy(this.body);
-    if (this.wake) { this.wake.visible = this.speed > 1.5; if (this.wake.visible) this.wake.matrixWorld.copy(this.body); }
+    this.wake.visible = this.speed > 1.5; if (this.wake.visible) { this.wake.matrixWorld.copy(this.body); const u = this.wake.material.uniforms; u.uRun.value = this.run; u.uPace.value = this.speed; }
   }
   // Its lamps, the ball and the catapult's steam, as sprites in the fight's one mesh of them
   glow(S, cam, now) {

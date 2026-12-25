@@ -56,6 +56,7 @@ for (const v of views) {
   flight.pos.copy(cam.position);
   for (let k = v.run ?? 0; k > 0; k--) world.render(cam, t - k / 60, 0);         // (what moves with the frames gets some)
   world.render(cam, t, 0);
+  if (v.with) (await import(v.with)).default({ scene, world, atmo, cam, v, time: t });          // (FOES: ships in the picture, tools/shipsin.mjs)
   const draws = [];
   scene.updateMatrixWorld(true);
   scene.traverseVisible(o => {

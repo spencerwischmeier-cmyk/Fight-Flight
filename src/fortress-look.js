@@ -50,6 +50,43 @@ export const FLIGHT_DECK = `
             deckGlow = uLights * (vec3(3.4, 3.2, 2.6) * bulbs * onRun + vec3(1.0, 0.72, 0.42) * diffuseColor.rgb * 0.9 * exp(-max(0.0, 24.0 - vShip.x) / 9.0) * exp(-pow((vShip.z - 24.0) / 38.0, 2.0)));
             }`;
 
+// Her sides and her island, worked out in the same way: doors, louvres, hose boxes, pipes and cable runs on the island's walls,
+// openings, gratings, ladders and draught marks on the hull, each with a lit edge and a shadow under it; nothing where they would
+// be finer than a pixel. Only on what is painted as plate (windows, figures and lamps keep their own faces).
+export const SHIP_SIDE = `
+            if (flat_ < 0.5) {
+              float isle = step(${g1(FLAT.y + 0.05)}, vShip.y), plain = step(0.2, vColor.r) * step(vColor.r, 0.46) * step(vTag.y, 0.01) * step(vFace.y, isle > 0.5 ? 0.75 : 0.94);
+              vec2 size = isle > 0.5 ? vec2(2.9, 2.5) : vec2(8.2, 3.6), g = vec2((vFace.x > vFace.z ? vShip.z : vShip.x) + 171.0, vShip.y - (isle > 0.5 ? 19.0 : 5.7)) / size, id = floor(g), p = (fract(g) - 0.5) * size;
+              float r = fract(sin(dot(id + step(0.0, vShip.x) * 7.0 + step(vFace.x, vFace.z) * 13.0, vec2(12.99, 78.23))) * 43758.5), seen = clamp(1.35 - pxs * (isle > 0.5 ? 3.4 : 1.7), 0.0, 1.0) * plain, soft = pxs + 0.02;
+              #define BOX(cx, cy, hw, hh) max(abs(p.x - (cx)) - (hw), abs(p.y - (cy)) - (hh))
+              #define IN(d) clamp(0.5 - (d) / soft, 0.0, 1.0)
+              vec3 c = diffuseColor.rgb; float put = 0.0, under = 0.0;
+              if (isle > 0.5) {
+                if (r < 0.26) { put = IN(BOX(0.2, -0.22, 0.4, 0.92)); under = IN(BOX(0.13, -0.3, 0.52, 1.02)); c *= mix(1.25, 0.62, IN(BOX(0.2, -0.22, 0.3, 0.8))); c *= 1.0 - 0.6 * IN(BOX(0.42, -0.25, 0.05, 0.16)); }          // a door, its handle
+                else if (r < 0.42) { put = IN(BOX(-0.3, 0.3, 0.78, 0.5)); under = IN(BOX(-0.38, 0.18, 0.86, 0.6)); c *= mix(0.3, 1.2, smoothstep(0.35, 0.65, abs(fract(p.y / 0.2) * 2.0 - 1.0))); }          // louvres
+                else if (r < 0.52) { put = IN(BOX(0.5, -0.55, 0.26, 0.34)); under = IN(BOX(0.43, -0.65, 0.32, 0.4)); c = vec3(0.4, 0.045, 0.03); }          // a hose box
+                else if (r < 0.72) { float q = abs(abs(p.x + 0.4) - 0.16); put = IN(q - 0.055); under = IN(abs(p.x + 0.47) - 0.36); c *= 1.3; }          // two pipes, all the way up
+                under = max(under, IN(abs(p.y - 1.14) - 0.05) * 0.8);          // each deck's seam
+              } else if (vShip.y > 5.7 && vShip.y < 16.6) {
+                if (r < 0.2) { put = IN(BOX(0.3, 0.0, 1.9, 0.86)); under = IN(BOX(0.22, -0.12, 2.1, 1.0)); c = mix(c * 0.12, c * 1.15, IN(abs(p.y + 0.25) - 0.045) + IN(abs(fract(p.x / 0.95) - 0.5) * 0.95 - 0.04) * step(p.y, -0.25)); }          // an opening in her side, a rail across it
+                else if (r < 0.34) { put = IN(BOX(-1.0, 0.2, 1.2, 0.7)); under = IN(BOX(-1.1, 0.06, 1.3, 0.8)); c *= mix(0.28, 1.15, smoothstep(0.35, 0.65, abs(fract(p.y / 0.28) * 2.0 - 1.0))); }          // a grating
+                else if (r < 0.46) { float up_ = max(abs(p.x - 2.0) - 0.26, -9.0); put = IN(up_) * max(step(0.5, fract(vShip.y / 0.42)), IN(abs(abs(p.x - 2.0) - 0.24) - 0.04)); under = IN(abs(p.x - 1.94) - 0.3) * 0.5; c *= 1.35; }          // a ladder
+                else if (r < 0.56) { put = IN(length(p - vec2(-2.0, 0.3)) - 0.34); under = IN(length(p - vec2(-2.06, 0.2)) - 0.42); c *= 0.3; }          // a pipe's mouth, and what has run out of it
+                diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.1, 0.05), seen * step(0.46, r) * step(r, 0.56) * IN(abs(p.x + 2.0) - 0.2) * step(p.y, 0.3) * 0.5);
+              }
+              // frames show through the plating of the flare
+              float rib = fract(vShip.z / 2.4), flare = (1.0 - isle) * step(0.3, vFace.y) * step(9.0, vShip.y) * step(vFace.y, 0.94) * clamp(1.4 - pxs * 1.8, 0.0, 1.0); diffuseColor.rgb *= 1.0 + flare * (0.22 * smoothstep(0.06, 0.0, abs(rib - 0.44)) - 0.4 * smoothstep(0.07, 0.0, abs(rib - 0.5)));
+              diffuseColor.rgb *= 1.0 - 0.5 * under * seen; diffuseColor.rgb = mix(diffuseColor.rgb, c, put * seen);
+              // what stands over it keeps the light off: under the deck's edge, at the foot of the island, under each gallery
+              float shade = 1.0 - 0.3 * exp(-abs(17.1 - vShip.y) * 1.6) * step(vShip.y, 17.1) - 0.35 * exp(-max(vShip.y - 19.0, 0.0) * 1.3) * isle;
+              diffuseColor.rgb *= mix(1.0, shade, step(vFace.y, 0.9));
+              // draught marks at stem and stern, salt dried where the spray reaches, and the anchor's rust
+              float mark = step(vShip.y, 9.0) * step(2.7, vShip.y) * step(fract(vShip.y / 0.8), 0.45) * IN(abs(abs(vShip.z + 2.0) - 126.0) - 0.22) * step(0.4, vFace.x) * clamp(1.4 - pxs * 3.0, 0.0, 1.0);
+              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.6), mark);
+              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.4, 0.42, 0.42), side * 0.3 * (1.0 - isle) * exp(-max(vShip.y - 2.6, 0.0) / 1.6) * (0.5 + 0.5 * sin(vShip.z * 0.7 + 3.0 * sin(vShip.z * 0.19))));
+              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.19, 0.07, 0.03), 0.55 * step(vShip.y, 9.4) * exp(-pow((vShip.z + 126.0) / 0.9, 2.0)) * step(0.4, vFace.x) * (0.6 + 0.4 * sin(vShip.z * 9.0)));
+            }`;
+
 // The ship's paint: the corners' own colours, plating drawn by sums (no picture, so no memory: seams every few metres and
 // no two plates quite the same grey, faded out where they would be finer than a pixel), its own lights, and for each
 // part one number, `life`: 1 as it is, over 1 a flash as it is hit, 0 burnt black, crumpled and dark.
@@ -96,12 +133,12 @@ export function fortressMaterial(far, life, lights, atSea = 0) {
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.26, 0.035, 0.022), side * step(foot, 1.3));
             float wood = step(0.6, vFace.y) * step(1.35, vColor.r / max(vColor.b, 0.001)) * step(vColor.r, 0.3), plank = vShip.x / 0.42, pw = max(fwidth(plank), 0.001), near = clamp(1.0 - pw * 1.6, 0.0, 1.0);
             diffuseColor.rgb *= mix(1.0, (0.8 + 0.36 * fract(sin(floor(plank) * 12.9 + floor(vShip.z / 6.5 + fract(sin(floor(plank) * 7.7) * 91.0)) * 3.3) * 437.5)) * (1.0 - 0.45 * smoothstep(0.34, 0.5, abs(fract(plank) - 0.5))), wood * near);
-            if (uSea > 1.5) {${FLIGHT_DECK}
+            if (uSea > 1.5) { float pxs = max(max(fwidth(vShip.x), fwidth(vShip.z)) * 0.7, fwidth(vShip.y));${FLIGHT_DECK}${SHIP_SIDE}
             }
           }
           diffuseColor.rgb *= vTag.x < 0.999 ? mix(0.1, 1.0, vTag.x) : 1.0;
         }`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n        totalEmissiveRadiance += vColor.rgb * vTag.y * uLights * clamp(vTag.x, 0.0, 1.0) + vec3(0.5, 0.3, 0.14) * max(vTag.x - 1.0, 0.0) + deckGlow;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n        totalEmissiveRadiance += vColor.rgb * vTag.y * uLights * clamp(vTag.x, 0.0, 1.0) + vec3(0.5, 0.3, 0.14) * max(vTag.x - 1.0, 0.0) + deckGlow;\n        // (at sea what faces down is lit from the water: without it the flare under a deck is a black band)\n        if (uSea > 0.5) totalEmissiveRadiance += diffuseColor.rgb * uHaze * 0.3 * max(0.1 - dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), 0.0);')
       .replace('#include <dithering_fragment>', 'if (uSea > 0.5 && vFarWorld.y < 0.0) discard;\n#include <dithering_fragment>');
   };
   mat.customProgramCacheKey = () => 'far-fortress';
