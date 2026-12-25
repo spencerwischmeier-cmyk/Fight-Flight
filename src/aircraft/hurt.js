@@ -308,21 +308,26 @@ function drop(W, whole, s, seed) {
   return out.length === list.length ? whole : join(far, out);
 }
 
-// ---- the three stages of every piece
-// Gives a list of { geo, lists: [whole, 1, 2, 3], open: the same for the wells }, a place a step.
+// ---- the three stages of every piece, twice: as the table has them (its first hole is in the right wing: the hit came from
+// the right), and the other way round. Both are cut ahead of need, so that a first hit from the left costs nothing in the fight.
+const swap = n => n?.replace(/[RL]$/, c => (c === 'R' ? 'L' : 'R'));
+export const mirrored = s => ({ ...s, at: [-s.at[0], s.at[1], s.at[2]], n: [-s.n[0], s.n[1], s.n[2]], ...(s.on ? { on: swap(s.on) } : {}), ...(s.pipe ? { pipe: [-s.pipe[0], s.pipe[1], s.pipe[2]] } : {}) });
+const place = (stage, side) => (stage && side < 0 ? stage + 3 : stage);          // (where a stage's list is among a piece's seven)
+// Gives a list of { geo, lists: [whole, 1, 2, 3, and 1, 2, 3 mirrored], opens: the same for the wells }, a place a step.
 export function* hurtSteps(model, meshes, spots = HURT_SPOTS[model.id] ?? []) {
   const made = [], by = new Map();
-  spots.forEach((s, i) => { const name = s.on ?? 'skin'; if (meshes[name]?.geometry?.index) { if (!by.has(name)) by.set(name, []); by.get(name).push([s, i]); }
+  for (const side of [1, -1]) spots.map(s => (side < 0 ? mirrored(s) : s)).forEach((s, i) => { s = { ...s, side }; const name = s.on ?? 'skin'; if (meshes[name]?.geometry?.index) { if (!by.has(name)) by.set(name, []); by.get(name).push([s, i]); }
     if (s.kind === 'tip') for (const k of ['lights', 'dark']) if (meshes[k]?.geometry?.index) { if (!by.has(k)) by.set(k, []); by.get(k).push([s, i]); } });
   for (const [name, list] of by) {
     const geo = meshes[name].geometry, rest = model.moverByName?.[name]?.rest, W = new Piece(geo, rest ? [rest.x, rest.y, rest.z] : [0, 0, 0]), I = geo.index.array;
     // (the skin over a wheel well or a weapon bay is at the end of the list and is left as it is: K.openings)
     const open = geo.userData.open, end = open ? open.gear : geo.index.count, tail = I.slice(end), lists = [I.slice()], opens = [open ? { ...open } : null];
-    let now = I.slice(0, end), changed = false;
-    for (let stage = 1; stage <= 3; stage++) {
-      const mine = list.filter(([s]) => s.stage === stage);
+    let now, changed = false;
+    for (const side of [1, -1]) for (let stage = 1; stage <= 3; stage++) {
+      const mine = list.filter(([s]) => s.stage === stage && s.side === side), last = place(stage - 1, side);
+      if (stage === 1) now = I.slice(0, end);
       for (const [s, i] of mine) { const next = name === 'lights' || name === 'dark' ? drop(W, now, s, i + 3) : s.kind === 'petal' ? bend(W, now, s) : yield* tear(W, now, s, i + 3); changed ||= next !== now; now = next; yield; }
-      if (!mine.length) { lists.push(lists[stage - 1]); opens.push(opens[stage - 1]); continue; }
+      if (!mine.length) { lists.push(lists[last]); opens.push(opens[last]); continue; }
       lists.push(join(now, tail)); opens.push(open ? { gear: now.length, bay: now.length + open.bay - open.gear } : null);
     }
     if (changed) made.push({ geo, W, lists, opens });
@@ -358,9 +363,9 @@ export function prepareHurt(jet, ms = 1.2) {
   if (r.done) { e.made = r.value; e.run = null; }
   return !!e.made;
 }
-export function wearHurt(jet, stage) {
-  if (!stage && !known.has(jet?.mesh?.skin?.geometry)) return;
-  const e = entry(jet); if (!e || e.stage === stage) return;
+export function wearHurt(jet, wanted, side = jet?.hurtSide ?? 1) {
+  if (!wanted && !known.has(jet?.mesh?.skin?.geometry)) return;
+  const e = entry(jet), stage = place(wanted, side); if (!e || e.stage === stage) return;          // (from here on `stage` counts to 6)
   while (!e.made) prepareHurt(jet, 1000);
   for (const m of e.made) {
     if (m.lists[stage] === m.lists[m.stage]) { m.stage = stage; continue; }
@@ -370,16 +375,49 @@ export function wearHurt(jet, stage) {
   }
   e.stage = stage;
 }
+// Which side the hit came from that opens the first hole: 1 the right, as the table has it, or -1. A missile says so
+// (`hitFrom` in combat.js); a gun or a flak burst does not: then it is the side the nearest enemy is on.
+const _x = new THREE.Vector3(), _d = new THREE.Vector3(), _from = new THREE.Vector3();
+export function sideHit(jet, C) {
+  const h = C?.hitFrom; let d = 0;
+  _x.set(1, 0, 0).applyQuaternion(jet.group.quaternion);
+  if (h && !h.equals(_from)) { _from.copy(h); d = h.dot(_x); }
+  if (Math.abs(d) < 0.02) { let best = 5000 * 5000; for (const e of C?.enemies ?? []) { if (!e.alive) continue; const l = _d.subVectors(e.pos, jet.group.position).lengthSq(); if (l < best) { best = l; d = _d.dot(_x); } } }
+  return d < 0 ? -1 : 1;
+}
+// The plates of the holes just opened fly off: a few of the fight's own loose pieces (combat.bits: no draw call of ours, and
+// where all are in the air already, none). They leave along the skin's own way and fall behind.
+const _q = new THREE.Quaternion(), TINT = [[0.36, 0.38, 0.4], [0.2, 0.2, 0.21], [0.5, 0.52, 0.5]];
+export function shed(jet, C, stage, side) {
+  const g = jet.group, V = C?.player?.vel; if (!C?.bits || !V) return 0;
+  let n = 0;
+  for (const s of HURT_SPOTS[jet.model.id] ?? []) if (s.stage === stage) for (let k = 0; k < (s.kind === 'tip' ? 1 : 2); k++) {
+    const b = C.bits.find(x => !x.alive); if (!b) return n;
+    const R = () => Math.random() - 0.5, big = s.kind === 'tip' ? s.r * 2.4 : s.r * (1.1 + R() * 0.7), c = TINT[(n + stage) % 3], up = 9 + Math.random() * 9;
+    b.alive = true; b.age = 0; b.life = 1.6 + Math.random() * 1.2; b.seed = Math.random() * 7; b.drag = 0.9; b.fire = false; b.r = c[0]; b.g = c[1]; b.b = c[2];
+    b.scale.set(big, 0.35, big * (0.6 + Math.random() * 0.5));
+    b.pos.set(s.at[0] * side + s.n[0] * side * 0.25, s.at[1] + s.n[1] * 0.25, s.at[2] + s.n[2] * 0.25).applyQuaternion(g.quaternion).add(g.position);
+    b.vel.set(s.n[0] * side * up + R() * 8, s.n[1] * up + R() * 4, s.n[2] * up + 14).applyQuaternion(g.quaternion).addScaledVector(V, 0.96);
+    b.axis.set(R(), R(), R() + 0.01).normalize(); b.rate = 9 + Math.random() * 14; b.quat.copy(g.quaternion).multiply(_q.setFromAxisAngle(b.axis, Math.random() * 6));
+    b.ribbon = k === 0 && stage > 1 ? C.trails?.open?.(1.1, 0.12, 1.6, 0.45, 0.2) ?? -1 : -1;
+    n++;
+  }
+  return n;
+}
 // Every frame, from the jet's own update: `show` in the showroom (always whole there). The cutting waits until a flight has
 // run for a second and a half; if a hit comes sooner it is hurried, and the holes are there a moment later. In a still
-// picture (no time passing) it is done at once.
-export function showHurt(jet, damage, show, dt) {
-  const e = entry(jet), stage = show ? 0 : hurtStage(damage); if (!e) return;
+// picture (no time passing) it is done at once. `game`: for the side a hit came from and for the pieces that fly off
+// (a replay shows the side that was, and throws nothing). Sets jet.hurtSide, which LOOK's soot follows (src/jet-hurt.js).
+export function showHurt(jet, damage, show, dt, game = null) {
+  const e = entry(jet), stage = show ? 0 : hurtStage(damage), was = e?.shows ?? 0, live = !!game && !game.replay?.on; if (!e) return;
+  if (stage && !was && live) jet.hurtSide = sideHit(jet, game.combat);
+  e.shows = stage;
+  if (stage > was && live && dt > 0) for (let s = was + 1; s <= stage; s++) shed(jet, game.combat, s, jet.hurtSide);
   if (!e.made) {
     if (show) return;
     if (!(dt > 0) || dt > 0.25) { if (!stage) return; wearHurt(jet, stage); return; }
     e.flown = (e.flown ?? 0) + dt; e.turn = !e.turn;
     if (stage ? !prepareHurt(jet, 3) : e.flown < 1.5 || e.turn || !prepareHurt(jet, 1)) return;
   }
-  if (stage !== e.stage) wearHurt(jet, stage);
+  if (place(stage, jet.hurtSide ?? 1) !== e.stage) wearHurt(jet, stage);
 }

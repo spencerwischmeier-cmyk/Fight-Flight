@@ -17,7 +17,7 @@ export const HOOKS = {
 export const SQUAT = 0.15;                  // how far the nose leg gives on the catapult, in metres
 export const OVER_DECK = 0.02;              // the claw's height over the deck with the wheels on it and the hook down
 const PALE = [0.795, 0.975], BLACK = [0.985, 0.985], METAL = [0.855, 0.975];      // (flat patches of the paint sheet)
-const BANDS = 7;
+const BANDS = 5;
 
 // a flat outline in the plane x = 0 (points [y, z], counter-clockwise seen from the right), made `wide` metres thick
 function plate(points, wide) {
@@ -40,7 +40,7 @@ export function tailHook({ z, len, skinY, ground }) {
   const P = [0, skinY(0, z) + 0.06, z], T = [0, skinY(0, z + len) + 0.17, z + len], L = Math.hypot(T[1] - P[1], len), d = [0, (T[1] - P[1]) / L, len / L], n = [0, -d[2], d[1]];      // (d along the shank, n square to it, downward)
   const at = (a, b = 0) => [0, P[1] + d[1] * a + n[1] * b, P[2] + d[2] * a + n[2] * b], pieces = [];
   pieces.push(K.flat(K.rod([-0.1, P[1], P[2]], [0.1, P[1] + 1e-3, P[2]], 0.05, 6), ...METAL));
-  for (let i = 0; i < BANDS; i++) pieces.push(K.flat(K.rod(at(K.lerp(0.02, L - 0.1, i / BANDS)), at(K.lerp(0.02, L - 0.1, (i + 1) / BANDS)), K.lerp(0.038, 0.03, i / (BANDS - 1)), 6, i > 0 && i < BANDS - 1), ...(i % 2 ? BLACK : PALE)));
+  for (let i = 0; i < BANDS; i++) pieces.push(K.flat(K.rod(at(K.lerp(0.02, L - 0.1, i / BANDS)), at(K.lerp(0.02, L - 0.1, (i + 1) / BANDS)), K.lerp(0.046, 0.036, i / (BANDS - 1)), 6, i > 0 && i < BANDS - 1), ...(i % 2 ? BLACK : PALE)));
   // the claw: a shoe on the shank's end, curling down and forward again round the wire
   const claw = [[-0.14, -0.035], [0.04, -0.035], [0.09, 0.01], [0.075, 0.105], [0.0, 0.13], [-0.06, 0.105], [-0.02, 0.075], [0.005, 0.04], [-0.14, 0.035]].map(([a, b]) => at(L + a, b).slice(1));
   pieces.push(plate(claw, 0.1));

@@ -69,7 +69,7 @@ function draw(model, pose, from, at, fov, glass) {
 const rows = Math.ceil(ids.length / cols), TW = W * cols, TH = H * rows, png = Buffer.alloc((TW * 3 + 1) * TH);
 ids.forEach((key, i) => {
   const [id, old] = key.split(':'), M = mods[old ? 'old' : 'now'], model = M.buildAircraft(id), pose = M.poseOf(model, input), k = LONG[id] / 18, c = model.size.box.getCenter(new THREE.Vector3()), hd = model.anchors.head;
-  if (input.hurt) wearHurt({ model, mesh: Object.fromEntries(Object.entries(model.parts).map(([n, geometry]) => [n, { geometry }])), movers: model.movers.map(m => ({ name: m.name, mesh: { geometry: m.geo } })) }, input.hurt);
+  if (input.hurt) wearHurt({ hurtSide: input.side ?? 1, model, mesh: Object.fromEntries(Object.entries(model.parts).map(([n, geometry]) => [n, { geometry }])), movers: model.movers.map(m => ({ name: m.name, mesh: { geometry: m.geo } })) }, input.hurt);
   let V = VIEWS[view], free = !V && view !== 'canopy';
   if (input.spot !== undefined) { const s = HURT_SPOTS[id][input.spot], o = input.off ?? 3; free = true; V = [[s.at[0] + s.n[0] * o * 0.8 + Math.sign(s.at[0]) * 0.3 * o, s.at[1] + s.n[1] * o * 0.8 + 0.1 * o, s.at[2] + o * 0.6], s.at, 30]; }
   if (free && input.spot === undefined) { const [a, b, f] = view.split(';'); V = [a.split(',').map(Number), b.split(',').map(Number), +f]; }
