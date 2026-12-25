@@ -27,7 +27,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const tapEl = async sel => { const b = await (await page.$(sel)).boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await sleep(350); };
 const check = (name, ok, extra = '') => console.log(ok ? 'PASS' : 'FAIL', name, extra);
 const mode = () => page.evaluate(() => window.__game.rig.mode);
-const url = `http://localhost:${server.address().port}/index.html?nosw=1&q=smooth`;
+const url = `http://localhost:${server.address().port}/index.html?nosw=1&q=smooth&rate=1`;
 await page.goto(url, { waitUntil: 'load' });
 await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 240000 });
 await sleep(400); await tapEl('#fly'); await sleep(500);

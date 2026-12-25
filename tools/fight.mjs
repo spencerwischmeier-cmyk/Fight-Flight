@@ -30,7 +30,7 @@ await page.evaluateOnNewDocument(() => {
   navigator.getGamepads = () => [window.__pad];
 });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=smooth`, { waitUntil: 'load' });
+await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=smooth&rate=1`, { waitUntil: 'load' });
 await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 240000 });
 await sleep(500);
 await page.screenshot({ path: `${prefix}-0-start.jpg`, type: 'jpeg', quality: 85 });

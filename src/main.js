@@ -253,6 +253,7 @@ game.pace = { fps: 0, worst: 0, w: 0, h: 0, step: 0, aim: 60, changes: 0 };
 function watch(ms, drew) {
   if (!drew) { gov.idle(ms); perf.acc = perf.n = perf.worst = 0; return; }      // (paused: nothing was drawn, so this is the screen's own pace)
   if (paused) { perf.acc = perf.n = perf.worst = 0; return; }
+  if (jet.job) gov.pause(10);                   // (a set of sheets is being painted, a little a frame, in the hangar: that is not the picture's cost)
   if (governing && gov.frame(ms)) takeStep();
   perf.acc += ms; perf.n++; if (ms > perf.worst) perf.worst = ms;
   if (perf.acc < 1000) return;
