@@ -5,7 +5,7 @@ import { CLOUD_FIELD } from './shaders.js';
 import { EYE } from './jet-shape.js';
 import { Cockpit } from './cockpit.js';
 import { lightSeat } from './cockpit-look.js';
-import { buildAircraft, anchorNow, poseOf } from './aircraft/index.js';
+import { buildAircraft, anchorNow, poseOf, steerFlame } from './aircraft/index.js';
 import { buildMissileShape } from './enemy-shapes.js';
 import { game, emit, on } from './game.js';
 import { SKIES } from './sky.js';
@@ -1377,7 +1377,7 @@ export class Jet {
       const f = this.flames[i];
       f.visible = !!f.userData.on && !studio;
       if (!f.visible) continue;
-      f.scale.set(wide, wide * f.userData.tall, wide);
+      f.scale.set(wide, wide * f.userData.tall, wide); steerFlame(this.model, this.pose, i, f);      // (pipes that steer carry their flame round with them)
       setPlume(f, fire, this.time, this.bend, i * 0.37);
     }
     // the pipes' back walls and their insides: a dull red at cruise, white-hot in afterburner, and slow to cool

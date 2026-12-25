@@ -9,6 +9,9 @@
 //   special   multiplies the rounds of every special weapon carried; gun multiplies the gun's damage; engines 1 or 2
 //   fly.mass, fly.stall, fly.grip   how heavy it feels, how slowly it can fly, how well it keeps its speed in a
 //             turn, each against the first jet's 1 (the flying part makes them felt; left out, they are 1)
+//   fly.vector  0 to 1: how much of its steering its jet pipes do. They steer at any speed, so the nose keeps
+//             answering where a wing alone has gone soft (left out, 0)
+//   prize     the medal that gives it (src/medals.js): it is not for sale, and its price is Infinity (see forSale)
 //   era       its age: 'early' (the first swept-wing jets), 'classic' (the big fast jets that followed) or 'modern'.
 //             Every aircraft says one (ERAS below); the sound and the cockpit tell an early jet by it
 //
@@ -22,6 +25,8 @@
 //   vg31 Longreach   the fastest
 //   fs17 Switchback  turns tightest
 //   bw52 Broadleaf   carries the most (missiles and specials), turns widest
+// and the tenth, which no credits buy (round 11):
+//   vt70 Wolfsbane   flies slowest and turns in the smallest circle; loses its speed, thin-skinned
 // PRICES. Assumed: flying pays about 200 credits a minute (PACE below). No aircraft costs more than an hour of
 // that, the cheapest an eighth of an hour; docs/HANGAR.md ("What it all costs") has the whole sum.
 // The first jet's numbers are all exactly 1 (and 60 missiles), so it flies and fights as it always has.
@@ -33,6 +38,7 @@ import bw52 from './airframe-bw52.js';
 import aj8 from './airframe-aj8.js';
 import cj3 from './airframe-cj3.js';
 import tb12 from './airframe-tb12.js';
+import vt70 from './airframe-vt70.js';
 
 export const FIRST_JET = 'sf26';
 
@@ -48,6 +54,7 @@ export const AIRFRAMES = [
   dl9,
   st44,
   cj3, tb12, aj8, vg31, fs17, bw52,      // (round 4: six more, cheapest first)
+  vt70,                                  // (round 11: the prize for the last mission)
 ];
 
 // An aircraft's age in the player's words (round 7). One that says none, or one not known, counts as modern.
@@ -56,8 +63,12 @@ export const eraOf = a => (Object.hasOwn(ERAS, a?.era) ? a.era : 'modern');
 
 export const airframeById = id => AIRFRAMES.find(a => a.id === id) ?? null;
 export const JET_IDS = AIRFRAMES.map(a => a.id);
-// the order the hangar lists them in: the one every pilot has, then cheapest first
-export const SHOP = [...AIRFRAMES].sort((a, b) => a.price - b.price);
+// An aircraft that is won, not bought, has `prize`: the id of the medal that gives it. prizeOf(medal) is the aircraft
+// that medal gives, or null.
+export const forSale = a => !!a && !a.prize && Number.isFinite(a.price);
+export const prizeOf = medal => AIRFRAMES.find(a => a.prize && a.prize === medal) ?? null;
+// the order the hangar lists them in: the one every pilot has, then cheapest first, then the prizes
+export const SHOP = [...AIRFRAMES].sort((a, b) => (a.price === b.price ? 0 : a.price - b.price));
 
 // What the prices were set against: credits a minute of flying (a wave of four fighters and its bonus every three
 // minutes in free flight, or a mission of six to eight minutes that pays 1,500 to 2,500).

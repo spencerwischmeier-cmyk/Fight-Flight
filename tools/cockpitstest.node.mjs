@@ -18,8 +18,9 @@ const WANT = {
   sf26: [['radar', 'attitude', 'status'], 0, true], fs17: [['radar', 'attitude', 'status'], 0, true], bw52: [['radar', 'attitude', 'status'], 0, true],
   st44: [['radar', 'status'], 5, true], vg31: [['radar', 'status'], 5, true], aj8: [['radar'], 5, true],
   dl9: [['radar', 'status'], 0, true], tb12: [['radar'], 4, true], cj3: [[], 6, false],
+  vt70: [['radar', 'attitude', 'status'], 0, true],
 };
-check('there is a cockpit for each of the nine aircraft and for nothing else', AIRFRAMES.length === 9 && AIRFRAMES.every(a => COCKPIT_IDS.includes(a.id)) && COCKPIT_IDS.length === 9, COCKPIT_IDS.join(' '));
+check('there is a cockpit for each aircraft and for nothing else', AIRFRAMES.every(a => COCKPIT_IDS.includes(a.id)) && COCKPIT_IDS.length === AIRFRAMES.length, COCKPIT_IDS.join(' '));
 check('an aircraft nobody knows gets none', buildCockpit('nonesuch', buildAircraft('sf26')) === null && buildCockpit('sf26', null) === null);
 
 const ray = new THREE.Raycaster(), both = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), dir = new THREE.Vector3();

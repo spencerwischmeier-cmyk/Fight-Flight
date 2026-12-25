@@ -10,7 +10,7 @@ checks every aircraft against it in plain Node: `node tools/aircrafttest.node.mj
 | --- | --- | --- |
 | `src/airframe-<id>.js` | plain data: name, price, flying numbers, armour, weapons (no 3D library: tests read it in Node) | HANGAR |
 | `src/aircraft/<id>.js` | `export function build({ far })`: the shape, made with the kit `src/airframe-kit.js` | JETS or FOES |
-| `src/airframes.js` | the table `AIRFRAMES` (all nine are in it) | HANGAR |
+| `src/airframes.js` | the table `AIRFRAMES` (all ten are in it) | HANGAR |
 | `src/aircraft/index.js` | `buildAircraft(id)`, `poseOf(model, input)`, `assembleAircraft(id, opts)`: every aircraft in one format | lead |
 | `src/jet.js`, `src/jet-paint.js`, `src/jet-mount.js`, `src/paint.js`, `src/textures.js` | mounting, materials, the painter, lights, flames, vapour (`docs/LOOK.md`) | LOOK |
 | `src/flight.js`, `src/cockpit.js`, `src/audio.js`, `src/hud.js` | how it flies, sounds and reads | FEEL |
@@ -23,6 +23,54 @@ modules start as `export const build = null` (the game shows a stand-in until `b
 attack jet), `cj3` CJ-3 Pennant (early swept-wing jet, intake in the nose): FOES.
 Every one is an invented design with an invented name: realistic, never a copy of a real aircraft, no real names,
 makers, air forces or insignia.
+
+## The tenth: VT-70 Wolfsbane, a prize (round 11)
+
+`vt70` is won by sinking the Nightwharf, never bought. In the table it has `prize: 'clear-nightwharf'` (the medal that
+gives it) and `price: Infinity`, so nothing that has not heard of prizes can sell it. `forSale(a)` and `prizeOf(medal)` in
+`src/airframes.js` are the questions to ask; `src/progress.js` hands it over with the medal; "Try it" works before.
+
+**The shape** (`src/aircraft/vt70.js`): a long nose with a sharp edge all round that widens without a corner into a flat
+body, cropped-diamond foreplanes on that edge, a wing set far back, and no fin: the outer end of each wing hangs down 42
+degrees and turns whole, for yaw and as the air brake. Two flat pipes, each with an upper and a lower paddle between
+fixed cheeks: both up to raise the nose, one side against the other to roll, a little apart in full burner.
+15,200 triangles without its gear (19,240 with), ten movers beside the gear, no texture and no material of its own.
+
+**Pipes that steer.** `anchors.steer` names, for each flame, the movers it follows (`[['paddleUpR', 'paddleDownR'],
+[...]]`); `steerFlame(model, pose, i, thing)` in `src/aircraft/index.js` puts the flame where they point it, and leaves any
+other aircraft's blowing straight. A paddle's hinge line lies inside the pipe: by that the pipes' shader tells its
+hot inner face from its outer one, so keep it there.
+
+**How it flies.** `fly.vector` (0 to 1, left out: 0) is how much of the steering its pipes do: `src/flight.js` gives back
+up to four fifths of what the wings lose near the stall (three fifths of that with the throttle shut, all of it open),
+and most of the control a stalled aircraft has lost. Slow, the nose also swings up to 25 degrees ahead of the way it is
+going (13 is the most of any other) and settles back as the stick is eased: point, shoot, let go. At speed it changes nothing. Who would choose it: a pilot who likes
+to pull the air brake, let the enemy slide past, and swing the nose round on the spot. Who would not: anyone who fights
+fast (every hard turn costs it more speed than any other), or who means to be hit or to stay long.
+`tools/vt70test.node.mjs` flies all ten and prints this; it fails if the Wolfsbane becomes best at anything else:
+
+| | half turn from cruise | speed left | back to 350 m/s | smallest circle, brake out | climb | roll in 0.5 s | flat out |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Ashwing | 4.2 s | 227 m/s | 2.2 s | 425 m | 181 m/s | 84 deg | 500 m/s |
+| Quickthorn | 3.6 | 225 | 1.7 | 348 | 178 | 110 | 480 |
+| Bulwark | 5.0 | 234 | 2.7 | 543 | 188 | 60 | 550 |
+| Pennant | 4.1 | 223 | 2.4 | 374 | 158 | 87 | 425 |
+| Wishbone | 3.8 | 219 | 1.9 | 333 | 171 | 125 | 460 |
+| Ironbark | 4.6 | 235 | 3.0 | 345 | 143 | 64 | 390 |
+| Longreach | 4.8 | 228 | 2.3 | 433 | 209 | 71 | 610 |
+| Switchback | 3.3 | 224 | 2.0 | 282 | 181 | 99 | 490 |
+| Broadleaf | 5.4 | 239 | 2.8 | 500 | 164 | 58 | 460 |
+| **Wolfsbane** | 3.8 | **206** (last) | 2.4 | **167** (first) | 177 | 90 | 485 |
+
+It also has the ninth armour of ten (0.78), the ninth load (38 missiles, specials a quarter down) and a slightly better gun.
+
+## To add another aircraft
+
+Its numbers `src/airframe-<id>.js` and one line in `src/airframes.js`; its shape `src/aircraft/<id>.js` and its id twice in
+`src/aircraft/index.js` (`OWN`, `BORROWED`); a row in `src/aircraft/gear.js` (`tools/geartest.node.mjs` prints the `fold` to
+write there) and one in `src/aircraft/cockpits.js`. Then `tools/aircrafttest.node.mjs --strict`, and its id in the lists at
+the top of `canopytest`, `surfacestest`, `pilottest`, `friendshapetest` (where it has not been added yet), `lookcockpittest`, `cockpitstest` and `seattest`.
+Everything else (hangar, record, friends' far shapes, sounds, weapons' rails) reads the table and the model.
 
 ## Axes and sizes
 

@@ -106,6 +106,13 @@ for (const a of AIRFRAMES) {
     r.roll = Math.abs(f.bank) / DEG;
     if (r.roll < 30) why.push(`hardly rolls (${Math.round(r.roll)} degrees in half a second)`);
   }
+  // (and the circle it flies with the brake held out and the stick hard over, metres across: what jets that steer are for)
+  {
+    const f = start(a); let last = 0, w = 0, v = 0, n = 0;
+    fly(f, 8, { brake: 1 }); last = f.heading;
+    fly(f, 6, { x: 1, brake: 1 }, (t, f) => { const d = Math.abs(wrap(f.heading - last)); last = f.heading; if (t > 3) { w += d; v += f.speed; n++; } });
+    r.circle = 2 * v * dt / w;
+  }
   // 7. the air brake slows it, and it gets out of a stall by itself. (Whether the brake held right down stalls an
   //    aircraft that needs its speed is the flying's own business: here it only has to slow, with sound numbers.)
   {
@@ -163,13 +170,13 @@ if (!only) {
   crown('speed', best('top')); crown('getting up to speed', best('gain')); crown('turning', best('turn3')); crown('rolling', best('roll'));
   crown('armour', bestOf(a => a.armour)); crown('missiles', bestOf(a => a.missiles)); crown('gun', bestOf(a => a.gun ?? 1)); crown('price', SHOP.find(a => a.price > 0).id);
   crown('turning and rolling together', bestOf(a => Math.min(flown[a.id].turn3 / flown.sf26.turn3, flown[a.id].roll / flown.sf26.roll)));
-  crown('having no weak point', 'sf26'); crown('speed with armour', bestOf(a => Math.min(flown[a.id].top / flown.sf26.top, a.armour)));
-  check('each of the nine is the best at something', ids.every(id => tops[id]?.length), ids.map(id => `${id}: ${tops[id]?.join(' and ') ?? 'NOTHING'}`).join('; '));
+  crown('the smallest circle', best('circle', -1)); crown('having no weak point', 'sf26'); crown('speed with armour', bestOf(a => Math.min(flown[a.id].top / flown.sf26.top, a.armour)));
+  check('each is the best at something', ids.every(id => tops[id]?.length), ids.map(id => `${id}: ${tops[id]?.join(' and ') ?? 'NOTHING'}`).join('; '));
   // spread: the nine are far enough apart to feel different
   const spread = key => Math.max(...ids.map(id => flown[id][key])) / Math.min(...ids.map(id => flown[id][key]));
   check('the nine are far enough apart to feel different in speed, turn and roll', spread('top') > 1.3 && spread('turn3') > 1.3 && spread('roll') > 1.4, `fastest to slowest x${spread('top').toFixed(2)}, turn x${spread('turn3').toFixed(2)}, roll x${spread('roll').toFixed(2)}`);
   // the numbers are inside what the flying takes (it counts anything outside 0.5 to 2 as 1), and the words agree
-  const inside = AIRFRAMES.filter(a => !Object.entries(a.fly).every(([k, v]) => ['top', 'thrust', 'turn', 'roll', 'mass', 'stall', 'grip'].includes(k) && v >= 0.5 && v <= 2)
+  const inside = AIRFRAMES.filter(a => !Object.entries(a.fly).every(([k, v]) => ['top', 'thrust', 'turn', 'roll', 'mass', 'stall', 'grip'].includes(k) ? v >= 0.5 && v <= 2 : k === 'vector' && v >= 0 && v <= 1)
     || !(a.armour >= 0.5 && a.armour <= 2) || !(a.missiles >= 20 && a.missiles <= 120) || !((a.special ?? 1) >= 0.5 && (a.special ?? 1) <= 2) || !((a.gun ?? 1) >= 0.5 && (a.gun ?? 1) <= 2) || ![1, 2].includes(a.engines ?? 2));
   check('every number is inside what the flying and the fight take', inside.length === 0, inside.map(a => a.id).join());
   check('the hangar has five bars and a few plain words for every aircraft', AIRFRAMES.every(a => bars(a).length === 5 && handling(a).length && carries(a).length && fighting(a).fly === a.fly));

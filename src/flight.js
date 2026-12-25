@@ -96,8 +96,11 @@ const level = n => (Number.isInteger(n) && n > 0 ? Math.min(n, 3) : 0);
 
 // The jet turns tightest at middling speed: wide when fast, mushy near the stall.
 // (st: the airframe's stall number; a jet that must be kept fast goes mushy sooner)
-function agility(v, st = 1) {
-  const slow = 0.22 + 0.78 * smooth(60 * st, 150 * st, v);
+// (jets: the share of the steering its jet pipes do, 0 on an ordinary aircraft. They push whatever the speed, so what the
+// wings lose near the stall they give back, up to four fifths of it.)
+function agility(v, st = 1, jets = 0) {
+  let slow = 0.22 + 0.78 * smooth(60 * st, 150 * st, v);
+  slow += (1 - slow) * 0.8 * jets;
   const fast = Math.pow(Math.min(1, 185 / Math.max(v, 185)), 0.72);
   return slow * fast;
 }
@@ -151,8 +154,8 @@ export class Flight {
     this.floor = FLOOR;                          // how low the jet may go just now, in metres above the sea or the ground underneath (see SEA_FLOOR)
     this.gear = 0;                               // the undercarriage: 0 up, 1 down (only the take-off film, src/takeoff.js, puts it down; the drawing eases it)
     this.stallSpeed = STALL;                     // this airframe's own stall speed
-    this.tune = { top: 1, thrust: 1, turn: 1, roll: 1, mass: 1, stall: 1, grip: 1, lag: 1, drag: 1 };      // what the airframe and the upgrades multiply between them (see ENGINE and AGILITY above)
-    this.frame = { top: 1, thrust: 1, turn: 1, roll: 1, mass: 1, stall: 1, grip: 1 };     // the airframe's own share of that (src/airframes.js); all 1 for the first jet
+    this.tune = { top: 1, thrust: 1, turn: 1, roll: 1, mass: 1, stall: 1, grip: 1, vector: 0, lag: 1, drag: 1 };      // what the airframe and the upgrades multiply between them (see ENGINE and AGILITY above)
+    this.frame = { top: 1, thrust: 1, turn: 1, roll: 1, mass: 1, stall: 1, grip: 1, vector: 0 };     // the airframe's own share of that (src/airframes.js); all 1 for the first jet
     this._lv = [0, 0];                                        // the engine and agility upgrade levels
     this._e = new THREE.Euler(0, 0, 0, 'YXZ');
     this._dq = new THREE.Quaternion();
@@ -217,16 +220,20 @@ export class Flight {
   //   mass   heavier answers the stick a beat later, slides further, and gains and loses speed more slowly (0.8 to 1.3)
   //   stall  the speed below which it will not hold its nose up (0.8 flies slower safely, 1.15 must be kept fast)
   //   grip   how well it keeps its speed in a hard turn (1.2 loses a fifth less, 0.8 a fifth more)
+  // and one only an aircraft whose jet pipes steer it gives (0 on any other):
+  //   vector   0 to 1: how much of the steering they do. Three fifths of it is there with the throttle shut, all of it open;
+  //            and flying slowly its nose swings far ahead of the way it is going, and comes back as the stick is eased
   setAirframe(fly) {
     const f = this.frame, ok = (v, a = 0.5, b = 2) => (typeof v === 'number' && v >= a && v <= b ? v : 1);
     f.top = ok(fly?.top); f.thrust = ok(fly?.thrust); f.turn = ok(fly?.turn); f.roll = ok(fly?.roll);
     f.mass = ok(fly?.mass, 0.6, 1.6); f.stall = ok(fly?.stall, 0.6, 1.4); f.grip = ok(fly?.grip, 0.5, 1.5);
+    f.vector = typeof fly?.vector === 'number' && fly.vector >= 0 && fly.vector <= 1 ? fly.vector : 0;
     this._retune();
   }
   _retune() {
     const e = this._lv[0], a = this._lv[1], t = this.tune, f = this.frame;
     t.top = ENGINE.top[e] * f.top; t.thrust = ENGINE.thrust[e] * f.thrust; t.turn = AGILITY.turn[a] * f.turn; t.roll = AGILITY.roll[a] * f.roll;
-    t.mass = f.mass; t.stall = f.stall; t.grip = f.grip;
+    t.mass = f.mass; t.stall = f.stall; t.grip = f.grip; t.vector = f.vector;
     t.lag = Math.pow(f.mass, 1.8);               // how much later the airframe answers the stick (1.3 takes about 1.6 times as long)
     t.drag = 2 - f.grip;                         // what a hard turn costs in speed
     this.stallSpeed = STALL * f.stall;
@@ -311,7 +318,8 @@ export class Flight {
     this.boost += (input.boost * (wantHighG ? 0.4 : 1) - this.boost) * ease(dt, 3.5);
 
     // ---- attitude
-    const rate = PITCH_RATE * agility(this.speed, tune.stall) * (1 + 0.45 * this.highG) * (this.stalled ? 0.3 : 1) * tune.turn;
+    const jets = tune.vector * (0.6 + 0.4 * this.spool);      // (what its pipes give, on an aircraft they steer: more with the throttle open)
+    const rate = PITCH_RATE * agility(this.speed, tune.stall, jets) * (1 + 0.45 * this.highG) * (this.stalled ? 0.3 + 0.5 * jets : 1) * tune.turn;
     const f = this.forward, l = this._level, flat = this.flat;
     const horizon = smooth(0.12, 0.45, flat);      // how far the horizon can be trusted to say which way is level
     const p = this.path;
@@ -319,8 +327,10 @@ export class Flight {
     const ox = p.x, oy = p.y, oz = p.z;
     // The nose leads: it is swung ahead by the angle the path will trail it by at this rate of turn, and comes back
     // by the same angle as the turn is eased (so over a whole manoeuvre the nose ends exactly where it always did).
-    const trail = LEAD * mass / (SLIDE * (0.45 + 0.55 * smooth(stallV, 220, this.speed)));      // seconds the path runs behind the nose
-    const le = ease(dt, LEAD_RATE * heavy);
+    // (jets that steer swing it much further when slow: the nose is pointed, and the jet slides on behind it)
+    const swing = 1 + 1.6 * jets * (1 - smooth(120, 230, this.speed));
+    const trail = swing * LEAD * mass / (SLIDE * (0.45 + 0.55 * smooth(stallV, 220, this.speed)));      // seconds the path runs behind the nose
+    const le = ease(dt, LEAD_RATE * heavy / swing);
     const dP = level ? -this.leadP : (cy * rate * trail - this.leadP) * le;
     const dT = level || !this.assist ? -this.leadT : (cx * rate * 0.95 * trail - this.leadT) * le;
     this.leadP += dP; this.leadT += dT;

@@ -102,7 +102,7 @@ check('a cockpit with pieces missing is put up without a fuss', cockpit.sight ==
 
 // ---- round 8: the mends
 { const { gripSize, FLOOD_DAY, FLOOD_DARK } = await import('../src/cockpit.js');
-  const ids = ['sf26', 'dl9', 'st44', 'cj3', 'tb12', 'aj8', 'vg31', 'fs17', 'bw52'], { buildAircraft } = await import('../src/aircraft/index.js');
+  const ids = ['sf26', 'dl9', 'st44', 'cj3', 'tb12', 'aj8', 'vg31', 'fs17', 'bw52', 'vt70'], { buildAircraft } = await import('../src/aircraft/index.js');
   const flight = { speed: 250, pos: new THREE.Vector3(0, 2000, 0), heading: 0, pitch: 0, bank: 0, g: 1, boost: 0, spool: 0, brake: 0, stickX: 0, stickY: 0, stalled: false };
   const combat = { enemies: [], missiles: [], friends: [], target: null, player: { ammo: 60, flares: 3, damage: 0 } };
   // every screen a cockpit shows is drawn on the first look after it goes up, whatever its turn in the round
@@ -140,7 +140,7 @@ check('a cockpit with pieces missing is put up without a fuss', cockpit.sight ==
     const left = 9.2 * H._kx + 0.095 * w, right = 8.9 * H._kx + 0.1225 * w, head = 9.3 * H._ky + 0.05 * w;
     if (left > half - 0.4 || right > half - 0.4 || head > top - 0.4) cut.push(`${id}: ${left.toFixed(1)}/${right.toFixed(1)} of ${half.toFixed(1)}, ${head.toFixed(1)} of ${top.toFixed(1)}`);
   }
-  check('the flight display fits the plate in every cockpit that has one: tapes and heading inside its edges', glasses === 8 && cut.length === 0, `${glasses} plates, ${fitted} fitted; ${cut.join('; ')}`);
+  check('the flight display fits the plate in every cockpit that has one: tapes and heading inside its edges', glasses === 9 && cut.length === 0, `${glasses} plates, ${fitted} fitted; ${cut.join('; ')}`);
   H.fit(PANE, null, EYE);
   check('...and on the plate it was laid out for nothing moves', H._kx === 1 && H._ky === 1);
   // instrument lighting: faint by day, turned up under a dim sky, out when the view is not the seat's

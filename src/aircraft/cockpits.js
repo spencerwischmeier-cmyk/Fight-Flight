@@ -260,6 +260,10 @@ const SPECS = {
   fs17: { age: 'glass', tint: [0.055, 0.06, 0.066], pz: 0.77, over: 0.025, lip: 14, sill: 0.1, stick: 'centre', oneScreen: true,
     screens: { radar: [-0.3, -0.1, 0.02, 0.205], attitude: [-0.1, 0.1, 0.02, 0.205], status: [0.1, 0.3, 0.02, 0.205] },
     dials: [['compass', 0, 0.31, 0.03]], glass: [13, -8, 11, 0.01] },
+  // the prototype: one sheet of glass from side to side, the attitude widest, almost no coaming, a side stick
+  vt70: { age: 'glass', tint: [0.05, 0.054, 0.064], pz: 0.78, over: 0.02, lip: 14, sill: 0.09, stick: 'side', oneScreen: true,
+    screens: { radar: [-0.31, -0.12, 0.02, 0.2], attitude: [-0.12, 0.12, 0.02, 0.2], status: [0.12, 0.31, 0.02, 0.2] },
+    dials: [['compass', 0, 0.3, 0.028]], glass: [14, -8, 11.5, 0.007] },
   // a wide, deep panel under a long coaming: two big screens and a small one
   bw52: { age: 'glass', tint: [0.09, 0.088, 0.082], pz: 0.8, over: 0.09, lip: 15, sill: 0.07, stick: 'centre',
     screens: { radar: [-0.305, -0.1, 0.026, 0.231], status: [0.1, 0.305, 0.026, 0.231], attitude: [-0.057, 0.057, 0.026, 0.14] },
