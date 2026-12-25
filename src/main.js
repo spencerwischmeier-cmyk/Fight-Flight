@@ -5,10 +5,10 @@ import { World } from './world.js';
 import { Post } from './post.js';
 import { Flight, CameraRig, CAMERA_MODES, sizeScale, FIRST_SIZE } from './flight.js';
 import { Sound } from './audio.js';
-import { Shell } from './shell.js';
+import { Shell, Keeping } from './shell.js';
 import { PadNav } from './padnav.js';
 import { Haptics } from './haptics.js';
-import { SFX, VOICE, MUSIC } from './sounds.js';
+import { offlineList } from './sound-store.js';
 import { game, emit, on } from './game.js';
 import { Takeoff } from './takeoff.js';
 import { Governor, Beat } from './governor.js';
@@ -634,7 +634,7 @@ function tick(now) {
   watch(took, !still_);
   hudClock += dt;
   if (hudClock > 0.1) {
-    hudClock = 0;
+    hudClock = 0; noteMusic();
     if (started) readouts();      // (the readouts are out of sight on the title screen)
     if (started && !paused && !film.on && !landing?.on) {
       const low = lowOverLand();
@@ -693,7 +693,7 @@ function setPaused(v) {
   if (v) $('row-enemies').hidden = mode !== 'free';      // (a mission's enemies are its own business: the switch would do nothing)
   if (v) skyRow();
   if (v) { nav.forget(ui.menu); $('resume').focus({ preventScroll: true }); }      // the ring starts on Resume every time
-  if (v) pauseDraws = 2; else ui.help.hidden = true;
+  if (v) { pauseDraws = 2; keeping.next(); } else ui.help.hidden = true;
   emit('pause', v);
 }
 // Leave the title screen and fly. opts.mode is 'free' (waves of enemy jets, for ever) unless a part of the game
@@ -729,8 +729,9 @@ function end() {
   photo?.leave(true);
   film.finish('skip');
   endedAt = performance.now();
-  store.set('flown', '1'); saveEverything();
+  store.set('flown', '1');
   started = false; paused = false; mode = 'free';
+  saveEverything();
   ui.menu.hidden = true; ui.help.hidden = true;
   hud.goal = false; hud.terrain = false; hud.marks = null;
   haptics.stop();
@@ -1007,13 +1008,22 @@ function showTitle() {
   last = performance.now();
   requestAnimationFrame(tick);
 }
-let savedAll = false;
+// What the saved copy keeps of the sound (offlineList in sound-store.js): 13 MB after the first flight, then 8 more, then each track of music once it has
+// been heard. (All 60 MB were asked for at once until round 13, most of it music nobody had come to yet.) Only between flights: see Keeping, shell.js.
+const heardMusic = new Set();
+const keeping = new Keeping({ send: files => shell.keepAlso(files), busy: () => started && !paused });
+navigator.serviceWorker?.addEventListener?.('message', e => { if (e.data?.type === 'kept' && e.data.few) keeping.answered(e.data); });
 function saveEverything() {
-  if (savedAll || params.has('nosw') || (navigator.connection?.saveData && !shell.standalone)) return;      // (not when the phone asks sites to spare its data, unless the game is installed)
-  savedAll = true;
-  const clips = Object.values(SFX).flatMap(x => x.files.map(f => `audio/sfx/${f}.mp3`))
-    .concat(Object.values(VOICE).flatMap(g => g.lines.flatMap(l => l.slice(1).map(f => `audio/voice/${f}.mp3`))), Object.values(MUSIC).flatMap(v => Array.isArray(v) ? v : Object.values(v)).map(m => `audio/music/${m[0]}.mp3`));
-  shell.keepAlso(clips);
+  if (params.has('nosw') || (navigator.connection?.saveData && !shell.standalone)) return;      // (not when the phone asks sites to spare its data, unless the game is installed)
+  const o = offlineList();
+  keeping.add([...o.now, ...o.later, ...heardMusic]);
+}
+// (which tracks have been heard: looked at with the readouts, ten times a second, and only two words are compared)
+let songA = '', songB = '';
+function noteMusic() {
+  const a = sound.deck?.fight.el.src, b = sound.deck?.calm.el.src;
+  if (a && a !== songA) { songA = a; heardMusic.add(a.slice(a.indexOf('audio/'))); }
+  if (b && b !== songB) { songB = b; heardMusic.add(b.slice(b.indexOf('audio/'))); }
 }
 game.saveEverything = saveEverything;
 
