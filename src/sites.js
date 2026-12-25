@@ -201,6 +201,14 @@ export function siteTriangles() {
   return out;
 }
 
+// What stands in free flight, and how high the ground is there: a depot with its guard on Stonewake, the island nearest to
+// home, and a gun and a radar each on Cleftmoor and Kiln Head. Found by tools/sitespots.node.mjs: level under the whole pad,
+// in sight from nearly every side, no trees, no road (sitetest looks at them again, should the land ever change).
+export const FREE_SITES = [
+  ['fuel', 25814, 12103, 413], ['radar', 25699, 12238, 403], ['gun', 25255, 13495, 241], ['missile', 25314, 11833, 400],
+  ['gun', 51890, 46052, 396], ['radar', 51835, 45914, 396], ['gun', 19002, 47285, 353], ['radar', 19907, 47491, 237],
+];
+
 const _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _m = new THREE.Matrix4(), _s = new THREE.Vector3();
 const _q2 = new THREE.Quaternion(), _n = new THREE.Vector3(), _v = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 const _tip = new THREE.Quaternion(), _d = new THREE.Vector3();

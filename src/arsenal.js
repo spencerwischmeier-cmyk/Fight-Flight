@@ -16,6 +16,7 @@ import { installSize } from './hud-size.js';
 import { AMBER, EDGE, WORD, LINE, Glare } from './glare.js';          // (they change with the light behind the display)
 import { installPlates } from './plates.js';
 import { installHurt } from './hurt-show.js';
+import { FREE_SITES } from './sites.js';
 import { archAt, SITE as GORGE } from './gorge.js';
 import { SFX, VOICE, WHO } from './sounds.js';     // (only to ask which recordings exist yet, and to name a speaker of our own)
 
@@ -259,26 +260,12 @@ export function install() {
   });
 
   // ---- free flight: a few things on the islands to attack (a mission places its own with combat.spawnSites)
-  // A spot of fairly level, low land near (x, z): looked for at fixed points round it, so it is the same every time.
-  function levelSpot(x, z, i) {
-    const G = game.scenery?.heightAt;
-    if (!G) return null;
-    for (let n = 0; n < 40; n++) {
-      const a = i * 2.4 + n * 0.9, r = 60 + n * 45, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r, h = G(px, pz);
-      if (h > 4 && h < 420 && Math.abs(G(px + 25, pz) - h) < 6 && Math.abs(G(px - 25, pz) - h) < 6 && Math.abs(G(px, pz + 25) - h) < 6 && Math.abs(G(px, pz - 25) - h) < 6) return { x: px, z: pz };
-    }
-    return null;
-  }
-  // Fuel tanks, a radar, guns and a missile site on the island nearest to home; guns and a radar on each of the others that
-  // stand high enough to build on (none on the home island: the player takes off there). They hold their fire until the jet comes close or hits one.
+  // (none on the home island: the player takes off there; the places are sites.js, FREE_SITES). They hold their fire until the
+  // jet comes close or hits one. One whose ground is not where it was noted is left out.
   function freeSites() {
-    const sc = game.scenery, want = [], list = [];
-    if (!sc?.islands || params.get('sites') === '0') return [];
-    const b = sc.base;
-    const at = b ?? { x: 0, z: 0 }, there = sc.islands.filter(isl => isl.peak >= 100 && !(b && (isl === b.island || isl.name === b.island))).sort((p, q) => Math.hypot(p.x - at.x, p.z - at.z) - Math.hypot(q.x - at.x, q.z - at.z));
-    there.forEach((i, k) => want.push(...(k ? [['gun', i.x, i.z], ['radar', i.x + 220, i.z + 160]] : [['fuel', i.x, i.z], ['radar', i.x + 260, i.z + 130], ['gun', i.x - 270, i.z + 70], ['missile', i.x + 90, i.z - 330]])));
-    want.forEach(([kind, x, z], i) => { const p = levelSpot(x, z, i); if (p) list.push({ kind, x: p.x, z: p.z, calm: true }); });
-    return combat.spawnSites(list);
+    const G = game.scenery?.heightAt;
+    if (!game.scenery?.islands || !G || params.get('sites') === '0') return [];
+    return combat.spawnSites(FREE_SITES.filter(([, x, z, h]) => Math.abs(G(x, z) - h) < 6).map(([kind, x, z]) => ({ kind, x, z, calm: true })));
   }
 
   // ---- extra marks on the flat display: what kind each enemy is, how much armour a big one has left, the other

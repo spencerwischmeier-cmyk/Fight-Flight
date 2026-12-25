@@ -7,7 +7,8 @@ import * as THREE from 'three';
 import { Flight } from '../src/flight.js';
 import { Combat, MSL, GUN } from '../src/combat.js';
 import { SITES, SHIPS, SPECIALS, MAX_SITES, LINES, upgradeInfo, upgradeEffects } from '../src/weapon-data.js';
-import { siteTriangles } from '../src/sites.js';
+import { siteTriangles, FREE_SITES } from '../src/sites.js';
+import { buildIslands, heightAt } from '../src/island-shape.js';
 import { ENEMY_KINDS, buildEnemyShape } from '../src/enemy-shapes.js';
 
 const DEG = Math.PI / 180, dt = 1 / 60;
@@ -178,6 +179,20 @@ function fight() {
   d.spawnShips([{ kind: 'cargo', x: t.x, z: t.z, heading: G.hdg() + 90, speed: 0 }]);
   G.step(5);
   check('flying over one is not', d.player.losses === 0 && G.count('crash') === 0);
+}
+
+// ---------------------------------------------------------------- round 14: where free flight's targets stand
+{
+  const isl = buildIslands(), bad = FREE_SITES.filter(([, x, z, h]) => {
+    let lo = h, hi = h, see = 0;
+    for (let k = 0; k < 16; k++) {
+      const c = Math.cos(k * Math.PI / 8), s = Math.sin(k * Math.PI / 8), q = heightAt(isl, x + c * 17, z + s * 17); lo = Math.min(lo, q); hi = Math.max(hi, q);
+      let ok = true; for (let d = 60; d < 3000 && ok; d += 60) ok = heightAt(isl, x + c * d, z + s * d) < h + 8 + d * 0.0875;
+      if (ok) see++;
+    }
+    return Math.abs(heightAt(isl, x, z) - h) > 2 || hi - lo > 5 || see < 11;
+  });
+  check("free flight's ground targets stand on level ground, in sight from most sides", FREE_SITES.length === 8 && !bad.length, bad.length ? 'run tools/sitespots.node.mjs: ' + JSON.stringify(bad) : '8 places');
 }
 
 // ---------------------------------------------------------------- round 7: a gun site points before it fires, as a ship's mount does
