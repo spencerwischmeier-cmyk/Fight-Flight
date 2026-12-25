@@ -74,7 +74,7 @@ void main() {
   // light, as the land under it is lit (LAND_FRAG in scenery.js), worked out at the corners: dark at the skirt
   vec3 N = normalize(vec3(q.x, 0.55, q.z));
   vec2 az = uSunDir.xz / max(uSunDir.y, 0.02);
-  float shade = g.g * (1.0 - 0.9 * textureLod(uWeather, (w - uDrift.xy + az * 1700.0) / 65536.0, 0.0).r);
+  float shade = g.g * (1.0 - 0.9 * textureLod(uWeather, (w - uDrift.xy + az * (uCloudLow + 300.0)) / 65536.0, 0.0).r);
   vec3 alb = mix(vec3(0.032, 0.056, 0.020), vec3(0.075, 0.095, 0.030), fract(r.z * 37.0 + r.y)) * (0.45 + 0.75 * position.y);
   if (kind >= 0.6) alb *= vec3(1.12, 1.08, 0.9);
   vec3 amb = (uAmbSky * 0.65 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.75) * uAmbK;

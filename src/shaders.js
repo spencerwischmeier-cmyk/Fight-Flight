@@ -319,6 +319,7 @@ uniform vec2 uHigh;            // how white the lines are that those two draw, a
 uniform float uBow;            // a rainbow opposite the sun, and how strong
 uniform float uGlint;          // strength of the sun's glitter on the water
 uniform vec3 uDrift;           // how far the wind has carried the clouds, so their shadows go with them
+uniform float uCloudLow;       // the bottom of this sky's clouds, in metres: their shadows fall from there
 uniform float uSea;            // how high the sea is running (1 is the usual breeze)
 uniform vec3 uFront;           // the gale: z how much of one this is, 0 to 1, and xy how that changes over each metre away from the camera (a front, sky-front.js)
 
@@ -449,8 +450,8 @@ vec3 ocean(vec3 ro, vec3 rd) {
   if (g >= 1.0) sunVis = 0.3;                  // (no sun gets through a storm: the two look-ups are saved)
   else {
     vec2 az = L.xz / max(L.y, 0.02);
-    vec4 wa = texture(uWeather, (P + az * 1700.0 - uDrift.xy) * INV_SEA);
-    vec4 wb = texture(uWeather, (P + az * 3200.0 - uDrift.xy) * INV_SEA);
+    vec4 wa = texture(uWeather, (P + az * (uCloudLow + 300.0) - uDrift.xy) * INV_SEA);
+    vec4 wb = texture(uWeather, (P + az * (uCloudLow + 1800.0) - uDrift.xy) * INV_SEA);
     sunVis = mix((1.0 - 0.9 * wa.r) * (1.0 - 0.9 * wb.r * smoothstep(0.3, 0.6, wb.g)), 0.3, g);
   }
 

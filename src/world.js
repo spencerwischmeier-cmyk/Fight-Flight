@@ -102,7 +102,7 @@ export class World {
       // the rest of what a sky preset sets (applyAtmosphere below); these are the values for 'dusk'
       uWater: { value: new THREE.Vector3(0.010, 0.060, 0.085) }, uVeil: { value: new THREE.Vector4(0.52, 0.74, 0.40, 0.84) },
       uVeilLook: { value: new THREE.Vector4(1, 1, 1, 0.30) }, uDisc: { value: new THREE.Vector2(0.0040, 0.0086) }, uStars: { value: 0 }, uGlint: { value: 1 }, uBow: { value: 0 },
-      uTrailA: { value: new THREE.Vector4(0, 0, 1, 0) }, uTrailB: { value: new THREE.Vector4(0, 0, 0, 1) }, uHigh: { value: new THREE.Vector2(0, 0) }, uSea: { value: 1 }, uFront: { value: new THREE.Vector3(0, 0, 0) },
+      uTrailA: { value: new THREE.Vector4(0, 0, 1, 0) }, uTrailB: { value: new THREE.Vector4(0, 0, 0, 1) }, uHigh: { value: new THREE.Vector2(0, 0) }, uSea: { value: 1 }, uCloudLow: { value: 1400 }, uFront: { value: new THREE.Vector3(0, 0, 0) },
     });
     this.meet = null;                                      // two skies' clouds at once, while one gives way to the other (meetClouds)
     this._blown = {}; this.windFrom = [0, 0];              // where the noise stood when this sky's wind took it over
@@ -182,7 +182,7 @@ export class World {
     this.cloudLift = look.lift ?? 0; this.cloudDense = this.fullDense = look.dense ?? 1; this.cloudFill = look.fill ?? 0; this.cloudRag = look.ragged ?? 0;
     this.cloudDrift = look.drift ?? 0; this.cloudBillow = look.billow ?? 0; this.field.uDrift?.value.set(0, 0, this.cloudBillow);
     this.glows = look.glow ? look.thin : null;             // towns whose lamps light the cloud over them, [x, z, how far]
-    const cu = this.cloudPass?.u;
+    const cu = this.cloudPass?.u; if (this.bgPass) this.bgPass.u.uCloudLow.value = 1400 + this.cloudLift;
     if (cu) { cu.uCeiling.value = ceilingOf(map ?? w); cu.uTownA.value.w = cu.uTownB.value.w = 0; this.glows?.forEach((t, i) => { if (i < 2) cu[i ? 'uTownB' : 'uTownA'].value.set(t[0], t[1], 1 / (t[2] * 0.42), 0.32 * look.glow); }); }
     this.field.uCloudLook.value.set(this.cloudLift, this.cloudDense - 1, this.cloudFill, this.cloudRag);
     this.reset = true;
@@ -204,7 +204,7 @@ export class World {
   meetAt(k) {
     const m = this.meet; if (!m) return;
     const A = m.lookA, B = m.lookB, mid = (n, d) => (A[n] ?? d) + ((B[n] ?? d) - (A[n] ?? d)) * k;
-    m.k = k; m.front.at(k);
+    m.k = k; m.front.at(k); this.bgPass.u.uCloudLow.value = 1400 + mid('lift', 0);
     this.cloudLift = mid('lift', 0); this.cloudDense = this.fullDense = mid('dense', 1); this.cloudFill = mid('fill', 0); this.cloudRag = mid('ragged', 0); this.cloudBillow = mid('billow', 0);
     this.field.uCloudLook.value.set(this.cloudLift, this.cloudDense - 1, this.cloudFill, this.cloudRag);
     // the lamps of a town under the cloud (night's) go down or come up with their sky

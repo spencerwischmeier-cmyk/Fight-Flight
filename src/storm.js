@@ -9,6 +9,7 @@
 // tools/scenerystormtest.node.mjs.
 import * as THREE from 'three';
 import { FarLights } from './far-lights.js';
+import { CloudWake } from './cloud-wake.js';
 
 const WORLD = 65536, HALF = WORLD / 2;
 const near = d => d - WORLD * Math.floor((d + HALF) / WORLD);          // a distance on a world that repeats, the short way round
@@ -242,6 +243,7 @@ export class Storm {
     this.wall = Array.from({ length: WALL }, () => ({ x: 0, z: 0, r: 1700, d: 0, k: 1, wall: true }));
     this.night = false; this.lamps = 0;                     // is it the night sky (lightning far off); how brightly the sky's lamps are lit
     this.lights = shared.uCloudDist ? new FarLights(scene, shared) : null;
+    this.shreds = shared.uCloudDist && shared.uNoise ? new CloudWake(scene, shared, world) : null;
   }
   // how much of the storm there is at (x, z), 0 to 1: all of it everywhere, unless a front divides the sky
   _here(x, z) { const f = this.front; return this.share * (!f ? 1 : this.side > 0 ? f.share(x, z) : 1 - f.share(x, z)); }
@@ -262,13 +264,14 @@ export class Storm {
   // Out of sight for now, though its sky is still up: the hangar's showroom is open. The next update takes up afresh.
   rest() {
     if (this.lights) this.lights.mesh.visible = false;
+    this.shreds?.rest();
     this.drops.visible = this.curtains.visible = this.bolt.visible = false; this.rain = this.wet = 0; this.gust.k = 0; this.flash = 0; this.last = -1;
     this.world.setFlash?.(0, 0, 0, 0);
   }
 
   // Once a frame, just before the picture is drawn.
   update(camera, time) {
-    this.lights?.update(camera.position, time, this.lamps);
+    this.lights?.update(camera.position, time, this.lamps); this.shreds?.update(camera.position, time);
     if (!this.on) { if (this.night) this._farStrike(camera.position, time); this._mist(camera.position, time); return; }
     const c = camera.position, first = this.last < 0 || time < this.last, dt = first ? 0 : Math.min(0.1, time - this.last);
     if (first) { this.last = time; this.next = time + 2.5; this.was.copy(c); this.born = -9; this.sorted = -9; }

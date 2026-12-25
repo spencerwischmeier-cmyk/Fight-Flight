@@ -1,0 +1,120 @@
+// What an aircraft does to a cloud and a cloud to an aircraft: one that bursts out of a cloud, yours or another's, pulls shreds
+// of it along for a second; and in the grey inside one your afterburner lights the mist round its flames.
+//
+// One draw call of at most 65 small quads, only while there is something to see. Each frame asks about two points of the sky
+// (you, and one other aircraft in turn). storm.js makes one and calls update() once a frame. tools/cloudwaketest.node.mjs checks it.
+import * as THREE from 'three';
+import { game } from './game.js';
+import { FAR_PARS } from './effects.js';
+
+export const MOST = 64, LIFE = 1.5;                                    // shreds at once; seconds one lasts
+const OUT = 1.0, IN = 0.12;                                            // how long an aircraft goes on shedding them; how thick a cloud must be to count
+const near = d => d - 65536 * Math.round(d / 65536);
+
+// Has this aircraft just come out? `s` is what is remembered of it: { inside, until, next }. Says how much it sheds now, 0 to 1.
+export function shedding(s, cloud, time) {
+  if (s.at > time) s.inside = false, s.until = -9;                     // (a new flight: the clock went back)
+  s.at = time;
+  if (cloud > IN) { s.inside = true; s.until = -9; return 0; }
+  if (s.inside && cloud < IN * 0.5) { s.inside = false; s.until = time + OUT; }
+  return Math.max(0, ((s.until ?? -9) - time) / OUT);
+}
+
+const VERT = /* glsl */`
+attribute vec4 aAt, aGo;         // where it was torn off, and when; the way and speed of the aircraft, and its own number
+uniform float uTime;
+uniform vec4 uGlow;              // the burner in the mist: where, and how strong
+varying vec4 vC;                 // across, along, how solid, its own number
+varying float vDist, vGlow;
+void main() {
+  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vC = vec4(0.0); vDist = 0.0; vGlow = step(aGo.w, -0.5);
+  vec3 c; float size, a; vec2 way = vec2(0.0);
+  if (vGlow > 0.5) {
+    if (uGlow.w < 0.01) return;
+    c = uGlow.xyz; size = 13.0 + 1.5 * sin(uTime * 31.0) + sin(uTime * 53.0); a = uGlow.w;
+  } else {
+    float age = uTime - aAt.w;
+    if (age < 0.0 || age > ${LIFE.toFixed(1)}) return;
+    float k = age / ${LIFE.toFixed(1)};
+    c = aAt.xyz + aGo.xyz * 0.30 * (1.0 - exp(-age / 0.33));             // (carried along at nine tenths of its speed, soon left behind)
+    size = 1.6 + 7.5 * sqrt(k) * (0.7 + 0.6 * aGo.w); a = 0.50 * smoothstep(0.0, 0.06, age) * (1.0 - k) * (1.0 - k);
+    way = (mat3(viewMatrix) * normalize(aGo.xyz)).xy;
+  }
+  c.xz = cameraPosition.xz + mod(c.xz - cameraPosition.xz + 32768.0, 65536.0) - 32768.0;
+  vec4 v = viewMatrix * vec4(c, 1.0);
+  float l = length(way); vec2 along = l > 0.02 ? way / l : vec2(0.0, 1.0);
+  v.xy += along * position.y * size * (1.0 + 1.6 * l) + vec2(-along.y, along.x) * position.x * size;
+  vDist = length(v.xyz);
+  vC = vec4(position.xy, a * smoothstep(2.0, 12.0, -v.z), aGo.w);
+  gl_Position = projectionMatrix * v;
+}`;
+const FRAG = FAR_PARS + /* glsl */`
+uniform sampler2D uNoise;
+uniform vec3 uSunE, uAmbTop;
+varying vec4 vC;
+varying float vDist, vGlow;
+void main() {
+  float r = length(vC.xy);
+  if (vGlow > 0.5) { float g = max(1.0 - r, 0.0); gl_FragColor = vec4((vec3(1.0, 0.48, 0.20) * g * g + vec3(0.9, 0.75, 0.9) * g * g * g * g * g * g) * vC.z, 0.0); return; }
+  float n = texture2D(uNoise, vC.xy * vec2(0.075, 0.045) + vec2(vC.w * 7.31, vC.w * 3.17)).g;
+  float a = vC.z * smoothstep(1.0, 0.15, r + (n - 0.5) * 2.2) * (1.0 - smoothstep(0.75, 1.0, r)) * (1.0 - cloudInFront(vDist));
+  gl_FragColor = vec4((uAmbTop * 2.7 + uSunE * 0.10) * a, a);
+}`;
+
+export class CloudWake {
+  constructor(scene, far, world) {
+    this.world = world; this.n = 0; this.last = -9; this.turn = 0; this.seen = new WeakMap(); this.me = {}; this.shed = -9; this.seed = 0.37;
+    const g = new THREE.InstancedBufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    const dyn = () => { const a = new THREE.InstancedBufferAttribute(new Float32Array((MOST + 1) * 4).fill(-99), 4); a.setUsage(THREE.DynamicDrawUsage); return a; };
+    g.setAttribute('aAt', this.at = dyn()); g.setAttribute('aGo', this.go = dyn());      // (the last one is the burner's glow: its number stays under 0)
+    const cu = world.cloudPass?.u ?? {}, zero = { value: new THREE.Vector3() };
+    this.glow = { value: new THREE.Vector4(0, 0, 0, 0) }; this.time = { value: 0 };
+    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: VERT, fragmentShader: FRAG,
+      blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
+      uniforms: { uCloudTex: far.uCloudTex, uCloudDist: far.uCloudDist, uVeilRes: far.uVeilRes, uNoise: far.uNoise, uTime: this.time, uGlow: this.glow, uSunE: cu.uSunE ?? zero, uAmbTop: cu.uAmbTop ?? zero },
+    }));
+    this.mesh.name = 'cloud shreds'; this.mesh.frustumCulled = false; this.mesh.visible = false; this.mesh.renderOrder = 45;
+    scene.add(this.mesh);
+  }
+  _rnd() { return this.seed = (this.seed * 9301.7 + 0.2113) % 1; }
+  // one more shred off an aircraft at p, going fwd at so many metres a second
+  _tear(p, fwd, speed, time) {
+    const i = this.n = (this.n + 1) % MOST, r = 5.5;
+    this.at.setXYZW(i, p.x - fwd.x * 4 + (this._rnd() - 0.5) * 2 * r, p.y - fwd.y * 4 + (this._rnd() - 0.5) * r * 0.7, p.z - fwd.z * 4 + (this._rnd() - 0.5) * 2 * r, time);
+    this.go.setXYZW(i, fwd.x * speed, fwd.y * speed, fwd.z * speed, this._rnd()); this.at.needsUpdate = this.go.needsUpdate = true; this.shed = time;
+  }
+  rest() { this.mesh.visible = false; this.glow.value.w = 0; }
+
+  update(eye, time) {
+    const dt = Math.min(0.1, Math.max(0, time - this.last)), back = time < this.last; this.last = this.time.value = time;
+    if (back) this.shed = -9;
+    const f = game.flight, C = game.combat, W = this.world, g = this.glow.value; let glow = 0;
+    if (f?.pos && f.forward && game.started && !C?.player?.dead) {
+      const c = W.cloudAt?.(f.pos.x, f.pos.y, f.pos.z) ?? 0, k = shedding(this.me, c, time), v = f.speed ?? 250;
+      this.owed = k > 0 && dt > 0 ? (this.owed ?? 0) + dt * 42 * k : 0;
+      while (this.owed >= 1) { this.owed--; this._tear(f.pos, f.forward, v, time - this._rnd() * dt); }
+      glow = Math.min(1, c * 1.8) * Math.min(1, Math.max(0, f.spool ?? f.boost ?? 0)) * 0.9;
+      if (glow > 0.01) { g.x = f.pos.x - f.forward.x * 11; g.y = f.pos.y - f.forward.y * 11; g.z = f.pos.z - f.forward.z * 11; }
+    }
+    g.w += (glow - g.w) * Math.min(1, dt * 6); if (g.w < 0.01) g.w = 0;
+    this._other(eye, time);
+    const show = g.w > 0 || time - this.shed < LIFE;
+    if (this.mesh.visible !== show) this.mesh.visible = show;
+  }
+  // the others, one a frame: whoever is within 3 km
+  _other(eye, time) {
+    const C = game.combat, a = C?.enemies, b = C?.friends, n = (a?.length ?? 0) + (b?.length ?? 0); if (!n) return;
+    for (let tries = 0; tries < 6; tries++) {
+      const i = this.turn = (this.turn + 1) % n, e = i < (a?.length ?? 0) ? a[i] : b[i - (a?.length ?? 0)];
+      if (!e?.alive || !e.fwd || e.ship || e.site || e.fort) continue;
+      if (Math.hypot(near(e.pos.x - eye.x), e.pos.y - eye.y, near(e.pos.z - eye.z)) > 3000) continue;
+      let s = this.seen.get(e); if (!s) this.seen.set(e, s = {});
+      const k = shedding(s, this.world.cloudAt?.(e.pos.x, e.pos.y, e.pos.z) ?? 0, time), since = Math.min(0.2, time - (s.last ?? time)); s.last = time;
+      if (k > 0) for (let j = Math.min(4, Math.ceil(since * 24 * k)); j > 0; j--) { _p.copy(e.pos).addScaledVector(e.fwd, -(e.speed ?? 250) * since * (j - 1) / 4); this._tear(_p, e.fwd, e.speed ?? 250, time - since * (j - 1) / 4); }
+      return;
+    }
+  }
+}
+const _p = new THREE.Vector3();

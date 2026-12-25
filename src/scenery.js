@@ -26,6 +26,7 @@ attribute vec2 aShade;       // sunlight that gets past the hills, and how open 
 uniform sampler2D uWeather;
 uniform vec3 uDrift;
 uniform vec3 uSunDir;
+uniform float uCloudLow;
 varying vec3 vWorld, vNormal, vShade;
 #ifdef STRUCT
 attribute vec4 aTint;        // a built thing: its colour, and how much the face glows after dark
@@ -56,7 +57,7 @@ void main() {
   vWorld = wp.xyz; vNormal = normal;
   // cloud banks toward the sun dim the land the same way they dim the sea (see ocean() in shaders.js)
   vec2 az = uSunDir.xz / max(uSunDir.y, 0.02);
-  vec4 wa = texture2D(uWeather, (wp.xz - uDrift.xy + az * 1700.0) / 65536.0), wb = texture2D(uWeather, (wp.xz - uDrift.xy + az * 3200.0) / 65536.0);
+  vec4 wa = texture2D(uWeather, (wp.xz - uDrift.xy + az * (uCloudLow + 300.0)) / 65536.0), wb = texture2D(uWeather, (wp.xz - uDrift.xy + az * (uCloudLow + 1800.0)) / 65536.0);
   vShade = vec3(aShade, (1.0 - 0.9 * wa.r) * (1.0 - 0.9 * wb.r * smoothstep(0.3, 0.6, wb.g)));
 #ifdef STRUCT
   gl_Position = projectionMatrix * viewMatrix * wp;
@@ -693,7 +694,7 @@ export function install() {
     if (gorge) for (const f of gorge.falls) fall = Math.min(fall, Math.hypot(wrap(f.x - cx), wrap(f.z - cz), Math.max(0, camera.position.y - f.top)));
     falls = (1 - fall / 1500) ** 2;
     change.step(time);
-    if (jet.studio) { if (storm.on || storm.wet) storm.rest(); }      // (it does not rain in the hangar's showroom)
+    if (jet.studio) { if (storm.on || storm.wet || storm.shreds?.mesh.visible) storm.rest(); }      // (it does not rain in the hangar's showroom)
     else if (storm.on) weather(camera, time); else { storm.strength = 0.45 + 0.55 * (game.rig?.feel ?? 1); storm.update(camera, time); }
   };
 

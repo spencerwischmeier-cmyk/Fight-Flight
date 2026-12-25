@@ -1407,9 +1407,10 @@ export class Jet {
     this.shock = Math.max(0, (this.shock ?? 0) - dt / 0.9);
     this.collar.visible = this.shock > 0.01;
     this.collar.material.uniforms.uAmount.value = Math.sin(Math.PI * Math.min(1, this.shock * 1.15)) * 0.5;
-    const s = Math.min(1, Math.max(0, (pull - 0.3) / 0.5)) * 0.4;
+    const inCloud = studio ? 0 : Math.max(0, Math.min(1, game.scenery?.wet ?? 0) - (game.scenery?.rain ?? 0));      // (in a cloud, and for a second out of it, the air is ready to turn to mist by itself)
+    const s = Math.max(Math.min(1, Math.max(0, (pull - 0.3) / 0.5)) * 0.4, 0.3 * inCloud);
     const damp = 1 - 0.5 * Math.min(1, Math.max(0, (alt - 2500) / 6000));
-    const mist = Math.min(1, Math.max(0, (pull - 0.62) / 0.45)) * damp * 0.9;
+    const mist = Math.max(Math.min(1, Math.max(0, (pull - 0.62) / 0.45)) * damp * 0.9, 0.42 * inCloud);
     this.mist = (this.mist ?? 0) + (mist - (this.mist ?? 0)) * Math.min(1, dt * (mist > (this.mist ?? 0) ? 7 : 2.5));      // it forms fast and thins slowly
     this.vapour.visible = !!this.vapour.userData.ok && this.mist > 0.004;
     this.vapour.material.uniforms.uAmount.value = this.mist;
