@@ -59,10 +59,17 @@ await page.evaluate(() => { window.__p = window.__game.controls; }); { const r =
 await run(6, 'special'); s = await S(); check('a tap on the radar does it', s.step === 'special', JSON.stringify(s));
 await run(1, '', false); s = await S(); check('the special weapon: its button lit', s.lit === 'special', JSON.stringify(s)); await tap('#special'); await run(60, 'wing'); await run(1, '', false);
 s = await S(); check('the wingman: the Wing button lit', s.step === 'wing' && s.lit === 'order', JSON.stringify(s)); await page.screenshot({ path: 'shots/schoolplay-wing.png' });
-await tap('#order'); await run(30); a = await asking(); check('...pressed, and the last page is there', a[0] && a[1], a.join(' '));
+await tap('#order'); await run(30); a = await asking(); check('...pressed, and the last page is there, over the title: the flight is over', a[0] && !a[1], a.join(' '));
 await press('Free flight'); a = await asking(); check('Free flight from the last page', !a[0] && a[1] && a[2] === 'free' && !(await S()).on, a.join(' '));
 await page.evaluate(() => { window.__game.end(); window.__game.school.start(); }); await run(5, 'turn', false); await run(0.5, '', false); await tap('#school button'); a = await asking(); s = await S();
 check('Leave: one tap, back to the title, nothing lit', !a[1] && !s.on && !s.card && !s.lit && await page.evaluate(() => !document.getElementById('start').hidden), JSON.stringify(s));
 await tap('#fly'); await press('Just fly'); a = await asking(); check('Just fly: the free flight that was pressed for', !a[0] && a[1] && a[2] === 'free', a.join(' '));
+// what the display knows of the page, and the pause menu with Display size in it (on a mission: no sky to choose)
+await page.evaluate(() => { document.getElementById('school')?.remove(); }); await run(1); await new Promise(r => setTimeout(r, 200)); await run(1);
+const known = await page.evaluate(() => { const H = window.__game.hud; return { plates: H.plates.map(p => p.map(Math.round)), level: H.glare.level, bright: H.glare.bright.map(v => +v.toFixed(2)), attr: document.body.dataset.glare }; });
+check('the display knows where the words of the page lie, and how bright it is behind them', known.plates.length >= 3 && String(known.level) === known.attr, JSON.stringify(known)); console.log(JSON.stringify(known));
+const size = await page.evaluate(() => { window.__game.setPaused(true); document.getElementById('row-sky').hidden = true; const r = [...document.querySelectorAll('#row-size button')].map(b => b.getBoundingClientRect()), sh = document.querySelector('#menu .sheet').getBoundingClientRect(); return { w: r.map(q => Math.round(q.width)), h: r.map(q => Math.round(q.height)), in: r.every(q => q.right <= sh.right && q.left >= sh.left), foot: Math.round(sh.bottom), tall: innerHeight }; });
+check('the pause menu has Display size, big enough for a thumb, and still fits', size.w.length === 2 && size.w.every(w => w >= 44) && size.h.every(h => h >= 43.5) && size.in && size.foot <= size.tall, JSON.stringify(size)); console.log(JSON.stringify(size));
+await page.screenshot({ path: 'shots/schoolplay-pause.png' }); await tap('#row-size [data-size="large"]'); check('...and it works from there', await page.evaluate(() => window.__game.hud.size > 1 && document.body.classList.contains('big-hud')));
 check('no page errors', errors === 0);
 console.log(fails ? `${fails} FAILED` : 'all passed'); await browser.close(); server.close(); process.exit(fails ? 1 : 0);

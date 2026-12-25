@@ -299,9 +299,13 @@ export class Hud {
   // kill take theirs first (claim); a word with no room is left out, for a far jet's distance is worth less than a clear picture.
   room(x, y, w, h) {
     if (this.size > 1) { w *= this.size; h *= this.size; }          // (Display size: Large, src/hud-size.js)
+    if (!this.free(x, y, w, h)) return false;
+    this.claim(x, y, w, h);
+    return true;
+  }
+  free(x, y, w, h) {
     const b = this.used, x0 = x - w / 2, y0 = y - h / 2, x1 = x0 + w, y1 = y0 + h;
     for (let i = 0; i < this.usedN; i += 4) if (x0 < b[i + 2] && x1 > b[i] && y0 < b[i + 3] && y1 > b[i + 1]) return false;
-    this.claim(x, y, w, h);
     return true;
   }
   // Does a box about (x, y) lie on the page's own words? (w, h: half its width and height)

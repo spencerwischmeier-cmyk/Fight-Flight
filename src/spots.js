@@ -20,7 +20,7 @@ export function installSpots(game, { label }) {
   const hurt = new Map();                        // who the player has hit, and when
   const put = (e, word, more, ink, worth) => {
     const s = spots[next = (next + 1) % spots.length];
-    Object.assign(s, { from: combat.now, until: combat.now + HOLD, x: e.pos.x, y: e.pos.y, z: e.pos.z, word, more, ink, worth, base: e.score ?? 0 });
+    Object.assign(s, { from: combat.now, until: combat.now + HOLD, x: e.pos.x, y: e.pos.y, z: e.pos.z, word, more, ink, worth, base: e.score ?? 0, lift: 0 });
     return s;
   };
   // (the notices go through combat.onToast, which main.js sets as the game starts: ours steps in front of it)
@@ -76,6 +76,7 @@ export function installSpots(game, { label }) {
       if (!p.on) continue;
       const x = p.x; let y = p.y - 26 - 16 * (1 - (1 - t) * (1 - t));
       if (hud.word && Math.abs(x - hud.w / 2) < 130 && Math.abs(y - hud.warnY) < 46) y = hud.warnY + 46;          // (never across a warning: under it)
+      else if (hud.free) { if (s.lift < 42 && !hud.free(x, y - s.lift + 6, 60, 28)) s.lift += 14; y -= s.lift; }          // (nor across a mission's mark or another kill: a step higher, and there it stays)
       g.globalAlpha = t < 0.7 ? 1 : (1 - t) / 0.3;
       g.font = !s.ink ? '600 14px "Saira", system-ui, sans-serif' : '600 11px "Saira", system-ui, sans-serif';
       g.fillStyle = s.ink || AMBER; label(g, s.word, x, y);
