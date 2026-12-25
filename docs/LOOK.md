@@ -1,7 +1,7 @@
 # How the aircraft look (the LOOK bot's guide)
 
 Everything here draws ANY aircraft that `buildAircraft(id)` gives (`src/aircraft/index.js`, contract in
-`docs/AIRCRAFT.md`). Nothing knows an aircraft by name. Two checks in plain Node: `tools/lookjointest.node.mjs`
+`docs/AIRCRAFT.md`). Nothing knows an aircraft by name. Checks in plain Node: `tools/lookplumetest.node.mjs` (the fire and the glass's normals), `tools/lookjointest.node.mjs`
 (mounting, the eased inputs, the painter and the normal map, on all nine aircraft and a made-up flying wing) and
 `tools/lookjettest.node.mjs` (the whole `Jet` behind a stand-in renderer: every aircraft in every scheme, flown and
 drawn; it finds a mistake in the JavaScript, not in a shader).
@@ -10,7 +10,8 @@ drawn; it finds a mistake in the JavaScript, not in a shader).
 
 | File | Holds |
 | --- | --- |
-| `src/jet.js` | `Jet`: materials (`makeMaterials`), the canopy glass, nozzle petals, flames, lamps, vapour, trails, shadow, cloud on the jet, damage on the skin (`withScorch`), the showroom (`setStudio`, `makeStage`), stores on the rails; `setAirframe`, `setPaint`, `paintNow`, `update`, `render`; `lookPreview` for the model viewer |
+| `src/jet.js` | `Jet`: materials (`makeMaterials`), the canopy glass, nozzle petals and what glows in the pipe, lamps, vapour, trails, shadow, cloud on the jet, damage on the skin (`withScorch`), the showroom (`setStudio`, `makeStage`), stores on the rails; `setAirframe`, `setPaint`, `paintNow`, `update`, `render`; `lookPreview` for the model viewer |
+| `src/plume.js` | the afterburner: `makePlume`, `Burner`, `ENGINES`, `buildPlume` for other aircraft |
 | `src/jet-mount.js` | `mountAircraft(model, materials, glow)`: parts by material, movers on their hinges. `Inputs`: the eased inputs. `poseMovers`. No page needed. |
 | `src/jet-paint.js` | `paintJet`: the three sheets. `normalFromHeight`. `paintCanopy`, `paintNozzle`. Only asks the page for canvases. |
 | `src/paint.js` | what a paint scheme is (ids and prices are read by the hangar: keep them) |
@@ -212,30 +213,28 @@ not hide it.
 
 ## Glass, engines, lamps, vapour
 
-- Glass (`makeGlass`, round 7): smoky gold glass you see into, still ONE blended layer with no copy of the
-  picture. The blend is `picture = tint * (what is behind + shine)`: source factor `SrcAlpha`, destination factor
-  `SrcColor`, so the colour written is the tint (`GLASS_TINT`, darkened by up to 74% toward the edge by the angle
-  to the eye, `gEdge`) and the alpha written is the reflection's brightness in units of that tint (far over 1 for
-  the sun's glint: the picture is half floats). What is behind (the pilot's helmet, the seat) comes through tinted
-  channel by channel; the sky and the lights lie on top with the coating's gold. The picture's own alpha is left
-  alone. A painted frame (`canopyFramed`) lets nothing through and is lit like dark paint. In mist the glass fades
-  out (`GLASS_VEIL`); what is behind it is misted already. It writes depth and is drawn before other see-through
-  things. Numbers to tune: `GLASS_TINT` (how much gets through, and its colour), `metalness` (0.1: how much is
-  reflected looking straight in), `envMapIntensity`, `0.74` (how dark the edge). The model viewer draws straight
-  to an 8-bit page, so there the glass is only roughly right: judge it in the game (`tools/jetlookshot.mjs`).
-  Round 8: the skin under the WHOLE glass is painted as a dark floor on all nine (`glassPlan(model)` in
-  `jet-mount.js` gives the painter the glass's triangles seen from above as `P.glass`; `paintJet` fills them in the
-  top view before it cuts the `well`), so the tint is thin (`GLASS_TINT` lets two thirds through; it was under
-  half). The glass is in the floor's reflection: the mirrored glass has `renderOrder` -4, before the floor (-3),
-  which writes depth (drawn after the floor it was not drawn at all); `gNdv` uses `mirrorUp` so its edge is right
-  there. An aircraft whose glass is a mover, not `parts.canopy`, gets no painted floor (none of the nine today).
+- Glass (`makeGlass`, round 9): one blended layer, premultiplied: `picture = what the glass reflects + what is behind
+  it * how much comes through`. What it reflects is worked out in the shader, not by the material: the sky's own table
+  looked up a little above and a little below the horizon and joined along the line where the glass really mirrors
+  it (`gW`, about a pixel wide), so the horizon in it is crisp and stands still; `coat` of it looking straight in,
+  everything along the glass (`gEdge`); the sun as a hard point with a streak (`gGlint`). `COATS` gives each age of
+  aircraft (`era` in the aircraft table) its own: gold (modern), smoke (classic), clear (early): `coat` is the colour
+  it reflects looking straight in, `through` how much of what is behind is seen. In the showroom it mirrors the studio at 0.42
+  (stronger, it was an amber bubble again). In mist the whole layer fades (`GLASS_VEIL`). It writes depth and is
+  drawn before other see-through things. `smoothGlass` (`jet-mount.js`, called by `mountAircraft` for anything with
+  the canopy material) works the glass's normals out again, once a shape: corners in one place share a normal unless there is
+  a real edge of 30 degrees, then three passes of evening out. The frame is dark and matt on purpose.
+  The skin under the WHOLE glass is painted as a dark floor (`glassPlan(model)` in `jet-mount.js`, `P.glass`), so no
+  pale skin shines up through it. The mirrored glass has `renderOrder` -4, before the floor (-3), which writes depth.
+  An aircraft whose glass is a mover, not `parts.canopy`, gets no painted floor (none of the nine today).
 - The pilot and the seat carry a faint glow after dark (`emissiveIntensity` follows `dark` in `render`): the
   instruments' light on them, so there is something to see through the glass at dusk and at night.
 - Petals (`withPetals`): the last 1.1 m of every pipe (outside and inside) is drawn in toward its middle line by
-  `pinch` at cruise and let out in afterburner. Left alone on an aircraft that has movers driven by `thrust`.
-- Flames (`makeFlame`): two shells in one mesh, a thin bright core with rings and a faint halo; one a `flames` anchor,
-  squashed to its own pipe's mouth by `pipeShapes` (the nearest lit disc's height over its width: a flat exhaust).
-  `burn` is a point light behind the pipes. The pipes' back walls (`glow`) go from dull red to white.
+  `pinch` at cruise and let out in afterburner. Left alone on an aircraft that has movers driven by `thrust`. The same
+  code finds the inside of the pipe (the wall whose lit side faces the middle line): it sees no sky, gets darker with
+  depth, and glows by `petals.uHot` (how hot the metal is, how bright the fire). `makeGlow` draws the back wall: the turbine's
+  cone, rings and spokes that glow first; `hotIron` is its colour by heat.
+- The afterburner (`src/plume.js`, round 9; see below). `burn` is a point light behind the pipes.
 - The pilot (`makePilot`) is one piece of geometry: what lies within a helmet's reach of `anchors.head` is the
   pale helmet, the rest an olive suit with a harness.
 - `burn` sits in the scene, not on the jet, and the cockpit's floodlight is always there too: never add a light
@@ -246,7 +245,40 @@ not hide it.
   goes through the speed of sound (`makeCollar`, on `flight.supersonic` changing), an engine trail above 6,500 m.
   How hard the jet is pulled comes from `flight.g` and `flight.aoa` where they exist, else `flight.turn`.
 
+## The afterburner (`src/plume.js`, round 9)
+
+One mesh a pipe (210 triangles, one draw call; the old flame had 960), one shader, no pass. The mesh is only a closed tube to
+hold the gas: each pixel walks through it (10 steps, 7 at the "smooth" quality: `uSteps`; two reads a step of a
+64 x 64 noise made at start-up, 22 KB) in the pipe's own units (1 is the pipe's radius, z 0 the mouth, plus is aft).
+- The diamonds are not found by the steps (too long seen from the chase camera) but once, exactly, where the line of
+  sight passes closest to the middle line; only straight down the axis (`lengthwise`) are they averaged.
+- The gas also hides a little of what is behind it (premultiplied blending): that gives it body at noon, and the
+  early engine its smoke. The noise runs aft (`run`): that is the flicker. The brightness itself is steady.
+- `ENGINES` holds the four kinds (`big small classic early`), `engineOf(era, pipes)` picks one from the aircraft
+  table. Numbers: length, distance between diamonds, how bright they are, how soon it turns orange, smoke, thickness.
+- `Burner`: `update(dt, thrust, height, mach)` gives `reach flash puff power heat length thin dry`. It lights over 0.5
+  and goes out under 0.38 (`LIGHT`, `OUT`) of `flight.spool`; reaches out in 0.34 s, dies in 0.3 s; the metal cools
+  over about four seconds. The first call, and a gap of over a quarter second, jumps to the finished fire (staged pictures).
+- `Jet._bend`: in a turn the plume trails to the outside, from how fast `flight.quat` turns.
+- The soft card in the same mesh (`aGlow`) is the fire's light on cloud: folded away unless the probe says the camera is in cloud.
+- Heat shimmer: no pass. `Jet.render` tells the last pass of the picture (`uHeat` in `FINAL_FRAG`) where the hot air
+  is on the screen; that one spot is read a little to the side. `uHeat.w = 0` is off.
+- Others (friends, enemies): `buildPlume({ kind, count })`, any number in ONE draw call; how to use it is written above it.
+
+## Light on paint: `shine` and `day` (round 9)
+
+three.js ignores a material's own `envMapIntensity` when the surroundings come from `scene.environment`, so none of
+ours had done anything (a matt paint, a tyre and the inside of a pipe shone alike; `shine` in `src/paint.js` too).
+A material made through `own` (in `makeMaterials`, or `jet.own`) has `userData.shine`: `withVeil` then multiplies the
+surroundings' light by it. The cockpit's materials do not, on purpose (they were tuned without).
+`jet.day` (two numbers, `render`) is how much of the sun and of the sky's diffuse light those surfaces give back: 1 and 1
+under every sky but noon, 0.58 and 0.46 there. That is what made the noon white go: the camera cannot close its iris.
+
 ## Looking at it
+
+`tools/jetlookroom.mjs` (round 9) is the quickest true picture: the real `Jet` under the real sky's light with the game's bloom
+and tone curve, no clouds or sea, a dozen pictures on one sheet in ten seconds. It can play a burner catching
+(`"play":[[0.3,0],[0.15,1]]`), a pull (`"turn":[1,0]`) and the showroom. `lookPreview` no longer shows flames.
 
 ```
 V=/home/claude/run/tools/modelshot.mjs; W=<your worktree>

@@ -516,6 +516,7 @@ out vec4 fragColor;
 uniform sampler2D uHdr, uBloom, uProbe, uNoise;
 uniform float uExposure, uTime, uTone, uBloomStrength, uGrain, uStrain;
 uniform vec2 uRes;
+uniform vec4 uHeat;      // the air shaking behind the jet's pipes (src/jet.js): where on the screen, how wide, how much; w 0 is none
 
 vec3 agxContrast(vec3 x) {
   vec3 x2 = x * x, x4 = x2 * x2;
@@ -579,7 +580,8 @@ vec3 smoothEdges(vec2 uv) {
   return outc / max(1.0 - dot(outc, LUMA), 1e-3) / uExposure;
 }
 void main() {
-  vec3 c = smoothEdges(vUv);
+  vec2 heat = (vUv - uHeat.xy) * vec2(uRes.x / uRes.y, 1.0) / uHeat.z; float shake = uHeat.w * (1.0 - dot(heat, heat));
+  vec3 c = smoothEdges(shake > 0.0 ? vUv + (texture(uNoise, heat * 0.11 - vec2(0.0, uTime * 0.9)).rg - 0.5) * shake : vUv);
   c += texture(uBloom, vUv).rgb * uBloomStrength;
   // inside a cloud: mist streaming past, out from the middle of the screen
   float inCloud = texture(uProbe, vec2(0.5)).g;

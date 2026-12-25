@@ -76,12 +76,52 @@ export function dropShape(geo) {
 
 // Build the meshes. `materials` is { skin, dark, canopy, nozzles, bores, frame, pilot, seat, lights } (anything a
 // model names that is not in it is drawn like skin); `glow` is the material of the lit back wall of each jet pipe.
+// A canopy mirrors the horizon, and an eye sees the smallest unevenness in that line. The shape's own normals lean
+// this way and that with the size of the triangles round each corner, so they are worked out again: corners that
+// sit in the same place share one normal (unless the glass really has an edge there, 30 degrees or more, as between
+// flat windscreen panes) and each is then evened out with its neighbours three times over. Done once a shape.
+export function smoothGlass(geo, passes = 3) {
+  if (!geo?.isBufferGeometry || geo.userData.smooth || !geo.attributes.normal) return geo;
+  geo.userData.smooth = true;
+  const P = geo.attributes.position, N = geo.attributes.normal, n = P.count, I = geo.index, at = new Map(), who = new Int32Array(n), groups = [];
+  const key = i => Math.round(P.getX(i) * 2000) + ',' + Math.round(P.getY(i) * 2000) + ',' + Math.round(P.getZ(i) * 2000);
+  for (let i = 0; i < n; i++) {
+    const k = key(i), here = at.get(k) ?? []; if (!here.length) at.set(k, here);
+    let g = here.find(j => groups[j].nx * N.getX(i) + groups[j].ny * N.getY(i) + groups[j].nz * N.getZ(i) > 0.87);
+    if (g == null) { g = groups.length; groups.push({ nx: N.getX(i), ny: N.getY(i), nz: N.getZ(i), x: 0, y: 0, z: 0, near: new Set() }); here.push(g); }
+    who[i] = g;
+  }
+  const count = I ? I.count : n, id = k => (I ? I.getX(k) : k);
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), m = new THREE.Vector3();
+  for (let k = 0; k < count; k += 3) {
+    const t = [id(k), id(k + 1), id(k + 2)], g = t.map(i => groups[who[i]]);
+    a.fromBufferAttribute(P, t[0]); b.fromBufferAttribute(P, t[1]).sub(a); c.fromBufferAttribute(P, t[2]).sub(a); m.crossVectors(b, c);
+    if (m.lengthSq() < 1e-14) continue;
+    if (m.x * g[0].nx + m.y * g[0].ny + m.z * g[0].nz < 0) m.negate();
+    for (let j = 0; j < 3; j++) { g[j].x += m.x; g[j].y += m.y; g[j].z += m.z; g[j].near.add(who[t[(j + 1) % 3]]); g[j].near.add(who[t[(j + 2) % 3]]); }
+  }
+  const unit = g => { const l = Math.hypot(g.x, g.y, g.z); if (l > 1e-12) { g.x /= l; g.y /= l; g.z /= l; } else { g.x = g.nx; g.y = g.ny; g.z = g.nz; } };
+  groups.forEach(unit);
+  for (let p = 0; p < passes; p++) {
+    const next = groups.map(g => {
+      const o = { x: g.x, y: g.y, z: g.z };
+      for (const j of g.near) { const h = groups[j]; if (h !== g && h.x * g.x + h.y * g.y + h.z * g.z > 0.8) { const w = 1 / Math.max(1, g.near.size); o.x += h.x * w; o.y += h.y * w; o.z += h.z * w; } }
+      return o;
+    });
+    next.forEach((o, i) => { groups[i].x = o.x; groups[i].y = o.y; groups[i].z = o.z; unit(groups[i]); });
+  }
+  for (let i = 0; i < n; i++) { const g = groups[who[i]]; N.setXYZ(i, g.x, g.y, g.z); }
+  N.needsUpdate = true;
+  return geo;
+}
+
 // Gives { group, mesh: { name: Mesh }, discs: [Mesh], movers: [{ name, mesh, axis }] }.
 export function mountAircraft(model, materials, glow) {
   const group = new THREE.Group(), mesh = {}, discs = [], movers = [];
   const pick = kind => materials[kind] ?? materials.skin;
   const add = (name, geo, kind) => {
     if (pick(kind) === materials.skin && materials.skin) geo = ownFinStrip(geo);      // (a fin's far face gets its own strip of the sheet)
+    if (kind === 'canopy') smoothGlass(geo);
     const m = new THREE.Mesh(geo, pick(kind)), s = SHADOW[kind] ?? [true, true];
     m.name = name; m.castShadow = s[0]; m.receiveShadow = s[1];
     group.add(m);
