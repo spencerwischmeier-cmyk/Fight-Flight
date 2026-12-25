@@ -186,7 +186,7 @@ const io = {
   // (a low run: the last part, when everything is awake)
   wake() { for (const e of targets) wakePost(plots.get(e)?.post); },
   // the flying fortress: what this part of the mission asks of it (it sinks, it opens, it launches drones)
-  fort(o) { hunt?.ask(o); if (o.sink) game.scenery?.prepareSky?.('dawn'); },          // (the sky after the storm is worked out while it sinks)
+  fort(o) { hunt?.ask(o); if (o.sink) game.scenery?.prepareSky?.(run?.mission.phases.at(-1).sky); },          // (the sky after the storm is worked out while it sinks)
   // the sky changes over the player's head (behind the pale veil: see veil())
   sky(name) { veil(name); },
   notice(n) {

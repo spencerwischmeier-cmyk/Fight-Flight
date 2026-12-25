@@ -80,14 +80,14 @@ const JOBS = {
         groups: [{ ships: ['escort', ...Array(n).fill('cargo')], run: 8400, side: 26 * s, speed: 15 }, { n: ace ? 1 : 2, kind: ace ?? 'fighter', run: 8000, side: 20 * s, height: 2600, hold: 13 }, { n: 2, at: 60, kind: 'drone', bearing: 140 * s, distance: 6500, hold: 6 }] }],
     };
   },
-  strike(D) {
-    const island = D.pick(Object.keys(GROUND)), all = GROUND[island], skip = D.n(3, all.length - 1);        // (one gun or missile site stands down today; which, is the day's)
+  strike(D, ace, guns) {
+    const island = D.pick(Object.keys(GROUND)), all = GROUND[island], skip = D.n(3, all.length - 1), sites = all.filter((_, i) => i !== skip).slice(0, guns ? 4 : 6);        // (one gun or missile site stands down today; which, is the day's. With no missiles, four are plenty)
     return {
       place: island, kind: 'strike', goal: { island, reach: 2600 }, start: { out: 13000 }, par: 250,
-      text: `Six targets on ${island}: a radar, fuel, and the guns and missile sites that look after them.`,
+      text: guns ? `Four targets on ${island}: a radar, fuel, and what guards them.` : `Six targets on ${island}: a radar, fuel, and the guns and missile sites that look after them.`,
       suits: { by: 'armour', text: 'Slow and tough does well here: the ground shoots back.' },
-      phases: [{ goal: 'Destroy the targets', plan: 'Destroy all six targets', objective: { type: 'targets' },
-        groups: [{ sites: all.filter((_, i) => i !== skip).map(([kind, x, z]) => ({ kind, x, z })) }, { n: 2, at: 25, kind: 'fighter', run: 6500, side: 120, height: 2500, hold: 10 }] }],
+      phases: [{ goal: 'Destroy the targets', plan: `Destroy all ${guns ? 'four' : 'six'} targets`, objective: { type: 'targets' },
+        groups: [{ sites: sites.map(([kind, x, z]) => ({ kind, x, z })) }, { n: guns ? 1 : 2, at: 25, kind: guns ? 'drone' : 'fighter', run: 6500, side: 120, height: 2500, hold: 10 }] }],
     };
   },
   hold(D, ace) {
@@ -120,7 +120,7 @@ function worth(m) {
 export function dailyFor(key, kinds = []) {
   const D = dice(dayNumber(key)), jobs = Object.keys(JOBS), job = D.pick(jobs);
   const twists = Object.keys(TWISTS).filter(t => !TWISTS[t].not?.includes(job) && (!TWISTS[t].kind || kinds.includes?.(TWISTS[t].kind)));
-  const twist = D.pick(twists), T = TWISTS[twist], sky = D.pick(SKIES), m = JOBS[job](D, twist === 'aces' ? 'ace' : null), name = `${D.pick(NAMES[0])} ${D.pick(NAMES[1])}`;
+  const twist = D.pick(twists), T = TWISTS[twist], sky = D.pick(SKIES), m = JOBS[job](D, twist === 'aces' ? 'ace' : null, twist === 'guns'), name = `${D.pick(NAMES[0])} ${D.pick(NAMES[1])}`;
   if (T.kind) m.phases[0].groups.push({ n: 1, at: 3, kind: T.kind, bearing: 0, distance: 8500, hold: 20 });
   m.phases[0].start = { toast: T.tag };
   const all = worth(m) * (twist === 'guns' && job === 'hold' ? 0.55 : 1), up = f => Math.round(all * f / 100) * 100;

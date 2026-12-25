@@ -117,7 +117,7 @@ await shot('14-daily');
 await small(); check('it fits the smallest phone', await fits(), await sheet()); await shot('15-daily-small');
 await upright(); check('and upright', await fits(), await sheet()); await sideways();
 await tapEl('#br-launch');
-check('it is flown with no missiles, and rockets lent', await wait('window.__game.missions.run?.phase === 0 && window.__game.missions.targets.length === 6', 40000) && await page.evaluate(() => window.__game.combat.player.ammo === 0 && window.__game.combat.special?.id === 'cinder'));
+check('it is flown with no missiles, and rockets lent', await wait('window.__game.missions.run?.phase === 0 && window.__game.missions.targets.length === 4', 40000) && await page.evaluate(() => window.__game.combat.player.ammo === 0 && window.__game.combat.special?.id === 'cinder'));
 await sleep(500); await shot('16-daily-flight');
 await page.evaluate(() => { const g = window.__game; g.combat.player.invuln = 600; for (const e of [...g.missions.targets]) g.combat._kill(e, 'rockets'); });
 check('won: the debrief counts the day', await wait('!document.getElementById("mission-debrief").hidden', 60000) && /1 day running/.test(await text('db-best')) && await fits(), `${await text('db-best')} ${await sheet()}`);

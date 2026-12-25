@@ -20,6 +20,7 @@ export class Hunt {
   // tell: { found(), echo(sharp), fell() }, all optional
   constructor(combat, spec, goal, tell = {}, was = null) {
     this.C = combat; this.F = combat.fortress; this.spec = spec; this.goal = goal; this.tell = tell;
+    this.core = this.F.slots.find(e => e.fort.kind === 'core');
     this.state = 'hidden';                   // 'hidden', 'up', 'falling', 'down'
     this.x = goal.x + spec.x; this.z = goal.z + spec.z; this.y = spec.y;       // where it is while it is only an echo
     this.echoT = 0; this.sharp = 0; this.turn = 1.3; this.hurtT = 0; this.warned = false; this.under = false;
@@ -64,7 +65,7 @@ export class Hunt {
     const F = this.F;
     if (o.drones != null) { this.pairs = o.drones; F.drones = o.drones > 0; F.droneT = 16; this.droneT = 16; }
     if (o.sink) { F.height = this.spec.deep; for (const p of F.route) p.y = this.spec.deep; }
-    if (o.open && F.up) { F.unfold?.(); const e = F.slots.find(x => x.fort.kind === 'core'); e.bright = true; if (this.spec.soft?.core) e.hp = e.maxHp = Math.round(e.maxHp * this.spec.soft.core); }
+    if (o.open && F.up) { F.unfold?.(); const e = this.core; e.bright = true; if (this.spec.soft?.core) e.hp = e.maxHp = Math.round(e.maxHp * this.spec.soft.core); }
   }
 
   // A part was shot away (the news 'fortress:part'), or the core was (its 'falling').
@@ -102,7 +103,7 @@ export class Hunt {
     if (F.drones) { if (F.droneT > this.droneT && this.C.alive && --this.pairs <= 0) F.drones = false; this.droneT = F.droneT; }       // (a pair has gone: the fight's own clock for them jumps back)
     if (this.state === 'up' || this.state === 'falling') {
       this.at.x = F.pos.x; this.at.y = F.pos.y; this.at.z = F.pos.z;
-      const core = F.slots.find(e => e.fort.kind === 'core');
+      const core = this.core;
       f.dist = f.echo = F.dist; f.high = F.pos.y;
       f.core = F.phase === 'open' && core.maxHp ? Math.max(0, core.hp) / core.maxHp : F.phase === 'falling' ? 0 : 1;
     }

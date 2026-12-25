@@ -161,7 +161,8 @@ function pilot() {
   const t = c.target;
   inp.x = inp.y = inp.boost = inp.brake = 0; inp.gun = false;
   if (t) {
-    const a = toward(t.pos), d = a.d;
+    // (with the gun he aims where a jet will be when the rounds get there)
+    const a = toward(c.weapon === 'special' && !t.site ? w.copy(t.pos).addScaledVector(t.vel, Math.min(1, t.pos.distanceTo(f.pos) / 1050)) : t.pos), d = a.d;
     if (d > 2600 && Math.abs(a.ex) < 0.5) inp.boost = 1;
     if (d < 900 && Math.abs(a.ex) > 0.6) inp.brake = 1;
     if (!t.site) away = false; else if (d < (c.weapon === 'special' ? 520 : 1300)) away = true; else if (d > 3500) away = false;
@@ -195,12 +196,12 @@ function fly(m, dice) {
 }
 if (/^daily/.test(only?.[0] ?? '')) {
   // the daily sortie: so many days from 25 December 2026, each skill once a day
-  const { dailyFor, dayKey } = await import('../src/mission-daily.js'), days = +(only[0].split(':')[1] ?? 14), got = {};
+  const { dailyFor, dayKey } = await import('../src/mission-daily.js'), days = +(only[0].split(':')[1] ?? 14), first = +(only[0].split(':')[2] ?? 0), got = {};       // (daily:1:3 is one day, the fourth)
   for (const level of levels) for (const k in SKILLS) {
     combat.setLevel(level); skill = SKILLS[k];
     const out = [];
     for (let i = 0; i < days; i++) {
-      const key = dayKey(new Date(2026, 11, 25 + i));
+      const key = dayKey(new Date(2026, 11, 25 + first + i));
       game.params = new URLSearchParams(`day=${key}`);
       const m = game.missions.daily.mission, r = fly(m, i * 17 + 3);
       out.push(`${key.slice(5)} ${m.daily.job}/${m.daily.twist} ${r.won ? r.rank + ' ' + r.total + ' of ' + m.ranks.S : 'lost ' + r.total} ${clock(r.time)} ${r.losses}x`);
