@@ -37,10 +37,11 @@ check('the stick goes all the way both ways, one thing at a time, and ends in th
   const jet = { model: m, studio: true, group, mesh: { canopy: mesh('canopy'), frame: mesh('frame') }, showIn: { now: { gear: 1 } }, tilt: 0, floorAt: -2, stage: { wheels: { visible: true } }, stores: { mesh: { short: { count: 2 } } }, flames: [], time: 0,
     burn: { color: new THREE.Color(), distance: 0, decay: 2, intensity: 850, position: new THREE.Vector3() }, burnAt: new THREE.Vector3(0, 0, 9), glow: { color: new THREE.Color() }, petals: { uPinch: { value: 0 }, uHot: { value: new THREE.Vector2() } }, asked: null, show(i) { this.asked = i && { ...i }; } };
   body.add(jet.mesh.canopy, jet.mesh.frame);
-  const plays = [], game = { jet, sound: { play: n => plays.push(n) } }, W = makeWorks(game), run = t => { for (let i = 0; i < t * 60; i++) { jet.time += 1 / 60; jet.burn.intensity = 850; W.frame(1 / 60); } };
+  const plays = [], game = { jet, sound: { play: n => { plays.push(n); return n === 'canopyMotor' ? null : {}; } } }, W = makeWorks(game), run = t => { for (let i = 0; i < t * 60; i++) { jet.time += 1 / 60; jet.burn.intensity = 850; W.frame(1 / 60); } };
   W.work('hood'); run(2);
   const lid = body.children.find(c => c.isGroup), top = new THREE.Box3().setFromObject(lid.children[0]);
   check('open, the aircraft\'s own glass is away and the lid stands well up over the pilot', W.hood.at === 1 && jet.mesh.canopy.layers.mask === 0 && jet.hoodUp === true && top.max.y > (m.anchors.head.y + 0.8), JSON.stringify(top));
+  check('its motor is heard, and until that recording is here the gear stands in', plays.join() === 'canopyMotor,gearDown', plays.join());
   W.work('hood'); run(2);
   check('shut, the aircraft\'s own glass is back', W.hood.at === 0 && jet.mesh.canopy.layers.mask === 1 && lid.visible === false && jet.hoodUp === false);
   W.work('burner'); run(0.5); const lit = W.fire.power, lamp = jet.burn.distance; run(6);

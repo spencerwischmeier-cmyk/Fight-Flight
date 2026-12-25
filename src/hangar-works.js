@@ -5,11 +5,12 @@
 import * as THREE from 'three';
 import { Hood } from './hangar-hood.js';
 import { Burner, setPlume } from './plume.js';
+import { SFX } from './sounds.js';
 
-// id, the word on its button, what the line over the row says while it is on and as it goes off, and the noise it makes.
+// id, the word on its button, what the line over the row says while it is on and as it goes off, and the noise it makes (`until`: another in its place while that recording is still on its way).
 // `ask`: what the aircraft's movers are given. `by`: only for an aircraft with a mover that input turns. `runs`: seconds, then it ends by itself.
 export const WORKS = [
-  { id: 'hood', name: 'Canopy', on: 'Canopy open', off: 'Canopy shut', sound: 'gearDown' },
+  { id: 'hood', name: 'Canopy', on: 'Canopy open', off: 'Canopy shut', sound: 'canopyMotor', until: 'gearDown' },
   { id: 'gear', name: 'Gear', on: 'Gear up, on jacks', off: 'Standing on its wheels', by: 'gear', ask: { jacks: 1 }, sound: 'gearUp' },
   { id: 'bay', name: 'Bay', on: 'Weapon bay shut', off: 'Weapon bay open', by: 'bay', ask: { bay: -1 }, sound: 'bayDoor' },
   { id: 'flap', name: 'Flaps', on: 'Flaps and slats out', off: 'Flaps and slats in', by: 'flap', ask: { flap: 1 }, sound: 'gearDown' },
@@ -110,7 +111,9 @@ export function makeWorks(game) {
   let hood = null, jacks = null, jackFor = null, lit = false, dark = 0, shown = null, changes = 0;
   let wall = null, twins = [], twinsIn = null;      // the wall's light; the flames once more in the polished floor, and the reflection they are in
   const jet = () => game.jet, able = () => typeof jet()?.show === 'function';
-  const play = name => { try { if (name) game.sound?.play?.(name); } catch { /* the show goes on without it */ } };
+  const play = (name, until) => { try { if (name && !game.sound?.play?.(name) && until) game.sound?.play?.(until); } catch { /* the show goes on without it */ } };
+  // the row is out: the recordings heard nowhere else are fetched before the first press
+  const ready = () => { try { for (const w of WORKS) if (w.until) for (const f of SFX[w.sound]?.files ?? []) game.sound?.clips?.warm?.('sfx', f); } catch { /* the stand-in is heard */ } };
   function tell() {
     let any = false;
     for (const k in sent) delete sent[k];
@@ -132,7 +135,7 @@ export function makeWorks(game) {
     if (w.runs) left[id] = now ? w.runs : 0;
     if (id === 'hood') { hood ??= new Hood(jet()); hood.set(now); }
     if (id === 'burner') fire.fresh = false;          // (it lights and dies in its own time, even the first time)
-    play(now || !w.last ? w.sound : w.last);
+    play(now || !w.last ? w.sound : w.last, w.until);
     tell();
     return now ? w.on : w.off;
   }
@@ -221,5 +224,5 @@ export function makeWorks(game) {
     }
     stand(j); burn(dt, j);
   }
-  return { work, rest, frame, isOn: id => on.has(id), get changes() { return changes; }, get on() { return [...on]; }, list: () => (able() ? worksOf(jet().model) : []), get hood() { return hood; }, get fire() { return fire; }, get jacks() { return jacks; } };
+  return { work, rest, frame, ready, isOn: id => on.has(id), get changes() { return changes; }, get on() { return [...on]; }, list: () => (able() ? worksOf(jet().model) : []), get hood() { return hood; }, get fire() { return fire; }, get jacks() { return jacks; } };
 }

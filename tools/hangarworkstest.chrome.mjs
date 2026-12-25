@@ -67,8 +67,8 @@ const clash = sel => page.evaluate(sel => {
 }, sel);
 if (TITLE) for (const [name, w, h] of SIZES) {
   size = [w, h]; await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
-  for (const [who, school] of [['new', ''], ['old', 'done']]) {
-    await page.evaluate(async (w, h, school) => { const g = window.__flight.game; if (g.hangar.isOpen) g.hangar.close(); g.store.set('school', school); window.__flight.still({ w, h, cam: 'orbit', orbit: 0.9, startPanel: true }); g.hangar.title.render(); await new Promise(r => setTimeout(r, 60)); }, w, h, school);
+  for (const [who, school, at] of [['new', '', ''], ['half', 'begun', 'lock'], ['old', 'done', '']]) {
+    await page.evaluate(async (w, h, school, at) => { const g = window.__flight.game; if (g.hangar.isOpen) g.hangar.close(); g.store.set('school', school); g.store.set('schoolAt', at); window.__flight.still({ w, h, cam: 'orbit', orbit: 0.9, startPanel: true }); g.hangar.title.render(); await new Promise(r => setTimeout(r, 60)); }, w, h, school, at);
     await page.screenshot({ path: `shots/title-${name}-${who}.png` });
     const c = await clash('#start h1, #start button, #flown');
     check(`${name}: the title (${who}): everything on screen, 44 px, on nothing else`, c.n >= 7 && !c.out.length, JSON.stringify(c));

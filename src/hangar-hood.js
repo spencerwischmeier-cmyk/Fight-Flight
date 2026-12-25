@@ -59,7 +59,7 @@ export function bowOf(model) {
 }
 
 const OPEN = 0.66;                // how far it stands open, in radians
-const TIME = 1.6;                 // seconds from shut to open
+const TIME = 1.9;                 // seconds from shut to open
 // The canopy of the aircraft in the showroom. `set(true)` opens it, `step(dt)` moves it (after the jet's own update),
 // `drop()` puts the aircraft's own pieces back at once. While it is not fully shut the skin's opening is a real one and
 // the pilot's own cockpit (the one drawn from the seat) stands in it, screens lit.

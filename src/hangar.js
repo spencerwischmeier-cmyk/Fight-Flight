@@ -1265,7 +1265,8 @@ export function install() {
   ui.look?.addEventListener('click', () => lookCloser());
   lookBtns = [...(ui.looks?.querySelectorAll?.('[data-look]') ?? [])];
   for (const b of lookBtns) b.addEventListener('click', () => lookFrom(b.dataset.look));
-  ui.move?.addEventListener('click', () => { parts = !parts; looksShown(); });
+  const partsOut = () => { parts = !parts; if (parts) works.ready(); looksShown(); };
+  ui.move?.addEventListener('click', partsOut);
   ui.yes.addEventListener('click', () => answer(true));
   ui.no.addEventListener('click', () => answer(false));
   el.addEventListener('click', e => { if (e.target.closest('button')) game.sound?.click?.(); });
@@ -1320,7 +1321,7 @@ export function install() {
     // (Escape is the menu navigation's: it presses the button marked as the way back. Without it, do that here.)
     if (e.code === 'Escape' && !game.nav) { e.preventDefault(); if (asking) answer(false); else if (page) closePage(); else if (sheet) closeSheet(); else if (closer) lookCloser(false); else if (shop.isOpen) shop.close(); else shut(); }
     else if (/^Digit[1-5]$/.test(e.code) && !asking) lookFrom(Object.keys(LOOKS)[+e.code.slice(5) - 1]);      // (1 to 5: the fixed looks)
-    else if (e.code === 'KeyM' && !asking && closer) { parts = !parts; looksShown(); }      // (M: the row of things to work)
+    else if (e.code === 'KeyM' && !asking && closer) partsOut();      // (M: the row of things to work)
     else if (/^Arrow/.test(e.code)) arrows.add(e.code);
     else if (e.code === 'KeyQ') spin = -1;
     else if (e.code === 'KeyE') spin = 1;
