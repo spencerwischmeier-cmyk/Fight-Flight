@@ -289,3 +289,13 @@ export function makeNoise3D(renderer, size, kind) {
   tex.needsUpdate = true;
   return tex;
 }
+
+// A sky's map of the clouds, { cov, top, N, data }, without its two tables of 1 MB: the picture's own bytes (`data`) say the same. Whoever still asks for
+// `cov` or `top` gets them, worked out from the bytes the first time and kept from then on.
+export function leanMap(m) {
+  ['cov', 'top'].forEach((name, k) => {
+    let table = null; const d = m.data;
+    Object.defineProperty(m, name, { configurable: true, get() { if (!table) { table = new Float32Array(d.length / 4); for (let i = 0; i < table.length; i++) table[i] = d[i * 4 + k] / 255; } return table; } });
+  });
+  return m;
+}

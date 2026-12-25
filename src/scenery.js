@@ -17,6 +17,7 @@ import { Trees } from './trees.js';
 import { AIR_VERT, AIR_FRAG, airMesh, archMesh, archTop, archBetween, archNear, keepOut, publish } from './gorge.js';
 import { makeGround } from './ground.js';
 import { Life } from './life.js';
+import { leanMap } from './textures.js';
 import { CRAGS, findFeet, buildCrags } from './crags.js';
 import { FIELD, FIELD_GLSL, layoutBase, builder, buildField, buildLighthouse, fieldLamps, lighthouseLamps } from './base.js';
 
@@ -754,7 +755,7 @@ export function install() {
   const cloudsFor = new Map([['dusk', duskClouds]]);
   const cloudsOf = name => {
     let m = cloudsFor.get(name);
-    if (!m && duskClouds) cloudsFor.set(name, m = makeSkyClouds(skies[name].cloud, duskClouds, { data: world.noise.image.data, N: world.noise.image.width })), m.cov = m.top = null;      // (the picture's own copy, m.data, says the same in a third of the room)
+    if (!m && duskClouds) cloudsFor.set(name, m = leanMap(makeSkyClouds(skies[name].cloud, duskClouds, { data: world.noise.image.data, N: world.noise.image.width })));      // (its tables of cover and height are let go: textures.js)
     return m;
   };
   // the hills' shadows under a sky, an island at a time (so they can be worked out ahead, a little each frame)

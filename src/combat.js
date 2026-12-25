@@ -2377,10 +2377,9 @@ export class Combat {
 
   // ---------------------------------------------------------------- fire and smoke
   _spawn(kind, pos, vx, vy, vz, life, s0, s1) {
-    let p = null;
-    for (let i = 0, L = this.parts; i < L.length; i++) if (!L[i].alive) { p = L[i]; break; }
+    const p = this.parts.find(x => !x.alive);
     if (!p) return null;
-    p.alive = true; p.kind = kind; p.age = 0; p.life = life; p.s0 = s0; p.s1 = s1; p.seed = Math.random() * 7; p.ribbon = -1; p.puff = 0;
+    Object.assign(p, { alive: true, kind, age: 0, life, s0, s1, seed: Math.random() * 7, ribbon: -1, puff: 0 });
     p.pos.copy(pos); p.vel.set(vx, vy, vz);
     return p;
   }
