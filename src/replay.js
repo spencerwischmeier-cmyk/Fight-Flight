@@ -1,0 +1,443 @@
+// The replay: the end of the flight just flown, seen again from outside, with cameras that cut by themselves.
+//
+// src/tape.js writes the flight down as it is flown. This plays it back once the flight is over: the same aircraft, the
+// same fight and the same drawing code, moved about like puppets (nothing thinks, nothing can be hit, nobody is told).
+// `Reel` is the playing back and the cameras, and runs in plain Node (tools/replaytest.node.mjs); makeReplay() joins it to
+// the page: the buttons that start it, the bar along the bottom, a tap for the next camera.
+//
+// main.js, while `game.replay.on`: step(dt) in place of the flight model (it moves the jet), run() once the world and
+// the jet have moved (it moves everything else), and look(camera, aspect) once the flying camera is placed.
+import * as THREE from 'three';
+import { game, on } from './game.js';
+import { WORLD } from './textures.js';
+import { keep, giveBack } from './takeoff.js';
+import { Tape, listen, RATE, N, JETS, FOES, SHOTS, SURFACE, SF, PF, FF, EV, HOW } from './tape.js';
+
+const DEG = Math.PI / 180, IQ = 1 / 32767;
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _q = new THREE.Quaternion(), _r = new THREE.Quaternion();
+const _aim = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), NEVER = { on: false };
+export const LEAST = 6;                       // seconds of flight there must be before there is anything worth showing
+export const VIEWS = { low: 'Low behind', fly: 'Fly-by', side: 'Alongside', lead: 'From ahead', missile: 'Missile', target: 'Target', wreck: 'Going down' };
+const TURN = ['fly', 'low', 'side', 'lead'];  // the plain views, in the order they come round
+const PLAIN = { fly: 4.6, low: 6, side: 5, lead: 5 };      // seconds each is held
+
+// A place between two looks, on a smooth line through the looks before and after as well: arr[o1..] to arr[o2..], o0 and
+// o3 the ones either side; t0..t3 when they were; t now. Writes the place into `out` and the speed there into `vel`.
+function between(arr, o0, o1, o2, o3, t0, t1, t2, t3, t, out, vel) {
+  const h = Math.max(1e-4, t2 - t1), u = clamp((t - t1) / h, 0, 1), u2 = u * u, u3 = u2 * u;
+  const h00 = 2 * u3 - 3 * u2 + 1, h10 = u3 - 2 * u2 + u, h01 = -2 * u3 + 3 * u2, h11 = u3 - u2;
+  const d00 = (6 * u2 - 6 * u) / h, d10 = 3 * u2 - 4 * u + 1, d11 = 3 * u2 - 2 * u;
+  const a = 1 / Math.max(1e-4, t2 - t0), b = 1 / Math.max(1e-4, t3 - t1);
+  for (let k = 0; k < 3; k++) {
+    const p1 = arr[o1 + k], p2 = arr[o2 + k], m1 = o0 === o1 ? (p2 - p1) / h : (p2 - arr[o0 + k]) * a, m2 = o3 === o2 ? (p2 - p1) / h : (arr[o3 + k] - p1) * b;
+    out.setComponent(k, h00 * p1 + h10 * h * m1 + h01 * p2 + h11 * h * m2);
+    vel.setComponent(k, d00 * (p1 - p2) + d10 * m1 + d11 * m2);
+  }
+}
+const far2 = (arr, a, b) => { const x = arr[a] - arr[b], y = arr[a + 1] - arr[b + 1], z = arr[a + 2] - arr[b + 2]; return x * x + y * y + z * z; };
+
+export class Reel {
+  // o: { flight, combat, jet (may be missing), tape, heightAt, sound(name, ...), onCut(), onEnd(why) }
+  constructor(o) {
+    this.o = o; this.tape = o.tape; this.on = false;
+    this.t = 0; this.rate = 1; this.dt = 0;   // where in the recording (its own clock); how fast it runs; the last step, slow motion counted
+    this.view = 'low'; this.until = 0; this.held = false; this.turn = 0; this.age = 0;
+    this.moments = [];                        // what is worth cutting to: { t, launch, slot, missile, at, mine }
+    this.base = new THREE.Vector3(); this.cam = new THREE.Vector3(); this.mark = new THREE.Vector3(); this.markV = new THREE.Vector3(); this.swing = new THREE.Vector3();
+    this.jets = Array.from({ length: JETS }, () => ({ kind: -1, vel: new THREE.Vector3() }));
+    this.gone = new Float32Array(64); this.gunNext = 0; this.gunHeat = 0; this.moment = null; this.fov = 45;
+  }
+  get can() { return this.tape.length >= LEAST; }
+  get from() { return this.tape.T[this.tape.at(0)]; }
+  get to() { return this.tape.T[this.tape.at(this.tape.n - 1)]; }
+
+  start() {
+    const { combat: C, flight } = this.o;
+    if (this.on || !this.can) return false;
+    this.kept = keep(flight); this.said = C.onEvent; this.toast = C.onToast;
+    C.reset();
+    C.onToast = null;
+    C.onEvent = (name, a, b) => { if (name === 'explode') this.o.sound?.('explode', a, b); };      // (a puppet's explosion is heard; nobody else is told of it: no score, no medals, no radio)
+    this._find();
+    this.on = true; this.t = this.from + 0.3; this.turn = 0; this.rate = 1; this.held = false;
+    this._seek(this.t);
+    return true;
+  }
+  stop(why = 'end') {
+    if (!this.on) return;
+    this.on = false;
+    const { combat: C, flight } = this.o;
+    this.o.sound?.('gunStop');
+    C.onEvent = this.said; C.onToast = this.toast;
+    if (why !== 'begin') { C.reset(); giveBack(flight, this.kept); flight.shift.set(0, 0, 0); }
+    this.kept = null;
+    this._clearTrails();
+    this.o.onEnd?.(why);
+  }
+  _clearTrails() {
+    const j = this.o.jet;
+    if (j?.trails) for (const t of j.trails) t.count = 0;
+    for (const k of ['contrail', 'smoke', 'spray', 'furrow']) if (j?.[k]) j[k].count = 0;
+  }
+  // the moments: every kill of the player's, and the player going down
+  _find() {
+    const T = this.tape, list = this.moments; list.length = 0;
+    for (let i = 0; i < T.en; i++) {
+      const e = T.eventAt(i), type = T.EK[e * 2], how = T.EK[e * 2 + 1], t = T.ET[e];
+      if (t < this.from + 0.5) continue;
+      if (type === EV.down) list.push({ t, launch: 0, slot: -1, missile: -1, how: 0 });
+      if (type !== EV.kill || how === HOW.friend) continue;
+      const slot = T.ES[e * 2], missile = T.ES[e * 2 + 1];
+      let launch = 0;
+      if (missile >= 0) for (let j = i; j >= 0; j--) { const l = T.eventAt(j); if (T.EK[l * 2] === EV.launch && T.ES[l * 2] === missile) { launch = T.ET[l]; break; } }
+      // (several in one go, a salvo or a chain of fuel tanks, are one moment: the first)
+      const last = list[list.length - 1];
+      if (last && t - last.t < 1.2) continue;
+      list.push({ t, launch, slot, missile: launch ? missile : -1, how, x: T.E[e * 4], y: T.E[e * 4 + 1], z: T.E[e * 4 + 2] });
+    }
+  }
+  // go to a time: the sky is cleared and the three seconds before it are run through unseen, so its smoke is there
+  _seek(t) {
+    const C = this.o.combat;
+    this._wipe();
+    const say = this.o.sound; this.o.sound = null;
+    this.t = clamp(t - 3, this.from, this.to); this.i = 0; this.ev = 0; this.base.set(0, 0, 0); this.moved = false;
+    while (this.ev < this.tape.en && this.tape.ET[this.tape.eventAt(this.ev)] <= this.t) this.ev++;
+    this._flight(0); this.o.flight.shift.set(0, 0, 0);
+    while (this.t < t - 1e-3) { this.dt = Math.min(1 / 24, t - this.t); this.t += this.dt; this._flight(this.dt); if (this.o.flight.shift.lengthSq() > 0) C.shift(this.o.flight.shift); this.run(); }
+    this.o.sound = say; this.o.flight.shift.set(0, 0, 0);
+    this._clearTrails();
+    this._pick();
+    this.o.onCut?.(this.view);
+  }
+  _wipe() {
+    const C = this.o.combat;
+    for (const e of C.enemies) if (e.alive || e.fall > 0 || e.sink > 0 || e.wreck) C._clear(e);
+    for (const f of C.friends) C._clearFriend(f);
+    for (const m of C.missiles) if (m.alive) C._end(m);
+    for (const p of C.parts) p.alive = false;
+    for (const R of [C.ribbons, C.trails]) for (const r of R.items) { r.open = false; r.len = 0; }
+    for (const t of C.tracers.items) t.alive = false;
+    C._sweep(); C.playerWreck = null; C.gunT = null; C.fortress.phase = 'none';
+    for (const j of this.jets) j.kind = -1;
+    this.gone.fill(-1);
+  }
+  // the next thing worth seeing after now (a little before it), or the end
+  next() {
+    if (!this.on) return;
+    const m = this.moments.find(x => x.t - 3 > this.t + 0.5);
+    this.held = false; this.rate = 1;
+    if (m) this._seek(Math.max(this.t, m.t - 3.2)); else this.stop('end');
+  }
+
+  // ---------------------------------------------------------------- one frame
+  step(dt) {
+    if (!this.on) return false;
+    const want = this._pace();
+    this.rate += (want - this.rate) * (1 - Math.exp(-dt * 9));
+    this.dt = dt * this.rate; this.age += dt;
+    this.t += this.dt;
+    if (this.t >= this.to) { this.stop('end'); return false; }
+    this._flight(this.dt);
+    return true;
+  }
+  // slow for the last of a missile's flight and slower still as the target breaks up
+  _pace() {
+    const m = this.moment;
+    if (this.view === 'missile' && m && m.t - this.t < 0.5) return 0.55;
+    if (this.view === 'target' && m && this.t - m.t < 0.7) return 0.32;
+    return this.view === 'target' ? 0.7 : 1;
+  }
+  // the player's own aircraft, as it was
+  _flight(dt) {
+    const T = this.tape, f = this.o.flight, C = this.o.combat, last = T.n - 1;
+    while (this.i < last - 1 && T.T[T.at(this.i + 1)] <= this.t) this.i++;
+    const i1 = T.at(this.i), i2 = T.at(this.i + 1), i0 = T.at(Math.max(0, this.i - 1)), i3 = T.at(Math.min(last, this.i + 2)), P = T.P;
+    const t1 = T.T[i1], t2 = T.T[i2], u = this.u = clamp((this.t - t1) / Math.max(1e-4, t2 - t1), 0, 1);
+    this.i0 = i0; this.i1 = i1; this.i2 = i2; this.i3 = i3;
+    const jump = (a, b) => far2(P, a * PF, b * PF) > (900 * Math.abs(T.T[a] - T.T[b]) + 60) ** 2;      // (put back in the sky after being shot down: not a line to be flown)
+    const snap = jump(i1, i2), o1 = i1 * PF, o2 = i2 * PF;
+    if (snap) { f.pos.set(P[o1], P[o1 + 1], P[o1 + 2]); _b.set(0, 0, 0); }
+    else between(P, (jump(i0, i1) ? i1 : i0) * PF, o1, o2, (jump(i2, i3) ? i2 : i3) * PF, T.T[jump(i0, i1) ? i1 : i0], t1, t2, T.T[jump(i2, i3) ? i2 : i3], this.t, f.pos, _b);
+    f.quat.set(P[o1 + 3], P[o1 + 4], P[o1 + 5], P[o1 + 6]);
+    if (!snap) f.quat.slerp(_q.set(P[o2 + 3], P[o2 + 4], P[o2 + 5], P[o2 + 6]), u);
+    // back into the wrapped world: which copy of it the jet is over
+    const bx = -Math.floor(f.pos.x / WORLD) * WORLD, bz = -Math.floor(f.pos.z / WORLD) * WORLD;
+    f.shift.set(this.moved ? bx - this.base.x : 0, 0, this.moved ? bz - this.base.z : 0); this.moved = true;
+    this.base.set(bx, 0, bz);
+    f.pos.x += bx; f.pos.z += bz;
+    if (f.shift.lengthSq() > 0) { this.cam.add(f.shift); this.mark.add(f.shift); }
+    f._read();
+    const mix = k => P[o1 + k] + (P[o2 + k] - P[o1 + k]) * u, B = T.PB, b1 = i1 * 6, b2 = i2 * 6;
+    f.speed = mix(7); f.spool = mix(8); f.g = mix(9); f.stickX = mix(10); f.stickY = mix(11); f.yawIn = mix(12);
+    f.brake = (B[b1 + 2] + (B[b2 + 2] - B[b1 + 2]) * u) / 255; f.boost = (B[b1 + 3] + (B[b2 + 3] - B[b1 + 3]) * u) / 255;
+    if (_b.lengthSq() > 100) f.path.copy(_b).normalize(); else f.path.copy(f.forward);
+    f.mach = f.speed / (340 - 0.0041 * f.pos.y); f.supersonic = f.mach >= 1;
+    f.sonic = 0; f.gear = 0; f.gSide = 0; f.aoa = 0; f.strain = 0; f.buffet = 0; f.turn = 0; f.highG = 0; f.low = 0; f.stalled = false; f.accel = 0;
+    const p = C.player, L = p.loaded, rails = B[b1 + 4] | B[b1 + 5] << 8;
+    p.damage = B[b1]; p.dead = !!(B[b1 + 1] & 1); p.speed = f.speed; p.vel.copy(f.path).multiplyScalar(f.speed);
+    for (let r = 0; r < L.length; r++) L[r] = !!(rails & 1 << r);
+    this.firing = !!(B[b1 + 1] & 2) && !p.dead;
+  }
+  // everything else, moved to where it was
+  run() {
+    const C = this.o.combat, dt = this.dt;
+    C.now += dt;
+    this._events();
+    this._jets(dt); this._missiles(); this._surface(dt); this._fort();
+    this._guns(dt);
+    C.tracers.update(dt); C._debris(dt); C._particles(dt);
+    if (this.t >= this.until || (this.view === 'missile' && !this._shot())) this._pick(true);
+  }
+  _events() {
+    const T = this.tape, C = this.o.combat, say = this.o.sound;
+    for (; this.ev < T.en; this.ev++) {
+      const e = T.eventAt(this.ev), type = T.EK[e * 2], o = e * 4, k = T.E[o + 3], slot = T.ES[e * 2];
+      if (T.ET[e] > this.t) break;
+      _a.set(T.E[o], T.E[o + 1], T.E[o + 2]).add(this.base);
+      if (type === EV.boom || type === EV.ground || type === EV.sea) {
+        if (type === EV.boom) C.explode(_a, k); else C.groundBlast(_a, k, type === EV.sea);
+        // (the missile that did it is spent: it is not carried on to the next look)
+        for (let m = 0; m < C.missiles.length; m++) { const x = C.missiles[m]; if (x.alive && x.pos.distanceToSquared(_a) < 14400) this.gone[m] = this.t; }
+      } else if (type === EV.breakup) {
+        const j = this._pool(slot);
+        if (j?.k) { j.alive = false; j.fall = 0; for (let n = 0; n < (j.k.pieces ?? 5) - 1; n++) C._throw(j, n, k > 0); C._trailsOff(j); this.gone[32 + slot] = this.t; }
+      } else if (type === EV.kill) { const j = slot < FOES || slot >= 0 && T.EK[e * 2 + 1] === HOW.friend ? this._pool(slot) : null; if (j?.k && slot < FOES && (j.k.pieces ?? 0) > 0) C._throw(j, j.k.pieces - 1, false); }
+      else if (type === EV.launch) say?.('launch', _a, T.EK[e * 2 + 1]);
+      else if (type === EV.flare) { C._flares(C.player.pos, C.player.vel, 4); say?.('flare', C.player.pos); }
+      else if (type === EV.foeFlare) { let j = null, d = 9e4; for (const x of C.enemies) if (x.alive && !x.ship) { const q = x.pos.distanceToSquared(_a); if (q < d) { d = q; j = x; } } if (j) C._flares(j.pos, j.vel, 3); }
+      else if (type === EV.flak) { C._spawn('flash', _a, 0, 0, 0, 0.09, 7, 15); for (let n = 0; n < 4; n++) C._spawn('flak', _a, (Math.random() - 0.5) * 24, Math.random() * 14, (Math.random() - 0.5) * 24, 2.4 + Math.random(), 9, 27); }
+      else if (type === EV.strike) C._strike(_a, 1);
+      else if (type === EV.down) {
+        const w = C.playerWreck = C._spawn('wreck', C.player.pos, C.player.vel.x * 0.75, C.player.vel.y * 0.75, C.player.vel.z * 0.75, 6, 9, 9);
+        if (w) w.ribbon = C.ribbons.open(4.5, 1.5, 11, 0.6, 0.3);
+        C.mine.quat = this.o.flight.quat;
+        for (let n = 0; n < 5; n++) C._throw(C.mine, n, false);
+      }
+    }
+  }
+  _pool(slot) { const C = this.o.combat; return slot < 0 ? null : slot < FOES ? C.enemies[slot] : C.friends[slot - FOES]; }
+  _jets(dt) {
+    const T = this.tape, C = this.o.combat, { i0, i1, i2, i3, u } = this, J = T.J, B = T.JB, Q = T.JQ, t1 = T.T[i1], t2 = T.T[i2];
+    for (let s = 0; s < JETS; s++) {
+      const e = this._pool(s), b1 = (i1 * JETS + s) * 4, b2 = (i2 * JETS + s) * 4, mem = this.jets[s];
+      let state = B[b1];
+      if (this.gone[32 + s] >= t1 - 0.1) state = 0;          // (it broke up a moment ago: not drawn again whole until the next look says so)
+      if (!state) { if (e.alive || e.fall > 0 || mem.kind >= 0) { e.alive = false; e.fall = 0; C._trailsOff(e); mem.kind = -1; } continue; }
+      const kind = B[b1 + 1], K = T.kinds[kind];
+      if (!K) continue;
+      if (mem.kind !== kind) {
+        C._trailsOff(e); mem.kind = kind;
+        e.kind = K.kind; e.k = K.k; e.size = K.size; e.maxHp = 1; e.hitT = 0; e.orbit = s; e.jammed = false; e.sway = null; if (K.aircraft) { e.aircraft = K.aircraft; e.mesh = K.mesh; e.anchors = K.anchors; e.flashT = 0; }
+      }
+      const o1 = (i1 * JETS + s) * 3, o2 = (i2 * JETS + s) * 3, span = Math.max(1e-3, t2 - t1), lim = (1100 * span + 60) ** 2;
+      const same = B[b2] && B[b2 + 1] === kind && far2(J, o1, o2) < lim;
+      if (same) {
+        const b0 = (i0 * JETS + s) * 4, b3 = (i3 * JETS + s) * 4, o0 = (i0 * JETS + s) * 3, o3 = (i3 * JETS + s) * 3;
+        const a = i0 !== i1 && B[b0] && B[b0 + 1] === kind && far2(J, o0, o1) < lim, z = i3 !== i2 && B[b3] && B[b3 + 1] === kind && far2(J, o2, o3) < lim;
+        between(J, a ? o0 : o1, o1, o2, z ? o3 : o2, a ? T.T[i0] : t1, t1, t2, z ? T.T[i3] : t2, this.t, e.pos, _b);
+        e.quat.set(Q[b1] * IQ, Q[b1 + 1] * IQ, Q[b1 + 2] * IQ, Q[b1 + 3] * IQ).slerp(_q.set(Q[b2] * IQ, Q[b2 + 1] * IQ, Q[b2 + 2] * IQ, Q[b2 + 3] * IQ), u).normalize();
+        if (dt > 0) { const v = mem.vel.length() || 1, w = _b.length() || 1; e.pull += (clamp(Math.acos(clamp(mem.vel.dot(_b) / (v * w), -1, 1)) / dt / 0.45, 0, 1) - e.pull) * Math.min(1, dt * 6); }
+        mem.vel.copy(_b);
+      } else { e.pos.set(J[o1], J[o1 + 1], J[o1 + 2]).addScaledVector(mem.vel, this.t - t1); e.quat.set(Q[b1] * IQ, Q[b1 + 1] * IQ, Q[b1 + 2] * IQ, Q[b1 + 3] * IQ).normalize(); }
+      e.pos.add(this.base); e.vel.copy(mem.vel); e.speed = mem.vel.length();
+      e.fwd.set(0, 0, -1).applyQuaternion(e.quat); e.burn = B[b1 + 2] / 255; e.hp = B[b1 + 3] / 255; e.dist = e.pos.distanceTo(this.lens ?? C.player.pos);
+      if (state === 1) { e.alive = true; e.fall = 0; C._wear(e); }
+      else {
+        e.alive = false; e.fall = 1; e.burn = 0;
+        if (e.trailLv !== 3) { C._trailsOff(e); const w = clamp(e.size, 0.6, 1.8); e.trail = C.trails.open(3.2, 1.1 * w, 13 * w, 0.8, 0.2); e.trailLv = 3; }
+        C.trails.feed(e.trail, e.pos, C.now, 0.05);
+      }
+    }
+  }
+  _missiles() {
+    const T = this.tape, C = this.o.combat, { i1, i2, u } = this, M = T.M, D = T.MD, B = T.MB, t1 = T.T[i1], span = Math.max(1e-3, T.T[i2] - t1);
+    this.seen = (this.seen ?? 0) + 1;
+    for (let n = 0; n < SHOTS; n++) {
+      const b = (i1 * SHOTS + n) * 2, slot = B[b] - 1;
+      if (slot < 0) break;
+      const m = C.missiles[slot], bits = B[b + 1], o = (i1 * SHOTS + n) * 3;
+      if (this.gone[slot] >= t1 - 0.02) continue;
+      let k = -1;
+      for (let j = 0; j < SHOTS; j++) { const s = B[(i2 * SHOTS + j) * 2]; if (!s) break; if (s - 1 === slot) { k = (i2 * SHOTS + j) * 3; break; } }
+      if (k >= 0 && far2(M, o, k) > (1500 * span + 60) ** 2) k = -1;
+      if (!m.alive) { m.alive = true; m.lit = false; m.ribbon = -1; m.target = null; m.drop = 0; m.age = 1; m.speed = 700; }
+      m.seen = this.seen; m.mine = !!(bits & 1); m.bomb = bits & 4 ? NEVER : null; m.shape = T.shapes[bits >> 3 & 15] ?? 'short';
+      _a.set(D[o] * IQ, D[o + 1] * IQ, D[o + 2] * IQ);
+      if (k >= 0) {
+        // (along its own nose at both ends: a missile goes where it points)
+        _b.set(D[k] * IQ, D[k + 1] * IQ, D[k + 2] * IQ);
+        const d = Math.sqrt(far2(M, o, k)), u2 = u * u, u3 = u2 * u, h0 = 2 * u3 - 3 * u2 + 1, h1 = (u3 - 2 * u2 + u) * d, h2 = 3 * u2 - 2 * u3, h3 = (u3 - u2) * d;
+        m.pos.set(h0 * M[o] + h1 * _a.x + h2 * M[k] + h3 * _b.x, h0 * M[o + 1] + h1 * _a.y + h2 * M[k + 1] + h3 * _b.y, h0 * M[o + 2] + h1 * _a.z + h2 * M[k + 2] + h3 * _b.z);
+        m.speed = d / span; m.dir.copy(_a).lerp(_b, u).normalize();
+      } else { m.dir.copy(_a).normalize(); m.pos.set(M[o], M[o + 1], M[o + 2]).addScaledVector(m.dir, m.speed * (this.t - t1)); }
+      m.pos.add(this.base);
+      if (bits & 2 && !m.lit) { m.lit = true; if (!m.bomb) m.ribbon = C.ribbons.open(5, 0.35, m.mine ? 2.6 : 3.4, 0.6); }
+      if (m.ribbon >= 0) C.ribbons.feed(m.ribbon, m.pos, C.now, 0.052);
+    }
+    for (const m of C.missiles) if (m.alive && m.seen !== this.seen) C._end(m);
+  }
+  // ships and ground sites, from the looks taken once a second
+  _surface(dt) {
+    const T = this.tape, C = this.o.combat;
+    if (!T.sn) return;
+    let n = 0; while (n < T.sn - 1 && T.ST[T.slowAt(n + 1)] <= this.t) n++;
+    const i = T.slowAt(n), j = T.slowAt(Math.min(T.sn - 1, n + 1)), u = i === j ? 0 : clamp((this.t - T.ST[i]) / Math.max(1e-3, T.ST[j] - T.ST[i]), 0, 1), S = T.S;
+    for (let s = 0; s < SURFACE; s++) {
+      const e = C.enemies[FOES + s], b = (i * SURFACE + s) * 2, state = T.SB[b];
+      if (!state) { if (e.alive || e.sink > 0 || e.wreck) C._clear(e); continue; }
+      const K = T.kinds[T.SB[b + 1]], o = (i * SURFACE + s) * SF, p = (j * SURFACE + s) * SF, v = T.SB[(j * SURFACE + s) * 2] ? u : 0, at = k => S[o + k] + (S[p + k] - S[o + k]) * v;
+      if (!K) continue;
+      e.kind = K.kind; e.k = K.k; e.size = K.size; e.base = K.base; e.pops = 0; e.hp = e.maxHp = 1;
+      const now = v ? T.SB[(j * SURFACE + s) * 2] : state, dying = now & 6 && u > 0.5 ? now : state;      // (hit between two looks: it changes half way)
+      e.alive = !!(dying & 1); e.wreck = !!(dying & 4); e.sink = dying & 2 ? Math.max(0.01, at(5)) : 0;
+      if (e.sink > 0 && dt > 0) { if (e.site) C._burning(e, dt); else C._sinking(e, dt); }
+      const turn = Math.atan2(Math.sin(S[p + 3] - S[o + 3]), Math.cos(S[p + 3] - S[o + 3]));
+      e.pos.set(at(0), at(1), at(2)).add(this.base); e.heading = S[o + 3] + turn * v; e.speed = at(4); e.down = at(6); e.list = at(7); e.trim = at(8); e.tiltX = S[o + 9]; e.tiltZ = S[o + 10];
+      e.fwd.set(-Math.sin(e.heading), 0, -Math.cos(e.heading)); e.vel.copy(e.fwd).multiplyScalar(e.speed);
+    }
+  }
+  _fort() {
+    const T = this.tape, F = this.o.combat.fortress, G = T.F, a = this.i1 * FF, b = this.i2 * FF, phase = G[a + 6];
+    if (!F) return;
+    if (!phase) { if (F.phase !== 'none') { F.phase = 'none'; for (const e of F.slots) e.alive = false; } return; }
+    const v = G[b + 6] ? this.u : 0, at = k => G[a + k] + (G[b + k] - G[a + k]) * v;
+    F.phase = phase === 1 ? 'armoured' : phase === 2 ? 'open' : 'falling';
+    F.pos.set(at(0), at(1), at(2)).add(this.base); F.pitch = at(3); F.heading = G[a + 4] + Math.atan2(Math.sin(G[b + 4] - G[a + 4]), Math.cos(G[b + 4] - G[a + 4])) * v; F.bank = at(5); F.fallT = at(7); F.open = at(9);
+    F._place(); F.route.length = 0;
+    const life = F.look?.life?.value;
+    for (let s = 0; s < F.slots.length; s++) { const e = F.slots[s], on = !!(Math.floor(G[a + 8] / 2 ** s) & 1); e.alive = on; e.hp = e.maxHp = 1; if (life && s < life.length) life[s] = on || s === F.slots.length - 1 ? 1 : 0; F._ride(e); }
+  }
+  // the player's gun: rounds along the nose, or at whatever it was laid on
+  _guns(dt) {
+    const C = this.o.combat, P = C.player;
+    if (!this.firing) { if (this.gunNext) { this.gunNext = 0; this.o.sound?.('gunStop'); } return; }
+    if (C.now >= this.gunNext) { this.gunNext = C.now + 0.72; this.o.sound?.('gun'); }
+    const big = C.up?.gun ?? 1, slow = clamp(1 + (big - 1) * 0.42, 0.8, 1.5);
+    if ((this.gunHeat -= dt) > 0) return;
+    this.gunHeat = slow / 18;
+    let aim = null;
+    for (let s = 0; s < FOES; s++) {
+      const e = C.enemies[s], d = e.alive ? e.pos.distanceTo(P.pos) : 1e9;
+      if (d > 1100) continue;
+      _c.subVectors(e.pos, P.pos).addScaledVector(e.vel, d / 1050).addScaledVector(P.vel, -d / 1050).normalize();
+      if (_c.dot(P.fwd) > 0.9984) { aim = _aim.copy(_c); break; }
+    }
+    C._round(aim, 0, big, slow);
+  }
+
+  // ---------------------------------------------------------------- the cameras
+  _shot() { const m = this.moment ? this.o.combat.missiles[this.moment.missile] : null; return m?.alive ? m : null; }
+  _missileUp() { for (const m of this.o.combat.missiles) if (m.alive && m.mine && !m.bomb && m.lit) return m; return null; }
+  // which view comes next, and for how long. A kill is told in three: the missile's eye, the target breaking up, then on.
+  _pick(cut = false) {
+    const t = this.t, was = this.view, next = this.moments.find(m => m.t + 2.2 > t) ?? null;
+    let view = null, until = 0;
+    if (next) {
+      const to = next.t - t, eye = next.missile >= 0 ? clamp(next.t - next.launch - 0.5, 0, 1.7) : 0;
+      if (next.slot < 0) { if (to < 0.05) { view = 'wreck'; until = next.t + 3; } }
+      else if (to <= 0.03) { view = 'target'; until = next.t + 2.2; }
+      else if (eye > 0.5 && to <= eye + 0.05 && this.o.combat.missiles[next.missile]?.alive) { view = 'missile'; until = next.t; }
+    }
+    if (!view) {
+      view = TURN[this.turn++ % TURN.length]; until = t + PLAIN[view];
+      if (next) {
+        const eye = next.missile >= 0 ? clamp(next.t - next.launch - 0.5, 0, 1.7) : 0, cutAt = next.slot < 0 || eye <= 0.5 ? next.t : next.t - eye;
+        if (cutAt > t && until > cutAt - 1.2) until = cutAt;          // (hold on until the moment rather than cut twice in a second)
+        if (cutAt - t < 3 && next.how === HOW.gun) view = 'low';      // (a gun kill is seen from behind the gun)
+      }
+    }
+    this.moment = view === 'missile' || view === 'target' || view === 'wreck' ? next : null;
+    this._cut(view, Math.max(until, t + 0.05));
+    if (cut) this.o.onCut?.(view);
+    return was;
+  }
+  // the player taps: the next view there is just now, held for a while; then the cameras cut by themselves again
+  change() {
+    if (!this.on) return this.view;
+    const list = ['low', 'fly', 'side', 'lead'];
+    const m = this._missileUp(); if (m) list.push('missile');
+    const v = list[(list.indexOf(this.view) + 1) % list.length];
+    this.moment = v === 'missile' ? { t: 1e9, missile: this.o.combat.missiles.indexOf(m), slot: 0 } : null;
+    this._cut(v, this.t + 8);
+    this.o.onCut?.(v);
+    return v;
+  }
+  _cut(view, until) {
+    const f = this.o.flight, S = this.o.jet?.model?.size, big = clamp((S?.length ?? 16) / 16, 0.8, 2);
+    this.view = view; this.until = until; this.age = 0; this.big = big; this.fresh = true;
+    if (view === 'fly') {
+      // where the jet will be in a while, off to one side and a little under or over its line
+      this._ahead(1.7, _a);
+      const side = this.turn & 2 ? 1 : -1;
+      _b.crossVectors(f.path, UP); if (_b.lengthSq() < 0.05) _b.copy(f.right); _b.normalize();
+      this.cam.copy(_a).addScaledVector(_b, side * 24 * big); this.cam.y += side > 0 ? -7 : 5;
+      this._raise(this.cam, 4);
+    } else if (view === 'target') {
+      const e = this.moment.slot < 0 ? null : this.o.combat.enemies[this.moment.slot], site = e && e.ship;
+      const s = e?.fort ? 9 : site ? 5 : clamp(e?.size ?? 1, 0.8, 3);
+      if (e && (e.alive || e.fall > 0 || e.sink > 0 || e.wreck)) { this.mark.copy(e.pos); this.markV.copy(e.vel); } else { this.mark.set(this.moment.x, this.moment.y, this.moment.z).add(this.base); this.markV.set(0, 0, 0); }
+      // from the side the missile did not come from, ahead of it and a little above
+      _b.copy(this.markV); if (_b.lengthSq() < 1) _b.subVectors(this.mark, f.pos); _b.y = 0; _b.normalize();
+      _c.crossVectors(_b, UP);
+      const side = _a.subVectors(f.pos, this.mark).dot(_c) > 0 ? 1 : -1;
+      this.cam.copy(this.mark).addScaledVector(_b, 34 * s).addScaledVector(_c, side * 46 * s); this.cam.y += 10 * s;
+      this._raise(this.cam, 6);
+    }
+  }
+  // where the player's jet will be `s` seconds on (the recording knows)
+  _ahead(s, out) {
+    const T = this.tape, want = this.t + s; let k = this.i;
+    while (k < T.n - 1 && T.T[T.at(k)] < want) k++;
+    const o = T.at(k) * PF; return out.set(T.P[o], T.P[o + 1], T.P[o + 2]).add(this.base);
+  }
+  _raise(p, by) { const g = this.o.heightAt?.(p.x, p.z) ?? 0; if (p.y < g + by) p.y = g + by; }
+
+  look(camera, aspect = 2) {
+    if (!this.on) return;
+    const f = this.o.flight, C = this.o.combat, k = this.big ?? 1, t = this.age, tall = aspect < 1 ? 1.5 : 1;
+    let fov = 45, lean = 0;
+    const at = _a, eye = _b;
+    let view = this.view;
+    if (C.player.dead && view !== 'target' && view !== 'missile') view = 'wreck';
+    const m = view === 'missile' ? this._shot() : null;
+    if (view === 'missile' && !m) view = 'low';
+    if (view === 'missile') {
+      // just over its nose, looking where it looks; the picture trembles a little
+      eye.copy(m.pos).addScaledVector(m.dir, 2.4).addScaledVector(UP, 0.5); at.copy(eye).addScaledVector(m.dir, 100);
+      at.x += Math.sin(t * 61) * 0.35; at.y += Math.sin(t * 53 + 1) * 0.35; fov = 52;
+    } else if (view === 'target') {
+      const e = this.moment ? C.enemies[this.moment.slot] : null;
+      if (e && (e.alive || e.fall > 0)) { this.mark.copy(e.pos); this.markV.copy(e.vel); }
+      else { this.mark.addScaledVector(this.markV, this.dt * 0.55); this.markV.y -= 6 * this.dt; }
+      this.cam.addScaledVector(this.markV, this.dt * 0.72); this._raise(this.cam, 5);      // (it is left behind slowly: the wreck draws away)
+      eye.copy(this.cam); at.copy(this.mark); fov = 48;
+    } else if (view === 'wreck') {
+      const w = C.playerWreck?.alive ? C.playerWreck : null;
+      at.copy(w ? w.pos : f.pos);
+      if (this.fresh) { _c.copy(f.path).setY(0).normalize(); this.cam.copy(at).addScaledVector(_c, 60); this.cam.x += _c.z * 55; this.cam.z -= _c.x * 55; this.cam.y += 14; }
+      if (w) this.cam.addScaledVector(w.vel, this.dt * 0.8);
+      this._raise(this.cam, 5); eye.copy(this.cam); fov = 50;
+    } else if (view === 'fly') {
+      eye.copy(this.cam); at.copy(f.pos);
+      // a long lens as it comes, a wide one as it goes by: it is about the same size in the picture for most of the way
+      const d = Math.max(8, eye.distanceTo(at)); fov = clamp(2 * Math.atan(30 * k / d) / DEG, 7, 62);
+      if (t > 2 && d > 900 && !this.held) this.until = Math.min(this.until, this.t);
+    } else {
+      // hung on the jet's own line of flight, level with the world and leaning a little into its turn
+      _c.crossVectors(f.path, UP); if (_c.lengthSq() < 0.02) _c.copy(f.right); _c.normalize();
+      if (this.fresh) this.swing.copy(f.path); else this.swing.lerp(f.path, 1 - Math.exp(-this.dt * 5)).normalize();
+      const p = this.swing, side = this.turn & 2 ? 1 : -1;
+      if (view === 'low') { eye.copy(f.pos).addScaledVector(p, -23 * k); eye.y -= 5.5 * k; at.copy(f.pos).addScaledVector(p, 26); at.y += 3; fov = 56; lean = -f.bank * 0.22; }
+      else if (view === 'side') { eye.copy(f.pos).addScaledVector(_c, side * 21 * k).addScaledVector(p, (6 - t * 1.6) * k); eye.y += 2.5 * k; at.copy(f.pos).addScaledVector(p, -2); fov = 42; }
+      else { eye.copy(f.pos).addScaledVector(p, (24 + t * 1.2) * k).addScaledVector(_c, side * (9 + t) * k); eye.y += 3.5 * k; at.copy(f.pos).addScaledVector(p, -8); fov = 42; }
+      this._raise(eye, 3);
+    }
+    this.fresh = false;
+    camera.position.copy(eye); camera.up.set(0, 1, 0); camera.lookAt(at);
+    if (lean) camera.quaternion.multiply(_r.setFromAxisAngle(_c.set(0, 0, 1), clamp(Math.abs(f.bank) > 1.6 ? 0 : lean, -0.35, 0.35)));
+    camera.fov = clamp(fov * tall, 6, 80); camera.aspect = aspect; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    this.lens = (this.lens ?? new THREE.Vector3()).copy(eye);
+  }
+}
