@@ -58,7 +58,7 @@ export const SKIES = {
     water: [0.004, 0.026, 0.050], glint: 0.5, sea: [1, 0],
     cloudSun: 1, cloudAmb: 0.85, landSun: 1, landAmb: 1, env: 1.8,
     // fair-weather heaps on one flat base, round-topped, in streets down the wind with clear lanes between: many small, a few big
-    cloud: { kind: 'puffs', lift: 0, dense: 1, fill: 0.2, billow: 0.75, streets: 0.10, drift: 9, clear: 0.72, whole: 0.96, cover: 0.95, thick: [0.05, 0.30] },
+    cloud: { kind: 'puffs', lift: 0, dense: 1, fill: 0.3, billow: 0.75, streets: 0.10, drift: 9, clear: 0.72, whole: 0.96, cover: 0.95, thick: [0.05, 0.30] },
     lamps: 0,
   },
   // a heavy grey sheet overhead with brighter breaks in it: flat light, no sun to be seen, a dark sea
@@ -70,7 +70,7 @@ export const SKIES = {
     water: [0.010, 0.036, 0.046], glint: 1, sea: [1, 0],
     cloudSun: 3.2, cloudAmb: 0.38, landSun: 1, landAmb: 1.1, env: 2.6,
     // one low grey layer from horizon to horizon, heaped on top, with rifts in it
-    cloud: { kind: 'deck', lift: 0, dense: 1, fill: 0.15, billow: 1, drift: 7, clear: 0.15, whole: 0.45, cover: 0.97, thick: [0.10, 0.25] },
+    cloud: { kind: 'deck', lift: 0, dense: 1, fill: 0.34, billow: 1, drift: 7, clear: 0.15, whole: 0.45, cover: 0.97, thick: [0.10, 0.25] },
     lamps: 0.5,
   },
   // a high moon: stars, a dark sea with the moon's path across it, cloud tops silvered from above
