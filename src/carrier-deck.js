@@ -2,7 +2,7 @@
 // src/carrier-shape.js gets a skin of its own, aircraft with folded wings, vehicles, walkways, an island with doors and
 // windows, and a crew that works. src/carrier.js makes one of these, builds it with the ship (`steps`), and calls draw() and glow().
 //
-//   four meshes, four draw calls (the plain squadron's one is left out meanwhile); the numbers are in docs/DECK.md
+//   five meshes, five draw calls (the plain squadron's one is left out meanwhile), and the ship's own hull in a paint of mine (src/carrier-deck-hull.js); the numbers are in docs/DECK.md
 //   close.shake      0 to 1: how hard the deck trembles this instant (the shot, the wire), for whoever moves a camera
 //   close.stage      what is going on, in seconds: { shot, stand, jet, trap, free, coming }
 //   On "Smoothest" nothing of this is built or drawn.
@@ -121,7 +121,8 @@ export class DeckClose {
     G.stand = !!film && T.t < T.plan.go; if (film) { G.shot = T.t - T.plan.go; this.fired = now - G.shot; } else G.shot = this.fired > -90 ? now - this.fired : -99;
     const len = C.z - C.end.z, over = film ? T.plan.over - T.plan.go : 2.15, out = G.shot > 0 && G.shot < over ? len * (G.shot / over) ** 2 : 0, back = clamp((G.shot - over - 2.2) / 6, 0, 1); this.shuttle = G.shot > 0 ? (G.shot < over ? -out : -len * (1 - back * back * (3 - 2 * back))) : 0; u.uShuttle.value = this.shuttle;
     // the wire
-    const caught = !!A && A.caught > 0; if (caught && !this.held) this.wired = now; if (caught && A.stopped && !this.stopped) this.freed = now + 0.9; this.held = caught; this.stopped = !!(A && A.stopped); G.trap = now - this.wired < 90 ? now - this.wired : -1; G.free = G.trap >= 0 ? now - this.freed : -1; if (G.free > 90 || this.freed < this.wired) G.free = -1; G.coming = A && A.phase === 'air' ? Math.abs(A.dist ?? 0) : Infinity;
+    const caught = !!A && A.caught > 0; if (caught && !this.held) this.wired = now; if (caught && A.stopped && !this.stopped) this.freed = now + 0.9; this.held = caught; this.stopped = !!(A && A.stopped); const R = game.replay; if (R?.on && R.tape?.trap) { this.wired = now - (R.t - R.tape.trap.t); this.freed = this.wired + 3.9; }          // (looked at again afterwards: they do it all over)
+    G.trap = now >= this.wired && now - this.wired < 90 ? now - this.wired : -1; G.free = G.trap >= 0 ? now - this.freed : -1; if (G.free > 90 || this.freed < this.wired) G.free = -1; G.coming = A && A.phase === 'air' ? Math.abs(A.dist ?? 0) : R?.on && this.wired > now ? 60 * (this.wired - now) : Infinity;
     // the burner on the deck and the shield; how the deck trembles under it all
     const fire = here && _a.y < Y + 14 ? clamp(F?.boost ?? 0, 0, 1) : 0; u.uFire.value = fire * (0.86 + 0.14 * Math.sin(now * 61) * Math.sin(now * 37)); if (fire) { const h = u.uJet.value.w; u.uFireAt.value.set(_a.x + Math.sin(h) * (L * 0.5 + 2.6), _a.y - 0.1, _a.z + Math.cos(h) * (L * 0.5 + 2.6)); }
     const shot = G.shot > 0 && G.shot < over + 0.2 ? 0.55 + 0.45 * Math.exp(-G.shot * 3) : 0, trap = G.trap >= 0 ? Math.exp(-G.trap * 1.4) : 0; this.shake = Math.max(shot, trap, G.stand ? 0.30 * fire : 0);
@@ -130,7 +131,9 @@ export class DeckClose {
   // Steam, smoke and spray, as sprites in the fight's one mesh of them: `S.add(where, size, r, g, b, how much it covers, seed, ragged, shade)`
   glow(S, cam, now) {
     if (!this.on) return; const ship = this.ship, d = cam.distanceTo(ship.pos), G = this.stage, wind = 9 + ship.speed; if (d > 1100) return;
-    const puff = (x, y, z, size, a, seed, shade = 1.2) => S.add(ship.toWorld([x, y, z], _b), size, 0, 0, 0, a, seed, 1, shade);
+    // (a puff keeps clear of the plates, or they cut it off in a straight line; and steam and spray let a low sun through: whoever looks toward it sees them burn at the edge of white)
+    const e = this.u.uSunE.value, su = this.u.uSunDir.value, _p = this._at ??= [0, 0, 0];
+    const puff = (x, y, z, size, a, seed, shade = 1.2) => { _p[0] = x; _p[1] = Math.abs(z) > 146 || y < Y - 1 ? y : Math.max(y, Y + size * 0.62); _p[2] = z; const w = ship.toWorld(_p, _b), dx = w.x - cam.x, dy = w.y - cam.y, dz = w.z - cam.z, c = Math.max(0, (dx * su.x + dy * su.y + dz * su.z) / (Math.sqrt(dx * dx + dy * dy + dz * dz) + 0.01)), g = shade > 1 ? a * (0.010 + 0.16 * c ** 8) * clamp(1.25 - su.y * 1.6, 0.25, 1) : 0; S.add(w, size, e.x * g, e.y * g, e.z * g, a, seed, 1, shade); };
     // the slot leaks: thin wisps along it, laid over by the wind at once; thick while he stands on it
     const many = G.stand ? 22 : 9, thick = G.stand ? 0.20 : 0.07;
     for (let i = 0; i < many; i++) { const r = (i * 0.618) % 1, q = (now * (0.7 + 0.3 * r) + i * 0.37) % 1, z = C.z - 3 - r * (G.stand ? 34 : 96), a = Math.sin(q * Math.PI) * thick * (0.6 + 0.4 * Math.sin(i * 3.1)); if (a > 0.01) puff(C.x + 0.3 * Math.sin(i * 5) + q * 0.5, Y + 0.12 + q * (0.5 + 0.7 * r), z + q * wind * 0.55, 0.28 + q * 1.5, a, i); }

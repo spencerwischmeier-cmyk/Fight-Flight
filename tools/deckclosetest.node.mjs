@@ -13,8 +13,8 @@ let fails = 0; const check = (name, ok, extra = '') => { if (!ok) fails++; conso
 const tri = g => g.index.count / 3 * (g.isInstancedBufferGeometry ? g.instanceCount : 1), ship = { on: true, pos: new THREE.Vector3(), heading: 0.4, speed: 9, body: new THREE.Matrix4().makeRotationY(0.4), inv: new THREE.Matrix4().makeRotationY(-0.4), squad: { visible: true }, lights: { value: 1 }, age: 5, C: { player: { pos: new THREE.Vector3(0, 21, 0), dead: false } }, hull: { geometry: buildCarrierHull() }, toWorld: (p, o) => o.set(...p).applyMatrix4(ship.body), toShip: (p, o) => o.copy(p).applyMatrix4(ship.inv) };
 game.world = { qualityName: 'best', shared: { uSunDir: { value: new THREE.Vector3(0.5, 0.4, -0.7).normalize() }, uSunAz: { value: new THREE.Vector2(1, 0) }, uSkyLut: { value: null } }, noise: null };
 const K = new DeckClose(ship, {}), whole = ship.hull.geometry; for (const _ of K.steps()) void _;
-const tris = K.meshes.reduce((s, m) => s + tri(m.geometry), 0); check('its budget: 95,000 triangles, four draw calls, and the plain squadron\'s one less', tris < 95000 && K.meshes.length === 4, String(Math.round(tris)));
-check('no broken numbers', [K.fit, K.crew.mesh].every(m => Object.values(m.geometry.attributes).every(a => a.array.every(Number.isFinite))));
+const tris = K.meshes.reduce((s, m) => s + tri(m.geometry), 0); check('its budget: 82,000 triangles, five draw calls, and the plain squadron\'s one less', tris < 82000 && K.meshes.length === 5, String(Math.round(tris)));
+check('no broken numbers', [K.fit, K.crew.mesh, K.crew.close].every(m => Object.values(m.geometry.attributes).every(a => a.array.every(Number.isFinite))));
 const P = K.fit.geometry.attributes.position, C = K.fit.geometry.attributes.aCol.array; let inWay = 0, onCat = 0;
 for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); if (C[i * 4 + 3] === 6) continue; const u = 146 - z; if (y > DECK.y + 0.42 && y < DECK.y + 9 && u > -4 && u < 205 && Math.abs(x - runX(z)) * Math.cos(DECK.angle) < 12.6) inWay++; if (y > DECK.y + 0.42 && y < DECK.y + 9 && z < DECK.shieldZ - 8 && Math.abs(x - DECK.cat.x) < 6.8) onCat++; }
 check('the landing run and the catapult are clear of things', !inWay && !onCat, `${inWay}, ${onCat}`);
@@ -60,8 +60,8 @@ else {
   const gl = new Proxy(known, { get(t, k) { if (k in t) return t[k]; if (typeof k === 'string' && /^[A-Z][A-Z0-9_]*$/.test(k)) return codes[k] ??= 5000 + n++; if (typeof k === 'string' && k.startsWith('create')) return () => ({}); return () => {}; } });
   for (const k of ['VERSION', 'SHADING_LANGUAGE_VERSION', 'SCISSOR_BOX', 'VIEWPORT', 'LINK_STATUS', 'FRAMEBUFFER_COMPLETE']) void gl[k];
   const real = new THREE.WebGLRenderer({ canvas: canvas(), context: gl }), scene = new THREE.Scene(), args = []; real.debug.checkShaderErrors = false; game.world.qualityName = 'best'; K.draw(cam, 200, 100);
-  for (const m of K.meshes) { const from = pairs.length, s = new THREE.Scene(); s.add(m); real.render(s, cam); pairs.slice(from).forEach((q, n) => { const f = path.join(dir, m.name.replace(/\W+/g, '-') + (n || '')); fs.writeFileSync(f + '.vert', q[0]); fs.writeFileSync(f + '.frag', q[1]); args.push(m.name, f + '.vert', f + '.frag'); }); }
-  console.warn = warn; void scene; check('three.js draws all four', args.length === 12 && real.info.render.calls > 0, `${args.length / 3} shaders`);
+  const hullMesh = new THREE.Mesh(K.bare, K.steel); hullMesh.name = 'steel'; hullMesh.frustumCulled = false; for (const m of [...K.meshes, hullMesh]) { const from = pairs.length, s = new THREE.Scene(); m.visible = true; s.add(m); real.render(s, cam); pairs.slice(from).forEach((q, n) => { const f = path.join(dir, m.name.replace(/\W+/g, '-') + (n || '')); fs.writeFileSync(f + '.vert', q[0]); fs.writeFileSync(f + '.frag', q[1]); args.push(m.name, f + '.vert', f + '.frag'); }); }
+  console.warn = warn; void scene; check('three.js draws all of it', args.length === 15 && real.info.render.calls > 0, `${args.length / 3} shaders`);
   const r = spawnSync(exe, args, { encoding: 'utf8', env: { ...process.env, LIBGL_ALWAYS_SOFTWARE: '1' } }), said = (r.stdout + r.stderr).split('\n').filter(l => l && !/MESA|libEGL/.test(l)).join('\n'); check('the shaders compile', r.status === 0, said.slice(0, 700));
 }
 console.log(fails ? `${fails} failed` : 'all passed'); process.exit(fails ? 1 : 0);

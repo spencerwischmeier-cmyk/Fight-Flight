@@ -12,7 +12,7 @@ export const JERSEY = { yellow: [0.50, 0.33, 0.025], green: [0.055, 0.215, 0.085
 
 // One of them, standing, front toward -z: 1.8 m with boots and helmet on. `far`: the same man in a fifth of the faces.
 export function crewShape(far = false) {
-  const K = new Kit(), TROUSERS = [0.055, 0.062, 0.092], BOOT = [0.024, 0.02, 0.017], GLOVE = [0.13, 0.11, 0.075], SKIN = [0.36, 0.215, 0.145], VEST = [0.62, 0.62, 0.62], ONE = [1, 1, 1], TAPE = [1.9, 1.9, 1.8], BLACK = [0.03, 0.03, 0.032];
+  const K = new Kit(), TROUSERS = [0.050, 0.055, 0.069], BOOT = [0.024, 0.02, 0.017], GLOVE = [0.13, 0.11, 0.075], SKIN = [0.36, 0.215, 0.145], VEST = [0.62, 0.62, 0.62], ONE = [1, 1, 1], TAPE = [1.9, 1.9, 1.8], BLACK = [0.03, 0.03, 0.032];
   const part = (limb, low, side) => { K.tag = [limb, low, side, 0]; return K; }, oval = (P, col, kind, n, flat = 0.66) => {          // a limb or body: rings [y, breadth, forward] one over another, oval
     if (far) n = Math.max(4, Math.ceil(n * 0.45));
     for (let k = 0; k < P.length - 1; k++) { const [y0, r0, z0 = 0] = P[k], [y1, r1, z1 = 0] = P[k + 1]; let last = null; for (let i = 0; i <= n; i++) { const t = i / n * 6.2832, c = Math.cos(t), s = Math.sin(t), ny = (r0 - r1) / (Math.hypot(y1 - y0, r0 - r1) || 1), nn = [c * 0.9, ny, -s], e = [K.corner([c * r0, y0, z0 - s * r0 * flat], nn, col, kind), K.corner([c * r1, y1, z1 - s * r1 * flat], nn, col, kind)]; if (last) K.idx.push(last[0], e[0], e[1], last[0], e[1], last[1]); last = e; } }
@@ -36,7 +36,7 @@ export function crewShape(far = false) {
     part(s < 0 ? 1 : 2, 0, s); K.at(s * 0.235, 0, 0, 0); oval([[1.11, 0.060], [1.16, 0.069], [1.22, 0.064], [1.32, 0.074], [1.42, 0.083], [1.475, 0.071], [1.515, 0.025]], ONE, CLOTHES, 7, 1);
     part(s < 0 ? 1 : 2, 1, s); oval([[0.875, 0.045], [0.92, 0.055], [1.0, 0.053], [1.07, 0.062], [1.14, 0.063], [1.165, 0.04]], ONE, CLOTHES, 7, 1); oval([[0.70, 0.026, -0.022], [0.745, 0.043, -0.018], [0.80, 0.049, -0.008], [0.845, 0.04], [0.90, 0.055]], GLOVE, 0, 6, 0.62); K.box(-s * 0.035, 0.755, -0.045, 0.024, 0.075, 0.03, GLOVE, 0, 0.8);
     // a leg: trousers that bag at the knee and over the boot, a pocket on the thigh; boots with a heel and a toe
-    part(s < 0 ? 3 : 4, 0, s); K.at(s * 0.1, 0, 0, 0); oval([[0.44, 0.080], [0.50, 0.094], [0.56, 0.088], [0.72, 0.106], [0.86, 0.118], [0.95, 0.105]], TROUSERS, 0, 8, 1.04); K.box(s * 0.094, 0.62, 0, 0.035, 0.16, 0.13, [0.045, 0.051, 0.076], 0, 0.9);
+    part(s < 0 ? 3 : 4, 0, s); K.at(s * 0.1, 0, 0, 0); oval([[0.44, 0.080], [0.50, 0.094], [0.56, 0.088], [0.72, 0.106], [0.86, 0.118], [0.95, 0.105]], TROUSERS, 0, 8, 1.04); K.box(s * 0.094, 0.62, 0, 0.035, 0.16, 0.13, [0.042, 0.046, 0.058], 0, 0.9);
     part(s < 0 ? 3 : 4, 1, s); oval([[0.115, 0.066], [0.15, 0.088], [0.21, 0.080], [0.34, 0.086], [0.43, 0.092], [0.49, 0.084]], TROUSERS, 0, 8, 1.06); oval([[0.03, 0.054, 0.02], [0.17, 0.052, 0.012]], BOOT, 0, 7, 1.25); K.box(0, 0, -0.035, 0.108, 0.03, 0.30, [0.012, 0.012, 0.012], 0, 1).box(0, 0.03, -0.095, 0.10, 0.072, 0.165, BOOT, 0, 0.72);
   }
   K.at(); part(5, 0, 0); oval([[1.46, 0.055, 0.01], [1.545, 0.058, 0.005], [1.575, 0.072, -0.012], [1.635, 0.088, -0.006], [1.72, 0.09]], SKIN, 0, 8, 1.12); K.box(0, 1.60, -0.108, 0.026, 0.045, 0.03, SKIN, 0, 0.6);
