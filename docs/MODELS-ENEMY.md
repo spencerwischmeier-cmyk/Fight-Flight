@@ -499,6 +499,8 @@ The fight is the great ships' again: `Submarine` is a `Cruiser` with a list of i
 - Free flight: wave 7 and every fourteenth after; `?submarine=1` sends it first. Build it in a briefing: `game.ahead?.want('submarine', () => combat.submarine.ahead())`.
 - Cost: 5 to 7 draw calls near by, 4 far off, 1 while it is under; 5,358 triangles with guns and doors near, 316 far. The boat uses the Nightwharf's shader; the dark shape under
   the water and the helicopters' rotors share one small new one (`veilMesh`), built on the title screen. No textures. 0.009 ms of script a frame.
+- **Built in steps**: `hullSteps()` (six) and the cruiser's `cruiserSteps()` (eight) are generators that `ahead()` walks through, one step a frame; `buildSubHull()` and
+  `buildCruiserHull()` run them to the end. Put a `yield` between the parts of anything new. `merge` (`src/fortress-shape.js`) works out the normals itself.
 
 **Winged missiles** (`src/winged.js`, `kind: 'winged'`): 698 km/h, 50 m over sea or land, straight at the target, dark on top; 45 armour, 150 points; they never dodge or shoot.
 They are jets to everything that counts jets (`combat.alive`, `'kill'`, boxes, locks). News `'winged:near'` (it, metres left: at 6.5 km), `'winged:hit'` (it, how many still fly: one got through; `it.wing.to` is the ship it was sent at, if it was one),

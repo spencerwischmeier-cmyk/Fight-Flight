@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { fortressMaterial, PART_SLOTS } from './fortress-look.js';
 import { beamMesh, layBeam } from './hideout-look.js';
-import { PARTS, CORE, LONG, buildCruiserHull, buildCruiserPiece } from './cruiser-shape.js';
+import { PARTS, CORE, LONG, cruiserSteps, buildCruiserHull, buildCruiserPiece } from './cruiser-shape.js';
 
 const TURRETS = PARTS.filter(p => p.kind === 'turret'), RADAR = PARTS.find(p => p.kind === 'radar');
 const _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = new THREE.Vector3(), _m = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1), _flat = new THREE.Vector3(1, 0.5, 1), _v = new THREE.Vector3();
@@ -42,7 +42,7 @@ export class CruiserMeshes {
   }
   *ahead() {
     if (this.built) return;
-    this.hull.geometry = buildCruiserHull(); yield; this.simple.geometry = buildCruiserHull(true);
+    this.hull.geometry = yield* cruiserSteps(); yield; this.simple.geometry = buildCruiserHull(true);
     for (const k of ['house', 'barrels', 'dish', 'leaf']) this[k].geometry = buildCruiserPiece(k);
     this.built = true;
   }

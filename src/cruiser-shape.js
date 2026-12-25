@@ -64,9 +64,12 @@ function row(out, x, y, z, l, side, col, glow, gap = 2.6, h = 0.8) {          //
     out.push(tag(P, 0, on ? glow : 0));
   }
 }
-export function buildCruiserHull(far = false) {
+export function buildCruiserHull(far = false) { const it = cruiserSteps(far); let r = it.next(); while (!r.done) r = it.next(); return r.value; }
+// The same in eight steps, for building it while somebody flies: no one frame carries it all. What it returns is the shape.
+export function* cruiserSteps(far = false) {
   const out = [], put = (P, part = 0, glow = 0) => { for (const q of [P].flat()) out.push(tag(q, part, glow)); };
   put(hull(rowsOf(HULL, far, 3), far ? 10 : 24, GREY, far)); put(hull(rowsOf(STERN, far, 3), far ? 10 : 24, GREY, far));
+  yield;
   { // the decks: planks, laid just over the hull's own top, in from its edge
     for (const [z0, z1] of [[-140, 83.6], [84.4, 147]]) {
       const P = new Piece(), n = far ? 4 : 14;
@@ -77,6 +80,7 @@ export function buildCruiserHull(far = false) {
   for (const [x, y, z, w, h, l, c, t] of BLOCKS) put(block(x, y, z, w, h, l, c, t, LEAD, 1 - (1 - t) * w / l));
   // the tower's galleries: each floor stands out over the one below it
   if (!far) for (const [y, z, w, l] of [[24.4, -21.5, 17, 27], [32.9, -18.6, 14.6, 19], [38.9, -17, 11.8, 14.5], [47.3, -15.5, 14.8, 10.6]]) { put(block(0, y, z, w, 0.45, l, LEAD)); for (const s of [1, -1]) put(block(s * (w / 2 - 0.1), y + 0.4, z, 0.12, 0.9, l, PALE)); }
+  yield;
   // the two funnels, raked casings with black caps, and the bridge that joins them: the ship's own mark
   for (const s of [1, -1]) { put(drum(s * FUNNEL.x, FUNNEL.y0, FUNNEL.z, FUNNEL.r, FUNNEL.r * 0.86, 18, PALE, far ? 6 : 18, DARK), 7); put(drum(s * FUNNEL.x, FUNNEL.y0 + 18, FUNNEL.z, FUNNEL.r * 0.94, FUNNEL.r * 0.9, 5, DARK, far ? 6 : 18, METAL, far ? 0 : FUNNEL.r * 0.7), 7); }
   put(block(0, 36, FUNNEL.z, 10, 3.6, 5.4, GREY, 0.9), 7);
@@ -86,12 +90,14 @@ export function buildCruiserHull(far = false) {
   else {
     put(block(0, 60.5, -14, 0.5, 8, 0.5, DARK, 0.5)); for (const [y, w] of [[51, 15], [54.6, 10]]) { put(block(0, y, -13.4, w, 0.5, 0.6, LEAD)); for (const s of [1, -1]) put(block(s * w * 0.46, y + 0.5, -13.4, 0.3, 3.4, 0.3, DARK, 0.4)); }
     put(block(0, 35, 74.5, 9, 0.5, 0.6, LEAD)); put(block(0, 41, 73.4, 6, 3, 0.4, CREAM));
+    yield;
     // the bridge: cold light across its front, wings out to each side, warm rows down the tower and along the decks
     row(out, 0, 45, -20.2, 11, 0, COLD, 1.5, 1.5, 1.2); for (const s of [1, -1]) { put(block(s * 10, 43, -16.5, 8, 1.1, 4, PALE, 0.96, LEAD)); row(out, s * 6.72, 45, -15.5, 7.4, s, COLD, 1.4, 1.5, 1.2);
       row(out, s * 13.35, 16.4, -22, 56, s, WARM, 1.2); row(out, s * 8.95, 21.6, -24, 30, s, WARM, 1.2); row(out, s * 6.5, 27.4, -20.5, 17, s, WARM, 1.1); row(out, s * 5.2, 35.2, -18, 12, s, WARM, 1.1); row(out, s * 13.8, 16.6, 34, 36, s, WARM, 1.1); row(out, s * 11.8, 16.6, 70, 22, s, WARM, 1.1);
       // ports along the hull, two rows; an anchor in its hawse; a rubbing strake
       for (const y of [7.4, 10.6]) for (let z = -96; z < 78; z += 5.2) { const x = s * (beamAt(z) + 0.06), P = new Piece(); if ((Math.round(z * 3 + y) % 7) < 3) continue; P.quad(...(s > 0 ? [[x, y + 0.7, z], [x, y + 0.7, z + 0.9], [x, y, z + 0.9], [x, y, z]] : [[x, y, z], [x, y, z + 0.9], [x, y + 0.7, z + 0.9], [x, y + 0.7, z]]), WARM); put(P, 0, 1); }
       put(block(s * (beamAt(-134) + 0.2), 12, -134, 1.2, 3.4, 2.6, DARK, 0.7)); put(block(s * 19.2, 12.7, 12, 0.7, 0.6, 128, LEAD));
+      yield;
       // small gun tubs along each side, boats under their davits, vents, searchlight platforms on the tower
       for (const z of [-40, -14, 22, 46, 64]) { put(drum(s * 16.2, 14, z, 2.5, 2.5, 1.4, LEAD, 12, DARK, 2.1)); put(block(s * 16.2, 14.6, z, 1.6, 1.7, 1.9, PALE, 0.7)); for (const q of [-0.4, 0.4]) put(block(s * (17.8), 16, z + q, 3.4, 0.22, 0.22, DARK)); }
       for (const z of [-30, 34]) { put(hull([[z - 5, 0.4, 0.4, 0.5, 17.6], [z - 2.5, 1.4, 0.7, 1.2, 17.6], [z + 2.5, 1.4, 0.7, 1.2, 17.6], [z + 4.6, 0.9, 0.6, 0.9, 17.6]], 10, CREAM, false, { x: s * 15.8 })); for (const q of [-3, 3]) put(block(s * 15.8, 14, z + q, 0.35, 6.4, 0.35, LEAD)); }
@@ -99,6 +105,7 @@ export function buildCruiserHull(far = false) {
       put(drum(s * 7.2, 33.2, -12, 1.9, 1.9, 0.5, LEAD, 12)); put(drum(s * 7.2, 33.7, -12, 1.1, 1.1, 1.6, PALE, 12, CREAM)); put(block(s * 5.2, 24.4, 49, 2.6, 2.6, 3, LEAD, 0.8));
       // fire-control domes, one each side of the tower
       put(hull([[-35, 1.4, 1.4, 1.2, 26.4], [-33, 2.4, 2.4, 1.6, 26.4], [-31, 1.6, 1.6, 1.3, 26.4]], 12, CREAM, false, { x: s * 6.6 })); }
+    yield;
     // the forecastle: a wave-breaker, anchor chains, capstans, a flagstaff; the quarterdeck: a crane, hatches, a boat slide
     for (const s of [1, -1]) { const P = block(s * 5.4, deckAt(-119), -119 + 1.5, 10, 2.2, 0.6, GREY, 1); put(P); put(block(s * 2.2, deckAt(-134) - 0.3, -130, 0.5, 0.7, 14, DARK)); put(drum(s * 2.2, deckAt(-122) - 0.2, -122.5, 1, 0.8, 1.7, LEAD, 10)); }
     put(block(0, deckAt(-149), -149, 0.25, 8, 0.25, DARK, 0.5)); put(block(-7.5, deckAt(132), 132, 2, 9, 2, LEAD, 0.6)); put(block(-7.5, deckAt(132) + 8.4, 137.5, 0.8, 0.8, 14, RUST)); put(block(5, deckAt(134), 134, 5, 1, 7, LEAD, 0.9)); put(block(0, deckAt(147), 147.6, 0.25, 6.5, 0.25, DARK, 0.5));
@@ -106,10 +113,12 @@ export function buildCruiserHull(far = false) {
     // rails round the edge: posts would be hairs, so a thin low strake of wire
     for (const s of [1, -1]) for (let z = -128; z < 80; z += 16) { const P = new Piece(), a = beamAt(z) * 0.93, b = beamAt(z + 16) * 0.93, y = deckAt(z) + 1.2, q = deckAt(z + 16) + 1.2; P.quad([s * a, y, z], [s * b, q, z + 16], [s * b, q + 0.12, z + 16], [s * a, y + 0.12, z], DARK); P.quad([s * a, y + 0.12, z], [s * b, q + 0.12, z + 16], [s * b, q, z + 16], [s * a, y, z], DARK); put(P); }
   }
+  yield;
   // the launchers: a deck house of eight cells each
   for (const p of PARTS) if (p.kind === 'launcher') { const [x, y, z] = p.at; put(block(x, y - 1.8, z, 12, 2.8, 10, PALE, 0.95, LEAD), p.tag); if (!far) for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) put(block(x + (i - 1.5) * 2.7, y + 1, z + (j - 0.5) * 4, 2.1, 0.5, 3, (i + j) % 2 ? RUST : CREAM, 0.85), p.tag); }
   // the magazine: a trunk between tower and funnels, its glow at the bottom, shut under two leaves until the end
   { const c = PARTS[CORE].at; put(drum(0, 13.6, c[2], 6.6, 6.2, 2.4, STEEL, far ? 8 : 20, RUST, far ? 0 : 5), CORE + 1); if (!far) put(drum(0, 14.2, c[2], 3, 2.2, 1.4, EMBER, 12, [1, 0.75, 0.4]), CORE + 1, 3.2); }
+  yield;
   return merge(out);
 }
 // What moves: a turret's house and its three barrels (along -Z, pivoted at the house's middle), the radar's dish, a leaf
