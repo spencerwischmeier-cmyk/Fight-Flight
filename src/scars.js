@@ -42,9 +42,9 @@ export class Scars {
             float pit = 1.0 - smoothstep(0.2, 0.42, r + (n - 0.5) * 0.3), lip = smoothstep(0.22, 0.36, r) * (1.0 - smoothstep(0.36, 0.56, r + (m - 0.5) * 0.25)), soot = (1.0 - smoothstep(0.3, 1.0, r / ray + (n - 0.5) * 0.4)) * 0.8;
             a = clamp(max(pit, soot) + lip * 0.5, 0.0, 0.92) * min(1.0, left * 5.0); col = mix(vec3(0.012, 0.011, 0.01), uSmoke * 0.16 * vec3(1.0, 0.8, 0.6), lip * m);
           } else {
-            float out1 = 0.2 + 0.72 * (1.0 - exp(-age * 0.5)), ring = smoothstep(0.17, 0.0, abs(r - out1 + (n - 0.5) * 0.16)) * exp(-age * 0.2);
-            float churn = (1.0 - smoothstep(0.05, 0.25 + 0.55 * (1.0 - exp(-age * 0.7)), r + (n - 0.5) * 0.7 + (m - 0.5) * 0.3)) * exp(-age * 0.3), foam = clamp((ring * 0.8 + churn) * (0.1 + 1.5 * m), 0.0, 0.92) * smoothstep(1.0, 0.8, r);
-            float wide = 0.6 * (1.0 - exp(-0.3 - age * 0.12)), oil = (1.0 - smoothstep(wide * 0.55, wide, r + (n - 0.5) * 0.34)) * 0.72 * min(1.0, left * 6.0) * -vHow.x;          // (no oil where nothing burns)
+            float out1 = 0.2 + 0.72 * (1.0 - exp(-age * 0.5)), ring = (1.0 - smoothstep(0.0, 0.17, abs(r - out1 + (n - 0.5) * 0.16))) * exp(-age * 0.2);
+            float churn = (1.0 - smoothstep(0.05, 0.25 + 0.55 * (1.0 - exp(-age * 0.7)), r + (n - 0.5) * 0.7 + (m - 0.5) * 0.3)) * exp(-age * 0.3), foam = clamp((ring * 0.8 + churn) * (0.1 + 1.5 * m), 0.0, 0.92) * (1.0 - smoothstep(0.8, 1.0, r));
+            float wide = 0.72 * (1.0 - exp(-0.3 - age * 0.12)), oil = (1.0 - smoothstep(wide * 0.55, wide, r + (n - 0.5) * 0.34)) * 0.72 * min(1.0, left * 6.0) * -vHow.x;          // (no oil where nothing burns)
             a = 1.0 - (1.0 - oil) * (1.0 - foam);
             col = mix(vec3(0.013, 0.013, 0.015), uSmoke * 1.2 + 0.03, foam / max(a, 1e-3));
           }
