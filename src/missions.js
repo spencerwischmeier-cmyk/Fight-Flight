@@ -14,7 +14,7 @@ import { Hunt } from './mission-fortress.js';
 import { FORT } from './fortress.js';
 import { KINDS as SHIPPARTS } from './cruiser.js';
 import { Stalk } from './mission-ironwake.js';
-import { Boat } from './mission-longarms.js';
+import { Boat, BROKEN } from './mission-longarms.js';
 import { dailyFor, dayKey, dayWords, TWISTS, readDaily, recordDay, dayOf, streakOn, payFor, weekOf } from './mission-daily.js';
 import { Convoy, Line } from './mission-convoy.js';
 import { EXTRAS } from './mission-needle.js';
@@ -412,7 +412,7 @@ const hunted = {
 };
 // And what is said while the Ironwake is stalked (src/mission-ironwake.js).
 const stalked = {
-  seen() { run?.spotted(); game.sound?.beep?.(196, 0.4, 0.16, 'sawtooth'); game.toast?.('Her radar has found you', 'bad'); game.combat?.cruiser?._say?.('fwArrive', 0.3, 6); game.combat?.cruiser?._say?.('fwCapt1', 5); },
+  seen() { if (run?.phase === 0) run.spotted(); game.sound?.beep?.(196, 0.4, 0.16, 'sawtooth'); game.toast?.('Her radar has found you', 'bad'); game.combat?.cruiser?._say?.('fwArrive', 0.3, 6); game.combat?.cruiser?._say?.('fwCapt1', 5); },
   struck() { game.toast?.('She is awake now', 'info'); game.combat?.cruiser?._say?.('fwCapt1', 0.8); },
   blind() { const ph = run?.mission.phases[run.phase]; if (ph?.groups?.some(g => g.unless === 'radar' && run.st?.pending.includes(g) || run.st?.pending.some(q => q.unless === 'radar'))) game.toast?.('Her radar is gone: no more fighters', 'good'); },
 };
@@ -427,8 +427,6 @@ function stalkTick() {
 // What Long Arms says as it goes (src/mission-longarms.js).
 const boated = {
   fire() { game.sound?.beep?.(392, 0.2, 0.12, 'sawtooth'); },
-  dive() { game.toast?.('She has gone under: watch for bubbles', 'info'); say('m12Dive', 5, 0.8, 7, 60); },
-  up() { if (run?.phase > 0) game.toast?.('She is up again', 'bad'); },
 };
 // The storm breaks: the page goes pale for a moment, as when a jet comes out of cloud into the sun, the sky is changed
 // behind it, and the paleness lifts. (One element the browser fades by itself; nothing is drawn by us.)
@@ -812,7 +810,7 @@ function onBegin(opts) {
   if (opts?.mode === 'proving') return beginCourse(opts.course);
   if (opts?.mode !== 'mission') return;
   const m = byId(opts.mission) ?? MISSIONS[0];
-  medals.length = 0; result = null; moment = 0; told = null; tellT = 0;
+  medals.length = 0; result = null; moment = 0; homing = false; told = null; tellT = 0;
   const back = opts.from?.id === m.id && opts.from.phase < m.phases.length ? opts.from : null;       // (a checkpoint to take it up from)
   tries[m.id] = (tries[m.id] ?? 0) + 1;
   place(m, back);
@@ -844,11 +842,20 @@ function onFriendDown(f) {
   run.wardDown(drove.alive, f.name);
   if (run && !run.over) showWards();
 }
+// Coming home (src/landing.js): a won mission whose last part was the way home offers the landing before the debrief. He lands, or
+// presses Not now, or lets the button go by; the landing says so once, whichever it was, and the debrief follows.
+let homing = false;
+function offerLanding() {
+  if (!run.result?.won || run.mission.phases.at(-1).mood !== 'home') return false;
+  homing = !!game.landing?.offer?.({ why: 'mission', onDone: r => { if (!homing) return; homing = false; if (r?.landed && result) result.landing = r; if (run) game.end(); } });
+  if (homing) { ui.banner.hidden = true; ui.objective.hidden = true; }
+  return homing;
+}
 function onTick(dt) {
   if (lap) return courseTick(dt);
   if (!run) return;
   if (run.over) {                       // the moment after the end: then back to the title scene and the debrief
-    if ((moment -= dt) <= 0) game.end();
+    if (!homing && (moment -= dt) <= 0 && !offerLanding()) game.end();
     return;
   }
   tellT += dt;
@@ -925,7 +932,8 @@ function onPause(v) {
   if (lap) { ui.objective.hidden = v; ui.banner.hidden = v || !(lap.over || intro > 0); return; }
   if (!run) return;
   ui.objective.hidden = v;
-  ui.banner.hidden = v || !(card > 0 || (run.over && moment > 0));
+  if (homing) ui.objective.hidden = true;
+  ui.banner.hidden = v || homing || !(card > 0 || (run.over && moment > 0));
 }
 
 // Back in the air after being shot down: say how many more times that can happen.
@@ -1013,6 +1021,7 @@ function onEnd() {
   }
   if (!run) return;
   const r = run;
+  homing = false;
   if (!r.over) finish(r, r.abandon());
   if (r.mission.daily?.rule === 'guns') { game.combat?.setWeapon?.('standard'); if (lent) game.combat?.setSpecial?.(lent); }       // (the jet's own weapons again)
   spare = null;
@@ -1261,6 +1270,7 @@ function showDebrief() {
   const earned = [];
   if (r.pay > 0) earned.push(`${num(r.pay)} credits earned.`);
   if (r.gained?.length) earned.push(`New in the hangar: ${r.gained.join(' and ')}.`);
+  if (r.landing) { const l = r.landing, m = l.marks; earned.push(`${m?.name ?? 'Landed'}: ${m ? `speed ${m.speed}, line ${m.line}, softness ${m.soft}, ` : ''}${num(l.pay ?? 0)} credits.`); }
   // (a first sortie can earn a handful at once: three are named, the rest counted)
   if (medals.length) earned.push(`${medals.length === 1 ? 'Medal' : 'Medals'} earned: ${medals.slice(0, 3).join(', ')}${medals.length > 3 ? ` and ${medals.length - 3} more` : ''}.`);
   ui.dbEarned.textContent = earned.join(' ');
@@ -1452,9 +1462,11 @@ export function install() {
   on('cruiser:part', p => { if (!run || run.over || !run.mission.cruiser) return; hunt.part(p.kind); run.part(SHIPPARTS[p.kind]?.score ?? 0, p.by); });
   on('cruiser:phase', p => { if (!run || run.over || !run.mission.cruiser || p.phase !== 'falling') return; run.part(SHIPPARTS.core.score, p.fortress?.by ?? null); });
   // and the submarine: what she does, and each of her missiles that gets through
-  for (const what of ['up', 'fire', 'dive', 'down']) on('sub:' + what, () => { if (run && !run.over) boat?.news(what); });
+  for (const what of ['up', 'dive', 'down']) on('sub:' + what, () => { if (run && !run.over) boat?.news(what); });
+  on('sub:fire', (e, more) => { if (run && !run.over) boat?.news('fire', more); });
+  on('sub:part', p => { if (!run || run.over || !boat) return; boat.part(p.part?.k?.worth); run.part(p.part?.k?.score ?? 200, p.by); });
+  on('sub:phase', p => { if (!run || run.over || !boat || p.phase !== 'falling') return; boat.news('down'); run.part(BROKEN, p.fortress?.by ?? null); });
   on('winged:hit', () => { if (run && !run.over && boat) { boat.arrived(); leaked(); } });
-  on('winged:near', () => { if (run && !run.over && boat) say('m12Near', 6, 0.2, 5, 14); });
   on('lightning', () => { if (run && !run.over && hunt) hunt.flash(); });
   on('hud', drawBeams);
   on('pause', onPause);

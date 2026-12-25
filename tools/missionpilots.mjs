@@ -5,8 +5,8 @@ import { wrap } from '../src/mission-logic.js';
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export function seaPilots(ctx) {
   const { game, combat: c, flight: f, inp, toward, fire, flares, skill } = ctx;
-  let out = false, aim = null;
-  const reset = () => { out = false; aim = null; };
+  let out = false, aim = null, sink = false;
+  const reset = () => { out = sink = false; aim = null; };
   const calm = () => { inp.x = inp.y = inp.boost = inp.brake = 0; inp.gun = false; };
   const pick = e => { aim = e; if (c.target !== e) { c.target = e; c.lock = 0; c.locked = false; c.picked = true; } };
   const jetNear = r => { let j = null; for (const e of c.enemies) if (e.alive && !e.site && !e.ship && !e.fort && e.kind !== 'winged' && (!j || e.pos.distanceTo(f.pos) < j.pos.distanceTo(f.pos))) j = e; return j && j.pos.distanceTo(f.pos) < r ? j : null; };
@@ -15,6 +15,12 @@ export function seaPilots(ctx) {
   // a run at something on the water: in on it, missiles on a lock, the gun close in, away flat and round again
   function run(at, big) {
     const d3 = at.pos.distanceTo(f.pos), a = toward({ x: at.pos.x, y: at.pos.y, z: at.pos.z }), s = skill().stick;
+    // (too high, or in the cloud, there is nothing to lock: down under it first, going away if she is right below)
+    if (f.pos.y > 1300) sink = true; else if (f.pos.y < 850) sink = false;
+    if (sink) {
+      const flat = Math.hypot(at.pos.x - f.pos.x, at.pos.z - f.pos.z), h = flat > 3000 ? Math.atan2(-(at.pos.x - f.pos.x), -(at.pos.z - f.pos.z)) : Math.atan2(-f.forward.x, -f.forward.z);
+      toward({ x: f.pos.x - Math.sin(h) * 1500, y: f.pos.y - 900, z: f.pos.z - Math.cos(h) * 1500 }); out = false; if (c.locked) fire(); return;
+    }
     if (d3 < 480 / s ** 2) out = true; else if (d3 > 2500 / s) out = false;
     inp.gun = !out && d3 < 1000 && Math.hypot(a.ex, a.ey) < 0.05;
     const go = Math.atan2(-(at.pos.x - f.pos.x), -(at.pos.z - f.pos.z)) + (out ? Math.PI : 0), hd = Math.atan2(-f.forward.x, -f.forward.z), turn = Math.atan2(Math.sin(go - hd), Math.cos(go - hd));

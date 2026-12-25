@@ -14,6 +14,7 @@ import { keepOut, publish } from '../src/gorge.js';
 import { DUELS } from '../src/mission-rivals.js';
 import { score, rank, clock, wrap } from '../src/mission-logic.js';
 import { buildIslands, heightAt, landBetween } from '../src/island-shape.js';
+import { seaPilots } from './missionpilots.mjs';
 
 const el = () => ({ hidden: false, textContent: '', style: {}, dataset: {}, classList: { toggle() {}, add() {}, remove() {} }, firstChild: { textContent: '' }, lastChild: { textContent: '' }, children: [], firstElementChild: null,
   addEventListener(type, fn) { (this.heard ??= {})[type] = fn; }, append() {}, focus() {}, setAttribute() {}, closest() { return el(); }, querySelector() { return null; }, querySelectorAll() { return []; } });
@@ -29,6 +30,7 @@ const still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: fal
 const flight = new Flight({ pitch: 0 });
 // the storm's deck, as a plain slab from 950 to 1,700 m: enough for what hides behind it
 const deck = (a, b) => { const lo = Math.min(a.y, b.y), hi = Math.max(a.y, b.y), t = Math.max(0, Math.min(hi, 1700) - Math.max(lo, 950)); return hi - lo < 1 ? (lo > 950 && lo < 1700 ? 9 : 0) : t / (hi - lo) * Math.hypot(a.x - b.x, hi - lo, a.z - b.z) / 220; };
+let turned = null;       // (weather that turns in flight: { name, at }, the slab of cloud there from six tenths of the way)
 const world = { noise: null, cloudAt: () => 0, cloudBetween: deck, reset: false };
 const combat = new Combat({ jet: { far: {}, paint: { map: null, orm: null }, scene: new THREE.Scene() }, world, flight });
 combat.onEvent = (name, a, b, c) => emit(name, a, b, c);
@@ -36,7 +38,7 @@ combat.setEnabled(false);
 const kept = new Map([['missions', JSON.stringify(Object.fromEntries([...MISSIONS, ...EXTRAS, ...DUELS].map(m => [m.id, { cleared: true, rank: 'C', score: 1 }])))]]);
 const isles = buildIslands(), G = (x, z) => heightAt(isles, x, z), said = [], toasts = [], ended = [], skies = [];
 Object.assign(game, {
-  scenery: { islands: isles.map(s => ({ name: s.name, x: s.x, z: s.z })), base: { x: 36900, z: 27700, height: 30, heading: 0, island: 'Harrow' }, setSky(s) { skies.push(s); return true; }, prepareSky() {}, heightAt: G },
+  scenery: { islands: isles.map(s => ({ name: s.name, x: s.x, z: s.z })), base: { x: 36900, z: 27700, height: 30, heading: 0, island: 'Harrow' }, setSky(s) { skies.push(s); return true; }, changeSky(name, s) { turned = { name, at: combat.now + s * 0.6 }; return true; }, prepareSky() {}, heightAt: G },
   flight, combat, world, rig: {}, ui: { start: el() }, params: new URLSearchParams(''), started: false,
   store: { get: (k, d) => kept.get(k) ?? d, set: (k, v) => kept.set(k, v) },
   toast(t) { toasts.push(t); }, sound: { say(key) { said.push(key); return true; }, sting() {}, setScene() {}, setMood() {}, beep() {}, click() {}, play() {}, radio: { queue: [] } },
@@ -205,11 +207,13 @@ function pilot() {
   flares();
 }
 
+const sea = seaPilots({ game, combat, flight, inp, toward, fire, flares, skill: () => skill });
 function fly(m, dice) {
   seed(dice); over = out = away = false; aim = null; shotAt = -99; off = 0; met.clear();
-  world.cloudBetween = m.sky === 'storm' ? deck : () => 0;
+  turned = null; sea.reset();
+  world.cloudBetween = m.sky === 'storm' ? deck : m.cruiser ? (a, b) => (turned?.name === 'storm' && combat.now >= turned.at ? deck(a, b) : 0) : () => 0;
   game.missions.start(m.id);
-  const c = combat, f = flight, run = game.missions.run, fn = m.convoy ? escortPilot : m.gorge ? gorgePilot(skill === SKILLS.sharp ? 105 : skill === SKILLS.fair ? 125 : 145) : m.low ? lowPilot(skill === SKILLS.sharp ? 110 : skill === SKILLS.fair ? 135 : 160) : m.fort ? hunter : pilot;
+  const c = combat, f = flight, run = game.missions.run, fn = m.cruiser ? sea.raider(skill === SKILLS.slow ? ['turret', 'launcher', 'radar', 'engine'] : undefined) : m.boat ? sea.catcher() : m.convoy ? escortPilot : m.gorge ? gorgePilot(skill === SKILLS.sharp ? 105 : skill === SKILLS.fair ? 125 : 145) : m.low ? lowPilot(skill === SKILLS.sharp ? 110 : skill === SKILLS.fair ? 135 : 160) : m.fort ? hunter : pilot;
   for (const k in why) delete why[k];
   let now = 0, was = -1, begun = [];
   while (!run.over && now < 1500) {

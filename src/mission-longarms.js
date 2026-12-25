@@ -5,6 +5,8 @@
 // stands in for her where the fight has none: a warship lying still, and bombers for missiles. No page in it: it runs in Node.
 import { wrap } from './mission-logic.js';
 
+export const BROKEN = 1000;      // points for breaking her back, on top of her parts
+
 export const LONGARMS = {
   id: 'long-arms', name: 'Long Arms', place: 'Harrow Quay', sky: 'mist', kind: 'defence', extra: true,
   blurb: 'Second: a boat got away from the yard, and Harrow Quay is in its reach.',
@@ -13,29 +15,29 @@ export const LONGARMS = {
   brief: ['m12Brief1', 'm12Brief2'],
   expect: 'Her missiles fly low, straight and slower than you: turn in behind them. Then go for the boat while she is up. When she dives, watch for bubbles.',
   suits: { by: 'speed', text: 'A fast one does well: the missiles have a head start.' },
-  lives: 3, par: 300, leaks: 4, ranks: { S: 8000, A: 6500, B: 4500 },
+  lives: 3, par: 360, leaks: 4, ranks: { S: 8000, A: 6500, B: 4500 },
   through: { one: 'A missile', many: 'missiles', row: 'Missiles through', why: 'Too many missiles reached Harrow Quay' },
   goal: { island: 'Harrow', reach: 500, town: { x: 34149, z: 30523, name: 'Harrow Quay' } },
   start: { at: { x: 0, y: 900, z: 7000, toward: { x: 0, z: 15000 } } },
-  boat: { x: 0, z: 15000, salvos: 4, after: 7 },          // metres from the goal; how many times she fires; seconds until she is up
+  boat: { x: 0, z: 15000, salvos: 3, after: 7 },          // metres from the goal; how many times she fires; seconds until she is up
   calls: { leak: 'm12Leak', win: 'm12Win' },
   phases: [
     {
       goal: 'Stop the missiles', plan: 'Shoot down her missiles before they reach Harrow Quay',
-      objective: { type: 'salvo', salvos: 1 },
-      start: { toast: 'Watch the water ahead', say: 'm12Up' },
+      objective: { type: 'salvo' },
+      start: { toast: 'Watch the water ahead' },
       tips: [{ at: 16, toast: 'Turn in behind them: they fly straight' }],
       done: { toast: 'All dealt with. Now the boat', say: 'm12Boat' }, rest: 0,
     },
     {
-      goal: 'Sink the submarine', plan: 'Sink the submarine: open doors, tower, stern',
+      goal: 'Sink the Hollowtide', plan: 'Sink the submarine: open wells, tower, stern',
       objective: { type: 'boat' }, mood: 'boss',
       groups: [
         { n: 2, at: 12, bearing: 50, distance: 6500, height: 1200, hold: 8, kind: 'fighter', toast: 'Two fighters, come to cover the boat' },
         { n: 2, at: 70, bearing: -60, distance: 7000, height: 1400, hold: 7, kind: 'fighter', toast: 'Two more fighters' },
       ],
-      tips: [{ at: 8, toast: 'Hit her where the doors stand open' }],
-      done: { toast: 'She is gone. Nothing left in the air', say: 'm12Down' }, rest: 3,
+      tips: [{ at: 8, toast: 'Follow the bubbles: she comes up to fire' }, { at: 30, toast: 'Her open wells count for most' }],
+      done: { }, rest: 4,
     },
     {
       goal: 'Fly home', plan: 'Fly home to Harrow',
@@ -45,18 +47,18 @@ export const LONGARMS = {
   ],
 };
 
-export const QUIET = 5;          // seconds with nothing of hers in the air before a salvo counts as over
 export class Boat {
   // tell: { up(), dive(), fire(), near() }, all optional
   constructor(combat, spec, goal, tell = {}, was = null) {
     this.C = combat; this.spec = spec; this.goal = goal; this.tell = tell; this.kind = combat.spawnSubmarine ? 'winged' : 'heavy';
     this.x = goal.x + (was?.x ?? spec.x); this.z = goal.z + (was?.z ?? spec.z);
-    this.up = false; this.sub = null; this.own = null; this.t = 0; this.next = 0; this.shot = 0; this.through = 0; this.said = 0;
+    this.up = false; this.load = 0; this.sub = null; this.own = null; this.t = 0; this.next = 0; this.shot = 0; this.through = 0; this.said = 0;
     this.at = { x: this.x, y: 20, z: this.z, name: 'Submarine' };
-    this.facts = { sent: 0, stopped: 0, flying: 0, fired: 0, quiet: 0, down: !!was?.down, gone: 0, parts: 0, dist: Infinity };
+    this.facts = { first: 3, sent: 0, stopped: 0, flying: 0, fired: 0, quiet: 0, down: !!was?.down, gone: 0, parts: 0, dist: Infinity };
     if (was?.down) return;
     const X = this._near('x'), Z = this._near('z'), after = was ? 2 : spec.after;
     if (combat.spawnSubmarine) this.sub = combat.spawnSubmarine({ x: X, z: Z, target: { x: this._goal('x'), z: this._goal('z'), name: 'Harrow Quay' }, salvos: spec.salvos, after });
+    if (this.sub) { this.facts.first = this.sub.each ?? 3; this.facts.parts = this.sub.opens ?? 8; }
     else this.next = after;
   }
   _near(a) { const P = this.C.player.pos; return P[a] + wrap(this[a] - P[a]); }       // (in the player's own lap of the world)
@@ -73,15 +75,16 @@ export class Boat {
     this.next = 50;
   }
   // The fight's news of her ('sub:up' and so on), or the stand-in's own.
-  news(what) {
+  news(what, more = 0) {
     const f = this.facts;
     if (what === 'up') { this.up = true; this.tell.up?.(); }
     else if (what === 'dive') { this.up = false; this.tell.dive?.(); }
-    else if (what === 'fire') { f.fired++; this.tell.fire?.(); }
+    else if (what === 'fire') { f.fired++; f.quiet = 0; this.load = more ?? 0; this.tell.fire?.(); }          // (more: how many of this salvo are still to come)
     else if (what === 'down') { this.up = false; f.down = true; f.gone = f.parts; }
   }
   // what of her can be shot at now (her parts, or the ship that stands in for her)
   targets() { if (this.facts.down) return []; const s = this.sub; return s ? (s.parts ?? s.slots ?? []).filter(e => e.alive) : this.own?.alive ? [this.own] : []; }
+  part(worth = 1) { this.facts.gone = Math.min(this.facts.parts, this.facts.gone + (worth ?? 1)); }
   owns(e) { return e?.kind === this.kind; }
   kill(e) { if (this.owns(e)) this.shot++; else if (e && e === this.own) this.news('down'); }
   arrived() { this.through++; }
@@ -92,9 +95,9 @@ export class Boat {
     let n = 0;
     for (const e of C.enemies) if (e.alive && e.kind === this.kind) n++;
     f.flying = n; f.stopped = this.shot; f.sent = Math.max(f.sent, this.shot + this.through + n);
-    f.quiet = n || !f.sent ? 0 : f.quiet + dt;
+    f.quiet = n || !f.sent ? 0 : f.quiet + dt; f.done = f.fired > 0 && n === 0 && f.quiet > (this.load > 0 ? 20 : 1.5);       // (done: the salvo is dealt with; one she never finished is not waited for)
     const s = this.sub?.pos ?? this.own?.pos;
-    if (s && !f.down) { this.at.x = s.x; this.at.z = s.z; this.at.name = this.up ? 'Submarine' : 'Bubbles'; }
+    if (s && !f.down) { this.at.x = s.x; this.at.z = s.z; this.at.name = this.up ? 'Hollowtide' : 'Bubbles'; }
     f.dist = Math.hypot(wrap(this.at.x - P.x), wrap(this.at.z - P.z));
   }
   keep() { return { down: this.facts.down, x: wrap(this.at.x - this.goal.x), z: wrap(this.at.z - this.goal.z) }; }

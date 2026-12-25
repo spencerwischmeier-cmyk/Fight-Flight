@@ -18,7 +18,7 @@ export const IRONWAKE = {
   goal: { island: 'Harrow', reach: 2600 },
   start: { at: { x: -2000, y: 620, z: -31000, toward: { x: 14000, z: -18000 } } },
   // the ship, metres from the goal: where she is, her lap, how far her radar sees; the escorts' places beside her (right, ahead)
-  cruiser: { x: 14000, z: -18000, speed: 15, route: [{ x: 9000, z: -11500 }, { x: 15500, z: -8500 }, { x: 19000, z: -15000 }], sees: 9500, wakes: 900, escorts: [[-900, 500], [900, 200]], soft: { turret: 0.85, core: 0.8 } },
+  cruiser: { x: 14000, z: -18000, speed: 15, route: [{ x: 9000, z: -11500 }, { x: 15500, z: -8500 }, { x: 19000, z: -15000 }], sees: 9500, wakes: 900, escorts: [[-1500, 700], [1500, 300]], soft: { turret: 0.7, launcher: 0.7, radar: 0.8, engine: 0.65, core: 0.5 }, opens: { easy: 4, normal: 4, hard: 5 } },
   calls: { win: 'm13Win' },
   phases: [
     {
@@ -34,13 +34,13 @@ export const IRONWAKE = {
       rest: 0,
     },
     {
-      goal: 'Break her open', plan: 'Her radar or her turrets first: break five parts',
+      goal: 'Break her open', plan: 'Her radar or her turrets first: break her open',
       objective: { type: 'strip' },
       // (while her radar stands it calls in fighters; with it gone, those still to come never do)
       groups: [
-        { n: 2, at: 32, bearing: 60, distance: 7000, height: 1500, hold: 7, kind: 'fighter', unless: 'radar', toast: 'Her radar has called in two fighters' },
-        { n: 1, at: 75, bearing: -70, distance: 7500, height: 1600, hold: 6, kind: 'ace', unless: 'radar', toast: 'An ace, on her radar\'s word' },
-        { n: 2, at: 120, bearing: 130, distance: 7000, height: 1500, hold: 6, kind: 'fighter', unless: 'radar', toast: 'Two more. Her radar is still up' },
+        { n: 2, at: 45, bearing: 60, distance: 7000, height: 1500, hold: 7, kind: 'fighter', unless: 'radar', toast: 'Her radar has called in two fighters' },
+        { n: 1, at: 85, bearing: -70, distance: 7500, height: 1600, hold: 6, kind: 'ace', unless: 'radar', toast: 'An ace, on her radar\'s word' },
+        { n: 2, at: 130, bearing: 130, distance: 7000, height: 1500, hold: 6, kind: 'fighter', unless: 'radar', toast: 'Two more. Her radar is still up' },
       ],
       friends: { parts: { turret: 2 }, n: 1, bearing: 28, distance: 320, hold: 3, after: 'sites', most: 2, toast: 'Two turrets gone: Ember Two is with you', say: 'w13Two',
         gone: { toast: 'Ember Two is out of missiles', say: 'w10Dry' } },
@@ -75,12 +75,12 @@ export const CLUTTER = { high: 70, reach: 3200 };   // under this height the wav
 export class Stalk {
   // tell: { seen(), struck(), blind() }, all optional; was: what keep() gave
   constructor(combat, spec, goal, level = 'normal', tell = {}, was = null) {
-    this.C = combat; this.F = combat.cruiser; this.spec = spec; this.goal = goal; this.tell = tell; this.rate = LEVEL[level] ?? 1;
+    this.C = combat; this.F = combat.cruiser; this.spec = spec; this.level = level; this.goal = goal; this.tell = tell; this.rate = LEVEL[level] ?? 1;
     this.state = 'up'; this.m = 0; this.seen = false; this.awake = false; this.lookT = 0; this.open = false;       // m: how sure her radar is of the jet, 0 to 1
     this.ships = [];
     this.at = { x: 0, y: 40, z: 0, name: 'Ironwake' };
     this.gone = { turret: 0, launcher: 0, radar: 0, engine: 0, core: 0 };
-    this.facts = { state: 'up', dist: Infinity, echo: Infinity, high: 0, core: 1, left: SINKS, gone: this.gone, worn: 0, opens: this.F.S?.opens ?? 5, open: false };
+    this.facts = { state: 'up', dist: Infinity, echo: Infinity, high: 0, core: 1, left: SINKS, gone: this.gone, worn: 0, opens: 5, open: false };
     if (was?.down) { this.state = 'down'; this.facts.state = 'down'; return; }
     this._send(was);
   }
@@ -90,8 +90,8 @@ export class Stalk {
   _send(k) {
     const s = this.spec, G = this.goal, X = this._near(G.x + (k?.x ?? s.x), 'x'), Z = this._near(G.z + (k?.z ?? s.z), 'z'), at = p => ({ x: X + wrap(G.x + p.x - X), z: Z + wrap(G.z + p.z - Z) });
     const first = at(s.route[k?.leg ?? 0] ?? s.route[0]);
-    const F = this.F = this.C.spawnCruiser({ x: X, z: Z, speed: s.speed, route: s.route.map(at), heading: k ? k.heading * 180 / Math.PI : Math.atan2(-(first.x - X), -(first.z - Z)) * 180 / Math.PI, calm: true, radio: false });
-    F.wakes = s.wakes;
+    const F = this.F = this.C.spawnCruiser({ x: X, z: Z, speed: s.speed, route: s.route.map(at), heading: k ? k.heading * 180 / Math.PI : Math.atan2(-(first.x - X), -(first.z - Z)) * 180 / Math.PI, calm: true, radio: false, opens: s.opens?.[this.level] });
+    this.facts.opens = F.opens ?? 5; F.wakes = s.wakes;
     for (const e of F.slots) { const q = s.soft?.[e.fort.kind]; if (q && e.maxHp) e.hp = e.maxHp = Math.round(e.maxHp * q); }
     if (!k) return;
     // taken up again: what was shot away is gone, and she knows he is there

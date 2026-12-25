@@ -3,7 +3,7 @@
 // asks for; src/mission-data.js holds the missions themselves and says what a mission is made of.
 
 // points for shooting down each kind of enemy, and for everything else that moves the score
-export const POINTS = { fighter: 500, drone: 300, heavy: 900, ace: 1500, jammer: 800, gunship: 1200, cargo: 700, escort: 1500 };
+export const POINTS = { fighter: 500, drone: 300, heavy: 900, ace: 1500, jammer: 800, gunship: 1200, winged: 400, cargo: 700, escort: 1500 };
 export const SHIP = { cargo: true, escort: true };       // the kinds that are sunk, not shot down
 // Ground targets are scored apart from jets and ships (a missile site is not a missile kill): by what they are.
 export const TARGETS = { gun: 600, missile: 700, radar: 500, fuel: 400 };
@@ -127,7 +127,7 @@ export const OBJECTIVES = {
   strip: (o, st, f) => answer(Math.min(f?.fort?.worn ?? 0, f?.fort?.opens ?? 5), f?.fort?.opens ?? 5, !!f?.fort && (!!f.fort.open || broken(f))),
   // the submarine (src/mission-longarms.js; facts.boat is what it says of itself). salvo: the first of her missiles have all
   // been dealt with, shot down or through. boat: she is on the bottom, and nothing of hers is still in the air.
-  salvo: (o, st, f) => answer(Math.min(f?.boat?.stopped ?? 0, f?.boat?.sent ?? 0), f?.boat?.sent ?? 0, !!f?.boat && (f.boat.down || (f.boat.fired >= (o.salvos ?? 1) && f.boat.flying === 0 && f.boat.quiet > 1.5))),
+  salvo: (o, st, f) => answer(Math.min(f?.boat?.stopped ?? 0, f?.boat?.first ?? 0), f?.boat?.first ?? 0, !!f?.boat && (f.boat.down || f.boat.done)),
   boat: (o, st, f) => answer(f?.boat?.gone ?? 0, f?.boat?.parts ?? 0, !!f?.boat && f.boat.down && f.boat.flying === 0),
   core: (o, st, f) => answer(f?.fort ? Math.min(10, Math.floor((1 - f.fort.core) * 10)) : 0, 10, !!f?.fort && broken(f)),
   clear: (o, st, f) => answer(0, 0, f?.fort?.state === 'down' && !f.dead, f?.fort?.left ?? 0),
