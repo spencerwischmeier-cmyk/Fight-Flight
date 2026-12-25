@@ -4,11 +4,6 @@ import { Atmosphere } from './atmosphere.js';
 import { World } from './world.js';
 import { Post } from './post.js';
 import { Flight, CameraRig, CAMERA_MODES, sizeScale, FIRST_SIZE } from './flight.js';
-import { makePhoto } from './photo.js';
-import { Controls } from './controls.js';
-import { Jet } from './jet.js';
-import { Combat, MSL, EMSL, PLAYER_TARGET } from './combat.js';
-import { Hud } from './hud.js';
 import { Sound } from './audio.js';
 import { Shell } from './shell.js';
 import { PadNav } from './padnav.js';
@@ -16,13 +11,24 @@ import { Haptics } from './haptics.js';
 import { SFX, VOICE, MUSIC } from './sounds.js';
 import { game, emit, on } from './game.js';
 import { Takeoff } from './takeoff.js';
-import { Ahead, friendAhead } from './ahead.js';
-import { Scrape, between, rockSoon } from './scrape.js';
 import { Governor, Beat } from './governor.js';
-import { install as scenery } from './scenery.js';
-import { install as arsenal } from './arsenal.js';
-import { install as missions } from './missions.js';
-import { install as hangar } from './hangar.js';
+
+// Everything else. It is asked for at the same moment as the scripts above (index.html lists them all, these after those), but the
+// game does not wait for it to begin: the sky and the clouds are made while it comes, and boot() waits for it where the
+// first of it is needed. (tools/preload.mjs reads this list: keep each one as plain as these.)
+let makePhoto, Controls, Jet, Combat, MSL, EMSL, PLAYER_TARGET, Hud, between, rockSoon, friendAhead, scenery, arsenal, missions, hangar;
+let ahead = null;                                // work done a step a frame while nobody is flying (src/ahead.js)
+let rock = null;                                 // what touching the gorge's walls costs (src/scrape.js)
+const rest = Promise.all([
+  import('./jet.js'), import('./combat.js'), import('./hud.js'), import('./controls.js'), import('./scenery.js'), import('./arsenal.js'),
+  import('./missions.js'), import('./hangar.js'), import('./ahead.js'), import('./scrape.js'), import('./photo.js'),
+]).then(([j, c, h, k, s, a, m, g, w, r, p]) => {
+  ({ Jet } = j); ({ Combat, MSL, EMSL, PLAYER_TARGET } = c); ({ Hud } = h); ({ Controls } = k); ({ friendAhead } = w); ({ between, rockSoon } = r); ({ makePhoto } = p);
+  scenery = s.install; arsenal = a.install; missions = m.install; hangar = g.install;
+  ahead = new w.Ahead(); rock = new r.Scrape();
+  if (!STILL) game.ahead = ahead;                  // (the test rig has no frames of its own: there everything is built when it is asked for)
+});
+rest.catch(() => {});                            // (one that cannot be fetched is boot()'s to tell of, when it gets there)
 
 const params = new URLSearchParams(location.search);
 const num = (k, d) => { const v = parseFloat(params.get(k)); return Number.isFinite(v) ? v : d; };      // (a mistyped option falls back to the usual value)
@@ -341,7 +347,7 @@ function feel(dt) {
 }
 // Against the gorge's walls (src/scrape.js has the rules): sparks off the wing tip on the rock's side and dust off the rock, a
 // shake, a grinding, and what it costs.
-const rock = new Scrape(), tip = new THREE.Vector3(), slow = new THREE.Vector3();
+const tip = new THREE.Vector3(), slow = new THREE.Vector3();
 let sparkIn = 0, grindIn = 0;
 function scraping(dt) {
   sparkIn -= dt; grindIn -= dt;
@@ -521,8 +527,6 @@ film.onGear = () => { sound.play?.('gearUp'); };                 // the legs sta
 const skipFilm = e => { if (film.on && !e?.repeat) film.skip(); };      // (a key held down since before the film is not a press)
 
 let last = 0, hudClock = 0, pauseDraws = 0;      // pauseDraws: frames still to draw while paused (see tick)
-const ahead = new Ahead();                       // work done a step a frame while nobody is flying (src/ahead.js)
-if (!STILL) game.ahead = ahead;                  // (the test rig has no frames of its own: there everything is built when it is asked for)
 let aheadIn = 200;                               // frames until the friends' shapes are asked for (the skies first)
 // The friends' shapes are asked for behind the title, the hangar and the briefing: the player's own kind (a wingman
 // flies what the player flies), and on a briefing the transport too (the one other kind a mission brings).
@@ -766,10 +770,10 @@ function appButtons() {
   fs.textContent = shell.fullscreenElement ? 'Leave full screen' : 'Full screen';
 }
 
-// The loading words and the bar under them (index.html fills its first two thirds as the scripts arrive).
-function step(words, done) { window.__stepping = true; ui.status.textContent = words; ui.status.style.setProperty('--done', done); }
+// The loading words and the bar under them (index.html fills two thirds of it as the scripts arrive; the rest is these steps, 0 to 1).
+function step(words, done) { ui.status.textContent = words; window.__steps = done; window.__bar?.(); }
 async function boot() {
-  step('Painting the sky…', 0.68);
+  step('Painting the sky…', 0.05);
   await nextFrame(); await nextFrame();
   if (governing && !navigator.webdriver) {      // the screen's own pace, from a few frames with nothing in them (30 a second: Low Power Mode)
     const beats = []; let was = await new Promise(r => requestAnimationFrame(r));
@@ -777,13 +781,14 @@ async function boot() {
     gov.idleList(beats);
   }
   atmo = new Atmosphere({ sunElevationDeg: num('sunel', 1.4), sunAzimuthDeg: num('sunaz', 20), mieScale: num('mie', 1.6), msStrength: num('ms', 1.5) });
-  step('Growing the clouds…', 0.72);
+  step('Growing the clouds…', 0.2);
   await nextFrame();
   world = new World(renderer, atmo, { quality, shapeSize: num('shape', 128), clouds: params.get('clouds') !== '0' });
   const clear = new THREE.DataTexture(new Uint8Array([255, 0, 0, 255]), 1, 1);     // "full sun, clear air", until the jet says otherwise
   clear.needsUpdate = true;
   post = new Post(renderer, { exposure: num('exp', 0.5), tone: num('tone', 0), bloom: num('bloom', 0.075), grain: num('grain', 0.028), probe: clear, noise: world.noise });
-  step('Rolling out the jets…', 0.8);
+  step('Rolling out the jets…', 0.45);
+  await rest;                    // (the other scripts: on any but a slow connection they have long been here)
   await nextFrame();
   flight = new Flight();
   flight.crowded = (x, z) => crowded(combat?.enemies, x, z) || crowded(combat?.friends, x, z);
@@ -900,7 +905,7 @@ async function boot() {
   Object.assign(game, { renderer, camera, canvas, atmo, world, post, flight, rig, controls, jet, combat, hud, sound, shell, nav, haptics, store, params, ui, toast, begin, end, setPaused });
   Object.defineProperties(game, { started: { get: () => started }, paused: { get: () => paused }, mode: { get: () => mode }, time: { get: () => simTime } });
   game.photo = photo = makePhoto({ game, flight, camera, jet, rig, world, menu: ui.menu, redraw: () => { pauseDraws = 24; } });
-  step('Arming…', 0.9);
+  step('Arming…', 0.75);
   // the display points at what a mission is asking for, and its radar shows the land
   // (`at` is a list of places the objective is about, { x, y, z } each: the display marks them)
   on('mission:objective', o => { hud.goal = !!(o && o.text); hud.marks = o && Array.isArray(o.at) && o.at.length ? o.at : null; });

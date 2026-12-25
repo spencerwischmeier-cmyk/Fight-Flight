@@ -45,5 +45,11 @@ check('the jet slides toward the turn and the pull, and not far', seen.every(s =
   check('...in steps no bigger than three fifths of a degree a frame', s.every((v, i) => !i || Math.abs(v - s[i - 1]) < 0.6));
   check('...and not at all with the shaking set to none', Math.max(...swing(0)) === 0);
 }
+{ // the camera's own copy of the first jet's eye is the real one
+  const { EYE } = await import('../src/jet-shape.js'), r = new CameraRig(new THREE.PerspectiveCamera()), f = new Flight({ pitch: 0 });
+  r.feel = 0; r.mode = 'cockpit'; r.update(1 / 60, f, { x: 0, y: 0, lookX: 0, lookY: 0 }, 2, null); const a = r.camera.position.clone();
+  r.eye = EYE; r.update(1e-6, f, { x: 0, y: 0, lookX: 0, lookY: 0 }, 2, null);
+  check('the seat of the first jet is where its shape has it', a.distanceTo(r.camera.position) < 0.02, a.distanceTo(r.camera.position).toFixed(3));
+}
 console.log(fails ? `${fails} checks FAILED` : 'all feel checks passed');
 process.exit(fails ? 1 : 0);

@@ -16,17 +16,12 @@
 <meta name="apple-mobile-web-app-title" content="Fight Flight">
 <script type="importmap">{"imports":{"three":"./lib/three-0.187.0/three.module.js"}}</script>
 <!-- preload: every script the title needs, fetched at once. Made by `node tools/preload.mjs`: run it, do not edit -->
-<link rel="modulepreload" href="src/main.js" data-kb="24">
+<link rel="modulepreload" href="src/main.js" data-kb="25">
 <link rel="modulepreload" href="lib/three-0.187.0/three.module.js" data-kb="102">
 <link rel="modulepreload" href="src/atmosphere.js" data-kb="5">
 <link rel="modulepreload" href="src/world.js" data-kb="6">
 <link rel="modulepreload" href="src/post.js" data-kb="1">
 <link rel="modulepreload" href="src/flight.js" data-kb="15">
-<link rel="modulepreload" href="src/photo.js" data-kb="6">
-<link rel="modulepreload" href="src/controls.js" data-kb="4">
-<link rel="modulepreload" href="src/jet.js" data-kb="33">
-<link rel="modulepreload" href="src/combat.js" data-kb="54">
-<link rel="modulepreload" href="src/hud.js" data-kb="12">
 <link rel="modulepreload" href="src/audio.js" data-kb="16">
 <link rel="modulepreload" href="src/shell.js" data-kb="2">
 <link rel="modulepreload" href="src/padnav.js" data-kb="5">
@@ -34,83 +29,89 @@
 <link rel="modulepreload" href="src/sounds.js" data-kb="9">
 <link rel="modulepreload" href="src/game.js" data-kb="1">
 <link rel="modulepreload" href="src/takeoff.js" data-kb="6">
-<link rel="modulepreload" href="src/ahead.js" data-kb="1">
 <link rel="modulepreload" href="src/governor.js" data-kb="4">
-<link rel="modulepreload" href="src/scenery.js" data-kb="16">
-<link rel="modulepreload" href="src/arsenal.js" data-kb="13">
-<link rel="modulepreload" href="src/missions.js" data-kb="29">
-<link rel="modulepreload" href="src/hangar.js" data-kb="24">
 <link rel="modulepreload" href="lib/three-0.187.0/three.core.js" data-kb="127">
 <link rel="modulepreload" href="src/textures.js" data-kb="4">
 <link rel="modulepreload" href="src/shaders.js" data-kb="12">
-<link rel="modulepreload" href="src/jet-shape.js" data-kb="6">
-<link rel="modulepreload" href="src/cockpit.js" data-kb="13">
-<link rel="modulepreload" href="src/cockpit-look.js" data-kb="5">
-<link rel="modulepreload" href="src/aircraft/index.js" data-kb="6">
-<link rel="modulepreload" href="src/enemy-shapes.js" data-kb="12">
-<link rel="modulepreload" href="src/sky.js" data-kb="2">
-<link rel="modulepreload" href="src/jet-paint.js" data-kb="16">
-<link rel="modulepreload" href="src/plume.js" data-kb="8">
-<link rel="modulepreload" href="src/airframes.js" data-kb="4">
-<link rel="modulepreload" href="src/pilot-suit.js" data-kb="2">
-<link rel="modulepreload" href="src/jet-mount.js" data-kb="8">
-<link rel="modulepreload" href="src/effects.js" data-kb="7">
-<link rel="modulepreload" href="src/weapon-data.js" data-kb="9">
-<link rel="modulepreload" href="src/pilots.js" data-kb="3">
-<link rel="modulepreload" href="src/new-weapons.js" data-kb="4">
-<link rel="modulepreload" href="src/big-foes.js" data-kb="3">
-<link rel="modulepreload" href="src/ships.js" data-kb="4">
-<link rel="modulepreload" href="src/sites.js" data-kb="4">
-<link rel="modulepreload" href="src/fortress.js" data-kb="13">
-<link rel="modulepreload" href="src/friend-shape.js" data-kb="8">
-<link rel="modulepreload" href="src/foe-look.js" data-kb="3">
-<link rel="modulepreload" href="src/island-shape.js" data-kb="6">
-<link rel="modulepreload" href="src/sky-clouds.js" data-kb="3">
-<link rel="modulepreload" href="src/storm.js" data-kb="7">
-<link rel="modulepreload" href="src/town.js" data-kb="5">
-<link rel="modulepreload" href="src/trees.js" data-kb="5">
-<link rel="modulepreload" href="src/gorge.js" data-kb="7">
-<link rel="modulepreload" href="src/base.js" data-kb="4">
-<link rel="modulepreload" href="src/weapon-marks.js" data-kb="2">
-<link rel="modulepreload" href="src/jam-show.js" data-kb="2">
-<link rel="modulepreload" href="src/warning.js" data-kb="3">
-<link rel="modulepreload" href="src/mission-data.js" data-kb="11">
-<link rel="modulepreload" href="src/mission-lines.js" data-kb="4">
-<link rel="modulepreload" href="src/mission-logic.js" data-kb="13">
-<link rel="modulepreload" href="src/mission-proving.js" data-kb="6">
-<link rel="modulepreload" href="src/mission-gates.js" data-kb="2">
-<link rel="modulepreload" href="src/mission-fortress.js" data-kb="3">
-<link rel="modulepreload" href="src/mission-daily.js" data-kb="5">
-<link rel="modulepreload" href="src/mission-convoy.js" data-kb="3">
-<link rel="modulepreload" href="src/mission-low.js" data-kb="1">
-<link rel="modulepreload" href="src/progress.js" data-kb="7">
-<link rel="modulepreload" href="src/paint.js" data-kb="2">
-<link rel="modulepreload" href="src/medals.js" data-kb="3">
-<link rel="modulepreload" href="src/upgrades.js" data-kb="2">
-<link rel="modulepreload" href="src/airframe-kit.js" data-kb="30">
-<link rel="modulepreload" href="src/airframe-shape.js" data-kb="4">
-<link rel="modulepreload" href="src/jet-detail.js" data-kb="6">
-<link rel="modulepreload" href="src/aircraft/vg31.js" data-kb="7">
-<link rel="modulepreload" href="src/aircraft/fs17.js" data-kb="5">
-<link rel="modulepreload" href="src/aircraft/bw52.js" data-kb="5">
-<link rel="modulepreload" href="src/aircraft/aj8.js" data-kb="4">
-<link rel="modulepreload" href="src/aircraft/cj3.js" data-kb="5">
-<link rel="modulepreload" href="src/aircraft/tb12.js" data-kb="5">
-<link rel="modulepreload" href="src/aircraft/dl9.js" data-kb="5">
-<link rel="modulepreload" href="src/aircraft/st44.js" data-kb="6">
-<link rel="modulepreload" href="src/aircraft/gear.js" data-kb="10">
-<link rel="modulepreload" href="src/aircraft/cockpits.js" data-kb="22">
-<link rel="modulepreload" href="src/airframe-dl9.js" data-kb="1">
-<link rel="modulepreload" href="src/airframe-st44.js" data-kb="1">
-<link rel="modulepreload" href="src/airframe-vg31.js" data-kb="1">
-<link rel="modulepreload" href="src/airframe-fs17.js" data-kb="1">
-<link rel="modulepreload" href="src/airframe-bw52.js" data-kb="1">
-<link rel="modulepreload" href="src/airframe-aj8.js" data-kb="1">
-<link rel="modulepreload" href="src/airframe-cj3.js" data-kb="1">
-<link rel="modulepreload" href="src/airframe-tb12.js" data-kb="1">
-<link rel="modulepreload" href="src/fortress-shape.js" data-kb="9">
-<link rel="modulepreload" href="src/fortress-look.js" data-kb="4">
-<link rel="modulepreload" href="src/aircraft/foes-kit.js" data-kb="6">
+<link rel="modulepreload" href="src/jet.js" data-kb="33" fetchpriority="low">
+<link rel="modulepreload" href="src/jet-shape.js" data-kb="6" fetchpriority="low">
+<link rel="modulepreload" href="src/cockpit.js" data-kb="13" fetchpriority="low">
+<link rel="modulepreload" href="src/cockpit-look.js" data-kb="5" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/index.js" data-kb="6" fetchpriority="low">
+<link rel="modulepreload" href="src/enemy-shapes.js" data-kb="12" fetchpriority="low">
+<link rel="modulepreload" href="src/sky.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/jet-paint.js" data-kb="16" fetchpriority="low">
+<link rel="modulepreload" href="src/plume.js" data-kb="8" fetchpriority="low">
+<link rel="modulepreload" href="src/airframes.js" data-kb="4" fetchpriority="low">
+<link rel="modulepreload" href="src/pilot-suit.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/jet-mount.js" data-kb="8" fetchpriority="low">
+<link rel="modulepreload" href="src/airframe-kit.js" data-kb="30" fetchpriority="low">
+<link rel="modulepreload" href="src/airframe-shape.js" data-kb="4" fetchpriority="low">
+<link rel="modulepreload" href="src/jet-detail.js" data-kb="6" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/vg31.js" data-kb="7" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/fs17.js" data-kb="5" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/bw52.js" data-kb="5" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/aj8.js" data-kb="4" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/cj3.js" data-kb="5" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/tb12.js" data-kb="5" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/dl9.js" data-kb="5" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/st44.js" data-kb="6" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/gear.js" data-kb="10" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/cockpits.js" data-kb="22" fetchpriority="low">
+<link rel="modulepreload" href="src/airframe-dl9.js" data-kb="1" fetchpriority="low">
+<link rel="modulepreload" href="src/airframe-st44.js" data-kb="1" fetchpriority="low">
+<link rel="modulepreload" href="src/airframe-vg31.js" data-kb="1" fetchpriority="low">
+<link rel="modulepreload" href="src/airframe-fs17.js" data-kb="1" fetchpriority="low">
+<link rel="modulepreload" href="src/airframe-bw52.js" data-kb="1" fetchpriority="low">
+<link rel="modulepreload" href="src/airframe-aj8.js" data-kb="1" fetchpriority="low">
+<link rel="modulepreload" href="src/airframe-cj3.js" data-kb="1" fetchpriority="low">
+<link rel="modulepreload" href="src/airframe-tb12.js" data-kb="1" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/foes-kit.js" data-kb="6" fetchpriority="low">
+<link rel="modulepreload" href="src/combat.js" data-kb="54" fetchpriority="low">
+<link rel="modulepreload" href="src/effects.js" data-kb="7" fetchpriority="low">
+<link rel="modulepreload" href="src/weapon-data.js" data-kb="9" fetchpriority="low">
+<link rel="modulepreload" href="src/pilots.js" data-kb="3" fetchpriority="low">
+<link rel="modulepreload" href="src/new-weapons.js" data-kb="4" fetchpriority="low">
+<link rel="modulepreload" href="src/big-foes.js" data-kb="3" fetchpriority="low">
+<link rel="modulepreload" href="src/ships.js" data-kb="4" fetchpriority="low">
+<link rel="modulepreload" href="src/sites.js" data-kb="4" fetchpriority="low">
+<link rel="modulepreload" href="src/fortress.js" data-kb="13" fetchpriority="low">
+<link rel="modulepreload" href="src/friend-shape.js" data-kb="8" fetchpriority="low">
+<link rel="modulepreload" href="src/foe-look.js" data-kb="3" fetchpriority="low">
+<link rel="modulepreload" href="src/fortress-shape.js" data-kb="9" fetchpriority="low">
+<link rel="modulepreload" href="src/fortress-look.js" data-kb="4" fetchpriority="low">
+<link rel="modulepreload" href="src/hud.js" data-kb="12" fetchpriority="low">
+<link rel="modulepreload" href="src/controls.js" data-kb="4" fetchpriority="low">
+<link rel="modulepreload" href="src/scenery.js" data-kb="16" fetchpriority="low">
+<link rel="modulepreload" href="src/island-shape.js" data-kb="6" fetchpriority="low">
+<link rel="modulepreload" href="src/sky-clouds.js" data-kb="3" fetchpriority="low">
+<link rel="modulepreload" href="src/storm.js" data-kb="7" fetchpriority="low">
+<link rel="modulepreload" href="src/town.js" data-kb="5" fetchpriority="low">
+<link rel="modulepreload" href="src/trees.js" data-kb="5" fetchpriority="low">
+<link rel="modulepreload" href="src/gorge.js" data-kb="7" fetchpriority="low">
+<link rel="modulepreload" href="src/base.js" data-kb="4" fetchpriority="low">
+<link rel="modulepreload" href="src/arsenal.js" data-kb="13" fetchpriority="low">
+<link rel="modulepreload" href="src/weapon-marks.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/jam-show.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/warning.js" data-kb="3" fetchpriority="low">
+<link rel="modulepreload" href="src/missions.js" data-kb="29" fetchpriority="low">
+<link rel="modulepreload" href="src/mission-data.js" data-kb="11" fetchpriority="low">
+<link rel="modulepreload" href="src/mission-lines.js" data-kb="4" fetchpriority="low">
+<link rel="modulepreload" href="src/mission-logic.js" data-kb="13" fetchpriority="low">
+<link rel="modulepreload" href="src/mission-proving.js" data-kb="6" fetchpriority="low">
+<link rel="modulepreload" href="src/mission-gates.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/mission-fortress.js" data-kb="3" fetchpriority="low">
+<link rel="modulepreload" href="src/mission-daily.js" data-kb="5" fetchpriority="low">
+<link rel="modulepreload" href="src/mission-convoy.js" data-kb="3" fetchpriority="low">
+<link rel="modulepreload" href="src/mission-low.js" data-kb="1" fetchpriority="low">
+<link rel="modulepreload" href="src/hangar.js" data-kb="24" fetchpriority="low">
+<link rel="modulepreload" href="src/ahead.js" data-kb="1" fetchpriority="low">
+<link rel="modulepreload" href="src/progress.js" data-kb="7" fetchpriority="low">
+<link rel="modulepreload" href="src/paint.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/medals.js" data-kb="3" fetchpriority="low">
+<link rel="modulepreload" href="src/upgrades.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/scrape.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/photo.js" data-kb="6" fetchpriority="low">
 <!-- end of preload -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -976,11 +977,12 @@ body.m-words #toast{visibility:hidden}
 <p id="status" role="status">Loading…</p>
 <script>
 /* How much of the game has come: the browser tells of each script as it is finished, and the list in the head says how
-   big each is. The scripts are the first two thirds of the bar; src/main.js moves it through the rest (step). */
+   big each is. The scripts are two thirds of the bar, the steps of setting up (step in src/main.js) the rest: the two go on together. */
 (() => {
   const el = document.getElementById('status'), left = new Map(); let all = 0, got = 0;
   for (const l of document.querySelectorAll('link[rel=modulepreload]')) { const kb = +l.dataset.kb || 1; left.set(l.href, kb); all += kb; }
-  const note = list => { for (const e of list.getEntries()) if (left.has(e.name)) { got += left.get(e.name); left.delete(e.name); } if (!window.__stepping && all) el.style.setProperty('--done', (0.66 * got / all).toFixed(3)); };
+  const bar = window.__bar = () => { if (all) el.style.setProperty('--done', (0.66 * got / all + 0.34 * (window.__steps ?? 0)).toFixed(3)); };
+  const note = list => { for (const e of list.getEntries()) if (left.has(e.name)) { got += left.get(e.name); left.delete(e.name); } bar(); };
   try { new PerformanceObserver(note).observe({ type: 'resource', buffered: true }); } catch (e) { /* the bar waits for main.js */ }
 })();
 </script>

@@ -19,7 +19,8 @@
 // the stick still places the nose, loops still go right round.
 import * as THREE from 'three';
 import { WORLD } from './textures.js';
-import { EYE } from './jet-shape.js';
+// (the first jet's own eye, as jet-shape.js has it: written out here so that the title does not wait for that aircraft's 36 KB; smoothtest compares)
+const EYE = new THREE.Vector3(0, 0.84, -5.15);
 
 const DEG = Math.PI / 180;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
