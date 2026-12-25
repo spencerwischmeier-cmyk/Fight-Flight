@@ -77,8 +77,13 @@ export function seatSurface(m, U) {
             near += uGlowTint * max(0.0, dot(sN, d) / l) * max(0.0, -d.z / l) * (b.y - b.x) * (b.w - b.z) / l2;
           }
           reflectedLight.indirectDiffuse += near * uGlowing * (diffuseColor.rgb + 0.02);
+          #ifdef JET_PROBE
+            float sSunny = jetProbe.r;
+          #else
+            float sSunny = texture2D(uProbe, vec2(0.5)).r;
+          #endif
           // the sun that falls in on one side lights the other side from there: warm, with a low sun, where the sky's own light is blue
-          reflectedLight.indirectDiffuse += uSunCol * vec3(1.0, 0.86, 0.7) * diffuseColor.rgb * (texture2D(uProbe, vec2(0.5)).r * 0.045 * uDaySeat.x * open * smoothstep(-0.3, 0.3, uSunSeat.y) * (0.55 - 0.45 * dot(sN, uSunSeat)));
+          reflectedLight.indirectDiffuse += uSunCol * vec3(1.0, 0.86, 0.7) * diffuseColor.rgb * (sSunny * 0.045 * uDaySeat.x * open * smoothstep(-0.3, 0.3, uSunSeat.y) * (0.55 - 0.45 * dot(sN, uSunSeat)));
         }`);
   };
   m.customProgramCacheKey = () => 'veil-seat';

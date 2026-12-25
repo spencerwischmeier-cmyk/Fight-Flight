@@ -39,13 +39,15 @@ float remap(float x, float a, float b, float c, float d) { return c + (x - a) / 
 // blast and a missile's motor (all by the one point light, src/moment.js) would go dark under every cloud as well.
 const SUN_AT = 'getDirectionalLightInfo( directionalLight, directLight );';
 const SUN_OK = !!THREE.ShaderChunk.lights_fragment_begin?.includes(SUN_AT);
-const VEIL_LIGHT = SUN_OK ? '' : 'reflectedLight.directDiffuse *= texture2D(uProbe, vec2(0.5)).r; reflectedLight.directSpecular *= texture2D(uProbe, vec2(0.5)).r;';
+// (the probe is one dot of picture: read once for each pixel, and whoever needs it after that takes it from here)
+const PROBE_READ = '\n#define JET_PROBE\nvec4 jetProbe = texture2D(uProbe, vec2(0.5));\n';
+const VEIL_LIGHT = SUN_OK ? '' : 'reflectedLight.directDiffuse *= jetProbe.r; reflectedLight.directSpecular *= jetProbe.r;';
 // Light from below: sunlit land or a cloud deck under the jet lights its belly (the sea's own faint light is in the
 // surroundings already). Land: `uGround`, from what the scenery says is under it; cloud: `uDeck`, as much of it as the
 // probe finds under the jet. Only on the paint that takes the sun by `uDay` (see withVeil).
 const BELOW_LIGHT = /* glsl */`
 { float down = 0.5 - 0.5 * (vec4(normal, 0.0) * viewMatrix).y;
-  reflectedLight.indirectDiffuse += mix(uGround, uDeck, texture2D(uProbe, vec2(0.5)).b * uVeilOn) * (down * down * uDay.x) * BRDF_Lambert(diffuseColor.rgb * (1.0 - 0.6 * metalnessFactor)); }`;
+  reflectedLight.indirectDiffuse += mix(uGround, uDeck, jetProbe.b * uVeilOn) * (down * down * uDay.x) * BRDF_Lambert(diffuseColor.rgb * (1.0 - 0.6 * metalnessFactor)); }`;
 // Bare metal mirrors one spot of sky for each spot of itself, so a pipe seen against a low sun, with only the dark half of the
 // sky behind the camera to mirror, went black and lost its shape. Real burnt metal is rough and dull: a share of all the light
 // that falls on it, from every side, comes back as well.
@@ -55,11 +57,9 @@ const VEIL_MAIN = /* glsl */`
   vec3 toFrag = vVeilWorld - cameraPosition;
   float jv = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   float od = 0.0;
-  if (uVeilOn > 0.5) for (int i = 0; i < 3; i++) {
-    vec3 q = cameraPosition + toFrag * ((float(i) + jv) / 3.0);
-    vec4 w = weatherAt(q.xz);
-    if (w.r > 0.004) od += cloudDensity(q, w, 0.0, true);
-  }
+  // (the weather map's dots are a hundred metres and more apart: one look at it does for the whole way from the camera to the jet)
+  vec4 w = weatherAt(mix(cameraPosition.xz, vVeilWorld.xz, 0.5));
+  if (uVeilOn > 0.5 && w.r > 0.004) for (int i = 0; i < 3; i++) od += cloudDensity(cameraPosition + toFrag * ((float(i) + jv) / 3.0), w, 0.0, true);
   if (od > 0.0) {
     float tv = exp(-od / 3.0 * length(toFrag) * SIGMA);
     vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes);
@@ -72,7 +72,7 @@ const VEIL_MAIN = /* glsl */`
 // floor, shines like a back in the sun. So a mirrored piece is lit from where the REAL point is, with the real
 // normal and the real line of sight: each is the mirrored one put back through the floor (level, at uFloorY).
 // The belly in the floor is then as dark as a belly is: lit only by what bounces. No material or program is added.
-const LIT = THREE.ShaderChunk.lights_fragment_begin?.replace(SUN_AT, SUN_AT + ' directLight.color *= texture2D(uProbe, vec2(0.5)).r;'), LIT_AT = 'vec3 geometryPosition = - vViewPosition;', LIT_EYE = 'normalize( vViewPosition )';
+const LIT = THREE.ShaderChunk.lights_fragment_begin?.replace(SUN_AT, SUN_AT + ' directLight.color *= jetProbe.r;'), LIT_AT = 'vec3 geometryPosition = - vViewPosition;', LIT_EYE = 'normalize( vViewPosition )';
 const MIRROR_OK = !!LIT && LIT.includes(LIT_AT) && LIT.includes(LIT_EYE);      // (if three.js words it differently one day, the reflection is lit as before)
 const LIT_MIRRORED = MIRROR_OK ? LIT.replace(LIT_AT, 'vec3 geometryPosition = vMirror > 0.5 ? vRealView : - vViewPosition;').replace(LIT_EYE, 'mirrorUp( normalize( vViewPosition ) )') : '';
 const MIRROR_PARS = /* glsl */`
@@ -102,8 +102,8 @@ function withVeil(mat, shared) {
     }
     if (MIRROR_OK) sh.fragmentShader = sh.fragmentShader
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = mirrorUp(normal);')
-      .replace('#include <lights_fragment_begin>', LIT_MIRRORED);
-    else if (LIT) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', LIT);
+      .replace('#include <lights_fragment_begin>', PROBE_READ + LIT_MIRRORED);
+    else sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', PROBE_READ + (LIT || '#include <lights_fragment_begin>'));
   };
   mat.customProgramCacheKey = () => (mat.userData.shine ? 'veil-shine-' : 'veil-') + mat.type;
   return mat;
@@ -215,7 +215,7 @@ const GLASS = /* glsl */`
 {
   float gFrame = 0.0;
   #ifdef USE_MAP
-    gFrame = 1.0 - smoothstep(0.25, 0.7, texture2D(map, vMapUv).g);
+    gFrame = 1.0 - smoothstep(0.25, 0.7, sampledDiffuseColor.g);
   #endif
   vec3 gEye = mirrorUp(normalize(vViewPosition));                          // (in the floor's reflection this and the normal are the real ones)
   float gNdv = saturate(dot(normal, gEye));
@@ -248,7 +248,13 @@ const GLASS = /* glsl */`
   #endif
   vec3 gMirror = uCoat.rgb + (1.0 - uCoat.rgb) * gEdge;                    // how much of it the glass mirrors, by angle
   float gSun = saturate(dot(gAway, uSunAt));
-  vec3 gGlint = uSunLit * (texture2D(uProbe, vec2(0.5)).r * uVeilOn) * (90.0 * gDry * pow(gSun, 6000.0) + (0.4 + 1.8 * gDry) * pow(gSun, 420.0) + 0.05 * pow(gSun, 24.0));
+  #ifdef JET_PROBE
+    float gLit = jetProbe.r * uVeilOn;
+  #else
+    float gLit = uVeilOn;
+  #endif
+  float gLog = log2(max(gSun, 1e-4));      // (three powers of one number: one logarithm)
+  vec3 gGlint = uSunLit * gLit * (90.0 * gDry * exp2(gLog * 6000.0) + (0.4 + 1.8 * gDry) * exp2(gLog * 420.0) + 0.05 * exp2(gLog * 24.0));
   vec3 gShine = gMirror * (gPic + gGlint) + reflectedLight.directSpecular * (0.35 - 0.2 * uVeilOn) + totalDiffuse * 0.004;      // (and a breath of dust)
   outgoingLight = mix(gShine, totalDiffuse * 0.12, gFrame);
   diffuseColor.a = 1.0 - mix(uCoat.a * (1.0 - gEdge) * (0.80 + 0.20 * gNdv) * (1.0 - 0.35 * gRing), 0.0, gFrame);
@@ -272,9 +278,9 @@ function makeGlass(veil, map, look = glassLook()) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGlassAt, vGlassAft;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n vGlassAt = position; vGlassAft = normalMatrix * vec3(0.0, 0.0, 1.0);');
     // (the model viewer has no weather and no floor: it gets a plain "no cloud, full sun")
-    if (!sh.uniforms.uVeilOn) sh.fragmentShader = sh.fragmentShader.replace('texture2D(uProbe, vec2(0.5)).r', '1.0').replace('void main() {', 'const float uVeilOn = 1.0; vec3 mirrorUp(vec3 v) { return v; }\nvoid main() {');
+    if (!sh.uniforms.uVeilOn) sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'const float uVeilOn = 1.0; vec3 mirrorUp(vec3 v) { return v; }\nvoid main() {');
   };
-  m.customProgramCacheKey = () => 'veil-glass5-' + (map ? 'framed' : 'clear');
+  m.customProgramCacheKey = () => 'veil-glass6-' + (map ? 'framed' : 'clear');
   return m;
 }
 

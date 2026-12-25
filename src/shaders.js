@@ -751,14 +751,14 @@ void main() {
   // inside a cloud: mist streaming past, out from the middle of the screen
   float inCloud = vInCloud;
   if (inCloud > 0.004) {
-    vec2 p = (vUv - 0.5) * vec2(uRes.x / uRes.y, 1.0);
+    vec2 p = (vUv - 0.5) * vec2(wide, 1.0);
     float r = length(p), a = atan(p.y, p.x);
     float n1 = texture(uNoise, vec2(a * 0.63662, r * 0.30 - uTime * 1.7)).r;
     float n2 = texture(uNoise, vec2(a * 1.27324 + 0.3, r * 0.55 - uTime * 2.9)).g;
     c *= 1.0 + (n1 * 0.6 + n2 * 0.4 - 0.5) * 0.65 * inCloud * smoothstep(0.03, 0.45, r);
   }
   // corners fall off a little, like a real lens
-  vec2 q = (vUv - 0.5) * vec2(uRes.x / uRes.y, 1.0) / max(uRes.x / uRes.y, 1.0);
+  vec2 q = (vUv - 0.5) * vec2(wide, 1.0) / max(wide, 1.0);
   c *= mix(1.0, uCorner, smoothstep(0.25, 0.78, length(q)));
   // the pilot under a long hard pull (uStrain, 0 to 1): the colour drains and the edges of the picture close in
   if (uStrain > 0.003) { vec2 t = (vUv - 0.5) * vec2(2.0, 1.64); c = mix(c, vec3(dot(c, LUMA)), uStrain * 0.8) * (1.0 - 0.94 * uStrain * smoothstep(0.42, 1.12, length(t))); }
