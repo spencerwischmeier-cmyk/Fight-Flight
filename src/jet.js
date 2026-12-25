@@ -20,7 +20,7 @@ import { makePlume, dressPlume, setPlume, Burner, engineOf } from './plume.js';
 import { airframeById, FIRST_JET } from './airframes.js';
 import { makeSuit, turnHead } from './pilot-suit.js';
 import { showHurt, withRibs } from './aircraft/hurt.js';
-import { withMoves, places } from './jet-join.js';
+import { withMoves, places, placeJoints } from './jet-join.js';
 import { Tanks } from './aircraft/tanks.js';
 import { mountAircraft, Inputs, poseMovers, madeUpGear, dropShape, glassPlan, showWicks } from './jet-mount.js';
 
@@ -1140,7 +1140,7 @@ export class Jet {
     const body = this.body = mountAircraft(model, this.mats, this.glow);
     this.group.add(body.group);
     body.group.add((this.tally ??= new Tally(this.mats.tally)).mesh);
-    this.mesh = { ...body.mesh, discs: body.discs }; this.movers = body.movers;
+    this.mesh = { ...body.mesh, discs: body.discs }; this.movers = body.movers; if (body.movers.joints) placeJoints(body.movers.joints);
     // what sits under the glass (by its material, whatever the piece is called): hidden in the cockpit view
     const M = this.mats;
     this.under = [];

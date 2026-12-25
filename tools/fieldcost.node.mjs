@@ -1,5 +1,5 @@
 // What the place of take-off and landing costs to draw: the real scenery behind stand-ins, looked at from five spots of a take-off and a landing.
-// Prints, for each, the drawings and triangles in view and the dearest of them (the aircraft, the clouds and the passes over the whole picture are not in it).
+// Prints, for each, the drawings and triangles in view, the scenery's own script a frame, and the dearest drawings (the aircraft, the clouds and the passes over the whole picture are not in it).
 // Compare two copies: a frame at the runway should not be dearer than one over the towns.
 // usage: node tools/fieldcost.node.mjs [src folder] [sky, noon] [all]      (all: every drawing by name, not the dearest eight)
 import path from 'node:path';
@@ -18,13 +18,15 @@ if (sky !== 'dusk') G.setSky(sky);
 const b = G.base, at = b?.pos ?? b, { FIELD } = await import(URLS('base'));
 if (!Number.isFinite(at?.x) || !Number.isFinite(b.heading ?? b.ax)) { console.log('no airfield here'); process.exit(1); }
 const L = FIELD.runL /* (half its length) */, dx = b.ax ?? Math.cos(b.heading), dz = b.az ?? Math.sin(b.heading), y0 = b.height ?? G.heightAt(at.x, at.z) ?? 0;
-const frames = n => { for (let k = 0; k < n; k++) { t += 1 / 60; game.flight.pos.copy(cam.position); cam.updateMatrixWorld(); emit('frame', 1 / 60, t); world.render(cam, t, i++); } };
+const cpu = process.threadCpuUsage ? () => { const c = process.threadCpuUsage(); return (c.user + c.system) / 1000; } : () => performance.now();
+// (gives the middle and the longest time of its script a frame, the longest of the later ones: the first frames at a spot are a jump no flight makes)
+const frames = n => { const ms = []; for (let k = 0; k < n; k++) { t += 1 / 60; game.flight.pos.copy(cam.position); cam.updateMatrixWorld(); const a = cpu(); emit('frame', 1 / 60, t); world.render(cam, t, i++); if (k >= 40) ms.push(cpu() - a); } ms.sort((x, y) => x - y); return [ms[ms.length >> 1], ms.at(-1)]; };
 // (where the camera is along the runway, beside it and above it, and where it looks the same way)
 const SPOTS = [['over the runway, low', [0, 0, 600], [0, 0, 0]], ['behind the aircraft, about to roll', [-L - 22, 0, 7], [L, 0, 0]], ['half-way down the runway', [0, 0, 6], [L, 0, 0]], ['on the apron side, looking across', [0, -160, 9], [120, 200, 0]], ['on the way down, 1.5 km out', [-L - 1500, 0, 90], [0, 0, 0]], ['on the way down, 300 m out', [-L - 300, 0, 24], [0, 0, 0]]];
 const box = new THREE.Frustum(), M = new THREE.Matrix4(), put = (o, [a, s, up]) => o.set(at.x + dx * a - dz * s, y0 + up, at.z + dz * a + dx * s), look = new THREE.Vector3();
 put(cam.position, [-L, 0, 300]); frames(300); game.started = true;
 for (const [name, from, to] of SPOTS) {
-  put(cam.position, from); cam.lookAt(put(look, to)); cam.updateMatrixWorld(); frames(90);
+  put(cam.position, from); cam.lookAt(put(look, to)); cam.updateMatrixWorld(); const [mid, top] = frames(240);
   scene.updateMatrixWorld(true); cam.updateProjectionMatrix(); box.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
   const list = [];
   scene.traverseVisible(o => {
@@ -34,6 +36,6 @@ for (const [name, from, to] of SPOTS) {
     if (n * times > 0) list.push([o.isMesh ? n / 3 * times : 0, `${label || o.type}${times > 1 ? ' x' + times : ''}`]);
   });
   list.sort((a, c) => c[0] - a[0]);
-  console.log(`${name.padEnd(36)} ${String(list.length).padStart(3)} draws ${(list.reduce((n, l) => n + l[0], 0) / 1000).toFixed(1).padStart(7)}k triangles   ${list.slice(0, all ? 999 : 8).map(([n, k]) => `${k} ${(n / 1000).toFixed(1)}k`).join(', ')}`);
+  console.log(`${name.padEnd(36)} ${String(list.length).padStart(3)} draws ${(list.reduce((n, l) => n + l[0], 0) / 1000).toFixed(1).padStart(7)}k triangles   script ${mid.toFixed(2)} ms, at most ${top.toFixed(1)}   ${list.slice(0, all ? 999 : 8).map(([n, k]) => `${k} ${(n / 1000).toFixed(1)}k`).join(', ')}`);
 }
 process.exit(0);
