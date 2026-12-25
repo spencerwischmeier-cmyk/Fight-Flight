@@ -96,8 +96,8 @@ export const OBJECTIVES = {
   // shows. facts.targets is how many still stand and facts.kinds how many of each kind; jets do not hold the end up.
   targets: (o, st, f, run) => {
     const placing = st.fresh || st.pending.some(g => g.sites);
-    if (o.kind) {
-      const all = run?.placed?.[o.kind] ?? 0, left = f?.kinds?.[o.kind] ?? 0;
+    if (o.kind) {       // (`or`: another kind that takes its place where there is one)
+      const kind = o.or && run?.placed?.[o.or] ? o.or : o.kind, all = run?.placed?.[kind] ?? 0, left = f?.kinds?.[kind] ?? 0;
       return answer(Math.max(0, all - left), all, !placing && left === 0);
     }
     const all = run?.sites ?? 0;

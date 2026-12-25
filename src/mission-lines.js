@@ -132,7 +132,7 @@ export const LINES = {
   m11In: { who: 'awacs', text: 'You are going in. Stay below the rim, and I will be talking to a mountain. Good luck.' },
   m11High: { who: 'awacs', text: 'I can see you, Ember One, so they can too. Get back down in the gorge.' },
   m11Falls: { who: 'awacs', text: 'Left at the fork. It is a dead end: hit them, and pull up hard.' },
-  m11Out: { who: 'awacs', text: 'It is burning from end to end! South arm, Ember One, and do not stop to look.' },
+  m11Out: { who: 'awacs', text: 'South arm, Ember One, and do not stop to look!' },
   e11After: { who: 'enemy', text: 'He is in the gorge! Get in behind him, he has nowhere to turn!' },
   m11Win: { who: 'awacs', text: 'Open water. Nobody has ever flown that, Ember One. I had my eyes shut for half of it.' },
 

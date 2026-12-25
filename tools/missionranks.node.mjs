@@ -10,7 +10,7 @@ import { Flight } from '../src/flight.js';
 import { Combat, PLAYER_TARGET } from '../src/combat.js';
 import { MISSIONS } from '../src/mission-data.js';
 import { EXTRAS } from '../src/mission-needle.js';
-import { keepOut } from '../src/gorge.js';
+import { keepOut, publish } from '../src/gorge.js';
 import { DUELS } from '../src/mission-rivals.js';
 import { score, rank, clock, wrap } from '../src/mission-logic.js';
 import { buildIslands, heightAt, landBetween } from '../src/island-shape.js';
@@ -46,7 +46,7 @@ Object.assign(game, {
 });
 combat.toast = t => toasts.push(t);
 install();
-combat.ground = G; combat.landBetween = (a, b) => landBetween(isles, a, b); flight.ground = G; { const cleft = isles.find(s => s.name === 'Cleftmoor'); if (cleft) flight.walls = f => keepOut(f, cleft, G); }
+combat.ground = G; combat.landBetween = (a, b) => landBetween(isles, a, b); flight.ground = G; { const cleft = isles.find(s => s.name === 'Cleftmoor'); if (cleft) { flight.walls = f => keepOut(f, cleft, G); game.scenery.gorge = publish(cleft, G, []); } }
 on('mission:end', r => ended.push(r));
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), v = new THREE.Vector3(), w = new THREE.Vector3(), inp = { ...still };
@@ -157,10 +157,17 @@ const lowPilot = (high = 110) => () => {
 let over = false;
 const gorgePilot = high => () => {
   const c = combat, f = flight, M = game.missions, run = M.run, mk = M.marks[0];
-  const tank = run.phase === 1 ? M.targets.find(e => e.alive && e.kind === 'fuel') : null;
+  const tank = run.phase === 1 ? M.targets.find(e => e.alive && e.kind === 'dock') ?? M.targets.find(e => e.alive && e.kind === 'fuel') : null;
   if (run.phase !== 1) over = false;
   if (tank) { if (c.target !== tank) { c.target = tank; c.lock = 0; c.locked = false; c.picked = true; } if (Math.hypot(f.pos.x - tank.pos.x, f.pos.z - tank.pos.z) < 1150) over = true; }
-  if (over && tank) { if (f.pos.y > 560) out = true; if (out) return pilot(); inp.x = 0; inp.y = f.forward.y < 0.8 ? 1 : 0; inp.boost = 1; inp.brake = 0; inp.gun = false; if (c.locked) fire(); flares(); return; }       // (straight up out of the dead end first)
+  // (straight up out of the dead end, back over the top to the south of the fork, and down the arm again)
+  if (over && tank) {
+    inp.boost = inp.brake = 0; inp.gun = false; if (c.locked) fire(); flares();
+    if (f.pos.y > 560) out = true;
+    if (!out) { inp.x = 0; inp.y = f.forward.y < 0.8 ? 1 : 0; inp.boost = 1; return; }
+    const I = M.goal, a = toward({ x: f.pos.x + wrap(I.x - 900 - f.pos.x), y: 640, z: f.pos.z + wrap(I.z + 2300 - f.pos.z) });
+    if (a.d < 700) over = out = false; else return;
+  }
   inp.x = inp.y = inp.boost = inp.brake = 0; inp.gun = false;
   if (tank && c.locked) fire();
   if (mk) {

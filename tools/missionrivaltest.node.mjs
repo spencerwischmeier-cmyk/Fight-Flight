@@ -76,7 +76,7 @@ check('no mission is counted as cleared by it', M.campaign.cleared === 0 && M.ri
 let got = null;
 combat.spawnAce = o => { got = o; foe = { alive: true, hp: 700, maxHp: 700, kind: 'ace', k: {} }; return foe; };
 for (const r of RIVALS.slice(1)) beat(r.id);
-check('the fight\'s own named ace is used where it has one', got.name === 'Old Seven' && got.aircraft === 'sf26' && got.trick === 'roll' && got.skill === 1 && got.paint === 'rival-oldseven');
+check('the fight\'s own named ace is used where it has one', got.name === 'Old Seven' && got.aircraft === 'sf26' && got.trick === 'roll' && got.skill === 5 && got.paint === rivalPaint('rival-oldseven').base && got.armour === 864);
 check('all six beaten: nobody left', M.rivals.beaten === 6 && /nobody left/.test($('db-note').textContent) && $('db-next').hidden, $('db-note').textContent);
 check('one who comes out of the sun: the jet is pointed at it', (M.start('rival-daybreak'), Math.abs(flight.heading - Math.atan2(-0.5, -0.8)) < 1e-6)); game.end();
 list(); check('the list says beaten, with the best time', rows().every(b => !b.disabled && /beaten, best time/.test(b.attrs['aria-label'])));

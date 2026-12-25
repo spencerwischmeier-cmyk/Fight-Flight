@@ -17,8 +17,8 @@ export const NEEDLE = {
   brief: ['m11Brief1', 'm11Brief2'],
   expect: 'Stay below the rim: the radars up there look over the top of you. There are guns on the ledges, and they are awake. Ease off for the bends; the marks lead through them.',
   suits: { by: 'turn', text: 'One that turns well does best here: the gorge does not run straight for long.' },
-  lives: 4, par: 210, ranks: { S: 6000, A: 5000, B: 3000 },
-  worth: { radar: 200, gun: 200, missile: 200, fuel: 700 },
+  lives: 4, par: 210, ranks: { S: 4700, A: 4200, B: 2400, easy: { S: 3900, A: 3500, B: 2200 }, hard: { S: 5700, A: 4500, B: 2000 } },
+  worth: { radar: 200, gun: 200, missile: 200, fuel: 700, dock: 1400 },
   goal: { island: 'Cleftmoor', reach: 2600 },
   start: { at: { x: -10600, y: 130, z: 200, toward: { x: -4300, z: 160 } } },
   low: { chase: { n: 2, kind: 'fighter', distance: 6000, height: 1300, hold: 8, bearings: [150, -150], most: 2 } },
@@ -30,21 +30,23 @@ export const NEEDLE = {
       objective: { type: 'reach', within: 420 },
       to: at(MAIN, FORK, 'The fork'),
       via: [{ ...at(MAIN, 0, 'The gorge'), near: 500 }, ...way(MAIN, 6, 18, 6, 'The gorge'), { ...at(MAIN, 23, 'The arch'), near: 260 }, ...way(MAIN, 29, 35, 6, 'The gorge')],
-      groups: [{ sites: [
+      // (what the fight puts there itself, where it can: src/hideout.js. Ours are for a fight without it, but for the one marked `with`)
+      groups: [{ hideout: { after: 0, guns: 4, launchers: 2 }, soft: 0.6, sites: [
         { kind: 'gun', x: -2565, z: -263, hot: true, exact: true }, { kind: 'gun', x: -1796, z: -367, hot: true, exact: true }, { kind: 'gun', x: -1216, z: 254, hot: true, exact: true },      // on ledges, a hundred metres over the water
         { kind: 'gun', x: -434, z: -654, hot: true, exact: true }, { kind: 'gun', x: -928, z: -724, hot: true, exact: true },
         { kind: 'radar', x: -2700, z: -900, post: 'west' }, { kind: 'missile', x: -2300, z: 760, post: 'west' },       // on the rim, one post over each half of the way in
         { kind: 'radar', x: -1500, z: -1300, post: 'falls' }, { kind: 'missile', x: -200, z: -1150, post: 'falls' },
         { kind: 'fuel', x: -893, z: -1587, post: 'falls', exact: true }, { kind: 'fuel', x: -962, z: -1400, post: 'falls', exact: true },      // the yard's own fuel, on the ledges beside the falls
-        { kind: 'gun', x: 1592, z: 1299, hot: true, exact: true },          // and one over the way out
+        { kind: 'gun', x: 1592, z: 1299, hot: true, exact: true, with: true },          // and one over the way out
       ] }],
       start: { toast: 'The gorge is ahead: go in low', say: 'm11In' },
       tips: [{ at: 8, toast: 'Follow the marks: they keep to the water' }, { at: 20, toast: 'Go under the arch, not over it' }],
       done: { toast: 'The fork: turn left for the falls', say: 'm11Falls' }, rest: 0,
     },
     {
+      mood: 'boss',
       goal: 'Wreck the yard', plan: 'Wreck the yard under the waterfall',
-      objective: { type: 'targets', kind: 'fuel' },
+      objective: { type: 'targets', kind: 'fuel', or: 'dock' },
       to: at(FALLS, 20, 'The falls'), via: way(FALLS, 4, 12, 4, 'The falls'),
       at: { x: -1462, y: 130, z: -86, toward: { x: -1118, z: 43 } },
       tips: [{ at: 2, toast: 'It is a dead end: pull up before the falls' }],

@@ -18,6 +18,7 @@ import { EXTRAS } from './mission-needle.js';
 import { DUELS, RIVALS, RIVAL_LINES, lineOf, talk, badgeOf } from './mission-rivals.js';
 import { Watch, BEAM, sleep, wake } from './mission-low.js';
 import { paintById } from './paint.js';
+import { rivalPaint } from './rival-paints.js';
 import { airframeById } from './airframes.js';       // (the table of aircraft: pure data, read for listFor)
 
 const $ = id => document.getElementById(id);
@@ -155,6 +156,8 @@ const io = {
   sites(g) {
     const c = game.combat, P = c.player, G = game.scenery?.heightAt;
     if (!goal || !c.spawnSites) return [];
+    const yard = g.hideout ? hideout(g) : null;          // (the yard in the gorge, where the fight has one: its own guns and launchers take the place of ours)
+    if (yard) g = { sites: g.sites.filter(t => t.with) };
     const ox = P.pos.x + wrap(goal.x - P.pos.x), oz = P.pos.z + wrap(goal.z - P.pos.z);       // (the goal in the fight's own lap of the world)
     let sx = 0, sz = 0;                                    // how far the last one was moved to find its ground
     const list = g.sites.map(t => {
@@ -171,7 +174,7 @@ const io = {
       if (!t.hot && !awake.has(t.post)) sleep(e);                    // (a low run: every post sleeps until its radar finds the jet, or something of it is hit)
       if (e.kind === 'radar') dishes.push({ e, post: t.post, x: 0, z: 0, live: true, clear: false });
     });
-    return put.map(e => e.kind);
+    return [...yard ?? [], ...put.map(e => e.kind)];
   },
   // Friendly aircraft from the fight's own pool: a relief flight coming in, or wingmen. (None, where the fight
   // has none to send: the mission is flown without them.)
@@ -190,7 +193,7 @@ const io = {
   friendsHome(quiet) { const c = game.combat; for (const f of mates) if (f.alive && !f.home) { if (c?.sendHome) c.sendHome(f, quiet ? { quiet: true } : undefined); else f.home = true; } },
   // what is wanted back if the mission is taken up again from a checkpoint: the ground targets still standing (where
   // they stand), the posts that were awake, and how the transports were doing
-  keep: () => ({ sites: targets.filter(e => e.alive && plots.has(e)).map(e => ({ ...plots.get(e) })), awake: [...awake], convoy: drove?.keep() ?? null, chased, fort: hunt?.keep() ?? null }),
+  keep: () => ({ yard: targets.some(e => e.alive && e.kind === 'dock'), sites: targets.filter(e => e.alive && plots.has(e) && !plots.get(e).yard).map(e => ({ ...plots.get(e) })), awake: [...awake], convoy: drove?.keep() ?? null, chased, fort: hunt?.keep() ?? null }),
   // (a low run: the last part, when everything is awake)
   wake() { for (const e of targets) wakePost(plots.get(e)?.post); },
   // the flying fortress: what this part of the mission asks of it (it sinks, it opens, it launches drones)
@@ -222,8 +225,7 @@ const io = {
 let rival = null, rivalSaid = 0, rivalPct = -1, rivalHit = false;       // the enemy he is, how far his words have got, the armour last shown, and whether he has crowed yet
 function sendRival(g) {
   const c = game.combat, r = g.rival, at = { bearing: g.bearing, distance: g.distance, height: g.height, hold: g.hold };
-  const made = c.spawnAce?.({ ...at, name: r.name, aircraft: r.aircraft, paint: r.id, trick: r.trick, skill: r.skill, armour: r.tough, route: r.route, badge: r.badge });
-  rival = (Array.isArray(made) ? made[0] : made) ?? null;
+  rival = c.spawnAce?.({ ...at, name: r.name, aircraft: r.aircraft, paint: rivalPaint(r.id).base, trick: r.trick, last: r.last, skill: 1 + 4 * r.skill, armour: Math.round(160 * r.tough), route: r.route, voice: r.id }) ?? null;
   if (!rival) {
     rival = c.spawn(1, { ...at, kind: 'ace', trick: r.trick })[0] ?? null;
     if (rival) {       // (his own copy of an ace's numbers: more flares that fool a missile, and quicker to fire, the better he is)
@@ -244,6 +246,18 @@ function rivalTick() {
   if (pct !== rivalPct) { rivalPct = pct; put('count', ui.count, `${pct}%`); }
   const now = rival.alive ? talk(left, rivalSaid) : rivalSaid;
   if (now > rivalSaid) { rivalSaid = now; say(lineOf(run.mission.rival, RIVAL_SAYS[now]), 5, 0.6, 6); }
+}
+
+// The Underquay (src/hideout.js): a ship building behind gates at the dead end of the gorge, with guns on the ledges and
+// launchers and a radar on the rim. The guns are awake; what is on the rim sleeps, as on any low run, until the radar finds the jet.
+function hideout(g) {
+  const h = game.combat.spawnHideout?.({ gorge: game.scenery?.gorge, ...g.hideout });
+  if (!h?.ship) return null;
+  const add = (e, post) => { targets.push(e); plots.set(e, { kind: e.kind, post, yard: true }); if (post && watch && !awake.has(post)) sleep(e); if (post && e.kind === 'radar') dishes.push({ e, post, x: 0, z: 0, live: true, clear: false }); };
+  if (g.soft) h.ship.hp = h.ship.maxHp = Math.round(h.ship.maxHp * g.soft);       // (the gates stand open ten seconds: a good run, or two)
+  add(h.ship, null);
+  for (const { p, e } of h.posts) if (e) add(e, p.rim ? 'falls' : null);
+  return h.sites.filter(Boolean).map(e => e.kind);
 }
 
 function knownKind(kind) {
@@ -314,7 +328,7 @@ function onArrive(a, b) {
 // The ground targets still standing, and how many of each kind (for an objective such as "the radar first").
 function standing() {
   const k = facts.kinds;
-  k.gun = k.missile = k.radar = k.fuel = 0;
+  for (const x in k) k[x] = 0;
   for (let i = targets.length - 1; i >= 0; i--) {
     const e = targets[i];
     if (!e.alive || !e.site) { targets.splice(i, 1); continue; }
@@ -408,7 +422,7 @@ function lowTick(dt) {
   for (const e of targets) if (e.hp < e.maxHp) { const p = plots.get(e)?.post; if (wakePost(p)) io.notice({ kind: 'bad', toast: 'That woke them: guns ahead' }); }
   const was = watch.m, by = watch.update(dt, y, dishes), calls = run.mission.calls ?? {};
   beamT -= dt;
-  mood(awake.size ? null : 'low');                         // (the quiet music while nobody has found him)
+  mood(run.mission.phases[Math.max(0, run.phase)]?.mood ?? (awake.size ? null : 'low'));                         // (the quiet music while nobody has found him)
   if ((nameT -= dt) <= 0) { nameT = 0.5; nameNear(); for (const e of targets) if (plots.get(e)?.beside) e.plain = true; }       // (three tanks side by side want one name)
   if (by) {
     wakePost(by.post);
@@ -739,7 +753,7 @@ function onBegin(opts) {
   place(m, back);
   run = new MissionRun(m, io, levelNow(), back);
   if (drove && !back) run.wards = drove.total;
-  if (back) { say('mAgain', 6, 0.5, 6); for (const p of back.keep?.awake ?? []) awake.add(p); chased = back.keep?.chased ?? 0; if (back.keep?.sites?.length) io.sites({ sites: back.keep.sites }); }
+  if (back) { say('mAgain', 6, 0.5, 6); for (const p of back.keep?.awake ?? []) awake.add(p); chased = back.keep?.chased ?? 0; if (back.keep?.yard) io.sites({ hideout: m.phases[0].groups[0].hideout, soft: m.phases[0].groups[0].soft, sites: back.keep.sites.map(t => ({ ...t, with: true })) }); else if (back.keep?.sites?.length) io.sites({ sites: back.keep.sites }); }
   shown.goal = shown.count = shown.clock = shown.score = shown.leaks = null; shown.sec = shown.kills = -1; shown.high = shown.above = shown.live = shown.beam = null;
   if (m.daily) { spare = null; lent = m.daily.rule === 'guns' ? game.combat.special?.id ?? null : null; }
   put('goal', ui.goal, 'Stand by'); put('count', ui.count, '');

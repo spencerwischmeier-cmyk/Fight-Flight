@@ -8,6 +8,7 @@
 //   aircraft          the id of one of the player's own kinds of aircraft (src/airframes.js)
 //   trick             'over', 'cut' or 'roll' (src/pilots.js): `trait` says in words what to look for
 //   skill, tough      0 to 1, how well he flies (the fight's spawnAce); how much more armour than an ace he has
+//   last              what he does once near the end: 'curtain', 'deck' or 'headon' (src/duels.js)
 //   turn              his turn against an ace's, for a fight that has no spawnAce
 //   who               two lines about them, for the briefing
 //   badge             their face: two colours and a drawing (paths in a 48 by 48 square, see badgeOf)
@@ -16,7 +17,7 @@
 //                     gone), last (a fifth left), down. The keys are `rvMagpieIn` and so on (RIVAL_LINES).
 export const RIVALS = [
   {
-    id: 'rival-magpie', name: 'Magpie', aircraft: 'cj3', trick: 'over', skill: 0.35, tough: 2.4, turn: 0.9, prize: 300,
+    id: 'rival-magpie', name: 'Magpie', aircraft: 'cj3', trick: 'over', last: 'curtain', skill: 0.35, tough: 3, turn: 0.9, prize: 300,
     place: 'Lantern Atoll', sky: 'noon', at: { x: -8600, y: 2300, z: 4200 }, distance: 7500, height: 2500, par: 150,
     who: ['Steals a scrap of every jet he beats and rivets it to his own.', 'He has written to say that he is missing an 07.'],
     trait: 'Followed closely, he goes up and over the top to come down behind you. Ease off and wait for him under the loop.',
@@ -24,7 +25,7 @@ export const RIVALS = [
     words: { in: 'Zero seven. I have a gap beside the canopy, and that number would fit it nicely.', hit: 'One more for the collection! Do get up again. I like a matching pair.', half: 'You scratched the paint! Have you any idea how long that takes?', last: 'All right. All right! Keep your number.', down: 'Take mine, then. Magpie, getting out.' },
   },
   {
-    id: 'rival-tollgate', name: 'Tollgate', aircraft: 'aj8', trick: 'cut', skill: 0.45, tough: 4, turn: 0.82, prize: 450,
+    id: 'rival-tollgate', name: 'Tollgate', aircraft: 'aj8', trick: 'cut', last: 'headon', skill: 0.45, tough: 4.6, turn: 0.82, prize: 450,
     place: 'Kiln Head', sky: 'dusk', at: { x: 8200, y: 1500, z: 3600 }, distance: 6800, height: 1500, par: 190,
     who: ['Old, slow, and armoured like a bank. He has held the strait at Kiln Head for nine years.', 'Everyone who flies through it pays him, one way or another.'],
     trait: 'He chops his engine and lets you slide past. Stay back and use the brake; he takes a great many hits.',
@@ -32,7 +33,7 @@ export const RIVALS = [
     words: { in: 'This strait has a toll, young one. Nobody has flown it free in nine years.', hit: 'Paid in full. Next, please.', half: 'Hm. That one came through the plate.', last: 'She was going to retire this spring, you know. So was I.', down: 'Go on through, then. The gate is open.' },
   },
   {
-    id: 'rival-wren', name: 'Wren', aircraft: 'tb12', trick: 'roll', skill: 0.6, tough: 2.7, turn: 1.08, prize: 600, route: 'gorge',
+    id: 'rival-wren', name: 'Wren', aircraft: 'tb12', trick: 'roll', last: 'deck', skill: 0.6, tough: 3.5, turn: 1.08, prize: 600, route: 'gorge',
     place: 'Cleftmoor', sky: 'overcast', at: { x: -8800, y: 620, z: 900 }, distance: 6200, height: 520, par: 170,
     who: ['She grew up on Cleftmoor and learned to fly in its gorge, with her lights off.', 'Small, quick, and hardly ever higher than the cliffs.'],
     trait: 'She rolls round her own path and off your nose. Hold your fire until she comes out of it, and mind the rock.',
@@ -40,7 +41,7 @@ export const RIVALS = [
     words: { in: 'This is my valley, Ember One. Mind the walls. They do not move for visitors.', hit: 'The rock got you, or I did. It comes to the same thing down here.', half: 'You followed me through there? Nobody follows me through there.', last: 'Careful, careful. I am losing hold of her.', down: 'You fly it well. Come back some day, when nobody is shooting.' },
   },
   {
-    id: 'rival-lamplighter', name: 'Lamplighter', aircraft: 'fs17', trick: 'cut', skill: 0.7, tough: 3, turn: 1.12, prize: 800,
+    id: 'rival-lamplighter', name: 'Lamplighter', aircraft: 'fs17', trick: 'cut', last: 'deck', skill: 0.7, tough: 3.8, turn: 1.12, prize: 800,
     place: 'Harrow', sky: 'night', at: { x: -5200, y: 1300, z: 5600 }, distance: 7000, height: 1100, par: 180,
     who: ['Flies only at night, low over the rooftops, with one white lamp lit so that you can see him coming.', 'Nobody has turned inside him yet.'],
     trait: 'He turns tighter than you and stops short when followed. Use your speed: go through, go up, and come down on him.',
@@ -48,7 +49,7 @@ export const RIVALS = [
     words: { in: 'Look at all those windows, Ember One. Shall we give them something to watch?', hit: 'Lights out. One moment, and I will light you again.', half: 'Half my lamps are gone. Good. I see better in the dark.', last: 'I can smell the fire from here. Not yet. Not yet.', down: 'Put the lamp out when you leave, will you?' },
   },
   {
-    id: 'rival-daybreak', name: 'Daybreak', aircraft: 'vg31', trick: 'over', skill: 0.8, tough: 3.2, turn: 1, prize: 1000, sun: true,
+    id: 'rival-daybreak', name: 'Daybreak', aircraft: 'vg31', trick: 'over', last: 'curtain', skill: 0.8, tough: 4, turn: 1, prize: 1000, sun: true,
     place: 'The Tines', sky: 'dawn', at: { x: 0, y: 4700, z: 0 }, distance: 8500, height: 5000, par: 180,
     who: ['The fastest pilot they have. She comes out of the low sun, once, high over the clouds.', 'She has never needed to come twice.'],
     trait: 'She climbs over the top when you get behind her. Do not chase her up: turn under her and meet her as she drops.',
@@ -56,7 +57,7 @@ export const RIVALS = [
     words: { in: 'You are looking into the sun, Ember One. That is where I will be.', hit: 'Once. It is always once.', half: 'Twice, then. You are the first I have had to say that to.', last: 'The sun is up, and you are still here. Why are you still here?', down: 'So this is how it looks from the other side.' },
   },
   {
-    id: 'rival-oldseven', name: 'Old Seven', aircraft: 'sf26', trick: 'roll', skill: 1, tough: 4, turn: 1.08, prize: 2000,
+    id: 'rival-oldseven', name: 'Old Seven', aircraft: 'sf26', trick: 'roll', last: 'headon', skill: 1, tough: 5.4, turn: 1.08, prize: 2000,
     place: 'Stonewake', sky: 'storm', at: { x: 7600, y: 2600, z: 5200 }, distance: 7800, height: 2700, par: 220,
     who: ['He wore the 07 before you did, and left with it one night, in weather like this.', 'He knows everything your aircraft can do. He taught it half of it.'],
     trait: 'Your own jet, flown by whoever knew it first. He rolls when followed, and hides in the towers of the storm.',
@@ -81,7 +82,7 @@ export const DUELS = RIVALS.map((r, i) => ({
   lives: 1, par: r.par, lead: 1.2,
   ranks: r.ranks ?? { S: Math.round(S(r) / 100) * 100, A: A(r), B: B(r) },
   goal: { island: r.place, reach: 2600 }, start: { at: { ...r.at, toward: { x: 0, z: 0 } } },
-  phases: [{ goal: `Beat ${r.name}`, plan: `Shoot down ${r.name}, one against one`, mood: 'boss', objective: { type: 'duel' },
+  phases: [{ goal: `Beat ${r.name}`, plan: `Shoot down ${r.name}, one against one`, mood: 'duel', objective: { type: 'duel' },
     groups: [{ n: 1, kind: 'ace', rival: r, bearing: 0, distance: r.distance, height: r.height, hold: 8 }],
     start: { toast: `${r.name}: one against one` } }],
 }));
