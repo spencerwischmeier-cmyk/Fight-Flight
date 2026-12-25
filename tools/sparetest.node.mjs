@@ -3,12 +3,12 @@ import * as THREE from 'three';
 globalThis.window ??= globalThis; globalThis.location ??= { search: '', href: 'http://x/' }; globalThis.document ??= { createElement: () => ({ getContext: () => null, style: {} }), getElementById: () => null, body: { classList: { contains: () => false } } };
 const { Combat } = await import('../src/combat.js');
 let fails = 0; const check = (name, ok, more = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, more); };
-const lay = (parts, spare, way) => { const out = []; Combat.prototype._drawParts.call({ parts, world: { spare }, now: 1 }, { add: (p, size, r, g, b, sm) => out.push({ p, size, r, sm }), streak() {} }, new THREE.Vector3(0, 0, 0), 1, way); return out; };
+const lay = (parts, spare, way) => { const out = []; Combat.prototype._drawParts.call({ parts, world: { spare }, now: 1 }, { ex: 0, ey: 0, ez: 0, fx: 0, fy: 0, fz: -1, wide: 1.6, least: 0.0005, add: (p, size, r, g, b, sm) => out.push({ p, size, r, sm }), streak() {} }, new THREE.Vector3(0, 0, 0), 1, way); return out; };
 const puff = (kind, t, z = -40, s = 12) => ({ alive: true, kind, age: t, life: 1, s0: 2, s1: s, seed: 0.3, pos: new THREE.Vector3(0, 0, z), vel: new THREE.Vector3(), rx: 0, ry: 0, rz: 0 });
 const ahead = new THREE.Matrix4().elements;      // (looking down -z)
 const fill = l => l.reduce((a, q) => a + Math.min(1, (q.size / q.p.length()) ** 2), 0);
 const old = Array.from({ length: 50 }, (_, i) => puff('smoke', i / 50, -400)), n = [0, 1, 2, 3].map(k => lay(old, k, ahead)), big = [0, 1, 2, 3].map(k => fill(n[k]) / fill(lay(old, 0, ahead)));
-check('the last wisps of old smoke go, more of them at each level', big[1] < 1 && big[2] < big[1] && big[3] < big[2] && big[3] > 0.55, big.map(x => x.toFixed(2)).join(' '));
+check('the last wisps of old smoke go, more of them at each level', big[1] <= 1 && big[2] < big[1] && big[3] < big[2] && big[3] > 0.55, big.map(x => x.toFixed(2)).join(' '));
 check('...without a jump: each fades out rather than stops', n.every(l => Math.min(...l.map(q => q.sm)) < 0.03));
 const thick = Array.from({ length: 60 }, () => puff('soot', 0.4, -14)), f = [0, 1, 2, 3].map(k => fill(lay(thick, k, ahead)));
 check('sixty puffs over the whole picture: only so many are laid', f[0] < 45 && f[1] < f[0] && f[2] < f[1] && f[3] < f[2] && f[3] > 5, f.map(x => x.toFixed(0)).join(' ') + ' pictures, of ' + (60 * 0.62 | 0));

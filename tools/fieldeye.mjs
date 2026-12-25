@@ -20,11 +20,12 @@ try {
   await page.waitForFunction('document.body.classList.contains("ready") && window.__game?.landing', { timeout: 100000 });
   const draw = n => page.evaluate(n => new Promise(r => { let k = 0; const f = () => (++k > n ? r() : requestAnimationFrame(f)); f(); }), n);
   await page.evaluate(sky => {
-    const G = window.__game, R = G.rig, M = window.__flight?.camera ?? G.camera, up = R.update.bind(R), f = G.scenery.base; window.__eye = null;
+    const G = window.__game, R = G.rig, M = G.camera, up = R.update.bind(R), B = G.scenery.base, f = { x: B.x, z: B.z, height: B.height, ax: Math.cos(B.heading), az: Math.sin(B.heading) }; window.__eye = null;
     const put = () => { const e = window.__eye; if (!e) return; const at = (u, v) => [f.x + f.ax * u - f.az * v, f.z + f.az * u + f.ax * v], a = at(e[0], e[1]), b = at(e[3], e[4]); M.position.set(a[0], f.height + e[2], a[1]); M.up.set(0, 1, 0); M.lookAt(b[0], f.height + e[5], b[1]); if (e[6]) { M.fov = e[6]; M.updateProjectionMatrix(); } M.updateMatrixWorld(); };
     R.update = (...a) => { const r = up(...a); put(); return r; };
     G.scenery.setHomeSky(sky); for (const c of [G.scenery.around]) while (c?.tasks?.length) c.tasks.shift()();
-    document.head.insertAdjacentHTML('beforeend', '<style>body > *:not(canvas):not(#game):not(#c) { visibility: hidden !important } canvas { visibility: visible !important }</style>');
+G.takeoff.from = null; G.begin({ mode: 'free' }); if (G.takeoff.on) G.takeoff.skip?.(); G.combat.update = () => {}; G.flight.update = () => {};
+    document.head.insertAdjacentHTML('beforeend', '<style>#hud, #ui, #touch, .btn, button, #radar { visibility: hidden !important }</style>');
   }, sky);
   let first = true;
   for (const [name, v] of Object.entries(JSON.parse(views))) {
