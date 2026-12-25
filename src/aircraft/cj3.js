@@ -7,6 +7,7 @@
 // small fins splayed under the tail; an air-brake door on each flank; gun ports low on each side of the nose.
 import * as K from '../airframe-kit.js';
 import { plainPipe } from './pipes.js';
+import { vents } from './vents.js';
 import { fence, tipped, tipSpans } from './tips.js';
 import { flatScreen, pane } from './panes.js';
 import * as F from './foes-kit.js';
@@ -143,7 +144,7 @@ export function* steps({ far = false } = {}) {
   const c = far ? null : K.crew({ head: HEAD, hood: CAN });          // (no pilot in the far shape: nobody can see one from there)
   if (!far) {
     skin.push(can.fairing);
-    dark.push(...K.probes(BODY, [-6.5], 0.8), ...[1, -1].flatMap(s => K.louvres({ x0: s * 0.3, x1: s * 0.44, z: 5.35, n: 7, gap: 0.085, deep: 0.035, skinY: BODY.topY })),
+    dark.push(...K.probes(BODY, [-6.5], 0.8), ...[1, -1].flatMap(s => vents({ x0: s * 0.3, x1: s * 0.44, z: 5.35, n: 7, gap: 0.085, deep: 0.035, skinY: BODY.topY })),
     K.pitot([TIP_X + 0.14, wingY(TIP_X), -0.28], 0.6), K.blade(0, BODY.bottomY(-1.5, 0), -1.5, -1));
     out.frame = can.frame; out.seat = K.merge([c.seat, ...can.struts]);          // (no formation-light strips: its age had none)
   }

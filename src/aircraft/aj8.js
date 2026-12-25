@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
 import { plainPipe } from './pipes.js';
+import { scoop } from './vents.js';
 import { tipped, tipSpans } from './tips.js';
 import { flatScreen, pane } from './panes.js';
 import { boatTail } from './boattail.js';
@@ -120,6 +121,7 @@ export function* steps({ far = false } = {}) {
     dark.push(F.box(0.2, 0.2, 0.05, GUN.x, GUN.y, GUN.z + 0.3));                     // the clamp that holds the barrels
     const ball = new THREE.SphereGeometry(0.1, 10, 8); ball.translate(0, BODY.topY(-7.05, 0) + 0.035, -7.05);            // a sensor ball ahead of the windscreen
     skin.push(can.fairing);
+    if (!K.GRADE.plain) for (const s of [1, -1]) { const sc = scoop({ x: s * 0.62, z: 5.5, long: 0.8, wide: 0.12, high: 0.13, skinY: BODY.topY, uv: F.up }); skin.push(...sc.skin); dark.push(...sc.dark); }          // cooling air for the engines
     dark.push(...K.probes(BODY, [-7.1, -6.75]),
     K.flat(ball), K.pitot([-6.6, wingY(6.6), -1.03], 0.7), K.blade(0, BODY.bottomY(-2.0, 0), -2.0, -1), K.blade(0, BODY.bottomY(3.6, 0), 3.6, -1));
     out.frame = can.frame; out.seat = K.merge([c.seat, ...can.struts]); out.lights = K.merge(lights);

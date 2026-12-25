@@ -10,6 +10,7 @@ import * as K from '../airframe-kit.js';
 import { tipped, tipSpans } from './tips.js';
 import { boatTail } from './boattail.js';
 import * as F from './foes-kit.js';
+import { vents } from './vents.js';
 
 const { DEG, lerp } = K;
 
@@ -128,7 +129,7 @@ export function* steps({ far = false } = {}) {
     skin.push(can.fairing);
     // the body closing between the two jet pipes, to a flat edge at the very tail
     skin.push(...boatTail({ body: BODY, x: ENGINE_X, y: ENGINE_Y, r0: 0.62, r1: 0.47, start: 8.0, exit: EXIT_Z, z0: TAIL_Z, z1: 9.6, uvTop: F.uvTop, uvBottom: F.uvBottom }));
-    dark.push(...K.probes(BODY, [-8.3]), ...[1, -1].flatMap(s => K.louvres({ x0: s * (ENGINE_X - 0.2), x1: s * (ENGINE_X + 0.36), z: 5.5, n: 3, gap: 0.2, deep: 0.055, rake: -0.32, skinY: BODY.topY })),
+    dark.push(...K.probes(BODY, [-8.3]), ...[1, -1].flatMap(s => vents({ x0: s * (ENGINE_X - 0.2), x1: s * (ENGINE_X + 0.36), z: 5.5, n: 3, gap: 0.2, deep: 0.055, rake: -0.32, skinY: BODY.topY })),
     K.pitot([0, -0.12, NOSE_Z]), K.blade(0, BODY.topY(-1.6, 0), -1.6, 1), K.blade(0, BODY.bottomY(-6.6, 0), -6.6, -1), F.barrel(1.0, 0.14, -3.85, -3.3, 0.04),
       F.barrel(0.42, 0.3, -7.85, -6.3, 0.028, 8));          // the gun's port in the right strake; a fixed refuelling probe beside the nose
     out.frame = can.frame; out.seat = c.seat; out.lights = K.merge(lights);

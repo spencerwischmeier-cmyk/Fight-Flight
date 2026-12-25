@@ -7,6 +7,7 @@
 // docs/AIRCRAFT.md says what build() must return; the kit in src/airframe-kit.js makes the pieces.
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
+import { scoop, vents } from './vents.js';
 
 const { DEG, lerp, clamp, uvTop, uvBottom, uvTail } = K;
 const gauss = x => Math.exp(-x * x);
@@ -86,6 +87,7 @@ export function* steps({ far = false } = {}) {
 
     // the boom, and on its end one half of the wishbone tail
     skin.push(K.pod({ ...BOOM(s), n: far ? 6 : 12, uvTop, uvBottom }));
+    if (!far && !K.GRADE.plain) { const sc = scoop({ x: s * BOOM_X, z: 1.75, long: 0.75, wide: 0.1, high: 0.12, skinY: K.podBody(BOOM(s)).topY, uv: uvTop }); skin.push(...sc.skin); dark.push(...sc.dark); }          // cooling air for the wheel bay and what sits behind it
     const fin = K.flyingSurface({
       at: finAt(s), far, K: Kc, normal: finNormal(s), wicks: 2, spans: far ? [-0.2, FIN_L + 0.03] : [-0.2, 0, 0.9, 1.8, FIN_L - 0.2, FIN_L + 0.03],
       cut: { ...RUDDERVATOR, frac: st => 1 - lerp(0.7, 0.46, st.s / FIN_L) / K.chordOf(st) },
@@ -130,7 +132,7 @@ export function* steps({ far = false } = {}) {
     // the air brake: a plate under the belly, opening downward about its front edge
     const brake = K.airbrake({ x0: -0.3, x1: 0.3, z0: -0.5, z1: 0.6, skinY: bottomY, up: -1, uv: uvBottom });
     out.brake = brake.moving; hinges.brake = brake.hinge; drives.brake = { brake: 55 * DEG, max: 60 * DEG };
-    dark.push(brake.well);
+    if (!K.GRADE.plain) dark.push(brake.well);
     // a bullet fairing where the two tail surfaces meet, and a gun fairing under the nose on the right
     skin.push(K.pod({ x: 0, y: APEX_Y - 0.02, rx: 0.075, ry: 0.085, n: 8, uvTop, uvBottom, stations: [[4.3, 0.04], [4.6, 1], [5.6, 1], [5.95, 0.5], [6.05, 0.04]] }));
     skin.push(K.fairing({ x: 0.15, z0: -4.6, z1: -3.2, rx: 0.09, ry: 0.06, skinY: bottomY, up: -1, uv: uvBottom }));       // (kept inside the nose's width all the way)
@@ -146,7 +148,7 @@ export function* steps({ far = false } = {}) {
   const c = K.crew({ head: HEAD, hood: CAN });
   if (can.fairing) skin.push(can.fairing);
   if (!far) dark.push(...K.probes(BODY, [-5.1, -4.8]), ...K.muzzle({ x: 0.15, y: bottomY(-4.4, 0.15) - 0.03, z: -4.5, r: 0.03, trough: 0.4, skinY: bottomY, up: -1 }),
-    ...[1, -1].flatMap(s => K.louvres({ x0: s * 0.16, x1: s * 0.46, z: 1.2, n: 4, rake: 0.12, skinY: topY })),
+    ...[1, -1].flatMap(s => vents({ x0: s * 0.16, x1: s * 0.46, z: 1.2, n: 4, rake: 0.12, skinY: topY })),
     K.blade(0, topY(0.9, 0), 0.9, 1), K.blade(0, bottomY(-3.2, 0), -3.2, -1));
 
   Object.assign(out, {

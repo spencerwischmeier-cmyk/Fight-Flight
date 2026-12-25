@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
 import { tipped, tipSpans } from './tips.js';
+import { vents } from './vents.js';
 
 const { DEG, lerp, clamp, uvTop, uvBottom, uvTail } = K;
 const gauss = x => Math.exp(-x * x);
@@ -19,13 +20,13 @@ const top = (x, y, z) => uvTop(x, z), bottom = (x, y, z) => uvBottom(x, z);
 const KEYS = [
   // z      w     yt     yb     yc     a    b
   [-8.4, 0.02, -0.10, -0.14, -0.12, 2.0, 0.75],
-  [-7.8, 0.21, 0.05, -0.25, -0.10, 2.0, 0.78],
-  [-6.8, 0.41, 0.24, -0.40, -0.07, 2.0, 0.82],
-  [-5.6, 0.56, 0.40, -0.51, -0.05, 2.1, 0.85],
-  [-4.2, 0.67, 0.50, -0.58, -0.04, 2.2, 0.85],
-  [-2.8, 0.78, 0.56, -0.64, -0.03, 2.4, 0.82],
-  [-1.2, 0.86, 0.60, -0.68, -0.02, 2.5, 0.80],
-  [0.8, 0.90, 0.62, -0.68, -0.02, 2.5, 0.80],
+  [-7.8, 0.23, 0.05, -0.25, -0.12, 1.9, 0.98],          // (round 13: a sharp edge along the nose, running into the wing's root)
+  [-6.8, 0.46, 0.24, -0.40, -0.12, 1.8, 1.08],
+  [-5.6, 0.64, 0.40, -0.51, -0.13, 1.8, 1.12],
+  [-4.2, 0.78, 0.50, -0.58, -0.14, 1.9, 1.12],
+  [-2.8, 0.88, 0.56, -0.64, -0.14, 2.1, 1.05],
+  [-1.2, 0.92, 0.60, -0.68, -0.12, 2.4, 0.92],
+  [0.8, 0.92, 0.62, -0.68, -0.07, 2.5, 0.82],
   [2.8, 0.88, 0.62, -0.66, -0.02, 2.4, 0.78],
   [4.6, 0.80, 0.58, -0.60, -0.01, 2.3, 0.76],
   [6.0, 0.70, 0.56, -0.56, 0.00, 2.1, 0.75],
@@ -133,7 +134,7 @@ export function* steps({ far = false } = {}) {
     // the air brake: a plate under the belly, opening downward about its front edge
     const brake = K.airbrake({ x0: -0.32, x1: 0.32, z0: 0.6, z1: 1.9, skinY: bottomY, up: -1, uv: uvBottom });
     out.brake = brake.moving; hinges.brake = brake.hinge; drives.brake = { brake: 55 * DEG, max: 60 * DEG };
-    dark.push(brake.well);
+    if (!K.GRADE.plain) dark.push(brake.well);
     // a gun fairing low on the right of the nose, and a small keel fin under the tail
     skin.push(K.fairing({ x: 0.2, z0: -6.5, z1: -4.8, rx: 0.1, ry: 0.06, skinY: bottomY, up: -1, uv: uvBottom }));
     const keel = sv => ({ le: [0, bottomY(5.6, 0) + 0.08 - sv, 4.7 + sv * 1.5], te: [0, bottomY(5.6, 0) + 0.08 - sv, 6.6 - sv * 0.4], t: 0.06, s: sv });
@@ -146,7 +147,7 @@ export function* steps({ far = false } = {}) {
   const c = K.crew({ head: HEAD, hood: CAN });
   if (can.fairing) skin.push(can.fairing);
   if (!far) dark.push(...K.probes(BODY, [-7.4, -7.05]), ...K.muzzle({ x: 0.2, y: bottomY(-6.3, 0.2) - 0.03, z: -6.4, r: 0.03, skinY: bottomY, up: -1 }),
-    ...[1, -1].flatMap(s => K.louvres({ x0: s * 0.1, x1: s * 0.46, z: 4.9, n: 3, gap: 0.21, deep: 0.06, rake: 0.3, skinY: topY })),
+    ...[1, -1].flatMap(s => vents({ x0: s * 0.1, x1: s * 0.46, z: 4.9, n: 3, gap: 0.21, deep: 0.06, rake: 0.3, skinY: topY })),
     K.pitot([0, -0.12, NOSE_Z], 0.7), K.blade(0, topY(2.6, 0), 2.6, 1), K.blade(0, bottomY(-4.4, 0), -4.4, -1));
 
   Object.assign(out, {

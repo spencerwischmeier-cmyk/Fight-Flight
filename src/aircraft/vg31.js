@@ -10,6 +10,7 @@ import * as K from '../airframe-kit.js';
 import { tipped, tipSpans } from './tips.js';
 import { flatScreen, pane } from './panes.js';
 import { boatTail } from './boattail.js';
+import { vents } from './vents.js';
 
 const { DEG, lerp, clamp, uvTop, uvBottom, uvTail } = K;
 const gauss = x => Math.exp(-x * x);
@@ -195,7 +196,7 @@ export function* steps({ far = false } = {}) {
     // the air brake: a plate on the back between the engines, opening upward about its front edge
     const brake = K.airbrake({ x0: -0.5, x1: 0.5, z0: 1.7, z1: 3.5, skinY: topY, uv: uvTop });
     out.brake = brake.moving; hinges.brake = brake.hinge; drives.brake = { brake: 50 * DEG, max: 55 * DEG };
-    dark.push(brake.well);
+    if (!K.GRADE.plain) dark.push(brake.well);
     // a blade down the middle of the intake's mouth: one duct for each engine
     skin.push(...K.pylon({ x: 0, y: -0.72, z0: -3.55, z1: -2.3, drop: 0.54, thick: 0.07, rail: 0, uv: uvBottom }));
     // the body closing between the jet pipes; a gun fairing low on the right of the nose; a sensor ball under it
@@ -214,7 +215,7 @@ export function* steps({ far = false } = {}) {
   if (can.fairing) skin.push(can.fairing);
   if (!far) {
     dark.push(...K.probes(BODY, [-8.95, -8.6]), ...K.muzzle({ x: 0.42, y: bottomY(-6.75, 0.42) - 0.03, z: -6.85, skinY: bottomY, up: -1 }),
-      ...[1, -1].flatMap(s => K.louvres({ x0: s * (ENGINE_X - 0.13), x1: s * (ENGINE_X + 0.13), z: 4.2, n: 9, gap: 0.1, deep: 0.04, skinY: topY })),
+      ...[1, -1].flatMap(s => vents({ x0: s * (ENGINE_X - 0.13), x1: s * (ENGINE_X + 0.13), z: 4.2, n: 9, gap: 0.1, deep: 0.04, skinY: topY })),
     K.pitot([0, -0.14, NOSE_Z]), K.blade(0, topY(-0.9, 0), -0.9, 1), K.blade(0, bottomY(-5.6, 0), -5.6, -1));
     // a light strip on each side of the fin, up on the cap: above the roundel and the number, clear of the rudder
     for (const n of [1, -1]) {

@@ -11,6 +11,7 @@ import * as K from '../airframe-kit.js';
 import { tipped, tipSpans } from './tips.js';
 import { flatScreen, pane } from './panes.js';
 import { boatTail } from './boattail.js';
+import { vents } from './vents.js';
 
 const { DEG, lerp, clamp, uvTop, uvBottom, uvTail } = K;
 const gauss = x => Math.exp(-x * x);
@@ -38,7 +39,7 @@ const BODY = K.makeBody(KEYS, (z, x, xh) => {
   const keep = 1 - Math.pow(xh, 5);
   return 0.14 * ramp(-4.0, -2.3, z) * (1 - ramp(-0.5, 2.5, z)) * gauss(x / 0.5) * keep               // the spine behind the canopy
     + 0.1 * ramp(1.5, 4.0, z) * gauss((Math.abs(x) - ENGINE_X) / 0.55) * keep;                      // a swell over each engine
-});
+}, [4, 0.5]);          // (a flat belly with round corners: the heavy one is a box)
 const { topY, bottomY } = BODY;
 
 // ---- the wing, seen from above: swept, with a tooth where the outer panel's leading edge steps forward
@@ -131,12 +132,12 @@ export function* steps({ far = false } = {}) {
     // a scoop on each shoulder, above the wing root, sinking back into the widening body
     yield;
     const it = K.intake({
-      join: far ? null : { body: BODY, inner: 180, r: 0.14 }, sign: s, centre: [1.22, 0.22], half: [0.4, 0.34], square: 0.5, lean: 0.03, rakeFrom: [0.85, 0.5], rake: [0.7, 0.2], uv: uvTop, n: far ? 6 : 22, probe: far ? 0 : 5,
+      join: far ? null : { body: BODY, inner: 180, r: 0.14 }, sign: s, centre: [1.22, 0.22], half: [0.4, 0.34], square: 0.3, lean: 0.03, rakeFrom: [0.85, 0.5], rake: [0.3, 0.75], uv: uvTop, n: far ? 6 : 22, probe: far ? 0 : 5,
       outer: far ? [[MOUTH_Z, 1.0, 1], [0.2, 0.5, 0]] : [[3.0, 0.4, 0], [1.2, 0.8, 0], [-0.8, 1.0, 0.1], [-2.5, 1.01, 0.7], [-3.1, 1.0, 1], [-3.19, 0.985, 1], [-3.21, 0.95, 1], [-3.17, 0.9, 1], [-3.0, 0.88, 0.9]],
       duct: far ? [[MOUTH_Z + 0.02, 0.95, 1], [MOUTH_Z + 0.08, 0.03, 1]] : [[-3.0, 0.88, 0.9], [-2.6, 0.84, 0.5], [-2.2, 0.74, 0.2], [-1.9, 0.6, 0], [-1.8, 0.03, 0]],
     });
     skin.push(it.skin); dark.push(it.inside);
-    if (!far) { const sp = K.splitter({ back: 0.85, deep: 1.25, body: BODY, lip: -3.21, sign: s, centre: [1.22, 0.22], half: [0.4, 0.34], rakeFrom: [0.85, 0.5], rake: [0.7, 0.2], uv: uvTop }); skin.push(...sp.skin); dark.push(...sp.dark); }      // the plate that keeps the mouth off the body, and the slot behind it
+    if (!far) { const sp = K.splitter({ back: 0.85, deep: 1.25, body: BODY, lip: -3.21, sign: s, centre: [1.22, 0.22], half: [0.4, 0.34], rakeFrom: [0.85, 0.5], rake: [0.3, 0.75], uv: uvTop }); skin.push(...sp.skin); dark.push(...sp.dark); }      // the plate that keeps the mouth off the body, and the slot behind it
 
     yield;
     const nz = K.nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 7.9, exit: EXIT, r0: 0.62, r1: 0.46, pipeEnd: 7.0, tail: TAIL_Z, petals: 12, n: far ? 8 : 26, far });
@@ -163,7 +164,7 @@ export function* steps({ far = false } = {}) {
     // the air brake: a plate on the back, opening upward about its front edge
     const brake = K.airbrake({ x0: -0.55, x1: 0.55, z0: 3.0, z1: 4.9, skinY: topY, uv: uvTop });
     out.brake = brake.moving; hinges.brake = brake.hinge; drives.brake = { brake: 50 * DEG, max: 55 * DEG };
-    dark.push(brake.well);
+    if (!K.GRADE.plain) dark.push(brake.well);
     // the weapons pack under the belly, the body closing between the jet pipes, a gun fairing low on the left of the nose
     skin.push(K.fairing({ x: 0, z0: -1.6, z1: 4.8, rx: 0.6, ry: 0.2, skinY: bottomY, up: -1, uv: uvBottom, n: 10, rows: 12 }));
     skin.push(...boatTail({ body: BODY, x: ENGINE_X, y: ENGINE_Y, r0: 0.62, r1: 0.46, start: 7.9, exit: EXIT, z0: TAIL_Z, z1: 9.35, uvTop, uvBottom }));
@@ -178,7 +179,7 @@ export function* steps({ far = false } = {}) {
   const c = K.crew({ head: HEAD, hood: CAN }), c2 = K.crew({ head: HEAD2 });
   if (can.fairing) skin.push(can.fairing);
   if (!far) dark.push(...K.probes(BODY, [-9.0, -8.6]), ...K.muzzle({ x: -0.36, y: bottomY(-7.1, -0.36) - 0.03, z: -7.2, skinY: bottomY, up: -1 }),
-    ...[1, -1].flatMap(s => K.louvres({ x0: s * (ENGINE_X - 0.3), x1: s * (ENGINE_X + 0.3), z: 5.5, rake: 0.15, skinY: topY })),
+    ...[1, -1].flatMap(s => vents({ x0: s * (ENGINE_X - 0.3), x1: s * (ENGINE_X + 0.3), z: 5.5, rake: 0.15, skinY: topY })),
     K.blade(0, topY(-0.7, 0), -0.7, 1), K.blade(0, topY(2.4, 0), 2.4, 1), K.blade(0.5, bottomY(-4.6, 0.5), -4.6, -1), K.blade(-0.5, bottomY(-4.6, -0.5), -4.6, -1));
 
   Object.assign(out, {
