@@ -220,7 +220,7 @@ export const MISSIONS = [
     brief: ['m4Brief1', 'm4Brief2', 'm4Brief3'],
     expect: 'Four cargo ships in two convoys, each led by a warship with flak, guns and missiles. Fighters fly cover. The warships are worth a lot, but only the cargo ships have to go down.',
     suits: { by: 'armour', text: 'Slow and tough does well here: the warships hit hard and rockets want a steady run in.' },
-    lives: 4, par: 300, ranks: { S: 8200, A: 6400, B: 3500, easy: { S: 7450, A: 6500, B: 4800 }, hard: { S: 8800, A: 6300, B: 3800 } },       // (round 7: 800 lower each: the friendly pair may sink one ship, which is worth nothing to the player)
+    lives: 5, par: 300, ranks: { S: 8200, A: 6400, B: 3500, easy: { S: 7450, A: 6500, B: 4800 }, hard: { S: 8800, A: 6300, B: 3800 } },       // (round 7: 800 lower each: the friendly pair may sink one ship, which is worth nothing to the player)
     goal: { island: 'Kiln Head', reach: 3200 },
     start: { out: 15000 },
     leaks: 2,

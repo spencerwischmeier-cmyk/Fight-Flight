@@ -16,7 +16,7 @@ export const HARDFROST = {
   brief: ['m14Brief1', 'm14Brief2'],
   expect: 'From a ship, in the dark. Low between the walls of the Long Sound their radar cannot see you, and the station sleeps: the first pass is free. Two aces wait behind it.',
   suits: { by: 'turn', text: 'One that turns well does best: two aces who work together are at the end of it.' },
-  lives: 5, par: 330, ranks: { S: 11200, A: 9000, B: 5500, easy: { S: 9500, A: 8800, B: 6600 }, hard: { S: 10800, A: 8800, B: 4200 } },       // (one more life than the air fights, for the station's guns)
+  lives: 5, par: 330, ranks: { S: 11200, A: 9000, B: 5500, easy: { S: 9500, A: 8300, B: 6200 }, hard: { S: 10800, A: 8800, B: 4200 } },       // (one more life than the air fights, for the station's guns)
   worth: { dome: 900, radar: 900, power: 300, mast: 250, fuel: 300, gun: 250, missile: 300 },
   goal: { island: 'Hoarfell', reach: 2600 },
   // the ship, metres from the goal; `heading` the way her bow points, toward the mouth of the Sound
