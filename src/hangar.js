@@ -745,6 +745,7 @@ export function install() {
   function showSheet(name) {
     if (!isOpen || asking || page) return false;
     sheet = name;
+    if (name === 'go') showJet(progress.selected.jet, true);      // (what stands there is what will be flown)
     layout(); render();
     (name === 'go' ? ui.goFree : ui.bookBack).focus({ preventScroll: true });
     return true;

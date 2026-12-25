@@ -907,7 +907,7 @@ body.m-words #toast{visibility:hidden}
 .hg-stats dt{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);white-space:nowrap}
 .hg-stats dd{margin:0;font-family:var(--display);font-weight:300;font-size:21px;line-height:1.05;letter-spacing:.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
 /* medals: a button a group along the top, then a line for each: its badge, what it asks, how near it is or the day it was won */
-.hg-groups button{min-width:46px;padding:0 8px}
+.hg-seats.hg-groups{gap:5px}.hg-seats.hg-groups button{min-width:46px;padding:0 8px}
 #hg-record{overflow:hidden}
 .hg-near{flex:none;font-size:12px}
 .hg-medals{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:4px;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:none;margin:-5px;padding:5px}
@@ -923,7 +923,7 @@ body.m-words #toast{visibility:hidden}
 .hg-medals small{flex:none;max-width:62px;font-size:10px;text-align:right;color:var(--ink-dim);font-variant-numeric:tabular-nums;white-space:nowrap}
 .hg-medals button[data-earned="1"] small{color:var(--amber)}
 /* the logbook: a wide page. The words about the hangar behind it step aside */
-#hangar[data-book="1"] .sheet{width:min(720px,100%)}
+#hangar[data-book="1"] .sheet{width:min(720px,100%);background:rgba(14,19,27,.95)}
 #hangar[data-book="1"] .hg-title{opacity:0}
 #hg-book{overflow:hidden}
 #hg-book-back{flex:none}
@@ -931,16 +931,16 @@ body.m-words #toast{visibility:hidden}
 .hg-spread .hg-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
 .hg-spread .hg-about{margin-top:8px;font-size:11px;line-height:1.3}
 .hg-log{border-left:1px solid var(--line);padding-left:16px}
-.hg-log p{margin:0;display:grid;grid-template-columns:42px minmax(0,1fr) minmax(0,.66fr) 26px 38px 38px;gap:7px;align-items:baseline;padding:3.5px 0;border-bottom:1px solid rgba(246,236,218,.1);font-size:11.5px;line-height:1.25;font-variant-numeric:tabular-nums}
+.hg-log p{margin:0;display:grid;grid-template-columns:42px minmax(0,1fr) minmax(0,.62fr) 28px 38px 44px;gap:6px;align-items:baseline;padding:3.5px 0;border-bottom:1px solid rgba(246,236,218,.1);font-size:11.5px;line-height:1.25;font-variant-numeric:tabular-nums}
 .hg-log span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hg-log span:nth-child(1),.hg-log span:nth-child(3){color:var(--ink-dim)}
 .hg-log span:nth-child(n+4){text-align:right}
 .hg-log p[data-kind="good"] span:last-child{color:var(--amber)}
 .hg-log p[data-kind="lost"] span:last-child{color:#ff9a86}
-.hg-log p[data-kind="head"] span{font-size:9px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-dim)}
+.hg-log p[data-kind="head"] span{font-size:9px;letter-spacing:.02em;text-transform:uppercase;color:var(--ink-dim)}
 @media (max-height:480px){.hg-spread .hg-stats{gap:3px 10px}.hg-spread .hg-stats dd{font-size:18px}.hg-log p{padding:2.5px 0}}
 @media (max-height:380px){.hg-spread .hg-stats dd{font-size:16px}.hg-log p{padding:1.5px 0}}
-@media (orientation:portrait){#hangar[data-book="1"] .sheet{height:min(86%,680px)}.hg-spread{grid-template-columns:minmax(0,1fr);align-content:start}.hg-spread .hg-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.hg-log{border-left:0;padding-left:0}}
+@media (orientation:portrait){#hangar[data-book="1"] .sheet{height:auto;max-height:86%}.hg-spread{grid-template-columns:minmax(0,1fr);align-content:start}.hg-spread .hg-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.hg-log{border-left:0;padding-left:0}}
 /* the foot of the panel: Back, and beside it "Take off", or on the Record tab the logbook and the aircraft */
 #hangar #hg-foot .wide{padding:0 4px;letter-spacing:.12em}
 #hangar #hg-foot :is(#hg-book-open,#hg-each){letter-spacing:.04em;font-size:11px}
