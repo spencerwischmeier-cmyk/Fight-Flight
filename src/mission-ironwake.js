@@ -17,7 +17,7 @@ export const IRONWAKE = {
   goal: { island: 'Harrow', reach: 2600 },
   start: { at: { x: -2000, y: 620, z: -31000, toward: { x: 14000, z: -18000 } } },
   // the ship, metres from the goal: where she is, her lap, how far her radar sees; the escorts' places beside her (right, ahead)
-  cruiser: { x: 14000, z: -18000, speed: 15, route: [{ x: 9000, z: -11500 }, { x: 15500, z: -8500 }, { x: 19000, z: -15000 }], sees: 9500, wakes: 900, escorts: [[-1500, 700], [1500, 300]], soft: { turret: 0.7, launcher: 0.7, radar: 0.8, engine: 0.65, core: 0.5 }, opens: 4 },
+  cruiser: { x: 14000, z: -18000, speed: 15, route: [{ x: 9000, z: -11500 }, { x: 15500, z: -8500 }, { x: 19000, z: -15000 }], sees: 9500, wakes: 900, escorts: [[-1500, 700], [1500, 300]], soft: { turret: 0.7, launcher: 0.7, radar: 0.6, engine: 0.65, core: 0.5 }, opens: 4 },
   calls: { win: 'm13Win' },
   phases: [
     {
@@ -35,16 +35,16 @@ export const IRONWAKE = {
     {
       goal: 'Break her open', plan: 'Her radar or her turrets first: break her open',
       objective: { type: 'strip' },
-      // (while her radar stands it calls in fighters; with it gone, those still to come never do)
+      // (while her radar stands it calls in fighters; with it gone, those still to come never do. The first take over a minute: two passes at it, so whoever goes for it first can be in time)
       groups: [
-        { n: 2, at: 45, bearing: 60, distance: 7000, height: 1500, hold: 7, kind: 'fighter', unless: 'radar', toast: 'Her radar has called in two fighters' },
-        { n: 1, at: 85, bearing: -70, distance: 7500, height: 1600, hold: 6, kind: 'ace', unless: 'radar', toast: 'An ace, on her radar\'s word' },
-        { n: 2, at: 130, bearing: 130, distance: 7000, height: 1500, hold: 6, kind: 'fighter', unless: 'radar', toast: 'Two more. Her radar is still up' },
+        { n: 2, at: 75, bearing: 60, distance: 7000, height: 1500, hold: 7, kind: 'fighter', unless: 'radar', toast: 'Her radar has called in two fighters' },
+        { n: 1, at: 120, bearing: -70, distance: 7500, height: 1600, hold: 6, kind: 'ace', unless: 'radar', toast: 'An ace, on her radar\'s word' },
+        { n: 2, at: 165, bearing: 130, distance: 7000, height: 1500, hold: 6, kind: 'fighter', unless: 'radar', toast: 'Two more. Her radar is still up' },
       ],
       friends: { parts: { turret: 2 }, n: 1, bearing: 28, distance: 320, hold: 3, after: 'sites', most: 2, toast: 'Two turrets gone: Ember Two is with you', say: 'w13Two',
         gone: { toast: 'Ember Two is out of missiles', say: 'w10Dry' } },
-      start: { toast: 'Radar gone: no more fighters' },
-      tips: [{ at: 5, toast: 'Two turrets gone: Ember Two comes in' }, { at: 24, toast: 'Tap a part of her to pick it' }],
+      start: { toast: 'Break her radar: no more fighters' },
+      tips: [{ at: 5, toast: 'Break two turrets to call Ember Two' }, { at: 24, toast: 'Tap a part of her to pick it' }],
       done: { }, rest: 0,
     },
     {

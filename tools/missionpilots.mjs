@@ -36,7 +36,8 @@ export function seaPilots(ctx) {
   const raider = (first = ['radar', 'turret', 'launcher', 'engine'], high = 2300, haste = false) => () => {
     calm();
     const run0 = game.missions.run, ph = run0.mission.phases[Math.max(0, run0.phase)], F = c.cruiser, G = game.missions.goal, type = ph.objective.type;
-    const jet = jetNear(type === 'close' ? 6000 : 4500);
+    // (whoever goes for the radar first goes for it: only a fighter right on him turns him away while it stands)
+    const jet = jetNear(type === 'close' ? 6000 : type === 'strip' && first[0] === 'radar' && F.count('radar') > 0 ? 1500 : 4500);
     if (jet && type !== 'reach' && !(haste && type === 'close')) { pick(jet); dog(jet); }
     else if (type === 'close' && F.up) { const a = toward({ x: F.pos.x, y: high, z: F.pos.z }); if (haste) inp.boost = Math.abs(a.ex) < 0.4 ? 1 : 0; else if (run0.st?.time < 34 && a.d < 11500) inp.brake = 1; }
     else if (F.up) {

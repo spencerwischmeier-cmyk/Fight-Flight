@@ -92,7 +92,8 @@ const sum = r => Math.abs(r.rows.reduce((n, x) => n + x[2], 0) - r.total) < 2;
   if (r) {
     check('the storm comes in as he closes, and the rainbow as he goes home', r.skies.join(', ') === 'overcast, storm over 40, rainbow over 30', r.skies.join(', '));
     check('over the cloud he comes in unseen, and it pays', r.unseen && r.rows.some(x => x[0] === 'Seen by radar' && x[2] === 1500), JSON.stringify(r.rows));
-    check('with her radar gone first no more fighters come', r.kills <= 2 && !r.toasts.includes('Her radar has called in two fighters'), `${r.kills} jets`);
+    const calls = /called in two|on her radar's word|Her radar is still up/, late = R.filter(x => x.toasts.includes('Radar destroyed') && x.toasts.slice(x.toasts.indexOf('Radar destroyed')).some(t => calls.test(t)));
+    check('once her radar is gone no more fighters come, and those never called in are worth points', !late.length && R.some(x => x.rows.some(q => q[0] === 'Jets never called in' && q[2] > 0)), `${late.length} late; ${R.map(x => x.kills)} jets`);
     check('Sundial is heard all the way', ['m13Storm', 'm13Stop', 'm13Light', 'm13Win'].every(k => r.said.includes(k)) || r.said.includes('mFlawless'), r.said.join(' '));
     check('the table adds up', sum(r), JSON.stringify(r.rows));
   }

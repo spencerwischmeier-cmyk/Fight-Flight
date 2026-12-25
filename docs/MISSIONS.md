@@ -130,7 +130,7 @@ Four parts: `close` (within 2,700 m of her over the sea), `strip` (break her ope
   Taken up from a checkpoint the mission starts in the weather it had come to (`skyAt`).
 - *Unseen or not* (`Stalk`). Her radar sees 9,500 m, but not through cloud, nor a jet under 70 m until it is 3,200 m off. The bar on the readout is a low run's. Unseen he gets 1,500 and the first pass free: she is asleep until
   he hits her or is 900 m away (`cruiser.wakes`, one word in `src/fortress.js`). Seen: 800 off, and every gun awake. In the first half minute the old cloud is thinning and the new one is not there yet: who boosts straight in is seen.
-- *Radar or turrets first.* A group with `unless: 'radar'` never comes once that part is gone; what those jets would have been worth is paid at 60% (`SCORE.spared`, row "Jets never called in"), so the safer way is not the poorer one.
+- *Radar or turrets first.* Her radar is soft (0.6) and calls fighters in at 75, 120 and 165 s of the second part: two or three passes at it, and the later ones never come. A group with `unless: 'radar'` never comes once that part is gone; what those jets would have been worth is paid at 60% (`SCORE.spared`, row "Jets never called in"), so the safer way is not the poorer one.
   Friends with `parts: { turret: 2 }` come in when so many parts are gone.
 - Her two escorts are worth 1,500 each and need not be sunk; they hold their long missiles until one is hit or he is close, and stop for her crew when she goes down (`calm`).
 - Stand-ins: 6 to 7 minutes for the sharp and the fair one, 10 to 12 for the slow, which never won on Hard.
