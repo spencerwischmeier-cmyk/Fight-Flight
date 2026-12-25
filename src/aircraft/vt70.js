@@ -45,9 +45,10 @@ const ELEVON = { a: 3.42, b: 5.08, frac: st => 1 - lerp(0.92, 0.7, (st.s - 3.42)
 const DROOP = 42 * DEG, TIP_X = 6.5, ALONG = x => (x - JOINT - 0.05) / Math.cos(DROOP), TIP_S = ALONG(TIP_X), HANG_Z = 4.2;
 const tipAt = sign => F.finSections(sign, [JOINT + 0.05, WING_Y], Math.PI / 2 + DROOP, [[0, LE(JOINT + 0.05), TE(JOINT + 0.05), 0.036], [TIP_S - 0.12, LE(TIP_X - 0.09), TE(TIP_X - 0.09), 0.032], [TIP_S, LE(TIP_X) + 0.32, TE(TIP_X) - 0.05, 0.03]]);
 const TIP_Y = WING_Y - TIP_S * Math.sin(DROOP);
-// ---- the foreplanes: on the body's edge, each turning whole; their back edges sweep forward
+// ---- the foreplanes: on the body's edge, each turning whole; their back edges sweep forward, and the root is cut away
+// along the body's side so that no corner comes up through the skin when they tip
 const FORE_Y = 0.03, FORE_PIVOT = [1.3, FORE_Y, -3.75], FLE = x => -5.3 + (x - 1.0) * SLOPE, FTE = x => -2.3 - (x - 1.0) * 0.16;
-const foreAt = sign => F.sections(sign, [[1.0, FLE(1.0), FTE(1.0), FORE_Y, 0.042], [3.0, FLE(3.0), FTE(3.0), FORE_Y + 0.12, 0.034], [3.1, FLE(3.1) + 0.16, FTE(3.1) - 0.02, FORE_Y + 0.125, 0.03]]);
+const foreAt = sign => F.sections(sign, [[1.25, FLE(1.25), -3.75, FORE_Y, 0.05], [1.66, FLE(1.66), FTE(1.66), FORE_Y + 0.02, 0.04], [3.0, FLE(3.0), FTE(3.0), FORE_Y + 0.12, 0.034], [3.1, FLE(3.1) + 0.16, FTE(3.1) - 0.02, FORE_Y + 0.125, 0.03]]);
 const MOUTH = { centre: [1.02, -0.8], half: [0.46, 0.35], rakeFrom: [0.56, -0.45], rake: [0.55, 0.6] }, LIP = -2.65;
 const RAILS = [2.75, 4.2];
 
@@ -130,7 +131,7 @@ export function build({ far = false } = {}) {
     F.mover(out, 'tip' + side, F.allMoving({ at: tp, spans: far ? [0, TIP_S - 0.12, TIP_S] : [0, 0.55, 1.1, TIP_S - 0.12, TIP_S], wicks: 2, pivot: hang, far, normal: [s * Math.sin(DROOP), Math.cos(DROOP), 0] }), hang, [Math.cos(DROOP), -s * Math.sin(DROOP), 0], { yaw: -s * 20 * DEG, roll: -s * 6 * DEG, brake: -26 * DEG, max: 34 * DEG });
 
     // the foreplane: its front edge comes UP to raise the nose (a positive turn), and it tips right down as an air brake
-    F.mover(out, 'foreplane' + side, F.allMoving({ at: foreAt(s), spans: far ? [1.0, 3.0, 3.1] : [1.0, 1.6, 2.3, 3.0, 3.1], wicks: 2, pivot: [s * FORE_PIVOT[0], FORE_PIVOT[1], FORE_PIVOT[2]], far }), [s * FORE_PIVOT[0], FORE_PIVOT[1], FORE_PIVOT[2]], [1, 0, 0], { pitch: 14 * DEG, brake: -24 * DEG, max: 27 * DEG });
+    F.mover(out, 'foreplane' + side, F.allMoving({ at: foreAt(s), spans: far ? [1.25, 1.66, 3.0, 3.1] : [1.25, 1.66, 2.3, 3.0, 3.1], pivot: [s * FORE_PIVOT[0], FORE_PIVOT[1], FORE_PIVOT[2]], far }), [s * FORE_PIVOT[0], FORE_PIVOT[1], FORE_PIVOT[2]], [1, 0, 0], { pitch: 14 * DEG, brake: -24 * DEG, max: 27 * DEG });
 
     // the pipe and its two paddles
     const p = pipe(s * ENGINE_X, far);
