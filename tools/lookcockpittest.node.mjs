@@ -40,4 +40,11 @@ for (const id of ['sf26', 'dl9', 'st44', 'cj3', 'tb12', 'aj8', 'vg31', 'fs17', '
   check(`${id}: done once only`, evenWalls(g) === 0);
   if (m.parts.dark) check(`${id}: the strips in the gaps are marked, and not every dark piece`, markSlits(m.parts.dark) > 0 && m.parts.dark.attributes.aSlit.array.some(v => v === 0));
 }
+{ // enemies and friends stand in the player's light; ships and sites, which are not metal, are left as they were
+  const { withFar } = await import('../src/effects.js'), { foeMaterial } = await import('../src/foe-look.js');
+  const far = { uDay: { value: new THREE.Vector2(1, 1) } }, once = f => f.split('uniform vec2 uDay;').length === 2 && f.split('*= uDay.').length === 4;
+  check('an aircraft takes jet.day', once(compile(withFar(new THREE.MeshStandardMaterial({ metalness: 0.25 }), far), 'standard').fragmentShader));
+  check('so does an enemy in its close paint', once(compile(foeMaterial(far, [1, 1, 1]), 'standard').fragmentShader));
+  check('a ship does not', !compile(withFar(new THREE.MeshStandardMaterial({ metalness: 0.05 }), far), 'standard').fragmentShader.includes('uDay'));
+}
 console.log(`look cockpit: ${n - bad} passed, ${bad} failed`); process.exit(bad ? 1 : 0);
