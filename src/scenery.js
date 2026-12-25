@@ -26,7 +26,7 @@ import { CRAGS, findFeet, buildCrags } from './crags.js';
 import { FLOE_VERT, FLOE_FRAG, bergMesh, driftMesh, floeTexels, publishNorth } from './north.js';
 import { buildNorth, northLamps } from './north-built.js';
 import { NEAR as FIELD_NEAR, YARD, nearJobs, yardShadow } from './base-near.js';
-import { Around, AROUND_PARS, AROUND_LEAN, AROUND_ROCK, AROUND_GROUND, AROUND_OPEN, AROUND_WET } from './around.js';
+import { Around, AROUND_PARS, AROUND_LEAN, AROUND_ROCK, AROUND_GROUND, AROUND_OPEN, AROUND_WET, AROUND_STONE } from './around.js';
 import { FIELD, FIELD_GLSL, layoutBase, builder, buildField, buildLighthouse, fieldLamps, lighthouseLamps } from './base.js';
 
 export const LAND_VERT = /* glsl */`
@@ -384,6 +384,8 @@ ${AROUND_GROUND}#endif
   float ribs = 0.0;
   // a face whose glow is over 2 has windows: panes 3.4 m apart along the wall and one row to a floor, some lit after dark
   float glow = vTint.a, gloss = 0.0;
+#ifdef STONY
+${AROUND_STONE}#endif
 #ifdef CLOSE
   if (glow < 0.0) {                                          // base-near.js says what each number is made of
     if (glow > -0.5) gloss = 0.35; else if (glow > -1.5) gloss = 1.0;
@@ -942,7 +944,7 @@ export function install() {
   // the harbour towns: each is two meshes in the same material, one for near and one for beyond FAR metres, and only
   // one of the two is drawn (neither when the town is behind the camera or lost in the haze)
   const townMat = new THREE.ShaderMaterial(builtLook());
-  if (around) { around.stones.material = townMat; around.onReady = () => { const sh = items.map(i => i.shade); around.shade(sh[islands.indexOf(big)].lit); shadeThing(around, sh); }; }
+  if (around) { around.stones.material = new THREE.ShaderMaterial({ ...builtLook(), defines: { STRUCT: 1, STONY: 1 } }); around.onReady = () => { const sh = items.map(i => i.shade); around.shade(sh[islands.indexOf(big)].lit); shadeThing(around, sh); }; }
   for (const t of towns) {
     const f = frameOf(t);
     t.meshes = [false, true].map(far => {

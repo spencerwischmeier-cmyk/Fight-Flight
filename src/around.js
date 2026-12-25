@@ -105,6 +105,22 @@ export const AROUND_WET = `
   }
 `;
 
+// what the walls and stones are made of (STRUCT and STONY): courses of field stone where the glow is under 0, else a boulder, wet and foaming at the water
+export const AROUND_STONE = `
+  if (vWorld.y < 0.06) discard;                              // (under the sea's face, which has no depth of its own to hide it)
+  if (glow < 0.0) {
+    vec2 wall = normalize(vec2(-Ng.z, Ng.x) + 1e-4), s = Ng.y > 0.6 ? p / vec2(0.44, 0.40) : vec2(dot(p, wall) / 0.47, vWorld.y / 0.22), sw = fwidth(s);
+    float seen = 1.0 - smoothstep(0.25, 0.9, max(sw.x, sw.y)); s.x += 0.5 * mod(floor(s.y), 2.0) + 0.3 * sin(floor(s.y) * 7.0);
+    vec2 f = abs(fract(s) - 0.5);
+    alb *= (0.78 + 0.44 * mid) * mix(0.84, (0.60 + 0.80 * fract(sin(dot(floor(s), vec2(12.99, 78.23))) * 43758.5453)) * (1.0 - 0.72 * smoothstep(0.33, 0.48, max(f.x, f.y))), seen);
+    glow = 0.0;
+  } else if (glow < 0.1) {
+    float grain = texture2D(uCover, vec2(p.x + p.y, vWorld.y * 1.3 + 0.4 * p.x) / 21.0).b - 0.505;
+    alb *= (1.0 + 2.2 * grain) * (0.75 + 0.5 * mid) * mix(0.45, 1.0, smoothstep(0.4, 1.6, vWorld.y));
+    alb = mix(alb, vec3(0.40), 0.6 * (1.0 - smoothstep(0.08, 0.30 + 0.5 * (fine - 0.3), vWorld.y)));
+  }
+`;
+
 // ---- the relief. Gullies as water cuts them: at every scale waves that run across the slope, so that their hollows run down it; the smaller
 // lean on the larger, which makes them join up like the branches of a tree.
 const hash = (i, j, k) => { let h = Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(k, 1274126177) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -188,10 +204,10 @@ export function aroundStones(B, isl, L, heightAt) {
       for (let i = 0; i <= m; i++) {
         const t = i / m, w = (rnd() - 0.5) * 0.5, u = u0 + (u1 - u0) * t + nu * w, v = v0 + (v1 - v0) * t + nv * w, g = y(u, v), b = { u, v, g, top: g + 1.15 + 0.3 * rnd() - (rnd() < 0.06 ? 0.7 : 0) };
         if (a && g > 3 && Math.abs(b.g - a.g) < 0.5 * len / m) {                                    // (here and there it has fallen down)
-          const c = 0.75 + 0.5 * rnd(), col = [0.255 * c, 0.243 * c, 0.222 * c], E = (q, s, h, y) => [q.u + nu * s * h, y, q.v + nv * s * h];
+          const c = 0.75 + 0.5 * rnd(), col = [0.215 * c, 0.204 * c, 0.182 * c], E = (q, s, h, y) => [q.u + nu * s * h, y, q.v + nv * s * h];
           B.solid((a.u + b.u) / 2, a.g - 1, (a.v + b.v) / 2);
-          for (const s of [-1, 1]) B.face([E(a, s, 0.45, a.g - 1), E(b, s, 0.45, b.g - 1), E(b, s, 0.25, b.top), E(a, s, 0.25, a.top)], col);
-          B.face([E(a, -1, 0.25, a.top), E(b, -1, 0.25, b.top), E(b, 1, 0.25, b.top), E(a, 1, 0.25, a.top)], col.map(x => x * 1.25));
+          for (const s of [-1, 1]) B.face([E(a, s, 0.45, a.g - 1), E(b, s, 0.45, b.g - 1), E(b, s, 0.25, b.top), E(a, s, 0.25, a.top)], col, -1);
+          B.face([E(a, -1, 0.25, a.top), E(b, -1, 0.25, b.top), E(b, 1, 0.25, b.top), E(a, 1, 0.25, a.top)], col.map(x => x * 1.15), -1);
         }
         a = b;
       }
@@ -199,9 +215,9 @@ export function aroundStones(B, isl, L, heightAt) {
     for (const [u, v, turn] of CROFTS) {
       const p = L.at(u, v), w = L.heading + turn, g = y(u, v), c = Math.cos(w), s = Math.sin(w);
       B.at(p.x, p.z, 0, c, s);
-      house(B, 0, 0, g, 13, 6.5, 3.2, 3, [0.52, 0.50, 0.45], [0.12, 0.125, 0.135], 2.4); house(B, 14, 5, g, 6, 10, 2.8, 2.6, [0.24, 0.225, 0.205], [0.17, 0.13, 0.10], 0);
+      house(B, 0, 0, g, 13, 6.5, 3.2, 3, [0.52, 0.50, 0.45], [0.12, 0.125, 0.135], 2.4); house(B, 14, 5, g, 6, 10, 2.8, 2.6, [0.24, 0.225, 0.205], [0.17, 0.13, 0.10], -1);
       B.box(-5.6, 0, g + 5, g + 7.4, 0.9, 0.9, [0.3, 0.28, 0.25]);
-      for (const [a, b, l, d] of [[0, -12, 34, 0.6], [0, 15, 34, 0.6], [-17, 1.5, 0.6, 27], [21, 1.5, 0.6, 27]]) B.box(a, b, g - 2, g + 1.1, l, d, [0.23, 0.22, 0.20]);
+      for (const [a, b, l, d] of [[0, -12, 34, 0.6], [0, 15, 34, 0.6], [-17, 1.5, 0.6, 27], [21, 1.5, 0.6, 27]]) B.box(a, b, g - 2, g + 1.1, l, d, [0.20, 0.19, 0.17], -1);
     }
   });
   // boulders: along the beach, thick in some places; and on the hill, under the rock
@@ -303,7 +319,7 @@ void main() {
   vSide = vec3(position.x * 2.0, position.y, own); vSun = vec3(dot(uSunDir, right), uSunDir.y, -dot(uSunDir.xz, normalize(in1.xz)));
   vec2 az = uSunDir.xz / max(uSunDir.y, 0.0244);
   float shade = aLook.w / 255.0 * (1.0 - 0.9 * textureLod(uWeather, (foot.xz - uDrift.xy + az * (uCloudLow + 300.0)) / 65536.0, 0.0).r);
-  vAlb = kind < 0.5 ? mix(vec3(0.031, 0.050, 0.022), vec3(0.054, 0.072, 0.026), own) : kind < 1.5 ? mix(vec3(0.042, 0.060, 0.029), vec3(0.066, 0.080, 0.032), own) : kind < 2.5 ? mix(vec3(0.062, 0.084, 0.028), vec3(0.110, 0.108, 0.036), own * own) : mix(vec3(0.048, 0.062, 0.024), vec3(0.120, 0.098, 0.036), own * own);
+  vAlb = kind < 0.5 ? mix(vec3(0.025, 0.041, 0.016), vec3(0.047, 0.062, 0.020), own) : kind < 1.5 ? mix(vec3(0.042, 0.060, 0.029), vec3(0.066, 0.080, 0.032), own) : kind < 2.5 ? mix(vec3(0.062, 0.084, 0.028), vec3(0.110, 0.108, 0.036), own * own) : mix(vec3(0.048, 0.062, 0.024), vec3(0.120, 0.098, 0.036), own * own);
   vec3 sunE = uSunLow * uSunK * shade * 0.3183;
   vAmb = (uAmbSky * 0.62 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.72) * uAmbK * dusky();
   if (uMoAc.x + uMoBc.x > 0.0) vAmb += momentLand(foot + vec3(0.0, 0.6 * tall, 0.0), normalize(vec3(-in1.x, 0.6, -in1.z))) * 0.3183;
