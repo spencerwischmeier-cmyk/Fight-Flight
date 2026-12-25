@@ -64,5 +64,13 @@ for (const id of NINE) {
   const g = made[0], n = g.attributes.normal, p = g.attributes.position, M = 5, mid = Math.floor(p.count / M / 2) * M, ang = Math.atan2(p.getY(mid) / 0.7, p.getX(mid) / 0.9), want = K.bodyNormal(body, p.getZ(mid), ang);
   ok(n.getX(mid) * want[0] + n.getY(mid) * want[1] + n.getZ(mid) * want[2] > 0.999, 'the join takes over the body\'s own light at its edge');
 }
+// ---- a right-hand intake's plate and its left-hand twin are mirror images, and stay by the mouth
+{
+  const body = K.makeBody([[-6, 1.1, 0.6, -0.7, 0, 2.6, 0.9], [0, 1.5, 0.7, -0.8, 0, 2.6, 0.9], [6, 1.5, 0.7, -0.8, 0, 2.6, 0.9]]), uv = () => [0.5, 0.5];
+  const box = sign => { const g = K.merge(Object.values(K.splitter({ sign, centre: [1.22, 0.22], half: [0.4, 0.34], rakeFrom: [0.85, 0.5], rake: [0.7, 0.2], body, lip: -3.2, uv })).flat()); g.computeBoundingBox(); return g.boundingBox; };
+  const R = box(1), L = box(-1);
+  ok(R.min.x > 0.6 && R.max.x < 1.9, `a shoulder intake's plate stays on its own side (${R.min.x.toFixed(2)} to ${R.max.x.toFixed(2)})`);
+  ok(Math.abs(R.min.x + L.max.x) < 1e-6 && Math.abs(R.max.x + L.min.x) < 1e-6 && Math.abs(R.min.y - L.min.y) < 1e-6, 'and the left one is its mirror image');
+}
 console.log(`surfaces: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

@@ -417,11 +417,12 @@ export function rootBlade({ at, x0, x1, ahead = 1, uvUp, uvDown }) {
 // own; `lip` is the mouth's z, `gap` the slot's width, `ahead` how far the plate reaches out of the mouth, `deep` how
 // far in the skin behind it is dark. Gives { skin, dark }: lists of pieces.
 export function splitter({ sign = 1, centre, half, rakeFrom, rake = [0.8, 0.5], body, lip, uv, gap = 0.07, ahead = 0.2, back = 0.4, deep = 0.7, n = 6 }) {
-  const lipAt = p => lip + (Math.abs(p[0]) - rakeFrom[0]) * (sign > 0 && centre[0] === 0 ? 0 : rake[0]) + (rakeFrom[1] - p[1]) * rake[1];
+  const lipAt = p => lip + (Math.abs(p[0]) - rakeFrom[0]) * (centre[0] === 0 ? 0 : rake[0]) + (rakeFrom[1] - p[1]) * rake[1];
+  // (worked out on the right-hand side and mirrored: on the left the angles would break at the body's edge)
   const angles = [];
   for (let i = -180; i <= 180; i++) {
     const a = i * DEG, p = sectionPoint(body, lip, a);
-    if (Math.abs(p[0] * sign - centre[0]) < half[0] * 0.95 && Math.abs(p[1] - centre[1]) < half[1] * 0.95) angles.push(a);
+    if (Math.abs(p[0] - centre[0]) < half[0] * 0.95 && Math.abs(p[1] - centre[1]) < half[1] * 0.95) angles.push(a);
   }
   if (angles.length < 4) return { skin: [], dark: [] };
   const a0 = angles[0], a1 = angles[angles.length - 1], over = Math.abs(Math.sin((a0 + a1) / 2)) > 0.5, grid = (zs, off, wide = [1, 1, 1]) => zs.map((dz, r) => Array.from({ length: n + 1 }, (_, k) => {
@@ -429,9 +430,10 @@ export function splitter({ sign = 1, centre, half, rakeFrom, rake = [0.8, 0.5], 
     // (above or below the body, keep to the same distance from the middle line as the body widens: the mouth does)
     if (over) { const x = body.fus(lip).w * Math.cos(a), w = body.fus(lipAt(sectionPoint(body, lip, a)) + dz).w; a = Math.sign(a) * Math.acos(clamp(x / w, -1, 1)); }
     const z = lipAt(sectionPoint(body, lip, a)) + dz, p = sectionPoint(body, z, a), m = bodyNormal(body, z, a);
-    return [p[0] + m[0] * off, p[1] + m[1] * off, p[2] + m[2] * off];
+    return [sign * (p[0] + m[0] * off), p[1] + m[1] * off, p[2] + m[2] * off];
   }));
-  const face = bodyNormal(body, lip, (a0 + a1) / 2), zs = [-ahead, 0, back], outer = grid(zs, gap + 0.012), inner = grid(zs, gap - 0.008), paint = (x, y, z) => uv(x, z);
+  const face = bodyNormal(body, lip, (a0 + a1) / 2); face[0] *= sign;
+  const zs = [-ahead, 0, back], outer = grid(zs, gap + 0.012), inner = grid(zs, gap - 0.008), paint = (x, y, z) => uv(x, z);
   return {
     skin: [surface(outer, paint, face), surface(inner, DARK_UV, neg3(face)), surface([outer[0], inner[0]], paint, [0, 0, -1])],
     dark: [surface(grid([-ahead * 0.55, back, deep], 0.008, [0.94, 0.8, 0.55]), DARK_UV, face)],
