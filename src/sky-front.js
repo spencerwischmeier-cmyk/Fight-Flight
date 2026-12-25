@@ -32,40 +32,50 @@ export class Front {
 // The weather map of the two skies at once. `a` and `b` are maps as sky-clouds.js makes them; b is laid `rx`, `rz` squares over,
 // so that each lies where the wind has carried it. `lumps` is the tiling noise's bytes ({ data, N }); `foul` 1 where the new sky
 // is the storm, -1 where the old one is, 0 for neither. rows() works out some rows of it at a time, a few each frame.
+//
+// A ray crossing the sky is told how far off the nearest cloud is and how high the tallest near by stands (packWeather in
+// sky-clouds.js). Both are kept true, and close, here: well clear of the line a sky's own answers hold, up to the line itself.
 export class MixedMap {
   constructor(a, b, rx, rz, front, lumps, foul) {
-    const N = this.N = a.N;
-    Object.assign(this, { a, b, rx, rz, front, lumps, foul, cov: Float32Array.from(a.cov), top: Float32Array.from(a.top), data: Uint8Array.from(a.data), row: 0 });
-    // (how far to the nearest cloud, how high the tallest near by: for a ray to be safe under either sky, the least and the most)
-    for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) { const i = (z * N + x) * 4, j = this._other(x, z) * 4; this.data[i + 2] = Math.min(a.data[i + 2], b.data[j + 2]); this.data[i + 3] = Math.max(a.data[i + 3], b.data[j + 3]); }
-    this.high = Uint8Array.from({ length: N * N }, (_, i) => this.data[i * 4 + 3]);
+    Object.assign(this, { N: a.N, a, b, rx, rz, front, foul, cov: Float32Array.from(a.cov), top: Float32Array.from(a.top), data: Uint8Array.from(a.data), row: 0, swell: foul ? swellOf(lumps) : null });
   }
-  _other(x, z) { const M = this.N - 1; return ((z + this.rz) & M) * this.N + ((x + this.rx) & M); }
   // `n` rows more, from where the last call ended; ox, oz: how far the wind has carried the map. Returns the first of them
   rows(n, ox, oz) {
-    const { N, a, b, front: f, cov, top, data, high, foul } = this, M = N - 1, first = this.row, ld = this.lumps.data, lm = this.lumps.N - 1, two = 1 / (2 * f.W);
+    const { N, a, b, front: f, cov, top, data, foul } = this, M = N - 1, first = this.row, two = 1 / (2 * f.W), A = a.data, B = b.data, off = 4 * f.W / CELL;
+    const { rise, near: high, n: ln } = this.swell ?? { n: 256 }, lm = ln - 1, lx = foul > 0 ? this.rx : 0;      // (the storm's own towers grow from this same noise: sky-clouds.js. So the wall's are the ones that stay)
     for (let r = 0; r < n; r++) {
-      const z = (first + r) & M, zs = near((z + 0.5) * CELL + oz - f.z) * f.dz, bz = ((z + this.rz) & M) * N, lz = ((z * 3 >> 1) & lm) * (lm + 1);
+      const z = (first + r) & M, zn = near((z + 0.5) * CELL + oz - f.z), zs = zn * f.dz, ze = Math.abs(zn), bz = ((z + this.rz) & M) * N, lz = ((foul > 0 ? z + this.rz : z) & lm) * ln;
       for (let x = 0; x < N; x++) {
-        const i = z * N + x, j = bz + ((x + this.rx) & M), s = near((x + 0.5) * CELL + ox - f.x) * f.dx + zs, q = (f.lead - s / (1 + (s < 0 ? -s : s) / f.R)) * two + 0.5;
-        let c, t, h = high[i];
-        if (q <= 0) { c = a.cov[i]; t = a.top[i]; }
-        else if (q >= 1) { c = b.cov[j]; t = b.top[j]; }
+        const i = z * N + x, j = bz + ((x + this.rx) & M), xn = near((x + 0.5) * CELL + ox - f.x), s = xn * f.dx + zs, q = (f.lead - s / (1 + (s < 0 ? -s : s) / f.R)) * two + 0.5;
+        const o = i * 4, p = j * 4, xe = xn < 0 ? -xn : xn, seam = (HALF - (xe > ze ? xe : ze)) / 64 - 8;      // (half the world away the two skies meet a second time, at the seam)
+        let c, t, d, h;
+        if (q <= 0) { c = a.cov[i]; t = a.top[i]; d = Math.min(A[o + 2], Math.max(B[p + 2], Math.min(-q * off - 8, seam))); h = q < -0.55 && seam > 12 ? A[o + 3] : Math.max(A[o + 3], B[p + 3]); }
+        else if (q >= 1) { c = b.cov[j]; t = b.top[j]; d = Math.min(B[p + 2], Math.max(A[o + 2], Math.min((q - 1) * off - 8, seam))); h = q > 1.55 && seam > 12 ? B[p + 3] : Math.max(A[o + 3], B[p + 3]); }
         else {
-          const l = ld[(lz + ((x * 3 >> 1) & lm)) * 4] / 255, k = ease(q + 1.6 * (l - 0.5) * 4 * q * (1 - q) * 0.5);      // (its edge runs in and out)
-          c = a.cov[i] * (1 - k) + b.cov[j] * k; t = a.top[i] * (1 - k) + b.top[j] * k;
+          const l = foul ? rise[lz + ((x + lx) & lm)] : 0.5, k = ease(q + 3.2 * (l - 0.5) * q * (1 - q) * 0.6);      // (its edge runs in and out)
+          const ca = a.cov[i], cb = b.cov[j], ta = a.top[i], tb = b.top[j];
+          c = ca * (1 - k) + cb * k; t = cb <= 0.003 ? ta : ca <= 0.003 ? tb : ta * (1 - k) + tb * k; d = Math.min(A[o + 2], B[p + 2]); h = Math.max(A[o + 3], B[p + 3]);
           if (foul && c > 0.02) {      // the wall: towers along the line, wherever there is cloud for them to grow from
-            const w = 4 * k * (1 - k) * ease((l - 0.40) * 5);
-            c += (0.95 - c) * Math.min(1, w * 1.6); if (TALL * w > t) t = TALL * w;
+            const w = 4 * k * (1 - k) * l;
+            c += (0.95 - c) * Math.min(1, w * 1.3); if (TALL * w > t) t = TALL * w;
           }
         }
-        if (foul && q > -1.3 && q < 2.3 && h < TALL_BYTE) h = TALL_BYTE;
-        cov[i] = c; top[i] = t; const o = i * 4; data[o] = c * 255 + 0.5; data[o + 1] = t * 255 + 0.5; data[o + 3] = h;
+        if (foul && q > -0.55 && q < 1.55) { const e = high[lz + ((x + lx) & lm)]; if (e > h) h = e; }
+        cov[i] = c; top[i] = t; data[o] = c * 255 + 0.5; data[o + 1] = t * 255 + 0.5; data[o + 2] = d; data[o + 3] = h;
       }
     }
     this.row = (first + n) & M;
     return first;
   }
 }
+// Where the wall's towers may rise, 0 to 1 for each square of the noise, and how high the tallest within 9 squares can be (a byte). Made once.
+let swells = null;
+function swellOf(lumps) {
+  if (swells) return swells;
+  const n = lumps.N, m = n - 1, rise = new Float32Array(n * n), high = new Uint8Array(n * n), t = new Float32Array(n * n);
+  for (let i = 0; i < n * n; i++) rise[i] = ease((lumps.data[i * 4] / 255 - 0.42) * 4);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let v = 0; for (let k = -9; k <= 9; k++) v = Math.max(v, rise[y * n + ((x + k) & m)]); t[y * n + x] = v; }
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let v = 0; for (let k = -9; k <= 9; k++) v = Math.max(v, t[((y + k) & m) * n + x]); high[y * n + x] = Math.ceil(v * TALL * 255) + (v > 0 ? 1 : 0); }
+  return swells = { n, rise, near: high };
+}
 export const TALL = 0.62;                                              // how high the wall's towers go, as a share of 5,000 m
-const TALL_BYTE = Math.ceil(TALL * 255) + 1;

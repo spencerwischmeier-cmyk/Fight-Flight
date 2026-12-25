@@ -114,14 +114,15 @@ attribute vec4 aAt;              // x, z (the copy nearest the camera), how far 
 uniform float uLow;
 varying vec3 vWorld;
 varying vec4 vC;
+varying vec2 vWall;              // is this a piece of a front's wall; how far off it is, in reaches of 6 km
 void main() {
   vec2 to = aAt.xy - cameraPosition.xz;
   float d = max(length(to), 1.0);
   vec2 side = vec2(-to.y, to.x) / d;
   float up = position.y * 0.5 + 0.5;
   vec3 p = vec3(aAt.x, up * (uLow + 260.0), aAt.y);
-  p.xz += side * position.x * abs(aAt.z) * (1.0 + 0.25 * (1.0 - up)) + vec2(0.91, 0.41) * (up - 1.0) * uLow * -0.35;      // the wind carries the rain along as it falls
-  vWorld = p;
+  p.xz += side * position.x * abs(aAt.z) + vec2(0.91, 0.41) * (up - 1.0) * uLow * -0.35;      // the wind carries the rain along as it falls
+  vWorld = p; vWall = vec2(step(aAt.z, 0.0), d / 6000.0);
   vC = vec4(position.x, up, aAt.w * (aAt.z < 0.0 ? smoothstep(250.0, 1000.0, d) : smoothstep(700.0, 2600.0, d)) * (1.0 - smoothstep(${(SEEN * 0.7).toFixed(1)}, ${SEEN.toFixed(1)}, d)), fract(aAt.x * 0.00137));
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
@@ -132,6 +133,7 @@ uniform vec3 uLight;
 uniform float uTime, uLow;
 varying vec3 vWorld;
 varying vec4 vC;
+varying vec2 vWall;
 vec3 skyLut(vec3 d) {
   float e = asin(clamp(d.y, 0.0, 1.0)), v = sqrt(e * 0.63661977);
   vec2 h = d.xz / max(length(d.xz), 1e-5);
@@ -143,10 +145,11 @@ void main() {
   float folds = texture2D(uNoise, vec2(vC.x * 0.55 + vC.w * 7.0 + vC.y * 0.05, vC.y * 0.10 + uTime * 0.012 + vC.w)).r;
   float fine = texture2D(uNoise, vec2(vC.x * 2.6 + vC.w * 3.0 + vC.y * 0.12, vC.y * 0.16 + uTime * 0.05)).g;
   float side = 1.0 - smoothstep(0.35, 1.0, abs(vC.x) + (folds - 0.5) * 0.5);
-  float a = vC.z * side * smoothstep(0.24, 0.66, folds * 0.7 + fine * 0.3) * mix(0.6, 1.0, vC.y) * (1.0 - smoothstep(0.72, 1.0, vC.y));
+  float f = folds * 0.7 + fine * 0.3, a = vC.z * side * mix(smoothstep(0.24, 0.66, f), 0.52 + 0.48 * smoothstep(0.30, 0.72, f), vWall.x) * mix(0.6, 1.0, vC.y) * (1.0 - smoothstep(0.72, 1.0, vC.y));
+  a *= smoothstep(0.0, mix(0.45, 0.03, min(vWall.y, 1.0)), vC.y);      // (close to, its foot goes over into the spray: no line on the water)
   vec3 to = vWorld - cameraPosition;
   float dist = length(to);
-  vec3 rd = to / dist, c = mix(skyLut(normalize(vec3(rd.x, 0.02, rd.z))) * 0.36, uLight * 0.24, smoothstep(0.0, 0.7, vC.y));      // dark against the pale horizon, and into the dark of the cloud it hangs from
+  vec3 rd = to / dist, c = mix(skyLut(normalize(vec3(rd.x, 0.02, rd.z))) * mix(0.36, 0.46, vWall.x), uLight * mix(0.24, 0.30, vWall.x), smoothstep(0.0, 0.7, vC.y));      // dark against the pale horizon, and into the dark of the cloud it hangs from
   float h0 = cameraPosition.y, h1 = max(vWorld.y, 0.0), dh = h0 - h1;
   float thick = abs(dh) > 1.0 ? 1300.0 * (exp(-h1 / 1300.0) - exp(-h0 / 1300.0)) / dh : exp(-h0 / 1300.0);
   a *= exp(-4.6e-5 * dist * thick);
