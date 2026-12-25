@@ -27,14 +27,14 @@ const BASE = {
 export const GRADES = {
   dusk: { low: [1.7, 0.90, 0.3, 0.08], black: 0.04, power: 1.02, s: [0.9, 0.15], sat: 1, shade: [0.92, 0.95, 1.14], light: [1.03, 1, 0.96], bloom: 0.072, from: [1.2, 4], snow: [1.22, 0.92, 0.94, 0.2, 0.3] },
   dawn: { low: [1.6, 0.90, 0.3, 0.05], black: 0.05, s: [1, 0.5], shade: [0.96, 0.96, 1.09], bloom: 0.072, from: [1.5, 5] },
-  noon: { low: [0.96, 1, 1, 0], exposure: 0.57, power: 1.04, s: [1, 1], sat: 0.88, shade: [0.97, 1, 1.02], from: [2, 6], day: [0.50, 0.42], others: 0.58, snow: [0.84, 1.06, 1.24, 0, 0.9] },
+  noon: { low: [0.98, 1, 0.45, 0.03], exposure: 0.57, power: 1.04, s: [1, 1], sat: 0.88, shade: [0.97, 1, 1.02], from: [2, 6], day: [0.50, 0.42], others: 0.58, snow: [0.84, 1.06, 1.24, 0, 0.9] },
   overcast: { black: 0.05, power: 0.95, s: [1, 0.9], from: [1.5, 5], day: [1, 0.52], others: 0.7, snow: [1.1, 0.95, 1, 0.1, 1] },
   night: { low: [1.2, 0.95, 0.5, 0], black: 0.015, power: 0.95, s: [0.55, 0.4], others: 1 },
   // Sea mist at dawn: a white floor with the sun on it. Its hollows have to be seen or it is a sheet of paper: contrast in the light,
   // a cool shade against the cream, and a glow that waits for the sun itself
   mist: { exposure: 0.48, black: 0.045, power: 1.05, s: [0.9, 1], sat: 1.04, shade: [0.94, 0.98, 1.08], light: [1.02, 1, 0.97], bloom: 0.066, from: [1.8, 6], day: [1, 0.6], others: 0.75, facing: 0.24 },
   // An evening after rain: washed air, so clean darks but an open middle (the sea lay under a mauve veil), and colours a little fuller for the bow
-  rainbow: { exposure: 0.54, black: 0.068, power: 0.98, s: [0.95, 0.5], sat: 1.08, shade: [0.95, 0.99, 1.04], light: [1.03, 1, 0.97], bloom: 0.068, from: [1.6, 5], day: [0.95, 0.85] },
+  rainbow: { low: [1.35, 0.93, 0.45, 0.04], exposure: 0.54, black: 0.068, power: 0.98, s: [0.95, 0.5], sat: 1.08, shade: [0.95, 0.99, 1.04], light: [1.03, 1, 0.97], bloom: 0.068, from: [1.6, 5], day: [0.95, 0.85] },
   storm: { low: [1.08, 0.98, 1, 0], black: 0.055, power: 0.86, s: [0.8, 0.7], day: [1, 0.46], others: 0.8 },
   // the showroom: a dark room with soft lights, so the shade is left open and the lights roll off gently
   studio: { black: 0.012, s: [0.55, 0.45], sat: 1, shade: [0.96, 0.99, 1.06], light: [1.02, 1, 0.98], corner: 0.6 },
