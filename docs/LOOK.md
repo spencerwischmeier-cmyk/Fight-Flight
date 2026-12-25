@@ -49,8 +49,13 @@ frame after a change of aircraft, and any gap over a quarter of a second, jumps 
 
 ## Undercarriage (round 6)
 
-- Materials: `'gear'` (satin pale grey metal: legs, hubs, the insides of doors) and `'tyre'` (matt black rubber).
-  No sheet: plain colours, lit and shadowed like everything else.
+- Materials: `'gear'` (legs, wheels, wells) and `'tyre'`, both painted by `src/gear-look.js` (round 14). No sheet: the kit's makers write into the
+  shape's own `uv` what each piece is (`PIECE`: frame, tube, chrome, arm, hub, lamp, wall, tyre) and where on it a corner lies, and the shader
+  (`GEAR`) paints worn tread with grooves, letters and the red slip mark on tyre and rim, bolted wheels with brake dust, chrome with an oily ring,
+  hoses in clips, red turning marks, a plate, grease at the joints, stained wells that go dark toward the roof. A new piece of
+  a leg: `tag`, `tagTube` or `tagWheel` it, or it is a plain frame. Doors are pale inside with a red rim (two flat patches of the sheet's corner). `P.gear`
+  (`gearPlan`) lets the painter throw dust and oil on the belly behind the wheels. Check: `tools/lookgeartest.node.mjs`.
+  See it: `node tools/skinview.mjs shots/x.png '[["sf26",{"gear":1},"-1.1,-1.5,-6.6;0,-1.35,-5.5;40"]]'`; in the game: `tools/lookreal.mjs`.
 - The input `gear`: `REST` (the showroom's pose) has `gear: 1`; in flight `Inputs` gives `flight.gear ?? 0`, followed
   a moment behind (see "Gear in flight" below; the take-off film is what puts the legs down).
 - `mountAircraft` marks a mover `gearOnly` when every one of its drives is `gear` (or it is a `gear`/`tyre` piece with
@@ -467,7 +472,15 @@ See it without a browser: `node tools/farsootview.mjs shots/x.png '[["fighter",0
 - **To see it without a browser**: a view with `"jet"` in `tools/sceneryview.mjs` (`tools/groundjet.mjs` says what it takes): the real sheets, a plain grey aircraft.
 - Checks: `tools/lightgroundtest.node.mjs` (where the sheet lies, field and deck), `glsltest`, `jetglsltest`.
 
+## Pale paint in the showroom (round 14)
+
+`PALE_INDOORS` in `src/jet-paint.js`, run after the skin's colour is final: where `uVeilOn` is 0 (the showroom alone) paint paler than 0.24 gives back
+less, the paler the more, so chalk, snow and bare metal keep their seams and pattern under the big lamp. Greys and dark coats are not touched, nor anything out of doors.
+
 ## Looking at it
+
+`tools/lookreal.mjs` (round 14) is the real game at full quality: the runway at any moment of the film, or the air with a burning enemy or
+friend beside you, from any place about the aircraft, many pictures on one sheet in one run.
 
 `node tools/skinview.mjs shots/x.png '[["sf26",{"hurt":100},"spot 0"],["cj3",{"frost":1},"front"]]'` (round 13) draws the real shapes with
 their holes, soot, salt, oil, rain and frost on plain paint by the machine's own graphics library: no browser, no queue, a few
