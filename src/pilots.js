@@ -110,3 +110,92 @@ export function bracket(e, lead, P, dist, goal) {
   goal.addScaledVector(_s, (_s.x * (e.pos.x - P.pos.x) + _s.z * (e.pos.z - P.pos.z) > 0 ? 1 : -1) * 1500 * far);
   return true;
 }
+
+// ---------------------------------------------------------------- whose turn it is, and from where (round 11)
+// Watched from above (tools/pilotwatch.node.mjs), a wave used to end up nose to tail behind the player, on one line and
+// often inside each other. Now only so many press him at once (from behind, for as long as `press` says, or until they have
+// fired: then they break away, and that is the moment to turn on them). The others are never idle and never all on one side: each
+// runs out to a gate of its own round the player, the emptiest there is, turns in from there, passes, and goes out again.
+//   e.way: '' still arriving, 'press' on his tail, 'out' on the way to its gate, 'in' coming at him from it; e.wayT: seconds of it
+export const TURNS = {
+  easy: { most: 1, press: 8 },
+  normal: { most: 1, press: 10 },
+  hard: { most: 2, press: 12 },
+};
+const GATES = [-0.45, 0.45, -1.15, 1.15, -1.9, 1.9], GATE_OUT = 2300;          // (radians off the player's nose: a little ahead on either side, abeam, just behind the beam; m)
+const isPilot = e => e.alive && !e.ship && e.k.burner && e.k.brain === 'dogfight' && !e.route;
+const bearing = (e, P) => { const x = e.pos.x - P.pos.x, z = e.pos.z - P.pos.z; return Math.atan2(z * P.fwd.x - x * P.fwd.z, x * P.fwd.x + z * P.fwd.z); };          // (off his nose over the ground, to the right positive)
+const gap = (a, b) => { const d = Math.abs(a - b) % (2 * Math.PI); return d > Math.PI ? 2 * Math.PI - d : d; };
+
+export function goOut(e, C) {
+  // the emptiest gate, with a little for the one it can reach soonest
+  const P = C.player, now = bearing(e, P);
+  let best = 0, bs = -1e9;
+  for (let i = 0; i < GATES.length; i++) {
+    let room = 3;
+    for (const o of C.enemies) if (o !== e && isPilot(o)) room = Math.min(room, gap(GATES[i], o.way === 'out' ? GATES[o.gate] : bearing(o, P)));
+    const s = room - 0.95 * gap(GATES[i], now) + (i < 2 ? 0.7 : 0) - (i === e.gate ? 0.5 : 0);          // (ahead of him by choice: there he sees it)
+    if (s > bs) { bs = s; best = i; }
+  }
+  e.gate = best; e.way = 'out'; e.wayT = 0; e.fired = false;
+}
+
+// Looked at a few times a second for the whole sky.
+export function turnsStep(C, dt) {
+  if ((C.turnsT = (C.turnsT ?? 0) - dt) > 0) return;
+  const step = 0.25 - Math.min(0, C.turnsT); C.turnsT = 0.25;
+  const T = TURNS[C.level.id] ?? TURNS.normal, P = C.player;
+  let pressing = 0, next = null, nd = 1e9;
+  for (const e of C.enemies) {
+    if (!isPilot(e)) continue;
+    if (e.prey) { e.way = ''; continue; }          // (after a friend: that is its own affair)
+    e.wayT += step;
+    if (e.way === 'press' && (e.fired || (e.wayT > T.press && e.dist < 2600))) goOut(e, C);
+    if (e.way === '' && e.dist < 1500) { if (pressing < T.most) { e.way = 'press'; e.wayT = 0; e.fired = false; } else goOut(e, C); }
+    if (e.way === 'press') { pressing++; continue; }
+    if (e.way === 'in' && ((e.dist < 1300 && e.vel.dot(P.pos) - e.vel.dot(e.pos) < 0) || e.wayT > 16)) goOut(e, C);
+    if (e.way === 'out' && e.wayT > (e.dist < 1200 ? 9 : 6.5)) { e.way = 'in'; e.wayT = 0; }
+    if ((e.way === 'in' || e.wayT > 5) && e.way !== '' && e.dist < nd) { nd = e.dist; next = e; }
+  }
+  if (next && pressing < T.most && !P.dead) { next.way = 'press'; next.wayT = 0; next.fired = false; }
+}
+
+// Where that takes it: writes the goal (it holds the point just ahead of the player as it comes in) and returns the speed it wants, or 0 to leave both alone.
+export function comeIn(e, P, dist, goal) {
+  if (e.way === 'out') {
+    const h = Math.atan2(P.fwd.z, P.fwd.x) + GATES[e.gate];
+    goal.set(P.pos.x + P.vel.x * 2 + Math.cos(h) * GATE_OUT, P.pos.y + (e.gate % 3 - 1) * 320 + 150, P.pos.z + P.vel.z * 2 + Math.sin(h) * GATE_OUT);
+    if (e.wayT > 1.5 && e.pos.distanceToSquared(goal) < 900 * 900) { e.way = 'in'; e.wayT = 0; }
+    return Math.min(395, Math.max(320, P.speed + 75));
+  }
+  // arriving: each a little further out to its own side, and at its own height, until it is near
+  if (e.way === '' && e.lane && dist > 1500) {
+    const x = P.pos.x - e.pos.x, z = P.pos.z - e.pos.z, h = Math.hypot(x, z) || 1, out = e.lane * 1500 * Math.min(1, (dist - 1500) / 3000);
+    goal.x += -z / h * out; goal.z += x / h * out; goal.y += e.lane * 260;
+  }
+  return 0;
+}
+
+// Jets keep out of each other's way: whoever would pass within `room` of another in the next moment and a half is nudged off its
+// line, each its own way (e.awayX, Y, Z: _fly adds it to where it is going). Once a step, for enemies and friends together; no garbage.
+const LOOK = 1.6, all = [];
+export function apart(C) {
+  all.length = 0;
+  for (const e of C.enemies) if (e.alive && !e.ship) { e.awayX = e.awayY = e.awayZ = 0; all.push(e); }
+  for (const f of C.friends) if (f.alive) { f.awayX = f.awayY = f.awayZ = 0; if (!f.formed) all.push(f); }
+  // (and out of the player's: he is the last on the list, with more room, and is of course not nudged himself)
+  if (!C.player.dead) all.push(C.player);
+  for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+    const a = all[i], b = all[j], me = b === C.player;
+    if (me && a.friend) continue;
+    const x = b.pos.x - a.pos.x, y = b.pos.y - a.pos.y, z = b.pos.z - a.pos.z, dd = x * x + y * y + z * z;
+    if (dd > 1.44e6) continue;
+    const u = b.vel.x - a.vel.x, v = b.vel.y - a.vel.y, w = b.vel.z - a.vel.z, t = Math.min(LOOK, Math.max(0, -(x * u + y * v + z * w) / (u * u + v * v + w * w + 1)));
+    let mx = x + u * t, my = y + v * t, mz = z + w * t;
+    const room = me ? 150 : 85 * (a.size + b.size), m = Math.hypot(mx, my, mz);
+    if (m > room) continue;
+    if (m < 12) { mx = 0; my = 12; mz = 0; }          // (dead on: one goes over, the other under)
+    const k = 1.6 * (1 - m / room) / Math.max(m, 12);
+    a.awayX -= mx * k; a.awayY -= my * k; a.awayZ -= mz * k; if (!me) { b.awayX += mx * k; b.awayY += my * k; b.awayZ += mz * k; }
+  }
+}
