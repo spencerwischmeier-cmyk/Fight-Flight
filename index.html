@@ -171,6 +171,24 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 .stat.hurt #s-dmg{color:var(--red)}
 .rail{display:inline-block;position:relative;width:13px;height:5px;margin-left:3px;border:1px solid var(--line);vertical-align:1px}
 .rail::after{content:"";position:absolute;inset:0;background:var(--amber);transform-origin:left;transform:scaleX(var(--f,1))}
+.hull{display:inline-block;position:relative;width:34px;height:5px;margin-left:5px;border:1px solid var(--line);vertical-align:1px;overflow:hidden}
+.hull::after{content:"";position:absolute;inset:0;background:var(--amber);transform-origin:left;transform:scaleX(var(--f,0))}
+.stat.hurt .hull::after{background:var(--red)}
+/* from the seat with the display up on the glass, speed, height and heading are there and not here as well (src/hud.js says when) */
+.on-glass .readouts{display:none}
+/* the radar is a button: it brings up the big map (src/bigmap.js) */
+#radar-map{position:fixed;left:50%;bottom:8px;width:96px;height:96px;margin-left:-48px;border-radius:50%;pointer-events:none}
+.flying #radar-map{pointer-events:auto}
+@media (orientation:portrait){#radar-map{left:auto;right:12px;top:86px;bottom:auto;margin:0}}
+/* The radio in flight: out of the middle, where the targets are. On a wide screen it is a short block at the left between the
+   readouts and the thumb; upright, a line or two under the jet and over the buttons. (On the film and the menus it stays in the middle.) */
+@media (orientation:landscape){.flying:not(.film) #radio{left:var(--gl);top:calc(var(--gt) + 130px);transform:none;text-align:left;font-size:12px;max-width:max(150px,calc(50vw - 43vh - var(--gl)))}
+  .flying:not(.film) #radio b{display:block;margin:0 0 1px}
+  .flying #toast{top:calc(var(--gt) + 47px);padding:3px 13px}}
+@media (orientation:landscape) and (min-height:500px){.flying:not(.film) #radio{font-size:13px;max-width:300px}.flying #toast{top:calc(var(--gt) + 62px)}}
+@media (orientation:portrait){.flying:not(.film) #radio{top:auto;bottom:calc(var(--gb) + 222px);max-width:84vw}
+  .flying #toast{top:calc(var(--gt) + 205px);padding:4px 13px}}
+.warned #toast{visibility:hidden}
 .clean .hud,.clean .pads,.clean .steer{display:none}
 /* the take-off film: the picture alone (the readouts and sticks come back as the flight begins) */
 .film .hud,.film .pads,.film .steer,.film #objective{display:none}
@@ -191,10 +209,11 @@ body.film .tools,.flying.film .tools{opacity:0;pointer-events:none;transition:no
   <p class="stat" id="stat">
     <span>Missiles <b id="s-msl">60</b><i class="rail" id="rail0"></i><i class="rail" id="rail1"></i></span>
     <span>Flares <b id="s-flr">3</b></span>
-    <span>Damage <b id="s-dmg">0%</b></span>
+    <span>Damage <b id="s-dmg">0%</b><i class="hull" id="s-hull"></i></span>
     <span>Kills <b id="s-kills">0</b></span>
     <span id="s-sp" hidden></span>
   </p>
+  <button id="radar-map" aria-label="Show the big map"></button>
 </div>
 
 <style>

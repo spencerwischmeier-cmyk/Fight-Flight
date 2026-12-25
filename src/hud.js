@@ -13,8 +13,12 @@ const BLUE = '#7fc4ff';      // friends
 const CORNERS4 = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 const GLASS = '#a8ffc8';     // what is written on the cockpit's head-up glass: a bright green that holds against a noon sky and glows at night
 const SITE_MARKS = { gun: 'gun', missile: 'missile', radar: 'radar', fuel: 'fuel' };      // the radar's mark for each kind of ground site
+const STEPS = [3, 6, 12];     // the radar's three ranges, nautical miles to its rim
 const FAR_SITE = 9000;       // a ground site further off than this gets no box unless it is the chosen target (a dozen boxes on one island hid the island)
+const HALO = 'rgba(24,104,58,0.55)';      // the light round a line on the glass: dark enough to hold it against a noon sky, green enough to glow at night
 const RUNG = Array.from({ length: 91 }, (_, i) => String(i));      // the ladder's numbers, made once
+const MILES = Array.from({ length: 400 }, (_, i) => (i / 10).toFixed(1));      // a distance as the display writes it, made once
+const miles = m => MILES[Math.min(399, Math.round(m / NM * 10))];
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // the nearest copy of something, in a world that repeats every WORLD metres
 const lap = d => d - WORLD * Math.round(d / WORLD);
@@ -50,8 +54,15 @@ export class Hud {
     this.friendMarks = 0;     // how many friends the last frame ringed in the view, and marked on the radar (for the checks)
     this.friendBlips = 0;
     this.glass = false;       // whether the last frame drew the flight display on the glass (for the checks)
-    this._c = [0, 0, 0, 0, 0, 0, 0, 0];
+    this._c = [0, 0, 0, 0, 0, 0, 0, 0]; this._plate = [0, 0, 0, 0];      // the glass's corners on the screen, and the box about them
     this._tv = [NaN, NaN]; this._ts = ['', '']; this._fs = 0; this._font = '';
+    this.used = new Float32Array(160); this.usedN = 0;      // the places already written on this frame, so a lesser word is never laid over another (room)
+    this.seen = 0;            // how many enemies the last frame found in the picture: with few, every box has its distance
+    this.word = '';           // what stands in the one place for warnings this frame: 'MISSILE', 'PULL UP'... (src/warning.js reads it)
+    this.radar = { x: 0, y: 0, r: 42, range: 9000 };      // where the radar is and how far it reaches now: whoever draws on it asks here
+    this._R = { x: 0, y: 0, rim: false, rx: 0, ry: 0, rr: 0, range: 1, fx: 0, fz: 0, px: 0, py: 0, pz: 0, k: 1, big: false };          // the plan being drawn: its middle, size and reach, and where the last place fell on it
+    this.gorge = null;
+    this.boss = { x: 0, y: 0, w: 110 };                   // where a big enemy's health goes (src/fortress.js): clear of the goal at the top
     this._gv = NaN; this._gs = ''; this._mv = NaN; this._ms = ''; this._hv = NaN; this._hs = '';      // G, Mach and heading as last written on the glass
   }
 
@@ -60,7 +71,7 @@ export class Hud {
   // picture is. Everything on it is placed by its direction, as far off as the sky, not by where the glass is: so
   // when G presses the pilot's head down the plate slides in the view and the ladder stays on the world.
   // Returns false when the glass is not in front of the pilot at all (looking back over a shoulder).
-  _glass(camera, flight) {
+  _glass(camera, flight, game) {
     const g = this.g, P = this.pane, at = this.paneAt, c = this._c;
     if (this._fitP !== P || this._fitEye !== this.paneEye) this.fit(P, at, this.paneEye);
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
@@ -71,13 +82,14 @@ export class Hud {
       c[i * 2] = p.x; c[i * 2 + 1] = p.y;
       x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y);
     }
-    const gw = Math.hypot(c[2] - c[0], c[3] - c[1]);
+    const gw = Math.hypot(c[2] - c[0], c[3] - c[1]), box = this._plate;
+    box[0] = x0; box[1] = y0; box[2] = x1; box[3] = y1;
     if (gw < 40 || x1 < 0 || x0 > this.w || y1 < 0 || y0 > this.h) return true;      // too small to read, or out of the picture
     g.save();
     g.beginPath(); g.moveTo(c[0], c[1]); g.lineTo(c[2], c[3]); g.lineTo(c[4], c[5]); g.lineTo(c[6], c[7]); g.closePath(); g.clip();
     const fs = Math.max(9, Math.min(16, Math.round(gw * 0.073)));      // (14 px on a phone held sideways: the plate is about 190 px wide there)
     if (fs !== this._fs) { this._fs = fs; this._font = `600 ${fs}px "Saira", system-ui, sans-serif`; }
-    g.font = this._font;
+    g.font = this._font; this.halo = true;
     this._ladder(camera, flight, true, gw);
     g.strokeStyle = GLASS; g.fillStyle = GLASS;
     // the flight-path marker, held at the edge of the plate (and fainter) when the jet is going somewhere off it
@@ -95,15 +107,48 @@ export class Hud {
     this._tape(camera, flight, -1, Math.round(flight.speed * 1.944), 10, gw, this._gs);
     this._tape(camera, flight, 1, Math.round(flight.pos.y * 3.281 / 10) * 10, 100, gw, flight.mach === undefined ? '' : this._ms);
     this._heading(camera, flight, gw);
+    this._aim(camera, flight, game, gw);
     // the nose marker, in the glass's own green (the cream one is not drawn from the seat)
     if (n.front) {
       g.strokeStyle = GLASS; g.lineWidth = 1.5; g.beginPath(); g.arc(nx, ny, 6, 0, 7);
       g.moveTo(nx - 14, ny); g.lineTo(nx - 6, ny); g.moveTo(nx + 6, ny); g.lineTo(nx + 14, ny); g.moveTo(nx, ny - 6); g.lineTo(nx, ny - 11); this._stroke();
     }
-    g.restore();
+    g.restore(); this.halo = false;
     g.font = '600 11px "Saira", system-ui, sans-serif'; g.lineWidth = 1.5;
     this.glass = true;
     return true;
+  }
+
+  // The chosen target and the gun on the glass, in its own green and cut off at the plate's edge like the rest: a box
+  // with the distance under it, an arc that fills round it as the lock is made, a diamond in it once it is (and LOCK over
+  // it); and inside gun range the pipper: a ring with a dot where the rounds will be when they get there, set ahead of
+  // the target, with an arc on it that runs down as the range closes. Put the target's box in the ring and fire.
+  _aim(camera, flight, game, gw) {
+    const t = game?.target, g = this.g;
+    if (!t || !t.alive) return;
+    const d = t.pos.distanceTo(flight.pos), s = Math.max(11, gw * 0.066), p = this._project(t.pos, camera);
+    g.strokeStyle = GLASS; g.fillStyle = GLASS;
+    if (p.front) {
+      const x = p.x, y = p.y;
+      g.lineWidth = game.locked ? 2.2 : 1.5; this._rect(x - s, y - s, s * 2, s * 2);
+      if (game.targetHidden) this._text('CLOUD', x, y - s - 9);
+      else if (game.locked) {
+        g.beginPath(); g.moveTo(x, y - s); g.lineTo(x + s, y); g.lineTo(x, y + s); g.lineTo(x - s, y); g.closePath(); this._stroke();
+        this._text('LOCK', x, y - s - 9);
+      } else if (game.lock > 0) { g.beginPath(); g.arc(x, y, s * 1.5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * game.lock); this._stroke(); }
+      // (its distance goes under it, or over it or to one side where the height's or the speed's own box is in the way)
+      const top = y - s - (game.locked || game.targetHidden ? 22 : 9);
+      if (this.room(x, y + s + 9, 26, 12)) this._text(miles(d), x, y + s + 9); else if (this.room(x, top, 26, 12)) this._text(miles(d), x, top); else this._text(miles(d), x - s - 16, y);
+    }
+    if (d < GUN.range) {
+      const q = this._project(this._f.copy(t.vel).sub(game.player.vel).multiplyScalar(d / GUN.speed).add(t.pos), camera);
+      if (!q.front) return;
+      const R = Math.max(13, gw * 0.085);
+      g.lineWidth = 1.2; g.beginPath(); g.arc(q.x, q.y, R, 0, 7); this._stroke();
+      g.lineWidth = 3; g.beginPath(); g.arc(q.x, q.y, R - 3.5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * d / GUN.range); this._stroke();
+      g.beginPath(); g.arc(q.x, q.y, 2.2, 0, 7); g.fill();
+      this.pipper = true;
+    }
   }
 
   // How this plate compares with the one the display was laid out for (the first jet's: 14.7 degrees to either side
@@ -137,6 +182,7 @@ export class Hud {
     // a dark backing under the box and its scale: the number reads against a noon sky, and a rung of the ladder
     // passing behind does not tangle with it
     g.fillStyle = EDGE; g.fillRect(x - bw / 2 - 1, y - bh / 2 - 1, bw + 2, bh + 2); g.fillRect(side < 0 ? tx - 0.5 : tx - 3.5, y - 3.2 * sp, 4, 6.4 * sp);
+    this.claim(x, y + bh * 0.6, bw + 6, bh * 2.4);
     g.fillStyle = GLASS;
     g.lineWidth = 1; g.beginPath();
     for (let i = -3; i <= 3; i++) { const ty = y + (i + frac) * sp; g.moveTo(tx, ty); g.lineTo(tx - side * 3, ty); }
@@ -235,6 +281,22 @@ export class Hud {
     this._text(label, x - Math.cos(a) * 26, y - Math.sin(a) * 20);
   }
 
+  lap(d) { return lap(d); }
+
+  // Is there room for a word `w` by `h` about (x, y)? If so it is taken, and `true`. The chosen target, a missile and a
+  // kill take theirs first (claim); a word with no room is left out, for a far jet's distance is worth less than a clear picture.
+  room(x, y, w, h) {
+    const b = this.used, x0 = x - w / 2, y0 = y - h / 2, x1 = x0 + w, y1 = y0 + h;
+    for (let i = 0; i < this.usedN; i += 4) if (x0 < b[i + 2] && x1 > b[i] && y0 < b[i + 3] && y1 > b[i + 1]) return false;
+    this.claim(x, y, w, h);
+    return true;
+  }
+  claim(x, y, w, h) {
+    const b = this.used, i = this.usedN;
+    if (i + 4 > b.length) return;
+    b[i] = x - w / 2; b[i + 1] = y - h / 2; b[i + 2] = x + w / 2; b[i + 3] = y + h / 2; this.usedN = i + 4;
+  }
+
   resize() {
     const w = this.c.clientWidth || innerWidth, h = this.c.clientHeight || innerHeight, dpr = Math.min(devicePixelRatio || 1, 2);
     if (w === this.w && h === this.h && dpr === this.dpr) return;          // nothing changed: keep the canvas as it is
@@ -264,16 +326,35 @@ export class Hud {
   // (A blurred canvas shadow would do the same, but it is slow on phones.)
   _stroke() {
     const g = this.g, c = g.strokeStyle, w = g.lineWidth;
-    if (this.edge) { g.strokeStyle = EDGE; g.lineWidth = w + 2; g.stroke(); g.strokeStyle = c; g.lineWidth = w; }
+    if (this.edge) { g.strokeStyle = this.halo ? HALO : EDGE; g.lineWidth = w + (this.halo ? 3.5 : 2); g.stroke(); g.strokeStyle = c; g.lineWidth = w; }
     g.stroke();
   }
   _rect(x, y, w, h) { const g = this.g; g.beginPath(); g.rect(x, y, w, h); this._stroke(); }
   _text(t, x, y) {
     const g = this.g, c = g.strokeStyle, w = g.lineWidth;
-    g.strokeStyle = EDGE; g.lineWidth = 3; g.lineJoin = 'round'; g.strokeText(t, x, y);
+    g.strokeStyle = this.halo ? HALO : EDGE; g.lineWidth = this.halo ? 4 : 3; g.lineJoin = 'round'; g.strokeText(t, x, y);
     g.strokeStyle = c; g.lineWidth = w; g.lineJoin = 'miter';
     g.fillText(t, x, y);
   }
+
+  // One place for warnings, high in the middle, over the targets and not across them (above the glass, from the seat),
+  // and one warning in it at a time: the ground first, then a missile, then a stall. (The lock on the player is
+  // src/warning.js's own, and gives way to all of them.) The notices at the top step aside while it is in use.
+  _warnings(game, flight, tall, seat) {
+    const P = game.player;
+    this.warnY = Math.round(this.h * (tall ? 0.295 : seat ? 0.195 : 0.215));
+    let near = 1e9;
+    for (const m of game.missiles) if (m.alive && m.target === PLAYER_TARGET) near = Math.min(near, m.pos.distanceTo(flight.pos));
+    this.near = near;
+    const sink = -flight.forward.y * flight.speed;
+    this.word = P.dead ? '' : this.terrain ? 'TERRAIN' : sink > 25 && (flight.pos.y - (flight.floor ?? 40)) / sink < 2.8 ? 'PULL UP' : near < 1e9 ? 'MISSILE' : flight.stalled ? 'STALL' : '';
+    if (this.word) this.claim(this.w / 2, this.warnY + 6, 190, 34);
+  }
+
+  // From the seat: how far down the picture the world is seen before the instrument panel begins (a level line under the
+  // glass's foot). Looking off to the side there is no panel to speak of, and everything is boxed.
+  sill() { return this.glass ? this._plate[3] + this.h * 0.03 : 1e9; }
+  onPlate(x, y) { const b = this._plate; return x > b[0] && x < b[2] && y > b[1] && y < b[3]; }
 
   draw(game, camera, flight, now, seat = false) {
     const g = this.g, W = this.w, H = this.h, P = game.player;
@@ -285,9 +366,10 @@ export class Hud {
 
     // the flight display, under everything else: the ladder first
     const view = seat ? 'cockpit' : this.view;
-    this.fpm = false; this.rungs = 0; this.glass = false;
+    this.fpm = false; this.rungs = 0; this.glass = false; this.pipper = false; this.halo = false; this.usedN = 0;
+    this._warnings(game, flight, H > W, seat);
     // (from the seat it is on the head-up glass, when main.js has said where the glass is; null: not that way)
-    const plate = !P.dead && seat && this.ladder && this.onGlass && this.pane && flight.quat ? this._glass(camera, flight) : null;
+    const plate = !P.dead && seat && this.ladder && this.onGlass && this.pane && flight.quat ? this._glass(camera, flight, game) : null;
     const sight = seat && this.sight && !this.pane;      // no glass in this cockpit: speed and height are on its dials
     this.ring = false;
     if (plate === null && !sight && !P.dead && this.ladder && view !== 'orbit') this._ladder(camera, flight, seat);
@@ -336,25 +418,39 @@ export class Hud {
       cut = n[n.length - 1];
     }
 
-    // a box on every enemy jet, ship and ground site; the chosen one gets the lock ring
-    for (const e of game.enemies) {
+    // a box on every enemy jet, ship and ground site; the chosen one gets the lock ring. The chosen one is drawn first,
+    // so its words have their place; the others are smaller the further off they are, and lose their distance when the
+    // picture is full or there is no room for it. From the seat nothing is boxed through the instrument panel.
+    const few = this.seen <= 4, tgt = game.target, sill = seat ? this.sill() : 1e9;
+    let seen = 0;
+    for (let i = -1, n = game.enemies.length; i < n; i++) {
+      const e = i < 0 ? tgt : game.enemies[i];
+      if (!e || (i >= 0 && e === tgt)) continue;
       e.on = false;
       if (!e.alive) continue;
-      const p = this._project(e.pos, camera), isT = e === game.target, locked = isT && game.locked;
+      const p = this._project(e.pos, camera), isT = e === tgt, locked = isT && game.locked;
       const dist = e.pos.distanceTo(flight.pos);
       if (e.site && !isT && dist > FAR_SITE) continue;   // a ground site a long way off: the radar and the mission's own marker are enough
+      if (p.on && p.y > sill) p.on = false;
       e.sx = p.x; e.sy = p.y; e.on = p.on;
       if (e.fort && !isT) { e.on = p.on && dist < e.box; continue; }          // (a part of the Nightwharf: src/fortress.js marks it, more quietly)
+      const onGlass = this.glass && isT && this.onPlate(p.x, p.y);          // (the glass has its own box for the chosen one: _aim)
       const col = locked ? RED : isT ? AMBER : INK, veiled = isT && game.targetHidden;
       if (p.on) {
-        const s = isT ? 15 : 10, t = s * 0.45;
-        g.strokeStyle = col; g.fillStyle = col; g.beginPath();
+        seen++;
+        if (onGlass) { this.claim(p.x, p.y, 40, 56); continue; }
+        const s = isT ? 15 : 10 - 5 * smooth(1500, 7000, dist), t = s * (isT ? 0.45 : 0.55);
+        if (isT) this.claim(p.x, p.y, 38, 62);
+        else if (this.glass && this.onPlate(p.x, p.y)) g.globalAlpha = 0.6;
+        else g.globalAlpha = 1 - 0.3 * smooth(2500, 7000, dist);
+        g.strokeStyle = col; g.fillStyle = col; g.lineWidth = isT ? 2 : 1.4; g.beginPath();
         for (let c = 0; c < 4; c++) {
           const sx = CORNERS[c][0], sy = CORNERS[c][1];
           g.moveTo(p.x + sx * s, p.y + sy * (s - t)); g.lineTo(p.x + sx * s, p.y + sy * s); g.lineTo(p.x + sx * (s - t), p.y + sy * s);
         }
-        this._stroke();
-        this._text((dist / NM).toFixed(1), p.x, p.y + s + 9);
+        this._stroke(); g.lineWidth = 1.5;
+        if (isT || ((few || dist < 3000) && !(this.glass && this.onPlate(p.x, p.y)) && this.room(p.x, p.y + s + 9, 24, 13))) this._text(miles(dist), p.x, p.y + s + 9);
+        g.globalAlpha = 1;
         if (veiled) { g.globalAlpha = 0.75; this._text('CLOUD', p.x, p.y - s - 9); g.globalAlpha = 1; }      // no lock through cloud
         else if (isT) {
           if (locked) {
@@ -377,9 +473,10 @@ export class Hud {
         g.fillStyle = EDGE; g.beginPath(); g.moveTo(16, 0); g.lineTo(-9, -10.5); g.lineTo(-4, 0); g.lineTo(-9, 10.5); g.closePath(); g.fill();
         g.fillStyle = col; g.beginPath(); g.moveTo(13, 0); g.lineTo(-7, -8); g.lineTo(-2, 0); g.lineTo(-7, 8); g.closePath(); g.fill();
         g.restore();
-        if (isT) { g.fillStyle = col; this._text((dist / NM).toFixed(1), x - Math.cos(a) * 24, y - Math.sin(a) * 24); }
+        if (isT) { g.fillStyle = col; this._text(miles(dist), x - Math.cos(a) * 24, y - Math.sin(a) * 24); }
       }
     }
+    this.seen = seen;
 
     // friends (the fight keeps them apart from the enemies, so they are never boxed, chosen or locked): a blue ring
     // with the name under it. One flying close alongside needs no mark: the ring would only hide it.
@@ -396,7 +493,7 @@ export class Hud {
       g.strokeStyle = BLUE; g.fillStyle = BLUE;
       g.beginPath(); g.arc(p.x, p.y, 9, 0, 7); this._stroke();
       // (the words are made once for each friend, not every frame)
-      this._text(f.home ? (f.tagHit ??= `${f.name ?? 'Friend'} (hit)`.toUpperCase()) : (f.tag ??= String(f.name ?? 'Friend').toUpperCase()), p.x, p.y + 18);
+      if (f.home || this.room(p.x, p.y + 18, 58, 13)) this._text(f.home ? (f.tagHit ??= `${f.name ?? 'Friend'} (hit)`.toUpperCase()) : (f.tag ??= String(f.name ?? 'Friend').toUpperCase()), p.x, p.y + 18);
       this.friendMarks++;
     }
 
@@ -442,7 +539,7 @@ export class Hud {
       if (d < GUN.range) {
         const tof = d / GUN.speed;
         const p = this._project(this._f.copy(tg.vel).sub(P.vel).multiplyScalar(tof).add(tg.pos), camera);
-        if (p.on) {
+        if (p.on && !(this.glass && this.onPlate(p.x, p.y))) {          // (on the glass it is the pipper: _aim)
           g.strokeStyle = g.fillStyle = game.firing ? INK : AMBER;
           g.beginPath(); g.arc(p.x, p.y, 9, 0, 7); this._stroke();
           g.beginPath(); g.arc(p.x, p.y, 1.6, 0, 7); g.fill();
@@ -451,121 +548,178 @@ export class Hud {
       }
     }
 
-    // missiles coming for the player: a marker on each, or a chevron round the middle of the screen
-    let near = 1e9;
-    this.warnY = H > W ? H * 0.3 : Math.round(H * (seat ? 0.55 : 0.445));          // where a missile is written (and by src/warning.js, a lock): clear of the radio's line and the notices above it, the horizon's mark, and the head-up glass
+    // missiles coming for the player: a marker on each in the picture, with a ring that closes on it as it comes; for one
+    // out of it a chevron on the ring round the middle, with an arc that grows from a sliver to a wide red band. So how
+    // near it is and which way to break are seen, not read; the words are in the one place for warnings (_warnings).
     for (const m of game.missiles) {
       if (!m.alive || m.target !== PLAYER_TARGET) continue;
-      const d = m.pos.distanceTo(flight.pos), p = this._project(m.pos, camera);
-      near = Math.min(near, d);
+      const d = m.pos.distanceTo(flight.pos), p = this._project(m.pos, camera), k = 1 - smooth(500, 3200, d);          // (k: 0 far off, 1 on us)
       g.strokeStyle = RED; g.fillStyle = RED;
       if (p.on) {
-        g.beginPath(); g.moveTo(p.x, p.y - 9); g.lineTo(p.x + 9, p.y); g.lineTo(p.x, p.y + 9); g.lineTo(p.x - 9, p.y); g.closePath(); this._stroke();
+        g.lineWidth = 2; g.beginPath(); g.moveTo(p.x, p.y - 9); g.lineTo(p.x + 9, p.y); g.lineTo(p.x, p.y + 9); g.lineTo(p.x - 9, p.y); g.closePath(); this._stroke();
+        g.beginPath(); g.arc(p.x, p.y, 40 - 26 * k, 0, 7); this._stroke(); g.lineWidth = 1.5;
       } else {
-        const a = Math.atan2(-p.cy, p.cx), R = Math.min(W, H) * 0.4;
-        g.save(); g.translate(W / 2 + Math.cos(a) * R, H / 2 + Math.sin(a) * R); g.rotate(a);
-        g.lineWidth = 3; g.beginPath(); g.moveTo(-6, -11); g.lineTo(6, 0); g.lineTo(-6, 11); this._stroke(); g.lineWidth = 1.5;
+        const a = Math.atan2(-p.cy, p.cx), R = Math.min(W, H) * 0.4, half = 0.1 + 0.3 * k;
+        g.lineWidth = 3 + 4 * k; g.beginPath(); g.arc(W / 2, H / 2, R, a - half, a + half); this._stroke();
+        g.save(); g.translate(W / 2 + Math.cos(a) * (R - 13), H / 2 + Math.sin(a) * (R - 13)); g.rotate(a);
+        g.lineWidth = 3; g.beginPath(); g.moveTo(-6, -11); g.lineTo(5, 0); g.lineTo(-6, 11); this._stroke(); g.lineWidth = 1.5;
         g.restore();
       }
     }
-    if (near < 1e9 && Math.sin(now * (near < 900 ? 34 : 17)) > -0.2) {
-      g.fillStyle = RED; g.font = '600 15px "Saira", system-ui, sans-serif';
-      this._text('MISSILE', W / 2, this.warnY);
-      g.font = '600 11px "Saira", system-ui, sans-serif';
-    }
+    // the word itself, in the one place, blinking; or, when nothing is wrong, that a high-G turn is being pulled
+    if (this.word) {
+      const fast = this.word === 'MISSILE' ? this.near < 900 : true;
+      if (Math.sin(now * (fast ? 30 : 17)) > -0.4) { g.fillStyle = RED; g.font = '600 16px "Saira", system-ui, sans-serif'; this._text(this.word, W / 2 - (this.word === 'MISSILE' ? 32 : 0), this.warnY); g.font = '600 11px "Saira", system-ui, sans-serif'; }
+    } else if (!P.dead && flight.highG > 0.5 && !this.glass) { g.fillStyle = AMBER; this._text('HIGH-G', W / 2, this.warnY); }
 
-    // flying warnings: stalled, about to meet the sea, or (not a warning) pulling a high-G turn
-    if (!P.dead) {
-      const sink = -flight.forward.y * flight.speed;
-      let y = H > W ? H * 0.42 : H * 0.5 - 2;
-      if (this.fpm && Math.abs(this._a.y - y) < 15 && Math.abs(this._a.x - W / 2) < 48) y += 24;      // (not written across the flight-path marker)
-      const word = flight.stalled ? 'STALL' : this.terrain ? 'TERRAIN' : sink > 25 && (flight.pos.y - (flight.floor ?? 40)) / sink < 2.8 ? 'PULL UP' : null;
-      if (word) {
-        if (Math.sin(now * 14) > -0.6) { g.fillStyle = RED; g.font = '600 15px "Saira", system-ui, sans-serif'; this._text(word, W / 2, y); g.font = '600 11px "Saira", system-ui, sans-serif'; }
-      } else if (flight.highG > 0.5) { g.fillStyle = AMBER; this._text('HIGH-G', W / 2, y); }
-    }
-
+    this._page(P, seat && this.ladder && this.onGlass && !!this.pane, !!this.word);
     this.friendBlips = 0;
-    if (seat) return;              // from the pilot's seat, the left-hand screen is the radar
+    const S = this.radar, tall = H > W, rr = Math.min(42, H * 0.11);
+    S.r = rr; S.x = tall ? W - rr - 18 : W / 2; S.y = tall ? 92 + rr : H - rr - 16;
+    // a big enemy's health: at the foot beside the radar on a wide screen, above the thumbs on a tall one (src/fortress.js)
+    this.boss.w = tall ? 150 : 112; this.boss.x = tall ? W / 2 - 75 : S.x - rr - 16 - this.boss.w; this.boss.y = tall ? H - 296 : H - 26;
+    this._reach(game, flight, now);
+    if (!seat) this._plan(game, flight, now, S.x, S.y, rr, S.range, false);              // from the pilot's seat, the left-hand screen is the radar
+  }
 
-    // radar: nose up, 5 nautical miles to the rim
-    const rr = Math.min(42, H * 0.11), portrait = H > W;
-    const rx = portrait ? W - rr - 18 : W / 2, ry = portrait ? 92 + rr : H - rr - 16, range = 9000;
+  // What the display asks of the page, written only when it changes: how full the damage bar is, whether speed and height
+  // are up on the glass (then the page's own are put away), and that the notices at the top wait for a warning.
+  _page(P, glass, warn) {
+    const D = typeof document === 'undefined' ? null : document;
+    if (!D?.body?.classList) return;
+    const hull = Math.min(1, (P.damage ?? 0) / 100);
+    if (this._hull !== hull) { this._hull = hull; D.getElementById('s-hull')?.style?.setProperty?.('--f', hull.toFixed(2)); }
+    if (this._up !== glass) { this._up = glass; D.body.classList.toggle('on-glass', glass); }
+    if (this._wait !== warn) { this._wait = warn; D.body.classList.toggle('warned', warn); }
+  }
+
+  // How far the radar reaches: three steps (nautical miles to the rim), by how fast the jet is going (half a minute of
+  // flight ahead) and how far off the nearest enemy is. In close, the fight fills it; with nobody near it looks far out.
+  // It waits before it steps in, so it does not hunt between two, and it slides from one to the next.
+  _reach(game, flight, now) {
+    const S = this.radar;
+    let near = 1e9;
+    for (const e of game.enemies) if (e.alive) near = Math.min(near, Math.hypot(lap(e.pos.x - flight.pos.x), lap(e.pos.z - flight.pos.z)));
+    const need = Math.max(near < 1e9 ? Math.min(near * 1.25, STEPS[2] * NM) : STEPS[1] * NM * 0.8, flight.speed * 18);
+    let i = need > STEPS[1] * NM ? 2 : need > STEPS[0] * NM ? 1 : 0;
+    if (S.step === undefined) { S.step = i; S.range = STEPS[i] * NM; S.at = now; }
+    if (i > S.step || (i < S.step && need < STEPS[i] * NM * 0.85)) { if (i > S.step || now - S.at > 2) { S.step = i; S.at = now; } } else if (i === S.step) S.at = now;
+    const dt = Math.min(0.1, Math.max(0, now - (S.t ?? now)));
+    S.t = now; S.range += (STEPS[S.step] * NM - S.range) * Math.min(1, dt * 5);
+  }
+
+  // The picture from above, nose up: the radar, and the same thing large (src/bigmap.js) with words on it.
+  _plan(game, flight, now, rx, ry, rr, range, big) {
+    const g = this.g, R = this._R, B = this.base, M = this.marks, FR = game.friends;
+    R.rx = rx; R.ry = ry; R.rr = rr; R.range = range; R.big = big; R.k = big ? 1.7 : 1;
+    R.fx = -Math.sin(flight.heading); R.fz = -Math.cos(flight.heading); R.px = flight.pos.x; R.py = flight.pos.y; R.pz = flight.pos.z;
     this.edge = false;
-    g.fillStyle = 'rgba(12,17,24,0.42)'; g.strokeStyle = 'rgba(246,236,218,0.4)';
-    g.beginPath(); g.arc(rx, ry, rr, 0, 7); g.fill(); this._stroke();
-    g.globalAlpha = 0.3; g.beginPath(); g.arc(rx, ry, rr * 0.5, 0, 7); this._stroke(); g.globalAlpha = 1;
-    g.fillStyle = INK; g.beginPath(); g.moveTo(rx, ry - 5); g.lineTo(rx + 4, ry + 4); g.lineTo(rx - 4, ry + 4); g.closePath(); g.fill();
-    const f = this._f.set(-Math.sin(flight.heading), 0, -Math.cos(flight.heading)), r = this._r.set(-f.z, 0, f.x), f_ = f;
+    g.fillStyle = big ? 'rgba(10,15,22,0.72)' : 'rgba(12,17,24,0.42)'; g.strokeStyle = 'rgba(246,236,218,0.4)'; g.lineWidth = 1.5;
+    g.beginPath(); g.arc(rx, ry, rr, 0, 7); g.fill(); g.stroke();
+    g.globalAlpha = 0.3; g.beginPath();
+    for (let k = big ? 3 : 1, i = 1; i <= k; i++) { const q = rr * i / (k + 1); g.moveTo(rx + q, ry); g.arc(rx, ry, q, 0, 7); }
+    g.stroke(); g.globalAlpha = 1;
     // land: each island's own shape, turned with the radar (drawn under the own-jet mark and the blips)
     const L = this.land;
     if (L && L.length) {
       g.save(); g.beginPath(); g.arc(rx, ry, rr - 1, 0, 7); g.clip();
       for (let i = 0; i < L.length; i++) {
-        const s = L[i], dx = lap(s.x - flight.pos.x), dz = lap(s.z - flight.pos.z);
+        const s = L[i], dx = lap(s.x - R.px), dz = lap(s.z - R.pz);
         if (dx * dx + dz * dz > (range + s.radius * 1.5) * (range + s.radius * 1.5)) continue;
-        const x = (dx * r.x + dz * r.z) / range, y = -(dx * f.x + dz * f.z) / range, k = s.radius / range * rr;
+        const x = (dx * -R.fz + dz * R.fx) / range, y = -(dx * R.fx + dz * R.fz) / range, k = s.radius / range * rr;
         g.save(); g.translate(rx + x * rr, ry + y * rr); g.rotate(flight.heading);
         if (s.map) g.drawImage(s.map, -k, -k, k * 2, k * 2);
         else { g.fillStyle = LAND; g.beginPath(); g.arc(0, 0, k * 0.7, 0, 7); g.fill(); }
         g.restore();
       }
+      if (big) this._gorge(rx, ry, rr, range);
       g.restore();
-      g.fillStyle = INK; g.beginPath(); g.moveTo(rx, ry - 5); g.lineTo(rx + 4, ry + 4); g.lineTo(rx - 4, ry + 4); g.closePath(); g.fill();
     }
-    // a blip: a dot for a fighter, a diamond for an ace, a square for a heavy, a speck for a drone, a long bar for
-    // a ship, a cross for a ground site, a hollow diamond for a place the mission points at. Anything beyond the
-    // radar's range sits faint on its rim, so a wave arriving from 20 km still shows which way to turn.
-    const blip = (pos, col, size, ring, kind) => {
-      const dx = lap(pos.x - flight.pos.x), dz = lap(pos.z - flight.pos.z);
-      let x = (dx * r.x + dz * r.z) / range, y = -(dx * f.x + dz * f.z) / range;
-      const l = Math.hypot(x, y);
-      if (l > 0.94) { x *= 0.94 / l; y *= 0.94 / l; g.globalAlpha = 0.55; }
-      const bx = rx + x * rr, by = ry + y * rr;
-      g.fillStyle = col; g.beginPath();
-      if (kind === 'ace') { const d = size + 1.6; g.moveTo(bx, by - d); g.lineTo(bx + d, by); g.lineTo(bx, by + d); g.lineTo(bx - d, by); g.closePath(); }
-      else if (kind === 'heavy' || kind === 'gunship') g.rect(bx - size - 0.8, by - size - 0.8, size * 2 + 1.6, size * 2 + 1.6);
-      else if (kind === 'base') { const d = size + 1.5; g.moveTo(bx, by - d); g.lineTo(bx + d, by + d); g.lineTo(bx - d, by + d); g.closePath(); }
-      else if (kind === 'ship') g.rect(bx - size - 2.6, by - size * 0.55, size * 2 + 5.2, size * 1.1);
-      else if (kind === 'site' || kind === 'gun') { const d = size + 1.6, t = size * 0.45; g.rect(bx - d, by - t, d * 2, t * 2); g.rect(bx - t, by - d, t * 2, d * 2); }
-      else if (kind === 'missile' || kind === 'radar' || kind === 'fuel') {
-        // the other ground sites, each its own outline: a missile battery an arrowhead, a radar a ring with a dot,
-        // a fuel store a hollow square
-        const d = size + 1.8;
-        g.strokeStyle = col; g.lineWidth = 1.2;
-        if (kind === 'missile') { g.moveTo(bx, by - d - 0.6); g.lineTo(bx + d, by + d); g.lineTo(bx, by + d * 0.35); g.lineTo(bx - d, by + d); g.closePath(); g.fill(); }
-        else if (kind === 'radar') { g.arc(bx, by, d, 0, 7); g.stroke(); g.beginPath(); g.arc(bx, by, 1, 0, 7); g.fill(); }
-        else { g.rect(bx - d, by - d, d * 2, d * 2); g.stroke(); }
-        g.lineWidth = 1.5;
-        if (ring) { g.beginPath(); g.arc(bx, by, size + 4, 0, 7); this._stroke(); }
-        g.globalAlpha = 1;
-        return;
-      }
-      else if (kind === 'mark') {
-        const d = size + 2.2;
-        g.strokeStyle = col; g.moveTo(bx, by - d); g.lineTo(bx + d, by); g.lineTo(bx, by + d); g.lineTo(bx - d, by); g.closePath(); g.stroke();
-        g.globalAlpha = 1;
-        return;
-      }
-      else g.arc(bx, by, kind === 'drone' ? size * 0.62 : size, 0, 7);
-      g.fill();
-      if (ring) { g.strokeStyle = col; g.beginPath(); g.arc(bx, by, size + 3, 0, 7); this._stroke(); }
-      g.globalAlpha = 1;
-    };
-    if (B) blip(B, AMBER, 2.2, false, 'base');
-    if (M) for (let i = 0; i < M.length; i++) blip(M[i], AMBER, 2.2, false, 'mark');
-    for (const e of game.enemies) if (e.alive && (!e.fort || e === game.target || e === game.fortress.mark)) blip(e.pos, e === game.target ? (game.locked ? RED : AMBER) : INK, 2.4, e === game.target, e.site ? (SITE_MARKS[e.kind] ?? 'site') : e.ship ? 'ship' : e.kind);
-    for (const m of game.missiles) if (m.alive && m.target === PLAYER_TARGET && Math.sin(now * 20) > 0) blip(m.pos, RED, 1.6, false);
+    // the player's own jet
+    const o = big ? 1.5 : 1;
+    g.fillStyle = INK; g.beginPath(); g.moveTo(rx, ry - 5 * o); g.lineTo(rx + 4 * o, ry + 4 * o); g.lineTo(rx, ry + 2 * o); g.lineTo(rx - 4 * o, ry + 4 * o); g.closePath(); g.fill();
+    if (B) this._blip(B, AMBER, 2.2, false, 'base');
+    if (M) for (let i = 0; i < M.length; i++) this._blip(M[i], AMBER, 2.2, false, 'mark');
+    for (const e of game.enemies) {
+      if (!e.alive || (e.fort && e !== game.target && e !== game.fortress?.mark)) continue;
+      const isT = e === game.target;
+      this._blip(e.pos, isT ? (game.locked ? RED : AMBER) : INK, 2.4, isT, e.site ? (SITE_MARKS[e.kind] ?? 'site') : e.ship ? 'ship' : e.kind, e);
+    }
     // friends: a hollow blue ring (an enemy is a solid blip, so the two never read alike)
     if (FR) for (let i = 0; i < FR.length; i++) {
       const f = FR[i];
       if (!f.alive) continue;
-      const dx = lap(f.pos.x - flight.pos.x), dz = lap(f.pos.z - flight.pos.z);
-      let x = (dx * r.x + dz * r.z) / range, y = -(dx * f_.x + dz * f_.z) / range;
-      const l = Math.hypot(x, y);
-      if (l > 0.94) { x *= 0.94 / l; y *= 0.94 / l; }
-      g.strokeStyle = BLUE; g.lineWidth = 1.5; g.beginPath(); g.arc(rx + x * rr, ry + y * rr, 3.2, 0, 7); g.stroke();
+      this._place(f.pos);
+      g.strokeStyle = BLUE; g.lineWidth = 1.5; g.beginPath(); g.arc(R.x, R.y, 3.2 * (big ? 1.4 : 1), 0, 7); g.stroke();
       this.friendBlips++;
     }
+    // missiles coming for the player: a red dart along its own way, blinking, over everything else
+    if (Math.sin(now * 20) > -0.3) for (const m of game.missiles) if (m.alive && m.target === PLAYER_TARGET) this._blip(m.pos, RED, 1.9, false, 'incoming', m);
+    // how far the rim is, in nautical miles
+    if (!big) { const n = STEPS[this.radar.step ?? 1]; g.fillStyle = INK; g.globalAlpha = 0.75; g.font = '600 9px "Saira", system-ui, sans-serif'; this._text(RUNG[n], rx + rr * 0.78, ry + rr * 0.78); g.font = '600 11px "Saira", system-ui, sans-serif'; g.globalAlpha = 1; }
+    g.lineWidth = 1.5; this.edge = true;
+  }
+
+  // Where a place falls on the plan being drawn (this._R x and y); beyond its rim it is held just inside it.
+  _place(pos) {
+    const R = this._R, dx = lap(pos.x - R.px), dz = lap(pos.z - R.pz);
+    let x = (dx * -R.fz + dz * R.fx) / R.range, y = -(dx * R.fx + dz * R.fz) / R.range;
+    const l = Math.hypot(x, y);
+    R.rim = l > 0.94;
+    if (R.rim) { x *= 0.94 / l; y *= 0.94 / l; }
+    R.x = R.rx + x * R.rr; R.y = R.ry + y * R.rr;
+    return R;
+  }
+
+  // A blip, told apart by its shape: a jet is a small dart that points the way it is flying, an ace a diamond, a heavy
+  // or a gunship a square, a drone a speck, a ship a long bar, a ground site a cross (or its own mark), a place the
+  // mission points at a hollow diamond, the base a triangle. A short stem up or down says that a jet is well above
+  // the player or below. Anything beyond the radar's range sits faint on its rim, so a wave arriving from 20 km still
+  // shows which way to turn.
+  _blip(pos, col, size, ring, kind, e = null) {
+    const g = this.g, R = this._place(pos), bx = R.x, by = R.y;
+    size *= R.k;
+    if (R.rim) g.globalAlpha = 0.55;
+    g.fillStyle = col; g.strokeStyle = col; g.lineWidth = 1.2; g.beginPath();
+    let hollow = false;
+    if (kind === 'ace') { const d = size + 1.6; g.moveTo(bx, by - d); g.lineTo(bx + d, by); g.lineTo(bx, by + d); g.lineTo(bx - d, by); g.closePath(); }
+    else if (kind === 'heavy' || kind === 'gunship') g.rect(bx - size - 0.8, by - size - 0.8, size * 2 + 1.6, size * 2 + 1.6);
+    else if (kind === 'base') { const d = size + 1.5; g.moveTo(bx, by - d); g.lineTo(bx + d, by + d); g.lineTo(bx - d, by + d); g.closePath(); }
+    else if (kind === 'ship') g.rect(bx - size - 2.6, by - size * 0.55, size * 2 + 5.2, size * 1.1);
+    else if (kind === 'site' || kind === 'gun') { const d = size + 1.6, t = size * 0.45; g.rect(bx - d, by - t, d * 2, t * 2); g.rect(bx - t, by - d, t * 2, d * 2); }
+    // the other ground sites, each its own outline: a missile battery an arrowhead, a radar a ring with a dot, a fuel
+    // store a hollow square
+    else if (kind === 'missile') { const d = size + 1.8; g.moveTo(bx, by - d - 0.6); g.lineTo(bx + d, by + d); g.lineTo(bx, by + d * 0.35); g.lineTo(bx - d, by + d); g.closePath(); }
+    else if (kind === 'radar') { g.arc(bx, by, size + 1.8, 0, 7); g.stroke(); g.beginPath(); g.arc(bx, by, 1, 0, 7); }
+    else if (kind === 'fuel') { const d = size + 1.8; g.rect(bx - d, by - d, d * 2, d * 2); hollow = true; }
+    else if (kind === 'mark') { const d = size + 2.2; g.moveTo(bx, by - d); g.lineTo(bx + d, by); g.lineTo(bx, by + d); g.lineTo(bx - d, by); g.closePath(); hollow = true; }
+    else if (kind === 'drone' || R.rim || !e?.vel) g.arc(bx, by, kind === 'drone' ? size * 0.62 : size, 0, 7);
+    else {
+      // which way it is flying, as the plan is turned
+      const vx = e.vel.x * -R.fz + e.vel.z * R.fx, vy = -(e.vel.x * R.fx + e.vel.z * R.fz), l = Math.hypot(vx, vy) || 1, c = vx / l, s = vy / l;
+      const n = size * 1.75, w = size * (kind === 'incoming' ? 0.7 : 1.15), t = size * 1.15;
+      g.moveTo(bx + c * n, by + s * n); g.lineTo(bx - c * t - s * w, by - s * t + c * w);
+      if (kind !== 'incoming') g.lineTo(bx - c * t * 0.4, by - s * t * 0.4);
+      g.lineTo(bx - c * t + s * w, by - s * t - c * w); g.closePath();
+    }
+    if (hollow) g.stroke(); else g.fill();
+    if (e && !e.ship && !R.rim && kind !== 'incoming') {
+      const up = pos.y - R.py;
+      if (Math.abs(up) > 450) { const q = up > 0 ? -1 : 1; g.beginPath(); g.moveTo(bx, by + q * (size + 1)); g.lineTo(bx, by + q * (size + 5)); g.stroke(); }
+    }
+    if (ring) { g.lineWidth = 1.5; g.beginPath(); g.arc(bx, by, size + 3.5, 0, 7); g.stroke(); }
+    g.lineWidth = 1.5; g.globalAlpha = 1;
+  }
+
+  // The gorge, as a line along its floor (the big map only; `gorge` is game.scenery.gorge, handed over by src/bigmap.js).
+  _gorge(rx, ry, rr, range) {
+    const G = this.gorge, g = this.g, R = this._R;
+    if (!G || !G.length) return;
+    g.strokeStyle = 'rgba(255,214,150,0.9)'; g.lineWidth = 1.6; g.beginPath();
+    for (let i = 0; i < G.length; i += 3) {
+      const dx = lap(G[i].x - R.px), dz = lap(G[i].z - R.pz), x = rx + (dx * -R.fz + dz * R.fx) / range * rr, y = ry - (dx * R.fx + dz * R.fz) / range * rr;
+      if (i) g.lineTo(x, y); else g.moveTo(x, y);
+    }
+    g.stroke();
   }
 }

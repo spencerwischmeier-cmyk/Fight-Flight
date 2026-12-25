@@ -505,11 +505,11 @@ on('hud', hud => {
     g.strokeStyle = pass ? INK : EDGE; g.lineWidth = pass ? 1.3 : 3.4; g.globalAlpha = 0.85; g.stroke(); g.globalAlpha = 1;
   }
   if (F.pos.distanceTo(C.player.pos) > 14000) return;
-  const h = Math.max(0, Math.min(1, F.health)), w = Math.min(150, hud.w * 0.34), x = hud.w / 2 - w / 2, y = (hud.w > hud.h ? 0.075 : 0.2) * hud.h;
+  const h = Math.max(0, Math.min(1, F.health)), { x, y, w } = hud.boss ?? { x: hud.w / 2 - 75, y: hud.h * 0.075, w: 150 };          // (where hud.js keeps a place for it)
   g.fillStyle = EDGE; g.fillRect(x - 1, y - 1, w + 2, 5); g.fillStyle = F.phase === 'open' ? RED : h > 0.4 ? INK : AMBER; g.fillRect(x, y, w * h, 3);
   g.font = "600 9px 'Saira', system-ui, sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = EDGE; g.lineWidth = 3;
   const words = F.phase === 'open' ? `${NAME.toUpperCase()}  CORE OPEN` : NAME.toUpperCase();
-  g.strokeText(words, hud.w / 2, y - 8); g.fillStyle = INK; g.fillText(words, hud.w / 2, y - 8);
+  g.strokeText(words, x + w / 2, y - 8); g.fillStyle = INK; g.fillText(words, x + w / 2, y - 8);
 });
 
 let PLAYER = { isPlayer: true };

@@ -55,14 +55,14 @@ export function installWarning(game, { label, radio }) {
     const g = hud.g, W = hud.w, H = hud.h, y = hud.warnY ?? H * (H > W ? 0.3 : 0.445);
     g.save();
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    if (m) {
+    const word = hud.word ?? '';          // (one warning at a time: with the ground coming up the missile keeps its chevron and gives up its words)
+    if (m && (word === 'MISSILE' || !word)) {
       const n = metres(d);
       if (n !== far) { far = n; words = `${n} M`; }
       const close = m.eta < combat.fair.window;          // (from here on a hard turn counts: the figure turns red)
-      g.font = BIG; g.fillStyle = close ? RED : AMBER; g.textAlign = 'left';          // (on the same line as hud.js's "MISSILE", to its right: below it is the horizon's own mark)
-      label(g, words, W / 2 + 42, y);
-      // (the line under it gives way to HIGH-G and STALL, which hud.js writes about there on a wide screen)
-      const f = game.flight, low = y + (W > H && (f.highG > 0.5 || f.stalled) ? 36 : 16), none = P.flares <= 0;
+      g.font = BIG; g.fillStyle = close ? RED : AMBER; g.textAlign = 'left';          // (on the same line as hud.js's "MISSILE", to its right)
+      label(g, words, W / 2 + 12, y);
+      const low = y + 17, none = P.flares <= 0;
       g.font = FONT; g.textAlign = 'center';
       if (known.now) { g.fillStyle = INK; label(g, none ? TEACH_BARE : known.line, W / 2, low); }
       else if (none) { g.fillStyle = AMBER; label(g, 'NO FLARES', W / 2, low); }
@@ -77,7 +77,7 @@ export function installWarning(game, { label, radio }) {
         g.beginPath(); g.moveTo(-13, -11); g.lineTo(-1, 0); g.lineTo(-13, 11); g.moveTo(-4, -11); g.lineTo(8, 0); g.lineTo(-4, 11); g.stroke();
         g.rotate(-a); g.translate(-(W / 2 + Math.cos(a) * R), -(H / 2 + Math.sin(a) * R));
       }
-      if (!m && on) { g.font = BIG; label(g, 'LOCKED ON', W / 2, y); }
+      if (!m && !word && on) { g.font = BIG; label(g, 'LOCKED ON', W / 2, y); }
     }
     g.restore();
   });
