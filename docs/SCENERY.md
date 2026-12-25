@@ -179,6 +179,7 @@ square, 30.5 km from the middle of the nearest other island and 42 km from the s
 - `glacier`: `{ x, z, width }` up the middle of the ice, 60 m at its cliff to 650 m at the snowfield 3.6 km on.
 - `town` Candle Bay (58269, 12799), 6 m up, on the south shore just inside the mouth. `station` Farwatch (61337, 10333), 64 m up, on a shelf over the water near the head,
   opposite the glacier. `{ name, x, y, z, inland }`; both level for 230 (150) m each way along the shore. Scenery: nothing can be hit yet.
+- `ledges`: eleven level places above the Sound, mouth to head, 7 to 267 m up, for guns, radars and launchers: `{ x, y, z }`.
 - `bergs`: `{ x, z, r, top }`. 14 stand outside the mouth with 148 m and more of water between them (the biggest 200 m across the middle, none over 85 m high), 8 small ones in the Sound.
 - **Open water for ships**: south and west of (55000, 15500), and all round the island beyond 6 km from its middle. Not in the field of ice outside the mouth.
 - `heightAt` counts the icebergs; the jet is held off their walls and the Sound's as in the gorge (`keepOut`), and `between` in `src/scrape.js` counts the Sound as "between the walls" (ground warning, head-on crashes).
@@ -196,7 +197,7 @@ only if a flight begins there. The warm-up behind the title builds its two shade
 
 A pixel of open snow takes 8 texture reads, of rock 12 (as the gorge's), of drift ice 5 (over the sea's own 5 to 8). One new texture, 256 x 256 in two channels (0.17 MB): the ice plates.
 In the land's shader `NORTH` is the snow, `aIce` how much of a spot is ice. Snow lies where the ground is not too steep; its brightness (`white`) is set so that noon stays below white. `world.chill(k)` darkens
-the water, from 17 km out to 9. To move an iceberg or add one, change a line of `BERGS`; `driftAt` says where the plates lie. `node tools/scenerynorthtest.node.mjs` checks all of it (22 checks).
+the water, from 17 km out to 9. To move an iceberg or add one, change a line of `BERGS`; `driftAt` says where the plates lie. `node tools/scenerynorthtest.node.mjs` checks all of it (25 checks).
 
 **Parts by distance** (`splitUp`, `showParts` in `src/scenery.js`): the gorge and the north are drawn in 25 parts, each kept in three grades: every point of the grid within 2,300 m (gorge) or 1,700 m (north), every other to 5,000 m, every third beyond; on "Smoothest" 260 m and 1,500 m, so that the rock beside the wing is the rock that is solid. A curtain of 140 m hangs from
 each part's edges, so no gap shows where the grades meet. The gorge's parts are now built as somebody comes near and not at the start.
@@ -223,7 +224,7 @@ mist on the water.
 
 | What Cleftmoor costs at noon on "Best looking" | Draw calls | Triangles |
 | --- | --- | --- |
-| Inside, all that is in the picture, mean of 88 views (round 11's numbers after the stroke) | 17.5 / 13.9 | 67,000 / 72,800 |
+| Inside, all that is in the picture, mean of 80 views (round 11's numbers after the stroke) | 17.5 / 13.9 | 67,000 / 72,800 |
 | The same on "Smoothest", the parts beside the jet in full | 15.5 / 12.9 | 29,300 / 27,800 |
 | Its trees, near the ledges and the top (as on the other islands) | 2 | 19,300 at most |
 | From further than 9.5 km (the falls and mist from 16 km) | 1 to 3 | 4,232 to 8,800 |

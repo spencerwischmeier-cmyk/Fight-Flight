@@ -40,6 +40,8 @@ check(walls > L.length * 0.9, `walls more than 250 m high stand 330 m back from 
 let ice = 0; for (const q of G.glacier) { const h = heightAt(islands, q.x, q.z); if (h > 55 && N.ice[Math.round((q.z - N.z + N.radius) / N.cell) * n1 + Math.round((q.x - N.x + N.radius) / N.cell)] > 200) ice++; }
 check(ice === G.glacier.length && heightAt(islands, G.glacier.at(-1).x, G.glacier.at(-1).z) > 550, 'the glacier is ice all the way from its cliff to the snowfield');
 
+check(G.ledges.every(p => Math.abs(heightAt(islands, p.x, p.z) - p.y) < 3 && [[25, 0], [-25, 0], [0, 25], [0, -25]].every(([a, b]) => Math.abs(heightAt(islands, p.x + a, p.z + b) - p.y) < 9)), `${G.ledges.length} level places by the Sound for guns and radars`);
+
 // the ice in the water: what is drawn is what is solid
 const M = bergMesh(); let worst = 0, seen = 0;
 for (let v = 0; v < M.pos.length; v += 9) { const x = (M.pos[v] + M.pos[v + 3] + M.pos[v + 6]) / 3, y = (M.pos[v + 1] + M.pos[v + 4] + M.pos[v + 7]) / 3, z = (M.pos[v + 2] + M.pos[v + 5] + M.pos[v + 8]) / 3; if (y < 0.5 || Math.hypot(x - 2150, z + 960) < 800) continue; seen++; worst = Math.max(worst, Math.abs(bergAt(x, z) - y)); }

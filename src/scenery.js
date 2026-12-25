@@ -1033,7 +1033,7 @@ export function install() {
     // the gorge on Cleftmoor: a list of points down its middle, sea to sea: { x, z, width (of the water), floor (its height), heading };
     // with .arms (the same lists), .arches { x, z, top, under, gap, heading } and .falls (gorge.js, publish). Null without islands
     gorge,
-    // the cold north (north.js, publishNorth): { name, x, z, sound (the fjord's middle line, in the gorge's form), mouth, head, glacier, town, station, bergs }
+    // the cold north (north.js, publishNorth): { name, x, z, sound (the fjord's middle line, in the gorge's form), mouth, head, glacier, town, station, ledges, bergs }
     north,
     look,
     get triangles() { return triangles; },
