@@ -79,7 +79,7 @@ export class KillCam {
     _b.subVectors(this.at, this.eye);
     if (_b.dot(this.dir) > 1) _a.lerp(_b.normalize().multiplyScalar(100).add(this.eye), 0.7);
     camera.position.copy(this.eye); camera.up.set(0, 1, 0); camera.lookAt(_a);
-    camera.fov = aspect < 1 ? 70 : 52; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    camera.fov = aspect < 1 ? 62 : 44; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   }
 }
 
