@@ -141,7 +141,7 @@ and jet pipes. "Try it" takes one up before you buy it. The Record tab has a pag
 `?perf=1` shows where a frame's time goes: frames a second and the picture's size, the time spent in script
 each frame (split into flying and fighting, sending the picture to the graphics chip, and the flat display),
 and the draw calls and triangles of the frame (`game.perf` holds the same numbers). `?q=smooth` starts on the
-Smoothest picture, `?enemies=0` starts free flight with no enemies, `?islands=0` leaves the sea empty,
+Smooth picture, `?rate=1` shows the frame rate, `?gov=0` to `?gov=8` holds one step of the governor (`docs/SPEED.md`), `?enemies=0` starts free flight with no enemies, `?islands=0` leaves the sea empty,
 `?nosw=1` leaves out the saved copy, `?still=1` is the test rig that draws single frames, `?takeoff=0` leaves
 out the take-off film and `?takeoff=1` plays it even when a test drives the page, `?wingman=1` starts free
 flight with a wingman.

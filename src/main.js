@@ -16,6 +16,7 @@ import { Haptics } from './haptics.js';
 import { SFX, VOICE, MUSIC } from './sounds.js';
 import { game, emit, on } from './game.js';
 import { Takeoff } from './takeoff.js';
+import { Governor, Beat } from './governor.js';
 import { install as scenery } from './scenery.js';
 import { install as arsenal } from './arsenal.js';
 import { install as missions } from './missions.js';
@@ -95,8 +96,16 @@ canvas.addEventListener('webglcontextrestored', () => {
 
 const camera = new THREE.PerspectiveCamera(52, 16 / 9, 1, 45000);
 let atmo, world, post, flight, rig, controls, jet, combat, hud;
-let quality = (params.get('q') ?? store.get('quality', 'best')) === 'smooth' ? 'smooth' : 'best';
-let scale = 1, simTime = 0, frameNo = 0, started = false, paused = false, hudOn = true;
+// Picture: 'auto' (the governor finds what this phone can hold: src/governor.js), 'best' or 'smooth'. Until round 9 the
+// game wrote 'best' down for everybody at start-up, chosen or not, so only an old 'smooth' is taken as a choice.
+const QUALITIES = ['auto', 'best', 'smooth'];
+let quality = params.get('q') ?? store.get('picture', store.get('quality', '') === 'smooth' ? 'smooth' : 'auto');
+if (!QUALITIES.includes(quality)) quality = 'auto';
+const gov = new Governor({ mode: quality, get: k => store.get(k, null), set: (k, v) => store.set(k, v) }), beat = new Beat();
+let governing = !STILL && params.get('gov') !== '0';      // ?gov=0: stay at the first step (to measure against); ?gov=5: stay at step 5
+if (/^[1-9]$/.test(params.get('gov') ?? '')) { gov.step = Math.min(8, +params.get('gov')); governing = false; }
+else if (!governing) gov.step = gov.range.start === 2 ? 0 : gov.range.start;
+let simTime = 0, frameNo = 0, started = false, paused = false, hudOn = true;
 let mode = 'free', enemiesOn = true;      // what kind of flying this is, and whether free flight has enemy jets
 
 // Menus by controller and keyboard (padnav.js). The title screen starts on Campaign when there is one, the pause
@@ -111,12 +120,21 @@ function uiTick(name) { sound.ui(name); }
 
 function resize() {
   const cssW = canvas.clientWidth || innerWidth, cssH = canvas.clientHeight || innerHeight;
-  const dpr = Math.min(devicePixelRatio || 1, quality === 'best' ? 2 : 1.5);
-  let w = cssW * dpr * scale, h = cssH * dpr * scale;
-  const k = Math.sqrt(Math.min(1, (quality === 'best' ? 1.55e6 : 1.0e6) / (w * h)));   // cap the pixel count
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  let w = cssW * dpr, h = cssH * dpr;
+  const k = Math.sqrt(Math.min(1, 1.55e6 / (w * h))) * gov.now.size;      // no more points than this, then the governor's step
   w = Math.max(64, Math.round(w * k)); h = Math.max(64, Math.round(h * k));
   setSize(w, h);
   hud.resize();
+}
+// Put the governor's step to work. All but the picture's size changes with a few numbers, between one frame and the
+// next; a new size makes new pictures to draw into, so it waits for the start of a frame (resizeSoon).
+let sizeNow = 0;
+function takeStep(now = false) {
+  const s = gov.now;
+  world.setCost(s);
+  shade.every = s.shadowEvery;
+  if (s.size !== sizeNow) { sizeNow = s.size; if (now) resize(); else resizeSoon = true; }
 }
 
 function setSize(w, h) {
@@ -134,10 +152,43 @@ function draw() {
   if (strain) strain.value = (started || STILL) && !combat.player.dead && !photo?.on ? flight.strain * rig.feel * greying : 0;      // (less of it, or none, by the "Shake and darkening" setting; none with "Darkening under G" off)
   world.render(camera, simTime, frameNo);
   combat.prepare(camera);
+  shadows();
   if (photo?.on) jet.render(renderer, camera, world, !combat.player.dead, false);      // (photo mode: always from outside)
   else jet.render(renderer, camera, world, rig.mode !== 'nose' && !combat.player.dead, rig.mode === 'cockpit');
+  // the scene is drawn: how far off each point was is of no more use, and saying so saves a phone writing it out
+  const gl = renderer.getContext();
+  if (gl.invalidateFramebuffer) gl.invalidateFramebuffer(gl.FRAMEBUFFER, DEPTH_ONLY);
   post.render(world.hdr, simTime);
   frameNo++;
+}
+const DEPTH_ONLY = [0x8D00];                  // gl.DEPTH_ATTACHMENT
+// The order solid things are drawn in: the aircraft and all that hides what is behind it; then the sky and sea, which
+// are only worked out where nothing has been drawn; then what is counted as solid but laid over the sea (the islands'
+// shallows: anything with a blending of its own). Within each, three.js's own order.
+const rank = i => (i.object === world.backdrop ? 1 : i.material.blending > THREE.NormalBlending ? 2 : 0);
+function solidFirst(a, b) {
+  return a.groupOrder - b.groupOrder || rank(a) - rank(b) || a.renderOrder - b.renderOrder || a.material.id - b.material.id || (a.materialVariant ?? 0) - (b.materialVariant ?? 0) || a.z - b.z || a.id - b.id;
+}
+
+// ---- shadows, drawn every second or third frame when the governor asks. The shadows of the aircraft on itself are
+// all there are; between two frames the sun and the moving parts hardly move, but the aircraft does, by metres, so the
+// kept shadows ride with it: where a point falls in them is worked out from where that point of the aircraft was when
+// they were drawn. From the nose, with no aircraft in the picture, they are not drawn at all.
+const shade = { every: 1, n: 0, was: new THREE.Matrix4(), then: new THREE.Matrix4(), now: new THREE.Matrix4(), bare: false };
+game.shade = shade;                           // (for the checks)
+function shadows() {
+  const S = jet.sun.shadow, g = jet.group, map = renderer.shadowMap, bare = rig.mode === 'nose' && !photo?.on;
+  g.updateMatrix(); shade.now.copy(g.matrix);
+  const seat = rig.mode === 'cockpit' && !photo?.on;
+  const due = ++shade.n >= shade.every || STILL || jet.studio || photo?.on || !S.map || seat !== shade.seat || bare !== shade.bare || jet.model !== shade.model;
+  if (due && !(bare && shade.bare)) {
+    map.autoUpdate = true; shade.n = 0; shade.seat = seat; shade.bare = bare; shade.model = jet.model; shade.fresh = true;
+    shade.then.copy(shade.now);
+    return;
+  }
+  if (shade.fresh) { shade.was.copy(S.matrix); shade.fresh = false; }      // (S.matrix is as the last drawing left it)
+  map.autoUpdate = false; map.needsUpdate = false;
+  S.matrix.copy(shade.then).multiply(shade.now.invert()).premultiply(shade.was);
 }
 
 // ---- nothing hitches in flight. A shader is only built the first time something that wears it is drawn, and a
@@ -156,31 +207,15 @@ let warmedN = -1;                             // how many things the scene held 
 // at a time, behind the title and behind the pause menu and never while flying: the scenery then does the work a
 // step a frame (game.scenery.prepareSky), and a change of sky in a mission, from the pause menu or in photo mode
 // finds it done. ?nowarm=1 turns this off too, to measure against. game.skiesAsked: every sky has been asked for.
-//
-// What that does not cure (measured in round 6): the first frame DRAWN under a sky not seen before is still long (about
-// a second in software drawing: its reflections are made for the chip on that first draw). ?skywarm=1 tries the cure
-// for that too: once every sky is worked out, one unseen frame is drawn under each in turn behind the title, and the
-// sky on show is put back before the true frame. It is switched off unless asked for: nobody has seen it in a browser.
-const SKYWARM = params.has('skywarm');
+// (The first frame drawn under a new sky was long too: its reflections were made with shaders built afresh for each
+// sky. They are kept now, src/jet.js, so there is nothing left to warm: `tools/speedtest.chrome.mjs stalls` counts them.)
 let skyNext = 0, skyWait = 40;                // which sky is asked for next, and the frames until then (the first, a moment after the title's own warm-up)
-let skyDrawn = 0;
 function skiesAhead() {
   const S = game.scenery, list = S?.skies;
-  if (NOWARM || !list || !S.prepareSky || (started && !paused) || (skyNext >= list.length && !(SKYWARM && skyDrawn < list.length)) || --skyWait > 0) return;
-  if (skyNext < list.length) {
-    try { S.prepareSky(list[skyNext]); } catch (e) { console.warn('sky ahead', e); }
-    skyNext++; skyWait = 14;                  // (a sky is about nine steps, one a frame: its clouds, each island's shadows, its colours)
-    if (skyNext >= list.length) game.skiesAsked = true;
-    return;
-  }
-  // (?skywarm=1 only, and only behind the title) an unseen frame under the next sky, then the sky on show again
-  if (started) return;
-  const name = list[skyDrawn++], was = S.sky;
-  skyWait = 10;
-  if (name !== was && S.setSky) {
-    try { S.setSky(name); draw(); } catch (e) { console.warn('sky warm', e); } finally { try { S.setSky(was); } catch (e) { /* the scenery says */ } }
-  }
-  if (skyDrawn >= list.length) game.skiesDrawn = true;
+  if (NOWARM || !list || !S.prepareSky || (started && !paused) || skyNext >= list.length || --skyWait > 0) return;
+  try { S.prepareSky(list[skyNext]); } catch (e) { console.warn('sky ahead', e); }
+  skyNext++; skyWait = 14;                    // (a sky is about nine steps, one a frame: its clouds, each island's shadows, its colours)
+  if (skyNext >= list.length) game.skiesAsked = true;
 }
 function warmUp() {
   if (NOWARM || lost) return;
@@ -209,20 +244,25 @@ function warmUp() {
 // frame, just before drawing. (Done straight away, it showed as one blank frame.)
 let resizeSoon = false;
 
-// ---- frame-rate watch: drop the resolution a notch if the phone cannot keep up, raise it again if it can
-const perf = { acc: 0, n: 0, fps: 60, good: 0, settle: 3 };
-function watch(dt) {
-  if (paused) { perf.acc = 0; perf.n = 0; perf.good = 0; return; }      // the pause menu's blur is not the game's speed: leave the picture's size alone
-  perf.acc += dt; perf.n++;
-  if (perf.acc < 0.75) return;
-  const ms = perf.acc / perf.n * 1000;
-  perf.fps = 1000 / ms; perf.acc = 0; perf.n = 0;
-  if (perf.settle > 0) { perf.settle--; return; }        // the first moments include one-off set-up work
-  if (ms > 21.5 && scale > 0.56) { scale = Math.max(0.55, scale * 0.9); perf.good = 0; resizeSoon = true; }
-  else if (ms < 17.2 && scale < 1) { if (++perf.good >= 6) { scale = Math.min(1, scale * 1.06); perf.good = 0; resizeSoon = true; } }
-  else perf.good = 0;
-  put(ui.fps, `${Math.round(perf.fps)} fps · ${world.width}×${world.height}`);
+// ---- how fast it is going. The governor hears of every frame and says when to take another step; the readout (the
+// Settings row "Show frame rate") is written once a second: frames a second, the longest frame of that second, the
+// picture's size and the governor's step. The same numbers are on game.pace, whether shown or not.
+const perf = { acc: 0, n: 0, worst: 0, fps: 60 };
+let rateOn = store.get('rate', '0') === '1' || params.get('rate') === '1';
+game.pace = { fps: 0, worst: 0, w: 0, h: 0, step: 0, aim: 60, changes: 0 };
+function watch(ms, drew) {
+  if (!drew) { gov.idle(ms); perf.acc = perf.n = perf.worst = 0; return; }      // (paused: nothing was drawn, so this is the screen's own pace)
+  if (paused) { perf.acc = perf.n = perf.worst = 0; return; }
+  if (jet.job) gov.pause(10);                   // (a set of sheets is being painted, a little a frame, in the hangar: that is not the picture's cost)
+  if (governing && gov.frame(ms)) takeStep();
+  perf.acc += ms; perf.n++; if (ms > perf.worst) perf.worst = ms;
+  if (perf.acc < 1000) return;
+  const P = game.pace;
+  P.fps = perf.fps = perf.n * 1000 / perf.acc; P.worst = Math.round(perf.worst); P.w = world.width; P.h = world.height; P.step = gov.step; P.aim = Math.round(1000 / gov.pace); P.changes = gov.changes;
+  perf.acc = perf.n = perf.worst = 0;
+  if (rateOn) put(ui.fps, `${Math.round(P.fps)} fps · longest ${P.worst} ms · ${P.w}×${P.h} · step ${P.step}${P.aim < 60 ? ' · aim ' + P.aim : ''}`);
 }
+function setRate(v) { rateOn = v; ui.fps.hidden = !v; store.set('rate', v ? '1' : '0'); pressed('rate', x => (x === '1') === v); }
 
 // A readout is only written when it has changed: writing the same words again still costs the browser a layout.
 const put = (el, v) => { v = String(v); if (el.textContent !== v) el.textContent = v; };
@@ -317,8 +357,12 @@ function seatToHud() {
 // (for the checks and for a look by hand: put up any cockpit of the docs/AIRCRAFT.md kind, or null for the first
 // jet's; called with nothing, the aircraft's own goes back)
 game.setSeat = seat => { if (seat === undefined) return fitAircraft(); jet.cockpit?.setSeat?.(seat, jet.eye ?? null); seatToHud(); };
+const railDepth = new THREE.MeshDepthMaterial();
 function fitAircraft() {
   const eye = jet.eye ?? null;
+  // (what hangs on the rails is drawn many times at once, the aircraft once: sharing one shadow material, as three.js
+  // has them do, made it look the shader up again for each of them, every frame)
+  jet.group.traverse(o => { if (o.isInstancedMesh && o.castShadow && !o.customDepthMaterial) o.customDepthMaterial = railDepth; });
   rig.eye = eye;
   // (round 6: its own cockpit when it brings one, src/aircraft/cockpits.js; else the first jet's, carried to this eye)
   if (jet.cockpit?.fit) jet.cockpit.fit(jet.airframe ?? jet.airframeId ?? null, eye); else jet.cockpit?.setEye?.(eye);
@@ -408,7 +452,7 @@ function startFilm() {
     viewKept = rig.mode; rig.mode = 'chase';                    // (from outside, whatever view the flight will open in)
     document.body.classList.add('film');
     ui.film.hidden = false;
-    sound.sting?.('takeoff');
+    sound.sting('takeoff');                                      // (nothing plays until there is one in src/sounds.js)
     // (a line of its own when it has been recorded; until then the words alone, and only when the radio is free)
     if (mode === 'free') sound.say('toClear', { who: 'awacs', text: 'Ember One, runway is yours. Cleared for take-off.', pri: 1, ttl: 2, every: 30 });
   } catch (e) { console.error('No take-off:', e); film.finish('error'); }
@@ -416,9 +460,9 @@ function startFilm() {
 film.onCut = () => { world.reset = true; };                      // a camera cut: start the cloud picture afresh
 // The film is over (played out, skipped or failed): the flight has been put back as it was; cut to it.
 film.onEnd = why => {
+  if (why !== 'end') sound.endSting();                          // (played out, its music runs on over the first seconds of the flight)
   if (viewKept) rig.mode = viewKept;
   viewKept = null;
-  if (why !== 'end') sound.endSting?.();
   rig.started = false;                                          // the camera is placed afresh, not swung over from the runway
   world.reset = true;
   document.body.classList.remove('film');
@@ -435,7 +479,8 @@ const idle = { ...still };
 function tick(now) {
   requestAnimationFrame(tick);
   if (document.hidden || lost) { last = now; return; }
-  const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
+  const took = now - last;                        // ms since the last frame began
+  const dt = Math.min(0.05, Math.max(0.001, beat.smooth(took) / 1000));
   last = now;
   const t0 = PERF ? performance.now() : 0;
   if (PERF) longest(now);
@@ -490,7 +535,7 @@ function tick(now) {
     if (PERF) t3 = performance.now();
   }
   emit('frame', dt);
-  watch(dt);
+  watch(took, !still_);
   hudClock += dt;
   if (hudClock > 0.1) {
     hudClock = 0;
@@ -544,7 +589,7 @@ function setSettings(v) {
 function setPaused(v) {
   if (v && !started) return;                 // there is nothing to pause on the title screen
   if (!v) photo?.leave(true);                // (resumed from photo mode by the controller's pause button)
-  paused = v; perf.settle = 2;
+  paused = v; gov.pause();
   ui.menu.hidden = !v;
   sound.setPaused(v);
   if (v) appButtons();
@@ -562,6 +607,7 @@ function begin(opts = {}) {
   setSettings(false);                        // (a flight started from somewhere else while the settings were up)
   started = true;
   mode = opts.mode ?? 'free';
+  gov.pause(40);
   if (mode === 'free') { hud.goal = false; hud.marks = null; }      // (a mission says what its objective is, sometimes just before it begins)
   hud.terrain = false; ui.help.hidden = true;
   wasBurning = false; fitAircraft();
@@ -614,11 +660,12 @@ function nextCamera() {
 }
 function toggleHud() { hudOn = !hudOn; document.body.classList.toggle('clean', !hudOn); sound.click(); }
 const pressed = (attr, on) => { for (const b of document.querySelectorAll(`[data-${attr}]`)) b.setAttribute('aria-pressed', String(on(b.dataset[attr]))); };
-function setQuality(q) {
-  quality = q; store.set('quality', q); scale = 1;
-  world.setQuality(q);
+function setQuality(q, chosen = true) {
+  quality = q; if (chosen) store.set('picture', q);
+  world.setQuality(q === 'smooth' ? 'smooth' : 'best');      // (how finely the islands are drawn: not a thing to change in flight)
+  if (chosen) gov.setMode(q);
+  takeStep(!last);                                       // (before the first frame there is nothing on screen to wipe)
   pauseDraws = 24;                                       // (changed from the pause menu: show the new picture)
-  if (last) resizeSoon = true; else resize();            // (before the first frame there is nothing on screen to wipe)
   pressed('quality', v => v === q);
 }
 function setAssist(v) { flight.assist = v; store.set('assist', v ? '1' : '0'); pressed('assist', x => (x === '1') === v); }
@@ -657,6 +704,11 @@ function appButtons() {
 async function boot() {
   ui.status.textContent = 'Painting the sky…';
   await nextFrame(); await nextFrame();
+  if (governing && !navigator.webdriver) {      // the screen's own pace, from a few frames with nothing in them (30 a second: Low Power Mode)
+    const beats = []; let was = await new Promise(r => requestAnimationFrame(r));
+    for (let i = 0; i < 6; i++) { const t = await new Promise(r => requestAnimationFrame(r)); beats.push(t - was); was = t; }
+    gov.idleList(beats);
+  }
   atmo = new Atmosphere({ sunElevationDeg: num('sunel', 1.4), sunAzimuthDeg: num('sunaz', 20), mieScale: num('mie', 1.6), msStrength: num('ms', 1.5) });
   ui.status.textContent = 'Growing the clouds…';
   await nextFrame();
@@ -669,6 +721,8 @@ async function boot() {
   flight = new Flight();
   flight.crowded = (x, z) => crowded(combat?.enemies, x, z) || crowded(combat?.friends, x, z);
   jet = new Jet(renderer, world, atmo);
+  jet.scene.add(world.makeBackdrop());          // the sky and the sea, drawn with the scene and behind it (src/world.js)
+  renderer.setOpaqueSort(solidFirst);
   post.final.u.uProbe.value = jet.probeRT.texture;
   combat = new Combat({ jet, world, flight });
   combat.onToast = toast;
@@ -732,6 +786,8 @@ async function boot() {
   for (const b of document.querySelectorAll('[data-rumble]')) b.addEventListener('click', () => setRumble(b.dataset.rumble === '1'));
   for (const b of document.querySelectorAll('[data-takeoff]')) b.addEventListener('click', () => { setTakeoff(b.dataset.takeoff === '1'); sound.click(); });
   setTakeoff(takeoffOn);
+  for (const b of document.querySelectorAll('[data-rate]')) b.addEventListener('click', () => setRate(b.dataset.rate === '1'));
+  setRate(rateOn);
   // any tap, press or key ends the take-off film, from its first frame (the tap that began the flight went down before the film was on)
   window.addEventListener('pointerdown', skipFilm, true);
   window.addEventListener('keydown', skipFilm, true);
@@ -765,7 +821,7 @@ async function boot() {
   document.addEventListener('visibilitychange', () => { if (document.hidden && started && !paused) setPaused(true); });
   addEventListener('gamepaddisconnected', () => { if (started && !paused && controls.pad) setPaused(true); });
   appButtons();
-  setQuality(quality);
+  setQuality(quality, false);
   setAssist(store.get('assist', '1') === '1');
   setInvert(store.get('invert', '0') === '1');
   setEnemies(params.get('enemies') !== '0' && store.get('enemies', '1') === '1');

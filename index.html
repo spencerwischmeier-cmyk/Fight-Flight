@@ -88,7 +88,7 @@ body.film .tools,.flying.film .tools{opacity:0;pointer-events:none;transition:no
     <div class="read"><span>Altitude</span><b id="alt">9,840</b><i>ft</i><em id="gee">G 1.0</em></div>
     <div class="read"><span>Heading</span><b id="hdg">020</b><i>deg</i></div>
   </div>
-  <p class="fps" id="fps">&nbsp;</p>
+  <p class="fps" id="fps" hidden>&nbsp;</p>
   <p class="stat" id="stat">
     <span>Missiles <b id="s-msl">60</b><i class="rail" id="rail0"></i><i class="rail" id="rail1"></i></span>
     <span>Flares <b id="s-flr">3</b></span>
@@ -102,8 +102,9 @@ body.film .tools,.flying.film .tools{opacity:0;pointer-events:none;transition:no
 .tools{position:fixed;right:var(--gr);top:var(--gt);display:flex;gap:10px;opacity:0;pointer-events:none;transition:opacity .5s}
 .flying .tools{opacity:1;pointer-events:auto}
 .clean .tools{opacity:.35}
-.tools button{width:44px;height:44px;border-radius:50%;background:var(--glass);border:1px solid var(--line);display:grid;place-items:center;
-  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+/* (no backdrop blur on anything that lies over the moving picture: the blurred buttons made the phone put the whole
+   picture together again behind each of them, every frame. Blur is for the pause menu, where the picture stands still) */
+.tools button{width:44px;height:44px;border-radius:50%;background:var(--glass);border:1px solid var(--line);display:grid;place-items:center}
 .tools button:active{background:rgba(255,180,94,.3);border-color:var(--amber)}
 .tools svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 #toast{position:fixed;left:50%;top:calc(var(--gt) + 62px);transform:translateX(-50%);margin:0;padding:7px 14px;border-radius:999px;white-space:nowrap;
@@ -144,7 +145,7 @@ body.film .tools,.flying.film .tools{opacity:0;pointer-events:none;transition:no
 .flying.pad .pads,.flying.pad .steer,.used .steer{opacity:0}
 .flying.pad .pads button{pointer-events:none}
 .pads button{border-radius:50%;background:var(--glass);border:1.5px solid var(--line);font-size:11px;letter-spacing:.2em;text-transform:uppercase;
-  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);text-shadow:0 1px 6px rgba(0,0,0,.5)}
+  text-shadow:0 1px 6px rgba(0,0,0,.5)}
 #brake{grid-area:brk;width:66px;height:66px}
 #boost{grid-area:bst;width:82px;height:82px;border-color:rgba(255,180,94,.7);color:var(--amber)}
 #missile{grid-area:msl;width:88px;height:88px;border-color:var(--ink)}
@@ -180,7 +181,7 @@ body.film .tools,.flying.film .tools{opacity:0;pointer-events:none;transition:no
 @media (orientation:portrait){#start .turn{display:block}}
 .go{display:flex;gap:10px 12px;align-items:center;justify-content:center;flex-wrap:wrap}
 .go button{padding:0 20px;height:50px;border-radius:999px;border:1.5px solid var(--line);background:var(--glass);pointer-events:auto;
-  font-size:11px;letter-spacing:.2em;text-transform:uppercase;text-indent:.2em;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+  font-size:11px;letter-spacing:.2em;text-transform:uppercase;text-indent:.2em}
 .go button:active{background:rgba(255,180,94,.3)}
 /* the amber main button: Campaign, or Free flight when there is no campaign to show */
 #campaign,#campaign[hidden]+#fly{min-width:168px;border-color:var(--amber);background:rgba(255,180,94,.2);color:var(--ink);font-size:14px;letter-spacing:.3em;text-indent:.3em}
@@ -203,8 +204,8 @@ body.film .tools,.flying.film .tools{opacity:0;pointer-events:none;transition:no
 
 <style>
 #menu{position:fixed;inset:0;display:grid;place-items:center;background:rgba(10,15,22,.5);padding:var(--gt) var(--gr) var(--gb) var(--gl);overflow:auto}
-.sheet{width:min(420px,100%);display:flex;flex-direction:column;gap:12px;padding:18px;border-radius:18px;background:rgba(14,19,27,.82);border:1px solid var(--line);
-  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-sizing:border-box}
+.sheet{width:min(420px,100%);display:flex;flex-direction:column;gap:12px;padding:18px;border-radius:18px;background:rgba(14,19,27,.88);border:1px solid var(--line);box-sizing:border-box}
+#menu:not(.settings) .sheet{background:rgba(14,19,27,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .sheet h2{margin:0 0 2px;font-family:var(--display);font-weight:300;font-size:30px;letter-spacing:.2em;text-transform:uppercase}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px}
 .seg{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex:none}
@@ -224,15 +225,17 @@ body.film .tools,.flying.film .tools{opacity:0;pointer-events:none;transition:no
    all fit a phone on its side without the sheet scrolling, at 390 px high and at 375. Only the gaps close up: every button stays 44 px */
 @media (max-height:420px){#menu .sheet{gap:5px 26px;padding:6px 16px}#menu .sheet .col{gap:2px}#menu .sheet h2{font-size:18px}}
 @media (max-height:380px){#menu{padding-top:max(4px,env(safe-area-inset-top));padding-bottom:max(4px,env(safe-area-inset-bottom))}#menu .sheet{gap:4px 26px;padding:5px 16px}#menu .sheet .col{gap:1px}#menu .sheet h2{font-size:16px}}
-/* (round 8) Settings with a controller's Rumble row: seven rows in its column, and a phone on its side scrolled.
-   There the Rumble and Take-off rows share one line (every button still 44 px), so it is six lines again. */
-@media (orientation:landscape) and (max-height:420px){
-  #menu.settings .col:has(#row-rumble:not([hidden])){display:grid;grid-template-columns:1fr 1fr;column-gap:10px}
-  #menu.settings .col:has(#row-rumble:not([hidden])) .row{grid-column:1/-1}
-  #menu.settings .col:has(#row-rumble:not([hidden])) #row-rumble{grid-column:1;gap:8px}
-  #menu.settings .col:has(#row-rumble:not([hidden])) #row-takeoff{grid-column:2;gap:8px}
-  #menu.settings .col:has(#row-rumble:not([hidden])) :is(#row-rumble,#row-takeoff) .seg button{padding:0 4px;min-width:44px}
-}
+/* the second column pairs its short rows, two to a line, so the sheet fits a phone either way up: the sky with the frame
+   rate, and in Settings a controller's Rumble with Take-off (every button still 44 px) */
+#menu .col.pairs{display:grid;grid-template-columns:1fr 1fr;column-gap:10px;align-content:start}
+#menu .pairs .row{grid-column:1/-1}
+#menu .pairs #row-rate span{line-height:1.05}      /* (three short lines on the smallest phone, and no taller than its switch) */
+#menu .pairs :is(#row-sky:not([hidden]),#row-sky:not([hidden])~#row-rate){gap:8px}
+#menu .pairs #row-sky:not([hidden]){grid-column:1}
+#menu .pairs #row-sky:not([hidden])~#row-rate{grid-column:2}
+#menu.settings .pairs #row-rumble:not([hidden]){grid-column:1;gap:8px}
+#menu.settings .pairs #row-rumble:not([hidden])~#row-takeoff{grid-column:2;gap:8px}
+#menu.settings .pairs #row-rumble:not([hidden]) .seg button,#menu.settings .pairs #row-rumble:not([hidden])~#row-takeoff .seg button,#row-rate .seg button{padding:0 4px;min-width:44px}
 /* (the lead, at the round 6 merge) upright, the pause menu grew taller than a phone when the Wingman, Shake and Photo rows
    came, and Resume and Main menu fell off the bottom: the rows scroll, the buttons stay in reach at the foot of the screen */
 @media (orientation:portrait){
@@ -279,13 +282,13 @@ body.film .tools,.flying.film .tools{opacity:0;pointer-events:none;transition:no
   <div class="sheet" role="dialog" aria-label="Paused">
     <h2><span id="menu-title">Paused</span> <small class="padhint"><b>Cross</b> choose · <b>Circle</b> back · <b>D-pad</b> move</small></h2>
     <div class="col">
-      <div class="row"><span>Picture</span><div class="seg"><button data-quality="best" aria-pressed="true">Best looking</button><button data-quality="smooth" aria-pressed="false">Smoothest</button></div></div>
+      <div class="row"><span>Picture</span><div class="seg"><button data-quality="auto" aria-pressed="true" aria-label="Automatic: keeps it smooth">Auto</button><button data-quality="best" aria-pressed="false" aria-label="Best looking">Best</button><button data-quality="smooth" aria-pressed="false" aria-label="Smoothest">Smooth</button></div></div>
       <div class="row"><span>Controls</span><div class="seg"><button data-assist="1" aria-pressed="true">Standard</button><button data-assist="0" aria-pressed="false">Expert</button></div></div>
       <div class="row" id="row-enemies"><span>Enemy jets</span><div class="seg"><button data-enemies="1" aria-pressed="true">On</button><button data-enemies="0" aria-pressed="false">Off</button></div></div>
       <div class="row"><span>Pull back to climb</span><div class="seg"><button data-invert="0" aria-pressed="true">On</button><button data-invert="1" aria-pressed="false">Off</button></div></div>
       <div class="row" id="row-level" hidden><span>Difficulty</span><div class="seg"><button data-level="easy" aria-pressed="false">Easy</button><button data-level="normal" aria-pressed="true">Normal</button><button data-level="hard" aria-pressed="false">Hard</button></div></div>
     </div>
-    <div class="col">
+    <div class="col pairs">
       <div class="row"><span>Music</span><div class="seg"><button data-music="0" aria-pressed="false">Off</button><button data-music="1" aria-pressed="false">Quiet</button><button data-music="2" aria-pressed="true">Loud</button></div></div>
       <div class="row"><span>Sound effects</span><div class="seg"><button data-effects="1" aria-pressed="true">On</button><button data-effects="0" aria-pressed="false">Off</button></div></div>
       <div class="row"><span>Radio voices</span><div class="seg"><button data-voices="1" aria-pressed="true">On</button><button data-voices="0" aria-pressed="false">Off</button></div></div>
@@ -293,6 +296,7 @@ body.film .tools,.flying.film .tools{opacity:0;pointer-events:none;transition:no
       <div class="row" id="row-rumble" hidden><span>Controller rumble</span><div class="seg"><button data-rumble="1" aria-pressed="true">On</button><button data-rumble="0" aria-pressed="false">Off</button></div></div>
       <div class="row" id="row-takeoff"><span>Take-off</span><div class="seg"><button data-takeoff="1" aria-pressed="true">On</button><button data-takeoff="0" aria-pressed="false">Off</button></div></div>
       <div class="row" id="row-sky" hidden><span>Free flight sky</span><div class="seg"><button id="sky-next" aria-label="Change the sky">Dusk</button></div></div>
+      <div class="row" id="row-rate"><span>Show frame rate</span><div class="seg"><button data-rate="0" aria-pressed="true">Off</button><button data-rate="1" aria-pressed="false">On</button></div></div>
     </div>
     <div class="btns">
       <button class="wide" id="fullscreen" hidden>Full screen</button>

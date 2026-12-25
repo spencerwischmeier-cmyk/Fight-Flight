@@ -100,6 +100,8 @@ export class Sprites {
   finish() {
     const g = this.mesh.geometry;
     g.instanceCount = this.count;
+    if (!this.count) return;
+    for (const a of [g.attributes.aPos, g.attributes.aCol, g.attributes.aMisc]) { a.clearUpdateRanges(); a.addUpdateRange(0, this.count * a.itemSize); }      // (only what is there is sent)
     g.attributes.aPos.needsUpdate = g.attributes.aCol.needsUpdate = g.attributes.aMisc.needsUpdate = true;
   }
 }
@@ -169,11 +171,11 @@ export class Ribbons {
   shift(v) { for (const r of this.items) if (r.used) for (let i = 0; i < r.len; i++) { r.pts[i * 3] += v.x; r.pts[i * 3 + 2] += v.z; } }
   rebuild(cam, now) {
     const N = this.N, wx = this.wind.x, wy = this.wind.y, wz = this.wind.z, curl = this.curl;
-    let used = 0;
+    let used = 0, top = 0;                      // top: one more than the highest trail touched (only that much is sent to the chip, and drawn)
     for (let k = 0; k < this.K; k++) {
       const r = this.items[k], base = k * N;
-      if (!r.used) { if (r.dirty) { this.misc.fill(0, base * 8, (base + N) * 8); r.dirty = false; } continue; }
-      used++;
+      if (!r.used) { if (r.dirty) { this.misc.fill(0, base * 8, (base + N) * 8); r.dirty = false; top = k + 1; } continue; }
+      used++; top = k + 1;
       const P = r.pts, last = Math.max(0, r.len - 1);
       let any = false;
       for (let i = 0; i < N; i++) {
@@ -206,9 +208,9 @@ export class Ribbons {
     const warm = (this.built = (this.built ?? 0) + 1) < 6;
     this.mesh.visible = used > 0 || warm;
     if (!used && !warm) return;
-    this.mesh.geometry.attributes.position.needsUpdate = true;
-    this.mesh.geometry.attributes.aMisc.needsUpdate = true;
-    this.mesh.geometry.attributes.aAge.needsUpdate = true;
+    const g = this.mesh.geometry, A = g.attributes, nv = top * N * 2;
+    for (const a of [A.position, A.aMisc, A.aAge]) { a.clearUpdateRanges(); if (top) a.addUpdateRange(0, nv * a.itemSize); a.needsUpdate = true; }
+    g.setDrawRange(0, warm ? Infinity : top * (N - 1) * 6);
   }
 }
 

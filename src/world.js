@@ -3,10 +3,34 @@ import * as THREE from 'three';
 import { Pass, makeWeather, makeWaves, makeNoise2D, makeNoise3D } from './textures.js';
 import { BACKGROUND_FRAG, CLOUDS_FRAG, CLOUD_ACCUM_FRAG } from './shaders.js';
 
+// What the clouds may cost: the picture is `cloudScale` times smaller each way than the screen's, a ray takes at most
+// `steps` steps, looks `lightSteps` times toward the sun from a step inside cloud (from every step, or with `lightHold` 1
+// from every second), and its steps are `stride` times as long as at best. These two are the plain settings; the governor (src/governor.js) has a finer ladder of its own.
 export const QUALITY = {
-  best:   { cloudScale: 3, steps: 80, lightSteps: 5, stepK: '0.022', stepMin: '24.0', stepMax: '900.0' },
-  smooth: { cloudScale: 4, steps: 56, lightSteps: 4, stepK: '0.034', stepMin: '30.0', stepMax: '1200.0' },
+  best:   { cloudScale: 3, steps: 80, lightSteps: 5, stride: 1 },
+  smooth: { cloudScale: 4, steps: 56, lightSteps: 4, stride: 1.55 },
 };
+// The march's numbers are read from a uniform, not built into the shader: changing them in flight then costs nothing,
+// where a new define meant a new shader and a stall of a tenth of a second or more. (shaders.js is written with names.)
+const MARCH = 'uniform highp vec4 uMarch;\nuniform highp vec2 uLightN;\n';
+const MARCH_DEFINES = { STEPS: 'int(uMarch.w)', LIGHT_STEPS: 'int(uLightN.x)', LIGHT_HOLD: 'uLightN.y', STEP_K: 'uMarch.x', STEP_MIN: 'uMarch.y', STEP_MAX: 'uMarch.z' };
+
+// A full-screen pass whose target is wiped first. A phone's chip works on small tiles of the picture in fast memory
+// of its own: unless told that the old picture is not wanted it copies all of it in from main memory before drawing
+// over every bit of it. A wipe is free there, and next to nothing on other chips.
+export function drawOver(pass, renderer, target) {
+  renderer.setRenderTarget(target);
+  renderer.clear(true, false, false);
+  pass.render(renderer, target);
+}
+
+// a picture to draw into, in the bright range the scene needs
+function target(w, h, depth) {
+  const rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: depth });
+  rt.texture.minFilter = rt.texture.magFilter = THREE.LinearFilter;
+  rt.texture.generateMipmaps = false;
+  return rt;
+}
 
 export class World {
   constructor(renderer, atmo, opts = {}) {
@@ -36,17 +60,19 @@ export class World {
     };
     this.cloudLift = 0; this.cloudDense = 1; this.cloudFill = 0; this.cloudRag = 0;   // the same three numbers, for cloudAt() below
 
-    this.cloudPass = new Pass(CLOUDS_FRAG, {
+    this.cloudPass = new Pass(MARCH + CLOUDS_FRAG, {
       ...this.shared, ...this.field,
+      uMarch: { value: new THREE.Vector4(0.022, 24, 900, 80) }, uLightN: { value: new THREE.Vector2(5, 0) },
       uSunE: { value: new THREE.Vector3() }, uAmbTop: { value: new THREE.Vector3() }, uAmbBot: { value: new THREE.Vector3() },
       uFrame: { value: 0 }, uHazeK: { value: 1 / 42000 }, uFlash: { value: new THREE.Vector4(0, 0, 0, 0) },
-    });
+    }, { defines: { ...MARCH_DEFINES } });
     this.prev = { uPrevPos: { value: new THREE.Vector3() }, uPrevRight: { value: new THREE.Vector3(1, 0, 0) }, uPrevUp: { value: new THREE.Vector3(0, 1, 0) }, uPrevFwd: { value: new THREE.Vector3(0, 0, -1) } };
     this.accumPass = new Pass(CLOUD_ACCUM_FRAG, {
       ...this.shared, ...this.prev,
       uCurr: { value: null }, uDist: { value: null }, uHist: { value: null }, uTexel: { value: new THREE.Vector2() }, uReset: { value: 1 },
     });
     this.accum = []; this.accIdx = 0; this.reset = true;
+    this.old = null;                                       // the clouds of the last frame at another size (see _cloudTargets)
     this.bgPass = new Pass(BACKGROUND_FRAG, {
       ...this.shared,
       uSunE: { value: new THREE.Vector3() }, uSunEHigh: { value: new THREE.Vector3() },
@@ -64,12 +90,32 @@ export class World {
   }
 
   setQuality(name) {
-    const q = QUALITY[name] ?? QUALITY.best;
-    this.qualityName = name; this.q = q;
-    const m = this.cloudPass.material;
-    m.defines = { STEPS: q.steps, LIGHT_STEPS: q.lightSteps, STEP_K: q.stepK, STEP_MIN: q.stepMin, STEP_MAX: q.stepMax };
-    m.needsUpdate = true;
-    if (this.width) this.resize(this.width, this.height);
+    this.qualityName = QUALITY[name] ? name : 'best';      // (the scenery reads this too: how finely the islands are drawn)
+    this.setCost(QUALITY[this.qualityName]);
+  }
+
+  // How much work the clouds may be. Safe in flight: no shader is built and the clouds do not flicker.
+  setCost(q) {
+    const was = this.q, k = q.stride ?? 1;
+    this.q = q;
+    this.cloudPass.u.uMarch.value.set(0.022 * k, 24 * (1 + (k - 1) * 0.45), 900 * (1 + (k - 1) * 0.6), q.steps);
+    this.cloudPass.u.uLightN.value.set(q.lightSteps, q.lightHold ?? 0);
+    if (this.width && was?.cloudScale !== q.cloudScale) this._cloudTargets();
+  }
+
+  // The sky and the sea as one more thing in the game's one scene (main.js puts it there), drawn behind everything
+  // solid. Two savings: the sea's long shader is not run where the aircraft, the land or the hangar's walls will cover
+  // it, and the picture is begun once and finished once, where it used to be put away half done (while the shadows
+  // were drawn) and fetched back: eight bytes a pixel each way.
+  makeBackdrop() {
+    const m = new THREE.RawShaderMaterial({
+      glslVersion: THREE.GLSL3, fragmentShader: BACKGROUND_FRAG, uniforms: this.bgPass.material.uniforms,
+      vertexShader: 'in vec3 position; out vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 1.0, 1.0); }',
+      depthTest: true, depthWrite: false, depthFunc: THREE.LessEqualDepth,
+    });
+    const mesh = new THREE.Mesh(this.bgPass.mesh.geometry, m);
+    mesh.name = 'backdrop'; mesh.frustumCulled = false; mesh.renderOrder = 1000; mesh.matrixAutoUpdate = false;      // (last of the solid things: the see-through ones come after all of those)
+    return this.backdrop = mesh;
   }
 
   // Take the light from the atmosphere as it now stands. `look` is the rest of a sky preset (sky.js): the sun or
@@ -120,21 +166,23 @@ export class World {
 
   resize(w, h) {
     this.width = w; this.height = h;
-    const cw = Math.max(8, Math.round(w / this.q.cloudScale)), ch = Math.max(8, Math.round(h / this.q.cloudScale));
-    const mk = (tw, th, depth) => {
-      const rt = new THREE.WebGLRenderTarget(tw, th, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: depth });
-      rt.texture.minFilter = rt.texture.magFilter = THREE.LinearFilter;
-      rt.texture.generateMipmaps = false;
-      return rt;
-    };
-    for (const rt of [this.hdr, this.cloudRT, ...this.accum]) if (rt) rt.dispose();
-    this.hdr = mk(w, h, true);
+    this.hdr?.dispose();
+    this.hdr = target(w, h, true);
+    this._cloudTargets();
+  }
+
+  // The clouds' own small pictures. When their size changes in flight the last finished one is kept for one frame
+  // more, as the memory the new ones are blended into: without it every change of size showed as a flash of grain.
+  _cloudTargets() {
+    const cw = Math.max(8, Math.round(this.width / this.q.cloudScale)), ch = Math.max(8, Math.round(this.height / this.q.cloudScale));
+    if (this.cloudRT && this.cloudRT.width === cw && this.cloudRT.height === ch) return;
+    this.cloudRT?.dispose();
+    if (this.accum.length) { this.old?.dispose(); this.old = this.accum[this.accIdx]; this.accum[1 - this.accIdx].dispose(); }
     // the cloud pass writes colour and distance side by side
     this.cloudRT = new THREE.WebGLRenderTarget(cw, ch, { count: 2, type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false });
     for (const t of this.cloudRT.textures) { t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; }
-    this.accum = [mk(cw, ch, false), mk(cw, ch, false)];
+    this.accum = [target(cw, ch, false), target(cw, ch, false)];
     this.accumPass.u.uTexel.value.set(1 / cw, 1 / ch);
-    this.reset = true;
   }
 
   // ---- the cloud shape again, worked out here instead of on the graphics chip, so the game can ask
@@ -217,20 +265,21 @@ export class World {
 
     const next = 1 - this.accIdx;
     if (this.cloudsOn) {
-      this.cloudPass.render(r, this.cloudRT);
+      drawOver(this.cloudPass, r, this.cloudRT);
       const a = this.accumPass.u;
       a.uCurr.value = this.cloudRT.textures[0]; a.uDist.value = this.cloudRT.textures[1];
-      a.uHist.value = this.accum[this.accIdx].texture; a.uReset.value = this.reset ? 1 : 0;
-      this.accumPass.render(r, this.accum[next]);
+      a.uHist.value = (this.old ?? this.accum[this.accIdx]).texture; a.uReset.value = this.reset ? 1 : 0;
+      drawOver(this.accumPass, r, this.accum[next]);
     } else {
       r.setRenderTarget(this.accum[next]);
       r.setClearColor(0x000000, 1); r.clear(true, false, false);
     }
     this.accIdx = next; this.reset = false;
+    if (this.old) { this.old.dispose(); this.old = null; }
     const s = this.shared, p = this.prev;
     p.uPrevPos.value.copy(s.uCamPos.value); p.uPrevRight.value.copy(s.uCamRight.value);
     p.uPrevUp.value.copy(s.uCamUp.value); p.uPrevFwd.value.copy(s.uCamFwd.value);
     this.bgPass.u.uClouds.value = this.cloudTexture;
-    this.bgPass.render(r, this.hdr);
+    if (!this.backdrop?.parent) drawOver(this.bgPass, r, this.hdr);      // (in the scene it is drawn with the scene)
   }
 }
