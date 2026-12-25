@@ -1,15 +1,17 @@
 # Fight Flight
 
-An arcade air-combat game for phones, in the style of Ace Combat 7. You fly one of nine invented jets over the
-ocean and its islands, through clouds you can hide in. There is a campaign of seven missions with briefings,
-objectives, friends who turn up to help and a rank at the end; four proving courses with medals for each
-aircraft; free flight against endless waves of enemy jets (fighters, aces, heavies and drones), with a wingman
-who takes orders if you want one; ships and ground targets; special weapons beside the missiles and the gun;
-three levels of difficulty; and a hangar with a showroom, paint schemes, upgrades, medals and a pilot's record
-kept on the device. Every aircraft has its own cockpit, its own undercarriage and its own way of flying, and a
-flight begins with a take-off from the island's runway. It runs in a web browser and plays with a thumb stick
-and buttons on the screen, with a game controller, or with a keyboard. It has engine and weapon sounds, radio
-voices and music, installs to the Home Screen as a web app, and then plays with no signal.
+An arcade air-combat game for phones, in the style of Ace Combat 7. You fly one of ten invented jets over the
+ocean, its green islands, a gorge and a cold north of fjords and ice, through clouds you can hide in and weather
+that turns while you fight. There is a campaign of ten missions with extras that carry its story on, six rivals to
+beat one against one, a new sortie every day, proving courses with medals, and free flight against endless waves,
+with a wingman who takes orders if you want one. The enemy has fighters and aces, bombers, drones, jammers,
+gunships, helicopters, ships and ground sites, and four great ones: a flying fortress, a cruiser, a submarine and
+a yard hidden behind a waterfall. A first flight in the flight school teaches the controls by doing. A flight
+begins with a take-off and can end with a landing you fly yourself, and the end of any flight can be watched again.
+The hangar has a showroom, a paint shop, upgrades, special weapons, medals, ranks and a pilot's logbook kept on the
+device. It runs in a web browser and plays with a thumb stick and buttons on the screen, with a game controller, or
+with a keyboard. It has engine and weapon sounds, radio voices and music, installs to the Home Screen as a web
+app, and then plays with no signal.
 
 ## Playing it
 
@@ -22,8 +24,8 @@ npx serve .
 Then open the address it prints, on the same computer or on a phone on the same network.
 
 - It needs a browser with WebGL 2 (current Safari, Chrome and Firefox all have it).
-- The first visit needs to be online: the page loads three.js 0.187.0 from the jsDelivr CDN and its
-  typefaces from Google Fonts. After that it keeps its own copy of everything (see "Installing it").
+- The first visit needs to be online: the typefaces come from Google Fonts. three.js 0.187.0 is in this folder
+  (`lib/`). After that the game keeps its own copy of everything (see "Installing it").
 - Opening `index.html` straight from the disk does not work. Browsers only load its scripts over http.
 
 ## Installing it
@@ -37,7 +39,7 @@ Served over https, the page is an installable web app.
   Full screen button in the pause menu.
 
 `sw.js` saves the code, icons, typefaces and three.js (`lib/`) on the device at the first visit, each sound as it is
-first used, and the rest of the sounds and the music (30 MB) once a flight has been flown. With a
+first used, and the rest of the sounds once a flight has been flown. With a
 connection the code is always fetched fresh, so an update shows up on the next start; sounds and icons
 come from the saved copy first. **If you replace a sound file or an icon, change `VERSION` at the top of
 `sw.js`**, or people who already have the game keep hearing the old one.
@@ -51,11 +53,11 @@ ringer switch set to silent; the pause menu has switches for music, sound effect
 - The engine, wind and warning tones are made in code (`src/audio.js`), so they follow the throttle. Recorded
   engine and wind loops lie under them (a different one for a twin, a small single and the early jet).
 - Explosions, missiles, the gun, flares and impacts are short clips in `audio/sfx/`.
-- Radio lines are in `audio/voice/`: the controller "Sundial", the wingman "Ember Two", enemy pilots, and the cockpit warning voice.
+- Radio lines are in `audio/voice/`: the controller "Sundial", the wingman "Ember Two", enemy pilots and captains, six rivals, and the cockpit warning voice.
   The words are shown on screen while they are spoken. `src/sounds.js` lists every clip and line.
-- Music is in `audio/music/`: three fight tracks that play in a shuffled order, calmer ones for the title
-  screen, the hangar and the debrief, and two short stings for a win and a loss. It dips while the radio is
-  speaking.
+- Music is in `audio/music/`: fight tracks that play in a shuffled order, others for storms, low flying, duels, the
+  great ships, the north and the way home, calmer ones for the title screen, the hangar and the debrief, and short
+  stings. It dips while the radio is speaking.
 
 The clips, voices and music were generated with ElevenLabs.
 
@@ -71,15 +73,16 @@ list each for touch, controller and keys.
 | Throttle / brake | Hold Boost / Brake | R2 / L2 | Shift / Space |
 | High-G turn | Brake with the thumb hard over | R2 + L2 in a turn | Shift + Space in a turn |
 | Yaw, level out | | L1, R1; both together level the jet | Q, E; both together |
-| Missile | Missile (fire when the box turns red) | Circle | F |
+| Missile | Missile (fire when the box says LOCK) | Circle | F |
 | Gun | Fires itself when lined up close | Cross | G |
 | Flares | Flare | Square, or both sticks clicked | X |
 | Next target | Target, or tap a jet | Triangle (hold to look at it) | T or Tab (hold V to look) |
 | Missile or special weapon | The button above Brake | D-pad right | R |
-| Change the special weapon | Swap | D-pad left | Z, or 1 to 3 |
+| Change the special weapon | Swap | D-pad left | Z, or 1 to 5 |
 | Look around | Drag the right half | Right stick | |
 | Change view | Camera button | D-pad up, or click the right stick | C |
 | Hide the readouts | Eye button | D-pad down | H |
+| Big map | Tap the radar | Hold D-pad down | M |
 | Wingman's orders (Attack my target, Cover me) | The Wing button, shown while a wingman flies | Touchpad click or Create (once for Attack my target, once more a moment later for Cover me) | B and N |
 | Skip the take-off | Tap | Any button | Any key |
 | Pause | Pause button | Options | P or Escape |
@@ -109,7 +112,7 @@ sky for free flight, and Photo (the game stops and the camera is yours: lens, ti
 
 ## The aircraft
 
-Nine invented aircraft, bought with what missions pay. Each has its own shape, paint, moving surfaces,
+Ten invented aircraft, nine bought with what missions pay and one that has to be won. Each has its own shape, paint, moving surfaces,
 undercarriage, cockpit, numbers and character. None is a real aircraft.
 
 | Aircraft | Kind | Price | In a line |
@@ -123,6 +126,7 @@ undercarriage, cockpit, numbers and character. None is a real aircraft.
 | VG-31 Longreach | Swing-wing interceptor | 10,000 | Fastest of all, once it gets there. Turns wide. |
 | FS-17 Switchback | Forward-swept fighter | 11,000 | Turns tightest of all, and loses speed doing it. |
 | BW-52 Broadleaf | Flying-wing striker | 12,000 | A flying wing. Carries the most, turns the widest. |
+| VT-70 Wolfsbane | Prototype | the prize for sinking the Nightwharf | Its jet pipes steer it. Slow it down and it turns on a coin. |
 
 In the hangar an aircraft stands on its wheels in a showroom: "Look closer" lets you drag round it and pinch
 in, jump to Nose, Cockpit, Tail, Above and Wheels, and "Move" works its flaps, airbrake, swing wings, controls
@@ -130,12 +134,15 @@ and jet pipes. "Try it" takes one up before you buy it. The Record tab has a pag
 
 ## Things to fly
 
-- **Campaign**: seven missions over the islands, each with a briefing, objectives, a debrief and a rank (S to
-  C); friends arrive in three of them; won on Normal, the report offers the whole campaign again on Hard.
+- **Flight school**: about two minutes, one thing at a time. Offered to a new pilot, and always in How to fly.
+- **Campaign**: ten missions, each with a briefing, objectives, a debrief and a rank (S to C), and extras after them
+  that carry the story on; won on Normal, the report offers the whole campaign again on Hard.
+- **Rivals**: six named pilots, one against one, each with a trick, a voice and a coat of paint to win.
+- **Daily sortie**: a mission made anew each day, the same for everybody, with a run of days to keep.
 - **Proving flights**: the speed run, the stack slalom, the knife edge and the range, each with gold, silver
   and bronze times. Each aircraft has a course that suits it (the range is the three heavy aircraft's own).
   The medal times come from a stand-in pilot flying every aircraft, not yet from people.
-- **Free flight**: waves of enemy jets for as long as you last, with or without a wingman.
+- **Free flight**: waves of enemies for as long as you last, with or without a wingman, under eight skies.
 
 ### Options in the address
 
@@ -167,9 +174,13 @@ flight with a wingman.
 | `src/hud.js` | Target boxes, lock ring, objective and base arrows, warnings, radar with land |
 | `src/cockpit.js` | The cockpit view and its three working screens |
 | `src/jet.js`, `src/jet-paint.js`, `src/jet-mount.js` | Drawing the aircraft you fly: paint, glass, lights, flames, moving parts, the showroom |
-| `src/aircraft/`, `docs/AIRCRAFT.md` | The nine aircraft: a shape each, the undercarriage (`gear.js`), the cockpits (`cockpits.js`), the missiles on the rails (`stores.js`), and the contract they all keep |
+| `src/aircraft/`, `docs/AIRCRAFT.md` | The ten aircraft: a shape each, the undercarriage (`gear.js`), the cockpits (`cockpits.js`), the missiles on the rails (`stores.js`), and the contract they all keep |
 | `src/airframes.js`, `src/airframe-<id>.js` | Each aircraft's numbers: price, speed, turn, armour, what it carries |
-| `src/takeoff.js`, `src/photo.js` | The take-off film; photo mode |
+| `src/takeoff.js`, `src/landing.js`, `src/replay.js`, `src/photo.js` | The take-off film; the landing; the replay (recorded by `src/tape.js`); photo mode |
+| `src/school.js` | The flight school |
+| `src/fortress*.js`, `src/cruiser*.js`, `src/submarine*.js`, `src/hideout*.js` | The great ships and the hidden yard |
+| `src/pilots.js`, `src/duels.js`, `src/wounded.js`, `src/pairs.js` | How enemies and friends fly and fight |
+| `src/north*.js`, `src/gorge.js`, `src/town.js`, `src/life.js` | The cold north, the gorge, towns, boats and birds |
 | `src/missions.js`, `src/mission-*.js` | The campaign and the proving flights |
 | `src/progress.js`, `src/medals.js` | Credits, what is owned, the record, medals |
 | `src/ships.js`, `src/sites.js`, `src/base.js` | Ships, ground targets, the airfield |
@@ -237,6 +248,6 @@ Screenshots go in `shots/`.
 
 ## Notes
 
-All nine aircraft are original designs. None is a real aircraft and none carries real markings; the pilots,
+All ten aircraft are original designs. None is a real aircraft and none carries real markings; the pilots,
 call signs, places and insignia are invented too.
 This project is not affiliated with Ace Combat or Bandai Namco.
