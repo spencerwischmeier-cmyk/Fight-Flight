@@ -7,6 +7,7 @@ import { PILOTS, TRICKS, choose, begin, fly, bracket, turnsStep, comeIn, goOut, 
 import { dropStep, bombAway, bombFlies, newBeam, beamFires, beamStep, BeamMesh } from './new-weapons.js';
 import { jamStep, hiddenByJam, jammerFlies, gunshipFlies, gunshipFires, facing } from './big-foes.js';
 import { spawnAce, aceHit, aceStep, aceFlare, aceDown } from './duels.js';
+import { startRoute, follow, keepIn, ledges } from './routes.js';
 import { Fleet, MAX_SHIPS, TURRETS, BARREL } from './ships.js';
 import { Outposts } from './sites.js';
 import { WORLD } from './textures.js';
@@ -406,6 +407,9 @@ export class Combat {
   // Send in one named ace, for a duel, and return him (src/duels.js says what he can be given).
   spawnAce(opts) { return spawnAce(this, opts); }
 
+  // Places on the gorge's walls where a site can stand (src/routes.js; also what spawn's `route` can say).
+  ledges(opts) { return ledges(this, opts); }
+
   // Is this point inside a cloud? Is there enough cloud between two points to hide one from the other?
   inCloud(p) { return this.world.cloudAt(p.x, p.y, p.z) > 0.08; }
   hidden(a, b) { return this.world.cloudBetween(a, b) > 1.1 || (this.landBetween ? !!this.landBetween(a, b) : false); }          // (or land)
@@ -494,7 +498,7 @@ export class Combat {
       e.pos.copy(_b).addScaledVector(_c, (i - (n - 1) / 2) * 420 * k.gap).addScaledVector(_a, (i % 2) * 380 * k.gap);
       e.pos.y += (i % 3 - 1) * 160 * k.gap;
       if (G) e.pos.y = Math.max(e.pos.y, G(e.pos.x, e.pos.z) + (k.low ?? 300));          // never inside the land
-      e.fwd.subVectors(P.pos, e.pos).normalize();
+      e.fwd.subVectors(P.pos, e.pos); e.dist = e.fwd.length(); e.fwd.normalize();
       e.speed = 285 * k.speed; e.bank = 0; e.turn = (21 + Math.random() * 7) * DEG * k.turn;
       // the first wave holds its fire until after the first pass (a hold that was asked for is kept to the second)
       e.cooldown = (opts.hold ?? (this.wave <= 1 ? 13 : 5) * k.hold) + Math.random() * 7;
@@ -512,6 +516,7 @@ export class Combat {
       e.spLock = 0; e.spCan = false; e.spT = 0; e.spHid = false;
       e.orbit = Math.random() * 6; e.flared = 0; e.flareT = 0; e.timer = 0; e.smokeT = 0;
       e.vel.copy(e.fwd).multiplyScalar(e.speed);
+      if (opts.route && k.brain === 'dogfight') startRoute(this, e, opts.route, i);          // (down a gorge: routes.js)
       attitude(e.fwd, 0, e.right, e.quat);
     }
   }
@@ -870,7 +875,7 @@ export class Combat {
       if (d < td) { td = d; threat = m; }
     }
     const close = threat && td < 2400;
-    if (close && k.evade && !(e.ace && (e.mv || e.ace.clear > 0))) {          // (a named ace finishes the move he is in)
+    if (close && k.evade && !e.route && !(e.ace && (e.mv || e.ace.clear > 0))) {          // (a named ace finishes the move he is in)
       if (e.state !== 'evade') { e.state = 'evade'; e.mv = ''; e.twist = 0; e.side = Math.random() < 0.5 ? -1 : 1; this.emit('enemyEvade', e); } }
     else if (e.state === 'evade') e.state = 'attack';
     // flares, for the kinds that carry them, once the missile is close (a heavy throws them without breaking away)
@@ -963,8 +968,12 @@ export class Combat {
           rate *= k.jink; want = 340;
         }
       }
+      // sent down a gorge: it keeps to that, and nothing that would take it into the rock is done until it is out
+      const on = e.route ? follow(this, e, dt, dist, goal, close) : 0;
+      if (on) { want = on; rate = e.turn * 1.7; e.jink = 0; e.mv = ''; e.twist = 0; }
       // a pair goes for both ends of the player; and a move, when one fits (src/pilots.js: what they are and why)
-      if (!Q && !P.dead && k.burner) {
+      if (on) { /* (no moves between the walls) */ }
+      else if (!Q && !P.dead && k.burner) {
         const L10 = PILOTS[L.id] ?? PILOTS.normal;
         const way = comeIn(e, P, dist, goal);
         if (way) want = way;
@@ -974,8 +983,8 @@ export class Combat {
         const mv = this._move(e, L10, toP, dist, cosOff, goal, dt);
         if (mv) { want = mv.want; rate *= mv.rate * L10.turn * (e.ace?.clear > 0 ? 1.4 : 1); if (mv.brake) e.speed = Math.max(120 * k.speed, e.speed - mv.brake * dt); }
       } else if (e.mv) { e.mv = ''; e.twist = 0; }
-      if (!e.mv && dist < 420 && cosOff < 0.3) { e.state = 'extend'; e.timer = (k.burner && !Q ? 2 : 4) + Math.random() * 3; if (k.burner && !Q) goOut(e, this); }
-      if (dist < 240) goal.copy(e.pos).addScaledVector(toP, -3).addScaledVector(UP, 300);      // do not ram
+      if (!on && !e.mv && dist < 420 && cosOff < 0.3) { e.state = 'extend'; e.timer = (k.burner && !Q ? 2 : 4) + Math.random() * 3; if (k.burner && !Q) goOut(e, this); }
+      if (dist < 240 && !on) goal.copy(e.pos).addScaledVector(toP, -3).addScaledVector(UP, 300);      // do not ram
       e.cooldown -= dt;
       // (an ace waits until it is well placed: off the player's nose, where its shot cannot be answered)
       const near = e.cooldown <= (Q ? 0 : this.fair.lock) && k.fire > 0 && dist > 700 && !T.dead;
@@ -991,7 +1000,7 @@ export class Combat {
       }
     }
     // do not wander off, stay inside the sky, and stay clear of the land (looked for a few seconds ahead)
-    if (dist > 16000 && k.brain !== 'bomber' && !(k.brain === 'gunship' && (e.hasGoal || e.hunt))) goal.copy(P.pos);
+    if (dist > 16000 && !e.route && k.brain !== 'bomber' && !(k.brain === 'gunship' && (e.hasGoal || e.hunt))) goal.copy(P.pos);
     this._fly(e, goal, rate, want, dt);
     this._wear(e);
   }
@@ -1034,8 +1043,8 @@ export class Combat {
   // for the turn, pulling, gaining and losing speed. rate: the turn it may use (rad/s); want: the speed it wants.
   _fly(e, goal, rate, want, dt) {
     const k = e.k;
-    const G = this.ground, land = G ? Math.max(G(e.pos.x, e.pos.z), G(e.pos.x + e.vel.x * 2.5, e.pos.z + e.vel.z * 2.5), G(e.pos.x + e.vel.x * 5, e.pos.z + e.vel.z * 5)) : 0;
-    const floor = e.mv === 'deck' ? 80 : e.low ?? (k.low ? k.low * 0.6 : 400);          // (a friend keeping station follows the player lower than this: see _friend)
+    const G = this.ground, land = !G ? 0 : e.route ? Math.max(0, G(e.pos.x, e.pos.z)) : Math.max(G(e.pos.x, e.pos.z), G(e.pos.x + e.vel.x * 2.5, e.pos.z + e.vel.z * 2.5), G(e.pos.x + e.vel.x * 5, e.pos.z + e.vel.z * 5));
+    const floor = e.route ? 35 : e.mv === 'deck' ? 80 : e.low ?? (k.low ? k.low * 0.6 : 400);          // (a friend keeping station follows the player lower than this: see _friend)
     if (e.pos.y < land + floor) goal.y = Math.max(goal.y, e.pos.y + 900);
     if (e.pos.y > 7800) goal.y = Math.min(goal.y, e.pos.y - 900);
     // (a friend chasing a low enemy down from a great height must not follow it into the sea: it begins its
@@ -1043,6 +1052,7 @@ export class Combat {
     if (e.friend && e.vel.y < 0 && e.pos.y - land < floor - e.vel.y * (floor < 400 ? 2.5 : 5)) goal.y = Math.max(goal.y, e.pos.y + 900);
 
     _c.subVectors(goal, e.pos).normalize();
+    if (e.route) e.awayY *= 0.3;
     if (e.awayX || e.awayY || e.awayZ) { _c.x += e.awayX; _c.y += e.awayY; _c.z += e.awayZ; _c.normalize(); }          // (out of another jet's way: apart() in pilots.js)
     _d.copy(e.fwd);
     // Roll, then pull. The bank it needs is the bank for the turn it wants: the one a real aircraft holds for its
@@ -1069,7 +1079,8 @@ export class Combat {
     if (!bomber) { const share = Math.min(1.4, e.pull / Math.max(e.turn, 0.05)); e.speed = Math.max(110 * k.speed, e.speed - TURN_COST * share * share * dt); }
     e.vel.copy(e.fwd).multiplyScalar(e.speed);
     e.pos.addScaledVector(e.vel, dt);
-    if (land > 0) { const here = G(e.pos.x, e.pos.z) + 60; if (e.pos.y < here) e.pos.y = here; }       // never into a hillside
+    if (e.route) keepIn(this, e);
+    else if (land > 0) { const here = G(e.pos.x, e.pos.z) + 60; if (e.pos.y < here) e.pos.y = here; }       // never into a hillside
     else if (e.friend && e.pos.y < 60) { e.pos.y = 60; if (e.fwd.y < 0) { e.fwd.y = 0; e.fwd.normalize(); } }      // (nor a friend into the sea)
     attitude(e.fwd, e.bank + (e.twist || 0), e.right, e.quat);
     if (Math.abs(e.aoa) > 1e-3) e.quat.multiply(_q.setFromAxisAngle(XAXIS, e.aoa));
