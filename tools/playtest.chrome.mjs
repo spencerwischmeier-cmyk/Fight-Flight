@@ -398,7 +398,7 @@ await page.keyboard.press('Enter'); await frames(3); const k1 = await st();
 check('keys: Enter on the title opens the briefing that comes next, it does not start a flight', k1.mission && !k1.started && !k1.flying, JSON.stringify(k1));
 await page.keyboard.press('Escape'); await frames(3); const k2 = await st();
 let onFly = false;
-for (let i = 0; i < 6 && !onFly; i++) { await page.keyboard.press(i === 0 ? 'ArrowDown' : 'ArrowRight'); onFly = (await st()).ring === 'fly'; }
+for (let i = 0; i < 6 && !onFly; i++) { await page.keyboard.press(['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowRight'][i]); onFly = (await st()).ring === 'fly'; }
 await page.keyboard.press('Enter'); await frames(5); const k3 = await st();
 check('keys: Escape goes back; Enter starts free flight only with the ring on Free flight', k2.title && !k2.mission && onFly && k3.started && k3.mode === 'free', JSON.stringify(k3));
 await page.keyboard.press('KeyP'); await frames(2);
