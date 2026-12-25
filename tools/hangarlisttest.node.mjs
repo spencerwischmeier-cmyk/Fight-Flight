@@ -4,7 +4,7 @@
 // so this checks that the D-pad still goes down the list one row at a time, that the row it lands on is brought
 // into view, and that the buttons under the list can be reached and left again.
 // usage: node tools/hangarlisttest.node.mjs      (the same thing on the real page: tools/hangarpadtest.chrome.mjs)
-import { nearest } from '../src/padnav.js';
+import { nearest, inRows } from '../src/padnav.js';
 import { SHOP } from '../src/airframes.js';
 
 let fails = 0;
@@ -93,6 +93,7 @@ for (const [name, box] of [['a phone on its side (844 x 390)', { x: 510, y: 24, 
   // everything the ring can get to from one button, by any presses of the D-pad
   const reach = (b, from) => { const seen = new Set([from]), todo = [from]; while (todo.length) { const id = todo.pop(), at = b.findIndex(q => q.id === id); for (const [dx, dy] of [UP, DOWN, LEFT, RIGHT]) { const i = nearest(b, at, dx, dy); if (i >= 0 && !seen.has(b[i].id)) { seen.add(b[i].id); todo.push(b[i].id); } } } return seen; };
   const step = (b, from, way) => { const i = nearest(b, b.findIndex(q => q.id === from), way[0], way[1]); return i < 0 ? from : b[i].id; };
+  const block = b => i => b[i].id !== 'look', rowWay = dy => (b, from) => { const f = b.findIndex(q => q.id === from), i = inRows(b, f, dy, block(b)); return i < 0 ? from : b[i].id; }, down = rowWay(1), up = rowWay(-1);
   const names = ['nose', 'cockpit', 'tail', 'above', 'wheels', 'move'];      // (round 7: a fifth look, and "Move" at the end of the row)
   for (const [name, W, H, look] of [['a phone on its side (844 x 390)', 844, 390, { x: 16, y: 330 }], ['a small phone on its side (667 x 375)', 667, 375, { x: 16, y: 315 }], ['a phone held upright (390 x 844)', 390, 844, { x: 184, y: 14 }]]) {
     // looking closer the panel is out of the page: the way back, and the row of looks bottom right (index.html
@@ -114,7 +115,7 @@ for (const [name, box] of [['a phone on its side (844 x 390)', { x: 510, y: 24, 
     check(`${name}, the parts row out: ${foot === rows.length ? foot : rows.length} row(s), all on the page`, rows.length === foot && b.every(q => q.x >= 0 && q.x + q.w <= W), JSON.stringify(rows.map(long)));
     check(`${name}, the parts row out: up from "Parts" is on it, every button can be reached from the way back, and leads there`, works.includes(step(b, 'move', UP)) && all.every(n => reach(b, 'look').has(n) && reach(b, n).has('look')), `${step(b, 'move', UP)}; ${[...reach(b, 'look')].join()}`);
     const run = rows.at(-1).map(w => w[0]);
-    check(`${name}, the parts row out: right goes along it in order, and down is back on the looks wherever one stands below`, run.slice(0, -1).every((n, i) => step(b, n, RIGHT) === run[i + 1]) && run.every(n => [n, 'look', ...names].includes(step(b, n, DOWN))) && names.includes(step(b, run.at(-1), DOWN)), run.map(n => step(b, n, DOWN)).join());
+    check(`${name}, the parts row out: right goes along it in order, and down from every one of them is a look (the block is data-rows)`, run.slice(0, -1).every((n, i) => step(b, n, RIGHT) === run[i + 1]) && run.every(n => names.includes(down(b, n))) && works.every(n => down(b, n) !== n) && names.every(n => works.includes(up(b, n))), run.map(n => down(b, n)).join());
   }
   // (the Record tab, its groups and its foot are walked on the real markup by hangarbuytest.node.mjs)
 }

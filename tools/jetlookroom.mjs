@@ -8,7 +8,7 @@
 //   light { blast: [x, y, z, size, seconds old], motor: [x, y, z], gun: 1, bolt: [x, y, z, how bright] } (src/moment.js; the bolt's place
 //   is from the jet in the world's own directions), friend [x, y, z] (a friendly sf26 there), foe [kind, x, y, z] (an enemy there), soot -1..1 (how burnt those two are),
 //   g (pull: with play, the aircraft flies on and its vapour streams), shock 0..1 (the collar at the speed of sound), over "land", "snow" or
-//   "cloud" (what lights the belly), rain 0..1, bank (degrees), fire { reach, flash, puff } (set by hand), studio, worn { salt, oil, frost } 0..1 (src/jet-worn.js), many (three plumes from buildPlume beside it), damage, name
+//   "cloud" (what lights the belly), rain 0..1, bank (degrees), fire { reach, flash, puff } (set by hand), studio, works ["burner", ...] and run 0.8 (what the hangar's "Parts" does, src/hangar-works.js, and for how many seconds; with studio), worn { salt, oil, frost } 0..1 (src/jet-worn.js), many (three plumes from buildPlume beside it), damage, name
 import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
@@ -59,7 +59,7 @@ try {
   const many = buildPlume({ count: 6 }); jet.scene.add(many.mesh);      // (shot.many: three plumes of the kind other aircraft wear, beside the jet)
   const cam = new THREE.PerspectiveCamera(50, W / H, 0.1, 4000), v = new THREE.Vector3(), g = document.getElementById('g'), notes = [];
   const flight = { pos: new THREE.Vector3(0, 3000, 0), quat: new THREE.Quaternion(), stickX: 0, stickY: 0, yawIn: 0, brake: 0, gear: 0, g: 1, aoa: 0, turn: 0, shift: new THREE.Vector3(), tune: { top: 1 }, topSpeed: 525 };
-  let mids = null; const foes = {}; let sky = 'dusk', time = 0; const envs = { dusk: jet.skyEnv };
+  let works = null, mids = null; const foes = {}; let sky = 'dusk', time = 0; const envs = { dusk: jet.skyEnv };
   for (const s of ${shotsArg}) {
     const want = s.sky ?? 'dusk', p = want === 'dusk' ? dusk : SKIES[want];
     if (want !== sky) { atmo.use(want, p); jet.scene.environment = envs[want] ??= jet.skyChanged(); jet.scene.environmentIntensity = p.env; sky = game.scenery.sky = want; }
@@ -86,6 +86,7 @@ try {
     }
     if (s.fire) { jet.burner.update(1 / 60, flight.spool, flight.pos.y, flight.mach); Object.assign(jet.burner, s.fire); }
     game.scenery.rain = s.rain ?? 0; jet.flown.wash(); jet.flown.set(s.worn); if (s.damage && !s.play) { for (let i = 0; i < 400 && !prepareHurt(jet, 20); i++); jet.update(0.3, flight); } jet.time = s.t ?? 7.3; jet.shock = s.shock ?? 0; jet.update(1e-6, flight);
+    if (s.works) { game.jet = jet; const { makeWorks } = await import('/src/hangar-works.js'); works?.rest(true); works = makeWorks(game); for (const w of s.works) works.work(w); for (let t = 0; t < (s.run ?? 0.8); t += 0.02) { jet.update(0.02, flight); works.frame(0.02, { position: v.set(...(s.from ?? [0, 4, 24])).applyQuaternion(jet.group.quaternion).add(flight.pos) }); } } else works?.rest(true);
     many.begin(jet.time); if (s.many) for (let i = 0; i < 3; i++) many.add(new THREE.Matrix4().makeRotationFromQuaternion(jet.group.quaternion).scale(new THREE.Vector3(0.5, 0.5, 0.5)).setPosition(new THREE.Vector3(-6 - i * 2.4, 1, 9).applyQuaternion(jet.group.quaternion).add(flight.pos)), { power: 1 - i * 0.3 }); many.end();
     world.sunAtCamera = atmo.sunIrradiance(flight.pos.y / 1000);
     cam.near = s.seat ? 0.05 : 0.1; cam.fov = s.fov ?? (s.seat ? 62 : 50); cam.updateProjectionMatrix();

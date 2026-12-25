@@ -52,6 +52,16 @@ Tests, all plain Node unless they say Chrome:
   `tools/hangarpadtest.chrome.mjs` (controller, keys, a flight, a restart, a tall screen),
   `tools/hangarflytest.chrome.mjs` (a save that flies another aircraft).
 
+## Round 14
+
+- **The burner lights the hall**: `lightWall()` in `src/hangar-works.js` puts the fire's light into the painted wall's own shader (jet.js `makeStage`: a few sums a
+  point, no light, no draw call), as if the wall were a hall 26 m about the aircraft; `uFire` is colour times strength, and how far aft it burns. If the
+  wall is ever painted without the words `pillar`, `beams`, `c`, the light stays out and `tools/hangarwalltest.node.mjs` says so (it also compiles it).
+  The flames stand in the polished floor too: the same meshes once more in `jet.mirror.group`, drawn only while they burn (one draw an engine, two seconds).
+- **The canopy's motor**: `canopyMotor`, fetched as the parts row comes out (`works.ready()`); the gear's sound stands in until it is here (`until` in `WORKS`).
+- **D-pad over the parts**: `#hg-looks` is `data-rows` (docs/MENUS.md): down from any part is a look, up from any look is a part.
+- To see the burner without the game: `tools/jetlookroom.mjs` with `"studio":1,"works":["burner"]`.
+
 ## Round 13: the hangar as a place
 
 - **Work it** (`src/hangar-works.js`, run by hangar.js on the `'camera'` news: after `jet.update()`, before the picture; nothing of it runs outside the

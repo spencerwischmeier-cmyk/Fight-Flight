@@ -405,6 +405,13 @@ const fly = secs => { game.time += secs; };
   const hx = H.view.cx * 2 * th * cam.aspect, hy = 0.5 * 2 * th, off = (w, h, near) => Math.min(34, Math.max(w / hx, h / hy, near));
   const look = name => { H.lookFrom(name, true); place(); place(); };
   const got = {};
+  // (round 14: turned all the way round, both ends keep the same room at the sides, and the picture never jumps)
+  { const orbitWas = game.rig.orbit, bad = [], mids = []; let worst = 0, last = null, out = 0;
+    for (const m of [small, big]) { wear(m); H.view.mid = last = null;
+      for (let i = 0; i <= 720; i++) { game.rig.orbit = i / 720 * Math.PI * 2; place(0.05); const b = m.size.box, xs = [v3(0, 0, b.min.z), v3(0, 0, b.max.z), v3(m.size.span / 2, 0, b.max.z * 0.35), v3(-m.size.span / 2, 0, b.max.z * 0.35), v3(m.size.span * 0.28, 0, b.max.z), v3(-m.size.span * 0.28, 0, b.max.z)].map(o => seen(o).x);
+        const lo = Math.min(...xs), hi = Math.max(...xs), mid = (lo + hi) / 2; if (i > 60) out = Math.max(out, Math.abs(mid - H.view.cx)); if (i > 60 && Math.abs(mid - H.view.cx) > 0.02) bad.push(i); if (lo < 0 || hi > H.view.cx * 2 + 0.005) mids.push(`${i}: ${lo.toFixed(3)} to ${hi.toFixed(3)}`); if (last !== null) worst = Math.max(worst, Math.abs(H.view.mid - last)); last = H.view.mid; } }
+    check('turned all the way round, the aircraft stays in the middle of its room and inside it, without a jump', !bad.length && !mids.length && worst < 0.01, `${bad.length} off the middle, ${out.toFixed(3)} at most, ${mids.length} over the edge (${mids[0]}), step ${worst}`);
+    game.rig.orbit = orbitWas; H.view.mid = null; }
   for (const [id, m] of [['small', small], ['big', big]]) {
     wear(m); const A = m.anchors, box = m.size.box, g = got[id] = {};
     look('nose');

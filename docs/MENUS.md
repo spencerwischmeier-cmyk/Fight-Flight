@@ -27,12 +27,15 @@ gets it for nothing if the screen follows a few rules. main.js owns the one `Pad
    one off to the side, so ragged layouts can leave a button hard to reach. `tools/padnavtest.node.mjs` shows how
    to check a layout: give `nearest()` your boxes.
 
+`data-rows` on a block of buttons whose rows are of unlike length (the hangar's looks and parts): up and down find the next row in it, however far along its
+nearest button is, before anything outside the block (`inRows()`).
 `data-quick` on a panel lets Cross press its first button before the ring is out. Only the title screen has it.
 
 ## The title screen and How to fly
 
 - **One big first button** (round 13, `src/hangar-title.js`): `#go-first`, put at the front of the title's row by script, says what comes next for this
-  pilot (`firstFor()`): "Flight school" for one who has never flown, else "Next: <mission>", "Daily sortie", "Duel: <rival>". One press opens that
+  pilot (`firstFor()`): "Flight school" for one who has never flown, "Go on with flight school" for one who left it part way (the lesson is kept under `schoolAt`
+  as it begins; wiped by school done or any other flight; not offered once a mission is cleared; `begin({ mode: 'school', from: id })`), else "Next: <mission>", "Daily sortie", "Duel: <rival>". One press opens that
   briefing (or begins the school); the ring starts on it. The rest step back under `.go.led`: Campaign, Free flight, Hangar in the second place, How to fly,
   Settings, Install app as quiet words. With nothing left to lead to (or no missions) it is hidden and the older rule stands:
 - Campaign is the amber main button; `#fly` ("Free flight") is a plain button beside it,

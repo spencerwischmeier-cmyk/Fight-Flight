@@ -37,12 +37,15 @@ check('the stick goes all the way both ways, one thing at a time, and ends in th
   const jet = { model: m, studio: true, group, mesh: { canopy: mesh('canopy'), frame: mesh('frame') }, showIn: { now: { gear: 1 } }, tilt: 0, floorAt: -2, stage: { wheels: { visible: true } }, stores: { mesh: { short: { count: 2 } } }, flames: [], time: 0,
     burn: { color: new THREE.Color(), distance: 0, decay: 2, intensity: 850, position: new THREE.Vector3() }, burnAt: new THREE.Vector3(0, 0, 9), glow: { color: new THREE.Color() }, petals: { uPinch: { value: 0 }, uHot: { value: new THREE.Vector2() } }, asked: null, show(i) { this.asked = i && { ...i }; } };
   body.add(jet.mesh.canopy, jet.mesh.frame);
-  const plays = [], game = { jet, sound: { play: n => plays.push(n) } }, W = makeWorks(game), run = t => { for (let i = 0; i < t * 60; i++) { jet.time += 1 / 60; jet.burn.intensity = 850; W.frame(1 / 60); } };
+  const plays = [], game = { jet, sound: { play: n => { plays.push(n); return n === 'canopyMotor' ? null : {}; } } }, W = makeWorks(game), run = t => { for (let i = 0; i < t * 60; i++) { jet.time += 1 / 60; jet.burn.intensity = 850; W.frame(1 / 60); } };
   W.work('hood'); run(2);
   const lid = body.children.find(c => c.isGroup), top = new THREE.Box3().setFromObject(lid.children[0]);
   check('open, the aircraft\'s own glass is away and the lid stands well up over the pilot', W.hood.at === 1 && jet.mesh.canopy.layers.mask === 0 && jet.hoodUp === true && top.max.y > (m.anchors.head.y + 0.8), JSON.stringify(top));
+  check('its motor is heard, and until that recording is here the gear stands in', plays.join() === 'canopyMotor,gearDown', plays.join());
   W.work('hood'); run(2);
   check('shut, the aircraft\'s own glass is back', W.hood.at === 0 && jet.mesh.canopy.layers.mask === 1 && lid.visible === false && jet.hoodUp === false);
+  { const at = x => { W.work('burner', true); for (let i = 0; i < 20; i++) { jet.time += 1 / 60; W.frame(1 / 60, { position: new THREE.Vector3(x, 3, 15) }); } return jet.burn.position.x; }, r = at(12), l = at(-12), m = at(0); W.rest(true); W.frame(1 / 60);
+    check('the burner\'s lamp stands to the side the tail is looked at from, and in the middle from behind', r > 2 && Math.abs(r + l) < 1e-6 && Math.abs(m) < 1e-6, [r, l, m].join()); jet.burn.intensity = 850; }
   W.work('burner'); run(0.5); const lit = W.fire.power, lamp = jet.burn.distance; run(6);
   check('the burner lights the floor, goes out by itself after two seconds, and the showroom has its own light back', lit > 0.4 && lamp > 0 && !W.isOn('burner') && W.fire.power < 0.02 && jet.burn.distance === 0 && jet.burn.intensity === 850 && jet.asked === null && plays.includes('burnerOff'), JSON.stringify({ lit, lamp, p: W.fire.power, d: jet.burn.distance, i: jet.burn.intensity }));
   W.work('stick'); run(7);
