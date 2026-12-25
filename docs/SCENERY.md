@@ -111,8 +111,8 @@ the shaders as they stand with clang and draws a view in a few seconds, and coun
 
 ## Weather that turns (round 12)
 
-`game.scenery.changeSky(name, seconds)`: 30 to 60 seconds is weather one can watch come. It begins once the new sky is worked out (`prepareSky`
-ahead of time, say when a briefing opens), waits while the game is paused; a second change asked for meanwhile waits its turn; `setSky` drops both.
+`game.scenery.changeSky(name, seconds)`: 30 to 60 seconds is weather one can watch come. It begins once the new sky is worked out (a mission does that
+ahead with `prepareSky(name, true)` when its briefing opens: `true` makes the reflections too, the one long frame of it), waits while the game is paused; a second change asked for meanwhile waits its turn; `setSky` drops both.
 `game.scenery.sky` and the news `sky:change` turn at half time, when the weather is over the place where the change began.
 
 - **The front** (`src/sky-front.js`, `game.scenery.front` while there is one): a line across the player's way at the moment of asking. It comes in

@@ -810,13 +810,15 @@ export function install() {
   // Work a sky out ahead of time, a little each frame, without changing to it: its clouds, the hills' shadows and
   // its table of colours. Ask when a briefing opens and the flight starts without a pause. True if the name is known.
   const jobs = [], asked = new Set(['dusk']);
-  const prepareSky = name => {
+  // `mirrors`: what the aircraft reflect under it too (4 MB, and one longer frame): for a sky the weather is sure to turn to in this flight.
+  const prepareSky = (name, mirrors) => {
     if (!skies[name]) return false;
-    if (asked.has(name)) return true;
+    if (asked.has(name)) { if (mirrors) jobs.push(() => mirrorOf(name)); return true; }
     asked.add(name);
     jobs.push(() => cloudsOf(name));
     for (let k = 0; k < islands.length; k++) jobs.push(() => shadesOf(name, k));
     if (atmo.prepare) jobs.push(() => atmo.prepare(name, skies[name]));
+    if (mirrors) jobs.push(() => mirrorOf(name));
     return true;
   };
   on('frame', () => { if (jobs.length) jobs.shift()(); });
@@ -828,7 +830,7 @@ export function install() {
     const now = sky, had = jet.scene.environment;
     atmo.use(name, skies[name]); envFor.set(name, jet.skyChanged()); atmo.use(now, skies[now]); if (had) jet.scene.environment = had;
   };
-  const change = makeSkyChange({ atmo, world, skies, storm, setSky, prepareSky: name => { prepareSky(name); jobs.push(() => mirrorOf(name)); }, now: () => sky, busy: () => jobs.length > 0,
+  const change = makeSkyChange({ atmo, world, skies, storm, setSky, prepareSky: name => prepareSky(name, true), now: () => sky, busy: () => jobs.length > 0,
     clouds: cloudsOf, shade: shadeLand, weather: wake, turned: name => { if (sky !== name) { sky = name; mood(); emit('sky:change', name); } },
     mirror: (from, to, k) => {
       if (jet.studio) return;

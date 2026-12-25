@@ -125,7 +125,7 @@ void main() {
   p.xz += side * position.x * abs(aAt.z) + vec2(0.91, 0.41) * (up - 1.0) * uLow * -0.35;      // the wind carries the rain along as it falls
   vWorld = p; vWall = vec2(step(aAt.z, 0.0), d / 6000.0);
   vC = vec4(position.x, up, aAt.w * (aAt.z < 0.0 ? smoothstep(250.0, 1000.0, d) : smoothstep(700.0, 2600.0, d)) * (1.0 - smoothstep(${(SEEN * 0.7).toFixed(1)}, ${SEEN.toFixed(1)}, d)), fract(aAt.x * 0.00137));
-  gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+  gl_Position = vC.z > 0.004 ? projectionMatrix * viewMatrix * vec4(p, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);      // (one that cannot be seen is not drawn: near by it would cover the whole picture for nothing)
 }`;
 const CURTAIN_FRAG = /* glsl */`
 uniform sampler2D uNoise, uCloudTex, uSkyLut;
@@ -363,7 +363,7 @@ export class Storm {
         const cx = near(c.x - f.x), cz = near(c.z - f.z), n0 = Math.round((cz * f.dx - cx * f.dz) / GAP) - (WALL >> 1);
         for (let i = 0; i < WALL; i++) {
           const n = n0 + i, h = Math.abs(Math.sin(n * 12.9898) * 43758.5453) % 1, w = this.wall[i], l = f.line - this.side * (500 + 1300 * h), t = (n + 0.5 * h) * GAP;
-          w.x = f.x + f.dx * l - f.dz * t; w.z = f.z + f.dz * l + f.dx * t; w.r = 1500 + 700 * h; w.k = this.share * (0.75 + 0.5 * h);
+          w.x = f.x + f.dx * l - f.dz * t; w.z = f.z + f.dz * l + f.dx * t; w.r = 1150 + 550 * h; w.k = this.share * (0.75 + 0.5 * h);
           w.d = Math.hypot(near(w.x - c.x), near(w.z - c.z)); if (w.d < SEEN) list.push(w);
         }
         list.sort((a, b) => a.d - b.d);
