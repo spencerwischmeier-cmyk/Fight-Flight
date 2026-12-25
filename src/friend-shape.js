@@ -171,12 +171,12 @@ export function friendMaterial(far, mark, tip) {
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
         attribute vec3 aHinge; attribute vec3 aAxis; attribute vec4 aDrive; attribute vec4 aStick;
-        varying vec4 vBody; varying vec3 vSide;
+        varying vec4 vBody; varying vec3 vSide; varying float vFoe;
         vec3 aboutAxis(vec3 v, vec3 k, float a) { float c = cos(a), s = sin(a); return v * c + cross(k, v) * s + k * dot(k, v) * (1.0 - c); }`)
-      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n float turned = dot(aDrive.xyz, aStick.xyz); vBody = vec4(position, aDrive.w); vSide = objectNormal; objectNormal = aboutAxis(objectNormal, aAxis, turned);')
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n float turned = dot(aDrive.xyz, aStick.xyz); vBody = vec4(position, aDrive.w); vFoe = aStick.w; vSide = objectNormal; objectNormal = aboutAxis(objectNormal, aAxis, turned);')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed = aHinge + aboutAxis(transformed - aHinge, aAxis, turned);');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec4 vBody; varying vec3 vSide; uniform vec4 uMark;')
+      .replace('#include <common>', '#include <common>\nvarying vec4 vBody; varying vec3 vSide; varying float vFoe; uniform vec4 uMark;')
       .replace('#include <color_fragment>', `#include <color_fragment>
         if (vBody.w < 0.05) {
           // seams, a badge on each wing (an amber ring round a pale ember) and amber fin tips
@@ -185,8 +185,8 @@ export function friendMaterial(far, mark, tip) {
           diffuseColor.rgb *= 1.0 - 0.3 * clamp(1.0 - px * 9.0, 0.0, 1.0) * (1.0 - smoothstep(0.006, 0.012 + px, min(edge.x, edge.y)));
           vec2 m = (vec2(abs(vBody.x), vBody.z) - uMark.xy) / uMark.z; float r = length(m), e = abs(m.x) * 1.5 + abs(m.y + 0.06), s = px / uMark.z;
           float ring = smoothstep(0.76 - s, 0.76 + s, r) * (1.0 - smoothstep(1.0 - s, 1.0 + s, r)), heart = 1.0 - smoothstep(0.52 - s, 0.52 + s, e);
-          float up = step(0.6, vSide.y); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.34, 0.06), ring * up); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.75, 0.72, 0.62), heart * up);
-          if (abs(vSide.x) > 0.4) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.29, 0.05), smoothstep(uMark.w - 0.02, uMark.w + 0.02, vBody.y));
+          float up = step(0.6, vSide.y) * (1.0 - vFoe); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.34, 0.06), ring * up); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.75, 0.72, 0.62), heart * up);
+          if (abs(vSide.x) > 0.4 && vFoe < 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.29, 0.05), smoothstep(uMark.w - 0.02, uMark.w + 0.02, vBody.y));
         }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.09, vBody.w);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = mix(metalnessFactor, 0.85, vBody.w);');
@@ -262,7 +262,7 @@ export class FriendMids {
       s.pitch += (lim(_q.x * k * 1.5) - s.pitch) * e; s.roll += (lim(-_q.z * k * 0.55) - s.roll) * e; s.yaw += (lim(-_q.y * k * 2) - s.yaw) * e;
       s.q.copy(f.quat); s.t = this.C.now;
     }
-    A.setXYZW(i, s.pitch, s.roll, s.yaw, 0); A.needsUpdate = true;
+    A.setXYZW(i, s.pitch, s.roll, s.yaw, f.ace ? 1 : 0); A.needsUpdate = true;          // (the last: an enemy ace in this aircraft, src/duels.js, has no friends' badge)
   }
 }
 
