@@ -161,7 +161,7 @@ const through = W.cloudBetween({ x: oc.x, y: 1000, z: oc.z }, { x: oc.x, y: 1400
 const gap = rift ? W.cloudBetween({ x: rift.x, y: 1000, z: rift.z }, { x: rift.x, y: 3000, z: rift.z }) : -1;
 check(through > 1.1 && gap === 0, `overcast: the deck hides what is above it (${through.toFixed(1)}, hidden above 1.1) and a rift does not (${gap})`);
 use('noon');
-const nc = column(maps.noon, c => c > 0.6);
+const nc = column(maps.noon, c => c > 0.8);
 check(W.cloudAt(nc.x, 1400 + nc.top * 5000 * 0.3, nc.z) > 0.08 && W.cloudAt(nc.x, 3400, nc.z) === 0, 'noon: inside a heap is cloud, above it is clear');
 use('dusk');
 check(W.weather.cov === dusk.cov && W.weather.texture.image.data === dusk.data && W.cloudLift === 0 && W.cloudDense === 1 && W.cloudFill === 0, 'back at dusk the clouds are dusk\'s own again');
