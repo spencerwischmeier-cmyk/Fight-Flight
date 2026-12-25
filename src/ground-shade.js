@@ -8,6 +8,7 @@
 //   jet.floorUnder is how high the flat ground under the jet is (null: none), for the burner's light (src/moment.js).
 import * as THREE from 'three';
 import { game } from './game.js';
+import { MOMENT } from './moment.js';
 
 export const SHADE_VERT = /* glsl */`
 uniform mat4 uRel; uniform float uPull; uniform vec4 uFieldAt; varying vec3 vP; varying vec2 vF;
@@ -24,7 +25,7 @@ vec3 skyHere() { return (uAmbSky * 2.6 + vec3(0.8, 0.95, 1.15) * uFill) * uAmbK 
 float onField() { return uField > 0.5 ? clamp(min(675.0 - abs(vF.x), 195.0 - abs(vF.y)) / 12.0, 0.0, 1.0) : 1.0; }
 `;
 export const SHADE_FRAG = PARS + /* glsl */`
-uniform highp sampler2DShadow uMap; uniform mat4 uShade; uniform mat3 uInv; uniform vec4 uSize, uWheels[6]; uniform float uSunOn; uniform int uTaps;
+uniform highp sampler2DShadow uMap; uniform mat4 uShade; uniform mat3 uInv; uniform vec4 uSize, uWheels[6]; uniform vec3 uBurnAt, uBurn; uniform float uSunOn; uniform int uTaps;
 // how much of the sky over a point a strip x from it, half w wide and h up takes away, one way
 float strip(float x, float w, float h) { float a = x + w, b = x - w; return 0.5 * (a * inversesqrt(a * a + h * h) - b * inversesqrt(b * b + h * h)); }
 void main() {
@@ -46,7 +47,9 @@ void main() {
     open = (1.0 - 0.92 * strip(l.x, uSize.x, h) * strip(l.z, uSize.y, h)) * (1.0 - 0.88 * strip(l.x, uSize.z, h + 0.35) * strip(l.z - 1.5, uSize.w, h + 0.35));
     for (int i = 0; i < 6; i++) { if (uWheels[i].w <= 0.0) continue; vec2 d = (l.xz - uWheels[i].xy) * vec2(1.35, 1.0); open *= 1.0 - 0.8 * uWheels[i].w * exp(-dot(d, d) / uWheels[i].z); }
   }
-  gl_FragColor = vec4(mix(vec3(1.0), (S * (1.0 - hid) + A * open) / (S + A), uFade * onField()), 1.0);
+  vec3 M = vec3(0.0);                                        // the burner's light on the land (momentLand, src/moment.js) is not the sun's: no shadow falls on it
+  if (uBurn.x > 0.0) { vec3 d = uBurnAt - vP; float l2 = dot(d, d) + 1.0; M = uBurn * (max(d.y, 0.0) / (sqrt(l2) * (l2 + 9.0)) * 0.3183); }
+  gl_FragColor = vec4(mix(vec3(1.0), (S * (1.0 - hid) + A * open + M) / (S + A + M), uFade * onField()), 1.0);
 }`;
 export const GLOW_FRAG = PARS + /* glsl */`
 uniform vec3 uLampAt, uLampDir, uLamp, uFireAt, uFireDir, uFire, uTipAt[3], uTip[3], uEye, uFireGlow; uniform float uFireLen, uWet;
@@ -102,7 +105,7 @@ export class GroundShade {
         blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
       m.name = name; m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; m.renderOrder = order; jet.scene.add(m); return m;      // (after all that is solid, before anything that is seen through)
     };
-    this.shade = sheet('the jet\'s shadow', SHADE_FRAG, { uMap: u(null), uShade: u(new THREE.Matrix4()), uInv: u(new THREE.Matrix3()), uSize: u(new THREE.Vector4(1, 8, 5, 2)), uWheels: u(Array.from({ length: 6 }, () => new THREE.Vector4())), uSunOn: u(0), uTaps: u(10) }, -6);
+    this.shade = sheet('the jet\'s shadow', SHADE_FRAG, { uMap: u(null), uShade: u(new THREE.Matrix4()), uInv: u(new THREE.Matrix3()), uSize: u(new THREE.Vector4(1, 8, 5, 2)), uWheels: u(Array.from({ length: 6 }, () => new THREE.Vector4())), uBurnAt: u(V()), uBurn: u(V()), uSunOn: u(0), uTaps: u(10) }, -6);
     this.glow = sheet('the jet\'s lamps on the ground', GLOW_FRAG, { uLampAt: u(V()), uLampDir: u(V()), uLamp: u(V()), uFireAt: u(V()), uFireDir: u(V()), uFire: u(V()), uFireLen: u(6), uTipAt: u([V(), V(), V()]), uTip: u([V(), V(), V()]), uEye: u(V()), uFireGlow: u(V()), uWet: u(0) }, -5);
     // (the shadow map is made as the scene is first drawn, so it is asked for at the last moment)
     this.shade.onBeforeRender = () => { const U = this.shade.material.uniforms, t = jet.sun.shadow.map?.depthTexture ?? null; U.uMap.value = t; if (!t) U.uSunOn.value = 0; };
@@ -153,6 +156,7 @@ export class GroundShade {
         S.uShade.value.copy(HALF).multiply(J.sun.shadow.camera.projectionMatrix).multiply(_look);
         S.uInv.value.setFromMatrix4(_look.makeRotationFromQuaternion(_q.copy(q).invert()));
         S.uSize.value.set(0.95, (box?.length ?? 16) * 0.42, (box?.span ?? 11) * 0.40, (box?.length ?? 16) * 0.13);
+        S.uBurn.value.copy(MOMENT.uMoAc.value).multiplyScalar(F.ship ? 0 : 1); S.uBurnAt.value.set(MOMENT.uMoA.value.x - p.x, MOMENT.uMoA.value.y - p.y, MOMENT.uMoA.value.z - p.z);
         const G = J.model?.anchors?.gear ?? [];
         S.uWheels.value.forEach((w, i) => { const g = G[i]; if (!g) { w.w = 0; return; } const lift = _v.copy(g).applyQuaternion(q).y + up; w.set(g.x, g.z, 0.30, Math.max(0, 1 - Math.max(0, lift) / 0.5)); });
         this._lay(this.shade, F, p, dx, dz, up < 26 ? -R : first, lit ? last : R, R);
@@ -168,7 +172,7 @@ export class GroundShade {
       const t = J.lamps.material.uniforms.uTime.value * 0.85, flash = THREE.MathUtils.smoothstep(t - Math.floor(t), 0.9, 0.96) * 2.4;      // (in step with the lamp itself: makeLamps)
       WHERE.forEach((i, n) => { const s = (on.getX(i) ? dark : 0) * (n === 2 ? 9 * flash : 2.6); S.uTip.value[n].fromArray(TIPS[n]).multiplyScalar(s); put(i, S.uTipAt.value[n]); });
       const long = 2 + 5 * (J.burner?.reach ?? 0); S.uFireLen.value = long;
-      S.uFireGlow.value.set(1, 0.50, 0.22).multiplyScalar(fire); S.uFire.value.copy(S.uFireGlow.value).multiplyScalar(F.ship ? 1.4 / long : 0);
+      S.uFireGlow.value.set(1, 0.50, 0.22).multiplyScalar(fire); S.uFire.value.copy(S.uFireGlow.value).multiplyScalar(F.ship ? 2.8 / long : 0);
       if (fire > 0) { _v.copy(J.pipes); _v.z += 0.6; S.uFireAt.value.copy(_v.applyQuaternion(q)); S.uFireDir.value.set(0, 0, 1).applyQuaternion(q); }
       S.uWet.value = wet > 0.05 ? wet : 0; S.uEye.value.copy(camera.position).sub(p);
       _w.set(0, 0, -1).applyQuaternion(q); const n = Math.hypot(_w.x, _w.z) || 1;

@@ -1628,7 +1628,7 @@ export class Jet {
       const k = 1 - off / 60, own = 1 - 0.5 * Math.max(0, 1 - off / 8), G = this.shared.uGround.value, onDeck = this.floorUnder > (this.groundY ?? 0) + 5, c = i => (onDeck ? 0.055 : 0.30 - 0.02 * i) * own;
       G.set(G.x + (below(0) * c(0) - G.x) * k, G.y + (below(1) * c(1) - G.y) * k, G.z + (below(2) * c(2) - G.z) * k);
       // after dark: the lamps along the runway's edges, fifty metres apart, light it from both sides one after another as it rolls by; a deck's floodlights lie still
-      const b = game.scenery?.base, glow = SKIES[game.scenery?.sky]?.lamps ?? 0, x = b ? pos.x - b.x : 0, z = b ? pos.z - b.z : 0, c1 = b ? Math.cos(b.heading) : 1, s1 = b ? Math.sin(b.heading) : 0;
+      const b = game.scenery?.base, glow = dark, x = b ? pos.x - b.x : 0, z = b ? pos.z - b.z : 0, c1 = b ? Math.cos(b.heading) : 1, s1 = b ? Math.sin(b.heading) : 0;
       const pass = Math.cos((x * c1 + z * s1) * Math.PI / 50) ** 2, by = onDeck ? 0.06 : b && Math.abs(z * c1 - x * s1) < 30 && Math.abs(x * c1 + z * s1) < 520 ? 0.02 + 0.09 * pass * pass : 0.02, lampE = glow * by * Math.max(0, 1 - off / 25);
       G.x += lampE; G.y += lampE * 0.76; G.z += lampE * 0.46;
     }

@@ -53,10 +53,10 @@ export function stage(v, { scene, game, atmo, world, cam }) {
   const p = jet.lamps.geometry.attributes, on = p.aOn; [L.right, L.left, L.tail, L.beacon].forEach((q, i) => { on.setX(i, q ? 1 : 0); if (q) p.position.setXYZ(i, q.x, q.y, q.z); }); p.position.setXYZ(4, 0, Math.min(...G.map(q => q.y)) + 1.1, Math.min(...G.map(q => q.z)));
   jet.landingOn = gear; jet.burnNow = (o.boost ?? 0) * (24 + 30 * lamps); jet.lamps.material.uniforms.uTime.value = (o.flash ? 0.99 : 0.2) / 0.85; if (o.wet != null) Object.defineProperty(game.scenery, 'wet', { value: o.wet, configurable: true }); jet.moment.light = e;
   const [ahead, right, above] = v.seen ?? [-22, 6, 5], f = new THREE.Vector3(0, 0, -1).applyQuaternion(body.quaternion).setY(0).normalize(); cam.position.copy(body.position).addScaledVector(f, ahead).add(flat.set(-f.z * right, above, f.x * right)); cam.lookAt(body.position.x + f.x * 4, body.position.y + (v.lookUp ?? 0), body.position.z + f.z * 4); cam.updateMatrixWorld();
+  // the burner on the land (src/moment.js)
+  if (jet.burnNow > 0) { const at = jet.pipes.clone().add(flat.set(0, 0.5, 1.6)).applyQuaternion(body.quaternion).add(body.position), h = Math.min(1, Math.max(at.y - b.height, 2) / 40), k = jet.burnNow * ((2 + 9 * lamps) * (1 - h * h) + 45 * h * h) * (0.15 + 0.85 * lamps); MOMENT.uMoA.value.set(at.x, at.y, at.z, 9); MOMENT.uMoAc.value.set(k, k * 0.448, k * 0.21); } else MOMENT.uMoAc.value.set(0, 0, 0);
   jet.shade.update(cam, world, true, false, lamps, atmo.sunDir);
   { const Q = jet.shade.all, f = x => x.map(n => +n.toFixed(4)).join(' '); console.log(`${game.scenery.sky}: sun ${f(Q.uSunLow.value.toArray())} x ${Q.uSunK.value} x ${atmo.sunDir.y.toFixed(3)}, sky ${f(Q.uAmbSky.value.toArray())} x ${Q.uAmbK.value}, fill ${Q.uFill.value.toFixed(4)}`); }
   const U = jet.shade.shade.material.uniforms; if (jet.shade.shade.visible) U.uMap.value = shadow(g, U.uShade.value.clone().multiply(new THREE.Matrix4().makeRotationFromQuaternion(body.quaternion)));
-  // the burner on the land (src/moment.js)
-  if (jet.burnNow > 0) { const at = jet.pipes.clone().add(flat.set(0, 0.5, 1.6)).applyQuaternion(body.quaternion).add(body.position), h = Math.min(1, Math.max(at.y - b.height, 2) / 40), k = jet.burnNow * (4 + 41 * h * h) * (0.15 + 0.85 * lamps); MOMENT.uMoA.value.set(at.x, at.y, at.z, 9); MOMENT.uMoAc.value.set(k, k * 0.448, k * 0.21); } else MOMENT.uMoAc.value.set(0, 0, 0);
 }
-let SKY_LAMPS = () => 0; const { SKIES } = await import('../src/sky.js'); SKY_LAMPS = game => SKIES[game.scenery.sky]?.lamps ?? 0;
+let SKY_LAMPS = () => 0; const { SKIES } = await import('../src/sky.js'); SKY_LAMPS = game => SKIES[game.scenery.sky]?.lamps ?? 0.7;
