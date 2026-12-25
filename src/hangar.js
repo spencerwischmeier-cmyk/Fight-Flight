@@ -6,10 +6,11 @@
 // screen (the #hangar section in index.html), which sits over the live picture with the jet circling behind it,
 // and shows what a free flight came to on the title screen afterwards.
 import { aircraftAhead } from './ahead.js';
+import { RIVAL_PAINTS } from './rival-paints.js';
 import * as THREE from 'three';
 import { game, on, emit } from './game.js';
 import { Progress, KEY, PAY } from './progress.js';
-import { PAINTS, RIVAL_PAINTS, paintById } from './paint.js';
+import { PAINTS, paintById } from './paint.js';
 import { MEDALS, medalById } from './medals.js';
 import { UPGRADES, MAX_LEVEL, upgradeById, upgradePrice, effect, weaponPrice } from './upgrades.js';
 import { ENGINE, AGILITY, BOOST } from './flight.js';
@@ -444,7 +445,7 @@ export function install() {
   }
 
   // one button a scheme, showing its three main colours
-  const swatches = [...PAINTS, ...RIVAL_PAINTS].map(p => {          // (a rival's is hidden until it is won)
+  const swatches = PAINTS.map(p => {
     const b = document.createElement('button');
     b.dataset.paint = p.id;
     b.style.setProperty('--a', p.swatch[0]); b.style.setProperty('--b', p.swatch[1]); b.style.setProperty('--c', p.swatch[2]);
@@ -464,6 +465,15 @@ export function install() {
     ui.ups.appendChild(b);
     return b;
   });
+  // a rival's paint (src/rival-paints.js) has a swatch as the others have, not shown until it has been won: see render
+  for (const p of RIVAL_PAINTS) {
+    const b = document.createElement('button');
+    b.dataset.paint = p.id; b.hidden = true;
+    p.swatch.forEach((c, i) => b.style.setProperty('--' + 'abc'[i], c));
+    b.addEventListener('focus', () => preview(p.id));
+    b.addEventListener('click', () => { preview(p.id); if (progress.owns('paint', p.id)) progress.select('paint', p.id); render(); });
+    ui.swatches.appendChild(b); swatches.push(b);
+  }
   // one tile a special weapon, with the rounds it carries. Tapping one that is owned carries it.
   const wpTiles = weapons.map(w => {
     const b = document.createElement('button');
@@ -554,8 +564,7 @@ export function install() {
       const canProve = have && typeof game.missions?.prove === 'function';
       if (ui.jetProve && ui.jetProve.hidden !== !canProve) ui.jetProve.hidden = !canProve;
     }
-    // paint (a rival's is not shown until it has been won)
-    for (const b of swatches) if (b.dataset.paint.startsWith('rival-') && b.hidden === progress.owns('paint', b.dataset.paint)) b.hidden = !b.hidden;
+    // paint
     for (const b of swatches) {
       const p = paintById(b.dataset.paint), owned = progress.owns('paint', p.id);
       mark(b, 'data-state', p.id === mine ? 'on' : owned ? 'owned' : 'locked');
@@ -579,6 +588,7 @@ export function install() {
     say(ui.upState, next === null ? 'Fully upgraded' : `Level ${lv} of ${MAX_LEVEL}`);
     say(ui.upAbout, `${u.about}\nNow: ${words(u.id, lv)}.` + (next === null ? '' : `\nLevel ${lv + 1}: ${words(u.id, lv + 1)}.`));
     offer(ui.upBuy, next, `Level ${lv + 1} for ${num(next ?? 0)}`);
+    for (const b of swatches) if (b.dataset.paint.startsWith('rival-') && b.hidden === progress.owns('paint', b.dataset.paint)) b.hidden = !b.hidden;          // (won since)
     // loadout
     if (hasLoadout) {
       const on = progress.selected.weapon;
