@@ -11,8 +11,8 @@
 | crew | `carrier-crew.js` | 52 people, one instanced shape bent in the vertex shader; who, where and what they do is the list `PEOPLE` |
 | their shadows | `carrier-deck-look.js` SHADE_* | a soft shape a head |
 
-**Cost**: 4 draw calls (one less for the plain squadron, left out meanwhile), 83,000 triangles (budget of the task was 60,000: the crew is 29,000 of it),
-5.7 MB of texture (shadow sheet 2.7, photograph 3.0 at 768 x 768), about 0.1 to 0.25 ms of script a frame. Skin: about 13 texture reads a pixel.
+**Cost**: 4 draw calls (one less for the plain squadron, left out meanwhile), 81,000 triangles (the task allowed 60,000; the crew is 29,000 of it),
+5.7 MB of texture (shadow sheet 2.7, photograph 3.0 at 768 x 768), about 0.02 ms of script a frame here. Skin: about 14 texture reads a pixel.
 
 - **What of the plain ship is left out close by**: `ship.squad` is hidden, and `ship.hull.geometry` is swapped for `close.bare`, the same corners without every face
   that stands on the deck clear of the island (x < 21.55, 19.04 < y < 25.4; not the ball's stand) and without the pale rafts under the edge. So block people, tractors,
