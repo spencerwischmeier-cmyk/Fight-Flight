@@ -294,7 +294,7 @@ not hide it.
   `tools/glslpaint.c` draws any fragment shader that way). On aircraft: `tools/hurtrow.mjs` in the model viewer.
 - Kill marks: `Tally` is a strip of its own on the left under the canopy's edge (`stripFor` walks out from the glass over the skin,
   so a new shape needs nothing). `tallyOf(record)`: a badge for each rival beaten, a ship for each mission in `BIG`, a broad
-  aircraft for each gunship (six at most), an ember a hundred, a bar ten. `refresh` runs on the title and in the hangar only
+  aircraft for each gunship (six at most), an ember a hundred, a dart ten. `refresh` runs on the title and in the hangar only
   and does nothing until the record, aircraft or paint changes; `near` leaves it off under 75 pixels a metre (the chase view
   has about 40), so it is no draw call in flight. One sheet of 1024 by 128 (0.7 MB).
 - `node tools/lookhurttest.node.mjs`: the sums, the places on all ten shapes, and three.js's whole skin shader compiled.

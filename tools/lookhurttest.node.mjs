@@ -16,7 +16,7 @@ const soft = (base = {}) => new Proxy(base, { get(t, k) { if (k in t) return t[k
 globalThis.document = { createElement: () => { const g = soft(); return { width: 0, height: 0, style: {}, getContext: () => g }; } };
 
 const { Hurt, WOUNDS, STAGE_AT, hurtSpots, guessSpots } = await import('../src/jet-hurt.js');
-const { Tally, tallyOf, tallyKey, stripFor, inkFor, MOST, HIGH, ROWS, GAP } = await import('../src/jet-tally.js');
+const { Tally, tallyOf, tallyKey, stripFor, inkFor, rowsOf, MOST, HIGH, ROWS, GAP } = await import('../src/jet-tally.js');
 const { AIRFRAMES } = await import('../src/airframes.js');
 const { buildAircraft } = await import('../src/aircraft/index.js');
 const { mountAircraft } = await import('../src/jet-mount.js');
@@ -59,9 +59,9 @@ for (const { id } of AIRFRAMES) {
 // ---- what the row says
 const rec = (kills, missions = {}, gunships = 0) => ({ stats: { missileKills: kills, gunKills: 0, gunships }, missions: Object.fromEntries(Object.keys(missions).map(k => [k, { cleared: missions[k] }])) });
 check('a new pilot has no marks', tallyOf(rec(9)).length === 0 && tallyOf(null).length === 0 && tallyOf({}).length === 0);
-check('a bar for ten, an ember for a hundred', tallyOf(rec(134)).join() === 'ember,bar,bar,bar');
+check('a dart for ten, an ember for a hundred', tallyOf(rec(134)).join() === 'ember,dart,dart,dart');
 const won = tallyOf(rec(10, { 'rival-wren': 1, 'rival-magpie': 2, 'rival-daybreak': 0, 'rival-oldseven': 1, nightwharf: 1 }, 2));
-check('rivals first, by their signs, then ships, then aircraft', won.join() === 'badge:kestrel,badge:peaks,badge:07,ship,big,big,bar', won.join());
+check('rivals first, by their signs, then ships, then aircraft', won.join() === 'badge:kestrel,badge:peaks,badge:07,ship,big,big,dart', won.join());
 check('never more than there is room for', tallyOf(rec(99990)).length === MOST);
 const keys = [rec(9), rec(10), rec(19), rec(20), rec(10, { 'rival-wren': 1 }), rec(10, { nightwharf: 1 }), rec(10, {}, 1)].map(tallyKey);
 check('the key changes when the row does, and only then', keys[1] === keys[2] && new Set(keys).size === 6, keys.join());
@@ -71,6 +71,7 @@ T.near(40, false); const chase = T.mesh.visible; T.near(200, false); const room 
 check('drawn close up, not from the chase view or the seat', !chase && room && !T.mesh.visible);
 T.refresh(rec(3), m2, PAINTS[1]); T.near(200, false); check('and not at all with nothing to show', !T.mesh.visible);
 check('light marks on dark paint, dark on light', inkFor({ base: '#1d2127' }) !== inkFor({ base: '#dfded6' }));
+check('one row while they fit, then ships over aircraft', rowsOf(['ship', 'dart'], 5).length === 1 && JSON.stringify(rowsOf(['ship', 'big', 'ember', 'dart', 'dart'], 4)) === '[["ship","big"],["ember","dart","dart"]]' && rowsOf(Array(30).fill('dart'), 11).every(l => l.length === 11));
 check('two rows fit the strip', GAP + HIGH * ROWS < 0.45);
 
 // ---- the shaders, as three.js would put them together

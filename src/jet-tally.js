@@ -1,5 +1,5 @@
 // Kill marks: a neat row of small painted signs on the left of the body, along the lower edge of the canopy. One for each
-// rival beaten (the sign from his own aircraft), one for each big ship and each gunship brought down, one bar for each ten aircraft brought down and
+// rival beaten (the sign from his own aircraft), one for each big ship and each gunship brought down, one dart for each ten aircraft brought down and
 // one ember for each hundred. All from the pilot's record (game.progress), so nothing new is saved.
 //
 // It is a strip of paint of its own laid on the skin (about 200 triangles, a sheet of 1024 by 128), not part of the coat:
@@ -26,7 +26,7 @@ export function tallyOf(r) {
   for (let i = 0; i < bigsOf(r); i++) out.push('big');
   // (a very long war: embers for hundreds, and what no longer fits is left off from the small end)
   for (let i = 0; i < Math.floor(tens / 10); i++) out.push('ember');
-  for (let i = 0; i < tens % 10; i++) out.push('bar');
+  for (let i = 0; i < tens % 10; i++) out.push('dart');
   return out.slice(0, MOST);
 }
 // one number that changes when the row does (asked every frame on the title, so no lists and no strings)
@@ -95,15 +95,22 @@ function makeStrip(model) {
 }
 
 // ---- the signs
+// One row if they fit in one; else the badges and ships in the first and the hundreds and tens in the second.
+export function rowsOf(signs, room) {
+  if (signs.length <= room) return [signs];
+  const many = signs.findIndex(s => s === 'ember' || s === 'dart'), cut = many > 0 && many <= room ? many : room;
+  return [signs.slice(0, cut), signs.slice(cut, cut + room)];
+}
+const dice = n => () => { n = (n * 1664525 + 1013904223) % 4294967296; return n / 4294967296; };
 const W = 1024, H = 128;
 export function drawTally(g, signs, long, col) {
   g.clearRect(0, 0, W, H);
   const px = W / long, py = H / (HIGH * ROWS), room = Math.max(1, Math.floor(long / PITCH));
   g.fillStyle = g.strokeStyle = col;
-  signs.slice(0, room * ROWS).forEach((s, i) => {
-    const row = Math.floor(i / room), x = (i % room + 0.5) * PITCH, y = (row + 0.5) * HIGH, r = 0.058;
+  rowsOf(signs, room).forEach((list, row) => list.forEach((s, i) => {
+    const x = (i + 0.5) * PITCH, y = (row + 0.5) * HIGH, r = 0.058;
     g.save(); g.setTransform(px, 0, 0, py, x * px, y * py); g.fillStyle = g.strokeStyle = col;
-    if (s === 'bar') { g.fillRect(-0.017, -r, 0.034, r * 2); g.fillRect(-0.034, -r * 0.42, 0.068, 0.02); }
+    if (s === 'dart') { g.beginPath(); g.moveTo(0, -r); g.lineTo(r * 0.68, r * 0.82); g.lineTo(0, r * 0.42); g.lineTo(-r * 0.68, r * 0.82); g.closePath(); g.fill(); }
     else if (s === 'ember') drawBadge(g, 'flame', 0, 0, r * 1.1, col);
     else if (s === 'ship') { const b = q => { g.beginPath(); for (let k = 0; k < q.length; k += 2) (k ? g.lineTo : g.moveTo).call(g, q[k] * r * 1.35, q[k + 1] * r * 1.35); g.closePath(); g.fill(); };
       b([-1, 0.16, 1, 0.16, 0.76, 0.62, -0.78, 0.62]); b([-0.4, 0.06, -0.4, -0.22, 0.34, -0.22, 0.34, 0.06]); b([-0.12, -0.3, -0.06, -0.78, 0.06, -0.78, 0.1, -0.3]); b([-0.86, 0.06, -0.86, -0.1, -0.56, -0.1, -0.56, 0.06]); }
@@ -111,7 +118,11 @@ export function drawTally(g, signs, long, col) {
       b([-0.95, -0.12, -0.7, -0.17, 0.8, -0.1, 0.8, 0.1, -0.7, 0.17, -0.95, 0.12]); b([-0.36, -0.95, -0.12, -0.95, 0.12, 0, -0.12, 0.95, -0.36, 0.95, -0.42, 0]); b([0.62, -0.42, 0.8, -0.42, 0.86, 0, 0.8, 0.42, 0.62, 0.42]); }
     else { const id = s.slice(6); if (/^\d/.test(id)) { g.font = `700 ${r * 2.3}px Arial, Helvetica, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(id, 0, 0.004, PITCH * 0.92); } else drawBadge(g, id, 0, 0, r * 1.18, col); }
     g.restore();
-  });
+  }));
+  // (stencilled by hand, and flown with since: a little of the paint is gone again)
+  g.save(); g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,0.75)';
+  const R = dice(signs.length * 7 + 3); for (let i = 0; i < 420; i++) g.fillRect(R() * W, R() * H, 1 + R() * 5, 1 + R() * 2.5);
+  g.restore();
 }
 
 // The strip on the aircraft. `material` is made by jet.js (its own handling of light and cloud); one of these a jet.
@@ -144,4 +155,4 @@ export class Tally {
   near(px, inside) { const on = this.shown > 0 && !inside && px > 75; if (this.mesh.visible !== on) this.mesh.visible = on; }
 }
 // painted in white or in black, whichever the coat under it calls for
-export const inkFor = scheme => (luma(scheme?.base ?? '#888d92') > 0.36 ? '#1b1e22' : '#e4e4dc');
+export const inkFor = scheme => (luma(scheme?.base ?? '#888d92') > 0.36 ? 'rgba(24,27,31,0.88)' : 'rgba(216,216,206,0.86)');
