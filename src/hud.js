@@ -600,7 +600,9 @@ export class Hud {
     const S = this.radar;
     let near = 1e9;
     for (const e of game.enemies) if (e.alive) near = Math.min(near, Math.hypot(lap(e.pos.x - flight.pos.x), lap(e.pos.z - flight.pos.z)));
-    const need = Math.max(near < 1e9 ? Math.min(near * 1.25, STEPS[2] * NM) : STEPS[1] * NM * 0.8, flight.speed * 18);
+    let need = Math.max(near < 1e9 ? Math.min(near * 1.25, STEPS[2] * NM) : STEPS[1] * NM * 0.8, flight.speed * 18);
+    const t = game.target;          // (and the chosen one is always on it)
+    if (t && t.alive) need = Math.max(need, Math.min(STEPS[2] * NM, Math.hypot(lap(t.pos.x - flight.pos.x), lap(t.pos.z - flight.pos.z)) * 1.08));
     let i = need > STEPS[1] * NM ? 2 : need > STEPS[0] * NM ? 1 : 0;
     if (S.step === undefined) { S.step = i; S.range = STEPS[i] * NM; S.at = now; }
     if (i > S.step || (i < S.step && need < STEPS[i] * NM * 0.85)) { if (i > S.step || now - S.at > 2) { S.step = i; S.at = now; } } else if (i === S.step) S.at = now;

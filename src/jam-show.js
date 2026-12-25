@@ -49,7 +49,7 @@ export function installJam(game, { label, radio }) {
       g.beginPath(); g.arc(p.x, p.y, r, -0.7, 0.7); g.moveTo(p.x - r * 0.765, p.y + r * 0.644); g.arc(p.x, p.y, r, Math.PI - 0.7, Math.PI + 0.7); g.stroke();
       g.fillStyle = AMBER;       // (over it, or under it where a warning or the chosen target's own words are; short when neither has room for the long one)
       const long = J !== t || combat.now - told < 10, up = hud.room?.(p.x, p.y - 32, long ? 140 : 50, 14) ?? true;
-      if (up || hud.room(p.x, p.y + 32, long ? 140 : 50, 14)) label(g, long ? FIRST : 'JAMMER', p.x, p.y + (up ? -32 : 32)); else label(g, 'JAMMER', p.x, p.y - 32);
+      if (up || hud.room(p.x, p.y + 32, long ? 140 : 50, 14)) label(g, long ? FIRST : 'JAMMER', p.x, p.y + (up ? -32 : 32)); else if (!hud.word) label(g, 'JAMMER', p.x, p.y - 32);
     } else {
       // out of the picture: an arrow round the middle, with how far off it is
       const f = game.flight, dx = J.pos.x - f.pos.x, dy = J.pos.y - f.pos.y, dz = J.pos.z - f.pos.z;

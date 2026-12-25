@@ -144,7 +144,7 @@ for (const name of want) {
     }, name, cam, W, H, extra);
     const file = `shots/_c-${name}-${W}-${cam}.png`;
     await page.screenshot({ path: file }); files.push(file);
-    if (cam === cams[0] && name === want[0]) console.log(W, JSON.stringify(boxes));
+    if (name === want[0]) console.log(cam, W, JSON.stringify(boxes));
   }
   sheet(`shots/hudc-${name}${extra.length ? '-' + extra.join('-') : ''}.png`, files); files.forEach(f => fs.unlinkSync(f));
 }
