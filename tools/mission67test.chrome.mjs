@@ -59,9 +59,9 @@ const sweep = async (ms = 60000) => {
 
 
 // the first five missions already cleared, so the sixth is open (set before the page first reads its record)
-await page.evaluateOnNewDocument(() => { if (!localStorage.getItem('sft-missions')) localStorage.setItem('sft-missions', JSON.stringify({ 'last-light': { cleared: true, rank: 'S', score: 9100, time: 110, fast: 96 }, 'harrow-watch': { cleared: true, rank: 'B', score: 9300, time: 140 }, 'wasp-season': { cleared: true, rank: 'A', score: 10100, time: 171, fast: 171 }, 'salt-road': { cleared: true, rank: 'C', score: 6900, time: 162, fast: 150 }, 'midnight-hold': { cleared: true, rank: 'A', score: 9700, time: 185, fast: 185 },
-  // (the two after the seventh, won before: so the seventh is the win that finishes the campaign)
-  'slow-freight': { cleared: true, rank: 'A', score: 14000, time: 204, fast: 204 }, 'low-tide': { cleared: true, rank: 'B', score: 4000, time: 130, fast: 130 } })); });
+await page.evaluateOnNewDocument(later => { if (!localStorage.getItem('sft-missions')) localStorage.setItem('sft-missions', JSON.stringify({ 'last-light': { cleared: true, rank: 'S', score: 9100, time: 110, fast: 96 }, 'harrow-watch': { cleared: true, rank: 'B', score: 9300, time: 140 }, 'wasp-season': { cleared: true, rank: 'A', score: 10100, time: 171, fast: 171 }, 'salt-road': { cleared: true, rank: 'C', score: 6900, time: 162, fast: 150 }, 'midnight-hold': { cleared: true, rank: 'A', score: 9700, time: 185, fast: 185 },
+  // (those after the seventh, won before: so the seventh is the win that finishes the campaign)
+  ...later })); }, Object.fromEntries(MISSIONS.slice(7).map(m => [m.id, { cleared: true, rank: 'B', score: 4000, time: 204, fast: 204 }])));
 await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=smooth&mspeed=6`, { waitUntil: 'load' });
 await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 240000 });
 console.log(`     the page was ready after ${Math.round((Date.now() - t00) / 1000)} s`);
