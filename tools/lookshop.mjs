@@ -1,6 +1,6 @@
 // The paint shop in the real hangar, in headless Chrome: its pages at three phone sizes (everything on screen, 44 px,
 // no page errors), how long a tap takes, and new schemes on several aircraft under the showroom's lights.
-// usage: flock -w 300 /tmp/chrome.lock node tools/lookshop.mjs [pages] [coats '[["sf26","saltpan"],["vg31","0.9.20.3.2.7.2.1"]]']
+// usage: flock -w 300 /tmp/chrome.lock node tools/lookshop.mjs [pages] [marks] [coats '[["sf26","saltpan"],["vg31","0.9.20.3.2.7.2.1"]]']
 // Pictures: shots/shop-<size>-<part>.png and shots/coat-<aircraft>-<n>.png
 import puppeteer from 'puppeteer-core';
 import http from 'http';
@@ -57,6 +57,25 @@ try {
       G.hangar.view.tilt = el; for (let k = 0; k < 2; k++) window.__flight.still({ w: innerWidth, h: innerHeight, cam: 'orbit', orbit: az, dt: 0.05 });
     }, jet, coat, az, el);
     await page.screenshot({ path: `shots/coat-${n++}-${jet}.png` });
+  }
+  // the marks a flight leaves (round 12): kill marks from a made-up record in the showroom, then damage from the chase view and close by
+  if (want.includes('marks')) {
+    await page.evaluate(async () => {
+      const r = G.progress.record; r.stats.missileKills = 214; r.stats.gunKills = 33; r.stats.gunships = 2;
+      for (const id of ['rival-magpie', 'rival-tollgate', 'rival-wren', 'rival-lamplighter', 'rival-oldseven', 'nightwharf', 'long-arms']) r.missions[id] = { cleared: 1, rank: null, score: 0 };
+      if (!G.hangar.isOpen && !G.jet.studio) G.hangar.open({ tab: 'paint', snap: true });
+    });
+    const s = await page.evaluate(async () => { const { paintById } = await import('/src/paint.js'), s = paintById('rival-tollgate'); G.jet.setAirframe('sf26', s); G.jet.setPaint(s); G.jet.paintNow(); document.querySelector('#hangar .sheet').style.visibility = 'hidden'; G.hangar.lookFrom('cockpit', true);
+      for (let k = 0; k < 3; k++) window.__flight.still({ w: innerWidth, h: innerHeight, cam: 'orbit', orbit: -1.75, dt: 0.05 }); return [G.jet.tally.shown, G.jet.tally.mesh.visible, G.jet.studio]; });
+    check('the kill marks show in the hangar', s[0] === 15 && s[1], s.join()); await page.screenshot({ path: 'shots/marks-hangar.png' });
+    await page.evaluate(() => { G.hangar.lookFrom(null); G.hangar.view.zoom = 0; G.hangar.close?.(); G.scenery?.setSky?.('noon'); });
+    for (const [name, jet, coat, o] of [['chase', 'sf26', 'grey', { damage: 85 }], ['near', 'sf26', 'grey', { damage: 85, cam: 'orbit', orbit: 2.4, dist: 13 }], ['half', 'st44', 'saltpan', { damage: 55, cam: 'orbit', orbit: 0.7, dist: 14, height: 5 }], ['whole', 'st44', 'saltpan', { damage: 0 }]]) {
+      const m = await page.evaluate(async (jet, coat, o) => { const { paintById } = await import('/src/paint.js'), s = paintById(coat); G.jet.setAirframe(jet, s); G.jet.setPaint(s); G.jet.paintNow();
+        for (let k = 0; k < 2; k++) window.__flight.still({ w: innerWidth, h: innerHeight, pos: [25600, 2600, 38400], dt: 0.7, ...o });
+        const J = G.jet; return [J.hurt.value, J.hurt.wounds.value.filter(w => w.w !== 0).length, J.tally.mesh.visible, G.renderer?.info?.render?.calls ?? window.__flight.renderer.info.render.calls]; }, jet, coat, o);
+      check(`damage ${o.damage} in flight, ${name}`, Math.abs(m[0] - o.damage / 100) < 0.01 && (m[1] > 0) === (o.damage > 0) && !(name === 'chase' && m[2]), m.join());
+      await page.screenshot({ path: `shots/marks-${name}.png` });
+    }
   }
   console.log(bad ? `${bad} failed` : 'all passed');
 } finally { await browser.close(); server.close(); }

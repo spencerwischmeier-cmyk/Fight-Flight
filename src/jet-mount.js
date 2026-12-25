@@ -137,6 +137,7 @@ export function markSlits(geo) {
 // A door on a flank (an air brake turned about an upright axis) lies across the line where the sheet's top view gives way to
 // the underside, but its shape brings the one or the other for all of it: in a dark scheme with a pale belly it was a pale
 // square on a dark side. Each of its triangles takes the view the skin beside it has (the two lie mirrored: u and 1 - u).
+// Its inside, which the shape makes as black as an intake, takes the pale paint such doors have inside (jet-paint.js, `patch`).
 const doorFixed = new WeakMap();
 export function matchFlank(geo, origin, skin) {
   if (doorFixed.has(geo)) return doorFixed.get(geo);
@@ -156,6 +157,7 @@ export function matchFlank(geo, origin, skin) {
     let turned = 0;
     if (near.length) for (let i = 0; i + 2 < P.count; i += 3) {
       const side = plan(U, i);
+      if (U.getY(i) > 0.95 && U.getX(i) > 0.95) { for (let c = i; c < i + 3; c++) U.setX(c, U.getX(c) - 0.18); turned++; }
       if (!side) continue;
       const x = (P.getX(i) + P.getX(i + 1) + P.getX(i + 2)) / 3, y = (P.getY(i) + P.getY(i + 1) + P.getY(i + 2)) / 3, z = (P.getZ(i) + P.getZ(i + 1) + P.getZ(i + 2)) / 3;
       let best = Infinity, want = side;
@@ -278,6 +280,10 @@ export function mountAircraft(model, materials, glow) {
     const gearOnly = by.every(k => k === 'gear') && (by.length > 0 || (wheels && !mv.parent));
     movers.push({ name: mv.name, mesh: m, axis: mv.axis ?? new THREE.Vector3(1, 0, 0), gearOnly, bayOnly: by.length > 0 && by.every(k => k === 'bay') });
   }
+  // Where each piece of skin is on the aircraft, one triple a piece (an attribute that steps once an instance: a plain
+  // drawing sees one instance, so every corner reads the same three numbers). The battle damage asks (src/jet-hurt.js).
+  const home = Object.fromEntries((model.movers ?? []).map(m => [m?.name, m?.rest ?? m?.origin]));
+  if (materials.skin) group.traverse(m => { if (m.material === materials.skin) m.geometry.setAttribute('aHome', new THREE.InstancedBufferAttribute(new Float32Array(home[m.name]?.toArray?.() ?? 3), 3)); });
   // a mover on a mover (a flap on a swinging wing) hangs from its parent: its origin is measured from the parent's hinge
   for (const mv of model.movers ?? []) if (mv?.parent && made[mv.parent] && made[mv.name] && mv.parent !== mv.name) made[mv.parent].add(made[mv.name]);
   if (mesh.skin?.geometry.userData.open) movers.skin = mesh.skin;          // (its wheel wells and weapon bay open and shut: poseMovers)
@@ -358,6 +364,28 @@ export function glassPlan(model) {
     for (let i = 0; i + 2 < n; i += 3) for (let k = 0; k < 3; k++) { const v = ix ? ix.getX(i + k) : i + k; out[i * 2 + k * 2] = p.getX(v); out[i * 2 + k * 2 + 1] = p.getZ(v); }
     return out;
   } catch (e) { return null; }
+}
+// Where the gun is on the painter's sheet: [x, z, face], for the stain it leaves. Most guns sit low on a flank, so the skin
+// behind the muzzle is asked which view it is painted from (`face` below 0: the underside) and how squarely that view
+// sees it (0.2 to 1): a stain on a steep flank is drawn narrower by as much, or it would run down the side as a slab.
+const gunSeen = new WeakMap();
+export function gunPlan(model) {
+  const g = model?.anchors?.gun, a = model?.parts?.skin?.attributes, p = a?.position, ix = model?.parts?.skin?.index;
+  if (!g) return null;
+  if (gunSeen.has(model)) return gunSeen.get(model);
+  let best = Infinity, face = 1;
+  const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
+  if (p && a.uv) for (let i = 0, n = ix ? ix.count : p.count; i + 2 < n; i += 3) {
+    const i0 = ix ? ix.getX(i) : i;
+    if (Math.abs(p.getX(i0) - g.x) > 1.5 || Math.abs(p.getZ(i0) - g.z) > 3 || a.uv.getY(i0) > 0.75) continue;
+    A.fromBufferAttribute(p, i0); B.fromBufferAttribute(p, ix ? ix.getX(i + 1) : i + 1); C.fromBufferAttribute(p, ix ? ix.getX(i + 2) : i + 2);
+    const d = Math.hypot((A.x + B.x + C.x) / 3 - g.x, (A.y + B.y + C.y) / 3 - g.y, ((A.z + B.z + C.z) / 3 - g.z - 0.6) * 0.5);
+    if (d >= best) continue;
+    const up = Math.abs(B.sub(A).cross(C.sub(A)).normalize().y);
+    if (up > 0) { best = d; face = Math.min(1, Math.max(0.2, up)) * (a.uv.getX(i0) > 0.5 ? -1 : 1); }
+  }
+  const out = [g.x, g.z, face]; gunSeen.set(model, out);
+  return out;
 }
 // Turn every mover for the inputs given. `pose` is reused: { name: angle }.
 export function poseMovers(model, movers, input, pose) {

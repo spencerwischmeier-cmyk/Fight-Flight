@@ -23,7 +23,7 @@ const warn = console.warn; console.warn = (...a) => { warned.push(a.join(' ')); 
 
 const { buildAircraft, poseOf } = await import('../src/aircraft/index.js');
 const { AIRFRAMES } = await import('../src/airframes.js');
-const { mountAircraft, Inputs, poseMovers, topSpeedOf, glassPlan } = await import('../src/jet-mount.js');
+const { mountAircraft, Inputs, poseMovers, topSpeedOf, glassPlan, gunPlan } = await import('../src/jet-mount.js');
 const { paintJet, SHEET, normalFromHeight } = await import('../src/jet-paint.js');
 const { PAINTS } = await import('../src/paint.js');
 
@@ -64,6 +64,9 @@ function checkModel(model, label) {
     if (!(sheets?.map && sheets?.orm && (sheets?.normal || sheets?.bump))) threw = 'no sheets came back';
     for (const s of PAINTS.slice(0, 3)) paintJet(renderer, s, canvas(), model.paint);
     // (round 8) the dark floor under the whole glass: the glass's triangles seen from above go to the painter
+    // the gun's stain is painted on the view its own skin is painted from (most guns are on the lower flank)
+    const gp = gunPlan(model), ga = model.anchors.gun;
+    if (ga) check(`${model.id}: the gun's stain knows its side of the sheet`, gp[0] === ga.x && gp[1] === ga.z && Math.abs(gp[2]) >= 0.2 && Math.abs(gp[2]) <= 1 && (ga.y < -0.2 ? gp[2] < 0 : true), gp?.join());
     const plan = glassPlan(model);
     if (model.parts.canopy) check(`${label}: the glass seen from above is given to the painter, a triangle at a time`, plan && plan.length >= 6 && plan.length % 6 === 0 && plan.every(Number.isFinite), `${plan?.length}`);
     paintJet(renderer, {}, canvas(), { ...model.paint, glass: plan });

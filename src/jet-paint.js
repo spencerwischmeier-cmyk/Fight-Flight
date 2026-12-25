@@ -248,7 +248,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
   if (!(P.mark && ['x', 'z', 'tx', 'tz'].every(k => Number.isFinite(P.mark[k])))) P.mark = null;
   if (!(P.finMark && ['x', 'y', 'sx', 'sy', 'rx', 'ry'].every(k => Number.isFinite(P.finMark[k])))) P.finMark = null;
   P.more = (Array.isArray(P.more) ? P.more : []).filter(m => good(m?.pts, 2));
-  if (!good([P.gun ?? 0], 1)) P.gun = null;                 // [x, z] of the gun's muzzle, if jet.js passed it on
+  if (!good([P.gun ?? 0], 1)) P.gun = null;                 // [x, z, face] of the gun's muzzle (gunPlan), if jet.js passed it on
   // An aircraft brings its own cockpit opening (`well`), or null for none; left out, it is the first jet's.
   const well = P.well === undefined ? wellOutline() : good(P.well, 3) ? P.well : null;
   const halfAt = z => { let w; try { w = P.fus(z)?.w; } catch { w = 0; } return Number.isFinite(w) ? Math.max(0.02, w) : 0.02; };
@@ -500,11 +500,11 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
         g.fillStyle = gr; g.fillRect(ex - 1.5, ez - 1.9, 3, 3);
         for (let i = 0; i < 7; i++) streak(g, ex + (Q() - 0.5) * 1.5, ez - 1.7 + Q() * 1.1, 1.1 + Q() * 1.8, 0.05 + Q() * 0.16, '10,9,8', 0.24);
       }
-      if (P.gun && isTop) {
-        const [gx, gz] = P.gun;
-        streak(g, gx, gz + 0.1, 2.9, 0.34, '9,9,10', 0.24, gx < 0 ? -0.16 : 0.16); streak(g, gx, gz + 0.1, 1.6, 0.14, '6,6,7', 0.42, gx < 0 ? -0.05 : 0.05);
-        for (let i = 0; i < 5; i++) streak(g, gx + (Q() - 0.5) * 0.24, gz + 0.2 + Q() * 0.5, 1 + Q() * 2.2, 0.03, '6,6,7', 0.2, gx < 0 ? -0.1 : 0.1);
-        g.strokeStyle = 'rgba(5,5,6,0.9)'; g.lineWidth = 0.06; g.beginPath(); g.moveTo(gx, gz - 0.1); g.lineTo(gx, gz + 0.16); g.stroke();
+      if (P.gun && isTop === !(P.gun[2] < 0)) {              // (on the view the skin there is painted from: gunPlan in jet-mount.js)
+        const [gx, gz] = P.gun, f = Math.abs(P.gun[2] ?? 1), d = gx < 0 ? -f : f;
+        streak(g, gx, gz + 0.1, 2.9, 0.34 * f, '9,9,10', 0.24, d * 0.16); streak(g, gx, gz + 0.1, 1.6, 0.14 * f, '6,6,7', 0.42, d * 0.05);
+        for (let i = 0; i < 5; i++) streak(g, gx + (Q() - 0.5) * 0.24 * f, gz + 0.2 + Q() * 0.5, 1 + Q() * 2.2, 0.03 * f, '6,6,7', 0.2, d * 0.1);
+        g.strokeStyle = 'rgba(5,5,6,0.9)'; g.lineWidth = 0.06 * f; g.beginPath(); g.moveTo(gx, gz - 0.1); g.lineTo(gx, gz + 0.16); g.stroke();
       }
     }
     yield;
@@ -523,8 +523,9 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
       }
     }
     if (isTop && P.well === undefined) {
-      text(g, 'RESCUE', -0.86, -5.1, 0.12, { rot: -Math.PI / 2, col: 'rgba(214,190,96,0.85)' });
-      g.fillStyle = 'rgba(214,190,96,0.85)'; path(g, [[-0.74, -5.55], [-0.62, -5.75], [-0.86, -5.75]]); g.fill();
+      // (on the right, where it reads the right way up; the left side of the cockpit has the kill marks: jet-tally.js)
+      text(g, 'RESCUE', 0.86, -5.1, 0.12, { rot: -Math.PI / 2, col: 'rgba(214,190,96,0.85)' });
+      g.fillStyle = 'rgba(214,190,96,0.85)'; path(g, [[0.72, -5.65], [0.92, -5.53], [0.92, -5.77]]); g.fill();
     }
     // the small print: a line or two of real words at each service point (at ten metres the larger ones can be read)
     const D = mulberry32(44 + side), pick = l => l[Math.floor(D() * l.length)];
@@ -630,7 +631,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     layers[0].g.fillStyle = col; layers[0].g.fillRect(S * u, S * 0.95, S * 0.05, S * 0.05);
     if (layers[1]) { layers[1].g.fillStyle = orm; layers[1].g.fillRect(H * u, H * 0.95, H * 0.05, H * 0.05); }
   };
-  run(() => { patch(0.95, '#050506', 'rgb(0,230,0)'); patch(0.89, '#b98a3a', 'rgb(0,26,255)'); patch(0.83, '#453f3b', 'rgb(0,112,215)'); });
+  run(() => { patch(0.95, '#050506', 'rgb(0,230,0)'); patch(0.89, '#b98a3a', 'rgb(0,26,255)'); patch(0.83, '#453f3b', 'rgb(0,112,215)'); patch(0.77, '#878b80', 'rgb(0,150,40)'); });      // (the last: the pale paint inside doors)
   const free = c => { c.width = c.height = 0; };            // (a phone has little room for canvases: hand this one back at once)
   if (own) {
     if (all && later) { normalFromHeight(bc, extra.n, later); later.push(() => { free(bc); }); }

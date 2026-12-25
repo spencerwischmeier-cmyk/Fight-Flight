@@ -644,7 +644,7 @@ export function install() {
     const p = paintById(look) ?? PAINTS[0], owned = progress.owns('paint', p.id);
     say(ui.name, p.name);
     say(ui.state, p.id === mine ? 'In use' : owned ? 'Owned' : p.won ? 'A prize' : `${num(p.price)} credits`);
-    say(ui.about, p.won && !owned ? `${p.about}\n${p.won}` : p.about);
+    say(ui.about, p.won && !owned ? `${p.about}\n${p.won}` : p.id === mine && game.jet?.tally?.shown ? `${p.about}\nYour kill marks are beside the cockpit, on the left.` : p.about);
     offer(ui.buy, owned || p.won ? null : p.price, `Buy for ${num(p.price)}`);
     if (mixBtn.hidden === owned) mixBtn.hidden = !owned;
     // upgrades

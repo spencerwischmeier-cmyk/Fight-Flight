@@ -1,6 +1,6 @@
 // The jet: paint, materials, afterburners, wingtip trails, and how cloud and sunlight fall on it.
 import * as THREE from 'three';
-import { Pass } from './textures.js';
+import { Pass, makeNoise2D } from './textures.js';
 import { CLOUD_FIELD } from './shaders.js';
 import { EYE } from './jet-shape.js';
 import { Cockpit } from './cockpit.js';
@@ -9,6 +9,9 @@ import { buildAircraft, anchorNow, poseOf, steerFlame } from './aircraft/index.j
 import { buildMissileShape } from './enemy-shapes.js';
 import { game, emit, on } from './game.js';
 import { SKIES } from './sky.js';
+import { Hurt, hurtSpots, HURT_PARS, HURT, HURT_ROUGH, HURT_METAL } from './jet-hurt.js';
+import { Tally } from './jet-tally.js';
+import { gunPlan } from './jet-mount.js';
 import { SHEET, finishSkin, paintJet, paintCanopy, paintNozzle, runSteps } from './jet-paint.js';
 import { gradeFor } from './grade.js';
 import { Moment } from './moment.js';
@@ -511,33 +514,7 @@ class Trail {
   }
 }
 
-// ---------------------------------------------------------------- damage on the skin
-// As the aircraft is hit its paint scorches: patches of soot that grow and join as the damage rises, each with a
-// ragged rim where the paint has torn away to bare metal. It is worked out where the skin is drawn, from where
-// that bit of skin is on the aircraft, so nothing is repainted and no sheet is added. `U` is { value: 0 to 1 }.
-const SCORCH_PARS = /* glsl */`
-uniform float uHurt;
-varying vec3 vHurtAt;
-float hurtHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-float hurtNoise(vec3 x) {
-  vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(mix(hurtHash(i), hurtHash(i + vec3(1.0, 0.0, 0.0)), f.x), mix(hurtHash(i + vec3(0.0, 1.0, 0.0)), hurtHash(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
-             mix(mix(hurtHash(i + vec3(0.0, 0.0, 1.0)), hurtHash(i + vec3(1.0, 0.0, 1.0)), f.x), mix(hurtHash(i + vec3(0.0, 1.0, 1.0)), hurtHash(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z);
-}`;
-const SCORCH = /* glsl */`
-float hurtSoot = 0.0, hurtTorn = 0.0;
-if (uHurt > 0.01) {
-  // (stretched along the aircraft: fire and smoke are dragged back by the airflow)
-  float hn = hurtNoise(vHurtAt * vec3(0.62, 0.8, 0.3) + 3.7) * 0.6 + hurtNoise(vHurtAt * vec3(2.3, 2.9, 1.0)) * 0.28 + hurtNoise(vHurtAt * vec3(9.0, 9.0, 4.0)) * 0.12;
-  float edge = 1.0 - uHurt * 0.47;
-  float fray = (hurtNoise(vHurtAt * 26.0) - 0.5) * 0.03;      // the ragged edge
-  hurtSoot = smoothstep(edge - 0.01, edge + 0.03, hn + fray);
-  // a narrow rim of bare metal where the paint has torn, and a wider smear of soot round the scorch
-  hurtTorn = smoothstep(edge - 0.024, edge - 0.014, hn + fray) * (1.0 - smoothstep(edge - 0.012, edge, hn + fray));
-  float smear = smoothstep(edge - 0.16, edge, hn) * 0.42;
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.028, 0.026), max(smear * (1.0 - hurtTorn), hurtSoot * 0.94));
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.34, 0.345, 0.34), hurtTorn * 0.75);
-}`;
+// ---------------------------------------------------------------- the skin (its battle damage: src/jet-hurt.js)
 // The skin seen from close to. What the sheets cannot hold is worked out here, from two reads of the game's own noise
 // (nothing new to load) and a few sums, all in metres on the sheet and each let go as a pixel grows to cover it, so
 // nothing sparkles at a distance:
@@ -570,16 +547,16 @@ function withScorch(m, U, grain = { value: null }, soak = { value: 0 }) {
   const veiled = m.onBeforeCompile;
   m.onBeforeCompile = sh => {
     veiled(sh);
-    sh.uniforms.uHurt = U; sh.uniforms.uGrain = grain; sh.uniforms.uSoak = soak;
+    sh.uniforms.uHurt = U; sh.uniforms.uWound = U.wounds ?? new Hurt().wounds; sh.uniforms.uGrain = grain; sh.uniforms.uSoak = soak;
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vHurtAt;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHurtAt = position;');
+      .replace('#include <common>', '#include <common>\nvarying vec3 vHurtAt; attribute vec3 aHome;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHurtAt = position + aHome;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + SCORCH_PARS + SKIN_PARS)
-      .replace('#include <map_fragment>', '#include <map_fragment>\n' + SKIN + SCORCH)
+      .replace('#include <common>', '#include <common>\n' + HURT_PARS + SKIN_PARS)
+      .replace('#include <map_fragment>', '#include <map_fragment>\n' + SKIN + HURT)
       .replace('#include <normal_fragment_maps>', SKIN_NORMAL)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(clamp(roughnessFactor + (skinSheen.g - 0.5) * 0.42 + skinGrain * 0.12 + skinGrime * 0.2, 0.24, 1.0), 0.32, skinBare);\nroughnessFactor = mix(roughnessFactor, 0.13 + 0.22 * skinSheen.g, uSoak * (0.55 + 0.45 * smoothstep(0.35, 0.6, skinSheen.r)));\nroughnessFactor = mix(mix(roughnessFactor, 0.5, hurtTorn), 0.96, hurtSoot);')
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor * (1.0 - 0.6 * skinGrime), 0.85, skinBare);\nmetalnessFactor = mix(mix(metalnessFactor, 0.8, hurtTorn), 0.0, hurtSoot);');
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(clamp(roughnessFactor + (skinSheen.g - 0.5) * 0.42 + skinGrain * 0.12 + skinGrime * 0.2, 0.24, 1.0), 0.32, skinBare);\nroughnessFactor = mix(roughnessFactor, 0.13 + 0.22 * skinSheen.g, uSoak * (0.55 + 0.45 * smoothstep(0.35, 0.6, skinSheen.r)));\n' + HURT_ROUGH)
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor * (1.0 - 0.6 * skinGrime), 0.85, skinBare);\n' + HURT_METAL);
   };
   m.customProgramCacheKey = () => 'veil-skin';
   return m;
@@ -770,6 +747,8 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
     pilot: makeSuit(own),
     // formation-light strips: pale and dull by day, glowing when the sky is dark (see render)
     lights: veil(new THREE.MeshStandardMaterial({ color: 0xb9c29a, metalness: 0, roughness: 0.6, emissive: 0xc8ff9a, emissiveIntensity: 0 })),
+    // the kill marks beside the cockpit: flat paint on a strip that lies on the skin (src/jet-tally.js)
+    tally: own(new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0, roughness: 0.6, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })),
     // the undercarriage: legs, hubs and the insides of doors in satin pale grey metal; tyres in matt black rubber
     gear: own(new THREE.MeshStandardMaterial({ color: 0xb4b9bf, metalness: 0.7, roughness: 0.42 })),
     tyre: own(new THREE.MeshStandardMaterial({ color: 0x0c0c0d, metalness: 0, roughness: 0.93, envMapIntensity: 0.4 })),
@@ -782,12 +761,17 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
 export async function lookPreview(id, opts = {}) {
   const { paintById } = await import('./paint.js');
   // (`gear: 'made-up'` puts the look tests' made-up undercarriage on; `input: { gear: 1 }` lets any gear down)
-  const model = opts.gear === 'made-up' ? madeUpGear(buildAircraft(id)) : buildAircraft(id), gun = model.anchors.gun;
+  const model = opts.gear === 'made-up' ? madeUpGear(buildAircraft(id)) : buildAircraft(id);
   const scheme = typeof opts.paint === 'string' ? paintById(opts.paint) ?? {} : opts.paint ?? {};
-  const paint = paintJet({ capabilities: { getMaxAnisotropy: () => 8 } }, scheme, null, { ...model.paint, gun: gun ? [gun.x, gun.z] : null, glass: glassPlan(model) });
-  const plain = m => { m.onBeforeCompile = () => {}; return m; };
+  const paint = paintJet({ capabilities: { getMaxAnisotropy: () => 8 } }, scheme, null, { ...model.paint, gun: gunPlan(model), glass: glassPlan(model) });
+  // (no cloud and no showroom floor in the viewer, but the slits between the nozzles' plates ask where they are in the world)
+  const plain = m => { m.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vVeilWorld;').replace('#include <project_vertex>', '#include <project_vertex>\nvVeilWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vVeilWorld;');
+  }; return m; };
   const petals = { uPipe: { value: [0, 1, 2, 3].map(i => (model.anchors.flames[Math.min(i, model.anchors.flames.length - 1)] ?? new THREE.Vector3(0, 0, 99)).clone()) }, uPinch: { value: opts.pinch ?? 0.2 }, uHot: { value: new THREE.Vector2(opts.boost ?? 0, opts.boost ?? 0) } };
-  const mats = makeMaterials(plain, paint, petals, { value: (model.anchors.head ?? model.anchors.eye).clone() }, { value: opts.hurt ?? 0 });
+  const hurt = new Hurt(opts.hurt ?? 0); hurt.fit(opts.spots ?? hurtSpots(model));
+  const mats = makeMaterials(plain, paint, petals, { value: (model.anchors.head ?? model.anchors.eye).clone() }, hurt, undefined, { value: makeNoise2D() });
   finishSkin(mats.skin, scheme);
   mats.lights.emissiveIntensity = 1.3 * (opts.dark ?? 0);
   if (!model.parts.frame) mats.canopy = mats.canopyFramed;
@@ -799,6 +783,7 @@ export async function lookPreview(id, opts = {}) {
   // tools/jetlookroom.mjs, in the game's own light.)
   const b = opts.boost ?? 0;
   hotIron(glow.color, b); petals.uPinch.value *= 1 - b;
+  if (opts.record) { const t = new Tally(mats.tally); t.refresh(opts.record, model, scheme); t.near(500, false); body.group.add(t.mesh); }      // (the kill marks of a pilot's record)
   if (opts.shock) {                                          // the collar of mist at the speed of sound
     const c = makeCollar(); c.name = 'collar'; c.visible = true; c.material.uniforms.uAmount.value = opts.shock;
     c.position.set(0, 0, (model.size.box.min.z + model.size.box.max.z) / 2 + 1.2); c.scale.setScalar(model.size.span / 13.4);
@@ -851,7 +836,7 @@ export class Jet {
     this.glow = makeGlow();
     // every kind of surface a model can name (anything else is drawn like skin)
     this.head = { value: new THREE.Vector3() };                  // the middle of the pilot's helmet, for the pilot's colours
-    this.hurt = { value: 0 };                                    // how scorched the skin is, 0 to 1 (the fight's damage)
+    this.hurt = new Hurt();                                      // how scorched the skin is, 0 to 1 (the fight's damage)
     this.day = { value: new THREE.Vector2(1, 1) };                // how much of the sun and the sky the paint gives back (see render)
     this.soak = { value: 0 };                                     // how wet the rain has made the skin, 0 to 1 (it dries a good deal slower than it wets)
     // (enemies and friends stand in the same light: withFar in effects.js. Their paint is mixed about half as light again
@@ -1140,10 +1125,10 @@ export class Jet {
     this._keepShapes(model);
     this.mats.canopy = model.parts.frame ? this.glass.clear : this.glass.framed;
     if (this.cockpit) this.cockpit.canopy = model.parts.canopy;              // (the same glass from inside: put up with the seat)
-    const gun = model.anchors.gun;
-    this.outlines = { ...model.paint, gun: gun ? [gun.x, gun.z] : null, glass: glassPlan(model) };      // what the painter works from
+    this.outlines = { ...model.paint, gun: gunPlan(model), glass: glassPlan(model) };      // what the painter works from
     const body = this.body = mountAircraft(model, this.mats, this.glow);
     this.group.add(body.group);
+    body.group.add((this.tally ??= new Tally(this.mats.tally)).mesh);
     this.mesh = { ...body.mesh, discs: body.discs }; this.movers = body.movers;
     // what sits under the glass (by its material, whatever the piece is called): hidden in the cockpit view
     const M = this.mats;
@@ -1157,6 +1142,7 @@ export class Jet {
     this.airframe = this.airframeId = model.id;             // (airframeId is the older name: the hangar reads it)
     this.eye.copy(model.anchors.eye);
     this.head.value.copy(model.anchors.head ?? model.anchors.eye);
+    this.hurt.fit(hurtSpots(model));
     const at = model.anchors.flames ?? [];
     while (this.flames.length < at.length) { const f = makePlume({ probe: this.shared.uProbe }); this.group.add(f); this.flames.push(f); }
     const pipes = pipeShapes(model), engine = engineOf(airframeById(model.id)?.era, at.length);
@@ -1375,7 +1361,7 @@ export class Jet {
     }
     // the fight's damage shows on the skin (it comes on over a moment; a fresh aircraft is clean at once)
     const hurt = studio ? 0 : Math.min(1, Math.max(0, (game.combat?.player?.damage ?? 0) / 100));
-    this.hurt.value = hurt < this.hurt.value ? hurt : Math.min(hurt, this.hurt.value + dt * 1.5);
+    this.hurt.show(hurt, dt);
     // the engines (their own power as they wind up, where the flight model gives it; else the throttle)
     const b = studio ? 0 : flight.spool ?? flight.boost ?? 0, shut = this.pinch * (1 - input.thrust), wide = PIPE_R * this.flameWide * (1 - shut);
     this.petals.uPinch.value = shut;
@@ -1488,7 +1474,11 @@ export class Jet {
     // a set of sheets still being painted gets a few thousandths of a second of this frame
     this.drawn++; this.lastDraw = performance.now();
     // (the static wicks, two centimetres thick, are left off where they would be under a pixel)
-    if (this.body?.wicks) showWicks(this.body.wicks, 0.022 * (world.height ?? 390) / (2 * Math.tan((camera.fov ?? 60) * Math.PI / 360) * Math.max(1, camera.position.distanceTo(pos) - 5)));
+    const perMetre = (world.height ?? 390) / (2 * Math.tan((camera.fov ?? 60) * Math.PI / 360) * Math.max(1, camera.position.distanceTo(pos) - 5));
+    if (this.body?.wicks) showWicks(this.body.wicks, 0.022 * perMetre);
+    // (the kill marks: made again on the title or in the hangar only, and drawn only where they can be read)
+    if (studio || !game.started) this.tally.refresh(game.progress?.record, this.model, this.scheme);
+    this.tally.near(perMetre, inside);
     if (this.job && runSteps(this.job, 7)) { const j = this.job; this.job = null; this._done(j); }
     // (the scenery may have put a sky's reflections on while the showroom was open, or the other way about)
     if (studio) {
