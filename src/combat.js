@@ -13,6 +13,7 @@ import { buildAircraft } from './aircraft/index.js';
 import { FIRST_JET } from './airframes.js';
 // fortress: the Nightwharf (src/fortress.js)
 import { Fortress, FORT_PARTS, playerIs } from './fortress.js';
+import { Hideout } from './hideout.js';          // foes: the yard in Cleftmoor's gorge. end foes
 import { FriendMids } from './friend-shape.js';          // (a friend close up)
 import { dressFoes, answer } from './foe-look.js';               // (and an enemy)
 // end fortress
@@ -261,6 +262,7 @@ export class Combat {
     playerIs(PLAYER_TARGET);
     this.fortress = new Fortress(this, far, many, this.enemies.slice(-FORT_PARTS));
     jet.scene.add(...this.fortress.meshes);
+    this.hideout = new Hideout(this, far); jet.scene.add(...this.hideout.meshes);          // foes: end foes
     this.friendMids = new FriendMids(this, far, MAX_FRIENDS);
     dressFoes(this.foeMesh, far);          // (seams, glass and badges on the close enemy shapes: src/foe-look.js)
     // end fortress
@@ -281,6 +283,7 @@ export class Combat {
   setEnabled(v) {
     this.enabled = v;
     this.fortress.clear();          // fortress: end fortress
+    this.hideout.clear();          // foes: end foes
     for (const e of this.enemies) this._clear(e);
     for (const m of this.missiles) if (m.alive) this._end(m);
     for (const b of this.flak) b.t = 0;
@@ -370,6 +373,7 @@ export class Combat {
   // Clear the sky and put the player's jet back to new: used when a sortie starts or ends.
   reset() {
     this.fortress.clear();          // fortress: end fortress
+    this.hideout.clear();          // foes: end foes
     for (const e of this.enemies) this._clear(e);
     for (const f of this.friends) this._clearFriend(f);
     for (const m of this.missiles) if (m.alive) this._end(m);
@@ -422,6 +426,9 @@ export class Combat {
   // ---------------------------------------------------------------- waves
   // fortress: send in the Nightwharf (docs/MODELS-ENEMY.md): { x, y, z, heading, route, loop, speed, calm, drones }, all optional
   spawnFortress(opts) { return this.fortress.send(opts); }
+  // foes: put the Underquay in the gorge: { gorge, calm, gates, after, guns, launchers, radio }, all optional (docs/MODELS-ENEMY.md)
+  spawnHideout(opts) { return this.hideout.send(opts); }
+  // end foes
   // end fortress
 
   _flow(dt) {
@@ -1464,7 +1471,7 @@ export class Combat {
       }
       for (let j = 0, E = this.enemies; j < E.length; j++) {
         const e = E[j];
-        if (!e.alive || (t.by && e.ship)) continue;          // (a friend's rounds are for jets only: its missiles are for ships and sites)
+        if (!e.alive || (t.by && e.ship) || (e.shut && e.kind === 'dock')) continue;          // foes: (shut: behind its gates) end foes (a friend's rounds are for jets only: its missiles are for ships and sites)
         if (e.ship && !e.site) {
           if (this._hullDist2(e, t.pos) > 22 * 22) continue;          // a ship is hit anywhere along its hull
           _c.copy(t.pos);
@@ -1486,6 +1493,7 @@ export class Combat {
         if (on) { t.alive = false; if (on.fort) { on.hp -= t.dmg || GUN.damage * (this.up.gun ?? 1); on.hitT = this.now + 0.1; this.emit('gunhit', t.pos); if (on.hp <= 0) this._kill(on, 'gun', t.by); } }
       }
       // end fortress
+      if (t.alive && !t.by && this.hideout.stops(t)) t.alive = false;          // foes: the rock and the gates of the dock. end foes
       // into the land or the sea's edge: a spark and a kick of dust
       if (under && t.alive) { t.alive = false; this._spawn('spark', t.pos, rnd(8), 6, rnd(8), 0.16, 3, 6); this._spawn('puff', t.pos, rnd(3), 9, rnd(3), 0.7, 2, 9 * (t.fat || 1)); }
     }
@@ -1725,7 +1733,7 @@ export class Combat {
   }
   // (by: the friend whose round it was, if it was not the player's)
   _hitEnemy(e, damage, how = 'missile', by = null) {
-    if (!e.alive) return;
+    if (!e.alive || (e.shut && e.kind === 'dock')) return;          // foes: (a ship behind shut gates) end foes
     e.hp -= damage; e.hitT = this.now + 0.14;
     if (e.hp <= 0) this._kill(e, how, by); else if (!by) { this.toast('Hit', 'good'); this.emit('enemyHit', e); }
   }
@@ -2355,6 +2363,7 @@ export class Combat {
       if (e.site && !e.fort && (e.alive || e.wreck)) this._nearest(e);
     }
     this.fortress.update(dt);          // fortress: end fortress
+    this.hideout.update(dt);          // foes: end foes
     this.radars = radars; this.moving = moving;
     this.friendsUp = this.friendsAlive;
     jamStep(this, dt);
@@ -2537,6 +2546,7 @@ export class Combat {
     this.outposts.finish();
     this.beamMesh.draw(this.beam, this.special, eye, now, warm);
     this.fortress.draw(camera, now);          // fortress: end fortress
+    this.hideout.draw(camera);          // foes: end foes
 
     const S = this.sprites;
     S.material.uniforms.uSunView.value.copy(this.world.shared.uSunDir.value).transformDirection(camera.matrixWorldInverse);
@@ -2554,6 +2564,7 @@ export class Combat {
       S.add(_a, clamp(_a.distanceTo(cam) * 0.0022, 0.8, 16), 30, 17, 6, 0, 0, 0);
     }
     this.fortress.glow(S, cam, now);          // fortress: end fortress
+    this.hideout.glow(S, cam, now);          // foes: end foes
     // The gun: a flash at the muzzle with each round (no two the same size), a wider, dimmer glow with it that
     // lights the nose, and a barrel that glows dull red after a long burst and fades as it cools.
     this.gunFlash = 0;
