@@ -58,6 +58,8 @@ export const SFX = {
   fortressFall: { gain: 0.9, files: ["fortressfall-1"] },
   beamStart: { gain: 0.75, files: ["beamstart-1"] },
   bombDrop: { gain: 0.7, files: ["bombdrop-1"] },
+  waterfall: { gain: 0.8, files: ["waterfall-1"], loop: true },
+  scrape: { gain: 0.8, files: ["scrape-1"] },
 };
 
 // who is speaking, as shown beside the words on screen
@@ -728,4 +730,4 @@ export const VOICE = {
 // music, in audio/music/: each track and the level that evens out its loudness. title and fight are the title
 // screen and the flying; hangar is the hangar and the briefing; debrief follows a mission; sting holds the two
 // short pieces played once when a mission is won or lost.
-export const MUSIC = {"title": [["title-sundown", 0.61]], "fight": [["fight-afterburner", 0.55], ["fight-bandits", 0.65], ["fight-ironwing", 0.56], ["fight-vanguard", 0.52]], "boss": [["boss-leviathan", 0.53]], "brief": [["brief-coldlight", 1.1]], "debrief": [["debrief-afterglow", 1.12]], "hangar": [["hangar-standby", 0.68]], "home": [["home-firstlight", 0.9]], "low": [["low-undertow", 1.07]], "storm": [["storm-thunderhead", 0.58]], "sting": {"lose": ["sting-lose", 0.92], "takeoff": ["sting-takeoff", 0.79], "win": ["sting-win", 0.98]}};
+export const MUSIC = {"title": [["title-sundown", 0.61]], "fight": [["fight-afterburner", 0.55], ["fight-bandits", 0.65], ["fight-ironwing", 0.56], ["fight-redline", 0.56], ["fight-vanguard", 0.52]], "boss": [["boss-leviathan", 0.53]], "brief": [["brief-coldlight", 1.1]], "debrief": [["debrief-afterglow", 1.12]], "duel": [["duel-crossfire", 0.55]], "hangar": [["hangar-standby", 0.68]], "home": [["home-firstlight", 0.9]], "low": [["low-undertow", 1.07]], "storm": [["storm-thunderhead", 0.58]], "sting": {"lose": ["sting-lose", 0.92], "takeoff": ["sting-takeoff", 0.79], "win": ["sting-win", 0.98]}};
