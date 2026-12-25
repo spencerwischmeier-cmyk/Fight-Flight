@@ -1,7 +1,8 @@
 # Watch it again: the replay, the kill camera, photo mode, the take-off film
 
 Files: `src/tape.js` (the recorder), `src/replay.js` (playing back, the cameras, the page), `src/killcam.js`, `src/photo.js`,
-`src/takeoff.js` (its own notes are in `docs/FEEL.md`). In `src/main.js` everything of theirs is marked `// replay:`.
+`src/takeoff.js` (its own notes are in `docs/FEEL.md`). In `src/main.js` their lines are
+marked `// replay:`; four small changes inside other lines are not (search for `replay?.on`, `killcam?.on` and `photo?.on ? 1`).
 
 ## The replay
 - After a mission the debrief has "Watch the replay"; after a free flight the button stands beside the card (Triangle on a
@@ -22,7 +23,7 @@ Files: `src/tape.js` (the recorder), `src/replay.js` (playing back, the cameras,
 - If you add to what the fight draws, add it to `Tape._look` and to one of `Reel._jets`, `_missiles`, `_surface`, `_fort`.
 
 ## The kill camera
-Settings, "Kill camera", off unless turned on (store key `killcam`). `KC` has the numbers. It cuts when a missile of the
+Settings, "Kill camera", one button that says Off or On, off to begin with (store key `killcam`). `KC` has the numbers. It cuts when a missile of the
 player's is 0.7 to 1.2 seconds from an ace, a big jet, a ship or the last jet in the sky, that one hit will finish; never twice in
 60 seconds; never with a missile coming in, an enemy locking on, one near or behind, or the ground close. Meanwhile the jet gets
 `hands` (wings level) in place of the player's, and the display is off (`body.killcam`). A hit or any danger ends it at once.
