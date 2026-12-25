@@ -159,6 +159,12 @@ A won mission whose last part has `mood: 'home'` (Nightwharf, Long Arms, Heavy W
 A new pilot was shot down four times in Harrow Watch (Mission 2) on Normal and twice on Easy, nearly all of it by the bombers' tail guns: they flew in a box and covered each other. In that mission they are now `loose` (no box) and their
 guns hit at `guns: 0.5` to `0.6` of their strength (0.6 of that again on Easy; `e.aft`, read in `src/combat.js`), and the briefing and a notice say to come at them from the side. Boxes begin with the later missions.
 
+- `FIRST=1 node tools/missionranks.node.mjs normal,easy 4 last-light,...` flies a pilot worse than the slow one: somebody's first hour (half the stick, a missile every eight seconds, one warning in four answered). Missions 1 to 3 on Easy: 0, 1 and 1 jets lost; on Normal 1, 3.6 and 3.4.
+- *Salt Road* was his wall on Normal (lost four times in four): the first convoy's warship has no missiles and guns at 0.55, the second's fires fewer (`guns`, `missiles: false` on a group of ships). *Wasp Season* keeps five in the sky, not six, and they wait longer.
+- *A level easier*: the debrief of a lost mission offers "Fly it on Easy" (from Hard: "on Normal"): in the campaign's first four at once, elsewhere from the second loss running. Not in the daily sortie.
+- *Hints in the words of what he holds*: a tip may have `pad`, the notice for somebody with a controller (`game.controls.pad`).
+- Being seen by radar costs at most twice 800, however often.
+
 ## The jammer and the gunship (round 11)
 
 A jammer comes with the second flight of Cold Morning (it hides the two fighters, never the ground targets) and a gunship waits low on the transports' way in the second part of
