@@ -18,9 +18,10 @@ if (cc.status !== 0) { console.log('no compiler or no graphics library here: ski
 const nothing = new Proxy({}, { get: () => () => null }), world = new World(nothing, new Atmosphere(), {}), args = [], u = value => ({ value });
 const defs = d => Object.entries(d ?? {}).map(([k, v]) => `#define ${k} ${v}\n`).join('');
 const put = (name, vert, frag) => { const f = path.join(dir, name.replace(/\W+/g, '-')); fs.writeFileSync(f + '.vert', vert); fs.writeFileSync(f + '.frag', frag); args.push(name, f + '.vert', f + '.frag'); };
-const top = '#version 300 es\n', vtop = top + '#define attribute in\n#define varying out\n#define texture2D texture\nprecision highp float; precision highp int; precision highp sampler3D;\nuniform mat4 modelMatrix, modelViewMatrix, projectionMatrix, viewMatrix; uniform vec3 cameraPosition; in vec3 position; in vec3 normal; in vec2 uv;\n';
-const ftop = top + '#define varying in\n#define texture2D texture\nprecision highp float; precision highp int; precision highp sampler3D;\nlayout(location = 0) out vec4 pc_fragColor;\n#define gl_FragColor pc_fragColor\nuniform mat4 viewMatrix; uniform vec3 cameraPosition;\n';
+const top = '#version 300 es\n', vtop = top + '#define attribute in\n#define varying out\n#define texture2D texture\nprecision highp float; precision highp int; precision highp sampler3D; precision highp sampler2DShadow;\nuniform mat4 modelMatrix, modelViewMatrix, projectionMatrix, viewMatrix; uniform vec3 cameraPosition; in vec3 position; in vec3 normal; in vec2 uv;\n';
+const ftop = top + '#define varying in\n#define texture2D texture\nprecision highp float; precision highp int; precision highp sampler3D; precision highp sampler2DShadow;\nlayout(location = 0) out vec4 pc_fragColor;\n#define gl_FragColor pc_fragColor\nuniform mat4 viewMatrix; uniform vec3 cameraPosition;\n';
 for (const [n, p] of [['clouds', world.cloudPass], ['clouds blended', world.accumPass], ['sky and sea', world.bgPass]]) put(n, top + FS_VERT, top + defs(p.material.defines) + p.material.fragmentShader);
+{ const S = await import('../src/shaders.js'); put('the last pass', top + S.FINAL_VERT, top + S.FINAL_FRAG); put('the glow', top + FS_VERT, top + S.BLOOM_DOWN_FRAG); put('the glow put together', top + FS_VERT, top + S.BLOOM_UP_FRAG); }
 const three = (n, m) => put(n, vtop + defs(m.defines) + m.vertexShader, ftop + defs(m.defines) + m.fragmentShader);
 three('land', { vertexShader: LAND_VERT, fragmentShader: LAND_FRAG });
 three('lamps', { vertexShader: LAMP_VERT, fragmentShader: LAMP_FRAG }); three('boats and birds', { vertexShader: SOLID_VERT, fragmentShader: SOLID_FRAG }); three('wakes and smoke', { vertexShader: SOFT_VERT, fragmentShader: SOFT_FRAG });
@@ -28,6 +29,7 @@ for (const [n, d] of [['the gorge', { GORGE: 1 }], ['the north', { NORTH: 1 }], 
 { const { FieldGround } = await import('../src/base-lamps.js'), { layoutBase } = await import('../src/base.js'); three('grass', new FieldGround({ scene: new THREE.Scene(), field: layoutBase({ x: 0, z: 0, height: 27, heading: 0 }), ground: () => 0, material: new THREE.ShaderMaterial(), shared: new Proxy({}, { get: (_, k) => u(null), has: () => true }) }).grass.material); }
 { const { STAND_VERT, STAND_FRAG, SHADE_VERT, SHADE_FRAG } = await import('../src/around.js'); three('trees round the airfield', { vertexShader: STAND_VERT, fragmentShader: STAND_FRAG }); three('shadows of trees', { vertexShader: SHADE_VERT, fragmentShader: SHADE_FRAG }); }
 { const { SHADE_VERT, SHADE_FRAG } = await import('../src/base-crew-mesh.js'); three('the crew\'s shadows', { vertexShader: SHADE_VERT, fragmentShader: SHADE_FRAG }); }
+{ const G = await import('../src/ground-shade.js'); for (const [n, f] of [['the jet\'s shadow on the ground', G.SHADE_FRAG], ['the jet\'s lamps on the ground', G.GLOW_FRAG]]) three(n, { vertexShader: G.SHADE_VERT, fragmentShader: f }); }
 three('drift ice', { vertexShader: FLOE_VERT, fragmentShader: FLOE_FRAG });
 const scene = new THREE.Scene(), shared = new Proxy({}, { get: (_, k) => u(null), has: () => true });
 new Storm({ scene, shared, world, heightAt: () => 0 });

@@ -23,6 +23,16 @@ vec3 momentLand(vec3 p, vec3 n) {
   if (uMoBc.x > 0.0) { vec3 d = uMoB.xyz - p; float l2 = dot(d, d) + 1.0; e += uMoBc * (max(dot(n, d), 0.0) / (sqrt(l2) * (l2 + uMoB.w))); }
   return e;
 }`;
+// Snow in the sun and out of it (the cold north; src/scenery.js calls it in place of the ground's plain light). Snow lets light in
+// and gives it back a little way off: no hard line between lit and dark, a low sun's red held on the tips, and blue wherever only the
+// sky reaches (of what goes in, red is lost first). Sums only, on numbers the ground has already worked out.
+export const SNOW_LIGHT = /* glsl */`
+vec3 snowLight(vec3 alb, float snow, float nl, vec3 sunE, float sun, vec3 amb, float open, float high) {
+  float soft = max((nl + 0.20) / 1.20, 0.0), lit = sun * mix(max(nl, 0.0), soft, snow), low = clamp(1.6 - 2.2 * sunE.b / max(sunE.r, 1e-3), 0.0, 1.0);      // (low: how red the sun is)
+  vec3 blue = mix(vec3(1.0), vec3(0.80, 0.98, 1.24), snow * clamp(1.1 - 1.6 * lit, 0.0, 1.0) * smoothstep(1.0, 5.0, sunE.r) * (1.0 - 0.65 * low));
+  float drift = mix(1.0, min(alb.g * 1.45, 1.0), snow * 0.85);      // (in the full sun the wind's ridges have to show, or a slope is a white sheet)
+  return alb * (sunE * (lit * drift * 0.3183 * (1.0 + snow * low * (0.9 + 2.4 * high))) + amb * blue * mix(1.0, 0.80 + 0.20 * open, snow));
+}`;
 // The sea: a fire's own glitter road, as wide as the waves make it, and a little light back up out of the water.
 export const MOMENT_SEA = MOMENT_PARS + /* glsl */`
 vec3 momentOne(vec4 a, vec3 c, vec3 p, vec3 n, vec3 v, float var, vec3 water, float stain) {
@@ -103,9 +113,11 @@ export class Moment {
     const firing = combat && combat.now < (combat.flashT ?? 0);
     this.gun = firing ? 1 : Math.max(0, this.gun - dt * 9);
     if (this.gun > 0 && combat?.gunAt) {
-      _v.copy(combat.gunAt); if (inside) _v.set(Math.sign(_v.x) * 0.25, jet.eye.y + 0.45, jet.eye.z - 1.7);      // (just over the panel: from the muzzle itself it falls on the far side of all the pilot sees)
+      // (from the seat: the flash thrown back by the canopy, over the pilot's shoulder of the gun's side. From the muzzle itself, or from
+      // over the panel, it fell on the far side of everything the pilot sees, and nothing showed)
+      _v.copy(combat.gunAt); if (inside) _v.set(Math.sign(_v.x || 1) * 0.34, jet.eye.y + 0.34, jet.eye.z - 0.42);
       else { _v.y += 0.5; _v.z -= 1.2; }
-      const k = (inside ? 6.5 : 9) * this.gun * (0.8 + 0.2 * Math.sin((combat.gunN ?? 0) * 2.4));
+      const beat = Math.sin((combat.gunN ?? 0) * 2.4), k = this.gun * (inside ? 3.0 * (0.74 + 0.26 * beat) : 9 * (0.8 + 0.2 * beat));
       this._try(_v.applyQuaternion(jet.group.quaternion).add(pos), 0.4, k, k * 0.68, k * 0.36, pos);
     }
     // the aircraft: the point light goes to whichever is the stronger on the jet, the burner at its tail or that
@@ -127,7 +139,7 @@ export class Moment {
     }
 
     // the sea, the land and the clouds
-    const A = U.uMoAc.value, h = Math.max(burnAt.y - (jet.groundY ?? 0), 4), seen = fire * 45 * (0.15 + 0.85 * (jet.dark ?? 1));        // (forty-five times: the plume is longer than a point, and at the lowest a jet may fly, 40 m, the true light was not to be seen; by day the sun drowns it)
+    const A = U.uMoAc.value, h = Math.max(burnAt.y - Math.max(jet.groundY ?? 0, jet.floorUnder ?? 0), 2), far = Math.min(1, h / 40), dark = jet.dark ?? 1, seen = fire * ((2 + 9 * dark) * (1 - far * far) + 45 * far * far) * (0.15 + 0.85 * dark);        // (forty-five times: the plume is longer than a point, and at the lowest a jet may fly, 40 m, the true light was not to be seen; by day the sun drowns it. Standing on the runway a few times the truth is plenty)
     // (from 300 m up at night, 100 at noon, it is a stain nobody sees, and the shaders skip it)
     const low = seen / (h * h) > 0.027 + 0.014 * sun[1], deep = --this.look < 0 ? (this.look = 9, this.inCloud = this._cloudy(world, burnAt, 70)) : this.inCloud;
     U.uMoA.value.set(burnAt.x, burnAt.y, burnAt.z, 9);

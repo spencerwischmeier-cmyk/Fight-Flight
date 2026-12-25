@@ -178,6 +178,9 @@ void main() {
   float ph1 = mix(hgPhase(mu, -0.12), hgPhase(mu, 0.40), 0.62);
   float ph2 = mix(hgPhase(mu, -0.06), hgPhase(mu, 0.20), 0.62);
   float hlen = max(length(rd.xz), 0.02);
+  // (LIGHT: a mist on the sea, seen toward a low sun, was a white floor: all of it glowed alike. Each lump keeps more of its light
+  // from what is behind it, so the sides toward us are in shade and only their rims burn)
+  float sunward = uCloudLook.x < -1000.0 ? smoothstep(0.35, 0.95, mu) : 0.0;
 
   vec3 S = vec3(0.0);
   float T = 1.0, wsum = 0.0, dsum = 0.0;
@@ -217,14 +220,14 @@ void main() {
         if (t > farT) { odFar = lightFar(p, 50.0 * scale * LIGHT_REACH); farT = t + 400.0 * scale; }
         od = lightDepth(p, w, lod, scale, 0.42 + 0.16 * turn, jit * 6.0) + odFar; held = LIGHT_HOLD;
       } else { od += d * SIGMA * dt * 0.4; held -= 1.0; }
-      float sun = ph0 * exp(-od) + 0.6 * ph1 * exp(-od * 0.4) + 0.36 * ph2 * exp(-od * 0.16);
-      sun *= 1.0 - FOLD * max(uDrift.z, 0.4) * (1.0 - smoothstep(0.58, 0.92, sd.z));      // (the folds between billows get less of the sun and keep the sky's blue)
+      float dim = od * (1.0 + 1.5 * sunward), sun = ph0 * exp(-dim) + 0.6 * ph1 * exp(-dim * 0.4) + 0.36 * ph2 * exp(-dim * 0.16);
+      sun *= 1.0 - (FOLD * max(uDrift.z, 0.4) + 0.42 * sunward) * (1.0 - smoothstep(0.58, 0.92 - 0.10 * sunward, sd.z));      // (the folds between billows get less of the sun and keep the sky's blue)
       float hr = saturate(h / max(w.g, 0.04));
       // skylight, plus the dim glow of sunlight that has bounced its way deep into the cloud
       vec3 amb = mix(uAmbBot, uAmbTop, hr * 0.75 + 0.25) * (1.15 + 0.6 * exp(-d * 2.5)) + uSunE * 0.005;
       amb *= 1.0 + 0.6 * max(uDrift.z, 1.6 * uCloudLook.z) * (smoothstep(0.55, 0.95, sd.z) - 0.5);      // (its billows show on the shaded side too: left out, that was one flat hollow, and a storm's tower a stump)
       // the mist right around the camera is kept brighter than it would really be, so flying inside a cloud is not murky
-      amb += (uSunE * 0.022 + uAmbTop * 2.2) * exp(-t / 350.0);
+      amb += (uSunE * 0.022 + uAmbTop * 2.2) * (exp(-t / 350.0) * (1.0 - 0.6 * sunward));
       vec3 L = uSunE * sun * 1.7 + amb;
       if (uTownA.w > 0.0) {                    // (warm from below, strongest at the bottom of the cloud)
         vec2 a = (p.xz - uTownA.xy) * uTownA.z, b = (p.xz - uTownB.xy) * uTownB.z;
@@ -632,15 +635,46 @@ void main() {
   fragColor = vec4(s * 0.25 + texture(uAdd, vUv).rgb, 1.0);
 }`;
 
+// The last pass, worked out once for the whole picture (at its three corners, not for every pixel): how much of the sun's disc can
+// be seen, twelve looks at the finished picture itself, so whatever is in the way (cloud, a peak, the wing, the canopy's frame)
+// takes the glare away; and how thick the cloud is that the camera is in.
+export const FINAL_VERT = /* glsl */`
+precision highp float;
+in vec3 position;
+out vec2 vUv;
+out vec4 vGlare;         // the light it throws about in the lens, times how much of it shows; and how much it stands on an edge (0 to 1)
+out float vInCloud;
+uniform sampler2D uHdr, uProbe;
+uniform vec2 uRes;
+uniform vec4 uSun;       // where the sun is on the screen, how big its disc is (in heights of the screen)
+uniform vec4 uSunGlare;  // its colour times the strength of the glare (0: none to be seen), and how bright its bare disc is in the picture
+void main() {
+  vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0);
+  vInCloud = textureLod(uProbe, vec2(0.5), 0.0).g; vGlare = vec4(0.0);
+  if (uSunGlare.w > 0.0) {
+    float seen = 0.0;
+    for (int i = 0; i < 12; i++) {
+      float a = float(i) * 2.39996, r = sqrt((float(i) + 0.5) / 12.0) * uSun.z;
+      seen += min(dot(textureLod(uHdr, uSun.xy + r * vec2(cos(a) * uRes.y / uRes.x, sin(a)), 0.0).rgb, vec3(0.2126, 0.7152, 0.0722)) / uSunGlare.w, 1.0);
+    }
+    seen /= 12.0;
+    vec2 rim = min(uSun.xy, 1.0 - uSun.xy);                // (it comes and goes softly at the edge of the picture)
+    vGlare = vec4(uSunGlare.rgb * smoothstep(0.03, 0.75, seen) * smoothstep(0.0, 0.07, min(rim.x, rim.y)), 4.0 * seen * (1.0 - seen));
+  }
+}`;
+
 export const FINAL_FRAG = /* glsl */`
 precision highp float;
 in vec2 vUv;
+in vec4 vGlare;
+in float vInCloud;
 out vec4 fragColor;
-uniform sampler2D uHdr, uBloom, uProbe, uNoise;
+uniform sampler2D uHdr, uBloom, uNoise;
 uniform float uExposure, uTime, uBloomStrength, uGrain, uStrain, uSharp, uCorner, uSat;
 uniform vec4 uCurve;     // the sky's grade (src/grade.js): black, power, contrast in the shade, contrast in the light
 uniform vec3 uShade, uLight;
 uniform vec2 uRes;
+uniform vec4 uSun;       // (see FINAL_VERT)
 uniform vec4 uHeat;      // the air shaking behind the jet's pipes (src/jet.js): where on the screen, how wide, how much; w 0 is none
 
 vec3 agxContrast(vec3 x) {
@@ -695,21 +729,36 @@ vec3 smoothEdges(vec2 uv) {
   }
   return outc / max(1.0 - dot(outc, LUMA), 1e-3) / uExposure;
 }
+// The sun in the lens: a veil over the shade near it, six thin rays that flare up as it meets an edge, a few faint ghosts on the line
+// through the middle. (The canopy's scratches and drops light up in its own glass: makeHood in src/cockpit-look.js.)
+vec3 glare(vec2 uv, float wide) {
+  vec2 p = (uv - uSun.xy) * vec2(wide, 1.0), n = abs(p), m = (uv - 0.5) * vec2(wide, 1.0), s = (uSun.xy - 0.5) * vec2(wide, 1.0);
+  float r = length(p), edge = vGlare.a, slant = abs(0.5 * n.x - 0.866 * n.y);
+  float k = 0.0008 / (r * r + 0.010) + 0.0008 * exp(-2.0 * r);
+  vec3 ray = exp(-vec3(n.x, slant, n.y * 1.3) * (330.0 - 150.0 * edge)) * vec3(1.0, 1.0, 1.3);       // (upright, along the two slants, and level)
+  k += (ray.x + ray.y + ray.z) * (0.05 + 0.17 * edge) * exp(-r * (13.0 - 6.0 * edge));
+  vec3 g = vec3(k);
+  vec2 a = m + s * 0.42, b = m + s * 0.86, c = m + s * 1.5;
+  g += vec3(0.0030, 0.0050, 0.0042) * smoothstep(0.052, 0.042, length(a)) + vec3(0.0052, 0.0030, 0.0016) * smoothstep(0.030, 0.022, length(b)) + vec3(0.0009, 0.0014, 0.0026) * smoothstep(0.140, 0.110, length(c));
+  return g * vGlare.rgb;
+}
 void main() {
-  vec2 heat = (vUv - uHeat.xy) * vec2(uRes.x / uRes.y, 1.0) / uHeat.z; float shake = uHeat.w * (1.0 - dot(heat, heat));
+  float wide = uRes.x / uRes.y;
+  vec2 heat = (vUv - uHeat.xy) * vec2(wide, 1.0) / uHeat.z; float shake = uHeat.w * (1.0 - dot(heat, heat));
   vec3 c = smoothEdges(shake > 0.0 ? vUv + (texture(uNoise, heat * 0.11 - vec2(0.0, uTime * 0.9)).rg - 0.5) * shake : vUv);
   c += texture(uBloom, vUv).rgb * uBloomStrength;
+  if (vGlare.g > 0.0) c += glare(vUv, wide);
   // inside a cloud: mist streaming past, out from the middle of the screen
-  float inCloud = texture(uProbe, vec2(0.5)).g;
+  float inCloud = vInCloud;
   if (inCloud > 0.004) {
-    vec2 p = (vUv - 0.5) * vec2(uRes.x / uRes.y, 1.0);
+    vec2 p = (vUv - 0.5) * vec2(wide, 1.0);
     float r = length(p), a = atan(p.y, p.x);
     float n1 = texture(uNoise, vec2(a * 0.63662, r * 0.30 - uTime * 1.7)).r;
     float n2 = texture(uNoise, vec2(a * 1.27324 + 0.3, r * 0.55 - uTime * 2.9)).g;
     c *= 1.0 + (n1 * 0.6 + n2 * 0.4 - 0.5) * 0.65 * inCloud * smoothstep(0.03, 0.45, r);
   }
   // corners fall off a little, like a real lens
-  vec2 q = (vUv - 0.5) * vec2(uRes.x / uRes.y, 1.0) / max(uRes.x / uRes.y, 1.0);
+  vec2 q = (vUv - 0.5) * vec2(wide, 1.0) / max(wide, 1.0);
   c *= mix(1.0, uCorner, smoothstep(0.25, 0.78, length(q)));
   // the pilot under a long hard pull (uStrain, 0 to 1): the colour drains and the edges of the picture close in
   if (uStrain > 0.003) { vec2 t = (vUv - 0.5) * vec2(2.0, 1.64); c = mix(c, vec3(dot(c, LUMA)), uStrain * 0.8) * (1.0 - 0.94 * uStrain * smoothstep(0.42, 1.12, length(t))); }

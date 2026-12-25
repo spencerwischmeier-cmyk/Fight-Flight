@@ -240,6 +240,16 @@ if (jet) {
   emit('begin', {}); jet.update(1 / 60, flight);
   check('rails: without the fight\'s list the news alone is followed, and a new flight loads every rail', noWord === n - 1 && noWord2 === n - 1 && count() === n, `${noWord} ${noWord2} ${count()}`);
 
+  { // a hill before the sun, and the cold north
+    const was = game.scenery, sun = new THREE.Vector3(0, 0.1, -1).normalize(), at = (x, y, z) => new THREE.Vector3(x, y, z); let asked = 0;
+    game.scenery = { heightAt: (x, z) => { asked++; return z < -2000 && z > -3000 ? 700 : 0; }, north: { x: 60480, z: 9980 } };
+    const low = jet._hill(at(0, 100, 0), sun), high = jet._hill(at(0, 900, 0), sun), away = jet._hill(at(0, 100, 0), sun.clone().setZ(1).normalize()), top = jet._hill(at(0, 3000, 0), sun);
+    check('a hill before the sun puts the jet in its shadow, and only then', low === 1 && high === 0 && away === 0 && top === 0 && asked < 90, `${low} ${high} ${away} ${top}, ${asked} looks`);
+    const n = game.scenery.north, was2 = jet.groundY; jet.groundY = 50; jet._snow(n, at(n.x - 65536 + 500, 600, n.z), at(n.x - 65536 + 500, 610, n.z + 20)); const here = [jet.snowNear, jet.snowUnder, jet.snowy];
+    jet._snow(n, at(n.x + 11000, 600, n.z), at(n.x + 11000, 610, n.z)); const near = [jet.snowNear, jet.snowUnder]; jet._snow(n, at(25600, 900, 38400), at(25600, 900, 38400)); const far = [jet.snowNear, jet.snowUnder, jet.snowy];
+    check('the cold north is known by nearness, round the edge of the world too', here[0] === 1 && here[1] > 0.8 && here[2] === 1 && near[0] > 0.2 && near[0] < 0.8 && near[1] === 0 && far.every(v => v === 0), JSON.stringify([here, near, far]));
+    jet.groundY = was2; game.scenery = was;
+  }
   // spray over the sea
   const keep = { y: flight.pos.y, speed: flight.speed, scenery: game.scenery };
   let ground = 0, asked = 0;

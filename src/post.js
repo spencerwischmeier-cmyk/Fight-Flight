@@ -3,12 +3,13 @@ import * as THREE from 'three';
 import { Pass } from './textures.js';
 import { drawOver } from './world.js';
 import { gradeFor } from './grade.js';
-import { BLOOM_DOWN_FRAG, BLOOM_UP_FRAG, FINAL_FRAG } from './shaders.js';
+import { BLOOM_DOWN_FRAG, BLOOM_UP_FRAG, FINAL_FRAG, FINAL_VERT } from './shaders.js';
 
 const LEVELS = 6;
 // The glow is put together again only as far as a quarter of the screen's size, not half: side by side nobody can tell, and it
 // saves the biggest of its eleven pictures (five reads for every fourth pixel of the screen, and the memory for it)
 const FINEST = 1;
+const GLARE = 13, at = new THREE.Vector3();
 
 // The glow is blurred and laid on thinly, so it can be kept in half the memory (red, green and blue in four bytes a
 // pixel, no alpha) wherever the chip can draw into such a picture: half as much to write and to read back, eleven
@@ -35,7 +36,8 @@ export class Post {
       uCurve: { value: new THREE.Vector4() }, uShade: { value: new THREE.Vector3(1, 1, 1) }, uLight: { value: new THREE.Vector3(1, 1, 1) },
       uSat: { value: 1 }, uCorner: { value: 0.68 }, uSharp: { value: 0.3 },
       uRes: { value: new THREE.Vector2() }, uHeat: { value: new THREE.Vector4(0, 0, 1, 0) },
-    });
+      uSun: { value: new THREE.Vector4(0, 0, 0.01, 0) }, uSunGlare: { value: new THREE.Vector4() },      // (the sun in the picture: Post.sunAt)
+    }, { vertexShader: FINAL_VERT });
     this.downRT = []; this.upRT = [];
     this.format = smallFormat(renderer);
     // numbers from the page's address (?exp= ?bloom= ?grain=) win over the sky's own; main.js always passes its defaults
@@ -50,10 +52,24 @@ export class Post {
     if (g === this.grade) return;
     this.grade = g;
     const u = this.final.u, f = this.fixed;
-    u.uExposure.value = f.exposure ?? g.exposure; u.uBloomStrength.value = f.bloom ?? g.bloom; u.uGrain.value = f.grain ?? g.grain;
+    this.iris = this.open = u.uExposure.value = f.exposure ?? g.exposure; u.uBloomStrength.value = f.bloom ?? g.bloom; u.uGrain.value = f.grain ?? g.grain;
     u.uCurve.value.set(g.black, g.power, g.s[0], g.s[1]); u.uShade.value.fromArray(g.shade); u.uLight.value.fromArray(g.light);
     u.uSat.value = g.sat; u.uCorner.value = g.corner; u.uSharp.value = g.sharp;
     this.down.u.uFrom.value.fromArray(g.from);
+  }
+
+  // Where the sun stands in the picture, for the glare in the lens (Jet.render says it every frame): `dir` toward it, `e` its light
+  // here, `disc` how bright its disc is drawn (src/sky.js; under 100 it is the moon or no sun: no glare).
+  sunAt(camera, dir, e, disc) {
+    const u = this.final.u, g = u.uSunGlare.value, sun = THREE.MathUtils.clamp((disc - 100) / 100, 0, 1), v = at.copy(dir).transformDirection(camera.matrixWorldInverse); g.set(0, 0, 0, 0);
+    const iris = this.open * (1 - (this.grade.facing ?? 0) * sun * THREE.MathUtils.smoothstep(-v.z, 0.45, 0.95));
+    if (iris !== this.iris) this.iris = u.uExposure.value = iris;
+    if (sun === 0 || v.z > -0.1) return;
+    const P = camera.projectionMatrix.elements, x = 0.5 - 0.5 * P[0] * v.x / v.z, y = 0.5 - 0.5 * P[5] * v.y / v.z;
+    if (x < 0 || x > 1 || y < 0 || y > 1) return;
+    u.uSun.value.set(x, y, 0.0052 * 0.5 * P[5] / -v.z, 0);
+    const l = 0.2126 * e[0] + 0.7152 * e[1] + 0.0722 * e[2], white = 0.35 * l, k = sun * GLARE * 0.65 / Math.max(l, 1) * Math.min(1, l / 4);      // (as strong at noon as at dusk, and a third of the way to white)
+    g.set((e[0] + white) * k, (e[1] + white) * k, (e[2] + white) * k, l * disc * 0.5);
   }
 
   resize(w, h) {
