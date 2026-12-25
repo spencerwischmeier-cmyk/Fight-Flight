@@ -891,7 +891,7 @@ export function install() {
     const n = world.aurora?.light ?? 0; if (n === lent) return;
     lent = n; const am = atmo.ambSky, g = GLOW * n;
     shared.uAmbSky.value.set(am[0] + LIGHT[0] * g, am[1] + LIGHT[1] * g, am[2] + LIGHT[2] * g);
-    jet.shared?.uAloft?.value.set(LIGHT[0], LIGHT[1], LIGHT[2]).multiplyScalar(6 * g);
+    jet.shared?.uAloft?.value.set(LIGHT[0], LIGHT[1], LIGHT[2]).multiplyScalar(14 * g);
   };
   let lit = 0;
   const weather = (camera, time) => {
