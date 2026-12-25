@@ -194,7 +194,7 @@ export function fieldLamps(L, ground) {
   put(-396, 62, y0 + 6.7, REDL, 1.6); put(404, 62, y0 + 6.7, REDL, 1.6); put(-317, 66, y0 + 14.4, REDL, 2.2);      // the windsocks, the landing beam's mast
   for (const p of PLAN) {
     if (p.kind === 'hangar') { put(p.u - 18, p.v + 24.2, y0 + 11.7, SODIUM, 3); put(p.u + 18, p.v + 24.2, y0 + 11.7, SODIUM, 3); }
-    else if (p.kind === 'tower') { put(p.u - 1, p.v - 3.4, y0 + 31.7, REDL, 3.6, 1.6, 0); put(p.u + 4.2, p.v + 1.5, y0 + 27.4, GREEN, 3, 4, 0.3); }
+    else if (p.kind === 'tower') { put(p.u - 1, p.v - 3.4, y0 + 31.7, REDL, 3.6, 1.6, 0); put(p.u + 4.2, p.v + 1.5, y0 + 27.9, GREEN, 3, 4, 0.3); }
     else if (p.kind === 'radar') put(p.u, p.v, y0 + 20.5, REDL, 3);
     else if (p.kind === 'tank') put(p.u, p.v, y0 + 13, REDL, 2.6);
     else if (p.kind === 'hut') put(p.u - 3, p.v + 6.2, y0 + 2.5, SODIUM, 2);
