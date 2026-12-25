@@ -483,7 +483,7 @@ const fly = secs => { game.time += secs; };
   // every aircraft says its age, the fight is told it, and the card shows it
   const eras = Object.fromEntries(AIRFRAMES.filter(a => !a.prize).map(a => [a.id, a.era]));
   check('each aircraft says its age: the Pennant early; Bulwark, Longreach and Ironbark classic; the other five modern',
-    eras.cj3 === 'early' && ['st44', 'vg31', 'aj8'].every(id => eras[id] === 'classic') && ['sf26', 'dl9', 'tb12', 'fs17', 'bw52'].every(id => eras[id] === 'modern') && AIRFRAMES.length === 9, JSON.stringify(eras));
+    eras.cj3 === 'early' && ['st44', 'vg31', 'aj8'].every(id => eras[id] === 'classic') && ['sf26', 'dl9', 'tb12', 'fs17', 'bw52'].every(id => eras[id] === 'modern') && Object.keys(eras).length === 9, JSON.stringify(eras));
   check('the aircraft flown carries its age to the fight, the sound and the cockpit', p.airframe.era === airframeById(p.flying.id).era && ['early', 'classic', 'modern'].includes(p.airframe.era), p.airframe.era);
   H.open({ tab: 'jets', snap: true });
   tap(row('cj3'));
