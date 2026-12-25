@@ -27,20 +27,20 @@ if (uHurt > 0.01) {
     // everything in sizes of the hole; z runs back along the aircraft, as the air does
     vec3 d = (vHurtAt - uWound[i].xyz) / r;
     float side = length(d.xy), back = max(d.z, 0.0), egg = length(vec2(side, d.z > 0.0 ? d.z * 0.5 : d.z * 1.1));
-    float torn = egg + (rag.r - 0.5) * 3.4 + (nick.g - 0.5) * 1.3;
+    float torn = egg + (rag.r - 0.5) * 2.8 + (nick.g - 0.5) * 1.3;
     burnt = max(burnt, 1.0 - smoothstep(0.9, 1.75, torn));
-    heat = max(heat, 1.0 - smoothstep(1.3, 3.0, torn));
+    heat = max(heat, 1.0 - smoothstep(1.2, 2.6, torn));
     near = max(near, 1.0 - smoothstep(2.0, 7.0, egg));
-    // the soot: as wide as the hole, a little wider further back, frayed at its sides, gone after some eight metres
+    // the soot: as wide as the hole, a little wider further back, frayed at its sides, gone after some six metres
     float len = back * r, wide = side * r / (r * 0.95 + len * 0.06) + (fine.r - 0.5) * 2.9 + (run.r - 0.5) * 1.6;
-    drag += smoothstep(-0.9, 1.0, d.z) * exp(-len * 0.27) * (1.0 - smoothstep(0.0, 1.5, wide));
+    drag += smoothstep(-0.9, 1.0, d.z) * exp(-len * 0.33) * (1.0 - smoothstep(0.0, 1.5, wide));
     // oil: thin runs from the lower lip of the hole, dark and wet
     if (uWound[i].w < 0.0) hurtOil = max(hurtOil, smoothstep(0.4, 1.2, d.z) * (1.0 - smoothstep(0.6, 5.5, len + fine.r * 4.0)) * (1.0 - smoothstep(0.45, 0.55, side * 0.35 + (0.62 - fine.g) * 3.4)));
   }
   // the paint browns, then lifts: primer shows first, and bare metal in the middle of each blister
   float lift = nick.g * 0.45 + rag.b * 0.4 + heat * 0.34, some = step(0.02, heat);
-  float primer = smoothstep(0.66, 0.69, lift) * some;
-  hurtTorn = smoothstep(0.73, 0.76, lift) * some;
+  float primer = smoothstep(0.71, 0.735, lift) * some;
+  hurtTorn = smoothstep(0.775, 0.80, lift) * some;
   // scratches from flying splinters: thin, along the airflow
   hurtTorn = max(hurtTorn, (1.0 - smoothstep(0.012, 0.045, fine.b)) * smoothstep(0.35, 0.75, near + (rag.g - 0.5) * 1.6) * 0.75);
   // and the whole machine is dirtier the more it has been through
@@ -54,8 +54,9 @@ if (uHurt > 0.01) {
   hurtOil *= 1.0 - burnt;
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.022, 0.014, 0.008), hurtOil * 0.85);
 }`;
-// what the same marks do to roughness and to metal
-export const HURT_ROUGH = 'if (uHurt > 0.01) { roughnessFactor = mix(mix(roughnessFactor, 0.42, hurtTorn), 0.95, hurtSoot * (1.0 - 0.6 * hurtTorn)); roughnessFactor = mix(roughnessFactor, 0.2, hurtOil * 0.85); }';
+// what the same marks do to roughness and to metal; and the ribs and torn edges inside a hole (the burnt-metal patch of the sheet, which
+// withRibs in hurt.js has just made pale): scorched in clouds, so they are not cleaner than the skin round them
+export const HURT_ROUGH = 'if (uHurt > 0.01 && vNormalMapUv.y > 0.952 && vNormalMapUv.x > 0.832 && vNormalMapUv.x < 0.878) { vec4 fire = textureLod(uGrain, vHurtAt.xz * vec2(1.7, 1.3) + vHurtAt.y * 2.1, 0.0); diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.62, 0.62, 0.5), vec3(0.018, 0.015, 0.013), 0.92 * smoothstep(0.36, 0.6, fire.r * 0.65 + fire.g * 0.35)); hurtSoot = 0.5; hurtOil = 0.0; }\n' + 'if (uHurt > 0.01) { roughnessFactor = mix(mix(roughnessFactor, 0.42, hurtTorn), 0.95, hurtSoot * (1.0 - 0.6 * hurtTorn)); roughnessFactor = mix(roughnessFactor, 0.2, hurtOil * 0.85); }';
 export const HURT_METAL = 'if (uHurt > 0.01) metalnessFactor = mix(mix(metalnessFactor, 0.85, hurtTorn), 0.0, max(hurtSoot * (1.0 - 0.6 * hurtTorn), hurtOil));';
 
 const step = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
