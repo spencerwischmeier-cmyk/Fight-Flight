@@ -1,6 +1,6 @@
 // The big map: the radar's own picture (src/hud.js, _plan) drawn large over the middle for as long as its button is
-// held, or for a couple of seconds after a tap, reaching far enough to show the goal, with words on it: the islands,
-// the gorge, the base, how far each place is, and north. Touch: the radar itself. Controller: hold the D-pad down
+// held, or for a couple of seconds after a tap on the radar, reaching far enough to show the goal, with words on it: the islands,
+// the gorge, the base, how far each place is, and north. Touch: a tap on the radar itself. Controller: hold the D-pad down
 // (a quick press still shows or hides the readouts). Keyboard: M. The flight goes on under it.
 import { game, on } from './game.js';
 
@@ -16,6 +16,9 @@ export function reachFor(ds) {
   return Math.min(FAR, Math.ceil(far / 4000) * 4000);
 }
 
+// Is this point of the screen on the round radar? (with a little to spare round a small one: a finger is 44 px wide)
+export const onRadar = (hud, x, y) => !!(hud?.radar?.r > 0) && Math.hypot(x - hud.radar.x, y - hud.radar.y) <= Math.max(46, hud.radar.r + 4);
+
 export function installMap(game, { label }) {
   const { combat, controls } = game;
   let held = false, until = 0, at = 0, range = CLOSE, ds = [], shown = false;
@@ -23,10 +26,15 @@ export function installMap(game, { label }) {
   const hold = v => { if (v && !held) at = now(); if (!v && held) until = Math.max(until, now() - at < 0.35 ? at + TAP : now() + 0.15); held = v; };
   if (controls?.on) controls.on.map = hold;          // (src/controls.js: the D-pad held down)
   const b = typeof document !== 'undefined' ? document.getElementById('radar-map') : null;
-  if (b?.addEventListener) {
-    b.addEventListener('pointerdown', e => { e.preventDefault?.(); if (up() && !held) { until = 0; return; } hold(true); });          // (a tap while it is up puts it away)
-    for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, () => { if (held) hold(false); });
+  // A touch: only a tap on the round radar that did not move and did not stay. The button that marks the place takes no
+  // touches itself: a steering thumb comes down there, and it must steer (src/controls.js says what was a tap).
+  const press = () => { if (up() && !held) { until = 0; return; } at = now(); until = at + TAP; };          // (a tap while it is up puts it away)
+  const does = controls?.on;
+  if (does) {
+    const pick = does.tap;
+    does.tap = (x, y) => { if (game.started && !game.paused && !game.nav?.panel && onRadar(game.hud, x, y)) press(); else pick?.(x, y); };
   }
+  b?.addEventListener?.('click', () => { if (game.started && !game.paused) press(); });          // (a screen reader's press)
   if (typeof addEventListener === 'function') {
     addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat && game.started && !game.paused) hold(true); });
     addEventListener('keyup', e => { if (e.code === 'KeyM') hold(false); });

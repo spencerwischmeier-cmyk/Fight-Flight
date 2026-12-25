@@ -65,6 +65,8 @@ export class Controls {
       e.preventDefault();
     });
     surface.addEventListener('pointermove', e => {
+      const tap = this._taps.get(e.pointerId);          // (once it has moved it is no tap, even if it comes back to where it began)
+      if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) >= 12) this._taps.delete(e.pointerId);
       if (e.pointerId === t.stickId) {
         let dx = e.clientX - t.ox, dy = e.clientY - t.oy;
         const len = Math.hypot(dx, dy);

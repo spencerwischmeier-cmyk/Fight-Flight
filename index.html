@@ -216,9 +216,8 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 .stat.hurt .hull::after{background:var(--red)}
 /* from the seat with the display up on the glass, speed, height and heading are there and not here as well (src/hud.js says when) */
 .on-glass .readouts{display:none}
-/* the radar is a button: it brings up the big map (src/bigmap.js) */
+/* where the radar is. It takes no touches: a thumb that lands here steers; a tap that does not move brings up the big map (src/bigmap.js) */
 #radar-map{position:fixed;left:50%;bottom:8px;width:96px;height:96px;margin-left:-48px;border-radius:50%;pointer-events:none}
-.flying #radar-map{pointer-events:auto}
 @media (orientation:portrait){#radar-map{left:auto;right:12px;top:86px;bottom:auto;margin:0}}
 /* The radio in flight: out of the middle, where the targets are. On a wide screen it is a short block at the left between the
    readouts and the thumb; upright, a line or two under the jet and over the buttons. (On the film and the menus it stays in the middle.) */
