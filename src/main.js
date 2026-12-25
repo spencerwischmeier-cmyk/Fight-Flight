@@ -5,7 +5,7 @@ import { World } from './world.js';
 import { Post } from './post.js';
 import { Flight, CameraRig, CAMERA_MODES, sizeScale, FIRST_SIZE } from './flight.js';
 import { Sound } from './audio.js';
-import { Shell, Keeping } from './shell.js';
+import { Shell, Keeping, ART } from './shell.js';
 import { PadNav } from './padnav.js';
 import { Haptics } from './haptics.js';
 import { offlineList } from './sound-store.js';
@@ -1026,7 +1026,7 @@ function showTitle() {
   last = performance.now();
   requestAnimationFrame(tick);
 }
-// What the saved copy keeps of the sound (offlineList in sound-store.js): 13 MB after the first flight, then 8 more, then each track of music once it has
+// What the saved copy keeps of the sound (offlineList in sound-store.js): 13 MB after the first flight, the photographs (2 MB, ART in shell.js), then 8 more, then each track of music once it has
 // been heard. (All 60 MB were asked for at once until round 13, most of it music nobody had come to yet.) Only between flights: see Keeping, shell.js.
 const heardMusic = new Set();
 const keeping = new Keeping({ send: files => shell.keepAlso(files), busy: () => started && !paused });
@@ -1034,7 +1034,7 @@ navigator.serviceWorker?.addEventListener?.('message', e => { if (e.data?.type =
 function saveEverything() {
   if (params.has('nosw') || (navigator.connection?.saveData && !shell.standalone)) return;      // (not when the phone asks sites to spare its data, unless the game is installed)
   const o = offlineList();
-  keeping.add([...o.now, ...o.later, ...heardMusic]);
+  keeping.add([...o.now, ...ART, ...o.later, ...heardMusic]);
 }
 // (which tracks have been heard: looked at with the readouts, ten times a second, and only two words are compared)
 let songA = '', songB = '';
