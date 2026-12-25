@@ -124,7 +124,7 @@ let mode = 'free', enemiesOn = true;      // what kind of flying this is, and wh
 // Menus by controller and keyboard (padnav.js). The title screen starts on Campaign when there is one, the pause
 // menu on Resume; Circle or Escape in the pause menu resumes.
 const nav = new PadNav({
-  first: p => (p === ui.start ? ($('go-first')?.hidden === false ? $('go-first') : $('campaign').hidden ? ui.fly : $('campaign')) : p === ui.menu ? $('resume') : null),
+  first: p => (p === ui.start ? p.querySelector('#go-first:not([hidden])') ?? ($('campaign').hidden ? ui.fly : $('campaign')) : p === ui.menu ? $('resume') : null),
   back: p => { if (p !== ui.menu) return false; uiTick('ui-back'); if (settingsUp) setSettings(false); else setPaused(false); return true; },
   moved: () => uiTick('ui-move'),
 });
