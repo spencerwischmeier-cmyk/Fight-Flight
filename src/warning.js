@@ -97,6 +97,7 @@ export function installWarning(game, { label, radio }) {
   // ---- a missile's hit: the red is at the edge it came from (ahead is the top, behind the bottom)
   const flash = document.getElementById('flash');
   on('hit', (damage, why) => {
+    if (why === 'hit') game.rig?.hit?.(0.05);          // (a missile shakes the picture harder than the 0.03 any hit gives)
     if (!flash?.style?.setProperty) return;
     const side = why === 'hit' && combat.hitFrom.lengthSq() > 0;
     flash.classList.toggle('from', side);

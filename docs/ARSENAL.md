@@ -628,5 +628,8 @@ on a wide screen it is in the picture all the time through hard turns both ways,
 roll-and-pull (before: 55, 12, 54, 68 and 16% of the time for the first five).
 
 Tests: `node tools/weaponfairtest.node.mjs [shots] [report]` (24 shots for each aircraft, level and pilot unless said; 110
-takes a minute and is what the numbers were set by), `node tools/weaponstationtest.node.mjs`, and the end of
-`weaponuitest`.
+takes a minute and is what the numbers were set by), `node tools/weaponstationtest.node.mjs`, the end of
+`weaponuitest`, and in the real game `flock -w 300 /tmp/chrome.lock node tools/weaponfairtest.chrome.mjs` (a break, a flare,
+and doing nothing, with pictures; 23 s). Staged pictures: `tools/weaponfairshots.mjs`. **How forgiving it is** (30 shots an
+aircraft, Normal, begun half a second after launch): full stick any way, up, down, left or right, no hits; seven tenths of the
+stick, 10 in 100. Begun a second and a half before it arrives: 1 to 12 in 100 with full stick, 86 with seven tenths.
