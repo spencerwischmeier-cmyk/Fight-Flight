@@ -5,9 +5,10 @@ ocean, its green islands, a gorge and a cold north of fjords and ice, through cl
 that turns while you fight. There is a campaign of ten missions with extras that carry its story on, six rivals to
 beat one against one, a new sortie every day, proving courses with medals, and free flight against endless waves,
 with a wingman who takes orders if you want one. The enemy has fighters and aces, bombers, drones, jammers,
-gunships, helicopters, ships and ground sites, and four great ones: a flying fortress, a cruiser, a submarine and
-a yard hidden behind a waterfall. A first flight in the flight school teaches the controls by doing. A flight
-begins with a take-off and can end with a landing you fly yourself, and the end of any flight can be watched again.
+gunships, helicopters, ships and ground sites, and five great ones: a flying fortress, a cruiser, a submarine,
+a yard hidden behind a waterfall and a radar station over the ice. A first flight in the flight school teaches the controls by doing. A flight
+begins with a take-off and can end with a landing you fly yourself, on the home airfield or by catapult and wire on
+the carrier Morrow, and the end of any flight can be watched again.
 The hangar has a showroom, a paint shop, upgrades, special weapons, medals, ranks and a pilot's logbook kept on the
 device. It runs in a web browser and plays with a thumb stick and buttons on the screen, with a game controller, or
 with a keyboard. It has engine and weapon sounds, radio voices and music, installs to the Home Screen as a web
@@ -38,8 +39,8 @@ Served over https, the page is an installable web app.
   menu. In a browser tab on a phone, the game also goes full screen when you tap Fly, and there is a
   Full screen button in the pause menu.
 
-`sw.js` saves the code, icons, typefaces and three.js (`lib/`) on the device at the first visit, each sound as it is
-first used, and the rest of the sounds once a flight has been flown. With a
+`sw.js` saves the code, icons, typefaces, three.js (`lib/`) and the photographs of surfaces (`art/`) on the device at
+the first visit, the sounds after the first flights, and each track of music once it has been heard. With a
 connection the code is always fetched fresh, so an update shows up on the next start; sounds and icons
 come from the saved copy first. **If you replace a sound file or an icon, change `VERSION` at the top of
 `sw.js`**, or people who already have the game keep hearing the old one.
