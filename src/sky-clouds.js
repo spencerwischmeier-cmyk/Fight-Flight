@@ -8,10 +8,13 @@
 //
 // Each sky's `cloud` block in sky.js:
 //   kind    'towers' (dusk's own map), 'few' (only the hearts of dusk's biggest clouds), 'puffs' (small separate
-//           heaps), 'sheet' (thin broken sheets), 'deck' (one layer from horizon to horizon, with rifts in it)
+//           heaps), 'sheet' (thin broken sheets), 'deck' (one layer from horizon to horizon, with rifts in it),
+//           'storm' (a deck with towers standing up out of it: `towers` [from, to] is the share of the sky without one
+//           and the share short of a full one, `tall` how high they go)
 //   lift    metres the whole layer is raised above its usual 1,400 m
 //   dense   how solid the cloud is (1 as at dusk; 0.5 lets light through)
 //   fill    how far a covered column is filled in between its lumps (a deck is 0.4 or so; 0 leaves heaps)
+//   ragged  how deep (a share of 5,000 m) the underside of a filled layer hangs in lumps (0 or left out: flat)
 //   clear, whole   the share of the sky with no cloud at all, and the share that is less than fully covered
 //           (so clear 0.13 leaves rifts over an eighth of the sky; for 'few', from and to are levels of dusk's cover)
 //   cover   how solid the fullest cover is
@@ -97,7 +100,7 @@ export function makeSkyClouds(spec, dusk, noise) {
       const regions = nz(0, u + 0.37, v + 0.61);                   // broad busy and empty areas
       let k;
       if (spec.kind === 'puffs') k = nz(1, u * 4 + 0.55, v * 4 + 0.19) * 0.72 + groups * 0.28 + (regions - 0.5) * 0.3;   // heaps 2 km apart
-      else k = groups * 0.45 + regions * 0.55;                     // 'sheet' and 'deck'
+      else k = groups * 0.45 + regions * 0.55;                     // 'sheet', 'deck' and 'storm'
       c[y * N + x] = k;
       hist[Math.min(1023, Math.max(0, Math.floor(k * 1024)))]++;
     }
@@ -108,6 +111,18 @@ export function makeSkyClouds(spec, dusk, noise) {
       const i = y * N + x, k = (spec.cover ?? 0.9) * smooth(lo, hi, c[i]);
       cov[i] = k;
       top[i] = Math.min(1, t0 + (t1 - t0) * smooth(0.3, 0.7, nz(1, x / N * 2 + 0.2, y / N * 2 + 0.7)) * Math.sqrt(k));
+    }
+    if (spec.kind === 'storm') {
+      // the towers: lumps about 8 km apart, ragged at the edge, their hearts solid to the top (and none within 2 km of
+      // the first 6 km a free flight covers: it starts in the open)
+      const tw = (x, y) => nz(0, x * 2, y * 2) * 0.84 + nz(1, x * 5 + 0.1, y * 5 + 0.35) * 0.16;
+      hist.fill(0);
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const k = tw(x / N, y / N); c[y * N + x] = k; hist[Math.min(1023, Math.max(0, Math.floor(k * 1024)))]++; }
+      const a = level(spec.towers[0]), b = Math.max(level(spec.towers[1]), a + 0.004);
+      for (let i = 0; i < N * N; i++) {
+        const k = smooth(a, b, c[i]);
+        if (k > 0) { cov[i] = Math.max(cov[i], (spec.cover ?? 0.9) * Math.min(1, k * 2)); top[i] += (spec.tall - top[i]) * k; }
+      }
     }
   }
   let any = 0;

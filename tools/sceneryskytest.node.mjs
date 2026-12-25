@@ -14,7 +14,7 @@ const skies = { dusk: duskFrom(atmo), ...SKIES };
 const duskLut = Float32Array.from(atmo.lutData), duskSun = atmo.sunIrradiance(3.4), duskAmb = [...atmo.ambSky];
 atmo.keep('dusk');
 
-check(SKY_NAMES.join() === 'dusk,dawn,noon,overcast,night', `the skies are ${SKY_NAMES.join(', ')}`);
+check(SKY_NAMES.join() === 'dusk,dawn,noon,overcast,night,storm', `the skies are ${SKY_NAMES.join(', ')}`);
 const keys = Object.keys(skies.dusk).sort().join();
 check(Object.values(skies).every(p => Object.keys(p).sort().join() === keys), 'every sky sets the same things as dusk');
 

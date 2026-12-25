@@ -80,17 +80,17 @@ const skies = await page.evaluate(async () => {
   window.__skyNews = news; window.__skyStop = stop;
   return { list: s.skies, first: s.sky, base: s.base, unknown: s.setSky('purple'), still: s.sky };
 });
-check('the skies are listed, dusk first, and an unknown name is turned down', skies.list.join() === 'dusk,dawn,noon,overcast,night' && skies.first === 'dusk' && skies.unknown === false && skies.still === 'dusk', JSON.stringify(skies.list));
+check('the skies are listed, dusk first, and an unknown name is turned down', skies.list.join() === 'dusk,dawn,noon,overcast,night,storm' && skies.first === 'dusk' && skies.unknown === false && skies.still === 'dusk', JSON.stringify(skies.list));
 check('there is a place for a base on Harrow', skies.base && skies.base.island === 'Harrow' && skies.base.height > 10, JSON.stringify(skies.base));
 const took = {};
-for (const name of ['dawn', 'noon', 'overcast', 'night', 'dusk']) {
+for (const name of ['dawn', 'noon', 'overcast', 'night', 'storm', 'dusk']) {
   took[name] = await page.evaluate(n => window.__sky(n), name);
   await sleep(700);
   await page.screenshot({ path: `${prefix}-sky-${name}.jpg`, type: 'jpeg', quality: 86 });
 }
 const news = await page.evaluate(() => window.__skyNews.join());
 check('each sky takes, in well under a second', Object.entries(took).every(([n, r]) => r.ok && r.now === n && r.ms < 1000), JSON.stringify(Object.fromEntries(Object.entries(took).map(([n, r]) => [n, r.ms]))));
-check('each change sends the news', news === 'dawn,noon,overcast,night,dusk', news);
+check('each change sends the news', news === 'dawn,noon,overcast,night,storm,dusk', news);
 const again = await page.evaluate(n => window.__sky(n), 'night');
 check('a sky already seen comes back faster', again.ok && again.ms <= took.night.ms, `${again.ms} ms, first time ${took.night.ms} ms`);
 // the airfield: a low pass along the runway at night, in the real game, with every lamp lit
@@ -106,6 +106,40 @@ const field = await page.evaluate(async () => {
 await sleep(500);
 await page.screenshot({ path: prefix + '-base-night.jpg', type: 'jpeg', quality: 88 });
 check('the airfield is built: parts published, one mesh, its lamps lit at night', field.parts === 13 && field.kinds === 'runway,hangar,tower,radar,tank,hut' && field.y === 27 && field.built > 300 && field.built < 3000 && field.lamps > 80 && field.lit === true && field.lighthouses === 4 && field.onPad && field.ahead > 0.99 && field.sky === 'night', JSON.stringify(field));
+// a harbour town: a low pass over the quay by day, near meshes close to and far ones from a distance, trees in the woods
+const town = await page.evaluate(async () => {
+  const g = window.__game, f = g.flight, s = g.scenery, t = s.towns[0], frames = n => new Promise(done => { let k = 0; const step = () => (++k > n ? done() : requestAnimationFrame(step)); requestAnimationFrame(step); });
+  const at = d => { f.pos.set(t.x - Math.cos(t.inland) * d, 160, t.z - Math.sin(t.inland) * d); f.heading = Math.atan2(-Math.cos(t.inland), -Math.sin(t.inland)); f.pitch = 0; f.bank = 0; f._sync(); };
+  const mesh = n => g.jet.scene.getObjectByName(n), shown = () => [mesh(t.name).visible, mesh(t.name + ' far').visible, mesh('trees').visible].join();
+  s.setSky('noon');
+  at(6000); await frames(4); const far = shown();
+  at(700); await frames(4); const near = shown();
+  return { towns: s.towns.length, far, near };
+});
+await sleep(300);
+await page.screenshot({ path: prefix + '-town.jpg', type: 'jpeg', quality: 88 });
+check('the harbour town: its far version from 6 km, itself and the trees from close by', town.towns === 2 && town.far === 'false,true,false' && town.near === 'true,false,true', JSON.stringify(town));
+// the storm: rain on the jet below the clouds, a stroke of lightning and its news, the thunder when it is due, its music
+const storm = await page.evaluate(async () => {
+  const g = window.__game, f = g.flight, s = g.scenery, { on } = await import('/src/game.js'), sound = g.sound, was = [sound.setMood, sound.play], heard = [], moods = [];
+  sound.setMood = m => { moods.push(m); }; sound.play = (n, o) => { if (/^thunder/.test(n)) heard.push(n + ' ' + o.gain.toFixed(2)); };
+  const frames = n => new Promise(done => { let k = 0; const step = () => (++k > n ? done() : requestAnimationFrame(step)); requestAnimationFrame(step); });
+  const got = [], late = [], stops = [on('lightning', x => got.push(x)), on('thunder', x => late.push(x))];
+  s.setSky('storm');
+  f.pos.set(25600, 500, 38400); f.heading = -0.35; f.pitch = 0; f.bank = 0; f._sync();
+  await frames(8);
+  const r = { rain: +s.rain.toFixed(2), gust: s.gust.k > 0 && Math.abs(Math.hypot(s.gust.x, s.gust.z) - 1) < 1e-6 };
+  s.storm.next = 0; await frames(2);
+  r.flash = +s.storm.flash.toFixed(3); r.told = got.length === 1 && got[0].distance >= 2000 && Math.abs(got[0].delay - got[0].distance / 340) < 0.01;
+  for (const l of s.storm.late) if (l.at > 0) l.at = 0.001;          // (its thunder is due now, instead of in ten seconds)
+  await frames(3); r.thunder = late.length === 1 && late[0].distance === got[0].distance && heard.length === 1;
+  window.__stormOff = async () => { s.setSky('dusk'); await frames(2); stops.forEach(x => x()); sound.setMood = was[0]; sound.play = was[1]; return { moods, heard, after: s.rain, gust: s.gust.k, asleep: !['rain', 'rain curtains', 'lightning'].some(n => g.jet.scene.getObjectByName(n).visible) }; };
+  return r;
+});
+await page.screenshot({ path: prefix + '-storm.jpg', type: 'jpeg', quality: 88 });
+const calm = await page.evaluate(() => window.__stormOff());
+check('the storm: rain, gusts, a stroke with its distance, and its thunder', storm.rain > 0.3 && storm.gust && storm.told && storm.thunder && storm.flash > 0, JSON.stringify(storm));
+check('its music starts and stops with it, and nothing of it is left under another sky', calm.moods.length === 2 && calm.moods[0] === 'storm' && calm.moods[1] === null && calm.after === 0 && calm.gust === 0 && calm.asleep, JSON.stringify(calm));
 const home = await page.evaluate(async () => { const g = window.__game; g.end(); await new Promise(r => setTimeout(r, 300)); window.__skyStop(); return g.scenery.sky; });
 check('back on the title screen the sky is dusk again', home === 'dusk', home);
 await page.screenshot({ path: prefix + '-title2.jpg', type: 'jpeg', quality: 86 });

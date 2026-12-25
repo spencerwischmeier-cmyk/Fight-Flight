@@ -9,6 +9,9 @@ import { game, on, emit } from './game.js';
 import { SEEN_DEPTH, buildIslands, shadeIsland, heightAt, landBetween, nearestCopy, findBase, levelPad, findHeadland } from './island-shape.js';
 import { SKIES, duskFrom } from './sky.js';
 import { makeSkyClouds } from './sky-clouds.js';
+import { Storm } from './storm.js';
+import { TOWNS, PAD, SEGS, FAR, COUNTRY_GLSL, frameOf, spotOf, roadSegments, buildTown, townLamps } from './town.js';
+import { Trees } from './trees.js';
 import { FIELD, FIELD_GLSL, layoutBase, builder, buildField, buildLighthouse, fieldLamps, lighthouseLamps } from './base.js';
 
 export const LAND_VERT = /* glsl */`
@@ -24,6 +27,9 @@ varying vec4 vTint;
 uniform vec4 uBaseAt;        // the middle of the runway in the island's own metres, and the way it lies (cos, sin)
 varying vec2 vBase;          // metres along and across the runway
 #endif
+#ifdef TOWN
+varying vec2 vHome;          // the island's own metres
+#endif
 void main() {
   vec4 wp = modelMatrix * vec4(position, 1.0);
 #ifdef STRUCT
@@ -35,6 +41,9 @@ void main() {
 #ifdef BASE
   vec2 fromMid = position.xz - uBaseAt.xy;
   vBase = vec2(dot(fromMid, uBaseAt.zw), dot(fromMid, vec2(-uBaseAt.w, uBaseAt.z)));
+#endif
+#ifdef TOWN
+  vHome = position.xz;
 #endif
   vWorld = wp.xyz; vNormal = normal;
   // cloud banks toward the sun dim the land the same way they dim the sea (see ocean() in shaders.js)
@@ -64,9 +73,14 @@ ${FIELD_GLSL}
 // how much of a pixel w metres wide, centred on x, falls inside the stripe c - hw to c + hw
 float band(float x, float c, float hw, float w) { return clamp((min(x + 0.5 * w, c + hw) - max(x - 0.5 * w, c - hw)) / w, 0.0, 1.0); }
 #endif
+#ifdef TOWN
+varying vec2 vHome;
+uniform vec4 uRoads[${SEGS}];         // lengths of road, end to end, in the island's own metres
+${COUNTRY_GLSL}
+#endif
 
 const float HAZE_B = 4.6e-5, HAZE_H = 1300.0;      // the sea's haze (shaders.js), so shore and water fade together
-const float CLOUD_BASE = 1400.0;                    // no land stands taller than the bottom of the clouds
+uniform float uCloudLow;                            // the bottom of this sky's clouds, in metres
 
 vec3 skyLut(vec3 d) {
   float e = asin(clamp(d.y, 0.0, 1.0)), v = sqrt(e * 0.63661977);
@@ -101,6 +115,51 @@ void main() {
   float depth = max(-h, 0.0);
   alb = mix(alb, vec3(0.2, 0.62, 0.58), 0.85 * smoothstep(0.0, 1.2, depth));             // a pale sea bed through clear water
   float paved = 0.0;
+#ifdef TOWN
+  // the country round the harbour town (town.js): woods, a patchwork of fields, the town's own ground, and the roads.
+  // As on the airfield, each is how much of the pixel it covers, so it fades with distance instead of sparkling
+  vec2 homeW = fwidth(vHome);
+  float metre = max(max(homeW.x, homeW.y), 0.05);
+  {
+    vec2 f = townUV(vHome) + (vec2(big, mid) - 0.5) * vec2(150.0, 26.0);
+    float farm = farmland(f, h, steep), town = inTown(townUV(vHome)), busy = town;
+#ifdef BASE
+    busy = max(busy, 1.0 - smoothstep(0.85, 1.05, length((vBase + vec2(0.0, 60.0)) / vec2(760.0, 330.0))));      // (and nothing grows on the airfield)
+#endif
+    float wood = woodland(texture2D(uNoise, WOOD_AT(p)).r, h, steep, farm, busy);
+    alb = mix(alb, mix(vec3(0.030, 0.052, 0.018), vec3(0.060, 0.082, 0.026), fine) * (0.6 + 0.8 * mid), 0.9 * wood);
+    if (farm > 0.01) {
+      vec2 g = f / vec2(178.0, 104.0); g.x += 0.37 * floor(g.y);
+      vec2 id = floor(g), fr = fract(g);
+      float k = fract(sin(dot(id, vec2(127.1, 311.7))) * 43758.5453), k2 = fract(k * 57.31);
+      vec3 crop = k < 0.3 ? vec3(0.32, 0.25, 0.10) : k < 0.55 ? vec3(0.10, 0.16, 0.04) : k < 0.72 ? vec3(0.15, 0.10, 0.065) : k < 0.9 ? vec3(0.17, 0.20, 0.07) : vec3(0.40, 0.34, 0.08);
+      float rows = sin((k2 < 0.5 ? f.x : f.y) * 1.05);                                   // plough lines, near enough to see
+      crop *= (0.86 + 0.28 * mid) * (1.0 + 0.16 * rows * (1.0 - smoothstep(0.8, 2.6, metre)));
+      vec2 e = min(fr, 1.0 - fr) * vec2(178.0, 104.0);
+      float hedge = (1.0 - smoothstep(2.4, 2.4 + 1.2 * metre + 1.0, min(e.x, e.y))) * min(1.0, 5.0 / metre);
+      alb = mix(alb, mix(crop, vec3(0.03, 0.05, 0.018), hedge), farm * (1.0 - busy));
+    }
+    if (town > 0.01) {
+      vec2 t = townUV(vHome);
+      float street = max(1.0 - smoothstep(3.2, 3.2 + metre, abs(mod(t.y - 73.0 + 15.5, 31.0) - 15.5)), 1.0 - smoothstep(3.0, 3.0 + metre, abs(mod(t.x + 1000.0, 88.0) - 88.0 * step(44.0, mod(t.x + 1000.0, 88.0)))));
+      vec3 yard = mix(vec3(0.15, 0.155, 0.075), vec3(0.24, 0.21, 0.165), smoothstep(0.42, 0.58, mid));
+      alb = mix(alb, mix(yard, vec3(0.105, 0.10, 0.098), street * min(1.0, 6.5 / metre) * (1.0 - smoothstep(205.0, 280.0, t.y)) * (1.0 - smoothstep(225.0, 262.0, abs(t.x)))) * (0.85 + 0.3 * fine), town);
+      paved = 0.8 * town;
+    }
+    float road = 1e9;
+    if (metre < 24.0) for (int i = 0; i < ${SEGS}; i++) {
+      vec2 a = uRoads[i].xy, ab = uRoads[i].zw - a, q = vHome - a;
+      vec2 d = q - ab * clamp(dot(q, ab) / max(dot(ab, ab), 1.0), 0.0, 1.0);
+      road = min(road, dot(d, d));
+    }
+    road = sqrt(road) + (mid - 0.5) * 3.0;
+    float lane = (1.0 - smoothstep(4.2, 4.6 + metre, road)) * min(1.0, 9.0 / metre) * step(1.0, h);
+    float verge = (1.0 - smoothstep(6.0, 11.0 + metre, road)) * min(1.0, 14.0 / metre) * step(1.0, h);
+    alb = mix(alb, vec3(0.27, 0.235, 0.165), 0.65 * verge);
+    alb = mix(alb, vec3(0.095, 0.094, 0.094), lane);
+    paved = max(paved, 0.8 * lane);
+  }
+#endif
 #ifdef BASE
   // the airfield's paving, painted onto the levelled ground (base.js has the plan). Everything is worked out as
   // how much of the pixel it covers, so from miles off the paint fades into a paler runway instead of sparkling.
@@ -114,7 +173,7 @@ void main() {
                * band(b.y, 0.5 * (TAXI.x - RUN.y), 0.5 * (-RUN.y - TAXI.x) + 1.0, w.y);
     float apron = band(b.x, APRON.x, APRON.z, w.x) * band(b.y, APRON.y, APRON.w, w.y);
     float tar = max(run, max(taxi, link));
-    paved = max(tar, apron);
+    float run2 = max(tar, apron); paved = max(paved, run2);
     vec3 pave = mix(vec3(0.30, 0.295, 0.28), vec3(0.05, 0.052, 0.058), tar) * (0.8 + 0.4 * fine) * (0.88 + 0.24 * mid);
     // white paint: edge lines, a dashed centre line, the bars across each end, the aiming blocks
     float edge = band(ay, RUN.y - 2.6, 0.75, w.y) * band(b.x, 0.0, RUN.x - 4.0, w.x);
@@ -124,11 +183,24 @@ void main() {
     float aim = band(ax, RUN.x - 170.0, 22.0, w.x) * band(ay, 8.0, 3.2, w.y);
     pave = mix(pave, vec3(0.6), 0.9 * run * max(max(edge, centre), max(keys, aim)));
     pave = mix(pave, vec3(0.5, 0.38, 0.04), 0.9 * taxi * band(b.y, TAXI.x, 0.3, w.y));     // the taxiway's yellow line
-    alb = mix(alb, pave, paved);
+    alb = mix(alb, pave, run2);
   }
 #endif
 #ifdef STRUCT
   alb = vTint.rgb * (0.8 + 0.4 * fine); paved = 1.0; depth = 0.0;
+  // a face whose glow is over 2 has windows: panes 3.4 m apart along the wall and one row to a floor, some lit after dark
+  float glow = vTint.a;
+  {
+    vec2 wall = normalize(vec2(-Ng.z, Ng.x) + 1e-4), at = vec2(dot(vWorld.xz, wall) / 3.4, vWorld.y / 3.0), aw = max(fwidth(at), vec2(1e-3));
+    if (glow > 2.0) {
+      vec2 fr = abs(fract(at) - 0.5), pane = clamp((vec2(0.17, 0.24) - fr) / aw + 0.5, 0.0, 1.0);
+      float share = mix(pane.x * pane.y, 0.16, smoothstep(0.35, 0.9, max(aw.x, aw.y)));
+      vec2 id = floor(at);
+      float lit = mix(step(0.52, fract(sin(dot(id, vec2(12.99, 78.23)) + floor(vTint.r * 97.0)) * 43758.5453)), 0.48, smoothstep(0.35, 0.9, max(aw.x, aw.y)));
+      alb = mix(alb, vec3(0.03, 0.035, 0.04), share);
+      glow = share * lit * 7.0;
+    }
+  }
 #endif
 
   // light: the low sun where the hills and clouds let it through, the sky above, and the glow of whichever
@@ -142,7 +214,7 @@ void main() {
   vec3 amb = ((uAmbSky * (0.3 + 0.7 * up) + facing * 0.2 * (1.0 - up)) * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * (0.45 + 0.55 * up)) * uAmbK * open;
   vec3 col = alb * (sunE * max(dot(N, uSunDir), 0.0) * sun * 0.3183 + amb);
 #ifdef STRUCT
-  col += vTint.a * uLamps * vec3(1.0, 0.7, 0.38) * 0.1;     // lit windows, an open hangar, a lighthouse's lantern
+  col += glow * uLamps * vec3(1.0, 0.7, 0.38) * 0.1;     // lit windows, an open hangar, a lighthouse's lantern
 #endif
 
   // under water: the sea soaks up red first, hides the bottom as it deepens, and from low down mirrors the sky instead
@@ -170,7 +242,8 @@ void main() {
   // cloud: seen from above the cloud base, all the cloud on this line of sight is in front of the land;
   // seen from below it, none is
   vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes);
-  float above = smoothstep(CLOUD_BASE, CLOUD_BASE + 40.0, cameraPosition.y);
+  // (and a summit that stands up into a low cloud goes into it)
+  float above = max(smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y), smoothstep(uCloudLow - 40.0, uCloudLow + 160.0, vWorld.y));
   col = col * mix(1.0, cl.a, above) + cl.rgb * above;
   gl_FragColor = vec4(col, alpha * uFade);
 }`;
@@ -242,13 +315,14 @@ void main() {
 const LAMP_FRAG = /* glsl */`
 uniform sampler2D uCloudTex;
 uniform vec2 uVeilRes;
+uniform float uCloudLow;
 varying vec3 vCol;
 void main() {
   vec2 c = gl_PointCoord * 2.0 - 1.0;
   float a = max(1.0 - dot(c, c), 0.0);
   // cloud between the camera and the ground hides a lamp as it hides the land
   vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes);
-  float above = smoothstep(1400.0, 1440.0, cameraPosition.y);
+  float above = smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y);
   gl_FragColor = vec4(vCol * (a * a) * mix(1.0, cl.a, above), 1.0);
 }`;
 // a sky's `lamps` (0 to 1) as the brightness the lamps are drawn with
@@ -273,6 +347,12 @@ export function install() {
     const mid = field.at(fu, fv);
     levelPad(big, mid.x - big.x, mid.z - big.z, spot.heading, spot.height, fl, fw, FIELD.skirt);
   }
+  // the harbour towns: their ground is levelled too, before the lighthouses are stood on theirs
+  const towns = TOWNS.map(t => ({ ...t, isl: islands.find(s => s.name === t.island) })).filter(t => t.isl);
+  for (const t of towns) {
+    const mid = spotOf(t, 0, PAD.mid), f = frameOf(t);
+    levelPad(t.isl, mid.x - t.isl.x, mid.z - t.isl.z, Math.atan2(f.az, f.ax), t.height, PAD.along, PAD.across, PAD.skirt);
+  }
   for (const l of lighthouses) l.at.height = heightAt(islands, l.at.x, l.at.z);
 
   const sun = atmo.sunDir, flat = Math.hypot(sun.x, sun.z) || 1;
@@ -287,7 +367,15 @@ export function install() {
     uCloudTex: jet.far.uCloudTex, uVeilRes: jet.far.uVeilRes,
     uSunLow: { value: new THREE.Vector3(low[0], low[1], low[2]) }, uSunHigh: { value: new THREE.Vector3(high[0], high[1], high[2]) },
     uAmbSky: { value: new THREE.Vector3(a[0], a[1], a[2]) },
-    uTime: { value: 0 }, uAmbK: { value: look.amb }, uSunK: { value: look.sun }, uFill: { value: 0.13 },
+    uCloudLow: { value: 1400 }, uTime: { value: 0 }, uAmbK: { value: look.amb }, uSunK: { value: look.sun }, uFill: { value: 0.13 },
+  };
+  // what the land's shader (and the trees') needs to know of an island's town and roads
+  const countryOf = isl => {
+    const t = towns.find(t => t.isl === isl);
+    if (!t) return {};
+    const f = frameOf(t), segs = roadSegments(t).slice(0, SEGS);
+    return { uTown: { value: new THREE.Vector4(t.x - isl.x, t.z - isl.z, f.ax, f.az) },
+      uRoads: { value: Array.from({ length: SEGS }, (_, i) => { const s = segs[Math.min(i, segs.length - 1)]; return new THREE.Vector4(s[0] - isl.x, s[1] - isl.z, s[2] - isl.x, s[3] - isl.z); }) } };
   };
   const BARE = { mountain: 0, cliffs: 0.08, atoll: 0, stacks: 0.8, rocks: 1 };
   const items = islands.map((isl, k) => {
@@ -296,8 +384,9 @@ export function install() {
     const paved = field && isl === big;                    // this island's ground carries the airfield's paving
     const material = new THREE.ShaderMaterial({
       uniforms: { ...shared, uFade: fade, uBare: { value: BARE[isl.kind] ?? 0 },
-        ...(paved ? { uBaseAt: { value: new THREE.Vector4(spot.x - big.x, spot.z - big.z, field.ax, field.az) } } : {}) },
-      defines: paved ? { BASE: 1 } : {},
+        ...(paved ? { uBaseAt: { value: new THREE.Vector4(spot.x - big.x, spot.z - big.z, field.ax, field.az) } } : {}),
+        ...countryOf(isl) },
+      defines: { ...(paved ? { BASE: 1 } : {}), ...(towns.some(t => t.isl === isl) ? { TOWN: 1 } : {}) },
       vertexShader: LAND_VERT, fragmentShader: LAND_FRAG,
       blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
       blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
@@ -324,6 +413,11 @@ export function install() {
     sites.push({ isl: l.isl, x: l.at.x, z: l.at.z, to: B.pos.length / 3 });
     lampList.push(...lighthouseLamps(l.at, k));
   });
+  for (const t of towns) {
+    const over = (x, z) => heightAt(islands, x, z), ground = (u, v) => { const p = spotOf(t, u, v); return over(p.x, p.z); };
+    ground.world = over; t.ground = ground;
+    lampList.push(...townLamps(t, ground));
+  }
   let built = null, builtShade = null;
   // the hills' shadow on each built thing is the shadow on the ground it stands on
   const shadeBuilt = sh => {
@@ -354,6 +448,62 @@ export function install() {
     jet.scene.add(built);
     shadeBuilt(shades);
   }
+  // the harbour towns: each is two meshes in the same material, one for near and one for beyond FAR metres, and only
+  // one of the two is drawn (neither when the town is behind the camera or lost in the haze)
+  const townMat = new THREE.ShaderMaterial({
+    uniforms: { ...shared, uFade: { value: 1 }, uBare: { value: 0 }, uLamps: lamps },
+    defines: { STRUCT: 1 }, vertexShader: LAND_VERT, fragmentShader: LAND_FRAG, side: THREE.DoubleSide,
+    blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
+  });
+  for (const t of towns) {
+    const f = frameOf(t);
+    t.meshes = [false, true].map(far => {
+      const b = builder();
+      b.at(t.x, t.z, 0, f.ax, f.az);
+      buildTown(b, t, t.ground, far);
+      const g = new THREE.BufferGeometry(), n = b.pos.length / 3;
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(b.pos), 3));
+      g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(b.nor), 3));
+      g.setAttribute('aTint', new THREE.BufferAttribute(new Float32Array(b.tint), 4));
+      g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(n * 2), 2, true));
+      g.setIndex(new THREE.BufferAttribute(new Uint16Array(b.idx), 1));
+      const m = new THREE.Mesh(g, townMat);
+      m.name = t.name + (far ? ' far' : ''); m.frustumCulled = false; m.visible = false;
+      jet.scene.add(m);
+      return m;
+    });
+  }
+  // the hills' shadow on every wall of a town, from the shadow on the ground it stands on
+  const shadeTowns = sh => {
+    for (const t of towns) {
+      const isl = t.isl, k = islands.indexOf(isl), n1 = isl.n + 1;
+      for (const m of t.meshes) {
+        const p = m.geometry.attributes.position.array, s = m.geometry.attributes.aShade, a = s.array;
+        for (let v = 0, n = s.count; v < n; v++) {
+          const i = Math.min(isl.n, Math.max(0, Math.round((p[v * 3] - isl.x + isl.radius) / isl.cell))), j = Math.min(isl.n, Math.max(0, Math.round((p[v * 3 + 2] - isl.z + isl.radius) / isl.cell)));
+          a[v * 2] = sh[k].lit[j * n1 + i]; a[v * 2 + 1] = Math.max(sh[k].open[j * n1 + i], 170);
+        }
+        s.needsUpdate = true;
+      }
+    }
+  };
+  shadeTowns(shades);
+  const wrap = d => d - 65536 * Math.round(d / 65536), look3 = new THREE.Vector3();
+  const seeTowns = camera => {
+    const c = camera.position, wide = 1 / Math.max(0.2, Math.cos(Math.min(1.3, Math.atan(Math.tan(camera.fov * Math.PI / 360) * Math.hypot(1, camera.aspect)))));
+    camera.getWorldDirection(look3);
+    for (const t of towns) {
+      const x = wrap(t.x - c.x), y = -c.y, z = wrap(t.z - c.z), d = Math.hypot(x, y, z);
+      // in the picture, give or take the 700 m the town (and 1,300 m its farms) reaches?
+      const ahead = x * look3.x + y * look3.y + z * look3.z, seen = d < 24000 && (d < 1500 || ahead + 1300 > (d - 1300) / wide);
+      t.meshes[0].visible = seen && d < FAR; t.meshes[1].visible = seen && d >= FAR;
+    }
+  };
+  // the trees of the woods on the same islands (trees.js)
+  const trees = towns.length ? new Trees({ scene: jet.scene, shared, homes: towns.map(t => ({ isl: t.isl, uTown: countryOf(t.isl).uTown.value,
+    shade: () => items.find(it => it.isl === t.isl).shade, field: field && t.isl === big ? new THREE.Vector4(spot.x - big.x, spot.z - big.z, field.ax, field.az) : null })) }) : null;
+
   let lights = null;
   if (lampList.length) {
     const n = lampList.length, lp = new Float32Array(n * 3), lc = new Float32Array(n * 3), ll = new Float32Array(n * 3);
@@ -363,7 +513,7 @@ export function install() {
     g.setAttribute('aCol', new THREE.BufferAttribute(lc, 3));
     g.setAttribute('aLamp', new THREE.BufferAttribute(ll, 3));
     lights = new THREE.Points(g, new THREE.ShaderMaterial({
-      uniforms: { uTime: shared.uTime, uLamps: lamps, uVeilRes: shared.uVeilRes, uCloudTex: shared.uCloudTex },
+      uniforms: { uTime: shared.uTime, uLamps: lamps, uVeilRes: shared.uVeilRes, uCloudTex: shared.uCloudTex, uCloudLow: shared.uCloudLow },
       vertexShader: LAMP_VERT, fragmentShader: LAMP_FRAG, transparent: true, depthWrite: false,
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
       blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
@@ -382,6 +532,7 @@ export function install() {
       it.mesh.geometry = landGeometry(it.isl, it.shade, step);
       triangles += it.mesh.geometry.index.count / 3;
     }
+    trees?.refresh(step);
   };
   setDetail(world.qualityName === 'smooth' ? 2 : 1);
 
@@ -401,6 +552,38 @@ export function install() {
     shared.uFill.value = 0.065 * (0.2126 * e[0] + 0.7152 * e[1] + 0.0722 * e[2]);
     shared.uTime.value = time; shared.uAmbK.value = look.amb; shared.uSunK.value = look.sun;
     if (lights) lights.visible = lamps.value > 0.001;
+    seeTowns(camera);
+    trees?.update(camera, step === 2);
+    if (storm.on) { if (jet.studio) storm.rest(); else weather(camera, time); }      // (it does not rain in the hangar's showroom)
+  };
+
+  // ---- foul weather (storm.js): asleep under every sky but 'storm'. It is made now, with everything else, so the
+  // warm-up behind the title has built its shaders before anyone flies into it
+  const storm = new Storm({ scene: jet.scene, world, heightAt: (x, z) => heightAt(islands, x, z), shared,
+    tell: s => emit('lightning', s), thunder: distance => {
+      // a stroke within 4 km cracks, one further off only rolls; either is quieter the further it has come
+      if (distance < 4000) game.sound?.play?.('thunderNear', { gain: 1.15 - distance / 6500 });
+      else game.sound?.play?.('thunderFar', { gain: Math.max(0.25, 1.15 - distance / 15000) });
+      emit('thunder', { distance });
+    } });
+  // the storm's own music, for as long as someone is flying under it
+  let moody = false;
+  const mood = again => {
+    const want = !!game.started && sky === 'storm';
+    if (want === moody && !(want && again)) return;
+    moody = want; game.sound?.setMood?.(want ? 'storm' : null);
+  };
+  let lit = 0;
+  const weather = (camera, time) => {
+    storm.strength = 0.45 + 0.55 * (game.rig?.feel ?? 1);   // (gentler flashes for anyone who has turned shaking and darkening down)
+    storm.update(camera, time);
+    const k = storm.flash;
+    if (k > 0 || lit > 0) {                                 // a stroke close by lights the land and the jets as well
+      const am = atmo.ambSky;
+      shared.uAmbSky.value.set(am[0] + 0.5 * k, am[1] + 0.58 * k, am[2] + 0.7 * k);
+      if (!jet.studio) jet.scene.environmentIntensity = skies[sky].env * (1 + 1.6 * k);
+      lit = k;
+    }
   };
 
   // solid ground: the jet skims over land the way it skims over the sea
@@ -449,13 +632,17 @@ export function install() {
     const sh = shadesOf(name);
     for (let k = 0; k < items.length; k++) items[k].shade = sh[k];
     if (items.length) setDetail(detail);
-    shadeBuilt(sh);
+    shadeBuilt(sh); shadeTowns(sh);
     // the jets: what their paint and canopies reflect
     let env = envFor.get(name);
     if (!env && jet.skyChanged) envFor.set(name, env = jet.skyChanged());
     if (env) jet.scene.environment = env;
     jet.scene.environmentIntensity = p.env;
+    shared.uCloudLow.value = 1400 + (p.cloud?.lift ?? 0);
+    storm.set(name === 'storm', cloudsOf(name), shared.uCloudLow.value, [atmo.ambSky[0] * 1.5, atmo.ambSky[1] * 1.5, atmo.ambSky[2] * 1.5]);
+    lit = 0; if (name !== 'storm') world.setFlash?.(0, 0, 0, 0);
     sky = name; skyMs = Math.round(performance.now() - t);
+    mood();
     emit('sky:change', name);
     return true;
   };
@@ -487,7 +674,8 @@ export function install() {
     emit('sky:home', name);
     return true;
   };
-  on('end', () => setSky(home));
+  on('end', () => { setSky(home); mood(); });
+  on('begin', () => mood(true));
 
   // the base on the largest island (missions send bombers at it): where it is, and everything that stands there
   const base = spot ? { x: spot.x, y: spot.height, z: spot.z, height: spot.height, heading: spot.heading, island: big.name,
@@ -499,18 +687,24 @@ export function install() {
     ships: [],                                            // none yet
     heightAt: ground,                                     // metres of ground above the sea at (x, z); 0 over water
     landBetween: (p, q) => landBetween(islands, p, q),     // is there land in the way between two points?
-    setWeather() { return false; },                       // not built yet
-    setSky,                                               // 'dusk' | 'dawn' | 'noon' | 'overcast' | 'night'; false if unknown
+    setWeather(name) { return setSky(name); },            // (the weather comes with the sky)
+    setSky,                                               // 'dusk' | 'dawn' | 'noon' | 'overcast' | 'night' | 'storm'; false if unknown
     get sky() { return sky; },
     setHomeSky,                                           // the sky for free flight and the title screen; kept on the device
     get homeSky() { return home; },
     prepareSky,                                           // work a sky out ahead (when a briefing opens), a little each frame
     get preparing() { return jobs.length; },
     skies: Object.keys(skies),
+    gust: storm.gust,                                     // the storm's wind: k 0 (none) to 1, and the way it pushes, x and z (a unit vector)
+    get rain() { return storm.rain; },                    // how hard it is raining on the jet, 0 to 1
+    storm,
     get skyMs() { return skyMs; },                        // how long the last change of sky took
     base,                                                 // { x, y, z, height, heading, island, length, parts: [{ kind, x, y, z, h, r }] } or null
     lighthouses: lighthouses.map(l => ({ island: l.isl.name, x: l.at.x, y: l.at.height, z: l.at.z })),
     lamps: lampList.length,
+    // the harbour towns: { name, island, x, z (the middle of the waterfront), y, inland (the way inland, radians) }
+    towns: towns.map(t => ({ name: t.name, island: t.island, x: t.x, z: t.z, y: t.height, inland: t.inland })),
+    trees,
     look,
     get triangles() { return triangles; },
     buildMs: Math.round(performance.now() - t0),
