@@ -25,16 +25,16 @@ vec3 momentLand(vec3 p, vec3 n) {
 }`;
 // The sea: a fire's own glitter road, as wide as the waves make it, and a little light back up out of the water.
 export const MOMENT_SEA = MOMENT_PARS + /* glsl */`
-vec3 momentOne(vec4 a, vec3 c, vec3 p, vec3 n, vec3 v, float var, vec3 water) {
+vec3 momentOne(vec4 a, vec3 c, vec3 p, vec3 n, vec3 v, float var, vec3 water, float stain) {
   vec3 d = a.xyz - p; float l2 = dot(d, d) + 1.0; vec3 l = d / sqrt(l2), h = normalize(l + v);
   float nh = max(dot(n, h), 0.05), c2 = nh * nh, a2 = 2.0 * var + 0.05 * a.w / l2;
   float D = exp(-(1.0 - c2) / (c2 * a2)) / (3.14159 * a2 * c2 * c2), F = 0.02 + 0.98 * pow(1.0 - clamp(dot(v, h), 0.0, 1.0), 5.0);
-  return c / (l2 + a.w) * (min(F * D / (4.0 * max(dot(n, v), 0.08)), 12.0) + (water * 0.3 + 0.07) * max(dot(n, l), 0.0));      // (the last: spray and a thousand little faces, a warm stain under the fire)
+  return c / (l2 + a.w) * (min(F * D / (4.0 * max(dot(n, v), 0.08)), 12.0) + (water * 0.3 + stain) * max(dot(n, l), 0.0));      // (the last: spray and a thousand little faces, a warm stain under the fire)
 }
 vec3 momentSea(vec3 p, vec3 n, vec3 v, float var, vec3 water) {
   vec3 e = vec3(0.0);
-  if (uMoAc.x > 0.0) e += momentOne(uMoA, uMoAc, p, n, v, var, water);
-  if (uMoBc.x > 0.0) e += momentOne(uMoB, uMoBc, p, n, v, var, water);
+  if (uMoAc.x > 0.0) e += momentOne(uMoA, uMoAc, p, n, v, var, water, 0.50);
+  if (uMoBc.x > 0.0) e += momentOne(uMoB, uMoBc, p, n, v, var, water, 0.07);
   return e;
 }`;
 // Cloud at p, lit from inside or beside. (Never sharper than the march's own steps, or it would boil.)
@@ -126,9 +126,9 @@ export class Moment {
     }
 
     // the sea, the land and the clouds
-    const A = U.uMoAc.value, h = Math.max(burnAt.y - (jet.groundY ?? 0), 4), seen = fire * 7;         // (seven times: the plume is longer than a point, and the eye opens to it)
+    const A = U.uMoAc.value, h = Math.max(burnAt.y - (jet.groundY ?? 0), 4), seen = fire * 45 * (0.15 + 0.85 * (jet.dark ?? 1));        // (forty-five times: the plume is longer than a point, and at the lowest a jet may fly, 40 m, the true light was not to be seen; by day the sun drowns it)
     // (from 300 m up at night, 100 at noon, it is a stain nobody sees, and the shaders skip it)
-    const low = seen / (h * h) > 0.004 + 0.002 * sun[1], deep = --this.look < 0 ? (this.look = 9, this.inCloud = this._cloudy(world, burnAt, 70)) : this.inCloud;
+    const low = seen / (h * h) > 0.027 + 0.014 * sun[1], deep = --this.look < 0 ? (this.look = 9, this.inCloud = this._cloudy(world, burnAt, 70)) : this.inCloud;
     U.uMoA.value.set(burnAt.x, burnAt.y, burnAt.z, 9);
     const on = fire > 0.5 && (low || deep > 0); A.set(on ? seen * FIRE[0] : 0, on ? seen * FIRE[1] * 0.8 : 0, on ? seen * FIRE[2] * 0.7 : 0);
     const B = U.uMoBc.value, at = this.at, near = this.most > 0 && this.tint.x > 50;      // (the gun's flutter is too small to show out there)
@@ -139,7 +139,7 @@ export class Moment {
       if (this.lastAt !== this.size + at.x) { this.lastAt = this.size + at.x; this.blastIn = this._cloudy(world, at, 260); }
       U.uMoK.value.y = this.blastIn > 0 ? 0.3 : 0;
     } else { B.set(0, 0, 0); U.uMoK.value.y = 0; }
-    U.uMoK.value.x = on && deep > 0 ? 1.5 : 0;
+    U.uMoK.value.x = on && deep > 0 ? 0.22 : 0;
   }
   // Is there cloud at p, or `r` metres to any side of it?
   _cloudy(world, p, r) {
