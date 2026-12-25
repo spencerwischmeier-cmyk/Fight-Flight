@@ -950,7 +950,7 @@ async function boot() {
     showTitle();
     await nextFrame(); await nextFrame();
   }
-  await late;
+  await late.catch(e => console.error('The missions and the hangar did not come:', e));      // (then there is free flight, and nothing else)
   await setUp('missions', missions); await setUp('hangar', hangar);
   // Buttons a part added for the flying (controls.on.<name>) keep quiet while a menu has the controller or the
   // game is paused, like the fight's own: the D-pad moves the ring in a menu, it must not also change weapon.
@@ -964,7 +964,7 @@ async function boot() {
   for (const [id, part] of [['campaign', game.missions], ['hangar-open', game.hangar]]) if (!part) $(id).hidden = true;      // (one that could not be set up has no button)
   ui.start.classList.remove('soon');
   document.body.classList.add('ready');
-  allHere = true; warmSoon = 12; skyWait = 40;
+  allHere = true; warmSoon = 12; skyWait = 40; gov.pause(40);
   const tapped = early; early = null; tapped?.click();
   // Keep a copy of the game on the device, so it starts with no signal. The scripts at once; the sounds as they are
   // used (sw.js keeps what passes through it); and the rest of the sounds and the music, thirty megabytes, only once a
@@ -980,7 +980,7 @@ function showTitle() {
   ui.start.addEventListener('click', e => { if (allHere) return; e.stopPropagation(); e.preventDefault(); const b = e.target.closest?.('button'); if (b) early = b; }, true);
   ui.start.classList.add('soon');
   $('campaign').hidden = $('hangar-open').hidden = false;
-  warmSoon = 0;
+  warmSoon = 0; gov.pause(60);
   resize();
   new ResizeObserver(() => { resizeSoon = true; }).observe(canvas);
   addEventListener('orientationchange', () => setTimeout(() => { resizeSoon = true; }, 250));
