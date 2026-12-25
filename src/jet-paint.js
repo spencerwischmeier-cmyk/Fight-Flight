@@ -735,6 +735,12 @@ export function runSteps(job, ms = 5) {
 }
 
 // Matt, satin, gloss or metal: the sheets are the same, how strongly they count is the scheme's (no new sheet, no repaint).
+// Under the showroom's lamps, two arm's lengths off, chalk and bare metal burnt out to one white shape on top: no panel line, no pattern left. A
+// photographer closes the iris for a white car; here only the pale paint itself gives back less, the paler the more, and nothing dark or mid grey changes.
+// (uVeilOn is 0 in the showroom alone: out of doors this is one comparison a pixel)
+export const PALE_INDOORS = /* glsl */`
+if (uVeilOn < 0.5) { float pale = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); if (pale > 0.24) diffuseColor.rgb *= (0.24 + (pale - 0.24) * mix(0.42, 0.30, metalnessFactor)) / pale; }
+`;
 export function finishSkin(skin, scheme) { skin.roughness = scheme.rough ?? 1; skin.metalness = scheme.metal ?? 1; skin.envMapIntensity = scheme.shine ?? 1; }
 
 // Canopy frame: a dark sill and one hoop, for aircraft that bring no frame of their own (white is glass).

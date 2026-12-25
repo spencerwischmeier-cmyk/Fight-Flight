@@ -59,7 +59,7 @@ export const GEAR = /* glsl */`
     float ring = gearBand(side, 2.55, 0.03, p7) + gearBand(side, 3.2, 0.04, p7);
     float letters = gearBand(side, 2.88, 0.13, p7) * step(0.5, fract(pRound * 2.0 + 0.25)) * step(0.42, gearDice(vec3(floor(pRound * 90.0), 3.0, 7.0))) * clamp(1.5 - pPx.x * 90.0, 0.0, 1.0);
     rubber += vec3(0.022) * (ring + letters) * (1.0 - tread);
-    rubber = mix(rubber, vec3(0.42, 0.035, 0.02), gearBand(pRound, 0.22, 0.011, pPx.x) * step(2.75, side) * (0.6 + 0.3 * grit));
+    rubber = mix(rubber, vec3(0.42, 0.035, 0.02), gearBand(pRound, 0.22, 0.008, pPx.x) * step(2.75, side) * (0.6 + 0.3 * grit));
     diffuseColor.rgb = rubber; metalnessFactor = 0.0; roughnessFactor = mix(0.62, 0.95, max(tread, shoulder)) + 0.05 * (grit - 0.5);
   } else {
     vec3 enamel = vec3(0.56, 0.57, 0.56), dirt = vec3(0.045, 0.037, 0.028), c = enamel; float metal = 0.0, rough = 0.34, soil = 0.16 + 0.5 * grease;
@@ -74,7 +74,7 @@ export const GEAR = /* glsl */`
       float bolt = clamp((0.16 - length(vec2(turn * 0.75, (f - 1.55) * 0.55))) / max(tw, 0.02) + 0.5, 0.0, 1.0);
       c = mix(enamel * 0.92, vec3(0.30, 0.30, 0.31), bolt); metal = 0.6 * bolt;
       soil = 0.22 + 0.5 * smoothstep(1.6, 3.0, f) * (0.5 + 0.7 * cloud) + 0.25 * grease;
-      c = mix(c, vec3(0.42, 0.035, 0.02), gearBand(pRound, 0.22, 0.014, pPx.x) * step(3.0, f) * 0.85);
+      c = mix(c, vec3(0.42, 0.035, 0.02), gearBand(pRound, 0.22, 0.010, pPx.x) * step(3.0, f) * 0.85);
       c = mix(c, vec3(0.006), hole); soil *= 1.0 - hole; dirt = vec3(0.028, 0.026, 0.025);
     } else if (pKind > 2.5) soil = 0.14 + 0.55 * grease + 0.4 * smoothstep(0.36, 0.5, abs(pAlong - 0.5)) * (0.4 + 0.8 * cloud);      // (arms and stays: greased at both ends)
     else if (pKind > 1.5) {      // what slides: hard chrome, wet with its own oil, with a dirty ring where the seal stops
