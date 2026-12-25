@@ -91,15 +91,25 @@ export function plan({ base, thrust = 1, mass = 1, stall = 90, wheels, heightAt 
   const alongAt = t => along[Math.min(n - 1, Math.round(t / F.step))], liftAt = alongAt(lift);
   if (liftAt > L - F.inset - 40) return null;                       // (it would run off the end: no film for this one)
   const sx = x0 - ux * (L / 2 - F.inset), sz = z0 - uz * (L / 2 - F.inset), heading = Math.atan2(-ux, -uz);
-  // The pictures of it (look() below) and when each gives way to the next. The third stands still at the runway's edge, far enough on that
-  // he is still coming as it ends, half way between two of the edge lamps (one every 50 metres), so that none is close before the lens.
-  const cuts = [brakes + 0.3]; cuts[1] = clamp(rotate - 1.4, cuts[0] + 2, cuts[0] + 3); cuts[2] = lift + 0.8;
-  const way = ux * Math.cos(hdg) + uz * Math.sin(hdg) < 0 ? -1 : 1, field = (alongAt(cuts[2]) + 52 - L / 2 + F.inset) * way;      // (along the field, in its own metres)
-  const post = ((Math.round((field - 25) / 50) * 50 + 25) * way) + L / 2 - F.inset;
+  // The pictures of it (look() below) and when each gives way to the next: two films that take turns. Both begin on the brakes and then low behind
+  // him as the burners light. `films[1]`: past the open door of the third shelter across the runway (u 330, its mouth at v 84: src/base-yard.js), as
+  // seen from its back wall, then from the grass as he leaves the ground. `films[0]`: the whole run from the tower. Both end behind him as he climbs.
+  const when = s => { let a = 0, b = n - 1; while (b - a > 1) { const m = (a + b) >> 1; if (along[m] < s) a = m; else b = m; } return b * F.step; };
+  const lit = brakes + 0.3, sheds = ux * Math.cos(hdg) + uz * Math.sin(hdg) < 0 ? 1 : -1, metre = t => L / 2 - F.inset - alongAt(t);      // (which side of him the hangars stand on, 1 his right; where he is in the field's own metres, from the land end)
+  let door = null;
+  if (L === 1000) for (const [at, from, to] of [[338.5, 347, 262], [321.5, 400, 315]]) {      // (from either corner: how much of the runway shows past the door)
+    const a = Math.max(when(L / 2 - F.inset - from), lit + 1.6), b = Math.min(when(L / 2 - F.inset - to), lift - 0.35, a + 1.7);
+    if (b - a > Math.max(0.95, door ? door.b - door.a : 0)) door = { at, a, b, mid: (from + to) / 2 };
+  }
+  const up1 = door ? door.b : clamp(lift - 0.8, lit + 1.6, lift), off = lift + 1.5;
+  let post = metre(up1 + 0.4 * (off - up1)); for (const u of [86, 208, 330]) if (Math.abs(post - u) < 14) post = u - 14;      // (in the grass, not on a shelter's concrete)
+  const films = [
+    { kinds: ['nose', 'burn', 'tower', 'away'], cuts: [lit, clamp(rotate - 1.4, lit + 2, lit + 3), lift + 0.8] },
+    door ? { kinds: ['side', 'burn', 'door', 'grass', 'away'], cuts: [lit, door.a, door.b, off] } : { kinds: ['side', 'burn', 'grass', 'away'], cuts: [lit, up1, off] },
+  ];
 
   return {
-    ux, uz, ground: y0, heading, sit, acc, vStall, brakes, rotate, lift, gearUp, end, start: { x: sx, z: sz }, clear, cuts, post, half: L / 2, away: alongAt(cuts[2]),
-    sheds: way < 0 ? 1 : -1,                                        // which side of him the hangars stand on: 1 his right (they are at -v: src/base.js)
+    ux, uz, ground: y0, heading, sit, acc, vStall, brakes, rotate, lift, gearUp, end, start: { x: sx, z: sz }, clear, films, door, post, half: L / 2, sheds, alongAt,
     // where it is and what it is doing `t` seconds into the film (written into `out`, nothing is made)
     at(t, out = {}) {
       t = clamp(t, 0, end);
@@ -156,7 +166,7 @@ export class Takeoff {
   constructor() {
     this.on = false;             // true while the film is showing
     this.t = 0;                  // seconds into it
-    this.shot = -1;              // which of its four camera shots is up
+    this.shot = -1;              // which of its camera shots is up
     this.plan = null;
     this.now = {};               // where the plan has the aircraft this frame
     this.input = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false, targetHold: false, lookX: 0, lookY: 0, lookActive: false, lookDX: 0, lookDY: 0 };      // what the sound takes for the pilot's hands
@@ -173,7 +183,7 @@ export class Takeoff {
     this.view = '';              // the view this picture wants the aircraft drawn for ('' : whatever it is)
     this._pads = false;          // a controller's button was down when the film began: it must be let go before it can skip
     this._at = new THREE.Vector3(); this._cam = new THREE.Vector3();
-    this.take = 0;               // counts the films: every other one is seen from the tower as he lifts off
+    this.take = 0;               // counts the films: two of them take turns (plan().films)
     this._near = -1;
   }
   // Begin, if there is an airfield and this aircraft has wheels. `o`: { flight, base, heightAt, wheels, size, fly:
@@ -223,45 +233,54 @@ export class Takeoff {
   offBow(o) {
     try { this.deck?.({ ship: o.ship, wheels: o.wheels, stall: o.flight.stallSpeed, size: o.size })?.leave(o.flight); } catch (e) { console.error(e); }
   }
-  // The camera for this frame (round 13: calm, close to the ground, as a man with a long lens would stand there). Low off the
-  // nose while he waits; low behind as the burners light and he goes away down the row of lamps; then from the runway's edge far
-  // on, still, turning after him as he comes and the nose lifts (every other time from the tower); then behind and below as he climbs.
+  // The camera for this frame: calm, close to the ground, as a man with a long lens would stand there, a little unsteady in the hand; what each
+  // picture sees is in plan(). `u` and `v` below are the airfield's own metres (src/base.js: the hangars at -v, the sea at +v and at -u).
   look(camera, aspect = 2) {
     if (!this.on || this._fresh) return;
     if (this.plan.ship) { this.plan.look(camera, this.now, aspect); return; }
-    const P = this.plan, p = this.now, t = this.t, S = this._size, cam = this._cam, at = this._at, C = P.cuts, near = this._near;
-    const shot = t < C[0] ? 0 : t < C[1] ? 1 : t < C[2] ? 2 : 3;
+    const P = this.plan, p = this.now, t = this.t, S = this._size, cam = this._cam, at = this._at, near = this._near, film = P.films[this.take % 2], C = film.cuts;
+    let shot = 0; while (shot < C.length && t >= C[shot]) shot++;
     if (shot !== this.shot) { this.shot = shot; this.onCut?.(shot); }
+    const kind = film.kinds[shot], k = shot ? t - C[shot - 1] : t;
     const rx = -P.uz, rz = P.ux, big = Math.max(S.span, S.length);                  // the aircraft's right, flat on the ground
     const wide = 1 / Math.min(1, aspect / 1.5);      // (a tall screen sees less to either side: the lens opens so the aircraft still fits)
-    let along, side, high, fov, dy = 0, lead = 0;
-    if (shot === 0 && this.take % 2 && P.sheds > 0) {
-      // from the grass beside the runway, between the marshaller with his wands and the man with his thumb up (u 448, v 27 and u 455, v 28.5 in
-      // the field's metres: src/base-crew.js), across to him with the hillside and the field behind
-      along = P.half - FILM.inset - 455 + 0.12 * t; side = -33.5; high = 1.55; dy = 0.9;
-      fov = clamp(lensFor(big, Math.hypot(along, side), 0.4, aspect), 28, 80);
-    } else if (shot === 0) {
+    let along, side, high, fov, dy = 0, lead = 0, on = 0, shake = 0;
+    if (kind === 'side') {
+      // from ahead on the hangars' side, across to him, the open shelter with its lamps, the sea's sky; a slow step along him
+      const far = clamp(big / 21.5, 0.72, 1.15) * (1 + 0.2 * (wide - 1));
+      along = 17 * far - 0.45 * t; side = P.sheds * (15 * far - 0.15 * t); high = 0.7; dy = 1.0;
+      fov = clamp(lensFor(big * 1.2, Math.hypot(along, side), 0.56, aspect), 24, 82);
+    } else if (kind === 'nose') {
       // (close, and looking up a little: he stands large against the sky over the hill, not small in front of it)
       along = S.length * 0.5 + big * (0.25 + 0.12 * (wide - 1)) + 5 - 0.35 * t; side = near * (S.span * 0.5 + big * 0.12 + 2.4 - 0.25 * t); high = 0.55; dy = 1.1;
       fov = clamp(lensFor(big * 1.2, Math.hypot(along, side), 0.62, aspect), 24, 82);
-    } else if (shot === 1) {
-      // on the hangars' far side whatever the sun does: he goes away with the sheds and the tower beyond him
-      const k = t - C[0];
+    } else if (kind === 'burn') {
+      // on the hangars' far side whatever the sun does: he goes away with the sheds and the tower beyond him; the ground shakes as the burners light
       along = -Math.max(S.length * 0.5 + 10, S.span * 1.35 / (2 * Math.tan(39 * DEG) * Math.max(0.2, aspect))) - 0.4 * k; side = -P.sheds * (S.span * 0.5 + 2.4); high = 0.8; dy = 0.5; lead = Math.min(9, 4 + 0.1 * p.along);
-      fov = clamp(40 * wide, 40, 78) - 5 * smooth(0.2, 2.6, k);
-    } else if (shot === 2) {
-      if (this.take % 2) { along = P.post; side = near * 30.5; high = 0.55; dy = 0.5; }      // (in the grass where the gravel ends)
-      else { /* from the tower's gallery (u 62, v -169 in the field's metres) */ along = P.half - FILM.inset - 62 * P.sheds; side = P.sheds * 169.2; high = 21.4; }
-      const far = Math.hypot(along - p.along, side, high - p.up);
-      fov = clamp(lensFor(big, far, 0.5, aspect), 5, 60);
+      fov = clamp(40 * wide, 40, 78) - 5 * smooth(0.2, 2.6, k); shake = 0.004 * p.boost * clamp(1.4 - (p.along - along) / 90, 0, 1);
+    } else if (kind === 'door') {
+      // from the back wall of the shelter, over the wing of the one that lives there: he goes by outside the door
+      along = P.half - FILM.inset - P.door.at; side = -P.sheds * 110.4; high = 3.4; dy = 0.4;
+      fov = clamp(32 * wide, 32, 62); on = (P.half - FILM.inset - P.door.mid - p.along) * (1 - clamp(0.9 - 0.4 * aspect, 0.12, 0.72));      // (hardly turning after him: he crosses the doorway)
+      shake = 0.002 * p.boost;
+    } else if (kind === 'grass' || kind === 'tower') {
+      along = P.half - FILM.inset;
+      if (kind === 'grass') { along -= P.post; side = near === P.sheds ? P.sheds * 38 : -P.sheds * 47; high = 0.6; dy = 0.8; on = 4 - 3 * k; }      // (past him to the hangars and the tower; with the sun behind them, from their side out to the sea)
+      else { along -= 62; side = P.sheds * 169.2; high = 24.6; on = 3; }      // (over the lamps on the mast before the tower)
+      fov = clamp(lensFor(big, Math.hypot(along - p.along, side, high - p.up), kind === 'grass' ? 0.38 : 0.4, aspect), 5, 62);
     } else {
-      // following at most of his pace, so that he climbs away from us with his legs folding
-      along = P.away - (S.length * 1.2 + 7) + 0.78 * (p.along - P.away); side = -S.span * 0.3; high = 1.1; dy = -0.4;
-      fov = clamp(31 * wide, 31, 78);
+      // he climbs away from us, out over the sea, his legs folding: we hardly follow, and the end of the runway stays below him
+      const from = P.alongAt(C[C.length - 1]);
+      along = from - (S.length * 1.2 + 7) + 0.5 * (p.along - from); side = -S.span * 0.3; high = 1.1;
+      const far = Math.hypot(p.along - along, p.up);
+      fov = clamp(31 * wide, 31, 78) - 10 * smooth(0, 1.6, k); dy = -0.4 - far * Math.tan(Math.min(0.24 * fov, 8) * DEG) * smooth(-0.6, 1, k);
     }
-    at.set(p.x + rx * lead * P.sheds * 0.35, p.y + dy, p.z + rz * lead * P.sheds * 0.35);
+    at.set(p.x + P.ux * on + rx * lead * P.sheds * 0.35, p.y + dy, p.z + P.uz * on + rz * lead * P.sheds * 0.35);
     cam.set(P.start.x + P.ux * along + rx * side, P.ground + high, P.start.z + P.uz * along + rz * side);
     if (this._ground) { const g = this._ground(cam.x, cam.z); if (Number.isFinite(g)) cam.y = Math.max(cam.y, g + Math.min(high, 1.1)); }
+    // the hand that holds it: half a hundredth of the picture, slowly; and the engines' shaking, where they are near
+    const hand = cam.distanceTo(at) * Math.min(1, fov * DEG), sway = 0.0035 * hand * (Math.sin(1.3 * t + 0.7) + 0.5 * Math.sin(3.1 * t));
+    at.y += hand * (0.003 * (Math.sin(1.7 * t) + 0.5 * Math.sin(2.9 * t + 1.3)) + shake * Math.sin(61 * t) * Math.sin(17 * t)); at.x += rx * sway; at.z += rz * sway;
     camera.position.copy(cam);
     camera.up.set(0, 1, 0);
     camera.lookAt(at);
