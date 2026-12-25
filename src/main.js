@@ -489,13 +489,14 @@ film.onGear = () => { sound.play?.('gearUp'); };                 // the legs sta
 const skipFilm = e => { if (film.on && !e?.repeat) film.skip(); };      // (a key held down since before the film is not a press)
 
 let last = 0, hudClock = 0, pauseDraws = 0;      // pauseDraws: frames still to draw while paused (see tick)
-const ahead = game.ahead = new Ahead();          // work done a step a frame while nobody is flying (src/ahead.js)
+const ahead = new Ahead();                       // work done a step a frame while nobody is flying (src/ahead.js)
+if (!STILL) game.ahead = ahead;                  // (the test rig has no frames of its own: there everything is built when it is asked for)
 let aheadIn = 200;                               // frames until the friends' shapes are asked for (the skies first)
 // The friends' shapes are asked for behind the title, the hangar and the briefing: the player's own kind (a wingman
 // flies what the player flies), and on a briefing the transport too (the one other kind a mission brings).
 function workAhead() {
-  if (started || STILL || NOWARM || lost) return;
-  if (--aheadIn <= 0 && !game.hangar?.isOpen && !jet.job) {
+  if (started || lost) return;
+  if (!NOWARM && --aheadIn <= 0 && !game.hangar?.isOpen && !jet.job) {
     aheadIn = 45;
     const id = jet.airframeId; if (id) ahead.want('friend:' + id, () => friendAhead(id, combat, jet));
     if (sound.scene === 'brief') ahead.want('friend:bw52', () => friendAhead('bw52', combat, jet));
@@ -915,7 +916,7 @@ async function boot() {
 }
 let savedAll = false;
 function saveEverything() {
-  if (savedAll || params.has('nosw')) return;
+  if (savedAll || params.has('nosw') || (navigator.connection?.saveData && !shell.standalone)) return;      // (not when the phone asks sites to spare its data, unless the game is installed)
   savedAll = true;
   const clips = Object.values(SFX).flatMap(x => x.files.map(f => `audio/sfx/${f}.mp3`))
     .concat(Object.values(VOICE).flatMap(g => g.lines.flatMap(l => l.slice(1).map(f => `audio/voice/${f}.mp3`))), Object.values(MUSIC).flatMap(v => Array.isArray(v) ? v : Object.values(v)).map(m => `audio/music/${m[0]}.mp3`));
