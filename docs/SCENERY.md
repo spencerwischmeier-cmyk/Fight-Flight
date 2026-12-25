@@ -197,7 +197,7 @@ only if a flight begins there. The warm-up behind the title builds its two shade
 
 A pixel of open snow takes 8 texture reads, of rock 12 (as the gorge's), of drift ice 5 (over the sea's own 5 to 8). One new texture, 256 x 256 in two channels (0.17 MB): the ice plates.
 In the land's shader `NORTH` is the snow, `aIce` how much of a spot is ice. Snow lies where the ground is not too steep; its brightness (`white`) is set so that noon stays below white. `world.chill(k)` darkens
-the water, from 17 km out to 9. To move an iceberg or add one, change a line of `BERGS`; `driftAt` says where the plates lie. `node tools/scenerynorthtest.node.mjs` checks all of it (25 checks).
+the water, from 17 km out to 9. To move an iceberg or add one, change a line of `BERGS`; `driftAt` says where the plates lie. `node tools/scenerynorthtest.node.mjs` checks all of it (23 checks).
 
 **Parts by distance** (`splitUp`, `showParts` in `src/scenery.js`): the gorge and the north are drawn in 25 parts, each kept in three grades: every point of the grid within 2,300 m (gorge) or 1,700 m (north), every other to 5,000 m, every third beyond; on "Smoothest" 260 m and 1,500 m, so that the rock beside the wing is the rock that is solid. A curtain of 140 m hangs from
 each part's edges, so no gap shows where the grades meet. The gorge's parts are now built as somebody comes near and not at the start.
