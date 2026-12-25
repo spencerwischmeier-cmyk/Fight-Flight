@@ -12,7 +12,7 @@ import { makeSkyClouds } from './sky-clouds.js';
 import { Storm } from './storm.js';
 import { TOWNS, PAD, SEGS, STACK, FAR, COUNTRY_GLSL, frameOf, spotOf, roadSegments, buildTown, townLamps } from './town.js';
 import { Trees } from './trees.js';
-import { AIR_VERT, AIR_FRAG, airMesh, archMesh, keepOut, publish } from './gorge.js';
+import { AIR_VERT, AIR_FRAG, airMesh, archMesh, archTop, archBetween, archNear, keepOut, publish } from './gorge.js';
 import { makeGround } from './ground.js';
 import { Life } from './life.js';
 import { CRAGS, findFeet, buildCrags } from './crags.js';
@@ -648,6 +648,7 @@ export function install() {
   // "Smoothest" draws the land from every other grid point
   let detail = 0, triangles = 0;
   const copy = { dx: 0, dz: 0, fade: 1 };
+  let falls = 0;
   const setDetail = step => {
     detail = step; triangles = 0;
     for (const it of items) {
@@ -683,6 +684,10 @@ export function install() {
     seeTowns(camera);
     trees?.update(camera, step === 2);
     life?.update(camera, step === 2);
+    // how near the closest waterfall is, 1 at its foot and 0 from 1,500 m on, for whoever makes its sound
+    let fall = 1500;
+    if (gorge) for (const f of gorge.falls) fall = Math.min(fall, Math.hypot(wrap(f.x - cx), wrap(f.z - cz), Math.max(0, camera.position.y - f.top)));
+    falls = (1 - fall / 1500) ** 2;
     if (storm.on) { if (jet.studio) storm.rest(); else weather(camera, time); }      // (it does not rain in the hangar's showroom)
   };
 
@@ -718,8 +723,20 @@ export function install() {
   // solid ground: the jet skims over land the way it skims over the sea
   const ground = (x, z) => heightAt(islands, x, z);
   if (!off) flight.ground = ground;
+  // the same with a height: a point inside one of the gorge's arches is under its top, as a point inside a hill is (for missiles, rounds and wrecks)
+  const homeOf = d => d - 65536 * Math.round(d / 65536);
+  const solid = (x, z, y) => {
+    const h = heightAt(islands, x, z);
+    return y === undefined || y > 300 || !cleft || y < h ? h : Math.max(h, archTop(homeOf(x - cleft.isl.x), y, homeOf(z - cleft.isl.z)));
+  };
   // ...but a sheer wall or an arch holds it off instead of throwing it up over the top (flight.js asks before it looks at the ground)
-  if (cleft) flight.walls = f => keepOut(f, cleft.isl, ground);
+  // (a touch is heard and felt as a skim over the ground is, at most twice a second for as long as it is leaned on)
+  let scraped = -9;
+  if (cleft) flight.walls = f => {
+    const hit = keepOut(f, cleft.isl, ground);
+    if (hit && game.started && !game.combat?.player?.dead) { const now = performance.now() / 1000; if (now - scraped > 0.55) { scraped = now; game.combat?.emit?.('skim', Math.round(f.speed * 0.1), 'land'); } }
+    return hit;
+  };
 
   // ---- skies. 'dusk' is the sky everything was built under a moment ago, kept exactly; the others are worked
   // out the first time they are asked for (a fraction of a second) and kept, so going back to one is instant.
@@ -816,8 +833,11 @@ export function install() {
     // x, z: the middle; radius: half the square it sits in (sea included); land: how far the land itself reaches
     islands: islands.map(s => ({ name: s.name, kind: s.kind, x: s.x, z: s.z, radius: s.radius, land: landReach(s), peak: s.peak })),
     ships: [],                                            // none yet
-    heightAt: ground,                                     // metres of ground above the sea at (x, z); 0 over water
-    landBetween: (p, q) => landBetween(islands, p, q),     // is there land in the way between two points?
+    heightAt: solid,                                      // metres of ground above the sea at (x, z); 0 over water. With a height as well, (x, z, y), an arch counts for what is inside it
+    // is there land, or an arch, in the way between two points?
+    landBetween: (p, q) => landBetween(islands, p, q) || (!!cleft && archBetween(homeOf(p.x - cleft.isl.x), p.y, homeOf(p.z - cleft.isl.z), q.x - p.x, q.y - p.y, q.z - p.z)),
+    archNear: (x, z) => (cleft ? archNear(homeOf(x - cleft.isl.x), homeOf(z - cleft.isl.z)) : 0),      // how high an arch within 700 m stands, for whoever flies by the ground ahead; 0 if none
+    get falls() { return falls; },                        // how near the camera is to a waterfall, 0 to 1
     setWeather(name) { return setSky(name); },            // (the weather comes with the sky)
     setSky,                                               // 'dusk' | 'dawn' | 'noon' | 'overcast' | 'night' | 'storm'; false if unknown
     get sky() { return sky; },

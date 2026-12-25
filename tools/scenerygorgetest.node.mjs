@@ -3,7 +3,7 @@
 // usage: node tools/scenerygorgetest.node.mjs
 import { Flight } from '../src/flight.js';
 import { buildIslands, heightAt } from '../src/island-shape.js';
-import { LINES, airMesh, archAt, archMesh, arches, keepOut, publish } from '../src/gorge.js';
+import { LINES, airMesh, archAt, archBetween, archMesh, archNear, archTop, arches, keepOut, publish } from '../src/gorge.js';
 let fails = 0;
 const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, extra); };
 const islands = buildIslands(), isl = islands.find(i => i.kind === 'gorge'), ground = (x, z) => heightAt(islands, x, z);
@@ -73,6 +73,19 @@ for (const [i, a] of line.arches.entries()) {
   check(`arch ${i + 1} can be flown under at 90 m without a touch`, r.touched === 0 && past > 100, `${r.touched} touches, ${Math.round(past)} m past`);
   const h = fly(a.x - fx * 300, (a.top + a.under) / 2, a.z - fz * 300, Math.atan2(-fx, -fz), 4), gone = (h.f.pos.x - a.x) * fx + (h.f.pos.z - a.z) * fz;
   check(`arch ${i + 1} flown straight at is solid`, h.touched > 0 && h.inside === 0 && h.up < 45 && gone > 60, `${h.touched} frames against it, then ${Math.round(gone)} m past, up ${h.up.toFixed(0)} m at most in a frame`);
+}
+{ // the arches, for missiles, rounds, locks and whoever flies by the ground ahead
+  let steps = 0, wrong = 0;
+  for (const a of line.arches) {
+    const fx = Math.cos(a.heading), fz = Math.sin(a.heading), x = a.x - isl.x, z = a.z - isl.z, mid = (a.top + a.under) / 2;
+    check('inside an arch is under its top; under it, over it and beside it is not', Math.abs(archTop(x, mid, z) - a.top) < 8 && !archTop(x, a.under - 12, z) && !archTop(x, a.top + 12, z) && !archTop(x + fx * 120, mid, z + fz * 120));
+    check('it stands in the way through it and not in the way below it', archBetween(x - fx * 900, mid, z - fz * 900, fx * 1800, 0, fz * 1800) && !archBetween(x - fx * 900, 60, z - fz * 900, fx * 1800, 0, fz * 1800) && !archBetween(x - fx * 900, mid, z - fz * 900, fx * 700, 0, fz * 700));
+    check('...nor over it, and it is found from any distance', !archBetween(x - fx * 4000, a.top + 60, z - fz * 4000, fx * 8000, 0, fz * 8000) && archBetween(x - fx * 4000, mid, z - fz * 4000, fx * 8000, 0, fz * 8000));
+    check('a jet told of it 700 m off', archNear(x - fx * 690, z - fz * 690) > a.top && archNear(x - fx * 900, z - fz * 900) === 0);
+    // a missile at 900 m/s in sixtieths of a second never slips through
+    for (let off = 0; off < 15; off++) { let hit = false; for (let s = -200 + off; s < 200; s += 15) if (archTop(x + fx * s, mid, z + fz * s)) hit = true; steps++; if (!hit) wrong++; }
+  }
+  check('nothing at 900 m/s slips through one', wrong === 0, `${steps} tries`);
 }
 { // away from Cleftmoor nothing is different
   let any = 0; for (const p of [[25600, 60, 38400], [36200, 1300, 28400], [25350, 200, 12750]]) { const f = new Flight({ pitch: 0 }); f.pos.set(...p); if (keepOut(f, isl, ground)) any++; }

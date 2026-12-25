@@ -1011,7 +1011,7 @@ export class Combat {
   // for the turn, pulling, gaining and losing speed. rate: the turn it may use (rad/s); want: the speed it wants.
   _fly(e, goal, rate, want, dt) {
     const k = e.k;
-    const G = this.ground, land = G ? Math.max(G(e.pos.x, e.pos.z), G(e.pos.x + e.vel.x * 2.5, e.pos.z + e.vel.z * 2.5), G(e.pos.x + e.vel.x * 5, e.pos.z + e.vel.z * 5)) : 0;
+    const G = this.ground, land = G ? Math.max(G(e.pos.x, e.pos.z), G(e.pos.x + e.vel.x * 2.5, e.pos.z + e.vel.z * 2.5), G(e.pos.x + e.vel.x * 5, e.pos.z + e.vel.z * 5), this.archNear?.(e.pos.x, e.pos.z) ?? 0) : 0;
     const floor = e.low ?? (k.low ? k.low * 0.6 : 400);          // (a friend keeping station follows the player lower than this: see _friend)
     if (e.pos.y < land + floor) goal.y = Math.max(goal.y, e.pos.y + 900);
     if (e.pos.y > 7800) goal.y = Math.min(goal.y, e.pos.y - 900);
@@ -1112,7 +1112,7 @@ export class Combat {
     e.bank += e.spin * dt;
     attitude(e.fwd, e.bank, e.right, e.quat);
     this.trails.feed(e.trail, placeOf((e.anchors ?? enemyAnchors(e.kind)).nozzles[0], e.quat, e.pos, _a), this.now, 0.05);
-    const land = this.ground && e.pos.y < 1200 ? this.ground(e.pos.x, e.pos.z) : 0;
+    const land = this.ground && e.pos.y < 1200 ? this.ground(e.pos.x, e.pos.z, e.pos.y) : 0;
     if (e.fall <= 0 || e.pos.y < land + 5) this._breakUp(e, land);
   }
   // The end of a falling jet: the big blast, and the rest of its pieces thrown clear (see _throw), a few of them smoking.
@@ -1446,7 +1446,7 @@ export class Combat {
     for (let i = 0, T = this.tracers.items; i < T.length; i++) {
       const t = T[i];
       if (!t.alive) continue;
-      const under = G && t.pos.y < G(t.pos.x, t.pos.z);          // into the land: it stops there (once the things standing on the land have been tried)
+      const under = G && t.pos.y < G(t.pos.x, t.pos.z, t.pos.y);          // into the land: it stops there (once the things standing on the land have been tried)
       if (under && t.foe) { t.alive = false; continue; }
       _a.subVectors(t.pos, t.prev);
       const L2 = _a.lengthSq();
@@ -1676,7 +1676,7 @@ export class Combat {
       }
     }
     m.pos.addScaledVector(m.dir, m.speed * dt);
-    const land = this.ground ? this.ground(m.pos.x, m.pos.z) : 0;
+    const land = this.ground ? this.ground(m.pos.x, m.pos.z, m.pos.y) : 0;
     if (m.life <= 0 || m.pos.y < land + 3) {
       if (m.target) this._lost(m);
       if (land > 0 && m.life > 0) {          // into the land: it goes off there, and a site standing close by is caught in it

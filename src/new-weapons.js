@@ -50,7 +50,7 @@ export function bombFlies(C, m, dt) {
   C._steer(m.dir, _b, W.turn * dt);
   m.speed += (m.max - m.speed) * (1 - Math.exp(-dt * 0.9));
   m.pos.addScaledVector(m.dir, m.speed * dt);
-  const land = Math.max(0, C.ground ? C.ground(m.pos.x, m.pos.z) : 0);
+  const land = Math.max(0, C.ground ? C.ground(m.pos.x, m.pos.z, m.pos.y) : 0);
   const there = T && T.alive && (T.site ? d < W.fuse : C._hullDist2(T, m.pos) < W.fuse * W.fuse);
   if (!there && d > 20 && m.pos.y > land + 2 && m.life > 0) { C.ribbons.feed(m.ribbon, m.pos, C.now, 0.06); return; }
   m.pos.y = Math.max(m.pos.y, land + 2);
@@ -109,7 +109,7 @@ export function beamStep(C, dt) {
   if (!e) {
     B.to.copy(P.pos).addScaledVector(P.fwd, W.range);
     const G = C.ground;          // (it stops at the land and the sea)
-    for (let i = 1; i <= 8; i++) { _a.copy(P.pos).addScaledVector(P.fwd, W.range * i / 8); if (_a.y < Math.max(0, G ? G(_a.x, _a.z) : 0)) { B.to.copy(_a); break; } }
+    for (let i = 1; i <= 8; i++) { _a.copy(P.pos).addScaledVector(P.fwd, W.range * i / 8); if (_a.y < Math.max(0, G ? G(_a.x, _a.z, _a.y) : 0)) { B.to.copy(_a); break; } }
   } else {
     B.to.copy(e.pos); B.held += dt; e.hitT = Math.max(e.hitT, C.now + (B.held > W.through * 0.6 ? 0.05 : 0));
     if ((B.tick -= dt) <= 0) {

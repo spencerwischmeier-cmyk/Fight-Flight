@@ -116,6 +116,31 @@ export function archAt(x, y, z, room = 0) {
   }
   return null;
 }
+// For the fight, all in the island's own metres: the top of the arch a point is inside of (0: none); whether an arch stands in the way
+// from one point to another; and, for whoever flies by looking at the ground ahead, how high an arch within 700 m stands (0: none near),
+// so that a jet with nobody at the stick has climbed over it by the time it gets there.
+export function archTop(x, y, z) {
+  if (y > 300) return 0;
+  for (const a of arches) {
+    const dx = x - a.x, dz = z - a.z, s = dx * a.nx + dz * a.nz, u = dx * a.nz - dz * a.nx;
+    if (Math.abs(s) > a.reach || Math.abs(u) > 90) continue;
+    const b = bar(a, s);
+    if (y < b.y1 && y > b.y0 && Math.abs(u) < b.w) return b.y1;
+  }
+  return 0;
+}
+export function archBetween(x, y, z, dx, dy, dz) {
+  if (Math.min(y, y + dy) > 300) return false;
+  const l2 = dx * dx + dy * dy + dz * dz;
+  if (l2 < 1) return false;
+  for (const a of arches) {
+    const t = ((a.x - x) * dx + (a.z - z) * dz) / Math.max(dx * dx + dz * dz, 1), l = Math.sqrt(l2), r = (a.reach + 100) / l;
+    const t0 = Math.max(0, t - r), t1 = Math.min(1, t + r);
+    for (let k = t0; k <= t1; k += 22 / l) if (archTop(x + dx * k, y + dy * k, z + dz * k)) return true;
+  }
+  return false;
+}
+export function archNear(x, z) { for (const a of arches) if (Math.hypot(x - a.x, z - a.z) < 700) return a.top + 30; return 0; }
 // The bars as a mesh: rings of twelve corners, roughened, run into the walls at both ends. { pos, nor, idx }
 export function archMesh() {
   const pos = [], idx = [], N = 32, R = 12;
@@ -176,7 +201,7 @@ export function airMesh(heightAt) {
       for (let k = -2; k <= 2; k++) { const w = k / 2 * f.wide * spread; pos.push(x - dz * w, y, z + dx * w); air.push(k / 2, run, 1, 1); }
     }
     strip(rows.length, 5);
-    falls.push({ x: p[0] + dx * (rows[0][0] + 20), z: p[1] + dz * (rows[0][0] + 20), y: top, wide: f.wide * 2 });
+    falls.push({ x: p[0] + dx * (rows[0][0] + 20), z: p[1] + dz * (rows[0][0] + 20), y: top, wide: f.wide * 2, sx: p[0] + dx * (rows[0][0] - 12), sz: p[1] + dz * (rows[0][0] - 12) });      // (sx, sz: where its spray stands, clear of the rock)
   }
   const near = (x, z) => { let m = 1e9; for (const f of falls) m = Math.min(m, Math.hypot(x - f.x, z - f.z)); return m; };
   for (const y of [11, 34]) for (const L of LINES) {
@@ -193,9 +218,9 @@ export function airMesh(heightAt) {
   }
   // spray where each fall meets the water: a soft upright sheet across its foot
   for (const f of falls) {
-    const a = f.wide * 1.1;
+    const a = f.wide * 1.25;
     for (const [ux, uz] of [[1, 0], [0, 1]]) {
-      for (let j = 0; j < 4; j++) for (let k = -2; k <= 2; k++) { pos.push(f.x + ux * k / 2 * a, j * 22 - 2, f.z + uz * k / 2 * a); air.push(k / 2, j * 22 + ux * 900, 1.5 * [1, 0.9, 0.45, 0][j], 0); }
+      for (let j = 0; j < 4; j++) for (let k = -2; k <= 2; k++) { pos.push(f.sx + ux * k / 2 * a, j * 27 - 2, f.sz + uz * k / 2 * a); air.push(k / 2, j * 27 + ux * 900, 2.3 * [1, 0.85, 0.4, 0][j], 0); }
       strip(4, 5);
     }
   }
@@ -215,10 +240,13 @@ varying vec4 vAir;
 varying vec3 vWorld;
 void main() {
   vec3 to = vWorld - cameraPosition;
-  float dist = length(to), side = 1.0 - vAir.x * vAir.x, a;
+  float dist = length(to), side = 1.0 - vAir.x * vAir.x, a, white = 1.0;
   if (vAir.w > 0.5) {                                       // falling water: long streaks, two speeds, frayed at the sides
-    float n = texture2D(uNoise, vec2(vAir.x * 0.16, vAir.y / 260.0 + uTime * 0.17)).r, m = texture2D(uNoise, vec2(vAir.x * 0.43 + 0.3, vAir.y / 120.0 + uTime * 0.27)).g;
-    a = smoothstep(0.30, 0.62, n * 0.6 + m * 0.4 + 0.24 * side - 0.10) * smoothstep(0.0, 0.35, side) * 0.92;
+    // in ropes that thicken and tear as they drop, white where they are thick and grey-blue where the rock shows through
+    float n = texture2D(uNoise, vec2(vAir.x * 0.13, vAir.y / 420.0 + uTime * 0.105)).r, m = texture2D(uNoise, vec2(vAir.x * 0.50 + 0.3, vAir.y / 230.0 + uTime * 0.20)).g, q = texture2D(uNoise, vec2(vAir.x * 0.07 + 0.6, vAir.y / 95.0 + uTime * 0.44)).r;
+    float rope = n * 0.40 + m * 0.42 + q * 0.18;
+    a = smoothstep(0.34, 0.60, rope + 0.30 * side - 0.17) * smoothstep(0.0, 0.25 + 0.5 * m, side) * 0.96;
+    white = mix(0.50, 1.22, smoothstep(0.38, 0.60, rope));
   } else {
     float n = texture2D(uNoise, vWorld.xz / 620.0 + vec2(uTime * 0.006, uTime * 0.003) + vAir.y * 0.0003).r, m = texture2D(uNoise, vWorld.xz / 170.0 - uTime * 0.008 + vWorld.y / 90.0).g;
     a = vAir.z * smoothstep(0.26, 0.76, n * 0.75 + m * 0.25) * side * side * 0.55;
@@ -226,7 +254,7 @@ void main() {
     a *= smoothstep(6.0, 70.0, dist) * smoothstep(0.0, 16.0, abs(cameraPosition.y - vWorld.y) + (vAir.z > 0.0 ? 0.03 * dist : 0.0));
   }
   float sun = 0.35 + 0.65 * smoothstep(0.0, 260.0, vWorld.y);
-  vec3 col = (uAmbSky * 1.7 + vec3(0.8, 0.95, 1.15) * uFill * 0.55) * uAmbK + uSunLow * uSunK * 0.13 * sun * (0.3 + max(uSunDir.y, 0.0));
+  vec3 col = white * (uAmbSky * 1.7 + vec3(0.8, 0.95, 1.15) * uFill * 0.55) * uAmbK + white * uSunLow * uSunK * 0.13 * sun * (0.3 + max(uSunDir.y, 0.0));
   float h0 = cameraPosition.y, h1 = max(vWorld.y, 0.0), dh = h0 - h1;
   float thick = abs(dh) > 1.0 ? 1300.0 * (exp(-h1 / 1300.0) - exp(-h0 / 1300.0)) / dh : exp(-h0 / 1300.0);
   vec2 az = normalize(to.xz + 1e-4);
