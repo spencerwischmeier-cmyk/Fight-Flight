@@ -107,9 +107,9 @@ for (const [w, h] of [[844, 390], [390, 844]]) {
   const at = `${w}x${h}`;
   await size(w, h); await sleep(600); await frames(2);
   // ---- title
-  const t0 = await page.evaluate(() => ({ fly: document.getElementById('fly').textContent, amber: getComputedStyle(document.getElementById('campaign')).borderTopColor, plain: getComputedStyle(document.getElementById('fly')).borderTopColor,
+  const t0 = await page.evaluate(() => ({ fly: document.getElementById('fly').textContent, amber: getComputedStyle(document.getElementById('go-first')).borderTopColor, first: document.getElementById('go-first').textContent, plain: getComputedStyle(document.getElementById('fly')).borderTopColor,
     shown: ['campaign', 'fly', 'hangar-open', 'help-open', 'settings-open'].filter(id => !document.getElementById(id).hidden) }));
-  check(`${at} title: Campaign is the amber main button, Free flight a plain one`, t0.shown.length === 5 && t0.fly === 'Free flight' && t0.amber === 'rgb(255, 180, 94)' && t0.plain !== t0.amber, JSON.stringify(t0));
+  check(`${at} title: what comes next is the amber main button (round 13), Free flight a plain one`, t0.shown.length === 5 && t0.fly === 'Free flight' && t0.amber === 'rgb(255, 180, 94)' && t0.plain !== t0.amber, JSON.stringify(t0));
   await fits(`${at} title`, '#start', 4);
   await shot(`title-${at}`);
   // ---- How to fly
@@ -326,7 +326,7 @@ const seek = async (sel, across = false) => {
   return false;
 };
 await press(DOWN); const a1 = await st();
-check('pad: the first push brings the ring out on Campaign, with the button hints', a1.ring === 'campaign' && await page.evaluate(() => getComputedStyle(document.querySelector('#start .padhint')).display !== 'none'), JSON.stringify(a1.ring));
+check('pad: the first push brings the ring out on the first button, with the button hints', a1.ring === 'go-first' && await page.evaluate(() => getComputedStyle(document.querySelector('#start .padhint')).display !== 'none'), JSON.stringify(a1.ring));
 // (the hangar bot's question: Cross used to start a flight whatever had the ring)
 await seek('#hangar-open'); await press(CROSS); await frames(3); const a2 = await st();
 check('pad: Cross on Hangar opens the hangar and does not start a flight', a2.hangar && !a2.started && !a2.flying, JSON.stringify(a2));
@@ -393,8 +393,9 @@ await press(OPTIONS); await seek('#quit'); await press(CROSS); await frames(4);
 // ================================================================ a little by keyboard
 await page.keyboard.press('ArrowDown'); await frames(2);
 await page.evaluate(() => { const G = window.__game; G.nav.forget(document.getElementById('start')); document.activeElement?.blur(); dispatchEvent(new Event('pointerdown')); });
+await page.evaluate(() => { const G = window.__game; G.store.set('school', 'done'); G.hangar.title.render(); });      // (the first button is then the next mission, not flight school)
 await page.keyboard.press('Enter'); await frames(3); const k1 = await st();
-check('keys: Enter on the title with Campaign and Hangar showing opens the campaign, it does not start a flight', k1.mission && !k1.started && !k1.flying, JSON.stringify(k1));
+check('keys: Enter on the title opens the briefing that comes next, it does not start a flight', k1.mission && !k1.started && !k1.flying, JSON.stringify(k1));
 await page.keyboard.press('Escape'); await frames(3); const k2 = await st();
 let onFly = false;
 for (let i = 0; i < 6 && !onFly; i++) { await page.keyboard.press(i === 0 ? 'ArrowDown' : 'ArrowRight'); onFly = (await st()).ring === 'fly'; }

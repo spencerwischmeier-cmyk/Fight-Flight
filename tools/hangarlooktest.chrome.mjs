@@ -1,10 +1,9 @@
 // The showroom's fixed looks, pictured in headless Chrome through the test hook (single frames, nothing in real
 // time): Nose, Cockpit, Tail, Above and Wheels on three aircraft (a small one, the swing-wing, the flying wing) at
 // three phone sizes, each aimed from that aircraft's own anchors; the camera above the floor in every one; the row
-// of looks on screen, 44 px, clear of the way back; "Move" there only when the drawing code can show moving parts,
-// and what each press shows; the aircraft's age on its card. About 40 seconds. Pictures: shots/look-<size>-<id>-<look>.png
-// (round 8: every wheel in the picture from Wheels and the floor drawn right up to the camera; the name of what is
-// moved clear of the buttons at every size; "Move" pressed while the last is easing; "Look closer" left half way)
+// of looks on screen, 44 px, clear of the way back; "Parts" there only when the drawing code can show moving parts;
+// the aircraft's age on its card. About 40 seconds. Pictures: shots/look-<size>-<id>-<look>.png
+// (round 8: every wheel in the picture from Wheels and the floor drawn right up to the camera)
 // usage: flock -w 300 /tmp/chrome.lock node tools/hangarlooktest.chrome.mjs [land] [small] [port] [wide]
 // (`wide`, 1024x600, is only run when named: the row beside the panel, pictured as shots/wide-*.png)
 import puppeteer from 'puppeteer-core';
@@ -121,67 +120,9 @@ for (const [name, w, h] of SIZES) {
         return { n: bs.length, names: bs.map(b => b.textContent).join(), low: rs.filter(r => r.width < 43.5 || r.height < 43.5).length, off: rs.filter(r => r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight).length, over: rs.filter(hit).length,
           rows: new Set(rs.map(r => Math.round(r.top))).size, move: !document.querySelector('#hg-move').hidden, can: typeof window.__flight.game.jet.show === 'function' };
       });
-      check(`${name}: the looks beside the way back: five and "Move" only if parts can be shown, each 44 px, on screen, clear of it`, row.n === (row.can ? 6 : 5) && row.move === row.can && row.low === 0 && row.off === 0 && row.over === 0 && /^Nose,Cockpit,Tail,Above,Wheels/.test(row.names), JSON.stringify(row));
+      check(`${name}: the looks beside the way back: five and "Parts" only if parts can be shown, each 44 px, on screen, clear of it`, row.n === (row.can ? 6 : 5) && row.move === row.can && row.low === 0 && row.off === 0 && row.over === 0 && /^Nose,Cockpit,Tail,Above,Wheels/.test(row.names), JSON.stringify(row));
     }
-    // moving parts, on the swing-wing: each press pictured at the first size (only when the drawing code has `show`)
-    if (jet === 'vg31') {
-      const can = await page.evaluate(() => typeof window.__flight.game.jet.show === 'function');
-      const said = [];
-      let capOk = true, capAt = null;
-      for (let i = 0; can && i < (name === 'land' ? 6 : 1); i++) {
-        const m = await page.evaluate(async (w, h, i) => {
-          const g = window.__flight.game; if (!i) g.hangar.lookFrom('above', true);
-          document.querySelector('#hg-move').click();
-          for (let k = 0; k < 60; k++) g.jet.update(0.05, g.flight);      // (the parts ease out: three seconds, no picture drawn)
-          for (let k = 0; k < 2; k++) window.__flight.still({ w, h, cam: 'orbit', orbit: g.rig.orbit, dt: 0.05 });
-          const cap = document.querySelector('#hg-moved'), r = cap.getBoundingClientRect(), hit = q => !(r.right <= q.left || r.left >= q.right || r.bottom <= q.top || r.top >= q.bottom);
-          const others = [...document.querySelectorAll('#hg-looks button, #hg-look')].filter(b => b.getClientRects().length > 0).map(b => b.getBoundingClientRect());
-          return { moved: g.hangar.moved, cap: cap.hidden ? '' : cap.textContent, on: cap.hidden || (r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight), over: cap.hidden ? 0 : others.filter(hit).length,
-            at: cap.hidden ? null : [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)] };
-        }, w, h, i);
-        said.push(m.moved ?? 'rest');
-        if (!m.on) said.push('CAPTION OFF SCREEN');
-        if (!m.on || m.over) capOk = false;
-        if (m.at) capAt = m.at;
-        await page.screenshot({ path: `shots/move-${name === 'land' ? '' : name + '-'}${i}-${(m.moved ?? 'rest').replace(/\W+/g, '-').toLowerCase()}.png` });
-      }
-      if (name === 'land') check('Move: there with `jet.show`, and each press names the next; without it, no button', can ? said.join() === 'Flaps and slats out,Airbrake out,Wings swept,Stick over,Pipes open,rest' : true, can ? said.join() : 'game.jet.show is not there in this copy: the button stays away');
-      if (can) check(`${name}: the name of what is moved is on screen, over the row, on no button`, capOk && capAt !== null, JSON.stringify({ said, capAt }));
-      if (can) {
-        // (round 8) a press while the last is still easing, and leaving "Look closer" half way through one
-        const q = await page.evaluate(async (w, h) => {
-          const g = window.__flight.game, H = g.hangar, btn = document.querySelector('#hg-move'), now = () => ({ ...g.jet.showIn.now }), frames = n => { for (let k = 0; k < n; k++) g.jet.update(0.05, g.flight); }, draw = () => window.__flight.still({ w, h, cam: 'orbit', orbit: g.rig.orbit, dt: 0.001 });
-          H.move(null); frames(60);
-          const rest = now();
-          btn.click(); frames(6); const half = now(), said1 = H.moved;                 // flaps on their way out
-          btn.click(); frames(6); const mid = now(), said2 = H.moved, cap2 = document.querySelector('#hg-moved').textContent;      // the airbrake asked for before they are out
-          frames(80); const end = now();
-          btn.click(); frames(8); const said3 = H.moved, swept = now(); draw();       // wings on their way back
-          return { rest, half, mid, end, said1, said2, cap2, said3, swept };
-        }, w, h);
-        await page.screenshot({ path: `shots/move-${name}-pressed-early.png` });
-        const near = (a, b) => Object.keys(a).every(k => Math.abs(a[k] - b[k]) < 0.02);
-        check(`${name}: "Move" pressed while the last is still easing: the name is the new one at once, nothing jumps, and it ends with only the new one out`, q.said1 === 'Flaps and slats out' && q.half.flap > q.rest.flap + 0.02 && q.half.flap < q.rest.flap + 0.98
-          && q.said2 === 'Airbrake out' && q.cap2 === 'Airbrake out' && q.mid.brake > 0.02 && q.mid.brake < 0.98 && q.mid.flap > q.rest.flap + 0.005 && Math.abs(q.end.flap - q.rest.flap) < 0.02 && q.end.brake > 0.98,
-          JSON.stringify({ half: q.half.flap.toFixed(2), mid: [q.mid.flap.toFixed(2), q.mid.brake.toFixed(2)], end: [q.end.flap.toFixed(2), q.end.brake.toFixed(2)] }));
-        const left = await page.evaluate(async (w, h) => {
-          const g = window.__flight.game, H = g.hangar, frames = n => { for (let k = 0; k < n; k++) g.jet.update(0.05, g.flight); };
-          const going = { ...g.jet.showIn.now }, was = H.moved;
-          H.lookCloser(false);
-          const cap = document.querySelector('#hg-moved'), at = { moved: H.moved, shown: g.jet.shown, cap: cap.hidden ? '' : cap.textContent, pressed: document.querySelector('#hg-move').getAttribute('aria-pressed'), closer: H.closer, fixed: H.fixed };
-          frames(3); const soon = { ...g.jet.showIn.now };
-          frames(100); const end = { ...g.jet.showIn.now };
-          await new Promise(r => setTimeout(r, 340));      // (the panel slides back)
-          for (let k = 0; k < 2; k++) window.__flight.still({ w, h, cam: 'orbit', orbit: g.rig.orbit, dt: 0.001 });
-          const row = document.querySelector('#hg-looks');
-          return { was, going, at, soon, end, rowHidden: row.hidden, look: document.querySelector('#hg-look').textContent, wide: innerWidth >= 1000 && innerWidth > innerHeight };
-        }, w, h);
-        await page.screenshot({ path: `shots/move-${name}-left-half-way.png` });
-        check(`${name}: leaving "Look closer" half way through a move: nothing is held, the name is gone, the parts ease back to rest, the panel is back`, left.was === 'Wings swept' && left.going.sweep > q.rest.sweep + 0.02 && left.going.sweep < q.rest.sweep + 0.98
-          && left.at.moved === null && left.at.shown === null && left.at.cap === '' && left.at.pressed === 'false' && !left.at.closer && left.soon.sweep > q.rest.sweep + 0.005 && near(left.end, q.rest) && (left.rowHidden || left.wide) && /look closer/i.test(left.look),
-          JSON.stringify({ was: left.was, going: left.going.sweep.toFixed(2), at: left.at, soon: left.soon.sweep.toFixed(2), end: left.end.sweep.toFixed(2), rowHidden: left.rowHidden, look: left.look }));
-      }
-    }
+    // (the parts worked by hand: tools/hangarworkstest.chrome.mjs)
   }
   const out = await page.evaluate(() => { const g = window.__flight.game; g.hangar.close(); return { open: g.hangar.isOpen, fixed: g.hangar.fixed, moved: g.hangar.moved, studio: !!g.jet.studio, floorY: g.jet.floorY }; });
   check(`${name}: closing puts everything back (no look held, nothing moved, the showroom off and its floor gone)`, !out.open && out.fixed === null && out.moved === null && !out.studio && out.floorY == null, JSON.stringify(out));

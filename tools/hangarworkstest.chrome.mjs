@@ -1,7 +1,8 @@
 // The showroom's things to work, in headless Chrome through the test hook (single frames, nothing in real time): the
 // row "Parts" brings out, on screen and 44 px at three phone sizes and on nothing else; the canopy open, the aircraft
 // on its jacks, the burner and its light on the floor, bare rails, the small print through the long lens.
-// Pictures: shots/works-<name>.png. About a minute.
+// Also the title with its one big button, and the card of the two
+// aircraft that suit a mission, at the same three sizes. Pictures: shots/works-<name>.png. About two minutes.
 // usage: flock -w 300 /tmp/chrome.lock node tools/hangarworkstest.chrome.mjs [land] [small] [port]
 import puppeteer from 'puppeteer-core';
 import http from 'http';
@@ -54,6 +55,26 @@ const draw = async (name, does, run = 2.4) => {
   return out;
 };
 const wear = async id => { await page.evaluate(async id => { const H = window.__flight.game.hangar; if (H.isOpen) H.close(); H.open({ tab: 'jets', snap: true }); const b = document.querySelector(`[data-jet="${id}"]`); b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); b.focus(); b.click(); await new Promise(r => setTimeout(r, 80)); H.lookCloser(true); }, id); await sleep(380); };
+// what stands on what, and what is off the screen, of the things named
+const clash = sel => page.evaluate(sel => {
+  const vis = b => b.getClientRects().length > 0 && getComputedStyle(b).opacity !== '0' && getComputedStyle(b).visibility !== 'hidden', R = e => e.getBoundingClientRect(), hit = (a, b) => !(a.right <= b.left + 0.5 || a.left >= b.right - 0.5 || a.bottom <= b.top + 0.5 || a.top >= b.bottom - 0.5);
+  const es = [...document.querySelectorAll(sel)].filter(vis), tag = e => (e.id || e.className || e.tagName) + ' "' + e.textContent.trim().slice(0, 24) + '"', out = [];
+  for (const e of es) { const r = R(e); if (r.left < 0 || r.top < 0 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) out.push('off: ' + tag(e)); if (e.tagName === 'BUTTON' && (r.height < 43.5 || r.width < 43.5)) out.push('small: ' + tag(e)); if (e.scrollWidth > e.clientWidth + 1 && e.tagName === 'BUTTON') out.push('cut: ' + tag(e)); for (const o of es) if (o !== e && !o.contains(e) && !e.contains(o) && hit(r, R(o))) out.push(tag(e) + ' on ' + tag(o)); }
+  return { n: es.length, out: out.slice(0, 6) };
+}, sel);
+for (const [name, w, h] of SIZES) {
+  size = [w, h]; await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  for (const [who, school] of [['new', ''], ['old', 'done']]) {
+    await page.evaluate(async (w, h, school) => { const g = window.__flight.game; if (g.hangar.isOpen) g.hangar.close(); g.store.set('school', school); window.__flight.still({ w, h, cam: 'orbit', orbit: 0.9, startPanel: true }); g.hangar.title.render(); await new Promise(r => setTimeout(r, 60)); }, w, h, school);
+    await page.screenshot({ path: `shots/title-${name}-${who}.png` });
+    const c = await clash('#start h1, #start button, #flown');
+    check(`${name}: the title (${who}): everything on screen, 44 px, on nothing else`, c.n >= 7 && !c.out.length, JSON.stringify(c));
+  }
+  await page.evaluate(async (w, h) => { const g = window.__flight.game; g.hangar.open({ tab: 'jets', snap: true, mission: { id: 'harrow-watch', name: 'Harrow Watch', suits: { by: 'speed' } } }); window.__flight.still({ w, h, cam: 'orbit', orbit: g.rig.orbit, dt: 0.016 }); await new Promise(r => setTimeout(r, 60)); }, w, h);
+  await page.screenshot({ path: `shots/suit-${name}.png` });
+  const c = await clash('#hangar .hg-title, #hg-suit, #hg-suit button, #hg-look, #hangar .sheet, #hg-back');
+  check(`${name}: the two aircraft that suit a mission: on screen, on nothing else`, c.n >= 7 && !c.out.length, JSON.stringify(c));
+}
 for (const [name, w, h] of SIZES) {
   size = [w, h]; await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   await wear('sf26');
@@ -68,8 +89,7 @@ for (const [name, w, h] of SIZES) {
 }
 if (!only.length || only.includes('land')) {
   size = [844, 390]; await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
-  let a = await draw('hood-shut', "H.move(null); H.lookFrom('cockpit', true)");
-  a = await draw('hood-sf26', "H.move('hood')");
+  let a = await draw('hood-sf26', "H.move('hood')");
   check('the canopy opens', a.hood === 1 && a.says === 'Canopy open', JSON.stringify(a));
   a = await draw('burner', "H.move('burner')", 0.8);
   check('the burner lights', a.fire > 0.5, JSON.stringify(a));

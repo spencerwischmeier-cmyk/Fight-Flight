@@ -31,7 +31,11 @@ gets it for nothing if the screen follows a few rules. main.js owns the one `Pad
 
 ## The title screen and How to fly
 
-- Campaign is the amber main button and the ring starts on it; `#fly` ("Free flight") is a plain button beside it,
+- **One big first button** (round 13, `src/hangar-title.js`): `#go-first`, put at the front of the title's row by script, says what comes next for this
+  pilot (`firstFor()`): "Flight school" for one who has never flown, else "Next: <mission>", "Daily sortie", "Duel: <rival>". One press opens that
+  briefing (or begins the school); the ring starts on it. The rest step back under `.go.led`: Campaign, Free flight, Hangar in the second place, How to fly,
+  Settings, Install app as quiet words. With nothing left to lead to (or no missions) it is hidden and the older rule stands:
+- Campaign is the amber main button; `#fly` ("Free flight") is a plain button beside it,
   and becomes the amber one only when there is no Campaign button. Cross or Enter presses the button in the ring
   and nothing else, so a flight starts from the title only with the ring on Free flight
   (`tools/playtest.chrome.mjs` proves it with Campaign and Hangar showing).
