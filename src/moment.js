@@ -95,7 +95,9 @@ export class Moment {
   // `feel`: the shaking-and-flashes setting, 0 to 1: it calms these as it does the storm's
   update({ jet, world, combat, camera, burnAt, fire, inside, dt, feel = 1, studio }) {
     const pos = jet.group.position, U = MOMENT, calm = 0.4 + 0.6 * feel, burn = jet.burn;
-    if (studio) { U.uMoAc.value.set(0, 0, 0); U.uMoBc.value.set(0, 0, 0); U.uMoK.value.set(0, 0); this.struck = 0; this.gun = 0; return; }
+    const sun = world.sunAtCamera; this.struck = 0;
+    this.sun.copy(jet.atmo.sunDir); this.light[0] = sun[0]; this.light[1] = sun[1]; this.light[2] = sun[2];
+    if (studio) { U.uMoAc.value.set(0, 0, 0); U.uMoBc.value.set(0, 0, 0); U.uMoK.value.set(0, 0); this.gun = 0; this.lent = false; return; }
     this.gather(combat, pos);
     // the gun: a warm flutter on the nose and the canopy's frame while it fires. Not a strobe: it never goes dark between rounds
     const firing = combat && combat.now < (combat.flashT ?? 0);
@@ -115,8 +117,7 @@ export class Moment {
     } else if (this.lent) { burn.color.setRGB(FIRE[0], FIRE[1], FIRE[2]); burn.intensity = fire; burn.distance = 13; burn.decay = 1.6; burn.position.copy(burnAt); this.lent = false; }
 
     // lightning: the stroke's light takes the sun's place on everything the scene lights, for as long as it is the stronger
-    const F = world.cloudPass?.u.uFlash?.value, sun = world.sunAtCamera; this.struck = 0;
-    this.sun.copy(jet.atmo.sunDir); this.light[0] = sun[0]; this.light[1] = sun[1]; this.light[2] = sun[2];
+    const F = world.cloudPass?.u.uFlash?.value;
     let bolt = 0;
     if (F && F.w > 0) {
       _b.set(F.x, F.y, F.z); const d = Math.max(900, _b.distanceTo(pos)), e = STROKE * F.w * Math.min(2.2, (3000 / d) ** 2);

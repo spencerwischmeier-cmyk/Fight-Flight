@@ -14,6 +14,7 @@ drawn; it finds a mistake in the JavaScript, not in a shader).
 | `src/plume.js` | the afterburner: `makePlume`, `Burner`, `ENGINES`, `buildPlume` for other aircraft |
 | `src/jet-mount.js` | `mountAircraft(model, materials, glow)`: parts by material, movers on their hinges. `Inputs`: the eased inputs. `poseMovers`. No page needed. |
 | `src/jet-paint.js` | `paintJet`: the three sheets. `normalFromHeight`. `paintCanopy`, `paintNozzle`. Only asks the page for canvases. |
+| `src/moment.js` | light from what happens: the burner, blasts, motors, flares, the gun, lightning (round 12) |
 | `src/cockpit-look.js` | the light and materials inside the cockpit: `seatSurface`, `behindGlass`, `makeHood`; `lightSeat` once a frame, `placeScreens` when a seat goes up |
 | `src/paint.js` | what a paint scheme is (ids and prices are read by the hangar: keep them) |
 | `src/paint-patterns.js` | patterns, coloured edges and badges: drawn on any aircraft from its own outlines; `asPaint`, `mix`, `luma` |
@@ -184,6 +185,8 @@ throws the bow's shadow across the panel (the tub casts and catches). Screens li
 dome (`mats.ball` is the horizon dial). `makeHood` is the aircraft's own canopy from inside (`cockpit.canopy`, set by
 `jet._mount`): one draw over the view; scratches (off at "smooth"), the screens' image overhead after dark, runs of rain. The
 head-up plate dims with the sky. `node tools/lookcockpittest.node.mjs` finds a piece of shader that no longer lands.
+Round 12: the sun that falls in on one side lights the other from there (`seatSurface`, warm); a panel of round dials and no
+screen glows warm (`uGlowTint`, set by `placeScreens`) under a warm floodlight; the radar screen reaches as far as `game.hud.radar.range`.
 In `tools/jetlookroom.mjs` a shot with `seat: [yaw, pitch]` is drawn from the seat, `rain` 0 to 1.
 
 ## Sheets kept, and painted over frames (round 5)
@@ -343,6 +346,22 @@ A material made through `own` (in `makeMaterials`, or `jet.own`) has `userData.s
 surroundings' light by it. The cockpit's materials do not, on purpose (they were tuned without).
 `jet.day` (two numbers, `render`; since round 11 from `src/grade.js`) is how much of the sun and of the sky's diffuse light those surfaces give back;
 the sky's reflection follows the second half way. That is what made the noon white go: the camera cannot close its iris.
+
+## Light from what happens (round 12: `src/moment.js`)
+
+- **On aircraft it is free**: every material already takes one point light (`jet.burn`) and one sun, so those are lent out. Each frame
+  `Moment.update` (called first in `Jet.render`) finds the strongest thing burning near the jet, straight from the fight's own lists (blasts by their
+  'glare' puff, lit missiles, flares, the gun), so a replay is lit too. If it outshines the burner it has `jet.burn` for that moment. A stroke
+  of lightning takes the sun's place (`moment.sun`, `moment.light`), shadows and the cockpit's glints with it; use those two in `render`, not `atmo.sunDir`.
+- `probe` dims the sun only, where three.js reads that light (`SUN_AT`); before, the burner went dark under every cloud as well.
+- **The sea, the land, the trees and the clouds** read two shared lights, `MOMENT` (`uMoA` the burner, `uMoB` the strongest other thing or the
+  stroke; `uMoK` how much the clouds show). A light too far off to be seen is set to 0 and skipped with one test a pixel. `MOMENT_SEA` lays a glitter
+  road and a warm stain, `MOMENT_CLOUD` a glow in the mist. Strengths are in the sun's own units at a metre.
+- The "Shake and darkening" setting calms it (`feel`). Nothing goes dark between rounds of the gun: it is a flutter, not a strobe.
+- `METAL_LIGHT`: bare metal gives back a share of all the light round it, or a pipe against a low sun is a black hole. The petals' picture is lifted by
+  their material's colour (`burnt`). Friends' and enemies' reflections follow `far.uDay` too (`withFar`).
+- Look: `tools/skysoft.mjs` views take `moment` and `near` (sea and cloud, no browser), `tools/jetlookroom.mjs` shots take `light` and `friend`.
+  Check: `node tools/lightmomenttest.node.mjs`.
 
 ## The finished picture: the grade (round 11, `src/grade.js`)
 

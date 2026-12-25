@@ -28,6 +28,6 @@ const setup = (h = 50) => {
   F.set(3500, 2600, 2000, 1); s.go(0); check('a stroke near takes the sun\'s place', s.m.struck > 0 && s.m.light[2] > 2 && s.m.sun.x > 0.5, s.m.light.map(v => v.toFixed(1)).join(' ')); check('...and lays a road on the sea', MOMENT.uMoBc.value.z > 1e7);
   F.set(26000, 2600, 2000, 1); s.go(0); check('one beyond the horizon does not', s.m.struck === 0);
   s.world.sunAtCamera = [9, 9, 9]; F.set(3500, 2600, 2000, 0.3); s.go(0); check('nor does one the sun outshines', s.m.struck === 0); }
-{ const s = setup(); s.go(50, { studio: true }); check('none of it in the showroom', MOMENT.uMoAc.value.x === 0 && MOMENT.uMoBc.value.x === 0); }
+{ const s = setup(); s.go(50, { studio: true }); check('none of it in the showroom', s.m.light[0] === 0.5 && MOMENT.uMoAc.value.x === 0 && MOMENT.uMoBc.value.x === 0); }
 { const s = setup(); for (let i = 0; i < 300; i++) s.go(50); const g = globalThis.gc; if (g) g(); const a = process.memoryUsage().heapUsed; const t = performance.now(); for (let i = 0; i < 20000; i++) s.go(50); const us = (performance.now() - t) / 20; console.log(`     (${us.toFixed(1)} thousandths of a millisecond a frame, about ${Math.max(0, (process.memoryUsage().heapUsed - a) / 20000).toFixed(0)} bytes kept)`); }
 console.log(failed ? `light moment: ${failed} FAILED` : 'light moment: all passed'); process.exit(failed ? 1 : 0);
