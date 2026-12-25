@@ -27,15 +27,17 @@ const school = installSchool(game, face);
 const inp = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false, lookX: 0, lookY: 0, lookActive: false, lookDX: 0, lookDY: 0 }, v = new THREE.Vector3();
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 // The pilot: `skill` is how hard he turns to the target; with `idle` he does nothing at all.
-function fly({ dice = 1, idle = false, most = 420, deaf = '' } = {}) {
+function fly({ dice = 1, idle = false, most = 420, deaf = '', clumsy = false } = {}) {
   seed(dice); said.length = 0; over = null; hudMap.mapUp = false; combat.setSpecial('cinder');
-  flight.pos.set(25600, 2600, 38400); flight.heading = 0; flight.pitch = 0; flight.bank = 0; flight.speed = 270; flight._sync();
+  flight.pos.set(25600, 1500 + (dice * 313) % 3200, 38400); flight.heading = dice * 0.7 % 6.28;          // (each flight from its own height, its own way)
+  flight.pitch = 0; flight.bank = 0; flight.speed = 270; flight._sync();
   game.begin({ mode: 'school' });
+  const sure = 1.8 + dice % 4 * 0.6;          // (how firmly this one steers; how soon he does what he is told is in `ready`)
   let now = 0, cueAt = 0, cue = '', lost = 0, hurt = 0, fired = 0;
   while (now < most && !over) {
     now += dt; Object.assign(inp, { x: 0, y: 0, boost: 0, brake: 0, lookX: 0 });
     if (school.cue !== cue) { cue = school.cue; cueAt = now; }
-    const ready = !idle && now - cueAt > 1.1 && school.step !== deaf, t = combat.target;
+    const ready = !idle && now - cueAt > (clumsy ? 2.4 + dice % 7 * 0.35 : 0.7 + dice % 5 * 0.3) && school.step !== deaf, t = combat.target;
     hudMap.mapUp = ready && cue === 'map';
     if (ready) {
       if (cue === 'turn') { inp.x = 0.8; inp.y = 0.4; } else if (cue === 'loop') inp.y = 1;
@@ -46,7 +48,8 @@ function fly({ dice = 1, idle = false, most = 420, deaf = '' } = {}) {
     }
     if (!idle && t?.alive && ['gun', 'hold', 'fire', 'fly', 'good', 'choose', 'wing'].includes(cue)) {
       v.copy(t.pos).sub(flight.pos); const d = v.length(), ex = Math.atan2(v.dot(flight.right), v.dot(flight.forward)), ey = Math.asin(clamp(v.dot(flight.up) / d, -1, 1));
-      inp.x = clamp(ex * 3, -1, 1); inp.y = clamp(ey * 3, -1, 1);
+      inp.x = clamp(ex * sure, -1, 1); inp.y = clamp(ey * sure, -1, 1);
+      if (clumsy) { const w = Math.sin(now * (1.7 + dice % 4 * 0.4)) * 0.25; inp.x = clamp(ex * 1.2 + w, -0.6, 0.6); inp.y = clamp(ey * 1.2 - w * 0.6, -0.5, 0.5); }          // (a timid, wobbling thumb)
     }
     flight.update(dt, inp); if (flight.shift.lengthSq() > 0) combat.shift(flight.shift);
     clock += dt; combat.update(dt, inp, clock); emit('tick', dt, inp, clock);
@@ -64,6 +67,7 @@ for (let i = 1; i <= flights; i++) {
 const mean = times.reduce((a, b) => a + b, 0) / times.length;
 check('a quick pilot needs a bit over a minute (a beginner about twice that)', mean > 60 && mean < 150, `${mean.toFixed(0)} s on average`);
 check('every line said has words, and every line is used', said.every(k => !/^sc[A-Z]/.test(k) || LINES[k]) && ['scHello', 'scTurn', 'scWarn', 'scWing', 'scDone'].every(k => said.includes(k)), [...new Set(said)].join(' '));
+if (flights > 2) { game.end(); const t = []; let ok = true; for (let i = 1; i <= 4; i++) { const r = fly({ dice: i * 31, clumsy: true }); t.push(`${r.now.toFixed(0)} s: ${r.took}`); ok &&= r.n === school.steps.length && r.lost === 0 && !!over; if (i < 4) game.end(); } check('a slow, wobbling beginner gets through it too', ok, '\n  ' + t.join('\n  ')); }
 over('title');
 check('over: back on the title, the sky empty, the special weapon as it was', !game.started && !school.on && combat.alive === 0 && combat.friendsAlive === 0 && combat.special.id === 'cinder', combat.special.id);
 check('it is remembered', kept.get('school') === 'done');
