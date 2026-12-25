@@ -485,6 +485,12 @@ export class Cockpit {
       if (!L?.base || !L?.top) return null;
       const base = new THREE.Vector3(...L.base), dir = new THREE.Vector3(...L.top).sub(base), len = dir.length();
       if (!(len > 0.02)) return null;
+      // foes: a lever that brings its own shape (the grip and the pilot's hand on it, in the aircraft's coordinates)
+      if (L.geometry) {
+        if (!L.geometry.attributes.uv) L.geometry.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(L.geometry.attributes.position.count * 2), 2));
+        const own = new THREE.Group(), m = put(L.geometry, this.mats.tub, true); own.position.copy(base); m.position.copy(base).negate(); own.add(m); this.own.add(own); return own;
+      }
+      // end foes
       const [grip, tall] = gripSize(kind, len, L.grip), rod = Math.min(0.011, grip * 0.7);
       const t = new Tris();
       t.box(-rod, rod, 0, len - tall * 0.9, -rod, rod, 0.8, 0.45);

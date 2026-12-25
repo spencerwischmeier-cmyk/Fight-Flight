@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { withFar } from './effects.js';
 import { buildAircraft } from './aircraft/index.js';
 import { game } from './game.js';
+import { buildEnemyShape, enemyAnchors, GLASS } from './enemy-shapes.js';
 
 export const MID = 400, MID_MOST = 2500;
 const ASK = 1200;                      // the middle version of a kind is begun once one of it is this near (m)
@@ -223,7 +224,20 @@ export class FriendMids {
     this._answer(f, K.mesh.geometry.attributes.aStick, K.mesh.count);
     return K.mesh;
   }
+  // The unarmed transport of a convoy (`spawnFriends(n, { aircraft: 'transport' })`): a shape made for it, so there is
+  // nothing to thin. What combat.js wants of a kind of friend: its far-off mesh and where its lights and engines are.
+  transport() {
+    const mesh = this.C._many(buildEnemyShape('transport', true), this.max), A = enemyAnchors('transport');
+    this.C.jetMeshes.push(mesh); this.C.jet.scene.add(mesh);
+    return { id: 'transport', mesh, triangles: mesh.geometry.index.count / 3, anchors: { nozzles: A.nozzles, nozzleRadius: A.nozzleRadius, wingtips: A.wingtips, finTop: A.finTop, gun: null, length: 35 } };
+  }
   _begin(id) {
+    if (id === 'transport') {          // (close up: seams, glass and the friends' badge from the same paint shop)
+      const g = buildEnemyShape('transport', false), n = g.attributes.position.count, c = g.attributes.color, D = new Float32Array(n * 4), X = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { X[i * 3] = 1; if (Math.abs(c.getX(i) - GLASS[0]) + Math.abs(c.getY(i) - GLASS[1]) + Math.abs(c.getZ(i) - GLASS[2]) < 1e-4) D[i * 4 + 3] = 1; }
+      g.setAttribute('aHinge', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('aAxis', new THREE.BufferAttribute(X, 3)); g.setAttribute('aDrive', new THREE.BufferAttribute(D, 4));
+      this.kinds[id] = { mesh: this._mesh(g, [10.2, 0.5, 1.35], 7.3) }; return;
+    }
     this.kinds[id] = { mesh: null };
     this.job = { id, run: null };
   }

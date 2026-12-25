@@ -94,7 +94,11 @@ for (const kind of ENEMY_KINDS) {
   const an = enemyAnchors(kind), grown = A.clone().expandByScalar(0.6);
   ok(an.nozzles.length > 0 && an.nozzles.every(p => grown.containsPoint(p)), `${kind}: nozzle anchors sit on the shape`);
   ok(an.wingtips.length === 2 && an.wingtips.every(p => grown.containsPoint(p)) && Math.abs(an.wingtips[0].x - A.max.x) < 0.5, `${kind}: wingtip anchors sit on the tips`);
-  ok(an.nozzles.every(p => p.z > (kind === 'heavy' ? 0 : A.max.z - 2)), `${kind}: nozzles are at the back (the heavy's are under the wing)`);
+  ok(an.nozzles.every(p => p.z > (['heavy', 'jammer', 'gunship', 'transport'].includes(kind) ? 0 : A.max.z - 2)), `${kind}: nozzles are at the back (the big ones' are at the wing)`);
+}
+{ // round 10: the gunship's turrets, one on each side first (combat.js picks by side), then the chin's and the belly's, all outside the hull
+  const T = enemyAnchors('gunship').turrets, box = shapes.gunship.boundingBox.clone().expandByScalar(0.3);
+  ok(T?.length === 4 && T[0].x > 2.5 && T[1].x < -2.5 && T.every(p => box.containsPoint(p)) && T[2].y < -1.5 && T[3].y < -2, `gunship: four turrets where they should be: ${T?.map(p => p.toArray().map(v => v.toFixed(1)).join()).join(' | ')}`);
 }
 for (const kind of MISSILE_KINDS) {
   const g = buildMissileShape(kind), r = audit(g, 'missile ' + kind, MISSILE_LIMIT), s = r.box.getSize(new THREE.Vector3());

@@ -36,5 +36,23 @@ for (const id of ['sf26', 'dl9', 'st44', 'cj3', 'tb12', 'aj8', 'vg31', 'fs17', '
   const { badgeOf } = await import('../src/foe-look.js'), { buildEnemyShape, ENEMY_KINDS } = await import('../src/enemy-shapes.js');
   for (const k of ENEMY_KINDS) { const g = buildEnemyShape(k), half = new THREE.Box3().setFromBufferAttribute(g.attributes.position).max.x, [x, z, r] = badgeOf(g); check(`${k}: a badge on its wing`, r > 0.25 && x - r > half * 0.25 && x + r < half * 0.9 && Number.isFinite(z), `${x.toFixed(1)} m out, ${(r * 2).toFixed(1)} m across`); }
 }
+{ // round 10: the convoy's transport as a friend, and an enemy's ailerons and tail
+  const flight = new Flight({ pitch: 0 }), world = { noise: null, cloudAt: () => 0, cloudBetween: () => 0 }, combat = new Combat({ jet: { far: {}, paint: { map: null, orm: null }, scene: new THREE.Scene(), carried: null }, flight, camera: new THREE.PerspectiveCamera(), world, input: null, sound: null });
+  combat.setEnabled(false);
+  const [f] = combat.spawnFriends(1, { aircraft: 'transport' }), M = combat.friendMids, eye = f.pos.clone().add(new THREE.Vector3(200, 20, 0));
+  M.mesh(f, f.aircraft, eye); const near = M.mesh(f, f.aircraft, eye), D = near?.geometry.attributes.aDrive; let glass = 0; for (let i = 0; i < (D?.count ?? 0); i++) glass += D.getW(i);
+  check('a transport can be sent as a friend: its own shape far off and close up, with glass, four engines and no gun', f.aircraft === 'transport' && f.mesh.geometry.index.count / 3 < 600 && near && near !== f.mesh && near.geometry.index.count / 3 > 3000 && glass > 50 && f.anchors.nozzles.length === 4 && f.anchors.gun === null, `${f.mesh.geometry.index.count / 3} and ${near?.geometry.index.count / 3} triangles`);
+  const { answer } = await import('../src/foe-look.js'), { buildEnemyShape } = await import('../src/enemy-shapes.js');
+  const m = combat.foeMesh.fighter.close, j = { quat: new THREE.Quaternion(), alive: true };
+  for (let i = 0; i < 30; i++) { j.quat.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.01, 0, -0.04))); answer(m, 0, j, i / 60); }
+  const S = m.geometry.attributes.aStick; check('an enemy rolling right and pulling moves its stick that way', S.getX(0) > 0.5 && S.getY(0) > 0.5, `${S.getX(0).toFixed(2)} ${S.getY(0).toFixed(2)}`);
+  for (let i = 30; i < 90; i++) answer(m, 0, j, i / 60);
+  check('...and lets go when it flies straight', Math.abs(S.getX(0)) < 0.02 && Math.abs(S.getY(0)) < 0.02);
+  for (const k of ['fighter', 'ace', 'heavy', 'drone', 'jammer', 'gunship', 'transport']) {
+    const g = buildEnemyShape(k), A = g.attributes.aMove, P = g.attributes.position; let up = 0, down = 0, most = 0;
+    for (let i = 0; i < A.count; i++) { if (A.getX(i) > 0.02 && P.getX(i) > 0) up++; if (A.getX(i) < -0.02 && P.getX(i) < 0) down++; most = Math.max(most, Math.abs(A.getX(i)) + Math.abs(A.getY(i))); }
+    check(`${k}: a roll to the right lifts the right wing's rear edge and drops the left's, by well under a metre`, up > 2 && up === down && most > 0.05 && most < 0.75 && !buildEnemyShape(k, true).attributes.aMove, `${up} corners, ${most.toFixed(2)} m`);
+  }
+}
 console.log(`friend shapes: ${passed} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);

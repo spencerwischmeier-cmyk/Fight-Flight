@@ -35,6 +35,7 @@ const at = (st, s, i) => { let k = 0; while (k < st.length - 2 && s > st[k + 1][
 const wingAt = x => { const s = (Math.abs(x) - ROOT[0]) / Math.cos(DROOP); return { s, y: ROOT[1] + Math.sin(DROOP) * s, lead: at(WING, s, 1), trail: at(WING, s, 2), thick: at(WING, s, 3) }; };
 const nacelle = x => { const w = wingAt(x), z0 = w.lead - 13, len = Math.abs(x) > 90 ? 32 : 38; return { x, y: w.y - w.thick / 2 - 8.4, z0, z1: z0 + len }; };
 const NACELLES = [-ENGINE_X[2], -ENGINE_X[1], -ENGINE_X[0], ENGINE_X[0], ENGINE_X[1], ENGINE_X[2]].map(nacelle);
+export const PIPE = NAC_R * 0.66;          // the inside of an engine's pipe (what the flame is measured by)
 // the hull's section at a place along it, and how far out its side stands at a height
 const secAt = z => { const R = z < BREAK ? FORE : AFT, o = []; for (let i = 0; i < 6; i++) o.push(at(R, z, i)); return o; };
 const sideAt = (z, y) => { const r = secAt(z), d = y - r[4], h = d >= 0 ? r[2] : r[3], u = Math.min(1, Math.abs(d) / h); return r[1] * Math.pow(1 - Math.pow(u, r[5]), 1 / r[5]); };

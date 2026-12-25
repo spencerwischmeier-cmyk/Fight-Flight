@@ -9,7 +9,7 @@
 // (docs/MODELS-ENEMY.md says what comes with each).
 import * as THREE from 'three';
 import { game, on } from './game.js';
-import { NAME, PARTS, CORE, BREAK, HANGAR, LAMPS, solid } from './fortress-shape.js';
+import { NAME, PARTS, CORE, BREAK, HANGAR, LAMPS, PIPE, solid } from './fortress-shape.js';
 import { FortressMeshes } from './fortress-look.js';
 
 const DEG = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), rnd = (k = 1) => (Math.random() * 2 - 1) * k;
@@ -60,7 +60,7 @@ export const FORTRESS_LINES = {
 };
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _l = new THREE.Vector3();
-const _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _m = new THREE.Matrix4(), _n = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1);
+const _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _m = new THREE.Matrix4(), _n = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1), _pipe = new THREE.Vector3().setScalar(PIPE);
 
 export class Fortress {
   // slots: the entries of combat.enemies that are this ship's parts, in the order of PARTS. many: combat's maker of instanced meshes
@@ -455,6 +455,14 @@ export class Fortress {
       if (e.fort.kind !== 'engine') continue;
       this.world(e.fort.nozzle, _a, 0);
       if (up && e.alive) {
+        // (near enough to see the shape of a flame: the same plume as every other engine has, src/plume.js, as long as
+        // the ship is working hard; with none to be had, or further off, beads of light as before)
+        const P = this.C.plume;
+        if (P && d < 2600) {
+          const f = this.fire ??= { power: 0, reach: 1, length: 0, seed: 0 }, hard = clamp(this.speed / this.top, 0.3, 1);
+          f.power = 0.5 + 0.35 * hard; f.length = 0.4 + 0.3 * hard; f.seed = (e.fortI * 0.173) % 1;
+          if (P.add(_n.compose(_a, this.quat, _pipe), f) !== false) { S.add(_a, 4.4, 6 * behind, 2.5 * behind, 0.9 * behind, 0, 0, 0); continue; }
+        }
         S.add(_a, Math.max(5.2, d * 0.0021), 9 * behind, 4.2 * behind, 1.7 * behind, 0, 0, 0);
         // (close enough for beads to show as beads, twice as many, overlapping)
         const N = d < 1500 ? 9 : 4, gap = 21 / N;

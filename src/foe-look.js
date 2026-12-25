@@ -1,4 +1,4 @@
-// The enemy's finish close up. The four close shapes carry their paint in their corners (src/enemy-shapes.js); this
+// The enemy's finish close up. The close shapes carry their paint in their corners (src/enemy-shapes.js); this
 // material adds what corners cannot: plating seams and plates a shade apart, glass that shines and bare pipes that do
 // not look like paint, and the other side's badge on each wing (a dark disc with a pale broken bar: invented). All of it
 // is worked out in the shader, so there is no picture to load and no more to draw. The far shapes keep the plain material.
@@ -28,8 +28,8 @@ export function foeMaterial(far, badge) {
     first(sh);
     sh.uniforms.uBadge = { value: new THREE.Vector3(...badge) };
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vBody; varying vec3 vSide; varying vec3 vPaint;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n vBody = position; vSide = normal; vPaint = color.rgb;');
+      .replace('#include <common>', '#include <common>\nvarying vec3 vBody; varying vec3 vSide; varying vec3 vPaint; attribute vec2 aMove; attribute vec2 aStick;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n vBody = position; vSide = normal; vPaint = color.rgb; transformed.y += dot(aMove, aStick);')          // (the last: its ailerons and tail, see `answer`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vBody; varying vec3 vSide; varying vec3 vPaint; uniform vec3 uBadge; float glassy; float bare;')
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -53,4 +53,25 @@ export function foeMaterial(far, badge) {
 }
 
 // Put it on the fight's close meshes: { kind: { close, far } }
-export function dressFoes(meshes, far) { for (const k in meshes) { const m = meshes[k].close; m.material = foeMaterial(far, badgeOf(m.geometry)); } return meshes; }
+export function dressFoes(meshes, far) {
+  for (const k in meshes) {
+    const m = meshes[k].close; m.material = foeMaterial(far, badgeOf(m.geometry));
+    m.geometry.setAttribute('aStick', new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count * 2), 2).setUsage(THREE.DynamicDrawUsage));
+  }
+  return meshes;
+}
+
+// What a close enemy's surfaces are doing, read from how it is turning: [rolling right, pulling], -1 to 1. Called as it is
+// drawn (combat.js), once a jet a frame; `i` is its place in the mesh. A wreck's hang where the last pull left them.
+const _q = new THREE.Quaternion(), lim = x => (x > 1 ? 1 : x < -1 ? -1 : x);
+export function answer(mesh, i, e, now) {
+  const A = mesh.geometry.attributes.aStick; if (!A || i >= A.count) return;
+  const s = e.sway ??= { q: e.quat.clone(), t: now, roll: 0, pull: 0 }, dt = now - s.t;
+  if (dt !== 0) {
+    _q.copy(s.q).invert().multiply(e.quat); if (_q.w < 0) _q.set(-_q.x, -_q.y, -_q.z, -_q.w);
+    const k = dt > 0 && dt < 0.2 && e.alive ? 2 / dt : 0, f = 1 - Math.exp(-Math.min(Math.abs(dt), 0.5) * 8);          // (turning rates about its own axes, radians a second; none across a gap)
+    s.roll += (lim(-_q.z * k * 0.7) - s.roll) * f; s.pull += (lim(_q.x * k * 2.2) - s.pull) * f;
+    s.q.copy(e.quat); s.t = now;
+  }
+  A.array[i * 2] = s.roll; A.array[i * 2 + 1] = s.pull; A.needsUpdate = true;
+}

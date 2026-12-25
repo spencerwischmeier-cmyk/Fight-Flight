@@ -11,7 +11,7 @@ import { FIRST_JET } from './airframes.js';
 // fortress: the Nightwharf (src/fortress.js)
 import { Fortress, FORT_PARTS, playerIs } from './fortress.js';
 import { FriendMids } from './friend-shape.js';          // (a friend close up)
-import { dressFoes } from './foe-look.js';               // (and an enemy)
+import { dressFoes, answer } from './foe-look.js';               // (and an enemy)
 // end fortress
 
 const DEG = Math.PI / 180;
@@ -556,6 +556,7 @@ export class Combat {
     let F = this.friendMesh[id];
     if (F) return F;
     if (F === null) return id !== FIRST_JET ? this._friendKind(FIRST_JET) : null;
+    if (id === 'transport') return this.friendMesh[id] = this.friendMids.transport();          // foes: (no player's aircraft: a shape of its own, src/enemy-shapes.js) end foes
     try {
       const model = buildAircraft(id, { far: true }), A = model.anchors, shape = friendShape(model);
       // (an aircraft with no cheap far-off shape yet comes back in full detail, twelve thousand triangles: too many
@@ -2290,6 +2291,7 @@ export class Combat {
       const mesh = off ? M.far : M.close, i = mesh.count++, c = mesh.instanceColor.array;
       if (off) far++; else n++;
       mesh.setMatrixAt(i, _m.compose(e.pos, e.quat, _one));
+      if (!off) answer(mesh, i, e, now);          // foes: (its ailerons and tail move as it turns) end foes
       // its one colour: white leaves the paint as it is; a hit flashes it, damage soots it, a wreck is scorched
       const t = !e.alive ? 0.3 : now < e.hitT ? 2.6 : (e.k.shade ?? 1) * (1 - 0.3 * clamp(1 - e.hp / e.maxHp, 0, 1));
       c[i * 3] = t; c[i * 3 + 1] = t > 1 ? t * 0.9 : t; c[i * 3 + 2] = t > 1 ? t * 0.7 : t;

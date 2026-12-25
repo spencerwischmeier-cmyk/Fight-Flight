@@ -1,6 +1,7 @@
 # Enemy aircraft and missile models
 
-New in round 9, at the end: **the Nightwharf** (the flying fortress, with how to build a mission round it), **friends close
+New in round 10: **the cockpits rebuilt** ("Round 10: a cockpit worth sitting in"), **jammer, gunship and transport**, and **enemies' moving
+surfaces**, all at the end. New in round 9, before them: **the Nightwharf** (the flying fortress, with how to build a mission round it), **friends close
 up**, and **the seat and the mirrors**.
 
 Code: `src/enemy-shapes.js` (the arsenal draws every enemy and missile from it: `src/combat.js`). Check: `node tools/enemyshapetest.node.mjs`
@@ -9,7 +10,7 @@ Code: `src/enemy-shapes.js` (the arsenal draws every enemy and missile from it: 
 
 Every aircraft here is invented. None copies a real type, and none carries a real name, maker or marking. Keep it so.
 
-## The four aircraft (layout in a sentence each)
+## The seven aircraft (layout in a sentence each)
 
 - **Fighter**: one engine, a cranked delta wing with a notched trailing edge and no tailplane, small foreplanes high
   behind the cockpit, ONE tall fin, a square scoop intake under the belly. (The player's jet has two engines, two
@@ -20,11 +21,17 @@ Every aircraft here is invented. None copies a real type, and none carries a rea
   two side-by-side pairs under the inner wing, a tailplane with a fin on each end, two gun barrels in the tail.
 - **Drone**: no cockpit: a slim body with a swollen blind nose and a camera ball under it, long narrow straight wings
   (wider than it is long), the engine in a pod on its back, two tail fins splayed downward.
+- **Jammer** (round 10): a big twin, 27 m long: engines riding on top of a long, nearly straight wing, two fins that carry a wide flat disc
+  between their tops, two long whiskers of aerial out of the forward body, blades down its back and belly, a pod on each wingtip. Dull green.
+- **Gunship** (round 10): a short square-shouldered hull in a dark tub of armour under a thick straight wing, an engine on top of the wing each side, a
+  boom behind each engine, a fin on each boom, the tailplane between them. Four turrets: one each side, chin, belly. Ochre.
+- **Transport** (round 10, the friends'): a deep round body with an upswept tail, a high drooping wing, four engines apart from each other under
+  it, a tail of two wide fins splayed up and out with no tailplane, blisters for the wheels. Pale grey with an orange band. Unarmed.
 
 ## What the builders return
 
 `buildEnemyShape(kind, far = false)` gives ONE `THREE.BufferGeometry` (indexed, made for an `InstancedMesh`), `kind`
-one of `ENEMY_KINDS` = `'fighter' | 'ace' | 'heavy' | 'drone'` (the same names as `KINDS` in weapon-data.js);
+one of `ENEMY_KINDS` = `'fighter' | 'ace' | 'heavy' | 'drone' | 'jammer' | 'gunship' | 'transport'` (the same names as `KINDS` in weapon-data.js);
 `far = true` gives the far-off shape. No-argument forms exist for tools: `buildFighterClose`, `buildFighterFar`,
 `buildAceClose`, `buildAceFar`, `buildHeavyClose`, `buildHeavyFar`, `buildDroneClose`, `buildDroneFar`.
 Attributes: `position`, `normal`, `color` (the paint), `uv`. Nose along -Z, right wing +X, up +Y, like the old shape.
@@ -259,8 +266,9 @@ along each wall's top, a rolled coaming edge (leather on the cj3), a switch row 
 red switch, console plates with switches and bolts, pull handles, three seats (tall head box with posts; wide rest
 with a striped loop; leather bucket with an armour plate), the box the head-up picture is thrown from.
 
-`tools/cockpitstest.node.mjs` (220 checks; round 8 added: the bow is there once and no thicker than a degree and a
-half up the view ahead, and nothing of the frame crosses the glass's upper corners): the contract and the lead's window for each; the kind each must be; only
+(What this section says of posts, surrounds, the coaming's edge and the bow's width is how it was; the shapes are round 10's, below. How
+the tub is measured, the glass placed and the sills closed has not changed.)
+`tools/cockpitstest.node.mjs` (266 checks; the bow is there once and under three degrees thick up the view ahead, and nothing of the frame crosses the glass's upper corners): the contract and the lead's window for each; the kind each must be; only
 cj3 without a glass; nothing on a panel lying over anything else; then lines of sight from each eye, every 7.5 degrees
 round: below the canopy's foot every one must end on the tub, and just over the rim none may end on the strip of
 skin inside the glass; last, each is put up in the real `Cockpit` class behind a stand-in page.
@@ -365,3 +373,46 @@ What is behind the head is a hand away, so it hides more than anything else in a
 the top, on backs that slope in at the shoulders: of the sky behind (100 to 180 degrees round, level to 35 up) they hide 5 to 8 in a hundred; it was 25 to 42. Two
 mirrors hang back from the bow, 26 degrees out and more, 4 up, so the 25 degrees either side that must stay clear are. What is in them is painted (sky, horizon,
 sea, a fin), 40 triangles the pair in the tub's own mesh.
+
+## Round 10: a cockpit worth sitting in (`src/aircraft/cockpits.js`)
+
+What a phone on its side shows from the seat looking ahead: 24 degrees up, 32 down, 49 to each side (upright: 46 down, 22 to each side). So a thing on
+the panel is seen whole only between the coaming's edge and 32 degrees down: `d` in `SPECS` is now measured from **the first line of the panel the pilot
+can see under the coaming** (`seeY`), a screen's frame needs 2 cm of that above it, and at d 0.25 a phone on its side ends.
+- **The bow** (`bow()`): the frame's middle ring made a smooth line (`spline`), a casting with rounded edges round it, rubber down both sides, screws, a grab
+  handle up each leg. 2.4 to 2.9 degrees thick from the eye at its top, thicker toward its feet, which are outside the clear 25 degrees. How thick is one
+  line (`h.wide` and the depth beside it): frame, cheeks and head-up edge now stand in front of 7 to 12 lines of sight in a hundred of the clear window (11 down to 24 up); it was 3 to 6.
+- **The coaming**: rounded shoulders, a fat rolled edge that sweeps back at the sides, stitching along it (leather and a thicker roll on the cj3).
+- **The panel**: frames with cut corners and keys round each screen, rounded rings and setting knobs on dials, a shadow round whatever stands proud
+  (`halo`), warning lamps, a row of switches; under it, for an upright phone, knobs, a pedestal with a keypad, and rudder pedals.
+- **Quarter panels** from the panel's ends back to the elbows: they fill the lower corners of the view and carry the undercarriage handle, lamps, switches
+  and the throttle (and the sf26's side stick). The tub's wall stands further out behind them (`xw`; the old line is `xi`).
+- **The head-up unit**: a housing with its own keys and lens under the glass (never above 12 degrees down), deep cheeks that are thin from the seat, a lit cut
+  edge round the plate. The cj3 has a reflector sight; the older ones a small ball compass on the coaming.
+- **The hands** (`hand`, `leverWithHand`): each lever comes with a grip and a gloved hand and sleeve as `stick.geometry` / `throttle.geometry`, in the
+  aircraft's coordinates; `src/cockpit.js` turns it about `base`. The sleeve ends beside the seat wherever the grip is.
+- **Three families**: modern (keys, flat switches), older and rugged (toggles, screws, hooded scope, heavier cheeks), early (leather, dials only, a winding wheel).
+
+**What things are made of**: every corner has a `kind` (one number, the same for a whole triangle; `KIND` is exported): `paint 0, coaming 1, metal 2, rubber 3,
+glass 4, cloth 5, screen 6, lamp 7`. One material can read it and give each its own shine. Colours are linear, as before; normals are smooth where a thing is round.
+
+Cost: 4,063 to 4,855 triangles for the tub and 1,096 to 1,124 for the two levers with their hands, never over 6,000 in all (checked); three draw calls, as
+before (tub, stick, throttle). Budget by part, for whoever adds something: panel 1,200, bow and frames 900, coaming 650, quarter panels 530 to 680, consoles
+and seat 450, walls 250, pedestal 250, mirrors 230, head-up unit 210 to 280. A picture of all nine: the `shot.mjs` line above, one entry an aircraft.
+
+## Round 10: jammer, gunship, transport (`src/enemy-shapes.js`)
+
+`buildEnemyShape('jammer' | 'gunship' | 'transport', far)`; triangles near and far: 3,352 / 352, 3,644 / 426, 3,492 / 356. In `ENEMY_KINDS`, so
+combat.js makes a mesh of each by itself and a kind in `KINDS` with the same name is drawn with it. `enemyAnchors('gunship').turrets`: four places
+where rounds leave: right side, left side, chin, belly (Vector3, the shape's own metres). `enemyAnchors('jammer').disc`: the middle of its disc. `turned` and
+`turret` make a part that looks another way. The friends' convoy: `combat.spawnFriends(n, { aircraft: 'transport' })` flies this shape in friendly markings,
+far and close (`FriendMids.transport` in `src/friend-shape.js`); it has no gun and four engines, and is no player's aircraft (`airframeById` does not know it).
+Picture: `modelshot.mjs <worktree> src/aircraft/foes-show.js:bigFoes shots/x.png '{"args":[{}],"cols":2}'`.
+
+## Round 10: surfaces that answer, and the ship's fire
+
+Close enemies' ailerons, elevators and foreplanes move. `moving(pair, roll, pitch, whole)` in enemy-shapes.js marks what rises with the stick (`aMove` on each
+corner: metres for full roll to the right, for full pull); `answer(mesh, i, e, now)` in foe-look.js reads how the jet is turning and writes `aStick`, two
+numbers a jet; the vertex shader adds them. One marked line in combat.js. The far shapes have none of it.
+The Nightwharf's engines burn with the shared plume (`combat.plume`) inside 2,600 m, one draw call with everyone else's instead of nine sprites an engine;
+further off, or when the plume has no room, the beads of light as before. `PIPE` in fortress-shape.js is the flame's width.
