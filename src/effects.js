@@ -15,6 +15,7 @@ float cloudInFront(float dist) {
 
 // Lets a standard three.js material (the enemy jets) fade into haze and hide behind cloud.
 export function withFar(mat, far) {
+  const day = mat.metalness > 0.1 && !!far?.uDay;
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, far);
     sh.vertexShader = sh.vertexShader
@@ -34,8 +35,12 @@ export function withFar(mat, far) {
           gl_FragColor.rgb = mix(col, cl.rgb / max(1.0 - cl.a, 0.2), cloudInFront(dist));
         }
         #include <dithering_fragment>`);
+    // (LOOK, round 10) aircraft give back as much of the sun and the sky as the player's own does (`jet.day`: less of
+    // both at noon, when grey paint came out white). Known by being metal: ships and sites are not (0.05).
+    if (day) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec2 uDay;')
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= uDay.x; reflectedLight.directSpecular *= uDay.x; reflectedLight.indirectDiffuse *= uDay.y;');
   };
-  mat.customProgramCacheKey = () => 'far-' + mat.type;
+  mat.customProgramCacheKey = () => 'far-' + mat.type + (day ? '-day' : '');
   return mat;
 }
 

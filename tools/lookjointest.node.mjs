@@ -174,8 +174,9 @@ const wing = {
   const at = (x, y) => [0, 1, 2, 3].map(i => out[(y * N + x) * 4 + i]);
   const left = at(29, 20), right = at(32, 20), flat = at(10, 20);
   check('the skin leans into a groove from both sides', left[0] > 132 && right[0] < 123, JSON.stringify({ left, right }));
-  check('a seam is gentle: it leans less than 25 degrees', left[2] > 255 * 0.5 * (1 + Math.cos(25 * Math.PI / 180)) - 1, String(left[2]));
-  check('level skin stays very nearly level (only the slight dishing between frames)', Math.abs(flat[0] - 127.5) < 3 && Math.abs(flat[1] - 127.5) < 3 && flat[2] > 250 && flat[3] === 255, JSON.stringify(flat));
+  check('the third number is the finish: a groove drawn dark in red alone reads as metal, level grey as paint', out[(20 * N + 30) * 4 + 2] > 190 && flat[2] === 128);
+  check('a seam is gentle: it leans less than 25 degrees', Math.abs(left[0] - 127.5) < 127.5 * Math.sin(25 * Math.PI / 180), String(left[0]));
+  check('level skin stays very nearly level (only the slight dishing between frames)', Math.abs(flat[0] - 127.5) < 3 && Math.abs(flat[1] - 127.5) < 3 && flat[2] === 128 && flat[3] === 255, JSON.stringify(flat));
 }
 { // fin markings: one outer face sees the fin's strip of the sheet mirrored end to end, so a fin that sits to one
   // end of the strip gets its markings a second time at the mirrored place; a fin in the middle does not need them

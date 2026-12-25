@@ -1,7 +1,7 @@
 # How the aircraft look (the LOOK bot's guide)
 
 Everything here draws ANY aircraft that `buildAircraft(id)` gives (`src/aircraft/index.js`, contract in
-`docs/AIRCRAFT.md`). Nothing knows an aircraft by name. Checks in plain Node: `tools/lookplumetest.node.mjs` (the fire and the glass's normals), `tools/lookjointest.node.mjs`
+`docs/AIRCRAFT.md`). Nothing knows an aircraft by name. Checks in plain Node: `tools/lookcockpittest.node.mjs` (the cockpit's materials, the gaps), `tools/lookplumetest.node.mjs` (the fire and the glass's normals), `tools/lookjointest.node.mjs`
 (mounting, the eased inputs, the painter and the normal map, on all nine aircraft and a made-up flying wing) and
 `tools/lookjettest.node.mjs` (the whole `Jet` behind a stand-in renderer: every aircraft in every scheme, flown and
 drawn; it finds a mistake in the JavaScript, not in a shader).
@@ -14,6 +14,7 @@ drawn; it finds a mistake in the JavaScript, not in a shader).
 | `src/plume.js` | the afterburner: `makePlume`, `Burner`, `ENGINES`, `buildPlume` for other aircraft |
 | `src/jet-mount.js` | `mountAircraft(model, materials, glow)`: parts by material, movers on their hinges. `Inputs`: the eased inputs. `poseMovers`. No page needed. |
 | `src/jet-paint.js` | `paintJet`: the three sheets. `normalFromHeight`. `paintCanopy`, `paintNozzle`. Only asks the page for canvases. |
+| `src/cockpit-look.js` | the light and materials inside the cockpit: `seatSurface`, `behindGlass`, `makeHood`; `lightSeat` once a frame, `placeScreens` when a seat goes up |
 | `src/paint.js` | what a paint scheme is (ids and prices are read by the hangar: keep them) |
 
 ## What `game.jet` publishes
@@ -97,6 +98,13 @@ moved). The mist over the wings (`vapourGeometry`) is still fixed to the wing as
 
 Three layers are drawn by the same code: colour (2048), roughness in green and metal in blue (1024), and a height
 sheet (2048) that `normalFromHeight` turns into the normal map. Rules that make it read as a real machine:
+- (Round 10) The height sheet carries a second thing, the FINISH: green over red is bare metal, green under red is grime,
+  a plain grey is neither. `normalFromHeight` writes it into the normal map's BLUE, and `SKIN` in `jet.js` works the
+  third number of the normal out again. So this sheet is not for a plain three.js material. No sheet was added.
+- (Round 10) No two seams are alike: `line` takes a strength from where the seam starts (so the three sheets agree), goes
+  over some lengths twice, and lays a pale band of tape along half the main ones. `swap` is a changed panel; `stains`
+  is where hatches and hinges weep; the walkway is matt in the roughness sheet; the small print is real words
+  (`LOUD`, `QUIET`).
 - Seams are ONE pixel wide and faint in the colour (`line`); panels are told apart by `tone` (each band of the body,
   each strip of a wing and each hatch a little lighter or darker, smoother or rougher), with `mottle` inside them.
 - The same `line` call, with `rivets` set, lays a row of fasteners either side of every main seam in the height sheet.
@@ -122,6 +130,32 @@ sheet (2048) that `normalFromHeight` turns into the normal map. Rules that make 
   jets borrow the plain sheet with their own shapes. The inner faces (`tailIn`) are not treated.
 The first jet uses the shared plain sheets (`jet.paint`); any other aircraft gets its own roughness and normal
 sheets, painted once for all its schemes (`looks`, see below).
+
+## The skin close up (round 10: `SKIN`, `SKIN_NORMAL` in `src/jet.js`)
+
+Worked out where the skin is drawn, from two reads of the game's own noise (`world.noise`, already loaded) and in metres on
+the sheet (`skinAt`, y along the airflow; `skinPx` metres a pixel, by which each thing fades): bare metal and grime from
+the finish; a streaked sheen that moves the roughness (0.42) more than the colour (0.16); a swelling of each bay of
+thin skin (0.36 by 0.5 m), some more than others, seen when the sun is low. `uSoak` (`jet.soak`) is rain on the paint: darker
+and smoother; it wets in a second and dries in six.
+
+Gaps round control surfaces: they broke into black dots at a distance. `evenWalls` (`jet-mount.js`) lights the narrow walls
+in the gaps as the skin beside them, `markSlits` marks the dark strips (`aSlit`) and `withSlits` (`jet.js`) lets a strip
+take the paint's colour (`tone`) once the gap is under a pixel. Both work on the model's own geometry, once.
+
+Everyone's light: `jet.far.uDay` is `jet.day`, and `withFar` (`src/effects.js`) applies it to anything more metallic than 0.1:
+enemies, friends, the fortress. Ships and sites (0.05) are left as they were.
+
+## Inside the cockpit (round 10: `src/cockpit-look.js`)
+
+Positions are from the eye in the aircraft's axes; `lightSeat` turns the sun, the sky's up and the camera into them, only
+from the seat. Surfaces are told apart by their vertex colour: under about 0.04 and facing up is the coaming's cloth, 0.04 to
+0.23 is paint (worn, scuffed), above is metal or plastic: keep to that when painting new shapes. The real shadow map
+throws the bow's shadow across the panel (the tub casts and catches). Screens lie 5 mm behind their glass, dials under a
+dome (`mats.ball` is the horizon dial). `makeHood` is the aircraft's own canopy from inside (`cockpit.canopy`, set by
+`jet._mount`): one draw over the view; scratches (off at "smooth"), the screens' image overhead after dark, runs of rain. The
+head-up plate dims with the sky. `node tools/lookcockpittest.node.mjs` finds a piece of shader that no longer lands.
+In `tools/jetlookroom.mjs` a shot with `seat: [yaw, pitch]` is drawn from the seat, `rain` 0 to 1.
 
 ## Sheets kept, and painted over frames (round 5)
 

@@ -39,7 +39,16 @@ export function ownFinStrip(geo) {
         if (f) far.push(t);
         use[a] |= f ? 1 : 2; use[b] |= f ? 1 : 2; use[c] |= f ? 1 : 2;
       }
-      if (far.length) {
+      // The inside faces share the strip next to it (`tailIn`), and one laid the other way round wore the leading edge's
+      // pale band slantwise across its middle: it is turned end to end where it lies (no lettering there to mind).
+      const back = [];
+      for (let t = 0; t < nTri; t++) {
+        const a = at(t, 0), b = at(t, 1), c = at(t, 2);
+        if (![a, b, c].every(i => uv.getX(i) >= 0.2498 && uv.getX(i) <= 0.5002 && uv.getY(i) >= 0.751)) continue;
+        const z1 = pos.getZ(b) - pos.getZ(a), y1 = pos.getY(b) - pos.getY(a), z2 = pos.getZ(c) - pos.getZ(a), y2 = pos.getY(c) - pos.getY(a), det = z1 * y2 - z2 * y1;
+        if (Math.abs(det) > 1e-7 && ((uv.getX(b) - uv.getX(a)) * y2 - (uv.getX(c) - uv.getX(a)) * y1) / det < 0) back.push(t);
+      }
+      if (far.length || back.length) {
         out = geo.clone();
         // a corner shared with a face that stays is copied, so only the far face moves
         const dup = new Map();
@@ -59,11 +68,70 @@ export function ownFinStrip(geo) {
           if (dup.has(i)) { i = dup.get(i); out.index.setX(t * 3 + c, i); }
           if (!moved.has(i)) { moved.add(i); U.setXY(i, U.getX(i) + FAR_FIN.u, FAR_FIN.v + (U.getY(i) - 0.76) * FAR_FIN.tall / 0.23); }
         }
+        for (const t of back) for (let c = 0; c < 3; c++) { const i = at(t, c); if (!moved.has(i)) { moved.add(i); U.setX(i, 0.75 - U.getX(i)); } }
       }
     }
   } catch (e) { console.warn('A fin kept its shared strip of the sheet:', e?.message ?? e); out = geo; }
   finFixed.set(geo, out);
   return out;
+}
+
+// The gaps round a control surface, seen from further than about ten metres, are thinner than a pixel, and what a pixel
+// found in one was a wall facing along the wing, black in most lights: the outline of every flap and rudder broke into
+// black dots (round 10). So the narrow walls inside the gaps are lit as the skin beside them is: each corner of such a
+// wall takes the normal of the skin it touches. A wall is known by its place on the sheet: laid straight down onto it,
+// it covers a good deal less there than it should (a leaning fin's covers some). Close to, the gap is still a dark line (the strip in it, the shadow, the paint).
+const evened = new WeakSet();
+export function evenWalls(geo) {
+  const uv = geo.attributes.uv, P = geo.attributes.position, N = geo.attributes.normal, I = geo.index;
+  if (!uv || !P || !N || evened.has(geo)) return 0;
+  evened.add(geo);
+  // (which piece each corner belongs to: corners joined by triangles)
+  const own = new Uint32Array(P.count); for (let i = 0; i < own.length; i++) own[i] = i;
+  const root = i => { while (own[i] !== i) i = own[i] = own[own[i]]; return i; };
+  const n = Math.floor((I ? I.count : P.count) / 3), at = (t, c) => (I ? I.getX(t * 3 + c) : t * 3 + c), wall = new Uint8Array(P.count), skin = new Uint8Array(P.count);
+  for (let t = 0; t < n; t++) {
+    const a = at(t, 0), b = at(t, 1), c = at(t, 2), v = uv.getY(a), fin = v > 0.751;
+    const ax = P.getX(b) - P.getX(a), ay = P.getY(b) - P.getY(a), az = P.getZ(b) - P.getZ(a), bx = P.getX(c) - P.getX(a), by = P.getY(c) - P.getY(a), bz = P.getZ(c) - P.getZ(a);
+    const area = Math.hypot(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx);
+    if (area < 1e-7) continue;
+    const long = Math.max(Math.hypot(ax, ay, az), Math.hypot(bx, by, bz), Math.hypot(bx - ax, by - ay, bz - az));
+    const flat = Math.abs((uv.getX(b) - uv.getX(a)) * (uv.getY(c) - v) - (uv.getX(c) - uv.getX(a)) * (uv.getY(b) - v)) * (fin ? 23.2 * 13.5 : 28.8 * 28.4);
+    const is = v < 0.94 && area / long < 0.12 && flat < area * 0.55;
+    for (const i of [a, b, c]) (is ? wall : skin)[i] = 1;
+    own[root(a)] = root(b); own[root(b)] = root(c);
+  }
+  const key = i => Math.round(P.getX(i) * 2000) + ',' + Math.round(P.getY(i) * 2000) + ',' + Math.round(P.getZ(i) * 2000), beside = new Map();
+  let some = false; for (let i = 0; i < P.count && !some; i++) some = wall[i] === 1;
+  if (!some) return 0;
+  const want = new Set(); for (let i = 0; i < P.count; i++) if (wall[i]) want.add(key(i));
+  for (let i = 0; i < P.count; i++) if (skin[i] && !wall[i]) { const k = key(i); if (want.has(k) && !beside.has(k)) beside.set(k, i); }
+  // A true wall is two rows of corners, every one of them on the edge of the skin beside it. A plate lying on a steep
+  // flank (an air brake) can look thin too, but it has corners in its middle that touch nothing: it is left alone.
+  const loose = new Set();
+  for (let i = 0; i < P.count; i++) { if (!wall[i] && !skin[i]) continue; const r = root(i); if (loose.has(r)) continue; const j = wall[i] && !skin[i] ? beside.get(key(i)) : undefined; if (j === undefined || root(j) === r) loose.add(r); }
+  let done = 0;
+  for (let i = 0; i < P.count; i++) {
+    if (!wall[i] || skin[i] || loose.has(root(i))) continue;
+    const j = beside.get(key(i));
+    if (j === undefined || Math.abs(N.getX(i) * N.getX(j) + N.getY(i) * N.getY(j) + N.getZ(i) * N.getZ(j)) > 0.6) continue;
+    N.setXYZ(i, N.getX(j), N.getY(j), N.getZ(j)); done++;
+  }
+  N.needsUpdate = true;
+  return done;
+}
+// Mark the thin strips down in those gaps (long, and under 4 cm wide) among the dark pieces: see `withSlits` in jet.js.
+export function markSlits(geo) {
+  const P = geo.attributes.position, I = geo.index;
+  if (!P || geo.attributes.aSlit) return 0;
+  const A = new Float32Array(P.count), at = i => (I ? I.getX(i) : i), n = I ? I.count : P.count, d = (a, b) => Math.hypot(P.getX(a) - P.getX(b), P.getY(a) - P.getY(b), P.getZ(a) - P.getZ(b));
+  let count = 0;
+  for (let t = 0; t + 2 < n; t += 3) {
+    const a = at(t), b = at(t + 1), c = at(t + 2), e = d(a, b), f = d(b, c), g = d(c, a), s = (e + f + g) / 2, area2 = 2 * Math.sqrt(Math.max(0, s * (s - e) * (s - f) * (s - g))), long = Math.max(e, f, g);
+    if (long > 0.3 && area2 / long < 0.045) { A[a] = A[b] = A[c] = 1; count++; }
+  }
+  geo.setAttribute('aSlit', new THREE.BufferAttribute(A, 1));
+  return count;
 }
 
 // Give a shape's memory on the graphics card back (the copy made for a fin's own strip with it). The numbers stay
@@ -121,6 +189,8 @@ export function mountAircraft(model, materials, glow) {
   const pick = kind => materials[kind] ?? materials.skin;
   const add = (name, geo, kind) => {
     if (pick(kind) === materials.skin && materials.skin) geo = ownFinStrip(geo);      // (a fin's far face gets its own strip of the sheet)
+    if (pick(kind) === materials.skin && materials.skin) evenWalls(geo);
+    if (kind === 'dark') markSlits(geo);
     if (kind === 'canopy') smoothGlass(geo);
     const m = new THREE.Mesh(geo, pick(kind)), s = SHADOW[kind] ?? [true, true];
     m.name = name; m.castShadow = s[0]; m.receiveShadow = s[1];

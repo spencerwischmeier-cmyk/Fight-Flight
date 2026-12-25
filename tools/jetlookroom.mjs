@@ -4,7 +4,8 @@
 // a shot, all optional: jet "sf26", paint "grey", sky "dusk" (dawn noon overcast night), from [x, y, z] and at
 //   [x, y, z] (metres in the aircraft's coordinates, nose toward -Z), fov 50, hdg (degrees), boost 0..1, alt, speed,
 //   play [[seconds, boost], ...] (flown at 60 a second before the picture: a burner catching), turn [up, side]
-//   (radians a second while it plays), fire { reach, flash, puff } (set by hand), studio, many (three plumes from buildPlume beside it), damage, name
+//   (radians a second while it plays), seat [yaw, pitch] (from the pilot's eye, looking that many degrees left and up),
+//   rain 0..1, bank (degrees), fire { reach, flash, puff } (set by hand), studio, many (three plumes from buildPlume beside it), damage, name
 import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
@@ -24,6 +25,7 @@ import { Jet } from '/src/jet.js';
 import { game } from '/src/game.js';
 import { PAINTS } from '/src/paint.js';
 import { buildPlume } from '/src/plume.js';
+import { makeNoise2D } from '/src/textures.js';
 const W = ${W}, H = ${H}, D = Math.PI / 180;
 try {
   const atmo = new Atmosphere({ sunElevationDeg: 1.4, sunAzimuthDeg: 20, mieScale: 1.6, msStrength: 1.5 }), dusk = duskFrom(atmo); atmo.keep('dusk');
@@ -31,7 +33,7 @@ try {
   const hdr = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType });
   const vec = () => ({ value: new THREE.Vector3() });
   const none = new THREE.DataTexture(new Uint8Array(4), 1, 1), none3 = new THREE.Data3DTexture(new Uint8Array(4), 1, 1, 1); none.needsUpdate = none3.needsUpdate = true;      // (no weather)
-  const world = { shared: { uSunDir: { value: atmo.sunDir }, uCamPos: vec() }, field: { uShape: { value: none3 }, uDetail: { value: none3 }, uWeather: { value: none }, uWind: vec(), uCloudLook: { value: new THREE.Vector4() } }, sunAtCamera: [1, 1, 1], cloudTexture: none, cloudRT: { textures: [null, null] }, width: W, height: H, hdr };
+  const world = { noise: makeNoise2D(), shared: { uSunDir: { value: atmo.sunDir }, uCamPos: vec() }, field: { uShape: { value: none3 }, uDetail: { value: none3 }, uWeather: { value: none }, uWind: vec(), uCloudLook: { value: new THREE.Vector4() } }, sunAtCamera: [1, 1, 1], cloudTexture: none, cloudRT: { textures: [null, null] }, width: W, height: H, hdr };
   const clear = new THREE.DataTexture(new Uint8Array([255, 0, 0, 255]), 1, 1); clear.needsUpdate = true;
   const nd = new Uint8Array(128 * 128 * 4); for (let i = 0; i < 128 * 128; i++) { const x = i % 128, y = i >> 7, k = 6.2831853 / 128; nd[i * 4] = 128 + 60 * Math.sin(k * (3 * x + 5 * y)) + 60 * Math.sin(k * (7 * x - 4 * y)); nd[i * 4 + 1] = 128 + 60 * Math.sin(k * (4 * x - 3 * y) + 1) + 60 * Math.sin(k * (5 * x + 6 * y)); }
   const wavy = new THREE.DataTexture(nd, 128, 128); wavy.wrapS = wavy.wrapT = THREE.RepeatWrapping; wavy.magFilter = wavy.minFilter = THREE.LinearFilter; wavy.needsUpdate = true;      // (stands in for the game's noise)
@@ -51,7 +53,7 @@ try {
   for (const s of ${shotsArg}) {
     const want = s.sky ?? 'dusk', p = want === 'dusk' ? dusk : SKIES[want];
     if (want !== sky) { atmo.use(want, p); jet.scene.environment = envs[want] ??= jet.skyChanged(); jet.scene.environmentIntensity = p.env; sky = game.scenery.sky = want; }
-    const scheme = PAINTS.find(q => q.id === (s.paint ?? 'grey')) ?? {}; jet.setAirframe(s.jet ?? 'sf26', scheme); if (jet.scheme !== scheme) jet.setPaint(scheme);
+    const scheme = PAINTS.find(q => q.id === (s.paint ?? 'grey')) ?? {}; const p0 = performance.now(), wore = jet.airframe + jet.paintId; jet.setAirframe(s.jet ?? 'sf26', scheme); if (jet.scheme !== scheme) jet.setPaint(scheme); const took = wore !== jet.airframe + jet.paintId ? ' (put on in ' + Math.round(performance.now() - p0) + ' ms)' : '';
     if (jet.studio !== !!s.studio) jet.setStudio(!!s.studio);
     game.combat = { player: { damage: s.damage ?? 0 } };
     flight.pos.set(0, s.alt ?? 3000, 0); flight.speed = s.speed ?? 260; flight.mach = flight.speed / 330;
@@ -66,18 +68,23 @@ try {
     jet.time = s.t ?? 7.3; jet.update(1e-6, flight);
     many.begin(jet.time); if (s.many) for (let i = 0; i < 3; i++) many.add(new THREE.Matrix4().makeRotationFromQuaternion(jet.group.quaternion).scale(new THREE.Vector3(0.5, 0.5, 0.5)).setPosition(new THREE.Vector3(-6 - i * 2.4, 1, 9).applyQuaternion(jet.group.quaternion).add(flight.pos)), { power: 1 - i * 0.3 }); many.end();
     world.sunAtCamera = atmo.sunIrradiance(flight.pos.y / 1000);
-    cam.fov = s.fov ?? 50; cam.updateProjectionMatrix();
+    cam.near = s.seat ? 0.05 : 0.1; cam.fov = s.fov ?? (s.seat ? 62 : 50); cam.updateProjectionMatrix();
     cam.position.set(...(s.from ?? [0, 4, 24])).applyQuaternion(jet.group.quaternion).add(flight.pos);
-    cam.up.set(0, 1, 0); cam.lookAt(v.set(...(s.at ?? [0, 1, -4])).applyQuaternion(jet.group.quaternion).add(flight.pos)); cam.updateMatrixWorld();
+    game.scenery.rain = s.rain ?? 0;
+    if (s.seat) {
+      jet.cockpit.fit(jet.airframe, jet.eye); jet.cockpit.fresh = true; jet.cockpit.update({ ...flight, heading: 0.4, roll: 0, pitch: 0 }, { enemies: [], missiles: [], friends: [], player: { ammo: 60, flares: 3, damage: 0 } });
+      cam.position.copy(jet.eye).applyQuaternion(jet.group.quaternion).add(flight.pos); cam.quaternion.copy(jet.group.quaternion).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(s.seat[1] * D, s.seat[0] * D, 0, 'YXZ'))); cam.updateMatrixWorld();
+    } else {
+    cam.up.set(0, 1, 0); cam.lookAt(v.set(...(s.at ?? [0, 1, -4])).applyQuaternion(jet.group.quaternion).add(flight.pos)); cam.updateMatrixWorld(); }
     world.shared.uCamPos.value.copy(cam.position);
     bm.uniforms.uSkyLut.value = atmo.texture; bm.uniforms.uE.value.set(...world.sunAtCamera).multiplyScalar(p.disc ? 20 : 0);
     const a = atmo.ambSky, e = atmo.sunIrradiance(2.6), wt = p.water; bm.uniforms.uSea.value.set(wt[0] * (a[0] * 2.6 + e[0] * 0.14), wt[1] * (a[1] * 2.6 + e[1] * 0.14), wt[2] * (a[2] * 2.6 + e[2] * 0.14));
     renderer.setRenderTarget(hdr); renderer.clear(); renderer.render(back, cam);
-    renderer.info.reset(); jet.render(renderer, cam, world, true, false); const calls = renderer.info.render.calls;
+    renderer.info.reset(); jet.render(renderer, cam, world, true, !!s.seat); const calls = renderer.info.render.calls;
     post.render(hdr, 1);
     const f = document.createElement('figure'), im = new Image(), c = document.createElement('figcaption');
     im.src = renderer.domElement.toDataURL('image/jpeg', 0.93); await im.decode(); c.textContent = s.name ?? [s.jet, s.sky].filter(Boolean).join(' '); f.append(im, c); g.append(f);
-    notes.push((c.textContent || '-') + ' ' + calls);
+    notes.push((c.textContent || '-') + ' ' + calls + took);
   }
   window.__done = notes.join(', ');
 } catch (e) { window.__done = 'ERROR ' + (e.stack ?? e); }
@@ -91,14 +98,14 @@ const server = http.createServer((req, res) => {
   });
 });
 await new Promise(r => server.listen(0, r));
-const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage', '--hide-scrollbars'] });
+const browser = await puppeteer.launch({ protocolTimeout: 300000, executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage', '--hide-scrollbars'] });
 const n = JSON.parse(shotsArg).length, page = await browser.newPage(), t0 = Date.now();
 await page.setViewport({ width: cols * W, height: Math.ceil(n / cols) * H });
 let said = 0;
 page.on('console', m => { if (said > 5) return; const t = m.text(); if (!/GPU stall|Automatic fallback|favicon|ERR_|404/.test(t)) { said++; console.log('[page]', m.type(), t.slice(0, 900)); } });
 page.on('pageerror', e => console.log('[pageerror]', String(e).slice(0, 900)));
-await page.goto(`http://localhost:${server.address().port}/`);
-await page.waitForFunction('window.__done', { timeout: 110000 });
+await page.goto(`http://localhost:${server.address().port}/`, { timeout: 240000 });
+await page.waitForFunction('window.__done', { timeout: 240000 });
 console.log('draw calls:', await page.evaluate('window.__done'));
 await page.screenshot({ path: out, ...(out.endsWith('.jpg') ? { type: 'jpeg', quality: 90 } : {}) });
 console.log('saved', out, Date.now() - t0, 'ms');

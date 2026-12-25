@@ -85,21 +85,36 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
   // A seam between two panels. In the colour it is one pixel wide and faint, with a little grime settled along it;
   // most of it is felt through the height sheet (a fine groove) and the roughness. While `rivets` is set the same
   // call lays a row of fasteners either side of the seam instead: a dotted stroke with its middle wiped out again.
+  // No two seams are alike, and none is the same from end to end (round 10): each has a strength of its own, taken
+  // from where it starts so the three sheets agree, and goes over some lengths of itself a second time. Along about
+  // half the main seams runs a flat band of sealing tape, a shade lighter and smoother than the paint.
+  // The height sheet carries a second thing, the FINISH: green over red is worn or bare metal, under it is grime (a
+  // plain grey is neither). normalFromHeight puts it in the normal map's third number, which was going to waste.
   let rivets = false;
   const line = (g, k, pts, w = 0.022, close = false) => {
     g.lineJoin = 'miter'; g.lineCap = 'butt';
+    const R = mulberry32(Math.abs(Math.round(pts[0][0] * 317 + pts[0][1] * 1031 + pts[pts.length - 1][0] * 71 + pts.length * 13)) + 1), f = 0.5 + 0.75 * R(), kind = R();
     if (rivets) {
       if (k !== 'b' || w < 0.016) return;
-      g.setLineDash([0.024, 0.07]); path(g, pts, close); g.strokeStyle = 'rgb(112,112,112)'; g.lineWidth = 0.13; g.stroke();
-      g.setLineDash([]); path(g, pts, close); g.strokeStyle = BASE.b; g.lineWidth = 0.075; g.stroke();
+      g.setLineDash([0.02, 0.05 + 0.03 * kind]); path(g, pts, close); g.strokeStyle = f > 0.8 ? 'rgb(116,204,116)' : 'rgb(116,166,116)'; g.lineWidth = 0.125; g.stroke();
+      g.setLineDash([]); path(g, pts, close); g.strokeStyle = BASE.b; g.lineWidth = 0.082; g.stroke();
       return;
     }
     const main = w >= 0.02;                         // a main seam; the rest (hatches, ribs) are fainter still
+    const again = [0.15 + R() * 0.9, 0.3 + R() * 1.6, 0.1 + R() * 0.5, 0.2 + R() * 0.9], off = R() * 3;
+    const twice = () => { g.setLineDash(again); g.lineDashOffset = off; g.stroke(); g.setLineDash([]); g.lineDashOffset = 0; };
+    const tape = main && kind < 0.55;
     if (k === 'c') {
-      path(g, pts, close); g.strokeStyle = `rgba(14,16,19,${main ? 0.05 : 0.028})`; g.lineWidth = w * 5; g.stroke();
-      g.globalAlpha = main ? 0.44 : 0.27; path(g, pts, close); g.strokeStyle = LINE.c; g.lineWidth = PX * 1.1; g.stroke(); g.globalAlpha = 1;
-    } else if (k === 'o') { if (main) { g.globalAlpha = 0.3; path(g, pts, close); g.strokeStyle = LINE.o; g.lineWidth = PX * 2.2; g.stroke(); g.globalAlpha = 1; } }
-    else { path(g, pts, close); g.strokeStyle = main ? LINE.b : 'rgb(98,98,98)'; g.lineWidth = PX * 1.5; g.stroke(); }
+      path(g, pts, close); g.strokeStyle = tape ? 'rgba(226,231,235,0.075)' : `rgba(14,16,19,${main ? 0.05 : 0.028})`; g.lineWidth = w * (tape ? 6 : 5); g.stroke();
+      path(g, pts, close); g.strokeStyle = LINE.c; g.lineWidth = PX * 1.1;
+      g.globalAlpha = (main ? 0.36 : 0.24) * f; g.stroke(); g.globalAlpha = main ? 0.3 : 0.24; twice(); g.globalAlpha = 1;
+    } else if (k === 'o') {
+      if (main) { g.globalAlpha = tape ? 0.45 : 0.3; path(g, pts, close); g.strokeStyle = tape ? 'rgb(0,84,120)' : LINE.o; g.lineWidth = tape ? w * 6 : PX * 2.2; g.stroke(); g.globalAlpha = 1; }
+    } else {
+      const deep = Math.round((main ? 44 : 22) * f), a = 128 - deep;
+      path(g, pts, close); g.strokeStyle = `rgb(${a},${Math.max(0, a - (main ? 60 : 30))},${a})`; g.lineWidth = PX * 1.4; g.stroke();
+      g.strokeStyle = `rgb(${a - (main ? 22 : 12)},${Math.max(0, a - (main ? 100 : 60))},${a})`; twice();
+    }
   };
   const fill = (g, k, pts, col, alpha = 1) => { if (!col[k]) return; g.globalAlpha = k === 'c' ? alpha : 1; path(g, pts); g.fillStyle = col[k]; g.fill(); g.globalAlpha = 1; };
   // a stripe of colour just inside part of an outline
@@ -145,6 +160,15 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
       : `rgba(0,${u > 0 ? 58 : 176},${u > 0 ? 150 : 126},${(0.34 * Math.abs(u)).toFixed(3)})`;
     g.fill();
   };
+  // a panel that was changed (`t` picks how it differs), with its own seam round it
+  const swap = (g, k, pts, t) => {
+    if (!rivets && k !== 'b') {
+      path(g, pts);
+      g.fillStyle = k === 'c' ? (t < 0.4 ? 'rgba(222,225,224,0.13)' : t < 0.8 ? 'rgba(30,36,44,0.15)' : 'rgba(150,146,112,0.13)') : `rgba(0,${t < 0.4 ? 72 : t < 0.8 ? 158 : 178},${t < 0.8 ? 138 : 60},0.6)`;
+      g.fill();
+    }
+    line(g, k, pts, 0.018, true);
+  };
   // soft uneven patches inside the panels: sun-faded, handled, washed
   const mottle = (g, k, R, n, x0, x1, z0, z1, along) => {
     if (k === 'b') return;
@@ -163,11 +187,15 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
   };
   // a leading edge: the paint worn thin in places, and chipped through to the metal in smaller ones
   const edgeWear = (g, k, clip, a, b, seed) => {
-    if (k === 'b') return;
     const R = mulberry32(seed), dash = [];
     for (let i = 0; i < 14; i++) dash.push(0.03 + R() * R() * 0.5, 0.05 + R() * 0.55);
     inside(g, clip, () => {
       g.lineCap = 'butt';
+      if (k === 'b') {      // (the finish: worn along the very edge, gone to metal in chips)
+        path(g, [a, b], false); g.setLineDash(dash); g.strokeStyle = 'rgb(128,172,128)'; g.lineWidth = 0.09; g.stroke();
+        g.setLineDash(dash.map(v => v * 0.37)); g.strokeStyle = 'rgb(126,250,126)'; g.lineWidth = 0.045; g.stroke(); g.setLineDash([]);
+        return;
+      }
       path(g, [a, b], false); g.setLineDash(dash); g.strokeStyle = k === 'c' ? 'rgba(170,173,172,0.3)' : 'rgba(0,80,205,0.5)'; g.lineWidth = 0.14; g.stroke();
       path(g, [a, b], false); g.setLineDash(dash.map(v => v * 0.37)); g.strokeStyle = k === 'c' ? 'rgba(198,200,198,0.5)' : 'rgba(0,62,235,0.7)'; g.lineWidth = 0.05; g.stroke();
       g.setLineDash([]);
@@ -180,6 +208,9 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     g.strokeStyle = gr; g.lineWidth = w; g.lineCap = 'round';
     g.beginPath(); g.moveTo(x, z); g.lineTo(x + dx, z + len); g.stroke(); g.lineCap = 'butt';
   };
+
+  const LOUD = ['NO STEP', 'FUEL', 'HOIST', 'NO PUSH', 'GROUND', 'JACK PAD', 'LIFT HERE', 'OXYGEN'];
+  const QUIET = ['TURN TO CLOSE', 'DRAIN DAILY', 'HYD OIL ONLY', 'CHECK SEAL', 'PRESS TO TEST', 'LATCH BOTH ENDS', 'VENT', 'DO NOT PAINT', '24 V DC', 'EARTH HERE', 'TORQUE 40', 'SEE CARD 7'];
 
   // The scheme's own colours: a different coat for the underside or the fins, then its flat shapes, laid over
   // the base coat before the weathering and the panel lines go on. The plain grey has none.
@@ -223,11 +254,14 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
   const stabEdge = P.STAB ? [P.STAB[0], P.STAB[1], P.STAB[2], P.STAB[3]] : null;      // (null: no tailplane)
   const ribs = [0.22, 0.44, 0.63, 0.82].map(t => P.WING[0][0] + (P.WING[1][0] - P.WING[0][0]) * t);      // where the wing's panels meet, out along the span
 
+  // is a point on the wing (either one)?
+  const within = (x, z) => { x = Math.abs(x); let hit = false; for (let i = 0, W = P.WING, j = W.length - 1; i < W.length; j = i++) { const a = W[i], b = W[j]; if ((a[1] > z) !== (b[1] > z) && x < a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1])) hit = !hit; } return hit; };
   const plan = isTop => function* (g, k) {
     const side = isTop ? 0 : 500;
     const cuts = (isTop ? [-8.45, -6.95, -2.25, -0.55, 1.45, 3.3, 5.1, 6.7, 7.85] : [-8.45, -6.2, -3.9, -1.4, 3.9, 5.6, 7.85]).map(zf);
     const cutLine = z => zig(z, halfAt(z) * 1.02, z < zf(-8) ? 0.14 : 0.16, z < zf(-8) ? 0.3 : 0.46);
     const wings = [1, -1].map(s => ({ s, W: s > 0 ? P.WING : mirror(P.WING), full: s > 0 ? wingFull : mirror(wingFull), ST: P.STAB ? (s > 0 ? P.STAB : mirror(P.STAB)) : null }));
+    const stains = [];      // where something behind a hatch or a hinge weeps: [x, z, how strongly] (filled by seams())
     // Every seam. Called once to lay the fasteners in the height sheet, and again further down for the seams themselves.
     const seams = () => {
       const R = mulberry32(7 + side);
@@ -256,6 +290,14 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
             else { g.fillStyle = `rgba(0,${t < 0.5 ? 66 : 172},138,0.24)`; g.fill(); }
           }
           line(g, k, box, 0.016, true);
+          if (!rivets) stains.push([x + (t - 0.5) * a, z + b, t < 0.35 ? 1 : 0.45]);
+        }
+        // panels that were changed: a sheet of skin from another aircraft or a newer tin of paint, plainly a different
+        // grey, with fasteners all round
+        const S2 = mulberry32(131 + side);
+        for (let i = 0; i < 5; i++) {
+          const z = zf(-7.4 + (i + S2() * 0.7) * 2.9), w = halfAt(z), x0 = (S2() * 1.3 - 0.75) * w, x1 = x0 + 0.3 + S2() * 0.55, d = 0.3 + S2() * 0.55, cut = 0.1 * S2(), t = S2();
+          swap(g, k, [[x0 + cut, z], [x1, z], [x1, z + d - cut], [x1 - cut, z + d], [x0, z + d], [x0, z + cut]], t);
         }
       });
       for (const { s, W, full, ST } of wings) {
@@ -265,6 +307,13 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
           line(g, k, le, 0.022);                               // leading-edge flap
           line(g, k, [fl[0], [W[3][0] * 0.97 + c[0] * 0.03, fl[1][1] + 0.12 * 1], ai[1]], 0.024);   // flap and aileron hinge
           for (const x of ribs) line(g, k, [[s * x, -11], [s * x, 11]], 0.014);
+          // one or two changed panels between two ribs, and the hinges weep
+          const S2 = mulberry32(151 + side + (s > 0 ? 0 : 7));
+          for (let i = 0; i < 2; i++) {
+            const j = Math.floor(S2() * 3), t0 = 0.2 + S2() * 0.4, len = 0.45 + S2() * 0.7, u = S2(), zc = c[1] - 1.1 + 2.2 * t0;
+            swap(g, k, [[s * ribs[j], zc], [s * ribs[j + 1], zc + 0.3], [s * ribs[j + 1], zc + 0.3 + len], [s * ribs[j], zc + len]], u);
+          }
+          if (!rivets) for (let i = 0; i < 11; i++) { const t = S2(), l = i % 3 ? [fl[0], [W[3][0] * 0.97 + c[0] * 0.03, fl[1][1] + 0.12]] : le; stains.push([l[0][0] + (l[1][0] - l[0][0]) * t, l[0][1] + (l[1][1] - l[0][1]) * t, 0.3 + 0.5 * S2()]); }
         });
         if (ST && P.stabHinge) inside(g, ST, () => line(g, k, [[s * P.stabHinge[0][0], P.stabHinge[0][1]], [s * P.stabHinge[1][0], P.stabHinge[1][1]]], 0.016));
       }
@@ -374,6 +423,20 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
       }
     }
     yield;
+    // the walkway at each wing's root: a rough black-grained coat, darker and dead matt, inside a thin broken line
+    if (isTop) for (const { s, W, full } of wings) {
+      const x0 = W[0][0] + s * 0.12, x1 = x0 + s * 0.62, z0 = W[0][1] + (W[4][1] - W[0][1]) * 0.24, z1 = W[0][1] + (W[4][1] - W[0][1]) * 0.78, way = [[x0, z0], [x1, z0 + 0.42], [x1, z1 - 0.1], [x0, z1]];
+      inside(g, full, () => {
+        path(g, way); g.fillStyle = k === 'c' ? 'rgba(18,20,23,0.17)' : k === 'o' ? 'rgba(0,196,60,0.85)' : 'rgb(128,112,128)'; g.fill();
+        if (k === 'c') { g.setLineDash([0.16, 0.1]); path(g, way, true); g.strokeStyle = stencil(true, 'rgba(206,211,215,0.6)'); g.globalAlpha = 0.55; g.lineWidth = 0.022; g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
+      });
+    }
+    // what weeps from hatches and hinges, drawn back by the air: glossy, and a little dark
+    for (const [x, z, a] of stains) {
+      const Q = Math.abs(Math.sin(x * 91.7 + z * 37.3)), len = 0.35 + Q * 1.3;
+      if (k === 'c') streak(g, x, z, len, 0.025 + 0.04 * Q, Q < 0.6 ? '20,19,20' : '44,32,22', 0.26 * a);
+      else if (k === 'o') streak(g, x, z, len, 0.05, '0,64,138', 0.5 * a);
+    }
     if (k === 'o') {      // oil and hydraulic fluid dry glossy: the stains are smoother than the paint round them
       const R = mulberry32(91 + side);
       for (let i = 0; i < (isTop ? 8 : 20); i++) { const z = P.NOSE_Z + 2 + R() * (P.TAIL_Z - P.NOSE_Z - 4), x = (R() * 2 - 1) * (halfAt(z) + 1.2); streak(g, x, z, 0.5 + R() * 2.2, 0.04 + R() * 0.08, '0,46,138', 0.6); }
@@ -383,7 +446,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
       const R = mulberry32(91 + side);
       for (let i = 0; i < (isTop ? 8 : 20); i++) { const z = P.NOSE_Z + 2 + R() * (P.TAIL_Z - P.NOSE_Z - 4), x = (R() * 2 - 1) * (halfAt(z) + 1.2); streak(g, x, z, 0.5 + R() * 2.2, 0.04 + R() * 0.08, '34,26,18', isTop ? 0.12 : 0.26); }
       const Q = mulberry32(33 + side);
-      for (let i = 0; i < 300; i++) {
+      for (let i = 0; i < 210; i++) {
         const x = (Q() - 0.5) * 13.4, z = -9.5 + Q() * 18.5, len = 0.3 + Q() * Q() * 2.6;
         g.strokeStyle = Q() < 0.75 ? `rgba(16,17,19,${0.03 + Q() * 0.06})` : `rgba(230,232,235,${0.025 + Q() * 0.045})`;
         g.lineWidth = 0.02 + Q() * 0.07; g.lineCap = 'round';
@@ -395,11 +458,12 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
         const gr = g.createRadialGradient(ex, ez, 0.1, ex, ez, 1.5);
         gr.addColorStop(0, 'rgba(12,11,10,0.55)'); gr.addColorStop(1, 'rgba(12,11,10,0)');
         g.fillStyle = gr; g.fillRect(ex - 1.5, ez - 1.9, 3, 3);
-        for (let i = 0; i < 7; i++) streak(g, ex + (Q() - 0.5) * 1.3, ez - 1.1 + Q() * 0.7, 0.9 + Q() * 1.6, 0.06 + Q() * 0.16, '10,9,8', 0.2);
+        for (let i = 0; i < 7; i++) streak(g, ex + (Q() - 0.5) * 1.5, ez - 1.7 + Q() * 1.1, 1.1 + Q() * 1.8, 0.05 + Q() * 0.16, '10,9,8', 0.24);
       }
       if (P.gun && isTop) {
         const [gx, gz] = P.gun;
-        streak(g, gx, gz + 0.1, 2.3, 0.3, '9,9,10', 0.2, gx < 0 ? -0.14 : 0.14); streak(g, gx, gz + 0.1, 1.3, 0.12, '6,6,7', 0.34);
+        streak(g, gx, gz + 0.1, 2.9, 0.34, '9,9,10', 0.24, gx < 0 ? -0.16 : 0.16); streak(g, gx, gz + 0.1, 1.6, 0.14, '6,6,7', 0.42, gx < 0 ? -0.05 : 0.05);
+        for (let i = 0; i < 5; i++) streak(g, gx + (Q() - 0.5) * 0.24, gz + 0.2 + Q() * 0.5, 1 + Q() * 2.2, 0.03, '6,6,7', 0.2, gx < 0 ? -0.1 : 0.1);
         g.strokeStyle = 'rgba(5,5,6,0.9)'; g.lineWidth = 0.06; g.beginPath(); g.moveTo(gx, gz - 0.1); g.lineTo(gx, gz + 0.16); g.stroke();
       }
     }
@@ -425,12 +489,21 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
       text(g, 'RESCUE', -0.86, -5.1, 0.12, { rot: -Math.PI / 2, col: 'rgba(214,190,96,0.85)' });
       g.fillStyle = 'rgba(214,190,96,0.85)'; path(g, [[-0.74, -5.55], [-0.62, -5.75], [-0.86, -5.75]]); g.fill();
     }
-    // blocks of small stencilled data
-    const D = mulberry32(44 + side);
-    for (let i = 0; i < 26; i++) {
-      const z = -8 + D() * 15.5, x = (D() * 2 - 1) * halfAt(z) * 0.6;      // (kept off the flanks, where the sheet is stretched)
-      g.fillStyle = stencil(isTop, 'rgba(214,218,221,0.6)');
-      for (let r = 0; r < 2 + Math.floor(D() * 3); r++) g.fillRect(x, z + r * 0.045, 0.1 + D() * 0.22, 0.018);
+    // the small print: a line or two of real words at each service point (at ten metres the larger ones can be read)
+    const D = mulberry32(44 + side), pick = l => l[Math.floor(D() * l.length)];
+    for (let i = 0; i < 30; i++) {
+      const big = i % 5 === 0, z = -8 + D() * 15.5, onWing = i % 3 === 2, x = onWing ? (D() < 0.5 ? -1 : 1) * (2.2 + D() * 3) : (D() * 2 - 1) * halfAt(z) * 0.6;      // (kept off the flanks, where the sheet is stretched)
+      if (onWing && !within(x, z)) continue;
+      const col = stencil(isTop, 'rgba(214,218,221,0.74)'), size = big ? 0.12 : 0.068; g.globalAlpha = big ? 0.8 : 0.6;
+      for (let r = 0; r < (big ? 1 : 2 + Math.floor(D() * 2)); r++) text(g, big ? pick(LOUD) : pick(QUIET), x, z + r * size * 1.05, size, { flipX: fx, col, align: 'left' });
+      if (big) { g.strokeStyle = col; g.lineWidth = 0.014; g.strokeRect(x - (fx ? 0.62 : 0.05), z - 0.1, 0.67, 0.2); }
+      g.globalAlpha = 1;
+    }
+    // the red triangles by the cockpit: a seat with a rocket under it
+    if (isTop) for (const s of [1, -1]) {
+      const z = zf(-1.75), x = s * halfAt(z) * 0.42;
+      g.strokeStyle = 'rgba(178,48,40,0.92)'; g.lineWidth = 0.026; path(g, [[x - 0.07, z + 0.06], [x + 0.07, z + 0.06], [x, z - 0.07]], true); g.stroke();
+      text(g, 'DANGER', x, z + 0.15, 0.085, { col: 'rgba(178,48,40,0.9)' });
     }
   };
   // a painting step that fails leaves a gap in the paint, never a jet that cannot be drawn
@@ -550,21 +623,22 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
 }
 
 // Turn a height sheet (grey: 128 is level, darker is cut in, lighter stands proud) into a normal map on `out`
-// (a new canvas if none is given). It also adds what a canvas's 256 greys cannot hold: the slight dishing of the
-// skin between its frames and stringers, which only shows where the sky's reflection rolls over it.
+// (a new canvas if none is given): red and green are the lean of the surface, and blue is the FINISH (128 paint, more
+// bare metal, less grime), because the third number of a normal follows from the other two: the skin's shader (SKIN
+// in jet.js) works it out. Drawn with a plain three.js material this sheet would come out wrong.
 // Given `later` (a list of steps, see paintJet) the work is split into strips, one a step.
 export function normalFromHeight(src, out = null, later = null) {
   const n = src.width;
   if (!out) { out = document.createElement('canvas'); out.width = out.height = n; }
-  const og = out.getContext('2d'), h = new Uint8Array(n * n);
-  const read = () => { const h4 = src.getContext('2d').getImageData(0, 0, n, n).data; for (let i = 0, j = 0; i < h.length; i++, j += 4) h[i] = h4[j]; };
-  // the dishing: a frame every half metre along the aircraft and a stringer every 0.36 m across it, then a
-  // slower, larger unevenness so no two bays are quite alike (as tables: a row and a column each)
+  const og = out.getContext('2d'), h = new Uint8Array(n * n), fin = new Uint8Array(n * n);
+  // (`fin`: the finish, see `line` in paintJet: 128 is paint, more is bare metal, less is grime)
+  const read = () => { const h4 = src.getContext('2d').getImageData(0, 0, n, n).data; for (let i = 0, j = 0; i < h.length; i++, j += 4) { h[i] = h4[j]; const v = 128 + h4[j + 1] - h4[j]; fin[i] = v < 0 ? 0 : v > 255 ? 255 : v; } };
+  // the skin's slow unevenness (as tables: a row and a column each). The swelling of each bay between its frames is
+  // too gentle for 256 steps and is worked out where the skin is drawn: SKIN in jet.js
   const tab = (period, phase, fn) => { const t = new Float32Array(n); for (let i = 0; i < n; i++) t[i] = fn(i * 2 * Math.PI / period + phase); return t; };
   const k = n / 2048;
-  const s1x = tab(25.6 * k, 0, Math.sin), c1x = tab(25.6 * k, 0, Math.cos), s1y = tab(36.1 * k, 0.7, Math.sin), c1y = tab(36.1 * k, 0.7, Math.cos);
   const s2x = tab(211 * k, 1.9, Math.sin), c2x = tab(211 * k, 1.9, Math.cos), s2y = tab(337 * k, 0.3, Math.sin), c2y = tab(337 * k, 0.3, Math.cos);
-  const K = 0.0011, T1 = 0.004, T2 = 0.011;      // gentle: a seam should be felt in the light, not seen as a bright line
+  const K = 0.0011, T2 = 0.011;      // gentle: a seam should be felt in the light, not seen as a bright line
   const rows = (y0, y1) => {
     const img = og.createImageData(n, y1 - y0), o = img.data;
     for (let y = y0; y < y1; y++) {
@@ -573,9 +647,9 @@ export function normalFromHeight(src, out = null, later = null) {
         const l = x > 0 ? x - 1 : x, r = x < n - 1 ? x + 1 : x;
         const gx = h[a + r] + 2 * h[b + r] + h[c + r] - h[a + l] - 2 * h[b + l] - h[c + l];
         const gy = h[c + l] + 2 * h[c + x] + h[c + r] - h[a + l] - 2 * h[a + x] - h[a + r];
-        const nx = -gx * K + T1 * c1x[x] * s1y[y] + T2 * c2x[x] * s2y[y], ny = -gy * K + T1 * s1x[x] * c1y[y] + T2 * s2x[x] * c2y[y];
+        const nx = -gx * K + T2 * c2x[x] * s2y[y], ny = -gy * K + T2 * s2x[x] * c2y[y];
         const inv = 127.5 / Math.sqrt(nx * nx + ny * ny + 1), i = (row + x) * 4;
-        o[i] = 127.5 + nx * inv; o[i + 1] = 127.5 + ny * inv; o[i + 2] = 127.5 + inv; o[i + 3] = 255;
+        o[i] = 127.5 + nx * inv; o[i + 1] = 127.5 + ny * inv; o[i + 2] = fin[b + x]; o[i + 3] = 255;
       }
     }
     og.putImageData(img, 0, y0);

@@ -31,7 +31,7 @@ check('the tub is drawn in its own vertex colours, matt, and takes shadows', !!t
 check('the one screen it gave is the radar, on the corners given', meshes.filter(m => m.material === cockpit.mats.screens[0]).length === 1 && meshes.filter(m => m.material === cockpit.mats.screens[2]).length === 0);
 { const q = meshes.find(m => m.material === cockpit.mats.screens[0]).geometry.attributes, c = seat.screens.radar;
   check('...its picture the right way up (bottom left first)', near(q.position.getX(0), c[0][0]) && near(q.position.getY(0), c[0][1]) && q.uv.getX(0) === 0 && q.uv.getY(0) === 0 && near(q.position.getY(2), c[2][1]) && q.uv.getY(2) === 1); }
-check('four dials: three faces with needles and the horizon cut round', cockpit.needles.length === 4 && meshes.filter(m => m.material === cockpit.mats.screens[1] && m.geometry.type === 'CircleGeometry').length === 1, `${cockpit.needles.length} needles`);
+check('four dials: three faces with needles and the horizon cut round', cockpit.needles.length === 4 && meshes.filter(m => m.material === cockpit.mats.ball && m.material.map === cockpit.mats.screens[1].map && m.geometry.type === 'CircleGeometry').length === 1, `${cockpit.needles.length} needles`);
 check('screens nothing shows are not drawn: radar and horizon only', cockpit.live.join() === 'true,true,false');
 check('no glass: the flat display is asked for a gunsight ring', cockpit.pane === null && cockpit.sight === true);
 check('the floodlight sits under this pilot\'s panel', near(cockpit.flood.position.z - eye.z, -5.5 - EYE.z) && near(cockpit.flood.position.y - eye.y, 0.38 - EYE.y));

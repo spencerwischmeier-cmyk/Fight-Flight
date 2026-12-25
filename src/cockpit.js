@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { topY, canopyAt, canopyPoint, WELL, wellHalf, CANOPY_Z, EYE } from './jet-shape.js';
 import { cockpitFor } from './aircraft/index.js';
+import { seatLook, seatSurface, behindGlass, makeHood, placeScreens } from './cockpit-look.js';
 
 const DEG = Math.PI / 180;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -170,13 +171,15 @@ function buildShapes() {
 
 // ---------------------------------------------------------------- the three screens
 const INK = '#7dffb2', DIM = 'rgba(125,255,178,0.4)', AMBER = '#ffc46a', RED = '#ff6a55', BACK = '#040807', BLUE = '#7fc4ff';
-function makeScreen() {
-  const c = document.createElement('canvas'); c.width = c.height = 128;
+// (`n`: the picture's size. Everything is drawn as if it were 128 across; the two screens with writing on them, which
+// are drawn a few times a second only, are kept twice as fine, or a phone shows the figures as a blur)
+function makeScreen(n = 128) {
+  const c = document.createElement('canvas'); c.width = c.height = n;
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter;
   return { g: c.getContext('2d'), tex: t };
 }
-const frameOf = g => { g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = BACK; g.fillRect(0, 0, 128, 128); g.strokeStyle = DIM; g.lineWidth = 1; g.strokeRect(3.5, 3.5, 121, 121); };
+const frameOf = g => { const k = (g.canvas?.width || 128) / 128; g.setTransform(k, 0, 0, k, 0, 0); g.fillStyle = BACK; g.fillRect(0, 0, 128, 128); g.strokeStyle = DIM; g.lineWidth = 1; g.strokeRect(3.5, 3.5, 121, 121); };
 
 // middle screen: the horizon as the jet sees it, with a pitch ladder
 function drawAttitude(g, flight) {
@@ -360,12 +363,15 @@ export function gripSize(kind, len, given) {
 }
 
 export class Cockpit {
-  // `wrap` adds the jet's own handling of cloud and sunlight to a material
-  constructor(wrap, canopy) {
+  // `wrap` adds the jet's own handling of cloud and sunlight to a material; `grain` is the game's soft noise and
+  // `probe` the sun's strength past the clouds (what the materials in src/cockpit-look.js are made of)
+  constructor(wrap, canopy, grain = null, probe = null, day = null) {
+    this.look = seatLook(grain, probe, day);
+    this.canopy = canopy;       // the glass over whoever is sitting in it (jet.js changes it with the aircraft)
     const shapes = buildShapes();
     this.group = new THREE.Group();
     this.group.visible = false;
-    const solid = (color, roughness, metalness) => wrap(new THREE.MeshStandardMaterial({ color, roughness, metalness, vertexColors: true, side: THREE.DoubleSide, envMapIntensity: 0.75 }));
+    const solid = (color, roughness, metalness) => seatSurface(wrap(new THREE.MeshStandardMaterial({ color, roughness, metalness, vertexColors: true, side: THREE.DoubleSide, envMapIntensity: 0.75 })), this.look);
     this.first = [];            // the first jet's own inside: hidden while an aircraft's own cockpit is up
     const add = (g, m, shadow = true) => { const mesh = new THREE.Mesh(g, m); mesh.castShadow = mesh.receiveShadow = shadow; this.group.add(mesh); this.first.push(mesh); return mesh; };
     add(shapes.liner, solid(0x555a61, 0.85, 0.05));
@@ -375,13 +381,14 @@ export class Cockpit {
     for (const g of shapes.hood) add(g, cloth);
     const pane = add(shapes.glass, new THREE.MeshBasicMaterial({ color: new THREE.Color(0.1, 0.42, 0.26), transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide }), false);
     pane.renderOrder = 9;
+    this.paneMat = pane.material;
     const lit = (r, g, b) => { const m = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }); m.color.setRGB(r, g, b); return m; };
     add(shapes.edge, lit(0.5, 1.5, 0.95), false);
     add(shapes.lamps[0], lit(0.35, 1.7, 0.8), false);
     add(shapes.lamps[1], lit(2.0, 1.15, 0.3), false);
-    this.screens = [makeScreen(), makeScreen(), makeScreen()];
+    this.screens = [makeScreen(256), makeScreen(), makeScreen(256)];
     shapes.screens.forEach((g, i) => {
-      const m = new THREE.MeshBasicMaterial({ map: this.screens[i].tex });
+      const m = behindGlass(new THREE.MeshBasicMaterial({ map: this.screens[i].tex }), this.look);
       m.color.setScalar(1.7);                 // lit from behind: brighter than anything the sun does in here
       add(g, m, false);
     });
@@ -390,13 +397,9 @@ export class Cockpit {
     this.flood = new THREE.PointLight(new THREE.Color(0.72, 1, 0.86), 0, 1.15, 0);
     this.flood.position.set(0, 0.38, -5.5);
     this.group.add(this.flood);
-    // the canopy seen from inside: clear when looked straight through, a warm sheen where the glass curves away
-    this.glass = new THREE.ShaderMaterial({
-      uniforms: { uSheen: { value: new THREE.Vector3(1, 0.8, 0.5) } },
-      vertexShader: 'varying vec3 vN, vV; void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = -mv.xyz; vN = normalMatrix * normal; gl_Position = projectionMatrix * mv; }',
-      fragmentShader: 'uniform vec3 uSheen; varying vec3 vN, vV; void main() { float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 4.0); gl_FragColor = vec4(uSheen * (0.3 + 0.9 * f), 0.012 + 0.22 * f); }',
-      transparent: true, depthWrite: false, side: THREE.BackSide,
-    });
+    // the canopy seen from inside: clear when looked straight through, a sheen where the glass curves away, and the rest
+    // of what glass does to the light (src/cockpit-look.js)
+    this.glass = makeHood(this.look);
     add(canopy, this.glass, false).renderOrder = 8;
     this.tick = 0; this.sawBank = this.sawPitch = 0;      // (what the horizon on the middle screen last showed)
     this.fresh = true;          // a cockpit has just gone up: every screen is drawn on the next look, whatever its turn
@@ -413,8 +416,11 @@ export class Cockpit {
       tub: solid(0xffffff, 0.92, 0.02), metal: solid(0x2a2d31, 0.55, 0.4),
       pane: pane.material, needle: Object.assign(lit(1.25, 1.2, 1.0), { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }),
       // (screens, faces and needles are drawn a hair proud of the panel they lie on, so they never fight it for the same depth)
-      screens: this.screens.map(sc => { const m = new THREE.MeshBasicMaterial({ map: sc.tex, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); m.color.setScalar(1.7); return m; }),
+      screens: this.screens.map(sc => { const m = behindGlass(new THREE.MeshBasicMaterial({ map: sc.tex, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), this.look); m.color.setScalar(1.7); return m; }),
     };
+    // (the attitude dial: the middle screen's picture under a round glass)
+    this.mats.ball = behindGlass(new THREE.MeshBasicMaterial({ map: this.screens[1].tex, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), this.look, true); this.mats.ball.color.setScalar(1.5);
+    this._screensAt(null);
   }
 
   // The news 'airframe': this aircraft's own cockpit if it has one (src/aircraft/cockpits.js), else the first jet's
@@ -430,13 +436,13 @@ export class Cockpit {
   // Put up a cockpit of the kind docs/AIRCRAFT.md describes ("The view from the seat"), or null for the first jet's.
   setSeat(seat, eye) {
     // take down the last one (the tub and the dial faces are kept by whoever made them; the rest was made here)
-    for (const m of [...this.own.children]) { this.own.remove(m); m.traverse?.(o => { const g = o.geometry; if (g && g !== this.seat?.tub && g !== NEEDLE && g !== NEEDLE_SHORT) g.dispose(); }); }
+    for (const m of [...this.own.children]) { this.own.remove(m); m.traverse?.(o => { const g = o.geometry; if (g && !o.userData.kept && g !== this.seat?.tub && g !== NEEDLE && g !== NEEDLE_SHORT) g.dispose(); }); }
     this.needles.length = 0; this.stick = this.throttle = null;
     this.seat = seat ?? null;
     this.fresh = true;
     for (const m of this.first) m.visible = !seat;
     this._eye.copy(eye ?? EYE);
-    if (!seat) { this.pane = PANE; this.sight = false; this.live = [true, true, true]; this.flood.position.set(0, 0.38, -5.5); this.setEye(eye); return; }
+    if (!seat) { this.pane = PANE; this.sight = false; this.live = [true, true, true]; this.flood.position.set(0, 0.38, -5.5); this._screensAt(null); this.setEye(eye); return; }
     this.group.position.set(0, 0, 0);
     this.flood.position.set(0, 0.38, -5.5).sub(EYE).add(this._eye);
     const put = (g, m, shadow = false) => { const mesh = new THREE.Mesh(g, m); mesh.castShadow = mesh.receiveShadow = shadow; this.own.add(mesh); return mesh; };
@@ -455,6 +461,9 @@ export class Cockpit {
       if (!T.attributes.normal) T.computeVertexNormals();
       put(T, T.attributes.color ? this.mats.tub : this.mats.metal, true);
     }
+    // the glass overhead: the aircraft's own canopy, from inside
+    if (this.canopy?.isBufferGeometry) { const h = put(this.canopy, this.glass); h.renderOrder = 8; h.userData.kept = true; }
+    this._screensAt(seat);
     // the three live screens, each on the quad it was given
     const S = seat.screens ?? {}, dials = seat.dials ?? [];
     [S.radar, S.attitude, S.status].forEach((q, i) => { if (q) put(quad(q), this.mats.screens[i]); });
@@ -466,7 +475,7 @@ export class Cockpit {
       holder.position.set(d.centre[0], d.centre[1], d.centre[2]); faceTurn(d.normal ?? [0, 0, 1], holder.quaternion);
       holder.scale.setScalar(d.radius);
       this.own.add(holder);
-      const face = new THREE.Mesh(new THREE.CircleGeometry(1, 28), D.live ? this.mats.screens[1] : this._faceMat(d.kind));
+      const face = new THREE.Mesh(new THREE.CircleGeometry(1, 28), D.live ? this.mats.ball : this._faceMat(d.kind));
       face.position.z = 0.01; holder.add(face);
       if (D.card) { this.needles.push({ mesh: face, kind: d.kind, short: false, card: true }); continue; }
       if (D.live) continue;
@@ -503,9 +512,15 @@ export class Cockpit {
     this.stick = lever(seat.stick, 'stick'); this.throttle = lever(seat.throttle, 'throttle');
     this._hands(null);
   }
+  // tell the materials where the screens stand: they light the cockpit and are mirrored in the glass
+  _screensAt(seat) {
+    if (seat) { const S = seat.screens ?? {}; placeScreens(this.look, [S.radar, S.attitude, S.status], this._eye); return; }
+    const z = WELL.z0 + 0.007;
+    placeScreens(this.look, [LEFT, MID, RIGHT].map(([x0, x1, y0, y1]) => [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]]), EYE);
+  }
   _faceMat(kind) {
     this.faceMats ??= new Map();
-    if (!this.faceMats.has(kind)) { const m = new THREE.MeshBasicMaterial({ map: dialFace(kind), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); m.color.setScalar(1.15); this.faceMats.set(kind, m); }
+    if (!this.faceMats.has(kind)) { const m = behindGlass(new THREE.MeshBasicMaterial({ map: dialFace(kind), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), this.look, true); m.color.setScalar(1.15); this.faceMats.set(kind, m); }
     return this.faceMats.get(kind);
   }
   // needles, and the pilot's hands on the stick and throttle
@@ -524,7 +539,8 @@ export class Cockpit {
   }
 
   // Called every frame: the floodlight is only lit in the cockpit view (it stays in the scene either way,
-  // so switching views never changes how many lights the shaders are built for), and the glass takes its sheen from the sky.
+  // so switching views never changes how many lights the shaders are built for), and the
+  // rest of the light in here is worked out by lightSeat in src/cockpit-look.js (jet.js calls it from the seat).
   // The instrument lighting is turned up as the sky dims (round 8): by day the sun does the work and it is as faint as
   // it always was; at dusk, dawn and night the tubs' dark paint was a black hole under it, and now dials, switches
   // and placards can be read. It reaches 1.15 m and no further: nothing outside the cockpit is lit by it.
@@ -532,7 +548,8 @@ export class Cockpit {
     const sky = 0.2126 * horizon[0] + 0.7152 * horizon[1] + 0.0722 * horizon[2];      // (noon 0.54, overcast 0.66; dusk 0.25, dawn 0.28, night 0.11)
     this.lamp = FLOOD_DAY + (FLOOD_DARK - FLOOD_DAY) * (1 - smooth(0.3, 0.5, sky));
     this.flood.intensity = on ? this.lamp : 0;
-    this.glass.uniforms.uSheen.value.set(horizon[0] * 1.5 + sun[0] * 0.02, horizon[1] * 1.5 + sun[1] * 0.02, horizon[2] * 1.5 + sun[2] * 0.02);
+    // (the head-up plate is a tint, not a lamp: against a dark sky it stood in front of the pilot as a green board)
+    this.paneMat.color.setRGB(0.1, 0.42, 0.26).multiplyScalar(Math.min(1, 0.12 + sky * 1.7));
   }
 
   // Redraw the screens. The horizon moves every frame; the other two only need a few looks a second.
