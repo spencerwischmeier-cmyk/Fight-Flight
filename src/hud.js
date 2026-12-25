@@ -59,6 +59,7 @@ export class Hud {
     this._tv = [NaN, NaN]; this._ts = ['', '']; this._fs = 0; this._font = '';
     this.glare = null;        // how bright it is behind the words (src/glare.js), and where the page's own words are (src/plates.js)
     this._behind = { m: null, word: '', x: 0, y: 0 };      // the nearest missile, and the word beside its arc with its place
+    this.lesson = 0; this._wp = [0, 0, 0, 0];
     this.places = null; this.plates = []; this._g = { x: 0, y: 0, ok: true, moved: false };
     this.used = new Float32Array(240); this.usedN = 0;      // the places already written on this frame, so a lesser word is never laid over another (room)
     this.seen = 0;            // how many enemies the last frame found in the picture: with few, every box has its distance
@@ -406,7 +407,10 @@ export class Hud {
     this.near = near;
     const sink = -flight.forward.y * flight.speed;
     this.word = P.dead ? '' : this.terrain ? 'TERRAIN' : sink > 25 && (flight.pos.y - (flight.floor ?? 40)) / sink < 2.8 ? 'PULL UP' : near < 1e9 ? 'MISSILE' : flight.stalled ? 'STALL' : '';
-    if (this.word) this.claim(this.w / 2, this.warnY + 6, 190, 34);
+    // (and it is one of the places marks give way to, as wide as the words now under it: warning.js says in `lesson`)
+    const half = Math.max(95, near < 1e9 ? this.lesson : 0), wp = this._wp, i = this.plates.indexOf(wp);
+    if (this.word) { this.claim(this.w / 2, this.warnY + 6, half * 2, 34); wp[0] = this.w / 2 - half; wp[1] = this.warnY - 11; wp[2] = this.w / 2 + half; wp[3] = this.warnY + (near < 1e9 ? 24 : 11); if (i < 0) this.plates.push(wp); }
+    else if (i >= 0) this.plates.splice(i, 1);
     // (the word beside the nearest missile's arc has its place before any name or distance: inside the arc, or to the right of
     // the chevron where the warning itself is in the way)
     if (!M.m || P.dead) return;
@@ -529,11 +533,11 @@ export class Hud {
         else if (isT || ((few || dist < 3000) && !(this.glass && this.onPlate(p.x, p.y)) && this.room(p.x, p.y + s + 9, 24, 13))) this._text(miles(dist), p.x, p.y + s + 9);
         g.globalAlpha = 1;
         if (under) { /* (its ring would lie on the words too) */ }
-        else if (veiled) { g.globalAlpha = 0.75; this._text('CLOUD', p.x, p.y - s - 9); g.globalAlpha = 1; }      // no lock through cloud
+        else if (veiled) { g.globalAlpha = 0.75; this._text('CLOUD', p.x, this.faint(p.x, p.y - s - 9, 18, 6) ? p.y + s + 22 : p.y - s - 9); g.globalAlpha = 1; }      // no lock through cloud
         else if (isT) {
           if (locked) {
             this._rect(p.x - s + 4, p.y - s + 4, s * 2 - 8, s * 2 - 8);
-            this._text('LOCK', p.x, p.y - s - 9);
+            this._text('LOCK', p.x, this.faint(p.x, p.y - s - 9, 14, 6) ? p.y + s + 22 : p.y - s - 9);          // (under the distance where the warning's words are over the box)
           } else if (game.lock > 0) {
             g.beginPath(); g.arc(p.x, p.y, s + 8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * game.lock); this._stroke();
           } else if (dist < (game.aim?.range ?? MSL.range)) {

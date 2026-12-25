@@ -6,11 +6,11 @@ import http from 'http'; import fs from 'fs'; import path from 'path'; import { 
 const root = path.resolve(import.meta.dirname, '..'), mime = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
 const behind = [{ kind: 'fighter', at: [-1150, 560, 2300] }, { kind: 'fighter', at: [-1500, 470, 2600] }, { kind: 'fighter', at: [150, 60, 1500], choose: 1 }];
 const SCENES = {
-  mist: { w: 844, h: 390, o: { sky: 'mist', pos: [25600, 137, 38400], hdg: 33, damage: 0 }, toast: ['Winged missile away', 'bad'], foes: behind },
+  mist: { w: 844, h: 390, o: { sky: 'mist', pos: [25600, 137, 38400], hdg: 33, damage: 0 }, toast: ['Winged missile away', 'bad'], foes: behind, guns: true },
   snow: { w: 844, h: 390, north: true, o: { sky: 'overcast', pitch: -8 }, toast: ['Destroyed', 'good'], foes: behind },
   sun: { w: 844, h: 390, o: { sky: 'noon', pos: [25600, 1900, 38400], hdg: -65, pitch: 14 }, toast: ['Two of the four are down', 'info'], foes: behind, marks: true },
   night: { w: 844, h: 390, o: { sky: 'night', pos: [25600, 900, 38400], hdg: -20 }, toast: ['Destroyed', 'good'], foes: behind },
-  seat: { w: 844, h: 390, o: { sky: 'mist', pos: [25600, 150, 38400], hdg: 33, cam: 'cockpit' }, foes: behind },
+  seat: { w: 844, h: 390, o: { sky: 'mist', pos: [25600, 150, 38400], hdg: 33, cam: 'cockpit' }, foes: behind, guns: true },
   tall: { w: 390, h: 844, north: true, o: { sky: 'noon', pitch: -4 }, toast: ['Destroyed', 'good'], foes: behind },
 };
 const want = (process.argv[2] || Object.keys(SCENES).join()).split(','), t0 = Date.now();
@@ -40,6 +40,7 @@ for (const name of want) {
     F.sound.onSubtitle('awacs', 'Sundial', 'Winged missile away. It is slow and low. Run it down from behind.');
     $('toast').classList.remove('show'); if (S.toast) game.toast(...S.toast);
     if (S.marks) { const p = local(1050, 640, 3000), q = local(700, 610, 3000); hud.marks = [{ x: p.x, y: p.y, z: p.z }]; hud.base = { x: q.x, y: q.y, z: q.z }; }
+    if (S.guns) for (const at of [[-900, 200, -700], [800, -100, -300]]) { combat.foeGunT = 0; combat._foeRound(local(...at), { gunSpread: 0.02, gunSpeed: 900, gunRange: 2000, gunHit: 2 }); }
     F.draw?.();
     await new Promise(r => setTimeout(r, 60));
     const seat = rig.mode === 'cockpit', T = hud.places.seen.find(p => p.sel === '#toast'); if (T?.el && S.toast) { const b = T.el.getBoundingClientRect(); T.r = [b.left, b.top, b.right, b.bottom]; }          // (its animation is off here)

@@ -111,6 +111,7 @@ export function installWarning(game, { label, radio }) {
   let far = -1, words = '', tone = 0;
   on('hud', (hud, camera) => {
     const P = combat.player, T = combat.threat;
+    hud.lesson = 0;
     if (P.dead) return;
     let m = null, d = 0;
     for (const x of combat.missiles) {
@@ -133,7 +134,7 @@ export function installWarning(game, { label, radio }) {
       label(g, words, W / 2 + 12, y);
       const low = y + 17, none = P.flares <= 0;
       g.font = FONT; g.textAlign = 'center';
-      if (known.now) { g.fillStyle = INK; label(g, none ? TEACH_BARE : known.line, W / 2, low); }
+      if (known.now) { const t = none ? TEACH_BARE : known.line; hud.lesson = t.length * 3.4; g.fillStyle = INK; label(g, t, W / 2, low); }
       else if (none) { g.fillStyle = AMBER; label(g, 'NO FLARES', W / 2, low); }
     }
     if (T) {
