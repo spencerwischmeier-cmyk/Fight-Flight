@@ -26,7 +26,7 @@ uniform vec4 uBaseAt;
 uniform float uAround;       // 1 when there is all that to be seen, 0 on "Smoothest" and until it is made
 float cliffAt(vec2 at, float lod) { return textureLod(uCliff, at, lod).r - 0.5; }
 // low air that lies in the valley and over the shore when the sun is down: how much of it is on the way
-float valley(float dist, float h) { return uAround * 0.32 * (1.0 - exp(-max(dist - 200.0, 0.0) / 2400.0)) * exp(-max(h, 0.0) / 150.0) * (1.0 - smoothstep(0.06, 0.30, uSunDir.y)); }
+float valley(float dist, float h) { return uAround * (1.0 - smoothstep(1900.0, 3000.0, length(vBase))) * 0.32 * (1.0 - exp(-max(dist - 200.0, 0.0) / 2400.0)) * exp(-max(h, 0.0) / 150.0) * (1.0 - smoothstep(0.06, 0.30, uSunDir.y)); }
 ${DUSKY}`;
 // the ground leans by the relief as well
 export const AROUND_LEAN = `
@@ -83,7 +83,7 @@ export const AROUND_GROUND = `
     }
     // the track: two ruts of gravel with grass between them, a trodden verge
     vec2 e = abs(vBase - vec2(0.0, -42.0)) - vec2(660.0, 162.0);
-    float t = abs(length(max(e, 0.0)) + min(max(e.x, e.y), 0.0) - 84.0 + 16.0 * (big - 0.5) + 3.0 * (mid - 0.5));
+    float t = abs(length(max(e, 0.0)) + min(max(e.x, e.y), 0.0) - 84.0 + 8.0 * sin(vBase.x / 93.0 + 0.6) + 7.0 * sin(vBase.y / 58.0 + 1.3) + 3.0 * (mid - 0.5));
     float lane = (1.0 - smoothstep(2.0, 2.3 + metre, t)) * min(1.0, 4.4 / metre), rut = mix(smoothstep(0.35, 0.65, t + 0.5 * tuft), 0.8, smoothstep(0.5, 2.0, metre));
     alb = mix(alb, vec3(0.150, 0.138, 0.080) * (0.7 + 0.6 * fine), 0.55 * (1.0 - smoothstep(3.0, 5.5 + metre, t)) * min(1.0, 8.0 / metre) * uAround);
     alb = mix(alb, vec3(0.200, 0.182, 0.150) * (0.72 + 0.56 * fine), lane * rut * uAround);
@@ -93,7 +93,7 @@ export const AROUND_GROUND = `
 `;
 // what the sky does: less of it down in the gullies; and a wet beach mirrors it
 export const AROUND_OPEN = `
-  open *= clamp(1.0 + 0.42 * hollow * uAround, 0.5, 1.15) * dusky(); sun *= clamp(1.0 + 0.5 * min(hollow + 0.25, 0.0) * uAround, 0.4, 1.0);
+  open *= clamp(1.0 + 0.42 * hollow * uAround, 0.5, 1.15) * mix(dusky(), 1.0, max(smoothstep(1900.0, 3000.0, length(vBase)), 1.0 - smoothstep(0.5, 4.0, h))); sun *= clamp(1.0 + 0.5 * min(hollow + 0.25, 0.0) * uAround, 0.4, 1.0);
 `;
 export const AROUND_WET = `
   if (uAround > 0.0 && h > 0.0 && h < 2.6 && sandy > 0.0) {
@@ -101,7 +101,7 @@ export const AROUND_WET = `
     vec3 back = skyLut(normalize(vec3(rd.x, abs(rd.y) + 0.03, rd.z)));
     col = mix(col, back, wet * (0.05 + 0.75 * pow(1.0 - max(-rd.y, 0.0), 4.0)));
     float weed = smoothstep(0.16, 0.03, abs(h - 1.95 - 0.5 * (big - 0.5) + 0.35 * tuft)) + 0.6 * smoothstep(0.10, 0.02, abs(h - 2.4 + 0.4 * tuft));      // (what the tide has left)
-    col *= 1.0 - 0.6 * min(weed, 1.0) * sandy * uAround * smoothstep(0.42, 0.55, fine + 0.3 * tuft);
+    col *= 1.0 - 0.42 * min(weed, 1.0) * sandy * uAround * smoothstep(0.44, 0.60, fine + 0.3 * tuft);
   }
 `;
 
@@ -154,13 +154,13 @@ export function aroundPlan(isl, L, heightAt, noise, noiseN) {
   const grain = (x, z, c) => { const N = noiseN, a = (x % 1 + 1) % 1 * N - 0.5, b = (z % 1 + 1) % 1 * N - 0.5, i = Math.floor(a), j = Math.floor(b), s = a - i, t = b - j, g = (p, q) => noise[((q + N) % N * N + (p + N) % N) * 4 + c] / 255; return (g(i, j) * (1 - s) + g(i + 1, j) * s) * (1 - t) + (g(i, j + 1) * (1 - s) + g(i + 1, j + 1) * s) * t; };
   const shade = (u, v, k) => { const x = (u - U0) / cell - 0.5, z = (v - V0) / cell - 0.5, i = Math.floor(x), j = Math.floor(z); for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { if (i + a < 0 || i + a >= n || j + b < 0 || j + b >= n) continue; const o = ((j + b) * n + i + a) * 4 + 3, w = (a ? x - i : 1 - x + i) * (b ? z - j : 1 - z + j); map[o] = Math.min(255, map[o] + 255 * k * w); } };
   const T = TREES, rows = Math.floor((T.v1 - T.v0) / T.step), cols = Math.floor((T.u1 - T.u0) / T.step);
-  const track = (u, v) => { const a = Math.abs(u) - 660, b = Math.abs(v + 42) - 162; return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - 84; };
+  const track = (u, v) => { const a = Math.abs(u) - 660, b = Math.abs(v + 42) - 162; return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - 84 + 8 * Math.sin(u / 93 + 0.6) + 7 * Math.sin(v / 58 + 1.3); };
   const clear = (u, v) => CROFTS.every(c => Math.hypot(u - c[0], v - c[1]) > 26);
   const put = (u, v, tall, kind, k) => { const p = L.at(u, v), y = heightAt(p.x, p.z); if (y < 3) return; spots.push(p.x, y - 0.03 * tall - 0.35, p.z, tall); looks.push(kind, rnd() * 255, 200 + rnd() * 55); shade(u, v, k); };
   for (let from = 0; from < rows; from += 9) jobs.push(() => {
     for (let j = from; j < Math.min(rows, from + 9); j++) for (let i = 0; i < cols; i++) {
       const u = T.u0 + (i + 0.5 + (rnd() - 0.5) * 0.95) * T.step, v = T.v0 + (j + 0.5 + (rnd() - 0.5) * 0.95) * T.step, o = at(u, v), y = H[o], r = rnd(), r2 = rnd();
-      if (y < 4 || track(u, v) < 7 || !clear(u, v)) continue;
+      if (y < 4 || track(u, v) < 6 || !clear(u, v)) continue;
       const p = L.at(u, v), s = Math.hypot(GU[o], GV[o]), steep = 1 - 1 / Math.sqrt(1 + s * s), N = grain(p.x / 1500 + 0.27, p.z / 1500 + 0.27, 0);
       const wood = step01(0.505, 0.545, N + (r2 - 0.5) * 0.03) * step01(9, 16, y) * (1 - step01(420, 620, y)) * (1 - step01(0.16, 0.27, steep)) * step01(0.85, 1.05, Math.hypot(u / 760, (v + 60) / 330));
       // (thinner far up the hill, where a wood is only the look of a wood)

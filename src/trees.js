@@ -110,13 +110,13 @@ void main() {
   vec3 N = normalize(vec3(q.x, 0.55, q.z));
   vec2 az = uSunDir.xz / max(uSunDir.y, 0.0244);
   float shade = g.g * (1.0 - 0.9 * textureLod(uWeather, (w - uDrift.xy + az * (uCloudLow + 300.0)) / 65536.0, 0.0).r);
-  vec3 alb = mix(vec3(0.032, 0.056, 0.020), vec3(0.075, 0.095, 0.030), fract(r.z * 37.0 + r.y)) * (0.45 + 0.75 * position.y);
+  vec3 alb = mix(vec3(0.030, 0.052, 0.022), vec3(0.060, 0.080, 0.030), fract(r.z * 37.0 + r.y)) * (0.45 + 0.75 * position.y);
 #ifdef CLOSE_UP
   alb *= 0.55 + 0.75 * aRound.w;                            // (dark in under the skirt above)
 #endif
   if (kind >= 0.6) alb *= vec3(1.12, 1.08, 0.9);
   vec3 amb = (uAmbSky * 0.65 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.75) * uAmbK;
-  vec3 col = alb * (uSunLow * uSunK * max(dot(N, uSunDir) * 0.8 + 0.2, 0.0) * shade * 0.3183 + amb);
+  vec3 col = alb * (uSunLow * uSunK * max(dot(N, uSunDir) * 0.68 + 0.08, 0.0) * shade * 0.3183 + amb);
   if (uMoAc.x + uMoBc.x > 0.0) col += alb * momentLand(wp, N) * 0.3183;      // (LIGHT: src/moment.js)
   vec3 to = wp - cameraPosition;
   float dist = length(to), h0 = cameraPosition.y, h1 = max(wp.y, 0.0), dh = h0 - h1;
