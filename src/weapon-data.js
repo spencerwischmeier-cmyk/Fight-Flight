@@ -79,7 +79,7 @@ export const KINDS = alike({
   fighter: {
     id: 'fighter', name: 'Fighter', many: 'fighters', tag: '', armour: 100, speed: 1, turn: 1, size: 1, tint: [1, 1, 1], gap: 1,
     brain: 'dogfight', fire: 1, hold: 1, fireRange: 3800, fireCone: 15 * DEG, evade: true, flareAt: 1500, flareEvery: 0.35, spoof: 0.3, score: 100,
-    bank: 1.4, roll: 3.2, burner: true, fall: [1.3, 1.5], pieces: 5,
+    bank: 1.4, roll: 3.2, burner: true, pieces: 5,
   },
   // the other side's best: tougher, quicker, fires sooner and from further out, throws more flares; dark red paint
   ace: {
@@ -87,21 +87,21 @@ export const KINDS = alike({
     brain: 'dogfight', fire: 0.6, hold: 0.6, fireRange: 4400, fireCone: 19 * DEG, evade: true, flareAt: 2000, flareEvery: 0.25, spoof: 0.45, score: 300,
     jink: 1.35,              // it breaks across a lock that is building, turning this much harder while it does
     placed: 0.6,             // it holds its fire while the player's nose is on it (within about 53 degrees): it shoots from the side or behind
-    bank: 1.48, roll: 4.2, burner: true, fall: [1.6, 1.6], pieces: 6,
+    bank: 1.48, roll: 4.2, burner: true, pieces: 6,
     shade: 0.8,              // its paint is drawn this much darker (dark red, not pink, under a noon sun)
   },
   // a bomber: big, slow and thickly armoured. It does not fight back, it just keeps coming.
   heavy: {
     id: 'heavy', name: 'Heavy', many: 'heavies', tag: 'HEAVY', armour: 300, speed: 0.72, turn: 0.4, size: 2.1, tint: [0.4, 0.5, 0.74], gap: 1.8,
     brain: 'bomber', fire: 0, hold: 1, fireRange: 0, fireCone: 0, evade: false, flareAt: 1500, flareEvery: 0.5, spoof: 0.2, score: 250,
-    bank: 0.6, roll: 1.1, burner: false, fall: [2.6, 2], pieces: 10,
+    bank: 0.6, roll: 1.1, burner: false, pieces: 10,
   },
   // small, cheap and weak, sent in swarms; no flares, no clever flying, and it has to get close to shoot
   drone: {
     id: 'drone', name: 'Drone', many: 'drones', tag: 'DRONE', armour: 30, speed: 0.9, turn: 1.1, size: 0.55, tint: [1.2, 1.5, 2.2], gap: 0.5,
     brain: 'dogfight', fire: 1.8, hold: 1.4, fireRange: 2600, fireCone: 12 * DEG, evade: false, flareAt: 0, flareEvery: 0.35, spoof: 0, score: 40,
     split: 1400,             // a swarm splits round the player: each drone swings this far (m) out to its own side
-    bank: 1.2, roll: 3, burner: false, fall: [0.5, 0.7], pieces: 3,
+    bank: 1.2, roll: 3, burner: false, pieces: 3,
   },
   // a jammer (round 10): unarmed, and it hides its friends. While it flies no jet within jam.reach metres of it can be
   // locked from further off than JAM.see (it can be, from as far as ever: it is the loudest thing in the sky), and the
@@ -109,7 +109,7 @@ export const KINDS = alike({
   jammer: {
     id: 'jammer', name: 'Jammer', many: 'jammers', tag: 'JAMMER', armour: 150, speed: 0.7, turn: 0.6, size: 1.7, tint: [0.62, 0.95, 0.6], gap: 1.6,
     brain: 'jammer', fire: 0, hold: 1, fireRange: 0, fireCone: 0, evade: false, flareAt: 1500, flareEvery: 0.4, spoof: 0.25, score: 300,
-    jam: { reach: 6000 }, bank: 0.9, roll: 1.4, burner: false, fall: [2.2, 1.8], pieces: 8,
+    jam: { reach: 6000 }, bank: 0.9, roll: 1.4, burner: false, pieces: 8,
   },
   // a gunship (round 10): slow, low, armoured underneath. It circles what it hunts and fires tracer and flak to the
   // sides and upward, up to guns[1]: right on top of it is the one place its guns do not reach, and its thin side.
@@ -122,7 +122,7 @@ export const KINDS = alike({
     belly: 0.3, back: 1.7, guns: [-24 * DEG, 52 * DEG], low: 520, ring: 1150,
     gunRange: 1900, gunEvery: 0.13, gunHit: 3, gunSpeed: 860, gunSpread: 0.032, flakRange: 3400, flakEvery: 1.5, flakHit: 8, flakNear: 55,
     bank: 0.3, roll: 0.9,          // (it leans little: leaning hard into its circle, the guns on the outside looked at the sea)
-    burner: false, fall: [2.6, 1.6], pieces: 10,
+    burner: false, pieces: 10,
   },
 });
 // From how far off a jet the jammer hides can still be locked (m), by level.

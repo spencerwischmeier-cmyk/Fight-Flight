@@ -78,17 +78,12 @@ player's missiles and wreck stay in `combat.ribbons`. Either pool's mesh is hidd
 - **Vapour**: a fighter or ace pulling more than 0.3 rad/s within 3 km drags thin white trails from `wingtips`.
 - **Hit**: below 70% armour a thin grey trail from the first nozzle (`e.trailLv` 1); below 40% a thick black one
   and a flame on the engine (2). No particles are spent on this.
-- **Shot down**: `_kill` still takes the jet out of the fight at once (`alive` false, the `'kill'` news, the
-  count, the score), but its place in the pool keeps `e.fall` seconds (`KINDS[kind].fall`: at least and extra):
-  it falls under gravity, rolling at `e.spin`, scorched, on fire, dragging black smoke, and is still drawn. When
-  the time is up or it meets the surface, `_breakUp`: the big blast and `KINDS[kind].pieces` pieces from
-  `combat.bits` (48, pooled; one instanced mesh, `Shards` in effects.js, each in the kind's paint): two wings, then
-  smaller parts, tumbling and falling, three of them smoking, one in three burning. So a kill is two blasts: 0.7
-  size at the hit, 1.3 at the break-up. A new jet takes a falling jet's place only when no other is free.
-  `combat.remove(e)` and `reset()` clear a fall. Nothing but drawing reads `e.fall`. One piece is torn off at the
-  hit and the rest go at the break-up (`_throw`); the player's own jet throws five when it is shot down. News
-  `'breakup'` (the jet, true if against the surface); the effects `breakUp` and `motorLight` are asked for by name
-  and stay silent until recorded.
+- **Shot down**: `_kill` takes the jet out of the fight at once (`alive` false, the `'kill'` news, the count, the
+  score), but its place in the pool keeps `e.fall` seconds while it comes to one of six ends (`e.end`; round 12, below:
+  `src/ends.js`), still drawn, on fire, dragging black smoke. A new jet takes a falling jet's place only when no other is
+  free. `combat.remove(e)` and `reset()` clear a fall. Nothing but drawing reads `e.fall`. The scraps are `combat.bits`
+  (64, pooled; one instanced mesh, `Shards` in effects.js, each in the kind's paint; `_throw`); the player's own jet throws
+  five when it is shot down. News `'breakup'` (the jet, true if against the surface), not for one that came down on the water.
 - **Lights**: under every sky but a clear noon (`combat.lights`, set by the arsenal from `game.scenery.sky` on
   `'sky:change'`; with no scenery, a sun lower than 0.3) a jet within 5 km shows a red light on its left
   wingtip, green on its right and a white flash on its fin: they give its bank away, and at night they are what
@@ -164,7 +159,7 @@ are boxed on the flat display, shown on the radar, locked by the missile and the
 the gun with no other code. `combat.alive` counts jets only; `combat.shipsAlive` and `combat.ships` are the ships.
 The target picker takes any jet before any ship: with no jets about it settles on the nearest ship, and gives
 that up when jets arrive unless the player chose the ship (a tap or the Target control: `combat.picked`). Sinking one sends `'kill'` with how `'ship'` and the ship as the third
-detail (its first detail is the ships still afloat); it then burns, rolls and goes down over 16 s (`e.sink`).
+detail (its first detail is the ships still afloat); it then lies burning for 8 s, leaning, and goes down over the next 16 (`e.sink`, `SINK`), and leaves burning oil.
 
 Ships are drawn, and hit, at 1.6 times their modelled size (`SHIP_SCALE`: an escort is 211 m long, a cargo ship
 272 m): at true size they were specks from a jet. Each leaves a long pale wake from the bow, which is what shows
@@ -706,3 +701,30 @@ lights on the panel (`seat.warn` in `src/aircraft/cockpits.js` says where; body 
 stand-in pilot is poor at coming round for a second pass, so read a dash against ships as "not in one pass".
 
 Tests: `node tools/weaponhittest.node.mjs`. Staged pictures: `tools/weaponhitshots.mjs [names]`.
+
+## Round 12: how things come apart
+
+**Six ends** (`src/ends.js`, `combat.ends`). `chooseEnd` weighs them by what hit it, on which side and how far aft (`ends.struck`, `struckAt`: set by whoever sets
+off a hit), its height, whether that is over the sea, and its kind: `dive` (burning all the way), `roll` (one engine out), `wing` (a wing gone, a flat spin), `parts`
+(nose, two wings and tail, each for itself), `ball` (a fireball, two parts go on), `skip` (under 320 m over the sea: it comes down on the water, touches up to three
+times, ploughs in, goes under by the nose). `ends.force = 'wing'` makes every end that one (tests, pictures); '' puts the choice back. A friend, a named ace (they
+are drawn from the player's own aircraft) and a jet more than 9 km off keep to the ends that leave them whole.
+
+**Cut shapes**: `cutShape(kind)` takes the close enemy shape apart: the closed pieces it was built from say what is wing (and what hangs on it), and the body is cut
+through along a ragged line and closed with a burnt hollow. A kind that is added to `enemy-shapes.js` is cut with no more said, `CUT[kind]` says where the body
+snaps. A broken jet is one call to draw: the four parts are one shape and the shader moves each corner by its part's matrix (`uPart`, by `gl_InstanceID`). `HULKS`
+(6) broken jets at once. Cut on the title screen, one kind every four frames. Look at one: `node tools/shapeview.mjs x.png "-14,7,-16;0,0,0;45" "[[S.buildBroken('ace',2)]]"`.
+
+**What stays** (`src/scars.js`, `combat.scars.add(pos, land, size, fire, life)`): at sea a ring of foam and, with fire, burning oil for a minute; on land a crater
+along the slope, fire and a black column. Ten at once, one mesh. `scars.fire(...)` draws any fire with its smoke from the clock alone, no puffs from the pool: ships
+that are hurt or sinking and wrecked sites burn by it too (`surfaceFires` in `src/hits-surface.js`), so the replay shows them with nothing recorded.
+
+**Ships, sites, land, sea** (`src/hits-surface.js`): `steelHit` and `steelRound` (sparks, plates), `groundRound` (earth, or stone where it is steep or high),
+`waterRound` and `waterColumn` (a tracer that ends in the sea has `wet` set), `cookOff` (what is stored in a site going up: seven for a depot, the last the big one).
+News `'splash'` (where, how big).
+
+**For the replay**: tape.js keeps `ends.code(e)` in the byte that holds the burner of a living jet; replay.js calls `ends.mirror` and `ends.again`.
+
+**Garbage**: every missile is a `class Missile`, every puff a `class Puff`: a new field goes in there. `_spawn` looks for a free puff from where it left off.
+
+Tests: `node tools/weaponendtest.node.mjs [show]`. Staged pictures: `tools/weaponendshots.mjs [names]`.

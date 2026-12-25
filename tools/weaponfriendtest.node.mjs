@@ -133,7 +133,7 @@ function fight(model) {
   check('it leaves the fight', w.pos.distanceTo(c.player.pos) > d0 + 600, `${d0.toFixed(0)} m, then ${w.pos.distanceTo(c.player.pos).toFixed(0)} m`);
   c._hitFriend(w, 999);
   check('shot down: the news, and it falls as any jet does', !w.alive && w.fall > 0 && F.count('friend:down') === 1 && F.count('down') === 0);
-  F.step(7); F.draw();
+  F.step(23); F.draw();          // (it may burn all the way down: src/ends.js)
   check('it breaks up and is gone', w.fall === 0 && F.count('breakup') >= 1 && c.friendMesh[w.aircraft].mesh.count === 0);
   c.spawnFriends(2); c.reset();
   check('reset clears the friends away', c.friendsAlive === 0);
