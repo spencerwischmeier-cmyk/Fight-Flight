@@ -7,7 +7,6 @@
 //   slat                      a leading-edge slat: a shell over the wing's nose that droops and opens a slot
 //   eyelid                    half of a two-piece jet nozzle that closes the pipe's end to a flat oval
 //   plate, door               a panel with thickness lying on the skin (air brakes), built round its hinge
-//   bubble, wellOf, hoop      a canopy shape sitting on a body, the cockpit opening under it, one more frame hoop
 //   box, barrel, rail, fence  small hard parts: plates, gun barrels, a pylon with its missile rail, a wing fence
 //   bodyStrip, finStrip, mover  a light strip on the body or on a fin; one line to register a moving piece
 import * as THREE from 'three';
@@ -188,33 +187,6 @@ export function door(rows, nrm, uvFn, origin, opts) {
   g.translate(-origin[0], -origin[1], -origin[2]);
   const well = K.surface(rows.map(r => r.map(p => [p[0] + nrm[0] * 0.007, p[1] + nrm[1] * 0.007, p[2] + nrm[2] * 0.007])), K.DARK_UV, nrm);
   return { panel: g, well };
-}
-
-// ---- the canopy: a bubble `w` wide (half) and `h` high sitting on a body from z0 to z1. `peak` under 1 puts the
-// highest point forward of the middle. Gives the two functions K.canopy asks for.
-export function bubble({ z0, z1, w, h, topY, peak = 0.62, sill = 0.05 }) {
-  const at = z => {
-    const t = clamp((z - z0) / (z1 - z0), 0, 1);
-    const ww = 0.03 + (w - 0.03) * Math.pow(Math.sin(Math.PI * Math.pow(t, peak)), 0.75);
-    const hh = 0.02 + (h - 0.02) * Math.pow(Math.sin(Math.PI * Math.pow(t, peak - 0.07)), 0.9);
-    return { w: ww, h: hh, base: topY(z, ww) - sill, mid: topY(z, 0) };
-  };
-  const point = (z, a) => { const c = at(z), s = Math.sin(a); return [-c.w * Math.cos(a), lerp(c.base, c.mid, s) + c.h * Math.pow(s, 0.85), z]; };
-  return { at, point, z0, z1 };
-}
-// The cockpit opening under the glass, as the painter wants it: [x, z] points round the outline.
-// (`sill` is how much skin is left between the opening and the edge of the glass)
-export function wellOf(bub, z0, z1, n = 8, sill = 0.055) {
-  const right = [], left = [];
-  for (let i = 0; i <= n; i++) { const z = lerp(z0, z1, i / n), w = Math.max(0.06, bub.at(z).w - sill); right.push([w, z]); left.unshift([-w, z]); }
-  return [...right, ...left];
-}
-
-// One more frame hoop over the glass at z (the kit's canopy gives a bow, a rear hoop and the sill rails).
-export function hoop(bub, z, wide = 0.035, n = 18) {
-  const LIFT = 0.012;
-  const out = (zz, a) => { const p = bub.point(zz, a), dx = p[0], dy = p[1] - (bub.at(zz).base - 0.15), l = Math.hypot(dx, dy) || 1; return [p[0] + dx / l * LIFT, p[1] + dy / l * LIFT, zz]; };
-  return K.surface([z - wide, z, z + wide].map(zz => { const row = []; for (let c = 0; c <= n; c++) row.push(out(zz, Math.PI * c / n)); return row; }), K.DARK_UV, [0, 1, 0]);
 }
 
 // ---- small hard parts

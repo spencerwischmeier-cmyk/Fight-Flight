@@ -33,7 +33,7 @@ const KEYS = [
 const NOSE_Z = -9.6, TAIL_Z = 8.2, ENGINE_X = 0.86, ENGINE_Y = -0.02, EXIT = 9.25, MOUTH_Z = -3.2;
 const BODY = K.makeBody(KEYS, (z, x, xh) => {
   const keep = 1 - Math.pow(xh, 5);
-  return 0.14 * ramp(-4.4, -3.2, z) * (1 - ramp(-0.5, 2.5, z)) * gauss(x / 0.5) * keep               // the spine behind the canopy
+  return 0.14 * ramp(-4.0, -2.3, z) * (1 - ramp(-0.5, 2.5, z)) * gauss(x / 0.5) * keep               // the spine behind the canopy
     + 0.1 * ramp(1.5, 4.0, z) * gauss((Math.abs(x) - ENGINE_X) / 0.55) * keep;                      // a swell over each engine
 });
 const { topY, bottomY } = BODY;
@@ -70,8 +70,8 @@ const finAt = sign => sv => {
 };
 
 // ---- the cockpit: two seats under one long canopy, the back one a little higher
-const CAN = K.bubble({ z0: -8.0, z1: -2.9, w: 0.46, h: 0.52, topY, peak: [0.62, 0.75] });
-const GLASS_END = -3.95, BOW_Z = -7.1, HEAD_Z = -6.25, HEAD2_Z = -4.95, MID_Z = -5.6, EYE_Z = HEAD_Z - 0.33;
+const CAN = K.hood({ topY, z0: -8.2, z1: -1.7, crown: [-5.2, 1.13], wide: [-5.7, 0.47], end: [-3.75, 0.99, 0.38], lean: 23, bend: 0.9, blunt: 0.7, tail: 0.34 });
+const BOW_Z = -7.0, HEAD_Z = -6.25, HEAD2_Z = -4.95, MID_Z = -5.6, EYE_Z = HEAD_Z - 0.33;
 const HEAD = [0, topY(HEAD_Z, 0) + 0.25, HEAD_Z], HEAD2 = [0, topY(HEAD2_Z, 0) + 0.24, HEAD2_Z];
 
 export function build({ far = false } = {}) {
@@ -157,7 +157,7 @@ export function build({ far = false } = {}) {
     dark.push(K.flat(ball));
   }
 
-  const can = K.canopy({ point: CAN.point, at: CAN.at, z0: CAN.z0, z1: CAN.z1, glassEnd: GLASS_END, bowZ: BOW_Z, rows: far ? 5 : 20, cols: far ? 5 : 17, uvSkin: uvTop, far });
+  const can = K.canopy({ hood: CAN, bowZ: BOW_Z, hoops: [MID_Z], bow: 0.045, hoop: 0.045, rows: far ? 5 : 19, cols: far ? 5 : 17, back: 6, railN: 14, turns: 16, uvSkin: uvTop, far });
   const c = K.crew({ head: HEAD }), c2 = K.crew({ head: HEAD2 });
   if (can.fairing) skin.push(can.fairing);
   if (!far) dark.push(c.visor, c2.visor, K.pitot([0, -0.04, NOSE_Z]), K.blade(0, topY(1.2, 0), 1.2, 1), K.blade(0.5, bottomY(-4.6, 0.5), -4.6, -1), K.blade(-0.5, bottomY(-4.6, -0.5), -4.6, -1));
@@ -167,13 +167,7 @@ export function build({ far = false } = {}) {
     hinges, drives,
   });
   if (!far) {
-    // a second arch over the canopy, between the two seats (the kit's canopy gives the bow and the rear hoop)
-    const arch = [MID_Z - 0.04, MID_Z, MID_Z + 0.04].map(z => {
-      const row = [], b = CAN.at(z).base - 0.15;
-      for (let k = 0; k <= 18; k++) { const p = CAN.point(z, Math.PI * k / 18), l = Math.hypot(p[0], p[1] - b) || 1; row.push([p[0] + p[0] / l * 0.012, p[1] + (p[1] - b) / l * 0.012, z]); }
-      return row;
-    });
-    Object.assign(out, { frame: K.merge([can.frame, K.surface(arch, K.DARK_UV, [0, 1, 0])]), pilot: K.merge([c.pilot, c2.pilot]), seat: K.merge([c.seat, c2.seat]), lights: K.merge(lights) });        // far off: none of the small things
+    Object.assign(out, { frame: can.frame, pilot: K.merge([c.pilot, c2.pilot]), seat: K.merge([c.seat, c2.seat]), lights: K.merge(lights) });        // far off: none of the small things
   }
 
   const ty = wingY(TIP_X);

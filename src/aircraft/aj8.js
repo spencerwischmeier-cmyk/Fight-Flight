@@ -27,8 +27,8 @@ const KEYS = [
 ];
 const NOSE_Z = -8.3, TAIL_Z = 8.2, ENGINE_X = 0.52, ENGINE_Y = 0.3, EXIT_Z = 9.0;
 const BODY = K.makeBody(KEYS, null, [3, 0.5]);
-const CAN = F.bubble({ z0: -6.5, z1: -2.5, w: 0.47, h: 0.64, topY: BODY.topY, peak: 0.66 });
-const GLASS_END = -3.75, BOW_Z = -5.5, EYE = [0, 1.06, -4.95], HEAD = [0, 1.08, -4.6];
+const CAN = K.hood({ topY: BODY.topY, z0: -6.5, z1: -1.9, crown: [-4.7, 1.41], wide: [-5.05, 0.48], end: [-3.7, 1.24, 0.4], lean: 15, bend: 0.9, blunt: 0.95, tail: 0.36 });
+const BOW_Z = -5.42, EYE = [0, 1.06, -4.95], HEAD = [0, 1.08, -4.6];
 
 // the wing: on the shoulders, no sweep to speak of, tapered from a 3.4 m root to a 2.3 m tip, drooping 2 degrees
 const wingY = x => lerp(0.5, 0.3, (x - 0.4) / 6.2);
@@ -93,7 +93,7 @@ export function build({ far = false } = {}) {
   });
   skin.push(it.skin); dark.push(it.inside);
 
-  const can = K.canopy({ point: CAN.point, at: CAN.at, z0: CAN.z0, z1: CAN.z1, glassEnd: GLASS_END, bowZ: BOW_Z, rows: far ? 5 : 22, cols: far ? 5 : 19, uvSkin: F.uvTop, far });
+  const can = K.canopy({ hood: CAN, bowZ: BOW_Z, hoops: [-4.25], bow: 0.055, hoop: 0.05, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: F.uvTop, far });
   const c = far ? null : K.crew({ head: HEAD });          // (no pilot in the far shape: nobody can see one from there)
   if (c) dark.push(c.visor);
   if (!far) {
@@ -123,7 +123,7 @@ export function build({ far = false } = {}) {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [[0.3, -1.61], ...WING, [0.3, 1.86]],
     STAB: null, stabHinge: null,
     TAIL, tailFull: [[5.3, -0.4], ...TAIL, [8.3, -0.4]], finMark: { x: 7.45, y: 1.6, sx: 7.1, sy: 0.7, rx: 8.0, ry: 2.72 },          // (all ahead of the ruddervator's hinge; the roundel above the light strip)
-    soot: [[ENGINE_X, 8.0], [-ENGINE_X, 8.0]], mark: { x: 4.9, z: -0.05, tx: 4.9, tz: 0 }, well: F.wellOf(CAN, -5.9, -4.05, 8, 0.02),
+    soot: [[ENGINE_X, 8.0], [-ENGINE_X, 8.0]], mark: { x: 4.9, z: -0.05, tx: 4.9, tz: 0 }, well: CAN.well(-5.9, -4.05, 0.02, 8),
     more: [
       { pts: [[-0.76, SCOOP.lip], [0.76, SCOOP.lip], [0.76, 2.6], [0, 5.4], [-0.76, 2.6]], closed: true },                 // the intake cowl on the back
       { pts: [[1.25, 0.86], [3.35, 0.7]], mirror: true }, { pts: [[3.8, 0.66], [6.4, 0.5]], mirror: true },                 // flap and aileron hinges

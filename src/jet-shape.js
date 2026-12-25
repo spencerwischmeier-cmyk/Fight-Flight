@@ -1,6 +1,7 @@
 // The jet's shape: an original twin-engine airframe, built from curves instead of loaded from a file.
 // Nose points along -Z, right wing along +X, up is +Y. Units are metres.
 import * as THREE from 'three';
+import { hood } from './airframe-kit.js';
 
 const DEG = Math.PI / 180;
 const gauss = x => Math.exp(-x * x);
@@ -46,7 +47,7 @@ export function topY(z, x) {
   // the two engines show as long humps down the back, with a trough between them
   y += 0.34 * ramp(0.4, 4.5, z) * gauss((Math.abs(x) - ENGINE_X) / 0.6) * keep;
   // the spine running back from the canopy
-  y += 0.26 * ramp(-4.6, -2.7, z) * (1 - ramp(-1.2, 3.2, z)) * gauss(x / 0.5) * keep;
+  y += 0.26 * ramp(-3.9, -1.8, z) * (1 - ramp(-1.2, 3.2, z)) * gauss(x / 0.5) * keep;
   return y;
 }
 export function bottomY(z, x) {
@@ -250,21 +251,12 @@ function intake(sign) {
   };
 }
 
-// ---- the canopy, and the cockpit under it
-export const CANOPY_Z = [-6.75, -2.35];
-// The bubble at a station along its length: half-width, height, and the fuselage it sits on.
-export function canopyAt(z) {
-  const t = Math.min(1, Math.max(0, (z - CANOPY_Z[0]) / (CANOPY_Z[1] - CANOPY_Z[0])));
-  // rises quickly at the windscreen, then tapers a long way back into the spine
-  const rise = Math.pow(Math.sin(Math.PI * Math.pow(t, 0.62)), 0.75);
-  const w = 0.03 + 0.47 * rise, h = 0.02 + 0.50 * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.55)), 0.9);
-  return { w, h, base: topY(z, w) - 0.05, mid: topY(z, 0) };
-}
-// A point on the bubble: `a` runs from 0 at the left sill, over the top, to PI at the right sill.
-export function canopyPoint(z, a) {
-  const c = canopyAt(z), s = Math.sin(a);
-  return [-c.w * Math.cos(a), lerp(c.base, c.mid, s) + c.h * Math.pow(s, 0.85), z];
-}
+// ---- the canopy, and the cockpit under it: the kit's hood, with the numbers of src/jet-detail.js
+const CAN = hood({ topY, z0: -6.95, z1: -1.4, crown: [-4.6, 1.16], wide: [-5.0, 0.5], end: [-3.6, 1.06, 0.42], lean: 22, bend: 0.8, blunt: 0.7, tail: 0.36 });
+export const CANOPY_Z = [CAN.z0, CAN.z1];
+// The canopy at a station along its length (half-width `w`, its foot `base`), and a point on it: `a` runs from 0 at
+// the left sill, over the top, to PI at the right sill.
+export const canopyAt = CAN.at, canopyPoint = CAN.point;
 function canopy() {
   const rows = [], R = 26, C = 17;
   for (let r = 0; r <= R; r++) {

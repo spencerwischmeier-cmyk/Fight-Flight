@@ -33,7 +33,7 @@ const KEYS = [
 const NOSE_Z = -10.3, TAIL_Z = 8.6, ENGINE_X = 0.78, ENGINE_Y = -0.05, EXIT = 9.9;
 const BODY = K.makeBody(KEYS, (z, x, xh) => {
   const keep = 1 - Math.pow(xh, 5);
-  return 0.2 * ramp(-4.6, -3.0, z) * (1 - ramp(-0.5, 3.2, z)) * gauss(x / 0.5) * keep          // the spine behind the canopy
+  return 0.2 * ramp(-4.2, -2.3, z) * (1 - ramp(-0.5, 3.2, z)) * gauss(x / 0.5) * keep          // the spine behind the canopy
     + 0.12 * ramp(3.0, 6.0, z) * gauss((Math.abs(x) - ENGINE_X) / 0.55) * keep;                // a swell over each engine
 }, [3.2, 0.6]);
 const { topY, bottomY } = BODY;
@@ -98,8 +98,8 @@ const finAt = s => {
 };
 
 // ---- the cockpit: one seat under a bubble (a second seat in tandem made it read too much like real aircraft)
-const CAN = K.bubble({ z0: -7.05, z1: -2.9, w: 0.47, h: 0.52, topY });
-const GLASS_END = -4.15, BOW_Z = -6.05, HEAD_Z = -5.05;
+const CAN = K.hood({ topY, z0: -7.2, z1: -1.6, crown: [-4.85, 1.12], wide: [-5.25, 0.47], end: [-3.95, 1.04, 0.41], lean: 22, bend: 0.8, blunt: 0.8, tail: 0.34 });
+const BOW_Z = -5.85, HEAD_Z = -5.05;
 const HEAD = [0, topY(HEAD_Z, 0) + 0.25, HEAD_Z];
 
 export function build({ far = false } = {}) {
@@ -192,7 +192,7 @@ export function build({ far = false } = {}) {
     dark.push(K.flat(ball));
   }
 
-  const can = K.canopy({ point: CAN.point, at: CAN.at, z0: CAN.z0, z1: CAN.z1, glassEnd: GLASS_END, bowZ: BOW_Z, rows: far ? 5 : 22, cols: far ? 5 : 19, uvSkin: uvTop, far });
+  const can = K.canopy({ hood: CAN, bowZ: BOW_Z, hoops: [-4.62], bow: 0.05, hoop: 0.04, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: uvTop, far });
   const c = K.crew({ head: HEAD });
   if (can.fairing) skin.push(can.fairing);
   if (!far) {

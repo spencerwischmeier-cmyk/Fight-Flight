@@ -8,7 +8,7 @@
 // The design numbers are the first jet's, copied from src/jet-shape.js so this file does not break while that one
 // is being changed; tools/jetdetailtest.node.mjs fails if the two ever drift apart.
 import * as THREE from 'three';
-import { DEG, lerp, clamp, mix3, surface, merge, makeBody, fuselage, flyingSurface, taper, halfThick, chordOf, pod, intake, nozzle, canopy, crew, pitot, blade, assemble, pylon, fairing } from './airframe-kit.js';
+import { DEG, lerp, clamp, mix3, surface, merge, makeBody, fuselage, flyingSurface, taper, halfThick, chordOf, pod, intake, nozzle, hood, canopy, crew, pitot, blade, assemble, pylon, fairing } from './airframe-kit.js';
 
 const gauss = x => Math.exp(-x * x);
 const ramp = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -34,7 +34,7 @@ export const NOSE_Z = -10.2, TAIL_Z = 8.5, ENGINE_X = 1.02, ENGINE_Y = 0.02;
 const BODY = makeBody(KEYS, (z, x, xh) => {
   const keep = 1 - Math.pow(xh, 5);
   return 0.34 * ramp(0.4, 4.5, z) * gauss((Math.abs(x) - ENGINE_X) / 0.6) * keep          // the two engine humps
-    + 0.26 * ramp(-4.6, -2.7, z) * (1 - ramp(-1.2, 3.2, z)) * gauss(x / 0.5) * keep;      // the spine behind the canopy
+    + 0.26 * ramp(-3.9, -1.8, z) * (1 - ramp(-1.2, 3.2, z)) * gauss(x / 0.5) * keep;      // the spine behind the canopy
 });
 export const fus = BODY.fus, topY = BODY.topY, bottomY = BODY.bottomY;
 
@@ -54,18 +54,9 @@ export const uvTail = (z, s, flip, inner) => {
   return [(inner ? 0.25 : 0) + u * 0.25, 0.76 + (s / 3.1) * 0.23];
 };
 
-// ---- the canopy bubble (unchanged), where the glass stops and the painted fairing begins, and the frame's bow
-export const CANOPY_Z = [-6.75, -2.35], GLASS_END = -3.75, BOW_Z = -5.72;
-export function canopyAt(z) {
-  const t = clamp((z - CANOPY_Z[0]) / (CANOPY_Z[1] - CANOPY_Z[0]), 0, 1);
-  const rise = Math.pow(Math.sin(Math.PI * Math.pow(t, 0.62)), 0.75);
-  const w = 0.03 + 0.47 * rise, h = 0.02 + 0.50 * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.55)), 0.9);
-  return { w, h, base: topY(z, w) - 0.05, mid: topY(z, 0) };
-}
-export function canopyPoint(z, a) {
-  const c = canopyAt(z), s = Math.sin(a);
-  return [-c.w * Math.cos(a), lerp(c.base, c.mid, s) + c.h * Math.pow(s, 0.85), z];
-}
+// ---- the canopy's shape (the kit's hood; the same numbers are in src/jet-shape.js), and where the frame's bow stands
+export const CAN = hood({ topY, z0: -6.95, z1: -1.4, crown: [-4.6, 1.16], wide: [-5.0, 0.5], end: [-3.6, 1.06, 0.42], lean: 22, bend: 0.8, blunt: 0.7, tail: 0.36 }), CANOPY_Z = [CAN.z0, CAN.z1], BOW_Z = -5.6;
+export const canopyAt = CAN.at, canopyPoint = CAN.point;
 export const EYE = new THREE.Vector3(0, 0.84, -5.15);
 export const WELL = { z0: -6.0, z1: -4.42, floor: -0.3 };
 export const wellHalf = z => canopyAt(z).w - 0.055;
@@ -186,7 +177,7 @@ export function buildJetDetail(opts = {}) {
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
     hinges['stab' + side] = { origin: new THREE.Vector3(s * STAB_PIVOT.x, STAB_PIVOT.y, STAB_PIVOT.z), axis: new THREE.Vector3(1, 0, 0) };
   }
-  const can = canopy({ point: canopyPoint, at: canopyAt, z0: CANOPY_Z[0], z1: CANOPY_Z[1], glassEnd: GLASS_END, bowZ: BOW_Z, rows: far ? 5 : 22, cols: far ? 5 : 19, uvSkin: uvTop, far });
+  const can = canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.036, slant: 0.22, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: uvTop, far });
   const out = { canopy: can.glass, stabR: stabilator(1, far), stabL: stabilator(-1, far), discs, hinges, anchors: ANCHORS };
   if (!far) {
     const c = crew({ head: HEAD });

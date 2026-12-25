@@ -31,7 +31,7 @@ const NOSE_Z = -6.4, TAIL_Z = 4.8, ENGINE_X = 0.74, ENGINE_Y = -0.02, EXIT = 5.2
 const BODY = K.makeBody(KEYS, (z, x, xh) => {
   const keep = 1 - Math.pow(xh, 5);
   return 0.36 * ramp(-1.5, 0.2, z) * (1 - ramp(2.4, 4.7, z)) * gauss((Math.abs(x) - 0.85) / 0.52) * keep      // a hump over each engine
-    + 0.14 * ramp(-3.0, -1.8, z) * (1 - ramp(-0.8, 1.6, z)) * gauss(x / 0.45) * keep;                        // the spine behind the canopy
+    + 0.14 * ramp(-2.5, -1.1, z) * (1 - ramp(-0.8, 1.6, z)) * gauss(x / 0.45) * keep;                        // the spine behind the canopy
 }, [3.0, 0.6]);
 const { topY, bottomY } = BODY;
 
@@ -46,8 +46,8 @@ const INBOARD = { a: 2.0, b: 3.42 }, ELEVON = { a: 3.8, b: 5.45 }, SPLIT = { a: 
 const OPEN = 22 * DEG;            // how far each half of a split tip opens for full yaw (they rest shut: the drives are one-way)
 
 // ---- the cockpit
-const CAN = K.bubble({ z0: -5.05, z1: -1.6, w: 0.44, h: 0.43, topY });
-const GLASS_END = -2.6, BOW_Z = -4.15, HEAD_Z = -3.35;
+const CAN = K.hood({ topY, z0: -5.15, z1: -0.5, crown: [-3.25, 1.1], wide: [-3.55, 0.47], end: [-2.2, 0.98, 0.4], lean: 34, bend: 0.95, blunt: 0.8, tail: 0.42 });
+const BOW_Z = -4.02, HEAD_Z = -3.35;
 const HEAD = [0, topY(HEAD_Z, 0) + 0.23, HEAD_Z];
 
 export function build({ far = false } = {}) {
@@ -110,7 +110,7 @@ export function build({ far = false } = {}) {
     }
   }
 
-  const can = K.canopy({ point: CAN.point, at: CAN.at, z0: CAN.z0, z1: CAN.z1, glassEnd: GLASS_END, bowZ: BOW_Z, rows: far ? 5 : 20, cols: far ? 5 : 17, uvSkin: uvTop, far });
+  const can = K.canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.03, slant: 0.35, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: uvTop, far });
   const c = K.crew({ head: HEAD });
   if (can.fairing) skin.push(can.fairing);
   // a long shallow bulge under the middle for the weapon bay

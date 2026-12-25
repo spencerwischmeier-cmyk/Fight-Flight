@@ -51,8 +51,8 @@ const finAt = sign => s => {
 };
 
 // ---- the cockpit
-const CAN = K.bubble({ z0: -4.35, z1: -0.9, w: 0.41, h: 0.47, topY });
-const GLASS_END = -1.95, BOW_Z = -3.5, HEAD_Z = -2.75;
+const CAN = K.hood({ topY, z0: -4.5, z1: 0.5, crown: [-2.6, 0.98], wide: [-2.95, 0.42], end: [-1.7, 0.86, 0.35], lean: 17, bend: 0.8, blunt: 0.8, tail: 0.26 });
+const BOW_Z = -3.5, HEAD_Z = -2.75;
 const HEAD = [0, topY(HEAD_Z, 0) + 0.25, HEAD_Z];
 
 export function build({ far = false } = {}) {
@@ -136,7 +136,7 @@ export function build({ far = false } = {}) {
       out[name] = p.geo; hinges[name] = p.hinge; drives[name] = { thrust: 9 * DEG, max: 10 * DEG, material: 'nozzles' }; materials[name] = 'nozzles';
     });
   }
-  const can = K.canopy({ point: CAN.point, at: CAN.at, z0: CAN.z0, z1: CAN.z1, glassEnd: GLASS_END, bowZ: BOW_Z, rows: far ? 5 : 20, cols: far ? 5 : 17, uvSkin: uvTop, far });
+  const can = K.canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.032, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: uvTop, far });
   const c = K.crew({ head: HEAD });
   if (can.fairing) skin.push(can.fairing);
   if (!far) dark.push(c.visor, K.pitot([0, 0, NOSE_Z], 0.6), K.blade(0, topY(0.9, 0), 0.9, 1), K.blade(0, bottomY(-3.2, 0), -3.2, -1));
