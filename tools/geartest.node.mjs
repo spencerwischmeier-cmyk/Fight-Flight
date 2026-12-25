@@ -12,7 +12,7 @@ const only = process.argv.slice(2);
 let fails = 0, passes = 0;
 const check = (name, ok, extra = '') => { if (ok) passes++; else { fails++; console.log('FAIL', name, extra); } };
 const CLEAR = 0.3, v = new THREE.Vector3();
-const gearOnly = m => Object.keys(m.by).length === 1 && 'gear' in m.by;
+const gearOnly = m => (Object.keys(m.by).length === 1 && 'gear' in m.by) || m.name === 'noseFoot' || m.name === 'noseTyre';          // (the two that ride the nose leg: they slide on `squat`)
 
 for (const a of AIRFRAMES) {
   if (only.length && !only.includes(a.id)) continue;
@@ -40,7 +40,7 @@ for (const a of AIRFRAMES) {
     const mv = o.isMesh && m.moverByName[o.name];
     if (!mv || !gearOnly(mv)) return;
     const P = o.geometry.attributes.position, isTyre = mv.material === 'tyre';
-    if (/Wells?$|Frames$|^bay/.test(mv.name)) { if (/^bay/.test(mv.name)) return; } else if (mv.material === 'gear') { if (!/((Pin|Bush)[RL]?|Hinge)$/.test(mv.name)) legs++; } else if (!isTyre) doors++;
+    if (/Wells?$|Frames$|^bay/.test(mv.name)) { if (/^bay/.test(mv.name)) return; } else if (mv.material === 'gear') { if (!/((Pin|Bush|Foot)[RL]?|Hinge|launchBar)$/.test(mv.name)) legs++; } else if (!isTyre) doors++;
     for (let i = 0; i < P.count; i++) {
       v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld);
       under = Math.min(under, v.y); if (isTyre) tyre = Math.min(tyre, v.y);
@@ -106,9 +106,9 @@ for (const a of AIRFRAMES) {
   {
     const body = mountAircraft(m, { skin: new THREE.MeshBasicMaterial() }, null), isGear = x => gearOnly(m.moverByName[x.name]);
     poseMovers(m, body.movers, { pitch: 1, brake: 1 }, {});
-    const up = body.movers.filter(isGear).every(x => !x.mesh.visible) && body.movers.filter(x => !isGear(x)).every(x => x.mesh.visible === !x.bayOnly);
+    const up = body.movers.filter(isGear).every(x => !x.mesh.visible) && body.movers.filter(x => !isGear(x)).every(x => x.mesh.visible === !(x.bayOnly || x.only));
     poseMovers(m, body.movers, { gear: 1 }, {});
-    check(`${t} the drawing code leaves the gear out while it is up and draws it once it is down`, up && body.movers.every(x => x.mesh.visible));
+    check(`${t} the drawing code leaves the gear out while it is up and draws it once it is down`, up && body.movers.every(x => x.mesh.visible === !x.only));
   }
   console.log(`${a.id.padEnd(5)} sits ${(-ground).toFixed(2)} m up, its lowest point (${what}) ${(low - ground).toFixed(2)} m off the ground, wheelbase ${(mz - nz).toFixed(2)} m, track ${track.toFixed(2)} m, ${m.movers.filter(gearOnly).reduce((s, mv) => s + mv.geo.index.count / 3, 0)} triangles`);
 }

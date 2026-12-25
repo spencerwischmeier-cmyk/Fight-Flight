@@ -277,8 +277,8 @@ export function mountAircraft(model, materials, glow) {
     // the undercarriage: a piece turned by `gear` and nothing else is not drawn at all while the gear is up (see
     // poseMovers), so no aircraft needs a wheel well. What hangs from such a piece (`parent`) goes with it.
     const by = Object.keys(mv.by ?? {}), wheels = mv.material === 'gear' || mv.material === 'tyre';
-    const gearOnly = by.every(k => k === 'gear') && (by.length > 0 || (wheels && !mv.parent));
-    movers.push({ name: mv.name, mesh: m, axis: mv.axis ?? new THREE.Vector3(1, 0, 0), gearOnly, bayOnly: by.length > 0 && by.every(k => k === 'bay') });
+    const only = mv.name === 'hook' || mv.name === 'launchBar' ? by[0] : null, gearOnly = !only && by.every(k => k === 'gear' || k === 'squat') && (by.length > 0 || (wheels && !mv.parent));
+    movers.push({ name: mv.name, mesh: m, axis: mv.axis ?? new THREE.Vector3(1, 0, 0), gearOnly, bayOnly: by.length > 0 && by.every(k => k === 'bay'), only });
   }
   // Where each piece of skin is on the aircraft, one triple a piece (an attribute that steps once an instance: a plain
   // drawing sees one instance, so every corner reads the same three numbers). The battle damage asks (src/jet-hurt.js).
@@ -397,7 +397,8 @@ export function poseMovers(model, movers, input, pose) {
   if (open) movers.skin.geometry.setDrawRange(0, down ? open.gear : bay ? open.bay : Infinity);          // (the skin over a well is at the end of its list: K.openings)
   for (const m of movers) {
     m.mesh.quaternion.setFromAxisAngle(m.axis, pose[m.name] ?? 0);
-    if (m.gearOnly) m.mesh.visible = down;         // (not drawn, and no shadow, while the gear is fully up)
+    if (m.only) m.mesh.visible = (input?.[m.only] ?? 0) > 0.001;      // (the hook in its slot, and the catapult's bar, until they are wanted)
+    else if (m.gearOnly) m.mesh.visible = down;         // (not drawn, and no shadow, while the gear is fully up)
     else if (m.bayOnly) m.mesh.visible = bay;       // (nor the weapon bay while it is shut; with the wheels down its skin is cut too, so its doors are)
   }
   return pose;

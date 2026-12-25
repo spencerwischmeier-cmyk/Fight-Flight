@@ -1052,8 +1052,8 @@ export function wheel({ at, r, w, n = 16 }) {
 // point on the airframe a stay runs up to (or null); `lamp` puts a landing light on the tube, looking forward.
 // `jack` is a point in the bay the retraction jack pushes from (or null); `seg` how many sides a wheel has.
 // Gives { leg, tyre, contacts }: everything metal, the rubber, and [x, y, z] on the ground under each wheel.
-export function gearLeg({ top, foot, r, w, wheels = 1, side = 1, tube = 0.07, link = 1, brace = null, lamp = false, jack = null, seg = 16 }) {
-  const C = [foot[0], foot[1] + r, foot[2]], metal = [], rubber = [], contacts = [];
+export function gearLeg({ top, foot, r, w, wheels = 1, side = 1, tube = 0.07, link = 1, brace = null, lamp = false, jack = null, seg = 16, foot2 = false }) {
+  const C = [foot[0], foot[1] + r, foot[2]], metal = [], low = foot2 ? [] : metal, rubber = [], contacts = [];      // (foot2: what rides the piston apart, as `foot`)
   const fork = wheels === 1 && side === 0, hx = w / 2 + tube * 0.75 + 0.025;
   // where the leg itself ends: beside one wheel, between two, or at a fork's crown over the tyre
   const end = fork ? [C[0], C[1] + r + 0.07, C[2]] : wheels === 2 ? C : [C[0] - side * hx, C[1], C[2]];
@@ -1061,11 +1061,11 @@ export function gearLeg({ top, foot, r, w, wheels = 1, side = 1, tube = 0.07, li
   const split = L * (fork ? 0.64 : 0.57);
   metal.push(rod(top, along(split), tube, 12), rod(along(0.03), along(0.12), tube * 1.32, 12));         // the outer tube and its collar at the pivot
   metal.push(rod(along(split - 0.06), along(split + 0.012), tube * 1.2, 12));                           // the gland ring
-  metal.push(rod(along(split), along(L + (fork ? 0 : tube * 0.5)), tube * 0.6, 10));                    // the oleo's bright piston
+  low.push(rod(along(split - (foot2 ? 0.16 : 0)), along(L + (fork ? 0 : tube * 0.5)), tube * 0.6, 10));                    // the oleo's bright piston
   { // the scissor link: two flat arms meeting at a knee, from the tube's lower end to the foot of the piston
     const a = along(split - 0.03), b = along(L - (fork ? 0.03 : 0.08)), reach = Math.max(0.15, 0.42 * (L - split)) + tube * 0.7;
     const off = p => [p[0], p[1], p[2] + link * tube * 0.7], knee = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2 + link * reach];
-    metal.push(bar(off(a), knee, tube * 1.15, 0.03), bar(knee, off(b), tube * 1.15, 0.03));
+    low.push(bar(off(a), knee, tube * 1.15, 0.03), bar(knee, off(b), tube * 1.15, 0.03));
   }
   if (brace) metal.push(rod(along(split * 0.7), brace, tube * 0.42, 8), rod(along(split * 0.7 - 0.05), along(split * 0.7 + 0.05), tube * 1.18, 10));
   if (jack) { const p = along(split * 0.36), q = mix3(jack, p, 0.55); metal.push(rod(jack, q, tube * 0.46, 8), rod(q, p, tube * 0.26, 8)); }      // the jack: a barrel and its bright rod
@@ -1073,15 +1073,15 @@ export function gearLeg({ top, foot, r, w, wheels = 1, side = 1, tube = 0.07, li
   const centres = wheels === 2 ? [[C[0] - hx, C[1], C[2]], [C[0] + hx, C[1], C[2]]] : [C];
   if (fork) {
     const fx = w / 2 + 0.04;
-    metal.push(bar([C[0] - fx - 0.015, end[1], C[2]], [C[0] + fx + 0.015, end[1] + 0.001, C[2]], 0.06, tube * 1.5));
-    for (const s of [-1, 1]) metal.push(bar([C[0] + s * fx, C[1] - 0.03, C[2]], [C[0] + s * fx, end[1], C[2]], 0.03, tube * 1.3));
-    metal.push(rod([C[0] - fx - 0.02, C[1], C[2]], [C[0] + fx + 0.02, C[1] + 0.001, C[2]], 0.032, 8));
+    low.push(bar([C[0] - fx - 0.015, end[1], C[2]], [C[0] + fx + 0.015, end[1] + 0.001, C[2]], 0.06, tube * 1.5));
+    for (const s of [-1, 1]) low.push(bar([C[0] + s * fx, C[1] - 0.03, C[2]], [C[0] + s * fx, end[1], C[2]], 0.03, tube * 1.3));
+    low.push(rod([C[0] - fx - 0.02, C[1], C[2]], [C[0] + fx + 0.02, C[1] + 0.001, C[2]], 0.032, 8));
   } else {
     const x0 = wheels === 2 ? centres[0][0] - w * 0.5 : Math.min(end[0], C[0] + side * w * 0.5), x1 = wheels === 2 ? centres[1][0] + w * 0.5 : Math.max(end[0], C[0] + side * w * 0.5);
-    metal.push(rod([x0 - 0.02, C[1], C[2]], [x1 + 0.02, C[1] + 0.001, C[2]], tube * 0.5, 10));
+    low.push(rod([x0 - 0.02, C[1], C[2]], [x1 + 0.02, C[1] + 0.001, C[2]], tube * 0.5, 10));
   }
-  for (const c of centres) { const wh = wheel({ at: c, r, w, n: seg }); metal.push(wh.hub); rubber.push(wh.tyre); contacts.push([c[0], foot[1], c[2]]); }
-  return { leg: merge(metal), tyre: merge(rubber), contacts };
+  for (const c of centres) { const wh = wheel({ at: c, r, w, n: seg }); low.push(wh.hub); rubber.push(wh.tyre); contacts.push([c[0], foot[1], c[2]]); }
+  return { leg: merge(metal), tyre: merge(rubber), contacts, ...(foot2 ? { foot: merge(low), axle: C, end, along: d, fork } : {}) };
 }
 
 // A gear door cut to the belly: the patch of skin from x0 to x1 and z0 to z1 (`skinY(x, z)` is the skin's height),

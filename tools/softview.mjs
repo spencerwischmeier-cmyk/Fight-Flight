@@ -29,7 +29,8 @@ function draw(model, pose, from, at, fov, glass) {
   const vp = cam.projectionMatrix.clone().multiply(cam.matrixWorldInverse), made = {};
   const parts = Object.entries(model.parts).map(([name, geo]) => ({ name, geo, kind: name, m: new THREE.Matrix4() }));
   for (const v of model.movers) {
-    if (Object.keys(v.by).every(k => k === 'gear') && !input.gear) continue;
+    if (Object.keys(v.by).every(k => k === 'gear' || k === 'squat') && !input.gear) continue;
+    if ((v.name === 'hook' && !input.hook) || (v.name === 'launchBar' && !input.squat)) continue;
     if (Object.keys(v.by).join() === 'bay' && !input.gear && !input.bay) continue;
     const m = new THREE.Matrix4().compose(v.origin, new THREE.Quaternion().setFromAxisAngle(v.axis, pose[v.name]), new THREE.Vector3(1, 1, 1));
     if (v.parent && made[v.parent]) m.premultiply(made[v.parent]); made[v.name] = m; parts.push({ name: v.name, geo: v.geo, kind: v.material, m });

@@ -8,6 +8,7 @@
 //   - each bay has two doors cut to the skin that swing open beside the leg.
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
+import { HOOKS, SQUAT, tailHook, launchBar } from './hook.js';
 
 const DEG = K.DEG, CLEAR = 0.3;
 const STORE = 0.55;          // a missile hangs 0.35 m under its rail and its fins reach 0.2 m lower still
@@ -16,7 +17,7 @@ const STORE = 0.55;          // a missile hangs 0.35 m under its rail and its fi
 // nose: the leg on the middle line at z. main: the right leg (the left mirrors it): its wheels at x, hinged at
 //       `from` (left out: straight above the leg). r, w: the tyre. wheels: 1 or 2. fork: one wheel in a fork.
 // fold: 'fwd' or 'aft' (about a hinge across the aircraft), 'in' (toward the middle line).
-// seg:  how many sides its wheels have (30; fewer on the ST-44, which has six).
+// seg:  how many sides its wheels have (30; fewer on the ST-44, which has six, and the SF-26, which pays for its hook so).
 // fold: what the search in `solve` found for this aircraft, kept so that building it does not search again:
 //       [h, phi, psi, deg] for the nose leg and the right main leg: the hinge h metres inside the skin, pointing
 //       phi degrees round from the right wing toward the tail and psi degrees up, and the leg turning deg about it.
@@ -24,7 +25,7 @@ const STORE = 0.55;          // a missile hangs 0.35 m under its rail and its fi
 //       to write here and fails while the ones here are not what the search finds.
 const SETS = {
   // the first jet: twin nose wheels under the cockpit, mains on the body's shoulders under the wing roots
-  sf26: { sit: 1.9, nose: { z: -5.6, r: 0.27, w: 0.17, wheels: 2 }, main: { x: 1.95, from: 1.55, z: 1.9, r: 0.39, w: 0.25 },
+  sf26: { sit: 1.9, seg: 26, nose: { z: -5.6, r: 0.27, w: 0.17, wheels: 2 }, main: { x: 1.95, from: 1.55, z: 1.9, r: 0.39, w: 0.25 },
     fold: { nose: [0.4, 0, 0, 88], main: [0.54, 345, 0, 88] } },
   // the tailless delta: a light fork at the nose, mains in the wing roots inside the inner pylons
   dl9: { sit: 1.52, nose: { z: -4.8, r: 0.24, w: 0.16, fork: true }, main: { x: 1.36, z: 2.3, r: 0.33, w: 0.2 },
@@ -299,7 +300,7 @@ export function* gearSteps(id, shape) {
   // one leg built: `F` is how it folds (the right leg's, mirrored here for the left one)
   const leg = (name, tag, P, sign, F) => {
     const st = sign < 0 ? stand(P, sign, F.h) : F.st, T = st.top, a = sign < 0 ? [F.axis[0], -F.axis[1], -F.axis[2]] : F.axis;
-    const g = K.gearLeg({ top: T, foot: st.foot, r: P.r, w: P.w, wheels: st.wheels, side: st.side, tube: st.tube, link: F.link, lamp: st.lamp, seg: S.seg ?? 30,
+    const g = K.gearLeg({ top: T, foot: st.foot, r: P.r, w: P.w, wheels: st.wheels, side: st.side, tube: st.tube, link: F.link, lamp: st.lamp, seg: S.seg ?? 30, foot2: !sign && !!HOOKS[id],
       brace: off3(T, a, 0.12), jack: off3(T, a, -0.12) });                    // (its two stays end ON the hinge line, so they turn with it and go nowhere)
     // The leg rides a bush that rides the hinge pin. Pin and bush each turn three quarters of the fold, and the
     // leg turns back on them until a third of the travel is done. The three together: the leg does not move until
@@ -309,9 +310,20 @@ export function* gearSteps(id, shape) {
     const pin = K.swing([K.rod(off3(T, a, -0.15), off3(T, a, 0.15), st.tube * 0.9, 6)], T, a), bush = K.swing([K.rod(off3(T, a, -0.06), off3(T, a, 0.06), st.tube * 1.45, 6)], T, a);
     mover(pinName, pin.moving, pin.hinge, { gear: -k, max: k + 0.01 }, 'gear');
     mover(bushName, bush.moving, { origin: zero(), axis: bush.hinge.axis }, { gear: -k, max: k + 0.01, parent: pinName }, 'gear');
-    for (const [n, geo, material] of [[`${name}Leg${tag}`, g.leg, 'gear'], [`${name}Tyre${tag}`, g.tyre, 'tyre']]) {
+    for (const [n, geo, material] of [[`${name}Leg${tag}`, g.leg, 'gear'], g.foot ? null : [`${name}Tyre${tag}`, g.tyre, 'tyre']].filter(Boolean)) {
       const s = K.stow([geo], T, a, F.turn);
       mover(n, s.moving, { origin: zero(), axis: s.hinge.axis }, { gear: 2 * k, max: k * 2 / 3, parent: bushName }, material);
+    }
+    // The nose leg's foot (piston, axle, wheels) slides up its leg on `squat`. A mover can only turn, so it turns by a hair
+    // about a hinge FAR metres away, square to the leg: over 15 cm that is a straight line. The launch bar hangs on it.
+    if (g.foot) {
+      const FAR = 40, A = new THREE.Vector3(...a), at = p => new THREE.Vector3(p[0] - T[0], p[1] - T[1], p[2] - T[2]).applyAxisAngle(A, F.turn), dir = new THREE.Vector3(...g.along).applyAxisAngle(A, F.turn), O = at(g.axle).addScaledVector(dir.cross(A), -FAR);
+      for (const [n, geo, material] of [['noseFoot', g.foot, 'gear'], ['noseTyre', g.tyre, 'tyre']]) {
+        const s = K.stow([geo], T, a, F.turn).moving; s.translate(-O.x, -O.y, -O.z);
+        mover(n, s, { origin: O.clone(), axis: A.clone() }, { squat: -SQUAT / FAR, max: 0.01, parent: `${name}Leg${tag}` }, material);
+      }
+      const B = launchBar({ C: g.axle, r: P.r, w: P.w, fork: g.fork }), bar = K.stow(B.pieces, B.pivot, [1, 0, 0], B.up).moving;
+      mover('launchBar', K.preTurn(bar, A, F.turn), { origin: at(B.pivot).sub(O), axis: new THREE.Vector3(1, 0, 0) }, { squat: -B.up, max: B.up, parent: 'noseFoot' }, 'gear');
     }
     out.anchors.gear.push(...g.contacts);
     // Two doors over the bay, cut to the skin, each hinged on its outer long edge. They are fully open after the
@@ -375,5 +387,11 @@ export function* gearSteps(id, shape) {
   if (inBay.length) { mover('bayWell', K.merge(inBay), still(), { bay: 1e-5, max: 1e-4 }, null); mover('bayFrames', K.merge(bayRibs), still(), { bay: 1e-5, max: 1e-4 }, 'gear'); }
   yield;
   out.skin = K.openings(shape.skin, holes);
+  // the hook under the tail, for a ship's deck (src/aircraft/hook.js), and the slot it lies in
+  if (HOOKS[id]) {
+    const h = tailHook({ ...HOOKS[id], skinY: (x, z) => skinY(x, z, -0.8), ground });
+    mover('hook', h.moving, h.hinge, { hook: h.turn, max: h.turn }, null);
+    out.dark = K.merge([shape.dark, h.slot]);
+  }
   return out;
 }
