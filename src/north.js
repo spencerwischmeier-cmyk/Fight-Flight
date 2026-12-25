@@ -64,7 +64,7 @@ const shoreOf = (k, side, back) => { const p = SOUND[k], [nx, nz] = across(SOUND
 const nearest = (x, z) => { let b = 0, m = 1e9; SOUND.forEach((p, i) => { const d = Math.hypot(p[0] - x, p[1] - z); if (d < m) { m = d; b = i; } }); return b; };
 export const TOWN = { name: 'Candle Bay', ...shoreOf(nearest(-2300, 2500), 1, 24), height: 6, along: 230, across: 95, mid: 95, skirt: 190 };
 export const STATION = { name: 'Farwatch', ...shoreOf(nearest(560, 20), 1, 130), height: 64, along: 150, across: 85, mid: 85, skirt: 170 };
-const PADS = [TOWN, STATION].map(t => { const c = Math.cos(t.inland), s = Math.sin(t.inland); return { x: t.x + c * t.mid, z: t.z + s * t.mid, c, s, ...{ h: t.height, a: t.along, b: t.across, skirt: t.skirt } }; });
+const PADS = [TOWN, STATION].map(t => { const c = Math.cos(t.inland), s = Math.sin(t.inland); return { x: t.x + c * t.mid, z: t.z + s * t.mid, c, s, h: t.height, a: t.along + 40, b: t.across + 40, skirt: t.skirt }; });      // (a cell of the grid more than is built on)
 
 // The height of the ground, and how much of it is ice (northHeight.ice, 0 to 1). `fbm` and `noise` are island-shape.js's own.
 export function northHeight(x, z, s, fbm, noise) {
@@ -111,7 +111,7 @@ export function northHeight(x, z, s, fbm, noise) {
 
 // ---- icebergs. Each is a ring of corners round its middle: `r` metres to the waterline there and `top` the height of its edge,
 // and the height of the middle. What is drawn and what is solid come from the same few numbers.
-const K = 14, SHOULDER = 0.86, INNER = 0.45;
+const K = 14, STEP = 6.2832 / K, SIN = Math.sin(STEP), SHOULDER = 0.86, INNER = 0.45;
 function mulberry(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function makeBerg(x, z, size, tall, kind, seed) {
   const rnd = mulberry(seed * 7919 + 13), lean = rnd() * 6.283, long = 0.72 + 0.5 * rnd(), turn = rnd() * 6.283, r = [], top = [], mid = [];
@@ -151,7 +151,9 @@ export function bergAt(x, z) {
     const dx = x - b.x, dz = z - b.z, d = Math.sqrt(dx * dx + dz * dz);
     if (d >= b.reach) continue;
     let a = Math.atan2(dz, dx) / 6.2832 * K; if (a < 0) a += K;
-    const k = Math.floor(a) % K, f = a - Math.floor(a), q = (k + 1) % K, mix = l => l[k] * (1 - f) + l[q] * f, t = d / mix(b.r);
+    // (where the line from the middle crosses the straight edge between two corners: how far along it, and how far out)
+    const k = Math.floor(a) % K, q = (k + 1) % K, phi = (a - Math.floor(a)) * STEP, s0 = b.r[k] * Math.sin(phi), s1 = b.r[q] * Math.sin(STEP - phi), f = s0 / (s0 + s1), mix = l => l[k] * (1 - f) + l[q] * f;
+    const t = d * (s0 + s1) / (b.r[k] * b.r[q] * SIN);
     if (t >= 1) continue;
     const y = t > SHOULDER ? mix(b.top) * (1 - t) / (1 - SHOULDER) : t > INNER ? mix(b.mid) + (mix(b.top) - mix(b.mid)) * (t - INNER) / (SHOULDER - INNER) : b.peak + (mix(b.mid) - b.peak) * t / INNER;
     if (y > best) best = y;
@@ -269,7 +271,7 @@ export function publishNorth() {
   line.name = 'The Long Sound'; line.island = NORTH.name; line.arms = []; line.arches = []; line.falls = []; line.site = { x: NORTH.x, z: NORTH.z };
   const put = t => ({ name: t.name, x: NORTH.x + t.x, y: t.height, z: NORTH.z + t.z, inland: t.inland });
   return { name: NORTH.name, x: NORTH.x, z: NORTH.z, sound: line, mouth: line[nearest(-3650, 3050)], head: line[line.length - 1],
-    glacier: ICE.filter((_, i) => i % 4 === 0 || i === ICE.length - 1).map(p => ({ x: NORTH.x + p[0], z: NORTH.z + p[1], width: Math.round(p[2] * 2) })),
+    glacier: ICE.filter((p, i) => toSound(p[0], p[1]).d > 40 && (i % 4 === 0 || i === ICE.length - 1)).map(p => ({ x: NORTH.x + p[0], z: NORTH.z + p[1], width: Math.round(p[2] * 2) })),
     town: put(TOWN), station: put(STATION), bergs: BERGS.map(b => ({ x: NORTH.x + b.x, z: NORTH.z + b.z, r: Math.round(b.reach), top: Math.round(Math.max(b.peak, ...b.mid, ...b.top)) })) };
 }
 export { SOUND, ICE, wrap };

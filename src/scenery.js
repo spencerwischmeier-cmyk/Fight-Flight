@@ -17,6 +17,7 @@ import { Trees } from './trees.js';
 import { AIR_VERT, AIR_FRAG, airMesh, archMesh, archTop, archBetween, archNear, keepOut, publish } from './gorge.js';
 import { makeGround } from './ground.js';
 import { Life } from './life.js';
+import { installPlaces } from './places.js';
 import { CRAGS, findFeet, buildCrags } from './crags.js';
 import { FLOE_VERT, FLOE_FRAG, bergMesh, driftMesh, floeTexels, publishNorth } from './north.js';
 import { buildNorth, northLamps } from './north-built.js';
@@ -1029,6 +1030,7 @@ export function install() {
     get triangles() { return triangles; },
     buildMs: Math.round(performance.now() - t0),
   };
+  installPlaces();                                         // the name of a place as one gets there
   emit('scenery:ready');
   if (home !== 'dusk') setSky(home);                      // ?sky=night in the page address, for looking at one
 }

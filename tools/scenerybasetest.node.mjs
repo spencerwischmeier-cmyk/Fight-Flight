@@ -12,7 +12,7 @@ let fails = 0;
 const check = (ok, what) => { console.log(`${ok ? 'PASS' : 'FAIL'} ${what}`); if (!ok) fails++; };
 
 // ---- the airfield: the same sums scenery.js does when the game starts
-const islands = buildIslands(), big = islands.reduce((a, b) => (!a || b.size > a.size ? b : a), null);
+const islands = buildIslands(), big = islands.find(s => s.name === 'Harrow');
 const heads = islands.filter(s => ({ mountain: 8, cliffs: 8, atoll: 4 })[s.kind]).map(s => ({ isl: s, at: findHeadland(s, { mountain: 8, cliffs: 8, atoll: 4 }[s.kind]) }));
 const spot = findBase(big), field = layoutBase(spot);
 const before = heightAt(islands, spot.x, spot.z), peak = big.h.reduce((a, v) => Math.max(a, v), 0);

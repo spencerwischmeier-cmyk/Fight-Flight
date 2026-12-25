@@ -123,17 +123,18 @@ const PLAN = [
 ];
 
 // The cold north (north.js): its grid is as fine as the gorge's and takes as long to work out, and nobody is near it when the game
-// starts. So it begins empty and is filled a few rows at a time (`grow`), or all at once the moment anybody asks about a place in it.
+// starts. So it begins empty and is filled a few rows at a time (`grow`); until it is full, a question about a place in it is worked out for that place alone (`one`).
 function northIsland() {
   const n = NORTH.n, n1 = n + 1, cell = NORTH.size / n, half = NORTH.size / 2;
   const isl = { name: NORTH.name, kind: 'north', x: NORTH.x, z: NORTH.z, size: NORTH.size, radius: half, n, cell, h: new Float32Array(n1 * n1).fill(-40), ice: new Uint8Array(n1 * n1), peak: NORTH.peak, land: NORTH.land, extra: bergAt, row: 0, grow: null };
+  isl.one = (x, z) => {                                    // the height at one point, without the grid
+    const rim = smooth(0.93, 0.99, Math.max(Math.abs(x), Math.abs(z)) / half), v = northHeight(x, z, NORTH.seed, fbm, noise);
+    return rim > 0 && v > -40 ? v + (-40 - v) * rim : v;
+  };
   isl.grow = (rows = 1e9) => {
     for (; rows > 0 && isl.row < n1; rows--, isl.row++) for (let i = 0, j = isl.row; i < n1; i++) {
-      const x = i * cell - half, z = j * cell - half, rim = smooth(0.93, 0.99, Math.max(Math.abs(x), Math.abs(z)) / half);
-      let v = northHeight(x, z, NORTH.seed, fbm, noise);
+      isl.h[j * n1 + i] = isl.one(i * cell - half, j * cell - half);
       isl.ice[j * n1 + i] = Math.round(255 * northHeight.ice);
-      if (rim > 0 && v > -40) v += (-40 - v) * rim;
-      isl.h[j * n1 + i] = v;
     }
     if (isl.row >= n1) isl.grow = null;
     return !isl.grow;
@@ -181,8 +182,8 @@ export function heightAt(islands, x, z) {
     let dx = x - s.x, dz = z - s.z;
     dx -= WORLD * Math.round(dx / WORLD); dz -= WORLD * Math.round(dz / WORLD);
     if (dx <= -half || dx >= half || dz <= -half || dz >= half) continue;
-    if (s.grow) s.grow();                                 // (the north, asked about before it was finished)
     if (s.extra) { const e = s.extra(dx, dz); if (e > best) best = e; }      // (its icebergs, which stand between the grid's points)
+    if (s.grow) { const v = s.one(dx, dz); if (v > best) best = v; continue; }      // (the north, asked about before its grid is full)
     const fx = (dx + half) / s.cell, fz = (dz + half) / s.cell, i = Math.floor(fx), j = Math.floor(fz), tx = fx - i, tz = fz - j;
     const n1 = s.n + 1, o = j * n1 + i, H = s.h;
     const h = (H[o] * (1 - tx) + H[o + 1] * tx) * (1 - tz) + (H[o + n1] * (1 - tx) + H[o + n1 + 1] * tx) * tz;

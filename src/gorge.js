@@ -301,6 +301,7 @@ export function keepOut(flight, isl, ground, floor = 40, vaults = true) {      /
       if (s >= 90 && back > 0 && back < 30) { nx = bx / back; nz = bz / back; s = back; }       // (a corner with no way down out of it: back to where it was last clear)
       if (s < 90) {
         P.x += nx * s; P.z += nz * s; hit = true;
+        clear.x = P.x; clear.z = P.z;                       // (sliding along a wall into a corner of it: back to here, not up over the top)
         const f = flight.forward, into = -(f.x * nx + f.z * nz);
         if (into > 0 && flight._turnWorld) { flight._turnWorld(UP, Math.min(0.045, into * 0.10) * (f.z * nx - f.x * nz < 0 ? -1 : 1)); flight._read?.(); }
       }
