@@ -205,7 +205,7 @@ class Missile {
 class Puff {
   constructor() {
     this.alive = false; this.kind = ''; this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.age = 0; this.life = 1; this.s0 = 1; this.s1 = 1; this.seed = 0; this.ribbon = -1; this.puff = 0;
-    this.rx = 0; this.ry = 0; this.rz = 0;
+    this.rx = 0; this.ry = 0; this.rz = 0; this.down = false;          // (down: the player's wreck, lying where it fell)
   }
 }
 
@@ -1936,7 +1936,8 @@ export class Combat {
     P.damage = Math.min(100, P.damage + Math.max(1, Math.round(amount)));
     if (P.damage >= 100) {
       P.dead = true; P.respawn = 3.4; P.losses++;
-      this.explode(P.pos, 1.8);
+      const under = this.ground ? Math.max(0, this.ground(P.pos.x, P.pos.z, P.pos.y)) : 0;          // (into the sea or the land: water or earth goes up with it)
+      if (P.pos.y - under < 45) this.groundBlast(P.pos, 1.5, under <= 0); else this.explode(P.pos, 1.8);
       // what is left of the jet falls away burning; the camera watches it go
       this.playerWreck = this._spawn('wreck', P.pos, P.vel.x * 0.75, P.vel.y * 0.75, P.vel.z * 0.75, 6, 9, 9);
       if (this.playerWreck) this.playerWreck.ribbon = this.ribbons.open(4.5, 1.5, 11, 0.6, 0.3);
@@ -2365,7 +2366,7 @@ export class Combat {
       const p = L[k];
       if (p.alive) continue;
       this.partAt = k;
-      p.alive = true; p.kind = kind; p.age = 0; p.life = life; p.s0 = s0; p.s1 = s1; p.seed = Math.random() * 7; p.ribbon = -1; p.puff = 0;
+      p.alive = true; p.kind = kind; p.age = 0; p.life = life; p.s0 = s0; p.s1 = s1; p.seed = Math.random() * 7; p.ribbon = -1; p.puff = 0; p.down = false;
       p.pos.copy(pos); p.vel.set(vx, vy, vz);
       return p;
     }
@@ -2438,7 +2439,7 @@ export class Combat {
       if (!p.alive) continue;
       p.age += dt;
       if (p.age >= p.life || (p.pos.y < 2 && p.kind !== 'soot')) { p.alive = false; if (p.ribbon >= 0) this.ribbons.close(p.ribbon); continue; }
-      if (p.kind === 'flare') p.vel.y -= 14 * dt; else if (p.kind === 'wreck') p.vel.y -= 16 * dt; else if (p.kind === 'bit' || p.kind === 'ember' || p.kind === 'clod' || p.kind === 'spout' || p.kind === 'glint') p.vel.y -= 30 * dt;
+      if (p.kind === 'flare') p.vel.y -= 14 * dt; else if (p.kind === 'wreck') { if (p.down) continue; p.vel.y -= 16 * dt; } else if (p.kind === 'bit' || p.kind === 'ember' || p.kind === 'clod' || p.kind === 'spout' || p.kind === 'glint') p.vel.y -= 30 * dt;
       const drag = p.kind === 'boil' || p.kind === 'soot' ? 1.5 : p.kind === 'ember' ? 0.35 : p.kind === 'smoke' || p.kind === 'flak' || p.kind === 'fire' || p.kind === 'puff' || p.kind === 'dust' || p.kind === 'foam' ? 1.6 : p.kind === 'clod' ? 0.25 : p.kind === 'flare' ? 0.5 : p.kind === 'bit' ? 0.8 : p.kind === 'glint' ? 2.2 : p.kind === 'wreck' ? 0.12 : 0;
       p.vel.multiplyScalar(Math.exp(-drag * dt));
       p.pos.addScaledVector(p.vel, dt);
@@ -2448,7 +2449,14 @@ export class Combat {
         p.puff = 0.05;
         this._spawn('puff', p.pos, p.vel.x * 0.25, p.vel.y * 0.25, p.vel.z * 0.25, 0.9, 1.2, 5.5);
       }
-      if (p.kind === 'wreck') {
+      if (p.kind === 'wreck' && !p.down) {
+        const land = this.ground && p.pos.y < 1500 ? Math.max(0, this.ground(p.pos.x, p.pos.z, p.pos.y)) : 0;
+        if (p.pos.y < land + 3) {          // (it has come down: it burns where it lies, and the camera stays on that)
+          p.down = true; p.pos.y = land + 3; p.vel.set(0, 0, 0); this.ribbons.close(p.ribbon); p.ribbon = -1;
+          this.scars.add(p.pos, land, land > 0 ? 17 : 34, 1);
+          if (land <= 0) { waterColumn(this, p.pos, 1.3); this.emit('splash', p.pos, 1); } else for (let j = 0; j < 7; j++) this._spawn(j < 4 ? 'dust' : 'clod', p.pos, rnd(30), 12 + Math.random() * 26, rnd(30), 1.8 + Math.random(), j < 4 ? 5 : 1.2, j < 4 ? 20 : 0.8);
+          continue;
+        }
         this.ribbons.feed(p.ribbon, p.pos, this.now, 0.05);
         p.puff -= dt;
         if (p.puff <= 0) { p.puff = 0.11; this._spawn('fire', p.pos, rnd(6), rnd(6), rnd(6), 0.45, 5, 13); }

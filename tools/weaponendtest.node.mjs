@@ -91,6 +91,12 @@ for (const end of ENDS.slice(1)) for (const [where, G, high] of end === 'skip' ?
   check('eight shot down at once, again and again: every pool holds', hulks <= HULKS && c.ends.hulks.length === HULKS && c.ends.hulks[0].pieces.length === PARTS && sprites <= 500, `${hulks} broken jets, ${trails} trails, ${puffs} puffs, ${sprites} sprites, ${bits} scraps at the most`);
   c.reset(); check('a new sortie starts with a clean sky and sea', c.ends.up === 0 && c.scars.count === 0 && c.enemies.every(e => !e.hulk && e.end === ''));
 }
+for (const [where, G] of [['sea', null], ['land', land]]) {          // ---- the player's own jet
+  const F = fight(G), c = F.c, g = G ? G(20000, 20000) : 0; F.flight.pos.set(20000, g + 150, 20000); F.step(1 / 60); F.flight.pos.set(20000, g + 150, 20000); c.player.invuln = 0; c.player.pos.copy(F.flight.pos); c._hurt(999);
+  const w = c.playerWreck; let low = 1e9; F.step(5.5, () => { if (w.alive) low = Math.min(low, w.pos.y - (G ? G(w.pos.x, w.pos.z) : 0)); }); F.draw();
+  const s = c.scars.items.find(x => x.on && x.fire === 1);
+  check(`the player's own wreck comes down on the ${where}, lies there for the camera and leaves a fire`, w.alive && w.down && low > -1 && w.vel.length() === 0 && !!s && s.land === !!G && F.count('splash') === (G ? 0 : 1), `${low.toFixed(1)} m, ${s?.size}`);
+}
 { // ---- on what floats and what stands (hits-surface.js)
   const F = fight(land), c = F.c; F.flight.pos.set(20000, 700, 20000); const kinds = () => { const k = {}; for (const p of c.parts) if (p.alive) k[p.kind] = (k[p.kind] ?? 0) + 1; return k; }, wipe = () => { for (const p of c.parts) p.alive = false; for (const b of c.bits) b.alive = false; };
   const [g] = c.spawnSites([{ kind: 'gun', x: 20100, z: 18900 }]); wipe(); c.ends.struck.copy(g.pos); c.ends.struckAt = c.now; c._hitEnemy(g, 30, 'missile'); let k = kinds();
