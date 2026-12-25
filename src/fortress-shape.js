@@ -229,11 +229,25 @@ export function buildFortressHull(half = 0, far = false) {
       strip(out, 0, -12.6, KEEL.z0 + 1.2, 9, 1.3, 0, COLD, 1.4, 6);
       strip(out, 0, 2.1, -82.12, 15, 0.9, 0, COLD, 1.5, 9);
     }
+    // more of what a ship has: pipes along the deck's right edge on their saddles, boats in cradles on the left, blowers, a
+    // deck house by the bow, domes on the tower and small aerials (from far off, only a long lit line on each side)
+    if (far) for (const s of [1, -1]) { strip(out, s * 14.15, 3.8, -18, 82, 0.7, s, WARM, 0.55); strip(out, s * 14.05, -6, -8, 60, 0.6, s, WARM, 0.35); strip(out, 6.5 + s * 4.75, 19, -13, 22, 5, s, WARM, 0.3); }
+    else {
+      const ball = (x, y, z, q, col) => hull([[z - q * 0.8, q * 0.6, q * 0.6, q * 0.6, y], [z - q * 0.4, q * 0.92, q * 0.92, q * 0.92, y], [z, q, q, q, y], [z + q * 0.4, q * 0.92, q * 0.92, q * 0.92, y], [z + q * 0.8, q * 0.6, q * 0.6, q * 0.6, y]], 12, col, false, { x, nose: [x, y, z - q], tail: [x, y, z + q] });
+      put(ball(6.5, 23.6, -3.6, 1.7, CREAM)); put(ball(9.4, 17.4, 0.4, 1.2, CREAM)); put(ball(3.4, 17.4, 0.4, 1.2, CREAM));
+      for (const [x, w] of [[12.1, 0.5], [12.9, 0.34]]) for (let z = -52; z < 20; z += 12) { const y = Math.min(deckAt(z), deckAt(z + 12)) - 1.25; put(block(x, y, z + 6, w, w, 12.1, w > 0.4 ? RUST : STEEL, 0.6)); put(block(12.5, y - 0.5, z, 1.9, 1.3, 0.7, DECK, 0.8)); }
+      for (let z = -52; z < 4; z += 9) { const y = deckAt(z) - 1.1; put(block(-12.2, y - 0.2, z, 1.9, 0.9, 4.6, STEEL, 1.15, DECK)); put(hull([[z - 2.6, 0.5, 0.35, 0.4, y + 1.3], [z - 1.4, 0.95, 0.7, 0.8, y + 1.3], [z + 1.4, 0.95, 0.7, 0.8, y + 1.3], [z + 2.6, 0.55, 0.4, 0.5, y + 1.3]], 8, tone(RUST, CREAM), false, { x: -12.2, nose: [-12.2, y + 1.3, z - 3.1], tail: [-12.2, y + 1.3, z + 3] })); }
+      put(block(3, deckAt(-68) - 0.6, -68, 9, 2.6, 6, TOP, 0.85, DECK)); strip(out, 3, deckAt(-68) + 0.9, -71.05, 6, 0.6, 0, WARM, 1.2, 5);
+      for (const [x, z] of [[-3, -22], [1.5, -34], [-9.5, 9], [9.6, 9], [-9, -50], [4, -52]]) { const y = deckAt(z) - 0.3; put(drum(x, y, z, 0.9, 0.75, 1.5, STEEL, 10, DARK)); put(drum(x, y + 1.5, z, 1.15, 1, 0.35, DECK, 10, METAL)); }
+      for (const mx of [1, -1]) for (const x of [16, 27, 48, 60, 78, 90]) { const w = wingAt(x), z = w.trail - (w.trail - w.lead) * 0.26, y = w.y + w.thick * 0.27; put(block(mx * x, y - 0.3, z, 0.5, 0.9, 5, STEEL, 0.6)); put(block(mx * (x + 3), y - 0.3, z + 1, 2.6, 0.75, 2, DECK, 0.75)); }
+      for (const s of [1, -1]) for (const z of [-66, -28, -4]) put(block(s * 14.05, 0.2, z, 0.9, 4.2, 5, TOP, 0.75, STEEL));          // boarding doors in their frames
+    }
     // the pit over the core: a drum with the heart of the ship glowing at the bottom of it (two leaves lie over it until it opens)
     const c = PARTS[CORE].at;
     put(drum(0, deckAt(12) - 1.2, 12, 7.4, 6.8, 3.8, STEEL, far ? 8 : 24, RUST, far ? 0 : 5.6), CORE + 1);
     if (!far) { put(drum(0, c[1] - 2.4, 12, 3.4, 2.4, 1.8, EMBER, 12, [1, 0.75, 0.4]), CORE + 1, 3.2); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; put(block(Math.cos(a) * 4.4, c[1] - 2.6, 12 + Math.sin(a) * 4.4, 0.9, 1.9, 0.9, EMBER, 0.7), CORE + 1, 1.6); } }
   } else {
+    if (far) for (const s of [1, -1]) strip(out, s * 13.1, 3.8, 48, 40, 0.7, s, WARM, 0.5);
     put(hull(rowsOf(AFT, far, 4), n, body, far, { nozzle: 26, bands: far ? null : [[-99, body], [76, RUST]] }));
     for (const mx of [1, -1]) {
       put(panel([9.5, 5], 78, FIN, TOP, TOP, far, mx));
@@ -245,6 +259,9 @@ export function buildFortressHull(half = 0, far = false) {
       for (const s of [1, -1]) { windows(out, 30, 74, 3.6, s, 2.7); windows(out, 30, 60, -4.6, s, 3.1); put(block(s * 12.6, -2, 49, 2.4, 2.8, 30, BOT, 0.7, DECK)); for (let z = 36; z < 64; z += 5) put(block(s * 13.1, -2.5, z, 1.6, 3.8, 0.8, STEEL, 0.8)); }
       for (const [x, z, w, l, h] of [[-7, 31, 4, 5, 1.2], [7, 31, 4, 5, 1.2], [-6, 49, 3, 4, 1.5], [6, 49, 3, 4, 1.5]]) put(block(x, deckAt(z) - 0.5, z, w, h + 0.5, l, DECK, 0.85, STEEL));
       put(block(0, keelAt(40) + 1, 40, 5, -2.6, 24, BOT, 0.6, DECK, 0.85));
+      // the stern's own: a lamp gantry over the hangar mouth, guide rails out of it, blowers, aerials on the high plane
+      for (const s of [1, -1]) { put(block(s * 11.4, -2.4, 78, 1.2, 9, 1.4, STEEL, 0.8)); put(block(s * 4.4, -3.3, 82, 0.5, 0.5, 7, CREAM, 0.8)); put(block(s * 24, 31, 76, 0.3, 4.6, 0.3, DARK, 0.4)); put(drum(s * 9.4, deckAt(36) - 0.4, 36, 1, 0.8, 1.6, STEEL, 10, DARK)); put(block(s * 13.2, 0.2, 40, 0.9, 4, 5, TOP, 0.75, STEEL)); }
+      put(block(0, 8.1, 78.5, 20, 0.9, 1.6, RUST, 0.96)); for (let x = -8; x <= 8; x += 4) put(block(x, 8.2, 80, 0.8, -0.5, 0.8, WARM), 0, 2.4);
       // inside the hangar: a floor with cream edges, lamps along its roof and walls, a red line round the mouth
       put(block(0, -1.9, 67, 13.5, 0.4, 25.5, STEEL)); for (const s of [1, -1]) { put(block(s * 6.2, -1.45, 67, 0.4, 0.08, 25, CREAM), 0, 0.35); strip(out, s * 7.5, 1.6, 67, 23, 0.5, -s, WARM, 2.6, 8); }
       for (let z = 57; z < 80; z += 4.5) put(block(0, 5.7, z, 7, -0.25, 0.9, WARM), 0, 2.8);

@@ -40,6 +40,25 @@ const PAY = 900;                       // credits for the whole ship
 const hear = (name, pos, gain = 1, ref = 2200) => { try { game.sound?.play?.(name, { pos, gain, ref }); } catch (e) { /* a missing effect is only silence */ } };
 const mood = name => { try { game.sound?.setMood?.(name); } catch (e) { /* as above */ } };
 
+// What is said about it, and by it: Sundial, the ship's captain (an enemy voice) and the wingman, if one is up. Shown as
+// words until each is recorded under its key. A mission with words of its own sends the ship in with radio: false.
+export const FORTRESS_LINES = {
+  fwArrive: ['awacs', 'Ember One, that is not an aircraft. That is a ship. Nightwharf, dead ahead.'],
+  fwHow: ['awacs', 'It is armoured from end to end. Take it apart: guns, launchers, engines.'],
+  fwUnder: ['awacs', 'The deck guns cannot reach under its wings. Use that.'],
+  fwRadar: ['awacs', 'Its radar is gone. Those gunners are half blind.'],
+  fwEngine: ['awacs', 'Engine out. It is slowing down.'],
+  fwHalf: ['awacs', 'It is burning in five places. Keep at it.'],
+  fwOpen: ['awacs', 'The deck is open. That glow is its core. Hit it from above.'],
+  fwFall: ['awacs', 'Its back is breaking. Get clear, Ember One.'],
+  fwDown: ['awacs', 'Nightwharf is down. I never thought I would say that.'],
+  fwCapt1: ['enemy', 'One fighter? Burn it out of my sky.'],
+  fwCapt2: ['enemy', 'Engine room, answer me. Engine room!'],
+  fwCapt3: ['enemy', 'All hands. Brace.'],
+  fwWing: ['wing', 'Nothing that big should fly.'],
+  fwWing2: ['wing', 'We did that. We actually did that.'],
+};
+
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _l = new THREE.Vector3();
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _m = new THREE.Matrix4(), _n = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1);
 
@@ -60,6 +79,10 @@ export class Fortress {
     slots.forEach((e, i) => { e.fort = PARTS[i]; e.fortI = i; e.box = 2600; e.plain = true; });          // (box: past this only the chosen part is boxed; plain: only the chosen part is named)
   }
   get meshes() { return this.look.all; }
+  _say(key, wait = 0.5, pri = 5) {
+    if (this.silent || (FORTRESS_LINES[key][0] === 'wing' && !(this.C.friendsUp > 0))) return;
+    try { game.sound?.say?.(key, { who: FORTRESS_LINES[key][0], text: FORTRESS_LINES[key][1], pri, wait, ttl: 7, every: 60 }); } catch (e) { /* only words */ }
+  }
   get up() { return this.phase === 'armoured' || this.phase === 'open'; }          // still flying
   get busy() { return this.phase !== 'none'; }                                      // flying or falling
   get parts() { return this.up ? this.slots.filter(e => e.alive) : []; }
@@ -85,6 +108,7 @@ export class Fortress {
     this.heading = o.heading != null ? o.heading * DEG : Math.atan2(-_a.x, -_a.z) + 125 * DEG;          // (by itself it comes slantwise across the jet's bows, its side to be seen)
     this.route = (o.route ?? []).filter(p => Number.isFinite(p?.x) && Number.isFinite(p?.z)).map(p => new THREE.Vector3(p.x, p.y ?? this.pos.y, p.z));
     this.leg = 0; this.loop = o.loop !== false; this.arrived = false; this.height = this.pos.y; this.top = o.speed ?? 90; this.speed = this.top; this.bank = 0; this.pitch = 0;
+    this.silent = o.radio === false; this.said = 0;
     this.hot = !o.calm; this.drones = !!o.drones; this.droneT = 25; this.flakT = 2; this.crewT = 0; this.open = 0; this.dish = 0; this.age = 0; this.smokeT = 0; this.pops = [];
     this.phase = 'armoured'; this.last.set(1e6, 0, 0); this.hurtT = 0;
     this.look.life.value.fill(1); this.burning.length = 0;
@@ -98,6 +122,7 @@ export class Fortress {
     }
     this.dist = this.pos.distanceTo(P.pos); this.groanT = 20; mood('boss');
     C.emit('fortress', this); C.emit('fortress:phase', { phase: 'armoured', fortress: this });
+    this._say('fwArrive', 1.5, 6); this._say('fwCapt1', 7); this._say('fwWing', 10);
     return this;
   }
   clear() {
@@ -185,6 +210,8 @@ export class Fortress {
     this._burn(dt);
     // (hurt, the hull groans now and then, oftener the less of it is left)
     if (this.burning.length > 3 && (this.groanT -= dt) <= 0) { this.groanT = 12 + 20 * this.health + Math.random() * 8; if (this.dist < 5000) hear('hullGroan', this.pos, 0.8); }
+    // (a word on how to go about it the first time the jet comes in, and on where the guns cannot reach a while later)
+    if (this.said === 0 && this.dist < 4200) { this.said = 1; this._say('fwHow', 0.3); } else if (this.said === 1 && this.age > 55 && this.phase === 'armoured') { this.said = 2; this._say('fwUnder', 0, 3); }
     if (this.hot) this._fight(dt);
     this._touch();
     this._rockets();
@@ -343,6 +370,9 @@ export class Fortress {
     C.toast(`${k.name} destroyed${left ? `: ${left} left` : ''}`, 'good');
     C.emit('fortress:part', { kind: p.kind, left, health: this.health, by, part: e });
     let gone = 0; for (const s of this.slots) if (!s.alive) gone += s.k.worth;
+    if (this.phase === 'armoured' && gone < OPENS) {
+      if (p.kind === 'radar') this._say('fwRadar', 0.8); else if (p.kind === 'engine' && left === 5) this._say('fwEngine', 0.8); else if (p.kind === 'engine' && left === 3) this._say('fwCapt2', 1); else if (this.burning.length === 6) this._say('fwHalf', 1, 4);
+    }
     if (this.phase === 'armoured' && gone >= OPENS) {
       this.phase = 'open';
       const core = this.slots[CORE]; core.alive = true; core.spLock = 0; this._ride(core);
@@ -350,6 +380,7 @@ export class Fortress {
       C.explode(core.pos, 1.6);
       C.toast('The core is open: hit it from above', 'good');
       C.emit('fortress:phase', { phase: 'open', fortress: this });
+      this._say('fwOpen', 0.6, 7);
     }
   }
   // Its core is gone: every gun falls silent, its lights go out, and its back breaks.
@@ -361,6 +392,7 @@ export class Fortress {
     hear('hullGroan', this.pos); hear('fortressFall', this.pos);
     C.toast(`${NAME} is breaking up`, 'good');
     C.emit('fortress:phase', { phase: 'falling', fortress: this });
+    this._say('fwCapt3', 0.6, 7); this._say('fwFall', 4, 7);
   }
   _falling(dt) {
     const C = this.C, t = this.fallT += dt, land = Math.max(0, C.ground?.(this.pos.x, this.pos.z) ?? 0), k = clamp((t - 1) / (FALL - 1), 0, 1);
@@ -386,6 +418,7 @@ export class Fortress {
     const K = C.lastKill; K.kind = done.kind; K.score = done.score; K.how = 'fortress';
     game.progress?.earn?.(PAY, 'fortress');
     C.toast(`${NAME} is down`, 'good');
+    this._say('fwDown', 1.5, 7); this._say('fwWing2', 5);
     C.emit('fortress:down', { x: this.pos.x, z: this.pos.z, how: this.how, by: this.by, time: this.age });
     if (waves) { C.waveTimer = 9; C.emit('clear'); }
   }

@@ -33,6 +33,13 @@ export function fortressMaterial(far, life, lights) {
           float seam = 1.0 - smoothstep(0.012, 0.03 + px * 1.6, min(edge.x, edge.y));
           float plate = fract(sin(dot(floor(cell), vec2(12.99, 78.23))) * 43758.5), wide = fract(sin(dot(floor(on / vec2(23.0, 9.0)), vec2(39.3, 11.1))) * 1753.5);
           diffuseColor.rgb *= mix(1.0, (0.92 + 0.13 * plate) * (1.0 - 0.3 * seam), show) * (0.86 + 0.2 * wide);
+          // dirt drawn back along the sides, and paint: a cream band round each wing, warning stripes about the core's pit
+          float run = fract(sin(floor(vShip.y * 1.9) * 17.3 + floor(vShip.z / 17.0) * 5.1) * 913.7);
+          if (vFace.x > 0.6) diffuseColor.rgb *= 1.0 - 0.16 * run * show;
+          float ax = abs(vShip.x), wing = step(84.0, ax) * step(ax, 88.5) * step(0.5, vFace.y) * step(-6.0, vShip.y) * step(2.0, vShip.z);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.6, 0.55, 0.43), wing);
+          float pit = length(vShip.xz - vec2(0.0, 12.0)), ring = step(7.7, pit) * step(pit, 9.7) * step(0.8, vFace.y) * step(7.0, vShip.y) * step(vShip.y, 9.6);
+          diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.03), vec3(0.62, 0.36, 0.04), step(0.5, fract((vShip.x + vShip.z) * 0.42))), ring);
           diffuseColor.rgb *= vTag.x < 0.999 ? mix(0.1, 1.0, vTag.x) : 1.0;
         }`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n        totalEmissiveRadiance += vColor.rgb * vTag.y * uLights * clamp(vTag.x, 0.0, 1.0) + vec3(0.5, 0.3, 0.14) * max(vTag.x - 1.0, 0.0);');
@@ -41,7 +48,7 @@ export function fortressMaterial(far, life, lights) {
   return mat;
 }
 
-const TURRETS = PARTS.filter(p => p.kind === 'turret');
+const TURRETS = PARTS.filter(p => p.kind === 'turret'), RADAR = PARTS.find(p => p.kind === 'radar');
 const _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = new THREE.Vector3(), _m = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1), _flat = new THREE.Vector3(1, 0.45, 1);
 const FLIP = new THREE.Quaternion(0, 0, 1, 0);          // (a turret under the belly hangs upside down)
 
@@ -78,7 +85,8 @@ export class FortressMeshes {
     }
     for (const m of this.pieces) m.count = 0;
     if (state.near) {
-      TURRETS.forEach((p, i) => {
+      for (let i = 0; i < TURRETS.length; i++) {
+        const p = TURRETS[i];
         const life = L[p.tag], live = life > 0.5, H = halves[p.half], s = live ? 1 + (life - 1) * 1.6 : 0.12;
         _q.setFromEuler(_e.set(0, state.aim[i][0], live ? 0 : 0.14)); if (p.up < 0) _q.premultiply(FLIP);
         _p.fromArray(p.at); this._put(this.house, H, _p, _q, live ? _one : _flat, s);
@@ -86,12 +94,12 @@ export class FortressMeshes {
         _p.y += p.up * (live ? 0.9 : 0.2);
         _q2.setFromEuler(_e.set(live ? state.aim[i][1] : -0.3, state.aim[i][0], 0)); if (p.up < 0) _q2.premultiply(FLIP);
         this._put(this.barrels, H, _p, _q2, _one, s);
-      });
-      const r = PARTS.find(p => p.kind === 'radar'), dead = L[r.tag] < 0.5;
+      }
+      const r = RADAR, dead = L[r.tag] < 0.5;
       _q.setFromEuler(_e.set(dead ? 0.9 : 0, state.dish, dead ? 0.5 : 0)); _p.fromArray(r.at); if (dead) _p.y -= 2.4;
       this._put(this.dish, halves[0], _p, _q, _one, dead ? 0.12 : 1 + (L[r.tag] - 1) * 1.6);
       const c = PARTS[CORE], open = state.open;
-      for (const s of [0, 1]) {          // the two leaves, swung up and out
+      for (let s = 0; s < 2; s++) {          // the two leaves, swung up and out
         _q.setFromEuler(_e.set(0, s * Math.PI, 0)); _q2.setFromEuler(_e.set(0, 0, open * 1.95)); _q.multiply(_q2);
         _p.set(s ? 6.2 : -6.2, c.at[1] + 0.45, c.at[2]); this._put(this.leaf, halves[0], _p, _q, _one, L[c.tag] < 0.5 ? 0.12 : 1);
       }
