@@ -14,6 +14,8 @@ const roman = v => { let out = ''; for (const [n, t] of [[10, 'X'], [9, 'IX'], [
 const upgraded = r => Object.values(r.upgrades ?? {}).some(v => v >= 1);
 const JETS = JET_IDS;                                                   // every jet there is
 const jets = r => JETS.filter(id => r.owned.jets.includes(id)).length;  // how many of them this pilot owns
+const forSale = AIRFRAMES.filter(a => !a.prize).map(a => a.id);
+const seats = r => JETS.filter(id => (r.jets?.[id]?.sorties ?? 0) >= 1).length;      // how many of them have been flown
 
 // The kinds of mission, in plain words, by what the first part of one asks for (a mission may also say its own
 // `kind`). A kind nobody has written a mission for is not asked of the pilot.
@@ -43,38 +45,70 @@ export function provingWords() {
 // What finishing the campaign pays, with its medal: half an hour's flying, any one of the first four aircraft outright.
 export const CAMPAIGN_PAY = 6000;
 
+// The groups they are shown in (round 12), and how near one is: `so(record)` gives [how many so far, how many it takes] for
+// a medal that is counted; one without it is simply won or not.
+export const GROUPS = [['campaign', 'Campaign'], ['rivals', 'Rivals'], ['weapons', 'Weapons'], ['flying', 'Flying'], ['daily', 'Daily']];
+
 export const MEDALS = [
-  { id: 'first-kill', name: 'First kill', mark: '1', how: 'Shoot down an enemy jet.', test: r => kills(r) >= 1 },
-  { id: 'ten-kills', name: 'Ten down', mark: '10', how: 'Shoot down 10 enemy jets.', test: r => kills(r) >= 10 },
-  { id: 'fifty-kills', name: 'Sky sweeper', mark: '50', how: 'Shoot down 50 enemy jets.', test: r => kills(r) >= 50 },
-  { id: 'gun-kill', name: 'Close work', mark: 'G', how: 'Shoot one down with the gun.', test: r => r.stats.gunKills >= 1 },
-  { id: 'streak', name: 'On a roll', mark: '×5', how: 'Shoot down 5 jets without being shot down.', test: r => r.stats.bestStreak >= 5 },
-  { id: 'clean-wave', name: 'Untouched', mark: '0', how: 'Clear a wave without taking a hit.', test: r => r.stats.cleanWaves >= 1 },
-  { id: 'jammer-down', name: 'Loud and clear', mark: 'JM', how: 'Shoot down a jammer.', test: r => r.stats.jammers >= 1 },
-  { id: 'gunship-down', name: 'Giant killer', mark: 'GS', how: 'Shoot down a gunship.', test: r => r.stats.gunships >= 1 },
-  { id: 'mission-one', name: 'Mission one', mark: 'M', how: 'Clear your first mission.', test: r => r.stats.missionsCleared >= 1 },
-  { id: 's-rank', name: 'Top marks', mark: 'S', how: 'Finish a mission with an S rank.', test: r => anyRank(r, 'S') },
-  { id: 'clean-mission', name: 'Not a scratch', mark: '00', how: 'Win a mission without taking any damage.', test: r => r.stats.cleanMissions >= 1 },
-  { id: 'gorge-run', name: 'Between the walls', mark: '\u2227\u2228', how: 'Fly the gorge on Cleftmoor from sea to sea, below its rim.', test: r => r.stats.gorge >= 1 },
-  { id: 'rival-one', name: 'First duel', mark: 'R', how: 'Beat a rival.', test: r => rivals(r) >= 1 },
-  { id: 'rival-all', name: 'Nobody left', mark: 'R6', how: 'Beat all six rivals.', test: r => rivals(r) >= 6 },
-  { id: 'daily-three', name: 'Three in a row', mark: '3D', how: 'Win the daily sortie three days running.', test: r => r.stats.dailyStreak >= 3 },
-  { id: 'daily-seven', name: 'A full week', mark: '7D', how: 'Win the daily sortie seven days running.', test: r => r.stats.dailyStreak >= 7 },
-  { id: 'regular', name: 'Regular', mark: '10×', how: 'Fly 10 sorties.', test: r => r.stats.sorties >= 10 },
-  { id: 'new-colours', name: 'New colours', mark: 'P', how: 'Buy a paint scheme.', test: r => r.stats.bought >= 1 },
-  { id: 'first-upgrade', name: 'Tuned up', mark: 'U', how: 'Buy your first upgrade.', test: upgraded },
-  { id: 'three-jets', name: 'Three on the line', mark: 'J3', how: 'Own three aircraft.', test: r => jets(r) >= 3 },
-  { id: 'six-jets', name: 'Six on the line', mark: 'J6', how: 'Own six aircraft.', test: r => jets(r) >= 6 },
-  { id: 'all-jets', name: 'Full hangar', mark: 'J', how: 'Own every aircraft that is for sale.', test: r => AIRFRAMES.every(a => a.prize || r.owned.jets.includes(a.id)) },
-  { id: 'every-seat', name: 'Every seat', mark: String(JETS.length), how: 'Fly a sortie in every aircraft. A test flight counts.', test: r => JETS.every(id => (r.jets?.[id]?.sorties ?? 0) >= 1) },
-  { id: 'every-kind', name: 'All trades', mark: '◆', how: `Win a mission of every kind: ${MISSION_KINDS.join(', ')}.`, test: r => MISSION_KINDS.length > 0 && kindsWon(r).length === MISSION_KINDS.length },
-  ...MISSIONS.map((m, i) => ({ id: `clear-${m.id}`, name: m.name, mark: roman(i + 1), how: `Clear the mission ${m.name}.`, test: r => cleared(r, m.id) })),
+  { id: 'first-kill', group: 'weapons', so: r => [kills(r), 1], name: 'First kill', mark: '1', how: 'Shoot down an enemy jet.', test: r => kills(r) >= 1 },
+  { id: 'ten-kills', group: 'weapons', so: r => [kills(r), 10], name: 'Ten down', mark: '10', how: 'Shoot down 10 enemy jets.', test: r => kills(r) >= 10 },
+  { id: 'fifty-kills', group: 'weapons', so: r => [kills(r), 50], name: 'Sky sweeper', mark: '50', how: 'Shoot down 50 enemy jets.', test: r => kills(r) >= 50 },
+  { id: 'gun-kill', group: 'weapons', name: 'Close work', mark: 'G', how: 'Shoot one down with the gun.', test: r => r.stats.gunKills >= 1 },
+  { id: 'streak', group: 'weapons', so: r => [r.stats.bestStreak, 5], name: 'On a roll', mark: '×5', how: 'Shoot down 5 jets without being shot down.', test: r => r.stats.bestStreak >= 5 },
+  { id: 'clean-wave', group: 'weapons', name: 'Untouched', mark: '0', how: 'Clear a wave without taking a hit.', test: r => r.stats.cleanWaves >= 1 },
+  { id: 'jammer-down', group: 'weapons', name: 'Loud and clear', mark: 'JM', how: 'Shoot down a jammer.', test: r => r.stats.jammers >= 1 },
+  { id: 'gunship-down', group: 'weapons', name: 'Giant killer', mark: 'GS', how: 'Shoot down a gunship.', test: r => r.stats.gunships >= 1 },
+  { id: 'mission-one', group: 'campaign', name: 'Mission one', mark: 'M', how: 'Clear your first mission.', test: r => r.stats.missionsCleared >= 1 },
+  { id: 's-rank', group: 'campaign', name: 'Top marks', mark: 'S', how: 'Finish a mission with an S rank.', test: r => anyRank(r, 'S') },
+  { id: 'clean-mission', group: 'campaign', name: 'Not a scratch', mark: '00', how: 'Win a mission without taking any damage.', test: r => r.stats.cleanMissions >= 1 },
+  { id: 'gorge-run', group: 'flying', name: 'Between the walls', mark: '\u2227\u2228', how: 'Fly the gorge on Cleftmoor from sea to sea, below its rim.', test: r => r.stats.gorge >= 1 },
+  { id: 'rival-one', group: 'rivals', name: 'First duel', mark: 'R', how: 'Beat a rival.', test: r => rivals(r) >= 1 },
+  { id: 'rival-all', group: 'rivals', so: r => [rivals(r), 6], name: 'Nobody left', mark: 'R6', how: 'Beat all six rivals.', test: r => rivals(r) >= 6 },
+  { id: 'daily-three', group: 'daily', so: r => [r.stats.dailyStreak, 3], name: 'Three in a row', mark: '3D', how: 'Win the daily sortie three days running.', test: r => r.stats.dailyStreak >= 3 },
+  { id: 'daily-seven', group: 'daily', so: r => [r.stats.dailyStreak, 7], name: 'A full week', mark: '7D', how: 'Win the daily sortie seven days running.', test: r => r.stats.dailyStreak >= 7 },
+  { id: 'regular', group: 'flying', so: r => [r.stats.sorties, 10], name: 'Regular', mark: '10×', how: 'Fly 10 sorties.', test: r => r.stats.sorties >= 10 },
+  // (`needs`: a part of the game this one cannot be won without, `game.landing`; the hangar lists it only when that is there)
+  { id: 'home-again', group: 'flying', needs: 'landing', name: 'Home again', mark: '\u2302', how: 'Land at the airfield.', test: r => r.stats.landings >= 1 },
+  { id: 'ten-landings', group: 'flying', needs: 'landing', so: r => [r.stats.landings, 10], name: 'Old hand', mark: '\u230210', how: 'Land at the airfield 10 times.', test: r => r.stats.landings >= 10 },
+  { id: 'new-colours', group: 'flying', name: 'New colours', mark: 'P', how: 'Buy a paint scheme.', test: r => r.stats.bought >= 1 },
+  { id: 'first-upgrade', group: 'flying', name: 'Tuned up', mark: 'U', how: 'Buy your first upgrade.', test: upgraded },
+  { id: 'three-jets', group: 'flying', so: r => [jets(r), 3], name: 'Three on the line', mark: 'J3', how: 'Own three aircraft.', test: r => jets(r) >= 3 },
+  { id: 'six-jets', group: 'flying', so: r => [jets(r), 6], name: 'Six on the line', mark: 'J6', how: 'Own six aircraft.', test: r => jets(r) >= 6 },
+  { id: 'all-jets', group: 'flying', so: r => [forSale.filter(id => r.owned.jets.includes(id)).length, forSale.length], name: 'Full hangar', mark: 'J', how: 'Own every aircraft that is for sale.', test: r => forSale.every(id => r.owned.jets.includes(id)) },
+  { id: 'every-seat', group: 'flying', so: r => [seats(r), JETS.length], name: 'Every seat', mark: String(JETS.length), how: 'Fly a sortie in every aircraft. A test flight counts.', test: r => seats(r) === JETS.length },
+  { id: 'every-kind', group: 'campaign', so: r => [kindsWon(r).length, MISSION_KINDS.length], name: 'All trades', mark: '◆', how: `Win a mission of every kind: ${MISSION_KINDS.join(', ')}.`, test: r => MISSION_KINDS.length > 0 && kindsWon(r).length === MISSION_KINDS.length },
+  ...MISSIONS.map((m, i) => ({ id: `clear-${m.id}`, group: 'campaign', name: m.name, mark: roman(i + 1), how: `Clear the mission ${m.name}.`, test: r => cleared(r, m.id) })),
   // proving flights: gold on one course, and gold on every course there is to fly
-  { id: 'proving-gold', name: 'Gold run', mark: '◎', how: 'Fly a proving flight in gold time.', test: r => Object.values(r.proving ?? {}).includes('gold') },
-  { id: 'proving-all', name: 'Proving ground', mark: '◎◎', how: provingWords(), test: r => PROVING.length > 0 && PROVING.every(c => gold(r, c)) },
+  { id: 'proving-gold', group: 'flying', name: 'Gold run', mark: '◎', how: 'Fly a proving flight in gold time.', test: r => Object.values(r.proving ?? {}).includes('gold') },
+  { id: 'proving-all', group: 'flying', so: r => [PROVING.filter(c => gold(r, c)).length, PROVING.length], name: 'Proving ground', mark: '◎◎', how: provingWords(), test: r => PROVING.length > 0 && PROVING.every(c => gold(r, c)) },
   // the campaign: every mission there is, cleared. It pays (progress.js pays a medal's `pay` once, when it is first held).
-  { id: 'campaign', name: 'Campaign star', mark: '★', how: `Clear every mission of the campaign. Pays ${CAMPAIGN_PAY.toLocaleString('en-US')} credits.`, pay: CAMPAIGN_PAY,
+  { id: 'campaign', group: 'campaign', so: r => [MISSIONS.filter(m => cleared(r, m.id)).length, MISSIONS.length], name: 'Campaign star', mark: '★', how: `Clear every mission of the campaign. Pays ${CAMPAIGN_PAY.toLocaleString('en-US')} credits.`, pay: CAMPAIGN_PAY,
     test: r => MISSIONS.length > 0 && MISSIONS.every(m => cleared(r, m.id)) },
 ];
 
 export const medalById = id => MEDALS.find(m => m.id === id) ?? null;
+
+// How near this pilot is to one: { have, need, part } (part 0 to 1; a medal that is held is all of the way there).
+export function nearTo(m, r) {
+  if (r.medals[m.id]) { const need = m.so ? m.so(r)[1] : 1; return { have: need, need, part: 1 }; }
+  const [have, need] = m.so ? m.so(r) : [0, 1];
+  return { have: Math.min(have, need), need, part: need > 0 ? Math.min(1, have / need) : 0 };
+}
+// The medals of a group in the order the hangar shows them: those held, the newest first (one from before the days were
+// kept after them, as it stands in the table), then those still to win, the nearest first.
+// `there(medal)` says which can be won in this game as it stands (all of them, if it is left out).
+const any = () => true;
+export function inOrder(group, r, there = any) {
+  const at = m => (r.medals[m.id] ? 1e12 + (r.when?.[m.id] ?? 0) : nearTo(m, r).part);
+  return MEDALS.map((m, i) => [m, i]).filter(([m]) => m.group === group && there(m)).sort((a, b) => at(b[0]) - at(a[0]) || a[1] - b[1]).map(([m]) => m);
+}
+// The one nearest to being won: of a group, or of all of them. Null when there is nothing left.
+export function nearest(r, group = null, there = any) {
+  let best = null, far = -1;
+  for (const m of MEDALS) if (!r.medals[m.id] && there(m) && (!group || m.group === group)) { const p = nearTo(m, r).part; if (p > far) { far = p; best = m; } }
+  return best;
+}
+// The last few won, the newest first. (Two of the same second: the later in the table first, as the harder one.)
+export function newest(r, n = 8) {
+  return MEDALS.map((m, i) => [m, i]).filter(([m]) => r.medals[m.id] && r.when?.[m.id]).sort((a, b) => r.when[b[0].id] - r.when[a[0].id] || b[1] - a[1]).slice(0, n).map(([m]) => m);
+}

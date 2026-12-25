@@ -31,7 +31,11 @@ export const oncePay = (missions = 0) => AIRFRAMES.length * PAY.firstFlight + ME
 
 const STATS = ['missileKills', 'gunKills', 'sorties', 'time', 'shotDown', 'hits', 'waves', 'cleanWaves', 'bestStreak',
   'missionsFlown', 'missionsCleared', 'bought', 'earned', 'spent',      // (bought: paint schemes; spent: credits on anything)
-  'jammers', 'gunships', 'gorge', 'cleanMissions', 'dailyStreak'];      // (round 11: for the newer medals. dailyStreak: the longest run of days, as the missions part counts it)
+  'jammers', 'gunships', 'gorge', 'cleanMissions', 'dailyStreak',
+  'landings', 'longest', 'highest', 'lowest'];      // (round 11: for the newer medals. dailyStreak: the longest run of days, as the missions part counts it)
+// (round 12, for the logbook: landings made; the longest shot, the highest flown and the lowest pass, in metres, 0 for none yet)
+const KEPT = 10;                               // how many flights the logbook keeps
+const MARKS = 40;                              // and how many kinds of thing any tally may name (a save that has been meddled with stays small)
 
 const PAINT_WITH = { 'clear-nightwharf': 'nightwharf' };      // medal: the scheme that comes with it (LOOK's, src/paint.js)
 const NEVER = Object.freeze({ sorties: 0, kills: 0, time: 0 });
@@ -40,6 +44,19 @@ const count = v => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0
 const plainObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
 // a special weapon's id comes from the arsenal part, so all that can be asked of a saved one is that it looks like one
 const weaponId = v => typeof v === 'string' && /^[a-z][a-z0-9-]{0,23}$/.test(v);
+// a tally by name ({ fighter: 12, ace: 1 }), read with the same care as the rest
+const tally = d => {
+  const out = {};
+  if (plainObject(d)) for (const [k, v] of Object.entries(d).slice(0, MARKS)) if (weaponId(k) && count(v) >= 1) out[k] = Math.floor(count(v));
+  return out;
+};
+const add = (t, k) => { if (Object.hasOwn(t, k)) t[k]++; else if (Object.keys(t).length < MARKS) t[k] = 1; };
+// one line of the logbook
+const flight = d => (!plainObject(d) ? null : {
+  at: Math.floor(count(d.at)), jet: airframeById(d.jet) ? d.jet : JET, mode: weaponId(d.mode) ? d.mode : 'free', id: weaponId(d.id) ? d.id : null,
+  won: d.won === true ? true : d.won === false ? false : null, rank: RANKS.includes(d.rank) ? d.rank : null,
+  kills: Math.floor(count(d.kills)), time: Math.round(count(d.time)), pay: Math.floor(count(d.pay)), lost: Math.floor(count(d.lost)), landed: d.landed ? 1 : 0,
+});
 
 export function fresh() {
   const stats = {};
@@ -54,6 +71,10 @@ export function fresh() {
     jets: {},                                   // by aircraft id: { sorties, kills, time } flown in it (a test flight counts)
     grade: 0,                                   // how far up from cadet (GRADES in progress-career.js); null in a save from before there were any
     proving: {},                                // by proving course: the best medal flown there in any aircraft ('bronze', 'silver', 'gold')
+    // (round 12, all empty in a save from before; the version is unchanged)
+    kinds: {}, used: {},                        // kills by what was shot down ('fighter', 'escort', ...) and by what did it ('gun', 'missile', a special's id)
+    when: {},                                   // by medal id: the second it was earned (since 1970). One earned before this was kept is not in it
+    log: [],                                    // the last ten flights, newest first: { at, jet, mode, id, won, rank, kills, time, pay, lost, landed }
   };
 }
 
@@ -107,14 +128,19 @@ export function read(text) {
   if (plainObject(d.proving)) {
     for (const [c, m] of Object.entries(d.proving).slice(0, 24)) if (weaponId(c) && PROVEN.includes(m)) r.proving[c] = m;
   }
+  // (round 12: what the logbook keeps)
+  r.kinds = tally(d.kinds); r.used = tally(d.used);
+  if (plainObject(d.when)) for (const m of MEDALS) if (r.medals[m.id] && count(d.when[m.id])) r.when[m.id] = Math.floor(d.when[m.id]);
+  if (Array.isArray(d.log)) r.log = d.log.slice(0, KEPT).map(flight).filter(Boolean);
   return r;
 }
 
 export class Progress {
   // load() gives the saved text (or null), save(text) keeps it, clock() is seconds of flying so far, and
   // announce(name, detail) tells the rest of the game ('progress:change' and 'medal').
-  constructor({ load = () => null, save = () => {}, clock = () => 0, announce = () => {} } = {}) {
-    this._save = save; this._clock = clock; this._announce = announce;
+  // `date` is the time of day in seconds since 1970 (for the logbook, and for when a medal was earned).
+  constructor({ load = () => null, save = () => {}, clock = () => 0, announce = () => {}, date = () => Math.floor(Date.now() / 1000) } = {}) {
+    this._save = save; this._clock = clock; this._announce = announce; this._date = date;
     let text = null;
     try { text = load(); } catch (e) { text = null; }
     this.record = read(text);
@@ -258,16 +284,28 @@ export class Progress {
   }
 
   // ---- the news, as hangar.js hears it
-  // mode is 'free' for free flight, or whatever game.begin() was given (a mission)
-  begin(mode = 'free') {
+  // mode is 'free' for free flight, or whatever game.begin() was given (a mission); id says which mission, or which
+  // proving course, for the logbook
+  begin(mode = 'free', id = null) {
+    if (this._flying) { this._fold(); this._note(); }      // (begun again without an end in between: the flight before is written down first)
     this._flying = true; this._t0 = this._clock(); this._flown = 0; this._counted = false;
     this._streak = 0; this._hit = false;
     const s = this.record.stats;
-    this._sortie = { mode, kills: this.kills, earned: s.earned, shotDown: s.shotDown, medals: [], jet: this.flying.id, trial: !!this.trial, first: false };
+    this._sortie = { mode, kills: this.kills, earned: s.earned, shotDown: s.shotDown, medals: [], jet: this.flying.id, trial: !!this.trial, first: false,
+      id: weaponId(id) ? id : null, won: null, rank: null, landed: s.landings };
+  }
+  // Write the flight in hand into the logbook. (A false start of a few seconds with nothing shot down is not a flight.)
+  _note() {
+    const t = this._sortie, s = this.record.stats;
+    if (!t || (this._flown < 10 && this.kills === t.kills && t.won === null)) return;
+    this.record.log.unshift({ at: this._date(), jet: t.jet, mode: weaponId(t.mode) ? t.mode : 'free', id: t.id, won: t.won, rank: t.rank, kills: this.kills - t.kills, time: Math.round(this._flown), pay: s.earned - t.earned,
+      lost: s.shotDown - t.shotDown, landed: s.landings > t.landed ? 1 : 0 });
+    if (this.record.log.length > KEPT) this.record.log.length = KEPT;
   }
   end() {
     if (!this._flying) return;
     this._fold();
+    this._note();
     this._flying = false;
     this._changed();
     // what that flight came to, for the card on the title screen
@@ -280,12 +318,18 @@ export class Progress {
   keep() { if (this._flying) this._changed(); }
   // how: 'gun', or anything else ('missile', 'rocket', 'ship'); kind: what went down ('fighter', 'ace', ...), if known
   // (a friendly aircraft's kill comes as 'friend': it is the friend's. Nothing is paid and nothing counted.)
-  kill(left, how, kind) {
+  // more: { with, far }: what did it ('gun', 'missile' or a special's id; left out, it is told from `how`) and from how
+  // many metres away, for the logbook
+  kill(left, how, kind, more = null) {
     if (how === 'friend') return;
     const s = this.record.stats, gun = how === 'gun';
     if (gun) s.gunKills++; else s.missileKills++;
     if (this._flying) this._jet().kills++;
     if (++this._streak > s.bestStreak) s.bestStreak = this._streak;
+    add(this.record.kinds, weaponId(kind) ? kind : 'fighter');
+    const by = weaponId(more?.with) ? more.with : gun ? 'gun' : how === 'rocket' ? 'cinder' : how === 'beam' ? 'noonfire' : 'missile';
+    add(this.record.used, by);
+    if (by !== 'gun') s.longest = Math.max(s.longest, Math.min(60000, Math.floor(count(more?.far))));
     if (kind === 'jammer') s.jammers++; else if (kind === 'gunship') s.gunships++;
     const worth = typeof kind === 'string' && Object.hasOwn(PAY.kind, kind) ? PAY.kind[kind] : PAY.missile;
     this.earn(worth + (gun ? PAY.gunExtra : 0), 'kill');
@@ -315,6 +359,7 @@ export class Progress {
     if (res.quit && !res.won) return 0;           // left by the pause menu: not flown to the end, so not a defeat
     const s = this.record.stats, id = res.id == null ? '' : String(res.id);
     let pay = 0;
+    if (this._sortie) { this._sortie.won = !!res.won; this._sortie.rank = res.won && RANKS.includes(res.rank) ? res.rank : null; this._sortie.id ??= weaponId(id) ? id : null; }
     s.missionsFlown++;
     if (res.won) {
       const rank = RANKS.includes(res.rank) ? res.rank : null;
@@ -339,12 +384,23 @@ export class Progress {
   // says whether this one was better than what was held. Nothing is paid: the medals for gold are in medals.js.
   proved(course, medal) {
     const m = typeof medal === 'string' ? medal.toLowerCase() : '', p = this.record.proving;
+    if (this._sortie?.mode === 'proving') this._sortie.won = true;      // (flown to the end: for the logbook)
     if (!weaponId(course) || !PROVEN.includes(m)) return false;
     if (PROVEN.indexOf(m) <= PROVEN.indexOf(Object.hasOwn(p, course) ? p[course] : null)) return false;
     p[course] = m;
     this._changed();
     return true;
   }
+
+  // How high and how low the jet has been, in metres (`high` over the sea, `low` over whatever was under it; either may be
+  // left out). Kept, not announced: it is told a few times a second (progress-keep.js), and saved with whatever comes next.
+  passed(high, low) {
+    const s = this.record.stats;
+    if (count(high) > s.highest) s.highest = Math.floor(high);
+    if (count(low) >= 1 && (!s.lowest || low < s.lowest)) s.lowest = Math.floor(low);
+  }
+  // A landing made. (Whoever flies it down may pay for it with earn().)
+  landed() { this.record.stats.landings++; this._changed(); }
 
   // The gorge on Cleftmoor flown from sea to sea, below its rim (hangar.js watches for it: GorgeRun).
   gorge() { this.record.stats.gorge++; this._changed(); }
@@ -393,6 +449,7 @@ export class Progress {
     for (const m of MEDALS) {
       if (this.record.medals[m.id] || !m.test(this.record)) continue;
       this.record.medals[m.id] = 1;
+      if (!quiet) this.record.when[m.id] = this._date();
       if (m.pay > 0) { this.record.credits += m.pay; this.record.stats.earned += m.pay; this.lastPay = { n: m.pay, why: 'medal' }; }
       if (quiet) continue;
       this._sortie?.medals.push(m.name);

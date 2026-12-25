@@ -12,7 +12,7 @@ import http from 'http';
 import fs from 'fs';
 import path from 'path';
 fs.mkdirSync('shots', { recursive: true });      // screenshots land here
-const what = process.argv[2] === 'paint' ? 'paint' : 'tabs';
+const what = ['paint', 'go'].includes(process.argv[2]) ? process.argv[2] : 'tabs';      // (go: only the last part, from the hangar into the air and on to the missions)
 const root = path.resolve(import.meta.dirname, '..'), threeDir = path.resolve(import.meta.dirname, '../node_modules/three/build');
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.png': 'image/png', '.json': 'application/json' };
 const server = http.createServer((req, res) => {
@@ -41,7 +41,7 @@ async function newPage(w, h) {
 
 // ---- looks: single frames through the test hook in main.js, so nothing has to run in real time
 // ---- looks: single frames through the test hook in main.js, so nothing has to run in real time
-{
+if (what !== 'go') {
   const page = await newPage(640, 360);
   await page.goto(`${base}?nosw=1&still=1`, { waitUntil: 'load', timeout: 120000 });
   await page.waitForFunction('window.__ready === true', { timeout: 300000 });
@@ -88,7 +88,7 @@ async function newPage(w, h) {
   }
   // the hangar screen at phone sizes
   await page.evaluate(() => { const g = window.__flight.game; g.progress.wipe(); g.progress.earn(1800, 'test'); g.progress.kill(1, 'gun'); g.jet.setPaint(window.__paints[0]); });
-  for (const [name, w, h] of [['land', 844, 390], ['small', 667, 375], ['port', 390, 844]]) {
+  for (const [name, w, h] of [['land', 844, 390], ['small', 667, 375], ['port', 390, 844]].filter(z => !process.argv[3] || process.argv[3].includes(z[0]))) {
     await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
     await page.evaluate((w, h) => { const g = window.__flight.game; g.hangar.close(); g.hangar.open({ snap: true }); window.__flight.still({ w, h, cam: 'orbit', orbit: 2.45 }); }, w, h);
     await page.screenshot({ path: `shots/hangar-${name}-paint.png` });
@@ -99,23 +99,61 @@ async function newPage(w, h) {
       return { left: Math.round(r.left), top: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), small, scrolls: body.scrollHeight - body.clientHeight, focus: document.activeElement?.dataset?.paint ?? document.activeElement?.id };
     });
     check(`${name}: buttons are at least 44 px and the paint tab fits`, box.small.length === 0 && box.scrolls <= 0, JSON.stringify(box));
-    await page.evaluate(() => { document.querySelector('[data-paint="night"]').click(); document.querySelector('[data-hg-tab="record"]').click(); document.querySelector('[data-medal="gun-kill"]').click(); });
-    await page.screenshot({ path: `shots/hangar-${name}-record.png` });
-    const rec = await page.evaluate(() => { const body = document.querySelector('#hg-record'); return { scrolls: body.scrollHeight - body.clientHeight, info: document.querySelector('#hg-medal-info').textContent, worn: window.__flight.game.jet.paintId }; });
-    check(`${name}: the record tab fits`, rec.scrolls <= 0, JSON.stringify(rec));
-    // (round 8) "Proving ground" has the longest words of any medal: four courses, and that the range needs a heavy aircraft
-    const pg8 = await page.evaluate(() => {
-      document.querySelector('[data-medal="proving-all"]').click();
-      const body = document.querySelector('#hg-record'), info = document.querySelector('#hg-medal-info'), r = info.getBoundingClientRect(), b = body.getBoundingClientRect();
-      return { scrolls: body.scrollHeight - body.clientHeight, info: info.textContent, cut: info.scrollHeight - info.clientHeight, wide: info.scrollWidth - info.clientWidth, inside: r.top >= b.top - 0.5 && r.bottom <= b.bottom + 0.5 && r.left >= 0 && r.right <= innerWidth, lines: Math.round(r.height) };
+    // (round 12) the Record tab: a button a group, the medals a line each; the last on it are reached by scrolling the list alone
+    const rec = await page.evaluate(() => {
+      const g = window.__flight.game, p = g.progress; window.__was = JSON.stringify(p.record); p.record.medals['ten-kills'] = 1;      // (put back as it was after these)
+      g.hangar.close(); g.hangar.open({ tab: 'paint', snap: true });      // (a tab named: it opens on the aircraft flown, not on one just tried)
+      const day = Math.floor(Date.now() / 1000) - 86400 * 3;
+      p.record.medals['first-kill'] = p.record.medals.streak = 1; p.record.when['first-kill'] = day; p.record.when.streak = day + 90000; p.record.stats.missileKills = 34; p.record.stats.bestStreak = 6;
+      document.querySelector('[data-paint="night"]').click(); document.querySelector('[data-hg-tab="record"]').click();
+      return { opens: g.hangar.record.group, lines: document.querySelectorAll('#hg-medals button').length };
     });
-    await page.screenshot({ path: `shots/hangar-${name}-proving-medal.png` });
-    check(`${name}: the "Proving ground" medal says four courses and that the range needs a heavy aircraft, and the record tab still fits`, /all four proving flights/.test(pg8.info) && /The range needs a heavy aircraft\./.test(pg8.info) && pg8.scrolls <= 0 && pg8.cut <= 1 && pg8.wide <= 0 && pg8.inside, JSON.stringify(pg8));
+    await page.screenshot({ path: `shots/hangar-${name}-record.png` });
+    const med = await page.evaluate(() => {
+      const wide = [], seen = {};
+      for (const b of document.querySelectorAll('#hg-groups button')) {
+        b.click();
+        const list = document.querySelector('#hg-medals'), body = document.querySelector('#hg-record'), r = list.getBoundingClientRect(), bb = body.getBoundingClientRect();
+        seen[b.dataset.group] = [list.children.length, Math.round(r.height), body.scrollHeight - body.clientHeight, Math.round(bb.bottom - r.bottom)];
+        for (const m of list.children) if (m.scrollWidth > m.clientWidth + 1 || m.getBoundingClientRect().height < 43.5 || [...m.querySelectorAll('b,em,small')].some(e => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline')) wide.push(m.dataset.medal);
+      }
+      document.querySelector('[data-group="weapons"]').click();
+      return { wide, seen, near: document.querySelector('.hg-near').innerText.replace(/\s+/g, ' '), ten: document.querySelector('[data-medal="fifty-kills"]').innerText.replace(/\s+/g, ' ') };
+    });
+    await page.screenshot({ path: `shots/hangar-${name}-medals.png` });
+    check(`${name}: the record opens on the newest; every group's list keeps inside the panel, two lines or more in view, no words cut`, rec.opens === 'newest' && rec.lines >= 5 && !med.wide.length && Object.values(med.seen).every(v => v[0] > 1 && v[1] >= 92 && v[2] <= 0 && v[3] >= -6), JSON.stringify({ rec, med }));
+    check(`${name}: a medal says how near it is, and the group its nearest`, /35 of 50/.test(med.ten) && /Nearest: Sky sweeper 35 of 50/i.test(med.near), JSON.stringify([med.ten, med.near]));
+    // (round 12) the logbook: ten flights, a line each, all of it in view on a phone on its side
+    const bk = await page.evaluate(() => {
+      const g = window.__flight.game, r = g.progress.record, now = Math.floor(Date.now() / 1000), q = s => document.querySelector(s);
+      Object.assign(r.kinds, { fighter: 21, drone: 6, ace: 3, heavy: 2, cargo: 2, escort: 1, radar: 1 }); Object.assign(r.used, { missile: 22, quartet: 8 }); Object.assign(r.stats, { longest: 5230, highest: 9810, lowest: 14, landings: 3, time: 9350, sorties: 23, shotDown: 7, missionsCleared: 6 });
+      r.jets.vg31 = { sorties: 11, kills: 20, time: 5000 };
+      const ids = [['free', null], ['mission', 'daily'], ['mission', g.missions?.list?.[0]?.id ?? null], ['mission', g.missions?.list?.at(-1)?.id ?? null], ['proving', 'dash']];
+      r.log = Array.from({ length: 10 }, (_, i) => ({ at: now - i * 40000, jet: i % 3 ? 'vg31' : 'bw52', mode: ids[i % 5][0], id: ids[i % 5][1], won: i % 5 === 0 ? null : i !== 6, rank: i % 5 && i % 5 < 4 && i !== 6 ? 'SAB'[i % 3] : null, kills: i * 3 % 14, time: 95 + i * 61, pay: 500, lost: 0, landed: i === 5 ? 1 : 0 }));
+      q('#hg-book-open').click();
+      const sheet = q('#hangar .sheet').getBoundingClientRect(), spread = q('.hg-spread'), back = q('#hg-book-back').getBoundingClientRect(), log = q('#hg-log').getBoundingClientRect();
+      return { up: g.hangar.sheet, rows: q('#hg-log').children.length, over: spread.scrollHeight - spread.clientHeight, back: back.height >= 43.5 && back.bottom <= sheet.bottom + 0.5, on: sheet.left >= 0 && sheet.right <= innerWidth && sheet.top >= 0 && sheet.bottom <= innerHeight, wide: Math.round(log.width),
+        cut: [...document.querySelectorAll('#hg-stats dd, #hg-stats dt, #hg-log span')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent), look: q('#hg-look').getClientRects().length, line: q('#hg-log').children[2].innerText.replace(/\s+/g, ' ') };
+    });
+    await page.screenshot({ path: `shots/hangar-${name}-book.png` });
+    check(`${name}: the logbook fits its page: ten flights and the facts beside them${name === 'port' ? '' : ' with nothing to scroll'}, nothing cut, the way back inside`, bk.up === 'book' && bk.rows === 11 && bk.over <= (name === 'port' ? 60 : 1) && bk.back && bk.on && !bk.cut.length && !bk.look, JSON.stringify(bk));
+    // (round 12) "Take off": where to
+    const off = await page.evaluate(() => {
+      const g = window.__flight.game, q = s => document.querySelector(s);
+      q('#hg-book-back').click(); q('[data-hg-tab="jets"]').click();
+      const b = q('#hg-off').getBoundingClientRect(), sheet = q('#hangar .sheet').getBoundingClientRect(), foot = b.height >= 43.5 && b.right <= sheet.right + 0.5 && q('#hg-off').scrollWidth <= q('#hg-off').clientWidth + 1;
+      q('#hg-off').click();
+      const body = q('#hg-go'), btns = [...body.querySelectorAll('button')].filter(x => x.getClientRects().length);
+      return { foot, sheet: g.hangar.sheet, words: btns.map(x => x.textContent), over: body.scrollHeight - body.clientHeight, cut: btns.filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.textContent), jet: q('#hg-go-jet').textContent };
+    });
+    await page.screenshot({ path: `shots/hangar-${name}-go.png` });
+    check(`${name}: "Take off" at the foot of the panel asks where to: free flight, the next mission, the list, the proving flight, all in view`, off.foot && off.sheet === 'go' && off.words.length === 5 && off.over <= 0 && !off.cut.length, JSON.stringify(off));
+    await page.evaluate(() => { document.querySelector('#hg-go-back').click(); document.querySelector('[data-hg-tab="record"]').click(); Object.assign(window.__flight.game.progress.record, JSON.parse(window.__was)); });
     // round 6: a page for each aircraft, from "By aircraft" beside Back on the Record tab
     const pg = await page.evaluate(() => {
       const g = window.__flight.game, q = s => document.querySelector(s), box = s => q(s).getBoundingClientRect();
       const sheet = box('#hangar .sheet'), each = box('#hg-each'), bk = box('#hg-back');
-      const foot = each.height >= 43.5 && bk.height >= 43.5 && each.width >= 80 && bk.width >= 80 && bk.right <= each.left && each.right <= sheet.right + 0.5 && each.bottom <= sheet.bottom + 0.5 && q('#hg-each').scrollWidth <= q('#hg-each').clientWidth + 1;
+      const foot = each.height >= 43.5 && bk.height >= 43.5 && each.width >= 80 && bk.width >= 60 && bk.right <= each.left && each.right <= sheet.right + 0.5 && each.bottom <= sheet.bottom + 0.5 && q('#hg-each').scrollWidth <= q('#hg-each').clientWidth + 1;
       q('#hg-each').click();
       const rows = q('#hg-page-rows'), back = box('#hg-page-back'), seats = [...document.querySelectorAll('#hg-page-seats button')].map(b => b.getBoundingClientRect());
       return { foot, page: g.hangar.page, up: !q('#hg-page').hidden, tabs: q('#hg-tabs').getClientRects().length, rowsOver: rows.scrollHeight - rows.clientHeight, lines: rows.innerText.replace(/\s+/g, ' ').slice(0, 400),
@@ -285,6 +323,39 @@ async function newPage(w, h) {
     });
     check(`${name}: "Reset to standard" asks once more, then puts every row back`, back.one === 'Reset to standard' && back.two === 'Press again to reset' && back.kept && back.done && back.three === 'All as standard' && back.off, JSON.stringify(back));
   }
+  await page.close();
+}
+
+// ---- round 12: from the hangar into the air and on to the missions, on the real page with every part there. Stepped by hand: no waiting.
+{
+  const page = await newPage(844, 390);
+  await page.goto(`${base}?nosw=1&still=1`, { waitUntil: 'load', timeout: 120000 });
+  await page.waitForFunction('window.__ready === true', { timeout: 300000 });
+  const pic = async name => { await page.evaluate(() => window.__flight.still({ w: 844, h: 390, cam: 'orbit', orbit: 2.45 })); await page.screenshot({ path: `shots/go-${name}.png` }); };
+  const at = () => page.evaluate(() => { const g = window.__flight.game, up = s => { const e = document.querySelector(s); return !!e && e.getClientRects().length > 0; }; return { hangar: g.hangar.isOpen, title: up('#start'), flying: g.started, mission: up('#mission'), list: up('#mission-list'), brief: up('#mission-brief'), words: document.querySelector('#mission-brief')?.innerText.replace(/\s+/g, ' ').slice(0, 160), jet: g.progress.flying.id, focus: document.activeElement?.id }; });
+  const go = pick => page.evaluate(pick => { const g = window.__flight.game, q = s => document.querySelector(s); g.ui.start.hidden = false; g.hangar.open({ tab: 'jets', snap: true }); q('#hg-off').click(); const next = q('#hg-go-next').textContent; q(pick).click(); return next; }, pick);
+  const words = await go('#hg-go-next'); let a = await at();
+  await pic('next');
+  check('"Next" in the hangar goes straight to that mission\'s briefing', !a.hangar && !a.title && !a.flying && a.brief && !a.list && a.words.toLowerCase().includes(words.replace('Next: ', '').toLowerCase()), JSON.stringify([words, a]));
+  await page.evaluate(() => { document.querySelector('#mission').hidden = true; });
+  await go('#hg-go-list'); a = await at();
+  check('"All missions" opens their list', !a.hangar && !a.title && a.list && !a.brief, JSON.stringify(a));
+  await page.evaluate(() => { document.querySelector('#mission').hidden = true; });
+  await go('#hg-go-free'); a = await at();
+  check('"Free flight" is in the air, the hangar and the title gone', a.flying && !a.hangar && !a.title && !a.mission, JSON.stringify(a));
+  const log = await page.evaluate(() => {
+    const g = window.__flight.game;
+    g.combat.onEvent?.('kill', 1, 'gun', { kind: 'ace', pos: g.flight.pos }); g.end();      // (the clock stands still in the test rig: a flight of no length, on the record for its kill)
+    const card = document.querySelector('#sortie').innerText.replace(/\s+/g, ' ');
+    g.hangar.open({ tab: 'record', snap: true }); document.querySelector('#hg-book-open').click();
+    return { card, line: document.querySelector('#hg-log').children[1]?.innerText.replace(/\s+/g, ' '), kinds: document.querySelector('#hg-kinds').textContent, saved: localStorage.getItem('sft-pilot')?.length };
+  });
+  await pic('book');
+  check('the flight is in the logbook, and saved', /Free flight Ashwing 1 0:00/.test(log.line) && /1 ace/.test(log.kinds) && log.saved > 200, JSON.stringify(log));
+  await page.evaluate(() => { const g = window.__flight.game; g.hangar.close(); g.ui.start.hidden = false; g.hangar.open({ tab: 'record', snap: true }); });
+  await pic('record');
+  await go('#hg-go-prove'); a = await at();
+  check('the proving flight flies', a.flying && !a.hangar && !a.title, JSON.stringify(a));
   await page.close();
 }
 

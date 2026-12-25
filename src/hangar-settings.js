@@ -16,6 +16,7 @@ const ROWS = [
   ['[data-music]', 'sound', 1, ''],
   ['[data-effects]', 'sound', 2, 'Engines, guns, warnings'],
   ['[data-voices]', 'sound', 3, 'The words still show when off'],
+  ['#killcam-next', 'picture', 6, 'A look at the end of your best shots'],
   ['[data-quality]', 'picture', 1, 'Auto keeps it smooth'],
   ['[data-comfort]', 'picture', 2, 'Less, if it makes you queasy'],
   ['#sky-next', 'picture', 3, 'Tap for the next one'],
@@ -44,7 +45,8 @@ export function installSettings() {
   for (const b of buttons) b.addEventListener('click', () => show(b.dataset.setTab));
 
   // ---- back to standard: pressed twice, so that a thumb gone astray changes nothing. It presses the rows' own buttons.
-  const changed = () => STANDARD.map(s => menu.querySelector(s)).filter(b => b && b.getAttribute('aria-pressed') !== 'true');
+  // (and the row that is one button, on or off: the game comes with it off)
+  const changed = () => [...STANDARD.map(s => menu.querySelector(s)).filter(b => b && b.getAttribute('aria-pressed') !== 'true'), ...['#killcam-next'].map(s => menu.querySelector(s)).filter(b => b?.getAttribute('aria-pressed') === 'true')];
   let sure = 0;
   function word() {
     const n = changed().length, text = !n ? 'All as standard' : sure ? 'Press again to reset' : 'Reset to standard';
