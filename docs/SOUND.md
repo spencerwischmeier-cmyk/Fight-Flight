@@ -79,7 +79,8 @@ Lamplighter close, Daybreak thin, Old Seven worn. Each about 1 dB under Sundial.
 ## Landing (for REPLAY)
 
 `play('gearDown')` (the legs' whine and thumps, a shade lower than up), `play('touchDown', { gain })` (0.3 a feather, 1 a thump: two chirps, the legs, loose fittings) and `flight.wheels` (0 to 1: how much weight is on
-the wheels; the roll is heard for as long as it is over 0, by speed). All three are stand-ins and give way to `gearDown`, `touchDown` and `rollOut` (a loop) once these are recorded.
+the wheels; the roll is heard for as long as it is over 0, by speed). `src/landing.js` needs none of these by name: `flight.gear` going up plays the legs, its `play('tyres', ...)` is the
+touch-down, and its news 'landing:wheels' starts the roll, until `flight.gear` is 0 again. All three are stand-ins and give way to `gearDown`, `touchDown` and `rollOut` (a loop) once these are recorded.
 
 ## The plan, loudest first (loudness in LUFS at the output through a phone's loudspeaker, loudest 0.4 s, chase view)
 

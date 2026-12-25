@@ -38,8 +38,9 @@ const heard = async (secs, script, setup) => { const at = []; const B = await fl
   const l = [Math.max(...levels(cut(seat, 0.5, 1.6))) + k, over(3, 4), over(4, 5), over(5, 6)]; check('...each heard over the engine or beside it', l.every((x, i) => x > under - (i ? 1 : 4)), `door ${F(l[0])}, seat ${F(l[1])}, stone ${F(l[2])}, gates ${F(l[3])}; engine ${F(under)}`);
 }
 {
-  const E = await heard(7, [[0.2, '', s => s.play('gearDown')], [3.5, '', s => s.play('touchDown', { gain: 0.8 })], [3.6, '', (s, w) => { w.flight.wheels = 1; }]], (s, w) => { w.flight.speed = 70; w.flight.agl = 3; });
+  const E = await heard(7, [[0.2, '', (s, w) => { w.flight.gear = 1; }], [3.5, '', s => { s.play('tyres', { gain: 0.8 }); s.event('landing:wheels', 0.8, false); }], [3.9, '', s => s.event('landing:wheels', 0.5, true)]], (s, w) => { w.flight.speed = 70; w.flight.agl = 3; });
   const fx = phone(E.chip.take('fx')), en = phone(E.chip.take('engine')), k = DESK(E.s), at = (x, a, b) => Math.max(...levels(cut(x, a, b))) + k;
+  check('the wheels come down once', E.n('gearUp') + E.n('gearDown') === 1 && E.s.rolling === 1);
   check('the landing: legs down, wheels on, and rolling', at(fx, 0.2, 3.4) > -27 && at(fx, 3.5, 4.1) > -18 && at(en, 5, 6.5) > at(en, 1.5, 2.8) + 1.5, `legs ${F(at(fx, 0.2, 3.4))}, wheels ${F(at(fx, 3.5, 4.1))}, rolling ${F(at(en, 5, 6.5))} over ${F(at(en, 1.5, 2.8))}`);
 }
 {

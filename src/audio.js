@@ -39,10 +39,10 @@ const DOWN = 0.05, UP = 0.45, HOLD = 0.45;
 // six to the same loudness (measured: tools/enginelab.mjs). light: how the burner catches, one row for each bang: [seconds after, pitch, how loud].
 export const ENGINES = {
   even: { loop: 1, hz: 700, db: 0, q: 0.8, whine: 1, high: 1, flutter: [0, 20], level: 1, light: [[0, 1, 0.9], [0.05, 1.06, 0.45]] },              // two modern engines, nothing out of the way
-  growl: { loop: 0.8, hz: 400, db: 7, q: 0.9, whine: 0.3, high: 0.8, flutter: [0.38, 24], level: 0.76, light: [[0, 0.74, 1.1], [0.17, 0.8, 1]] },       // two great heavy ones, which light one after the other
+  growl: { loop: 0.8, hz: 400, db: 7, q: 0.9, whine: 0.3, high: 0.8, flutter: [0.3, 24], level: 0.76, light: [[0, 0.74, 1.1], [0.17, 0.8, 1]] },       // two great heavy ones, which light one after the other
   howl: { loop: 0.92, hz: 820, db: 8, q: 1.6, whine: 0.9, high: 0.9, flutter: [0.16, 31], level: 0.84, light: [[0, 0.9, 1], [0.08, 0.96, 0.8]] },      // two old ones made for speed
   sing: { loop: 1.06, hz: 1500, db: 6, q: 1.1, whine: 2.2, high: 1.15, flutter: [0, 20], level: 0.82, light: [[0, 1.16, 1]] },                          // a single small one: high and thin
-  rasp: { loop: 0.98, hz: 1150, db: 6, q: 1.3, whine: 2.4, high: 0.75, flutter: [0.36, 43], level: 1, light: [[0, 0.88, 0.8], [0.24, 1.1, 0.5]] },  // an early turbojet: rough, and it coughs
+  rasp: { loop: 0.98, hz: 1150, db: 6, q: 1.3, whine: 2.4, high: 0.75, flutter: [0.28, 43], level: 1, light: [[0, 0.88, 0.8], [0.24, 1.1, 0.5]] },  // an early turbojet: rough, and it coughs
   whistle: { loop: 1.1, hz: 2900, db: 9, q: 2.2, whine: 5, high: 1.3, flutter: [0, 20], level: 0.84, light: [[0, 1.24, 0.6], [0.04, 1.3, 0.5]] },     // nozzles that move: the turbine sings over its own roar
 };
 export function characterOf(a, more) {
@@ -386,7 +386,8 @@ export class Sound {
     set(E.o1.frequency, w); set(E.o2.frequency, w * V.beat);
     set(E.whine.gain, on * (inside ? 0.1 * Math.min(V.whine, 2.6) : 0.04 * V.whine) * (0.55 + 0.45 * rpm));      // (from the seat the prototype's song would be all there is)
     // (the same rumble stands in for the wheels on concrete until there is a recording: flight.wheels, 0 to 1, how much weight is on them)
-    const wheels = clamp(f.wheels ?? 0, 0, 1) * clamp(v * 5, 0, 1);
+    if (!(f.gear > 0)) this.rolling = 0;
+    const wheels = clamp(Math.max(f.wheels ?? 0, this.rolling ?? 0), 0, 1) * clamp(v * 5, 0, 1);
     set(E.buffet.gain, 7 * Math.max(Math.pow(buffet, 0.8), SFX.rollOut ? 0 : 0.55 * wheels), 0.08); set(E.chop.frequency, wheels > 0 ? 5 + 40 * v : 8 + 7 * buffet);
     set(this.cabin.frequency, inside ? 1700 : 19000, 0.12);
     // from the seat: the instruments' hum, and a quiet breath in the mask every four seconds, quicker under load
@@ -405,7 +406,8 @@ export class Sound {
     if (this.loops) {
       const L = this.loops, fly = s.started && !s.dead && this.level.effects ? 1 : 0;
       // (a few per cent with the engine's speed, round the pitch its sort has: a heavy one's is a third of an octave down)
-      const K = this.kind ?? ENGINES.even, rate = K.loop * clamp(0.97 + 0.07 * rpm, 0.92, 1.08) * this.own, lv = K.level;
+      const K = this.kind ?? ENGINES.even, C = this.color; if (C?.lfo && K.flutter[0]) set(C.lfo.frequency, K.flutter[1] * this.fast * (0.84 + 0.2 * rpm) * (1 + 0.07 * Math.sin(this.clock * 0.8)));      // (never quite even, or it is a helicopter)
+      const rate = K.loop * clamp(0.97 + 0.07 * rpm, 0.92, 1.08) * this.own, lv = K.level;
       this._loop(L.inside, fly * (inside ? 0.8 : 0) * (0.65 + 0.35 * rpm) * lv, rate, t);
       this._loop(L.outside, fly * (inside ? 0 : nose ? 0.4 : 0.8) * (0.45 + 0.55 * rpm) * (1 - 0.35 * past) * lv, rate, t);
       this._loop(L.burner, fly * spool * spool * (inside ? 0.9 : 0.75) * roar * lv, K.loop * clamp(0.98 + 0.04 * spool, 0.92, 1.08) * this.own, t);
@@ -445,7 +447,7 @@ export class Sound {
   // Play an effect. With a position it gets quieter, duller and later the farther off it is, and sits left or right.
   play(name, o = {}) {
     const set = SFX[name], c = this.ctx;
-    if (!set && c && this.level.effects && !this.paused) { if (name === 'gearDown') return this.play('gearUp', { ...o, rate: 0.86 }); if (name === 'touchDown') return this._touch(o); }
+    if (!set && c && this.level.effects && !this.paused) { if (name === 'gearDown') return this.play('gearUp', { ...o, rate: 0.86 }); if (name === 'touchDown' || name === 'tyres') return this._touch(o); }      // ('tyres': the landing's name for it)
     if (!set || !c || !this.level.effects || this.paused) return null;
     const S = this.clips; let file = set.files[this._take(name, set.files.length)], buf = S.get('sfx', file);
     if (!buf) {      // a rare one, let go or not wanted before: another take that is ready does as well, and this one is made ready for the next time
@@ -966,6 +968,7 @@ export class Sound {
       case 'eject': this.play('eject', { pos: b, gain: 1.2, ref: 700, lag: 1 }); break;           // a: a friend, or null; b: where
       case 'rock': this.play('rockHit', { pos: a, gain: 1.2, ref: 900, lag: 1 }); break;            // a missile on stone (its blast is sent too)
       case 'hideout:gates': { const e = this.fight?.hideout?.ship; if (e) this.play('gates', { pos: e.pos, gain: 1.2, ref: 1300, lag: 1 }); break; }
+      case 'landing:wheels': this.rolling = a > 0 ? (b ? 1 : 0.7) : 0; break;      // a: how hard they came down, under 0 for a bounce; b: the nose wheel
       case 'enemyFlare': this.play('flare', { pos: a, gain: 0.7, ref: 350 }); break;
       case 'hit':                       // a: the player's damage after the hit, b: what hit, c: true for a graze
         if (c === true && a < 100) {
@@ -1062,6 +1065,10 @@ export class Sound {
     const bay = s.bay ?? f.bay ?? 0;
     if (!dead && (bay > 0.05) !== (this.prevBay > 0.05)) this.play('bayDoor', bay > 0.05 ? { gain: 1, dry: true } : { gain: 0.6, rate: 1.1, dry: true });
     this.prevBay = bay;
+    // the wheels coming down for a landing (up again, and the take-off film's, are main.js's: film.onGear)
+    const legs = f.gear ?? 0;
+    if (legs > 0.5 && !(this.prevLegs > 0.5) && !dead && !s.film && f.speed > 60) this.play('gearDown', { dry: s.view === 'cockpit' });
+    this.prevLegs = legs;
     // through Mach 1: the boom (main.js jolts the camera and the controller on the same frame)
     if (f.sonic > 0 && !dead && (this.cool.sonic ?? 0) <= this.clock) { this.cool.sonic = this.clock + 4; this.play('sonicBoom', { gain: 1 }); }
     // the airframe creaks as the G comes on, and again if the pull is held; the pilot breathes hard under a long one
