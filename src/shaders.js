@@ -189,15 +189,13 @@ void main() {
     dt = clamp(t * STEP_K, STEP_MIN, STEP_MAX) * (1.0 + float(i) / 60.0);     // (strides lengthen as the steps are used up: with even ones they ran out in the middle of a bank, which looked cut off)
     vec4 w = weatherAt(p.xz);
     float h = (p.y - low) / CLOUD_THICK;
-    if (w.r < 0.004) {                      // clear column: jump to the nearest cloud
-      t += max(0.0, (w.b * 15200.0 - 120.0) / hlen) + dt * (0.35 + jitter);   // keep each pixel's own phase
-      seek = dt; back = 0.0;
-      continue;
-    }
-    if (h > w.a + 0.012) {                  // above every top nearby
-      float s = 900.0 / hlen;
-      if (rd.y < 0.0) s = min(s, (h - w.a) * CLOUD_THICK / max(-rd.y, 1e-4));
-      t += s + dt * jitter; seek = dt; back = 0.0;
+    bool over = h > w.a + 0.012;            // above every top nearby
+    if (w.r < 0.004 || over) {
+      // a clear column: jump to the nearest cloud (and keep each pixel's own phase). Above the tops: as far as they are known, or
+      // down to them. Where both are true, the longer of the two
+      float s = w.r < 0.004 ? max(0.0, (w.b * 15200.0 - 120.0) / hlen) + dt * (0.35 + jitter) : 0.0;
+      if (over) s = max(s, (rd.y < 0.0 ? min(900.0 / hlen, (h - w.a) * CLOUD_THICK / max(-rd.y, 1e-4)) : 900.0 / hlen) + dt * jitter);
+      t += s; seek = dt; back = 0.0;
       continue;
     }
     float lod = clamp(log2(dt / 80.0), 0.0, 2.2);
