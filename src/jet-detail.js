@@ -162,7 +162,7 @@ export function buildJetDetail(opts = {}) {
       skin.push(...fillet({ body: BODY, at: x => wingStation(s, x), normal: [0, 1, 0], from: 1.6, r: 0.34, out: 0.42, to: FLAPERON.a - 0.1, uvUp: (x, y, z) => uvTop(x, z), uvDown: (x, y, z) => uvBottom(x, z) }));
       skin.push(...fillet({ K: 14, body: BODY, at: h => finStation(s, h), normal: finNormal(s), from: -0.25, r: 0.2, out: 0.24, to: RUDDER.a - 0.03, uvUp: (x, y, z) => uvTop(x, z), uvDown: (x, y, z) => uvTop(x, z) }));
       // short booms that carry the tailplanes past the engines, and a slim rail that finishes each raked wingtip
-      skin.push(pod({ x: s * 2.0, y: 0.02, rx: 0.34, ry: 0.2, uvTop, uvBottom, stations: [[6.25, 0.03], [6.6, 1], [7.4, 1], [8.4, 1], [9.3, 1], [9.75, 0.4], [9.86, 0.03]] }));
+      skin.push(pod({ x: s * 2.0, y: 0.02, rx: 0.34, ry: 0.2, uvTop, uvBottom, stations: [[4.9, 0.03], [5.7, 0.5], [6.7, 0.95], [7.4, 1], [8.4, 1], [9.3, 1], [9.75, 0.4], [9.86, 0.03]] }));
       skin.push(pod({ x: s * 6.6, y: -0.124, rx: 0.075, ry: 0.095, n: 8, phase: Math.PI / 8, uvTop, uvBottom, stations: [[2.15, 0.04], [2.5, 1], [4.9, 1], [5.08, 0.6], [5.12, 0.03]] }));
       // a pylon with its launch rail under each wing (ANCHORS.rails says where its missile leaves from)
       skin.push(...pylon({ x: s * PYLON.x, y: pylonY, z0: PYLON.z0, z1: PYLON.z1, drop: PYLON.drop, uv: uvBottom }));

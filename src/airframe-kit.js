@@ -3,6 +3,7 @@
 // the first user. Nose points along -Z, right wing along +X, up is +Y. Units are metres.
 //   makeBody + fuselage   a body from cross-sections, closed at the back round the jet pipes
 //   fillet                the soft join where a wing or a fin grows out of a body (podBody: out of a boom)
+//   rootBlade             a leading edge that curves forward into the body; splitter: the plate between an intake and the body
 //   flyingSurface         a wing, fin or tailplane from stations, with a control surface cut out on its own hinge
 //   taper                 stations for a straight-tapered panel, from a root chord and a tip chord
 //   intake                a lip with thickness and a dark duct behind it
@@ -368,6 +369,18 @@ export function intake({ sign = 1, centre, half, square = 0.35, lean = 0.05, rak
     skin: surface(outer.map(k => ring(k, false)), (x, y, z) => uv(x, z), null, [sign * centre[0], centre[1], zm], false, probe),
     inside: surface(duct.map(k => ring(k, true)), DARK_UV, null, [sign * centre[0], centre[1] - half[1] * 0.45, zd], true),
   };
+}
+
+// A leading edge that curves forward into the body instead of meeting it at a corner (round 10): a thin blade ahead of
+// the wing's root, from `x0` (inside the body) out to `x1`, reaching `ahead` metres forward of the wing at `x0` and
+// melting into the wing's own edge at `x1`. `at` is the wing's. A list of pieces for the skin.
+export function rootBlade({ sign = 1, at, x0, x1, ahead = 1, uvUp, uvDown }) {
+  const reach = x => ahead * ((x1 - x) / (x1 - x0)) ** 2.2;
+  const blade = x => {
+    const st = at(x), C = chordOf(st), back = Math.min(0.6, 0.16 * C), c = back / C, te = mix3(st.le, st.te, c), h = halfThick(st, Math.min(0.03, c * 0.3));
+    return { le: [st.le[0], st.le[1], st.le[2] - reach(x) - 0.012], te, t: Math.max(0.03, h * 2.1), s: x };
+  };
+  return flyingSurface({ at: blade, spans: [x0, lerp(x0, x1, 0.35), lerp(x0, x1, 0.68), x1], normal: [0, 1, 0], K: 5, uvUp, uvDown }).fixed;
 }
 
 // What stands between an intake and the body it is mounted on (round 10): the slow air that has rubbed along the skin

@@ -57,6 +57,7 @@ export function build({ far = false } = {}) {
     const outer = F.wingPanel({ sign: s, at, far, spans: [3.5, 3.62, 5.2, 6.5, 6.6, 6.85], cut: AILERON });
     skin.push(...inner.fixed, ...outer.fixed);
     if (!far) skin.push(...K.fillet({ body: BODY, at, normal: [0, 1, 0], from: 0.4, r: 0.3, out: 0.36, to: FLAP.a - 0.02, uvUp: F.up, uvDown: F.down }));      // the soft join where the thick wing leaves the shoulder
+    if (!far) skin.push(...K.rootBlade({ sign: s, at, x0: 0.75, x1: 1.75, ahead: 1.5, uvUp: F.up, uvDown: F.down }));      // and its leading edge, run forward along the shoulder
     if (!far) skin.push(...K.tracks({ sign: s, at, xs: [1.6, 2.5, 3.7, 4.9], hinge: () => 0.68, long: 1.3, ry: 0.1, uv: F.uvBottom }));
     if (outer.moving) {
       dark.push(...inner.dark, ...outer.dark);
