@@ -138,6 +138,10 @@ for (const level of ['easy', 'normal', 'hard']) {
   const side = fire(1200, 350, 0), top = fire(200, 1300, 200), under = fire(300, -900, 0);
   check('it fires to the sides and upward', side[0] > 15 && side[1] >= 2, side.join(' '));
   check('and not at what is right on top of it, nor right under it', top[0] === 0 && top[1] === 0 && under[0] === 0, `${top} / ${under}`);
+  // and left to fly as it likes: a jet that goes round it at a mile, a little higher, is fired at a good part of the time
+  { seed(12); const F = fight(), c = F.combat, [g] = c.spawn(1, { kind: 'gunship', distance: 3000 }); let rounds = 0, flak = 0; const fr = c._foeRound.bind(c); c._foeRound = (...a) => { rounds++; fr(...a); }; const b = c._burst.bind(c); c._burst = q => { flak++; b(q); };
+    F.flight.pos.y = 900; F.step(60, () => { c.player.damage = 0; const a = F.now / 60 * 9; F.flight.pos.set(g.pos.x + Math.cos(a) * 1400, g.pos.y + 300, g.pos.z + Math.sin(a) * 1400); });
+    check('flying free it fires at a jet going round it', rounds > 100 && flak > 10, `${rounds} rounds and ${flak} bursts in a minute`); }
   // it flies low, and round what it is sent to
   seed(4);
   const F = fight(), c = F.combat, there = F.at(4000, 0, 9000), [g] = c.spawn(1, { kind: 'gunship', distance: 6000, goal: { x: there.x, z: there.z } });

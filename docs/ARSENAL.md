@@ -650,7 +650,7 @@ out of the picture. From the pilot's seat the radar is a cockpit screen, and sho
 **The gunship** (`big-foes.js`, `KINDS.gunship`). `spawn(1, { kind: 'gunship' })` hunts the nearest friend, then the player. With
 `goal: { x, z }` it circles that place; with `hunt: [things]` it goes for the nearest of them that is not `alive: false`: each needs a `pos`
 and may have `hurt(armour, gunship)`, called as rounds strike (news `gunship:hit` as well), so a mission keeps its own count. Its guns reach from
-14 degrees below its wings to 52 above: straight above it is the place to be. `facing(e, dir)` says what a hit does by its
+24 degrees below its wings to 52 above: straight above it is the place to be. `facing(e, dir)` says what a hit does by its
 direction; news `armoured` when a round is wasted on the belly.
 
 **Shapes**: a kind that `ENEMY_KINDS` in `src/enemy-shapes.js` does not have yet is drawn from its stand-in's (`STAND_IN`), tinted. As soon

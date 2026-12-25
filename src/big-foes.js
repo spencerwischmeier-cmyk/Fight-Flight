@@ -108,5 +108,5 @@ const bears = (e, to, d) => { const up = Math.asin(clamp(_u.copy(UP).applyQuater
 export function facing(e, dir) {
   if (!e.k.belly || !dir) return 1;
   const up = _u.copy(UP).applyQuaternion(e.quat).dot(dir) / (dir.length() || 1);
-  return up > 0.2 ? e.k.belly : up < -0.34 ? e.k.back : 1;
+  return up > 0.34 ? e.k.belly : up < -0.34 ? e.k.back : 1;
 }

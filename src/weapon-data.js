@@ -116,9 +116,10 @@ export const KINDS = {
   gunship: {
     id: 'gunship', name: 'Gunship', many: 'gunships', tag: 'GUNSHIP', armour: 420, speed: 0.55, turn: 0.42, size: 2.2, tint: [0.95, 0.62, 0.34], gap: 2,
     brain: 'gunship', fire: 0, hold: 1, fireRange: 0, fireCone: 0, evade: false, flareAt: 1500, flareEvery: 0.5, spoof: 0.2, score: 400,
-    belly: 0.3, back: 1.7, guns: [-14 * DEG, 52 * DEG], low: 520, ring: 1150,
+    belly: 0.3, back: 1.7, guns: [-24 * DEG, 52 * DEG], low: 520, ring: 1150,
     gunRange: 1900, gunEvery: 0.13, gunHit: 3, gunSpeed: 860, gunSpread: 0.032, flakRange: 3400, flakEvery: 1.5, flakHit: 8, flakNear: 55,
-    bank: 0.6, roll: 1.1, burner: false, fall: [2.6, 1.6], pieces: 10,
+    bank: 0.3, roll: 0.9,          // (it leans little: leaning hard into its circle, the guns on the outside looked at the sea)
+    burner: false, fall: [2.6, 1.6], pieces: 10,
   },
 };
 // From how far off a jet the jammer hides can still be locked (m), by level.
