@@ -48,7 +48,11 @@ const VEIL_LIGHT = SUN_OK ? '' : 'reflectedLight.directDiffuse *= jetProbe.r; re
 // probe finds under the jet. Only on the paint that takes the sun by `uDay` (see withVeil).
 const BELOW_LIGHT = /* glsl */`
 { float down = 0.5 - 0.5 * (vec4(normal, 0.0) * viewMatrix).y;
-  reflectedLight.indirectDiffuse += mix(uGround, uDeck, jetProbe.b * uVeilOn) * (down * down * uDay.x) * BRDF_Lambert(diffuseColor.rgb * (1.0 - 0.6 * metalnessFactor)); }`;
+  vec3 floorE = mix(uGround, uDeck, jetProbe.b * uVeilOn) * uDay.x;
+  reflectedLight.indirectDiffuse += floorE * (down * down) * BRDF_Lambert(diffuseColor.rgb * (1.0 - 0.6 * metalnessFactor));
+  // (and in its polish: the surroundings it mirrors have dark sea below, whatever it stands on or flies over)
+  float seen = smoothstep(0.05, -0.6, (vec4(reflect(-geometryViewDir, normal), 0.0) * viewMatrix).y);
+  reflectedLight.indirectSpecular += floorE * (seen * 0.3183) * mix(vec3(0.05), diffuseColor.rgb, metalnessFactor); }`;
 // Bare metal mirrors one spot of sky for each spot of itself, so a pipe seen against a low sun, with only the dark half of the
 // sky behind the camera to mirror, went black and lost its shape. Real burnt metal is rough and dull: a share of all the light
 // that falls on it, from every side, comes back as well.
@@ -1623,6 +1627,10 @@ export class Jet {
     if (!studio && off < 60) {
       const k = 1 - off / 60, own = 1 - 0.5 * Math.max(0, 1 - off / 8), G = this.shared.uGround.value, onDeck = this.floorUnder > (this.groundY ?? 0) + 5, c = i => (onDeck ? 0.055 : 0.30 - 0.02 * i) * own;
       G.set(G.x + (below(0) * c(0) - G.x) * k, G.y + (below(1) * c(1) - G.y) * k, G.z + (below(2) * c(2) - G.z) * k);
+      // after dark: the lamps along the runway's edges, fifty metres apart, light it from both sides one after another as it rolls by; a deck's floodlights lie still
+      const b = game.scenery?.base, glow = SKIES[game.scenery?.sky]?.lamps ?? 0, x = b ? pos.x - b.x : 0, z = b ? pos.z - b.z : 0, c1 = b ? Math.cos(b.heading) : 1, s1 = b ? Math.sin(b.heading) : 0;
+      const pass = Math.cos((x * c1 + z * s1) * Math.PI / 50) ** 2, by = onDeck ? 0.06 : b && Math.abs(z * c1 - x * s1) < 30 && Math.abs(x * c1 + z * s1) < 520 ? 0.02 + 0.09 * pass * pass : 0.02, lampE = glow * by * Math.max(0, 1 - off / 25);
+      G.x += lampE; G.y += lampE * 0.76; G.z += lampE * 0.46;
     }
     this.snowy = studio ? 0 : (this.snowy ?? 0) + THREE.MathUtils.clamp((this.snowNear ?? 0) - (this.snowy ?? 0), -0.01, 0.01);      // (the grade comes over in about two seconds at the most sudden)
     // How much of the sun and the sky the paint gives back, and the picture's grade, both by the sky (src/grade.js)

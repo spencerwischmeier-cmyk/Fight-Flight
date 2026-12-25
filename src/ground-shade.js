@@ -140,7 +140,7 @@ export class GroundShade {
     if (L) for (const k of ['uSunLow', 'uAmbSky', 'uAmbK', 'uSunK', 'uFill']) { const v = L[k].value; if (v?.isVector3) U[k].value.copy(v); else U[k].value = v; }
     else { U.uSunLow.value.fromArray(J.moment.light); U.uAmbSky.value.fromArray(J.atmo.ambSky); }
     U.uSunDir.value.copy(J.atmo.sunDir); U.uField.value = F.base ? 1 : 0; if (F.base) U.uFieldAt.value.set(F.base.x - p.x, F.base.z - p.z, F.c, F.s);
-    U.uPull.value = Math.min(0.03, 0.06 / Math.max(0.5, camera.position.y - F.y)); U.uFade.value = 1 - THREE.MathUtils.smoothstep(far, 700, 1400);
+    U.uPull.value = Math.min(0.12, 0.06 / Math.max(0.4, camera.position.y - F.y)); U.uFade.value = 1 - THREE.MathUtils.smoothstep(far, 700, 1400);
     const q = J.group.quaternion, box = J.model?.size, R = Math.min(13, Math.max(box?.span ?? 11, box?.length ?? 16) / 2 + 1);
 
     // the shadow (not from the pilot's seat: the shadow map holds the cockpit alone then, and the wing's shadow is out of sight)
