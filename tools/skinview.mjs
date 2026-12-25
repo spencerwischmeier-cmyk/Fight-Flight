@@ -25,7 +25,7 @@ const num = v => v.map(n => (+n).toFixed(5)).join(), files = [];
 for (const [k, [id, what = {}, where = 'top']] of JSON.parse(list).entries()) {
   const model = buildAircraft(id), M = n => { const m = new THREE.MeshBasicMaterial(); m.name = n; return m; }, mats = Object.fromEntries(['skin', 'dark', 'canopy', 'canopyFramed', 'nozzles', 'bores', 'frame', 'seat', 'pilot', 'lights', 'gear', 'tyre'].map(n => [n, M(n)]));
   const body = mountAircraft(model, mats), side = what.side === -1 ? -1 : 1, hurt = (what.hurt ?? 0) / 100;
-  if (hurt) wearHurt({ model, mesh: body.mesh, movers: body.movers, hurtSide: side }, hurtStage(what.hurt));
+  wearHurt({ model, mesh: body.mesh, movers: body.movers, hurtSide: side }, hurtStage(what.hurt ?? 0));
   const U = new Hurt(); U.fit(hurtSpots(model)); U.show(hurt, 9, side);
   body.group.updateMatrixWorld(true); const V = [], p = new THREE.Vector3(), n = new THREE.Vector3();
   body.group.traverse(m => { if (!m.isMesh || m.material === mats.gear || m.material === mats.tyre) return; const g = m.geometry, P = g.attributes.position, N = g.attributes.normal, T = g.attributes.uv, ix = g.index, all = ix ? Math.min(ix.count, g.drawRange.count) : P.count, kind = m.material === mats.skin ? 0 : /canopy/.test(m.material.name) ? 2 : m.material === mats.nozzles ? 3 : 1;
