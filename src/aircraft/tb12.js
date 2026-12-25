@@ -71,6 +71,7 @@ export function build({ far = false } = {}) {
     // (hinge axes are turned so a positive angle puts the trailing edge DOWN on both sides)
     const inner = K.flyingSurface({ at: wingAt(s), far, K: Kc, normal: [0, 1, 0], spans: far ? [0.3, BOOM_X] : [0.3, 0.8, BOOM_X], cut: { ...FLAP, frac: () => 0.72 }, uvUp: top, uvDown: bottom });
     const outer = K.flyingSurface({ at: wingAt(s), far, K: Kc, normal: [0, 1, 0], wicks: 2, spans: far ? [BOOM_X, TIP_X] : [BOOM_X, 2.6, 3.8, TIP_X - 0.1, TIP_X], cut: { ...AILERON, frac: () => 0.74 }, uvUp: top, uvDown: bottom });
+    if (!far) skin.push(...K.tracks({ sign: s, at: wingAt(s), xs: [3.3, 4.3], hinge: () => 0.73, long: 0.7, rx: 0.045, ry: 0.07, uv: uvBottom }));
     if (s < 0) { inner.hinge?.axis.negate(); outer.hinge?.axis.negate(); }
     keep('flap' + side, inner, { flap: 32 * DEG, max: 35 * DEG });
     keep('aileron' + side, outer, { roll: -22 * DEG * s, max: 25 * DEG });

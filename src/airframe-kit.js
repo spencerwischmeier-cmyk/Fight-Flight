@@ -861,8 +861,13 @@ export function probes(body, zs, k = 0.9) {
 }
 // A block of cooling louvres: `n` dark slats across a skin from x0 to x1, the first at z, `gap` apart. `rake` slants them.
 export function louvres({ x0, x1, z, n = 5, gap = 0.12, deep = 0.045, rake = 0, skinY, up = 1 }) {
-  return Array.from({ length: n }, (_, i) => surface([0, deep].map(d => [0, 0.5, 1].map(t => { const x = lerp(x0, x1, t), zz = z + i * gap + d + rake * t; return [x, skinY(zz, x) + up * 0.009, zz]; })), DARK_UV, [0, up, 0]));
+  return Array.from({ length: n }, (_, i) => surface([0, deep].map(d => [0, 1 / 3, 2 / 3, 1].map(t => { const x = lerp(x0, x1, t), zz = z + i * gap + d + rake * t; return [x, skinY(zz, x) + up * 0.02, zz]; })), DARK_UV, [0, up, 0]));
 }
+// The underside of a wing whose stations `at` gives, as fairing() and pylon() ask for it: skinY(z, x).
+export const under = at => (z, x) => { const st = at(Math.abs(x)), c = clamp((z - st.le[2]) / (st.te[2] - st.le[2]), 0, 1); return lerp(st.le[1], st.te[1], c) - halfThick(st, c); };
+// Flap-track fairings: slim canoes under a wing at each x of `xs`, their tails at the control surface's hinge
+// (`hinge(st)`: the hinge's place along the chord), `long` metres long.
+export const tracks = ({ sign, at, xs, hinge, long = 1.1, rx = 0.055, ry = 0.085, uv }) => xs.map(x => { const st = at(x), z = lerp(st.le[2], st.te[2], hinge(st)); return fairing({ x: sign * x, z0: z - long, z1: z - 0.015, rx, ry, skinY: under(at), up: -1, uv, n: 5, rows: 6 }); });
 // A gun's muzzle in a blister or a flank: a short tube, and the burnt trough the shots leave ahead of it on the skin.
 export function muzzle({ x, y, z, r = 0.04, skinY, up = 1, trough = 0.55 }) {
   const tube = new THREE.CylinderGeometry(r, r, 0.4, 8); tube.rotateX(Math.PI / 2); tube.translate(x, y, z + 0.12);

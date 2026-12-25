@@ -54,6 +54,8 @@ for (const id of ['vg31', 'bw52', 'tb12', 'dl9', 'st44']) {
   ok(m.triangles - gearTriangles(m) <= 16000, `${t} is inside the 16,000 triangle budget (${m.triangles - gearTriangles(m)})`);
   ok(gearTriangles(m) > 0 && gearTriangles(m) <= 4000 && m.triangles <= 20000, `${t} its undercarriage is inside 4,000 more (${gearTriangles(m)})`);
   for (const v of m.movers) {
+    // (the dark sheets over the open wheel bays: they lie still, and are movers only so that they go when the gear does)
+    if (v.name === 'darkWells') { const g = v.geo.attributes.normal; let down = 0; for (let i = 0; i < g.count; i++) down += g.getY(i) < -0.5 ? 1 : 0; ok(gearOnly(v) && down === g.count, `${t} the wheel bays are dark and face down`); continue; }
     const s = measure(v.geo);
     // (the VG-31's wing has a flap cut out of it: the front of that bay is closed at its ends by the pieces beside it)
     ok(s.open < (id === 'vg31' && v.name.startsWith('wing') ? 1e-2 : 1e-4), `${t} ${v.name} is a closed piece (${s.open.toExponential(1)})`);
