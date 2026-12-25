@@ -137,7 +137,7 @@ function flyMission(m, dice, special = null, idle = false) {
   return { won: r.won, why: r.why, phase: r.phase, friendKills: r.friendKills, rows: s.rows, time: Math.round(r.time), kills: r.kills, sunk: r.sunk, wrecked: r.wrecked, built: run.sites, gun: r.gunKills, leaks: r.leaks, damage: Math.round(r.damage), losses: r.losses, score: s.total, rank: rank(m, s.total, r.won), lines: new Set(said).size, far: Math.round(far) };
 }
 
-for (const m of MISSIONS) {
+for (const m of MISSIONS.filter(x => !x.convoy && !x.low)) {       // (the escort and the low run have a pilot of their own: tools/missionninetest.node.mjs)
   let wins = 0;
   const out = [];
   for (let k = 1; k <= flights; k++) {
@@ -209,7 +209,7 @@ for (const m of MISSIONS) {
   if (m) check(`${m.name}: six aces and two fighters, and the leader has more armour than the others`, (!r.won || r.kills + r.friendKills === 8) && tough > plain * 1.4, `${JSON.stringify({ ...r, rows: 0 })} leader ${tough}, others ${plain}`);
   if (m) check(`${m.name}: the aces, the leader and the enemy leader are all heard`, ['mAces', 'mLeader', 'e7Leader', 'eAce'].every(k => said.includes(k)), said.join(' '));
   const c = game.missions.campaign;
-  check('with every mission cleared the campaign is done, and says so to the rest of the game', c.done && c.missions === 7 && c.rows.every(x => x.cleared && x.rank) && c.score > 0, JSON.stringify({ done: c.done, score: c.score, time: c.time, rank: c.rank }));
+  check('with every mission cleared the campaign is done, and says so to the rest of the game', c.done && c.missions === 9 && c.rows.every(x => x.cleared && x.rank) && c.score > 0, JSON.stringify({ done: c.done, score: c.score, time: c.time, rank: c.rank }));
 }
 {
   // a fight that takes bombers and ships to a goal by itself (combat.honoursGoal, the arsenal's from round 4):
@@ -263,7 +263,7 @@ for (const m of MISSIONS) {
   game.progress = { airframe: { id: 'x1', name: 'TH-1 Test Heavy', short: 'Test Heavy', kind: 'Heavy fighter', armour: 1.3, missiles: 70, fly: { top: 0.9, thrust: 1, turn: 0.85, roll: 0.9 } }, owns: () => true };
   game.hangar = { isOpen: false, open(o) { opened.push(o); this.isOpen = true; }, close() { this.isOpen = false; } };
   game.missions.open();
-  check('screens: a finished campaign says so on the list and offers its report', els.get('list-sub').hidden === false && /^Complete · Test Heavy: \d of 7 cleared$/.test(text('list-sub')) && els.get('list-end').hidden === false, text('list-sub'));
+  check('screens: a finished campaign says so on the list and offers its report', els.get('list-sub').hidden === false && /^Complete · Test Heavy: \d of 9 cleared$/.test(text('list-sub')) && els.get('list-end').hidden === false, text('list-sub'));
   pick('cold-morning');
   check('screens: the briefing names the aircraft and its kind, and works the sky out ahead', text('br-jet') === 'Aircraft: TH-1 Test Heavy · Heavy fighter.' && text('br-name') === 'Cold Morning' && prepared.at(-1) === 'dawn' && els.get('br-change').hidden === false, `${text('br-jet')} ${prepared.at(-1)}`);
   check('screens: the advice says a tough aircraft fits the strike', /^Tough and well armed.* Your Test Heavy fits\.$/.test(text('br-suits')), text('br-suits'));
@@ -280,17 +280,17 @@ for (const m of MISSIONS) {
   emit('frame', 1 / 60);
   tap('br-back'); tap('list-end');
   const c = game.missions.campaign;
-  check('screens: the closing screen shows the overall rank, the totals and Sundial reads his closing words', els.get('mission-end').hidden === false && els.get('mission-list').hidden === true && text('end-letter') === c.rank && /^[\d,]+ points$/.test(text('end-total')) && /Quickest times add up to \d+:\d\d\./.test(text('end-best')) && said.includes('mEnd1') && said.includes('mEnd2'), `${text('end-letter')} ${text('end-total')} ${text('end-best')}`);
+  check('screens: the closing screen shows the overall rank, the totals and Sundial reads his closing words', els.get('mission-end').hidden === false && els.get('mission-list').hidden === true && text('end-letter') === c.rank && /^[\d,]+ points$/.test(text('end-total')) && /Quickest times add up to \d+:\d\d\./.test(text('end-best')) && said.includes('mEnd1') && said.includes('mEnd3'), `${text('end-letter')} ${text('end-total')} ${text('end-best')}`);
   tap('end-list');
   check('screens: Missions goes back to the list', els.get('mission-list').hidden === false && els.get('mission-end').hidden === true);
-  // the last debrief: after a won Long Shadows the main button is the campaign report
-  const last = MISSIONS.at(-1), r = flyMission(last, 1);
+  // the last debrief: after the last mission is won the main button is the campaign report
+  const last = MISSIONS.at(-1), r = flyMission(last, 1, null, run => { if (run.time > 1 && !run.over) run._end(true, 'won'); return true; });       // (won by hand: how it is flown is not what is looked at here)
   check('screens: the last debrief names the aircraft flown and leads to the campaign report', !r.won || (text('db-next') === 'Campaign report' && els.get('db-next').hidden === false && / · TL-2 Test Light$/.test(text('db-sub')) && ended.at(-1).jet === 'x2'), `${text('db-next')} | ${text('db-sub')} | ${ended.at(-1)?.jet}`);
   if (r.won) { tap('db-next'); check('screens: and that button opens the closing screen', els.get('mission-end').hidden === false && els.get('mission-debrief').hidden === true); }
   // that flight went on the Test Light's own record: the list and the report now tell the two aircraft apart
   const mine = game.missions.list.at(-1).mine, rec = JSON.parse(kept.get('missions'))[last.id];
   check('screens: the flight is on that aircraft\'s own record, and the list knows it', !r.won || (rec.by?.x2?.name === 'TL-2 Test Light' && mine?.rank === rec.by.x2.rank && mine.time === rec.by.x2.fast), JSON.stringify(rec.by));
-  check('screens: the report says how far that aircraft has got', !r.won || /^(All 7 flown in: TL-2 Test Light\.|No single aircraft has flown all 7 yet: the TL-2 Test Light has \d\.)$/.test(text('end-jets')), text('end-jets'));
+  check('screens: the report says how far that aircraft has got', !r.won || /^(All 9 flown in: TL-2 Test Light\.|No single aircraft has flown all 9 yet: the TL-2 Test Light has \d\.)$/.test(text('end-jets')), text('end-jets'));
   tap('end-menu');
   game.progress = undefined; game.hangar = undefined;
 }

@@ -2,13 +2,13 @@
 // the real mission wiring behind a stand-in page, over the real Kiln Head, each aircraft with its own fighting
 // numbers fitted the way the arsenal fits them. The stand-in flies at the nearest target, fires a missile whenever
 // it has a lock and a rail, turns away close in and comes round again; with no missiles left it strafes.
-// usage: node tools/missionrangetest.node.mjs [all: fly all nine and print the table] [flights of each, default 1]
+// usage: node tools/missionrangetest.node.mjs [all: fly all nine and print the table] [flights of each, default 1] [level, default normal]
 import * as THREE from 'three';
 import { Flight } from '../src/flight.js';
 import { Combat, PLAYER_TARGET } from '../src/combat.js';
 import { buildIslands, heightAt, landBetween } from '../src/island-shape.js';
 import { AIRFRAMES } from '../src/airframes.js';
-import { COURSES, ORDER, isBuilt, courseFor, fliesFor, total, aims, asks, medalFor, CourseRun } from '../src/mission-proving.js';
+import { COURSES, ORDER, isBuilt, courseFor, fliesFor, total, aims, asks, medalFor, CourseRun, forLevel } from '../src/mission-proving.js';
 
 const el = () => ({ hidden: false, textContent: '', dataset: {}, classList: { toggle() {}, add() {}, remove() {} }, firstChild: { textContent: '' }, lastChild: { textContent: '' }, children: [], firstElementChild: null,
   addEventListener(type, fn) { (this.heard ??= {})[type] = fn; }, append() {}, focus() {}, setAttribute() {}, closest() { return el(); }, querySelector() { return null; }, querySelectorAll() { return []; } });
@@ -17,7 +17,7 @@ globalThis.document = { getElementById: id => els.get(id) ?? (els.set(id, el()),
 const { game, emit, on } = await import('../src/game.js');
 const { install } = await import('../src/missions.js');
 
-const dt = 1 / 60, all = process.argv[2] === 'all', flights = +(process.argv[3] ?? 1);
+const dt = 1 / 60, all = process.argv[2] === 'all', flights = +(process.argv[3] ?? 1), level = ['easy', 'normal', 'hard'].includes(process.argv[4]) ? process.argv[4] : 'normal';
 let fails = 0;
 const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, extra); };
 function seed(n) { Math.random = () => { n = (n + 0x6D2B79F5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -27,7 +27,7 @@ const flight = new Flight({ pitch: 0 });
 const world = { noise: null, cloudAt: () => 0, cloudBetween: () => 0, reset: false };
 const combat = new Combat({ jet: { far: {}, paint: { map: null, orm: null }, scene: new THREE.Scene() }, world, flight });
 combat.onEvent = (name, a, b, c) => emit(name, a, b, c);
-combat.setEnabled(false); combat.setLevel('normal');
+combat.setEnabled(false); combat.setLevel(level);
 const kept = new Map();
 const isles = buildIslands(), G = (x, z) => heightAt(isles, x, z);
 Object.assign(game, {
@@ -55,7 +55,7 @@ export function flyRange(a, dice = 1, idle = false) {
     const c = combat, f = flight, inp = { ...still }, v = new THREE.Vector3();
     built = game.missions.targets.length; ships = game.missions.targets.filter(e => !e.site).length;
     carried = was = c.player.ammo;
-    while (game.started && now < 420) {
+    while (game.started && now < R.limit + 60) {
       const list = game.missions.targets;
       if (!idle && list.length && (!c.target || !c.target.ship || !c.target.alive)) {
         let best = null;
@@ -97,7 +97,7 @@ export function flyRange(a, dice = 1, idle = false) {
 }
 
 // The course is given medal times for the flights when it has none (switched off), so it can be flown and measured.
-const R = COURSES.range, off = !isBuilt('range'), keptMedals = R.medals;
+const R = forLevel(COURSES.range, level), off = !isBuilt('range'), keptMedals = R.medals;
 if (off) R.medals = { gold: 1, silver: 2, bronze: 3 };
 const HEAVY = ['st44', 'aj8', 'bw52'];
 const who = all ? AIRFRAMES : AIRFRAMES.filter(a => ['sf26', 'aj8', 'cj3'].includes(a.id));
@@ -126,13 +126,29 @@ if (all) {
   // the table: gold is for the three heavy aircraft and no other
   const g = R.medals.gold;
   console.log('     gold ' + g + ' s: ' + rows.map(r => `${r.a.short} ${r.worst ?? 'none'}${r.worst != null && r.worst <= g ? ' GOLD' : ''}`).join(', '));
-  if (isBuilt('range')) check('range: each of the three heavy aircraft makes gold in every flight and none of the other six does in any', rows.every(r => (HEAVY.includes(r.a.id) ? r.worst != null && r.worst <= g : !(r.best <= g))), rows.map(r => `${r.a.id} ${r.best}..${r.worst}`).join(' '));
+  // (on Easy the first jet makes it in some flights as well: there is little armour to get through and less coming back)
+  const spare = level === 'easy' ? ['sf26'] : [];
+  if (isBuilt('range')) check(`range: on ${level} each of the three heavy aircraft makes gold in every flight and none of the others does in any`, rows.every(r => (HEAVY.includes(r.a.id) ? r.worst != null && r.worst <= g : spare.includes(r.a.id) || !(r.best <= g))), rows.map(r => `${r.a.id} ${r.best}..${r.worst}`).join(' '));
 } else {
   const idle = (off && (R.medals = { gold: 1, silver: 2, bronze: 3 }), flyRange(AIRFRAMES[0], 1, true));
   if (off) R.medals = keptMedals;
   check('range: left alone nothing is destroyed and the clock runs out', idle.won === false && idle.gates === 0 && idle.left === 0, JSON.stringify(idle));
   if (isBuilt('range')) check('range: the Ironbark makes gold, the first jet and the Pennant do not', by('aj8').os[0].medal === 'Gold' && by('sf26').os[0].medal !== 'Gold' && by('cj3').os[0].medal !== 'Gold', rows.map(r => `${r.a.id} ${r.os[0].time} ${r.os[0].medal}`).join(', '));
   else check('range (switched off): it is not offered to the player until it has medal times', !isBuilt('range') && AIRFRAMES.every(a => isBuilt(fliesFor(a))));
+}
+{
+  // and on the page: flown on Hard, the card and the end card go by Hard's times, and the time is kept for Hard alone
+  const was = combat.level.id;
+  combat.setLevel('hard'); game.progress = { airframe: AIRFRAMES.find(a => a.id === 'aj8') }; kept.delete('proving');
+  game.missions.openProving('range');
+  const note = els.get('pv-note').textContent;
+  game.missions.prove('range');
+  for (let i = 0; i < 90; i++) emit('tick', 1 / 60, {}, i / 60);
+  for (const e of [...game.missions.targets]) combat._kill(e, 'missile');
+  for (let i = 0; i < 60 * 5 && game.started; i++) emit('tick', 1 / 60, {}, i / 60);
+  const mine = JSON.parse(kept.get('proving') ?? '{}').aj8 ?? {};
+  check("the range's card and end card on Hard: Hard's medal times, a medal, and a time kept apart from Normal's", /medal times for Hard/.test(note) && !game.started && els.get('pv-medal').textContent === 'Gold medal' && mine['range:hard'] > 0 && mine.range === undefined, `${note} / ${els.get('pv-medal').textContent} / ${JSON.stringify(mine)}`);
+  combat.setLevel(was); game.progress = undefined;
 }
 check('range: nothing of it is left behind', game.missions.targets.length === 0 && game.missions.goal === null && game.missions.course === null && !game.started);
 console.log(fails ? `${fails} FAILED` : 'all passed');

@@ -80,9 +80,9 @@ export const COURSES = {
     ships: RANGE_SHIPS, sites: RANGE_SITES,
     words: ['Destroy all 18 targets: the ships on the way in, then the sites on the island.', 'It takes more missiles than most aircraft carry, and you get one load. When they are gone, finish with the gun.', 'The clock starts at once, and every hit you take adds to your time.'],
     // `once`: one load of missiles for the whole flight (being shot down does not hang new ones on the rails).
-    // `measured`: the level its medal times were flown at. Easy and Hard change the targets' armour, so there it is
-    // flown for a time and gives no medal (round 8; nobody has measured it on those two).
-    measured: 'normal',
+    // `levels`: what is different at Easy and Hard, where the targets' armour and the fire are (round 9: measured on
+    // each; docs/MISSIONS.md has the table). A course with none is the same at every level.
+    levels: { easy: { medals: { gold: 220, silver: 265, bronze: 330 } }, hard: { medals: { gold: 520, silver: 570, bronze: 660 }, limit: 420 } },
     gates: [], radius: 0, once: true, hurt: 0.2, limit: 360, medals: { gold: 250, silver: 300, bronze: 350 },       // (stand-in, round 7, three flights each: Bulwark 184 to 192 s, Ironbark 169 to 204, Broadleaf 200 to 233; the first jet 323 to 326, dry at 105 s)
   },
   // the lightest on the stick: ten gates in a shallow weave that only count when flown on a wing tip. An aircraft
@@ -100,6 +100,19 @@ export const ORDER = ['dash', 'slalom', 'range', 'roll'];
 // A course of targets (no gates): how many it has, ships and sites together.
 export const aims = c => (c?.sites?.length ?? 0) + (c?.ships?.length ?? 0);
 export const isBuilt = kind => (COURSES[kind]?.gates.length ?? 0) > 0 || (aims(COURSES[kind]) > 0 && COURSES[kind].medals.gold > 0);
+// A course as it is flown at a level: its own medal times and limit there, where it has them.
+const leveled = new Map();
+export function forLevel(c, level = 'normal') {
+  const l = c?.levels?.[level];
+  if (!l) return c;
+  let m = leveled.get(l);
+  if (!m) leveled.set(l, m = { ...c, ...l });
+  return m;
+}
+// The name its best times are kept under: the course's own id, and beside it one for each other level it is
+// different at, so a time flown on Easy is never read against Normal's medals.
+export const keyFor = (c, level = 'normal') => (c?.levels?.[level] ? `${c.id}:${level}` : c.id);
+const EASIER = { easy: 0, normal: 1, hard: 2 };
 // How many gates a course has, and what it asks of the pilot in plain words (for the card shown before it).
 export const total = c => (c?.gates.length || aims(c)) ?? 0;
 export function asks(c) {
@@ -147,13 +160,11 @@ export function fliesFor(a) {
 // One flight of a gate course. update() is told where the jet is once a frame. The clock starts at the first gate
 // (the run-in is free, but not for ever), and the flight is over at the last gate or when the time is up.
 export class CourseRun {
-  // `level`: the difficulty it is flown at (it matters only to a course of targets with a `measured` level)
-  constructor(course, level = 'normal') { this.course = course; this.level = level; this.next = 0; this.time = 0; this.wait = 0; this.over = false; this.result = null; this.flat = false; this.inside = false; this.faults = 0; this.hurt = 0; }
+  // `level`: the difficulty it is flown at (it matters only to a course with `levels`)
+  constructor(course, level = 'normal') { this.base = course; this.course = forLevel(course, level); this.level = level; this.next = 0; this.time = 0; this.wait = 0; this.over = false; this.result = null; this.flat = false; this.inside = false; this.faults = 0; this.hurt = 0; }
   get started() { return this.next > 0 || aims(this.course) > 0; }
-  // Flown for a medal: at the level the course was measured at, from the first second to the last.
-  get ranked() { const m = this.course.measured; return !m || this.level === m; }
-  // The level was changed in the pause menu: a flight that leaves the measured level stays off it.
-  eased(level) { if (this.ranked) this.level = level; }
+  // The level was changed in the pause menu: the flight goes by the easiest level it was flown at, as a mission's does.
+  eased(level) { if (EASIER[level] < (EASIER[this.level] ?? 1)) { this.level = level; this.course = forLevel(this.base, level); } }
   // `bank` is the jet's bank in radians (either way), for a course whose gates must be flown on a wing tip. Such
   // a gate counts the moment the jet is banked hard enough inside it. Flown right through without that, it is
   // behind the jet all the same: `penalty` seconds go on the clock, `faults` counts it, `flat` is set for that
@@ -181,8 +192,7 @@ export class CourseRun {
     // (the time that counts: the seconds flown, and on a course of targets the seconds the damage taken adds)
     const added = (this.course.hurt ?? 0) * (this.hurt ?? 0), t = this.time + added;
     this.over = true;
-    // (`unranked`: the level it was flown at when that is not the one the medal times are for: a time, no medal, not kept)
-    this.result = { won, time: Math.round(t * 10) / 10, gates: this.next, faults: this.faults, added: Math.round(added * 10) / 10, medal: won && this.ranked ? medalFor(this.course, t) : null, unranked: this.ranked ? null : this.level };
+    this.result = { won, time: Math.round(t * 10) / 10, gates: this.next, faults: this.faults, added: Math.round(added * 10) / 10, medal: won ? medalFor(this.course, t) : null, level: this.level };
   }
 }
 

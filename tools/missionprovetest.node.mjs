@@ -3,7 +3,7 @@
 // the real wiring (src/missions.js) behind a stand-in page.
 // usage: node tools/missionprovetest.node.mjs
 import { Flight } from '../src/flight.js';
-import { COURSES, ORDER, CourseRun, courseFor, fliesFor, leanings, built, isBuilt, asks, total, medalFor, nextMedal, readProving, mergeProving } from '../src/mission-proving.js';
+import { COURSES, ORDER, CourseRun, forLevel, keyFor, courseFor, fliesFor, leanings, built, isBuilt, asks, total, medalFor, nextMedal, readProving, mergeProving } from '../src/mission-proving.js';
 import { AIRFRAMES } from '../src/airframes.js';
 import { Gates } from '../src/mission-gates.js';
 import { wrap } from '../src/mission-logic.js';
@@ -219,13 +219,14 @@ if (flight.setAirframe) {
   check('the three heavy aircraft have the range as their own course and fly it; every aircraft has a built course', stand === 'st44:range>range aj8:range>range bw52:range>range' && AIRFRAMES.every(a => isBuilt(fliesFor(a)) && fliesFor(a) === courseFor(a)) && fliesFor(null) === 'dash', stand);
   check('the card says the range is the Ironbark\'s own course, with its eighteen targets and one load of missiles', (game.progress = { airframe: jetOf('aj8') }, game.missions.proving.mine === 'range' && game.missions.proving.flies === 'range') && game.missions.openProving() && els.get('pv-name').textContent === 'The range' && /own course/.test(els.get('pv-note').textContent), `${els.get('pv-name').textContent} / ${els.get('pv-note').textContent}`);
 }
-// ---- round 8: the range's medal times are for Normal; at another level it is flown for a time and gives no medal
+// ---- round 9: the range has medal times of its own on Easy and on Hard, and a best time kept for each
 {
   const c = COURSES.range, n = c.ships.length + c.sites.length, at = { x: 0, y: 0, z: 0 };
-  const fly = (level, change) => { const r = new CourseRun(c, level); r.update(1, at, 0, 0, 0); if (change) r.eased(change); r.update(199, at, 0, n, 0); return r.result; };
-  const a = fly('normal'), h = fly('hard'), e = fly('normal', 'easy'), b = fly('hard', 'normal');
-  check('the range on Normal earns its medal; on Easy or Hard it is timed and gives none, and a flight that leaves Normal on the way stays off it', a.won && a.medal === 'Gold' && a.unranked === null && h.won && h.medal === null && h.unranked === 'hard' && e.medal === null && e.unranked === 'easy' && b.medal === null && b.unranked === 'hard', JSON.stringify([a, h, e, b]));
-  check('a course of gates is the same at every level: it has no measured level and is always flown for a medal', c.measured === 'normal' && !COURSES.dash.measured && new CourseRun(COURSES.dash, 'hard').ranked === true);
+  const fly = (level, time, change) => { const r = new CourseRun(c, level); r.update(1, at, 0, 0, 0); if (change) r.eased(change); r.update(time - 1, at, 0, n, 0); return r.result; };
+  const E = forLevel(c, 'easy').medals, N = c.medals, H = forLevel(c, 'hard').medals;
+  check('the range: gold is quickest on Easy and slowest on Hard, in order on each, inside the limit there', [E, N, H].every(m => m.gold < m.silver && m.silver < m.bronze) && E.gold < N.gold && N.gold < H.gold && H.bronze <= forLevel(c, 'hard').limit * 1.8, JSON.stringify([E, N, H]));
+  check('the range earns its medal at the level it is flown at; eased on the way it goes by the easier level, and made harder it stays', fly('normal', 240).medal === 'Gold' && fly('easy', 240).medal === 'Silver' && fly('hard', H.gold - 1).medal === 'Gold' && fly('normal', 240, 'easy').medal === 'Silver' && fly('normal', 240, 'easy').level === 'easy' && fly('easy', 240, 'hard').level === 'easy');
+  check('its best times are kept apart for each level; a course of gates is the same at every level', keyFor(c, 'easy') === 'range:easy' && keyFor(c, 'normal') === 'range' && keyFor(c, 'hard') === 'range:hard' && ['easy', 'normal', 'hard'].every(l => keyFor(COURSES.dash, l) === 'dash' && forLevel(COURSES.dash, l) === COURSES.dash));
 }
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

@@ -152,7 +152,7 @@ await shot('9-range-start-upright');
 await page.evaluate(() => window.__game.end());
 await sleep(500);
 await sideways();
-check('the range card says what its medal times were measured on', await page.evaluate(() => window.__game.missions.openProving('range')) === true && /Normal/.test(await text('pv-words') + await text('pv-note')), `${await text('pv-words')} / ${await text('pv-note')}`);
+check('the range card says which level its medal times are for', await page.evaluate(() => window.__game.missions.openProving('range')) === true && /Normal/.test(await text('pv-words') + await text('pv-note')), `${await text('pv-words')} / ${await text('pv-note')}`);
 await shot('10-range-card');
 
 console.log(`     took ${Math.round((Date.now() - t00) / 1000)} s of Chrome`);

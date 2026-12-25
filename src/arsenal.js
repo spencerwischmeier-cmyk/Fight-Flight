@@ -415,7 +415,7 @@ export function install() {
   const nextOrder = () => combat.ordered === 'attack' || !combat.target?.alive ? 'cover' : 'attack';
   function fitOrder() {
     if (!orderBtn) return;
-    const show = combat.friendsAlive > 0, next = nextOrder();
+    const show = combat.friendsAlive > 0 && !combat.friends[0].pilot, next = nextOrder();          // (transports, src/mission-convoy.js, take no orders)
     if (orderShown.on !== show) { orderShown.on = show; orderBtn.hidden = !show; }
     if (show && orderShown.next !== next) {
       orderShown.next = next; orderBtn.lastChild.textContent = next === 'attack' ? 'Attack' : 'Cover';

@@ -1,4 +1,4 @@
-// The campaign's screens and Mission 1 in headless Chrome, by touch: the title, the list of seven, the briefing,
+// The campaign's screens and Mission 1 in headless Chrome, by touch: the title, the list of nine, the briefing,
 // Mission 1 won at 844x390 (readout, pause menu, debrief, what is saved and told), Restart and Main menu from the
 // pause menu, and Mission 1 lost at 390x844. About a minute and a half. Missions 2 and 3 are in
 // tools/mission23test.chrome.mjs, 4 and 5 in mission45test, 6, 7 and the closing screen in mission67test.
@@ -86,7 +86,7 @@ await shot('1-title');
 await tapEl('#campaign'); s = await look();
 check('Campaign opens the mission list over the title scene', s.panel && s.list && !s.start && !s.flying, JSON.stringify(s));
 check('the briefing music is chosen for the mission list', s.scene === 'brief', s.scene);
-check('seven missions: the first open, the others locked', s.rows.join(' ') === 'open:New' + ' locked:Locked'.repeat(6), s.rows.join(' '));
+check('nine missions: the first open, the others locked', s.rows.join(' ') === 'open:New' + ' locked:Locked'.repeat(8), s.rows.join(' '));
 check('the focus starts on the first mission', s.focus === 'last-light', s.focus);
 check('the list fits the screen', s.sheet && s.sheet[0] >= 0 && s.sheet[1] <= s.sheet[2], JSON.stringify(s.sheet));
 await shot('2-list');

@@ -26,6 +26,9 @@ function fly(mission, { every = 8, cap = 8, gun = 0, hitEvery = 0, limit = 1200,
   const log = { spawned: 0, kinds: [], goals: [], notices: [], says: [], resupplies: 0, result: null, objectives: 0, peak: 0, sent: {}, first: {}, sides: new Set(), afloat: 0 };
   const sky = [], sea = [];
   const facts = { alive: 0, damage: 0, losses: 0, dead: false, bombers: 0, cargo: 0, targets: 0, kinds: {} };
+  // (an escort's transports move on at their own pace and nobody shoots at them here; a low run is flown at 330 m/s)
+  if (mission.convoy) { const c = mission.convoy; facts.convoy = { alive: c.n, total: c.n, along: 0, length: Math.hypot(c.to.x - c.from.x, c.to.z - c.from.z), speed: c.speed }; }
+  if (mission.low) facts.range = 33000;
   let t = 0;
   const run = new MissionRun(mission, {
     spawn(g) {
@@ -80,6 +83,8 @@ function fly(mission, { every = 8, cap = 8, gun = 0, hitEvery = 0, limit = 1200,
     }
     facts.alive = sky.length; log.peak = Math.max(log.peak, sky.length);
     facts.bombers = sky.filter(e => e.kind === 'heavy').length;
+    if (facts.convoy) { run.wards = facts.convoy.total; facts.convoy.along += facts.convoy.speed * dt; }
+    if (mission.low) facts.range = Math.max(0, facts.range + (run.phase === 2 ? 330 : -330) * dt);
     run.update(dt, facts);
   }
   return { run, log, t };
@@ -88,7 +93,7 @@ function fly(mission, { every = 8, cap = 8, gun = 0, hitEvery = 0, limit = 1200,
 // ---- the missions as written
 {
   const ids = new Set(MISSIONS.map(m => m.id));
-  check('there are seven missions, each with its own id', MISSIONS.length === 7 && ids.size === MISSIONS.length);
+  check('there are nine missions, each with its own id', MISSIONS.length === 9 && ids.size === MISSIONS.length);
   check('the sixth is a strike at dawn and the last is flown at dusk, where the first was', MISSIONS[5].sky === 'dawn' && hasSites(MISSIONS[5]) && MISSIONS[6].sky === 'dusk' && MISSIONS[6].place === MISSIONS[0].place);
   check('the five skies: dusk, overcast, noon, then ships at noon or under cloud, then night', MISSIONS.map(m => m.sky).slice(0, 3).join(' ') === 'dusk overcast noon' && ['noon', 'overcast'].includes(MISSIONS[3].sky) && MISSIONS[4].sky === 'night');
   for (const m of MISSIONS) {
@@ -101,7 +106,7 @@ function fly(mission, { every = 8, cap = 8, gun = 0, hitEvery = 0, limit = 1200,
     const says = [...m.phases.flatMap(p => [p.start?.say, p.done?.say, ...(p.tips ?? []).map(t => t.say), ...(p.groups ?? []).map(g => g.say)]), ...Object.values(m.calls ?? {})].filter(Boolean);
     check(`${m.name}: every radio line asked for has a recording or its words`, says.every(k => VOICE[k] || LINES[k]), says.filter(k => !VOICE[k] && !LINES[k]).join(' '));
     const own = new Set(says.filter(k => LINES[k] && k !== 'mRearm'));        // (the re-arming line is every mission's)
-    check(`${m.name}: three to six lines of its own in flight`, own.size >= 3 && own.size <= 6, [...own].join(' '));
+    check(`${m.name}: three to twelve lines of its own in flight`, own.size >= 3 && own.size <= 12, [...own].join(' '));
     const toasts = m.phases.flatMap(p => [p.start?.toast, p.done?.toast, ...(p.tips ?? []).map(t => t.toast), ...(p.groups ?? []).map(g => g.toast)]).filter(Boolean);
     check(`${m.name}: notices are short enough for the pill`, toasts.every(t => t.length <= 36), toasts.filter(t => t.length > 36).join(' | '));
     const kinds = m.phases.flatMap(p => [...(p.groups ?? []).flatMap(g => g.sites ? [] : g.ships ?? [g.kind ?? 'fighter']), ...(p.reinforce?.kinds ?? [])]);
@@ -317,7 +322,7 @@ function fly(mission, { every = 8, cap = 8, gun = 0, hitEvery = 0, limit = 1200,
   const behind = placeBy(goal, px, pz, -0.6, 0.8, 25000, 0);
   check('placing: behind a player who is flying away', Math.abs(Math.abs(behind.bearing) - 180) < 0.01);
 
-  check('lines: each has a speaker and its words, and none is stage directions', Object.values(LINES).every(l => ['awacs', 'enemy'].includes(l.who) && l.text.length >= 12 && l.text.length <= 130 && !/[\[\(\*]/.test(l.text)), Object.entries(LINES).filter(([, l]) => l.text.length > 130).map(([k]) => k).join(' '));
+  check('lines: each has a speaker and its words, and none is stage directions', Object.values(LINES).every(l => ['awacs', 'enemy', 'drover'].includes(l.who) && l.text.length >= 12 && l.text.length <= 130 && !/[\[\(\*]/.test(l.text)), Object.entries(LINES).filter(([, l]) => l.text.length > 130).map(([k]) => k).join(' '));
   check('lines: the ones recorded this round keep their exact words', LINES.mScouts.text === 'Two scouts ahead of the main flight. Take them first.' && LINES.mRearm.text === 'You are re-armed. Stand by for the next group.' && LINES.mRelief.text === 'Relief flight is on station. Well held, Ember.' && LINES.mSweep.text === 'Twelve kills before the light goes. The clock is running.' && LINES.mHold.text === 'Relief flight is three minutes out. Hold the sky until then.' && LINES.mRaiders.text === 'Four raiders inbound, in pairs. Do not let them through.' && LINES.mLeader.text === 'Their leader is coming in with an escort. He is tougher than the rest.');
   check('lines: the older recorded ones the missions lean on are all there', RECORDED.every(k => VOICE[k]), RECORDED.filter(k => !VOICE[k]).join(' '));
   if (process.argv.includes('lines')) for (const [key, who, text] of wanted(Object.keys(VOICE))) console.log(`     ${key} (${who === 'awacs' ? 'Sundial' : 'enemy pilot'}): "${text}"`);
@@ -393,15 +398,15 @@ function fly(mission, { every = 8, cap = 8, gun = 0, hitEvery = 0, limit = 1200,
 {
   let saved = {};
   const none = campaign(MISSIONS, saved);
-  check('campaign: nothing flown is nothing done', !none.done && none.cleared === 0 && none.missions === 7 && none.rank === null && none.rows.length === 7);
-  MISSIONS.slice(0, 6).forEach((m, i) => { saved = mergeBest(saved, m.id, { won: true, rank: 'A', score: 8000 + i, time: 200 + i }); });
+  check('campaign: nothing flown is nothing done', !none.done && none.cleared === 0 && none.missions === 9 && none.rank === null && none.rows.length === 9);
+  MISSIONS.slice(0, 8).forEach((m, i) => { saved = mergeBest(saved, m.id, { won: true, rank: 'A', score: 8000 + i, time: 200 + i }); });
   const six = campaign(MISSIONS, saved);
-  check('campaign: six of seven is not done', !six.done && six.cleared === 6 && six.rank === null && six.rows[6].unlocked && !six.rows[6].cleared);
-  saved = mergeBest(saved, MISSIONS[6].id, { won: true, rank: 'B', score: 9000, time: 301.2 });
+  check('campaign: eight of nine is not done', !six.done && six.cleared === 8 && six.rank === null && six.rows[8].unlocked && !six.rows[8].cleared);
+  saved = mergeBest(saved, MISSIONS[8].id, { won: true, rank: 'B', score: 9000, time: 301.2 });
   const all = campaign(MISSIONS, saved);
-  check('campaign: the seventh finishes it', all.done && all.cleared === 7);
-  check('campaign: totals are the best scores and the quickest times added up', all.score === 8000 * 6 + 15 + 9000 && all.time === 200 * 6 + 15 + 301, `${all.score} ${all.time}`);
-  check('campaign: ranks are counted, and the overall rank is the lowest', all.ranks.A === 6 && all.ranks.B === 1 && all.ranks.S === 0 && all.rank === 'B', JSON.stringify(all.ranks));
+  check('campaign: the ninth finishes it', all.done && all.cleared === 9);
+  check('campaign: totals are the best scores and the quickest times added up', all.score === 8000 * 8 + 28 + 9000 && all.time === 200 * 8 + 28 + 301, `${all.score} ${all.time}`);
+  check('campaign: ranks are counted, and the overall rank is the lowest', all.ranks.A === 8 && all.ranks.B === 1 && all.ranks.S === 0 && all.rank === 'B', JSON.stringify(all.ranks));
   let best = {};
   for (const m of MISSIONS) best = mergeBest(best, m.id, { won: true, rank: 'S', score: 12000, time: 180 });
   check('campaign: an S on every mission is the only overall S', campaign(MISSIONS, best).rank === 'S' && campaign(MISSIONS, mergeBest(best, 'last-light', { won: true, rank: 'C', score: 1, time: 999 })).rank === 'S');
@@ -455,12 +460,12 @@ function fly(mission, { every = 8, cap = 8, gun = 0, hitEvery = 0, limit = 1200,
   const old = { [m1]: { cleared: true, rank: 'A', score: 8000, time: 222 } };
   check('aircraft: a mission cleared before aircraft were noted counts for every aircraft', listFor(MISSIONS, old, 'c3')[0].mine?.rank === 'A' && listFor(MISSIONS, old, 'c3')[0].mine.time === 222);
   check('aircraft: the record with its aircraft survives being written out and read back', readSaved(JSON.stringify(saved))[m1].by.b2.rank === 'S');
-  // whole campaigns: A flies all seven, B only the first; the two missions cleared long ago count for both
+  // whole campaigns: A flies all nine, B only the first; the two missions cleared long ago count for both
   let all = { [MISSIONS[1].id]: { cleared: true, rank: 'B', score: 6000, time: 200 }, [MISSIONS[2].id]: { cleared: true, rank: 'B', score: 6000, time: 200 } };
   for (const m of MISSIONS) if (!all[m.id]) all = mergeBest(all, m.id, { won: true, rank: 'A', score: 8000, time: 180, craft: A });
   all = mergeBest(all, m1, { won: true, rank: 'A', score: 8100, time: 170, craft: B });
   const c = campaign(MISSIONS, all);
-  check('aircraft: the campaign says which aircraft have finished every mission, the furthest along first', c.done && c.aircraft.length === 2 && c.aircraft[0].id === 'a1' && c.aircraft[0].all && c.aircraft[0].cleared === 7 && c.aircraft[1].id === 'b2' && !c.aircraft[1].all && c.aircraft[1].cleared === 3 && c.aircraft[1].name === 'Second', JSON.stringify(c.aircraft));
+  check('aircraft: the campaign says which aircraft have finished every mission, the furthest along first', c.done && c.aircraft.length === 2 && c.aircraft[0].id === 'a1' && c.aircraft[0].all && c.aircraft[0].cleared === 9 && c.aircraft[1].id === 'b2' && !c.aircraft[1].all && c.aircraft[1].cleared === 3 && c.aircraft[1].name === 'Second', JSON.stringify(c.aircraft));
   check('aircraft: with no aircraft noted anywhere there is nothing to say', campaign(MISSIONS, old).aircraft.length === 0);
 }
 
@@ -534,9 +539,9 @@ function fly(mission, { every = 8, cap = 8, gun = 0, hitEvery = 0, limit = 1200,
 
 // ---- every mission says what kind it is, and the hangar's medals read the same
 {
-  const want = { 'last-light': 'dogfight', 'harrow-watch': 'defence', 'wasp-season': 'dogfight', 'salt-road': 'strike', 'midnight-hold': 'hold-out', 'cold-morning': 'strike', 'long-shadows': 'dogfight' };
-  check('kind: every mission says its kind in its data, one of the four, with a word for the briefing', MISSIONS.every(m => m.kind === want[m.id] && KINDS[m.kind]), MISSIONS.map(m => `${m.id}:${m.kind}`).join(' '));
-  check('kind: the hangar\'s medals read that kind (the strike on ground targets is a strike, not a dogfight)', MISSIONS.every(m => missionKind(m) === m.kind) && missionKind(MISSIONS.find(m => m.id === 'cold-morning')) === 'strike' && MISSION_KINDS.length === 4, MISSIONS.map(m => missionKind(m)).join(' '));
+  const want = { 'last-light': 'dogfight', 'harrow-watch': 'defence', 'wasp-season': 'dogfight', 'salt-road': 'strike', 'midnight-hold': 'hold-out', 'cold-morning': 'strike', 'long-shadows': 'dogfight', 'slow-freight': 'escort', 'low-tide': 'low run' };
+  check('kind: every mission says its kind in its data, one of the six, with a word for the briefing', MISSIONS.every(m => m.kind === want[m.id] && KINDS[m.kind]), MISSIONS.map(m => `${m.id}:${m.kind}`).join(' '));
+  check('kind: the hangar\'s medals read that kind (the strike on ground targets is a strike, not a dogfight)', MISSIONS.every(m => missionKind(m) === m.kind) && missionKind(MISSIONS.find(m => m.id === 'cold-morning')) === 'strike' && MISSION_KINDS.length === 6, MISSIONS.map(m => missionKind(m)).join(' '));
 }
 console.log(failed ? `${failed} FAILED` : 'all passed');
 process.exit(failed ? 1 : 0);
