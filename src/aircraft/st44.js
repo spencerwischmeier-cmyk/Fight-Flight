@@ -31,10 +31,10 @@ const KEYS = [
   [-0.2, 1.72, 0.68, -0.90, -0.04, 3.2, 0.92],
   [2.0, 1.78, 0.68, -0.92, -0.02, 3.3, 0.86],
   [4.5, 1.74, 0.66, -0.88, 0.00, 3.3, 0.88],
-  [6.6, 1.66, 0.62, -0.78, 0.02, 3.0, 0.96],
-  [8.2, 1.56, 0.58, -0.66, 0.02, 2.8, 1.00],
+  [6.6, 1.66, 0.64, -0.82, 0.02, 3.1, 0.88],
+  [8.2, 1.56, 0.65, -0.74, 0.02, 3.0, 0.80],
 ];
-const NOSE_Z = -9.6, TAIL_Z = 8.2, ENGINE_X = 0.86, ENGINE_Y = -0.02, EXIT = 9.25, MOUTH_Z = -3.2;
+const NOSE_Z = -9.6, TAIL_Z = 8.2, ENGINE_X = 0.86, ENGINE_Y = -0.02, EXIT = 9.6, MOUTH_Z = -3.2;
 const BODY = K.makeBody(KEYS, (z, x, xh) => {
   const keep = 1 - Math.pow(xh, 5);
   return 0.14 * ramp(-4.0, -2.3, z) * (1 - ramp(-0.5, 2.5, z)) * gauss(x / 0.5) * keep               // the spine behind the canopy
@@ -140,7 +140,7 @@ export function* steps({ far = false } = {}) {
     if (!far) { const sp = K.splitter({ back: 0.85, deep: 1.25, body: BODY, lip: -3.21, sign: s, centre: [1.22, 0.22], half: [0.4, 0.34], rakeFrom: [0.85, 0.5], rake: [0.3, 0.75], uv: uvTop }); skin.push(...sp.skin); dark.push(...sp.dark); }      // the plate that keeps the mouth off the body, and the slot behind it
 
     yield;
-    const nz = K.nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 7.9, exit: EXIT, r0: 0.62, r1: 0.46, pipeEnd: 7.0, tail: TAIL_Z, petals: 12, n: far ? 8 : 26, far });
+    const nz = K.nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 7.9, exit: EXIT, r0: 0.62, r1: 0.42, pipeEnd: 7.0, tail: TAIL_Z, petals: 12, n: far ? 8 : 26, far });
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
 
     if (!far) {
@@ -167,7 +167,7 @@ export function* steps({ far = false } = {}) {
     if (!K.GRADE.plain) dark.push(brake.well);
     // the weapons pack under the belly, the body closing between the jet pipes, a gun fairing low on the left of the nose
     skin.push(K.fairing({ x: 0, z0: -1.6, z1: 4.8, rx: 0.6, ry: 0.2, skinY: bottomY, up: -1, uv: uvBottom, n: 10, rows: 12 }));
-    skin.push(...boatTail({ body: BODY, x: ENGINE_X, y: ENGINE_Y, r0: 0.62, r1: 0.46, start: 7.9, exit: EXIT, z0: TAIL_Z, z1: 9.35, uvTop, uvBottom }));
+    skin.push(...boatTail({ body: BODY, x: ENGINE_X, y: ENGINE_Y, r0: 0.62, r1: 0.42, start: 7.9, exit: EXIT, z0: TAIL_Z, z1: 9.5, uvTop, uvBottom }));
     skin.push(K.fairing({ x: -0.36, z0: -7.3, z1: -5.3, rx: 0.12, ry: 0.07, skinY: bottomY, up: -1, uv: uvBottom }));
     const ball = new THREE.SphereGeometry(0.13, 12, 8); ball.translate(0, bottomY(-7.6, 0) - 0.04, -7.6);          // a sensor ball under the nose
     dark.push(K.flat(ball));

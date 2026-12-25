@@ -28,13 +28,13 @@ const KEYS = [
   [1.5, 1.70, 0.68, -1.14, 0.03, 2.6, 1.30],
   [4.0, 1.72, 0.62, -1.02, 0.03, 2.6, 1.30],
   [6.2, 1.66, 0.52, -0.79, 0.03, 2.6, 1.30],
-  [7.6, 1.50, 0.42, -0.60, 0.02, 2.6, 1.30],
-  [8.3, 1.40, 0.36, -0.52, 0.02, 2.6, 1.30],
+  [7.6, 1.50, 0.42, -0.68, 0.02, 2.6, 1.30],
+  [8.3, 1.40, 0.36, -0.70, 0.02, 2.6, 1.30],
 ];
-const NOSE_Z = -9.8, TAIL_Z = 8.3, ENGINE_X = 0.74, ENGINE_Y = 0, EXIT_Z = 9.45;
+const NOSE_Z = -9.8, TAIL_Z = 8.3, ENGINE_X = 0.74, ENGINE_Y = 0, EXIT_Z = 9.22;
 const BODY = K.makeBody(KEYS, (z, x, xh) => {
   const keep = 1 - Math.pow(xh, 5);
-  return 0.3 * F.ramp(0.6, 4.6, z) * F.gauss((Math.abs(x) - ENGINE_X) / 0.55) * keep            // the two engine humps
+  return (0.3 * F.ramp(0.6, 4.6, z) + 0.18 * F.ramp(5.2, 7.9, z)) * F.gauss((Math.abs(x) - ENGINE_X) / 0.55) * keep            // the two engine humps, higher at the end: the pipes' heads stood out through the skin
     + 0.24 * F.ramp(-3.6, -1.7, z) * (1 - F.ramp(-0.8, 3.0, z)) * F.gauss(x / 0.46) * keep;       // the spine behind the canopy
 });
 const CAN = K.hood({ topY: BODY.topY, z0: -6.75, z1: -1.75, crown: [-4.45, 1.17], wide: [-4.85, 0.5], end: [-3.3, 1.07, 0.4], lean: 19, bend: 0.8, blunt: 0.75, tail: 0.36 });
@@ -79,13 +79,13 @@ export function* steps({ far = false } = {}) {
     }
     // the tailplane tilts whole: trailing edge up to pitch up (a negative turn about +X), and a little with roll
     const pivot = [s * STAB_PIVOT[0], STAB_PIVOT[1], STAB_PIVOT[2]];
-    F.mover(out, 'stab' + side, F.allMoving({ at: stabAt(s), spans: far ? [1.3, 3.7, 3.82] : [1.3, 2.0, 2.9, ...tipSpans(3.82, 0.5, false)], wicks: 2, pivot, far }), pivot, [1, 0, 0], { pitch: -15 * DEG, roll: -s * 6 * DEG, max: 22 * DEG });
+    F.mover(out, 'stab' + side, F.allMoving({ at: stabAt(s), spans: far ? [1.3, 3.7, 3.82] : [1.45, 2.0, 2.9, ...tipSpans(3.82, 0.5, false)], wicks: 2, pivot, far }), pivot, [1, 0, 0], { pitch: -15 * DEG, roll: -s * 6 * DEG, max: 22 * DEG });
     const u = underAt(s);
-    skin.push(...K.flyingSurface({ at: u, spans: far ? [-0.3, 1.0] : [-0.3, 0, 0.5, 0.95, 1.0], normal: u.normal, K: far ? 2 : 8, uvUp: F.down, uvDown: F.down }).fixed);
+    skin.push(...K.flyingSurface({ at: u, spans: far ? [-0.3, 1.0] : [-0.03, 0.5, 0.95, 1.0], normal: u.normal, K: far ? 2 : 8, uvUp: F.down, uvDown: F.down }).fixed);          // (no deeper: its root stood in the jet pipe)
     yield;
     if (!far) skin.push(...K.fillet({ body: BODY, at: u, normal: u.normal, from: -0.3, r: 0.12, K: 8, M: 3, uvUp: F.down, uvDown: F.down }));
     // a short boom along the body's edge that carries the tailplane's pivot back past the engines
-    if (!far) { const boom = { x: s * 1.5, y: STAB_Y + 0.02, rx: 0.3, ry: 0.16, stations: [[4.5, 0.04], [5.5, 0.45], [6.6, 0.9], [7.4, 1], [8.8, 1], [9.4, 0.5], [9.58, 0.04]] }; skin.push(K.pod({ ...boom, uvTop: F.uvTop, uvBottom: F.uvBottom }), ...K.podJoin({ ...boom, body: BODY, inner: s > 0 ? 180 : 0, uv: (x, y, z) => (y > 0.03 ? F.up : F.down)(x, y, z) })); }
+    if (!far) { const boom = { x: s * 1.6, y: STAB_Y + 0.02, rx: 0.23, ry: 0.16, stations: [[4.5, 0.04], [5.5, 0.45], [6.6, 0.9], [7.4, 1], [8.8, 1], [9.4, 0.5], [9.58, 0.04]] }; skin.push(K.pod({ ...boom, uvTop: F.uvTop, uvBottom: F.uvBottom }), ...K.podJoin({ ...boom, body: BODY, inner: s > 0 ? 180 : 0, uv: (x, y, z) => (y > 0.03 ? F.up : F.down)(x, y, z) })); }
     yield;
     const nz = K.nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 8.0, exit: EXIT_Z, r0: 0.62, r1: 0.47, pipeEnd: 7.1, tail: TAIL_Z, n: far ? 8 : 28, far });
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
@@ -128,9 +128,9 @@ export function* steps({ far = false } = {}) {
     F.mover(out, 'brake', d.panel, origin, [1, 0, 0], { brake: -50 * DEG, max: 55 * DEG });
     skin.push(can.fairing);
     // the body closing between the two jet pipes, to a flat edge at the very tail
-    skin.push(...boatTail({ body: BODY, x: ENGINE_X, y: ENGINE_Y, r0: 0.62, r1: 0.47, start: 8.0, exit: EXIT_Z, z0: TAIL_Z, z1: 9.6, uvTop: F.uvTop, uvBottom: F.uvBottom }));
+    skin.push(...boatTail({ body: BODY, x: ENGINE_X, y: ENGINE_Y, r0: 0.62, r1: 0.47, start: 8.0, exit: EXIT_Z, z0: TAIL_Z, z1: 9.4, uvTop: F.uvTop, uvBottom: F.uvBottom }));
     dark.push(...K.probes(BODY, [-8.3]), ...[1, -1].flatMap(s => vents({ x0: s * (ENGINE_X - 0.2), x1: s * (ENGINE_X + 0.36), z: 5.5, n: 3, gap: 0.2, deep: 0.055, rake: -0.32, skinY: BODY.topY })),
-    K.pitot([0, -0.12, NOSE_Z]), K.blade(0, BODY.topY(-1.6, 0), -1.6, 1), K.blade(0, BODY.bottomY(-6.6, 0), -6.6, -1), F.barrel(1.0, 0.14, -3.85, -3.3, 0.04),
+    K.blade(0, BODY.topY(-1.6, 0), -1.6, 1), K.blade(0, BODY.bottomY(-6.6, 0), -6.6, -1), F.barrel(1.0, 0.14, -3.85, -3.3, 0.04),
       F.barrel(0.42, 0.3, -7.85, -6.3, 0.028, 8));          // the gun's port in the right strake; a fixed refuelling probe beside the nose
     out.frame = can.frame; out.seat = c.seat; out.lights = K.merge(lights);
   }

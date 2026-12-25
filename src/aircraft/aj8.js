@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
 import { plainPipe } from './pipes.js';
-import { scoop } from './vents.js';
+import { plate, scoop } from './vents.js';
 import { tipped, tipSpans } from './tips.js';
 import { flatScreen, pane } from './panes.js';
 import { boatTail } from './boattail.js';
@@ -84,7 +84,7 @@ export function* steps({ far = false } = {}) {
     // one half of the butterfly tail. Its control surface turns about a hinge that runs up and outward, so a positive
     // angle sends the trailing edge to the right on both, and DOWN on the right one but UP on the left one: pitch
     // drives the two opposite ways and yaw the same way.
-    const v = F.fin({ sign: s, at: veeAt(s), far, spans: [-0.4, 0, 0.3, 1.5, 2.6, ...tipSpans(3.1, 0.33)], wicks: 3, cut: RUDDERVATOR });
+    const v = F.fin({ sign: s, at: veeAt(s), far, spans: [far ? -0.4 : 0.05, 0.3, 1.5, 2.6, ...tipSpans(3.1, 0.33)], wicks: 3, cut: RUDDERVATOR });
     skin.push(...v.fixed);
     yield;
     if (!far) skin.push(...K.fillet({ body: BODY, at: veeAt(s), normal: veeAt(s).normal, from: -0.4, r: 0.2, out: 0.24, to: RUDDERVATOR.a - 0.02, K: 12, uvUp: F.up, uvDown: F.up }));
@@ -121,6 +121,7 @@ export function* steps({ far = false } = {}) {
     dark.push(F.box(0.2, 0.2, 0.05, GUN.x, GUN.y, GUN.z + 0.3));                     // the clamp that holds the barrels
     const ball = new THREE.SphereGeometry(0.1, 10, 8); ball.translate(0, BODY.topY(-7.05, 0) + 0.035, -7.05);            // a sensor ball ahead of the windscreen
     skin.push(can.fairing);
+    for (const s of [1, -1]) for (const [z0, z1] of [[-6.95, -5.3], [-5.26, -3.3]]) skin.push(plate({ body: BODY, sign: s, z0, z1, a0: -62, a1: -7, uv: F.down }));          // the armour round the pilot, two thick plates a side
     if (!K.GRADE.plain) for (const s of [1, -1]) { const sc = scoop({ x: s * 0.62, z: 5.5, long: 0.8, wide: 0.12, high: 0.13, skinY: BODY.topY, uv: F.up }); skin.push(...sc.skin); dark.push(...sc.dark); }          // cooling air for the engines
     dark.push(...K.probes(BODY, [-7.1, -6.75]),
     K.flat(ball), K.pitot([-6.6, wingY(6.6), -1.03], 0.7), K.blade(0, BODY.bottomY(-2.0, 0), -2.0, -1), K.blade(0, BODY.bottomY(3.6, 0), 3.6, -1));

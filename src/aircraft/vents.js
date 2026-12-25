@@ -23,3 +23,15 @@ export function scoop({ x, z, long = 0.7, wide = 0.1, high = 0.11, lean = 0.05, 
     uv, null, [x, skinY(z + long * 0.4, x) - 0.05, z + long * 0.4], false, 5);
   return { skin: [skin], dark: [K.surface([mouth, floor], K.DARK_UV, [0, 0, -1])] };
 }
+
+// A thick plate bolted to the outside of a body, with bevelled edges that catch the light: from z0 to z1 and from angle
+// a0 to a1 round the section (0 is the right-hand edge, -90 degrees the keel; keep to one half, over or under). `sign`
+// -1 puts it on the left.
+export function plate({ body, sign = 1, z0, z1, a0, a1, proud = 0.025, bevel = 0.045, uv, across = 5, along = 3 }) {
+  const line = (from, to, b, n) => [from, from + b, from + b * 1.4, ...Array.from({ length: n - 1 }, (_, i) => K.lerp(from + b * 1.4, to - b * 1.4, (i + 1) / n)), to - b * 1.4, to - b, to];
+  const zm = (z0 + z1) / 2, round = body.fus(zm).w, zs = line(z0, z1, bevel, along), as = line(a0 * K.DEG, a1 * K.DEG, bevel / round, across);
+  return K.surface(zs.map((z, r) => as.map((a, c) => {
+    const x = body.fus(z).w * Math.cos(a), y = Math.sin(a) > 0 ? body.topY(z, x) : body.bottomY(z, x), n = K.bodyNormal(body, z, a), h = r && c && r < zs.length - 1 && c < as.length - 1 ? proud : -0.006;
+    return [sign * (x + n[0] * h), y + n[1] * h, z + n[2] * h];
+  })), uv, null, [0, body.fus(zm).yc, zm]);
+}

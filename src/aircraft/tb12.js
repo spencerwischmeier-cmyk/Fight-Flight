@@ -73,7 +73,7 @@ export function* steps({ far = false } = {}) {
     const side = s > 0 ? 'R' : 'L';
     // the wing in two panels that meet inside the boom: flap inboard, aileron outboard.
     // (hinge axes are turned so a positive angle puts the trailing edge DOWN on both sides)
-    const inner = K.flyingSurface({ at: wingAt(s), far, K: Kc, normal: [0, 1, 0], spans: far ? [0.3, BOOM_X] : [0.3, 0.8, BOOM_X], cut: { ...FLAP, frac: () => 0.72 }, uvUp: top, uvDown: bottom });
+    const inner = K.flyingSurface({ at: wingAt(s), far, K: Kc, normal: [0, 1, 0], spans: far ? [0.3, BOOM_X] : [0.46, 0.8, BOOM_X], cut: { ...FLAP, frac: () => 0.72 }, uvUp: top, uvDown: bottom });
     const outer = K.flyingSurface({ at: wingAt(s), far, K: Kc, normal: [0, 1, 0], wicks: 2, spans: far ? [BOOM_X, TIP_X] : [BOOM_X, 2.6, 3.8, TIP_X - 0.1, TIP_X], cut: { ...AILERON, frac: () => 0.74 }, uvUp: top, uvDown: bottom });
     if (!far) skin.push(...K.tracks({ sign: s, at: wingAt(s), xs: [3.3, 4.3], hinge: () => 0.73, long: 0.7, rx: 0.045, ry: 0.07, uv: uvBottom }));
     if (s < 0) { inner.hinge?.axis.negate(); outer.hinge?.axis.negate(); }
@@ -87,7 +87,7 @@ export function* steps({ far = false } = {}) {
 
     // the boom, and on its end one half of the wishbone tail
     skin.push(K.pod({ ...BOOM(s), n: far ? 6 : 12, uvTop, uvBottom }));
-    if (!far && !K.GRADE.plain) { const sc = scoop({ x: s * BOOM_X, z: 1.75, long: 0.75, wide: 0.1, high: 0.12, skinY: K.podBody(BOOM(s)).topY, uv: uvTop }); skin.push(...sc.skin); dark.push(...sc.dark); }          // cooling air for the wheel bay and what sits behind it
+    if (!far && !K.GRADE.plain) { const sc = scoop({ x: s * BOOM_X, z: 2.9, long: 0.75, wide: 0.1, high: 0.12, skinY: K.podBody(BOOM(s)).topY, uv: uvTop }); skin.push(...sc.skin); dark.push(...sc.dark); }          // cooling air; behind the wheel's bay, which needs the room under the skin
     const fin = K.flyingSurface({
       at: finAt(s), far, K: Kc, normal: finNormal(s), wicks: 2, spans: far ? [-0.2, FIN_L + 0.03] : [-0.2, 0, 0.9, 1.8, FIN_L - 0.2, FIN_L + 0.03],
       cut: { ...RUDDERVATOR, frac: st => 1 - lerp(0.7, 0.46, st.s / FIN_L) / K.chordOf(st) },

@@ -93,16 +93,16 @@ export function* steps({ far = false } = {}) {
     }
     // the tailplane tilts whole: trailing edge up to pitch up (a negative turn about +X), and a little with roll
     const pivot = [s * STAB_PIVOT[0], STAB_PIVOT[1], STAB_PIVOT[2]];
-    F.mover(out, 'stab' + side, F.allMoving({ at: stabAt(s), spans: far ? [0.3, 2.5, 2.62] : [0.3, 0.9, 1.7, ...tipSpans(2.62, 0.34)], wicks: 2, pivot, far }), pivot, [1, 0, 0], { pitch: -16 * DEG, roll: -s * 5 * DEG, max: 22 * DEG });
+    F.mover(out, 'stab' + side, F.allMoving({ at: stabAt(s), spans: far ? [0.3, 2.5, 2.62] : [0.5, 0.9, 1.7, ...tipSpans(2.62, 0.34)], wicks: 2, pivot, far }), pivot, [1, 0, 0], { pitch: -16 * DEG, roll: -s * 5 * DEG, max: 22 * DEG });
     // what makes the body more than a tube: a blister low
     // on the nose that the two gun barrels come out of
     if (!far) skin.push(
       K.pod({ x: s * 0.53, y: -0.36, rx: 0.15, ry: 0.19, n: 10, uvTop: F.uvBottom, uvBottom: F.uvBottom, stations: [[-6.36, 0.3], [-6.1, 0.82], [-5.5, 1], [-4.9, 0.8], [-4.2, 0.04]] }),
     );
   // a small fairing over the tailplane's pivot
-    if (!far) skin.push(K.pod({ x: s * 0.55, y: STAB_Y, rx: 0.22, ry: 0.11, n: 10, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[4.95, 0.04], [5.4, 0.9], [6.0, 1], [6.9, 0.9], [7.25, 0.04]] }));
+    if (!far) skin.push(K.pod({ x: s * 0.63, y: STAB_Y, rx: 0.17, ry: 0.11, n: 10, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[4.95, 0.04], [5.4, 0.9], [6.0, 1], [6.9, 0.9], [7.25, 0.04]] }));
     const u = underAt(s);
-    skin.push(...K.flyingSurface({ at: u, spans: far ? [-0.25, 0.8] : [-0.25, 0, 0.4, 0.75, 0.8], normal: u.normal, K: far ? 2 : 8, uvUp: F.down, uvDown: F.down }).fixed);
+    skin.push(...K.flyingSurface({ at: u, spans: far ? [-0.25, 0.8] : [-0.05, 0.4, 0.75, 0.8], normal: u.normal, K: far ? 2 : 8, uvUp: F.down, uvDown: F.down }).fixed);
     yield;
     if (!far) skin.push(...K.fillet({ body: BODY, at: u, normal: u.normal, from: -0.25, r: 0.1, K: 8, M: 3, uvUp: F.down, uvDown: F.down }));
     if (far) continue;
@@ -122,7 +122,7 @@ export function* steps({ far = false } = {}) {
   }
 
   // the fin and its rudder
-  const f = F.fin({ at: finAt(), far, single: true, spans: [-0.3, 0, 0.3, 1.3, 2.2, ...tipSpans(3.05, 0.29)], wicks: 2, cut: RUDDER });
+  const f = F.fin({ at: finAt(), far, single: true, spans: [far ? -0.3 : -0.04, 0.3, 1.3, 2.2, ...tipSpans(3.05, 0.29)], wicks: 2, cut: RUDDER });
   skin.push(...f.fixed);
   yield;
   if (!far) skin.push(...K.fillet({ body: BODY, at: finAt(), normal: finAt().normal, from: -0.3, r: 0.2, out: 0.28, to: RUDDER.a - 0.03, K: 12, uvUp: F.up, uvDown: F.up }));
