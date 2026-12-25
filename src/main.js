@@ -18,6 +18,7 @@ import { game, emit, on } from './game.js';
 import { Takeoff } from './takeoff.js';
 import { Ahead, friendAhead } from './ahead.js';
 import { makeReplay } from './replay.js';          // replay: end replay
+import { makeKillCam } from './killcam.js';        // replay: end replay
 import { Governor, Beat } from './governor.js';
 import { install as scenery } from './scenery.js';
 import { install as arsenal } from './arsenal.js';
@@ -505,6 +506,7 @@ function workAhead() {
   ahead.step();
 }
 let replay = null;                               // replay: the flight just flown, seen again (src/replay.js) end replay
+let killcam = null;                              // replay: a glimpse from the missile's eye (src/killcam.js) end replay
 let photo = null;                                // photo mode (src/photo.js): the game frozen, the camera the player's own
 const heard = { flight: null, combat: null, camera, view: '', started: false, input: null, dead: false, film: false, scenery: null };      // what the sound needs to know each frame
 const still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false, targetHold: false, lookX: 0, lookY: 0, lookActive: false, lookDX: 0, lookDY: 0 };
@@ -522,6 +524,7 @@ function tick(now) {
   let input = controls.poll(dt);
   if (nav.panel) input = still;                   // ...and while one is up the jet gets no orders from it
   else if (nav.held) input.gun = false;           // (Cross, still down from pressing a menu button, is not the gun)
+  if (killcam?.on) input = killcam.hands;         // replay: (the jet flies itself level while the picture is elsewhere) end replay
   const down = started && combat.player.dead;
   if (!paused) {
     if (film.on && film.padPressed()) film.skip();          // (any button of a controller ends the take-off film)
@@ -566,7 +569,7 @@ function tick(now) {
     draw();
     if (PERF) t2 = performance.now();
     hud.view = rig.mode;
-    if (started && hudOn && !photo?.on && !film.on) { hud.draw(combat, camera, flight, simTime, rig.mode === 'cockpit'); emit('hud', hud, camera, simTime); } else hud.clear();
+    if (started && hudOn && !photo?.on && !film.on && !killcam?.on) { hud.draw(combat, camera, flight, simTime, rig.mode === 'cockpit'); emit('hud', hud, camera, simTime); } else hud.clear();
     if (PERF) t3 = performance.now();
   }
   emit('frame', dt);
@@ -874,6 +877,7 @@ async function boot() {
   game.photo = photo = makePhoto({ game, flight, camera, jet, rig, world, menu: ui.menu, redraw: () => { pauseDraws = 24; } });
   step('Arming…', 0.9);
   game.replay = replay = makeReplay({ game, flight, camera, jet, combat, world, sound });      // replay: end replay
+  game.killcam = killcam = makeKillCam({ game, flight, combat, rig, world });                  // replay: end replay
   // the display points at what a mission is asking for, and its radar shows the land
   // (`at` is a list of places the objective is about, { x, y, z } each: the display marks them)
   on('mission:objective', o => { hud.goal = !!(o && o.text); hud.marks = o && Array.isArray(o.at) && o.at.length ? o.at : null; });

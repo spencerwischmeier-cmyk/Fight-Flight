@@ -180,7 +180,8 @@ body.film .tools,.flying.film .tools{opacity:0;pointer-events:none;transition:no
 #film-skip{position:fixed;right:calc(var(--gr) + 14px);bottom:calc(var(--gb) + 10px);margin:0;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-dim);pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.7)}
 #film-skip[hidden]{display:none}
 /* the Take-off row is for the Settings sheet on the title screen only (the pause menu is full) */
-#menu:not(.settings) #row-takeoff{display:none}
+#menu:not(.settings) #row-takeoff,#menu:not(.settings) #row-killcam{display:none}
+body.killcam .hud,body.killcam #hudc{visibility:hidden}
 @media (max-width:520px){.read:nth-child(3){display:none}}
 </style>
 <div class="hud" id="hud">
@@ -393,6 +394,7 @@ body.ready #status::after{display:none}
       <div class="row" id="row-enemies"><span>Enemy jets</span><div class="seg"><button data-enemies="1" aria-pressed="true">On</button><button data-enemies="0" aria-pressed="false">Off</button></div></div>
       <div class="row"><span>Pull back to climb</span><div class="seg"><button data-invert="0" aria-pressed="true">On</button><button data-invert="1" aria-pressed="false">Off</button></div></div>
       <div class="row" id="row-level" hidden><span>Difficulty</span><div class="seg"><button data-level="easy" aria-pressed="false">Easy</button><button data-level="normal" aria-pressed="true">Normal</button><button data-level="hard" aria-pressed="false">Hard</button></div></div>
+      <div class="row" id="row-killcam"><span>Kill camera</span><div class="seg"><button data-killcam="0" aria-pressed="true">Off</button><button data-killcam="1" aria-pressed="false">On</button></div></div>
     </div>
     <div class="col pairs">
       <div class="row"><span>Music</span><div class="seg"><button data-music="0" aria-pressed="false">Off</button><button data-music="1" aria-pressed="false">Quiet</button><button data-music="2" aria-pressed="true">Loud</button></div></div>
