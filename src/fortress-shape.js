@@ -14,7 +14,7 @@ export const NAME = 'Nightwharf';
 export const SPAN = 216, BREAK = 26;
 export const TOP_TRIANGLES = 25000;
 
-const TOP = [0.215, 0.235, 0.250], BOT = [0.330, 0.345, 0.355], DECK = [0.140, 0.145, 0.150], STEEL = [0.30, 0.31, 0.32];
+const TOP = [0.165, 0.182, 0.196], BOT = [0.275, 0.290, 0.300], DECK = [0.110, 0.115, 0.120], STEEL = [0.30, 0.31, 0.32];
 const RUST = [0.40, 0.105, 0.035], CREAM = [0.62, 0.58, 0.46], DARK = [0.018, 0.018, 0.022], METAL = [0.13, 0.12, 0.11];
 const WARM = [1, 0.62, 0.27], COLD = [0.55, 0.85, 1], EMBER = [1, 0.27, 0.05];
 
@@ -189,7 +189,7 @@ export function buildFortressHull(half = 0, far = false) {
       if (!far) {
         // the wing's red tips and cream stripe, the covers of its flap tracks, a walkway along its back, a line of lamps under it
         for (const x of [31, 47, 62, 84]) { const w = wingAt(x); put(block(mx * x, w.y - w.thick * 0.18, w.trail - 6, 1.5, -1.7, 15, BOT, 0.5)); }
-        for (const x of [18, 32, 47, 63, 78, 90]) { const w = wingAt(x); put(block(mx * x, w.y + w.thick * 0.38, w.lead + (w.trail - w.lead) * 0.36, 7, 0.55, (w.trail - w.lead) * 0.16, DECK, 0.86)); }
+        for (const x of [33, 41, 63, 71, 79, 87]) { const w = wingAt(x); put(block(mx * x, w.y + w.thick * 0.3, w.lead + (w.trail - w.lead) * 0.31, 4.5, w.thick * 0.2 + 0.45, (w.trail - w.lead) * 0.09, DECK, 0.9)); }
         for (const x of [27, 54.5, 84]) { const w = wingAt(x); put(block(mx * x, w.y - w.thick * 0.42, w.lead + 11, 0.7, -0.5, 0.7, WARM), 0, 2.4); }
               }
     }
@@ -236,7 +236,7 @@ export function buildFortressHull(half = 0, far = false) {
   } else {
     put(hull(rowsOf(AFT, far, 4), n, body, far, { nozzle: 26, bands: far ? null : [[-99, body], [76, RUST]] }));
     for (const mx of [1, -1]) {
-      put(panel([9.5, 5], 78, FIN, TOP, BOT, far, mx));
+      put(panel([9.5, 5], 78, FIN, TOP, TOP, far, mx));
       if (!far) { const s = 24, x = 9.5 + Math.cos(CANT) * s; put(block(mx * (x + 0.2), 5 + Math.sin(CANT) * s, 80.5, 1.6, 1.4, 5, RUST, 0.7)); }
     }
     // the plane across the tops of the fins

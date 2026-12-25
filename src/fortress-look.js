@@ -25,12 +25,14 @@ export function fortressMaterial(far, life, lights) {
       .replace('#include <color_fragment>', `#include <color_fragment>
         {
           vec2 on = vFace.y > 0.6 ? vShip.xz : vFace.x > vFace.z ? vShip.zy : vShip.xy;
-          vec2 cell = on / vec2(4.2, 2.8); cell.x += 0.5 * mod(floor(cell.y), 2.0);
-          float px = max(fwidth(cell.x), fwidth(cell.y)), show = clamp(1.0 - px * 3.0, 0.0, 1.0);
-          vec2 edge = min(fract(cell), 1.0 - fract(cell)) * vec2(4.2, 2.8);
-          float seam = 1.0 - smoothstep(0.03, 0.06 + px * 2.5, min(edge.x, edge.y));
-          float plate = fract(sin(dot(floor(cell), vec2(12.99, 78.23))) * 43758.5);
-          diffuseColor.rgb *= mix(1.0, (0.86 + 0.26 * plate) * (1.0 - 0.5 * seam), show);
+          // (each row of plates starts somewhere else and no two rows alike, or it reads as brickwork)
+          float row = floor(on.y / 3.4);
+          vec2 cell = vec2(on.x / 7.2 + fract(sin(row * 12.99) * 437.58), on.y / 3.4);
+          float px = max(fwidth(cell.x) * 2.0, fwidth(cell.y)), show = clamp(1.0 - px * 3.5, 0.0, 1.0);
+          vec2 edge = min(fract(cell), 1.0 - fract(cell)) * vec2(7.2, 3.4);
+          float seam = 1.0 - smoothstep(0.012, 0.03 + px * 1.6, min(edge.x, edge.y));
+          float plate = fract(sin(dot(floor(cell), vec2(12.99, 78.23))) * 43758.5), wide = fract(sin(dot(floor(on / vec2(23.0, 9.0)), vec2(39.3, 11.1))) * 1753.5);
+          diffuseColor.rgb *= mix(1.0, (0.92 + 0.13 * plate) * (1.0 - 0.3 * seam), show) * (0.86 + 0.2 * wide);
           diffuseColor.rgb *= vTag.x < 0.999 ? mix(0.1, 1.0, vTag.x) : 1.0;
         }`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n        totalEmissiveRadiance += vColor.rgb * vTag.y * uLights * clamp(vTag.x, 0.0, 1.0) + vec3(0.5, 0.3, 0.14) * max(vTag.x - 1.0, 0.0);');

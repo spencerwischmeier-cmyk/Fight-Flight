@@ -8,7 +8,7 @@
 // News it sends: 'fortress' (it is there), 'fortress:part', 'fortress:phase', 'fortress:arrive', 'fortress:down'
 // (docs/MODELS-ENEMY.md says what comes with each).
 import * as THREE from 'three';
-import { game } from './game.js';
+import { game, on } from './game.js';
 import { NAME, PARTS, CORE, BREAK, HANGAR, LAMPS, solid } from './fortress-shape.js';
 import { FortressMeshes } from './fortress-look.js';
 
@@ -50,6 +50,7 @@ export class Fortress {
     this.last = new THREE.Vector3(1e6, 0, 0);
     this.aim = PARTS.filter(p => p.kind === 'turret').map(() => [0, 0.3]);
     this.burning = [];                   // parts shot away, burning where they stood: { at, half, since }
+    this.mark = null;                    // the one part of it the round map shows (with the chosen one)
     this.route = []; this.leg = 0; this.laid = 0; this.waves = false;
     slots.forEach((e, i) => { e.fort = PARTS[i]; e.fortI = i; e.box = 2600; e.plain = true; });          // (box: past this only the chosen part is boxed; plain: only the chosen part is named)
   }
@@ -161,8 +162,10 @@ export class Fortress {
     if (this.phase === 'falling') { this._falling(dt); return; }
     this._fly(dt); this._place();
     let hit = false;
+    this.mark = null;
     for (const e of this.slots) {
       if (!e.alive) continue;
+      this.mark ??= e;
       this._ride(e);
       if (e.hp < e.maxHp) hit = true;
       L[e.fort.tag] = C.now < e.hitT ? 2 : 1;
@@ -378,7 +381,7 @@ export class Fortress {
     if (!this.busy) { if (this.laid < 8 || !this.hidden) this.look.hide(this.laid < 6); this.hidden = this.laid >= 6; return; }
     this.hidden = false;
     const C = this.C;
-    if (this.up) this.look.lights.value = this.lit = (C.lights ?? true) ? 1 : 0.4;
+    if (this.up) this.look.lights.value = this.lit = (C.lights ?? true) ? 1 : 0.25;
     this.near = camera.position.distanceTo(this.pos) < NEAR;
     this.look.draw(this.halves, { near: this.near, aim: this.aim, dish: this.dish, open: this.open });
   }
@@ -391,10 +394,12 @@ export class Fortress {
       this.world(e.fort.nozzle, _a, 0);
       if (up && e.alive) {
         S.add(_a, Math.max(5.2, d * 0.0021), 9 * behind, 4.2 * behind, 1.7 * behind, 0, 0, 0);
-        if (d < 5000) for (let j = 1; j <= 4; j++) {
-          _b.copy(_a).addScaledVector(this.fwd, -5.4 * j);
-          const f = (1 - j * 0.2) * (0.5 + 0.5 * behind);
-          S.add(_b, (4.6 - 0.72 * j) * (1 + 0.07 * Math.sin(now * 37 + j * 2 + e.fortI)), 9 * f, 3.6 * f, 1.5 * f, 0, 0, 0);
+        // (close enough for beads to show as beads, twice as many, overlapping)
+        const N = d < 1500 ? 9 : 4, gap = 21 / N;
+        if (d < 5000) for (let j = 1; j <= N; j++) {
+          _b.copy(_a).addScaledVector(this.fwd, -gap * j);
+          const u = j / N, f = (1 - u * 0.85) * (0.4 + 0.5 * behind) * (N > 4 ? 0.62 : 1);
+          S.add(_b, (4.4 - 2.9 * u) * (1 + 0.07 * Math.sin(now * 37 + j * 2 + e.fortI)), 9 * f, 3.6 * f, 1.5 * f, 0, 0, 0);
         }
       } else S.add(_a, Math.max(5 + Math.sin(now * 23 + e.fortI * 2), d * 0.0014), 9, 2.4, 0.3, 0.35, Math.floor(now * 15) + e.fortI, 1, 0.16);
     }
@@ -407,5 +412,30 @@ export class Fortress {
     }
   }
 }
+// ---------------------------------------------------------------- on the flat display
+// Sixteen boxes on one ship would bury it: the chosen part has the usual box (src/hud.js), the others a small mark, a
+// ring on an engine and a square on what shoots; and along the top, the ship's name and how much of it is left.
+const INK = '#fff6e6', EDGE = 'rgba(20,12,6,0.55)', RED = '#ff6a52', AMBER = '#ffbe6b';
+on('hud', hud => {
+  const F = game.combat?.fortress;
+  if (!F?.up) return;
+  const g = hud.g, C = F.C;
+  for (let pass = 0; pass < 2; pass++) {
+    g.beginPath();
+    for (const e of F.slots) {
+      if (!e.alive || !e.on || e === C.target) continue;
+      const x = e.sx, y = e.sy, r = e.fort.kind === 'core' ? 7 : 3.2;
+      if (e.fort.kind === 'engine' || e.fort.kind === 'core') { g.moveTo(x + r, y); g.arc(x, y, r, 0, 6.3); } else g.rect(x - 2.6, y - 2.6, 5.2, 5.2);
+    }
+    g.strokeStyle = pass ? INK : EDGE; g.lineWidth = pass ? 1.3 : 3.4; g.globalAlpha = 0.85; g.stroke(); g.globalAlpha = 1;
+  }
+  if (F.pos.distanceTo(C.player.pos) > 14000) return;
+  const h = Math.max(0, Math.min(1, F.health)), w = Math.min(150, hud.w * 0.34), x = hud.w / 2 - w / 2, y = (hud.w > hud.h ? 0.075 : 0.2) * hud.h;
+  g.fillStyle = EDGE; g.fillRect(x - 1, y - 1, w + 2, 5); g.fillStyle = F.phase === 'open' ? RED : h > 0.4 ? INK : AMBER; g.fillRect(x, y, w * h, 3);
+  g.font = "600 9px 'Saira', system-ui, sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = EDGE; g.lineWidth = 3;
+  const words = F.phase === 'open' ? `${NAME.toUpperCase()}  CORE OPEN` : NAME.toUpperCase();
+  g.strokeText(words, hud.w / 2, y - 8); g.fillStyle = INK; g.fillText(words, hud.w / 2, y - 8);
+});
+
 let PLAYER = { isPlayer: true };
 export function playerIs(target) { PLAYER = target; }          // (combat.js hands over its own marker for "the player" as it starts: this file must not import it back)
