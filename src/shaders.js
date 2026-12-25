@@ -57,6 +57,8 @@ const float SOFT_K = 0.05;           // how much of the noise's swing is lost fo
 // how far a covered column is filled in at this height: not in a tower's upper part, and (w) not right at the bottom, so a
 // storm's deck hangs in lumps instead of ending in a ruled line
 float fillAt(float h) { return uCloudLook.z * (1.0 - smoothstep(0.24, 0.42, h)) * (uCloudLook.w > 0.0 ? smoothstep(0.0, uCloudLook.w, h) : 1.0); }
+// (w under 0: how much a heap is filled in at its foot, so a fair-weather cloud sits on one flat base instead of on legs with a hollow between)
+float footAt(float hr) { return max(-uCloudLook.w, 0.0) * (1.0 - smoothstep(0.05, 0.45, hr)); }
 vec4 weatherAt(vec2 xz) { return textureLod(uWeather, (xz - uDrift.xy) * INV_WORLD, 0.0); }
 
 // How solid the noise says a point is, 0 to 1. Dusk's towers are torn and stringy (n.r); with uDrift.z at 1 (billow in
@@ -79,7 +81,7 @@ float cloudDensity(vec3 p, vec4 w, float lod, bool detail) {
   float prof = smoothstep(0.0, 0.06, hr) * smoothstep(1.0, 0.3, hr);
   float covH = w.r * prof * (1.0 - 1.1 * uCloudLook.z * smoothstep(0.19, 0.36, h));    // (a storm's towers are heaped, not solid, above their deck)
   vec4 n = textureLod(uShape, p * SHAPE_SCALE + uWind, lod);
-  float base = saturate(lumps(n) + fillAt(h) * w.r);
+  float base = saturate(lumps(n) + (fillAt(h) + footAt(hr)) * w.r);
   float d = remap(base, 1.0 - covH, 1.0, 0.0, 1.0);
   if (d <= 0.0) return 0.0;
   if (detail) {
@@ -103,7 +105,7 @@ vec3 cloudShare(vec3 p, vec4 w, float lod, vec3 jit) {
   if (h <= 0.0 || hr >= 1.0) return vec3(0.0);
   float covH = w.r * smoothstep(0.0, 0.06, hr) * smoothstep(1.0, 0.3, hr) * (1.0 - 1.1 * uCloudLook.z * smoothstep(0.19, 0.36, h));
   vec4 n = textureLod(uShape, p * SHAPE_SCALE + uWind + jit * (exp2(lod) / 128.0), lod);
-  float base = min(lumps(n) + fillAt(h) * w.r, 1.0);
+  float base = min(lumps(n) + (fillAt(h) + footAt(hr)) * w.r, 1.0);
   float soft = SOFT_K * lod, x = max(base, 0.0) - 1.0 + covH;
   if (x <= -soft || covH < 0.002) return vec3(0.0, 160.0 * min(x + soft, 0.0), 0.0);
   float share = soft > 0.001 ? smoothstep(-soft, soft, x) : 1.0;

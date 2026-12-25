@@ -283,7 +283,7 @@ export class World {
     const S = 12 / 65536, wind = this.field.uWind.value, n = this._shape(x * S + wind.x, y * S + wind.y, z * S + wind.z);
     const fbm = n[1] * 0.625 + n[2] * 0.25 + n[3] * 0.125;
     const torn = ((n[0] - (fbm - 1)) / (2 - fbm) - 0.61) * 2.9, b = this.cloudBillow || 0;
-    const base = Math.min(1, Math.max(0, torn + (0.46 + (n[1] * 0.45 + n[2] * 0.27 + n[3] * 0.28 - 0.68) * 3.4 - torn) * b + this.cloudFill * cov * (1 - ss(0.24, 0.42, h)) * (this.cloudRag > 0 ? ss(0, this.cloudRag, h) : 1)));
+    const base = Math.min(1, Math.max(0, torn + (0.46 + (n[1] * 0.45 + n[2] * 0.27 + n[3] * 0.28 - 0.68) * 3.4 - torn) * b + cov * (this.cloudFill * (1 - ss(0.24, 0.42, h)) * (this.cloudRag > 0 ? ss(0, this.cloudRag, h) : 1) + Math.max(-this.cloudRag, 0) * (1 - ss(0.05, 0.45, hr)))));
     const eaten = 0.15 - 0.11 * b, d = ((base - (1 - covH)) / covH - eaten) / (1 - eaten);        // (what the wisps eat off the edges)
     return d <= 0 ? 0 : Math.min(1, d * (1 + 2 * b)) * (0.6 + 0.8 * Math.min(1, hr)) * this.cloudDense;
   }

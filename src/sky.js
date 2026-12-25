@@ -76,7 +76,7 @@ export const SKIES = {
     water: [0.004, 0.026, 0.050], glint: 0.5, sea: [1, 0],
     cloudSun: 1, cloudAmb: 0.85, landSun: 1, landAmb: 1, env: 1.8,
     // fair-weather heaps on one flat base, round-topped, in streets down the wind with clear lanes between: many small, a few big
-    cloud: { kind: 'puffs', lift: 0, dense: 1, fill: 0.3, billow: 0.75, streets: 0.10, drift: 9, clear: 0.72, whole: 0.96, cover: 0.95, thick: [0.05, 0.30] },
+    cloud: { kind: 'puffs', lift: 0, dense: 1, fill: 0.3, ragged: -0.45, billow: 0.75, streets: 0.10, drift: 9, clear: 0.72, whole: 0.96, cover: 0.95, thick: [0.05, 0.30] },
     lamps: 0,
   },
   // a heavy grey sheet overhead with brighter breaks in it: flat light, no sun to be seen, a dark sea
