@@ -180,7 +180,7 @@ square, 30.5 km from the middle of the nearest other island and 42 km from the s
 - `town` Candle Bay (58269, 12799), 6 m up, on the south shore just inside the mouth. `station` Farwatch (61337, 10333), 64 m up, on a shelf over the water near the head,
   opposite the glacier. `{ name, x, y, z, inland }`; both level for 230 (150) m each way along the shore. Scenery: nothing can be hit yet.
 - `ledges`: eleven level places above the Sound, mouth to head, 7 to 267 m up, for guns, radars and launchers: `{ x, y, z }`.
-- `bergs`: `{ x, z, r, top }`. 14 stand outside the mouth with 148 m and more of water between them (the biggest 200 m across the middle, none over 85 m high), 8 small ones in the Sound.
+- `bergs`: `{ x, z, r, top }`. 14 stand outside the mouth with 146 m and more of water between them (the biggest some 360 by 550 m, none over 85 m high), 8 small ones in the Sound.
 - **Open water for ships**: south and west of (55000, 15500), and all round the island beyond 6 km from its middle. Not in the field of ice outside the mouth.
 - `heightAt` counts the icebergs; the jet is held off their walls and the Sound's as in the gorge (`keepOut`), and `between` in `src/scrape.js` counts the Sound as "between the walls" (ground warning, head-on crashes).
 
@@ -195,7 +195,7 @@ only if a flight begins there. The warm-up behind the title builds its two shade
 | The same on "Smoothest" (the gorge: 15.5 and 29,000) | 16 | 21,000 |
 | of that: icebergs and the ice front; drift ice; the settlements | 3 | 4,300; 920; 1,920 |
 
-A pixel of open snow takes 8 texture reads, of rock 12 (as the gorge's), of drift ice 5 (over the sea's own 5 to 8). One new texture, 256 x 256 in two channels (0.17 MB): the ice plates.
+A pixel of open snow takes 8 texture reads, of rock 12 (as the gorge's), of a broken ice face 14 (two for its flutes and cracks), of drift ice 5 (over the sea's own 5 to 8). One new texture, 256 x 256 in two channels (0.17 MB): the ice plates.
 In the land's shader `NORTH` is the snow, `aIce` how much of a spot is ice. Snow lies where the ground is not too steep; its brightness (`white`) is set so that noon stays below white. `world.chill(k)` darkens
 the water, from 17 km out to 9. To move an iceberg or add one, change a line of `BERGS`; `driftAt` says where the plates lie. `node tools/scenerynorthtest.node.mjs` checks all of it (23 checks).
 

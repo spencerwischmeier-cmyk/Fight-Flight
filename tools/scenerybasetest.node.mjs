@@ -92,11 +92,11 @@ check(sh.lit.length === (big.n + 1) ** 2, 'the hills\' shadows still work out on
 // ---- clouds: each sky has its own, and the fight's questions agree with what is drawn
 const dusk = makeWeather(), noiseTex = makeNoise2D(), noise = { data: noiseTex.image.data, N: noiseTex.image.width };
 dusk.data = dusk.texture.image.data;
-const maps = {}, ms = {};
+const maps = {}, ms = {}, cpuNow = () => { const c = process.cpuUsage(); return (c.user + c.system) / 1000; };      // (this process's own time: another busy program must not fail a check)
 for (const name of SKY_NAMES) {
-  const t = performance.now();
+  const t = cpuNow();
   maps[name] = makeSkyClouds(name === 'dusk' ? { kind: 'towers' } : SKIES[name].cloud, dusk, noise);
-  ms[name] = Math.round(performance.now() - t);
+  ms[name] = Math.round(cpuNow() - t);
 }
 const share = m => { let n = 0; for (const v of m.cov) if (v > 0.003) n++; return n / m.cov.length; };
 const full = m => { let n = 0; for (const v of m.cov) if (v > 0.5) n++; return n / m.cov.length; };

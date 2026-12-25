@@ -198,7 +198,14 @@ void main() {
     if (vIce > 0.01) {
       float sheer = smoothstep(0.20, 0.48, steep), line = abs(fract(dot(p, vec2(0.30, -0.95)) / 47.0 + 1.5 * mid + 2.0 * big) - 0.5) * 2.0, wide = 0.06 + 0.16 * smoothstep(0.40, 0.60, fine);
       float crack = (1.0 - smoothstep(wide, wide + 0.10 + metres / 26.0, line)) * (1.0 - smoothstep(4.0, 20.0, metres)) * smoothstep(48.0, 62.0, h) * max(smoothstep(0.02, 0.06, steep), (1.0 - smoothstep(110.0, 330.0, h)) * smoothstep(0.40, 0.52, mid + 0.4 * (big - 0.5)));      // (it cracks where it steepens and as it nears its cliff)
-      vec3 blue = mix(vec3(0.13, 0.33, 0.44), vec3(0.50, 0.66, 0.75), clamp(0.55 + 2.4 * face + 1.4 * (strata - 0.5), 0.0, 1.0));
+      // (a broken face: pale, fluted from top to bottom, split by a few deep blue cracks, in level beds that hardly show, bluer towards the water)
+      float flute = 0.5, split = 0.0;
+      if (sheer > 0.01) {
+        float run = (Ng.x * Ng.x > Ng.z * Ng.z ? p.y : p.x) + 0.22 * vWorld.y + 9.0 * (fine - 0.5);
+        flute = textureLod(uNoise, vec2(run / 88.0, vWorld.y / 640.0), log2(metres * 2.9)).g; split = smoothstep(0.60, 0.68, textureLod(uNoise, vec2(run / 310.0 + 0.37, vWorld.y / 1500.0), log2(metres * 0.83)).g + 0.10 * (flute - 0.5));
+      }
+      vec3 blue = mix(vec3(0.26, 0.47, 0.58), vec3(0.56, 0.68, 0.76), clamp(0.30 + 1.9 * (flute - 0.32) + 1.3 * face + 0.6 * (strata - 0.5) + 0.010 * h, 0.0, 1.0));
+      blue = mix(blue, vec3(0.07, 0.24, 0.36), 0.8 * split);
       vec3 ice = mix(white * mix(vec3(0.95, 1.0, 1.0), vec3(0.60, 0.80, 0.90), smoothstep(0.38, 0.62, mid + 0.5 * (big - 0.5)) * smoothstep(620.0, 200.0, h)), blue, sheer);      // (bare ice where the wind has swept it)
       ice = mix(ice, vec3(0.07, 0.21, 0.30), 0.85 * crack * (1.0 - sheer)) * mix(vec3(0.42, 0.68, 0.76), vec3(1.0), smoothstep(0.5, 5.0, h));
       ice = mix(ice, stone * 1.5, 0.75 * smoothstep(0.35, 0.9, 4.0 * vIce * (1.0 - vIce)) * smoothstep(0.36, 0.60, mid + 0.4 * (fine - 0.5)));      // (rubble it carries along its edges)

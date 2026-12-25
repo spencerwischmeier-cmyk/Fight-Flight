@@ -117,12 +117,13 @@ function makeBerg(x, z, size, tall, kind, seed) {
   const rnd = mulberry(seed * 7919 + 13), lean = rnd() * 6.283, long = 0.72 + 0.5 * rnd(), turn = rnd() * 6.283, r = [], top = [], mid = [];
   for (let k = 0; k < K; k++) {
     const a = k / K * 6.2832, e = Math.hypot(Math.cos(a - turn) * long, Math.sin(a - turn) / long), slope = 0.5 + 0.5 * Math.cos(a - lean);
-    r.push(size * (0.80 + 0.34 * rnd()) / Math.max(0.6, e));
-    if (kind === 0) { top.push(tall * (0.92 + 0.14 * rnd())); mid.push(tall * (0.98 + 0.10 * rnd())); }                      // flat-topped
+    const bite = rnd();                                     // (a bay where a piece has fallen out, a corner that has stayed; not in the glacier's front, which stands shoulder to shoulder)
+    r.push(size * (seed >= 900 ? 0.94 + 0.2 * bite : bite < 0.24 ? 0.66 + 0.5 * bite : 0.86 + 0.28 * bite) / Math.max(0.6, e));
+    if (kind === 0) { const low = 0.74 + 0.32 * slope; top.push(tall * (low - 0.05 + 0.13 * rnd())); mid.push(tall * (low + 0.08 * rnd())); }      // flat-topped, a little tipped
     else if (kind === 1) { const s = 0.16 + 0.60 * slope * slope + 0.12 * rnd(); top.push(tall * s); mid.push(tall * (0.45 + 0.75 * slope * slope)); }  // a wedge, one peak
     else { const s = Math.abs(Math.cos(a - lean)); top.push(tall * (0.12 + 0.62 * s + 0.16 * rnd())); mid.push(tall * (0.20 + 0.85 * s * s)); }          // two horns with a low saddle between
   }
-  return { x, z, r, top, mid, peak: tall * (kind === 0 ? 1.02 : kind === 1 ? 0.8 : 0.3), reach: Math.max(...r) };
+  return { x, z, r, top, mid, peak: tall * (kind === 0 ? 0.94 : kind === 1 ? 0.8 : 0.3), reach: Math.max(...r) };
 }
 // (the big ones stand in a field outside the mouth with 260 m and more of water between any two: room for a wing and a turn; small ones in the Sound)
 export const BERGS = [
@@ -136,7 +137,7 @@ export const FRONT = (() => {
   for (let a = -2.6; a < 0.9; a += 0.088) {                 // round the end of the Sound, where ice stands behind the water
     const x = c[0] + Math.cos(a) * (c[2] + 16), z = c[1] + Math.sin(a) * (c[2] + 16);
     if (toIce(x + Math.cos(a) * 60, z + Math.sin(a) * 60).d > -20) continue;
-    out.push(makeBerg(x + (rnd() - 0.5) * 22, z + (rnd() - 0.5) * 22, 34 + rnd() * 16, 58 + rnd() * 20, rnd() < 0.7 ? 0 : 1, 900 + out.length));
+    out.push(makeBerg(x + (rnd() - 0.5) * 22, z + (rnd() - 0.5) * 22, 42 + rnd() * 17, 56 + rnd() * 24, rnd() < 0.88 ? 0 : 1, 900 + out.length));
   }
   return out;
 })();
