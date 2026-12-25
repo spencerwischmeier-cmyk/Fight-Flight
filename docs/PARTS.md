@@ -327,6 +327,27 @@ feel". `docs/AIRCRAFT.md` is the contract for a flyable aircraft.
   `.arms`, `.arches`, `.falls`); `flight.walls` holds the jet off sheer rock. Clouds drift: whoever reads `uWeather` takes off `uDrift.xy`.
 - **Music**: `home-firstlight` (mood 'home'). Effects: `beamStart`, `bombDrop`.
 
+## Added in round 11 (Dec 25; each part's own guide has the details)
+
+- **Fifteen owners**: SMOOTH, HUD, REPLAY, SOUND, HANGAR, JETS, DETAIL, LOOK, LIGHT, SKY, WORLD, ARSENAL, PILOTS, FOES, MISSIONS.
+- **Rock** (`src/scrape.js`, gorge only): `flight.rub`, `flight.rocky` (walls near: the fight's own ground rule leaves them alone), `flight.elbow` (room a wing
+  needs), `flight.carry`. Damage by rock has the reason 'rock'. **Gun help** close up: `src/aim.js` (`AIM.share` by level). `flight.vector` (thrust that steers) and `fly.vector` in an airframe's numbers.
+- **Display** (`docs/HUD.md`): `hud.word(text, pos, kind)` puts a word at a spot in the world (`src/spots.js`), `hud.room` / `hud.claim` say what part of the picture is taken,
+  `hud.radar.range` (the reach now), `hud.boss` (a big enemy's bar), the big map (`src/bigmap.js`, `controls.on.map`).
+- **Replay** (`docs/REPLAY.md`): `src/tape.js` records, `src/replay.js` plays (`game.replay`), `src/killcam.js` (`game.killcam`, a setting, off). Anything new the fight draws needs a line in tape and replay to show there.
+- **Sound** (`docs/SOUND.md`): `sound.voicesAre` ('full', 'less', 'off'), `play(name, { of, due, dry })` (`of`: a thing in the world it comes from), chatter (`src/chatter.js`, lines in `chatter-lines.js`),
+  moods 'duel', 'home', 'low', 'boss', 'storm'. `game.scenery.falls` (0 to 1) drives the waterfall.
+- **Career** (`src/progress-career.js`): grades; `game.progress.give('paint', id)`, `give('jet', id)`; `prize` on an airframe (the VT-70 Wolfsbane, `clear-nightwharf`), `forSale(a)`, `prizeOf(medal)`. Settings from the title are in `src/hangar-settings.js`.
+- **Paint shop** (`docs/LOOK.md`): `src/paint-own.js` (designs, `paintFor(id, aircraft)`), `paint-patterns.js`, `paint-shop.js` (live painting). A scheme with `won` cannot be bought.
+- **Aircraft**: `stages` build a shape part by part; `Inputs.bay` (0 to 1) opens weapon bays, `bays` and `riding[i].leave` say where a missile leaves; `flight.bay`. Wheel wells are cut into the skin. Up to 32,000 triangles for the player's own, 2,500 for a friend.
+- **Picture**: `src/grade.js` holds one grade per sky (a sky with none gets the plain one). Skies now: dawn, noon, dusk, night, overcast, storm, mist, rainbow. `game.scenery.changeSky(name, seconds)` turns the weather in flight; `scenery.wet` (glass and skin), `scenery.rain`.
+- **World**: `heightAt(x, z, y)` knows arches when given a height; `combat.archNear`, `combat.arch`; `src/ground.js`, `life.js`, `crags.js`.
+- **Fight**: news `eject`, `rock`, `friend:engage`, `ace:phase`, `ace:flares`, `ace:down`, `ace:den`, `route:end`, `hideout:down`; `gunhit` also says what was hit. `combat.chutes`; every craft is a `class Craft` (new fields go in its constructor).
+  `combat.spawnAce({...})` (duels, `src/duels.js`), `route: 'gorge'` (`src/routes.js`), `combat.ledges()`; `combat.spawnHideout({...})` and `spawnCruiser({...})`, each with `ahead()` to build it before it is needed.
+- **Missions**: rivals (`src/mission-rivals.js`, ids `rival-...`), Needle's Eye (`src/mission-needle.js`), the daily card.
+- **Pictures without a browser or its queue**: `tools/softview.mjs` (aircraft), `shapeview.mjs` (any vertex-coloured shape), `sceneryview.mjs` (sea, land), `skysoft.mjs` (sky, clouds), `hudlook.mjs` (display), `gradelab.mjs` (the final picture); `mixlab.mjs` for sound;
+  `glsltest.node.mjs` compiles every shader.
+
 ## Sound (src/audio.js, reached as `game.sound`)
 
 - `say(key, opts)` queues a radio or cockpit line. The recorded lines are listed in `src/sounds.js` (`VOICE`); a key
