@@ -123,8 +123,8 @@ export const PAINTS = [
     about: 'White over the old grey and green, for a field with no hangars.',
     swatch: ['#cdd1d1', '#74808a', '#47534b'],
     base: '#cdd1d1', under: '#b2babe', surround: '#30353a', light: 'rgba(255,255,255,0.08)', dark: 'rgba(0,0,0,0.06)', darker: 'rgba(0,0,0,0.18)',
-    marks: { top: 'rgba(122,40,34,0.88)', bottom: 'rgba(48,56,62,0.8)', stencil: 'rgba(48,56,62,0.6)' },
-    pattern: { kind: 'splinter', a: '#cdd1d1', b: '#74808a', c: '#7a2822', d: '#47534b', seed: 4 }, number: '54', badge: 'wolf',
+    marks: { top: 'rgba(38,48,56,0.86)', stencil: 'rgba(48,56,62,0.6)' },
+    pattern: { kind: 'splinter', a: '#cdd1d1', b: '#74808a', c: '#26303a', d: '#47534b', seed: 4 }, number: '54', badge: 'wolf',
   },
   {
     id: 'lowlight', name: 'Low light', price: 3500, rough: 1.7, metal: 0.3, shine: 0.55,

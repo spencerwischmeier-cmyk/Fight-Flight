@@ -559,7 +559,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     const fins = !!(P.TAIL && P.tailFull);
     on('top', () => livery(g, 'top')); on('bottom', () => livery(g, 'bottom'));
     if (fins) for (const r of ['tailOut', 'tailIn', 'tailFlip']) on(r, () => livery(g, 'fin'));
-    g.drawImage(scheme.wear, 0, 0);
+    if (scheme.wear) g.drawImage(scheme.wear, 0, 0);      // (not there yet for the first second in the shop: flat colours until it is dry)
     on('top', () => wingMarks(g, true)); on('bottom', () => wingMarks(g, false));
     if (fins && P.finMark) { on('tailOut', () => finLetters(g, false)); on('tailFlip', () => finLetters(g, true)); }
     if (well) openWell();

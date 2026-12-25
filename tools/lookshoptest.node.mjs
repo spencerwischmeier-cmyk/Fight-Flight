@@ -2,6 +2,7 @@
 // painted on every aircraft; the quick way of painting (LivePaint) on a stand-in jet. usage: node tools/lookshoptest.node.mjs
 const soft = base => new Proxy(base, { get(t, k) { if (k in t) return t[k]; if (/Gradient$/.test(String(k))) return () => ({ addColorStop() {} });
   if (k === 'getImageData' || k === 'createImageData') return (...a) => { const [w, h] = a.length > 2 ? a.slice(2) : a; return { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }; };
+  if (k === 'drawImage') return c => { if (!c || !('width' in c)) throw new TypeError('drawImage was given no picture'); };
   return () => {}; }, set(t, k, v) { t[k] = v; if (/Style$/.test(String(k)) && typeof v === 'string' && !/^#[0-9a-f]{6}$|^rgba?\([\d., e-]+\)$/.test(v)) bad.add(v); return true; } });
 const bad = new Set();
 globalThis.document = { createElement: () => { const c = { width: 0, height: 0, style: {} }, g = soft({ canvas: c }); c.getContext = () => g; return c; } };
