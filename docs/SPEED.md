@@ -118,6 +118,10 @@ first quarter of a second), and the sheds, vehicles and people stand after some 
 
 The airfield itself, `node tools/fieldcost.node.mjs`: round 10 drew 3 to 5 things of 44,000 triangles there; round 13 draws 13 to 16 of 184,000 to 247,000 (grass 52,500, people and
 vehicles 50,400, buildings close to 37,100, trees 18,500, parked aircraft 27,800), 11 of 126,000 from 1.5 km out. Script stays under 0.1 ms.
+In the browser (`tools/framecost.chrome.mjs <copy> only=field,deck spare=3`, drawn in software): behind the aircraft on the runway 63 calls, 301,000 triangles (263,000 with all given
+up), and the ground itself is the dearest thing by far, 136 of 399 ms, 104 with its photographs looked at twice instead of eight times. On the ship 70 calls, 202,000 triangles, the deck's
+skin 69 of 366, its fittings 46. The people, the grass and the trees are 10 to 13 each at the most. The pictures at 0 and at 3 can hardly be told apart. (Two runs of a whole
+picture differed by more than all this saves, the machine being busy.) That tool draws one instant over and over, and its clouds look torn, in every copy alike.
 
 ## The worst fight's script (`tools/worstfight.node.mjs`, round 12)
 
