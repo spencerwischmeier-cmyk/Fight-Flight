@@ -64,11 +64,12 @@ Tests, all plain Node unless they say Chrome:
 - **The long lens**: a pinch, the wheel or the right trigger past the nearest the camera walks to narrows the view up to five times (`view.tele`, 0 to 1). The free
   drag now goes round what was last looked at (`held`: cockpit, pipes, wheels) and keeps outside the body; backed right out, it is the whole aircraft again.
 - **Which aircraft for this mission?** `open({ mission })` (the briefing's "Change aircraft"): `#hg-suit` names two and why, against the one flown
-  (`src/hangar-suits.js`: the best the player has, then the best to be had; the mission's `suits.by`). "Back" reads "To the briefing", "Take off" is not offered.
+  (`src/hangar-suits.js`: the best the player has, then a better one he can pay for now, else the best to be had; the mission's `suits.by`). While the card is up
+  `#hangar[data-suit="1"]` and `measure()` stand the aircraft between the credits and the card. "Back" reads "To the briefing", "Take off" is not offered.
 - **The record** counts `traps` (landings on the carrier: `landing:touch` with `at: 'carrier'`), `driven`, `submarines`, `school`; `heli`, `lifter` and `winged` have a pay of
   their own. Six medals; "Caught the wire" shows only when `game.carrier` is there.
 - **The title's first button**: docs/MENUS.md.
-- Tests: `tools/hangarworkstest.node.mjs`, `tools/titletest.node.mjs`, `tools/hangarworkstest.chrome.mjs` (the row, the canopy, burner, jacks, long lens, the title and the mission card at three sizes; `land` for one).
+- Tests: `tools/hangarlisttest.node.mjs` (the D-pad over the parts row), `tools/hangarworkstest.node.mjs`, `tools/titletest.node.mjs`, `tools/hangarworkstest.chrome.mjs` (the row, the canopy, burner, jacks, long lens, the title and the mission card at three sizes; `land` for one).
 
 ## Round 12: from the hangar into the air
 
