@@ -16,6 +16,7 @@ const LONG = { sf26: 20, vg31: 20, bw52: 14, tb12: 12, dl9: 17, st44: 21, fs17: 
 const [, , out, view = 'front', list = '', inp = '{}', COLS = '3', WW = '520', HH = '340'] = process.argv;
 const ids = list && list !== 'all' ? list.split(',') : Object.keys(LONG), cols = +COLS, W = +WW, H = +HH, S = 2, input = { gear: 0, ...JSON.parse(inp) };
 const { wearHurt, HURT_SPOTS } = await import('../src/aircraft/hurt.js');
+const { buildTank, tankPlace } = await import('../src/aircraft/tanks.js');
 const { buildStore } = await import('../src/aircraft/stores.js');
 const mods = { now: await import('../src/aircraft/index.js') };
 if (ids.some(i => i.endsWith(':old'))) mods.old = await import('../shots/old/src/aircraft/index.js');
@@ -37,6 +38,7 @@ function draw(model, pose, from, at, fov, glass) {
     const far = Math.max(...model.anchors.rails.map(r => Math.abs(r.x)));
     for (const r of model.anchors.rails) parts.push({ name: 'store', kind: 'store', geo: buildStore(Math.abs(r.x) > far - 0.05 ? 'short' : 'long').geo, m: new THREE.Matrix4().makeTranslation(r.x, r.y, r.z) });
   }
+  if (input.tanks) { const T = tankPlace(model); if (T) for (const s of [1, -1]) parts.push({ name: 'tank', kind: 'store', geo: buildTank(), m: new THREE.Matrix4().makeScale(1, 1, T.k).setPosition(s * T.x, T.y, T.z) }); }          // (`"tanks":1`)
   const p = new THREE.Vector3(), n = new THREE.Vector3(), e = new THREE.Vector3();
   for (const { name, geo, kind, m } of parts) {
     if (kind === 'canopy' && !glass) continue;
