@@ -216,7 +216,7 @@ const GLASS = /* glsl */`
   float gEdge = (1.0 - gNdv) * (1.0 - gNdv); gEdge *= gEdge * (1.0 - gNdv);
   // rain: drops running back over the outside, each a little lens that mirrors another bit of sky. Only close up (they fade
   // before they are two pixels wide) and only when wet: dry glass pays for one comparison
-  vec3 gFace = normal; float gRing = 0.0;
+  vec3 gFace = normal; float gRing = 0.0, gDry = 1.0;
   if (uWet.x > 0.03) {
     float seen = clamp(1.6 - 110.0 * length(fwidth(vGlassAt)), 0.0, 1.0), hand = vGlassAt.x < 0.0 ? -1.0 : 1.0;
     vec2 at = vec2(abs(vGlassAt.x) - vGlassAt.y, vGlassAt.z) * vec2(17.0, 10.0);
@@ -226,7 +226,7 @@ const GLASS = /* glsl */`
     vec2 q = (fract(at) - 0.5 - 0.3 * (vec2(k, k2) - 0.5)) / mix(0.09, 0.30, fract(k * 7.3)) * vec2(1.0, 0.75); float d = dot(q, q);
     if (d < 1.0 && k2 < 0.25 + 0.6 * uWet.x) {
       vec3 aft = normalize(vGlassAft), across = cross(aft, normal) * hand;
-      gFace = normalize(normal + (across * q.x + aft * q.y) * 0.9 * seen); gRing = smoothstep(0.45, 1.0, d) * seen;
+      gFace = normalize(normal + (across * q.x + aft * q.y) * 0.9 * seen); gRing = smoothstep(0.45, 1.0, d) * seen; gDry = 0.0;      // (gDry: no hard glint of the sun in a bead, it was one white pixel that jumped about)
     }
   }
   vec3 gAway = reflect(-gEye, gFace), gDir = normalize((vec4(gAway, 0.0) * viewMatrix).xyz);
@@ -242,7 +242,7 @@ const GLASS = /* glsl */`
   #endif
   vec3 gMirror = uCoat.rgb + (1.0 - uCoat.rgb) * gEdge;                    // how much of it the glass mirrors, by angle
   float gSun = saturate(dot(gAway, uSunAt));
-  vec3 gGlint = uSunLit * (texture2D(uProbe, vec2(0.5)).r * uVeilOn) * (90.0 * pow(gSun, 6000.0) + 2.2 * pow(gSun, 420.0) + 0.05 * pow(gSun, 24.0));
+  vec3 gGlint = uSunLit * (texture2D(uProbe, vec2(0.5)).r * uVeilOn) * (90.0 * gDry * pow(gSun, 6000.0) + (0.4 + 1.8 * gDry) * pow(gSun, 420.0) + 0.05 * pow(gSun, 24.0));
   vec3 gShine = gMirror * (gPic + gGlint) + reflectedLight.directSpecular * (0.35 - 0.2 * uVeilOn) + totalDiffuse * 0.004;      // (and a breath of dust)
   outgoingLight = mix(gShine, totalDiffuse * 0.12, gFrame);
   diffuseColor.a = 1.0 - mix(uCoat.a * (1.0 - gEdge) * (0.80 + 0.20 * gNdv) * (1.0 - 0.35 * gRing), 0.0, gFrame);
@@ -393,9 +393,10 @@ function makeVapour(noise = null) {
     fragmentShader: /* glsl */`
       uniform float uTime, uAmount; uniform vec3 uColor; uniform sampler2D uNoise; varying vec2 vAt; varying vec3 vP;
       void main() {
-        // threads drawn out along the airflow, streaming aft far faster than the eye can follow, and slower lumps in them
-        float threads = texture2D(uNoise, vec2(vP.x * 0.21, vP.z * 0.035 - uTime * 1.9)).r;
-        float lumps = texture2D(uNoise, vec2(vP.x * 0.05 + uTime * 0.13, vP.z * 0.045 - uTime * 1.3)).g;
+        // threads drawn out along the airflow, and slower lumps in them. (Both go by at half a metre or less a frame: at twice that
+        // no eye could follow them, and six frames in a row looked like six other wings: it boiled)
+        float threads = texture2D(uNoise, vec2(vP.x * 0.21, vP.z * 0.035 - uTime * 1.05)).r;
+        float lumps = texture2D(uNoise, vec2(vP.x * 0.05 + uTime * 0.13, vP.z * 0.045 - uTime * 0.6)).g;
         float body = (1.0 - vAt.x * vAt.x * 0.75) * smoothstep(0.0, 0.22, vAt.y) * (1.0 - vAt.y) * smoothstep(1.0, 0.86, vAt.x) * smoothstep(0.0, 0.12, vAt.x);
         // (the further aft, the more of it has dried up between the threads)
         float a = body * 1.5 * smoothstep(0.30 + 0.34 * vAt.y, 0.68 + 0.26 * vAt.y, threads * 0.6 + lumps * 0.4 + 0.2 * uAmount);
