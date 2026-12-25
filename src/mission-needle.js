@@ -15,8 +15,8 @@ export const NEEDLE = {
   blurb: 'Up the gorge, under the arch, to what they hid behind the falls.',
   checkpoints: true,
   brief: ['m11Brief1', 'm11Brief2'],
-  expect: 'Stay below the rim: the radars up there look over the top of you. There are guns on the ledges, and they are awake. Ease off for the bends; the marks lead through them.',
-  suits: { by: 'turn', text: 'One that turns well does best here: the gorge does not run straight for long.' },
+  expect: 'Below the rim their radars look over the top of you. The guns on the ledges are awake. Ease off for the bends, and follow the marks.',
+  suits: { by: 'turn', text: 'One that turns well does best here.' },
   lives: 4, par: 210, ranks: { S: 4700, A: 4200, B: 2400, easy: { S: 3900, A: 3500, B: 2200 }, hard: { S: 5700, A: 4500, B: 2000 } },
   worth: { radar: 200, gun: 200, missile: 200, fuel: 700, dock: 1400 },
   goal: { island: 'Cleftmoor', reach: 2600 },
@@ -26,8 +26,8 @@ export const NEEDLE = {
   calls: { seen: 'm9Seen', high: 'm11High', win: 'm11Win' },
   phases: [
     {
-      goal: 'Up the gorge', plan: 'Fly up the gorge, below the rim and under the arch',
-      objective: { type: 'reach', within: 420 },
+      goal: 'Up the gorge', plan: 'Up the gorge, below the rim',
+      objective: { type: 'reach', within: 600 },
       to: at(MAIN, FORK, 'The fork'),
       via: [{ ...at(MAIN, 0, 'The gorge'), near: 500 }, ...way(MAIN, 6, 18, 6, 'The gorge'), { ...at(MAIN, 23, 'The arch'), near: 260 }, ...way(MAIN, 29, 35, 6, 'The gorge')],
       // (what the fight puts there itself, where it can: src/hideout.js. Ours are for a fight without it, but for the one marked `with`)
@@ -53,7 +53,7 @@ export const NEEDLE = {
       done: { toast: 'It is burning. Out by the south arm', say: 'm11Out' }, rest: 0,
     },
     {
-      goal: 'Get out by the south arm', plan: 'Get out through the south arm: they will all be awake',
+      goal: 'Get out by the south arm', plan: 'Out through the south arm',
       objective: { type: 'escape', beyond: 8200 },
       to: { x: 1440, z: 9000, name: 'Open water' },
       via: [...way(MAIN, 45, 57, 6, 'The gorge'), { ...at(MAIN, TURN, 'South arm'), near: 420 }, ...way(SOUTH, 6, 10, 4, 'South arm'), { ...at(SOUTH, 14, 'The arch'), near: 260 }, ...way(SOUTH, 20, 38, 6, 'South arm')],

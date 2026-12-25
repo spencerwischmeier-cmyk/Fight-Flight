@@ -1,8 +1,11 @@
 // The six rivals (src/mission-rivals.js), in plain Node: their data, and a ladder of duels through the real page wiring with
 // a fight that does as it is told. (tools/missionranks.node.mjs normal 3 rivals flies them in the real fight.)
+// And the extra mission, Needle's Eye (src/mission-needle.js): its marks, its targets, and what opens it.
 // usage: node tools/missionrivaltest.node.mjs
 import { RIVALS, DUELS, RIVAL_LINES, SPEAKERS, badgeOf, talk } from '../src/mission-rivals.js';
 import { RIVAL_PAINTS, rivalPaint } from '../src/rival-paints.js';
+import { NEEDLE } from '../src/mission-needle.js';
+import { archAt } from '../src/gorge.js';
 import { KINDS, MISSIONS } from '../src/mission-data.js';
 import { LINES } from '../src/mission-lines.js';
 import { OBJECTIVES, ranksAt } from '../src/mission-logic.js';
@@ -81,5 +84,31 @@ check('all six beaten: nobody left', M.rivals.beaten === 6 && /nobody left/.test
 check('one who comes out of the sun: the jet is pointed at it', (M.start('rival-daybreak'), Math.abs(flight.heading - Math.atan2(-0.5, -0.8)) < 1e-6)); game.end();
 list(); check('the list says beaten, with the best time', rows().every(b => !b.disabled && /beaten, best time/.test(b.attrs['aria-label'])));
 { game.progress.paints = []; install(); check('paint won before the hangar could take it is handed over the next time the game starts', game.progress.paints.length === 6); }
+// ---- Needle's Eye
+{
+  const isles = buildIslands(), I = isles.find(i => i.name === 'Cleftmoor'), G = (x, z) => heightAt(isles, I.x + x, I.z + z), P = NEEDLE.phases;
+  const marks = P.flatMap(p => [...p.via, ...(p.objective.type === 'escape' ? [] : [p.to])]), dry = marks.filter(v => [[0, 0], [60, 0], [-60, 0], [0, 60], [0, -60]].some(([a, b]) => G(v.x + a, v.z + b) > 1));
+  check('every mark on the way is over water, with sixty metres of it all round', dry.length === 0, JSON.stringify(dry));
+  check('and none is inside an arch at the height it is flown', marks.every(v => !archAt(v.x, 120, v.z, 20)));
+  const sites = P[0].groups[0].sites; check('every target of ours stands on land, twelve at most', sites.length <= 12 && sites.every(t => G(t.x, t.z) > 6), sites.filter(t => G(t.x, t.z) <= 6).map(t => `${t.kind} ${t.x}`).join(' '));
+  check('its words are all written, and its ranks in order', [...NEEDLE.brief, ...Object.values(NEEDLE.calls), ...P.flatMap(p => [p.start?.say, p.done?.say, ...(p.groups ?? []).map(g => g.say)])].filter(Boolean).every(k => LINES[k]) && ['easy', 'normal', 'hard'].every(l => { const r = ranksAt(NEEDLE, l); return r.S > r.A && r.A > r.B; }));
+  game.end(); check('locked until the campaign is won', M.start('needles-eye') === false);
+  kept.set('missions', JSON.stringify({ [MISSIONS.at(-1).id]: { cleared: true, rank: 'A', score: 1 } })); install();
+  combat.spawnSites = l => l.map(t => ({ ...t, alive: true, site: true, hp: 100, maxHp: 100, k: { gunRange: 1 }, base: 100, pos: { x: t.x, y: 100, z: t.z } }));
+  const at = v => { const g = game.missions.goal; flight.pos.set(g.x + v.x, 120, g.z + v.z); tick(0.2); };
+  check('open once it is', game.missions.start('needles-eye') === true); tick(3);
+  const N = game.missions, V = P[0].via;
+  check('it points at the mouth of the gorge first', N.marks[0]?.name === 'The gorge' && N.marks[0].x === N.goal.x + V[0].x);
+  check('the guns are awake and what is on the rim sleeps', N.targets.filter(e => e.k.awake).length === 0 || N.targets.filter(e => e.kind === 'gun').every(e => !e.k.awake));
+  at({ x: V[2].x + 60, z: V[2].z }); check('a mark gone past without touching it is not waited for', N.marks[0].x === N.goal.x + V[3].x, `${N.marks[0].x - N.goal.x} wanted ${V[3].x}`);
+  flight.pos.set(0, 2500, 0); emit('respawn'); check('shot down, he is put back over the water in the gorge', G(flight.pos.x - N.goal.x, flight.pos.z - N.goal.z) <= 1 && flight.pos.y === 150);
+  at(P[0].to); tick(1); check('at the fork the yard is next', N.run.phase === 1 && N.marks[0].name === 'The falls');
+  // with the fight's own yard in it: the ship in dock is the target
+  game.end(); const dock = { kind: 'dock', alive: true, site: true, hp: 260, maxHp: 260, k: {}, pos: v3() };
+  combat.spawnHideout = o => ({ sites: [dock], ship: dock, posts: [{ p: { rim: true }, e: { kind: 'radar', alive: true, site: true, hp: 9, maxHp: 9, k: { mslRange: 1 }, base: 300, pos: v3() } }] });
+  N.start('needles-eye'); tick(3); at(P[0].to); tick(1);
+  check('the hideout\'s ship is what has to go, on less armour, and its rim sleeps', N.run.placed.dock === 1 && dock.hp === 156 && N.targets.some(e => e.kind === 'radar' && e.k.awake) && N.run.phase === 1);
+  dock.alive = false; emit('kill', 0, 'site', dock); tick(0.5); check('it gone, out by the south arm', N.run.phase === 2 && N.run.sitePoints === 1400);
+}
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

@@ -343,6 +343,8 @@ function mark() {
   const ph = run?.mission.low ? run.mission.phases[Math.max(0, run.phase)] : null;
   if (ph) {        // a low run points at the next turn of the way in, then at the place itself
     const f = game.flight?.pos, near = v => f && Math.hypot(wrap(goal.x + v.x - f.x), wrap(goal.z + v.z - f.z)) < (v.near ?? 1500);
+    // (in the gorge a mark he has gone past without touching is behind him: the next that is nearer takes its place)
+    if (run.mission.gorge && ph.via && f) for (let i = Math.min(via + 2, ph.via.length); i > via; i--) { const d = v => Math.hypot(wrap(goal.x + v.x - f.x), wrap(goal.z + v.z - f.z)); if (d(ph.via[i] ?? ph.to) < d(ph.via[via])) { via = i; break; } }
     while (ph.via && via < ph.via.length && near(ph.via[via])) if (ph.via[++via]?.say) say(ph.via[via].say, 5, 0.5, 8);
     const to = ph.via?.[via] ?? ph.to, k = markPool[0], was = k.name;
     k.x = goal.x + to.x; k.y = to.y ?? 60; k.z = goal.z + to.z; k.name = to.name;
