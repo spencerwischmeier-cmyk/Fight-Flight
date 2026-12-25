@@ -421,7 +421,7 @@ const stalked = {
 function stalkTick() {
   const y = game.flight.agl ?? game.flight.pos.y;
   mood(run.mission.phases[Math.max(0, run.phase)]?.mood ?? hunt.mood);
-  if (Math.floor(hunt.m * 5) > Math.floor((shown.sure ?? 0) * 5) && !hunt.awake) { game.sound?.beep?.(520 + 420 * hunt.m, 0.06, 0.1); if (!shown.sure) game.toast?.('Her radar is on you: get into the cloud', 'bad'); }
+  if (Math.floor(hunt.m * 5) > Math.floor((shown.sure ?? 0) * 5) && !hunt.awake) { game.sound?.beep?.(520 + 420 * hunt.m, 0.06, 0.1); if ((shown.sure ?? 0) < 0.2) game.toast?.('Her radar is on you: get into the cloud', 'bad'); }
   shown.sure = hunt.m;
   radarLine(y, hunt.m, hunt.clear === true && !hunt.awake, !hunt.awake && hunt.state === 'up');
 }
@@ -1258,6 +1258,8 @@ function showDebrief() {
     : m.daily?.twist === 'fuel' && r.why === 'time' ? 'Boost straight from one group to the next, and fire as soon as the box turns red.'
     : r.why === 'convoy' ? 'Meet each flight before it reaches the transports. A lock or a hit turns it on you and off them.'
       : m.low ? `Stay under ${BEAM.high} m, and out of the red rings on the radar. Land between you and a radar hides you.`
+      : m.cruiser ? 'Her radar first: without it her gunners shoot wide, and no more fighters come. Turn all the time you are near her.'
+      : m.boat && r.why === 'leak' ? 'The missile nearest the town first. Turn in behind it: it is slower than you, and it never turns.'
       : r.why === 'time' ? 'Boost between groups, and fire as soon as the box turns red.'
       : r.why === 'down' && hasSites(m) ? 'Come in low and keep turning: flak is set for where you will be. Fuel tanks first, for what stands beside them.'
       : r.why === 'leak' ? (hasShips(m) ? 'Cargo ships first: a full burst of rockets from close in, or four missiles each.' : 'Go for the bombers before their escorts. Rockets and the gun bring them down fastest.')

@@ -99,7 +99,7 @@ const sum = r => Math.abs(r.rows.reduce((n, x) => n + x[2], 0) - r.total) < 2;
   const T = fly('ironwake', 9, { pilot: pilots.raider(['turret', 'launcher', 'engine', 'radar']) }); console.log('     turrets first:', line(T));
   check('two turrets gone, and Ember Two comes in; her radar goes on calling fighters', T.said.includes('w13Two') && T.toasts.includes('Her radar has called in two fighters'), T.toasts.join(' / '));
   const H = fly('ironwake', 11, { pilot: pilots.raider(undefined, 640, true), until: run => run.phase >= 1 }); console.log('     straight in under the cloud, at full tilt:', line(H));
-  check('straight in under the cloud her radar finds him, and it costs', H.seen === 1 && H.toasts.includes('Her radar has found you') && H.said.includes('crArrive') | H.seen, H.toasts.join(' / '));
+  check('straight in under the cloud her radar finds him, and it costs', H.seen === 1 && H.toasts.includes('Her radar has found you') && H.toasts.includes('Her radar is on you: get into the cloud') && H.said.includes('crArrive'), H.toasts.join(' / '));
   const slow = fly('ironwake', 13, { by: 'slow' }); console.log('     slow:', line(slow));
   let gone = null;
   const lost = fly('ironwake', 5, { each: run => { const h = game.missions.hunt; if (run.phase === 1 && h?.gone.turret < 1) { const e = combat.cruiser.slots.find(x => x.alive && x.fort.kind === 'turret'); combat.cruiser.stops; e && (combat._damage ?? combat._hitEnemy)?.call(combat, e, 9999, 'missile'); } if (run.phase === 2) { gone ??= { ...h.gone }; combat.player.losses = 9; } } });
