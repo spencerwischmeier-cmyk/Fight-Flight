@@ -267,6 +267,9 @@ export function makeLanding(o) {
       return true;
     } catch (e) { console.error('No landing:', e); stop('error'); return false; }
   };
+  // the outside cameras draw the whole aircraft: whatever view he flies in is put away for them, and given back
+  let view = null;
+  const outside = () => { if (o.rig && o.rig.mode !== 'chase') { view ??= o.rig.mode; o.rig.mode = 'chase'; } };
   const cut = () => { world.reset = true; if (o.rig) o.rig.started = false; L.cuts = (L.cuts ?? 0) + 1; };
   // the three rings, on the way down
   function stand() {
@@ -289,6 +292,7 @@ export function makeLanding(o) {
     L.on = false; done = null;
     rings?.hide();
     try { if (kept) giveBack(flight, kept); } catch (e) { console.error(e); }
+    if (view && o.rig) o.rig.mode = view; view = null;
     kept = null; flight.gear = 0; jet.inputs?.gearNow?.(0); flight.shift.set(0, 0, 0);
     combat.player.dead = false;
     body()?.classList.remove('landing', 'rolling');
@@ -359,7 +363,7 @@ export function makeLanding(o) {
       L.result = { landed: true, why: 'landed', pay, marks: m, rounds: A.gos, bounces: A.bounces, mode: why };
       game.progress?.earn?.(pay, 'landing');
       rings?.hide(); body()?.classList.add('rolling'); if (ui.bar) ui.bar.hidden = true;
-      shot = 1; near = sunny(); cut();
+      shot = 1; near = sunny(); outside(); cut();
       if (ui.card) {
         put(ui.head, m.name); put(ui.pay, `+${pay}`);
         put(ui.rows, `Speed ${m.speed} · Line ${m.line} · Softness ${m.soft}${m.less ? ` · Second tries −${m.less}` : ''}`);
@@ -370,7 +374,7 @@ export function makeLanding(o) {
       const sea = A.why === 'sea';
       combat.player.dead = true; combat.groundBlast?.(HERE.copy(flight.pos), 1.1, sea);
       rings?.hide(); if (ui.bar) ui.bar.hidden = true;
-      o.haptics?.pulse?.(1, 1, 500); shot = 9; near = 1; cut();
+      o.haptics?.pulse?.(1, 1, 500); shot = 9; near = 1; outside(); cut();
       game.toast?.(why === 'mission' ? 'The jet is lost. The mission still counts' : 'That was the jet', 'bad');
     }
   }
@@ -378,6 +382,7 @@ export function makeLanding(o) {
   // ---- the cameras. On the way in it is the player's own view; from the touch on, the runway's edge.
   L.look = (camera, aspect = 2) => {
     if (!L.on || !shot) return;
+    outside();
     const A = L.run, W = A.way, f = flight, tall = clamp(1 / Math.min(1, aspect / 1.5), 1, 1.9);
     const spot = (u, v, h) => camera.position.set(W.x + W.dx * u + W.rx * v, W.y + h, W.z + W.dz * u + W.rz * v);
     let fov = 40;
@@ -434,7 +439,7 @@ export function makeLanding(o) {
     g.strokeStyle = INK; g.globalAlpha = 0.8; g.beginPath();
     for (let i = -2; i <= 2; i++) { const l = i ? 5 : 10; g.moveTo(x - l, y + i * H / 2); g.lineTo(x + l, y + i * H / 2); }
     hud._stroke(); g.globalAlpha = 1;
-    const col = good ? INK : Math.abs(k) > 0.8 ? RED : AMBER, py = y - k * H, q = x - side * 15;
+    const col = good ? INK : Math.abs(k) >= 1 ? RED : AMBER, py = y - k * H, q = x - side * 15;
     g.fillStyle = col; g.strokeStyle = 'rgba(8,12,18,0.5)'; g.beginPath(); g.moveTo(q, py - 6); g.lineTo(q + side * 10, py); g.lineTo(q, py + 6); g.closePath(); g.stroke(); g.fill();
     g.font = FONT; hud._text(word, x, y + H + 15);
   }
