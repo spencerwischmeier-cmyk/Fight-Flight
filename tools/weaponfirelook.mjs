@@ -1,6 +1,6 @@
 // Fires, smoke, sparks and spray of staged scenes drawn without a browser: this runs the real fight in plain Node and writes the puffs
 // it would draw to shots/dump.json; weaponfirelook.py draws them as the sprite shader does (its own noise, plain sky and sea; no ribbons, no aircraft).
-//   node tools/weaponfirelook.mjs && python3 -I tools/weaponfirelook.py      (the sheet: shots/firelook.png)
+//   node tools/weaponfirelook.mjs [crashes] && python3 -I tools/weaponfirelook.py      (the sheet: shots/firelook.png)
 import fs from 'node:fs'; import * as THREE from 'three'; import { Combat } from '../src/combat.js'; import { Flight } from '../src/flight.js';
 let n = 9; Math.random = () => { n = (n + 0x6D2B79F5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false }, dt = 1 / 60, out = [];
@@ -23,4 +23,9 @@ scene('depot 2.4 s', 2.6, land, (c, a) => { const s = c.spawnSites([{ kind: 'fue
 scene('missile into the sea', 1.1, null, (c, a) => ({ each: i => { if (i === 5) { const m = c._launch(V(a, 0, 10, 0), new THREE.Vector3(0, -0.8, -0.6), 500, null, true, true); } if (i > 30 && i % 3 === 0) { const t = c.tracers.fire(V(a, -90 + i, 5, 40), new THREE.Vector3(0, -900, 0), 1); } } }), [0, 50, 220], [0, 20, 0]);
 scene('dive 5 s', 5, null, (c, a) => { const e = c.spawn(1, { hold: 99 })[0]; e.pos.copy(a).setY(1200); e.fwd.set(0.9, 0, -0.4).normalize(); e.vel.copy(e.fwd).multiplyScalar(230); c.ends.force = 'dive'; c.update(dt, still, 0); e.hp = 1; c._hitEnemy(e, 99); return { of: e }; }, [-30, 25, 110], [-25, 5, 0]);
 scene('broken up 2.5 s', 3, null, (c, a) => { const e = c.spawn(1, { hold: 99 })[0]; e.pos.copy(a).setY(1200); e.fwd.set(0.9, 0, -0.4).normalize(); e.vel.copy(e.fwd).multiplyScalar(230); c.ends.force = 'parts'; c.update(dt, still, 0); e.hp = 1; c._hitEnemy(e, 99); const h = {}; return { get of() { return c.ends.hulks[0].pieces[3]; } }; }, [-20, 20, 130], [-15, 5, 0]);
+const crash = (kind, land) => (c, a) => ({ each: i => { if (i === 4) { const e = c.spawn(1, { kind, hold: 99 })[0]; e.pos.copy(a).setY((land ? 120 : 0) + 3); e.vel.set(60, -90, -120); e.hp = 0; e.alive = false; e.fall = 5; e.end = 'dive'; c.ends.crash(e, land ? 120 : 0); } } });
+if (process.argv[2] === 'crashes') { out.length = 0;          // (what goes up when something big comes down)
+  for (const s of [0.5, 1.2, 2.2]) scene(`fighter into the sea ${s} s`, s, null, crash('fighter'), [0, 60, 300], [0, 35, 0]);
+  scene('bomber into the sea 1.2 s', 1.2, null, crash('heavy'), [0, 60, 300], [0, 35, 0]); scene('bomber into the sea 2.6 s', 2.6, null, crash('heavy'), [0, 60, 300], [0, 35, 0]);
+  for (const s of [0.5, 1.4, 3]) scene(`fighter into a field ${s} s`, s, land, crash('fighter', true), [0, 60, 300], [0, 35, 0]); }
 fs.writeFileSync('shots/dump.json', JSON.stringify(out)); console.log(out.map(o => `${o.name}: ${o.L.length}`).join(' | '));

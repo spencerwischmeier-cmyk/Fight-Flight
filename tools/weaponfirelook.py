@@ -28,7 +28,7 @@ for s in D:
         if L>1e-4: ux,uy=dx/L,dy/L; v=(px*ux+py*uy)/((w+L)*k); u=(px*uy-py*ux)/R
         else: u,v=px/R,py/R
         q=np.hypot(u,v)
-        n1=tx(T1,u*.27+seed,v*.27+seed); n2=tx(T2,u*.5-seed*1.7,v*.5-seed*1.7); S=(1-ss(.2,1,q+((n1-.5)*1.1+(n2-.5)*.5)*rag)); S=np.where(q>1,0,S); a=sm*S
+        n1=tx(T1,u*.27+seed,v*.27+seed); n2=tx(T2,u*.5-seed*1.7,v*.5-seed*1.7); S=(1-ss(.2,1,q+((n1-.5)*1.1+(n2-.5)*.5)*rag)); S=np.where(q>1,0,S)*(1-ss(.84,1,q)); a=sm*S
         nz=np.sqrt(np.maximum(0,1-q*q)); lam=u*s['sun'][0]+v*s['sun'][1]+nz*s['sun'][2]; smoke=1.6*sh*(.62+.5*lam)*(.55+.8*n2)
         gl=(np.exp(-q*q*5)*np.maximum(0,1-q*q))*(1-rag)+S*S*(.35+1.3*n1)*rag; gl=np.where(q>1,0,gl)
         p=im[y0:y1,x0:x1]; p[:]=p*(1-a[...,None])+(smoke*a)[...,None]+gl[...,None]*np.array([r,g,b])

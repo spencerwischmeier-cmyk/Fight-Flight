@@ -83,6 +83,7 @@ export class Sprites {
           if (r > 1.0) discard;
           float n = texture2D(uNoise, vUv * 0.27 + vMisc.x).r, n2 = texture2D(uNoise, vUv * 0.5 - vMisc.x * 1.7).g;
           float shape = smoothstep(1.0, 0.2, r + ((n - 0.5) * 1.1 + (n2 - 0.5) * 0.5) * vMisc.y);
+          shape *= smoothstep(1.0, 0.84, r);          // (nothing at the rim itself: where the noise was thick a puff was cut off in an arc)
           float a = vCol.a * shape;
           // smoke is shaded like a ball: brighter on the side that faces the sun
           vec3 nrm = vec3(vTurn, sqrt(max(0.0, 1.0 - r * r)));
