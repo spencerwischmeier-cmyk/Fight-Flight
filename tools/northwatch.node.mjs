@@ -1,10 +1,11 @@
 // Fights in the cold north and among its icebergs, in plain Node: does anybody fly into the rock, or get thrown up over it? The player flies the Long
 // Sound low and up and down it, or out among the icebergs, while pairs, fighters, drones, runners and a friend are about him.
 // usage: node tools/northwatch.node.mjs [fights of each, default 3]     exits 1 if anything goes through the rock
-import { setup, step, seed, ground } from './pilotwatch.node.mjs';
+import { setup, step, seed, ground, islands } from './pilotwatch.node.mjs';
 import { publishNorth, BERGS, NORTH } from '../src/north.js';
 import { goHome } from '../src/wounded.js';
 const N = publishNorth(), S = N.sound, many = +(process.argv[2] ?? 3), dt = 1 / 60;
+for (const s of islands) while (s.grow) s.grow(50);          // (the north's grid filled, as it is by the time one gets there)
 const wrap = d => d - 65536 * Math.round(d / 65536), clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const OUT = BERGS.filter(b => b.x < -3000).map(b => ({ x: NORTH.x + b.x, z: NORTH.z + b.z }));
 export function flies(F, path, high) {          // along the points of a path and back again

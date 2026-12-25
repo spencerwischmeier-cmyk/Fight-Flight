@@ -15,7 +15,7 @@ import { spawnAce, aceHit, aceStep, aceFlare, aceAnswer, aceDown } from './duels
 import { spawnPair, pairStep, pairFlies, duoDue, duoWave } from './pairs.js';
 import { wounds, runsHome, rams, flies } from './wounded.js';
 import { gunsWide, newGunfire } from './gunfire.js';
-import { nearCloud, rockCheck } from './cover.js';
+import { nearCloud, rockCheck, seaCheck } from './cover.js';
 import { startRoute, follow, den, keepIn, ledges } from './routes.js';
 import { worth, engaged, clearOfFire, newHelp, helpStep, friendWounds, drags, withPlayer } from './wingman.js';
 import { Fleet, MAX_SHIPS, TURRETS, BARREL } from './ships.js';
@@ -190,7 +190,7 @@ class Craft {
     // a friend's: which of the four it is, whom it is after, its orders, and its place on the wing: the frame it is laid off in, where it is from the player, how fast that moves
     this.friend = false; this.slot = -1; this.name = ''; this.mesh = null; this.target = null; this.pickT = 0; this.home = false; this.dead = false; this.invuln = 0;
     this.kills = 0; this.pilot = null; this.order = null; this.after = 'jets'; this.low = null;
-    this.climb = -9; this.aside = 0;          // (rock ahead: how steeply it must climb to clear it, and which way round if it cannot: rockCheck in cover.js)
+    this.climb = -9; this.aside = 0; this.look = 0;          // (rock ahead: how steeply it must climb to clear it, and which way round if it cannot: rockCheck in cover.js)
     this.chaseT = 0; this.helpAt = 0;          // (how long somebody has been on his tail; when he may call for help again: wingman.js)
     this.wing = null; this.fan = 0; this.head = 0; this.formed = false; this.away = false; this.broke = false; this.flakOk = 0; this.wingX = 0; this.wingZ = 0; this.runT = 0;
     this.flashT = 0; this.gunN = 0; this.frame = null; this.off = null; this.offV = null;
@@ -930,7 +930,11 @@ export class Combat {
   // the player's a moment late. So it rolls, pulls and loops with the player and stays in the picture, sliding a
   // little wide in a hard turn; a turn it cannot follow carries it out past FORM.far, and it flies itself back.
   _form(f, place, dt) {
-    if (this.ground) { const G = this.ground, v = f.vel, up = 62 + Math.max(0, G(f.pos.x + v.x * 0.7, f.pos.z + v.z * 0.7), G(f.pos.x + v.x * 1.5, f.pos.z + v.z * 1.5), G(f.pos.x + v.x * 2.6, f.pos.z + v.z * 2.6)); if (place.y < up) place.y = up; }          // (a hill, a wall of the fjord or an iceberg between him and his place: over it)
+    if (this.ground) {          // (a hill, a wall of the fjord or an iceberg between him and his place: over it. Looked for seven times a second)
+      const G = this.ground, v = f.vel;
+      if (this.now >= f.landAt || f.landAt > this.now + 0.2) { f.landAt = this.now + 0.14; f.landOn = f.pos.y > 1500 ? 0 : Math.max(0, G(f.pos.x + v.x * 0.7, f.pos.z + v.z * 0.7), G(f.pos.x + v.x * 1.5, f.pos.z + v.z * 1.5), G(f.pos.x + v.x * 2.6, f.pos.z + v.z * 2.6)); }
+      if (place.y < f.landOn + 62) place.y = f.landOn + 62;
+    }
     const P = this.player, was = _n.copy(f.fwd);
     _d.subVectors(place, f.pos);
     const far = _d.length();
@@ -1170,7 +1174,13 @@ export class Combat {
     if (G) {
       land = G(pos.x, pos.z);
       if (!e.route) {
-        if (this.now >= e.landAt || e.landAt > this.now + 0.2) { e.landAt = this.now + 0.1; e.landOn = Math.max(G(pos.x + vel.x * 2.5, pos.z + vel.z * 2.5), G(pos.x + vel.x * 5, pos.z + vel.z * 5), this.archNear?.(pos.x, pos.z) ?? 0); if (e.landOn > 0 || land > 0 || pos.y < 900) rockCheck(G, e, k.brain !== 'dogfight' ? 200 : e.low != null ? Math.min(e.low, 110) : e.mv === 'deck' ? 70 : 140); else e.climb = -9; }          // (an arch of the gorge: over it)
+        if (this.now >= e.landAt || e.landAt > this.now + 0.2) {          // (ten times a second: the land ahead, more closely where there is any: cover.js. And an arch of the gorge: over it)
+          e.landAt = this.now + 0.1;
+          const near = land > 0 || e.landOn > 0 || pos.y < 260;
+          if (near) rockCheck(G, e, k.brain !== 'dogfight' ? 200 : e.low != null ? Math.min(e.low, 110) : e.mv === 'deck' ? 70 : 140);
+          else { e.landOn = Math.max(0, G(pos.x + vel.x * 2.5, pos.z + vel.z * 2.5), G(pos.x + vel.x * 5, pos.z + vel.z * 5)); seaCheck(e); }
+          if (this.archNear) e.landOn = Math.max(e.landOn, this.archNear(pos.x, pos.z));
+        }
         if (e.landOn > land) land = e.landOn;
       } else if (land < 0) land = 0;
     }
