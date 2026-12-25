@@ -11,7 +11,7 @@ const ok = (cond, what) => { if (cond) { passed++; if (list) console.log('ok   '
 const DEG = Math.PI / 180;
 // (the undercarriage: a piece driven by `gear` alone. It is not a control surface, has a triangle budget of its own
 // and is checked standing on the ground by tools/geartest.node.mjs)
-const slides = v => v.name === 'noseFoot' || v.name === 'noseTyre', deck = v => v.name === 'hook' || v.name === 'launchBar';          // (tools/hooktest.node.mjs looks after these)
+const slides = v => /^(nose|main)(Foot|Tyre)/.test(v.name), deck = v => v.name === 'hook' || v.name === 'launchBar';          // (tools/hooktest and touchtest look after these)
 const gearOnly = v => (Object.keys(v.by).length === 1 && 'gear' in v.by) || slides(v) || v.name === 'launchBar';
 const bayOnly = v => Object.keys(v.by).length === 1 && 'bay' in v.by;          // (a weapon bay: not drawn either while it is shut)
 const gearTriangles = m => m.movers.filter(v => gearOnly(v) || bayOnly(v)).reduce((n, v) => n + v.geo.index.count / 3, 0);

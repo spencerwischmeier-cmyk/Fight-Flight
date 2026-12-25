@@ -1379,7 +1379,7 @@ export class Jet {
     const film = !!game.takeoff?.on;
     if (film !== this.film || (film && game.takeoff.t < 0.3)) { this.film = film; if (!studio) this.inputs.gearNow(flight.gear); }
     const input = studio ? this._parked(dt) : this.inputs.update(dt, flight);
-    if (!studio) this.touch.update(dt, flight, this.model.anchors.gear, input, film);
+    if (!studio) this.touch.update(dt, flight, this.model.anchors.gear, input, film); else if (this.touch.busy) this.touch.rest();
     poseMovers(this.model, this.movers, input, this.pose);
     if (!studio && input.gear > 0.001) { const T = this.touch; T.lean(this.group, this.model.anchors.gear, input.squat); T.brakes(this.group, this.model, input.press, this.dark); T.sparks(dt, flight, this.group, this.model); }      // (on the catapult, and at touch-down)
     turnHead(this.mats.pilot, dt, studio ? null : flight, game.combat?.target);      // (the pilot looks at the chosen enemy, or into the turn)
