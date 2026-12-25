@@ -909,10 +909,8 @@ function finish(r, t) {
   const paid = game.progress?.credits - had;
   result.pay = !t.won ? 0 : Number.isFinite(paid) ? Math.max(0, paid) : game.progress?.lastPay?.n ?? 0;
   if (day?.first && game.progress?.earn) { const n = payFor(day.rec.streak); game.progress.earn(n, 'daily'); result.day.bonus = n; result.pay += n; }       // (and the day's own, once a day: more for each day running)
-  if (m.rival && result.fresh?.cleared) {       // beaten for the first time: the credits, and the paint off his aircraft
-    if (game.progress?.earn) { game.progress.earn(m.rival.prize, 'rival'); result.pay += m.rival.prize; }
-    prizePaint(m.id);
-  }
+  if (m.rival && result.fresh?.cleared && game.progress?.earn) { game.progress.earn(m.rival.prize, 'rival'); result.pay += m.rival.prize; }       // (beaten for the first time)
+  if (t.won) prizePaint(m.id);
   // what the win has put in the hangar (an aircraft or a paint that is earned, not bought: whoever hands it out), for the debrief
   if (own) { const now = game.progress.record.owned; result.gained = [...now.jets.filter(x => !jets.includes(x)).map(x => airframeById(x)?.name), ...now.paints.filter(x => !paints.includes(x)).map(x => { const n = paintById(x)?.name; return n && `the ${n} paint`; })].filter(Boolean); }
   if (result.finale) { const c = sumUp(MISSIONS, saved); emit('campaign:done', { missions: c.missions, score: c.score, time: c.time, rank: c.rank }); }
@@ -930,9 +928,9 @@ function finish(r, t) {
   mood(null);
 }
 
-// A rival's paint, once he is beaten: handed over where the hangar's record can take a scheme that was won, not bought.
-// Says whether it is owned now. (Asked again for every rival beaten each time the game starts: a record from before then catches up.)
-function prizePaint(id) { const p = game.progress; if (!p?.owns) return false; if (!p.owns('paint', id)) p.give?.('paint', id); return p.owns('paint', id); }
+// A paint that is won, not bought, has the id of what wins it: a rival's, once he is beaten, or a mission's ('nightwharf'). It is
+// handed over here. (Asked again for everything won each time the game starts: a record from before the paint was made catches up.)
+function prizePaint(id) { const p = game.progress; if (paintById(id)?.won && p?.owns && !p.owns('paint', id)) p.give?.('paint', id); }
 
 // Back on the title screen, however the sortie ended: tidy up, then the debrief if the mission was seen through.
 function onEnd() {
@@ -1350,7 +1348,7 @@ export function install() {
   ui.change?.addEventListener('click', changeAircraft);
   ui.toEnd?.addEventListener('click', showEnd);
   ui.flip?.addEventListener('click', () => { hush(); turnList(); ui.flip.focus?.({ preventScroll: true }); });
-  for (const d of DUELS) if (saved[d.id]?.cleared) prizePaint(d.id);
+  for (const id in saved) if (saved[id]?.cleared) prizePaint(id);
   ui.endMenu?.addEventListener('click', close);
   // "Fly it again on Hard": the level is set (and kept, as when it is set in the menu) and the list of missions opens
   ui.endHard?.addEventListener('click', () => { hush(); game.arsenal?.setLevel?.('hard'); showList(); });

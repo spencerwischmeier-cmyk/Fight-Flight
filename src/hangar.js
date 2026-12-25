@@ -554,11 +554,11 @@ export function install() {
       const canProve = have && typeof game.missions?.prove === 'function';
       if (ui.jetProve && ui.jetProve.hidden !== !canProve) ui.jetProve.hidden = !canProve;
     }
-    // paint
+    // paint (a rival's is not shown until it has been won)
+    for (const b of swatches) if (b.dataset.paint.startsWith('rival-') && b.hidden === progress.owns('paint', b.dataset.paint)) b.hidden = !b.hidden;
     for (const b of swatches) {
       const p = paintById(b.dataset.paint), owned = progress.owns('paint', p.id);
       mark(b, 'data-state', p.id === mine ? 'on' : owned ? 'owned' : 'locked');
-      if (p.won && b.hidden !== !owned) b.hidden = !owned;
       mark(b, 'aria-pressed', String(p.id === look));
       mark(b, 'aria-label', `${p.name}: ${p.id === mine ? 'in use' : owned ? 'owned' : num(p.price) + ' credits'}`);
     }

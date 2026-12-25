@@ -23,7 +23,7 @@ check('each harder and worth more than the one before', RIVALS.every((r, i) => !
 check('five lines each, short enough to say, under keys nobody else has', Object.keys(RIVAL_LINES).length === 30 && Object.values(RIVAL_LINES).every(l => l.text.length <= 96 && SPEAKERS[l.who]) && Object.keys(RIVAL_LINES).every(k => !LINES[k]), Object.entries(RIVAL_LINES).filter(([, l]) => l.text.length > 96).map(([k]) => k).join(' '));
 check('two lines about each, and one of advice', RIVALS.every(r => r.who.length === 2 && r.who.every(w => w.length <= 120) && r.trait.length <= 130), RIVALS.map(r => r.trait.length).join(' '));
 check('a badge is a drawing with nothing missing', RIVALS.every(r => /^<svg.*<\/svg>$/.test(badgeOf(r)) && !/undefined|NaN/.test(badgeOf(r))));
-check('a paint is a whole scheme, won and not sold', RIVAL_PAINTS.every(p => p.won && p.price === undefined && p.swatch.length === 3 && p.base && p.shapes.every(f => f.pts.every(q => q.every(Number.isFinite)))));
+check('a paint is a whole scheme, won and not sold', RIVAL_PAINTS.every(p => /^Beat /.test(p.won) && p.price === null && p.swatch.length === 3 && p.base && p.shapes.every(f => f.pts.every(q => q.every(Number.isFinite)))));
 check('each duel is a whole mission: a known kind, sky and objective, ranks in order', DUELS.every(m => KINDS[m.kind] && (m.sky === 'dusk' || SKIES[m.sky]) && OBJECTIVES[m.phases[0].objective.type] && !MISSIONS.some(x => x.id === m.id)
   && ['easy', 'normal', 'hard'].every(l => { const r = ranksAt(m, l); return r.S > r.A && r.A > r.B && r.B > 0; })));
 {
