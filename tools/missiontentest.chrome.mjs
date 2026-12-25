@@ -102,11 +102,11 @@ check('the storm breaks behind it', await wait('window.__game.scenery.sky === "d
 check('and the paleness lifts', await wait('document.getElementById("m-veil").hidden', 30000));
 await sleep(600); await shot('11-home');
 console.log('     changing the sky took', await page.evaluate(() => window.__game.scenery.skyMs ?? '?'), 'ms here');
-await page.evaluate(() => { const g = window.__game, m = g.missions, f = g.flight; f.pos.set(m.goal.x + 2500, 1500, m.goal.z - 9200); f.heading = Math.PI; f.levelOut(); g.rig.started = false; g.world.reset = true; });
+await page.evaluate(() => { const g = window.__game, m = g.missions, f = g.flight; m.speed = 15; f.pos.set(m.goal.x + 2500, 1500, m.goal.z - 9200); f.heading = Math.PI; f.levelOut(); g.rig.started = false; g.world.reset = true; });
 check('home: won, and the debrief is up', await wait('!document.getElementById("mission-debrief").hidden', 60000) && await fits(), await sheet());
 await sleep(300); await shot('12-debrief');
 await small(); check('the debrief fits the smallest phone', await fits(), await sheet()); await shot('13-debrief-small');
-await tapEl('#db-menu');
+await page.evaluate(() => { window.__game.missions.speed = 1; }); await tapEl('#db-menu');
 
 // ---- the daily sortie: ?day= says which (a day of guns only, off Stonewake)
 await sideways(); await wait('!document.getElementById("start").hidden');

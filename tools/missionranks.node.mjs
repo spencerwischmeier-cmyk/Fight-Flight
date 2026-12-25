@@ -71,7 +71,7 @@ let out = false, aim = null;
 function hunter() {
   const c = combat, f = flight, F = c.fortress, run = game.missions.run, ph = run.mission.phases[Math.max(0, run.phase)], type = ph.objective.type;
   inp.x = inp.y = inp.boost = inp.brake = 0; inp.gun = false;
-  const mk = game.missions.marks[0], hunt = game.missions.hunt;
+  const G0 = game.missions.goal, mk = game.missions.marks[0] ?? (ph.to ? { x: G0.x + ph.to.x, z: G0.z + ph.to.z } : null), hunt = game.missions.hunt;
   let jet = null;
   for (const e of c.enemies) if (e.alive && !e.site && !e.ship && (!jet || e.pos.distanceTo(f.pos) < jet.pos.distanceTo(f.pos))) jet = e;
   if (jet && jet.pos.distanceTo(f.pos) > 5000 && F.up) jet = null;
