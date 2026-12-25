@@ -48,6 +48,7 @@ const gaps = at => at.slice(1).map((x, i) => x - at[i]);
 { const g = gaps(beats(1000 / 60, 600)); check('a 60 one on every beat', g.every(x => x === 1)); }
 { const g = gaps(beats(1000 / 90, 600)); check('a 90 one on every beat (every second would be 45)', g.every(x => x === 1)); }
 { const g = gaps(beats(1000 / 30, 300)); check('Low Power Mode on every beat', g.every(x => x === 1)); }
+{ const p = new Pacer(); let t = 0, n = 0, d = 0; for (let i = 0; i < 900; i++) { t += i % 2 ? 26.4 : 6.9; n++; if (p.due(t)) d++; } check('a 60 screen told of its frames unevenly is not taken for a fast one', d === n, `${d} of ${n}`); }
 { const at = beats(1000 / 60, 600, i => i % 9 === 0), g = gaps(at); check('late frames on a 60 screen are not made later still', g.filter(x => x > 2).length === 0 && g.filter(x => x === 1).length > 400); }
 console.log(bad ? `${bad} checks FAILED` : 'all checks passed');
 process.exit(bad ? 1 : 0);

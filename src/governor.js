@@ -158,16 +158,17 @@ export class Beat {
 // that trembles, though the average is high. There every second beat is drawn on, or whichever is nearest to 60 a second, evenly, and
 // the chip rests in between. The screen's beat is the middle one of the last so many calls; on any other screen every call is drawn on, as ever.
 export class Pacer {
-  constructor() { this.gaps = new Float64Array(31); this.n = 0; this.last = -1; this.drawn = -1e9; this.beat = 1000 / 60; this.every = 1; this.sorted = new Float64Array(31); }
+  constructor() { this.gaps = new Float64Array(31); this.n = 0; this.last = -1; this.drawn = -1e9; this.beat = 1000 / 60; this.every = 1; this.sum = 0; this.sorted = new Float64Array(31); }
   // called at every beat: is this one to be drawn on?
   due(now) {
     const gap = now - this.last; this.last = now;
     if (gap > 0 && gap < 60) {
-      this.gaps[this.n++] = gap;
+      this.gaps[this.n++] = gap; this.sum += gap;
       if (this.n === this.gaps.length) {
-        this.n = 0; this.sorted.set(this.gaps); this.sorted.sort(); this.beat = this.sorted[15];
-        // (busy frames swallow beats: seen from here the screen is then a 60 one, every call is drawn on, and that is even too)
-        this.every = this.beat < 10.4 ? Math.max(1, Math.round(1000 / 60 / this.beat)) : 1;
+        const mean = this.sum / this.n; this.n = 0; this.sum = 0; this.sorted.set(this.gaps); this.sorted.sort(); this.beat = this.sorted[15];
+        // (a 60 one under load may be told of its frames 26 and 7 ms apart by turns: the middle one can be the 7, but not the mean.
+        // And busy frames swallow beats: seen from here the screen is then a 60 one, every call is drawn on, and that is even too)
+        this.every = this.beat < 10.4 && mean < 12 ? Math.max(1, Math.round(1000 / 60 / this.beat)) : 1;
       }
     }
     if (this.every > 1 && now - this.drawn < (this.every - 0.5) * this.beat && now > this.drawn) return false;
