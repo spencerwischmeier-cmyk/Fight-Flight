@@ -3,6 +3,7 @@
 // for the first few, and the red at the edge of the picture on the side a hit came from. In every view: it is drawn
 // on the flat display after hud.js has drawn its own "MISSILE" (at hud.warnY), on the same line and under it.
 // The rules behind it are FAIR in weapon-data.js and _ask, _launch and _shaken in combat.js.
+// And guns that open up on the player: three amber dashes running in from the edge on the side they fire from (newGuns).
 import { on } from './game.js';
 import { PLAYER_TARGET } from './combat.js';
 import { AMBER, EDGE, LINE } from './glare.js';
@@ -17,6 +18,30 @@ export const TEACH = 'TURN HARD ACROSS IT', TEACH_BARE = `${TEACH}. NO FLARES`;
 export const FLARE_WITH = { pad: 'Square', key: 'X', touch: 'Flare button' };
 // Metres as the display says them, falling: in hundreds from far off, then in twenties.
 export const metres = d => (d >= 1000 ? Math.round(d / 100) * 100 : Math.max(0, Math.round(d / 20) * 20));
+
+// Where the guns at the player are: up to three places, two of them within 25 degrees of each other (as he sees them) being one.
+// Told twice a second at most by 'foeGun', which is every gun's; `combat.gunfire.last` (gunfire.js) says whether that round was at
+// him. A place is forgotten 1.6 s after its last round; the first 2.5 s of a spell are bright and have the word.
+export const GUNS = { hold: 1.6, open: 2.5, quiet: 10, near: 0.906 };
+export function newGuns(V3) {
+  const spots = [0, 1, 2].map(() => ({ pos: new V3(), t: -99 })), a = new V3(), b = new V3();
+  return {
+    spots, from: -99, last: -99,
+    at(pos, eye, now) {
+      if (now - this.last > GUNS.quiet || now < this.last) this.from = now;
+      this.last = now;
+      let s = null, old = spots[0];
+      a.subVectors(pos, eye).normalize();
+      for (const q of spots) {
+        if (q.t > now) q.t = -99;          // (a new sortie: the clock began again)
+        if (now - q.t < GUNS.hold && b.subVectors(q.pos, eye).normalize().dot(a) > GUNS.near) s = q;
+        if (q.t < old.t) old = q;
+      }
+      s ??= old; s.pos.copy(pos); s.t = now;
+    },
+    fresh(now) { return now - this.from < GUNS.open; },
+  };
+}
 
 export function installWarning(game, { label, radio }) {
   const { combat, store } = game, controls = game.controls;
@@ -41,6 +66,47 @@ export function installWarning(game, { label, radio }) {
   });
   on('evaded', () => { if (known.beaten < LEARNT) { known.beaten++; keep(); } });
 
+  // ---- guns at the player
+  const guns = newGuns(combat.player.pos.constructor);
+  on('foeGun', from => {
+    const S = combat.gunfire;
+    if (from && (S ? S.last === combat.now : !(combat.friendsUp > 0))) guns.at(from, combat.player.pos, combat.now);
+  });
+  // The dashes: at the edge for guns out of the picture, stepping aside for a missile's arc or a lock's arrow; for the first
+  // seconds four ticks round the place itself when it is in the picture (its tracer says the rest).
+  function gunMarks(hud, camera, T) {
+    const now = combat.now, seat = hud.view === 'cockpit', sill = seat ? hud.sill() : 1e9, fresh = guns.fresh(now), g = hud.g, W = hud.w, H = hud.h, R = Math.min(W, H) * 0.4;
+    let mine = 9, lock = 9, said = false;
+    for (const q of guns.spots) {
+      const age = now - q.t;
+      if (age < 0 || age > GUNS.hold) continue;
+      if (mine === 9) {
+        const M = hud._behind?.m; let p;
+        mine = lock = 8;
+        if (M) { p = hud._project(M.pos, camera); if (!p.on || (seat && p.y > sill)) mine = hud._way(p); }
+        if (T) { p = hud._project(T.by.pos, camera); if (!p.on) lock = hud._way(p); }
+      }
+      const p = hud._project(q.pos, camera), dim = (fresh ? 1 : 0.6) * Math.min(1, (GUNS.hold - age) * 2.5);
+      g.beginPath();
+      if (p.on && !(seat && p.y > sill)) {
+        if (!fresh) continue;
+        for (let i = 0; i < 4; i++) { const x = i & 1 ? 1 : -1, y = i & 2 ? 1 : -1; g.moveTo(p.x + x * 19, p.y + y * 19); g.lineTo(p.x + x * 14, p.y + y * 14); }
+        line(g, 2.5, dim);
+        continue;
+      }
+      let a = hud._way(p);
+      for (const o of [mine, lock]) if (o < 8) { const d = Math.atan2(Math.sin(a - o), Math.cos(a - o)); if (Math.abs(d) < 0.42) a = o + (d < 0 ? -0.42 : 0.42); }
+      const c = Math.cos(a), s = Math.sin(a), y0 = H / 2 - hud._lift(a, R, seat), run = (now * 2.5) % 1 * 5;
+      let r = R; while (r > R * 0.65 && hud.thumbs(W / 2 + c * r, y0 + s * r)) r -= 8;          // (never under the buttons)
+      for (let i = -1; i < 2; i++) { const o = i * 8, r0 = r + 5 - run, r1 = r0 - (i ? 13 : 21); g.moveTo(W / 2 + c * r0 - s * o, y0 + s * r0 + c * o); g.lineTo(W / 2 + c * r1 - s * o, y0 + s * r1 + c * o); }
+      line(g, 3.4, dim);
+      if (!fresh || said) continue;
+      const x = W / 2 + c * (r - 44), y = y0 + s * (r - 32);
+      if (hud.room(x, y, 32, 12)) { g.font = FONT; g.fillStyle = AMBER; g.textAlign = 'center'; label(g, 'GUNS', x, y); said = true; }
+    }
+  }
+  function line(g, w, a) { g.globalAlpha = a; g.strokeStyle = EDGE; g.lineWidth = w + LINE; g.stroke(); g.strokeStyle = AMBER; g.lineWidth = w; g.stroke(); g.globalAlpha = 1; }
+
   // ---- the display
   let far = -1, words = '', tone = 0;
   on('hud', (hud, camera) => {
@@ -52,10 +118,12 @@ export function installWarning(game, { label, radio }) {
       const dx = x.pos.distanceTo(P.pos);
       if (!m || dx < d) { m = x; d = dx; }
     }
-    if (!m && !T) return;
+    const shot = combat.now - guns.last < GUNS.hold && combat.now >= guns.last;
+    if (!m && !T && !shot) return;
     const g = hud.g, W = hud.w, H = hud.h, y = hud.warnY ?? H * (H > W ? 0.3 : 0.445);
     g.save();
     g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (shot) gunMarks(hud, camera, T);
     const word = hud.word ?? '';          // (one warning at a time: with the ground coming up the missile keeps its chevron and gives up its words)
     if (m && (word === 'MISSILE' || !word)) {
       const n = metres(d);
@@ -107,5 +175,5 @@ export function installWarning(game, { label, radio }) {
     const f = game.flight, h = combat.hitFrom, x = h.dot(f.right), z = h.dot(f.forward);
     flash.style.setProperty('--hx', `${Math.round(50 - x * 42)}%`); flash.style.setProperty('--hy', `${Math.round(50 + z * 42)}%`);
   });
-  return { known, holding };
+  return { known, holding, guns };
 }

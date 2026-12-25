@@ -67,6 +67,15 @@ for (const seat of [false, true]) {
 }
 combat.missiles = [];
 
+// ---- guns at the player (src/warning.js): places kept apart, forgotten, bright at first, and only rounds at him
+{
+  const { newGuns, GUNS } = await import('../src/warning.js'), q = newGuns(THREE.Vector3), me = new THREE.Vector3(0, 1000, 0), v = (x, y, z) => new THREE.Vector3(x, y, z), live = now => q.spots.filter(s => now >= s.t && now - s.t < GUNS.hold).length;
+  q.at(v(-900, 1000, 0), me, 5); q.at(v(-880, 1050, 100), me, 5.5); const one = live(5.6); q.at(v(900, 800, 200), me, 6); q.at(v(0, 1000, 900), me, 6.4); const three = live(6.4);
+  check('guns: a box of bombers is one place, three sides are three', one === 1 && three === 3, `${one} ${three}`);
+  check('guns: bright at first, then plain, then forgotten', q.fresh(6.4) && !q.fresh(8) && live(8.1) === 0);
+  q.at(v(0, 1000, 900), me, 9); const same = q.fresh(9); q.at(v(0, 1000, 900), me, 25); const anew = q.fresh(25.1); q.at(v(0, 1000, 900), me, 1); check('guns: a pause of two seconds is the same spell, sixteen a new one; and a new sortie starts clean', !same && anew && q.fresh(1.1) && live(1.1) === 1, `${same} ${anew} ${live(1.1)}`);
+}
+
 // ---- the carrier and the submarine
 {
   const at = local(300, 0, 6000); at.y = 0; game.carrier = { on: true, pos: at, heading: 1.2, name: 'Morrow' }; look(false);
