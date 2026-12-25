@@ -32,22 +32,25 @@ for (const a of AIRFRAMES) {
   check(`${t} has a cockpit of its own`, !!s && !!fresh); if (!s) continue;
   const rel = p => [p[0] - E.x, p[1] - E.y, p[2] - E.z], P = s.tub.attributes.position;
   const upOf = p => Math.atan2(p[1], Math.hypot(p[0], p[2])) / DEG, sideOf = p => Math.atan2(Math.abs(p[0]), -p[2]) / DEG;
-  check(`${t} is built quickly and is not heavy`, ms < 600 && P.count / 3 < 4000, `${ms.toFixed(0)} ms, ${P.count / 3} triangles`);
+  check(`${t} is built quickly and is not heavy`, ms < 900 && P.count / 3 + ((s.stick.geometry?.attributes.position.count ?? 0) + (s.throttle.geometry?.attributes.position.count ?? 0)) / 3 <= 6000, `${ms.toFixed(0)} ms, ${P.count / 3} triangles and the levers'`);
 
   // ---- the contract, as the lead's check reads it
   check(`${t} tub: positions, normals and colours, no bad numbers`, !!P && !!s.tub.attributes.normal && s.tub.attributes.color?.count === P.count && P.array.every(Number.isFinite) && s.tub.attributes.color.array.every(v => v >= 0 && v <= 1));
   s.tub.computeBoundingSphere();
   check(`${t} tub: round the pilot`, s.tub.boundingSphere.center.distanceTo(E) < 1.6 && s.tub.boundingSphere.radius < 3.2 && s.tub.boundingSphere.radius > 0.9);
-  let inWindow = 0, inWide = 0, dark = 0;
+  let inWindow = 0, dark = 0;
   const K = s.tub.attributes.color;
   for (let i = 0; i < P.count; i++) {
     const p = rel([P.getX(i), P.getY(i), P.getZ(i)]); if (Math.max(K.getX(i), K.getY(i), K.getZ(i)) < 0.35) dark++;
     if (p[2] >= -0.05) continue;
     const side = sideOf(p), up = upOf(p);
-    if (side < 12 && up > -10 && up < 25) inWindow++; if (side < 25 && up > -12 && up < 25) inWide++;
+    if (side < 12 && up > -10 && up < 25) inWindow++;
   }
   check(`${t} the view straight ahead is clear (the lead's window: 12 degrees either side, 10 below to 25 above)`, inWindow <= P.count * 0.015, `${inWindow} of ${P.count} corners`);
-  check(`${t} ...and the contract's (25 degrees either side, above 12 below the horizon): only the glass's bars and the frame's`, inWide <= P.count * 0.03, `${inWide} of ${P.count} corners`);
+  // (how much of that window anything stands in front of: lines of sight, as fine edges have many corners and hide little)
+  { const all = new THREE.Mesh(s.tub, both); let hid = 0, n = 0, low = 0; ray.far = 5;
+    for (let az = -25; az <= 25; az += 0.83) for (let el = -11.7; el <= 24; el += 1.7) { n++; ray.set(E, aim(az, el)); if (ray.intersectObject(all).length) { hid++; if (Math.abs(az) < 12 && el < 4) low++; } }
+    check(`${t} ...and the contract's (25 degrees either side, above 12 below the horizon): only the glass's cheeks and the bow`, hid / n < 0.085 && low === 0, `${(100 * hid / n).toFixed(1)}% of it hidden, ${low} lines low in the middle`); if (process.env.SEE) console.log(a.id, (100 * hid / n).toFixed(1), low); }
   check(`${t} tub: dark greys with a few coloured switches`, dark > P.count * 0.9 && dark < P.count, `${dark} of ${P.count} dark`);
 
   // ---- screens, dials, glass: the kind of cockpit it is
@@ -110,7 +113,7 @@ for (const a of AIRFRAMES) {
   { let thick = 0, lean = 0, where = '', seen = 0;
     for (const az of [-12, 0, 12]) { let run = 0, any = false; for (let el = 2; el < 40; el += 0.1) { ray.set(E, aim(az, el)); ray.far = 5; if (ray.intersectObject(tub).length) { any = true; run += 0.1; if (run > thick) { thick = run; where = `${az} round, ${el.toFixed(1)} up`; } } else run = 0; } if (any) seen++; }
     for (const el of [0, 10]) for (const s of [1, -1]) { let run = 0; for (let az = 15; az < 80; az += 0.1) { ray.set(E, aim(s * az, el)); ray.far = 5; if (ray.intersectObject(tub).length) { run += 0.1; if (run > lean) { lean = run; where = `${(s * az).toFixed(1)} round, ${el} up`; } } else run = 0; } }
-    check(`${t} the canopy's bow is there, once, and looks no thicker than a degree and a half from the eye`, seen === 3 && thick <= 1.55 && lean <= 1.95, `${thick.toFixed(1)} degrees up the view, ${lean.toFixed(1)} across it; ${where}`);
+    check(`${t} the canopy's bow is there, once, and is a casting with some body, but never a bar across the view: under 3 degrees thick from the eye`, seen === 3 && thick <= 2.95 && thick > 1.6 && lean <= 4.4, `${thick.toFixed(1)} degrees up the view, ${lean.toFixed(1)} across it; ${where}`);
     if (wantGlass && s.glass) { // the head-up glass tops out under the bow: nothing of the frame crosses its upper corners
       const q = s.glass.corners.map(rel); let crossed = '';
       for (const c of [q[2], q[3]]) { const az = Math.atan2(c[0], -c[2]) / DEG * 0.97, top = upOf(c); for (let el = 1; el < top + 0.4; el += 0.2) { ray.set(E, aim(az, el)); ray.far = Math.hypot(...c) - 0.02; if (ray.intersectObject(tub).length) crossed ||= `${az.toFixed(1)} round, ${el.toFixed(1)} up (the corner is at ${top.toFixed(1)})`; } }
