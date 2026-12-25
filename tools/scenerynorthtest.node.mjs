@@ -5,7 +5,8 @@ import { NORTH, SOUND, BERGS, TOWN, STATION, bergAt, bergMesh, driftMesh, driftA
 import { buildNorth, northLamps } from '../src/north-built.js';
 import { builder } from '../src/base.js';
 import { keepOut } from '../src/gorge.js';
-import { placeAt } from '../src/places.js';
+import { placeAt, installPlaces } from '../src/places.js';
+import { game } from '../src/game.js';
 
 let bad = 0;
 const check = (ok, what) => { if (!ok) bad++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${what}`); };
@@ -81,6 +82,15 @@ check(lit > land * 0.05 && lit < land * 0.8, `the evening sun lights ${Math.roun
 
 const S = { north: G, islands: islands.map(s => ({ name: s.name, kind: s.kind, x: s.x, z: s.z, land: s.land ?? s.radius * 0.8 })) };
 check(placeAt(S, L[20].x, 200, L[20].z) === 'The Long Sound' && placeAt(S, N.x - 3000, 1800, N.z - 3000) === 'Hoarfell' && placeAt(S, 25600, 900, 38400) === null && placeAt(S, N.x - 65536, 1500, N.z) === 'Hoarfell', 'places know their names, across the seam as well');
+{ // the name comes up on the display once, for four seconds, not under a warning; and on the map's rim in free flight
+  const said = [], g = { save() {}, restore() {} }, hud = { g, w: 844, h: 390, warnY: 84, word: '', room: () => true, _text: t => said.push(t), _place: () => ({ rim: true, x: 500, y: 90, rx: 420, ry: 195 }) };
+  Object.assign(game, { scenery: S, mode: 'free', flight: { pos: { x: L[20].x, y: 200, z: L[20].z } } });
+  const draw = installPlaces(); let shown = 0, last = 0;
+  for (let t = 0; t < 30; t += 0.1) { said.length = 0; hud.word = t > 1 && t < 1.5 ? 'TERRAIN' : ''; draw(hud, null, t); if (said.length) { shown++; last = t; check.words = said[0]; if (hud.word) shown += 1000; } }
+  check(shown > 30 && shown < 45 && last < 5 && check.words === 'THE LONG SOUND', `its name comes up once as one gets there, for ${last.toFixed(1)} s, and gives way to a warning`);
+  said.length = 0; hud.mapUp = true; game.flight.pos = { x: 25600, y: 900, z: 38400 }; draw(hud, null, 31);
+  check(said.includes('HOARFELL 23') && said.length === 2, `the big map names what is off its edge: ${said.join(', ')}`);
+}
 console.log(`for missions: mouth ${Math.round(G.mouth.x)}, ${Math.round(G.mouth.z)}; head ${Math.round(G.head.x)}, ${Math.round(G.head.z)}; town ${Math.round(G.town.x)}, ${Math.round(G.town.z)}; station ${Math.round(G.station.x)}, ${G.station.y}, ${Math.round(G.station.z)}`);
 console.log(bad ? `scenery north: ${bad} FAILED` : 'scenery north: all passed');
 process.exit(bad ? 1 : 0);
