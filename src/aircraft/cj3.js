@@ -70,6 +70,7 @@ export function build({ far = false } = {}) {
     const outer = F.wingPanel({ sign: s, at, far, spans: [3.18, 4.2, 5.2, TIP_X], wicks: 2, cut: AILERON });
     if (!far) skin.push(...K.tracks({ sign: s, at, xs: [1.5, 2.6], hinge: () => 0.74, long: 0.9, uv: F.uvBottom }));
     skin.push(...inner.fixed, ...outer.fixed);
+    if (!far) skin.push(...K.fillet({ body: BODY, at, normal: [0, 1, 0], from: 0.5, r: 0.26, out: 0.34, to: FLAP.a - 0.02, uvUp: F.up, uvDown: F.down }));      // the soft join where the wing leaves the shoulder
     skin.push(K.pod({ x: s * (TIP_X + 0.14), y: wingY(TIP_X), rx: 0.2, ry: 0.2, n: far ? 6 : 12, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[-0.3, 0.05], [0.1, 0.7], [0.8, 1], [2.6, 1], [3.3, 0.65], [3.75, 0.05]] }));
     if (outer.moving) {
       dark.push(...inner.dark, ...outer.dark);
@@ -83,16 +84,16 @@ export function build({ far = false } = {}) {
     // the tailplane tilts whole: trailing edge up to pitch up (a negative turn about +X), and a little with roll
     const pivot = [s * STAB_PIVOT[0], STAB_PIVOT[1], STAB_PIVOT[2]];
     F.mover(out, 'stab' + side, F.allMoving({ at: stabAt(s), spans: far ? [0.3, 2.5, 2.62] : [0.3, 0.9, 1.7, 2.5, 2.62], wicks: 2, pivot, far }), pivot, [1, 0, 0], { pitch: -16 * DEG, roll: -s * 5 * DEG, max: 22 * DEG });
-      // what makes the body more than a tube: a long fairing where the wing leaves the shoulder, and a blister low
+    // what makes the body more than a tube: a blister low
     // on the nose that the two gun barrels come out of
     if (!far) skin.push(
-      K.pod({ x: s * 0.8, y: 0.43, rx: 0.17, ry: 0.26, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[-3.35, 0.04], [-2.75, 0.6], [-1.6, 1], [0.0, 1], [1.1, 0.7], [1.95, 0.04]] }),
       K.pod({ x: s * 0.53, y: -0.36, rx: 0.15, ry: 0.19, n: 10, uvTop: F.uvBottom, uvBottom: F.uvBottom, stations: [[-6.36, 0.3], [-6.1, 0.82], [-5.5, 1], [-4.9, 0.8], [-4.2, 0.04]] }),
     );
   // a small fairing over the tailplane's pivot
     if (!far) skin.push(K.pod({ x: s * 0.55, y: STAB_Y, rx: 0.22, ry: 0.11, n: 10, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[4.95, 0.04], [5.4, 0.9], [6.0, 1], [6.9, 0.9], [7.25, 0.04]] }));
     const u = underAt(s);
     skin.push(...K.flyingSurface({ at: u, spans: far ? [-0.25, 0.8] : [-0.25, 0, 0.4, 0.75, 0.8], normal: u.normal, K: far ? 2 : 8, uvUp: F.down, uvDown: F.down }).fixed);
+    if (!far) skin.push(...K.fillet({ body: BODY, at: u, normal: u.normal, from: -0.25, r: 0.1, K: 8, M: 3, uvUp: F.down, uvDown: F.down }));
     if (far) continue;
     // an air-brake door on the flank, hinged at its front edge
     const rows = [];
@@ -112,6 +113,7 @@ export function build({ far = false } = {}) {
   // the fin and its rudder
   const f = F.fin({ at: finAt(), far, single: true, spans: [-0.3, 0, 0.3, 1.3, 2.2, 2.9, 3.05], wicks: 2, cut: RUDDER });
   skin.push(...f.fixed);
+  if (!far) skin.push(...K.fillet({ body: BODY, at: finAt(), normal: finAt().normal, from: -0.3, r: 0.2, out: 0.28, to: RUDDER.a - 0.03, K: 12, uvUp: F.up, uvDown: F.up }));
   if (f.moving) { dark.push(...f.dark); F.mover(out, 'rudder', f.moving, f.hinge.origin, f.hinge.axis, { yaw: 22 * DEG, max: 26 * DEG }); }
 
   const nz = K.nozzle({ x: 0, y: PIPE_Y, start: 6.95, exit: 7.85, r0: 0.53, r1: 0.42, pipeEnd: 6.0, tail: TAIL_Z, inner: false, n: far ? 8 : 28, far });

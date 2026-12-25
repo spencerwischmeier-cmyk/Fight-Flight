@@ -51,7 +51,7 @@ const BOW_Z = -4.02, HEAD_Z = -3.35;
 const HEAD = [0, topY(HEAD_Z, 0) + 0.23, HEAD_Z];
 
 export function build({ far = false } = {}) {
-  const skin = K.fuselage(BODY, { rings: far ? 10 : 48, cols: far ? 9 : 33, capCols: far ? 9 : 81, uvTop, uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.54, ry: 0.54 * FLAT } });
+  const skin = K.fuselage(BODY, { rings: far ? 10 : 46, cols: far ? 9 : 31, capCols: far ? 9 : 81, uvTop, uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.54, ry: 0.54 * FLAT } });
   const dark = [], noz = [], bores = [], discs = [], lights = [], hinges = {}, drives = {}, out = {};
   const Kc = far ? 2 : 14;
   const keep = (name, part, drive) => {
@@ -69,6 +69,7 @@ export function build({ far = false } = {}) {
     };
     // three panels, each with its own surface: inboard elevon (pitch), elevon (pitch and roll), split tip (yaw, brake)
     keep('inboard' + side, panel(far ? [0.6, KINK_X] : [0.6, 1.2, ROOT_X, KINK_X], INBOARD, 0.85), { pitch: -14 * DEG, max: 20 * DEG });
+    if (!far) skin.push(...K.fillet({ body: BODY, at: wingAt(s), normal: [0, 1, 0], from: 0.6, r: 0.5, out: 0.6, K: Kc, uvUp: top, uvDown: bottom }));      // the soft join where the wing grows out of the body
     keep('elevon' + side, panel(far ? [KINK_X, 5.6] : [KINK_X, 4.6, 5.6], ELEVON, 0.72), { pitch: -18 * DEG, roll: -15 * DEG * s, max: 30 * DEG });
     const tip = panel(far ? [5.6, TIP_X] : [5.6, 6.3, TIP_X], SPLIT, 0.58);
     skin.push(...tip.fixed);
@@ -95,6 +96,7 @@ export function build({ far = false } = {}) {
       duct: far ? [[-1.32, 0.95, 1], [-1.25, 0.03, 1]] : [[-1.15, 0.88, 0.9], [-0.8, 0.84, 0.5], [-0.4, 0.74, 0.2], [0.0, 0.6, 0], [0.1, 0.03, 0]],
     });
     skin.push(it.skin); dark.push(it.inside);
+    if (!far) { const sp = K.splitter({ body: BODY, lip: -1.37, sign: s, centre: [0.86, 0.72], half: [0.42, 0.27], rakeFrom: [0.5, 0.4], rake: [0.45, -0.6], uv: uvTop }); skin.push(...sp.skin); dark.push(...sp.dark); }      // the plate that keeps the mouth off the body, and the slot behind it
 
     // a flat exhaust: a round pipe pressed to less than half its height
     const nz = K.nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 4.25, exit: EXIT, r0: 0.57, r1: 0.46, pipeEnd: 3.3, petals: 10, n: far ? 8 : 28, far });

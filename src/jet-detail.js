@@ -8,7 +8,7 @@
 // The design numbers are the first jet's, copied from src/jet-shape.js so this file does not break while that one
 // is being changed; tools/jetdetailtest.node.mjs fails if the two ever drift apart.
 import * as THREE from 'three';
-import { DEG, lerp, clamp, mix3, surface, merge, makeBody, fuselage, flyingSurface, taper, halfThick, chordOf, pod, intake, nozzle, hood, canopy, crew, pitot, blade, assemble, pylon, fairing, bodyStrip, probes, louvres, muzzle } from './airframe-kit.js';
+import { DEG, lerp, clamp, mix3, surface, merge, makeBody, fuselage, fillet, flyingSurface, taper, halfThick, chordOf, pod, intake, splitter, nozzle, hood, canopy, crew, pitot, blade, assemble, pylon, fairing, bodyStrip, probes, louvres, muzzle } from './airframe-kit.js';
 
 const gauss = x => Math.exp(-x * x);
 const ramp = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -148,7 +148,7 @@ Object.assign(ANCHORS, {
 // the same named parts as the old builder and nothing that moves except the tailplanes.
 export function buildJetDetail(opts = {}) {
   const far = !!opts.far;
-  const skin = fuselage(BODY, { rings: far ? 10 : 60, cols: far ? 9 : 29, capCols: far ? 9 : 65, uvTop, uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.6 } });
+  const skin = fuselage(BODY, { rings: far ? 10 : 54, cols: far ? 9 : 27, capCols: far ? 9 : 65, uvTop, uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.6 } });
   const dark = [], noz = [], bores = [], discs = [], hinges = {}, moving = {};
   for (const s of [1, -1]) {
     const side = s > 0 ? 'R' : 'L';
@@ -158,18 +158,24 @@ export function buildJetDetail(opts = {}) {
       moving[name + side] = part.moving; hinges[name + side] = part.hinge; dark.push(...part.dark);
     }
     if (!far) {
+      // where the wing and the fin grow out of the body: a soft join, in the body's own paint
+      skin.push(...fillet({ body: BODY, at: x => wingStation(s, x), normal: [0, 1, 0], from: 1.6, r: 0.34, out: 0.42, to: FLAPERON.a - 0.1, uvUp: (x, y, z) => uvTop(x, z), uvDown: (x, y, z) => uvBottom(x, z) }));
+      skin.push(...fillet({ K: 14, body: BODY, at: h => finStation(s, h), normal: finNormal(s), from: -0.25, r: 0.2, out: 0.24, to: RUDDER.a - 0.03, uvUp: (x, y, z) => uvTop(x, z), uvDown: (x, y, z) => uvTop(x, z) }));
       // short booms that carry the tailplanes past the engines, and a slim rail that finishes each raked wingtip
       skin.push(pod({ x: s * 2.0, y: 0.02, rx: 0.34, ry: 0.2, uvTop, uvBottom, stations: [[6.25, 0.03], [6.6, 1], [7.4, 1], [8.4, 1], [9.3, 1], [9.75, 0.4], [9.86, 0.03]] }));
       skin.push(pod({ x: s * 6.6, y: -0.124, rx: 0.075, ry: 0.095, n: 8, phase: Math.PI / 8, uvTop, uvBottom, stations: [[2.15, 0.04], [2.5, 1], [4.9, 1], [5.08, 0.6], [5.12, 0.03]] }));
       // a pylon with its launch rail under each wing (ANCHORS.rails says where its missile leaves from)
       skin.push(...pylon({ x: s * PYLON.x, y: pylonY, z0: PYLON.z0, z1: PYLON.z1, drop: PYLON.drop, uv: uvBottom }));
     }
-    // air intakes: slanted boxes tucked under the leading-edge extension
+    // air intakes: deep slanted boxes under the leading-edge extension, each a hand's width off the body, whose trunks
+    // sink back into the belly ahead of the wheels (round 10: they were small, and stopped dead under the wing)
+    const mouth = { sign: s, centre: [1.2, -0.58], half: [0.45, 0.42], rakeFrom: [0.75, -0.16], rake: [0.8, 0.5] };
     const it = intake({
-      sign: s, centre: [1.1, -0.47], half: [0.38, 0.34], rakeFrom: [0.72, -0.13], belly: bottomY, uv: uvBottom, n: far ? 6 : 24, probe: far ? 0 : 4,
-      outer: far ? [[-3.55, 1.0, 1], [-0.6, 1.1, 0]] : [[-0.6, 1.1, 0], [-2.0, 1.08, 0.2], [-3.0, 1.03, 0.6], [-3.5, 1.0, 1], [-3.58, 0.985, 1], [-3.6, 0.95, 1], [-3.55, 0.915, 1], [-3.3, 0.9, 0.9]],
-      duct: far ? [[-3.54, 0.96, 1], [-3.5, 0.03, 1]] : [[-3.3, 0.9, 0.9], [-2.8, 0.86, 0.6], [-2.3, 0.8, 0.3], [-1.8, 0.7, 0.1], [-1.7, 0.03, 0]],
+      ...mouth, belly: bottomY, uv: uvBottom, n: far ? 6 : 24, probe: far ? 0 : 7,
+      outer: far ? [[-3.2, 1.0, 1], [1.2, 0.4, 0]] : [[1.5, 0.12, 0], [0.7, 0.62, 0], [-0.4, 0.93, 0], [-1.5, 1.03, 0.2], [-2.5, 1.02, 0.6], [-3.1, 1.0, 1], [-3.18, 0.985, 1], [-3.2, 0.95, 1], [-3.15, 0.915, 1], [-2.9, 0.9, 0.9]],
+      duct: far ? [[-3.14, 0.96, 1], [-3.1, 0.03, 1]] : [[-2.9, 0.9, 0.9], [-2.3, 0.86, 0.6], [-1.7, 0.78, 0.3], [-1.2, 0.68, 0.1], [-1.1, 0.03, 0]],
     });
+    if (!far) { const sp = splitter({ ...mouth, body: BODY, lip: -3.2, uv: uvBottom }); skin.push(...sp.skin); dark.push(...sp.dark); }
     skin.push(it.skin); dark.push(it.inside);
     const nz = nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 8.2, exit: NOZZLE_EXIT, r0: 0.66, r1: 0.5, pipeEnd: PIPE_END, tail: TAIL_Z, n: far ? 8 : 28, far });
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
