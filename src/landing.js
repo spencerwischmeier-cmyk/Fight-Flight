@@ -14,6 +14,7 @@ import { Gates } from './mission-gates.js';
 import { LAND, EASE, flare, Approach, marksFor } from './approach.js';
 import { SHIP, DeckApproach, deckWay, launch, trapLook, holdWire, berth, CAT } from './deck.js';
 import { coverStep } from './wingman.js';
+import { AMBER } from './glare.js';
 
 const DEG = Math.PI / 180;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -60,7 +61,7 @@ export function wheelSmoke(C, f, wheels, front, k = 1) {
 
 const RINGS = class extends Gates { size(course, g) { return [g[3], g[3]]; } };
 const ACROSS = new THREE.Vector3(), HERE = new THREE.Vector3(), AT = new THREE.Vector3(), P = new THREE.Vector3();
-const INK = '#f6ecda', AMBER = '#ffb45e', RED = '#ff5c4d', FONT = '600 11px "Saira", system-ui, sans-serif', BIG = '600 14px "Saira", system-ui, sans-serif';
+const INK = '#f6ecda', RED = '#ff5c4d', FONT = '600 11px "Saira", system-ui, sans-serif', BIG = '600 14px "Saira", system-ui, sans-serif';
 
 // Join it to the page. `o`: { game, flight, camera, jet, combat, world, sound, haptics }. Returns what main.js steps (`on`,
 // step(dt, input), `input` for the sound) and what the missions call: offer({ why, onDone, seconds }) and `can`.
@@ -167,7 +168,7 @@ export function makeLanding(o) {
     if (view && o.rig) o.rig.mode = view; view = null;
     kept = null; flight.gear = 0; flight.hook = 0; flight.squat = 0; if (A?.deck) A.way.ship.hold?.(-1); jet.inputs?.gearNow?.(0); flight.shift.set(0, 0, 0);
     combat.player.dead = false;
-    body()?.classList.remove('landing', 'rolling');
+    body()?.classList.remove('landing', 'rolling', 'wreck');
     if (ui.bar) ui.bar.hidden = true; if (ui.card) ui.card.hidden = true;
     sound.setMood?.(null);
     cut();
@@ -229,7 +230,7 @@ export function makeLanding(o) {
     const A = L.run;
     if (news === 'ring') { sound.play?.('gate'); rings?.show(L.course, flight.pos, A.ring); }
     else if (news === 'bounce') { tyres(1); smoke(false, 1.2); emit('landing:wheels', -1.2, false); o.haptics?.pulse?.(0.8, 0.5, 160); tip = A.said === 'grass' ? 'That was the grass' : 'Too hard. Try again'; }
-    else if (news === 'late') { L.round(); tip = 'Too far along. Round again'; }
+    else if (news === 'late') { L.round(); tip = 'Too far. Round again'; }
     else if (news === 'wire') {          // the hook has it
       if (!sound.play?.('trap', { pos: flight.pos, ref: 300 })) sound.beep?.(58, 0.6, 0.3, 'sawtooth', 0, 0.5);
       o.haptics?.pulse?.(1, 0.7, 420); emit('landing:wire', A.wire + 1);
@@ -257,7 +258,7 @@ export function makeLanding(o) {
     } else if (news === 'crash') {
       const sea = A.why === 'sea';            // (the stern of a ship is no hill: it burns and falls into the water behind her)
       combat.player.dead = true; combat.groundBlast?.(HERE.copy(flight.pos), 1.1, sea);
-      rings?.hide(); if (ui.bar) ui.bar.hidden = true;
+      body()?.classList.add('wreck'); rings?.hide(); if (ui.bar) ui.bar.hidden = true;
       o.haptics?.pulse?.(1, 1, 500); shot = 9; near = 1; outside(); cut();
       game.toast?.(why === 'mission' ? 'The jet is lost. The mission still counts' : 'That was the jet', 'bad');
     }
@@ -322,22 +323,22 @@ export function makeLanding(o) {
     // where it is going: the very place the wheels would meet the ground
     const down = -Math.sin(A.gam), reach = down > 0.001 ? Math.min(4000, Math.max(0, A.h) / down) : 4000;
     HERE.copy(flight.pos).addScaledVector(flight.path, Math.max(40, reach)); if (reach < 4000) HERE.y = Math.max(W.y, HERE.y - A.stance.clear(A.pitch)); const p = hud._project(HERE, camera);
-    if (p.on) hud._bird(p.x, p.y, 0.95, INK);
+    if (p.on) hud._bird(p.x, p.y, d < 260 && !A.deck ? Math.max(0.35, d / 274) : 0.95, INK);      // (over the start it steps back: by then he looks at the runway itself)
     // the two signs: height on the right, speed on the left
     let cy = h * (tall ? 0.36 : 0.44); const dx = tall ? w * 0.38 : Math.min(152, w * 0.2), off = A.off, fast = A.spd - A.ref;
     const high = A.h > (A.deck ? 3 : 14) && d > 0;
     if (A.deck) {
       // the ship's own way of saying it: a ball of light between green lamps, on the left of her deck
       if (high) {
-        const seen = at(W.wires[1] - W.half, -A.half - 12, C0), x = clamp(seen ? C0.x - 54 : w / 2 - dx, tall ? 52 : 90, w / 2 - (tall ? 62 : 74)), y = clamp(seen ? C0.y : cy, h * 0.24, h * 0.62);
+        const seen = at(W.wires[1] - W.half, -A.half - 12, C0), x = clamp(seen ? C0.x - 54 : w / 2 - dx, tall ? 52 : 90, w / 2 - (tall ? 62 : 74)), y = clamp(seen ? C0.y : cy, h * 0.24, Math.min(h * 0.5, h - 188));      // (its word stays clear of the stick and of his own wings)
         ball(hud, x, y, clamp(off / 1.5, -1, 1), off > 0.5 ? 'Too high' : off < -0.5 ? 'Too low' : 'On the path', Math.abs(off) <= 0.5);
         cy = y;
       }
     } else if (high) sign(hud, w / 2 + dx, cy, clamp(off / 1.6, -1, 1), off > 0.55 ? 'Too high' : off < -0.55 ? 'Too low' : 'On the path', Math.abs(off) <= 0.55, 1);
     sign(hud, w / 2 + (A.deck ? dx : -dx), cy, clamp(fast / 26, -1, 1), fast > 7 ? 'Too fast' : fast < -7 ? 'Too slow' : 'Good speed', Math.abs(fast) <= 7, A.deck ? 1 : -1);
-    // one line of help
-    const wide = A.v / (A.half * 0.8), say = A.deck && d < 900 && A.since > 6 ? (off < -1.3 ? 'Too low. Power, nose up' : wide > 1 ? 'Come left' : wide < -1 ? 'Come right' : off < -0.7 ? 'Nose up a little' : off > 1.1 ? 'Nose down a little' : fast < -12 ? 'More throttle' : d < 330 ? 'Keep it coming' : '') : A.h < 16 && d < 420 ? (A.gam < flare(A.h) - 0.5 * DEG ? 'Ease the nose up' : 'Hold it there') : A.since < 6 ? tip || 'Fly through the rings' : fast < -12 ? 'More throttle' : off < -1.5 ? 'Nose up a little' : off > 1.7 ? 'Nose down a little' : '';
-    if (say) { g.font = BIG; g.fillStyle = AMBER; hud._text(say, w / 2, h * (A.deck ? (tall ? 0.36 : 0.27) : tall ? 0.6 : 0.7)); }
+    // one line of help, in the sky over the far end: never on the runway or on his own aircraft
+    const wide = A.v / (A.half * 0.8), say = A.deck && d < 900 && A.since > 6 ? (off < -1.3 ? 'Power, nose up' : wide > 1 ? 'Come left' : wide < -1 ? 'Come right' : off < -0.7 ? 'Nose up' : off > 1.1 ? 'Nose down' : fast < -12 ? 'More throttle' : d < 330 ? 'Keep it coming' : '') : A.h < 16 && d < 420 ? (A.gam < flare(A.h) - 0.5 * DEG ? 'Ease it up' : 'Hold it there') : A.since < 6 ? tip || 'Fly the rings' : fast < -12 ? 'More throttle' : off < -1.5 ? 'Nose up' : off > 1.7 ? 'Nose down' : '';
+    if (say) { g.font = BIG; g.fillStyle = AMBER; hud._text(say, w / 2, h * (tall ? 0.36 : 0.27)); }
   };
   // five marks one over the other and a pointer beside them: in the middle is right
   function sign(hud, x, y, k, word, good, side) {
@@ -420,6 +421,8 @@ export function makeLanding(o) {
     if (holdNo > 0.6 || (f.left -= dt) <= 0) L.withdraw('no');
   });
   on('begin', () => { L.withdraw('end'); });
+  // a medal won by the landing itself: on its card, for the notices are off the picture meanwhile
+  on('medal', m => { if (L.on && ui.card && !ui.card.hidden && m?.name) put(ui.rows, ui.rows.textContent + (ui.rows.textContent.includes('\n') ? ', ' : '\nMedal: ') + m.name); });
   on('end', () => { L.withdraw('end'); if (L.on || kept) stop('end'); });
   on('camera', camera => { if (L.on) try { L.look(camera, world.width / world.height); } catch (e) { console.error(e); stop('error'); } });
   on('frame', () => { if (L.on) { try { L.draw(o.hud, o.camera); } catch (e) { console.error(e); } inked = true; } else if (inked) { inked = false; if (!game.started) o.hud?.clear(); } });
