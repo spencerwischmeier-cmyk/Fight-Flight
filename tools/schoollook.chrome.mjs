@@ -24,6 +24,7 @@ await page.evaluate(async () => {
   const o = document.createElement('button'); o.id = 'order'; o.innerHTML = '<span>Wing</span><b>Attack</b>'; document.getElementById('swap').after(o);
   const r = document.getElementById('radio'); r.hidden = false; r.firstChild.textContent = 'Sundial'; r.lastChild.textContent = 'Practice drone ahead. Get in close, nose on the ring. The gun fires by itself.';
 });
+await page.evaluate(() => Promise.all(['400 20px', '600 20px'].flatMap(f => ['--display', '--body'].map(v => document.fonts.load(f + ' ' + getComputedStyle(document.documentElement).getPropertyValue(v))))).catch(() => {}));          // (the game's own letters, not the stand-ins)
 const files = [];
 for (const [w, h, who, cue, name, large] of LIST) {
   await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });

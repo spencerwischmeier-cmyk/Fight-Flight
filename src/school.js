@@ -176,6 +176,7 @@ export function installSchool(game = shared, face = installFace(game)) {
   function tick(dt, input) {
     const P = combat.player;
     S.t += dt; S.dt = dt;
+    if (!S.hello) { S.hello = true; say('scHello'); }          // (with the first moment of flight, not over the take-off film)
     // nobody is shot down in school: the armour comes back, and only the practice missile may touch it (never low down, where the sea could)
     if (P.damage > 0) { if ((S.hurt = (S.hurt ?? 0) + dt) > 1.2) { P.damage = 0; S.hurt = 0; } }
     const agl = P.pos.y - Math.max(0, combat.ground?.(P.pos.x, P.pos.z) ?? 0);
@@ -190,12 +191,11 @@ export function installSchool(game = shared, face = installFace(game)) {
   }
 
   function start() {
-    Object.assign(S, { on: true, over: false, i: -1, t: 0, rest: 3.2, said: 0, bar: 0, cue: 'hello', step: null, lost: 0, live: false, hurt: 0 });
+    Object.assign(S, { on: true, over: false, i: -1, t: 0, rest: 3.2, said: 0, bar: 0, cue: 'hello', step: null, lost: 0, live: false, hurt: 0, hello: false });
     S.took.length = 0; S.foes = []; S.f = S.u = null;
     game.store?.set('school', game.store.get('school', '') || 'begun');
     if (game.hud) { game.hud.goal = false; game.hud.marks = null; }
     was = combat.special?.id ?? null; combat.setSpecial?.('quartet');          // (the weapon everybody owns; the pilot's own comes back afterwards)
-    say('scHello');
     offs = [
       on('tick', tick),
       on('kill', (left, how, e) => { if (S.foes.includes(e)) S.how = how; }),
