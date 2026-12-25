@@ -116,8 +116,9 @@ export function makeLanding(o) {
       L.offered = null; if (ui.land) ui.land.hidden = true;
       size = jet.model.size?.span > 1 ? jet.model.size : size; wheels = jet.model.anchors.gear;
       kept = keep(flight);
-      if (aboard && ship()) ship().age = 0;       // (she stays where she is: a reset clears away only what an earlier flight left)
+      if (aboard) ship().age = 0;                 // (she stays where she is: a reset clears away only what an earlier flight left; the one at the end of this flight does)
       if (why === 'mission') combat.reset();      // (the mission is over and its marks are given: whatever is left in the sky is left behind)
+      if (aboard) ship().age = 1;
       else { for (const m of combat.missiles) if (m.alive) combat._end?.(m); }
       L.run = new (aboard ? DeckApproach : Approach)({ way: W, stance: st, level: combat.level?.id, stall: flight.stallSpeed, heightAt: S()?.heightAt, side: Math.random() < 0.5 ? 1 : -1 });
       if (aboard) ship().glide = SHIP.slope;      // (what her own lamps show him)
