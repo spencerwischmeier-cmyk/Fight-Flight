@@ -76,6 +76,11 @@ export const SFX = {
   sprayLoop: { gain: 0.6, files: ["sprayloop-1"], loop: true },
   gorgeLoop: { gain: 0.6, files: ["gorgeloop-1"], loop: true },
   hangarLoop: { gain: 0.35, files: ["hangarloop-1"], loop: true },
+  bayDoor: { gain: 0.6, files: ["baydoor-1"] },
+  gates: { gain: 0.9, files: ["gates-1"] },
+  eject: { gain: 0.8, files: ["eject-1"] },
+  rockHit: { gain: 0.95, files: ["rockhit-1"] },
+  cloudLoop: { gain: 0.5, files: ["cloudloop-1"], loop: true },
 };
 
 // who is speaking, as shown beside the words on screen
@@ -630,9 +635,6 @@ export const VOICE = {
   mEnd3: { who: 'awacs', lines: [
     ["You saw every mission through, Ember One. It has been an honour. Sundial, out.", "mend3-1a"],
   ] },
-  wTail: { who: 'wing', lines: [
-    ["One is on your tail, Ember One. I am coming.", "wtail-1a"],
-  ] },
   wNice: { who: 'wing', lines: [
     ["Nice shot, Ember One.", "wnice-1a"],
   ] },
@@ -857,6 +859,195 @@ export const VOICE = {
   ] },
   chEscort3: { who: 'drover', lines: [
     ["We are slow, we are fat, and we are not turning round. Pressing on.", "chescort3-1a"],
+  ] },
+  rvMagpieHit: { who: 'magpie', lines: [
+    ["One more for the collection! Do get up again. I like a matching pair.", "rvmagpiehit-1a"],
+  ] },
+  rvMagpieDown: { who: 'magpie', lines: [
+    ["Take mine, then. Magpie, getting out.", "rvmagpiedown-1a"],
+  ] },
+  rvMagpieLast: { who: 'magpie', lines: [
+    ["All right. All right! Keep your number.", "rvmagpielast-1a"],
+  ] },
+  rvMagpieIn: { who: 'magpie', lines: [
+    ["Zero seven. I have a gap beside the canopy, and that number would fit it nicely.", "rvmagpiein-1a"],
+  ] },
+  rvMagpieHalf: { who: 'magpie', lines: [
+    ["You scratched the paint! Have you any idea how long that takes?", "rvmagpiehalf-1a"],
+  ] },
+  rvTollgateLast: { who: 'tollgate', lines: [
+    ["She was going to retire this spring, you know. So was I.", "rvtollgatelast-1a"],
+  ] },
+  rvTollgateHalf: { who: 'tollgate', lines: [
+    ["Hm. That one came through the plate.", "rvtollgatehalf-1a"],
+  ] },
+  rvTollgateDown: { who: 'tollgate', lines: [
+    ["Go on through, then. The gate is open.", "rvtollgatedown-1a"],
+  ] },
+  rvTollgateHit: { who: 'tollgate', lines: [
+    ["Paid in full. Next, please.", "rvtollgatehit-1a"],
+  ] },
+  rvTollgateIn: { who: 'tollgate', lines: [
+    ["This strait has a toll, young one. Nobody has flown it free in nine years.", "rvtollgatein-1a"],
+  ] },
+  rvWrenLast: { who: 'wren', lines: [
+    ["Careful, careful. I am losing hold of her.", "rvwrenlast-1a"],
+  ] },
+  rvWrenDown: { who: 'wren', lines: [
+    ["You fly it well. Come back some day, when nobody is shooting.", "rvwrendown-1a"],
+  ] },
+  rvWrenHalf: { who: 'wren', lines: [
+    ["You followed me through there? Nobody follows me through there.", "rvwrenhalf-1a"],
+  ] },
+  rvWrenHit: { who: 'wren', lines: [
+    ["The rock got you, or I did. It comes to the same thing down here.", "rvwrenhit-1a"],
+  ] },
+  rvWrenIn: { who: 'wren', lines: [
+    ["This is my valley, Ember One. Mind the walls. They do not move for visitors.", "rvwrenin-1a"],
+  ] },
+  rvLamplighterHit: { who: 'lamplighter', lines: [
+    ["Lights out. One moment, and I will light you again.", "rvlamplighterhit-1a"],
+  ] },
+  rvLamplighterLast: { who: 'lamplighter', lines: [
+    ["I can smell the fire from here. Not yet. Not yet.", "rvlamplighterlast-1a"],
+  ] },
+  rvLamplighterIn: { who: 'lamplighter', lines: [
+    ["Look at all those windows, Ember One. Shall we give them something to watch?", "rvlamplighterin-1a"],
+  ] },
+  rvLamplighterHalf: { who: 'lamplighter', lines: [
+    ["Half my lamps are gone. Good. I see better in the dark.", "rvlamplighterhalf-1a"],
+  ] },
+  rvLamplighterDown: { who: 'lamplighter', lines: [
+    ["Put the lamp out when you leave, will you?", "rvlamplighterdown-1a"],
+  ] },
+  rvDaybreakIn: { who: 'daybreak', lines: [
+    ["You are looking into the sun, Ember One. That is where I will be.", "rvdaybreakin-1a"],
+  ] },
+  rvDaybreakLast: { who: 'daybreak', lines: [
+    ["The sun is up, and you are still here. Why are you still here?", "rvdaybreaklast-1a"],
+  ] },
+  rvDaybreakHalf: { who: 'daybreak', lines: [
+    ["Twice, then. You are the first I have had to say that to.", "rvdaybreakhalf-1a"],
+  ] },
+  rvDaybreakDown: { who: 'daybreak', lines: [
+    ["So this is how it looks from the other side.", "rvdaybreakdown-1a"],
+  ] },
+  rvDaybreakHit: { who: 'daybreak', lines: [
+    ["Once. It is always once.", "rvdaybreakhit-1a"],
+  ] },
+  rvOldsevenDown: { who: 'oldseven', lines: [
+    ["Keep the number, Ember One. It suits you better.", "rvoldsevendown-1a"],
+  ] },
+  rvOldsevenLast: { who: 'oldseven', lines: [
+    ["Tell Sundial I kept the logbook. All of it.", "rvoldsevenlast-1a"],
+  ] },
+  rvOldsevenHalf: { who: 'oldseven', lines: [
+    ["Good. Harder. They never let me fly like this, either.", "rvoldsevenhalf-1a"],
+  ] },
+  rvOldsevenIn: { who: 'oldseven', lines: [
+    ["That number was mine before it was yours, Ember One. Show me what you have done with it.", "rvoldsevenin-1a"],
+  ] },
+  rvOldsevenHit: { who: 'oldseven', lines: [
+    ["I know that turn. I invented that turn.", "rvoldsevenhit-1a"],
+  ] },
+  m11Brief2: { who: 'awacs', lines: [
+    ["Go in below the rim, and under the arch. Wreck what you find at the falls, then leave by the south arm.", "m11brief2-1a"],
+  ] },
+  m11Falls: { who: 'awacs', lines: [
+    ["Left at the fork. It is a dead end: hit them, and pull up hard.", "m11falls-1a"],
+  ] },
+  m11Win: { who: 'awacs', lines: [
+    ["Open water. Nobody has ever flown that, Ember One. I had my eyes shut for half of it.", "m11win-1a"],
+  ] },
+  uqShut: { who: 'awacs', lines: [
+    ["Gates are shut. Clear the ledges, then come in again.", "uqshut-1a"],
+  ] },
+  m8Gunship: { who: 'awacs', lines: [
+    ["Gunship, low, dead ahead of the transports. Get above it: straight above, its guns cannot reach you.", "m8gunship-1a"],
+  ] },
+  m6Jam: { who: 'awacs', lines: [
+    ["There is a jammer with them. You will not get a lock near it, Ember One. Take the jammer first.", "m6jam-1a"],
+  ] },
+  m11In: { who: 'awacs', lines: [
+    ["You are going in. Stay below the rim, and I will be talking to a mountain. Good luck.", "m11in-1a"],
+  ] },
+  uqArrive: { who: 'awacs', lines: [
+    ["Guns on the ledges, both walls. Stay low and keep moving.", "uqarrive-1a"],
+  ] },
+  m11Out: { who: 'awacs', lines: [
+    ["South arm, Ember One, and do not stop to look!", "m11out-1a"],
+  ] },
+  m11High: { who: 'awacs', lines: [
+    ["I can see you, Ember One, so they can too. Get back down in the gorge.", "m11high-1a"],
+  ] },
+  m11Brief1: { who: 'awacs', lines: [
+    ["There is one yard of theirs we never found, Ember One. Now we have. Cleftmoor: up the gorge, behind the waterfall.", "m11brief1-1a"],
+  ] },
+  uqRim: { who: 'awacs', lines: [
+    ["Launchers on the rim. Climb out of the gorge and they will see you.", "uqrim-1a"],
+  ] },
+  uqGates: { who: 'awacs', lines: [
+    ["The gates are opening. Shoot through them, now.", "uqgates-1a"],
+  ] },
+  uqDown: { who: 'awacs', lines: [
+    ["The yard is burning. That ship will never see the water.", "uqdown-1a"],
+  ] },
+  prizeJet: { who: 'awacs', lines: [
+    ["Ember One, the prototype is yours. Bring it back in one piece.", "prizejet-1a"],
+  ] },
+  crHow: { who: 'awacs', lines: [
+    ["Come at her from astern. Only one turret can look that way.", "crhow-1a"],
+  ] },
+  prizeWolfsbane: { who: 'awacs', lines: [
+    ["The Wolfsbane is yours, Ember One. Slow it down, and it will turn on a coin.", "prizewolfsbane-1a"],
+  ] },
+  crDown: { who: 'awacs', lines: [
+    ["The Ironwake is gone. Nothing left but foam.", "crdown-1a"],
+  ] },
+  crEngine: { who: 'awacs', lines: [
+    ["Engine room hit. She is losing way.", "crengine-1a"],
+  ] },
+  crOpen: { who: 'awacs', lines: [
+    ["Her magazine is open, between the tower and the funnels. Put one down it.", "cropen-1a"],
+  ] },
+  promoted: { who: 'awacs', lines: [
+    ["Ember One, Sundial. Your promotion is through. Well earned.", "promoted-1a"],
+  ] },
+  crFall: { who: 'awacs', lines: [
+    ["She is going over. Stay clear of her.", "crfall-1a"],
+  ] },
+  crArrive: { who: 'awacs', lines: [
+    ["Big contact on the water. That is the Ironwake, and she has seen you.", "crarrive-1a"],
+  ] },
+  crRadar: { who: 'awacs', lines: [
+    ["Her radar is gone. Her gunners are guessing now.", "crradar-1a"],
+  ] },
+  mChute: { who: 'awacs', lines: [
+    ["Good chute. Rescue is on the way.", "mchute-1a"],
+  ] },
+  wEngage: { who: 'wing', lines: [
+    ["I am on one of them.", "wengage-1a"],
+  ] },
+  crWing2: { who: 'wing', lines: [
+    ["Three hundred metres of ship. Gone.", "crwing2-1a"],
+  ] },
+  chIdle1: { who: 'wing', lines: [
+    ["Is anyone else hungry, or is it only me?", "chidle1-1a"],
+  ] },
+  wTail: { who: 'wing', lines: [
+    ["One on your tail, Ember One. I have him.", "wtail-1a"],
+  ] },
+  uqEnemy: { who: 'enemy', lines: [
+    ["Shut the gates! Shut the gates!", "uqenemy-1a"],
+  ] },
+  e11After: { who: 'enemy', lines: [
+    ["He is in the gorge! Get in behind him, he has nowhere to turn!", "e11after-1a"],
+  ] },
+  crCapt1: { who: 'enemy', lines: [
+    ["All guns, one target. Make the sea boil under it.", "crcapt1-1a"],
+  ] },
+  crCapt3: { who: 'enemy', lines: [
+    ["Abandon ship. Everyone. Now.", "crcapt3-1a"],
   ] },
 };
 
