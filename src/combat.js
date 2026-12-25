@@ -2131,17 +2131,17 @@ export class Combat {
     return p;
   }
 
-  // The burners of enemy and friendly aircraft. Without this each is three soft puffs. `plume` is one object for all of
-  // them (one draw call): { mesh, begin(), add(pos, quat, radius, burn, seed, who), finish() }, called every drawn
-  // frame, `add` once for each lit nozzle nearer than `reach` metres. pos: the middle of the nozzle, in the world
-  // (copy it: it is used again); quat: the aircraft's (nose along -Z); radius: the nozzle's (m); burn: 0 to 1.
-  // null puts the puffs back.
+  // The burners of enemy and friendly aircraft: the LOOK part's plume, if it is there (src/plume.js, buildPlume: one
+  // mesh and one draw call for all of them: { mesh, begin(time, gain), add(matrix, { power, seed }), end() }). Without
+  // it, and beyond `reach` metres, each is three soft puffs as before. null puts the puffs back.
   setPlume(plume, reach = 1600) {
     if (this.plume?.mesh) this.jet.scene.remove(this.plume.mesh);
-    this.plume = plume?.begin && plume.add && plume.finish ? plume : null; this.plumeReach = reach;
+    this.plume = plume?.begin && plume.add && plume.end ? plume : null; this.plumeReach = reach; this.plumeNew = 4;
     if (this.plume?.mesh) this.jet.scene.add(this.plume.mesh);
     return !!this.plume;
   }
+
+  _fire(power, seed) { const f = this.fireNow ??= { power: 0, reach: 1, seed: 0 }; f.power = power; f.reach = Math.min(1, power * 1.6); f.seed = (seed * 0.159) % 1; return f; }
 
   // An explosion, k times the usual size. In order: a white flash and a wide warm glare, gone in a quarter of a
   // second; a fireball that rolls and climbs, white to orange to dull red, and turns to black smoke as it cools (one
@@ -2163,11 +2163,11 @@ export class Combat {
     for (let i = 0, n = Math.round(13 * some); i < n; i++) {          // (some fast and brief, some slower and longer)
       const v = 70 + Math.random() * 130;
       _x.set(rnd(1), rnd(1) + 0.15, rnd(1)).normalize().multiplyScalar(v);
-      this._spawn('bit', pos, _x.x, _x.y, _x.z, 0.45 + Math.random() * 0.9, 0.55 * k, 0.2 * k);
+      this._spawn('bit', pos, _x.x, _x.y, _x.z, 0.45 + Math.random() * 0.9, 0.9 * k, 0.4 * k);
     }
-    if (!few) for (let i = 0; i < 4; i++) {
+    if (!few) for (let i = 0; i < 3; i++) {
       const p = this._spawn('ember', pos, rnd(75), rnd(40) + 38, rnd(75), 1.6 + Math.random() * 1.3, 1.7 * k, 0.7 * k);
-      if (p) p.ribbon = this.ribbons.open(1.9, 0.3 * k, 3.2 * k, 0.6, 0.18);
+      if (p) p.ribbon = this.ribbons.open(1.7, 0.3 * k, 3.2 * k, 0.6, 0.18);
     }
   }
 
@@ -2181,7 +2181,7 @@ export class Combat {
       p.vel.multiplyScalar(Math.exp(-drag * dt));
       p.pos.addScaledVector(p.vel, dt);
       if (p.kind === 'soot' || p.kind === 'boil') { const w = this.ribbons.wind; p.pos.x += w.x * dt; p.pos.y += (w.y + 2.5) * dt; p.pos.z += w.z * dt; }          // (off on the wind, and still climbing: it is hot)
-      if (p.kind === 'ember') this.ribbons.feed(p.ribbon, p.pos, this.now, 0.05);
+      if (p.kind === 'ember') this.ribbons.feed(p.ribbon, p.pos, this.now, 0.08);
       if (p.kind === 'flare' && (p.puff -= dt) <= 0) {
         p.puff = 0.05;
         this._spawn('puff', p.pos, p.vel.x * 0.25, p.vel.y * 0.25, p.vel.z * 0.25, 0.9, 1.2, 5.5);
@@ -2292,10 +2292,10 @@ export class Combat {
     const S = this.sprites;
     S.material.uniforms.uSunView.value.copy(this.world.shared.uSunDir.value).transformDirection(camera.matrixWorldInverse);
     S.begin();
-    this.plume?.begin();
     // engine and rocket glows keep a pixel or so of size however far off they are, so a distant jet still shows as a spark
     // (lights: the arsenal says, from the sky that is up: every sky but a clear noon. With nobody to say, a low sun.)
     const cam = camera.position, dusk = this.lights ?? this.world.shared.uSunDir.value.y < 0.3;
+    this.plume?.begin(now, dusk ? 1 : 1.6);
     // (enemy jets, then friends: the same glows, flames, lights and fire for both)
     for (let i = 0, E = this.enemies, F = this.friends, count = E.length + F.length; i < count; i++) {
       const e = i < E.length ? E[i] : F[i - E.length];
@@ -2318,7 +2318,7 @@ export class Combat {
         const dim = 0.3 + 0.7 * clamp((d - 200) / 1200, 0, 1);
         S.add(_a, Math.max(R * (1.5 + 1.3 * b), d * 0.0016), (5 * dim + 9 * b) * behind, (1.9 * dim + 5 * b) * behind, (0.45 * dim + 3.2 * b) * behind, 0, 0, 0);
         // (a better flame, if somebody has given one: see setPlume. It takes the place of the three puffs.)
-        if (b >= 0.06 && this.plume && d < this.plumeReach) { this.plume.add(_a, e.quat, R, b, flick, e); continue; }
+        if (b >= 0.02 && this.plume && d < this.plumeReach && this.plume.add(_m.compose(_a, e.quat, _s.setScalar(R)), this._fire(b, e.orbit)) !== false) continue;
         if (b < 0.06) continue;
         for (let j = 1; j <= 3; j++) {          // the flame: three puffs, each smaller and redder than the last
           _b.copy(_a).addScaledVector(e.fwd, -R * 2.1 * j * (0.5 + 0.6 * b));
@@ -2379,8 +2379,8 @@ export class Combat {
       else if (p.kind === 'glare') { const k = (1 - t) * (1 - t); S.add(p.pos, size, 7 * k, 3.6 * k, 1.2 * k, 0, p.seed, 0); }
       else if (p.kind === 'ember') { const k = 1 - t * t; S.add(p.pos, Math.max(size, p.pos.distanceTo(cam) * 0.0016), 17 * k, 6 * k, 1 * k, 0.2 * k, p.seed + Math.floor(now * 19) * 0.3, 0.6, 0.14); }
       else if (p.kind === 'bit') {
-        const k = 1 - t, w = Math.max(size, p.pos.distanceTo(cam) * 0.0009);
-        S.add(p.pos, w, 30 * k, 13 * k, 2.8 * k, 0, p.seed, 0); S.streak(p.vel.x * 0.032, p.vel.y * 0.032, p.vel.z * 0.032);
+        const k = 1 - t * t, w = Math.max(size, p.pos.distanceTo(cam) * 0.0034);          // (only the middle third of a glow is bright: this is about a pixel and a half)
+        S.add(p.pos, w, 40 * k, 19 * k, 4.5 * k, 0, p.seed, 0); S.streak(p.vel.x * 0.045, p.vel.y * 0.045, p.vel.z * 0.045);
       }
       else if (p.kind === 'puff') S.add(p.pos, size, 0, 0, 0, 0.3 * Math.min(1, t * 8) * Math.pow(1 - t, 1.2), p.seed, 1, 1);
       else if (p.kind === 'flare') { const k = (1 - t * t) * (0.8 + 0.2 * Math.sin(this.now * 40 + p.seed)); S.add(p.pos, Math.max(size, p.pos.distanceTo(cam) * 0.003), 38 * k, 26 * k, 12 * k, 0, p.seed, 0); }
@@ -2388,7 +2388,10 @@ export class Combat {
       else if (p.kind === 'wreck') S.add(p.pos, size, 14, 4.6, 0.8, 0.3, p.seed, 1, 0.2);
     }
     S.finish();
-    this.plume?.finish();
+    if (this.plume) {
+      this.plume.end();
+      if (this.plumeNew > 0) { this.plumeNew--; this.plume.mesh.visible = true; }          // (drawn empty at first, so that its shader is built before it is needed)
+    }
     this.ribbons.rebuild(camera.position, this.now);
     this.trails.rebuild(camera.position, this.now);
     this.tracers.rebuild(camera.position);

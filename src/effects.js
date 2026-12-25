@@ -63,7 +63,7 @@ export class Sprites {
           // a streak: the puff drawn out along the way it is going, as seen from here
           vec2 dir = mat3(viewMatrix)[0].xy * aDir.x + mat3(viewMatrix)[1].xy * aDir.y + mat3(viewMatrix)[2].xy * aDir.z;
           float len = length(dir);
-          if (len > 1e-4) { dir /= len; mv.xy += dir * position.y * (aPos.w + len) + vec2(-dir.y, dir.x) * position.x * aPos.w; }
+          if (len > 1e-4) { dir /= len; mv.xy += dir * position.y * (aPos.w + len) + vec2(dir.y, -dir.x) * position.x * aPos.w; }          // (that way round: the other shows its back, and is not drawn)
           else mv.xy += position.xy * aPos.w;
           vUv = position.xy; vCol = aCol; vMisc = aMisc;
           gl_Position = projectionMatrix * mv;
@@ -185,11 +185,13 @@ export class Ribbons {
     let used = 0;
     for (let k = 0; k < this.K; k++) {
       const r = this.items[k], base = k * N;
-      if (!r.used) { if (r.dirty) { this.misc.fill(0, base * 8, (base + N) * 8); r.dirty = false; } continue; }
+      if (!r.used) { if (r.dirty) { this.misc.fill(0, base * 8, (base + N) * 8); this.pos.fill(0, base * 6, (base + N) * 6); r.dirty = false; r.wrote = 0; } continue; }
       used++;
       const P = r.pts, last = Math.max(0, r.len - 1);
-      let any = false;
-      for (let i = 0; i < N; i++) {
+      let any = false, i = 0;
+      // (only as far as there is smoke: the first point past the end, or past its time, is laid down with no width,
+      // and so are any beyond it left from a longer trail. What is not there costs nothing to work out or to draw.)
+      for (; i < N; i++) {
         const j = Math.min(i, last), a = Math.max(0, j - 1), b = Math.min(last, j + 1);
         // where this bit of smoke has drifted to since it was left: with the wind, and wandering a little of its own
         const secs = Math.max(0, now - r.born[j]), wob = r.born[j] * 2.3 + k;
@@ -197,12 +199,12 @@ export class Ribbons {
         this._t.set(P[a * 3] - P[b * 3], P[a * 3 + 1] - P[b * 3 + 1], P[a * 3 + 2] - P[b * 3 + 2]);
         this._c.set(cam.x - px, cam.y - py, cam.z - pz);
         this._s.crossVectors(this._t, this._c);
-        const age = Math.min(1, secs / r.life), l = this._s.length() || 1, cd = this._c.length();
+        const age = Math.min(1, secs / r.life), l = this._s.length() || 1, cd = this._c.length(), end = i > last || age >= 1;
         // never thinner than about a pixel, so a trail still reads from miles away
-        const w = Math.max(r.w0 + r.w1 * Math.pow(age, 0.6), cd * 0.0011) / l, o = (base + i) * 6;
+        const w = end ? 0 : Math.max(r.w0 + r.w1 * Math.pow(age, 0.6), cd * 0.0011) / l, o = (base + i) * 6;
         this.pos[o] = px + this._s.x * w; this.pos[o + 1] = py + this._s.y * w; this.pos[o + 2] = pz + this._s.z * w;
         this.pos[o + 3] = px - this._s.x * w; this.pos[o + 4] = py - this._s.y * w; this.pos[o + 5] = pz - this._s.z * w;
-        const live = i < r.len ? r.strength * Math.pow(1 - age, 1.5) * Math.min(1, i / 1.5) : 0;
+        const live = end ? 0 : r.strength * Math.pow(1 - age, 1.5) * Math.min(1, i / 1.5);
         if (live > 0.002) any = true;
         // smoke right beside the camera thins out, so flying up your own missile trail does not blank the view
         const alpha = live * Math.min(1, Math.max(0, (cd - 10) / 80));
@@ -210,7 +212,16 @@ export class Ribbons {
         this.misc[m] = 0; this.misc[m + 1] = alpha; this.misc[m + 2] = along; this.misc[m + 3] = r.shade;
         this.misc[m + 4] = 1; this.misc[m + 5] = alpha; this.misc[m + 6] = along; this.misc[m + 7] = r.shade;
         this.age[(base + i) * 2] = age; this.age[(base + i) * 2 + 1] = age;
+        if (!end) continue;
+        i++;
+        for (let n = i, e = Math.min(N, r.wrote ?? N); n < e; n++) {
+          const q = (base + n) * 6, z = (base + n) * 8;
+          this.pos[q] = this.pos[q + 3] = this.pos[o]; this.pos[q + 1] = this.pos[q + 4] = this.pos[o + 1]; this.pos[q + 2] = this.pos[q + 5] = this.pos[o + 2];
+          this.misc[z + 1] = this.misc[z + 5] = 0;
+        }
+        break;
       }
+      r.wrote = i;
       r.dirty = true;
       if (!r.open && !any) r.used = false;        // faded right out: back in the pool
     }
