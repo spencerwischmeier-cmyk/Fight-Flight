@@ -12,6 +12,9 @@ Node: `node tools/aircrafttest.node.mjs <id>`. What still gives each one away as
 | `src/aircraft/<id>.js` | `export function build({ far })`: the shape, made with the kit `src/airframe-kit.js`; the big forms JETS (round 12), the small parts DETAIL | JETS, DETAIL |
 | `src/airframes.js` | the table `AIRFRAMES` (all ten are in it), `forSale(a)`, `prizeOf(medal)` | JETS |
 | `src/aircraft/boattail.js` | `boatTail(...)`: the body closing to a flat edge between two jet pipes | JETS |
+| `src/aircraft/panes.js` | `flatScreen(hood, ...)`, `pane(...)`: windscreens of flat panes (round 13) | JETS |
+| `src/aircraft/tips.js` | `tipped(at, end, ...)`, `tipSpans(...)`: the ends of wings, tailplanes and fins; `fence(...)` | JETS |
+| `src/aircraft/slot.js`, `pipes.js` | `boxed(...)`, `lips(...)`: a slot exhaust; `plainPipe(...)`: a smooth cone in place of petals | JETS |
 | `src/aircraft/gear.js`, `stores.js`, `hurt.js` | undercarriage, wells and bay doors; missiles; damage | DETAIL |
 | `src/aircraft/index.js` | `buildAircraft(id)`, `poseOf(model, input)`, `assembleAircraft(id, opts)`: every aircraft in one format | JETS |
 | `src/jet.js`, `src/jet-paint.js`, `src/jet-mount.js`, `src/paint.js`, `src/textures.js` | mounting, materials, the painter, lights, flames, vapour (`docs/LOOK.md`) | LOOK |
@@ -86,18 +89,48 @@ Mended:
 11. VG-31: blisters over the wing pivots like two eggs: two fifths lower and an eighth narrower.
 12. TB-12: boom noses like bombs, drawn out to a point; CJ-3: a sausage, given a waist behind the wing.
 
-Still there, in the big forms (JETS, DETAIL):
-- SF-26: numbers 1, 2 and 9 as well, and it is the one most seen. Its file was DETAIL's in round 12: the change is tried and ready as a
-  patch (report `r12-jets.md`). When it is in, take `sf26` out of the exception in `tools/boattailtest.node.mjs`.
-- One hood for all: every canopy is the same bubble at another size. The AJ-8 and CJ-3 want flat windscreen panes.
-- Tailplanes and fins are flat plates with a sharp tip corner all alike; real ones have a rounded or bevelled one.
+Mended in round 13:
+13. **One hood for all.** Five windscreens are now flat panes (below); the VT-70's is one piece with a bow as thin as a line.
+14. **Sharp tip corners, all alike.** Seven aircraft have their own: rounded (`cj3 aj8`), a curved rake (`vg31 dl9`, the fins above all),
+   cut straight (`st44 fs17`), a small curve on the `bw52`. The `vt70` and `sf26` keep straight aligned edges: theirs hide from radar.
+   The `tb12` has rails on its wingtips and its tails meet: nothing to shape.
+15. **BW-52: round pipes pressed oval.** Two square slots, a short lip of skin above and a pointed deck below.
+16. **The same petals on every pipe.** The `cj3` and `aj8` have a plain cone of rolled steel in laps (a thousand triangles fewer an engine).
+17. **The same five louvres on every back**, the first thing that said "one kit made all these". Now: long slats, a grille, a chevron, or none.
+18. A dark crack between the body and the boat tail on five aircraft. 19. The CJ-3 had no wing fences: two a side. 20. A bullet on the VG-31's
+   fin; no nose boom on the BW-52, which hides.
 
-For DETAIL (small parts): the BW-52's pipes are round ones squashed: a real flying wing has a slot with a lip; the splitter plates
-want a row of bleed holes.
+Still there, worst first (looked at again beside the reference sheet, from ahead, behind, above, below and at 60 m):
+1. SF-26: the one most seen, and the last with a crack and sharp corners of the old sort: its file is DETAIL's (`jet-detail.js`); about 50 triangles are free.
+2. The petal pipes of `sf26 st44 vg31 fs17 dl9 tb12` are still one pipe at six sizes: another count, a longer or a shorter petal, white ceramic inside one.
+3. Bodies are smooth tubes: no hard chine, no flat flank, no break between nose and body. The FS-17 and DL-9 would gain most from a crease.
+4. Needle booms on seven noses. Real ones carry small probes at the sides; keep the VT-70's (a prototype) and one more.
+5. The blade aerial behind every cockpit stands in the same place at the same size.
+6. The TB-12's bubble is large for its body and its booms are bare: a small intake or a cooling scoop each.
+7. The ST-44's intakes are plain ears: the outer edge wants a square corner and a ramp.
+8. Undersides are bare: a hook fairing, an access panel or a strake would break the long plain bellies.
+9. The FS-17's fin cap is painted as if it were straight; the outlines the painter gets (`TAIL`, `STAB`) still have the old corners.
+10. The struts of the flat windscreens are not seen from the seat (`src/aircraft/cockpits.js`, FOES): two thin bars would be right.
+
+For DETAIL (small parts): the splitter plates want a row of bleed holes.
 For LOOK (skin): the inside of the pipe petals and the boat tails want heat staining that fades forward; radomes one shade off the
-body with a hard joint; the leading edges bare or a shade darker, as in the reference photographs.
+body with a hard joint; the leading edges bare or a shade darker, as in the reference photographs; the slot's lower deck burnt brown.
 For LIGHT: pipes are near black even at noon and lose all their shape; seen from below at noon the belly is nearly black, where the
 sea would throw light up at it.
+
+## Windscreens of flat panes (round 13: `src/aircraft/panes.js`)
+
+The owner once said a canopy "looks warped". So nothing here is bent two ways: the front pane is dead flat, and each quarter pane is part of
+a cone whose point is the front pane's lower corner and whose far edge is the bow's arch: it has a straight line through every
+point, and a reflection on it is a straight band. Behind the bow the kit's `hood()` goes on untouched.
+
+`const CAN = flatScreen(K.hood({ ... }), { bowZ, zF, low, high })` is a hood again (`at over point normal well`): `bowZ` where the bow stands, `zF`
+where the front pane's lower corners stand, `low` and `high` its half-width there and at the bow. `split: true` makes two panes that meet
+on a post. `pane({ hood: CAN, ... })` gives the pieces as `K.canopy()` does; merge its `struts` into `seat` (dark, not drawn from the seat).
+Who has what: AJ-8 a broad pane and one clear bubble; CJ-3 a narrow one and a hood in three parts; ST-44 stout bars, and a painted band
+between its two seats (`bridge`); BW-52 split; VG-31 a narrow one with one hoop. Keep `hoop` at 0.044 or less: the cockpit takes rings more than 9 cm
+apart for two hoops. `node tools/softview.mjs x.png glass <ids> '{"stripes":1}'` shows the glass as a mirror under long lamps:
+a warp shows at once. `canopytest` checks flatness, straightness and all the rest.
 
 ## To add another aircraft
 
@@ -113,7 +146,7 @@ Nose along -Z, right wing along +X, up +Y, metres, the aircraft's middle near th
 the paint sheet must lie inside x -7.2 to 7.2 and z -10.5 to 10.5 (so: span at most 14.4 m, length at most 21 m),
 and a fin inside z 3.4 to 9.2 and at most 3.1 m tall (`uvTop`, `uvBottom`, `uvTail` in the kit are the sheet's layout). A
 pitot or aerial drawn dark may poke out. At most **32,000 triangles** for the player's own aircraft with its undercarriage
-and bays (now 25,000 to 31,500; the ST-44 and the SF-26 are nearest). `build({ far: true })` gives a cheap one of about 600
+and bays (now 25,300 to 31,900; the ST-44, with 320 left, and the SF-26, with 50, are nearest). `build({ far: true })` gives a cheap one of about 600
 with the same names, and a friend is thinned to **2,500** from the plain shape (`K.GRADE.plain`: `src/friend-shape.js`).
 Leave out small parts nobody sees from there while `far` or `K.GRADE.plain` is set, and `bays` always then.
 
@@ -277,5 +310,5 @@ flock -w 300 /tmp/chrome.lock node $V $W src/aircraft/index.js:assembleAircraft 
 ```
 
 Eight views on one sheet in about five seconds; `"compare":"src/aircraft/index.js:assembleAircraft"` does not take
-arguments, so to see two aircraft side by side make two sheets. In the game: `__game.jet.setAirframe('<id>')` in
+arguments, so to see two aircraft side by side make two sheets. `node tools/softview.mjs x.png <view> <ids>` draws without a browser; `<id>:friend` is the wingman's thinned shape. In the game: `__game.jet.setAirframe('<id>')` in
 the page's console, or choose it in the hangar's Jets tab.

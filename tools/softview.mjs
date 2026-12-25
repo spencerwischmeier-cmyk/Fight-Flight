@@ -4,6 +4,7 @@
 //   views: front rear rearlow side join under intake glass canopy (glass: the hood from ahead; canopy leaves the glass off), or "x,y,z;x,y,z;fov" (from; at)
 //   "hurt":1 to 3 in the input shows the damage of that stage; with "spot":n the camera looks at place n of HURT_SPOTS ("off": metres away)
 //   "stripes":1 turns the glass into a mirror under long lamps (white bands running fore and aft, black between): a warp in it shows at once
+//   add ":friend" to an id to draw the thinned shape a wingman has (src/friend-shape.js), in its own colours
 //   add ":old" to an id to draw it from shots/old/src (a copy of src/ kept there from before a change)
 import fs from 'fs';
 import zlib from 'zlib';
@@ -67,9 +68,11 @@ function draw(model, pose, from, at, fov, glass) {
   }
   return img;
 }
+const { buildFriendMid } = await import('../src/friend-shape.js');
+function friend(id) { const m = mods.now.buildAircraft(id, { plain: true }), g = buildFriendMid(id); g.setIndex([...Array(g.attributes.position.count).keys()]); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); return { ...m, parts: { store: g }, movers: [] }; }
 const rows = Math.ceil(ids.length / cols), TW = W * cols, TH = H * rows, png = Buffer.alloc((TW * 3 + 1) * TH);
 ids.forEach((key, i) => {
-  const [id, old] = key.split(':'), M = mods[old ? 'old' : 'now'], model = M.buildAircraft(id), pose = M.poseOf(model, input), k = LONG[id] / 18, c = model.size.box.getCenter(new THREE.Vector3()), hd = model.anchors.head;
+  const [id, old] = key.split(':'), M = mods[old === 'old' ? 'old' : 'now'], model = old === 'friend' ? friend(id) : M.buildAircraft(id), pose = M.poseOf(model, input), k = LONG[id] / 18, c = model.size.box.getCenter(new THREE.Vector3()), hd = model.anchors.head;
   if (input.hurt) wearHurt({ model, mesh: Object.fromEntries(Object.entries(model.parts).map(([n, geometry]) => [n, { geometry }])), movers: model.movers.map(m => ({ name: m.name, mesh: { geometry: m.geo } })) }, input.hurt);
   let V = VIEWS[view], free = !V && view !== 'canopy' && view !== 'glass';
   if (input.spot !== undefined) { const s = HURT_SPOTS[id][input.spot], o = input.off ?? 3; free = true; V = [[s.at[0] + s.n[0] * o * 0.8 + Math.sign(s.at[0]) * 0.3 * o, s.at[1] + s.n[1] * o * 0.8 + 0.1 * o, s.at[2] + o * 0.6], s.at, 30]; }
