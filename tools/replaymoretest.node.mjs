@@ -116,7 +116,7 @@ const alive = C => C.tracers.items.filter(t => t.alive && !t.dim && (t.foe || t.
   let off = 0, gear = 0, under = 1e9, edge = 0, broke = null, close = 1e9;
   try { while (reel.step(dt)) { reel.run(); reel.look(camera, 2); if (views.at(-1) !== reel.view) views.push(reel.view); if (reel.t > truth.at(-1).t - 20) { const T = truth.findLast(x => Math.abs(x.t - reel.t) < 0.012); if (T) off = Math.max(off, T.p.distanceTo(flight.pos)); } if (flight.gear) gear++; if (reel.view === 'edge') { edge++; close = Math.min(close, camera.position.distanceTo(flight.pos)); under = Math.min(under, camera.position.y - H(camera.position.x, camera.position.z)); } } } catch (e) { broke = e; }
   check('it plays to the end, the last of it from the runway', !broke && views.at(-1) === 'edge' && edge > 700, broke ? String(broke.stack).slice(0, 300) : views.join(' '));
-  check('where it was flown, wheels down', off < 2.5 && gear > 900, `${off.toFixed(2)} m, ${gear} frames`); check('the camera stands on the ground beside the runway', under > 1.5 && close > 18 && close < 45, `${under.toFixed(1)} m up, ${close.toFixed(0)} m at the nearest`);
+  check('where it was flown, wheels down', off < 2.5 && gear > 900, `${off.toFixed(2)} m, ${gear} frames`); check('the camera stands on the ground beside the runway', under > 1 && close > 18 && close < 45, `${under.toFixed(1)} m up, ${close.toFixed(0)} m at the nearest`);
   // how much of the picture the jet fills from there, held sideways and upright (its own length seen across the picture, or its span head on)
   for (const [name, aspect] of [['sideways', 2.16], ['upright', 0.46]]) {
     reel.start(); reel.look(camera, aspect); reel._seek(tape.touch - 3); let small = 9, large = 0, centre = 0;

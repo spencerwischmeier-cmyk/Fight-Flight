@@ -6,7 +6,7 @@
 // in src/takeoff.js: the whole path worked out from the clock alone, so any frame rate shows the same film.
 // Neither makes anything of the ship itself, and both follow her if she moves.
 import * as THREE from 'three';
-import { stance } from './takeoff.js';
+import { stance, lensFor } from './takeoff.js';
 import { Approach } from './approach.js';
 
 const DEG = Math.PI / 180;
@@ -21,6 +21,7 @@ export const SHIP = {
   slope: 3.9 * DEG, from: 90, ref: 0.86, near: 170, flat: true, wide: 13,
   rings: [1800, 1050, 480], ringR: [46, 34, 22],
   stop: 92,                      // metres from the wire to standing still
+  look: 3.6,                     // seconds from standing still to the end of it: the hook goes up and the deck crew come
   pay: 150,                      // the same as on land: a third each for speed, line and which wire
 };
 // What each wire is worth: the third is the one to aim at.
@@ -119,7 +120,7 @@ export class DeckApproach extends Approach {
     this.squat = this.caught ? smooth(0, 0.35, t - this.caught) * (this.stopped ? 1 - smooth(0, 0.4, t - this.stopped) : 1) : 0;
     this.pitch = this.touchPitch + (this.stance.sit - this.touchPitch) * smooth(0.05, 0.5, t);
     if (!news && !this.nose && t > 0.45) { this.nose = true; news = 'nose'; }
-    if (this.stopped && t > this.stopped + 1.9) { this.phase = 'done'; return 'done'; }
+    if (this.stopped && t > this.stopped + SHIP.look) { this.phase = 'done'; return 'done'; }
     return news;
   }
   pose(f) {
@@ -136,8 +137,22 @@ const AT = new THREE.Vector3(), P = new THREE.Vector3();
 const spot = (W, u, v, h, out) => out.set(W.x + W.dx * u + W.rx * v, W.y + h, W.z + W.dz * u + W.rz * v);
 // How far on along the run the first of them stands: a little past where he comes down, but short of the aircraft parked at her port edge.
 export const besideWires = (W, u) => Math.min(u + 24, 88 - W.half);
-// From the port edge of the deck as he comes in over the wires, then from close ahead as the wire stops him. Returns which of the two.
+// A place in the ship's own metres (x to starboard, y above the sea, z toward the stern), where she is now.
+export function aboard(ship, x, y, z, out) { const fx = -Math.sin(ship.heading), fz = -Math.cos(ship.heading); return out.set(ship.pos.x - fz * x - fx * z, (ship.pos.y || 0) + y, ship.pos.z + fx * x - fz * z); }
+// Behind the landing officers on their platform by the wires, over the screen that keeps the wind off them, looking up the slope past them as he comes in (the replay uses it).
+export const OFFICERS = [-33.6, 22.3, 82];
+// The deck trembles under a camera that stands on it (`ship.close.shake`, 0 to 1): 1.2 cm and 0.15 degrees at the most, in his seat; k: how much of it.
+function tremble(ship, camera, t, k = 1) {
+  const s = (ship.close?.shake || 0) * k; if (!(s > 0.01)) return;
+  camera.position.y += 0.012 * s * Math.sin(t * 131); camera.rotateX(0.0026 * s * Math.sin(t * 97 + 1)); camera.rotateZ(0.0016 * s * Math.sin(t * 113)); camera.updateMatrixWorld();
+}
+// From the port edge of the deck as he comes in over the wires, then from close ahead as the wire stops him, then from the foot of
+// her island as he stands there and the crew run in. Returns which of the three.
 export function trapLook(A, f, camera, aspect, size, lens = 1) {
+  if (A.stopped && A.since > A.stopped + 0.9) {
+    aboard(A.way.ship, 12, 20.7, 30, camera.position); AT.copy(f.pos); AT.y += 1;
+    return aim(camera, lensFor(Math.max(size.length, size.span) * 1.2, camera.position.distanceTo(AT), 0.42, aspect), 3);
+  }
   const W = A.way, late = A.caught && A.since > A.caught + 1.35, wire = W.wires[Math.max(0, A.wire)] - W.half;
   let fov;
   AT.copy(f.pos);
@@ -148,10 +163,14 @@ export function trapLook(A, f, camera, aspect, size, lens = 1) {
     const stop = wire + W.hook + SHIP.stop, t = A.since - A.caught - 1.35;
     spot(W, stop + size.length * 0.5 + 9 + 5 * lens + 0.5 * t, -5.5 - 0.5 * t, 1.6, camera.position); AT.y -= 0.7; AT.addScaledVector(f.path, -2); fov = clamp(35 * lens, 30, 78);
   }
+  aim(camera, fov, 0); tremble(W.ship, camera, A.since, 0.5);
+  return late ? 2 : 1;
+}
+function aim(camera, fov, n) {
   camera.up.set(0, 1, 0); camera.lookAt(AT);
   if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
   camera.updateMatrixWorld();
-  return late ? 2 : 1;
+  return n;
 }
 // The wire he has caught runs out behind him in a V (the ship draws it: `ship.hold`), until the hook lets it go.
 export function holdWire(A) {
@@ -162,9 +181,9 @@ export function holdWire(A) {
 // ---- the catapult
 export const CAT = {
   down: 0.35, tight: 0.85,       // the shuttle takes up the slack: the nose goes down
-  burn: 0.95,                    // the burner lights
-  nod: 1.75,                     // the nose dips the rest of the way: he is ready
-  go: 2.35, stroke: 2.15,        // and off he goes, two seconds down the deck
+  burn: 1.5,                     // the burner lights
+  nod: 2.3,                      // the nose dips the rest of the way: he is ready
+  go: 2.95, stroke: 2.15,        // and off he goes, two seconds down the deck
   climb: 3.4,                    // seconds of film after the bow
   nose: 9 * DEG, sink: 2.6 * DEG, up: 9 * DEG,
   step: 1 / 120,
@@ -181,9 +200,11 @@ export function launch({ ship, wheels, stall = 90, size } = {}) {
   const n = Math.ceil((end - over) / C.step) + 2, along = new Float32Array(n), up = new Float32Array(n);
   along[0] = len;
   for (let i = 1; i < n; i++) { const tm = over + (i - 0.5) * C.step, v = speedAt(tm), g = climbAt(tm); along[i] = along[i - 1] + v * Math.cos(g) * C.step; up[i] = up[i - 1] + v * Math.sin(g) * C.step; }
-  const L = { span: 11, length: 16, ...size }, bow = D.length / 2 - Math.abs(D.cat.z);      // (metres from where he stands to the bow)
+  const L = { span: 11, length: 16, ...size }, big = Math.max(L.span, L.length), bow = D.length / 2 - Math.abs(D.cat.z);      // (metres from where he stands to the bow)
+  // when each of the four pictures gives way to the next: the nose and the crew, from beside as the burner lights and he goes, his seat, away
+  const cuts = [1.75, C.go + 0.6, over + 0.3], ahead = along[Math.min(n - 1, Math.round((end - over) / C.step))] + 75;
   const plan = {
-    ship, end, over, gearUp, go: C.go, bow, len, vEnd: speedAt(end), sit: st.sit, clear: st.clear, ux: 0, uz: 0, ground: 0, heading: 0, acc, start: { x: 0, z: 0 },
+    ship, end, over, gearUp, go: C.go, bow, len, vEnd: speedAt(end), sit: st.sit, clear: st.clear, ux: 0, uz: 0, ground: 0, heading: 0, acc, start: { x: 0, z: 0 }, cuts, take: 1,
     follow() {
       const h = ship.heading, fx = -Math.sin(h), fz = -Math.cos(h);
       plan.ux = fx; plan.uz = fz; plan.heading = h; plan.ground = (ship.pos.y || 0) + D.y;
@@ -201,24 +222,28 @@ export function launch({ ship, wheels, stall = 90, size } = {}) {
       out.accel = t >= C.go && t < over ? acc : t >= over ? 15 : 0;
       out.stick = 0.4 * smooth(over, over + 0.4, t) - 0.25 * smooth(over + 1, over + 2, t);
       out.phase = t < C.go ? 'stand' : t < over ? 'roll' : 'climb'; out.done = t >= end;
-      // three pictures: from the deck, from his seat, and from off the bow
-      out.shot = t < 1.6 ? 0 : t < over - 0.45 ? 1 : 2;
+      out.shot = t < cuts[0] ? 0 : t < cuts[1] ? 1 : t < cuts[2] ? 2 : 3;
       return out;
     },
     // which view the aircraft is drawn for in this picture (his own seat, or from outside)
-    view: shot => (shot === 1 ? 'cockpit' : 'chase'),
+    view: shot => (shot === 2 ? 'cockpit' : 'chase'),
     look(camera, p, aspect = 2) {
-      if (p.shot === 1) return;                  // (his own head: the game's usual camera)
+      if (p.shot === 2) { tremble(ship, camera, p.t); return; }      // (his own head: the game's usual camera)
       let a, side, high, fov;
       AT.set(p.x, p.y, p.z);
-      if (p.shot === 0) { a = L.length * 0.5 + 8 - 0.5 * p.t; side = -(L.span * 0.3 + 2.6); high = 1.05; fov = 38; AT.y -= 0.6; }
-      else { a = bow + 46; side = -(30 + L.span * 0.4); high = 0.5; fov = clamp(2 * Math.atan(L.length * 1.15 / Math.max(20, Math.hypot(a - p.along, side))) / DEG, 11, 44); AT.y -= 0.5; }
-      fov = clamp(fov / Math.min(1, aspect / 1.5), fov, 78);
+      if (p.shot === 0) {                        // low on the deck ahead of him, a little to port: her island behind, drifting slowly in
+        a = L.length * 0.5 + big * (0.25 + 0.12 * (1 / Math.min(1, aspect / 1.5) - 1)) + 5 - 0.4 * p.t; side = -(L.span * 0.5 + big * 0.12 + 2.4 - 0.25 * p.t); high = 0.7; AT.y += 0.9; fov = clamp(lensFor(big * 1.2, Math.hypot(a, side), 0.62, aspect), 24, 82);
+      } else if (p.shot === 1) {                 // beside and a little behind, where the man who sends him off kneels: the burner, and away down the deck
+        const k = p.t - cuts[0], d = Math.max(L.span * 0.5 + 9, big * 1.15 / (2 * Math.tan(36 * DEG) * Math.max(0.2, aspect)));
+        a = -L.length * 0.2 - 0.3 * k; side = -Math.min(d, 34); high = 0.85; AT.y += 0.9; fov = clamp(lensFor(big * 1.05, Math.hypot(p.along - a, side), 0.55, aspect), 14, 78);
+      } else if (plan.take % 2) {                // from low over the sea far ahead: he comes at us off the bow, she stands behind him
+        a = ahead; side = -38; high = -6; fov = clamp(lensFor(big, Math.hypot(a - p.along, side), 0.4, aspect), 5, 50);
+      } else {                                   // or from the deck by the bow, looking after him: he sinks past the edge, and climbs away
+        a = bow - 14; side = -14; high = 1.3; fov = clamp(lensFor(big, Math.hypot(a - p.along, side), 0.3, aspect), 15, 60);
+      }
       const rx = -plan.uz, rz = plan.ux;
       camera.position.set(plan.start.x + plan.ux * a + rx * side, plan.ground + high, plan.start.z + plan.uz * a + rz * side);
-      camera.up.set(0, 1, 0); camera.lookAt(AT);
-      if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
-      camera.updateMatrixWorld();
+      aim(camera, fov, 0); if (p.shot < 2) tremble(ship, camera, p.t, 0.5);
     },
     // The flight goes on from here (played out, skipped, or no film at all): off the bow and climbing, fast enough to fight.
     leave(f, t = end) {

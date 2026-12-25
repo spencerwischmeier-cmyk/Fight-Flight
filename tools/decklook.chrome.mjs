@@ -1,6 +1,6 @@
 // The ship on the real page: the catapult's three pictures, the way in, the trap, the replay of it. Pictures: shots/deck-*.jpg.
-// Nothing is waited for: the film and the landing are stepped to where each picture is wanted.
-// usage: node tools/decklook.chrome.mjs [what: cat,trap,wire,replay,land,prove] [sky]
+// ONLY=film1,cat4 (in the environment) draws only those pictures. Nothing is waited for: the film and the landing are stepped to where each picture is wanted.
+// usage: node tools/decklook.chrome.mjs [what: film,cat,trap,wire,replay,land,prove,row] [sky] [picture: smooth or best]
 import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
@@ -20,11 +20,11 @@ try {
   await size(844, 390);
   page.on('pageerror', e => { errors++; console.log('[pageerror]', String(e).slice(0, 400)); });
   page.on('console', m => { if (m.type() === 'error' && !/404|Failed to load/.test(m.text())) { errors++; console.log('[console error]', m.text().slice(0, 300)); } });
-  await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=smooth&nowarm=1&takeoff=1&carrier=1`, { waitUntil: 'load' });
+  await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=${process.argv[4] ?? 'smooth'}&nowarm=1&takeoff=1&carrier=1`, { waitUntil: 'load' });
   await page.waitForFunction('document.body.classList.contains("ready") && window.__game?.landing', { timeout: 100000 });
   console.log('ready', at());
   const draw = (n = 3) => page.evaluate(n => new Promise(r => { let k = 0; const f = () => (++k > n ? r() : requestAnimationFrame(f)); f(); }), n);
-  const shot = async (name, n) => { await draw(n); await page.screenshot({ path: `shots/deck-${name}.jpg`, type: 'jpeg', quality: 84 }); console.log(name, at()); };
+  const only = process.env.ONLY?.split(','), shot = async (name, n) => { if (only && !only.includes(name)) return; await draw(n); await page.screenshot({ path: `shots/deck-${name}.jpg`, type: 'jpeg', quality: 84 }); console.log(name, at()); };
   await page.evaluate(sky => {
     const G = window.__game, D = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), L = G.landing, F = G.takeoff, step = L.step, film = F.step;
     L.step = (dt, input) => step(Math.min(dt, 0.002), input); F.step = dt => film.call(F, Math.min(dt, 0.002));      // (held all but still while a picture is drawn)
@@ -39,12 +39,20 @@ try {
       return L.run && { d: Math.round(L.run.dist), h: +L.run.h.toFixed(1), phase: L.run.phase, wire: L.run.wire, on: L.on };
     };
     if (sky) G.scenery.setHomeSky(sky);
-    G.begin({ mode: 'free' });
   }, sky);
+  if (what.includes('film')) {          // the airfield's take-off film first: its four pictures, and the third again as every other flight has it, from the tower
+    await page.evaluate(() => { const G = window.__game; G.params.delete('carrier'); G.takeoff.take = 0; G.begin({ mode: 'free' }); }); await draw(2);
+    const cuts = await page.evaluate(() => { const P = window.__game.takeoff.plan; return P && [...P.cuts, P.end]; }); check('the take-off film', cuts?.length === 4, JSON.stringify(cuts));
+    for (const [name, t, take] of [['film1', 1.4, 1], ['film2', cuts[0] + 1.5, 1], ['film3', cuts[2] - 1.1, 1], ['film3t', cuts[2] - 1, 2], ['film4', cuts[2] + 1.3, 1]]) {
+      console.log(name, JSON.stringify(await page.evaluate((t, k) => { window.__game.takeoff.take = k; return window.film(t); }, t, take))); await shot(name, 4);
+    }
+    await page.evaluate(() => { const G = window.__game; window.film(99); G.end(); G.params.set('carrier', '1'); }); await new Promise(r => setTimeout(r, 400));
+  }
+  await page.evaluate(() => window.__game.begin({ mode: 'free' }));
   await draw(2);
   const s = await page.evaluate(() => { const G = window.__game, c = G.carrier; return { ship: !!c?.on, film: G.takeoff.on, onShip: !!G.takeoff.plan?.ship, far: c?.on ? Math.round(Math.hypot(c.pos.x - G.flight.pos.x, c.pos.z - G.flight.pos.z)) : -1, calls: G.renderer.info.render.calls }; });
   check('free flight begins on her catapult', s.ship && s.film && s.onShip && s.far < 100, JSON.stringify(s));
-  if (what.includes('cat')) for (const [name, t] of [['cat1', 1.45], ['cat2', 3.1], ['cat3', 4.62], ['cat4', 5.9]]) { console.log(JSON.stringify(await page.evaluate(t => window.film(t), t))); await shot(name, 4); }
+  if (what.includes('cat')) for (const [name, t, take] of [['cat1', 1.2, 1], ['cat2', 2.7, 1], ['cat2b', 3.45, 1], ['cat3', 4.6, 1], ['cat4', 6.6, 1], ['cat4d', 6.7, 2]]) { console.log(JSON.stringify(await page.evaluate((t, k) => { const P = window.__game.takeoff.plan; if (P) P.take = k; return window.film(t); }, t, take))); await shot(name, 4); }
   await page.evaluate(() => window.film(99)); await draw(2);
   const off = await page.evaluate(() => { const G = window.__game, c = G.carrier; return { on: G.takeoff.on, y: Math.round(G.flight.pos.y), v: Math.round(G.flight.speed), far: Math.round(Math.hypot(c.pos.x - G.flight.pos.x, c.pos.z - G.flight.pos.z)), dead: G.combat.player.dead, damage: G.combat.player.damage }; });
   check('and goes on from her bow', !off.on && off.far < 1500 && !off.dead && !off.damage, JSON.stringify(off));
@@ -52,13 +60,13 @@ try {
   if (what.some(w => /trap|wire|replay/.test(w))) {
     await page.evaluate(() => { const G = window.__game; for (let i = 0; i < 90; i++) { G.replay.tape.tick(1 / 12, G.flight, G.combat); G.flight.update(1 / 12, { x: 0, y: 0.2, yaw: 0, boost: 0, brake: 0 }); } });      // (a little flight to look back on)
     await page.evaluate(() => { const L = window.__game.landing; L.offer({ why: 'free', at: 'carrier' }); L.begin(); });
-    if (what.includes('wire')) for (const [name, t] of [['touch', 0.12], ['wire', 0.9]]) { console.log(name, JSON.stringify(await page.evaluate(t => window.pilot(A => A.phase === 'roll' && A.caught && A.since > A.caught + t), t))); await shot(name, 4); }
+    if (what.includes('wire')) for (const [name, t] of [['touch', 0.12], ['wire', 0.9], ['stop', 2.2], ['rest', 4.8]]) { console.log(name, JSON.stringify(await page.evaluate(t => window.pilot(A => A.phase === 'roll' && A.caught && A.since > A.caught + t), t))); await shot(name, 4); }
     if (what.includes('trap')) {
       await shot('begin', 4);
       console.log(JSON.stringify(await page.evaluate(() => window.pilot(A => A.dist < 700)))); await shot('in', 4);
       await size(390, 844); await draw(3); await shot('tall', 4); await size(844, 390); await draw(3);
       console.log(JSON.stringify(await page.evaluate(() => window.pilot(A => A.dist < 150)))); await shot('low', 4);
-      for (const [name, t] of [['touch', 0.12], ['wire', 0.9], ['stop', 2.2]]) { console.log(name, JSON.stringify(await page.evaluate(t => window.pilot(A => A.phase === 'roll' && A.caught && A.since > A.caught + t), t))); await shot(name, 4); }
+      for (const [name, t] of [['touch', 0.12], ['wire', 0.9], ['stop', 2.2], ['rest', 4.8]]) { console.log(name, JSON.stringify(await page.evaluate(t => window.pilot(A => A.phase === 'roll' && A.caught && A.since > A.caught + t), t))); await shot(name, 4); }
     }
     await page.evaluate(() => window.pilot(() => false)); await draw(3);
     const end = await page.evaluate(() => { const G = window.__game; return { started: G.started, on: G.landing.on, result: G.landing.result, ship: G.carrier.on, trap: G.replay.tape.trap }; });
@@ -67,13 +75,13 @@ try {
   if (what.includes('land')) {          // the airfield's, for the replay of it
     await page.evaluate(() => { const G = window.__game; if (!G.started) G.begin({ mode: 'free' }); G.takeoff.skip(); });
     await page.evaluate(() => { const G = window.__game; for (let i = 0; i < 90; i++) { G.replay.tape.tick(1 / 12, G.flight, G.combat); G.flight.update(1 / 12, { x: 0, y: 0.2, yaw: 0, boost: 0, brake: 0 }); } G.landing.offer({ why: 'free', at: 'land' }); G.landing.begin(); });
-    for (const [name, t] of [['land-touch', 0.4], ['land-roll', 4.4]]) { await page.evaluate(t => window.pilot(A => A.phase === 'roll' && A.since > t), t); await shot(name, 4); }
+    for (const [name, t] of [['land-touch', 0.4], ['land-roll', 4.4], ['land-rest', 8]]) { await page.evaluate(t => window.pilot(A => A.phase === 'roll' && A.since > t), t); await shot(name, 4); }
     await page.evaluate(() => window.pilot(() => false)); await draw(3);
   }
   if (what.includes('replay') || what.includes('land')) {
     check('it can be seen again', await page.evaluate(() => { const b = document.getElementById('so-replay'); if (b.hidden) return false; b.click(); return window.__game.replay.on; }));
     await page.evaluate(() => { const G = window.__game, R = G.replay, step = R.step; if (window.to) return; R.step = dt => step.call(R, Math.min(dt, 0.002)); window.to = t => { R._seek(t); return { view: R.view, t: +R.t.toFixed(1), ship: G.carrier?.on, gear: G.flight.gear, hook: G.flight.hook }; }; });
-    for (const [name, t] of what.includes('land') ? [['re-land', 0.2], ['re-roll', 4.6]] : [['re-in', -1.2], ['re-wire', 1.2], ['re-stop', 3.4]]) { console.log(name, JSON.stringify(await page.evaluate(t => window.to(window.__game.replay.tape.touch + t), t))); await shot(name, 4); }
+    for (const [name, t] of what.includes('land') ? [['re-land', 0.2], ['re-roll', 4.6]] : [['re-in', -1.6], ['re-wire', 1.2], ['re-stop', 3.4]]) { console.log(name, JSON.stringify(await page.evaluate(t => window.to(window.__game.replay.tape.touch + t), t))); await shot(name, 4); }
   }
   if (what.includes('prove')) {          // a proving flight, flown at its gates for a while and given up: the button on its card, and its gates in the replay
     await page.evaluate(() => { const G = window.__game; if (G.replay.on) G.replay.leave?.(); G.missions.prove(); });
@@ -89,10 +97,10 @@ try {
     check('a proving flight can be seen again', await page.evaluate(() => { const b = document.getElementById('pv-replay'); b.click(); return window.__game.replay.on; }));
     console.log(JSON.stringify(await page.evaluate(() => window.to(window.__game.replay.from + 6)))); await shot('pv-replay', 4);
   }
-  if (what.includes('prove')) {          // and the row in Settings that says where to take off from, on the smaller phone
-    await size(667, 375); await page.evaluate(() => { const G = window.__game; G.replay.leave?.(); if (G.replay.on) document.getElementById('rp-back').click(); G.begin({ mode: 'free' }); G.takeoff.skip(); G.setPaused(true); document.getElementById('settings-open').click(); document.getElementById('row-takeoff').scrollIntoView({ block: 'center' }); });
-    const row = await page.evaluate(() => { const r = document.getElementById('row-takeoff'), R = r.getBoundingClientRect(); return { w: Math.round(R.width), over: r.scrollWidth - r.clientWidth, buttons: [...r.querySelectorAll('button')].map(b => { const q = b.getBoundingClientRect(); return [b.textContent, Math.round(q.width), Math.round(q.height), q.right <= R.right + 1 && b.scrollWidth <= b.clientWidth + 1]; }) }; });
-    check('the row for where to take off from fits', row.over <= 0 && row.buttons.length === 3 && row.buttons.every(b => b[3] && b[2] >= 40), JSON.stringify(row)); await shot('settings', 3);
+  if (what.includes('row')) for (const [w, h] of [[667, 375], [390, 844]]) {          // and the row in Settings that says where to take off from
+    await size(w, h); const row = await page.evaluate(() => { const m = document.getElementById('menu'), r = document.getElementById('row-takeoff'); m.hidden = false; m.classList.add('settings'); r.hidden = false; r.scrollIntoView({ block: 'center' });
+      const R = r.getBoundingClientRect(); return { w: Math.round(R.width), over: r.scrollWidth - r.clientWidth, buttons: [...r.querySelectorAll('button')].map(b => { const q = b.getBoundingClientRect(); return [b.textContent, Math.round(q.width), Math.round(q.height), q.right <= R.right + 1 && b.scrollWidth <= b.clientWidth + 1]; }) }; });
+    check(`the row for where to take off from fits ${w} wide`, row.w > 100 && row.over <= 0 && row.buttons.length === 3 && row.buttons.every(b => b[3] && b[2] >= 40), JSON.stringify(row)); await shot(`settings-${w}`, 1);
   }
 } catch (e) { fails++; console.log('FAIL', String(e).slice(0, 400)); }
 await browser.close(); server.close();

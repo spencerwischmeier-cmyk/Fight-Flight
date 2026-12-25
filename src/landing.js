@@ -38,12 +38,13 @@ export function way(base, heightAt) {
   return null;
 }
 
-// Which side of the runway to look from (1 the right, going the way dx, dz): the one the hangars stand on, so that hills and sea are
-// behind the aircraft and not a wall; the other when the sun is well round there and it would be only a dark shape.
+// Which side of the runway to look from (1 the right, going the way dx, dz): away from the hangars, so that they, the tower and the parked
+// aircraft are behind him; the hangars' own side when the sun is well round there and he would be only a dark shape. (Round 13: until the
+// field was built to be looked at from close by it was the other way about.)
 export function lookFrom(base, dx, dz, sun) {
-  const built = Number.isFinite(base?.heading) && dx * Math.cos(base.heading) + dz * Math.sin(base.heading) < 0 ? 1 : -1;      // (they stand at -v: src/base.js)
-  if (!sun) return built;
-  return (sun.x * -dz + sun.z * dx) * built / Math.max(0.1, Math.hypot(sun.x, sun.z)) < -0.5 ? -built : built;
+  const far = Number.isFinite(base?.heading) && dx * Math.cos(base.heading) + dz * Math.sin(base.heading) < 0 ? -1 : 1;      // (they stand at -v: src/base.js)
+  if (!sun) return far;
+  return (sun.x * -dz + sun.z * dx) * far / Math.max(0.1, Math.hypot(sun.x, sun.z)) < -0.5 ? -far : far;
 }
 
 // White smoke off the wheels as they spin up: the main wheels, or (front) the one under the nose. (The replay uses it too.)
@@ -73,7 +74,7 @@ export function makeLanding(o) {
     result: null,              // how the last one came out
     input: { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false, targetHold: false, lookX: 0, lookY: 0, lookActive: false, lookDX: 0, lookDY: 0 },      // the pilot's hands, for the sound
   };
-  let kept = null, done = null, why = '', rings = null, hold = 0, holdNo = 0, over = 0, shot = 0, near = 0, looked = 0, size = { span: 11, length: 16 }, padWas = true, inked = false, tip = '', armed = false, fence = null, taped = false, wheels = [], wayNow = null, wayOf = null;
+  let kept = null, done = null, why = '', rings = null, hold = 0, holdNo = 0, over = 0, shot = 0, near = 0, looked = 0, rest = 0, size = { span: 11, length: 16 }, padWas = true, inked = false, tip = '', armed = false, fence = null, taped = false, wheels = [], wayNow = null, wayOf = null;
   const S = () => game.scenery;
   const ways = () => { const b = S()?.base ?? null; if (b !== wayOf) { wayOf = b; wayNow = way(b, S()?.heightAt); } return wayNow; };
   // the ship (src/carrier.js, src/deck.js), when she is out there: her deck as a runway, the hook trailing behind the aircraft's middle
@@ -273,17 +274,24 @@ export function makeLanding(o) {
     let fov = 40;
     if (A.deck && shot !== 9) { const n = trapLook(A, f, camera, aspect, size, tall); if (n !== shot) { shot = n; cut(); } return; }
     if (shot === 9) { spot(A.u - 85, A.v + 38, Math.max(A.h, 0) + 17); AT.copy(HERE); fov = 52; }
-    else if (shot === 1 && A.since < 3.3) {
+    else if (shot === 1 && A.since < 3) {
       // beside the wheels, keeping most of its pace: the smoke, and the nose coming down
       // (upright it stands further off, so that the aircraft is whole from nose to tail)
       const t = A.since, side = Math.max(size.span * 0.5 + size.length * 0.75 + 5, size.length * 1.6 / (2 * Math.tan(Math.min(82, 36 * tall) * DEG / 2) * aspect));
-      spot(A.u + size.length * (0.75 - 0.38 * t), A.v * 0.4 + near * side, 1.5); AT.copy(f.pos); AT.y -= 0.7; fov = 36;
+      spot(A.u + size.length * (0.75 - 0.38 * t), A.v * 0.4 + near * side, 1.05); AT.copy(f.pos); AT.y -= 0.7; fov = 36;
       looked = 0;
+    } else if (A.since > 6.2) {
+      // and still, in the grass on the far side from the hangars, a little beyond where it comes to a walk: it rolls up to us with the hangars
+      // and the tower beyond it (round 13; the place is worked out once, and stays)
+      if (looked < 2) { looked = 2; cut(); rest = A.u + A.toWalk(); }
+      const v = lookFrom(S()?.base, W.dx, W.dz) * 28, big = Math.max(size.length, size.span);
+      spot(rest + 20 + big * 0.9, v, 0.95); AT.copy(f.pos); AT.y += 0.4;
+      fov = clamp(2 * Math.atan(big * 1.1 / (0.9 * Math.max(0.2, aspect) * camera.position.distanceTo(AT))) / DEG, 6, 80) / tall;
     } else {
       // then from ahead of it, low and a little to that side, giving ground more slowly than it comes on: the whole runway and the sea are behind it
       if (!looked) { looked = 1; cut(); }
-      const t = A.since - 3.3, big = Math.max(size.length, size.span), d = big * 0.55 + big * (0.9 + 1.7 * Math.exp(-t / 3.2)) * (0.7 + 0.3 * tall);
-      spot(A.u + d, A.v * 0.5 + near * (big * 0.42 + 2 + 0.25 * t), 1.7); AT.copy(f.pos); AT.y -= 0.3;
+      const t = A.since - 3, big = Math.max(size.length, size.span), d = big * 0.55 + big * (0.9 + 1.7 * Math.exp(-t / 3.2)) * (0.7 + 0.3 * tall);
+      spot(A.u + d, A.v * 0.5 + near * (big * 0.42 + 2 + 0.25 * t), 1.1); AT.copy(f.pos); AT.y -= 0.3;
       fov = clamp(2 * Math.atan(big * Math.max(0.42, 0.62 / aspect) / Math.max(8, d - big * 0.2)) / DEG, 14, 78) / tall;
     }
     camera.up.set(0, 1, 0); camera.lookAt(AT);
