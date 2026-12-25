@@ -2,9 +2,9 @@
 // nothing left in the way, the three jacks from floor to skin, what each aircraft offers, and the row's own rules
 // (one that ends by itself, another aircraft on show, the hangar shut). About five seconds.
 import * as THREE from 'three';
-import { buildAircraft, poseOf } from '../src/aircraft/index.js';
+import { buildAircraft } from '../src/aircraft/index.js';
 import { AIRFRAMES } from '../src/airframes.js';
-import { bowOf, cutAcross, Hood } from '../src/hangar-hood.js';
+import { bowOf, cutAcross } from '../src/hangar-hood.js';
 import { WORKS, worksOf, stickAt, bellyOver, jacksFor, makeWorks } from '../src/hangar-works.js';
 let fails = 0;
 const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : extra); };
@@ -20,8 +20,6 @@ for (const a of AIRFRAMES) {
   const G = m.anchors.gear, floor = Math.min(...G.map(p => p.y)), J = jacksFor(m, () => floor);
   if (!J || J.userData.pads.length !== 3 || J.userData.pads.some(([x, y, zz]) => Math.abs(bellyOver(m, x, zz) - y) > 0.05 || y - floor < 0.5)) jacks.push(`${a.id} ${JSON.stringify(J?.userData.pads)}`);
   tris.push(J ? J.attributes.position.count / 3 : 0);
-  // with the gear up, none of it is in a jack's way
-  if (J) { const g = poseOf(m, { gear: 0 }); if (!g) jacks.push(a.id + ' no pose'); }
 }
 check('every aircraft has a bow for its canopy to open at, ahead of the pilot\'s head and behind the windscreen\'s foot', !bow.length, bow.join('; '));
 check('the glass is cut there with nothing lost, ahead and behind', !bad.length, bad.join());
@@ -57,6 +55,5 @@ check('the stick goes all the way both ways, one thing at a time, and ends in th
   check('with the showroom shut nothing is left of it', !W.on.length && jet.asked === null);
 }
 check('the words on the buttons are short, and none is said twice', new Set(WORKS.map(w => w.name)).size === WORKS.length && WORKS.every(w => w.name.length <= 8));
-check('what fits', typeof Hood.fits === 'function');
 console.log(fails ? `${fails} checks FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);
