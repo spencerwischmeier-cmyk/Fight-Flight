@@ -147,7 +147,7 @@ export const MISSIONS = [
       {
         goal: 'Stop the bombers', plan: 'First wave: two bombers and two fighters',
         objective: { type: 'protect' },
-        groups: [{ n: 2, kind: 'heavy', loose: true, guns: 0.5, run: 25000, side: 0, height: 3000 }, { n: 2, kind: 'fighter', run: 24200, side: 3, height: 3300, hold: 16 }],
+        groups: [{ n: 2, kind: 'heavy', loose: true, guns: 0.7, run: 25000, side: 0, height: 3000 }, { n: 2, kind: 'fighter', run: 24200, side: 3, height: 3300, hold: 16 }],
         start: { toast: 'Bombers ahead, bound for Harrow', say: 'mHeavy' },
         tips: [{ at: 6, say: 'm2Start' }, { at: 15, toast: 'Bombers take a lot of hits', say: 'm2Armour' }, { at: 28, toast: 'Tail guns: come from the side' }, { at: 40, toast: 'Rockets and the gun work up close' }],
         done: { toast: 'First wave dealt with', say: 'mRearm' }, rest: 8,
@@ -155,7 +155,7 @@ export const MISSIONS = [
       {
         goal: 'Stop the second wave', plan: 'Second wave: three bombers and two fighters',
         objective: { type: 'protect' },
-        groups: [{ n: 3, kind: 'heavy', loose: true, guns: 0.6, run: 27000, side: 26, height: 3000 }, { n: 2, kind: 'fighter', run: 25500, side: 24, height: 3300, hold: 12 }],
+        groups: [{ n: 3, kind: 'heavy', loose: true, guns: 0.8, run: 27000, side: 26, height: 3000 }, { n: 2, kind: 'fighter', run: 25500, side: 24, height: 3300, hold: 12 }],
         start: { toast: 'Second wave: three bombers', say: 'm2Second' },
         tips: [{ at: 7, toast: 'Use Target to find them' }],
         done: { toast: 'Second wave dealt with', say: 'mRearm' }, rest: 8,
@@ -164,7 +164,7 @@ export const MISSIONS = [
         goal: 'Stop the last wave', plan: 'Last wave: three bombers, an ace and two drones',
         objective: { type: 'protect' },
         groups: [
-          { n: 3, kind: 'heavy', loose: true, guns: 0.6, run: 27000, side: -28, height: 3000 },
+          { n: 3, kind: 'heavy', loose: true, guns: 0.8, run: 27000, side: -28, height: 3000 },
           { n: 1, kind: 'ace', run: 25500, side: -26, height: 3300, hold: 10, hp: 160 },
           { n: 2, kind: 'drone', run: 25000, side: -30, height: 2800, hold: 10 },
         ],
