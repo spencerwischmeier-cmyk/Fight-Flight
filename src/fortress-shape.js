@@ -96,6 +96,7 @@ export function solid(x, y, z, pad = 0) {
 }
 
 // ---------------------------------------------------------------- building it
+// (the kit below is also what the cruiser and the hideout are built with: src/cruiser-shape.js, src/hideout-shape.js)
 class Piece { constructor() { this.p = []; this.c = []; this.i = []; }
   quad(a, b, c, d, col) { const n = this.p.length / 3; for (const v of [a, b, c, d]) { this.p.push(v[0], v[1], v[2]); this.c.push(col[0], col[1], col[2]); } this.i.push(n, n + 1, n + 2, n, n + 2, n + 3); return this; } }
 // a block standing on (x, y, z), its top `t` as big as its foot (sloping sides make a hull's blocks look built, not stacked)
@@ -290,3 +291,4 @@ export function buildFortressPiece(what) {
   const g = merge(o); g.deleteAttribute('aTag');
   return g;
 }
+export { Piece, block, drum, tag, merge, STEEL, RUST, CREAM, DARK, METAL, WARM, COLD, EMBER, DECK };
