@@ -792,7 +792,7 @@ The cards (`about` in `src/weapon-data.js`) say the same in a sentence; change b
 
 ## Round 14
 - **Ground targets are machines** (sites.js, `Build`: boxes, tubes, plates and a pad with earth banked against it, each piece with its
-  own normals and darker toward the ground): 850 to 1,090 triangles a site with its moving part (62 to 200 before), the calls to draw as before,
+  own normals and darker toward the ground): 850 to 1,090 triangles a site with its moving part (60 to 220 before), the calls to draw as before,
   at most twelve sites. The muzzles are where they were. The gun house is a drum lying across, so that it looks right at any
   height of its barrels. Pictures without a browser: `buildSitePreview`; in the game: `tools/sitesseen.mjs`.
 - **Smoke close to the eye** (combat.js, `_drawParts`): smoke and fire thin out from 1.7 of their own size away and are not drawn inside 0.75;
@@ -801,4 +801,4 @@ The cards (`about` in `src/weapon-data.js`) say the same in a sentence; change b
   flies through what was just shot down: the worst frame was 17 screens, now 5 to 6.
 - **A depot's flames** are drawn after the fight's own puffs (`surfaceFires`, turn 2), seven tongues of them, and its
   blasts leave less soot (`explode(pos, k, soot)`). `node tools/weaponfirelook.mjs depot` draws it from the blow to the long burning.
-- **A motor's flash** (hits.js, `motorLights`) is as wide as its distance from the camera bears: a tenth of the picture was a plain white disc.
+- **A motor's flash** (hits.js, `motorLights`) is as wide as its distance from the camera bears: seen from behind the player's own jet it was a plain white disc a sixth of the picture wide.
