@@ -150,7 +150,7 @@ export class Carrier {
     if (this.up !== was) this._lay(this.panel, () => this._panels());
     if (this.held >= 0 || this.wasHeld !== this.held) { this._lay(this.rope, () => this._ropes()); this.wasHeld = this.held; }
     { const u = this.wake.material.uniforms; u.uRun.value = this.run; u.uPace.value = this.speed; u.uForce.value = force(this.speed); }
-    if (near) this.hull.geometry.setDrawRange(0, this.close?.on ? this.hull.geometry.userData.plain : Infinity);          // (DECK's close-up has a finer one of the rest)
+    if (near) this.hull.geometry.setDrawRange(0, (this.close?.on && this.hull.geometry.userData.plain) || Infinity);          // (DECK's close-up has a finer one of the rest)
     this.squad.visible = near; this.panel.visible = this.rope.visible = small; this.guard.visible = this.dish.visible = true;
     for (const m of this.pieces) if (m.visible) m.matrixWorld.copy(this.body);
     if (this.wake) { this.wake.visible = this.speed > 1.5; if (this.wake.visible) this.wake.matrixWorld.copy(this.body); }
@@ -170,6 +170,16 @@ export class Carrier {
       if (d < 7000) { for (let i = 0; i < 9; i++) { const zz = D.run.z0 - 4 - i * 24; lamp(runX(zz), D.y + 0.3, zz, z, 4.6, 4.4, 3.8); } for (let i = 0; i < 4; i++) lamp(D.run.x0 - 0.6, 17.5 - i * 2.7, 150.6, z, 7, 0.8, 0.4); }
       const w = z * 1.6; lamp(...LAMPS.right, w, 0.6, 7, 1.6); lamp(...LAMPS.left, w, 8, 0.7, 0.5); lamp(...LAMPS.tail, w, 7, 6.6, 5.6); if (now % 1.6 < 0.8) lamp(...LAMPS.top, w * 1.3, 11, 1, 0.5);
       for (const [x, zz, k] of ESCORTS) { lamp(x, 34 * k, zz - 12 * k, w * 1.2, 7, 6.6, 5.6); lamp(x, 8 * k, zz + LONG_ESCORT * k, w, 6, 5.6, 4.6); }
+    }
+    if (lit && d < 5000) {          // lamps under the island's gallery and at the stern, over her name
+      const z = Math.max(0.3, d * 0.0007); for (const zz of [6, 18, 36, 48]) lamp(20, 24.6, zz, z, 5, 3.9, 2.4); for (const x of [-11.6, 0, 11.6]) lamp(x, 7.2, 151, z, 4.4, 3.2, 1.8);
+    }
+    // spray thrown out from the stem, more when she puts her nose into a swell
+    if (d < 2600 && this.speed > 5) {
+      const dip = 0.55 + 0.45 * Math.sin(now * 0.62); for (let i = 0; i < 14; i++) {
+        const q = (now * 0.62 + i * 0.0715) % 1, s = i % 2 ? 1 : -1, w = 0.6 + 0.4 * Math.sin(i * 7.1);
+        S.add(this.toWorld([s * (2.2 + q * (7 + 5 * w)), 1.2 + (4 * q * (1 - q)) * (2.4 + 3 * w * dip), -139 + q * (20 + 14 * w)], _a), 1.3 + q * 4.2, 0, 0, 0, Math.sin(q * Math.PI) * (0.12 + 0.26 * dip) * w, i, 1, 1.3);
+      }
     }
     const t = now - this.steam;
     if (t >= 0 && t < 6 && d < 3000) for (let i = 0; i < 16; i++) {

@@ -72,7 +72,7 @@ void main() {
   float foam = smoothstep(1.0 - want * 0.98, 1.34 - want * 0.72, grain + 0.12) * step(0.02, want);
   if (vSheet > 0.0) { float up = fract(vSheet * 0.9999), torn = 0.6 * soft(vec2(s * 0.5 - uRun, up * 3.0 + s * 0.1)) + 0.4 * soft(vec2(s * 2.0 - uRun * 2.0, up * 9.0)); grain = 0.35 + 0.75 * torn; foam = smoothstep(0.2, 0.75, uForce * exp(-t * 8.0) * (1.15 - 0.7 * up) + 0.75 * (torn - 0.42)) * smoothstep(0.0, 0.012, t) * uForce; }
   float a = max(foam * 0.95, max(pale * 0.5 * (0.7 + 0.6 * mid), 0.0)), lift = rank * (1.0 - a);
-  vec3 white = uSmoke * 0.8 + 0.015, sea = white * vec3(0.14, 0.5, 0.53);
+  vec3 white = uSmoke * 0.7 + 0.012, sea = white * vec3(0.14, 0.5, 0.53);
   vec3 col = mix(sea, white * (0.3 + 0.85 * grain + 0.22 * fine), clamp(foam / max(a, 0.001), 0.0, 1.0));
   // (the ranks: a thin veil, light or dark)
   float veil = lift * abs(crest) * 0.26; col = mix(crest > 0.0 ? white * vec3(0.45, 0.55, 0.62) : vec3(0.0, 0.004, 0.01), col, a / max(a + veil, 0.001)); a = a + veil;
