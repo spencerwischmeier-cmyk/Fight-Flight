@@ -408,6 +408,7 @@ void main() {
   if (kind > 3.5) vAlb = kind < 4.5 ? mix(vec3(0.030, 0.043, 0.022), vec3(0.056, 0.064, 0.029), own) : kind < 5.5 ? mix(vec3(0.052, 0.072, 0.026), vec3(0.096, 0.104, 0.040), own) : kind < 6.5 ? mix(vec3(0.040, 0.054, 0.020), vec3(0.092, 0.078, 0.036), own) : mix(vec3(0.050, 0.068, 0.027), vec3(0.100, 0.082, 0.042), own);
   vec3 sunE = uSunLow * uSunK * shade * 0.3183;
   vAmb = (uAmbSky * 0.62 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.72) * uAmbK * dusky();
+  vAmb *= 1.0 + 0.9 * bush;                                 // (low things have the bright ground all round them; without it they were black holes in the hill)
   if (uMoAc.x + uMoBc.x > 0.0) vAmb += momentLand(foot + vec3(0.0, 0.6 * tall, 0.0), normalize(vec3(-in1.x, 0.6, -in1.z))) * 0.3183;
   float h0 = cameraPosition.y, h1 = max(wp.y, 0.0), dh = h0 - h1, thick = abs(dh) > 1.0 ? 1300.0 * (exp(-h1 / 1300.0) - exp(-h0 / 1300.0)) / dh : exp(-h0 / 1300.0), haze = exp(-4.6e-5 * dist * thick);
   haze *= 1.0 - uAround * 0.30 * (1.0 - exp(-max(dist - 1200.0, 0.0) / 2400.0)) * exp(-h1 / 150.0) * (1.0 - smoothstep(0.06, 0.30, uSunDir.y));      // (valley() in around.js)
