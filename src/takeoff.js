@@ -97,8 +97,8 @@ export function plan({ base, thrust = 1, mass = 1, stall = 90, wheels, heightAt 
   const when = s => { let a = 0, b = n - 1; while (b - a > 1) { const m = (a + b) >> 1; if (along[m] < s) a = m; else b = m; } return b * F.step; };
   const lit = brakes + 0.3, sheds = ux * Math.cos(hdg) + uz * Math.sin(hdg) < 0 ? 1 : -1, metre = t => L / 2 - F.inset - alongAt(t);      // (which side of him the hangars stand on, 1 his right; where he is in the field's own metres, from the land end)
   let door = null;
-  if (L === 1000) for (const [at, from, to] of [[338.5, 347, 262], [321.5, 400, 315]]) {      // (from either corner: how much of the runway shows past the door)
-    const a = Math.max(when(L / 2 - F.inset - from), lit + 1.6), b = Math.min(when(L / 2 - F.inset - to), lift - 0.35, a + 1.7);
+  if (L === 1000) for (const [at, from, to] of [[338.5, 352, 272], [321.5, 388, 310]]) {      // (from either corner: how much of the runway shows between the door and the one that lives there)
+    const a = Math.max(when(L / 2 - F.inset - from), lit + 1.8), b = Math.min(when(L / 2 - F.inset - to), lift - 0.35, a + 1.7);
     if (b - a > Math.max(0.95, door ? door.b - door.a : 0)) door = { at, a, b, mid: (from + to) / 2 };
   }
   const up1 = door ? door.b : clamp(lift - 0.8, lit + 1.6, lift), off = lift + 1.5;
@@ -271,9 +271,8 @@ export class Takeoff {
     } else {
       // he climbs away from us, out over the sea, his legs folding: we hardly follow, and the end of the runway stays below him
       const from = P.alongAt(C[C.length - 1]);
-      along = from - (S.length * 1.2 + 7) + 0.5 * (p.along - from); side = -S.span * 0.3; high = 1.1;
-      const far = Math.hypot(p.along - along, p.up);
-      fov = clamp(31 * wide, 31, 78) - 10 * smooth(0, 1.6, k); dy = -0.4 - far * Math.tan(Math.min(0.24 * fov, 8) * DEG) * smooth(-0.6, 1, k);
+      along = from - (S.length * 1.2 + 42) + 0.5 * (p.along - from); side = -S.span * 0.3; high = 1.1;
+      fov = clamp(25 * wide, 25, 70) - 4 * smooth(0, 1.6, k); dy = -0.4 - Math.hypot(p.along - along, p.up) * Math.tan(Math.min(0.3 * fov, 8) * DEG) * smooth(-0.8, 0.8, k);
     }
     at.set(p.x + P.ux * on + rx * lead * P.sheds * 0.35, p.y + dy, p.z + P.uz * on + rz * lead * P.sheds * 0.35);
     cam.set(P.start.x + P.ux * along + rx * side, P.ground + high, P.start.z + P.uz * along + rz * side);

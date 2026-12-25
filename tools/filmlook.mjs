@@ -1,5 +1,6 @@
 // The take-off film on the real page at full quality (takeofflook.mjs flies on "Smoothest"), field or ship: pictures shots/film-<name>-<seconds>.jpg.
 //   node tools/filmlook.mjs <name> [sky] [quality] [seconds,seconds,...] [aircraft] [frames drawn before each picture] [ship]
+// A second may be written sky/film/second (dusk/1/6.2: film 0 or 1 of the two that take turns): both films under several skies in one run.
 import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
@@ -30,6 +31,11 @@ try {
   await draw(4);
   for (let k = 0; k < 40; k++) { const left = await page.evaluate(() => { const K = window.__game.carrier?.close; if (K?.job) { const r = K.job.next(); if (r.done) K.job = null; } return document.body.className; }); if (k > 38) console.log(left); }
   await draw(110 - 0);      // (the airfield is made a piece a frame)
-  for (const t of times.split(',')) { console.log(await page.evaluate(t => window.film(t), +t)); await draw(+frames); await page.screenshot({ path: `shots/film-${name}-${t}.jpg`, type: 'jpeg', quality: 86 }); }
+  let was = sky;
+  for (const what of times.split(',')) {
+    const [t, take, sk] = what.split('/').reverse();
+    if (sk && sk !== was) { was = sk; await page.evaluate(sk => window.__game.scenery.setHomeSky(sk), sk); await draw(6); }
+    if (take) await page.evaluate((take, t) => { const F = window.__game.takeoff; F.take = +take; if (F.t > t) F.t = Math.max(0, t - 0.4); }, take, +t);
+    console.log(what, await page.evaluate(t => window.film(t), +t)); await draw(+frames); await page.screenshot({ path: `shots/film-${name}-${what.replaceAll('/', '-')}.jpg`, type: 'jpeg', quality: 86 }); }
 } catch (e) { errors++; console.log('FAIL', String(e).slice(0, 400)); }
 await browser.close(); server.close(); process.exit(errors ? 1 : 0);

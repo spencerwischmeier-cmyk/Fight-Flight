@@ -165,11 +165,16 @@ check('with nothing recorded there is no replay', !reel.can && !reel.start(), `l
 // ---- recording makes nothing: a minute of looks at a quiet sky
 {
   game.started = true;
-  for (let i = 0; i < 120 * 60; i++) tape.tick(dt, flight, combat);      // (two minutes first: what the engine makes while it compiles is not the recorder's)
-  const h0 = process.memoryUsage().heapUsed;
-  for (let i = 0; i < 60 * 60; i++) tape.tick(dt, flight, combat);
-  const kb = (process.memoryUsage().heapUsed - h0) / 1024;
-  check('a minute of recording leaves no litter to speak of', kb < 600, `${kb.toFixed(0)} KB`);
+  // (the engine itself leaves some 600 KB in whichever minute it is still turning the recorder into fast code, now one, now another: the least of
+  // thirty minutes is the recorder's own. Round 14: this was why the check failed on one run and not on the next; the recorder leaves nothing.)
+  let kb = Infinity;
+  for (let m = 0; m < 30 && kb >= 40; m++) {
+    await new Promise(r => setTimeout(r, 30));      // (and it needs a moment to itself to hand the fast code over)
+    const h0 = process.memoryUsage().heapUsed;
+    for (let i = 0; i < 60 * 60; i++) tape.tick(dt, flight, combat);
+    const left = (process.memoryUsage().heapUsed - h0) / 1024; if (left >= 0) kb = Math.min(kb, left);      // (under 0: the engine swept in the middle of it)
+  }
+  check('a minute of recording leaves no litter to speak of', kb < 40, `${kb.toFixed(0)} KB`);
 }
 console.log(fails ? `${fails} FAILED` : 'all checks passed');
 process.exit(fails ? 1 : 0);
