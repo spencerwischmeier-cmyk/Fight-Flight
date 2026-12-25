@@ -143,7 +143,7 @@ export function makeSkyClouds(spec, dusk, noise) {
       const a = level(spec.towers[0]), b = Math.max(level(spec.towers[1]), a + 0.004);
       for (let i = 0; i < N * N; i++) {
         const k = smooth(a, b, c[i]);
-        if (k > 0) { cov[i] = Math.max(cov[i], (spec.cover ?? 0.9) * Math.min(1, k * 2)); top[i] += (spec.tall - top[i]) * k; }
+        if (k > 0) { cov[i] = Math.max(cov[i], (spec.cover ?? 0.9) * Math.min(1, k * 2)); top[i] += (spec.tall - top[i]) * k * k * (1.5 - 0.5 * k); }      // (heaped up toward its heart, not a pillar)
       }
     }
   }

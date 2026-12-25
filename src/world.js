@@ -170,7 +170,7 @@ export class World {
   // built in sky-clouds.js), `look` is { lift, dense, fill }. The picture and the questions the fight asks
   // (cloudAt, cloudBetween) both read what is set here, so they cannot disagree. Nothing is added to a frame.
   setClouds(map, look = {}) {
-    const w = this.weather, m = this.meet;
+    const w = this.weather, m = this.meet; this.windFrom ??= [0, 0];
     // (after a change: the noise goes on from where it is, or every cloud would jump into another shape at the last moment)
     if (m && m.b === map) { const o = blown(look.drift ?? 0, m.time, this._blown); this.windFrom[0] = m.u - o.u; this.windFrom[1] = m.v - o.v; } else this.windFrom[0] = this.windFrom[1] = 0;
     this.meet = null;
