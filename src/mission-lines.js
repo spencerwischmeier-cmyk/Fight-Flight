@@ -139,6 +139,24 @@ export const LINES = {
   m11Out: { who: 'awacs', text: 'South arm, Ember One, and do not stop to look!' },
   e11After: { who: 'enemy', text: 'He is in the gorge! Get in behind him, he has nowhere to turn!' },
   m11Win: { who: 'awacs', text: 'Open water. Nobody has ever flown that, Ember One. I had my eyes shut for half of it.' },
+  // ---- Long Arms (src/mission-longarms.js). Not recorded yet.
+  m12Brief1: { who: 'awacs', text: 'A boat got out of that yard before you did, Ember One. A submarine, with missiles that have wings. She is off Harrow Quay.' },
+  m12Brief2: { who: 'awacs', text: 'They are slow, and they fly low and straight. Catch them from behind before they reach the town. Then find me that boat.' },
+  m12Up: { who: 'awacs', text: 'White water dead ahead. She is coming up.' },
+  m12Near: { who: 'awacs', text: 'One of them is almost at the town, Ember One. Leave the rest. Get that one!' },
+  m12Leak: { who: 'awacs', text: 'One got through. There is smoke over the quay.' },
+  m12Boat: { who: 'awacs', text: 'That is all of them. Now the boat, while her doors are open.' },
+  m12Dive: { who: 'awacs', text: 'She has gone under. She will be back. Watch for bubbles.' },
+  m12Down: { who: 'awacs', text: 'I hear her breaking up. She is not coming back from that.' },
+  m12Win: { who: 'awacs', text: 'They are out on the quay, waving. I told them which way you would come in.' },
+  // ---- Heavy Weather (src/mission-ironwake.js). Not recorded yet.
+  m13Brief1: { who: 'awacs', text: 'One ship left, Ember One. The Ironwake. She has waited for a storm, and now she has one, and she is coming here.' },
+  m13Brief2: { who: 'awacs', text: 'The storm is yours too: her radar cannot see through cloud. Come down on top of her, and choose what you break first.' },
+  m13Storm: { who: 'awacs', text: 'The weather is turning. Get up in the cloud and let it cover you.' },
+  w13Two: { who: 'wing', text: 'I see a gap in her guns. Ember Two, coming in.' },
+  m13Stop: { who: 'awacs', text: 'Her escorts have stopped to pick up her people. Let them. Come home, Ember One.' },
+  m13Light: { who: 'awacs', text: 'The rain is going. Look to your left when you can. You will want to remember that one.' },
+  m13Win: { who: 'awacs', text: 'That was the last of them, Ember One. The sea is empty, and it is only weather now.' },
 
   // ---- the end of the campaign: Sundial's closing words (written in round 4: waiting for a recording)
   mEnd1: { who: 'awacs', text: 'Ember One, Sundial. That was the last of them. The sky over the islands is quiet again.' },

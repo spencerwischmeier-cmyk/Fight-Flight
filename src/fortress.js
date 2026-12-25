@@ -212,7 +212,7 @@ export class Fortress {
       // one that has taken a beating smokes
       if (e.hp <= e.maxHp * 0.5 && (e.smokeT -= dt) <= 0) { e.smokeT = 0.3; C._spawn('smoke', e.pos, rnd(4), 4 + rnd(3), rnd(4), 2.6, 6, 28); }
     }
-    if (!this.hot && (hit || this.pos.distanceTo(P.pos) < 4000)) this.hot = true;
+    if (!this.hot && (hit || this.pos.distanceTo(P.pos) < (this.wakes ?? 4000))) this.hot = true;
     if (this.phase === 'open') this.open += (1 - this.open) * Math.min(1, dt * 1.4);
     this._burn(dt);
     // (hurt, the hull groans now and then, oftener the less of it is left)

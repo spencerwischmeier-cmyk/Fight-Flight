@@ -121,6 +121,14 @@ export const OBJECTIVES = {
   find: (o, st, f) => answer(0, 0, !!f?.fort && f.fort.state !== 'hidden', undefined, undefined, f?.fort?.echo ?? 0),
   parts: (o, st, f) => { let n = 0; for (const k of o.kinds) n += f?.fort?.gone[k] ?? 0; return answer(Math.min(n, o.count), o.count, n >= o.count || broken(f)); },
   drop: (o, st, f) => answer(0, 0, !!f?.fort && (broken(f) || f.fort.high <= o.below), undefined, undefined, Math.max(0, (f?.fort?.high ?? 0) - o.below)),
+  // the cruiser (src/mission-ironwake.js). close: come within so many metres of her. strip: her magazine lies open
+  // (the count is what her parts are worth: the engine room is worth two)
+  close: (o, st, f) => answer(0, 0, !!f?.fort && !f.dead && (f.fort.dist <= o.within || f.fort.open), undefined, undefined, Math.max(0, (f?.fort?.dist ?? Infinity) - o.within)),
+  strip: (o, st, f) => answer(Math.min(f?.fort?.worn ?? 0, f?.fort?.opens ?? 5), f?.fort?.opens ?? 5, !!f?.fort && (!!f.fort.open || broken(f))),
+  // the submarine (src/mission-longarms.js; facts.boat is what it says of itself). salvo: the first of her missiles have all
+  // been dealt with, shot down or through. boat: she is on the bottom, and nothing of hers is still in the air.
+  salvo: (o, st, f) => answer(Math.min(f?.boat?.stopped ?? 0, f?.boat?.sent ?? 0), f?.boat?.sent ?? 0, !!f?.boat && (f.boat.down || (f.boat.fired >= (o.salvos ?? 1) && f.boat.flying === 0 && f.boat.quiet > 1.5))),
+  boat: (o, st, f) => answer(f?.boat?.gone ?? 0, f?.boat?.parts ?? 0, !!f?.boat && f.boat.down && f.boat.flying === 0),
   core: (o, st, f) => answer(f?.fort ? Math.min(10, Math.floor((1 - f.fort.core) * 10)) : 0, 10, !!f?.fort && broken(f)),
   clear: (o, st, f) => answer(0, 0, f?.fort?.state === 'down' && !f.dead, f?.fort?.left ?? 0),
   escape: (o, st, f) => answer(0, 0, !f?.dead && (f?.range ?? 0) >= o.beyond, undefined, undefined, Math.max(0, o.beyond - (f?.range ?? 0))),
@@ -128,9 +136,11 @@ export const OBJECTIVES = {
 // Metres still to go as the readout says it: whole tenths under three kilometres, halves further off.
 export const km = m => `${(m < 3000 ? Math.ceil(m / 100) / 10 : Math.round(m / 500) / 2).toFixed(1)} km`;
 
+// (`parts` on a phase's friends: they come once so many of each kind of part are gone)
+const enough = (want, gone) => { if (!gone) return false; for (const k in want) if (!(gone[k] >= want[k])) return false; return true; };
 const broken = f => f?.fort?.state === 'falling' || f?.fort?.state === 'down';
 // Parts that keep to the times they give for sending enemies in, though the sky be empty: something else sets their pace.
-const PACED = { survive: true, escort: true, find: true, parts: true, drop: true, core: true, clear: true };
+const PACED = { survive: true, escort: true, find: true, parts: true, drop: true, core: true, clear: true, close: true, strip: true, salvo: true, boat: true };
 const TALLIED = ['parts', 'partPoints', 'friendParts', 'time', 'kills', 'gunKills', 'killPoints', 'friendKills', 'friendSunk', 'friendWrecks', 'sunk', 'shipPoints', 'wrecked', 'sitePoints', 'damage', 'losses', 'leaks', 'wards', 'wardsLost', 'seen', 'unseen'];
 // One flight of one mission. `io` is how it acts on the game; every part of it is optional:
 //   spawn(group)      send in a group of enemies; returns how many actually went in (the sky can be full)
@@ -297,7 +307,7 @@ export class MissionRun {
       if (ph.checks) for (const t of ph.checks) if (was < t && st.time >= t) this._mark(t);
       this._send(dt, ph, st, facts);
       const p = OBJECTIVES[ph.objective.type](ph.objective, st, facts, this);
-      if (ph.objective.type === 'reach' && p.complete && !this.seen) this.unseen = true;
+      if ((ph.objective.type === 'reach' || ph.objective.type === 'close') && p.complete && !this.seen) this.unseen = true;
       this._show(ph.goal, p);
       if (p.failed) return this._end(false, p.failed);
       if (!p.complete) return;
@@ -336,6 +346,8 @@ export class MissionRun {
     if (ph.wake) this.io.wake?.();
     if (ph.fort) this.io.fort?.(ph.fort);
     if (ph.sky) this.io.sky?.(ph.sky);
+    if (ph.turn) this.io.turn?.(ph.turn[0], ph.turn[1]);
+    if (ph.calm) this.io.calm?.();
     if (!this.resumed || this.checkpoint?.phase !== i) this._mark();
     if (ph.start) this.io.notice?.({ kind: 'info', ...ph.start });
   }
@@ -350,6 +362,7 @@ export class MissionRun {
     st.clear = alive === 0 ? st.clear + dt : 0;
     while (st.pending.length && (st.pending[0].at <= st.time || (early && st.clear > 1.5 && st.time > 0.1))) {
       const g = st.pending[0];
+      if (g.unless && facts.fort?.gone[g.unless] > 0) { st.total -= g.n; st.pending.shift(); continue; }       // (whoever would have called them in is gone)
       if (g.sites) {                    // ground targets are built where the mission says
         const put = this.io.sites?.(g), kinds = Array.isArray(put) ? put : g.sites.map(t => t.kind);
         for (const k of kinds) { this.sites++; this.placed[k] = (this.placed[k] ?? 0) + 1; }
@@ -376,7 +389,7 @@ export class MissionRun {
     // friendly aircraft, sent once: a relief flight that arrives, or wingmen for this phase (see `friends` in
     // mission-data.js). They are told of only if some came: a fight with none to send says nothing.
     const fr = ph.friends;
-    if (fr && !st.friends && st.time >= (fr.at ?? 0)) {
+    if (fr && !st.friends && st.time >= (fr.at ?? 0) && (!fr.parts || enough(fr.parts, facts.fort?.gone))) {
       st.friends = true;
       if ((this.io.friends?.(fr) ?? 0) > 0 && (fr.toast || fr.say)) this.io.notice?.({ kind: 'good', toast: fr.toast, say: fr.say });
     }
@@ -433,7 +446,7 @@ export function score(mission, t) {
   const quick = t.won && mission.par ? Math.max(0, Math.round(mission.par - t.time)) * SCORE.second : 0;
   const damage = -Math.round(t.damage) * SCORE.damage, losses = -t.losses * SCORE.loss, leaks = -(t.leaks ?? 0) * SCORE.leak;
   const ships = t.shipPoints ?? 0, sites = t.sitePoints ?? 0;
-  const across = (t.across ?? 0) * SCORE.ward, low = !!mission.low, seen = low ? -(t.seen ?? 0) * SCORE.seen : 0, unseen = low && t.unseen ? SCORE.unseen : 0;
+  const across = (t.across ?? 0) * SCORE.ward, low = !!(mission.low || mission.cruiser), seen = low ? -(t.seen ?? 0) * SCORE.seen : 0, unseen = low && t.unseen ? SCORE.unseen : 0;
   const sub = Math.max(0, t.killPoints + ships + sites + (t.partPoints ?? 0) + gun + clear + quick + across + seen + unseen + damage + losses + leaks);
   const L = LEVELS[t.level] ?? LEVELS.normal, total = Math.round(sub * L.score);
   const rows = [
@@ -452,7 +465,7 @@ export function score(mission, t) {
   if (mission.convoy) rows.splice(1, 0, ['Transports across', `${t.across ?? 0} of ${t.wards || mission.convoy.n}`, across]);
   if (low) rows.splice(1, 0, ['Seen by radar', t.seen ? `${t.seen} ${t.seen === 1 ? 'time' : 'times'}` : t.unseen ? 'Never' : 'No', seen + unseen]);
   if (t.friendParts) rows.splice(1, 0, ['Parts shot away by friends', String(t.friendParts), 0]);
-  if (mission.fort) rows.splice(1, 0, ['Parts shot away', String(t.parts ?? 0), t.partPoints ?? 0]);
+  if (mission.fort || mission.cruiser || mission.boat) rows.splice(1, 0, ['Parts shot away', String(t.parts ?? 0), t.partPoints ?? 0]);
   if (mission.leaks) rows.push([leakWords(mission).row, String(t.leaks ?? 0), leaks]);
   if (L.score !== 1) rows.push([`${L.name} difficulty`, `x${L.score}`, total - sub]);
   return { total, rows };

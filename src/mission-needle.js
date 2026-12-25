@@ -3,6 +3,8 @@
 // It is a low run (src/mission-low.js) with walls: the radars stand on the rim and look over the top of a jet that keeps down.
 // Data only; the marks along the way are read off the gorge's own lines (src/gorge.js), so they stay in the middle of the water.
 import { LINES } from './gorge.js';
+import { LONGARMS } from './mission-longarms.js';
+import { IRONWAKE } from './mission-ironwake.js';
 
 const [MAIN, FALLS, SOUTH] = LINES;
 // Every so many points of a line as marks to fly by: { x, z, name, near } in metres from the middle of the island.
@@ -12,7 +14,8 @@ const FORK = 40, TURN = 63;           // where along the main line the falls' ar
 
 export const NEEDLE = {
   id: 'needles-eye', name: 'Needle\'s Eye', place: 'Cleftmoor', sky: 'overcast', kind: 'low run', extra: true,
-  blurb: 'Up the gorge, under the arch, to what they hid behind the falls.',
+  blurb: 'First: up the gorge, to the yard that built the Nightwharf.',
+  why: 'The Nightwharf was built somewhere. Now they know where: behind a waterfall, at the end of a gorge.',
   checkpoints: true,
   brief: ['m11Brief1', 'm11Brief2'],
   expect: 'Below the rim their radars look over the top of you. The guns on the ledges are awake. Ease off for the bends, and follow the marks.',
@@ -68,5 +71,6 @@ export const NEEDLE = {
     },
   ],
 };
-// The extras: missions that are not the campaign's (they are not counted in it), each opened by the campaign's last win.
-export const EXTRAS = [NEEDLE];
+// The extras: missions that are not the campaign's (they are not counted in it), opened by the campaign's last win, in the order their story
+// goes: the yard that built the Nightwharf, the boat that got away from it, the last ship. `why` says it at the briefing.
+export const EXTRAS = [NEEDLE, LONGARMS, IRONWAKE];
