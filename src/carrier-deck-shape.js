@@ -7,7 +7,7 @@ import { DECK, PARKED, portAt, starAt, runX } from './carrier-shape.js';
 import { buildAircraft } from './aircraft/index.js';
 
 const Y = DECK.y, GLOSS = 1, GLASS = 2, LIT = 3, TYRE = 4, NET = 5, SHUTTLE = 6, BARE = 7, SKIN = 9, CLOTH = 100, THIN = 200;
-const GREY = [0.215, 0.235, 0.25], PALE = [0.29, 0.31, 0.32], LEAD = [0.105, 0.112, 0.12], DARK = [0.035, 0.037, 0.04], WHITE = [0.55, 0.55, 0.52], YELLOW = [0.58, 0.36, 0.02], RED = [0.42, 0.03, 0.02], BLACK = [0.014, 0.014, 0.015], STEEL = [0.30, 0.30, 0.30], ORANGE = [0.6, 0.17, 0.02], OLIVE = [0.13, 0.15, 0.075], RUBBER = [0.018, 0.018, 0.019], WARM = [1, 0.62, 0.28], PANE = [0.02, 0.03, 0.034];
+const GREY = [0.215, 0.235, 0.25], PALE = [0.29, 0.31, 0.32], LEAD = [0.105, 0.112, 0.12], DARK = [0.035, 0.037, 0.04], WHITE = [0.55, 0.55, 0.52], YELLOW = [0.52, 0.335, 0.035], RED = [0.42, 0.03, 0.02], BLACK = [0.014, 0.014, 0.015], STEEL = [0.30, 0.30, 0.30], ORANGE = [0.6, 0.17, 0.02], OLIVE = [0.13, 0.15, 0.075], RUBBER = [0.018, 0.018, 0.019], WARM = [1, 0.62, 0.28], PANE = [0.02, 0.03, 0.034];
 
 const short = a => { const o = new Int16Array(a.length); for (let i = 0; i < a.length; i++) o[i] = Math.round(a[i] * 2000); return o; };
 
@@ -122,7 +122,7 @@ export const HERE = [...PARKED.filter(([x, z]) => !(x > 15 && z > 90)), [24, -53
 function tug(K, x, z, a, i) {
   const C = i % 4 === 3 ? WHITE : YELLOW; K.at(x, z, a, Y); K.box(0, 0.32, 0, 1.75, 0.5, 3.5, C, 1, 0.97).box(0, 0.82, 0.55, 1.6, 0.34, 2.3, C, 1, 0.94).box(0, 0.82, -1.2, 1.5, 0.12, 0.9, DARK).box(0, 0.94, -0.55, 0.62, 0.16, 0.5, BLACK).box(0, 1.1, -0.34, 0.6, 0.5, 0.12, BLACK, 0, 0.9);
   K.bar([0, 0.9, -1.35], [0, 1.28, -1.1], 0.025, DARK, 0, 4).turn(0, 1.28, -1.1, [[0.17, 0], [0.19, 0.03], [0.17, 0.05]], BLACK, 0, 8); for (const [u, v] of [[-0.78, -1.1], [0.78, -1.1], [-0.78, 1.1], [0.78, 1.1]]) K.wheel(u, 0.36, v, 0.36, 0.28, [0.4, 0.28, 0.03]);
-  K.box(0, 0.4, -1.82, 1.5, 0.16, 0.16, BLACK).box(0, 0.42, 1.8, 0.3, 0.16, 0.24, STEEL, BARE).box(0.55, 1.16, 1.0, 0.26, 0.14, 0.26, ORANGE, LIT, 0.8); for (const s of [-0.55, 0.55]) K.box(s, 0.55, -1.76, 0.2, 0.14, 0.04, [0.8, 0.76, 0.6], LIT);
+  for (const s of [-1, 1]) { K.box(s * 0.80, 0.92, 0.55, 0.02, 0.17, 1.5, DARK).box(s * 0.885, 0.42, 0, 0.03, 0.05, 1.1, STEEL, BARE); for (const v of [-1.1, 1.1]) K.box(s * 0.80, 0.70, v, 0.28, 0.05, 0.95, BLACK, 0, 0.85); } K.box(0, 1.162, 0.75, 1.1, 0.015, 1.1, DARK); K.box(0, 0.4, -1.82, 1.5, 0.16, 0.16, BLACK).box(0, 0.42, 1.8, 0.3, 0.16, 0.24, STEEL, BARE).box(0.55, 1.16, 1.0, 0.26, 0.14, 0.26, ORANGE, LIT, 0.8); for (const s of [-0.55, 0.55]) K.box(s, 0.55, -1.76, 0.2, 0.14, 0.04, [0.8, 0.76, 0.6], LIT);
   for (let k = 0; k < 5; k++) K.box(-0.6 + k * 0.3, 0.6, 1.77, 0.14, 0.2, 0.02, k % 2 ? BLACK : C);
   if (i % 2) K.bar([0, 0.5, 1.9], [0, 0.42, 6.0], 0.05, RED, 0, 5).box(0, 0.3, 6.1, 0.7, 0.18, 0.2, RED).wheel(-0.3, 0.16, 5.4, 0.16, 0.1).wheel(0.3, 0.16, 5.4, 0.16, 0.1);          // (its bar for towing)
 }
@@ -130,6 +130,7 @@ function crane(K, x, z, a) {
   K.at(x, z, a, Y); K.box(0, 0.9, 0, 2.9, 1.0, 8.6, YELLOW, 1, 0.98).box(0, 1.9, 2.6, 2.7, 1.25, 3.0, YELLOW, 1, 0.94, DARK).box(-0.75, 1.9, -3.1, 1.3, 1.7, 1.9, YELLOW, 1, 0.9).box(-0.75, 2.5, -4.08, 1.05, 0.8, 0.05, PANE, GLASS).box(-1.43, 2.5, -3.1, 0.05, 0.8, 1.3, PANE, GLASS);
   for (const v of [-2.8, 0.1, 2.9]) for (const s of [-1.35, 1.35]) K.wheel(s, 0.72, v, 0.72, 0.5, [0.4, 0.28, 0.03]); for (let k = 0; k < 7; k++) K.box(-1.2 + k * 0.4, 1.0, 4.32, 0.2, 0.5, 0.02, k % 2 ? BLACK : YELLOW);
   const P = (t, s, h) => [s * (0.55 - 0.3 * t), 3.0 + t * 3.4 + h * (0.8 - 0.4 * t), 2.6 - t * 10.4]; for (const s of [-1, 1]) for (const h of [0, 1]) K.bar(P(0, s, h), P(1, s, h), 0.055, YELLOW, 0, 4); for (let i = 0; i < 9; i++) { const t = i / 9, q = (i + 1) / 9; for (const s of [-1, 1]) K.bar(P(t, s, i % 2), P(q, s, 1 - i % 2), 0.03, YELLOW, 0, 3); K.bar(P(t, -1, 1), P(t, 1, 1), 0.03, YELLOW, 0, 3); }
+  for (let k = 0; k < 7; k++) K.box(-1.2 + k * 0.4, 1.05, -4.32, 0.2, 0.42, 0.02, k % 2 ? BLACK : YELLOW); K.box(0, 0.78, -4.36, 2.9, 0.2, 0.14, BLACK).box(0, 0.62, 0, 2.3, 0.3, 8.2, BLACK); for (const s of [-1, 1]) { for (const v of [-1.5, -0.2, 1.3]) K.box(s * 1.443, 1.1, v, 0.02, 0.66, 0.035, BLACK).box(s * 1.443, 1.44, v + 0.5, 0.02, 0.05, 0.2, STEEL, BARE); for (const v of [2.0, 3.2]) K.box(s * 1.33, 2.15, v, 0.03, 0.7, 0.85, DARK); K.box(s * 1.1, 1.55, -4.33, 0.24, 0.18, 0.04, [0.8, 0.76, 0.6], LIT); for (const v of [-2.8, 0.1, 2.9]) K.box(s * 1.36, 1.5, v, 0.34, 0.06, 1.6, BLACK); } K.box(-0.75, 3.6, -3.1, 0.3, 0.16, 0.3, ORANGE, LIT, 0.8);
   K.box(0, 3.1, 2.4, 1.6, 1.3, 1.6, DARK, 0, 0.8); K.bar([0, 6.6, -7.8], [0, 3.0, -7.8], 0.02, DARK, 0, 3).box(0, 2.3, -7.8, 0.4, 0.7, 0.3, ORANGE); K.bar([0, 4.4, 2.6], [0, 7.0, -7.4], 0.02, DARK, 0, 3);
 }
 function cart(K, x, z, a) {          // one that starts engines: a yellow box, louvres, a hose lying on the deck
@@ -228,7 +229,9 @@ export function* deckSteps(ids = ['sf26', 'vg31']) {
   [[19.6, 13, 0.02], [19.5, 17, 0.06], [19.7, 21, -0.05], [19.6, 25.4, 0], [19.8, 38, 0.1], [19.6, 42, 0], [17.9, -12, 1.2], [23.2, 126, 0.3], [-30.8, 41.5, 0.7]].forEach(([x, z, a], i) => trolley(K, x, z, a, i));
   for (let k = 0; k < 9; k++) { K.at(21.15, 28.6 + k * 0.5, 0, Y); K.turn(0, 0, 0, [[0.14, 0], [0.14, 1.0], [0.05, 1.18], [0.05, 1.3], [0, 1.3]], RED, GLOSS, 7); }          // fire bottles in a row at the island's foot
   { // the deck's fire engine
-    K.at(18.6, 50.5, 0.12, Y); K.box(0, 0.4, 0, 1.9, 0.9, 4.4, WHITE, GLOSS, 0.98).box(0, 1.3, 0.8, 1.7, 0.6, 2.4, RED, GLOSS, 0.95).box(0, 1.3, -1.2, 1.4, 0.2, 1.1, DARK); for (const [u, v] of [[-0.9, -1.4], [0.9, -1.4], [-0.9, 1.4], [0.9, 1.4]]) K.wheel(u, 0.42, v, 0.42, 0.3); K.bar([0, 1.9, 0.2], [0, 2.3, -1.6], 0.07, STEEL, BARE, 6); }
+    K.at(18.6, 50.5, 0.12, Y); K.box(0, 0.4, 0, 1.9, 0.9, 4.4, WHITE, GLOSS, 0.98).box(0, 1.3, 0.8, 1.7, 0.6, 2.4, RED, GLOSS, 0.95).box(0, 1.3, -1.2, 1.4, 0.2, 1.1, DARK); for (const [u, v] of [[-0.9, -1.4], [0.9, -1.4], [-0.9, 1.4], [0.9, 1.4]]) K.wheel(u, 0.42, v, 0.42, 0.3); K.bar([0, 1.9, 0.2], [0, 2.3, -1.6], 0.07, STEEL, BARE, 6);
+    K.box(0, 0.36, -2.27, 1.94, 0.2, 0.14, BLACK).box(0, 0.36, 2.27, 1.94, 0.2, 0.14, BLACK).box(0, 0.86, -2.215, 1.0, 0.26, 0.03, DARK).box(0, 0.98, 0, 1.915, 0.1, 4.36, RED, GLOSS).box(0, 1.5, -0.75, 1.2, 0.5, 0.14, BLACK, 0, 0.9).box(-0.3, 1.5, -1.62, 0.5, 0.26, 0.05, PANE, GLASS).box(0.55, 1.9, 1.7, 0.2, 0.13, 0.2, ORANGE, LIT, 0.8).turn(-0.35, 2.1, 1.0, [[0.05, -0.3], [0.3, -0.3], [0.2, -0.26], [0.2, 0.26], [0.3, 0.3], [0.05, 0.3]], DARK, 0, 9, 2); for (const q of [-0.7, 0.7]) K.box(q, 0.9, -2.21, 0.2, 0.17, 0.04, [0.8, 0.76, 0.6], LIT);
+    for (const q of [-1, 1]) for (const v of [-0.1, 0.72, 1.55]) K.box(q * 0.838, 1.36, v, 0.02, 0.44, 0.7, [0.3, 0.028, 0.02], GLOSS).box(q * 0.85, 1.58, v + 0.24, 0.02, 0.05, 0.14, STEEL, BARE); for (const q of [-0.97, 0.97]) for (const v of [-1.4, 1.4]) K.box(q, 0.74, v, 0.1, 0.07, 1.05, BLACK, 0, 0.8); }
   // chocks and chains left in heaps, a bucket or two
   for (const [x, z] of [[20.3, -8.5], [18.8, 71], [20.2, 116]]) { K.at(x, z, x + z, Y); for (let k = 0; k < 5; k++) K.box((k % 3) * 0.3 - 0.3, k > 2 ? 0.17 : 0, (k % 2) * 0.26, 0.24, 0.17, 0.6, YELLOW); K.turn(0.9, 0, 0.2, [[0.2, 0], [0.24, 0.35]], LEAD, 0, 8); }
   yield;
