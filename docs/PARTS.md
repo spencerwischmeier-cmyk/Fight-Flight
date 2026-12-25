@@ -348,6 +348,24 @@ feel". `docs/AIRCRAFT.md` is the contract for a flyable aircraft.
 - **Pictures without a browser or its queue**: `tools/softview.mjs` (aircraft), `shapeview.mjs` (any vertex-coloured shape), `sceneryview.mjs` (sea, land), `skysoft.mjs` (sky, clouds), `hudlook.mjs` (display), `gradelab.mjs` (the final picture); `mixlab.mjs` for sound;
   `glsltest.node.mjs` compiles every shader.
 
+## Added in round 12 (Dec 25; each part's own guide has the details)
+
+- **Flight school** (`src/school.js`, `school-card.js`): `game.school`, `mode: 'school'`; kills there pay nothing. `hud.size` / `setSize()` (Normal, Large), `hud.partShapes`, marks of the great ships' parts (`src/marks.js`).
+- **Landing** (`src/landing.js`): `game.landing.offer({ why, onDone })` (`why: 'mission'` or 'wave'); `flight.gear`, `flight.wheels`, news `landing:wheels`; marks up to 150 points.
+- **Sound**: `src/sound-store.js` holds at most 36 MB decoded (the rest is fetched and decoded when wanted: `sound.expect(missionOrPack)` ahead of need; `offlineList()` says what to keep offline). Six sorts of engine (`ENGINES`).
+- **Record**: `src/progress-keep.js` (`keepRecord()`) needs neither hangar nor drawing code; `src/hangar-record.js` is the logbook. The title comes up before missions and hangar are set up; a press meanwhile is kept and carried out.
+- **Memory** (`docs/SPEED.md`): one aircraft's sheets in flight, two in the hangar; `tools/growtest.node.mjs`, `memtest.chrome.mjs`, `worstfight.node.mjs`.
+- **Damage one sees**: `Inputs.hurt` stages (20, 48, 74 of 100), `HURT_SPOTS[id]` in `src/aircraft/hurt-spots.js` (made by `tools/hurtspots.mjs`: again if a shape changes), soot in the paint (`src/jet-hurt.js`), kill marks (`src/jet-tally.js`: a new great ship needs its id in `BIG`), drop tanks (`src/aircraft/tanks.js`).
+- **Shapes**: `src/aircraft/boattail.js` closes the body between two pipes.
+- **Light** (`src/moment.js`): a blast, a motor, the burner and lightning light what is near; blasts are found by their 'glare' puff (size over 24).
+- **Weather**: `changeSky(name, seconds)` brings a front (`src/sky-front.js`); `prepareSky(name, true)` at the briefing for a sky you will turn to; time passes (`src/sky-hours.js`; empty `LATE` to switch it off); shreds of cloud (`src/cloud-wake.js`).
+- **The cold north** (`src/north.js`, `north-built.js`, `places.js`): `game.scenery.north` = `{ mouth, head, sound, glacier, town, station, ledges }`, islands of kind 'north' are `lazy`: made when somebody comes near.
+- **Ends** (`src/ends.js`, `scars.js`, `hits-surface.js`): six ways an aircraft goes down, what stays on sea and land; missiles are a `class Missile` (new fields go in its constructor).
+- **Pilots**: hurt jets fly hurt (`src/wounded.js`; `leaves: true` lets one go home), pairs (`combat.spawnPair`, `src/pairs.js`), clouds and sun (`src/cover.js`). News: `enemy:home`, `enemy:cover`, `enemy:spite`, `enemy:sun`, `driven`, `pair:hunt`, `pair:swap`, `pair:alone`, `ace:answer`.
+- **Foes**: `combat.spawnSubmarine({ target, salvos, after, radio })`, `spawnWinged`, `spawnHelis`; kinds 'winged', 'heli', 'lifter'; news `sub:up`, `sub:fire`, `sub:dive`, `sub:down`, `winged:near`, `winged:hit`, `winged:down`; searchlights matter (`src/searchlight.js`).
+- **Missions**: Long Arms (`src/mission-longarms.js`), Heavy Weather (`src/mission-ironwake.js`); nine rows at most in a debrief.
+- **Recorded in round 12 and not wired yet**: effects `gustFront`, `wells`, `splashBig`, `iceFall`, `tankDrop`, loops `rotorLoop`, `coldWind`.
+
 ## Sound (src/audio.js, reached as `game.sound`)
 
 - `say(key, opts)` queues a radio or cockpit line. The recorded lines are listed in `src/sounds.js` (`VOICE`); a key

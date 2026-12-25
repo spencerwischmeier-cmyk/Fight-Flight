@@ -65,7 +65,7 @@ check(await ask('window.__game.combat.targetJammed && !window.__game.combat.lock
 await tap('#target'); await step(2);
 check(await ask('window.__game.combat.target === window.__J'), 'the Target button goes to the jammer');
 // the beam, by the fire button
-await ask(`window.__game.arsenal.select('noonfire'); window.__game.combat.setWeapon('special'); window.__game.combat.sp.ready = 0;`); await step(2);
+await ask(`window.__game.arsenal.select('noonfire'); window.__game.combat.setWeapon('special'); window.__game.combat.sp.ready = 0; window.__J.hp = Math.min(window.__J.hp, 130);`); await step(2);      // (one press takes 150: a whole one needs two)
 const near = `if (window.__J.alive) window.__J.pos.copy(window.__at(30, 20, 900)); window.__game.combat.player.damage = 0;`;
 await ask(near); await step(1); await tap('#missile');
 for (let i = 0; i < 20; i++) { await ask(near); await step(1); }
