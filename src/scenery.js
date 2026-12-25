@@ -554,7 +554,7 @@ export function install() {
     if (lights) lights.visible = lamps.value > 0.001;
     seeTowns(camera);
     trees?.update(camera, step === 2);
-    if (storm.on) weather(camera, time);
+    if (storm.on) { if (jet.studio) storm.rest(); else weather(camera, time); }      // (it does not rain in the hangar's showroom)
   };
 
   // ---- foul weather (storm.js): asleep under every sky but 'storm'. It is made now, with everything else, so the

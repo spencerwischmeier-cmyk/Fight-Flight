@@ -243,6 +243,12 @@ export class Storm {
     else { this.drops.visible = this.curtains.visible = this.bolt.visible = false; this.rain = 0; this.gust.k = 0; }
   }
 
+  // Out of sight for now, though its sky is still up: the hangar's showroom is open. The next update takes up afresh.
+  rest() {
+    this.drops.visible = this.curtains.visible = this.bolt.visible = false; this.rain = 0; this.gust.k = 0; this.flash = 0; this.last = -1;
+    this.world.setFlash?.(0, 0, 0, 0);
+  }
+
   // Once a frame, just before the picture is drawn.
   update(camera, time) {
     if (!this.on) return;

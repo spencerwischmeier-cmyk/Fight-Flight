@@ -10,6 +10,7 @@
 | `dawn` | a low gold sun on the opposite side, cooler and clearer, pink away from the sun | thin broken sheets high up, 4,000 to 4,600 m, half as solid | dim |
 | `noon` | a high sun to the right of the start heading, blue sky, deep blue water with glitter | fair-weather heaps about 2 km apart, 1,400 m to at most 3,000 m, a quarter of the sky | off |
 | `overcast` | flat grey light, no sun to be seen, a dark sea | one low grey deck, 1,400 m to about 2,500 m, with rifts over an eighth of the sky | on |
+| `storm` | foul weather: a dark deck from 950 m to about 1,700 m, towers standing out of it to 4,000 m, rain, lightning, a grey breaking sea; the horizon stays pale to fly by | deck over nine tenths of the sky, towers over an eighth | nearly full |
 | `night` | a moon low ahead and to the right of the start heading, stars, its path on the water | few (half of dusk's), tall, silver-edged | full |
 
 - Each sky has its own clouds, and the fight's cloud questions (`world.cloudAt`, `world.cloudBetween`, so hiding and
@@ -66,6 +67,57 @@ Known limits: the moon is a plain disc; the jets' reflections of the sea use `sr
 dawn's sheets are faint from below; the overcast deck sits on Harrow's summit (1,380 m); nothing has been
 measured on a phone.
 
+## How the clouds are drawn without squares (round 9)
+
+Far off, one step of the cloud march (`CLOUDS_FRAG` in `src/shaders.js`) is longer than the lumps it is looking for. Asking
+one point of it "cloud or not?" is a lottery: single pixels hit, and the pass that blends frames together spread each
+hit over a 3 x 3 box, which showed as squares after every change of sky, every cut of the camera and every quick turn, and
+as crawling edges the rest of the time. `cloudShare()` now answers with the share of the step that is cloud: the coarser
+the noise it reads (`lod`), the wider the band (`SOFT_K`) over which the answer slides from none to all. `SOFT_K` higher is
+softer and mistier (0.09 made noon's heaps look hollow), lower brings the ragged edges back. Each look-up is also moved about inside
+one cell of the noise (`jit`), which took the weave off near cloud. To pay for it, two light samples fewer are
+taken far off, the fine wisps are not read where they are smaller than a pixel, and deep in a cloud every other step borrows
+the last answer about the light. The jets' own cloud look-ups still use `cloudDensity()`, which is unchanged for dusk.
+`tools/cloudlook.mjs` draws staged flight frames and times the pass against another copy of the shaders.
+
+## The storm (round 9)
+
+`setSky('storm')`, or the player's choice of sky. The preset is in `src/sky.js`, the towers in `src/sky-clouds.js` (kind
+'storm'), and the rain, curtains, lightning and gusts in `src/storm.js`, which sleeps under every other sky.
+
+- `game.scenery.rain`: how hard it is raining on the jet now, 0 to 1 (0 above the clouds it falls from).
+- `game.scenery.gust`: `{ k, x, z }`, the wind's gusts: `k` 0 to 1, and the way it pushes (a unit vector). The same object
+  all the time, so keep it and read it; `k` is 0 under every other sky. Nothing uses it yet.
+- News `'lightning'` `{ distance, delay, x, y, z, bolt }` as a stroke lights the clouds (2 to 10 km off, 4.5 to 11.5 s apart;
+  `delay` is the seconds until its thunder, distance / 340), and `'thunder'` `{ distance }` when that arrives. The scenery plays
+  `thunderNear` (under 4 km) or `thunderFar` itself then, and calls `game.sound.setMood('storm')` while someone is flying under
+  the storm, `setMood(null)` when they are not.
+- A stroke is two pulses in half a second and never more often than every 4.5 s; its brightness follows the "Shake and
+  darkening" setting (`game.rig.feel`), down to under half.
+- Cost while it is on: 700 streaks, 26 drops on the lens (none in the middle of the picture), 14 curtains, a bolt: three
+  draw calls and 1,572 triangles at most; two more texture reads for each pixel of sea.
+- A free flight starts in open air: no tower stands within 2.7 km of its first 6 km (check it if the towers' noise is changed).
+
+## The harbour towns, fields, roads and woods (round 9)
+
+`game.scenery.towns` is `[{ name, island, x, z, y, inland }]`: Harrow Quay (34149, 30523) and Stonewake Harbour
+(23411, 12886); x, z the middle of the waterfront, `inland` the way inland (radians). Scenery only: nothing can be hit. The ground
+under each is levelled at 6 m when the game starts. Nothing stands more than 42 m above what is under it.
+
+| | Draw calls | Triangles |
+| --- | --- | --- |
+| A town within 3,200 m | 1 | 4,388 (Harrow Quay), 3,962 (Stonewake Harbour) |
+| A town further off, to 24 km | 1 | 1,080, 996 |
+| Trees, within reach of Harrow or Stonewake and below 2,600 m | 1 | 17,220 ("Smoothest" 10,330) |
+
+- `src/town.js`: where everything stands and its shapes (`buildTown`, near and far), the lamps, and `COUNTRY_GLSL`, the
+  rules for where fields, woods and streets are. The land's shader paints by those rules and `src/trees.js` plants by them, so
+  change them there and both follow.
+- A face whose glow (the fourth number of `aTint`) is over 2 has windows drawn on it, about half of them lit after dark.
+- Roads are up to 14 straight lengths an island (`TOWNS[].roads`), found once by a search for the gentlest way.
+- The trees cost no JavaScript as the jet moves: an instance is a place in a grid pushed out ahead of the camera, and its vertex shader asks a small
+  texture of the island's heights where the ground is. That texture is made again after a change of sky (3 to 8 ms here, one island a frame).
+
 ## The airfield on Harrow
 
 `game.scenery.base` is `{ x, y, z, height, heading, island, length, parts }`: the middle of the runway, at
@@ -115,8 +167,8 @@ The jet starts at (25600, 38400) heading for the sun: open sea ahead, Harrow 14.
 - `islands`: `[{ name, kind, x, z, radius, land, peak }]`: `x, z` the middle, `radius` half the side of the square
   the island sits in (sea included), `land` how far the land itself reaches from the middle (for drawing it on a
   radar), `peak` its highest ground.
-- `ships`: empty for now. `setWeather()`: does nothing yet (the skies above are the weather for now).
-- News: `scenery:ready` once, when the islands are in place; `sky:change` (name) whenever the sky changes;
+- `ships`: empty for now. `setWeather(name)`: the same as `setSky`.
+- News: `lightning` and `thunder` (see the storm); `scenery:ready` once, when the islands are in place; `sky:change` (name) whenever the sky changes;
   `sky:home` (name) when the player's own sky for free flight is chosen.
 - `world.onRender = (camera, time) => ...` (in `src/world.js`) is the scenery's own hook, called once a frame just
   before anything is drawn; it holds one function, so do not take it over.
