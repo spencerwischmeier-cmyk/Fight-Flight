@@ -32,8 +32,36 @@ K.draw(cam, 100, 3000); check('and gives way to the plain ship far off', !K.on &
 const root = path.resolve(import.meta.dirname, '..'), dir = path.join(root, 'shots/deckglsl'); fs.mkdirSync(dir, { recursive: true }); const exe = path.join(dir, 'check'), cc = spawnSync('gcc', ['-O1', '-w', '-o', exe, path.join(root, 'tools/glslcheck.c'), '-l:libEGL.so.1', '-l:libGLESv2.so.2'], { encoding: 'utf8' });
 if (cc.status !== 0) console.log('no compiler or driver here: shaders not looked at');
 else {
-  const v0 = '#version 300 es\n#define attribute in\n#define varying out\n#define texture2D texture\nprecision highp float; precision highp int;\nuniform mat4 modelMatrix, modelViewMatrix, projectionMatrix, viewMatrix; uniform mat3 normalMatrix; uniform vec3 cameraPosition;\nin vec3 position, normal; in vec2 uv;\n', f0 = '#version 300 es\n#define varying in\n#define texture2D texture\nprecision highp float; precision highp int;\nlayout(location = 0) out highp vec4 pc_fragColor;\n#define gl_FragColor pc_fragColor\nuniform mat4 viewMatrix; uniform vec3 cameraPosition;\n', args = [];
-  for (const [n, v, f, d] of [['the deck skin', LOOK.SKIN_VERT, LOOK.SKIN_FRAG, ''], ['the fittings', LOOK.FIT_VERT, LOOK.FIT_FRAG, ''], ['the crew', LOOK.FIT_VERT, LOOK.FIT_FRAG, '#define CREW 1\n'], ['their shadows', LOOK.SHADE_VERT, LOOK.SHADE_FRAG, '']]) { const p = path.join(dir, n.replace(/\W+/g, '-')); fs.writeFileSync(p + '.vert', v0 + d + v); fs.writeFileSync(p + '.frag', f0 + d + f); args.push(n, p + '.vert', p + '.frag'); }
+  // (put together by the real three.js behind a stand-in graphics card, as tools/jetglsltest.node.mjs does it)
+  // a stand-in page
+  const soft = (base = {}) => new Proxy(base, {
+    get(t, k) {
+      if (k in t) return t[k];
+      if (k === 'createRadialGradient' || k === 'createLinearGradient') return () => ({ addColorStop() {} });
+      if (k === 'getImageData' || k === 'createImageData') return (...a) => { const [w, h] = a.length > 2 ? a.slice(2) : a; return { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }; };
+      return () => {};
+    },
+    set(t, k, v) { t[k] = v; return true; },
+  });
+  const canvas = () => { const g = soft(), c = { width: 64, height: 64, style: {}, addEventListener() {}, removeEventListener() {}, getContext: () => g }; return c; };
+  globalThis.document = { createElement: canvas, createElementNS: canvas };
+  globalThis.self ??= globalThis;
+  const warn = console.warn; console.warn = () => {};
+
+  // ...and a stand-in graphics card, that only keeps the text of the shaders it is given
+  const pairs = [], codes = {}; let n = 1;
+  const known = {
+    getContextAttributes: () => ({ alpha: true, depth: true }), getShaderPrecisionFormat: () => ({ precision: 23, rangeMin: 127, rangeMax: 127 }), getExtension: () => ({}), getSupportedExtensions: () => [],
+    getParameter: k => (k === codes.VERSION ? 'WebGL 2.0' : k === codes.SHADING_LANGUAGE_VERSION ? 'WebGL GLSL ES 3.00' : k === codes.SCISSOR_BOX || k === codes.VIEWPORT ? [0, 0, 64, 64] : 4096),
+    createShader: t => ({ t }), shaderSource: (s, text) => { s.text = text; }, createProgram: () => ({ s: [] }), attachShader: (p, s) => { p.s.push(s); },
+    linkProgram: p => { pairs.push(p.s.map(s => s.text)); }, getProgramParameter: (p, k) => (k === codes.LINK_STATUS || k === codes.COMPLETION_STATUS_KHR ? true : 0), getShaderParameter: () => true,
+    getProgramInfoLog: () => '', getShaderInfoLog: () => '', getError: () => 0, checkFramebufferStatus: () => codes.FRAMEBUFFER_COMPLETE, isContextLost: () => false, getAttribLocation: () => -1, getUniformLocation: () => null, getActiveUniform: () => null, getActiveAttrib: () => null,
+  };
+  const gl = new Proxy(known, { get(t, k) { if (k in t) return t[k]; if (typeof k === 'string' && /^[A-Z][A-Z0-9_]*$/.test(k)) return codes[k] ??= 5000 + n++; if (typeof k === 'string' && k.startsWith('create')) return () => ({}); return () => {}; } });
+  for (const k of ['VERSION', 'SHADING_LANGUAGE_VERSION', 'SCISSOR_BOX', 'VIEWPORT', 'LINK_STATUS', 'FRAMEBUFFER_COMPLETE']) void gl[k];
+  const real = new THREE.WebGLRenderer({ canvas: canvas(), context: gl }), scene = new THREE.Scene(), args = []; real.debug.checkShaderErrors = false; game.world.qualityName = 'best'; K.draw(cam, 200, 100);
+  for (const m of K.meshes) { const from = pairs.length, s = new THREE.Scene(); s.add(m); real.render(s, cam); pairs.slice(from).forEach((q, n) => { const f = path.join(dir, m.name.replace(/\W+/g, '-') + (n || '')); fs.writeFileSync(f + '.vert', q[0]); fs.writeFileSync(f + '.frag', q[1]); args.push(m.name, f + '.vert', f + '.frag'); }); }
+  console.warn = warn; void scene; check('three.js draws all four', args.length === 12 && real.info.render.calls > 0, `${args.length / 3} shaders`);
   const r = spawnSync(exe, args, { encoding: 'utf8', env: { ...process.env, LIBGL_ALWAYS_SOFTWARE: '1' } }), said = (r.stdout + r.stderr).split('\n').filter(l => l && !/MESA|libEGL/.test(l)).join('\n'); check('the shaders compile', r.status === 0, said.slice(0, 700));
 }
 console.log(fails ? `${fails} failed` : 'all passed'); process.exit(fails ? 1 : 0);
