@@ -8,6 +8,7 @@
 // shape is drawn meanwhile), so it can never fall behind when an aircraft's shape is changed.
 import * as THREE from 'three';
 import { withFar } from './effects.js';
+import { FAR_SOOT_PARS, FAR_SOOT, scarOf, sootOf } from './jet-hurt.js';
 import { buildAircraft } from './aircraft/index.js';
 import { game } from './game.js';
 import { buildEnemyShape, enemyAnchors, GLASS } from './enemy-shapes.js';
@@ -163,20 +164,20 @@ export function* middle(model, most = MID_MOST) {
 }
 
 // The paint that goes on it. mark: the wing badge [x, z, half its size]; tip: above this height the fins are amber.
-export function friendMaterial(far, mark, tip) {
+export function friendMaterial(far, mark, tip, scar = [0, 0, 1, 99]) {
   const mat = withFar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.25 }), far), first = mat.onBeforeCompile;
   mat.onBeforeCompile = sh => {
     first(sh);
-    sh.uniforms.uMark = { value: new THREE.Vector4(mark[0], mark[1], mark[2], tip) };
+    sh.uniforms.uMark = { value: new THREE.Vector4(mark[0], mark[1], mark[2], tip) }; sh.uniforms.uScar = { value: new THREE.Vector4(...scar) };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
         attribute vec3 aHinge; attribute vec3 aAxis; attribute vec4 aDrive; attribute vec4 aStick;
-        varying vec4 vBody; varying vec3 vSide; varying float vFoe;
+        varying vec4 vBody; varying vec3 vSide; varying float vFoe; varying float vSooty;
         vec3 aboutAxis(vec3 v, vec3 k, float a) { float c = cos(a), s = sin(a); return v * c + cross(k, v) * s + k * dot(k, v) * (1.0 - c); }`)
-      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n float turned = dot(aDrive.xyz, aStick.xyz); vBody = vec4(position, aDrive.w); vFoe = aStick.w; vSide = objectNormal; objectNormal = aboutAxis(objectNormal, aAxis, turned);')
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n float turned = dot(aDrive.xyz, aStick.xyz); vBody = vec4(position, aDrive.w); vFoe = step(2.0, aStick.w); vSooty = aStick.w - 4.0 * vFoe; vSide = objectNormal; objectNormal = aboutAxis(objectNormal, aAxis, turned);')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed = aHinge + aboutAxis(transformed - aHinge, aAxis, turned);');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec4 vBody; varying vec3 vSide; varying float vFoe; uniform vec4 uMark;')
+      .replace('#include <common>', '#include <common>\nvarying vec4 vBody; varying vec3 vSide; varying float vFoe; varying float vSooty; uniform vec4 uMark; float sootAt = 0.0;\n' + FAR_SOOT_PARS)
       .replace('#include <color_fragment>', `#include <color_fragment>
         if (vBody.w < 0.05) {
           // seams, a badge on each wing (an amber ring round a pale ember) and amber fin tips
@@ -187,9 +188,10 @@ export function friendMaterial(far, mark, tip) {
           float ring = smoothstep(0.76 - s, 0.76 + s, r) * (1.0 - smoothstep(1.0 - s, 1.0 + s, r)), heart = 1.0 - smoothstep(0.52 - s, 0.52 + s, e);
           float up = step(0.6, vSide.y) * (1.0 - vFoe); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.34, 0.06), ring * up); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.75, 0.72, 0.62), heart * up);
           if (abs(vSide.x) > 0.4 && vFoe < 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.29, 0.05), smoothstep(uMark.w - 0.02, uMark.w + 0.02, vBody.y));
+          float sooty = vSooty; ${FAR_SOOT}
         }`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.09, vBody.w);')
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = mix(metalnessFactor, 0.85, vBody.w);');
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(mix(roughnessFactor, 0.09, vBody.w), 0.95, sootAt);')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = mix(metalnessFactor, 0.85, vBody.w) * (1.0 - sootAt);');
   };
   mat.customProgramCacheKey = () => 'far-friend';
   return mat;
@@ -210,7 +212,7 @@ export class FriendMids {
     this.first = this._mesh(g, [4, 2, 0.6], 99);
   }
   _mesh(geo, mark, tip) {
-    const n = this.max, m = new THREE.InstancedMesh(geo, friendMaterial(this.far, mark, tip), n);
+    const n = this.max, m = new THREE.InstancedMesh(geo, friendMaterial(this.far, mark, tip, scarOf(geo, ...mark)), n);
     geo.setAttribute('aStick', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage));
     m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); m.instanceColor.setUsage(THREE.DynamicDrawUsage); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     m.count = 0; m.frustumCulled = false; m.visible = false; this.C.jetMeshes.push(m); this.C.jet.scene.add(m);
@@ -262,7 +264,7 @@ export class FriendMids {
       s.pitch += (lim(_q.x * k * 1.5) - s.pitch) * e; s.roll += (lim(-_q.z * k * 0.55) - s.roll) * e; s.yaw += (lim(-_q.y * k * 2) - s.yaw) * e;
       s.q.copy(f.quat); s.t = this.C.now;
     }
-    A.setXYZW(i, s.pitch, s.roll, s.yaw, f.ace ? 1 : 0); A.needsUpdate = true;          // (the last: an enemy ace in this aircraft, src/duels.js, has no friends' badge)
+    A.setXYZW(i, s.pitch, s.roll, s.yaw, (f.ace ? 4 : 0) + sootOf(f, s)); A.needsUpdate = true;          // (the last: how burnt it is, src/jet-hurt.js, and four more: an enemy ace in this aircraft, src/duels.js, has no friends' badge)
   }
 }
 

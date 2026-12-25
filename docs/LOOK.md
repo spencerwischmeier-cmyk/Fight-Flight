@@ -154,6 +154,8 @@ sheets, painted once for all its schemes (`looks`, see below).
   stays as the jet's own when the shop shuts. Whatever you add to the painter that a choice of colours changes goes in
   `livery`, `wingMarks` or `finLetters`; anything else is wear.
 - **`won`** on a scheme (Nightwharf): not for sale (`price: null`); `progress.give('paint', id)` hands it over.
+- **Badges**: the last six (round 13) are written as pen strokes in `DRAWN` (`paint-patterns.js`): solid pieces and holes, half a
+  shape if it is the same on both sides. `node tools/badgesheet.mjs shots/badges.png` shows all of them, no browser. Add at the end.
 - See it: `tools/paintsheet.mjs` (every sheet flat, no WebGL, with times), `tools/paintrow.mjs` (aircraft side by side in the
   model viewer), `tools/lookshop.mjs` (the page itself at three sizes). Checks: `tools/lookshoptest.node.mjs`.
 
@@ -287,8 +289,11 @@ not hide it.
   places), or finds six places on a shape that has no table. `Hurt.fit(spots)` when an aircraft goes on, `Hurt.show(damage,
   dt)` every frame. `STAGE_AT` says at how much damage each stage comes. The shader gets eight balls (`uWound`: place and
   size in the body's metres; a size below 0 is a hole that leaks oil) and `uHurt`.
+- (Round 13) No soot without a hole: a place burns when `hurtStage` (hurt.js) has come to its stage, over a third of a second,
+  and `show(damage, dt, side)` turns the places over with DETAIL's holes: `jet.hurtSide` 1 is the table's own side, -1 the other.
+  The ribs and torn edges in a hole are scorched here (first line of `HURT_ROUGH`), after `withRibs` has made them pale.
 - What: burnt black next to the hole, then brown, blistered paint with primer and flakes of bare metal, scratches along the
-  airflow, soot dragged back some eight metres in streaks, oil from a lost panel and a hanging door, a haze over it all.
+  airflow, soot dragged back some six metres in streaks, oil from a lost panel and a hanging door, a haze over it all.
 - Cost: whole, one comparison with a number (and one more in the roughness and in the metal). Hurt: four reads of the noise
   sheet and eight short sums; it replaced fourteen lots of worked-out noise, so a hurt aircraft is cheaper than before.
 - `aHome` is where a piece of skin sits on the aircraft with nothing turned (`mountAircraft`): one triple a piece, as an
@@ -304,6 +309,18 @@ not hide it.
 - The gun's stain: `gunPlan(model)` (jet-mount.js) gives [x, z, face]: which of the sheet's two views the skin at the muzzle is
   painted from (below 0: the underside, as on seven of the ten) and how squarely it is seen, by which the stain is narrowed.
 - `node tools/lookhurttest.node.mjs`: the sums, the places on all ten shapes, and three.js's whole skin shader compiled.
+
+### What a flight leaves on the paint (round 13: `src/jet-worn.js`)
+
+- `jet.flown` (a `Worn`): `salt` (0 to 1; four minutes at wave height; a third of it, as dust, over land; rain washes it off),
+  `oil` (twelve minutes of flying), `frost` (over Hoarfell: `coldAt`; sooner in cloud, off again when supersonic). `wash()` in the
+  showroom, so the hangar shows a clean aircraft. `flown.set({ salt, oil, frost })` for a staged picture.
+- The shader: `WORN_LEAN` (threads of rain that run back, laid on the normal) and `WORN` go in at the end of `SKIN_NORMAL`, when the
+  normal is known and before the light is worked out. Where the oil runs is painted once in the RED of the roughness sheet
+  (`film` in `jet-paint.js`: a streak behind each seam that lies across the airflow), so it costs no read and no sheet. Only
+  rain reads the noise once more. Dry and clean: four comparisons a pixel. In a cloud the skin goes damp too (`soak`).
+- See it: `node tools/lookwornlab.mjs` (flat skin), `tools/skinview.mjs` (on the shapes), both without a browser; `"worn":{"salt":1}`
+  in `tools/jetlookroom.mjs` (the real thing). Checks: `tools/lookworntest.node.mjs`.
 
 ## Glass, engines, lamps, vapour
 
@@ -405,7 +422,19 @@ the sky's reflection follows the second half way. That is what made the noon whi
   `python3 -I tools/gradelab.py shots/lab1 shots/x.jpg old,new noon-chase,dusk-seat 640`. It does not know the darkening under G.
 - `tools/lookgradetest.node.mjs`: every sky has a grade in bounds, brighter stays brighter, the shaders get every number they ask for.
 
+## Soot on the others (round 13)
+
+`FAR_SOOT` in `src/jet-hurt.js` goes into the close shapes' own paint (`foe-look.js`, `friend-shape.js`): a hole burnt in one wing and streaks behind it from
+12 parts in a hundred of its life gone, the tail black from the pipe forward from 24 (as its smoke comes, `STAGES` in hits.js), a wreck all of it. It rides
+in `aStick` (an enemy's third number; a friend's fourth, with 4 added for an ace), its sign the side it was first hit on (`sootOf`). `scarOf` finds the place from the
+wing badge's. No texture; a whole aircraft asks one question a pixel. The far-off shapes only darken, as before (`_layJets`).
+See it without a browser: `node tools/farsootview.mjs shots/x.png '[["fighter",0.6],["friend sf26",-0.8]]'`; in the real light: `foe`, `friend`, `soot` in `tools/jetlookroom.mjs`.
+
 ## Looking at it
+
+`node tools/skinview.mjs shots/x.png '[["sf26",{"hurt":100},"spot 0"],["cj3",{"frost":1},"front"]]'` (round 13) draws the real shapes with
+their holes, soot, salt, oil, rain and frost on plain paint by the machine's own graphics library: no browser, no queue, a few
+seconds each. The light is a plain one: judge places and patterns there, brightness in the room below.
 
 `tools/jetlookroom.mjs` (round 9) is the quickest true picture: the real `Jet` under the real sky's light with the game's bloom
 and tone curve, no clouds or sea, a dozen pictures on one sheet in ten seconds. It can play a burner catching

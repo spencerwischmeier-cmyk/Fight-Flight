@@ -17,8 +17,10 @@ export const FINISHES = [
   { id: 'matt', name: 'Matt', rough: 1.7, metal: 0.3, shine: 0.6 },
   { id: 'satin', name: 'Satin', rough: 1, metal: 1, shine: 1 },
   { id: 'gloss', name: 'Gloss', rough: 0.5, metal: 0.45, shine: 1.2 },
-  { id: 'metal', name: 'Metal', rough: 0.62, metal: 1.6, shine: 1.25 },
+  { id: 'metal', name: 'Metal', rough: 0.54, metal: 1.82, shine: 1.25 },
 ];
+// polished aluminium gives back most of what falls on it: as pale as this, or it reads as grey paint (round 13)
+const BARE = '#c6c8c7', BARE_UNDER = '#bcbfc0';
 
 export const PARTS = ['main', 'second', 'trim', 'pattern', 'finish', 'number', 'badge', 'edge'];
 const MOST = { main: TINS.length, second: TINS.length, trim: TINS.length, pattern: PATTERNS.length, finish: FINISHES.length, number: 100, badge: BADGES.length, edge: EDGES.length };
@@ -63,8 +65,8 @@ const readable = (col, on) => { const a = luma(col), b = luma(on); return Math.a
 // The scheme for the painter (what it may hold: paint.js and drawPattern in paint-patterns.js).
 export function schemeOf(d, slot = 0) {
   const a = TINS[d.main].col, b = TINS[d.second].col, c = TINS[d.trim].col, kind = PATTERNS[d.pattern], fin = FINISHES[d.finish], bare = kind === 'metal', edge = EDGES[d.edge];
-  const base = bare ? '#b3b7b9' : a, light = luma(a) > luma(b) ? a : b, l = luma(base);
-  const under = kind === 'plain' ? b : bare ? '#aaaeb1' : kind === 'stripes' ? a : mix(light, '#d8dbdc', 0.22), over = bare ? b : a;
+  const base = bare ? BARE : a, light = luma(a) > luma(b) ? a : b, l = luma(base);
+  const under = kind === 'plain' ? b : bare ? BARE_UNDER : kind === 'stripes' ? a : mix(light, '#d8dbdc', 0.22), over = bare ? b : a;
   const ink = l > 0.42 ? '#24282d' : '#d5d9dc', low = luma(under) > 0.42 ? '#2b3036' : '#d5d9dc';
   return {
     id: 'own' + (slot + 1), code: encode(d), own: slot, name: `Your own ${slot + 1}`,
@@ -72,7 +74,7 @@ export function schemeOf(d, slot = 0) {
     light: `rgba(255,255,255,${bare ? 0.12 : l < 0.2 ? 0.05 : 0.09})`, dark: `rgba(0,0,0,${bare ? 0.05 : 0.1})`, darker: bare ? 'rgba(0,0,0,0.04)' : 'rgba(0,0,0,0.2)',
     marks: { top: rgba(readable(c, base), 0.9), bottom: rgba(readable(c, under), 0.85), fin: rgba(readable(c, over), 0.92), stencil: rgba(ink, 0.6), stencilUnder: rgba(low, 0.6) },
     pattern: { kind, a, b, c, seed: 5 }, edge: edge === 'none' ? null : { col: c, tips: edge !== 'tail', tail: edge !== 'tips' },
-    number: String(d.number).padStart(2, '0'), badge: BADGES[d.badge], shine: fin.shine, rough: fin.rough, metal: fin.metal, swatch: [bare ? '#b3b7b9' : a, b, c],
+    number: String(d.number).padStart(2, '0'), badge: BADGES[d.badge], shine: fin.shine, rough: fin.rough, metal: fin.metal, swatch: [bare ? BARE : a, b, c],
   };
 }
 export const ownScheme = (slot, jet) => schemeOf(design(slot, jet), slot);

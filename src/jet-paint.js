@@ -95,7 +95,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
   // half the main seams runs a flat band of sealing tape, a shade lighter and smoother than the paint.
   // The height sheet carries a second thing, the FINISH: green over red is worn or bare metal, under it is grime (a
   // plain grey is neither). normalFromHeight puts it in the normal map's third number, which was going to waste.
-  let rivets = false;
+  let rivets = false, seamsOf = [];          // (seamsOf: the seams of the region being drawn on the roughness sheet, for `film`)
   const line = (g, k, pts, w = 0.022, close = false) => {
     g.lineJoin = 'miter'; g.lineCap = 'butt';
     const R = mulberry32(Math.abs(Math.round(pts[0][0] * 317 + pts[0][1] * 1031 + pts[pts.length - 1][0] * 71 + pts.length * 13)) + 1), f = 0.5 + 0.75 * R(), kind = R();
@@ -114,12 +114,41 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
       path(g, pts, close); g.strokeStyle = LINE.c; g.lineWidth = PX * 1.1;
       g.globalAlpha = (main ? 0.36 : 0.24) * f; g.stroke(); g.globalAlpha = main ? 0.3 : 0.24; twice(); g.globalAlpha = 1;
     } else if (k === 'o') {
+      if (main || w >= 0.014) seamsOf.push([pts, close, (main ? 1 : 0.6) * f]);
       if (main) { g.globalAlpha = tape ? 0.45 : 0.3; path(g, pts, close); g.strokeStyle = tape ? 'rgb(0,84,120)' : LINE.o; g.lineWidth = tape ? w * 6 : PX * 2.2; g.stroke(); g.globalAlpha = 1; }
     } else {
       const deep = Math.round((main ? 44 : 22) * f), a = 128 - deep;
       path(g, pts, close); g.strokeStyle = `rgb(${a},${Math.max(0, a - (main ? 60 : 30))},${a})`; g.lineWidth = PX * 1.4; g.stroke();
       g.strokeStyle = `rgb(${a - (main ? 22 : 12)},${Math.max(0, a - (main ? 100 : 60))},${a})`; twice();
     }
+  };
+  // Where oil creeps out of the seams and is drawn back by the air: streaks in the RED of the roughness sheet, which three.js
+  // leaves alone; how much of it is seen is the flight's doing (WORN in jet-worn.js). One small picture of a streak, put
+  // down behind every seam that lies across the airflow, thicker where the hatches weep and round the engines.
+  // `fin`: that strip is laid with the airflow along x. 1200 or so on a whole aircraft.
+  let smear = null;
+  const film = (g, seed, much, spots = [], fin = false) => {
+    if (!smear) {
+      smear = mk(64); const q = smear.getContext('2d'), a = q.createLinearGradient(0, 0, 0, 64), b = q.createLinearGradient(0, 0, 64, 0);
+      a.addColorStop(0, 'rgba(255,0,0,0.75)'); a.addColorStop(0.12, 'rgba(255,0,0,1)'); a.addColorStop(0.5, 'rgba(255,0,0,0.42)'); a.addColorStop(1, 'rgba(255,0,0,0)');
+      b.addColorStop(0, 'rgba(0,0,0,0)'); b.addColorStop(0.3, '#000'); b.addColorStop(0.7, '#000'); b.addColorStop(1, 'rgba(0,0,0,0)');
+      q.fillStyle = a; q.fillRect(0, 0, 64, 64); q.globalCompositeOperation = 'destination-in'; q.fillStyle = b; q.fillRect(0, 0, 64, 64);
+    }
+    const R = mulberry32(seed), was = seamsOf; seamsOf = [];
+    g.save(); g.globalCompositeOperation = 'lighter';
+    if (fin) g.transform(0, 1, 1, 0, 0, 0);                  // (x and y change places: the airflow is down the page again)
+    const put = (x, z, w, len, a) => { g.globalAlpha = Math.min(1, a); g.drawImage(smear, x - w / 2, z, w, len); };
+    const aft = z => (fin ? 0.7 : 0.55 + 0.65 * Math.min(1, Math.max(0, (z + 2) / 7)));      // (the engines are behind)
+    for (const [pts, close, k] of was) for (let i = 0; i < pts.length - (close ? 0 : 1); i++) {
+      const p = pts[i], q = pts[(i + 1) % pts.length], [x0, z0, x1, z1] = fin ? [p[1], p[0], q[1], q[0]] : [p[0], p[1], q[0], q[1]], wide = Math.abs(x1 - x0);
+      if (!(wide > 0.06) || wide < 0.35 * Math.abs(z1 - z0)) continue;
+      for (let n = Math.min(60, Math.ceil(wide / 0.17)), j = 0; j < n; j++) {
+        const t = (j + R()) / n, s = R(), a = R(); if (a < 0.3) continue;
+        put(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, 0.07 + 0.3 * s * s, 0.25 + 1.5 * R() * R() + 0.3 * s, much * k * (0.16 + 0.75 * (a - 0.3)) * aft(z0));
+      }
+    }
+    for (const [x, z, a] of spots) put(x, z, 0.09 + 0.08 * R(), 0.7 + 1.4 * R(), 0.9 * a * much);
+    g.restore();
   };
   const fill = (g, k, pts, col, alpha = 1) => { if (!col[k]) return; g.globalAlpha = k === 'c' ? alpha : 1; path(g, pts); g.fillStyle = col[k]; g.fill(); g.globalAlpha = 1; };
   // a stripe of colour just inside part of an outline
@@ -480,6 +509,8 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     if (k === 'o') {      // oil and hydraulic fluid dry glossy: the stains are smoother than the paint round them
       const R = mulberry32(91 + side);
       for (let i = 0; i < (isTop ? 8 : 20); i++) { const z = P.NOSE_Z + 2 + R() * (P.TAIL_Z - P.NOSE_Z - 4), x = (R() * 2 - 1) * (halfAt(z) + 1.2); streak(g, x, z, 0.5 + R() * 2.2, 0.04 + R() * 0.08, '0,46,138', 0.6); }
+      yield;
+      film(g, 97 + side, isTop ? 0.8 : 1.3, stains);
     }
     if (k !== 'c') return;
     { // the same stains in the colour: brown under the belly, faint on top; then streaks dragged back by the airflow
@@ -595,6 +626,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     }
     seams();
     edgeWear(g, k, full, T[0], T[1], 79 + seed);
+    if (k === 'o') film(g, 97 + seed, 0.7, [], true);
     if (k !== 'c') return;
     const Q = mulberry32(33 + seed);
     for (let i = 0; i < 40; i++) {

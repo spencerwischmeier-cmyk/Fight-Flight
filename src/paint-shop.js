@@ -76,7 +76,7 @@ const PARTS = [['main', 'Main'], ['second', 'Second'], ['trim', 'Trim'], ['patte
 const NAMES = {
   pattern: ['Plain', 'Two-tone', 'Splinter', 'Stripes', 'Soft waves', 'Digital', 'Bare metal'],
   finish: FINISHES.map(f => f.name), edge: ['None', 'Wing tips', 'Tail edge', 'Both'],
-  badge: ['No badge', 'Rings', 'Flame', 'Bolt', 'Peaks', 'Wave', 'Wolf', 'Kestrel', 'Lantern', 'Anchor', 'Crown', 'Spear', 'Comet'],
+  badge: ['No badge', 'Rings', 'Flame', 'Bolt', 'Peaks', 'Wave', 'Wolf', 'Kestrel', 'Lantern', 'Anchor', 'Crown', 'Spear', 'Comet', 'Stag', 'Ram', 'Owl', 'Compass', 'Hornet', 'Orca'],
 };
 const SAY = {
   main: 'The colour above.', second: 'The other colour: the pattern, or the underside when it is plain.', trim: 'The number, the badge, thin lines and coloured edges.',

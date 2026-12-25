@@ -1,5 +1,7 @@
 // Draws one picture with a GLSL ES 3.00 fragment shader and one 256 x 256 RGBA noise sheet, on the machine's own Mesa (no
 // browser, no queue): glslpaint vert frag width height noise.raw out.raw   (see tools/lookhurtlab.mjs)
+// With a seventh thing, corners.raw (nine floats a corner: place, normal, uv, kind), it draws those triangles with a depth
+// buffer instead of one that fills the picture (tools/skinview.mjs).
 #include <stdio.h>
 #include <stdlib.h>
 typedef void *P; typedef int I; typedef unsigned U; typedef float F;
@@ -8,7 +10,9 @@ U glCreateShader(U); void glShaderSource(U, I, const char *const *, const I *); 
 U glCreateProgram(void); void glAttachShader(U, U); void glLinkProgram(U); void glUseProgram(U); I glGetUniformLocation(U, const char *); void glUniform1i(I, I);
 void glGenTextures(I, U *); void glBindTexture(U, U); void glTexImage2D(U, I, I, I, I, I, U, U, const void *); void glTexParameteri(U, U, I); void glGenerateMipmap(U); void glActiveTexture(U);
 void glGenFramebuffers(I, U *); void glBindFramebuffer(U, U); void glFramebufferTexture2D(U, U, U, U, I); void glViewport(I, I, I, I); void glDrawArrays(U, I, I); void glReadPixels(I, I, I, I, U, U, void *); void glGenVertexArrays(I, U *); void glBindVertexArray(U);
-static char *rd(const char *f) { FILE *p = fopen(f, "rb"); fseek(p, 0, 2); long n = ftell(p); rewind(p); char *b = malloc(n + 1); if (fread(b, 1, n, p) != n) exit(3); b[n] = 0; fclose(p); return b; }
+void glGenBuffers(I, U *); void glBindBuffer(U, U); void glBufferData(U, long, const void *, U); void glVertexAttribPointer(U, I, U, unsigned char, I, const void *); void glEnableVertexAttribArray(U); void glEnable(U); void glClear(U); void glClearColor(F, F, F, F); void glGenRenderbuffers(I, U *); void glBindRenderbuffer(U, U); void glRenderbufferStorage(U, U, I, I); void glFramebufferRenderbuffer(U, U, U, U);
+static long size; 
+static char *rd(const char *f) { FILE *p = fopen(f, "rb"); fseek(p, 0, 2); long n = ftell(p); rewind(p); size = n; char *b = malloc(n + 1); if (fread(b, 1, n, p) != n) exit(3); b[n] = 0; fclose(p); return b; }
 int main(int c, char **v) {
   if (c < 7) return 2;
   P d = eglGetPlatformDisplay(0x31DD, 0, 0); I a, b, n; if (!eglInitialize(d, &a, &b)) return 2;
@@ -19,6 +23,9 @@ int main(int c, char **v) {
   glLinkProgram(p); glUseProgram(p);
   U t[2], f, va; glGenTextures(2, t); glBindTexture(0x0DE1, t[1]); glTexImage2D(0x0DE1, 0, 0x8058, w, h, 0, 0x1908, 0x1401, 0); glGenFramebuffers(1, &f); glBindFramebuffer(0x8D40, f); glFramebufferTexture2D(0x8D40, 0x8CE0, 0x0DE1, t[1], 0);
   glActiveTexture(0x84C0); glBindTexture(0x0DE1, t[0]); glTexImage2D(0x0DE1, 0, 0x8058, 256, 256, 0, 0x1908, 0x1401, rd(v[5])); glGenerateMipmap(0x0DE1); glTexParameteri(0x0DE1, 0x2801, 0x2703); glTexParameteri(0x0DE1, 0x2800, 0x2601); glUniform1i(glGetUniformLocation(p, "uGrain"), 0);
-  glGenVertexArrays(1, &va); glBindVertexArray(va); glViewport(0, 0, w, h); glDrawArrays(4, 0, 3);
+  glGenVertexArrays(1, &va); glBindVertexArray(va); glViewport(0, 0, w, h);
+  if (c > 7) { U m, z; char *t3 = rd(v[7]); long much = size; glGenBuffers(1, &m); glBindBuffer(0x8892, m); glBufferData(0x8892, much, t3, 0x88E4); for (long k = 0, o = 0; k < 4; k++) { I many = "3321"[k] - '0'; glVertexAttribPointer(k, many, 0x1406, 0, 36, (void *)(o * 4)); glEnableVertexAttribArray(k); o += many; }
+    glGenRenderbuffers(1, &z); glBindRenderbuffer(0x8D41, z); glRenderbufferStorage(0x8D41, 0x81A6, w, h); glFramebufferRenderbuffer(0x8D40, 0x8D00, 0x8D41, z); glEnable(0x0B71); glEnable(0x0B44); glClearColor(0.42, 0.55, 0.72, 1); glClear(0x4100); glDrawArrays(4, 0, much / 36); }
+  else glDrawArrays(4, 0, 3);
   char *o = malloc(w * h * 4); glReadPixels(0, 0, w, h, 0x1908, 0x1401, o); FILE *q = fopen(v[6], "wb"); fwrite(o, 1, w * h * 4, q); fclose(q); return 0;
 }
