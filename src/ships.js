@@ -117,7 +117,7 @@ export class Fleet {
         B.setMatrixAt(B.count++, _m2.multiplyMatrices(_m, _t.compose(_p.set(T.x, T.y + BARREL.up, T.z), _q.setFromEuler(_e.set(e.gunV ?? 0.08, yaw, 0)), _one)));
       }
     }
-    if (e.alive && e.speed > 1 && WAKES[e.kind]) this.wake.add(e, e.pos.x, e.pos.z, e.heading, e.speed, WAKES[e.kind]);          // a sinking ship leaves no wake
+    if (e.speed > 0.85 && WAKES[e.kind]) this.wake.add(e, e.pos.x, e.pos.z, e.heading, e.speed, WAKES[e.kind]);          // (a ship that is hit and slows leaves less and less of one: it fades, and is not switched off)
   }
   finish() {
     for (const k in this.mesh) { const m = this.mesh[k]; m.instanceMatrix.needsUpdate = true; if (k === 'house' || k === 'barrel') m.visible = m.count > 0; }

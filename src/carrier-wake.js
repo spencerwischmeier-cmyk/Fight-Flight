@@ -106,7 +106,9 @@ export const force = v => { const t = Math.min(1, Math.max(0, (v - 0.8) / 10)); 
 const STEP = 24, wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a));
 export class Course {
   constructor(back, long) { this.back = back; const n = this.n = Math.ceil(long / STEP) + 2; this.h = new Float64Array(n); this.px = new Float64Array(n + 1); this.pz = new Float64Array(n + 1); this.ph = new Float64Array(n + 1); this.bend = 0; this.run = 0; this.rest(); }
-  rest() { this.fresh = true; }          // she is somewhere new: no way behind her
+  // (the swell's length goes by her speed; one that is slowing down leaves the swell she has made)
+  pace(speed) { if (!(speed < this.fast && speed > 0 && speed < this.fast * 0.8)) this.fast = speed; return this.fast; }
+  rest() { this.fresh = true; this.fast = 0; }          // she is somewhere new: no way behind her
   go(x, z, heading) {
     const went = this.fresh ? 0 : Math.hypot(x - this.x, z - this.z); this.x = x; this.z = z;
     if (this.fresh) { this.fresh = false; this.now = heading; this.h.fill(heading); this.at = 0; this.part = 0; }
@@ -152,7 +154,7 @@ export function shipWake(far, b, L, stem, long) {
     w.visible = speed > 1; if (!w.visible) { C.rest(); return; } if (!base) { w.geometry = buildWake([[0, stem, b, L, long]], true); base = w.geometry.attributes.position.array.slice(); }
     C.go(x, z, heading); C.lay(C.now); foamLight();
     const g = w.geometry.attributes, bend = C.bend > 0.003; if (bend || bent) { bent = bend; bendWake(g.position.array, 0, base, g.aSea.array, g.position.count, C, stem); g.position.needsUpdate = true; }
-    w.material.uniforms.uWay.value[0].set(C.run, speed, force(speed));
+    w.material.uniforms.uWay.value[0].set(C.run, C.pace(speed), force(speed));
     w.matrixWorld.compose(_p.set(x, 0, z), _q.setFromAxisAngle(UP, heading), _s);
   };
   return w;
@@ -174,7 +176,7 @@ export function fleetWake(far) {
       slot[n] = S; sea.array.set(S.sea, n * VERTS * 4); for (let i = 0; i < S.n; i++) { of.array[(n * VERTS + i) * 2] = n; of.array[(n * VERTS + i) * 2 + 1] = S.of[i * 2 + 1]; }
       for (let i = 0; i < INDEX; i++) idx.array[n * INDEX + i] = n * VERTS + (i < S.idx.length ? S.idx[i] : 0); sea.needsUpdate = of.needsUpdate = idx.needsUpdate = true;
     }
-    C.go(x, z, heading); C.lay(0); bendWake(pos.array, n * VERTS, S.pos, S.sea, S.n, C, size[2], x, z); w.material.uniforms.uWay.value[n].set(C.run, speed, force(speed)); n++;
+    C.go(x, z, heading); C.lay(0); bendWake(pos.array, n * VERTS, S.pos, S.sea, S.n, C, size[2], x, z); w.material.uniforms.uWay.value[n].set(C.run, C.pace(speed), force(speed)); n++;
   };
   w.finish = () => { w.visible = n > 0; g.setDrawRange(0, n * INDEX); if (n) { pos.needsUpdate = true; foamLight(); } };
   w.room = [VERTS, INDEX]; w.count = () => n;
