@@ -114,7 +114,7 @@ export function build({ far = false } = {}) {
     skin.push(can.fairing);
     // a slim fairing between the two jet pipes, out to the very tail
     skin.push(K.pod({ x: 0, y: 0.08, rx: 0.1, ry: 0.26, n: 8, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[6.8, 0.05], [7.4, 0.9], [8.6, 1], [9.5, 0.7], [9.9, 0.05]] }));
-    dark.push(...K.probes(BODY, [-7.9]), ...[1, -1].flatMap(s => K.louvres({ x0: s * (ENGINE_X - 0.28), x1: s * (ENGINE_X + 0.32), z: 5.6, rake: 0.15, skinY: BODY.topY })),
+    dark.push(...K.probes(BODY, [-8.3]), ...[1, -1].flatMap(s => K.louvres({ x0: s * (ENGINE_X - 0.28), x1: s * (ENGINE_X + 0.32), z: 5.6, rake: 0.15, skinY: BODY.topY })),
     K.pitot([0, 0, NOSE_Z]), K.blade(0, BODY.topY(-1.6, 0), -1.6, 1), K.blade(0, BODY.bottomY(-6.6, 0), -6.6, -1), F.barrel(1.0, 0.14, -3.85, -3.3, 0.04),
       F.barrel(0.42, 0.3, -7.85, -6.3, 0.028, 8));          // the gun's port in the right strake; a fixed refuelling probe beside the nose
     out.frame = can.frame; out.seat = c.seat; out.lights = K.merge(lights);

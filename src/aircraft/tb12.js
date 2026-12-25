@@ -140,7 +140,7 @@ export function build({ far = false } = {}) {
   const can = K.canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.032, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: uvTop, far });
   const c = K.crew({ head: HEAD, hood: CAN });
   if (can.fairing) skin.push(can.fairing);
-  if (!far) dark.push(...K.probes(BODY, [-4.95, -4.6]), ...K.muzzle({ x: 0.15, y: bottomY(-4.4, 0.15) - 0.03, z: -4.5, r: 0.03, trough: 0.4, skinY: bottomY, up: -1 }),
+  if (!far) dark.push(...K.probes(BODY, [-5.1, -4.8]), ...K.muzzle({ x: 0.15, y: bottomY(-4.4, 0.15) - 0.03, z: -4.5, r: 0.03, trough: 0.4, skinY: bottomY, up: -1 }),
     ...[1, -1].flatMap(s => K.louvres({ x0: s * 0.16, x1: s * 0.46, z: 1.2, n: 4, rake: 0.12, skinY: topY })),
     c.visor, K.pitot([0, 0, NOSE_Z], 0.6), K.blade(0, topY(0.9, 0), 0.9, 1), K.blade(0, bottomY(-3.2, 0), -3.2, -1));
 
