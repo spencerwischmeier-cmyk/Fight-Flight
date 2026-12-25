@@ -200,9 +200,11 @@ check('...and once more to the title', !H.isOpen && !start.hidden);
   }
   check('every mission has two aircraft that suit it: the best the player has, and the best to be had; no prize not yet won', !bad.length, bad[0]);
   check('...Harrow Watch asks for speed, Salt Road for armour', twoFor(MISSIONS.find(m => m.id === 'harrow-watch'), airframeById('sf26'), id => id === 'sf26')[1].id === 'vg31' && twoFor(MISSIONS.find(m => m.id === 'salt-road'), airframeById('sf26'), id => id === 'sf26')[1].id === 'aj8');
+  const purse = (by, credits) => twoFor({ suits: { by } }, airframeById('sf26'), id => id === 'sf26', { credits })[1].id, seen = [purse('speed', 0), purse('speed', 9000), purse('turn', 0), purse('turn', 5000), purse('armour', 5000)];
+  check('...one that can be paid for and beats his own comes before one that cannot; when none does, the best there is', seen.join() === 'vg31,st44,' + purse('turn', 11000) + ',' + seen[3] + ',' + purse('armour', 0) && seen[3] !== seen[2] && airframeById(seen[3]).price <= 5000, seen.join());
   wipe(); H.open({ tab: 'jets', mission: MISSIONS.find(m => m.id === 'harrow-watch'), snap: true }); step();
   const two = $('hg-suit').querySelectorAll('button');
-  check('the card names the mission and both, with why', !$('hg-suit').hidden && text('hg-suit-for') === 'For Harrow Watch' && /Ashwing.*Flown now.*You fly it now/.test(two[0].textContent) && /Longreach.*10,000 credits.*22% faster than your Ashwing/.test(two[1].textContent), $('hg-suit').textContent);
+  check('the card names the mission and both, with why', !$('hg-suit').hidden && text('hg-suit-for') === 'For Harrow Watch' && /Ashwing.*Flown now.*You fly it now/.test(two[0].textContent) && /Longreach.*Yours for 10,000.*22% faster than your Ashwing/.test(two[1].textContent), $('hg-suit').textContent);
   check('...the foot says where the way back goes, and "Take off" is not offered', text('hg-back') === 'To the briefing' && $('hg-off').hidden);
   two[1].click();
   check('a press on one shows it in the list', text('hg-jet-name') === 'VG-31 Longreach' || /Longreach/.test(text('hg-jet-name')), text('hg-jet-name'));

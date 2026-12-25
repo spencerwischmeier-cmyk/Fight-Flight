@@ -24,9 +24,11 @@ export function whyFor(by, a, mine, top = false) {
   return line[0].toUpperCase() + line.slice(1);
 }
 // Two for this mission: [{ id, why, own }]. The best of those the player has comes first, then the best there is; when
-// that is the same one, the next best. An aircraft that is a prize not yet won is not named.
-export function twoFor(mission, mine, owns, all = AIRFRAMES) {
+// that is the same one, the next best. An aircraft that is a prize not yet won is not named. With `credits` given, one
+// that can be paid for now and suits the mission better than any he has is named instead of one that cannot.
+export function twoFor(mission, mine, owns, { all = AIRFRAMES, credits = 0 } = {}) {
   const by = asksFor(mission), can = all.filter(a => owns(a.id) || forSale(a)).sort((x, y) => ASKS[by].score(y) - ASKS[by].score(x));
-  const have = can.find(a => owns(a.id)), best = can.find(a => a !== have);
+  const have = can.find(a => owns(a.id)), better = have ? can.slice(0, can.indexOf(have)) : can;
+  const best = better.find(a => owns(a.id) || a.price <= credits) ?? can.find(a => a !== have);
   return [have, best].filter(Boolean).map(a => ({ id: a.id, own: !!owns(a.id), why: whyFor(by, a, mine, a === can[0]) }));
 }

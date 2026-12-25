@@ -706,18 +706,18 @@ export function install() {
   function suitShown() {
     if (!ui.suit) return;
     const hide = !suit || !!asking || !!page || !!sheet || tab !== 'jets';
-    if (ui.suit.hidden !== hide) ui.suit.hidden = hide;
+    if (ui.suit.hidden !== hide) { ui.suit.hidden = hide; mark(el, 'data-suit', hide ? '0' : '1'); if (isOpen && view.k > 0) measure(); }
     say(ui.back, suit ? 'To the briefing' : 'Back');
     if (!suit) return;
     say(ui.suitFor, `For ${suit.name}`);
-    const two = twoFor(suit, airframeById(progress.selected.jet), id => progress.owns('jet', id));
+    const two = twoFor(suit, airframeById(progress.selected.jet), id => progress.owns('jet', id), { credits: progress.credits });
     suitBtns.forEach((b, i) => {
       const t = two[i], a = t && airframeById(t.id);
       if (b.hidden !== !t) b.hidden = !t;
       if (!t) return;
       b.dataset.suit = t.id; mark(b, 'aria-pressed', String(lookJet === t.id));
       const [name, price, why] = b.children;
-      say(name, a.short); say(price, t.id === progress.selected.jet ? 'Flown now' : t.own ? 'Yours' : `${num(a.price)} credits`); say(why, t.why);
+      say(name, a.short); say(price, t.id === progress.selected.jet ? 'Flown now' : t.own ? 'Yours' : a.price <= progress.credits ? `Yours for ${num(a.price)}` : `${num(a.price)} credits`); say(why, t.why);
     });
   }
   function offShown() {
@@ -934,7 +934,7 @@ export function install() {
   // wheels, until another look is taken or the view is backed right out)
   const free = () => { hand = true; if (!fix) return; if (closer) held = fix.name; fix = null; for (const b of lookBtns) mark(b, 'aria-pressed', 'false'); };
   // (a fixed look may stand closer than a pinch goes, or further back: a pinch from there starts where it was)
-// Past the nearest the camera may walk to the aircraft it is a long lens: `tele` 0 to 1 is four times as close again,
+  // Past the nearest the camera may walk to the aircraft it is a long lens: `tele` 0 to 1 is five times as close again,
   // down to the small print, with nothing of the aircraft in the way.
   const nearer = d => {
     free();
@@ -1011,8 +1011,9 @@ export function install() {
   }
   function measure() {
     const r = ui.panel.getBoundingClientRect(), W = innerWidth || 1, H = innerHeight || 1;
-    if (r.width > W * 0.7) { view.cx = 0.5; view.cy = (64 + r.top) / 2 / H; }       // panel along the bottom
-    else { view.cx = r.left / 2 / W; view.cy = 0.5; }                                // panel down the right-hand side
+    const card = ui.suit && !ui.suit.hidden ? ui.suit.getBoundingClientRect().top : 0;      // (the two aircraft for a mission: the one on show stands over them)
+    if (r.width > W * 0.7) { view.cx = 0.5; view.cy = (64 + (card || r.top)) / 2 / H; }       // panel along the bottom
+    else { view.cx = r.left / 2 / W; view.cy = card > 90 ? (72 + card) / 2 / H : 0.5; }                                // panel down the right-hand side
   }
   const slide = k => { view.k = k; };
   on('camera', (cam, dt) => works.frame(dt || 0));      // (the parts worked by hand: once the jet has placed itself, before the picture)
