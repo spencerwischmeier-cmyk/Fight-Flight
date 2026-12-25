@@ -9,6 +9,8 @@ import { buildMissileShape } from './enemy-shapes.js';
 import { game, emit, on } from './game.js';
 import { SKIES } from './sky.js';
 import { SHEET, paintJet, paintCanopy, paintNozzle, runSteps } from './jet-paint.js';
+import { makePlume, dressPlume, setPlume, Burner, engineOf } from './plume.js';
+import { airframeById } from './airframes.js';
 import { mountAircraft, Inputs, poseMovers, madeUpGear, dropShape, glassPlan } from './jet-mount.js';
 
 // The aircraft drawn first, whose plain grey sheet the enemy jets borrow. Nothing below knows any other aircraft
@@ -199,66 +201,10 @@ function withPetals(m, U) {
   return m;
 }
 
-// ---------------------------------------------------------------- afterburner flame
-// Two shells in one mesh: a thin bright core with the rings a supersonic jet shows, inside a wide soft halo that
-// fades to nothing at its edge. Not a white cone: most of the flame is see-through.
-let flameGeo = null;
-function flameGeometry() {
-  if (flameGeo) return flameGeo;
-  const shells = [[0.03, 0.2, 0], [0.2, 0.47, 1]], pos = [], nor = [], uv = [], layer = [], idx = [];
-  for (const [tip, mouth, which] of shells) {
-    const g = new THREE.CylinderGeometry(tip, mouth, 1, 20, 12, true);
-    g.rotateX(Math.PI / 2); g.translate(0, 0, 0.5);
-    const base = pos.length / 3;
-    pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); uv.push(...g.attributes.uv.array);
-    for (let i = 0; i < g.attributes.position.count; i++) layer.push(which);
-    for (const i of g.index.array) idx.push(base + i);
-    g.dispose();
-  }
-  flameGeo = new THREE.BufferGeometry();
-  flameGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  flameGeo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  flameGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  flameGeo.setAttribute('aLayer', new THREE.Float32BufferAttribute(layer, 1));
-  flameGeo.setIndex(idx);
-  return flameGeo;
-}
-function makeFlame() {
-  const mat = new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uPower: { value: 0 }, uLength: { value: 1 } },
-    vertexShader: /* glsl */`
-      attribute float aLayer;
-      varying vec2 vUv; varying vec3 vN, vV; varying float vLayer;
-      void main() {
-        vUv = uv; vLayer = aLayer; vec4 mv = modelViewMatrix * vec4(position, 1.0);
-        vN = normalMatrix * normal; vV = -mv.xyz; gl_Position = projectionMatrix * mv;
-      }`,
-    fragmentShader: /* glsl */`
-      uniform float uTime, uPower, uLength; varying vec2 vUv; varying vec3 vN, vV; varying float vLayer;
-      void main() {
-        float along = vUv.y;                  // 0 at the nozzle, 1 at the tip of the flame
-        float facing = abs(dot(normalize(vN), normalize(vV)));
-        float flick = 0.9 + 0.1 * sin(uTime * 83.0 + along * 31.0) * sin(uTime * 47.0);
-        vec3 col;
-        if (vLayer < 0.5) {
-          // the core: blue-white at the nozzle, orange further back, brightest where the shock waves cross
-          float body = pow(facing, 1.1) * pow(1.0 - along, 1.5);
-          float rings = 0.5 + 0.9 * pow(abs(sin(along * uLength * 3.4 + 0.5)), 6.0) * (1.0 - along);
-          col = mix(vec3(0.72, 0.82, 1.0), vec3(1.0, 0.5, 0.15), smoothstep(0.0, 0.5, along)) * body * rings * 1.6;
-        } else {
-          // the halo: only its middle shows; toward its edge and its end it fades right out
-          float body = pow(facing, 3.0) * pow(1.0 - along, 2.6) * smoothstep(0.0, 0.05, along);
-          col = mix(vec3(0.5, 0.46, 0.95), vec3(1.0, 0.3, 0.07), smoothstep(0.0, 0.3, along)) * body * 0.2;
-        }
-        gl_FragColor = vec4(col * flick * uPower, 1.0);
-      }`,
-    blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, side: THREE.DoubleSide,
-  });
-  return new THREE.Mesh(flameGeometry(), mat);
-}
-
-// How tall each pipe's mouth is against its width (1 for a round pipe, about 0.4 for a flat exhaust), from the
-// lit disc at the back of the pipe nearest each flame: the flame is squashed to match, whatever the aircraft.
+// ---------------------------------------------------------------- the pipes
+// What each flame needs to know of its pipe, from the lit disc at the back of the pipe nearest to it: how tall the
+// mouth is against its width (1 for a round pipe, about 0.4 for a flat exhaust: the plume is squashed to match) and
+// how deep the pipe is (the fire starts at its back wall), in metres. Whatever the aircraft.
 function pipeShapes(model) {
   const discs = (model.discs ?? []).map(d => { if (!d.boundingBox) d.computeBoundingBox(); return d.boundingBox; });
   return (model.anchors.flames ?? []).map(at => {
@@ -268,9 +214,13 @@ function pipeShapes(model) {
       if (d < near) { near = d; best = b; }
     }
     const w = best ? best.max.x - best.min.x : 0, h = best ? best.max.y - best.min.y : 0;
-    return w > 0.01 && h > 0.01 ? Math.min(1.5, Math.max(0.3, h / w)) : 1;
+    return { tall: w > 0.01 && h > 0.01 ? Math.min(1.5, Math.max(0.3, h / w)) : 1, deep: best ? Math.min(2.4, Math.max(0.4, at.z - best.max.z)) : 1.2 };
   });
 }
+const PIPE_R = 0.66;                                // the radius of a pipe's mouth where an aircraft's `flameWide` is 1, metres
+// How the back wall of a pipe glows, from how hot it is (0 cold iron, 1 in full burner): black, dull red, orange,
+// yellow-white, as metal does; it cools back down through the same colours.
+function hotIron(c, heat, dry = 0.05) { const h = heat * heat; return c.setRGB(dry + 9.5 * h * (0.35 + 0.65 * heat), 0.42 * dry + 4.6 * h * h, 0.12 * dry + 2.3 * h * h * h); }
 
 // ---------------------------------------------------------------- lamps
 // Navigation lights: green on the right wingtip, red on the left, white at the tail, and a red beacon that
@@ -603,7 +553,7 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
     // the canopy: glass you see into. One for an aircraft that brings its own frame, one with a frame painted on.
     canopy: makeGlass(veil, null), canopyFramed: makeGlass(veil, paintCanopy()),
     nozzles: withPetals(veil(new THREE.MeshStandardMaterial({ map: paintNozzle(), color: 0xffffff, metalness: 0.9, roughness: 0.48, side: THREE.DoubleSide })), petals),
-    bores: withPetals(veil(new THREE.MeshStandardMaterial({ color: 0x1b1614, metalness: 0.2, roughness: 0.9, envMapIntensity: 0.08 })), petals),
+    bores: withPetals(veil(new THREE.MeshStandardMaterial({ color: 0x1b1614, metalness: 0.2, roughness: 0.9, envMapIntensity: 0.08, emissive: new THREE.Color(1, 0.3, 0.07), emissiveIntensity: 0 })), petals),      // (emissive: they glow after the burner has been lit, see update)
     // under the glass: the canopy's frame, the seat, and a pilot in a pale helmet
     frame: veil(new THREE.MeshStandardMaterial({ color: 0x1d2024, metalness: 0.6, roughness: 0.45 })),
     seat: veil(new THREE.MeshStandardMaterial({ color: 0x2c2f35, metalness: 0.1, roughness: 0.7, emissive: 0x1c2a24, emissiveIntensity: 0 })),      // (emissive: the glow of the instruments after dark, see render)
@@ -635,15 +585,10 @@ export async function lookPreview(id, opts = {}) {
   const body = mountAircraft(model, mats, glow);
   poseMovers(model, body.movers, opts.input ?? {}, {});
   if (body.mesh.canopy) body.mesh.canopy.renderOrder = 1;
-  const b = opts.boost ?? 0, wide = (model.anchors.flameWide ?? 1) * (1 - petals.uPinch.value * (1 - b));
-  glow.color.setRGB(0.05 + 9 * b * b, 0.42 * (0.05 + 9 * b * b), 0.12 * (0.05 + 9 * b * b));
-  petals.uPinch.value *= 1 - b;
-  const tall = pipeShapes(model);
-  if (b > 0) for (const [i, at] of model.anchors.flames.entries()) {      // the afterburners, as update() sets them
-    const f = makeFlame(); f.name = 'flame'; f.position.copy(at); f.scale.set(wide, wide * tall[i], 0.5 + 5.6 * b);
-    f.material.uniforms.uPower.value = 0.05 + 2.3 * b * b; f.material.uniforms.uLength.value = 0.5 + 5.6 * b;
-    body.group.add(f);
-  }
+  // (no flames here: the viewer bakes every piece's place into its shape, which a plume cannot take. See them with
+  // tools/jetlookroom.mjs, in the game's own light.)
+  const b = opts.boost ?? 0;
+  hotIron(glow.color, b); petals.uPinch.value *= 1 - b;
   if (opts.shock) {                                          // the collar of mist at the speed of sound
     const c = makeCollar(); c.name = 'collar'; c.visible = true; c.material.uniforms.uAmount.value = opts.shock;
     c.position.set(0, 0, (model.size.box.min.z + model.size.box.max.z) / 2 + 1.2); c.scale.setScalar(model.size.span / 13.4);
@@ -708,6 +653,8 @@ export class Jet {
     this.group.add(this.cockpit.group);
 
     this.flames = [];                           // as many as the aircraft has engines (made when first needed)
+    this.burner = new Burner();                 // what the fire in them is doing (all engines together: src/plume.js)
+    this.bend = new THREE.Vector2(); this.lastQuat = new THREE.Quaternion(); this.turnV = new THREE.Vector3();      // how the plume is left behind in a turn
 
     this.sun = new THREE.DirectionalLight(0xffffff, 1);
     this.sun.castShadow = true;
@@ -991,10 +938,15 @@ export class Jet {
     this.eye.copy(model.anchors.eye);
     this.head.value.copy(model.anchors.head ?? model.anchors.eye);
     const at = model.anchors.flames ?? [];
-    while (this.flames.length < at.length) { const f = makeFlame(); this.group.add(f); this.flames.push(f); }
-    const tall = pipeShapes(model);
-    this.flames.forEach((f, i) => { f.visible = f.userData.on = i < at.length; f.userData.tall = tall[i] ?? 1; if (f.visible) f.position.copy(at[i]); });
+    while (this.flames.length < at.length) { const f = makePlume({ probe: this.shared.uProbe }); this.group.add(f); this.flames.push(f); }
+    const pipes = pipeShapes(model), engine = engineOf(airframeById(model.id)?.era, at.length);
     this.flameWide = model.anchors.flameWide ?? 1;
+    this.flames.forEach((f, i) => {
+      f.visible = f.userData.on = i < at.length; f.userData.tall = pipes[i]?.tall ?? 1;
+      if (!f.visible) return;
+      f.position.copy(at[i]); dressPlume(f, engine, (pipes[i]?.deep ?? 1.2) / (PIPE_R * this.flameWide));
+    });
+    this.burner.fresh = true;
     this.wingtips = model.anchors.wingtips;
     for (const t of this.trails) t.count = 0;
     this.contrail.count = 0;
@@ -1197,25 +1149,29 @@ export class Jet {
     // the fight's damage shows on the skin (it comes on over a moment; a fresh aircraft is clean at once)
     const hurt = studio ? 0 : Math.min(1, Math.max(0, (game.combat?.player?.damage ?? 0) / 100));
     this.hurt.value = hurt < this.hurt.value ? hurt : Math.min(hurt, this.hurt.value + dt * 1.5);
-    // (the engine's own power as it winds up, where the flight model gives it; else the throttle)
-    const b = studio ? 0 : flight.spool ?? flight.boost ?? 0, shut = this.pinch * (1 - input.thrust), wide = this.flameWide * (1 - shut);
+    // the engines (their own power as they wind up, where the flight model gives it; else the throttle)
+    const b = studio ? 0 : flight.spool ?? flight.boost ?? 0, shut = this.pinch * (1 - input.thrust), wide = PIPE_R * this.flameWide * (1 - shut);
     this.petals.uPinch.value = shut;
-    for (const f of this.flames) {
-      f.visible = !!f.userData.on && !studio;
+    const fire = this.burner;
+    if (studio) fire.fresh = true; else { fire.update(dt, b, flight.pos.y, flight.mach ?? 0.8); this._bend(dt, flight); }
+    for (let i = 0; i < this.flames.length; i++) {
+      const f = this.flames[i];
+      f.visible = !!f.userData.on && !studio && (fire.reach > 0 || fire.power > 0.01);
       if (!f.visible) continue;
-      f.scale.set(wide, wide * f.userData.tall, 0.5 + 5.6 * b);
-      f.material.uniforms.uTime.value = this.time;
-      f.material.uniforms.uPower.value = 0.05 + 2.3 * b * b;
-      f.material.uniforms.uLength.value = 0.5 + 5.6 * b;
+      f.scale.set(wide, wide * f.userData.tall, wide);
+      setPlume(f, fire, this.time, this.bend, i * 0.37);
     }
-    // the back wall of each pipe: a dull red at cruise, white-hot in afterburner
-    const heat = studio ? 0.006 : 0.05 + 9 * b * b;          // (cold pipes in the showroom)
-    this.glow.color.setRGB(1.0 * heat, 0.42 * heat, 0.12 * heat);
+    // the pipes' back walls and their insides: a dull red at cruise, white-hot in afterburner, and slow to cool
+    // (nearly cold in the showroom)
+    const hot = studio ? 0 : fire.heat, surge = fire.flash * fire.flash;
+    hotIron(this.glow.color, hot, studio ? 0.006 : 0.05 + 0.1 * b);
+    this.mats.bores.emissiveIntensity = studio ? 0 : hot * hot * 1.5 + surge * 2;
     if (studio) {                                            // the rim light, high behind the tail
       this.burn.intensity = 850;
       this.burn.position.set(-7, 7, 13).applyQuaternion(this.group.quaternion).add(flight.pos);
     } else {
-      this.burn.intensity = 7 * b * b * (0.92 + 0.08 * Math.sin(this.time * 61));
+      // (it follows the turbulence, slow and uneven, and jumps as the burner catches)
+      this.burn.intensity = 26 * fire.power * fire.reach * (0.9 + 0.1 * Math.sin(this.time * 23 + 2 * Math.sin(this.time * 9.1))) + 60 * surge;
       this.burn.position.copy(this.burnAt).applyQuaternion(flight.quat).add(flight.pos);
     }
     this.lamps.material.uniforms.uTime.value = this.time;
@@ -1267,6 +1223,18 @@ export class Jet {
         this.furrow.push(this._v.set(x, 0.2, z), wet * FURROW.alpha);
       }
     }
+  }
+
+  // The gas is thrown out along where the aircraft pointed a moment ago: in a turn the plume trails off toward the
+  // outside. From how fast the aircraft is turning, in its own coordinates (its roll does not matter), eased.
+  _bend(dt, flight) {
+    const q = this._q.copy(this.lastQuat).invert().multiply(flight.quat);
+    this.lastQuat.copy(flight.quat);
+    let up = 0, side = 0;
+    if (dt > 0.002 && dt < 0.25 && Math.abs(q.w) > 0.9) { const k = 2 * Math.sign(q.w) / dt; up = q.x * k; side = -q.y * k; }
+    const e = 1 - Math.exp(-dt * 7), lim = v => Math.min(1.6, Math.max(-1.6, v));
+    // (per pipe radius squared: about a metre at the tail in the hardest pull)
+    this.bend.x += (lim(side) * 0.0065 - this.bend.x) * e; this.bend.y += (lim(up) * 0.0065 - this.bend.y) * e;
   }
 
   // The sky has changed (scenery.js, setSky): paint the jets' reflections again from the new one.
@@ -1344,8 +1312,10 @@ export class Jet {
     this.vapour.material.uniforms.uColor.value.set(a[0] * 3.2 + e[0] * 0.12, a[1] * 3.2 + e[1] * 0.12, a[2] * 3.2 + e[2] * 0.12);
     this.collar.material.uniforms.uColor.value.copy(this.vapour.material.uniforms.uColor.value);
     // lamps and formation strips: lit by how dark the sky is (the scenery's own number for its lamps), off at noon
+    // (the plumes: a good deal of their light is lost against a noon sky)
     const dark = studio ? 1 : SKIES[game.scenery?.sky]?.lamps ?? 0.7;      // (in the showroom every lamp is on)
     this.dark = dark;
+    for (const f of this.flames) { const u = f.material.uniforms; u.uGain.value = 1.55 - 0.55 * Math.min(1, dark * 1.4); u.uAir.value.set(a[0] * 1.6 + e[0] * 0.05, a[1] * 1.6 + e[1] * 0.05, a[2] * 1.6 + e[2] * 0.05); }
     this.lamps.visible = (dark > 0.01 || this.landingOn > 0) && !inside;      // (the landing lamp is lit by day too)
     this.lamps.material.uniforms.uOn.value = dark > 0.01 ? 0.55 + 0.45 * dark : 0;
     this.lamps.material.uniforms.uScale.value = world.height ?? 400;

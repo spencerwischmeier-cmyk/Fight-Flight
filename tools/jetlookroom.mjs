@@ -1,0 +1,100 @@
+// The LOOK bot's own room: the real Jet (src/jet.js) under the real sky's light and the game's own bloom and tone
+// curve, with no clouds, sea, fight or page. Many pictures on one sheet in a few seconds.
+// usage: flock -w 300 /tmp/chrome.lock node tools/jetlookroom.mjs shots/x.png '[{shot}, ...]' [columns] [width] [height]
+// a shot, all optional: jet "sf26", paint "grey", sky "dusk" (dawn noon overcast night), from [x, y, z] and at
+//   [x, y, z] (metres in the aircraft's coordinates, nose toward -Z), fov 50, hdg (degrees), boost 0..1, alt, speed,
+//   play [[seconds, boost], ...] (flown at 60 a second before the picture: a burner catching), turn [up, side]
+//   (radians a second while it plays), fire { reach, flash, puff } (set by hand), studio, damage, name
+import puppeteer from 'puppeteer-core';
+import http from 'http';
+import fs from 'fs';
+import path from 'path';
+const [, , out = 'shots/room.png', shotsArg = '[{}]', cols = '3', W = '640', H = '360'] = process.argv;
+fs.mkdirSync('shots', { recursive: true });
+const root = path.resolve(import.meta.dirname, '..');
+const mime = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png' };
+const PAGE = `<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#111}#g{display:grid;grid-template-columns:repeat(${cols},${W}px)}figure{margin:0;position:relative}img{display:block}figcaption{position:absolute;left:6px;top:4px;font:600 12px system-ui;color:#fff;text-shadow:0 1px 3px #000}</style><div id="g"></div>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { Atmosphere } from '/src/atmosphere.js';
+import { SKIES, duskFrom } from '/src/sky.js';
+import { Post } from '/src/post.js';
+import { Jet } from '/src/jet.js';
+import { game } from '/src/game.js';
+import { PAINTS } from '/src/paint.js';
+const W = ${W}, H = ${H}, D = Math.PI / 180;
+try {
+  const atmo = new Atmosphere({ sunElevationDeg: 1.4, sunAzimuthDeg: 20, mieScale: 1.6, msStrength: 1.5 }), dusk = duskFrom(atmo); atmo.keep('dusk');
+  const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.autoClear = false;
+  const hdr = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType });
+  const vec = () => ({ value: new THREE.Vector3() });
+  const none = new THREE.DataTexture(new Uint8Array(4), 1, 1), none3 = new THREE.Data3DTexture(new Uint8Array(4), 1, 1, 1); none.needsUpdate = none3.needsUpdate = true;      // (no weather)
+  const world = { shared: { uSunDir: { value: atmo.sunDir }, uCamPos: vec() }, field: { uShape: { value: none3 }, uDetail: { value: none3 }, uWeather: { value: none }, uWind: vec(), uCloudLook: { value: new THREE.Vector4() } }, sunAtCamera: [1, 1, 1], cloudTexture: none, cloudRT: { textures: [null, null] }, width: W, height: H, hdr };
+  const clear = new THREE.DataTexture(new Uint8Array([255, 0, 0, 255]), 1, 1); clear.needsUpdate = true;
+  const post = new Post(renderer, { probe: clear }); post.resize(W, H);
+  game.scenery = { sky: 'dusk' }; game.params = new URLSearchParams('still=1');
+  const jet = new Jet(renderer, world, atmo); jet.spread = false;
+  // the sky behind: the same table of colours the game's sky is drawn from, and a plain sea under it
+  const back = new THREE.Scene(), bm = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false,
+    uniforms: { uSkyLut: { value: atmo.texture }, uSunAz: { value: atmo.sunAz }, uSun: { value: atmo.sunDir }, uSea: vec(), uE: vec() },
+    vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); }',
+    fragmentShader: 'uniform sampler2D uSkyLut; uniform vec2 uSunAz; uniform vec3 uSea, uSun, uE; varying vec3 vDir; vec3 lut(vec3 d) { float e = asin(clamp(d.y, 0.0, 1.0)), v = sqrt(e * 0.63661977); vec2 h = d.xz / max(length(d.xz), 1e-5); float u = acos(clamp(dot(h, uSunAz), -1.0, 1.0)) * 0.31830989; return texture2D(uSkyLut, vec2(u * 0.992 + 0.004, v * 0.984 + 0.008)).rgb; } void main() { vec3 d = normalize(vDir), c; if (d.y >= 0.0) c = lut(d) + uE * 4.0 * smoothstep(0.99996, 0.99999, dot(d, uSun)); else { vec3 hz = lut(normalize(vec3(d.x, 0.004, d.z))), up = lut(normalize(vec3(d.x, -d.y + 0.05, d.z))); float g = pow(1.0 + d.y, 6.0); c = mix(uSea + up * (0.03 + 0.5 * g), hz, g * 0.85); } gl_FragColor = vec4(c, 1.0); }' });
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(50, 48, 24), bm); ball.frustumCulled = false; back.add(ball);
+  const cam = new THREE.PerspectiveCamera(50, W / H, 0.1, 4000), v = new THREE.Vector3(), g = document.getElementById('g'), notes = [];
+  const flight = { pos: new THREE.Vector3(0, 3000, 0), quat: new THREE.Quaternion(), stickX: 0, stickY: 0, yawIn: 0, brake: 0, gear: 0, g: 1, aoa: 0, turn: 0, shift: new THREE.Vector3(), tune: { top: 1 }, topSpeed: 525 };
+  let sky = 'dusk', time = 0; const envs = { dusk: jet.skyEnv };
+  for (const s of ${shotsArg}) {
+    const want = s.sky ?? 'dusk', p = want === 'dusk' ? dusk : SKIES[want];
+    if (want !== sky) { atmo.use(want, p); jet.scene.environment = envs[want] ??= jet.skyChanged(); jet.scene.environmentIntensity = p.env; sky = game.scenery.sky = want; }
+    jet.setAirframe(s.jet ?? 'sf26', PAINTS.find(q => q.id === (s.paint ?? 'grey')) ?? {});
+    if (jet.studio !== !!s.studio) jet.setStudio(!!s.studio);
+    game.combat = { player: { damage: s.damage ?? 0 } };
+    flight.pos.set(0, s.alt ?? 3000, 0); flight.speed = s.speed ?? 260; flight.mach = flight.speed / 330;
+    flight.quat.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -(s.hdg ?? -20) * D); if (s.bank) flight.quat.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -s.bank * D));
+    flight.boost = flight.spool = s.boost ?? 0;
+    jet.burner.fresh = true; jet.inputs.fresh = true; jet.lastQuat.copy(flight.quat); jet.bend.set(0, 0);
+    if (s.play) for (const [len, b] of s.play) for (let t = 0; t < len; t += 1 / 60) {
+      flight.boost = flight.spool = b; if (s.turn) flight.quat.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(s.turn[0] / 60, s.turn[1] / 60, 0)));
+      jet.update(1 / 60, flight); time += 1 / 60;
+    }
+    if (s.fire) { jet.burner.update(1 / 60, flight.spool, flight.pos.y, flight.mach); Object.assign(jet.burner, s.fire); }
+    jet.time = s.t ?? 7.3; jet.update(1e-6, flight);
+    world.sunAtCamera = atmo.sunIrradiance(flight.pos.y / 1000);
+    cam.fov = s.fov ?? 50; cam.updateProjectionMatrix();
+    cam.position.set(...(s.from ?? [0, 4, 24])).applyQuaternion(jet.group.quaternion).add(flight.pos);
+    cam.up.set(0, 1, 0); cam.lookAt(v.set(...(s.at ?? [0, 1, -4])).applyQuaternion(jet.group.quaternion).add(flight.pos)); cam.updateMatrixWorld();
+    world.shared.uCamPos.value.copy(cam.position);
+    bm.uniforms.uSkyLut.value = atmo.texture; bm.uniforms.uE.value.set(...world.sunAtCamera).multiplyScalar(p.disc ? 20 : 0);
+    const a = atmo.ambSky, e = atmo.sunIrradiance(2.6), wt = p.water; bm.uniforms.uSea.value.set(wt[0] * (a[0] * 2.6 + e[0] * 0.14), wt[1] * (a[1] * 2.6 + e[1] * 0.14), wt[2] * (a[2] * 2.6 + e[2] * 0.14));
+    renderer.setRenderTarget(hdr); renderer.clear(); renderer.render(back, cam);
+    renderer.info.reset(); jet.render(renderer, cam, world, true, false); const calls = renderer.info.render.calls;
+    post.render(hdr, 1);
+    const f = document.createElement('figure'), im = new Image(), c = document.createElement('figcaption');
+    im.src = renderer.domElement.toDataURL('image/jpeg', 0.93); await im.decode(); c.textContent = s.name ?? [s.jet, s.sky].filter(Boolean).join(' '); f.append(im, c); g.append(f);
+    notes.push((c.textContent || '-') + ' ' + calls);
+  }
+  window.__done = notes.join(', ');
+} catch (e) { window.__done = 'ERROR ' + (e.stack ?? e); }
+</script>`;
+const server = http.createServer((req, res) => {
+  const u = new URL(req.url, 'http://x');
+  if (u.pathname === '/') { res.writeHead(200, { 'content-type': 'text/html' }); res.end(PAGE); return; }
+  fs.readFile(path.join(root, decodeURIComponent(u.pathname)), (err, data) => {
+    if (err) { res.writeHead(404); res.end('nf'); return; }
+    res.writeHead(200, { 'content-type': mime[path.extname(u.pathname)] ?? 'application/octet-stream', 'cache-control': 'no-store' }); res.end(data);
+  });
+});
+await new Promise(r => server.listen(0, r));
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage', '--hide-scrollbars'] });
+const n = JSON.parse(shotsArg).length, page = await browser.newPage(), t0 = Date.now();
+await page.setViewport({ width: cols * W, height: Math.ceil(n / cols) * H });
+let said = 0;
+page.on('console', m => { if (said > 5) return; const t = m.text(); if (!/GPU stall|Automatic fallback|favicon|ERR_|404/.test(t)) { said++; console.log('[page]', m.type(), t.slice(0, 900)); } });
+page.on('pageerror', e => console.log('[pageerror]', String(e).slice(0, 900)));
+await page.goto(`http://localhost:${server.address().port}/`);
+await page.waitForFunction('window.__done', { timeout: 110000 });
+console.log('draw calls:', await page.evaluate('window.__done'));
+await page.screenshot({ path: out, ...(out.endsWith('.jpg') ? { type: 'jpeg', quality: 90 } : {}) });
+console.log('saved', out, Date.now() - t0, 'ms');
+await browser.close(); server.close();
