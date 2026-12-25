@@ -12,7 +12,8 @@
 // What it costs while it runs: mixing the table of sky colours (128 x 64) ten times a second, 16 rows of the weather map and one
 // small square of the reflections a frame, both seas along the line, up to 24 curtains of rain in place of 14. Nothing at other times.
 import * as THREE from 'three';
-import { Front } from './sky-front.js';
+import { Front, frontPieces } from './sky-front.js';
+import { rainPlaces } from './storm.js';
 
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const turn = d => d - 2 * Math.PI * Math.round(d / (2 * Math.PI));
@@ -83,6 +84,13 @@ export function makeSkyChange(o) {
     o.prepareSky(name);
     on = { from, to: name, a, b, A: null, B: null, long: Math.max(2, seconds), at: -1, k: 0, light: 0, shaded: false, swapped: false, tabled: -1, apart: 0, front: null, from3: at };
   }
+  function* pieces() {
+    const { a, b } = on, way = foul(b) !== foul(a), noise = world.noise?.image;
+    if (!sameHeight(a, b) || !world.meetClouds || !o.clouds) return;
+    if (foul(b)) { rainPlaces(o.clouds(on.to)); yield; }
+    yield* frontPieces(o.clouds(on.from), o.clouds(on.to), { data: noise?.data, N: noise?.width }, way);
+    for (const n of [on.from, on.to]) { world.knowMap?.(o.clouds(n)); yield; }
+  }
   // the first step, once the new sky has been worked out: the front is laid across the way of whoever flies, a little to windward
   function set() {
     const { a, b, A, B } = on, el = A.el - B.el, d = turn(A.az - B.az) * Math.cos((A.el + B.el) / 2); on.apart = Math.hypot(el, d);
@@ -116,6 +124,7 @@ export function makeSkyChange(o) {
       if (!on.A) {
         on.A = atmo.kept.get(on.from); on.B = atmo.kept.get(on.to);
         if (!on.A || !on.B || o.busy?.()) { on.A = null; return; }
+        if (!(on.pieces ??= pieces()).next().done) { on.A = null; return; }          // (what the front needs, a piece a frame)
         const hour = o.hour?.(); if (hour) { on.A = hour.A; on.a = hour.look; }      // (the sun may have moved since this sky went up: sky-hours.js)
         set();
       }

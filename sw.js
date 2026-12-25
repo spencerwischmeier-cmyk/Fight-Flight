@@ -3,7 +3,7 @@
 // The game's own pages and code are fetched fresh whenever there is a connection (so an update shows up straight
 // away) and come from the saved copy when there is not. Sound, icons, fonts and the 3D library change rarely, so
 // those come from the saved copy first. (lib/ holds the library, with its version in the folder's name.)
-const VERSION = 'ff-1';                // change this when sound files or icons are replaced, so the old copies are dropped
+const VERSION = 'ff-2';                // change this when sound files or icons are replaced, so the old copies are dropped
 const CODE = `${VERSION}-code`, KEPT = `${VERSION}-kept`;
 const here = new URL('./', self.location).href;
 
@@ -36,9 +36,19 @@ self.addEventListener('message', e => {
     // (`few`: two at a time, for the long list of sounds, so whatever the player does next is not kept waiting)
     const worker = async () => { while (i < list.length) { const u = list[i++]; try { await keep(u); kept++; } catch (err) { failed++; } } };
     await Promise.all(e.data.few ? [worker(), worker()] : [worker(), worker(), worker(), worker()]);
-    e.source?.postMessage({ type: 'kept', kept, failed });
+    e.source?.postMessage({ type: 'kept', kept, failed, few: !!e.data.few });
   })());
 });
+
+// A track that was never kept, and no connection: another one that was, of its own kind if there is one (their names begin with it:
+// fight-, title-, storm-), else the same track every time, so that all the slices of one song come from one file.
+const LOUD = /^(fight|boss|duel|storm|low|north)-/;
+async function stand(cache, url) {
+  const name = u => u.slice(u.lastIndexOf('/') + 1), kind = name(url).split('-')[0] + '-', loud = LOUD.test(name(url));
+  const have = (await cache.keys()).map(r => r.url).filter(u => /\/audio\/music\/(?!sting-)/.test(u));
+  const pick = have.find(u => name(u).startsWith(kind)) ?? have.find(u => LOUD.test(name(u)) === loud) ?? null;
+  return pick && cache.match(pick);
+}
 
 // Music plays from an audio element, which asks for the file a slice at a time. Cut the slice from the saved copy.
 async function slice(request, saved) {
@@ -63,6 +73,9 @@ self.addEventListener('fetch', e => {
       if (saved) return req.headers.has('range') ? slice(req, saved) : saved;
       // (music not saved yet: pass the slice through. The whole file is not fetched beside it, which doubled the first
       // flight's downloads: the page asks for the music to be kept once a flight is over, see saveEverything in main.js)
+      if (/\/audio\/music\/(?!sting-)/.test(url)) {
+        try { return await fetch(req); } catch (err) { const other = await stand(cache, url); if (other) return slice(req, other); throw err; }
+      }
       if (req.headers.has('range')) return fetch(req);
       const res = await fetch(req);
       if (res.ok || res.type === 'opaque') e.waitUntil(cache.put(url, res.clone()).catch(() => {}));

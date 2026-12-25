@@ -5,18 +5,18 @@ import { World } from './world.js';
 import { Post } from './post.js';
 import { Flight, CameraRig, CAMERA_MODES, sizeScale, FIRST_SIZE } from './flight.js';
 import { Sound } from './audio.js';
-import { Shell } from './shell.js';
+import { Shell, Keeping } from './shell.js';
 import { PadNav } from './padnav.js';
 import { Haptics } from './haptics.js';
-import { SFX, VOICE, MUSIC } from './sounds.js';
+import { offlineList } from './sound-store.js';
 import { game, emit, on } from './game.js';
 import { Takeoff } from './takeoff.js';
-import { Governor, Beat } from './governor.js';
+import { Governor, Beat, Pacer } from './governor.js';
 
 // Everything else. It is asked for at the same moment as the scripts above (index.html lists them all, these after those), but the
 // game does not wait for it to begin: the sky and the clouds are made while it comes, and boot() waits for it where the
 // first of it is needed. (tools/preload.mjs reads this list: keep each one as plain as these.)
-let makePhoto, makeReplay, makeKillCam, makeLanding, Controls, Jet, Combat, MSL, EMSL, PLAYER_TARGET, Hud, between, rockSoon, friendAhead, openBook, paintFor, scenery, arsenal, missions, hangar;
+let makePhoto, makeReplay, makeKillCam, makeLanding, Controls, Jet, Combat, MSL, EMSL, PLAYER_TARGET, Hud, between, rockSoon, friendAhead, bringsWith, openBook, paintFor, scenery, arsenal, missions, hangar;
 let ahead = null;                                // work done a step a frame while nobody is flying (src/ahead.js)
 let rock = null;                                 // what touching the gorge's walls costs (src/scrape.js)
 let aimer = null;                                // the touch of help with the gun close up (src/aim.js)
@@ -25,7 +25,7 @@ const rest = Promise.all([
   import('./ahead.js'), import('./scrape.js'), import('./photo.js'), import('./aim.js'),
   import('./replay.js'), import('./killcam.js'), import('./paint-own.js'), import('./landing.js'),
 ]).then(([j, c, h, k, s, a, w, r, p, i, e, q, o, z]) => {
-  ({ Jet } = j); ({ Combat, MSL, EMSL, PLAYER_TARGET } = c); ({ Hud } = h); ({ Controls } = k); ({ friendAhead } = w); ({ between, rockSoon } = r); ({ makePhoto } = p); ({ makeReplay } = e); ({ makeKillCam } = q); ({ makeLanding } = z);
+  ({ Jet } = j); ({ Combat, MSL, EMSL, PLAYER_TARGET } = c); ({ Hud } = h); ({ Controls } = k); ({ friendAhead, bringsWith } = w); ({ between, rockSoon } = r); ({ makePhoto } = p); ({ makeReplay } = e); ({ makeKillCam } = q); ({ makeLanding } = z);
   scenery = s.install; arsenal = a.install; ({ openBook, paintFor } = o);
   ahead = new w.Ahead(); rock = new r.Scrape(); aimer = new i.Aim();
   if (!STILL) game.ahead = ahead;                  // (the test rig has no frames of its own: there everything is built when it is asked for)
@@ -114,7 +114,7 @@ let atmo, world, post, flight, rig, controls, jet, combat, hud;
 const QUALITIES = ['auto', 'best', 'smooth'];
 let quality = params.get('q') ?? store.get('picture', store.get('quality', '') === 'smooth' ? 'smooth' : 'auto');
 if (!QUALITIES.includes(quality)) quality = 'auto';
-const gov = new Governor({ mode: quality, get: k => store.get(k, null), set: (k, v) => store.set(k, v) }), beat = new Beat();
+const gov = new Governor({ mode: quality, get: k => store.get(k, null), set: (k, v) => store.set(k, v) }), beat = new Beat(), pacer = new Pacer();
 let governing = !STILL && params.get('gov') !== '0';      // ?gov=0: stay at the first step (to measure against); ?gov=5: stay at step 5
 if (/^[1-9]$/.test(params.get('gov') ?? '')) { gov.step = Math.min(8, +params.get('gov')); governing = false; }
 else if (!governing) gov.step = gov.range.start === 2 ? 0 : gov.range.start;
@@ -567,6 +567,14 @@ function workAhead() {
   }
   ahead.step();
 }
+// As a mission is briefed (the sound is told of it then, to fetch its lines) what it brings is built behind the words, a step a frame: a rival's own aircraft, the
+// cruiser, the submarine, the mountain base. As they arrived they took 13 to 25 ms of a frame of the flight.
+function bringAhead(mission) {
+  if (NOWARM || !combat || !mission || typeof mission !== 'object') return;
+  const { aircraft, big } = bringsWith(mission);
+  for (const id of aircraft) ahead.want('friend:' + id, () => friendAhead(id, combat, jet), true);
+  for (const k of big) { const e = combat[k], look = e?.look; if (e && !look?.built) ahead.want(k, () => (e.ahead ? e.ahead() : look.ahead()), true); }
+}
 let replay = null;                               // replay: the flight just flown, seen again (src/replay.js) end replay
 let killcam = null;                              // replay: a glimpse from the missile's eye (src/killcam.js) end replay
 let landing = null;                              // replay: the landing (src/landing.js) end replay
@@ -577,6 +585,7 @@ const idle = { ...still };
 function tick(now) {
   requestAnimationFrame(tick);
   if (document.hidden || lost) { last = now; return; }
+  if (!pacer.due(now)) return;                    // (a 120 a second screen: every second beat, evenly)
   const took = now - last;                        // ms since the last frame began
   const dt = Math.min(0.05, Math.max(0.001, beat.smooth(took) / 1000));
   last = now;
@@ -642,7 +651,7 @@ function tick(now) {
   watch(took, !still_);
   hudClock += dt;
   if (hudClock > 0.1) {
-    hudClock = 0;
+    hudClock = 0; noteMusic();
     if (started) readouts();      // (the readouts are out of sight on the title screen)
     if (started && !paused && !film.on && !landing?.on) {
       const low = lowOverLand();
@@ -701,7 +710,7 @@ function setPaused(v) {
   if (v) $('row-enemies').hidden = mode !== 'free';      // (a mission's enemies are its own business: the switch would do nothing)
   if (v) skyRow();
   if (v) { nav.forget(ui.menu); $('resume').focus({ preventScroll: true }); }      // the ring starts on Resume every time
-  if (v) pauseDraws = 2; else ui.help.hidden = true;
+  if (v) { pauseDraws = 2; keeping.next(); } else ui.help.hidden = true;
   emit('pause', v);
 }
 // Leave the title screen and fly. opts.mode is 'free' (waves of enemy jets, for ever) unless a part of the game
@@ -737,8 +746,9 @@ function end() {
   photo?.leave(true);
   film.finish('skip');
   endedAt = performance.now();
-  store.set('flown', '1'); saveEverything();
+  store.set('flown', '1');
   started = false; paused = false; mode = 'free';
+  saveEverything();
   ui.menu.hidden = true; ui.help.hidden = true;
   hud.goal = false; hud.terrain = false; hud.marks = null;
   haptics.stop();
@@ -832,12 +842,13 @@ async function boot() {
   flight = new Flight();
   flight.crowded = (x, z) => crowded(combat?.enemies, x, z) || crowded(combat?.friends, x, z);
   jet = new Jet(renderer, world, atmo, chosen('jet'));
-  if (params.has('leanshade')) jet.sun.shadow.map = shadowPicture(jet.sun.shadow.mapSize);      // (not looked at in a browser yet: ask for it with ?leanshade=1)
+  jet.sun.shadow.map = shadowPicture(jet.sun.shadow.mapSize);      // (compared in round 13: the same picture, to within what two drawings of one picture differ by)
   jet.scene.add(world.makeBackdrop());          // the sky and the sea, drawn with the scene and behind it (src/world.js)
   renderer.setOpaqueSort(solidFirst);
   post.final.u.uProbe.value = jet.probeRT.texture;
   combat = new Combat({ jet, world, flight });
   combat.onToast = toast;
+  const tellSound = sound.expect; sound.expect = function (m) { tellSound.call(this, m); try { bringAhead(m); } catch (e) { console.warn('ahead', e); } };      // (missions.js says it as it puts a briefing up)
   // A hit shakes the camera and flashes the edge of the screen red. The fight says when (not for every round of
   // a burst); its 'hit' news, sent straight after, says whether it was only a graze, which gets a smaller one.
   let hitDue = false;
@@ -1015,13 +1026,23 @@ function showTitle() {
   last = performance.now();
   requestAnimationFrame(tick);
 }
-let savedAll = false;
+// What the saved copy keeps of the sound (offlineList in sound-store.js): 13 MB after the first flight, then 8 more, then each track of music once it has
+// been heard. (All 60 MB were asked for at once until round 13, most of it music nobody had come to yet.) Only between flights: see Keeping, shell.js.
+const heardMusic = new Set();
+const keeping = new Keeping({ send: files => shell.keepAlso(files), busy: () => started && !paused });
+navigator.serviceWorker?.addEventListener?.('message', e => { if (e.data?.type === 'kept' && e.data.few) keeping.answered(e.data); });
 function saveEverything() {
-  if (savedAll || params.has('nosw') || (navigator.connection?.saveData && !shell.standalone)) return;      // (not when the phone asks sites to spare its data, unless the game is installed)
-  savedAll = true;
-  const clips = Object.values(SFX).flatMap(x => x.files.map(f => `audio/sfx/${f}.mp3`))
-    .concat(Object.values(VOICE).flatMap(g => g.lines.flatMap(l => l.slice(1).map(f => `audio/voice/${f}.mp3`))), Object.values(MUSIC).flatMap(v => Array.isArray(v) ? v : Object.values(v)).map(m => `audio/music/${m[0]}.mp3`));
-  shell.keepAlso(clips);
+  if (params.has('nosw') || (navigator.connection?.saveData && !shell.standalone)) return;      // (not when the phone asks sites to spare its data, unless the game is installed)
+  const o = offlineList();
+  keeping.add([...o.now, ...o.later, ...heardMusic]);
+}
+// (which tracks have been heard: looked at with the readouts, ten times a second, and only two words are compared)
+let songA = '', songB = '';
+function noteMusic() {
+  keeping.next();                               // (nothing, unless a lot is due: an answer that never came, or a connection that was gone)
+  const a = sound.deck?.fight.el.src, b = sound.deck?.calm.el.src;
+  if (a && a !== songA) { songA = a; heardMusic.add(a.slice(a.indexOf('audio/'))); }
+  if (b && b !== songB) { songB = b; heardMusic.add(b.slice(b.indexOf('audio/'))); }
 }
 game.saveEverything = saveEverything;
 
@@ -1045,6 +1066,7 @@ function installTestHook() {
       flight.pos.set(...(o.pos ?? [25600, 3000, 38400]));
       flight.heading = (o.hdg ?? -20) * DEG; flight.pitch = (o.pitch ?? 0) * DEG; flight.bank = (o.bank ?? 0) * DEG;
       flight.boost = o.boost ?? 0; flight.speed = o.speed ?? 260; flight.turn = o.turn ?? 0;
+      if (o.gear != null) { flight.gear = o.gear; jet.inputs?.gearNow?.(o.gear); }
       flight._sync();
       // (for pictures of the flight display and of the pilot under G: slide the flight path off the nose by `aoa`
       // degrees, set the G and how far a long pull has told on the pilot)

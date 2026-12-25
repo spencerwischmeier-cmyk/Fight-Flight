@@ -22,6 +22,7 @@ import { makePlume, dressPlume, setPlume, Burner, engineOf } from './plume.js';
 import { airframeById, FIRST_JET } from './airframes.js';
 import { makeSuit, turnHead } from './pilot-suit.js';
 import { showHurt, withRibs } from './aircraft/hurt.js';
+import { withMoves, places, placeJoints } from './jet-join.js';
 import { Tanks } from './aircraft/tanks.js';
 import { leanOnNose } from './aircraft/hook.js';
 import { mountAircraft, Inputs, poseMovers, madeUpGear, dropShape, glassPlan, showWicks } from './jet-mount.js';
@@ -874,7 +875,8 @@ export class Jet {
     this.mats = makeMaterials(veil, paint, this.petals, this.head, this.hurt, this.day, { value: world?.noise ?? null }, this.soak, this.flown);
     this.veil = veil;
     this.own = m => { m.userData.shine = true; m.userData.day = this.day; return veil(m); };      // (as makeMaterials does for the jet's own surfaces)
-    this.skin = this.mats.skin;
+    // (its flaps and rudders in one drawing, its legs in another: src/jet-join.js; the canopy's frame wears the legs' program)
+    this.skin = withMoves(this.mats.skin); const legs = places(); for (const k of ['gear', 'tyre', 'frame']) withMoves(this.mats[k], legs);
     this.glass = { clear: this.mats.canopy, framed: this.mats.canopyFramed };
 
     // what the pilot sees around them, shown only in the cockpit view. It was built round the first jet's seat:
@@ -1012,7 +1014,7 @@ export class Jet {
       anchorNow(this.model, this.pose, S.rails[i], this._v);
       mesh.setMatrixAt(mesh.count++, this._m.makeTranslation(this._v.x, this._v.y - S.hang[kind], this._v.z));
     }
-    for (const k in S.mesh) S.mesh[k].instanceMatrix.needsUpdate = true;
+    for (const k in S.mesh) { const m = S.mesh[k], any = m.count > 0; if (m.visible !== any) m.visible = any; if (any) m.instanceMatrix.needsUpdate = true; }      // (none of a kind left on the rails: no drawing, and no shadow, of nothing)
     // (the reflection's missiles are the same ones: they share the places just worked out)
     const R = this.mirror?.stores;
     if (R) for (const k in R) R[k].count = S.mesh[k]?.count ?? 0;
@@ -1159,7 +1161,7 @@ export class Jet {
     const body = this.body = mountAircraft(model, this.mats, this.glow);
     this.group.add(body.group);
     body.group.add((this.tally ??= new Tally(this.mats.tally)).mesh);
-    this.mesh = { ...body.mesh, discs: body.discs }; this.movers = body.movers;
+    this.mesh = { ...body.mesh, discs: body.discs }; this.movers = body.movers; if (body.movers.joints) placeJoints(body.movers.joints);
     // what sits under the glass (by its material, whatever the piece is called): hidden in the cockpit view
     const M = this.mats;
     this.under = [];

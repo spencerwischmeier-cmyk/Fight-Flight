@@ -131,7 +131,7 @@ export class World {
   // How much work the clouds may be. Safe in flight: no shader is built and the clouds do not flicker.
   setCost(q) {
     const was = this.q, k = q.stride ?? 1;
-    this.q = q;
+    this.q = q; this.spare = q.spare ?? 0;                 // (the small things of others: LADDER in governor.js)
     this.cloudPass.u.uMarch.value.set(0.022 * k, 24 * (1 + (k - 1) * 0.45), 900 * (1 + (k - 1) * 0.6), q.steps);
     this.cloudPass.u.uLightN.value.set(q.lightSteps, q.lightHold ?? 0);
     if (this.width && was?.cloudScale !== q.cloudScale) this._cloudTargets();
@@ -211,6 +211,7 @@ export class World {
   // The clouds of two skies at once, `a` giving way to `b` along a front (sky-front.js): { cov, top, N, data } maps and their looks as
   // for setClouds, `foul` as in MixedMap. meetAt(k) moves it on; setClouds(b's) ends it. A few rows of the map are worked out and
   // sent to the chip each frame (16 of 512: about 0.2 ms), so the line moves on without a stall.
+  knowMap(map) { ceilingOf(map); }                          // (its one slow question, asked a frame early: sky-change.js)
   // `split`: the two layers lie at quite different heights (dawn's, the mist's). Then each keeps its own height, thickness and
   // look on its own side of the line, with a strip of open sky between them.
   meetClouds(a, b, lookA, lookB, front, foul, split) {

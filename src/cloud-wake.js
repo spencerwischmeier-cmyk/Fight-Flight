@@ -9,6 +9,7 @@ import { FAR_PARS } from './effects.js';
 
 export const MOST = 64, LIFE = 1.5;                                    // shreds at once; seconds one lasts
 const OUT = 1.0, IN = 0.12;                                            // how long an aircraft goes on shedding them; how thick a cloud must be to count
+const SHREDS = [42, 42, 30, 20];                                       // a second off your own aircraft, by how much the governor wants spared (governor.js)
 const near = d => d - 65536 * Math.round(d / 65536);
 
 // Has this aircraft just come out? `s` is what is remembered of it: { inside, until, next }. Says how much it sheds now, 0 to 1.
@@ -94,7 +95,7 @@ export class CloudWake {
     const f = game.flight, C = game.combat, W = this.world, g = this.glow.value; let glow = 0;
     if (f?.pos && f.forward && game.started && !C?.player?.dead) {
       const c = W.cloudAt?.(f.pos.x, f.pos.y, f.pos.z) ?? 0, k = shedding(this.me, c, time), v = f.speed ?? 250;
-      this.owed = k > 0 && dt > 0 ? (this.owed ?? 0) + dt * 42 * k : 0;
+      this.owed = k > 0 && dt > 0 ? (this.owed ?? 0) + dt * SHREDS[W.spare ?? 0] * k : 0;
       while (this.owed >= 1) { this.owed--; this._tear(f.pos, f.forward, v, time - this._rnd() * dt); }
       glow = Math.min(1, c * 1.8) * Math.min(1, Math.max(0, f.spool ?? f.boost ?? 0)) * 0.9;
       if (glow > 0.01) { g.x = f.pos.x - f.forward.x * 11; g.y = f.pos.y - f.forward.y * 11; g.z = f.pos.z - f.forward.z * 11; }

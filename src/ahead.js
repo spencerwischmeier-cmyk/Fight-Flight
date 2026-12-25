@@ -64,3 +64,18 @@ export function* friendAhead(id, combat, jet) {
   if (M.kinds[id] === undefined) M._begin(id);
   for (let n = 0; n < 900 && M.job; n++) { M.work(3); yield; }
 }
+
+// What a mission is going to bring that takes long to build, told from its plan: { aircraft: [ids of rivals' and friends' own aircraft], big: ['cruiser', 'submarine',
+// 'hideout'] }. (Built as they arrived they cost a frame of 13 to 25 ms of script in the middle of a flight; main.js has them built behind the briefing.)
+export function bringsWith(mission) {
+  const aircraft = new Set(), big = new Set(), seen = new Set();
+  const look = (o, d) => {
+    if (!o || typeof o !== 'object' || seen.has(o) || d > 8) return;
+    seen.add(o);
+    if (o.type === 'boat' || o.type === 'salvo') big.add('submarine');
+    if (typeof o.aircraft === 'string' && o.aircraft !== 'transport') aircraft.add(o.aircraft);
+    for (const k in o) { if ((k === 'cruiser' || k === 'hideout') && o[k]) big.add(k); look(o[k], d + 1); }
+  };
+  look(mission, 0);
+  return { aircraft: [...aircraft], big: [...big] };
+}

@@ -210,7 +210,8 @@ export class Trees {
   }
   // The light has moved (a new sky) or the land is drawn coarser or finer: the ground textures follow, one at a time.
   refresh(step) { this.step = step; for (const h of this.homes) h.stale = true; }
-  update(camera, smooth) {
+  // `spare`, 0 to 3: how much the governor wants given up (governor.js): fewer trees, and the near ones only from lower down
+  update(camera, smooth, spare = 0) {
     const c = camera.position;
     let home = null, dx = 0, dz = 0;
     if (c.y < 2600) for (const h of this.homes) {
@@ -219,7 +220,7 @@ export class Trees {
     }
     // (made ready ahead of being needed: at most one a frame, about a millisecond)
     for (const h of this.homes) if (h.stale) { const old = h.tex; h.tex = groundTexture(h.isl, h.shade?.().lit, h.fine ? 1 : this.step); h.stale = false; old?.dispose(); if (this.now === h) this.now = null; break; }
-    this.mesh.visible = !!(home && home.tex); this.close.visible = this.mesh.visible && !smooth && c.y < 1700;
+    this.mesh.visible = !!(home && home.tex); this.close.visible = this.mesh.visible && !smooth && spare < 3 && c.y < 1700 - 350 * spare;
     if (this.inside && home?.field) this.mesh.visible = this.close.visible = false;
     if (!this.mesh.visible) { if (!this.u.uGround.value) this._wear(this.homes[0]); return; }
     if (this.now !== home) this._wear(home);
@@ -231,7 +232,7 @@ export class Trees {
     const a = RINGS[0].ahead + 200 * out, near2 = CLOSE.ahead + 270 * out;
     this.u.uMid.value.set(dx + fx * a, dz + fz * a, dx + fx * b, dz + fz * b);
     this.u.uClose.value.set(dx + fx * near2, dz + fz * near2, this.close.visible ? (CLOSE.half - 1) * RINGS[0].step : 0);
-    this.mesh.geometry.instanceCount = smooth ? Math.round(this.count * 0.6) : this.count;
+    this.mesh.geometry.instanceCount = Math.round(this.count * (smooth ? 0.6 : 1 - 0.1 * spare));
   }
   // the trees round the airfield are drawn by around.js: none of these there, and none at all for whoever is well inside that country
   stood(yes, c) {

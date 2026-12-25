@@ -49,14 +49,14 @@ await page.waitForFunction(() => navigator.serviceWorker.controller || navigator
 const counts = async () => page.evaluate(async () => { const out = {}; let bytes = 0; for (const name of await caches.keys()) { const c = await caches.open(name), keys = await c.keys(); out[name] = keys.length;
   for (const k of keys) { const r = await c.match(k); bytes += (await r.clone().arrayBuffer()).byteLength; } } return { out, mb: +(bytes / 1048576).toFixed(2) }; });
 await sleep(3000); await page.evaluate(() => window.__game.saveEverything());      // (the sounds and music are kept once a flight has been flown: asked for here)
-let saved, wanted = await page.evaluate(async () => { const m = await import('./src/sounds.js'); return Object.values(m.SFX).flatMap(x => x.files).length + Object.values(m.VOICE).flatMap(g => g.lines.flatMap(l => l.slice(1))).length + Object.values(m.MUSIC).flatMap(v => Array.isArray(v) ? v : Object.values(v)).length; });
+let saved, wanted = await page.evaluate(async () => { const o = (await import('./src/sound-store.js')).offlineList(); return o.now.length + o.later.length; });      // (and any track of music that has been heard by then)
 for (let i = 0; i < 60; i++) { saved = await counts(); const n = Object.values(saved.out).reduce((a, b) => a + b, 0); if (n >= wanted + 20) break; await sleep(1000); }
 console.log('  saved copy:', JSON.stringify(saved), `(${wanted} sound files wanted)`);
 const list = await page.evaluate(async () => { const all = []; for (const name of await caches.keys()) for (const k of await (await caches.open(name)).keys()) all.push(k.url); return all; });
 check('code saved', list.some(u => u.endsWith('/src/main.js')) && list.some(u => u.endsWith('/src/audio.js')) && list.includes(base));
 check('three.js saved', list.filter(u => /\/lib\/three-[^/]+\/three\.(module|core)\.js$/.test(u)).length === 2);
 check('fonts saved', list.some(u => u.includes('fonts.googleapis.com')) && list.some(u => u.includes('fonts.gstatic.com')), list.filter(u => u.includes('fonts.g')).map(u => u.split('/')[2]).join(' '));
-check('sounds saved', list.filter(u => u.includes('/audio/')).length === wanted, `${list.filter(u => u.includes('/audio/')).length} of ${wanted}`);
+check('sounds saved', list.filter(u => u.includes('/audio/')).length >= wanted, `${list.filter(u => u.includes('/audio/')).length} of ${wanted}`);
 const inst = await cdp.send('Page.getInstallabilityErrors');
 check('the browser finds nothing against installing it', inst.installabilityErrors.length === 0, JSON.stringify(inst.installabilityErrors).slice(0, 300));
 

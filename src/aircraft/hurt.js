@@ -11,6 +11,7 @@
 //   showHurt(...)         both of them, called by the jet every frame (src/jet.js), so a replay and the photo mode show it too
 import * as THREE from 'three';
 import { HURT_SPOTS } from './hurt-spots.js';
+import { apart } from '../jet-join.js';
 
 export { HURT_SPOTS };
 export const hurtStage = damage => (damage >= 74 ? 3 : damage >= 48 ? 2 : damage >= 20 ? 1 : 0);
@@ -372,6 +373,7 @@ export function wearHurt(jet, wanted, side = jet?.hurtSide ?? 1) {
     const I = m.geo.index, l = m.lists[stage]; I.array.set(l); I.array.fill(0, l.length); I.needsUpdate = true;
     if (m.opens[stage]) Object.assign(m.geo.userData.open, m.opens[stage]);
     m.stage = stage;
+    apart(jet.movers, m.geo, stage > 0 && l !== m.lists[0]);      // (a torn flap is drawn by itself: src/jet-join.js)
   }
   e.stage = stage;
 }

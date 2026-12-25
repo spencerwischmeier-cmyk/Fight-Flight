@@ -873,19 +873,21 @@ export function install() {
     let tasks = [], ready = 0;                               // ready: 0 nothing, 1 to be seen from afar, 2 all of it
     const plan = () => {
       ready = 0;
-      // (its shadows in eight goes. Which sky it is, is asked as the first of these is done: this may be called in the middle of a change)
+      // (its shadows in sixteen goes. Which sky it is, is asked as the first of these is done: this may be called in the middle of a change)
       tasks = [() => {
         const sh = shadeFor.get(sky), p = skies[sky], old = hours.k < 0.1, el = old || !late[sky] ? p.el : p.el + (late[sky].el - p.el) * hours.k, az = p.az * Math.PI / 180, tan = Math.tan(el * Math.PI / 180), n = (isl.n + 1) ** 2, into = { lit: new Uint8Array(n), open: new Uint8Array(n) };
-        tasks.unshift(...(sh[k] && old ? [] : [0, 1, 2, 3, 4, 5, 6, 7].map(q => () => { shadeIsland(isl, Math.sin(az), -Math.cos(az), tan, q * 32, q < 7 ? q * 32 + 32 : 1e9, into); if (q === 7 && old) sh[k] = into; })), () => { frost.shade = sh[k] && old ? sh[k] : into; });      // (the sun may have moved since this sky went up, sky-hours.js: then with the sun where it is)
+        tasks.unshift(...(sh[k] && old ? [] : Array.from({ length: 16 }, (_, q) => () => { shadeIsland(isl, Math.sin(az), -Math.cos(az), tan, q * 16, q < 15 ? q * 16 + 16 : 1e9, into); if (q === 15 && old) sh[k] = into; })), () => { frost.shade = sh[k] && old ? sh[k] : into; });      // (the sun may have moved since this sky went up, sky-hours.js: then with the sun where it is)
       }, () => { remake(frost, frost, 'mid', 3 * (detail || 1)); remake(frost, frost, 'far', 6); ready = 1; }, ...extras.map(f => () => { if (!f.done) { f.done = true; f(); } }), () => { const sh = [...shadeFor.get(sky)]; sh[k] = frost.shade; shadeThing(frost.huts, sh); shadeBergs(); },
         ...partTasks(frost), () => { ready = 2; }];
     };
     frost.plan = () => { if (frost.planned) plan(); };
     seeNorth = (c, fade, camera) => {
       const d = northNear = Math.hypot(c.dx, c.dz), p = frost.mesh.position;
-      if (isl.grow) isl.grow(d < COMING ? 20 : 3);
-      else if (d < COMING && !frost.planned) { frost.planned = true; plan(); }
-      if (d < COMING) {
+      // (asked for by the longer side, not the distance: across a corner it can be seen from 44 km, and was then made all at once, a frame of 18 ms)
+      const soon = Math.max(Math.abs(c.dx), Math.abs(c.dz)) < COMING;
+      if (isl.grow) isl.grow(soon ? 6 : 3);
+      else if (soon && !frost.planned) { frost.planned = true; plan(); }
+      if (soon) {
         if (!frost.planned && fade > 0.004) { isl.grow?.(); frost.planned = true; plan(); }
         if (tasks.length) tasks.shift()();
         while (tasks.length && ((fade > 0.004 && ready < 1) || (d < NEARBY && ready < 2))) tasks.shift()();      // (a flight that begins here, or a new sky over it)
@@ -1132,7 +1134,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     shared.uTime.value = time; shared.uAmbK.value = look.amb; shared.uSunK.value = look.sun;
     if (lights) lights.visible = lamps.value > 0.001;
     seeTowns(camera); seeField(camera);
-    trees?.update(camera, step === 2);
+    trees?.update(camera, step === 2, world.spare);
     life?.update(camera, step === 2);
     // how near the closest waterfall is, 1 at its foot and 0 from 1,500 m on, for whoever makes its sound
     let fall = 1500;
@@ -1224,8 +1226,16 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     return sh;
   };
   let sky = 'dusk', skyMs = 0, shine = 1;
+  let shading = 0;
+  // (as the weather turns in flight: a piece a frame, where all at once it was a frame of 12 ms)
+  const shadeSoon = name => {
+    const sh = shadesOf(name), mine = ++shading, go = f => jobs.push(() => { if (mine === shading) f(); });
+    for (let k = 0; k < items.length; k++) if (!items[k].lazy) items[k].shade = sh[k];
+    if (items.length) go(() => setDetail(detail));
+    go(() => shadeBuilt(sh)); for (const t of [...towns, ...crags]) go(() => shadeTowns(sh, t)); go(() => shadeClose(sh[islands.indexOf(big)]));
+  };
   const shadeLand = name => {                             // the shadows the hills throw with the sun where that sky has it
-    const sh = shadesOf(name);
+    const sh = shadesOf(name); shading++;
     for (let k = 0; k < items.length; k++) if (!items[k].lazy) items[k].shade = sh[k];      // (the north sees to its own: its plan)
     if (items.length) setDetail(detail);
     shadeBuilt(sh); shadeTowns(sh); shadeClose(sh[islands.indexOf(big)]);
@@ -1341,7 +1351,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     ready: name => !!late[name] && atmo.kept.has(keyOf(name)) && !!shadeFor.get(keyOf(name))?.every((s, k) => s || items[k]?.lazy) });
   hours.sky(sky);
   const change = makeSkyChange({ atmo, world, skies, storm, setSky, hour: () => hours.here(), prepareSky: name => prepareSky(name, true), now: () => sky, busy: () => jobs.length > 0,
-    clouds: cloudsOf, shade: shadeLand, weather: wake, turned: name => { hours.spent.delete(name); if (sky !== name) { sky = name; mood(); emit('sky:change', name); } },
+    clouds: cloudsOf, shade: shadeSoon, weather: wake, turned: name => { hours.spent.delete(name); if (sky !== name) { sky = name; mood(); emit('sky:change', name); } },
     mirror: (from, to, k) => {
       if (jet.studio) return;
       if (!melt.rt && !(envFor.get(from) && envFor.get(to) && melt.begin(envFor.get(from), envFor.get(to)))) return;

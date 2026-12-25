@@ -17,16 +17,19 @@
 // Every rung: `size` of the picture each way (1: as sharp as the setting allows), the clouds (`cloudScale`, `steps`,
 // `lightSteps`, `lightHold`, `stride`: see world.js), `shadowEvery` how many frames one drawing of the shadows serves, and `cost`, a
 // rough guess at the chip's work beside step 0 (the texture reads of docs/SPEED.md's table, among the clouds).
+// `spare` (round 13): how much of the small things is given up, 0 to 3, first of all: `world.spare`, and whoever draws
+// them asks there. The last wisps of old smoke and how much of it may lie over itself (combat.js), the shreds of cloud (cloud-wake.js),
+// how many trees and up to what height the near ones (trees.js), how often the passing of time is worked out (sky-hours.js).
 export const LADDER = [
-  { size: 1, cloudScale: 3, steps: 80, lightSteps: 5, lightHold: 0, stride: 1, shadowEvery: 1, cost: 1 },
-  { size: 1, cloudScale: 3, steps: 64, lightSteps: 4, lightHold: 1, stride: 1.25, shadowEvery: 2, cost: 0.91 },
-  { size: 1, cloudScale: 4, steps: 56, lightSteps: 4, lightHold: 1, stride: 1.4, shadowEvery: 2, cost: 0.8 },
-  { size: 0.91, cloudScale: 4, steps: 56, lightSteps: 4, lightHold: 1, stride: 1.55, shadowEvery: 2, cost: 0.66 },
-  { size: 0.82, cloudScale: 4, steps: 52, lightSteps: 4, lightHold: 1, stride: 1.65, shadowEvery: 2, cost: 0.54 },
-  { size: 0.74, cloudScale: 4, steps: 48, lightSteps: 3, lightHold: 1, stride: 1.8, shadowEvery: 2, cost: 0.43 },
-  { size: 0.66, cloudScale: 4, steps: 44, lightSteps: 3, lightHold: 1, stride: 1.9, shadowEvery: 3, cost: 0.34 },
-  { size: 0.58, cloudScale: 4, steps: 40, lightSteps: 3, lightHold: 2, stride: 2, shadowEvery: 3, cost: 0.26 },
-  { size: 0.5, cloudScale: 4, steps: 36, lightSteps: 2, lightHold: 2, stride: 2.2, shadowEvery: 3, cost: 0.19 },
+  { size: 1, cloudScale: 3, steps: 80, lightSteps: 5, lightHold: 0, stride: 1, shadowEvery: 1, spare: 0, cost: 1 },
+  { size: 1, cloudScale: 3, steps: 64, lightSteps: 4, lightHold: 1, stride: 1.25, shadowEvery: 2, spare: 1, cost: 0.91 },
+  { size: 1, cloudScale: 4, steps: 56, lightSteps: 4, lightHold: 1, stride: 1.4, shadowEvery: 2, spare: 2, cost: 0.8 },
+  { size: 0.91, cloudScale: 4, steps: 56, lightSteps: 4, lightHold: 1, stride: 1.55, shadowEvery: 2, spare: 2, cost: 0.66 },
+  { size: 0.82, cloudScale: 4, steps: 52, lightSteps: 4, lightHold: 1, stride: 1.65, shadowEvery: 2, spare: 2, cost: 0.54 },
+  { size: 0.74, cloudScale: 4, steps: 48, lightSteps: 3, lightHold: 1, stride: 1.8, shadowEvery: 2, spare: 3, cost: 0.43 },
+  { size: 0.66, cloudScale: 4, steps: 44, lightSteps: 3, lightHold: 1, stride: 1.9, shadowEvery: 3, spare: 3, cost: 0.34 },
+  { size: 0.58, cloudScale: 4, steps: 40, lightSteps: 3, lightHold: 2, stride: 2, shadowEvery: 3, spare: 3, cost: 0.26 },
+  { size: 0.5, cloudScale: 4, steps: 36, lightSteps: 2, lightHold: 2, stride: 2.2, shadowEvery: 3, spare: 3, cost: 0.19 },
 ];
 // Where each choice of "Picture" may move, and where it begins when nothing is remembered. "Best looking" gives way
 // too, but only so far: a picture that cannot be played helps nobody.
@@ -148,5 +151,28 @@ export class Beat {
     const pay = Math.max(-0.25, Math.min(0.25, this.owed * 0.1));
     this.owed = Math.max(-20, Math.min(20, this.owed - pay));
     return best + pay;
+  }
+}
+
+// A screen that comes round 100 times a second or more (some phones: 120) would show a picture that takes 10 ms for one beat and the next for two:
+// that trembles, though the average is high. There every second beat is drawn on, or whichever is nearest to 60 a second, evenly, and
+// the chip rests in between. The screen's beat is the middle one of the last so many calls; on any other screen every call is drawn on, as ever.
+export class Pacer {
+  constructor() { this.gaps = new Float64Array(31); this.n = 0; this.last = -1; this.drawn = -1e9; this.beat = 1000 / 60; this.every = 1; this.sum = 0; this.sorted = new Float64Array(31); }
+  // called at every beat: is this one to be drawn on?
+  due(now) {
+    const gap = now - this.last; this.last = now;
+    if (gap > 0 && gap < 60) {
+      this.gaps[this.n++] = gap; this.sum += gap;
+      if (this.n === this.gaps.length) {
+        const mean = this.sum / this.n; this.n = 0; this.sum = 0; this.sorted.set(this.gaps); this.sorted.sort(); this.beat = this.sorted[15];
+        // (a 60 one under load may be told of its frames 26 and 7 ms apart by turns: the middle one can be the 7, but not the mean.
+        // And busy frames swallow beats: seen from here the screen is then a 60 one, every call is drawn on, and that is even too)
+        this.every = this.beat < 10.4 && mean < 12 ? Math.max(1, Math.round(1000 / 60 / this.beat)) : 1;
+      }
+    }
+    if (this.every > 1 && now - this.drawn < (this.every - 0.5) * this.beat && now > this.drawn) return false;
+    this.drawn = now;
+    return true;
   }
 }

@@ -49,7 +49,7 @@ const sun = new THREE.DirectionalLight(); scene.add(sun, new THREE.HemisphereLig
 // (the surroundings' light, as the game hands it over: the glass cannot be put together without it)
 const around = new THREE.DataTexture(new Uint8Array(4 * 768 * 1024), 768, 1024); around.mapping = THREE.CubeUVReflectionMapping; scene.environment = around;
 const seen = new Set(); let torn = false;
-for (const [name, m] of Object.entries(jet.mats)) for (const mat of [m].flat()) {
+for (const [name, m] of Object.entries({ ...jet.mats, 'moving surfaces shadow': jet.mats.skin.moves.depth })) for (const mat of [m].flat()) {
   if (!mat?.isMaterial || seen.has(mat)) continue; seen.add(mat);
   const g = new THREE.BoxGeometry(), mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.receiveShadow = true;
   const from = pairs.length; scene.add(mesh); mat.visible = true;
@@ -57,12 +57,32 @@ for (const [name, m] of Object.entries(jet.mats)) for (const mat of [m].flat()) 
   scene.remove(mesh);
   pairs.slice(from).forEach((p, i) => {
     const f = path.join(dir, name + (i || '')); fs.writeFileSync(f + '.vert', p[0]); fs.writeFileSync(f + '.frag', p[1]); args.push(`the jet's ${name}`, f + '.vert', f + '.frag');
+    if ((/^(skin|gear|tyre|frame|moving)/.test(name)) && !p[0].includes('uMoves[int(aMove')) { console.log('FAIL', name, 'does not turn its moving surfaces'); process.exitCode = 1; }
     if (name === 'skin') torn = p[1].includes('vNormalMapUv.y > 0.952');
   });
 }
 console.warn = warn;
 const r = spawnSync(exe, args, { encoding: 'utf8', env: { ...process.env, LIBGL_ALWAYS_SOFTWARE: '1' } });
 process.stdout.write((r.stdout + r.stderr).split('\n').filter(l => l && !/MESA|libEGL/.test(l)).join('\n') + '\n');
+// Do the moving pieces come out of these very shaders where their own hinges put them? (Run over every corner by the same driver.)
+{
+  const run = path.join(dir, 'run'), made = spawnSync('gcc', ['-O1', '-w', '-o', run, path.join(root, 'tools/glslrun.c'), '-l:libEGL.so.1', '-l:libGLESv2.so.2'], { encoding: 'utf8' }), v = new THREE.Vector3(), w = new THREE.Vector3(), { poseMovers } = await import('../src/jet-mount.js');
+  poseMovers(jet.model, jet.movers, { roll: 0.8, pitch: -0.6, yaw: 0.7, flap: 0.5, brake: 1, gear: 0.6, bay: 1 }, {}); jet.body.group.updateMatrixWorld(true);
+  const flat = new THREE.Matrix4().copy(jet.body.group.matrixWorld).invert(), m4 = new THREE.Matrix4(), m3 = new THREE.Matrix3();
+  for (const { mesh, list, places } of jet.movers.joints) for (const shader of [mesh.material === jet.mats.skin ? 'skin' : mesh.material === jet.mats.tyre ? 'tyre' : 'gear', 'moving surfaces shadow']) {
+    const stem = [shader, 'gear', 'frame'].map(f => path.join(dir, f)).find(f => fs.existsSync(f + '.vert')), A = mesh.geometry.attributes, n = A.position.count, put = new Float32Array(384 + n * 7), file = path.join(dir, 'corners');
+    places.forEach((M, i) => M.toArray(put, i * 16)); for (let i = 0; i < n; i++) put.set([A.position.getX(i), A.position.getY(i), A.position.getZ(i), A.normal.getX(i), A.normal.getY(i), A.normal.getZ(i), A.aMove.getX(i)], 384 + i * 7);
+    fs.writeFileSync(file + '.in', put); const r = spawnSync(run, [stem + '.vert', file + '.in', file + '.out'], { encoding: 'utf8', env: { ...process.env, LIBGL_ALWAYS_SOFTWARE: '1' } });
+    let off = 0, turned = 0, seen = 0;
+    if (made.status === 0 && r.status === 0) {
+      const raw = fs.readFileSync(file + '.out'), got = new Float32Array(raw.buffer, raw.byteOffset, raw.length / 4), wide = got.length / n; let at = 0;
+      for (const m of list) { m4.multiplyMatrices(flat, m.mesh.matrixWorld); m3.setFromMatrix4(m4); const P = m.mesh.geometry.attributes.position, N = m.mesh.geometry.attributes.normal;
+        for (let k = 0; k < P.count; k++, at++, seen++) { off = Math.max(off, v.fromBufferAttribute(P, k).applyMatrix4(m4).distanceTo(w.set(got[at * wide], got[at * wide + 1], got[at * wide + 2]))); if (wide === 7 && N.getX(k) ** 2 + N.getY(k) ** 2 + N.getZ(k) ** 2 > 0.5) turned = Math.max(turned, v.fromBufferAttribute(N, k).applyMatrix3(m3).normalize().distanceTo(w.set(got[at * 7 + 4], got[at * 7 + 5], got[at * 7 + 6]))); } }
+    }
+    const ok = seen === n && n > 50 && off < 1e-4 && turned < 1e-3; if (!ok) process.exitCode = 1;
+    console.log(`${ok ? 'PASS' : 'FAIL'} ${mesh.name} (${path.basename(stem)}): ${seen} of ${n} corners come out where their hinges put them, off by ${off.toExponential(1)} m at most${turned ? `, facing right within ${turned.toExponential(1)}` : ''} ${r.stdout ?? ''}`);
+  }
+}
 if (!torn) { console.log('FAIL the bare metal inside the holes is not in the skin\'s shader'); process.exitCode = 1; }
 if (r.status || args.length < 9) process.exitCode = 1;
 console.log(process.exitCode ? 'FAILED' : `all passed (${args.length / 3} shaders)`);

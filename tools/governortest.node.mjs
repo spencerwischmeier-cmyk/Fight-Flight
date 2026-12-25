@@ -1,6 +1,6 @@
 // The governor (src/governor.js) against made-up phones: a chip that needs so many ms at full looks, a screen with its
 // own beat (a frame is only ever shown on one), stalls, heat and Low Power Mode.
-import { Governor, Beat, LADDER } from '../src/governor.js';
+import { Governor, Beat, Pacer, LADDER } from '../src/governor.js';
 let bad = 0;
 const check = (what, ok, more = '') => { if (!ok) bad++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${what}${more !== '' ? '  (' + more + ')' : ''}`); };
 const store = () => { const m = new Map(); return { get: k => m.get(k), set: (k, v) => m.set(k, v), m }; };
@@ -40,5 +40,15 @@ const chip = full => s => 2 + full * s.cost;
 { check('every step down is cheaper and no sharper than the one above', LADDER.every((s, i) => !i || (s.cost < LADDER[i - 1].cost && s.size <= LADDER[i - 1].size && s.steps <= LADDER[i - 1].steps))); }
 { const b = new Beat(), r = dice(); let real = 0, given = 0, worst = 0, t = 0, was = 0; for (let i = 1; i < 6000; i++) { const at = Math.round(i * 1000 / 60 + (r() - 0.5)); const ms = at - was; was = at; real += ms; const d = b.smooth(ms); given += d; if (i > 50) worst = Math.max(worst, Math.abs(d - 1000 / 60)); t = Math.max(t, Math.abs(real - given)); } check('the clock: whole-millisecond times come out even', worst < 0.3, `${worst.toFixed(2)} ms off at most`); check('...and never leave the real time', t < 6, `${t.toFixed(1)} ms`); }
 { const b = new Beat(); let g = 0; for (const ms of [16, 17, 33, 34, 50, 17, 16, 210]) g += b.smooth(ms); check('late frames still count for their full length', Math.abs(g - 393) < 6, g.toFixed(1)); }
+{ check('the small things go first: some at step 1, more at 2, all this side of a smaller picture by step 2, and never back', LADDER[0].spare === 0 && LADDER[1].spare === 1 && LADDER[2].spare === 2 && LADDER[2].size === 1 && LADDER.every((s, i) => !i || s.spare >= LADDER[i - 1].spare)); }
+// the screen's beats, `ms` apart, with the browser's rounding: which are drawn on?
+const beats = (ms, n, late = () => false) => { const p = new Pacer(), r = dice(), at = []; let t = 0; for (let i = 1; i < n; i++) { t = i * ms; if (late(i)) continue; if (p.due(t + (r() - 0.5) * 0.8)) at.push(i); } return at.slice(at.findIndex(i => i > 80)); };
+const gaps = at => at.slice(1).map((x, i) => x - at[i]);
+{ const g = gaps(beats(1000 / 120, 1200)); check('a 120 a second screen is drawn on every second beat, never one, never three', g.every(x => x === 2), `${g.length} pictures`); }
+{ const g = gaps(beats(1000 / 60, 600)); check('a 60 one on every beat', g.every(x => x === 1)); }
+{ const g = gaps(beats(1000 / 90, 600)); check('a 90 one on every beat (every second would be 45)', g.every(x => x === 1)); }
+{ const g = gaps(beats(1000 / 30, 300)); check('Low Power Mode on every beat', g.every(x => x === 1)); }
+{ const p = new Pacer(); let t = 0, n = 0, d = 0; for (let i = 0; i < 900; i++) { t += i % 2 ? 26.4 : 6.9; n++; if (p.due(t)) d++; } check('a 60 screen told of its frames unevenly is not taken for a fast one', d === n, `${d} of ${n}`); }
+{ const at = beats(1000 / 60, 600, i => i % 9 === 0), g = gaps(at); check('late frames on a 60 screen are not made later still', g.filter(x => x > 2).length === 0 && g.filter(x => x === 1).length > 400); }
 console.log(bad ? `${bad} checks FAILED` : 'all checks passed');
 process.exit(bad ? 1 : 0);

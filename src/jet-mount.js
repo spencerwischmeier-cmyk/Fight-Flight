@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { poseOf } from './aircraft/index.js';
 import { FAR_FIN } from './jet-paint.js';
+import { joinMovers, placeJoints, jointFrom, still } from './jet-join.js';
 
 // which pieces throw and catch the jet's own shadow: [throws, catches]. Anything not listed is treated like skin.
 const SHADOW = {
@@ -200,7 +201,8 @@ export function showWicks(list, width) {
 // Give a shape's memory on the graphics card back (the copy made for a fin's own strip with it). The numbers stay
 // with whoever built it: drawn again, it is simply sent again.
 export function dropShape(geo) {
-  for (const own of [finFixed.get(geo), doorFixed.get(geo)]) if (own && own !== geo) own.dispose();
+  for (const own of [finFixed.get(geo), doorFixed.get(geo)]) if (own && own !== geo) { own.dispose(); jointFrom(own)?.dispose(); }
+  jointFrom(geo)?.dispose();
   geo.dispose();
 }
 
@@ -245,6 +247,21 @@ export function smoothGlass(geo, passes = 3) {
   return geo;
 }
 
+// The lit back walls of an aircraft's two pipes as one shape, so that they are one drawing (they wear the same glow, by each disc's own uv).
+// Made once for an aircraft; anything unlike two plain discs is left as it is.
+const pairs = new WeakMap();
+function joined(discs) {
+  if (discs.length < 2 || !discs.every(d => d?.index && d.attributes.position && d.attributes.normal && d.attributes.uv)) return discs;
+  let g = pairs.get(discs[0]);
+  if (!g) {
+    g = new THREE.BufferGeometry();
+    for (const [k, n] of [['position', 3], ['normal', 3], ['uv', 2]]) { const all = discs.flatMap(d => Array.from(d.attributes[k].array)); g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(all), n)); }
+    let from = 0; g.setIndex(discs.flatMap(d => { const l = Array.from(d.index.array, i => i + from); from += d.attributes.position.count; return l; }));
+    pairs.set(discs[0], g);
+  }
+  return [g];
+}
+
 // Gives { group, mesh: { name: Mesh }, discs: [Mesh], movers: [{ name, mesh, axis }] }.
 export function mountAircraft(model, materials, glow) {
   const group = new THREE.Group(), mesh = {}, discs = [], movers = [], wicks = [];
@@ -263,7 +280,7 @@ export function mountAircraft(model, materials, glow) {
     if (!geo?.isBufferGeometry) continue;
     mesh[name] = add(name, geo, model.materials?.[name] ?? name);
   }
-  for (const [i, geo] of (model.discs ?? []).entries()) {
+  for (const [i, geo] of joined(model.discs ?? []).entries()) {
     const m = new THREE.Mesh(geo, glow ?? pick('dark'));
     m.name = 'disc' + i; group.add(m); discs.push(m);
   }
@@ -287,6 +304,12 @@ export function mountAircraft(model, materials, glow) {
   // a mover on a mover (a flap on a swinging wing) hangs from its parent: its origin is measured from the parent's hinge
   for (const mv of model.movers ?? []) if (mv?.parent && made[mv.parent] && made[mv.name] && mv.parent !== mv.name) made[mv.parent].add(made[mv.name]);
   if (mesh.skin?.geometry.userData.open) movers.skin = mesh.skin;          // (its wheel wells and weapon bay open and shut: poseMovers)
+  // (the player's flaps and rudders, its legs, its doors: a kind in one drawing, src/jet-join.js; the rods at their edges are then the joint's)
+  group.traverse(m => { if (m.material?.moves) still(m.geometry); });
+  for (const { mesh: { geometry: G } } of joinMovers(group, movers, model) ?? []) {
+    for (const g of G.userData.of) { const i = wicks.indexOf(g); if (i >= 0) { wicks.splice(i, 1); g.setDrawRange(0, Infinity); } }
+    if (G.userData.wicks) wicks.push(G);
+  }
   return { group, mesh, discs, movers, wicks };
 }
 
@@ -401,6 +424,7 @@ export function poseMovers(model, movers, input, pose) {
     else if (m.gearOnly) m.mesh.visible = down;         // (not drawn, and no shadow, while the gear is fully up)
     else if (m.bayOnly) m.mesh.visible = bay;       // (nor the weapon bay while it is shut; with the wheels down its skin is cut too, so its doors are)
   }
+  if (movers.joints) placeJoints(movers.joints);
   return pose;
 }
 

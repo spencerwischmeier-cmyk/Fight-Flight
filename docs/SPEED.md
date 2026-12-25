@@ -56,6 +56,59 @@ but on phones it is known to be dear. **Do not put a blur over the flying pictur
 - Memory: 39 textures, 74 MB (two of 2048x2048 with their smaller copies are 43 of it; the clouds' noise 9), and about
   24 MB more for the picture's own targets at 1688x780. 48 shaders. 77,000 triangles with the shadows' share.
 
+## What rounds 11 and 12 cost a frame (`tools/framecost.chrome.mjs`, round 13)
+
+`node tools/framecost.chrome.mjs <folder> <folder> [out=shots/cost] [only=dusk,fight] [lean]` opens copies of the game side by side and draws the same five staged views turn
+about in software, waiting after every call, so that each thing drawn has its own time; the least of several tries is kept. (On a busy machine two runs of one copy still
+differ by a quarter: believe the ratios between things drawn in one frame, and the counts.) Round 10 against the start of round 13:
+
+| | round 10 | round 13, start |
+|---|---|---|
+| Clouds, looks at a picture for each cloud point (`skysoft`): dusk low, dusk high, noon | 16.9, 27.5, 37.0 | 17.2, 27.7, 26.0 |
+| Sky and sea, looks a point: dusk low, dusk high, noon | 6.6, 6.2, 6.1 | 6.3, 5.2, 5.2 |
+| The player's aircraft, triangles: skin, pipes (each drawn again for its shadow) | 10,100, 1,650 | 13,700, 4,300 |
+| The land, looks a point: green ground, sheer rock, where the two mix | 9, 9, 9 | 9, 9, 12 |
+| Draw calls: noon, dusk, fight | 64, 62, 64 | 67, 63, 65 |
+| Passes over the whole picture | 15 | 14 |
+
+So the two rounds did not make a frame dearer to fill; the noon clouds and the sea are cheaper than they were. What grew is the aircraft's own shape (12,500 triangles more with its shadow), small beside
+a pass over the whole picture. Taken off in round 13: one of the last pass's seven looks a point (how thick the cloud round the camera is, one number for the whole picture, is looked up at its
+corners: `FINAL_VERT` in `src/post.js`), 1.3 million looks a frame at full size, about one in twenty of all there are at step 2; the two pipes' lit walls drawn as one; no drawing, and no shadow, of rails with nothing on them.
+
+**Placing the scene costs nothing** (278 things, 0.01 ms). Script for a drawn frame: 1.6 to 2.6 ms here, all of it three.js handing over some 63 draws.
+
+**The aircraft's moving pieces are drawn a kind at a time** (`src/jet-join.js`, round 13). Every flap, rudder and tailplane was a drawing of its own, and once more for the shadow; with the wheels down so
+was every leg, pin, tyre and door. Now each kind is one shape whose corners know their piece, turned in the material's own shader:
+
+| Draws fewer (picture and shadow) | sf26 | dl9 | st44 | cj3 | tb12 | aj8 | vg31 | fs17 | bw52 | vt70 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| wheels up, of about 65 a frame | 10 | 12 | 20 | 20 | 12 | 18 | 18 | 14 | 14 | 10 |
+| wheels down (take-off, landing; in the hangar the reflection in the floor as well), bay open | 60 | 58 | 66 | 66 | 58 | 64 | 56 | 60 | 68 | 64 |
+
+Placing them is 3 to 6 millionths of a second a frame. A new piece in `skin`, `gear` or `tyre` is joined by itself; a new material needs `withMoves` (24 places a list). A shape that wears such a
+material and never moves must say so (`still`; `mountAircraft` does it): a list left out reads whatever the last drawing left there. `tools/jetjointest.node.mjs` holds every corner against its own piece. `tools/jetglsltest.node.mjs`
+runs the real shaders, picture and shadow, over every corner with the machine's own graphics library (`tools/glslrun.c`): no browser, no queue.
+
+**The airfield** (`tools/fieldcost.node.mjs [src folder]`, plain Node, four seconds): what is in view from six spots of a take-off and a landing. At the start of round 13: 7 or 8 drawings and some 50,000
+triangles beside the aircraft's own. The joined legs give back about 50 drawings just there. That is the room for more on the field, not a reason to spend all of it: at 40 drawings and 150,000 triangles in one view the aircraft on
+its wheels costs what it did before.
+
+## Single long frames (round 13)
+
+A steady 60 with one frame of 30 ms in it is felt as a jerk, and an average never shows it. Two tools fly the same thing several times over from the same throw of the dice and keep the least time each frame took:
+
+- `tools/spikes.node.mjs`: the worst fight. After its first seconds **no step is over 0.3 ms** (middle 0.1); kills and break-ups are the longest. Nothing to win there.
+- `tools/roam.node.mjs`: low over all the land and up to the cold north. One jerk found and mended: the north was asked for by distance (36 km) but shown by the longer side (31.5 km), so across
+  a corner it was made all at once, 18 ms, and four frames of 7 to 9 after it. Now nothing in that flight is over 6 ms. (That was read off a clock that moves in steps of
+  up to 4 ms, `process.threadCpuUsage`: never time a frame with it. Measured again with `process.cpuUsage`: after the first frame the longest is 3.3 ms, the middle 0.006.)
+  `TURN=storm,noon` turns the weather twice on the way: the first frame of a front was 40 ms (tables of both skies, the wall's towers, the rain's places, and three copies made with
+  `Float32Array.from(table)`, which goes through a million numbers one by one: write `new Float32Array(table)`). They are worked out a piece a frame now, before the front begins (`pieces` in
+  `src/sky-change.js`), and the hills' new shadows are laid a town a frame (`shadeSoon` in `src/scenery.js`; 12 ms before).
+  By the finer clock, on a machine with thirty programs waiting: the turn to the storm has 8 frames of its 1,200 over 6 ms, the longest 12, the turn back one of 8. What is left there is the last of
+  those pieces, the garbage collector, and the hills' shadows as the front has passed. The title screen has one of 19 ms, 7 s after it comes up; nobody flies then.
+- What a mission brings (a rival's own aircraft 25 ms, the cruiser 14, the submarine 13, the mountain base) was built as it arrived. Now it is built behind the briefing (`bringsWith` in `src/ahead.js`,
+  `bringAhead` in `src/main.js`; told by `sound.expect(mission)`, which missions.js says as it puts a briefing up). A new great enemy: give it a generator `ahead()` and name its key in `bringsWith`.
+
 ## The worst fight's script (`tools/worstfight.node.mjs`, round 12)
 
 Eight fighters, a gunship, a jammer, three friends and the cruiser round one jet, under real cloud: `combat.update` and `combat.prepare`
@@ -109,8 +162,9 @@ What the browser itself keeps (its copies of the picture, compiled shaders, the 
 - **Clouds.** Each sky's map was kept three times over (two tables of 1 MB for the script, one for the picture). `cloudAt`, the ceiling and the rain read the
   picture's bytes now, and the tables are let go (`leanMap` in `src/textures.js`): whoever still asks a map for `cov` or `top` has them worked out from the bytes,
   a thousandth of a second and 2 MB, once a map. So compare two maps by `data`, not by `cov`. The 128x128x128 noise is kept by the script too (8 MB, all four numbers of a point are used).
-- **The sun's shadow** needs only its depth, but three.js puts a picture of four bytes a point beside it (4 MB), cleared and written out with every shadow.
-  `shadowPicture` in `src/main.js` makes one of one byte, 3 MB less. **Off** until somebody has seen it draw: `?leanshade=1` turns it on.
+- **The sun's shadow** needs only the depth, but three.js puts a picture of four bytes a point beside it (4 MB), cleared and written out with every shadow.
+  `shadowPicture` in `src/main.js` makes one of one byte, 3 MB less. The rule since round 13: compared point for point (`framecost ... lean`), the two differ as little as
+  one picture drawn twice does (213 points of 329,000 against 184; with no shadow at all, 1,297).
 - **Sound** (the owner is SOUND): the 119 effects are 3 MB as sent and **59 MB decoded** at 48,000 a second; all of them are decoded at the first
   flight and stay. The voices are kept as sent (12 MB, nearly all fetched); decoded they would be 249. Music is played as it comes, not kept.
 - **Growth.** 162 flights through every mission, duel and free flight in Node: 1.6 KB a flight, which is the compiler settling; no list of the fight gets longer,
@@ -174,10 +228,11 @@ own share up to the title is mostly shaders being built and waited for; of the g
   `preload.mjs` prints after adding an import to `world`, `flight`, `audio`, `takeoff` or `padnav`.
 - **One aircraft at the start** (round 12), not two: the first jet used to be built and painted for everybody, then the pilot's own over it.
 - **The bar** is two thirds the list's kilobytes as they come and one third the steps of setting up (`step()` in `src/main.js`), the two together.
-- **Offline**: the scripts, icons and type are kept a few seconds after the first title; a sound is kept as it is first
-  used; the rest of the sounds and all the music (30 MB) are asked for when a first flight ends, two files at a time, or
-  at the title on any later visit. So: one flight, then about half a minute on the title or in the hangar on
-  Wi-Fi, and the installed game needs no connection. Left sooner, it still starts and flies, with some music missing.
+- **Offline** (round 13): the scripts, icons and type are kept a few seconds after the first title; a sound is kept as it is first used. The rest is asked for
+  between flights only, 24 files at a time, two at once (`Keeping` in `src/shell.js`, the lists from `offlineList()` in `src/sound-store.js`): what any flight needs
+  (13 MB) after the first flight or on any later visit, then the other lines (8 MB), then each track of music once it has been heard. All 60 MB were asked for at once
+  before. A track that was never kept is replaced, with no connection, by a kept one of its own kind (`stand` in `sw.js`). **When recordings are replaced under
+  their old names, raise `VERSION` in `sw.js`**: sounds come from the saved copy first, for ever.
 - `tools/publish.mjs <folder>` makes a copy of the game with the comments out of its own scripts too: 619 KB become 408.
   Nothing uses it yet: it is for whoever publishes.
 
@@ -195,6 +250,11 @@ uniform (`World.setCost`).
 - **The screen's own pace** is measured on seven frames at start-up (the quickest five) and behind the pause menu. 30 a second there
   means Low Power Mode, and then 30 is the aim. Switched on in flight it is found out: half the work and every frame
   still 33 ms. A 120 a second screen is held to 60 or better.
+- **The small things first** (round 13): `spare` on each rung, 0 to 3, is `world.spare`, and whoever draws them asks: the last wisps of old smoke and how many puffs may lie over one
+  another (`CUT`, `LAID` in `combat.js`; 11, 18 and 28% less smoke to fill), shreds of cloud (`cloud-wake.js`), trees (a tenth fewer at each, the near ones from lower down, none at 3:
+  `trees.js`), how often the passing of time is worked out (`sky-hours.js`: every 5, 9, 13, 17 s). Soot is not on the list: it is four looks a point on one aircraft, and only when hurt.
+- **A screen of 100 beats a second or more** (`Pacer`): the loop draws on every second beat, an even 60. Before, a picture that took 10 ms was shown for one beat and the next for two.
+  A 90 one is drawn on every beat.
 - **Kept** as `sft-gov-auto` (`-best`, `-smooth`) once a step has lasted 8 s; the next flight starts there.
 - Picture: **Auto** (steps 0 to 8, starts at 2) is the default. Best moves between 0 and 5, Smooth between 4 and 8.
   A choice is kept as `sft-picture`. (The old `sft-quality` was written for everybody at every start-up, so only an old "smooth" counts.)

@@ -103,3 +103,24 @@ export class Shell {
     } catch (e) { return false; }
   }
 }
+
+// The sounds kept for offline play, a lot at a time and never while somebody is flying: first what any flight needs, then the rest of the lines,
+// and of the music only the tracks that have been heard (all of it is forty megabytes; sw.js plays another of its kind in place of one not kept).
+// send(files) → a promise: was the saved copy asked? Its answer comes back through answered(). No page: tools/keepingtest.node.mjs runs it.
+export class Keeping {
+  constructor({ send, busy, clock = () => performance.now(), lot = 24 }) { this.send = send; this.flying = busy; this.clock = clock; this.lot = lot; this.list = []; this.known = new Set(); this.since = -1; this.rest = -1; }
+  add(files) { for (const f of files) if (!this.known.has(f)) { this.known.add(f); this.list.push(f); } this.next(); }
+  next() {
+    if (!this.list.length || this.flying() || this.clock() < this.rest || (this.since >= 0 && this.clock() - this.since < 90000)) return;      // (no answer in a minute and a half: the worker was put to sleep; ask again)
+    const lot = this.list.slice(0, this.lot); this.since = this.clock();
+    this.send(lot).then(ok => { if (!ok) this._stop(); }, () => this._stop());
+  }
+  // The worker has finished a lot; `failed`: how many would not come. When most would not there is no connection: the same lot again, but not for a minute.
+  answered({ kept = 0, failed = 0 } = {}) {
+    if (this.since < 0) return;
+    this.since = -1;
+    if (failed > kept) { this.rest = this.clock() + 60000; return; }
+    this.list.splice(0, this.lot); this.next();
+  }
+  _stop() { this.since = -1; this.list.length = 0; this.known.clear(); }
+}

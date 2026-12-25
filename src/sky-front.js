@@ -39,7 +39,7 @@ export class Front {
 // sky-clouds.js). Both are kept true, and close, here: well clear of the line a sky's own answers hold, up to the line itself.
 export class MixedMap {
   constructor(a, b, rx, rz, front, lumps, foul, split = 0) {
-    Object.assign(this, { N: a.N, a, b, rx, rz, front, foul, split, cov: Float32Array.from(a.cov), top: Float32Array.from(a.top), data: Uint8Array.from(a.data), row: 0, swell: foul || split ? swellOf(lumps) : null });
+    Object.assign(this, { N: a.N, a, b, rx, rz, front, foul, split, cov: new Float32Array(a.cov), top: new Float32Array(a.top), data: new Uint8Array(a.data), row: 0, swell: foul || split ? swellOf(lumps) : null });
   }
   // `n` rows more, from where the last call ended; ox, oz: how far the wind has carried the map. Returns the first of them
   rows(n, ox, oz) {
@@ -76,12 +76,18 @@ export class MixedMap {
 }
 // Where the wall's towers may rise, 0 to 1 for each square of the noise, and how high the tallest within 9 squares can be (a byte). Made once.
 let swells = null;
-function swellOf(lumps) {
-  if (swells) return swells;
+function swellOf(lumps) { for (const _ of swellPieces(lumps)) void _; return swells; }
+function* swellPieces(lumps) {
+  if (swells) return;
   const n = lumps.N, m = n - 1, rise = new Float32Array(n * n), high = new Uint8Array(n * n), t = new Float32Array(n * n);
   for (let i = 0; i < n * n; i++) rise[i] = ease((lumps.data[i * 4] / 255 - 0.42) * 4);
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let v = 0; for (let k = -9; k <= 9; k++) v = Math.max(v, rise[y * n + ((x + k) & m)]); t[y * n + x] = v; }
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let v = 0; for (let k = -9; k <= 9; k++) v = Math.max(v, t[((y + k) & m) * n + x]); high[y * n + x] = Math.ceil(v * TALL * 255) + (v > 0 ? 1 : 0); }
-  return swells = { n, rise, near: high };
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let v = 0; for (let k = -9; k <= 9; k++) v = Math.max(v, rise[y * n + ((x + k) & m)]); t[y * n + x] = v; if (x === m && (y & 31) === 31) yield; }
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let v = 0; for (let k = -9; k <= 9; k++) v = Math.max(v, t[((y + k) & m) * n + x]); high[y * n + x] = Math.ceil(v * TALL * 255) + (v > 0 ? 1 : 0); if (x === m && (y & 31) === 31) yield; }
+  swells = { n, rise, near: high };
+}
+// What a front is going to ask of the two skies' maps, a piece a frame before it begins (all in its first frame that was one of 30 ms: SMOOTH, round 13)
+export function* frontPieces(a, b, lumps, foul) {
+  for (const m of [a, b]) for (const k of ['cov', 'top']) { void m[k]; yield; }
+  if (foul && lumps.data) yield* swellPieces(lumps);
 }
 export const TALL = 0.62;                                              // how high the wall's towers go, as a share of 5,000 m

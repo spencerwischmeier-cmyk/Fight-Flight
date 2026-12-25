@@ -86,6 +86,7 @@ export class Sprites {
           float shape = smoothstep(1.0, 0.2, r + ((n - 0.5) * 1.1 + (n2 - 0.5) * 0.5) * vMisc.y);
           shape *= smoothstep(1.0, 0.84, r);          // (nothing at the rim itself: where the noise was thick a puff was cut off in an arc)
           float a = vCol.a * shape;
+          if (a < 0.004 && vCol.r < 0.01) discard;          // (the holes and the frayed rim of smoke: nothing to see, and the cloud need not be asked)
           // smoke is shaded like a ball: brighter on the side that faces the sun
           vec3 nrm = vec3(vTurn, sqrt(max(0.0, 1.0 - r * r)));
           vec3 smoke = uSmoke * vMisc.z * (0.62 + 0.5 * dot(nrm, uSunView)) * (0.55 + 0.8 * n2);

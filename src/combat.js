@@ -114,6 +114,8 @@ const FLARE_REACH = 2600, FLARE_BURN = 2.4;      // a flare pulls at missiles th
 export const GUN = { range: 1100, cone: 3.2 * DEG, every: 1 / 18, speed: 1050, damage: 10 * 15 / 18, radius: 17 };
 const FRIEND_ROUND = 8;          // what one round of a friend's gun takes off (its gun fires ten a second, and always did)
 export const PLAYER_TARGET = { isPlayer: true };
+// Smoke, by how much the governor wants spared (0 to 3): a puff thinner than CUT is not drawn, and no more than LAID over one another (1: as much as fills the picture's height)
+const CUT = [0.012, 0.03, 0.05, 0.08], LAID = [20, 14, 9, 6];
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3();
 const _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
@@ -2687,7 +2689,7 @@ export class Combat {
   // for a third of a second there was nothing to see but white)
   _drawParts(S, cam, now) {
     // (what is outside the picture is not laid out: more than half of it all in a fight. `far`: the distance squared, `deep`: along the way one looks)
-    const P = this.parts, ex = S.ex, ey = S.ey, ez = S.ez, fx = S.fx, fy = S.fy, fz = S.fz, wide = S.wide, least = S.least;
+    const P = this.parts, ex = S.ex, ey = S.ey, ez = S.ez, fx = S.fx, fy = S.fy, fz = S.fz, wide = S.wide, least = S.least, spare = this.world?.spare ?? 0, cut = CUT[spare], most = LAID[spare]; let laid = 0;
     for (let i = 0; i < P.length; i++) {
       const p = P[i];
       if (!p.alive) continue;
@@ -2725,6 +2727,10 @@ export class Combat {
         // smoke the eye is about to go into thins out, and what it is inside of is not drawn: each such puff painted the whole picture over
         if (size > 6 && far < size * size * 1.44) { sm *= (Math.sqrt(far) / size - 0.4) * 1.25; if (sm < 0.02) continue; }
       } else if (rag === 0 && r < 0.6 && far < size * size) continue;
+      if (sm > 0 && r < 0.02) {      // smoke alone: its last wisp, large and all but clear, is let go; and of puffs that fill the picture one over another only so many are laid (SMOOTH, round 13)
+        laid += Math.min(1, w * w / Math.max(far, 1));
+        sm = (sm - cut) / (1 - cut) * Math.min(1, Math.max(0, (most - laid) * 0.5)); if (sm <= 0) continue;
+      }
       S.add(p.pos, w, r, g, b, sm, sd, rag, sh);
       if (p.kind === 'bit') S.streak(p.vel.x * 0.06, p.vel.y * 0.06, p.vel.z * 0.06);
       else if (p.kind === 'wake') S.streak(p.rx, p.ry, p.rz);
