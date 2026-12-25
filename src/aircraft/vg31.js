@@ -10,7 +10,7 @@ import * as K from '../airframe-kit.js';
 import { tipped, tipSpans } from './tips.js';
 import { flatScreen, pane } from './panes.js';
 import { boatTail } from './boattail.js';
-import { plate, vents } from './vents.js';
+import { aerial, plate, vents } from './vents.js';
 
 const { DEG, lerp, clamp, uvTop, uvBottom, uvTail } = K;
 const gauss = x => Math.exp(-x * x);
@@ -218,7 +218,7 @@ export function* steps({ far = false } = {}) {
   if (!far) {
     dark.push(...K.probes(BODY, [-8.95, -8.6]), ...K.muzzle({ x: 0.42, y: bottomY(-6.75, 0.42) - 0.03, z: -6.85, skinY: bottomY, up: -1 }),
       ...[1, -1].flatMap(s => vents({ x0: s * (ENGINE_X - 0.13), x1: s * (ENGINE_X + 0.13), z: 4.2, n: 9, gap: 0.1, deep: 0.04, skinY: topY })),
-    K.pitot([0, -0.14, NOSE_Z]), K.blade(0, topY(-0.9, 0), -0.9, 1), K.blade(0, bottomY(-5.6, 0), -5.6, -1));
+    K.pitot([0, -0.14, NOSE_Z]), aerial('shark', -0.9, topY), K.blade(0, bottomY(-5.6, 0), -5.6, -1));
     // a light strip on each side of the fin, up on the cap: above the roundel and the number, clear of the rudder
     for (const n of [1, -1]) {
       const row = sv => [0.3, 0.58].map(cf => { const st = finAt(sv), p = K.mix3(st.le, st.te, cf); return [n * K.halfThick(st, cf), p[1], p[2]]; });

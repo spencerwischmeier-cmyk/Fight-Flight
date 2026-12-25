@@ -11,7 +11,7 @@ import * as K from '../airframe-kit.js';
 import { tipped, tipSpans } from './tips.js';
 import { flatScreen, pane } from './panes.js';
 import { boatTail } from './boattail.js';
-import { vents } from './vents.js';
+import { aerial, vents } from './vents.js';
 
 const { DEG, lerp, clamp, uvTop, uvBottom, uvTail } = K;
 const gauss = x => Math.exp(-x * x);
@@ -180,7 +180,7 @@ export function* steps({ far = false } = {}) {
   if (can.fairing) skin.push(can.fairing);
   if (!far) dark.push(...K.probes(BODY, [-9.0, -8.6]), ...K.muzzle({ x: -0.36, y: bottomY(-7.1, -0.36) - 0.03, z: -7.2, skinY: bottomY, up: -1 }),
     ...[1, -1].flatMap(s => vents({ x0: s * (ENGINE_X - 0.3), x1: s * (ENGINE_X + 0.3), z: 5.5, rake: 0.15, skinY: topY })),
-    K.blade(0, topY(-0.7, 0), -0.7, 1), K.blade(0, topY(2.4, 0), 2.4, 1), K.blade(0.5, bottomY(-4.6, 0.5), -4.6, -1), K.blade(-0.5, bottomY(-4.6, -0.5), -4.6, -1));
+    K.blade(0, topY(-0.7, 0), -0.7, 1), aerial('puck', 2.4, topY), K.blade(0.5, bottomY(-4.6, 0.5), -4.6, -1), K.blade(-0.5, bottomY(-4.6, -0.5), -4.6, -1));
 
   Object.assign(out, {
     skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, nozzles: K.merge(noz), bores: K.merge(bores), discs,

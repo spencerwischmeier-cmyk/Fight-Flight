@@ -7,7 +7,7 @@
 // docs/AIRCRAFT.md says what build() must return; the kit in src/airframe-kit.js makes the pieces.
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
-import { scoop, vents } from './vents.js';
+import { aerial, scoop, vents } from './vents.js';
 
 const { DEG, lerp, clamp, uvTop, uvBottom, uvTail } = K;
 const gauss = x => Math.exp(-x * x);
@@ -53,9 +53,9 @@ const finAt = sign => s => {
 };
 
 // ---- the cockpit
-const CAN = K.hood({ topY, z0: -4.5, z1: 0.5, crown: [-2.6, 0.98], wide: [-2.95, 0.42], end: [-1.7, 0.86, 0.35], lean: 17, bend: 0.8, blunt: 0.8, tail: 0.26 });
-const BOW_Z = -3.5, HEAD_Z = -2.75;
-const HEAD = [0, topY(HEAD_Z, 0) + 0.25, HEAD_Z];
+const CAN = K.hood({ topY, z0: -4.32, z1: 0.3, crown: [-2.62, 0.935], wide: [-2.98, 0.405], end: [-1.86, 0.85, 0.345], lean: 19, bend: 0.8, blunt: 0.8, tail: 0.28 });
+const BOW_Z = -3.44, HEAD_Z = -2.75;
+const HEAD = [0, topY(HEAD_Z, 0) + 0.225, HEAD_Z];
 
 export function* steps({ far = false } = {}) {
   const skin = K.fuselage(BODY, { rings: far ? 10 : 44, cols: far ? 9 : 25, capCols: far ? 9 : 61, uvTop, uvBottom, pipes: far ? null : { xs: [0], y: ENGINE_Y, r: 0.46 } });
@@ -149,7 +149,7 @@ export function* steps({ far = false } = {}) {
   if (can.fairing) skin.push(can.fairing);
   if (!far) dark.push(...K.probes(BODY, [-5.1, -4.8]), ...K.muzzle({ x: 0.15, y: bottomY(-4.4, 0.15) - 0.03, z: -4.5, r: 0.03, trough: 0.4, skinY: bottomY, up: -1 }),
     ...[1, -1].flatMap(s => vents({ x0: s * 0.16, x1: s * 0.46, z: 1.2, n: 4, rake: 0.12, skinY: topY })),
-    K.blade(0, topY(0.9, 0), 0.9, 1), K.blade(0, bottomY(-3.2, 0), -3.2, -1));
+    aerial('mast', 0.9, topY), K.blade(0, bottomY(-3.2, 0), -3.2, -1));
 
   Object.assign(out, {
     skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, nozzles: K.merge(shell), bores: nz.bore, discs: [nz.disc],

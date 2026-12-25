@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { buildAircraft, poseOf } from '../src/aircraft/index.js';
 import { AIRFRAMES } from '../src/airframes.js';
-import { wellHalf, topY, WELL, EYE } from '../src/jet-shape.js';
+import { buildCockpit } from '../src/aircraft/cockpits.js';
 
 let fails = 0, passes = 0;
 const check = (name, ok, extra = '') => { if (ok) passes++; else { fails++; console.log('FAIL', name, extra); } };
@@ -33,19 +33,28 @@ const moved = (model, name, input, front = false) => {
   return edge(m, pose[name], front).sub(edge(m, 0, front));
 };
 
-// ---- the view from the seat. The cockpit the pilot sees is the first jet's, carried to this aircraft's eye
-// (src/cockpit.js): its panel is 0.85 m ahead of the eye and its tub up to 0.46 m wide to each side. This aircraft's
-// own skin is still drawn, cut away only where `paint.well` says (the painter gives that part of the sheet a low
-// alpha). So: lines of sight from the eye to the panel, the consoles and the tub's walls, and what skin they meet.
-const EYE0 = [EYE.x, EYE.y, EYE.z];
+// ---- the view from the seat. Since round 6 each aircraft has an inside of its own (src/aircraft/cockpits.js). The
+// aircraft's own skin is still drawn, cut away only where `paint.well` says (the painter gives that part of the sheet
+// a low alpha). So: a line of sight from the eye to every screen, every dial and a spread of points all over the tub,
+// and what skin it meets that is not cut away. A point that the tub itself hides from the pilot does not count.
+// (Until round 14 this aimed at the first jet's panel, 0.84 m wide, which no other aircraft has: it called two corners of
+// the flat windscreens' decks "in the way" where nothing stands behind them but the shelf beside the panel.)
 const inPoly = (pts, x, z) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const a = pts[i], b = pts[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
-function blocked(model) {
-  const eye = model.anchors.eye, o = new THREE.Vector3(eye.x, eye.y, eye.z), off = [eye.x - EYE0[0], eye.y - EYE0[1], eye.z - EYE0[2]];
+function blocked(id, model) {
+  const eye = model.anchors.eye, o = new THREE.Vector3(eye.x, eye.y, eye.z), seat = buildCockpit(id, model);
   const targets = [], hits = [], well = model.paint.well;
-  for (let x = -0.42; x <= 0.421; x += 0.06) for (let y = 0.12; y <= 0.581; y += 0.0575) targets.push([x, y, WELL.z0 + 0.01]);          // the panel
-  for (const s of [1, -1]) for (let z = -5.9; z <= -5.3; z += 0.15) targets.push([s * 0.37, 0.2, z]);                                  // the consoles
-  for (const s of [1, -1]) for (let z = WELL.z0 + 0.05; z <= -5.2; z += 0.1) { const x = wellHalf(z); for (let y = -0.2; y <= topY(z, x); y += 0.1) targets.push([s * x, y, z]); }      // the tub's walls
+  for (const f of Object.values(seat.screens)) for (let i = 0; i <= 4; i++) for (let k = 0; k <= 4; k++) targets.push([0, 1, 2].map(c => (f[0][c] * (4 - i) + f[1][c] * i) / 4 * (4 - k) / 4 + (f[3][c] * (4 - i) + f[2][c] * i) / 4 * k / 4));
+  for (const d of seat.dials) for (let i = 0; i < 8; i++) targets.push([d.centre[0] + d.radius * Math.cos(i * Math.PI / 4), d.centre[1] + d.radius * Math.sin(i * Math.PI / 4), d.centre[2]]);
+  const T = seat.tub.attributes.position, TI = seat.tub.index, many = TI ? TI.count : T.count;
+  for (let i = 0; i < T.count; i += 23) if (T.getZ(i) < eye.z - 0.1) targets.push([T.getX(i), T.getY(i), T.getZ(i)]);
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), hit = new THREE.Vector3(), bc = new THREE.Vector3(), ray = new THREE.Ray(), to = new THREE.Vector3(), d = new THREE.Vector3();
+  // does the tub itself stand before this point, as the pilot sees it?
+  const p = new THREE.Vector3(), r = new THREE.Vector3(), w = new THREE.Vector3(), at = new THREE.Vector3(), line = new THREE.Ray(), corner = i => (TI ? TI.getX(i) : i);
+  const behind = (from, dir, len) => {
+    line.set(from, dir);
+    for (let i = 0; i < many; i += 3) { p.fromBufferAttribute(T, corner(i)); r.fromBufferAttribute(T, corner(i + 1)); w.fromBufferAttribute(T, corner(i + 2)); if (line.intersectTriangle(p, r, w, false, at) && at.distanceTo(from) < len - 0.012) return true; }
+    return false;
+  };
   for (const name of ['skin', 'dark']) {
     const g = model.parts[name]; if (!g) continue;
     const P = g.attributes.position, U = g.attributes.uv, I = g.index, n = I ? I.count : P.count, nearby = [];
@@ -56,7 +65,7 @@ function blocked(model) {
       nearby.push([ia, ib, ic]);
     }
     for (const t of targets) {
-      to.set(t[0] + off[0], t[1] + off[1], t[2] + off[2]); d.copy(to).sub(o); const len = d.length(); ray.set(o, d.normalize());
+      to.set(...t); d.copy(to).sub(o); const len = d.length(); ray.set(o, d.normalize());
       for (const [ia, ib, ic] of nearby) {
         a.fromBufferAttribute(P, ia); b.fromBufferAttribute(P, ib); c.fromBufferAttribute(P, ic);
         if (!ray.intersectTriangle(a, b, c, false, hit)) continue;
@@ -66,6 +75,7 @@ function blocked(model) {
           const u = U.getX(ia) * bc.x + U.getX(ib) * bc.y + U.getX(ic) * bc.z, v2 = U.getY(ia) * bc.x + U.getY(ib) * bc.y + U.getY(ic) * bc.z;
           if (u < 0.5 && v2 < 0.745 && inPoly(well, (u - 0.25) * 28.8, v2 * 21 / 0.74 - 10.5)) continue;
         }
+        if (behind(o, ray.direction, len)) continue;
         hits.push({ name, at: hit.toArray().map(x => +x.toFixed(2)) });
       }
     }
@@ -122,7 +132,7 @@ for (const id of Object.keys(WANT)) {
     check(`${t} ${name} is drawn in the nozzle's own metal`, mv?.material === 'nozzles', mv?.material);
   }
   // from the pilot's seat nothing of the aircraft's own skin stands between the eye and the instrument panel
-  { const r = blocked(m); check(`${t} the pilot sees the whole instrument panel (${r.rays} lines of sight)`, r.hits === 0, `${r.hits} blocked, first at ${r.where[0]?.at}`); }
+  { const r = blocked(id, m); check(`${t} the pilot sees all of the cockpit, panel first (${r.rays} lines of sight)`, r.hits === 0, `${r.hits} blocked, first at ${r.where[0]?.at}`); }
   // every mover turns a real amount for its main input and no more than a real surface does
   for (const mv of m.movers.filter(v => !gearOnly(v))) {
     const most = Math.max(...Object.values(mv.by).flat().map(Math.abs));          // (a drive may be a pair: one way only)

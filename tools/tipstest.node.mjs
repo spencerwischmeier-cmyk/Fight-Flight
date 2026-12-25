@@ -5,7 +5,8 @@ import { fence, tipped, tipSpans } from '../src/aircraft/tips.js';
 import { boxed } from '../src/aircraft/slot.js';
 import { plainPipe } from '../src/aircraft/pipes.js';
 import { plate, scoop, vents } from '../src/aircraft/vents.js';
-import { buildAircraft } from '../src/aircraft/index.js';
+import * as THREE from 'three';
+import { buildAircraft, poseOf } from '../src/aircraft/index.js';
 let good = 0, bad = 0;
 const ok = (c, what, more = '') => { if (c) good++; else { bad++; console.log('FAIL', what, more); } };
 const fine = g => ['position', 'normal', 'uv'].every(n => g.attributes[n].array.every(Number.isFinite));
@@ -35,5 +36,20 @@ const PIPE = { x: 0.7, y: 0.1, start: 4, exit: 5, r0: 0.5, r1: 0.4 };
 for (const id of ['aj8', 'cj3', 'st44', 'bw52', 'vg31']) { const S = buildAircraft(id).parts.canopy.userData.hood?.screen; ok(S && (S.split === (id === 'bw52')), `${id} has a windscreen of flat panes`); }
 for (const id of ['sf26', 'dl9', 'tb12', 'fs17', 'vt70']) ok(!buildAircraft(id).parts.canopy.userData.hood?.screen, `${id} keeps its bubble`);
 { const n = buildAircraft('st44').triangles; ok(n < 31700, 'the ST-44 leaves room for a hook', n); }
+// ---- the first jet's belly and tips (round 14)
+{ const D = await import('../src/jet-detail.js'), A = await import('../src/aircraft/ashwing.js'), u = A.underside({ body: { bottomY: D.bottomY }, uv: K.uvBottom });
+  ok([...u.skin, ...u.dark].every(fine) && tris([...u.skin, ...u.dark]) <= 180, 'the Ashwing\'s doors, strakes and eye cost 180 triangles at most');
+  // nose up on the main wheels (gear.js: z 1.9, the ground 1.9 m below): the pipes and the belly's end touch before a strake does
+  const M = buildAircraft('sf26'), up = (g, from, to) => { const P = g.attributes.position; let a = 9; for (let i = 0; i < P.count; i++) if (P.getZ(i) > from && P.getZ(i) < to) a = Math.min(a, Math.atan2(P.getY(i) + 1.9, P.getZ(i) - 1.9)); return a * 180 / Math.PI; };
+  const belly = up(M.parts.skin, 7.3, 8.6), strakes = Math.min(...u.skin.map(g => up(g, 4.8, 7.2)));
+  ok(strakes > belly - 0.3 && strakes > 9, 'the strakes do not touch the runway first', `strakes ${strakes.toFixed(1)}, belly ${belly.toFixed(1)} degrees`); }
+// ---- the CJ-3's eyelids: shut, each lies level all round against the end of the pipe (they left a wedge of daylight there)
+{ const M = buildAircraft('cj3'), pose = poseOf(M, {}), open = poseOf(M, { thrust: 1 }), q = new THREE.Quaternion(), v = new THREE.Vector3();
+  for (const name of ['eyelidTop', 'eyelidBottom']) {
+    const m = M.movers.find(x => x.name === name), P = m.geo.attributes.position, front = (angle, X) => { let z = 9; q.setFromAxisAngle(m.axis, angle); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyQuaternion(q).add(m.origin); if (Math.abs(v.x) < X) z = Math.min(z, v.z); } return z; };
+    const crown = front(pose[name], 0.09), whole = front(pose[name], 1), wide = front(open[name], 0.09);
+    ok(crown < 7.83 && Math.abs(crown - whole) < 0.04, `${name} shut: its front edge is level and laps the pipe's end`, `${crown.toFixed(3)} ${whole.toFixed(3)}`);
+    ok(wide < crown - 0.08, `${name} open: it slides forward over the pipe`, wide.toFixed(3));
+  } }
 console.log(`tips and panes: ${good} passed, ${bad} failed`);
 process.exit(bad ? 1 : 0);
