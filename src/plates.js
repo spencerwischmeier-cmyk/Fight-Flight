@@ -2,7 +2,7 @@
 // drawn on the flat display gives way to them: a mark slides along until it is clear, a far jet's box goes faint, a word is
 // left out (src/hud.js: give, faint, room). The page is not asked every frame, which would make a phone lay it out again each
 // time: the browser tells us when one of them changes size, and one of them is looked at afresh once a second.
-const WHO = ['#hud .readouts', '#stat', '#objective', '#radio', '.tools', '#school .card', '#school button', '#takeoff div', '#land-go'];
+const WHO = ['#hud .readouts', '#stat', '#objective', '#radio', '.tools', '#school .card', '#school button', '#takeoff div', '#land-go', '#toast'];
 const PAD = 3;          // a little air round each
 
 export function installPlates(hud) {
@@ -28,9 +28,14 @@ export function installPlates(hud) {
         if (p.el?.isConnected) continue;
         const el = D.querySelector(p.sel);
         if (p.el) watch.unobserve(p.el);
-        p.el = el; p.r = null; if (el) watch.observe(el);
+        p.el = el; p.r = null;
+        if (!el) continue;
+        // (a notice is there only while it fades in and out again: that animation says when)
+        if (p.sel === '#toast') { p.brief = true; el.addEventListener('animationstart', () => { measure(p); list(); }); el.addEventListener('animationend', () => { p.r = null; list(); }); }
+        else watch.observe(el);
       }
-      if (turned) seen.forEach(measure); else measure(seen[i = (i + 1) % seen.length]);
+      i = (i + 1) % seen.length;
+      for (let k = 0; k < seen.length; k++) if ((turned || k === i) && !seen[k].brief) measure(seen[k]);
       list();
     },
   };

@@ -33,7 +33,7 @@ for (const name of want) {
     const F = window.__flight, { combat, flight, game, rig, camera } = F, hud = game.hud, $ = id => document.getElementById(id), { emit } = await import('/src/game.js'), { SPOTS } = await import('/src/glare.js');
     const o = { ui: true, w: S.w, h: S.h, speed: 262, aoa: 1.4, g: 1.4, goal: true, q: 'low', pitch: 1, ...S.o };
     if (S.north) { const n = game.scenery.north, a = n.mouth, b = n.head, d = Math.hypot(b.x - a.x, b.z - a.z); o.pos = [a.x + (b.x - a.x) * 0.6, 900, a.z + (b.z - a.z) * 0.6]; o.hdg = Math.atan2(-(b.x - a.x) / d, -(b.z - a.z) / d) * 180 / Math.PI; }
-    combat.reset(); F.still(o); combat.enabled = false;
+    game.scenery.setSky(o.sky); F.still(o); combat.reset(); combat.enabled = false;
     const V = flight.pos.constructor, local = (x, y, z) => new V(x, y, -z).applyQuaternion(flight.quat).add(flight.pos);
     for (const f of S.foes ?? []) { const [e] = combat.spawn(1, { kind: f.kind, hold: 0 }); if (!e) continue; e.pos.copy(local(...f.at)); e.fwd.copy(flight.forward); e.vel.copy(e.fwd).multiplyScalar(250); e.dist = e.pos.distanceTo(flight.pos); if (f.choose) { combat.target = e; combat.lock = 1; combat.locked = true; } }
     const g = $('objective').querySelector('.goal'); $('objective').hidden = false; g.innerHTML = '<span>Stop the missiles</span> <b>1/3</b>';
@@ -42,7 +42,7 @@ for (const name of want) {
     if (S.marks) { const p = local(1050, 640, 3000), q = local(700, 610, 3000); hud.marks = [{ x: p.x, y: p.y, z: p.z }]; hud.base = { x: q.x, y: q.y, z: q.z }; }
     F.draw?.();
     await new Promise(r => setTimeout(r, 60));
-    const seat = rig.mode === 'cockpit';
+    const seat = rig.mode === 'cockpit', T = hud.places.seen.find(p => p.sel === '#toast'); if (T?.el && S.toast) { const b = T.el.getBoundingClientRect(); T.r = [b.left, b.top, b.right, b.bottom]; }          // (its animation is off here)
     for (let i = 0; i < 60; i++) { hud.draw(combat, camera, flight, 20 + i * 0.11, seat); emit('hud', hud, camera, 20 + i * 0.11); }
     return { spots: SPOTS, bright: hud.glare.bright.map(v => +v.toFixed(2)), level: hud.glare.level, plates: hud.plates.length };
   }, S);

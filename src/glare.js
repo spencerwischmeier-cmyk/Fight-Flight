@@ -7,6 +7,7 @@
 // goes up quickly and comes down slowly, and the page is touched only when it changes.
 import * as THREE from 'three';
 
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const LUMA = c => c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722;
 // where the words are, as shares of the picture: the speeds, the radio, the goal, the warnings
 export const SPOTS = [[0.13, 0.16], [0.14, 0.44], [0.70, 0.07], [0.50, 0.24]];
@@ -20,7 +21,7 @@ export function tone(x) {
   return Math.min(1, Math.max(0, (y - 0.05) / 0.95));
 }
 // The step for a brightness: 0 leave everything as it is, 3 as dark an edge as there is.
-export const stepOf = b => (b < 0.5 ? 0 : b < 0.62 ? 1 : b < 0.74 ? 2 : 3);
+export const stepOf = b => (b < 0.47 ? 0 : b < 0.57 ? 1 : b < 0.67 ? 2 : 3);
 
 // What the display draws with at each step. These are live: whoever imports AMBER or EDGE has the one that suits the light at the
 // moment (so never keep one from one frame to the next to compare with). Step 0 is the display as it always was.
@@ -58,11 +59,13 @@ export class Glare {
       const N = S?.north, L = S?.heightAt;
       if (N?.mouth && L && near(p, N)) {
         // up in the north: is it snow? Four looks along the way down to the water
-        for (let j = 1; j <= 4 && !light; j++) { const s = far * j / 4, h = L(p.x + d.x * s, p.z + d.z * s); if (h > 25 && h > p.y + d.y * s - 40) light = WHITE * (sun * (0.35 + 0.65 * high) + sky); }
+        for (let j = 1; j <= 4 && !light; j++) { const s = far * j / 4, h = L(p.x + d.x * s, p.z + d.z * s); if (h > 25 && h > p.y + d.y * s - 40) light = WHITE * (sun * (0.15 + 0.85 * high) + sky); }
       }
       if (!light) light = 0.25 * sky;
       if (haze > 0.05) light += (LUMA(atmo.sample(d.x, 0.02, d.z, this._o)) - light) * haze;
     }
+    // near the sun the picture glows (the last pass's bloom)
+    const c = atmo.sunDir ? d.dot(atmo.sunDir) : 0; if (c > 0.95 && d.y > -0.02) light += 0.6 * smooth(0.95, 1, c);
     // cloud in the way (or round us)
     const W = G.world;
     if (W?.cloudAt) {
