@@ -2,7 +2,7 @@
 // mouth of the Sound, and Farwatch, a station of domes, masts and huts on legs on a shelf that looks across at the glacier.
 // Plain lists of numbers for the towns' own material (scenery.js), 1 draw call for all of it. Nothing here can be hit.
 import { house, frameOf } from './town.js';
-import { NORTH, TOWN, STATION } from './north.js';
+import { NORTH, TOWN, STATION, STATION_PADS } from './north.js';
 
 const RED = [0.38, 0.055, 0.04], YELLOW = [0.55, 0.36, 0.08], WHITE = [0.62, 0.63, 0.64], SNOW = [0.70, 0.75, 0.82], WOOD = [0.20, 0.15, 0.11], STEEL = [0.17, 0.18, 0.19], ORANGE = [0.52, 0.17, 0.03], GREY = [0.36, 0.37, 0.38], DARK = [0.05, 0.055, 0.06];
 const PANES = 2.4;                                          // (a face with this glow has windows: scenery.js)
@@ -13,6 +13,12 @@ function ball(B, u, v, y, r, n, col) {
   let y0 = y, r0 = r * 0.72;
   for (const a of [-0.35, 0.15, 0.62, 1.06]) { const y1 = y + r * (0.7 + Math.sin(a)), r1 = r * Math.cos(a); B.drum(u, v, y0, y1, r0, r1, n, col); y0 = y1; r0 = r1; }
   B.drum(u, v, y0, y + r * 1.7, r0, 0, n, col);
+}
+
+// a mast: three legs drawn together, arms across
+function mast(B, u, v, y, h, col) {
+  B.drum(u, v, y - 2, y + h, 2.3 * Math.min(1, h / 45), 0.5, 3, col);
+  for (const k of [0.55, 0.75, 0.92]) B.box(u, v, y + h * k, y + h * k + 0.5, 9 - 5 * k, 0.5, STEEL);
 }
 
 export function buildNorth(B, ground) {
@@ -36,11 +42,7 @@ export function buildNorth(B, ground) {
   {
     const t = placeOf(STATION), f = frameOf(t), y = STATION.height;
     B.at(t.x, t.z, 0, f.ax, f.az);
-    for (const [u, v, r] of [[-96, 96, 15], [-52, 128, 10], [104, 118, 12]]) { B.drum(u, v, y - 4, y + 5, r * 0.8, r * 0.76, 12, GREY, 0); ball(B, u, v, y + 4, r, 12, WHITE); }
-    for (const [u, v, h] of [[-8, 138, 62], [20, 146, 48], [62, 140, 55]]) {                  // masts: three legs drawn together, arms across
-      B.drum(u, v, y - 2, y + h, 2.3, 0.5, 3, h > 60 ? ORANGE : STEEL);
-      for (const k of [0.55, 0.75, 0.92]) B.box(u, v, y + h * k, y + h * k + 0.5, 9 - 5 * k, 0.5, STEEL);
-    }
+    for (const [u, v, h] of [[62, 142, 30], [-72, 148, 24]]) mast(B, u, v, y, h, STEEL);       // two short masts for the weather
     for (const [u, v, w, c] of [[-70, 44, 46, ORANGE], [-8, 40, 58, ORANGE], [58, 46, 44, ORANGE], [-34, 74, 40, WHITE], [26, 78, 48, WHITE]]) {       // huts on legs, joined by a covered way
       B.box(u, v, y + 2.6, y + 8.4, w, 11, c, PANES).box(u, v, y + 8.4, y + 9.1, w + 0.8, 11.8, SNOW);
       for (const du of [-0.4, 0, 0.4]) for (const dv of [-4, 4]) B.box(u + du * w, v + dv, y - 2, y + 2.6, 1, 1, STEEL, 0, false);
@@ -50,6 +52,13 @@ export function buildNorth(B, ground) {
     for (let k = 0; k < 3; k++) B.drum(-126 + k * 15, 52, y - 2, y + 9, 5.5, 5.5, 9, ORANGE).drum(-126 + k * 15, 52, y + 9, y + 10.5, 5.5, 0, 9, SNOW);
     B.drum(-20, 4, y - 6, y + 0.9, 17, 17, 14, STEEL).drum(-20, 4, y + 0.9, y + 1, 17, 0, 14, ORANGE).drum(-20, 4, y + 1, y + 1.2, 13, 0, 14, DARK);   // where a helicopter lands
     B.drum(70, 104, y - 1, y + 7, 1.6, 1.2, 6, STEEL); B.drum(70, 104, y + 7, y + 11, 1, 9, 12, WHITE);        // a dish, looking up
+    // last of all what stands on the level places of a fight's targets (STATION_PADS) while nobody fights here: two domes and the great
+    // mast. scenery.js leaves everything from here on out of the picture when they are the enemy's (north.standIns(false)).
+    B.standFrom = B.idx.length;
+    for (const [what, u, v] of STATION_PADS) {
+      if (what === 'dome') { B.drum(u, v, y - 4, y + 5, 12, 11.4, 12, GREY, 0); ball(B, u, v, y + 4, 15, 12, WHITE); }
+      else if (what === 'mast') mast(B, u, v, y, 62, ORANGE);
+    }
   }
   return B;
 }
@@ -62,7 +71,7 @@ export function northLamps(ground) {
   for (let u = -110; u <= 110; u += 44) put(TOWN, u, -24, y + 7, AMBER, 3);
   for (let r = 0; r < 4; r++) for (let u = -150 + r * 26; u < 160 - r * 26; u += 58) put(TOWN, u, 50 + r * 38, y + 7 + r * 1.5, r % 2 ? WARM : AMBER, 2.2);
   put(TOWN, -70, -90, y + 3, GREEN, 4.5, 3, 0.1); put(TOWN, 45, -90, y + 3, RED1, 4.5, 3, 0.6);
-  put(STATION, -8, 138, s + 63, RED1, 4, 2, 0); put(STATION, 20, 146, s + 49, RED1, 3, 2, 0.3); put(STATION, 62, 140, s + 56, RED1, 3, 2, 0.6);
+  put(STATION, 10, 150, s + 63, RED1, 4, 2, 0); out[out.length - 1].standIn = true; put(STATION, 62, 142, s + 31, RED1, 3, 2, 0.3); put(STATION, -72, 148, s + 25, RED1, 3, 2, 0.6);
   for (const [u, v] of [[-70, 34], [-8, 30], [58, 36], [-34, 64], [26, 68], [100, 40]]) put(STATION, u, v, s + 9, COOL, 2.6);
   for (let k = 0; k < 6; k++) { const a = k / 6 * 6.2832; put(STATION, -20 + Math.cos(a) * 16, 4 + Math.sin(a) * 16, s + 1.8, GREEN, 1.6); }
   return out;

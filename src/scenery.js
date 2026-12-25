@@ -614,7 +614,7 @@ export function install() {
   // filled in a few rows a frame behind the title, its meshes one a frame once the camera is within COMING metres of its middle, and
   // all at once only if a flight begins there. Within NEARBY metres it is drawn in parts, further off as one coarse mesh.
   const COMING = 36000, NEARBY = 10500, frost = items.find(it => it.isl.kind === 'north');
-  let north = null, seeNorth = null, northNear = 1e9;
+  let north = null, seeNorth = null, northNear = 1e9, lights = null;
   if (frost) {
     const isl = frost.isl, mat = frost.mesh.material, k = items.indexOf(frost), extras = [];
     // (one speck of each kind, so that the warm-up behind the title builds the shaders)
@@ -638,7 +638,7 @@ export function install() {
       const b = builder(), g = new THREE.BufferGeometry(); buildNorth(b, (x, z) => heightAt(islands, x, z));
       for (const [name, a, n] of [['position', b.pos, 3], ['normal', b.nor, 3], ['aTint', b.tint, 4]]) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(a), n));
       g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(b.pos.length / 3 * 2).fill(255), 2, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b.idx), 1));
-      const m = new THREE.Mesh(g, townMat); m.name = 'northern houses'; m.frustumCulled = false; m.visible = false; jet.scene.add(m); frost.huts = { isl, meshes: [m] };
+      const m = new THREE.Mesh(g, townMat); m.name = 'northern houses'; m.frustumCulled = false; m.visible = false; jet.scene.add(m); frost.huts = { isl, meshes: [m], all: b.idx.length, fixed: b.standFrom }; north.standIns(north.stands !== false);
     });
     // (a berg, or a tower of the ice front, is in the shadow that lies on the water where it stands)
     const shadeBergs = () => {
@@ -676,6 +676,12 @@ export function install() {
       world.chill?.(1 - smoothstep(9000, 17000, d));        // (dark cold water)
     };
     north = publishNorth();
+    // the domes and the great mast of Farwatch, and its lamp: taken away while a fight has its own standing there
+    north.standIns = on => {
+      north.stands = on;
+      if (frost.huts) frost.huts.meshes[0].geometry.setDrawRange(0, on ? frost.huts.all : frost.huts.fixed);
+      if (lights) { const a = lights.geometry.attributes.aCol; lampList.forEach((l, i) => { if (l.standIn) a.setXYZ(i, on ? l[3] : 0, on ? l[4] : 0, on ? l[5] : 0); }); a.needsUpdate = true; }
+    };
   }
 
   // ---- everything built: the airfield's buildings and the lighthouses are one mesh, drawn with the land's own
@@ -799,7 +805,6 @@ export function install() {
     shade: () => items.find(it => it.isl === t.isl).shade, field: field && t.isl === big ? new THREE.Vector4(spot.x - big.x, spot.z - big.z, field.ax, field.az) : null }))
     .concat(cleft ? [{ isl: cleft.isl, uTown: new THREE.Vector4(9e5, 9e5, 1, 0), shade: () => cleft.shade, field: null, fine: true }] : []) }) : null;
 
-  let lights = null;
   if (lampList.length) {
     const n = lampList.length, lp = new Float32Array(n * 3), lc = new Float32Array(n * 3), ll = new Float32Array(n * 3);
     lampList.forEach((l, i) => { lp.set(l.slice(0, 3), i * 3); lc.set(l.slice(3, 6), i * 3); ll.set(l.slice(6, 9), i * 3); });
