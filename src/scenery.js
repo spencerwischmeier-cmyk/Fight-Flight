@@ -488,7 +488,13 @@ ${AROUND_OPEN}#endif
   {
     // the field's lamps on it, and inside the sheds the strip lights under the roof
     vec3 nf = vec3(dot(N.xz, uFieldAt.zw), N.y, dot(N.xz, vec2(-uFieldAt.w, uFieldAt.z)));
-    if (indoors < 0.5) { if (uLamps > 0.05) col += alb * yardLight(vField, nf) * uLamps * 0.30; }
+    if (indoors < 0.5) {
+      if (uLamps > 0.05) col += alb * yardLight(vField, nf) * uLamps * 0.30;
+      // (what lies flat takes the late light as the paving round it does: base-ground.js, late; or the forecourts were black patches on it)
+      float late = max(1.0 - smoothstep(0.10, 0.45, uSunDir.y / max(length(uSunDir.xz), 0.05)), min(uLamps * 0.12, 0.7)) * smoothstep(0.5, 0.95, Ng.y) * vShade.y;
+      vec3 over = skyLut(normalize(vec3(rd.x, 0.45, rd.z)));
+      if (late > 0.0) col += late * ((skyLut(normalize(vec3(uSunDir.x, 0.16, uSunDir.z))) * 0.55 + mix(over, vec3(dot(over, vec3(0.25, 0.60, 0.15))), 0.5) * 0.65) * (alb + 0.010) * 1.1 + skyLut(normalize(vec3(rd.x, abs(rd.y) + 0.10, rd.z))) * 0.06 * pow(1.0 - max(-rd.y, 0.0), 3.0));
+    }
     else col += alb * vec3(0.95, 1.0, 0.93) * (0.55 + 0.45 * nf.y + 0.12 * nf.z) * (0.55 + 0.45 * smoothstep(-0.5, 11.0, vField.y)) * (0.55 + 0.16 * uLamps);
     if (code == 1.0) col += vec3(0.55, 0.60, 0.56) * indoors;       // the strip lights burn by day too
     if (code > 3.9) { col += glow * vec3(1.0, 0.42, 0.06) * 0.35; glow = 0.0; }
@@ -629,6 +635,7 @@ attribute vec3 aCol, aLamp;      // colour; size in metres, seconds between flas
 uniform float uTime, uLamps, uHazeB;
 uniform vec2 uVeilRes, uAlong;  // (uAlong: which way the airfield's runway lies)
 varying vec3 vCol;
+varying vec4 vGlass;             // the glass: its radius in the point, the point's size in pixels, which way its glow leans
 varying float vClose;
 void main() {
   vec3 p = position;             // world metres; the world repeats, so each lamp is drawn at its copy nearest the camera
@@ -641,9 +648,13 @@ void main() {
   gl_Position.z = (projectionMatrix[2][2] * vz + projectionMatrix[3][2]) / -vz * gl_Position.w;
   // (close to, a lamp is a small bright glass in a faint halo, not a ball of light)
   vClose = 1.0 - smoothstep(60.0, 1100.0, dist);
-  float px = aLamp.x * mix(2.4, 0.75, vClose) * projectionMatrix[1][1] * uVeilRes.y * 0.5 / max(gl_Position.w, 1.0);
+  // (the glow is made in the lens, so a long lens does not swell it as it swells the glass: only a little, or the lamps along a runway were a row of balls)
+  float scale = projectionMatrix[1][1] * uVeilRes.y * 0.5 / max(gl_Position.w, 1.0), n = fract(sin(dot(floor(position.xz), vec2(0.1271, 0.3117))) * 43758.5453);
+  float px = aLamp.x * mix(2.4, 0.62, vClose) * scale * pow(max(projectionMatrix[1][1] / 2.1, 1.0), -0.72), glass = 0.075 * sqrt(aLamp.x) * scale;
   float least = uVeilRes.y / 170.0;
+  px = max(px, 2.4 * glass);
   gl_PointSize = clamp(px, least, uVeilRes.y / 14.0);
+  vGlass = vec4(clamp(2.0 * glass / gl_PointSize, 2.2 / gl_PointSize, 0.8), gl_PointSize, cos(n * 40.0), sin(n * 40.0));
   vClose *= smoothstep(4.0, 14.0, px);                       // (too small to have a halo: a soft dot)
   float on = aLamp.y > 0.0 ? 0.06 + pow(max(sin(6.2832 * (uTime / aLamp.y - aLamp.z)), 0.0), 6.0) : 1.0;
   // the sea's own haze (shaders.js), and gone by the distance at which the islands themselves fade out
@@ -651,9 +662,11 @@ void main() {
   float thick = abs(dh) > 1.0 ? 1300.0 * (exp(-h1 / 1300.0) - exp(-h0 / 1300.0)) / dh : exp(-h0 / 1300.0);
   float far = clamp(1800.0 / dist, 0.16, 1.0) * exp(-uHazeB * dist * thick) * (1.0 - smoothstep(27000.0, 31500.0, dist));
   vCol = aCol * (uLamps * on * far * (0.6 + 0.4 * min(aLamp.x / 3.0, 3.0)));
+  // (some have been wiped this week and some have not: dimmer, and yellower with it)
+  vCol *= mix(vec3(0.50, 0.44, 0.33), vec3(1.1), smoothstep(0.0, 0.75, n));
   // a runway's lamps look along it, and dazzle who stands in their way; the four boxes of the way down are white from above their own angle and red from below it (base.js)
   vec3 to = cameraPosition - p; float flat2 = max(length(to.xz), 1.0), along = dot(to.xz, uAlong) / flat2;
-  if (aLamp.z >= 20.0) vCol *= 0.05 + 1.9 * smoothstep(0.35, 0.99, -along); else if (aLamp.z >= 10.0) vCol *= 0.45 + 1.1 * smoothstep(0.80, 0.995, abs(along));
+  if (aLamp.z >= 20.0) vCol *= 0.05 + 1.9 * smoothstep(0.35, 0.99, -along); else if (aLamp.z >= 10.0) vCol *= 0.26 + 0.34 * smoothstep(0.30, 0.90, abs(along)) + 0.95 * smoothstep(0.86, 0.997, abs(along));
   if (aLamp.y < 0.0) vCol *= (0.02 + 2.2 * smoothstep(0.5, 0.95, -along)) * mix(vec3(1.0, 0.07, 0.04), vec3(1.0), smoothstep(-0.03, 0.03, degrees(atan(to.y, flat2)) + aLamp.y));
 }`;
 export const LAMP_FRAG = /* glsl */`
@@ -661,14 +674,21 @@ uniform sampler2D uCloudTex;
 uniform vec2 uVeilRes;
 uniform float uCloudLow;
 varying vec3 vCol;
+varying vec4 vGlass;
 varying float vClose;
 void main() {
   vec2 c = gl_PointCoord * 2.0 - 1.0;
-  float a = max(1.0 - dot(c, c), 0.0), core = a * a; core *= core; core *= core;
+  float d2 = dot(c, c), a = max(1.0 - d2, 0.0), d = sqrt(d2), r = d / vGlass.x;
+  // the glass, hard and small; round it what the lens and the damp air make of so bright a point: steep, and not the same to every side
+  vec2 q = vec2(c.x * vGlass.z + c.y * vGlass.w, c.y * vGlass.z - c.x * vGlass.w) / max(d, 1e-3);
+  float uneven = 1.0 + 0.45 * (q.x * q.x - q.y * q.y) + 0.35 * q.x * (q.x * q.x - 3.0 * q.y * q.y);
+  float core = clamp((1.0 - r) * vGlass.x * vGlass.y * 0.5 + 0.5, 0.0, 1.0), halo = a * a * uneven / (1.0 + 1.3 * r * r);
+  core *= mix(1.0, 0.045 + 1.1 * exp(-7.0 * dot(c - vec2(0.05, -0.1) * vGlass.x, c - vec2(0.05, -0.1) * vGlass.x) / (vGlass.x * vGlass.x)), smoothstep(3.0, 9.0, vGlass.x * vGlass.y));      // (large in the lens one sees into it: the wire burns, the glass round it only glows)
+  float pure = 1.0 - min(vCol.r, min(vCol.g, vCol.b)) / max(max(vCol.r, max(vCol.g, vCol.b)), 1e-4);      // (a coloured glass lets less through, and must not burn out to white)
   // cloud between the camera and the ground hides a lamp as it hides the land
   vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes);
   float above = smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y);
-  gl_FragColor = vec4(vCol * mix(a * a, 1.6 * core + 0.10 * a * a * a, vClose) * mix(1.0, cl.a, above), 1.0);
+  gl_FragColor = vec4(vCol * mix(a * a, (1.5 * core + 0.16 * halo) * mix(1.0, 0.42, smoothstep(0.5, 0.9, pure)), vClose) * mix(1.0, cl.a, above), 1.0);
 }`;
 // a sky's `lamps` (0 to 1) as the brightness the lamps are drawn with
 const skyLamps = k => 7 * (k ?? 0);
