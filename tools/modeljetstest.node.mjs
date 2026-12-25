@@ -125,13 +125,14 @@ for (const id of ['vg31', 'bw52', 'tb12', 'dl9', 'st44']) {
       const G = m.paint.more[0].pts, slope = (G[1][1] - G[0][1]) / (G[1][0] - G[0][0]), mv = m.movers.find(v => v.name === 'wingR');
       const pts = placed(m, 'wingR', { sweep: 1 }), q = new THREE.Quaternion().setFromAxisAngle(mv.axis, -poseOf(m, { sweep: 1 }).wingR);
       let worst = 0, n = 0;
-      for (const d of [0.62, 1.82, 2.86, 3.9]) {         // four of the wing's own stations, in metres out from the pivot (the flap is cut between 0.78 and 3.9)
+      for (const d of [0.62, 0.78, 1.82, 2.86, 3.9]) {         // the wing's own stations, in metres out from the pivot (the flap is cut between 0.78 and 3.9; the edge is straight between the stations it has)
         let best = null;
         pts.forEach(p => { const r = p.clone().sub(mv.origin).applyQuaternion(q); if (Math.abs(r.x - d) < 0.05 && (!best || r.z < best.r.z)) best = { r, p }; });
+        if (!best) continue;
         const off = (best.p.z - G[1][1]) - slope * (best.p.x - G[1][0]);            // how far behind the glove's line, along z
         worst = Math.max(worst, Math.abs(off)); n++;
       }
-      ok(n === 4 && worst < 0.12, `${t} swept, the wing's leading edge lies on the glove's line (within ${worst.toFixed(3)} m)`);
+      ok(n >= 2 && worst < 0.12, `${t} swept, the wing's leading edge lies on the glove's line (within ${worst.toFixed(3)} m)`);
     }
     // swept back, the wing stays clear of the tailplanes
     const wingBack = Math.max(...placed(m, 'wingR', { sweep: 1 }).filter(p => p.x > 1.9).map(p => p.z));

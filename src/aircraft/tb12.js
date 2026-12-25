@@ -123,7 +123,7 @@ export function build({ far = false } = {}) {
     skin.push(K.fairing({ x: 0.15, z0: -4.6, z1: -3.2, rx: 0.09, ry: 0.06, skinY: bottomY, up: -1, uv: uvBottom }));       // (kept inside the nose's width all the way)
   }
 
-  const nz = K.nozzle({ x: 0, y: ENGINE_Y, start: 1.75, exit: EXIT, r0: 0.5, r1: 0.38, pipeEnd: 0.95, petals: 12, n: far ? 8 : 24, far });
+  const nz = K.nozzle({ x: 0, y: ENGINE_Y, start: 1.75, exit: EXIT, r0: 0.5, r1: 0.38, pipeEnd: 0.95, petals: 12, tail: TAIL_Z, n: far ? 8 : 24, far });
   dark.push(...nz.dark);
   let shell = nz.shell;
   const materials = {};
@@ -137,7 +137,7 @@ export function build({ far = false } = {}) {
     });
   }
   const can = K.canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.032, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: uvTop, far });
-  const c = K.crew({ head: HEAD });
+  const c = K.crew({ head: HEAD, hood: CAN });
   if (can.fairing) skin.push(can.fairing);
   if (!far) dark.push(c.visor, K.pitot([0, 0, NOSE_Z], 0.6), K.blade(0, topY(0.9, 0), 0.9, 1), K.blade(0, bottomY(-3.2, 0), -3.2, -1));
 

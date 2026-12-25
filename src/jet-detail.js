@@ -173,14 +173,14 @@ export function buildJetDetail(opts = {}) {
       duct: far ? [[-3.54, 0.96, 1], [-3.5, 0.03, 1]] : [[-3.3, 0.9, 0.9], [-2.8, 0.86, 0.6], [-2.3, 0.8, 0.3], [-1.8, 0.7, 0.1], [-1.7, 0.03, 0]],
     });
     skin.push(it.skin); dark.push(it.inside);
-    const nz = nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 8.2, exit: NOZZLE_EXIT, r0: 0.66, r1: 0.5, pipeEnd: PIPE_END, n: far ? 8 : 28, far });
+    const nz = nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 8.2, exit: NOZZLE_EXIT, r0: 0.66, r1: 0.5, pipeEnd: PIPE_END, tail: TAIL_Z, n: far ? 8 : 28, far });
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
     hinges['stab' + side] = { origin: new THREE.Vector3(s * STAB_PIVOT.x, STAB_PIVOT.y, STAB_PIVOT.z), axis: new THREE.Vector3(1, 0, 0) };
   }
   const can = canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.036, slant: 0.22, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: uvTop, far });
   const out = { canopy: can.glass, stabR: stabilator(1, far), stabL: stabilator(-1, far), discs, hinges, anchors: ANCHORS };
   if (!far) {
-    const c = crew({ head: HEAD });
+    const c = crew({ head: HEAD, hood: CAN });
     skin.push(can.fairing);
     dark.push(c.visor, pitot([0, 0, NOSE_Z]), blade(0, topY(1.2, 0), 1.2, 1), blade(0, bottomY(-6.4, 0), -6.4, -1));
     skin.push(fairing({ x: GUN.x, z0: GUN.z0, z1: GUN.z1, rx: 0.1, ry: 0.06, skinY: topY, uv: uvTop }));          // the gun's blister, on the right shoulder (ANCHORS.gun is its muzzle)

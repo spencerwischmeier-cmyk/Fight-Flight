@@ -141,7 +141,7 @@ export function build({ far = false } = {}) {
     out['stab' + side] = sp.moving; hinges['stab' + side] = sp.hinge;
     drives['stab' + side] = { pitch: -18 * DEG, roll: -7 * DEG * s, max: 24 * DEG };
 
-    const nz = K.nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 8.3, exit: EXIT, r0: 0.62, r1: 0.47, pipeEnd: 7.4, petals: 16, n: far ? 8 : 28, far });
+    const nz = K.nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 8.3, exit: EXIT, r0: 0.62, r1: 0.47, pipeEnd: 7.4, tail: TAIL_Z, petals: 16, n: far ? 8 : 28, far });
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
 
     // a fin under each engine
@@ -193,7 +193,7 @@ export function build({ far = false } = {}) {
   }
 
   const can = K.canopy({ hood: CAN, bowZ: BOW_Z, hoops: [-4.62], bow: 0.05, hoop: 0.04, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: uvTop, far });
-  const c = K.crew({ head: HEAD });
+  const c = K.crew({ head: HEAD, hood: CAN });
   if (can.fairing) skin.push(can.fairing);
   if (!far) {
     dark.push(c.visor, K.pitot([0, 0, NOSE_Z]), K.blade(0, topY(0.4, 0), 0.4, 1), K.blade(0, bottomY(-5.6, 0), -5.6, -1));

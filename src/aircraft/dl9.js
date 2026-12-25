@@ -115,7 +115,7 @@ export function build({ far = false } = {}) {
   skin.push(it.skin); dark.push(it.inside);
 
   // the jet pipe: the kit's ring, bore and back wall, with this aircraft's own petals in place of the kit's fixed ones
-  const nz = K.nozzle({ x: 0, y: ENGINE_Y, start: PIPE.start, exit: EXIT, r0: PIPE.r0, r1: PIPE.r1, pipeEnd: 5.9, petals: PIPE.petals, n: far ? 8 : 24, far });
+  const nz = K.nozzle({ x: 0, y: ENGINE_Y, start: PIPE.start, exit: EXIT, r0: PIPE.r0, r1: PIPE.r1, pipeEnd: 5.9, petals: PIPE.petals, tail: TAIL_Z, n: far ? 8 : 24, far });
   dark.push(...nz.dark);
   let shell = nz.shell;
   if (!far) {
@@ -139,7 +139,7 @@ export function build({ far = false } = {}) {
   }
 
   const can = K.canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.032, slant: 0.2, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: uvTop, far });
-  const c = K.crew({ head: HEAD });
+  const c = K.crew({ head: HEAD, hood: CAN });
   if (can.fairing) skin.push(can.fairing);
   if (!far) dark.push(c.visor, K.pitot([0, -0.02, NOSE_Z], 0.7), K.blade(0, topY(2.6, 0), 2.6, 1), K.blade(0, bottomY(-4.4, 0), -4.4, -1));
 

@@ -77,7 +77,7 @@ export function build({ far = false } = {}) {
     const v = F.fin({ sign: s, at: veeAt(s), far, spans: [-0.4, 0, 0.3, 1.5, 2.6, 3.0, 3.1], cut: RUDDERVATOR });
     skin.push(...v.fixed);
     if (v.moving) { dark.push(...v.dark); F.mover(out, 'ruddervator' + side, v.moving, v.hinge.origin, v.hinge.axis, { pitch: -s * 18 * DEG, yaw: 14 * DEG, max: 28 * DEG }); }
-    const nz = K.nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 7.95, exit: EXIT_Z, r0: 0.5, r1: 0.39, pipeEnd: 7.0, n: far ? 8 : 24, petals: 12, far });
+    const nz = K.nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 7.95, exit: EXIT_Z, r0: 0.5, r1: 0.39, pipeEnd: 7.0, tail: TAIL_Z, n: far ? 8 : 24, petals: 12, far });
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
     if (far) continue;
     for (const x of RAILS) { const st = at(x); skin.push(...F.rail(s * x, st.le[1] - st.t * 0.42, st.le[2] + 0.1, st.le[2] + 1.9, 0.26)); }
@@ -94,7 +94,7 @@ export function build({ far = false } = {}) {
   skin.push(it.skin); dark.push(it.inside);
 
   const can = K.canopy({ hood: CAN, bowZ: BOW_Z, hoops: [-4.25], bow: 0.055, hoop: 0.05, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: F.uvTop, far });
-  const c = far ? null : K.crew({ head: HEAD });          // (no pilot in the far shape: nobody can see one from there)
+  const c = far ? null : K.crew({ head: HEAD, hood: CAN });          // (no pilot in the far shape: nobody can see one from there)
   if (c) dark.push(c.visor);
   if (!far) {
     // the gun: a fairing low on the right side of the nose and seven barrels in a ring poking out of it

@@ -77,7 +77,7 @@ export function build({ far = false } = {}) {
     skin.push(...K.flyingSurface({ at: u, spans: far ? [-0.3, 1.0] : [-0.3, 0, 0.5, 0.95, 1.0], normal: u.normal, K: far ? 2 : 8, uvUp: F.down, uvDown: F.down }).fixed);
     // a short boom along the body's edge that carries the tailplane's pivot back past the engines
     if (!far) skin.push(K.pod({ x: s * 1.5, y: STAB_Y + 0.02, rx: 0.3, ry: 0.16, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[6.0, 0.04], [6.5, 0.85], [7.4, 1], [8.8, 1], [9.4, 0.5], [9.58, 0.04]] }));
-    const nz = K.nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 8.0, exit: EXIT_Z, r0: 0.62, r1: 0.47, pipeEnd: 7.1, n: far ? 8 : 28, far });
+    const nz = K.nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 8.0, exit: EXIT_Z, r0: 0.62, r1: 0.47, pipeEnd: 7.1, tail: TAIL_Z, n: far ? 8 : 28, far });
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
     if (far) continue;
     for (const x of RAILS) { const st = at(x); skin.push(...F.rail(s * x, st.le[1] - st.t * 0.4, st.le[2] - 0.35, st.le[2] + 1.5)); }
@@ -102,7 +102,7 @@ export function build({ far = false } = {}) {
   skin.push(it.skin); dark.push(it.inside);
 
   const can = K.canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.03, slant: 0.3, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: F.uvTop, far });
-  const c = far ? null : K.crew({ head: HEAD });          // (no pilot in the far shape: nobody can see one from there)
+  const c = far ? null : K.crew({ head: HEAD, hood: CAN });          // (no pilot in the far shape: nobody can see one from there)
   if (c) dark.push(c.visor);
   if (!far) {
     // the air brake: a door on the back ahead of the fin, hinged at its front edge (it opens with a negative turn)

@@ -113,7 +113,7 @@ export function build({ far = false } = {}) {
   skin.push(...f.fixed);
   if (f.moving) { dark.push(...f.dark); F.mover(out, 'rudder', f.moving, f.hinge.origin, f.hinge.axis, { yaw: 22 * DEG, max: 26 * DEG }); }
 
-  const nz = K.nozzle({ x: 0, y: PIPE_Y, start: 6.95, exit: 7.85, r0: 0.53, r1: 0.42, pipeEnd: 6.0, n: far ? 8 : 28, far });
+  const nz = K.nozzle({ x: 0, y: PIPE_Y, start: 6.95, exit: 7.85, r0: 0.53, r1: 0.42, pipeEnd: 6.0, tail: TAIL_Z, inner: false, n: far ? 8 : 28, far });
   dark.push(...nz.dark);
   // The pipe ends in two eyelids, as an early afterburning engine's does: shut to a flat oval at rest, they open to
   // the pipe's full round as the burner lights (`thrust`). Each is built shut, so its drive opens it.
@@ -123,7 +123,7 @@ export function build({ far = false } = {}) {
     F.mover(out, up > 0 ? 'eyelidTop' : 'eyelidBottom', lid, pivot, [1, 0, 0], { thrust: -up * EYELID.shut, max: EYELID.shut, material: 'nozzles' });
   }
   const can = K.canopy({ hood: CAN, bowZ: BOW_Z, hoops: [-4.05, -3.5], bow: 0.045, hoop: 0.03, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: F.uvTop, far });
-  const c = far ? null : K.crew({ head: HEAD });          // (no pilot in the far shape: nobody can see one from there)
+  const c = far ? null : K.crew({ head: HEAD, hood: CAN });          // (no pilot in the far shape: nobody can see one from there)
   if (c) dark.push(c.visor);
   if (!far) {
     skin.push(can.fairing);
