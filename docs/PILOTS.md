@@ -34,7 +34,7 @@ to the low wing (a named ace loses half as much). At stage 2 a fighter or an ace
 
 ## What may hurt the player, and how it is watched (round 13)
 - Missiles: `FAIR` and `_ask` (ARSENAL). Guns: `gunsWide` in `src/gunfire.js`, asked by every `_foeRound` at the player, whoever fires. The first `walk` seconds after ten quiet ones go wide (his warning; news `guns:open`, words "Guns on you");
-  once he has lost more than `most` armour lately, to anything, the gunners lose him. Before it a box of bombers took 90 in six seconds on Normal; now 48 at the very most. **A new gun that uses `_foeRound` is fair by itself; one that calls `_hurt` is not.** Flak is not in it (8 a burst, seconds apart).
+  once he has lost more than `most` armour lately, to anything, the gunners lose him. Before it a box of bombers took 90 in six seconds on Normal; now 48 at the very most. On his last fifth they go wider still (`last`; not on Hard). **A new gun that uses `_foeRound` is fair by itself; one that calls `_hurt` is not.** Flak is not in it (8 a burst, seconds apart).
 - The audit: `FAIR=1 TAG=x node tools/missionranks.node.mjs easy,normal 1 all` (every mission, extra and rival by a middling and a poor pilot), `FAIR=free ...` (free flight to wave 20), then `node tools/fairtable.mjs shots/fair-x.jsonl [-v]`. For
   each hit: from what, how long before he was told, how many things were aimed at him, and whether an answer was left: the moment is kept and flown again with a flare, three hard pulls and four soft ones. Run it when something new can hurt him.
 
@@ -71,7 +71,7 @@ News: `pair:hunt` (who, the draw, `'left'` or `'right'`), `pair:swap` (new draw,
 
 ## Rock ahead (round 13)
 `rockCheck` (`cover.js`), ten times a second for whoever is near land or lower than 260 m: eight places along the next six seconds, four at a time. `e.climb`: how steeply it must go up to clear them; `e.aside`: turn as well, to the lower side. `_fly` obeys both before
-anything else it wants, and nobody dives into the sea (`seaCheck`). A friend on the wing is lifted over what is between him and his place. Before it jets were thrown up over the north's walls by up to 270 m in one step, and one flew 260 m under the sea. `node tools/northwatch.node.mjs`.
+anything else it wants, and nobody dives into the sea (`seaCheck`). A friend on the wing is lifted over what is between him and his place. Before it jets were thrown up over the north's walls by up to 270 m in one step, and one flew 260 m under the sea. `node tools/northwatch.node.mjs` is the long look, `pilotrocktest` the check.
 `route: 'sound'` (or `{ in: 'sound', from, to, run ... }`): the Long Sound in the north, as `'gorge'` is the Cleft.
 
 ## The wingman

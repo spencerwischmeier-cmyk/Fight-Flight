@@ -63,6 +63,10 @@ const dt = 1 / 60;
     check(`${lv}: forty rounds a second from 250 m: the first second is a warning, six seconds never take everything`, first <= G.most * 1.3 && worst < (lv === 'hard' ? 80 : 52), `first second ${first}, worst six seconds ${worst}`);
   }
 }
+{ // on his last fifth the guns go wider still, but not on Hard
+  const wide = (lv, hurt) => { const S = { from: 0, last: 9.9, was: hurt, heat: 0, air: 0, told: 0 }; return gunsWide({ gunfire: S, level: { id: lv, hit: 1 }, now: 10, player: { damage: hurt }, toast() {}, emit() {} }, { gunSpread: 0.02, gunHit: 3 }, 600); };
+  check('nearly gone, he is not finished by a stray round', wide('easy', 85) > 3 * wide('easy', 40) && wide('normal', 85) > 2 * wide('normal', 40) && wide('hard', 85) === wide('hard', 40), ['easy', 'normal', 'hard'].map(l => (wide(l, 85) / wide(l, 40)).toFixed(1)).join(' '));
+}
 { // the ninth wave of free flight: a pair with names, and two fighters
   const { duoDue } = await import('../src/pairs.js');
   seed(9); const F = setup('normal', [3000, 3000, 3000]), c = F.combat; c.enabled = true; c.wave = 8; c.waveTimer = 0; step(F);
