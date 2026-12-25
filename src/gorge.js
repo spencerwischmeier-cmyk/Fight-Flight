@@ -13,7 +13,7 @@ export const SITE = { name: 'Cleftmoor', x: 51500, z: 46000 };
 // ---- the lines down the middle, in the island's own metres: [x, z, half the width of the water]
 const mainZ = x => 480 * Math.sin(x / 760 + 0.6) + 420 * Math.sin(x / 1500 + 2.1);
 const mainW = x => 140 + 32 * Math.sin(x / 900 + 1);
-function through(pts, widths, step = 90) {                  // a smooth line through a few points
+export function through(pts, widths, step = 90) {                  // a smooth line through a few points
   const out = [], n = pts.length;
   for (let i = 0; i < n - 1; i++) {
     const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(n - 1, i + 2)];
@@ -83,7 +83,7 @@ export function gorgeHeight(x, z, s, fbm) {
 // ---- the arches: a bar of rock from wall to wall. `k` is which point of which line it crosses at
 const ARCHES = [{ line: 0, k: 23, top: 238, thick: 50, wide: 42, seed: 3 }, { line: 2, k: 14, top: 206, thick: 44, wide: 34, seed: 8 }];
 const wrap = (d, W = 65536) => d - W * Math.round(d / W);
-function across(L, k) {                                     // the way over the gorge at a point of its line
+export function across(L, k) {                                     // the way over the gorge at a point of its line
   const a = L[Math.max(0, k - 1)], b = L[Math.min(L.length - 1, k + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
   return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l];
 }
@@ -286,7 +286,7 @@ export function publish(isl, heightAt, falls) {
 // `ground(x, z)`: world metres. Called by flight.js each step before it looks at the ground; gives back whether the jet was touching.
 const WALL = 9, ROOM = 14;                                  // a rise under the jet of more than this many metres past its floor is a wall; the jet's own size
 const UP = { x: 0, y: 1, z: 0 }, clear = { x: 0, z: 0 };
-export function keepOut(flight, isl, ground, floor = 40) {
+export function keepOut(flight, isl, ground, floor = 40, vaults = true) {      // (vaults: the arches stand on this island)
   const P = flight.pos, x = wrap(P.x - isl.x), z = wrap(P.z - isl.z);
   if (P.y > 700 || Math.abs(x) > isl.radius || Math.abs(z) > isl.radius) return false;
   let hit = false;
@@ -306,7 +306,7 @@ export function keepOut(flight, isl, ground, floor = 40) {
       }
     }
   }
-  const o = archAt(wrap(P.x - isl.x), P.y, wrap(P.z - isl.z), ROOM);
+  const o = vaults ? archAt(wrap(P.x - isl.x), P.y, wrap(P.z - isl.z), ROOM) : null;
   if (o) { P.x += o.x; P.y += o.y || o.slip; P.z += o.z; hit = true; }
   if (!hit) { clear.x = P.x; clear.z = P.z; }
   return hit;
