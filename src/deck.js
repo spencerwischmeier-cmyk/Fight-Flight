@@ -89,8 +89,8 @@ export class DeckApproach extends Approach {
   }
   // missed: everything the engines have, off the end of the deck, and round again
   _bolt(why) { this.phase = 'bolt'; this.said = why; this.since = 0; this.touched = this.h <= 0; if (this.touched) this.gam = 0; return 'bolter'; }
-  step(dt, ...hands) {
-    if (this.phase !== 'bolt') return super.step(dt, ...hands);
+  step(dt, x = 0, y = 0, boost = 0, brake = 0, yaw = 0) {
+    if (this.phase !== 'bolt') return super.step(dt, x, y, boost, brake, yaw);
     this.t += dt; this.since += dt;
     const t = this.since, before = this.spd, off = this.h > 0.3 || this.along > 2 * this.way.half;
     this.push += (1 - this.push) * ease(dt, 5); this.brake *= 1 - ease(dt, 6); this.cx *= 1 - ease(dt, 4); this.cy += ((off ? 0.4 : 0.2) - this.cy) * ease(dt, 4);
