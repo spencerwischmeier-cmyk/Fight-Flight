@@ -1,0 +1,168 @@
+// The woods on the two big islands, close to: one set of instances that goes with the camera. Nothing is worked out in
+// JavaScript and nothing is sent to the graphics chip as the jet moves: each instance is a place in a grid round the
+// camera, and its vertex shader asks the island's own heights (a small texture, made once) and the woods the ground is
+// painted with (COUNTRY_GLSL in town.js) whether a tree stands there, how high the ground is, and lights it there.
+// Beyond the grid the painted woods carry on by themselves.
+//
+// Two rings: single trees out to 400 m, and clumps two to three trees wide from there to 1,350 m. One draw call, about
+// 25,000 triangles (15,000 on "Smoothest"), and only within reach of one of those islands below 2,600 m.
+import * as THREE from 'three';
+import { COUNTRY_GLSL } from './town.js';
+
+const WORLD = 65536;
+const near = d => d - WORLD * Math.round(d / WORLD);
+const RINGS = [{ half: 22, step: 17 }, { half: 28, step: 47 }];       // [instances each way from the camera, metres between them]
+const REACH = RINGS[1].half * RINGS[1].step;
+
+const VERT = /* glsl */`
+attribute vec3 aCell;            // which place in the grid, and which ring (0 or 1)
+uniform sampler2D uGround, uNoise, uWeather, uSkyLut;
+uniform vec4 uGrid;              // the island: half its size, metres to a grid square, points to a side; and 1 when it holds the airfield
+uniform vec2 uIsle, uEye;        // the island's middle in the world, and the camera in the island's own metres
+uniform vec4 uField;             // the airfield, as the land's shader has it
+uniform vec3 uSunDir, uSunLow, uAmbSky;
+uniform vec2 uSunAz;
+uniform float uAmbK, uSunK, uFill, uFade;
+varying vec3 vCol;
+varying float vHaze;
+varying vec3 vAir;
+${COUNTRY_GLSL}
+vec3 skyLut(vec3 d) {
+  float e = asin(clamp(d.y, 0.0, 1.0)), v = sqrt(e * 0.63661977);
+  vec2 h = d.xz / max(length(d.xz), 1e-5);
+  float u = acos(clamp(dot(h, uSunAz), -1.0, 1.0)) * 0.31830989;
+  return texture2D(uSkyLut, vec2(u * (127.0 / 128.0) + 0.5 / 128.0, v * (63.0 / 64.0) + 0.5 / 64.0)).rgb;
+}
+vec4 ground(vec2 p) { return texture2D(uGround, ((p + uGrid.x) / uGrid.y + 0.5) / uGrid.z); }
+void main() {
+  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vCol = vec3(0.0); vAir = vec3(0.0); vHaze = 0.0;
+  float step2 = aCell.z < 0.5 ? ${RINGS[0].step.toFixed(1)} : ${RINGS[1].step.toFixed(1)};
+  vec2 cell = floor(uEye / step2) + aCell.xy;
+  vec3 r = fract(sin(vec3(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)), dot(cell, vec2(419.2, 371.9))) + aCell.z * 17.0) * vec3(43758.5453, 22578.1459, 19642.3490));
+  vec2 p = (cell + 0.5 + (r.xy - 0.5) * 0.9) * step2;              // where this tree stands, in the island's own metres
+  if (max(abs(p.x), abs(p.y)) > uGrid.x - 2.0 * uGrid.y) return;
+  float d = length(p - uEye);
+  // the rings hand over to each other between 300 and 400 m, and the outer one shrinks into the painted woods
+  float size = aCell.z < 0.5 ? 1.0 - smoothstep(300.0, 372.0, d) : smoothstep(290.0, 360.0, d) * (1.0 - smoothstep(980.0, ${(REACH - 40).toFixed(1)}, d));
+  if (size < 0.03) return;
+  vec4 g = ground(p);
+  if (g.r < 9.0 || g.r > 620.0) return;
+  float dx = (ground(p + vec2(uGrid.y, 0.0)).r - g.r) / uGrid.y, dz = (ground(p + vec2(0.0, uGrid.y)).r - g.r) / uGrid.y;
+  float steep = 1.0 - 1.0 / sqrt(1.0 + dx * dx + dz * dz);
+  vec2 w = uIsle + p, f = townUV(p);
+  float busy = inTown(f);
+  if (uGrid.w > 0.5) { vec2 b = p - uField.xy; b = vec2(dot(b, uField.zw), dot(b, vec2(-uField.w, uField.z)) + 60.0); busy = max(busy, 1.0 - smoothstep(0.85, 1.05, length(b / vec2(760.0, 330.0)))); }
+  float farm = farmland(f, g.r, steep), n = textureLod(uNoise, WOOD_AT(w), 0.0).r;
+  float wood = woodland(n, g.r, steep, farm, busy);
+  // outside the woods a few stand alone on the open hillsides and along the hedges
+  float alone = 0.035 * (1.0 - busy) * step(steep, 0.2);
+  if (r.z > max(wood, alone)) return;
+  float kind = fract(r.x * 7.31 + r.y * 3.7), tall = (aCell.z < 0.5 ? 9.0 + 7.0 * fract(r.z * 91.7 + r.x) : 11.0 + 6.0 * r.x) * size;
+  float wide = (kind < 0.6 ? 0.30 : 0.46) * tall * (aCell.z < 0.5 ? 1.0 : 2.1);
+  if (kind >= 0.6) tall *= 0.8;
+  vec3 at = vec3(p.x, g.r - 2.2, p.y);
+  float turn = r.y * 6.2832, c = cos(turn), s = sin(turn);
+  vec3 q = vec3(position.x * c - position.z * s, position.y, position.x * s + position.z * c);
+  if (kind >= 0.6 && position.y > 0.9) q.y = 0.92;
+  vec3 wp = vec3(cameraPosition.x + at.x - uEye.x + q.x * wide, at.y + q.y * (tall + 2.2), cameraPosition.z + at.z - uEye.y + q.z * wide);
+  gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
+  // light, as the land under it is lit (LAND_FRAG in scenery.js), worked out at the corners: dark at the skirt
+  vec3 N = normalize(vec3(q.x, 0.55, q.z));
+  vec2 az = uSunDir.xz / max(uSunDir.y, 0.02);
+  float shade = g.g * (1.0 - 0.9 * textureLod(uWeather, (w + az * 1700.0) / 65536.0, 0.0).r);
+  vec3 alb = mix(vec3(0.032, 0.056, 0.020), vec3(0.075, 0.095, 0.030), fract(r.z * 37.0 + r.y)) * (0.45 + 0.75 * position.y);
+  if (kind >= 0.6) alb *= vec3(1.35, 1.15, 0.9);
+  vec3 amb = (uAmbSky * 0.65 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.75) * uAmbK;
+  vec3 col = alb * (uSunLow * uSunK * max(dot(N, uSunDir) * 0.8 + 0.2, 0.0) * shade * 0.3183 + amb);
+  vec3 to = wp - cameraPosition;
+  float dist = length(to), h0 = cameraPosition.y, h1 = max(wp.y, 0.0), dh = h0 - h1;
+  float thick = abs(dh) > 1.0 ? 1300.0 * (exp(-h1 / 1300.0) - exp(-h0 / 1300.0)) / dh : exp(-h0 / 1300.0);
+  vHaze = exp(-4.6e-5 * dist * thick);
+  vAir = skyLut(normalize(vec3(to.x / dist, 0.004, to.z / dist))) * (1.0 - vHaze);
+  vCol = col * vHaze;
+}`;
+const FRAG = /* glsl */`
+uniform sampler2D uCloudTex;
+uniform vec2 uVeilRes;
+uniform float uCloudLow;
+varying vec3 vCol, vAir;
+varying float vHaze;
+void main() {
+  vec3 col = vCol + vAir;
+  float above = smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y);
+  if (above > 0.0) { vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes); col = mix(col, col * cl.a + cl.rgb, above); }
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+// The heights of an island and how much sun each spot gets past the hills, as a texture the trees can ask. `step` 2
+// gives the heights the coarser land of "Smoothest" is drawn at, so no tree floats.
+export function groundTexture(isl, lit, step, toHalf = THREE.DataUtils.toHalfFloat) {
+  const n1 = isl.n + 1, d = new Uint16Array(n1 * n1 * 2), h = isl.h, n = isl.n;
+  const one = toHalf(1), litHalf = Array.from({ length: 256 }, (_, v) => toHalf(v / 255));
+  for (let j = 0; j < n1; j++) for (let i = 0; i < n1; i++) {
+    const o = j * n1 + i;
+    let v = h[o];
+    if (step === 2 && (i & 1 || j & 1)) {
+      const i0 = i & ~1, j0 = j & ~1, i1 = Math.min(i0 + 2, n), j1 = Math.min(j0 + 2, n), a = (i & 1) / 2, b = (j & 1) / 2;
+      v = (h[j0 * n1 + i0] * (1 - a) + h[j0 * n1 + i1] * a) * (1 - b) + (h[j1 * n1 + i0] * (1 - a) + h[j1 * n1 + i1] * a) * b;
+    }
+    d[o * 2] = toHalf(Math.max(v, -20)); d[o * 2 + 1] = lit ? litHalf[lit[o]] : one;
+  }
+  const t = new THREE.DataTexture(d, n1, n1, THREE.RGFormat, THREE.HalfFloatType);
+  t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.generateMipmaps = false; t.needsUpdate = true;
+  return t;
+}
+
+export function treeCells() {                 // every place in the two rings, in a shuffled order (so fewer can be drawn by drawing fewer of the list)
+  const out = [];
+  RINGS.forEach((r, k) => { for (let z = -r.half; z < r.half; z++) for (let x = -r.half; x < r.half; x++) {
+    const d = Math.hypot(x + 0.5, z + 0.5) * r.step;
+    if (d > r.half * r.step + r.step || (k === 1 && d < 230)) continue;             // (the corners, and the middle the inner ring fills)
+    out.push([x, z, k]);
+  } });
+  let s = 12345;
+  for (let i = out.length - 1; i > 0; i--) { s = (s * 16807) % 2147483647; const j = s % (i + 1); [out[i], out[j]] = [out[j], out[i]]; }
+  return out;
+}
+
+export class Trees {
+  // `homes`: [{ isl, shade, uTown, field }] the islands that have woods; `shared` the land's own uniforms
+  constructor({ scene, shared, homes }) {
+    this.homes = homes; this.step = 0; this.now = null;
+    const g = new THREE.InstancedBufferGeometry(), pos = [0, 1, 0], idx = [], S = 5;
+    for (let k = 0; k < S; k++) { const a = k / S * 6.2832; pos.push(Math.cos(a), 0, Math.sin(a)); idx.push(0, 1 + (k + 1) % S, 1 + k); }
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setIndex(idx);
+    const cells = treeCells(), a = new Float32Array(cells.length * 3);
+    cells.forEach((c, i) => a.set(c, i * 3));
+    g.setAttribute('aCell', new THREE.InstancedBufferAttribute(a, 3));
+    this.count = cells.length; g.instanceCount = this.count;
+    this.u = { ...shared, uGround: { value: null }, uGrid: { value: new THREE.Vector4() }, uIsle: { value: new THREE.Vector2() }, uEye: { value: new THREE.Vector2() },
+      uField: { value: new THREE.Vector4(0, 0, 1, 0) }, uTown: { value: new THREE.Vector4() } };
+    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide,
+      blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
+    this.mesh.name = 'trees'; this.mesh.frustumCulled = false; this.mesh.visible = false;
+    scene.add(this.mesh);
+  }
+  // The light has moved (a new sky) or the land is drawn coarser or finer: the ground textures follow, one at a time.
+  refresh(step) { this.step = step; for (const h of this.homes) h.stale = true; }
+  update(camera, smooth) {
+    const c = camera.position;
+    let home = null, dx = 0, dz = 0;
+    if (c.y < 2600) for (const h of this.homes) {
+      const x = near(c.x - h.isl.x), z = near(c.z - h.isl.z), out = h.isl.radius + REACH * 0.7;
+      if (Math.abs(x) < out && Math.abs(z) < out) { home = h; dx = x; dz = z; break; }
+    }
+    // (made ready ahead of being needed: at most one a frame, about a millisecond)
+    for (const h of this.homes) if (h.stale) { const old = h.tex; h.tex = groundTexture(h.isl, h.shade?.().lit, this.step); h.stale = false; old?.dispose(); if (this.now === h) this.now = null; break; }
+    this.mesh.visible = !!(home && home.tex);
+    if (!this.mesh.visible) { if (!this.u.uGround.value) this._wear(this.homes[0]); return; }
+    if (this.now !== home) this._wear(home);
+    this.u.uEye.value.set(dx, dz);
+    this.mesh.geometry.instanceCount = smooth ? Math.round(this.count * 0.6) : this.count;
+  }
+  _wear(h) {
+    if (!h?.tex) return;
+    this.now = h; this.u.uGround.value = h.tex; this.u.uIsle.value.set(h.isl.x, h.isl.z); this.u.uTown.value.copy(h.uTown);
+    this.u.uGrid.value.set(h.isl.radius, h.isl.cell, h.isl.n + 1, h.field ? 1 : 0); if (h.field) this.u.uField.value.copy(h.field);
+  }
+}

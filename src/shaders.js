@@ -42,7 +42,7 @@ uniform sampler2D uWeather;
 uniform vec3 uWind;
 // what a sky does to the clouds besides choosing where they are (sky.js, world.setClouds). All zeros is dusk, the
 // sky this was tuned under: x lifts the whole layer (metres), y thins or thickens it (-0.5 is half as dense),
-// z fills the gaps in a covered column (an overcast deck)
+// z fills the gaps in a covered column (an overcast deck; no more than 2,000 m up, so a tower keeps its lumps)
 uniform vec4 uCloudLook;
 
 const float CLOUD_BASE = 1400.0;
@@ -61,11 +61,11 @@ float cloudDensity(vec3 p, vec4 w, float lod, bool detail) {
   if (h <= 0.0 || hr >= 1.0) return 0.0;
   // flat bottom, widest low down, breaking into turrets toward the top
   float prof = smoothstep(0.0, 0.06, hr) * smoothstep(1.0, 0.3, hr);
-  float covH = w.r * prof;
+  float covH = w.r * prof * (1.0 - 1.1 * uCloudLook.z * smoothstep(0.19, 0.36, h));    // (a storm's towers are heaped, not solid, above their deck)
   vec4 n = textureLod(uShape, p * SHAPE_SCALE + uWind, lod);
   float fbm = n.g * 0.625 + n.b * 0.25 + n.a * 0.125;
   float base = remap(n.r, fbm - 1.0, 1.0, 0.0, 1.0);
-  base = saturate((base - 0.61) * 2.9 + uCloudLook.z * w.r);   // this noise sits in a narrow band; stretch it to 0..1
+  base = saturate((base - 0.61) * 2.9 + uCloudLook.z * w.r * (1.0 - smoothstep(0.24, 0.42, h)));   // this noise sits in a narrow band; stretch it to 0..1
   float d = remap(base, 1.0 - covH, 1.0, 0.0, 1.0);
   if (d <= 0.0) return 0.0;
   if (detail) {
@@ -86,10 +86,10 @@ vec2 cloudShare(vec3 p, vec4 w, float lod, vec3 jit) {
   float h = (p.y - CLOUD_BASE - uCloudLook.x) / CLOUD_THICK;
   float hr = h / max(w.g, 0.04);
   if (h <= 0.0 || hr >= 1.0) return vec2(0.0);
-  float covH = w.r * smoothstep(0.0, 0.06, hr) * smoothstep(1.0, 0.3, hr);
+  float covH = w.r * smoothstep(0.0, 0.06, hr) * smoothstep(1.0, 0.3, hr) * (1.0 - 1.1 * uCloudLook.z * smoothstep(0.19, 0.36, h));
   vec4 n = textureLod(uShape, p * SHAPE_SCALE + uWind + jit * (exp2(lod) / 128.0), lod);
   float fbm = n.g * 0.625 + n.b * 0.25 + n.a * 0.125;
-  float base = min((remap(n.r, fbm - 1.0, 1.0, 0.0, 1.0) - 0.61) * 2.9 + uCloudLook.z * w.r, 1.0);
+  float base = min((remap(n.r, fbm - 1.0, 1.0, 0.0, 1.0) - 0.61) * 2.9 + uCloudLook.z * w.r * (1.0 - smoothstep(0.24, 0.42, h)), 1.0);
   float soft = SOFT_K * lod, x = max(base, 0.0) - 1.0 + covH;
   if (x <= -soft || covH < 0.002) return vec2(0.0);
   float share = soft > 0.001 ? smoothstep(-soft, soft, x) : 1.0;
@@ -113,6 +113,7 @@ layout(location = 1) out vec4 fragDist;     // how far away the cloud in this pi
 uniform vec3 uSunE;            // sunlight at cloud height
 uniform vec3 uAmbTop, uAmbBot;
 uniform float uFrame, uHazeK;
+uniform vec4 uFlash;           // lightning inside the cloud: where it is, and how bright this instant (0: none)
 
 const float MAX_DIST = 70000.0;
 
@@ -186,6 +187,11 @@ void main() {
       // the mist right around the camera is kept brighter than it would really be, so flying inside a cloud is not murky
       amb += (uSunE * 0.022 + uAmbTop * 2.2) * exp(-t / 350.0);
       vec3 L = uSunE * sun * 1.7 + amb;
+      if (uFlash.w > 0.0) {                    // a stroke lights the cloud round it from inside, and the rest of the bank a little
+        vec3 q = p - uFlash.xyz;
+        float r2 = dot(q, q);
+        L += vec3(0.70, 0.80, 1.0) * uFlash.w * (9.0 / (1.0 + r2 / 1.6e6) + 0.30 * exp(-r2 / 5.0e7)) * (0.35 + 0.65 * exp(-d * 2.5));
+      }
       float Tr = 1.0 - sd.x * (1.0 - exp(-d * SIGMA * dt));
       float wgt = T * (1.0 - Tr);
       S += wgt * L; wsum += wgt; dsum += wgt * t;
@@ -257,6 +263,7 @@ uniform vec4 uVeilLook;        // its tint, and how solid it is
 uniform vec2 uDisc;            // inner and outer edge of the sun's (or moon's) disc
 uniform float uStars;          // brightness of the stars; 0 by day
 uniform float uGlint;          // strength of the sun's glitter on the water
+uniform vec2 uSea;             // how high the sea is running (1 is the usual breeze), and how much of it is breaking (0 to 1: a gale)
 
 const float HAZE_B = 4.6e-5;   // haze at sea level, per metre
 const float HAZE_H = 1300.0;   // and how fast it thins with height
@@ -307,6 +314,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
     var += 0.0016 * smoothstep(-1.0, 4.5, lod);
     hgt += w.z;
   }
+  slope *= uSea.x; var *= uSea.x * uSea.x;
   vec3 N = normalize(vec3(-slope.x, 1.0, -slope.y));
   vec3 V = -rd, L = uSunDir;
 
@@ -347,6 +355,13 @@ vec3 ocean(vec3 ro, vec3 rd) {
     float n1 = textureLod(uNoise, P / 24.0 + uTime * 0.01, lod).r;
     float n2 = textureLod(uNoise, vec2(P.x + P.y, P.y - P.x) / 512.0 * vec2(1.0, 2.0), max(lod - 4.0, 0.0)).g;
     float foam = smoothstep(0.69, 0.76, n1 * 0.72 + n2 * 0.26 + crest * 0.12);
+    if (uSea.y > 0.0) {                        // a gale: breaking crests, and spray torn off them in long streaks down the wind
+      vec2 q = vec2(P.x * 0.91 + P.y * 0.41, P.y * 0.91 - P.x * 0.41);
+      float n3 = textureLod(uNoise, q / vec2(410.0, 97.0) + uTime * vec2(-0.012, 0.0), max(lod - 2.2, 0.0)).g;
+      float n4 = textureLod(uNoise, q / vec2(1900.0, 700.0), max(lod - 5.0, 0.0)).r;
+      float gale = smoothstep(0.56, 0.68, n3 * 0.42 + n1 * 0.24 + crest * 0.2 + n4 * 0.14);
+      foam = max(foam, uSea.y * mix(gale, 0.10, smoothstep(3.0, 6.0, lod)));      // (too far off to see one by one: a paler sea)
+    }
     vec3 foamCol = (uAmbSky * 1.5 + uSunE * sunVis * (0.03 + 0.25 * max(L.y, 0.0))) * 0.8;
     col = mix(col, foamCol, foam * 0.7);
   }

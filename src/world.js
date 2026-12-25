@@ -39,7 +39,7 @@ export class World {
     this.cloudPass = new Pass(CLOUDS_FRAG, {
       ...this.shared, ...this.field,
       uSunE: { value: new THREE.Vector3() }, uAmbTop: { value: new THREE.Vector3() }, uAmbBot: { value: new THREE.Vector3() },
-      uFrame: { value: 0 }, uHazeK: { value: 1 / 42000 },
+      uFrame: { value: 0 }, uHazeK: { value: 1 / 42000 }, uFlash: { value: new THREE.Vector4(0, 0, 0, 0) },
     });
     this.prev = { uPrevPos: { value: new THREE.Vector3() }, uPrevRight: { value: new THREE.Vector3(1, 0, 0) }, uPrevUp: { value: new THREE.Vector3(0, 1, 0) }, uPrevFwd: { value: new THREE.Vector3(0, 0, -1) } };
     this.accumPass = new Pass(CLOUD_ACCUM_FRAG, {
@@ -55,7 +55,7 @@ export class World {
       uTime: { value: 0 }, uPixelAngle: { value: 0.001 }, uSunDisc: { value: 380 },
       // the rest of what a sky preset sets (applyAtmosphere below); these are the values for 'dusk'
       uWater: { value: new THREE.Vector3(0.010, 0.060, 0.085) }, uVeil: { value: new THREE.Vector4(0.52, 0.74, 0.40, 0.84) },
-      uVeilLook: { value: new THREE.Vector4(1, 1, 1, 0.30) }, uDisc: { value: new THREE.Vector2(0.0040, 0.0086) }, uStars: { value: 0 }, uGlint: { value: 1 },
+      uVeilLook: { value: new THREE.Vector4(1, 1, 1, 0.30) }, uDisc: { value: new THREE.Vector2(0.0040, 0.0086) }, uStars: { value: 0 }, uGlint: { value: 1 }, uSea: { value: new THREE.Vector2(1, 0) },
     });
     this.cloudSun = 1; this.cloudAmb = 1;                  // a preset's own strength for sun and skylight on the clouds
     this.setQuality(this.qualityName);
@@ -82,6 +82,7 @@ export class World {
       b.uVeil.value.set(look.veil[0], look.veil[1], look.veil[2], look.veil[3]);
       b.uVeilLook.value.set(look.veilTint[0], look.veilTint[1], look.veilTint[2], look.veilK);
       b.uWater.value.set(look.water[0], look.water[1], look.water[2]); b.uGlint.value = look.glint;
+      b.uSea.value.set(look.sea?.[0] ?? 1, look.sea?.[1] ?? 0);
       this.cloudSun = look.cloudSun; this.cloudAmb = look.cloudAmb;
       this.reset = true;                                   // the clouds remembered from earlier frames are in the old light
     }
@@ -107,6 +108,14 @@ export class World {
     this.cloudLift = look.lift ?? 0; this.cloudDense = look.dense ?? 1; this.cloudFill = look.fill ?? 0;
     this.field.uCloudLook.value.set(this.cloudLift, this.cloudDense - 1, this.cloudFill, 0);
     this.reset = true;
+  }
+
+  // Lightning (storm.js): lights the clouds round a point from inside, and the open sea and shore from above.
+  setFlash(x, y, z, k) {
+    const f = this.cloudPass.u.uFlash.value, a = this.atmo.ambSky;
+    if (k <= 0 && f.w === 0) return;
+    f.set(x, y, z, k);
+    this.bgPass.u.uAmbSky.value.set(a[0] + 0.35 * k, a[1] + 0.40 * k, a[2] + 0.50 * k);      // (back to the sky's own as k reaches 0)
   }
 
   resize(w, h) {
@@ -143,11 +152,11 @@ export class World {
     const hr = h / Math.max(lerp2(w.top), 0.04);
     if (hr >= 1) return 0;
     const ss = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
-    const covH = cov * ss(0, 0.06, hr) * (1 - ss(0.3, 1, hr));
+    const covH = cov * ss(0, 0.06, hr) * (1 - ss(0.3, 1, hr)) * (1 - 1.1 * this.cloudFill * ss(0.19, 0.36, h));
     if (covH <= 0.001) return 0;
     const S = 12 / 65536, wind = this.field.uWind.value, n = this._shape(x * S + wind.x, y * S + wind.y, z * S + wind.z);
     const fbm = n[1] * 0.625 + n[2] * 0.25 + n[3] * 0.125;
-    const base = Math.min(1, Math.max(0, ((n[0] - (fbm - 1)) / (2 - fbm) - 0.61) * 2.9 + this.cloudFill * cov));
+    const base = Math.min(1, Math.max(0, ((n[0] - (fbm - 1)) / (2 - fbm) - 0.61) * 2.9 + this.cloudFill * cov * (1 - ss(0.24, 0.42, h))));
     const d = ((base - (1 - covH)) / covH - 0.15) / 0.85;        // the 0.15 stands in for the wisps eaten off the edges
     return d <= 0 ? 0 : Math.min(1, d) * (0.6 + 0.8 * Math.min(1, hr)) * this.cloudDense;
   }

@@ -14,6 +14,7 @@
 //   disc       brightness of the disc; discSize its inner and outer edge; stars their brightness
 //   veil       the high cloud sheet: [patches from, to, wisps from, to], veilK how solid, veilTint its colour
 //   water      the colour that comes back up out of the sea; glint the strength of the sun's glitter on it
+//   sea        [how high it is running (1 is the usual breeze), how much of it is breaking into white caps (0 to 1)]
 //   cloudSun, cloudAmb   strength of sunlight and skylight on the clouds
 //   landSun, landAmb     the same on the islands
 //   env        how strongly the jets pick up the sky around them
@@ -28,7 +29,7 @@ export function duskFrom(atmo) {
     dust: atmo.dust, sat: 1, tint: [1, 1, 1], lift: 0, sunTint: [1, 1, 1],
     disc: 380, discSize: [0.0040, 0.0086], stars: 0,
     veil: [0.52, 0.74, 0.40, 0.84], veilK: 0.30, veilTint: [1, 1, 1],
-    water: [0.010, 0.060, 0.085], glint: 1,
+    water: [0.010, 0.060, 0.085], glint: 1, sea: [1, 0],
     cloudSun: 1, cloudAmb: 1, landSun: 1, landAmb: 1, env: 2.6,
     cloud: { kind: 'towers', lift: 0, dense: 1, fill: 0 },     // scattered and tall: the map the game was tuned with
     lamps: 0.7,
@@ -42,7 +43,7 @@ export const SKIES = {
     dust: 0.8, sat: 1, tint: [1.03, 0.97, 1.08], lift: 0, sunTint: [1, 0.97, 0.94],
     disc: 300, discSize: [0.0040, 0.0086], stars: 0,
     veil: [0.50, 0.72, 0.38, 0.84], veilK: 0.40, veilTint: [1.05, 0.92, 0.98],
-    water: [0.010, 0.056, 0.088], glint: 1,
+    water: [0.010, 0.056, 0.088], glint: 1, sea: [1, 0],
     cloudSun: 1, cloudAmb: 1, landSun: 1, landAmb: 1, env: 2.6,
     // thin broken sheets high up (4,000 m), letting the light through
     cloud: { kind: 'sheet', lift: 2600, dense: 0.5, fill: 0.2, clear: 0.45, whole: 0.8, cover: 0.8, thick: [0.07, 0.12] },
@@ -54,7 +55,7 @@ export const SKIES = {
     dust: 0, sat: 1.05, tint: [1, 1, 1], lift: 0, sunTint: [1, 1, 1],
     disc: 380, discSize: [0.0040, 0.0086], stars: 0,
     veil: [0.52, 0.74, 0.40, 0.84], veilK: 0.35, veilTint: [1, 1, 1],
-    water: [0.004, 0.026, 0.050], glint: 0.5,
+    water: [0.004, 0.026, 0.050], glint: 0.5, sea: [1, 0],
     cloudSun: 1, cloudAmb: 1.3, landSun: 1, landAmb: 1, env: 1.8,
     // fair-weather heaps: many, small, flat-bottomed, none of them tall
     cloud: { kind: 'puffs', lift: 0, dense: 1, fill: 0, clear: 0.72, whole: 0.94, cover: 0.85, thick: [0.13, 0.32] },
@@ -66,7 +67,7 @@ export const SKIES = {
     dust: 0, sat: 0.08, tint: [0.70, 0.71, 0.73], lift: 2.0, sunTint: [0.07, 0.07, 0.075],
     disc: 0, discSize: [0.0040, 0.0086], stars: 0,
     veil: [0.34, 0.58, 0.02, 0.40], veilK: 0.94, veilTint: [0.56, 0.57, 0.60],
-    water: [0.010, 0.036, 0.046], glint: 1,
+    water: [0.010, 0.036, 0.046], glint: 1, sea: [1, 0],
     cloudSun: 1, cloudAmb: 0.45, landSun: 1, landAmb: 1.1, env: 2.6,
     // one low grey layer from horizon to horizon, with rifts in it
     cloud: { kind: 'deck', lift: 0, dense: 1, fill: 0.45, clear: 0.13, whole: 0.34, cover: 0.97, thick: [0.12, 0.22] },
@@ -78,11 +79,23 @@ export const SKIES = {
     dust: 0, sat: 0.8, tint: [1.6, 2.0, 2.6], lift: 0, sunTint: [0.80, 0.90, 1.0],
     disc: 14, discSize: [0.0105, 0.0125], stars: 0.9,
     veil: [0.52, 0.74, 0.40, 0.84], veilK: 0.20, veilTint: [1, 1, 1],
-    water: [0.008, 0.045, 0.075], glint: 1,
+    water: [0.008, 0.045, 0.075], glint: 1, sea: [1, 0],
     cloudSun: 1.7, cloudAmb: 1.3, landSun: 1, landAmb: 2.1, env: 4.0,     // (the land lifted a little: it must read on a phone in daylight)
     // a few tall clouds, their edges silvered by the moon behind them
     cloud: { kind: 'few', lift: 0, dense: 1, fill: 0, from: 0.4, to: 0.85 },
     lamps: 1,
+  },
+  // foul weather: a dark deck down at 950 m with towers standing in it, rain, lightning and a grey breaking sea
+  // (storm.js draws the rain and the lightning). The horizon is left pale, so there is always a level to fly by
+  storm: {
+    el: 36, az: 20, E0: 15, mie: 0.9, ms: 1.5,
+    dust: 0, sat: 0.12, tint: [0.50, 0.545, 0.60], lift: 1.0, sunTint: [0.032, 0.035, 0.041],
+    disc: 0, discSize: [0.0040, 0.0086], stars: 0,
+    veil: [0.20, 0.42, 0.0, 0.30], veilK: 0.96, veilTint: [0.50, 0.53, 0.58],
+    water: [0.020, 0.036, 0.041], glint: 0.8, sea: [1.35, 1],
+    cloudSun: 1, cloudAmb: 0.42, landSun: 1, landAmb: 1.2, env: 2.8,
+    cloud: { kind: 'storm', lift: -450, dense: 1, fill: 0.45, clear: 0.10, whole: 0.30, cover: 0.97, thick: [0.10, 0.17], towers: [0.78, 0.94], tall: 0.80 },
+    lamps: 0.9,
   },
 };
 
