@@ -370,7 +370,7 @@ export const MISSIONS = [
     suits: { by: 'speed', text: 'Fast does well here: the flights come in far apart.' },
     lives: 4, ranks: { S: 15400, A: 13000, B: 10500 },
     goal: { island: 'Harrow', reach: 2600 },
-    convoy: { n: 3, aircraft: 'bw52', from: { x: -32500, z: -14500 }, to: { x: -3600, z: 700 }, speed: 160, height: 1500, armour: 270, easy: 230 },
+    convoy: { n: 3, aircraft: 'transport', from: { x: -32500, z: -14500 }, to: { x: -3600, z: 700 }, speed: 160, height: 1500, armour: 270, easy: 230 },
     calls: { ward: 'm8Lost', fire: 'd8Fire', hit: 'd8Hit', win: 'm8Win' },
     phases: [
       {

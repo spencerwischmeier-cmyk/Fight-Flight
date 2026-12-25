@@ -129,7 +129,6 @@ export async function real(o = {}) {
 
 // The big ones of round 10 side by side (add "far": true for the far shapes):
 //   '{"args":[{}],"views":[[35,18],[150,20],[90,0],[0,88],[-40,-30],[180,5]],"cols":2,"w":1100,"h":420}'
-import { buildEnemyShape } from '../enemy-shapes.js';
 export function bigFoes(opts = {}) {
   const group = new THREE.Group();
   (opts.kinds ?? ['jammer', 'gunship', 'transport']).forEach((kind, i, all) => {
