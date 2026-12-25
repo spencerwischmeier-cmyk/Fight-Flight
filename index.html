@@ -398,13 +398,8 @@ body.killcam .hud,body.killcam #hudc{visibility:hidden}
 #menu.settings .pairs #row-rumble:not([hidden]) .seg button,#menu.settings .pairs #row-rumble:not([hidden])~#row-takeoff .seg button,#row-rate .seg button{padding:0 4px;min-width:44px}
 /* (the lead, at the round 6 merge) upright, the pause menu grew taller than a phone when the Wingman, Shake and Photo rows
    came, and Resume and Main menu fell off the bottom: the rows scroll, the buttons stay in reach at the foot of the screen */
-/* replay: Settings had no room on its side for one more row: Wingman and Kill camera share one (and with no Wingman row, it has its own).
-   Kill camera is one button that says Off or On, as the sky's is: two switches side by side are wider than the smallest phone has */
-#menu.settings .sheet>.col:not(.pairs){display:grid;grid-template-columns:1fr auto;column-gap:10px;align-content:start}
-#menu.settings .col:not(.pairs) .row{grid-column:1/-1}
-#menu.settings .col:not(.pairs) #row-wingman:not([hidden]){grid-column:1;gap:8px}#menu.settings .col:not(.pairs) #row-wingman:not([hidden])~#row-killcam{grid-column:2;gap:8px}
-#menu.settings #row-wingman:not([hidden]) .seg button{padding:0 4px;min-width:44px}
-#menu.settings #row-killcam span{line-height:1.05}#killcam-next{min-width:50px;padding:0 6px}
+/* replay: Kill camera is one button that says Off or On, as the sky's is (where each row of Settings lies is the hangar zone's business: its tabs) */
+#killcam-next{min-width:50px;padding:0 6px}
 /* end replay */
 @media (orientation:portrait){
   #menu{scroll-padding-bottom:270px}

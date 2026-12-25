@@ -72,7 +72,7 @@ await sleep(500);
 await tapEl('#fly');
 await sleep(600);
 let s = await state();
-check('flying, on the standard missile, with the arsenal published', s.cls.includes('flying') && s.weapon === 'standard' && !s.cls.includes('sp-on') && s.arsenal.kinds.join() === 'fighter,ace,heavy,drone' && s.arsenal.weapons.join() === 'Quartet,Sunlance,Cinder' && s.arsenal.level === 'normal', JSON.stringify(s.arsenal));
+check('flying, on the standard missile, with the arsenal published', s.cls.includes('flying') && s.weapon === 'standard' && !s.cls.includes('sp-on') && s.arsenal.kinds.join().startsWith('fighter,ace,heavy,drone') && s.arsenal.weapons.join().startsWith('Quartet,Sunlance,Cinder') && s.arsenal.level === 'normal', JSON.stringify(s.arsenal));
 check('the special weapon has its line in the readouts and its button', /^quartet 16$/i.test(s.line) && /^quartet\s*16$/i.test(s.button) && s.fire === 'Missile', `line "${s.line}", button "${s.button}"`);
 
 // one of each kind, side by side

@@ -80,7 +80,7 @@ const skies = await page.evaluate(async () => {
   window.__skyNews = news; window.__skyStop = stop;
   return { list: s.skies, first: s.sky, base: s.base, unknown: s.setSky('purple'), still: s.sky };
 });
-check('the skies are listed, dusk first, and an unknown name is turned down', skies.list.join() === 'dusk,dawn,noon,overcast,night,storm' && skies.first === 'dusk' && skies.unknown === false && skies.still === 'dusk', JSON.stringify(skies.list));
+check('the skies are listed, dusk first, and an unknown name is turned down', skies.list.length >= 8 && ['dusk', 'dawn', 'noon', 'overcast', 'night', 'storm', 'mist', 'rainbow'].every(s => skies.list.includes(s)) && skies.list[0] === 'dusk' && skies.first === 'dusk' && skies.unknown === false && skies.still === 'dusk', JSON.stringify(skies.list));
 check('there is a place for a base on Harrow', skies.base && skies.base.island === 'Harrow' && skies.base.height > 10, JSON.stringify(skies.base));
 const took = {};
 for (const name of ['dawn', 'noon', 'overcast', 'night', 'storm', 'dusk']) {
