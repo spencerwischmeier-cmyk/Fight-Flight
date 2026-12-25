@@ -43,7 +43,9 @@ const frames = [];
 for (const v of views) {
   if (v.quality && v.quality !== world.qualityName) world.qualityName = v.quality;
   game.scenery.setSky(v.sky ?? 'dusk');
-  const cam = new THREE.PerspectiveCamera(v.fov ?? 52, W / H, 1, 45000), a = v.at ?? [25600, 900, 38400], t = v.time ?? 10;
+  const cam = new THREE.PerspectiveCamera(v.fov ?? 52, W / H, 1, 45000), t = v.time ?? 10;
+  let a = v.at ?? [25600, 900, 38400];
+  if (v.mover) { const { MOVERS, moverAt } = await import('../src/life.js'), m = moverAt(MOVERS[v.mover[0]], t); a = [m.x + v.mover[1], v.mover[2], m.z + v.mover[3]]; v.look = [m.x, v.mover[4] ?? 3, m.z]; }      // (from beside one of life.js's boats)
   cam.position.set(...a);
   if (v.above) cam.position.y = v.above + game.scenery.heightAt(a[0], a[2]);
   const y = (v.heading ?? 20) * Math.PI / 180, p = (v.pitch ?? -8) * Math.PI / 180;

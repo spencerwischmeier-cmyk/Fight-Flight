@@ -14,6 +14,7 @@ import { TOWNS, PAD, SEGS, FAR, COUNTRY_GLSL, frameOf, spotOf, roadSegments, bui
 import { Trees } from './trees.js';
 import { AIR_VERT, AIR_FRAG, airMesh, archMesh, keepOut, publish } from './gorge.js';
 import { makeGround } from './ground.js';
+import { Life } from './life.js';
 import { FIELD, FIELD_GLSL, layoutBase, builder, buildField, buildLighthouse, fieldLamps, lighthouseLamps } from './base.js';
 
 export const LAND_VERT = /* glsl */`
@@ -291,7 +292,7 @@ void main() {
   foam *= mix(1.0, 0.35, smoothstep(1.0, 12.0, px));
   // (the sun's share is taken half way to white light: lit by the red sun alone the surf read pink)
   vec3 sunW = mix(sunE, vec3(dot(sunE, vec3(0.2126, 0.7152, 0.0722))), 0.55);
-  col = mix(col, (uAmbSky * 1.5 + sunW * sun * (0.03 + 0.25 * max(uSunDir.y, 0.0))) * 0.8, foam);
+  col = mix(col, 0.8 * (amb + sunW * sun * (0.03 + 0.25 * max(uSunDir.y, 0.0))), foam);
   alpha = max(alpha, foam * 0.85);
 #endif
 
@@ -621,6 +622,11 @@ export function install() {
     jet.scene.add(lights);
   }
 
+  // boats, birds, whales, smoke, cars and beams (life.js)
+  const life = off ? null : new Life({ scene: jet.scene, shared, lamps, heightAt: (x, z) => heightAt(islands, x, z), roads: towns.flatMap(t => t.roads),
+    lighthouses: lampList.length ? lighthouses.map((l, k) => { const [x, y, z] = lighthouseLamps(l.at, k)[0]; return { x, y, z }; }) : [],
+    chimneys: towns.map(t => { const p = spotOf(t, 236, 60); return { x: p.x, z: p.z, y: t.height + 30, size: 7 }; }) });
+
   // "Smoothest" draws the land from every other grid point
   let detail = 0, triangles = 0;
   const copy = { dx: 0, dz: 0, fade: 1 };
@@ -658,6 +664,7 @@ export function install() {
     if (lights) lights.visible = lamps.value > 0.001;
     seeTowns(camera);
     trees?.update(camera, step === 2);
+    life?.update(camera, step === 2);
     if (storm.on) { if (jet.studio) storm.rest(); else weather(camera, time); }      // (it does not rain in the hangar's showroom)
   };
 
@@ -810,7 +817,7 @@ export function install() {
     lamps: lampList.length,
     // the harbour towns: { name, island, x, z (the middle of the waterfront), y, inland (the way inland, radians) }
     towns: towns.map(t => ({ name: t.name, island: t.island, x: t.x, z: t.z, y: t.height, inland: t.inland })),
-    trees,
+    trees, life,
     // the gorge on Cleftmoor: a list of points down its middle, sea to sea: { x, z, width (of the water), floor (its height), heading };
     // with .arms (the same lists), .arches { x, z, top, under, gap, heading } and .falls (gorge.js, publish). Null without islands
     gorge,
