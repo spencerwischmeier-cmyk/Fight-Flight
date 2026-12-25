@@ -163,7 +163,7 @@ export function buildField(B) {
   for (const u of MASTS) B.box(u, -152, -1, 18, 0.9, 0.9, STEEL);
   return B;
 }
-export const MASTS = [-240, -160, -80, 0];
+export const MASTS = [-240, -160, -80, 0, 80, 160];
 
 // A lighthouse, into a builder set to its own spot: a white tower with a red band, a lit lantern and a cap.
 export const LIGHTHOUSE = { h: 29, lamp: 25.5 };

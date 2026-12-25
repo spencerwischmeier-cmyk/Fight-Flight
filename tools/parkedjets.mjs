@@ -6,7 +6,7 @@ import { writeFileSync } from 'node:fs';
 globalThis.window ??= { matchMedia: () => ({ matches: false }), addEventListener() {} };
 globalThis.document ??= { addEventListener() {}, querySelector: () => null, getElementById: () => null, documentElement: { style: {} } };
 const { buildAircraft, poseOf } = await import('../src/aircraft/index.js');
-const WANT = +(process.argv[2] ?? 4400);
+const WANT = +(process.argv[2] ?? 2600);
 // what is left out (nobody sees it from outside) and how much of its triangles each thing keeps
 const KEEP = { skin: 1, canopy: 0.7, frame: 0.6, dark: 0.7, nozzles: 0.5, bores: 0.4, seat: 0.6, gear: 0.45, tyre: 0.45 }, CODE = ['skin', 'canopy', 'frame', 'dark', 'nozzles', 'bores', 'seat', 'gear', 'tyre'];
 

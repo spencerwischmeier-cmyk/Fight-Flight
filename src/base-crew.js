@@ -15,21 +15,21 @@ export const ROWS = 512;
 
 // ---- where they are
 // parked aircraft: [shape, u, v, which way the nose points (radians from +u toward +v), canopy open, inside a shed]
-export const PARKED = [['sf26', 26, -116, 1.15, 1], ['vg31', 52, -116, 1.15, 0], ['sf26', 78, -116, 1.15, 0], ['vg31', 104, -116, 1.15, 1], ['sf26', 130, -116, 1.15, 0], ['vg31', -120, -174, 1.5708, 1, 1], ['sf26', -196, -124, 1.75, 1], ['sf26', -51, -176, 1.45, 0, 1], ['vg31', 462, -40, 1.5708, 0]];
+export const PARKED = [['sf26', 26, -116, 1.15, 1], ['vg31', 52, -116, 1.15, 0], ['sf26', 78, -116, 1.15, 0], ['vg31', 104, -116, 1.15, 1], ['sf26', 130, -116, 1.15, 0], ['vg31', -120, -174, 1.5708, 1, 1], ['sf26', -196, -124, 1.75, 1], ['sf26', 405, 100, -1.5708, 0, 1], ['vg31', 330, 99, -1.5708, 1, 1], ['vg31', 462, -40, 1.5708, 0]];
 // one more goes up and down the taxiway: see taxi()
 const TAXIES = 'sf26';
 // vehicles that stand: [what, u, v, turn, inside]
 export const STANDING = [['bowser', -183, -117, 2.9], ['tug', 128.5, -127.5, 1.15], ['van', 64, -146, 0.2], ['fire', 91, -149, 1.45], ['fire', 100, -149, 1.45], ['loader', 45.5, -112, -0.6], ['trolley', 30, -130, 0.1], ['power', 71, -113, 0.5], ['power', -204, -130, 0.4], ['bowser', 193, -128, 0.1],
-  ['van', -262, -116, 1.4], ['bus', 12, -152, 3.2], ['trolley', -76, -131, 0.3], ['pickup', -8, -112, 0.7], ['tug', -110, -160, 1.9, 1], ['pickup', 330, 46, 3.3], ['fire', 352, 49, -1.9], ['van', -316, 60, 2.9]];
+  ['van', -262, -116, 1.4], ['bus', 12, -152, 3.2], ['trolley', -76, -131, 0.3], ['pickup', -8, -112, 0.7], ['tug', -110, -160, 1.9, 1], ['pickup', 312, 74, 2.3], ['fire', 356, 46, -1.9], ['van', -316, 60, 2.9]];
 // vehicles that drive, round and round a path with rounded corners: [what, metres a second, where it starts, corners]
 const RING = (a, b, c, d) => [[a, c], [b, c], [b, d], [a, d]];
 export const DRIVING = [['pickup', 8, 40, RING(-10, 149, -139, -93)], ['bowser', 6.5, 200, RING(-246, 150, -146, -91)], ['van', 10, 420, RING(-330, 178, -100, -80)], ['trolley', 0, 0, null, 4]];
 // people: [trade, u, v, facing, what they do, a number that sets them apart, inside]
-const TRADE = { yellow: [[0.66, 0.62, 0.05], [0.62, 0.55, 0.04]], green: [[0.09, 0.30, 0.10], [0.10, 0.28, 0.10]], red: [[0.50, 0.05, 0.035], [0.5, 0.06, 0.04]], brown: [[0.24, 0.13, 0.06], [0.22, 0.13, 0.07]], blue: [[0.05, 0.12, 0.32], [0.05, 0.12, 0.3]], white: [[0.60, 0.60, 0.58], [0.6, 0.6, 0.58]], orange: [[0.72, 0.22, 0.02], [0.66, 0.2, 0.02]], pilot: [[0.15, 0.17, 0.10], [0.42, 0.43, 0.42]] };
+const TRADE = { yellow: [[0.44, 0.42, 0.05], [0.42, 0.36, 0.05]], green: [[0.055, 0.15, 0.065], [0.06, 0.14, 0.065]], red: [[0.29, 0.04, 0.03], [0.29, 0.045, 0.035]], brown: [[0.24, 0.13, 0.06], [0.22, 0.13, 0.07]], blue: [[0.045, 0.085, 0.19], [0.05, 0.09, 0.19]], white: [[0.42, 0.42, 0.40], [0.45, 0.45, 0.43]], orange: [[0.50, 0.15, 0.025], [0.46, 0.14, 0.025]], pilot: [[0.15, 0.17, 0.10], [0.42, 0.43, 0.42]] };
 export const PEOPLE = [
-  ['yellow', 448, 27, -1.2, 'wands', 0], ['green', 455, 28.5, -1.4, 'thumb', 1], ['orange', 337, 43, -1.9, 'watch', 2], ['orange', 346.5, 44, -1.5, 'hips', 3], ['white', -309, 56, -1.2, 'glasses', 4],
+  ['yellow', 448, 27, -1.2, 'wands', 0], ['green', 455, 28.5, -1.4, 'thumb', 1], ['orange', 350, 40.5, -1.9, 'watch', 2], ['orange', 353.5, 38.5, -1.5, 'hips', 3], ['white', -309, 56, -1.2, 'glasses', 4],
   ['yellow', 32, -102, -2.0, 'wands', 1], ['green', 27.5, -113.5, -2.2, 'kneel', 5], ['brown', 22.5, -109, 0.6, 'hips', 6], ['red', 47, -110.6, 2.2, 'carry', 7], ['red', 49.5, -114, 1.0, 'reach', 8], ['green', 74, -110, 0.8, 'point', 9], ['brown', 100.8, -113.4, 1.6, 'reach', 10], ['pilot', 97, -107, 2.8, 'talk', 11], ['green', 97.8, -106, -0.9, 'talk', 12],
-  ['blue', -190, -118.5, 1.8, 'hose', 13], ['green', -198, -119.5, -1.4, 'kneel', 14], ['yellow', -196.6, -108, -1.5, 'signal', 15], ['orange', 95.5, -142.5, 1.4, 'watch', 16], ['orange', 97, -142.7, 1.8, 'talk', 17], ['green', -116, -167, 2.6, 'reach', 18, 1], ['brown', -124.5, -168, 0.3, 'kneel', 19, 1], ['green', -109, -158, 2.9, 'hips', 20, 1], ['white', -47, -167, -2.6, 'point', 21, 1],
+  ['blue', -190, -118.5, 1.8, 'hose', 13], ['green', -198, -119.5, -1.4, 'kneel', 14], ['yellow', -196.6, -108, -1.5, 'signal', 15], ['orange', 95.5, -142.5, 1.4, 'watch', 16], ['orange', 97, -142.7, 1.8, 'talk', 17], ['green', -116, -167, 2.6, 'reach', 18, 1], ['brown', -124.5, -168, 0.3, 'kneel', 19, 1], ['green', -109, -158, 2.9, 'hips', 20, 1], ['white', 334, 84, -2.2, 'point', 21], ['brown', 399, 86, -0.4, 'hips', 22],
 ];
 // and those who walk: [trade, metres a second, start, corners]
 export const WALKING = [['green', 1.35, 0, RING(-6, 16, -118, -106)], ['brown', 1.25, 20, RING(60, 118, -103, -99)], ['blue', 1.4, 6, RING(-172, -128, -139, -128)], ['pilot', 1.3, 30, RING(56, 88, -140, -106)], ['white', 1.2, 55, RING(-90, -20, -142, -136)], ['yellow', 1.4, 10, RING(10, 144, -133, -129.5)]];
@@ -55,24 +55,24 @@ const JOINTS = 10, HIP = 0.93, SHOULDER = 0.50, THIGH = 0.44, UPPER = 0.29;
 function person(K, trade, wands) {
   const [vest, hat] = TRADE[trade], cloth = trade === 'pilot' ? [0.12, 0.135, 0.075] : [0.045, 0.052, 0.075], skin = [0.40, 0.24, 0.155], band = [0.62, 0.62, 0.55], boot = [0.025, 0.022, 0.02], base = K.bone;
   // the body, its feet of reference at the hips: hips, belt, chest with two pale bands, shoulders, neck
-  K.tube([[-0.10, 0.10, 0.155], [0.0, 0.125, 0.175], [0.08, 0.118, 0.165]], 10, cloth);
-  K.tube([[0.03, 0.128, 0.176], [0.12, 0.128, 0.172], [0.17, 0.133, 0.176], [0.29, 0.140, 0.186], [0.34, 0.142, 0.190], [0.45, 0.130, 0.196], [0.535, 0.088, 0.150], [0.575, 0.055, 0.068]], 12, k => (k === 1 || k === 3 ? band : vest), 0);
-  K.turn(0, 0, [[0.056, 0.55], [0.054, 0.64]], 8, skin);
-  if (trade === 'pilot') K.tube([[0.16, 0.15, 0.17, 0.01], [0.3, 0.17, 0.18, 0.01], [0.42, 0.14, 0.17, 0.01]], 10, [0.10, 0.12, 0.06]); else K.block(-0.15, 0.03, 0.1, 0.26, 0.07, 0.11, BLACK, 0, 0.015);      // (a radio on the belt)
+  K.tube([[-0.10, 0.10, 0.155], [0.0, 0.125, 0.175], [0.08, 0.118, 0.165]], 8, cloth);
+  K.tube([[0.03, 0.128, 0.176], [0.12, 0.128, 0.172], [0.17, 0.133, 0.176], [0.29, 0.140, 0.186], [0.34, 0.142, 0.190], [0.45, 0.130, 0.196], [0.535, 0.088, 0.150], [0.575, 0.055, 0.068]], 10, k => (k === 1 || k === 3 ? band : vest), 0);
+  K.turn(0, 0, [[0.056, 0.55], [0.054, 0.64]], 6, skin);
+  if (trade === 'pilot') K.tube([[0.16, 0.15, 0.17, 0.01], [0.3, 0.17, 0.18, 0.01], [0.42, 0.14, 0.17, 0.01]], 10, [0.10, 0.12, 0.06]); else K.box(-0.15, 0.03, 0.1, 0.26, 0.07, 0.11, BLACK);      // (a radio on the belt)
   K.bone = base + 1;                                         // the head, turning about the top of the neck
-  K.tube([[-0.02, 0.055, 0.05, 0.015], [0.03, 0.088, 0.066, 0.015], [0.09, 0.100, 0.076, 0.01], [0.15, 0.102, 0.080, 0], [0.20, 0.092, 0.074, 0]], 10, skin); K.block(0.112, 0, 0.075, 0.115, 0.03, 0.024, skin, 0, 0.008);
-  K.tube([[0.135, 0.114, 0.094, -0.006], [0.175, 0.116, 0.096, -0.006], [0.225, 0.095, 0.080, -0.006], [0.262, 0.05, 0.045, -0.006], [0.27, 0.01, 0.01, -0.006]], 12, hat, trade === 'pilot' ? GLOSS : 0); if (trade !== 'pilot') K.block(0.13, 0, 0.14, 0.152, 0.09, 0.14, hat, 0, 0.005);
-  K.tube([[0.10, 0.108, 0.070, 0.012], [0.137, 0.110, 0.074, 0.012]], 10, trade === 'pilot' ? BLACK : [0.02, 0.022, 0.026], GLOSS);      // goggles or dark glasses
-  for (const s of [-1, 1]) K.spin([0.0, 0.105, s * 0.088], s < 0 ? [[-0.035, 0], [-0.033, 0.035], [-0.012, 0.044], [0.01, 0.04]] : [[-0.01, 0.04], [0.012, 0.044], [0.033, 0.035], [0.035, 0]], 9, trade === 'pilot' ? hat : [0.55, 0.32, 0.03]);      // ear defenders
+  K.tube([[-0.02, 0.055, 0.05, 0.015], [0.03, 0.088, 0.066, 0.015], [0.09, 0.100, 0.076, 0.01], [0.15, 0.102, 0.080, 0], [0.20, 0.092, 0.074, 0]], 8, skin); K.box(0.110, 0, 0.075, 0.115, 0.03, 0.022, skin);
+  K.tube([[0.135, 0.114, 0.094, -0.006], [0.175, 0.116, 0.096, -0.006], [0.225, 0.095, 0.080, -0.006], [0.262, 0.05, 0.045, -0.006], [0.27, 0.01, 0.01, -0.006]], 9, hat, trade === 'pilot' ? GLOSS : 0); if (trade !== 'pilot') K.box(0.13, 0, 0.14, 0.152, 0.09, 0.14, hat);
+  K.tube([[0.10, 0.108, 0.070, 0.012], [0.137, 0.110, 0.074, 0.012]], 8, trade === 'pilot' ? BLACK : [0.02, 0.022, 0.026], GLOSS);      // goggles or dark glasses
+  for (const s of [-1, 1]) K.spin([0.0, 0.105, s * 0.088], s < 0 ? [[-0.035, 0], [-0.03, 0.038], [0.01, 0.044]] : [[-0.01, 0.044], [0.03, 0.038], [0.035, 0]], 7, trade === 'pilot' ? hat : [0.55, 0.32, 0.03]);      // ear defenders
   for (const [k, s] of [[2, -1], [4, 1]]) {
-    K.bone = base + k; K.turn(0, 0, [[0, 0.06], [0.045, 0.045], [0.063, 0], [0.056, -0.14], [0.046, -UPPER], [0, -UPPER - 0.03]], 8, vest);
-    K.bone = base + k + 1; K.turn(0, 0, [[0, 0.035], [0.045, 0.01], [0.044, -0.1], [0.034, -0.24]], 8, trade === 'pilot' ? cloth : vest); K.tube([[-0.36, 0.02, 0.014], [-0.33, 0.035, 0.02], [-0.27, 0.036, 0.022], [-0.23, 0.030, 0.028]], 7, trade === 'red' || trade === 'green' ? [0.06, 0.05, 0.04] : skin);
+    K.bone = base + k; K.turn(0, 0, [[0, 0.06], [0.055, 0.035], [0.060, -0.05], [0.046, -UPPER - 0.02]], 6, vest);
+    K.bone = base + k + 1; K.turn(0, 0, [[0.03, 0.035], [0.046, -0.01], [0.034, -0.24]], 6, trade === 'pilot' ? cloth : vest); K.tube([[-0.36, 0.018, 0.012], [-0.32, 0.036, 0.021], [-0.23, 0.031, 0.027]], 6, trade === 'red' || trade === 'green' ? [0.06, 0.05, 0.04] : skin);
     if (wands) K.turn(0.03, 0, [[0.02, -0.30], [0.02, -0.4], [0.032, -0.41]], 7, BLACK).turn(0.03, 0, [[0.032, -0.41], [0.026, -0.74], [0, -0.76]], 8, [1, 0.16, 0.03], 1);
   }
   for (const [k, s] of [[6, -1], [8, 1]]) {
-    K.bone = base + k; K.turn(0, 0, [[0.05, 0.05], [0.088, 0], [0.080, -0.16], [0.060, -THIGH], [0, -THIGH - 0.04]], 8, cloth);
-    K.bone = base + k + 1; K.turn(0, 0, [[0, 0.05], [0.060, 0.01], [0.062, -0.12], [0.050, -0.32], [0.056, -0.36]], 8, cloth); K.turn(0, 0, [[0.054, -0.34], [0.05, -0.42], [0.052, -0.49]], 8, boot);
-    K.tube([[-0.49, 0.135, 0.05, 0.055], [-0.46, 0.135, 0.052, 0.055], [-0.425, 0.095, 0.045, 0.03], [-0.38, 0.05, 0.045, 0]], 8, boot);
+    K.bone = base + k; K.turn(0, 0, [[0.05, 0.05], [0.088, 0], [0.080, -0.16], [0.058, -THIGH - 0.03]], 6, cloth);
+    K.bone = base + k + 1; K.turn(0, 0, [[0.03, 0.05], [0.061, 0.0], [0.061, -0.13], [0.054, -0.36]], 6, cloth); K.turn(0, 0, [[0.054, -0.34], [0.052, -0.49]], 6, boot);
+    K.tube([[-0.49, 0.135, 0.05, 0.055], [-0.45, 0.13, 0.05, 0.05], [-0.39, 0.055, 0.045, 0]], 7, boot);
   }
 }
 // how they hold themselves. P: y the height of the hips, lean and twist of the body, hy hp the head, L and R the arms [swing forward, out,
@@ -97,7 +97,7 @@ const POSES = {
   carry(t, k) { set(P.L, 0.5, 0.12, 1.2); set(P.R, 0.5, 0.12, 1.2); P.hp = -0.15 + 0.1 * Math.sin(t * 0.4 + k); },
   kneel(t, k) { const s = 0.12 * Math.sin(t * 2.4 + k); P.y = 0.49; P.lean = -0.28; set(P.A, 1.52, -1.5, 0.12); set(P.B, 0.06, -1.98, 0.1); set(P.L, 1.0 + s, 0.05, 0.5); set(P.R, 1.1 - s, 0.08, 0.6 - s); P.hp = -0.12; },
   walk(t, k, far) {                                          // `far`: metres walked, so that feet do not slide
-    const a = far / 0.74 * Math.PI, s = Math.sin(a), c = Math.cos(a); P.y = HIP - 0.022 - 0.018 * Math.cos(2 * a); P.lean = -0.045; P.twist = 0.07 * s; P.hy = 0.25 * Math.sin(t * 0.4 + k); P.hp = 0;
+    const a = far / 0.74 * Math.PI, s = Math.sin(a), c = Math.cos(a); P.y = HIP - 0.006 - 0.018 * Math.cos(2 * a); P.lean = -0.045; P.twist = 0.07 * s; P.hy = 0.25 * Math.sin(t * 0.4 + k); P.hp = 0;
     set(P.A, 0.40 * s + 0.04, -0.12 - 0.75 * Math.max(0, c) * (0.6 - 0.4 * s), 0.02); set(P.B, -0.40 * s + 0.04, -0.12 - 0.75 * Math.max(0, -c) * (0.6 + 0.4 * s), 0.02); set(P.L, -0.42 * s, 0.08, 0.28 + 0.12 * -s); set(P.R, 0.42 * s, 0.08, 0.28 + 0.12 * s);
   },
 };
@@ -145,7 +145,7 @@ function jetShape(id) {
   K.bone = 0; const ribbon = (u, y, v, l = 0.55) => K.face([u, y, v + 1], [[u, y, v], [u + 0.07, y, v], [u + 0.09, y - l, v + 0.02], [u + 0.02, y - l, v + 0.02]], [0.62, 0.03, 0.02], -3.05);
   for (const [u, z] of [[5.4, 0.16], [-1.35, -1.75], [-1.35, 1.75]]) ribbon(u, up - 0.35, z, 0.5);
   K.log([9.0, up - 0.1, 0], [8.2, up - 0.1, 0], 0.05, 6, [0.62, 0.03, 0.02]); ribbon(8.6, up - 0.12, 0, 0.7);
-  for (const [u, z] of [[5.55, 0], [-1.45, -1.72], [-1.45, 1.72]]) for (const s of [-1, 1]) K.hull([[u + s * 0.62 - 0.14, 0], [u + s * 0.62 + 0.14, 0], [u + s * 0.62, 0.2]], 0.3, 0.02, YELLOW, 0, z);
+  for (const [u, z] of [[5.55, 0], [-1.45, -1.72], [-1.45, 1.72]]) for (const s of [-1, 1]) K.hull([[u + s * 0.58 - 0.1, 0], [u + s * 0.58 + 0.1, 0], [u + s * 0.58 - s * 0.05, 0.15]], 0.2, 0.02, [0.42, 0.29, 0.03], 0, z);
   return { B, hu, hy };
 }
 
@@ -165,7 +165,7 @@ export function makeCrew() {
   // parked aircraft: two rows each (the body, the canopy)
   const jets = {}, all = [...PARKED.map(p => ({ id: p[0], u: p[1], v: p[2], a: p[3], open: p[4], inside: p[5] })), { id: TAXIES, u: 0, v: TAXI.v, a: 0, open: 0, taxi: true }];
   for (const id of ['sf26', 'vg31']) { const J = jets[id] = { list: all.filter(q => q.id === id), rows: [] }; for (const q of J.list) { q.row = next; next += 2; J.rows.push(q.row); if (!q.inside) q.s = [cast(8, 1.0, 2.6, 0.75), cast(2.6, 4.6, 2.2, 0.5)]; } jobs.push(() => { Object.assign(J, jetShape(id)); }); }
-  const lidOf = (q, J) => hang(T, q.row + 1, q.row, J.hu, J.hy, 0, 0, q.open ? 0.62 : 0, 0), jetAt = (q, J, u, y, v, a, roll = 0) => { stand(T, q.row, u, y, v, a, 0, roll); lidOf(q, J); if (q.s) { Object.assign(q.s[0], { u, v, h: a }); Object.assign(q.s[1], { u: u - Math.cos(a) * 2.2, v: v - Math.sin(a) * 2.2, h: a }); } };
+  const lidOf = (q, J) => hang(T, q.row + 1, q.row, J.hu, J.hy, 0, 0, q.open ? 0.5 : 0, 0), jetAt = (q, J, u, y, v, a, roll = 0) => { stand(T, q.row, u, y, v, a, 0, roll); lidOf(q, J); if (q.s) { Object.assign(q.s[0], { u, v, h: a }); Object.assign(q.s[1], { u: u - Math.cos(a) * 2.2, v: v - Math.sin(a) * 2.2, h: a }); } };
   jobs.push(() => { for (const J of Object.values(jets)) for (const q of J.list) if (!q.taxi) jetAt(q, J, q.u, 0, q.v, q.a); });
   if (next > ROWS) throw new Error('too many bones: ' + next);
   // one frame: `t` seconds, `jet` = { u, y, v, near } the player's aircraft in the field's metres

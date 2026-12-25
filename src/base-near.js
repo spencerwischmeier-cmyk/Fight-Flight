@@ -8,6 +8,7 @@
 //   0 to 1 plain, and how much it glows after dark; 2.4 a wall with windows; -0.35 glossy paint; -1 glass; -2 ribbed sheet metal;
 //   -3 to -4 cloth that moves in the wind, more toward -4.
 import { PLAN, MASTS, strokes } from './base.js';
+import { dressShed, fireStation, shelter, fenceJobs, clutter } from './base-yard.js';
 import { PARKED, STANDING } from './base-crew.js';
 import { SIZE } from './base-yard-rides.js';
 
@@ -30,7 +31,7 @@ function shed(K, u, v, n, doors) {
       if (at > f - 1) K.face([u, 5, v], [[u + a, y, f], [u + c, z, f], [q[0], q[1], f - 0.15], [p[0], p[1], f - 0.15]], STEEL);
     }
     // the lining inside, which no sun reaches
-    K.inside = 0.12; K.face([u, 60, v], [[u + a * 0.985, y * 0.975, b + 0.3], [u + c * 0.985, z * 0.975, b + 0.3], [u + c * 0.985, z * 0.975, f - 0.6], [u + a * 0.985, y * 0.975, f - 0.6]], [0.27, 0.28, 0.27], 0.07);
+    K.inside = 0.12; K.face([u, 60, v], [[u + a * 0.985, y * 0.975, b + 0.3], [u + c * 0.985, z * 0.975, b + 0.3], [u + c * 0.985, z * 0.975, f - 0.6], [u + a * 0.985, y * 0.975, f - 0.6]], [0.30, 0.315, 0.29], SHEET);
   }
   // the front above and beside the opening
   const xs = [...new Set([...ARCH.map(p => p[0]), -IN, IN])].sort((a, c) => a - c);
@@ -39,7 +40,7 @@ function shed(K, u, v, n, doors) {
     const a = xs[k], c = xs[k + 1], low = Math.abs(a + c) / 2 < IN ? HIGH : 0;
     if (Math.max(archAt(a), archAt(c)) > low) K.face([u, 5, v], [[u + a, low, f], [u + c, low, f], [u + c, Math.max(low, archAt(c)), f], [u + a, Math.max(low, archAt(a)), f]], SHED, SHEET);
   }
-  K.box(u, f + 0.75, HIGH, HIGH + 0.7, 58, 1.5, CONCRETE, 0, true); K.box(u - IN - 0.5, f + 0.2, 0, HIGH, 1, 0.8, CONCRETE).box(u + IN + 0.5, f + 0.2, 0, HIGH, 1, 0.8, CONCRETE);
+  K.box(u, f + 0.75, HIGH, HIGH + 0.7, 58, 1.5, CONCRETE, CAST, true); K.box(u - IN - 0.5, f + 0.2, 0, HIGH, 1, 0.8, CONCRETE, CAST).box(u + IN + 0.5, f + 0.2, 0, HIGH, 1, 0.8, CONCRETE, CAST);
   K.figure(n, u, 14.05, f + 0.06, 2.3, WHITE);
   for (const x of [-18, 18]) K.box(u + x, f + 1.7, HIGH + 0.1, HIGH + 0.6, 1.1, 0.7, LIT, 1, true);                                // the lamps over the door
   K.box(u, f + 1.2, -0.05, 0.05, 50, 2.4, YELLOW);
@@ -52,10 +53,9 @@ function shed(K, u, v, n, doors) {
   });
   // inside: floor, back wall, lamps, benches
   K.inside = 0.16;
-  K.face([u, -9, v], [[u - 29, 0.04, b + 0.4], [u + 29, 0.04, b + 0.4], [u + 29, 0.04, f], [u - 29, 0.04, f]], FLOOR, 0.10);
-  K.face([u, 5, b - 9], [[u - 27, 0, b + 0.45], [u + 27, 0, b + 0.45], [u + 27, 10.5, b + 0.45], [u - 27, 10.5, b + 0.45]], [0.33, 0.35, 0.34], 0.13);
+  K.face([u, -9, v], [[u - 29, 0.04, b + 0.4], [u + 29, 0.04, b + 0.4], [u + 29, 0.04, f], [u - 29, 0.04, f]], [0.25, 0.25, 0.24], CAST);
+  K.face([u, 5, b - 9], [[u - 27, 0, b + 0.45], [u + 27, 0, b + 0.45], [u + 27, 10.5, b + 0.45], [u - 27, 10.5, b + 0.45]], [0.33, 0.345, 0.32], SHEET);
   for (const x of [-15, 0, 15]) for (const z of [-12, 1, 14]) K.box(u + x, v + z, 12.3, 12.5, 0.8, 7, LIT, 1, true);
-  for (const [x, w, h, c] of [[-22, 7, 2.4, OLIVE], [-12, 5, 1.1, [0.25, 0.05, 0.04]], [-4, 6, 2.0, STEEL], [8, 8, 1.1, [0.06, 0.12, 0.2]], [20, 6, 3.2, OLIVE]]) K.box(u + x, b + 2, 0, h, w, 1.8, c, 0.04);
   K.inside = 1;
   for (const x of [-12, -4, 4, 12]) K.box(u + x, v - 6, archAt(x) - 0.4, archAt(x) + 1.1, 1.6, 1.6, WHITE);                       // vents on the roof
   // the workshop along its side
@@ -66,8 +66,8 @@ function shed(K, u, v, n, doors) {
 // ---- the tower
 function tower(K, u, v) {
   K.at(); K.cast(u, v, 4, 4, 20).cast(u, v, 6.5, 6.5, 25.5, 19.5).cast(u - 16, v + 4, 11, 6.5, 6.6);
-  K.box(u, v, 0, 18.4, 7, 7, CONCRETE);
-  for (const s of [-1, 1]) for (const t of [-1, 1]) K.box(u + s * 3.4, v + t * 3.4, 0, 18.4, 1.1, 1.1, PALE);
+  K.box(u, v, 0, 18.4, 7, 7, CONCRETE, CAST);
+  for (const s of [-1, 1]) for (const t of [-1, 1]) K.box(u + s * 3.4, v + t * 3.4, 0, 18.4, 1.1, 1.1, PALE, CAST);
   for (const s of [-1.1, 1.1]) K.box(u + s, v + 3.53, 3, 17.2, 0.8, 0.1, GLASS, PANE);                                            // the stairs' long windows
   for (const y of [6, 10, 14]) K.box(u, v + 3.56, y, y + 0.35, 3.4, 0.14, PALE);
   K.box(u, v + 3.6, 0, 2.4, 1.6, 0.16, STEEL).box(u, v + 4.4, 2.7, 2.9, 3, 1.8, PALE, 0, true);
@@ -90,7 +90,7 @@ function tower(K, u, v) {
   K.turn(u + 4.2, v + 1.5, [[0.12, 25], [0.1, 26.2], [0.9, 26.6], [0.9, 26.9], [0, 27.1]], 8, WHITE);
   // the offices at its foot
   const p = u - 16, q = v + 4;
-  K.box(p, q, 0, 6.2, 22, 13, PALE, WINDOWS).box(p, q, 6.2, 6.8, 22.8, 13.8, CONCRETE, 0, true).box(p, q, 3, 3.3, 22.15, 13.15, CONCRETE);
+  K.box(p, q, 0, 6.2, 22, 13, PALE, WINDOWS).box(p, q, 6.2, 6.8, 22.8, 13.8, CONCRETE, CAST, true).box(p, q, 3, 3.3, 22.15, 13.15, CONCRETE);
   K.box(p - 5, q + 6.56, 0, 2.6, 2.6, 0.12, GLASS, PANE).box(p - 5, q + 8, 2.8, 3.05, 5, 3, STEEL, 0, true).box(p - 7.2, q + 9.2, 0, 2.8, 0.14, 0.14, STEEL).box(p - 2.8, q + 9.2, 0, 2.8, 0.14, 0.14, STEEL);
   K.box(p + 6, q - 2, 6.8, 8.2, 3, 2, WHITE).box(p + 1, q + 2, 6.8, 7.7, 1.6, 1.6, WHITE).box(p - 7, q - 3, 6.8, 7.5, 2, 3, STEEL);
   K.turn(p - 9, q + 11, [[0.07, 0], [0.05, 9]], 5, WHITE); K.face([p - 8, 8, q + 20], [[p - 8.9, 8.9, q + 11], [p - 6.5, 8.9, q + 11], [p - 6.5, 7.5, q + 11], [p - 8.9, 7.5, q + 11]], ORANGE, -3.4);
@@ -108,7 +108,7 @@ function dome(K, u, v) {
 
 function tank(K, u, v, k) {
   K.at(); K.cast(u, v, 9.5, 9.5, 10.5);
-  K.turn(u, v, [[11, 0], [11, 0.5], [10.8, 0.55], [10.8, 9.8], [11, 9.85], [11, 10.1], [0, 11.8]], 28, WHITE, GLOSS);
+  K.turn(u, v, [[11, 0], [11, 0.5], [10.8, 0.55], [10.8, 9.8], [11, 9.85], [11, 10.1], [0, 11.8]], 28, WHITE, PLATE);
   K.turn(u, v, [[10.86, 7.2], [10.86, 8.2]], 28, k === 1 ? [0.05, 0.12, 0.3] : RED, GLOSS);
   for (const y of [2.4, 4.8]) K.turn(u, v, [[10.8, y], [10.9, y + 0.05], [10.8, y + 0.1]], 28, [0.45, 0.45, 0.44]);
   railing(K, ring(u, v, 10.6, 14), 10.1, 1);
@@ -118,7 +118,7 @@ function tank(K, u, v, k) {
 function fuelYard(K) {
   K.at();
   const [a, b, c, d] = [201, 259, -194, -138];
-  for (const [u, v, su, sv] of [[230, c, 58, 0.4], [230, d, 58, 0.4], [a, -166, 0.4, 56], [b, -166, 0.4, 56]]) K.box(u, v, 0, 1.3, su, sv, CONCRETE);
+  for (const [u, v, su, sv] of [[230, c, 58, 0.4], [230, d, 58, 0.4], [a, -166, 0.4, 56], [b, -166, 0.4, 56]]) K.box(u, v, 0, 1.3, su, sv, CONCRETE, CAST);
   for (const [p, q] of [[[215, 0.7, -140.6], [245, 0.7, -140.6]], [[230, 0.7, -168.6], [230, 0.7, -135]], [[230, 0.7, -135], [206, 0.7, -135]]]) K.log(p, q, 0.22, 6, [0.3, 0.3, 0.28]);
   K.box(204, -133, 0, 3.2, 7, 5, PALE, 0).box(204, -133, 3.2, 3.5, 7.8, 5.8, STEEL, 0, true).box(204, -130.4, 0, 2.2, 1.4, 0.12, RED).box(206, -130.4, 1.1, 2, 1.4, 0.1, GLASS, PANE); K.cast(204, -133, 3.8, 2.8, 3.5);
 }
@@ -171,7 +171,7 @@ export function nearJobs(B, field, ground, half) {
   const DOORS = [[-21, -20.4, -14.9, -8.8, 8.9, 15, 20.4, 21], [-21.5, -21, -20.6, -20.1, 20.1, 20.6, 21, 21.5], [-21, -15, -9, -3, 3, 9, 15, 21]];
   const one = { hangar: 0, tank: 0, hut: 0 }, jobs = [];
   for (const p of PLAN) {
-    if (p.kind === 'hangar') { const k = one.hangar++; jobs.push(() => shed(K, p.u, p.v, k + 1, DOORS[k])); }
+    if (p.kind === 'hangar') { const k = one.hangar++; jobs.push(() => shed(K, p.u, p.v, k + 1, DOORS[k]), () => dressShed(K, p.u, p.v, k + 1, ARCH)); }
     else if (p.kind === 'tower') jobs.push(() => tower(K, p.u, p.v));
     else if (p.kind === 'radar') jobs.push(() => dome(K, p.u, p.v));
     else if (p.kind === 'tank') { const k = one.tank++; jobs.push(() => tank(K, p.u, p.v, k)); }
@@ -181,12 +181,7 @@ export function nearJobs(B, field, ground, half) {
   // the shadows of what base-crew.js puts there and does not move (in the map; small soft ones go with each thing)
   for (const [, u, v, a, , inside] of PARKED) if (!inside) K.cast(u, v, 8.0, 1.1, 2.9, 1.1, a).cast(u - Math.cos(a) * 2.6, v - Math.sin(a) * 2.6, 2.4, 5.0, 2.4, 1.9, a).cast(u - Math.cos(a) * 6.6, v - Math.sin(a) * 6.6, 1.2, 1.7, 4.4, 1.8, a);
   for (const [what, u, v, a, inside] of STANDING) if (!inside) { const [l, w, h] = SIZE[what]; K.cast(u, v, l, w, h, 0.4, a); }
-  jobs.push(() => {
-    // drums and boxes by the sheds, and a low blast wall at the end of the line of aircraft
-    for (const [u, v] of [[-161, -150], [-160, -151], [-162, -151.2], [-81, -149], [-82, -150]]) { K.at(u, v); K.turn(0, 0, [[0.3, 0], [0.3, 0.88], [0, 0.89]], 9, [0.06, 0.13, 0.22], GLOSS); }
-    for (const [u, v, s] of [[-157, -149, 1.4], [-155, -149.6, 1.1], [-78, -149, 1.6]]) { K.at(u, v, s); K.box(0, 0, 0, s, s * 1.5, s, [0.25, 0.19, 0.1]); }
-    K.at(); for (let u = 160; u <= 184; u += 4) K.box(u, -116, 0, 2.6, 3.8, 0.5, CONCRETE).box(u, -116, 0, 0.5, 3.8, 1.8, CONCRETE); K.cast(172, -116, 14, 0.6, 2.6);
-  });
+  jobs.push(() => fireStation(K), () => shelter(K, 330, 98), () => shelter(K, 405, 98), () => clutter(K), ...fenceJobs(K));
   return { jobs, casts: K.casts };
 }
 

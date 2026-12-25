@@ -428,7 +428,7 @@ void main() {
   float glow = vTint.a, gloss = 0.0;
 #ifdef CLOSE
   // base-yard-kit.js says what each number is made of. A face's own two directions, in metres: along it level, and up it.
-  float code = vTint.a, indoors = 1.0 - smoothstep(0.2, 0.4, vShade.y);
+  float net = 1.0, code = vTint.a, indoors = 1.0 - smoothstep(0.2, 0.4, vShade.y);
   vec3 lie = normalize(vec3(-Ng.z, 0.0, Ng.x) + vec3(1e-4, 0.0, 0.0)), rise = cross(lie, Ng);
   vec3 from = vec3(vWorld.x - uFieldAt.x, vField.y, vWorld.z - uFieldAt.y);
   from.xz = mod(from.xz + 32768.0, 65536.0) - 32768.0;
@@ -455,7 +455,11 @@ void main() {
     } else if (code > 2.9 && code < 3.4 || code > 2.0 && code < 2.9) {      // cast concrete, plain or with windows in it
       float turn2 = smoothstep(0.42, 0.58, textureLod(uNoise, on / 37.0, 3.0).r);
       vec3 t = mix(textureGrad(uWall, on / 6.0, dx / 6.0, dy / 6.0).rgb, textureGrad(uWall, on / 6.0 + vec2(0.37, 0.348), dx / 6.0, dy / 6.0).rgb, turn2) / vec3(0.297, 0.293, 0.268);
-      alb = vTint.rgb * mix(vec3(1.0), t, abs(Ng.y) > 0.7 ? 0.5 : 0.9) * (0.84 + 0.32 * textureLod(uNoise, vec2(on.x / 5.3, on.y / 60.0), log2(away * 48.0)).r) * (0.70 + 0.30 * smoothstep(0.0, 1.2, vField.y + 0.8 * (mid - 0.5)));
+      alb = vTint.rgb * mix(vec3(1.0), t, abs(Ng.y) > 0.7 || code < 2.9 ? 0.5 : 0.9) * (0.84 + 0.32 * textureLod(uNoise, vec2(on.x / 5.3, on.y / 60.0), log2(away * 48.0)).r) * (0.70 + 0.30 * smoothstep(0.0, 1.2, vField.y + 0.8 * (mid - 0.5)));
+    } else if (code < -5.5) {                                // wire netting: diamonds 7 cm wide close to, a thin veil further off
+      vec2 g = abs(fract(vec2(on.x + on.y, on.x - on.y) / 0.10) - 0.5) * 0.10; float seen2 = smoothstep(0.02, 0.006, away);
+      net = mix(0.055, clamp((0.004 + away * 0.6 - min(g.x, g.y)) / max(away, 1e-4), 0.0, 1.0) * min(1.0, 0.006 / max(away, 1e-4)), seen2);
+      if (net < 0.02) discard;
     } else if (code < -4.5) {                                // riveted plating, painted long ago
       vec3 t = textureGrad(uPlate, on / 6.0, dx / 6.0, dy / 6.0).rgb / vec3(0.323, 0.332, 0.325);
       alb = vTint.rgb * mix(vec3(1.0), t, 0.75) * (0.75 + 0.25 * smoothstep(0.0, 1.5, vField.y)); gloss = 0.12;
@@ -469,6 +473,9 @@ void main() {
       alb *= (0.90 + 0.18 * fract(sin(dot(id, vec2(12.99, 78.23))) * 43758.5)) * (0.86 + 0.26 * textureLod(uNoise, vec2(vOwn.x / 2.7, (vOwn.y + vOwn.z) / 1.3), log2(ow * 160.0)).r) * (1.0 - 0.62 * line);
       alb = mix(alb, vec3(0.13, 0.11, 0.085), 0.55 * (1.0 - smoothstep(0.25, 1.15, vField.y + 0.5 * (mid - 0.5))));
       gloss = 0.22;
+    } else if (code == 0.0) {                                // cloth and small parts: folds, wear
+      float ow = max(length(fwidth(vOwn)), 0.001), f1 = textureLod(uNoise, vec2(vOwn.x + vOwn.z, vOwn.y * 0.45) / 0.9, log2(ow * 280.0)).r, f2 = textureLod(uNoise, vec2(vOwn.z - vOwn.x, vOwn.y * 0.6) / 0.31, log2(ow * 800.0)).r;
+      alb *= 0.52 + 0.62 * f1 + 0.34 * f2; Ng = normalize(Ng + (vec3(f1, f2, f1 * f2 * 2.0) - 0.5) * 0.9 * (1.0 - smoothstep(0.004, 0.03, ow)));
     }
 #endif
 #endif
@@ -515,7 +522,7 @@ void main() {
   sun *= yard.x; open *= yard.y;
 #endif
 #ifdef CLOSE
-  open = mix(0.12, 1.0, vShade.y);                           // (it is dark inside a shed)
+  open = mix(mix(0.12, 1.0, vShade.y), mix(0.16, 0.62, smoothstep(26.0, 0.0, abs(abs(vField.z + 176.0) - 22.0))), indoors);      // (inside a shed what light there is comes in at the door)
 #endif
   // (uFill follows the sea's own brightness, which grows as the camera climbs, so land and water keep in step)
   vec3 amb = ((uAmbSky * (0.3 + 0.7 * up) + facing * 0.2 * (1.0 - up)) * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * (0.45 + 0.55 * up)) * uAmbK * open;
@@ -525,8 +532,8 @@ void main() {
 #ifdef CLOSE
   if (gloss > 0.0) {                                         // glass and polished paint: the sky, and the sun in it
     vec3 r = reflect(rd, dot(Ng, rd) > 0.0 ? -Ng : Ng);
-    float f = gloss * (0.06 + 0.94 * pow(1.0 - abs(dot(Ng, rd)), 5.0)) * mix(0.25, 1.0, vShade.y);
-    col = mix(col, r.y > 0.0 ? skyLut(r) : vec3(0.02), f) + f * sunE * sun * 0.6 * pow(max(dot(r, uSunDir), 0.0), 160.0);
+    float f = gloss * (0.09 + 0.91 * pow(1.0 - abs(dot(Ng, rd)), 5.0)) * mix(0.25, 1.0, vShade.y);
+    col = mix(col, mix(vec3(0.05) * amb + 0.04 * sunE * max(uSunDir.y, 0.0), skyLut(normalize(vec3(r.x, abs(r.y) + 0.02, r.z))), smoothstep(-0.02, 0.10, r.y)), f) + f * sunE * sun * 0.6 * pow(max(dot(r, uSunDir), 0.0), 160.0);
   }
 #endif
 #ifdef CLOSE
@@ -534,11 +541,16 @@ void main() {
     // the field's lamps on it, and inside the sheds the strip lights under the roof
     vec3 nf = vec3(dot(N.xz, uFieldAt.zw), N.y, dot(N.xz, vec2(-uFieldAt.w, uFieldAt.z)));
     if (indoors < 0.5) { if (uLamps > 0.05) col += alb * yardLight(vField, nf) * uLamps * 0.30; }
-    else col += alb * vec3(0.95, 1.0, 0.93) * (0.55 + 0.45 * nf.y + 0.12 * nf.z) * (0.55 + 0.45 * smoothstep(-0.5, 11.0, vField.y)) * (0.35 + 0.16 * uLamps);
+    else col += alb * vec3(0.95, 1.0, 0.93) * (0.55 + 0.45 * nf.y + 0.12 * nf.z) * (0.55 + 0.45 * smoothstep(-0.5, 11.0, vField.y)) * (0.55 + 0.16 * uLamps);
+    if (code == 1.0) col += vec3(0.55, 0.60, 0.56) * indoors;       // the strip lights burn by day too
     if (code > 3.9) { col += glow * vec3(1.0, 0.42, 0.06) * 0.35; glow = 0.0; }
   }
 #endif
-  col += glow * uLamps * vec3(1.0, 0.7, 0.38) * 0.1;     // lit windows, an open hangar, a lighthouse's lantern
+  vec3 shine = vec3(1.0, 0.7, 0.38);
+#ifdef CLOSE
+  if (code > 0.2 && code < 1.1) shine = vTint.rgb * 1.25;    // (lamps on vehicles, wands: their own colour)
+#endif
+  col += glow * uLamps * shine * 0.1;                      // lit windows, an open hangar, a lighthouse's lantern
 #endif
 
 #ifdef BASE
@@ -553,6 +565,9 @@ void main() {
   col *= exp(-depth * vec3(0.42, 0.075, 0.11));             // (green over a reef or a sandbank, before it is blue)
   float graze = pow(1.0 - max(-rd.y, 0.0), 5.0);
   float alpha = h >= 0.0 ? 1.0 : exp(-depth / 6.0) * 0.90 * (1.0 - graze) * (1.0 - smoothstep(4.0, -float(${SEEN_DEPTH}), depth));
+#ifdef CLOSE
+  alpha *= net;
+#endif
 
   // surf along the shore, never thinner than a pixel or so, so the waterline still reads from miles off
 #ifndef STRUCT
@@ -990,7 +1005,7 @@ export function install() {
   if (field) {
     const m = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ ...builtLook(), uniforms: { ...builtLook().uniforms, ...yardLook(field) }, defines: { STRUCT: 1, CLOSE: 1 } }));
     for (const [k, n] of [['position', 3], ['normal', 3], ['aTint', 4], ['aShade', 2]]) m.geometry.setAttribute(k, new THREE.BufferAttribute(new Float32Array(3 * n), n));      // (a speck, so that the warm-up builds the shader)
-    m.name = 'airfield close to'; m.frustumCulled = false; m.visible = false; jet.scene.add(m);
+    m.name = 'airfield close to'; m.frustumCulled = false; m.visible = false; m.renderOrder = 0.5; jet.scene.add(m);
     const b = builder(), N = nearJobs(b, field, (x, z) => heightAt(islands, x, z), FIELD.runL);
     close = { mesh: m, dim: null, tasks: N.jobs, casts: N.casts, yard: [], ready: false, crew: installCrew({ scene: jet.scene, look: builtLook, field, sun: () => atmo.sunDir }) };      // (crew: people, vehicles, parked aircraft: base-crew.js)
     close.tasks.push(() => {

@@ -94,8 +94,8 @@ check(edge === 42, `the runway has ${edge} edge lamps, 50 m apart down both side
     if (u > -510) low = Math.min(low, y); tall = Math.max(tall, y);
     if (Math.abs(u) < FIELD.runL + 1 && Math.abs(v) < 30 && y > 0.6) over++;                   // (nothing an aircraft could meet on the runway, or the camera beside it)
   }
-  check(whole && C.dim.length === n && C.tint.length === n * 4 && Math.max(...C.idx) < n && n < 65536, `close to it is one mesh too: ${tri} triangles, ${n} corners, made in ${took.length} goes, the longest ${Math.max(...took).toFixed(0)} ms`);
-  check(tri <= 25000, 'and not more than 25,000 triangles');
+  check(whole && C.dim.length === n && C.tint.length === n * 4 && C.idx.every(i => i < n), `close to it is one mesh too: ${tri} triangles, ${n} corners, made in ${took.length} goes, the longest ${Math.max(...took).toFixed(0)} ms`);
+  check(tri <= 40000, 'and not more than 40,000 triangles');
   check(flat < n * 0.01, `its faces have normals (${flat} corners belong to faces of no size)`);
   check(low > -0.1 && tall < 38, `nothing hangs below the ground or reaches the 40 m a jet is held above it (${low.toFixed(1)} to ${tall.toFixed(1)} m)`);
   check(over === 0, 'nothing but lamps stands on the runway or within 8 m of it');

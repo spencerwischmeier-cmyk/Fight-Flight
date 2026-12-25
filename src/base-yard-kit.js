@@ -3,12 +3,12 @@
 //
 // The fourth number of a corner's colour says what it is made of (scenery.js, the CLOSE part of the land's shader):
 //   0 to 1 plain, and how much it glows after dark; 2.4 a concrete wall with windows; 3 cast concrete; 4 to 5 a beacon that flashes (the
-//   fraction: when); -0.35 glossy paint; -1 glass; -2 corrugated sheet; -3 to -4 cloth that moves in the wind, more toward -4; -5 riveted plating.
+//   fraction: when); -0.35 glossy paint; -1 glass; -2 corrugated sheet; -3 to -4 cloth that moves in the wind, more toward -4; -5 riveted plating; -6 wire netting.
 import { strokes } from './base.js';
 
 export const GLOSS = -0.35, PANE = -1, SHEET = -2, WINDOWS = 2.4, CAST = 3, BEACON = 4, PLATE = -5;
 export const CONCRETE = [0.40, 0.385, 0.35], PALE = [0.52, 0.51, 0.48], SHED = [0.205, 0.25, 0.225], ROOFING = [0.25, 0.275, 0.265], DOOR = [0.31, 0.345, 0.335], STEEL = [0.17, 0.175, 0.18], BLACK = [0.02, 0.02, 0.022];
-export const GLASS = [0.02, 0.032, 0.036], WHITE = [0.62, 0.62, 0.6], YELLOW = [0.62, 0.42, 0.03], ORANGE = [0.62, 0.17, 0.02], RED = [0.45, 0.035, 0.025], OLIVE = [0.13, 0.15, 0.075], LIT = [0.9, 0.85, 0.75], FLOOR = [0.17, 0.17, 0.165];
+export const GLASS = [0.02, 0.032, 0.036], WHITE = [0.62, 0.62, 0.6], YELLOW = [0.48, 0.32, 0.035], ORANGE = [0.62, 0.17, 0.02], RED = [0.34, 0.032, 0.024], OLIVE = [0.13, 0.15, 0.075], LIT = [0.9, 0.85, 0.75], FLOOR = [0.17, 0.17, 0.165];
 
 // what is drawn into: base.js's builder with a few more solids
 export function kit(B, field) {
@@ -121,9 +121,9 @@ export const railing = (K, pts, y, h = 1.1) => {                    // posts and
 export const ring = (u, v, r, n, turn = 0) => Array.from({ length: n + 1 }, (_, i) => { const t = (i / n) * 6.2832 + turn; return [u + Math.cos(t) * r, v + Math.sin(t) * r]; });
 // a wheel with a rounded tyre, a dished rim and a hub, standing at (u, v)
 export const wheel = (K, u, v, r = 0.5, w = 0.34, rim = [0.16, 0.165, 0.17]) => {
-  const h = w / 2, f = 0.58 * r;
-  K.spin([u, r, v], [[-h, 0], [-h, 0.16 * r]], 8, rim); K.spin([u, r, v], [[-h, 0.16 * r], [-h * 0.55, f]], 12, rim); K.spin([u, r, v], [[h * 0.55, f], [h, 0.16 * r]], 12, rim); K.spin([u, r, v], [[h, 0.16 * r], [h, 0]], 8, rim);
-  K.spin([u, r, v], [[-h * 0.55, f], [-h, 0.72 * r], [-h * 0.92, 0.93 * r], [-h * 0.6, r], [h * 0.6, r], [h * 0.92, 0.93 * r], [h, 0.72 * r], [h * 0.55, f]], 14, BLACK);
+  const h = w / 2, f = 0.58 * r, o = v < 0 ? -1 : 1, turned = l => (o > 0 ? l : l.map(([x, y]) => [-x, y]).reverse());      // (the side one sees is made in full)
+  K.spin([u, r, v], turned([[h * 0.5, f], [h * 0.85, 0.2 * r], [h * 0.95, 0]]), 8, rim); K.spin([u, r, v], turned([[-h * 0.8, 0.72 * r], [-h * 0.8, 0]]), 6, BLACK);
+  K.spin([u, r, v], turned([[-h * 0.85, 0.97 * r], [h * 0.72, r], [h, 0.84 * r], [h * 0.5, f]]), 12, BLACK);
 };
 export const wheels = (K, list, r = 0.5, w = 0.34, rim) => { for (const [u, v] of list) wheel(K, u, v, r, w, rim); };
 
