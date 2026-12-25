@@ -384,7 +384,7 @@ export class Sound {
     set(E.burn.gain, on * boost * spool * 0.26 * V.rough * roar, boost ? 0.09 : 0.03);
     const w = (1700 + 2300 * rpm) * V.pitch;
     set(E.o1.frequency, w); set(E.o2.frequency, w * V.beat);
-    set(E.whine.gain, on * (inside ? 0.1 : 0.04) * (0.55 + 0.45 * rpm) * V.whine);
+    set(E.whine.gain, on * (inside ? 0.1 * Math.min(V.whine, 2.6) : 0.04 * V.whine) * (0.55 + 0.45 * rpm));      // (from the seat the prototype's song would be all there is)
     // (the same rumble stands in for the wheels on concrete until there is a recording: flight.wheels, 0 to 1, how much weight is on them)
     const wheels = clamp(f.wheels ?? 0, 0, 1) * clamp(v * 5, 0, 1);
     set(E.buffet.gain, 7 * Math.max(Math.pow(buffet, 0.8), SFX.rollOut ? 0 : 0.55 * wheels), 0.08); set(E.chop.frequency, wheels > 0 ? 5 + 40 * v : 8 + 7 * buffet);

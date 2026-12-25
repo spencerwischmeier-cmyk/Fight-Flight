@@ -1,7 +1,7 @@
 # Sound: the guide
 
 Everything heard is in `src/audio.js` (`game.sound`). What clips there are, how loud each is by itself and the words of every line are in
-`src/sounds.js`, which the lead's build writes: do not edit it. The small talk is `src/chatter.js` with its words in `src/chatter-lines.js`.
+`src/sounds.js`, which the lead's build writes: do not edit it. What is held in memory is `src/sound-store.js`. The small talk is `src/chatter.js` with its words in `src/chatter-lines.js`.
 
 ## Hearing it without ears
 
@@ -10,6 +10,9 @@ Everything heard is in `src/audio.js` (`game.sound`). What clips there are, how 
   each moment, as measured and again through a phone's small loudspeaker (300 Hz to 8 kHz), and what the limiter takes off. It can write a WAV.
 - `node tools/mixtest.node.mjs` holds the plan below to account. `looptest`, `musictest`, `chattertest` are plain Node too.
 - `node tools/soundsortietest.node.mjs` flies four minutes of a real fight (real jet, real enemies, a simple pilot) with the real sound, and prints what filled the radio.
+- `node tools/enginelab.mjs [chase|cockpit] [out.wav]`: the ten engines one after another, how loud, how high, how much they flutter. `node tools/cliplab.mjs sfx|voice [names]`: every
+  recording by itself, to put a new one where its fellows are (`TRIM`, `LOOP`, `EVEN`). `node tools/enginetest.node.mjs` holds both to account.
+- `node tools/soundweighttest.node.mjs`: what it weighs (below). `tools/soundweight.chrome.mjs`: the same store in a real browser on a bare page, a few seconds.
 - `node tools/soundtest.mjs [brief]` is the browser's word on it (Chrome queue).
 - The chip has the browsers' own compressor in it, make-up gain and all: 3 dB on the limiter, 11 on each radio. Not an exact copy of a phone: levels agree, tone colour is not judged.
 
@@ -27,6 +30,56 @@ Everything heard is in `src/audio.js` (`game.sound`). What clips there are, how 
 - **Stepping back** (`STEP`, `_duck`): music, engine and shots go down together in a twentieth of a second while someone speaks or a missile is coming
   in, are held for 0.45 s after the last word, and come back over about a second and a half. The radio gives way only to the cockpit's own voice. Never move `bus.*.gain` by hand: go through `_fade`.
 - Levels between clips: `TRIM` (one-shots) and `LOOP` (loops), on top of the gain in `sounds.js`. `WITH` lays a crack over a blast that is all bass.
+
+## What it weighs (round 12)
+
+A clip ready to play is ten times its size on disc (48,000 numbers a second, four bytes each). The folder is 44 MB: 30 of music, 11 of voices (407 clips, 22 minutes), 3 of effects
+(119 clips). All effects and voices ready at once would be 323 MB. Before: every effect ready for good (61 MB), the last 24 voices (up to 15), the stings (13), and all voices'
+bytes (14 MB): some 90 MB and growing with every recording. Now (`SoundStore`):
+
+| | Held | Megabytes |
+|---|---|---|
+| Common effects (`KEEP`), this aircraft's two engine loops, what the cockpit shouts (`SHOUTS`) | ready, always | 22 |
+| Rare effects, voices, a sting | ready while in use; the one unused for longest goes first | up to the ceiling, `CEILING`: 36 in all |
+| Bytes as downloaded: all effects, the fight's own lines, the small talk, four packs | always | 8 |
+| Music | never: two audio elements read it as they play | 0 |
+
+- **Half rate.** Voices, and the effects in `DULL` (nothing to speak of over 8.5 kHz), are made ready at 24 kHz through an `OfflineAudioContext`: half the weight. A browser that refuses gets them whole.
+- **Packs** (`packOf(key)`): lines go together by their key: `m7...`, `e7...`, `w7...`, `d7...` are Mission 7; `rvWren...` a rival; `fw` fortress, `cr` cruiser, `uq` hideout, `ch` small talk, `ground`
+  the hangar and debrief, `any` the fight's own. Name a new line by this and it finds its pack. A pack is fetched when `sound.expect(mission)` is called (the briefing does), when one of its
+  lines is asked for, or when the enemy it belongs to is there; four are held.
+- **Nothing late.** A line's take is chosen and made ready when it is asked for, not when its turn comes. `_foresee` looks once a second at what is about (ships, a heavy, the fortress, rain, the gorge, the cockpit) and makes
+  its effects ready. A rare effect asked for cold starts as soon as the decoder is done, or plays another take that is ready. In the test's slow phone (3 megabits, a decoder 40 times as quick as
+  playing, which is a guess on the slow side): 1 in 12 lines more than two frames late, the worst a fifth of a second, an 8 second briefing line.
+- **First download**: 2.8 MB before "ready", 7.7 with the lines the fight needs (was 13.6). `offlineList()` says what to keep on the device: `now`, `later`, and `music` by scene.
+- The hangar lets go of everything not kept (its showroom wants the memory).
+
+## Ten engines (round 12)
+
+`ENGINES` in `audio.js`: six sorts made from the seven recordings, by what the hangar says of the aircraft (`characterOf`: era, engines, mass, `fly.vector`; an airframe may name its own with `voice`).
+A sort is a pitch for the loops, one note brought out of the roar (a filter outside, one from the seat), a flutter (the loudness moved 24 to 43 times a second, after the wide copies), the turbine's share, and how the
+burner catches (one bang or two, how far apart, how deep). Two of one sort differ by weight (pitch) and top speed (note, flutter).
+
+| Sort | Aircraft | Middle of the sound, cruise, on a phone | Flutter | Burner |
+|---|---|---|---|---|
+| growl | Bulwark, Ironbark, Broadleaf | 600 to 630 Hz | 0.3 | two deep bangs, a sixth of a second apart |
+| rasp | Pennant | 800 | 0.26 | a soft one, then a cough |
+| howl | Longreach | 1040 | 0.1 | two close together |
+| even | Ashwing, Switchback | 1070, 1220 | none | one, with a shadow |
+| sing | Quickthorn, Wishbone | 1600, 1680 | none | one, high |
+| whistle | Wolfsbane | 1820 (2170 in the cockpit) | none | two light ones |
+
+All within 2 dB of the Ashwing in the chase view. Seven sound nodes more that are always there (104, was 97); script the same.
+
+## Radios
+
+Each rival has a set of their own (`RADIO`, `_setFor`), made when they first speak, and the one before is let go: Magpie tinny, Tollgate boxed in, Wren clear with the gorge's walls answering,
+Lamplighter close, Daybreak thin, Old Seven worn. Each about 1 dB under Sundial.
+
+## Landing (for REPLAY)
+
+`play('gearDown')` (the legs' whine and thumps, a shade lower than up), `play('touchDown', { gain })` (0.3 a feather, 1 a thump: two chirps, the legs, loose fittings) and `flight.wheels` (0 to 1: how much weight is on
+the wheels; the roll is heard for as long as it is over 0, by speed). All three are stand-ins and give way to `gearDown`, `touchDown` and `rollOut` (a loop) once these are recorded.
 
 ## The plan, loudest first (loudness in LUFS at the output through a phone's loudspeaker, loudest 0.4 s, chase view)
 
@@ -74,12 +127,17 @@ To add a line: one row in `src/chatter-lines.js`, then have it recorded under it
 
 ## Sounds wanted
 
-Every one of these is already wired: it is used from the day its name is in `SFX`. Dry (no reverb), no music, no voices, no beeps unless said. One-shots begin
+Round 12's are at the top; the rest below them has come (round 11's list), and stays as the record of what was asked. Every one is already wired: it is used from the day its name is in `SFX`. Dry (no reverb), no music, no voices, no beeps unless said. One-shots begin
 at once, with no silence in front. Loops must be even, with no single event that gives the repeat away. LUFS near -14, peak under -1 dB. (Two or three takes
 where it says so.)
 
 | Name | Long | Takes | Exactly |
 |---|---|---|---|
+| `gearDown` | 2.5 s | 1 | A fighter's undercarriage coming down, heard from the cockpit: a clunk as the doors unlock, a rising rush of air and a hydraulic whine, then three heavy thumps close together as the legs lock |
+| `touchDown` | 1.2 s | 3 | A fighter's main wheels meeting a concrete runway, from the cockpit: two short sharp tyre chirps, not quite together, a dull thump of the legs taking the weight, a rattle of loose fittings dying away |
+| `rollOut` | 8 s | 1 | Loop. A jet rolling fast on a concrete runway with its engine at idle, from the cockpit: a low even rumble of tyres with the quick soft tick of the slab joints, a little wind; no engine whine, no brakes |
+| `gates` | 4 s | 1 | (again: what there is is loud for a third of a second and then near silence) Two huge rusted steel gates grinding open across a cave mouth: a heavy clank of the bolts, then a long groaning scrape, loud throughout, a last boom as they strike the stops |
+| `eject` | 2 s | 1 | (again: it has 0.9 s of near silence in front, which is skipped) An ejection seat leaving a fighter close by: a sharp crack of the canopy going, at once the harsh roar of the seat's rocket for a third of a second, then falling away |
 | `burnerOff` | 1.2 s | 2 | A jet afterburner shutting off heard from close behind: the tearing roar drops away in a third of a second to a low hollow rumble, with two soft coughs of flame |
 | `boomFar` | 3 s | 3 | An aircraft exploding two or three kilometres away over the sea: a dull soft thump, then a long low roll dying away; no crack, no debris |
 | `debris` | 1.4 s | 3 | Bits of metal pattering and pinging along a jet's skin just after a blast close by: ten or so sharp small hits, then a scrape |

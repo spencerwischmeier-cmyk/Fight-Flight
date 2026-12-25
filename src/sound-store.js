@@ -67,7 +67,7 @@ export class SoundStore {
     this.decode = decode; this.onReady = onReady; this.ceiling = ceiling;
     this.ready = { sfx: new Map(), voice: new Map(), music: new Map() };      // file → AudioBuffer
     this.bytes = new Map();            // 'kind/file' → as downloaded
-    this.used = new Map();             // 'kind/file' → when it was last asked for (a running number)
+    this.used = { sfx: new Map(), voice: new Map(), music: new Map() };      // file → when it was last asked for (a running number)
     this.kept = new Set();             // 'kind/file' that are never let go
     this.jobs = new Map(); this.coming = new Map();                 // being made ready; being fetched
     this.n = 0; this.total = 0; this.most = 0; this.dropped = 0;       // total: bytes ready to play now; most: ever
@@ -76,7 +76,7 @@ export class SoundStore {
   // Ready to play this instant? Its buffer, else null.
   get(kind, file) {
     const b = this.ready[kind].get(file);
-    if (b) this.used.set(kind + '/' + file, ++this.n);
+    if (b) this.used[kind].set(file, ++this.n);      // (twenty times a second for every loop that plays: no words are put together here)
     return b ?? null;
   }
   has(kind, file) { return this.ready[kind].has(file); }
@@ -109,7 +109,7 @@ export class SoundStore {
       job = (async () => {
         const b = await this.decode(await this.fetch(kind, file, kind !== 'music'), kind === 'voice' || (kind === 'sfx' && DULL.has(file)));
         this._room(weight(b));
-        this.ready[kind].set(file, b); this.used.set(id, ++this.n);
+        this.ready[kind].set(file, b); this.used[kind].set(file, ++this.n);
         this.total += weight(b); this.most = Math.max(this.most, this.total);
         this.onReady?.(kind, file, b);
         return b;
@@ -132,20 +132,20 @@ export class SoundStore {
   unpack(name) { for (const f of PACKS[name] ?? []) { this.bytes.delete('voice/' + f); this._drop('voice', f); } }
 
   _drop(kind, file) {
-    const b = this.ready[kind].get(file), id = kind + '/' + file;
-    if (!b || this.kept.has(id)) return;
-    this.ready[kind].delete(file); this.used.delete(id); this.total -= weight(b); this.dropped++;
+    const b = this.ready[kind].get(file);
+    if (!b || this.kept.has(kind + '/' + file)) return;
+    this.ready[kind].delete(file); this.used[kind].delete(file); this.total -= weight(b); this.dropped++;
   }
   _room(need) {
     while (this.total + need > this.ceiling) {
-      let old = null, at = Infinity;
-      for (const [id, n] of this.used) if (n < at && !this.kept.has(id)) { at = n; old = id; }
+      let kind = null, old = null, at = Infinity;
+      for (const k in this.used) for (const [f, n] of this.used[k]) if (n < at && !this.kept.has(k + '/' + f)) { at = n; kind = k; old = f; }
       if (!old) return;
-      const cut = old.indexOf('/'); this._drop(old.slice(0, cut), old.slice(cut + 1));
+      this._drop(kind, old);
     }
   }
   // Let go of all that is not kept (the hangar is open: its showroom wants the memory more).
-  trim() { for (const id of [...this.used.keys()]) { const cut = id.indexOf('/'); this._drop(id.slice(0, cut), id.slice(cut + 1)); } }
+  trim() { for (const k in this.ready) for (const f of [...this.ready[k].keys()]) this._drop(k, f); }
   // for the checks, in megabytes: { ready, most, bytes, dropped }
   weigh() { let b = 0; for (const x of this.bytes.values()) b += x.byteLength; return { ready: +(this.total / 1e6).toFixed(1), most: +(this.most / 1e6).toFixed(1), bytes: +(b / 1e6).toFixed(1), dropped: this.dropped }; }
 }
