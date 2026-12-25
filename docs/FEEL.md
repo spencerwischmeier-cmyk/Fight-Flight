@@ -403,7 +403,7 @@ flight within a degree or two at any of them.
   the way it was going) the jet is lost; for half a second after a slanting touch it cannot be, and sliding already it takes 49 degrees.
 - What it looks and feels like is `scraping()` in `src/main.js`: streaks of sparks (`bit`) off the wing tip on the rock's side, dust, `rig.hit`, the rumble, and the
   effect `scrape` (until there is one, `graze`).
-- The jet keeps 12 m from a sheer face at its own height (`flight._elbow`; 22 on "Smoothest", which draws the walls coarser), and rock may
+- The jet keeps 12 m from a sheer face at its own height (`flight._elbow`; on "Smoothest" too, since the rock beside the jet is drawn in full there), and rock may
   lift it 60 m/s at most: it used to ride up the wall and over the rim. `combat._surface` leaves the walls alone while `flight.rocky`: it took
   a slide for a dive into a hillside, and ended 23 of 30 of them.
 - The ground warning between the walls looks one second along the bend the jet is flying (`rockSoon`), not three straight ahead.

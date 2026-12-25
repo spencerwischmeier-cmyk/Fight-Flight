@@ -184,6 +184,15 @@ function solidFirst(a, b) {
   return a.groupOrder - b.groupOrder || rank(a) - rank(b) || a.renderOrder - b.renderOrder || a.material.id - b.material.id || (a.materialVariant ?? 0) - (b.materialVariant ?? 0) || a.z - b.z || a.id - b.id;
 }
 
+// What the sun's shadows are drawn into. Only the depth is ever looked at, but a picture has to be there beside it, and three.js would make
+// one of four bytes a point that the chip clears and writes out with every shadow: this is of one byte (1 MB, not 4). The rest is as three.js makes it.
+function shadowPicture(size) {
+  const rt = new THREE.WebGLRenderTarget(size.x, size.y, { format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+  const d = rt.depthTexture = new THREE.DepthTexture(size.x, size.y, THREE.UnsignedIntType);
+  d.name = 'sun.shadowMap'; d.format = THREE.DepthFormat; d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter;
+  return rt;
+}
+
 // ---- shadows, drawn every second or third frame when the governor asks. The shadows of the aircraft on itself are
 // all there are; between two frames the sun and the moving parts hardly move, but the aircraft does, by metres, so the
 // kept shadows ride with it: where a point falls in them is worked out from where that point of the aircraft was when
@@ -444,7 +453,6 @@ function lowOverLand() {
   wasGoing = h; wasAt = simTime;
   const walls = between(game.scenery.gorge, p);
   flight.rocky = rock.judge(walls, simTime);
-  flight.elbow = world.qualityName === 'smooth' ? 22 : 12;      // ("Smoothest" draws the walls from every other point: they stand further out than they are)
   if (walls) return rockSoon(flight, ground, gone > 0.05 && gone < 0.5 ? swung / gone : 0);
   const here = ground(p.x, p.z);
   if (here > 1 && p.y - here < 90 && f.y < 0.08) return true;
@@ -814,6 +822,7 @@ async function boot() {
   flight = new Flight();
   flight.crowded = (x, z) => crowded(combat?.enemies, x, z) || crowded(combat?.friends, x, z);
   jet = new Jet(renderer, world, atmo, chosen('jet'));
+  jet.sun.shadow.map = shadowPicture(jet.sun.shadow.mapSize);
   jet.scene.add(world.makeBackdrop());          // the sky and the sea, drawn with the scene and behind it (src/world.js)
   renderer.setOpaqueSort(solidFirst);
   post.final.u.uProbe.value = jet.probeRT.texture;
