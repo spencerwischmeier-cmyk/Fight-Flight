@@ -757,7 +757,7 @@ export function canopy({ hood: H, bowZ, hoops = [], struts = [], bow = 0.04, hoo
 export function crew({ head, hood: H = null }) {
   const [hx, hy, hz] = head, box = (w, h, l, x, y, z, lean = 0) => { const g = new THREE.BoxGeometry(w, h, l); if (lean) g.rotateX(lean); g.translate(hx + x, hy + y, hz + z); return flat(g); };
   // (what it is made of: see KINDS in src/pilot-suit.js; `turn` 1 goes with the head, 0 stays with the shoulders)
-  const HELMET = 0.1, VISOR = 0.3, RUBBER = 0.5, SUIT = 0.7, STRAP = 0.9, ball = (r, a, b, k, x, y, z, made, turn, part = []) => { const g = new THREE.SphereGeometry(r, a, b, ...part); g.scale(...k); g.translate(hx + x, hy + y, hz + z); return flat(g, made, turn); };
+  const HELMET = 0.1, VISOR = 0.3, RUBBER = 0.5, SUIT = 0.7, STRAP = 0.9, HANDLE = 0.98, ball = (r, a, b, k, x, y, z, made, turn, part = []) => { const g = new THREE.SphereGeometry(r, a, b, ...part); g.scale(...k); g.translate(hx + x, hy + y, hz + z); return flat(g, made, turn); };
   const visor = [1.5 * Math.PI - 1.3, 2.6, 0.31 * Math.PI, 0.26 * Math.PI];
   const hose = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, -0.11, -0.17], [0.03, -0.19, -0.2], [0.09, -0.27, -0.17], [0.13, -0.38, -0.12]].map(([x, y, z]) => new THREE.Vector3(hx + x, hy + y, hz + z))), 5, 0.017, 4);
   { const uv = hose.attributes.uv, P = hose.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, RUBBER, clamp((P.getY(i) - hy + 0.3) / 0.18, 0, 1)); }
@@ -767,7 +767,10 @@ export function crew({ head, hood: H = null }) {
     const x = s * (0.115 - 0.045 * Math.max(0, a)) + o, k = Math.sqrt(1 - (x / body[0]) ** 2) * 1.05;
     return [hx + x, hy + CY + body[1] * k * Math.cos(a), hz + CZ - body[2] * k * Math.sin(a)];
   })), () => [STRAP, 0], [0, 0.7, -0.7]);
+  // the two yellow handles over the head box, that fire the seat: a bent rod each, three-sided (one bends out of the other's way)
+  const loop = s => { const c = [[0.012, 0.105, 0.235], [0.02, 0.16, 0.2], [0.1, 0.16, 0.2], [0.108, 0.105, 0.235]].map(([x, y, z]) => [hx + s * x, hy + y, hz + z]); return c.slice(1).map((q, i) => flat(rod(c[i], q, 0.011, 3), HANDLE, 0)); };
   const pilot = merge([
+    ...(GRADE.plain ? [] : [1, -1].flatMap(loop)),
     ball(0.14, 12, 8, [1, 1.04, 1.1], 0, 0, 0, HELMET, 1), ball(0.147, 9, 3, [1, 1.02, 1.1], 0, 0, -0.002, VISOR, 1, visor),
     ball(0.062, 7, 5, [0.9, 1.05, 1], 0, -0.083, -0.122, RUBBER, 1), hose,
     ball(1, 9, 6, body, 0, CY, CZ, SUIT, 0), ...[1, -1].flatMap(s => [
@@ -777,7 +780,9 @@ export function crew({ head, hood: H = null }) {
   ]);
   pilot.setAttribute('neck', new THREE.BufferAttribute(new Float32Array(pilot.attributes.position.count * 3).map((_, i) => [hx, hy - 0.1, hz + 0.03][i % 3]), 3));
   const seat = [box(0.24, 0.2, 0.14, 0, 0.01, 0.27, 0.16), box(0.4, 0.5, 0.1, 0, -0.36, 0.28, 0.16)];
-  for (const s of [1, -1]) seat.push(box(0.045, 0.74, 0.07, s * 0.165, -0.2, 0.33, 0.16));
+  for (const s of [1, -1]) seat.push(box(0.045, 0.68, 0.07, s * 0.165, -0.23, 0.33, 0.16));
+  // the ears of the head box that hold the head in, the two rails the seat runs up, and the bar that ties them at the top (the front seat only)
+  if (!GRADE.plain) { for (const s of [1, -1]) seat.push(...(H ? [box(0.03, 0.15, 0.13, s * 0.135, 0.0, 0.17, 0.16)] : []), box(0.028, 0.6, 0.045, s * 0.2, -0.28, 0.37, 0.16)); if (H) seat.push(box(0.43, 0.03, 0.04, 0, -0.03, 0.41, 0.16)); }
   if (H) {
     const rows = [[-0.9, -0.24], [-0.97, -0.215], [-1.2, -0.235], [-1.5, -0.33]].map(([dz, dy]) => {
       const z = hz + dz, w = H.at(z).w * 0.8;

@@ -7,8 +7,9 @@
 // only sets two numbers a frame.
 import * as THREE from 'three';
 
-// what u means: a helmet of pale paint, a dark mirror of a visor, rubber, the olive suit, webbing and buckles
-export const KINDS = { helmet: 0.1, visor: 0.3, rubber: 0.5, suit: 0.7, strap: 0.9 };
+// what u means: a helmet of pale paint, a dark mirror of a visor, rubber, the olive suit, webbing and buckles,
+// and the yellow handles of the seat
+export const KINDS = { helmet: 0.1, visor: 0.3, rubber: 0.5, suit: 0.7, strap: 0.9, handle: 0.98 };
 
 export function makeSuit(veil) {
   const turn = { value: new THREE.Vector2(0, 0) };        // to the right, and up, in radians
@@ -31,10 +32,10 @@ export function makeSuit(veil) {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vMade;')
       .replace('#include <color_fragment>', `#include <color_fragment>
-        diffuseColor.rgb = vMade < 0.2 ? vec3(0.62, 0.64, 0.61) : vMade < 0.4 ? vec3(0.02, 0.022, 0.028) : vMade < 0.6 ? vec3(0.035) : vMade < 0.8 ? vec3(0.15, 0.165, 0.105) : vec3(0.42, 0.40, 0.33);`)
+        diffuseColor.rgb = vMade < 0.2 ? vec3(0.62, 0.64, 0.61) : vMade < 0.4 ? vec3(0.2, 0.17, 0.13) : vMade < 0.6 ? vec3(0.035) : vMade < 0.8 ? vec3(0.15, 0.165, 0.105) : vMade < 0.95 ? vec3(0.42, 0.40, 0.33) : vec3(0.62, 0.40, 0.03);`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        roughnessFactor = vMade < 0.2 ? 0.3 : vMade < 0.4 ? 0.09 : vMade < 0.6 ? 0.6 : 0.88;`)
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = vMade > 0.2 && vMade < 0.4 ? 0.35 : 0.0;');
+        roughnessFactor = vMade < 0.2 ? 0.3 : vMade < 0.4 ? 0.07 : vMade < 0.6 ? 0.6 : 0.88;`)
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = vMade > 0.2 && vMade < 0.4 ? 0.95 : 0.0;      // (a smoked mirror: it takes the sky and the sun, so it glints as the head turns)');
   };
   m.customProgramCacheKey = () => 'veil-suit';
   return m;
@@ -42,7 +43,7 @@ export function makeSuit(veil) {
 
 // Where the head wants to look, in radians to the right and up: at a locked or chosen enemy if it is within reach of a
 // neck, else into the turn (the bank and the pull say which way the aircraft is about to go). `out` is a Vector2.
-export const REACH = { side: 0.6, up: 0.45, down: 0.25 };
+export const REACH = { side: 1.0, up: 0.6, down: 0.25 };
 const _d = new THREE.Vector3(), _q = new THREE.Quaternion(), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 export function lookWhere(flight, target, out) {
   if (target && target.alive !== false && target.pos && flight.pos && flight.quat) {

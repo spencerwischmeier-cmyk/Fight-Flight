@@ -20,7 +20,7 @@ const { buildStore } = await import('../src/aircraft/stores.js');
 const mods = { now: await import('../src/aircraft/index.js') };
 if (ids.some(i => i.endsWith(':old'))) mods.old = await import('../shots/old/src/aircraft/index.js');
 
-const sun = new THREE.Vector3(-0.35, 0.8, -0.45).normalize(), KIT = [[0.62, 0.64, 0.61], [0.03, 0.035, 0.05], [0.06, 0.06, 0.06], [0.2, 0.22, 0.13], [0.5, 0.47, 0.38]];
+const sun = new THREE.Vector3(-0.35, 0.8, -0.45).normalize(), KIT = [[0.62, 0.64, 0.61], [0.03, 0.035, 0.05], [0.06, 0.06, 0.06], [0.2, 0.22, 0.13], [0.5, 0.47, 0.38], [0.7, 0.5, 0.05]];
 function draw(model, pose, from, at, fov, glass) {
   const w = W * S, h = H * S, img = new Float32Array(w * h * 3), zb = new Float32Array(w * h).fill(Infinity);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const t = y / h, i = (y * w + x) * 3; img[i] = 0.42 + 0.2 * t; img[i + 1] = 0.55 + 0.12 * t; img[i + 2] = 0.72 + 0.04 * t; }
@@ -44,7 +44,7 @@ function draw(model, pose, from, at, fov, glass) {
     const base = kind === 'canopy' ? [0.05, 0.07, 0.12] : /dark|bores|seat|frame/.test(kind) ? [0.06, 0.06, 0.07] : kind === 'nozzles' ? [0.42, 0.4, 0.38] : [0.62, 0.63, 0.65], shine = kind === 'canopy' ? 0.7 : 0.16;
     for (let i = 0; i < P.count; i++) {
       p.fromBufferAttribute(P, i).applyMatrix4(m); n.fromBufferAttribute(N, i).transformDirection(m); e.copy(from).sub(p).normalize();
-      const b = kind === 'store' ? [geo.attributes.color.getX(i), geo.attributes.color.getY(i), geo.attributes.color.getZ(i)] : kind === 'pilot' ? KIT[Math.min(4, Math.floor(U.getX(i) * 5))] : U.getX(i) > 0.98 && U.getY(i) > 0.98 && kind !== 'canopy' ? [0.05, 0.05, 0.06] : kind !== 'canopy' && U.getX(i) > 0.83 && U.getY(i) > 0.95 ? [0.3, 0.27, 0.25] : base, flip = kind === 'nozzles' && n.dot(e) < 0 ? -1 : 1, l = Math.max(0, n.dot(sun) * flip), sky = 0.5 + 0.5 * n.y, half = e.add(sun).normalize(), sp = Math.pow(Math.max(0, n.dot(half) * flip), 50) * shine;
+      const b = kind === 'store' ? [geo.attributes.color.getX(i), geo.attributes.color.getY(i), geo.attributes.color.getZ(i)] : kind === 'pilot' ? KIT[U.getX(i) > 0.95 ? 5 : Math.min(4, Math.floor(U.getX(i) * 5))] : U.getX(i) > 0.98 && U.getY(i) > 0.98 && kind !== 'canopy' ? [0.05, 0.05, 0.06] : kind !== 'canopy' && U.getX(i) > 0.83 && U.getY(i) > 0.95 ? [0.3, 0.27, 0.25] : base, flip = kind === 'nozzles' && n.dot(e) < 0 ? -1 : 1, l = Math.max(0, n.dot(sun) * flip), sky = 0.5 + 0.5 * n.y, half = e.add(sun).normalize(), sp = Math.pow(Math.max(0, n.dot(half) * flip), 50) * shine;
       for (let k = 0; k < 3; k++) C[i * 3 + k] = b[k] * (l * [1.05, 1.0, 0.92][k] + 0.16 + sky * [0.26, 0.31, 0.38][k]) + sp;
       const deep = p.distanceTo(from) && -e.copy(p).applyMatrix4(cam.matrixWorldInverse).z; p.applyMatrix4(vp); if (deep < 0.12) p.z = NaN; X[i * 3] = (p.x * 0.5 + 0.5) * w; X[i * 3 + 1] = (0.5 - p.y * 0.5) * h; X[i * 3 + 2] = p.z;
     }
