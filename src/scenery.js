@@ -653,9 +653,9 @@ export function install() {
       ready = 0;
       // (its shadows in eight goes. Which sky it is, is asked as the first of these is done: this may be called in the middle of a change)
       tasks = [() => {
-        const sh = shadeFor.get(sky), p = skies[sky], az = p.az * Math.PI / 180, tan = Math.tan(p.el * Math.PI / 180), n = (isl.n + 1) ** 2, into = { lit: new Uint8Array(n), open: new Uint8Array(n) };
-        tasks.unshift(...(sh[k] ? [] : [0, 1, 2, 3, 4, 5, 6, 7].map(q => () => { shadeIsland(isl, Math.sin(az), -Math.cos(az), tan, q * 32, q < 7 ? q * 32 + 32 : 1e9, into); if (q === 7) sh[k] = into; })), () => { frost.shade = sh[k]; });
-      }, () => { remake(frost, frost, 'mid', 3 * (detail || 1)); remake(frost, frost, 'far', 6); ready = 1; }, ...extras.map(f => () => { if (!f.done) { f.done = true; f(); } }), () => { shadeThing(frost.huts, shadeFor.get(sky)); shadeBergs(); },
+        const sh = shadeFor.get(sky), p = skies[sky], old = hours.k < 0.1, el = old || !late[sky] ? p.el : p.el + (late[sky].el - p.el) * hours.k, az = p.az * Math.PI / 180, tan = Math.tan(el * Math.PI / 180), n = (isl.n + 1) ** 2, into = { lit: new Uint8Array(n), open: new Uint8Array(n) };
+        tasks.unshift(...(sh[k] && old ? [] : [0, 1, 2, 3, 4, 5, 6, 7].map(q => () => { shadeIsland(isl, Math.sin(az), -Math.cos(az), tan, q * 32, q < 7 ? q * 32 + 32 : 1e9, into); if (q === 7 && old) sh[k] = into; })), () => { frost.shade = sh[k] && old ? sh[k] : into; });      // (the sun may have moved since this sky went up, sky-hours.js: then with the sun where it is)
+      }, () => { remake(frost, frost, 'mid', 3 * (detail || 1)); remake(frost, frost, 'far', 6); ready = 1; }, ...extras.map(f => () => { if (!f.done) { f.done = true; f(); } }), () => { const sh = [...shadeFor.get(sky)]; sh[k] = frost.shade; shadeThing(frost.huts, sh); shadeBergs(); },
         ...partTasks(frost), () => { ready = 2; }];
     };
     frost.plan = () => { if (frost.planned) plan(); };
@@ -1044,7 +1044,7 @@ export function install() {
   const shadePart = (i, name, k) => {
     const a = shadesOf(name), b = shadesOf(keyOf(name), null, late[name]);
     if (between.name !== name) { between.name = name; between.sh = a.map(s => s && { lit: s.lit.slice(), open: s.open }); }
-    if (items[i]?.lazy) return;                             // (the north keeps its shadows as the hour moves: it makes them when one comes near)
+    if (items[i]?.lazy) return;                             // (the north's are made when one comes near, for the hour it is then, and stay: in ten minutes at most 9 points in 100 of it change, dusk's 2)
     if (i < items.length) {
       const it = items[i], m = between.sh[i].lit, p = a[i].lit, q = b[i].lit;
       for (let v = 0; v < m.length; v++) m[v] = p[v] + (q[v] - p[v]) * k + 0.5;
