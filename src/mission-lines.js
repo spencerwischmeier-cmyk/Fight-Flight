@@ -79,7 +79,7 @@ export const LINES = {
   m4PairHome: { who: 'awacs', text: 'The pair is out of missiles and heading home. The rest of the convoy is yours.' },
 
   // ---- Mission 8, Slow Freight (written in round 9: waiting for a recording)
-  m8Brief1: { who: 'awacs', text: 'It is not over yet, Ember One. Three transports are crossing to Harrow with everything we have left, and they carry no weapons.' },
+  m8Brief3: { who: 'awacs', text: 'Their fighters keep coming, and no airfield of theirs is in reach. Now three unarmed transports have to cross to Harrow.' },
   m8Brief2: { who: 'awacs', text: 'Flights will come at them from every side. Read your radar, choose which to meet, and meet it early.' },
   m8Both: { who: 'awacs', text: 'Two flights at once, one from each side. Pick one and be quick.' },
   m8Lost: { who: 'awacs', text: 'We have lost a transport. Stay close to the others.' },
@@ -94,7 +94,7 @@ export const LINES = {
   e8Ace: { who: 'enemy', text: 'Leave the transports to the others. Ember One is mine.' },
 
   // ---- Mission 9, Low Tide (written in round 9: waiting for a recording)
-  m9Brief1: { who: 'awacs', text: 'Ember One, Sundial. Their fuel is in a cove behind Kiln Head, and there are radars all along the way in.' },
+  m9Brief3: { who: 'awacs', text: 'There is fuel in a cove behind Kiln Head, Ember One, more than any airfield could burn. Something big drinks there. Burn it.' },
   m9Brief2: { who: 'awacs', text: 'Stay under one hundred and fifty metres and out of their beams, and they will never know you were there.' },
   m9Seen: { who: 'awacs', text: 'They have seen you. Get low and keep moving.' },
   m9Out: { who: 'awacs', text: 'The fuel is burning. Everything on that island is awake now. Get out, and stay low.' },
@@ -108,6 +108,23 @@ export const LINES = {
   e9After: { who: 'enemy', text: 'There he is, down on the water. Get after him!' },
   m9Ghost: { who: 'awacs', text: 'You are clear, and not one radar found you. Beautiful flying, Ember One.' },
   m9Win: { who: 'awacs', text: 'You are clear, Ember One. They will not be going anywhere for a while.' },
+
+  // ---- Mission 10, Nightwharf (written in round 10: waiting for a recording). What is said of the ship itself, and by
+  // its captain, is in src/fortress.js (FORTRESS_LINES, recorded).
+  m10Brief1: { who: 'awacs', text: 'Now we know where their fighters come from. Not an airfield, Ember One. A ship. It flies, and it is inside that storm.' },
+  m10Brief2: { who: 'awacs', text: 'Find it, take its guns, take its engines, and put it in the sea. Ember Two goes with you. After this one, we can all go home.' },
+  m10Echo: { who: 'awacs', text: 'I have an echo in that cloud. It comes and goes. Fly to the mark, and watch the lightning.' },
+  m10Flash: { who: 'awacs', text: 'There, in the lightning! Did you see the size of it?' },
+  m10Guns: { who: 'awacs', text: 'Guns and launchers first, Ember One. Then we can live near it.' },
+  m10Engines: { who: 'awacs', text: 'Now its engines. Three gone, and it cannot hold itself up.' },
+  m10Sink: { who: 'awacs', text: 'It is going down into the storm. Stay with it, Ember One. Do not let it get away in there.' },
+  e10Down: { who: 'enemy', text: 'Take us down into the weather. Let him follow, if he dares.' },
+  m10Light: { who: 'awacs', text: 'Would you look at that. The storm is breaking up.' },
+  m10Home: { who: 'awacs', text: 'Come home, Ember One. Fly toward the light. We have left the runway clear for you.' },
+  m10Win: { who: 'awacs', text: 'Harrow has you in sight, Ember One. There are a lot of people standing on that runway.' },
+  w10Two: { who: 'wing', text: 'Ember Two, on your wing. I would not miss this for anything.' },
+  w10Dry: { who: 'wing', text: 'That is me out of missiles. Finish it for both of us, Ember One.' },
+  w10Home: { who: 'wing', text: 'Nobody at home is going to believe a word of this.' },
 
   // ---- the end of the campaign: Sundial's closing words (written in round 4: waiting for a recording)
   mEnd1: { who: 'awacs', text: 'Ember One, Sundial. That was the last of them. The sky over the islands is quiet again.' },

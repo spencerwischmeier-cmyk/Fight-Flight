@@ -4,7 +4,7 @@
 //   id, name, place    (names are made up for this game; the places are the scenery's own islands where they fit)
 //   sky       the time of day or weather it is flown in: 'dawn', 'noon', 'dusk', 'overcast' or 'night'
 //   kind      what sort of mission it is, in one word, said here so nobody has to guess it from the first objective:
-//             'dogfight', 'defence', 'strike', 'hold-out', 'escort' or 'low run' (KINDS; the hangar's medals read it, the briefing shows it)
+//             'dogfight', 'defence', 'strike', 'hold-out', 'escort', 'low run' or 'hunt' (KINDS; the hangar's medals read it, the briefing shows it)
 //   blurb     one line for the mission list
 //   brief     what Sundial says at the briefing: keys of lines in src/mission-lines.js
 //   expect    what the player should expect, in a line or two
@@ -31,6 +31,8 @@
 //   low       a low run: { chase: { a group, bearings, most } }: the ground targets sleep, post by post (`post` on each
 //             site), until that post's radar finds the jet (src/mission-low.js); each time, a `chase` flight is sent.
 //             start.at (and a phase's own `at`, for a checkpoint) is { x, y, z, toward: { x, z } }, metres from the goal.
+//   fort      the flying fortress: where it is, its route, its height and how low it sinks (src/mission-fortress.js). A
+//             phase's own `fort` ({ sink, open, drones }) is what it does from there on.
 //   phases    flown in order. Each has:
 //     goal       the objective as the readout shows it while flying (keep it short)
 //     plan       the same thing as the briefing lists it
@@ -44,6 +46,8 @@
 //     to, via    a low run: the place to point at ({ x, z, name }, metres from the goal), and the turns on the way to
 //                it (a turn is made when the jet is within `near` metres of it: 1,500 unless said;
 //                and `say`, a line as it becomes the next one)
+//                { type: 'find' } | { type: 'parts', kinds, count } | { type: 'drop', below } | { type: 'core' } | { type: 'clear' }: the fortress
+//     sky        the sky changes to this one as the phase begins, behind a pale veil
 //     mood       the music for this part, where the sound has moods ('boss'; a low run asks for 'low' by itself while nobody has seen the jet)
 //     checks     seconds into a long phase at which a checkpoint is noted; `back` is the notice when it is taken up there
 //     wake       true: everything on the ground is awake from here on
@@ -77,7 +81,7 @@
 // The difficulty level (Easy, Normal, Hard) changes lives, time and leaks: see LEVELS in mission-logic.js.
 
 // The kinds of mission there are, with the word the briefing shows for each.
-export const KINDS = { dogfight: 'Dogfight', defence: 'Defence', strike: 'Strike', 'hold-out': 'Hold-out', escort: 'Escort', 'low run': 'Low run' };
+export const KINDS = { dogfight: 'Dogfight', defence: 'Defence', strike: 'Strike', 'hold-out': 'Hold-out', escort: 'Escort', 'low run': 'Low run', hunt: 'Hunt' };
 
 export const MISSIONS = [
   // A first dogfight: weak scouts to learn on, then pairs, then a leader worth the name.
@@ -365,7 +369,7 @@ export const MISSIONS = [
     id: 'slow-freight', name: 'Slow Freight', place: 'Harrow', sky: 'dawn', kind: 'escort',
     blurb: 'Three transports are crossing to Harrow. See them over the water.',
     checkpoints: true,
-    brief: ['m8Brief1', 'm8Brief2'],
+    brief: ['m8Brief3', 'm8Brief2'],
     expect: 'Three and a half minutes. Flights come from every side and go for the transports until a lock or a hit turns them on you. Every transport across counts.',
     suits: { by: 'speed', text: 'Fast does well here: the flights come in far apart.' },
     lives: 4, ranks: { S: 15400, A: 13000, B: 10500 },
@@ -418,7 +422,7 @@ export const MISSIONS = [
     id: 'low-tide', name: 'Low Tide', place: 'Kiln Head', sky: 'overcast', kind: 'low run',
     blurb: 'Under the radar to the fuel in the cove behind Kiln Head, and out again.',
     checkpoints: true,
-    brief: ['m9Brief1', 'm9Brief2'],
+    brief: ['m9Brief3', 'm9Brief2'],
     expect: 'Over 150 metres every radar sees you. Red rings on your radar show where they see you even down low: go round, or be quick. If one finds you its guns wake and fighters come.',
     suits: { by: 'speed', text: 'Fast does well here: less time in a beam.' },
     lives: 4, par: 240, ranks: { S: 5500, A: 4300, B: 3200 },
@@ -465,6 +469,80 @@ export const MISSIONS = [
         ],
         start: { toast: 'They are all awake: stay low, go' },
         done: { toast: 'Clear of the island' },
+      },
+    ],
+  },
+
+  // The end of it: one ship, in a storm. Found by its echo and by lightning, stripped of its guns, pulled down through
+  // the cloud by its engines, broken under it; then the way home, into the light.
+  {
+    id: 'nightwharf', name: 'Nightwharf', place: 'The open sea', sky: 'storm', kind: 'hunt',
+    blurb: 'Something the size of a harbour is flying in that storm. Bring it down.',
+    checkpoints: true,
+    brief: ['m10Brief1', 'm10Brief2'],
+    expect: 'A flying warship with seventeen parts, each with its own armour. Its deck guns cannot reach under its wings. Cloud hides you from its missiles, and hides it from yours.',
+    suits: { by: 'missiles', text: 'An aircraft with plenty of missiles does well here. It is a long fight.' },
+    lives: 4, par: 480, ranks: { S: 12000, A: 10000, B: 8000 },
+    goal: { island: 'Harrow', reach: 2600 },
+    start: { at: { x: 12000, y: 2500, z: -33200, toward: { x: 14500, z: -19700 } } },
+    fort: { x: 7200, z: -19700, y: 2150, deep: 600, dive: 30, seen: 4600, speed: 80, soft: { engine: 0.8, core: 0.75 }, route: [{ x: 9800, z: -17200 }, { x: 4600, z: -17600 }, { x: 4400, z: -22200 }, { x: 9600, z: -22400 }] },
+    calls: { win: 'm10Win' },
+    phases: [
+      {
+        goal: 'Find the ship', plan: 'Find it in the cloud: follow the echo, watch the lightning',
+        objective: { type: 'find' },
+        groups: [{ n: 2, at: 7, bearing: -30, distance: 6500, height: 2400, hold: 7, kind: 'fighter', toast: 'Two fighters out of the cloud' }],
+        start: { toast: 'Follow the echo on your display', say: 'm10Echo' },
+        tips: [{ at: 26, toast: 'The echo wanders: lightning is true' }], rest: 0,
+      },
+      {
+        goal: 'Take out its guns', plan: 'Take out four of its guns and launchers, with Ember Two',
+        objective: { type: 'parts', kinds: ['turret', 'launcher', 'radar'], count: 4 },
+        groups: [
+          { n: 2, at: 14, kind: 'fighter', bearing: 40, distance: 7000, height: 2500, hold: 8, toast: 'Its escort: two fighters' },
+          { n: 1, at: 60, kind: 'ace', bearing: -60, distance: 7500, height: 2700, hold: 7, toast: 'An ace, coming to its defence' },
+        ],
+        friends: { n: 1, at: 4, bearing: 28, distance: 320, hold: 3, after: 'sites', most: 2, toast: 'Ember Two is with you', say: 'w10Two',
+          gone: { toast: 'Ember Two is out of missiles', say: 'w10Dry' } },
+        tips: [{ at: 11, say: 'm10Guns' }, { at: 30, toast: 'Tap a part of it to pick it' }],
+        done: { toast: 'Guns down: re-armed' }, rest: 0,
+      },
+      {
+        goal: 'Take out its engines', plan: 'Take out three of its six engines: they hang under the wing',
+        objective: { type: 'parts', kinds: ['engine'], count: 3 },
+        fort: { drones: 1 },
+        groups: [{ n: 2, at: 45, kind: 'fighter', bearing: 150, distance: 7000, height: 2300, hold: 7, toast: 'Two more fighters, behind you' }],
+        start: { say: 'm10Engines' },
+        tips: [{ at: 8, toast: 'Come at the engines from below' }],
+        done: { toast: 'It cannot hold its height: re-armed', say: 'm10Sink' }, rest: 0,
+      },
+      {
+        goal: 'Follow it down', plan: 'Follow it down through the cloud',
+        objective: { type: 'drop', below: 820 },
+        fort: { sink: true, drones: 0 },
+        groups: [{ n: 2, at: 6, kind: 'fighter', bearing: 20, distance: 6500, height: 2200, hold: 6, say: 'e10Down', toast: 'The last of its escort' }],
+        tips: [{ at: 30, toast: 'It is in the cloud: stay with it' }],
+        rest: 0,
+      },
+      {
+        goal: 'Destroy the core', plan: 'Destroy its core, down in the rain',
+        objective: { type: 'core' },
+        fort: { open: true, sink: true },
+        tips: [{ at: 14, toast: 'Missiles find the core from anywhere' }],
+        done: { }, rest: 0,
+      },
+      {
+        goal: 'Get clear of it', plan: 'Get out from under it as it falls',
+        objective: { type: 'clear' },
+        rest: 3,
+      },
+      {
+        goal: 'Fly home', plan: 'Fly home',
+        objective: { type: 'reach', within: 9500 },
+        to: { x: 0, z: 0, name: 'Harrow' },
+        sky: 'dawn',
+        friends: { n: 2, at: 5, bearing: 24, distance: 260, hold: 30, say: 'w10Home', toast: 'Ember Two and Three, on your wing' },
+        tips: [{ at: 2.5, toast: 'The storm is breaking up', say: 'm10Light' }, { at: 15, say: 'm10Home' }],
       },
     ],
   },

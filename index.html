@@ -464,6 +464,8 @@ body.sp-on #missile.on[data-sp]{background:rgba(255,180,94,.34);border-color:var
 #mission .padhint{text-align:center}
 .clean #objective{display:none}
 @media (orientation:portrait){#objective{left:var(--gl);right:auto;top:calc(var(--gt) + 152px);max-width:62vw;text-align:left}}
+#m-veil{position:fixed;inset:0;pointer-events:none;background:linear-gradient(#f6ead9,#fff6e8 55%,#e9dccb);opacity:0;transition:opacity 2.6s ease-in}
+#m-veil.up{opacity:1;transition:opacity 1.3s ease-out}
 #mission-banner{position:fixed;left:0;right:0;top:36%;padding:0 var(--gr) 0 var(--gl);text-align:center;pointer-events:none;text-shadow:0 2px 14px rgba(0,0,0,.75);animation:m-banner .5s ease-out}
 #mission-banner b{display:block;font-family:var(--display);font-weight:300;font-size:clamp(32px,11vmin,60px);line-height:1;letter-spacing:.2em;text-indent:.2em;text-transform:uppercase;color:var(--amber);text-wrap:balance}
 #mission-banner.lost b{color:var(--red)}
@@ -534,6 +536,7 @@ body.m-words #toast{visibility:hidden}
   <p class="meta" id="ob-leak-box" hidden><span id="ob-leak-label">Bombers through</span> <b id="ob-leaks">0/0</b></p>
   <p class="meta" id="ob-low" hidden>Height <b id="ob-high">0 m</b> <span id="ob-beam-word">· Radar</span> <i id="ob-beam"><i id="ob-beam-fill"></i></i></p>
 </div>
+<div id="m-veil" aria-hidden="true" hidden></div>
 <div id="mission-banner" role="status" hidden><b></b><span></span></div>
 <section id="mission" hidden>
   <div class="sheet" id="mission-list" role="dialog" aria-label="Campaign">

@@ -10,6 +10,8 @@ import { MissionRun, LEVELS, SHIP, limits, leakWords, hasShips, hasSites, placeB
 
 import { COURSES, ORDER, CourseRun, courseFor, fliesFor, built, isBuilt, asks, total, aims, medalFor, nextMedal, forLevel, keyFor, readProving, mergeProving } from './mission-proving.js';
 import { Gates } from './mission-gates.js';
+import { Hunt } from './mission-fortress.js';
+import { FORT } from './fortress.js';
 import { Convoy, Line } from './mission-convoy.js';
 import { Watch, BEAM, sleep, wake } from './mission-low.js';
 import { airframeById } from './airframes.js';       // (the table of aircraft: pure data, read for listFor)
@@ -47,6 +49,7 @@ const tied = [];           // cargo ships counted through and left afloat at the
 const targets = [];        // the ground targets this mission has put down that still stand
 const mates = [];          // the friendly aircraft this mission has sent in (the fight's own: see docs/ARSENAL.md, "Friends")
 let drove = null;         // the transports of an escort (src/mission-convoy.js), or null
+let hunt = null;          // the flying fortress of Mission 10 (src/mission-fortress.js), or null
 let watch = null;          // on a low run, the radars' idea of where the jet is (src/mission-low.js), or null
 const dishes = [];         // and the radars themselves: [{ e, post, x, z, live, clear }]
 const plots = new Map();   // each ground target of this mission: what it was asked for as, for a checkpoint ({ kind, x, z, post, awake })
@@ -168,9 +171,13 @@ const io = {
   friendsHome(quiet) { const c = game.combat; for (const f of mates) if (f.alive && !f.home) { if (c?.sendHome) c.sendHome(f, quiet ? { quiet: true } : undefined); else f.home = true; } },
   // what is wanted back if the mission is taken up again from a checkpoint: the ground targets still standing (where
   // they stand), the posts that were awake, and how the transports were doing
-  keep: () => ({ sites: targets.filter(e => e.alive && plots.has(e)).map(e => ({ ...plots.get(e) })), awake: [...awake], convoy: drove?.keep() ?? null, chased }),
+  keep: () => ({ sites: targets.filter(e => e.alive && plots.has(e)).map(e => ({ ...plots.get(e) })), awake: [...awake], convoy: drove?.keep() ?? null, chased, fort: hunt?.keep() ?? null }),
   // (a low run: the last part, when everything is awake)
   wake() { for (const e of targets) wakePost(plots.get(e)?.post); },
+  // the flying fortress: what this part of the mission asks of it (it sinks, it opens, it launches drones)
+  fort(o) { hunt?.ask(o); if (o.sink) game.scenery?.prepareSky?.('dawn'); },          // (the sky after the storm is worked out while it sinks)
+  // the sky changes over the player's head (behind the pale veil: see veil())
+  sky(name) { veil(name); },
   notice(n) {
     if (n.toast) game.toast(n.toast, n.kind);
     if (n.say) say(n.say, n.kind === 'bad' ? 7 : 6);
@@ -282,6 +289,13 @@ function mark() {
     marks.length = 1;
     return other;
   }
+  if (hunt) {      // the fortress: its echo, then the ship while it is some way off, then home
+    const ph2 = run.mission.phases[Math.max(0, run.phase)], k = markPool[0], was = k.name + marks.length;
+    if (ph2.to) { k.x = goal.x + ph2.to.x; k.y = ph2.to.y ?? 60; k.z = goal.z + ph2.to.z; k.name = ph2.to.name; marks[0] = k; marks.length = 1; }
+    else if (hunt.state === 'down' || (hunt.state !== 'hidden' && hunt.facts.dist < 2600)) marks.length = 0;       // (close to, its own marks say where it is)
+    else { k.x = hunt.at.x; k.y = hunt.at.y; k.z = hunt.at.z; k.name = hunt.at.name; marks[0] = k; marks.length = 1; }
+    return was !== k.name + marks.length;
+  }
   for (let i = 0; i < cargo.length && n < markPool.length - 1; i++) {
     const e = cargo[i], k = markPool[n];
     if (!e.alive) continue;
@@ -296,6 +310,22 @@ function mark() {
   const changed = marks.length !== n;
   marks.length = n;
   return changed;
+}
+// What the hunt says as it goes (src/mission-fortress.js).
+const hunted = {
+  echo(sharp) { if (!run || run.over) return; if (sharp) { game.toast?.('There, in the lightning', 'good'); say('m10Flash', 6, 0.4, 6, 40); } else game.sound?.beep?.(660, 0.05, 0.05); if (mark()) tell(); },
+  found() { game.toast?.('Nightwharf: coming up out of the cloud', 'bad'); },
+  under() { game.toast?.('Get out from under it', 'bad'); game.sound?.beep?.(196, 0.4, 0.16, 'sawtooth'); },
+};
+// The storm breaks: the page goes pale for a moment, as when a jet comes out of cloud into the sun, the sky is changed
+// behind it, and the paleness lifts. (One element the browser fades by itself; nothing is drawn by us.)
+let veiled = 0, clearing = null;       // seconds since it went up, and the sky to come (null: none up)
+function veil(name) { clearing = name; veiled = 0; if (ui.veil) { ui.veil.hidden = false; void ui.veil.offsetWidth; ui.veil.classList.add('up'); } }
+function unveil() { clearing = null; if (ui.veil) { ui.veil.classList.remove('up'); ui.veil.hidden = true; } }
+function veilTick(dt) {
+  const was = veiled; veiled += dt;
+  if (was < 1.5 && veiled >= 1.5) { game.scenery?.setSky?.(clearing); ui.veil?.classList.remove('up'); }
+  if (veiled > 5) unveil();
 }
 // Tell the rest of the game what the objective is and where to look (again every so often while things move).
 function tell() { tellT = 0; if (told) emit('mission:objective', told); }
@@ -372,7 +402,7 @@ function drawBeams(hud) {
 // The place this mission is about, and where the player starts from: out to sea, pointing at it. The place is the
 // scenery's base when the mission names the island the base is on, or else the middle of the island named.
 function place(m, back = null) {
-  drove = null; watch = null; dishes.length = 0; plots.clear(); awake.clear(); chased = 0; via = 0; beamT = 0; nearly = false;
+  drove = null; watch = null; hunt = null; dishes.length = 0; plots.clear(); awake.clear(); chased = 0; via = 0; beamT = 0; nearly = false;
   goal = null; bombers.length = 0; cargo.length = 0; targets.length = 0; marks.length = 0; mates.length = 0;
   if (!m.goal) return;
   const b = game.scenery?.base, isle = game.scenery?.islands?.find?.(i => i.name === m.goal.island);
@@ -386,6 +416,15 @@ function place(m, back = null) {
     const was = back?.keep?.convoy ?? null, L = new Line(m.convoy, goal, was?.along ?? 0), p = L.place(0, -2300, spot);       // (well behind and a little above, so all three are in front of him as it begins)
     setOff(p.x - L.uz * 120, m.convoy.height + 160, p.z + L.ux * 120, L.ux, L.uz);
     drove = new Convoy(game.combat, f, m.convoy, goal, was);
+    return;
+  }
+  // the fortress: out in the storm; taken up again, five kilometres off the ship and a little above it
+  if (m.fort && f) {
+    const k = back?.keep?.fort ?? null;
+    if (k && !k.down) { const s = Math.sin(k.heading + 0.7), c = Math.cos(k.heading + 0.7); setOff(goal.x + k.x + s * 5000, Math.max(k.y + 350, 900), goal.z + k.z + c * 5000, -s, -c); }
+    else { const a = m.start.at; setOff(goal.x + a.x, a.y, goal.z + a.z, a.toward.x - a.x, a.toward.z - a.z); }
+    game.combat.player.pos.copy?.(f.pos);
+    hunt = new Hunt(game.combat, m.fort, goal, hunted, k);
     return;
   }
   // somewhere of its own to start from (or to take the mission up again): metres from the goal, pointing at `toward`
@@ -681,6 +720,8 @@ function onTick(dt) {
   if (!run || run.over) return;
   facts.targets = standing();
   if (drove) { drove.update(dt); facts.convoy = drove.facts; } else facts.convoy = null;
+  if (clearing) veilTick(dt);
+  if (hunt) { hunt.update(dt); facts.fort = hunt.facts; } else facts.fort = null;
   if (goal) { const o = run.mission.phases[Math.max(0, run.phase)], at = o.objective.type === 'reach' && o.to ? o.to : ORIGIN; facts.range = Math.hypot(wrap(goal.x + at.x - P.pos.x), wrap(goal.z + at.z - P.pos.z)); }
   const phase = run.phase;
   run.update(dt, facts);
@@ -689,7 +730,7 @@ function onTick(dt) {
   if (watch && !run.over) lowTick(dt);
   if (!run) return;
   // the ships move: keep their marks where they are, and say so again now and then for anyone who took a copy
-  if ((cargo.length || targets.length || marks.length) && (mark() || tellT > 2)) tell();
+  if ((cargo.length || targets.length || marks.length || hunt) && (mark() || tellT > 2)) tell();
   readout();
 }
 
@@ -809,7 +850,7 @@ function onEnd() {
   if (!r.over) finish(r, r.abandon());
   run = null; bombers.length = 0; cargo.length = 0; tied.length = 0; targets.length = 0; marks.length = 0; mates.length = 0; goal = null; told = null;
   mood(null); for (const e of plots.keys()) e.plain = false;
-  drove?.release(); drove = null; watch = null; dishes.length = 0; plots.clear(); awake.clear(); if (ui.low) ui.low.hidden = true;
+  drove?.release(); drove = null; watch = null; hunt = null; unveil(); dishes.length = 0; plots.clear(); awake.clear(); if (ui.low) ui.low.hidden = true;
   ui.objective.hidden = true; ui.banner.hidden = true;
   ui.restart.hidden = true;
   if (ui.enemiesRow) ui.enemiesRow.hidden = false;
@@ -1089,7 +1130,7 @@ export function install() {
     brJet: $('br-jet'), brSuits: $('br-suits'), change: $('br-change'), listSub: $('list-sub'), toEnd: $('list-end'),
     end: $('mission-end'), endWords: $('end-words'), endLetter: $('end-letter'), endTotal: $('end-total'), endBest: $('end-best'), endNote: $('end-note'),
     endTable: $('end-table'), endMenu: $('end-menu'), endJets: $('end-jets'), endHard: $('end-hard'), endSub: $('end-sub'), from: $('db-from'),
-    low: $('ob-low'), lowHigh: $('ob-high'), lowWord: $('ob-beam-word'), lowBar: $('ob-beam'), lowFill: $('ob-beam-fill'),
+    veil: $('m-veil'), low: $('ob-low'), lowHigh: $('ob-high'), lowWord: $('ob-beam-word'), lowBar: $('ob-beam'), lowFill: $('ob-beam-fill'),
     prove: $('mission-prove'), pvSub: $('pv-sub'), pvName: $('pv-name'), pvResult: $('pv-result'), pvTime: $('pv-time'), pvMedal: $('pv-medal'), pvBest: $('pv-best'),
     pvWords: $('pv-words'), pvNote: $('pv-note'), pvTable: $('pv-table'), pvPicks: $('pv-picks'), pvBack: $('pv-back'), pvFly: $('pv-fly'),
   };
@@ -1104,6 +1145,7 @@ export function install() {
     get marks() { return marks; },         // the places worth pointing at now: [{ x, y, z, name }] (the `at` of 'mission:objective')
     get targets() { return targets; },     // the ground targets of this mission still standing
     get convoy() { return drove; },       // the transports of an escort (src/mission-convoy.js: ships, facts, line), or null
+    get hunt() { return hunt; },          // the flying fortress as the mission knows it (src/mission-fortress.js: state, facts), or null
     get watch() { return watch; }, get dishes() { return dishes; }, get awake() { return awake; },       // a low run: how sure the radars are, the radars, the posts awake
     get friends() { return mates; },       // the friendly aircraft this mission has sent in
     get campaign() { return sumUp(MISSIONS, saved); },       // { done, cleared, missions, score, time, ranks, rank, rows }
@@ -1167,6 +1209,10 @@ export function install() {
   on('friend:down', onFriendDown);
   // a transport under fire: its captain says so, once in a while; and when it has lost half of what it can take
   on('friend:hit', f => { if (!run || run.over || !drove?.has(f) || !f.alive || f.hp <= 0) return; const c = run.mission.calls ?? {}, half = f.hp < f.maxHp * 0.5; if (half && c.hit) say(c.hit, 5, 0.3, 5, 25); else if (c.fire) say(c.fire, 4, 0.3, 4, 25); });
+  // the flying fortress loses a part, or its core and with it the fight (counted then: nothing it does after matters)
+  on('fortress:part', p => { if (!run || run.over || !hunt) return; hunt.part(p.kind); run.part(FORT[p.kind]?.score ?? 0, p.by); });
+  on('fortress:phase', p => { if (!run || run.over || !hunt || p.phase !== 'falling') return; hunt.part('core'); run.part(FORT.core.score, p.fortress?.by ?? null); });
+  on('lightning', () => { if (run && !run.over && hunt) hunt.flash(); });
   on('hud', drawBeams);
   on('pause', onPause);
   on('end', onEnd);
