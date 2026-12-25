@@ -84,8 +84,9 @@ void main() {
   float alone = 0.035 * (1.0 - busy) * step(steep, 0.2);
   if (r.z > max(wood, alone)) return;
   float kind = fract(r.x * 7.31 + r.y * 3.7), tall = (aCell.z < 0.5 ? 9.0 + 7.0 * fract(r.z * 91.7 + r.x) : 11.0 + 6.0 * r.x) * size;
-  float wide = (kind < 0.6 ? 0.36 : 0.54) * tall * (aCell.z < 0.5 ? 1.0 : 2.7);
+  float wide = (kind < 0.6 ? 0.36 : 0.54) * tall * (aCell.z < 0.5 ? 1.0 : mix(1.25, 2.7, smoothstep(30.0, 170.0, cameraPosition.y - g.r)));      // (seen level a clump would be a hill: one tall tree stands for it)
   if (kind >= 0.6) tall *= 0.8;
+  if (aCell.z > 0.5) tall *= mix(1.25, 1.0, smoothstep(30.0, 170.0, cameraPosition.y - g.r));
   vec3 at = vec3(p.x, g.r - 2.2, p.y);
   float turn = r.y * 6.2832, c = cos(turn), s = sin(turn);
 #ifdef CLOSE_UP
