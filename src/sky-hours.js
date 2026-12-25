@@ -14,7 +14,7 @@ import { mixLook } from './sky-change.js';
 export const LONG = 600;                                               // seconds from the sky as it is to its later hour
 // The later hour: how many degrees the sun has moved (`up`), how much stronger it is (it would grow darker faster than a fight can bear), and what else is not the same
 export const LATE = {
-  dusk: { up: -0.8, more: 1.15, lamps: 0.85, landAmb: 1.15 },
+  dusk: { up: -0.8, more: 1.2, lamps: 0.85, landAmb: 1.15, landSun: 1.15 },
   rainbow: { up: -1.8, more: 1.12, lamps: 0.6, landAmb: 1.1 },
   dawn: { up: 3, more: 1, lamps: 0.2 },
   mist: { up: 3, more: 1, lamps: 0.35 },
@@ -45,7 +45,7 @@ export class Hours {
 
   // once a drawn frame; `flying`: false on the title screen, in the hangar and while the weather is turning
   step(time, flying) {
-    const dt = Math.min(0.1, Math.max(0, time - this.last)); this.last = time;
+    const dt = Math.min(0.5, Math.max(0, time - this.last)); this.last = time;
     if (!flying || !dt || !this.o.late[this.name]) return;
     const s = (this.spent.get(this.name) ?? 0) + dt; this.spent.set(this.name, s);
     if (!this.o.ready(this.name)) return;
