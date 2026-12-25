@@ -389,14 +389,15 @@ export function makeLanding(o) {
     if (shot === 9) { spot(A.u - 85, A.v + 38, Math.max(A.h, 0) + 17); AT.copy(HERE); fov = 52; }
     else if (shot === 1 && A.since < 3.3) {
       // beside the wheels, keeping most of its pace: the smoke, and the nose coming down
-      const t = A.since, side = size.span * 0.5 + size.length * 0.75 + 5;
+      // (upright it stands further off, so that the aircraft is whole from nose to tail)
+      const t = A.since, side = Math.max(size.span * 0.5 + size.length * 0.75 + 5, size.length * 1.6 / (2 * Math.tan(Math.min(82, 36 * tall) * DEG / 2) * aspect));
       spot(A.u + size.length * (0.75 - 0.38 * t), A.v * 0.4 + near * side, 1.5); AT.copy(f.pos); AT.y -= 0.7; fov = 36;
       looked = 0;
     } else {
       // then from a fixed place at the runway's edge, a long lens as it comes up and rolls by
       if (!looked) { looked = A.u + Math.min(170, Math.max(60, A.spd * 2.1)); cut(); }
-      spot(looked, near * 27, 2.1); AT.copy(f.pos); AT.y -= 0.3;
-      fov = clamp(2 * Math.atan(size.length * 0.52 / Math.max(12, camera.position.distanceTo(AT))) / DEG, 9, 58);
+      spot(looked, near * (aspect < 1 ? 44 : 27), 2.1); AT.copy(f.pos); AT.y -= 0.3;
+      fov = clamp(2 * Math.atan(size.length * Math.max(0.52, 0.7 / aspect) / Math.max(12, camera.position.distanceTo(AT))) / DEG, 9, 78) / tall;
     }
     camera.up.set(0, 1, 0); camera.lookAt(AT);
     fov = clamp(fov * tall, 6, 82);

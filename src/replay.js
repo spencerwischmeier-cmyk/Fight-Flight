@@ -487,7 +487,7 @@ export class Reel {
       const T = this.tape.touch, here = this.t < T + BY - 0.1;
       this._ahead(here ? T - this.t : 2.4, _a); this._ahead(here ? T - this.t - 0.5 : 1.9, _b); _c.subVectors(_a, _b).setY(0); if (_c.lengthSq() < 1) _c.copy(f.path).setY(0); _c.normalize();
       const sun = this.o.sun?.(), side = sun && sun.x * -_c.z + sun.z * _c.x < 0 ? -1 : 1;
-      this.cam.copy(_a).addScaledVector(_c, here ? 38 : 6); this.cam.x += -_c.z * 27 * side; this.cam.z += _c.x * 27 * side;
+      this.cam.copy(_a).addScaledVector(_c, here ? 38 : 6); const off = side * (this.aspect < 1 ? 44 : 27); this.cam.x += -_c.z * off; this.cam.z += _c.x * off;
       this.cam.y = (this.o.heightAt?.(this.cam.x, this.cam.z) ?? 0) + 2.1;
     } else if (view === 'target') {
       const e = this.moment.slot < 0 ? null : this.o.combat.enemies[this.moment.slot], site = e && e.ship;
@@ -516,6 +516,7 @@ export class Reel {
 
   look(camera, aspect = 2) {
     if (!this.on) return;
+    this.aspect = aspect;
     const f = this.o.flight, C = this.o.combat, k = this.big ?? 1, t = this.age, tall = aspect < 1 ? 1.5 : 1;
     let fov = 45, lean = 0;
     const at = _a, eye = _b;
@@ -544,7 +545,7 @@ export class Reel {
       this._raise(this.cam, 5); eye.copy(this.cam); fov = 50;
     } else if (view === 'edge') {
       eye.copy(this.cam); at.copy(f.pos); at.y -= 0.3;
-      fov = clamp(2 * Math.atan(9.5 * k / Math.max(10, eye.distanceTo(at))) / DEG, 5, 58);
+      fov = clamp(2 * Math.atan(Math.max(9.5, 12 / aspect) * k / Math.max(10, eye.distanceTo(at))) / DEG, 5, 76) / tall;      // (upright, wide enough for all of it from nose to tail)
     } else if (view === 'fly') {
       eye.copy(this.cam); at.copy(f.pos);
       // a long lens as it comes, a wide one as it goes by: it is about the same size in the picture for most of the way

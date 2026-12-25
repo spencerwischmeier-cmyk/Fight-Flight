@@ -117,6 +117,12 @@ const alive = C => C.tracers.items.filter(t => t.alive && !t.dim && (t.foe || t.
   try { while (reel.step(dt)) { reel.run(); reel.look(camera, 2); if (views.at(-1) !== reel.view) views.push(reel.view); if (reel.t > truth.at(-1).t - 20) { const T = truth.findLast(x => Math.abs(x.t - reel.t) < 0.012); if (T) off = Math.max(off, T.p.distanceTo(flight.pos)); } if (flight.gear) gear++; if (reel.view === 'edge') { edge++; close = Math.min(close, camera.position.distanceTo(flight.pos)); under = Math.min(under, camera.position.y - H(camera.position.x, camera.position.z)); } } } catch (e) { broke = e; }
   check('it plays to the end, the last of it from the runway', !broke && views.at(-1) === 'edge' && edge > 700, broke ? String(broke.stack).slice(0, 300) : views.join(' '));
   check('where it was flown, wheels down', off < 2.5 && gear > 900, `${off.toFixed(2)} m, ${gear} frames`); check('the camera stands on the ground beside the runway', under > 1.5 && close > 18 && close < 45, `${under.toFixed(1)} m up, ${close.toFixed(0)} m at the nearest`);
+  // how much of the picture the jet fills from there, held sideways and upright (its own length seen across the picture, or its span head on)
+  for (const [name, aspect] of [['sideways', 2.16], ['upright', 0.46]]) {
+    reel.start(); reel.look(camera, aspect); reel._seek(tape.touch - 3); let small = 9, large = 0, centre = 0;
+    while (reel.step(dt)) { reel.run(); reel.look(camera, aspect); if (reel.view !== 'edge') continue; let lo = 9, hi = -9; for (const z of [-model.size.length / 2, model.size.length / 2]) for (const x of [-model.size.span / 2, model.size.span / 2]) { const p = new THREE.Vector3(x, 0, z).applyQuaternion(flight.quat).add(flight.pos).project(camera); lo = Math.min(lo, p.x); hi = Math.max(hi, p.x); } small = Math.min(small, (hi - lo) / 2); large = Math.max(large, (hi - lo) / 2); centre = Math.max(centre, Math.abs(lo + hi) / 2); }
+    check(`well in the picture, ${name}`, small > 0.08 && large < 0.98 && centre < 0.12, `${(small * 100).toFixed(0)} to ${(large * 100).toFixed(0)} % of its width`);
+  }
   check('and everything is put back', flight.gear === 0 && jet.inputs.g === 0 && !reel.on);
   reel.start(); reel.next(); check('Next goes to the runway', Math.abs(reel.t - (tape.touch - 5)) < 0.2 && reel.view === 'edge', `${(tape.touch - reel.t).toFixed(1)} s before`); reel.stop();
 }

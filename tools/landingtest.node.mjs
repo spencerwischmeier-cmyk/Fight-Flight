@@ -97,7 +97,9 @@ emit('wave'); check('and gone when the next one comes', !L.offered);
 emit('clear'); emit('tick', 0.1, still); for (let i = 0; i < 30; i++) emit('tick', 1 / 60, { ...still, targetHold: true });
 check('Triangle held takes it', L.on && !L.offered); controls.on.missile(); check('the missile button does nothing', !controls.fired);
 check('wheels down, 4 km out', flight.gear === 1 && Math.abs(Math.hypot(flight.pos.x - W.x, flight.pos.z - W.z) - 4350) < 60, Math.hypot(flight.pos.x - W.x, flight.pos.z - W.z).toFixed(0));
-const cam = new THREE.PerspectiveCamera(); run(100, A => { emit('camera', cam); seenFrom.add(A.phase + ' ' + rig.mode); return pilot(A); });
+const cam = new THREE.PerspectiveCamera(); const inSight = [9, 0], half = model.size.length / 2, across = asp => { for (const z of [-half, half]) { const p = new THREE.Vector3(0, 0, z).applyQuaternion(flight.quat).add(flight.pos).project(cam); inSight[1] = Math.max(inSight[1], Math.abs(p.x)); } };
+run(100, A => { for (const asp of [2.16, 0.46]) { cam.aspect = asp; cam.updateProjectionMatrix(); L.look(cam, asp); cam.updateMatrixWorld(); if (A.phase === 'roll' && A.since > 0.1) across(asp); } seenFrom.add(A.phase + ' ' + rig.mode); return pilot(A); });
+check('nose and tail are both in the picture on the runway, whichever way the phone is held', inSight[1] > 0.3 && inSight[1] < 1, inSight[1].toFixed(2));
 check('his own view on the way in, from outside on the runway, and his own again', ['air cockpit', 'roll chase'].every(k => seenFrom.has(k)) && !seenFrom.has('roll cockpit') && rig.mode === 'cockpit', [...seenFrom].join(', ')); check('landed and paid', !L.on && L.result?.landed && paid === L.result.pay && paid >= 100, JSON.stringify(L.result)); check('smoke off the wheels', spawned.length > 10 && spawned.every(k => k === 'puff'));
 check('the flight is over, and put back first', ended === 1 && flight.pos.equals(before.pos) && flight.gear === 0 && flight.speed === before.speed); check('the fight was not wiped', !combat.wiped);
 // a mission: told however it comes out
