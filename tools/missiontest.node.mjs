@@ -115,7 +115,7 @@ function fly(mission, { every = 8, cap = 8, gun = 0, hitEvery = 0, limit = 1200,
     check(`${m.name}: the briefing is two or three of its own lines, Sundial's`, m.brief.length >= 2 && m.brief.length <= 3 && m.brief.every(k => LINES[k]?.who === 'awacs' && LINES[k].text.length > 20), m.brief.join(' '));
     check(`${m.name}: rank scores go S > A > B > 0`, r.S > r.A && r.A > r.B && r.B > 0, JSON.stringify(r));
     check(`${m.name}: every phase has a goal that fits the readout and a known kind of objective`,
-      m.phases.length >= 1 && m.phases.every(p => p.goal && p.goal.length <= 26 && p.plan && OBJECTIVES[p.objective.type]), m.phases.map(p => p.goal).join(' | '));
+      m.phases.length >= 1 && m.phases.every(p => p.goal && p.goal.length <= 26 && (p.plan || p.plan === false) && OBJECTIVES[p.objective.type]), m.phases.map(p => p.goal).join(' | '));
     const says = [...m.phases.flatMap(p => [p.start?.say, p.done?.say, ...(p.tips ?? []).map(t => t.say), ...(p.groups ?? []).map(g => g.say)]), ...Object.values(m.calls ?? {})].filter(Boolean);
     check(`${m.name}: every radio line asked for has a recording or its words`, says.every(k => VOICE[k] || LINES[k]), says.filter(k => !VOICE[k] && !LINES[k]).join(' '));
     const own = new Set(says.filter(k => LINES[k] && k !== 'mRearm'));        // (the re-arming line is every mission's)

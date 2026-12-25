@@ -43,7 +43,7 @@ export class Hunt {
   _soften() { for (const e of this.F.slots) { e.bright = false; const k = this.spec.soft?.[e.fort.kind]; if (k && e.maxHp) e.hp = e.maxHp = Math.round(e.k.armour * this.C.level.armour * k); } }
   // Found: the real ship, coming up out of the cloud where its echo was.
   _find() {
-    this._send(this.x, this.z, 1650);
+    this._send(this.x, this.z, 1760);          // (its tower just clear of the cloud, and rising)
     this.at.name = 'Nightwharf';
     this.tell.found?.();
   }

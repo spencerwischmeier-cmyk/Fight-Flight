@@ -302,7 +302,8 @@ function mark() {
   }
   if (hunt) {      // the fortress: its echo, then the ship while it is some way off, then home
     const ph2 = run.mission.phases[Math.max(0, run.phase)], k = markPool[0], was = k.name + marks.length;
-    if (ph2.to) { k.x = goal.x + ph2.to.x; k.y = ph2.to.y ?? 60; k.z = goal.z + ph2.to.z; k.name = ph2.to.name; marks[0] = k; marks.length = 1; }
+    if (ph2.to && goal.base) marks.length = 0;       // (the display marks the base by itself)
+    else if (ph2.to) { k.x = goal.x + ph2.to.x; k.y = ph2.to.y ?? 60; k.z = goal.z + ph2.to.z; k.name = ph2.to.name; marks[0] = k; marks.length = 1; }
     else if (hunt.state === 'down' || (hunt.state !== 'hidden' && hunt.facts.dist < 2600)) marks.length = 0;       // (close to, its own marks say where it is)
     else { k.x = hunt.at.x; k.y = hunt.at.y; k.z = hunt.at.z; k.name = hunt.at.name; marks[0] = k; marks.length = 1; }
     return was !== k.name + marks.length;
@@ -954,7 +955,7 @@ function showList() {
     const m = daily(true), rec = diary(), d = dayOf(rec, m.daily.key), n = streakOn(rec, m.daily.key), b = el('button', 'm-row day'), words = el('span'), best = el('span', 'best');
     b.dataset.daily = '1';
     b.setAttribute('aria-label', `Daily sortie, ${m.name}: ${TWISTS[m.daily.twist].tag}, ${m.place}. ${d.won ? `Best today ${num(d.best)}` : 'Not won yet today'}${n ? `, ${n} ${n === 1 ? 'day' : 'days'} running` : ''}`);
-    words.append(el('span', 'name', 'Daily sortie'), el('span', 'line', `${m.name}, ${m.place}. ${TWISTS[m.daily.twist].tag}.`));
+    words.append(el('span', 'name', 'Daily sortie'), el('span', 'line', `${TWISTS[m.daily.twist].tag}. ${m.name}, ${m.place}.`));
     if (d.won) best.append(el('b', '', d.rank), num(d.best)); else best.textContent = 'New today';
     if (n) best.append(el('i', '', `${n} ${n === 1 ? 'day' : 'days'} running`));
     b.append(el('span', 'no', String(+m.daily.key.slice(-2))), words, best);
@@ -1013,7 +1014,7 @@ function showBrief(id) {
   ui.brWords.textContent = '';
   ui.brWords.append(el('p', 'sub', 'Sundial'), ...m.brief.map(k => el('p', '', LINES[k]?.text ?? k)));
   ui.brPlan.textContent = '';
-  ui.brPlan.append(...m.phases.map(p => el('li', '', p.plan ?? p.goal)));
+  ui.brPlan.append(...m.phases.filter(p => p.plan !== false).map(p => el('li', '', p.plan ?? p.goal)));
   if (d) ui.brWords.append(el('p', 'sub', TWISTS[m.daily.twist].tag), el('p', '', m.expect));
   ui.brExpect.textContent = d ? `The same sortie for everybody today, and a new one at midnight. ${d.won ? `Best today: ${d.rank}, ${num(d.best)} points.` : `The first win today pays ${num(payFor(running + 1))} credits.`}${running ? ` ${running} ${running === 1 ? 'day' : 'days'} running.` : ''}` : m.expect;
   // the limits are the difficulty level's: more room on Easy, less on Hard

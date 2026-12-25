@@ -137,7 +137,7 @@ function flyMission(m, dice, special = null, idle = false) {
   return { won: r.won, why: r.why, phase: r.phase, friendKills: r.friendKills, rows: s.rows, time: Math.round(r.time), kills: r.kills, sunk: r.sunk, wrecked: r.wrecked, built: run.sites, gun: r.gunKills, leaks: r.leaks, damage: Math.round(r.damage), losses: r.losses, score: s.total, rank: rank(m, s.total, r.won), lines: new Set(said).size, far: Math.round(far) };
 }
 
-for (const m of MISSIONS.filter(x => !x.convoy && !x.low)) {       // (the escort and the low run have a pilot of their own: tools/missionninetest.node.mjs)
+for (const m of MISSIONS.filter(x => !x.convoy && !x.low && !x.fort)) {       // (the escort, the low run and the hunt have pilots of their own: missionninetest and missiontentest)
   let wins = 0;
   const out = [];
   for (let k = 1; k <= flights; k++) {
@@ -177,7 +177,7 @@ for (const m of MISSIONS.filter(x => !x.convoy && !x.low)) {       // (the escor
   const m = MISSIONS.find(x => x.id === 'midnight-hold'), r = m && flyMission(m, 2);
   // (the three minutes do not run while the jet is down, so a flight with losses takes a few seconds longer)
   if (m) check(`${m.name}: held for three minutes and relieved`, r.won ? r.time >= 181 && r.time <= 205 && said.includes('mHold') && (said.includes('mRelief') || said.includes('mFlawless')) : r.why === 'down', JSON.stringify(r));
-  check('each mission is flown under its own sky', MISSIONS.every(x => skies.includes(x.sky)) && skies.at(-1) === 'night', [...new Set(skies)].join(' '));
+  check('each mission is flown under its own sky', MISSIONS.filter(x => !x.fort).every(x => skies.includes(x.sky)) && skies.at(-1) === 'night', [...new Set(skies)].join(' '));
 }
 {
   // the strike: eight targets built on the island, all destroyed, and the display pointed at the island meanwhile
@@ -209,7 +209,7 @@ for (const m of MISSIONS.filter(x => !x.convoy && !x.low)) {       // (the escor
   if (m) check(`${m.name}: six aces and two fighters, and the leader has more armour than the others`, (!r.won || r.kills + r.friendKills === 8) && tough > plain * 1.4, `${JSON.stringify({ ...r, rows: 0 })} leader ${tough}, others ${plain}`);
   if (m) check(`${m.name}: the aces, the leader and the enemy leader are all heard`, ['mAces', 'mLeader', 'e7Leader', 'eAce'].every(k => said.includes(k)), said.join(' '));
   const c = game.missions.campaign;
-  check('with every mission cleared the campaign is done, and says so to the rest of the game', c.done && c.missions === 9 && c.rows.every(x => x.cleared && x.rank) && c.score > 0, JSON.stringify({ done: c.done, score: c.score, time: c.time, rank: c.rank }));
+  check('with every mission cleared the campaign is done, and says so to the rest of the game', c.done && c.missions === MISSIONS.length && c.rows.every(x => x.cleared && x.rank) && c.score > 0, JSON.stringify({ done: c.done, score: c.score, time: c.time, rank: c.rank }));
 }
 {
   // a fight that takes bombers and ships to a goal by itself (combat.honoursGoal, the arsenal's from round 4):
@@ -263,7 +263,7 @@ for (const m of MISSIONS.filter(x => !x.convoy && !x.low)) {       // (the escor
   game.progress = { airframe: { id: 'x1', name: 'TH-1 Test Heavy', short: 'Test Heavy', kind: 'Heavy fighter', armour: 1.3, missiles: 70, fly: { top: 0.9, thrust: 1, turn: 0.85, roll: 0.9 } }, owns: () => true };
   game.hangar = { isOpen: false, open(o) { opened.push(o); this.isOpen = true; }, close() { this.isOpen = false; } };
   game.missions.open();
-  check('screens: a finished campaign says so on the list and offers its report', els.get('list-sub').hidden === false && /^Complete · Test Heavy: \d of 9 cleared$/.test(text('list-sub')) && els.get('list-end').hidden === false, text('list-sub'));
+  check('screens: a finished campaign says so on the list and offers its report', els.get('list-sub').hidden === false && new RegExp(`^Complete · Test Heavy: \\d+ of ${MISSIONS.length} cleared$`).test(text('list-sub')) && els.get('list-end').hidden === false, text('list-sub'));
   pick('cold-morning');
   check('screens: the briefing names the aircraft and its kind, and works the sky out ahead', text('br-jet') === 'Aircraft: TH-1 Test Heavy · Heavy fighter.' && text('br-name') === 'Cold Morning' && prepared.at(-1) === 'dawn' && els.get('br-change').hidden === false, `${text('br-jet')} ${prepared.at(-1)}`);
   check('screens: the advice says a tough aircraft fits the strike', /^Tough and well armed.* Your Test Heavy fits\.$/.test(text('br-suits')), text('br-suits'));
@@ -290,7 +290,7 @@ for (const m of MISSIONS.filter(x => !x.convoy && !x.low)) {       // (the escor
   // that flight went on the Test Light's own record: the list and the report now tell the two aircraft apart
   const mine = game.missions.list.at(-1).mine, rec = JSON.parse(kept.get('missions'))[last.id];
   check('screens: the flight is on that aircraft\'s own record, and the list knows it', !r.won || (rec.by?.x2?.name === 'TL-2 Test Light' && mine?.rank === rec.by.x2.rank && mine.time === rec.by.x2.fast), JSON.stringify(rec.by));
-  check('screens: the report says how far that aircraft has got', !r.won || /^(All 9 flown in: TL-2 Test Light\.|No single aircraft has flown all 9 yet: the TL-2 Test Light has \d\.)$/.test(text('end-jets')), text('end-jets'));
+  check('screens: the report says how far that aircraft has got', !r.won || new RegExp(`^(All ${MISSIONS.length} flown in: TL-2 Test Light\\.|No single aircraft has flown all ${MISSIONS.length} yet: the TL-2 Test Light has \\d+\\.)$`).test(text('end-jets')), text('end-jets'));
   tap('end-menu');
   game.progress = undefined; game.hangar = undefined;
 }

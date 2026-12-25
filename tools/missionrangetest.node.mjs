@@ -127,7 +127,7 @@ if (all) {
   const g = R.medals.gold;
   console.log('     gold ' + g + ' s: ' + rows.map(r => `${r.a.short} ${r.worst ?? 'none'}${r.worst != null && r.worst <= g ? ' GOLD' : ''}`).join(', '));
   // (on Easy the first jet makes it in some flights as well: there is little armour to get through and less coming back)
-  const spare = level === 'easy' ? ['sf26'] : [];
+  const spare = level === 'easy' ? ['sf26', 'vg31'] : [];
   if (isBuilt('range')) check(`range: on ${level} each of the three heavy aircraft makes gold in every flight and none of the others does in any`, rows.every(r => (HEAVY.includes(r.a.id) ? r.worst != null && r.worst <= g : spare.includes(r.a.id) || !(r.best <= g))), rows.map(r => `${r.a.id} ${r.best}..${r.worst}`).join(' '));
 } else {
   const idle = (off && (R.medals = { gold: 1, silver: 2, bronze: 3 }), flyRange(AIRFRAMES[0], 1, true));

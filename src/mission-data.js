@@ -37,14 +37,14 @@
 //             phase's own `fort` ({ sink, open, drones }) is what it does from there on.
 //   phases    flown in order. Each has:
 //     goal       the objective as the readout shows it while flying (keep it short)
-//     plan       the same thing as the briefing lists it
+//     plan       the same thing as the briefing lists it (false: left out of the list, when the next line says it)
 //     objective  { type: 'destroyAll' } | { type: 'destroy', count } | { type: 'survive', seconds } |
 //                { type: 'protect' } (deal with every bomber this phase sends: shot down, or through) |
 //                { type: 'sink' } (deal with every cargo ship this phase sends: sunk, or through) |
 //                { type: 'targets' } (destroy every ground target the mission has put down so far; with
 //                `kind: 'radar'`, every one of that kind: the count is the whole mission's)
 //                { type: 'escort', to } (the transports have come this share of the way) |
-//                { type: 'reach', within } (come this near the phase's `to`) | { type: 'escape', beyond } (get this far off)
+//                { type: 'reach', within, least } (come this near the phase's `to`, `least` seconds into it at the soonest) | { type: 'escape', beyond } (get this far off)
 //     to, via    a low run: the place to point at ({ x, z, name }, metres from the goal), and the turns on the way to
 //                it (a turn is made when the jet is within `near` metres of it: 1,500 unless said;
 //                and `say`, a line as it becomes the next one)
@@ -482,23 +482,23 @@ export const MISSIONS = [
     blurb: 'Something the size of a harbour is flying in that storm. Bring it down.',
     checkpoints: true,
     brief: ['m10Brief1', 'm10Brief2'],
-    expect: 'A flying warship with seventeen parts, each with its own armour. Its deck guns cannot reach under its wings. Cloud hides you from its missiles, and hides it from yours.',
-    suits: { by: 'missiles', text: 'An aircraft with plenty of missiles does well here. It is a long fight.' },
+    expect: 'Its deck guns cannot reach under its wings. Cloud hides you from its missiles, and it from yours.',
+    suits: { by: 'missiles', text: 'An aircraft with plenty of missiles does well: it is a long fight.' },
     lives: 4, par: 480, ranks: { S: 12700, A: 10600, B: 8500, easy: { S: 10600, A: 9500, B: 8000 }, hard: { S: 14000, A: 10400, B: 7500 } },
     goal: { island: 'Harrow', reach: 2600 },
     start: { at: { x: 12000, y: 2500, z: -33200, toward: { x: 14500, z: -19700 } } },
-    fort: { x: 7200, z: -19700, y: 2150, deep: 700, dive: 30, seen: 4600, speed: 80, soft: { turret: 0.75, launcher: 0.7, engine: 0.65, core: 0.6 }, route: [{ x: 9800, z: -17200 }, { x: 4600, z: -17600 }, { x: 4400, z: -22200 }, { x: 9600, z: -22400 }] },
+    fort: { x: 7200, z: -19700, y: 2250, deep: 700, dive: 30, seen: 4600, speed: 80, soft: { turret: 0.75, launcher: 0.7, engine: 0.65, core: 0.6 }, route: [{ x: 9800, z: -17200 }, { x: 4600, z: -17600 }, { x: 4400, z: -22200 }, { x: 9600, z: -22400 }] },
     calls: { win: 'm10Win' },
     phases: [
       {
-        goal: 'Find the ship', plan: 'Find it in the cloud: follow the echo, watch the lightning',
+        goal: 'Find the ship', plan: 'Find it: follow the echo and the lightning',
         objective: { type: 'find' },
         groups: [{ n: 2, at: 7, bearing: -30, distance: 6500, height: 2400, hold: 7, kind: 'fighter', toast: 'Two fighters out of the cloud' }],
         start: { toast: 'Follow the echo on your display', say: 'm10Echo' },
         tips: [{ at: 26, toast: 'The echo wanders: lightning is true' }], rest: 0,
       },
       {
-        goal: 'Take out its guns', plan: 'Take out four of its guns and launchers, with Ember Two',
+        goal: 'Take out its guns', plan: 'Take out four guns or launchers',
         objective: { type: 'parts', kinds: ['turret', 'launcher', 'radar'], count: 4 },
         groups: [
           { n: 2, at: 14, kind: 'fighter', bearing: 40, distance: 7000, height: 2500, hold: 8, toast: 'Its escort: two fighters' },
@@ -510,7 +510,7 @@ export const MISSIONS = [
         done: { toast: 'Guns down: re-armed' }, rest: 0,
       },
       {
-        goal: 'Take out its engines', plan: 'Take out three of its six engines: they hang under the wing',
+        goal: 'Take out its engines', plan: 'Take out three of its six engines',
         objective: { type: 'parts', kinds: ['engine'], count: 3 },
         fort: { drones: 1 },
         groups: [{ n: 2, at: 45, kind: 'fighter', bearing: 150, distance: 7000, height: 2300, hold: 7, toast: 'Two more fighters, behind you' }],
@@ -534,13 +534,13 @@ export const MISSIONS = [
         done: { }, rest: 0,
       },
       {
-        goal: 'Get clear of it', plan: 'Get out from under it as it falls',
+        goal: 'Get clear of it', plan: false,
         objective: { type: 'clear' },
         rest: 3,
       },
       {
-        goal: 'Fly home', plan: 'Fly home',
-        objective: { type: 'reach', within: 9500 },
+        goal: 'Fly home', plan: 'Get out from under it, and fly home',
+        objective: { type: 'reach', within: 9500, least: 22 },       // (never so near already that the light is not seen)
         to: { x: 0, z: 0, name: 'Harrow' },
         sky: 'dawn',
         friends: { n: 2, at: 5, bearing: 24, distance: 260, hold: 30, say: 'w10Home', toast: 'Ember Two and Three, on your wing' },

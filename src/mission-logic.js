@@ -111,7 +111,7 @@ export const OBJECTIVES = {
   },
   // come within `within` metres of the mission's place, or get `beyond` metres away from it. facts.range is how
   // far off the jet is over the ground; the readout counts the kilometres down.
-  reach: (o, st, f) => answer(0, 0, !f?.dead && (f?.range ?? Infinity) <= o.within, undefined, undefined, Math.max(0, (f?.range ?? 0) - o.within)),
+  reach: (o, st, f) => answer(0, 0, !f?.dead && st.time >= (o.least ?? 0) && (f?.range ?? Infinity) <= o.within, undefined, undefined, Math.max(0, (f?.range ?? 0) - o.within)),
   // the flying fortress (src/mission-fortress.js; facts.fort is what it says of itself). find: it has been found in the
   // cloud (what is shown is how far off its echo is). parts: so many of these `kinds` are gone, over the whole
   // mission and whoever did it. drop: it has sunk under `below` metres. core: its core is gone (tenths of it shot away
