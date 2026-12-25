@@ -8,7 +8,7 @@ import { net, bar, cast, hash, NET } from './hideout-shape.js';
 
 export const STATION = 'Farwatch';
 export const DOME = { r: 15, y: 12.5, foot: 4.6, wall: 13.4 }, MAST = 62, LEVELS = [22, 40, 56];          // the ball's radius, how high its middle is, how high the wall it sits on; the mast's height and where its stays hold it
-const SNOW = [0.74, 0.77, 0.82], CONC = [0.33, 0.335, 0.34], ORANGE = [0.52, 0.15, 0.03], GREY = [0.24, 0.26, 0.28], SHELL = [0.98, 1, 1.03], WHITE = [0.95, 0.96, 0.97], RED = [0.85, 0.1, 0.05], TARP = [0.2, 0.23, 0.2];
+const SNOW = [0.74, 0.77, 0.82], CONC = [0.33, 0.335, 0.34], ORANGE = [0.52, 0.15, 0.03], GREY = [0.24, 0.26, 0.28], SHELL = [1.32, 1.35, 1.4], WHITE = [0.95, 0.96, 0.97], RED = [0.85, 0.1, 0.05], TARP = [0.2, 0.23, 0.2];
 // Where everything stands when the land says nothing (or for a test): [what, x, z]
 export const PLAN = [['dome', -80, 105], ['dome', 130, 105], ['mast', 25, 108], ['generators', -30, 85], ['gun', -120, 30], ['gun', 120, -10], ['gun', -55, -10], ['gun', 40, -20], ['launcher', -140, 80], ['launcher', 165, 55], ['tractors', 80, -5], ['sledges', -85, 25]];
 

@@ -33,7 +33,7 @@ const beamAt = z => (z < -141 ? 0.5 : at(HULL, z, 1));
 // How high the deck is under a point of the ship's own space, or null past its edge
 export function deckAt(x, z) { return z < -150 || z > 150 || x < portAt(z) || x > starAt(z) ? null : DECK.y; }
 
-const GREY = [0.215, 0.235, 0.25], PALE = [0.29, 0.31, 0.32], LEAD = [0.105, 0.112, 0.12], TAR = [0.098, 0.102, 0.106], WHITE = [0.62, 0.62, 0.58], YELLOW = [0.62, 0.42, 0.04];
+const GREY = [0.215, 0.235, 0.25], PALE = [0.29, 0.31, 0.32], FLARE = [0.4, 0.425, 0.44], LEAD = [0.105, 0.112, 0.12], TAR = [0.098, 0.102, 0.106], WHITE = [0.62, 0.62, 0.58], YELLOW = [0.62, 0.42, 0.04];
 // The island, from the deck up: [x, foot, z, width, height, length, paint, how much narrower the top is]. Drawn and solid alike.
 const BLOCKS = [
   [26.7, 19, 27, 10, 6.6, 46, GREY, 0.97], [26.7, 25.6, 21.5, 9, 5, 31, PALE, 0.97], [26.2, 30.6, 15, 9.4, 1, 17, LEAD, 1.03], [26.2, 31.6, 15, 9, 4.2, 16, PALE, 1.08], [26.7, 35.8, 17, 7, 4.6, 11, GREY, 0.92], [26.7, 40.4, 15.6, 4.2, 3.2, 6, PALE, 0.9],
@@ -84,7 +84,7 @@ export function* carrierSteps(far = false) {
       const [za, pa, sa] = S[i], [zb, pb, sb] = S[i + 1], [ha, ya] = foot(i), [hb, yb] = foot(i + 1), E = Y - 1.9;
       P.quad([pb, Y, zb], [sb, Y, zb], [sa, Y, za], [pa, Y, za], TAR);
       P.quad([sa, Y, za], [sb, Y, zb], [sb, E, zb], [sa, E, za], LEAD); P.quad([pa, E, za], [pb, E, zb], [pb, Y, zb], [pa, Y, za], LEAD);
-      P.quad([sa, E, za], [sb, E, zb], [hb, yb, zb], [ha, ya, za], GREY); P.quad([-ha, ya, za], [-hb, yb, zb], [pb, E, zb], [pa, E, za], GREY);
+      P.quad([sa, E, za], [sb, E, zb], [hb, yb, zb], [ha, ya, za], FLARE); P.quad([-ha, ya, za], [-hb, yb, zb], [pb, E, zb], [pa, E, za], FLARE);          // (it faces the water, and gets little light: paler paint, or it is a black band)
     }
     const [zf, pf, sf] = S[0], [zr, pr, sr] = S[S.length - 1], [hf, yf] = foot(0), [hr, yr] = foot(S.length - 1);
     P.quad([pf, Y, zf], [sf, Y, zf], [sf, Y - 1.9, zf], [pf, Y - 1.9, zf], LEAD); P.quad([pf, Y - 1.9, zf], [sf, Y - 1.9, zf], [hf, yf, zf], [-hf, yf, zf], GREY);
@@ -113,12 +113,12 @@ export function* carrierSteps(far = false) {
   { // the island close up: windows, galleries, arms on the mast, its number on both sides
     const row = (x, y, z, l, s, col, glow, gap = 2.6, h = 0.8) => { const n = Math.floor(l / gap), P = new Piece(), D = new Piece(); for (let k = 0; k < n; k++) { const m = z - l / 2 + (k + 0.5) * l / n, on = glow > 1.3 || (k * 7 + Math.round(y * 3 + z)) % 10 > 3; face(on ? P : D, s, x, y, y + h, m - gap * 0.32, m + gap * 0.32, on ? col : DARK); } put(P, glow); put(D); };
     for (const s of [1, -1]) {
-      row(26.7 + s * 5.02, 22.4, 27, 42, s, WARM, 1.1, 3); row(26.7 + s * 4.5, 28, 21.5, 28, s, WARM, 1.1); row(26.2 + s * 4.8, 33.4, 14.6, 13, s, COLD, 1.4, 1.5, 1.3); row(26.7 + s * 3.42, 37.8, 17, 9, s, WARM, 1, 2.2);
-      const P = new Piece(), x = 26.7 + s * 5.06, hi = 4.2, wi = 2.6; number((u, v, w, h) => { const z = 41 + (s > 0 ? -1 : 1) * (u - 2.7); face(P, s, x + s * 0.02, 20 + v, 20 + v + h, z - w / 2, z + w / 2, WHITE); }, wi, hi); put(P);
+      row(26.7 + s * 5.13, 22.4, 20, 28, s, WARM, 1.1, 3); row(26.7 + s * 4.62, 28, 21.5, 28, s, WARM, 1.1); row(26.2 + s * 4.98, 33.4, 14.6, 13, s, COLD, 1.4, 1.5, 1.3); row(26.7 + s * 3.56, 37.8, 17, 9, s, WARM, 1, 2.2);
+      const P = new Piece(), x = 26.7 + s * 5.14, hi = 4.2, wi = 2.6; number((u, v, w, h) => { const z = 41 + (s > 0 ? -1 : 1) * (u - 2.7); face(P, s, x + s * 0.02, 20 + v, 20 + v + h, z - w / 2, z + w / 2, WHITE); }, wi, hi); put(P);
       for (const [y, x0, z, w, l] of [[25.5, 26.7, 26.8, 11.4, 47], [30.5, 26.7, 21.4, 10.6, 32.6]]) { put(block(x0, y, z, s > 0 ? w : 0.1, 0.24, l, LEAD)); const R = new Piece(); for (const q of [1, -1]) face(R, q * s, x0 + s * w / 2, y + 1.05, y + 1.2, z - l / 2, z + l / 2, DARK); put(R); }
       put(block(26.7 + s * 3.6, 40.4, 20.5, 0.4, 5, 0.4, DARK, 0.4));
     }
-    row(18.8, 31.6, 29.5, 7.2, -1, COLD, 1.6, 1.3, 1.7);
+    row(18.68, 31.6, 29.5, 7.2, -1, COLD, 1.6, 1.3, 1.7);
     for (const [y, w] of [[49, 11], [53.5, 7.5], [57.5, 4.5]]) { const z = MAST.z + (y - 43) * 0.18; put(block(26.7, y, z, w, 0.4, 0.5, LEAD)); for (const s of [1, -1]) put(block(26.7 + s * w * 0.46, y + 0.4, z, 0.28, 2.6, 0.28, DARK, 0.4)); }
     put(drum(26.7, 43.4, 16, 1.3, 1, 1.2, LEAD, 10)); put(block(26.7, 44, MAST.z + 1.6, 5, 0.3, 4.4, LEAD)); put(drum(24.4, 44.3, MAST.z + 2.6, 1.1, 0.8, 1.7, CREAM, 10));
     for (let k = 0; k < 3; k++) put(lean(FUNNEL.x + FUNNEL.dx + 0.5 + (k - 1) * 0.1, FUNNEL.y + FUNNEL.h + 1.7, FUNNEL.z + FUNNEL.dz + (k - 1) * 3.2 + 0.4, 1.7, 1.5, 1.7, 0.3, 0.3, 0.9, METAL, DARK));
