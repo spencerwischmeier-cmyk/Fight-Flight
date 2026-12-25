@@ -10,7 +10,7 @@ import * as K from '../airframe-kit.js';
 import { tipped, tipSpans } from './tips.js';
 import { flatScreen, pane } from './panes.js';
 import { boatTail } from './boattail.js';
-import { vents } from './vents.js';
+import { plate, vents } from './vents.js';
 
 const { DEG, lerp, clamp, uvTop, uvBottom, uvTail } = K;
 const gauss = x => Math.exp(-x * x);
@@ -200,6 +200,8 @@ export function* steps({ far = false } = {}) {
     // a blade down the middle of the intake's mouth: one duct for each engine
     skin.push(...K.pylon({ x: 0, y: -0.72, z0: -3.55, z1: -2.3, drop: 0.54, thick: 0.07, rail: 0, uv: uvBottom }));
     // the body closing between the jet pipes; a gun fairing low on the right of the nose; a sensor ball under it
+    // the doors under each engine that it is taken out by, two a side, standing a finger's width proud
+    if (!K.GRADE.plain) for (const s of [1, -1]) for (const [z0, z1] of [[4.75, 6.25], [6.3, 7.8]]) skin.push(plate({ body: BODY, sign: s, z0, z1, a0: -79, a1: -50, proud: 0.014, bevel: 0.025, across: 2, along: 2, uv: uvBottom }));
     skin.push(...boatTail({ body: BODY, x: ENGINE_X, y: ENGINE_Y, r0: 0.62, r1: 0.47, start: 8.3, exit: EXIT, z0: TAIL_Z, z1: 9.8, uvTop, uvBottom }));
     skin.push(K.fairing({ x: 0.42, z0: -7.0, z1: -4.9, rx: 0.13, ry: 0.07, skinY: bottomY, up: -1, uv: uvBottom }));
     // a fixed refuelling probe along the right of the nose (real aircraft are not the same on both sides)
