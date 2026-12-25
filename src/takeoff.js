@@ -245,7 +245,7 @@ export class Takeoff {
       fov = clamp(40 * wide, 40, 78) - 5 * smooth(0.2, 2.6, k);
     } else if (shot === 2) {
       if (this.take % 2) { along = P.post; side = near * 25.7; high = 0.75; dy = 0.3; }
-      else { /* from the tower's gallery (u 62, v -166 in the field's metres) */ along = P.half - FILM.inset - 62 * P.sheds; side = P.sheds * 166; high = 25; }
+      else { /* from the tower's gallery (u 62, v -169 in the field's metres) */ along = P.half - FILM.inset - 62 * P.sheds; side = P.sheds * 169.2; high = 21.4; }
       const far = Math.hypot(along - p.along, side, high - p.up);
       fov = clamp(lensFor(big, far, 0.5, aspect), 5, 60);
     } else {
