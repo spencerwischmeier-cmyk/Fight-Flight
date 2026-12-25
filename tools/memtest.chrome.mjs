@@ -19,6 +19,8 @@ const bye = async code => { await browser.close().catch(() => {}); server.close(
 const page = await browser.newPage(); let errors = 0;
 await page.setViewport({ width: 480, height: 270, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
 page.on('pageerror', e => { errors++; console.log('[pageerror]', String(e).slice(0, 300)); });
+const every = JSON.stringify(Object.fromEntries((await import('../src/mission-data.js')).MISSIONS.map(m => [m.id, { cleared: true, rank: 'C', score: 1 }])));
+await page.evaluateOnNewDocument(v => { try { localStorage.setItem('sft-missions', v); } catch (e) { /* none */ } }, every);          // (every mission open)
 await page.evaluateOnNewDocument(() => {
   const M = window.__mem = { tex: new Map(), rb: new Map(), buf: new Map(), canvases: [], sounds: [], made: 0 };
   const P = WebGL2RenderingContext.prototype, G = WebGL2RenderingContext, cur = { unit: 0, t: {}, rb: null, b: {} };
@@ -84,8 +86,7 @@ try {
   await page.evaluate(() => { const g = window.__game; g.begin({ mode: 'free' }); g.combat.spawnFriends?.(2, {}); });
   await rest(6000); await count('free flight, 6 s');
   await page.evaluate(() => window.__game.end()); await rest(500); await count('title again');
-  const ids = await page.evaluate(() => window.__game.missions.list.map(m => m.id ?? m.mission?.id).filter(Boolean));
-  const some = [ids[0], ids[ids.length > 6 ? 6 : 1], ids[ids.length > 9 ? 9 : 2], ids[0], ids[ids.length > 6 ? 6 : 1], ids[ids.length > 9 ? 9 : 2]];
+  const some = await page.evaluate(() => { const l = Object.keys(JSON.parse(localStorage.getItem('sft-missions'))), t = [l[0], l[5] ?? l[1], l[8] ?? l[2]]; return [...t, ...t]; });
   for (let i = 0; i < some.length && left() > 12000; i++) {
     const began = await page.evaluate(id => { const g = window.__game; const r = g.missions.start(id); return !!r || g.started; }, some[i]);
     await rest(3500);
@@ -93,6 +94,10 @@ try {
     await count(`after mission ${i + 1} (${some[i]}${began ? '' : ', did not start'})`);
   }
 } catch (e) { errors++; console.log('stopped:', String(e).slice(0, 300)); }
-for (const k of [1, 3, out.length - 1]) if (out[k]) console.log(`\n${out[k].what}: ${out[k].group.join('; ')}\n  canvases ${JSON.stringify(out[k].sizes)}`);
+const of = w => out.find(o => o.what.startsWith(w)), check = (n, ok, x) => { if (!ok) errors++; console.log(ok ? 'PASS' : 'FAIL', n, x); };
+if (of('free flight')) check('in flight one set of an aircraft\'s sheets is held: under 110 MB of textures, 8 MB of canvases', of('free flight').textures < 110 && of('free flight').canvas < 8, `${of('free flight').textures} MB, ${of('free flight').canvas} MB`);
+const late = out.filter(o => o.what.startsWith('after mission')), twice = late.length >= 4 ? [late[late.length - 4], late[late.length - 1]] : null;
+if (twice) check('the same mission a second time leaves no more behind', twice[1].textures <= twice[0].textures + 0.5 && twice[1].buffers <= twice[0].buffers + 0.5 && twice[1].canvas <= twice[0].canvas + 0.5 && twice[1].arrays + twice[1].script <= twice[0].arrays + twice[0].script + 2.5, `${twice[0].textures} ${twice[0].buffers} ${twice[0].canvas} ${twice[0].arrays} ${twice[0].script}, then ${twice[1].textures} ${twice[1].buffers} ${twice[1].canvas} ${twice[1].arrays} ${twice[1].script}`);
+for (const k of [3]) if (out[k]) console.log(`\n${out[k].what}: ${out[k].group.join('; ')}\n  canvases ${JSON.stringify(out[k].sizes)}`);
 console.log(`errors: ${errors}`);
 await bye(errors ? 1 : 0);

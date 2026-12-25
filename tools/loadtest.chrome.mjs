@@ -1,7 +1,10 @@
 // The first visit on a phone: what is fetched, in what order, and how long until the title can be tapped and a flight
 // can start. A phone's network is stood in for (10 megabits a second, 70 ms there and back, everything over one HTTP/2
 // connection and compressed, nothing kept from before); the script's time is this machine's own.
-// usage: flock -w 300 /tmp/chrome.lock node tools/loadtest.chrome.mjs [folder of the game, this one unless said] [name]
+// Two times are given for the script: by the clock, and the processor's own time on the page's main thread, which a busy machine does not
+// stretch: compare by that one. The page is followed by looking at it, not by waiting for the browser's "loaded" (with the scripts in two
+// waves that came after the first pictures, half a minute of drawing without a graphics chip on a busy machine, and the test gave up).
+// usage: flock -w 300 /tmp/chrome.lock node tools/loadtest.chrome.mjs [folder of the game, this one unless said] [name] [title: stop at the title]
 import puppeteer from 'puppeteer-core';
 import http2 from 'node:http2';
 import fs from 'node:fs';
@@ -41,20 +44,30 @@ await page.evaluateOnNewDocument(() => {
 });
 const cdp = await page.createCDPSession(); await cdp.send('Network.enable');
 await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 70, downloadThroughput: 10e6 / 8, uploadThroughput: 5e6 / 8 });
+await cdp.send('Performance.enable', { timeDomain: 'threadTicks' });
+const busy = async () => (await cdp.send('Performance.getMetrics')).metrics.find(m => m.name === 'TaskDuration')?.value * 1000;
 await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Profiler.start');
 T0 = performance.now();
-await page.goto(`https://localhost:${port}/`, { waitUntil: 'domcontentloaded', timeout: 90000 });
-await page.waitForFunction(() => window.__ready, { timeout: 120000 });
+await page.goto(`https://localhost:${port}/`, { waitUntil: [], timeout: 60000 });
+try { await page.waitForFunction(() => window.__ready, { timeout: 100000, polling: 250 }); } catch (e) {
+  const at = await Promise.race([page.evaluate(() => ({ marks: window.__marks, state: document.readyState, says: document.getElementById('status')?.textContent, scripts: performance.getEntriesByType('resource').length })), new Promise(r => setTimeout(r, 5000, 'the page does not answer'))]);
+  console.log(`errors: 1 (no title in 100 s; ${log.length} requests answered)`, JSON.stringify(at).slice(0, 900)); await browser.close(); process.exit(1);
+}
+const own = await busy();
 const prof = (await cdp.send('Profiler.stop')).profile;
 const sum = l => `${l.length} requests, ${(l.reduce((a, r) => a + r.n, 0) / 1024).toFixed(0)} KB`;
 const seen = await page.evaluate(() => ({ ready: Math.round(window.__ready), paint: Math.round(performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? 0), marks: window.__marks }));
 const title = log.slice();
-console.log(`${name}: first words ${seen.paint} ms; title ${seen.ready} ms after ${sum(title)}`);
+console.log(`${name}: first words ${seen.paint} ms; title ${seen.ready} ms after ${sum(title)}; the main thread's own time ${own.toFixed(0)} ms`);
 console.log('  ' + seen.marks.map(m => m.join(' ')).join(' | '));
 // script time to the title, by function and by file
-const by = {}, files = {}; let all = 0; { const N = new Map(prof.nodes.map(n => [n.id, n])); prof.samples.forEach((id, i) => { const n = N.get(id), d = (prof.timeDeltas[i] ?? 0) / 1000, fn = n.callFrame.functionName || '(top)', f = n.callFrame.url.split('/').pop() || '-'; if (fn === '(idle)' ) return; const k = `${fn} ${f}`; by[k] = (by[k] ?? 0) + d; files[f] = (files[f] ?? 0) + d; all += d; }); }
+const by = {}, files = {}, whole = {}; let all = 0; { const over = new Map(); for (const n of prof.nodes) for (const c of n.children ?? []) over.set(c, n.id); const N = new Map(prof.nodes.map(n => [n.id, n])); prof.samples.forEach((id, i) => { const n = N.get(id), d = (prof.timeDeltas[i] ?? 0) / 1000, fn = n.callFrame.functionName || '(top)', f = n.callFrame.url.split('/').pop() || '-'; if (fn === '(idle)' ) return; const k = `${fn} ${f}`; by[k] = (by[k] ?? 0) + d; files[f] = (files[f] ?? 0) + d; all += d;
+  const seen = new Set(); for (let q = id; q; q = over.get(q)) { const c = N.get(q).callFrame, w = `${c.functionName || '(top)'} ${c.url.split('/').pop() || '-'}`; if (!seen.has(w)) { seen.add(w); whole[w] = (whole[w] ?? 0) + d; } } }); }
 const top = (o, n) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(', ');
 console.log(`  script to the title ${all.toFixed(0)} ms: ${top(by, 16)}`); console.log('  by file: ' + top(files, 12));
+for (const k in whole) whole[k] *= own / all;          // (the parts of the start, each with all it calls, as shares of the main thread's own time)
+console.log('  with all they call: ' + top(whole, 34));
+if (process.argv[4] === 'title') { console.log(`errors: ${errors}`); await browser.close(); server.close(); process.exit(errors ? 1 : 0); }
 await new Promise(r => setTimeout(r, 1500));
 const n0 = log.length, t0 = performance.now();
 await page.evaluate(() => document.getElementById('fly').click());
