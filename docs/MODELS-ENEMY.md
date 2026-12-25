@@ -525,3 +525,42 @@ Two shapes, two kinds: `'heli'`, slim, one rotor, rockets and a chin gun, 60 arm
 The hideout's four and the cruiser's two burn after dark (dusk, night, storm). A jet caught in a beam is shot at 38% closer by the guns that stand with it; with lamps burning but not on it, 15% wider than
 by day; with every lamp shot out, 60% wider. A lamp goes out to one round of the gun within 7 m. By day nothing changes. News `'light'` (true, false) and `'light:out'` (how many are left).
 Check `node tools/searchlighttest.node.mjs`. The cruiser's beams are one more draw call, at night only.
+
+## Round 13: the Morrow, our own carrier (`src/carrier.js`, `src/carrier-shape.js`)
+
+A friendly aircraft carrier, 300 m, its deck 76 m across at 19 m, on `game.carrier` (the fight makes it; nothing is built until it is wanted). Check `node tools/carriertest.node.mjs`.
+
+- `game.carrier.place({ x, z, heading, speed })` (**heading in radians**, forward is (-sin h, -cos h); speed in m/s, 12 looks right), `.remove()`, `.on`, `.pos` (at the waterline), `.vel`, `.heading`,
+  `.deckAt(x, z)` (height of the deck there, or null), `.toWorld([x, y, z], out)`, `.toShip(pos, out)`, `.deck` (the measures, the same as `/home/claude/run/carrier-deck.json`). Bow is -z, starboard +x.
+- It goes when a sortie begins or ends (`combat.reset()`), except one put down in the same moment, just before the sortie begins. So: place it on 'begin', or right before `game.begin()`.
+- Build it in a briefing: `const job = game.carrier.ahead(); job.next()` once a frame (eight steps, 46 ms the longest on this machine, together 0.2 s). `place()` builds what is not built.
+- The landing run (`deck.run`, 9 degrees to port: its heading is `carrier.heading + deck.angle`), the catapult (`deck.cat`) and 9 m to either side of them are kept clear: the test looks.
+- **Wires**: `carrier.wire(k, out)` is where wire k (0 to 3, the first met first) crosses the run; `carrier.hold(k, pos)` every frame draws it out to the hook, `hold(-1)` lets it go.
+- **Catapult**: the blast shield comes up by itself behind a jet that stands on it and goes down after; steam lies along the slot where the jet ran (`carrier.shield = 0..1` to say otherwise). Works during films too.
+- **The ball** shows how a landing goes, for anyone flying in from astern: high of `carrier.glide` (3.5 degrees) it stands high, low it stands low and red, between green lamps.
+- Solid: into it is the end of the jet, brushing it a scrape. Not while `game.landing.on` or `game.takeoff.on`, nor for 3 s after. Missiles and rounds burst on it. Nothing hurts it. Two escorts keep station 2 km off (solid too).
+- What is painted on the deck (lines, rubber, the slots, tie-down eyes, lamps let into the run) is worked out in the ships' one shader (`FLIGHT_DECK` in `src/fortress-look.js`, switched on by `uSea` 2),
+  so it is sharp at any distance and costs no triangles and no texture. The hull is the cruiser's kit and the same shader program.
+- Cost: 7 draw calls near by (hull, squadron, radar, shield, wires, escorts, wake), 4 past 2.4 km; 13,600 triangles with eleven parked aircraft near, 1,600 far. No textures. Pieces are laid out once, in the ship's own space.
+
+## Round 13: the station in the snow (`src/hideout-station.js`, `hideout-station-shape.js`)
+
+Farwatch, on its shelf over the Long Sound: two radar domes to bring down, four guns under white nets, two launchers, a power house, a mast. Check `node tools/stationtest.node.mjs`.
+
+- `combat.spawnStation({ calm, guns, launchers, after, radio })` gives `{ sites, domes, posts, power, mast }`, or null where there is no such place. It stands on `game.scenery.north.station.pads`; `x`, `z`, `heading`
+  (degrees) put it anywhere level. `after`: how many guns and launchers must be gone before the domes can be hurt (0). `combat.station.left` counts what stands.
+- All of it are ground sites: kinds `'dome'`, `'power'`, `'mast'` beside the usual `'gun'` and `'missile'`; boxes, locks, `'kill'` and a mission's `targets` work as for any site.
+- News `'station'`, `'station:dome'` (it, how many still stand), `'station:dark'`, `'station:down'` (both domes: **count the win here**). Lines `STATION_LINES` (keys `st...`).
+- A dome loses panels at 70% and 34% of its armour, and falls in from the top when it is lost. Without the power house the lamps go out and the guns, on hand cranks, shoot half as wide again and burst flak less often.
+  The mast falls like a tree.
+- What a straight pass at 120 m costs a jet that never dodges and has no flares, on average (and at worst): easy 20% (26), normal 53% (74), hard 103%. Nearly all of it from the two launchers.
+- Cost: 4 draw calls near, 3 past 2 km, none past 15 km, besides the sites' own; 4,594 triangles near. No new shader, no textures. While a dome comes in 0.014 ms a frame.
+
+## Round 13: an icebreaker (`src/hideout-breaker.js`)
+
+`combat.spawnShips([{ kind: 'breaker', x, z, heading, goal }])`, or `'breaker'` in a mission's list of ships: 195 m, 7 m/s, 420 armour, 500 points, a light gun at each end, no missiles.
+It leaves a lane of broken ice (120 floes in one draw call, 90 seconds each). Check `node tools/breakertest.node.mjs`. One draw call for the ship; neither is there without it.
+
+## Round 13: where the submarine will come up
+
+`combat.submarine.hint`: `{ x, z, k }` while it is under or rising, else null; `k` runs from 0 to 1 over its last twenty seconds, and the place, 900 m out at first, closes in with it. For the radar.

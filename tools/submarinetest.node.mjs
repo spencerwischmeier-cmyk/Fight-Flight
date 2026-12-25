@@ -55,6 +55,11 @@ function fight(ground = null) {
   { c.reset(); const F = [0, 1, 2].map(k => ({ pos: new THREE.Vector3(k * 900, 0, -22000), alive: k !== 1 })); c.spawnSubmarine({ target: F, after: 1, each: 3, x: 0, z: -8000 }); const n = g.count('sub:fire'); g.till(() => g.count('sub:fire') === n + 3); const T = c.enemies.filter(e => e.alive && e.kind === 'winged').map(e => F.indexOf(e.wing.to)); check('sent at a fleet, each goes for the next ship afloat', T.length === 3 && T.includes(0) && T.includes(2) && !T.includes(1), T.join(' ')); }
   c.reset(); const e = c.spawnWinged({ x: 0, z: 0 }, { x: 0, z: -8000 }); check('one by itself, already on its way', e?.kind === 'winged' && e.speed === CRUISE); g.till(() => !e.alive, 60); check('gets there', g.count('winged:hit') === 2, String(g.count('winged:hit')));
 }
+{ // the radar's hint of where it will come up
+  const g = fight(), c = g.combat, s = c.submarine; check('no hint while there is no boat', s.hint === null);
+  c.spawnSubmarine({ target: { x: 0, z: 30000 }, after: 20, x: 0, z: -5000 }); g.step(60); const a = { ...s.hint }, off = Math.hypot(a.x - s.goal.x, a.z - s.goal.z); g.step(60 * 15); const b = { ...s.hint }, near = Math.hypot(b.x - s.goal.x, b.z - s.goal.z);
+  check('it starts vague and closes in', a.k < 0.1 && off > 700 && b.k > 0.7 && near < 300, `${off.toFixed(0)} m out, then ${near.toFixed(0)}`); g.till(() => s.st === 'top'); check('none once it is up', s.hint === null && Math.hypot(s.pos.x - b.x, s.pos.z - b.z) < 700);
+}
 { // over land: they fly over a hill and not through it
   const hill = (x, z) => 700 * Math.exp(-((x / 2500) ** 2) - (((z + 9000) / 2500) ** 2)) - 20, g = fight(hill), c = g.combat, e = c.spawnWinged({ x: 0, z: 0 }, { x: 0, z: -18000 }); let low = 1e9; g.till(() => { if (e.alive && (e.wing?.left ?? 0) > 1000) low = Math.min(low, e.pos.y - Math.max(0, hill(e.pos.x, e.pos.z))); return !e.alive; }, 140); check('over a hill, never into it', low > 15 && g.count('winged:hit') === 1, `${low.toFixed(0)} m at the least`);
 }
