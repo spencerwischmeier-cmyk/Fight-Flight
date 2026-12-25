@@ -21,7 +21,7 @@ export const LAND = {
   out: 4000,             // metres before the aiming point that the cut puts him at
   aim: 150,              // metres in from the runway's sea end: where the rings and the sign lead to
   slope: 3.2 * DEG,      // the way down
-  from: 118,             // metres a second as it begins: it settles to the landing speed in about ten seconds
+  from: 102,             // metres a second as it begins: it settles to the landing speed in a few seconds
   ref: 0.88,             // the landing speed, in stall speeds (wheels and flaps down it flies slower than in a fight)
   rings: [2700, 1650, 800], ringR: [62, 50, 38],      // how far before the aiming point the rings stand, and how big
   late: 0.6,             // past this much of the runway without having touched it is too far along: round again
@@ -328,6 +328,8 @@ export function makeLanding(o) {
     const was = padWas; padWas = down;
     return down && !was;
   }
+  // the side of the runway the sun is on: what the camera sees from there is lit
+  const sunny = () => { const s = game.atmo?.sunDir, W = L.run.way; return s && s.x * W.rx + s.z * W.rz < 0 ? -1 : 1; };
   const tyres = (hard = 1) => {
     if (!sound.play?.('tyres', { pos: flight.pos, gain: 0.7 + 0.3 * hard, ref: 300 })) { sound.beep?.(1500, 0.1, 0.05 * hard, 'sawtooth', 0, 0.55); sound.beep?.(1900, 0.08, 0.035 * hard, 'sawtooth', 0.04, 0.6); sound.beep?.(74, 0.2, 0.22 * hard, 'sine', 0, 0.6); }
   };
@@ -352,7 +354,7 @@ export function makeLanding(o) {
       L.result = { landed: true, why: 'landed', pay, marks: m, rounds: A.gos, bounces: A.bounces, mode: why };
       game.progress?.earn?.(pay, 'landing');
       rings?.hide(); body()?.classList.add('rolling'); if (ui.bar) ui.bar.hidden = true;
-      shot = 1; near = Math.random() < 0.5 ? 1 : -1; cut();
+      shot = 1; near = sunny(); cut();
       if (ui.card) {
         put(ui.head, m.name); put(ui.pay, `+${pay}`);
         put(ui.rows, `Speed ${m.speed} · Line ${m.line} · Softness ${m.soft}${m.less ? ` · Second tries −${m.less}` : ''}`);
@@ -384,7 +386,7 @@ export function makeLanding(o) {
       // then from a fixed place at the runway's edge, a long lens as it comes up and rolls by
       if (!looked) { looked = A.u + Math.min(170, Math.max(60, A.spd * 2.1)); cut(); }
       spot(looked, near * 27, 2.1); AT.copy(f.pos); AT.y -= 0.3;
-      fov = clamp(2 * Math.atan(size.length * 0.72 / Math.max(12, camera.position.distanceTo(AT))) / DEG, 9, 58);
+      fov = clamp(2 * Math.atan(size.length * 0.52 / Math.max(12, camera.position.distanceTo(AT))) / DEG, 9, 58);
     }
     camera.up.set(0, 1, 0); camera.lookAt(AT);
     fov = clamp(fov * tall, 6, 82);
@@ -406,14 +408,14 @@ export function makeLanding(o) {
       const a = at(-W.half, -A.half, C0), b = at(-W.half, A.half, C1), c = at(W.half, A.half, C2), e = at(W.half, -A.half, C3);
       if (a && b && c && e) {
         g.globalAlpha = 0.85; g.strokeStyle = AMBER; g.beginPath(); g.moveTo(C0.x, C0.y); g.lineTo(C1.x, C1.y); g.lineTo(C2.x, C2.y); g.lineTo(C3.x, C3.y); g.closePath(); hud._stroke();
-        g.globalAlpha = 1; g.font = FONT; g.fillStyle = INK; if (C2.y > 30 && C2.y < h * 0.8) hud._text(`${(d / 1000).toFixed(1)} km`, (C2.x + C3.x) / 2, Math.min(C2.y, C3.y) - 13);
+        g.globalAlpha = 1; g.font = FONT; g.fillStyle = INK; if (C2.y > 30 && C2.y < h * 0.8) hud._text(`${(d / 1000).toFixed(1)} km`, (C2.x + C3.x) / 2, Math.min(C2.y, C3.y) - 24);
       }
     }
     // where it is going
     HERE.copy(flight.pos).addScaledVector(flight.path, 4000); const p = hud._project(HERE, camera);
     if (p.on) hud._bird(p.x, p.y, 0.95, INK);
     // the two signs: height on the right, speed on the left
-    const cy = h * (tall ? 0.36 : 0.44), dx = Math.min(tall ? w * 0.4 : 210, w * 0.4), off = A.off, fast = A.spd - A.ref;
+    const cy = h * (tall ? 0.36 : 0.44), dx = tall ? w * 0.38 : Math.min(152, w * 0.2), off = A.off, fast = A.spd - A.ref;
     const high = A.h > 14 && d > 0;
     if (high) sign(hud, w / 2 + dx, cy, clamp(off / 1.6, -1, 1), off > 0.55 ? 'Too high' : off < -0.55 ? 'Too low' : 'On the path', Math.abs(off) <= 0.55, 1);
     sign(hud, w / 2 - dx, cy, clamp(fast / 26, -1, 1), fast > 7 ? 'Too fast' : fast < -7 ? 'Too slow' : 'Good speed', Math.abs(fast) <= 7, -1);
@@ -423,12 +425,12 @@ export function makeLanding(o) {
   };
   // five marks one over the other and a pointer beside them: in the middle is right
   function sign(hud, x, y, k, word, good, side) {
-    const g = hud.g, H = 38;
+    const g = hud.g, H = 40;
     g.strokeStyle = INK; g.globalAlpha = 0.8; g.beginPath();
     for (let i = -2; i <= 2; i++) { const l = i ? 5 : 10; g.moveTo(x - l, y + i * H / 2); g.lineTo(x + l, y + i * H / 2); }
     hud._stroke(); g.globalAlpha = 1;
     const col = good ? INK : Math.abs(k) > 0.8 ? RED : AMBER, py = y - k * H, q = x - side * 15;
-    g.fillStyle = col; g.strokeStyle = 'rgba(8,12,18,0.5)'; g.beginPath(); g.moveTo(q, py - 5); g.lineTo(q + side * 9, py); g.lineTo(q, py + 5); g.closePath(); g.stroke(); g.fill();
+    g.fillStyle = col; g.strokeStyle = 'rgba(8,12,18,0.5)'; g.beginPath(); g.moveTo(q, py - 6); g.lineTo(q + side * 10, py); g.lineTo(q, py + 6); g.closePath(); g.stroke(); g.fill();
     g.font = FONT; hud._text(word, x, y + H + 15);
   }
 
