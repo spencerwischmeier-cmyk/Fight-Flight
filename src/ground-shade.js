@@ -49,7 +49,12 @@ void main() {
   gl_FragColor = vec4(mix(vec3(1.0), (S * (1.0 - hid) + A * open) / (S + A), uFade * onField()), 1.0);
 }`;
 export const GLOW_FRAG = PARS + /* glsl */`
-uniform vec3 uLampAt, uLampDir, uLamp, uFireAt, uFireDir, uFire, uTipAt[3], uTip[3]; uniform float uFireLen;
+uniform vec3 uLampAt, uLampDir, uLamp, uFireAt, uFireDir, uFire, uTipAt[3], uTip[3], uEye, uFireGlow; uniform float uFireLen, uWet;
+// a light seen in a wet floor: a streak toward the eye, long because the film of water is not quite flat
+vec3 streak(vec3 at, vec3 c, vec3 rd) {
+  vec3 d = at - vP; float r2 = dot(d, d) + 0.2; vec3 h = normalize(d * inversesqrt(r2) - rd); float hy = max(h.y, 0.05), s = (1.0 - hy * hy) / (hy * hy);
+  return c * (exp(-s / 0.012) / (hy * hy * hy * hy) * (0.02 + 0.98 * pow(1.0 - clamp(dot(-rd, h), 0.0, 1.0), 5.0)) / (r2 * max(-rd.y, 0.08)));
+}
 void main() {
   vec3 E = vec3(0.0);
   if (uLamp.x > 0.0) {                                       // the landing lamp: a beam, and a little spilled round it
@@ -63,6 +68,11 @@ void main() {
   for (int i = 0; i < 3; i++) { vec3 d = vP - uTipAt[i]; float r2 = dot(d, d) + 0.3; E += uTip[i] * (max(-d.y, 0.0) * inversesqrt(r2) / r2); }      // wingtips and beacon
   vec3 was = sunHere() + skyHere() + 0.004;                  // (and a trace of whatever other lamps stand about)
   vec3 k = E * 0.3183 / was;
+  if (uWet > 0.0) {
+    vec3 rd = normalize(vP - uEye), m = uFireGlow.x > 0.0 ? streak(uFireAt + uFireDir * (uFireLen * 0.5), uFireGlow, rd) : vec3(0.0);
+    for (int i = 0; i < 3; i++) m += streak(uTipAt[i], uTip[i], rd);
+    k += m * (uWet * 26.0) / (was * 0.25 + 0.004);
+  }
   gl_FragColor = vec4(1.0 + k * (uFade * onField() * 14.0 / (14.0 + max(k.r, max(k.g, k.b)))), 1.0);
 }`;
 
@@ -93,7 +103,7 @@ export class GroundShade {
       m.name = name; m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; m.renderOrder = order; jet.scene.add(m); return m;      // (after all that is solid, before anything that is seen through)
     };
     this.shade = sheet('the jet\'s shadow', SHADE_FRAG, { uMap: u(null), uShade: u(new THREE.Matrix4()), uInv: u(new THREE.Matrix3()), uSize: u(new THREE.Vector4(1, 8, 5, 2)), uWheels: u(Array.from({ length: 6 }, () => new THREE.Vector4())), uSunOn: u(0), uTaps: u(10) }, -6);
-    this.glow = sheet('the jet\'s lamps on the ground', GLOW_FRAG, { uLampAt: u(V()), uLampDir: u(V()), uLamp: u(V()), uFireAt: u(V()), uFireDir: u(V()), uFire: u(V()), uFireLen: u(6), uTipAt: u([V(), V(), V()]), uTip: u([V(), V(), V()]) }, -5);
+    this.glow = sheet('the jet\'s lamps on the ground', GLOW_FRAG, { uLampAt: u(V()), uLampDir: u(V()), uLamp: u(V()), uFireAt: u(V()), uFireDir: u(V()), uFire: u(V()), uFireLen: u(6), uTipAt: u([V(), V(), V()]), uTip: u([V(), V(), V()]), uEye: u(V()), uFireGlow: u(V()), uWet: u(0) }, -5);
     // (the shadow map is made as the scene is first drawn, so it is asked for at the last moment)
     this.shade.onBeforeRender = () => { const U = this.shade.material.uniforms, t = jet.sun.shadow.map?.depthTexture ?? null; U.uMap.value = t; if (!t) U.uSunOn.value = 0; };
   }
@@ -150,17 +160,19 @@ export class GroundShade {
     }
 
     // the lamps, and on the deck the burner (the land's own shader has the burner's light already)
-    const fire = J.burnNow > 0.5 ? J.burnNow * (0.25 + 0.75 * dark) : 0;
-    if (up < 60 && (dark > 0.12 || (F.ship && fire > 0))) {
+    const fire = J.burnNow > 0.5 ? J.burnNow * (0.25 + 0.75 * dark) : 0, wet = game.scenery?.wet ?? 0;
+    if (up < 60 && (dark > 0.12 || (fire > 0 && (F.ship || wet > 0.1)))) {
       const S = this.glow.material.uniforms, A = J.lamps.geometry.attributes, on = A.aOn, put = (i, out) => out.set(A.position.getX(i), A.position.getY(i), A.position.getZ(i)).applyQuaternion(q), k = Math.max(0, J.landingOn) * dark * 2600;
       S.uLamp.value.set(k, k * 0.95, k * 0.84);
       if (k > 0) { put(4, S.uLampAt.value); S.uLampDir.value.set(0, -0.045, -1).normalize().applyQuaternion(q); }
       const t = J.lamps.material.uniforms.uTime.value * 0.85, flash = THREE.MathUtils.smoothstep(t - Math.floor(t), 0.9, 0.96) * 2.4;      // (in step with the lamp itself: makeLamps)
       WHERE.forEach((i, n) => { const s = (on.getX(i) ? dark : 0) * (n === 2 ? 3.2 * flash : 0.9); S.uTip.value[n].fromArray(TIPS[n]).multiplyScalar(s); put(i, S.uTipAt.value[n]); });
       const long = 2 + 5 * (J.burner?.reach ?? 0); S.uFireLen.value = long;
-      if (F.ship && fire > 0) { S.uFire.value.set(1, 0.50, 0.22).multiplyScalar(fire * 1.4 / long); _v.copy(J.pipes); _v.z += 0.6; S.uFireAt.value.copy(_v.applyQuaternion(q)); S.uFireDir.value.set(0, 0, 1).applyQuaternion(q); } else S.uFire.value.set(0, 0, 0);
+      S.uFireGlow.value.set(1, 0.50, 0.22).multiplyScalar(fire); S.uFire.value.copy(S.uFireGlow.value).multiplyScalar(F.ship ? 1.4 / long : 0);
+      if (fire > 0) { _v.copy(J.pipes); _v.z += 0.6; S.uFireAt.value.copy(_v.applyQuaternion(q)); S.uFireDir.value.set(0, 0, 1).applyQuaternion(q); }
+      S.uWet.value = wet > 0.05 ? wet : 0; S.uEye.value.copy(camera.position).sub(p);
       _w.set(0, 0, -1).applyQuaternion(q); const n = Math.hypot(_w.x, _w.z) || 1;
-      this._lay(this.glow, F, p, _w.x / n, _w.z / n, F.ship ? -30 : -14, 110, 20);
+      this._lay(this.glow, F, p, _w.x / n, _w.z / n, F.ship || !(wet > 0.05) ? -14 : -40, 110, 20);
     }
   }
 }
