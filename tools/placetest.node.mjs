@@ -8,7 +8,7 @@ let fails = 0; const check = (name, ok, extra = '') => { if (!ok) fails++; conso
 const { game } = await import('../src/game.js'), { SFX } = await import('../src/sounds.js'), { layoutBase } = await import('../src/base.js'), P = await import('../src/place-sound.js');
 const v = (x, y, z) => ({ x, y, z }), dt = 1 / 60;
 const { s, chip, step } = await bench({ store: { music: '0' } }), run = chip.run.bind(chip); s.level.voices = false;
-s.clips.ceiling += s.clips.total - 22e6;      // (the chip holds everything whole and in two channels: a phone's 22 MB are more here)
+s.clips.ceiling = s.clips.total + 2 * 14e6;      // (a phone has 14 MB for the rare ones, 36 less the 22 always held; the chip holds every clip in two channels, twice a phone's weight)
 const spot = { x: 32600, z: -900, height: 24, heading: 0.9 }, L = layoutBase(spot), base = { ...L, y: 24, length: 1000 };      // (across the edge of the world, so that the going round is tried too)
 const f = { pos: v(spot.x, 27, spot.z), forward: v(0, 0, -1), speed: 0, boost: 0, spool: 0, g: 1, agl: 3, floor: 0, highG: 0, aoa: 0, gear: 1, wheels: 1 };
 const m = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], ear = (x, y, z) => { m[12] = x; m[13] = y; m[14] = z; };
@@ -49,9 +49,9 @@ chip.run = run; chip.tap('out', s.out); chip.tap('engine', s.bus.engine); s.roll
 const last = (x, a, b) => { const n = x.L.length, cut = c => c.subarray(n - Math.round(a * 44100), n - Math.round(b * 44100)); return phone({ L: cut(x.L), R: cut(x.R) }); }, avg = x => { const l = levels(x); return l.reduce((q, y) => q + y, 0) / l.length; };
 const places = { field: () => { const c = L.at(-120, -60); f.pos.x = c.x; f.pos.z = c.z; ear(c.x + 12, 27, c.z); }, ship: () => { game.carrier = ship; f.pos.x = 4000; f.pos.z = 9040; ear(4010, 22, 9050); } }, usual = s.places.update.bind(s.places);
 for (const n in places) {
-  places[n](); chip.take('out'); f.speed = 40; await go(2.5); const rolling = avg(last(chip.take('out'), 1, 0)); f.speed = 0; await go(9); const dropped = s.clips.dropped; await go(3); const stood = avg(last(chip.take('out'), 3, 0)), lost = s.clips.dropped - dropped;
+  places[n](); chip.take('out'); f.speed = 40; await go(2.5); const rolling = avg(last(chip.take('out'), 1, 0)); f.speed = 0; await go(9); const dropped = s.clips.dropped; await go(3); const stood = avg(last(chip.take('out'), 3, 0)), lost = s.clips.dropped - dropped, w0 = s.clips.weigh();
   s.places.update = () => {}; for (const V of s.places.voices.values()) s._loop(V.L, 0, 1, s.ctx.currentTime); await go(3); const bare = avg(last(chip.take('out'), 2, 0)); s.places.update = usual;
-  console.log(`${n}, through a phone: rolling ${rolling.toFixed(1)} LUFS, stopped ${stood.toFixed(1)}, the same without the place ${bare.toFixed(1)}; clips let go in three seconds: ${lost}`);
+  console.log(`${n}, through a phone: rolling ${rolling.toFixed(1)} LUFS, stopped ${stood.toFixed(1)}, the same without the place ${bare.toFixed(1)}; clips let go in three seconds: ${lost}, ready ${w0.ready} of ${(s.clips.ceiling / 1e6).toFixed(0)} MB`);
   check(`${n}: stopped, the engine sinks to an idle`, bare < rolling - 6); check(`${n}: the place is heard round it, and no louder than it should be`, stood > bare + 1.5 && stood < bare + 8, (stood - bare).toFixed(1) + ' dB'); check(`${n}: the store does not chase its tail`, lost < 6);
 }
 console.log(fails ? `${fails} checks FAILED` : 'all checks passed'); process.exit(fails ? 1 : 0);
