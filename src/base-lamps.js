@@ -92,6 +92,7 @@ void main() {
   float grows = step(0.12, hem) * step(mix(0.80, 0.0, smoothstep(0.3, 3.4, hem + 2.5 * (patchy - 0.5))), n) * step(ax, 655.0) * step(ay, 180.0) * step(0.0, max(max(ax - 330.0, p.y + 66.0), -215.0 - p.y)) * step(0.22, wave(p / 3.1 + 40.0) + 0.6 * mown * 0.0 + 0.12);
   grows *= max(1.0 - mown, step(box, 100.0));                // (from the widest box cut grass is too small to see)
   float edge = 1.0 - smoothstep(0.34 * box, 0.49 * box, length(p - c));
+  if (grows * edge < 0.001) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vCol = vec3(0.0); return; }      // (nothing grows here: no more work for this corner)
   high *= grows * edge * (0.6 + 0.7 * k) * smoothstep(0.5, 1.7, dist);      // (none right before the lens)
   float turn = aBlade.x * 6.2832 + n * 40.0, t = aBlade.y; vec2 out2 = vec2(cos(turn), sin(turn)), across = vec2(-out2.y, out2.x);
   // the wind goes over it in waves; a jet's breath lays it flat

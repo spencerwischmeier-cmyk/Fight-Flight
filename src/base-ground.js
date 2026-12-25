@@ -248,7 +248,7 @@ export const GROUND_MAIN = /* glsl */`
       if (uWetGround > 0.003) {
         // water: a film over everything, standing in the hollows, along the joints and in the wheels' ways
         float low = 0.62 * patchy + 0.38 * grain + 0.05 * (1.0 - smoothstep(0.0, 0.9, abs(ay - 2.7))) * run + 0.05 * joint - 0.03 * (stone - 1.0) * near;
-        puddle = smoothstep(0.0, 0.035 + 0.02 * W, low - mix(0.60, 0.485, uWetGround)) * run2; water = run2 * max(puddle, smoothstep(0.15, 0.75, uWetGround + 0.6 * (grain - 0.5)));
+        puddle = smoothstep(0.0, 0.035 + 0.02 * W, low - mix(0.60, 0.512, uWetGround)) * run2; water = run2 * max(puddle, smoothstep(0.15, 0.75, uWetGround + 0.6 * (grain - 0.5)));
         alb *= mix(1.0, 0.50, water);
         if (uRainHere > 0.01 && W < 0.12) ripple = rings(b, uTime) * uRainHere * puddle * (1.0 - smoothstep(0.03, 0.12, W));
         relief *= 1.0 - puddle;

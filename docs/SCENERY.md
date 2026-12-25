@@ -341,22 +341,30 @@ null with `?islands=0`.
   level ground from the numbers in `src/base.js` (`FIELD`), so it cannot flicker against the ground and fades
   properly with distance. The buildings and the lighthouses are one mesh (`built`, about 800 triangles) drawn with
   the land's shader, so haze, cloud and every sky treat them as land. Every lamp is one set of points (`lamps`,
-  148): white down both sides of the runway, green at the sea end, red at the far end, flashing approach
+  168): white down both sides of the runway, green at the sea end, red at the far end, flashing approach
   lights toward the sea, blue along the taxiway, red on the tower, dome and tanks. Two draw calls in all.
 - `game.scenery.lighthouses` is `[{ island, x, y, z }]`: one on a headland of Harrow, Stonewake, Lantern Atoll and
   Kiln Head, each with a slow flash that shows from far off at night. `game.scenery.lamps` is how many lamps there are.
 - To add a building: a line in `PLAN`, a plain shape in `buildField` (`src/base.js`), a full one in `src/base-near.js`; lamps in `fieldLamps`.
 
 **Close to** (round 13, `src/base-near.js`). The player lands here and is filmed from the runway's edge at a man's height, so within 2,600 m (1,400 on "Smoothest") the plain shapes give way to one mesh of
-23,150 triangles, one draw call, no texture: three sheds with ribs, sliding doors and lit insides, the tower with its glass and gallery, the dome, tanks with stairs in a walled yard, huts, seven
+21,000 triangles, one draw call, no texture: three sheds with ribs, sliding doors and lit insides, the tower with its glass and gallery, the dome, tanks with stairs in a walled yard, huts, seven
 parked aircraft (the friends' far shapes on their wheels), lorries, tugs, fire engines, people, windsocks that move, signs, the lamps' stalks and gantries. It is made in 23 pieces, one a frame, on the title
 screen or when somebody comes within 11 km. What a face is made of is the fourth number of its colour (list at the top of the file; `CLOSE` in the land's shader): windows, glass, glossy paint,
 ribbed sheet metal, cloth. Keep it under 25,000 triangles and 65,536 corners, and keep everything but lamps 30 m from the runway's middle: the landing's cameras stand at 27 and 44 m.
 
-- **The ground** (`BASE` in the land's shader): slabs of 7.5 by 5.5 m with tarred joints, rubber where wheels come down, the runway's numbers (`FIELD.names`, 05 and 23: tested against the
-  compass), oil, yellow lines, grass mown in strips, a sheen of low sky along the paving, pools of lamplight after dark. Four to six texture reads a pixel, only on the field itself, where the woods, farms and roads are not asked about any more: drawn in software it takes as long as the bare field did before.
+- **The ground** (`src/base-ground.js`: `GROUND_PARS`, `GROUND_MAIN`, `GROUND_LIGHT` are the `BASE` part of the land's shader; scenery.js only puts them in their places). Slabs of 7.5 by 5.5 m, each its own piece
+  of a photograph of grooved concrete, so nothing repeats; tar that has crept, chipped corners, mended slabs, rubber over the paint, scorch where jets run up, a tarred shoulder that crumbles into gravel, turf, a rutted track
+  round the field, the coast road at u = -630, a ditch at v = 93. The four photographs (`art/runway, apron, grass, gravel.webp`, 1024 x 1024) go to the chip one channel each, 1.4 MB apiece with their mips; they are fetched when the close field is ready, unpacked aside and
+  handed over one a frame. Until then, or without them, a grey dot stands in for each and the rest of the picture is the same. `relief` is the photograph a step nearer the sun taken from itself: grooves and grass lit from the side. "Smoothest" (`uFine` 0) reads none of them.
+- **`stepGround()`**, once a frame within 6 km: `uWetGround` (storm 1, rainbow 0.72, else 0; wet in half a minute, dry in three; at once behind the title), rings of drops, puddles, the lamps drawn out in the water, heat over the far end at noon,
+  the jet's shadow (an outline of wings and tail carried along the light, boxes for body and fin) and its landing light, spray off wheels on a wet runway.
+- **Lamps and grass** (`src/base-lamps.js`): lamps with collar, stem, housing and glass, the four red and white boxes (`SLOPE_LAMPS` in base.js: two of each on the landing's own 3.2 degrees, tested), seven bars of approach lights standing level on masts that grow toward
+  the sea (`approachBars`): one mesh, 11,600 triangles, in the close field's material. Grass: 2,500 tufts of 7 blades in three boxes that go with the camera (`GRASS`), 52,500 triangles, one draw call, no texture, leaning in the wind and in the jet's breath; only within 30 m of the ground, never on "Smoothest".
+- **Lamps' own numbers** (`fieldLamps`): the eighth under 0 is a box of the way down, and minus that its angle; the ninth from 10 on looks both ways along the runway, from 20 on only at who comes in from the sea.
+- To look at it: `node tools/sceneryview.mjs shots/x.png '[{"sky":"noon","field":[-250,2.1,27],"to":[-120,1,6],"fov":45,"run":70,"jet":[-300,2.3,0]}]'` (`field`, `to`, `jet` in the field's own metres, u, up, v; `run` in the first view lets the close field be built). `tools/groundtest.node.mjs` has the budget.
 - **Shadows on the ground** round the buildings: a map of 512 x 136 in two channels (0.14 MB), sun and sky, worked out from boxes (`K.cast`) in 16 small goes when the sky changes or the hour moves.
-- **Lamps** close to are a small bright glass in a faint halo (`vClose` in `LAMP_VERT`), far off what they were. 148 on the field.
+- **Lamps** close to are a small bright glass in a faint halo (`vClose` in `LAMP_VERT`), far off what they were. 168 on the field. Their glow is drawn a little nearer than they stand, or the ground would cut it in half.
 - From its ground the full-grown trees stand further out (`Trees.update`, `out`), at the field's edge, where they can be seen; and seen level (camera less than 30 to 170 m above it) a far clump is one tall tree instead of a wide one, which looked like a hill.
 
 ## The islands
