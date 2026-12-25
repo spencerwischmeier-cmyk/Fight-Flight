@@ -111,7 +111,7 @@ export class Sprites {
     if (this.sees) {          // (inside the cone round the picture's corners, with room for its size and for a streak's length?)
       const x = p.x - this.ex, y = p.y - this.ey, z = p.z - this.ez, deep = x * this.fx + y * this.fy + z * this.fz, side = deep * this.wide + size * 1.6 + 30;
       const far = x * x + y * y + z * z;
-      if (side <= 0 || far - deep * deep > side * side || (r < 0.5 && size < deep * this.least)) { this.left = true; return; }
+      if (side <= 0 || far - deep * deep > side * side || (r < 0.5 && size < deep * this.least) || (r < 0.02 && g < 0.02 && smoke < 0.02)) { this.left = true; return; }
       // (smoke the eye is about to go into thins out, and what it is inside of is not drawn: each such puff painted the whole picture over)
       if (smoke > 0.2 && size > 6 && far < size * size * 1.44) { const k = (Math.sqrt(far) / size - 0.4) * 1.25; if (k <= 0.02) { this.left = true; return; } smoke *= k; r *= k; g *= k; b *= k; }
       this.left = false;

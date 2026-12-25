@@ -116,5 +116,27 @@ for (const [where, G] of [['sea', null], ['land', land]]) {          // ---- the
   check('a depot goes on going up, and the last is the big one', F.count('explode') >= 8 && fuel.pops === 0 && Math.max(...F.news.filter(x => x[0] === 'explode').slice(1).map(x => x[2])) >= 2, `${F.count('explode')} blasts`);
   c.update(dt, F.input, F.now); F.draw(); const lit = c.sprites.count; check('and burns with a column of smoke', lit >= 15, `${lit} puffs`);
 }
+{ // ---- friends, named aces, helicopters, and a big one that loses an engine first (round 13)
+  for (const [name, start] of [['a friend', c => c.spawnFriends(1, { aircraft: 'vt70' })[0]], ['a named ace', c => { const e = c.spawn(1, { kind: 'ace', hold: 99 })[0], K = c._friendKind('dl9'); e.craft = K; e.anchors = K.anchors; e.tint = [0.9, 0.3, 0.2]; return e; }], ['a helicopter', c => c.spawn(1, { kind: 'heli', hold: 99 })[0]]]) {
+    seed(9); const F = fight(), c = F.c; F.flight.pos.set(20000, 900, 20000); const e = start(c); e.pos.set(20000, 900, 19500); e.vel.set(0, 0, -200); for (let i = 0; i < 24; i++) F.draw();
+    const before = e.friend ? e.mesh.count : 0; c.ends.force = 'wing'; if (e.friend) { e.hp = 0; e.alive = false; c._fallStart(e); } else c._hitEnemy(e, 9999, 'missile');
+    const h = e.hulk, off = h ? h.pieces.findIndex(p => p.loose) : -1; F.step(0.2); F.draw(); const M = h && c.ends.mesh[h.kind];
+    check(`${name} breaks: ${name === 'a helicopter' ? 'its tail comes off' : 'a wing comes off'}, and the broken one is drawn in place of the whole`, !!h && (name === 'a helicopter' ? off === 3 : off === 1 || off === 2) && M.visible && M.geometry.instanceCount === 1 && (!e.friend || (before === 1 && e.mesh.count === 0)), `part ${off}, ${M?.geometry.index.count / 3} triangles`);
+    if (e.craft) check('   in his own colour', h.r > 0.6 && h.b < 0.2, `${h.r.toFixed(2)} ${h.g.toFixed(2)} ${h.b.toFixed(2)}`);
+    F.step(45); check('   and leaves nothing behind', e.hulk === null && c.ends.up === 0 && c.trails.items.every(r => !r.open));
+  }
+  const O = o => endOdds({ kind: 'heli', size: 1, how: 'missile', side: 0, aft: 0, height: 60, sea: true, sink: 0, cut: true, last: '', ...o });
+  check('a helicopter turns on its way down however low it is, and never skips or rolls', O({}).wing > O({}).dive && O({}).skip === 0 && O({}).roll === 0);
+  seed(4); const F = fight(), c = F.c, e = c.spawn(1, { kind: 'heavy', hold: 99 })[0]; F.flight.pos.set(20000, 1500, 20000); e.pos.set(20000, 1500, 19600); e.vel.set(0, 0, -150); F.step(0.1);
+  c.ends.struck.set(9, 0, 0).applyQuaternion(e.quat).add(e.pos); c.ends.struckAt = c.now; c._hitEnemy(e, e.maxHp * 0.6, 'missile');
+  const Z = c.ends && (await import('../src/enemy-shapes.js')).enemyAnchors('heavy').nozzles; check('a bomber hit hard loses the engine on that side, once, and flies on', e.alive && e.pipe >= 0 && Z[e.pipe].x > 0 && F.count('engine:out') === 1, `pipe ${e.pipe} of ${Z.length}`);
+  const was = e.pipe; c._hitEnemy(e, 5, 'gun'); F.step(0.5); F.draw(); check('   no more than one', e.pipe === was && F.count('engine:out') === 1);
+  c.ends.force = 'roll'; c._hitEnemy(e, 9999, 'missile'); check('   and goes down over that side', e.end === 'roll' && e.endSide === 1);
+  c._clear(e); check('   whoever takes its place has all of his', e.pipe === -1);
+}
+{ // ---- only what is in the picture is laid out
+  const F = fight(), c = F.c; F.flight.pos.set(20000, 1500, 20000); F.step(0.1); F.draw(); const none = c.sprites.count, at = (x, z) => new THREE.Vector3(20000 + x, 1500, 20000 + z), seen = p => { for (const q of c.parts) q.alive = false; c._spawn('soot', p, 0, 0, 0, 9, 20, 20).age = 2; F.draw(); return c.sprites.count - none; };
+  const f = F.flight.forward; check('a puff ahead is, one behind or far aside is not, nor one too small to see', seen(at(f.x * 400, f.z * 400)) === 1 && seen(at(f.x * -400, f.z * -400)) === 0 && seen(at(f.z * 4000, -f.x * 4000)) === 0 && seen(at(f.x * 16000, f.z * 16000)) === 0 && seen(at(f.x * 9, f.z * 9)) === 0);
+}
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

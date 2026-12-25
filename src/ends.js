@@ -17,11 +17,12 @@ import { withFar } from './effects.js';
 export const HULKS = 6, PARTS = 4, NOSE = 0, RIGHT = 1, LEFT = 2, TAIL = 3;
 export const ENDS = ['', 'dive', 'roll', 'wing', 'parts', 'ball', 'skip'];
 const G0 = 9.81, CLIFF = 18, SEA_LOW = 320;          // below this over the sea it may come down on the water in one piece (m)
-const CUT = { fighter: 0.8, ace: 0.8, heavy: 3, drone: 0.9, jammer: 3.6, gunship: 2.4, transport: 4.6 };          // where the body snaps (m behind the middle)
+const CUT = { fighter: 0.8, ace: 0.8, heavy: 3, drone: 0.9, jammer: 3.6, gunship: 2.4, transport: 4.6, heli: 1.7, lifter: 1.6 };          // where the body snaps (m behind the middle)
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), rnd = (k = 1) => (Math.random() * 2 - 1) * k, ease = (dt, r) => 1 - Math.exp(-dt * r);
 const big = e => clamp(e.size, 0.6, 1.8);
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1);
 const ZAXIS = new THREE.Vector3(0, 0, 1);
+const lost = e => (e.kind === 'heli' || e.kind === 'lifter' ? TAIL : e.endSide > 0 ? RIGHT : LEFT);          // what the 'wing' end takes off it: a wing, or a helicopter's tail
 
 // ---------------------------------------------------------------- which end
 // o: { kind, size, how ('missile', 'rocket', 'gun', 'beam'...), side (-1 left to 1 right) and aft (-1 nose to 1 tail): where it was hit,
@@ -32,11 +33,13 @@ export function endOdds(o) {
   else if (o.how === 'rocket') { W.parts = 1.8; W.ball = 1.4; if (flank) W.wing = 1.4; }
   else if (o.how === 'beam') { W.wing = 1.7; W.ball = 1.2; W.parts = 0.8; }
   else { if (aft) { W.dive = 1.4; W.ball = 1.3; W.roll = 1; } if (flank) { W.wing = 2.2; W.parts = 1; } if (fore) { W.parts = 2; W.ball = 1; } }
+  if (o.pipe) W.roll += 2.4;          // (it had lost an engine already: it goes over to that side)
   if (o.kind === 'friend') W.ball = 0;          // (its crew always gets out)
   if (o.kind === 'drone') { W.ball = 1.6; W.roll = 0; W.parts *= 0.5; }
   else if ((o.size ?? 1) >= 1.6) { W.roll += 0.9; W.parts += 0.8; W.ball *= 0.5; }          // (a big one takes longer to die)
-  if (o.height < 350) { W.wing = 0; W.roll *= 0.4; }          // (no room to spin)
-  if (o.sea && o.height < SEA_LOW && (o.sink ?? 0) < 70 && o.kind !== 'drone') W.skip = 3.5;
+  if (o.kind === 'heli' || o.kind === 'lifter') { W.roll = 0; W.wing = 2.4; W.dive = 0.5; }          // (its tail goes, and it turns and turns on its way down: that needs no height)
+  else if (o.height < 350) { W.wing = 0; W.roll *= 0.4; }          // (no room to spin)
+  if (o.sea && o.height < SEA_LOW && (o.sink ?? 0) < 70 && o.kind !== 'drone' && o.kind !== 'heli' && o.kind !== 'lifter') W.skip = 3.5;
   if (!o.cut) W.wing = W.parts = W.skip = 0;
   if (o.last && W[o.last]) W[o.last] *= 0.3;          // (seldom the same twice running)
   return W;
@@ -102,12 +105,18 @@ export function cutShape(kind) {
       if (edge.length === 2) { const out = edge.find(x => x >= 0), back = -1 - edge.find(x => x < 0), key = p * n + find(i0); (loops.get(key) ?? loops.set(key, { p, e: [] }).get(key)).e.push(back, out); }
     }
   }
+  const S = finish(pos, nor, col, part, idx, loops, root, zm);
+  g.dispose(); delete uncut[kind];
+  return (shapes[kind] = S);
+}
+// (both ways of cutting end here)
+function finish(pos, nor, col, part, idx, loops, root, zm) {
   // a cut end is closed with a burnt hollow: a cone sunk into the part, so it is a broken tube and not a shell with nothing in it
   for (const { p, e } of loops.values()) {
     let x = 0, y = 0, z = 0; for (const i of e) { x += pos[i * 3]; y += pos[i * 3 + 1]; z += pos[i * 3 + 2]; }
-    const m = e.length, d = p === NOSE ? 1 : -1, sunk = z / m - d * 0.7, hub = part.length;
-    pos.push(x / m, y / m, sunk); nor.push(0, 0, d); col.push(0.05, 0.022, 0.01); part.push(p);
-    for (let k = 0; k < m; k += 2) { const a = part.length; for (const i of [e[k], e[k + 1]]) { pos.push(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); nor.push(0, 0, d); col.push(0.02, 0.018, 0.016); part.push(p); } idx.push(a, a + 1, hub); }
+    const m = e.length, wing = p === RIGHT || p === LEFT, d = p === NOSE ? 1 : -1, w = wing ? -Math.sign(root[p]) : 0, hub = part.length;
+    pos.push(x / m - w * 0.4, y / m, z / m - (wing ? 0 : d * 0.7)); nor.push(w, 0, wing ? 0 : d); col.push(0.05, 0.022, 0.01); part.push(p);
+    for (let k = 0; k < m; k += 2) { const a = part.length; for (const i of [e[k], e[k + 1]]) { pos.push(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); nor.push(w, 0, wing ? 0 : d); col.push(0.02, 0.018, 0.016); part.push(p); } idx.push(a, a + 1, hub); }
   }
   const geo = new THREE.BufferGeometry(), wide = new Float32Array(part.length); wide.set(part);
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
@@ -120,12 +129,62 @@ export function cutShape(kind) {
     mids.push(new THREE.Vector3((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2)); reach.push(Math.max(hi[0] - lo[0], hi[2] - lo[2]) / 2);
     hot.push(p === NOSE || p === TAIL ? new THREE.Vector3(0, 0.2, zm) : new THREE.Vector3(root[p] * 1.1, mids[p].y, mids[p].z));
   }
-  g.dispose(); delete uncut[kind];
-  return (shapes[kind] = { geometry: geo, mids, reach, hot, tris: idx.length / 3 });
+  return { geometry: geo, mids, reach, hot, tris: idx.length / 3 };
+}
+// An aircraft of the player's own kinds, as a friend or a named ace flies it: its far-off shape is not built of closed parts, so it is cut by planes. What
+// sticks out past the root of the wing, and hangs together with the wing or lies along it, goes with the wing; tails and noseplanes stay on the body.
+export function cutCraft(g) {
+  const P = g.attributes.position.array, N = g.attributes.normal.array, C = g.attributes.color.array, I = g.index?.array, n = P.length / 3, T = (I ? I.length : n) / 3, at = k => (I ? I[k] : k), zm = 0.8;
+  let span = 0; for (let i = 0; i < n; i++) span = Math.max(span, Math.abs(P[i * 3]));
+  const out = Math.max(0.9, span * 0.3), up = new Int32Array(n), find = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, seen = new Map();
+  for (let i = 0; i < n; i++) up[i] = i;
+  const same = i => { const k = ((Math.round(P[i * 3] * 1e3) + 4e4) * 8e4 + Math.round(P[i * 3 + 1] * 1e3) + 4e4) * 8e4 + Math.round(P[i * 3 + 2] * 1e3), j = seen.get(k); if (j === undefined) seen.set(k, i); else up[find(i)] = find(j); };
+  for (let i = 0; i < n; i++) if (Math.abs(P[i * 3]) > out) same(i);
+  for (let t = 0; t < T; t++) for (const s of [1, -1]) { let a = -1; for (let k = 0; k < 3; k++) { const i = at(t * 3 + k); if (P[i * 3] * s <= out) continue; if (a >= 0) up[find(i)] = find(a); a = i; } }          // (what hangs together out there)
+  const lots = new Map();
+  const box = (i, v) => { const r = find(i); let c = lots.get(r); if (!c) lots.set(r, c = { lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9], part: -1 }); for (let d = 0; d < 3; d++) { if (v[d] < c.lo[d]) c.lo[d] = v[d]; if (v[d] > c.hi[d]) c.hi[d] = v[d]; } };
+  for (let i = 0; i < n; i++) if (Math.abs(P[i * 3]) > out) box(i, [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]);
+  for (let t = 0; t < T; t++) for (let k = 0; k < 3; k++) {          // (and where its faces come in over the root)
+    const i = at(t * 3 + k), s = Math.sign(P[i * 3]); if (Math.abs(P[i * 3]) <= out) continue;
+    for (const j of [at(t * 3 + (k + 1) % 3), at(t * 3 + (k + 2) % 3)]) if (P[j * 3] * s < out) { const u = (P[i * 3] - s * out) / (P[i * 3] - P[j * 3]); box(i, [s * (out + 1e-4), P[i * 3 + 1] + (P[j * 3 + 1] - P[i * 3 + 1]) * u, P[i * 3 + 2] + (P[j * 3 + 2] - P[i * 3 + 2]) * u]); }
+  }
+  const root = [0, 0, 0], half = [0, 0, 0];
+  for (const [part, s] of [[RIGHT, 1], [LEFT, -1]]) {
+    const own = [...lots.values()].filter(c => c.lo[0] * s > 0 && c.hi[0] * s > 0), wide = c => c.hi[0] - c.lo[0];
+    root[part] = s * out; half[part] = span - out; if (!own.length) continue;
+    const wing = own.reduce((a, c) => (wide(c) > wide(a) ? c : a));
+    for (const c of own) { const mid = (c.lo[2] + c.hi[2]) / 2, tall = c.hi[1] - c.lo[1]; if (c === wing || (mid > wing.lo[2] && mid < wing.hi[2] - 0.12 * (wing.hi[2] - wing.lo[2]) && tall < 1.6)) c.part = part; }
+  }
+  const cutAt = (x, y) => zm + 0.35 * y + 0.4 * Math.sin(x * 5.1 + y * 3.7) + 0.25 * Math.sin(y * 9.3 - x * 2.2);
+  const pos = [], nor = [], col = [], part = [], idx = [], loops = new Map();
+  const put = (p, v) => {
+    const near = p === RIGHT || p === LEFT ? Math.abs(v[0] - root[p]) / (half[p] * 0.22) : Math.abs(v[2] - cutAt(v[0], v[1])) / 1.4, k = 0.22 + 0.78 * clamp(near, 0, 1);
+    pos.push(v[0], v[1], v[2]); nor.push(v[3], v[4], v[5]); col.push(v[6] * k, v[7] * k, v[8] * k); part.push(p); return part.length - 1;
+  };
+  // cuts a flat piece in two where f goes through nothing: what lies on the plus side, what on the minus side, and the edge between
+  const cut = (poly, f) => {
+    const F = poly.map(f), plus = [], minus = [], edge = [];
+    for (let k = 0; k < poly.length; k++) {
+      const a = poly[k], b = poly[(k + 1) % poly.length], fa = F[k], fb = F[(k + 1) % poly.length];
+      (fa >= 0 ? plus : minus).push(a);
+      if (fa >= 0 !== fb >= 0) { const u = fa / (fa - fb), w = a.map((x, d) => x + (b[d] - x) * u); plus.push(w); minus.push(w); edge.push(w); }
+    }
+    return [plus, minus, edge];
+  };
+  const fan = (p, poly) => { if (poly.length < 3) return; const v = poly.map(x => put(p, x)); for (let k = 2; k < v.length; k++) idx.push(v[0], v[k - 1], v[k]); };
+  const rim = (p, edge) => { if (edge.length === 2) (loops.get(p) ?? loops.set(p, { p, e: [] }).get(p)).e.push(put(p, edge[0]), put(p, edge[1])); };
+  for (let t = 0; t < T; t++) {
+    let body = [], right = false, left = false;
+    for (let k = 0; k < 3; k++) { const i = at(t * 3 + k), o = i * 3; body.push([P[o], P[o + 1], P[o + 2], N[o], N[o + 1], N[o + 2], C[o], C[o + 1], C[o + 2]]); if (Math.abs(P[o]) > out) { const c = lots.get(find(i)); right ||= c.part === RIGHT; left ||= c.part === LEFT; } }
+    for (const [wing, s] of [[RIGHT, 1], [LEFT, -1]]) if (wing === RIGHT ? right : left) { const [off, rest, edge] = cut(body, v => v[0] * s - out); fan(wing, off); rim(wing, edge); body = rest; }          // (one face may run from tip to tip)
+    if (body.length < 3) continue;
+    const [tail, nose, edge] = cut(body, v => v[2] - cutAt(v[0], v[1])); fan(TAIL, tail); fan(NOSE, nose); rim(TAIL, edge); rim(NOSE, edge);
+  }
+  return finish(pos, nor, col, part, idx, loops, root, zm);
 }
 // For the viewer: a broken jet with its parts pulled `gap` metres apart (modelshot, shapeview: src/ends.js:buildBroken).
 export function buildBroken(kind = 'fighter', gap = 2) {
-  const S = cutShape(kind), g = S.geometry.clone(), P = g.attributes.position, A = g.attributes.aPart;
+  const S = kind.attributes ? cutCraft(kind) : cutShape(kind), g = S.geometry.clone(), P = g.attributes.position, A = g.attributes.aPart;
   for (let i = 0; i < P.count; i++) { const p = A.getX(i); P.setXYZ(i, P.getX(i) + (p === RIGHT ? gap : p === LEFT ? -gap : 0), P.getY(i), P.getZ(i) + (p === NOSE ? -gap : p === TAIL ? gap : 0)); }
   return g;
 }
@@ -138,24 +197,24 @@ class Piece {
   }
 }
 class Hulk {
-  constructor() { this.on = false; this.kind = 'fighter'; this.shape = null; this.of = null; this.tint = 0.45; this.w = 1; this.since = 0; this.pieces = Array.from({ length: PARTS }, () => new Piece()); }
+  constructor() { this.on = false; this.kind = 'fighter'; this.shape = null; this.of = null; this.r = this.g = this.b = 1; this.w = 1; this.since = 0; this.pieces = Array.from({ length: PARTS }, () => new Piece()); }
 }
 
 export class Ends {
   constructor(C, far) {
-    this.C = C; this.hulks = Array.from({ length: HULKS }, () => new Hulk()); this.last = ''; this.force = ''; this.mesh = {}; this.made = 0;
+    this.C = C; this.hulks = Array.from({ length: HULKS }, () => new Hulk()); this.last = ''; this.force = ''; this.mesh = {}; this.made = 0; this.soon = []; this.far = far;
     this.struck = new THREE.Vector3(); this.struckAt = -1;          // where the last round or missile went off, and when: says which side the damage is on
     for (const kind of ENEMY_KINDS) this.mesh[kind] = this._mesh(far);
     this.meshes = Object.values(this.mesh);
   }
   _mesh(far) {
     const mat = withFar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.25, side: THREE.DoubleSide }), far), first = mat.onBeforeCompile;
-    const at = Array.from({ length: HULKS * PARTS }, () => new THREE.Matrix4()), tint = new Float32Array(HULKS).fill(1);
+    const at = Array.from({ length: HULKS * PARTS }, () => new THREE.Matrix4()), tint = new Float32Array(HULKS * 3).fill(1);
     mat.onBeforeCompile = sh => {
       first(sh);
       sh.uniforms.uPart = { value: at }; sh.uniforms.uTint = { value: tint };
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', `#include <common>\nuniform mat4 uPart[${HULKS * PARTS}]; uniform float uTint[${HULKS}]; attribute float aPart;`)
+        .replace('#include <common>', `#include <common>\nuniform mat4 uPart[${HULKS * PARTS}]; uniform vec3 uTint[${HULKS}]; attribute float aPart;`)
         .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n mat4 partAt = uPart[gl_InstanceID * ${PARTS} + int(aPart + 0.5)]; objectNormal = mat3(partAt) * objectNormal;`)
         .replace('#include <color_vertex>', '#include <color_vertex>\n vColor.rgb *= uTint[gl_InstanceID];')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed = (partAt * vec4(position, 1.0)).xyz;');
@@ -172,11 +231,18 @@ export class Ends {
   _ready(kind) {
     const m = this.mesh[kind];
     if (!m) return null;
-    const S = cutShape(kind);
+    const S = m.whole ? (m.shape ??= cutCraft(m.whole)) : cutShape(kind);
     if (!m.cut) { m.cut = true; const g = m.geometry; for (const k of ['position', 'normal', 'color', 'aPart']) g.setAttribute(k, S.geometry.attributes[k]); g.setIndex(S.geometry.index); }
     return S;
   }
-  can(e) { return !!this.mesh[e.kind] && !e.craft && !e.friend; }
+  // An aircraft of the player's own kinds is about to fly with or against him (combat.js, _friendKind): F: { id, mesh }. Its broken shape is made in a frame of its own, soon after.
+  expect(F) {
+    const key = '*' + F.id;
+    if (this.mesh[key] || !F.mesh?.geometry) return;
+    const m = this.mesh[key] = this._mesh(this.far); m.whole = F.mesh.geometry; this.meshes.push(m); this.C.jet.scene.add(m); this.soon.push(key);
+  }
+  _key(e) { return e.craft ? '*' + e.craft.id : e.friend ? '*' + e.aircraft : e.kind; }
+  can(e) { return !!this.mesh[this._key(e)]; }
   get up() { let n = 0; for (const h of this.hulks) if (h.on) n++; return n; }
 
   clear() { for (const h of this.hulks) if (h.on) { for (const p of h.pieces) this._gone(p); if (h.of) h.of.hulk = null; h.on = false; h.of = null; } }
@@ -189,7 +255,8 @@ export class Ends {
     if (!this.can(e)) return null;
     let h = null; for (const x of this.hulks) if (!x.on) { h = x; break; }
     if (!h) return null;
-    h.shape = this._ready(e.kind); h.on = true; h.kind = e.kind; h.of = e; h.w = big(e); h.since = this.C.now; h.tint = 0.62; e.hulk = h;
+    const key = this._key(e), T = e.craft ? e.tint : null, k = 0.8;          // (its own paint, sooty where it tore: at six tenths of it every wreck was a black cut-out)
+    h.shape = this._ready(key); h.on = true; h.kind = key; h.of = e; h.w = big(e); h.since = this.C.now; h.r = k * (T?.[0] ?? 1); h.g = k * (T?.[1] ?? 1); h.b = k * (T?.[2] ?? 1); e.hulk = h;
     for (const p of h.pieces) { p.alive = true; p.loose = false; p.ribbon = -1; p.fire = false; p.age = 0; }
     return h;
   }
@@ -232,28 +299,38 @@ export class Ends {
     const fresh = C.now - this.struckAt < 0.05 && how !== 'beam', free = this.up < HULKS;
     if (fresh) _a.subVectors(this.struck, e.pos).applyQuaternion(_q.copy(e.quat).invert()); else _a.set(rnd(), 0, rnd());
     const l = _a.length() || 1, side = clamp(_a.x / l * 1.2, -1, 1), aft = clamp(_a.z / l * 1.2, -1, 1);
-    const o = this.about ??= { kind: '', size: 1, how: '', side: 0, aft: 0, height: 0, sea: true, sink: 0, cut: true, last: '' };
-    o.kind = e.kind; o.size = e.size; o.how = how; o.side = side; o.aft = aft; o.height = e.pos.y - land; o.sea = land <= 0; o.sink = -e.vel.y; o.cut = free && !far && this.can(e); o.last = this.last;
+    const o = this.about ??= { kind: '', size: 1, how: '', side: 0, aft: 0, height: 0, sea: true, sink: 0, cut: true, last: '', pipe: false };
+    o.kind = e.kind; o.size = e.size; o.how = how; o.side = side; o.aft = aft; o.height = e.pos.y - land; o.sea = land <= 0; o.sink = -e.vel.y; o.cut = free && !far && this.can(e); o.last = this.last; o.pipe = e.pipe >= 0;
     let end = this.force || chooseEnd(o);
     if (!o.cut && (end === 'wing' || end === 'parts' || end === 'skip')) end = 'dive';
     this.last = end;
     e.end = end; e.endT = 0; e.endN = 0; e.endSide = Math.abs(side) > 0.15 ? Math.sign(side) : Math.random() < 0.5 ? -1 : 1; e.burn = 0; e.aoa = 0;
     e.spin = (Math.random() < 0.5 ? -1 : 1) * (0.6 + Math.random() * 1.2) / w;
-    if (end === 'roll') { e.spin = e.endSide * (0.8 + Math.random() * 0.5) / Math.sqrt(w); e.fall = 4.5 + Math.random() * 3.5; }
+    if (end === 'roll') { const x = e.pipe >= 0 ? (e.anchors ?? enemyAnchors(e.kind)).nozzles[e.pipe]?.x : 0; if (x) e.endSide = Math.sign(x); e.spin = e.endSide * (0.8 + Math.random() * 0.5) / Math.sqrt(w); e.fall = 4.5 + Math.random() * 3.5; }
     else if (end === 'wing') { e.fall = 13 + Math.random() * 4; e.spin = -e.endSide * (2.1 + Math.random() * 0.9) / Math.sqrt(w); e.heading = Math.atan2(-e.fwd.x, -e.fwd.z); }
     else if (end === 'parts') e.fall = 0.3 + Math.random() * 0.6;
     else if (end === 'ball') e.fall = 1e-3;
     else if (end === 'skip') { e.fall = 40; e.spin = 0; }
     else e.fall = 14 + Math.random() * 6;
     if (far) e.fall = Math.min(e.fall, 3);          // (nobody is near enough to see it all the way down)
-    if (end === 'wing') { const h = this.take(e); if (h) { this.loosen(h, e.endSide > 0 ? RIGHT : LEFT, 20, true, false); C.explode(_b.copy(h.shape.hot[e.endSide > 0 ? RIGHT : LEFT]).applyQuaternion(e.quat).add(e.pos), 0.55 * w); return true; } }
+    if (end === 'wing') { const h = this.take(e), i = lost(e); if (h) { this.loosen(h, i, 20, true, false); C.explode(_b.copy(h.shape.hot[i]).applyQuaternion(e.quat).add(e.pos), 0.55 * w); return true; } }
     else if (end === 'skip') this.take(e);
     return end === 'ball';          // (its own is bigger, and comes at once)
+  }
+  // A big one hit hard, and still flying (combat.js, _hitEnemy): the engine nearest to the blow goes, once. Its pipe is dark from then on, and the fire and
+  // the smoke come from there (`e.pipe`: which). News: 'engine:out', the aircraft.
+  engineOut(e) {
+    const C = this.C, Z = (e.anchors ?? enemyAnchors(e.kind)).nozzles, w = big(e);
+    if (C.now - this.struckAt < 0.05) _a.subVectors(this.struck, e.pos).applyQuaternion(_q.copy(e.quat).invert()); else _a.set(rnd(9), 0, 0);
+    let i = 0; for (let k = 1; k < Z.length; k++) if (Math.abs(Z[k].x - _a.x) < Math.abs(Z[i].x - _a.x)) i = k;
+    e.pipe = i; _b.copy(Z[i]).applyQuaternion(e.quat).add(e.pos);
+    C.explode(_b, 0.4 * w); for (let k = 0; k < 2; k++) { C._throw(e, 4 + k, false); C.thrown?.pos.copy(_b); }
+    C.emit('engine:out', e);
   }
   // Where it burns: the fire and the smoke both start here (into out).
   burnsAt(e, out) {
     const A = e.anchors ?? enemyAnchors(e.kind), Z = A.nozzles;
-    if (e.end === 'wing' && e.hulk) out.copy(e.hulk.shape.hot[e.endSide > 0 ? RIGHT : LEFT]);
+    if (e.end === 'wing' && e.hulk) out.copy(e.hulk.shape.hot[lost(e)]);
     else if (e.end === 'roll') { let n = Z[0]; for (const z of Z) if (z.x * e.endSide > n.x * e.endSide) n = z; out.copy(n); if (Z.length < 2) out.x += e.endSide * 0.5; }
     else out.copy(Z[0]).multiplyScalar(0.6);
     return out.applyQuaternion(e.quat).add(e.pos);
@@ -357,7 +434,7 @@ export class Ends {
     const end = ENDS[code >> 1] ?? '';
     if (e.end === end && (e.hulk || (end !== 'wing' && end !== 'skip'))) return;
     e.end = end; e.endSide = code & 1 ? 1 : -1; e.endT = 0; e.endN = 0;
-    if (end === 'wing') { const h = this.take(e); if (h) this.loosen(h, e.endSide > 0 ? RIGHT : LEFT, 20, true, false); } else if (end === 'skip') this.take(e);
+    if (end === 'wing') { const h = this.take(e); if (h) this.loosen(h, lost(e), 20, true, false); } else if (end === 'skip') this.take(e);
   }
   again(e, low) {
     const C = this.C, land = C.ground ? Math.max(0, C.ground(e.pos.x, e.pos.z)) : 0;
@@ -417,7 +494,7 @@ export class Ends {
       const h = this.hulks[k];
       if (!h.on) continue;
       const m = this.mesh[h.kind], n = m.geometry.instanceCount++;
-      m.tint[n] = h.tint;
+      m.tint[n * 3] = h.r; m.tint[n * 3 + 1] = h.g; m.tint[n * 3 + 2] = h.b;
       for (let i = 0; i < PARTS; i++) {
         const p = h.pieces[i], M = m.at[n * PARTS + i];
         if (!p.alive || (!p.loose && !h.of)) { M.makeScale(0, 0, 0); continue; }
@@ -428,7 +505,8 @@ export class Ends {
       }
     }
     for (const m of this.meshes) m.visible = m.geometry.instanceCount > 0 || (warm && m === this.meshes[0]);
-    if (!warm && this.made < this.meshes.length && laid > 20 && laid % 4 === 0) { const kind = ENEMY_KINDS[this.made]; if (laid % 8) { if (!shapes[kind]) wholeShape(kind); } else { this._ready(kind); this.made++; } }
+    if (!warm && this.soon.length && laid % 4 === 2) this._ready(this.soon.shift());
+    if (!warm && this.made < ENEMY_KINDS.length && laid > 20 && laid % 4 === 0) { const kind = ENEMY_KINDS[this.made]; if (laid % 8) { if (!shapes[kind]) wholeShape(kind); } else { this._ready(kind); this.made++; } }
   }
   // The fire on one that is falling (combat.js, _drawJets), d metres from the camera.
   burns(S, e, d, now) {
