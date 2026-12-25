@@ -95,7 +95,7 @@ export function installWarning(game, { label, radio }) {
         continue;
       }
       let a = hud._way(p);
-      for (const o of [mine, lock]) if (o < 8) { const d = Math.atan2(Math.sin(a - o), Math.cos(a - o)); if (Math.abs(d) < 0.42) a = o + (d < 0 ? -0.42 : 0.42); }
+      for (const o of [mine, lock]) if (o < 8) { const d = Math.atan2(Math.sin(a - o), Math.cos(a - o)); if (Math.abs(d) < 0.56) a = o + (d < 0 ? -0.56 : 0.56); }
       const c = Math.cos(a), s = Math.sin(a), y0 = H / 2 - hud._lift(a, R, seat), run = (now * 2.5) % 1 * 5;
       let r = R; while (r > R * 0.65 && hud.thumbs(W / 2 + c * r, y0 + s * r)) r -= 8;          // (never under the buttons)
       for (let i = -1; i < 2; i++) { const o = i * 8, r0 = r + 5 - run, r1 = r0 - (i ? 13 : 21); g.moveTo(W / 2 + c * r0 - s * o, y0 + s * r0 + c * o); g.lineTo(W / 2 + c * r1 - s * o, y0 + s * r1 + c * o); }

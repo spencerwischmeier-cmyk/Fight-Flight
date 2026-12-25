@@ -409,7 +409,7 @@ export class Hud {
     this.word = P.dead ? '' : this.terrain ? 'TERRAIN' : sink > 25 && (flight.pos.y - (flight.floor ?? 40)) / sink < 2.8 ? 'PULL UP' : near < 1e9 ? 'MISSILE' : flight.stalled ? 'STALL' : '';
     // (and it is one of the places marks give way to, as wide as the words now under it: warning.js says in `lesson`)
     const half = Math.max(95, near < 1e9 ? this.lesson : 0), wp = this._wp, i = this.plates.indexOf(wp);
-    if (this.word) { this.claim(this.w / 2, this.warnY + 6, half * 2, 34); wp[0] = this.w / 2 - half; wp[1] = this.warnY - 11; wp[2] = this.w / 2 + half; wp[3] = this.warnY + (near < 1e9 ? 24 : 11); if (i < 0) this.plates.push(wp); }
+    if (this.word) { this.claim(this.w / 2, this.warnY + 6, half * 2, 34); wp[0] = this.w / 2 - half; wp[1] = this.warnY - 11; wp[2] = this.w / 2 + half; wp[3] = this.warnY + (near < 1e9 ? 28 : 11); if (i < 0) this.plates.push(wp); }
     else if (i >= 0) this.plates.splice(i, 1);
     // (the word beside the nearest missile's arc has its place before any name or distance: inside the arc, or to the right of
     // the chevron where the warning itself is in the way)
