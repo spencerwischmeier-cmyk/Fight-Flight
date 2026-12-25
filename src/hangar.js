@@ -9,7 +9,7 @@ import { aircraftAhead } from './ahead.js';
 import * as THREE from 'three';
 import { game, on, emit } from './game.js';
 import { Progress, KEY, PAY } from './progress.js';
-import { PAINTS, paintById } from './paint.js';
+import { PAINTS, RIVAL_PAINTS, paintById } from './paint.js';
 import { MEDALS, medalById } from './medals.js';
 import { UPGRADES, MAX_LEVEL, upgradeById, upgradePrice, effect, weaponPrice } from './upgrades.js';
 import { ENGINE, AGILITY, BOOST } from './flight.js';
@@ -444,7 +444,7 @@ export function install() {
   }
 
   // one button a scheme, showing its three main colours
-  const swatches = PAINTS.map(p => {
+  const swatches = [...PAINTS, ...RIVAL_PAINTS].map(p => {          // (a rival's is hidden until it is won)
     const b = document.createElement('button');
     b.dataset.paint = p.id;
     b.style.setProperty('--a', p.swatch[0]); b.style.setProperty('--b', p.swatch[1]); b.style.setProperty('--c', p.swatch[2]);
@@ -558,6 +558,7 @@ export function install() {
     for (const b of swatches) {
       const p = paintById(b.dataset.paint), owned = progress.owns('paint', p.id);
       mark(b, 'data-state', p.id === mine ? 'on' : owned ? 'owned' : 'locked');
+      if (p.won && b.hidden !== !owned) b.hidden = !owned;
       mark(b, 'aria-pressed', String(p.id === look));
       mark(b, 'aria-label', `${p.name}: ${p.id === mine ? 'in use' : owned ? 'owned' : num(p.price) + ' credits'}`);
     }
