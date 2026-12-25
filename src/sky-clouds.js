@@ -11,6 +11,10 @@
 //           heaps), 'sheet' (thin broken sheets), 'deck' (one layer from horizon to horizon, with rifts in it),
 //           'storm' (a deck with towers standing up out of it: `towers` [from, to] is the share of the sky without one
 //           and the share short of a full one, `tall` how high they go)
+//   open    ('few') [x, z, radius]: no cloud at all within so many metres of there
+//   thin    ('few') [[x, z, radius], ...]: a low thin sheet with holes in it over each of these places (the harbour towns); glow: how
+//           strongly the lights below colour the cloud there (left out: not at all; at most two places)
+//   shift   [across, down] moves the pattern, in shares of the world: so that a sky's rifts lie where they should
 //   lift    metres the whole layer is raised above its usual 1,400 m
 //   dense   how solid the cloud is (1 as at dusk; 0.5 lets light through)
 //   fill    how far a covered column is filled in between its lumps (a deck is 0.4 or so; 0 leaves heaps)
@@ -93,11 +97,24 @@ export function makeSkyClouds(spec, dusk, noise) {
   const [t0, t1] = spec.thick ?? [0.1, 0.2], from = spec.from ?? 0.5, to = spec.to ?? 0.65;
   if (spec.kind === 'few') {
     // only the hearts of dusk's biggest clouds are left standing, as tall as they were
-    for (let i = 0; i < N * N; i++) { cov[i] = 0.9 * smooth(from, to, dusk.cov[i]); top[i] = cov[i] > 0 ? dusk.top[i] : 0.04; }
+    const [ox, oz, or] = spec.open ?? [0, 0, 0], cell = 65536 / N, far = d => Math.abs(d - 65536 * Math.round(d / 65536));
+    for (let i = 0; i < N * N; i++) {
+      const away = or ? smooth(or, or * 1.25, Math.hypot(far((i % N + 0.5) * cell - ox), far((Math.floor(i / N) + 0.5) * cell - oz))) : 1;
+      cov[i] = 0.9 * smooth(from, to, dusk.cov[i]) * away; top[i] = cov[i] > 0 ? dusk.top[i] : 0.04;
+    }
+    const nz = spec.thin ? sampler(noise) : null;
+    for (const [tx, tz, r] of spec.thin ?? []) {
+      const n = Math.ceil(r / cell), cx = Math.floor(tx / cell), cz = Math.floor(tz / cell);
+      for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) {
+        const x = (cx + i) & (N - 1), z = (cz + j) & (N - 1), o = z * N + x, k = 1 - smooth(0.45, 1, Math.hypot(i, j) * cell / r);
+        const c = 0.72 * smooth(0.36, 0.58, nz(1, x / N * 5 + 0.3, z / N * 5 + 0.6) * 0.6 + k * 0.28) * Math.min(1, k * 2.5);
+        if (c > cov[o]) { cov[o] = c; if (top[o] < 0.075) top[o] = 0.045 + 0.03 * c; }
+      }
+    }
   } else {
     const nz = sampler(noise), c = new Float32Array(N * N), hist = new Uint32Array(1024);
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-      const u = x / N, v = y / N;
+      const u = x / N + (spec.shift?.[0] ?? 0), v = y / N + (spec.shift?.[1] ?? 0);
       const groups = nz(0, u * 3 + 0.13, v * 3 + 0.71);            // lumps about 5 km apart
       const regions = nz(0, u + 0.37, v + 0.61);                   // broad busy and empty areas
       let k;

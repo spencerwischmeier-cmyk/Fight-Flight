@@ -7,7 +7,7 @@ const shots = JSON.parse(process.argv[2] ?? '[]').map(s => ({ ...s, eval: s.eval
 const old = process.argv[3];
 const time = `(async () => {
   const w = __flight.world, r = __flight.renderer, gl = r.getContext(), px = new Float32Array(4), m = w.cloudPass.material, mine = m.fragmentShader, out = {};
-  const other = ${old ? `(await import(${JSON.stringify('/' + old)})).CLOUDS_FRAG` : 'null'};
+  const other = ${old ? `mine.slice(0, mine.search(/\\s*precision/)) + (await import(${JSON.stringify('/' + old)})).CLOUDS_FRAG` : 'null'};
   const run = (sky, frag) => {
     __flight.game.scenery.setSky(sky); m.fragmentShader = frag; m.needsUpdate = true;
     const once = i => { w.cloudPass.u.uFrame.value = i; w.cloudPass.render(r, w.cloudRT); r.setRenderTarget(null); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); gl.finish(); };

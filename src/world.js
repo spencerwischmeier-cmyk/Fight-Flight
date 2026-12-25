@@ -32,6 +32,14 @@ function target(w, h, depth) {
   return rt;
 }
 
+// How high above its lowest the tallest cloud of a weather map stands, in metres. Most skies fill a small part of the 5,000 m a
+// cloud may have, and a ray that passes over all of them then costs nothing.
+function ceilingOf(map) {
+  if (map.ceiling) return map.ceiling;
+  let t = 0.04; for (let i = 0; i < map.top.length; i++) if (map.cov[i] > 0.003 && map.top[i] > t) t = map.top[i];
+  return map.ceiling = Math.min(5000, t * 5000 + 40);
+}
+
 export class World {
   constructor(renderer, atmo, opts = {}) {
     this.renderer = renderer;
@@ -59,13 +67,14 @@ export class World {
       uDrift: { value: new THREE.Vector3() },                    // metres the wind has carried the weather map; z, how billowy the clouds are
       uCloudLook: { value: new THREE.Vector4(0, 0, 0, 0) },     // lift, thinning, fill: see setClouds() and shaders.js
     };
-    this.cloudLift = 0; this.cloudDense = 1; this.cloudFill = 0; this.cloudRag = 0;   // the same three numbers, for cloudAt() below
+    this.fullDense = 1; this.cloudLift = 0; this.cloudDense = 1; this.cloudFill = 0; this.cloudRag = 0;   // the same three numbers, for cloudAt() below
 
     this.cloudPass = new Pass(MARCH + CLOUDS_FRAG, {
       ...this.shared, ...this.field,
       uMarch: { value: new THREE.Vector4(0.022, 24, 900, 80) }, uLightN: { value: new THREE.Vector2(5, 0) },
       uSunE: { value: new THREE.Vector3() }, uAmbTop: { value: new THREE.Vector3() }, uAmbBot: { value: new THREE.Vector3() },
       uFrame: { value: 0 }, uHazeK: { value: 1 / 42000 }, uFlash: { value: new THREE.Vector4(0, 0, 0, 0) },
+      uCeiling: { value: ceilingOf(this.weather) }, uTownA: { value: new THREE.Vector4(0, 0, 0, 0) }, uTownB: { value: new THREE.Vector4(0, 0, 0, 0) },
     }, { defines: { ...MARCH_DEFINES } });
     this.prev = { uPrevPos: { value: new THREE.Vector3() }, uPrevRight: { value: new THREE.Vector3(1, 0, 0) }, uPrevUp: { value: new THREE.Vector3(0, 1, 0) }, uPrevFwd: { value: new THREE.Vector3(0, 0, -1) } };
     this.accumPass = new Pass(CLOUD_ACCUM_FRAG, {
@@ -82,7 +91,8 @@ export class World {
       uTime: { value: 0 }, uPixelAngle: { value: 0.001 }, uSunDisc: { value: 380 },
       // the rest of what a sky preset sets (applyAtmosphere below); these are the values for 'dusk'
       uWater: { value: new THREE.Vector3(0.010, 0.060, 0.085) }, uVeil: { value: new THREE.Vector4(0.52, 0.74, 0.40, 0.84) },
-      uVeilLook: { value: new THREE.Vector4(1, 1, 1, 0.30) }, uDisc: { value: new THREE.Vector2(0.0040, 0.0086) }, uStars: { value: 0 }, uGlint: { value: 1 }, uSea: { value: new THREE.Vector2(1, 0) },
+      uVeilLook: { value: new THREE.Vector4(1, 1, 1, 0.30) }, uDisc: { value: new THREE.Vector2(0.0040, 0.0086) }, uStars: { value: 0 }, uGlint: { value: 1 }, uBow: { value: 0 },
+      uTrailA: { value: new THREE.Vector4(0, 0, 1, 0) }, uTrailB: { value: new THREE.Vector4(0, 0, 0, 1) }, uHigh: { value: new THREE.Vector2(0, 0) }, uSea: { value: new THREE.Vector2(1, 0) },
     });
     this.cloudSun = 1; this.cloudAmb = 1;                  // a preset's own strength for sun and skylight on the clouds
     this.setQuality(this.qualityName);
@@ -122,16 +132,17 @@ export class World {
   // Take the light from the atmosphere as it now stands. `look` is the rest of a sky preset (sky.js): the sun or
   // moon's disc, stars, the high cloud sheet, the colour of the water. Nothing here adds work to a frame: it only
   // sets numbers the passes already read.
-  applyAtmosphere(look) {
+  // (`gently`: one step of a slow change, sky-change.js: the clouds remembered from earlier frames are near enough)
+  applyAtmosphere(look, gently) {
     const a = this.atmo, c = this.cloudPass.u, b = this.bgPass.u;
     if (look) {
       b.uSunDisc.value = look.disc; b.uDisc.value.set(look.discSize[0], look.discSize[1]); b.uStars.value = look.stars;
       b.uVeil.value.set(look.veil[0], look.veil[1], look.veil[2], look.veil[3]);
       b.uVeilLook.value.set(look.veilTint[0], look.veilTint[1], look.veilTint[2], look.veilK);
-      b.uWater.value.set(look.water[0], look.water[1], look.water[2]); b.uGlint.value = look.glint;
+      b.uWater.value.set(look.water[0], look.water[1], look.water[2]); b.uGlint.value = look.glint; b.uBow.value = look.bow ?? 0; b.uHigh.value.set(look.trails ?? 0, look.ice ?? 0);
       b.uSea.value.set(look.sea?.[0] ?? 1, look.sea?.[1] ?? 0);
       this.cloudSun = look.cloudSun; this.cloudAmb = look.cloudAmb;
-      this.reset = true;                                   // the clouds remembered from earlier frames are in the old light
+      if (!gently) this.reset = true;                      // the clouds remembered from earlier frames are in the old light
     }
     const e = a.sunIrradiance(3.4);
     c.uSunE.value.set(e[0], e[1], e[2]).multiplyScalar(this.cloudSun);
@@ -152,17 +163,29 @@ export class World {
       w.cov = map.cov; w.top = map.top;
       w.texture.image.data = map.data; w.texture.needsUpdate = true;
     }
-    this.cloudLift = look.lift ?? 0; this.cloudDense = look.dense ?? 1; this.cloudFill = look.fill ?? 0; this.cloudRag = look.ragged ?? 0;
+    this.cloudLift = look.lift ?? 0; this.cloudDense = this.fullDense = look.dense ?? 1; this.cloudFill = look.fill ?? 0; this.cloudRag = look.ragged ?? 0;
     this.cloudDrift = look.drift ?? 0; this.cloudBillow = look.billow ?? 0; this.field.uDrift?.value.set(0, 0, this.cloudBillow);
+    this.glows = look.glow ? look.thin : null;             // towns whose lamps light the cloud over them, [x, z, how far]
+    const cu = this.cloudPass?.u;
+    if (cu) { cu.uCeiling.value = ceilingOf(map ?? w); cu.uTownA.value.w = cu.uTownB.value.w = 0; this.glows?.forEach((t, i) => { if (i < 2) cu[i ? 'uTownB' : 'uTownA'].value.set(t[0], t[1], 1 / (t[2] * 0.42), 0.32 * look.glow); }); }
     this.field.uCloudLook.value.set(this.cloudLift, this.cloudDense - 1, this.cloudFill, this.cloudRag);
     this.reset = true;
   }
 
+  // How solid the clouds are, as a share of what their sky gives them: they thin out and gather as one sky becomes another.
+  // Whoever hides in one loses it as it goes.
+  thinClouds(share) {
+    this.cloudDense = (this.fullDense ?? 1) * share;
+    this.field.uCloudLook.value.y = this.cloudDense - 1;
+  }
+
   // Lightning (storm.js): lights the clouds round a point from inside, and the open sea and shore from above.
-  setFlash(x, y, z, k) {
+  // `near`: how much of it reaches the sea and the shore here (a storm beyond the horizon lights next to none).
+  setFlash(x, y, z, k, near = 1) {
     const f = this.cloudPass.u.uFlash.value, a = this.atmo.ambSky;
     if (k <= 0 && f.w === 0) return;
     f.set(x, y, z, k);
+    k *= near;
     this.bgPass.u.uAmbSky.value.set(a[0] + 0.35 * k, a[1] + 0.40 * k, a[2] + 0.50 * k);      // (back to the sky's own as k reaches 0)
   }
 
@@ -207,9 +230,9 @@ export class World {
     const S = 12 / 65536, wind = this.field.uWind.value, n = this._shape(x * S + wind.x, y * S + wind.y, z * S + wind.z);
     const fbm = n[1] * 0.625 + n[2] * 0.25 + n[3] * 0.125;
     const torn = ((n[0] - (fbm - 1)) / (2 - fbm) - 0.61) * 2.9, b = this.cloudBillow || 0;
-    const base = Math.min(1, Math.max(0, torn + (0.62 + (n[1] * 0.5 + n[2] * 0.3 + n[3] * 0.2 - 0.67) * 2.3 - torn) * b + this.cloudFill * cov * (1 - ss(0.24, 0.42, h)) * (this.cloudRag > 0 ? ss(0, this.cloudRag, h) : 1)));
-    const d = ((base - (1 - covH)) / covH - 0.15) / 0.85;        // the 0.15 stands in for the wisps eaten off the edges
-    return d <= 0 ? 0 : Math.min(1, d) * (0.6 + 0.8 * Math.min(1, hr)) * this.cloudDense;
+    const base = Math.min(1, Math.max(0, torn + (0.46 + (n[1] * 0.45 + n[2] * 0.27 + n[3] * 0.28 - 0.68) * 3.4 - torn) * b + this.cloudFill * cov * (1 - ss(0.24, 0.42, h)) * (this.cloudRag > 0 ? ss(0, this.cloudRag, h) : 1)));
+    const eaten = 0.15 - 0.11 * b, d = ((base - (1 - covH)) / covH - eaten) / (1 - eaten);        // (what the wisps eat off the edges)
+    return d <= 0 ? 0 : Math.min(1, d * (1 + 2 * b)) * (0.6 + 0.8 * Math.min(1, hr)) * this.cloudDense;
   }
 
   // One blended sample of the big cloud-shape noise, wrapping round at the edges.
@@ -253,6 +276,14 @@ export class World {
     this.bgPass.u.uPixelAngle.value = 2 * th / this.height;
   }
 
+  // Two airliners' worth of traffic high above everything: only the lines they draw are ever seen (shaders.js, trail()).
+  // Each crosses the repeating world for ever; these are the places of their nearest copies, from the camera.
+  _overhead(time) {
+    const c = this.shared.uCamPos.value, L = 65536, near = d => d - L * Math.round(d / L), u = this.bgPass.u;
+    const put = (v, x, z, dx, dz, speed) => v.set(near(x + dx * speed * time - c.x), near(z + dz * speed * time - c.z), dx, dz);
+    put(u.uTrailA.value, 36000, 30000, 0.829, -0.559, 236); put(u.uTrailB.value, 12000, 16000, -0.391, 0.920, 251);
+  }
+
   // Draws sky, sea and clouds into this.hdr. Whatever comes next (the jet) draws on top of it.
   render(camera, time, frame) {
     const r = this.renderer;
@@ -263,12 +294,17 @@ export class World {
     this.sunAtCamera = e;
     if (this.onRender) this.onRender(camera, time);       // the scenery places its islands for this camera (scenery.js)
     this.bgPass.u.uTime.value = time;
+    if (this.bgPass.u.uHigh.value.x > 0) this._overhead(time);
     // the wind: under dusk the noise blows through clouds that stand still; a sky with `drift` (metres a second) has the whole
     // map carried along and the noise with it, so a cloud keeps its shape and its shadow crosses the sea below it
     if (this.cloudDrift) {
       const x = time * this.cloudDrift * 0.92 % 65536, z = time * this.cloudDrift * 0.39 % 65536;
       this.field.uDrift.value.set(x, z, this.cloudBillow); this.field.uWind.value.set(-x * 12 / 65536, 0, -z * 12 / 65536);
     } else this.field.uWind.value.set(time * 0.0012, 0, time * 0.0005);
+    if (this.glows) for (let i = 0; i < this.glows.length && i < 2; i++) {      // (the copy of the town nearest the camera: the world repeats)
+      const t = this.glows[i], v = this.cloudPass.u[i ? 'uTownB' : 'uTownA'].value, c = this.shared.uCamPos.value;
+      v.x = t[0] - 65536 * Math.round((t[0] - c.x) / 65536); v.y = t[1] - 65536 * Math.round((t[1] - c.z) / 65536);
+    }
     this.cloudPass.u.uFrame.value = frame % 64;
 
     const next = 1 - this.accIdx;

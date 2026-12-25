@@ -8,6 +8,8 @@ import * as THREE from 'three';
 import { game, on, emit } from './game.js';
 import { SEEN_DEPTH, buildIslands, shadeIsland, heightAt, landBetween, nearestCopy, findBase, levelPad, findHeadland } from './island-shape.js';
 import { SKIES, duskFrom } from './sky.js';
+import { skyFade } from './sky-fade.js';
+import { makeSkyChange } from './sky-change.js';
 import { makeSkyClouds } from './sky-clouds.js';
 import { Storm } from './storm.js';
 import { TOWNS, PAD, SEGS, STACK, FAR, COUNTRY_GLSL, frameOf, spotOf, roadSegments, buildTown, townLamps } from './town.js';
@@ -310,6 +312,7 @@ void main() {
   // seen from below it, none is
   // (and a summit that stands up into a low cloud goes into it)
   float above = max(smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y), smoothstep(uCloudLow - 40.0, uCloudLow + 160.0, vWorld.y));
+  above *= 1.0 - step(uCloudLow, 700.0) * smoothstep(uCloudLow + 120.0, uCloudLow + 240.0, vWorld.y);      // (a hilltop stands clear out of a mist that lies on the sea)
   if (above > 0.0) { vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes); col = col * mix(1.0, cl.a, above) + cl.rgb * above; }
   gl_FragColor = vec4(col, alpha * uFade);
 }`;
@@ -439,7 +442,7 @@ export function install() {
   const shared = {
     uSkyLut: world.shared.uSkyLut, uSunDir: world.shared.uSunDir, uSunAz: world.shared.uSunAz,
     uWeather: world.field.uWeather, uDrift: world.field.uDrift, uNoise: { value: world.noise }, uCover: { value: makeGround() },
-    uCloudTex: jet.far.uCloudTex, uVeilRes: jet.far.uVeilRes,
+    uCloudTex: jet.far.uCloudTex, uVeilRes: jet.far.uVeilRes, uCloudDist: jet.far.uCloudDist,
     uSunLow: { value: new THREE.Vector3(low[0], low[1], low[2]) }, uSunHigh: { value: new THREE.Vector3(high[0], high[1], high[2]) },
     uAmbSky: { value: new THREE.Vector3(a[0], a[1], a[2]) },
     uCloudLow: { value: 1400 }, uTime: { value: 0 }, uAmbK: { value: look.amb }, uSunK: { value: look.sun }, uFill: { value: 0.13 },
@@ -688,7 +691,9 @@ export function install() {
     let fall = 1500;
     if (gorge) for (const f of gorge.falls) fall = Math.min(fall, Math.hypot(wrap(f.x - cx), wrap(f.z - cz), Math.max(0, camera.position.y - f.top)));
     falls = (1 - fall / 1500) ** 2;
-    if (storm.on) { if (jet.studio) storm.rest(); else weather(camera, time); }      // (it does not rain in the hangar's showroom)
+    change.step(time);
+    if (jet.studio) { if (storm.on || storm.wet) storm.rest(); }      // (it does not rain in the hangar's showroom)
+    else if (storm.on) weather(camera, time); else { storm.strength = 0.45 + 0.55 * (game.rig?.feel ?? 1); storm.update(camera, time); }
   };
 
   // ---- foul weather (storm.js): asleep under every sky but 'storm'. It is made now, with everything else, so the
@@ -763,10 +768,11 @@ export function install() {
     return sh;
   };
   let sky = 'dusk', skyMs = 0;
-  const setSky = name => {
+  const setSky = (name, again) => {
     const p = skies[name];
     if (!p) return false;
-    if (name === sky) return true;
+    if (change.to) { change.stop(); again = true; }       // (a slow change under way is dropped)
+    if (name === sky && !again) return true;
     const t = performance.now();
     atmo.use(name, p);                                    // the sky's colours, the sun or moon, the ambient light
     world.applyAtmosphere(p);                             // sea, clouds, the disc, stars, the high cloud sheet
@@ -787,11 +793,12 @@ export function install() {
     if (env) jet.scene.environment = env;
     jet.scene.environmentIntensity = p.env;
     shared.uCloudLow.value = 1400 + (p.cloud?.lift ?? 0);
-    storm.set(name === 'storm', cloudsOf(name), shared.uCloudLow.value, [atmo.ambSky[0] * 1.5, atmo.ambSky[1] * 1.5, atmo.ambSky[2] * 1.5]);
+    storm.set(name === 'storm', cloudsOf(name), shared.uCloudLow.value, [atmo.ambSky[0] * 1.5, atmo.ambSky[1] * 1.5, atmo.ambSky[2] * 1.5], { night: name === 'night', lamps: p.lamps });
     lit = 0; if (name !== 'storm') world.setFlash?.(0, 0, 0, 0);
+    const was = sky;
     sky = name; skyMs = Math.round(performance.now() - t);
     mood();
-    emit('sky:change', name);
+    if (was !== name) emit('sky:change', name);
     return true;
   };
   // Work a sky out ahead of time, a little each frame, without changing to it: its clouds, the hills' shadows and
@@ -807,6 +814,15 @@ export function install() {
     return true;
   };
   on('frame', () => { if (jobs.length) jobs.shift()(); });
+  // the slow way from one sky to another, for weather that turns in the middle of a flight (sky-change.js)
+  const change = makeSkyChange({ atmo, world, skies, storm, setSky, prepareSky, now: () => sky, busy: () => jobs.length > 0, light: p => {
+    lamps.value = skyLamps(p.lamps); storm.lamps = p.lamps;
+    const lo = atmo.sunIrradiance(0.03), hi = atmo.sunIrradiance(1.4), am = atmo.ambSky;
+    shared.uSunLow.value.set(lo[0], lo[1], lo[2]); shared.uSunHigh.value.set(hi[0], hi[1], hi[2]); shared.uAmbSky.value.set(am[0], am[1], am[2]);
+    look.amb = p.landAmb; look.sun = p.landSun;
+    if (!jet.studio) jet.scene.environmentIntensity = p.env;
+  } });
+
   on('mission:brief', m => prepareSky(m?.sky));           // (if the missions part says when a briefing opens)
 
   // every flight starts from the home sky unless a mission asks for another: back to it when flying ends.
@@ -817,7 +833,7 @@ export function install() {
     if (!skies[name]) return false;
     home = name;
     game.store?.set?.(HOME_KEY, name);
-    if (!game.started || game.mode === 'free') setSky(home);     // on the title screen and in free flight it shows at once
+    if (!game.started || game.mode === 'free') { if (home !== sky) skyFade(); setSky(home); }     // on the title screen and in free flight it shows at once
     else prepareSky(home);                                // a mission keeps its own sky; this one is ready for afterwards
     emit('sky:home', name);
     return true;
@@ -839,7 +855,8 @@ export function install() {
     archNear: (x, z) => (cleft ? archNear(homeOf(x - cleft.isl.x), homeOf(z - cleft.isl.z)) : 0),      // how high an arch within 700 m stands, for whoever flies by the ground ahead; 0 if none
     get falls() { return falls; },                        // how near the camera is to a waterfall, 0 to 1
     setWeather(name) { return setSky(name); },            // (the weather comes with the sky)
-    setSky,                                               // 'dusk' | 'dawn' | 'noon' | 'overcast' | 'night' | 'storm'; false if unknown
+    setSky(name) { if (skies[name] && name !== sky && game.photo?.on) skyFade(); return setSky(name); },      // 'dusk' | 'dawn' | 'mist' | 'noon' | 'overcast' | 'night' | 'storm' | 'rainbow'; false if unknown
+    changeSky: (name, seconds) => change.start(name, seconds),      // the weather turns: that sky, over so many seconds (16), without a jump
     get sky() { return sky; },
     setHomeSky,                                           // the sky for free flight and the title screen; kept on the device
     get homeSky() { return home; },
@@ -848,6 +865,7 @@ export function install() {
     skies: Object.keys(skies),
     gust: storm.gust,                                     // the storm's wind: k 0 (none) to 1, and the way it pushes, x and z (a unit vector)
     get rain() { return storm.rain; },                    // how hard it is raining on the jet, 0 to 1
+    get wet() { return storm.wet; },                      // how wet its glass is: rain, or the inside of a cloud
     storm,
     get skyMs() { return skyMs; },                        // how long the last change of sky took
     base,                                                 // { x, y, z, height, heading, island, length, parts: [{ kind, x, y, z, h, r }] } or null

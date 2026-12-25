@@ -1,6 +1,6 @@
 // The storm: rain on the air and on the lens, curtains of it under the tallest clouds, lightning, and gusts.
 // scenery.js makes one of these at start-up and tells it which sky is up; only 'storm' wakes it, and under every other
-// sky nothing here is drawn or worked out.
+// sky all it does is wet the glass in a cloud (_mist).
 //
 // What it costs while it is on: at most three draw calls (rain and drops 1, curtains 1, a bolt 1 for a third of a
 // second), about 1,600 triangles, no full-screen pass, no garbage. Above the rain clouds the rain is not drawn.
@@ -8,6 +8,7 @@
 // The thinking part (where a strike lands, how bright a flash is, the gusts) is plain numbers at the top, checked by
 // tools/scenerystormtest.node.mjs.
 import * as THREE from 'three';
+import { FarLights } from './far-lights.js';
 
 const WORLD = 65536, HALF = WORLD / 2;
 const near = d => d - WORLD * Math.floor((d + HALF) / WORLD);          // a distance on a world that repeats, the short way round
@@ -196,7 +197,9 @@ export class Storm {
     this.on = false; this.places = []; this.low = 950; this.light = [0.2, 0.22, 0.25];
     this.gust = { k: 0, x: 1, z: 0 };
     this.rain = 0;                                         // how hard it is raining on the jet, 0 to 1
+    this.wet = 0;                                          // how wet the glass is, 0 to 1: from the rain, or from the inside of any sky's cloud
     this.flash = 0;                                        // how bright the sky is lit this instant, 0 to 1 (eased by distance)
+    this.share = 1;                                        // how far the storm has come up, 0 to 1 (sky-change.js)
     this.strength = 1;                                     // scales every flash (the comfort setting may lower it)
     this.last = -1; this.next = 3; this.born = -9;
     this.strike = { x: 0, y: 0, z: 0, distance: 0, bolt: false };
@@ -231,27 +234,34 @@ export class Storm {
     this.bolt.name = 'lightning'; this.bolt.renderOrder = -6;
     for (const m of [this.drops, this.curtains, this.bolt]) { m.frustumCulled = false; m.visible = false; scene.add(m); }
     this.nearby = []; this.sorted = 0;
+    this.night = false; this.lamps = 0;                     // is it the night sky (lightning far off); how brightly the sky's lamps are lit
+    this.lights = shared.uCloudDist ? new FarLights(scene, shared) : null;
   }
   _rnd() { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647; }
 
   // Wake under the storm's sky (`map` is its weather map, `low` the bottom of its clouds, `light` the colour of its
   // daylight), or go back to sleep.
-  set(on, map, low, light) {
+  // `more`: { night, lamps } of the sky (lightning a long way off under the night's; the lights of far aircraft).
+  set(on, map, low, light, more) {
+    this.night = !!more?.night; this.lamps = more?.lamps ?? 0; if (this.night) this.places = rainPlaces(map); this.nightNext = -1; if (this.lights) this.lights.mesh.visible = false;
     this.on = on; this.last = -1; this.flash = 0; this.born = -9;
     for (const l of this.late) l.at = -1;
-    if (on) { if (this.map !== map) { this.map = map; this.places = rainPlaces(map); } this.low = this.uLow.value = low; this.light = light; this.uLight.set(light[0], light[1], light[2]); this.sorted = -9; }
-    else { this.drops.visible = this.curtains.visible = this.bolt.visible = false; this.rain = 0; this.gust.k = 0; }
+    if (light) this.uLight.set(light[0], light[1], light[2]);
+    if (on) { this.places = rainPlaces(map); this.low = this.uLow.value = low; this.light = light; this.sorted = -9; }
+    else { this.drops.visible = this.curtains.visible = this.bolt.visible = false; this.rain = this.wet = 0; this.gust.k = 0; }
   }
 
   // Out of sight for now, though its sky is still up: the hangar's showroom is open. The next update takes up afresh.
   rest() {
-    this.drops.visible = this.curtains.visible = this.bolt.visible = false; this.rain = 0; this.gust.k = 0; this.flash = 0; this.last = -1;
+    if (this.lights) this.lights.mesh.visible = false;
+    this.drops.visible = this.curtains.visible = this.bolt.visible = false; this.rain = this.wet = 0; this.gust.k = 0; this.flash = 0; this.last = -1;
     this.world.setFlash?.(0, 0, 0, 0);
   }
 
   // Once a frame, just before the picture is drawn.
   update(camera, time) {
-    if (!this.on) return;
+    this.lights?.update(camera.position, time, this.lamps);
+    if (!this.on) { if (this.night) this._farStrike(camera.position, time); this._mist(camera.position, time); return; }
     const c = camera.position, first = this.last < 0 || time < this.last, dt = first ? 0 : Math.min(0.1, time - this.last);
     if (first) { this.last = time; this.next = time + 2.5; this.was.copy(c); this.born = -9; this.sorted = -9; }
     this.last = time;
@@ -262,9 +272,11 @@ export class Storm {
     let wet = 0;
     for (let i = 0; i < this.nearby.length; i++) { const p = this.nearby[i], d = Math.hypot(near(p.x - c.x), near(p.z - c.z)); wet = Math.max(wet, 1 - d / (p.r * 2.4)); }
     const under = Math.min(1, Math.max(0, (this.low + 260 - c.y) / 260));
-    const want = under * (0.42 + 0.58 * Math.min(1, wet * 1.6));
+    this.gust.k *= this.share;
+    const want = this.share * under * (0.42 + 0.58 * Math.min(1, wet * 1.6));
     this.rain = first ? want : this.rain + (want - this.rain) * Math.min(1, dt * 1.5);
-    this.drops.visible = this.rain > 0.02;
+    this.wet = Math.max(this.rain, Math.min(1, 1.5 * (this.world.cloudAt?.(c.x, c.y, c.z) ?? 0)));
+    this.drops.visible = this.wet > 0.02;
     // how the air moves past the camera: worked out from where the camera was a frame ago, unless it has just been put somewhere else
     if (dt > 0.001) {
       const vx = near(c.x - this.was.x) / dt, vy = (c.y - this.was.y) / dt, vz = near(c.z - this.was.z) / dt, v = Math.hypot(vx, vy, vz);
@@ -279,7 +291,7 @@ export class Storm {
       this.off.x -= Math.floor(this.off.x); this.off.y -= Math.floor(this.off.y); this.off.z -= Math.floor(this.off.z);
     }
     this.was.copy(c);
-    this.u.uRain.value = this.rain; this.u.uWet.value = this.rain * 0.8;
+    this.u.uRain.value = this.rain; this.u.uWet.value = this.wet * 0.8;
     this.drops.geometry.instanceCount = DROPS + (this.world.qualityName === 'smooth' ? RAIN * 0.55 | 0 : RAIN);
 
     // lightning
@@ -293,13 +305,46 @@ export class Storm {
     for (const l of this.late) if (l.at > 0 && time >= l.at) { l.at = -1; this.thunder?.(l.distance); }
   }
 
+  // Under the night's sky: a storm beyond the horizon. Every 5 to 14 seconds a tower 17 to 34 km off is lit from inside, silent
+  // (its thunder would be a minute behind, and lost on the way). Nothing near is lit, and nobody is told.
+  _farStrike(c, time) {
+    if (this.nightNext < 0 || time < this.nightSeen) { this.nightNext = time + 3; this.born = -9; }
+    this.nightSeen = time;
+    if (time > this.nightNext && this.places.length) {
+      this.nightNext = time + 5 + 9 * this._rnd();
+      const from = Math.floor(this._rnd() * this.places.length);
+      for (let k = 0; k < this.places.length; k++) {
+        const p = this.places[(from + k) % this.places.length], d = Math.hypot(near(p.x - c.x), near(p.z - c.z));
+        if (d > 17000 && d < 34000) { const s = this.strike; s.x = p.x; s.z = p.z; s.y = 2600 + 1800 * this._rnd(); s.distance = d; s.bolt = false; this.born = time; break; }
+      }
+    }
+    const s = this.strike, f = flashAt(time - this.born) * this.strength;
+    this.world.setFlash?.(c.x + near(s.x - c.x), s.y, c.z + near(s.z - c.z), f * 1.6, 0.04);
+  }
+
+  // Under every other sky: a cloud flown through leaves drops on the lens (the same few beads as the rain's, no streaks),
+  // which blow off again outside. One question about the clouds a frame; nothing is drawn in clear air.
+  _mist(c, time) {
+    const dt = this.last < 0 || time < this.last ? 0 : Math.min(0.1, time - this.last), into = Math.min(1, 1.5 * (this.world.cloudAt?.(c.x, c.y, c.z) ?? 0));
+    this.last = time;
+    this.wet = dt ? this.wet + (into - this.wet) * Math.min(1, dt * (into > this.wet ? 1.1 : 0.6)) : into;
+    if (this.wet < 0.01) this.wet = 0;
+    const show = this.wet > 0.05;
+    if (this.drops.visible !== show) this.drops.visible = show;
+    if (!show) { this.was.copy(c); return; }
+    if (dt > 0.001) this.u.uSpeed.value = Math.min(1, Math.hypot(near(c.x - this.was.x), c.y - this.was.y, near(c.z - this.was.z)) / dt / 260);
+    this.was.copy(c);
+    this.u.uRain.value = 0; this.u.uWet.value = 0.65 * this.wet;
+    this.drops.geometry.instanceCount = DROPS;
+  }
+
   // The curtains nearest the camera, furthest first so they lie over each other properly.
   _place(c) {
     const list = this.nearby; list.length = 0;
     for (const p of this.places) { p.d = Math.hypot(near(p.x - c.x), near(p.z - c.z)); if (p.d < SEEN) list.push(p); }
     list.sort((a, b) => a.d - b.d);
     if (list.length > CURTAINS) list.length = CURTAINS;
-    for (let i = 0; i < list.length; i++) { const p = list[list.length - 1 - i]; this.at.setXYZW(i, c.x + near(p.x - c.x), c.z + near(p.z - c.z), p.r, 0.72); }
+    for (let i = 0; i < list.length; i++) { const p = list[list.length - 1 - i]; this.at.setXYZW(i, c.x + near(p.x - c.x), c.z + near(p.z - c.z), p.r, 0.72 * this.share); }
     this.at.needsUpdate = true;
     this.curtains.geometry.instanceCount = list.length; this.curtains.visible = list.length > 0;
   }
