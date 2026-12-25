@@ -1349,7 +1349,7 @@ function changeAircraft() {
   away = briefed.id;
   hush();
   ui.panel.hidden = true;
-  game.hangar.open({ tab: 'jets' });
+  game.hangar.open({ tab: 'jets', mission: briefed });          // (the hangar says which aircraft suit it: src/hangar-suits.js)
   // (however the hangar takes the name of a tab, make sure it is the aircraft that are showing: its own tab button)
   const tab = document.querySelector?.('#hangar [data-hg-tab="jets"]');
   if (tab?.getAttribute?.('aria-pressed') === 'false') tab.click?.();

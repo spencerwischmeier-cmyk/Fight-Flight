@@ -1,0 +1,185 @@
+// The showroom's row of things to work: canopy, undercarriage, weapon bay, flaps, air brake, swinging wings, the
+// stick's surfaces, two seconds of afterburner, and what hangs on the rails. hangar.js puts the row on the page; this
+// does the moving. The aircraft's own moving parts are asked for through `jet.show()`; the rest is done here, once a
+// drawn frame, after the jet has placed itself and before the picture is drawn. Nothing of it runs outside the showroom.
+import * as THREE from 'three';
+import { Hood } from './hangar-hood.js';
+import { Burner, setPlume } from './plume.js';
+
+// id, the word on its button, what the line over the row says while it is on and as it goes off, and the noise it makes.
+// `ask`: what the aircraft's movers are given. `by`: only for an aircraft with a mover that input turns. `runs`: seconds, then it ends by itself.
+export const WORKS = [
+  { id: 'hood', name: 'Canopy', on: 'Canopy open', off: 'Canopy shut', sound: 'gearDown' },
+  { id: 'gear', name: 'Gear', on: 'Gear up, on jacks', off: 'Standing on its wheels', by: 'gear', ask: { jacks: 1 }, sound: 'gearUp' },
+  { id: 'bay', name: 'Bay', on: 'Weapon bay shut', off: 'Weapon bay open', by: 'bay', ask: { bay: -1 }, sound: 'bayDoor' },
+  { id: 'flap', name: 'Flaps', on: 'Flaps and slats out', off: 'Flaps and slats in', by: 'flap', ask: { flap: 1 }, sound: 'gearDown' },
+  { id: 'brake', name: 'Brake', on: 'Air brake out', off: 'Air brake in', by: 'brake', ask: { brake: 1 }, sound: 'brakeOut' },
+  { id: 'sweep', name: 'Wings', on: 'Wings swept', off: 'Wings spread', by: 'sweep', ask: { sweep: 1 }, sound: 'gearDown' },
+  { id: 'stick', name: 'Stick', on: 'Stick and pedals, all the way round', off: 'Stick in the middle', runs: 6, sound: 'switch' },
+  { id: 'burner', name: 'Burner', on: 'Afterburner', off: 'Engines off', runs: 2.2, ask: { thrust: 1 }, sound: 'burnerLight', last: 'burnerOff' },
+  { id: 'rails', name: 'Weapons', on: 'Weapons off', off: 'Weapons on', sound: 'switch' },
+];
+export const workById = id => WORKS.find(w => w.id === id);
+// What an aircraft has to work: by its own movers, so a new one needs nothing said here.
+export function worksOf(model) {
+  const driven = by => !!model?.movers?.some?.(m => m?.by && by in m.by);
+  return WORKS.filter(w => (w.by ? driven(w.by) : w.id === 'hood' ? Hood.fits(model) : w.id === 'burner' ? !!model?.anchors?.flames?.length : w.id === 'rails' ? !!model?.anchors?.rails?.length : true)).map(w => w.id);
+}
+// The stick's round: back and forward, over to each side, then the pedals; `t` runs 0 to 1. Written into `out`.
+export function stickAt(t, out) {
+  const wave = (a, b) => (t > a && t < b ? Math.sin((t - a) / (b - a) * Math.PI * 2) : 0);
+  out.pitch = wave(0, 0.34); out.roll = wave(0.34, 0.68); out.yaw = wave(0.68, 1);
+  return out;
+}
+// The underside straight over a point (x, z) of the aircraft: the lowest skin there, or null.
+export function bellyOver(model, x, z) {
+  const g = model?.parts?.skin, P = g?.attributes?.position, ix = g?.index;
+  if (!P) return null;
+  let low = null;
+  for (let i = 0, n = ix ? ix.count : P.count; i + 2 < n; i += 3) {
+    const a = ix ? ix.getX(i) : i, b = ix ? ix.getX(i + 1) : i + 1, c = ix ? ix.getX(i + 2) : i + 2;
+    const ax = P.getX(a) - x, az = P.getZ(a) - z, bx = P.getX(b) - x, bz = P.getZ(b) - z, cx = P.getX(c) - x, cz = P.getZ(c) - z;
+    const u = bx * cz - cx * bz, v = cx * az - ax * cz, w = ax * bz - bx * az, s = u + v + w;
+    if (Math.abs(s) < 1e-9 || u / s < 0 || v / s < 0 || w / s < 0) continue;
+    const y = (u * P.getY(a) + v * P.getY(b) + w * P.getY(c)) / s;
+    if (low === null || y < low) low = y;
+  }
+  return low;
+}
+// Three jacks in one shape: a screw under a pad, three legs to the floor, a ring to tie them. The floor is at `floor(z)`.
+export function jacksFor(model, floor) {
+  const G = model?.anchors?.gear ?? [], box = model?.size?.box;
+  if (G.length < 3 || !box) return null;
+  const front = G.reduce((a, p) => (p.z < a.z ? p : a)), main = G.reduce((a, p) => (p.x > a.x ? p : a)), pos = [], col = [], nor = [], parts = [];
+  const YELLOW = [0.55, 0.34, 0.03], STEEL = [0.32, 0.34, 0.36];
+  const put = (geo, m, c) => { const g = geo.toNonIndexed(); g.applyMatrix4(m); pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); for (let i = 0; i < g.attributes.position.count; i++) col.push(...c); geo.dispose(); g.dispose(); };
+  const A = new THREE.Vector3(), B = new THREE.Vector3(), Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), M = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1);
+  const rod = (a, b, r, c) => { A.copy(b).sub(a); const l = A.length(); put(new THREE.CylinderGeometry(r, r, l, 8), M.compose(B.copy(a).add(b).multiplyScalar(0.5), Q.setFromUnitVectors(UP, A.normalize()), ONE), c); };
+  // (clear of the doors: the nose jack well behind the nose leg, the main ones outside the main legs)
+  const at = [[0, front.z + (main.z - front.z) * 0.45], [main.x + 0.85, main.z - 0.3], [-main.x - 0.85, main.z - 0.3]];
+  for (const [x, z] of at) {
+    const top = bellyOver(model, x, z), y0 = floor(z);
+    if (top === null || top - y0 < 0.5) continue;
+    const y = top - 0.02, neck = y0 + (y - y0) * 0.62, v = (a, b, c) => new THREE.Vector3(a, b, c);
+    put(new THREE.CylinderGeometry(0.1, 0.13, 0.05, 12), M.makeTranslation(x, y - 0.02, z), STEEL);
+    rod(v(x, y0 + 0.25, z), v(x, y - 0.03, z), 0.045, STEEL); rod(v(x, y0 + 0.3, z), v(x, neck, z), 0.085, YELLOW);
+    for (let k = 0; k < 3; k++) {
+      const a = k * Math.PI * 2 / 3 + 0.5, n = (k + 1) * Math.PI * 2 / 3 + 0.5, R = 0.62, f = v(x + Math.sin(a) * R, y0 + 0.04, z + Math.cos(a) * R), g = v(x + Math.sin(n) * R, y0 + 0.04, z + Math.cos(n) * R);
+      rod(f, v(x, neck, z), 0.032, YELLOW); rod(f, g, 0.022, YELLOW); rod(f, v(x, y0 + 0.32, z), 0.022, YELLOW);
+      put(new THREE.CylinderGeometry(0.09, 0.11, 0.05, 10), M.makeTranslation(f.x, y0 + 0.025, f.z), STEEL);
+    }
+    parts.push([x, y, z]);
+  }
+  if (!parts.length) return null;
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  out.userData.pads = parts;
+  return out;
+}
+
+const COOL = [0.72, 0.85, 1], FIRE = [1, 0.5, 0.2];      // the lamp behind the tail in the showroom (as jet.js sets it), and as the burner's light
+export function makeWorks(game) {
+  const on = new Set(), left = {}, sent = {}, stick = { pitch: 0, roll: 0, yaw: 0 }, fire = new Burner(), still = new THREE.Vector3(), v = new THREE.Vector3();
+  let hood = null, jacks = null, jackFor = null, lit = false, dark = 0, shown = null, changes = 0;
+  const jet = () => game.jet, able = () => typeof jet()?.show === 'function';
+  const play = name => { try { if (name) game.sound?.play?.(name); } catch { /* the show goes on without it */ } };
+  function tell() {
+    let any = false;
+    for (const k in sent) delete sent[k];
+    for (const id of on) { const a = workById(id)?.ask; if (a) { Object.assign(sent, a); any = true; } }
+    if (on.has('stick')) { Object.assign(sent, stickAt(1 - left.stick / workById('stick').runs, stick)); any = true; }
+    try { jet()?.show?.(any ? sent : null); } catch (e) { console.error('The aircraft would not show its moving parts:', e); }
+  }
+  // another aircraft on show: nothing of the last one is held out
+  function fresh() { const m = jet()?.model; if (shown !== m) { if (shown && (on.size || hood?.at || lit)) rest(true); shown = m; } }
+  // Work one of them (on, or off again). Gives the words for the line over the row, or null if there is nothing to work.
+  function work(id, want) {
+    const w = workById(id);
+    if (!w || !able() || !worksOf(jet().model).includes(id)) return null;
+    fresh();
+    const now = want ?? !on.has(id);
+    if (now === on.has(id)) return now ? w.on : w.off;
+    if (now) on.add(id); else on.delete(id);
+    changes++;
+    if (w.runs) left[id] = now ? w.runs : 0;
+    if (id === 'hood') { hood ??= new Hood(jet()); hood.set(now); }
+    if (id === 'burner') fire.fresh = false;          // (it lights and dies in its own time, even the first time)
+    play(now || !w.last ? w.sound : w.last);
+    tell();
+    return now ? w.on : w.off;
+  }
+  // everything back as it was. `atOnce`: no easing (the hangar has shut, another aircraft is on show)
+  function rest(atOnce = false) {
+    const had = on.size > 0;
+    if (had) changes++;
+    on.clear(); left.stick = left.burner = 0;
+    hood?.set(false);
+    if (had) tell();
+    if (atOnce) { hood?.drop(); quench(); if (jacks) jacks.visible = false; if (jet()?.stage?.wheels) jet().stage.wheels.visible = true; }
+    return had;
+  }
+  function quench() {
+    const j = jet();
+    fire.lit = false; fire.reach = fire.flash = fire.puff = fire.power = fire.heat = 0; dark = 0;
+    if (lit && j?.burn && j.studio) { j.burn.distance = 0; j.burn.decay = 2; j.burn.color.setRGB(...COOL); }
+    lit = false;
+  }
+  // Two seconds of afterburner on the parked aircraft: the same flames and the same fire as in flight. The one light the
+  // showroom has behind the tail goes down to the pipes for it, and lights the floor there.
+  function burn(dt, j) {
+    const want = on.has('burner') ? 1 : 0;
+    if (!want && fire.reach <= 0 && fire.heat < 0.02 && fire.puff <= 0) { if (lit) quench(); return; }
+    lit = true;
+    fire.update(Math.min(dt, 0.1), want, 0, 0.6);
+    const shut = j.petals?.uPinch?.value ?? 0, wide = 0.66 * (j.flameWide ?? 1) * (1 - shut);
+    j.flames.forEach((f, i) => {
+      f.visible = !!f.userData.on && fire.reach > 0;
+      if (!f.visible) return;
+      f.scale.set(wide, wide * (f.userData.tall ?? 1), wide);
+      setPlume(f, fire, j.time, still, i * 0.37);
+    });
+    const h = fire.heat * fire.heat, glow = fire.power * fire.reach;
+    j.glow?.color?.setRGB(0.02 + 9.5 * h * (0.35 + 0.65 * fire.heat), 0.01 + 4.6 * h * h, 2.3 * h * h * h);
+    j.petals?.uHot?.value.set(fire.heat + 0.12 * want, glow + 2 * fire.flash * fire.flash);
+    const L = j.burn;
+    if (!L) return;
+    if (glow > 0.02 || want) {
+      dark = 1; L.distance = 26; L.decay = 1.3; L.color.setRGB(...FIRE);
+      L.intensity = 260 * glow * (0.92 + 0.08 * Math.sin(j.time * 23 + 2 * Math.sin(j.time * 9.1))) + 260 * fire.flash * fire.flash;
+      L.position.copy(j.burnAt); L.position.z += 1.4; L.position.applyQuaternion(j.group.quaternion).add(j.group.position);
+    } else {                          // (out: the showroom's own light comes up again)
+      dark = Math.max(0, dark - dt * 1.6);
+      L.distance = 0; L.decay = 2; L.color.setRGB(...COOL); L.intensity *= 1 - dark;
+    }
+  }
+  function stand(j) {
+    const up = 1 - (j.showIn?.now?.gear ?? 1), S = j.stage;
+    if (up <= 0.001) { if (jacks?.visible) { jacks.visible = false; if (S?.wheels) S.wheels.visible = true; } return; }
+    if (jackFor !== j.model) {
+      jackFor = j.model;
+      const b = Math.tan(-(j.tilt ?? 0)), geo = jacksFor(j.model, z => (j.floorAt ?? -1.9) + b * z);
+      if (jacks) { jacks.geometry.dispose(); jacks.geometry = geo ?? new THREE.BufferGeometry(); }
+      else { jacks = new THREE.Mesh(geo ?? new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.15 })); jacks.castShadow = jacks.receiveShadow = true; jacks.name = 'jacks'; }
+      jacks.userData.ok = !!geo;
+    }
+    if (jacks.parent !== j.group) j.group.add(jacks);
+    jacks.visible = jacks.userData.ok;
+    if (S?.wheels) S.wheels.visible = up < 0.35;
+  }
+  function frame(dt) {
+    const j = jet();
+    if (!j?.studio || !j.model) { if (on.size || hood?.at || lit) rest(true); return; }
+    fresh();
+    for (const id of ['stick', 'burner']) if (on.has(id)) {
+      left[id] -= Math.min(dt, 0.1);
+      if (left[id] <= 0) work(id, false); else if (id === 'stick') tell();
+    }
+    hood?.step(dt);
+    if (on.has('rails') && j.stores) {
+      for (const k in j.stores.mesh) j.stores.mesh[k].count = 0;
+      const R = j.mirror?.stores; if (R) for (const k in R) R[k].count = 0;
+    }
+    stand(j); burn(dt, j);
+  }
+  return { work, rest, frame, isOn: id => on.has(id), get changes() { return changes; }, get on() { return [...on]; }, list: () => (able() ? worksOf(jet().model) : []), get hood() { return hood; }, get fire() { return fire; }, get jacks() { return jacks; } };
+}

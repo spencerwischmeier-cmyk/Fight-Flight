@@ -394,7 +394,7 @@ const fly = secs => { game.time += secs; };
   const seen = off => { const q = W.copy(off).applyQuaternion(flight.quat).add(at).project(cam); return { x: q.x * 0.5 + 0.5, y: 0.5 - q.y * 0.5 }; };
   const from = off => { W.copy(off).applyQuaternion(flight.quat).add(at); return { d: cam.position.distanceTo(W), up: cam.position.y - W.y, z: cam.position.z - at.z, x: cam.position.x - at.x }; };
   // two made-up aircraft measured as buildAircraft hands them back: a small single and a big swing-wing twin
-  const small = { size: { span: 8, length: 11, height: 3.6, box: new THREE.Box3(v3(-4, -1.9, -5.5), v3(4, 1.7, 5.5)) }, movers: [{ name: 'flapR', by: { flap: 0.6 } }, { name: 'legN', by: { gear: 1 } }],
+  const small = { size: { span: 8, length: 11, height: 3.6, box: new THREE.Box3(v3(-4, -1.9, -5.5), v3(4, 1.7, 5.5)) }, movers: [{ name: 'flapR', by: { flap: 0.6 } }, { name: 'brk', by: { brake: 1 } }, { name: 'legN', by: { gear: 1 } }],
     anchors: { eye: v3(0, 0.8, -2.6), gun: v3(0.4, -0.3, -4.4), flames: [v3(0, 0.1, 5.2)], gear: [v3(0, -1.9, -3.2), v3(1.3, -1.9, 0.9), v3(-1.3, -1.9, 0.9)] } };
   const big = { size: { span: 20, length: 21, height: 5.4, box: new THREE.Box3(v3(-10, -2.6, -11), v3(10, 2.8, 10)) }, movers: [{ name: 'wingR', by: { sweep: 0.8 } }, { name: 'flapR', by: { flap: 0.6 }, parent: 'wingR' }],
     anchors: { eye: v3(0, 1.1, -6.2), gun: v3(-0.7, 0.2, -7.5), flames: [v3(1.1, -0.2, 9.4), v3(-1.1, -0.2, 9.4)], gear: [v3(0, -2.6, -6.8), v3(2.4, -2.6, 1.6), v3(-2.4, -2.6, 1.6)] } };
@@ -451,34 +451,38 @@ const fly = secs => { game.time += secs; };
   check('the key 5 takes the look at the wheels', H.fixed === 'wheels');
   H.lookFrom(null); for (let i = 0; i < 120; i++) place();
   check('let go, the aim eases back to the middle of the aircraft', H.fixed === null && H.view.aim === 0 && Math.abs(seen(V.set(0, 0, 0)).x - H.view.cx) < 0.01);
+  const hgp = $('hangar');
   // the looks row: with the panel only while "Look closer" is on (a phone); a wide screen is the page's CSS and a media query
   check('on a phone the looks are not on the page beside the panel', $('hg-looks').hidden === true);
   H.lookCloser(true);
-  check('"Look closer" brings the looks; with nothing to move the aircraft\'s parts, no "Move" button', $('hg-looks').hidden === false && $('hg-move').hidden === true && H.move() === false && H.moved === null);
+  check('"Look closer" brings the looks; with nothing to move the aircraft\'s parts, no "Parts" button', $('hg-looks').hidden === false && $('hg-move').hidden === true && H.move('flap') === false && H.moved === null);
   H.lookCloser(false);
-  // moving parts on show: the drawing code's `show(inputs)`
+  // the aircraft worked by hand (round 13): the drawing code's `show(inputs)`, a button for each thing this one has
   const showed = [];
-  game.jet.show = inp => { showed.push(inp); };
-  wear(small); H.lookCloser(true);
-  check('with `jet.show` there is a "Move" button beside the looks', $('hg-move').hidden === false && $('hg-moved').textContent === '' && H.moved === null && H.moves.length === 5);
-  const names = [];
-  for (let i = 0; i < 5; i++) { $('hg-move').click(); names.push(H.moved); }
-  check('each press shows the next: flaps and slats, airbrake, stick over, pipes open, then back to rest (no swing wing on this one)',
-    names.join() === 'Flaps and slats out,Airbrake out,Stick over,Pipes open,' && JSON.stringify(showed) === JSON.stringify([{ flap: 1 }, { brake: 1 }, { pitch: 0.6, roll: -0.6 }, { thrust: 1 }, null]), JSON.stringify({ names, showed }));
-  check('...the words name what is shown, and go when it is back at rest', $('hg-moved').hidden === true && $('hg-move').attrs['aria-pressed'] === 'false');
-  wear(big); showed.length = 0; names.length = 0;
-  for (let i = 0; i < 3; i++) { key('keydown', 'KeyM'); names.push(H.moved); }
-  check('an aircraft with a mover driven by `sweep` shows its wings swept (M is the key)', names.join() === 'Flaps and slats out,Airbrake out,Wings swept' && JSON.stringify(showed.at(-1)) === '{"sweep":1}'
-    && $('hg-moved').textContent === 'Wings swept' && $('hg-moved').hidden === false && $('hg-move').attrs['aria-pressed'] === 'true', JSON.stringify({ names, showed }));
+  game.jet.show = inp => { showed.push(inp && { ...inp }); };
+  wear(small); H.lookCloser(true); emit('frame', 1 / 60);
+  const work = id => $('hg-works').kids?.find?.(b => b.dataset?.work === id) ?? $('hg-works').children.find(b => b.dataset.work === id);
+  check('with `jet.show` there is a "Parts" button beside the looks, and its row is away until it is pressed', $('hg-move').hidden === false && $('hg-works').hidden === true && H.moved === null);
+  $('hg-move').click();
+  check('the row has what this aircraft has to work, and nothing it has not (no swing wing on this one)', $('hg-works').hidden === false && !H.moves.includes('sweep') && H.moves.includes('flap') && work('sweep').hidden === true && work('flap').hidden === false, H.moves.join());
+  work('flap').click(); work('brake').click();
+  check('each stays out until it is pressed again, more than one at a time, and the line over the row says what was done', JSON.stringify(showed.at(-1)) === '{"flap":1,"brake":1}' && H.moved === 'Air brake out' && work('flap').attrs['aria-pressed'] === 'true', JSON.stringify(showed));
+  work('flap').click();
+  check('...pressed again it goes back', JSON.stringify(showed.at(-1)) === '{"brake":1}' && H.moved === 'Flaps and slats in' && work('flap').attrs['aria-pressed'] === 'false');
+  wear(big); emit('frame', 1 / 60); work('sweep').click();
+  check('another aircraft on show starts at rest; one with a mover driven by `sweep` has its wings to work', H.moves.includes('sweep') && JSON.stringify(showed.at(-1)) === '{"sweep":1}' && $('hg-moved').textContent === 'Wings swept', JSON.stringify(showed.slice(-3)));
+  key('keydown', 'KeyM');
+  check('M puts the row away', $('hg-works').hidden === true); key('keydown', 'KeyM');
+  // the long lens: a pinch past the nearest the camera walks; turned by hand, the view stays on what was looked at
+  H.lookFrom('cockpit', true); place(); hgp.fire('wheel', { deltaY: -3000, target: { closest: () => null } }); for (let i = 0; i < 60; i++) place();
+  check('a pinch from a look goes on into the long lens, still aimed at the same part', H.fixed === null && H.view.tele > 0.5 && H.view.aim > 0.5, JSON.stringify({ tele: H.view.tele, aim: H.view.aim }));
+  hgp.fire('wheel', { deltaY: 60000, target: { closest: () => null } }); for (let i = 0; i < 120; i++) place();
+  check('backed right out, it is the whole aircraft again', H.view.tele === 0 && H.view.zoom === 0 && H.view.aim === 0, JSON.stringify(H.view));
   H.lookCloser(false);
-  check('leaving "Look closer" puts everything back', H.moved === null && showed.at(-1) === null && $('hg-moved').hidden === true);
-  H.lookCloser(true); H.move(); H.move();
-  const n = showed.length;
-  game.jet.airframe = game.jet.airframe === 'sf26' ? 'dl9' : 'sf26'; emit('frame', 1 / 60);
-  check('another aircraft on show starts with everything at rest', H.moved === null && showed.length === n + 1 && showed.at(-1) === null);
-  H.move(3);
+  check('leaving "Look closer" puts everything back and the row away', H.moved === null && showed.at(-1) === null && $('hg-moved').hidden === true && $('hg-works').hidden === true);
+  H.lookCloser(true); H.move('brake');
   H.close();
-  check('leaving the hangar puts everything back', H.moved === null && showed.at(-1) === null && H.move() === false);
+  check('leaving the hangar puts everything back', H.moved === null && showed.at(-1) === null && H.move('brake') === false);
   delete game.jet.show; delete game.jet.model; delete game.jet.floorY; delete game.jet.eye; flight.quat.copy(quatWas);
   // every aircraft says its age, the fight is told it, and the card shows it
   const eras = Object.fromEntries(AIRFRAMES.filter(a => !a.prize).map(a => [a.id, a.era]));
