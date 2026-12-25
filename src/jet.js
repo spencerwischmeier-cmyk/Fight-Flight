@@ -10,6 +10,7 @@ import { buildMissileShape } from './enemy-shapes.js';
 import { game, emit, on } from './game.js';
 import { SKIES } from './sky.js';
 import { Hurt, hurtSpots, HURT_PARS, HURT, HURT_ROUGH, HURT_METAL } from './jet-hurt.js';
+import { Worn, coldAt, WORN_PARS, WORN_LEAN, WORN } from './jet-worn.js';
 import { Tally } from './jet-tally.js';
 import { gunPlan } from './jet-mount.js';
 import { SHEET, finishSkin, paintJet, paintCanopy, paintNozzle, runSteps } from './jet-paint.js';
@@ -543,18 +544,20 @@ const SKIN_NORMAL = /* glsl */`
   float swell = fract(sin(dot(cell, vec2(12.99, 78.23))) * 43758.5); swell = (swell * swell * 1.3 - 0.12) * 0.075 * (1.0 - smoothstep(0.05, 0.16, skinPx));
   vec2 si = sin(bay), sw = si * cos(bay) * si.yx * si.yx * swell;
   lean += skinFin ? sw.yx : sw;
+${WORN_LEAN}
   normal = normalize(tbn * vec3(lean * normalScale, sqrt(max(0.05, 1.0 - dot(lean, lean)))));
+${WORN}
 }`;
-function withScorch(m, U, grain = { value: null }, soak = { value: 0 }) {
+function withScorch(m, U, grain = { value: null }, soak = { value: 0 }, worn = new Worn()) {
   const veiled = m.onBeforeCompile;
   m.onBeforeCompile = sh => {
     veiled(sh);
-    sh.uniforms.uHurt = U; sh.uniforms.uWound = U.wounds ?? new Hurt().wounds; sh.uniforms.uGrain = grain; sh.uniforms.uSoak = soak;
+    sh.uniforms.uHurt = U; sh.uniforms.uWound = U.wounds ?? new Hurt().wounds; sh.uniforms.uGrain = grain; sh.uniforms.uSoak = soak; sh.uniforms.uWorn = worn.worn; sh.uniforms.uNose = worn.nose;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vHurtAt; attribute vec3 aHome;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHurtAt = position + aHome;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + HURT_PARS + SKIN_PARS)
+      .replace('#include <common>', '#include <common>\n' + HURT_PARS + SKIN_PARS + WORN_PARS)
       .replace('#include <map_fragment>', '#include <map_fragment>\n' + SKIN + HURT)
       .replace('#include <normal_fragment_maps>', SKIN_NORMAL)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(clamp(roughnessFactor + (skinSheen.g - 0.5) * 0.42 + skinGrain * 0.12 + skinGrime * 0.2, 0.24, 1.0), 0.32, skinBare);\nroughnessFactor = mix(roughnessFactor, 0.13 + 0.22 * skinSheen.g, uSoak * (0.55 + 0.45 * smoothstep(0.35, 0.6, skinSheen.r)));\n' + HURT_ROUGH)
@@ -728,7 +731,7 @@ function withSlits(m) {
   return m;
 }
 
-function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0, 0.86, -4.8) }, hurt = { value: 0 }, day = { value: new THREE.Vector2(1, 1) }, grain = { value: null }, soak = { value: 0 }) {
+function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0, 0.86, -4.8) }, hurt = { value: 0 }, day = { value: new THREE.Vector2(1, 1) }, grain = { value: null }, soak = { value: 0 }, worn = undefined) {
   // (`own`: takes its envMapIntensity as its own share of the surroundings' light, see withVeil)
   const own = m => { m.userData.shine = true; m.userData.day = day; return veil(m); };
   // (the petals' picture is painted as dark as rubber, where burnt metal gives back some 6 to 20 parts in a hundred: lifted here, all of it alike)
@@ -737,7 +740,7 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
   const skin = withScorch(own(new THREE.MeshStandardMaterial({
     map: paint.map, roughnessMap: paint.orm, metalnessMap: paint.orm, normalMap: paint.normal,
     roughness: 1, metalness: 1, envMapIntensity: 1.0,
-  })), hurt, grain, soak);
+  })), hurt, grain, soak, worn);
   // The cockpit opening is painted with a low alpha (see paintJet). From the pilot's seat it is cut out of the
   // skin (alpha under 0.5 goes); from outside it stays, as the dark floor under the glass. See render().
   skin.alphaTest = 0.15;
@@ -780,7 +783,7 @@ export async function lookPreview(id, opts = {}) {
   }; return m; };
   const petals = { uPipe: { value: [0, 1, 2, 3].map(i => (model.anchors.flames[Math.min(i, model.anchors.flames.length - 1)] ?? new THREE.Vector3(0, 0, 99)).clone()) }, uPinch: { value: opts.pinch ?? 0.2 }, uHot: { value: new THREE.Vector2(opts.boost ?? 0, opts.boost ?? 0) } };
   const hurt = new Hurt(opts.hurt ?? 0); hurt.fit(opts.spots ?? hurtSpots(model));
-  const mats = makeMaterials(plain, paint, petals, { value: (model.anchors.head ?? model.anchors.eye).clone() }, hurt, undefined, { value: makeNoise2D() });
+  const mats = makeMaterials(plain, paint, petals, { value: (model.anchors.head ?? model.anchors.eye).clone() }, hurt, undefined, { value: makeNoise2D() }, { value: opts.wet ?? 0 }, new Worn().set(opts.worn));
   finishSkin(mats.skin, scheme);
   mats.lights.emissiveIntensity = 1.3 * (opts.dark ?? 0);
   if (!model.parts.frame) mats.canopy = mats.canopyFramed;
@@ -846,11 +849,12 @@ export class Jet {
     this.head = { value: new THREE.Vector3() };                  // the middle of the pilot's helmet, for the pilot's colours
     this.hurt = new Hurt();                                      // how scorched the skin is, 0 to 1 (the fight's damage)
     this.day = { value: new THREE.Vector2(1, 1) };                // how much of the sun and the sky the paint gives back (see render)
+    this.worn = new Worn();                                      // salt, oil and frost on the skin (jet-worn.js)
     this.soak = { value: 0 };                                     // how wet the rain has made the skin, 0 to 1 (it dries a good deal slower than it wets)
     // (enemies and friends stand in the same light: withFar in effects.js. Their paint is mixed about half as light again
     // as the player's, so each sky takes a little more off it: `others` in src/grade.js)
     this.far.uDay = this.farDay = { value: new THREE.Vector2(1, 1) };
-    this.mats = makeMaterials(veil, paint, this.petals, this.head, this.hurt, this.day, { value: world?.noise ?? null }, this.soak);
+    this.mats = makeMaterials(veil, paint, this.petals, this.head, this.hurt, this.day, { value: world?.noise ?? null }, this.soak, this.worn);
     this.veil = veil;
     this.own = m => { m.userData.shine = true; m.userData.day = this.day; return veil(m); };      // (as makeMaterials does for the jet's own surfaces)
     this.skin = this.mats.skin;
@@ -1339,7 +1343,8 @@ export class Jet {
 
   update(dt, flight) {
     this.time += dt;
-    { const rain = game.scenery?.rain ?? 0, s = this.soak; s.value += (rain - s.value) * (dt > 0.25 || dt < 1e-5 ? 1 : 1 - Math.exp(-dt * (rain > s.value ? 1.2 : 0.18))); }
+    { const rain = this.studio ? 0 : Math.max(game.scenery?.rain ?? 0, 0.45 * (game.scenery?.wet ?? 0)), s = this.soak;      // (in a cloud the skin goes damp)
+    s.value += (rain - s.value) * (dt > 0.25 || dt < 1e-5 ? 1 : 1 - Math.exp(-dt * (rain > s.value ? 1.2 : 0.18))); }
     const studio = this.studio;
     this.group.position.copy(flight.pos);
     // (in the showroom the aircraft stands level, facing the way it was heading)
@@ -1382,7 +1387,9 @@ export class Jet {
     showHurt(this, game.combat?.player?.damage ?? 0, studio, dt);      // (holes, torn plates, a lost fin tip)
     // the fight's damage shows on the skin (it comes on over a moment; a fresh aircraft is clean at once)
     const hurt = studio ? 0 : Math.min(1, Math.max(0, (game.combat?.player?.damage ?? 0) / 100));
-    this.hurt.show(hurt, dt);
+    this.hurt.show(hurt, dt, this.hurtSide);
+    if (studio) this.worn.wash();
+    else { const p = flight.pos, S = game.scenery; this.worn.update(dt, { low: p.y - Math.max(0, this.groundY ?? 0), sea: !((this.groundY ?? 0) > 1), rain: S?.rain ?? 0, cloud: S?.wet ?? 0, cold: coldAt(S?.north, p.x, p.z), mach: flight.mach ?? 0.8 }); }
     // the engines (their own power as they wind up, where the flight model gives it; else the throttle)
     const b = studio ? 0 : flight.spool ?? flight.boost ?? 0, shut = this.pinch * (1 - input.thrust), wide = PIPE_R * this.flameWide * (1 - shut);
     this.petals.uPinch.value = shut;
@@ -1549,6 +1556,7 @@ export class Jet {
       this.sun.position.copy(focus).addScaledVector(sunDir, 40);
     }
     this.sun.target.position.copy(focus);
+    if (this.worn.frost > 0.01) this.worn.nose.value.set(0, 0, -1).applyQuaternion(this.group.quaternion).transformDirection(camera.matrixWorldInverse);
     const G = this.glass.clear.userData.look; G.uSunLit.value.set(e[0], e[1], e[2]); G.uWet.value.set(studio ? 0 : this.soak.value, (this.time ?? 0) % 3600); G.uSunAt.value.copy(sunDir); if (camera.matrixWorldInverse) { camera.updateMatrixWorld(); G.uSunAt.value.transformDirection(camera.matrixWorldInverse); }
     for (const t of this.trails) {
       if (studio) break;

@@ -5,7 +5,7 @@
 
 export const PATTERNS = ['plain', 'twotone', 'splinter', 'stripes', 'waves', 'digital', 'metal'];
 export const EDGES = ['none', 'tips', 'tail', 'both'];
-export const BADGES = ['none', 'ring', 'flame', 'bolt', 'peaks', 'wave', 'wolf', 'kestrel', 'lantern', 'anchor', 'crown', 'spear', 'comet'];
+export const BADGES = ['none', 'ring', 'flame', 'bolt', 'peaks', 'wave', 'wolf', 'kestrel', 'lantern', 'anchor', 'crown', 'spear', 'comet', 'stag', 'ram', 'owl', 'compass', 'hornet', 'orca'];      // (add at the end: a design keeps the place)
 
 // ---- colours: '#rrggbb' in and out
 const parts = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
@@ -147,12 +147,58 @@ const SHAPES = {
   kestrel: [poly(-1, 0.3, -0.7, 0, -0.34, -0.02, 0.1, -0.5, 0.86, -0.92, 0.6, -0.46, 0.94, -0.52, 0.52, -0.1, 0.84, -0.1, 0.36, 0.2, 0.98, 0.56, 0.86, 0.72, 0.2, 0.5, -0.2, 0.86, -0.24, 0.5, -0.56, 0.34, -0.78, 0.36)],
   lantern: [poly(-0.42, -0.5, 0.42, -0.5, 0.56, 0.62, -0.56, 0.62), poly(-0.26, -0.32, 0.26, -0.32, 0.36, 0.46, -0.36, 0.46), poly(0, -0.2, 0.17, 0.16, 0, 0.36, -0.17, 0.16), poly(-0.66, 0.72, 0.66, 0.72, 0.66, 0.92, -0.66, 0.92), poly(-0.3, -0.58, 0.3, -0.58, 0.12, -0.8, -0.12, -0.8)],
 };
+// Six more (round 13), with curves. Written as strokes of a pen (M L Q C Z, as in an SVG picture) and turned once, when first
+// drawn, into plain outlines: solid pieces all wound one way and holes the other, laid down in ONE fill, so pieces may lie
+// over each other and a see-through colour still comes out even. `half`: only the right half is written, the left mirrors it.
+const trace = d => {
+  const out = []; let at = [0, 0];
+  for (const [, c, n] of d.matchAll(/([MLQC])([^MLQCZ]*)/g)) {
+    const v = n.trim().split(/[\s,]+/).map(Number);
+    if (c === 'M' || c === 'L') for (let i = 0; i < v.length; i += 2) out.push(at = [v[i], v[i + 1]]);
+    else for (let i = 0, m = c === 'Q' ? 4 : 6; i < v.length; i += m) {
+      const b = [at, ...Array.from({ length: m / 2 }, (_, j) => [v[i + j * 2], v[i + j * 2 + 1]])];
+      for (let k = 1; k <= 12; k++) { let q = b; while (q.length > 1) q = q.slice(1).map((p, j) => [q[j][0] + (p[0] - q[j][0]) * k / 12, q[j][1] + (p[1] - q[j][1]) * k / 12]); out.push(q[0]); }
+      at = b[b.length - 1];
+    }
+  }
+  return out;
+};
+// a horn or an antler: a line that starts `w0` wide and ends `w1` wide
+const horn = (line, w0, w1) => {
+  const n = line.length, off = s => line.map((p, i) => { const a = line[Math.max(0, i - 1)], b = line[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, w = s * (w0 + (w1 - w0) * i / (n - 1)) / 2; return [p[0] - (b[1] - a[1]) / l * w, p[1] + (b[0] - a[0]) / l * w]; });
+  return [...off(1), ...off(-1).reverse()];
+};
+const spiral = (x, y, a0, a1, r0, r1, n = 40) => Array.from({ length: n }, (_, i) => { const t = i / (n - 1), a = a0 + (a1 - a0) * t, r = r0 + (r1 - r0) * t; return [x + Math.cos(a) * r, y + Math.sin(a) * r]; });
+const disc = (x, y, r, n = 24) => spiral(x, y, 0, 2 * Math.PI * (n - 1) / n, r, r, n);
+const DRAWN = {
+  stag: () => ({ half: true, solid: [trace('M0 -0.16 L0.15 -0.2 L0.2 -0.06 C0.34 -0.2 0.46 -0.22 0.6 -0.2 C0.54 0 0.42 0.1 0.24 0.1 L0.2 0.4 C0.18 0.56 0.17 0.66 0.16 0.78 C0.14 0.92 0.08 0.98 0 0.98'),
+    horn(trace('M0.08 -0.16 C0.16 -0.52 0.86 -0.3 0.66 -1'), 0.13, 0.03), horn(trace('M0.32 -0.4 C0.36 -0.52 0.26 -0.66 0.32 -0.92'), 0.09, 0.02), horn(trace('M0.6 -0.5 C0.78 -0.46 0.94 -0.54 0.98 -0.8'), 0.09, 0.02), horn(trace('M0.12 -0.28 C0.12 -0.4 0.06 -0.44 0.08 -0.62'), 0.08, 0.02)],
+    hole: [trace('M0.08 0.16 L0.18 0.08 L0.16 0.22'), trace('M0 0.78 L0.08 0.74 L0.05 0.84 L0 0.88'), trace('M0.3 -0.02 C0.38 -0.1 0.44 -0.12 0.5 -0.13 C0.46 -0.02 0.4 0.02 0.3 0.03')] }),
+  ram: () => { const h = spiral(0.54, -0.14, -2.7, 3.6, 0.44, 0.13), w = i => 0.32 + (0.05 - 0.32) * i / 39;
+    return { half: true, solid: [trace('M0 -0.56 L0.16 -0.52 C0.27 -0.2 0.24 0.1 0.2 0.36 C0.18 0.54 0.19 0.64 0.18 0.72 C0.16 0.88 0.1 0.96 0 0.96'), horn(h, 0.32, 0.05)],
+      hole: [trace('M0.07 0.06 L0.19 -0.04 L0.18 0.11'), trace('M0.03 0.76 L0.12 0.7 L0.08 0.82'), ...[7, 11, 15, 19, 23, 27].map(i => { const p = h[i], a = Math.atan2(p[1] + 0.14, p[0] - 0.54), r = Math.hypot(p[0] - 0.54, p[1] + 0.14), o = r + w(i) * 0.52, n = r - w(i) * 0.12; return [[a - 0.05, o], [a + 0.05, o], [a + 0.02, n]].map(([b, q]) => [0.54 + Math.cos(b) * q, -0.14 + Math.sin(b) * q]); })] }; },
+  owl: () => ({ half: true, solid: [trace('M0 -0.76 C0.12 -0.76 0.2 -0.82 0.38 -1 C0.42 -0.76 0.42 -0.52 0.32 -0.34 L0.3 -0.2 C0.36 0.16 0.26 0.5 0 0.62'), trace('M0.3 -0.3 C0.46 -0.62 0.76 -0.74 1 -0.72 L0.98 -0.36 L0.87 -0.38 L0.85 -0.06 L0.73 -0.1 L0.69 0.2 L0.57 0.13 L0.5 0.4 L0.36 0.28 L0.24 0.34'), trace('M0 0.5 L0.15 0.48 L0.21 0.9 L0.11 0.84 L0.06 1 L0 0.92')],
+    hole: [disc(0.175, -0.55, 0.125), trace('M0 -0.46 L0.05 -0.4 L0 -0.22'), trace('M0 -0.04 L0.13 -0.12 L0.13 -0.06 L0 0.02'), trace('M0 0.14 L0.15 0.05 L0.14 0.12 L0 0.21'), trace('M0 0.32 L0.12 0.24 L0.11 0.3 L0 0.39'), trace('M0.4 -0.34 C0.54 -0.5 0.7 -0.58 0.9 -0.6 L0.9 -0.55 C0.7 -0.52 0.56 -0.44 0.43 -0.29')], more: [disc(0.165, -0.55, 0.06)] }),
+  compass: () => { const o = { solid: [], hole: [] };
+    for (let k = 7; k >= 0; k--) { const a = k * Math.PI / 4, long = k % 2 ? 0.52 : 0.88, b = k % 2 ? 0.17 : 0.2, at = (t, r) => [Math.sin(a + t) * r, -Math.cos(a + t) * r];
+      o.solid.push([[0, 0], at(-Math.PI / 4, b), at(0, long), at(Math.PI / 4, b)]); if (!(k % 2)) o.hole.push([at(0.13, 0.17), at(0.028, long - 0.17), at(0.72, b * 0.86)]); }
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + 0.16; const p = Array.from({ length: 12 }, (_, i) => a + (Math.PI / 2 - 0.32) * i / 11); o.solid.push([...p.map(t => [Math.sin(t) * 0.98, -Math.cos(t) * 0.98]), ...p.reverse().map(t => [Math.sin(t) * 0.86, -Math.cos(t) * 0.86])]); }
+    return o; },
+  hornet: () => ({ half: true, solid: [trace('M0 -0.78 C0.16 -0.78 0.24 -0.64 0.17 -0.5 L0 -0.46'), horn(trace('M0.07 -0.72 C0.1 -0.86 0.18 -0.96 0.34 -1'), 0.06, 0.03), trace('M0 -0.48 C0.26 -0.48 0.3 -0.2 0.17 -0.04 L0 0'), trace('M0 -0.02 L0.09 -0.01 C0.36 0.08 0.34 0.44 0.2 0.68 C0.12 0.82 0.05 0.88 0 1'),
+    trace('M0.16 -0.38 C0.46 -0.76 0.96 -0.66 1 -0.36 C0.98 -0.14 0.6 -0.12 0.18 -0.26'), trace('M0.17 -0.2 C0.5 -0.14 0.8 0.04 0.76 0.3 C0.6 0.4 0.32 0.16 0.14 -0.08')],
+    hole: [trace('M0 0.18 Q0.18 0.22 0.36 0.14 L0.36 0.24 Q0.18 0.32 0 0.28'), trace('M0 0.42 Q0.16 0.46 0.36 0.38 L0.36 0.47 Q0.16 0.55 0 0.51'), trace('M0 0.63 Q0.1 0.66 0.3 0.6 L0.3 0.67 Q0.1 0.74 0 0.71'), trace('M0.09 -0.7 L0.18 -0.66 L0.14 -0.58'), trace('M0.34 -0.4 C0.54 -0.56 0.8 -0.54 0.88 -0.42 C0.76 -0.46 0.56 -0.46 0.34 -0.34')] }),
+  orca: () => ({ solid: [trace('M-0.98 0.1 C-0.86 -0.36 -0.36 -0.62 0.02 -0.52 C0.06 -0.7 0.14 -0.88 0.3 -1 C0.3 -0.8 0.32 -0.6 0.36 -0.42 C0.6 -0.24 0.74 0.06 0.76 0.36 C0.82 0.5 0.9 0.58 1 0.64 C0.88 0.7 0.76 0.68 0.68 0.6 C0.68 0.74 0.64 0.88 0.54 0.98 C0.46 0.84 0.46 0.64 0.55 0.44 C0.4 0.2 0.14 0.1 -0.14 0.16 C-0.16 0.34 -0.24 0.5 -0.38 0.62 C-0.48 0.48 -0.5 0.32 -0.44 0.18 C-0.66 0.26 -0.86 0.26 -0.98 0.1')],
+    hole: [trace('M-0.68 -0.16 C-0.62 -0.28 -0.48 -0.32 -0.38 -0.26 C-0.44 -0.16 -0.56 -0.12 -0.68 -0.16'), trace('M-0.88 0.1 C-0.62 0.16 -0.3 0.06 0 0.04 C0.26 0.04 0.44 0.16 0.52 0.32 C0.36 0.16 0.12 0.08 -0.14 0.12 C-0.42 0.18 -0.7 0.24 -0.88 0.1'), trace('M0.28 -0.3 C0.42 -0.24 0.52 -0.12 0.58 0.02 C0.46 -0.08 0.36 -0.14 0.22 -0.18')] }),
+};
+const outlines = new Map(), turn = (p, s) => (Math.sign(p.reduce((a, q, i) => { const n = p[(i + 1) % p.length]; return a + q[0] * n[1] - n[0] * q[1]; }, 0)) === s ? p : [...p].reverse());
+const outlineOf = id => { let o = outlines.get(id); if (!o) { const d = DRAWN[id](), both = l => (d.half ? l.flatMap(p => [p, p.map(q => [-q[0], q[1]])]) : l); outlines.set(id, o = [...both([...d.solid, ...(d.more ?? [])]).map(p => turn(p, 1)), ...both(d.hole).map(p => turn(p, -1))]); } return o; };
 // `side`: -1 draws it the other way round (an underside, a far face); `up`: -1 where the sheet's own measure runs up
 export function drawBadge(g, id, x, y, r, col, side = 1, up = 1) {
   if (!id || id === 'none') return;
   g.save(); g.translate(x, y); g.scale(r * side, r * up);
   g.fillStyle = g.strokeStyle = col; g.lineJoin = 'miter'; g.lineCap = 'butt';
   if (SHAPES[id]) { g.beginPath(); for (const s of SHAPES[id]) { s.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); } g.fill('evenodd'); }
+  else if (DRAWN[id]) { g.beginPath(); for (const s of outlineOf(id)) { s.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); } g.fill(); }
   else if (id === 'flame') {
     g.beginPath(); g.moveTo(0.1, -1); g.bezierCurveTo(0.2, -0.5, 0.75, -0.2, 0.7, 0.38); g.bezierCurveTo(0.66, 0.8, 0.34, 1, 0, 1); g.bezierCurveTo(-0.4, 1, -0.7, 0.72, -0.7, 0.3);
     g.bezierCurveTo(-0.7, 0, -0.5, -0.2, -0.42, -0.5); g.bezierCurveTo(-0.26, -0.36, -0.2, -0.24, -0.16, -0.08); g.bezierCurveTo(0.02, -0.34, 0.1, -0.6, 0.1, -1); g.closePath();
