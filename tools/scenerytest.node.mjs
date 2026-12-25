@@ -2,13 +2,14 @@
 // usage: node tools/scenerytest.node.mjs
 import { WORLD, buildIslands, heightAt, landBetween, shadeIsland, countTriangles, nearestCopy } from '../src/island-shape.js';
 import { Flight } from '../src/flight.js';
+const cpuNow = () => { const c = process.cpuUsage(); return (c.user + c.system) / 1000; };      // (this process's own time: another busy program must not fail a check)
 
 let fails = 0;
 const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, extra); };
 
-const t0 = performance.now();
+const t0 = cpuNow();
 const islands = buildIslands();
-const ms = performance.now() - t0;
+const ms = cpuNow() - t0;
 const at = (x, z) => heightAt(islands, x, z);
 const byName = n => islands.find(s => s.name === n);
 check('islands build quickly', ms < 1500, `${Math.round(ms)} ms here for ${islands.length} islands`);
@@ -134,10 +135,10 @@ check('islands build quickly', ms < 1500, `${Math.round(ms)} ms here for ${islan
   let best = 0, smooth = 0;
   for (const s of islands) { const far = s.kind === 'gorge' ? 4 : 1; best += countTriangles(s, far); smooth += countTriangles(s, far * 2); }      // (Cleftmoor as it is drawn from anywhere else; close to, in parts: scenerygorgetest)
   check('at most about 60,000 triangles on Best looking, far fewer on Smoothest', best <= 62000 && smooth < best / 3, `${best} and ${smooth}`);
-  const s = byName('Harrow'), t = performance.now(), sh = shadeIsland(s, 0.342, -0.94, 0.0244), n1 = s.n + 1;
+  const s = byName('Harrow'), t = cpuNow(), sh = shadeIsland(s, 0.342, -0.94, 0.0244), n1 = s.n + 1;
   let lit = 0, dark = 0, land = 0;
   for (let i = 0; i < s.h.length; i++) if (s.h[i] > 0) { land++; if (sh.lit[i] > 200) lit++; else if (sh.lit[i] < 50) dark++; }
-  check('the low sun lights some of the mountain and leaves long shadows on the rest', lit > land * 0.1 && dark > land * 0.2, `${Math.round(lit / land * 100)}% lit, ${Math.round(dark / land * 100)}% in shadow, ${Math.round(performance.now() - t)} ms`);
+  check('the low sun lights some of the mountain and leaves long shadows on the rest', lit > land * 0.1 && dark > land * 0.2, `${Math.round(lit / land * 100)}% lit, ${Math.round(dark / land * 100)}% in shadow, ${Math.round(cpuNow() - t)} ms`);
 }
 
 console.log(fails ? `${fails} FAILED` : 'all passed');
