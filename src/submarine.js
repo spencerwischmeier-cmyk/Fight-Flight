@@ -65,6 +65,13 @@ export class Submarine extends Cruiser {
   // On the surface, and what can be hit can be hit; under: there, and not to be seen but for its shape
   get up() { return this.phase === 'armoured' && (this.st === 'top' || (this.st !== 'deep' && this.pos.y > -7)); }
   get under() { return this.phase === 'armoured' && !this.up; }
+  // For the radar: about where it will come up, null while it is up or not there. k grows from 0 to 1 over its last twenty seconds
+  // under, and the guess closes in with it (900 m out at first): { x, z, k }, the same object every time
+  get hint() {
+    if (!this.busy || this.phase !== 'armoured' || (this.st !== 'deep' && this.st !== 'rise')) return null;
+    const H = this._hint ??= { x: 0, z: 0, k: 0 }, k = H.k = this.st === 'rise' ? 1 : clamp(1 - this.stT / 20, 0, 1), a = this.upN * 2.4 + 1, off = 900 * (1 - k);
+    const at = this.st === 'rise' ? this.pos : this.goal; H.x = at.x + Math.cos(a) * off; H.z = at.z + Math.sin(a) * off; return H;
+  }
   count(kind) { let n = 0; for (const e of this.slots) if (this.left[e.fortI] && e.fort.kind === kind) n++; return n; }
   get health() { if (!this.busy || this.phase === 'falling') return 0; let have = 0, all = 0; for (const e of this.slots) { all += e.maxHp; if (this.left[e.fortI]) have += Math.max(0, e.hp); } return all ? have / all : 0; }
   get spent() { return this.salvos <= 0 || !this.count('door') || !(this.count('radar') || this.count('engine')); }          // it has no reason to dive again, or cannot
