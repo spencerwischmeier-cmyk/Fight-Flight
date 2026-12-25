@@ -832,7 +832,6 @@ export class Sound {
       this._cue(d, 'fight', true);
       if (this._wants('fight')) { d.gain.gain.setTargetAtTime(d.level, this.ctx.currentTime, 0.05); d.since = performance.now(); d.el.play().catch(() => {}); }
     });
-    this.order = [];
     this.stingEnd = 0;
   }
 
@@ -853,9 +852,10 @@ export class Sound {
     if (!list.length) return false;
     let track = list[0];
     if (kind === 'fight') {         // the fight tracks play in a shuffled order, never the same one twice running
-      const of = list === MUSIC[want] ? want : 'fight'; if (this.orderOf !== of) { this.orderOf = of; this.order = []; }
-      if (!this.order.length) { this.order = list.slice().sort(() => Math.random() - 0.5); if (this.order.length > 1 && this.order[0] === this.lastTrack) this.order.push(this.order.shift()); }
-      track = this.lastTrack = this.order.shift();
+      // (each kind goes on through its own shuffled pile, whatever came between)
+      const of = list === MUSIC[want] ? want : 'fight', piles = this.piles ??= {}; let P = piles[of];
+      if (!P?.length) { const was = P?.last; P = piles[of] = list.slice().sort(() => Math.random() - 0.5); if (P.length > 1 && P[0] === was) P.push(P.shift()); }
+      track = this.lastTrack = P.last = P.shift();
     }
     deck.el.src = `${BASE}music/${track[0]}.mp3`;
     deck.level = track[1] ?? 1; deck.kind = want; deck.track = track[0]; deck.still = false;
