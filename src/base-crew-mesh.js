@@ -40,13 +40,16 @@ varying vec2 vAt; varying vec2 vHalf; varying float vKind, vK;
 void main() {
   float a;
   if (vKind < 0.5) { vec2 d = max(abs(vAt) - vHalf * 0.8, 0.0); float soft = 0.16 + 0.45 * min(vHalf.x, vHalf.y); a = 0.72 * exp(-dot(d, d) / (soft * soft)); }
-  else { float blur = 0.05 + 0.03 * vAt.x; a = 0.62 * smoothstep(vHalf.y + blur, vHalf.y - blur, abs(vAt.y)) * smoothstep(vHalf.x + 0.4, vHalf.x * 0.7, vAt.x); }
+  else { float blur = 0.05 + 0.03 * vAt.x; a = 0.62 * smoothstep(vHalf.x + 0.4, vHalf.x * 0.7, vAt.x);
+    float t = vAt.x / vHalf.x, w = vHalf.y;
+    if (w < 0.5) { w *= mix(mix(0.62, 1.12, smoothstep(0.42, 0.74, t)), 0.42, smoothstep(0.80, 0.87, t)); a *= smoothstep(-0.02, 0.10, vAt.x) * mix(smoothstep(-0.02, 0.05, abs(vAt.y) - 0.012), 1.0, smoothstep(0.22, 0.44, t)); }      // (a man: two legs, shoulders, a head)
+    a *= smoothstep(w + blur, w - blur, abs(vAt.y)); }
   gl_FragColor = vec4(0.0, 0.0, 0.0, a * vK);
 }`;
 
 export function installCrew({ scene, look, field, sun }) {
   const C = makeCrew(), tex = new THREE.DataTexture(C.T, 3, ROWS, THREE.RGBAFormat, THREE.FloatType), own = yardLook(field), meshes = []; tex.needsUpdate = true;
-  let ready = false, light = [1, 1], drawn = -1;
+  let ready = false, light = [1, 1], drawn = -1, whole = null, list = null; const eye = { u: 0, y: 0, v: 0, zoom: 1 };
   const mesh = (name, defines, many) => {
     const base = look(), m = new THREE.Mesh(many ? new THREE.InstancedBufferGeometry() : new THREE.BufferGeometry(), new THREE.ShaderMaterial({ ...base, uniforms: { ...base.uniforms, ...own, uBones: { value: tex } }, defines: { STRUCT: 1, CLOSE: 1, MOVES: 1, ...defines } }));
     for (const [k, n] of [['position', 3], ['normal', 3], ['aTint', 4], ['aShade', 2], ['aBone', 1]]) m.geometry.setAttribute(k, new THREE.BufferAttribute(new Float32Array(3 * n), n));      // (a speck, so that the warm-up builds the shader)
@@ -58,7 +61,8 @@ export function installCrew({ scene, look, field, sun }) {
   const fill = (m, B, rows) => {
     const g = rows ? new THREE.InstancedBufferGeometry() : new THREE.BufferGeometry(), n = B.pos.length / 3, { nor, tint } = B.ready ?? pack(B), sh = new Uint8Array(n * 4);
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(B.pos), 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('aTint', new THREE.BufferAttribute(tint, 4));
-    g.setAttribute('aShade', new THREE.BufferAttribute(sh, 4, true)); g.setAttribute('aBone', new THREE.BufferAttribute(new Uint16Array(B.bone), 1)); g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(B.idx) : new Uint16Array(B.idx), 1));
+    g.setAttribute('aShade', new THREE.BufferAttribute(sh, 4, true)); g.setAttribute('aBone', new THREE.BufferAttribute(new Uint16Array(B.bone), 1)); const all = n > 65535 ? new Uint32Array(B.idx) : new Uint16Array(B.idx);
+    if (m === life) { whole = all; C.pick(null); const out = all.slice(); list = C.gather(all, out); g.setIndex(new THREE.BufferAttribute(out, 1).setUsage(THREE.DynamicDrawUsage)); } else g.setIndex(new THREE.BufferAttribute(all, 1));
     if (rows) { g.setAttribute('aFrom', new THREE.InstancedBufferAttribute(new Float32Array(rows), 2)); g.instanceCount = rows.length / 2; }
     m.geometry.dispose(); m.geometry = g; m.userData.dim = Float32Array.from(B.dim); B.pos.length = B.nor.length = B.tint.length = B.idx.length = B.dim.length = B.bone.length = 0; dress(m);
   };
@@ -77,11 +81,14 @@ export function installCrew({ scene, look, field, sun }) {
     // the hills' shadow and the sky's share where they stand, 0 to 1, and where the sun is
     shade(lit, open) { light = [lit, open]; meshes.forEach(dress); const d = sun(), flat = Math.hypot(d.x, d.z) || 1; sunAt.value.set((d.x * field.ax + d.z * field.az) / flat, (d.z * field.ax - d.x * field.az) / flat, lit > 0.3 ? d.y / flat : 0); },
     // one frame. `where`: { u, y, v } of the player's aircraft; `thrift`: "Smoothest"; `far`: metres from the camera to the middle of the field
-    see(on, t, where, thrift, far) {
+    see(on, t, where, thrift, far, camera) {
       for (const m of meshes) m.visible = on && ready; under.visible = on && ready && !thrift;
       if (!on || !ready || (thrift && t - drawn < 0.045 && t > drawn)) return;
-      life.geometry.setDrawRange(0, far > 1000 ? C.folk : Infinity);      // (a man is smaller than a dot from there)
       drawn = t; C.step(t, where); tex.needsUpdate = true;
+      // who is near enough to have fingers, and who too far to have a face: the list is written again only when that changes
+      if (camera) { const wrap = d => d - 65536 * Math.round(d / 65536), x = wrap(camera.position.x - field.x), z = wrap(camera.position.z - field.z); eye.u = x * field.ax + z * field.az; eye.v = z * field.ax - x * field.az; eye.y = camera.position.y - field.height; eye.zoom = Math.max(1, camera.projectionMatrix.elements[5] / 2.05); }
+      if (camera && C.pick(eye)) { const a = life.geometry.index; list = C.gather(whole, a.array); a.clearUpdateRanges(); a.addUpdateRange(list.folk, list.count - list.folk); a.needsUpdate = true; }
+      life.geometry.setDrawRange(0, far > 1000 ? list.folk : list.count);      // (a man is smaller than a dot from there)
       C.shadows.forEach((s, i) => { const o = i * 4; at[o] = s.u; at[o + 1] = s.v; at[o + 2] = s.h; at[o + 3] = s.k; }); atA.needsUpdate = true;
     },
   };
