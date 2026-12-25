@@ -52,6 +52,9 @@ const SETS = {
   // enough to take a wheel (further out it is 0.33 m thick: no wheel goes in there)
   bw52: { sit: 1.58, nose: { z: -3.6, r: 0.24, w: 0.16, wheels: 2 }, main: { x: 2.15, z: 1.0, r: 0.34, w: 0.23 },
     fold: { nose: [0.4, 0, 0, 88], main: [0.54, 195, 0, 88] } },
+  // the prototype: twin nose wheels behind the cockpit's front, mains from the body outside its two ducts
+  vt70: { sit: 1.95, nose: { z: -5.4, r: 0.25, w: 0.16, wheels: 2 }, main: { x: 1.85, z: 2.6, r: 0.36, w: 0.23 },
+    fold: { nose: [0.4, 0, 0, 88], main: [0.4, 345, 0, 88] } },
 };
 export const GEAR_SETS = SETS;
 

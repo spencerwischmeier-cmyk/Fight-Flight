@@ -23,14 +23,15 @@ import { build as cj3 } from './cj3.js';
 import { build as tb12 } from './tb12.js';
 import { build as dl9 } from './dl9.js';
 import { build as st44 } from './st44.js';
+import { build as vt70 } from './vt70.js';
 import { gearFor } from './gear.js';
 import { buildCockpit } from './cockpits.js';
 
 const DEG = Math.PI / 180;
 // the aircraft with a shape module of their own (null in a module means: not built yet, show the stand-in)
-const OWN = { vg31, fs17, bw52, aj8, cj3, tb12, dl9, st44 };
+const OWN = { vg31, fs17, bw52, aj8, cj3, tb12, dl9, st44, vt70 };
 // (of those, the ones whose measurements in src/airframe-<id>.js are only borrowed from another aircraft)
-const BORROWED = new Set(['vg31', 'fs17', 'bw52', 'aj8', 'cj3', 'tb12']);
+const BORROWED = new Set(['vg31', 'fs17', 'bw52', 'aj8', 'cj3', 'tb12', 'vt70']);
 
 // The pieces that do not move, by the name jet.js picks a material from. A model may leave any of them out, and may
 // add others (they are drawn like `skin` unless `materials` in the module says otherwise).
@@ -147,6 +148,7 @@ function tidy(id, raw, entry, source) {
     eye: v3(A.eye) ?? J.EYE.clone(),                                    // the pilot's eye (the cockpit view sits here)
     head: v3(A.head),                                                    // the middle of the pilot's helmet, or null
     flames: (A.flames ?? [A.nozzleR, A.nozzleL].filter(Boolean)).map(v3),   // where each afterburner flame starts
+    steer: (A.steer ?? []).map(l => l.filter(n => byName[n])),           // the movers each flame is turned by (steerFlame below), or []
     flameWide: A.flameWide ?? 1,                                         // against the first jet's pipes (0.66 m across)
     wingtips: [tipR, tipL],                                              // right, left: the vapour trails start here
     lights: { right: riding(L.right) ?? tipR.clone(), left: riding(L.left) ?? tipL.clone(), tail: riding(L.tail), beacon: riding(L.beacon) },
@@ -241,6 +243,18 @@ export function anchorNow(model, pose, p, out = new THREE.Vector3()) {
     m = m.parent ? model.moverByName[m.parent] : null;
   }
   return out;
+}
+
+// Where flame number `i` starts and which way it blows, for a pose: put on anything with a `position` and a `rotation`.
+// Pipes that steer (`anchors.steer`: the paddles round each pipe) carry their flame with them; any other blows straight.
+export function steerFlame(model, pose, i, f) {
+  const by = model.anchors.steer[i], at = model.anchors.flames[i];
+  if (!by?.length) { f.rotation.x = 0; return; }
+  let a = 0, y = 0, z = 0;
+  for (const n of by) { const m = model.moverByName[n]; a += pose[n] ?? 0; y += m.rest.y; z += m.rest.z; }
+  a /= by.length; y /= by.length; z /= by.length;
+  const l = at.z - z;
+  f.position.set(at.x, y - Math.sin(a) * l, z + Math.cos(a) * l); f.rotation.x = a;
 }
 
 // The whole aircraft as a THREE.Group with every mover on its hinge, turned for `opts.input` (see poseOf).

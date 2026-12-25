@@ -3,7 +3,7 @@
 // take over behind it without a step? Plain Node:  node tools/canopytest.node.mjs
 import * as THREE from 'three';
 import { buildAircraft } from '../src/aircraft/index.js';
-const DEG = Math.PI / 180, IDS = ['sf26', 'vg31', 'bw52', 'tb12', 'dl9', 'st44', 'fs17', 'aj8', 'cj3'];
+const DEG = Math.PI / 180, IDS = ['sf26', 'vg31', 'bw52', 'tb12', 'dl9', 'st44', 'fs17', 'aj8', 'cj3', 'vt70'];
 let good = 0, bad = 0;
 const ok = (c, what, more = '') => { if (c) good++; else { bad++; console.log('FAIL', what, more); } };
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], len = a => Math.hypot(...a), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];

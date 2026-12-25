@@ -11,7 +11,7 @@ const VIEWS = {
   front: [[-13, 6, -19], [0, -0.2, -0.6], 34], rear: [[-12, 7, 19], [0, 0, 1.2], 34], rearlow: [[-9, 2.5, 19], [0, 0, 2.5], 26], side: [[-24, 1, 0], [0, 0, 0], 44], join: [[-9, 5, -8], [-1.2, 0, 0], 30],
   under: [[-11, -8, -16], [0, 0, 0], 36], intake: [[-6, -1.6, -14], [-0.6, -0.2, -2], 17], canopy: null,
 };
-const LONG = { sf26: 20, vg31: 20, bw52: 14, tb12: 12, dl9: 17, st44: 21, fs17: 19, aj8: 18, cj3: 17 };
+const LONG = { sf26: 20, vg31: 20, bw52: 14, tb12: 12, dl9: 17, st44: 21, fs17: 19, aj8: 18, cj3: 17, vt70: 20 };
 const [, , out, view = 'front', list = '', inp = '{}', COLS = '3', WW = '520', HH = '340'] = process.argv;
 const ids = list && list !== 'all' ? list.split(',') : Object.keys(LONG), cols = +COLS, W = +WW, H = +HH, S = 2, input = { gear: 0, ...JSON.parse(inp) };
 const mods = { now: await import('../src/aircraft/index.js') };

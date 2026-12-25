@@ -1,0 +1,192 @@
+// The VT-70 Wolfsbane: a prototype whose jet pipes steer it: the prize for sinking the Nightwharf (round 11).
+// An invented design, laid out so that no real aircraft comes to mind (docs/AIRCRAFT.md is the contract; the pieces
+// come from src/airframe-kit.js and foes-kit.js). From the front: a long nose with a sharp edge all the way round it,
+// widening without a corner into a flat body; cropped-diamond foreplanes on that edge, behind the pilot; a wing set
+// far back whose front edge is one straight line from the body to the tip; and NO fin anywhere: the outer end of each
+// wing hangs down 42 degrees and turns whole, which is what a fin would do (and the air brake: both back edges up). The two engines breathe from under the body, where the air still
+// comes in with the nose held high, and blow out of flat pipes. Each pipe ends in an upper and a lower paddle: both
+// up or both down with the stick, one side against the other to roll, a little apart in full burner.
+import * as THREE from 'three';
+import * as K from '../airframe-kit.js';
+import * as F from './foes-kit.js';
+
+const { DEG, lerp } = K;
+
+// ---- the body: a lens with a sharp edge, peaky ahead of the wing (it blends into the edge), fuller at the engines
+const KEYS = [
+  // z      w     yt     yb     yc     a    b
+  [-10.0, 0.02, 0.00, -0.04, -0.02, 2.0, 0.80],
+  [-9.3, 0.21, 0.13, -0.15, -0.02, 2.0, 0.80],
+  [-8.2, 0.47, 0.29, -0.31, -0.03, 1.9, 0.88],
+  [-7.0, 0.72, 0.43, -0.46, -0.04, 1.8, 1.00],
+  [-5.6, 0.98, 0.56, -0.60, -0.05, 1.7, 1.15],
+  [-4.2, 1.24, 0.65, -0.70, -0.05, 1.7, 1.28],
+  [-2.6, 1.56, 0.70, -0.76, -0.05, 1.7, 1.38],
+  [-0.6, 1.92, 0.72, -0.79, -0.04, 1.8, 1.42],
+  [2.0, 2.10, 0.68, -0.78, -0.04, 1.9, 1.35],
+  [4.4, 2.02, 0.59, -0.70, -0.03, 2.2, 1.12],
+  [6.4, 1.74, 0.45, -0.54, -0.01, 2.8, 0.84],
+  [7.6, 1.45, 0.35, -0.38, 0.00, 3.6, 0.50],
+];
+const NOSE_Z = -10.0, TAIL_Z = 7.6, ENGINE_X = 0.78, ENGINE_Y = 0;
+const BODY = K.makeBody(KEYS, (z, x, xh) => {
+  const keep = 1 - Math.pow(xh, 5);
+  return 0.2 * F.ramp(0.0, 4.6, z) * (1 - 0.8 * F.ramp(5.4, 7.6, z)) * F.gauss((Math.abs(x) - ENGINE_X) / 0.5) * keep                 // a swelling over each engine
+    + 0.27 * F.ramp(-4.4, -2.5, z) * (1 - F.ramp(-1.0, 4.4, z)) * F.gauss(x / 0.42) * keep;          // the spine behind the canopy
+});
+const CAN = K.hood({ topY: BODY.topY, z0: -7.55, z1: -1.9, crown: [-5.15, 1.13], wide: [-5.6, 0.5], end: [-4.0, 1.02, 0.4], lean: 24, bend: 0.8, blunt: 0.72, tail: 0.36 });
+const BOW_Z = -6.12, EYE = [0, 0.81, -5.7], HEAD = [0, 0.83, -5.35];
+
+// ---- the wing: front edge one straight line, back edge like a shallow W; it ends at JOINT, where the tip hangs on
+const WING_Y = -0.04, JOINT = 5.2, SLOPE = 1.114, LE = x => -1.2 + (x - 1.7) * SLOPE, TE = x => (x < 3.3 ? 5.0 + (3.3 - x) * 0.81 : 5.0 + (x - 3.3) * 0.158);
+const wingAt = sign => F.sections(sign, [[1.2, LE(1.2), TE(1.2), WING_Y, 0.05], [3.3, LE(3.3), TE(3.3), WING_Y, 0.042], [JOINT, LE(JOINT), TE(JOINT), WING_Y, 0.038]]);
+const ELEVON = { a: 3.42, b: 5.08, frac: st => 1 - lerp(0.92, 0.7, (st.s - 3.42) / 1.66) / K.chordOf(st) };
+// the tip: the same wing carried on, bent down DROOP along the joint. Its `s` is metres along the panel.
+const DROOP = 42 * DEG, TIP_X = 6.5, ALONG = x => (x - JOINT - 0.05) / Math.cos(DROOP), TIP_S = ALONG(TIP_X), HANG_Z = 4.2;
+const tipAt = sign => F.finSections(sign, [JOINT + 0.05, WING_Y], Math.PI / 2 + DROOP, [[0, LE(JOINT + 0.05), TE(JOINT + 0.05), 0.036], [TIP_S - 0.12, LE(TIP_X - 0.09), TE(TIP_X - 0.09), 0.032], [TIP_S, LE(TIP_X) + 0.32, TE(TIP_X) - 0.05, 0.03]]);
+const TIP_Y = WING_Y - TIP_S * Math.sin(DROOP);
+// ---- the foreplanes: on the body's edge, each turning whole; their back edges sweep forward
+const FORE_Y = 0.03, FORE_PIVOT = [1.3, FORE_Y, -3.75], FLE = x => -5.3 + (x - 1.0) * SLOPE, FTE = x => -2.3 - (x - 1.0) * 0.16;
+const foreAt = sign => F.sections(sign, [[1.0, FLE(1.0), FTE(1.0), FORE_Y, 0.042], [3.0, FLE(3.0), FTE(3.0), FORE_Y + 0.12, 0.034], [3.1, FLE(3.1) + 0.16, FTE(3.1) - 0.02, FORE_Y + 0.125, 0.03]]);
+const MOUTH = { centre: [1.02, -0.8], half: [0.46, 0.35], rakeFrom: [0.56, -0.45], rake: [0.55, 0.6] }, LIP = -2.65;
+const RAILS = [2.75, 4.2];
+
+// ---- the flat pipes. A section is an ellipse that squares up as it goes back: half-width, half-height, and how
+// round it still is (1 an ellipse, 0.3 nearly a box).
+const PIPE = { box: 8.45, w: 0.55, h: 0.27, end: 6.55, paddle: 1.0 };
+const section = (x, y, z, w, h, round, n) => Array.from({ length: n + 1 }, (_, i) => {
+  const a = 2 * Math.PI * i / n, c = Math.cos(a), s = Math.sin(a), q = Math.abs(c) < 1e-9 ? 0 : Math.sign(c) * Math.abs(c) ** round, p = Math.abs(s) < 1e-9 ? 0 : Math.sign(s) * Math.abs(s) ** round;
+  return [x + q * w, y + p * h, z];
+});
+// the nozzle's paint: how far back along the whole pipe a point is (burnt at the end), one plain piece all round
+const burnt = (x, y, z) => [0.06 + 0.38 * Math.abs(((x * 0.9) % 1)), K.clamp(0.42 + 0.56 * (z - 7.5) / 2.0, 0.02, 0.98)];
+function pipe(x, far) {
+  const y = ENGINE_Y, n = far ? 8 : 28, C = [x, y, 8], ring = (z, w, h, r) => section(x, y, z, w, h, r, n), { box: B, w: W, h: H, end: E } = PIPE;
+  const out = far ? [ring(7.3, 0.56, 0.31, 0.7), ring(B, W + 0.05, H + 0.05, 0.35)]
+    : [ring(7.2, 0.5, 0.25, 1), ring(TAIL_Z - 0.03, 0.535, 0.285, 0.9), ring(TAIL_Z + 0.012, 0.535, 0.285, 0.9), ring(TAIL_Z + 0.02, 0.575, 0.325, 0.85), ring(7.95, 0.605, 0.34, 0.55), ring(8.2, 0.61, 0.335, 0.36), ring(B, 0.6, 0.32, 0.32)];
+  const shell = [K.surface(out, burnt, null, C)];
+  if (!far) shell.push(K.surface([ring(B, 0.6, 0.32, 0.32), ring(B, W, H, 0.32)], () => [0.2, 0.9], [0, 0, 1]));
+  const bore = K.surface(far ? [ring(B, W, H, 0.35), ring(7.2, W, H, 1)] : [ring(B, W, H, 0.32), ring(8.0, W - 0.03, H - 0.035, 0.42), ring(7.5, W - 0.02, H, 0.7), ring(E, W, 0.3, 1)], (px, py, pz, v, u) => [u * 7, v], null, C, true);
+  const disc = new THREE.CircleGeometry(1, far ? 10 : 24); disc.scale(W, 0.3, 1); disc.translate(x, y, far ? 7.21 : E + 0.01);
+  const dark = [];
+  if (!far) {
+    const cone = new THREE.ConeGeometry(0.15, 0.42, 10); cone.rotateX(Math.PI / 2); cone.scale(1, 0.7, 1); cone.translate(x, y, E + 0.22); dark.push(K.flat(cone));
+    for (const [w, h] of [[0.4, 0.21], [0.24, 0.12]]) dark.push(K.surface([section(x, y, E + 0.3, w + 0.025, h + 0.018, 1, 18), section(x, y, E + 0.32, w, h, 1, 18), section(x, y, E + 0.3, w - 0.025, h - 0.018, 1, 18)], K.DARK_UV, [0, 0, 1]));      // the flame holder
+    for (const cy of [-1, 1]) dark.push(F.box(1.0, 0.012, 0.014, x, y + cy * (H - 0.045), 7.86));                    // the throat's step
+    // the cheeks: a plate each side of the paddles, which carries their pivots
+    for (const s of [1, -1]) {
+      const cx = x + s * 0.592, top = [[8.16, 0.31], [8.5, 0.31], [9.0, 0.23], [9.3, 0.13]];
+      shell.push(K.slab(top.map(([z, h]) => [-1, 0, 1].map(k => [cx + s * 0.019, y + k * h, z])), 0.038, burnt, [s, 0, 0]));
+    }
+  }
+  return { shell, bore, disc, dark };
+}
+// One paddle (up 1 the upper, -1 the lower): a plate whose back edge comes to a shallow point, thick at the hinge and
+// thin at the back, built round its hinge. The hinge line lies inside the pipe, in the cheeks: so the inner face is
+// the far side of the hinge from the pipe's middle line, by which the pipes' shader knows it for an inside.
+const hingeOf = (x, up) => [x, ENGINE_Y + up * 0.14, PIPE.box + 0.05];
+function paddle(x, up) {
+  const O = hingeOf(x, up), xs = [-1, -0.5, 0, 0.5, 1], ts = [0, 0.3, 0.65, 1], outer = [], inner = [];
+  for (const t of ts) {
+    const o = [], i = [];
+    for (const k of xs) {
+      const l = (PIPE.paddle + 0.12 * (1 - Math.abs(k))) * t, px = x + k * (W2 - 0.012 * t), z = PIPE.box + 0.03 + l;
+      const yo = lerp(0.318, 0.19, t ** 1.25), thick = lerp(0.052, 0.012, t);
+      o.push([px, ENGINE_Y + up * yo, z]); i.push([px, ENGINE_Y + up * (yo - thick), z]);
+    }
+    outer.push(o); inner.push(i);
+  }
+  const col = (g, k) => g.map(r => r[k]), last = ts.length - 1, C = [x, ENGINE_Y + up * 0.25, PIPE.box + 0.5];
+  const g = K.merge([
+    K.surface(outer, burnt, [0, up, 0]), K.surface(inner, burnt, [0, -up, 0]),
+    K.surface([outer[0], inner[0]], burnt, [0, 0, -1]), K.surface([outer[last], inner[last]], burnt, [0, 0, 1]),
+    K.surface([col(outer, 0), col(inner, 0)], burnt, [-1, 0, 0], null), K.surface([col(outer, 4), col(inner, 4)], burnt, [1, 0, 0], null),
+  ]);
+  g.translate(-O[0], -O[1], -O[2]);
+  return g;
+}
+const W2 = 0.555;      // half a paddle's width: it moves between the cheeks with a finger to spare
+
+export function build({ far = false } = {}) {
+  const skin = K.fuselage(BODY, { rings: far ? 10 : 52, cols: far ? 9 : 29, capCols: far ? 9 : 81, uvTop: F.uvTop, uvBottom: F.uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.55, ry: 0.3 } });
+  const dark = [], noz = [], bores = [], discs = [], lights = [], out = { hinges: {}, drives: {} };
+
+  for (const s of [1, -1]) {
+    const side = s > 0 ? 'R' : 'L', at = wingAt(s);
+    const w = F.wingPanel({ sign: s, at, far, spans: far ? [1.2, 3.3, JOINT] : [1.2, 1.9, 2.6, 3.3, 3.36, 4.25, 5.12, JOINT], wicks: 3, cut: ELEVON });
+    skin.push(...w.fixed);
+    if (!far) skin.push(...K.fillet({ body: BODY, at, normal: [0, 1, 0], from: 1.2, r: 0.42, out: 0.6, to: ELEVON.a - 0.06, uvUp: F.up, uvDown: F.down }));
+    if (w.moving) { dark.push(...w.dark); F.mover(out, 'elevon' + side, w.moving, w.hinge.origin, w.hinge.axis, { pitch: -13 * DEG, roll: -s * 16 * DEG, flap: 10 * DEG, max: 28 * DEG }); }
+
+    // the hanging tip turns whole about a line along itself (the axis points to the right on both sides, so a positive
+    // angle puts either back edge down). Yaw to the right: both back edges to the right, so the right one up and the
+    // left one down, which also banks it the right way
+    const tp = tipAt(s), hang = [s * (JOINT + 0.05), WING_Y, HANG_Z];
+    F.mover(out, 'tip' + side, F.allMoving({ at: tp, spans: far ? [0, TIP_S - 0.12, TIP_S] : [0, 0.55, 1.1, TIP_S - 0.12, TIP_S], wicks: 2, pivot: hang, far, normal: [s * Math.sin(DROOP), Math.cos(DROOP), 0] }), hang, [Math.cos(DROOP), -s * Math.sin(DROOP), 0], { yaw: -s * 20 * DEG, roll: -s * 6 * DEG, brake: -26 * DEG, max: 34 * DEG });
+
+    // the foreplane: its front edge comes UP to raise the nose (a positive turn), and it tips right down as an air brake
+    F.mover(out, 'foreplane' + side, F.allMoving({ at: foreAt(s), spans: far ? [1.0, 3.0, 3.1] : [1.0, 1.6, 2.3, 3.0, 3.1], wicks: 2, pivot: [s * FORE_PIVOT[0], FORE_PIVOT[1], FORE_PIVOT[2]], far }), [s * FORE_PIVOT[0], FORE_PIVOT[1], FORE_PIVOT[2]], [1, 0, 0], { pitch: 14 * DEG, brake: -24 * DEG, max: 27 * DEG });
+
+    // the pipe and its two paddles
+    const p = pipe(s * ENGINE_X, far);
+    noz.push(...p.shell); bores.push(p.bore); discs.push(p.disc); dark.push(...p.dark);
+    for (const up of [1, -1]) {
+      const g = paddle(s * ENGINE_X, up), o = hingeOf(s * ENGINE_X, up);
+      if (far) { g.translate(...o); noz.push(g); continue; }
+      F.mover(out, (up > 0 ? 'paddleUp' : 'paddleDown') + side, g, o, [1, 0, 0], { pitch: -19 * DEG, roll: -s * 9 * DEG, thrust: -up * 5 * DEG, max: 28 * DEG, material: 'nozzles' });
+    }
+
+    // the intake, under the body where the air still comes in with the nose held high
+    const it = K.intake({
+      ...MOUTH, sign: s, square: 0.34, lean: 0.05, join: far ? null : { body: BODY, inner: 96, r: 0.15 }, belly: BODY.bottomY, uv: F.uvBottom, n: far ? 6 : 24, probe: far ? 0 : 7,
+      outer: far ? [[LIP, 1.0, 1], [2.2, 0.4, 0]] : [[3.2, 0.1, 0], [2.2, 0.52, 0], [0.8, 0.88, 0], [-0.7, 1.02, 0.15], [-1.9, 1.02, 0.6], [-2.55, 1.0, 1], [-2.63, 0.985, 1], [LIP, 0.95, 1], [-2.6, 0.915, 1], [-2.35, 0.9, 0.9]],
+      duct: far ? [[LIP + 0.06, 0.96, 1], [LIP + 0.1, 0.03, 1]] : [[-2.35, 0.9, 0.9], [-1.75, 0.86, 0.6], [-1.15, 0.78, 0.3], [-0.65, 0.68, 0.1], [-0.55, 0.03, 0]],
+    });
+    skin.push(it.skin); dark.push(it.inside);
+    if (far) continue;
+    { const sp = K.splitter({ ...MOUTH, sign: s, body: BODY, lip: LIP, uv: F.uvBottom }); skin.push(...sp.skin); dark.push(...sp.dark); }
+    // the joint where the tip hangs on: a slim fairing over its hinge
+    skin.push(K.pod({ x: s * (JOINT + 0.02), y: WING_Y - 0.005, rx: 0.075, ry: 0.085, n: 8, phase: Math.PI / 8, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[LE(JOINT) - 0.2, 0.04], [LE(JOINT) + 0.15, 0.85], [3.6, 1], [4.8, 1], [5.35, 0.7], [5.6, 0.04]] }));
+    for (const x of RAILS) { const st = at(x); skin.push(...F.rail(s * x, st.le[1] - st.t * 0.4, st.le[2] + 0.35, st.le[2] + 2.15)); }
+    lights.push(F.bodyStrip(BODY, s, -8.6, -7.8, 0.8, 0.93));
+    // a strip ahead of the joint, on the upper skin
+    { const row = x => [0.2, 0.225].map(c => { const st = at(x), p = K.mix3(st.le, st.te, c); return [p[0], p[1] + K.halfThick(st, c), p[2]]; }); lights.push(K.strip(row(4.35), row(4.95), [0, 1, 0])); }
+  }
+
+  const can = K.canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.03, slant: 0.35, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: F.uvTop, far });
+  const c = far ? null : K.crew({ head: HEAD, hood: CAN });
+  if (!far) {
+    skin.push(can.fairing);
+    // the flat tail between the pipes, coming to an edge
+    skin.push(K.pod({ x: 0, y: 0.02, rx: 0.155, ry: 0.17, n: 8, phase: Math.PI / 8, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[6.6, 0.05], [7.2, 0.95], [8.4, 1], [9.2, 0.62], [9.6, 0.05]] }));
+    dark.push(...K.probes(BODY, [-9.0, -8.5]), ...[1, -1].flatMap(s => K.louvres({ x0: s * (ENGINE_X - 0.3), x1: s * (ENGINE_X + 0.3), z: 5.3, rake: 0.2 * s, skinY: BODY.topY })),
+      K.pitot([0, -0.02, NOSE_Z], 1.15),                                                                              // a prototype's long air-data boom
+      K.blade(0, BODY.topY(1.4, 0), 1.4, 1), K.blade(0, BODY.bottomY(-6.4, 0), -6.4, -1), F.barrel(0.86, 0.02, -5.55, -4.9, 0.036));      // the gun's port, in the edge of the nose
+    out.frame = can.frame; out.seat = c.seat; out.lights = K.merge(lights);
+  }
+  Object.assign(out, { skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, pilot: c?.pilot, nozzles: K.merge(noz), bores: K.merge(bores), discs });
+
+  const rail = x => { const st = wingAt(1)(x), y = st.le[1] - st.t * 0.4 - 0.305, z = st.le[2] + 1.25; return [[x, y, z], [-x, y, z]]; };
+  const EXIT_Z = PIPE.box + PIPE.paddle, tipZ = TE(TIP_X) - 0.3;
+  out.anchors = {
+    eye: EYE, head: HEAD, flames: [[ENGINE_X, ENGINE_Y, EXIT_Z - 0.1], [-ENGINE_X, ENGINE_Y, EXIT_Z - 0.1]], flameWide: 0.8,
+    // each flame follows the pair of paddles round its pipe (steerFlame in index.js)
+    steer: [['paddleUpR', 'paddleDownR'], ['paddleUpL', 'paddleDownL']],
+    wingtipR: { on: 'tipR', at: [TIP_X, TIP_Y, tipZ] }, wingtipL: { on: 'tipL', at: [-TIP_X, TIP_Y, tipZ] },
+    lights: { right: [JOINT + 0.06, WING_Y, LE(JOINT) - 0.1], left: [-JOINT - 0.06, WING_Y, LE(JOINT) - 0.1], tail: [0, 0.05, 9.58], beacon: [0, BODY.topY(0.4, 0) + 0.05, 0.4] },
+    gun: [0.86, 0.02, -5.6], rails: RAILS.flatMap(rail),
+  };
+  const WING = [[1.95, LE(1.95)], [TIP_X, LE(TIP_X)], [TIP_X, TE(TIP_X)], [3.3, TE(3.3)], [1.95, TE(1.95)]];
+  out.paint = {
+    fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [[1.2, LE(1.2)], ...WING, [1.2, TE(1.2)]],
+    STAB: [[1.2, FLE(1.2)], [3.1, FLE(3.1)], [3.1, FTE(3.1)], [1.2, FTE(1.2)]], stabHinge: [[1.3, FORE_PIVOT[2]], [3.0, FORE_PIVOT[2]]],
+    TAIL: null, soot: [[ENGINE_X, 7.7], [-ENGINE_X, 7.7]], mark: { x: 4.1, z: 2.95, tx: 4.1, tz: 3.05 }, well: CAN.well(-6.6, -4.6, 0.055, 8),
+    more: [
+      { pts: [[JOINT, LE(JOINT) + 0.1], [JOINT, TE(JOINT) - 0.1]], mirror: true },                        // the joint
+      { pts: [[0.62, -2.2], [1.4, -2.2], [1.4, 2.4], [0.62, 2.4]], closed: true, mirror: true },          // the bay doors between the ducts (underneath) and the panels over them
+      { pts: [[1.95, LE(1.95) + 0.5], [JOINT - 0.1, LE(JOINT - 0.1) + 0.32]], mirror: true },             // the front edge's strip
+      { pts: [[3.3, LE(3.3) + 0.4], [3.3, TE(3.3) - 0.1]], mirror: true },
+    ],
+  };
+  return out;
+}

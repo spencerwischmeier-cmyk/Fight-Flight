@@ -8,7 +8,7 @@ import { buildAircraft, poseOf } from '../src/aircraft/index.js';
 let failed = 0, passed = 0;
 const list = process.argv.includes('--list');
 const ok = (cond, what) => { if (cond) passed++; else { failed++; console.log('FAIL ' + what); } };
-const NINE = ['sf26', 'vg31', 'bw52', 'tb12', 'dl9', 'st44', 'fs17', 'aj8', 'cj3'];
+const NINE = ['sf26', 'vg31', 'bw52', 'tb12', 'dl9', 'st44', 'fs17', 'aj8', 'cj3', 'vt70'];
 
 // how far the back edge of a mover goes for an input, in metres, and its middle at rest
 function moves(m, v, input) {
@@ -27,13 +27,15 @@ for (const id of NINE) {
     most[k] = Math.max(most[k], far);
     if (list) console.log(`${id} ${k.padEnd(5)} ${v.name.padEnd(15)} ${far.toFixed(2)} m  (${d.x.toFixed(2)} ${d.y.toFixed(2)} ${d.z.toFixed(2)})`);
     const small = /slat/.test(v.name) || (k === 'pitch' && /flaperon/.test(v.name));      // (manoeuvre droop: the front of the wing down with the stick back, and no elevator)
-    if (k === 'pitch' && !small) ok(d.y > 0.03, `${id}: stick back lifts the back edge of ${v.name} (${d.y.toFixed(2)})`);
+    const fore = /foreplane/.test(v.name);                                              // (ahead of the wing it is the front edge that must come up, so its back edge goes down)
+    if (k === 'pitch' && fore) ok(d.y < -0.03, `${id}: stick back lowers the back edge of ${v.name} (${d.y.toFixed(2)})`);
+    else if (k === 'pitch' && !small) ok(d.y > 0.03, `${id}: stick back lifts the back edge of ${v.name} (${d.y.toFixed(2)})`);
     if (k === 'roll') ok(d.y * Math.sign(at.x) > 0.02, `${id}: stick right lifts what is on the right and lowers what is on the left: ${v.name} (${d.y.toFixed(2)})`);
     if (k === 'yaw' && !/split/.test(v.name)) ok(d.x > 0.03, `${id}: yaw right swings ${v.name} to the right (${d.x.toFixed(2)})`);
   }
   for (const k of ['pitch', 'roll', 'yaw']) ok(most[k] > 0.12, `${id}: something is seen to move for ${k} (${most[k].toFixed(2)} m)`);
   // the lift a pull and a roll make must not cancel: both sides together, and against each other
-  const sum = input => stick.filter(v => !/slat|split/.test(v.name)).reduce((s, v) => { const r = moves(m, v, input); s.y += r.d.y; s.roll += r.d.y * Math.sign(r.at.x); return s; }, { y: 0, roll: 0 });
+  const sum = input => stick.filter(v => !/slat|split|foreplane/.test(v.name)).reduce((s, v) => { const r = moves(m, v, input); s.y += r.d.y; s.roll += r.d.y * Math.sign(r.at.x); return s; }, { y: 0, roll: 0 });
   const pull = sum({ pitch: 1 }), roll = sum({ roll: 1 });
   ok(pull.y > 0.15 && Math.abs(pull.roll) < 1e-3, `${id}: a pull is the same on both sides`);
   ok(roll.roll > 0.15 && Math.abs(roll.y) < 0.02, `${id}: a roll is equal and opposite`);
