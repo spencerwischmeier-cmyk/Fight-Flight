@@ -69,7 +69,15 @@ try {
   await shot('wreck', 6);
   await page.evaluate(() => window.pilot(() => false)); await draw(3);
   check('and after a wreck the flight goes on', await page.evaluate(() => { const G = window.__game; return G.started && !G.landing.on && !G.combat.player.dead && G.flight.pos.y > 500; }));
-  // REPLAY
+  // seen again: the wheels touching, from the runway's edge, and the roll-out; the button on the card of a proving flight
+  await page.evaluate(() => { const G = window.__game; G.landing.offer({ why: 'free' }); G.landing.begin(); window.pilot(() => false); });
+  await draw(4);
+  check('the landing can be seen again', await page.evaluate(() => { const b = document.getElementById('so-replay'); if (b.hidden) return false; b.click(); return window.__game.replay.on; }));
+  await page.evaluate(sky => { const G = window.__game, R = G.replay, step = R.step; if (sky !== 'dusk') G.scenery.setSky('noon'); R.step = dt => step.call(R, Math.min(dt, 0.002)); window.to = (t, v) => { R._seek(t); if (v) R._cut(v, t + 9); for (let i = 0; i < 6; i++) { step.call(R, 1 / 60); G.jet.update(1 / 60, G.flight); R.run(); } return { view: R.view, gear: G.flight.gear, t: +(R.t - R.tape.touch).toFixed(1) }; }; }, process.argv[2] ?? '');
+  for (const [name, t, v] of [['re-before', -1.6, ''], ['re-touch', 0.3, ''], ['re-roll', 4.6, '']]) { console.log(name, JSON.stringify(await page.evaluate((t, v) => window.to(window.__game.replay.tape.touch + t, v), t, v))); await shot(name, 6); }
+  await page.evaluate(() => { const G = window.__game; document.getElementById('rp-back').click(); G.missions.showProving?.() ?? G.missions.proving?.(); document.getElementById('pv-replay').hidden = false; document.getElementById('mission-prove').hidden = false; });
+  const pv = await page.evaluate(() => { const b = document.getElementById('pv-replay').getBoundingClientRect(), c = document.getElementById('mission-prove'); return { w: Math.round(b.width), h: Math.round(b.height), over: c.scrollWidth - c.clientWidth, in: b.right <= innerWidth && b.bottom <= innerHeight + 1 }; });
+  console.log('proving card', JSON.stringify(pv));
 } catch (e) { fails++; console.log('FAIL', String(e).slice(0, 400)); }
 await browser.close(); server.close();
 console.log(`${fails} failed, ${errors} page errors, ${Math.round((Date.now() - began) / 1000)} s`);

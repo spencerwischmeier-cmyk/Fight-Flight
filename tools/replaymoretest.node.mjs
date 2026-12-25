@@ -40,7 +40,7 @@ const alive = C => C.tracers.items.filter(t => t.alive && !t.dim && (t.foe || t.
   combat.setSpecial('noonfire'); combat.setWeapon('special');
   let lit = 0, out = null;
   for (let i = 0; i < 34 * 60; i++) {
-    const inp = { ...still }, t = e.alive ? e : null; combat.player.damage = 0; combat.player.invuln = 9;
+    const inp = { ...still }, t = e.alive ? e : null; combat.player.damage = 0; combat.player.invuln = 0;
     if (i === 1000) { const c = combat.chutes.send({ pos: flight.pos.clone().add(new THREE.Vector3(80, 60, -400)), vel: new THREE.Vector3(60, 0, -90), quat: new THREE.Quaternion(), fall: 0, k: { pieces: 6 }, size: 1, kind: 'fighter' }, 0); out = c; }
     if (t) { const v = t.pos.clone().sub(flight.pos), d = v.length(); inp.x = clamp(Math.atan2(v.dot(flight.right), v.dot(flight.forward)) * 3, -1, 1); inp.y = clamp(Math.asin(clamp(v.dot(flight.up) / d, -1, 1)) * 3, -1, 1); if (d < 3000 && !lit && Math.abs(inp.x) + Math.abs(inp.y) < 0.3) lit = combat.fireSpecial() ? tape.time : 0; }
     flight.update(dt, inp); combat.update(dt, inp, now); now += dt; tape.tick(dt, flight, combat);

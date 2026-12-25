@@ -165,6 +165,7 @@ check('with nothing recorded there is no replay', !reel.can && !reel.start(), `l
 // ---- recording makes nothing: a minute of looks at a quiet sky
 {
   game.started = true;
+  for (let i = 0; i < 120 * 60; i++) tape.tick(dt, flight, combat);      // (two minutes first: what the engine makes while it compiles is not the recorder's)
   const h0 = process.memoryUsage().heapUsed;
   for (let i = 0; i < 60 * 60; i++) tape.tick(dt, flight, combat);
   const kb = (process.memoryUsage().heapUsed - h0) / 1024;
