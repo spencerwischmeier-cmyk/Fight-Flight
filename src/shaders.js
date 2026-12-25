@@ -329,7 +329,8 @@ uniform vec3 uFront;           // the gale: z how much of one this is, 0 to 1, a
 
 const float BREAK_AT = 0.52, FOAM_MEAN = 0.036;      // a gale: how high a crest must stand to break, and the share of the sea that is foam (galeSea)
 const float INV_SEA = 1.0 / 65536.0;
-const float HAZE_B = 4.6e-5;   // haze at sea level, per metre
+uniform float uHaze;           // haze at sea level, per metre (4.6e-5; more where it snows, World.setMurk)
+uniform vec4 uMurk;            // falling snow round the camera: its colour, and how much light a metre of it takes (0: none)
 const float HAZE_H = 1300.0;   // and how fast it thins with height
 ` + MOMENT_SEA + /* glsl */`
 
@@ -507,7 +508,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   if (uMoAc.x + uMoBc.x > 0.0) col += momentSea(vec3(P.x, 0.0, P.y), N, V, var, uWater);
 
   // haze thickens toward the horizon
-  float od = HAZE_B * HAZE_H * (1.0 - exp(-ro.y / HAZE_H)) / max(-rd.y, 1e-5);
+  float od = uHaze * HAZE_H * (1.0 - exp(-ro.y / HAZE_H)) / max(-rd.y, 1e-5);
   return mix(hazeColor(rd), col, exp(-od));
 }
 
@@ -572,6 +573,7 @@ vec3 sky(vec3 rd) {
     disc *= 0.50 + 0.62 * smoothstep(0.34, 0.60, texture(uNoise, at * 0.11 + vec2(0.31, 0.62)).r);
   }
   c += uSunE * uSunDisc * disc;
+  if (uMurk.w > 0.0) c = mix(hazeColor(rd), c, exp(-uMurk.w * HAZE_H / max(rd.y, 0.004)));      // (behind falling snow)
   return c;
 }
 

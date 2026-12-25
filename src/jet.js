@@ -33,6 +33,7 @@ varying vec3 vVeilWorld;
 uniform sampler2D uCloudTex, uProbe;
 uniform vec2 uVeilRes;
 uniform float uVeilOn;      // 0 in the showroom: no weather indoors
+uniform vec4 uMurk;         // falling snow: its colour, and how much light a metre of it takes
 float remap(float x, float a, float b, float c, float d) { return c + (x - a) / (b - a) * (d - c); }
 ` + CLOUD_FIELD;
 // A cloud between the jet and the sun dims the sun, and only the sun: said where three.js reads that light, or the burner, a
@@ -65,6 +66,7 @@ const VEIL_MAIN = /* glsl */`
     vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes);
     gl_FragColor.rgb = mix(cl.rgb / max(1.0 - cl.a, 0.25), gl_FragColor.rgb, tv);
   }
+  if (uMurk.w > 0.0) gl_FragColor.rgb = mix(uMurk.rgb, gl_FragColor.rgb, exp(-uMurk.w * length(toFrag)));      // (falling snow, World.setMurk)
 }`;
 
 // The showroom's reflection is the aircraft's pieces once more, turned upside down under the floor (a model matrix

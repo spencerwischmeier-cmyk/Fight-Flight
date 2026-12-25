@@ -81,8 +81,10 @@ export class World {
       uShape: { value: shape }, uDetail: { value: detail }, uWeather: { value: this.weather.texture },
       uWind: { value: new THREE.Vector3() },
       uDrift: { value: new THREE.Vector3() },                    // metres the wind has carried the weather map; z, how billowy the clouds are
+      uMurk: { value: new THREE.Vector4(0, 0, 0, 0) },      // falling snow (setMurk)
       uCloudLook: { value: new THREE.Vector4(0, 0, 0, 0) },     // lift, thinning, fill: see setClouds() and shaders.js
     };
+    this.haze = { value: 4.6e-5 }; this.murk = 0;          // how thick the air is at sea level, for whatever has a haze of its own (the land, trees, lamps)
     this.fullDense = 1; this.cloudLift = 0; this.cloudDense = 1; this.cloudFill = 0; this.cloudRag = 0;   // the same three numbers, for cloudAt() below
 
     this.cloudPass = new Pass(MARCH + CLOUDS_FRAG, {
@@ -109,7 +111,7 @@ export class World {
       uWater: { value: new THREE.Vector3(0.010, 0.060, 0.085) }, uVeil: { value: new THREE.Vector4(0.52, 0.74, 0.40, 0.84) },
       uVeilLook: { value: new THREE.Vector4(1, 1, 1, 0.30) }, uDisc: { value: new THREE.Vector2(0.0040, 0.0086) }, uStars: { value: 0 }, uGlint: { value: 1 }, uBow: { value: 0 },
       uTrailA: { value: new THREE.Vector4(0, 0, 1, 0) }, uTrailB: { value: new THREE.Vector4(0, 0, 0, 1) }, uHigh: { value: new THREE.Vector2(0, 0) }, uSea: { value: 1 }, uCloudLow: { value: 1400 }, uFront: { value: new THREE.Vector3(0, 0, 0) },
-      uNorth: { value: null }, uNorthK: { value: 0 },
+      uNorth: { value: null }, uNorthK: { value: 0 }, uHaze: this.haze, uMurk: this.field.uMurk,
     });
     this.aurora = new Aurora(this);                        // the northern lights: asleep but for a clear night near the north
     this.meet = null;                                      // two skies' clouds at once, while one gives way to the other (meetClouds)
@@ -247,6 +249,15 @@ export class World {
   thinClouds(share) {
     this.cloudDense = (this.fullDense ?? 1) * share;
     this.field.uCloudLook.value.y = this.cloudDense - 1;
+  }
+
+  // Falling snow (storm.js): the air closes in to a mile or two, for the sea, the land, the sky, the clouds and the jets alike.
+  // `k` 0 to 1, `y` the camera's height (it thins on the way up, as the haze does). Numbers the shaders already read: no work added.
+  setMurk(k, y = 0) {
+    if (!k && !this.murk) return;
+    this.murk = k;
+    const more = 1.5e-3 * k, here = more * Math.exp(-Math.max(0, y) / 1300), h = this.atmo.ambHorizon;
+    this.haze.value = 4.6e-5 + more; this.field.uMurk.value.set(h[0], h[1], h[2], here); this.cloudPass.u.uHazeK.value = 1 / 42000 + 0.8 * here;
   }
 
   // Lightning (storm.js): lights the clouds round a point from inside, and the open sea and shore from above.

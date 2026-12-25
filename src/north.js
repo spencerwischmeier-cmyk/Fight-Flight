@@ -237,7 +237,7 @@ export const FLOE_FRAG = /* glsl */`
 uniform sampler2D uSkyLut, uNoise, uCloudTex, uFloes;
 uniform vec2 uSunAz, uVeilRes;
 uniform vec3 uSunDir, uSunLow, uAmbSky;
-uniform float uFade, uFill, uAmbK, uSunK, uCloudLow;
+uniform float uFade, uFill, uAmbK, uSunK, uCloudLow, uHaze;
 varying vec3 vWorld;
 varying float vCover;
 // one size of plate: how much of the pixel it covers (x) and how near its edge (y)
@@ -260,7 +260,7 @@ void main() {
   float h0 = max(cameraPosition.y, 1.0), thick = 1300.0 * (1.0 - exp(-h0 / 1300.0)) / h0;
   vec2 az = normalize(to.xz + 1e-4);
   float u = acos(clamp(dot(az, uSunAz), -1.0, 1.0)) * 0.31830989;
-  col = mix(texture2D(uSkyLut, vec2(u * (127.0 / 128.0) + 0.5 / 128.0, 0.045)).rgb, col, exp(-4.6e-5 * dist * thick));
+  col = mix(texture2D(uSkyLut, vec2(u * (127.0 / 128.0) + 0.5 / 128.0, 0.045)).rgb, col, exp(-uHaze * dist * thick));
   float above = smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y);
   if (above > 0.0) { vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes); a *= mix(1.0, cl.a, above); }
   gl_FragColor = vec4(col, a * uFade * 0.96);
