@@ -105,7 +105,7 @@ export function drawPattern(g, where, scheme, P) {
     const R = dice(seed * 17 + (fin ? 3 : where === 'top' ? 0 : 1)), [x0, y0, w, h] = BOX[where], nx = fin ? 5 : 11, ny = fin ? 3 : 17;
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
       const t = R(), x = x0 + w * i / nx, y = y0 + h * j / ny + (i % 2) * 0.4;
-      g.fillStyle = t < 0.5 ? `rgba(60,66,74,${0.2 * (0.5 - t)})` : t > 0.9 ? 'rgba(150,132,104,0.16)' : `rgba(250,252,255,${0.4 * (t - 0.5)})`; g.fillRect(x, y, w / nx, h / ny);
+      g.fillStyle = t < 0.5 ? `rgba(60,66,74,${0.44 * (0.5 - t)})` : t > 0.9 ? 'rgba(150,132,104,0.24)' : `rgba(250,252,255,${0.5 * (t - 0.5)})`; g.fillRect(x, y, w / nx, h / ny);
     }
     if (fin) { g.fillStyle = p.b; path(g, [[3, F.top * 0.36], [9.4, F.top * 0.36], [9.4, 3.4], [3, 3.4]]); g.fill(); g.fillStyle = p.c; g.fillRect(3, F.top * 0.36 - 0.09, 6.4, 0.09); }
     else {
