@@ -287,9 +287,10 @@ body.killcam .hud,body.killcam #hudc{visibility:hidden}
 .flying[data-glare="1"] :is(.hud,#objective,#radio,#toast,#mission-banner,.steer,.pads,.tools){--amber:#ffad4e;--ink-dim:rgba(246,236,218,.76);--glass:rgba(16,20,28,.48)}
 .flying[data-glare="2"] :is(.hud,#objective,#radio,#toast,#mission-banner,.steer,.pads,.tools){--amber:#ffa53c;--ink-dim:rgba(248,240,226,.9);--glass:rgba(16,20,28,.56)}
 .flying[data-glare="3"] :is(.hud,#objective,#radio,#toast,#mission-banner,.steer,.pads,.tools){--amber:#ff9d2e;--ink-dim:rgba(250,244,232,.97);--glass:rgba(16,20,28,.64)}
-.flying[data-glare="1"] :is(.hud,#objective,#mission-banner,.steer,.pads button){text-shadow:0 0 2px rgba(8,12,18,.65),0 1px 8px rgba(8,12,18,.6)}
-.flying[data-glare="2"] :is(.hud,#objective,#radio,#mission-banner,.steer,.pads button){text-shadow:0 0 1px rgba(8,12,18,.8),0 0 3px rgba(8,12,18,.85),0 0 8px rgba(8,12,18,.6)}
-.flying[data-glare="3"] :is(.hud,#objective,#radio,#mission-banner,.steer,.pads button){text-shadow:0 0 1px rgba(8,12,18,.95),0 0 3px rgba(8,12,18,.95),0 0 5px rgba(8,12,18,.8),0 0 10px rgba(8,12,18,.6)}
+/* (four crisp copies a hair to each side, for a blur of letters this thin is all but nothing, and one soft one round them) */
+.flying[data-glare="1"] :is(.hud,#objective,#radio,#mission-banner,.steer,.pads button){text-shadow:.8px 0 rgba(8,12,18,.34),-.8px 0 rgba(8,12,18,.34),0 .8px rgba(8,12,18,.34),0 -.8px rgba(8,12,18,.34),0 0 7px rgba(8,12,18,.6)}
+.flying[data-glare="2"] :is(.hud,#objective,#radio,#mission-banner,.steer,.pads button){text-shadow:.8px 0 rgba(8,12,18,.6),-.8px 0 rgba(8,12,18,.6),0 .8px rgba(8,12,18,.6),0 -.8px rgba(8,12,18,.6),0 0 6px rgba(8,12,18,.7)}
+.flying[data-glare="3"] :is(.hud,#objective,#radio,#mission-banner,.steer,.pads button){text-shadow:.8px 0 rgba(8,12,18,.8),-.8px 0 rgba(8,12,18,.8),0 .8px rgba(8,12,18,.8),0 -.8px rgba(8,12,18,.8),0 0 5px rgba(8,12,18,.85)}
 .flying:is([data-glare="2"],[data-glare="3"]) :is(.rail,.hull){box-shadow:0 0 0 1px rgba(8,12,18,.6),0 0 5px rgba(8,12,18,.5)}
 .flying:is([data-glare="2"],[data-glare="3"]) .steer{border-color:rgba(246,236,218,.7)}
 /* Display size: Large (src/hud-size.js): figures, weapon list and radio a fifth larger */

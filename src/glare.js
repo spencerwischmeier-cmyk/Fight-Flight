@@ -21,7 +21,7 @@ export function tone(x) {
   return Math.min(1, Math.max(0, (y - 0.05) / 0.95));
 }
 // The step for a brightness: 0 leave everything as it is, 3 as dark an edge as there is.
-export const stepOf = b => (b < 0.47 ? 0 : b < 0.57 ? 1 : b < 0.67 ? 2 : 3);
+export const stepOf = b => (b < 0.47 ? 0 : b < 0.55 ? 1 : b < 0.62 ? 2 : 3);
 
 // What the display draws with at each step. These are live: whoever imports AMBER or EDGE has the one that suits the light at the
 // moment (so never keep one from one frame to the next to compare with). Step 0 is the display as it always was.
