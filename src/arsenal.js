@@ -215,6 +215,7 @@ export function install() {
   on('breakup', e => fx('breakUp', null, { pos: e?.pos, gain: 1, ref: 1200 }));
   on('light', m => { if (m?.mine && !m.bomb) fx('motorLight', null, { gain: 0.7 }); });
   on('lockLost', () => radio('bLockLost', { pri: 3, every: 6, ttl: 1.5 }));
+  on('enemyMove', (e, move) => { if (e.kind === 'ace' && e.trick === move) radio('eAceBreak', { pri: 2, every: 40, wait: 0.3, ttl: 2 }); });          // (an ace at its favourite trick)
   on('lockBroken', () => { radio('eAceBreak', { pri: 3, every: 20, wait: 0.4, ttl: 3 }); radio('bLockLost', { pri: 3, every: 6, ttl: 1.5 }); });
   on('hit', (damage, why) => { if (why === 'gun' && damage < 100) radio('bFire', { pri: 5, every: 12, ttl: 2 }); });
   // free flight: Sundial calls each kind of enemy the first time it turns up in a sortie, and an ace has a word too

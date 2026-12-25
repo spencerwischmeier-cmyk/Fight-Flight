@@ -38,18 +38,28 @@ function fight(ground = null, cloud = 0) {
   check('a ship in it is what it goes for', D.target === ship && !c.locked);
   check('one leaves on a press', c.fireMissile() && (F.step(0.2), c.rounds.millstone === 7) && c.missiles.some(m => m.alive && m.bomb));
   let t = 0, near = 1e9; while (ship.alive && t < 30) { F.step(dt); t += dt; const m = c.missiles.find(x => x.bomb && x.alive); if (m) near = Math.min(near, m.pos.distanceTo(ship.pos)); }
-  check('it finds the ship and one sinks a freighter', !ship.alive && t > 4 && t < 20 && c.lastKill.how === 'ship' && F.news.some(x => x[0] === 'bomb'), `${t.toFixed(1)} s`);
+  check('it finds the ship and one sinks a freighter', !ship.alive && t > 4 && t < 22 && c.lastKill.how === 'ship' && F.news.some(x => x[0] === 'bomb'), `${t.toFixed(1)} s`);
   F.draw();
   check('what is drawn for a blast on the sea is there', c.parts.some(p => p.alive && p.kind === 'spout') && c.parts.some(p => p.alive && p.kind === 'foam'));
 }
 {
   const F = fight(() => 60), c = F.combat; F.flight.pos.y = 1400;
   c.setSpecial('millstone'); c.setWeapon('special');
-  const a = F.at(0, 0, 4600), sites = c.spawnSites([{ kind: 'gun', x: a.x, z: a.z }, { kind: 'missile', x: a.x + 100, z: a.z }, { kind: 'radar', x: a.x - 600, z: a.z }]);
-  F.step(1.1); c.fireMissile(); F.step(16);
+  const a = F.at(0, 0, 6700), sites = c.spawnSites([{ kind: 'gun', x: a.x, z: a.z }, { kind: 'missile', x: a.x + 100, z: a.z }, { kind: 'radar', x: a.x - 600, z: a.z }]);
+  F.step(1.1); c.fireMissile(); F.step(22);
   check('on land it takes the site and what stands beside it, and leaves what is 600 m off', (!sites[0].alive || !sites[1].alive) && sites[0].hp < 60 && sites[1].hp < 60 && sites[2].hp === sites[2].maxHp, `${sites.map(s => Math.round(s.hp))}`);
   const G = fight(), g = G.combat; g.setSpecial('millstone'); g.setWeapon('special'); G.step(1.1); g.fireMissile(); G.step(25);
   check('with nothing in the circle it goes off in the sea: a miss', G.toasts.includes('Miss') && !g.missiles.some(m => m.alive));
+}
+{
+  // from high up, at the slow frame rate the Chrome check steps at: the longest glide there is; and a gunship's first burst
+  const F = fight(), c = F.combat; F.flight.pos.y = 2600; c.setSpecial('millstone'); c.setWeapon('special'); F.step(1.1);
+  const D = c.drop, [s] = c.spawnShips([{ kind: 'cargo', x: D.x + D.dx * 330, z: D.z + D.dz * 330, heading: 40 }]); F.step(0.1); c.fireMissile();
+  let t = 0; while (s.alive && t < 40) { F.step(dt); t += dt; }
+  check('the longest glide still arrives', !s.alive && t < 28, `${t.toFixed(1)} s for ${Math.round(Math.hypot(D.x - F.flight.pos.x, D.z - F.flight.pos.z))} m`);
+  const [g] = c.spawn(1, { kind: 'gunship' }); let first = 0, u = 0;
+  F.step(4, () => { u += dt; g.pos.copy(F.at(120, -60, 420)); c.player.damage = 0; if (!first && c.tracers.items.some(q => q.alive && q.foe)) first = u; });
+  check('a gunship that has a jet beside it opens fire in two seconds or so', first > 0 && first < 2.2, `${first.toFixed(1)} s`);
 }
 // ---- Noonfire
 const beam = (kind, x, y, z, secs, o = {}) => {

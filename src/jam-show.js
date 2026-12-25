@@ -15,13 +15,17 @@ const DOTS = Array.from({ length: 26 }, (_, i) => [((i * 0.618) % 1) * 2 - 1, Ma
 
 export function installJam(game, { label, radio }) {
   const { combat } = game;
-  let told = 0, line = '', lineAt = -1;
+  let told = 0, tell = 0, line = '', lineAt = -1;
   on('jam', j => {
-    if (j) { game.toast?.('Jammer: it hides the others. Hit it first', 'info'); radio('mJammer', { pri: 5, every: 60, wait: 1.5, ttl: 9 }); told = combat.now; }
-    else if (combat.now > 0 && told) { game.toast?.('Jammer down: locks are back', 'good'); radio('mJamDown', { pri: 5, every: 20, wait: 0.8, ttl: 5 }); }
+    if (j) { tell = combat.now + 2.8; told = combat.now || 0.001; radio('mJammer', { pri: 5, every: 60, wait: 3, ttl: 9 }); }          // (once the notice of the wave itself has been read)
+    else if (told) {
+      told = tell = 0;
+      game.toast?.('Jammer down: locks are back', 'good'); radio('mJamDown', { pri: 5, every: 20, wait: 0.8, ttl: 5 });
+    }
   });
   on('hud', (hud, camera) => {
     const J = combat.jammer;
+    if (tell && combat.now >= tell) { tell = 0; if (J) game.toast?.('Jammer: it hides the others. Hit it first', 'info'); }
     if (!J || !J.alive || combat.player.dead) return;
     const g = hud.g, w = hud.w, h = hud.h, blink = Math.floor(combat.now * 10);
     g.save();

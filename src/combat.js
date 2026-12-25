@@ -1442,7 +1442,8 @@ export class Combat {
 
   _tracerHits() {
     const P = this.player, G = this.ground;
-    for (const t of this.tracers.items) {
+    for (let i = 0, T = this.tracers.items; i < T.length; i++) {
+      const t = T[i];
       if (!t.alive) continue;
       const under = G && t.pos.y < G(t.pos.x, t.pos.z);          // into the land: it stops there (once the things standing on the land have been tried)
       if (under && t.foe) { t.alive = false; continue; }
@@ -1460,7 +1461,8 @@ export class Combat {
         }
         continue;
       }
-      for (const e of this.enemies) {
+      for (let j = 0, E = this.enemies; j < E.length; j++) {
+        const e = E[j];
         if (!e.alive || (t.by && e.ship)) continue;          // (a friend's rounds are for jets only: its missiles are for ships and sites)
         if (e.ship && !e.site) {
           if (this._hullDist2(e, t.pos) > 22 * 22) continue;          // a ship is hit anywhere along its hull

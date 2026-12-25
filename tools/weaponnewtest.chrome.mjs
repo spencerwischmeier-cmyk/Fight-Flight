@@ -78,10 +78,10 @@ await ask(`{ const c = window.__game.combat; for (const e of c.enemies) if (e.al
 await ask(`{ const c = window.__game.combat, D = c.drop, k = 330; window.__S = c.spawnShips([{ kind: 'cargo', x: D.x + D.dx * k, z: D.z + D.dz * k, heading: 40 }])[0]; }`); await step(4, 1); await shot('d-circle');
 const on = await ask('!!window.__S && window.__game.combat.drop.target === window.__S');
 check(on, 'the circle finds the ship'); await tap('#missile');
-for (let i = 0; i < 24 && await ask('window.__S?.alive'); i++) await step(20);
+for (let i = 0; i < 45 && await ask('window.__S?.alive'); i++) await step(20);
 check(await ask('!window.__S.alive'), 'and the bomb sinks it'); await step(14, 1); await shot('e-sunk');
 await ask(`{ const c = window.__game.combat; c.setWeapon('standard'); const [g] = c.spawn(1, { kind: 'gunship' }); window.__G = g; }`);
-for (let i = 0; i < 40; i++) { await ask(`window.__G.pos.copy(window.__at(120, -60, 420)); window.__game.combat.player.damage = 0;`); await step(1); }
+for (let i = 0; i < 70; i++) { await ask(`window.__G.pos.copy(window.__at(120, -60, 420)); window.__game.combat.player.damage = 0;`); await step(1); }
 await step(1, 1); await shot('f-gunship');
 check(await ask('window.__game.combat.tracers.items.some(t => t.alive && t.foe)'), 'the gunship fires at a jet above and beside it');
 check(errors === 0, `${errors} page errors`);

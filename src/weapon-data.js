@@ -42,9 +42,9 @@ export const SPECIALS = {
   // a glide bomb for things on the sea and the ground: it goes for the one nearest the middle of a circle shown ahead
   millstone: {
     id: 'millstone', name: 'Millstone', shape: 'long', about: 'A glide bomb. It finds the nearest ship or ground target in the circle shown ahead.', hint: 'for ships and sites',
-    lock: 'ground', targets: 1, range: 6500, cone: 0, keep: 0, time: 0,
-    speed: 390, turn: 42 * DEG, seek: 180 * DEG, life: 40, fuse: 26, damage: 240, reload: 4, carried: 8, burst: 1, every: 0,
-    near: 1200, glide: 2.4,          // the circle's middle is this far ahead (m), and so much further for every metre of height
+    lock: 'ground', targets: 1, range: 8000, cone: 0, keep: 0, time: 0,
+    speed: 480, turn: 46 * DEG, seek: 180 * DEG, life: 40, fuse: 26, damage: 240, reload: 4, carried: 8, burst: 1, every: 0,
+    near: 1400, glide: 3.6,          // the circle's middle is this far ahead (m), and so much further for every metre of height
     circle: 700,                     // how wide it looks for something (m, from the middle)
     splash: 170, splashHit: 130,     // what is within `splash` metres of the blast takes up to splashHit
   },

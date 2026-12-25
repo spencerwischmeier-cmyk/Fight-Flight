@@ -109,7 +109,7 @@ The jet carries the standard missile and one special weapon. One fire control fi
 | Quartet | up to four jets at once, 0.6 s each | 4,200 m | 50 each | 6 s | 16 | swarms |
 | Sunlance | the chosen target, 1.5 s, narrow cone | 9,000 m | 120 | 5 s | 6 | one jet from far out; turns too wide up close |
 | Cinder | none: six rockets straight ahead | about 2,200 m | 45 each | 3.5 s | 36 | up close, big targets; later ships and ground targets |
-| Millstone | none: the ship or ground target nearest the middle of a circle shown ahead | 1,200 to 6,500 m, further from higher up | 240, and up to 130 within 170 m | 4 s | 8 | ships and ground targets, from outside their guns |
+| Millstone | none: the ship or ground target nearest the middle of a circle shown ahead | 1,400 to 8,000 m, further from higher up | 240, and up to 130 within 170 m | 4 s | 8 | ships and ground targets, from outside their guns |
 | Noonfire | none: a beam on whoever is nearest the nose | 2,600 m | 170 after a second on one target, then 110 a second | cools for up to 9 s | 10 | one target, whatever its flares or a jammer do |
 
 Controls: **switch** between missile and special: the button above Brake, D-pad right, or R. **Change** the special
