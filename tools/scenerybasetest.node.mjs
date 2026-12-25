@@ -94,9 +94,9 @@ const dusk = makeWeather(), noiseTex = makeNoise2D(), noise = { data: noiseTex.i
 dusk.data = dusk.texture.image.data;
 const maps = {}, ms = {};
 for (const name of SKY_NAMES) {
-  const t = performance.now();
+  const t = process.cpuUsage();                                         // (the processor's own time: the clock's was mostly other people's work)
   maps[name] = makeSkyClouds(name === 'dusk' ? { kind: 'towers' } : SKIES[name].cloud, dusk, noise);
-  ms[name] = Math.round(performance.now() - t);
+  ms[name] = Math.round(process.cpuUsage(t).user / 1000);
 }
 const share = m => { let n = 0; for (const v of m.cov) if (v > 0.003) n++; return n / m.cov.length; };
 const full = m => { let n = 0; for (const v of m.cov) if (v > 0.5) n++; return n / m.cov.length; };

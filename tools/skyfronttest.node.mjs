@@ -29,7 +29,7 @@ let near = 0, tall = 0, wall = 0; for (let i = 0; i < 6000; i++) {
 for (let x = 0; x < 512; x++) for (let j = -8; j < 8; j++) wall = Math.max(wall, M.top[((Math.floor((38400 + f.line) / 128) + j) & 511) * 512 + x]);
 check(`a ray may trust the mixed map (${near} clouds nearer than it says, ${tall} taller)`, near === 0 && tall === 0);
 check(`along the line stand towers (${wall.toFixed(2)} of 5,000 m)`, wall > TALL * 0.8);
-let t0 = performance.now(); for (let i = 0; i < 64; i++) M.rows(16, 0, 0); const ms = (performance.now() - t0) / 64; check(`sixteen rows, a frame's worth, take ${ms.toFixed(2)} ms`, ms < 3);
+for (let i = 0; i < 64; i++) M.rows(16, 0, 0); const c0 = process.cpuUsage(); for (let i = 0; i < 256; i++) M.rows(16, 0, 0); const ms = process.cpuUsage(c0).user / 256e3; check(`sixteen rows, a frame's worth, take ${ms.toFixed(2)} ms of the processor`, ms < 1.2);
 
 // the world: from one sky's clouds to the other's with no jump in where they are or in their shape
 const cam = new THREE.PerspectiveCamera(60, 2, 1, 80000); cam.position.set(25600, 1500, 38400); W.cloudsOn = false; W.resize(320, 160); W.backdrop = { parent: 1 };
@@ -40,7 +40,7 @@ for (const [a, b] of pairs) {
   const look = () => { const d = u.uDrift.value, w = u.uWind.value; slide = Math.max(slide, Math.abs(d.x - d0.x), Math.abs(d.y - d0.y)); swirl = Math.max(swirl, part(w.x - w0.x), part(w.z - w0.z)); d0 = d.clone(); w0 = w.clone(); };
   for (let i = 1; i <= 1800; i++) { W.meetAt(i / 1800); t += 1 / 60; W.render(cam, t, i); look(); }
   // (where the new sky's own map has a cloud, the mixed one has it too: the same spot of the world, a cell's rounding apart)
-  const spot = (map, dx, x) => map.cov[(Math.floor(300 + 0.5) & 511) * 512 + (Math.floor((x - dx) / 128) & 511)], dx = u.uDrift.value.x, mixed = []; for (let x = 0; x < 65536; x += 128) mixed.push(W.weather.cov[(Math.floor((38400 - u.uDrift.value.y) / 128) & 511) * 512 + (Math.floor((x + 64 - dx) / 128) & 511)]);
+  const dx = u.uDrift.value.x, mixed = []; for (let x = 0; x < 65536; x += 128) mixed.push(W.weather.cov[(Math.floor((38400 - u.uDrift.value.y) / 128) & 511) * 512 + (Math.floor((x + 64 - dx) / 128) & 511)]);
   W.setClouds(maps[b], all[b].cloud); t += 1 / 60; W.render(cam, t, 0); const ex = u.uDrift.value; let n = 0; for (let x = 0; x < 65536; x += 128) if (Math.abs(mixed[x / 128] - W.weather.cov[(Math.floor((38400 - ex.y) / 128) & 511) * 512 + (Math.floor((x + 64 - ex.x) / 128) & 511)]) > 0.25) n++;
   d0.x -= 128 * Math.round((d0.x - ex.x) / 128); d0.y -= 128 * Math.round((d0.y - ex.y) / 128); look(); if (n > 12 || W.meet) { end = false; console.log(a, b, n); }
 }
