@@ -73,7 +73,8 @@ for (const id of ['vg31', 'bw52', 'tb12', 'dl9', 'st44']) {
     }
     else ok(biggest >= 5 * DEG && v.max <= 60 * DEG, `${t} ${v.name} moves a believable amount (${(biggest / DEG).toFixed(0)} of ${(v.max / DEG).toFixed(0)} degrees)`);
   }
-  for (const k of ['pilot', 'seat']) { const s = measure(m.parts[k]); ok(s.open < 1e-4 && s.vol > 0, `${t} ${k} is closed and faces outward`); }
+  // (the pilot's visor, straps and hose are sheets lying on closed pieces, so it is not wholly closed)
+  for (const k of ['pilot', 'seat']) { const s = measure(m.parts[k]); ok(s.open < (k === 'pilot' ? 0.08 : 1e-4) && s.vol > 0, `${t} ${k} is closed and faces outward`); }
   for (const k of ['frame', 'lights', 'dark']) ok(!!m.parts[k], `${t} has the part ${k}`);
   // from the seat the skin is cut away along `paint.well`; the shared instrument panel stands 0.85 m ahead of the
   // eye, and any skin left nearer than that shows as a pale band across it (the BW-52 and the TB-12 in round 4)
@@ -187,10 +188,9 @@ for (const id of ['vg31', 'bw52', 'tb12', 'dl9', 'st44']) {
     ok(trailing(m, 'brake', { brake: 1 }).y > 0.4, `${t} the air brake opens upward on the back`);
   }
   if (id === 'dl9' || id === 'tb12') {
-    // the one-engined jets bring their own nozzle petals (measured from the pipe's middle line: x 0, the flame's height)
-    const petals = m.movers.filter(v => v.name.startsWith('petal')), cy = m.anchors.flames[0].y;
-    ok(petals.length === 12 && petals.every(v => v.material === 'nozzles' && v.by.thrust > 0), `${t} brings its own nozzle petals, drawn as bare metal, on thrust`);
-    ok(petals.every(v => { const d = trailing(m, v.name, { thrust: 1 }), ox = v.origin.x, oy = v.origin.y - cy; return d.x * ox + d.y * oy > 0.02 * Math.hypot(ox, oy); }), `${t} every petal swings outward as the afterburner lights`);
+    // (their petals were movers until round 10: twelve draw calls. The pipe's own material opens and shuts them now,
+    // which it does for any aircraft with nothing driven by `thrust`: see `pinch` in src/jet.js)
+    ok(!m.movers.some(v => v.by.thrust), `${t} leaves its petals to the pipe's own material`);
   }
   if (id === 'bw52') {
     ok(m.paint.STAB === null && m.paint.TAIL === null, `${t} has no tail for the painter`);

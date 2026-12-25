@@ -86,7 +86,7 @@ export function allMoving({ at, spans, pivot, far = false, normal = [0, 1, 0], w
 // and b behind the chord fraction frac: the outside is the foil's own skin, the inside a flat dark face along the
 // chord plane. Two of them lie closed as one aileron and open like a clam as an air brake. Built round `origin`.
 export function halfFoil({ at, a, b, frac, normal, side, origin, n = 4 }) {
-  const GAP = 0.014, sts = [a + GAP, lerp(a, b, 1 / 3), lerp(a, b, 2 / 3), b - GAP].map(at), outer = [], inner = [];
+  const GAP = 0.024, sts = [a + GAP, lerp(a, b, 1 / 3), lerp(a, b, 2 / 3), b - GAP].map(at), outer = [], inner = [];
   for (const st of sts) {
     const o = [], i = [], f0 = frac(st) + GAP / K.chordOf(st);
     for (let k = 0; k <= n; k++) {

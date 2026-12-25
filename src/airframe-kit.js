@@ -2,13 +2,16 @@
 // A new aircraft is a few dozen lines of numbers handed to these (see docs/MODELS-PLAYER.md); src/jet-detail.js is
 // the first user. Nose points along -Z, right wing along +X, up is +Y. Units are metres.
 //   makeBody + fuselage   a body from cross-sections, closed at the back round the jet pipes
+//   fillet                the soft join where a wing or a fin grows out of a body (podBody: out of a boom)
+//   rootBlade             a leading edge that curves forward into the body; splitter: the plate between an intake and the body
+//   cowlJoin, podJoin     the same round an intake's cowl, and round a boom lying against the body
 //   flyingSurface         a wing, fin or tailplane from stations, with a control surface cut out on its own hinge
 //   taper                 stations for a straight-tapered panel, from a root chord and a tip chord
 //   intake                a lip with thickness and a dark duct behind it
 //   nozzle                outer ring, petals outside and in, a pipe you can look down, burnt rings, flame holder, back wall
 //   hood                  a canopy's shape from its measurements: a raked windscreen, a crown, a sill, a spine
 //   canopy                the pieces on that shape: glass, the painted fairing behind it, sill rail, seal and frame
-//   crew                  a pilot (helmet, visor, shoulders) and a seat
+//   crew                  a pilot (helmet, visor, mask, hose, shoulders, straps) and a seat
 //   pod                   a closed streamlined body: booms, rails, tanks, fairings
 //   assemble              every piece put together on its hinges, for looking at or as the pattern for drawing
 import * as THREE from 'three';
@@ -65,8 +68,10 @@ export function merge(list) {
   let nv = 0, ni = 0;
   for (const g of list) { nv += g.attributes.position.count; ni += g.index.count; }
   const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), idx = new Uint32Array(ni);
+  const neck = list.every(g => g.attributes.neck) ? new Float32Array(nv * 3) : null;          // (two pilots put together keep each their own neck)
   let ov = 0, oi = 0;
   for (const g of list) {
+    neck?.set(g.attributes.neck.array, ov * 3);
     pos.set(g.attributes.position.array, ov * 3);
     nor.set(g.attributes.normal.array, ov * 3);
     uv.set(g.attributes.uv.array, ov * 2);
@@ -79,6 +84,7 @@ export function merge(list) {
   out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
   out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  if (neck) out.setAttribute('neck', new THREE.BufferAttribute(neck, 3));
   out.setIndex(new THREE.BufferAttribute(idx, 1));
   return out;
 }
@@ -100,16 +106,19 @@ export function makeBody(keys, extra = null, belly = [2.6, 0.62]) {
     const t = clamp((z - k1[0]) / (k2[0] - k1[0]), 0, 1), v = j => catmull(k0[j], k1[j], k2[j], k3[j], t);
     return { w: Math.max(0.02, v(1)), yt: v(2), yb: v(3), yc: v(4), a: v(5), b: v(6) };
   };
+  // (a row of points asks for the same section again and again: the last few are kept)
+  const kept = [NaN, NaN, NaN, NaN], held = [null, null, null, null]; let next = 0;
+  const sec = z => { for (let i = 0; i < 4; i++) if (kept[i] === z) return held[i]; const f = fus(z); kept[next] = z; held[next] = f; next = (next + 1) % 4; return f; };
   const topY = (z, x) => {
-    const f = fus(z), xh = Math.min(1, Math.abs(x) / f.w);
+    const f = sec(z), xh = Math.min(1, Math.abs(x) / f.w);
     const y = f.yc + (f.yt - f.yc) * Math.pow(Math.max(0, 1 - Math.pow(xh, f.a)), f.b);
     return extra ? y + extra(z, x, xh) : y;
   };
   const bottomY = (z, x) => {
-    const f = fus(z), xh = Math.min(1, Math.abs(x) / f.w);
+    const f = sec(z), xh = Math.min(1, Math.abs(x) / f.w);
     return f.yc - (f.yc - f.yb) * Math.pow(Math.max(0, 1 - Math.pow(xh, belly[0])), belly[1]);
   };
-  return { fus, topY, bottomY, noseZ: keys[0][0], tailZ: keys[keys.length - 1][0] };
+  return { fus, sec, topY, bottomY, noseZ: keys[0][0], tailZ: keys[keys.length - 1][0] };
 }
 // Its skin: top and bottom meet in a crease along the chine. The back end is closed, except for an opening round
 // each jet pipe (`pipes`: { xs, y, r }, r a little wider than the pipe and narrower than the nozzle's outer ring).
@@ -129,6 +138,20 @@ export function fuselage(body, { rings = 60, cols = 29, bias = 1.25, uvTop, uvBo
     surface(rowsTop, (x, y, z) => uvTop(x, z), [0, 1, 0]),
     surface(rowsBot, (x, y, z) => uvBottom(x, z), [0, -1, 0]),
   ];
+  // (which way the skin looks comes from the body's own curve, not from the triangles laid on it: fewer rings then
+  // show no facets, and a fillet that ends on the skin takes over its light without a line)
+  for (const [i, sheet] of g.entries()) {
+    const P = sheet.attributes.position, N = sheet.attributes.normal;
+    const h = 2e-3, d = 4e-3, side = i ? -1 : 1;
+    for (let r = 0; r <= rings; r++) {
+      const z = P.getZ(r * cols), dz = r < rings ? d : -d;
+      for (let c = 0; c < cols; c++) {
+        // (from the point itself and one step each way, inward from an edge: half the sums of bodyNormal, and the same answer)
+        const k = r * cols + c, a = clamp(Math.PI * (1 - c / (cols - 1)), 1.5 * h, Math.PI - 1.5 * h), w = c * 2 < cols ? -h : h, p = sectionPoint(body, z, side * a), q = sectionPoint(body, z, side * (a + w)), t = sectionPoint(body, z + dz, side * a);
+        const n = unit3(cross3([t[0] - p[0], t[1] - p[1], t[2] - p[2]], [p[0] - q[0], p[1] - q[1], 0])), f = Math.sign(dz) * Math.sign(w) * side; N.setXYZ(k, n[0] * f, n[1] * f, n[2] * f);
+      }
+    }
+  }
   const z = body.tailZ, w = body.fus(z).w, lo = [[], []], hi = [[], []], cy = pipes ? pipes.y : 0;
   for (let c = 0; c < capCols; c++) {
     const x = -w * Math.cos(Math.PI * c / (capCols - 1)), yt = body.topY(z, x), yb = body.bottomY(z, x);
@@ -142,11 +165,124 @@ export function fuselage(body, { rings = 60, cols = 29, bias = 1.25, uvTop, uvBo
   return g;
 }
 
+// A body's section walked round by angle: 0 at the right-hand edge, PI / 2 the top, PI the left edge, on round
+// underneath to 2 PI. Works on anything with fus, topY and bottomY (`cx`: how far off the middle line it lies).
+const sectionPoint = (body, z, a) => {
+  const x = (body.cx ?? 0) + (body.sec ?? body.fus)(z).w * Math.cos(a);
+  return [x, Math.sin(a) >= 0 ? body.topY(z, x) : body.bottomY(z, x), z];
+};
+const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const unit3 = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+// Which way the body's skin looks there, from its curve. (At the edge where top and bottom meet it is measured on
+// the angle's own side, so a sharp chine stays sharp and a round flank stays round.)
+export function bodyNormal(body, z, a, up = Math.sin(a) >= -1e-9) {
+  if (a > Math.PI + 1e-9) a -= 2 * Math.PI; else if (a < -Math.PI - 1e-9) a += 2 * Math.PI;          // (someone walked on past the left-hand edge)
+  const h = 2e-3, d = 4e-3, lo = up ? 0 : -Math.PI, hi = up ? Math.PI : 0, b = clamp(up ? a : a > Math.PI ? a - 2 * Math.PI : a, lo + 1.5 * h, hi - 1.5 * h);
+  const z0 = Math.max(body.noseZ, z - d), z1 = Math.min(body.tailZ, z + d);
+  const p = sectionPoint(body, z, b - h), q = sectionPoint(body, z, b + h), r = sectionPoint(body, z0, b), t = sectionPoint(body, z1, b);
+  return unit3(cross3([t[0] - r[0], t[1] - r[1], t[2] - r[2]], [p[0] - q[0], p[1] - q[1], p[2] - q[2]]));
+}
+// A pod (see below) as a body, for a fin or a wing that stands on a boom.
+export function podBody({ x, y, rx, ry, stations }) {
+  const k = z => { let i = 0; while (i < stations.length - 2 && z > stations[i + 1][0]) i++; const a = stations[i], b = stations[i + 1]; return Math.max(0.01, lerp(a[1], b[1], clamp((z - a[0]) / (b[0] - a[0]), 0, 1))); };
+  const h = (z, px) => ry * k(z) * Math.sqrt(Math.max(0, 1 - ((px - x) / (rx * k(z))) ** 2));
+  return { cx: x, fus: z => ({ w: rx * k(z), yc: y }), topY: (z, px) => y + h(z, px), bottomY: (z, px) => y - h(z, px), noseZ: stations[0][0], tailZ: stations[stations.length - 1][0] };
+}
+
+// The soft fillet where a wing or a fin grows out of the body (round 10). `at` and `normal` are the flying surface's
+// own; `from` is a span well inside the body, `r` how far the fillet reaches up the body and `out` how far along the
+// wing (metres); `to` is the span it must not pass (a flap's edge). It starts from nothing at the leading edge, is
+// full a little way back, and runs out again at the trailing edge or where the body ends. Its edges lie on the two
+// skins and look the way they look, so light runs over the join in one sweep. `faces`: 1 upper or outer, -1 the other.
+// Gives a list of pieces for the skin; `uvUp` and `uvDown` paint the two faces (the body's own paint, as a rule).
+export function fillet({ body, at, normal, from, to = 99, skinAt = null, own: ownLines = null, away = null, limit = 6, r = 0.25, out = r, faces = [1, -1], K = 14, M = 4, fine = 99, uvUp, uvDown, lead = 0.16, trail = 0.2, stop = 0.03 }) {
+  const made = [], flatOn = !skinAt && Math.abs(normal[1]) > 0.7;      // (a wing's fillet may run round the body's edge; a fin's stops short of it)
+  for (const f of faces) {
+    const P = skinAt ?? ((s, c) => { const st = at(s), p = mix3(st.le, st.te, c), h = f * halfThick(st, c); return [p[0] + normal[0] * h, p[1] + normal[1] * h, p[2] + normal[2] * h]; });
+    const sec = body.sec ?? body.fus, inside = p => p[2] > body.noseZ && p[2] < body.tailZ && Math.abs(p[0] - (body.cx ?? 0)) < sec(p[2]).w && p[1] < body.topY(p[2], p[0]) && p[1] > body.bottomY(p[2], p[0]);
+    const join = c => {           // the span where this line of the wing comes out of the body
+      if (!inside(P(from, c))) return null;
+      let a = from, b = from; while (b < from + limit && inside(P(b, c))) { a = b; b += 0.12; }
+      if (b >= from + limit) return null;
+      for (let i = 0; i < 10; i++) { const m = (a + b) / 2; if (inside(P(m, c))) a = m; else b = m; }
+      return a;
+    };
+    // the stretch of the chord that has a join at all
+    let c0 = null, c1 = null; const Q = 24;
+    for (let i = 0; i <= Q; i++) { const c = i / Q * 0.998; if (inside(P(from, c)) && !inside(P(from + limit, c))) { if (c0 === null) c0 = c; c1 = c; } else if (c0 !== null) break; }
+    if (c0 === null || c1 - c0 < 0.1) continue;
+    // (the lines across it are the wing's own, `K` as in flyingSurface: its edge then lies on the wing's edges and never
+    // cuts in and out of them)
+    const lines = Array.from({ length: K + 1 }, (_, k) => 0.5 - 0.5 * Math.cos(Math.PI * k / K)).filter(c => c > c0 && c < c1); if (c0 > 0.004 || !lines.length) lines.unshift(c0); else lines.unshift(0); lines.push(c1);
+    // (`fine`: no two lines further apart than this, for a long root on a curved body. A line put in between lies on
+    // the straight edge the wing's own two lines make, not on the wing's true curve)
+    if (ownLines) lines.splice(0, 99, ...ownLines.filter(c => c >= c0 && c <= c1)); if (ownLines && c1 - lines[lines.length - 1] > 0.03) lines.push(c1); if (lines.length < 3) continue;
+    const own = lines.slice(), long = at ? chordOf(at(from)) : 0;
+    for (let i = own.length - 2; i >= 0; i--) { const m = Math.ceil((own[i + 1] - own[i]) * long / fine); for (let k = m - 1; k > 0; k--) lines.splice(i + 1, 0, lerp(own[i], own[i + 1], k / m)); }
+    const onWing = skinAt ?? ((s, c) => { let i = 0; while (i < own.length - 2 && c > own[i + 1]) i++; return mix3(P(s, own[i]), P(s, own[i + 1]), (c - own[i]) / (own[i + 1] - own[i])); });
+    const rows = [], nors = [], N = lines.length - 1;
+    for (const c of lines) {
+      const t = (c - c0) / (c1 - c0), s = join(c) ?? from, J = P(s, c);
+      const ease = k => { const x = clamp(k, 0, 1); return Math.sin(x * Math.PI / 2); }, size = ease(t / lead) * ease((1 - t) / trail);
+      // up the body from the join, along its section
+      const w = sec(J[2]).w, cs = clamp((J[0] - (body.cx ?? 0)) / w, -1, 1), a0 = (J[1] >= sec(J[2]).yc ? 1 : -1) * Math.acos(cs), n = away ? away(J) : [normal[0] * f, normal[1] * f, normal[2] * f];
+      const q0 = sectionPoint(body, J[2], a0 - 0.01), q1 = sectionPoint(body, J[2], a0 + 0.01), way = dot3([q1[0] - q0[0], q1[1] - q0[1], 0], n) >= 0 ? 1 : -1;
+      let a = a0, far = 0, last = sectionPoint(body, J[2], a0), want = r * size;
+      while (far < want) {
+        const b = a + way * 0.02, p = sectionPoint(body, J[2], b), l = Math.hypot(p[0] - last[0], p[1] - last[1]);
+        if (!flatOn && (Math.abs(p[0] - (body.cx ?? 0)) > w - stop || Math.sin(b) * Math.sin(a0) < 0)) break;
+        a = b; last = p; far += l;
+      }
+      let sB = Math.max(s, Math.min(to, s + out * size));
+      if (skinAt) { sB = s; let L = 0, q = J; while (L < out * size && sB < s + 2) { sB += 0.03; const p = P(sB, c); L += span3(p, q); q = p; } }      // (its span is an angle: walk it in metres)
+      const A = last, B = onWing(sB, c), e = 1e-2, ca = clamp(c, 0.004, 0.996);
+      const nA = bodyNormal(body, J[2], a), sP = P(sB - e, ca), sQ = P(sB + e, ca), dc = skinAt ? 0.02 : 0.004, cP = P(sB, Math.max(0, ca - dc)), cQ = P(sB, Math.min(1, ca + dc));
+      let nB = unit3(cross3([sQ[0] - sP[0], sQ[1] - sP[1], sQ[2] - sP[2]], [cQ[0] - cP[0], cQ[1] - cP[1], cQ[2] - cP[2]])); if (dot3(nB, n) < 0) nB = neg3(nB);
+      const d = span3(A, B) * 1.1, aP = sectionPoint(body, J[2], a - way * 0.01), aQ = sectionPoint(body, J[2], a), tA = unit3([aP[0] - aQ[0], aP[1] - aQ[1], 0]), tB = unit3([sQ[0] - sP[0], sQ[1] - sP[1], sQ[2] - sP[2]]);
+      const row = [], nor = [];
+      for (let j = 0; j <= M; j++) {
+        const v = j / M, v2 = v * v, v3 = v2 * v, h0 = 2 * v3 - 3 * v2 + 1, h1 = v3 - 2 * v2 + v, h2 = 3 * v2 - 2 * v3, h3 = v3 - v2, p = [0, 1, 2].map(k => h0 * A[k] + h1 * d * tA[k] + h2 * B[k] + h3 * d * tB[k]);
+        const m = unit3(mix3(nA, nB, v)), lift = size > 0.02 ? 0.002 : 0;
+        // (over a flank that bulges, a curve this short could dip into the body between its ends: it is let out until it clears)
+        for (let k = 0; k < 12 && j > 0 && j < M && size > 0.02 && inside(p); k++) for (let q = 0; q < 3; q++) p[q] += m[q] * 0.005;
+        row.push([p[0] + m[0] * lift, p[1] + m[1] * lift, p[2] + m[2] * lift]); nor.push(m);
+      }
+      rows.push(row); nors.push(nor);
+    }
+    const uv = f > 0 ? uvUp : uvDown, g = surface(rows, uv, [normal[0] * f, normal[1] * f, normal[2] * f]), W = g.attributes.normal;
+    // (the triangles must face the way the skins look: `surface` guessed from one direction, which a fin's foot can fool)
+    { const I = g.index.array, X = g.attributes.position; let sum = 0;
+      for (let i = 0; i < I.length; i += 3) { const [a, b, c] = [I[i], I[i + 1], I[i + 2]].map(k => [X.getX(k), X.getY(k), X.getZ(k)]), m = nors[Math.floor(I[i] / (M + 1))][I[i] % (M + 1)]; sum += dot3(cross3([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]), m); }
+      if (sum < 0) for (let i = 0; i < I.length; i += 3) { const t = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = t; } }
+    nors.flat().forEach((m, i) => W.setXYZ(i, m[0], m[1], m[2]));
+    made.push(g);
+  }
+  return made;
+}
+
+// The same soft join round an intake's cowl: both edges where it comes out of the body. Takes intake()'s own numbers
+// (`outer` with all its rows) and the body; `inner` is the way from the mouth's middle into the body, in degrees round the
+// ring (0 to the right, 90 up): -90 for a scoop on the back, 90 for one under the belly, 180 for one on the shoulder.
+export function cowlJoin({ sign = 1, centre, half, square = 0.35, lean = 0.05, rakeFrom, rake = [0.8, 0.5], outer, body, inner, r = 0.12, out = r, uv, M = 3 }) {
+  let lip = 0; outer.forEach((o, i) => { if (o[0] < outer[lip][0]) lip = i; });
+  const rows = outer.slice(0, lip).reverse(), n = rows.length - 1;           // from the mouth back
+  return [1, -1].flatMap(turn => fillet({
+    body, normal: [0, 1, 0], from: 0, limit: 2.6, faces: [1], r, out, M, uvUp: uv, own: rows.map((_, i) => i / n), lead: 0.3, trail: 0.3,
+    away: J => unit3([J[0] - sign * centre[0], J[1] - centre[1], 0]),
+    skinAt: (s, c) => {
+      const i = Math.min(n - 1, Math.floor(c * n)), k = c * n - i, [z, grow, slant] = mix3(rows[i], rows[i + 1], k), a = inner * DEG + turn * s, ca = Math.cos(a), sa = Math.sin(a);
+      const ex = Math.sign(ca) * Math.pow(Math.abs(ca), square), ey = Math.sign(sa) * Math.pow(Math.abs(sa), square), x = centre[0] + ex * half[0] * grow + ey * lean, y = centre[1] + ey * half[1] * grow;
+      return [sign * x, y, z + slant * ((x - rakeFrom[0]) * rake[0] + (rakeFrom[1] - y) * rake[1])];
+    },
+  }));
+}
+
 // ---- flying surfaces. A station is { le: [x, y, z], te: [x, y, z], t: thickness in metres, s: where along the span }.
 const PEAK = Math.pow(0.375, 0.6) * 0.625;
 export const halfThick = (st, c) => st.t * 0.5 * Math.pow(c, 0.6) * (1 - c) / PEAK;      // at a chord fraction
 export const chordOf = st => Math.hypot(st.te[0] - st.le[0], st.te[1] - st.le[1], st.te[2] - st.le[2]);
-const GAP = 0.014;          // the shadow gap round a control surface
+const GAP = 0.024;          // the shadow gap round a control surface (wide enough to be seen as a line, not as dashes, from the chase view)
 
 // Stations for a straight-tapered panel: s runs in metres from the root chord (0) to the tip chord (span).
 export function taper({ rootLE, rootTE, tipLE, tipTE, span, thick = [0.036, 0.024] }) {
@@ -182,10 +318,13 @@ export function foil(sts, nrm, uvUp, uvDown, c0, c1, K, walls = {}) {
   }
   const n = sts.length - 1, fwd = dir3(sts[0].te, sts[0].le), span = dir3(sts[0].le, sts[n].le);
   const col = (rows, k) => rows.map(r => r[k]);
-  if (walls.front) out.push(surface([col(up, 0), col(down, 0)], uvUp, fwd));
-  if (walls.back) out.push(surface([col(up, K), col(down, K)], uvUp, neg3(fwd)));
-  if (walls.first) out.push(surface([up[0], down[0]], uvUp, neg3(span)));
-  if (walls.last) out.push(surface([up[n], down[n]], uvUp, span));
+  // (a wall is painted like the skin, or 'dark' where it stands in the gap round a control surface: a real gap is dark
+  // from wherever you look into it)
+  const paint = w => (w === 'dark' ? DARK_UV : uvUp);
+  if (walls.front) out.push(surface([col(up, 0), col(down, 0)], paint(walls.front), fwd));
+  if (walls.back) out.push(surface([col(up, K), col(down, K)], paint(walls.back), neg3(fwd)));
+  if (walls.first) out.push(surface([up[0], down[0]], paint(walls.first), neg3(span)));
+  if (walls.last) out.push(surface([up[n], down[n]], paint(walls.last), span));
   return out;
 }
 
@@ -216,12 +355,12 @@ export function flyingSurface({ at, spans, cut = null, normal, uvUp, uvDown, K =
   const start = st => frac(st) + GAP / chordOf(st);
   const A = needed([...spans.filter(s => s < a - 0.01), a].map(at)), B = needed(third.map(at), [frac]), C = needed([b, ...spans.filter(s => s > b + 0.01)].map(at)), last = B.length - 1;
   const fixed = [
-    ...foil(A, normal, uvUp, uvDown, zero, one, K, { first: rootWall, last: true }),
-    ...foil(B, normal, uvUp, uvDown, zero, frac, Math.max(3, K - 3), { back: true }),
-    ...foil(C, normal, uvUp, uvDown, zero, one, K, { first: true, last: true }),
+    ...foil(A, normal, uvUp, uvDown, zero, one, K, { first: rootWall, last: 'dark' }),
+    ...foil(B, normal, uvUp, uvDown, zero, frac, Math.max(3, K - 3), { back: 'dark' }),
+    ...foil(C, normal, uvUp, uvDown, zero, one, K, { first: 'dark', last: true }),
   ];
   const M = needed([a + GAP, third[1], third[2], b - GAP].map(at), [start]);
-  const moving = merge([...foil(M, normal, uvUp, uvDown, start, one, 4, { front: true, first: true, last: true }), ...rods(a, b)]);
+  const moving = merge([...foil(M, normal, uvUp, uvDown, start, one, 4, { front: 'dark', first: 'dark', last: 'dark' }), ...rods(a, b)]);
   const h0 = mix3(B[0].le, B[0].te, frac(B[0])), h1 = mix3(B[last].le, B[last].te, frac(B[last]));
   moving.translate(-h0[0], -h0[1], -h0[2]);
   // a dark strip down in the gap, so the hinge line reads as shadow and never as a slit of sky
@@ -246,8 +385,9 @@ export function pod({ x, y, rx, ry, stations, n = 12, phase = 0, uvTop, uvBottom
 // An air intake: a squared-off ring (centre, half-sizes, how square, how much it leans) drawn at stations
 // [z, grow, slant]. `outer` runs from the back of the cowl forward, round the lip and a little way inside (painted
 // skin; the first `probe` rows are the outside). `duct` carries on inside in the dark and should end with a tiny
-// ring to close it. `belly(z, x)` keeps the duct's roof just under the body's own skin.
-export function intake({ sign = 1, centre, half, square = 0.35, lean = 0.05, rakeFrom, rake = [0.8, 0.5], outer, duct, belly = null, uv, n = 24, probe = 4 }) {
+// ring to close it. `belly(z, x)` keeps the duct's roof just under the body's own skin. `join` ({ body, inner, r })
+// adds the soft join between cowl and body: see cowlJoin.
+export function intake({ sign = 1, centre, half, square = 0.35, lean = 0.05, rakeFrom, rake = [0.8, 0.5], outer, duct, belly = null, uv, n = 24, probe = 4, join = null }) {
   const ring = ([z, grow, slant], roof) => {
     const row = [];
     for (let c = 0; c <= n; c++) {
@@ -262,9 +402,62 @@ export function intake({ sign = 1, centre, half, square = 0.35, lean = 0.05, rak
     return row;
   };
   const zm = (outer[0][0] + outer[outer.length - 1][0]) / 2, zd = (duct[0][0] + duct[duct.length - 1][0]) / 2;
+  const cowl = surface(outer.map(k => ring(k, false)), (x, y, z) => uv(x, z), null, [sign * centre[0], centre[1], zm], false, probe);
   return {
-    skin: surface(outer.map(k => ring(k, false)), (x, y, z) => uv(x, z), null, [sign * centre[0], centre[1], zm], false, probe),
+    skin: join ? merge([cowl, ...cowlJoin({ sign, centre, half, square, lean, rakeFrom, rake, outer, uv: (x, y, z) => uv(x, z), ...join })]) : cowl,
     inside: surface(duct.map(k => ring(k, true)), DARK_UV, null, [sign * centre[0], centre[1] - half[1] * 0.45, zd], true),
+  };
+}
+
+// A leading edge that curves forward into the body instead of meeting it at a corner (round 10). `rooted` gives the
+// wing's stations again with the root drawn forward: `ahead` metres at the span x0 (inside the body), nothing at x1. Hand
+// it to `fillet` in place of the wing's own; `rootBlade` is the front of it, a skin that lies over the wing's own nose and
+// sinks into the wing behind (the same section stretched forward is thicker ahead and thinner aft). A list of pieces.
+export const rooted = (at, x0, x1, ahead) => x => {
+  const st = at(x); if (x >= x1) return st;
+  const k = ahead * ((x1 - Math.max(x, x0 - 0.3)) / (x1 - x0)) ** 2.2; return { ...st, le: [st.le[0], st.le[1], st.le[2] - k] };
+};
+export function rootBlade({ at, x0, x1, ahead = 1, uvUp, uvDown }) {
+  const far = rooted(at, x0, x1, ahead);
+  return foil([x0, lerp(x0, x1, 0.3), lerp(x0, x1, 0.6), x1].map(far), [0, 1, 0], uvUp, uvDown, () => 0, () => 0.42, 6);
+}
+
+// And round a pod that lies against the body (a boom that carries a tailplane): it takes what `pod` was given.
+export function podJoin({ x, y, rx, ry, stations, body, inner, r = 0.12, out = r, uv, M = 3 }) {
+  const rows = stations.filter(k => k[1] > 0.2), n = rows.length - 1;
+  return [1, -1].flatMap(turn => fillet({
+    body, normal: [0, 1, 0], from: 0, limit: 2.8, faces: [1], r, out, M, uvUp: uv, uvDown: uv, own: rows.map((_, i) => i / n), lead: 0.25, trail: 0.12,
+    away: J => unit3([J[0] - x, J[1] - y, 0]),
+    skinAt: (s, c) => { const i = Math.min(n - 1, Math.floor(c * n)), [z, k] = [0, 1].map(q => lerp(rows[i][q], rows[i + 1][q], c * n - i)), a = inner * DEG + turn * s; return [x + Math.cos(a) * rx * k, y + Math.sin(a) * ry * k, z]; },
+  }));
+}
+
+// What stands between an intake and the body it is mounted on (round 10): the slow air that has rubbed along the skin
+// must not go down the duct, so the mouth begins at a thin plate a hand's width off the skin, with a dark slot behind
+// it. Works out for itself how much of the body's section lies inside the mouth. The first arguments are intake()'s
+// own; `lip` is the mouth's z, `gap` the slot's width, `ahead` how far the plate reaches out of the mouth, `deep` how
+// far in the skin behind it is dark. Gives { skin, dark }: lists of pieces.
+export function splitter({ sign = 1, centre, half, rakeFrom, rake = [0.8, 0.5], body, lip, uv, gap = 0.07, ahead = 0.2, back = 0.4, deep = 0.7, n = 6 }) {
+  const lipAt = p => lip + (Math.abs(p[0]) - rakeFrom[0]) * (centre[0] === 0 ? 0 : rake[0]) + (rakeFrom[1] - p[1]) * rake[1];
+  // (worked out on the right-hand side and mirrored: on the left the angles would break at the body's edge)
+  const angles = [];
+  for (let i = -180; i <= 180; i++) {
+    const a = i * DEG, q = sectionPoint(body, lip, a), m = bodyNormal(body, lip, a), p = [q[0] + m[0] * gap, q[1] + m[1] * gap];      // (where the plate will be, not the skin: it must not come out through the cowl)
+    if (Math.abs(p[0] - centre[0]) < half[0] * 0.95 && Math.abs(p[1] - centre[1]) < half[1] * 0.95) angles.push(a);
+  }
+  if (angles.length < 4) return { skin: [], dark: [] };
+  const a0 = angles[0], a1 = angles[angles.length - 1], over = Math.abs(Math.sin((a0 + a1) / 2)) > 0.5, grid = (zs, off, wide = [1, 1, 1]) => zs.map((dz, r) => Array.from({ length: n + 1 }, (_, k) => {
+    let a = lerp(a0, a1, 0.5 + (k / n - 0.5) * wide[r]);
+    // (above or below the body, keep to the same distance from the middle line as the body widens: the mouth does)
+    if (over) { const x = body.fus(lip).w * Math.cos(a), w = body.fus(lipAt(sectionPoint(body, lip, a)) + dz).w; a = Math.sign(a) * Math.acos(clamp(x / w, -1, 1)); }
+    const z = lipAt(sectionPoint(body, lip, a)) + dz, p = sectionPoint(body, z, a), m = bodyNormal(body, z, a);
+    return [sign * (p[0] + m[0] * off), p[1] + m[1] * off, p[2] + m[2] * off];
+  }));
+  const face = bodyNormal(body, lip, (a0 + a1) / 2); face[0] *= sign;
+  const zs = [-ahead, 0, back], outer = grid(zs, gap + 0.012), inner = grid(zs, gap - 0.008), paint = (x, y, z) => uv(x, z);
+  return {
+    skin: [surface(outer, paint, face), surface(inner, DARK_UV, neg3(face)), surface([outer[0], inner[0]], paint, [0, 0, -1])],
+    dark: [surface(grid([-ahead * 0.55, back, deep], 0.008, [0.94, 0.8, 0.55]), DARK_UV, face)],
   };
 }
 
@@ -272,7 +465,7 @@ export function intake({ sign = 1, centre, half, square = 0.35, lean = 0.05, rak
 // Looking in from behind (round 9): flat inner petals lead from the lip in to a throat, then the dark pipe opens out
 // again past two burnt rings to the flame holder (two rings on eight spokes, standing in front of the back wall that
 // glows) and the turbine's cone. `pipeEnd` is where that wall is. `tail`: where the body's
-// skin stops (the ring stays inside it up to there and steps out behind it, so the two never cut through each other
+// skin stops (the ring stays well inside it up to there and steps out behind it, so the two never cut through each other
 // in a row of teeth).
 // `inner: false` leaves the inner petals out (a plain pipe, for eyelids). The game draws the last metre in toward the
 // middle at low thrust, inner petals and all (withPetals in src/jet.js), so they open as the afterburner lights.
@@ -287,7 +480,7 @@ export function nozzle({ x, y, start, exit, r0, r1, pipeEnd, petals = 14, n = 28
     const disc = new THREE.CircleGeometry(r1, n); disc.translate(x, y, start + 0.3 * L);
     return { shell: [surface([ring(start, r0), ring(exit, r1)], uvRing, null, C0)], bore: surface([ring(exit, r1 - 0.03), ring(start + 0.3 * L, r1)], uvBore, null, C0, true), disc, dark: [] };
   }
-  const head = tail === null ? [ring(start, r0)] : [ring(start, r0 - 0.045), ring(tail + 0.012, r0 - 0.045), ring(tail + 0.02, r0)];
+  const head = tail === null ? [ring(start, r0)] : [ring(start, r0 - 0.12), ring(tail - 0.03, r0 - 0.045), ring(tail + 0.012, r0 - 0.045), ring(tail + 0.02, r0)];
   const shell = [surface([...head, ring(Math.max(start + 0.26 * L, (tail ?? start) + 0.06), r0 * 1.008), ring(start + 0.46 * L, r0 * 0.982)], uvRing, null, C0)];
   const zs = [0.447, 0.645, 0.83, 1].map(f => start + f * L), rs = [0, 0.24, 0.58, 1].map(e => lerp(r0 * 0.982, r1, e)), slit = 0.022;
   for (let i = 0; i < petals; i++) {      // each petal is its own plate, so the edges between them stay crisp; every other one ends a little short
@@ -490,14 +683,33 @@ export function canopy({ hood: H, bowZ, hoops = [], struts = [], bow = 0.04, hoo
   return { glass, fairing: merge([fairing, ...skin]), frame: merge(frame), struts: extra };
 }
 
-// The pilot's pale helmet, the dark visor and mask, and what stands round it (dark, all in `seat`): the shoulders, a seat with its head box and rails,
-// and, given the aircraft's `hood`, the dark coaming over the instruments. Seen from outside through the glass.
+// The pilot, in one piece (`pilot`): a pale helmet with a dark visor, a mask with its hose, shoulders and arms in an olive
+// suit, and straps. Its paint coordinates say what each corner is made of and how much it turns with the head, and
+// `neck` is the point the head turns about: src/pilot-suit.js reads all three. And what stands round it (dark, all in
+// `seat`): a seat with its head box and rails, and, given the aircraft's `hood`, the dark coaming over the instruments.
 // (All of it is hidden from the seat: the cockpit seen from there is src/aircraft/cockpits.js.)
 export function crew({ head, hood: H = null }) {
   const [hx, hy, hz] = head, box = (w, h, l, x, y, z, lean = 0) => { const g = new THREE.BoxGeometry(w, h, l); if (lean) g.rotateX(lean); g.translate(hx + x, hy + y, hz + z); return flat(g); };
-  const helmet = new THREE.SphereGeometry(0.14, 12, 8); helmet.scale(1, 1.04, 1.1); helmet.translate(hx, hy, hz);
-  const torso = new THREE.SphereGeometry(0.2, 9, 6); torso.scale(1.25, 1.15, 0.95); torso.translate(hx, hy - 0.37, hz + 0.06);
-  const visor = new THREE.SphereGeometry(0.13, 10, 6); visor.scale(1.03, 0.66, 1); visor.translate(hx, hy + 0.004, hz - 0.044);
+  // (what it is made of: see KINDS in src/pilot-suit.js; `turn` 1 goes with the head, 0 stays with the shoulders)
+  const HELMET = 0.1, VISOR = 0.3, RUBBER = 0.5, SUIT = 0.7, STRAP = 0.9, ball = (r, a, b, k, x, y, z, made, turn, part = []) => { const g = new THREE.SphereGeometry(r, a, b, ...part); g.scale(...k); g.translate(hx + x, hy + y, hz + z); return flat(g, made, turn); };
+  const visor = [1.5 * Math.PI - 1.3, 2.6, 0.31 * Math.PI, 0.26 * Math.PI];
+  const hose = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, -0.11, -0.17], [0.03, -0.19, -0.2], [0.09, -0.27, -0.17], [0.13, -0.38, -0.12]].map(([x, y, z]) => new THREE.Vector3(hx + x, hy + y, hz + z))), 5, 0.017, 4);
+  { const uv = hose.attributes.uv, P = hose.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, RUBBER, clamp((P.getY(i) - hy + 0.3) / 0.18, 0, 1)); }
+  const CY = -0.37, CZ = 0.06, body = [0.25, 0.23, 0.19];
+  // a strap: a band lying on the chest from behind the shoulder down to the buckle
+  const strap = s => surface([-0.022, 0.022].map(o => [-0.5, 0.15, 0.7, 1.15, 1.6].map(a => {
+    const x = s * (0.115 - 0.045 * Math.max(0, a)) + o, k = Math.sqrt(1 - (x / body[0]) ** 2) * 1.05;
+    return [hx + x, hy + CY + body[1] * k * Math.cos(a), hz + CZ - body[2] * k * Math.sin(a)];
+  })), () => [STRAP, 0], [0, 0.7, -0.7]);
+  const pilot = merge([
+    ball(0.14, 12, 8, [1, 1.04, 1.1], 0, 0, 0, HELMET, 1), ball(0.147, 9, 3, [1, 1.02, 1.1], 0, 0, -0.002, VISOR, 1, visor),
+    ball(0.062, 7, 5, [0.9, 1.05, 1], 0, -0.083, -0.122, RUBBER, 1), hose,
+    ball(1, 9, 6, body, 0, CY, CZ, SUIT, 0), ...[1, -1].flatMap(s => [
+      ball(0.1, 7, 5, [1, 0.95, 1], s * 0.225, -0.285, 0.07, SUIT, 0), strap(s),
+      flat(rod([hx + s * 0.25, hy - 0.31, hz + 0.05], [hx + s * 0.24, hy - 0.52, hz - 0.13], 0.062, 6), SUIT, 0),
+    ]),
+  ]);
+  pilot.setAttribute('neck', new THREE.BufferAttribute(new Float32Array(pilot.attributes.position.count * 3).map((_, i) => [hx, hy - 0.1, hz + 0.03][i % 3]), 3));
   const seat = [box(0.24, 0.2, 0.14, 0, 0.01, 0.27, 0.16), box(0.4, 0.5, 0.1, 0, -0.36, 0.28, 0.16)];
   for (const s of [1, -1]) seat.push(box(0.045, 0.74, 0.07, s * 0.165, -0.2, 0.33, 0.16));
   if (H) {
@@ -507,7 +719,7 @@ export function crew({ head, hood: H = null }) {
     });
     seat.push(slab(rows, 0.09, DARK_UV));
   }
-  return { pilot: flat(helmet, 0.5, 0.5), visor: merge([flat(visor), box(0.09, 0.09, 0.08, 0, -0.085, -0.115, 0.3)]), seat: merge([flat(torso), ...seat]) };
+  return { pilot, seat: merge(seat) };
 }
 
 // A thin pitot tube forward from the nose tip, and a swept blade aerial standing on (up = 1) or under (-1) a point.

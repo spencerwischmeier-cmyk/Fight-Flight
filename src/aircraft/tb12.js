@@ -3,7 +3,7 @@
 // engine, fed by a scoop on each shoulder; two slim booms run back from the wing, and the tail is the wishbone it
 // is named for: two surfaces that lean in from the boom ends and meet high over the jet, each carrying one moving
 // surface that works as elevator and rudder at once. Ailerons outboard of the booms, flaps inboard, an air brake
-// under the belly. The jet pipe's petals are movers too: they open as the afterburner lights.
+// under the belly. The jet pipe's petals open as the afterburner lights.
 // docs/AIRCRAFT.md says what build() must return; the kit in src/airframe-kit.js makes the pieces.
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
@@ -39,6 +39,7 @@ const wingAt = sign => x => {
   return st;
 };
 const AILERON = { a: 3.0, b: 4.6 }, FLAP = { a: 0.98, b: 1.72 };
+const BOOM = s => ({ x: s * BOOM_X, y: BOOM_Y, rx: 0.23, ry: 0.26, stations: [[-2.45, 0.04], [-2.2, 0.45], [-1.6, 0.9], [-0.8, 1], [1.2, 1], [3.6, 0.82], [5.5, 0.62], [5.95, 0.3], [6.05, 0.04]] });
 // the tail: from each boom end (x 2.0) a surface leans in to meet the other on the middle line, APEX_Y up
 const FIN_Y = 0.02, APEX_Y = 1.78, LEAN = Math.atan2(BOOM_X, APEX_Y - FIN_Y), FIN_L = Math.hypot(BOOM_X, APEX_Y - FIN_Y);
 const RUDDERVATOR = { a: 0.35, b: FIN_L - 0.32 };
@@ -74,10 +75,15 @@ export function build({ far = false } = {}) {
     if (!far) skin.push(...K.tracks({ sign: s, at: wingAt(s), xs: [3.3, 4.3], hinge: () => 0.73, long: 0.7, rx: 0.045, ry: 0.07, uv: uvBottom }));
     if (s < 0) { inner.hinge?.axis.negate(); outer.hinge?.axis.negate(); }
     keep('flap' + side, inner, { flap: 32 * DEG, max: 35 * DEG });
+    if (!far) {
+      // the soft joins: the wing out of the pod, and out of the boom on its outer side
+      skin.push(...K.fillet({ body: BODY, at: wingAt(s), normal: [0, 1, 0], from: 0.3, r: 0.2, out: 0.28, to: FLAP.a - 0.02, K: Kc, uvUp: top, uvDown: bottom }));
+      skin.push(...K.fillet({ body: K.podBody(BOOM(s)), at: wingAt(s), normal: [0, 1, 0], from: BOOM_X, r: 0.12, out: 0.2, K: Kc, M: 3, uvUp: top, uvDown: bottom }));
+    }
     keep('aileron' + side, outer, { roll: -22 * DEG * s, max: 25 * DEG });
 
     // the boom, and on its end one half of the wishbone tail
-    skin.push(K.pod({ x: s * BOOM_X, y: BOOM_Y, rx: 0.23, ry: 0.26, n: far ? 6 : 12, uvTop, uvBottom, stations: [[-2.45, 0.04], [-2.2, 0.45], [-1.6, 0.9], [-0.8, 1], [1.2, 1], [3.6, 0.82], [5.5, 0.62], [5.95, 0.3], [6.05, 0.04]] }));
+    skin.push(K.pod({ ...BOOM(s), n: far ? 6 : 12, uvTop, uvBottom }));
     const fin = K.flyingSurface({
       at: finAt(s), far, K: Kc, normal: finNormal(s), wicks: 2, spans: far ? [-0.2, FIN_L + 0.03] : [-0.2, 0, 0.9, 1.8, FIN_L - 0.2, FIN_L + 0.03],
       cut: { ...RUDDERVATOR, frac: st => 1 - lerp(0.7, 0.46, st.s / FIN_L) / K.chordOf(st) },
@@ -86,15 +92,17 @@ export function build({ far = false } = {}) {
     // Each hinge runs up its surface. A positive angle swings the trailing edge to the RIGHT on both: up and out on
     // the right-hand surface, down and in on the left. So yaw drives both the same way and pitch drives them
     // opposite ways: stick back lifts both trailing edges (the tail is pushed down), yaw right swings both right.
+    if (!far) skin.push(...K.fillet({ body: K.podBody(BOOM(s)), at: finAt(s), normal: finNormal(s), from: 0, r: 0.1, out: 0.18, to: RUDDERVATOR.a - 0.02, K: Kc, M: 3, uvUp: top, uvDown: top }));
     keep('ruddervator' + side, fin, { pitch: 20 * DEG * s, yaw: 15 * DEG, max: 28 * DEG });
 
     // a scoop on each shoulder of the pod, rounder than a box, sinking back into the body
     const it = K.intake({
-      sign: s, centre: [0.64, 0.14], half: [0.21, 0.3], square: 0.6, lean: 0.02, rakeFrom: [0.5, 0.4], rake: [0.5, 0.3], uv: uvTop, n: far ? 6 : 20, probe: far ? 0 : 5,
+      join: far ? null : { body: BODY, inner: 180, r: 0.1 }, sign: s, centre: [0.64, 0.14], half: [0.21, 0.3], square: 0.6, lean: 0.02, rakeFrom: [0.5, 0.4], rake: [0.5, 0.3], uv: uvTop, n: far ? 6 : 20, probe: far ? 0 : 5,
       outer: far ? [[-1.85, 1.0, 1], [0.5, 0.5, 0]] : [[0.5, 0.5, 0], [-0.3, 0.88, 0], [-1.0, 1.02, 0.3], [-1.5, 1.01, 0.7], [-1.82, 1.0, 1], [-1.89, 0.985, 1], [-1.91, 0.95, 1], [-1.87, 0.9, 1], [-1.7, 0.88, 0.9]],
       duct: far ? [[-1.86, 0.95, 1], [-1.8, 0.03, 1]] : [[-1.7, 0.88, 0.9], [-1.3, 0.84, 0.5], [-0.9, 0.74, 0.2], [-0.6, 0.6, 0], [-0.5, 0.03, 0]],
     });
     skin.push(it.skin); dark.push(it.inside);
+    if (!far) { const sp = K.splitter({ ahead: 0, back: 0.08, deep: 0.5, body: BODY, lip: -1.91, sign: s, centre: [0.64, 0.14], half: [0.21, 0.3], rakeFrom: [0.5, 0.4], rake: [0.5, 0.3], uv: uvTop }); skin.push(...sp.skin); dark.push(...sp.dark); }      // the plate that keeps the mouth off the body, and the slot behind it
 
     if (!far) {
       // a short strake that carries the wing's leading edge forward along the pod
@@ -126,23 +134,13 @@ export function build({ far = false } = {}) {
 
   const nz = K.nozzle({ x: 0, y: ENGINE_Y, start: 1.75, exit: EXIT, r0: 0.5, r1: 0.38, pipeEnd: 0.95, petals: 12, tail: TAIL_Z, n: far ? 8 : 24, far });
   dark.push(...nz.dark);
-  let shell = nz.shell;
-  const materials = {};
-  if (!far) {
-    // its own petals, each a mover that opens as the afterburner lights, in place of the kit's fixed ones
-    shell = [nz.shell[0], ...nz.shell.slice(13)];
-    for (const g of nz.shell.slice(1, 13)) g.dispose();
-    K.petals({ x: 0, y: ENGINE_Y, start: 1.75, exit: EXIT, r0: 0.5, r1: 0.38, count: 12 }).forEach((p, i) => {
-      const name = 'petal' + i;
-      out[name] = p.geo; hinges[name] = p.hinge; drives[name] = { thrust: 9 * DEG, max: 10 * DEG, material: 'nozzles' }; materials[name] = 'nozzles';
-    });
-  }
+  const shell = nz.shell, materials = {};      // (its petals open and shut with the thrust in the pipe's own material: withPetals in src/jet.js)
   const can = K.canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.032, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: uvTop, far });
   const c = K.crew({ head: HEAD, hood: CAN });
   if (can.fairing) skin.push(can.fairing);
   if (!far) dark.push(...K.probes(BODY, [-5.1, -4.8]), ...K.muzzle({ x: 0.15, y: bottomY(-4.4, 0.15) - 0.03, z: -4.5, r: 0.03, trough: 0.4, skinY: bottomY, up: -1 }),
     ...[1, -1].flatMap(s => K.louvres({ x0: s * 0.16, x1: s * 0.46, z: 1.2, n: 4, rake: 0.12, skinY: topY })),
-    c.visor, K.pitot([0, 0, NOSE_Z], 0.6), K.blade(0, topY(0.9, 0), 0.9, 1), K.blade(0, bottomY(-3.2, 0), -3.2, -1));
+    K.pitot([0, 0, NOSE_Z], 0.6), K.blade(0, topY(0.9, 0), 0.9, 1), K.blade(0, bottomY(-3.2, 0), -3.2, -1));
 
   Object.assign(out, {
     skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, nozzles: K.merge(shell), bores: nz.bore, discs: [nz.disc],

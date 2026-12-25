@@ -75,7 +75,7 @@ const BOW_Z = -7.0, HEAD_Z = -6.25, HEAD2_Z = -4.95, MID_Z = -5.6, EYE_Z = HEAD_
 const HEAD = [0, topY(HEAD_Z, 0) + 0.25, HEAD_Z], HEAD2 = [0, topY(HEAD2_Z, 0) + 0.24, HEAD2_Z];
 
 export function build({ far = false } = {}) {
-  const skin = K.fuselage(BODY, { rings: far ? 12 : 50, cols: far ? 9 : 25, capCols: far ? 9 : 81, uvTop, uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.56 } });
+  const skin = K.fuselage(BODY, { rings: far ? 12 : 39, cols: far ? 9 : 25, capCols: far ? 9 : 81, uvTop, uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.56 } });
   const dark = [], noz = [], bores = [], discs = [], lights = [], hinges = {}, drives = {}, out = {};
   const Kc = far ? 2 : 12;
   let slatLine = null;                 // the slat's rear edge seen from above, for the painter
@@ -93,6 +93,8 @@ export function build({ far = false } = {}) {
     const outer = K.flyingSurface({ at: wingAt(s, true), far, K: Kc, normal: [0, 1, 0], rootWall: true, wicks: 2, spans: far ? [TOOTH_X, TIP_X] : [TOOTH_X, 4.1, 5.2, TIP_X - 0.15, TIP_X], cut: { ...AILERON, frac: st => 1 - 0.7 / K.chordOf(st) }, uvUp: top, uvDown: bottom });
     if (s < 0) { inner.hinge?.axis.negate(); outer.hinge?.axis.negate(); }
     keep('flap' + side, inner, { flap: 30 * DEG, max: 35 * DEG });
+    if (!far) skin.push(...K.fillet({ body: BODY, at: K.rooted(wingAt(s, false), 1.05, 2.5, 1.8), normal: [0, 1, 0], from: 0.9, r: 0.26, out: 0.4, to: FLAP.a - 0.02, fine: 0.6, K: Kc, uvUp: top, uvDown: bottom }));      // the soft join where the wing grows out of the body
+    if (!far) skin.push(...K.rootBlade({ at: wingAt(s, false), x0: 1.05, x1: 2.5, ahead: 1.8, uvUp: top, uvDown: bottom }));      // and its leading edge, run forward along the body
     keep('aileron' + side, outer, { roll: -20 * DEG * s, max: 25 * DEG });
     if (!far) {
       // a slat along the outer panel's leading edge, from the tooth out toward the tip pod: out with the flaps (the
@@ -105,6 +107,7 @@ export function build({ far = false } = {}) {
     // the tailplane and its elevator (a positive angle puts the trailing edge DOWN on both sides)
     const tp = K.flyingSurface({ at: tailAt(s), far, K: Kc, normal: [0, 1, 0], wicks: 2, spans: far ? [TP_ROOT, TP_X] : [TP_ROOT, 1.5, 2.6, TP_X - 0.1, TP_X], cut: { ...ELEVATOR, frac: st => 1 - 0.8 / K.chordOf(st) }, uvUp: top, uvDown: bottom });
     if (s < 0) tp.hinge?.axis.negate();
+    if (!far) skin.push(...K.fillet({ body: BODY, at: tailAt(s), normal: [0, 1, 0], from: TP_ROOT, r: 0.2, out: 0.2, to: ELEVATOR.a - 0.02, N: 10, M: 3, uvUp: top, uvDown: bottom }));
     keep('elevator' + side, tp, { pitch: -22 * DEG, max: 26 * DEG });
 
     // the fin on its tip, with a stub below, and its rudder. The hinge runs up the fin: a positive angle swings
@@ -118,11 +121,12 @@ export function build({ far = false } = {}) {
 
     // a scoop on each shoulder, above the wing root, sinking back into the widening body
     const it = K.intake({
-      sign: s, centre: [1.22, 0.22], half: [0.4, 0.34], square: 0.5, lean: 0.03, rakeFrom: [0.85, 0.5], rake: [0.7, 0.2], uv: uvTop, n: far ? 6 : 22, probe: far ? 0 : 5,
+      join: far ? null : { body: BODY, inner: 180, r: 0.14 }, sign: s, centre: [1.22, 0.22], half: [0.4, 0.34], square: 0.5, lean: 0.03, rakeFrom: [0.85, 0.5], rake: [0.7, 0.2], uv: uvTop, n: far ? 6 : 22, probe: far ? 0 : 5,
       outer: far ? [[MOUTH_Z, 1.0, 1], [0.2, 0.5, 0]] : [[0.2, 0.5, 0], [-0.8, 0.88, 0], [-1.8, 1.02, 0.3], [-2.5, 1.01, 0.7], [-3.1, 1.0, 1], [-3.19, 0.985, 1], [-3.21, 0.95, 1], [-3.17, 0.9, 1], [-3.0, 0.88, 0.9]],
       duct: far ? [[MOUTH_Z + 0.02, 0.95, 1], [MOUTH_Z + 0.08, 0.03, 1]] : [[-3.0, 0.88, 0.9], [-2.6, 0.84, 0.5], [-2.2, 0.74, 0.2], [-1.9, 0.6, 0], [-1.8, 0.03, 0]],
     });
     skin.push(it.skin); dark.push(it.inside);
+    if (!far) { const sp = K.splitter({ back: 0.85, deep: 1.25, body: BODY, lip: -3.21, sign: s, centre: [1.22, 0.22], half: [0.4, 0.34], rakeFrom: [0.85, 0.5], rake: [0.7, 0.2], uv: uvTop }); skin.push(...sp.skin); dark.push(...sp.dark); }      // the plate that keeps the mouth off the body, and the slot behind it
 
     const nz = K.nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 7.9, exit: EXIT, r0: 0.62, r1: 0.46, pipeEnd: 7.0, tail: TAIL_Z, petals: 14, n: far ? 8 : 26, far });
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
@@ -162,7 +166,7 @@ export function build({ far = false } = {}) {
   if (can.fairing) skin.push(can.fairing);
   if (!far) dark.push(...K.probes(BODY, [-9.0, -8.6]), ...K.muzzle({ x: -0.36, y: bottomY(-7.1, -0.36) - 0.03, z: -7.2, skinY: bottomY, up: -1 }),
     ...[1, -1].flatMap(s => K.louvres({ x0: s * (ENGINE_X - 0.3), x1: s * (ENGINE_X + 0.3), z: 5.5, rake: 0.15, skinY: topY })),
-    c.visor, c2.visor, K.pitot([0, -0.04, NOSE_Z]), K.blade(0, topY(1.2, 0), 1.2, 1), K.blade(0.5, bottomY(-4.6, 0.5), -4.6, -1), K.blade(-0.5, bottomY(-4.6, -0.5), -4.6, -1));
+    K.pitot([0, -0.04, NOSE_Z]), K.blade(0, topY(1.2, 0), 1.2, 1), K.blade(0.5, bottomY(-4.6, 0.5), -4.6, -1), K.blade(-0.5, bottomY(-4.6, -0.5), -4.6, -1));
 
   Object.assign(out, {
     skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, nozzles: K.merge(noz), bores: K.merge(bores), discs,

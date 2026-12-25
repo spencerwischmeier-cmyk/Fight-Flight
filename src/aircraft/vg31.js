@@ -103,7 +103,7 @@ const BOW_Z = -5.85, HEAD_Z = -5.05;
 const HEAD = [0, topY(HEAD_Z, 0) + 0.25, HEAD_Z];
 
 export function build({ far = false } = {}) {
-  const skin = K.fuselage(BODY, { rings: far ? 12 : 58, cols: far ? 9 : 27, capCols: far ? 9 : 81, uvTop, uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.56 } });
+  const skin = K.fuselage(BODY, { rings: far ? 12 : 50, cols: far ? 9 : 27, capCols: far ? 9 : 81, uvTop, uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.56 } });
   const dark = [], noz = [], bores = [], discs = [], lights = [], hinges = {}, drives = {}, out = {};
   const Kc = far ? 2 : 12;
 
@@ -111,6 +111,7 @@ export function build({ far = false } = {}) {
     const side = s > 0 ? 'R' : 'L';
     // the fixed glove, thick enough to swallow the wing's root
     skin.push(...K.flyingSurface({ at: gloveAt(s), spans: far ? [1.0, GLOVE_X] : [1.0, 1.5, 2.1, 2.7, GLOVE_X], normal: [0, 1, 0], K: Kc, uvUp: top, uvDown: bottom }).fixed);
+    if (!far) skin.push(...K.fillet({ body: BODY, at: gloveAt(s), normal: [0, 1, 0], from: 1.0, r: 0.24, out: 0.42, K: Kc, uvUp: top, uvDown: bottom }));      // the soft join where it grows out of the body
     // the outer wing, one piece that turns about the pivot
     const w = K.flyingSurface({ at: wingAt(s), far, cut: { ...FLAP, frac: st => 1 - lerp(0.62, 0.48, st.s / REACH) / K.chordOf(st) }, wicks: 2, spans: far ? [-0.4, REACH] : [-0.4, 0, 0.62, 1.6, 2.6, 3.6, REACH - 0.12, REACH], normal: [0, 1, 0], K: Kc, rootWall: true, uvUp: top, uvDown: bottom });
     const pv = [s * PIVOT[0], PIVOT[1], PIVOT[2]];
@@ -146,6 +147,7 @@ export function build({ far = false } = {}) {
 
     // a fin under each engine
     skin.push(...K.flyingSurface({ at: vfinAt(s), spans: far ? [-0.25, VFIN.h] : [-0.25, 0, 0.4, VFIN.h], normal: [s * Math.cos(VFIN.cant), Math.sin(VFIN.cant), 0], K: far ? 2 : 8, uvUp: bottom, uvDown: bottom }).fixed);
+    if (!far) skin.push(...K.fillet({ body: BODY, at: vfinAt(s), normal: [s * Math.cos(VFIN.cant), Math.sin(VFIN.cant), 0], from: -0.25, r: 0.12, K: 8, M: 3, uvUp: bottom, uvDown: bottom }));
     if (!far) {
       // the round fairing over the wing's pivot, on top of the glove
       skin.push(K.fairing({ x: s * PIVOT[0], z0: PIVOT[2] - 1.0, z1: PIVOT[2] + 1.15, rx: 0.5, ry: 0.075, skinY: gloveTop, uv: uvTop, n: 10, rows: 10 }));
@@ -158,11 +160,12 @@ export function build({ far = false } = {}) {
 
   // ONE wide intake under the body: a raked slot whose trunk fairs back into the deep belly
   const it = K.intake({
-    sign: 1, centre: [0, -1.0], half: [0.92, 0.27], square: 0.3, lean: 0, rakeFrom: [0, -0.73], rake: [0, 0.7], belly: bottomY, uv: uvBottom, n: far ? 8 : 28, probe: far ? 0 : 5,
+    join: far ? null : { body: BODY, inner: 90, r: 0.16 }, sign: 1, centre: [0, -1.0], half: [0.92, 0.27], square: 0.3, lean: 0, rakeFrom: [0, -0.73], rake: [0, 0.7], belly: bottomY, uv: uvBottom, n: far ? 8 : 28, probe: far ? 0 : 5,
     outer: far ? [[-3.55, 1.0, 1], [-0.7, 0.72, 0]] : [[-0.7, 0.72, 0], [-1.6, 0.95, 0], [-2.5, 1.03, 0.3], [-3.1, 1.02, 0.7], [-3.5, 1.0, 1], [-3.58, 0.985, 1], [-3.6, 0.95, 1], [-3.55, 0.915, 1], [-3.3, 0.9, 0.9]],
     duct: far ? [[-3.54, 0.96, 1], [-3.5, 0.03, 1]] : [[-3.3, 0.9, 0.9], [-2.8, 0.86, 0.6], [-2.3, 0.8, 0.3], [-1.8, 0.7, 0.1], [-1.7, 0.03, 0]],
   });
   skin.push(it.skin); dark.push(it.inside);
+  if (!far) { const sp = K.splitter({ ahead: 0, body: BODY, lip: -3.6, sign: 1, centre: [0, -1.0], half: [0.92, 0.27], rakeFrom: [0, -0.73], rake: [0, 0.7], uv: uvBottom }); skin.push(...sp.skin); dark.push(...sp.dark); }      // the plate that keeps the mouth off the body, and the slot behind it
 
   // the fin and its rudder (the +X face is mirrored on the sheet so lettering reads the right way on both sides)
   const fin = K.flyingSurface({
@@ -171,6 +174,7 @@ export function build({ far = false } = {}) {
     uvUp: (x, y, z) => uvTail(z, y - FIN_Y, true, false), uvDown: (x, y, z) => uvTail(z, y - FIN_Y, false, false),
   });
   skin.push(...fin.fixed);
+  if (!far) skin.push(...K.fillet({ body: BODY, at: finAt, normal: [1, 0, 0], from: -0.3, r: 0.22, out: 0.3, to: RUDDER.a - 0.03, K: Kc, uvUp: top, uvDown: top }));
   if (fin.moving) {
     out.rudder = fin.moving; hinges.rudder = fin.hinge; dark.push(...fin.dark);
     drives.rudder = { yaw: 22 * DEG, max: 26 * DEG };                    // a positive angle puts the trailing edge to the right
@@ -198,7 +202,7 @@ export function build({ far = false } = {}) {
   if (!far) {
     dark.push(...K.probes(BODY, [-8.95, -8.6]), ...K.muzzle({ x: 0.42, y: bottomY(-6.75, 0.42) - 0.03, z: -6.85, skinY: bottomY, up: -1 }),
       ...[1, -1].flatMap(s => K.louvres({ x0: s * (ENGINE_X - 0.3), x1: s * (ENGINE_X + 0.3), z: 4.6, rake: 0.15, skinY: topY })),
-    c.visor, K.pitot([0, 0, NOSE_Z]), K.blade(0, topY(0.4, 0), 0.4, 1), K.blade(0, bottomY(-5.6, 0), -5.6, -1));
+    K.pitot([0, 0, NOSE_Z]), K.blade(0, topY(0.4, 0), 0.4, 1), K.blade(0, bottomY(-5.6, 0), -5.6, -1));
     // a light strip on each side of the fin, up on the cap: above the roundel and the number, clear of the rudder
     for (const n of [1, -1]) {
       const row = sv => [0.3, 0.58].map(cf => { const st = finAt(sv), p = K.mix3(st.le, st.te, cf); return [n * K.halfThick(st, cf), p[1], p[2]]; });

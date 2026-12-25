@@ -14,6 +14,44 @@ and `node tools/modeljetstest.node.mjs` (the five: every mover a closed solid fa
 moving its surface the right way, the wing's sweep, the far-off versions), `node tools/geartest.node.mjs` (all
 nine standing on their wheels).
 
+## Round 10: bodies that flow, and a pilot who looks about
+
+**The soft joins** (`K.fillet({ body, at, normal, from, r, out, to, K, M, fine, uvUp, uvDown })`): a blend where a wing or a fin grows
+out of the body, on both faces. It walks each of the wing's own chord lines (`K`: the same number the wing was built
+with, or the two edges cut in and out of each other) from `from`, a span inside the body, out to where it leaves the
+skin; goes `r` metres up the body's section and `out` metres along the wing, and lays a curve between that leaves each
+skin along that skin. It starts from nothing at the leading edge and runs out at the trailing edge. `to` keeps it off a
+control surface; `fine` puts extra lines in along a long root (DL-9, BW-52). A fin on a boom: `body: K.podBody({...})` with the
+pod's own numbers (TB-12). It is painted with the body's sheet.
+- `K.fuselage` takes its normals from the body's curve (`K.bodyNormal`), not from its triangles. So the joins take over
+  its light without a line, and fewer rings do: that paid for the joins.
+- `K.rooted` and `K.rootBlade`: a leading edge that curves forward into the body (AJ-8, CJ-3, ST-44; the slugs that stood on two of
+  them are gone). `rooted` gives the wing's stations with the root drawn forward (hand it to `fillet`), `rootBlade` the skin.
+- `K.cowlJoin` (or `join: { body, inner, r }` in `K.intake`) and `K.podJoin`: the same join round an intake's cowl and round a boom.
+- `K.nozzle`'s collar is narrower ahead of the body's end: its front edge came up through the skin in steps on three twins.
+- `K.splitter`: the thin plate a hand's width off the skin at an intake's inner side, with a dark slot behind it. Give it
+  intake()'s own numbers and `lip`, the mouth's z. `ahead: 0` where the nose wheel's doors come close (VG-31).
+- The SF-26's intakes are bigger and their trunks sink into the belly ahead of the main wheels (they ended in a step).
+- Any change to a shape can move what `gear.js` finds: run `tools/geartest.node.mjs`, which prints the new numbers.
+
+**Surfaces.** The gap round each is 24 mm (was 14: at that width it broke up into dashes). Its walls take the sheet's dark corner
+(`'dark'` in `foil`'s `walls`), so it is dark from wherever you look into it. `tools/surfacestest.node.mjs --list` prints how far
+each one moves for each control on all nine, and proves the way. The SF-26 has no air brake: its rudders splay instead
+(`brake` in `firstJet`, `src/aircraft/index.js`).
+
+**Petals.** No aircraft has movers for them now (TB-12 and DL-9 did: twelve draw calls each, and their inner petals stood still).
+`withPetals` in `src/jet.js` draws the last metre of every pipe, inside and out, in toward its middle at low thrust.
+`K.petals` is still in the kit, unused.
+
+**The pilot** (`K.crew`, `src/pilot-suit.js`): one piece, one draw call: helmet, visor, mask, hose, shoulders, arms, straps. The paint
+coordinates are not paint: u is what a corner is made of (`KINDS`), v how much it turns with the head; `neck` is the
+point it turns about. `makeSuit` is the material and does the turning on the graphics card; `turnHead` sets two
+numbers a frame, toward `combat.target` within reach of a neck, else into the turn. `tools/pilottest.node.mjs` guards it.
+`crew()` no longer gives a `visor`.
+
+**To look at them without a browser** (no queue, about half a second a picture): `node tools/softview.mjs shots/x.png front|rear|join|canopy [ids] ['{"pitch":1}']`.
+An id with `:old` after it is drawn from a copy of `src/` kept in `shots/old/src`, for a before and after. In Chrome: `tools/flowviews.mjs front | rear | join | under [ids] [look]` prints the viewer's options for `src/aircraft/flow-show.js:whole`.
+
 ## Round 9: canopies, jet pipes and small parts
 
 **The canopy** (`hood` and `canopy` in `src/airframe-kit.js`; the old `bubble`, `wellOf` and `hoop` are gone). One line of
@@ -50,7 +88,7 @@ of teeth. `inner: false` for a pipe with eyelids. They still open by the shader 
 
 **Small parts**: `wicks` on any `flyingSurface` (thin rods on the outer half of its control surface), `probes`,
 `louvres`, `muzzle`, `tracks` (flap-track fairings) with `under(at)`, `bodyStrip` (a light strip that hugs a curved body).
-`crew({ head, hood })` adds the coaming over the instruments; only the helmet is in `pilot` now, the shoulders are in `seat`.
+`crew({ head, hood })` adds the coaming over the instruments (the pilot: see round 10).
 
 **Open wheel bays**: `darkWells` in `gear.js` is one dark sheet over each bay, 15 mm off the skin and inside the shut doors
 (20 mm): the legs stand in a dark well. It is a mover on `gear` that hardly turns, so it is not drawn with the gear up.
@@ -262,7 +300,7 @@ body (`a` about 1.9, `b` about 1.25) with the chine in the wing's plane and a th
 | part | triangles | what it is | material in `src/jet.js` |
 |---|---|---|---|
 | `skin` | 10,536 | body, fixed wing and fin structure, booms, wingtip rails, intake cowls and lips, canopy fairing | `skin` |
-| `dark` | 948 | intake ducts, hinge-gap seals, flame holders, pitot, two aerials, the pilot's visor | `dark` |
+| `dark` | 948 | intake ducts, hinge-gap seals, flame holders, pitot, two aerials | `dark` |
 | `canopy` | 792 | the glass only (ends at `GLASS_END` = -3.75; the old bubble ran back to -2.35) | `glass` |
 | `stabR` `stabL` | 224 each | tailplanes, built round `STAB_PIVOT`, closed at both ends | `skin` |
 | `nozzles` | 1,008 | outer rings, 14 petals each, seal ring under them, lip | `pipe` |
@@ -349,7 +387,7 @@ const nz = K.nozzle({ x: 0, y: 0, start: 7.6, exit: 9.0, r0: 0.66, r1: 0.5, pipe
 const CAN = K.hood({ topY: body.topY, z0: -6, z1: -2, crown: [-4.2, 1.2], wide: [-4.6, 0.46], end: [-3.4, 1.1, 0.4] });
 const can = K.canopy({ hood: CAN, bowZ: -5.1, uvSkin: uvTop });
 const c = K.crew({ head: [0, 0.9, -4.4], hood: CAN });
-skin.push(can.fairing); dark.push(...nz.dark, c.visor, K.pitot([0, 0, body.noseZ]));
+skin.push(can.fairing); dark.push(...nz.dark, K.pitot([0, 0, body.noseZ]));
 Object.assign(out, { skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, frame: can.frame, pilot: c.pilot,
   seat: c.seat, nozzles: K.merge(nz.shell), bores: nz.bore, discs: [nz.disc] });
 const model = K.assemble(out);                       // a Group, every moving piece on its hinge
