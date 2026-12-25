@@ -628,6 +628,10 @@ const fly = secs => { game.time += secs; };
   check('the nameplate has it at once, and keeps out from under the card', text('fl-grade').includes(g.name) && !up('flown'));
   game.begin(); check('taking off puts the card away, and it does not come back', !up('rise')); game.end(); emit('frame', 1); emit('frame', 1); check('...not when the next flight is over either', !up('rise'));
   if (up('sortie')) $('sortie').click();
+  // the card belongs to the title: another screen put up over it takes it away, and does not bring it back
+  p.news.push({ grade: g ? p.standing.grade : 1, name: 'Again', pay: 1 }); for (let i = 0; i < 3; i++) emit('frame', 1);
+  const was = up('rise'); H.open({ tab: 'jets' }); emit('frame', 0.1); const over = up('rise'); H.close(); for (let i = 0; i < 3; i++) emit('frame', 1);
+  check('opening the hangar takes the card away for good', was && !over && !up('rise'));
   H.open({ tab: 'record' });
   check('the Record tab carries the pilot\'s own card', up('hg-career') && text('ca-name') === g.name && /more to .*credits/.test(text('ca-next')), text('ca-next'));
   H.close();

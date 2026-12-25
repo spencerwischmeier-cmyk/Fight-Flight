@@ -29,11 +29,17 @@ export function installCareer({ progress, changed = () => {}, visit = () => {} }
     say(card.name, a ? a.name : n.name);
     say(card.text, a ? 'Yours to fly. Tap to see it in the hangar.' : `+${num(n.pay)} credits` + (s.next ? ` \u00b7 next: ${s.next.name.toLowerCase()}` : ' \u00b7 there is nothing above it'));
     if (card.badge) card.badge.innerHTML = a ? '\u2605' : insignia(n.grade, 46);
-    card.el.hidden = false;
+    card.el.hidden = false; round = true;
     changed();
     const line = a ? 'prizeJet' : 'promoted';
     if (VOICE[line]) game.sound?.say?.(line);
     if (game.sound?.sting) game.sound.sting('win'); else game.sound?.play?.('medal');
+  }
+  // (Circle puts it away, as it does the sortie card; Cross is the title screen's own)
+  let round = true;                            // was it down last frame
+  function circle() {
+    try { for (const gp of navigator.getGamepads ? navigator.getGamepads() : []) if (gp && gp.connected) return !!gp.buttons[1]?.pressed; } catch (err) { /* blocked inside some embedded viewers */ }
+    return false;
   }
   function hide() {
     if (!up) return null;
@@ -69,8 +75,12 @@ export function installCareer({ progress, changed = () => {}, visit = () => {} }
   on('begin', () => { run = null; hide(); });
   on('frame', dt => {
     if (!game.started) {
-      if (wait > 0) wait -= dt;
-      else if (!up && progress.news.length && titleUp()) show();
+      if (up) {                                // the title has given way to another screen (the hangar, the missions), or Circle: the card has been seen
+        const c = circle();
+        if (!titleUp() || (c && !round)) hide();
+        round = c;
+      } else if (wait > 0) wait -= dt;
+      else if (progress.news.length && titleUp()) show();
       return;
     }
     if ((tick += dt) < 0.25) return;
