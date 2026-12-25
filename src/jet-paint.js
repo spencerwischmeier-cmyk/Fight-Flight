@@ -524,6 +524,12 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
         g.beginPath(); g.moveTo(x, z); g.lineTo(x + (Q() - 0.5) * 0.06, z + len); g.stroke();
       }
       g.lineCap = 'butt';
+      // what the wheels throw up and their wells let go: pale runway dust in a fan behind each tyre, thin red-brown hydraulic oil from the well
+      const W = mulberry32(57);
+      if (!isTop) for (const [gx, gz] of P.gear ?? []) {
+        for (let i = 0; i < 11; i++) { const x = (W() - 0.5) * 0.7; streak(g, gx + x, gz + 0.25 + W() * 0.7, 1.3 + W() * 2.6, 0.05 + W() * 0.17, i % 3 ? '128,119,104' : '14,13,13', i % 3 ? 0.15 : 0.13, x * 0.9); }
+        for (let i = 0; i < 3; i++) streak(g, gx + (W() - 0.5) * 0.8, gz - 0.5 + W() * 1.1, 0.9 + W() * 1.7, 0.02 + W() * 0.03, '46,20,12', 0.42);
+      }
       // soot: a smudge round each jet pipe and streaks trailing back from it, and a long stain behind the gun
       for (const [ex, ez] of P.soot) {
         const gr = g.createRadialGradient(ex, ez, 0.1, ex, ez, 1.5);
