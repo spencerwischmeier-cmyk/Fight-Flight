@@ -6,7 +6,7 @@ page's own words over it (`.hud`, `#toast`, `#radio`, `#objective`). The missile
 **To look at it, no browser is needed**: `node tools/hudlook.mjs [scenes] [chase,cockpit] [844x390,...] [kill] [map]` flies the
 real fight and the real display in Node on a canvas that writes an SVG, over a plain sky, in two seconds
 (`shots/hud-<scene>.png`; the page's words are sketched in). The worst moments are in `tools/hudscenes.mjs`: `wave` (a jammer, a gunship, an ace, a missile), `fortress`,
-`convoy`, `ground`. With `chrome` as the first word it takes the same pictures of the real page. Checks: `tools/hudtest.node.mjs`, `tools/hudhottest.node.mjs`, `tools/hudmarkstest.node.mjs`, `tools/schooltest.node.mjs`, `tools/hudlighttest.node.mjs`. More scenes: `boss`, `cruiser`, `hideout`, `gates`.
+`convoy`, `ground`. With `chrome` as the first word it takes the same pictures of the real page. Checks: `tools/hudtest.node.mjs`, `tools/hudhottest.node.mjs`, `tools/hudmarkstest.node.mjs`, `tools/schooltest.node.mjs`, `tools/hudlighttest.node.mjs`. More scenes: `boss`, `cruiser`, `hideout`, `gates`, `guns`.
 
 ## Who has which place
 
@@ -73,6 +73,15 @@ each kind named, the one nearest the nose: beside its part close by, in a column
 crowded together (under 230 px). The chosen part keeps the usual box, its name at the right. Past 2.6 km her own name stands over her.
 `hud.partShapes` tells `src/fortress.js` to leave its plain marks out. A blue dart at a box's corner: a wingman is after that one. The
 hideout's mouth: SHUT with a bar (and how many posts must go first), or OPEN and for how many seconds; faint while rock hides it.
+
+## Guns at the player (`newGuns` and `gunMarks` in `src/warning.js`, round 13)
+
+Three amber dashes running in from the ring, on the side the rounds come from (places as for a missile; they step aside for its arc and for a lock's arrow,
+and in from under the buttons). In the picture: four ticks round the place. Bright, with the word GUNS, for the first 2.5 s of a spell (ten quiet seconds
+make a new one), then fainter, gone 1.6 s after the last round. Told by `foeGun` (every gun, twice a second at most); `combat.gunfire.last === combat.now` says
+the round was at the player. A gun fired through `combat._foeRound` has all this by itself.
+
+The warning in the middle is a place marks give way to as well (`hud._wp`, as wide as the lesson under it: `hud.lesson`); LOCK then goes under its box.
 
 The carrier (`game.carrier.on`, `pos`, `heading`, `name`): a hollow blue bar on the radar lying as she lies, her name and distance in the picture from 700 m to
 20 km. A submarine under water: a soft ring on the radar at `combat.submarine.goal`, where it will come up. While a landing is flown the display is
