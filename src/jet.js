@@ -13,7 +13,7 @@ import { SHEET, finishSkin, paintJet, paintCanopy, paintNozzle, runSteps } from 
 import { makePlume, dressPlume, setPlume, Burner, engineOf } from './plume.js';
 import { airframeById } from './airframes.js';
 import { makeSuit, turnHead } from './pilot-suit.js';
-import { mountAircraft, Inputs, poseMovers, madeUpGear, dropShape, glassPlan } from './jet-mount.js';
+import { mountAircraft, Inputs, poseMovers, madeUpGear, dropShape, glassPlan, showWicks } from './jet-mount.js';
 
 // The aircraft drawn first, whose plain grey sheet the enemy jets borrow. Nothing below knows any other aircraft
 // by name: every one is drawn from what buildAircraft(id) gives (src/aircraft/index.js, docs/AIRCRAFT.md).
@@ -1394,6 +1394,8 @@ export class Jet {
     const pos = this.group.position, e = world.sunAtCamera, a = this.atmo.ambSky, hz = this.atmo.ambHorizon, studio = this.studio;
     // a set of sheets still being painted gets a few thousandths of a second of this frame
     this.drawn++; this.lastDraw = performance.now();
+    // (the static wicks, two centimetres thick, are left off where they would be under a pixel)
+    if (this.body?.wicks) showWicks(this.body.wicks, 0.022 * (world.height ?? 390) / (2 * Math.tan((camera.fov ?? 60) * Math.PI / 360) * Math.max(1, camera.position.distanceTo(pos) - 5)));
     if (this.job && runSteps(this.job, 7)) { const j = this.job; this.job = null; this._done(j); }
     // (the scenery may have put a sky's reflections on while the showroom was open, or the other way about)
     if (studio) {

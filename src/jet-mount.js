@@ -134,11 +134,71 @@ export function markSlits(geo) {
   return count;
 }
 
+// A door on a flank (an air brake turned about an upright axis) lies across the line where the sheet's top view gives way to
+// the underside, but its shape brings the one or the other for all of it: in a dark scheme with a pale belly it was a pale
+// square on a dark side. Each of its triangles takes the view the skin beside it has (the two lie mirrored: u and 1 - u).
+const doorFixed = new WeakMap();
+export function matchFlank(geo, origin, skin) {
+  if (doorFixed.has(geo)) return doorFixed.get(geo);
+  let out = geo;
+  const uv0 = geo.attributes.uv, S = skin?.attributes;
+  if (uv0 && S?.uv && S.position) {
+    out = geo.index ? geo.toNonIndexed() : geo.clone();
+    const P = out.attributes.position, U = out.attributes.uv, I = skin.index, at = i => (I ? I.getX(i) : i), n = I ? I.count : S.position.count, o = origin ?? { x: 0, y: 0, z: 0 };
+    const plan = (v, i) => (v.getY(i) > 0.752 ? 0 : v.getX(i) < 0.5 ? 1 : 2);      // 1 the top view, 2 the underside
+    out.computeBoundingBox(); const b = out.boundingBox, near = [];
+    for (let t = 0; t + 2 < n; t += 3) {
+      const i = at(t), j = at(t + 1), k = at(t + 2), side = plan(S.uv, i);
+      if (!side) continue;
+      const q = v => (S.position[v](i) + S.position[v](j) + S.position[v](k)) / 3, x = q('getX') - o.x, y = q('getY') - o.y, z = q('getZ') - o.z;
+      if (x > b.min.x - 0.4 && x < b.max.x + 0.4 && y > b.min.y - 0.4 && y < b.max.y + 0.4 && z > b.min.z - 0.4 && z < b.max.z + 0.4) near.push(x, y, z, side);
+    }
+    let turned = 0;
+    if (near.length) for (let i = 0; i + 2 < P.count; i += 3) {
+      const side = plan(U, i);
+      if (!side) continue;
+      const x = (P.getX(i) + P.getX(i + 1) + P.getX(i + 2)) / 3, y = (P.getY(i) + P.getY(i + 1) + P.getY(i + 2)) / 3, z = (P.getZ(i) + P.getZ(i + 1) + P.getZ(i + 2)) / 3;
+      let best = Infinity, want = side;
+      for (let k = 0; k < near.length; k += 4) { const d = (near[k] - x) ** 2 + 4 * (near[k + 1] - y) ** 2 + 0.25 * (near[k + 2] - z) ** 2; if (d < best) { best = d; want = near[k + 3]; } }      // (how high it is counts most)
+      if (want !== side) { for (let c = i; c < i + 3; c++) U.setX(c, 1 - U.getX(c)); turned++; }
+    }
+    if (!turned) { out.dispose(); out = geo; }
+  }
+  doorFixed.set(geo, out);
+  return out;
+}
+
+// The static wicks (rods two centimetres thick on the trailing edges) are thinner than a pixel from the chase view, and
+// came out as a row of dots. Their triangles are put last in the shape's list, once, so that they can be left off with
+// one number (`showWicks`, every frame): no other shape, no draw call, nothing in a shader.
+export function wicksLast(geo) {
+  if (geo.userData.wicks !== undefined) return geo.userData.wicks;
+  const P = geo.attributes.position, U = geo.attributes.uv, I = geo.index;
+  geo.userData.wicks = 0;
+  if (!P || !U || geo.groups.length) return 0;
+  const n = I ? I.count : P.count, at = i => (I ? I.getX(i) : i), d = (a, b) => Math.hypot(P.getX(a) - P.getX(b), P.getY(a) - P.getY(b), P.getZ(a) - P.getZ(b)), stay = [], rods = [], is = (v, w) => Math.abs(v - w) < 0.0006;
+  for (let t = 0; t + 2 < n; t += 3) {
+    const a = at(t), b = at(t + 1), c = at(t + 2);
+    let rod = false;
+    if (U.getX(a) > 0.95 && U.getY(a) > 0.95) { const e = [d(a, b), d(b, c), d(c, a)].sort((x, y) => x - y); rod = is(e[0], 0.01905) ? is(e[1], 0.2602) && is(e[2], 0.2602) : is(e[0], 0.011) && is(e[1], 0.011) && is(e[2], 0.01905); }      // (its three sides, its three-cornered foot)
+    (rod ? rods : stay).push(a, b, c);
+  }
+  if (!rods.length) return 0;
+  geo.setIndex(stay.concat(rods));
+  return geo.userData.wicks = stay.length;
+}
+// `width`: how many pixels a wick is wide from where the camera is. Two numbers, so that it does not flicker between them.
+export function showWicks(list, width) {
+  for (const g of list) {
+    const off = g.drawRange.count !== Infinity, want = off ? width > 1.5 : width > 1.25;
+    if (want === off) g.setDrawRange(0, want ? Infinity : g.userData.wicks);
+  }
+}
+
 // Give a shape's memory on the graphics card back (the copy made for a fin's own strip with it). The numbers stay
 // with whoever built it: drawn again, it is simply sent again.
 export function dropShape(geo) {
-  const own = finFixed.get(geo);
-  if (own && own !== geo) own.dispose();
+  for (const own of [finFixed.get(geo), doorFixed.get(geo)]) if (own && own !== geo) own.dispose();
   geo.dispose();
 }
 
@@ -185,11 +245,11 @@ export function smoothGlass(geo, passes = 3) {
 
 // Gives { group, mesh: { name: Mesh }, discs: [Mesh], movers: [{ name, mesh, axis }] }.
 export function mountAircraft(model, materials, glow) {
-  const group = new THREE.Group(), mesh = {}, discs = [], movers = [];
+  const group = new THREE.Group(), mesh = {}, discs = [], movers = [], wicks = [];
   const pick = kind => materials[kind] ?? materials.skin;
   const add = (name, geo, kind) => {
     if (pick(kind) === materials.skin && materials.skin) geo = ownFinStrip(geo);      // (a fin's far face gets its own strip of the sheet)
-    if (pick(kind) === materials.skin && materials.skin) evenWalls(geo);
+    if (pick(kind) === materials.skin && materials.skin) { evenWalls(geo); if (wicksLast(geo)) wicks.push(geo); }
     if (kind === 'dark') markSlits(geo);
     if (kind === 'canopy') smoothGlass(geo);
     const m = new THREE.Mesh(geo, pick(kind)), s = SHADOW[kind] ?? [true, true];
@@ -208,7 +268,8 @@ export function mountAircraft(model, materials, glow) {
   const made = {};
   for (const mv of model.movers ?? []) {
     if (!mv?.geo?.isBufferGeometry) continue;
-    const m = add(mv.name, mv.geo, mv.material ?? 'skin');
+    const flank = mv.by?.brake && Math.abs(mv.axis?.y ?? 0) > 0.9 && !mv.parent && (mv.material ?? 'skin') === 'skin';
+    const m = add(mv.name, flank ? matchFlank(mv.geo, mv.origin, model.parts?.skin) : mv.geo, mv.material ?? 'skin');
     if (mv.origin) m.position.copy(mv.origin);
     made[mv.name] = m;
     // the undercarriage: a piece turned by `gear` and nothing else is not drawn at all while the gear is up (see
@@ -219,7 +280,7 @@ export function mountAircraft(model, materials, glow) {
   }
   // a mover on a mover (a flap on a swinging wing) hangs from its parent: its origin is measured from the parent's hinge
   for (const mv of model.movers ?? []) if (mv?.parent && made[mv.parent] && made[mv.name] && mv.parent !== mv.name) made[mv.parent].add(made[mv.name]);
-  return { group, mesh, discs, movers };
+  return { group, mesh, discs, movers, wicks };
 }
 
 const clamp01 = x => Math.min(1, Math.max(0, x));

@@ -53,7 +53,7 @@ try {
     await page.evaluate(async (jet, coat, az, el) => {
       const { paintById } = await import('/src/paint.js'), { decode, schemeOf } = await import('/src/paint-own.js');
       document.querySelector('#hangar .sheet').style.visibility = 'hidden'; document.querySelector('.hg-title').style.display = 'none';
-      G.jet.setAirframe(jet, paintById(coat) ?? schemeOf(decode(coat))); G.jet.paintNow();
+      const s = paintById(coat) ?? schemeOf(decode(coat)); G.jet.setAirframe(jet, s); G.jet.setPaint(s); G.jet.paintNow();
       G.hangar.view.tilt = el; for (let k = 0; k < 2; k++) window.__flight.still({ w: innerWidth, h: innerHeight, cam: 'orbit', orbit: az, dt: 0.05 });
     }, jet, coat, az, el);
     await page.screenshot({ path: `shots/coat-${n++}-${jet}.png` });
