@@ -151,3 +151,16 @@ gets it for nothing if the screen follows a few rules. main.js owns the one `Pad
 - No `backdrop-filter` on anything that lies over the moving picture (see `docs/SPEED.md`).
 - `padnav.js` looks up which parts of the page could be a panel twice a second, not every frame: a panel added to the
   page later is seen within half a second.
+
+## Round 11: Settings in three groups
+
+- From the title, the sheet has a tab for each group: **Flying** (Controls, Difficulty, Pull back to climb, Controller rumble, Enemy jets,
+  Take-off, Wingman), **Sound**, **Picture** (Picture, Shake and darkening, Free flight sky, Show frame rate). L1 and R1 step through them.
+  The pause menu in a flight is exactly as it was: every style hangs on `#menu.settings`.
+- `src/hangar-settings.js` marks each `.row` with its group (`data-set`), its place (`--o`) and a few words (`data-say` on its name, shown
+  by `::after`). **A row you add to `#menu`** shows under Flying until it has a line in `ROWS` there; give it one, and, if it has a
+  standard, its button in `STANDARD`.
+- "Reset to standard" presses the buttons in `STANDARD` that are not pressed; it asks once more first, and is greyed ("All as standard") when there is
+  nothing to put back.
+- `tools/hangartest.chrome.mjs` measures all three groups at 844x390, 667x375 and 390x844 with every row showing: no scrolling, nothing
+  under 44 px. The two-to-a-line rules for Rumble and Take-off now matter only to the pause menu.

@@ -122,8 +122,8 @@ async function newPage(w, h) {
         backIn: back.bottom <= sheet.bottom + 0.5 && back.height >= 43.5 && back.width > 100, seats: seats.length, seatLow: seats.filter(r => r.height < 43.5 || r.width < 43.5).length, name: q('#hg-page-name').textContent, flown: q('#hg-page-flown').textContent };
     });
     await page.screenshot({ path: `shots/hangar-${name}-page.png` });
-    check(`${name}: "By aircraft" sits beside Back, and an aircraft's page fits: nine buttons, its lines without scrolling, the way back inside the panel`,
-      pg.foot && pg.up && pg.tabs === 0 && pg.page === 'sf26' && pg.seats === 9 && pg.seatLow === 0 && pg.rowsOver <= 0 && pg.backIn && /Missions/i.test(pg.lines) && /Proving flights/i.test(pg.lines) && /Not yet/.test(pg.lines), JSON.stringify(pg));
+    check(`${name}: "By aircraft" sits beside Back, and an aircraft's page fits: a button an aircraft, its lines without scrolling, the way back inside the panel`,
+      pg.foot && pg.up && pg.tabs === 0 && pg.page === 'sf26' && pg.seats >= 9 && pg.seatLow === 0 && pg.rowsOver <= 0 && pg.backIn && /Missions/i.test(pg.lines) && /Proving flights/i.test(pg.lines) && /Not yet/.test(pg.lines), JSON.stringify(pg));
     await page.evaluate(() => document.querySelector('#hg-page-back').click());
     // the new tabs: upgrades, loadout, and the question asked before spending
     const look = (tab, pick, body) => page.evaluate((tab, pick, body) => {
@@ -176,8 +176,8 @@ async function newPage(w, h) {
         const cx = sheet.r - sheet.l > W * 0.7 ? W / 2 : sheet.l / 2, cy = sheet.r - sheet.l > W * 0.7 ? (64 + sheet.t) / 2 : H / 2, jet = { l: cx - 80, r: cx + 80, t: cy - 30, b: cy + 30, up: true };
         return { look, log, trade, onScreen: on(look) && on(log) && on(trade), clear: !hit(look, sheet) && !hit(log, sheet) && !hit(look, log) && !words.some(q => hit(look, q) || hit(log, q)), offJet: !hit(jet, log) && !hit(jet, look) && !words.some(q => hit(jet, q)), seconds, titleBottom: title.b, jet, H };
       });
-      check(`${name}: the ${jet} against the one flown: a second bar on all five, the trade in a line, its record, and "Look closer", none over the panel or each other`,
-        show.seconds.length === 5 && show.seconds.every(Boolean) && show.trade.up && /than your Ashwing\.$/.test(show.trade.text) && show.log.up && /Nothing on record yet\. Its first sortie pays 200 credits\./.test(show.log.text) && show.look.up && show.onScreen && show.clear, JSON.stringify(show));
+      check(`${name}: the ${jet} against the one flown: a second bar on all six, the trade in a line, its record, and "Look closer", none over the panel or each other`,
+        show.seconds.length === 6 && show.seconds.every(Boolean) && show.trade.up && /than your Ashwing\.$/.test(show.trade.text) && show.log.up && /Nothing on record yet\. Its first sortie pays 200 credits\./.test(show.log.text) && show.look.up && show.onScreen && show.clear, JSON.stringify(show));
       check(`${name}: ...and none of those words lies over the aircraft`, show.offJet, `aircraft about ${JSON.stringify(show.jet)}, words under the title end at ${show.titleBottom}, the lines about it start at ${show.log.t}`);
       if (jet === 'st44') {
         // looking closer: the panel away, the aircraft mid-screen, one button to come back
@@ -246,6 +246,44 @@ async function newPage(w, h) {
     await page.screenshot({ path: `shots/takeoff-${name}.png` });
     const after = await page.evaluate(() => { const g = window.__flight.game; g.end(); return { flying: g.progress.airframe.id, trial: g.progress.trial, shown: g.jet.airframe ?? g.jet.airframeId }; });
     check(`${name}: a card at take-off names the aircraft, and a test flight hands it back at the end`, take.up && /Test flight BW-52 Broadleaf Flying-wing striker/i.test(take.text) && take.box[0] >= 0 && take.box[2] <= w && take.box[3] - take.box[1] <= 30 && take.flying === 'bw52' && take.shown === 'bw52' && after.flying === 'sf26' && after.trial === null && after.shown === 'sf26', JSON.stringify({ take, after }));
+    // round 11: the card for a pilot who has risen stands beside the sortie card (over it on a tall screen), over nothing else
+    await page.evaluate(async (w, h) => {
+      const g = window.__flight.game, M = await import('./src/game.js');
+      window.__flight.still({ w, h, cam: 'orbit', orbit: 2.45, startPanel: true }); document.body.classList.add('ready'); document.body.classList.remove('flying');
+      document.getElementById('sortie').hidden = false;
+      g.progress.news.push({ grade: 6, name: 'Squadron lead', pay: 750 });
+      for (let i = 0; i < 6; i++) M.emit('frame', 0.5);
+    }, w, h);
+    await new Promise(r => setTimeout(r, 900));
+    await page.screenshot({ path: `shots/rise-${name}.png` });
+    const rise = await page.evaluate(() => {
+      const box = id => document.getElementById(id).getBoundingClientRect(), a = box('rise-card'), b = box('sortie-card'), hit = (p, q) => p.width && q.width && p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom;
+      const out = { up: a.width > 100, box: [a.left, a.top, a.right, a.bottom].map(Math.round), each: hit(a, b), over: [...document.querySelectorAll('#start button, #start h1')].filter(e => hit(a, e.getBoundingClientRect())).map(e => e.id || e.tagName), plate: !document.getElementById('flown').hidden };
+      document.getElementById('rise-card').click(); document.getElementById('sortie').hidden = true;
+      return out;
+    });
+    check(`${name}: the card for a rise fits, beside the sortie card and over no button`, rise.up && !rise.each && !rise.over.length && !rise.plate && rise.box[0] >= 0 && rise.box[2] <= w, JSON.stringify(rise));
+    // ...and Settings: three groups, each fitting without scrolling, with every row there is showing
+    await page.evaluate(() => { document.getElementById('settings-open').click(); for (const id of ['row-rumble', 'row-sky']) document.getElementById(id).hidden = false; });
+    for (const group of ['flying', 'sound', 'picture']) {
+      const set = await page.evaluate(group => {
+        document.querySelector(`[data-set-tab="${group}"]`).click();
+        const m = document.getElementById('menu'), s = m.querySelector('.sheet').getBoundingClientRect(), seen = [...m.querySelectorAll('button')].filter(b => b.getClientRects().length), rows = [...m.querySelectorAll('.row')].filter(q => q.getClientRects().length);
+        return { rows: rows.length, small: seen.filter(b => { const q = b.getBoundingClientRect(); return q.height < 43.5 || q.width < 43.5; }).map(b => b.id || b.textContent), wide: [...rows, ...seen].filter(q => q.scrollWidth > q.clientWidth + 1).map(q => q.textContent.trim().slice(0, 24)),
+          scrolls: m.scrollHeight > m.clientHeight + 1, top: Math.round(s.top), bottom: Math.round(s.bottom), reset: document.getElementById('set-reset').textContent };
+      }, group);
+      await page.screenshot({ path: `shots/settings-${name}-${group}.png` });
+      check(`${name}: Settings, ${group}: fits without scrolling, nothing cut short, buttons at least 44 px`, set.rows >= 3 && !set.small.length && !set.wide.length && !set.scrolls && set.top >= 0 && set.bottom <= h, JSON.stringify(set));
+    }
+    const back = await page.evaluate(() => {
+      const q = s => document.querySelector(s), on = s => q(s).getAttribute('aria-pressed') === 'true', r = q('#set-reset');
+      q('[data-voices="0"]').click(); q('[data-assist="0"]').click();
+      const one = r.textContent; r.click(); const two = r.textContent, kept = on('[data-voices="0"]'); r.click();
+      const out = { one, two, kept, done: on('[data-voices="1"]') && on('[data-assist="1"]'), three: r.textContent, off: r.disabled };
+      q('#resume').click();
+      return out;
+    });
+    check(`${name}: "Reset to standard" asks once more, then puts every row back`, back.one === 'Reset to standard' && back.two === 'Press again to reset' && back.kept && back.done && back.three === 'All as standard' && back.off, JSON.stringify(back));
   }
   await page.close();
 }

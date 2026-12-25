@@ -9,7 +9,12 @@ lines, the prices and the words, pure data), `src/medals.js` (the medals, pure d
 read here), `src/flight.js` (how flying feels; it takes the `fly` numbers through `flight.setAirframe(fly)`), the
 shapes (`src/aircraft/`, `src/airframe-shape.js`): see `docs/AIRCRAFT.md`.
 
+Round 11: `src/progress-career.js` (the pilot's grades and the gorge run, pure logic), `src/hangar-career.js` (the
+grade on the page, the card when a pilot rises), `src/hangar-settings.js` (Settings in three groups: `docs/MENUS.md`).
+
 Tests, all plain Node unless they say Chrome:
+- `tools/careertest.node.mjs` (round 11): the grades, their pace and pay, an older save, the newer medals, an aircraft that is
+  a prize, a paint scheme that was won, the gorge flown.
 - `tools/progresstest.node.mjs`: the record, pay, prices and pace (with what is paid once taken off), medals, trying
   an aircraft, each aircraft's own record, the first-flight bonus, the campaign's medal and pay, one aircraft against
   another in words, a friend's kill, the proving flights' medals.
@@ -44,6 +49,43 @@ Tests, all plain Node unless they say Chrome:
   at three phone sizes, the nameplate and the take-off card: about 25 s; `paint` adds pictures of the paint schemes), `tools/hangarflowtest.chrome.mjs` (the real page by touch),
   `tools/hangarpadtest.chrome.mjs` (controller, keys, a flight, a restart, a tall screen),
   `tools/hangarflytest.chrome.mjs` (a save that flies another aircraft).
+
+## A pilot's career (round 11)
+
+- **Ten grades**, cadet to air chief (`GRADES` in progress-career.js: `at`, the merit it takes; `pay`, credits, once).
+  **Merit** (`merit(record)`) is counted afresh from the record each time: 10 a kill, 3 a minute flown, 60 a medal, 150 the
+  first win of a mission, duel or daily sortie and 30 each win after, up to 100 for its best rank, 20 to 70 for a proving
+  medal. All of it only grows, so a grade is never lost and nothing runs out. At the pace the prices assume: three grades in
+  the first hour, the top after about 13 (`careertest` flies it).
+- `record.grade` is the grade held (null in a save from before; the save's version is unchanged). `progress.promote()` gives out
+  what has been earned: `end()` calls it, never in the middle of a flight, and hangar.js once at start-up, which is how an older save
+  gets its grade and the pay of every grade on the way. News `'grade'` `{ grade, name, pay }`. `progress.standing` is `{ grade, name, merit,
+  next, togo, part }`. The pay is not part of `lastSortie.credits`: its own card says it.
+- **What the title screen has still to tell** is `progress.news`: `{ grade, name, pay }` or `{ prize: aircraft id }`. The card (`#rise`, an
+  `<aside>` in `#cards` beside `#sortie`, over it on a tall screen) takes them one at a time when the title is up, with
+  `sting('win')`; a tap puts it away, a tap on a prize opens the hangar on that aircraft, taking off puts it away for good. It
+  never takes the controller, and nothing waits for it.
+- The nameplate's first line is "Ember One · Flight lead"; the Record tab has the pilot's own card (`#hg-career`, bottom left).
+  Badges are drawn (`insignia(grade)`).
+- **An aircraft that is a prize** has `prize` (the id of the medal it comes with) and no price. `buy` says `'prize'`, `price` null; it is given the moment the medal is
+  held, to an older save too (news `'prize'` `{ id, name }`). Until then the list says "Prize", the Buy button "Sink the Nightwharf to earn it" (`PRIZE_WORDS` in
+  hangar.js), it stands in the showroom in near black (`DARK`, a scheme only the hangar uses; `putUp`), and "Try it" flies it in the pilot's own paint. The Paint tab
+  goes back to the aircraft flown. "Full hangar" asks for every aircraft that is for sale; "Every seat" for all of them (a test flight counts).
+- `progress.give('paint', id)`: a scheme that was won. Owned, not worn, not counted as bought.
+- **Medals added**: `jammer-down`, `gunship-down`, `clean-mission` (won with no damage and no loss), `gorge-run` (`GorgeRun`: Cleftmoor's gorge, sea to
+  sea, never more than 2.5 s above 260 m over its floor, looked at four times a second within 9 km), `rival-one` and `rival-all` (six missions whose id begins with
+  `rival-`), `daily-three` and `daily-seven` (the longest run in the missions part's own store key `daily`). The medal for clearing each
+  mission is made from `MISSIONS`, so a mission added there brings its own.
+- A jammer pays 250, a gunship 400. All the grades together pay 6,000, counted in `oncePay`: buying only aircraft is now one
+  about every 26 minutes, the whole shop one every 54.
+
+## Why this one (round 11)
+
+- Six bars, not five: "Load" (missiles and special rounds together) is the hangar's own (`allBars`); each ends in how much more or less there
+  is than in the aircraft flown (`gap`, from the numbers the flying and the fight use, green or red). `bestAt(a)` is the line in large
+  type bottom left: what it has the most of among all of them, or what it is second in.
+- L1 and R1 step through the tabs. Cross on a special weapon still to buy goes to its Buy button: walking there from the top
+  row passes over the row below, and the weapon there would be the one bought.
 
 ## The aircraft (`src/airframes.js`)
 
@@ -339,6 +381,7 @@ a half-good one keeps what can be kept.
 - `jets`, `flownIn(id)`, `seats`: see "A record for each aircraft".
 - It sends `progress:change` (the record) after any change, `medal` (`{ id, name, pay }`) when one is earned and
   `first-flight` (`{ id, name, pay }`) when the first sortie in an aircraft is paid.
+- `standing`, `promote()`, `news`, `gorge()`, `daily(longest)`: see "A pilot's career".
 
 What pays (`PAY` in progress.js): a kill pays by what went down (fighter 100, drone 40, heavy 250, ace 300, cargo
 ship 200, escort ship 400; anything else 100) plus 50 if the gun did it; every enemy down ("wave cleared") 150; a
@@ -437,7 +480,7 @@ are in `src/sounds.js`: Sundial `upgrade` (an upgrade bought) and `newWeapon` (a
 
 ## Medals (`src/medals.js`)
 
-Twenty-six: `proving-gold` and `proving-all` (round 6: see "Proving medals"), and the ten from the start, `first-upgrade`, three for aircraft (`three-jets`, `six-jets`, `all-jets`: own
+Thirty-seven (round 11's are under "A pilot's career"): `proving-gold` and `proving-all` (round 6: see "Proving medals"), and the ten from the start, `first-upgrade`, three for aircraft (`three-jets`, `six-jets`, `all-jets`: own
 three, six, every one), `every-seat` (a sortie in every aircraft; a test flight counts), one for clearing each of
 the seven missions, `every-kind` ("All trades": win a mission of every kind), and `campaign` ("Campaign star":
 every mission cleared). The campaign's is the one medal that pays (`pay: CAMPAIGN_PAY`, 6,000 credits: any one of

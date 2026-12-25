@@ -1,0 +1,97 @@
+// The pilot's career on the page: the line on the title screen's nameplate, the card on the Record tab, and the card
+// that says so when a pilot rises or wins an aircraft. Also the two things nobody else tells the record about: the
+// gorge flown from sea to sea, and how many days running the daily sortie has been won.
+// The thinking is in progress-career.js and progress.js; hangar.js starts this and shows and hides it.
+import { game, on } from './game.js';
+import { insignia, GorgeRun } from './progress-career.js';
+import { airframeById } from './airframes.js';
+import { VOICE } from './sounds.js';           // (only to ask whether a line has been recorded yet)
+
+const $ = id => document.getElementById(id);
+const num = n => Math.round(n).toLocaleString('en-US');
+const say = (el, text) => { if (el && el.textContent !== text) el.textContent = text; };
+
+// `changed()` is called when a card goes up or comes down (the nameplate keeps out of its way); `visit(id)` opens the
+// hangar on an aircraft.
+export function installCareer({ progress, changed = () => {}, visit = () => {} }) {
+  const card = { el: $('rise'), btn: $('rise-card'), badge: $('rise-badge'), head: $('rise-head'), name: $('rise-name'), text: $('rise-text') };
+  const rec = { el: $('hg-career'), badge: $('ca-badge'), name: $('ca-name'), bar: $('ca-bar'), next: $('ca-next') };
+  let up = null, drawn = -1, wait = 0;         // the news whose card is up; the grade whose badge the Record tab shows; seconds until the next card may come
+
+  // ---- the card for a rise, or for an aircraft won. It waits for the title screen: never in a flight, never over a debrief.
+  const titleUp = () => !game.started && !!game.ui?.start && !game.ui.start.hidden && document.body?.classList?.contains?.('ready') !== false;
+  function show() {
+    const n = progress.news.shift();
+    if (!n || !card.el) return;
+    up = n;
+    const a = n.prize ? airframeById(n.prize) : null, s = progress.standing;
+    say(card.head, a ? 'Won, not bought' : 'Promoted');
+    say(card.name, a ? a.name : n.name);
+    say(card.text, a ? 'Yours to fly. Tap to see it in the hangar.' : `+${num(n.pay)} credits` + (s.next ? ` \u00b7 next: ${s.next.name.toLowerCase()}` : ' \u00b7 there is nothing above it'));
+    if (card.badge) card.badge.innerHTML = a ? '\u2605' : insignia(n.grade, 46);
+    card.el.hidden = false; round = true;
+    changed();
+    const line = a ? 'prizeJet' : 'promoted';
+    if (VOICE[line]) game.sound?.say?.(line);
+    if (game.sound?.sting) game.sound.sting('win'); else game.sound?.play?.('medal');
+  }
+  // (Circle puts it away, as it does the sortie card; Cross is the title screen's own)
+  let round = true;                            // was it down last frame
+  function circle() {
+    try { for (const gp of navigator.getGamepads ? navigator.getGamepads() : []) if (gp && gp.connected) return !!gp.buttons[1]?.pressed; } catch (err) { /* blocked inside some embedded viewers */ }
+    return false;
+  }
+  function hide() {
+    if (!up) return null;
+    const was = up;
+    up = null; card.el.hidden = true; wait = 0.6;
+    changed();
+    return was;
+  }
+  card.btn?.addEventListener('click', () => {
+    const was = hide();
+    game.sound?.click?.();
+    if (was?.prize) visit(was.prize);
+  });
+
+  // ---- the card on the Record tab: the badge, the grade, how far to the next
+  function render() {
+    if (!rec.el) return;
+    const s = progress.standing;
+    say(rec.name, s.name);
+    say(rec.next, s.next ? `${num(s.togo)} more to ${s.next.name.toLowerCase()}, and ${num(s.next.pay)} credits with it. Kills, wins, medals and time in the air all count.` : `The top of the ladder, with ${num(s.merit)} to your name.`);
+    if (drawn !== s.grade && rec.badge) { drawn = s.grade; rec.badge.innerHTML = insignia(s.grade, 40); }
+    const w = `${Math.round(s.part * 100)}%`;
+    if (rec.bar && rec.bar.style.getPropertyValue('--v') !== w) rec.bar.style.setProperty('--v', w);
+  }
+
+  // ---- the daily sortie's longest run of days, as the missions part keeps it
+  function days() {
+    try { const d = JSON.parse(game.store?.get?.('daily', null) || 'null'); progress.daily(d?.longest); } catch (e) { /* none flown, or a record that cannot be read */ }
+  }
+
+  // ---- the gorge: looked at four times a second, and only when near it
+  let run = null, tick = 0;
+  on('begin', () => { run = null; hide(); });
+  on('frame', dt => {
+    if (!game.started) {
+      if (up) {                                // the title has given way to another screen (the hangar, the missions), or Circle: the card has been seen
+        const c = circle();
+        if (!titleUp() || (c && !round)) hide();
+        round = c;
+      } else if (wait > 0) wait -= dt;
+      else if (progress.news.length && titleUp()) show();
+      return;
+    }
+    if ((tick += dt) < 0.25) return;
+    const t = tick; tick = 0;
+    const line = game.scenery?.gorge, p = game.flight?.pos;
+    if (!Array.isArray(line) || !p || game.combat?.player?.dead) return;
+    const mid = line[line.length >> 1];
+    if (Math.abs(p.x - mid.x) > 9000 || Math.abs(p.z - mid.z) > 9000) { run = null; return; }
+    run ??= new GorgeRun(line);
+    if (run.step(p.x, p.y, p.z, t)) progress.gorge();
+  });
+
+  return { render, days, hide, get up() { return !!up; }, soon(s = 0.7) { wait = Math.max(wait, s); }, grade: () => progress.standing.name };
+}

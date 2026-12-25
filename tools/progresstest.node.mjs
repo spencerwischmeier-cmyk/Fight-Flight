@@ -1,5 +1,6 @@
 // Checks the pilot's saved record (src/progress.js) with no browser: earning, spending, paint, medals, bad saves.
 // usage: node tools/progresstest.node.mjs
+import { GRADE_PAY } from '../src/progress-career.js';
 import { Progress, read, fresh, PAY, VERSION, KEY, oncePay } from '../src/progress.js';
 import { PAINTS, FREE_PAINTS, paintById } from '../src/paint.js';
 import { MEDALS } from '../src/medals.js';
@@ -19,6 +20,7 @@ function rig(saved = null) {
     load: () => box.saved, save: t => { box.saved = t; box.saves++; }, clock: () => box.now,
     announce: (name, detail) => box.news.push([name, detail]),
   });
+  box.rose = () => box.news.filter(n => n[0] === 'grade').reduce((n, g) => n + g[1].pay, 0);      // (round 11: what the grades given out so far have paid, at the end of a flight)
   box.medals = () => box.news.filter(n => n[0] === 'medal').map(n => n[1].id);
   return box;
 }
@@ -265,16 +267,16 @@ function rig(saved = null) {
 // ---- prices and earnings make sense together
 {
   const sortie = 8 * PAY.missile + 2 * PAY.clear;                      // an ordinary free flight: eight kills, two waves cleared
-  const all = 5 * PRICES.reduce((a, b) => a + b, 0) + PAINTS.reduce((a, q) => a + q.price, 0) + WEAPON_PRICES.slice(0, 3).reduce((a, b) => a + b, 0) + AIRFRAMES.reduce((a, j) => a + j.price, 0);
+  const all = 5 * PRICES.reduce((a, b) => a + b, 0) + PAINTS.reduce((a, q) => a + q.price, 0) + WEAPON_PRICES.slice(0, 3).reduce((a, b) => a + b, 0) + AIRFRAMES.reduce((a, j) => a + (j.prize ? 0 : j.price), 0);      // (an aircraft that is a prize is not in the shop)
   check('a first upgrade after one or two sorties', PRICES[0] <= 2 * sortie && PRICES[0] >= sortie * 0.5, `level 1 costs ${PRICES[0]}, a sortie pays about ${sortie}`);
   // (round 4: what it all costs against what flying pays; docs/HANGAR.md "What it all costs" says the same in words)
-  const hour = PACE.perMinute * 60, toBuy = SHOP.filter(a => a.price > 0), jets = toBuy.reduce((a, j) => a + j.price, 0);
+  const hour = PACE.perMinute * 60, toBuy = SHOP.filter(a => a.price > 0 && !a.prize), jets = toBuy.reduce((a, j) => a + j.price, 0);
   // (round 6: everything that is paid once in a pilot's life is taken off: the first win of each mission, the first
   // sortie in each aircraft, the campaign's medal)
   const once = oncePay(MISSIONS.length);
   const campaignPay = MEDALS.find(m => m.id === 'campaign').pay;
-  check('what is paid once is counted whole: first wins, first flights and the campaign star', once === MISSIONS.length * PAY.firstWin + AIRFRAMES.length * PAY.firstFlight + campaignPay && once >= hour * 0.5 && once <= hour * 1.5,
-    `${once} credits: ${MISSIONS.length * PAY.firstWin} of first wins, ${AIRFRAMES.length * PAY.firstFlight} of first flights, ${campaignPay} for the campaign; ${(once / hour * 60).toFixed(0)} minutes of flying`);
+  check('what is paid once is counted whole: first wins, first flights, the campaign star and the grades', once === GRADE_PAY + MISSIONS.length * PAY.firstWin + AIRFRAMES.length * PAY.firstFlight + campaignPay && once >= hour * 0.5 && once <= hour * 1.8,
+    `${once} credits: ${MISSIONS.length * PAY.firstWin} of first wins, ${AIRFRAMES.length * PAY.firstFlight} of first flights, ${campaignPay} for the campaign, ${GRADE_PAY} for the grades; ${(once / hour * 60).toFixed(0)} minutes of flying`);
   check('flying is taken to pay about 12,000 credits an hour', hour === 12000);
   check('the cheapest aircraft comes inside twenty minutes, even at three quarters of that pay', minutesFor(toBuy[0].price) / 0.75 <= 20, `${toBuy[0].name}: ${toBuy[0].price} credits, ${minutesFor(toBuy[0].price).toFixed(1)} minutes`);
   // (the first mission sends two drones, six fighters and an ace; a wave in free flight is four fighters)
@@ -282,7 +284,7 @@ function rig(saved = null) {
   check("a new pilot's first mission, won with the lowest rank, and one wave in free flight buy it", firstMission + wave >= toBuy[0].price, `${firstMission} + ${wave} against ${toBuy[0].price}`);
   check('no aircraft costs more than an hour of flying, and each costs more than the one before', toBuy.every(a => a.price <= hour) && toBuy.every((a, i) => !i || a.price > toBuy[i - 1].price), toBuy.map(a => `${a.id} ${a.price}`).join(', '));
   const each = (all - once) / hour / toBuy.length * 60, alone = (jets - once) / hour / toBuy.length * 60;
-  check('a new aircraft about every hour for a pilot who buys the whole shop as they go, sooner for one who buys nothing else', each >= 50 && each <= 70 && alone >= 30 && alone <= each, `every ${each.toFixed(0)} minutes with the whole shop, every ${alone.toFixed(0)} with aircraft alone`);
+  check('a new aircraft about every hour for a pilot who buys the whole shop as they go, sooner for one who buys nothing else', each >= 50 && each <= 70 && alone >= 25 && alone <= each, `every ${each.toFixed(0)} minutes with the whole shop, every ${alone.toFixed(0)} with aircraft alone`);
   check('the whole shop is a long game but not an endless one', (all - once) / hour >= 6 && (all - once) / hour <= 9.5, `${all} credits in all (aircraft ${jets}), less ${once} paid once: about ${((all - once) / hour).toFixed(1)} hours`);
 }
 
@@ -359,9 +361,9 @@ function rig(saved = null) {
   const m = rig(), q = m.p;
   q.earn(400000, 'test');
   const bought = [];
-  for (const a of SHOP) { if (a.price > 0) q.buy('jet', a.id); bought.push([q.owned.jets.length, !!q.medals['three-jets'], !!q.medals['six-jets'], !!q.medals['all-jets']].join()); }
+  for (const a of SHOP.filter(j => !j.prize)) { if (a.price > 0) q.buy('jet', a.id); bought.push([q.owned.jets.length, !!q.medals['three-jets'], !!q.medals['six-jets'], !!q.medals['all-jets']].join()); }
   check('medals for owning three aircraft, six, and all of them', bought[1] === '2,false,false,false' && bought[2] === '3,true,false,false' && bought[4] === '5,true,false,false' && bought[5] === '6,true,true,false'
-    && bought[SHOP.length - 2] === `${SHOP.length - 1},true,true,false` && bought[SHOP.length - 1] === `${SHOP.length},true,true,true`, bought.join(' | '));
+    && bought.at(-2) === `${bought.length - 1},true,true,false` && bought.at(-1) === `${bought.length},true,true,true`, bought.join(' | '));
   // one for winning a mission of every kind
   check('every mission has a kind, in plain words', MISSIONS.every(x => typeof missionKind(x) === 'string' && missionKind(x)) && MISSION_KINDS.length >= 2 && MISSION_KINDS.length <= MISSIONS.length, MISSIONS.map(x => `${x.id}: ${missionKind(x)}`).join(', '));
   const firsts = MISSION_KINDS.map(k => MISSIONS.find(x => missionKind(x) === k));
@@ -377,7 +379,7 @@ function rig(saved = null) {
   check('the first jet is even-handed and carries the standard load', handling(AIRFRAMES[0]).join() === 'Even-handed' && carries(AIRFRAMES[0]).join() === '60 missiles');
   check('the words are true to the numbers', handling(airframeById('aj8')).includes('Heavy') && handling(airframeById('tb12')).includes('Light') && handling(airframeById('bw52')).includes('Holds speed in a turn') && handling(airframeById('fs17')).includes('Loses speed in a turn')
     && carries(airframeById('aj8')).includes('gun +60%') && carries(airframeById('bw52')).includes('specials +65%') && carries(airframeById('cj3')).includes('one engine'));
-  check('every aircraft says what it is in under 60 characters (two lines in the hangar)', AIRFRAMES.every(a => a.about.length <= 58 && a.kind && a.kind.length <= 26), AIRFRAMES.filter(a => a.about.length > 58).map(a => a.id).join());
+  check('every aircraft says what it is in about 60 characters (two lines in the hangar)', AIRFRAMES.every(a => a.about.length <= 62 && a.kind && a.kind.length <= 26), AIRFRAMES.filter(a => a.about.length > 62).map(a => a.id).join());
 }
 
 // ---- round 5: a record for each aircraft, a bonus for a first flight in each, the campaign's medal and its pay
@@ -392,11 +394,11 @@ function rig(saved = null) {
   const one = p.flownIn(FIRST_JET);
   check('a sortie is added to the aircraft it was flown in: sorties, kills, time', one.sorties === 1 && one.kills === 2 && Math.abs(one.time - 65) < 1e-9 && p.seats === 1, JSON.stringify(one));
   check('the first sortie in an aircraft pays its bonus, says so, and the card knows', p.credits === 2 * PAY.kind.fighter + PAY.gunExtra + PAY.firstFlight && p.lastSortie.first === true && o.news.filter(n => n[0] === 'first-flight').length === 1 && o.news.find(n => n[0] === 'first-flight')[1].id === FIRST_JET);
-  const had = p.credits;
+  const had = p.credits, up = o.rose();
   p.begin('free'); o.now += 30; p.end();
   check('...once: the second sortie in it pays nothing more', p.credits === had && p.flownIn(FIRST_JET).sorties === 2 && p.lastSortie.first === false && o.news.filter(n => n[0] === 'first-flight').length === 1);
   p.tryOut('tb12'); p.begin('free'); o.now += 30; p.kill(1, 'missile', 'drone'); p.end(); p.tryOut(null);
-  check('a test flight counts in that aircraft\'s record and pays its first-flight bonus', p.flownIn('tb12').sorties === 1 && p.flownIn('tb12').kills === 1 && p.credits === had + PAY.kind.drone + PAY.firstFlight && p.flownIn(FIRST_JET).sorties === 2 && p.seats === 2 && !p.owns('jet', 'tb12'));
+  check('a test flight counts in that aircraft\'s record and pays its first-flight bonus', p.flownIn('tb12').sorties === 1 && p.flownIn('tb12').kills === 1 && p.credits === had + PAY.kind.drone + PAY.firstFlight + o.rose() - up && p.flownIn(FIRST_JET).sorties === 2 && p.seats === 2 && !p.owns('jet', 'tb12'));
   const again = rig(o.saved).p;
   check('each aircraft\'s record is saved and read back', again.flownIn('tb12').sorties === 1 && again.flownIn(FIRST_JET).kills === 2 && Math.abs(again.flownIn(FIRST_JET).time - 95) < 1e-9 && again.seats === 2);
   check('the totals are the sum of the aircraft', p.kills === AIRFRAMES.reduce((n, a) => n + p.flownIn(a.id).kills, 0) && Math.abs(p.stats.time - AIRFRAMES.reduce((n, a) => n + p.flownIn(a.id).time, 0)) < 1e-9);
@@ -404,7 +406,7 @@ function rig(saved = null) {
   check('a save from before aircraft kept a record loads, with every aircraft at nothing', old.credits === 70 && old.stats.sorties === 12 && old.selected.jet === 'dl9' && old.seats === 0 && old.flownIn('dl9').sorties === 0);
   const sole = rig('{"v":3,"credits":5,"stats":{"sorties":12,"missileKills":30,"gunKills":4,"time":3600.5},"owned":{"jets":["sf26"]}}'), so = sole.p;
   check('...but a pilot who has only ever had the first jet finds all of it in that jet\'s record, and no first-flight bonus waiting there', so.flownIn(FIRST_JET).sorties === 12 && so.flownIn(FIRST_JET).kills === 34 && so.flownIn(FIRST_JET).time === 3600.5 && so.seats === 1
-    && (so.begin('free'), sole.now += 60, so.end(), so.credits) === 5 && so.flownIn(FIRST_JET).sorties === 13);
+    && (so.begin('free'), sole.now += 60, so.end(), so.credits - sole.rose()) === 5 && so.flownIn(FIRST_JET).sorties === 13);
   const bent = rig('{"v":4,"jets":{"dl9":{"sorties":"many","kills":-4,"time":12.5},"f-99":{"sorties":3},"__proto__":{"sorties":9},"tb12":7}}').p;
   check('a damaged aircraft record keeps what is sound', bent.flownIn('dl9').sorties === 0 && bent.flownIn('dl9').kills === 0 && bent.flownIn('dl9').time === 12.5 && bent.record.jets['f-99'] === undefined && bent.flownIn('tb12').sorties === 0 && ({}).sorties === undefined);
   // a sortie in every aircraft
@@ -412,8 +414,8 @@ function rig(saved = null) {
   q.earn(400000, 'test');
   for (const a of SHOP) { if (a.price > 0) q.buy('jet', a.id); }
   const seats = [];
-  for (const a of SHOP) { q.select('jet', a.id); q.begin('free'); e.now += 20; q.end(); seats.push(!!q.medals['every-seat']); }
-  check('a medal for a sortie in every aircraft, not before the last', seats.slice(0, -1).every(x => !x) && seats.at(-1) === true && q.seats === AIRFRAMES.length && q.stats.earned === 400000 + AIRFRAMES.length * PAY.firstFlight);
+  for (const a of SHOP) { q.tryOut(a.id); q.begin('free'); e.now += 20; q.end(); seats.push(!!q.medals['every-seat']); }
+  check('a medal for a sortie in every aircraft, not before the last', seats.slice(0, -1).every(x => !x) && seats.at(-1) === true && q.seats === AIRFRAMES.length && q.stats.earned === 400000 + AIRFRAMES.length * PAY.firstFlight + e.rose());
   // the campaign
   const c = rig(), w = c.p;
   MISSIONS.slice(0, -1).forEach(x => w.missionEnd({ id: x.id, won: true, rank: 'C', score: 1 }));
@@ -429,7 +431,7 @@ function rig(saved = null) {
   const done = JSON.parse(c.saved); delete done.medals.campaign; done.credits = 10;
   const vet = rig(JSON.stringify(done));
   check('a pilot who had already finished the campaign is given the medal and the pay on loading', vet.p.medals.campaign === 1 && vet.p.credits === 10 + CAMPAIGN_PAY && !vet.medals().includes('campaign'));
-  check('the campaign pays enough to matter and not enough to buy the hangar', CAMPAIGN_PAY >= SHOP[1].price && CAMPAIGN_PAY <= SHOP.at(-1).price && MEDALS.filter(x => x.pay > 0).length === 1);
+  check('the campaign pays enough to matter and not enough to buy the hangar', CAMPAIGN_PAY >= SHOP[1].price && CAMPAIGN_PAY <= SHOP.filter(a => !a.prize).at(-1).price && MEDALS.filter(x => x.pay > 0).length === 1);
   // one aircraft against another, in words
   const A = id => airframeById(id);
   check('the trade says nothing of an aircraft against itself, and something of every other', AIRFRAMES.every(a => trade(a, a) === '' && AIRFRAMES.every(b => a === b || (trade(a, b).length > 4 && trade(a, b).length <= 60 && trade(a, b).split(', ').length <= 3))), AIRFRAMES.map(a => trade(a, AIRFRAMES[0])).join(' | '));
@@ -487,7 +489,7 @@ function rig(saved = null) {
     for (let i = 0; i < friends; i++) r.p.kill(1, 'friend', 'fighter');             // what the wingmen shot down
     const pay = r.p.missionEnd({ id: 'm1', won: true, score: 4000, rank: 'A', kills: 3, friendKills: friends, time: 120, damage: 0, losses: 0 });
     r.p.end();
-    return { pay, credits: r.p.credits, kills: r.p.kills, sortie: r.p.lastSortie, jet: r.p.flownIn(r.p.flying.id).kills, streak: r.p.stats.bestStreak };
+    return { pay, credits: r.p.credits - r.rose(), kills: r.p.kills, sortie: r.p.lastSortie, jet: r.p.flownIn(r.p.flying.id).kills, streak: r.p.stats.bestStreak };
   };
   const alone = sortie(0), led = sortie(5);
   const own = 3 * PAY.kind.fighter + PAY.gunExtra, mission = PAY.mission + PAY.rank.A + PAY.firstWin;

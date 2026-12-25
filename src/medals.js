@@ -9,6 +9,8 @@ import { COURSES, ORDER, isBuilt, courseFor } from './mission-proving.js';      
 const kills = r => r.stats.missileKills + r.stats.gunKills;
 const anyRank = (r, rank) => Object.values(r.missions).some(m => m.rank === rank);
 const cleared = (r, id) => (r.missions[id]?.cleared ?? 0) >= 1;        // (the ids are the missions part's, in src/mission-data.js)
+const rivals = r => Object.keys(r.missions).filter(id => id.startsWith('rival-') && cleared(r, id)).length;      // (the duels' ids, src/mission-rivals.js: six of them)
+const roman = v => { let out = ''; for (const [n, t] of [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]) while (v >= n) { out += t; v -= n; } return out; };
 const upgraded = r => Object.values(r.upgrades ?? {}).some(v => v >= 1);
 const JETS = JET_IDS;                                                   // every jet there is
 const jets = r => JETS.filter(id => r.owned.jets.includes(id)).length;  // how many of them this pilot owns
@@ -48,26 +50,25 @@ export const MEDALS = [
   { id: 'gun-kill', name: 'Close work', mark: 'G', how: 'Shoot one down with the gun.', test: r => r.stats.gunKills >= 1 },
   { id: 'streak', name: 'On a roll', mark: '×5', how: 'Shoot down 5 jets without being shot down.', test: r => r.stats.bestStreak >= 5 },
   { id: 'clean-wave', name: 'Untouched', mark: '0', how: 'Clear a wave without taking a hit.', test: r => r.stats.cleanWaves >= 1 },
+  { id: 'jammer-down', name: 'Loud and clear', mark: 'JM', how: 'Shoot down a jammer.', test: r => r.stats.jammers >= 1 },
+  { id: 'gunship-down', name: 'Giant killer', mark: 'GS', how: 'Shoot down a gunship.', test: r => r.stats.gunships >= 1 },
   { id: 'mission-one', name: 'Mission one', mark: 'M', how: 'Clear your first mission.', test: r => r.stats.missionsCleared >= 1 },
   { id: 's-rank', name: 'Top marks', mark: 'S', how: 'Finish a mission with an S rank.', test: r => anyRank(r, 'S') },
+  { id: 'clean-mission', name: 'Not a scratch', mark: '00', how: 'Win a mission without taking any damage.', test: r => r.stats.cleanMissions >= 1 },
+  { id: 'gorge-run', name: 'Between the walls', mark: '\u2227\u2228', how: 'Fly the gorge on Cleftmoor from sea to sea, below its rim.', test: r => r.stats.gorge >= 1 },
+  { id: 'rival-one', name: 'First duel', mark: 'R', how: 'Beat a rival.', test: r => rivals(r) >= 1 },
+  { id: 'rival-all', name: 'Nobody left', mark: 'R6', how: 'Beat all six rivals.', test: r => rivals(r) >= 6 },
+  { id: 'daily-three', name: 'Three in a row', mark: '3D', how: 'Win the daily sortie three days running.', test: r => r.stats.dailyStreak >= 3 },
+  { id: 'daily-seven', name: 'A full week', mark: '7D', how: 'Win the daily sortie seven days running.', test: r => r.stats.dailyStreak >= 7 },
   { id: 'regular', name: 'Regular', mark: '10×', how: 'Fly 10 sorties.', test: r => r.stats.sorties >= 10 },
   { id: 'new-colours', name: 'New colours', mark: 'P', how: 'Buy a paint scheme.', test: r => r.stats.bought >= 1 },
   { id: 'first-upgrade', name: 'Tuned up', mark: 'U', how: 'Buy your first upgrade.', test: upgraded },
   { id: 'three-jets', name: 'Three on the line', mark: 'J3', how: 'Own three aircraft.', test: r => jets(r) >= 3 },
   { id: 'six-jets', name: 'Six on the line', mark: 'J6', how: 'Own six aircraft.', test: r => jets(r) >= 6 },
-  { id: 'all-jets', name: 'Full hangar', mark: 'J', how: 'Own every aircraft.', test: r => JETS.every(id => r.owned.jets.includes(id)) },
+  { id: 'all-jets', name: 'Full hangar', mark: 'J', how: 'Own every aircraft that is for sale.', test: r => AIRFRAMES.every(a => a.prize || r.owned.jets.includes(a.id)) },
   { id: 'every-seat', name: 'Every seat', mark: String(JETS.length), how: 'Fly a sortie in every aircraft. A test flight counts.', test: r => JETS.every(id => (r.jets?.[id]?.sorties ?? 0) >= 1) },
   { id: 'every-kind', name: 'All trades', mark: '◆', how: `Win a mission of every kind: ${MISSION_KINDS.join(', ')}.`, test: r => MISSION_KINDS.length > 0 && kindsWon(r).length === MISSION_KINDS.length },
-  { id: 'clear-last-light', name: 'Last Light', mark: 'I', how: 'Clear the mission Last Light.', test: r => cleared(r, 'last-light') },
-  { id: 'clear-harrow-watch', name: 'Harrow Watch', mark: 'II', how: 'Clear the mission Harrow Watch.', test: r => cleared(r, 'harrow-watch') },
-  { id: 'clear-wasp-season', name: 'Wasp Season', mark: 'III', how: 'Clear the mission Wasp Season.', test: r => cleared(r, 'wasp-season') },
-  { id: 'clear-salt-road', name: 'Salt Road', mark: 'IV', how: 'Clear the mission Salt Road.', test: r => cleared(r, 'salt-road') },
-  { id: 'clear-midnight-hold', name: 'Midnight Hold', mark: 'V', how: 'Clear the mission Midnight Hold.', test: r => cleared(r, 'midnight-hold') },
-  { id: 'clear-cold-morning', name: 'Cold Morning', mark: 'VI', how: 'Clear the mission Cold Morning.', test: r => cleared(r, 'cold-morning') },
-  { id: 'clear-long-shadows', name: 'Long Shadows', mark: 'VII', how: 'Clear the mission Long Shadows.', test: r => cleared(r, 'long-shadows') },
-  { id: 'clear-slow-freight', name: 'Slow Freight', mark: 'VIII', how: 'Clear the mission Slow Freight.', test: r => cleared(r, 'slow-freight') },
-  { id: 'clear-low-tide', name: 'Low Tide', mark: 'IX', how: 'Clear the mission Low Tide.', test: r => cleared(r, 'low-tide') },
-  { id: 'clear-nightwharf', name: 'Nightwharf', mark: 'X', how: 'Clear the mission Nightwharf.', test: r => cleared(r, 'nightwharf') },
+  ...MISSIONS.map((m, i) => ({ id: `clear-${m.id}`, name: m.name, mark: roman(i + 1), how: `Clear the mission ${m.name}.`, test: r => cleared(r, m.id) })),
   // proving flights: gold on one course, and gold on every course there is to fly
   { id: 'proving-gold', name: 'Gold run', mark: '◎', how: 'Fly a proving flight in gold time.', test: r => Object.values(r.proving ?? {}).includes('gold') },
   { id: 'proving-all', name: 'Proving ground', mark: '◎◎', how: provingWords(), test: r => PROVING.length > 0 && PROVING.every(c => gold(r, c)) },

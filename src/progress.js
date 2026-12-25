@@ -6,6 +6,7 @@ import { FREE_PAINTS, DEFAULT_PAINT, paintById } from './paint.js';
 import { MEDALS } from './medals.js';
 import { UPGRADES, MAX_LEVEL, upgradePrice } from './upgrades.js';
 import { AIRFRAMES, FIRST_JET, airframeById, fighting } from './airframes.js';
+import { GRADES, GRADE_PAY, merit, gradeFor, standing } from './progress-career.js';
 
 export const VERSION = 4;                      // 2 added upgrades and special weapons, 3 more jets, 4 a record for each aircraft; older saves still load
 export const KEY = 'pilot';                    // the name the record is saved under in game.store
@@ -18,19 +19,21 @@ export const JET = FIRST_JET;                  // the jet every pilot starts wit
 // won mission all but buys the cheapest aircraft by itself (src/airframes.js has the prices and what they assume).
 export const PAY = {
   missile: 100, gun: 150, clear: 150, mission: 400, rank: { S: 800, A: 500, B: 250, C: 100 },
-  kind: { fighter: 100, drone: 40, heavy: 250, ace: 300, cargo: 200, escort: 400 }, gunExtra: 50,
+  kind: { fighter: 100, drone: 40, heavy: 250, ace: 300, cargo: 200, escort: 400, jammer: 250, gunship: 400 }, gunExtra: 50,
   firstWin: 600,
   firstFlight: 200,                             // the first sortie in each aircraft (a test flight counts): a minute's flying, 1,800 for all nine
 };
 
 // What is paid once in a pilot's life, however long is flown: a first sortie in every aircraft, every medal that
-// pays (the campaign's), and the first win of every mission (`missions`: how many there are). The price sums in
+// pays (the campaign's), every grade from cadet up, and the first win of every mission (`missions`: how many there are). The price sums in
 // docs/HANGAR.md and the check on how long the shop takes (tools/progresstest.node.mjs) take it off.
-export const oncePay = (missions = 0) => AIRFRAMES.length * PAY.firstFlight + MEDALS.reduce((n, m) => n + (m.pay ?? 0), 0) + Math.max(0, missions) * PAY.firstWin;
+export const oncePay = (missions = 0) => AIRFRAMES.length * PAY.firstFlight + MEDALS.reduce((n, m) => n + (m.pay ?? 0), 0) + GRADE_PAY + Math.max(0, missions) * PAY.firstWin;
 
 const STATS = ['missileKills', 'gunKills', 'sorties', 'time', 'shotDown', 'hits', 'waves', 'cleanWaves', 'bestStreak',
-  'missionsFlown', 'missionsCleared', 'bought', 'earned', 'spent'];      // (bought: paint schemes; spent: credits on anything)
+  'missionsFlown', 'missionsCleared', 'bought', 'earned', 'spent',      // (bought: paint schemes; spent: credits on anything)
+  'jammers', 'gunships', 'gorge', 'cleanMissions', 'dailyStreak'];      // (round 11: for the newer medals. dailyStreak: the longest run of days, as the missions part counts it)
 
+const PAINT_WITH = { 'clear-nightwharf': 'nightwharf' };      // medal: the scheme that comes with it (LOOK's, src/paint.js)
 const NEVER = Object.freeze({ sorties: 0, kills: 0, time: 0 });
 export const PROVEN = ['bronze', 'silver', 'gold'];      // a proving flight's medals, worst to best
 const count = v => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0);
@@ -49,6 +52,7 @@ export function fresh() {
     owned: { jets: [JET], paints: [...FREE_PAINTS], weapons: [] },    // weapons: special weapons, by the arsenal's ids
     selected: { jet: JET, paint: DEFAULT_PAINT, weapon: null },       // weapon: the special carried (null: the arsenal's own choice)
     jets: {},                                   // by aircraft id: { sorties, kills, time } flown in it (a test flight counts)
+    grade: 0,                                   // how far up from cadet (GRADES in progress-career.js); null in a save from before there were any
     proving: {},                                // by proving course: the best medal flown there in any aircraft ('bronze', 'silver', 'gold')
   };
 }
@@ -97,6 +101,8 @@ export function read(text) {
   else if (!(d.v >= 4) && r.owned.jets.length === 1 && r.stats.sorties > 0) {
     r.jets[JET] = { sorties: r.stats.sorties, kills: r.stats.missileKills + r.stats.gunKills, time: r.stats.time };
   }
+  // (round 11: a save from before there were grades holds null, until promote() says what the record is worth)
+  r.grade = Number.isInteger(d.grade) && d.grade >= 0 && d.grade < GRADES.length ? d.grade : null;
   // (round 6: the best medal on each proving course; a save from before has none and starts empty, version unchanged)
   if (plainObject(d.proving)) {
     for (const [c, m] of Object.entries(d.proving).slice(0, 24)) if (weaponId(c) && PROVEN.includes(m)) r.proving[c] = m;
@@ -119,6 +125,7 @@ export class Progress {
     this._sortie = null;            // the tally of the flight in hand
     this.lastSortie = null;         // { mode, kills, time, credits, shotDown, medals: [names], jet, trial, first } once a flight has ended
     this.trial = null;              // the id of an aircraft being tried before buying (never saved), or null
+    this.news = [];                 // what the title screen has still to tell: { grade, name, pay } or { prize: aircraft id }
     this._award(true);              // medals an older save already deserves, without the fanfare
   }
 
@@ -147,6 +154,21 @@ export class Progress {
     if (a && !next) return this.select('jet', a.id);
     if (next !== this.trial) { this.trial = next; this._announce('progress:change', this.record); }
     return true;
+  }
+  // Where the pilot stands from cadet up: { grade, name, merit, next, togo, part } (progress-career.js)
+  get standing() { return standing(this.record); }
+  // Give out the grade the record has earned, with its credits (for every grade passed on the way). Only between
+  // flights: end() does it, and hangar.js once at start-up. Says whether the pilot rose.
+  promote() {
+    const r = this.record, to = gradeFor(merit(r)), from = r.grade ?? 0;
+    if (r.grade !== null && to <= from) return false;
+    r.grade = Math.max(from, to);
+    let pay = 0;
+    for (let i = from + 1; i <= to; i++) pay += GRADES[i].pay;
+    if (pay) { r.credits += pay; r.stats.earned += pay; this.lastPay = { n: pay, why: 'grade' }; this.news.push({ grade: to, name: GRADES[to].name, pay }); }
+    this._changed();
+    if (pay) this._announce('grade', { grade: to, name: GRADES[to].name, pay });
+    return pay > 0;
   }
   // the best rank on any mission, or null
   get bestRank() {
@@ -182,11 +204,11 @@ export class Progress {
   price(kind, id) {
     if (kind === 'paint') return paintById(id) && !this.owns('paint', id) ? paintById(id).price : null;
     if (kind === 'upgrade') return id in this.record.upgrades ? upgradePrice(this.record.upgrades[id] + 1) : null;
-    if (kind === 'jet') return airframeById(id) && !this.owns('jet', id) ? airframeById(id).price : null;
+    if (kind === 'jet') return airframeById(id) && !airframeById(id).prize && !this.owns('jet', id) ? airframeById(id).price : null;
     return null;
   }
   // Buy something and put it to use. Gives back 'ok', 'owned', 'max' (an upgrade line already at the top), 'short'
-  // (not enough credits) or 'unknown'.
+  // (not enough credits), 'prize' (an aircraft that is won, not sold) or 'unknown'.
   //   buy('paint', id)            a paint scheme, which goes straight on
   //   buy('upgrade', id)          the next level of 'engine', 'agility', 'armour', 'missiles' or 'flares'
   //   buy('jet', id)              another jet, which is then the one flown
@@ -206,6 +228,7 @@ export class Progress {
     } else if (kind === 'jet') {
       const item = airframeById(id);
       if (!item) return 'unknown';
+      if (item.prize && !this.owns('jet', id)) return 'prize';      // (won with a medal, never sold: see _award)
       cost = item.price;
     } else if (kind === 'weapon') {
       if (!weaponId(id) || !Number.isFinite(price) || price < 0) return 'unknown';
@@ -251,6 +274,7 @@ export class Progress {
     const s = this.record.stats, t = this._sortie;
     this.lastSortie = { mode: t.mode, kills: this.kills - t.kills, time: this._flown, credits: s.earned - t.earned, shotDown: s.shotDown - t.shotDown, medals: t.medals, jet: t.jet, trial: t.trial, first: t.first };
     this._sortie = null;
+    this.promote();                               // (the grade's own pay is told on its card, not as part of the flight's)
   }
   // Save the flight so far (the time flown) without ending it: for when the game is put in the background.
   keep() { if (this._flying) this._changed(); }
@@ -262,6 +286,7 @@ export class Progress {
     if (gun) s.gunKills++; else s.missileKills++;
     if (this._flying) this._jet().kills++;
     if (++this._streak > s.bestStreak) s.bestStreak = this._streak;
+    if (kind === 'jammer') s.jammers++; else if (kind === 'gunship') s.gunships++;
     const worth = typeof kind === 'string' && Object.hasOwn(PAY.kind, kind) ? PAY.kind[kind] : PAY.missile;
     this.earn(worth + (gun ? PAY.gunExtra : 0), 'kill');
   }
@@ -294,6 +319,7 @@ export class Progress {
     if (res.won) {
       const rank = RANKS.includes(res.rank) ? res.rank : null;
       s.missionsCleared++;
+      if (typeof res.damage === 'number' && res.damage < 1 && !res.losses) s.cleanMissions++;      // (not a scratch from first to last)
       let first = false;                          // (a mission with no name cannot be told from the last: no first-win pay)
       if (id && id !== '__proto__') {
         const m = this.record.missions[id] ?? (this.record.missions[id] = { cleared: 0, rank: null, score: 0 });
@@ -320,9 +346,17 @@ export class Progress {
     return true;
   }
 
+  // The gorge on Cleftmoor flown from sea to sea, below its rim (hangar.js watches for it: GorgeRun).
+  gorge() { this.record.stats.gorge++; this._changed(); }
+  // How many days running the daily sortie has been won at best (the missions part keeps the count).
+  daily(longest) {
+    const n = Math.floor(count(longest));
+    if (n > this.record.stats.dailyStreak) { this.record.stats.dailyStreak = n; this._changed(); }
+  }
+
   // Start again from nothing.
   wipe() {
-    this.record = fresh();
+    this.record = fresh(); this.news.length = 0;
     this._streak = 0; this._hit = false;
     this._changed();
   }
@@ -363,6 +397,18 @@ export class Progress {
       if (quiet) continue;
       this._sortie?.medals.push(m.name);
       this._announce('medal', { id: m.id, name: m.name, pay: m.pay ?? 0 });
+    }
+    // a paint scheme may come with a medal as well
+    for (const [medal, id] of Object.entries(PAINT_WITH)) {
+      if (!this.record.medals[medal] || !paintById(id) || this.owns('paint', id)) continue;
+      this.record.owned.paints.push(id);
+      if (!quiet) this._announce('won-paint', { id, name: paintById(id).name });
+    }
+    // an aircraft that is a prize (`prize`: the medal that gives it) comes with its medal, to an older save too
+    for (const a of AIRFRAMES) {
+      if (!a.prize || !this.record.medals[a.prize] || this.owns('jet', a.id)) continue;
+      this.record.owned.jets.push(a.id); this.news.push({ prize: a.id });
+      if (!quiet) this._announce('prize', { id: a.id, name: a.name });
     }
   }
   _changed() {

@@ -4,6 +4,7 @@
 // ends with, so each half is one load of the page and well under two minutes.
 // usage: flock -w 300 /tmp/chrome.lock node tools/hangarpadtest.chrome.mjs
 import puppeteer from 'puppeteer-core';
+import { GRADES } from '../src/progress-career.js';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
@@ -36,8 +37,10 @@ async function newPage(w, h) {
 // ---- the real page: controller, keys, a flight, a restart
 {
   const page = await newPage(844, 390);
+  // (round 11: wait for the game, not the clock: two frames drawn, and whatever aircraft is being built is whole)
+  const settled = async () => { await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))); await page.waitForFunction('window.__game.hangar.waiting === null', { timeout: 20000, polling: 100 }).catch(() => {}); };
   // (a row of the list of aircraft may be scrolled out of sight: bring it into the list's window before the finger goes down)
-  const tap = async sel => { if (sel.includes('data-jet=')) await page.$eval(sel, e => e.scrollIntoView({ block: 'nearest' })); const b = await (await page.$(sel)).boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await sleep(350); };
+  const tap = async sel => { if (sel.includes('data-jet=')) await page.$eval(sel, e => e.scrollIntoView({ block: 'nearest' })); const b = await (await page.$(sel)).boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await sleep(300); await settled(); };
   const state = () => page.evaluate(() => {
     const g = window.__game, p = g.progress;
     return { open: !document.getElementById('hangar').hidden, start: !document.getElementById('start').hidden, flying: document.body.classList.contains('flying'), worn: g.jet.paintId, chosen: p.selected.paint,
@@ -88,12 +91,13 @@ async function newPage(w, h) {
     ok = await pad(() => window.__walk('[data-wp="sunlance"]'));
     const seen = await pad(() => document.getElementById('hg-wp-name').textContent + ' / ' + document.getElementById('hg-wp-state').textContent);
     check('pad: moving onto a weapon shows what it is and what it costs', ok && seen === 'Sunlance / 2,000 credits', seen);
-    ok = await pad(async () => (await window.__walk('#hg-wp-buy')) && (await window.__press(0), true)); s = await state();
+    // (round 11: Cross on one still to buy goes to its Buy button; walking there would pass over the row below, which would then be the one looked at)
+    ok = await pad(async () => { await window.__press(0); const there = document.activeElement?.id === 'hg-wp-buy'; await window.__press(0); return there; }); s = await state();
     check('pad: Cross on Buy asks first, with the ring on the answer', ok && s.ask && s.focus === 'hg-yes' && s.credits === 3200, JSON.stringify({ ok, ask: s.ask, focus: s.focus, credits: s.credits }));
     await pad(() => window.__press(1)); s = await state();
     check('pad: Circle cancels the question, and the hangar stays open', !s.ask && s.open && s.credits === 3200 && s.weapons === 'quartet', JSON.stringify({ ask: s.ask, open: s.open, focus: s.focus }));
-    ok = await pad(async () => { if (!(await window.__walk('#hg-wp-buy'))) return false; await window.__press(0); await window.__press(0); return true; }); await sleep(300); s = await state();
-    check('pad: Cross twice buys it, and it is carried at once', ok && !s.ask && s.credits === 1200 && s.weapons === 'quartet,sunlance' && s.carried === 'sunlance' && s.weapon === 'sunlance' && s.focus === 'sunlance', JSON.stringify({ ok, credits: s.credits, weapons: s.weapons, carried: s.carried, weapon: s.weapon, focus: s.focus }));
+    ok = await pad(async () => { if (document.activeElement?.dataset?.wp !== 'sunlance') return false; for (let i = 0; i < 3; i++) await window.__press(0); return true; }); await sleep(300); s = await state();
+    check('pad: Cross three times (the weapon, Buy, yes) buys it, and it is carried at once', ok && !s.ask && s.credits === 1200 && s.weapons === 'quartet,sunlance' && s.carried === 'sunlance' && s.weapon === 'sunlance' && s.focus === 'sunlance', JSON.stringify({ ok, credits: s.credits, weapons: s.weapons, carried: s.carried, weapon: s.weapon, focus: s.focus }));
     await page.screenshot({ path: 'shots/flow-3b-loadout-pad.jpg', type: 'jpeg', quality: 86 });
     ok = await pad(async () => (await window.__walk('[data-wp="quartet"]')) && (await window.__press(0), true)); s = await state();
     check('pad: Cross on a weapon that is owned carries it', ok && s.carried === 'quartet' && s.weapon === 'quartet', `${s.carried} ${s.weapon}`);
@@ -107,7 +111,7 @@ async function newPage(w, h) {
       // (round 6: a shape is built only when the ring has rested on its row: count what is built from here on, and
       // wait for the ring's rest before asking what is on show)
       await pad(() => { const j = window.__game.jet, was = j.setAirframe.bind(j); window.__built = 0; j.setAirframe = (...a) => { window.__built++; return was(...a); }; });
-      const rested = () => page.waitForFunction('window.__game.hangar.waiting === null', { timeout: 8000 }).catch(() => {});
+      const rested = settled;
       ok = await pad(async () => (await window.__walk('[data-hg-tab="jets"]')) && (await window.__press(0), true));
       let w = await pad(() => window.__walk('[data-jet="dl9"]')); await rested(); let a = await at();
       check('pad: the D-pad walks down the list of aircraft, and the one it stops on is put on show', ok && w && a.shown === 'dl9' && a.flown === 'sf26' && a.focus === 'dl9' && await inView('[data-jet="dl9"]'), JSON.stringify(a));
@@ -161,6 +165,8 @@ async function newPage(w, h) {
   s = await state();
   // (round 5: the first sortie in an aircraft pays 200 once it has lasted ten seconds; the save says whether it has yet)
   const ff = st => Object.values(JSON.parse(st.saved).jets ?? {}).filter(x => x.sorties > 0).length * 200;
+  // (round 11: and what the grades have paid, at the end of a flight)
+  const gp = st => GRADES.slice(1, (JSON.parse(st.saved).grade ?? 0) + 1).reduce((n, g) => n + g.pay, 0);
   check('kills in flight pay credits and earn medals', s.credits === 1200 + 150 + 100 + 150 + ff(s) && told && JSON.parse(s.saved).stats.gunKills === 1, `${s.credits} "${s.toast}"`);
   await page.screenshot({ path: 'shots/flow-4-fly.jpg', type: 'jpeg', quality: 86 });
   // (as if the weapon had been swapped in flight for one that is not owned: the hangar's choice must come back)
@@ -170,12 +176,20 @@ async function newPage(w, h) {
   const clear = await page.evaluate(() => { const c = document.getElementById('sortie-card').getBoundingClientRect(), hit = b => b.width && !(b.right < c.left || b.left > c.right || b.bottom < c.top || b.top > c.bottom);
     return { card: [c.left, c.top, c.right, c.bottom].map(Math.round), over: [...document.querySelectorAll('#start button, #start h1, #start .cols')].filter(e => hit(e.getBoundingClientRect())).map(e => e.id || e.tagName), panel: window.__game.nav.panel?.id }; });
   check('the card covers nothing on the title screen and leaves it the controller', clear.over.length === 0 && clear.panel === 'start' && clear.card[0] >= 0 && clear.card[2] <= 844, JSON.stringify(clear));
+  // two kills and three medals make a cadet a wingman: the card says so beside the sortie card, over no button, with the controller still the title's
+  const up = await page.waitForFunction(() => !document.getElementById('rise').hidden, { timeout: 15000, polling: 100 }).then(() => true, () => false);
+  const rise = await page.evaluate(() => { const c = document.getElementById('rise-card').getBoundingClientRect(), hit = b => b.width && !(b.right < c.left || b.left > c.right || b.bottom < c.top || b.top > c.bottom);
+    return { text: document.getElementById('rise').innerText.replace(/\s+/g, ' '), over: [...document.querySelectorAll('#start button, #start h1, #sortie-card')].filter(e => hit(e.getBoundingClientRect())).map(e => e.id || e.tagName), panel: window.__game.nav.panel?.id, news: window.__game.progress.news.length }; });
+  await page.screenshot({ path: 'shots/flow-4c-rise.jpg', type: 'jpeg', quality: 86 });
+  check('a pilot who has risen is told so on a card of its own, over no button', up && /Promoted Wingman \+150 credits/i.test(rise.text) && !rise.over.length && rise.panel === 'start', JSON.stringify(rise));
+  await tap('#rise-card');
+  check('...and a tap puts it away', await page.evaluate(() => document.getElementById('rise').hidden));
   await tap('#sortie-card'); s = await state();
   check('a tap puts the card away', !s.card && s.start && !s.flying);
   await page.reload({ waitUntil: 'load' });
   await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 240000 });
   s = await state();
-  check('after a restart the paint and the record are still there', s.worn === 'night' && s.chosen === 'night' && s.credits === 1600 + ff(s) && s.owned === 'grey,storm,night', JSON.stringify({ worn: s.worn, credits: s.credits, owned: s.owned }));
+  check('after a restart the paint and the record are still there', s.worn === 'night' && s.chosen === 'night' && s.credits === 1600 + ff(s) + gp(s) && s.owned === 'grey,storm,night', JSON.stringify({ worn: s.worn, credits: s.credits, owned: s.owned }));
   check('...and the upgrade is fitted and the chosen special weapon is carried again', s.turn === 1.05 && s.up === '{"engine":0,"agility":1,"armour":0,"missiles":0,"flares":0}' && s.carried === 'sunlance' && s.weapon === 'sunlance' && !s.card, JSON.stringify({ turn: s.turn, up: s.up, carried: s.carried, weapon: s.weapon, card: s.card }));
   // the same on a phone held upright
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
