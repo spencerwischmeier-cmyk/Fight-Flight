@@ -492,7 +492,7 @@ export class CameraRig {
     const cam = this.camera;
     this.time += dt;
     this.shake *= Math.exp(-dt * 4.5);
-    if (!this.started) { this.q.copy(flight.quat); this.started = true; }
+    if (!this.started) { this.q.copy(flight.quat); this.started = true; this.driftX = this.driftY = 0; this.swingT = 9; }
     // follow the jet's attitude a beat late, so it moves on screen when it turns
     // (from the pilot's seat the view keeps up almost at once: a little lag reads as the pilot's head catching up)
     const seat = this.mode === 'cockpit';

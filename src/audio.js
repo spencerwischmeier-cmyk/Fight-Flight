@@ -45,6 +45,7 @@ function drive(k) {
   return c;
 }
 
+const FIRST = ['ui-move', 'ui-back', 'burnerLoop', 'windLoop', 'gearUp', 'burner', 'burnerLight', 'gun', 'launch', 'flare', 'hits', 'boomA', 'switch'];      // (see _load)
 const LOUD = new Set(['fight', 'boss', 'storm', 'low']);      // the scenes that are flown, and play the flying's music
 
 export class Sound {
@@ -631,16 +632,20 @@ export class Sound {
 
   // ---------------------------------------------------------------- loading
   async _load() {
-    const names = Object.values(SFX).flatMap(s => s.files);
-    await Promise.all(names.map(async f => {
+    const get = async f => {
       try {
         const r = await fetch(`${BASE}sfx/${f}.mp3`);
         if (r.ok) this.buffers.set(f, await this._decode(await r.arrayBuffer()));
       } catch (e) { /* that effect stays silent */ }
-    }));
+    };
+    // what is heard in the first seconds of a flight comes first: this aircraft's engine, the burner, the guns
+    const first = new Set([this.loopInside, this.loopOutside, 'engineOutLoop', ...FIRST].flatMap(k => SFX[k]?.files ?? [])), rest = Object.values(SFX).flatMap(s => s.files).filter(f => !first.has(f));
+    await Promise.all([...first].map(get));
+    await Promise.all(rest.map(get));
     this.state = 'ready';
-    // the radio lines come down in the background, a few at a time
-    const files = Object.values(VOICE).flatMap(g => g.lines.flatMap(l => l.slice(1)));
+    // the radio lines come down in the background, a few at a time: the fight's own first, then the missions'
+    const own = Object.entries(VOICE).sort((a, b) => /^m\d/.test(a[0]) - /^m\d/.test(b[0]));
+    const files = own.flatMap(([, g]) => g.lines.flatMap(l => l.slice(1)));
     let i = 0;
     const worker = async () => {
       while (i < files.length) {

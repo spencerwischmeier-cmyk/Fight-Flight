@@ -2,7 +2,7 @@
 //
 // The game's own pages and code are fetched fresh whenever there is a connection (so an update shows up straight
 // away) and come from the saved copy when there is not. Sound, icons, fonts and the 3D library change rarely, so
-// those come from the saved copy first.
+// those come from the saved copy first. (lib/ holds the library, with its version in the folder's name.)
 const VERSION = 'ff-1';                // change this when sound files or icons are replaced, so the old copies are dropped
 const CODE = `${VERSION}-code`, KEPT = `${VERSION}-kept`;
 const here = new URL('./', self.location).href;
@@ -14,7 +14,7 @@ self.addEventListener('activate', e => e.waitUntil((async () => {
 })()));
 
 const mine = url => url.startsWith(here);
-const rarelyChanges = url => !mine(url) || /\/(audio|icons)\//.test(url.slice(here.length - 1));
+const rarelyChanges = url => !mine(url) || /\/(audio|icons|lib)\//.test(url.slice(here.length - 1));
 
 async function keep(url) {
   const cache = await caches.open(rarelyChanges(url) ? KEPT : CODE);
@@ -32,8 +32,9 @@ self.addEventListener('message', e => {
     let kept = 0, failed = 0;
     const list = [...new Set(e.data.urls)].filter(u => /^https?:/.test(u));
     let i = 0;
+    // (`few`: two at a time, for the long list of sounds, so whatever the player does next is not kept waiting)
     const worker = async () => { while (i < list.length) { const u = list[i++]; try { await keep(u); kept++; } catch (err) { failed++; } } };
-    await Promise.all([worker(), worker(), worker(), worker()]);
+    await Promise.all(e.data.few ? [worker(), worker()] : [worker(), worker(), worker(), worker()]);
     e.source?.postMessage({ type: 'kept', kept, failed });
   })());
 });
@@ -59,7 +60,9 @@ self.addEventListener('fetch', e => {
     e.respondWith((async () => {
       const cache = await caches.open(KEPT), saved = await cache.match(url);
       if (saved) return req.headers.has('range') ? slice(req, saved) : saved;
-      if (req.headers.has('range')) { e.waitUntil(keep(url).catch(() => {})); return fetch(req); }      // pass the slice through; save the whole file on the side
+      // (music not saved yet: pass the slice through. The whole file is not fetched beside it, which doubled the first
+      // flight's downloads: the page asks for the music to be kept once a flight is over, see saveEverything in main.js)
+      if (req.headers.has('range')) return fetch(req);
       const res = await fetch(req);
       if (res.ok || res.type === 'opaque') e.waitUntil(cache.put(url, res.clone()).catch(() => {}));
       return res;

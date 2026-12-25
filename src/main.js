@@ -664,6 +664,7 @@ function end() {
   photo?.leave(true);
   film.finish('skip');
   endedAt = performance.now();
+  store.set('flown', '1'); saveEverything();
   started = false; paused = false; mode = 'free';
   ui.menu.hidden = true; ui.help.hidden = true;
   hud.goal = false; hud.terrain = false; hud.marks = null;
@@ -732,8 +733,10 @@ function appButtons() {
   fs.textContent = shell.fullscreenElement ? 'Leave full screen' : 'Full screen';
 }
 
+// The loading words and the bar under them (index.html fills its first two thirds as the scripts arrive).
+function step(words, done) { window.__stepping = true; ui.status.textContent = words; ui.status.style.setProperty('--done', done); }
 async function boot() {
-  ui.status.textContent = 'Painting the sky…';
+  step('Painting the sky…', 0.68);
   await nextFrame(); await nextFrame();
   if (governing && !navigator.webdriver) {      // the screen's own pace, from a few frames with nothing in them (30 a second: Low Power Mode)
     const beats = []; let was = await new Promise(r => requestAnimationFrame(r));
@@ -741,13 +744,13 @@ async function boot() {
     gov.idleList(beats);
   }
   atmo = new Atmosphere({ sunElevationDeg: num('sunel', 1.4), sunAzimuthDeg: num('sunaz', 20), mieScale: num('mie', 1.6), msStrength: num('ms', 1.5) });
-  ui.status.textContent = 'Growing the clouds…';
+  step('Growing the clouds…', 0.72);
   await nextFrame();
   world = new World(renderer, atmo, { quality, shapeSize: num('shape', 128), clouds: params.get('clouds') !== '0' });
   const clear = new THREE.DataTexture(new Uint8Array([255, 0, 0, 255]), 1, 1);     // "full sun, clear air", until the jet says otherwise
   clear.needsUpdate = true;
   post = new Post(renderer, { exposure: num('exp', 0.5), tone: num('tone', 0), bloom: num('bloom', 0.075), grain: num('grain', 0.028), probe: clear, noise: world.noise });
-  ui.status.textContent = 'Rolling out the jets…';
+  step('Rolling out the jets…', 0.8);
   await nextFrame();
   flight = new Flight();
   flight.crowded = (x, z) => crowded(combat?.enemies, x, z) || crowded(combat?.friends, x, z);
@@ -864,7 +867,7 @@ async function boot() {
   Object.assign(game, { renderer, camera, canvas, atmo, world, post, flight, rig, controls, jet, combat, hud, sound, shell, nav, haptics, store, params, ui, toast, begin, end, setPaused });
   Object.defineProperties(game, { started: { get: () => started }, paused: { get: () => paused }, mode: { get: () => mode }, time: { get: () => simTime } });
   game.photo = photo = makePhoto({ game, flight, camera, jet, rig, world, menu: ui.menu, redraw: () => { pauseDraws = 24; } });
-  ui.status.textContent = 'Arming…';
+  step('Arming…', 0.9);
   // the display points at what a mission is asking for, and its radar shows the land
   // (`at` is a list of places the objective is about, { x, y, z } each: the display marks them)
   on('mission:objective', o => { hud.goal = !!(o && o.text); hud.marks = o && Array.isArray(o.at) && o.at.length ? o.at : null; });
@@ -901,15 +904,24 @@ async function boot() {
   document.body.classList.add('ready');
   sound.setScene('title');
   window.__game = game;         // for poking at from the console
-  // keep a copy of the game on the device, sounds and all, so it starts with no signal
+  // Keep a copy of the game on the device, so it starts with no signal. The scripts at once; the sounds as they are
+  // used (sw.js keeps what passes through it); and the rest of the sounds and the music, thirty megabytes, only once a
+  // flight has been flown, so that somebody having a first look on a phone's data is not sent all of it.
   if (!params.has('nosw')) {
-    const clips = Object.values(SFX).flatMap(x => x.files.map(f => `audio/sfx/${f}.mp3`))
-      .concat(Object.values(VOICE).flatMap(g => g.lines.flatMap(l => l.slice(1).map(f => `audio/voice/${f}.mp3`))), Object.values(MUSIC).flatMap(v => Array.isArray(v) ? v : Object.values(v)).map(m => `audio/music/${m[0]}.mp3`));
-    shell.saveForOffline(['manifest.json', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', ...clips]);
+    shell.saveForOffline(['manifest.json', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png']).then(ok => { if (ok && store.get('flown', '0') === '1') saveEverything(); });
   }
   last = performance.now();
   requestAnimationFrame(tick);
 }
+let savedAll = false;
+function saveEverything() {
+  if (savedAll || params.has('nosw')) return;
+  savedAll = true;
+  const clips = Object.values(SFX).flatMap(x => x.files.map(f => `audio/sfx/${f}.mp3`))
+    .concat(Object.values(VOICE).flatMap(g => g.lines.flatMap(l => l.slice(1).map(f => `audio/voice/${f}.mp3`))), Object.values(MUSIC).flatMap(v => Array.isArray(v) ? v : Object.values(v)).map(m => `audio/music/${m[0]}.mp3`));
+  shell.keepAlso(clips);
+}
+game.saveEverything = saveEverything;
 
 // Test rig: place the jet, camera and a staged fight exactly, draw frames, and stop.
 function installTestHook() {

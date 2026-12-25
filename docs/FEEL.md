@@ -26,6 +26,8 @@ today's and fails if the first jet answers the stick more than 5% slower, on Sta
 | reversal, the way it is going | 201, 470 ms | 411, 692 | 194, 415 |
 | roll (Expert); roll reversal | 69, 230; 120, 280 ms | the same | the same |
 
+(Round 10 is quicker again: see the last section.)
+
 Round 4 left the nose as quick as ever but made the jet itself go where the stick asked a sixth of a second later.
 Two things mend it, both at the top of `src/flight.js`:
 
@@ -360,3 +362,33 @@ the frame loop comes from `Beat`: the browser's whole-millisecond times evened o
 `'brief'` before it play their own music when `MUSIC` in `src/sounds.js` has that kind, else the fight's and the hangar's;
 the pause menu gives back the one that was on. `sound.sting('takeoff')` plays under the take-off film when there is
 one, and `sound.endSting()` fades it as the film ends or is skipped.
+
+## Round 10: the wings lead, the picture gives, the storm rocks
+
+`tools/feeltest.node.mjs` flies all of this at 120, 60, 45 and 30 frames a second: the same stick gives the same
+flight within a degree or two at any of them.
+
+| Full stick, first jet, 60 a second | round 9 | now |
+| --- | --- | --- |
+| Standard: wings nine tenths of the way over | 767 ms | 467 ms |
+| Standard: wings level again after letting go | 700 ms | 450 ms |
+| turning at nine tenths of the full rate (the way it is going) | 417 ms | 350 ms |
+| pulling at nine tenths of the full rate (the way it is going) | 333 ms | 317 ms |
+| the nose runs on after a full pull | 0.2 degrees | 0.1 |
+
+- **The bank has its own, quicker answer** (`ANSWER.bank`, `flight.cb`, `LEAN` in `src/flight.js`). In Standard the
+  wings used to trail the turn they belong to; now they go over first. That is most of what "it heard me" means.
+- **The stick's curve is a little straighter** (`src/controls.js`: touch 1.3 to 1.2, controller 1.45 to 1.3), so a half
+  push gives about a sixth more. Dead zones and full stick are as they were.
+- **The jet is not nailed to the picture** (`DRIFT`, `rig.driftX`, `driftY`). In the chase and close views it slides toward
+  the turn by about a twentieth of the picture and up it in a pull, and floats back. None while looking round, in
+  the hangar, or with "Shake and darkening" at none.
+- **A missile going by swings the view after it** (`rig.pass(side, near)`, called by `passing()` in `src/main.js` on the frame
+  an enemy missile within 260 m stops coming nearer): up to 3.6 degrees in a fifth of a second, gone in one, never more
+  than half a degree a frame. It is a turn of the head, not a shake. The sound is `missilePass`.
+- **A storm's gusts** (`flight.gust`, the scenery's `{ k, x, z }`; `GUST` and `_blow` in `src/flight.js`): carried along at up
+  to 16 m/s with the heading left alone, rocked up to 3 degrees of bank and under half a degree of nose, a little buffet.
+  The rocking is the difference between two places on a curve, so it adds up to nothing; Standard levels toward it
+  instead of fighting it.
+- **Loops**: `rainLoop`, `stormLoop` and `fortressLoop` go through the same loop maker as the engines (`_engineUpdate` in
+  `src/audio.js`): silent on the title, in pause and with effects off. The rain goes on when the jet is shot down.
