@@ -34,7 +34,7 @@ uniform vec4 uMid;               // the middle of each ring, likewise
 uniform vec4 uField;             // the airfield, as the land's shader has it
 uniform vec3 uSunDir, uSunLow, uAmbSky;
 uniform vec2 uSunAz;
-uniform float uAmbK, uSunK, uFill, uFade, uCloudLow, uHazeB;
+uniform float uAmbK, uSunK, uFill, uFade, uCloudLow, uShadeLow, uHazeB;
 ${MOMENT_PARS}
 varying vec3 vCol;
 varying float vHaze;
@@ -107,7 +107,7 @@ void main() {
   // light, as the land under it is lit (LAND_FRAG in scenery.js), worked out at the corners: dark at the skirt
   vec3 N = normalize(vec3(q.x, 0.55, q.z));
   vec2 az = uSunDir.xz / max(uSunDir.y, 0.0244);
-  float shade = g.g * (1.0 - 0.9 * textureLod(uWeather, (w - uDrift.xy + az * (uCloudLow + 300.0)) / 65536.0, 0.0).r);
+  float shade = g.g * (1.0 - 0.9 * textureLod(uWeather, (w - uDrift.xy + az * (uShadeLow + 300.0)) / 65536.0, 0.0).r);
   vec3 alb = mix(vec3(0.032, 0.056, 0.020), vec3(0.075, 0.095, 0.030), fract(r.z * 37.0 + r.y)) * (0.45 + 0.75 * position.y);
 #ifdef CLOSE_UP
   alb *= 0.55 + 0.75 * aRound.w;                            // (dark in under the skirt above)

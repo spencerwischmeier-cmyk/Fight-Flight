@@ -33,7 +33,7 @@ attribute vec2 aShade;       // sunlight that gets past the hills, and how open 
 uniform sampler2D uWeather;
 uniform vec3 uDrift;
 uniform vec3 uSunDir;
-uniform float uCloudLow;
+uniform float uShadeLow;         // how high the clouds are that throw shadows here, in metres
 varying vec3 vWorld, vNormal, vShade;
 #ifdef STRUCT
 attribute vec4 aTint;        // a built thing: its colour, and how much the face glows after dark
@@ -71,7 +71,7 @@ void main() {
   vWorld = wp.xyz; vNormal = normal;
   // cloud banks toward the sun dim the land the same way they dim the sea (see ocean() in shaders.js)
   vec2 az = uSunDir.xz / max(uSunDir.y, 0.0244);
-  vec4 wa = texture2D(uWeather, (wp.xz - uDrift.xy + az * (uCloudLow + 300.0)) / 65536.0), wb = texture2D(uWeather, (wp.xz - uDrift.xy + az * (uCloudLow + 1800.0)) / 65536.0);
+  vec4 wa = texture2D(uWeather, (wp.xz - uDrift.xy + az * (uShadeLow + 300.0)) / 65536.0), wb = texture2D(uWeather, (wp.xz - uDrift.xy + az * (uShadeLow + 1800.0)) / 65536.0);
   vShade = vec3(aShade, (1.0 - 0.9 * wa.r) * (1.0 - 0.9 * wb.r * smoothstep(0.3, 0.6, wb.g)));
 #ifdef STRUCT
   gl_Position = projectionMatrix * viewMatrix * wp;
@@ -523,7 +523,7 @@ export function install() {
     uCloudTex: jet.far.uCloudTex, uVeilRes: jet.far.uVeilRes, uCloudDist: jet.far.uCloudDist,
     uSunLow: { value: new THREE.Vector3(low[0], low[1], low[2]) }, uSunHigh: { value: new THREE.Vector3(high[0], high[1], high[2]) },
     uAmbSky: { value: new THREE.Vector3(a[0], a[1], a[2]) },
-    uCloudLow: { value: 1400 }, uTime: { value: 0 }, uHazeB: world.haze ?? { value: 4.6e-5 }, uAmbK: { value: look.amb }, uSunK: { value: look.sun }, uFill: { value: 0.13 }, ...MOMENT,
+    uCloudLow: { value: 1400 }, uShadeLow: { value: 1400 }, uTime: { value: 0 }, uHazeB: world.haze ?? { value: 4.6e-5 }, uAmbK: { value: look.amb }, uSunK: { value: look.sun }, uFill: { value: 0.13 }, ...MOMENT,
   };
   // what the land's shader (and the trees') needs to know of an island's town and roads
   const countryOf = isl => {
@@ -979,7 +979,7 @@ export function install() {
     jet.scene.environmentIntensity = p.env;
     melt.end();                                           // (the blend of two reflections a slow change was using)
     freeMirrors(name);
-    shared.uCloudLow.value = lowOf(name); wake(name);
+    shared.uCloudLow.value = shared.uShadeLow.value = lowOf(name); wake(name);
     lit = 0; if (name !== 'storm') world.setFlash?.(0, 0, 0, 0);
     const was = sky;
     sky = name; skyMs = Math.round(performance.now() - t);
@@ -1074,7 +1074,10 @@ export function install() {
     },
     light: (p, k) => {
       light(p);
-      if (change.front) shared.uCloudLow.value = storm.low = storm.uLow.value = lowOf(change.from) + (lowOf(change.to) - lowOf(change.from)) * k;
+      if (!change.front) return;
+      // (two layers at two heights, sky-change.js: what stands on the ground looks through the lower one, and a storm's rain falls from the storm's own)
+      const a = lowOf(change.from), b = lowOf(change.to), low = shared.uShadeLow.value = a + (b - a) * k, two = !!world.meet?.split;
+      shared.uCloudLow.value = two ? Math.min(a, b) : low; storm.low = storm.uLow.value = !two ? low : change.from === 'storm' ? a : b;
     } });
   const flown = new THREE.Vector3(), turning = { from: '', to: '', k: 0, lamps: 0 };
   const changeSky = (name, seconds) => {
