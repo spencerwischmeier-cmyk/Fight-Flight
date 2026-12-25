@@ -105,6 +105,16 @@ for (const [name, box] of [['a phone on its side (844 x 390)', { x: 510, y: 24, 
     check(`${name}, looking closer: every look leads back to the way back`, names.every(n => reach(b, n).has('look')));
     const along = names.slice(0, -1).map(n => step(b, n, RIGHT));
     check(`${name}, looking closer: right goes along the looks in their order, to "Move" at the end`, along.join() === 'cockpit,tail,above,wheels,move', along.join());
+    // (round 13: "Parts" brings out a second row over the looks, up to nine buttons as wide as their words, ending where the looks end; held upright it wraps to two rows)
+    const wide = [['hood', 66], ['gear', 52], ['bay', 50], ['flap', 62], ['brake', 63], ['sweep', 64], ['stick', 60], ['burner', 72], ['rails', 78]], rows = [[]];
+    const long = r => r.reduce((a, w) => a + w[1] + 4, -4), room = W - 32, foot = tall ? 2 : 1;
+    for (const w of wide) { if (long([...rows.at(-1), w]) > room) rows.push([]); rows.at(-1).push(w); }
+    rows.forEach((r, k) => { let x = tall ? (W - long(r)) / 2 : W - 16 - long(r); for (const [id, w] of r) { b.push({ id, x, y: H - 16 - 44 - (rows.length - k) * (44 + (k === rows.length - 1 ? 6 : 5)), w, h: 44 }); x += w + 4; } });
+    const works = wide.map(w => w[0]), all = [...names, ...works];
+    check(`${name}, the parts row out: ${foot === rows.length ? foot : rows.length} row(s), all on the page`, rows.length === foot && b.every(q => q.x >= 0 && q.x + q.w <= W), JSON.stringify(rows.map(long)));
+    check(`${name}, the parts row out: up from "Parts" is on it, every button can be reached from the way back, and leads there`, works.includes(step(b, 'move', UP)) && all.every(n => reach(b, 'look').has(n) && reach(b, n).has('look')), `${step(b, 'move', UP)}; ${[...reach(b, 'look')].join()}`);
+    const run = rows.at(-1).map(w => w[0]);
+    check(`${name}, the parts row out: right goes along it in order, and down is back on the looks wherever one stands below`, run.slice(0, -1).every((n, i) => step(b, n, RIGHT) === run[i + 1]) && run.every(n => [n, 'look', ...names].includes(step(b, n, DOWN))) && names.includes(step(b, run.at(-1), DOWN)), run.map(n => step(b, n, DOWN)).join());
   }
   // (the Record tab, its groups and its foot are walked on the real markup by hangarbuytest.node.mjs)
 }
