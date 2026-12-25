@@ -39,6 +39,9 @@ function fight() {
   for (let i = 0; i < 500; i++) { g.flight.pos.set(s.pos.x + 200, 160, s.pos.z + 1200 - i); c.player.damage = 0; c.player.dead = false; c.player.pos.copy(g.flight.pos); c.update(dt, still, g.now); g.now += dt; }
   check('its turrets come round and fire', shots > 5 && s.slots.some(e => e.laid), `${shots} rounds`); c._foeRound = foe; c.player.invuln = 1e9; c.player.dead = false;
   s.draw(cam); check('it is drawn in six calls or fewer', s.meshes.filter(m => m.visible).length <= 7, `${s.meshes.filter(m => m.visible).length}`);
+  { // from astern the tower stands between the two forward turrets and the jet, as Sundial says
+    const P = c.player.pos.clone(), at = s.world([0, 200, 1500], new THREE.Vector3()); for (let i = 0; i < 200; i++) { s.world([0, 200, 1500], at); c.player.pos.copy(at); g.flight.pos.copy(at); g.flight.heading = s.heading; g.flight.pitch = 0; g.flight._sync(); c.player.dead = false; c.player.invuln = 0; c.player.damage = 0; c.update(dt, still, g.now); g.now += dt; }
+    check('from astern only one turret can see the jet', s.slots.filter(e => e.fort.kind === 'turret' && e.see).map(e => e.fort.tag).join() === '3', s.slots.filter(e => e.see).map(e => e.fort.kind + e.fort.tag).join(' ')); c.player.pos.copy(P); g.flight.pos.copy(P); c.player.invuln = 1e9; c.player.dead = false; }
   // a round into its side stops there
   const t = { prev: s.world([60, 8, 0], new THREE.Vector3()), pos: s.world([0, 8, 0], new THREE.Vector3()), fat: 1 }; check('a round into its side stops there', !!s.stops(t));
   const v = s.speed, engine = s.slots.find(e => e.fort.kind === 'engine'); c._hitEnemy(engine, 9999); g.step(1500);

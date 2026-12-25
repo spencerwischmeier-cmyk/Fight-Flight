@@ -27,11 +27,11 @@ export const KINDS = {
   core: part('core', 'magazine', { name: 'Magazine', many: 'magazines', tag: 'MAGAZINE', armour: 420, score: 1200, radius: 12, blast: 4 }),
 };
 export const CRUISER_LINES = {
-  crArrive: ['awacs', 'Big contact on the water, Ember One. That is the Ironwake, and she has seen you.'],
-  crHow: ['awacs', 'Take her guns and her launchers first. Come in low and those turrets fire over you.'],
+  crArrive: ['awacs', 'Big contact on the water. That is the Ironwake, and she has seen you.'],
+  crHow: ['awacs', 'Come at her from astern. Only one turret can look that way.'],
   crRadar: ['awacs', 'Her radar is gone. Her gunners are guessing now.'],
   crEngine: ['awacs', 'Engine room hit. She is losing way.'],
-  crOpen: ['awacs', 'The hatch over her magazine has blown open, between the tower and the funnels. Put one down it.'],
+  crOpen: ['awacs', 'Her magazine is open, between the tower and the funnels. Put one down it.'],
   crFall: ['awacs', 'She is going over. Stay clear of her.'],
   crDown: ['awacs', 'The Ironwake is gone. Nothing left but foam.'],
   crCapt1: ['enemy', 'All guns, one target. Make the sea boil under it.'],

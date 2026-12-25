@@ -25,11 +25,11 @@ export const GATES = { swing: 2.6, open: 10, shut: 6, call: 2300, low: 420, afte
 const AT = [0, 11, 36];                                      // the ship's middle, in the dock's own frame
 
 export const HIDEOUT_LINES = {
-  uqArrive: ['awacs', 'That is no fishing village. Guns on the ledges, both walls. Stay low and keep moving.'],
-  uqRim: ['awacs', 'Launchers up on the rim. Climb out of the gorge and they will see you.'],
+  uqArrive: ['awacs', 'Guns on the ledges, both walls. Stay low and keep moving.'],
+  uqRim: ['awacs', 'Launchers on the rim. Climb out of the gorge and they will see you.'],
   uqGates: ['awacs', 'The gates are opening. Shoot through them, now.'],
-  uqShut: ['awacs', 'Gates are shut. Come round again: they open for their guns to see out.'],
-  uqDown: ['awacs', 'The yard is burning from end to end. That ship will never see the water.'],
+  uqShut: ['awacs', 'Gates are shut. Clear the ledges, then come in again.'],
+  uqDown: ['awacs', 'The yard is burning. That ship will never see the water.'],
   uqEnemy: ['enemy', 'Shut the gates! Shut the gates!'],
 };
 

@@ -451,12 +451,13 @@ Files: `src/hideout-shape.js` (shapes, `layout(gorge, ground)`: where everything
 
 ## Round 11: the Ironwake, a heavy cruiser
 
-`src/cruiser-shape.js`, `src/cruiser-look.js`, `src/cruiser.js`; check `node tools/cruisertest.node.mjs`. The fight is the Nightwharf's: `Fortress` in
+`src/cruiser-shape.js`, `src/cruiser-look.js`, `src/cruiser.js`; check `node tools/cruisertest.node.mjs` (its shape, its parts, whole fights flown), and on the real page, with the hideout,
+`flock -w 300 /tmp/chrome.lock node tools/cruisertest.chrome.mjs shots`. The fight is the Nightwharf's: `Fortress` in
 `src/fortress.js` now takes a list of what makes a ship itself (`NIGHTWHARF` there, `IRONWAKE` here: parts, numbers, words, news), and `Cruiser` changes
 only what the sea changes (sailing, listing, going under, wake). A third great ship is a third list.
 
 - 300 m long, two funnels side by side. Eight parts: three turrets, two launchers, a radar, an engine room (counts double) and the magazine, which
-  opens when five points' worth are gone. Without its engine room it all but stops; without its radar it shoots wide and launches slowly.
+  opens when five points' worth are gone. From dead astern only one turret can see a jet. Without its engine room it all but stops; without its radar it shoots wide and launches slowly.
 - `combat.spawnCruiser(o)` returns `combat.cruiser`. `o`: `x`, `z`, `heading` (degrees), `route: [{ x, z }]`, `loop: false`, `speed` (15 m/s), `calm`, `opens`, `radio: false`. With no
   place given it is put on open water about 7 km ahead. It steers clear of land by itself, but give it a route over deep water.
 - News `'cruiser'`, `'cruiser:part'`, `'cruiser:phase'`, `'cruiser:arrive'`, `'cruiser:down'`, with what the fortress' news of the same name brings. Count the win at
