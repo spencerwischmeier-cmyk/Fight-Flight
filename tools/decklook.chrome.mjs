@@ -60,13 +60,13 @@ try {
   if (what.some(w => /trap|wire|replay/.test(w))) {
     await page.evaluate(() => { const G = window.__game; for (let i = 0; i < 90; i++) { G.replay.tape.tick(1 / 12, G.flight, G.combat); G.flight.update(1 / 12, { x: 0, y: 0.2, yaw: 0, boost: 0, brake: 0 }); } });      // (a little flight to look back on)
     await page.evaluate(() => { const L = window.__game.landing; L.offer({ why: 'free', at: 'carrier' }); L.begin(); });
-    if (what.includes('wire')) for (const [name, t] of [['touch', 0.12], ['wire', 0.9]]) { console.log(name, JSON.stringify(await page.evaluate(t => window.pilot(A => A.phase === 'roll' && A.caught && A.since > A.caught + t), t))); await shot(name, 4); }
+    if (what.includes('wire')) for (const [name, t] of [['touch', 0.12], ['wire', 0.9], ['stop', 2.2], ['rest', 4.8]]) { console.log(name, JSON.stringify(await page.evaluate(t => window.pilot(A => A.phase === 'roll' && A.caught && A.since > A.caught + t), t))); await shot(name, 4); }
     if (what.includes('trap')) {
       await shot('begin', 4);
       console.log(JSON.stringify(await page.evaluate(() => window.pilot(A => A.dist < 700)))); await shot('in', 4);
       await size(390, 844); await draw(3); await shot('tall', 4); await size(844, 390); await draw(3);
       console.log(JSON.stringify(await page.evaluate(() => window.pilot(A => A.dist < 150)))); await shot('low', 4);
-      for (const [name, t] of [['touch', 0.12], ['wire', 0.9], ['stop', 2.2]]) { console.log(name, JSON.stringify(await page.evaluate(t => window.pilot(A => A.phase === 'roll' && A.caught && A.since > A.caught + t), t))); await shot(name, 4); }
+      for (const [name, t] of [['touch', 0.12], ['wire', 0.9], ['stop', 2.2], ['rest', 4.8]]) { console.log(name, JSON.stringify(await page.evaluate(t => window.pilot(A => A.phase === 'roll' && A.caught && A.since > A.caught + t), t))); await shot(name, 4); }
     }
     await page.evaluate(() => window.pilot(() => false)); await draw(3);
     const end = await page.evaluate(() => { const G = window.__game; return { started: G.started, on: G.landing.on, result: G.landing.result, ship: G.carrier.on, trap: G.replay.tape.trap }; });
@@ -81,7 +81,7 @@ try {
   if (what.includes('replay') || what.includes('land')) {
     check('it can be seen again', await page.evaluate(() => { const b = document.getElementById('so-replay'); if (b.hidden) return false; b.click(); return window.__game.replay.on; }));
     await page.evaluate(() => { const G = window.__game, R = G.replay, step = R.step; if (window.to) return; R.step = dt => step.call(R, Math.min(dt, 0.002)); window.to = t => { R._seek(t); return { view: R.view, t: +R.t.toFixed(1), ship: G.carrier?.on, gear: G.flight.gear, hook: G.flight.hook }; }; });
-    for (const [name, t] of what.includes('land') ? [['re-land', 0.2], ['re-roll', 4.6]] : [['re-in', -1.2], ['re-wire', 1.2], ['re-stop', 3.4]]) { console.log(name, JSON.stringify(await page.evaluate(t => window.to(window.__game.replay.tape.touch + t), t))); await shot(name, 4); }
+    for (const [name, t] of what.includes('land') ? [['re-land', 0.2], ['re-roll', 4.6]] : [['re-in', -1.6], ['re-wire', 1.2], ['re-stop', 3.4]]) { console.log(name, JSON.stringify(await page.evaluate(t => window.to(window.__game.replay.tape.touch + t), t))); await shot(name, 4); }
   }
   if (what.includes('prove')) {          // a proving flight, flown at its gates for a while and given up: the button on its card, and its gates in the replay
     await page.evaluate(() => { const G = window.__game; if (G.replay.on) G.replay.leave?.(); G.missions.prove(); });
