@@ -153,7 +153,7 @@ void main() {
 
 const FRAG = /* glsl */`
 uniform sampler2D uNoise;
-uniform float uTime, uDeep, uGain, uPuff, uDry;
+uniform float uTime, uDeep, uGain, uPuff, uDry, uSteps;
 uniform vec4 uKind;          // how bright the diamonds, how soon it turns orange, smoke, how thick the sheath
 uniform vec3 uAir;           // the light in the air, for the smoke
 varying vec3 vP, vD; varying float vGlow;
@@ -188,7 +188,7 @@ void main() {
   float a = dot(across, across), b = dot(p.xy, across), c = min(dot(p.xy, p.xy) - 3.0625, 0.0);
   float far = (sqrt(b * b - a * c) - b) / max(a, 1e-5);
   far = min(far, d.z > 0.0 ? (len - p.z) / max(d.z, 1e-4) : (p.z + uDeep) / max(-d.z, 1e-4));
-  float dt = far / float(STEPS), t = dt * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + seed);
+  float dt = far / uSteps, t = dt * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + seed);
   // the steps are too long to find a diamond when the plume is seen from well behind it. From anywhere but straight
   // down the axis they are taken instead where the line of sight passes closest to the middle line, once, exactly;
   // straight down it (lengthwise near 1) their average is spread along the steps.
@@ -196,7 +196,7 @@ void main() {
   float head = reach * len * 1.08;                        // how far the fire has got
   float soot = uKind.z, run = uTime * 34.0 + seed * 17.0;
   vec3 light = vec3(0.0); float clear = 1.0;
-  for (int i = 0; i < STEPS; i++) {
+  for (int i = 0; i < int(uSteps); i++) {
     float z = p.z + d.z * t, s = max(z, 0.0);
     vec2 q = p.xy + d.xy * t - bend * (s * s - s0 * s0);
     t += dt;
@@ -245,9 +245,9 @@ void main() {
 function plumeMaterial({ kind = 'big', many = false, steps = 10, deep = 2.6, probe = null } = {}) {
   const K = ENGINES[kind] ?? ENGINES.big;
   return new THREE.ShaderMaterial({
-    defines: { STEPS: steps, ...(many ? { MANY: '' } : {}) },
+    defines: many ? { MANY: '' } : {},
     uniforms: {
-      uNoise: { value: plumeNoise() }, uProbe: probe ?? { value: null }, uTime: { value: 0 }, uDeep: { value: deep }, uGain: { value: 1 }, uPuff: { value: 0 }, uDry: { value: 0 },
+      uNoise: { value: plumeNoise() }, uProbe: probe ?? { value: null }, uTime: { value: 0 }, uDeep: { value: deep }, uGain: { value: 1 }, uPuff: { value: 0 }, uDry: { value: 0 }, uSteps: { value: steps },
       uKind: { value: new THREE.Vector4(K.dia, K.orange, K.soot, K.gas) }, uAir: { value: new THREE.Vector3(0.3, 0.3, 0.32) },
       uFire: { value: new THREE.Vector4(1, 1, 0, 0) }, uSize: { value: new THREE.Vector2(K.len, K.cell) }, uBend: { value: new THREE.Vector2() },
     },
