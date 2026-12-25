@@ -13,7 +13,7 @@ export const WAKES = {
   escort: [7 * SHIP_SCALE, 126 * SHIP_SCALE, -62 * SHIP_SCALE, 680], cargo: [10.4 * SHIP_SCALE, 166 * SHIP_SCALE, -82 * SHIP_SCALE, 640], breaker: [8.6 * SHIP_SCALE, 116 * SHIP_SCALE, -58 * SHIP_SCALE, 420],
 };
 
-const HOUSE = [0.36, 0.385, 0.405], DARK = [0.05, 0.055, 0.065];
+const HOUSE = [0.285, 0.307, 0.325], DARK = [0.05, 0.055, 0.065];
 
 // One box of a ship: w wide, h tall, l long, its middle at (x, y, z); the bow is toward -z. `plan` pinches the
 // box along its length (a width for each station from bow to stern) to make a pointed hull, and `keel` narrows

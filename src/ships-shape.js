@@ -4,7 +4,7 @@
 // What the fight counts on stays where it was: the length and beam, the deck, and the rings the escort's guns stand on (8.3 up, z -42 and 57).
 import { Piece, block, drum, merge } from './fortress-shape.js';
 
-const GREY = [0.255, 0.28, 0.3], HOUSE = [0.33, 0.355, 0.375], PALE = [0.46, 0.48, 0.48], DECK = [0.125, 0.135, 0.145], DARK = [0.04, 0.045, 0.052], LEAD = [0.13, 0.14, 0.15], CREAM = [0.6, 0.6, 0.55];
+const GREY = [0.215, 0.237, 0.255], HOUSE = [0.28, 0.302, 0.32], PALE = [0.46, 0.48, 0.48], DECK = [0.125, 0.135, 0.145], DARK = [0.04, 0.045, 0.052], LEAD = [0.13, 0.14, 0.15], CREAM = [0.6, 0.6, 0.55];
 const BLACK = [0.045, 0.055, 0.075], RED = [0.27, 0.06, 0.04], WHITE = [0.62, 0.62, 0.58], ORANGE = [0.6, 0.17, 0.03], BUFF = [0.42, 0.33, 0.17], PLATE = [0.17, 0.075, 0.05];
 const BOXES = [[0.3, 0.075, 0.045], [0.07, 0.2, 0.24], [0.4, 0.3, 0.15], [0.09, 0.13, 0.27], [0.36, 0.36, 0.34], [0.2, 0.21, 0.22], [0.1, 0.22, 0.1], [0.42, 0.17, 0.05]];
 const shade = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
