@@ -8,7 +8,7 @@ import { sleep, wake } from './mission-low.js';
 
 export const IRONWAKE = {
   id: 'ironwake', name: 'Heavy Weather', place: 'The open sea', sky: 'overcast', kind: 'hunt', extra: true,
-  blurb: 'And last, the cruiser that hides in a storm.',
+  blurb: 'Then the last of their ships: a cruiser that hides in a storm.',
   checkpoints: true,
   brief: ['m13Brief1', 'm13Brief2'],
   expect: 'Wait for the storm, and cloud hides you from her radar. Break that first and no more fighters come; break two turrets first and Ember Two comes in.',

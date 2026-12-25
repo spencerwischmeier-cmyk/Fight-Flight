@@ -73,7 +73,7 @@ const keyOf = (r, what) => `rv${r.id.slice(6).replace(/^./, c => c.toUpperCase()
 export const RIVAL_LINES = Object.fromEntries(RIVALS.flatMap(r => Object.entries(r.words).map(([what, text]) => [keyOf(r, what), { who: r.id.slice(6), text }])));
 export const lineOf = keyOf;
 // The names of the speakers, as the subtitle gives them.
-export const SPEAKERS = Object.fromEntries(RIVALS.map(r => [r.id.slice(6), r.name]));
+export const SPEAKERS = { ...Object.fromEntries(RIVALS.map(r => [r.id.slice(6), r.name])), flint: 'Flint', tinder: 'Tinder' };          // (and the pair of Hard Frost, src/mission-hardfrost.js)
 
 // ---- the duel as a mission
 // The score of the sharp stand-in at each level (`best`: Normal, Easy, Hard) is the S; an A may take 40 seconds longer than that, a B a minute and a half.

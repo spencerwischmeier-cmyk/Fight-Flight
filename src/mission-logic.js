@@ -129,6 +129,8 @@ export const OBJECTIVES = {
   // been dealt with, shot down or through. boat: she is on the bottom, and nothing of hers is still in the air.
   salvo: (o, st, f) => answer(Math.min(f?.boat?.stopped ?? 0, f?.boat?.first ?? 0), f?.boat?.first ?? 0, !!f?.boat && (f.boat.down || f.boat.done)),
   boat: (o, st, f) => answer(f?.boat?.gone ?? 0, f?.boat?.parts ?? 0, !!f?.boat && f.boat.down && f.boat.flying === 0),
+  // the two who wait over the glacier (src/mission-hardfrost.js): both are down. (Counted by who they are, not by how many jets fell.)
+  pair: (o, st, f) => answer(f?.pair?.down ?? 0, (f?.pair?.down ?? 0) + (f?.pair?.left ?? 2) || 2, !st.fresh && st.pending.length === 0 && (f?.pair?.left ?? 1) === 0),
   core: (o, st, f) => answer(f?.fort ? Math.min(10, Math.floor((1 - f.fort.core) * 10)) : 0, 10, !!f?.fort && broken(f)),
   clear: (o, st, f) => answer(0, 0, f?.fort?.state === 'down' && !f.dead, f?.fort?.left ?? 0),
   escape: (o, st, f) => answer(0, 0, !f?.dead && (f?.range ?? 0) >= o.beyond, undefined, undefined, Math.max(0, o.beyond - (f?.range ?? 0))),

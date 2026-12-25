@@ -5,6 +5,7 @@
 import { LINES } from './gorge.js';
 import { LONGARMS } from './mission-longarms.js';
 import { IRONWAKE } from './mission-ironwake.js';
+import { HARDFROST } from './mission-hardfrost.js';
 
 const [MAIN, FALLS, SOUTH] = LINES;
 // Every so many points of a line as marks to fly by: { x, z, name, near } in metres from the middle of the island.
@@ -71,5 +72,5 @@ export const NEEDLE = {
   ],
 };
 // The extras: missions that are not the campaign's (they are not counted in it), opened by the campaign's last win, in the order their story
-// goes: the yard that built the Nightwharf, the boat that got away from it, the last ship. Each one's blurb says why it comes now.
-export const EXTRAS = [NEEDLE, LONGARMS, IRONWAKE];
+// goes: the yard that built the Nightwharf, the boat that got away from it, the last ship, the station that guided them all. Each one's blurb says why it comes now.
+export const EXTRAS = [NEEDLE, LONGARMS, IRONWAKE, HARDFROST];
