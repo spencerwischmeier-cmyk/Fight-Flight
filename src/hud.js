@@ -58,6 +58,7 @@ export class Hud {
     this._c = [0, 0, 0, 0, 0, 0, 0, 0]; this._plate = [0, 0, 0, 0];      // the glass's corners on the screen, and the box about them
     this._tv = [NaN, NaN]; this._ts = ['', '']; this._fs = 0; this._font = '';
     this.glare = null;        // how bright it is behind the words (src/glare.js), and where the page's own words are (src/plates.js)
+    this._behind = { m: null, word: '', x: 0, y: 0 };      // the nearest missile, and the word beside its arc with its place
     this.places = null; this.plates = []; this._g = { x: 0, y: 0, ok: true, moved: false };
     this.used = new Float32Array(240); this.usedN = 0;      // the places already written on this frame, so a lesser word is never laid over another (room)
     this.seen = 0;            // how many enemies the last frame found in the picture: with few, every box has its distance
@@ -396,15 +397,26 @@ export class Hud {
   // One place for warnings, high in the middle, over the targets and not across them (above the glass, from the seat),
   // and one warning in it at a time: the ground first, then a missile, then a stall. (The lock on the player is
   // src/warning.js's own, and gives way to all of them.) The notices at the top step aside while it is in use.
-  _warnings(game, flight, tall, seat) {
+  _warnings(game, camera, flight, tall, seat, sill) {
     const P = game.player;
     this.warnY = Math.round(this.h * (tall ? 0.295 : seat ? 0.195 : 0.215));
     let near = 1e9;
-    for (const m of game.missiles) if (m.alive && m.target === PLAYER_TARGET) near = Math.min(near, m.pos.distanceTo(flight.pos));
+    const M = this._behind; M.m = null; M.word = '';
+    for (const m of game.missiles) if (m.alive && m.target === PLAYER_TARGET) { const d = m.pos.distanceTo(flight.pos); if (d < near) { near = d; M.m = m; } }
     this.near = near;
     const sink = -flight.forward.y * flight.speed;
     this.word = P.dead ? '' : this.terrain ? 'TERRAIN' : sink > 25 && (flight.pos.y - (flight.floor ?? 40)) / sink < 2.8 ? 'PULL UP' : near < 1e9 ? 'MISSILE' : flight.stalled ? 'STALL' : '';
     if (this.word) this.claim(this.w / 2, this.warnY + 6, 190, 34);
+    // (the word beside the nearest missile's arc has its place before any name or distance: inside the arc, or to the right of
+    // the chevron where the warning itself is in the way)
+    if (!M.m || P.dead) return;
+    const p = this._project(M.m.pos, camera);
+    if (p.on && !(seat && p.y > sill)) return;
+    const word = this._wayWord(p), a = this._way(p), R = Math.min(this.w, this.h) * 0.4, my = this.h / 2 - this._lift(a, R, seat);
+    if (!word) return;
+    M.x = this.w / 2 + Math.cos(a) * (R - 31 - 18 * Math.abs(Math.cos(a))); M.y = my + Math.sin(a) * (R - 31);
+    if (!this.room(M.x, M.y, 46, 12)) { M.x += 42; M.y = my + Math.sin(a) * (R - 13); if (!this.room(M.x, M.y, 46, 12)) return; }
+    M.word = word;
   }
 
   // Is this place under the thumb's buttons? (They are away while a controller is in use: main.js puts `pad` on the page.)
@@ -426,8 +438,9 @@ export class Hud {
 
     // the flight display, under everything else: the ladder first
     const view = seat ? 'cockpit' : this.view;
+    const sill0 = seat ? this.sill() : 1e9;          // (as the last frame had it: the glass is not drawn yet)
     this.fpm = false; this.rungs = 0; this.glass = false; this.pipper = false; this.halo = false; this.usedN = 0;
-    this._warnings(game, flight, H > W, seat);
+    this._warnings(game, camera, flight, H > W, seat, sill0);
     for (let i = 0; i < this.plates.length; i++) { const p = this.plates[i]; this.claim((p[0] + p[2]) / 2, (p[1] + p[3]) / 2, p[2] - p[0], p[3] - p[1]); }
     // (from the seat it is on the head-up glass, when main.js has said where the glass is; null: not that way)
     const plate = !P.dead && seat && this.ladder && this.onGlass && this.pane && flight.quat ? this._glass(camera, flight, game) : null;
@@ -620,6 +633,7 @@ export class Hud {
       }
     }
 
+    const MB = this._behind;
     // missiles coming for the player: a marker on each in the picture, with a ring that closes on it as it comes; for one
     // out of it a chevron on the ring round the middle, with an arc that grows from a sliver to a wide red band. So how
     // near it is and which way to break are seen, not read; the words are in the one place for warnings (_warnings).
@@ -631,14 +645,12 @@ export class Hud {
         g.lineWidth = 2; g.beginPath(); g.moveTo(p.x, p.y - 9); g.lineTo(p.x + 9, p.y); g.lineTo(p.x, p.y + 9); g.lineTo(p.x - 9, p.y); g.closePath(); this._stroke();
         g.beginPath(); g.arc(p.x, p.y, 40 - 26 * k, 0, 7); this._stroke(); g.lineWidth = 1.5;
       } else {
-        const a = this._way(p), way = this._wayWord(p), R = Math.min(W, H) * 0.4, half = 0.12 + 0.3 * k, my = H / 2 - this._lift(a, R, seat);
+        const a = this._way(p), R = Math.min(W, H) * 0.4, half = 0.12 + 0.3 * k, my = H / 2 - this._lift(a, R, seat);
         g.lineWidth = 3.5 + 4 * k; g.beginPath(); g.arc(W / 2, my, R, a - half, a + half); this._stroke();
         g.save(); g.translate(W / 2 + Math.cos(a) * (R - 13), my + Math.sin(a) * (R - 13)); g.rotate(a);
         g.lineWidth = 3; g.beginPath(); g.moveTo(-6, -11); g.lineTo(5, 0); g.lineTo(-6, 11); this._stroke(); g.lineWidth = 1.5;
         g.restore();
-        // (the word inside the arc, or to the right of the chevron where the warning itself has that place)
-        const wx = W / 2 + Math.cos(a) * (R - 31 - 18 * Math.abs(Math.cos(a))), wy = my + Math.sin(a) * (R - 31);
-        if (way) { if (this.room(wx, wy, 46, 12)) this._text(way, wx, wy); else if (this.room(wx + 42, my + Math.sin(a) * (R - 13), 46, 12)) this._text(way, wx + 42, my + Math.sin(a) * (R - 13)); }
+        if (m === MB.m && MB.word) this._text(MB.word, MB.x, MB.y);
       }
     }
     // badly hit: a red bar down either side of the picture, longer the worse it is, breathing slowly (faster near the end)
