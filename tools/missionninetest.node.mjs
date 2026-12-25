@@ -131,7 +131,7 @@ function fly(m, dice, pilot, { idle = false, from = null, until = null, limit = 
     if (until?.(run)) break;
   }
   const r = run.result ?? run.abandon(), s = score(m, r), cp = r.checkpoint ?? run.checkpoint;
-  const out = { ...r, checkpoint: cp, score: s.total, rows: s.rows, rank: rank(m, s.total, r.won, r.resumed), top: Math.round(top), toasts: toasts.slice(), said: said.slice() };
+  const out = { ...r, checkpoint: cp, score: s.total, rows: s.rows, rank: rank(m, s.total, r.won, r.resumed, r.level), top: Math.round(top), toasts: toasts.slice(), said: said.slice() };
   game.end();
   return out;
 }

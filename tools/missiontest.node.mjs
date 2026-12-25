@@ -2,7 +2,7 @@
 // usage: node tools/missiontest.node.mjs
 import { MISSIONS, KINDS } from '../src/mission-data.js';
 import { missionKind, MISSION_KINDS } from '../src/medals.js';
-import { MissionRun, OBJECTIVES, POINTS, TARGETS, SCORE, LEVELS, SHIP, limits, leakWords, hasShips, hasSites, placeBy, levelSpot, wrap, score, rank, clock, readSaved, mergeBest, listFor, campaign, fit } from '../src/mission-logic.js';
+import { ranksAt, MissionRun, OBJECTIVES, POINTS, TARGETS, SCORE, LEVELS, SHIP, limits, leakWords, hasShips, hasSites, placeBy, levelSpot, wrap, score, rank, clock, readSaved, mergeBest, listFor, campaign, fit } from '../src/mission-logic.js';
 import { buildIslands, heightAt } from '../src/island-shape.js';
 import { LINES, RECORDED, CLOSING, wanted } from '../src/mission-lines.js';
 import { VOICE } from '../src/sounds.js';
@@ -92,7 +92,7 @@ function fly(mission, { every = 8, cap = 8, gun = 0, hitEvery = 0, limit = 1200,
     if (fort) {
       const o = run.st && mission.phases[run.phase].objective;
       if (fort.state === 'hidden' && t > 40) fort.state = 'up';
-      if (o?.type === 'parts' && (sincePart += dt) > every * 1.5) { sincePart = 0; const k = o.kinds[0]; fort.gone[k]++; run.part(k === 'engine' ? 300 : 200); }
+      if ((o?.type === 'parts' || o?.type === 'drop') && (sincePart += dt) > every * 1.5) { sincePart = 0; const k = o.kinds?.[0] ?? 'launcher'; fort.gone[k]++; run.part(k === 'engine' ? 300 : 200); }
       if (o?.type === 'drop') fort.high -= 20 * dt;
       if (o?.type === 'core' && (fort.core -= dt / (every * 6)) <= 0 && fort.state === 'up') { fort.state = 'falling'; run.part(1500); }
       if (fort.state === 'falling' && (fort.left -= dt) <= 0) fort.state = 'down';
@@ -200,6 +200,7 @@ function fly(mission, { every = 8, cap = 8, gun = 0, hitEvery = 0, limit = 1200,
   check('score: never below zero', score(m, { ...base, won: false, killPoints: 0, losses: 3, damage: 300 }).total === 0);
   check('score: the table adds up to the total', s0.rows.reduce((n, r) => n + r[2], 0) === s0.total && s0.rows.every(r => r.length === 3));
   check('rank: S, A, B and C by the mission\'s own scores', rank(m, m.ranks.S, true) === 'S' && rank(m, m.ranks.S - 1, true) === 'A' && rank(m, m.ranks.A - 1, true) === 'B' && rank(m, m.ranks.B - 1, true) === 'C' && rank(m, 0, true) === 'C');
+  check('rank: Easy and Hard have numbers of their own, and a mission without them uses Normal\'s by the level\'s share', MISSIONS.every(x => ['normal', 'easy', 'hard'].every(l => { const q = ranksAt(x, l); return q.S > q.A && q.A > q.B && q.B > 0; }) && x.ranks.easy.S < x.ranks.S && x.ranks.hard.S >= x.ranks.S * 0.99) && ranksAt({ ranks: { S: 1000, A: 800, B: 400 } }, 'hard').S === 1250 && rank(m, m.ranks.easy.S, true, false, 'easy') === 'S' && rank(m, m.ranks.easy.S, true) !== 'S');
   check('rank: none for a mission that was lost', rank(m, 99999, false) === null);
   for (const mm of MISSIONS) {
     const ace = fly(mm, { every: 4, gun: 3 }), rough = fly(mm, { every: 16, hitEvery: 25 });

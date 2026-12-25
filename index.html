@@ -501,6 +501,10 @@ body.m-words #toast{visibility:hidden}
 .m-row .best i{display:block;margin-top:1px;font-style:normal;white-space:nowrap}      /* the best in any aircraft, under this aircraft's own */
 /* the missions: in landscape they stand two abreast, each with its line cut to fit, so the list needs no scrolling */
 @media (orientation:landscape) and (max-height:620px){.m-rows{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}.m-row>span:nth-child(2){min-width:0}.m-row .line{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+/* twelve rows now (round 10): on a phone held sideways the title and the buttons share one line above them; upright, each is a line shorter */
+@media (orientation:landscape) and (max-height:620px){#mission-list h2{grid-column:1;grid-row:2;align-self:center}#mission-list .btns{grid-column:2;grid-row:2}#mission-list .btns .wide{padding:0 8px;letter-spacing:.1em}#mission-list .sub{grid-row:1}#mission-list .m-rows{grid-row:3}}
+@media (orientation:portrait) and (max-height:900px){.m-rows{gap:6px}.m-row{min-height:46px;padding:3px 14px}.m-row>span:nth-child(2){min-width:0}.m-row .line{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.m-row .no{font-size:26px}.m-row .best b{font-size:23px}#mission-list{gap:10px}}
+.m-row.day{border-color:var(--amber);background:rgba(255,180,94,.1)}
 #mission .dim b{font-weight:600;color:var(--ink)}
 #mission #br-change{padding:0 6px;letter-spacing:.12em}      /* (two words in a third of the row: closer set, so they never touch the rim) */
 /* the closing screen: one line a mission (number, name, best rank, quickest time, best score) */

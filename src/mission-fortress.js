@@ -40,7 +40,7 @@ export class Hunt {
     this._soften();
   }
   // (`soft`: its engines and its core stand a little less here than in free flight: this fight has more parts to it)
-  _soften() { for (const e of this.F.slots) { const k = this.spec.soft?.[e.fort.kind]; if (k && e.maxHp) e.hp = e.maxHp = Math.round(e.k.armour * this.C.level.armour * k); } }
+  _soften() { for (const e of this.F.slots) { e.bright = false; const k = this.spec.soft?.[e.fort.kind]; if (k && e.maxHp) e.hp = e.maxHp = Math.round(e.k.armour * this.C.level.armour * k); } }
   // Found: the real ship, coming up out of the cloud where its echo was.
   _find() {
     this._send(this.x, this.z, 1650);
@@ -56,13 +56,15 @@ export class Hunt {
     return true;
   }
 
+  // (its core burns bright enough to lock through the cloud: a jet turning at this speed is carried up into it, and the
+  // last of the ship should not be a wait for a clear line. `bright` is taken off again when the ship is sent in afresh.)
   // What a part of the mission asks of it: { sink: true } it can no longer hold its height; { open: true } the core is
   // bared; { drones: n } how many pairs of drones it may launch.
   ask(o) {
     const F = this.F;
     if (o.drones != null) { this.pairs = o.drones; F.drones = o.drones > 0; F.droneT = 16; this.droneT = 16; }
     if (o.sink) { F.height = this.spec.deep; for (const p of F.route) p.y = this.spec.deep; }
-    if (o.open && F.up) { F.unfold?.(); const e = F.slots.find(x => x.fort.kind === 'core'); if (this.spec.soft?.core) e.hp = e.maxHp = Math.round(e.maxHp * this.spec.soft.core); }
+    if (o.open && F.up) { F.unfold?.(); const e = F.slots.find(x => x.fort.kind === 'core'); e.bright = true; if (this.spec.soft?.core) e.hp = e.maxHp = Math.round(e.maxHp * this.spec.soft.core); }
   }
 
   // A part was shot away (the news 'fortress:part'), or the core was (its 'falling').
@@ -90,11 +92,11 @@ export class Hunt {
     } else if (this.state === 'falling') {
       f.left = Math.max(0, FALLS - (F.fallT ?? 0));
       const over = Math.hypot(F.pos.x - P.pos.x, F.pos.z - P.pos.z), d = F.pos.y - P.pos.y;
-      // under it (or in the sea it throws up): once in a while, and never the whole of a jet, so there is a way out
+      // under it (or in the sea it throws up): once in a while, and never the whole of a jet, and not in the first seconds, so there is a way out
       this.under = !P.dead && d > -20 && over < 700;
       if (this.under && !this.warned) { this.warned = true; this.tell.under?.(); }
       this.hurtT -= dt;
-      if (this.hurtT <= 0 && !P.dead && !(P.invuln > 0) && ((over < UNDER && d > -30 && d < 90) || (f.left < 0.4 && over < 420 && P.pos.y < 420))) { this.hurtT = 4; this.C._hurt?.(60, 'crash'); }
+      if (this.hurtT <= 0 && f.left < FALLS - 3.5 && !P.dead && !(P.invuln > 0) && ((over < UNDER && d > -30 && d < 90) || (f.left < 0.4 && over < 420 && P.pos.y < 420))) { this.hurtT = 4; this.C._hurt?.(60, 'crash'); }
       if (!F.busy) { this.state = 'down'; this.tell.fell?.(); }
     }
     if (F.drones) { if (F.droneT > this.droneT && this.C.alive && --this.pairs <= 0) F.drones = false; this.droneT = F.droneT; }       // (a pair has gone: the fight's own clock for them jumps back)

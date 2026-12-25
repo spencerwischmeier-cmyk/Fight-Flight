@@ -4,7 +4,7 @@
 //   sharp   every lock is a missile, the whole stick, every missile answered: S is for flying like this, or better
 //   fair    0.8 of the stick, a missile every 2.5 s at most, three missiles in four answered: an A on a good day
 //   slow    0.6 of the stick, a missile every 5 s, half of them answered: somebody's first week
-// usage: node tools/missionranks.node.mjs [level,level or all] [flights of each, default 4] [mission id,id: default all]
+// usage: node tools/missionranks.node.mjs [level,level or all] [flights of each, default 4] [mission id,id: default all; or daily:14, the daily sortie of fourteen days]
 import * as THREE from 'three';
 import { Flight } from '../src/flight.js';
 import { Combat, PLAYER_TARGET } from '../src/combat.js';
@@ -164,9 +164,10 @@ function pilot() {
     const a = toward(t.pos), d = a.d;
     if (d > 2600 && Math.abs(a.ex) < 0.5) inp.boost = 1;
     if (d < 900 && Math.abs(a.ex) > 0.6) inp.brake = 1;
-    if (!t.site) away = false; else if (d < 1300) away = true; else if (d > 3500) away = false;
+    if (!t.site) away = false; else if (d < (c.weapon === 'special' ? 520 : 1300)) away = true; else if (d > 3500) away = false;
     if (t.site && away) { const w = Math.atan2(-v.dot(f.right), -v.dot(f.forward)); inp.x = clamp(w * 3, -1, 1); inp.y = clamp((1400 - f.pos.y) / 600 - f.forward.y * 3, -1, 1); inp.boost = 1; inp.brake = 0; }
-    if (c.locked) fire();
+    if (c.weapon === 'special') { const on = Math.hypot(a.ex, a.ey) < 0.06; inp.gun = on && d < 950; if (on && d < 1250 && c.now >= c.sp.ready && c.rounds[c.special.id] > 0) fire(); }       // (a day of gun and rockets only)
+    else if (c.locked) fire();
   }
   if (f.pos.y - under([0, 700, 1400]) < 500 && f.forward.y < 0.1) { inp.y = f.up.y > 0 ? 1 : -1; inp.x = 0; }
   flares();
@@ -190,7 +191,25 @@ function fly(m, dice) {
   const r = run.result ?? run.abandon(), s = score(m, r);
   game.end();
   if (process.env.PARTS) console.log(`     ${r.won ? 'won' : 'lost'} ${s.total} parts begun ${begun.join(' ')} end ${clock(r.time)}, down ${r.losses}, ${r.kills} jets, ${r.parts} parts, by friends ${r.friendParts}, damage ${JSON.stringify(why)}`);
-  return { won: r.won, total: s.total, time: r.time, losses: r.losses, damage: r.damage, rank: r.won ? rank(m, s.total, true) : null };
+  return { won: r.won, total: s.total, time: r.time, losses: r.losses, damage: r.damage, rank: r.won ? rank(m, s.total, true, false, r.level) : null };
+}
+if (/^daily/.test(only?.[0] ?? '')) {
+  // the daily sortie: so many days from 25 December 2026, each skill once a day
+  const { dailyFor, dayKey } = await import('../src/mission-daily.js'), days = +(only[0].split(':')[1] ?? 14), got = {};
+  for (const level of levels) for (const k in SKILLS) {
+    combat.setLevel(level); skill = SKILLS[k];
+    const out = [];
+    for (let i = 0; i < days; i++) {
+      const key = dayKey(new Date(2026, 11, 25 + i));
+      game.params = new URLSearchParams(`day=${key}`);
+      const m = game.missions.daily.mission, r = fly(m, i * 17 + 3);
+      out.push(`${key.slice(5)} ${m.daily.job}/${m.daily.twist} ${r.won ? r.rank + ' ' + r.total + ' of ' + m.ranks.S : 'lost ' + r.total} ${clock(r.time)} ${r.losses}x`);
+      got[`${level} ${k}`] = (got[`${level} ${k}`] ?? '') + (r.rank ?? '-');
+    }
+    if (process.env.PARTS) console.log(`${level} ${k}\n  ` + out.join('\n  '));
+  }
+  console.log(got);
+  process.exit(0);
 }
 const table = {};
 for (const level of levels) {

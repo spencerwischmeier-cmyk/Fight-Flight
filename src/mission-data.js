@@ -14,7 +14,9 @@
 //   lives     how many times the player may be shot down; once more and the mission is failed
 //   time      seconds allowed; running out is a failure (leave out for no limit)
 //   par       seconds; finishing sooner earns a time bonus (leave out for none)
-//   ranks     the score needed for S, A and B; any other win is a C
+//   ranks     the score needed for S, A and B; any other win is a C. Easy and Hard have their own under `easy` and `hard`
+//             (measured by tools/missionranks.node.mjs: S is about the middle of what a sharp stand-in makes, A what a
+//             fair one makes most days, B what a slow one makes; left out, they are Normal's times the level's share)
 //   worth     points for each kind of ground target, where they are not the usual ones (TARGETS in mission-logic.js)
 //   goal      for a mission with a place that matters: { island, reach }. Bombers make for that island's base (the
 //             middle of an island with no base) and are through when they get there; a cargo ship that comes within
@@ -91,7 +93,7 @@ export const MISSIONS = [
     brief: ['m1Brief1', 'm1Brief2'],
     expect: 'Two drones, six fighters and an ace, in three groups. You are re-armed and patched up after each group.',
     suits: { by: 'turn', text: 'Any aircraft will do for a first fight. One that turns well makes it easier.' },
-    lives: 3, time: 540, par: 300, ranks: { S: 8200, A: 7200, B: 6200 },
+    lives: 3, time: 540, par: 300, ranks: { S: 9100, A: 8700, B: 7600, easy: { S: 7500, A: 7250, B: 6500 }, hard: { S: 11400, A: 10800, B: 9000 } },
     phases: [
       {
         goal: 'Shoot down the scouts', plan: 'Shoot down the two scout drones',
@@ -130,7 +132,7 @@ export const MISSIONS = [
     brief: ['m2Brief1', 'm2Brief2'],
     expect: 'Eight bombers in three waves, each with an escort. Bombers take a lot of hits: rockets and the gun work well up close.',
     suits: { by: 'speed', text: 'Fast does well here: the bombers have a long start and there is a lot of sky to cross.' },
-    lives: 4, par: 330, ranks: { S: 12500, A: 10500, B: 8500 },
+    lives: 4, par: 330, ranks: { S: 11700, A: 10200, B: 8000, easy: { S: 9900, A: 9300, B: 8000 }, hard: { S: 12900, A: 11000, B: 9000 } },
     goal: { island: 'Harrow', reach: 2600 },
     start: { out: 30000 },
     leaks: 4,
@@ -174,7 +176,7 @@ export const MISSIONS = [
     brief: ['m3Brief1', 'm3Brief2'],
     expect: 'One missile downs a drone and the gun shreds them. They only fire from close in, so keep moving and take whatever is in front of you.',
     suits: { by: 'missiles', text: 'Plenty of missiles does well here: there are twenty-four of them.' },
-    lives: 4, time: 420, par: 240, ranks: { S: 11200, A: 9600, B: 8200 },
+    lives: 4, time: 420, par: 240, ranks: { S: 11600, A: 10400, B: 8200, easy: { S: 9500, A: 9000, B: 7600 }, hard: { S: 13700, A: 12000, B: 8400 } },
     phases: [
       {
         goal: 'Break the swarm', plan: 'Shoot down six drones',
@@ -212,7 +214,7 @@ export const MISSIONS = [
     brief: ['m4Brief1', 'm4Brief2', 'm4Brief3'],
     expect: 'Four cargo ships in two convoys, each led by a warship with flak, guns and missiles. Fighters fly cover. The warships are worth a lot, but only the cargo ships have to go down.',
     suits: { by: 'armour', text: 'Slow and tough does well here: the warships hit hard and rockets want a steady run in.' },
-    lives: 4, par: 300, ranks: { S: 9700, A: 8000, B: 6400 },       // (round 7: 800 lower each: the friendly pair may sink one ship, which is worth nothing to the player)
+    lives: 4, par: 300, ranks: { S: 8200, A: 6400, B: 3500, easy: { S: 7700, A: 6800, B: 4800 }, hard: { S: 8800, A: 6300, B: 3800 } },       // (round 7: 800 lower each: the friendly pair may sink one ship, which is worth nothing to the player)
     goal: { island: 'Kiln Head', reach: 3200 },
     start: { out: 15000 },
     leaks: 2,
@@ -255,7 +257,7 @@ export const MISSIONS = [
     brief: ['m5Brief1', 'm5Brief2'],
     expect: 'Three minutes. Fighters and drones come from every side and keep coming, and an ace joins for the last minute. Staying in the air matters more than the kills.',
     suits: { by: 'armour', text: 'Tough beats fast tonight: staying in the air is the whole job.' },
-    lives: 4, ranks: { S: 10000, A: 8000, B: 6000 },
+    lives: 4, ranks: { S: 10400, A: 9300, B: 5800, easy: { S: 9300, A: 8600, B: 6600 }, hard: { S: 12600, A: 8000, B: 5000 } },
     goal: { island: 'Harrow', reach: 2600 },
     start: { out: 7000 },
     calls: { win: 'mRelief' },
@@ -288,7 +290,7 @@ export const MISSIONS = [
     brief: ['m6Brief1', 'm6Brief2'],
     expect: 'Eight targets on the island: a radar on the summit, three gun sites, two missile sites and two fuel tanks. Missiles lock them like anything else; rockets and the gun work from close in. A few fighters fly cover.',
     suits: { by: 'armour', text: 'Tough and well armed does well here: there is flak all the way in.' },
-    lives: 5, par: 270, ranks: { S: 9200, A: 7800, B: 6400 },       // (ground fire never stops: one more life than the air fights)
+    lives: 5, par: 270, ranks: { S: 9400, A: 8700, B: 7000, easy: { S: 7700, A: 7350, B: 6500 }, hard: { S: 9400, A: 8000, B: 4500 } },       // (ground fire never stops: one more life than the air fights)
     goal: { island: 'Stonewake', reach: 2600 },
     start: { out: 13000 },
     calls: { win: 'm6Win' },
@@ -328,7 +330,7 @@ export const MISSIONS = [
     brief: ['m7Brief1', 'm7Brief2'],
     expect: 'Three aces, one after another, then their leader with an ace on each wing and two fighters close behind: two of ours join you for that fight. An ace breaks a lock and comes at you from the side: keep turning, save your flares, and fire the moment the box turns red.',
     suits: { by: 'turn', text: 'Bring the best turning aircraft you have: every one of them is an ace.' },
-    lives: 4, par: 330, ranks: { S: 12000, A: 10200, B: 8400 },       // (set for a flight whose two wingmen take their two: those are worth nothing to the player)
+    lives: 4, par: 330, ranks: { S: 13700, A: 12500, B: 10000, easy: { S: 10800, A: 9800, B: 8500 }, hard: { S: 16500, A: 14500, B: 12000 } },       // (set for a flight whose two wingmen take their two: those are worth nothing to the player)
     calls: { win: 'm7Win' },
     phases: [
       {
@@ -372,7 +374,7 @@ export const MISSIONS = [
     brief: ['m8Brief3', 'm8Brief2'],
     expect: 'Three and a half minutes. Flights come from every side and go for the transports until a lock or a hit turns them on you. Every transport across counts.',
     suits: { by: 'speed', text: 'Fast does well here: the flights come in far apart.' },
-    lives: 4, ranks: { S: 15400, A: 13000, B: 10500 },
+    lives: 4, ranks: { S: 16200, A: 14500, B: 11000, easy: { S: 13200, A: 12900, B: 10500 }, hard: { S: 20300, A: 17500, B: 13000 } },
     goal: { island: 'Harrow', reach: 2600 },
     convoy: { n: 3, aircraft: 'bw52', from: { x: -32500, z: -14500 }, to: { x: -3600, z: 700 }, speed: 160, height: 1500, armour: 270, easy: 230 },
     calls: { ward: 'm8Lost', fire: 'd8Fire', hit: 'd8Hit', win: 'm8Win' },
@@ -425,7 +427,7 @@ export const MISSIONS = [
     brief: ['m9Brief3', 'm9Brief2'],
     expect: 'Over 150 metres every radar sees you. Red rings on your radar show where they see you even down low: go round, or be quick. If one finds you its guns wake and fighters come.',
     suits: { by: 'speed', text: 'Fast does well here: less time in a beam.' },
-    lives: 4, par: 240, ranks: { S: 5500, A: 4300, B: 3200 },
+    lives: 4, par: 240, ranks: { S: 5850, A: 5000, B: 2500, easy: { S: 4830, A: 4300, B: 2400 }, hard: { S: 7100, A: 6500, B: 3000 } },
     worth: { radar: 200, gun: 200, missile: 200 },       // (little for shooting up what is better left asleep: the fuel is the job)
     goal: { island: 'Kiln Head', reach: 2600 },
     start: { at: { x: 6500, y: 120, z: -28300, toward: { x: 6000, z: -15600 } } },
@@ -482,10 +484,10 @@ export const MISSIONS = [
     brief: ['m10Brief1', 'm10Brief2'],
     expect: 'A flying warship with seventeen parts, each with its own armour. Its deck guns cannot reach under its wings. Cloud hides you from its missiles, and hides it from yours.',
     suits: { by: 'missiles', text: 'An aircraft with plenty of missiles does well here. It is a long fight.' },
-    lives: 4, par: 480, ranks: { S: 12000, A: 10000, B: 8000 },
+    lives: 4, par: 480, ranks: { S: 12700, A: 10600, B: 8500, easy: { S: 10600, A: 9500, B: 8000 }, hard: { S: 14000, A: 10400, B: 7500 } },
     goal: { island: 'Harrow', reach: 2600 },
     start: { at: { x: 12000, y: 2500, z: -33200, toward: { x: 14500, z: -19700 } } },
-    fort: { x: 7200, z: -19700, y: 2150, deep: 700, dive: 30, seen: 4600, speed: 80, soft: { turret: 0.75, launcher: 0.7, engine: 0.65, core: 0.45 }, route: [{ x: 9800, z: -17200 }, { x: 4600, z: -17600 }, { x: 4400, z: -22200 }, { x: 9600, z: -22400 }] },
+    fort: { x: 7200, z: -19700, y: 2150, deep: 700, dive: 30, seen: 4600, speed: 80, soft: { turret: 0.75, launcher: 0.7, engine: 0.65, core: 0.6 }, route: [{ x: 9800, z: -17200 }, { x: 4600, z: -17600 }, { x: 4400, z: -22200 }, { x: 9600, z: -22400 }] },
     calls: { win: 'm10Win' },
     phases: [
       {

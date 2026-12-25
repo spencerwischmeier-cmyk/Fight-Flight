@@ -103,6 +103,8 @@ const JOBS = {
   },
 };
 const FUEL = { sweep: 210, bombers: 230, convoy: 200, strike: 230 };       // seconds, when fuel is the day's twist
+// What each rank takes, as a share of what the day's sortie is worth (flown by the stand-ins of tools/missionranks.node.mjs).
+const SHARE = { sweep: [1.06, 0.9, 0.62], bombers: [0.95, 0.82, 0.58], convoy: [1.02, 0.76, 0.48], strike: [1.06, 0.9, 0.6], hold: [1.05, 0.86, 0.45] };
 const SKIES = ['dawn', 'noon', 'dusk', 'overcast', 'night', 'storm'];
 
 // What a day's mission is worth to a pilot who shoots everything down, sinks and destroys it all, and takes no hits.
@@ -121,11 +123,11 @@ export function dailyFor(key, kinds = []) {
   const twist = D.pick(twists), T = TWISTS[twist], sky = D.pick(SKIES), m = JOBS[job](D, twist === 'aces' ? 'ace' : null), name = `${D.pick(NAMES[0])} ${D.pick(NAMES[1])}`;
   if (T.kind) m.phases[0].groups.push({ n: 1, at: 3, kind: T.kind, bearing: 0, distance: 8500, hold: 20 });
   m.phases[0].start = { toast: T.tag };
-  const all = worth(m), up = f => Math.round(all * f / 100) * 100;
+  const all = worth(m) * (twist === 'guns' && job === 'hold' ? 0.55 : 1), up = f => Math.round(all * f / 100) * 100;
   return {
     id: 'daily', name, sky, ...m, blurb: T.tag, expect: T.line, brief: [m.text],
     lives: twist === 'once' ? 0 : 3, time: twist === 'fuel' ? FUEL[job] : undefined,
-    ranks: { S: up(1.06), A: up(0.88), B: up(0.66) },
+    ranks: { S: up(SHARE[job][0]), A: up(SHARE[job][1]), B: up(SHARE[job][2]) },
     daily: { key, twist, job, rule: T.rule ?? null },
   };
 }

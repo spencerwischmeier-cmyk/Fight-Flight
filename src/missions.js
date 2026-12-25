@@ -6,7 +6,7 @@
 import { game, on, emit } from './game.js';
 import { MISSIONS, KINDS } from './mission-data.js';
 import { LINES, CLOSING } from './mission-lines.js';
-import { MissionRun, LEVELS, SHIP, limits, leakWords, hasShips, hasSites, placeBy, levelSpot, wrap, score, rank, clock, km, readSaved, mergeBest, listFor, campaign as sumUp, fit } from './mission-logic.js';
+import { MissionRun, LEVELS, SHIP, limits, leakWords, hasShips, hasSites, placeBy, levelSpot, wrap, score, rank, ranksAt, clock, km, readSaved, mergeBest, listFor, campaign as sumUp, fit } from './mission-logic.js';
 
 import { COURSES, ORDER, CourseRun, courseFor, fliesFor, built, isBuilt, asks, total, aims, medalFor, nextMedal, forLevel, keyFor, readProving, mergeProving } from './mission-proving.js';
 import { Gates } from './mission-gates.js';
@@ -822,7 +822,7 @@ function onRespawn() {
 // The mission is over, one way or another: work out the score, keep the best, tell the other parts, and (unless
 // the player walked away from it) hold the moment before the debrief.
 function finish(r, t) {
-  const m = r.mission, s = score(m, t), rk = rank(m, s.total, t.won, t.resumed);
+  const m = r.mission, s = score(m, t), rk = rank(m, s.total, t.won, t.resumed, t.level);
   const flown = game.progress?.airframe;       // what it was flown in, for the debrief and for whoever keeps count
   const day = m.daily ? recordDay(diary(), m.daily.key, { won: t.won, score: s.total, rank: rk, time: t.time, level: t.level }) : null;
   const tried = day ? day.rec.tries : tries[m.id] ?? 1;
@@ -1060,7 +1060,7 @@ function showDebrief() {
     ? (r.fresh?.score && old?.cleared ? `New best${day ? ' for today' : ''}. It was ${num(old.score)}.` : old?.cleared ? `Your best: ${old.rank}, ${num(old.score)} points.` : day ? `${day.streak} ${day.streak === 1 ? 'day' : 'days'} running.` : 'First time cleared.')
     : (old?.cleared ? `Your best: ${old.rank}, ${num(old.score)} points.` : '');
   ui.dbNote.textContent = r.won
-    ? (day ? (day.first ? 'A new sortie at midnight: win that one too and it pays more.' : r.rank === 'S' ? 'The best rank there is. A new sortie at midnight.' : `An S takes ${num(m.ranks.S)} points.`) : r.finale ? 'That was the last mission. The campaign is complete.' : r.resumed && !r.fresh?.cleared ? 'Flown from a checkpoint: an S takes the whole mission in one go.' : r.fresh?.cleared && next ? `${next.name} is now open.` : r.rank === 'S' ? 'Nothing left to prove here.' : `An S takes ${num(m.ranks.S)} points.`)
+    ? (day ? (day.first ? 'A new sortie at midnight: win that one too and it pays more.' : r.rank === 'S' ? 'The best rank there is. A new sortie at midnight.' : `An S takes ${num(Math.ceil(ranksAt(m, r.level).S))} points.`) : r.finale ? 'That was the last mission. The campaign is complete.' : r.resumed && !r.fresh?.cleared ? 'Flown from a checkpoint: an S takes the whole mission in one go.' : r.fresh?.cleared && next ? `${next.name} is now open.` : r.rank === 'S' ? 'Nothing left to prove here.' : `An S takes ${num(Math.ceil(ranksAt(m, r.level).S))} points.`)
     : m.daily?.twist === 'fuel' && r.why === 'time' ? 'Boost straight from one group to the next, and fire as soon as the box turns red.'
     : r.why === 'convoy' ? 'Meet each flight before it reaches the transports. A lock or a hit turns it on you and off them.'
       : m.low ? `Stay under ${BEAM.high} m, and out of the red rings on the radar. Land between you and a radar hides you.`

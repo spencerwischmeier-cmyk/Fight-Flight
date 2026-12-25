@@ -458,10 +458,15 @@ export function score(mission, t) {
 
 // S, A, B or C for a mission that was won; null for one that was not. One taken up again from a checkpoint
 // (`resumed`) is an A at best: an S is the whole of it in one go.
-export function rank(mission, total, won, resumed = false) {
+export function rank(mission, total, won, resumed = false, level = 'normal') {
   if (!won) return null;
-  const r = mission.ranks ?? {};
+  const r = ranksAt(mission, level);
   return !resumed && total >= (r.S ?? Infinity) ? 'S' : total >= (r.A ?? Infinity) ? 'A' : total >= (r.B ?? Infinity) ? 'B' : 'C';
+}
+// What each rank takes at a level: the mission's own numbers for it, or Normal's by the level's share of the score.
+export function ranksAt(mission, level = 'normal') {
+  const r = mission.ranks ?? {}, k = LEVELS[level]?.score ?? 1;
+  return level === 'normal' || !LEVELS[level] ? r : r[level] ?? { S: r.S * k, A: r.A * k, B: r.B * k };
 }
 
 const better = (a, b) => (a && (!b || RANKS.indexOf(a) < RANKS.indexOf(b)) ? a : b);

@@ -45,7 +45,7 @@ const upright = () => page.setViewport({ width: 390, height: 844, deviceScaleFac
 const sideways = () => page.setViewport({ width: 844, height: 390, deviceScaleFactor: 2, isMobile: true, hasTouch: true }).then(() => sleep(400));
 
 await page.evaluateOnNewDocument(ids => { if (!localStorage.getItem('sft-missions')) localStorage.setItem('sft-missions', JSON.stringify(Object.fromEntries(ids.map((id, i) => [id, { cleared: true, rank: 'SAB'[i % 3], score: 9000 + i, time: 150 + i }])))); }, IDS);
-await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=smooth`, { waitUntil: 'load' });
+await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=smooth&day=2026-12-28`, { waitUntil: 'load' });
 await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 240000 });
 console.log(`     the page was ready after ${Math.round((Date.now() - t00) / 1000)} s`);
 const small = () => page.setViewport({ width: 667, height: 375, deviceScaleFactor: 2, isMobile: true, hasTouch: true }).then(() => sleep(350));
@@ -55,7 +55,9 @@ const sheet = () => page.evaluate(() => { const x = [...document.querySelectorAl
 await tapEl('#campaign');
 check('the list holds every mission, the daily sortie and the proving flights', await page.evaluate(() => document.querySelectorAll('.m-row').length) === MISSIONS.length + 2);
 check('it fits a phone held sideways', await fits(), await sheet());
-await small();
+await shot('0-list');
+await upright(); check('and upright', await fits(), await sheet()); await shot('0-list-upright'); 
+await small(); check('and the smallest phone', await fits(), await sheet()); await shot('0-list-small');
 await tapEl('#list-end');
 check('the campaign report lists all ten, and fits the smallest phone', await fits() && await page.evaluate(() => document.getElementById('end-table').children.length) === MISSIONS.length * 5 && /ten missions/.test(await text('end-sub')), await sheet());
 await shot('1-report-small');
@@ -104,7 +106,23 @@ await page.evaluate(() => { const g = window.__game, m = g.missions, f = g.fligh
 check('home: won, and the debrief is up', await wait('!document.getElementById("mission-debrief").hidden', 60000) && await fits(), await sheet());
 await sleep(300); await shot('12-debrief');
 await small(); check('the debrief fits the smallest phone', await fits(), await sheet()); await shot('13-debrief-small');
-// (more)
+await tapEl('#db-menu');
+
+// ---- the daily sortie: ?day= says which (a day of guns only, off Stonewake)
+await sideways(); await wait('!document.getElementById("start").hidden');
+await tapEl('#campaign');
+await page.evaluate(() => document.querySelector('.m-row[data-daily]').click()); await sleep(300);
+check('its briefing: the day, the rule and what it pays', /Daily sortie/.test(await text('br-sub')) && /28 December/.test(await text('br-sub')) && /Guns and rockets only/.test(await text('br-words')) && /400 credits/.test(await text('br-expect')) && await fits(), `${await text('br-sub')} | ${await text('br-expect')} | ${await sheet()}`);
+await shot('14-daily');
+await small(); check('it fits the smallest phone', await fits(), await sheet()); await shot('15-daily-small');
+await upright(); check('and upright', await fits(), await sheet()); await sideways();
+await tapEl('#br-launch');
+check('it is flown with no missiles, and rockets lent', await wait('window.__game.missions.run?.phase === 0 && window.__game.missions.targets.length === 6', 40000) && await page.evaluate(() => window.__game.combat.player.ammo === 0 && window.__game.combat.special?.id === 'cinder'));
+await sleep(500); await shot('16-daily-flight');
+await page.evaluate(() => { const g = window.__game; g.combat.player.invuln = 600; for (const e of [...g.missions.targets]) g.combat._kill(e, 'rockets'); });
+check('won: the debrief counts the day', await wait('!document.getElementById("mission-debrief").hidden', 60000) && /1 day running/.test(await text('db-best')) && await fits(), `${await text('db-best')} ${await sheet()}`);
+await sleep(300); await shot('17-daily-debrief');
+check('and it is kept', await page.evaluate(() => JSON.parse(localStorage.getItem('sft-daily') ?? '{}').streak) === 1);
 console.log(`     took ${Math.round((Date.now() - t00) / 1000)} s of Chrome`);
 console.log('errors:', errors, failed ? `${failed} FAILED` : 'all passed');
 await browser.close(); server.close();
