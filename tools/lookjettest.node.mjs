@@ -356,6 +356,24 @@ if (jet) {
     jet.setStudio(false); flyOne();
   }
   jet.setAirframe(first, PAINTS[0]); flyOne();
+  { // round 11: the player's own paint: the shop's quick way on the real jet, then flown, changed and changed back
+    const { paintFor, schemeOf, decode, openBook } = await import('../src/paint-own.js'), { LivePaint } = await import('../src/paint-shop.js');
+    const later = [], raf = globalThis.requestAnimationFrame; globalThis.requestAnimationFrame = f => later.push(f);
+    openBook({ get: () => '', set() {} });
+    const id = AIRFRAMES[1].id, A = schemeOf(decode('3.2.19.1.0.42.2.1')), B = schemeOf(decode('12.14.0.4.2.7.5.3')), seams = () => jet.skin.normalMap;
+    jet.setAirframe(id, PAINTS[1]); jet.paintNow(); const n0 = seams(), L = new LivePaint(jet);
+    L.show(A); while (later.length) later.shift()(); L.show(B); flyOne(); while (later.length) later.shift()();
+    check('own paint: tried on in the shop, the seams stay and the finish is its own', jet.skin.map === L.tex && seams() === n0 && jet.skin.roughness === B.rough && jet.paintId === 'own1');
+    const t = L.tex; L.end(); const was = jet.skin.map; jet.setPaint(B); flyOne();
+    check('own paint: the shop shut, asked for again it is not painted again', was === t && jet.skin.map === t && !jet.job && jet.coats.size <= 2);
+    jet.setPaint(A); jet.paintNow(); check('own paint: another design in the same slot is another paint', jet.skin.map !== t && jet.skin.roughness === A.rough);
+    jet.setPaint(PAINTS[1]); jet.paintNow(); check('own paint: an ordinary scheme puts the finish back', jet.skin.roughness === 1 && jet.skin.metalness === 1);
+    const other = AIRFRAMES[2].id; jet.setAirframe(other, paintFor('own1', other)); const M = new LivePaint(jet);
+    M.show(B); let k = 0; while (later.length && k++ < 3000) { flyOne(); later.shift()?.(); } M.end(); flyOne();
+    check('own paint: straight onto an aircraft just put on, its own seams are painted too', jet.paintId === 'own1' && jet.scheme.code === B.code && jet.skin.normalMap !== n0 && jet.coats.size <= 2, `${jet.scheme?.code} ${jet.coats.size}`);
+    globalThis.requestAnimationFrame = raf;
+    jet.setAirframe(first, PAINTS[0]); jet.paintNow?.(); flyOne();
+  }
 }
 console.log(`look jet: ${passes} passed, ${fails} failed${fails ? '' : ' (all passed)'}`);
 process.exit(fails ? 1 : 0);

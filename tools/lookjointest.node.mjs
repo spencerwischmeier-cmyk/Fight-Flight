@@ -302,6 +302,17 @@ const wing = {
   check('a cut: gearNow puts the legs where they are asked at once, and they stay', I.now.gear === 0 && I.update(1 / 60, f).gear === 0);
 }
 
+{ // round 11: a flank door wears what the skin beside it wears; the wicks can be left off, and only they
+  const { matchFlank, showWicks } = await import('../src/jet-mount.js');
+  const m = buildAircraft('cj3'), views = g => { let top = 0, low = 0; const u = g.attributes.uv; for (let i = 0; i < u.count; i++) if (u.getY(i) < 0.752) u.getX(i) < 0.5 ? top++ : low++; return [top, low]; };
+  for (const v of m.movers.filter(q => /^brake/.test(q.name))) { const g = matchFlank(v.geo, v.origin, m.parts.skin), [t, l] = views(g); check(`cj3 ${v.name}: its upper half is of the top view, its lower of the underside, and the shape it was made from is not touched`, t > 0 && l > 0 && g !== v.geo && views(v.geo).includes(0) && matchFlank(v.geo, v.origin, m.parts.skin) === g, `${t} ${l}`); }
+  for (const a of AIRFRAMES) {
+    const b = mountAircraft(buildAircraft(a.id), { skin: new THREE.MeshBasicMaterial(), dark: new THREE.MeshBasicMaterial(), gear: new THREE.MeshBasicMaterial(), tyre: new THREE.MeshBasicMaterial() }), n = b.wicks.reduce((t, g) => t + (g.index.count - g.userData.wicks) / 3, 0);
+    showWicks(b.wicks, 0.9); const off = b.wicks.every(g => g.drawRange.count === g.userData.wicks); showWicks(b.wicks, 1.4); const still = b.wicks.every(g => g.drawRange.count === g.userData.wicks); showWicks(b.wicks, 3);
+    check(`${a.id}: the wicks go off under a pixel and a bit, and come back close up`, n % 6 === 0 && n < 200 && off && still && b.wicks.every(g => g.drawRange.count === Infinity), n);
+  }
+}
+
 console.warn = warn;
 check('the paint sheet is 2048 across', SHEET === 2048);
 console.log(`look join: ${passes} passed, ${fails} failed${fails ? '' : ' (all passed)'}`);

@@ -16,6 +16,9 @@ drawn; it finds a mistake in the JavaScript, not in a shader).
 | `src/jet-paint.js` | `paintJet`: the three sheets. `normalFromHeight`. `paintCanopy`, `paintNozzle`. Only asks the page for canvases. |
 | `src/cockpit-look.js` | the light and materials inside the cockpit: `seatSurface`, `behindGlass`, `makeHood`; `lightSeat` once a frame, `placeScreens` when a seat goes up |
 | `src/paint.js` | what a paint scheme is (ids and prices are read by the hangar: keep them) |
+| `src/paint-patterns.js` | patterns, coloured edges and badges: drawn on any aircraft from its own outlines; `asPaint`, `mix`, `luma` |
+| `src/paint-own.js` | the player's own designs: the tins, a design as a short string, what is saved (`paintshop`), `paintFor(id, jet)` |
+| `src/paint-shop.js` | the hangar's "Your own" page, and `LivePaint`, which repaints the jet with every tap |
 
 ## What `game.jet` publishes
 
@@ -131,6 +134,28 @@ sheet (2048) that `normalFromHeight` turns into the normal map. Rules that make 
 The first jet uses the shared plain sheets (`jet.paint`); any other aircraft gets its own roughness and normal
 sheets, painted once for all its schemes (`looks`, see below).
 
+## Your own paint (round 11)
+
+- **A design** is eight small numbers (`PARTS` in `paint-own.js`): main, second and trim colour (places in `TINS`: add at the
+  end, NEVER reorder), pattern, finish, number, badge, edge. Three slots are the paints `own1` to `own3`; what is in a slot
+  is kept for each aircraft under the store key `paintshop`; one never touched wears the last design made in that slot.
+- **`paintFor(id, jet)`** gives the scheme to put on: use it, not `paintById`, wherever a paint goes onto the player's jet. An
+  own scheme carries `code` (the design as a string): `setPaint` compares it, and the painted sheets are kept by it.
+- **Patterns** (`scheme.pattern = { kind, a, b, c, d?, seed }`) and **edges** (`scheme.edge = { col, tips, tail }`) fit
+  themselves to the outlines (`P`), so ordinary schemes use them too (the six from round 11). Soft edges are a small mask
+  stretched smoothly (`spray`), no blur. `stripes` keeps clear of the badge and the number on every aircraft.
+- **A finish** is three numbers on the skin's material (`finishSkin`): `rough` and `metal` multiply the shared sheet, `shine`
+  is the sky in it. No sheet, no repaint, no new shader.
+- **`LivePaint`**: the wear, seams and small print are painted ONCE on a clear canvas (`layer: 'wear'`, 6 ms a frame), and a
+  tap lays colours, that canvas and the marks over each other (`layer: 'coat'`): 17 to 50 ms here on a processor without a
+  graphics card, where a whole sheet takes 1 s. The result is the whole painter's to within a rounding (0.8 of 255 on
+  average). Until the wear is dry (a second) the colours are flat. Its sheet takes the place of the one the jet wore, and
+  stays as the jet's own when the shop shuts. Whatever you add to the painter that a choice of colours changes goes in
+  `livery`, `wingMarks` or `finLetters`; anything else is wear.
+- **`won`** on a scheme (Nightwharf): not for sale (`price: null`); `progress.give('paint', id)` hands it over.
+- See it: `tools/paintsheet.mjs` (every sheet flat, no WebGL, with times), `tools/paintrow.mjs` (aircraft side by side in the
+  model viewer), `tools/lookshop.mjs` (the page itself at three sizes). Checks: `tools/lookshoptest.node.mjs`.
+
 ## The skin close up (round 10: `SKIN`, `SKIN_NORMAL` in `src/jet.js`)
 
 Worked out where the skin is drawn, from two reads of the game's own noise (`world.noise`, already loaded) and in metres on
@@ -142,6 +167,10 @@ and smoother; it wets in a second and dries in six.
 Gaps round control surfaces: they broke into black dots at a distance. `evenWalls` (`jet-mount.js`) lights the narrow walls
 in the gaps as the skin beside them, `markSlits` marks the dark strips (`aSlit`) and `withSlits` (`jet.js`) lets a strip
 take the paint's colour (`tone`) once the gap is under a pixel. Both work on the model's own geometry, once.
+
+Doors on a flank (round 11): `matchFlank` gives each triangle of an air brake with an upright hinge the view (top or underside)
+the skin beside it has. The static wicks: `wicksLast` puts their triangles last in a shape's list and `showWicks`, every
+frame, leaves them off where a wick is under 1.25 pixels wide (that is, from the chase view; they are there in the showroom).
 
 Everyone's light: `jet.far.uDay` is `jet.day`, and `withFar` (`src/effects.js`) applies it to anything more metallic than 0.1:
 enemies, friends, the fortress. Ships and sites (0.05) are left as they were.

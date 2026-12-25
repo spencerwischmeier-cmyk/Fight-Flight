@@ -10,6 +10,8 @@ import * as THREE from 'three';
 import { game, on, emit } from './game.js';
 import { Progress, KEY, PAY } from './progress.js';
 import { PAINTS, paintById } from './paint.js';
+import { openBook, paintFor } from './paint-own.js';
+import { makeShop } from './paint-shop.js';
 import { MEDALS, medalById } from './medals.js';
 import { UPGRADES, MAX_LEVEL, upgradeById, upgradePrice, effect, weaponPrice } from './upgrades.js';
 import { ENGINE, AGILITY, BOOST } from './flight.js';
@@ -111,10 +113,11 @@ export function install() {
   on('medal', m => { earned.push({ name: m.name, pay: m.pay ?? 0, again: false }); if (!noticeTimer) noticeTimer = setTimeout(notice, 1900); });
 
   // ---- the jet and its paint: the chosen airframe and scheme go on at start-up
-  const wear = id => game.jet?.setPaint?.(paintById(id) ?? PAINTS[0]);
+  openBook(game.store);                        // (the designs made in the paint shop)
+  const wear = id => game.jet?.setPaint?.(paintFor(id, onShow()));
   const onShow = () => game.jet?.airframe ?? game.jet?.airframeId;      // the id of the aircraft on screen (the drawing code's)
   // (asked for again only when it would change something: building and painting an aircraft takes a moment)
-  const wearJet = id => { if (onShow() !== id || game.jet?.paintId !== (look ?? progress.selected.paint)) game.jet?.setAirframe?.(id, paintById(look ?? progress.selected.paint) ?? PAINTS[0]); };
+  const wearJet = id => { if (onShow() !== id || game.jet?.paintId !== (look ?? progress.selected.paint)) game.jet?.setAirframe?.(id, paintFor(look ?? progress.selected.paint, id)); };
   let look = progress.selected.paint;          // the scheme being looked at in the hangar (it may not be owned yet)
   wearJet(progress.selected.jet);
   wear(progress.selected.paint);
@@ -444,15 +447,25 @@ export function install() {
   }
 
   // one button a scheme, showing its three main colours
-  const swatches = PAINTS.map(p => {
+  // (the player's three designs share one, the last: which of them it stands for changes, see render)
+  const swatches = PAINTS.filter(p => !p.own).map(p => {
     const b = document.createElement('button');
     b.dataset.paint = p.id;
+    if (p.own === 0) { b.dataset.own = ''; b.textContent = 'Yours'; }
     b.style.setProperty('--a', p.swatch[0]); b.style.setProperty('--b', p.swatch[1]); b.style.setProperty('--c', p.swatch[2]);
-    b.addEventListener('focus', () => preview(p.id));            // moving the focus along the row tries each one on
-    b.addEventListener('click', () => { preview(p.id); if (progress.owns('paint', p.id)) progress.select('paint', p.id); render(); });
+    b.addEventListener('focus', () => preview(b.dataset.paint));            // moving the focus along the row tries each one on
+    b.addEventListener('click', () => { const id = b.dataset.paint; preview(id); if (progress.owns('paint', id)) progress.select('paint', id); render(); });
     ui.swatches.appendChild(b);
     return b;
   });
+  // the paint shop (paint-shop.js), behind a button under the words; it has the panel to itself until "Done"
+  let ownId = paintById(look)?.own !== undefined ? look : 'own1';
+  const mixBtn = document.createElement('button');
+  mixBtn.className = 'wide'; mixBtn.id = 'hg-mix'; mixBtn.textContent = 'Paint your own';
+  ui.bodies.paint.appendChild(mixBtn);
+  const shop = makeShop({ game, sheet: ui.panel, before: ui.foot ?? null, jet: onShow, use: id => { look = ownId = id; progress.select('paint', id); },
+    shut: () => { layout(); render(); if (isOpen) mixBtn.focus({ preventScroll: true }); } });
+  mixBtn.addEventListener('click', () => shop.open(paintById(ownId).own));
   // one tile an upgrade line, with a pip for each level bought
   const upTiles = UPGRADES.map(u => {
     const b = document.createElement('button');
@@ -555,17 +568,20 @@ export function install() {
       if (ui.jetProve && ui.jetProve.hidden !== !canProve) ui.jetProve.hidden = !canProve;
     }
     // paint
+    if (paintById(look)?.own !== undefined) { ownId = look; } else if (paintById(mine)?.own !== undefined) ownId = mine;
     for (const b of swatches) {
+      if (b.dataset.own !== undefined) { mark(b, 'data-paint', ownId); paintFor(ownId, onShow()).swatch.forEach((c, i) => b.style.setProperty('--' + 'abc'[i], c)); }
       const p = paintById(b.dataset.paint), owned = progress.owns('paint', p.id);
       mark(b, 'data-state', p.id === mine ? 'on' : owned ? 'owned' : 'locked');
       mark(b, 'aria-pressed', String(p.id === look));
-      mark(b, 'aria-label', `${p.name}: ${p.id === mine ? 'in use' : owned ? 'owned' : num(p.price) + ' credits'}`);
+      mark(b, 'aria-label', `${p.name}: ${p.id === mine ? 'in use' : owned ? 'owned' : p.won ? 'a prize' : num(p.price) + ' credits'}`);
     }
     const p = paintById(look) ?? PAINTS[0], owned = progress.owns('paint', p.id);
     say(ui.name, p.name);
-    say(ui.state, p.id === mine ? 'In use' : owned ? 'Owned' : `${num(p.price)} credits`);
-    say(ui.about, p.about);
-    offer(ui.buy, owned ? null : p.price, `Buy for ${num(p.price)}`);
+    say(ui.state, p.id === mine ? 'In use' : owned ? 'Owned' : p.won ? 'A prize' : `${num(p.price)} credits`);
+    say(ui.about, p.won && !owned ? `${p.about}\n${p.won}` : p.about);
+    offer(ui.buy, owned || p.won ? null : p.price, `Buy for ${num(p.price)}`);
+    if (mixBtn.hidden === owned) mixBtn.hidden = !owned;
     // upgrades
     for (const b of upTiles) {
       const lv = progress.upgrades[b.dataset.up] ?? 0;
@@ -651,6 +667,7 @@ export function install() {
     if (ui.look && ui.look.hidden !== a) ui.look.hidden = a;      // (a question about a purchase is answered first)
     looksShown();
     tradeShown();
+    shop.cover();
   }
 
   // ---- asking before anything is spent. The tab gives way to one question: what it is, what it does, what it
@@ -961,6 +978,7 @@ export function install() {
   // `quiet` is for when flying starts: the title screen is not coming back
   function shut(quiet = false) {
     if (!isOpen) { if (quiet) slide(0); return; }
+    shop.close();
     lookCloser(false);
     move(null);                                // everything back at rest (on a wide screen "Move" is there without looking closer)
     isOpen = false; drag.id = null; pinch.id = null; spin = 0; push = 0; asking = null; rest = 0; coming = null; page = null; free();
@@ -1110,7 +1128,7 @@ export function install() {
   addEventListener('keydown', e => {
     if (!isOpen) return;
     // (Escape is the menu navigation's: it presses the button marked as the way back. Without it, do that here.)
-    if (e.code === 'Escape' && !game.nav) { e.preventDefault(); if (asking) answer(false); else if (page) closePage(); else if (closer) lookCloser(false); else shut(); }
+    if (e.code === 'Escape' && !game.nav) { e.preventDefault(); if (asking) answer(false); else if (page) closePage(); else if (closer) lookCloser(false); else if (shop.isOpen) shop.close(); else shut(); }
     else if (/^Digit[1-5]$/.test(e.code) && !asking) lookFrom(Object.keys(LOOKS)[+e.code.slice(5) - 1]);      // (1 to 5: the fixed looks)
     else if (e.code === 'KeyM' && !asking) move();      // (M: the next of the moving parts, see move)
     else if (/^Arrow/.test(e.code)) arrows.add(e.code);
@@ -1172,7 +1190,7 @@ export function install() {
     lookFrom, get looks() { return Object.keys(LOOKS); }, get fixed() { return fix?.name ?? null; },      // the showroom's fixed looks
     move, get moves() { return MOVES.map(m => m[0]); }, get moved() { return moved < 0 ? null : MOVES[moved][0]; },      // moving parts on show
     get waiting() { return rest > 0 || coming ? lookJet : null; },      // the aircraft named but not yet on show (the ring has not rested, or it is still being built)
-    showPage, get page() { return page; },                    // a page for each aircraft (the Record tab)
+    shop, showPage, get page() { return page; },                    // a page for each aircraft (the Record tab)
   };
   emit('progress:change', progress.record);
 }

@@ -6,6 +6,7 @@
 // is only asked for canvases, so tools/lookjointest.node.mjs runs the whole painter in plain Node behind a stand-in.
 import * as THREE from 'three';
 import { mulberry32 } from './textures.js';
+import { drawPattern, drawEdges, drawBadge } from './paint-patterns.js';
 import { fus, WING, STAB, TAIL, ENGINE_X, NOSE_Z, TAIL_Z, wellOutline } from './jet-shape.js';
 
 // `scheme` is a paint scheme from paint.js; anything it leaves out comes out as the plain grey. Given `own`, a
@@ -26,7 +27,10 @@ export const P0 = {
 // `later`, an empty list, spreads the work: nothing is drawn now, the list is filled with small steps to be called
 // one after another over the coming frames (a step that gives back true wants calling again). See runSteps below.
 export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null, later = null) {
-  const S = SHEET, H = 1024;
+  // `scheme.layer` splits the colour sheet for the paint shop (src/paint-shop.js), which changes colours with every tap:
+  // 'wear' paints all that no choice of colours changes (seams, stains, small print) on a clear canvas, once; 'coat' lays
+  // colours, that canvas (`scheme.wear`) and the marks over each other in one go, a few thousandths of a second.
+  const S = SHEET, H = 1024, wearOnly = scheme.layer === 'wear', coatOnly = scheme.layer === 'coat';
   const mk = n => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
   const all = !own || !!(extra?.o && extra?.n);            // paint the roughness and height sheets as well as the colour
   const cc = own ?? mk(S), oc = all ? extra?.o ?? mk(H) : null, bc = all ? mk(S) : null;      // (bc: the height sheet, given back once the normal map is made)
@@ -34,7 +38,8 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
   if (all) layers.push({ g: oc.getContext('2d'), n: H, k: 'o' }, { g: bc.getContext('2d', { willReadFrequently: true }), n: S, k: 'b' });      // (the height sheet is read back to make the normal map)
   // the coating: a soft metallic sheen (roughness in green, metal in blue), level height
   const BASE = { c: scheme.base ?? '#888d92', o: 'rgb(0,108,138)', b: 'rgb(128,128,128)' };
-  for (const L of layers) { L.g.globalCompositeOperation = 'source-over'; L.g.globalAlpha = 1; L.g.fillStyle = BASE[L.k]; L.g.fillRect(0, 0, L.n, L.n); }
+  if (wearOnly) cc.getContext('2d').clearRect(0, 0, S, S);
+  else for (const L of layers) { L.g.globalCompositeOperation = 'source-over'; L.g.globalAlpha = 1; L.g.fillStyle = BASE[L.k]; L.g.fillRect(0, 0, L.n, L.n); }
   // marking colours: a scheme may give its own for the top, the underside and the fins
   const M = scheme.marks ?? {};
   const mark = (where, plain) => M[where] ?? M.top ?? plain;
@@ -215,6 +220,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
   // The scheme's own colours: a different coat for the underside or the fins, then its flat shapes, laid over
   // the base coat before the weathering and the panel lines go on. The plain grey has none.
   const livery = (g, where) => {
+    if (wearOnly) return;
     if (where === 'bottom' && scheme.under) { g.fillStyle = scheme.under; g.fillRect(-7.4, -10.7, 14.8, 21.8); }
     if (where === 'fin' && scheme.fin) { g.fillStyle = scheme.fin; g.fillRect(3.2, -0.2, 6.2, 3.5); }
     for (const f of scheme.shapes ?? []) {
@@ -223,6 +229,8 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
       path(g, f.pts); g.fill();
       if (where !== 'fin' && f.mirror !== false) { path(g, mirror(f.pts)); g.fill(); }
     }
+    if (scheme.pattern) drawPattern(g, where, scheme, P);
+    if (scheme.edge) drawEdges(g, where, scheme, P);
   };
 
   // (an aircraft whose outlines are missing or wrong gets what can be painted, never an error: see `safe` below)
@@ -256,6 +264,38 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
 
   // is a point on the wing (either one)?
   const within = (x, z) => { x = Math.abs(x); let hit = false; for (let i = 0, W = P.WING, j = W.length - 1; i < W.length; j = i++) { const a = W[i], b = W[j]; if ((a[1] > z) !== (b[1] > z) && x < a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1])) hit = !hit; } return hit; };
+  // the badge on one wing and the number on the other; and what stands on the fin (`at` turns the strip round, see `fin`)
+  const badge = scheme.badge ?? 'ring', number = scheme.number ?? '07';
+  const wingMarks = (g, isTop) => {
+    const where = isTop ? 'top' : 'bottom';
+    if (!P.mark) return;
+    const x = isTop ? -P.mark.x : P.mark.x, col = mark(where, 'rgba(196,201,205,0.8)');
+    if (badge === 'ring') roundel(g, x, P.mark.z, 0.44, col); else drawBadge(g, badge, x, P.mark.z, 0.46, col, isTop ? 1 : -1);
+    text(g, number, isTop ? P.mark.tx : -P.mark.tx, P.mark.tz, 0.72, { flipX: !isTop, col: mark(where, 'rgba(196,201,205,0.62)') });
+  };
+  const finMarks = (g, far, at) => {
+    const FM = P.finMark, col = mark('fin', 'rgba(200,205,209,0.74)');
+    text(g, number, at(FM.x), FM.y, 0.66, { flipY: true, flipX: far, col });
+    text(g, P.serial ?? '', at(FM.sx), FM.sy, 0.15, { flipY: true, flipX: far, col });
+    if (badge !== 'ring') { drawBadge(g, badge, at(FM.rx), FM.ry, 0.27, col, far ? -1 : 1, -1); return; }
+    g.save(); g.translate(at(FM.rx), FM.ry); g.scale(1, -1); g.rotate(-Math.PI / 2); roundel(g, 0, 0, 0.2, col); g.restore();
+  };
+  const finLetters = (g, far) => {
+    const FM = P.finMark, full = P.tailFull;
+    finMarks(g, far, z => z);
+    if (far) return;
+    // One of the two outer faces is laid on the sheet the other way round, so its lettering reads the right way
+    // (the right face of a single fin, the outside of a right-hand fin): it sees this strip mirrored end to end
+    // about its middle. Where a fin sits to one end of the strip that face would see no markings at all, so
+    // they are painted once more at the mirrored place, but only if the first face cannot see them there.
+    const flip = z => 3.4 + 9.2 - z;
+    const within = (z, y) => { let hit = false; for (let i = 0, j = full.length - 1; i < full.length; j = i++) { const a = full[i], b = full[j]; if ((a[1] > y) !== (b[1] > y) && z < a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1])) hit = !hit; } return hit; };
+    const z0 = Math.min(FM.x - 0.45, FM.sx - 0.6, FM.rx - 0.25), z1 = Math.max(FM.x + 0.45, FM.sx + 0.6, FM.rx + 0.25);
+    const y0 = Math.min(FM.y, FM.sy, FM.ry) - 0.3, y1 = Math.max(FM.y, FM.sy, FM.ry) + 0.3;
+    let seen = false;
+    for (let i = 0; i <= 4 && !seen; i++) for (let j = 0; j <= 4 && !seen; j++) seen = within(flip(z0 + (z1 - z0) * i / 4), y0 + (y1 - y0) * j / 4);
+    if (!seen) finMarks(g, false, flip);
+  };
   const plan = isTop => function* (g, k) {
     const side = isTop ? 0 : 500;
     const cuts = (isTop ? [-8.45, -6.95, -2.25, -0.55, 1.45, 3.3, 5.1, 6.7, 7.85] : [-8.45, -6.2, -3.9, -1.4, 3.9, 5.6, 7.85]).map(zf);
@@ -469,11 +509,8 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     }
     yield;
     // markings
-    const fx = !isTop, where = isTop ? 'top' : 'bottom', small = stencil(isTop, 'rgba(206,211,215,0.82)');
-    if (P.mark) {
-      roundel(g, isTop ? -P.mark.x : P.mark.x, P.mark.z, 0.44, mark(where, 'rgba(196,201,205,0.8)'));
-      text(g, '07', isTop ? P.mark.tx : -P.mark.tx, P.mark.tz, 0.72, { flipX: fx, col: mark(where, 'rgba(196,201,205,0.62)') });
-    }
+    const fx = !isTop, small = stencil(isTop, 'rgba(206,211,215,0.82)');
+    if (!wearOnly) wingMarks(g, isTop);
     for (const s of [1, -1]) {
       text(g, 'NO STEP', s * 3.0, 5.25, 0.13, { flipX: fx, rot: s * 0.28, col: small });
       text(g, 'NO STEP', s * 1.9, -1.0, 0.12, { flipX: fx, col: small });
@@ -508,6 +545,26 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
   };
   // a painting step that fails leaves a gap in the paint, never a jet that cannot be drawn
   const safe = (what, fn) => { try { fn(); } catch (e) { console.warn(`The painter skipped ${what}:`, e?.message ?? e); } };
+  // The opening where the pilot sits. From the pilot's seat the skin is cut away along this line to show the
+  // cockpit underneath (alpha under 0.5 is cut: see `alphaTest` in jet.js). From outside it is not cut: the well
+  // is left as a dark floor under the glass, with the seat and the pilot standing out of it.
+  const openWell = () => safe('the cockpit opening', () => {
+    const [a, d, e, f] = REG.top(S), g = layers[0].g;
+    g.save(); g.setTransform(a, 0, 0, d, e, f);
+    path(g, well); g.fillStyle = '#0b0c0e'; g.fill();
+    g.globalCompositeOperation = 'destination-out'; g.globalAlpha = 0.7; path(g, well); g.fill(); g.restore();
+  });
+  if (coatOnly) {
+    const g = layers[0].g, on = (region, fn) => safe(region, () => { const [a, d, e, f, clip] = REG[region](S); g.save(); try { g.beginPath(); g.rect(...clip); g.clip(); g.setTransform(a, 0, 0, d, e, f); fn(); } finally { g.restore(); } });
+    const fins = !!(P.TAIL && P.tailFull);
+    on('top', () => livery(g, 'top')); on('bottom', () => livery(g, 'bottom'));
+    if (fins) for (const r of ['tailOut', 'tailIn', 'tailFlip']) on(r, () => livery(g, 'fin'));
+    if (scheme.wear) g.drawImage(scheme.wear, 0, 0);      // (not there yet for the first second in the shop: flat colours until it is dry)
+    on('top', () => wingMarks(g, true)); on('bottom', () => wingMarks(g, false));
+    if (fins && P.finMark) { on('tailOut', () => finLetters(g, false)); on('tailFlip', () => finLetters(g, true)); }
+    if (well) openWell();
+    return null;
+  }
   safe('the top', () => draw('top', plan(true)));
   safe('the underside', () => draw('bottom', plan(false)));
 
@@ -544,28 +601,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
       g.strokeStyle = `rgba(16,17,19,${0.03 + Q() * 0.06})`; g.lineWidth = 0.02 + Q() * 0.05;
       g.beginPath(); g.moveTo(z, s); g.lineTo(z + 0.3 + Q() * 1.2, s); g.stroke();
     }
-    if (outer && P.finMark) {
-      const col = mark('fin', 'rgba(200,205,209,0.74)');
-      const FM = P.finMark;
-      const marks = at => {
-        text(g, '07', at(FM.x), FM.y, 0.66, { flipY: true, flipX: far, col });
-        text(g, P.serial ?? '', at(FM.sx), FM.sy, 0.15, { flipY: true, flipX: far, col });
-        g.save(); g.translate(at(FM.rx), FM.ry); g.scale(1, -1); g.rotate(-Math.PI / 2); roundel(g, 0, 0, 0.2, col); g.restore();
-      };
-      marks(z => z);
-      if (far) return;
-      // One of the two outer faces is laid on the sheet the other way round, so its lettering reads the right way
-      // (the right face of a single fin, the outside of a right-hand fin): it sees this strip mirrored end to end
-      // about its middle. Where a fin sits to one end of the strip that face would see no markings at all, so
-      // they are painted once more at the mirrored place, but only if the first face cannot see them there.
-      const flip = z => 3.4 + 9.2 - z;
-      const within = (z, y) => { let hit = false; for (let i = 0, j = full.length - 1; i < full.length; j = i++) { const a = full[i], b = full[j]; if ((a[1] > y) !== (b[1] > y) && z < a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1])) hit = !hit; } return hit; };
-      const z0 = Math.min(FM.x - 0.45, FM.sx - 0.6, FM.rx - 0.25), z1 = Math.max(FM.x + 0.45, FM.sx + 0.6, FM.rx + 0.25);
-      const y0 = Math.min(FM.y, FM.sy, FM.ry) - 0.3, y1 = Math.max(FM.y, FM.sy, FM.ry) + 0.3;
-      let seen = false;
-      for (let i = 0; i <= 4 && !seen; i++) for (let j = 0; j <= 4 && !seen; j++) seen = within(flip(z0 + (z1 - z0) * i / 4), y0 + (y1 - y0) * j / 4);
-      if (!seen) marks(flip);
-    }
+    if (outer && P.finMark && !wearOnly) finLetters(g, far);
   };
   if (P.TAIL && P.tailFull) {                                        // (null: no fin)
     safe('the fin', () => draw('tailOut', fin(true)));
@@ -586,15 +622,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     g.restore();
   }));
 
-  // The opening where the pilot sits. From the pilot's seat the skin is cut away along this line to show the
-  // cockpit underneath (alpha under 0.5 is cut: see `alphaTest` in jet.js). From outside it is not cut: the well
-  // is left as a dark floor under the glass, with the seat and the pilot standing out of it.
-  if (well) run(() => safe('the cockpit opening', () => {
-    const [a, d, e, f] = REG.top(S), g = layers[0].g;
-    g.save(); g.setTransform(a, 0, 0, d, e, f);
-    path(g, well); g.fillStyle = '#0b0c0e'; g.fill();
-    g.globalCompositeOperation = 'destination-out'; g.globalAlpha = 0.7; path(g, well); g.fill(); g.restore();
-  }));
+  if (well) run(openWell);      // (last, so that no paint lies over the hole)
 
   // flat patches in one corner: black for the insides of intakes, plus gold glass and burnt metal
   // for the enemy jets, whose canopy and jet pipes share this sheet
@@ -672,6 +700,9 @@ export function runSteps(job, ms = 5) {
   }
   return job.i >= job.steps.length;
 }
+
+// Matt, satin, gloss or metal: the sheets are the same, how strongly they count is the scheme's (no new sheet, no repaint).
+export function finishSkin(skin, scheme) { skin.roughness = scheme.rough ?? 1; skin.metalness = scheme.metal ?? 1; skin.envMapIntensity = scheme.shine ?? 1; }
 
 // Canopy frame: a dark sill and one hoop, for aircraft that bring no frame of their own (white is glass).
 export function paintCanopy() {
