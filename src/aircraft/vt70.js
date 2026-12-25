@@ -26,12 +26,12 @@ const KEYS = [
   [2.0, 2.10, 0.68, -0.78, -0.04, 1.9, 1.35],
   [4.4, 2.02, 0.59, -0.70, -0.03, 2.2, 1.12],
   [6.4, 1.74, 0.45, -0.54, -0.01, 2.8, 0.84],
-  [7.6, 1.45, 0.35, -0.38, 0.00, 3.6, 0.50],
+  [7.6, 1.42, 0.335, -0.36, 0.00, 3.6, 0.50],
 ];
 const NOSE_Z = -10.0, TAIL_Z = 7.6, ENGINE_X = 0.78, ENGINE_Y = 0;
 const BODY = K.makeBody(KEYS, (z, x, xh) => {
   const keep = 1 - Math.pow(xh, 5);
-  return 0.2 * F.ramp(0.0, 4.6, z) * (1 - 0.8 * F.ramp(5.4, 7.6, z)) * F.gauss((Math.abs(x) - ENGINE_X) / 0.5) * keep                 // a swelling over each engine
+  return 0.2 * F.ramp(0.0, 4.6, z) * (1 - F.ramp(5.2, 7.6, z)) * F.gauss((Math.abs(x) - ENGINE_X) / 0.5) * keep                 // a swelling over each engine
     + 0.27 * F.ramp(-4.4, -2.5, z) * (1 - F.ramp(-1.0, 4.4, z)) * F.gauss(x / 0.42) * keep;          // the spine behind the canopy
 });
 const CAN = K.hood({ topY: BODY.topY, z0: -7.55, z1: -1.9, crown: [-5.15, 1.13], wide: [-5.6, 0.5], end: [-4.0, 1.02, 0.4], lean: 24, bend: 0.8, blunt: 0.72, tail: 0.36 });
@@ -96,11 +96,16 @@ function paddle(x, up) {
     }
     outer.push(o); inner.push(i);
   }
-  const col = (g, k) => g.map(r => r[k]), last = ts.length - 1, C = [x, ENGINE_Y + up * 0.25, PIPE.box + 0.5];
+  // its front is a knuckle, round about the hinge, that runs on inside the pipe's lip: no gap opens as it turns
+  for (const th of [13 * DEG, 27 * DEG]) for (const rows of [outer, inner]) {
+    const f = rows[rows.length - ts.length], R = Math.abs(f[0][1] - O[1]);
+    rows.unshift(f.map(p => [p[0], O[1] + up * R * Math.cos(th), O[2] - 0.02 - R * Math.sin(th)]));
+  }
+  const col = (g, k) => g.map(r => r[k]), last = outer.length - 1;
   const g = K.merge([
     K.surface(outer, burnt, [0, up, 0]), K.surface(inner, burnt, [0, -up, 0]),
     K.surface([outer[0], inner[0]], burnt, [0, 0, -1]), K.surface([outer[last], inner[last]], burnt, [0, 0, 1]),
-    K.surface([col(outer, 0), col(inner, 0)], burnt, [-1, 0, 0], null), K.surface([col(outer, 4), col(inner, 4)], burnt, [1, 0, 0], null),
+    K.surface([col(outer, 0), col(inner, 0)], burnt, [-1, 0, 0]), K.surface([col(outer, 4), col(inner, 4)], burnt, [1, 0, 0]),
   ]);
   g.translate(-O[0], -O[1], -O[2]);
   return g;
@@ -158,7 +163,7 @@ export function build({ far = false } = {}) {
   if (!far) {
     skin.push(can.fairing);
     // the flat tail between the pipes, coming to an edge
-    skin.push(K.pod({ x: 0, y: 0.02, rx: 0.155, ry: 0.17, n: 8, phase: Math.PI / 8, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[6.6, 0.05], [7.2, 0.95], [8.4, 1], [9.2, 0.62], [9.6, 0.05]] }));
+    skin.push(K.pod({ x: 0, y: 0.02, rx: 0.165, ry: 0.25, n: 8, phase: Math.PI / 8, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[6.6, 0.05], [7.2, 0.95], [8.4, 1], [9.2, 0.62], [9.6, 0.05]] }));
     dark.push(...K.probes(BODY, [-9.0, -8.5]), ...[1, -1].flatMap(s => K.louvres({ x0: s * (ENGINE_X - 0.3), x1: s * (ENGINE_X + 0.3), z: 5.3, rake: 0.2 * s, skinY: BODY.topY })),
       K.pitot([0, -0.02, NOSE_Z], 1.15),                                                                              // a prototype's long air-data boom
       K.blade(0, BODY.topY(1.4, 0), 1.4, 1), K.blade(0, BODY.bottomY(-6.4, 0), -6.4, -1), F.barrel(0.86, 0.02, -5.55, -4.9, 0.036));      // the gun's port, in the edge of the nose
