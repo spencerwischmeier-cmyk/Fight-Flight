@@ -318,10 +318,13 @@ export function foil(sts, nrm, uvUp, uvDown, c0, c1, K, walls = {}) {
   }
   const n = sts.length - 1, fwd = dir3(sts[0].te, sts[0].le), span = dir3(sts[0].le, sts[n].le);
   const col = (rows, k) => rows.map(r => r[k]);
-  if (walls.front) out.push(surface([col(up, 0), col(down, 0)], uvUp, fwd));
-  if (walls.back) out.push(surface([col(up, K), col(down, K)], uvUp, neg3(fwd)));
-  if (walls.first) out.push(surface([up[0], down[0]], uvUp, neg3(span)));
-  if (walls.last) out.push(surface([up[n], down[n]], uvUp, span));
+  // (a wall is painted like the skin, or 'dark' where it stands in the gap round a control surface: a real gap is dark
+  // from wherever you look into it)
+  const paint = w => (w === 'dark' ? DARK_UV : uvUp);
+  if (walls.front) out.push(surface([col(up, 0), col(down, 0)], paint(walls.front), fwd));
+  if (walls.back) out.push(surface([col(up, K), col(down, K)], paint(walls.back), neg3(fwd)));
+  if (walls.first) out.push(surface([up[0], down[0]], paint(walls.first), neg3(span)));
+  if (walls.last) out.push(surface([up[n], down[n]], paint(walls.last), span));
   return out;
 }
 
@@ -352,12 +355,12 @@ export function flyingSurface({ at, spans, cut = null, normal, uvUp, uvDown, K =
   const start = st => frac(st) + GAP / chordOf(st);
   const A = needed([...spans.filter(s => s < a - 0.01), a].map(at)), B = needed(third.map(at), [frac]), C = needed([b, ...spans.filter(s => s > b + 0.01)].map(at)), last = B.length - 1;
   const fixed = [
-    ...foil(A, normal, uvUp, uvDown, zero, one, K, { first: rootWall, last: true }),
-    ...foil(B, normal, uvUp, uvDown, zero, frac, Math.max(3, K - 3), { back: true }),
-    ...foil(C, normal, uvUp, uvDown, zero, one, K, { first: true, last: true }),
+    ...foil(A, normal, uvUp, uvDown, zero, one, K, { first: rootWall, last: 'dark' }),
+    ...foil(B, normal, uvUp, uvDown, zero, frac, Math.max(3, K - 3), { back: 'dark' }),
+    ...foil(C, normal, uvUp, uvDown, zero, one, K, { first: 'dark', last: true }),
   ];
   const M = needed([a + GAP, third[1], third[2], b - GAP].map(at), [start]);
-  const moving = merge([...foil(M, normal, uvUp, uvDown, start, one, 4, { front: true, first: true, last: true }), ...rods(a, b)]);
+  const moving = merge([...foil(M, normal, uvUp, uvDown, start, one, 4, { front: 'dark', first: 'dark', last: 'dark' }), ...rods(a, b)]);
   const h0 = mix3(B[0].le, B[0].te, frac(B[0])), h1 = mix3(B[last].le, B[last].te, frac(B[last]));
   moving.translate(-h0[0], -h0[1], -h0[2]);
   // a dark strip down in the gap, so the hinge line reads as shadow and never as a slit of sky
