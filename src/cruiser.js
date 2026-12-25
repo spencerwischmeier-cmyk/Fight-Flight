@@ -49,7 +49,7 @@ export const IRONWAKE = {
 const _a = new THREE.Vector3(), _c = new THREE.Vector3(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _one = new THREE.Vector3(1, 1, 1), _low = new THREE.Vector3();
 
 export class Cruiser extends Fortress {
-  constructor(combat, far, many, slots) { super(combat, far, many, slots, IRONWAKE); this.sway = 0; }
+  constructor(combat, far, many, slots, S = IRONWAKE) { super(combat, far, many, slots, S); this.sway = 0; }          // (S: the submarine is one of these too)
   _say(key, wait, pri) { const said = 'cr' + key.slice(2), l = this.S.lines[key]; if (!l || this.silent || (l[0] === 'wing' && !(this.C.friendsUp > 0))) return; try { game.sound?.say?.(said, { who: l[0], text: l[1], pri: pri ?? 5, wait: wait ?? 0.5, ttl: 7, every: 60 }); } catch (e) { /* only words */ } }
   *ahead() { yield* this.look.ahead(); }
 

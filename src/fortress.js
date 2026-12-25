@@ -438,7 +438,7 @@ export class Fortress {
   }
   // Gone: its pay, its news, and in free flight the next wave
   _over() {
-    const C = this.C, done = this.slots[this.S.core], waves = this.waves;
+    const C = this.C, done = this.slots[this.S.core] ?? this.slots[0], waves = this.waves;
     hear('bigBoom', this.pos); mood(null); this.dist = Infinity;
     this.phase = 'none'; this.burning.length = 0; this.waves = false;
     const K = C.lastKill; K.kind = done.kind; K.score = done.score; K.how = this.S.news;
@@ -501,9 +501,9 @@ export class Fortress {
 // Sixteen boxes on one ship would bury it: the chosen part has the usual box (src/hud.js), the others a small mark, a
 // ring on an engine and a square on what shoots; and along the top, the ship's name and how much of it is left.
 const INK = '#fff6e6', EDGE = 'rgba(20,12,6,0.55)', RED = '#ff6a52', AMBER = '#ffbe6b';
-on('hud', hud => { marks(hud, game.combat?.fortress); marks(hud, game.combat?.cruiser); });
+on('hud', hud => { marks(hud, game.combat?.fortress); marks(hud, game.combat?.cruiser); marks(hud, game.combat?.submarine); });
 function marks(hud, F) {
-  if (!F?.up) return;
+  if (!F?.up && !F?.under) return;          // (under: the submarine, below)
   const g = hud.g, C = F.C;
   for (let pass = 0; pass < 2; pass++) {
     g.beginPath();
@@ -518,7 +518,7 @@ function marks(hud, F) {
   const h = Math.max(0, Math.min(1, F.health)), { x, y, w } = hud.boss ?? { x: hud.w / 2 - 75, y: hud.h * 0.075, w: 150 };          // (where hud.js keeps a place for it)
   g.fillStyle = EDGE; g.fillRect(x - 1, y - 1, w + 2, 5); g.fillStyle = F.phase === 'open' ? RED : h > 0.4 ? INK : AMBER; g.fillRect(x, y, w * h, 3);
   g.font = "600 9px 'Saira', system-ui, sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = EDGE; g.lineWidth = 3;
-  const words = F.phase === 'open' ? `${F.S.name.toUpperCase()}  ${F.S.say.bare}` : F.S.name.toUpperCase();
+  const words = F.under ? `${F.S.name.toUpperCase()}  ${F.S.say.under}` : F.phase === 'open' ? `${F.S.name.toUpperCase()}  ${F.S.say.bare}` : F.S.name.toUpperCase();
   g.strokeText(words, x + w / 2, y - 8); g.fillStyle = INK; g.fillText(words, x + w / 2, y - 8);
 }
 
