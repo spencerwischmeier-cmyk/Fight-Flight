@@ -9,6 +9,7 @@ import { game, on, emit } from './game.js';
 import { SEEN_DEPTH, buildIslands, shadeIsland, heightAt, landBetween, nearestCopy, findBase, levelPad, findHeadland } from './island-shape.js';
 import { SKIES, duskFrom } from './sky.js';
 import { skyFade } from './sky-fade.js';
+import { makeSkyChange } from './sky-change.js';
 import { makeSkyClouds } from './sky-clouds.js';
 import { Storm } from './storm.js';
 import { TOWNS, PAD, SEGS, FAR, COUNTRY_GLSL, frameOf, spotOf, roadSegments, buildTown, townLamps } from './town.js';
@@ -617,6 +618,7 @@ export function install() {
     if (lights) lights.visible = lamps.value > 0.001;
     seeTowns(camera);
     trees?.update(camera, step === 2);
+    change.step(time);
     if (jet.studio) { if (storm.on || storm.wet) storm.rest(); }      // (it does not rain in the hangar's showroom)
     else if (storm.on) weather(camera, time); else { storm.strength = 0.45 + 0.55 * (game.rig?.feel ?? 1); storm.update(camera, time); }
   };
@@ -681,10 +683,11 @@ export function install() {
     return sh;
   };
   let sky = 'dusk', skyMs = 0;
-  const setSky = name => {
+  const setSky = (name, again) => {
     const p = skies[name];
     if (!p) return false;
-    if (name === sky) return true;
+    if (change.to) { change.stop(); again = true; }       // (a slow change under way is dropped)
+    if (name === sky && !again) return true;
     const t = performance.now();
     atmo.use(name, p);                                    // the sky's colours, the sun or moon, the ambient light
     world.applyAtmosphere(p);                             // sea, clouds, the disc, stars, the high cloud sheet
@@ -707,9 +710,10 @@ export function install() {
     shared.uCloudLow.value = 1400 + (p.cloud?.lift ?? 0);
     storm.set(name === 'storm', cloudsOf(name), shared.uCloudLow.value, [atmo.ambSky[0] * 1.5, atmo.ambSky[1] * 1.5, atmo.ambSky[2] * 1.5], { night: name === 'night', lamps: p.lamps });
     lit = 0; if (name !== 'storm') world.setFlash?.(0, 0, 0, 0);
+    const was = sky;
     sky = name; skyMs = Math.round(performance.now() - t);
     mood();
-    emit('sky:change', name);
+    if (was !== name) emit('sky:change', name);
     return true;
   };
   // Work a sky out ahead of time, a little each frame, without changing to it: its clouds, the hills' shadows and
@@ -725,6 +729,15 @@ export function install() {
     return true;
   };
   on('frame', () => { if (jobs.length) jobs.shift()(); });
+  // the slow way from one sky to another, for weather that turns in the middle of a flight (sky-change.js)
+  const change = makeSkyChange({ atmo, world, skies, storm, setSky, prepareSky, now: () => sky, busy: () => jobs.length > 0, light: p => {
+    lamps.value = skyLamps(p.lamps); storm.lamps = p.lamps;
+    const lo = atmo.sunIrradiance(0.03), hi = atmo.sunIrradiance(1.4), am = atmo.ambSky;
+    shared.uSunLow.value.set(lo[0], lo[1], lo[2]); shared.uSunHigh.value.set(hi[0], hi[1], hi[2]); shared.uAmbSky.value.set(am[0], am[1], am[2]);
+    look.amb = p.landAmb; look.sun = p.landSun;
+    if (!jet.studio) jet.scene.environmentIntensity = p.env;
+  } });
+
   on('mission:brief', m => prepareSky(m?.sky));           // (if the missions part says when a briefing opens)
 
   // every flight starts from the home sky unless a mission asks for another: back to it when flying ends.
@@ -755,6 +768,7 @@ export function install() {
     landBetween: (p, q) => landBetween(islands, p, q),     // is there land in the way between two points?
     setWeather(name) { return setSky(name); },            // (the weather comes with the sky)
     setSky(name) { if (skies[name] && name !== sky && game.photo?.on) skyFade(); return setSky(name); },      // 'dusk' | 'dawn' | 'mist' | 'noon' | 'overcast' | 'night' | 'storm' | 'rainbow'; false if unknown
+    changeSky: (name, seconds) => change.start(name, seconds),      // the weather turns: that sky, over so many seconds (16), without a jump
     get sky() { return sky; },
     setHomeSky,                                           // the sky for free flight and the title screen; kept on the device
     get homeSky() { return home; },

@@ -199,6 +199,7 @@ export class Storm {
     this.rain = 0;                                         // how hard it is raining on the jet, 0 to 1
     this.wet = 0;                                          // how wet the glass is, 0 to 1: from the rain, or from the inside of any sky's cloud
     this.flash = 0;                                        // how bright the sky is lit this instant, 0 to 1 (eased by distance)
+    this.share = 1;                                        // how far the storm has come up, 0 to 1 (sky-change.js)
     this.strength = 1;                                     // scales every flash (the comfort setting may lower it)
     this.last = -1; this.next = 3; this.born = -9;
     this.strike = { x: 0, y: 0, z: 0, distance: 0, bolt: false };
@@ -271,7 +272,8 @@ export class Storm {
     let wet = 0;
     for (let i = 0; i < this.nearby.length; i++) { const p = this.nearby[i], d = Math.hypot(near(p.x - c.x), near(p.z - c.z)); wet = Math.max(wet, 1 - d / (p.r * 2.4)); }
     const under = Math.min(1, Math.max(0, (this.low + 260 - c.y) / 260));
-    const want = under * (0.42 + 0.58 * Math.min(1, wet * 1.6));
+    this.gust.k *= this.share;
+    const want = this.share * under * (0.42 + 0.58 * Math.min(1, wet * 1.6));
     this.rain = first ? want : this.rain + (want - this.rain) * Math.min(1, dt * 1.5);
     this.wet = Math.max(this.rain, Math.min(1, 1.5 * (this.world.cloudAt?.(c.x, c.y, c.z) ?? 0)));
     this.drops.visible = this.wet > 0.02;
@@ -342,7 +344,7 @@ export class Storm {
     for (const p of this.places) { p.d = Math.hypot(near(p.x - c.x), near(p.z - c.z)); if (p.d < SEEN) list.push(p); }
     list.sort((a, b) => a.d - b.d);
     if (list.length > CURTAINS) list.length = CURTAINS;
-    for (let i = 0; i < list.length; i++) { const p = list[list.length - 1 - i]; this.at.setXYZW(i, c.x + near(p.x - c.x), c.z + near(p.z - c.z), p.r, 0.72); }
+    for (let i = 0; i < list.length; i++) { const p = list[list.length - 1 - i]; this.at.setXYZW(i, c.x + near(p.x - c.x), c.z + near(p.z - c.z), p.r, 0.72 * this.share); }
     this.at.needsUpdate = true;
     this.curtains.geometry.instanceCount = list.length; this.curtains.visible = list.length > 0;
   }

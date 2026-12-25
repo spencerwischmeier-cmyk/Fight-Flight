@@ -59,7 +59,7 @@ export class World {
       uDrift: { value: new THREE.Vector3() },                    // metres the wind has carried the weather map; z, how billowy the clouds are
       uCloudLook: { value: new THREE.Vector4(0, 0, 0, 0) },     // lift, thinning, fill: see setClouds() and shaders.js
     };
-    this.cloudLift = 0; this.cloudDense = 1; this.cloudFill = 0; this.cloudRag = 0;   // the same three numbers, for cloudAt() below
+    this.fullDense = 1; this.cloudLift = 0; this.cloudDense = 1; this.cloudFill = 0; this.cloudRag = 0;   // the same three numbers, for cloudAt() below
 
     this.cloudPass = new Pass(MARCH + CLOUDS_FRAG, {
       ...this.shared, ...this.field,
@@ -124,7 +124,8 @@ export class World {
   // Take the light from the atmosphere as it now stands. `look` is the rest of a sky preset (sky.js): the sun or
   // moon's disc, stars, the high cloud sheet, the colour of the water. Nothing here adds work to a frame: it only
   // sets numbers the passes already read.
-  applyAtmosphere(look) {
+  // (`gently`: one step of a slow change, sky-change.js: the clouds remembered from earlier frames are near enough)
+  applyAtmosphere(look, gently) {
     const a = this.atmo, c = this.cloudPass.u, b = this.bgPass.u;
     if (look) {
       b.uSunDisc.value = look.disc; b.uDisc.value.set(look.discSize[0], look.discSize[1]); b.uStars.value = look.stars;
@@ -133,7 +134,7 @@ export class World {
       b.uWater.value.set(look.water[0], look.water[1], look.water[2]); b.uGlint.value = look.glint; b.uBow.value = look.bow ?? 0; b.uHigh.value.set(look.trails ?? 0, look.ice ?? 0);
       b.uSea.value.set(look.sea?.[0] ?? 1, look.sea?.[1] ?? 0);
       this.cloudSun = look.cloudSun; this.cloudAmb = look.cloudAmb;
-      this.reset = true;                                   // the clouds remembered from earlier frames are in the old light
+      if (!gently) this.reset = true;                      // the clouds remembered from earlier frames are in the old light
     }
     const e = a.sunIrradiance(3.4);
     c.uSunE.value.set(e[0], e[1], e[2]).multiplyScalar(this.cloudSun);
@@ -154,13 +155,20 @@ export class World {
       w.cov = map.cov; w.top = map.top;
       w.texture.image.data = map.data; w.texture.needsUpdate = true;
     }
-    this.cloudLift = look.lift ?? 0; this.cloudDense = look.dense ?? 1; this.cloudFill = look.fill ?? 0; this.cloudRag = look.ragged ?? 0;
+    this.cloudLift = look.lift ?? 0; this.cloudDense = this.fullDense = look.dense ?? 1; this.cloudFill = look.fill ?? 0; this.cloudRag = look.ragged ?? 0;
     this.cloudDrift = look.drift ?? 0; this.cloudBillow = look.billow ?? 0; this.field.uDrift?.value.set(0, 0, this.cloudBillow);
     this.glows = look.glow ? look.thin : null;             // towns whose lamps light the cloud over them, [x, z, how far]
     const cu = this.cloudPass?.u;
     if (cu) { cu.uTownA.value.w = cu.uTownB.value.w = 0; this.glows?.forEach((t, i) => { if (i < 2) cu[i ? 'uTownB' : 'uTownA'].value.set(t[0], t[1], 1 / (t[2] * 0.42), 0.32 * look.glow); }); }
     this.field.uCloudLook.value.set(this.cloudLift, this.cloudDense - 1, this.cloudFill, this.cloudRag);
     this.reset = true;
+  }
+
+  // How solid the clouds are, as a share of what their sky gives them: they thin out and gather as one sky becomes another.
+  // Whoever hides in one loses it as it goes.
+  thinClouds(share) {
+    this.cloudDense = (this.fullDense ?? 1) * share;
+    this.field.uCloudLook.value.y = this.cloudDense - 1;
   }
 
   // Lightning (storm.js): lights the clouds round a point from inside, and the open sea and shore from above.
