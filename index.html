@@ -861,6 +861,7 @@ body.m-words #toast{visibility:hidden}
 /* (the body is let out by 5px each side so the focus ring round a button is not cut off by the scrolling box) */
 .hg-body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:8px;overflow-x:hidden;overflow-y:auto;touch-action:pan-y;margin:-5px;padding:5px}
 .hg-swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+#hangar #hg-swatches{column-gap:3px}      /* (six to a row, from paint-shop.js: 44 px each on the smallest phone) */
 .hg-swatches button{position:relative;height:48px;border-radius:10px;border:1.5px solid var(--line);background:linear-gradient(135deg,var(--a) 0 46%,var(--b) 46% 73%,var(--c) 73%)}
 .hg-swatches button[aria-pressed="true"]{border-color:var(--amber);box-shadow:0 0 0 2px rgba(255,180,94,.55)}
 /* the scheme in use carries an amber dot; one still to buy carries a small padlock */
@@ -931,7 +932,7 @@ body.m-words #toast{visibility:hidden}
 .hg-spread .hg-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
 .hg-spread .hg-about{margin-top:8px;font-size:11px;line-height:1.3}
 .hg-log{border-left:1px solid var(--line);padding-left:16px}
-.hg-log p{margin:0;display:grid;grid-template-columns:42px minmax(0,1fr) minmax(0,.62fr) 28px 38px 44px;gap:6px;align-items:baseline;padding:3.5px 0;border-bottom:1px solid rgba(246,236,218,.1);font-size:11.5px;line-height:1.25;font-variant-numeric:tabular-nums}
+.hg-log p{margin:0;display:grid;grid-template-columns:42px minmax(0,1fr) 58px 28px 38px 42px;gap:6px;align-items:baseline;padding:3.5px 0;border-bottom:1px solid rgba(246,236,218,.1);font-size:11.5px;line-height:1.25;font-variant-numeric:tabular-nums}
 .hg-log span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hg-log span:nth-child(1),.hg-log span:nth-child(3){color:var(--ink-dim)}
 .hg-log span:nth-child(n+4){text-align:right}

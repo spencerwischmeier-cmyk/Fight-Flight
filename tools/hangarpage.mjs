@@ -97,7 +97,7 @@ function lay() {
   const put = (e, x, y, w, h) => { at.set(e, { x, y, w, h }); return h; };
   // how high a thing is when nobody says: buttons 44 (48 for a tile), words by the line
   const tall = e => (e.tagName === 'BUTTON' ? (e.closest('.hg-swatches, .hg-tiles') ? 48 : 44) : e.matches('.hg-about') ? 46 : e.matches('.hg-two, .seg, .hg-seats') ? 44 : e.matches('.hg-swatches, .hg-tiles') ? Math.ceil(seen(e).length / cols(e)) * 54 - 6 : e.matches('dl') ? 110 : e.tagName === 'P' ? 17 : 0);
-  const cols = e => (e.matches('.hg-weapons') ? 3 : 5);
+  const cols = e => (e.matches('.hg-weapons') ? 3 : e.matches('.hg-swatches') ? 6 : 5);      // (six swatches to a row: paint-shop.js says so)
   const flex = e => e.matches('.hg-body, .hg-split, .hg-medals, .hg-spread, .hg-rows');
   const place = (e, x, y, w, h) => {
     put(e, x, y, w, h);
