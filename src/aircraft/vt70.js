@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
 import { boatTail } from './boattail.js';
 import * as F from './foes-kit.js';
+import { vents } from './vents.js';
 
 const { DEG, lerp } = K;
 
@@ -171,7 +172,7 @@ function* steps({ far = false } = {}) {
     { const row = x => [0.2, 0.225].map(c => { const st = at(x), p = K.mix3(st.le, st.te, c); return [p[0], p[1] + K.halfThick(st, c), p[2]]; }); lights.push(K.strip(row(4.35), row(4.95), [0, 1, 0])); }
   }
 
-  const can = K.canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.03, slant: 0.35, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: F.uvTop, far });
+  const can = K.canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.013, slant: 0.35, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: F.uvTop, far });
   yield;
   const c = far ? null : K.crew({ head: HEAD, hood: CAN });
   yield;
@@ -179,9 +180,9 @@ function* steps({ far = false } = {}) {
     skin.push(can.fairing);
     // the flat tail between the pipes, coming to an edge
     skin.push(...boatTail({ body: BODY, x: ENGINE_X, y: ENGINE_Y, r0: 0.605, r1: 0.611, start: 7.6, exit: 9.4, z0: TAIL_Z, z1: 9.35, edge: 0.03, gap: 0.012, wide: 0.3, flat: 0.56, p: 4, uvTop: F.uvTop, uvBottom: F.uvBottom }));
-    dark.push(...K.probes(BODY, [-9.0, -8.5]), ...[1, -1].flatMap(s => K.louvres({ x0: s * (ENGINE_X - 0.3), x1: s * (ENGINE_X + 0.3), z: 5.3, rake: 0.2 * s, skinY: BODY.topY })),
+    dark.push(...K.probes(BODY, [-9.0, -8.5]), ...[1, -1].flatMap(s => vents({ x0: s * (ENGINE_X - 0.3), x1: s * (ENGINE_X + 0.3), z: 5.2, n: 3, gap: 0.17, rake: 0.42, skinY: BODY.topY })),
       K.pitot([0, -0.14, NOSE_Z], 1.15),                                                                              // a prototype's long air-data boom
-      K.blade(0, BODY.topY(1.4, 0), 1.4, 1), K.blade(0, BODY.bottomY(-6.4, 0), -6.4, -1), F.barrel(0.86, 0.02, -5.55, -4.9, 0.036));      // the gun's port, in the edge of the nose
+      K.blade(0, BODY.bottomY(-6.4, 0), -6.4, -1), F.barrel(0.86, 0.02, -5.55, -4.9, 0.036));      // the gun's port, in the edge of the nose
     out.frame = can.frame; out.seat = c.seat; out.lights = K.merge(lights);
   }
   Object.assign(out, { skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, pilot: c?.pilot, nozzles: K.merge(noz), bores: K.merge(bores), discs });

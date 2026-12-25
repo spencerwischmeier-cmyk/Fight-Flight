@@ -1,8 +1,10 @@
 // Pictures of the aircraft without a browser: a small software renderer in plain Node (no waiting for Chrome's one
 // slot). Clay with true normals, near-black ducts and gaps, dark glass you can switch off, the pilot in colours.
 //   node tools/softview.mjs <out.png> <view> [id,id,...] ['{"pitch":1,...}'] [cols] [w] [h]
-//   views: front rear rearlow side join under intake canopy (canopy leaves the glass off), or "x,y,z;x,y,z;fov" (from; at)
+//   views: front rear rearlow side join under intake glass canopy (glass: the hood from ahead; canopy leaves the glass off), or "x,y,z;x,y,z;fov" (from; at)
 //   "hurt":1 to 3 in the input shows the damage of that stage; with "spot":n the camera looks at place n of HURT_SPOTS ("off": metres away)
+//   "stripes":1 turns the glass into a mirror under long lamps (white bands running fore and aft, black between): a warp in it shows at once
+//   add ":friend" to an id to draw the thinned shape a wingman has (src/friend-shape.js), in its own colours
 //   add ":old" to an id to draw it from shots/old/src (a copy of src/ kept there from before a change)
 import fs from 'fs';
 import zlib from 'zlib';
@@ -60,22 +62,26 @@ function draw(model, pose, from, at, fov, glass) {
         const px = x + 0.5, py = y + 0.5, u = ((bx - px) * (cy - py) - (cx - px) * (by - py)) / area, v = ((cx - px) * (ay - py) - (ax - px) * (cy - py)) / area, q = 1 - u - v;
         if (u < 0 || v < 0 || q < 0) continue;
         const z = u * X[a + 2] + v * X[b + 2] + q * X[c + 2], i = y * w + x; if (z >= zb[i]) continue; zb[i] = z;
+        if (kind === 'canopy' && input.stripes) { p.set(0, 0, 0); n.set(0, 0, 0); for (const [f, g] of [[u, a], [v, b], [q, c]]) { p.x += f * P.array[g]; p.y += f * P.array[g + 1]; p.z += f * P.array[g + 2]; n.x += f * N.array[g]; n.y += f * N.array[g + 1]; n.z += f * N.array[g + 2]; } p.sub(from).normalize(); p.reflect(n.normalize()); const l = p.y < 0.02 ? 0.12 : 0.05 + 0.85 * (Math.sin(p.x / p.y * 5.5) > 0.35) + 0.25 * (Math.abs(p.z / p.y * 0.9 - Math.round(p.z / p.y * 0.9)) < 0.05); img[i * 3] = l * 0.95; img[i * 3 + 1] = l; img[i * 3 + 2] = l * 1.08; continue; }
         for (let k = 0; k < 3; k++) img[i * 3 + k] = u * C[a + k] + v * C[b + k] + q * C[c + k];
       }
     }
   }
   return img;
 }
+const { buildFriendMid } = await import('../src/friend-shape.js');
+function friend(id) { const m = mods.now.buildAircraft(id, { plain: true }), g = buildFriendMid(id); g.setIndex([...Array(g.attributes.position.count).keys()]); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); return { ...m, parts: { store: g }, movers: [] }; }
 const rows = Math.ceil(ids.length / cols), TW = W * cols, TH = H * rows, png = Buffer.alloc((TW * 3 + 1) * TH);
 ids.forEach((key, i) => {
-  const [id, old] = key.split(':'), M = mods[old ? 'old' : 'now'], model = M.buildAircraft(id), pose = M.poseOf(model, input), k = LONG[id] / 18, c = model.size.box.getCenter(new THREE.Vector3()), hd = model.anchors.head;
+  const [id, old] = key.split(':'), M = mods[old === 'old' ? 'old' : 'now'], model = old === 'friend' ? friend(id) : M.buildAircraft(id), pose = M.poseOf(model, input), k = LONG[id] / 18, c = model.size.box.getCenter(new THREE.Vector3()), hd = model.anchors.head;
   if (input.hurt) wearHurt({ hurtSide: input.side ?? 1, model, mesh: Object.fromEntries(Object.entries(model.parts).map(([n, geometry]) => [n, { geometry }])), movers: model.movers.map(m => ({ name: m.name, mesh: { geometry: m.geo } })) }, input.hurt);
-  let V = VIEWS[view], free = !V && view !== 'canopy';
+  let V = VIEWS[view], free = !V && view !== 'canopy' && view !== 'glass';
   if (input.spot !== undefined) { const s = HURT_SPOTS[id][input.spot], o = input.off ?? 3; free = true; V = [[s.at[0] + s.n[0] * o * 0.8 + Math.sign(s.at[0]) * 0.3 * o, s.at[1] + s.n[1] * o * 0.8 + 0.1 * o, s.at[2] + o * 0.6], s.at, 30]; }
   if (free && input.spot === undefined) { const [a, b, f] = view.split(';'); V = [a.split(',').map(Number), b.split(',').map(Number), +f]; }
   if (view === 'canopy') V = [[hd.x - 1.9, hd.y + 0.55, hd.z - 2.3], [hd.x, hd.y - 0.12, hd.z], 24];
-  const put = a => (free || view === 'canopy' ? new THREE.Vector3(...a) : new THREE.Vector3(...a).multiplyScalar(k).setY(a[1] * k + (hd.y * 0.2)).add(new THREE.Vector3(0, 0, c.z)));
-  const img = draw(model, pose, put(V[0]), put(V[1]), V[2], view !== 'canopy');
+  if (view === 'glass') V = [[hd.x - 3.6, hd.y + 1.9, hd.z - 5.2], [hd.x, hd.y - 0.3, hd.z - 0.25], input.near ? 13 : 23]; if (view === 'glass' && input.near) V[1][2] -= 0.8;
+  const put = a => (free || view === 'canopy' || view === 'glass' ? new THREE.Vector3(...a) : new THREE.Vector3(...a).multiplyScalar(k).setY(a[1] * k + (hd.y * 0.2)).add(new THREE.Vector3(0, 0, c.z)));
+  const img = draw(model, pose, put(V[0]), put(V[1]), V[2], view !== 'canopy' || input.stripes);
   const ox = (i % cols) * W, oy = Math.floor(i / cols) * H;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) for (let q = 0; q < 3; q++) {
     let s = 0; for (let a = 0; a < S; a++) for (let b = 0; b < S; b++) s += img[((y * S + a) * W * S + x * S + b) * 3 + q];

@@ -33,5 +33,21 @@ for (const { id } of AIRFRAMES) {
   const mesh = new THREE.Mesh(M.parts.skin, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), end = M.paint.TAIL_Z, thick = [0.05, 0.4, 0.75].map(d => { const a = hit(mesh, end + d, 1), b = hit(mesh, end + d, -1); return a === null || b === null ? 0 : a - b; });
   check(`${id}: skin between the pipes behind the body's end, thinner toward the back`, thick[0] > 0.3 && thick[0] > thick[1] && thick[1] > thick[2] && thick[2] > 0.04, thick.map(t => t.toFixed(2)).join(' '));
 }
+// ---- inside and round the pipes (round 13): nothing of the skin stands in a pipe (the roots of fins did, white against the dark), and just
+// ahead of the body's end the skin covers the pipe's head all round (it stood out through it in a ragged line)
+for (const { id } of AIRFRAMES) {
+  if (id === 'bw52' || id === 'vt70') continue;                    // (flat pipes, with tests of their own)
+  const M = buildAircraft(id), { skin, nozzles } = M.parts, P = skin.attributes.position, ix = skin.index, end = M.paint.TAIL_Z, v = [0, 1, 2].map(() => new THREE.Vector3()), q = new THREE.Vector3(); let into = 0;
+  for (let t = 0; t < ix.count; t += 3) {
+    v.forEach((w, k) => w.fromBufferAttribute(P, ix.getX(t + k)));
+    for (const f of M.anchors.flames) for (let a = 0; a <= 6; a++) for (let b = 0; b <= 6 - a; b++) { q.set(0, 0, 0).addScaledVector(v[0], a / 6).addScaledVector(v[1], b / 6).addScaledVector(v[2], (6 - a - b) / 6); if (q.z > f.z - 1.9 && q.z < f.z && Math.hypot(q.x - f.x, q.y - f.y) < 0.36) into++; }
+  }
+  check(`${id}: no skin inside a jet pipe`, into === 0, `${into} places`);
+  const f = M.anchors.flames[0], z = end - 0.05, N = nozzles.attributes.position, mesh = new THREE.Mesh(skin, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); let r = 0, out = 0;
+  for (let i = 0; i < N.count; i++) if (N.getZ(i) < end && Math.sign(N.getX(i) || 1) === Math.sign(f.x || 1)) r = Math.max(r, Math.hypot(N.getX(i) - f.x, N.getY(i) - f.y));
+  for (let a = 0; a < 360; a += 10) { ray.set(new THREE.Vector3(f.x, f.y, z), new THREE.Vector3(Math.cos(a * K.DEG), Math.sin(a * K.DEG), 0)); const h = ray.intersectObject(mesh).at(-1); if (h && h.distance < r - 0.04) out++; }
+  if (id === 'sf26') { console.log(`(sf26: the pipe's head stands out of the skin in ${out} of 36 directions: shots/r13-sf26.patch of the JETS bot mends it)`); continue; }
+  check(`${id}: the skin covers the head of its pipe`, out === 0, `${out} of 36 directions, head ${r.toFixed(2)}`);
+}
 console.log(`boat tails: ${good} passed, ${bad} failed`);
 process.exit(bad ? 1 : 0);

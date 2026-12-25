@@ -13,13 +13,13 @@ export function boatTail({ body, x, y, r0, r1, start, exit, z0, z1, edge = 0.05,
   const pipe = z => lerp(r0 * 1.01, r1, clamp((z - lerp(start, exit, 0.45)) / ((exit - start) * 0.55), 0, 1) ** 1.3) + gap;
   // how far out the side may stand at this height without touching the pipe
   const half = (z, h, t) => { const r = pipe(z); return Math.max(0.006, Math.min(lerp(wide, wide * 0.72, t), x - r * Math.max(0, 1 - (Math.abs(h - y) / (r * flat)) ** p) ** (1 / p))); };
-  const skinAt = z0 - 0.02, out = [], rims = { 1: [], [-1]: [] }, side = { 1: [], [-1]: [] };
+  const skinAt = z0 - 0.08, out = [], rims = { 1: [], [-1]: [] }, side = { 1: [], [-1]: [] };
   for (let i = 0; i < rows; i++) {
     const t = i / (rows - 1), z = lerp(skinAt, z1, t), ease = t * t * (3 - 2 * t);
     for (const up of [1, -1]) {
       const skin = up > 0 ? body.topY : body.bottomY, w0 = half(z, skin(skinAt, wide), t), end = y + up * edge;
-      const rim = lerp(skin(skinAt, w0), end, ease), w = half(z, rim, t);
-      rims[up].push([-1, -0.5, 0, 0.5, 1].map(k => [k * w, lerp(skin(skinAt, k * w0), end, ease), z]));
+      const lift = up * 0.004 * (1 - t), rim = lerp(skin(skinAt, w0), end, ease) + lift, w = half(z, rim, t);
+      rims[up].push([-1, -0.5, 0, 0.5, 1].map(k => [k * w, lerp(skin(skinAt, k * w0), end, ease) + lift, z]));      // (it starts under the body's own skin and a hair above it: no crack shows)
       side[up].push(Array.from({ length: high + 1 }, (_, j) => { const h = lerp(rims[up][i][4][1], y, j / high); return [half(z, h, t), h, z]; }));
     }
   }

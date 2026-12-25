@@ -8,6 +8,8 @@
 // docs/AIRCRAFT.md says what build() must return; the kit in src/airframe-kit.js makes the pieces.
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
+import { tipped, tipSpans } from './tips.js';
+import { plate, vents } from './vents.js';
 
 const { DEG, lerp, clamp, uvTop, uvBottom, uvTail } = K;
 const gauss = x => Math.exp(-x * x);
@@ -18,13 +20,13 @@ const top = (x, y, z) => uvTop(x, z), bottom = (x, y, z) => uvBottom(x, z);
 const KEYS = [
   // z      w     yt     yb     yc     a    b
   [-8.4, 0.02, -0.10, -0.14, -0.12, 2.0, 0.75],
-  [-7.8, 0.21, 0.05, -0.25, -0.10, 2.0, 0.78],
-  [-6.8, 0.41, 0.24, -0.40, -0.07, 2.0, 0.82],
-  [-5.6, 0.56, 0.40, -0.51, -0.05, 2.1, 0.85],
-  [-4.2, 0.67, 0.50, -0.58, -0.04, 2.2, 0.85],
-  [-2.8, 0.78, 0.56, -0.64, -0.03, 2.4, 0.82],
-  [-1.2, 0.86, 0.60, -0.68, -0.02, 2.5, 0.80],
-  [0.8, 0.90, 0.62, -0.68, -0.02, 2.5, 0.80],
+  [-7.8, 0.23, 0.05, -0.25, -0.12, 1.9, 0.98],          // (round 13: a sharp edge along the nose, running into the wing's root)
+  [-6.8, 0.46, 0.24, -0.40, -0.12, 1.8, 1.08],
+  [-5.6, 0.64, 0.40, -0.51, -0.13, 1.8, 1.12],
+  [-4.2, 0.78, 0.50, -0.58, -0.14, 1.9, 1.12],
+  [-2.8, 0.88, 0.56, -0.64, -0.14, 2.1, 1.05],
+  [-1.2, 0.92, 0.60, -0.68, -0.12, 2.4, 0.92],
+  [0.8, 0.92, 0.62, -0.68, -0.07, 2.5, 0.82],
   [2.8, 0.88, 0.62, -0.66, -0.02, 2.4, 0.78],
   [4.6, 0.80, 0.58, -0.60, -0.01, 2.3, 0.76],
   [6.0, 0.70, 0.56, -0.56, 0.00, 2.1, 0.75],
@@ -49,12 +51,12 @@ const INBOARD = { a: 1.2, b: SPLIT_X - 0.08 }, ELEVON = { a: SPLIT_X + 0.08, b: 
 const FIN_H = 1.85, CANT = 12 * DEG, FIN = { le0: 3.7, te0: 5.85, le1: 5.3, te1: 6.25 };
 const RUDDER = { a: 0.2, b: FIN_H - 0.24 };
 const finNormal = sign => [sign * Math.cos(CANT), -Math.sin(CANT), 0];             // the face that looks outward
-const finAt = sign => sv => {
+const finAt = sign => tipped(sv => {
   const f = sv / FIN_H, x = sign * (TIP_X + sv * Math.sin(CANT)), y = WING_Y + sv * Math.cos(CANT);
   const st = { le: [x, y, sv >= 0 ? lerp(FIN.le0, FIN.le1, f) : FIN.le0 - sv * 1.5], te: [x, y, sv >= 0 ? lerp(FIN.te0, FIN.te1, f) : FIN.te0 + sv * 0.4], s: sv };
   st.t = Math.max(0.035, K.chordOf(st) * 0.05);
   return st;
-};
+}, FIN_H, { run: 0.23, lead: 0.42 });
 
 // ---- the cockpit
 const CAN = K.hood({ topY, z0: -6.95, z1: -2.55, crown: [-4.8, 0.97], wide: [-5.15, 0.41], end: [-3.95, 0.87, 0.34], lean: 24, bend: 0.8, blunt: 0.7, tail: 0.3 });
@@ -89,7 +91,7 @@ export function* steps({ far = false } = {}) {
 
     // the tip fin and its rudder. The hinge runs up the fin: a positive angle swings the trailing edge to the RIGHT
     const fin = K.flyingSurface({
-      at: finAt(s), far, K: far ? 2 : 10, normal: finNormal(s), rootWall: true, wicks: 2, spans: far ? [-0.42, 0, FIN_H] : [-0.42, 0, 0.6, 1.25, FIN_H - 0.12, FIN_H],
+      at: finAt(s), far, K: far ? 2 : 10, normal: finNormal(s), rootWall: true, wicks: 2, spans: far ? [-0.42, 0, FIN_H] : [-0.42, 0, 0.6, 1.25, ...tipSpans(FIN_H, 0.23)],
       cut: { ...RUDDER, frac: st => 1 - lerp(0.52, 0.34, st.s / FIN_H) / K.chordOf(st) },
       uvUp: (x, y, z) => uvTail(z, Math.max(0, (y - WING_Y) / Math.cos(CANT)), s > 0, false), uvDown: (x, y, z) => uvTail(z, Math.max(0, (y - WING_Y) / Math.cos(CANT)), s < 0, true),
     });
@@ -132,7 +134,7 @@ export function* steps({ far = false } = {}) {
     // the air brake: a plate under the belly, opening downward about its front edge
     const brake = K.airbrake({ x0: -0.32, x1: 0.32, z0: 0.6, z1: 1.9, skinY: bottomY, up: -1, uv: uvBottom });
     out.brake = brake.moving; hinges.brake = brake.hinge; drives.brake = { brake: 55 * DEG, max: 60 * DEG };
-    dark.push(brake.well);
+    if (!K.GRADE.plain) dark.push(brake.well);
     // a gun fairing low on the right of the nose, and a small keel fin under the tail
     skin.push(K.fairing({ x: 0.2, z0: -6.5, z1: -4.8, rx: 0.1, ry: 0.06, skinY: bottomY, up: -1, uv: uvBottom }));
     const keel = sv => ({ le: [0, bottomY(5.6, 0) + 0.08 - sv, 4.7 + sv * 1.5], te: [0, bottomY(5.6, 0) + 0.08 - sv, 6.6 - sv * 0.4], t: 0.06, s: sv });
@@ -144,9 +146,10 @@ export function* steps({ far = false } = {}) {
   yield;
   const c = K.crew({ head: HEAD, hood: CAN });
   if (can.fairing) skin.push(can.fairing);
+  if (!far && !K.GRADE.plain) for (const s of [1, -1]) for (const [z0, z1] of [[3.4, 4.7], [4.75, 6.3]]) skin.push(plate({ body: BODY, sign: s, z0, z1, a0: -76, a1: -30, proud: 0.014, bevel: 0.025, across: 3, along: 2, uv: uvBottom }));          // the engine's doors
   if (!far) dark.push(...K.probes(BODY, [-7.4, -7.05]), ...K.muzzle({ x: 0.2, y: bottomY(-6.3, 0.2) - 0.03, z: -6.4, r: 0.03, skinY: bottomY, up: -1 }),
-    ...[1, -1].flatMap(s => K.louvres({ x0: s * 0.14, x1: s * 0.44, z: 5.0, rake: 0.12, skinY: topY })),
-    K.pitot([0, -0.12, NOSE_Z], 0.7), K.blade(0, topY(2.6, 0), 2.6, 1), K.blade(0, bottomY(-4.4, 0), -4.4, -1));
+    ...[1, -1].flatMap(s => vents({ x0: s * 0.1, x1: s * 0.46, z: 4.9, n: 3, gap: 0.21, deep: 0.06, rake: 0.3, skinY: topY })),
+    K.blade(0, topY(2.6, 0), 2.6, 1), K.blade(0, bottomY(-4.4, 0), -4.4, -1));
 
   Object.assign(out, {
     skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, nozzles: K.merge(shell), bores: nz.bore, discs: [nz.disc],

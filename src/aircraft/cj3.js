@@ -6,6 +6,10 @@
 // tank on each tip; a tailplane LOW on the body that tilts whole; one swept fin with a full-height rudder and two
 // small fins splayed under the tail; an air-brake door on each flank; gun ports low on each side of the nose.
 import * as K from '../airframe-kit.js';
+import { plainPipe } from './pipes.js';
+import { vents } from './vents.js';
+import { fence, tipped, tipSpans } from './tips.js';
+import { flatScreen, pane } from './panes.js';
 import * as F from './foes-kit.js';
 
 const { DEG, lerp } = K;
@@ -30,18 +34,18 @@ const BODY = K.makeBody(KEYS, (z, x, xh) => 0.21 * F.ramp(-3.7, -2.3, z) * (1 - 
 // skin may stand between the eye and the panel, and the opening cut under the glass has to reach past it)
 // The pilot sits high and the hood is as wide as the first jet's: the cockpit seen from the seat is that jet's,
 // carried to this eye, and its tub has to fit inside this opening with the sills below its rim.
-const CAN = K.hood({ topY: BODY.topY, z0: -5.95, z1: -0.9, crown: [-4.0, 1.44], wide: [-4.4, 0.5], end: [-2.95, 1.33, 0.4], lean: 20, bend: 0.9, blunt: 0.95, tail: 0.3 });
-const BOW_Z = -4.72, WELL_Z = [-5.42, -3.3], EYE = [0, 1.14, -4.25], HEAD = [0, 1.16, -3.95];
+const CAN = flatScreen(K.hood({ topY: BODY.topY, z0: -5.95, z1: -0.9, crown: [-4.0, 1.44], wide: [-4.4, 0.5], end: [-2.95, 1.33, 0.4], lean: 20, bend: 0.9, blunt: 0.95, tail: 0.3 }), { bowZ: -4.72, zF: -5.48, low: 0.13, high: 0.15 });
+const WELL_Z = [-5.42, -3.3], EYE = [0, 1.14, -4.25], HEAD = [0, 1.16, -3.95];
 
 const wingY = x => lerp(0.44, 0.22, (x - 0.5) / 4.8), TIP_X = 5.3;
 const wingAt = sign => F.sections(sign, [[0.5, -2.75, 0.9, wingY(0.5), 0.1], [TIP_X, 1.0, 2.55, wingY(TIP_X), 0.085]]);
 const AILERON = { a: 3.3, b: 5.1, frac: () => 0.72 };
 const FLAP = { a: 1.15, b: 3.05, frac: () => 0.74 };
-const finAt = () => F.finSections(1, [0, 0.55], 0, [[-0.3, 3.3, 7.3, 0.07], [0, 3.6, 7.3, 0.07], [2.9, 6.9, 8.5, 0.06], [3.05, 7.3, 8.45, 0.05]]);
+const finAt = () => tipped(F.finSections(1, [0, 0.55], 0, [[-0.3, 3.3, 7.3, 0.07], [0, 3.6, 7.3, 0.07], [3.05, 7.037, 8.562, 0.058]]), 3.05, { run: 0.29, lead: 0.55, trail: 0.3 });
 const RUDDER = { a: 0.45, b: 2.75, frac: () => 0.68 };
 // the tailplane, low on the body, tilts whole about a pivot; the two small fins underneath lean out 28 degrees
 const STAB_Y = -0.2, STAB_PIVOT = [0.6, STAB_Y, 6.4];
-const stabAt = sign => F.sections(sign, [[0.3, 5.2, 6.9, STAB_Y, 0.06], [2.5, 7.0, 7.9, STAB_Y, 0.05], [2.62, 7.3, 7.85, STAB_Y, 0.045]]);
+const stabAt = sign => tipped(F.sections(sign, [[0.3, 5.2, 6.9, STAB_Y, 0.06], [2.62, 7.098, 7.955, STAB_Y, 0.05]]), 2.62, { run: 0.34, lead: 0.42, trail: 0.2 });
 const underAt = sign => F.finSections(sign, [0.3, -0.42], Math.PI - 28 * DEG, [[-0.25, 4.9, 6.9, 0.05], [0, 5.1, 6.9, 0.05], [0.75, 6.2, 7.0, 0.04], [0.8, 6.35, 6.98, 0.035]]);
 const BRAKE = { z0: 2.6, z1: 3.95, arc: 34 * DEG };
 const SLAT = { a: 3.25, b: 5.15, frac: 0.15, under: 0.07 };
@@ -71,6 +75,7 @@ export function* steps({ far = false } = {}) {
     const at = wingAt(s);
     const inner = F.wingPanel({ sign: s, at, far, spans: [0.5, 0.95, 2.1, 3.18], cut: FLAP });
     const outer = F.wingPanel({ sign: s, at, far, spans: [3.18, 4.2, 5.2, TIP_X], wicks: 2, cut: AILERON });
+    if (!far) skin.push(...[1.95, 3.17].map(x => fence({ at, s: x, uv: F.up })));          // two fences on each wing, as its age had them
     if (!far) skin.push(...K.tracks({ sign: s, at, xs: [1.5, 2.6], hinge: () => 0.74, long: 0.9, uv: F.uvBottom }));
     skin.push(...inner.fixed, ...outer.fixed);
     yield;
@@ -88,16 +93,16 @@ export function* steps({ far = false } = {}) {
     }
     // the tailplane tilts whole: trailing edge up to pitch up (a negative turn about +X), and a little with roll
     const pivot = [s * STAB_PIVOT[0], STAB_PIVOT[1], STAB_PIVOT[2]];
-    F.mover(out, 'stab' + side, F.allMoving({ at: stabAt(s), spans: far ? [0.3, 2.5, 2.62] : [0.3, 0.9, 1.7, 2.5, 2.62], wicks: 2, pivot, far }), pivot, [1, 0, 0], { pitch: -16 * DEG, roll: -s * 5 * DEG, max: 22 * DEG });
+    F.mover(out, 'stab' + side, F.allMoving({ at: stabAt(s), spans: far ? [0.3, 2.5, 2.62] : [0.5, 0.9, 1.7, ...tipSpans(2.62, 0.34)], wicks: 2, pivot, far }), pivot, [1, 0, 0], { pitch: -16 * DEG, roll: -s * 5 * DEG, max: 22 * DEG });
     // what makes the body more than a tube: a blister low
     // on the nose that the two gun barrels come out of
     if (!far) skin.push(
       K.pod({ x: s * 0.53, y: -0.36, rx: 0.15, ry: 0.19, n: 10, uvTop: F.uvBottom, uvBottom: F.uvBottom, stations: [[-6.36, 0.3], [-6.1, 0.82], [-5.5, 1], [-4.9, 0.8], [-4.2, 0.04]] }),
     );
   // a small fairing over the tailplane's pivot
-    if (!far) skin.push(K.pod({ x: s * 0.55, y: STAB_Y, rx: 0.22, ry: 0.11, n: 10, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[4.95, 0.04], [5.4, 0.9], [6.0, 1], [6.9, 0.9], [7.25, 0.04]] }));
+    if (!far) skin.push(K.pod({ x: s * 0.63, y: STAB_Y, rx: 0.17, ry: 0.11, n: 10, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[4.95, 0.04], [5.4, 0.9], [6.0, 1], [6.9, 0.9], [7.25, 0.04]] }));
     const u = underAt(s);
-    skin.push(...K.flyingSurface({ at: u, spans: far ? [-0.25, 0.8] : [-0.25, 0, 0.4, 0.75, 0.8], normal: u.normal, K: far ? 2 : 8, uvUp: F.down, uvDown: F.down }).fixed);
+    skin.push(...K.flyingSurface({ at: u, spans: far ? [-0.25, 0.8] : [-0.05, 0.4, 0.75, 0.8], normal: u.normal, K: far ? 2 : 8, uvUp: F.down, uvDown: F.down }).fixed);
     yield;
     if (!far) skin.push(...K.fillet({ body: BODY, at: u, normal: u.normal, from: -0.25, r: 0.1, K: 8, M: 3, uvUp: F.down, uvDown: F.down }));
     if (far) continue;
@@ -117,14 +122,14 @@ export function* steps({ far = false } = {}) {
   }
 
   // the fin and its rudder
-  const f = F.fin({ at: finAt(), far, single: true, spans: [-0.3, 0, 0.3, 1.3, 2.2, 2.9, 3.05], wicks: 2, cut: RUDDER });
+  const f = F.fin({ at: finAt(), far, single: true, spans: [far ? -0.3 : -0.04, 0.3, 1.3, 2.2, ...tipSpans(3.05, 0.29)], wicks: 2, cut: RUDDER });
   skin.push(...f.fixed);
   yield;
   if (!far) skin.push(...K.fillet({ body: BODY, at: finAt(), normal: finAt().normal, from: -0.3, r: 0.2, out: 0.28, to: RUDDER.a - 0.03, K: 12, uvUp: F.up, uvDown: F.up }));
   if (f.moving) { dark.push(...f.dark); F.mover(out, 'rudder', f.moving, f.hinge.origin, f.hinge.axis, { yaw: 22 * DEG, max: 26 * DEG }); }
 
   yield;
-  const nz = K.nozzle({ x: 0, y: PIPE_Y, start: 6.95, exit: 7.85, r0: 0.53, r1: 0.42, pipeEnd: 6.0, tail: TAIL_Z, inner: false, n: far ? 8 : 28, far });
+  const PIPE = { x: 0, y: PIPE_Y, start: 6.95, exit: 7.85, r0: 0.53, r1: 0.42 }, nk = K.nozzle({ ...PIPE, pipeEnd: 6.0, tail: TAIL_Z, inner: false, n: far ? 8 : 28, far }), nz = far ? nk : plainPipe(nk, PIPE);          // (a plain cone, as its age had: no petals)
   dark.push(...nz.dark);
   // The pipe ends in two eyelids, as an early afterburning engine's does: shut to a flat oval at rest, they open to
   // the pipe's full round as the burner lights (`thrust`). Each is built shut, so its drive opens it.
@@ -134,12 +139,12 @@ export function* steps({ far = false } = {}) {
     F.mover(out, up > 0 ? 'eyelidTop' : 'eyelidBottom', lid, pivot, [1, 0, 0], { thrust: -up * EYELID.shut, max: EYELID.shut, material: 'nozzles' });
   }
   yield;
-  const can = K.canopy({ hood: CAN, bowZ: BOW_Z, hoops: [-4.05, -3.5], struts: [48], bow: 0.045, hoop: 0.03, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: F.uvTop, far });
+  const can = pane({ hood: CAN, hoops: [-4.05, -3.5], bow: 0.045, hoop: 0.03, uvSkin: F.uvTop, far });
   yield;
   const c = far ? null : K.crew({ head: HEAD, hood: CAN });          // (no pilot in the far shape: nobody can see one from there)
   if (!far) {
     skin.push(can.fairing);
-    dark.push(...K.probes(BODY, [-6.5], 0.8), ...[1, -1].flatMap(s => K.louvres({ x0: s * 0.2, x1: s * 0.46, z: 5.7, n: 4, rake: 0.1, skinY: BODY.topY })),
+    dark.push(...K.probes(BODY, [-6.5], 0.8), ...[1, -1].flatMap(s => vents({ x0: s * 0.3, x1: s * 0.44, z: 5.35, n: 7, gap: 0.085, deep: 0.035, skinY: BODY.topY })),
     K.pitot([TIP_X + 0.14, wingY(TIP_X), -0.28], 0.6), K.blade(0, BODY.bottomY(-1.5, 0), -1.5, -1));
     out.frame = can.frame; out.seat = K.merge([c.seat, ...can.struts]);          // (no formation-light strips: its age had none)
   }
