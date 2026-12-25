@@ -139,7 +139,7 @@ export class Carrier {
     this.lights.value = (this.C.lights ?? true) ? 1 : 0.2;
     this.hull.visible = near; this.simple.visible = !near; (near ? this.hull : this.simple).matrixWorld.copy(this.body);
     if (!this.guard.count) {
-      this._lay(this.guard, () => { for (const [x, z, k] of ESCORTS) this._put(this.guard, _p.set(x, 0, z), 0, 0, k); const c = this.guard.instanceColor.array; for (let i = 0; i < ESCORTS.length; i++) { c[i * 3] = 0.72; c[i * 3 + 1] = 0.98; c[i * 3 + 2] = 1.3; } });          // (the enemy's escort is this shape too: ours are blue)
+      this._lay(this.guard, () => { for (const [x, z, k] of ESCORTS) this._put(this.guard, _p.set(x, 0, z), 0, 0, k); const c = this.guard.instanceColor.array; for (let i = 0; i < ESCORTS.length; i++) { c[i * 3] = 0.78; c[i * 3 + 1] = 0.97; c[i * 3 + 2] = 1.2; } });          // (the enemy's escort is this shape too: ours are blue)
       this._lay(this.squad, () => { for (const [x, z, turn, dy] of PARKED) this._put(this.squad, _p.set(x, DECK.y + dy, z), -turn * DEG, 0); const c = this.squad.instanceColor.array; for (let i = 0; i < PARKED.length; i++) { const k = 0.86 + 0.12 * Math.sin(i * 5); c[i * 3] = 0.8 * k; c[i * 3 + 1] = 0.7 * k; c[i * 3 + 2] = 0.58 * k; } });          // (the friends' blue, dulled to the grey of a deck: no two quite alike)
       this._lay(this.panel, () => this._panels()); this._lay(this.rope, () => this._ropes()); this.wasHeld = -1;
     }

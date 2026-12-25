@@ -4,16 +4,16 @@
 import * as THREE from 'three';
 import { withFar } from './effects.js';
 import { fleetWake } from './carrier-wake.js';
+import { escortShape, cargoShape } from './ships-shape.js';
 import { SHIP_SCALE } from './weapon-data.js';
 
 export const MAX_SHIPS = 6;
 // Each kind's wake: half her breadth and her length at the water, where her stem is (z), how far astern it is drawn (m, as drawn)
 export const WAKES = {
-  escort: [6.4 * SHIP_SCALE, 126 * SHIP_SCALE, -62 * SHIP_SCALE, 680], cargo: [8.6 * SHIP_SCALE, 166 * SHIP_SCALE, -82 * SHIP_SCALE, 640], breaker: [8.6 * SHIP_SCALE, 116 * SHIP_SCALE, -58 * SHIP_SCALE, 420],
+  escort: [7 * SHIP_SCALE, 126 * SHIP_SCALE, -62 * SHIP_SCALE, 680], cargo: [10.4 * SHIP_SCALE, 166 * SHIP_SCALE, -82 * SHIP_SCALE, 640], breaker: [8.6 * SHIP_SCALE, 116 * SHIP_SCALE, -58 * SHIP_SCALE, 420],
 };
 
-const GREY = [0.43, 0.47, 0.52], DECK = [0.27, 0.29, 0.32], HOUSE = [0.66, 0.69, 0.72], DARK = [0.1, 0.11, 0.13];
-const BLACK = [0.07, 0.09, 0.12], RUST = [0.42, 0.16, 0.1], TEAL = [0.1, 0.33, 0.36], SAND = [0.56, 0.47, 0.3], WHITE = [0.86, 0.86, 0.82];
+const HOUSE = [0.36, 0.385, 0.405], DARK = [0.05, 0.055, 0.065];
 
 // One box of a ship: w wide, h tall, l long, its middle at (x, y, z); the bow is toward -z. `plan` pinches the
 // box along its length (a width for each station from bow to stern) to make a pointed hull, and `keel` narrows
@@ -38,19 +38,10 @@ export function finish(out) {
   return g;
 }
 
-// The escort: a long grey hull, a gun forward, a bridge with a mast, one funnel, a missile box and a gun aft.
-export function buildEscortGeometry() {
-  const o = { pos: [], col: [] };
-  part(o, 15, 9, 132, 0, 3.5, 0, GREY, [0.04, 0.6, 0.94, 1, 1, 0.95, 0.72], 0.5);
-  part(o, 10, 0.6, 96, 0, 8.2, 6, DECK);
-  part(o, 7, 0.5, 7, 0, 8.4, -42, DARK); part(o, 6, 0.5, 6, 0, 8.4, 57, DARK);          // (the rings the two gun mounts turn on: the mounts are TURRETS, below)
-  part(o, 11, 8, 18, 0, 12.4, -18, HOUSE); part(o, 8, 4, 10, 0, 18.4, -17.5, HOUSE); part(o, 8.3, 1.2, 10.3, 0, 18.9, -17.5, DARK);
-  part(o, 1.3, 15, 1.3, 0, 27.5, -12, DARK); part(o, 8, 1, 1.6, 0, 33, -12, DARK);
-  part(o, 5, 9, 8, 0, 13, 8, HOUSE); part(o, 5.3, 2, 8.3, 0, 18.4, 8, DARK);
-  part(o, 10, 5, 20, 0, 10.9, 30, HOUSE);
-  part(o, 6.5, 4, 6.5, 0, 10.4, 47, DARK);
-  return finish(o);
-}
+// The escort: a long grey hull, a gun forward, a bridge with a mast, one funnel, a missile box and a gun aft. The cargo ship: a deep dark hull, boxes, the bridge aft.
+// Their shapes: src/ships-shape.js.
+export const buildEscortGeometry = () => escortShape();
+export const buildCargoGeometry = () => cargoShape();
 
 // The escort's two gun mounts, forward and aft, are pieces of their own so that they can turn to what they fire at
 // (round 6). TURRETS: where each stands on the hull (the ship's own metres, before SHIP_SCALE; the bow is toward
@@ -80,19 +71,6 @@ export function buildEscortPreview(yaw = 0.9, up = 0.3) {
     g.add(h, b);
   }
   return g;
-}
-
-// The cargo ship: a deep dark hull, blocks of cargo down the deck, and the bridge right aft.
-export function buildCargoGeometry() {
-  const o = { pos: [], col: [] };
-  part(o, 22, 12, 170, 0, 4.5, 0, BLACK, [0.06, 0.72, 1, 1, 1, 1, 0.86], 0.7);
-  part(o, 22.2, 1.6, 150, 0, 1, 4, RUST, [0.5, 0.92, 1, 1, 1, 1, 0.86], 0.9);
-  const cargo = [RUST, TEAL, SAND, TEAL, RUST];
-  for (let i = 0; i < 5; i++) part(o, 17, i % 2 ? 9 : 6.5, 21, 0, 10.5 + (i % 2 ? 4.5 : 3.25), -58 + i * 24, cargo[i]);
-  part(o, 1.4, 14, 1.4, 0, 17, -74, DARK);
-  part(o, 20, 15, 15, 0, 18, 66, WHITE); part(o, 20.4, 1.4, 15.4, 0, 22, 66, DARK);
-  part(o, 6, 8, 6, 0, 29.5, 70, DARK);
-  return finish(o);
 }
 
 const _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _m = new THREE.Matrix4(), _big = new THREE.Vector3(SHIP_SCALE, SHIP_SCALE, SHIP_SCALE);
