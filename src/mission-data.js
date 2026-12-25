@@ -50,7 +50,7 @@
 //                and `say`, a line as it becomes the next one)
 //                { type: 'find' } | { type: 'parts', kinds, count } | { type: 'drop', below } | { type: 'core' } | { type: 'clear' }: the fortress
 //     sky        the sky changes to this one as the phase begins, behind a pale veil
-//     mood       the music for this part, where the sound has moods ('boss'; a low run asks for 'low' by itself while nobody has seen the jet)
+//     mood       the music for this part, where the sound has moods ('boss', 'home'; a low run asks for 'low' by itself while nobody has seen the jet)
 //     checks     seconds into a long phase at which a checkpoint is noted; `back` is the notice when it is taken up there
 //     wake       true: everything on the ground is awake from here on
 //     groups     enemies to send in: { n, at (seconds into the phase), bearing (degrees right of the player's
@@ -542,7 +542,7 @@ export const MISSIONS = [
         goal: 'Fly home', plan: 'Get out from under it, and fly home',
         objective: { type: 'reach', within: 9500, least: 22 },       // (never so near already that the light is not seen)
         to: { x: 0, z: 0, name: 'Harrow' },
-        sky: 'dawn',
+        sky: 'dawn', mood: 'home',                    // (its own quiet music, 'home-firstlight')
         friends: { n: 2, at: 5, bearing: 24, distance: 260, hold: 30, say: 'w10Home', toast: 'Ember Two and Three, on your wing' },
         tips: [{ at: 2.5, toast: 'The storm is breaking up', say: 'm10Light' }, { at: 15, say: 'm10Home' }],
       },

@@ -56,6 +56,8 @@ export const SFX = {
   stormLoop: { gain: 0.5, files: ["stormloop-1"], loop: true },
   fortressLoop: { gain: 0.6, files: ["fortressloop-1"], loop: true },
   fortressFall: { gain: 0.9, files: ["fortressfall-1"] },
+  beamStart: { gain: 0.75, files: ["beamstart-1"] },
+  bombDrop: { gain: 0.7, files: ["bombdrop-1"] },
 };
 
 // who is speaking, as shown beside the words on screen
@@ -532,9 +534,6 @@ export const VOICE = {
   wFlak: { who: 'wing', lines: [
     ["Flak. Breaking off.", "wflak-1a"],
   ] },
-  m8Brief1: { who: 'awacs', lines: [
-    ["It is not over yet, Ember One. Three transports are crossing to Harrow with everything we have left, and they carry no weapons.", "m8brief1-1a"],
-  ] },
   m8Brief2: { who: 'awacs', lines: [
     ["Flights will come at them from every side. Read your radar, choose which to meet, and meet it early.", "m8brief2-1a"],
   ] },
@@ -567,9 +566,6 @@ export const VOICE = {
   ] },
   e8Ace: { who: 'enemy', lines: [
     ["Leave the transports to the others. Ember One is mine.", "e8ace-1a"],
-  ] },
-  m9Brief1: { who: 'awacs', lines: [
-    ["Ember One, Sundial. Their fuel is in a cove behind Kiln Head, and there are radars all along the way in.", "m9brief1-1a"],
   ] },
   m9Brief2: { who: 'awacs', lines: [
     ["Stay under one hundred and fifty metres and out of their beams, and they will never know you were there.", "m9brief2-1a"],
@@ -670,9 +666,66 @@ export const VOICE = {
   bNoFlares: { who: 'jet', lines: [
     ["Flares are out. Turn hard.", "bnoflares-1a"],
   ] },
+  mJammer: { who: 'awacs', lines: [
+    ["There is a jammer with them, Ember One. It hides the others. Take the jammer first.", "mjammer-1a"],
+  ] },
+  mJamDown: { who: 'awacs', lines: [
+    ["Jammer is down. We can see them all again.", "mjamdown-1a"],
+  ] },
+  mGunship: { who: 'awacs', lines: [
+    ["Gunship, down low. Its belly is armour. Hit it from above.", "mgunship-1a"],
+  ] },
+  m8Brief3: { who: 'awacs', lines: [
+    ["Their fighters keep coming, and no airfield of theirs is in reach. Now three unarmed transports have to cross to Harrow.", "m8brief3-1a"],
+  ] },
+  m9Brief3: { who: 'awacs', lines: [
+    ["There is fuel in a cove behind Kiln Head, Ember One, more than any airfield could burn. Something big drinks there. Burn it.", "m9brief3-1a"],
+  ] },
+  m10Brief1: { who: 'awacs', lines: [
+    ["Now we know where their fighters come from. Not an airfield, Ember One. A ship. It flies, and it is inside that storm.", "m10brief1-1a"],
+  ] },
+  m10Brief2: { who: 'awacs', lines: [
+    ["Find it, take its guns, take its engines, and put it in the sea. Ember Two goes with you. After this one, we can all go home.", "m10brief2-1a"],
+  ] },
+  m10Echo: { who: 'awacs', lines: [
+    ["I have an echo in that cloud. It comes and goes. Fly to the mark, and watch the lightning.", "m10echo-1a"],
+  ] },
+  m10Flash: { who: 'awacs', lines: [
+    ["There, in the lightning! Did you see the size of it?", "m10flash-1a"],
+  ] },
+  m10Guns: { who: 'awacs', lines: [
+    ["Guns and launchers first, Ember One. Then we can live near it.", "m10guns-1a"],
+  ] },
+  m10Engines: { who: 'awacs', lines: [
+    ["Now its engines. Three gone, and it cannot hold itself up.", "m10engines-1a"],
+  ] },
+  m10Sink: { who: 'awacs', lines: [
+    ["It is going down into the storm. Stay with it, Ember One. Do not let it get away in there.", "m10sink-1a"],
+  ] },
+  m10Light: { who: 'awacs', lines: [
+    ["Would you look at that. The storm is breaking up.", "m10light-1a"],
+  ] },
+  m10Home: { who: 'awacs', lines: [
+    ["Come home, Ember One. Fly toward the light. We have left the runway clear for you.", "m10home-1a"],
+  ] },
+  m10Win: { who: 'awacs', lines: [
+    ["Harrow has you in sight, Ember One. There are a lot of people standing on that runway.", "m10win-1a"],
+  ] },
+  w10Two: { who: 'wing', lines: [
+    ["Ember Two, on your wing. I would not miss this for anything.", "w10two-1a"],
+  ] },
+  w10Dry: { who: 'wing', lines: [
+    ["That is me out of missiles. Finish it for both of us, Ember One.", "w10dry-1a"],
+  ] },
+  w10Home: { who: 'wing', lines: [
+    ["Nobody at home is going to believe a word of this.", "w10home-1a"],
+  ] },
+  e10Down: { who: 'enemy', lines: [
+    ["Take us down into the weather. Let him follow, if he dares.", "e10down-1a"],
+  ] },
 };
 
 // music, in audio/music/: each track and the level that evens out its loudness. title and fight are the title
 // screen and the flying; hangar is the hangar and the briefing; debrief follows a mission; sting holds the two
 // short pieces played once when a mission is won or lost.
-export const MUSIC = {"title": [["title-sundown", 0.61]], "fight": [["fight-afterburner", 0.55], ["fight-bandits", 0.65], ["fight-ironwing", 0.56], ["fight-vanguard", 0.52]], "boss": [["boss-leviathan", 0.53]], "brief": [["brief-coldlight", 1.1]], "debrief": [["debrief-afterglow", 1.12]], "hangar": [["hangar-standby", 0.68]], "low": [["low-undertow", 1.07]], "storm": [["storm-thunderhead", 0.58]], "sting": {"lose": ["sting-lose", 0.92], "takeoff": ["sting-takeoff", 0.79], "win": ["sting-win", 0.98]}};
+export const MUSIC = {"title": [["title-sundown", 0.61]], "fight": [["fight-afterburner", 0.55], ["fight-bandits", 0.65], ["fight-ironwing", 0.56], ["fight-vanguard", 0.52]], "boss": [["boss-leviathan", 0.53]], "brief": [["brief-coldlight", 1.1]], "debrief": [["debrief-afterglow", 1.12]], "hangar": [["hangar-standby", 0.68]], "home": [["home-firstlight", 0.9]], "low": [["low-undertow", 1.07]], "storm": [["storm-thunderhead", 0.58]], "sting": {"lose": ["sting-lose", 0.92], "takeoff": ["sting-takeoff", 0.79], "win": ["sting-win", 0.98]}};
