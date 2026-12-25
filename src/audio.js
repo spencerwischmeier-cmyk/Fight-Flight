@@ -910,7 +910,8 @@ export class Sound {
   _gunStop() {
     const g = this.gun;
     if (g.voice && SFX.gunTail) this.play('gunTail', { gain: 1 });      // the last rounds rolling away
-    if (g.voice) { g.voice.gain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.025); try { g.voice.src.stop(this.ctx.currentTime + 0.15); } catch (e) { /* ended already */ } g.voice = null; }
+    const over = this.clock - (g.at ?? 0) > 0.36;      // (its rounds are out: the echo may roll off by itself)
+    if (g.voice) { g.voice.gain.gain.setTargetAtTime(0, this.ctx.currentTime, over ? 0.16 : 0.035); try { g.voice.src.stop(this.ctx.currentTime + (over ? 0.8 : 0.2)); } catch (e) { /* ended already */ } g.voice = null; }
     g.next = 0;
   }
 
@@ -955,9 +956,10 @@ export class Sound {
     this.prevBrake = brake;
     if (SFX.rattle && !dead && (f.low ?? 0) > 0.6 && (this.cool.rattle ?? 0) <= this.clock) { this.cool.rattle = this.clock + 1.4; this.play('rattle', { gain: 0.5 + 0.5 * f.low }); }
 
-    // the gun: a burst that repeats for as long as rounds are going out
+    // the gun: a burst that repeats for as long as rounds are going out (the recording is half a second of rounds and
+    // half of echo: the next begins as the rounds end, or a long burst would stutter)
     const firing = !dead && cb.gunT != null && cb.now - cb.gunT < 0.09;
-    if (firing) { if (this.clock >= this.gun.next) { this.gun.voice = this.play('gun', { gain: 1, vary: 0.03 }); this.gun.next = this.clock + 0.72; } }
+    if (firing) { if (this.clock >= this.gun.next) { this.gun.voice = this.play('gun', { gain: 1, vary: 0.03 }); this.gun.at = this.clock; this.gun.next = this.clock + 0.42; } }
     else if (this.gun.next) this._gunStop();
 
     // lock-on: beeps that close up as the lock builds, then a steady quick pip
@@ -971,7 +973,7 @@ export class Sound {
     } else T.lock = 0;
     T.wasLocked = cb.locked;
 
-    // missile warning: a two-tone alarm, quicker as it closes
+    // missile warning: a two-tone alarm, quicker as it closes, and climbing in pitch over the last second and a half: the moment to break
     let near = 1e9, side = 0;
     for (const ms of cb.missiles) {
       if (!ms.alive || ms.mine) continue;
@@ -982,7 +984,7 @@ export class Sound {
     }
     if (near < 1e9 && !dead) {
       T.warn -= dt;
-      if (T.warn <= 0) { T.flip = !T.flip; const every = clamp(near / 6000, 0.09, 0.3); this.from?.pan.setTargetAtTime(clamp(side * 1.1, -0.85, 0.85), c.currentTime, 0.03); this.beep(T.flip ? 980 : 740, every * 0.8, 0.34, 'square', 0, 0, this.from); T.warn = every; this._note('tone', 'missile'); }
+      if (T.warn <= 0) { T.flip = !T.flip; const every = clamp(near / 6000, 0.09, 0.3); this.from?.pan.setTargetAtTime(clamp(side * 1.1, -0.85, 0.85), c.currentTime, 0.03); this.beep((T.flip ? 980 : 740) * (1 + 0.3 * clamp(1 - near / 1400, 0, 1)), every * 0.8, 0.34, 'square', 0, 0, this.from); T.warn = every; this._note('tone', 'missile'); }
       if (near < 900) this.say('bMissile', { pri: 6, every: 2.5, ttl: 1 });
     } else T.warn = 0;
     this._duck(near < 1e9 && !dead);

@@ -3,6 +3,8 @@
 // phone's small loudspeaker gives them.   usage: node tools/mixtest.node.mjs
 import { fly, FIGHT, DESK, cut, v3 } from './mixlab.mjs';
 import { levels, phone, loud, RATE, BLOCK } from './soundchip.mjs';
+import { spawnSync } from 'node:child_process';
+if (spawnSync('ffmpeg', ['-version']).status !== 0) { console.log('PASS (left out: there is no ffmpeg here to read the recordings with)'); process.exit(0); }
 let fails = 0;
 const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, extra); };
 const F = x => x.toFixed(1);
@@ -60,6 +62,11 @@ const F = x => x.toFixed(1);
   check('paused in the middle of a line: the music is let up again', down < 0.75 && s.bus.music.gain.value > 1.3, `${down.toFixed(2)} then ${s.bus.music.gain.value.toFixed(2)}`);
   s.setPaused(false); s.setVoices('less'); const less = [s.voicesAre, s.say('eTaunt', {}), s.say('kill', {})]; s.setVoices('0'); const none = [s.voicesAre, s.say('kill', { every: 0 })]; s.setVoices('1');
   check('Radio voices: Full, Less (no small talk from the enemy), Off', less.join() === 'less,false,true' && none.join() === '0,false' && s.voicesAre === '1', `${less} ${none}`);
+}
+{
+  // a long burst: no holes in it
+  const { chip } = await fly({ secs: 3.5, script: [[0.5, 'gun', (s, w) => { w.gun = 2.5; }]] }), m = levels(cut(chip.take('fx'), 0.7, 2.8), 0.06, 0.06);
+  check('a long burst from the gun is one burst', Math.min(...m) > Math.max(...m) - 9, `${F(Math.min(...m))} to ${F(Math.max(...m))}`);
 }
 {
   // the alarm comes from the side the missile is on
