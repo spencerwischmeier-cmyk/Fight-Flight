@@ -36,7 +36,11 @@ async function newPage(w, h) {
 // ---- the real page, worked by touch
 {
   const page = await newPage(844, 390);
-  const tap = async sel => { const b = await (await page.$(sel)).boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await sleep(350); };
+  // (round 11: the test waits for the GAME, not the clock. An aircraft is built a step a frame, so after a tap the page
+  // draws two frames and whatever is being built for the showroom is let finish; a row of a list that scrolls is brought
+  // into its window before the finger goes down)
+  const settled = async () => { await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))); await page.waitForFunction('window.__game.hangar.waiting === null', { timeout: 20000, polling: 100 }).catch(() => {}); };
+  const tap = async sel => { if (sel.includes('data-jet=')) await page.$eval(sel, e => e.scrollIntoView({ block: 'nearest' })); const b = await (await page.$(sel)).boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await sleep(300); await settled(); };
   const state = () => page.evaluate(() => {
     const g = window.__game, p = g.progress;
     return { open: !document.getElementById('hangar').hidden, start: !document.getElementById('start').hidden, flying: document.body.classList.contains('flying'), worn: g.jet.paintId, chosen: p.selected.paint,

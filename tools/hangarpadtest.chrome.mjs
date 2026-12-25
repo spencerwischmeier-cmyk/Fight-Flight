@@ -36,8 +36,10 @@ async function newPage(w, h) {
 // ---- the real page: controller, keys, a flight, a restart
 {
   const page = await newPage(844, 390);
+  // (round 11: wait for the game, not the clock: two frames drawn, and whatever aircraft is being built is whole)
+  const settled = async () => { await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))); await page.waitForFunction('window.__game.hangar.waiting === null', { timeout: 20000, polling: 100 }).catch(() => {}); };
   // (a row of the list of aircraft may be scrolled out of sight: bring it into the list's window before the finger goes down)
-  const tap = async sel => { if (sel.includes('data-jet=')) await page.$eval(sel, e => e.scrollIntoView({ block: 'nearest' })); const b = await (await page.$(sel)).boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await sleep(350); };
+  const tap = async sel => { if (sel.includes('data-jet=')) await page.$eval(sel, e => e.scrollIntoView({ block: 'nearest' })); const b = await (await page.$(sel)).boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await sleep(300); await settled(); };
   const state = () => page.evaluate(() => {
     const g = window.__game, p = g.progress;
     return { open: !document.getElementById('hangar').hidden, start: !document.getElementById('start').hidden, flying: document.body.classList.contains('flying'), worn: g.jet.paintId, chosen: p.selected.paint,
@@ -107,7 +109,7 @@ async function newPage(w, h) {
       // (round 6: a shape is built only when the ring has rested on its row: count what is built from here on, and
       // wait for the ring's rest before asking what is on show)
       await pad(() => { const j = window.__game.jet, was = j.setAirframe.bind(j); window.__built = 0; j.setAirframe = (...a) => { window.__built++; return was(...a); }; });
-      const rested = () => page.waitForFunction('window.__game.hangar.waiting === null', { timeout: 8000 }).catch(() => {});
+      const rested = settled;
       ok = await pad(async () => (await window.__walk('[data-hg-tab="jets"]')) && (await window.__press(0), true));
       let w = await pad(() => window.__walk('[data-jet="dl9"]')); await rested(); let a = await at();
       check('pad: the D-pad walks down the list of aircraft, and the one it stops on is put on show', ok && w && a.shown === 'dl9' && a.flown === 'sf26' && a.focus === 'dl9' && await inView('[data-jet="dl9"]'), JSON.stringify(a));
