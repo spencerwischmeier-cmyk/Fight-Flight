@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
 import { tipped, tipSpans } from './tips.js';
-import { plate, vents } from './vents.js';
+import { aerial, plate, vents } from './vents.js';
 
 const { DEG, lerp, clamp, uvTop, uvBottom, uvTail } = K;
 const gauss = x => Math.exp(-x * x);
@@ -149,7 +149,7 @@ export function* steps({ far = false } = {}) {
   if (!far && !K.GRADE.plain) for (const s of [1, -1]) for (const [z0, z1] of [[3.4, 4.7], [4.75, 6.3]]) skin.push(plate({ body: BODY, sign: s, z0, z1, a0: -76, a1: -30, proud: 0.014, bevel: 0.025, across: 3, along: 2, uv: uvBottom }));          // the engine's doors
   if (!far) dark.push(...K.probes(BODY, [-7.4, -7.05]), ...K.muzzle({ x: 0.2, y: bottomY(-6.3, 0.2) - 0.03, z: -6.4, r: 0.03, skinY: bottomY, up: -1 }),
     ...[1, -1].flatMap(s => vents({ x0: s * 0.1, x1: s * 0.46, z: 4.9, n: 3, gap: 0.21, deep: 0.06, rake: 0.3, skinY: topY })),
-    K.blade(0, topY(2.6, 0), 2.6, 1), K.blade(0, bottomY(-4.4, 0), -4.4, -1));
+    aerial('shark', 2.6, topY), K.blade(0, bottomY(-4.4, 0), -4.4, -1));
 
   Object.assign(out, {
     skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, nozzles: K.merge(shell), bores: nz.bore, discs: [nz.disc],

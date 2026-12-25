@@ -15,7 +15,7 @@ Node: `node tools/aircrafttest.node.mjs <id>`. What still gives each one away as
 | `src/aircraft/panes.js` | `flatScreen(hood, ...)`, `pane(...)`: windscreens of flat panes (round 13) | JETS |
 | `src/aircraft/tips.js` | `tipped(at, end, ...)`, `tipSpans(...)`: the ends of wings, tailplanes and fins; `fence(...)` | JETS |
 | `src/aircraft/slot.js`, `pipes.js` | `boxed(...)`, `lips(...)`: a slot exhaust; `plainPipe(...)`: a smooth cone in place of petals | JETS |
-| `src/aircraft/vents.js` | `vents(...)` (louvres; one patch on a friend), `scoop(...)`, `plate(...)` (armour, bolted-on panels) | JETS |
+| `src/aircraft/vents.js` | `vents(...)` (louvres; one patch on a friend), `scoop(...)`, `plate(...)` (armour, bolted-on panels), `aerial(...)` | JETS |
 | `src/aircraft/ashwing.js` | the first jet's tips and belly (round 14): `finTip`, `stabTip`, `underside(...)`; `door(...)`, an engine's door of 32 triangles, for any belly | JETS |
 | `src/aircraft/eyelids.js` | the CJ-3's two eyelids, the ring they close on and their hinges | JETS |
 | `src/aircraft/gear.js`, `stores.js`, `hurt.js` | undercarriage, wells and bay doors; missiles; damage | DETAIL |
@@ -117,13 +117,13 @@ Mended in round 14:
     two tail booms have fewer sides, so it is 96 triangles lighter than before. 29. The FS-17 has engine doors too.
 30. TB-12: the bubble is 4.5 cm lower and 34 cm shorter (the pilot sits 2.5 cm lower; the bow stands 6 cm nearer, or it would cross the
     head-up glass). 31. CJ-3: the eyelids stood off the pipe with daylight between; their front edge now runs forward over it, and a ring and two hinges close the rest.
+32. The one blade aerial on every back: now a low shark's fin (`dl9 vg31`), a flat puck (`fs17 st44`), a tall mast (`tb12`); `aerial(...)` in `vents.js`.
 
 Still there, worst first (looked at again beside the reference sheet, from ahead, behind, above, below and at 60 m):
 1. The petals of `sf26 vg31 fs17 dl9` still look alike; white ceramic inside one of them (a matter of paint) would help. Petals with saw-tooth ends were tried on
    the FS-17: ragged from behind, taken out.
-2. The blade aerial behind the cockpit is the same blade on every aircraft that has one.
-3. The FS-17's and the SF-26's fin tops are painted as if they were straight; the outlines the painter gets (`TAIL`, `STAB`) still have the old corners.
-4. The struts of the flat windscreens are not seen from the seat (`src/aircraft/cockpits.js`, FOES): two thin bars would be right.
+2. The FS-17's and the SF-26's fin tops are painted as if they were straight; the outlines the painter gets (`TAIL`, `STAB`) still have the old corners.
+3. The struts of the flat windscreens are not seen from the seat (`src/aircraft/cockpits.js`, FOES): two thin bars would be right.
 
 For DETAIL (small parts): the splitter plates want a row of bleed holes.
 For LOOK (skin): the inside of the pipe petals and the boat tails want heat staining that fades forward; radomes one shade off the

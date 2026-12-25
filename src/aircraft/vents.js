@@ -35,3 +35,17 @@ export function plate({ body, sign = 1, z0, z1, a0, a1, proud = 0.025, bevel = 0
     return [sign * (x + n[0] * h), y + n[1] * h, z + n[2] * h];
   })), uv, null, [0, body.fus(zm).yc, zm]);
 }
+
+// Aerials on an aircraft's back (round 14): the kit's one blade stood on all of them. A lens in section, like the blade: 'shark' is
+// long, low and swept, 'mast' tall and thin as on an older aircraft; 'puck' is a flat round dome.
+const AERIALS = { shark: { high: 0.12, root: [-0.3, 0.22], tip: [0.06, 0.24], t: 0.022 }, mast: { high: 0.3, root: [-0.09, 0.07], tip: [0.05, 0.12], t: 0.012 } };
+export function aerial(kind, z, skinY, x = 0) {
+  const y = skinY(z, x);
+  if (kind === 'puck') {
+    const ring = (r, h) => Array.from({ length: 11 }, (_, i) => { const a = Math.PI * 2 * i / 10, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r * 1.2; return [px, skinY(pz, px) + h, pz]; });
+    return K.surface([ring(0.13, -0.01), ring(0.105, 0.028), ring(0.004, 0.042)], K.DARK_UV, [0, 1, 0]);
+  }
+  const { high, root, tip, t } = AERIALS[kind], row = (h, [a, b], w) => [[0, a], [w, K.lerp(a, b, 0.4)], [0, b], [-w, K.lerp(a, b, 0.4)], [0, a]].map(([dx, dz]) => [x + dx, h < 0 ? skinY(z + dz, x) + h : y + h, z + dz]);
+  const top = row(high, tip, t * 0.5);
+  return K.merge([K.surface([row(-0.03, root, t), top], K.DARK_UV, null, [x, y + high * 0.45, z]), K.surface([[top[0], top[1]], [top[3], top[2]]], K.DARK_UV, [0, 1, 0])]);
+}
