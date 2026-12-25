@@ -400,6 +400,7 @@ export function install() {
   let wingAt = 0;
   on('begin', opts => { sortie = opts?.mode ?? 'free'; wing = null; wingAt = 0; fitWingman(false); });
   on('friend:down', () => { wingAt = game.time + 30; });
+  on('eject', who => { if (who?.friend) radio('mChute', { pri: 3, every: 20, wait: 2.5, ttl: 8 }); });
   on('friend:gone', () => { wingAt = game.time + 30; });
   on('tick', (dt, input, time) => { if (wingman && time >= wingAt && sortie === 'free' && combat.friendsAlive === 0) fitWingman(true); });
   // (a friend's missile, or one sent after a friend, is heard from where it is: never the player's own launch or a warning)

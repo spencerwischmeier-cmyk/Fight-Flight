@@ -305,6 +305,7 @@ export const LINES = {
   mJammer: ['awacs', 'There is a jammer with them, Ember One. It hides the others. Take the jammer first.'],
   mJamDown: ['awacs', 'Jammer is down. We can see them all again.'],
   mGunship: ['awacs', 'Gunship, down low. Its belly is armour. Hit it from above.'],
+  mChute: ['awacs', 'Good chute. Rescue is on the way.'],          // (a friend shot down has got out)
   // the wingman ("Ember Two"; speaker 'wing'), shown as words until recorded
   wJoin: ['wing', 'On your wing, Ember One.'],
   wFox: ['wing', 'Missile away.'],

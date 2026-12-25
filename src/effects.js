@@ -168,7 +168,7 @@ export class Ribbons {
     this.mesh = new THREE.Mesh(g, this.material);
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 4;
     this.items = Array.from({ length: count }, () => ({
-      used: false, open: false, len: 0, pts: new Float32Array(points * 3), born: new Float32Array(points),
+      used: false, open: false, len: 0, pts: new Float32Array(points * 3), born: new Float32Array(points), way: new Float32Array(points * 6),
       life: 3, w0: 0.3, w1: 4, strength: 0.7, shade: 1, last: -1e9, puff: 0, from: 0, gone: 0, dx: 0, dy: 0, dz: 0,
     }));
     this._t = new THREE.Vector3(); this._c = new THREE.Vector3(); this._s = new THREE.Vector3();
@@ -201,7 +201,10 @@ export class Ribbons {
     if (due) {
       if (r.len === 0) r.from = now;
       else if (r.len > 1) { const x = p.x - P[3], y = p.y - P[4], z = p.z - P[5], l = Math.sqrt(x * x + y * y + z * z) || 1; r.dx = x / l; r.dy = y / l; r.dz = z / l; }
-      P.copyWithin(3, 0, (this.N - 1) * 3); r.born.copyWithin(1, 0, this.N - 1);
+      P.copyWithin(3, 0, (this.N - 1) * 3); r.born.copyWithin(1, 0, this.N - 1); r.way.copyWithin(6, 0, (this.N - 1) * 6);
+      const W = r.way, curl = this.curl, wob = now * 2.3 + k, q = now * 9.7 + k * 2;          // how this length will wander off, a metre a second or two: slowly, and in curls
+      W[0] = Math.sin(wob) * curl; W[1] = Math.sin(wob * 1.7 + 1) * curl * 0.6; W[2] = Math.cos(wob * 1.3) * curl;
+      W[3] = Math.sin(q) * curl * 0.75; W[4] = Math.cos(q * 1.13) * curl * 0.75; W[5] = Math.cos(q) * curl * 0.75;
       r.len = Math.min(this.N, r.len + 1); r.last = now; r.born[0] = now;
     }
     P[0] = p.x; P[1] = p.y; P[2] = p.z;
@@ -209,7 +212,7 @@ export class Ribbons {
   close(k) { if (k >= 0) this.items[k].open = false; }
   shift(v) { for (const r of this.items) if (r.used) for (let i = 0; i < r.len; i++) { r.pts[i * 3] += v.x; r.pts[i * 3 + 2] += v.z; } }
   rebuild(cam, now) {
-    const N = this.N, wx = this.wind.x, wy = this.wind.y, wz = this.wind.z, curl = this.curl;
+    const N = this.N, wx = this.wind.x, wy = this.wind.y, wz = this.wind.z;
     const sun = this.sun; this.clock = now;
     let used = 0, top = 0;                      // top: one more than the highest trail touched (only that much is sent to the chip, and drawn)
     for (let k = 0; k < this.K; k++) {
@@ -223,20 +226,20 @@ export class Ribbons {
       for (; i < N; i++) {
         const j = Math.min(i, last), a = Math.max(0, j - 1), b = Math.min(last, j + 1);
         // where this bit of smoke has drifted to since it was left: with the wind, and wandering a little of its own
-        const secs = Math.max(0, now - r.born[j]), wob = r.born[j] * 2.3 + k;
-        // (a slow wander, and tighter curls that grow with its age: from a rope to a scrawl)
-        const tight = curl * 0.75 * Math.min(1, secs * 0.25), q = r.born[j] * 9.7 + k * 2;
-        const px = P[j * 3] + (wx + Math.sin(wob) * curl + Math.sin(q) * tight) * secs, py = P[j * 3 + 1] + (wy + Math.sin(wob * 1.7 + 1) * curl * 0.6 + Math.cos(q * 1.13) * tight) * secs, pz = P[j * 3 + 2] + (wz + Math.cos(wob * 1.3) * curl + Math.cos(q) * tight) * secs;
+        // (a slow wander, and tighter curls that grow with its age: from a rope to a scrawl. Which way each length goes was
+        // settled as it was laid: see feed. That was most of what this loop cost.)
+        const secs = Math.max(0, now - r.born[j]), tight = Math.min(1, secs * 0.25) * secs, W = r.way, q = j * 6;
+        const px = P[j * 3] + (wx + W[q]) * secs + W[q + 3] * tight, py = P[j * 3 + 1] + (wy + W[q + 1]) * secs + W[q + 4] * tight, pz = P[j * 3 + 2] + (wz + W[q + 2]) * secs + W[q + 5] * tight;
         this._t.set(P[a * 3] - P[b * 3], P[a * 3 + 1] - P[b * 3 + 1], P[a * 3 + 2] - P[b * 3 + 2]);
         this._c.set(cam.x - px, cam.y - py, cam.z - pz);
         this._s.crossVectors(this._t, this._c);
         const age = Math.min(1, secs / r.life), l = this._s.length() || 1, cd = this._c.length(), end = i > last || age >= 1;
         // never thinner than about a pixel, so a trail still reads from miles away
-        const thick = r.puff > 0 ? r.puff * Math.exp((r.from - r.born[j]) * 3.2) : 0;          // (where the motor lit)
-        const w = end ? 0 : Math.max(r.w0 + r.w1 * Math.pow(age, 0.6) * (1 + thick) + thick * 1.1 * Math.min(1, secs * 2.5), cd * 0.0011) / l, o = (base + i) * 6;
+        const thick = r.puff > 0 && r.born[j] - r.from < 1.5 ? r.puff * Math.exp((r.from - r.born[j]) * 3.2) : 0;          // (where the motor lit)
+        const w = end ? 0 : Math.max(r.w0 + r.w1 * Math.sqrt(age) * (1 + thick) + thick * 1.1 * Math.min(1, secs * 2.5), cd * 0.0011) / l, o = (base + i) * 6;
         this.pos[o] = px + this._s.x * w; this.pos[o + 1] = py + this._s.y * w; this.pos[o + 2] = pz + this._s.z * w;
         this.pos[o + 3] = px - this._s.x * w; this.pos[o + 4] = py - this._s.y * w; this.pos[o + 5] = pz - this._s.z * w;
-        const live = end ? 0 : Math.min(0.95, r.strength * (1 + 0.5 * thick)) * Math.pow(1 - age, 1.5) * Math.min(1, i / 1.5) * (j === last && r.len < N ? 0 : 1);          // (nothing at the very point it began: it comes in over the first length, not with a cut edge)
+        const live = end ? 0 : Math.min(0.95, r.strength * (1 + 0.5 * thick)) * (1 - age) * Math.sqrt(1 - age) * Math.min(1, i / 1.5) * (j === last && r.len < N ? 0 : 1);          // (nothing at the very point it began: it comes in over the first length, not with a cut edge)
         if (live > 0.002) any = true;
         // smoke right beside the camera thins out, so flying up your own missile trail does not blank the view
         const alpha = live * Math.min(1, Math.max(0, (cd - 10) / 80));
