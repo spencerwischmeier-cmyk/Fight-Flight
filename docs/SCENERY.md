@@ -144,7 +144,8 @@ Sky colours, sun, light on clouds, land and aircraft, lamps and the baked shadow
 Dusk starts so low that it has less than a degree to go before it would be night; seen from low down the sun then all but touches the sea.
 
 - The later hour is worked out ahead, a little a frame (`prepareSky` of a briefing, the title screen when it is idle, or the first second of a flight); without it the sky simply stands still.
-  `atmo.pieces(name, preset)` does the table of colours in 18 parts, so a sky asked for in flight no longer costs one long frame.
+  `atmo.pieces(name, preset)` does the table of colours in 18 parts and `cloudSteps` (`sky-clouds.js`) the map of clouds in slices, so a sky asked for in flight
+  no longer costs a frame of a tenth of a second and another: about a hundred frames of 3 to 5 ms instead.
 - `changeSky` begins at the hour it is; photo mode comes back to the hour it was.
 - A sun lower than dusk's own leaves the cloud shadows where they lie (`0.0244` in four shaders): they would race over the sea.
 - For a staged picture: `game.scenery.hours.to(600)` (seconds flown). For a new sky with a low sun: a line in `LATE`, then `node tools/skyhourstest.node.mjs`.
@@ -248,7 +249,7 @@ only changes the light on the meshes instead of building them again.
   and bends; the chop is the wave texture at three unrelated scales and angles. All wave numbers are whole numbers of waves in 65,536 m,
   so nothing jumps at the world's seam: keep them whole. What is smaller than a pixel turns into roughness or an average tone. Foam is
   on crests higher than `BREAK_AT` (lower is more foam; now 3.6% of the surface) and `FOAM_MEAN` is its tone far off: change both together.
-- The deck's underside hangs in lumps: `ragged` in the preset's `cloud` block (a share of 5,000 m), read by `cloudAt` too.
+- The deck's underside hangs in lumps: `ragged` in the preset's `cloud` block (a share of 5,000 m), read by `cloudAt` too. Under 0 it is the other way round: a heap is filled in at its foot (noon, -0.45), so it sits on one flat base.
 - A free flight starts in open air: no tower stands within 2.7 km of its first 6 km (check it if the towers' noise is changed).
 
 ## The harbour towns, fields, roads and woods (round 9)
