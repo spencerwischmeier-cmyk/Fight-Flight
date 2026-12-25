@@ -16,7 +16,6 @@ import { MOMENT } from '../src/moment.js';
 import { SKIES, duskFrom } from '../src/sky.js';
 import { makeSkyClouds } from '../src/sky-clouds.js';
 import { makeSkyChange } from '../src/sky-change.js';
-import { gradeFor } from '../src/grade.js';
 import { gradeBetween } from '../src/sky-grade.js';
 const root = path.resolve(import.meta.dirname, '..'), dir = path.join(root, 'shots/soft');
 fs.mkdirSync(dir, { recursive: true });
