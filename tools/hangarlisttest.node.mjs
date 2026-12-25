@@ -26,7 +26,8 @@ function tab({ x, y, w, h, gap, listW, owned, look }) {
     ...names.map((n, i) => ({ id: `tab:${n}`, x: x + i * tw, y, w: tw, h: 44 })),
     ...rows.map(r => ({ id: r.id, x, y: view.top + r.y0 - page.scroll, w: listW - 8, h: 44 })),
     ...(owned ? [{ id: 'prove', x, y: row2.y, w: w / 2 - 4, h: 44 }, { id: 'fly', x: x + w / 2 + 4, y: row2.y, w: w / 2 - 4, h: 44 }] : [{ id: 'try', x, y: row2.y, w: 88, h: 44 }, { id: 'buy', x: x + 96, y: row2.y, w: w - 96, h: 44 }]),
-    { id: 'back', x, y: y + h - 44, w, h: 44 },
+    // (round 12: "Take off" beside Back, with the aircraft flown on show)
+    { id: 'back', x, y: y + h - 44, w: owned ? w / 2 - 4 : w, h: 44 }, ...(owned ? [{ id: 'off', x: x + w / 2 + 4, y: y + h - 44, w: w / 2 - 4, h: 44 }] : []),
     ...(look ? [{ id: 'look', ...look, w: 128, h: 44 }] : []),
   ];
   // one press of the D-pad: the ring moves as the game moves it, and a row is brought into view as the page does
@@ -105,15 +106,7 @@ for (const [name, box] of [['a phone on its side (844 x 390)', { x: 510, y: 24, 
     const along = names.slice(0, -1).map(n => step(b, n, RIGHT));
     check(`${name}, looking closer: right goes along the looks in their order, to "Move" at the end`, along.join() === 'cockpit,tail,above,wheels,move', along.join());
   }
-  for (const [name, box] of [['a phone on its side (844 x 390)', { x: 510, y: 24, w: 306, h: 340 }], ['a small phone on its side (667 x 375)', { x: 356, y: 24, w: 283, h: 325 }], ['a phone held upright (390 x 844)', { x: 28, y: 420, w: 334, h: 396 }]]) {
-    // the Record tab: the tabs, two rows of medals, and at the bottom Back with "By aircraft" beside it
-    const { x, y, w, h } = box, tabs = ['jets', 'paint', 'upgrades', 'loadout', 'record'], half = (w - 8) / 2;
-    const b = [...tabs.map((n, i) => ({ id: `tab:${n}`, x: x + i * w / 5, y, w: w / 5, h: 44 })),
-      ...Array.from({ length: 12 }, (_, i) => ({ id: `medal${i}`, x: x + Math.floor(i / 2) * 50, y: y + 130 + (i % 2) * 50, w: 44, h: 44 })),
-      { id: 'back', x, y: y + h - 44, w: half, h: 44 }, { id: 'each', x: x + half + 8, y: y + h - 44, w: half, h: 44 }];
-    check(`${name}, the Record tab: "By aircraft" is one press along from Back, and Back one press from it`, step(b, 'back', RIGHT) === 'each' && step(b, 'each', LEFT) === 'back');
-    check(`${name}, the Record tab: both can be reached from the tabs and lead back up to them`, reach(b, 'tab:record').has('each') && reach(b, 'tab:record').has('back') && reach(b, 'each').has('tab:record'));
-  }
+  // (the Record tab, its groups and its foot are walked on the real markup by hangarbuytest.node.mjs)
 }
 console.log(fails ? `${fails} checks FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

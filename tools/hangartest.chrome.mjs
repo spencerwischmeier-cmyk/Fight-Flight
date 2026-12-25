@@ -88,7 +88,7 @@ async function newPage(w, h) {
   }
   // the hangar screen at phone sizes
   await page.evaluate(() => { const g = window.__flight.game; g.progress.wipe(); g.progress.earn(1800, 'test'); g.progress.kill(1, 'gun'); g.jet.setPaint(window.__paints[0]); });
-  for (const [name, w, h] of [['land', 844, 390], ['small', 667, 375], ['port', 390, 844]]) {
+  for (const [name, w, h] of [['land', 844, 390], ['small', 667, 375], ['port', 390, 844]].filter(z => !process.argv[3] || process.argv[3].includes(z[0]))) {
     await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
     await page.evaluate((w, h) => { const g = window.__flight.game; g.hangar.close(); g.hangar.open({ snap: true }); window.__flight.still({ w, h, cam: 'orbit', orbit: 2.45 }); }, w, h);
     await page.screenshot({ path: `shots/hangar-${name}-paint.png` });

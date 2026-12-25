@@ -12,7 +12,7 @@ const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PA
 const src = new URL('../src/', import.meta.url).pathname;
 const needs = file => {
   const seen = new Set(), out = new Set();
-  const go = f => { if (seen.has(f)) return; seen.add(f); for (const m of fs.readFileSync(f, 'utf8').matchAll(/^(?:import|export)\b[^'\n]*'([^'\n]+)';/gm)) if (m[1].startsWith('.')) go(path.resolve(path.dirname(f), m[1])); else out.add(m[1]); };
+  const go = f => { if (seen.has(f)) return; seen.add(f); for (const m of fs.readFileSync(f, 'utf8').matchAll(/^(?:import\b[^'\n]*|export\b[^'\n]*\bfrom\s+)'([^'\n]+)';/gm)) if (m[1].startsWith('.')) go(path.resolve(path.dirname(f), m[1])); else out.add(m[1]); };
   go(path.join(src, file));
   return { files: [...seen].map(f => path.basename(f)), out: [...out], kb: Math.round([...seen].reduce((n, f) => n + fs.statSync(f).size, 0) / 1024) };
 };
