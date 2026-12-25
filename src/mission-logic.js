@@ -9,7 +9,7 @@ export const SHIP = { cargo: true, escort: true };       // the kinds that are s
 export const TARGETS = { gun: 600, missile: 700, radar: 500, fuel: 400 };
 // (ward: each transport brought across, in an escort; seen: each time a radar gets a good look at the jet on a low
 // run, and unseen: the bonus for reaching the target without that happening once)
-export const SCORE = { gun: 250, clear: 2000, second: 10, damage: 4, loss: 1000, leak: 750, ward: 1200, seen: 500, unseen: 1500 };
+export const SCORE = { gun: 250, clear: 2000, second: 10, damage: 4, loss: 1000, leak: 750, ward: 1200, seen: 800, unseen: 1500 };
 // The words for whatever must not get through in a mission: bombers unless the mission says otherwise (`through`).
 const BOMBERS = { one: 'A bomber', many: 'bombers', row: 'Bombers through', why: 'Too many bombers got through' };
 export const leakWords = mission => mission?.through ?? BOMBERS;
@@ -178,7 +178,7 @@ export class MissionRun {
   wardDown(left, name = 'A transport') {
     if (this.over) return;
     this.wardsLost++;
-    if (left > 0) this.io.notice?.({ kind: 'bad', toast: `${name} is down: ${left === 1 ? 'one transport' : left + ' transports'} left`, say: this.mission.calls?.ward });
+    if (left > 0) this.io.notice?.({ kind: 'bad', toast: `${name} is down: ${left} left`, say: this.mission.calls?.ward });
   }
 
   // A radar has had a good look at the jet.
@@ -196,7 +196,7 @@ export class MissionRun {
     if (this.over) return;
     const friend = by === 'friend';
     if (how === 'site' || SHIP[kind]) {
-      if (how === 'site') { this.wrecked++; if (friend) this.friendWrecks++; else this.sitePoints += TARGETS[kind] ?? TARGETS.gun; }
+      if (how === 'site') { this.wrecked++; if (friend) this.friendWrecks++; else this.sitePoints += this.mission.worth?.[kind] ?? TARGETS[kind] ?? TARGETS.gun; }
       else {
         this.sunk++; if (friend) this.friendSunk++; else this.shipPoints += POINTS[kind];
         if (this.st && kind === 'cargo') this.st.sunk++;
@@ -385,7 +385,7 @@ export class MissionRun {
   }
 
   _tally(won) {
-    return { won, time: this.time, kills: this.kills, friendKills: this.friendKills, friendSunk: this.friendSunk, friendWrecks: this.friendWrecks, gunKills: this.gunKills, killPoints: this.killPoints, sunk: this.sunk, shipPoints: this.shipPoints, wrecked: this.wrecked, sitePoints: this.sitePoints, damage: this.damage, losses: this.losses, leaks: this.leaks, level: this.lim.level, wards: this.wards, across: won ? this.wards - this.wardsLost : 0, seen: this.seen, unseen: this.unseen, resumed: this.resumed };
+    return { won, time: this.time, kills: this.kills, friendKills: this.friendKills, friendSunk: this.friendSunk, friendWrecks: this.friendWrecks, gunKills: this.gunKills, killPoints: this.killPoints, sunk: this.sunk, shipPoints: this.shipPoints, wrecked: this.wrecked, sitePoints: this.sitePoints, damage: this.damage, losses: this.losses, leaks: this.leaks, level: this.lim.level, wards: this.wards, wardsLost: this.wardsLost, across: won ? this.wards - this.wardsLost : 0, seen: this.seen, unseen: this.unseen, resumed: this.resumed };
   }
 
   _end(won, why) {

@@ -65,6 +65,8 @@ export const MEDALS = [
   { id: 'clear-midnight-hold', name: 'Midnight Hold', mark: 'V', how: 'Clear the mission Midnight Hold.', test: r => cleared(r, 'midnight-hold') },
   { id: 'clear-cold-morning', name: 'Cold Morning', mark: 'VI', how: 'Clear the mission Cold Morning.', test: r => cleared(r, 'cold-morning') },
   { id: 'clear-long-shadows', name: 'Long Shadows', mark: 'VII', how: 'Clear the mission Long Shadows.', test: r => cleared(r, 'long-shadows') },
+  { id: 'clear-slow-freight', name: 'Slow Freight', mark: 'VIII', how: 'Clear the mission Slow Freight.', test: r => cleared(r, 'slow-freight') },
+  { id: 'clear-low-tide', name: 'Low Tide', mark: 'IX', how: 'Clear the mission Low Tide.', test: r => cleared(r, 'low-tide') },
   // proving flights: gold on one course, and gold on every course there is to fly
   { id: 'proving-gold', name: 'Gold run', mark: '◎', how: 'Fly a proving flight in gold time.', test: r => Object.values(r.proving ?? {}).includes('gold') },
   { id: 'proving-all', name: 'Proving ground', mark: '◎◎', how: provingWords(), test: r => PROVING.length > 0 && PROVING.every(c => gold(r, c)) },

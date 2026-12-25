@@ -32,7 +32,8 @@ export class Watch {
       if (d > out) { r.clear = false; continue; }
       if (ask) r.clear = !!this.sees(r);
       if (!r.clear) continue;
-      const w = up ? 1 / b.quick : (1 + 0.8 * (1 - d / b.reach)) / b.slow;        // (low and right on top of it, nearly twice as quick)
+      // (a little over the height is a warning, a lot is found out: a quarter of the pace just above it, all of it 150 m higher)
+      const w = up ? Math.min(1, 0.25 + 0.75 * (y - b.high) / 150) / b.quick : (1 + 0.8 * (1 - d / b.reach)) / b.slow;        // (low and right on top of it, nearly twice as quick)
       if (w > most) { most = w; this.in = r; }
     }
     if ((this.rest -= dt) > 0) { this.m = 0; this.in = null; return null; }

@@ -272,7 +272,7 @@ function mark() {
   let n = 0;
   const ph = run?.mission.low ? run.mission.phases[Math.max(0, run.phase)] : null;
   if (ph) {        // a low run points at the next turn of the way in, then at the place itself
-    const f = game.flight?.pos, near = v => f && Math.hypot(wrap(goal.x + v.x - f.x), wrap(goal.z + v.z - f.z)) < 1500;
+    const f = game.flight?.pos, near = v => f && Math.hypot(wrap(goal.x + v.x - f.x), wrap(goal.z + v.z - f.z)) < (v.near ?? 1500);
     while (ph.via && via < ph.via.length && near(ph.via[via])) via++;
     const to = ph.via?.[via] ?? ph.to, k = markPool[0], was = k.name;
     k.x = goal.x + to.x; k.y = to.y ?? 60; k.z = goal.z + to.z; k.name = to.name;
@@ -328,7 +328,7 @@ function lowTick(dt) {
     wakePost(by.post);
     run.spotted();
     game.sound?.beep?.(196, 0.4, 0.16, 'sawtooth');
-    io.notice({ kind: 'bad', toast: 'They have seen you: their guns are awake', say: 'm9Seen' });
+    io.notice({ kind: 'bad', toast: 'Seen: their guns are awake', say: run.mission.calls?.seen });
     const ch = run.mission.low.chase;
     if (ch && chased < (ch.most ?? 2)) { io.spawn({ ...ch, bearing: ch.bearings[chased % ch.bearings.length] }); chased++; }
   } else if (watch.in && watch.m > 0.08) {
@@ -340,7 +340,7 @@ function lowTick(dt) {
   if (m !== shown.high) { shown.high = m; ui.lowHigh.textContent = `${m} m`; }
   if (watch.above !== shown.above) { shown.above = watch.above; ui.low.classList.toggle('late', watch.above); }
   if (live !== shown.live) { shown.live = live; ui.lowBar.hidden = ui.lowWord.hidden = !live; }
-  if (lvl !== shown.beam) { shown.beam = lvl; ui.lowFill.style.transform = `scaleX(${lvl / 20})`; ui.lowBar.classList.toggle('late', lvl > 11); }
+  if (lvl !== shown.beam) { shown.beam = lvl; if (ui.lowFill?.style) ui.lowFill.style.transform = `scaleX(${lvl / 20})`; ui.lowBar.classList.toggle('late', lvl > 11); }
 }
 // The rings on the round radar at the foot of the display: how close each radar that is still asleep can see a jet
 // flying low. (Laid out as src/arsenal.js does it for friends; nothing is drawn from the cockpit, which has its own.)

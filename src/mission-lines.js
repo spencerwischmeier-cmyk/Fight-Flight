@@ -85,7 +85,7 @@ export const LINES = {
   m8Win: { who: 'awacs', text: 'The transports are over Harrow. Every crew aboard owes you one, Ember One.' },
 
   // ---- Mission 9, Low Tide (written in round 9: waiting for a recording)
-  m9Brief1: { who: 'awacs', text: 'Ember One, Sundial. Their fuel is in a cove behind Kiln Head, and three radars watch the way in.' },
+  m9Brief1: { who: 'awacs', text: 'Ember One, Sundial. Their fuel is in a cove behind Kiln Head, and there are radars all along the way in.' },
   m9Brief2: { who: 'awacs', text: 'Stay under one hundred and fifty metres and out of their beams, and they will never know you were there.' },
   m9Seen: { who: 'awacs', text: 'They have seen you. Get low and keep moving.' },
   m9Out: { who: 'awacs', text: 'The fuel is burning. Everything on that island is awake now. Get out, and stay low.' },

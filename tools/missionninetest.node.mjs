@@ -55,7 +55,7 @@ function toward(p) {
   return { d, ex, ey };
 }
 // the ground here and for the next few seconds
-const under = () => { const f = flight; let h = 0; for (const s of [0, 500, 1000, 1500, 2000]) h = Math.max(h, G(f.pos.x + f.forward.x * s, f.pos.z + f.forward.z * s)); return h; };
+const under = (reach = [0, 500, 1000, 1500, 2000]) => { const f = flight; let h = 0; for (const s of reach) h = Math.max(h, G(f.pos.x + f.forward.x * s, f.pos.z + f.forward.z * s)); return h; };
 function flares() { const c = combat; if (c.inbound > 0 && c.player.flares > 0) for (const m of c.missiles) if (m.alive && m.target === PLAYER_TARGET && m.pos.distanceTo(flight.pos) < 1100) { c.flare(); break; } }
 
 // the escort: whoever is nearest a transport, fighters and aces before drones
@@ -85,7 +85,7 @@ let off = 0;
 const lowPilot = (high = 110) => () => {
   const c = combat, f = flight, run = game.missions.run, mk = game.missions.marks[0];
   inp.x = inp.y = inp.boost = inp.brake = 0;
-  const land = under(), want = land > 0 ? land + 90 : high;
+  const land = under([0, 300, 600, 900]), want = land > 0 ? land + 70 : high;
   let to = mk;
   if (run.phase === 1) {
     const tank = game.missions.targets.find(e => e.alive && e.kind === 'fuel');
@@ -99,10 +99,13 @@ const lowPilot = (high = 110) => () => {
   }
   if (to) {
     const d = Math.hypot(wrap(to.x - f.pos.x), wrap(to.z - f.pos.z));
-    const a = toward({ x: f.pos.x + wrap(to.x - f.pos.x), y: f.pos.y + (want - f.pos.y) * clamp(d / 900, 0.6, 3), z: f.pos.z + wrap(to.z - f.pos.z) });
+    const a = toward({ x: f.pos.x + wrap(to.x - f.pos.x), y: f.pos.y, z: f.pos.z + wrap(to.z - f.pos.z) });
+    // (height is held by the nose against the horizon, not by where the mark is: a hard turn low down must not climb)
+    inp.y = clamp((clamp((want - f.pos.y) / 500, -0.12, 0.35) - f.forward.y) * 5, -1, 1);
+    if (Math.abs(a.ex) > 0.6 && f.speed > 330) inp.brake = 1;
     if (Math.abs(a.ex) < 0.3 && run.phase !== 1) inp.boost = 1;
   }
-  if (f.pos.y - land < 60 && f.forward.y < 0.05) { inp.y = f.up.y > 0 ? 1 : -1; inp.x = 0; }
+  if (f.pos.y - land < 45 && f.forward.y < 0.05) { inp.y = f.up.y > 0 ? 1 : -1; inp.x = 0; }
   flares();
 };
 
@@ -120,6 +123,7 @@ function fly(m, dice, pilot, { idle = false, from = null, until = null, limit = 
     if (f.agl > top) top = f.agl;
     if (show && Math.round(now * 60) % 300 === 0) { const M = game.missions; console.log(`  ${Math.round(now)} s ph ${run.phase} pos ${Math.round(f.pos.x)},${Math.round(f.pos.y)},${Math.round(f.pos.z)} v ${Math.round(f.speed)} dmg ${c.player.damage} alive ${c.alive} ${M.convoy ? 'hp ' + M.convoy.ships.map(s => (s?.alive ? Math.round(s.hp) : 0)).join('/') : ''} ${M.watch ? 'beam ' + M.watch.m.toFixed(2) + ' awake ' + [...M.awake].join(' ') + ' to ' + (M.marks[0]?.name ?? '') : ''} ${ui('ob-count')}`); }
     emit('tick', dt, inp, now);
+    if (show && run.seen > (run._s ?? 0)) { run._s = run.seen; console.log('  seen at', Math.round(now), 's, by', [...game.missions.awake].join(' '), 'from', Math.round(f.pos.x - 19000), Math.round(f.pos.z - 47800), 'agl', Math.round(f.agl)); }
     each?.(run, now);
     if (until?.(run)) break;
   }
@@ -137,5 +141,92 @@ for (const [m, pilot] of [[m8, escortPilot], [m9, lowPilot()]]) {
   for (let k = 1; k <= flights; k++) { const r = fly(m, k, pilot); rs.push(r); console.log(line(m, k, r)); }
   check(`${m.name}: the stand-in wins it on ${level} (${rs.filter(r => r.won).length} of ${rs.length})`, rs.filter(r => r.won).length * 2 > rs.length, rs.map(r => r.why).join(' '));
   m.flown = rs;
+  if (m === m8) check(`${m.name}: the transports across are counted, paid for and on the debrief`, rs.every(r => !r.won || (r.wards === 3 && r.across === 3 - r.wardsLost && r.rows.some(x => x[0] === 'Transports across' && x[2] === r.across * 1200))), JSON.stringify(rs[0].rows.find(x => x[0] === 'Transports across')));
 }
-export { fly, escortPilot, lowPilot, m8, m9 };
+
+const isFriend = f => f.pilot != null;
+{
+  // the escort, left alone: every transport is lost and the mission with them. And nobody's wingman: they take no orders
+  let ordered = null, named = null;
+  const r = fly(m8, 1, null, { idle: true, each: (run, now) => { if (now > 5 && ordered === null) { ordered = combat.order('cover'); named = combat.friends.filter(isFriend).map(f => f.name).join(', '); } } });
+  console.log('     left alone:', line(m8, 1, r).trim());
+  check(`${m8.name}: left alone the transports are all shot down, and that loses it`, !r.won && r.why === 'convoy' && r.wardsLost === 3 && r.time > 60 && r.said.includes('m8Lost'), JSON.stringify({ why: r.why, lost: r.wardsLost, time: Math.round(r.time) }));
+  check(`${m8.name}: the transports have their own names, take no orders and are handed back as they were`, named === 'Drover One, Drover Two, Drover Three' && ordered === false && combat.friends.every(f => !f.pilot && /^Ember/.test(f.name) && f.k.burner), `${named}; ${combat.friends.map(f => f.name).join(', ')}`);
+  check(`${m8.name}: a checkpoint is noted with the transports as they were`, r.checkpoint?.phase >= 1 && r.checkpoint.keep.convoy.hp.length === 3 && r.checkpoint.keep.convoy.along > 8000, JSON.stringify(r.checkpoint?.keep.convoy));
+  const cp = r.checkpoint, up = cp.keep.convoy.hp.filter(h => h > 0).length;
+  let began = null;
+  const b = fly(m8, 2, escortPilot, { from: cp, each: run => { began ??= { along: game.missions.convoy.facts.along, alive: game.missions.convoy.alive, near: Math.round(game.missions.convoy.lead.pos.distanceTo(flight.pos)), phase: run.phase }; } });
+  console.log('     from the checkpoint:', line(m8, 2, b).trim(), JSON.stringify(began));
+  check(`${m8.name}: taken up again from there, it goes on with the transports that were left, and is no better than an A`, b.resumed && began.alive === up && Math.abs(began.along - cp.keep.convoy.along) < 200 && began.near < 1500 && b.wards === 3 && b.across <= up && b.rank !== 'S' && b.time > cp.tally.time, JSON.stringify({ began, up, rank: b.rank }));
+}
+{
+  // the low run: flown high every post is woken, and it costs the rank; down on the deck and clear of the rings, none is
+  const hi = fly(m9, 1, lowPilot(400)), lo = m9.flown[0];
+  console.log('     flown high:', line(m9, 1, hi).trim());
+  check(`${m9.name}: flown at 400 m the radars find the jet and fighters come; flown low nobody does`, hi.seen >= 3 && lo.seen === 0 && lo.unseen && !hi.unseen && hi.score < lo.score - 2500 && hi.said.includes('m9Seen') && !lo.said.includes('m9Seen'), `seen ${hi.seen} against ${lo.seen}, ${hi.score} points against ${lo.score}`);
+  check(`${m9.name}: the debrief says whether the radars saw the jet`, lo.rows.some(x => x[0] === 'Seen by radar' && x[1] === 'Never' && x[2] === 1500) && hi.rows.some(x => x[0] === 'Seen by radar' && x[2] === -800 * hi.seen));
+  // asleep, nothing on the ground fires at a jet that flies right past; and one blast takes the three tanks
+  let shots = 0, dozed = 0;
+  const stop = on('foeGun', () => { if (!game.missions.awake.size) shots++; });
+  const r = fly(m9, 2, lowPilot(), { each: () => { if (!game.missions.awake.size) dozed = Math.max(dozed, game.missions.targets.filter(e => dozing(e)).length); } });
+  stop();
+  check(`${m9.name}: twelve things on the ground, the armed ones asleep and silent until something wakes them`, dozed === 5 && shots === 0 && r.sites === undefined && r.wrecked >= 3, `${dozed} dozing, ${shots} rounds fired asleep`);
+  // shot down on the way in: taken up again low, with nobody looking for a while
+  let up = null, died = false;
+  const d = fly(m9, 3, lowPilot(), { each: (run, now) => { if (!died && now > 20) { died = true; combat._hurt?.(200, 'hit'); } if (died && up === null && !combat.player.dead) up = { y: Math.round(flight.pos.y), rest: Math.round(game.missions.watch.rest), m: game.missions.watch.m }; } });
+  check(`${m9.name}: shot down on the way in, it goes on low and unwatched, and can still be flown unseen`, up && up.y < 145 && up.rest >= 9 && up.m === 0 && d.won && d.seen === 0, JSON.stringify(up) + ` seen ${d.seen}`);
+  // lost in the last part: taken up again there, with the island awake, the fuel gone and what was standing still standing
+  const l = fly(m9, 1, lowPilot(), { each: run => { if (run.phase === 2 && run.st?.time > 3 && !run.over) { for (let i = 0; i < 9 && !run.over; i++) { combat.player.losses++; } } } });
+  let had = null;
+  const b = fly(m9, 2, lowPilot(), { from: l.checkpoint, each: run => { had ??= { phase: run.phase, targets: game.missions.targets.length, fuel: game.missions.targets.filter(e => e.kind === 'fuel').length, dozing: game.missions.targets.filter(e => dozing(e)).length, y: Math.round(flight.pos.y) }; } });
+  console.log('     from the checkpoint:', line(m9, 2, b).trim(), JSON.stringify(had));
+  check(`${m9.name}: lost on the way out, it is taken up again there: no fuel, everything awake, and an A at best`, !l.won && l.why === 'down' && l.checkpoint.phase === 2 && had.targets === 9 && had.fuel === 0 && had.dozing === 0 && had.y < 200 && b.won && b.rank !== 'S' && b.wrecked === 3, JSON.stringify({ why: l.why, rank: b.rank }));
+}
+{
+  // checkpoints in the older missions: each of 4 to 7 can be taken up again where it had got to
+  const kill = when => ({ each: run => { if (when(run) && !run.over) combat.player.losses = 9; } });
+  const rows = [];
+  for (const [id, when, want] of [['salt-road', run => run.phase === 1 && run.st?.time > 2, { phase: 1 }], ['midnight-hold', run => run.st?.time > 100, { phase: 0, at: 90 }], ['cold-morning', run => run.phase === 1 && run.st?.time > 2, { phase: 1 }], ['long-shadows', run => run.phase === 1 && run.st?.time > 2, { phase: 1 }]]) {
+    const m = MISSIONS.find(x => x.id === id);
+    let l = null, tidy = null;
+    // (the first part is skipped by hand: what is wanted here is only how the mission stood when it was lost)
+    l = fly(m, 1, () => { Object.assign(inp, still); }, { idle: true, limit: 700, each: (run, now) => {
+      combat.player.invuln = 60;
+      if (id !== 'midnight-hold' && run.phase === 0 && now > 6) { for (const e of combat.enemies) if (e.alive && (id !== 'cold-morning' || e.kind === 'radar' || !e.site) && (!e.ship || e.kind !== 'escort')) combat._kill(e, 'missile'); }
+      if (when(run) && !run.over) combat.player.losses = 9;
+    } });
+    const cp = l.checkpoint, ok = !l.won && cp && cp.phase === want.phase && (cp.at || 0) === (want.at ?? 0);
+    let had = null;
+    const b = ok ? fly(m, 2, () => { Object.assign(inp, still); }, { idle: true, limit: 40, from: cp, each: (run, now) => { if (now > 6) had ??= { phase: run.phase, t: Math.round(run.st?.time ?? -1), ships: combat.shipsAlive - combat.sitesAlive, sites: game.missions.targets.length, jets: combat.alive, kills: run.kills, time: Math.round(run.time), lives: run.lim.lives, losses: run.losses }; } }) : null;
+    console.log(`     ${m.name}: lost in part ${l.phase + 1}, taken up at part ${(cp?.phase ?? -1) + 1}${cp?.at ? ' + ' + cp.at + ' s' : ''}: ${JSON.stringify(had)}`);
+    check(`${m.name}: lost part of the way through, it can be taken up again there, with the kills and the time so far`, ok && had?.phase === want.phase && had.kills === cp.tally.kills && had.time > cp.tally.time && (id !== 'midnight-hold' || had.t >= 92) && (id !== 'cold-morning' || had.sites === 7) && (id !== 'salt-road' || had.ships >= 1), l.why);
+  }
+  const early = fly(MISSIONS.find(m => m.id === 'long-shadows'), 1, null, { idle: true, limit: 20, each: (run, now) => { if (now > 5) combat.player.losses = 9; } });
+  check('a mission lost in its first part has no checkpoint, and the first three missions have none at all', early.checkpoint === null && MISSIONS.slice(0, 3).every(m => !m.checkpoints) && MISSIONS.slice(3).every(m => m.checkpoints), String(early.checkpoint));
+  check('the debrief: lost past a checkpoint it offers it first, and the start beside it', (() => {
+    fly(m9, 1, lowPilot(), { each: run => { if (run.phase === 1) combat.player.losses = 9; } });
+    const a = els.get('db-from').hidden === false && ui('db-again') === 'From the start' && /part 2 of 3/.test(ui('db-note')) && els.get('db-next').hidden === true;
+    fly(MISSIONS[0], 1, null, { idle: true, limit: 20, each: (run, now) => { if (now > 5) combat.player.losses = 9; } });
+    return a && els.get('db-from').hidden === true && ui('db-again') === 'Fly again';
+  })(), ui('db-note'));
+  const t = ended.filter(e => e.id === 'low-tide');
+  check('how many tries a mission has taken goes with the news of it, and starts again after a win', t.length > 3 && t[0].tries === 1 && ended.some(e => e.tries > 1), t.map(e => e.tries).join(' '));
+}
+{
+  // the sums, with no fight at all
+  const w = new Watch(() => true, 'normal'), far = { x: 6000, z: 0, live: true }, r = { x: 1500, z: 0, live: true };
+  let t = 0, by = null; while (!by && t < 30) { by = w.update(dt, 100, [r]); t += dt; }
+  const low = t; w.m = 0; t = 0; by = null; while (!by && t < 30) { by = w.update(dt, 400, [far]); t += dt; }
+  check('low, a radar close by takes about four or five seconds to be sure; high, one six kilometres off takes under three', low > 3.8 && low < 6 && t < 3 && w.update(dt, 100, [far]) === null, `${low.toFixed(1)} s and ${t.toFixed(1)} s`);
+  w.m = 0.9; for (let i = 0; i < 60 * 8; i++) w.update(dt, 100, [{ x: 3000, z: 0, live: true }]);
+  check('out of its beam it forgets in a few seconds; behind land it never saw the jet', w.m === 0 && (() => { const b = new Watch(() => false); for (let i = 0; i < 600; i++) if (b.update(dt, 900, [r])) return false; return b.m === 0; })());
+  const L = new Line(m8.convoy, { x: 36900, z: 27700 }), a = L.place(0, 0, {}), z = L.place(0, L.length, {}), R = L.place(2, 190, {});
+  check('the escort\'s line: from one end to the other, over the sea until the last of it, in about three and a half minutes', Math.round(a.x - 36900) === m8.convoy.from.x && Math.round(z.x - 36900) === m8.convoy.to.x && L.length / L.speed > 180 && L.length / L.speed < 230 && Array.from({ length: 80 }, (_, i) => L.place(0, i / 100 * L.length, {})).every(p => G(p.x, p.z) < 200) && Math.round(Math.hypot(R.x - a.x, R.z - a.z)) === 230, `${Math.round(L.length)} m, ${Math.round(L.length / L.speed)} s`);
+  // the way in of the low run, walked at 110 m: clear of every ring except where the briefing says to be quick, and clear of the land
+  const K = { x: 19000, z: 47800 }, ph = m9.phases[0], pts = [m9.start.at, ...ph.via, { x: -1400, z: 1000 }], dishes = ph.groups[0].sites.filter(s => s.kind === 'radar');
+  let worst = 0, inBeam = 0, sound = true;
+  for (let i = 1; i < pts.length; i++) { const p = pts[i - 1], q = pts[i], n = Math.ceil(Math.hypot(q.x - p.x, q.z - p.z) / 50); for (let j = 0; j <= n; j++) { const x = p.x + (q.x - p.x) * j / n, zz = p.z + (q.z - p.z) * j / n; worst = Math.max(worst, G(K.x + x, K.z + zz)); if (dishes.some(d => Math.hypot(d.x - x, d.z - zz) < BEAM.reach && !landBetween(isles, { x: K.x + d.x, y: G(K.x + d.x, K.z + d.z) + 30, z: K.z + d.z }, { x: K.x + x, y: 110, z: K.z + zz }))) inBeam++; } }
+  check('the low run\'s way in, mark to mark: over water, and out of every radar\'s sight', worst < 60 && inBeam === 0, `highest ground under it ${Math.round(worst)} m, ${inBeam * 50} m of it in a beam`);
+}
+console.log(fails ? `${fails} FAILED` : 'all passed');
+process.exit(fails ? 1 : 0);
