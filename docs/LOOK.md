@@ -247,7 +247,7 @@ not hide it.
 
 ## The afterburner (`src/plume.js`, round 9)
 
-One mesh a pipe (212 triangles, one draw call; it was 480), one shader, no pass. The mesh is only a closed tube to
+One mesh a pipe (210 triangles, one draw call; the old flame had 960), one shader, no pass. The mesh is only a closed tube to
 hold the gas: each pixel walks through it (10 steps, 7 at the "smooth" quality: `uSteps`; two reads a step of a
 64 x 64 noise made at start-up, 22 KB) in the pipe's own units (1 is the pipe's radius, z 0 the mouth, plus is aft).
 - The diamonds are not found by the steps (too long seen from the chase camera) but once, exactly, where the line of

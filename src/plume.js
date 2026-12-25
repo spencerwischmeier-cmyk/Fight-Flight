@@ -212,14 +212,14 @@ void main() {
     body *= slope(x * 1.25 - 0.62, x * 1.25 - 0.12, n.x + 0.5 + 0.25 * (1.0 - rr));                  // the ragged tail
     float on = slope(head + 0.2, head - 1.6, z + n.x * 1.5);                                         // the plume reaching out
     body *= mix(1.0, 0.15 + 1.75 * (n.y + 0.5), 0.35 + 0.65 * slope(0.0, 0.6, x));                        // streaks in it, stronger as it goes
-    float fade = exp(-1.9 * x) * on;
+    float fade = exp(-1.65 * x) * on;
     float core = (0.8 * exp(-r * r / 0.34) * exp(-6.5 * x) + 1.3 * exp(-r * r / 0.05) * exp(-3.0 * x)) * on;   // hot gas filling the mouth, and a thin thread on down the middle
     float diamond = lengthwise * 0.30 * slope(0.75, 0.0, r) * exp(-0.52 * z / cell) * step(0.0, z) * on;
     float warm = slope(0.12, 1.0, (x * 1.9 + 0.16 * rr) * (0.55 + 1.1 * uKind.y) + uKind.y * 0.5 - 0.12);
     float bz = (z - head * 0.80 + n.x * 2.0) / 1.7;
     float ball = uPuff * exp(-bz * bz) * slope(1.45, 0.1, r + abs(n.x) * 2.2 + n.y * 0.8);
     vec3 old = aged(HOT, x);
-    vec3 glow = mix(VIOLET * (1.0 + 1.3 * exp(-0.4 * s)), ORANGE, warm) * body * fade * (1.05 * uKind.w)
+    vec3 glow = mix(VIOLET * (1.0 + 1.3 * exp(-0.4 * s)), ORANGE, warm) * body * fade * (1.2 * uKind.w)
       + old * core * 2.4
       + old * diamond * uKind.x * 9.0
       + mix(ORANGE, GOLD, 0.45 + n.y) * 1.5 * ball

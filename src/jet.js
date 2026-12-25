@@ -159,7 +159,7 @@ function makeEnvironment(renderer, atmo) {
 // ones, clear on the earliest. `map` is a painted frame (dark is frame), or null.
 //   coat   what it reflects looking straight in, as a colour         through   how much of what is behind comes through
 export const COATS = {
-  gold:  { coat: [0.29, 0.182, 0.055], through: 0.64 },
+  gold:  { coat: [0.25, 0.156, 0.047], through: 0.64 },
   smoke: { coat: [0.085, 0.088, 0.092], through: 0.62 },
   clear: { coat: [0.048, 0.050, 0.052], through: 0.86 },
 };
