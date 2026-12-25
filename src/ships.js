@@ -55,8 +55,8 @@ export const BARREL = { up: 2.1, length: 11.5 };
 // house's middle, turning and lifting about its own inner end).
 export function buildTurretGeometry(which = 'house') {
   const o = { pos: [], col: [] };
-  if (which === 'house') { part(o, 5.5, 3, 6.5, 0, 1.5, 0, HOUSE); part(o, 5.7, 0.5, 4, 0, 3.2, 1, DARK); }
-  else part(o, 0.8, 0.8, 9.5, 0, 0, -6.75, DARK);
+  if (which === 'house') { part(o, 5.5, 1.7, 6.5, 0, 0.85, 0, HOUSE); part(o, 4.3, 1.6, 5.2, 0, 2.4, 0.3, HOUSE); part(o, 1.5, 1.5, 0.3, 0, 2.2, -2.45, DARK); part(o, 0.9, 0.5, 1.1, 1.1, 3.4, 0.6, DARK); }
+  else { part(o, 0.4, 0.4, 9.5, 0, 0, -6.75, DARK); part(o, 0.8, 0.8, 2.8, 0, 0, -3.4, HOUSE); part(o, 0.56, 0.56, 0.9, 0, 0, -11.1, DARK); }
   return finish(o);
 }
 
