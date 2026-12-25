@@ -29,16 +29,16 @@ try {
   // what of the display can be seen just now
   const left = () => page.evaluate(() => ['.hud', '.pads', '.steer', '.tools', '#objective', '#toast', '#school', '#land', '#land-bar', '#hudc', '#radio', '#film-skip', '#land-card'].filter(q => { const e = document.querySelector(q); if (!e || e.hidden) return false; const s = getComputedStyle(e); return s.display !== 'none' && s.visibility !== 'hidden' && +s.opacity > 0.05 && (q !== '#hudc' || window.__game.hud.inked) && (q !== '#toast' || e.classList.contains('show')); }));
   await page.addStyleTag({ content: '#toast{animation:none!important}#toast.show{opacity:1!important}' });
-  await page.evaluate(() => {
-    const G = window.__game, D = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), L = G.landing, F = G.takeoff, step = L.step, film = F.step;
+  await page.evaluate(async () => {
+    const { flare } = await import('/src/approach.js'), G = window.__game, D = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), L = G.landing, F = G.takeoff, step = L.step, film = F.step;
     L.step = (dt, input) => step(Math.min(dt, 0.002), input); F.step = dt => film.call(F, Math.min(dt, 0.002));      // (held all but still while a picture is drawn)
     window.film = t => { while (F.on && F.t < t) { film.call(F, 1 / 60); G.jet.update(1 / 60, G.flight); } };
     window.land = (to, sky) => { if (L.on) L.stop('left'); if (sky) G.scenery.setHomeSky(sky); L.offer({ why: 'free', at: to }); L.begin(); document.getElementById('toast').classList.remove('show'); return L.on; };
     window.pilot = until => {
       const inp = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, targetHold: false };
       for (let i = 0; i < 9000 && L.on && !until(L.run); i++) {
-        const A = L.run, s = A.geo.slope, low = !A.deck && A.h < 12;
-        inp.x = clamp((clamp(-A.v / 380, -0.25, 0.25) - A.psi) * 5 - A.bank, -1, 1); inp.y = clamp(((low ? -0.6 * D : -s - clamp(A.off, -3, 4) * D) - A.gam) * 12, -1, 1); inp.brake = A.spd > A.ref + 5 ? 0.6 : 0;
+        const A = L.run, s = A.geo.slope, low = !A.deck && A.h < 13;
+        inp.x = clamp((clamp(-A.v / 380, -0.25, 0.25) - A.psi) * 5 - A.bank, -1, 1); inp.y = clamp(((low ? flare(A.h) : -s - clamp(A.off, -3, 4) * D) - A.gam) * 12, -1, 1); inp.brake = A.spd > A.ref + 5 ? 0.6 : 0;
         step(1 / 60, inp); G.jet.update(1 / 60, G.flight);
       }
       return L.run && { d: Math.round(L.run.dist), h: +L.run.h.toFixed(1), phase: L.run.phase };
