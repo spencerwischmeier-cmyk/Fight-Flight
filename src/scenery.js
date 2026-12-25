@@ -975,9 +975,10 @@ export function install() {
     // the jets: what their paint and canopies reflect
     let env = envFor.get(name);
     if (!env && jet.skyChanged) envFor.set(name, env = jet.skyChanged());
-    if (env) jet.scene.environment = env;
+    if (env) jet.scene.environment = jet.skyEnv = env;
     jet.scene.environmentIntensity = p.env;
     melt.end();                                           // (the blend of two reflections a slow change was using)
+    freeMirrors(name);
     shared.uCloudLow.value = lowOf(name); wake(name);
     lit = 0; if (name !== 'storm') world.setFlash?.(0, 0, 0, 0);
     const was = sky;
@@ -993,6 +994,7 @@ export function install() {
   // `mirrors`: what the aircraft reflect under it too (4 MB, and one longer frame): for a sky the weather is sure to turn to in this flight.
   const prepareSky = (name, mirrors) => {
     if (!skies[name]) return false;
+    if (mirrors) turnsTo.add(name);
     if (asked.has(name)) { if (mirrors) jobs.push(() => mirrorOf(name)); prepareLate(name); return true; }
     asked.add(name);
     let slices = null;                                    // (its clouds, a slice a frame: in one go they were a tenth of a second)
@@ -1021,6 +1023,16 @@ export function install() {
   // the slow way from one sky to another, for weather that turns in the middle of a flight (sky-change.js)
   // What the jets mirror under the sky that is coming is made as the change begins, in a frame of its own; a sky's are kept.
   const melt = new EnvMelt(world.renderer);
+  // A picture of the surroundings is 3 MB, and one was kept for every sky ever seen. Only those that may be wanted at any moment are
+  // now: the home sky's, the one that is up (`name`), and those the weather is to turn to in this flight. Another is made afresh, in the
+  // same frame as the rest of its sky, under the fade.
+  const turnsTo = new Set();
+  const freeMirrors = name => {
+    for (const [n, env] of envFor) {
+      if (n === name || n === home || turnsTo.has(n) || n === change.from || n === change.to || !env?.userData?.free || env === jet.scene.environment || env === jet.skyEnv || env === jet.studioEnv) continue;
+      envFor.delete(n); env.userData.free();
+    }
+  };
   const mirrorOf = name => {
     if (envFor.get(name) || !jet.skyChanged || change.k > 0) return;
     const now = sky, had = jet.scene.environment;
@@ -1085,7 +1097,7 @@ export function install() {
     emit('sky:home', name);
     return true;
   };
-  on('end', () => { setSky(home, hours.begin()); mood(); });
+  on('end', () => { turnsTo.clear(); setSky(home, hours.begin()); freeMirrors(sky); mood(); });
   on('begin', () => { if (hours.begin()) setSky(sky, true); prepareLate(sky); mood(true); });
 
   // the base on the largest island (missions send bombers at it): where it is, and everything that stands there

@@ -190,6 +190,7 @@ function makeEnvironment(renderer, atmo) {
   const pmrem = pmremFor(renderer);
   const rt = pmrem.fromScene(scene, 0, 0.1, 200);
   restBlur(pmrem); ball.dispose();
+  rt.texture.userData.free = () => rt.dispose();      // (whoever keeps it can give its memory back: 3 MB)
   return rt.texture;
 }
 
