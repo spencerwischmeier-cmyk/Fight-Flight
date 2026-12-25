@@ -1,5 +1,5 @@
 // The ship on the real page: the catapult's three pictures, the way in, the trap, the replay of it. Pictures: shots/deck-*.jpg.
-// Nothing is waited for: the film and the landing are stepped to where each picture is wanted.
+// ONLY=film1,cat4 (in the environment) draws only those pictures. Nothing is waited for: the film and the landing are stepped to where each picture is wanted.
 // usage: node tools/decklook.chrome.mjs [what: film,cat,trap,wire,replay,land,prove,row] [sky] [picture: smooth or best]
 import puppeteer from 'puppeteer-core';
 import http from 'http';
@@ -24,7 +24,7 @@ try {
   await page.waitForFunction('document.body.classList.contains("ready") && window.__game?.landing', { timeout: 100000 });
   console.log('ready', at());
   const draw = (n = 3) => page.evaluate(n => new Promise(r => { let k = 0; const f = () => (++k > n ? r() : requestAnimationFrame(f)); f(); }), n);
-  const shot = async (name, n) => { await draw(n); await page.screenshot({ path: `shots/deck-${name}.jpg`, type: 'jpeg', quality: 84 }); console.log(name, at()); };
+  const only = process.env.ONLY?.split(','), shot = async (name, n) => { if (only && !only.includes(name)) return; await draw(n); await page.screenshot({ path: `shots/deck-${name}.jpg`, type: 'jpeg', quality: 84 }); console.log(name, at()); };
   await page.evaluate(sky => {
     const G = window.__game, D = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), L = G.landing, F = G.takeoff, step = L.step, film = F.step;
     L.step = (dt, input) => step(Math.min(dt, 0.002), input); F.step = dt => film.call(F, Math.min(dt, 0.002));      // (held all but still while a picture is drawn)

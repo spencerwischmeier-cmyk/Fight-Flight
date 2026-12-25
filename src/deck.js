@@ -213,10 +213,10 @@ export function launch({ ship, wheels, stall = 90, size } = {}) {
       let a, side, high, fov;
       AT.set(p.x, p.y, p.z);
       if (p.shot === 0) {                        // low on the deck ahead of him, a little to port: her island behind, drifting slowly in
-        a = L.length * 0.5 + big * 0.55 + 6 - 0.4 * p.t; side = -(L.span * 0.3 + 4 - 0.25 * p.t); high = 0.7; AT.y -= 0.5; fov = clamp(lensFor(big, a, 0.5, aspect), 18, 78);
+        a = L.length * 0.5 + big * (0.25 + 0.12 * (1 / Math.min(1, aspect / 1.5) - 1)) + 5 - 0.4 * p.t; side = -(L.span * 0.5 + big * 0.12 + 2.4 - 0.25 * p.t); high = 0.6; AT.y += 0.9; fov = clamp(lensFor(big * 1.2, Math.hypot(a, side), 0.62, aspect), 24, 82);
       } else if (p.shot === 1) {                 // beside and a little behind, where the man who sends him off kneels: the burner, and away down the deck
         const k = p.t - cuts[0], d = Math.max(L.span * 0.5 + 9, big * 1.15 / (2 * Math.tan(36 * DEG) * Math.max(0.2, aspect)));
-        a = -L.length * 0.2 - 0.3 * k; side = -Math.min(d, 34); high = 0.85; AT.y -= 0.2; fov = clamp(lensFor(big * 1.05, Math.hypot(p.along - a, side), 0.55, aspect), 14, 78);
+        a = -L.length * 0.2 - 0.3 * k; side = -Math.min(d, 34); high = 0.85; AT.y += 0.9; fov = clamp(lensFor(big * 1.05, Math.hypot(p.along - a, side), 0.55, aspect), 14, 78);
       } else if (plan.take % 2) {                // from low over the sea far ahead: he comes at us off the bow, she stands behind him
         a = ahead; side = -38; high = -6; fov = clamp(lensFor(big, Math.hypot(a - p.along, side), 0.4, aspect), 5, 50);
       } else {                                   // or from the deck by the bow, looking after him: he sinks past the edge, and climbs away

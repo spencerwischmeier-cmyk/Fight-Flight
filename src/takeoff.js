@@ -98,7 +98,7 @@ export function plan({ base, thrust = 1, mass = 1, stall = 90, wheels, heightAt 
   const post = ((Math.round((field - 25) / 50) * 50 + 25) * way) + L / 2 - F.inset;
 
   return {
-    ux, uz, ground: y0, heading, sit, acc, vStall, brakes, rotate, lift, gearUp, end, start: { x: sx, z: sz }, clear, cuts, post, half: L / 2,
+    ux, uz, ground: y0, heading, sit, acc, vStall, brakes, rotate, lift, gearUp, end, start: { x: sx, z: sz }, clear, cuts, post, half: L / 2, away: alongAt(cuts[2]),
     sheds: way < 0 ? 1 : -1,                                        // which side of him the hangars stand on: 1 his right (they are at -v: src/base.js)
     // where it is and what it is doing `t` seconds into the film (written into `out`, nothing is made)
     at(t, out = {}) {
@@ -231,13 +231,14 @@ export class Takeoff {
     if (this.plan.ship) { this.plan.look(camera, this.now, aspect); return; }
     const P = this.plan, p = this.now, t = this.t, S = this._size, cam = this._cam, at = this._at, C = P.cuts, near = this._near;
     const shot = t < C[0] ? 0 : t < C[1] ? 1 : t < C[2] ? 2 : 3;
-    if (shot !== this.shot) { this.shot = shot; this._cutAt = p.along; this.onCut?.(shot); }
+    if (shot !== this.shot) { this.shot = shot; this.onCut?.(shot); }
     const rx = -P.uz, rz = P.ux, big = Math.max(S.span, S.length);                  // the aircraft's right, flat on the ground
     const wide = 1 / Math.min(1, aspect / 1.5);      // (a tall screen sees less to either side: the lens opens so the aircraft still fits)
     let along, side, high, fov, dy = 0, lead = 0;
     if (shot === 0) {
-      along = S.length * 0.5 + big * 0.7 + 6 - 0.35 * t; side = near * (S.span * 0.5 + big * 0.35 + 3 - 0.3 * t); high = 0.62; dy = 0.2;
-      fov = clamp(lensFor(big * 1.2, Math.hypot(along, side), 0.6, aspect), 15, 78);
+      // (close, and looking up a little: he stands large against the sky over the hill, not small in front of it)
+      along = S.length * 0.5 + big * (0.25 + 0.12 * (wide - 1)) + 5 - 0.35 * t; side = near * (S.span * 0.5 + big * 0.12 + 2.4 - 0.25 * t); high = 0.55; dy = 1.1;
+      fov = clamp(lensFor(big * 1.2, Math.hypot(along, side), 0.62, aspect), 24, 82);
     } else if (shot === 1) {
       // on the hangars' far side whatever the sun does: he goes away with the sheds and the tower beyond him
       const k = t - C[0];
@@ -250,7 +251,7 @@ export class Takeoff {
       fov = clamp(lensFor(big, far, 0.5, aspect), 5, 60);
     } else {
       // following at most of his pace, so that he climbs away from us with his legs folding
-      along = this._cutAt - (S.length * 1.2 + 7) + 0.78 * (p.along - this._cutAt); side = -S.span * 0.3; high = 1.1; dy = -0.4;
+      along = P.away - (S.length * 1.2 + 7) + 0.78 * (p.along - P.away); side = -S.span * 0.3; high = 1.1; dy = -0.4;
       fov = clamp(31 * wide, 31, 78);
     }
     at.set(p.x + rx * lead * P.sheds * 0.35, p.y + dy, p.z + rz * lead * P.sheds * 0.35);
