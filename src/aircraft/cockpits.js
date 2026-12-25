@@ -544,7 +544,7 @@ export function buildCockpit(id, model) {
     const L = Math.hypot(...sub(b, a)); t.at = s > 0 ? frameAt(a, sub(b, a), mul(dn, -1)) : frameAt(b, sub(a, b), mul(dn, -1));
     const X = u => s > 0 ? u * L : (1 - u) * L;
     for (let r = 0; r < 3; r++) for (let i = 0; i < 5; i++) {
-      const u = 0.13 + i * 0.165, y = -0.034 - r * 0.048; if (r > 0 && (i === 0 || (s < 0 && i < 3))) continue;                      // (what stands proud there would cover the panel's own screens; and the undercarriage handle's place)
+      const u = 0.13 + i * 0.165, y = -0.034 - r * 0.048; if (r > 0 && (i === 0 || (s < 0 && i > 1 && i < 4))) continue;                      // (what stands proud there would cover the panel's own screens; and the undercarriage handle's place)
       if (r === 0 && s > 0) { t.k = KIND.lamp; t.key(X(u), y, 0.014, 0.007, 0, 0.004, mul(i === 3 ? C.amber : i === 1 ? C.red : C.green, i === 3 ? 0.8 : 0.4)); }
       else if (r === 2) { t.k = KIND.rubber; t.knob(X(u), y, 0.0125, 0, 0.018, mul(C.sw, 0.3)); }
       else if (modern) { t.k = KIND.screen; t.key(X(u), y, 0.011, 0.009, 0, 0.007, i === 2 ? C.white : mul(C.sw, 0.55)); }
@@ -552,8 +552,8 @@ export function buildCockpit(id, model) {
       t.k = 0; if (r) t.quad([X(u) - 0.013, y + 0.0165, 0.001], [X(u) + 0.013, y + 0.0165, 0.001], [X(u) + 0.013, y + 0.021, 0.001], [X(u) - 0.013, y + 0.021, 0.001], mul(C.white, 0.5));
     }
     if (s < 0) { // the undercarriage handle: a lever with a wheel on its end
-      t.k = KIND.metal; t.box(X(0.42) - 0.016, X(0.42) + 0.016, -0.165, -0.07, 0, 0.003, C.black); t.tube([[X(0.42), -0.15, 0.004], [X(0.42), -0.1, 0.036]], 0.0045, 6, C.worn);
-      t.k = KIND.rubber; t.tube([[X(0.42) - 0.009, -0.093, 0.041], [X(0.42) + 0.009, -0.093, 0.041]], 0.013, 10, mul(C.red, early ? 0.4 : 0.6), [0, 1, 0], 3); t.k = 0;
+      t.k = KIND.metal; t.box(X(0.52) - 0.016, X(0.52) + 0.016, -0.165, -0.07, 0, 0.003, C.black); t.tube([[X(0.52), -0.15, 0.004], [X(0.52), -0.1, 0.036]], 0.0045, 6, C.worn);
+      t.k = KIND.rubber; t.tube([[X(0.52) - 0.009, -0.093, 0.041], [X(0.52) + 0.009, -0.093, 0.041]], 0.013, 10, mul(C.red, early ? 0.4 : 0.6), [0, 1, 0], 3); t.k = 0;
     }
     t.at = null;
   }
@@ -691,7 +691,7 @@ export function buildCockpit(id, model) {
   const tl = onQuarter(-1, 0.52, 0.016, 0.052), throttle = lever('throttle', [tl[0], tl[1] - 0.14, tl[2] + 0.02], tl, [0.32, 0.85, -0.32], -1, [-0.26, -0.6, -0.17]);
   let stick;
   if (S.stick === 'side') { const p = onQuarter(1, 0.52, 0.012, 0.06); stick = lever('stick', [p[0], p[1] - 0.12, p[2] + 0.01], p, [-0.18, 0.95, -0.22], 1, [0.26, -0.6, -0.17]); }
-  else stick = lever('stick', [0, floor + 0.02, -0.5], [0, S.stick === 'heavy' ? -0.355 : -0.37, -0.53], [-0.08, 0.95, -0.2], 1, [0.21, -0.63, -0.15]);
+  else stick = lever('stick', [0, floor + 0.02, -0.5], [0, S.stick === 'heavy' ? -0.37 : -0.385, -0.53], [-0.08, 0.95, -0.2], 1, [0.21, -0.63, -0.15]);
 
   return { id, tub: t.build(), screens, dials, glass, stick, throttle };
 }

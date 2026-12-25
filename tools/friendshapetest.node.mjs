@@ -42,7 +42,7 @@ for (const id of ['sf26', 'dl9', 'st44', 'cj3', 'tb12', 'aj8', 'vg31', 'fs17', '
   const [f] = combat.spawnFriends(1, { aircraft: 'transport' }), M = combat.friendMids, eye = f.pos.clone().add(new THREE.Vector3(200, 20, 0));
   M.mesh(f, f.aircraft, eye); const near = M.mesh(f, f.aircraft, eye), D = near?.geometry.attributes.aDrive; let glass = 0; for (let i = 0; i < (D?.count ?? 0); i++) glass += D.getW(i);
   check('a transport can be sent as a friend: its own shape far off and close up, with glass, four engines and no gun', f.aircraft === 'transport' && f.mesh.geometry.index.count / 3 < 600 && near && near !== f.mesh && near.geometry.index.count / 3 > 3000 && glass > 50 && f.anchors.nozzles.length === 4 && f.anchors.gun === null, `${f.mesh.geometry.index.count / 3} and ${near?.geometry.index.count / 3} triangles`);
-  const [e] = combat.spawn('fighter', 1) ?? [], { answer } = await import('../src/foe-look.js'), { buildEnemyShape } = await import('../src/enemy-shapes.js');
+  const { answer } = await import('../src/foe-look.js'), { buildEnemyShape } = await import('../src/enemy-shapes.js');
   const m = combat.foeMesh.fighter.close, j = { quat: new THREE.Quaternion(), alive: true };
   for (let i = 0; i < 30; i++) { j.quat.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.01, 0, -0.04))); answer(m, 0, j, i / 60); }
   const S = m.geometry.attributes.aStick; check('an enemy rolling right and pulling moves its stick that way', S.getX(0) > 0.5 && S.getY(0) > 0.5, `${S.getX(0).toFixed(2)} ${S.getY(0).toFixed(2)}`);

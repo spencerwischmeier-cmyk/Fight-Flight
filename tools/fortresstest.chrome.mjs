@@ -35,6 +35,7 @@ try {
   // bring it close, ahead and a little to the right, flying the jet's way; and a friend alongside
   await page.evaluate(() => { const g = window.__game, c = g.combat, F = c.fortress, P = c.player; P.invuln = 1e9; F.route = []; F.heading = g.flight.heading; F.arrived = true; F.pos.copy(P.pos).addScaledVector(g.flight.forward, 620); F.pos.x += 60; F.pos.y -= 60; F.height = F.pos.y; F.speed = F.top = 200; c.spawnFriends(1, { aircraft: 'tb12', distance: 70, bearing: 40 }); });
   check('close by it is drawn in full, in eight draw calls at most', await until('window.__game.combat.fortress.near === true') && await page.evaluate(() => window.__game.combat.fortress.meshes.filter(m => m.visible).length <= 8), String(await page.evaluate(() => window.__game.combat.fortress.meshes.filter(m => m.visible).length)));
+  check('its six engines burn with the shared plume', await until('window.__game.combat.plume?.mesh.count >= 6'), String(await page.evaluate(() => window.__game.combat.plume?.mesh.count)));
   await picture('fortress-near');
   check('the friend alongside gets its close-up shape', await until('window.__game.combat.friendMids.kinds.tb12?.mesh?.count === 1'));
   await page.evaluate(() => { const c = window.__game.combat; for (const i of [2, 3, 6, 7, 9, 10, 11, 0, 8]) if (c.fortress.slots[i].alive) c._hitEnemy(c.fortress.slots[i], 9999); });
@@ -46,6 +47,20 @@ try {
   check('it falls, is gone, and nothing of it is drawn', await until('window.__game.combat.fortress.phase === "none"') && await until('window.__game.combat.fortress.meshes.every(m => !m.visible)'));
   const news = await page.evaluate(() => window.__news);
   check('the news went out in order', news[0] === 'fortress' && news.indexOf('armoured') < news.indexOf('open') && news.indexOf('open') < news.indexOf('falling') && news.at(-1) === 'fortress:down', news.join(' '));
+  // round 10: the three big shapes near by (flown here as bombers, so this holds whatever the fight makes of their kinds), a
+  // transport among the friends, and a fighter in a turn with its ailerons over
+  await page.evaluate(() => {
+    const g = window.__game, c = g.combat, P = c.player, f = g.flight.forward; c.setEnabled(false);
+    const E = [...c.spawn(2, { kind: 'heavy' }), ...c.spawn(1, { kind: 'fighter' })]; E[0].kind = 'jammer'; E[1].kind = 'gunship';
+    const [t] = c.spawnFriends(1, { aircraft: 'transport', distance: 120, bearing: 20 });
+    window.__put = () => { [...E, t].forEach((e, i) => { e.pos.copy(P.pos).addScaledVector(f, 95 + i * 12).addScaledVector(g.flight.right, [-38, 2, 26, 44][i]); e.pos.y += [6, -14, 10, -2][i]; }); };
+    window.__foes = E; window.__t = t; window.__put(); window.__timer = setInterval(window.__put, 15);
+  });
+  const M = k => `(window.__game.combat.foeMesh.${k}.close.count === 1)`;
+  check('the jammer and the gunship are drawn close up, and the transport in the friends\' colours', await until(`${M('jammer')} && ${M('gunship')} && window.__game.combat.friendMids.kinds.transport?.mesh?.count === 1`));
+  await picture('big-ones');
+  check('an enemy\'s surfaces are moving', await until('window.__foes[2].sway && Math.abs(window.__foes[2].sway.roll) + Math.abs(window.__foes[2].sway.pull) > 0.02', 15000));
+  await page.evaluate(() => clearInterval(window.__timer));
   check('no errors from the page', errors === 0, `${errors}`);
 } finally { await browser.close(); server.close(); }
 console.log(fails ? `${fails} checks FAILED` : 'fortress on the page: all passed');
