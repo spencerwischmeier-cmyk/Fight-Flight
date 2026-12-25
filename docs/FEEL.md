@@ -291,7 +291,7 @@ left and right lean. Keys: L, and Q and E. Every visit starts with the normal le
 **The take-off film** (`src/takeoff.js`, `game.takeoff`). Before every flight (free flight, missions, proving
 flights) the aircraft stands on its wheels at the land end of Harrow's runway, winds up, rolls, lifts its nose
 at 0.9 of its own stall speed, leaves the ground, sends its legs up and climbs away; then the flight begins
-exactly as it would have. About nine seconds (8.1 s for the Wishbone, 11.1 s for the Bulwark: `FILM.push` times
+exactly as it would have. About ten seconds (9 s for the Wishbone, 12 s for the Bulwark: `FILM.push` times
 the aircraft's thrust over its mass is the push).
 - `plan({ base, thrust, mass, stall, wheels, heightAt })` is only numbers: the whole path summed ahead in 1/120 s
   steps, so any frame rate shows the same film. `plan.at(t, out)` gives place, pitch, speed, `gear`, `spool`,
@@ -299,7 +299,7 @@ the aircraft's thrust over its mass is the push).
   the ground says is the sea's. `null` (no film) with no airfield, no wheels (`model.anchors.gear`), a runway
   under 700 m, or a roll that would run off the end.
 - `Takeoff` is the film: `start(o)`, `step(dt)` (main.js calls it IN PLACE of `flight.update()`), `look(camera,
-  aspect)` (its own camera after the rig's: low off the nose, beside it and tracking, behind and below; `onCut`
+  aspect)` (its own camera after the rig's: four pictures, `docs/REPLAY.md` has them; `onCut`
   at each change), `skip()`, `finish(why)`, `onEnd`. The flight as it stood is kept on the film's first frame
   (`keep`: every number, switch and vector of the flight) and given back at the end (`giveBack`), then
   `flight.gear = 0`. While it runs main.js sends no `'tick'`, runs no fight, no knocks, no terrain warning and
@@ -313,8 +313,7 @@ the aircraft's thrust over its mass is the push).
 - Round 8: `gear` runs evenly from 1 to 0 over `FILM.gearTime` (2.5 s) from `plan.gearUp` (0.6 s after the wheels
   leave the ground) and the film ends as the legs are home; `onGear` is called once as they start (main.js plays
   the effect `gearUp`). No film when a flight begins within 0.3 s of the last one's end (the pause menu's Restart
-  ends and begins in one breath; `endedAt` in main.js). Upright, the tracking shot stands as far off as the
-  aircraft's length needs (`look()`: 1.3 lengths across the picture); held sideways nothing changed.
+  ends and begins in one breath; `endedAt` in main.js). 
 - Sundial's line over it (`toClear`, free flight only) is words on the radio line until it is recorded.
 - Checks: `node tools/takeofftest.node.mjs` (all nine aircraft); a look in the real page:
   `flock -w 300 /tmp/chrome.lock node tools/takeofflook.mjs [ids] [name]` (five stills an aircraft, the

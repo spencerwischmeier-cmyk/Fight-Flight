@@ -13,7 +13,8 @@ enemies switched off, whenever he is within 8 km of the airfield below 2,600 m).
   Ended from the pause menu, it is not called: the flight's own `end` news says so. News: `landing:begin`, `landing:touch`, `landing:end` (result). `why: 'free'` ends the flight itself.
 - **What happens**: a cut to 4 km out over the sea (`way()` asks the ground which end is clear: the sea end, 27 m of room at the least; the other
   end has 180 m of hill), wheels down, three rings, two signs (height right, speed left), 45 s of flying, the touch, 10 s of roll-out. About a minute.
-- **The pictures of it**: beside the wheels from the hangars' side (`lookFrom()`: hills and sea behind the aircraft, not a wall; the other side when the sun is well round there), then from ahead of it, giving ground.
+- **The pictures of it**: beside the wheels from the hangars' side (`lookFrom()`: hills and sea behind the aircraft, not a wall; the other side when the sun is well round there), then from ahead of it, giving ground;
+  from 6.2 s on still, in the grass on the far side from the hangars, a little beyond where it comes to a walk (`toWalk()`): it rolls up to us with the hangars and the tower behind it.
 - **How it flies** (`Approach`): places along (`u`), across (`v`) and above (`h`) the runway; not the flight model, which will not go under 40 m
   over land or stay slow. The stick banks and bends the way down; let go, it stays where it was put. `LAND` has the geometry, `EASE` how forgiving
   each level is: Easy finds the line and the way down by itself while the stick is let go (it lands hands off); Normal softens the
@@ -42,8 +43,15 @@ Both ways follow her if she moves; while a film or a landing is on she lies stil
   down; `SHIP.stop` metres to standing (2.7 s, 2.6 g), a small roll back, hook up. Past the last wire (`grace` metres are forgiven), or more than 12 m off the middle: a bolter,
   4 s of burner off the angle and round again from 1.9 km. Over the stern too low: `ramp` metres are forgiven, below that it is a wreck. As on land a wreck costs nothing.
 - **The catapult**: `launch()` is a plan like the airfield's, from the clock alone; `CAT` has the times: nose down on the shuttle, burner, a dip of the nose, 2.15 s down
-  102 m of deck, a sink of 2.7 m, away; 7.9 s. Three pictures: from the deck, from his seat (`film.view` says which view the aircraft is drawn for), from off the bow.
+  102 m of deck, a sink of 2.7 m, away; 8.5 s. Four pictures (`plan.cuts` has when each ends): his nose and the crew from low ahead; from beside, where the man who sends him off
+  kneels, as he goes; his seat (`film.view` says which view the aircraft is drawn for); then from low over the sea ahead of her or, every other time (`plan.take`), from the deck by the bow.
 - **Driven**: `flight.hook`, `flight.squat` (0 to 1). News: `landing:wire` (which). Sounds: `deckClunk`, `catapult`, `trap`. In the replay she is where she was (`Tape.H`, once a second), with the wire.
+
+## The take-off film's cameras (`Takeoff.look`, round 13)
+The film itself is in `docs/FEEL.md`. Its cameras are calm, 0.6 to 0.8 m above the ground, with long lenses (`lensFor`: what fills how much of the picture's width).
+Four pictures, `plan.cuts` has when each ends: ahead of him on the brakes; behind him as he goes, with the hangars and the tower beyond; still, in the grass at `plan.post`
+(half way between two edge lamps) looking back up the runway as he comes and lifts, or every other time from the tower's gallery; behind and below as he climbs. The first and the
+third stand on the side away from the hangars, unless the sun is well round on the hangars' side. The tests hold every corner of every aircraft inside every picture, sideways and upright.
 
 ## The replay
 - After a mission the debrief has "Watch the replay"; after a free flight the button stands beside the card (Triangle on a
@@ -79,7 +87,7 @@ No depth blur: it would need a pass of its own.
 
 ## Checks
 `tools/decktest.node.mjs` (the ship: every aircraft at every level, sixty people a level with a wandering thumb, bolters, the stern, the catapult, the game's side),
-`tools/decklook.chrome.mjs [cat,trap,replay,land] [sky]` (pictures in `shots/deck-*.jpg`), `tools/landingtest.node.mjs` (the real island, every aircraft at every level, bounces, wrecks, pay, putting back), `tools/landingtest.chrome.mjs [sky]`
+`tools/decklook.chrome.mjs [film,cat,trap,wire,replay,land,prove] [sky] [smooth or best]` (pictures in `shots/deck-*.jpg`), `tools/landingtest.node.mjs` (the real island, every aircraft at every level, bounces, wrecks, pay, putting back), `tools/landingtest.chrome.mjs [sky]`
 (the real page, pictures in `shots/landing-*.jpg`), `tools/replaymoretest.node.mjs` (tracer, beam, bomb, crews, doors, gates, the landing), `tools/replaytest.node.mjs` (records a real fight across the world's seam and holds the playback against it; the fortress, a ship,
 a site, a friend, being shot down), `tools/killcamtest.node.mjs`, `tools/phototest.node.mjs`, `tools/takeofftest.node.mjs`;
 `tools/replaytest.chrome.mjs` (the real page: about two minutes; pictures in `shots/replay-*.jpg`).
