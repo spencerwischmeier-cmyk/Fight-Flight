@@ -8,6 +8,7 @@
 // docs/AIRCRAFT.md says what build() must return; the kit in src/airframe-kit.js makes the pieces.
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
+import { boatTail } from './boattail.js';
 
 const { DEG, lerp, clamp, uvTop, uvBottom, uvTail } = K;
 const gauss = x => Math.exp(-x * x);
@@ -161,9 +162,9 @@ export function* steps({ far = false } = {}) {
     const brake = K.airbrake({ x0: -0.55, x1: 0.55, z0: 3.0, z1: 4.9, skinY: topY, uv: uvTop });
     out.brake = brake.moving; hinges.brake = brake.hinge; drives.brake = { brake: 50 * DEG, max: 55 * DEG };
     dark.push(brake.well);
-    // the weapons pack under the belly, a short fairing between the jet pipes, a gun fairing low on the left of the nose
+    // the weapons pack under the belly, the body closing between the jet pipes, a gun fairing low on the left of the nose
     skin.push(K.fairing({ x: 0, z0: -1.6, z1: 4.8, rx: 0.6, ry: 0.2, skinY: bottomY, up: -1, uv: uvBottom, n: 10, rows: 12 }));
-    skin.push(K.pod({ x: 0, y: 0.02, rx: 0.2, ry: 0.36, uvTop, uvBottom, stations: [[7.2, 0.05], [7.8, 1], [8.5, 0.85], [8.95, 0.4], [9.1, 0.04]] }));
+    skin.push(...boatTail({ body: BODY, x: ENGINE_X, y: ENGINE_Y, r0: 0.62, r1: 0.46, start: 7.9, exit: EXIT, z0: TAIL_Z, z1: 9.35, uvTop, uvBottom }));
     skin.push(K.fairing({ x: -0.36, z0: -7.3, z1: -5.3, rx: 0.12, ry: 0.07, skinY: bottomY, up: -1, uv: uvBottom }));
     const ball = new THREE.SphereGeometry(0.13, 12, 8); ball.translate(0, bottomY(-7.6, 0) - 0.04, -7.6);          // a sensor ball under the nose
     dark.push(K.flat(ball));

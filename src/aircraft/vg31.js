@@ -7,6 +7,7 @@
 // docs/AIRCRAFT.md says what build() must return; the kit in src/airframe-kit.js makes the pieces.
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
+import { boatTail } from './boattail.js';
 
 const { DEG, lerp, clamp, uvTop, uvBottom, uvTail } = K;
 const gauss = x => Math.exp(-x * x);
@@ -194,8 +195,8 @@ export function* steps({ far = false } = {}) {
     dark.push(brake.well);
     // a blade down the middle of the intake's mouth: one duct for each engine
     skin.push(...K.pylon({ x: 0, y: -0.72, z0: -3.55, z1: -2.3, drop: 0.54, thick: 0.07, rail: 0, uv: uvBottom }));
-    // between the jet pipes, a pointed fairing; a gun fairing low on the right of the nose; a sensor ball under it
-    skin.push(K.pod({ x: 0, y: 0.08, rx: 0.2, ry: 0.3, uvTop, uvBottom, stations: [[7.3, 0.05], [7.9, 1], [8.8, 0.9], [9.5, 0.45], [9.75, 0.04]] }));
+    // the body closing between the jet pipes; a gun fairing low on the right of the nose; a sensor ball under it
+    skin.push(...boatTail({ body: BODY, x: ENGINE_X, y: ENGINE_Y, r0: 0.62, r1: 0.47, start: 8.3, exit: EXIT, z0: TAIL_Z, z1: 9.8, uvTop, uvBottom }));
     skin.push(K.fairing({ x: 0.42, z0: -7.0, z1: -4.9, rx: 0.13, ry: 0.07, skinY: bottomY, up: -1, uv: uvBottom }));
     // a fixed refuelling probe along the right of the nose (real aircraft are not the same on both sides)
     skin.push(K.pod({ x: 0.5, y: topY(-7.0, 0.5) + 0.05, rx: 0.045, ry: 0.045, n: 8, uvTop, uvBottom, stations: [[-8.15, 0.05], [-8.05, 0.7], [-7.9, 1], [-6.9, 1], [-6.5, 0.6], [-6.3, 0.05]] }));

@@ -7,6 +7,7 @@
 // fairing low on the RIGHT side of the nose; and ailerons that split open, top up and bottom down, as the air brake.
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
+import { boatTail } from './boattail.js';
 import * as F from './foes-kit.js';
 
 const { DEG, lerp } = K;
@@ -101,6 +102,7 @@ export function* steps({ far = false } = {}) {
     duct: far ? [[SCOOP.lip + 0.02, 0.93, 1], [SCOOP.lip + 0.1, 0.03, 1]] : [[-0.8, 0.89, 0.9], [-0.2, 0.85, 0.5], [0.5, 0.75, 0.2], [1.1, 0.6, 0], [1.2, 0.03, 0]],
   });
   skin.push(it.skin); dark.push(it.inside);
+  if (!far) skin.push(...boatTail({ body: BODY, x: ENGINE_X, y: ENGINE_Y, r0: 0.5, r1: 0.39, start: 7.95, exit: EXIT_Z, z0: TAIL_Z, z1: 9.1, wide: 0.3, uvTop: F.uvTop, uvBottom: F.uvBottom }));      // the body closing between the two pipes
   if (!far) { const sp = K.splitter({ body: BODY, lip: SCOOP.lip, sign: 1, centre: [0, SCOOP.y], half: SCOOP.half, rakeFrom: [0, SCOOP.y + SCOOP.half[1]], rake: [0, 0.5], uv: F.uvTop }); skin.push(...sp.skin); dark.push(...sp.dark); }      // the plate that keeps the mouth off the body, and the slot behind it
 
   yield;

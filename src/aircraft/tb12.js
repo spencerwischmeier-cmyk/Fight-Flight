@@ -39,7 +39,7 @@ const wingAt = sign => x => {
   return st;
 };
 const AILERON = { a: 3.0, b: 4.6 }, FLAP = { a: 0.98, b: 1.72 };
-const BOOM = s => ({ x: s * BOOM_X, y: BOOM_Y, rx: 0.23, ry: 0.26, stations: [[-2.45, 0.04], [-2.2, 0.45], [-1.6, 0.9], [-0.8, 1], [1.2, 1], [3.6, 0.82], [5.5, 0.62], [5.95, 0.3], [6.05, 0.04]] });
+const BOOM = s => ({ x: s * BOOM_X, y: BOOM_Y, rx: 0.23, ry: 0.26, stations: [[-2.9, 0.04], [-2.55, 0.34], [-1.8, 0.74], [-0.8, 1], [1.2, 1], [3.6, 0.82], [5.5, 0.62], [5.95, 0.3], [6.05, 0.04]] });
 // the tail: from each boom end (x 2.0) a surface leans in to meet the other on the middle line, APEX_Y up
 const FIN_Y = 0.02, APEX_Y = 1.78, LEAN = Math.atan2(BOOM_X, APEX_Y - FIN_Y), FIN_L = Math.hypot(BOOM_X, APEX_Y - FIN_Y);
 const RUDDERVATOR = { a: 0.35, b: FIN_L - 0.32 };
