@@ -8,7 +8,7 @@
 // and 3.1 m tall, or the paint runs off the sheet. buildAirframeGeometry(id) gives the same parts as
 // buildJetGeometry(); airframeShape(id) adds what jet.js needs to mount and paint them.
 import * as THREE from 'three';
-import { surface, panel, merge, uvTop, uvBottom, uvTail, CANOPY_Z } from './jet-shape.js';
+import { surface, panel, merge, uvTop, uvBottom, uvTail } from './jet-shape.js';
 import { AIRFRAMES, airframeById } from './airframes.js';
 
 const DEG = Math.PI / 180;
@@ -156,7 +156,8 @@ function nozzle(P, cx) {
   return { shell: surface(outer, uvRing, null, [cx, cy, z + 0.8]), bore: surface(inner, uvRing, null, [cx, cy, z + 0.8], true), disc };
 }
 
-// The same bubble as the first jet's, sat on this fuselage.
+// A plain bubble sat on this fuselage (the first jet's as it was before round 9).
+const CANOPY_Z = [-6.75, -2.35];
 function canopy(F) {
   const rows = [], R = 26, C = 17;
   for (let r = 0; r <= R; r++) {

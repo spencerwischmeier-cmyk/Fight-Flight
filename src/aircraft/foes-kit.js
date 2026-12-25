@@ -7,7 +7,6 @@
 //   slat                      a leading-edge slat: a shell over the wing's nose that droops and opens a slot
 //   eyelid                    half of a two-piece jet nozzle that closes the pipe's end to a flat oval
 //   plate, door               a panel with thickness lying on the skin (air brakes), built round its hinge
-//   bubble, wellOf, hoop      a canopy shape sitting on a body, the cockpit opening under it, one more frame hoop
 //   box, barrel, rail, fence  small hard parts: plates, gun barrels, a pylon with its missile rail, a wing fence
 //   bodyStrip, finStrip, mover  a light strip on the body or on a fin; one line to register a moving piece
 import * as THREE from 'three';
@@ -61,24 +60,24 @@ export function finSections(sign, root, cant, list) {
 // ---- flying surfaces
 // A piece of wing or tailplane with one control surface cut out of it. On both sides a positive angle puts the
 // trailing edge DOWN.
-export function wingPanel({ sign, at, spans, cut = null, far = false, rootWall = false, normal = [0, 1, 0], k = 14 }) {
-  const w = K.flyingSurface({ at, spans, cut, far, K: far ? 2 : k, normal, rootWall, uvUp: up, uvDown: down });
+export function wingPanel({ sign, at, spans, cut = null, far = false, rootWall = false, normal = [0, 1, 0], k = 14, wicks = 0 }) {
+  const w = K.flyingSurface({ at, spans, cut, wicks, far, K: far ? 2 : k, normal, rootWall, uvUp: up, uvDown: down });
   if (w.hinge && sign < 0) w.hinge.axis.negate();
   return w;
 }
 // A fin with its rudder. A positive angle puts the rudder's trailing edge to the RIGHT on every fin. Text reads
 // left to right on an outer face, so a right-hand face's patch is mirrored; `single` is one fin on the middle line
 // (both its faces are outer faces).
-export function fin({ sign = 1, at, spans, cut = null, far = false, single = false, rootWall = false, k = 12 }) {
+export function fin({ sign = 1, at, spans, cut = null, far = false, single = false, rootWall = false, k = 12, wicks = 0 }) {
   return K.flyingSurface({
-    at, spans, cut, far, K: far ? 2 : k, normal: at.normal, rootWall,
+    at, spans, cut, far, wicks, K: far ? 2 : k, normal: at.normal, rootWall,
     uvUp: (x, y, z) => uvTail(z, at.up(x, y), sign > 0, false),
     uvDown: (x, y, z) => uvTail(z, at.up(x, y), sign < 0, !single),
   });
 }
 // A surface that tilts whole (a tailplane, a foreplane): closed at both ends and built round its pivot.
-export function allMoving({ at, spans, pivot, far = false, normal = [0, 1, 0] }) {
-  const s = K.flyingSurface({ at, spans, normal, K: far ? 2 : 12, rootWall: true, uvUp: up, uvDown: down });
+export function allMoving({ at, spans, pivot, far = false, normal = [0, 1, 0], wicks = 0 }) {
+  const s = K.flyingSurface({ at, spans, wicks, normal, K: far ? 2 : 12, rootWall: true, uvUp: up, uvDown: down });
   const g = K.merge(s.fixed);
   g.translate(-pivot[0], -pivot[1], -pivot[2]);
   return g;
@@ -190,33 +189,6 @@ export function door(rows, nrm, uvFn, origin, opts) {
   return { panel: g, well };
 }
 
-// ---- the canopy: a bubble `w` wide (half) and `h` high sitting on a body from z0 to z1. `peak` under 1 puts the
-// highest point forward of the middle. Gives the two functions K.canopy asks for.
-export function bubble({ z0, z1, w, h, topY, peak = 0.62, sill = 0.05 }) {
-  const at = z => {
-    const t = clamp((z - z0) / (z1 - z0), 0, 1);
-    const ww = 0.03 + (w - 0.03) * Math.pow(Math.sin(Math.PI * Math.pow(t, peak)), 0.75);
-    const hh = 0.02 + (h - 0.02) * Math.pow(Math.sin(Math.PI * Math.pow(t, peak - 0.07)), 0.9);
-    return { w: ww, h: hh, base: topY(z, ww) - sill, mid: topY(z, 0) };
-  };
-  const point = (z, a) => { const c = at(z), s = Math.sin(a); return [-c.w * Math.cos(a), lerp(c.base, c.mid, s) + c.h * Math.pow(s, 0.85), z]; };
-  return { at, point, z0, z1 };
-}
-// The cockpit opening under the glass, as the painter wants it: [x, z] points round the outline.
-// (`sill` is how much skin is left between the opening and the edge of the glass)
-export function wellOf(bub, z0, z1, n = 8, sill = 0.055) {
-  const right = [], left = [];
-  for (let i = 0; i <= n; i++) { const z = lerp(z0, z1, i / n), w = Math.max(0.06, bub.at(z).w - sill); right.push([w, z]); left.unshift([-w, z]); }
-  return [...right, ...left];
-}
-
-// One more frame hoop over the glass at z (the kit's canopy gives a bow, a rear hoop and the sill rails).
-export function hoop(bub, z, wide = 0.035, n = 18) {
-  const LIFT = 0.012;
-  const out = (zz, a) => { const p = bub.point(zz, a), dx = p[0], dy = p[1] - (bub.at(zz).base - 0.15), l = Math.hypot(dx, dy) || 1; return [p[0] + dx / l * LIFT, p[1] + dy / l * LIFT, zz]; };
-  return K.surface([z - wide, z, z + wide].map(zz => { const row = []; for (let c = 0; c <= n; c++) row.push(out(zz, Math.PI * c / n)); return row; }), K.DARK_UV, [0, 1, 0]);
-}
-
 // ---- small hard parts
 export const painted = (geo, fn) => { const p = geo.attributes.position, uv = geo.attributes.uv; for (let i = 0; i < p.count; i++) { const t = fn(p.getX(i), p.getY(i), p.getZ(i)); uv.setXY(i, t[0], t[1]); } return geo; };
 // A box by its size and its middle: dark, or painted when `fn` (up or down) is given.
@@ -237,10 +209,8 @@ export function fence(st, height = 0.17, share = 0.62) {
   return box(0.022, height + 0.1, l, st.le[0], st.le[1] + st.t * 0.5 + height / 2 - 0.05, st.le[2] - 0.07 + l / 2, up);
 }
 // A light strip lying on a body's upper skin: between z0 and z1, between the shares k0 and k1 of the half-width.
-export function bodyStrip(body, sign, z0, z1, k0, k1, lift = 0.008) {
-  const rows = [];
-  for (let i = 0; i <= 6; i++) { const z = lerp(z0, z1, i / 6), w = body.fus(z).w; rows.push([k0, k1].map(k => [sign * w * k, body.topY(z, sign * w * k) + lift, z])); }
-  return K.surface(rows, () => [0.5, 0.5], [0, 1, 0]);
+export function bodyStrip(body, sign, z0, z1, k0, k1, lift = 0.012) {
+  return K.bodyStrip(k => [0, 1, 2, 3, 4].map(i => { const z = lerp(z0, z1, i / 4), x = sign * body.fus(z).w * k; return [x, body.topY(z, x), z]; }), k0, k1, lift);
 }
 // A formation-light strip on a fin's face (side 1 is the face `at.normal` looks out of), between s0 and s1 up the fin.
 export function finStrip(at, s0, s1, side = 1, lift = 0.008) {

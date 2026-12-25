@@ -16,7 +16,7 @@ const STORE = 0.55;          // a missile hangs 0.35 m under its rail and its fi
 // nose: the leg on the middle line at z. main: the right leg (the left mirrors it): its wheels at x, hinged at
 //       `from` (left out: straight above the leg). r, w: the tyre. wheels: 1 or 2. fork: one wheel in a fork.
 // fold: 'fwd' or 'aft' (about a hinge across the aircraft), 'in' (toward the middle line).
-// seg:  how many sides its wheels have (22; fewer on the ST-44, whose six wheels would break the triangle limit).
+// seg:  how many sides its wheels have (22; fewer on the ST-44, whose six wheels would break the triangle limit, and on the SF-26 and FS-17).
 // fold: what the search in `solve` found for this aircraft, kept so that building it does not search again:
 //       [h, phi, psi, deg] for the nose leg and the right main leg: the hinge h metres inside the skin, pointing
 //       phi degrees round from the right wing toward the tail and psi degrees up, and the leg turning deg about it.
@@ -24,7 +24,7 @@ const STORE = 0.55;          // a missile hangs 0.35 m under its rail and its fi
 //       to write here and fails while the ones here are not what the search finds.
 const SETS = {
   // the first jet: twin nose wheels under the cockpit, mains on the body's shoulders under the wing roots
-  sf26: { sit: 1.9, nose: { z: -5.6, r: 0.27, w: 0.17, wheels: 2 }, main: { x: 1.95, from: 1.55, z: 1.9, r: 0.39, w: 0.25 },
+  sf26: { sit: 1.9, seg: 19, nose: { z: -5.6, r: 0.27, w: 0.17, wheels: 2 }, main: { x: 1.95, from: 1.55, z: 1.9, r: 0.39, w: 0.25 },
     fold: { nose: [0.4, 180, 0, 88], main: [0.4, 195, 0, 98] } },
   // the tailless delta: a light fork at the nose, mains in the wing roots inside the inner pylons
   dl9: { sit: 1.52, nose: { z: -4.8, r: 0.24, w: 0.16, fork: true }, main: { x: 1.36, z: 2.3, r: 0.33, w: 0.2 },
@@ -46,7 +46,7 @@ const SETS = {
   vg31: { sit: 2.1, nose: { z: -5.6, r: 0.27, w: 0.17, wheels: 2 }, main: { x: 1.95, from: 1.4, z: 1.8, r: 0.4, w: 0.27, tube: 0.085 },
     fold: { nose: [0.4, 180, 0, 88], main: [0.4, 180, -24, 98] } },
   // the forward-swept jet: nose leg ahead of the chin intake, mains from the body's shoulders
-  fs17: { sit: 1.85, nose: { z: -4.8, r: 0.25, w: 0.16, wheels: 2 }, main: { x: 1.8, from: 1.3, z: 2.2, r: 0.37, w: 0.24 },
+  fs17: { sit: 1.85, seg: 19, nose: { z: -4.8, r: 0.25, w: 0.16, wheels: 2 }, main: { x: 1.8, from: 1.3, z: 2.2, r: 0.37, w: 0.24 },
     fold: { nose: [0.4, 0, 0, 88], main: [0.12, 240, 0, 108] } },
   // the flying wing: low on short legs. Its mains stand between the inner and outer rails, where the wing is deep
   // enough to take a wheel (further out it is 0.33 m thick: no wheel goes in there)
@@ -55,12 +55,18 @@ const SETS = {
 };
 export const GEAR_SETS = SETS;
 
-// the lowest the skin comes at (x, z): straight down through its triangles (null where there is no skin)
+// the lowest the skin comes at (x, z): straight down through its triangles (null where there is no skin). The
+// triangles are sorted once into slices across the aircraft, SLICE metres deep, so a point looks at its own slice.
+const SLICE = 0.4;
 function bellyOf(skin) {
-  const P = skin.attributes.position.array, I = skin.index.array;
+  const P = skin.attributes.position.array, I = skin.index.array, slices = new Map();
+  for (let i = 0; i < I.length; i += 3) {
+    const a = P[I[i] * 3 + 2], b = P[I[i + 1] * 3 + 2], c = P[I[i + 2] * 3 + 2], k1 = Math.floor(Math.max(a, b, c) / SLICE);
+    for (let k = Math.floor(Math.min(a, b, c) / SLICE); k <= k1; k++) { const l = slices.get(k); if (l) l.push(i); else slices.set(k, [i]); }
+  }
   return (x, z, or = null) => {
     let lo = null;
-    for (let i = 0; i < I.length; i += 3) {
+    for (const i of slices.get(Math.floor(z / SLICE)) ?? []) {
       const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3;
       const ax = P[a], az = P[a + 2], bx = P[b], bz = P[b + 2], cx = P[c], cz = P[c + 2];
       if ((x < ax && x < bx && x < cx) || (x > ax && x > bx && x > cx) || (z < az && z < bz && z < cz) || (z > az && z > bz && z > cz)) continue;
@@ -80,22 +86,28 @@ const xyz = p => (Array.isArray(p) ? p : p?.isVector3 ? [p.x, p.y, p.z] : Array.
 // The skin's lowest and highest surface over a grid of points seen from above (5 cm): what "inside the aircraft"
 // is measured against, cheaply, thousands of times. inside(x, y, z) is how far inside the outline a point is
 // (negative: outside it by that much, above or below; -9 where there is no aircraft above or below it at all).
-export function skinGrid(skin, cell = 0.05) {
+// `only` = { x, z0, z1 } looks no further out or along than that (where the legs can reach), which is quicker.
+export function skinGrid(skin, cell = 0.05, only = null) {
   skin.computeBoundingBox();
-  const bb = skin.boundingBox, x0 = bb.min.x - cell, z0 = bb.min.z - cell, nx = Math.ceil((bb.max.x - x0) / cell) + 2, nz = Math.ceil((bb.max.z - z0) / cell) + 2;
+  const full = skin.boundingBox, side = only?.x ?? Infinity;
+  // (a smaller window keeps to the same 5 cm places as the whole aircraft's grid: the folds were found on those)
+  const snap = (v, from) => from + Math.floor((v - from) / cell) * cell, fx = full.min.x - cell, fz = full.min.z - cell;
+  const bb = { min: { x: Math.max(full.min.x, snap(-side, fx) + cell), z: Math.max(full.min.z, snap(only?.z0 ?? -Infinity, fz) + cell) }, max: { x: Math.min(full.max.x, side), z: Math.min(full.max.z, only?.z1 ?? Infinity) } };
+  const x0 = bb.min.x - cell, z0 = bb.min.z - cell, nx = Math.ceil((bb.max.x - x0) / cell) + 2, nz = Math.ceil((bb.max.z - z0) / cell) + 2;
   const lo = new Float32Array(nx * nz).fill(Infinity), hi = new Float32Array(nx * nz).fill(-Infinity);
   const P = skin.attributes.position.array, I = skin.index.array, fl = Math.floor, ce = Math.ceil;
   for (let i = 0; i < I.length; i += 3) {
     const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3;
     const ax = P[a], ay = P[a + 1], az = P[a + 2], bx = P[b], by = P[b + 1], bz = P[b + 2], cx = P[c], cy = P[c + 1], cz = P[c + 2];
+    if ((ax < x0 && bx < x0 && cx < x0) || (az < z0 && bz < z0 && cz < z0) || (ax > bb.max.x && bx > bb.max.x && cx > bb.max.x) || (az > bb.max.z && bz > bb.max.z && cz > bb.max.z)) continue;
     const d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
     if (Math.abs(d) < 1e-12) continue;
     const j0 = Math.max(0, fl((Math.min(ax, bx, cx) - x0) / cell)), j1 = Math.min(nx - 1, ce((Math.max(ax, bx, cx) - x0) / cell));
     const k0 = Math.max(0, fl((Math.min(az, bz, cz) - z0) / cell)), k1 = Math.min(nz - 1, ce((Math.max(az, bz, cz) - z0) / cell));
     for (let k = k0; k <= k1; k++) {
-      const z = z0 + k * cell;
+      const z = z0 + k * cell, un = (cx - bx) * (z - cz), vn = (ax - cx) * (z - cz);
       for (let j = j0; j <= j1; j++) {
-        const x = x0 + j * cell, u = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / d, v = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d, w = 1 - u - v;
+        const x = x0 + j * cell, u = ((bz - cz) * (x - cx) + un) / d, v = ((cz - az) * (x - cx) + vn) / d, w = 1 - u - v;
         if (u < -1e-4 || v < -1e-4 || w < -1e-4) continue;
         const y = u * ay + v * by + w * cy, n = k * nx + j;
         if (y < lo[n]) lo[n] = y;
@@ -171,7 +183,8 @@ const NEED = 0.03, HS = [0.12, 0.26, 0.4, 0.54], TURNS = [88, 78, 98, 108, 68];
 export function gearFor(id, shape) {
   const S = SETS[id];
   if (!S || !shape?.skin?.isBufferGeometry || !shape.skin.index) return null;
-  const skinY = bellyOf(shape.skin), ground = Math.min(-S.sit, lowestOf(shape) - CLEAR), G = skinGrid(shape.skin);
+  const skinY = bellyOf(shape.skin), ground = Math.min(-S.sit, lowestOf(shape) - CLEAR), REACH = 2.4,
+    G = skinGrid(shape.skin, 0.05, { x: S.main.x + REACH, z0: S.nose.z - REACH, z1: S.main.z + REACH });
   const rails = (shape.anchors?.rails ?? []).map(xyz).filter(Boolean);
   // the room a hanging missile takes under a rail, and the strip of belly over it that no door may hang from
   const inStore = (x, y, z) => rails.some(r => Math.abs(x - r[0]) < 0.32 && y < r[1] - 0.04 && y > r[1] - 0.9 && z > r[2] - 1.3 && z < r[2] + 3.0);
@@ -269,6 +282,10 @@ export function gearFor(id, shape) {
     return best;
   };
 
+  // The open bays: no hole is cut in the skin, so a dark sheet lies over each bay's place 15 mm off it, inside the
+  // shut doors. With the doors open the legs stand in a dark well instead of growing out of the paint. One piece for
+  // all three, which hardly turns (a mover on `gear` alone is not drawn while the gear is up).
+  const wells = [];
   const mover = (name, geo, hinge, drive, material) => { out[name] = geo; out.hinges[name] = hinge; out.drives[name] = drive; if (material) out.materials[name] = material; };
   // one leg built: `F` is how it folds (the right leg's, mirrored here for the left one)
   const leg = (name, tag, P, sign, F) => {
@@ -296,11 +313,12 @@ export function gearFor(id, shape) {
     const zm0 = (b.z0 + b.z1) / 2, floor = (G.low((b.x0 + b.x1) / 2, zm0) ?? st.skin) + 0.25, onSkin = (x, z) => { const y = G.low(x, z); return y !== null && y < floor; };
     for (let i = 0; i < 20 && b.x1 - b.x0 > 0.3 && !(onSkin(b.x0, b.z0) && onSkin(b.x0, b.z1) && onSkin(b.x0, zm0)); i++) b.x0 += 0.02;
     for (let i = 0; i < 20 && b.x1 - b.x0 > 0.3 && !(onSkin(b.x1, b.z0) && onSkin(b.x1, b.z1) && onSkin(b.x1, zm0)); i++) b.x1 -= 0.02;
-    const sk = (x, z) => skinY(x, z, st.skin);
+    const known = new Map(), sk = (x, z) => { const k = x.toFixed(4) + ',' + z.toFixed(4); let y = known.get(k); if (y === undefined) known.set(k, y = skinY(x, z, st.skin)); return y; };
     // A door rides a thin hinge rod that turns the same way a little further; the door turns back on it for the
     // first 3.5% of the travel. Together: shut until 0.035, wide open at a third, and open from there down.
     const door = (n, box, edge) => {
-      const d = K.gearDoor({ ...box, edge, skinY: sk, lift: 0.008, open: 79 * DEG }), o = d.hinge.origin, ax = d.hinge.axis, len = 0.08;      // (a short knuckle just inside the skin: a long straight rod would leave a curved belly)
+      wells.push(K.surface(Array.from({ length: box.nz + 1 }, (_, i) => Array.from({ length: box.nx + 1 }, (_, j) => { const x = K.lerp(box.x0, box.x1, j / box.nx), z = K.lerp(box.z0, box.z1, i / box.nz); return [x, sk(x, z) - 0.015, z]; })), K.DARK_UV, [0, -1, 0]));
+      const d = K.gearDoor({ ...box, edge, skinY: sk, lift: 0.02, open: 79 * DEG }), o = d.hinge.origin, ax = d.hinge.axis, len = 0.08;      // (a short knuckle just inside the skin: a long straight rod would leave a curved belly)
       const A = d.open / (1 / 3 - 0.035), wait = Math.abs(A) * 0.035, at = k => [o.x + ax.x * k, o.y + 0.03, o.z + ax.z * k];
       const rod = K.swing([K.rod(at(-len), at(len), 0.011, 3)], [o.x, o.y, o.z], [ax.x, ax.y, ax.z]);
       mover(`${n}Hinge`, rod.moving, rod.hinge, { gear: A, max: Math.abs(d.open) + wait }, 'gear');
@@ -324,5 +342,6 @@ export function gearFor(id, shape) {
   leg('nose', '', S.nose, 0, nose);
   leg('main', 'R', S.main, 1, main);
   leg('main', 'L', S.main, -1, main);
+  mover('darkWells', K.merge(wells), { origin: new THREE.Vector3(0, 0, 0), axis: new THREE.Vector3(1, 0, 0) }, { gear: 1e-5, max: 1e-4 }, null);        // (skin, painted from the sheet's black corner)
   return out;
 }

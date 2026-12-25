@@ -8,7 +8,7 @@
 // The design numbers are the first jet's, copied from src/jet-shape.js so this file does not break while that one
 // is being changed; tools/jetdetailtest.node.mjs fails if the two ever drift apart.
 import * as THREE from 'three';
-import { DEG, lerp, clamp, mix3, surface, merge, makeBody, fuselage, flyingSurface, taper, halfThick, chordOf, pod, intake, nozzle, canopy, crew, pitot, blade, assemble, pylon, fairing } from './airframe-kit.js';
+import { DEG, lerp, clamp, mix3, surface, merge, makeBody, fuselage, flyingSurface, taper, halfThick, chordOf, pod, intake, nozzle, hood, canopy, crew, pitot, blade, assemble, pylon, fairing, bodyStrip, probes, louvres, muzzle } from './airframe-kit.js';
 
 const gauss = x => Math.exp(-x * x);
 const ramp = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -34,7 +34,7 @@ export const NOSE_Z = -10.2, TAIL_Z = 8.5, ENGINE_X = 1.02, ENGINE_Y = 0.02;
 const BODY = makeBody(KEYS, (z, x, xh) => {
   const keep = 1 - Math.pow(xh, 5);
   return 0.34 * ramp(0.4, 4.5, z) * gauss((Math.abs(x) - ENGINE_X) / 0.6) * keep          // the two engine humps
-    + 0.26 * ramp(-4.6, -2.7, z) * (1 - ramp(-1.2, 3.2, z)) * gauss(x / 0.5) * keep;      // the spine behind the canopy
+    + 0.26 * ramp(-3.9, -1.8, z) * (1 - ramp(-1.2, 3.2, z)) * gauss(x / 0.5) * keep;      // the spine behind the canopy
 });
 export const fus = BODY.fus, topY = BODY.topY, bottomY = BODY.bottomY;
 
@@ -54,18 +54,9 @@ export const uvTail = (z, s, flip, inner) => {
   return [(inner ? 0.25 : 0) + u * 0.25, 0.76 + (s / 3.1) * 0.23];
 };
 
-// ---- the canopy bubble (unchanged), where the glass stops and the painted fairing begins, and the frame's bow
-export const CANOPY_Z = [-6.75, -2.35], GLASS_END = -3.75, BOW_Z = -5.72;
-export function canopyAt(z) {
-  const t = clamp((z - CANOPY_Z[0]) / (CANOPY_Z[1] - CANOPY_Z[0]), 0, 1);
-  const rise = Math.pow(Math.sin(Math.PI * Math.pow(t, 0.62)), 0.75);
-  const w = 0.03 + 0.47 * rise, h = 0.02 + 0.50 * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.55)), 0.9);
-  return { w, h, base: topY(z, w) - 0.05, mid: topY(z, 0) };
-}
-export function canopyPoint(z, a) {
-  const c = canopyAt(z), s = Math.sin(a);
-  return [-c.w * Math.cos(a), lerp(c.base, c.mid, s) + c.h * Math.pow(s, 0.85), z];
-}
+// ---- the canopy's shape (the kit's hood; the same numbers are in src/jet-shape.js), and where the frame's bow stands
+export const CAN = hood({ topY, z0: -6.95, z1: -1.4, crown: [-4.6, 1.16], wide: [-5.0, 0.5], end: [-3.6, 1.06, 0.42], lean: 22, bend: 0.8, blunt: 0.7, tail: 0.36 }), CANOPY_Z = [CAN.z0, CAN.z1], BOW_Z = -5.6;
+export const canopyAt = CAN.at, canopyPoint = CAN.point;
 export const EYE = new THREE.Vector3(0, 0.84, -5.15);
 export const WELL = { z0: -6.0, z1: -4.42, floor: -0.3 };
 export const wellHalf = z => canopyAt(z).w - 0.055;
@@ -83,7 +74,7 @@ function wingStation(sign, x) {
 export const FLAPERON = { a: 4.15, b: 6.15 };          // its inner and outer ends, metres out from the middle
 function wing(sign, far) {
   const w = flyingSurface({
-    at: x => wingStation(sign, x), far, K: far ? 2 : 14, normal: [0, 1, 0],
+    at: x => wingStation(sign, x), far, wicks: 3, K: far ? 2 : 14, normal: [0, 1, 0],
     spans: far ? [1.6, 3.9, 6.52, 6.7] : [1.6, 2.2, 3.05, 3.9, 4.8, 5.7, 6.4, 6.52, 6.7],
     cut: { ...FLAPERON, frac: st => 1 - lerp(1.1, 0.68, (st.s - FLAPERON.a) / (FLAPERON.b - FLAPERON.a)) / chordOf(st) },
     uvUp: (x, y, z) => uvTop(x, z), uvDown: (x, y, z) => uvBottom(x, z),
@@ -103,7 +94,7 @@ function fin(sign, far) {
   const sx = Math.sin(TAIL_CANT) * sign, sy = Math.cos(TAIL_CANT);
   const span = (x, y) => (x - sign * TAIL_ROOT[0]) * sx + (y - TAIL_ROOT[1]) * sy;
   return flyingSurface({
-    at: s => finStation(sign, s), far, K: far ? 2 : 14, normal: finNormal(sign),
+    at: s => finStation(sign, s), far, wicks: 2, K: far ? 2 : 14, normal: finNormal(sign),
     spans: far ? [-0.25, 2.75] : [-0.25, 0, 0.9, 1.8, 2.5, 2.75],
     cut: { ...RUDDER, frac: st => 1 - lerp(1.0, 0.62, st.s / 2.75) / chordOf(st) },
     // text reads left to right on both outer faces, so the right fin's sheet is mirrored
@@ -114,7 +105,7 @@ function fin(sign, far) {
 // Tailplanes are built around their own pivot so they can tilt, and closed at both ends.
 function stabilator(sign, far) {
   const at = taper({ rootLE: [sign * 1.95, 0.02, 6.95], rootTE: [sign * 1.95, 0.02, 10.0], tipLE: [sign * 4.55, 0.02, 9.25], tipTE: [sign * 4.55, 0.02, 10.2], span: 2.6, thick: [0.034, 0.024] });
-  const s = flyingSurface({ at, spans: far ? [0, 2.6] : [0, 0.85, 1.75, 2.6], normal: [0, 1, 0], K: far ? 2 : 14, rootWall: true, uvUp: (x, y, z) => uvTop(x, z), uvDown: (x, y, z) => uvBottom(x, z) });
+  const s = flyingSurface({ at, wicks: far ? 0 : 2, spans: far ? [0, 2.6] : [0, 0.85, 1.75, 2.6], normal: [0, 1, 0], K: far ? 2 : 14, rootWall: true, uvUp: (x, y, z) => uvTop(x, z), uvDown: (x, y, z) => uvBottom(x, z) });
   const g = merge(s.fixed);
   g.translate(-sign * STAB_PIVOT.x, -STAB_PIVOT.y, -STAB_PIVOT.z);
   return g;
@@ -124,9 +115,7 @@ function stabilator(sign, far) {
 function lightStrips() {
   const out = [], LIFT = 0.008, uv = () => [0.5, 0.5];
   for (const s of [1, -1]) {
-    const rows = [];
-    for (let i = 0; i <= 6; i++) { const z = lerp(-8.0, -7.05, i / 6), w = fus(z).w; rows.push([0.78, 0.92].map(k => [s * w * k, topY(z, s * w * k) + LIFT, z])); }
-    out.push(surface(rows, uv, [0, 1, 0]));
+    out.push(bodyStrip(k => [0, 1, 2, 3, 4].map(i => { const z = lerp(-8.0, -7.05, i / 4), x = s * fus(z).w * k; return [x, topY(z, x), z]; }), 0.78, 0.92));
     const n = finNormal(s);
     const row = st => [0.3, 0.42, 0.54].map(c => { const p = mix3(st.le, st.te, c), h = halfThick(st, c) + LIFT; return [p[0] + n[0] * h, p[1] + n[1] * h, p[2] + n[2] * h]; });
     out.push(surface([row(finStation(s, 2.1)), row(finStation(s, 2.19))], uv, n));
@@ -159,7 +148,7 @@ Object.assign(ANCHORS, {
 // the same named parts as the old builder and nothing that moves except the tailplanes.
 export function buildJetDetail(opts = {}) {
   const far = !!opts.far;
-  const skin = fuselage(BODY, { rings: far ? 10 : 60, cols: far ? 9 : 29, capCols: far ? 9 : 81, uvTop, uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.6 } });
+  const skin = fuselage(BODY, { rings: far ? 10 : 60, cols: far ? 9 : 29, capCols: far ? 9 : 65, uvTop, uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.6 } });
   const dark = [], noz = [], bores = [], discs = [], hinges = {}, moving = {};
   for (const s of [1, -1]) {
     const side = s > 0 ? 'R' : 'L';
@@ -182,16 +171,17 @@ export function buildJetDetail(opts = {}) {
       duct: far ? [[-3.54, 0.96, 1], [-3.5, 0.03, 1]] : [[-3.3, 0.9, 0.9], [-2.8, 0.86, 0.6], [-2.3, 0.8, 0.3], [-1.8, 0.7, 0.1], [-1.7, 0.03, 0]],
     });
     skin.push(it.skin); dark.push(it.inside);
-    const nz = nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 8.2, exit: NOZZLE_EXIT, r0: 0.66, r1: 0.5, pipeEnd: PIPE_END, n: far ? 8 : 28, far });
+    const nz = nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 8.2, exit: NOZZLE_EXIT, r0: 0.66, r1: 0.5, pipeEnd: PIPE_END, tail: TAIL_Z, n: far ? 8 : 28, far });
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
     hinges['stab' + side] = { origin: new THREE.Vector3(s * STAB_PIVOT.x, STAB_PIVOT.y, STAB_PIVOT.z), axis: new THREE.Vector3(1, 0, 0) };
   }
-  const can = canopy({ point: canopyPoint, at: canopyAt, z0: CANOPY_Z[0], z1: CANOPY_Z[1], glassEnd: GLASS_END, bowZ: BOW_Z, rows: far ? 5 : 22, cols: far ? 5 : 19, uvSkin: uvTop, far });
+  const can = canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.036, slant: 0.22, paintFrom: -2.05, paintOut: 0.24, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: uvTop, far });
   const out = { canopy: can.glass, stabR: stabilator(1, far), stabL: stabilator(-1, far), discs, hinges, anchors: ANCHORS };
   if (!far) {
-    const c = crew({ head: HEAD });
+    const c = crew({ head: HEAD, hood: CAN });
     skin.push(can.fairing);
-    dark.push(c.visor, pitot([0, 0, NOSE_Z]), blade(0, topY(1.2, 0), 1.2, 1), blade(0, bottomY(-6.4, 0), -6.4, -1));
+    dark.push(...probes(BODY, [-8.3]), ...muzzle({ x: GUN.x, y: topY(GUN.z0 + 0.15, GUN.x) + 0.02, z: GUN.z0 + 0.14, r: 0.027, skinY: topY }),
+      ...[1, -1].flatMap(s => louvres({ x0: s * (ENGINE_X - 0.3), x1: s * (ENGINE_X + 0.3), z: 5.4, rake: 0.15, skinY: topY })), c.visor, pitot([0, 0, NOSE_Z]), blade(0, topY(1.2, 0), 1.2, 1), blade(0, bottomY(-6.4, 0), -6.4, -1));
     skin.push(fairing({ x: GUN.x, z0: GUN.z0, z1: GUN.z1, rx: 0.1, ry: 0.06, skinY: topY, uv: uvTop }));          // the gun's blister, on the right shoulder (ANCHORS.gun is its muzzle)
     Object.assign(out, moving, { frame: can.frame, pilot: c.pilot, seat: c.seat, lights: lightStrips() });
   }

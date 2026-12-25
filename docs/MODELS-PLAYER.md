@@ -14,6 +14,54 @@ and `node tools/modeljetstest.node.mjs` (the five: every mover a closed solid fa
 moving its surface the right way, the wing's sweep, the far-off versions), `node tools/geartest.node.mjs` (all
 nine standing on their wheels).
 
+## Round 9: canopies, jet pipes and small parts
+
+**The canopy** (`hood` and `canopy` in `src/airframe-kit.js`; the old `bubble`, `wellOf` and `hoop` are gone). One line of
+measurements an aircraft gives one smooth surface:
+
+```js
+const CAN = K.hood({ topY, z0: -6.95, z1: -1.4, crown: [-4.6, 1.16], wide: [-5.0, 0.5], end: [-3.6, 1.06, 0.42], lean: 22, bend: 0.8, blunt: 0.7, tail: 0.36 });
+const can = K.canopy({ hood: CAN, bowZ: -5.6, bow: 0.036, slant: 0.22, uvSkin: uvTop });     // { glass, fairing, frame, struts }
+```
+
+- `z0` is where the windscreen leaves the nose, `crown` the highest point (z, height), `wide` the widest (z, half-width),
+  `end` where the glass stops (z, height, half-width), `z1` where the painted fairing behind it has become the body.
+  `lean` 17 is an upright bubble, 34 a low flush glass; `bend` near 1 bends evenly, near 0 is a straight raked
+  windscreen; `blunt` is the foot's roundness from above. If the fairing would dip into the body, `z1` comes forward.
+- How it stays smooth: the slope of the crown and of the sill only ever falls, and the bend changes slowly (`ease` finds
+  the slowest change that ends at the right height); every section is part of one ellipse; the foot is a smooth curve
+  laid through the body's own line (`fitted`), because the body is made of short curves whose joints would show in the
+  reflections. Normals come from the curve. The body's own spine hump now starts BEHIND the glass (it lifted the sill).
+- `CAN.at(z)` gives `w`, `foot` (also `base`) and `top`; `CAN.point(z, a)`, `CAN.normal(z, a)`, `CAN.over(x, z)` (the
+  glass's height), `CAN.well(zA, zB, inset, n)` (for `paint.well`).
+- The pieces: a sill rail in the body's paint all round the foot (in `fairing`, so in `skin`), a dark seal line, the bow,
+  `hoops` and the last hoop (`frame`); `slant` slopes the back edge (the fairing's lip lies over the glass, whose own
+  stations stay level because `cockpits.js` measures the sill by them); `struts` run down an old windscreen and go in
+  `seat`, which is not drawn from the seat. `paintFrom` and `paintOut` move where the fairing and the rail take their
+  paint: the sheet is dark under the glass, and round the first jet's canopy.
+- **Moving a number**: run `node tools/canopytest.node.mjs` (it prints rake, crown and bow for each), then
+  `cockpitstest`: the bow must stay some 15 degrees above the eye or it crosses the head-up glass. The first jet's numbers
+  are in both `src/jet-shape.js` and `src/jet-detail.js`.
+
+**The jet pipes** (`nozzle`): flat inner petals from the lip in to a throat (0.84 of the exit's radius, two fifths of the
+way in), two burnt rings, a flame holder of two rings on eight spokes, the turbine's cone, the lit wall. `tail` (where
+the body's skin ends) keeps the ring inside the body up to there; without it the two cut through each other in a row
+of teeth. `inner: false` for a pipe with eyelids. They still open by the shader in `src/jet.js` (`withPetals`).
+
+**Small parts**: `wicks` on any `flyingSurface` (thin rods on the outer half of its control surface), `probes`,
+`louvres`, `muzzle`, `tracks` (flap-track fairings) with `under(at)`, `bodyStrip` (a light strip that hugs a curved body).
+`crew({ head, hood })` adds the coaming over the instruments; only the helmet is in `pilot` now, the shoulders are in `seat`.
+
+**Open wheel bays**: `darkWells` in `gear.js` is one dark sheet over each bay, 15 mm off the skin and inside the shut doors
+(20 mm): the legs stand in a dark well. It is a mover on `gear` that hardly turns, so it is not drawn with the gear up.
+
+**Triangles**: stations of a wing that a straight line between their neighbours already gives (to 2 mm) are left out
+(`needed`); that paid for everything above. **Build time**: `bellyOf` looks in a 0.4 m slice of the skin and `skinGrid` only
+where the legs reach.
+
+**Looking**: `src/aircraft/canopy-show.js` with `tools/canopyviews.mjs` (`nose`, `whole`, `under`, `tails`: all nine on one sheet):
+`modelshot.mjs <worktree> src/aircraft/canopy-show.js:nose shots/x.png "$(node tools/canopyviews.mjs nose)"`.
+
 ## Round 8: the folds kept as numbers, and every leg watched going up
 
 - **Building an aircraft does not search.** What `solve` found for each leg is kept in `SETS` in
@@ -33,7 +81,7 @@ nine standing on their wheels).
   0.2, its side along the top and its belly (turned to the camera and the light) underneath, no floor:
   `modelshot.mjs <worktree> src/aircraft/gear-show.js:goingUp shots/up.png '{"args":["dl9"],"views":[[90,0]],"w":3800,"h":1100,"cols":1,"sky":"noon"}'`,
   then cut the big picture into pieces to look closely. `row(...ids)` stands several aircraft wing tip to wing tip.
-- **A dark floor under the glass: tried, and taken out again.** A dark sheet 2 cm above the skin under the whole
+- **A dark floor under the glass: tried, and taken out again** (the painter does it since: `glassPlan` in `src/jet-mount.js`). A dark sheet 2 cm above the skin under the whole
   of the glass (made by `K.canopy` from the body's `topY`) was built and measured, then put back as it was: the
   outside model is still drawn from the pilot's seat, with the cockpit opening cut out of the skin
   (`skin.alphaTest` in `src/jet.js`) and `dark` not hidden, so a sheet over the whole footprint would lie across
@@ -66,7 +114,7 @@ nine standing on their wheels).
 - **Proved** by `node tools/geartest.node.mjs` at gear 0.75, 0.5, 0.25 and 0.02: nothing in a missile's room;
   a leg or tyre crosses the skin only inside its bay; at 0.25 no leg, wheel or pin, and at 0.02 nothing at
   all, is more than 5 cm outside the outline. It prints each aircraft's fold.
-- **Still not there**: no wells are cut in the skin (a stowed leg is simply inside it); the doors stay open with
+- **Still not there** (round 9 added dark sheets over the open bays): no wells are cut in the skin (a stowed leg is simply inside it); the doors stay open with
   the gear down; the oleo does not shorten. The search runs every time an aircraft is built: on the busy test machine `gearFor`
   took 77 to 345 ms an aircraft against 49 to 140 ms before. To take that back, keep what `GEAR_FOLDS` holds as
   numbers in `SETS` and search only when an aircraft has none (the test would then prove the kept numbers).
@@ -194,7 +242,6 @@ Known limits of the three (round 4):
 | function | gives |
 |---|---|
 | `uvTop`, `uvBottom`, `uvTail` | the paint sheet's layout, so a module need not copy it |
-| `bubble({ z0, z1, w, h, topY, peak })` | a canopy bubble: `{ at, point }` for `canopy()`, and `well(zA, zB)`, the cockpit opening's outline for `paint.well` |
 | `slab(grid, thick, uv, normal)` | a closed plate that follows a grid of points |
 | `airbrake({ x0, x1, z0, z1, skinY, up, uv })` | `{ moving, hinge, well }`: a plate lying on a skin, hinged at its front edge; positive angle opens it; `up: -1` for one under the belly; add `well` to the dark pieces |
 | `halfFoil(stations, normal, uv, c0, side)` | the upper (1) or lower (-1) half of a split trailing edge, closed along the chord plane |
@@ -299,8 +346,9 @@ for (const s of [1, -1]) {
   out['aileron' + (s > 0 ? 'R' : 'L')] = w.moving; out.hinges['aileron' + (s > 0 ? 'R' : 'L')] = w.hinge;
 }
 const nz = K.nozzle({ x: 0, y: 0, start: 7.6, exit: 9.0, r0: 0.66, r1: 0.5, pipeEnd: 6.4 });
-const can = K.canopy({ point, at: canopyAt, z0: -6, z1: -2, glassEnd: -3.4, bowZ: -5.1, uvSkin: uvTop });
-const c = K.crew({ head: [0, 0.9, -4.4] });
+const CAN = K.hood({ topY: body.topY, z0: -6, z1: -2, crown: [-4.2, 1.2], wide: [-4.6, 0.46], end: [-3.4, 1.1, 0.4] });
+const can = K.canopy({ hood: CAN, bowZ: -5.1, uvSkin: uvTop });
+const c = K.crew({ head: [0, 0.9, -4.4], hood: CAN });
 skin.push(can.fairing); dark.push(...nz.dark, c.visor, K.pitot([0, 0, body.noseZ]));
 Object.assign(out, { skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, frame: can.frame, pilot: c.pilot,
   seat: c.seat, nozzles: K.merge(nz.shell), bores: nz.bore, discs: [nz.disc] });

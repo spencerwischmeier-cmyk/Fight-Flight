@@ -5,8 +5,9 @@
 //   flyingSurface         a wing, fin or tailplane from stations, with a control surface cut out on its own hinge
 //   taper                 stations for a straight-tapered panel, from a root chord and a tip chord
 //   intake                a lip with thickness and a dark duct behind it
-//   nozzle                outer ring, petals, lip, a pipe you can look down, back wall and flame holder
-//   canopy                glass, the painted fairing behind it, and the frame
+//   nozzle                outer ring, petals outside and in, a pipe you can look down, burnt rings, flame holder, back wall
+//   hood                  a canopy's shape from its measurements: a raked windscreen, a crown, a sill, a spine
+//   canopy                the pieces on that shape: glass, the painted fairing behind it, sill rail, seal and frame
 //   crew                  a pilot (helmet, visor, shoulders) and a seat
 //   pod                   a closed streamlined body: booms, rails, tanks, fairings
 //   assemble              every piece put together on its hinges, for looking at or as the pattern for drawing
@@ -193,20 +194,35 @@ export function foil(sts, nrm, uvUp, uvDown, c0, c1, K, walls = {}) {
 // of the trailing edge between spans a and b, hinged at chord fraction frac. Gives back:
 //   fixed   the structure (a list of pieces for the skin)        moving  the control surface, built round its hinge
 //   dark    a strip down in the hinge gap                        hinge   { origin, axis } to place and turn `moving`
-export function flyingSurface({ at, spans, cut = null, normal, uvUp, uvDown, K = 14, far = false, rootWall = false }) {
+// Stations that a straight line between their neighbours already gives (to 2 mm) are left out: they would add
+// triangles and change nothing. `more` are points along the chord that must stay in line too (a hinge).
+function needed(list, more = []) {
+  if (list.some(st => st.s === undefined)) return list;
+  const pts = st => [st.le, st.te, ...more.map(f => mix3(st.le, st.te, f(st)))], keep = [list[0]];
+  const inLine = (a, b, st) => { const t = (st.s - a.s) / (b.s - a.s || 1), P = pts(st), A = pts(a), B = pts(b); return Math.abs(lerp(a.t, b.t, t) - st.t) < 0.002 && P.every((p, i) => { const q = mix3(A[i], B[i], t); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 0.002; }); };
+  for (let i = 0; i < list.length - 1;) { let j = i + 1; while (j < list.length - 1 && list.slice(i + 1, j + 1).every(st => inLine(list[i], list[j + 1], st))) j++; keep.push(list[j]); i = j; }
+  return keep;
+}
+export function flyingSurface({ at, spans, cut = null, normal, uvUp, uvDown, K = 14, far = false, rootWall = false, wicks = 0 }) {
   const zero = () => 0, one = () => 1;
-  if (!cut || far) return { fixed: foil(spans.map(at), normal, uvUp, uvDown, zero, one, K, { first: rootWall, last: true }) };
+  // static wicks: short thin rods off the trailing edge, on the outer half (of the control surface, if one is cut)
+  const rods = (s0, s1) => Array.from({ length: far ? 0 : wicks }, (_, i) => {
+    const st = at(lerp(s0, s1, 0.5 + 0.45 * (wicks > 1 ? i / (wicks - 1) : 1))), d = dir3(st.le, st.te), g = new THREE.ConeGeometry(0.011, 0.26, 3);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...d))); g.translate(st.te[0] + d[0] * 0.11, st.te[1] + d[1] * 0.11, st.te[2] + d[2] * 0.11);
+    return flat(g);
+  });
+  if (!cut || far) return { fixed: [...foil(needed(spans.map(at)), normal, uvUp, uvDown, zero, one, K, { first: rootWall, last: true }), ...rods(spans[0], spans[spans.length - 1])] };
   const { a, b, frac } = cut, third = [a, lerp(a, b, 1 / 3), lerp(a, b, 2 / 3), b];
-  const A = [...spans.filter(s => s < a - 0.01), a].map(at), B = third.map(at), C = [b, ...spans.filter(s => s > b + 0.01)].map(at);
   const start = st => frac(st) + GAP / chordOf(st);
+  const A = needed([...spans.filter(s => s < a - 0.01), a].map(at)), B = needed(third.map(at), [frac]), C = needed([b, ...spans.filter(s => s > b + 0.01)].map(at)), last = B.length - 1;
   const fixed = [
     ...foil(A, normal, uvUp, uvDown, zero, one, K, { first: rootWall, last: true }),
     ...foil(B, normal, uvUp, uvDown, zero, frac, Math.max(3, K - 3), { back: true }),
     ...foil(C, normal, uvUp, uvDown, zero, one, K, { first: true, last: true }),
   ];
-  const M = [a + GAP, third[1], third[2], b - GAP].map(at);
-  const moving = merge(foil(M, normal, uvUp, uvDown, start, one, 4, { front: true, first: true, last: true }));
-  const h0 = mix3(B[0].le, B[0].te, frac(B[0])), h1 = mix3(B[3].le, B[3].te, frac(B[3]));
+  const M = needed([a + GAP, third[1], third[2], b - GAP].map(at), [start]);
+  const moving = merge([...foil(M, normal, uvUp, uvDown, start, one, 4, { front: true, first: true, last: true }), ...rods(a, b)]);
+  const h0 = mix3(B[0].le, B[0].te, frac(B[0])), h1 = mix3(B[last].le, B[last].te, frac(B[last]));
   moving.translate(-h0[0], -h0[1], -h0[2]);
   // a dark strip down in the gap, so the hinge line reads as shadow and never as a slit of sky
   const seal = [B.map(st => mix3(st.le, st.te, frac(st) - 0.01 / chordOf(st))), B.map(st => mix3(st.le, st.te, start(st) + 0.01 / chordOf(st)))];
@@ -253,66 +269,245 @@ export function intake({ sign = 1, centre, half, square = 0.35, lean = 0.05, rak
 }
 
 // A jet pipe at (x, y): the outer ring begins at `start` with radius r0 and the petals close in to r1 at `exit`.
-// The bore runs forward to `pipeEnd`, where the back wall (`disc`, the part that glows) and a flame holder sit.
-// Gives { shell: [...] (bare metal), bore, disc, dark: [...] }. Open the body's back end with fuselage({ pipes }).
-export function nozzle({ x, y, start, exit, r0, r1, pipeEnd, petals = 14, n = 28, far = false }) {
+// Looking in from behind (round 9): flat inner petals lead from the lip in to a throat, then the dark pipe opens out
+// again past two burnt rings to the flame holder (two rings on eight spokes, standing in front of the back wall that
+// glows) and the turbine's cone. `pipeEnd` is where that wall is. `tail`: where the body's
+// skin stops (the ring stays inside it up to there and steps out behind it, so the two never cut through each other
+// in a row of teeth).
+// `inner: false` leaves the inner petals out (a plain pipe, for eyelids). The game draws the last metre in toward the
+// middle at low thrust, inner petals and all (withPetals in src/jet.js), so they open as the afterburner lights.
+// Gives { shell: [...] (bare metal; first the ring, then `petals` outer petals), bore, disc, dark: [...] }.
+export function nozzle({ x, y, start, exit, r0, r1, pipeEnd, petals = 14, n = 28, tail = null, inner = true, far = false }) {
   const C0 = [x, y, (start + exit) / 2], L = exit - start;
   const arc = (z, rad, a0, a1, m) => { const row = []; for (let c = 0; c <= m; c++) { const a = lerp(a0, a1, c / m); row.push([x + Math.cos(a) * rad, y + Math.sin(a) * rad, z]); } return row; };
-  const ring = (z, rad) => arc(z, rad, 0, 2 * Math.PI, n);
+  const ring = (z, rad, m = n, turn = 0) => arc(z, rad, turn, turn + 2 * Math.PI, m);
   const along = z => (z - start) / L;
-  const uvRing = (px, py, pz, v, u) => [u * 7, along(pz)], uvBore = (px, py, pz, v, u) => [u * 7, v];
+  const uvRing = (px, py, pz, v, u) => [u * 7, along(pz)], uvBore = (px, py, pz, v, u) => [u * 7, v], burnt = (px, py, pz, v, u) => [u * 7, lerp(0.8, 0.97, v)];
   if (far) {
     const disc = new THREE.CircleGeometry(r1, n); disc.translate(x, y, start + 0.3 * L);
     return { shell: [surface([ring(start, r0), ring(exit, r1)], uvRing, null, C0)], bore: surface([ring(exit, r1 - 0.03), ring(start + 0.3 * L, r1)], uvBore, null, C0, true), disc, dark: [] };
   }
-  const shell = [surface([ring(start, r0), ring(start + 0.26 * L, r0 * 1.008), ring(start + 0.46 * L, r0 * 0.982)], uvRing, null, C0)];
+  const head = tail === null ? [ring(start, r0)] : [ring(start, r0 - 0.045), ring(tail + 0.012, r0 - 0.045), ring(tail + 0.02, r0)];
+  const shell = [surface([...head, ring(Math.max(start + 0.26 * L, (tail ?? start) + 0.06), r0 * 1.008), ring(start + 0.46 * L, r0 * 0.982)], uvRing, null, C0)];
   const zs = [0.447, 0.645, 0.83, 1].map(f => start + f * L), rs = [0, 0.24, 0.58, 1].map(e => lerp(r0 * 0.982, r1, e)), slit = 0.022;
-  for (let i = 0; i < petals; i++) {      // each petal is its own plate, so the edges between them stay crisp
-    const a0 = 2 * Math.PI * i / petals + slit, a1 = 2 * Math.PI * (i + 1) / petals - slit, lift = (i % 2) * 0.009;
-    shell.push(surface(zs.map((z, j) => arc(z, rs[j] + lift, a0, a1, 2)), (px, py, pz, v, u) => [(i + u) * 7 / petals, along(pz)], null, C0));
+  for (let i = 0; i < petals; i++) {      // each petal is its own plate, so the edges between them stay crisp; every other one ends a little short
+    const a0 = 2 * Math.PI * i / petals + slit, a1 = 2 * Math.PI * (i + 1) / petals - slit, lift = (i % 2) * 0.012;
+    shell.push(surface(zs.map((z, j) => arc(z - (j === 3 ? (i % 2) * 0.03 : 0), rs[j] + lift, a0, a1, 2)), (px, py, pz, v, u) => [(i + u) * 7 / petals, along(pz)], null, C0));
   }
-  shell.push(surface(zs.map((z, j) => ring(z, rs[j] - 0.02)), uvRing, null, C0));                 // the seal under the petals
-  shell.push(surface([ring(exit, r1 + 0.012), ring(exit, r1 - 0.03)], uvRing, [0, 0, 1]));       // the lip
-  const bz = f => lerp(exit, pipeEnd, f);
-  const bore = surface([ring(exit, r1 - 0.03), ring(bz(0.26), r1 + 0.04), ring(bz(0.51), r1 + 0.06), ring(bz(0.77), r1 + 0.05), ring(pipeEnd, r1)], uvBore, null, C0, true);
-  const disc = new THREE.CircleGeometry(r1, 24); disc.translate(x, y, pipeEnd + 0.01);
-  const cone = new THREE.ConeGeometry(r1 * 0.32, r1, 12); cone.rotateX(Math.PI / 2); cone.translate(x, y, pipeEnd + r1 * 0.52);
-  const holder = new THREE.TorusGeometry(r1 * 0.62, 0.022, 4, 20); holder.translate(x, y, pipeEnd + r1 * 0.68);
-  return { shell, bore, disc, dark: [flat(cone), flat(holder)] };
+  const lipZ = exit - 0.035, lipR = r1 - 0.045;
+  shell.push(surface([ring(zs[0] - 0.05 * L, rs[0] - 0.03), ring(zs[1], rs[1] - 0.02), ring(lipZ, r1 - 0.012)], uvRing, null, C0));       // the seal under the petals
+  shell.push(surface([ring(lipZ, r1 - 0.01), ring(lipZ, lipR - (inner ? 0.018 : 0))], burnt, [0, 0, 1]));                                                      // the lip
+  const deep = exit - pipeEnd, throat = inner ? { z: exit - Math.min(0.5 * L, 0.4 * deep), r: r1 * 0.84 } : { z: lipZ, r: lipR }, duct = r1 * 1.05;
+  if (inner) {      // flat plates, and between them the seals they slide on, a finger's width further out
+    for (const [m, turn, out, wide] of [[petals, 0, 0, 0.78], [petals, 0.5, 0.014, 0.5]]) for (let i = 0; i < m; i++) {
+      const c = 2 * Math.PI * (i + turn) / m, h = Math.PI / m * wide, row = (z, r) => arc(z, r / Math.cos(h) + out, c - h, c + h, 1);
+      shell.push(surface([row(lipZ - 0.004, lipR - 0.012), row(lerp(lipZ, throat.z, 0.5), lerp(lipR, throat.r, 0.62) - 0.008), row(throat.z, throat.r - 0.01)], (px, py, pz, v, u) => [(i + 0.12 + u * 0.76) / 8, lerp(0.99, 0.7, v)], null, C0, true));
+    }
+  }
+  // two burnt rings standing off the pipe's wall, one behind the other
+  const wallAt = f => [lerp(throat.z, pipeEnd, f), duct];
+  for (const f of [0.34, 0.62]) { const [z, r] = wallAt(f); shell.push(surface([ring(z, r - 0.004, 24), ring(z, r * 0.9, 24)], burnt, [0, 0, 1])); }
+  const bore = surface([...(inner ? [] : [ring(lipZ, lipR, 24)]), ring(throat.z, throat.r, 24), ring(lerp(throat.z, pipeEnd, 0.16), duct, 24), ring(lerp(throat.z, pipeEnd, 0.62), duct, 24), ring(pipeEnd, duct * 0.98, 24)], uvBore, null, C0, true);
+  const disc = new THREE.CircleGeometry(duct * 0.98, 24); disc.translate(x, y, pipeEnd + 0.01);
+  const cone = new THREE.ConeGeometry(r1 * 0.26, r1 * 0.8, 10); cone.rotateX(Math.PI / 2); cone.translate(x, y, pipeEnd + r1 * 0.42);
+  // the flame holder: flat gutters facing aft
+  const zh = pipeEnd + Math.min(0.24, 0.2 * deep), hold = (r, w) => surface([ring(zh, r + w, 20), ring(zh + 0.02, r, 20), ring(zh, r - w, 20)], DARK_UV, [0, 0, 1]), spokes = [];
+  for (let i = 0; i < 8; i++) { const c = 2 * Math.PI * (i + 0.5) / 8, w = 0.014, at = (r, k) => [x + Math.cos(c) * r - Math.sin(c) * w * k, y + Math.sin(c) * r + Math.cos(c) * w * k, zh + 0.006]; spokes.push(surface([[at(r1 * 0.24, -1), at(r1 * 0.24, 1)], [at(duct * 0.98, -1), at(duct * 0.98, 1)]], DARK_UV, [0, 0, 1])); }
+  return { shell, bore, disc, dark: [flat(cone), hold(r1 * 0.72, 0.024), hold(r1 * 0.42, 0.02), ...spokes] };
 }
 
-// The canopy. `point(z, a)` is a point on the bubble (a from 0 at the left sill, over the top, to PI at the right)
-// and `at(z).base` the height of its sill. Glass runs from z0 to glassEnd, a painted fairing from there to z1, and
-// the frame is a bow at bowZ, a hoop where the glass ends and a rail along each sill.
-export function canopy({ point, at, z0, z1, glassEnd, bowZ, rows = 22, cols = 19, uvSkin, far = false }) {
-  const bubble = (za, zb, R, uvFn) => {
-    const grid = [];
-    for (let r = 0; r <= R; r++) { const z = lerp(za, zb, r / R), row = []; for (let c = 0; c < cols; c++) row.push(point(z, Math.PI * c / (cols - 1))); grid.push(row); }
-    return surface(grid, uvFn, [0, 1, 0]);
+// The smooth curve of degree n that lies closest to f between a and b (least squares on 40 points).
+function fitted(f, a, b, n) {
+  const N = n + 1, M = Array.from({ length: N }, () => new Float64Array(N + 1)), basis = t => { const r = [1, t]; for (let k = 2; k < N; k++) r.push(2 * t * r[k - 1] - r[k - 2]); return r; };
+  for (let i = 0; i <= 40; i++) { const t = -Math.cos(Math.PI * i / 40), r = basis(t), y = f((a + b) / 2 + t * (b - a) / 2); for (let j = 0; j < N; j++) { for (let k = 0; k < N; k++) M[j][k] += r[j] * r[k]; M[j][N] += r[j] * y; } }
+  for (let i = 0; i < N; i++) { let p = i; for (let j = i + 1; j < N; j++) if (Math.abs(M[j][i]) > Math.abs(M[p][i])) p = j; [M[i], M[p]] = [M[p], M[i]]; for (let j = 0; j < N; j++) if (j !== i) { const q = M[j][i] / M[i][i]; for (let k = i; k <= N; k++) M[j][k] -= q * M[i][k]; } }
+  const c = M.map((r, i) => r[N] / r[i]);
+  return z => { const r = basis(clamp((2 * z - a - b) / (b - a), -1, 1)); let y = 0; for (let k = 0; k < N; k++) y += c[k] * r[k]; return y; };
+}
+
+// The canopy's shape: one taut surface, worked out from its measurements and nothing else (round 9).
+//   topY            the body's upper skin, topY(z, x)
+//   z0, z1          where the windscreen leaves the nose, and where the fairing behind the glass has become the body
+//   crown [z, y]    the highest point: just behind the pilot's head
+//   wide  [z, w]    the widest place along the sill, and its half-width
+//   end   [z, y, w] where the glass stops: how high its crown is there, and its half-width
+//   lean            how far the sides lean in where they meet the sill, in degrees round the section (20: upright
+//                   sides, a bubble; 40: a low flush glass)
+//   bend            how evenly the windscreen bends from the nose to the crown: 1 evenly, 0 nearly straight and
+//                   raked at first with the bend further back
+//   blunt           the windscreen's foot seen from above: 1 round as an ellipse, 0 slimmer
+//   tail            half-width of the fairing where it melts into the body
+// Along its length the crown and the sill each bend one way only, from the nose to the end of the glass, and the
+// bend changes slowly; every section is part of one ellipse whose middle lies below the sill. So the reflections
+// slide over it without a wobble. tools/canopytest.node.mjs proves it for all nine.
+// Gives at(z) (half-width, foot, crown), point(z, a) (a: 0 at the left sill, over the top, PI at the right),
+// normal(z, a) (from the curve, not from triangles), over(x, z) (the glass's height), and well() for the painter.
+export function hood({ topY, z0, z1, crown, wide, end, lean = 24, bend = 0.5, blunt = 0.6, tail = 0.3, sink = 0.02 }) {
+  const [zp, yp] = crown, [zw, wMax] = wide, [zE, yE, wE] = end, y0 = topY(z0, 0), TH = lean * DEG, S0 = Math.sin(TH), C0 = Math.cos(TH);
+  // from the nose to the crown: the slope falls from the rake at the foot to nothing at the top
+  const Lp = zp - z0, q = bend / 2 + (1 - bend) / 3, rake = (yp - y0) / (Lp * (1 - q)), kp = rake * (2 - bend) / Lp;
+  // from the top on back: the bend carries on as it was and eases (never to nothing), so that the drop comes out right
+  const ease = (drop, L, k) => {
+    const even = 2 * drop / (L * L), of = l => { const A = l * L - l * l * (1 - Math.exp(-L / l)); return (drop - k * A) / (L * L / 2 - A); };
+    let lo = 0.02, hi = 4 * L;                    // the slowest easing that still leaves the end some bend
+    if (k <= even) return { l: hi, k2: of(hi) };
+    for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (of(m) >= 0.3 * even) lo = m; else hi = m; }
+    return { l: lo, k2: of(lo) };
   };
-  const glassUV = (x, y, z, v, u) => [u, (z - z0) / (z1 - z0)];
-  if (far) return { glass: bubble(z0, z1, rows, glassUV), fairing: null, frame: null };
-  const LIFT = 0.012, C = 18;
-  const out = (z, a) => { const p = point(z, a), dx = p[0], dy = p[1] - (at(z).base - 0.15), l = Math.hypot(dx, dy) || 1; return [p[0] + dx / l * LIFT, p[1] + dy / l * LIFT, z]; };
-  const hoop = (za, zb) => surface([za, (za + zb) / 2, zb].map(z => { const row = []; for (let c = 0; c <= C; c++) row.push(out(z, Math.PI * c / C)); return row; }), DARK_UV, [0, 1, 0]);
-  const frame = [hoop(bowZ - 0.04, bowZ + 0.04), hoop(glassEnd - 0.08, glassEnd + 0.05)];
-  for (const side of [0, 1]) {
-    const rail = [], a0 = side ? Math.PI : 0, a1 = side ? Math.PI - 0.27 : 0.27;
-    for (let r = 0; r <= 20; r++) { const z = lerp(z0 + 0.22, glassEnd, r / 20); rail.push([out(z, a0), out(z, (a0 + a1) / 2), out(z, a1)]); }
-    frame.push(surface(rail, DARK_UV, [side ? 1 : -1, 0.4, 0]));
-  }
-  return { glass: bubble(z0, glassEnd, rows, glassUV), fairing: bubble(glassEnd, z1, 8, (x, y, z) => uvSkin(x, z)), frame: merge(frame) };
+  const fall = (d, k, e) => e.k2 * d * d / 2 + (k - e.k2) * (e.l * d - e.l * e.l * (1 - Math.exp(-d / e.l)));
+  const Lw = zw - z0, kw = wMax * ((1 - blunt) * 1.5 + blunt) / (Lw * Lw), eT = ease(yp - yE, zE - zp, kp), eW = ease(wMax - wE, zE - zw, kw);
+  const crownY = z => { if (z >= zp) return yp - fall(z - zp, kp, eT); const t = (z - z0) / Lp; return y0 + rake * Lp * t * (1 - bend * t / 2 - (1 - bend) * t * t / 3); };
+  const halfW = z => { if (z >= zw) return wMax - fall(z - zw, kw, eW); const t = clamp((z - z0) / Lw, 0, 1); return wMax * Math.sqrt((1 - blunt) * (3 * t - t * t * t) / 2 + blunt * (2 * t - t * t)); };
+  // The foot follows the body, but not its every ripple: the body is a chain of short curves, and glass that took each
+  // joint of them would show it in its reflections. So the foot is one smooth curve (degree 5) laid through the body's
+  // own line; the few millimetres between them are under the sill rail.
+  const foot = fitted(z => topY(z, halfW(z)) - sink, z0, zE, 5);
+  // behind the glass: what stands above the body dies away to nothing, starting at the slope the glass left off with
+  const h = 1e-3, up = crownY(zE) - topY(zE, 0), dUp = ((crownY(zE) - topY(zE, 0)) - (crownY(zE - h) - topY(zE - h, 0))) / h, dW = (halfW(zE) - halfW(zE - h)) / h;
+  if (dUp < 0) z1 = Math.min(z1, zE - 2.7 * up / dUp);         // (any further back and it would dip into the body on the way)
+  const L1 = z1 - zE, gap = z => foot(z) - (topY(z, halfW(z)) - sink), gE = gap(zE), dG = (gE - gap(zE - h)) / h;
+  const tailOf = (t, y, d, y1) => y1 + (y - y1) * (1 - t) * (1 - t) * (1 + 2 * t) + d * L1 * t * (1 - t) * (1 - t);
+  // (a row of points asks for the same station again and again: the last few answers are kept)
+  const kept = [{}, {}, {}, {}]; let next = 0;
+  const at = z => {
+    for (let i = 0; i < 4; i++) if (kept[i].z === z) return kept[i].c;
+    const c = station(z), k = kept[next]; k.z = z; k.c = c; next = (next + 1) % 4;
+    return c;
+  };
+  const station = z => {
+    const zz = clamp(z, z0, z1), t = clamp((zz - zE) / L1, 0, 1), body = t ? topY(zz, 0) : 0;
+    const w = Math.max(1e-4, t ? tailOf(t, halfW(zE), dW, tail) : halfW(zz)), top = t ? body + tailOf(t, up, dUp, 0.008) : crownY(zz), k = t * t * (3 - 2 * t);
+    const low = t ? topY(zz, w) - lerp(sink, -0.008, k) + tailOf(t, gE, dG, 0) : foot(zz);
+    return { w, foot: low, base: low, top, mid: body, k };                      // (`mid`, the body's own height there, only behind the glass)
+  };
+  const height = (c, x, z) => {                   // the section at a station: an ellipse's upper part, turning into the body's own section behind
+    const W = c.w / C0, B = (c.top - c.foot) / (1 - S0), u = Math.min(1, Math.abs(x) / W), y = c.top - B + B * Math.sqrt(1 - u * u);
+    if (!c.k) return y;
+    const body = topY(z, x);
+    return Math.max(body + 0.004 - 0.3 * (1 - c.k) ** 3, lerp(y, body + (c.top - c.mid) * (1 - (x / c.w) ** 2) + 0.008 * (x / c.w) ** 2, c.k));
+  };
+  const point = (z, a) => {
+    const c = at(z), W = c.w / C0, B = Math.max(1e-6, (c.top - c.foot) / (1 - S0));
+    // half way between equal steps round the ellipse and equal turns of its normal: as round an outline as the points allow
+    const e1 = TH + (Math.PI - 2 * TH) * a / Math.PI, n0 = Math.atan2(W * S0, B * C0), n = n0 + (Math.PI - 2 * n0) * a / Math.PI, e = (e1 + Math.atan2(B * Math.sin(n), W * Math.cos(n))) / 2;
+    const x = -W * Math.cos(e);
+    return [x, c.k ? height(c, x, z) : c.top - B + B * Math.sin(e), z];
+  };
+  const normal = (z, a, p0 = null) => {
+    // on the glass itself the section is a plain ellipse, so its slope across is known and only the slope along is
+    // measured; near the tip of the windscreen's foot, and on the fairing, both are measured
+    if (z > z0 + 0.06 && z < zE - 1e-3) {
+      const d = 2e-4, c = at(z), [x] = p0 ?? point(z, a), W = c.w / C0, B = (c.top - c.foot) / (1 - S0), u = x / W;
+      const nx = B / W * u / Math.sqrt(1 - u * u), nz = -(height(at(z + d), x, z + d) - height(at(z - d), x, z - d)) / (2 * d), l = Math.sqrt(nx * nx + 1 + nz * nz);
+      return [nx / l, 1 / l, nz / l];
+    }
+    const d = 2e-4, za = clamp(z, z0 + 1e-3, z1), zl = Math.max(z0 + 1e-3 - d, za - d), zh = Math.min(z1, za + d), aa = clamp(a, d, Math.PI - d);
+    const p = point(zl, aa), r = point(zh, aa), s = point(za, aa - d), t = point(za, aa + d);
+    const u = [r[0] - p[0], r[1] - p[1], r[2] - p[2]], v = [t[0] - s[0], t[1] - s[1], t[2] - s[2]];
+    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1;
+    return [n[0] / l, n[1] / l, n[2] / l];
+  };
+  const well = (zA, zB, inset = 0.055, n = 6) => {
+    const R = [], L = [];
+    for (let i = 0; i <= n; i++) { const z = lerp(zA, zB, i / n), x = Math.max(0.05, at(z).w - inset); R.push([x, z]); L.unshift([-x, z]); }
+    return [...R, ...L];
+  };
+  return { at, point, normal, over: (x, z) => height(at(z), x, z), well, topY, z0, z1, zE, zPeak: zp, rake };
 }
 
-// The pilot (a helmet and shoulders), the dark visor, and a seat behind: enough to see someone is in there.
-export function crew({ head }) {
-  const [hx, hy, hz] = head;
-  const helmet = new THREE.SphereGeometry(0.14, 14, 10); helmet.scale(1, 1.04, 1.1); helmet.translate(hx, hy, hz);
-  const torso = new THREE.SphereGeometry(0.2, 10, 6); torso.scale(1.3, 0.9, 0.8); torso.translate(hx, hy - 0.33, hz + 0.05);
-  const visor = new THREE.SphereGeometry(0.118, 10, 6); visor.scale(1.02, 0.8, 1); visor.translate(hx, hy - 0.012, hz - 0.062);
-  const rest = new THREE.BoxGeometry(0.26, 0.28, 0.09); rest.translate(hx, hy - 0.01, hz + 0.27);
-  const back = new THREE.BoxGeometry(0.4, 0.42, 0.1); back.translate(hx, hy - 0.38, hz + 0.25);
-  return { pilot: merge([flat(helmet, 0.5, 0.5), flat(torso, 0.5, 0.5)]), visor: flat(visor), seat: merge([flat(rest), flat(back)]) };
+// A grid of [z, a] on a hood, as a surface whose normals are the curve's own (`lift`: how far off it, in the
+// section's plane, so that a hoop's points stay at one station).
+function onHood(H, grid, uvFn, lift = 0) {
+  const nrm = [], rows = grid.map(row => row.map(([z, a, l = lift]) => {
+    const p = H.point(z, a), n = H.normal(z, a, p), m = Math.hypot(n[0], n[1]) || 1;
+    nrm.push(n); return l ? [p[0] + n[0] / m * l, p[1] + n[1] / m * l, z] : p;
+  }));
+  const g = surface(rows, uvFn, [0, 1, 0]), N = g.attributes.normal;
+  nrm.forEach((n, i) => N.setXYZ(i, n[0], n[1], n[2]));
+  return g;
+}
+
+// The canopy itself, from a hood(): the glass from z0 to the hood's `end`, the painted fairing from there back to z1,
+// a sill rail in the body's paint all round the foot, and the dark frame lying on the glass: the seal line inside the
+// rail, the windscreen's bow at `bowZ`, one more hoop at each of `hoops`,
+// `struts` down the windscreen, and the hoop the glass ends under. `slant` is
+// how many metres the crown of that last edge lies ahead of its feet; `bow` and `hoop` are half their widths. The
+// painter puts a dark surround round the cockpit: the fairing takes its paint from `paintFrom` on back, and the rail
+// from `paintOut` metres outside the foot.
+export function canopy({ hood: H, bowZ, hoops = [], struts = [], bow = 0.04, hoop = 0.035, slant = 0, rows = 20, cols = 21, back = 8, rail = 0.055, railN = 18, turns = 20, paintFrom = null, paintOut = 0.11, uvSkin, far = false }) {
+  const { z0, z1, zE } = H, glassUV = (x, y, z, v, u) => [u, (z - z0) / (z1 - z0)];
+  const bubble = (za, zb, R) => Array.from({ length: R + 1 }, (_, r) => Array.from({ length: cols }, (_, c) => [lerp(za, zb, (r / R) ** (za === z0 ? 1.6 : 1)), Math.PI * c / (cols - 1)]));
+  if (far) return { glass: surface(bubble(z0, z1, rows).map(r => r.map(p => H.point(...p))), glassUV, [0, 1, 0]), fairing: null, frame: null };
+  // stations an equal way apart along the foot, which runs across the nose at first: the windscreen's foot comes out round
+  const K = 150, foot = [[0, 0, z0]];
+  for (let i = 1, w0 = 0, zl = z0; i <= K; i++) { const z = z0 + (zE - z0) * (i / K) ** 2, w = H.at(z).w; foot.push([foot[i - 1][0] + Math.hypot(w - w0, z - zl), w, z]); w0 = w; zl = z; }
+  const along = f => { const s = f * foot[K][0]; let i = 1; while (i < K && foot[i][0] < s) i++; const p = foot[i - 1], n = foot[i], t = clamp((s - p[0]) / (n[0] - p[0]), 0, 1); return f <= 0 ? z0 + 2e-4 : lerp(p[2], n[2], t); };
+  // The slanted edge at the back. (The glass itself keeps level stations, which src/aircraft/cockpits.js measures the
+  // sill by, and runs on under the fairing's lip.)
+  const zs = lerp(zE, Math.max(bowZ, H.zPeak - 0.2), 0.95);
+  const edge = (z, a) => { if (!slant || z <= zs) return z; const u = (z - zs) / (zE - zs), c = H.at(z); return z - slant * u * u * clamp((H.point(z, a)[1] - c.foot) / (c.top - c.foot), 0, 1); };      // (a level cut, straight from the side and round from above)
+  const ring = Array.from({ length: cols }, (_, c) => Math.PI * c / (cols - 1));
+  const glass = onHood(H, Array.from({ length: rows + 1 }, (_, r) => { const z = along(r / rows); return ring.map(a => [z, a]); }), glassUV);
+  const fairing = onHood(H, Array.from({ length: back + 1 }, (_, r) => ring.map(a => [lerp(edge(zE, a), z1, (r / back) ** 1.15), a, slant ? 0.008 * (1 - r / back) : 0])),
+    (x, y, z, v) => uvSkin(x, lerp(paintFrom ?? zE + (slant ? 0.04 : 0), z1, v ** 1.15)));        // (its paint starts behind the glass: under it the sheet is painted dark)
+  // a hoop: a band standing LIFT off the glass, its two edges turned down onto it
+  const LIFT = 0.01, over = Array.from({ length: turns + 1 }, (_, c) => Math.PI * c / turns);
+  const band = (z, half, lean) => onHood(H, [[-half - 0.008, -0.004], [-half, LIFT], [0, LIFT], [half, LIFT], [half + 0.008, -0.004]].map(([d, l]) => over.map(a => [(lean ? edge(z, a) : z) + d, a, l])), DARK_UV);
+  const frame = [band(bowZ, bow), ...hoops.map(z => band(z, hoop)), band(zE, hoop, true)], paint = [];
+  // Struts down an older windscreen from the bow to its foot, each at so many degrees either side of the crown. They
+  // come back on their own, for a piece that is not drawn from the seat (`seat`): the cockpit draws `frame` again from
+  // within, and the view ahead is to stay clear.
+  const extra = [];
+  for (const deg of struts) for (const s of [1, -1]) {
+    const line = Array.from({ length: 7 }, (_, i) => lerp(bowZ, lerp(z0, bowZ, 0.12), i / 6)), half = z => 0.016 / Math.max(0.12, H.at(z).w);
+    extra.push(onHood(H, line.map(z => [-1, 0, 1].map(k => [z, Math.PI / 2 + s * (deg * DEG) + k * half(z), k ? 0.005 : 0.011])), DARK_UV));
+  }
+  // the sill rail and the seal line: one strip each, from the left end of the sill round the front to the right end
+  const strips = [[], [], [], [], []];
+  for (let i = -railN; i <= railN; i++) {
+    const s = i < 0 ? -1 : 1, f = (Math.abs(i) / railN) ** 1.5, z = along(f), w = i ? H.at(z).w : 0, d = 1e-3, za = Math.max(z0 + 1e-6, z - d), zb = z + d;
+    let nx = 0, nz = -1;
+    if (i) { const dw = (H.at(zb).w - H.at(za).w) / (zb - za), l = Math.hypot(1, dw); nx = s / l; nz = -dw / l; }
+    const X = s * w, on = k => [X - nx * k, z - nz * k], body = g => {      // (`g` metres down over the body's skin from the foot, however steep its side)
+      const p = k => { const x = X + nx * k, zz = z + nz * k; return [x, H.topY(zz, x), zz]; }, y0 = H.topY(z, X);
+      let a = 0, b = g; for (let j = 0; j < 8; j++) { const m = (a + b) / 2; (Math.hypot(m, p(m)[1] - y0) < g ? a = m : b = m); }
+      return p(a);
+    };
+    // how far in from the foot, seen from above, to have gone `g` metres up the glass
+    const inTo = g => { let a = 0, b = g; const y0 = H.over(X * 0.9999, z); for (let j = 0; j < 9; j++) { const m = (a + b) / 2, [x, zz] = on(m); (Math.hypot(m, H.over(x, zz) - y0) < g ? a = m : b = m); } const [x, zz] = on(a); return [x, H.over(x, zz), zz]; };
+    const thin = clamp((1 - f) / 0.16, 0, 1), k = thin * (2 - thin);              // (it runs out to nothing where the glass ends)
+    const g1 = inTo(lerp(0.02, 0.05, k)), g2 = inTo(lerp(0.036, 0.066, k)), o1 = body(lerp(0.004, rail, k)), o0 = body(lerp(0.006, rail + 0.008, k));
+    // off the glass: outward and up
+    const off = (p, l) => [p[0] + nx * l * 0.7, p[1] + l * 0.7, p[2] + nz * l * 0.7];
+    strips[0].push([o0[0], o0[1] - 0.03, o0[2]]); strips[1].push([o1[0], o1[1] + 0.012 * k, o1[2]]); strips[2].push(off(g1, 0.012)); strips[3].push(off(g1, 0.007)); strips[4].push(off(g2, 0.004));
+    paint.push([X + nx * paintOut, z + nz * paintOut]);
+  }
+  // (the rail takes its paint from the skin just outside it: under the glass the sheet is painted dark)
+  const railUV = (x, y, z, v, u) => uvSkin(...paint[Math.round(u * 2 * railN)]);
+  const skin = [surface([strips[0], strips[1]], railUV, [0, 1, 0]), surface([strips[1], strips[2]], railUV, [0, 1, 0])];
+  frame.push(surface([strips[3], strips[4]], DARK_UV, [0, 1, 0]));
+  glass.userData.hood = H;                         // (for tools/canopytest.node.mjs)
+  return { glass, fairing: merge([fairing, ...skin]), frame: merge(frame), struts: extra };
+}
+
+// The pilot's pale helmet, the dark visor and mask, and what stands round it (dark, all in `seat`): the shoulders, a seat with its head box and rails,
+// and, given the aircraft's `hood`, the dark coaming over the instruments. Seen from outside through the glass.
+// (All of it is hidden from the seat: the cockpit seen from there is src/aircraft/cockpits.js.)
+export function crew({ head, hood: H = null }) {
+  const [hx, hy, hz] = head, box = (w, h, l, x, y, z, lean = 0) => { const g = new THREE.BoxGeometry(w, h, l); if (lean) g.rotateX(lean); g.translate(hx + x, hy + y, hz + z); return flat(g); };
+  const helmet = new THREE.SphereGeometry(0.14, 12, 8); helmet.scale(1, 1.04, 1.1); helmet.translate(hx, hy, hz);
+  const torso = new THREE.SphereGeometry(0.2, 9, 6); torso.scale(1.25, 1.15, 0.95); torso.translate(hx, hy - 0.37, hz + 0.06);
+  const visor = new THREE.SphereGeometry(0.13, 10, 6); visor.scale(1.03, 0.66, 1); visor.translate(hx, hy + 0.004, hz - 0.044);
+  const seat = [box(0.24, 0.2, 0.14, 0, 0.01, 0.27, 0.16), box(0.4, 0.5, 0.1, 0, -0.36, 0.28, 0.16)];
+  for (const s of [1, -1]) seat.push(box(0.045, 0.74, 0.07, s * 0.165, -0.2, 0.33, 0.16));
+  if (H) {
+    const rows = [[-0.9, -0.24], [-0.97, -0.215], [-1.2, -0.235], [-1.5, -0.33]].map(([dz, dy]) => {
+      const z = hz + dz, w = H.at(z).w * 0.8;
+      return [-1, -0.6, 0, 0.6, 1].map(k => [k * w, Math.min(hy + dy - 0.09 * k * k * k * k, H.over(k * w, z) - 0.05), z]);
+    });
+    seat.push(slab(rows, 0.09, DARK_UV));
+  }
+  return { pilot: flat(helmet, 0.5, 0.5), visor: merge([flat(visor), box(0.09, 0.09, 0.08, 0, -0.085, -0.115, 0.3)]), seat: merge([flat(torso), ...seat]) };
 }
 
 // A thin pitot tube forward from the nose tip, and a swept blade aerial standing on (up = 1) or under (-1) a point.
@@ -321,10 +516,10 @@ export function pitot(tip, length = 0.85) {
   return flat(g);
 }
 export function blade(x, y, z, up = 1) {
-  const g = new THREE.BoxGeometry(0.025, 0.2, 0.24), p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) * (0.75 - up * p.getY(i) * 2.5) + up * p.getY(i) * 0.7);      // swept and tapered
-  g.translate(x, y + up * 0.08, z);
-  return flat(g);
+  // (a thin lens in section with smooth normals: a flat-sided one flashed white all over when the sun caught it)
+  const row = (h, z0, z1, t) => [[0, z0], [t, lerp(z0, z1, 0.4)], [0, z1], [-t, lerp(z0, z1, 0.4)], [0, z0]].map(([dx, dz]) => [x + dx, y + up * h, z + dz]);
+  const tip = row(0.18, 0.02, 0.13, 0.008), g = [surface([row(-0.03, -0.2, 0.06, 0.016), tip], DARK_UV, null, [x, y + up * 0.08, z]), surface([[tip[0], tip[1]], [tip[3], tip[2]]], DARK_UV, [0, up, 0])];
+  return merge(g);
 }
 
 // Pieces put together as one object, every moving part sitting on its hinge (parts.hinges[name] = { origin, axis }).
@@ -347,7 +542,6 @@ export function assemble(parts, pose = {}) {
 
 // ================= round 4: what the first new aircraft needed (all additions; nothing above changed its shape)
 //   uvTop, uvBottom, uvTail   the paint sheet's layout, the same for every aircraft
-//   bubble                    a canopy bubble from four numbers: gives canopy() its point() and at(), and the well
 //   slab                      a closed plate that follows a grid of points: panels, doors, brakes
 //   airbrake                  a plate lying on a skin that opens about its front edge, and the dark well under it
 //   halfFoil                  the upper or lower half of a split trailing edge (drag rudders, split flaps)
@@ -366,25 +560,6 @@ export const uvTail = (z, s, flip, inner) => {
   if (flip) u = 1 - u;
   return [(inner ? 0.25 : 0) + u * 0.25, 0.76 + (s / 3.1) * 0.23];
 };
-
-// A canopy bubble: from z0 to z1, `w` half-wide and `h` tall at its fullest, sitting on the body (`topY(z, x)`).
-// `peak` = [where it is widest, where it is tallest] (lower numbers push the bulge toward the windscreen).
-// Gives what canopy() asks for ({ at, point }) and `well(zA, zB)`: the cockpit opening's outline for the painter.
-export function bubble({ z0, z1, w, h, topY, sink = 0.05, peak = [0.62, 0.55], round = 0.85 }) {
-  const at = z => {
-    const t = clamp((z - z0) / (z1 - z0), 0, 1);
-    const ww = 0.03 + (w - 0.03) * Math.pow(Math.sin(Math.PI * Math.pow(t, peak[0])), 0.75);
-    const hh = 0.02 + (h - 0.02) * Math.pow(Math.sin(Math.PI * Math.pow(t, peak[1])), 0.9);
-    return { w: ww, h: hh, base: topY(z, ww) - sink, mid: topY(z, 0) };
-  };
-  const point = (z, a) => { const c = at(z), s = Math.sin(a); return [-c.w * Math.cos(a), lerp(c.base, c.mid, s) + c.h * Math.pow(s, round), z]; };
-  const well = (zA, zB, inset = 0.055, n = 6) => {
-    const R = [], L = [];
-    for (let i = 0; i <= n; i++) { const z = lerp(zA, zB, i / n), x = Math.max(0.05, at(z).w - inset); R.push([x, z]); L.unshift([-x, z]); }
-    return [...R, ...L];
-  };
-  return { at, point, well, z0, z1 };
-}
 
 // A closed plate: `grid` is its outer face (rows of points), `thick` how deep it goes along -normal.
 export function slab(grid, thick, uvFn, normal = [0, 1, 0], uvUnder = null) {
@@ -488,6 +663,11 @@ export function strip(edgeA, edgeB, normal, uvFn = () => [0.5, 0.5], lift = 0.00
 
 // A streamlined bump lying on a skin: half of a pod, `rx` wide, `ry` proud, from z0 to z1 at x (`skinY(z, x)` is the
 // skin; up = -1 under the aircraft). Sensor bumps, gun fairings, hinge covers.
+// The same lying across a curved body: `edge(k)` is a line of points along the body at share k of its half-width. Four
+// lines from k0 to k1, so that the skin's curve does not come up through the middle of it.
+export function bodyStrip(edge, k0, k1, lift = 0.012) {
+  return surface([0, 1 / 3, 2 / 3, 1].map(t => edge(lerp(k0, k1, t)).map(p => [p[0], p[1] + lift, p[2]])), () => [0.5, 0.5], [0, 1, 0]);
+}
 export function fairing({ x, z0, z1, rx, ry, skinY, up = 1, uv, n = 8, rows = 8 }) {
   const grid = [];
   for (let r = 0; r <= rows; r++) {
@@ -691,4 +871,34 @@ export function eyelid({ x, y, z0, z1, r0, r1, up = 1, pivot, thick = 0.016, n =
   ]);
   g.translate(-pivot[0], -pivot[1], -pivot[2]);
   return g;
+}
+
+// ================= round 9: small things that make an aircraft real close up. All are plain dark pieces (add them
+// to `dark`) that lie on the skin they are given; none is drawn far off.
+// Air-data probes: a swept foot standing out of the side of the nose with a thin tube pointing forward, one each
+// side at every station in `zs`. `body` is what makeBody gave; `k` how far out along its half-width (1 is the chine).
+export function probes(body, zs, k = 0.9) {
+  const out = [];
+  for (const z of zs) for (const s of [1, -1]) {
+    const w = body.fus(z).w * k, y = body.topY(z, w), foot = new THREE.BoxGeometry(0.11, 0.012, 0.09), p = foot.attributes.position;
+    for (let i = 0; i < p.count; i++) if (p.getX(i) * s > 0) p.setZ(i, p.getZ(i) * 0.5 - 0.05);                 // (swept forward, and narrower at its tip)
+    const tube = new THREE.CylinderGeometry(0.005, 0.011, 0.24, 5); tube.rotateX(-Math.PI / 2); tube.translate(s * 0.055, 0, -0.14);
+    for (const g of [foot, tube]) { g.rotateZ(s * 0.35); g.translate(s * (w + 0.045), y + 0.012, z); out.push(flat(g)); }
+  }
+  return out;
+}
+// A block of cooling louvres: `n` dark slats across a skin from x0 to x1, the first at z, `gap` apart. `rake` slants them.
+export function louvres({ x0, x1, z, n = 5, gap = 0.12, deep = 0.045, rake = 0, skinY, up = 1 }) {
+  return Array.from({ length: n }, (_, i) => surface([0, deep].map(d => [0, 1 / 3, 2 / 3, 1].map(t => { const x = lerp(x0, x1, t), zz = z + i * gap + d + rake * t; return [x, skinY(zz, x) + up * 0.02, zz]; })), DARK_UV, [0, up, 0]));
+}
+// The underside of a wing whose stations `at` gives, as fairing() and pylon() ask for it: skinY(z, x).
+export const under = at => (z, x) => { const st = at(Math.abs(x)), c = clamp((z - st.le[2]) / (st.te[2] - st.le[2]), 0, 1); return lerp(st.le[1], st.te[1], c) - halfThick(st, c); };
+// Flap-track fairings: slim canoes under a wing at each x of `xs`, their tails at the control surface's hinge
+// (`hinge(st)`: the hinge's place along the chord), `long` metres long.
+export const tracks = ({ sign, at, xs, hinge, long = 1.1, rx = 0.055, ry = 0.085, uv }) => xs.map(x => { const st = at(x), z = lerp(st.le[2], st.te[2], hinge(st)); return fairing({ x: sign * x, z0: z - long, z1: z - 0.015, rx, ry, skinY: under(at), up: -1, uv, n: 5, rows: 6 }); });
+// A gun's muzzle in a blister or a flank: a short tube, and the burnt trough the shots leave ahead of it on the skin.
+export function muzzle({ x, y, z, r = 0.04, skinY, up = 1, trough = 0.55 }) {
+  const tube = new THREE.CylinderGeometry(r, r, 0.4, 8); tube.rotateX(Math.PI / 2); tube.translate(x, y, z + 0.12);
+  const rows = [0, 0.5, 1].map(t => { const zz = z + 0.04 - trough * t, w = lerp(r * 1.5, r * 0.3, t * t); return [-1, 0, 1].map(k => [x + k * w, skinY(zz, x + k * w) + up * 0.007, zz]); });
+  return [flat(tube), surface(rows, DARK_UV, [0, up, 0])];
 }

@@ -27,8 +27,8 @@ const KEYS = [
 ];
 const NOSE_Z = -8.3, TAIL_Z = 8.2, ENGINE_X = 0.52, ENGINE_Y = 0.3, EXIT_Z = 9.0;
 const BODY = K.makeBody(KEYS, null, [3, 0.5]);
-const CAN = F.bubble({ z0: -6.5, z1: -2.5, w: 0.47, h: 0.64, topY: BODY.topY, peak: 0.66 });
-const GLASS_END = -3.75, BOW_Z = -5.5, EYE = [0, 1.06, -4.95], HEAD = [0, 1.08, -4.6];
+const CAN = K.hood({ topY: BODY.topY, z0: -6.5, z1: -1.9, crown: [-4.7, 1.41], wide: [-5.05, 0.48], end: [-3.7, 1.24, 0.4], lean: 15, bend: 0.9, blunt: 0.95, tail: 0.36 });
+const BOW_Z = -5.42, EYE = [0, 1.06, -4.95], HEAD = [0, 1.08, -4.6];
 
 // the wing: on the shoulders, no sweep to speak of, tapered from a 3.4 m root to a 2.3 m tip, drooping 2 degrees
 const wingY = x => lerp(0.5, 0.3, (x - 0.4) / 6.2);
@@ -56,6 +56,7 @@ export function build({ far = false } = {}) {
     const inner = F.wingPanel({ sign: s, at, far, spans: [0.4, 1.0, 2.2, 3.5], cut: FLAP });
     const outer = F.wingPanel({ sign: s, at, far, spans: [3.5, 3.62, 5.2, 6.5, 6.6, 6.85], cut: AILERON });
     skin.push(...inner.fixed, ...outer.fixed);
+    if (!far) skin.push(...K.tracks({ sign: s, at, xs: [1.6, 2.5, 3.7, 4.9], hinge: () => 0.68, long: 1.3, ry: 0.1, uv: F.uvBottom }));
     // a long fairing where the thick wing leaves the shoulder
     if (!far) skin.push(K.pod({ x: s * 0.92, y: 0.5, rx: 0.2, ry: 0.34, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[-2.35, 0.04], [-1.75, 0.6], [-0.8, 1], [0.8, 1], [1.9, 0.65], [2.75, 0.04]] }));
     if (outer.moving) {
@@ -74,10 +75,10 @@ export function build({ far = false } = {}) {
     // one half of the butterfly tail. Its control surface turns about a hinge that runs up and outward, so a positive
     // angle sends the trailing edge to the right on both, and DOWN on the right one but UP on the left one: pitch
     // drives the two opposite ways and yaw the same way.
-    const v = F.fin({ sign: s, at: veeAt(s), far, spans: [-0.4, 0, 0.3, 1.5, 2.6, 3.0, 3.1], cut: RUDDERVATOR });
+    const v = F.fin({ sign: s, at: veeAt(s), far, spans: [-0.4, 0, 0.3, 1.5, 2.6, 3.0, 3.1], wicks: 3, cut: RUDDERVATOR });
     skin.push(...v.fixed);
     if (v.moving) { dark.push(...v.dark); F.mover(out, 'ruddervator' + side, v.moving, v.hinge.origin, v.hinge.axis, { pitch: -s * 18 * DEG, yaw: 14 * DEG, max: 28 * DEG }); }
-    const nz = K.nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 7.95, exit: EXIT_Z, r0: 0.5, r1: 0.39, pipeEnd: 7.0, n: far ? 8 : 24, petals: 12, far });
+    const nz = K.nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 7.95, exit: EXIT_Z, r0: 0.5, r1: 0.39, pipeEnd: 7.0, tail: TAIL_Z, n: far ? 8 : 24, petals: 12, far });
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
     if (far) continue;
     for (const x of RAILS) { const st = at(x); skin.push(...F.rail(s * x, st.le[1] - st.t * 0.42, st.le[2] + 0.1, st.le[2] + 1.9, 0.26)); }
@@ -93,8 +94,8 @@ export function build({ far = false } = {}) {
   });
   skin.push(it.skin); dark.push(it.inside);
 
-  const can = K.canopy({ point: CAN.point, at: CAN.at, z0: CAN.z0, z1: CAN.z1, glassEnd: GLASS_END, bowZ: BOW_Z, rows: far ? 5 : 22, cols: far ? 5 : 19, uvSkin: F.uvTop, far });
-  const c = far ? null : K.crew({ head: HEAD });          // (no pilot in the far shape: nobody can see one from there)
+  const can = K.canopy({ hood: CAN, bowZ: BOW_Z, hoops: [-4.25], struts: [42], bow: 0.055, hoop: 0.05, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: F.uvTop, far });
+  const c = far ? null : K.crew({ head: HEAD, hood: CAN });          // (no pilot in the far shape: nobody can see one from there)
   if (c) dark.push(c.visor);
   if (!far) {
     // the gun: a fairing low on the right side of the nose and seven barrels in a ring poking out of it
@@ -104,8 +105,9 @@ export function build({ far = false } = {}) {
     dark.push(F.box(0.2, 0.2, 0.05, GUN.x, GUN.y, GUN.z + 0.3));                     // the clamp that holds the barrels
     const ball = new THREE.SphereGeometry(0.1, 10, 8); ball.translate(0, BODY.topY(-7.05, 0) + 0.035, -7.05);            // a sensor ball ahead of the windscreen
     skin.push(can.fairing);
-    dark.push(K.flat(ball), K.pitot([-6.6, wingY(6.6), -1.03], 0.7), K.blade(0, BODY.bottomY(-2.0, 0), -2.0, -1), K.blade(0, BODY.bottomY(3.6, 0), 3.6, -1));
-    out.frame = can.frame; out.seat = c.seat; out.lights = K.merge(lights);
+    dark.push(...K.probes(BODY, [-7.1, -6.75]), ...[1, -1].flatMap(s => K.louvres({ x0: s * 0.3, x1: s * 0.8, z: 6.3, rake: 0.12, skinY: BODY.topY })),
+    K.flat(ball), K.pitot([-6.6, wingY(6.6), -1.03], 0.7), K.blade(0, BODY.bottomY(-2.0, 0), -2.0, -1), K.blade(0, BODY.bottomY(3.6, 0), 3.6, -1));
+    out.frame = can.frame; out.seat = K.merge([c.seat, ...can.struts]); out.lights = K.merge(lights);
   }
   Object.assign(out, { skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, pilot: c?.pilot, nozzles: K.merge(noz), bores: K.merge(bores), discs });
 
@@ -123,7 +125,7 @@ export function build({ far = false } = {}) {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [[0.3, -1.61], ...WING, [0.3, 1.86]],
     STAB: null, stabHinge: null,
     TAIL, tailFull: [[5.3, -0.4], ...TAIL, [8.3, -0.4]], finMark: { x: 7.45, y: 1.6, sx: 7.1, sy: 0.7, rx: 8.0, ry: 2.72 },          // (all ahead of the ruddervator's hinge; the roundel above the light strip)
-    soot: [[ENGINE_X, 8.0], [-ENGINE_X, 8.0]], mark: { x: 4.9, z: -0.05, tx: 4.9, tz: 0 }, well: F.wellOf(CAN, -5.9, -4.05, 8, 0.02),
+    soot: [[ENGINE_X, 8.0], [-ENGINE_X, 8.0]], mark: { x: 4.9, z: -0.05, tx: 4.9, tz: 0 }, well: CAN.well(-5.9, -4.05, 0.02, 8),
     more: [
       { pts: [[-0.76, SCOOP.lip], [0.76, SCOOP.lip], [0.76, 2.6], [0, 5.4], [-0.76, 2.6]], closed: true },                 // the intake cowl on the back
       { pts: [[1.25, 0.86], [3.35, 0.7]], mirror: true }, { pts: [[3.8, 0.66], [6.4, 0.5]], mirror: true },                 // flap and aileron hinges
