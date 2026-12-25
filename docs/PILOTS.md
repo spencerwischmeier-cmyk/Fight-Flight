@@ -8,9 +8,10 @@ The fight is `src/combat.js`; the thinking is in small files beside it that know
 | `src/duels.js` | one named ace, in three parts (`spawnAce`) |
 | `src/wounded.js` | how a hurt jet flies, and what its pilot makes of it: home, or a ram |
 | `src/pairs.js` | two aces who work together (`spawnPair`) |
-| `src/cover.js` | a cloud to hide in, the sun to come out of |
+| `src/cover.js` | a cloud to hide in, the sun to come out of, rock ahead (`rockCheck`) |
+| `src/gunfire.js` | the enemy's guns at the player, kept fair |
 | `src/routes.js` | flying the gorge (`route`), ledges for guns |
-| `src/wingman.js` | whom a wingman goes for, the line of fire, what he says |
+| `src/wingman.js` | whom a wingman goes for, the line of fire, hurt, calling for help, watching over a landing, what he says |
 | `src/big-foes.js` | the jammer, the gunship, bombers in their box |
 | `src/combat.js` | `_enemy`, `_friend`, `_move`, `_fly`, `_flow`, `_spawnWave`; `class Craft`, the fields of every jet |
 
@@ -31,10 +32,17 @@ to the low wing (a named ace loses half as much). At stage 2 a fighter or an ace
 - **spite** (none on Easy, 14% Normal, 24% Hard): he flies straight at the player for up to 13 s, says so, cannot follow a hard turn and flies on straight for the last 430 m. A hit costs what a missile does.
 - else he fights on. News `enemy:home` (e), `enemy:cover` (who, whom), `enemy:spite` (e).
 
+## What may hurt the player, and how it is watched (round 13)
+- Missiles: `FAIR` and `_ask` (ARSENAL). Guns: `gunsWide` in `src/gunfire.js`, asked by every `_foeRound` at the player, whoever fires. The first `walk` seconds after ten quiet ones go wide (his warning; news `guns:open`, words "Guns on you");
+  once he has lost more than `most` armour lately, to anything, the gunners lose him. Before it a box of bombers took 90 in six seconds on Normal; now 48 at the very most. **A new gun that uses `_foeRound` is fair by itself; one that calls `_hurt` is not.** Flak is not in it (8 a burst, seconds apart).
+- The audit: `FAIR=1 TAG=x node tools/missionranks.node.mjs easy,normal 1 all` (every mission, extra and rival by a middling and a poor pilot), `FAIR=free ...` (free flight to wave 20), then `node tools/fairtable.mjs shots/fair-x.jsonl [-v]`. For
+  each hit: from what, how long before he was told, how many things were aimed at him, and whether an answer was left: the moment is kept and flown again with a flare, three hard pulls and four soft ones. Run it when something new can hurt him.
+
 ## Two who work together (`src/pairs.js`)
 `const [a, b] = combat.spawnPair({ first: {...}, second: {...}, bearing, distance, height, hold })`: each takes what `spawnAce` takes, armour 280 unless said, and `alone: 'fury' | 'cold'`. Or `spawnAce({ ..., pair: true | {...} })`,
 which returns the first (`e.mate` is the other). `e.role`: the `'draw'` flies ahead of the player, the `'hunt'` goes out abeam and comes in from there; when it has fired, or the player turns on it, they change over.
 One down: the other is `'fury'` (fires sooner, turns harder) or `'cold'` (more flares, keeps off). Two plain aces sent together do it too.
+Free flight sends a pair with names and two fighters every eighth wave from the ninth (`duoDue`, `duoWave`), in an aircraft whose shape is made already.
 News: `pair:hunt` (who, the draw, `'left'` or `'right'`), `pair:swap` (new draw, new hunt), `pair:alone` (left, down, how). With a `voice` on either, nothing is said here: the words are yours.
 
 ## Clouds, the box
@@ -61,7 +69,15 @@ News: `pair:hunt` (who, the draw, `'left'` or `'right'`), `pair:swap` (new draw,
 - `combat.ledges({ arm, least, most })`: flat shelves in sight of the water, best first, `{ x, z, y, t, side }`: hand `x`, `z` to `spawnSites`.
 - Missiles still fly through an arch. Three hunters on Easy still obey `FAIR`, but there is little room to break sideways: two is kinder.
 
+## Rock ahead (round 13)
+`rockCheck` (`cover.js`), ten times a second for whoever is near land or lower than 260 m: eight places along the next six seconds, four at a time. `e.climb`: how steeply it must go up to clear them; `e.aside`: turn as well, to the lower side. `_fly` obeys both before
+anything else it wants, and nobody dives into the sea (`seaCheck`). A friend on the wing is lifted over what is between him and his place. Before it jets were thrown up over the north's walls by up to 270 m in one step, and one flew 260 m under the sea. `node tools/northwatch.node.mjs`.
+`route: 'sound'` (or `{ in: 'sound', from, to, run ... }`): the Long Sound in the north, as `'gorge'` is the Cleft.
+
 ## The wingman
+**Hurt** (half his armour gone; news `friend:hurt`): he flies as a hurt enemy does, takes on only what is within 3,500 m of the player, fires less often, hangs low on the wing; under a third he goes home. **Help** (`HELP`; news `friend:help` (f, e), `friend:thanks`): somebody has been on his
+tail for a second or more, near enough for the player to do something: the box round that jet says `ON EMBER TWO`, the picker takes it a little sooner, he brings it across the player's nose; shot at by the player it lets go of him and turns on the player. `combat.help` = `{ f, e }`. About one call in three to five minutes of fighting.
+**A landing** (`coverBegins`, `coverStep`, called by `landing.js` each step, since the fight stands still then): he circles ahead and above, and when the wheels are down comes over low from behind and climbs away. After a mission he is sent again for it if he was there a minute ago.
 He goes first for whoever is pressing the player from behind (says `wTail`), then for one the player can see; keeps out from between the player and his target; breaks from
 missiles and flak. About a fifth of the kills are his. News `friend:engage` (friend, jet, `'tail'` or `''`).
 
@@ -72,5 +88,6 @@ same reason. In `_fly` do not call small functions with numbers: write the sum o
 ## Tools and checks
 - `node tools/pilotwatch.node.mjs [easy|normal|hard|all]`: ten fights a level from above (`shots/watch-<level>.png`) and what looks foolish, counted. Start here.
 - `node tools/rivalwatch.node.mjs [level|all] [middling|behind|poor|all] [fights]`: the six rivals against pilots who are not perfect: locks, missiles, hits, how long.
+- `node tools/pilotfriendtest.node.mjs`: hurt friends, help, the landing, the guns, the named pairs. `northwatch`, the fairness audit: above.
 - `node tools/pilotmindtest.node.mjs`: hurt jets, pairs, clouds, the sun, the box.
 - `node tools/dueltest.node.mjs`, `routetest`, `weaponmovetest`, `weaponwingtest`, `weaponfriendtest`: the checks. `tools/pilotshots.mjs`: staged pictures.

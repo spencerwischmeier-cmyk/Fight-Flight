@@ -63,4 +63,13 @@ const dt = 1 / 60;
     check(`${lv}: forty rounds a second from 250 m: the first second is a warning, six seconds never take everything`, first <= G.most * 1.3 && worst < (lv === 'hard' ? 80 : 52), `first second ${first}, worst six seconds ${worst}`);
   }
 }
+{ // the ninth wave of free flight: a pair with names, and two fighters
+  const { duoDue } = await import('../src/pairs.js');
+  seed(9); const F = setup('normal', [3000, 3000, 3000]), c = F.combat; c.enabled = true; c.wave = 8; c.waveTimer = 0; step(F);
+  const E = c.enemies.filter(e => e.alive && !e.ship), A = E.filter(e => e.ace), w = c.news.find(n => n[0] === 'wave');
+  check('wave nine: two named aces who are each other\'s partner, and two fighters', c.wave === 9 && A.length === 2 && A[0].mate === A[1] && A[1].mate === A[0] && E.filter(e => e.kind === 'fighter').length === 2 && w?.[2] === E.length, c.toasts?.at(-1));
+  check('and none of it before the ninth, or on a great ship\'s wave', [...Array(60).keys()].filter(duoDue).every(n => n >= 9 && (n % 10 !== 0) && (n % 13 !== 0)) && !duoDue(6));
+  let hunts = 0; for (let i = 0; i < 100 * 60 && c.alive; i++) { pilot(F, 'fight'); c.player.damage = 0; c.waveTimer = 99; step(F); }
+  hunts = c.news.filter(n => n[0] === 'pair:hunt').length; check('they work together', hunts > 0, `${hunts} times one came in from the side`);
+}
 console.log(fails ? `${fails} failed` : 'all passed'); process.exit(fails ? 1 : 0);

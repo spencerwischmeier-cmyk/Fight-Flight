@@ -33,8 +33,23 @@ export function fight(kind, dice, secs = 90) {
   }
   return T;
 }
+// hunters down the Sound behind the player, and a wreck: where each comes down
+export function hunters(dice) {
+  seed(dice); const path = S.filter((_, i) => i % 4 === 0), a = path[8], F = setup('normal', [a.x, 240, a.z]), c = F.combat; c.fjord = S; F.leg = 9;
+  const E = c.spawn(3, { kind: 'drone', route: 'sound' }), T = { on: E.filter(e => e.route).length, least: 1e9, wide: 0, after: 0 };
+  for (let i = 0; i < 40 * 60; i++) { flies(F, path, 240); c.player.damage = 0; step(F); for (const e of E) if (e.alive && e.route) { T.after += dt; T.least = Math.min(T.least, e.pos.y - ground(e.pos.x, e.pos.z)); } }
+  return T;
+}
+export function wrecks(dice) {
+  seed(dice); const F = setup('normal', [S[30].x, 900, S[30].z]), c = F.combat, out = { n: 0, deep: 0 };
+  for (let k = 0; k < 8; k++) { const q = k % 2 ? OUT[k % OUT.length] : S[(k * 9) % S.length], [e] = c.spawn(1, { distance: 2000 }); e.pos.set(q.x + 300, 500, q.z + 250); e.fwd.set(-0.8, -0.1, -0.6).normalize(); e.vel.copy(e.fwd).multiplyScalar(260); F.flight.pos.set(q.x, 1000, q.z); c._kill(e, 'gun'); out.n++;
+    for (let i = 0; i < 20 * 60 && e.fall > 0; i++) { c.player.damage = 0; F.flight.pos.set(q.x, 1000, q.z); step(F); const g = Math.max(0, ground(e.pos.x, e.pos.z)); if (e.fall > 0 && e.pos.y < g - 45) { out.deep++; break; } } }
+  return out;
+}
 if (process.argv[1] === new URL(import.meta.url).pathname) {
-  let bad = 0; for (const kind of ['pair', 'fighters', 'drones', 'runners', 'icebergs']) { const R = Array.from({ length: many }, (_, i) => fight(kind, 70 + i * 13)), s = k => R.reduce((a, t) => a + t[k], 0), who = {}; for (const t of R) for (const k in t.who) who[k] = (who[k] ?? 0) + t.who[k];
+  let bad = 0;
+  { const T = [1, 2, 3].map(hunters), W = [1, 2].map(wrecks); console.log(`hunters   ${T.map(t => t.on)} of 3 each sent down the Sound, on it ${T.map(t => t.after | 0)} jet-seconds, never nearer the rock or the ice than ${Math.min(...T.map(t => t.least)) | 0} m; wrecks gone deep into rock: ${W.reduce((a, w) => a + w.deep, 0)} of ${W.reduce((a, w) => a + w.n, 0)}`); if (T.some(t => t.on < 3 || t.least < 10)) bad++; }
+  if (many) for (const kind of ['pair', 'fighters', 'drones', 'runners', 'icebergs']) { const R = Array.from({ length: many }, (_, i) => fight(kind, 70 + i * 13)), s = k => R.reduce((a, t) => a + t[k], 0), who = {}; for (const t of R) for (const k in t.who) who[k] = (who[k] ?? 0) + t.who[k];
     console.log(`${kind.padEnd(9)} thrown up over rock in ${s('pops')} of ${s('steps')} steps, the worst ${Math.max(...R.map(t => t.worst)).toFixed(0)} m; in the rock ${s('inside')}; nearest over it ${Math.min(...R.map(t => t.low)).toFixed(0)} m; ${JSON.stringify(who)}`); bad += s('inside'); }
   process.exit(bad ? 1 : 0);
 }

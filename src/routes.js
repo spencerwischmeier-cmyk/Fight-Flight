@@ -17,6 +17,7 @@ import { WORLD } from './textures.js';
 const near = d => d - WORLD * Math.round(d / WORLD);          // (the world repeats: the copy nearest)
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const gorgeOf = C => C.gorge ?? game.scenery?.gorge ?? null;
+const soundOf = C => C.fjord ?? game.scenery?.north?.sound ?? null;          // (the Long Sound in the cold north, a line of the same form: route 'sound', or { in: 'sound', ... })
 const lineOf = (C, arm) => { const g = gorgeOf(C); return arm == null ? g : g?.arms?.[arm]?.line ?? g; };
 
 // Which point of a line is nearest a place: from the last answer if there is one (a jet moves on by a point or two at a time).
@@ -31,7 +32,7 @@ const offLine = (p, x, z) => -near(x - p.x) * Math.sin(p.heading) + near(z - p.z
 
 // Put a jet that has just been spawned at its place on the line. i: which of the group it is.
 export function startRoute(C, e, o, i) {
-  const r = o === 'gorge' ? {} : typeof o === 'object' ? o : null, L = lineOf(C, r?.arm);
+  const r = o === 'gorge' ? {} : o === 'sound' ? { in: 'sound' } : typeof o === 'object' ? o : null, L = r?.in === 'sound' ? soundOf(C) : lineOf(C, r?.arm);
   if (!r || !L?.length) return;
   const P = C.player, n = L.length - 1;
   let at, way;
@@ -58,7 +59,7 @@ export function follow(C, e, dt, dist, goal, hunted) {
     const p = L[R.pi], out = Math.hypot(near(P.pos.x - p.x), near(P.pos.z - p.z));
     // (he has left it: over the walls, or out of this line altogether. Another of its lines, perhaps?)
     if (P.pos.y > p.floor + 480 || out > p.width / 2 + 260) {
-      const g = gorgeOf(C);
+      const g = L === soundOf(C) ? L : gorgeOf(C);
       let to = null;
       if (g && P.pos.y < p.floor + 480) for (const l of [g, ...(g.arms ?? []).map(a => a.line)]) if (l !== L) { const k = indexOf(l, P.pos.x, P.pos.z), mine = indexOf(l, e.pos.x, e.pos.z); if (Math.hypot(near(l[k].x - P.pos.x), near(l[k].z - P.pos.z)) < l[k].width / 2 + 60 && Math.hypot(near(l[mine].x - e.pos.x), near(l[mine].z - e.pos.z)) < l[mine].width / 2 + 40) to = l; }
       R.gone = (R.gone ?? 0) + dt;
