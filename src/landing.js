@@ -261,7 +261,11 @@ export function makeLanding(o) {
 
   // ---- the cameras. On the way in it is the player's own view; from the touch on, the runway's edge.
   L.look = (camera, aspect = 2) => {
-    if (!L.on || !shot) return;
+    if (!L.on) return;
+    if (!shot) {          // his own view; from behind the aircraft it stands a little higher, so that the runway (and more so the small deck) is over the aircraft and not hidden by it
+      if (o.rig?.mode === 'chase' && L.run.phase !== 'crash') { camera.position.y += (L.run.deck ? 5.2 : 3) * (aspect < 1 ? 0.75 : 1); camera.updateMatrixWorld(); }
+      return;
+    }
     outside();
     const A = L.run, W = A.way, f = flight, tall = clamp(1 / Math.min(1, aspect / 1.5), 1, 1.9);
     const spot = (u, v, h) => camera.position.set(W.x + W.dx * u + W.rx * v, W.y + h, W.z + W.dz * u + W.rz * v);

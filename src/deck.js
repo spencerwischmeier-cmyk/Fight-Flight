@@ -140,11 +140,11 @@ export function trapLook(A, f, camera, aspect, size, lens = 1) {
   let fov;
   AT.copy(f.pos);
   if (!late) {
-    spot(W, A.touchU + 46, -(W.wide + 5), 1.9, camera.position); AT.y -= 0.5;
-    fov = clamp(2 * Math.atan(size.length * Math.max(0.6, 0.85 / aspect) / Math.max(10, camera.position.distanceTo(AT))) / DEG, 16, 70);
+    const up = aspect < 1; spot(W, A.touchU + 46, -(W.wide + (up ? 17 : 5)), up ? 3 : 1.9, camera.position); AT.y -= 0.5;      // (upright it stands further off, so that he is whole as he goes by)
+    fov = clamp(2 * Math.atan(size.length * Math.max(0.6, 0.85 / aspect) / Math.max(10, camera.position.distanceTo(AT))) / DEG, 16, 80);
   } else {
     const stop = wire + W.hook + SHIP.stop, t = A.since - A.caught - 1.35;
-    spot(W, stop + size.length * 0.5 + 9 + 5 * lens + 0.5 * t, -5.5 - 0.5 * t, 1.6, camera.position); AT.y -= 0.7; AT.addScaledVector(f.path, -2); fov = clamp(40 * lens, 30, 78);
+    spot(W, stop + size.length * 0.5 + 9 + 5 * lens + 0.5 * t, -5.5 - 0.5 * t, 1.6, camera.position); AT.y -= 0.7; AT.addScaledVector(f.path, -2); fov = clamp(35 * lens, 30, 78);
   }
   camera.up.set(0, 1, 0); camera.lookAt(AT);
   if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
@@ -210,7 +210,7 @@ export function launch({ ship, wheels, stall = 90, size } = {}) {
       let a, side, high, fov;
       AT.set(p.x, p.y, p.z);
       if (p.shot === 0) { a = L.length * 0.5 + 8 - 0.5 * p.t; side = -(L.span * 0.3 + 2.6); high = 1.05; fov = 38; AT.y -= 0.6; }
-      else { a = bow + 46; side = -(30 + L.span * 0.4); high = 0.5; fov = clamp(2 * Math.atan(L.length * 1.15 / Math.max(20, Math.hypot(a - p.along, side))) / DEG, 20, 44); AT.y -= 0.5; }
+      else { a = bow + 46; side = -(30 + L.span * 0.4); high = 0.5; fov = clamp(2 * Math.atan(L.length * 1.15 / Math.max(20, Math.hypot(a - p.along, side))) / DEG, 11, 44); AT.y -= 0.5; }
       fov = clamp(fov / Math.min(1, aspect / 1.5), fov, 78);
       const rx = -plan.uz, rz = plan.ux;
       camera.position.set(plan.start.x + plan.ux * a + rx * side, plan.ground + high, plan.start.z + plan.uz * a + rz * side);
