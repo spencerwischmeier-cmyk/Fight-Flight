@@ -7,6 +7,7 @@
 // fairing low on the RIGHT side of the nose; and ailerons that split open, top up and bottom down, as the air brake.
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
+import { plainPipe } from './pipes.js';
 import { tipped, tipSpans } from './tips.js';
 import { flatScreen, pane } from './panes.js';
 import { boatTail } from './boattail.js';
@@ -88,7 +89,7 @@ export function* steps({ far = false } = {}) {
     if (!far) skin.push(...K.fillet({ body: BODY, at: veeAt(s), normal: veeAt(s).normal, from: -0.4, r: 0.2, out: 0.24, to: RUDDERVATOR.a - 0.02, K: 12, uvUp: F.up, uvDown: F.up }));
     if (v.moving) { dark.push(...v.dark); F.mover(out, 'ruddervator' + side, v.moving, v.hinge.origin, v.hinge.axis, { pitch: -s * 18 * DEG, yaw: 14 * DEG, max: 28 * DEG }); }
     yield;
-    const nz = K.nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 7.95, exit: EXIT_Z, r0: 0.5, r1: 0.39, pipeEnd: 7.0, tail: TAIL_Z, n: far ? 8 : 24, petals: 12, far });
+    const PIPE = { x: s * ENGINE_X, y: ENGINE_Y, start: 7.95, exit: EXIT_Z, r0: 0.5, r1: 0.39, petals: 12 }, nk = K.nozzle({ ...PIPE, pipeEnd: 7.0, tail: TAIL_Z, n: far ? 8 : 24, inner: false, far }), nz = far ? nk : plainPipe(nk, { ...PIPE, laps: [0.5] });          // (a plain cone: an engine for a slow aircraft)
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
     if (far) continue;
     for (const x of RAILS) { const st = at(x); skin.push(...F.rail(s * x, st.le[1] - st.t * 0.42, st.le[2] + 0.1, st.le[2] + 1.9, 0.26)); }

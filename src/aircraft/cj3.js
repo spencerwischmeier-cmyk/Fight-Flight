@@ -6,6 +6,7 @@
 // tank on each tip; a tailplane LOW on the body that tilts whole; one swept fin with a full-height rudder and two
 // small fins splayed under the tail; an air-brake door on each flank; gun ports low on each side of the nose.
 import * as K from '../airframe-kit.js';
+import { plainPipe } from './pipes.js';
 import { fence, tipped, tipSpans } from './tips.js';
 import { flatScreen, pane } from './panes.js';
 import * as F from './foes-kit.js';
@@ -127,7 +128,7 @@ export function* steps({ far = false } = {}) {
   if (f.moving) { dark.push(...f.dark); F.mover(out, 'rudder', f.moving, f.hinge.origin, f.hinge.axis, { yaw: 22 * DEG, max: 26 * DEG }); }
 
   yield;
-  const nz = K.nozzle({ x: 0, y: PIPE_Y, start: 6.95, exit: 7.85, r0: 0.53, r1: 0.42, pipeEnd: 6.0, tail: TAIL_Z, inner: false, n: far ? 8 : 28, far });
+  const PIPE = { x: 0, y: PIPE_Y, start: 6.95, exit: 7.85, r0: 0.53, r1: 0.42 }, nk = K.nozzle({ ...PIPE, pipeEnd: 6.0, tail: TAIL_Z, inner: false, n: far ? 8 : 28, far }), nz = far ? nk : plainPipe(nk, PIPE);          // (a plain cone, as its age had: no petals)
   dark.push(...nz.dark);
   // The pipe ends in two eyelids, as an early afterburning engine's does: shut to a flat oval at rest, they open to
   // the pipe's full round as the burner lights (`thrust`). Each is built shut, so its drive opens it.
