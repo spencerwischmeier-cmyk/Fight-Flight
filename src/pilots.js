@@ -109,7 +109,8 @@ export function fly(e, P, high, mate, goal, dt) {
     case 'deck': {          // (e.lowT: _fly lets it down to eighty metres while this lasts)
       const sway = Math.sin(t * 1.5) * side * 700;
       goal.set(e.pos.x + e.mvX * 1600 + rx * sway, e.pos.y - (high - 85) * (high > 500 ? 1.6 : 2.4), e.pos.z + e.mvZ * 1600 + rz * sway);
-      out.want = 385; out.rate = high > 500 ? 1.2 : 1; break;
+      if (high > 500 && t < 9) e.mvFor = t + 9;          // (its time counts from when it is down)
+      out.want = 385; out.rate = high > 500 ? 1.3 : 1; break;
     }
     case 'headon':
       goal.copy(P.pos).addScaledVector(P.vel, 0.8); out.want = 345; out.rate = 1.3;
@@ -221,7 +222,7 @@ const LOOK = 1.6, MOST = 24, who = [], N = new Float64Array(MOST * 7), W = new F
 export function apart(C) {
   let n = 0;
   const E = C.enemies, F = C.friends, me = C.player;
-  for (let i = 0; i < E.length && n < MOST - 1; i++) { const e = E[i]; if (e.alive && !e.ship) put(e, n++, e.box ? 55 : 85 * e.size); }
+  for (let i = 0; i < E.length && n < MOST - 1; i++) { const e = E[i]; if (e.alive && !e.ship) put(e, n++, e.pack ? 55 : 85 * e.size); }
   const jets = n;
   for (let i = 0; i < F.length && n < MOST - 1; i++) { const f = F[i]; if (!f.alive) continue; if (f.formed) f.awayX = f.awayY = f.awayZ = 0; else put(f, n++, 85); }
   const others = n;

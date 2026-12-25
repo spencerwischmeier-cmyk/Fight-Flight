@@ -66,15 +66,15 @@ export function boxUp(list) {
   const a = list[0], h = Math.hypot(a.fwd.x, a.fwd.z) || 1, fx = a.fwd.x / h, fz = a.fwd.z / h; boxes++;
   list.forEach((e, i) => {
     const [x, y, z] = PLACES[i % PLACES.length], back = z + 600 * Math.floor(i / PLACES.length);
-    e.box = boxes; e.boxN = i; e.timer = -i * 0.8;          // (their bursts one after another)
+    e.pack = boxes; e.packN = i; e.timer = -i * 0.8;          // (their bursts one after another)
     if (i) e.pos.set(a.pos.x - fz * x - fx * back, a.pos.y + y, a.pos.z + fx * x - fz * back);
   });
 }
 // Whoever leads the box now: the first of those still whole (null: this one flies for itself).
 function leadOf(C, e) {
-  if (!e.box || e.hurt > 1) return null;
+  if (!e.pack || e.wound > 1) return null;
   let best = null;
-  for (const o of C.enemies) if (o.alive && o.box === e.box && o.hurt < 2 && (!best || o.boxN < best.boxN)) best = o;
+  for (const o of C.enemies) if (o.alive && o.pack === e.pack && o.wound < 2 && (!best || o.packN < best.packN)) best = o;
   return best;
 }
 // Writes the goal of one that is not the leader and returns the speed it wants, or 0 (it leads, or it is nearly there: its own goal then).
@@ -82,15 +82,15 @@ export function boxFlies(C, e, goal) {
   const a = leadOf(C, e);
   if (!a || a === e) return 0;
   if (e.hasGoal && (e.gx - e.pos.x) ** 2 + (e.gz - e.pos.z) ** 2 < 2200 * 2200) return 0;
-  const h = Math.hypot(a.fwd.x, a.fwd.z) || 1, fx = a.fwd.x / h, fz = a.fwd.z / h, p = PLACES[e.boxN % PLACES.length], back = p[2] + 600 * Math.floor(e.boxN / PLACES.length);
+  const h = Math.hypot(a.fwd.x, a.fwd.z) || 1, fx = a.fwd.x / h, fz = a.fwd.z / h, p = PLACES[e.packN % PLACES.length], back = p[2] + 600 * Math.floor(e.packN / PLACES.length);
   const x = a.pos.x - fz * p[0] - fx * back, y = a.pos.y + p[1], z = a.pos.z + fx * p[0] - fz * back;
   goal.set(x + fx * 1500, y + a.fwd.y * 1500, z + fz * 1500);
   return Math.max(200, (a.speed + clamp((x - e.pos.x) * fx + (z - e.pos.z) * fz, -200, 300) * 0.25) / e.k.speed);
 }
 // Is the player sitting behind one of its box, where this one's gunner can reach him?
 export function covers(C, e, toP, dist, reach, behind) {
-  if (!e.box || dist > COVERING.gunRange || toP.dot(e.fwd) > 0.3 * dist) return false;
-  for (const o of C.enemies) if (o !== e && o.alive && o.box === e.box && o.dist < reach && _w.subVectors(C.player.pos, o.pos).dot(o.fwd) < behind * o.dist) return true;
+  if (!e.pack || dist > COVERING.gunRange || toP.dot(e.fwd) > 0.3 * dist) return false;
+  for (const o of C.enemies) if (o !== e && o.alive && o.pack === e.pack && o.dist < reach && _w.subVectors(C.player.pos, o.pos).dot(o.fwd) < behind * o.dist) return true;
   return false;
 }
 

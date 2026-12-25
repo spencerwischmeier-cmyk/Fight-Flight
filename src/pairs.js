@@ -55,7 +55,11 @@ export function pairFlies(C, e, dist, goal) {
   if (e.role === 'draw') {
     // in front of him, showing its tail, swinging a little from side to side; not so near that it is no chase, nor so far that he gives up
     const along = x * fx + z * fz, sway = Math.sin(e.orbit * 1.7) * 520;
-    if (along < 250) return 0;          // (it is behind him: it fights as it likes until it has come by)
+    if (along < 250) {          // (it is behind him: past him on the side it is on, flat out, close enough to be seen going by)
+      const side = z * fx - x * fz > 0 ? 1 : -1;
+      goal.set(P.pos.x + fx * 1700 - fz * side * 420, P.pos.y + 180, P.pos.z + fz * 1700 + fx * side * 420);
+      return 395;
+    }
     goal.set(P.pos.x + fx * (along + 1500) - fz * sway, P.pos.y + 160 + Math.sin(e.orbit) * 220, P.pos.z + fz * (along + 1500) + fx * sway);
     return Math.min(370, Math.max(225, P.speed + (PAIR.lead - along) * 0.1));
   }

@@ -19,15 +19,15 @@ export const HURT = [{ turn: 1, speed: 1, shake: 0 }, { turn: 0.92, speed: 0.97,
 // What they make up their minds to, by level (shares; the rest fight on), and how many may come to cover one who runs.
 export const MIND = { easy: { home: 0.6, spite: 0, cover: 1 }, normal: { home: 0.5, spite: 0.14, cover: 1 }, hard: { home: 0.42, spite: 0.24, cover: 2 } };
 export const AWAY = 6500;          // he is gone when he is this far from the player (m), or after a minute at more than half of it
-export const RAM = { near: 24, blind: 700, secs: 13, hit: 1 };          // a ram: how close is a hit (m), from where he flies on straight (m), how long he tries, and what it does (missile hits)
+export const RAM = { near: 24, blind: 430, secs: 13, hit: 1 };          // a ram: how close is a hit (m), from where he flies on straight (m), how long he tries, and what it does (missile hits)
 const _d = new THREE.Vector3();
 const out = { rate: 1, want: 300 };
 
-// Once a step for a jet that is not a ship: how far gone it is, and the moment its pilot decides. (_fly reads e.hurt no more than this file's flies() does.)
+// Once a step for a jet that is not a ship: how far gone it is, and the moment its pilot decides. (_fly reads e.wound no more than this file's flies() does.)
 export function wounds(C, e) {
   const s = stageOf(e);
-  if (s === e.hurt) return;
-  e.hurt = s;
+  if (s === e.wound) return;
+  e.wound = s;
   if (s < 2 || e.made || !e.k.burner || e.ace || e.route) return;
   e.made = true;
   const M = MIND[C.level.id] ?? MIND.normal, r = Math.random();
@@ -50,7 +50,7 @@ export function goHome(C, e) {
   while (left-- > 0) {
     let best = null, bd = 7000 * 7000;
     for (const o of C.enemies) {
-      if (!o.alive || o === e || o.ship || !o.k.burner || o.k.brain !== 'dogfight' || o.hurt > 1 || o.mood || o.route || o.guard > C.now) continue;
+      if (!o.alive || o === e || o.ship || !o.k.burner || o.k.brain !== 'dogfight' || o.wound > 1 || o.mood || o.route || o.guard > C.now) continue;
       const d = o.pos.distanceToSquared(P.pos); if (d < bd) { bd = d; best = o; }
     }
     if (!best) break;
@@ -102,11 +102,11 @@ export function rams(C, e, dt, toP, dist, goal) {
 
 // How a hurt jet takes the turn and the speed it asked for; also shakes it, and pulls it toward the wing that drops.
 export function flies(C, e, rate, want) {
-  const s = e.hurt; out.rate = rate; out.want = want;
+  const s = e.wound; out.rate = rate; out.want = want;
   if (!s) return out;
   const H = HURT[s], half = e.ace ? 0.5 : 1;
   out.rate = rate * (1 - (1 - H.turn) * half); out.want = Math.max(Math.min(want, 205), want * (1 - (1 - H.speed) * half));
-  if (H.shake) {
+  if (H.shake && e.mood !== 'spite') {          // (one who rams holds steady: he means it)
     const a = H.shake * half, t = C.now * 3.4 + e.orbit * 2, side = s === 3 ? e.side * a * 0.8 : 0, w = Math.sin(t) * a - side, r = e.right;          // (e.side: the wing hits.js drops; positive is the left)
     e.awayX += r.x * w; e.awayZ += r.z * w; e.awayY += (Math.sin(t * 1.7) - (s === 3 ? 0.6 : 0)) * a * 0.7;
   }

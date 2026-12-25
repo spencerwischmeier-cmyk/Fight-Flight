@@ -8,7 +8,7 @@ import { dropStep, bombAway, bombFlies, newBeam, beamFires, beamStep, BeamMesh }
 import { hurtShows, burst, scrap, gunStrike, motorLights, corkscrew, rockAhead, rockBurst } from './hits.js';
 import { Chutes, getsOut } from './chutes.js';
 import { jamStep, hiddenByJam, jammerFlies, gunshipFlies, gunshipFires, facing, boxUp, boxFlies, covers, COVERING } from './big-foes.js';
-import { spawnAce, aceHit, aceStep, aceFlare, aceDown } from './duels.js';
+import { spawnAce, aceHit, aceStep, aceFlare, aceAnswer, aceDown } from './duels.js';
 import { spawnPair, pairStep, pairFlies } from './pairs.js';
 import { wounds, runsHome, rams, flies } from './wounded.js';
 import { nearCloud } from './cover.js';
@@ -173,8 +173,8 @@ class Craft {
     this.way = ''; this.wayT = 0; this.gate = -1; this.lane = 0; this.fired = false; this.route = null; this.awayX = 0; this.awayY = 0; this.awayZ = 0; this.landAt = 0;
     this.landOn = 0;
     // how hurt it flies and what its pilot has made of it (wounded.js); its part in a pair (pairs.js); its place in a bombers' box (big-foes.js); its cloud (cover.js)
-    this.hurt = 0; this.made = false; this.leaves = false; this.mood = ''; this.moodT = 0; this.homeX = 0; this.homeZ = 0; this.guard = 0; this.droop = 0; this.shedT = 0;
-    this.role = ''; this.roleT = 0; this.roleIn = 0; this.atSpot = false; this.alone = ''; this.box = 0; this.boxN = 0; this.hideY = 0; this.mvIn = 0;
+    this.wound = 0; this.made = false; this.leaves = false; this.mood = ''; this.moodT = 0; this.homeX = 0; this.homeZ = 0; this.guard = 0; this.droop = 0; this.shedT = 0;
+    this.role = ''; this.roleT = 0; this.roleIn = 0; this.atSpot = false; this.alone = ''; this.pack = 0; this.packN = 0; this.hideY = 0; this.mvIn = 0;
     // shot down: seconds until it breaks up, and how fast it rolls on the way
     this.fall = 0; this.spin = 0;
     // a ship's goal; the slope a site stands on and where its guns point
@@ -344,7 +344,7 @@ export class Combat {
     e.alive = false; e.kind = 'fighter'; e.k = KINDS.fighter; e.size = 1; e.maxHp = 100; e.score = KINDS.fighter.score; e.spLock = 0; e.spCan = false; e.sink = 0; e.hasGoal = false; e.wreck = false; e.lead = null;
     e.fall = 0; e.arrived = false; e.burn = 0; e.pull = 0; e.aoa = 0; e.hitT = 0; e.prey = null; e.mate = null;
     e.jammed = false; e.pal = null; e.second = null; e.trick = ''; e.mv = ''; e.twist = 0; e.hunt = null; e.way = ''; e.gate = -1; e.route = null; e.ace = null; e.craft = null; e.anchors = null; e.tint = null; e.force = '';
-    e.hurt = 0; e.mood = ''; e.role = ''; e.box = 0; e.low = null; e.leaves = false; e.droop = 0;
+    e.wound = 0; e.mood = ''; e.role = ''; e.pack = 0; e.low = null; e.leaves = false; e.droop = 0;
     this._trailsOff(e);
   }
 
@@ -540,7 +540,7 @@ export class Combat {
       e.mate = null; e.pal = null; e.second = null; e.prey = null;
       // so do fighters, as leader and second (e.pal is the second's leader); and each ace has a favourite trick (pilots.js)
       if (k.id === 'fighter') { if (buddy) { e.pal = buddy; buddy.second = e; buddy = null; } else buddy = e; }
-      e.hurt = 0; e.made = false; e.mood = ''; e.low = null; e.guard = 0; e.droop = 0; e.role = ''; e.alone = ''; e.box = 0; e.leaves = opts.leaves ?? this.enabled;          // (wounded, he may run for home in free flight; never from a mission, unless it says so)
+      e.wound = 0; e.made = false; e.mood = ''; e.low = null; e.guard = 0; e.droop = 0; e.role = ''; e.alone = ''; e.pack = 0; e.leaves = opts.leaves ?? this.enabled;          // (wounded, he may run for home in free flight; never from a mission, unless it says so)
       e.trick = k.id === 'ace' ? opts.trick ?? TRICKS[(this.aceN = (this.aceN ?? 0) + 1) % TRICKS.length] : '';
       e.ace = null; e.craft = null; e.anchors = null; e.tint = null; e.force = '';          // (a named ace's own things: duels.js)
       e.way = ''; e.wayT = 0; e.gate = -1; e.fired = false; { const two = k.id === 'fighter' ? 2 : 1, m = Math.ceil(n / two); e.lane = m > 1 ? (2 * Math.floor(i / two) - m + 1) / (m - 1) : 0; } e.route = null; e.awayX = e.awayY = e.awayZ = 0;          // (whose turn it is: pilots.js)
@@ -936,7 +936,7 @@ export class Combat {
       if (d < td) { td = d; threat = m; }
     }
     const close = threat && td < 2400;
-    if (close && k.evade && e.mood !== 'spite' && !e.route && !(e.ace && (e.mv || e.ace.clear > 0))) {          // (a named ace finishes the move he is in)
+    if (close && k.evade && e.mood !== 'spite' && !e.route && !(e.ace && (e.mv || e.ace.clear > 0 || e.ace.did || this.threat?.by === e))) {          // (a named ace finishes the move he is in, and the shot he is lining up: his flares have to do)
       if (e.state !== 'evade') { e.state = 'evade'; e.mv = ''; e.twist = 0; e.side = Math.random() < 0.5 ? -1 : 1; this.emit('enemyEvade', e); } }
     else if (e.state === 'evade') e.state = 'attack';
     // flares, for the kinds that carry them, once the missile is close (a heavy throws them without breaking away)
@@ -1020,7 +1020,7 @@ export class Combat {
       if (k.jink > 0) {
         e.jinkT -= dt;
         if (mate && mate.jink > 0 && e.jink <= 0) e.jinkT = Math.max(e.jinkT, 0.8);
-        if (e.jink <= 0 && e.jinkT <= 0 && this.target === e && this.lock > 0.3 && this.aim.lock !== 'none' && !P.dead && dist < 6000) {
+        if (e.jink <= 0 && e.jinkT <= 0 && this.target === e && this.lock > 0.3 && this.aim.lock !== 'none' && !P.dead && dist < 6000 && !(e.ace && (this.threat?.by === e || (e.cooldown < 2.5 && cosOff > 0.8 && dist > 1900)))) {          // (nose to nose with his own shot nearly ready, a named ace holds on)
           e.jink = 2.2; e.jinkT = 7 + Math.random() * 3; e.side = Math.random() < 0.5 ? -1 : 1;
           const lit = !e.ace || aceFlare(this, e);          // (a named ace has only so many: duels.js)
           if (lit) { this._flares(e.pos, e.vel, 2); this.emit('enemyFlare', e.pos); }
@@ -1034,8 +1034,8 @@ export class Combat {
         }
       }
       // sent down a gorge: it keeps to that, and nothing that would take it into the rock is done until it is out
-      const on = e.route ? follow(this, e, dt, dist, goal, close) : e.ace?.den ? den(this, e, dt, goal) : 0;
-      if (on) { want = on; rate = e.turn * (e.route ? 1.7 : 1.1); e.jink = 0; e.mv = ''; e.twist = 0; }
+      const on = e.route ? follow(this, e, dt, dist, goal, close) : e.ace ? (e.ace.den && den(this, e, dt, goal)) || aceAnswer(this, e, dt, toP, dist, goal) : 0;
+      if (on) { want = on; rate = e.turn * (e.route ? 1.7 : e.ace?.did ? e.ace.rush : 1.1); e.jink = 0; e.mv = ''; e.twist = 0; }
       // a pair goes for both ends of the player; and a move, when one fits (src/pilots.js: what they are and why)
       if (on) { /* (no moves between the walls) */ }
       else if (!Q && !P.dead && k.burner) {
@@ -1053,10 +1053,11 @@ export class Combat {
       e.cooldown -= dt;
       // (an ace waits until it is well placed: off the player's nose, where its shot cannot be answered)
       const near = e.cooldown <= (Q ? 0 : this.fair.lock) && k.fire > 0 && dist > 700 && !T.dead;
-      const good = near && dist < k.fireRange && cosOff > Math.cos(k.fireCone) && (!k.placed || covering || toP.dot(T.fwd) > -k.placed * dist) && T.invuln <= 0;
+      const back = e.ace?.did === 'in', cone = back ? 1.6 : k.fireCone, reach = back ? 2600 + 800 * this.fair.flight : k.fireRange;          // (coming back round at the player, a named ace locks on as he turns)
+      const good = near && dist < reach && cosOff > Math.cos(cone) && (!k.placed || covering || toP.dot(T.fwd) > -k.placed * dist) && T.invuln <= 0;
       // (at the player: it locks on first, and holds the lock with a little more room than it needs to begin one)
       const fire = Q ? good && this._after(Q) < 1 && !this.hidden(e.pos, T.pos)
-        : this._ask(e, dist, toP, good, near && dist < k.fireRange * 1.15 && cosOff > Math.cos(k.fireCone * 2.2), dt) && e.cooldown <= 0;
+        : this._ask(e, dist, toP, good, near && dist < reach * 1.15 && cosOff > Math.cos(Math.min(2.4, cone * 2.2)), dt) && e.cooldown <= 0;
       if (fire) {
         if (!Q) { this.threat = null; e.fired = true; }
         e.cooldown = (5.5 + Math.random() * 5.5) * k.fire * L.fire;          // (round 9: sooner than the old 7 to 14 s, now that every shot can be answered)
@@ -1077,7 +1078,7 @@ export class Combat {
     const P = this.player;
     if (!e.mv) {
       if (e.force) { const m = e.force; e.force = ''; e.jink = 0; begin(e, m, toP); e.mvMate = null; if (m === 'headon') e.cooldown = Math.min(e.cooldown, this.fair.lock + 1); this.emit('enemyMove', e, m); }          // (an ace's next part begins with the move that is new in it)
-      else if ((e.mvWait -= dt) > 0 || this.moving >= L.most || dist > 4600 || e.jink > 0 || (e.hurt > 2 && !e.ace)) return null;
+      else if ((e.mvWait -= dt) > 0 || this.moving >= L.most || dist > 4600 || e.jink > 0 || (e.wound > 2 && !e.ace)) return null;
     }
     if (!e.mv) {
       const s = this.sit ??= { dist: 0, off: 0, nose: 0, same: 0, closing: 0, locked: false, hurt: 1, speed: 0, high: 0, friend: null, cloud: false }, d = Math.max(dist, 1);
