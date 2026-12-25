@@ -118,7 +118,8 @@ export class SoundStore {
     }
     return job;
   }
-  warm(kind, file) { if (!this.ready[kind].has(file) && !this.jobs.has(kind + '/' + file)) this.load(kind, file).catch(() => { /* it stays silent */ }); }
+  // (one that is ready already is wanted still: it goes to the end of the line of what may be let go, or every spoken line would push out a clip that is made ready again a second later)
+  warm(kind, file) { if (this.ready[kind].has(file)) this.used[kind].set(file, ++this.n); else if (!this.jobs.has(kind + '/' + file)) this.load(kind, file).catch(() => { /* it stays silent */ }); }
 
   // The common ones: never let go (or, with `on` false, like any other again).
   keep(kind, files, on = true) { for (const f of files) if (on) this.kept.add(kind + '/' + f); else this.kept.delete(kind + '/' + f); }
