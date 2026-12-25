@@ -48,8 +48,9 @@ check(`the clouds slide ${slide.toFixed(2)} m a frame at most, their shapes ${(s
 check('and at the end the new sky\'s clouds stand where its own map has them', end);
 { const o = order(all.overcast, all.storm, 0.35), p = order(all.storm, all.rainbow, 0.35), q = order(all.storm, all.rainbow, 0.38); check(`the light goes before the storm (${o.light.toFixed(2)} at 0.35) and comes after it (${p.light.toFixed(2)}); the sun is in its place before it shines (${q.place.toFixed(2)}, ${q.sun.toFixed(3)})`, o.light > 0.5 && p.light < 0.05 && q.place > 0.98 && q.sun < 0.01); }
 W._shape = function () { this._n[0] = 0.86; this._n[1] = this._n[2] = this._n[3] = 0.7; return this._n; };      // (lumpy enough for cloud wherever the map allows it)
+// (a cloud's edge, half way to a clear square of the map, may take that square's height for a few metres: hence the room above)
 // two layers at two heights: each has its own on its own side of the line, and the strip between them is clear
-for (const [a, b, foul, na, nb] of [['mist', 'dawn', 0, [25, 260], [4000, 4750]], ['dawn', 'storm', 1, [4000, 4750], [950, 6400]]]) {
+for (const [a, b, foul, na, nb] of [['mist', 'dawn', 0, [25, 260], [4000, 5600]], ['dawn', 'storm', 1, [4000, 5600], [950, 6400]]]) {
   const g = new Front().begin(25600, 38400, 0, 1, 40); W.setClouds(maps[a], all[a].cloud); W.render(cam, t, 0); W.meetClouds(maps[a], maps[b], all[a].cloud, all[b].cloud, g, foul, true);
   for (let i = 0; i <= 32; i++) { W.meetAt(0.45); W.render(cam, t, i); }
   let wrong = 0, strip = 0, old = 0, fresh = 0; const m = W.meet.map;

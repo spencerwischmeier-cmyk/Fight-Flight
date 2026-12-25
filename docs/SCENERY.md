@@ -124,7 +124,10 @@ ahead with `prepareSky(name, true)` when its briefing opens: `true` makes the re
   seen (storm and overcast have none), and the hills' shadows change in that dark.
 - **Melted, not swapped**: the two seas, breeze and gale (`uFront` in `ocean()`: both are worked out only along the line), the aircraft's reflections
   (`src/sky-env.js`: one small square of the cube a frame), the picture's grade and the paint's share of light (`src/sky-grade.js`), the lamps.
-- Dawn's sheets (4,000 m) and the mist (25 m) share no map with the rest: to or from them the clouds thin out by half time and gather after it, as in round 11.
+- **Two layers at two heights** (round 13): dawn's sheets (4,000 m) and the mist (25 m) stand on their own side of the line at their own height, thickness and look (`split` in `World.meetClouds` and
+  `MixedMap`), with a clear strip between, wide enough for rows of the map that are half a second old. `uCloudLook` is always the layer the camera is under; `uLookB` and `uSplit` tell the cloud pass
+  what lies beyond the line, and a ray does the one stretch, then the other: no read more than one layer takes, and nothing at all in a sky that is not turning. While it lasts `uCloudLow` is the lower
+  of the two (land is veiled only by what lies below the eye), `uShadeLow` the height the shadows on the land fall from.
 - Costs while it runs, nothing at other times: about 0.25 ms of script a frame, one draw of at most 256 x 256, 4 MB, up to ten curtains more.
 - See it: `turn` in `tools/skysoft.mjs` (no rain drawn there). Checks: `skyfronttest`, `skylightstest`, `skysceneryrun` (`.node.mjs`, all without a browser).
 
