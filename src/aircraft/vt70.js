@@ -32,7 +32,7 @@ const NOSE_Z = -10.0, TAIL_Z = 7.6, ENGINE_X = 0.78, ENGINE_Y = 0;
 const BODY = K.makeBody(KEYS, (z, x, xh) => {
   const keep = 1 - Math.pow(xh, 5);
   return 0.2 * F.ramp(0.0, 4.6, z) * (1 - F.ramp(5.2, 7.6, z)) * F.gauss((Math.abs(x) - ENGINE_X) / 0.5) * keep                 // a swelling over each engine
-    + 0.27 * F.ramp(-4.4, -2.5, z) * (1 - F.ramp(-1.0, 4.4, z)) * F.gauss(x / 0.42) * keep;          // the spine behind the canopy
+    + 0.22 * F.ramp(-4.4, -2.4, z) * (1 - F.ramp(-2.4, 4.4, z)) * F.gauss(x / 0.42) * keep;          // the spine behind the canopy
 });
 const CAN = K.hood({ topY: BODY.topY, z0: -7.55, z1: -1.9, crown: [-5.15, 1.13], wide: [-5.6, 0.5], end: [-4.0, 1.02, 0.4], lean: 24, bend: 0.8, blunt: 0.72, tail: 0.36 });
 const BOW_Z = -6.12, EYE = [0, 0.81, -5.7], HEAD = [0, 0.83, -5.35];
