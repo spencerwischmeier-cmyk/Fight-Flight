@@ -1,0 +1,151 @@
+// What the sound keeps in memory (round 12). A clip on disc is small; ready to play it is ten times that, and an iPhone
+// closes a page that holds too much. So: the bytes as they came down are kept for what may be wanted at any moment,
+// and only what is in use, or was lately, is held ready to play. A ceiling on that; the one unused for longest goes first.
+//   sfx     all their bytes are held (3 MB); the common ones stay ready (KEEP), the rest are made ready when something
+//           says they are coming (Sound._foresee), or in the moment they are asked for (some ten thousandths of a second)
+//   voice   bytes by pack (packOf): the fight's own from the start, a mission's from its briefing until the next one's
+//   music   never here: it plays from audio elements, which read it as they go. Only the short stings are, one at a time.
+// No page, no 3D: tools/soundweighttest.node.mjs runs it in plain Node, with the clips' real lengths.
+import { SFX, VOICE, MUSIC } from './sounds.js';
+
+export const CEILING = 36e6;          // bytes ready to play, all told
+const BASE = 'audio/';
+
+// Always ready: what may be heard in any second of any flight, with no warning.
+export const KEEP = ['ui-move', 'ui-back', 'burnerLoop', 'windLoop', 'buffetLoop', 'tearLoop', 'burner', 'burnerLight', 'burnerOff', 'gun', 'gunTail', 'launch', 'flare', 'hits', 'hit', 'boomA', 'boomB', 'debris',
+  'switch', 'missilePass', 'flyby', 'graze', 'killTick', 'masterAlarm', 'breath', 'creak', 'sonicBoom', 'motorLight', 'brakeOut', 'rattle', 'ridge'];
+// ...and what the cockpit shouts, with Sundial's "break": nothing may be late there
+export const SHOUTS = ['bMissile', 'bPullUp', 'bStall', 'bTerrain', 'warn'];
+// These have next to nothing above 8.5 kHz (measured: 28 dB and more under the whole). Made ready at half the rate they
+// weigh half as much and sound the same. So do all voices: every radio here is cut at 3 kHz, the cockpit's own at 6.5.
+export const DULL = new Set(['ui-move', 'ui-back', 'flybyHeavy', 'gateFlat', 'thunderFar', 'thunderNear', 'hullGroan', 'masterAlarm', 'fortressLoop', 'gorgeLoop', 'fuelBlast', 'boomFar', 'burnerLight', 'stormLoop', 'buffetLoop',
+  'killTick', 'burner', 'burnerLoop', 'burnerOff', 'cabinLoop', 'boomB', 'bigBoom', 'gulls', 'hangarLoop', 'flyby', 'breathCalm', 'windLoop', 'engineLoop', 'engineOldLoop', 'creak', 'cloudLoop', 'breakUp', 'rockHit', 'medal', 'bombDrop'].flatMap(k => SFX[k]?.files ?? []));
+
+// Which lines go together: a mission's ('m7', with its enemies' and friends' own lines), a rival's ('rvWren'), the
+// fortress ('fw'), the cruiser ('cr'), the hideout ('uq'), the small talk ('ch'), what is said on the ground ('ground'), and the fight's own ('any').
+const GROUND = /^(mEnd|prize|promoted|newPaint|medal|newJet|tryJet|upgrade|newWeapon|campaignMedal|firstFlight|pGold|pDone|pLate)/;
+export function packOf(key) {
+  let m;
+  if ((m = /^[a-z](\d+)[A-Z]/.exec(key))) return 'm' + m[1];
+  if ((m = /^rv[A-Z][a-z]+/.exec(key))) return m[0];
+  if ((m = /^(fw|cr|uq|ch)[A-Z]/.exec(key))) return m[1];
+  return GROUND.test(key) ? 'ground' : 'any';
+}
+const filesOf = g => g.lines.flatMap(l => l.slice(1));
+export const PACKS = {};              // pack → the files of its lines
+for (const [key, g] of Object.entries(VOICE)) (PACKS[packOf(key)] ??= []).push(...filesOf(g));
+
+// Which packs a mission will want: those of the lines it names, a rival's own, and the great enemies it speaks of.
+export function packsFor(mission) {
+  const out = new Set(), seen = new Set();
+  const look = (o, d) => {
+    if (typeof o === 'string') { if (VOICE[o]) out.add(packOf(o)); }
+    else if (o && typeof o === 'object' && !seen.has(o) && d < 9) {
+      seen.add(o);
+      for (const k in o) { if (k === 'fort' || k === 'fortress') out.add('fw'); else if (k === 'cruiser') out.add('cr'); else if (k === 'hideout') out.add('uq'); look(o[k], d + 1); }
+    }
+  };
+  look(mission, 0);
+  if (/^rival-/.test(mission?.id ?? '')) out.add('rv' + mission.id[6].toUpperCase() + mission.id.slice(7));
+  out.delete('any'); out.delete('ground');
+  return [...out].filter(p => PACKS[p]);
+}
+
+// For the copy kept on the device (sw.js; SMOOTH's): `now`, what a first flight with no signal needs; `later`, the rest of the
+// effects and lines, one after another when nothing else is going on; `music`, by the kind of scene, a track when it has first been played.
+export function offlineList() {
+  const v = p => (PACKS[p] ?? []).map(f => `${BASE}voice/${f}.mp3`), m = k => (MUSIC[k] ? Object.values(MUSIC[k]) : []).map(t => `${BASE}music/${t[0]}.mp3`);
+  return { now: [...Object.values(SFX).flatMap(s => s.files.map(f => `${BASE}sfx/${f}.mp3`)), ...v('any'), ...m('sting'), ...m('title'), ...m('fight').slice(0, 1)],
+    later: Object.keys(PACKS).filter(p => p !== 'any').flatMap(v), music: Object.fromEntries(Object.keys(MUSIC).map(k => [k, m(k)])) };
+}
+
+const weight = b => (b.length ?? b.duration * 48000) * (b.numberOfChannels ?? 1) * 4;
+
+export class SoundStore {
+  // decode(bytes, dull) → a promise of an AudioBuffer (the bytes must be left as they are); onReady(kind, file, buffer)
+  constructor({ decode, onReady, ceiling = CEILING }) {
+    this.decode = decode; this.onReady = onReady; this.ceiling = ceiling;
+    this.ready = { sfx: new Map(), voice: new Map(), music: new Map() };      // file → AudioBuffer
+    this.bytes = new Map();            // 'kind/file' → as downloaded
+    this.used = { sfx: new Map(), voice: new Map(), music: new Map() };      // file → when it was last asked for (a running number)
+    this.kept = new Set();             // 'kind/file' that are never let go
+    this.jobs = new Map(); this.coming = new Map();                 // being made ready; being fetched
+    this.n = 0; this.total = 0; this.most = 0; this.dropped = 0;       // total: bytes ready to play now; most: ever
+  }
+
+  // Ready to play this instant? Its buffer, else null.
+  get(kind, file) {
+    const b = this.ready[kind].get(file);
+    if (b) this.used[kind].set(file, ++this.n);      // (twenty times a second for every loop that plays: no words are put together here)
+    return b ?? null;
+  }
+  has(kind, file) { return this.ready[kind].has(file); }
+  near(kind, file) { return this.bytes.has(kind + '/' + file); }      // here, if not ready: a moment's work
+
+  // Its bytes, from memory or the network (`stay`: they are held from then on).
+  async fetch(kind, file, stay = true) {
+    const id = kind + '/' + file, have = this.bytes.get(id);
+    if (have) return have;
+    let job = this.coming.get(id);
+    if (!job) {
+      job = (async () => {
+        const r = await fetch(`${BASE}${id}.mp3`);
+        if (!r.ok) throw new Error('missing ' + id);
+        return r.arrayBuffer();
+      })();
+      this.coming.set(id, job); job.catch(() => {}).then(() => this.coming.delete(id));
+    }
+    const b = await job;
+    if (stay) this.bytes.set(id, b);
+    return b;
+  }
+
+  // Made ready: a promise of its buffer.
+  load(kind, file) {
+    const have = this.get(kind, file), id = kind + '/' + file;
+    if (have) return Promise.resolve(have);
+    let job = this.jobs.get(id);
+    if (!job) {
+      job = (async () => {
+        const b = await this.decode(await this.fetch(kind, file, kind !== 'music'), kind === 'voice' || (kind === 'sfx' && DULL.has(file)));
+        this._room(weight(b));
+        this.ready[kind].set(file, b); this.used[kind].set(file, ++this.n);
+        this.total += weight(b); this.most = Math.max(this.most, this.total);
+        this.onReady?.(kind, file, b);
+        return b;
+      })();
+      this.jobs.set(id, job); job.catch(() => {}).then(() => this.jobs.delete(id));
+    }
+    return job;
+  }
+  warm(kind, file) { if (!this.ready[kind].has(file) && !this.jobs.has(kind + '/' + file)) this.load(kind, file).catch(() => { /* it stays silent */ }); }
+
+  // The common ones: never let go (or, with `on` false, like any other again).
+  keep(kind, files, on = true) { for (const f of files) if (on) this.kept.add(kind + '/' + f); else this.kept.delete(kind + '/' + f); }
+
+  // A pack's bytes, `at` a time; and let go of (what is playing goes on).
+  async pack(name, at = 3) {
+    const list = PACKS[name] ?? []; let i = 0;
+    const go = async () => { while (i < list.length) { try { await this.fetch('voice', list[i++]); } catch (e) { /* asked for again when it is wanted */ } } };
+    await Promise.all(Array.from({ length: at }, go));
+  }
+  unpack(name) { for (const f of PACKS[name] ?? []) { this.bytes.delete('voice/' + f); this._drop('voice', f); } }
+
+  _drop(kind, file) {
+    const b = this.ready[kind].get(file);
+    if (!b || this.kept.has(kind + '/' + file)) return;
+    this.ready[kind].delete(file); this.used[kind].delete(file); this.total -= weight(b); this.dropped++;
+  }
+  _room(need) {
+    while (this.total + need > this.ceiling) {
+      let kind = null, old = null, at = Infinity;
+      for (const k in this.used) for (const [f, n] of this.used[k]) if (n < at && !this.kept.has(k + '/' + f)) { at = n; kind = k; old = f; }
+      if (!old) return;
+      this._drop(kind, old);
+    }
+  }
+  // Let go of all that is not kept (the hangar is open: its showroom wants the memory more).
+  trim() { for (const k in this.ready) for (const f of [...this.ready[k].keys()]) this._drop(k, f); }
+  // for the checks, in megabytes: { ready, most, bytes, dropped }
+  weigh() { let b = 0; for (const x of this.bytes.values()) b += x.byteLength; return { ready: +(this.total / 1e6).toFixed(1), most: +(this.most / 1e6).toFixed(1), bytes: +(b / 1e6).toFixed(1), dropped: this.dropped }; }
+}

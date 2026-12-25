@@ -41,7 +41,7 @@ const b = await (await page.$('#fly')).boundingBox();
 await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
 await page.waitForFunction('window.__game.sound.state === "ready"', { timeout: 30000 });
 check('a tap on Fly starts the sound', await page.evaluate(() => window.__game.sound.ctx.state === 'running'));
-check('all effects decoded', await page.evaluate(() => window.__game.sound.buffers.size), 'of 26');
+check('the common effects are ready, the rest are here', await page.evaluate(async () => { const { KEEP } = await import('./src/sound-store.js'), { SFX } = await import('./src/sounds.js'), C = window.__game.sound.clips; return KEEP.every(k => SFX[k].files.every(f => C.has('sfx', f))) && Object.values(SFX).every(x => x.files.every(f => C.near('sfx', f))); }), await page.evaluate(() => JSON.stringify(window.__game.sound.clips.weigh())));
 
 // meters on the output and on each part of the mix
 await page.evaluate(() => {

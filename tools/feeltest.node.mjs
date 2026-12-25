@@ -135,7 +135,7 @@ const rigged = (mode, o = {}) => {
   check('one small engine sings higher and thinner; two big ones lower, with more roar and a harder afterburner', small.pitch > one.pitch * 1.2 && small.body < one.body && small.beat === 2 && big.pitch < one.pitch * 0.85 && big.body > one.body && big.rough > one.rough * 1.1 && big.beat !== one.beat,
     `pitch ${small.pitch.toFixed(2)} / ${one.pitch.toFixed(2)} / ${big.pitch.toFixed(2)}, body ${small.body.toFixed(2)} / ${one.body.toFixed(2)} / ${big.body.toFixed(2)}`);
   const voices = AIRFRAMES.map(a => { s.setEngine({ engines: a.engines ?? 2, fly: a.fly }); return [a.short ?? a.id, s.voice.pitch.toFixed(2), s.voice.rough.toFixed(2)].join(' '); });
-  check('every aircraft in the table gets a voice with sensible numbers', AIRFRAMES.every(a => { s.setEngine({ engines: a.engines ?? 2, fly: a.fly }); return Object.values(s.voice).every(v => Number.isFinite(v) && v > 0.5 && v < 2.1); }), voices.join(', '));
+  check('every aircraft in the table gets a voice with sensible numbers', AIRFRAMES.every(a => { s.setEngine({ engines: a.engines ?? 2, fly: a.fly }); return Object.values(s.voice).every(v => Number.isFinite(v) && v > 0.2 && v < 6); }), voices.join(', '));
 }
 // ---- rumble: silent with nothing to rumble, and the right things felt with a controller that can
 {
