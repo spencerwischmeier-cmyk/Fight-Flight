@@ -39,7 +39,7 @@ if (uHurt > 0.01) {
   }
   // the paint browns, then lifts: primer shows first, and bare metal in the middle of each blister
   float lift = nick.g * 0.45 + rag.b * 0.4 + heat * 0.34, some = step(0.02, heat);
-  float primer = smoothstep(0.62, 0.65, lift) * some;
+  float primer = smoothstep(0.66, 0.69, lift) * some;
   hurtTorn = smoothstep(0.73, 0.76, lift) * some;
   // scratches from flying splinters: thin, along the airflow
   hurtTorn = max(hurtTorn, (1.0 - smoothstep(0.012, 0.045, fine.b)) * smoothstep(0.35, 0.75, near + (rag.g - 0.5) * 1.6) * 0.75);
@@ -47,10 +47,10 @@ if (uHurt > 0.01) {
   float haze = smoothstep(0.46, 0.8, run.g * 0.6 + rag.r * 0.4 + uHurt * 0.1) * uHurt * 0.24;
   hurtSoot = max(burnt, 1.0 - exp(-5.5 * drag * max(0.0, 0.2 + 2.4 * (fine.g - 0.25))));
   diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.27, 0.215, 0.17), heat * 0.92);
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13, 0.12, 0.066), primer * 0.65);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.1, 0.092, 0.05), primer * 0.7);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.365, 0.36), hurtTorn * 0.8);
   hurtTorn *= 1.0 - burnt;
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.016, 0.0145, 0.0135), max(max(hurtSoot * (1.0 - 0.4 * hurtTorn), haze), burnt) * 0.95);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.009, 0.0082, 0.0078), max(max(hurtSoot * (1.0 - 0.4 * hurtTorn), haze), burnt) * 0.95);
   hurtOil *= 1.0 - burnt;
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.022, 0.014, 0.008), hurtOil * 0.85);
 }`;

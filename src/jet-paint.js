@@ -523,8 +523,9 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
       }
     }
     if (isTop && P.well === undefined) {
-      text(g, 'RESCUE', -0.86, -5.1, 0.12, { rot: -Math.PI / 2, col: 'rgba(214,190,96,0.85)' });
-      g.fillStyle = 'rgba(214,190,96,0.85)'; path(g, [[-0.74, -5.55], [-0.62, -5.75], [-0.86, -5.75]]); g.fill();
+      // (on the right, where it reads the right way up; the left side of the cockpit has the kill marks: jet-tally.js)
+      text(g, 'RESCUE', 0.86, -5.1, 0.12, { rot: -Math.PI / 2, col: 'rgba(214,190,96,0.85)' });
+      g.fillStyle = 'rgba(214,190,96,0.85)'; path(g, [[0.72, -5.65], [0.92, -5.53], [0.92, -5.77]]); g.fill();
     }
     // the small print: a line or two of real words at each service point (at ten metres the larger ones can be read)
     const D = mulberry32(44 + side), pick = l => l[Math.floor(D() * l.length)];
@@ -630,7 +631,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     layers[0].g.fillStyle = col; layers[0].g.fillRect(S * u, S * 0.95, S * 0.05, S * 0.05);
     if (layers[1]) { layers[1].g.fillStyle = orm; layers[1].g.fillRect(H * u, H * 0.95, H * 0.05, H * 0.05); }
   };
-  run(() => { patch(0.95, '#050506', 'rgb(0,230,0)'); patch(0.89, '#b98a3a', 'rgb(0,26,255)'); patch(0.83, '#453f3b', 'rgb(0,112,215)'); });
+  run(() => { patch(0.95, '#050506', 'rgb(0,230,0)'); patch(0.89, '#b98a3a', 'rgb(0,26,255)'); patch(0.83, '#453f3b', 'rgb(0,112,215)'); patch(0.77, '#878b80', 'rgb(0,150,40)'); });      // (the last: the pale paint inside doors)
   const free = c => { c.width = c.height = 0; };            // (a phone has little room for canvases: hand this one back at once)
   if (own) {
     if (all && later) { normalFromHeight(bc, extra.n, later); later.push(() => { free(bc); }); }

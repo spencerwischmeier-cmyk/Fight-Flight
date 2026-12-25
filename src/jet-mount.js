@@ -137,6 +137,7 @@ export function markSlits(geo) {
 // A door on a flank (an air brake turned about an upright axis) lies across the line where the sheet's top view gives way to
 // the underside, but its shape brings the one or the other for all of it: in a dark scheme with a pale belly it was a pale
 // square on a dark side. Each of its triangles takes the view the skin beside it has (the two lie mirrored: u and 1 - u).
+// Its inside, which the shape makes as black as an intake, takes the pale paint such doors have inside (jet-paint.js, `patch`).
 const doorFixed = new WeakMap();
 export function matchFlank(geo, origin, skin) {
   if (doorFixed.has(geo)) return doorFixed.get(geo);
@@ -156,6 +157,7 @@ export function matchFlank(geo, origin, skin) {
     let turned = 0;
     if (near.length) for (let i = 0; i + 2 < P.count; i += 3) {
       const side = plan(U, i);
+      if (U.getY(i) > 0.95 && U.getX(i) > 0.95) { for (let c = i; c < i + 3; c++) U.setX(c, U.getX(c) - 0.18); turned++; }
       if (!side) continue;
       const x = (P.getX(i) + P.getX(i + 1) + P.getX(i + 2)) / 3, y = (P.getY(i) + P.getY(i + 1) + P.getY(i + 2)) / 3, z = (P.getZ(i) + P.getZ(i + 1) + P.getZ(i + 2)) / 3;
       let best = Infinity, want = side;

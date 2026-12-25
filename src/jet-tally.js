@@ -87,9 +87,8 @@ function makeStrip(model) {
     net.push(row);
   }
   const pos = [], nor = [], uv = [], idx = [];
-  net.forEach((row, i) => row.forEach((p, j) => { pos.push(p[0], p[1], p[2]); nor.push(p[4], -p[3], 0); uv.push(1 - i / N, 1 - j / M); }));      // (u runs forward: seen from the left the nose is on the left, so it is turned below)
+  net.forEach((row, i) => row.forEach((p, j) => { pos.push(p[0], p[1], p[2]); nor.push(p[4], -p[3], 0); uv.push(i / N, j / M); }));      // (seen from the left the nose is on the left; the first row lies along the glass)
   for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = i * (M + 1) + j, b = a + M + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
-  for (let i = 0; i < uv.length; i += 2) uv[i] = 1 - uv[i];
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
   return { geo, long: to - from, net };
