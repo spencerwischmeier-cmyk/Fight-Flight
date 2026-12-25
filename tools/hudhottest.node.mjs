@@ -91,6 +91,17 @@ check('a box is half the size far off', near > 8 && far < near * 0.65, `${near.t
   check('a tap brings it up for two seconds, with north and the goal on it', mid && !hud.mapUp);
   game.controls.on.map(true); draw(now + 4); const held = hud.mapUp; game.controls.on.map(false); draw(now + 0.5); check('held, it stays while it is held', held && !hud.mapUp);
   game.controls.on.map(true); draw(now + 0.1); fight.missiles = [m]; draw(now + 0.1); check('a missile puts it away', !hud.mapUp); fight.missiles = []; game.controls.on.map(false); hud.marks = null;
+  // by touch: the radar is the button; a tap, a hold, a second tap, and a touch the phone takes away
+  {
+    const heard = {}, was = globalThis.document, b = { addEventListener: (n, fn) => { heard[n] = fn; } }, hear = game.controls.on.map;
+    globalThis.document = { getElementById: id => (id === 'radar-map' ? b : null) };
+    const m2 = installMap(game, { label }); globalThis.document = was; game.controls.on.map = hear;
+    const at = d => { now += d; fight.now = now; return m2.up(); };
+    heard.pointerdown({}); const a = at(0.1); heard.pointerup({}); const b1 = at(1.5), c = at(1);
+    heard.pointerdown({}); const d = at(5); heard.pointercancel({}); const e = at(0.3);
+    heard.pointerdown({}); at(0.1); heard.pointerup({}); at(0.5); heard.pointerdown({}); const f = at(0.05); heard.pointerup({}); const h = at(0.05);
+    check('by touch: a tap shows it for two seconds, a hold for as long as it is held, a second tap puts it away', a && b1 && !c && d && !e && !f && !h, [a, b1, c, d, e, f, h].join(' '));
+  }
   // on the controller: a press of the D-pad down is the readouts, a hold is the map
   const heard = [], pad = { connected: true, id: 'p', axes: [0, 0, 0, 0], buttons: Array.from({ length: 18 }, () => ({ value: 0, pressed: false })) };
   Object.defineProperty(globalThis, 'navigator', { value: { getGamepads: () => [pad] }, configurable: true });

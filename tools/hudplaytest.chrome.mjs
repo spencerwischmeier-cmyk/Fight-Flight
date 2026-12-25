@@ -34,7 +34,11 @@ await stage('ace');
 await tap('#radar-map'); await sleep(250);
 const up = await page.evaluate(() => window.__game.hud.mapUp === true), words = await listen(300); await page.screenshot({ path: 'shots/hudplay-map.jpg', type: 'jpeg', quality: 86 });
 check('a tap on the radar brings up the map, with north and names on it', up && words.includes('N') && words.some(w => /^[A-Z][A-Z ]{5,}$/.test(w)), words.filter(w => /^[A-Z ]+$/.test(w)).join(', '));
-await page.waitForFunction('window.__game.hud.mapUp === false', { timeout: 15000 }).then(() => check('...and it goes away by itself', true), () => check('...and it goes away by itself', false));
+// (it stays two seconds by the game's own clock, which on a crowded machine runs far behind the real one: so wait by that clock)
+const from = await page.evaluate(() => window.__game.combat.now);
+await page.waitForFunction(t => window.__game.combat.now > t + 2.6 || window.__game.hud.mapUp === false, { timeout: 60000 }, from).catch(() => {});
+const later = await page.evaluate(() => ({ up: window.__game.hud.mapUp, now: window.__game.combat.now }));
+check('...and it goes away by itself', later.up === false, `${(later.now - from).toFixed(1)} s of the game's clock`);
 await page.evaluate(async () => { const { PLAYER_TARGET } = await import('/src/combat.js'), G = window.__game, C = G.combat, f = G.flight, p = f.pos.clone().addScaledVector(f.right, -1500).addScaledVector(f.forward, -700); C._launch(p, f.pos.clone().sub(p).normalize(), 500, PLAYER_TARGET, false); });
 await sleep(200); const warn = await listen(500);
 // (the radio's longest kind of line is put up and measured in one breath: a real line ending would take it away)
