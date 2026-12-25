@@ -1099,6 +1099,22 @@ export function gearDoor({ x0, x1, z0, z1, skinY, edge = 'x1', uv = uvBottom, op
   return { moving, hinge: { origin: new THREE.Vector3(o[0], o[1], o[2]), axis: new THREE.Vector3(alongZ ? 0 : 1, 0, alongZ ? 1 : 0) }, open: (alongZ ? 1 : -1) * (far ? 1 : -1) * open };
 }
 
+// What the inside of such a door carries (round 12, the weapon bays' doors): a frame round its edge, ribs across it, a pipe
+// along it with its clips, and two arms at the hinge. Pieces for the door's own mesh, as it lies shut; `hinge` is the
+// door's hinge origin. They wear the belly's own colour, taken from one spot of it, as the inside of a real door does.
+export function doorFrame({ x0, x1, z0, z1, skinY, edge = 'x1', hinge, thick = 0.026, every = 0.42, uv = uvBottom }) {
+  const out = [], c = uv((x0 + x1) / 2 + 0.06, (z0 + z1) / 2 + 0.09), s = edge === 'x1' ? 1 : -1, near = s > 0 ? x1 : x0, far = s > 0 ? x0 : x1;
+  const at = (x, z, up = 0) => [x, skinY(x, z) + thick + up, z], N = Math.max(3, Math.round((z1 - z0) / every)), put = g => out.push(flat(g, c[0], c[1])), a = near - s * 0.03, b = far + s * 0.03;
+  for (let i = 0; i < N; i++) {      // (the long edges in pieces, so that they follow a curved belly)
+    const p = lerp(z0 + 0.02, z1 - 0.02, i / N), q = lerp(z0 + 0.02, z1 - 0.02, (i + 1) / N);
+    put(bar(at(a, p), at(a, q), 0.035, 0.045)); put(bar(at(b, p), at(b, q), 0.035, 0.03));
+  }
+  for (let i = 0; i <= N; i++) { const z = lerp(z0 + 0.03, z1 - 0.03, i / N); put(bar(at(a, z), at(b, z), i % N ? 0.03 : 0.04, i % N ? 0.04 : 0.03)); }
+  const x = lerp(a, b, 0.36); put(rod(at(x, z0 + 0.12, 0.035), at(x, z1 - 0.2, 0.035), 0.013, 5));
+  for (const k of [0.14, 0.86]) { const z = lerp(z0, z1, k); put(bar(at(lerp(a, b, 0.45), z, 0.015), at(near - s * 0.02, z, 0.09), 0.05, 0.035)); }
+  return out.map(g => g.translate(-hinge.x, -hinge.y, -hinge.z));
+}
+
 // Openings in a finished skin (round 11: wheel wells, weapon bays). `boxes`: { x0, x1, z0, z1, floor(x, z), roof(x, z), top, late }:
 // whatever skin lies inside the box seen from above, between floor and roof (never higher than `top`), is cut out along its edges, and kept: it
 // goes to the END of the triangle list, so one number (three's draw range) opens or shuts the skin, and nothing is drawn
