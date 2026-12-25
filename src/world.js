@@ -1,6 +1,7 @@
 // The scenery: sky, sea and clouds, drawn as a few full-screen passes.
+import { lendTables } from './textures.js';
 import * as THREE from 'three';
-import { Pass, makeWeather, makeWaves, makeNoise2D, makeNoise3D, lendTables } from './textures.js';
+import { Pass, makeWeather, makeWaves, makeNoise2D, makeNoise3D } from './textures.js';
 import { BACKGROUND_FRAG, CLOUDS_FRAG, CLOUD_ACCUM_FRAG } from './shaders.js';
 
 // What the clouds may cost: the picture is `cloudScale` times smaller each way than the screen's, a ray takes at most
