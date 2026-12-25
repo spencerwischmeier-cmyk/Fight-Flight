@@ -54,7 +54,9 @@ for (const v of views) {
   if (v.look) cam.lookAt(...v.look); else cam.lookAt(cam.position.x + Math.sin(y) * Math.cos(p), cam.position.y + Math.sin(p), cam.position.z - Math.cos(y) * Math.cos(p));
   cam.updateMatrixWorld(); cam.updateProjectionMatrix();
   flight.pos.copy(cam.position);
-  for (let k = v.run ?? 0; k > 0; k--) world.render(cam, t - k / 60, 0);         // (what moves with the frames gets some)
+  const fly = (v.fly ?? 0) / 60, on = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion), end = cam.position.clone();      // (`fly`: metres a second it goes ahead meanwhile)
+  for (let k = v.run ?? 0; k > 0; k--) { cam.position.copy(end).addScaledVector(on, -fly * k); cam.updateMatrixWorld(); world.render(cam, t - k / 60, 0); }         // (what moves with the frames gets some)
+  cam.position.copy(end); cam.updateMatrixWorld();
   world.render(cam, t, 0);
   const draws = [];
   scene.updateMatrixWorld(true);

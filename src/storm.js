@@ -94,7 +94,7 @@ void main() {
   vec2 side = vec2(-along.y, along.x) / len;
   vec4 p = mix(pa, pb, position.y * 0.5 + 0.5);
   // (a flake is drawn as big as it seems, not as it is, and is round when nothing moves)
-  float true2 = mix(0.010, 0.026, uSnow) * projectionMatrix[1][1] / p.w, least = mix(1.0, 1.35, uSnow) * max(1.3, uRes.y / 420.0) / uRes.y, w = max(true2, least);      // never thinner than a pixel, only fainter
+  float true2 = mix(0.010, 0.042, uSnow) * projectionMatrix[1][1] / p.w, least = mix(1.0, 1.5, uSnow) * max(1.3, uRes.y / 420.0) / uRes.y, w = max(true2, least);      // never thinner than a pixel, only fainter
   p.xy += (side * position.x + along / len * position.y * uSnow) * vec2(1.0 / aspect, 1.0) * w * p.w;
   gl_Position = p;
   float d = -va.z;
@@ -114,7 +114,7 @@ void main() {
     // a bead of water shows the scene upside down: bright below, dark above, and a hard rim
     c *= mix(0.35, 1.7, smoothstep(0.5, -0.7, vAt.y));
     a = vAt.z * (0.10 + 0.34 * r2 * r2) * (1.0 - smoothstep(0.8, 1.0, r2));
-  } else c *= 1.0 + 0.25 * uSnow, a = 0.9 * vAt.z * (1.0 - vAt.x * vAt.x) * (1.0 - vAt.y * vAt.y);
+  } else c *= 1.0 + 0.2 * uSnow, a = mix(0.9, 0.75, uSnow) * vAt.z * (1.0 - vAt.x * vAt.x) * (1.0 - vAt.y * vAt.y);
   gl_FragColor = vec4(c, a);
 }`;
 
@@ -314,17 +314,18 @@ export class Storm {
     if (dt > 0.001) {
       const vx = near(c.x - this.was.x) / dt, vy = (c.y - this.was.y) / dt, vz = near(c.z - this.was.z) / dt, v = Math.hypot(vx, vy, vz);
       if (v < 1200) {
-        const blow = WIND.v * (this.on ? 1 : 0.35), wx = Math.cos(WIND.a) * blow, wz = Math.sin(WIND.a) * blow, k = SHUTTER * (1 - 0.35 * white), down = 11 - 9.4 * white, most = 13 - 6 * white;
+        const B = this.u.uBox.value.set(BOX[0], BOX[1], BOX[2]).multiplyScalar(1 - 0.35 * white);      // (as many flakes as drops, closer in: thicker)
+        const blow = WIND.v * (this.on ? 1 : 0.35), wx = Math.cos(WIND.a) * blow, wz = Math.sin(WIND.a) * blow, k = SHUTTER * (1 - 0.6 * white), down = 11 - 9.4 * white, most = 13 - 9.8 * white;      // (short soft dashes: long ones are rain)
         this.rel.set((wx - vx) * k, (-down - vy) * k, (wz - vz) * k);
         const l = this.rel.length(); if (l > most) this.rel.multiplyScalar(most / l);
-        this.off.x -= wx * dt / BOX[0]; this.off.y += down * dt / BOX[1]; this.off.z -= wz * dt / BOX[2];
+        this.off.x -= wx * dt / B.x; this.off.y += down * dt / B.y; this.off.z -= wz * dt / B.z;
         this.u.uSpeed.value = Math.min(1, v / 260);
       }
-      this.off.x += near(c.x - this.was.x) / BOX[0]; this.off.y += (c.y - this.was.y) / BOX[1]; this.off.z += near(c.z - this.was.z) / BOX[2];
+      { const B = this.u.uBox.value; this.off.x += near(c.x - this.was.x) / B.x; this.off.y += (c.y - this.was.y) / B.y; this.off.z += near(c.z - this.was.z) / B.z; }
       this.off.x -= Math.floor(this.off.x); this.off.y -= Math.floor(this.off.y); this.off.z -= Math.floor(this.off.z);
     }
     this.was.copy(c);
-    this.u.uRain.value = Math.min(1, fall); this.u.uSnow.value = white; this.u.uWet.value = this.wet * 0.8;
+    this.u.uRain.value = Math.min(1, this.rain + 1.6 * this.snow); this.u.uSnow.value = white; this.u.uWet.value = this.wet * 0.8;
     this.drops.geometry.instanceCount = DROPS + (this.world.qualityName === 'smooth' ? RAIN * 0.55 | 0 : RAIN);
 
     // lightning
