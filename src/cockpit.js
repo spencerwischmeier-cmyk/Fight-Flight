@@ -206,6 +206,7 @@ function drawAttitude(g, flight) {
 }
 
 // left screen: who is where, nose at the top
+const _ghost = { x: 0, z: 0 };          // foes: end foes
 function drawScope(g, flight, combat) {
   frameOf(g);
   const cx = 64, cy = 70, R = 50, range = 9000;
@@ -222,7 +223,23 @@ function drawScope(g, flight, combat) {
     g.fillStyle = col; g.fillRect(cx + x * R - size, cy + y * R - size, size * 2, size * 2);
     if (ring) { g.strokeStyle = col; g.strokeRect(cx + x * R - size - 3, cy + y * R - size - 3, size * 2 + 6, size * 2 + 6); }
   };
-  for (const e of combat.enemies) if (e.alive) blip(e.pos, e === combat.target ? AMBER : INK, 2, e === combat.target);
+  // foes: with a jammer up, those it hides come and go and are never where they were, and its own bearing is a wedge of
+  // noise out to the rim; and of a great ship's many parts only the chosen one and one more are shown
+  const J = combat.jammer;
+  if (J) {
+    const dx = J.pos.x - flight.pos.x, dz = J.pos.z - flight.pos.z, a = Math.atan2(-(dx * fx + dz * fz), dx * -fz + dz * fx);
+    g.strokeStyle = DIM;
+    for (let i = 0; i < 9; i++) { const b = a + (Math.random() - 0.5) * 0.85, r0 = R * (0.12 + 0.4 * Math.random()), r1 = r0 + R * 0.45 * Math.random(); g.beginPath(); g.moveTo(cx + Math.cos(b) * r0, cy + Math.sin(b) * r0); g.lineTo(cx + Math.cos(b) * r1, cy + Math.sin(b) * r1); g.stroke(); }
+    g.fillStyle = INK;
+    for (let i = 0; i < 34; i++) { const wide = i < 22 ? 0.85 : 6.28, b = a + (Math.random() - 0.5) * wide, r = R * Math.sqrt(Math.random()), s = Math.random() < 0.2 ? 2 : 1; g.fillRect(cx + Math.cos(b) * r, cy + Math.sin(b) * r, s, s); }
+    g.fillStyle = AMBER; g.textAlign = 'right'; g.fillText('JAM', 120, 7);
+  }
+  for (const e of combat.enemies) {
+    if (!e.alive || (e.fort && e !== combat.target && e !== e.own?.mark)) continue;
+    if (J && e.jammed && e !== combat.target) { if (Math.random() < 0.3) { _ghost.x = e.pos.x + (Math.random() - 0.5) * 2600; _ghost.z = e.pos.z + (Math.random() - 0.5) * 2600; blip(_ghost, INK, 1.5, false); } continue; }
+    blip(e.pos, e === combat.target ? AMBER : INK, 2, e === combat.target);
+  }
+  // end foes
   // friends: a hollow blue square, never a filled blip
   const F = combat.friends;
   if (F) for (let i = 0; i < F.length; i++) if (F[i].alive) {

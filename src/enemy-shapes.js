@@ -338,7 +338,7 @@ function jammer(far) {
   parts.push(...(far ? both([0.5, 0.55], 0, [[0, 7.9, 11.3, 0.4], [5.2, 9.7, 11.9, 0.15]], C.top, C.bot, far) : moving(both([0.5, 0.55], 0, [[0, 7.9, 11.3, 0.4], [5.2, 9.7, 11.9, 0.15]], C.top, C.bot, far), 0, 0.42)));
   parts.push(...both([2.5, 0.6], 90, [[0, 7.4, 11.2, 0.3], [3.7, 8.2, 11.0, 0.2]], C.top, C.top, far));
   const R = 4.4, D = (far ? [-0.75, 0, 0.75] : [-0.965, -0.86, -0.68, -0.45, -0.2, 0, 0.2, 0.45, 0.68, 0.86, 0.965]).map(k => { const w = Math.sqrt(1 - k * k); return [9.5 + k * R, w * R, 0.46 * Math.pow(w, 0.6), 0.34 * Math.pow(w, 0.6), 4.45, far ? 5 : 2]; });
-  parts.push(hull(full(D), far ? 8 : 28, C.disc, far, { nose: [0, 4.45, 9.5 - R], tail: [0, 4.45, 9.5 + R], bands: far ? [] : [[-99, C.disc], [9.5 - R * 0.2, C.trim], [9.5 + R * 0.2, C.disc]] }));
+  parts.push(loose(hull(full(D), far ? 8 : 28, C.disc, far, { nose: [0, 4.45, 9.5 - R], tail: [0, 4.45, 9.5 + R], bands: far ? [] : [[-99, C.disc], [9.5 - R * 0.2, C.trim], [9.5 + R * 0.2, C.disc]] })));
   // the whiskers, the blades, the pods
   parts.push(...both([1.2, 0.15], 9, [[0, -8.0, -7.1, 0.13], [5.6, -7.2, -6.75, 0.05]], C.trim, C.trim, far));
   if (!far) {
@@ -352,6 +352,14 @@ function jammer(far) {
   }
   return { parts, scale: 1, anchors: { nozzles, nozzleRadius: 0.45, wingtips: tips.map(t => vec(t)), finTop: vec([0, 4.9, 9.5]), disc: vec([0, 4.45, 9.5]) } };
 }
+
+// Its turrets: where each ball sits, its size, the way it looks at rest (yaw to the right and pitch up, in degrees), and
+// how far it can turn from there and look down and up. (Close up they turn by themselves: src/foe-moving.js.)
+export const GUNSHIP_TURRETS = [
+  { at: [2.55, -0.55, -2.4], r: 0.85, yaw: 62, pitch: 4, swing: 78, low: -50, high: 34 }, { at: [-2.55, -0.55, -2.4], r: 0.85, yaw: -62, pitch: 4, swing: 78, low: -50, high: 34 },
+  { at: [0, -1.85, -7.0], r: 0.72, yaw: 0, pitch: -8, swing: 105, low: -80, high: 8 }, { at: [0, -2.25, 1.4], r: 0.9, yaw: 180, pitch: -10, swing: 130, low: -85, high: 2 },
+];
+const loose = P => { P.loose = true; return P; };          // (a part that is left out of the close shape when what moves is drawn by itself)
 
 // ---- the gunship: slow and heavy. Layout: a short, square-shouldered hull in a dark tub of armour hung under a thick
 // straight wing; an engine on top of the wing each side, out of reach from below; a boom behind each engine, a fin on
@@ -380,8 +388,8 @@ function gunship(far) {
   }
   // the tailplane from boom to boom, high on the fins (two halves that lap at the middle)
   parts.push(...(far ? both([-0.04, 3.9], 0, [[0, 11.3, 13.7, 0.3], [bx + 0.1, 11.5, 13.9, 0.26]], C.top, C.bot, far) : moving(both([-0.04, 3.9], 0, [[0, 11.3, 13.7, 0.3], [bx + 0.1, 11.5, 13.9, 0.26]], C.top, C.bot, far), 0, 0.42)));
-  const guns = [], G = (at, r, yaw, pitch) => { const g = turret(at, r, yaw, pitch, far, C.armour); parts.push(...g.parts); guns.push(g.muzzle); };
-  G([2.55, -0.55, -2.4], 0.85, 62, 4); G([-2.55, -0.55, -2.4], 0.85, -62, 4); G([0, -1.85, -7.0], 0.72, 0, -8); G([0, -2.25, 1.4], 0.9, 180, -10);
+  const guns = [], G = (at, r, yaw, pitch) => { const g = turret(at, r, yaw, pitch, far, C.armour); parts.push(...g.parts.map(loose)); guns.push(g.muzzle); };
+  for (const t of GUNSHIP_TURRETS) G(t.at, t.r, t.yaw, t.pitch);
   const tips = [tipOf(wo, 1, W), tipOf(wo, 1, W, -1)];
   return { parts, scale: 1, anchors: { nozzles, nozzleRadius: 0.5, wingtips: tips.map(t => vec(t)), finTops: [vec([bx, 5.6, 13.6]), vec([-bx, 5.6, 13.6])], turrets: guns } };
 }
@@ -422,9 +430,25 @@ export const ENEMY_KINDS = ['fighter', 'ace', 'heavy', 'drone', 'jammer', 'gunsh
 export const ENEMY_LIMITS = { fighter: [4000, 300], ace: [4000, 300], heavy: [6000, 400], drone: [1500, 150], jammer: [6000, 450], gunship: [6000, 550], transport: [6000, 550] };      // triangles: close, far
 
 // One merged mesh for a kind of enemy: far = false the close-up shape, true the far-off one.
-export function buildEnemyShape(kind, far = false) {
+// bare: without the parts that turn by themselves (the gunship's turrets, the jammer's disc: buildMoving has those).
+export function buildEnemyShape(kind, far = false, bare = false) {
   const m = (MAKERS[kind] ?? MAKERS.fighter)(!!far);
-  return finish(m.parts, m.scale);
+  return finish(bare && !far ? m.parts.filter(P => !P.loose) : m.parts, m.scale);
+}
+// The parts that turn, each about its own pivot at (0, 0, 0): 'turret' (1 m across its ball, barrels along -Z), 'disc'
+// (the jammer's, turning about Y) and 'fan' (one of the transport's, turning about Z, in the mouth of its engine).
+export const DISC_AT = [0, 4.45, 9.5], FANS_AT = [[6.6, 0.72, -5.3], [-6.6, 0.72, -5.3], [12.4, 0.5, -3.4], [-12.4, 0.5, -3.4]];
+export function buildMoving(what) {
+  if (what === 'turret') return finish(turret([0, 0, 0], 1, 0, 0, false, PAINT.gunship.armour).parts);
+  if (what === 'disc') { const P = jammer(false).parts.find(q => q.loose); for (let k = 0; k < P.p.length; k += 3) { P.p[k + 1] -= DISC_AT[1]; P.p[k + 2] -= DISC_AT[2]; } return finish([P]); }
+  // nine blades, each a twisted plate seen from both sides, one of them pale so that the turning shows, and a spinner
+  const parts = [hull([[-0.34, 0.1, 0.1, 0.1, 0, 2], [-0.1, 0.24, 0.24, 0.24, 0, 2], [0.12, 0.26, 0.26, 0.26, 0, 2]], 10, PAINT.transport.trim, true, { nose: [0, 0, -0.48] })];
+  for (let k = 0; k < 9; k++) {
+    const a = k / 9 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), P = new Part(), at = (r, t, z) => [c * r - s * t, s * r + c * t, z], col = k ? METAL : PALE;
+    for (const [flip, dz] of [[0, 0], [1, 0.012]]) { const q = [at(0.2, -0.05, -0.1 + dz), at(0.2, 0.05, 0.1 + dz), at(0.78, 0.13, 0.05 + dz), at(0.78, -0.13, -0.05 + dz)].map(p => P.v(p, col)); if (flip) q.reverse(); P.quad(...q); }
+    parts.push(P);
+  }
+  return finish(parts);
 }
 // Where effects attach, in the shape's own metres: nozzles (exhaust, afterburner), nozzleRadius, wingtips [right, left], ...
 const _anchors = {};

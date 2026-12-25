@@ -14,7 +14,8 @@ import { FIRST_JET } from './airframes.js';
 // fortress: the Nightwharf (src/fortress.js)
 import { Fortress, FORT_PARTS, playerIs } from './fortress.js';
 import { Hideout } from './hideout.js';          // foes: the yard in Cleftmoor's gorge, and the great cruiser
-import { Cruiser, CRUISER_PARTS } from './cruiser.js';          // end foes
+import { Cruiser, CRUISER_PARTS } from './cruiser.js';
+import { MovingParts } from './foe-moving.js';          // end foes
 import { FriendMids } from './friend-shape.js';          // (a friend close up)
 import { dressFoes, answer } from './foe-look.js';               // (and an enemy)
 // end fortress
@@ -228,7 +229,7 @@ export class Combat {
       return m;
     };
     this.foeMesh = {}; this.mslMesh = {};
-    for (const kind of ENEMY_KINDS) this.foeMesh[kind] = { close: many(buildEnemyShape(kind, false), MAX_ENEMIES), far: many(buildEnemyShape(kind, true), MAX_ENEMIES) };
+    for (const kind of ENEMY_KINDS) this.foeMesh[kind] = { close: many(buildEnemyShape(kind, false, true), MAX_ENEMIES), far: many(buildEnemyShape(kind, true), MAX_ENEMIES) };
     this.standIns = Object.keys(STAND_IN).filter(kind => !ENEMY_KINDS.includes(kind));          // (kinds with no shape of their own yet: a plainer one, tinted)
     for (const kind of this.standIns) this.foeMesh[kind] = { close: many(buildEnemyShape(shapeOf(kind), false), 4), far: many(buildEnemyShape(shapeOf(kind), true), 4) };
     // and each missile its own: the short one (the standard missile, Quartet, the enemy's), the long one, the rocket
@@ -238,6 +239,7 @@ export class Combat {
     const jetMeshes = [];
     for (const kind in this.foeMesh) jetMeshes.push(this.foeMesh[kind].close, this.foeMesh[kind].far);
     for (const kind of MISSILE_KINDS) jetMeshes.push(this.mslMesh[kind]);
+    this.movingParts = new MovingParts(many); jetMeshes.push(...this.movingParts.meshes);          // foes: (turrets, the jammer's disc, fans) end foes
     this.jetMeshes = jetMeshes; this._many = many;
     // (the hangar's check asks that the enemy's paint is never the sheet the player's jet was repainted on. The
     // enemy has no sheet at all now; this stands where the old mesh stood so that check still has its answer.)
@@ -1017,6 +1019,7 @@ export class Combat {
   }
   // One of a gunship's turrets, on the side given (1 right, -1 left): its shape's own, or about where one would be (into out).
   _turret(e, side, out) {
+    const own = this.movingParts.muzzle(e, side, out); if (own) return own;          // foes: (a gunship's rounds leave the barrels that are drawn) end foes
     const T = enemyAnchors(e.kind).turrets, at = T?.length ? T.find(t => (t.x ?? t[0]) * side > 0) ?? T[0] : null;
     return isPlace(at) ? placeOf(at, e.quat, e.pos, out) : placeOf(out.set(side * 3.2, -2.2, -4), e.quat, e.pos, out);
   }
@@ -2417,7 +2420,7 @@ export class Combat {
       const mesh = off ? M.far : M.close, i = mesh.count++, c = mesh.instanceColor.array;
       if (off) far++; else n++;
       mesh.setMatrixAt(i, _m.compose(e.pos, e.quat, _one));
-      if (!off) answer(mesh, i, e, now);          // foes: (its ailerons and tail move as it turns) end foes
+      if (!off) { answer(mesh, i, e, now); this.movingParts.add(e, now, this.player); }          // foes: (its ailerons and tail move as it turns, its turrets and dish by themselves) end foes
       // its one colour: white leaves the paint as it is; a hit flashes it, damage soots it, a wreck is scorched
       const t = !e.alive ? 0.3 : now < e.hitT ? 2.6 : (e.k.shade ?? 1) * (1 - 0.3 * clamp(1 - e.hp / e.maxHp, 0, 1));
       c[i * 3] = t; c[i * 3 + 1] = t > 1 ? t * 0.9 : t; c[i * 3 + 2] = t > 1 ? t * 0.7 : t;
@@ -2428,6 +2431,7 @@ export class Combat {
     for (const f of this.friends) {
       if (!(f.alive || f.fall > 0) || !f.mesh) continue;
       const mesh = this.friendMids.mesh(f, f.aircraft, eye) ?? f.mesh, i = mesh.count++, c = mesh.instanceColor.array;
+      if (mesh !== f.mesh && f.aircraft === 'transport') this.movingParts.fans(f, now);          // foes: end foes
       mesh.setMatrixAt(i, _m.compose(f.pos, f.quat, _one));
       const t = !f.alive ? 0.3 : now < f.hitT ? 2.6 : 1 - 0.3 * clamp(1 - f.hp / f.maxHp, 0, 1);
       c[i * 3] = t; c[i * 3 + 1] = t > 1 ? t * 0.9 : t; c[i * 3 + 2] = t > 1 ? t * 0.7 : t;
