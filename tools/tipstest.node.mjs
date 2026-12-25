@@ -4,6 +4,7 @@ import * as K from '../src/airframe-kit.js';
 import { fence, tipped, tipSpans } from '../src/aircraft/tips.js';
 import { boxed } from '../src/aircraft/slot.js';
 import { plainPipe } from '../src/aircraft/pipes.js';
+import { plate, scoop, vents } from '../src/aircraft/vents.js';
 import { buildAircraft } from '../src/aircraft/index.js';
 let good = 0, bad = 0;
 const ok = (c, what, more = '') => { if (c) good++; else { bad++; console.log('FAIL', what, more); } };
@@ -25,6 +26,11 @@ const PIPE = { x: 0.7, y: 0.1, start: 4, exit: 5, r0: 0.5, r1: 0.4 };
   boxed(a.shell, 0.7, 0.1, { wide: 1.1, flat: 0.35 }); const [w, h] = r(a.shell[0]), N = a.shell[0].attributes.normal; let l = 0; for (let i = 0; i < N.count; i++) l = Math.max(l, Math.abs(Math.hypot(N.getX(i), N.getY(i), N.getZ(i)) - 1));
   ok(a.shell.every(fine) && Math.abs(w - 1.1 * w0) < 0.02 && Math.abs(h - 0.35 * w0) < 0.02 && l < 1e-5, 'a boxed pipe is as wide and as high as asked, with true normals', `${w.toFixed(3)} ${h.toFixed(3)}`); }
 { const k = K.nozzle({ ...PIPE, pipeEnd: 3, inner: false }), was = tris(k.shell), p = plainPipe(k, PIPE); ok(p.shell.every(fine) && tris(p.shell) < 0.8 * was, 'a plain pipe has fewer triangles than one with petals', `${tris(p.shell)} of ${was}`); }
+// ---- vents, scoops, armour, on a plain round body
+{ const B = K.makeBody([[-3, 1, 1, -1, 0, 2, 0.5], [0, 1, 1, -1, 0, 2, 0.5], [3, 1, 1, -1, 0, 2, 0.5]], null, [2, 0.5]), V = { x0: 0.2, x1: 0.6, z: 0, n: 5, skinY: B.topY };
+  const list = vents(V), all = () => vents(V), was = tris(list); K.GRADE.plain = true; const p = all(); K.GRADE.plain = false; ok(list.length === 5 && p.length === 1 && tris(p) === 2 && was > 20, 'five slats close by, one patch of two triangles on a friend');
+  const sc = scoop({ x: 0.3, z: 0, long: 0.7, wide: 0.1, high: 0.12, skinY: B.topY, uv: K.uvTop }), P = sc.skin[0].attributes.position; let h = 0; for (let i = 0; i < P.count; i++) h = Math.max(h, P.getY(i) - B.topY(P.getZ(i), P.getX(i))); ok([...sc.skin, ...sc.dark].every(fine) && h > 0.1 && h < 0.13 && tris([...sc.skin, ...sc.dark]) < 200, 'a scoop stands as high as asked', h.toFixed(3));
+  for (const sign of [1, -1]) { const g = plate({ body: B, sign, z0: -1, z1: 1, a0: -60, a1: -8, uv: K.uvBottom }), Q = g.attributes.position, N = g.attributes.normal; let hi = -9, lo = 9, odd = 0; for (let i = 0; i < Q.count; i++) { const r = Math.hypot(Q.getX(i), Q.getY(i)) - 1; hi = Math.max(hi, r); lo = Math.min(lo, r); if (N.getX(i) * Q.getX(i) + N.getY(i) * Q.getY(i) < 0) odd++; } ok(fine(g) && !odd && lo < 0 && Math.abs(hi - 0.025) < 0.002, 'an armour plate lies on the body, faces out and has its edges under the skin', `${lo.toFixed(3)} ${hi.toFixed(3)} ${odd}`); } }
 // ---- on the aircraft: who has what
 for (const id of ['aj8', 'cj3', 'st44', 'bw52', 'vg31']) { const S = buildAircraft(id).parts.canopy.userData.hood?.screen; ok(S && (S.split === (id === 'bw52')), `${id} has a windscreen of flat panes`); }
 for (const id of ['sf26', 'dl9', 'tb12', 'fs17', 'vt70']) ok(!buildAircraft(id).parts.canopy.userData.hood?.screen, `${id} keeps its bubble`);

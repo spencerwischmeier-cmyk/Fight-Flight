@@ -87,7 +87,7 @@ export function* steps({ far = false } = {}) {
     const v = F.fin({ sign: s, at: veeAt(s), far, spans: [far ? -0.4 : 0.05, 0.3, 1.5, 2.6, ...tipSpans(3.1, 0.33)], wicks: 3, cut: RUDDERVATOR });
     skin.push(...v.fixed);
     yield;
-    if (!far) skin.push(...K.fillet({ body: BODY, at: veeAt(s), normal: veeAt(s).normal, from: -0.4, r: 0.2, out: 0.24, to: RUDDERVATOR.a - 0.02, K: 12, uvUp: F.up, uvDown: F.up }));
+    if (!far) skin.push(...K.fillet({ body: BODY, at: veeAt(s), normal: veeAt(s).normal, from: 0.05, r: 0.2, out: 0.24, to: RUDDERVATOR.a - 0.02, K: 12, uvUp: F.up, uvDown: F.up }));
     if (v.moving) { dark.push(...v.dark); F.mover(out, 'ruddervator' + side, v.moving, v.hinge.origin, v.hinge.axis, { pitch: -s * 18 * DEG, yaw: 14 * DEG, max: 28 * DEG }); }
     yield;
     const PIPE = { x: s * ENGINE_X, y: ENGINE_Y, start: 7.95, exit: EXIT_Z, r0: 0.5, r1: 0.39, petals: 12 }, nk = K.nozzle({ ...PIPE, pipeEnd: 7.0, tail: TAIL_Z, n: far ? 8 : 24, inner: false, far }), nz = far ? nk : plainPipe(nk, { ...PIPE, laps: [0.5] });          // (a plain cone: an engine for a slow aircraft)
