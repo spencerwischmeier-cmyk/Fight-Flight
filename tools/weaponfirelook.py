@@ -27,10 +27,10 @@ for s in D:
         if not old: n1=n1*2.3-.65; n2=n2*2-.5
         S=(1-ss(.2,1,q+((n1-.5)*1.1+(n2-.5)*.5)*rag)); S=np.where(q>1,0,S)*(1-ss(.84,1,q)); a=sm*S
         nz=np.sqrt(np.maximum(0,1-q*q)); lam=u*s['sun'][0]+v*s['sun'][1]+nz*s['sun'][2]; smoke=1.6*sh*(.62+.5*lam)*(.55+.8*n2)
-        gl=(np.exp(-q*q*5)*np.maximum(0,1-q*q))*(1-rag); gl=np.where(q>1,0,gl)[...,None]*np.ones(3); heat=S*np.maximum(0,.1+.95*n1+.55*n2); fire=heat[...,None]**2*np.stack([np.ones_like(heat),.28+.72*heat,heat],-1)
+        gl=(np.exp(-q*q*5)*np.maximum(0,1-q*q))*(1-rag); gl=np.where(q>1,0,gl)[...,None]*np.ones(3); heat=S*np.maximum(0,.1+.95*n1+.55*n2); fire=heat[...,None]**2*np.stack([np.ones_like(heat),.46+.54*heat,heat],-1)
         if old: fire=(S*S*(.35+1.3*n1))[...,None]*np.ones(3)
         gl=gl+fire*rag
-        p=im[y0:y1,x0:x1]; p[:]=p*(1-a[...,None])+(smoke*a)[...,None]+gl*np.array([r,g,b])
+        p=im[y0:y1,x0:x1]; hide=np.maximum(a,rag*np.minimum(1,gl[...,0]*r*.6)) if not old else a; p[:]=p*(1-hide[...,None])+(smoke*a)[...,None]+gl*np.array([r,g,b])
     m=im@np.array([[.59719,.076,.0284],[.35458,.90834,.13383],[.04823,.01566,.83777]])*.9; m=(m*(m+.0245786)-.000090537)/(m*(.983729*m+.432951)+.238081)
     o=m@np.array([[1.60475,-.10208,-.00327],[-.53108,1.10813,-.07276],[-.07367,-.00605,1.07602]]); o=np.clip(o,0,1)**(1/2.2); I=Image.fromarray((o*255).astype('uint8')); ImageDraw.Draw(I).text((8,6),f"{s['name']}  {s['sprites']} sprites",fill='white'); ims.append(I)
 Sh=Image.new('RGB',(W*2,H*4))

@@ -753,8 +753,8 @@ always was: 0.03 to 0.04 of a screen on average, 0.2 in the worst twentieth of t
   trail half as many (kind `'wake'`: `rx ry rz` is half its length). A long puff is lit as it stands (`vTurn`).
 
 **What a puff looks like** (the sprite shader in `src/effects.js`). Nearly all of the game's noise lies between 0.35 and 0.65, so a puff was a ball and a flame an egg in one flat yellow, though the old
-bench drew them ragged (it had a stronger noise of its own). The shader now spreads the noise over the whole range, and fire has a heat: bright yellow in the middle, orange, then dull red at the rim.
-No texture and no look-up more. `tools/weaponfirelook.py` reads the game's own noise now (`old` after its name: fire as it was), so what it shows is what the phone shows, but for the last picture's tones.
+bench drew them ragged (it had a stronger noise of its own). The shader now spreads the noise over the whole range, and fire has a heat: bright yellow in the middle, orange, then dull red at the rim, and it hides
+what is behind it (a red rim laid over blue sky came out pink). No texture and no look-up more. `tools/weaponfirelook.py` reads the game's own noise now (`old` after its name: fire as it was), so what it shows is what the phone shows, but for the last picture's tones.
 
 **What breaks**: friends and named aces (`cutCraft`: their far-off shape cut by planes; what sticks out past 0.3 of the half span and hangs together with the widest lot is the wing).
 `combat._friendKind` tells `ends.expect(F)`, and the shape is cut in a frame of its own soon after; its mesh is `ends.mesh['*' + id]`. A hulk has a colour (`r g b`: an ace's own). A helicopter's

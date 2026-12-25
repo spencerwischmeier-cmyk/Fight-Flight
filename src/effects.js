@@ -91,8 +91,8 @@ export class Sprites {
           vec3 smoke = uSmoke * vMisc.z * (0.62 + 0.5 * dot(nrm, uSunView)) * (0.55 + 0.8 * n2);
           // fire is hottest in the middle and broken up toward the edge, and the cooler the redder (it was one bright disc in one colour)
           float heat = shape * max(0.0, 0.1 + 0.95 * n + 0.55 * n2);
-          vec3 glow = vCol.rgb * mix(vec3(exp(-r * r * 5.0) * (1.0 - r * r)), heat * heat * vec3(1.0, 0.28 + 0.72 * heat, heat), vMisc.y);
-          gl_FragColor = vec4(smoke * a + glow, a) * (1.0 - cloudInFront(vDist));
+          vec3 glow = vCol.rgb * mix(vec3(exp(-r * r * 5.0) * (1.0 - r * r)), heat * heat * vec3(1.0, 0.46 + 0.54 * heat, heat), vMisc.y);
+          gl_FragColor = vec4(smoke * a + glow, max(a, vMisc.y * min(1.0, glow.r * 0.6))) * (1.0 - cloudInFront(vDist));          // (fire hides what is behind it: a red rim over blue sky came out pink)
         }`,
       transparent: true, depthWrite: false,
       blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
