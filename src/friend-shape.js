@@ -106,7 +106,7 @@ export function* thin(pos, tri, mat, target) {
 
 // ---------------------------------------------------------------- one aircraft
 // The friendly paint by material: [top, belly, how much it shines]
-const PAINT = { skin: [[0.235, 0.325, 0.45], [0.50, 0.575, 0.64], 0], dark: [[0.09, 0.105, 0.13], [0.10, 0.115, 0.14], 0], canopy: [[0.05, 0.045, 0.03], [0.05, 0.045, 0.03], 1], frame: [[0.12, 0.15, 0.19], [0.12, 0.15, 0.19], 0.1], nozzles: [[0.15, 0.14, 0.13], [0.15, 0.14, 0.13], 0.5], bores: [[0.015, 0.015, 0.017], [0.015, 0.015, 0.017], 0], lights: [[0.6, 0.6, 0.6], [0.6, 0.6, 0.6], 0.6] };
+const PAINT = { skin: [[0.30, 0.395, 0.53], [0.52, 0.60, 0.68], 0], dark: [[0.09, 0.105, 0.13], [0.10, 0.115, 0.14], 0], canopy: [[0.05, 0.045, 0.03], [0.05, 0.045, 0.03], 1], frame: [[0.12, 0.15, 0.19], [0.12, 0.15, 0.19], 0.1], nozzles: [[0.15, 0.14, 0.13], [0.15, 0.14, 0.13], 0.5], bores: [[0.015, 0.015, 0.017], [0.015, 0.015, 0.017], 0], lights: [[0.6, 0.6, 0.6], [0.6, 0.6, 0.6], 0.6] };
 const NAMES = Object.keys(PAINT), CREASE = Math.cos(38 * Math.PI / 180);
 const onGear = (m, model) => { for (let k = m, hops = 0; k && hops < 6; k = k.parent ? model.moverByName[k.parent] : null, hops++) if (k.by.gear || k.material === 'gear' || k.material === 'tyre') return true; return false; };
 const gain = g => (g == null ? 0 : typeof g === 'number' ? g : (g[0] + g[1]) / 2);
@@ -231,10 +231,13 @@ export class FriendMids {
   work(ms = 1.5) {
     const J = this.job; if (!J) return;
     try {
-      if (!J.run) { const own = game.jet?.model; J.model = own?.id === J.id && own.parts?.skin ? own : buildAircraft(J.id); J.run = middle(J.model); return; }
+      if (!J.run) { const own = J.fresh ? null : game.jet?.model; J.borrowed = own?.id === J.id && !!own.parts?.skin; J.model = J.borrowed ? own : buildAircraft(J.id); J.run = middle(J.model); return; }
       const until = performance.now() + ms;
       do { const r = J.run.next(); if (r.done) { const { mark, tip } = marksOf(J.model); this.kinds[J.id].mesh = this._mesh(r.value, mark, tip); this.job = null; return; } } while (performance.now() < until);
-    } catch (err) { this.kinds[J.id] = null; this.job = null; }          // (it keeps its far-off shape)
+    } catch (err) {
+      if (J.borrowed) { J.borrowed = false; J.fresh = true; J.run = null; return; }          // (the player's own shape could not be read: build one afresh)
+      this.kinds[J.id] = null; this.job = null;          // (it keeps its far-off shape)
+    }
   }
   // What its surfaces are doing: read from how it is turning, as its pilot's stick would have made it turn
   _answer(f, A, i) {

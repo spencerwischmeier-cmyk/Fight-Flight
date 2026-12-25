@@ -65,6 +65,7 @@ function fight(level = 'normal', dice = 1) {
   const at = f.pos.clone(); for (let i = 0; i < 600; i++) g.step();
   check('it flies the way it points', f.pos.x < at.x - 600 && Math.abs(f.pos.y - 2500) < 200, `${(at.x - f.pos.x).toFixed(0)} m in 10 s`);
   const e = f.parts[0]; _p.fromArray(e.fort.at).applyMatrix4(f.body); check('its parts go with it', _p.distanceTo(e.pos) < 0.01);
+  { const rel = e.pos.clone().sub(g.flight.pos), v = new THREE.Vector3(-65536, 0, 65536); g.flight.pos.add(v); c.shift(v); check('the world wrapped round: it comes along', e.pos.clone().sub(g.flight.pos).distanceTo(rel) < 0.02 && f.pos.distanceTo(g.flight.pos) < 20000); }
   // engines lost: slower, leaning
   const top = f.speed; for (const x of f.slots) if (x.alive && x.fort.kind === 'engine' && x.fort.at[0] < 0) c._hitEnemy(x, 9999);
   for (let i = 0; i < 1500; i++) g.step();
@@ -94,8 +95,15 @@ function fight(level = 'normal', dice = 1) {
 }
 {
   const g = fight(), c = g.combat; c.setEnabled(true); c.wave = EVERY - 1; c.waveTimer = 0; g.step();
-  check(`wave ${EVERY} of free flight is the Nightwharf`, c.fortress.up && c.alive === 0 && news(g, 'wave').length === 1);
+  check(`wave ${EVERY} of free flight is the Nightwharf`, c.fortress.up && c.alive === 0 && news(g, 'fortress').length === 1 && news(g, 'wave').length === 0);
   c.reset(); check('reset clears it away', !c.fortress.busy && !c.enemies.some(e => e.alive));
+}
+{
+  // a wingman ordered to attack a part goes for it, and a kill of its own is its own
+  const g = fight('normal', 5), c = g.combat; c.spawnFriends(1, {}); const F = c.spawnFortress({ x: g.flight.pos.x, z: g.flight.pos.z - 5000, y: g.flight.pos.y + 100, heading: 0, speed: 200 }), e = F.slots[1];
+  c.player.invuln = 1e9; c.target = e; c.picked = true; c.order('attack');
+  let hit = 0, inside = 0; for (let i = 0; i < 60 * 150 && e.alive; i++) { g.step(); if (e.hp < e.maxHp) hit++; const f = c.friends[0]; if (f.alive) { _p.copy(f.pos).applyMatrix4(F.inv); if (S.solid(_p.x, _p.y, _p.z, -0.5)) inside++; } }
+  check('a wingman ordered onto a turret takes it out, and does not live inside the ship', !e.alive && c.friends[0].kills === 1 && inside < 20, `${g.now.toFixed(0)} s, ${inside} frames inside, ${c.friends[0].kills} kills`);
 }
 function news(g, name) { return g.news.filter(n => n.name === name); }
 

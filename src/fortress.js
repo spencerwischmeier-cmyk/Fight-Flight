@@ -112,7 +112,7 @@ export class Fortress {
     this.hot = !o.calm; this.drones = !!o.drones; this.droneT = 25; this.flakT = 2; this.crewT = 0; this.open = 0; this.dish = 0; this.age = 0; this.smokeT = 0; this.pops = [];
     this.phase = 'armoured'; this.last.set(1e6, 0, 0); this.hurtT = 0;
     this.look.life.value.fill(1); this.burning.length = 0;
-    this._place(0);
+    this._place();
     for (const e of this.slots) {
       const k = FORT[e.fort.kind];
       Object.assign(e, { alive: e.fortI !== CORE, kind: k.id, k, size: k.size, score: k.score, sink: 0, wreck: false, fall: 0, pops: 0, bank: 0, speed: this.speed, base: 0, heading: this.heading,
@@ -131,12 +131,12 @@ export class Fortress {
     this.phase = 'none'; this.waves = false; this.burning.length = 0;
     for (const e of this.slots) { e.alive = false; e.hp = 0; e.sink = 0; e.on = false; e.spLock = 0; if (this.C.target === e) { this.C.target = null; this.C.lock = 0; this.C.locked = false; } }
   }
-  shift(v) { this.pos.add(v); this.last.add(v); for (const p of this.route) p.add(v); if (this.wreckAt) this.wreckAt.add(v); if (this.busy) this._place(0); }
+  shift(v) { if (!this.busy) return; this.pos.add(v); for (const p of this.route) p.add(v); this._place(); for (const e of this.slots) if (e.alive) this._ride(e); }
 
   // ---------------------------------------------------------------- free flight
   // Is this wave its own? Every tenth; and ?fortress=1 sends it first.
   due(wave) { return wave % EVERY === 0 || (wave === 1 && game.params?.get?.('fortress') === '1'); }
-  arrive() { this.send(); this.waves = true; this.C.toast(`${NAME}: take it apart`, 'bad'); this.C.emit('wave', this.C.wave, 1); }
+  arrive() { this.send(); this.waves = true; this.C.toast(`${NAME}: take it apart`, 'bad'); game.progress?.wave?.(); }          // (not the news 'wave': that brings the radio's "bandits inbound")
 
   // ---------------------------------------------------------------- where it is
   // Its place this frame, and each half's: one ship until its back breaks.
@@ -215,6 +215,7 @@ export class Fortress {
     if (this.hot) this._fight(dt);
     this._touch();
     this._rockets();
+    if (C.friendsUp > 0) this._shoo(dt);
   }
 
   // Everything shot away burns on: a ragged column of fire and smoke from where it stood, streaming back as the ship
@@ -337,6 +338,14 @@ export class Fortress {
       if (solid(_l.x, _l.y, _l.z, 1)) { C.explode(m.pos, 0.5); C._end(m); }
     }
   }
+  // A friend about to fly into it is eased over or under: nobody steers for them round a thing this big.
+  _shoo(dt) {
+    for (const f of this.C.friends) {
+      if (!f.alive || f.pos.distanceToSquared(this.pos) > 160 * 160) continue;
+      _l.copy(f.pos).addScaledVector(f.vel, 0.25).addScaledVector(this.vel, -0.25).applyMatrix4(this.inv);
+      if (solid(_l.x, _l.y, _l.z, 12)) f.pos.addScaledVector(_c.set(0, _l.y >= -2 ? 1 : -1, 0).applyQuaternion(this.quat), 110 * dt);
+    }
+  }
   // The jet against the ship's real outline, with the way it has come since the last frame looked over in steps: into
   // it is the end of the jet, a brush with it (inside two metres) is a scrape.
   _touch() {
@@ -375,7 +384,7 @@ export class Fortress {
     }
     if (this.phase === 'armoured' && gone >= OPENS) {
       this.phase = 'open';
-      const core = this.slots[CORE]; core.alive = true; core.spLock = 0; this._ride(core);
+      const core = this.slots[CORE]; core.alive = true; core.spLock = 0; core.hp = core.maxHp = Math.round(core.k.armour * C.level.armour); this._ride(core);
       if (!C.picked || !C.target) { C.target = core; C.lock = 0; C.locked = false; }
       C.explode(core.pos, 1.6);
       C.toast('The core is open: hit it from above', 'good');
@@ -403,15 +412,17 @@ export class Fortress {
     this.look.lights.value = Math.max(0, (Math.random() < 0.7 ? 1 : 0.1) * (1 - t / 6)) * (this.lit ?? 1);
     // blasts all along it, a great one as it parts; fire and smoke from every wound
     if ((this.popT -= dt) <= 0) {
-      this.popT = 0.22 + Math.random() * 0.35;
+      this.popT = 0.38 + Math.random() * 0.45;
       const half = Math.random() < 0.6 ? 0 : 1, at = Math.random() < 0.45 ? [rnd(9), rnd(7), BREAK + (half ? 1 : -1) * Math.random() * 10] : half ? [rnd(9), rnd(8), 30 + Math.random() * 48] : Math.random() < 0.5 ? [rnd(95), 0, 5 + rnd(14)] : [rnd(9), rnd(9), -70 + Math.random() * 90];
-      C.explode(this.world(at, _c, half), 0.9 + Math.random() * 1.5);
+      C.explode(this.world(at, _c, half), 1.2 + Math.random() * 1.6);
     }
-    if (t >= this.nextBoom) { this.nextBoom = 1e9; hear('bigBoom', this.pos); for (let i = 0; i < 3; i++) C.explode(this.world([rnd(12), rnd(6), BREAK + rnd(8)], _c, 0), 3.2); }
+    if (t >= this.nextBoom) { this.nextBoom = 1e9; this._air(); hear('bigBoom', this.pos); for (let i = 0; i < 3; i++) C.explode(this.world([rnd(12), rnd(6), BREAK + rnd(8)], _c, 0), 3.2); }
     this._burn(dt);
     // (its halves are as hard to fly through as the whole was: the pieces are given the benefit of the doubt)
     if (t < FALL) return;
-    for (let i = 0; i < 5; i++) { this.world([rnd(60), 0, rnd(60)], _c, i % 2); _c.y = land + 6; C.explode(_c, 3 + Math.random() * 1.5); }
+    this._air();
+    for (let i = 0; i < 3; i++) { this.world([rnd(60), 0, rnd(60)], _c, i % 2); _c.y = land + 6; C.explode(_c, 3 + Math.random() * 1.5); }
+    if (land <= 0) for (let i = 0; i < 26; i++) { this.world([rnd(80), 0, rnd(70)], _c, i % 2); _c.y = 8; C._spawn('puff', _c, rnd(16), 55 + Math.random() * 75, rnd(16), 3.4 + Math.random() * 2.4, 14, 60 + Math.random() * 60); }          // (the sea thrown up where it went in)
     const done = this.slots[CORE], waves = this.waves;
     hear('bigBoom', this.pos); mood(null); this.dist = Infinity;
     this.phase = 'none'; this.burning.length = 0; this.waves = false;
@@ -422,6 +433,9 @@ export class Fortress {
     C.emit('fortress:down', { x: this.pos.x, z: this.pos.z, how: this.how, by: this.by, time: this.age });
     if (waves) { C.waveTimer = 9; C.emit('clear'); }
   }
+
+  // Room for a great blast: the smoke pool is full of old puffs by now, so the ones furthest gone are let go early.
+  _air() { for (const p of this.C.parts) if (p.alive && (p.kind === 'smoke' || p.kind === 'puff') && p.age > p.life * 0.45) p.alive = false; }
 
   // ---------------------------------------------------------------- drawing
   draw(camera, now) {
