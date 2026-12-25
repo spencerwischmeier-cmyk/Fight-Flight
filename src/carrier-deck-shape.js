@@ -67,8 +67,8 @@ export class Kit {
 // ---------------------------------------------------------------- an aircraft, parked
 // The friends' far-off shape, cut at the hinge of its wings and folded there; the rest (legs, wheels, stores, a canopy's bow, covers in
 // the intakes, a boarding ladder, chains) is added by hand. Made once into a list and laid down as often as there are aircraft.
-const PAINT = { skin: [0.135, 0.148, 0.160], dark: [0.10, 0.11, 0.12], canopy: PANE, nozzles: [0.085, 0.078, 0.07], bores: BLACK };
-const PALER = [0.185, 0.197, 0.204];
+const PAINT = { skin: [0.096, 0.107, 0.118], dark: [0.06, 0.066, 0.072], canopy: PANE, nozzles: [0.085, 0.078, 0.07], bores: BLACK };
+const PALER = [0.128, 0.138, 0.146];
 export const UP = 2.05;          // how high its middle stands on its wheels
 export function outline(id, fold) {
   const M = buildAircraft(id, { far: true }), T = [];          // T: [corner, corner, corner, colour, kind], a corner being [x, y, z, nx, ny, nz]
@@ -167,6 +167,11 @@ export function* deckSteps(ids = ['sf26', 'vg31']) {
   }
   // tall whips that fold down to lie out over the water while aircraft fly
   for (const [z, s] of [[-96, 1], [-60, 1], [-52, 1], [110, 1], [134, 1], [-90, -1], [-122, -1], [112, -1]]) { const x = s > 0 ? starAt(z) : portAt(z); K.at(); K.box(x + s * 1.7, Y - 1.4, z, 0.7, 0.7, 0.7, PALE); K.bar([x + s * 1.8, Y - 0.8, z], [x + s * 11.5, Y + 1.9, z], 0.07, WHITE, 0, 5, 0.018); }
+  // the anchors, drawn up into their pipes either side of the stem: a bolster round the hole, the shank in it, the crown and two flukes against the plating
+  for (const s of [-1, 1]) {
+    K.at(s * 6.34, -126.1, s * (Math.PI / 2 + 0.27), 8.9); K.turn(0, 0, 0, [[0.98, -0.6], [0.98, 0.10], [0.86, 0.26], [0.62, 0.26], [0.5, 0.06], [0.46, -0.4]], GREY, 0, 14, 2); K.turn(0, 0, -0.05, [[0.5, 0], [0, 0.01]], BLACK, 0, 10, 2);
+    const IRON = [0.075, 0.062, 0.055]; K.bar([0, 0.1, -0.1], [0, -2.3, 0.42], 0.17, IRON, 0, 6).box(0, -2.75, 0.36, 1.7, 0.5, 0.55, IRON, 0, 0.8); for (const q of [-1, 1]) K.box(q * 0.62, -2.4, 0.42, 0.5, 1.75, 0.26, IRON, 0, 0.32); K.bar([-0.3, -2.45, 0.66], [0.3, -2.45, 0.66], 0.1, IRON, 0, 5);
+  }
   // the guns that guard it: a white dome over six barrels, on the platforms at the four corners
   for (const [z, s, d] of [[-88, 1, 1.6], [-92, -1, 1.6], [124, 1, 1.6], [126, -1, 1.8]]) {
     const x = (s > 0 ? starAt(z) : portAt(z)) + s * (d + 0.4); K.at(x, z, s > 0 ? -0.9 : 0.9, Y - 3.2); K.turn(0, 0, 0, [[1.7, 0], [1.7, 0.2], [1.1, 0.3], [1.0, 1.2]], PALE, 0, 14).box(0, 1.1, 0.1, 1.9, 1.4, 1.9, WHITE, GLOSS, 0.86).turn(0, 2.4, 0.1, [[0.72, 0], [0.74, 0.8], [0.66, 1.25], [0.4, 1.6], [0, 1.72]], WHITE, GLOSS, 14); for (let k = 0; k < 6; k++) { const t = k * 1.047; K.bar([Math.cos(t) * 0.11, 1.75 + Math.sin(t) * 0.11, -0.7], [Math.cos(t) * 0.11, 1.75 + Math.sin(t) * 0.11, -2.9], 0.035, DARK, BARE, 5); } K.turn(0, 1.75, -1.9, [[0.19, -0.06], [0.19, 0.06]], DARK, BARE, 8, 2).box(0, 1.45, -0.7, 0.7, 0.6, 0.7, LEAD);
@@ -193,8 +198,12 @@ export function* deckSteps(ids = ['sf26', 'vg31']) {
     for (const [z, open] of [[9, 0], [17.5, 1], [27, 0], [36.5, 0], [46.5, 0]]) { side(19.3, z, 2.05, 1.15, 0.1, LEAD); side(19.42, z, 1.8, 0.9, 0.16, open ? WARM.map(c => c * 0.5) : GREY, open ? LIT : 0); if (open) K.box(X(20) - 0.55, 19.42, z + 0.95, 0.95, 1.8, 0.1, GREY); else { side(20.25, z, 0.1, 0.5, 0.24, STEEL, BARE); } K.box(X(19) - 0.5, 21.7, z, 0.26, 0.2, 0.4, [1, 0.72, 0.4], LIT); }
     for (const [z, y0, y1] of [[13, 19.2, 30.5], [40.5, 19.2, 25.5]]) { for (const q of [-0.22, 0.22]) K.bar([X(y0) - 0.2, y0, z + q], [X(y1) - 0.2, y1, z + q], 0.03, PALE, 0, 4); for (let y = y0 + 0.2; y < y1; y += 0.34) K.bar([X(y) - 0.2, y, z - 0.22], [X(y) - 0.2, y, z + 0.22], 0.018, PALE, 0, 3); }
     // pipes and trunking run up and along it, boxes, vents, fire stations, hoses, life rings
-    for (const [z, r] of [[6.2, 0.11], [6.6, 0.07], [22.6, 0.14], [23.1, 0.08], [31.6, 0.1], [44, 0.12]]) K.bar([X(19) - 0.12, 19.1, z], [X(25) - 0.12, 25.5, z], r, GREY, 0, 6); for (const y of [22.9, 23.2, 24.6]) K.bar([X(y) - 0.1, y, 5], [X(y) - 0.1, y, 49], 0.05, GREY, 0, 4); side(24.0, 27, 0.26, 43, 0.3, PALE);
+    for (const [z, r] of [[6.2, 0.11], [6.6, 0.07], [22.6, 0.14], [23.1, 0.08], [31.6, 0.1], [44, 0.12]]) K.bar([X(19) - 0.12, 19.1, z], [X(25) - 0.12, 25.5, z], r, GREY, 0, 6); for (const y of [22.75, 22.98, 24.95]) K.bar([X(y) - 0.1, y, 5], [X(y) - 0.1, y, 49], 0.048, GREY, 0, 4); side(24.45, 27, 0.26, 43, 0.3, PALE);
     for (const z of [11, 20.5, 29.5, 34, 39, 48.5]) { side(20.2, z, 0.8, 0.6, 0.28, z % 2 ? RED : PALE); side(21.3, z + 0.9, 0.5, 0.8, 0.2, LEAD); } for (const z of [15.2, 33]) for (let k = 0; k < 5; k++) side(22.0 + k * 0.16, z, 0.07, 1.3, 0.16, LEAD); for (const z of [24.6, 42.5]) K.turn(X(21) - 0.12, 21, z, [[0.3, -0.05], [0.42, -0.05], [0.42, 0.05], [0.3, 0.05]], ORANGE, 0, 10, 2);
+    { // a warning in letters nearly a metre high over the doors: read from the port side, so it runs aft
+      // each letter as strokes on a field four wide and six high, from its top left corner
+      const S = { J: [[3, 0, 3, 5, 2, 6, 1, 6, 0, 5]], E: [[4, 0, 0, 0, 0, 6, 4, 6], [0.6, 3, 3.2, 3]], T: [[0, 0, 4, 0], [2, 0.7, 2, 6]], B: [[0, 0, 0, 6, 3, 6, 4, 5, 4, 4, 3, 3, 0.6, 3], [0.6, 0, 3, 0, 4, 1, 4, 2, 3, 3]], L: [[0, 0, 0, 6, 4, 6]], A: [[0, 6, 0, 1.5, 1.5, 0, 2.5, 0, 4, 1.5, 4, 6], [0.6, 3.7, 3.4, 3.7]], S: [[4, 1, 3, 0, 1, 0, 0, 1, 0, 2, 1, 3, 3, 3, 4, 4, 4, 5, 3, 6, 1, 6, 0, 5]], K: [[0, 0, 0, 6], [4, 0, 0.7, 3, 4, 6]], P: [[0, 6, 0, 0, 3, 0, 4, 1, 4, 2.3, 3, 3.3, 0.6, 3.3]], C: [[4, 1, 3, 0, 1, 0, 0, 1, 0, 5, 1, 6, 3, 6, 4, 5]], R: [[0, 6, 0, 0, 3, 0, 4, 1, 4, 2.3, 3, 3.3, 0.6, 3.3], [2, 3.5, 4, 6]] }, W = 0.145, H = 0.135, half = 0.058;
+      for (const [word, from] of [['JET', 14.0], ['BLAST', 17.2], ['KEEP', 23.6], ['CLEAR', 27.7]]) [...word].forEach((ch, n) => { for (const P of S[ch]) for (let i = 0; i + 3 < P.length; i += 2) { const z0 = from + n * 0.8 + P[i] * W, y0 = 24.05 - P[i + 1] * H, z1 = from + n * 0.8 + P[i + 2] * W, y1 = 24.05 - P[i + 3] * H, l = Math.hypot(z1 - z0, y1 - y0), u = (z1 - z0) / l * half, v = (y1 - y0) / l * half, at = (z, y) => [X(y) - 0.035, y, z]; K.face([at(z0 - u + v, y0 - v - u), at(z1 + u + v, y1 + v - u), at(z1 + u - v, y1 + v + u), at(z0 - u - v, y0 - v + u)], [0.46, 0.46, 0.43], 0); } }); }
     // floodlights on brackets, looking down on the deck; walkways and rails round every level
     for (const z of [6, 19, 32, 45]) { K.box(21.1, 25.6, z, 1.5, 0.1, 0.12, PALE).box(20.6, 25.2, z, 0.5, 0.4, 0.9, DARK, 0, 0.8); K.face([[20.32, 25.18, z + 0.4], [20.32, 25.18, z - 0.4], [20.86, 25.16, z - 0.4], [20.86, 25.16, z + 0.4]].reverse(), [1, 0.76, 0.42], LIT); }
     const ring = (x0, x1, z0, z1, y, step = 1.9) => { const p = []; for (let z = z1; z > z0; z -= step) p.push([x0, y, z]); p.push([x0, y, z0]); for (let x = x0 + step; x < x1; x += step) p.push([x, y, z0]); p.push([x1, y, z0]); K.rail(p); };

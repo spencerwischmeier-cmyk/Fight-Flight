@@ -8,7 +8,7 @@ import { DECK } from './carrier-shape.js';
 const f = x => Number(x).toFixed(4), K = 1 / Math.cos(DECK.angle), along = z => (DECK.run.z0 - z) * K;
 export const MASK = { x0: -46, z0: -154, w: 84, l: 308 };          // what the sheet of shadows covers, in metres
 
-const PARS = /* glsl */`
+export const PARS = /* glsl */`
 precision highp sampler2D;
 uniform sampler2D uSkyLut, uNoise, uMask; uniform vec3 uSunDir, uSunE, uAmb, uHaze, uSunShip, uFireAt; uniform vec2 uSunAz; uniform float uLights, uWet, uTime, uFire, uFar;
 varying vec3 vShip, vW;
@@ -189,7 +189,7 @@ void main() {
   // aLimb: which limb (0 trunk, 1 and 2 arms, 3 and 4 legs, 5 head), whether it lies past the joint in the middle of it, its side
   // iPose: how far he leans on, how far down he is (0 stands, 1 kneels), his head's turn, his own moment; iArms: left up, left bent, right up, right bent; iLegs: left, right, the running knee
   float limb = floor(aLimb.x + 0.5), low = aLimb.y, sd = aLimb.z, down = iPose.y;
-  if (vKind > 249.5) vCol = iTone * vCol;
+  if (vKind > 249.5) vCol = iTone * vCol; vPlan = vec2(p.x * 1.3 + p.z * 1.7 + limb * 0.37 + iPose.w, p.y);          // (where on him a point is: the creases of his clothes)
   if (limb > 0.5 && limb < 2.5) {
     float up = limb < 1.5 ? iArms.x : iArms.z, bend = limb < 1.5 ? iArms.y : iArms.w;
     if (low > 0.5) { p.y -= 1.13; p.yz = turn2(p.yz, bend); n.yz = turn2(n.yz, bend); p.y += 1.13; }
@@ -201,6 +201,7 @@ void main() {
     vec3 j = vec3(sd * 0.1, 0.9, 0.0); p -= j; p.yz = turn2(p.yz, sw); n.yz = turn2(n.yz, sw); p += j;
   } else if (limb > 4.5) { p.xz = turn2(p.xz, iPose.z); n.xz = turn2(n.xz, iPose.z); }
   if (limb < 2.5 || limb > 4.5) { p.y -= 0.9; float l = -iPose.x + 0.012 * sin(uTime * 1.7 + iPose.w); p.yz = turn2(p.yz, l); n.yz = turn2(n.yz, l); p.y += 0.9; }
+  if (p.y > 0.9 && down < 0.5) p.x += (p.y - 0.9) * 0.07 * sin(iPose.w * 2.3);          // (nobody stands quite upright: his weight is on one leg)
   p.y -= 0.45 * down;
   if (limb < 0.5) p += n * 0.010 * sin(uTime * 23.0 + iPose.w + p.y * 21.0);          // (his jersey flaps in the wind)
   float c = cos(iAt.w), s = sin(iAt.w); p = vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c) + iAt.xyz; n = vec3(n.x * c + n.z * s, n.y, -n.x * s + n.z * c);
@@ -221,6 +222,9 @@ void main() {
   if (!gl_FrontFacing) n = -n;
   vec2 q = abs(n.y) > 0.7 ? vShip.xz : abs(n.x) > abs(n.z) ? vShip.zy : vShip.xy; float px = max(fwidth(q.x), fwidth(q.y)) + 1e-4;
   if (k > 4.5 && k < 5.5) { vec2 g = abs(fract(vec2(vShip.z, vShip.y * 1.3 + vShip.x) / 0.16) - 0.5) * 0.16; float net = 1.0 - smoothstep(0.012, 0.012 + px, min(0.08 - g.x, 0.08 - g.y)); if (mix(net, 0.30, clamp(px * 9.0, 0.0, 1.0)) < 0.02 + 0.96 * ign(gl_FragCoord.xy)) discard; }
+#ifdef CREW
+  { float near_ = clamp(1.3 - fwidth(vPlan.y) * 60.0, 0.0, 1.0), cloth = k > 249.5 || k < 0.5 ? 1.0 : 0.0; vec4 w = texture2D(uNoise, vec2(vPlan.x * 0.62 + vPlan.y * 0.30, vPlan.y * 1.05)), w2 = texture2D(uNoise, vec2(vPlan.x * 1.7 - vPlan.y * 0.8, vPlan.y * 2.3)); n = normalize(n + ((w.rgb - 0.5) * 1.3 + (w2.gbr - 0.5) * 0.6) * near_ * cloth); c *= 1.0 - near_ * cloth * 0.34 * smoothstep(0.48, 0.28, w.g * 0.65 + w2.g * 0.35); }
+#endif
   vec3 N = normalize(uTurn * n); float rough = 0.72, f0 = 0.04, metal = 0.0;
 #ifndef CREW
   // dirt: broad, fine, and run down the sides from every edge
@@ -228,17 +232,23 @@ void main() {
   if (k > 8.5 && k < 9.5) {          // an aircraft's skin: panels ruled on it, each a shade of its own, fasteners, soot and hydraulic oil drawn aft, a dull patchwork of touched-up paint
     vec2 g = vPlan, w = fwidth(g) + 1e-4; float row = floor(g.y / 1.43), off_ = fract(sin(row * 12.9) * 437.5), show = clamp(1.3 - max(w.x, w.y) * 14.0, 0.0, 1.0); vec2 c0 = vec2(g.x / 0.83 + off_, g.y / 1.43), f0_ = fract(c0), e = min(f0_, 1.0 - f0_) * vec2(0.83, 1.43);
     float seam = max(1.0 - smoothstep(0.003, 0.006 + w.x, e.x), 1.0 - smoothstep(0.003, 0.006 + w.y, e.y)), one = fract(sin(dot(floor(c0), vec2(12.99, 78.2))) * 43758.5); vec2 s = texture2D(uNoise, vec2(g.x * 0.63, g.y * 0.045)).rg; float blot = texture2D(uNoise, g / 5.3).g;
-    c *= mix(1.0, (0.90 + 0.18 * one) * (1.0 - 0.55 * seam), show) * (0.72 + 0.5 * blot); c *= 1.0 - 0.45 * smoothstep(0.52, 0.68, s.r) * smoothstep(-6.0, 5.0, g.y); c = mix(c, c * vec3(1.25, 1.22, 1.16) + 0.01, step(0.83, one) * show * 0.6); 
+    c *= mix(1.0, (0.84 + 0.28 * one) * (1.0 - 0.62 * seam), show) * (0.62 + 0.62 * blot); { vec2 r_ = abs(fract(g / vec2(0.083, 0.143)) - 0.5) * vec2(0.083, 0.143); float edge_ = min(e.x, e.y); c *= 1.0 - 0.35 * clamp(1.3 - max(w.x, w.y) * 130.0, 0.0, 1.0) * step(length(r_), 0.008) * step(0.02, edge_) * step(edge_, 0.055); } c *= 1.0 - 0.45 * smoothstep(0.52, 0.68, s.r) * smoothstep(-6.0, 5.0, g.y); c = mix(c, c * vec3(1.25, 1.22, 1.16) + 0.01, step(0.83, one) * show * 0.6); 
   } else if (k < 1.5 || k > 6.5) { c *= (0.72 + 0.5 * dirt) * (1.0 - (k > 0.5 && k < 1.5 ? 0.12 : 0.32) * run); c = mix(c, vec3(0.13, 0.055, 0.022), 0.30 * smoothstep(0.62, 0.75, b.r * 0.6 + a.b * 0.4) * step(k, 0.5)); }
 #endif
-  if (k > 8.5 && k < 9.5) rough = 0.47; else if (k > 0.5 && k < 1.5) rough = 0.38; else if (k > 1.5 && k < 2.5) rough = 0.06; else if (k > 3.5 && k < 4.5) rough = 0.9; else if (k > 6.5 && k < 7.5) { rough = 0.36; metal = 0.6; }
+  if (k > 8.5 && k < 9.5) rough = 0.60; else if (k > 0.5 && k < 1.5) rough = 0.38; else if (k > 1.5 && k < 2.5) rough = 0.06; else if (k > 3.5 && k < 4.5) rough = 0.9; else if (k > 6.5 && k < 7.5) { rough = 0.36; metal = 0.6; }
 #ifdef CREW
-  c *= (0.62 + 0.38 * smoothstep(-0.7, 0.6, n.y)) * (0.80 + 0.40 * texture2D(uNoise, vShip.zy * vec2(1.9, 1.1) + vShip.x).g);
+  c *= (0.66 + 0.34 * smoothstep(-0.7, 0.6, n.y)) * (0.78 + 0.44 * texture2D(uNoise, vPlan * vec2(0.5, 0.45)).g); c = mix(c, vec3(0.055, 0.05, 0.045), 0.22 * smoothstep(0.52, 0.72, texture2D(uNoise, vPlan * 0.9 + 0.3).b) * (k > 249.5 ? 1.0 : 0.3));          // (grease)
 #endif
   rough = mix(rough, min(rough, 0.3), uWet * 0.8); c *= 1.0 - 0.25 * uWet; f0 = mix(f0, 0.35, metal);
   float foot = clamp((vShip.y - ${f(DECK.y)}) / 0.9, 0.0, 1.0), open = vShip.y > ${f(DECK.y - 0.2)} ? mix(0.5, 1.0, foot) : 0.72, up = 0.5 + 0.5 * N.y, nv = max(dot(N, V), 0.03);
   vec3 R = reflect(-V, N), amb = uAmb * mix(0.34, 1.0, up) + uSunE * 0.012 * (1.0 - up);
+#ifdef CREW
+  // (cloth is not plaster: the light goes a little way round him, and what comes through it at the edges is warm; the deck throws some back)
+  float nl = dot(N, uSunDir); vec3 col = c * (uSunE * max((nl + 0.28) / 1.28, 0.0) * 0.3183 + amb * open * 1.25) + sqrt(c) * uSunE * 0.022 * pow(1.0 - nv, 3.0) * max(0.35 - dot(V, uSunDir), 0.0);
+#else
+  if (k > 8.5 && k < 9.5) open *= mix(0.42, 1.0, smoothstep(-0.9, 0.1, n.y)) * mix(0.72, 1.0, smoothstep(20.4, 22.6, vShip.y));          // (under an aircraft it is dark)
   vec3 col = c * (1.0 - metal * 0.6) * (uSunE * max(dot(N, uSunDir), 0.0) * 0.3183 + amb * open);
+#endif
   float fr = slant(nv, rough, f0); vec3 sky = R.y > 0.0 ? skyLut(normalize(R + vec3(0.0, 0.2 * rough, 0.0))) : uAmb * 0.25; col += mix(vec3(1.0), c * 3.0, metal) * sky * fr * open * (1.0 - 0.55 * rough) + uSunE * glint(N, V, max(rough, 0.09)) * (k > 1.5 && k < 2.5 ? 1.0 : 0.6);
   col += c * lamplight(vShip, n);
   if (k > 2.5 && k < 3.5) col += vCol * (0.35 + 5.0 * uLights * uLights);

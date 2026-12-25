@@ -12,6 +12,7 @@ import { DECK, portAt, starAt } from './carrier-shape.js';
 import { MASK, SKIN_VERT, SKIN_FRAG, FIT_VERT, FIT_FRAG, SHADE_VERT, SHADE_FRAG, deckUniforms } from './carrier-deck-look.js';
 import { deckSteps, deckSheet } from './carrier-deck-shape.js';
 import { Crew } from './carrier-crew.js';
+import { HULL_VERT, HULL_FRAG } from './carrier-deck-hull.js';
 
 const REACH = 1300, Y = DECK.y, C = DECK.cat, SW = 512, SL = 2048, FINE = 768;          // (SW x SL: the sheet of shadows, 16 by 15 cm a dot, 2 bytes each; FINE: how large the photograph is kept)
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), clock = () => performance.now();
@@ -25,8 +26,8 @@ export class DeckClose {
     const mat = (v, f, defines = {}) => new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: v, fragmentShader: f, defines });
     const mesh = (g, m, name, order) => { const o = new THREE.Mesh(g, m); o.name = name; o.visible = false; o.frustumCulled = false; o.renderOrder = order; o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; return o; };
     this.skin = mesh(new THREE.BufferGeometry(), mat(SKIN_VERT, SKIN_FRAG), 'deck skin', -1); this.fit = mesh(new THREE.BufferGeometry(), mat(FIT_VERT, FIT_FRAG), 'deck fittings', -2); this.fit.material.side = THREE.DoubleSide;
-    this.crew = new Crew(mat(FIT_VERT, FIT_FRAG, { CREW: 1 }), Object.assign(mat(SHADE_VERT, SHADE_FRAG), { transparent: true, depthWrite: false, side: THREE.DoubleSide })); this.crew.mesh.renderOrder = -3;
-    this.meshes = [this.fit, this.crew.mesh, this.skin, this.crew.shade];
+    this.crew = new Crew(mat(FIT_VERT, FIT_FRAG, { CREW: 1 }), Object.assign(mat(SHADE_VERT, SHADE_FRAG), { transparent: true, depthWrite: false, side: THREE.DoubleSide })); this.crew.mesh.renderOrder = this.crew.close.renderOrder = -3;
+    this.meshes = [this.fit, this.crew.close, this.crew.mesh, this.skin, this.crew.shade]; this.steel = mat(HULL_VERT, HULL_FRAG);          // (steel: what the ship's own hull wears meanwhile)
   }
   get plain() { return !game.world || game.world.qualityName === 'smooth'; }          // (no world: a test in plain Node)
   // Made with the ship, a step at a time (the title screen runs them); after that only the shadows are worked out, while the deck is on show
@@ -43,12 +44,14 @@ export class DeckClose {
   // The ship's own hull without the plain things on its deck (block people, tractors, crane, trolleys, painted number): mine stand there
   // instead. The same corners, another list of faces; whatever FOES puts on the deck goes the same way: anything over the plates and clear of the island.
   _bare() {
-    const g = this.ship.hull.geometry, I = g?.index, P = g?.attributes.position; if (!I) return; const keep = [], a = I.array, p = P.array, col = g.attributes.color.array;
-    for (let i = 0; i < a.length; i += 3) {
-      let lo = 99, hi = -99, x = 0, z = 0, out = -99; for (let k = 0; k < 3; k++) { const v = a[i + k] * 3; lo = Math.min(lo, p[v + 1]); hi = Math.max(hi, p[v + 1]); x += p[v] / 3; z += p[v + 2] / 3; out = Math.max(out, p[v]); }
+    const g = this.ship.hull.geometry, I = g?.index, P = g?.attributes.position; if (!I) return; const keep = [], a = I.array, p = P.array, col = g.attributes.color.array, end = g.userData?.plain ?? a.length;          // (what he marks as plain comes last: mine is finer)
+    for (let i = 0; i < end; i += 3) {
+      let lo = 99, hi = -99, x = 0, z = 0, out = -99, near = 99; for (let k = 0; k < 3; k++) { const v = a[i + k] * 3; near = Math.min(near, p[v]); lo = Math.min(lo, p[v + 1]); hi = Math.max(hi, p[v + 1]); x += p[v] / 3; z += p[v + 2] / 3; out = Math.max(out, p[v]); }
       const over = hi > Y + 0.04 && lo > Y - 0.02 && hi < 25.4 && out < 21.55 && x > portAt(z) + 1.2 && !(Math.abs(x - DECK.ball.x) < 6 && Math.abs(z - DECK.ball.z) < 2.2);
       const raft = hi < Y - 1.6 && lo > Y - 2.7 && (x > starAt(z) + 1.15 || x < portAt(z) - 1.15) && col[a[i] * 3] > 0.45;          // (mine are drums)
-      if (!over && !raft) keep.push(a[i], a[i + 1], a[i + 2]);
+      const pane = out - near < 0.02 && out > 21 && ((lo > 22.35 && hi < 23.25) || (lo > 27.95 && hi < 28.85)) && !(col[a[i] * 3] > 0.5 && col[a[i] * 3 + 2] > 0.5);          // (his windows a metre wide: a warship has portholes, src/carrier-deck-hull.js; not the number on her side)
+      const beam = out - near < 0.02 && out > 20.5 && lo > 26 && hi - lo > 0.13 && hi - lo < 0.17 && col[a[i] * 3] < 0.05;          // (a black beam for the rail of each gallery: mine have rails)
+      if (!over && !raft && !pane && !beam) keep.push(a[i], a[i + 1], a[i + 2]);
     }
     const b = new THREE.BufferGeometry(); for (const k in g.attributes) b.setAttribute(k, g.attributes[k]); b.setIndex(new THREE.BufferAttribute(new a.constructor(keep), 1)); b.boundingSphere = g.boundingSphere; this.whole = g; this.bare = b;
   }
@@ -92,8 +95,8 @@ export class DeckClose {
     // (nobody made it ahead of time: a few thousandths of a second a frame, from four kilometres off)
     if (S.on && !this.ready && !this.plain && d < 4000) { this.making ??= this.steps(); const t0 = clock(); try { while (clock() - t0 < 4) if (this.making.next().done) break; } catch (e) { console.error('No close deck:', e); this.making = [][Symbol.iterator](); } }
     const show = S.on && this.ready && !this.plain && d < REACH + 160;
-    if (!show) { if (this.on) { this.on = false; for (const m of this.meshes) m.visible = false; if (this.whole && S.hull.geometry === this.bare) S.hull.geometry = this.whole; } this.shake = 0; return; }
-    if (!this.on) { this.on = true; if (this.bare) S.hull.geometry = this.bare; }
+    if (!show) { if (this.on) { this.on = false; for (const m of this.meshes) m.visible = false; if (this.whole && S.hull.geometry === this.bare) S.hull.geometry = this.whole; if (this.paint) S.hull.material = this.paint; } this.shake = 0; return; }
+    if (!this.on) { this.on = true; if (this.bare) S.hull.geometry = this.bare; this.paint = S.hull.material; S.hull.material = this.steel; }
     const dt = clamp(now - this.then, 0, 0.1), u = this.u; this.then = now; S.squad.visible = false;
     for (const m of this.meshes) { m.visible = true; m.matrixWorld.copy(S.body); m.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse, S.body); }
     // ---- the light there is
@@ -106,7 +109,7 @@ export class DeckClose {
     u.uLights.value = S.lights.value > 0.5 ? clamp((jet?.dark ?? 0.7) * 1.05, 0.15, 1) : 0.12; u.uTime.value = now % 3600;
     if (!this.job && this.maskAt.distanceToSquared(u.uSunShip.value) > 0.0012) { this.maskAt.copy(u.uSunShip.value); this.job = this._shadows(this.maskAt.clone()); }
     if (this.job) { const t0 = clock(); try { while (clock() - t0 < 3) if (this.job.next().done) { this.job = null; break; } } catch (e) { console.error(e); this.job = null; } }
-    this._moments(now, dt); this.beat = (this.beat ?? 0) + 1; if (d < 380 || this.beat % 3 === 0) this.crew.update(now, this.stage);          // (from further off a third as often does)
+    this._moments(now, dt); this.beat = (this.beat ?? 0) + 1; if (d < 380 || this.beat % 3 === 0) this.crew.update(now, this.stage, S.toShip(camera.position, _b));          // (from further off a third as often does)
   }
   // What the catapult and the wires are doing, read from the film and the landing (nothing here is kept by them for my sake)
   _moments(now, dt) {
