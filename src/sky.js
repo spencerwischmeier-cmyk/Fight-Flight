@@ -100,8 +100,8 @@ export const SKIES = {
     veil: [0.52, 0.74, 0.40, 0.84], veilK: 0.20, veilTint: [1, 1, 1],
     water: [0.008, 0.045, 0.075], glint: 1, sea: [1, 0],
     cloudSun: 1.7, cloudAmb: 1.3, landSun: 1, landAmb: 2.1, env: 4.0,     // (the land lifted a little: it must read on a phone in daylight)
-    // a few tall clouds, their edges silvered by the moon behind them
-    cloud: { kind: 'few', lift: 0, dense: 1, fill: 0, from: 0.4, to: 0.85 },
+    // a few tall clouds, their edges silvered by the moon behind them, and a thin broken sheet over each harbour town, lit from below by its lamps
+    cloud: { kind: 'few', lift: 0, dense: 1, fill: 0, billow: 0.3, from: 0.4, to: 0.85, thin: [[34149, 30523, 4200], [23411, 12886, 3600]], glow: 1 },
     lamps: 1,
   },
   // foul weather: a dark deck down at 950 m with towers standing in it, rain, lightning and a grey breaking sea

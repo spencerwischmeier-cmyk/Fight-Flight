@@ -12,6 +12,8 @@
 //           'storm' (a deck with towers standing up out of it: `towers` [from, to] is the share of the sky without one
 //           and the share short of a full one, `tall` how high they go)
 //   open    ('few') [x, z, radius]: no cloud at all within so many metres of there
+//   thin    ('few') [[x, z, radius], ...]: a low thin sheet with holes in it over each of these places (the harbour towns); glow: how
+//           strongly the lights below colour the cloud there (left out: not at all; at most two places)
 //   lift    metres the whole layer is raised above its usual 1,400 m
 //   dense   how solid the cloud is (1 as at dusk; 0.5 lets light through)
 //   fill    how far a covered column is filled in between its lumps (a deck is 0.4 or so; 0 leaves heaps)
@@ -98,6 +100,15 @@ export function makeSkyClouds(spec, dusk, noise) {
     for (let i = 0; i < N * N; i++) {
       const away = or ? smooth(or, or * 1.25, Math.hypot(far((i % N + 0.5) * cell - ox), far((Math.floor(i / N) + 0.5) * cell - oz))) : 1;
       cov[i] = 0.9 * smooth(from, to, dusk.cov[i]) * away; top[i] = cov[i] > 0 ? dusk.top[i] : 0.04;
+    }
+    const nz = spec.thin ? sampler(noise) : null;
+    for (const [tx, tz, r] of spec.thin ?? []) {
+      const n = Math.ceil(r / cell), cx = Math.floor(tx / cell), cz = Math.floor(tz / cell);
+      for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) {
+        const x = (cx + i) & (N - 1), z = (cz + j) & (N - 1), o = z * N + x, k = 1 - smooth(0.45, 1, Math.hypot(i, j) * cell / r);
+        const c = 0.72 * smooth(0.36, 0.58, nz(1, x / N * 5 + 0.3, z / N * 5 + 0.6) * 0.6 + k * 0.28) * Math.min(1, k * 2.5);
+        if (c > cov[o]) { cov[o] = c; if (top[o] < 0.075) top[o] = 0.045 + 0.03 * c; }
+      }
     }
   } else {
     const nz = sampler(noise), c = new Float32Array(N * N), hist = new Uint32Array(1024);

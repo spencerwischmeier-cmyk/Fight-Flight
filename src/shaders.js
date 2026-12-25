@@ -127,6 +127,7 @@ layout(location = 1) out vec4 fragDist;     // how far away the cloud in this pi
 uniform vec3 uSunE;            // sunlight at cloud height
 uniform vec3 uAmbTop, uAmbBot;
 uniform float uFrame, uHazeK;
+uniform vec4 uTownA, uTownB;   // the lights of a town on the cloud over it: x, z, one over how far they reach, how strong (0: none)
 uniform vec4 uFlash;           // lightning inside the cloud: where it is, and how bright this instant (0: none)
 
 const float MAX_DIST = 70000.0;
@@ -222,6 +223,10 @@ void main() {
       // the mist right around the camera is kept brighter than it would really be, so flying inside a cloud is not murky
       amb += (uSunE * 0.022 + uAmbTop * 2.2) * exp(-t / 350.0);
       vec3 L = uSunE * sun * 1.7 + amb;
+      if (uTownA.w > 0.0) {                    // (warm from below, strongest at the bottom of the cloud)
+        vec2 a = (p.xz - uTownA.xy) * uTownA.z, b = (p.xz - uTownB.xy) * uTownB.z;
+        L += vec3(1.0, 0.60, 0.27) * ((uTownA.w * exp(-dot(a, a)) + uTownB.w * exp(-dot(b, b))) * exp(-h * 14.0));
+      }
       if (uFlash.w > 0.0) {                    // a stroke lights the cloud round it from inside, and the rest of the bank a little
         vec3 q = p - uFlash.xyz;
         float r2 = dot(q, q);

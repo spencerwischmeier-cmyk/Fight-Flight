@@ -66,6 +66,7 @@ export class World {
       uMarch: { value: new THREE.Vector4(0.022, 24, 900, 80) }, uLightN: { value: new THREE.Vector2(5, 0) },
       uSunE: { value: new THREE.Vector3() }, uAmbTop: { value: new THREE.Vector3() }, uAmbBot: { value: new THREE.Vector3() },
       uFrame: { value: 0 }, uHazeK: { value: 1 / 42000 }, uFlash: { value: new THREE.Vector4(0, 0, 0, 0) },
+      uTownA: { value: new THREE.Vector4(0, 0, 0, 0) }, uTownB: { value: new THREE.Vector4(0, 0, 0, 0) },
     }, { defines: { ...MARCH_DEFINES } });
     this.prev = { uPrevPos: { value: new THREE.Vector3() }, uPrevRight: { value: new THREE.Vector3(1, 0, 0) }, uPrevUp: { value: new THREE.Vector3(0, 1, 0) }, uPrevFwd: { value: new THREE.Vector3(0, 0, -1) } };
     this.accumPass = new Pass(CLOUD_ACCUM_FRAG, {
@@ -155,6 +156,9 @@ export class World {
     }
     this.cloudLift = look.lift ?? 0; this.cloudDense = look.dense ?? 1; this.cloudFill = look.fill ?? 0; this.cloudRag = look.ragged ?? 0;
     this.cloudDrift = look.drift ?? 0; this.cloudBillow = look.billow ?? 0; this.field.uDrift?.value.set(0, 0, this.cloudBillow);
+    this.glows = look.glow ? look.thin : null;             // towns whose lamps light the cloud over them, [x, z, how far]
+    const cu = this.cloudPass?.u;
+    if (cu) { cu.uTownA.value.w = cu.uTownB.value.w = 0; this.glows?.forEach((t, i) => { if (i < 2) cu[i ? 'uTownB' : 'uTownA'].value.set(t[0], t[1], 1 / (t[2] * 0.42), 0.32 * look.glow); }); }
     this.field.uCloudLook.value.set(this.cloudLift, this.cloudDense - 1, this.cloudFill, this.cloudRag);
     this.reset = true;
   }
@@ -281,6 +285,10 @@ export class World {
       const x = time * this.cloudDrift * 0.92 % 65536, z = time * this.cloudDrift * 0.39 % 65536;
       this.field.uDrift.value.set(x, z, this.cloudBillow); this.field.uWind.value.set(-x * 12 / 65536, 0, -z * 12 / 65536);
     } else this.field.uWind.value.set(time * 0.0012, 0, time * 0.0005);
+    if (this.glows) for (let i = 0; i < this.glows.length && i < 2; i++) {      // (the copy of the town nearest the camera: the world repeats)
+      const t = this.glows[i], v = this.cloudPass.u[i ? 'uTownB' : 'uTownA'].value, c = this.shared.uCamPos.value;
+      v.x = t[0] - 65536 * Math.round((t[0] - c.x) / 65536); v.y = t[1] - 65536 * Math.round((t[1] - c.z) / 65536);
+    }
     this.cloudPass.u.uFrame.value = frame % 64;
 
     const next = 1 - this.accIdx;
