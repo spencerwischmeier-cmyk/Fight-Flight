@@ -225,7 +225,7 @@ if (flight.setAirframe) {
   const fly = (level, time, change) => { const r = new CourseRun(c, level); r.update(1, at, 0, 0, 0); if (change) r.eased(change); r.update(time - 1, at, 0, n, 0); return r.result; };
   const E = forLevel(c, 'easy').medals, N = c.medals, H = forLevel(c, 'hard').medals;
   check('the range: gold is quickest on Easy and slowest on Hard, in order on each, inside the limit there', [E, N, H].every(m => m.gold < m.silver && m.silver < m.bronze) && E.gold < N.gold && N.gold < H.gold && H.bronze <= forLevel(c, 'hard').limit * 1.8, JSON.stringify([E, N, H]));
-  check('the range earns its medal at the level it is flown at; eased on the way it goes by the easier level, and made harder it stays', fly('normal', 240).medal === 'Gold' && fly('easy', 240).medal === 'Silver' && fly('hard', H.gold - 1).medal === 'Gold' && fly('normal', 240, 'easy').medal === 'Silver' && fly('normal', 240, 'easy').level === 'easy' && fly('easy', 240, 'hard').level === 'easy');
+  check('the range earns its medal at the level it is flown at; eased on the way it goes by the easier level, and made harder it stays', fly('normal', 223).medal === 'Gold' && fly('easy', 223).medal === 'Silver' && fly('hard', H.gold - 1).medal === 'Gold' && fly('normal', 223, 'easy').medal === 'Silver' && fly('normal', 223, 'easy').level === 'easy' && fly('easy', 223, 'hard').level === 'easy');
   check('its best times are kept apart for each level; a course of gates is the same at every level', keyFor(c, 'easy') === 'range:easy' && keyFor(c, 'normal') === 'range' && keyFor(c, 'hard') === 'range:hard' && ['easy', 'normal', 'hard'].every(l => keyFor(COURSES.dash, l) === 'dash' && forLevel(COURSES.dash, l) === COURSES.dash));
 }
 console.log(fails ? `${fails} FAILED` : 'all passed');

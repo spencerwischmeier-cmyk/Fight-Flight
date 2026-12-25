@@ -44,7 +44,7 @@ but on phones it is known to be dear. **Do not put a blur over the flying pictur
 | Draw calls; triangles | 68; 77,500 | 68; 76,700 | 58; 77,900 | 57; 76,900 |
 | Graphics calls in all; changes of target | 739; 19 | 742; 18 | 709; 19 | 704; 18 |
 | Shapes sent to the chip, KB | 68 | 25 | 77 | 30 |
-| Cockpit screens sent | | | 1.3 pictures, 83 KB | the same |
+| Cockpit screens sent | | | 1.3 pictures, 83 KB | the same (round 10: 0.3 to 0.6 pictures, 16 to 37 KB, see below) |
 | Shaders looked up afresh | 2 | 0 | 4 | 2 |
 | Layouts, style passes | 0.16, 0.32 | 0.15, 0.48 | 0.17, 0.63 | 0.18, 0.73 |
 
@@ -66,9 +66,19 @@ but on phones it is known to be dear. **Do not put a blur over the flying pictur
 
 - `?skywarm=1` is gone: what it was meant to cure was the reflections' shaders being built afresh for each sky.
   They are kept now (`pmremFor`, `skyBall` in `src/jet.js`).
-- Another aircraft: building the shape is one frame of about 120 to 150 ms of script here (half `buildAircraft`, a third
-  of that `gearFor`), the painting is spread over frames, and each 2048x2048 sheet is one send of 16 MB. Next to do:
-  build the shape in slices, or in the frames before the ring comes to rest.
+- Another aircraft (round 10, `src/ahead.js`): the shape, the wheels, the mounting and the cockpit used to be one frame of
+  120 to 150 ms of script here. They are now five or six steps, one a frame, the longest (the module's own `build()`)
+  a little under half of it; an aircraft the ring has already passed on its way is ready at once. The painting is
+  spread over frames, and each 2048x2048 sheet is one send of 16 MB in a frame of its own. To get the longest step
+  shorter an aircraft's `build()` would have to be cut in two (make it a generator and `yield*` it in `stages()`).
+- The first friend of a kind built its full shape in one frame of 30 to 160 ms, in the fight. `friendAhead` does it behind
+  the title or the briefing (the player's own kind, and the transport on a briefing), then thins it 3 ms a frame.
+- Cockpit screens: the horizon was drawn and sent every frame. Now only when it has moved by a third of a pixel, a third
+  of the frames in easy flight, never in the same frame as another screen; at once when it is turning fast.
+
+## The first visit (`tools/loadtest.chrome.mjs`, `tools/preload.mjs`, `tools/slimthree.mjs`)
+
+FIRSTVISIT
 
 ## The governor (`src/governor.js`, `tools/governortest.node.mjs`)
 

@@ -83,7 +83,7 @@ export const COURSES = {
     // `levels`: what is different at Easy and Hard, where the targets' armour and the fire are (round 9: measured on
     // each; docs/MISSIONS.md has the table). A course with none is the same at every level.
     levels: { easy: { medals: { gold: 220, silver: 265, bronze: 330 } }, hard: { medals: { gold: 520, silver: 570, bronze: 660 }, limit: 420 } },
-    gates: [], radius: 0, once: true, hurt: 0.2, limit: 360, medals: { gold: 250, silver: 300, bronze: 350 },       // (stand-in, round 7, three flights each: Bulwark 184 to 192 s, Ironbark 169 to 204, Broadleaf 200 to 233; the first jet 323 to 326, dry at 105 s)
+    gates: [], radius: 0, once: true, hurt: 0.2, limit: 360, medals: { gold: 225, silver: 300, bronze: 350 },       // (stand-in, round 7, three flights each: Bulwark 184 to 192 s, Ironbark 169 to 204, Broadleaf 200 to 233; the first jet 323 to 326, dry at 105 s. Round 10: quicker on the stick, the first jet took 235, the Ironbark 151: gold was 250)
   },
   // the lightest on the stick: ten gates in a shallow weave that only count when flown on a wing tip. An aircraft
   // that rolls quickly can leave it late and keep its line; a slow one has to roll early or take the penalty.
@@ -92,7 +92,7 @@ export const COURSES = {
     blurb: 'Ten gates in a weave off Kiln Head. Each one has to be flown on your side.',
     start: { x: 20600, y: 420, z: 43600, heading: -Math.PI / 2 },
     gates: weave(22600, 43600, 10, 900, 160, 400),
-    radius: 150, bank: 50 * Math.PI / 180, penalty: 3, limit: 100, medals: { gold: 22.8, silver: 27, bronze: 40 },      // (stand-in, round 6: the Wishbone 21.8 s and the Quickthorn 21.0, both clean, whose course it is; the Pennant 23.4; the first jet 36.0 with four gates flat)
+    radius: 150, bank: 56 * Math.PI / 180, penalty: 3, limit: 100, medals: { gold: 22.8, silver: 27, bronze: 40 },      // (stand-in, round 6: the Wishbone 21.8 s and the Quickthorn 21.0, both clean, whose course it is; the Pennant 23.4; the first jet 36.0 with four gates flat. Round 10: every jet banks quicker, so a gate asks 56 degrees where it asked 50, and the same jets do as they did)
   },
 };
 // (the gun run, `strike`, is kept but is not one of the four: the range took its place in round 7)
