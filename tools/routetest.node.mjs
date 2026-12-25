@@ -52,5 +52,17 @@ for (const level of ['easy', 'normal', 'hard']) {
   check('a gun on one stands on the rock and sees the water', sites.length === 6 && sites.every((e, i) => Math.abs(e.base - all[i].y) < 8));
   check('an arm has its own', c.ledges({ arm: 1 }).length > 0, `${c.ledges({ arm: 1 }).length} and ${c.ledges({ arm: 0 }).length}`);
 }
+// ---- a named ace at home there
+for (const [k, off] of [[1, [-8800, 900]], [2, [5200, -5600]], [3, [300, 6400]]]) {
+  seed(20 + k); const F = scene('normal', 0.5), c = F.combat, P = F.flight.pos; P.set(isl.x + off[0], 900, isl.z + off[1]);
+  const e = c.spawnAce({ aircraft: 'tb12', trick: 'roll', last: 'deck', skill: 3.4, route: 'gorge', distance: 6200, height: 700, bearing: 0, hold: 5 });
+  let rock = 0, runs = 0, inside = 0, was = null, on = 0;
+  for (let i = 0; i < 60 * 150; i++) {          // (the player goes round and round above, and leaves him to it)
+    F.inp.x = 0.35; P.y = Math.max(P.y, 1300); c.player.damage = 0; step(F);
+    const r = !!e.route; if (r) { inside++; if (ground(e.pos.x, e.pos.z) > e.pos.y - 26 || inArch(e.pos)) rock++; } if (was && !r) runs++; was = r;
+    if (Math.hypot(P.x - isl.x, P.z - isl.z) > 9000) P.set(isl.x + off[0] * 0.8, 1300, isl.z + off[1] * 0.8);
+  }
+  check(`an ace at home in the gorge flies it now and then, start ${k}`, runs >= 1 && rock === 0 && inside < 60 * 110, `${runs} times in 150 s, ${Math.round(inside / 60)} s of it inside, ${rock} steps against rock, the news ${c.news.filter(x => x[0] === 'ace:den').length} times`);
+}
 console.log(fails ? `${fails} checks FAILED` : 'all checks passed');
 process.exit(fails ? 1 : 0);

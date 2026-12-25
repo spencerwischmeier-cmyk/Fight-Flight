@@ -8,6 +8,7 @@
 //     to     where a run ends (1, or 0 if it starts nearer the far end). There it is over: 'route:end' (the jet), and it joins the fight
 //     run    keeps to its way whatever the player does (for something to be caught); without it, it hunts him
 //     high   metres above the water (90); speed (m/s)
+// A named ace given `route: 'gorge'` (spawnAce) is at home there: den(), below.
 // A hunter leaves the gorge when the player does: he climbs out over the walls, and it comes up after him as any fighter does.
 //   combat.ledges({ arm, least, most })   places on the walls flat enough for a gun site, best first: { x, z, y, t, side }
 import { game } from './game.js';
@@ -84,6 +85,31 @@ export function follow(C, e, dt, dist, goal, hunted) {
   const bend = Math.abs(near2(L[clamp(R.i + R.way * 5, 0, L.length - 1)].heading - here.heading)) / 450;
   if (bend > 1e-4) want = Math.min(want, 0.42 / bend);
   return Math.max(want, 150);
+}
+// An ace at home in the gorge: every now and then he breaks off, makes for the nearest mouth of it and flies it from end to end,
+// daring the player to come after him; then he is back in the open for a while. D: e.ace.den { wait, in }. Writes the goal
+// while he is on his way there and returns the speed he wants (0: nothing to do with the gorge now). News 'ace:den' (e) as he turns for it.
+export function den(C, e, dt, goal) {
+  const D = e.ace.den, L = gorgeOf(C);
+  if (!L?.length || C.player.dead) return 0;
+  if (!D.in) {
+    if ((D.wait -= dt) > 0 || e.mv || e.force || e.ace.clear > 0) return 0;
+    const far = i => Math.hypot(near(L[i].x - e.pos.x), near(L[i].z - e.pos.z)), a = far(0), b = far(L.length - 1);
+    if (Math.min(a, b) > 12000) { D.wait = 5; return 0; }
+    D.in = a < b ? 1 : -1; D.t = 0;
+    C.emit('ace:den', e);
+  }
+  // a point out over the sea in line with the mouth, and then in
+  const p = L[D.in > 0 ? 0 : L.length - 1], c = Math.cos(p.heading) * D.in, s = Math.sin(p.heading) * D.in, x = near(e.pos.x - p.x), z = near(e.pos.z - p.z), out = -(x * c + z * s), side = Math.abs(z * c - x * s);
+  if ((D.t += dt) > 45) { D.in = 0; D.wait = 15; return 0; }          // (he could not get there: never mind)
+  if (out > 0 && out < 1900 && side < 160 + out * 0.12 && e.fwd.x * c + e.fwd.z * s > 0.8) {
+    e.route = { L, i: -1, way: D.in, end: D.in > 0 ? L.length - 1 : 0, run: true, high: 95, speed: 275, lane: 0, swap: 3, pi: -1 };
+    D.in = 0; D.wait = 24;          // (counted from here, but only while he is out of it)
+    return follow(C, e, dt, e.dist, goal, false);
+  }
+  const back = out > 600 && side < 700 ? Math.max(250, out - 900) : 1500;
+  goal.set(e.pos.x + near(p.x - e.pos.x) - c * back, 470, e.pos.z + near(p.z - e.pos.z) - s * back);
+  return 335;
 }
 const near2 = a => Math.atan2(Math.sin(a), Math.cos(a));
 function leave(C, e) { const run = e.route.run; e.route = null; e.way = ''; e.wayT = 0; if (run) C.emit('route:end', e); return 0; }

@@ -19,12 +19,13 @@ Free flight sends four fighters or more as two flights from two sides. A jet aft
 `apart()` nudges any two jets that would pass within about 170 m in the next second and a half, and keeps enemies 150 m off the player.
 
 ## Duels
-`const e = combat.spawnAce({ name, tag, aircraft, paint, trick, second, last, skill, armour, flares, gun, voice, score, bearing, distance, height, hold })`
+`const e = combat.spawnAce({ name, tag, aircraft, paint, trick, second, last, skill, armour, flares, gun, route, voice, score, bearing, distance, height, hold })`
 
 - All optional. `aircraft`: a player's aircraft id. `paint`: one colour (`'#7a1420'`). `trick` / `second`: `'over' | 'cut' | 'roll'`. `last`: `'curtain' | 'deck' | 'headon'`. `skill`: 1 to 5.
 - Part 1: his trick. Part 2 (62% armour): the second as well, a little harder. Part 3 (27%): his last, once. **No hit carries him past the start of the next part**, and between
   parts he gets clear: for about 2.5 s (curtain 4) burning flares stop any lock and every missile after him is lost.
 - His flares are counted (`e.ace.flares`, 4 + skill uses). When they are gone nothing pulls a missile off him. From skill 3 he has a gun inside 850 m.
+- `route: 'gorge'`: he is at home there: now and then (`ace:den`) he breaks off, makes for the nearest mouth and flies it end to end; then he fights in the open for 24 s or more.
 - News: `ace:phase` (e, 1 to 3, the new move; 1 comes from inside `spawnAce`, before it returns), `ace:flares` (e, left), `ace:down` (e, seconds), then the usual `kill`. `e.ace.voice` is yours.
 - The stand-in pilot, who never misses, needs about 32 / 38 / 41 s (Easy / Normal / Hard) at skill 3.
 - He is drawn from the friends' shapes in his own colour (`e.craft`, `e.tint`): 600 to 800 triangles far off, 2,500 close. One draw call.

@@ -9,6 +9,7 @@
 //                the water and away between the waves) or 'headon' (round, and straight at the player)
 //     skill      1 to 5: how hard he turns, how soon he moves again, how many flares he carries, and from 3 on his gun
 //     armour     hit points on Normal (420: seven standard missiles or so); flares: how many times he can use them
+//     route      'gorge': he is at home in the gorge on Cleftmoor, and now and then breaks off to fly it end to end (src/routes.js, den)
 //     voice      anything: kept on e.ace.voice for whoever says his lines
 //     and spawn's own bearing, distance, height, hold
 // News: 'ace:phase' (e, 1 to 3, the move that is new), 'ace:flares' (e, how many are left), 'ace:down' (e, seconds the
@@ -36,7 +37,7 @@ export function spawnAce(C, o = {}) {
   const trick = TRICKS.includes(o.trick) ? o.trick : e.trick, i = TRICKS.indexOf(trick);
   e.ace = {
     name: o.name ?? 'Ace', trick, second: TRICKS.includes(o.second) ? o.second : TRICKS[(i + 1) % TRICKS.length], last: ENDS.includes(o.last) ? o.last : ENDS[i],
-    skill, flares: o.flares ?? 4 + Math.round(skill), voice: o.voice ?? null, phase: 1, since: C.now, gun: skill >= 3 && o.gun !== false, gunT: 3, clear: 0,
+    skill, flares: o.flares ?? 4 + Math.round(skill), voice: o.voice ?? null, phase: 1, since: C.now, gun: skill >= 3 && o.gun !== false, gunT: 3, clear: 0, den: o.route ? { wait: 9, in: 0, t: 0 } : null,
   };
   // (his own numbers: a copy of the ace's, so that running out of flares is his affair alone)
   e.k = { ...A, name: e.ace.name, tag: String(o.tag ?? e.ace.name).toUpperCase(), armour: o.armour ?? 420, turn: A.turn * (0.92 + 0.2 * s), speed: A.speed * (0.97 + 0.07 * s), spoof: 0.5 + 0.2 * s, fire: 0.75 - 0.25 * s, jink: 1.25 + 0.2 * s, shade: 1, score: o.score ?? 1000 };

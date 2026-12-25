@@ -7,7 +7,7 @@ import { PILOTS, TRICKS, choose, begin, fly, bracket, turnsStep, comeIn, goOut, 
 import { dropStep, bombAway, bombFlies, newBeam, beamFires, beamStep, BeamMesh } from './new-weapons.js';
 import { jamStep, hiddenByJam, jammerFlies, gunshipFlies, gunshipFires, facing } from './big-foes.js';
 import { spawnAce, aceHit, aceStep, aceFlare, aceDown } from './duels.js';
-import { startRoute, follow, keepIn, ledges } from './routes.js';
+import { startRoute, follow, den, keepIn, ledges } from './routes.js';
 import { worth, engaged, clearOfFire } from './wingman.js';
 import { Fleet, MAX_SHIPS, TURRETS, BARREL } from './ships.js';
 import { Outposts } from './sites.js';
@@ -995,8 +995,8 @@ export class Combat {
         }
       }
       // sent down a gorge: it keeps to that, and nothing that would take it into the rock is done until it is out
-      const on = e.route ? follow(this, e, dt, dist, goal, close) : 0;
-      if (on) { want = on; rate = e.turn * 1.7; e.jink = 0; e.mv = ''; e.twist = 0; }
+      const on = e.route ? follow(this, e, dt, dist, goal, close) : e.ace?.den ? den(this, e, dt, goal) : 0;
+      if (on) { want = on; rate = e.turn * (e.route ? 1.7 : 1.1); e.jink = 0; e.mv = ''; e.twist = 0; }
       // a pair goes for both ends of the player; and a move, when one fits (src/pilots.js: what they are and why)
       if (on) { /* (no moves between the walls) */ }
       else if (!Q && !P.dead && k.burner) {
