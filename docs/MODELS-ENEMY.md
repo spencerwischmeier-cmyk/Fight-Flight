@@ -380,7 +380,8 @@ What a phone on its side shows from the seat looking ahead: 24 degrees up, 32 do
 the panel is seen whole only between the coaming's edge and 32 degrees down: `d` in `SPECS` is now measured from **the first line of the panel the pilot
 can see under the coaming** (`seeY`), a screen's frame needs 2 cm of that above it, and at d 0.25 a phone on its side ends.
 - **The bow** (`bow()`): the frame's middle ring made a smooth line (`spline`), a casting with rounded edges round it, rubber down both sides, screws, a grab
-  handle up each leg. 2.4 to 2.9 degrees thick from the eye at its top, thicker toward its feet, which are outside the clear 25 degrees.
+  handle up each leg. 2.4 to 2.9 degrees thick from the eye at its top, thicker toward its feet, which are outside the clear 25 degrees. How thick is one
+  line (`h.wide` and the depth beside it): frame, cheeks and head-up edge now stand in front of 7 to 12 lines of sight in a hundred of the clear window (11 down to 24 up); it was 3 to 6.
 - **The coaming**: rounded shoulders, a fat rolled edge that sweeps back at the sides, stitching along it (leather and a thicker roll on the cj3).
 - **The panel**: frames with cut corners and keys round each screen, rounded rings and setting knobs on dials, a shadow round whatever stands proud
   (`halo`), warning lamps, a row of switches; under it, for an upright phone, knobs, a pedestal with a keypad, and rudder pedals.
@@ -395,13 +396,13 @@ can see under the coaming** (`seeY`), a screen's frame needs 2 cm of that above 
 **What things are made of**: every corner has a `kind` (one number, the same for a whole triangle; `KIND` is exported): `paint 0, coaming 1, metal 2, rubber 3,
 glass 4, cloth 5, screen 6, lamp 7`. One material can read it and give each its own shine. Colours are linear, as before; normals are smooth where a thing is round.
 
-Cost: 4,075 to 4,890 triangles for the tub and 1,064 to 1,092 for the two levers with their hands, never over 6,000 in all (checked); three draw calls, as
+Cost: 4,063 to 4,855 triangles for the tub and 1,096 to 1,124 for the two levers with their hands, never over 6,000 in all (checked); three draw calls, as
 before (tub, stick, throttle). Budget by part, for whoever adds something: panel 1,200, bow and frames 900, coaming 650, quarter panels 530 to 680, consoles
 and seat 450, walls 250, pedestal 250, mirrors 230, head-up unit 210 to 280. A picture of all nine: the `shot.mjs` line above, one entry an aircraft.
 
 ## Round 10: jammer, gunship, transport (`src/enemy-shapes.js`)
 
-`buildEnemyShape('jammer' | 'gunship' | 'transport', far)`; triangles near and far: 3,352 / 336, 3,644 / 426, 3,488 / 352. In `ENEMY_KINDS`, so
+`buildEnemyShape('jammer' | 'gunship' | 'transport', far)`; triangles near and far: 3,352 / 352, 3,644 / 426, 3,492 / 356. In `ENEMY_KINDS`, so
 combat.js makes a mesh of each by itself and a kind in `KINDS` with the same name is drawn with it. `enemyAnchors('gunship').turrets`: four places
 where rounds leave: right side, left side, chin, belly (Vector3, the shape's own metres). `enemyAnchors('jammer').disc`: the middle of its disc. `turned` and
 `turret` make a part that looks another way. The friends' convoy: `combat.spawnFriends(n, { aircraft: 'transport' })` flies this shape in friendly markings,
