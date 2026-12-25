@@ -1,7 +1,9 @@
 # Enemy aircraft and missile models
 
+New in round 11, last of all: **the Underquay** (a hideout), **the Ironwake** (a cruiser), and **what turns by itself**.
+
 New in round 10: **the cockpits rebuilt** ("Round 10: a cockpit worth sitting in"), **jammer, gunship and transport**, and **enemies' moving
-**Round 11, last of all: the Underquay (a hideout), the Ironwake (a cruiser), and what turns by itself.** surfaces**, all at the end. New in round 9, before them: **the Nightwharf** (the flying fortress, with how to build a mission round it), **friends close
+surfaces**, all at the end. New in round 9, before them: **the Nightwharf** (the flying fortress, with how to build a mission round it), **friends close
 up**, and **the seat and the mirrors**.
 
 Code: `src/enemy-shapes.js` (the arsenal draws every enemy and missile from it: `src/combat.js`). Check: `node tools/enemyshapetest.node.mjs`
@@ -443,7 +445,7 @@ Files: `src/hideout-shape.js` (shapes, `layout(gorge, ground)`: where everything
 - News: `'hideout'` (the hideout), `'hideout:gates'` (true: opening; false: shutting), `'hideout:down'` (the ship is gone: count the win here).
 - The bridge hangs 97 m up between towers 380 m apart; under 90 m there is room to fly below it. It and the dock are solid to the jet, the dock to rounds
   and missiles too. The searchlights are for show: one that crosses the jet stays on it, and nothing else comes of it.
-- Cost: five draw calls near by, besides those the sites always had (dock, gates, nests, bridge, beams), three from far off; 4,654 triangles for the dock, 2,732 the bridge,
+- Cost: six draw calls near by, besides those the sites always had (dock, gates, nests near and far, bridge, beams), three from far off; 4,654 triangles for the dock, 2,732 the bridge,
   1,000 a nest inside 1,500 m, 700 a gate; no textures; 0.005 ms of script a frame. About 50 ms to build and place the first time: a briefing can
   do it ahead with `game.ahead?.want('hideout', () => combat.hideout.ahead())`.
 
