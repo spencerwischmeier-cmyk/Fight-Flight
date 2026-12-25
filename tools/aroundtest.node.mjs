@@ -16,12 +16,13 @@ console.log(`     ${times.length} goes, the middle one ${sorted[sorted.length >>
 check(sorted[Math.floor(sorted.length * 0.9)] < 40, 'nine goes in ten take less than 40 ms on this machine');
 
 const n = plan.spots.length / 4, uv = (x, z) => { const dx = x - L.x, dz = z - L.z; return [dx * L.ax + dz * L.az, dz * L.ax - dx * L.az]; };
-let off = 0, onField = 0, wet = 0, kinds = [0, 0, 0, 0];
+let off = 0, onField = 0, wet = 0, kinds = Array(8).fill(0), over = 0;
 for (let i = 0; i < n; i++) {
-  const [x, y, z, tall] = plan.spots.slice(i * 4, i * 4 + 4), g = ground(x, z), [u, v] = uv(x, z); kinds[plan.looks[i * 3]]++;
+  const [x, y, z, tall] = plan.spots.slice(i * 4, i * 4 + 4), g = ground(x, z), [u, v] = uv(x, z); kinds[plan.looks[i * 3]]++; if (Math.abs(u) > 560 && Math.abs(v) < 48 + 0.13 * (Math.abs(u) - 560) && tall > 5) over++;
   off = Math.max(off, Math.abs(g - y - 0.35 - 0.03 * tall)); if (Math.abs(u) < 640 && Math.abs(v + 42) < 142) onField++; if (g < 3) wet++;
 }
-check(n > 4000 && n <= 10500, `${n} trees and bushes, all of them drawn (firs ${kinds[0]}, pines ${kinds[1]}, birches ${kinds[2]}, bushes ${kinds[3]})`);
+check(n > 4000 && n <= 10500, `${n} trees and bushes, all of them drawn (firs ${kinds[0]}, pines ${kinds[1]}, birches ${kinds[2]}, bushes ${kinds[3]}, old firs ${kinds[4]}, bent trees ${kinds[5]}, reeds ${kinds[6]}, brambles ${kinds[7]})`);
+check(over === 0, `no tree in the way of whoever comes in to land (${over})`);
 check(off < 0.01 && onField === 0 && wet === 0, `each stands on the ground (off by ${off.toFixed(2)} m), none on the airfield (${onField}) or in the water (${wet})`);
 const tris = n * 2 + b.idx.length / 3; check(tris <= 30000, `${tris} triangles, ${n * 2} of them trees`);
 check(b.pos.length / 3 < 65536, `the walls and stones have ${b.pos.length / 3} corners`);
@@ -37,9 +38,9 @@ for (let i = 0; i < N * N; i++) hill += Math.abs(plan.map[i * 4 + 1] - 128) > 12
 check(flat === 0 && edge === 0, `the relief is level on the airfield (${flat}) and at its own edge (${edge})`);
 check(hill > N * N * 0.1, `${(hill / N / N * 100).toFixed(0)}% of it leans by more than 7 degrees or so`);
 
-const share = [0, 1, 2, 3].map(k => { let s = 0; for (let y = 0; y < PICS.h; y++) for (let x = 0; x < PICS.one; x++) s += pics.data[(y * PICS.w + k * PICS.one + x) * 2 + 1] > 0; return s / PICS.h / PICS.one; });
-check(share.every(s => s > 0.18 && s < 0.7), `the four pictures are filled ${share.map(s => (s * 100).toFixed(0) + '%').join(', ')}`);
-let rim = 0; for (let k = 0; k < 4; k++) for (let y = 0; y < PICS.h; y++) rim += pics.data[(y * PICS.w + k * PICS.one) * 2 + 1] + pics.data[(y * PICS.w + k * PICS.one + PICS.one - 1) * 2 + 1];
+const share = [0, 1, 2, 3, 4, 5, 6, 7].map(k => { let s = 0; for (let y = 0; y < PICS.h; y++) for (let x = 0; x < PICS.one; x++) s += pics.data[(y * PICS.w + k * PICS.one + x) * 2 + 1] > 0; return s / PICS.h / PICS.one; });
+check(share.every(s => s > 0.15 && s < 0.7), `the eight pictures are filled ${share.map(s => (s * 100).toFixed(0) + '%').join(', ')}`);
+let rim = 0; for (let k = 0; k < PICS.many; k++) for (let y = 0; y < PICS.h; y++) rim += pics.data[(y * PICS.w + k * PICS.one) * 2 + 1] + pics.data[(y * PICS.w + k * PICS.one + PICS.one - 1) * 2 + 1];
 check(rim === 0, 'and none of them reaches its neighbour');
 const g = greyOf(new Uint8Array(64 * 64 * 4).fill(90)); check(g.every(v => v === 128), 'an even photograph comes out even');
 console.log(fails ? `${fails} checks FAILED` : 'all checks passed'); process.exit(fails ? 1 : 0);
