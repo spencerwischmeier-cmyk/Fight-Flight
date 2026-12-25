@@ -27,7 +27,9 @@ export class DeckClose {
     const mesh = (g, m, name, order) => { const o = new THREE.Mesh(g, m); o.name = name; o.visible = false; o.frustumCulled = false; o.renderOrder = order; o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; return o; };
     this.skin = mesh(new THREE.BufferGeometry(), mat(SKIN_VERT, SKIN_FRAG), 'deck skin', -1); this.fit = mesh(new THREE.BufferGeometry(), mat(FIT_VERT, FIT_FRAG), 'deck fittings', -2); this.fit.material.side = THREE.DoubleSide;
     this.crew = new Crew(mat(FIT_VERT, FIT_FRAG, { CREW: 1 }), Object.assign(mat(SHADE_VERT, SHADE_FRAG), { transparent: true, depthWrite: false, side: THREE.DoubleSide })); this.crew.mesh.renderOrder = this.crew.close.renderOrder = -3;
-    this.meshes = [this.fit, this.crew.close, this.crew.mesh, this.skin, this.crew.shade]; this.steel = mat(HULL_VERT, HULL_FRAG);          // (steel: what the ship's own hull wears meanwhile)
+    this.shown = [this.fit, this.crew.close, this.crew.mesh, this.skin, this.crew.shade]; this.steel = mat(HULL_VERT, HULL_FRAG);          // (steel: what the ship's own hull wears meanwhile)
+    // (a speck in the same steel, never shown: the warm-up of src/main.js draws all that the scene holds once, out of sight, or the paint would be compiled as she comes near)
+    const speck = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['color', 3], ['aTag', 2]]) speck.setAttribute(k, new THREE.BufferAttribute(new Float32Array(3 * n), n)); this.meshes = [...this.shown, mesh(speck, this.steel, 'deck steel', 0)];
   }
   get plain() { return !game.world || game.world.qualityName === 'smooth'; }          // (no world: a test in plain Node)
   // Made with the ship, a step at a time (the title screen runs them); after that only the shadows are worked out, while the deck is on show
@@ -95,10 +97,10 @@ export class DeckClose {
     // (nobody made it ahead of time: a few thousandths of a second a frame, from four kilometres off)
     if (S.on && !this.ready && !this.plain && d < 4000) { this.making ??= this.steps(); const t0 = clock(); try { while (clock() - t0 < 4) if (this.making.next().done) break; } catch (e) { console.error('No close deck:', e); this.making = [][Symbol.iterator](); } }
     const show = S.on && this.ready && !this.plain && d < REACH + 160;
-    if (!show) { if (this.on) { this.on = false; for (const m of this.meshes) m.visible = false; if (this.whole && S.hull.geometry === this.bare) S.hull.geometry = this.whole; if (this.paint) S.hull.material = this.paint; } this.shake = 0; return; }
+    if (!show) { if (this.on) { this.on = false; for (const m of this.shown) m.visible = false; if (this.whole && S.hull.geometry === this.bare) S.hull.geometry = this.whole; if (this.paint) S.hull.material = this.paint; } this.shake = 0; return; }
     if (!this.on) { this.on = true; if (this.bare) S.hull.geometry = this.bare; this.paint = S.hull.material; S.hull.material = this.steel; }
     const dt = clamp(now - this.then, 0, 0.1), u = this.u; this.then = now; S.squad.visible = false;
-    for (const m of this.meshes) { m.visible = true; m.matrixWorld.copy(S.body); m.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse, S.body); }
+    for (const m of this.shown) { m.visible = true; m.matrixWorld.copy(S.body); m.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse, S.body); }
     // ---- the light there is
     const jet = game.jet, world = game.world, atmo = jet?.atmo ?? game.atmo, amb = atmo?.ambSky, sun = u.uSunDir.value;
     if (jet?.sun && !jet.studio) u.uSunE.value.set(jet.sun.color.r, jet.sun.color.g, jet.sun.color.b).multiplyScalar(jet.sun.intensity ?? 1);
