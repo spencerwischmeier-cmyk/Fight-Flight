@@ -20,17 +20,11 @@ export const SFX = {
   buy: { gain: 0.5, files: ["buy-1"] },
   "ui-move": { gain: 0.35, files: ["ui-move-1"] },
   "ui-back": { gain: 0.35, files: ["ui-back-1"] },
-  flak: { gain: 0.9, files: ["flak-1"] },
   shipGun: { gain: 0.7, files: ["shipgun-1"] },
   shipSink: { gain: 0.8, files: ["shipsink-1"] },
-  graze: { gain: 0.8, files: ["graze-1"] },
-  skim: { gain: 0.9, files: ["skim-1"] },
   card: { gain: 0.4, files: ["card-1"] },
   fuelBlast: { gain: 1.0, files: ["fuelblast-1"] },
-  burnerLight: { gain: 0.7, files: ["burnerlight-1"] },
-  sonicBoom: { gain: 0.9, files: ["sonicboom-1"] },
   creak: { gain: 0.5, files: ["creak-1"] },
-  breath: { gain: 0.5, files: ["breath-1", "breath-2"] },
   brakeOut: { gain: 0.6, files: ["brakeout-1"] },
   rattle: { gain: 0.45, files: ["rattle-1", "rattle-2"] },
   breakUp: { gain: 0.95, files: ["breakup-1"] },
@@ -50,7 +44,6 @@ export const SFX = {
   thunderNear: { gain: 0.8, files: ["thundernear-1"] },
   thunderFar: { gain: 0.6, files: ["thunderfar-1", "thunderfar-2"] },
   bigBoom: { gain: 0.85, files: ["bigboom-1", "bigboom-2"] },
-  missilePass: { gain: 0.6, files: ["missilepass-1"] },
   hullGroan: { gain: 0.7, files: ["hullgroan-1"] },
   rainLoop: { gain: 0.5, files: ["rainloop-1"], loop: true },
   stormLoop: { gain: 0.5, files: ["stormloop-1"], loop: true },
@@ -59,7 +52,30 @@ export const SFX = {
   beamStart: { gain: 0.75, files: ["beamstart-1"] },
   bombDrop: { gain: 0.7, files: ["bombdrop-1"] },
   waterfall: { gain: 0.8, files: ["waterfall-1"], loop: true },
-  scrape: { gain: 0.8, files: ["scrape-1"] },
+  boomFar: { gain: 0.7, files: ["boomfar-1", "boomfar-2"] },
+  debris: { gain: 0.55, files: ["debris-1", "debris-2"] },
+  gunTail: { gain: 0.45, files: ["guntail-1", "guntail-2"] },
+  ridge: { gain: 0.7, files: ["ridge-1", "ridge-2"] },
+  breathCalm: { gain: 0.4, files: ["breathcalm-1", "breathcalm-2"] },
+  flak: { gain: 0.9, files: ["flak-1", "flak-2", "flak-3"] },
+  missilePass: { gain: 0.6, files: ["missilepass-1", "missilepass-2", "missilepass-3"] },
+  scrape: { gain: 0.8, files: ["scrape-1", "scrape-2", "scrape-3"] },
+  breath: { gain: 0.5, files: ["breath-1", "breath-2", "breath-3", "breath-4"] },
+  burnerOff: { gain: 0.7, files: ["burneroff-1"] },
+  flybyHeavy: { gain: 0.8, files: ["flybyheavy-1"] },
+  burnerLight: { gain: 0.7, files: ["burnerlight-1", "burnerlight-2"] },
+  graze: { gain: 0.8, files: ["graze-1", "graze-2"] },
+  sonicBoom: { gain: 0.9, files: ["sonicboom-1", "sonicboom-2"] },
+  skim: { gain: 0.9, files: ["skim-1", "skim-2"] },
+  gulls: { gain: 0.4, files: ["gulls-1"] },
+  killTick: { gain: 0.5, files: ["killtick-1"] },
+  masterAlarm: { gain: 0.55, files: ["masteralarm-1"] },
+  cabinLoop: { gain: 0.35, files: ["cabinloop-1"], loop: true },
+  buffetLoop: { gain: 0.6, files: ["buffetloop-1"], loop: true },
+  tearLoop: { gain: 0.5, files: ["tearloop-1"], loop: true },
+  sprayLoop: { gain: 0.6, files: ["sprayloop-1"], loop: true },
+  gorgeLoop: { gain: 0.6, files: ["gorgeloop-1"], loop: true },
+  hangarLoop: { gain: 0.35, files: ["hangarloop-1"], loop: true },
 };
 
 // who is speaking, as shown beside the words on screen
@@ -724,6 +740,123 @@ export const VOICE = {
   ] },
   e10Down: { who: 'enemy', lines: [
     ["Take us down into the weather. Let him follow, if he dares.", "e10down-1a"],
+  ] },
+  chFirst1: { who: 'awacs', lines: [
+    ["First one is down. That got their attention.", "chfirst1-1a"],
+  ] },
+  chThree1: { who: 'awacs', lines: [
+    ["That is three, Ember One. You are clearing my board faster than I can read it.", "chthree1-1a"],
+  ] },
+  chStreak1: { who: 'awacs', lines: [
+    ["Five down and not a scratch on you. Keep it that way.", "chstreak1-1a"],
+  ] },
+  chLight1: { who: 'awacs', lines: [
+    ["You are running light, Ember One. Make the last few count.", "chlight1-1a"],
+  ] },
+  chDry1: { who: 'awacs', lines: [
+    ["That was your last missile. Guns only from here, so get in close.", "chdry1-1a"],
+  ] },
+  chChase1: { who: 'awacs', lines: [
+    ["He is a stubborn one. Stay with him. He has to make a mistake.", "chchase1-1a"],
+  ] },
+  chNear2: { who: 'awacs', lines: [
+    ["That was close enough to read the writing on it.", "chnear2-1a"],
+  ] },
+  chLow1: { who: 'awacs', lines: [
+    ["Ember One, I can barely see you down there. How low are you?", "chlow1-1a"],
+  ] },
+  chGorge1: { who: 'awacs', lines: [
+    ["You are in the gorge? Nobody told me we were doing that today.", "chgorge1-1a"],
+  ] },
+  chGorge3: { who: 'awacs', lines: [
+    ["It is narrow, and it gets narrower. Mind your wings.", "chgorge3-1a"],
+  ] },
+  chStorm1: { who: 'awacs', lines: [
+    ["The weather is closing in. I have more lightning than aircraft on this scope.", "chstorm1-1a"],
+  ] },
+  chHurt1: { who: 'awacs', lines: [
+    ["You are trailing smoke, Ember One. Nobody would blame you for coming home.", "chhurt1-1a"],
+  ] },
+  chHome1: { who: 'awacs', lines: [
+    ["She is in pieces, Ember One. Bring her home anyway.", "chhome1-1a"],
+  ] },
+  chQuiet1: { who: 'awacs', lines: [
+    ["Scope is clean, Ember One. Take a breath.", "chquiet1-1a"],
+  ] },
+  chMach1: { who: 'awacs', lines: [
+    ["There goes every window on the coast. Nicely done.", "chmach1-1a"],
+  ] },
+  chFirst2: { who: 'wing', lines: [
+    ["One down already? Leave some for me.", "chfirst2-1a"],
+  ] },
+  chThree2: { who: 'wing', lines: [
+    ["Three in a row. Now you are just showing off.", "chthree2-1a"],
+  ] },
+  chLight2: { who: 'wing', lines: [
+    ["You are nearly out of missiles. The gun still works, you know.", "chlight2-1a"],
+  ] },
+  chChase2: { who: 'wing', lines: [
+    ["That one can fly. I almost feel bad for him.", "chchase2-1a"],
+  ] },
+  chNear1: { who: 'wing', lines: [
+    ["I saw that one go past your canopy. Breathe, Ember One.", "chnear1-1a"],
+  ] },
+  chLow2: { who: 'wing', lines: [
+    ["You are leaving a wake, Ember One. That is meant for boats.", "chlow2-1a"],
+  ] },
+  chGorge2: { who: 'wing', lines: [
+    ["I will wait up here, where there is room for two.", "chgorge2-1a"],
+  ] },
+  chStorm2: { who: 'wing', lines: [
+    ["I cannot see a thing in this. Keep talking to me.", "chstorm2-1a"],
+  ] },
+  chHurt2: { who: 'wing', lines: [
+    ["I can see daylight through that wing. Go easy on her.", "chhurt2-1a"],
+  ] },
+  chHome2: { who: 'wing', lines: [
+    ["She is still flying. I have no idea how, but she is.", "chhome2-1a"],
+  ] },
+  chQuiet2: { who: 'wing', lines: [
+    ["It is quiet. I always forget how quiet it gets.", "chquiet2-1a"],
+  ] },
+  chSkim1: { who: 'wing', lines: [
+    ["Did you just touch that? You touched that.", "chskim1-1a"],
+  ] },
+  chShare1: { who: 'wing', lines: [
+    ["That one was mine, by the way. Write it down.", "chshare1-1a"],
+  ] },
+  chFirst3: { who: 'enemy', lines: [
+    ["We just lost one! Where did that come from?", "chfirst3-1a"],
+  ] },
+  chThree3: { who: 'enemy', lines: [
+    ["Three of ours, just like that. Who is flying that thing?", "chthree3-1a"],
+  ] },
+  chStreak2: { who: 'enemy', lines: [
+    ["Nobody can touch him. Nobody!", "chstreak2-1a"],
+  ] },
+  chChase3: { who: 'enemy', lines: [
+    ["I cannot shake him! He is still there!", "chchase3-1a"],
+  ] },
+  chLow3: { who: 'enemy', lines: [
+    ["Where did he go? He was right there, on the water!", "chlow3-1a"],
+  ] },
+  chBlood1: { who: 'enemy', lines: [
+    ["He is smoking! Finish him while he is slow!", "chblood1-1a"],
+  ] },
+  chAlone1: { who: 'enemy', lines: [
+    ["I am the only one left. I am getting out of here.", "chalone1-1a"],
+  ] },
+  chAlone2: { who: 'enemy', lines: [
+    ["This is not worth it. I am going home.", "chalone2-1a"],
+  ] },
+  chEscort1: { who: 'drover', lines: [
+    ["Drover One. It has gone very quiet in the back. Keep them off us.", "chescort1-1a"],
+  ] },
+  chEscort2: { who: 'drover', lines: [
+    ["Whoever got that one, supper is on us.", "chescort2-1a"],
+  ] },
+  chEscort3: { who: 'drover', lines: [
+    ["We are slow, we are fat, and we are not turning round. Pressing on.", "chescort3-1a"],
   ] },
 };
 
