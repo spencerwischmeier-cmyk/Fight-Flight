@@ -114,10 +114,11 @@ class Pieces {
   }
 }
 function area(a, b, c) { const x = cross(sub(b, a), sub(c, a)); return x[0] * x[0] + x[1] * x[1] + x[2] * x[2]; }
-// a smooth line through points, `n` pieces long (Catmull-Rom, evenly spaced along it)
+// a smooth line through points, `n` pieces long (Catmull-Rom)
 function spline(pts, n) {
   const c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], p[1], p[2] ?? 0)), false, 'centripetal');
-  return c.getSpacedPoints(n).map(v => [v.x, v.y, v.z]);
+  // (closer together about its middle: a bow's top is what is looked at, its feet are out of sight)
+  return Array.from({ length: n + 1 }, (_, i) => { const v = i / n * 2 - 1, p = c.getPointAt(0.5 + 0.5 * v * (0.58 + 0.42 * v * v)); return [p.x, p.y, p.z]; });
 }
 
 // ---------------------------------------------------------------- the pilot's hands
@@ -304,7 +305,9 @@ export function buildCockpit(id, model) {
   const seeY = (lipY - 2 * ROLL - 0.001) * pz / -lipZ;               // the first line of the panel seen under it: d is measured from here
   const names = Object.keys(S.screens), bz = modern ? (S.oneScreen ? 0.014 : 0.019) : 0.013;      // how wide the frame round a screen is
   const wide = 0.012 + Math.max(...names.map(k => S.screens[k][1] + bz), ...S.dials.map(d => Math.abs(d[1]) + d[3] * 1.2));      // half the width of what is on the panel
-  const xw = z => Math.max(0.2, sill(z).w - S.sill);                 // the tub's wall
+  const zR = -0.44;                                                  // where the quarter panels end (below)
+  const xi = z => Math.max(0.2, sill(z).w - S.sill);                 // the tub's wall
+  const xw = z => Math.max(xi(z), lerp(sill(z).w - 0.035, 0, smooth(zR - 0.02, zR + 0.12, z)));      // ...which stands further out beside the quarter panels, behind them
   const tip = rim(front).y;
   // the coaming (glare shield): flat over the panel, its shoulders rounded down to the rim at each side, and falling to
   // the windscreen's foot ahead; never under the skin it covers
@@ -424,7 +427,7 @@ export function buildCockpit(id, model) {
       for (let i = 0; i < P.count; i++) if (mm(P.getZ(i) - E.z) === zr) { const q = put(i); if (!h.pts.some(p => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) < 0.004)) h.pts.push([q[0], q[1]]); }
       if (h.pts.length < 4) continue;
       const ahead = h.z < -0.2; const near = clamp(-h.z / 0.45, 0.7, 1); h.wide = ahead ? (older ? 0.03 : 0.025) * near : 0.022;
-      h.rows = bow(h.pts, h.z, ahead ? (older ? 0.0105 : 0.0125) * near : 0.01, h.wide, ahead ? 30 : 14, ahead);
+      h.rows = bow(h.pts, h.z, ahead ? (older ? 0.0105 : 0.0125) * near : 0.01, h.wide, ahead ? 36 : 12, ahead);
     }
   }
   // one more hoop under the glass at the canopy's ring nearest z (an older hood has more of them); not where the frame
@@ -434,7 +437,7 @@ export function buildCockpit(id, model) {
     if (hoops.some(h => Math.abs(h.z - zr) < 0.15)) return;
     const by = sill(zr).y;
     for (let i = 0; i < P.count; i++) if (Math.abs(P.getZ(i) - E.z - zr) < 0.003) { const q = [P.getX(i) * 0.95, by + (P.getY(i) - E.y - by) * 0.95]; if (!pts.some(p => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) < 0.004)) pts.push(q); }
-    if (pts.length >= 4) bow(pts, zr, 0.008, 0.018, 14, false);
+    if (pts.length >= 4) bow(pts, zr, 0.008, 0.018, 12, false);
   };
   if (early) { hoop(-0.2); hoop(0.38); hoop(0.9);
     // the hood's spine overhead, from the first hoop back: a finger wide
@@ -445,9 +448,9 @@ export function buildCockpit(id, model) {
     const R = front1.rows, n = R.length - 1; t.k = KIND.metal;
     for (const s of [1, -1]) {
       const leg = i => R[s > 0 ? i : n - i][3], i0 = R.findIndex((r, i) => leg(i)[1] > -0.27), a = leg(i0), b = leg(i0 + 4), out = (p, k) => [p[0] - s * k, p[1] - k * 0.1, p[2] + k * 0.75];
-      t.tube([a, out(lerp3(a, b, 0.06), 0.024), out(lerp3(a, b, 0.5), 0.029), out(lerp3(a, b, 0.94), 0.024), b], 0.0062, 6, early ? mul(C.yellow, 0.22) : mul(C.worn, 0.45), [0, 0, 1]);
+      t.tube([a, out(lerp3(a, b, 0.06), 0.024), out(lerp3(a, b, 0.5), 0.029), out(lerp3(a, b, 0.94), 0.024), b], 0.0062, 5, early ? mul(C.yellow, 0.22) : mul(C.worn, 0.45), [0, 0, 1]);
       const at = z => { const r = rim(z); return [s * (r.x - 0.045), r.y + 0.018, z]; };
-      t.tube([front1.z + 0.05, -0.2, 0, 0.2, zb - 0.02].map(at), 0.009, 6, mul(wall, 0.8), [0, 1, 0], 3);
+      t.tube([front1.z + 0.05, -0.2, 0, 0.2, zb - 0.02].map(at), 0.009, 5, mul(wall, 0.8), [0, 1, 0], 3);
       for (const z of [-0.28, 0.02, 0.3]) { const p = at(z); t.tube([[p[0], p[1], z], [p[0] + s * 0.012, p[1] - 0.03, z]], 0.007, 4, mul(wall, 0.6), [0, 0, 1]); }
     }
     t.k = 0;
@@ -464,7 +467,7 @@ export function buildCockpit(id, model) {
     const L = [loop(b, zp - 0.004, b * 0.45), loop(b, zp + 0.010, b * 0.45), loop(b - 0.002, zp + 0.013, b * 0.42), loop(0.0015, zp + 0.011, 0.001), loop(0, zp - 0.001, 0)], tone = [0.35, 0.9, 1.25, 0.8, 0.12];
     t.k = KIND.screen;
     for (let r = 0; r < 4; r++) for (let i = 0; i < 8; i++) { const j = (i + 1) % 8, up = 1 + 0.25 * (i === 4 ? 1 : i === 0 ? -1 : 0); if (area(L[r][i], L[r][j], L[r + 1][j]) + area(L[r][i], L[r + 1][j], L[r + 1][i]) > 1e-10) t.quad(L[r][i], L[r][j], L[r + 1][j], L[r + 1][i], mul(C.bezel, tone[r] * up), mul(C.bezel, tone[r + 1] * up)); }
-    const zk = zp + 0.0115, m = b * 0.52, kw = Math.min(0.0075, (x1 - x0) / keys * 0.36), kh = b * 0.27, light = mul(C.sw, 0.55);
+    const zk = zp + 0.0115, m = b * 0.52, kw = Math.min(0.0075, (x1 - x0) / keys * 0.36), kh = b * 0.27, light = mul(C.sw, 0.3);
     for (let i = 0; i < keys; i++) {
       const u = (i + 0.5) / keys, x = lerp(x0, x1, u), y = lerp(y0, y1, u);
       if (sides.includes('t')) t.key(x, y1 + m, kw, kh, zk, zk + 0.004, light); if (sides.includes('b')) t.key(x, y0 - m, kw, kh, zk, zk + 0.004, light);
@@ -499,7 +502,7 @@ export function buildCockpit(id, model) {
   }
   const low = Math.max(0.2, ...names.map(k => S.screens[k][3] + bz), ...S.dials.map(d => d[2] < 0.25 ? d[2] + d[3] * 1.2 : 0)) + 0.024;
   { // a row of switches under everything on the panel, a guarded red one among them, and pale placards (no words); seams beside them
-    const y = seeY - low, w = Math.min(xw(-pz), wide) - 0.03, n = early ? 8 : older ? 10 : 13;
+    const y = seeY - low, w = Math.min(xi(-pz), wide) - 0.03, n = early ? 8 : older ? 10 : 13;
     for (let i = 0; i < n; i++) {
       const x = lerp(-w, w, i / (n - 1)), hot = i === n - 2;
       if (modern) { t.k = KIND.screen; t.key(x, y, 0.0085, 0.0075, zf, zp + 0.008, hot ? C.red : i % 4 === 1 ? C.white : mul(C.sw, 0.5)); }
@@ -507,7 +510,7 @@ export function buildCockpit(id, model) {
       t.k = 0; t.quad([x - 0.011, y + 0.0125, zf], [x + 0.011, y + 0.0125, zf], [x + 0.011, y + 0.017, zf], [x - 0.011, y + 0.017, zf], mul(C.white, hot ? 0.9 : 0.45));
     }
     for (const q of [y - 0.02, -0.64]) t.quad([-xw(-pz), q, zf], [xw(-pz), q, zf], [xw(-pz), q + 0.0025, zf], [-xw(-pz), q + 0.0025, zf], C.black);
-    for (const s of [1, -1]) { t.k = KIND.metal; for (const q of [seeY - 0.012, y - 0.008, y - 0.034, -0.625]) t.stud([s * (Math.min(xw(-pz), wide) - 0.008), q, zf], [0, 0, 1], 0.0036, C.bolt); t.k = 0; }
+    for (const s of [1, -1]) { t.k = KIND.metal; for (const q of [seeY - 0.012, y - 0.008, y - 0.034, -0.625]) t.stud([s * (Math.min(xi(-pz), wide) - 0.008), q, zf], [0, 0, 1], 0.0036, C.bolt); t.k = 0; }
     // what an upright phone shows under that: two plates of knobs either side of the pedestal
     for (const s of [1, -1]) for (let i = 0; i < 3; i++) { const x = s * (0.125 + i * 0.052); t.k = KIND.rubber; t.knob(x, Math.min(y - 0.062, -0.55), 0.013, zf, zp + 0.018, mul(C.sw, 0.25)); t.k = KIND.lamp; t.key(x, Math.min(y - 0.062, -0.55) + 0.026, 0.007, 0.004, zf, zp + 0.003, i === 1 ? mul(C.amber, 0.5) : mul(C.green, 0.6)); t.k = 0; }
   }
@@ -526,10 +529,10 @@ export function buildCockpit(id, model) {
 
   // ---- the quarter panels: from the panel's ends back along each side, falling away toward the pilot's elbows. The
   // left one carries the throttle and the undercarriage handle, the right one lamps and switches (and a side stick).
-  const wF = Math.min(Math.max(xw(-pz), wide), sill(-pz).w - 0.03), zR = -0.44, wR = Math.min(sill(zR).w - 0.07, xw(zR) + 0.01), yR = -0.4, zF = zp + 0.004, yF = Math.min(coam(wF, -pz) - 2 * ROLL, seeY) - 0.022;
+  const wF = Math.min(Math.max(xi(-pz), wide), sill(-pz).w - 0.03), wR = Math.min(sill(zR).w - 0.08, Math.max(xi(zR) + 0.01, wF + 0.02)), yR = -0.4, zF = zp + 0.004, yF = Math.min(coam(wF, -pz) - 2 * ROLL, seeY) - 0.022;
   const top = (s, u) => [s * lerp(wF, wR, u), lerp(yF, yR, u), lerp(zF, zR, u)];
   for (const s of [1, -1]) {
-    const a = top(s, 0), b = top(s, 1), H = 0.24, dn = unit([-s * 0.28, -1, 0.3]), al = [a[0] + dn[0] * H, a[1] + dn[1] * H, a[2] + dn[2] * H], bl = [b[0] + dn[0] * H, b[1] + dn[1] * H, b[2] + dn[2] * H], face = mul(C.panel, 1.15), n = 6;
+    const a = top(s, 0), b = top(s, 1), H = 0.24, dn = unit([-s * 0.14, -1, 0.3]), al = [a[0] + dn[0] * H, a[1] + dn[1] * H, a[2] + dn[2] * H], bl = [b[0] + dn[0] * H, b[1] + dn[1] * H, b[2] + dn[2] * H], face = mul(C.panel, 1.15), n = 6;
     const cap = (p, k) => { const r = rim(p[2]); return [s * Math.min(sill(p[2]).w - 0.012, r.x), Math.max(r.y - 0.004, p[1] - 0.09), p[2]]; };      // its top falls outward to the rim
     for (let i = 0; i < n; i++) {
       const p = lerp3(a, b, i / n), q = lerp3(a, b, (i + 1) / n), pl = lerp3(al, bl, i / n), ql = lerp3(al, bl, (i + 1) / n), dim = 0.45 + 0.55 * smooth(0, 0.5, i / n), di2 = 0.45 + 0.55 * smooth(0, 0.5, (i + 1) / n);
@@ -537,11 +540,11 @@ export function buildCockpit(id, model) {
       t.quad(p, q, cap(q), cap(p), mul(wall, 0.75), mul(wall, 0.4));
     }
     t.quad([b[0], floor, b[2]], [s * sill(zR).w * 0.97, floor, b[2]], cap(b), b, deep, mul(wall, 0.6)); t.quad(bl, [b[0], bl[1], b[2]], b, b, mul(wall, 0.4)); t.quad(al, bl, [bl[0], floor, bl[2]], [al[0], floor, al[2]], mul(wall, 0.4), deep);
-    t.k = KIND.rubber; t.tube([a, lerp3(a, b, 0.33), lerp3(a, b, 0.66), b], 0.0075, 6, mul(C.cloth, 1.8)); t.k = 0;                   // a rubber roll along its edge
+    t.k = KIND.rubber; t.tube([a, lerp3(a, b, 0.33), lerp3(a, b, 0.66), b], 0.0075, 5, mul(C.cloth, 1.8)); t.k = 0;                   // a rubber roll along its edge
     const L = Math.hypot(...sub(b, a)); t.at = s > 0 ? frameAt(a, sub(b, a), mul(dn, -1)) : frameAt(b, sub(a, b), mul(dn, -1));
     const X = u => s > 0 ? u * L : (1 - u) * L;
     for (let r = 0; r < 3; r++) for (let i = 0; i < 5; i++) {
-      const u = 0.13 + i * 0.165, y = -0.034 - r * 0.048; if (s < 0 && r > 0 && i < 2) continue;                                       // (the undercarriage handle's place)
+      const u = 0.13 + i * 0.165, y = -0.034 - r * 0.048; if (r > 0 && (i === 0 || (s < 0 && i < 3))) continue;                      // (what stands proud there would cover the panel's own screens; and the undercarriage handle's place)
       if (r === 0 && s > 0) { t.k = KIND.lamp; t.key(X(u), y, 0.014, 0.007, 0, 0.004, mul(i === 3 ? C.amber : i === 1 ? C.red : C.green, i === 3 ? 0.8 : 0.4)); }
       else if (r === 2) { t.k = KIND.rubber; t.knob(X(u), y, 0.0125, 0, 0.018, mul(C.sw, 0.3)); }
       else if (modern) { t.k = KIND.screen; t.key(X(u), y, 0.011, 0.009, 0, 0.007, i === 2 ? C.white : mul(C.sw, 0.55)); }
@@ -549,14 +552,14 @@ export function buildCockpit(id, model) {
       t.k = 0; if (r) t.quad([X(u) - 0.013, y + 0.0165, 0.001], [X(u) + 0.013, y + 0.0165, 0.001], [X(u) + 0.013, y + 0.021, 0.001], [X(u) - 0.013, y + 0.021, 0.001], mul(C.white, 0.5));
     }
     if (s < 0) { // the undercarriage handle: a lever with a wheel on its end
-      t.k = KIND.metal; t.box(X(0.21) - 0.016, X(0.21) + 0.016, -0.15, -0.055, 0, 0.003, C.black); t.tube([[X(0.21), -0.14, 0.004], [X(0.21), -0.085, 0.04]], 0.0045, 6, C.worn);
-      t.k = KIND.rubber; t.tube([[X(0.21) - 0.009, -0.078, 0.046], [X(0.21) + 0.009, -0.078, 0.046]], 0.013, 10, mul(C.red, early ? 0.4 : 0.6), [0, 1, 0], 3); t.k = 0;
+      t.k = KIND.metal; t.box(X(0.42) - 0.016, X(0.42) + 0.016, -0.165, -0.07, 0, 0.003, C.black); t.tube([[X(0.42), -0.15, 0.004], [X(0.42), -0.1, 0.036]], 0.0045, 6, C.worn);
+      t.k = KIND.rubber; t.tube([[X(0.42) - 0.009, -0.093, 0.041], [X(0.42) + 0.009, -0.093, 0.041]], 0.013, 10, mul(C.red, early ? 0.4 : 0.6), [0, 1, 0], 3); t.k = 0;
     }
     t.at = null;
   }
 
   // ---- side consoles with rows of switches, the seat, and what stands on the coaming
-  const cw = Math.min(xw(-0.5), xw(-0.1), xw(0.2)), cy = -0.6;
+  const cw = Math.min(xi(-0.5), xi(-0.1), xi(0.2)), cy = -0.6;
   for (const s of [1, -1]) {
     t.box(Math.min(s * cw, s * (cw - 0.13)), Math.max(s * cw, s * (cw - 0.13)), floor, cy, -pz + 0.2, 0.26, mul(wall, 1.1), deep);
     for (let i = 0; i < 4; i++) {
@@ -683,7 +686,7 @@ export function buildCockpit(id, model) {
   }
   // ---- the levers, and the pilot's hands on them: the left on the throttle, on top of the left quarter panel; the right
   // on a stick between the knees, or on a short one on the right quarter panel
-  const lever = (kind, base, at, lean, s, elbow) => ({ base: abs(base), top: abs(at), geometry: leverWithHand(kind, base, at, lean, s, S, elbow) });
+  const lever = (kind, base, at, lean, s, elbow) => ({ base: abs(base), top: abs(at), geometry: leverWithHand(kind, base, at, lean, s, S, elbow).translate(...abs(base)) });      // (its shape is in the aircraft's coordinates like everything else)
   const onQuarter = (s, u, out, h) => { const p = top(s, u); return [p[0] + s * out, p[1] + h, p[2]]; };
   const tl = onQuarter(-1, 0.52, 0.016, 0.052), throttle = lever('throttle', [tl[0], tl[1] - 0.14, tl[2] + 0.02], tl, [0.32, 0.85, -0.32], -1, [-0.26, -0.6, -0.17]);
   let stick;

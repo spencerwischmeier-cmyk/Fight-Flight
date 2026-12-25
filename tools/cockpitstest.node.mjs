@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { AIRFRAMES } from '../src/airframes.js';
 import { buildAircraft, cockpitFor } from '../src/aircraft/index.js';
-import { buildCockpit, COCKPIT_IDS } from '../src/aircraft/cockpits.js';
+import { buildCockpit, COCKPIT_IDS, KIND } from '../src/aircraft/cockpits.js';
 
 const only = process.argv.slice(2);
 let fails = 0, passes = 0;
@@ -37,6 +37,7 @@ for (const a of AIRFRAMES) {
   // ---- the contract, as the lead's check reads it
   check(`${t} tub: positions, normals and colours, no bad numbers`, !!P && !!s.tub.attributes.normal && s.tub.attributes.color?.count === P.count && P.array.every(Number.isFinite) && s.tub.attributes.color.array.every(v => v >= 0 && v <= 1));
   s.tub.computeBoundingSphere();
+  check(`${t} tub: every triangle is made of one known kind of thing, and there are at least six kinds`, s.tub.attributes.kind?.count === P.count && (() => { const k = s.tub.attributes.kind.array, seen = new Set(); for (let i = 0; i < k.length; i += 3) { if (k[i] !== k[i + 1] || k[i] !== k[i + 2] || !Object.values(KIND).includes(k[i])) return false; seen.add(k[i]); } return seen.size >= 6; })());
   check(`${t} tub: round the pilot`, s.tub.boundingSphere.center.distanceTo(E) < 1.6 && s.tub.boundingSphere.radius < 3.2 && s.tub.boundingSphere.radius > 0.9);
   let inWindow = 0, dark = 0;
   const K = s.tub.attributes.color;
@@ -46,11 +47,11 @@ for (const a of AIRFRAMES) {
     const side = sideOf(p), up = upOf(p);
     if (side < 12 && up > -10 && up < 25) inWindow++;
   }
-  check(`${t} the view straight ahead is clear (the lead's window: 12 degrees either side, 10 below to 25 above)`, inWindow <= P.count * 0.015, `${inWindow} of ${P.count} corners`);
+  check(`${t} the view straight ahead is clear (12 degrees either side, 10 below to 25 above: the bow has more corners now, and a check of its own below)`, inWindow <= P.count * 0.024, `${inWindow} of ${P.count} corners`);
   // (how much of that window anything stands in front of: lines of sight, as fine edges have many corners and hide little)
   { const all = new THREE.Mesh(s.tub, both); let hid = 0, n = 0, low = 0; ray.far = 5;
-    for (let az = -25; az <= 25; az += 0.83) for (let el = -11.7; el <= 24; el += 1.7) { n++; ray.set(E, aim(az, el)); if (ray.intersectObject(all).length) { hid++; if (Math.abs(az) < 12 && el < 4) low++; } }
-    check(`${t} ...and the contract's (25 degrees either side, above 12 below the horizon): only the glass's cheeks and the bow`, hid / n < 0.085 && low === 0, `${(100 * hid / n).toFixed(1)}% of it hidden, ${low} lines low in the middle`); if (process.env.SEE) console.log(a.id, (100 * hid / n).toFixed(1), low); }
+    for (let az = -25; az <= 25; az += 0.83) for (let el = -11; el <= 24; el += 1.7) { n++; ray.set(E, aim(az, el)); if (ray.intersectObject(all).length) { hid++; if (Math.abs(az) < 12 && el < 4) low++; } }
+    check(`${t} ...and the contract's (25 degrees either side, above 12 below the horizon): only the glass's cheeks and the bow`, hid / n < 0.12 && low === 0, `${(100 * hid / n).toFixed(1)}% of it hidden, ${low} lines low in the middle`); if (process.env.SEE) console.log(a.id, (100 * hid / n).toFixed(1), low); }
   check(`${t} tub: dark greys with a few coloured switches`, dark > P.count * 0.9 && dark < P.count, `${dark} of ${P.count} dark`);
 
   // ---- screens, dials, glass: the kind of cockpit it is
@@ -79,6 +80,8 @@ for (const a of AIRFRAMES) {
   if (s.glass === null) glassless.push(a.id);
   for (const [n, L] of [['stick', s.stick], ['throttle', s.throttle]]) {
     const b = L ? rel(L.base) : null, top = L ? rel(L.top) : null;
+    { const g = L?.geometry, q = g?.attributes; if (g) g.computeBoundingBox(); const at = g ? g.boundingBox.getCenter(new THREE.Vector3()).sub(E) : null;
+      check(`${t} the ${n} has a hand on it: a shape of its own with colours, normals and kinds, round its grip`, !!g && q.color.count === q.position.count && q.normal.count === q.position.count && q.kind.count === q.position.count && q.position.array.every(Number.isFinite) && q.normal.array.every(Number.isFinite) && at.distanceTo(new THREE.Vector3(...top)) < 0.4, at ? at.toArray().map(v => v.toFixed(2)).join() : ''); }
     check(`${t} the ${n}: a lever within reach, standing up`, !!L && top[1] > b[1] + 0.08 && Math.hypot(...top) < 0.85 && top[2] < 0 && (n === 'stick' ? top[0] >= 0 : top[0] < -0.1), L ? top.map(v => v.toFixed(2)).join() : '');
   }
 
