@@ -6,6 +6,7 @@
 // where the ground is. The meshes live in the jet's own scene, so land and jets hide each other properly.
 import * as THREE from 'three';
 import { game, on, emit } from './game.js';
+import { leanMap } from './textures.js';
 import { SEEN_DEPTH, buildIslands, shadeIsland, heightAt, landBetween, nearestCopy, findBase, levelPad, findHeadland } from './island-shape.js';
 import { SKIES, duskFrom } from './sky.js';
 import { skyFade } from './sky-fade.js';
@@ -17,7 +18,6 @@ import { Trees } from './trees.js';
 import { AIR_VERT, AIR_FRAG, airMesh, archMesh, archTop, archBetween, archNear, keepOut, publish } from './gorge.js';
 import { makeGround } from './ground.js';
 import { Life } from './life.js';
-import { leanMap } from './textures.js';
 import { CRAGS, findFeet, buildCrags } from './crags.js';
 import { FIELD, FIELD_GLSL, layoutBase, builder, buildField, buildLighthouse, fieldLamps, lighthouseLamps } from './base.js';
 

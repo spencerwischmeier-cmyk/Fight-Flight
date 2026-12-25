@@ -299,3 +299,7 @@ export function leanMap(m) {
   });
   return m;
 }
+// The weather in use shows the tables of the map it wears, without having them worked out for that.
+export function lendTables(weather, map) {
+  for (const name of ['cov', 'top']) Object.defineProperty(weather, name, { configurable: true, get: () => map[name], set(v) { Object.defineProperty(weather, name, { configurable: true, writable: true, value: v }); } });
+}

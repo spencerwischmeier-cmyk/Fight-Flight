@@ -1,6 +1,6 @@
 // The scenery: sky, sea and clouds, drawn as a few full-screen passes.
 import * as THREE from 'three';
-import { Pass, makeWeather, makeWaves, makeNoise2D, makeNoise3D } from './textures.js';
+import { Pass, makeWeather, makeWaves, makeNoise2D, makeNoise3D, lendTables } from './textures.js';
 import { BACKGROUND_FRAG, CLOUDS_FRAG, CLOUD_ACCUM_FRAG } from './shaders.js';
 
 // What the clouds may cost: the picture is `cloudScale` times smaller each way than the screen's, a ray takes at most
@@ -163,7 +163,7 @@ export class World {
   setClouds(map, look = {}) {
     const w = this.weather;
     if (map && map.data !== w.texture.image.data) {
-      w.cov = map.cov; w.top = map.top;
+      lendTables(w, map);
       w.texture.image.data = map.data; w.texture.needsUpdate = true;
     }
     this.cloudLift = look.lift ?? 0; this.cloudDense = this.fullDense = look.dense ?? 1; this.cloudFill = look.fill ?? 0; this.cloudRag = look.ragged ?? 0;
