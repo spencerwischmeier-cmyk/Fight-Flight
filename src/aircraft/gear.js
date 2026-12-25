@@ -180,12 +180,12 @@ function legPoints({ top, foot, r, w, wheels, side, tube, lamp }) {
 
 // Five dark openings on each face of a wheel's hub, of one piece with the black tyre: so the wheel is seen to turn, and a
 // fifth of a turn looks the same again (src/aircraft/touch.js goes round in fifths). `feet`: [x, y, z] under each wheel. 20 triangles a wheel.
-export const FIFTH = Math.PI * 2 / 5;
+export const FIFTH = Math.PI * 2 / 5, OPENING = [[0.31, 0.055], [0.31, -0.055], [0.485, -0.12], [0.485, 0.12]];      // (the four corners of one: how far from the axle, and to either side, in wheel radii)
 function wheelHoles(feet, r, w) {
   const pos = [], nor = [], uv = [], idx = [], h = w / 2;
   for (const c of feet) for (const s of [-1, 1]) for (let k = 0; k < 5; k++) {
     const n = pos.length / 3;
-    for (const [at, half] of [[0.31, 0.055], [0.31, -0.055], [0.485, -0.12], [0.485, 0.12]]) { const a = k * FIFTH + half / at; pos.push(c[0] + s * (h * (0.5 + 0.1 * (at - 0.27) / 0.256) + 0.004), c[1] + r + r * at * Math.cos(a), c[2] + r * at * Math.sin(a)); nor.push(s, 0, 0); uv.push(0.985, 0.985); }
+    for (const [at, half] of OPENING) { const a = k * FIFTH + half / at; pos.push(c[0] + s * (h * (0.5 + 0.1 * (at - 0.27) / 0.256) + 0.004), c[1] + r + r * at * Math.cos(a), c[2] + r * at * Math.sin(a)); nor.push(s, 0, 0); uv.push(0.985, 0.985); }
     idx.push(...(s > 0 ? [n, n + 1, n + 2, n, n + 2, n + 3] : [n, n + 2, n + 1, n, n + 3, n + 2]));
   }
   const g = new THREE.BufferGeometry();

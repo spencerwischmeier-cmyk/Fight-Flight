@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { on, game } from '../game.js';
 import { SQUAT, leanOnNose } from './hook.js';
-import { FIFTH, wheelOf } from './gear.js';
+import { FIFTH, OPENING, wheelOf } from './gear.js';
 
 export const HANG = 0.11, DEEPEST = 0.18;              // how much longer a leg hangs than it stands, and the most it gives, in metres
 const SPRING = 8, DAMP = 0.38, SHOWN = 24;             // (rad/s; and the fastest a wheel is SHOWN to turn: quicker, its holes would seem to stand or run backward)
@@ -81,21 +81,23 @@ export class Touch {
     if (!this.glow || this.glow.userData.of !== model) this._ring(group, model);
     if (!this.glow) return;
     if (this.glow.parent !== group) group.add(this.glow);
-    this.glow.visible = true; this.glow.position.y = press; this.glow.material.color.setRGB(1.5 * lit, 0.16 * lit * lit, 0.02 * lit * lit);
+    this.glow.visible = true; this.glow.position.y = this.glow.userData.y + press; this.glow.rotation.x = -this.a; this.glow.material.color.setRGB(0.34 * lit, 0.026 * lit * lit, 0.004 * lit * lit);
   }
   _ring(group, model) {
     if (this.glow) { this.glow.parent?.remove(this.glow); this.glow.geometry.dispose(); this.glow.material.dispose(); this.glow = null; }
     const W = wheelOf(model.id), gear = model.anchors?.gear; if (!W || !(gear?.length >= 3)) return;
-    const back = gear.reduce((a, p) => Math.max(a, p.z), -Infinity), pos = [], col = [], idx = [], N = 14;
-    for (const c of gear) if (c.z > back - 0.5) for (const s of [-1, 1]) {
+    // (seen through the openings of the hubs, turning with them: both main wheels are on one line, so one mesh on that line does for both. And a faint light on the hub round them)
+    const at = gear.reduce((a, p) => (p.z > a.z ? p : a)), pos = [], col = [], idx = [], N = 15;
+    for (const c of gear) if (c.z > at.z - 0.5) for (const s of [-1, 1]) {
+      for (let k = 0; k < 5; k++) { const n = pos.length / 3; for (const [r, half] of OPENING) { const a = k * FIFTH + half / r; pos.push(c.x + s * (W.w * 0.31 + 0.008), r * W.r * Math.cos(a), r * W.r * Math.sin(a)); const v = r < 0.4 ? 1 : 0.55; col.push(v, v, v); } idx.push(n, n + 1, n + 2, n, n + 2, n + 3); }
       const n = pos.length / 3;
-      for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2; for (const [r, v] of [[0.24, 0.5], [0.36, 1], [0.55, 0]]) { pos.push(c.x + s * (W.w * 0.31 + 0.008), c.y + W.r + Math.cos(a) * r * W.r, c.z + Math.sin(a) * r * W.r); col.push(v, v, v); } }
+      for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2; for (const [r, v] of [[0.22, 0], [0.38, 0.07], [0.55, 0]]) { pos.push(c.x + s * (W.w * 0.31 + 0.01), Math.cos(a) * r * W.r, Math.sin(a) * r * W.r); col.push(v, v, v); } }
       for (let i = 0; i < N; i++) for (let j = 0; j < 2; j++) { const q = n + i * 3 + j; idx.push(q, q + 1, q + 3, q + 1, q + 4, q + 3); }
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
     const m = this.glow = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
-    m.name = 'hot-brakes'; m.userData.of = model; m.frustumCulled = false; group.add(m);
+    m.name = 'hot-brakes'; m.userData.of = model; m.userData.y = at.y + W.r; m.position.z = at.z; m.frustumCulled = false; group.add(m);
   }
   // He missed the wires: the hook drags along her deck and throws sparks until he is off the end.
   sparks(dt, flight, group, model) {
