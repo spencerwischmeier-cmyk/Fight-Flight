@@ -129,6 +129,8 @@ export class Flight {
     this.shift = new THREE.Vector3();            // set when the world wraps, so trails can follow
     // what the jet is touching this step, when flight.walls held it off sheer rock (src/scrape.js reads it): the way out of the
     // rock (a unit vector), how straight into it the jet was going (0 along it, 1 head on), and where and which way that was
+    this.rocky = false;                          // between the gorge's walls (main.js looks ten times a second)
+    this.elbow = 12;                             // the room the jet keeps from a sheer face there, metres
     this.rub = { on: false, x: 0, y: 0, z: 0, into: 0, at: new THREE.Vector3(), way: new THREE.Vector3() };
     // ---- for the moving parts, the eye, the ear and the hands (docs/FEEL.md): all read only, worked out every frame
     this.path = new THREE.Vector3(0, 0, -1);     // the way the jet is really going: it follows the nose a moment behind
@@ -441,7 +443,7 @@ export class Flight {
   // The walls know the jet as a point with room under it, and a sheer face can be five metres from that point: half a wing deep.
   // So feel all round for rock at the jet's own height, a wing and a little more away, and step off from it.
   _elbow() {
-    const P = this.pos, g = this.ground, W = 11; let moved = false;
+    const P = this.pos, g = this.ground, W = this.elbow; let moved = false;
     for (let n = 0; n < 6; n++) {
       let x = 0, z = 0;
       for (let i = 0; i < 8; i++) { const c = Math.cos(i * Math.PI / 4) * W, s = Math.sin(i * Math.PI / 4) * W; if (g(P.x + c, P.z + s) > P.y - 3) { x -= c; z -= s; } }

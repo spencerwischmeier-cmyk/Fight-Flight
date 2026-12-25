@@ -7,9 +7,9 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const near = (d, W = 65536) => d - W * Math.round(d / W);
 
 // headOn: this straight into the rock (0.6 is 37 degrees off the wall) and faster than `fatal` m/s toward it ends the jet, if there is
-// rock and nothing else in front of it. brush + knock x (m/s toward the rock): what a first touch costs. grind: armour a second at
+// rock and nothing else in front of it (already sliding along the wall, it takes `rubbing`: 49 degrees). brush + knock x (m/s toward the rock): what a first touch costs. grind: armour a second at
 // 260 m/s. rest: seconds clear of the rock before the next touch counts as a new one.
-export const ROCK = { headOn: 0.6, fatal: 90, brush: 2, knock: 0.15, most: 30, grind: 7, rest: 0.45 };
+export const ROCK = { headOn: 0.6, rubbing: 0.75, fatal: 90, brush: 2, knock: 0.15, most: 30, grind: 7, rest: 0.45 };
 
 // Is (x, y, z), in world metres, inside the ground or an arch?
 export function solidAt(ground, x, y, z, room = 0) {
@@ -35,7 +35,7 @@ export class Scrape {
     // (half a second's grace after a brush at a slant: the wall is turning the nose along itself just then)
     if (fresh || r.into >= ROCK.headOn) this.into = this._into(r, ground); else this.into = r.into;
     this.clear = 0; this.closing = v * this.into;
-    if ((fresh || this.time >= this.grace) && this.into >= ROCK.headOn && this.closing >= ROCK.fatal && this._rockAhead(r, ground)) { this.cost = 100; return 'crash'; }
+    if ((fresh || this.time >= this.grace) && this.into >= (fresh ? ROCK.headOn : ROCK.rubbing) && this.closing >= ROCK.fatal && this._rockAhead(r, ground)) { this.cost = 100; return 'crash'; }
     if (fresh) { this.time = 0; this.owed = 0; this.grace = this.into < ROCK.headOn ? 0.5 : 0; this.cost = Math.min(ROCK.most, ROCK.brush + ROCK.knock * this.closing); return 'touch'; }
     this.time += dt;
     this.owed += ROCK.grind * dt * clamp(v / 260, 0.4, 2);

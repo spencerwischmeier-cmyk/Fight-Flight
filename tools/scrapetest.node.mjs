@@ -8,6 +8,14 @@ import { Scrape, between, rockSoon, solidAt } from '../src/scrape.js';
 let fails = 0;
 const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, extra); };
 const islands = buildIslands(), isl = islands.find(i => i.kind === 'gorge'), ground = (x, z) => heightAt(islands, x, z);
+// the ground as it is DRAWN: two flat triangles a square, split the way scenery.js splits them. On a sheer face it stands up to ten metres off heightAt's smooth one
+const drawn = (x, z) => {
+  const { n, cell, h, radius } = isl, u = (x - isl.x + radius) / cell, v = (z - isl.z + radius) / cell, i = Math.floor(u), j = Math.floor(v), s = u - i, t = v - j;
+  if (i < 0 || j < 0 || i >= n || j >= n) return ground(x, z);
+  const o = j * (n + 1) + i, a = h[o], b = h[o + 1], c = h[o + n + 1], d = h[o + n + 2];
+  if (Math.abs(a - d) < Math.abs(b - c)) return s > t ? a + (b - a) * s + (d - b) * t : a + (d - c) * s + (c - a) * t;
+  return s + t < 1 ? a + (b - a) * s + (c - a) * t : d + (c - d) * (1 - s) + (b - d) * (1 - t);
+};
 const line = publish(isl, ground, airMesh((x, z) => ground(isl.x + x, isl.z + z)).falls), DEG = Math.PI / 180;
 const key = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false };
 const jet = (x, y, z, hdg, speed) => {
@@ -116,7 +124,7 @@ for (const [i, a] of line.arches.entries()) {
       for (let s = 0; s < 0.75; s += 0.05) if (solidAt(ground, c.x + (q.x - c.x) * s, c.y + (q.y - c.y) * s, c.z + (q.z - c.z) * s)) hid = true;
       frames++; if (hid) seen++;
       if (f.rub.on) near++;
-      for (const t of [-6.7, 6.7]) if (ground(q.x + f.right.x * t, q.z + f.right.z * t) > q.y + f.right.y * t) wing++;
+      for (const t of [-6.7, 6.7]) if (drawn(q.x + f.right.x * t, q.z + f.right.z * t) > q.y + f.right.y * t) wing++;
       now.subVectors(c, q); if (k > 3) jolt = Math.max(jolt, now.distanceTo(was)); was.copy(now);
       cam.updateMatrixWorld(); off = Math.max(off, Math.abs(q.clone().project(cam).x));
     }

@@ -434,6 +434,7 @@ function lowOverLand() {
   wasGoing = h; wasAt = simTime;
   const walls = between(game.scenery.gorge, p);
   flight.rocky = rock.judge(walls, simTime);
+  flight.elbow = world.qualityName === 'smooth' ? 22 : 12;      // ("Smoothest" draws the walls from every other point: they stand further out than they are)
   if (walls) return rockSoon(flight, ground, gone > 0.05 && gone < 0.5 ? swung / gone : 0);
   const here = ground(p.x, p.z);
   if (here > 1 && p.y - here < 90 && f.y < 0.08) return true;
@@ -1002,7 +1003,7 @@ function installTestHook() {
       combat.setEnabled(false); combat.enabled = !!o.waves; combat.waveTimer = 0.1;
       const P = combat.player;
       Object.assign(P, { damage: o.damage ?? 0, dead: false, invuln: 0, ammo: 60, flares: 3, flareT: 0, kills: 0, losses: 0 }); P.rails[0] = P.rails[1] = 0;
-      combat.wave = 0;
+      combat.wave = 0; rock.clear = 9;
       for (const p of combat.parts) p.alive = false;
       (o.enemies ?? []).forEach((d, i) => {
         const e = combat.enemies[i];
@@ -1047,6 +1048,7 @@ function installTestHook() {
       };
       const step = (drawIt, i) => {
         if (o.pilot) pilot();
+        flight.rocky = between(game.scenery?.gorge, flight.pos);
         flight.update(1 / 60, combat.player.dead ? still : inp);
         if (flight.shift.lengthSq() > 0) combat.shift(flight.shift);
         jet.update(1 / 60, flight);
@@ -1055,6 +1057,7 @@ function installTestHook() {
         if (o.flare && i === o.flare) combat.flare();
         if (o.explode && i === (o.explodeAt ?? 0)) combat.explode(local(...o.explode), 1.3);
         combat.update(1 / 60, inp, simTime);
+        scraping(1 / 60);
         simTime += 1 / 60;
         rig.update(1 / 60, flight, idle, world.width / world.height, lookAt(inp));
         if (rig.mode === 'cockpit') jet.cockpit.update(flight, combat);
