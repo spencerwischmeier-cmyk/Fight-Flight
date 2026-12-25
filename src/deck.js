@@ -117,7 +117,7 @@ export class DeckApproach extends Approach {
     if (this.stopped) { const b = 1.7 * smooth(0.1, 1.5, t - this.stopped); this.u -= b - this.back; this.back = b; this.hook = 1 - smooth(0.9, 1.7, t - this.stopped); }
     this.psi *= 1 - ease(dt, 3); this.bank *= 1 - ease(dt, 8);
     this.squat = this.caught ? smooth(0, 0.35, t - this.caught) * (this.stopped ? 1 - smooth(0, 0.4, t - this.stopped) : 1) : 0;
-    this.pitch = this.touchPitch + (this.stance.sit - this.touchPitch) * smooth(0.05, 0.5, t) - 1.3 * DEG * this.squat;
+    this.pitch = this.touchPitch + (this.stance.sit - this.touchPitch) * smooth(0.05, 0.5, t);
     if (!news && !this.nose && t > 0.45) { this.nose = true; news = 'nose'; }
     if (this.stopped && t > this.stopped + 1.9) { this.phase = 'done'; return 'done'; }
     return news;
@@ -161,10 +161,10 @@ export function holdWire(A) {
 export const CAT = {
   down: 0.35, tight: 0.85,       // the shuttle takes up the slack: the nose goes down
   burn: 0.95,                    // the burner lights
-  nod: 1.75,                     // the nose dips once more: he is ready
+  nod: 1.75,                     // the nose dips the rest of the way: he is ready
   go: 2.35, stroke: 2.15,        // and off he goes, two seconds down the deck
   climb: 3.4,                    // seconds of film after the bow
-  dip: 1.5 * DEG, nose: 9 * DEG, sink: 2.6 * DEG, up: 9 * DEG,
+  nose: 9 * DEG, sink: 2.6 * DEG, up: 9 * DEG,
   step: 1 / 120,
 };
 export function launch({ ship, wheels, stall = 90, size } = {}) {
@@ -174,8 +174,8 @@ export function launch({ ship, wheels, stall = 90, size } = {}) {
   const over = C.go + C.stroke, end = over + C.climb, gearUp = over + 1.2;
   const speedAt = t => (t < C.go ? 0 : t < over ? acc * (t - C.go) : v1 + 15 * (t - over));
   const climbAt = t => -C.sink * smooth(over, over + 0.45, t) * (1 - smooth(over + 0.5, over + 1.2, t)) + C.up * smooth(over + 0.7, over + 2.4, t);
-  const squatAt = t => smooth(C.down, C.tight, t) * (1 - smooth(over - 0.02, over + 0.16, t));
-  const pitchAt = t => { const n = (t - C.nod) / 0.45; return st.sit - C.dip * squatAt(t) - (n > 0 && n < 1 ? 0.55 * DEG * Math.sin(Math.PI * n) : 0) + C.nose * smooth(over + 0.02, over + 1, t) + 0.5 * Math.max(0, climbAt(t)); };
+  const squatAt = t => (0.72 * smooth(C.down, C.tight, t) + 0.28 * smooth(C.nod, C.nod + 0.25, t)) * (1 - smooth(over - 0.02, over + 0.16, t));      // (`flight.squat`: src/jet.js leans the aircraft on its shortened nose leg)
+  const pitchAt = t => st.sit + C.nose * smooth(over + 0.02, over + 1, t) + 0.5 * Math.max(0, climbAt(t));
   const n = Math.ceil((end - over) / C.step) + 2, along = new Float32Array(n), up = new Float32Array(n);
   along[0] = len;
   for (let i = 1; i < n; i++) { const tm = over + (i - 0.5) * C.step, v = speedAt(tm), g = climbAt(tm); along[i] = along[i - 1] + v * Math.cos(g) * C.step; up[i] = up[i - 1] + v * Math.sin(g) * C.step; }
