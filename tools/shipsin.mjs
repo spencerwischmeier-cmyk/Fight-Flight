@@ -1,0 +1,79 @@
+// The ships in a picture without a browser: tools/sceneryview.mjs draws the sea and the land with our own shaders; this puts the
+// carrier (or the cruiser's kit: any mesh of the fight's) into it, with the ships' own shader and a plain light (sun, sky, sea).
+//   node tools/sceneryview.mjs shots/x.png '[{"with":"./shipsin.mjs","ship":{"x":25600,"z":37000,"heading":0,"speed":12},"sky":"noon","at":[25700,60,37300],"look":[25600,20,37000]}]' 844 390 2
+// The sunlight and the ambient are the game's; what is missing against the browser: shadows, the sky's picture in shiny paint, glow.
+import * as THREE from 'three';
+import { game } from '../src/game.js';
+import { Flight } from '../src/flight.js';
+import { Combat } from '../src/combat.js';
+
+const VERT = `#include <common>
+attribute vec4 color; varying vec4 vTinted; varying vec3 vN; varying vec3 vW;
+#ifdef USE_INSTANCING
+attribute vec3 instanceColor;
+#endif
+void main() {
+  vec3 n = normal; vTinted = color;
+  #include <begin_vertex>
+  vec4 p = vec4(transformed, 1.0);
+  #ifdef USE_INSTANCING
+  p = instanceMatrix * p; n = mat3(instanceMatrix) * n; vTinted.rgb *= instanceColor;
+  #endif
+  #include <project_vertex>
+  vN = mat3(modelMatrix) * n; vW = (modelMatrix * p).xyz; gl_Position = projectionMatrix * modelViewMatrix * p;
+}`;
+const FRAG = `#include <common>
+varying vec4 vTinted; varying vec3 vN; varying vec3 vW; uniform vec3 uSunTo, uSunIs, uUp, uDown; uniform float uRough, uMetal, uEnv;
+#define vColor vTinted.rgb
+uniform float uPlain;
+void main() {
+  vec4 diffuseColor = vTinted; vec3 totalEmissiveRadiance = vec3(0.0);
+  #include <color_fragment>
+  float roughnessFactor = uRough;
+  #include <roughnessmap_fragment>
+  vec3 normal = normalize(mat3(viewMatrix) * normalize(vN)), vViewPosition = -(viewMatrix * vec4(vW, 1.0)).xyz;          // (in the camera's space, as Three has it)
+  #include <normal_fragment_maps>
+  #include <emissivemap_fragment>
+  normal = normalize(transpose(mat3(viewMatrix)) * normal); vec3 V = normalize(cameraPosition - vW), H = normalize(V + uSunTo), base = diffuseColor.rgb * (1.0 - uMetal), F0 = mix(vec3(0.04), diffuseColor.rgb, uMetal);
+  float nl = max(dot(normal, uSunTo), 0.0), a = roughnessFactor * roughnessFactor, d = max(dot(normal, H), 0.0); d = d * d * (a * a - 1.0) + 1.0;
+  vec3 col = uSunIs * nl * (base / 3.14159 + F0 * a * a / (3.14159 * d * d) * 0.25);
+  vec3 sky = mix(uDown, uUp, normal.y * 0.5 + 0.5), R = reflect(-V, normal); float fr = pow(1.0 - max(dot(normal, V), 0.0), 5.0);
+  col += uEnv * (sky * base + mix(uDown, uUp, smoothstep(-0.2, 0.3, R.y)) * (F0 + (1.0 - F0) * fr * (1.0 - a) * 0.6) * (1.0 - 0.5 * a));
+  if (uPlain > 0.5) col = diffuseColor.rgb;
+  gl_FragColor = vec4(col + totalEmissiveRadiance, diffuseColor.a);
+  #include <dithering_fragment>
+}`;
+const REST = { common: '', begin_vertex: 'vec3 transformed = position;', project_vertex: '', color_fragment: '', roughnessmap_fragment: '', normal_fragment_maps: '', emissivemap_fragment: '', dithering_fragment: '' };
+let fight = null, put = null; const light = { uSunTo: { value: new THREE.Vector3() }, uSunIs: { value: new THREE.Vector3() }, uUp: { value: new THREE.Vector3() }, uDown: { value: new THREE.Vector3() } };
+const known = new Map();
+function drawn(m) {
+  if (m.isShaderMaterial) return m; if (known.has(m)) return known.get(m);
+  const sh = { uniforms: {}, vertexShader: VERT, fragmentShader: FRAG }; m.onBeforeCompile(sh);
+  for (const k of ['vertexShader', 'fragmentShader']) sh[k] = sh[k].replace(/#include <(\w+)>/g, (_, n) => REST[n] ?? '');
+  const s = new THREE.ShaderMaterial({ uniforms: { ...sh.uniforms, ...light, uRough: { value: m.roughness ?? 1 }, uMetal: { value: m.metalness ?? 0 }, uEnv: { value: 1 }, uPlain: { value: m.isMeshBasicMaterial ? 1 : 0 } }, vertexShader: sh.vertexShader, fragmentShader: sh.fragmentShader, transparent: m.transparent, depthWrite: m.depthWrite, side: m.side });
+  known.set(m, s); return s;
+}
+// before each picture: v.ship places the carrier, v.does (a line of JavaScript with C, G) does anything else to the fight
+export default function prepare({ scene, world, atmo, cam, v, time }) {
+  if (!fight) {
+    const flight = new Flight({ pitch: 0 }), far = game.jet.far; far.uHaze = { value: new THREE.Color() }; far.uSmoke = { value: new THREE.Vector3() };
+    const jet = { far, paint: { map: null, orm: null }, scene: new THREE.Scene() };
+    fight = new Combat({ jet, world: { noise: null, cloudAt: () => 0, cloudBetween: () => 0, shared: { uSunDir: { value: new THREE.Vector3(0, 1, 0) } } }, flight }); Object.assign(game, { flight, combat: fight }); put = jet.scene;
+  }
+  const e = atmo.sunIrradiance(2.6), a = atmo.ambSky, h = atmo.ambHorizon, F = game.jet.far, env = v.env ?? 2.6;
+  F.uHaze.value.setRGB(h[0], h[1], h[2]); F.uSmoke.value.set(a[0] * 3.2 + e[0] * 0.085, a[1] * 3.2 + e[1] * 0.085, a[2] * 3.2 + e[2] * 0.085);
+  light.uSunTo.value.copy(atmo.sunDir); light.uSunIs.value.set(e[0], e[1], e[2]); light.uUp.value.set(a[0], a[1], a[2]).multiplyScalar(env); light.uDown.value.set(h[0] * 0.25 + 0.01, h[1] * 0.3 + 0.02, h[2] * 0.35 + 0.03).multiplyScalar(env * 0.6);
+  if (v.does) new Function('C', 'G', 'THREE', v.does)(fight, game, THREE);
+  fight.player.pos.copy(cam.position); fight.lights = v.lights ?? (e[0] + e[1] < 1.2);
+  if (v.ship) { fight.carrier ?? 0; game.carrier.place(v.ship); game.carrier.speed = v.ship.speed ?? 12; }
+  if (v.ship) game.carrier.draw(cam, time); v.then && new Function('C', 'G', 'cam', 't', v.then)(fight, game, cam, time);
+  scene.children.filter(o => o.userData.ship).forEach(o => scene.remove(o));
+  put.updateMatrixWorld(); const all = []; put.traverse(o => { if (o.isMesh && o.geometry?.attributes.position) all.push(o); });
+  for (const o of all) {
+    let on = o.visible; for (let q = o.parent; q; q = q.parent) on &&= q.visible; if (!on || (o.isInstancedMesh && !o.count)) continue;
+    if (v.only ? !v.only.includes(o.name) : !(game.carrier.all.includes(o) || v.fight)) continue;
+    const c = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry.clone(), drawn(o.material), 1) : new THREE.Mesh(o.geometry, drawn(o.material));
+    if (o.isInstancedMesh) { c.instanceMatrix = o.instanceMatrix; c.count = o.count; c.geometry.setAttribute('instanceColor', new THREE.InstancedBufferAttribute((o.instanceColor?.array ?? new Float32Array(o.count * 3).fill(1)).slice(), 3)); }
+    c.name = o.name || 'ship'; c.matrixAutoUpdate = c.matrixWorldAutoUpdate = false; c.matrix.copy(o.matrixWorld); c.matrixWorld.copy(o.matrixWorld); c.frustumCulled = false; c.renderOrder = o.renderOrder; c.userData.ship = true; scene.add(c);
+  }
+}

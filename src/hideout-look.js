@@ -26,7 +26,14 @@ export function worksMaterial(far, life, lights) {
       .replace('#include <color_fragment>', `#include <color_fragment>
         {
           float kind = vTag.y, px = max(fwidth(vFarWorld.y), max(fwidth(vFarWorld.x), fwidth(vFarWorld.z)));
-          if (kind < -2.5) {
+          if (kind < -3.5) {
+            // a road in the snow (its colour is where one is on it: across from -1 to 1, along in metres): packed and grey, torn at
+            // the edges, two pairs of ruts with the marks of the cleats in them
+            float u = vColor.r, m = vColor.g, show = 1.0 - smoothstep(0.12, 0.6, px), rough = lumps(vAt * 0.55), grit = lumps(vAt * 2.6);
+            if ((1.0 - abs(u)) * 1.9 < rough * 0.9 + grit * 0.35 * show) discard;
+            float x = u * 4.2 + 0.5 * sin(m * 0.09), rut = max(exp(-pow((abs(x) - 1.15) / 0.34, 2.0)), 0.7 * exp(-pow((abs(x - 0.9) - 1.15) / 0.3, 2.0))), cleat = mix(0.8, step(0.45, fract(m / 0.5)) * 0.5 + 0.5, show);
+            diffuseColor.rgb = mix(vec3(0.43, 0.46, 0.53), vec3(0.17, 0.19, 0.235), clamp(rut * cleat + 0.25 * grit, 0.0, 1.0)) * (0.84 + 0.3 * rough);
+          } else if (kind < -2.5) {
             // netting: holes and tufts, closed up into one dull green before they are finer than a pixel
             float show = 1.0 - smoothstep(0.15, 0.6, px);
             float tuft = lumps(vAt * 1.6), mesh = sin(vAt.x * 5.2 + vAt.y * 4.1) * sin(vAt.z * 5.2 - vAt.y * 4.1);
@@ -46,6 +53,10 @@ export function worksMaterial(far, life, lights) {
             float run = lumps(vec3((vFarWorld.x + vFarWorld.z) * 0.16, vFarWorld.y * 0.02, 9.0));
             sand *= mix(1.0, 0.55, smoothstep(0.52, 0.78, run)) * (0.62 + 0.38 * smoothstep(0.0, 130.0, vFarWorld.y));
             diffuseColor.rgb = sand * clamp(vColor.g / 0.295, 0.35, 1.25) * 1.75;
+          } else if (kind < 0.01) {
+            // paint that has stood in the weather, streaked down the walls; snow, wind-packed, never one white
+            float snow = step(0.6, vColor.r) * step(vColor.r, vColor.b), wear = lumps(vAt * mix(vec3(0.7, 0.16, 0.7), vec3(0.32, 0.5, 0.32), snow));
+            diffuseColor.rgb *= mix(0.74 + 0.5 * wear, 0.86 + 0.24 * wear, snow);
           }
           diffuseColor.rgb *= vTag.x < 0.999 ? mix(0.1, 1.0, vTag.x) : 1.0;
         }`)

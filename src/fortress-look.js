@@ -3,14 +3,96 @@
 import * as THREE from 'three';
 import { withFar } from './effects.js';
 import { PARTS, CORE, BREAK, buildFortressHull, buildFortressPiece } from './fortress-shape.js';
+import { DECK as FLAT } from './carrier-shape.js';
 
 export const PART_SLOTS = PARTS.length + 1;          // (slot 0 is the ship itself)
+
+// The carrier's flight deck, worked out where it is looked at (metres of the ship's own; no picture): the landing run's
+// lines and lamps, two catapults, the line nobody parks over, lifts, rubber, oil, and the eyes the aircraft are tied down to.
+// (what is finer than a pixel is measured before the question whether this is deck at all: only the deck pays for the rest)
+const g1 = x => x.toFixed(4);
+export const FLIGHT_DECK = `
+            float flat_ = step(0.9, vFace.y) * step(${g1(FLAT.y - 0.05)}, vShip.y) * step(vShip.y, ${g1(FLAT.y + 0.05)});
+            vec2 rel = vShip.xz - vec2(${g1(FLAT.run.x0)}, ${g1(FLAT.run.z0)}), sc = vec2(${g1(Math.sin(FLAT.angle))}, ${g1(Math.cos(FLAT.angle))});
+            float u = -dot(rel, sc), v = rel.x * sc.y - rel.y * sc.x, wu = fwidth(u) + 1e-3, wv = fwidth(v) + 1e-3, wx = fwidth(vShip.x) + 1e-3, wz = fwidth(vShip.z) + 1e-3, av = abs(v);
+            if (flat_ > 0.5) {
+            #define BAR(d, h, w) (clamp(((h) - abs(d)) / (w) + 0.5, 0.0, 1.0) * min(1.0, 2.0 * (h) / (w)))
+            float onRun = clamp((u + 4.0) / wu, 0.0, 1.0) * clamp((210.0 - u) / wu, 0.0, 1.0), n1 = fract(sin(dot(floor(vShip.xz / 6.1), vec2(12.99, 78.23))) * 43758.5);
+            float soft1 = sin(vShip.x * 0.21 + 1.7 * sin(vShip.z * 0.05)) * sin(vShip.z * 0.083 + 1.3 * sin(vShip.x * 0.11)), soft2 = sin(vShip.x * 1.3 + 2.0 * sin(vShip.z * 0.31)) * sin(vShip.z * 0.57 + 2.0 * sin(vShip.x * 0.23));
+            vec3 deck = diffuseColor.rgb * (0.94 + 0.12 * n1) * (1.0 + 0.16 * soft1 + 0.07 * soft2);
+            // rubber, thickest where the wheels first touch, and soot drawn back along the catapult
+            float tyre = exp(-pow((av - 1.7) / 1.25, 2.0)) + 0.5 * exp(-v * v / 26.0), streak = 0.72 + 0.28 * sin(v * 9.0 + sin(u * 0.07) * 1.5) * clamp(1.0 - wv * 3.0, 0.0, 1.0);
+            deck *= 1.0 - 0.62 * clamp(tyre, 0.0, 1.0) * streak * exp(-pow((u - 66.0) / 34.0, 2.0)) - 0.25 * exp(-v * v / 9.0) * onRun;
+            float cz = clamp((-40.0 - vShip.z) / wz, 0.0, 1.0) * clamp((vShip.z + 147.0) / wz, 0.0, 1.0), c1 = vShip.x - ${g1(FLAT.cat.x)}, c2 = vShip.x + 8.0;
+            deck *= 1.0 - 0.3 * cz * (exp(-c1 * c1 / 7.0) + 0.6 * exp(-c2 * c2 / 7.0));
+            // tie-down eyes, seen only from close by
+            vec2 eye = fract(vShip.xz / 2.6) * 2.6 - 1.3; float nearBy = clamp(1.0 - max(wx, wz) * 7.0, 0.0, 1.0); deck *= 1.0 - 0.55 * nearBy * (1.0 - smoothstep(0.09, 0.13, length(eye)));
+            // the island stands over its own foot
+            vec2 isle = max(abs(vShip.xz - vec2(26.7, 27.0)) - vec2(5.0, 23.0), 0.0); deck *= 1.0 - 0.5 * exp(-dot(isle, isle) / 5.0);
+            float worn = 0.72 + 0.28 * fract(sin(dot(floor(vShip.xz * 1.7), vec2(39.3, 11.1))) * 1753.5) * nearBy + 0.14 * soft2, white = 0.0, yellow = 0.0, red = 0.0;
+            white = max(white, BAR(av - 12.6, 0.42, wv) * onRun);
+            white = max(white, BAR(v, 0.42, wv) * onRun * step(0.42, fract(u / 15.0)));
+            white = max(white, BAR(av - 4.6, 0.26, wv) * onRun);
+            white = max(white, clamp((11.0 - abs(u - 9.0) - 4.0) / wu + 0.5, 0.0, 1.0) * step(av, 11.4) * step(1.0, av) * BAR(fract(v / 1.9) * 1.9 - 0.95, 0.52, wv));
+            float foul = v - 16.2 - 0.09 * max(0.0, 40.0 - u); red = BAR(foul, 0.34, wv) * onRun * clamp((196.0 - u) / wu, 0.0, 1.0); white = max(white, red * step(0.5, fract(u / 6.0))); red *= 1.0 - step(0.5, fract(u / 6.0));
+            yellow = max(yellow, BAR(vShip.x - 18.2, 0.16, wx) * step(vShip.z, 58.0) * step(-34.0, vShip.z));
+            white = max(white, cz * (BAR(abs(c1) - 1.15, 0.14, wx) + BAR(abs(c2) - 1.15, 0.14, wx)));
+            // lift edges: warning stripes round a rectangle
+            for (int i = 0; i < 2; i++) { vec2 lp = abs(vShip.xz - (i == 0 ? vec2(27.4, -60.0 + 21.0) : vec2(-34.0, 58.0))) - (i == 0 ? vec2(6.0, 9.5) : vec2(5.0, 9.5)); float rim = max(lp.x, lp.y); yellow = max(yellow, BAR(rim, 0.3, max(wx, wz)) * step(0.5, fract((vShip.x + vShip.z) / 2.2))); }
+            deck = mix(deck, vec3(0.62, 0.62, 0.57), clamp(white * worn, 0.0, 1.0)); deck = mix(deck, vec3(0.64, 0.4, 0.03), clamp(yellow * worn, 0.0, 1.0)); deck = mix(deck, vec3(0.42, 0.04, 0.025), clamp(red * worn, 0.0, 1.0));
+            // the catapults' slots: a steel lip and the dark between
+            deck = mix(deck, vec3(0.19), cz * max(BAR(c1, 0.34, wx), BAR(c2, 0.34, wx))); deck = mix(deck, vec3(0.012), cz * max(BAR(c1, 0.09, wx), BAR(c2, 0.09, wx)));
+            // the shield's bed, let into the deck
+            vec2 bed = abs(vShip.xz - vec2(${g1(FLAT.cat.x)}, ${g1(FLAT.shieldZ + 2.1)})) - vec2(5.6, 2.5); deck = mix(deck, vec3(0.1), step(max(bed.x, bed.y), 0.0) * 0.8); deck = mix(deck, vec3(0.02), BAR(max(bed.x, bed.y), 0.08, max(wx, wz)));
+            diffuseColor.rgb = deck;
+            // lamps let into the run, and after dark a pool of light from the island
+            float bulbs = BAR(length(vec2(v, mod(u + 6.0, 12.0) - 6.0)), 0.2, max(wu, wv)) + BAR(length(vec2(av - 12.6, mod(u, 12.0) - 6.0)), 0.18, max(wu, wv));
+            deckGlow = uLights * (vec3(3.4, 3.2, 2.6) * bulbs * onRun + vec3(1.0, 0.72, 0.42) * diffuseColor.rgb * 0.9 * exp(-max(0.0, 24.0 - vShip.x) / 9.0) * exp(-pow((vShip.z - 24.0) / 38.0, 2.0)));
+            }`;
+
+// Her sides and her island, worked out in the same way: doors, louvres, hose boxes, pipes and cable runs on the island's walls,
+// openings, gratings, ladders and draught marks on the hull, each with a lit edge and a shadow under it; nothing where they would
+// be finer than a pixel. Only on what is painted as plate (windows, figures and lamps keep their own faces).
+export const SHIP_SIDE = `
+            if (flat_ < 0.5) {
+              float isle = step(${g1(FLAT.y + 0.05)}, vShip.y), plain = (1.0 - step(vShip.x, 22.4) * step(vShip.y, 25.6) * isle * step(0.6, vFace.x)) * step(0.2, vColor.r) * step(vColor.r, 0.46) * step(vTag.y, 0.01) * step(vFace.y, isle > 0.5 ? 0.75 : 0.94);
+              vec2 size = isle > 0.5 ? vec2(2.9, 2.5) : vec2(8.2, 3.6), g = vec2((vFace.x > vFace.z ? vShip.z : vShip.x) + 171.0, vShip.y - (isle > 0.5 ? 19.0 : 5.7)) / size, id = floor(g), p = (fract(g) - 0.5) * size;
+              float r = fract(sin(dot(id + step(0.0, vShip.x) * 7.0 + step(vFace.x, vFace.z) * 13.0, vec2(12.99, 78.23))) * 43758.5), seen = clamp(1.35 - pxs * (isle > 0.5 ? 3.4 : 1.7), 0.0, 1.0) * plain, soft = pxs + 0.02;
+              #define BOX(cx, cy, hw, hh) max(abs(p.x - (cx)) - (hw), abs(p.y - (cy)) - (hh))
+              #define IN(d) clamp(0.5 - (d) / soft, 0.0, 1.0)
+              vec3 c = diffuseColor.rgb; float put = 0.0, under = 0.0;
+              if (isle > 0.5) {
+                if (r < 0.26) { put = IN(BOX(0.2, -0.22, 0.4, 0.92)); under = IN(BOX(0.13, -0.3, 0.52, 1.02)); c *= mix(1.25, 0.62, IN(BOX(0.2, -0.22, 0.3, 0.8))); c *= 1.0 - 0.6 * IN(BOX(0.42, -0.25, 0.05, 0.16)); }          // a door, its handle
+                else if (r < 0.42) { put = IN(BOX(-0.3, 0.3, 0.78, 0.5)); under = IN(BOX(-0.38, 0.18, 0.86, 0.6)); c *= mix(0.3, 1.2, smoothstep(0.35, 0.65, abs(fract(p.y / 0.2) * 2.0 - 1.0))); }          // louvres
+                else if (r < 0.52) { put = IN(BOX(0.5, -0.55, 0.26, 0.34)); under = IN(BOX(0.43, -0.65, 0.32, 0.4)); c = vec3(0.4, 0.045, 0.03); }          // a hose box
+                else if (r < 0.72) { float q = abs(abs(p.x + 0.4) - 0.16); put = IN(q - 0.055); under = IN(abs(p.x + 0.47) - 0.36); c *= 1.3; }          // two pipes, all the way up
+                under = max(under, IN(abs(p.y - 1.14) - 0.05) * 0.8);          // each deck's seam
+              } else if (vShip.y > 5.7 && vShip.y < 16.6) {
+                if (r < 0.2) { put = IN(BOX(0.3, 0.0, 1.9, 0.86)); under = IN(BOX(0.22, -0.12, 2.1, 1.0)); c = mix(c * 0.12, c * 1.15, IN(abs(p.y + 0.25) - 0.045) + IN(abs(fract(p.x / 0.95) - 0.5) * 0.95 - 0.04) * step(p.y, -0.25)); }          // an opening in her side, a rail across it
+                else if (r < 0.34) { put = IN(BOX(-1.0, 0.2, 1.2, 0.7)); under = IN(BOX(-1.1, 0.06, 1.3, 0.8)); c *= mix(0.28, 1.15, smoothstep(0.35, 0.65, abs(fract(p.y / 0.28) * 2.0 - 1.0))); }          // a grating
+                else if (r < 0.46) { float up_ = max(abs(p.x - 2.0) - 0.26, -9.0); put = IN(up_) * max(step(0.5, fract(vShip.y / 0.42)), IN(abs(abs(p.x - 2.0) - 0.24) - 0.04)); under = IN(abs(p.x - 1.94) - 0.3) * 0.5; c *= 1.35; }          // a ladder
+                else if (r < 0.56) { put = IN(length(p - vec2(-2.0, 0.3)) - 0.34); under = IN(length(p - vec2(-2.06, 0.2)) - 0.42); c *= 0.3; }          // a pipe's mouth, and what has run out of it
+                diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.1, 0.05), seen * step(0.46, r) * step(r, 0.56) * IN(abs(p.x + 2.0) - 0.2) * step(p.y, 0.3) * 0.5);
+              }
+              // frames show through the plating of the flare
+              float rib = fract(vShip.z / 2.4), flare = (1.0 - isle) * step(0.3, vFace.y) * step(9.0, vShip.y) * step(vFace.y, 0.94) * clamp(1.4 - pxs * 1.8, 0.0, 1.0); diffuseColor.rgb *= 1.0 + flare * (0.22 * smoothstep(0.06, 0.0, abs(rib - 0.44)) - 0.4 * smoothstep(0.07, 0.0, abs(rib - 0.5)));
+              diffuseColor.rgb *= 1.0 - 0.5 * under * seen; diffuseColor.rgb = mix(diffuseColor.rgb, c, put * seen);
+              // what stands over it keeps the light off: under the deck's edge, at the foot of the island, under each gallery
+              float shade = 1.0 - 0.3 * exp(-abs(17.1 - vShip.y) * 1.6) * step(vShip.y, 17.1) - 0.35 * exp(-max(vShip.y - 19.0, 0.0) * 1.3) * isle;
+              diffuseColor.rgb *= mix(1.0, shade, step(vFace.y, 0.9));
+              // draught marks at stem and stern, salt dried where the spray reaches, and the anchor's rust
+              float mark = step(vShip.y, 9.0) * step(2.7, vShip.y) * step(fract(vShip.y / 0.8), 0.45) * IN(abs(abs(vShip.z + 2.0) - 126.0) - 0.22) * step(0.4, vFace.x) * clamp(1.4 - pxs * 3.0, 0.0, 1.0);
+              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.6), mark);
+              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.4, 0.42, 0.42), side * 0.3 * (1.0 - isle) * exp(-max(vShip.y - 2.6, 0.0) / 1.6) * (0.5 + 0.5 * sin(vShip.z * 0.7 + 3.0 * sin(vShip.z * 0.19))));
+              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.19, 0.07, 0.03), 0.55 * step(vShip.y, 9.4) * exp(-pow((vShip.z + 126.0) / 0.9, 2.0)) * step(0.4, vFace.x) * (0.6 + 0.4 * sin(vShip.z * 9.0)));
+            }`;
 
 // The ship's paint: the corners' own colours, plating drawn by sums (no picture, so no memory: seams every few metres and
 // no two plates quite the same grey, faded out where they would be finer than a pixel), its own lights, and for each
 // part one number, `life`: 1 as it is, over 1 a flash as it is hit, 0 burnt black, crumpled and dark.
 // at sea: 1 for a ship of the sea (src/cruiser-look.js): planked decks and a red foot instead of the Nightwharf's stripes, and
-// nothing drawn under the water. One shader for both.
+// nothing drawn under the water; 2 for the carrier (src/carrier.js): that, and a flight deck with all that is painted on it.
+// One shader for all of them.
 export function fortressMaterial(far, life, lights, atSea = 0) {
   const mat = withFar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.22 }), far), first = mat.onBeforeCompile;
   mat.onBeforeCompile = sh => {
@@ -23,7 +105,7 @@ export function fortressMaterial(far, life, lights, atSea = 0) {
         vTag = vec2(life, aTag.y); vShip = position; vFace = abs(normal);
         if (life < 0.5) transformed += 0.75 * vec3(sin(position.z * 1.7 + position.y), sin(position.x * 2.3 + position.z * 0.9) - 0.5, sin(position.y * 3.1 + position.x));`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vTag; varying vec3 vShip; varying vec3 vFace; uniform float uLights, uSea;')
+      .replace('#include <common>', '#include <common>\nvarying vec2 vTag; varying vec3 vShip; varying vec3 vFace; uniform float uLights, uSea; vec3 deckGlow = vec3(0.0);')
       .replace('#include <color_fragment>', `#include <color_fragment>
         {
           vec2 on = vFace.y > 0.6 ? vShip.xz : vFace.x > vFace.z ? vShip.zy : vShip.xy;
@@ -51,10 +133,12 @@ export function fortressMaterial(far, life, lights, atSea = 0) {
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.26, 0.035, 0.022), side * step(foot, 1.3));
             float wood = step(0.6, vFace.y) * step(1.35, vColor.r / max(vColor.b, 0.001)) * step(vColor.r, 0.3), plank = vShip.x / 0.42, pw = max(fwidth(plank), 0.001), near = clamp(1.0 - pw * 1.6, 0.0, 1.0);
             diffuseColor.rgb *= mix(1.0, (0.8 + 0.36 * fract(sin(floor(plank) * 12.9 + floor(vShip.z / 6.5 + fract(sin(floor(plank) * 7.7) * 91.0)) * 3.3) * 437.5)) * (1.0 - 0.45 * smoothstep(0.34, 0.5, abs(fract(plank) - 0.5))), wood * near);
+            if (uSea > 1.5) { float pxs = max(max(fwidth(vShip.x), fwidth(vShip.z)) * 0.7, fwidth(vShip.y));${FLIGHT_DECK}${SHIP_SIDE}
+            }
           }
           diffuseColor.rgb *= vTag.x < 0.999 ? mix(0.1, 1.0, vTag.x) : 1.0;
         }`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n        totalEmissiveRadiance += vColor.rgb * vTag.y * uLights * clamp(vTag.x, 0.0, 1.0) + vec3(0.5, 0.3, 0.14) * max(vTag.x - 1.0, 0.0);')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n        totalEmissiveRadiance += vColor.rgb * vTag.y * uLights * clamp(vTag.x, 0.0, 1.0) + vec3(0.5, 0.3, 0.14) * max(vTag.x - 1.0, 0.0) + deckGlow;\n        // (at sea what faces down is lit from the water: without it the flare under a deck is a black band)\n        if (uSea > 0.5) totalEmissiveRadiance += diffuseColor.rgb * uHaze * 0.3 * max(0.1 - dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), 0.0);')
       .replace('#include <dithering_fragment>', 'if (uSea > 0.5 && vFarWorld.y < 0.0) discard;\n#include <dithering_fragment>');
   };
   mat.customProgramCacheKey = () => 'far-fortress';

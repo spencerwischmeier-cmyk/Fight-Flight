@@ -136,7 +136,7 @@ export class Outposts {
     const m = this.mesh[e.kind];
     if (!m || m.count >= MAX_SITES) return;
     const i = m.count++, c = m.instanceColor.array, t = e.alive ? 1 : 0.12, nx = e.tiltX || 0, nz = e.tiltZ || 0;
-    c[i * 3] = t; c[i * 3 + 1] = t; c[i * 3 + 2] = t;
+    c[i * 3] = t; c[i * 3 + 1] = t; c[i * 3 + 2] = t; if (e.tint && e.alive) c.set(e.tint, i * 3);          // (FOES: tint, a coat over its paint, [r, g, b]: white in the snow)
     const tipped = !!(nx || nz);
     _q.setFromEuler(_e.set(0, e.heading, 0));
     if (tipped) _q.premultiply(_tip.setFromUnitVectors(UP, _n.set(nx, Math.sqrt(Math.max(0.01, 1 - nx * nx - nz * nz)), nz).normalize()));

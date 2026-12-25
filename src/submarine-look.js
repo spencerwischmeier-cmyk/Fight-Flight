@@ -4,9 +4,9 @@
 import * as THREE from 'three';
 import { withFar } from './effects.js';
 import { fortressMaterial, PART_SLOTS } from './fortress-look.js';
-import { wakeMesh } from './cruiser-look.js';
+import { shipWake } from './carrier-wake.js';
 import { buildEnemyShape } from './enemy-shapes.js';
-import { PARTS, DOOR0, WELLS, WELL, SUB_LONG, hullSteps, buildSubHull, buildSubPiece, buildShade } from './submarine-shape.js';
+import { PARTS, DOOR0, WELLS, WELL, hullSteps, buildSubHull, buildSubPiece, buildShade } from './submarine-shape.js';
 
 const GUNS = PARTS.filter(p => p.kind === 'turret');
 const _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = new THREE.Vector3(), _m = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1), _flat = new THREE.Vector3(1, 0.5, 1), _v = new THREE.Vector3();
@@ -21,7 +21,7 @@ export function veilMesh(geometry, n, far) {
 }
 
 export class SubMeshes {
-  constructor(far, many, foam) {
+  constructor(far, many) {
     this.life = { value: new Float32Array(PART_SLOTS).fill(1) }; this.lights = { value: 1 };
     this.mat = fortressMaterial(far, this.life, this.lights, 1);
     const speck = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['color', 3], ['aTag', 2]]) speck.setAttribute(k, new THREE.BufferAttribute(new Float32Array(3 * n), n));
@@ -29,8 +29,8 @@ export class SubMeshes {
     this.whole = one(); this.fore = one(); this.aft = one(); this.simple = one();
     this.gun = many(speck, 2); this.leaf = many(speck, 6); this.bird = many(speck, 3); this.pieces = [this.gun, this.leaf, this.bird];
     this.shade = veilMesh(buildShade(), 1, far);          // (its real shape from the start: four colours a corner is a shader of its own, built on the title screen)
-     this.wake = wakeMesh(foam);
-    this.all = [this.whole, this.fore, this.aft, this.simple, ...this.pieces, this.shade, ...(this.wake ? [this.wake] : [])]; this.built = false;
+     this.wake = shipWake(far, 11.6, 180, -90, 620);
+    this.all = [this.whole, this.fore, this.aft, this.simple, ...this.pieces, this.shade, this.wake]; this.built = false;
   }
   *ahead() {
     if (this.built) return;
@@ -72,10 +72,5 @@ export class SubMeshes {
     m.setMatrixAt(0, _m.compose(_p.set(x, 0.9, z), _q.setFromEuler(_e.set(0, heading, 0)), _v.set(0.35 + 0.75 * k, 1, 0.75 + 0.3 * k))); m.instanceMatrix.needsUpdate = true;
   }
   // its wake on the water
-  foam(x, z, heading, speed) {
-    const w = this.wake; if (!w) return;
-    w.visible = speed > 1; if (!w.visible) return;
-    const f = Math.min(1, speed / 12), back = SUB_LONG * 0.47;
-    w.matrixWorld.compose(_p.set(x - Math.sin(heading) * back, 1.1, z - Math.cos(heading) * back), _q.setFromEuler(_e.set(0, heading, 0)), _v.set(0.35 + 0.3 * f, 1, (SUB_LONG + 420) * (0.3 + 0.7 * f)));
-  }
+  foam(x, z, heading, speed) { this.wake.sail(x, z, heading, speed); }
 }

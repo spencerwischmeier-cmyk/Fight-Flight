@@ -261,3 +261,4 @@ export function bridgeSolid(x, y, z, half, deck, pad = 0) {
   if (Math.abs(z) < 3.2 + pad && Math.abs(y - (deck - 0.9 - 3.2 * (1 - (x / half) ** 2))) < 1.5 + pad) return true;
   return Math.abs(Math.abs(x) - half) < 1.2 + pad && y < deck + TOWER + 1 + pad && Math.abs(z) < 5 + pad;
 }
+export { boulder, net, bar, cast, hash };          // (the station in the snow is built with these too: src/hideout-station-shape.js)
