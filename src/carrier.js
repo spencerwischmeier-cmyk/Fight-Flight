@@ -34,7 +34,7 @@ export class Carrier {
     // (every piece is laid out in the ship's own space and carried by its mesh: what does not move on it is laid out once)
     for (const m of this.pieces) { m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; }
     this.wake = this._wake(far); this.run = 0;
-    this.all = [this.hull, this.simple, ...this.pieces, this.wake]; this.built = false;
+    this.all = [this.hull, this.simple, ...this.pieces, ...(this.wake ? [this.wake] : [])]; this.built = false;
   }
   get meshes() { return this.all; }
   // Three wakes, its own and its escorts', in one mesh laid out in the ship's own space (src/carrier-wake.js)
@@ -47,9 +47,9 @@ export class Carrier {
     if (this.built) return;
     const hull = yield* carrierSteps(); yield; const far = buildCarrierHull(true);
     const pieces = ['dish', 'shield', 'wire'].map(buildCarrierPiece); yield;
-    const squad = this._squadron(); yield; const guard = buildEscortGeometry();
+    const squad = this._squadron(); yield; const guard = buildEscortGeometry(); this.wake.geometry = buildWake([[0, -141, 19.2, 291, 1750], ...ESCORTS.map(([x, z, k]) => [x, z - LONG_ESCORT * k * 0.94, 6 * k, LONG_ESCORT * k * 1.9, 620])]);
     if (this.built) return;          // (somebody could not wait, and built it at once)
-    this.hull.geometry = hull; this.simple.geometry = far; [this.dish.geometry, this.panel.geometry, this.rope.geometry] = pieces; if (squad) this.squad.geometry = squad; this.guard.geometry = guard; this.wake.geometry = buildWake([[0, -141, 19.2, 291, 1750], ...ESCORTS.map(([x, z, k]) => [x, z - LONG_ESCORT * k * 0.94, 6 * k, LONG_ESCORT * k * 1.9, 620])]); this.built = true;
+    this.hull.geometry = hull; this.simple.geometry = far; [this.dish.geometry, this.panel.geometry, this.rope.geometry] = pieces; if (squad) this.squad.geometry = squad; this.guard.geometry = guard; this.built = true;
   }
   build() { for (const _ of this.ahead()) void _; }
   // A parked aircraft: the friends' far-off shape, with legs under it and its shadow on the deck
