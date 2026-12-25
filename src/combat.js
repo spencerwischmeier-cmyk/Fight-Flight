@@ -115,7 +115,8 @@ export const GUN = { range: 1100, cone: 3.2 * DEG, every: 1 / 18, speed: 1050, d
 const FRIEND_ROUND = 8;          // what one round of a friend's gun takes off (its gun fires ten a second, and always did)
 export const PLAYER_TARGET = { isPlayer: true };
 // Smoke, by how much the governor wants spared (0 to 3): a puff thinner than CUT is not drawn, and no more than LAID over one another (1: as much as fills the picture's height)
-const CUT = [0.012, 0.03, 0.05, 0.08], LAID = [20, 14, 9, 6];
+// (ROOM: how many screens' worth of large puffs close to the eye may lie over one another: see _drawParts)
+const CUT = [0.012, 0.03, 0.05, 0.08], LAID = [20, 14, 9, 6], ROOM = [3, 2.4, 1.8, 1.4];
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3();
 const _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
@@ -331,6 +332,7 @@ export class Combat {
     // when anybody may next launch; before when no missile may arrive
     this.threat = null; this.restAt = 0; this.clearAt = 0; this.hitFrom = new THREE.Vector3(); this.effort = 0; this.pullDir = new THREE.Vector3(); this.wasFwd = new THREE.Vector3(); this.wayV = new THREE.Vector3(); this.wayA = new THREE.Vector3();
     this.jammer = null; this.jamSee = 1500; this.targetJammed = false; this.moving = 0;          // a jammer flying (big-foes.js); is it hiding the chosen target; how many jets are in the middle of a move
+    this.crowd = 0; this.keep = 1;    // large puffs close to the eye, in screens, and how many of them are drawn (_drawParts)
     this.radars = 0;                  // radars standing (they help the missile sites)
     this.farAt = FAR_JET;             // how far from the camera a fighter changes to the simple shape (bigger kinds in proportion)
     // fortress: its parts are the last places in `enemies` (e.fort says which part; e.site and e.ship are true for them)
@@ -2468,7 +2470,8 @@ export class Combat {
   // second; a fireball that rolls and climbs, white to orange to dull red, and turns to black smoke as it cools (one
   // puff does both: 'boil'); sparks thrown out as streaks; burning pieces that arc down on trails of their own; and
   // black smoke that stays and drifts off on the wind. A small one, or one a long way off, has fewer of each.
-  explode(pos, k = 1) {
+  // soot: how much of that last there is (a depot has a column of its own)
+  explode(pos, k = 1, soot = 1) {
     this.emit('explode', pos, k);
     const few = k < 0.6 || pos.distanceToSquared(this.player.pos) > 36e6, some = few ? 0.55 : 1;
     this._spawn('flash', pos, 0, 0, 0, 0.1, 18 * k, 52 * k);
@@ -2477,7 +2480,7 @@ export class Combat {
       const p = this._spawn('boil', pos, rnd(34), rnd(26) + 13, rnd(34), 1.5 + Math.random() * 1.1, 6 * k, (18 + Math.random() * 9) * k);
       if (p) p.pos.add(_x.set(rnd(7 * k), rnd(7 * k), rnd(7 * k)));
     }
-    for (let i = 0, n = Math.round(5 * some); i < n; i++) {
+    for (let i = 0, n = Math.round(5 * some * soot); i < n; i++) {
       const p = this._spawn('soot', pos, rnd(17), rnd(12) + 9, rnd(17), 4.2 + Math.random() * 2.8, 9 * k, (32 + Math.random() * 12) * k);
       if (p) p.pos.add(_x.set(rnd(10 * k), rnd(10 * k), rnd(10 * k)));
     }
@@ -2689,7 +2692,8 @@ export class Combat {
   // for a third of a second there was nothing to see but white)
   _drawParts(S, cam, now) {
     // (what is outside the picture is not laid out: more than half of it all in a fight. `far`: the distance squared, `deep`: along the way one looks)
-    const P = this.parts, ex = S.ex, ey = S.ey, ez = S.ez, fx = S.fx, fy = S.fy, fz = S.fz, wide = S.wide, least = S.least, spare = this.world?.spare ?? 0, cut = CUT[spare], most = LAID[spare]; let laid = 0;
+    const P = this.parts, ex = S.ex, ey = S.ey, ez = S.ez, fx = S.fx, fy = S.fy, fz = S.fz, wide = S.wide, least = S.least, spare = this.world?.spare ?? 0, cut = CUT[spare], most = LAID[spare]; let laid = 0, crowd = 0;
+    const keep = this.keep = Math.min(1, this.keep + 0.08, Math.max((this.keep ?? 1) - 0.3, ROOM[spare] / Math.max(this.crowd, 0.01)));
     for (let i = 0; i < P.length; i++) {
       const p = P[i];
       if (!p.alive) continue;
@@ -2706,7 +2710,7 @@ export class Combat {
         const h = Math.pow(Math.max(0, 1 - t / 0.42), 1.6), ember = Math.max(0, 1 - t / 0.75) * 0.5;
         r = 15 * h + 1.1 * ember; g = 4.4 * h * h + 3.1 * h + 0.42 * ember; b = 1.7 * h * h * h; sm = 0.92 * Math.min(1, 0.2 + t * 3.6) * Math.pow(1 - t, 0.8); sd = p.seed + p.age * 0.085; sh = 0.1 + 0.1 * t;
       }
-      else if (p.kind === 'soot') { sm = 0.84 * Math.min(1, t * 9) * Math.pow(1 - t, 1.05); sd = p.seed + p.age * 0.02; sh = 0.1 + 0.2 * t; }
+      else if (p.kind === 'soot') { sm = 0.84 * Math.min(1, t * 9) * Math.pow(1 - t, 1.05); sd = p.seed + p.age * 0.02; sh = 0.08 + 0.14 * t; }
       else if (p.kind === 'glare') { const near = Math.min(1, p.pos.distanceTo(cam) / (size * 2)), k = (1 - t) * (1 - t) * near * near; r = 7 * k; g = 3.6 * k; b = 1.2 * k; rag = 0; }
       else if (p.kind === 'ember') { const k = 1 - t * t; w = Math.max(size, p.pos.distanceTo(cam) * 0.0016); r = 17 * k; g = 6 * k; b = 1 * k; sm = 0.2 * k; sd = p.seed + Math.floor(now * 19) * 0.3; rag = 0.6; sh = 0.14; }
       else if (p.kind === 'bit') {
@@ -2714,7 +2718,7 @@ export class Combat {
         r = 40 * k; g = 19 * k; b = 4.5 * k; rag = 0;
       }
       else if (p.kind === 'glint') { const k = 1 - t * t; w = Math.max(size, p.pos.distanceTo(cam) * 0.0013); r = 44 * k; g = 27 * k * (1 - 0.3 * t); b = 10 * k * (1 - t); rag = 0; }
-      else if (p.kind === 'dust') { sm = 0.6 * Math.min(1, t * 9) * Math.pow(1 - t, 1.3); sd = p.seed + p.age * 0.03; sh = 0.5; }
+      else if (p.kind === 'dust') { sm = 0.6 * Math.min(1, t * 9) * Math.pow(1 - t, 1.3); sd = p.seed + p.age * 0.03; sh = 0.36; }
       else if (p.kind === 'foam') { sm = 0.75 * Math.min(1, t * 9) * Math.pow(1 - t, 1.1); }
       else if (p.kind === 'spout') { sm = 0.96 * Math.min(1, t * 9) * Math.pow(1 - t, 0.45); sd = p.seed + p.age * 0.05; }
       else if (p.kind === 'clod') { sm = 0.95 * (1 - t * t * t); rag = 0.7; sh = 0.1; }
@@ -2724,9 +2728,15 @@ export class Combat {
       else if (p.kind === 'wreck') { r = 14; g = 4.6; b = 0.8; sm = 0.3; sh = 0.2; }
       if (r < 0.5) {
         if (r + sm < 0.03 || size < deep * least) continue;          // (gone, but for its name; or smoke less than two points across)
-        // smoke the eye is about to go into thins out, and what it is inside of is not drawn: each such puff painted the whole picture over
-        if (size > 6 && far < size * size * 1.44) { sm *= (Math.sqrt(far) / size - 0.4) * 1.25; if (sm < 0.02) continue; }
       } else if (rag === 0 && r < 0.6 && far < size * size) continue;
+      // smoke and fire the eye is about to go into thin out, and what it is all but inside of is not drawn: each such puff painted the whole picture
+      // over, seventeen times in one frame for a jet that flew on through the bomber it had just shot down (tools/weaponthrough.node.mjs)
+      if (rag > 0 && size > 3 && far < size * size * 2.9) { const k = (Math.sqrt(far) / size - 0.75) * 1.05; if (k < 0.05) continue; r *= k; g *= k; b *= k; sm *= k; }
+      // (and where many large ones lie over one another only some are drawn, always the same ones, each fading in or out: five hide as much as twenty)
+      if (rag > 0 && w * w > 0.03 * far) {
+        const q = w * w / far; crowd += Math.min(1, 1.95 * q);
+        if (keep < 1) { const k = 1 - Math.min(1, (q - 0.03) * 14) * (1 - clamp((keep * 1.25 - p.seed / 7) * 4, 0, 1)); if (k < 0.05) continue; r *= k; g *= k; b *= k; sm *= k; }
+      }
       if (sm > 0 && r < 0.02) {      // smoke alone: its last wisp, large and all but clear, is let go; and of puffs that fill the picture one over another only so many are laid (SMOOTH, round 13)
         laid += Math.min(1, w * w / Math.max(far, 1));
         sm = (sm - cut) / (1 - cut) * Math.min(1, Math.max(0, (most - laid) * 0.5)); if (sm <= 0) continue;
@@ -2737,6 +2747,7 @@ export class Combat {
       else if (p.kind === 'spout') S.streak(0, size * (0.6 + 0.45 * Math.min(2, p.age)), 0);          // (a column, drawn up as it climbs: it came apart into balls)
       else if (p.kind === 'glint') { const l = 0.045 * (1 - 0.6 * t); S.streak(p.rx * l, p.ry * l, p.rz * l); }          // (drawn along the way it left what it came off, not the way that was flying)
     }
+    this.crowd = crowd;
   }
 
   // Lay out this frame's jets, missiles, smoke and glows for drawing.
@@ -2783,7 +2794,7 @@ export class Combat {
     const cam = camera.position, dusk = this.lights ?? this.world.shared.uSunDir.value.y < 0.3;
     this.plume?.begin(now, dusk ? 1 : 1.3);
     this._drawJets(S, cam, now, dusk);
-    this.ends.glow(S, cam, now); this.scars.glow(S, cam, now); surfaceFires(S, this, cam, now);
+    this.ends.glow(S, cam, now); this.scars.glow(S, cam, now); surfaceFires(S, this, cam, now, 1);
     for (let k = 0, B = this.bits; k < B.length; k++) { const b = B[k]; if (b.alive && b.fire) S.add(b.pos, 1.6 + 1.2 * Math.sin(now * 23 + b.seed), 8, 2.2, 0.28, 0.25, b.seed + Math.floor(now * 15), 1, 0.16); }
     for (let k = 0, M = this.missiles; k < M.length; k++) {
       const m = M[k];
@@ -2792,7 +2803,7 @@ export class Combat {
       // (a bomb has no motor: a small lamp on its tail, blinking, so it can be watched all the way down)
       if (m.bomb) { if (now * 2.5 % 1 < 0.5) S.add(_a.copy(m.pos).addScaledVector(m.dir, -2), Math.max(0.35, from * 0.0026), 30, 9, 2, 0, 0, 0); continue; }
       (m.prox > 0 ? corkscrew(m, _a) : _a.copy(m.pos)).addScaledVector(m.dir, -(this.mslTail[m.shape] ?? 1.7));
-      const kick = 1 + 1.6 * Math.exp((m.litAt - now) * 5);          // (the motor flares as it catches)
+      const kick = 1 + 1.6 * Math.min(1, from / 70) * Math.exp((m.litAt - now) * 5);          // (the motor flares as it catches: less for one just under the wing, where it was a white disc)
       S.add(_a, clamp(from * 0.0022, 0.8, 16) * kick, 30, 17, 6, 0, 0, 0);
       if (from < 2500) { const l = (m.shape === 'rocket' ? 1.3 : 2.4) * kick * (0.85 + 0.15 * Math.sin(now * 71 + k)); S.add(_a.addScaledVector(m.dir, -l), 0.42 * Math.sqrt(kick), 26, 9.5, 1.8, 0, 0, 0); S.streak(m.dir.x * l, m.dir.y * l, m.dir.z * l); }
     }
@@ -2818,7 +2829,7 @@ export class Combat {
       S.add(_b.copy(_a).addScaledVector(f.fwd, 0.5), Math.max(1.3 + 0.6 * ((f.gunN * 0.618) % 1), _a.distanceTo(cam) * 0.004), 30, 19, 6.5, 0, 0, 0);
       S.add(_a, 4.4, 3.4, 1.9, 0.6, 0, 0, 0);
     }
-    this._drawParts(S, cam, now);
+    this._drawParts(S, cam, now); surfaceFires(S, this, cam, now, 2);          // (a depot's flames last: they stand in front of the smoke of its own blasts)
     S.finish();
     if (this.plume) {
       this.plume.end();

@@ -292,7 +292,7 @@ const live = list => list.filter(x => x.alive).length;
   c._hitEnemy(gun, 9999); F.step(0.1); F.draw();
   check('a wrecked site has lost its gun', O.top.gun.count === 0 && O.mesh.gun.count === 1);
   const tris = siteTriangles();
-  check('sites stay low-polygon with their moving parts counted in', Object.values(tris).every(t => t >= 60 && t <= 220), JSON.stringify(tris));
+  check('sites stay low-polygon with their moving parts counted in', Object.values(tris).every(t => t >= 400 && t <= 1100), JSON.stringify(tris));
 }
 
 console.log(fails ? `${fails} FAILED` : 'all passed');

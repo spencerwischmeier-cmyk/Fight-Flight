@@ -73,11 +73,13 @@ export function gunStrike(C, pos, k, vel, e) {
   if (e && !e.ship && !e.fort && n % 3 === 0) scrap(C, e, _a, 0.7);
 }
 
-// A motor lights: a flash, a ball of its own light, and the smoke of it blown back in a cloud.
+// A motor lights: a flash, a ball of its own light, and the smoke of it blown back in a cloud. The flash is as wide as the
+// distance bears: at full size, 15 m from the camera as the player's own leave, it was a plain white disc under the jet.
 export function motorLights(C, m, tail) {
   _a.copy(m.pos).addScaledVector(m.dir, -tail);
   const big = m.shape === 'long' ? 1.5 : m.shape === 'rocket' ? 0.5 : 1, v = m.speed * 0.45;
-  C._spawn('flash', _a, m.dir.x * v, m.dir.y * v, m.dir.z * v, 0.13, 1.4 * big, 7 * big);
+  const S = C.sprites, near = clamp(Math.hypot(_a.x - S.ex, _a.y - S.ey, _a.z - S.ez) / 90, 0.2, 1);
+  C._spawn('flash', _a, m.dir.x * v, m.dir.y * v, m.dir.z * v, 0.13, 1.4 * big * near, 7 * big * near);
   if (m.shape !== 'rocket') for (let i = 0; i < 3; i++) C._spawn('puff', _a, m.dir.x * v * (0.4 + i * 0.3) + rnd(9), m.dir.y * v * (0.4 + i * 0.3) + rnd(9), m.dir.z * v * (0.4 + i * 0.3) + rnd(9), 1.1 + i * 0.25, 1.1 * big, 7.5 * big);
 }
 

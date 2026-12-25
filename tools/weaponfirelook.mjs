@@ -29,4 +29,6 @@ if (process.argv[2] === 'crashes') { out.length = 0;          // (what goes up w
   for (const s of [0.5, 1.2, 2.2]) scene(`fighter into the sea ${s} s`, s, null, crash('fighter'), [0, 60, 300], [0, 35, 0]);
   scene('bomber into the sea 1.2 s', 1.2, null, crash('heavy'), [0, 60, 300], [0, 35, 0]); scene('bomber into the sea 2.6 s', 2.6, null, crash('heavy'), [0, 60, 300], [0, 35, 0]);
   for (const s of [0.5, 1.4, 3]) scene(`fighter into a field ${s} s`, s, land, crash('fighter', true), [0, 60, 300], [0, 35, 0]); }
+if (process.argv[2] === 'depot') { out.length = 0;          // (a fuel depot from the blow to the long burning)
+  for (const s of [0.6, 1.6, 3, 5, 9, 16]) scene(`depot ${s} s`, s + 0.17, land, (c, a) => { const q = c.spawnSites([{ kind: 'fuel', x: a.x, z: a.z }])[0]; return { of: q, each: i => { if (i === 10) c._hitEnemy(q, 9999, 'missile'); } }; }, [0, 60, 330], [0, 45, 0]); }
 fs.writeFileSync('shots/noise.bin', makeNoise2D().image.data); fs.writeFileSync('shots/dump.json', JSON.stringify(out)); console.log(out.map(o => `${o.name}: ${o.L.length}`).join(' | '));

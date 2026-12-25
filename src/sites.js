@@ -1,64 +1,144 @@
-// Ground targets: a gun site, a missile site, a radar and fuel tanks, all invented, low-polygon and made in code.
+// Ground targets: a gun site, a missile site, a radar and fuel tanks, all invented, made in code.
 // One instanced mesh for each kind, and one more for the part of it that moves: the gun's barrels and the missile
 // site's launch boxes point at what they shoot, the radar's dish goes round. The fight (combat.js) says where
 // they stand, how the ground slopes there, where they point and whether they are still standing; this file only
 // draws them. Each stands on a slab tipped to the slope, with a deep footing, so nothing hangs in the air.
 import * as THREE from 'three';
 import { withFar } from './effects.js';
-import { part, finish } from './ships.js';
 import { MAX_SITES } from './weapon-data.js';
 
 export const SITE_SCALE = 1.5;          // drawn this much bigger than modelled, so they can be picked out from a jet
 
-const PAD = [0.5, 0.48, 0.43], ROCK = [0.3, 0.28, 0.25], OLIVE = [0.27, 0.32, 0.2], SAND = [0.6, 0.52, 0.35], DARK = [0.09, 0.1, 0.11];
-const STEEL = [0.5, 0.53, 0.56], WHITE = [0.82, 0.82, 0.78], RED = [0.62, 0.15, 0.1];
+const CONC = [0.29, 0.28, 0.25], EARTH = [0.2, 0.18, 0.12], BAG = [0.38, 0.33, 0.23], OLIVE = [0.17, 0.205, 0.12], LEAF = [0.115, 0.15, 0.085], SAND = [0.37, 0.32, 0.215], DARK = [0.05, 0.054, 0.06], TYRE = [0.03, 0.03, 0.032];
+const STEEL = [0.36, 0.38, 0.4], GREY = [0.24, 0.26, 0.27], WHITE = [0.5, 0.5, 0.465], RED = [0.34, 0.06, 0.035], RUST = [0.24, 0.13, 0.08], GLASS = [0.02, 0.03, 0.04], WARN = [0.62, 0.42, 0.05];
 
-// An upright drum (a tank): r across, h tall, its middle at (x, y, z).
-function drum(out, r, h, x, y, z, col, sides = 8) {
-  const g = new THREE.CylinderGeometry(r, r, h, sides, 1).toNonIndexed(), p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) { out.pos.push(p.getX(i) + x, p.getY(i) + y, p.getZ(i) + z); out.col.push(col[0], col[1], col[2]); }
-  g.dispose();
+// ---- round 14: machines, not slabs. Everything is put together from boxes, tubes and plates with their own normals
+// (round things are shaded round), and each corner darkened a little toward the ground and on undersides, so that a thing
+// 80 m off has a shape in any light. Six to nine hundred triangles a site; the calls to draw are the same as before.
+const _g3 = new THREE.Vector3(), _h3 = new THREE.Vector3(), _k3 = new THREE.Vector3();
+class Build {
+  constructor() { this.pos = []; this.col = []; this.nor = []; }
+  // one flat piece, corners anticlockwise from outside; lit: how light it is (a number, or one a corner)
+  face(pts, col, lit = 1) {
+    _g3.fromArray(pts[1]).sub(_k3.fromArray(pts[0])); _h3.fromArray(pts[2]).sub(_k3); _g3.cross(_h3).normalize();
+    for (let i = 1; i < pts.length - 1; i++) for (const j of [0, i, i + 1]) { const l = typeof lit === 'number' ? lit : lit[j]; this.pos.push(...pts[j]); this.nor.push(_g3.x, _g3.y, _g3.z); this.col.push(col[0] * l, col[1] * l, col[2] * l); }
+  }
+  // a box standing on y: w, h, l; turn: radians round; in: how much its top is drawn in (a number, or [across, front, back]); lid: another colour on top
+  box(x, y, z, w, h, l, col, turn = 0, tight = 0, lid = null, under = false) {
+    const [ix, i0, i1] = typeof tight === 'number' ? [tight, tight, tight] : tight, c = Math.cos(turn), s = Math.sin(turn), at = (u, v, q) => [x + u * c + q * s, y + v, z - u * s + q * c], a = w / 2, b = l / 2;
+    const L = [at(-a, 0, -b), at(a, 0, -b), at(a, 0, b), at(-a, 0, b)], H = [at(-a + ix, h, -b + i0), at(a - ix, h, -b + i0), at(a - ix, h, b - i1), at(-a + ix, h, b - i1)], low = [0.62, 0.62, 1, 1];
+    for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; this.face([L[j], L[i], H[i], H[j]], col, low); }
+    this.face([H[3], H[2], H[1], H[0]], lid ?? col, 1.12); if (under) this.face([L[0], L[1], L[2], L[3]], col, 0.45);
+    return this;
+  }
+  // a round bar from a to b, r0 and r1 thick at its ends; ends: which are closed (0 none, 1 the second, 2 both)
+  tube(a, b, r0, r1, col, n = 8, ends = 0, cap = null) {
+    const d = _g3.fromArray(b).sub(_k3.fromArray(a)).normalize().toArray(), up = Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
+    const u = _h3.fromArray(up).cross(_g3.fromArray(d)).normalize().toArray(), v = _h3.fromArray(d).cross(_g3.fromArray(u)).toArray(), ring = (p, r, k) => { const t = k / n * Math.PI * 2, c = Math.cos(t), s = Math.sin(t); return [[p[0] + (u[0] * c + v[0] * s) * r, p[1] + (u[1] * c + v[1] * s) * r, p[2] + (u[2] * c + v[2] * s) * r], [u[0] * c + v[0] * s, u[1] * c + v[1] * s, u[2] * c + v[2] * s]]; };
+    for (let k = 0; k < n; k++) {
+      const [p, pn] = ring(a, r0, k), [q, qn] = ring(a, r0, k + 1), [s, sn] = ring(b, r1, k), [t, tn] = ring(b, r1, k + 1);
+      for (const [c, m] of [[p, pn], [q, qn], [t, tn], [p, pn], [t, tn], [s, sn]]) { const l = 0.8 + 0.2 * m[1]; this.pos.push(...c); this.nor.push(...m); this.col.push(col[0] * l, col[1] * l, col[2] * l); }
+    }
+    if (ends) this.face(Array.from({ length: n }, (_, k) => ring(b, r1, k)[0]), cap ?? col);
+    if (ends > 1) this.face(Array.from({ length: n }, (_, k) => ring(a, r0, n - k)[0]), cap ?? col, 0.6);
+    return this;
+  }
+  bar(a, b, r, col) { return this.tube(a, b, r, r, col, r < 0.12 ? 3 : 4); }          // (a strut, a rail, a pipe)
+  // the ground it stands on: a concrete pad in panels, no two quite alike, with its corners cut, and earth banked up against it
+  pad(w, l, k = 0.2, col = CONC) {
+    const n = 4, a = w / 2, b = l / 2, top = 1.2, ring = (s, y) => [[-a + a * k, -b], [a - a * k, -b], [a, -b + b * k], [a, b - b * k], [a - a * k, b], [-a + a * k, b], [-a, b - b * k], [-a, -b + b * k]].map(([x, z]) => [x * s, y, z * s]);
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      const x0 = -a + w * i / n, x1 = x0 + w / n, z0 = -b + l * j / n, z1 = z0 + l / n, lit = 0.88 + 0.2 * (((i * 7 + j * 13) % 5) / 4), ci = i === 0 ? -1 : i === n - 1 ? 1 : 0, cj = j === 0 ? -1 : j === n - 1 ? 1 : 0;
+      let P = [[x0, top, z0], [x0, top, z1], [x1, top, z1], [x1, top, z0]];
+      if (ci && cj) P = P.flatMap(p => Math.abs(p[0]) > a - 0.01 && Math.abs(p[2]) > b - 0.01 ? ci === cj ? [[p[0] - ci * a * k, top, p[2]], [p[0], top, p[2] - cj * b * k]] : [[p[0], top, p[2] - cj * b * k], [p[0] - ci * a * k, top, p[2]]] : [p]);          // (its corner cut off)
+      this.face(P, col, lit);
+    }
+    const R = [ring(1, top), ring(1.01, 0.75), ring(1.3, -2.6), ring(1.34, -14)], C = [col, EARTH, EARTH];
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 8; i++) { const j = (i + 1) % 8; this.face([R[r + 1][j], R[r + 1][i], R[r][i], R[r][j]], C[r], r ? 0.85 + 0.25 * ((i * 5) % 3) / 2 : 0.7); }
+    return this;
+  }
+  done() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    return g;
+  }
 }
-// Tip everything added since `from` back about a line across the site at height py, distance pz (to raise a barrel).
-function tilt(o, from, a, py, pz) {
-  const c = Math.cos(a), s = Math.sin(a);
-  for (let i = from; i < o.pos.length; i += 3) { const y = o.pos[i + 1] - py, z = o.pos[i + 2] - pz; o.pos[i + 1] = py + y * c - z * s; o.pos[i + 2] = pz + y * s + z * c; }
+const T = 1.2;          // (the top of the pad)
+// a steel cabin on skids: ribs down its sides, a door, a cooler on the end of its roof
+function cabin(o, x, z, w, h, l, col, turn = 0) {
+  const c = Math.cos(turn), s = Math.sin(turn), at = (u, q) => [x + u * c + q * s, z - u * s + q * c], put = (u, y, q, a, b, d, k) => { const [px, pz] = at(u, q); o.box(px, y, pz, a, b, d, k, turn); };
+  put(0, T, 0, w * 0.8, 0.35, l * 0.96, DARK); o.box(x, T + 0.35, z, w, h, l, col, turn, 0.08);
+  for (let i = 0; i < 3; i++) put(0, T + 0.5, (i - 1) * l * 0.34, w + 0.22, h - 0.3, 0.2, col.map(k => k * 0.8));
+  put(w / 2, T + 0.5, l * 0.17, 0.16, h * 0.72, 1.1, DARK); put(-w * 0.12, T + 0.35 + h, -l * 0.3, w * 0.5, 0.7, l * 0.22, GREY);
 }
-function slab(o, w, l) { part(o, w, 1.2, l, 0, 0.6, 0, PAD); part(o, w * 0.86, 14, l * 0.86, 0, -7, 0, ROCK); }
 
 const SHAPES = {
-  // twin barrels in a ring of sandbags, with an ammunition hut
+  // a round mount in a ring of sandbags with a way in, its ammunition hut, crates, and the box that lays it
   gun() {
-    const o = { pos: [], col: [] };
-    slab(o, 20, 20);
-    part(o, 10, 1.6, 10, 0, 2, 0, SAND); part(o, 4.6, 1.8, 5.4, 0, 3.2, 0, OLIVE);          // (the mount; the barrels are in TOPS)
-    part(o, 5, 3.4, 6, 6.5, 2.9, 6, OLIVE); part(o, 3, 2.2, 3, -6.5, 2.3, 6.5, SAND);
-    return finish(o);
+    const o = new Build().pad(20, 20);
+    for (let row = 0; row < 2; row++) for (let i = 0; i < 15; i++) {
+      const a = (i + row * 0.5) / 17 * Math.PI * 2 + 2.75, r = 6.3 - row * 0.12;          // (two places left open: the way in)
+      o.box(Math.sin(a) * r, T + row * 0.8, Math.cos(a) * r, 2.35, 0.86, 1.25, BAG.map(k => k * (0.82 + 0.3 * ((i * 7 + row * 3) % 5) / 4)), a, 0.2);
+    }
+    o.tube([0, T, 0], [0, T + 0.5, 0], 3.7, 3.5, GREY, 14, 1, STEEL); o.tube([0, T + 0.5, 0], [0, 3.9, 0], 2.1, 1.25, OLIVE, 12, 1);          // (the ring it turns on, and its foot; the gun is in TOPS)
+    o.box(6.7, T, 6.3, 4.4, 2.5, 5, SAND, 0, 0, LEAF); o.box(6.7, T + 2.5, 6.3, 4.9, 0.9, 5.5, LEAF, 0, [2.2, 0.1, 0.1]); o.box(4.6, T, 6.3, 0.25, 1.9, 1.5, DARK);
+    for (const [x, z, a] of [[-7.6, 6.2, 0.2], [-7.4, 4.6, -0.1], [3.4, 8, 0.4]]) o.box(x, T, z, 1.9, 0.9, 1.1, LEAF, a, 0, OLIVE);
+    o.box(-7.5, T + 0.9, 5.5, 1.9, 0.9, 1.1, OLIVE, 0.6);
+    o.box(-7.4, T, -6.8, 1.6, 1.5, 1.6, GREY, 0.7, 0.2); o.bar([-7.4, T + 1.4, -6.8], [-7.4, 5.2, -6.8], 0.14, DARK); o.box(-7.4, 5, -6.8, 1.7, 0.7, 0.7, OLIVE, 0.7, 0, null, true);
+    return o.done();
   },
-  // two launch boxes raised on a carrier, a control cabin with an aerial
+  // a lorry with eight wheels, standing on its jacks; behind it the cabin it is worked from, and an aerial
   missile() {
-    const o = { pos: [], col: [] };
-    slab(o, 22, 22);
-    part(o, 6, 2.4, 9, 0, 2.4, 1, OLIVE);          // (the carrier; the launch boxes are in TOPS)
-    part(o, 5, 3.6, 7, 7.5, 3, 6, SAND); part(o, 0.5, 7, 0.5, 7.5, 8.3, 6, DARK);
-    return finish(o);
+    const o = new Build().pad(22, 22);
+    for (const z of [-5.6, -3.7, 2.6, 4.5]) for (const s of [-1, 1]) { o.tube([s * 1.35, T + 0.85, z], [s * 2.15, T + 0.85, z], 0.85, 0.85, TYRE, 9, 1, TYRE); const H = Array.from({ length: 6 }, (_, i) => [s * 2.17, T + 0.85 + Math.sin(i * s * 1.047) * 0.45, z - Math.cos(i * s * 1.047) * 0.45]); o.face(H, OLIVE); }
+    o.box(0, T + 0.7, -0.4, 2.5, 0.7, 14.2, DARK, 0, 0, null, true); o.box(0, T + 1.35, 1.6, 4.4, 0.5, 9.6, OLIVE, 0, 0, LEAF, true);
+    o.box(0, T + 0.9, -6.4, 4.2, 1.15, 3, OLIVE, 0, 0, OLIVE, true); o.box(0, T + 2.05, -6.2, 4.2, 1.1, 2.6, OLIVE, 0, [0.35, 0.75, 0.15], LEAF);          // (the cab, raked in front)
+    o.face([[1.75, T + 2.15, -7.5], [-1.75, T + 2.15, -7.5], [-1.5, T + 2.95, -6.92], [1.5, T + 2.95, -6.92]], GLASS);
+    for (const s of [-1, 1]) {
+      const F = [[s * 2.1, T + 2.15, -6.9], [s * 2.1, T + 2.15, -5.4], [s * 1.86, T + 2.95, -5.4], [s * 1.86, T + 2.95, -6.5]]; o.face(s > 0 ? F.reverse() : F, GLASS);
+      o.box(s * 1.5, T + 1.15, -7.92, 0.6, 0.45, 0.08, WHITE); o.box(s * 1.9, T + 0.75, -0.6, 1.1, 0.9, 3.4, LEAF, 0, 0.05);
+      for (const z of [-2.2, 5.9]) { o.box(s * 2.5, T + 1.1, z, 1.2, 0.4, 0.5, GREY, 0, 0, null, true); o.bar([s * 3, T, z], [s * 3, T + 1.4, z], 0.17, STEEL); o.box(s * 3, T, z, 1, 0.16, 1, DARK); }          // (the jacks)
+    }
+    o.tube([0, T + 1.85, 2], [0, T + 2.35, 2], 1.95, 1.8, GREY, 12, 1);          // (the ring the launcher turns on; the tubes are in TOPS)
+    cabin(o, 7.6, 5.2, 3.6, 3, 6.4, SAND); o.box(8, T, -1.2, 2.2, 1.6, 3, LEAF, 0.1, 0.1, GREY); o.tube([8, T + 1.6, -0.6], [8, T + 2.6, -0.6], 0.16, 0.16, RUST, 5);
+    o.bar([7.6, 4.5, 8.2], [7.6, 12, 8.2], 0.16, DARK); for (const y of [9.6, 11.2]) o.bar([6.3, y, 8.2], [8.9, y, 8.2], 0.09, DARK);
+    o.bar([7.6, 8.6, 8.2], [4.6, T, 9.8], 0.05, DARK); o.bar([7.6, 8.6, 8.2], [9.9, T, 9.4], 0.05, DARK);
+    o.bar([5.8, T + 0.12, 4], [2.3, T + 0.12, 3.4], 0.13, DARK);          // (the cable between them)
+    for (const [x, z, a] of [[-7.4, 5, 0.1], [-7.4, 3.2, -0.05]]) o.box(x, T, z, 5, 0.9, 1.2, LEAF, a, 0, OLIVE);
+    return o.done();
   },
-  // a hut, a mast and a wide flat dish
+  // a lattice tower with a ladder and a railed platform, a cabin at its foot and the engine that feeds it
   radar() {
-    const o = { pos: [], col: [] };
-    slab(o, 18, 18);
-    part(o, 8, 5, 8, 0, 3.7, 0, SAND); part(o, 1.4, 7, 1.4, 0, 9.7, 0, DARK);          // (the hut and the mast; the dish is in TOPS)
-    part(o, 4, 2.6, 5, -6, 2.5, 5.5, OLIVE);
-    return finish(o);
+    const o = new Build().pad(18, 18), H = 13.6, half = y => 3.1 - (y - T) / (H - T) * 1.7, C = [[-1, -1], [1, -1], [1, 1], [-1, 1]], Y = [T, 5.4, 9.6, H];
+    for (const [a, b] of C) { o.bar([a * half(T), T, b * half(T)], [a * half(H), H, b * half(H)], 0.24, STEEL); o.box(a * half(T), T, b * half(T), 1, 0.4, 1, CONC); }
+    for (let k = 0; k < 3; k++) for (let i = 0; i < 4; i++) {
+      const A = C[i], B = C[(i + 1) % 4], p = half(Y[k]), q = half(Y[k + 1]), lo = c => [c[0] * p, Y[k], c[1] * p], hi = c => [c[0] * q, Y[k + 1], c[1] * q];
+      o.bar(lo(A), hi(B), 0.11, STEEL); o.bar(lo(B), hi(A), 0.11, STEEL); o.bar(hi(A), hi(B), 0.13, k === 1 ? RED : STEEL);
+    }
+    o.box(0, H, 0, 5, 0.3, 5, GREY, 0, 0, STEEL, true);
+    for (let i = 0; i < 4; i++) { const A = C[i], B = C[(i + 1) % 4]; o.bar([A[0] * 2.4, H + 1.4, A[1] * 2.4], [B[0] * 2.4, H + 1.4, B[1] * 2.4], 0.07, WARN); o.bar([A[0] * 2.4, H + 0.3, A[1] * 2.4], [A[0] * 2.4, H + 1.4, A[1] * 2.4], 0.07, WARN); }
+    o.tube([0, H + 0.3, 0], [0, 15.6, 0], 0.95, 0.6, OLIVE, 10, 1);          // (the post it turns on; the dish is in TOPS)
+    o.bar([-0.35, T, 3.4], [-0.35, H, 1.7], 0.07, DARK); o.bar([0.35, T, 3.4], [0.35, H, 1.7], 0.07, DARK);
+    cabin(o, 6, 4.6, 3.6, 3, 6, SAND, 0.0); o.box(-6, T, 5.6, 2.6, 1.9, 4, OLIVE, 0.12, 0.12, LEAF); o.tube([-6, T + 1.9, 6.6], [-6, T + 3, 6.6], 0.18, 0.18, RUST, 5); o.tube([-6.4, T + 0.9, -5.4], [-3.4, T + 0.9, -5.4], 0.85, 0.85, WHITE, 10, 2);
+    return o.done();
   },
-  // three tanks, their pipes and a pump house
+  // three tanks with stairs and rails in a bund, the pipes from them, and a pump house
   fuel() {
-    const o = { pos: [], col: [] };
-    slab(o, 30, 24);
-    drum(o, 5.5, 9, -8.5, 5.7, -3, WHITE); drum(o, 5.5, 9, 3.5, 5.7, -3, WHITE); drum(o, 4, 7, -2.5, 4.7, 6.5, STEEL);
-    drum(o, 5.7, 0.9, -8.5, 10.4, -3, RED); drum(o, 5.7, 0.9, 3.5, 10.4, -3, RED);
-    part(o, 14, 0.8, 0.8, -2.5, 2, -3, DARK); part(o, 4, 3, 4, 11, 2.7, 7.5, SAND);
-    return finish(o);
+    const o = new Build().pad(30, 24, 0.07), tank = (x, z, r, h, col, n) => {
+      o.tube([x, T, z], [x, T + h, z], r, r, col, n); o.tube([x, T + h, z], [x, T + h + r * 0.16, z], r, 0.3, col.map(k => k * 0.92), n, 1);
+      o.tube([x, T + h * 0.72, z], [x, T + h * 0.86, z], r + 0.05, r + 0.05, RED, n); o.tube([x, T, z], [x, T + 0.5, z], r + 0.35, r + 0.1, GREY, n);
+      for (let i = 0; i < 9; i++) {          // (the stair winds up round it)
+        const a = 0.6 + i * 0.24, b = a + 0.24, y0 = T + h * i / 9, y1 = T + h * (i + 1) / 9, p = (t, q, y) => [x + Math.sin(t) * q, y, z + Math.cos(t) * q], R = r + 0.95;
+        o.face([p(a, r, y0), p(a, R, y0), p(b, R, y1), p(b, r, y1)], GREY); o.face([p(b, r, y1), p(b, R, y1), p(a, R, y0), p(a, r, y0)], DARK); o.face([p(a, R, y0 + 0.1), p(b, R, y1 + 0.1), p(b, R, y1 + 0.95), p(a, R, y0 + 0.95)].reverse(), WARN, 0.8); o.face([p(a, R, y0 + 0.1), p(b, R, y1 + 0.1), p(b, R, y1 + 0.95), p(a, R, y0 + 0.95)], WARN, 0.8);
+      }
+      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, b = a + Math.PI / 4, q = r - 0.15; o.bar([x + Math.sin(a) * q, T + h + 1, z + Math.cos(a) * q], [x + Math.sin(b) * q, T + h + 1, z + Math.cos(b) * q], 0.07, STEEL); }
+    };
+    tank(-8.2, -3.4, 5.2, 8.6, WHITE, 16); tank(3.8, -3.4, 5.2, 8.6, WHITE, 16); tank(-3, 6.6, 3.6, 6.6, STEEL, 12);
+    for (const [x, z, w, l] of [[0, -11, 27, 0.7], [-13.6, 0, 0.7, 22], [0, 11, 27, 0.7]]) o.box(x, T, z, w, 1.3, l, CONC);          // (the bund: open toward the pumps)
+    for (const y of [0.5, 1.2]) { o.tube([-8.2, T + y, 2.6], [10, T + y, 2.6], 0.28, 0.28, y > 1 ? RUST : STEEL, 6); }
+    o.tube([10, T + 0.5, 2.6], [10, T + 0.5, 6], 0.28, 0.28, STEEL, 6); for (const x of [-8.2, 3.8]) { o.tube([x, T + 0.9, 1.4], [x, T + 0.9, 2.8], 0.4, 0.4, RED, 6); }
+    o.box(11.2, T, 7.6, 4.2, 2.6, 4.4, SAND, 0, 0, LEAF); o.box(11.2, T + 2.6, 7.6, 4.8, 0.35, 5, LEAF); o.box(9.05, T, 7.6, 0.2, 2, 1.4, DARK); o.box(11.5, T, -6, 2.4, 0.9, 5.4, GREY, 0, 0.1); o.tube([11.5, T + 1.7, -8.4], [11.5, T + 1.7, -3.6], 0.95, 0.95, WHITE, 10, 2);
+    return o.done();
   },
 };
 // The part of a site that moves, modelled about its own pivot, pointing along -Z and level: the fight turns it
@@ -66,25 +146,39 @@ const SHAPES = {
 // on the site, in the site's own metres.
 export const PIVOT = { gun: [0, 5, 0], missile: [0, 4.4, 2], radar: [0, 16, 0] };
 const TOPS = {
-  // a gun house and its twin barrels
+  // a round gun house (it lies across, so that it looks right however far it is raised), a shield, and twin barrels
   gun() {
-    const o = { pos: [], col: [] };
-    part(o, 3.6, 2.2, 4.2, 0, 0, 0.6, OLIVE);
-    part(o, 0.8, 0.8, 9, -1.1, 0.2, -5.5, DARK); part(o, 0.8, 0.8, 9, 1.1, 0.2, -5.5, DARK);
-    return finish(o);
+    const o = new Build();
+    o.tube([-1.7, 0, 0], [1.7, 0, 0], 1.45, 1.45, OLIVE, 12, 2, LEAF); o.box(0, -0.8, 1.5, 2.6, 1.7, 2.2, OLIVE, 0, 0.15, LEAF, true);
+    for (const s of [-1, 1]) {
+      o.tube([s * 1.75, 0, 0], [s * 2.5, 0, 0], 1, 1, GREY, 10, 2, LEAF); o.box(s * 2.1, -0.5, -1.9, 1.9, 1.7, 0.2, OLIVE, 0, [0.25, 0, 0], null, true); o.box(s * 2.6, -0.6, 1.1, 0.9, 1.1, 1.7, LEAF, 0, 0, null, true);          // (a shield and a drum of rounds each side)
+      o.tube([s * 0.85, 0.15, -1.1], [s * 0.85, 0.15, -4.6], 0.44, 0.36, GREY, 8); o.tube([s * 0.85, 0.15, -4.4], [s * 0.85, 0.15, -9.2], 0.23, 0.18, DARK, 7); o.tube([s * 0.85, 0.15, -9.1], [s * 0.85, 0.15, -10], 0.24, 0.36, STEEL, 7, 1, DARK);
+    }
+    o.box(0, 1.35, -0.7, 0.9, 0.7, 1.3, DARK, 0, 0.1, GREY); o.box(0, -0.35, -2.6, 1, 0.8, 2.4, LEAF, 0, 0.1, null, true);
+    return o.done();
   },
-  // two launch boxes with red covers on their mouths
+  // four tubes in a frame, their covers on, and the rams that raise them
   missile() {
-    const o = { pos: [], col: [] };
-    part(o, 2.3, 2.3, 13, -1.5, 1, -3.5, STEEL); part(o, 2.3, 2.3, 13, 1.5, 1, -3.5, STEEL);
-    part(o, 2.4, 2.4, 0.7, -1.5, 1, -10.2, RED); part(o, 2.4, 2.4, 0.7, 1.5, 1, -10.2, RED);
-    return finish(o);
+    const o = new Build();
+    for (const x of [-0.95, 0.95]) for (const y of [0.55, 2.4]) {
+      o.tube([x, y, 2.9], [x, y, -9.9], 0.82, 0.82, OLIVE, 9); o.tube([x, y, -9.8], [x, y, -10.25], 0.93, 0.88, LEAF, 9, 1, [0.2, 0.04, 0.025]); o.tube([x, y, 2.7], [x, y, 3.05], 0.9, 0.8, DARK, 9, 1, DARK);
+    }
+    for (const z of [-7.6, -3.6, 0.6]) o.box(0, -0.42, z, 3.9, 3.8, 0.42, LEAF, 0, 0, null, true);
+    o.box(0, -0.75, -2.6, 1.5, 0.5, 11, GREY, 0, 0, null, true); o.box(0, 1.2, -9, 0.5, 0.6, 0.6, WARN);
+    for (const s of [-1, 1]) { o.box(s * 1.5, -1.6, 1, 0.45, 1.5, 2.4, GREY, 0, [0, 0.6, 0.6], null, true); o.box(s * 2.02, 1.3, -5.6, 0.14, 0.5, 3.4, WHITE); }
+    return o.done();
   },
-  // a wide flat dish
+  // a wide dish, hollow toward -Z, ribbed behind, with its horn held out in front of it
   radar() {
-    const o = { pos: [], col: [] };
-    part(o, 14, 8, 1, 0, 0, 0, WHITE); part(o, 12, 6, 0.6, 0, 0, 0.8, STEEL);
-    return finish(o);
+    const o = new Build(), nx = 8, ny = 4, W = 7.4, H = 3.7, at = (i, j, k = 0) => { const u = i / nx * 2 - 1, v = j / ny * 2 - 1, r = Math.sqrt(1 - 0.32 * v * v), s = Math.sqrt(1 - 0.36 * u * u); return [u * W * r, v * H * s, 0.6 - 2.3 * (u * u) - 0.8 * v * v + k]; };
+    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
+      const P = [at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j)]; o.face(P, WHITE, 0.7 + 0.1 * ((i + j) % 2)); o.face([at(i + 1, j, 0.14), at(i + 1, j + 1, 0.14), at(i, j + 1, 0.14), at(i, j, 0.14)], GREY, 0.95);
+    }
+    for (let i = 1; i < nx; i += 2) for (let j = 0; j < ny; j++) o.bar(at(i, j, 0.4), at(i, j + 1, 0.4), 0.13, STEEL);
+    for (let i = 0; i < nx; i++) o.bar(at(i, 2, 0.45), at(i + 1, 2, 0.45), 0.13, STEEL);
+    o.box(0, -1.1, 1.6, 2.4, 2.2, 1.9, OLIVE, 0, 0.1, LEAF, true); o.box(0, -0.45, -5.6, 1.5, 0.9, 1, OLIVE, 0, 0, null, true);
+    o.bar([0, -3.4, -0.3], [0, -0.4, -5.2], 0.16, STEEL); o.bar([-3.6, 0, -0.1], [-0.5, 0, -5], 0.1, STEEL); o.bar([3.6, 0, -0.1], [0.5, 0, -5], 0.1, STEEL);
+    return o.done();
   },
 };
 // One site with its moving part in place, for a look at it outside the game (the lead's modelshot tool draws
@@ -106,6 +200,14 @@ export function siteTriangles() {
   for (const k in SHAPES) { const g = SHAPES[k](), t = TOPS[k]?.(); out[k] = (g.attributes.position.count + (t ? t.attributes.position.count : 0)) / 3; g.dispose(); t?.dispose(); }
   return out;
 }
+
+// What stands in free flight, and how high the ground is there: a depot with its guard on Stonewake, the island nearest to
+// home, and a gun and a radar each on Cleftmoor and Kiln Head. Found by tools/sitespots.node.mjs: level under the whole pad,
+// in sight from nearly every side, no trees, no road (sitetest looks at them again, should the land ever change).
+export const FREE_SITES = [
+  ['fuel', 25814, 12103, 413], ['radar', 25699, 12238, 403], ['gun', 25255, 13495, 241], ['missile', 25314, 11833, 400],
+  ['gun', 51890, 46052, 396], ['radar', 51835, 45914, 396], ['gun', 19002, 47285, 353], ['radar', 19907, 47491, 237],
+];
 
 const _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _m = new THREE.Matrix4(), _s = new THREE.Vector3();
 const _q2 = new THREE.Quaternion(), _n = new THREE.Vector3(), _v = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
