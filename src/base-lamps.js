@@ -3,7 +3,7 @@
 // the sea; and the grass round the camera, blade by blade. Two draw calls: one mesh for all the lamps (about 13,000 triangles, in the
 // close field's own material), one for the grass (GRASS below; not on "Smoothest"). base-ground.js has the ground itself.
 import * as THREE from 'three';
-import { kit } from './base-near.js';
+import { kit } from './base-yard-kit.js';
 import { FIELD, builder, SLOPE_LAMPS, approachBars } from './base.js';
 import { GROUND } from './base-ground.js';
 

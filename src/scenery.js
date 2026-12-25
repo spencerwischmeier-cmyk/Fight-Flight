@@ -29,6 +29,7 @@ import { GROUND, GROUND_PARS, GROUND_MAIN, GROUND_LIGHT, loadGround, stepGround 
 import { FieldGround } from './base-lamps.js';
 import { NEAR as FIELD_NEAR, YARD, nearJobs, yardShadow } from './base-near.js';
 import { Around, AROUND_PARS, AROUND_LEAN, AROUND_ROCK, AROUND_GROUND, AROUND_OPEN, AROUND_WET, AROUND_STONE } from './around.js';
+import { installCrew, yardLook } from './base-crew-mesh.js';
 import { FIELD, layoutBase, builder, buildField, buildLighthouse, fieldLamps, lighthouseLamps } from './base.js';
 
 export const LAND_VERT = /* glsl */`
@@ -42,6 +43,19 @@ varying vec3 vWorld, vNormal, vShade;
 uniform float uTime;
 attribute vec4 aTint;        // a built thing: its colour, and how much the face glows after dark
 varying vec4 vTint;
+#ifdef CLOSE
+uniform vec4 uFieldAt;       // the airfield (base-near.js, base-crew.js): the middle of the runway, and the way it lies (cos, sin)
+uniform float uFieldY;
+varying vec3 vField;         // metres along the runway, up, across it
+#ifdef MOVES
+uniform highp sampler2D uBones;      // three rows of a matrix for each thing that moves by itself, or part of one
+attribute float aBone;
+varying vec3 vOwn;           // the thing's own metres
+#ifdef MANY
+attribute vec2 aFrom;        // (parked aircraft are one shape drawn several times: where this one's rows begin, and whether it stands under a roof)
+#endif
+#endif
+#endif
 #endif
 #ifdef BASE
 uniform vec4 uBaseAt;        // the middle of the runway in the island's own metres, and the way it lies (cos, sin)
@@ -60,8 +74,27 @@ void main() {
 #endif
   vec4 wp = modelMatrix * vec4(position, 1.0);
 #ifdef STRUCT
-  // built things are given in world metres; the world repeats, so each is drawn at its copy nearest the camera
+  vec3 facing = normal;
+#ifdef CLOSE
+  vec2 off = position.xz - uFieldAt.xy;
+  vField = vec3(dot(off, uFieldAt.zw), position.y - uFieldY, dot(off, vec2(-uFieldAt.w, uFieldAt.z)));
+#ifdef MOVES
+  int row = int(aBone + 0.5);
+#ifdef MANY
+  row += int(aFrom.x + 0.5);
+#endif
+  vec4 b0 = texelFetch(uBones, ivec2(0, row), 0), b1 = texelFetch(uBones, ivec2(1, row), 0), b2 = texelFetch(uBones, ivec2(2, row), 0), here = vec4(position, 1.0);
+  vOwn = position; vField = vec3(dot(b0, here), dot(b1, here), dot(b2, here));
+  wp = vec4(uFieldAt.x + uFieldAt.z * vField.x - uFieldAt.w * vField.z, uFieldY + vField.y, uFieldAt.y + uFieldAt.w * vField.x + uFieldAt.z * vField.z, 1.0);
+  facing = vec3(dot(b0.xyz, normal), dot(b1.xyz, normal), dot(b2.xyz, normal));
+  facing = vec3(uFieldAt.z * facing.x - uFieldAt.w * facing.z, facing.y, uFieldAt.w * facing.x + uFieldAt.z * facing.z);
+#else
   wp = vec4(position, 1.0);
+#endif
+#else
+  wp = vec4(position, 1.0);
+#endif
+  // built things are given in world metres; the world repeats, so each is drawn at its copy nearest the camera
   wp.xz = cameraPosition.xz + mod(wp.xz - cameraPosition.xz + 32768.0, 65536.0) - 32768.0;
   vTint = aTint;
 #ifdef CLOSE
@@ -75,12 +108,20 @@ void main() {
 #ifdef TOWN
   vHome = position.xz;
 #endif
-  vWorld = wp.xyz; vNormal = normal;
+  vWorld = wp.xyz;
+#ifdef STRUCT
+  vNormal = facing;
+#else
+  vNormal = normal;
+#endif
   // cloud banks toward the sun dim the land the same way they dim the sea (see ocean() in shaders.js)
   vec2 az = uSunDir.xz / max(uSunDir.y, 0.0244);
   vec4 wa = texture2D(uWeather, (wp.xz - uDrift.xy + az * (uCloudLow + 300.0)) / 65536.0), wb = texture2D(uWeather, (wp.xz - uDrift.xy + az * (uCloudLow + 1800.0)) / 65536.0);
   vShade = vec3(aShade, (1.0 - 0.9 * wa.r) * (1.0 - 0.9 * wb.r * smoothstep(0.3, 0.6, wb.g)));
 #ifdef STRUCT
+#ifdef MANY
+  if (aFrom.y > 0.5) vShade.xy = vec2(0.0, 0.16);
+#endif
   gl_Position = projectionMatrix * viewMatrix * wp;
 #else
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
@@ -97,6 +138,23 @@ ${MOMENT_PARS}
 #ifdef STRUCT
 uniform float uLamps;        // how brightly windows glow under this sky
 varying vec4 vTint;
+#ifdef CLOSE
+varying vec3 vField;
+uniform sampler2D uSteel, uWall, uPlate;      // photographs: corrugated sheet, cast concrete, riveted plating (art/, by way of base-yard.js)
+uniform vec4 uFieldAt;
+#ifdef MOVES
+varying vec3 vOwn;
+#endif
+// What the airfield's own lamps throw on whatever stands there: the masts over the apron (every 80 m) and the two lamps over each shed's doors.
+vec3 yardLight(vec3 p, vec3 n) {
+  float u0 = clamp(floor((p.x + 240.0) / 80.0) * 80.0 - 240.0, -240.0, 80.0), c = clamp(floor((p.x + 240.0) / 80.0), 0.0, 2.0) * 80.0 - 200.0, e = 0.0;
+  for (int i = 0; i < 2; i++) {
+    vec3 l = vec3(u0 + 80.0 * float(i), 18.2, -150.6) - p, k = vec3(c - 18.0 + 36.0 * float(i), 11.5, -128.8) - p; float d = dot(l, l), q = dot(k, k);
+    e += (0.12 + 0.88 * max(dot(n, l) / sqrt(d), 0.0)) * 420.0 / (d + 260.0) + (0.1 + 0.9 * max(dot(n, k) / sqrt(q), 0.0)) * 80.0 / (q + 14.0) * step(p.x, 20.0);
+  }
+  return vec3(1.0, 0.74, 0.44) * e;
+}
+#endif
 #endif
 #ifdef BASE
 varying vec2 vBase;
@@ -313,35 +371,84 @@ ${GROUND_MAIN}
 #ifdef STONY
 ${AROUND_STONE}#endif
 #ifdef CLOSE
-  if (glow < 0.0) {                                          // base-near.js says what each number is made of
-    if (glow > -0.5) gloss = 0.35; else if (glow > -1.5) gloss = 1.0;
+  // base-yard-kit.js says what each number is made of. A face's own two directions, in metres: along it level, and up it.
+  float net = 1.0, code = vTint.a, indoors = 1.0 - smoothstep(0.2, 0.4, vShade.y);
+  vec3 lie = normalize(vec3(-Ng.z, 0.0, Ng.x) + vec3(1e-4, 0.0, 0.0)), rise = cross(lie, Ng);
+  vec3 from = vec3(vWorld.x - uFieldAt.x, vField.y, vWorld.z - uFieldAt.y);
+  from.xz = mod(from.xz + 32768.0, 65536.0) - 32768.0;
+  if (rise.y < 0.0) rise = -rise;
+  vec2 on = abs(Ng.y) > 0.98 ? vField.xz : vec2(dot(from, lie), dot(from, rise)), dx = dFdx(on), dy = dFdy(on);
+  float away = max(length(dx), length(dy));
+  if (code < 0.0) {
+    if (code > -0.5) gloss = 0.35; else if (code > -1.5) { gloss = 1.0; if (code < -1.1) net = 0.42; }
     glow = 0.0;
-  }
+  } else if (code > 3.9) glow = step(fract(uTime * 1.35 + code), 0.22) * 9.0;      // a beacon
+  else if (code > 2.9) glow = 0.0;
 #endif
   {
     vec2 wall = normalize(vec2(-Ng.z, Ng.x) + 1e-4), at = vec2(dot(vWorld.xz, wall) / 3.4, vWorld.y / 3.0), aw = max(fwidth(at), vec2(1e-3));
+#ifdef CLOSE
+    if (abs(code + 2.0) < 0.5) {                             // corrugated sheet: the photograph, each four metres of it moved up or down by its own amount
+      float tile = floor(on.x / 4.0 - 0.016), h1 = fract(sin(tile * 91.7) * 437.5), far = smoothstep(0.08, 0.5, away);
+      vec3 t = textureGrad(uSteel, vec2(on.x, on.y + h1 * 4.0) / 4.0, dx / 4.0, dy / 4.0).rgb / vec3(0.280, 0.287, 0.239);
+      float rust = clamp((t.r - t.b) * 1.1 - 0.12, 0.0, 1.0);
+      alb = vTint.rgb * mix(vec3(dot(t, vec3(0.33))), t, 0.55 + 0.45 * smoothstep(0.4, 0.62, mid)) * (0.84 + 0.30 * h1);
+      float q = fract(on.x * 1.75 - 0.10 + 0.5) - 0.5; ribs = 9.0 * q * exp(-q * q * 130.0) * (1.0 - far);
+      alb = mix(alb, vec3(0.17, 0.085, 0.045), 0.5 * smoothstep(0.52, 0.74, textureLod(uNoise, vec2(on.x / 7.1, on.y / 160.0), log2(away * 38.0)).r + 0.10 * (1.0 - smoothstep(0.0, 1.6, vField.y))));      // streaks of rust
+      alb *= 0.62 + 0.38 * smoothstep(0.0, 1.9, vField.y + 1.6 * (mid - 0.5)) ;
+    } else if (code > 2.9 && code < 3.4 || code > 2.0 && code < 2.9) {      // cast concrete, plain or with windows in it
+      float turn2 = smoothstep(0.42, 0.58, textureLod(uNoise, on / 37.0, 3.0).r);
+      vec3 t = mix(textureGrad(uWall, on / 6.0, dx / 6.0, dy / 6.0).rgb, textureGrad(uWall, on / 6.0 + vec2(0.37, 0.348), dx / 6.0, dy / 6.0).rgb, turn2) / vec3(0.297, 0.293, 0.268);
+      alb = vTint.rgb * mix(vec3(1.0), t, abs(Ng.y) > 0.7 || code < 2.9 ? 0.5 : 0.9) * (0.84 + 0.32 * textureLod(uNoise, vec2(on.x / 5.3, on.y / 60.0), log2(away * 48.0)).r) * (0.70 + 0.30 * smoothstep(0.0, 1.2, vField.y + 0.8 * (mid - 0.5)));
+    } else if (code < -5.5) {                                // wire netting: diamonds 7 cm wide close to, a thin veil further off
+      vec2 g = abs(fract(vec2(on.x + on.y, on.x - on.y) / 0.10) - 0.5) * 0.10; float seen2 = smoothstep(0.02, 0.006, away);
+      net = mix(0.055, clamp((0.004 + away * 0.6 - min(g.x, g.y)) / max(away, 1e-4), 0.0, 1.0) * min(1.0, 0.006 / max(away, 1e-4)), seen2);
+      if (net < 0.02) discard;
+    } else if (code < -4.5) {                                // riveted plating, painted long ago
+      vec3 t = textureGrad(uPlate, on / 6.0, dx / 6.0, dy / 6.0).rgb / vec3(0.323, 0.332, 0.325);
+      alb = vTint.rgb * mix(vec3(1.0), t, 0.75) * (0.75 + 0.25 * smoothstep(0.0, 1.5, vField.y)); gloss = 0.12;
+    } else if (code >= 0.0 && code < 1.1 && Ng.y < 0.5) {    // anything else plain: dust and damp from the ground up
+      alb *= (0.84 + 0.30 * textureLod(uNoise, vec2(on.x / 2.3, on.y / 9.0), log2(away * 111.0)).r) * (0.72 + 0.28 * smoothstep(0.0, 0.9, vField.y));
+    }
+#ifdef MOVES
+    if (gloss > 0.3 && gloss < 0.5) {                        // painted skin close to: panel lines, a tone of its own to each panel, dirt that has run
+      vec2 g = vec2(vOwn.x + 0.35 * step(0.0, vOwn.z), vOwn.y * 0.8 + abs(vOwn.z)) / vec2(1.35, 0.92), id = floor(g), e = (0.5 - abs(fract(g) - 0.5)) * vec2(1.35, 0.92);
+      float ow = max(length(fwidth(vOwn)), 0.002), line = clamp((0.012 + ow * 0.5 - min(e.x, e.y)) / ow, 0.0, 1.0) * min(1.0, 0.016 / ow);
+      alb *= (0.90 + 0.18 * fract(sin(dot(id, vec2(12.99, 78.23))) * 43758.5)) * (0.86 + 0.26 * textureLod(uNoise, vec2(vOwn.x / 2.7, (vOwn.y + vOwn.z) / 1.3), log2(ow * 160.0)).r) * (1.0 - 0.62 * line);
+      alb = mix(alb, vec3(0.13, 0.11, 0.085), 0.55 * (1.0 - smoothstep(0.25, 1.15, vField.y + 0.5 * (mid - 0.5))));
+      gloss = 0.22;
+    } else if (code == 0.0) {                                // cloth and small parts: folds, wear
+      float ow = max(length(fwidth(vOwn)), 0.001), f1 = textureLod(uNoise, vec2(vOwn.x + vOwn.z, vOwn.y * 0.45) / 0.9, log2(ow * 280.0)).r, f2 = textureLod(uNoise, vec2(vOwn.z - vOwn.x, vOwn.y * 0.6) / 0.31, log2(ow * 800.0)).r;
+      alb *= 0.52 + 0.62 * f1 + 0.34 * f2; Ng = normalize(Ng + (vec3(f1, f2, f1 * f2 * 2.0) - 0.5) * 0.9 * (1.0 - smoothstep(0.004, 0.03, ow)));
+    }
+#endif
+#endif
+#ifdef CLOSE
+    if (code > 2.0 && code < 2.9) {
+#else
     if (glow > 2.0) {
+#endif
       vec2 fr = abs(fract(at) - 0.5), pane = clamp((vec2(0.17, 0.24) - fr) / aw + 0.5, 0.0, 1.0);
       float share = mix(pane.x * pane.y, 0.16, smoothstep(0.35, 0.9, max(aw.x, aw.y)));
       vec2 id = floor(at);
       float lit = mix(step(0.52, fract(sin(dot(id, vec2(12.99, 78.23)) + floor(vTint.r * 97.0)) * 43758.5453)), 0.48, smoothstep(0.35, 0.9, max(aw.x, aw.y)));
+#ifdef CLOSE
+      // the frame and its sill stand out pale round the panes, a bar divides them, blinds hang to a height of their own, and rain has run from the sill
+      float seen = 1.0 - smoothstep(0.02, 0.09, max(aw.x, aw.y)), hid = fract(sin(dot(id, vec2(39.3, 11.1))) * 951.1);
+      vec2 rim = clamp((vec2(0.197, 0.272) - fr) / aw + 0.5, 0.0, 1.0), pq = fract(at) - 0.5;
+      float bars = max(clamp((0.011 - abs(pq.x)) / aw.x + 0.5, 0.0, 1.0), clamp((0.010 - abs(pq.y - 0.07)) / aw.y + 0.5, 0.0, 1.0)) * seen;
+      alb = mix(alb, vec3(0.40, 0.40, 0.385), rim.x * rim.y * (1.0 - pane.x * pane.y) * seen);
+      alb *= 1.0 - 0.35 * step(pq.y, -0.272) * smoothstep(-0.5, -0.27, pq.y) * rim.x * seen * mid * 1.6;
+      share *= 1.0 - 0.9 * bars;
+      float blind = step(0.24 - 0.46 * hid * step(0.35, hid), pq.y) * (0.72 + 0.28 * sin(vWorld.y * 95.0) * seen);
+      alb = mix(alb, mix(vec3(0.03, 0.035, 0.04), vec3(0.30, 0.29, 0.26), blind), share);
+      glow = share * lit * mix(2.6 + 1.6 * hid + 2.0 * pq.y, 1.5, blind);
+      gloss = share * (1.0 - blind) * (1.0 - 0.7 * lit * step(0.02, uLamps));
+#else
       alb = mix(alb, vec3(0.03, 0.035, 0.04), share);
       glow = share * lit * 7.0;
-#ifdef CLOSE
-      gloss = share * (1.0 - lit * step(0.02, uLamps));
 #endif
     }
-#ifdef CLOSE
-    float up = vWorld.y - 27.0;
-    if (vTint.a < -1.5 && vTint.a > -2.5) {                  // sheet metal: ribs down it, a lap every few metres, dirt from the ground up
-      float s = at.x * 3.4 / 0.76, seen = 1.0 - smoothstep(0.25, 0.7, aw.x * 4.5), sheet = floor(at.x * 3.4 / 3.04);
-      ribs = 0.75 * sin(s * 6.2832) * seen;
-      alb *= (0.90 + 0.20 * fract(sin(sheet * 91.7) * 437.5)) * (1.0 - 0.13 * seen * cos(s * 6.2832)) * (0.72 + 0.28 * smoothstep(0.0, 2.2, up + 2.0 * (mid - 0.5)));
-      alb = mix(alb, vec3(0.16, 0.085, 0.045), 0.35 * smoothstep(0.55, 0.75, textureLod(uNoise, vec2(at.x / 3.1, vWorld.y / 90.0), log2(aw.x * 82.0)).r));      // streaks of rust
-    } else if (vTint.a >= 0.0 && Ng.y < 0.5) {               // walls: rain has run down them
-      alb *= (0.80 + 0.36 * textureLod(uNoise, vec2(at.x / 2.3, vWorld.y / 60.0), log2(aw.x * 111.0)).r) * (0.80 + 0.20 * smoothstep(0.0, 1.4, up));
-    }
-#endif
   }
 #endif
 
@@ -359,7 +466,7 @@ ${AROUND_STONE}#endif
   sun *= yard.x * (1.0 + unevenness * 1.4); open *= yard.y * (1.0 + unevenness * 0.35);
 ${AROUND_OPEN}#endif
 #ifdef CLOSE
-  open = mix(0.12, 1.0, vShade.y);                           // (it is dark inside a shed)
+  open = mix(mix(0.12, 1.0, vShade.y), mix(0.16, 0.62, smoothstep(26.0, 0.0, abs(abs(vField.z + 176.0) - 22.0))), indoors);      // (inside a shed what light there is comes in at the door)
 #endif
   // (uFill follows the sea's own brightness, which grows as the camera climbs, so land and water keep in step)
   vec3 amb = ((uAmbSky * (0.3 + 0.7 * up) + facing * 0.2 * (1.0 - up)) * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * (0.45 + 0.55 * up)) * uAmbK * open;
@@ -369,11 +476,25 @@ ${AROUND_OPEN}#endif
 #ifdef CLOSE
   if (gloss > 0.0) {                                         // glass and polished paint: the sky, and the sun in it
     vec3 r = reflect(rd, dot(Ng, rd) > 0.0 ? -Ng : Ng);
-    float f = gloss * (0.06 + 0.94 * pow(1.0 - abs(dot(Ng, rd)), 5.0)) * mix(0.25, 1.0, vShade.y);
-    col = mix(col, r.y > 0.0 ? skyLut(r) : vec3(0.02), f) + f * sunE * sun * 0.6 * pow(max(dot(r, uSunDir), 0.0), 160.0);
+    float f = gloss * (0.09 + 0.91 * pow(1.0 - abs(dot(Ng, rd)), 5.0)) * mix(0.25, 1.0, vShade.y);
+    col = mix(col, mix(vec3(0.05) * amb + 0.04 * sunE * max(uSunDir.y, 0.0), skyLut(normalize(vec3(r.x, abs(r.y) + 0.02, r.z))), smoothstep(-0.02, 0.10, r.y)), f) + f * sunE * sun * 0.6 * pow(max(dot(r, uSunDir), 0.0), 160.0);
   }
 #endif
-  col += glow * uLamps * vec3(1.0, 0.7, 0.38) * 0.1;     // lit windows, an open hangar, a lighthouse's lantern
+#ifdef CLOSE
+  {
+    // the field's lamps on it, and inside the sheds the strip lights under the roof
+    vec3 nf = vec3(dot(N.xz, uFieldAt.zw), N.y, dot(N.xz, vec2(-uFieldAt.w, uFieldAt.z)));
+    if (indoors < 0.5) { if (uLamps > 0.05) col += alb * yardLight(vField, nf) * uLamps * 0.30; }
+    else col += alb * vec3(0.95, 1.0, 0.93) * (0.55 + 0.45 * nf.y + 0.12 * nf.z) * (0.55 + 0.45 * smoothstep(-0.5, 11.0, vField.y)) * (0.55 + 0.16 * uLamps);
+    if (code == 1.0) col += vec3(0.55, 0.60, 0.56) * indoors;       // the strip lights burn by day too
+    if (code > 3.9) { col += glow * vec3(1.0, 0.42, 0.06) * 0.35; glow = 0.0; }
+  }
+#endif
+  vec3 shine = vec3(1.0, 0.7, 0.38);
+#ifdef CLOSE
+  if (code > 0.2 && code < 1.1) shine = vTint.rgb * 1.25;    // (lamps on vehicles, wands: their own colour)
+#endif
+  col += glow * uLamps * shine * 0.1;                      // lit windows, an open hangar, a lighthouse's lantern
 #endif
 
 #ifdef BASE
@@ -384,6 +505,9 @@ ${GROUND_LIGHT}
   col *= exp(-depth * vec3(0.42, 0.075, 0.11));             // (green over a reef or a sandbank, before it is blue)
   float graze = pow(1.0 - max(-rd.y, 0.0), 5.0);
   float alpha = h >= 0.0 ? 1.0 : exp(-depth / 6.0) * 0.90 * (1.0 - graze) * (1.0 - smoothstep(4.0, -float(${SEEN_DEPTH}), depth));
+#ifdef CLOSE
+  alpha *= net;
+#endif
 
 #ifdef BASE
 ${AROUND_WET}#endif
@@ -834,17 +958,17 @@ export function install() {
   // the airfield from close to (base-near.js), in place of its plain shapes: made a piece a frame on the title screen, or when somebody
   // comes near first. One mesh, about 23,000 triangles, drawn within FIELD_NEAR metres (1,400 on "Smoothest") when it is in the picture.
   if (field) {
-    const m = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ ...builtLook(), defines: { STRUCT: 1, CLOSE: 1 } }));
+    const m = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ ...builtLook(), uniforms: { ...builtLook().uniforms, ...yardLook(field) }, defines: { STRUCT: 1, CLOSE: 1 }, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
     for (const [k, n] of [['position', 3], ['normal', 3], ['aTint', 4], ['aShade', 2]]) m.geometry.setAttribute(k, new THREE.BufferAttribute(new Float32Array(3 * n), n));      // (a speck, so that the warm-up builds the shader)
-    m.name = 'airfield close to'; m.frustumCulled = false; m.visible = false; jet.scene.add(m);
+    m.name = 'airfield close to'; m.frustumCulled = false; m.visible = false; m.renderOrder = 0.5; jet.scene.add(m);
     const b = builder(), N = nearJobs(b, field, (x, z) => heightAt(islands, x, z), FIELD.runL);
-    close = { mesh: m, dim: null, tasks: N.jobs, casts: N.casts, yard: [], ready: false };
+    close = { mesh: m, dim: null, tasks: N.jobs, casts: N.casts, yard: [], ready: false, crew: installCrew({ scene: jet.scene, look: builtLook, field, sun: () => atmo.sunDir }) };      // (crew: people, vehicles, parked aircraft: base-crew.js)
     close.ground = new FieldGround({ scene: jet.scene, field, ground: (x, z) => heightAt(islands, x, z), material: m.material, shared }); close.tasks.push(...close.ground.tasks);      // (its lamps and its grass: base-lamps.js)
     close.tasks.push(() => {
       const g = new THREE.BufferGeometry(), n = b.pos.length / 3, nor = new Int8Array(n * 4), col = new Float32Array(b.tint);      // (four bytes a normal, the last unused: graphics chips want them in fours)
       for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) nor[i * 4 + k] = Math.round(b.nor[i * 3 + k] * 127);
       g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(b.pos), 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('aTint', new THREE.BufferAttribute(col, 4));
-      g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(n * 2), 2, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b.idx), 1));
+      g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(n * 2), 2, true)); g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(b.idx) : new Uint16Array(b.idx), 1));
       close.dim = Uint8Array.from(b.dim, x => x * 255);
       b.pos.length = b.nor.length = b.tint.length = b.idx.length = b.dim.length = 0;
       m.geometry.dispose(); m.geometry = g; close.ready = true; shadeClose(items[islands.indexOf(big)].shade);
@@ -857,15 +981,16 @@ export function install() {
     const a = close.mesh.geometry.attributes.aShade, n1 = big.n + 1, at = field.at(-20, -150), o = Math.round((at.z - big.z + big.radius) / big.cell) * n1 + Math.round((at.x - big.x + big.radius) / big.cell);
     const lit = sh.lit[o] / 255, open = Math.max(sh.open[o], 190) / 255;
     for (let i = 0; i < close.dim.length; i++) { a.array[i * 2] = close.dim[i] > 250 ? lit * 255 : 0; a.array[i * 2 + 1] = close.dim[i] * open; }
-    a.needsUpdate = true; close.ground.shade(lit, open);
+    a.needsUpdate = true; close.ground.shade(lit, open); close.crew.shade(lit, open);
     const d = atmo.sunDir, flat = Math.hypot(d.x, d.z) || 1;
     close.yard = yardShadow(yardMap, close.casts, { u: (d.x * field.ax + d.z * field.az) / flat, v: (d.z * field.ax - d.x * field.az) / flat, tan: d.y / flat }); close.yard.push(() => { yardTex.needsUpdate = true; });
   }
   const here = { field, sun: atmo.sunDir, renderer: world.renderer };      // (what base-ground.js is told each frame: one object, used again)
+  const HERE = { u: 0, y: 0, v: 0 };                         // the player's aircraft, in the airfield's own metres
   const seeField = camera => {
     if (!close) return;
     const c = camera.position, x = wrap(spot.x - c.x), z = wrap(spot.z - c.z), d = Math.hypot(x, z);
-    if (d < 11000) (!close.ready ? close.tasks : close.yard.length ? close.yard : around.tasks).shift()?.();
+    if (d < 11000) (!close.ready ? close.tasks : close.yard.length ? close.yard : close.crew.tasks.length ? close.crew.tasks : around.tasks).shift()?.();
     if (d < 6000) {                                          // the ground there (base-ground.js): its photographs, the wet, the jet's shadow
       const model = jet.model; if (close.ready) loadGround();
 const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h.flight = game.flight; h.smooth = world.qualityName === 'smooth'; h.flying = game.started;
@@ -876,6 +1001,10 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     const near = close.ready && d < (world.qualityName === 'smooth' ? 1400 : FIELD_NEAR) && c.y < spot.height + 1500;
     close.mesh.visible = near && (d < 900 || x * look3.x - c.y * look3.y + z * look3.z + 700 > 0);
     close.ground.update(camera, x, z, near, world.qualityName === 'smooth', sky);
+    close.mesh.visible = near && (d < 900 || x * look3.x - c.y * look3.y + z * look3.z + 700 > 0);
+    const thrift = world.qualityName === 'smooth', f = game.flight?.pos, px = f ? wrap(f.x - spot.x) : 0, pz = f ? wrap(f.z - spot.z) : 0;
+    HERE.u = px * field.ax + pz * field.az; HERE.v = pz * field.ax - px * field.az; HERE.y = f ? f.y - spot.height : 1e4;
+    close.crew.see(close.mesh.visible && d < (thrift ? 700 : 1700), shared.uTime.value, HERE, thrift, d);
     built.geometry.setDrawRange(near ? plainField : 0, Infinity);
   };
   // the harbour towns: each is two meshes in the same material, one for near and one for beyond FAR metres, and only

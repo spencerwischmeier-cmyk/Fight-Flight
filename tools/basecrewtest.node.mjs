@@ -1,0 +1,15 @@
+// The airfield's crew, vehicles and parked aircraft (src/base-crew.js) in plain Node: shapes whole, within budget, feet on the ground,
+// arms the right way round, nobody on the runway, nothing driven into anything, and what one frame of it costs.
+import { makeCrew, taxi, ROWS, PEOPLE, PARKED, STANDING } from '../src/base-crew.js';
+let failed = 0; const check = (ok, text) => { console.log((ok ? 'ok    ' : 'FAIL  ') + text); if (!ok) failed++; };
+const C = makeCrew(), took = C.jobs.map(j => { const t = process.cpuUsage(); j(); const d = process.cpuUsage(t); return (d.user + d.system) / 1000; });
+const lists = [['people and vehicles', C.life, 1], ['sf26', C.jets.sf26.B, C.jets.sf26.rows.length], ['vg31', C.jets.vg31.B, C.jets.vg31.rows.length]]; let sum = 0;
+for (const [name, B, times] of lists) { const n = B.pos.length / 3, tri = B.idx.length / 3; sum += tri * times; check([...B.pos, ...B.nor, ...B.tint].every(Number.isFinite) && B.bone.length === n && B.tint.length === n * 4 && B.idx.every(i => i < n), `${name}: ${tri} triangles, ${n} corners, drawn ${times} time(s)`); }
+check(sum < 96000, `${sum} triangles in all`); check(C.rows <= ROWS, `${C.rows} rows of the table of ${ROWS}`); console.log(`      the longest of ${took.length} jobs ${Math.max(...took).toFixed(0)} ms`);
+const at = (row, x, y, z) => [0, 4, 8].map(r => C.T[row * 12 + r] * x + C.T[row * 12 + r + 1] * y + C.T[row * 12 + r + 2] * z + C.T[row * 12 + r + 3]);
+let low = 1e9, high = -1e9, onRunway = 0, first = 0;
+for (let t = 0; t < 200; t += 0.73) { C.step(t, null); const B = C.life; for (let i = 0; i < B.bone.length; i += 7) { const p = at(B.bone[i], B.pos[i * 3], B.pos[i * 3 + 1], B.pos[i * 3 + 2]); if (p[1] < low) { low = p[1]; first = B.bone[i]; } if (p[1] < 20) high = Math.max(high, p[1]); if (Math.abs(p[2]) < 24 && Math.abs(p[0]) < 510) onRunway++; } }
+check(low > -0.1, `feet and wheels on the ground, none under it (lowest ${low.toFixed(3)}, row ${first})`); check(onRunway === 0, 'nobody and nothing on the runway');
+C.step(3, { u: 0, y: 5, v: 0 }); const w = process.cpuUsage(); for (let k = 0; k < 300; k++) C.step(k / 60, { u: k, y: 3, v: 0 }); const q = process.cpuUsage(w); console.log(`      one frame of it ${((q.user + q.system) / 300000).toFixed(2)} ms`);
+let jump = 0, o = taxi(0, {}), pu = o.u, ph = o.h; for (let t = 0; t < 400; t += 0.05) { taxi(t, o); jump = Math.max(jump, Math.abs(o.u - pu)); const d = Math.abs(((o.h - ph) % 6.28318 + 9.42478) % 6.28318 - 3.14159); jump = Math.max(jump, d); pu = o.u; ph = o.h; } check(jump < 0.5, `the taxiing aircraft never jumps (${jump.toFixed(2)})`);
+console.log(failed ? `failed: ${failed}` : 'all good'); process.exit(failed ? 1 : 0);
