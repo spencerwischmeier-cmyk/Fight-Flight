@@ -83,7 +83,7 @@ check('the fight\'s own named ace is used where it has one', got.name === 'Old S
 check('all six beaten: nobody left', M.rivals.beaten === 6 && /nobody left/.test($('db-note').textContent) && $('db-next').hidden, $('db-note').textContent);
 check('one who comes out of the sun: the jet is pointed at it', (M.start('rival-daybreak'), Math.abs(flight.heading - Math.atan2(-0.5, -0.8)) < 1e-6)); game.end();
 list(); check('the list says beaten, with the best time', rows().every(b => !b.disabled && /beaten, best time/.test(b.attrs['aria-label'])));
-{ game.progress.paints = []; install(); check('paint won before the hangar could take it is handed over the next time the game starts', game.progress.paints.length === 6); }
+{ game.progress.paints = []; install(); emit('frame'); check('paint won before the hangar could take it is handed over the next time the game starts', game.progress.paints.length === 6); }
 // ---- Needle's Eye
 {
   const isles = buildIslands(), I = isles.find(i => i.name === 'Cleftmoor'), G = (x, z) => heightAt(isles, I.x + x, I.z + z), P = NEEDLE.phases;

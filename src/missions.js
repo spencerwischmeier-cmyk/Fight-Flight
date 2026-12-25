@@ -1278,7 +1278,9 @@ function changeAircraft() {
 }
 // (The hangar closes to the title screen. That is noticed here, at once where the page can say so and on the next
 // frame otherwise, and the briefing is put back with whatever aircraft is now being flown.)
+let caughtUp = false;          // paint won before there was a hangar's record to take it has been handed over (the hangar is built after us)
 function backFromHangar() {
+  if (!caughtUp && game.progress) { caughtUp = true; for (const id in saved) if (saved[id]?.cleared) prizePaint(id); }
   if (!away) return;
   if (game.hangar?.isOpen ?? ($('hangar') ? !$('hangar').hidden : false)) return;
   const id = away;
@@ -1289,7 +1291,7 @@ function backFromHangar() {
 // ---------------------------------------------------------------- set-up
 // Called once by main.js when the game has been built, before the title screen shows.
 export function install() {
-  saved = readSaved(game.store.get(SAVE, ''));
+  saved = readSaved(game.store.get(SAVE, '')); caughtUp = false;
   speed = Math.max(1, parseFloat(game.params?.get('mspeed')) || 1);        // test rig: mission time runs faster
   ui = {
     objective: $('objective'), goal: $('ob-goal'), count: $('ob-count'), clock: $('ob-clock'), clockLabel: $('ob-clock-label'), score: $('ob-score'),
@@ -1360,7 +1362,6 @@ export function install() {
   ui.change?.addEventListener('click', changeAircraft);
   ui.toEnd?.addEventListener('click', showEnd);
   ui.flip?.addEventListener('click', () => { hush(); turnList(); ui.flip.focus?.({ preventScroll: true }); });
-  for (const id in saved) if (saved[id]?.cleared) prizePaint(id);
   ui.endMenu?.addEventListener('click', close);
   // "Fly it again on Hard": the level is set (and kept, as when it is set in the menu) and the list of missions opens
   ui.endHard?.addEventListener('click', () => { hush(); game.arsenal?.setLevel?.('hard'); showList(); });
