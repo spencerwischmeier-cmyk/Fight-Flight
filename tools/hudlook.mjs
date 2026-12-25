@@ -3,7 +3,7 @@
 //     the real display (hud.js and everything that draws on it) on a stand-in canvas that writes an SVG, over a plain sky,
 //     with the page's own readouts sketched in where index.html puts them -> shots/hud-<scene>.png, one sheet a scene
 //   flock -w 300 /tmp/chrome.lock node tools/hudlook.mjs chrome [the same]                the real page -> shots/hudc-<scene>.png
-// `large` sets Display size to Large;
+// `large` sets Display size to Large; `white` puts a white sky behind it and the darkest edges on;
 // `map` as a fourth word draws the big map up; `kill` stages two kills a moment before.
 import * as THREE from 'three';
 import fs from 'fs';
@@ -60,6 +60,7 @@ if (!chrome) {
   game.scenery = { islands: isles.map(i => ({ name: i.name, x: i.x, z: i.z, radius: i.size / 2 })) }; if (isles.length) hud.land = game.scenery.islands;
   (await import('../src/arsenal.js')).install(game);
   if (extra.includes('large')) hud.setSize?.('large');
+  const white = extra.includes('white'); if (white) hud.glare.fixed = 3;          // (as in sea mist or over snow: src/glare.js)
   const camera = new THREE.PerspectiveCamera(60, 844 / 390, 0.5, 60000), rig = new CameraRig(camera), inp = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false };
   const FIRST_PANE = [[-0.262, -0.17, -1], [0.262, -0.17, -1], [0.245, 0.235, -1], [-0.245, 0.235, -1]];          // (a plate about as wide and as high as the first jet's from its eye)
   let gorgeIs = null;          // (the gorge is worked out only for the scenes in it: a second)
@@ -104,7 +105,7 @@ if (!chrome) {
         rows.forEach((r, i) => tall ? T(W / 2, H - 238 - (rows.length - 1 - i) * 16, 12.5, r, '#fff', 'middle', 400) : T(16, 155 + i * 15.6, i ? 12 : 10, r, i ? '#fff' : '#ff5c4d', 'start', i ? 400 : 600));
       }
       const svg = `shots/_h.svg`, file = `shots/_h-${name}-${W}-${cam}.png`;
-      fs.writeFileSync(svg, `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3c5a80"/><stop offset=".5" stop-color="#c9a98c"/><stop offset=".52" stop-color="#5a6f80"/><stop offset="1" stop-color="#27384a"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#s)"/>${seat ? `<path d="${(() => { const c = hud._c; return `M${c[0]} ${c[1]}L${c[2]} ${c[3]}L${c[4]} ${c[5]}L${c[6]} ${c[7]}Z`; })()}" fill="rgba(60,160,110,.12)" stroke="#223"/>` : ''}${dom.join('')}${ctx.out.join('')}</svg>`);
+      fs.writeFileSync(svg, `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${white ? '#cfd2d6' : '#3c5a80'}"/><stop offset=".5" stop-color="${white ? '#e6dcd8' : '#c9a98c'}"/><stop offset=".52" stop-color="#5a6f80"/><stop offset="1" stop-color="${white ? '#d9d4d2' : '#27384a'}"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#s)"/>${seat ? `<path d="${(() => { const c = hud._c; return `M${c[0]} ${c[1]}L${c[2]} ${c[3]}L${c[4]} ${c[5]}L${c[6]} ${c[7]}Z`; })()}" fill="rgba(60,160,110,.12)" stroke="#223"/>` : ''}${dom.join('')}${ctx.out.join('')}</svg>`);
       execFileSync('rsvg-convert', [svg, '-o', file]); files.push(file);
       sheets[`${name} ${W} ${cam}`] = calls;
     }

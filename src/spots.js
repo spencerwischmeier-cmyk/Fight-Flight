@@ -4,8 +4,9 @@
 // it shows only for what happened out of the picture. Drawn on the flat display; the words are made once, at the kill.
 import { game, on } from './game.js';
 import { LEVELS, SCORE } from './mission-logic.js';
+import { AMBER, EDGE } from './glare.js';
 
-const INK = '#f6ecda', AMBER = '#ffb45e', BLUE = '#7fc4ff', EDGE = 'rgba(8,12,18,0.6)';
+const INK = '#f6ecda', BLUE = '#7fc4ff';
 const HOLD = 1.5, HURT = 12;                     // seconds a word stays; and how long ago the player may have hit what a friend finishes
 const WORD = { jet: 'DOWN', ship: 'SUNK', site: 'DESTROYED' };
 const SAID = /^(Hit|Destroyed|.+: got one|.+ destroyed|.+ sunk)$/;          // the notices that say what a spot has said
@@ -19,7 +20,7 @@ export function installSpots(game, { label }) {
   const hurt = new Map();                        // who the player has hit, and when
   const put = (e, word, more, ink, worth) => {
     const s = spots[next = (next + 1) % spots.length];
-    Object.assign(s, { from: combat.now, until: combat.now + HOLD, x: e.pos.x, y: e.pos.y, z: e.pos.z, word, more, ink, worth, base: e.score ?? 0 });
+    Object.assign(s, { from: combat.now, until: combat.now + HOLD, x: e.pos.x, y: e.pos.y, z: e.pos.z, word, more, ink, worth, base: e.score ?? 0, lift: 0 });
     return s;
   };
   // (the notices go through combat.onToast, which main.js sets as the game starts: ours steps in front of it)
@@ -42,7 +43,7 @@ export function installSpots(game, { label }) {
     if (!e.on || e.fort) return;                 // out of the picture: the notice says it
     quiet = 1;
     if (how === 'friend') return;                // ('friend:kill' comes next, with the friend)
-    put(e, WORD[e.site ? 'site' : e.ship ? 'ship' : 'jet'], '', AMBER, true); waiting++;
+    put(e, WORD[e.site ? 'site' : e.ship ? 'ship' : 'jet'], '', '', true); waiting++;
   });
   on('friend:kill', (f, e) => {
     if (!e?.on || e.fort) return;
@@ -75,10 +76,11 @@ export function installSpots(game, { label }) {
       if (!p.on) continue;
       const x = p.x; let y = p.y - 26 - 16 * (1 - (1 - t) * (1 - t));
       if (hud.word && Math.abs(x - hud.w / 2) < 130 && Math.abs(y - hud.warnY) < 46) y = hud.warnY + 46;          // (never across a warning: under it)
+      else if (hud.free) { if (s.lift < 42 && !hud.free(x, y - s.lift + 6, 60, 28)) s.lift += 14; y -= s.lift; }          // (nor across a mission's mark or another kill: a step higher, and there it stays)
       g.globalAlpha = t < 0.7 ? 1 : (1 - t) / 0.3;
-      g.font = s.ink === AMBER ? '600 14px "Saira", system-ui, sans-serif' : '600 11px "Saira", system-ui, sans-serif';
-      g.fillStyle = s.ink; label(g, s.word, x, y);
-      if (s.more) { g.font = '600 11px "Saira", system-ui, sans-serif'; g.fillStyle = s.ink === AMBER ? INK : s.ink; label(g, s.more, x, y + 13); }
+      g.font = !s.ink ? '600 14px "Saira", system-ui, sans-serif' : '600 11px "Saira", system-ui, sans-serif';
+      g.fillStyle = s.ink || AMBER; label(g, s.word, x, y);
+      if (s.more) { g.font = '600 11px "Saira", system-ui, sans-serif'; g.fillStyle = s.ink || INK; label(g, s.more, x, y + 13); }
       hud.claim?.(x, y + 6, 70, 30);
     }
     g.restore();

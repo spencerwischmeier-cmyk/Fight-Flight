@@ -3,8 +3,9 @@
 import * as THREE from 'three';
 import { MSL, GUN, PLAYER_TARGET } from './combat.js';
 import { WORLD } from './textures.js';
+import { AMBER, EDGE, HALO, DIM, WORD, LINE, inkFor } from './glare.js';          // (these change with the light behind the display)
 
-const INK = '#f6ecda', DIM = 'rgba(246,236,218,0.6)', AMBER = '#ffb45e', RED = '#ff5c4d', EDGE = 'rgba(8,12,18,0.5)';
+const INK = '#f6ecda', RED = '#ff5c4d';
 const NM = 1852, CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
 const LAND = 'rgba(168,186,140,0.5)';
 const DEG = Math.PI / 180;
@@ -15,7 +16,7 @@ const GLASS = '#a8ffc8';     // what is written on the cockpit's head-up glass: 
 const SITE_MARKS = { gun: 'gun', missile: 'missile', radar: 'radar', fuel: 'fuel' };      // the radar's mark for each kind of ground site
 const STEPS = [3, 6, 12];     // the radar's three ranges, nautical miles to its rim
 const FAR_SITE = 9000;       // a ground site further off than this gets no box unless it is the chosen target (a dozen boxes on one island hid the island)
-const HALO = 'rgba(24,104,58,0.55)';      // the light round a line on the glass: dark enough to hold it against a noon sky, green enough to glow at night
+const BACK = 'rgba(8,12,18,0.5)';     // behind the glass's boxed figures
 const RUNG = Array.from({ length: 91 }, (_, i) => String(i));      // the ladder's numbers, made once
 const MILES = Array.from({ length: 400 }, (_, i) => (i / 10).toFixed(1));      // a distance as the display writes it, made once
 const miles = m => MILES[Math.min(399, Math.round(m / NM * 10))];
@@ -56,7 +57,11 @@ export class Hud {
     this.glass = false;       // whether the last frame drew the flight display on the glass (for the checks)
     this._c = [0, 0, 0, 0, 0, 0, 0, 0]; this._plate = [0, 0, 0, 0];      // the glass's corners on the screen, and the box about them
     this._tv = [NaN, NaN]; this._ts = ['', '']; this._fs = 0; this._font = '';
-    this.used = new Float32Array(160); this.usedN = 0;      // the places already written on this frame, so a lesser word is never laid over another (room)
+    this.glare = null;        // how bright it is behind the words (src/glare.js), and where the page's own words are (src/plates.js)
+    this._behind = { m: null, word: '', x: 0, y: 0 };      // the nearest missile, and the word beside its arc with its place
+    this.lesson = 0; this._wp = [0, 0, 0, 0];
+    this.places = null; this.plates = []; this._g = { x: 0, y: 0, ok: true, moved: false };
+    this.used = new Float32Array(240); this.usedN = 0;      // the places already written on this frame, so a lesser word is never laid over another (room)
     this.seen = 0;            // how many enemies the last frame found in the picture: with few, every box has its distance
     this.size = 1;            // how large the words are: 1, or 1.2 (src/hud-size.js)
     this.word = '';           // what stands in the one place for warnings this frame: 'MISSILE', 'PULL UP'... (src/warning.js reads it)
@@ -182,7 +187,7 @@ export class Hud {
     const frac = (((value % unit) + unit) % unit) / unit, tx = x - side * (bw / 2 + 1.5);
     // a dark backing under the box and its scale: the number reads against a noon sky, and a rung of the ladder
     // passing behind does not tangle with it
-    g.fillStyle = EDGE; g.fillRect(x - bw / 2 - 1, y - bh / 2 - 1, bw + 2, bh + 2); g.fillRect(side < 0 ? tx - 0.5 : tx - 3.5, y - 3.2 * sp, 4, 6.4 * sp);
+    g.fillStyle = BACK; g.fillRect(x - bw / 2 - 1, y - bh / 2 - 1, bw + 2, bh + 2); g.fillRect(side < 0 ? tx - 0.5 : tx - 3.5, y - 3.2 * sp, 4, 6.4 * sp);
     this.claim(x, y + bh * 0.6, bw + 6, bh * 2.4);
     g.fillStyle = GLASS;
     g.lineWidth = 1; g.beginPath();
@@ -204,7 +209,7 @@ export class Hud {
     const g = this.g, x = p.x, y = p.y, bw = gw * 0.16, bh = gw * 0.1, sp = gw * 0.07;
     const deg = ((-(flight.heading ?? 0) / DEG) % 360 + 360) % 360, value = Math.round(deg) % 360, frac = (deg % 5) / 5;
     this.claim(x, y + 4, bw + 6, bh + 14);
-    g.fillStyle = EDGE; g.fillRect(x - bw / 2 - 1, y - bh / 2 - 1, bw + 2, bh + 2); g.fillRect(x - 3.2 * sp, y + bh / 2 + 1, 6.4 * sp, 6);
+    g.fillStyle = BACK; g.fillRect(x - bw / 2 - 1, y - bh / 2 - 1, bw + 2, bh + 2); g.fillRect(x - 3.2 * sp, y + bh / 2 + 1, 6.4 * sp, 6);
     g.fillStyle = GLASS; g.lineWidth = 1; g.beginPath();
     for (let i = -3; i <= 4; i++) { const tx = x + (i - frac) * sp; if (Math.abs(tx - x) <= 3.1 * sp) { g.moveTo(tx, y + bh / 2 + 2); g.lineTo(tx, y + bh / 2 + 6); } }
     this._stroke();
@@ -285,14 +290,49 @@ export class Hud {
 
   lap(d) { return lap(d); }
 
+  // The chosen one's words when its box is behind the page's own: beside the nearest clear edge of them.
+  _aside(far, lock, x, y, s) {
+    const g = this.g, q = this.give(x, y, 30, 8, lock ? 21 : 8);
+    if (!q.ok) return;
+    g.globalAlpha = 1; this._text(far, q.x, q.y); if (lock) this._text(lock, q.x, q.y + 13);
+  }
+
   // Is there room for a word `w` by `h` about (x, y)? If so it is taken, and `true`. The chosen target, a missile and a
   // kill take theirs first (claim); a word with no room is left out, for a far jet's distance is worth less than a clear picture.
   room(x, y, w, h) {
     if (this.size > 1) { w *= this.size; h *= this.size; }          // (Display size: Large, src/hud-size.js)
-    const b = this.used, x0 = x - w / 2, y0 = y - h / 2, x1 = x0 + w, y1 = y0 + h;
-    for (let i = 0; i < this.usedN; i += 4) if (x0 < b[i + 2] && x1 > b[i] && y0 < b[i + 3] && y1 > b[i + 1]) return false;
+    if (!this.free(x, y, w, h)) return false;
     this.claim(x, y, w, h);
     return true;
+  }
+  free(x, y, w, h) {
+    const b = this.used, x0 = x - w / 2, y0 = y - h / 2, x1 = x0 + w, y1 = y0 + h;
+    for (let i = 0; i < this.usedN; i += 4) if (x0 < b[i + 2] && x1 > b[i] && y0 < b[i + 3] && y1 > b[i + 1]) return false;
+    return true;
+  }
+  // Does a box about (x, y) lie on the page's own words? (w, h: half its width and height)
+  faint(x, y, w, h) {
+    const L = this.plates;
+    for (let i = 0; i < L.length; i++) { const p = L[i]; if (x + w > p[0] && x - w < p[2] && y + h > p[1] && y - h < p[3]) return true; }
+    return false;
+  }
+  // A place for a mark that would lie on them: the same place if it is clear, else the nearest that is, straight up, down or to
+  // a side and still in the picture. `t` and `b`: how far the mark reaches above and below its point, `w` to either side.
+  give(x, y, w, t, b) {
+    const G = this._g, L = this.plates, cy = y + (b - t) / 2, hh = (t + b) / 2;
+    G.x = x; G.y = y; G.ok = true; G.moved = false;
+    if (!this.faint(x, cy, w, hh)) return G;
+    let best = 170;
+    G.ok = false; G.moved = true;
+    for (let i = 0; i < L.length; i++) {
+      const p = L[i];
+      for (let k = 0; k < 4; k++) {
+        const nx = k === 0 ? p[0] - w - 1 : k === 1 ? p[2] + w + 1 : x, ny = k === 2 ? p[1] - hh - 1 : k === 3 ? p[3] + hh + 1 : cy, d = Math.abs(nx - x) + Math.abs(ny - cy);
+        if (d >= best || nx < w || nx > this.w - w || ny < hh || ny > this.h - hh || this.thumbs(nx, ny) || this.faint(nx, ny, w, hh)) continue;
+        best = d; G.x = nx; G.y = ny - (b - t) / 2; G.ok = true;
+      }
+    }
+    return G;
   }
   claim(x, y, w, h) {
     const b = this.used, i = this.usedN;
@@ -317,6 +357,26 @@ export class Hud {
     return p;
   }
 
+  // Which way round the ring a thing out of the picture lies, for the place just handed to _project: ahead and above is the top,
+  // left the left, below the foot; and behind is the foot too, so what comes from dead astern does not flicker from side to side
+  // (a missile's arc, and whoever is locking on: src/warning.js). Which of the two at the foot it is, a word beside it says.
+  _way(p) { return Math.atan2(-(p.cy - Math.max(0, this._v.z)), p.cx); }
+  _wayWord(p) {
+    const z = this._v.z, side = Math.abs(p.cx), foot = p.cy - Math.max(0, z) < 0;
+    if (side > Math.abs(p.cy - Math.max(0, z)) * 1.2) return '';          // (at a side: the side says it)
+    return !foot ? 'ABOVE' : z > 0 && z > -p.cy ? 'BEHIND' : 'BELOW';
+  }
+  // How far the foot of that ring is lifted, so that it passes over the radar and not under it (wide screens, outside views).
+  // Upright it is the radio's words at the foot that it stays above.
+  _lift(a, R, seat) {
+    const S = this.radar, s = Math.sin(a);
+    if (this.h > this.w && s > 0.45) {
+      const foot = this.h / 2 + R + 10, x = this.w / 2;
+      for (let i = 0; i < this.plates.length; i++) { const p = this.plates[i]; if (p[0] < x && p[2] > x && p[1] > this.h / 2 + R * 0.6 && p[1] < foot) return (foot - p[1]) * smooth(0.45, 0.95, s); }
+    }
+    return seat || this.h > this.w || s <= 0 ? 0 : Math.max(0, this.h / 2 + R - (S.y - S.r - 14)) * smooth(0.45, 0.95, s);
+  }
+
   // Wiping an already empty canvas still makes the browser lay the whole screen out again, so it is only
   // wiped when something has been drawn on it (on the title screen and with the readouts hidden, nothing has).
   clear() {
@@ -329,13 +389,13 @@ export class Hud {
   // (A blurred canvas shadow would do the same, but it is slow on phones.)
   _stroke() {
     const g = this.g, c = g.strokeStyle, w = g.lineWidth;
-    if (this.edge) { g.strokeStyle = this.halo ? HALO : EDGE; g.lineWidth = w + (this.halo ? 3.5 : 2); g.stroke(); g.strokeStyle = c; g.lineWidth = w; }
+    if (this.edge) { g.strokeStyle = this.halo ? HALO : EDGE; g.lineWidth = w + (this.halo ? LINE + 1.5 : LINE); g.stroke(); g.strokeStyle = c; g.lineWidth = w; }
     g.stroke();
   }
   _rect(x, y, w, h) { const g = this.g; g.beginPath(); g.rect(x, y, w, h); this._stroke(); }
   _text(t, x, y) {
     const g = this.g, c = g.strokeStyle, w = g.lineWidth;
-    g.strokeStyle = this.halo ? HALO : EDGE; g.lineWidth = this.halo ? 4 : 3; g.lineJoin = 'round'; g.strokeText(t, x, y);
+    g.strokeStyle = this.halo ? HALO : EDGE; g.lineWidth = this.halo ? WORD + 1 : WORD; g.lineJoin = 'round'; g.strokeText(t, x, y);
     g.strokeStyle = c; g.lineWidth = w; g.lineJoin = 'miter';
     g.fillText(t, x, y);
   }
@@ -343,15 +403,35 @@ export class Hud {
   // One place for warnings, high in the middle, over the targets and not across them (above the glass, from the seat),
   // and one warning in it at a time: the ground first, then a missile, then a stall. (The lock on the player is
   // src/warning.js's own, and gives way to all of them.) The notices at the top step aside while it is in use.
-  _warnings(game, flight, tall, seat) {
+  _warnings(game, camera, flight, tall, seat, sill) {
     const P = game.player;
     this.warnY = Math.round(this.h * (tall ? 0.295 : seat ? 0.195 : 0.215));
     let near = 1e9;
-    for (const m of game.missiles) if (m.alive && m.target === PLAYER_TARGET) near = Math.min(near, m.pos.distanceTo(flight.pos));
+    const M = this._behind; M.m = null; M.word = '';
+    for (const m of game.missiles) if (m.alive && m.target === PLAYER_TARGET) { const d = m.pos.distanceTo(flight.pos); if (d < near) { near = d; M.m = m; } }
     this.near = near;
     const sink = -flight.forward.y * flight.speed;
     this.word = P.dead ? '' : this.terrain ? 'TERRAIN' : sink > 25 && (flight.pos.y - (flight.floor ?? 40)) / sink < 2.8 ? 'PULL UP' : near < 1e9 ? 'MISSILE' : flight.stalled ? 'STALL' : '';
-    if (this.word) this.claim(this.w / 2, this.warnY + 6, 190, 34);
+    // (and it is one of the places marks give way to, as wide as the words now under it: warning.js says in `lesson`)
+    const half = Math.max(95, near < 1e9 ? this.lesson : 0), wp = this._wp, i = this.plates.indexOf(wp);
+    if (this.word) { this.claim(this.w / 2, this.warnY + 6, half * 2, 34); wp[0] = this.w / 2 - half; wp[1] = this.warnY - 11; wp[2] = this.w / 2 + half; wp[3] = this.warnY + (near < 1e9 ? 28 : 11); if (i < 0) this.plates.push(wp); }
+    else if (i >= 0) this.plates.splice(i, 1);
+    // (the word beside the nearest missile's arc has its place before any name or distance: inside the arc, or to the right of
+    // the chevron where the warning itself is in the way)
+    if (!M.m || P.dead) return;
+    const p = this._project(M.m.pos, camera);
+    if (p.on && !(seat && p.y > sill)) return;
+    const word = this._wayWord(p), a = this._way(p), R = Math.min(this.w, this.h) * 0.4, my = this.h / 2 - this._lift(a, R, seat);
+    if (!word) return;
+    M.x = this.w / 2 + Math.cos(a) * (R - 31 - 18 * Math.abs(Math.cos(a))); M.y = my + Math.sin(a) * (R - 31);
+    if (!this.room(M.x, M.y, 46, 12)) { M.x += 42; M.y = my + Math.sin(a) * (R - 13); if (!this.room(M.x, M.y, 46, 12)) return; }
+    M.word = word;
+  }
+
+  // How bright it is behind the words, told to the page: its own words get the same edge (index.html).
+  lit() {
+    const lit = this.glare ? this.glare.level : 0, B = globalThis.document?.body;
+    if (this._lit !== lit && B?.dataset) { this._lit = lit; B.dataset.glare = lit; }
   }
 
   // Is this place under the thumb's buttons? (They are away while a controller is in use: main.js puts `pad` on the page.)
@@ -364,6 +444,7 @@ export class Hud {
 
   draw(game, camera, flight, now, seat = false) {
     const g = this.g, W = this.w, H = this.h, P = game.player;
+    inkFor(this.glare ? this.glare.look(camera, now) : 0); this.places?.look(now);
     this.clear();
     this.inked = true;
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
@@ -372,8 +453,10 @@ export class Hud {
 
     // the flight display, under everything else: the ladder first
     const view = seat ? 'cockpit' : this.view;
+    const sill0 = seat ? this.sill() : 1e9;          // (as the last frame had it: the glass is not drawn yet)
     this.fpm = false; this.rungs = 0; this.glass = false; this.pipper = false; this.halo = false; this.usedN = 0;
-    this._warnings(game, flight, H > W, seat);
+    this._warnings(game, camera, flight, H > W, seat, sill0);
+    for (let i = 0; i < this.plates.length; i++) { const p = this.plates[i]; this.claim((p[0] + p[2]) / 2, (p[1] + p[3]) / 2, p[2] - p[0], p[3] - p[1]); }
     // (from the seat it is on the head-up glass, when main.js has said where the glass is; null: not that way)
     const plate = !P.dead && seat && this.ladder && this.onGlass && this.pane && flight.quat ? this._glass(camera, flight, game) : null;
     const sight = seat && this.sight && !this.pane;      // no glass in this cockpit: speed and height are on its dials
@@ -449,19 +532,23 @@ export class Hud {
         if (isT) this.claim(p.x, p.y, 38, 62);
         else if (this.glass && this.onPlate(p.x, p.y)) g.globalAlpha = 0.6;
         else g.globalAlpha = 1 - 0.3 * smooth(2500, 7000, dist);
+        const under = this.plates.length > 0 && this.faint(p.x, p.y, s, s);          // (behind the page's own words: a ghost of a box, and its words to one side)
+        if (under) g.globalAlpha *= isT ? 0.6 : 0.3;
         g.strokeStyle = col; g.fillStyle = col; g.lineWidth = isT ? 2 : 1.4; g.beginPath();
         for (let c = 0; c < 4; c++) {
           const sx = CORNERS[c][0], sy = CORNERS[c][1];
           g.moveTo(p.x + sx * s, p.y + sy * (s - t)); g.lineTo(p.x + sx * s, p.y + sy * s); g.lineTo(p.x + sx * (s - t), p.y + sy * s);
         }
         this._stroke(); g.lineWidth = 1.5;
-        if (isT || ((few || dist < 3000) && !(this.glass && this.onPlate(p.x, p.y)) && this.room(p.x, p.y + s + 9, 24, 13))) this._text(miles(dist), p.x, p.y + s + 9);
+        if (under) { if (isT) this._aside(miles(dist), locked ? 'LOCK' : '', p.x, p.y, s); }
+        else if (isT || ((few || dist < 3000) && !(this.glass && this.onPlate(p.x, p.y)) && this.room(p.x, p.y + s + 9, 24, 13))) this._text(miles(dist), p.x, p.y + s + 9);
         g.globalAlpha = 1;
-        if (veiled) { g.globalAlpha = 0.75; this._text('CLOUD', p.x, p.y - s - 9); g.globalAlpha = 1; }      // no lock through cloud
+        if (under) { /* (its ring would lie on the words too) */ }
+        else if (veiled) { g.globalAlpha = 0.75; this._text('CLOUD', p.x, this.faint(p.x, p.y - s - 9, 18, 6) ? p.y + s + 22 : p.y - s - 9); g.globalAlpha = 1; }      // no lock through cloud
         else if (isT) {
           if (locked) {
             this._rect(p.x - s + 4, p.y - s + 4, s * 2 - 8, s * 2 - 8);
-            this._text('LOCK', p.x, p.y - s - 9);
+            this._text('LOCK', p.x, this.faint(p.x, p.y - s - 9, 14, 6) ? p.y + s + 22 : p.y - s - 9);          // (under the distance where the warning's words are over the box)
           } else if (game.lock > 0) {
             g.beginPath(); g.arc(p.x, p.y, s + 8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * game.lock); this._stroke();
           } else if (dist < (game.aim?.range ?? MSL.range)) {
@@ -497,6 +584,7 @@ export class Hud {
       f.on = true; f.sx = p.x; f.sy = p.y;
       if (!((f.dist ?? f.pos.distanceTo(flight.pos)) > 130)) continue;
       g.strokeStyle = BLUE; g.fillStyle = BLUE;
+      if (this.faint(p.x, p.y, 9, 9)) { g.globalAlpha = 0.35; g.beginPath(); g.arc(p.x, p.y, 9, 0, 7); this._stroke(); g.globalAlpha = 1; this.friendMarks++; continue; }
       g.beginPath(); g.arc(p.x, p.y, 9, 0, 7); this._stroke();
       // (the words are made once for each friend, not every frame)
       if (f.home || this.room(p.x, p.y + 18, 58, 13)) this._text(f.home ? (f.tagHit ??= `${f.name ?? 'Friend'} (hit)`.toUpperCase()) : (f.tag ??= String(f.name ?? 'Friend').toUpperCase()), p.x, p.y + 18);
@@ -512,11 +600,14 @@ export class Hud {
       if (!this.goal && d > 12000) { /* free flight, and a long way off: the radar is enough */ }
       else if (p.on && this.thumbs(p.x, p.y)) { /* under a button: the radar has it */ }
       else if (p.on) {
-        g.beginPath(); g.moveTo(p.x, p.y - 20); g.lineTo(p.x - 6, p.y - 9); g.lineTo(p.x + 6, p.y - 9); g.closePath(); this._stroke();
-        this._text('BASE ' + (d / NM).toFixed(1), p.x, p.y - 28);
+        const q = this.give(p.x, p.y, 30, 35, -8);
+        if (q.ok) {
+          g.beginPath(); g.moveTo(q.x, q.y - 20); g.lineTo(q.x - 6, q.y - 9); g.lineTo(q.x + 6, q.y - 9); g.closePath(); this._stroke();
+          this._text('BASE ' + (d / NM).toFixed(1), q.x, q.y - 28); this.claim(q.x, q.y - 21, 60, 27);
+        }
       } else {
         const a = Math.atan2(-p.cy, p.cx), k = Math.min(W, H) * 0.37;
-        const x = W / 2 + Math.cos(a) * k, y = H / 2 + Math.sin(a) * k;
+        const q = this.give(W / 2 + Math.cos(a) * k, H / 2 + Math.sin(a) * k, 12, 12, 12), x = q.x, y = q.y;
         g.save(); g.translate(x, y); g.rotate(a);
         g.beginPath(); g.moveTo(11, 0); g.lineTo(-6, -7); g.lineTo(-6, 7); g.closePath(); this._stroke();
         g.restore();
@@ -532,9 +623,11 @@ export class Hud {
         const m = M[i], my = m.y ?? 0, mx = flight.pos.x + lap(m.x - flight.pos.x), mz = flight.pos.z + lap(m.z - flight.pos.z);
         const p = this._project(this._f.set(mx, my, mz), camera), far = (Math.hypot(mx - flight.pos.x, my - flight.pos.y, mz - flight.pos.z) / NM).toFixed(1);
         if (p.on) {
-          g.beginPath(); g.moveTo(p.x, p.y - 12); g.lineTo(p.x + 8, p.y); g.lineTo(p.x, p.y + 12); g.lineTo(p.x - 8, p.y); g.closePath(); this._stroke();
-          g.beginPath(); g.arc(p.x, p.y, 1.6, 0, 7); g.fill();
-          this._text(far, p.x, p.y - 21);
+          const q = this.give(p.x, p.y, 14, 28, 12);
+          if (!q.ok) continue;
+          g.beginPath(); g.moveTo(q.x, q.y - 12); g.lineTo(q.x + 8, q.y); g.lineTo(q.x, q.y + 12); g.lineTo(q.x - 8, q.y); g.closePath(); this._stroke();
+          g.beginPath(); g.arc(q.x, q.y, 1.6, 0, 7); g.fill();
+          this._text(far, q.x, q.y - 21); this.claim(q.x, q.y - 8, 26, 40);
         } else this._edge(p, far);
       }
     }
@@ -555,6 +648,7 @@ export class Hud {
       }
     }
 
+    const MB = this._behind;
     // missiles coming for the player: a marker on each in the picture, with a ring that closes on it as it comes; for one
     // out of it a chevron on the ring round the middle, with an arc that grows from a sliver to a wide red band. So how
     // near it is and which way to break are seen, not read; the words are in the one place for warnings (_warnings).
@@ -562,15 +656,16 @@ export class Hud {
       if (!m.alive || m.target !== PLAYER_TARGET) continue;
       const d = m.pos.distanceTo(flight.pos), p = this._project(m.pos, camera), k = 1 - smooth(500, 3200, d);          // (k: 0 far off, 1 on us)
       g.strokeStyle = RED; g.fillStyle = RED;
-      if (p.on) {
+      if (p.on && !(seat && p.y > sill)) {          // (from the seat, one down behind the instrument panel is out of the picture too)
         g.lineWidth = 2; g.beginPath(); g.moveTo(p.x, p.y - 9); g.lineTo(p.x + 9, p.y); g.lineTo(p.x, p.y + 9); g.lineTo(p.x - 9, p.y); g.closePath(); this._stroke();
         g.beginPath(); g.arc(p.x, p.y, 40 - 26 * k, 0, 7); this._stroke(); g.lineWidth = 1.5;
       } else {
-        const a = Math.atan2(-p.cy, p.cx), R = Math.min(W, H) * 0.4, half = 0.1 + 0.3 * k;
-        g.lineWidth = 3 + 4 * k; g.beginPath(); g.arc(W / 2, H / 2, R, a - half, a + half); this._stroke();
-        g.save(); g.translate(W / 2 + Math.cos(a) * (R - 13), H / 2 + Math.sin(a) * (R - 13)); g.rotate(a);
+        const a = this._way(p), R = Math.min(W, H) * 0.4, half = 0.12 + 0.3 * k, my = H / 2 - this._lift(a, R, seat);
+        g.lineWidth = 3.5 + 4 * k; g.beginPath(); g.arc(W / 2, my, R, a - half, a + half); this._stroke();
+        g.save(); g.translate(W / 2 + Math.cos(a) * (R - 13), my + Math.sin(a) * (R - 13)); g.rotate(a);
         g.lineWidth = 3; g.beginPath(); g.moveTo(-6, -11); g.lineTo(5, 0); g.lineTo(-6, 11); this._stroke(); g.lineWidth = 1.5;
         g.restore();
+        if (m === MB.m && MB.word) this._text(MB.word, MB.x, MB.y);
       }
     }
     // badly hit: a red bar down either side of the picture, longer the worse it is, breathing slowly (faster near the end)
@@ -605,6 +700,7 @@ export class Hud {
     const hull = Math.min(1, (P.damage ?? 0) / 100);
     if (this._hull !== hull) { this._hull = hull; D.getElementById('s-hull')?.style?.setProperty?.('--f', hull.toFixed(2)); }
     if (this._up !== glass) { this._up = glass; D.body.classList.toggle('on-glass', glass); }
+    this.lit();
     if (this._wait !== warn) { this._wait = warn; D.body.classList.toggle('warned', warn); }
   }
 

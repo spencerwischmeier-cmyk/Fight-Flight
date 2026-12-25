@@ -34,6 +34,14 @@ export const SCENES = {
     s.goal('Clear the sky over the relay', '4 of 9'); s.toast('Destroyed', 'good');
     s.radio('enemy', 'Quartet 16', 'He is on me, I cannot shake him. Somebody get him off my tail!');
   },
+  // guns at the player from three sides: a gunship behind and left, a ship below and right, a bomber ahead; and a missile from dead astern
+  guns(s) {
+    const k = { gunSpread: 0.02, gunSpeed: 900, gunRange: 2000, gunHit: 2 }, from = [[-900, 200, -700], [800, -500, -300], [150, 90, 900]];
+    put(s, 'heavy', from[2], 0); put(s, 'gunship', from[0], 40);
+    missile(s, [0, 40, -1500]);
+    s.after = () => { choose(s, null, 0); for (const at of from) { s.combat.foeGunT = 0; s.combat._foeRound(s.local(...at), k); } };
+    s.goal('Clear the sky over the relay', '4 of 9'); s.toast('Guns on you', 'bad');
+  },
   // the Nightwharf across the bows, its escorts about it, one part chosen
   fortress(s) {
     const p = s.local(200, 80, 3300);

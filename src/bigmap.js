@@ -3,9 +3,10 @@
 // the gorge, the base, how far each place is, and north. Touch: a tap on the radar itself. Controller: hold the D-pad down
 // (a quick press still shows or hides the readouts). Keyboard: M. The flight goes on under it.
 import { game, on } from './game.js';
+import { AMBER } from './glare.js';
 
 export const TAP = 2.2, NM = 1852, FAR = 38000, CLOSE = 16000;          // seconds a tap keeps it; metres to its rim, at most and at least
-const INK = '#f6ecda', DIM = 'rgba(246,236,218,0.7)', AMBER = '#ffb45e', FONT = '600 11px "Saira", system-ui, sans-serif', SMALL = '600 10px "Saira", system-ui, sans-serif';
+const INK = '#f6ecda', DIM = 'rgba(246,236,218,0.7)', FONT = '600 11px "Saira", system-ui, sans-serif', SMALL = '600 10px "Saira", system-ui, sans-serif';
 const TENTHS = Array.from({ length: 420 }, (_, i) => (i / 10).toFixed(1));
 
 // How far the map must reach to show the places it is for (m): the goal and the base if they are not at the world's

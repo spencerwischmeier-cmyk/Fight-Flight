@@ -3,8 +3,9 @@
 // when it is out of the picture; and on the radar a wedge of noise its way, over whatever the radar would have shown
 // there. Drawn on the flat display, two dozen short strokes a frame, and only while a jammer flies.
 import { on } from './game.js';
+import { AMBER, EDGE } from './glare.js';
 
-const AMBER = '#ffb347', EDGE = 'rgba(8,12,18,0.75)', INK = 'rgba(246,236,218,0.9)';
+const INK = 'rgba(246,236,218,0.9)';
 const FONT = '600 11px "Saira", system-ui, sans-serif';
 const WEDGE = 0.5;                       // half as wide as this, either side of it (radians)
 export const JAMMED = 'JAMMED', FIRST = 'JAMMER: HIT THIS FIRST';

@@ -37,7 +37,7 @@ export const LINES = {
 
 // A practice jet: it flies straight on, slowly, never dodges and never shoots of its own accord.
 const TAME = { brain: 'bomber', evade: false, flareAt: 0, score: 0, bank: 0.5, roll: 1.5, jink: 0, split: 0 };
-const REST = 1.3, NAG = 22, TRIES = 3;          // seconds between two things asked for; before Sundial says it again; practice missiles taken before it moves on
+const REST = 1.3, NAG = 22, TRIES = 3, LAST = 3.4, SURE = 3;          // seconds between two things asked for; before Sundial says it again; practice missiles taken before it moves on; from the last thing done to the last page; and how soon the second press to leave must come
 
 export function installSchool(game = shared, face = installFace(game)) {
   const { combat } = game;
@@ -169,9 +169,25 @@ export function installSchool(game = shared, face = installFace(game)) {
   }
   function finish() {
     game.store?.set('school', 'done'); say('scDone', 6);
-    S.live = false; S.over = true; face.hide(); face.end(where => { leave(); if (where === 'free') game.begin(); else if (where === 'campaign') document.getElementById('campaign')?.click(); });
+    S.live = false; S.over = true; S.rest = LAST;
+  }
+  // (three seconds more in the pilot's own hands while Sundial says so, then the flight ends, and the last page lies over the
+  // title screen: no jet flies on by itself behind it)
+  function close() {
+    leave(); face.end(where => { if (where === 'free') game.begin(); else if (where === 'campaign') document.getElementById('campaign')?.click(); });
   }
   function leave() { game.end(); }
+
+  // On a controller the Leave button cannot be touched: D-pad left does it, twice, for a thumb lands there by accident. (In the
+  // fight it changes the special weapon, of which school has only one.)
+  let swap = null, sure = -9;
+  const padLeave = () => {
+    if (!game.controls?.pad) { swap?.(); return; }
+    if (S.over) return;
+    game.sound?.click?.();
+    if (S.t - sure < SURE) { sure = -9; leave(); return; }
+    sure = S.t; face.sure(true);
+  };
 
   function tick(dt, input) {
     const P = combat.player;
@@ -182,7 +198,8 @@ export function installSchool(game = shared, face = installFace(game)) {
     const agl = P.pos.y - Math.max(0, combat.ground?.(P.pos.x, P.pos.z) ?? 0);
     if (!S.live || agl < 450) P.invuln = Math.max(P.invuln, 0.3); else if (P.invuln < 0.35) P.invuln = 0;
     if (P.ammo < 6) P.ammo = 6;
-    if (S.over) return;
+    if (sure > 0 && S.t - sure >= SURE) { sure = -9; face.sure(false); }
+    if (S.over) { face.show('done', STEPS.length, STEPS.length, 'All done', 1); if ((S.rest -= dt) <= 0) close(); return; }
     if (S.rest > 0) { if ((S.rest -= dt) <= 0) { S.rest = 0; next(); } }
     else if (P.dead) return;
     else if (S.step.run(dt, input)) done();
@@ -204,12 +221,14 @@ export function installSchool(game = shared, face = installFace(game)) {
       on('evaded', () => { if (S.step?.id === 'warn' && !S.rest) { S.away = true; say('scShaken'); } }),
       on('hit', (damage, why) => { if (why === 'hit' && S.step?.id === 'warn') { S.sent = S.t; if (++S.hits >= TRIES) { S.away = true; say('scEnough'); } else say('scHit'); } }),
     ];
-    face.open(leave);
+    const c = game.controls?.on; if (c && c.swap !== padLeave) { swap = c.swap ?? null; c.swap = padLeave; }
+    sure = -9; face.open(leave);
   }
   function stop() {
     if (!S.on) return;
     S.on = false; for (const off of offs) off();
     offs = []; S.foes = []; face.hide();
+    const c = game.controls?.on; if (c?.swap === padLeave) c.swap = swap;
     if (was) combat.setSpecial?.(was);
     was = null;
   }
