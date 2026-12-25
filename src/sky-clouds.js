@@ -18,6 +18,8 @@
 //   clear, whole   the share of the sky with no cloud at all, and the share that is less than fully covered
 //           (so clear 0.13 leaves rifts over an eighth of the sky; for 'few', from and to are levels of dusk's cover)
 //   cover   how solid the fullest cover is
+//   drift   metres a second the wind carries the whole map (left out: it stands still, and the noise blows through it)
+//   billow  1: round billows, cauliflower tops (0 or left out: dusk's torn, stringy lumps)
 //   thick   [least, most] height of the cloud as a share of 5,000 m
 
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -99,7 +101,10 @@ export function makeSkyClouds(spec, dusk, noise) {
       const groups = nz(0, u * 3 + 0.13, v * 3 + 0.71);            // lumps about 5 km apart
       const regions = nz(0, u + 0.37, v + 0.61);                   // broad busy and empty areas
       let k;
-      if (spec.kind === 'puffs') k = nz(1, u * 4 + 0.55, v * 4 + 0.19) * 0.72 + groups * 0.28 + (regions - 0.5) * 0.3;   // heaps 2 km apart
+      if (spec.kind === 'puffs') {                                 // heaps 2 km apart, gathered in streets down the wind with clear lanes between (`streets`: how strictly)
+        k = nz(1, u * 4 + 0.55, v * 4 + 0.19) * 0.72 + groups * 0.28 + (regions - 0.5) * 0.3;
+        if (spec.streets) k += spec.streets * Math.cos(6.2832 * (5 * u - 12 * v + (nz(0, u * 2 + 0.3, v * 2 + 0.8) - 0.5) * 1.6));      // (5.0 km from one to the next, whole ones in the world so its seam does not show)
+      }
       else k = groups * 0.45 + regions * 0.55;                     // 'sheet', 'deck' and 'storm'
       c[y * N + x] = k;
       hist[Math.min(1023, Math.max(0, Math.floor(k * 1024)))]++;

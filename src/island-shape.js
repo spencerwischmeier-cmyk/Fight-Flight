@@ -1,6 +1,8 @@
 // The shape of the land: a handful of islands grown from fixed seeds, each kept as a grid of heights.
 // Nothing here touches the page or the graphics chip, so it runs in plain Node (tools/scenerytest.node.mjs).
 
+import { SITE, gorgeHeight } from './gorge.js';
+
 export const WORLD = 65536;          // the world repeats every this many metres (the same number as in textures.js)
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -101,6 +103,8 @@ const SHAPES = {
     }
     return h;
   },
+  // a tableland with a gorge winding through it from sea to sea (gorge.js)
+  gorge(x, z, s) { return gorgeHeight(x, z, s, fbm); },
 };
 
 // Where each one sits. The jet starts at (25600, 38400) heading for the sun: open sea ahead, the mountain off to the
@@ -113,6 +117,8 @@ const PLAN = [
   { name: 'Gull Rocks', kind: 'rocks', x: 27200, z: 48600, size: 1800, n: 72, seed: 53, count: 9 },
   // behind the start, where the title screen's camera first looks: its cliffs face the sun and glow
   { name: 'Kiln Head', kind: 'cliffs', x: 19000, z: 47800, size: 3600, n: 96, seed: 71, scale: 0.7, tall: 0.85 },
+  // far out on its own, 27 km from the start: a finer grid than the rest, for its walls
+  { ...SITE, kind: 'gorge', size: 8400, n: 240, seed: 83 },
 ];
 
 // Builds every island's grid of heights. The same every time.
@@ -191,10 +197,11 @@ export function landBetween(islands, a, b) {
 // (lit), and how open the spot is to the sky (open). Both 0 to 255.
 export function shadeIsland(isl, sunX, sunZ, tanEl) {
   const { n, cell, h } = isl, n1 = n + 1, lit = new Uint8Array(n1 * n1), open = new Uint8Array(n1 * n1);
+  const every = n > 200 ? 2 : 1;                          // (the gorge's fine grid is asked at every other point and the rest are filled in: a quarter of the work)
   const soft = 0.006;                                     // the sun is a disc, so the edge of a shadow is a little soft
-  for (let j = 0; j < n1; j++) for (let i = 0; i < n1; i++) {
+  for (let j = 0; j < n1; j += every) for (let i = 0; i < n1; i += every) {
     const o = j * n1 + i, h0 = h[o];
-    if (h0 < -9) continue;                                // too deep to be seen
+    if (h0 < -9 && every === 1) continue;                                // too deep to be seen
     const base = Math.max(h0, 0) + 1.5;
     let horizon = -1, t = 1.5, step = 1;                  // walk toward the sun, a cell at a time and then faster
     for (;;) {
@@ -214,6 +221,10 @@ export function shadeIsland(isl, sunX, sunZ, tanEl) {
       }
     }
     open[o] = Math.round(255 * clamp(1 - hidden / 16 * 1.7, 0.3, 1));
+  }
+  if (every === 2) for (const a of [lit, open]) {
+    for (let j = 0; j < n1; j += 2) for (let i = 1; i < n; i += 2) a[j * n1 + i] = (a[j * n1 + i - 1] + a[j * n1 + i + 1]) >> 1;
+    for (let j = 1; j < n; j += 2) for (let i = 0; i < n1; i++) a[j * n1 + i] = (a[(j - 1) * n1 + i] + a[(j + 1) * n1 + i]) >> 1;
   }
   return { lit, open };
 }

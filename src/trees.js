@@ -18,6 +18,7 @@ const REACH = RINGS[1].half * RINGS[1].step, INNER = RINGS[0].half * RINGS[0].st
 const VERT = /* glsl */`
 attribute vec3 aCell;            // which place in the grid, and which ring (0 or 1)
 uniform sampler2D uGround, uNoise, uWeather, uSkyLut;
+uniform vec3 uDrift;
 uniform vec4 uGrid;              // the island: half its size, metres to a grid square, points to a side; and 1 when it holds the airfield
 uniform vec2 uIsle, uEye;        // the island's middle in the world, and the camera in the island's own metres
 uniform vec4 uMid;               // the middle of each ring, likewise
@@ -71,7 +72,7 @@ void main() {
   // light, as the land under it is lit (LAND_FRAG in scenery.js), worked out at the corners: dark at the skirt
   vec3 N = normalize(vec3(q.x, 0.55, q.z));
   vec2 az = uSunDir.xz / max(uSunDir.y, 0.02);
-  float shade = g.g * (1.0 - 0.9 * textureLod(uWeather, (w + az * 1700.0) / 65536.0, 0.0).r);
+  float shade = g.g * (1.0 - 0.9 * textureLod(uWeather, (w - uDrift.xy + az * 1700.0) / 65536.0, 0.0).r);
   vec3 alb = mix(vec3(0.032, 0.056, 0.020), vec3(0.075, 0.095, 0.030), fract(r.z * 37.0 + r.y)) * (0.45 + 0.75 * position.y);
   if (kind >= 0.6) alb *= vec3(1.35, 1.15, 0.9);
   vec3 amb = (uAmbSky * 0.65 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.75) * uAmbK;

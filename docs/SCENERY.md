@@ -8,8 +8,8 @@
 | --- | --- | --- | --- |
 | `dusk` | the sky the game starts under: a low red sun ahead of the start, long shadows (the default) | scattered and tall, from 1,400 m to 6,400 m, over a third of the sky | on |
 | `dawn` | a low gold sun on the opposite side, cooler and clearer, pink away from the sun | thin broken sheets high up, 4,000 to 4,600 m, half as solid | dim |
-| `noon` | a high sun to the right of the start heading, blue sky, deep blue water with glitter | fair-weather heaps about 2 km apart, 1,400 m to at most 3,000 m, a quarter of the sky | off |
-| `overcast` | flat grey light, no sun to be seen, a dark sea | one low grey deck, 1,400 m to about 2,500 m, with rifts over an eighth of the sky | on |
+| `noon` | a high sun to the right of the start heading, blue sky, deep blue water with glitter and lanes of wind | fair-weather heaps on one flat base at 1,400 m, round-topped, to at most 2,900 m, in streets 5 km apart, a quarter of the sky; they drift at 9 m/s and their shadows with them | off |
+| `overcast` | flat grey light, no sun to be seen, a dark sea | one low grey deck, 1,400 m to about 2,600 m, heaped on top, with rifts over a seventh of the sky; drifts at 7 m/s | on |
 | `storm` | foul weather: a dark deck from 950 m to about 1,700 m, towers standing out of it to 4,000 m, rain, lightning, a grey breaking sea; the horizon stays pale to fly by | deck over nine tenths of the sky, towers over an eighth | nearly full |
 | `night` | a moon low ahead and to the right of the start heading, stars, its path on the water | few (half of dusk's), tall, silver-edged | full |
 
@@ -80,6 +80,49 @@ taken far off, the fine wisps are not read where they are smaller than a pixel, 
 the last answer about the light. The jets' own cloud look-ups still use `cloudDensity()`, which is unchanged for dusk.
 `tools/cloudlook.mjs` draws staged flight frames and times the pass against another copy of the shaders.
 
+## Billows, streets and drift (round 10)
+
+- `billow` (0 to 1) in a sky's `cloud` block turns the noise from dusk's torn lumps into round billows of three sizes (`lumps()` in
+  `src/shaders.js`, and the same sum in `cloudAt`): cauliflower tops for noon, no creases across the overcast deck. `streets` gathers 'puffs' in
+  lines down the wind. `fill` at 0.15 to 0.2 gives heaps their solid flat base; above 0.35 or so they turn into smooth blocks.
+- `drift` (metres a second) carries the whole weather map and the noise with it: the uniform `uDrift` (x, z in metres; its third number is
+  `billow`). Whoever reads `uWeather` must take `uDrift.xy` off the place first; the sea, the land, the trees and `cloudAt` do. Dusk, dawn, night
+  and the storm have none: their clouds stand still and the noise blows through them.
+- The march's strides lengthen as its steps are used up (twice as long after 60), and in a gap inside a bank it strides by how far from cloud
+  it is (`cloudShare` gives metres of clear air as a number below 0). With even strides the 80 ran out in the middle of a near bank, which looked cut off.
+- **The calm sea** uses the storm's cure for tiles: three wave look-ups at unrelated scales and angles (tiles of 37, 89 and 510 m), the largest
+  pushed about by a broad fourth, each faded into roughness well before its tile is small enough to read as cloth. The broad one and one look at
+  the tiling noise make the lanes of wind (`wind`, -1 slick to 1 ruffled). Seven texture reads a pixel, as before. Clouds dim 72% of the water's own
+  sunlight now (it was 30%), so their shadows show. The `+ 0.3` on `lc` in `ocean()` is the balance: 0 lets a faint weave back in toward a high sun, 0.6 takes
+  the sparkle out of dusk's path on the water.
+
+## Cleftmoor and its gorge (round 10)
+
+`src/gorge.js`. An island of its own at (51500, 46000), about 7.5 km across, 27 km from the start: tableland 270 to 490 m high, cut from sea to sea by a
+winding gorge (the Cleft), with a side arm that ends under a 319 m waterfall, another that runs out to the south coast, two arches, ledges with trees,
+mist on the water.
+
+- `game.scenery.gorge` is a list of 91 points down the middle, west to east, about 90 m apart: `{ x, z, width, floor, heading }`: `width` the metres of water
+  (216 to 344), `floor` the height of the ground there (0, water), `heading` the way the line runs (radians, 0 along +X, as for the runway). No bend is tighter than 1,000 m round.
+  It also has `.arms` (`{ name, open, line }`, the same kind of list; `open` false is the dead end), `.arches` (`{ x, z, top, under, gap, heading }`:
+  the clear height under the middle, the width of the water, the way through) and `.falls` (`{ x, z, top }`). It is null with `?islands=0`.
+- The ground is in the grid of heights like any other, so `heightAt`, `landBetween` and the shadows know it. **The arches are not in them**: `archAt(x, y, z, room)`
+  in `src/gorge.js` (the island's own metres) says whether a point is in one. Missiles, rounds and enemies pass through arches for now.
+- The jet: `flight.walls` (one line in `src/flight.js`, before it looks at the ground) calls `keepOut`, which holds the jet off a sheer wall sideways and turns its
+  nose along the rock. Without it flight.js lifts a jet up a cliff to its top in one frame. A slope gentler than about 35 degrees is still flight.js's.
+- Its grid is finer than the others' (35 m). Within 9.5 km it is drawn as sixteen parts, only those in the picture; further off as one coarse mesh.
+- Check: `node tools/scenerygorgetest.node.mjs` (flies 135 times into the walls, under both arches, and straight at them).
+
+| What Cleftmoor costs at noon on "Best looking" | Draw calls | Triangles |
+| --- | --- | --- |
+| At the rim, 560 m up, looking across | 7 | 28,000 |
+| Inside, 110 m up | 6 | 28,400 |
+| Its trees, near the ledges and the top (as on the other islands) | 1 | 17,220 at most |
+| From further than 9.5 km (the falls and mist from 16 km) | 1 to 3 | 4,232 to 8,800 |
+
+Its rock takes twelve texture reads a pixel (a plain island nine), a layer of mist three; there are two layers of it. Its heights add about a quarter of a second to the start on the build machine (0.5 to 0.6 s for all the islands, 0.32 to 0.34 before), its shadows 20 to 60 ms to each new sky. A sky seen before now
+only changes the light on the meshes instead of building them again.
+
 ## The storm (round 9)
 
 `setSky('storm')`, or the player's choice of sky. The preset is in `src/sky.js`, the towers in `src/sky-clouds.js` (kind
@@ -149,7 +192,7 @@ null with `?islands=0`.
 
 ## The islands
 
-Six islands, grown by code from fixed seeds (the same every time). The world repeats every 65,536 m; all of the
+Seven islands, grown by code from fixed seeds (the same every time). The world repeats every 65,536 m; all of the
 answers below know that, so give them any x and z.
 
 | Name | Kind | Middle (x, z) | Across | Highest ground |
@@ -160,6 +203,7 @@ answers below know that, so give them any x and z.
 | The Tines | seven sea stacks | 31300, 23300 | 1 km | about 180 m |
 | Gull Rocks | low rocks | 27200, 48600 | 1 km | 31 m |
 | Kiln Head | small tableland with sunward cliffs | 19000, 47800 | about 2.5 km | about 360 m |
+| Cleftmoor | tableland cut through by a gorge | 51500, 46000 | about 7.5 km | about 490 m |
 
 The jet starts at (25600, 38400) heading for the sun: open sea ahead, Harrow 14.5 km off to the right, the atoll
 8 km to the left, Kiln Head 11.5 km behind. No land stands taller than the bottom of the clouds (1,400 m).
@@ -194,4 +238,4 @@ The jet starts at (25600, 38400) heading for the sun: open sea ahead, Harrow 14.
 - `?islands=0` in the page address leaves the sea empty (no meshes, no ground).
 - `game.scenery.look.amb` and `.sun` scale the skylight and sunlight on the land (for tuning; each sky sets them
   from its `landAmb` and `landSun`, both 1 at dusk).
-- "Smoothest" draws the land from every other grid point: about 14,600 triangles instead of 56,300.
+- "Smoothest" draws the land from every other grid point: about 15,700 triangles instead of 60,550 (Cleftmoor from afar included).
