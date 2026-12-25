@@ -15,6 +15,7 @@ import { EnvMelt } from './sky-env.js';
 import { Hours, lateOf, keyOf } from './sky-hours.js';
 import { makeSkyClouds, cloudSteps } from './sky-clouds.js';
 import { Storm } from './storm.js';
+import { LIGHT, GLOW } from './aurora.js';
 import { TOWNS, PAD, SEGS, STACK, FAR, COUNTRY_GLSL, frameOf, spotOf, roadSegments, buildTown, townLamps } from './town.js';
 import { Trees } from './trees.js';
 import { MOMENT, MOMENT_PARS } from './moment.js';
@@ -863,6 +864,7 @@ export function install() {
     if (gorge) for (const f of gorge.falls) fall = Math.min(fall, Math.hypot(wrap(f.x - cx), wrap(f.z - cz), Math.max(0, camera.position.y - f.top)));
     falls = (1 - fall / 1500) ** 2;
     change.step(time); hours.step(time, game.started && !change.to && !jet.studio);
+    northernLight();
     if (jet.studio) { if (storm.on || storm.wet || storm.shreds?.mesh.visible) storm.rest(); }      // (it does not rain in the hangar's showroom)
     else if (storm.on) weather(camera, time); else { storm.strength = 0.45 + 0.55 * (game.rig?.feel ?? 1); storm.update(camera, time); }
   };
@@ -882,6 +884,14 @@ export function install() {
     const want = !!game.started && sky === 'storm';
     if (want === moody && !(want && again)) return;
     moody = want; game.sound?.setMood?.(want ? 'storm' : null);
+  };
+  // the northern lights (aurora.js) lend their colour to the snow, everything built and the aircraft under them
+  let lent = 0;
+  const northernLight = () => {
+    const n = world.aurora?.light ?? 0; if (n === lent) return;
+    lent = n; const am = atmo.ambSky, g = GLOW * n;
+    shared.uAmbSky.value.set(am[0] + LIGHT[0] * g, am[1] + LIGHT[1] * g, am[2] + LIGHT[2] * g);
+    jet.shared?.uAloft?.value.set(LIGHT[0], LIGHT[1], LIGHT[2]).multiplyScalar(6 * g);
   };
   let lit = 0;
   const weather = (camera, time) => {

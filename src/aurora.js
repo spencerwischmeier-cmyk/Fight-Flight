@@ -26,7 +26,7 @@ export function stand(px, pz, out = {}) {
 }
 
 // How brightly the curtains light what is under them: only near by, and it swells and sinks a little as they do
-export const LIGHT = [0.16, 1.0, 0.42], GLOW = 0.03;
+export const LIGHT = [0.16, 1.0, 0.42], GLOW = 0.05;
 export const lightAt = (k, time) => ss(0.5, 0.95, k) * (0.82 + 0.13 * Math.sin(time * 0.21) + 0.09 * Math.sin(time * 0.53 + 1.0));
 
 export const AURORA_FRAG = /* glsl */`

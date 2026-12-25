@@ -477,7 +477,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   R.y = abs(R.y) + sqrt(var) * 0.7;
   R = normalize(R);
   vec3 skyR = skyLut(R);
-  if (uNorthK > 0.0) skyR += northern(R, 2.0 + 22.0 * sqrt(var));
+  if (uNorthK > 0.0) skyR += 2.0 * northern(R, 2.0 + 22.0 * sqrt(var));      // (twice what it should be: a dark sea shows it, and it is half the beauty)
   float face = max(dot(N, V), 0.0);
   // (steep water: a face turned away from the eye is really hidden behind its own crest. Left alone it came out as a full
   // mirror of the sky, in flat grey patches with hard edges that read as foam over half the sea; this eases it off)
