@@ -21,6 +21,7 @@ check('all numbers, and none far away', out.every(Number.isFinite) && out.every(
 { let bad = 0; const I = g.index.array, area = (P, t) => { const [a, c, d] = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3]; return (P[c] - P[a]) * (P[d + 2] - P[a + 2]) - (P[c + 2] - P[a + 2]) * (P[d] - P[a]); }; for (let t = 0; t < I.length; t += 3) if (area(base, t) * area(out, t) < -1) bad++; check('no part of it is folded over', bad <= 2, `${bad} triangles`); }
 // the world is shifted under her (every so often, on a long flight): the wake does not notice
 { const was = Array.from(out); C.go(e.x + 40000, e.z - 40000, e.heading); C.lay(0); bendWake(out, 0, base, sea, N, C, stem, e.x, e.z); check('a shift of the whole world leaves it alone', was.every((q, i) => Math.abs(q - out[i]) < 0.02)); }
+{ const S = new Course(60, 400); for (let i = 0; i < 900; i++) S.go(0, -i, i * 0.002); S.lay(S.now); const was = S.bend; S.go(9000, 0, -1); S.lay(S.now); check('another ship put in her place has no way behind her', was > 0.3 && S.bend === 0 && S.fast === 0); }
 // straight ahead it is the shape it was built as
 { const S = new Course(L + stem, long); S.go(0, 0, 0); S.go(0, -14, 0); S.lay(0); bendWake(out, 0, base, sea, N, S, stem); check('a straight course leaves it straight', base.every((q, i) => Math.abs(q - out[i]) < 1e-2) && S.bend < 1e-6); }
 

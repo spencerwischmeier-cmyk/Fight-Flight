@@ -110,6 +110,7 @@ export class Course {
   pace(speed) { if (!(speed < this.fast && speed > 0 && speed < this.fast * 0.8)) this.fast = speed; return this.fast; }
   rest() { this.fresh = true; this.fast = 0; }          // she is somewhere new: no way behind her
   go(x, z, heading) {
+    if (!this.fresh && Math.abs(wrapPi(heading - this.now)) > 0.06) this.rest();          // (no ship turns so far in a frame: this is another one, put in her place)
     const went = this.fresh ? 0 : Math.hypot(x - this.x, z - this.z); this.x = x; this.z = z;
     if (this.fresh) { this.fresh = false; this.now = heading; this.h.fill(heading); this.at = 0; this.part = 0; }
     this.now += wrapPi(heading - this.now); if (went > 60) return;          // (carried there with the whole world)
