@@ -13,8 +13,21 @@ const BASE = 'audio/';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const lerp = (a, b, t) => a + (b - a) * t;
 const rnd = (k = 1) => (Math.random() * 2 - 1) * k;
-const MUSIC_LEVEL = [0, 0.68, 1.3];          // off, quiet, loud (the owner, playing on his phone: "a little too low across the board"; it was 0.36 and 0.72)
-const ENGINE = 0.17;                         // how loud the engine and wind sit in the mix
+const MUSIC_LEVEL = [0, 0.76, 1.45];         // off, quiet, loud (the owner, playing on his phone: "a little too low across the board"; it was 0.36 and 0.72; 0.68 and 1.3 before the fader after the limiter: as loud as then)
+// ---- the plan of the mix (docs/SOUND.md has the table and how each number was measured: tools/mixlab.mjs)
+// From the top: warnings, the radio, what strikes the jet, the player's own weapons, music, the engine, the air.
+const MADE = 0.17, ENGINE = 1, FX = 0.5, TALK = 1;      // the engine's made layers; the recorded loops' desk; one-shots; the radio
+// What sounds.js says of each clip is kept; these bring the clips to their places against each other (times its gain).
+const TRIM = { gun: 2.3, gunHeavy: 4.5, launch: 1.15, hit: 1.3, hits: 1.9, graze: 0.9, flare: 1.9, shipGun: 2.2, missilePass: 2, flyby: 1.25, sonicBoom: 1.7, bigBoom: 1.35,
+  fuelBlast: 1.35, creak: 1.4, breath: 0.8, rattle: 1.6, brakeOut: 1.6, thunderFar: 1.3, thunderNear: 1.25, bombDrop: 1.5, burner: 1.5, burnerLight: 1.3, gearUp: 1.4 };
+const LOOP = { inside: 0.85, outside: 0.62, burner: 1.15, wind: 0.95, rain: 0.62, storm: 0.6, fortress: 1.1, falls: 0.8 };      // the recorded loops against each other
+// How far each thing steps back: [music, engine and air, one-shots, the radio] while a voice speaks, while a missile
+// is coming in, both at once, and while the cockpit's own voice speaks. Down in a twentieth of a second; held a moment
+// after the last word, then up over a second or so, so that a string of lines is one step back and not a pumping.
+const STEP = { none: [1, 1, 1, 1], talk: [0.42, 0.5, 0.9, 1], alarm: [0.62, 0.6, 1, 0.9], both: [0.38, 0.42, 0.9, 0.9], cockpit: [0.4, 0.42, 0.7, 0.5] };
+const DOWN = 0.05, UP = 0.45, HOLD = 0.45;
+const PASSING = new Set(['flyby', 'pass', 'missilePass']);      // recordings of something going by: where in each it is loudest is found when it loads
+const SOUND = 330;                           // metres a second, for the pitch of what goes past
 // The recorded loops (round 6): each is two sources that cross-fade over FADE seconds, the next one booked up to
 // AHEAD seconds before it is due, on the sound chip's own clock (so a slow frame never leaves a gap).
 const FADE = 0.3, AHEAD = 0.6;
@@ -45,8 +58,23 @@ function drive(k) {
   return c;
 }
 
+// The one-shots' ceiling: untouched up to a half, then rounded over. What comes in was turned down by 1 / top on the
+// way (a shaper only reads -1 to 1) and is turned up again here.
+function ceiling(top) {
+  const n = 2048, c = new Float32Array(n), knee = 0.45, room = 0.75;
+  for (let i = 0; i < n; i++) { const x = (i / (n - 1) * 2 - 1) * top, a = Math.abs(x); c[i] = Math.sign(x) * (a < knee ? a : knee + room * Math.tanh((a - knee) / room)); }
+  return c;
+}
+
+// where a recording is loudest, in seconds (looked at in steps of a hundredth)
+function loudestAt(buf) {
+  const d = buf.getChannelData(0), n = Math.floor(buf.sampleRate / 100); let best = 0, at = 0, run = 0;
+  for (let i = 0; i + n <= d.length; i += n) { let e = 0; for (let j = i; j < i + n; j += 4) e += d[j] * d[j]; run = run * 0.8 + e; if (run > best) { best = run; at = i / buf.sampleRate; } }
+  return at;
+}
+
 const FIRST = ['ui-move', 'ui-back', 'burnerLoop', 'windLoop', 'gearUp', 'burner', 'burnerLight', 'gun', 'launch', 'flare', 'hits', 'boomA', 'switch'];      // (see _load)
-const LOUD = new Set(['fight', 'boss', 'storm', 'low']);      // the scenes that are flown, and play the flying's music
+const LOUD = new Set(['fight', 'boss', 'storm', 'low', 'duel', 'home']);      // the scenes that are flown, and play the flying's music
 
 export class Sound {
   constructor({ store } = {}) {
@@ -76,6 +104,8 @@ export class Sound {
     // the engine's voice (setEngine gives each aircraft its own; these are the first jet's)
     this.voice = { engines: 2, pitch: 1, body: 1, rough: 1, beat: 1.497, whine: 1 };
     this.gPrev = 1; this.breathAt = 0; this.prevBrake = 0;
+    this.step = 'none'; this.stepAt = 0;                    // how far things have stepped back for a voice or a warning (_duck)
+    this.peaks = new Map(); this.movers = [];               // when each passing sound is loudest; the ones being followed across the sky
     this.loops = null; this.loopInside = 'engineLoop';      // the recorded loops under the engine voice (_loops)
     this.trace = null;                 // tests set this to an array to see what was played
     document.addEventListener('visibilitychange', () => this._visible());
@@ -115,8 +145,9 @@ export class Sound {
     const lim = c.createDynamicsCompressor();          // keeps a pile-up of explosions from clipping
     lim.threshold.value = -5; lim.knee.value = 5;      // (raised with the music, or the limiter would press the music down for good)
     lim.ratio.value = 14; lim.attack.value = 0.003; lim.release.value = 0.22;
-    this.master.connect(lim); lim.connect(c.destination);
-    this.out = lim;
+    this.out = this._gain(0.9);                         // (the limiter adds near 3 dB of its own, up to the very top: a small loudspeaker rattles there)
+    this.master.connect(lim); lim.connect(this.out); this.out.connect(c.destination);
+    this.limiter = lim;
     this.live = this._gain(1);                          // everything that stops while paused
     this.live.connect(this.master);
     this.effects = this._gain(this.level.effects ? 1 : 0);
@@ -125,8 +156,15 @@ export class Sound {
     this.cabin.connect(this.effects);
     const toneCut = this._filter('lowpass', 4200, 0.5);
     toneCut.connect(this.effects);
-    this.bus = { engine: this._gain(ENGINE), fx: this._gain(0.95), tone: this._gain(0.7), voice: this._gain(this.level.voices ? 1 : 0), music: this._gain(0) };
-    this.bus.engine.connect(this.cabin); this.bus.fx.connect(this.cabin);
+    // engine: what is heard from outside, through the canopy; seat: what is in here with the pilot (the recording made
+    // from the seat, the air on the glass, the mask), which no canopy dulls
+    this.bus = { engine: this._gain(ENGINE), seat: this._gain(ENGINE), fx: this._gain(FX), tone: this._gain(0.7), voice: this._gain(this.level.voices ? 1 : 0), music: this._gain(0) };
+    this.talk = this._gain(TALK); this.talk.connect(this.bus.voice);      // the radio; the cockpit's own voice goes round it, and it steps back for that
+    // One-shots go through a soft ceiling of their own: a blast gets thick and heavy there (and grows the overtones a
+    // phone's loudspeaker can play) in place of leaning on the limiter, which would push the music down with every bang.
+    const crush = c.createWaveShaper(); crush.curve = ceiling(1 / FX);
+    this.bus.fx.connect(crush); this.fxOut = crush;
+    this.bus.engine.connect(this.cabin); crush.connect(this.cabin); this.bus.seat.connect(this.effects);
     this.bus.tone.connect(toneCut);
     this.bus.voice.connect(this.master); this.bus.music.connect(this.master);
     const n = Math.floor(c.sampleRate * 2.5), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
@@ -146,7 +184,8 @@ export class Sound {
 
   // ---------------------------------------------------------------- engine and wind
   _engine() {
-    const c = this.ctx, E = this.eng = {}, src = this._noiseSource(), out = this.bus.engine;
+    const c = this.ctx, E = this.eng = {}, src = this._noiseSource(), out = this._gain(MADE);
+    out.connect(this.bus.engine);
     // exhaust roar: low noise that opens up with the throttle
     E.roarF = this._filter('lowpass', 300, 0.6); E.roar = this._gain(0);
     src.connect(E.roarF); E.roarF.connect(E.roar); E.roar.connect(out);
@@ -164,10 +203,16 @@ export class Sound {
     E.o1.connect(E.whineF); E.o2.connect(E.whineF); E.whineF.connect(E.whine); E.whine.connect(out);
     E.o1.start(); E.o2.start();
     // buffet in a stall or a hard turn: low rumble chopped a dozen times a second
-    E.buffetF = this._filter('lowpass', 240, 0.6); E.buffet = this._gain(0);
-    const chop = this._gain(0.5), lfo = c.createOscillator(), depth = this._gain(0.5);
-    lfo.frequency.value = 12; lfo.connect(depth); depth.connect(chop.gain); lfo.start();
+    // (in a band a phone can play; it quickens as the stall comes nearer)
+    E.buffetF = this._filter('bandpass', 330, 0.5); E.buffet = this._gain(0);
+    const chop = this._gain(0.5), lfo = E.chop = c.createOscillator(), depth = this._gain(0.5);
+    lfo.frequency.value = 10; lfo.connect(depth); depth.connect(chop.gain); lfo.start();
     src.connect(E.buffetF); E.buffetF.connect(chop); chop.connect(E.buffet); E.buffet.connect(out);
+    // from the seat only: the hum of the instruments, and the pilot's own breath in the mask
+    E.hum = this._gain(0); E.humO = c.createOscillator(); E.humO.type = 'triangle'; E.humO.frequency.value = 400;
+    E.humO.connect(E.hum); E.hum.connect(this.bus.seat); E.humO.start();
+    E.maskF = this._filter('bandpass', 1500, 0.8); E.mask = this._gain(0);
+    src.connect(E.maskF); E.maskF.connect(E.mask); E.mask.connect(this.bus.seat);
   }
 
   // Recorded loops laid under the made engine voice, never in place of it: the engine as heard from the seat (one of
@@ -178,15 +223,24 @@ export class Sound {
   _loops() {
     const mk = name => ({ name, out: this._gain(0), cur: null, level: 0, heardAt: -9 });
     this.loops = { inside: mk(this.loopInside), outside: mk(this.loopOutside ?? 'engineOutLoop'), burner: mk('burnerLoop'), wind: mk('windLoop'),
-      rain: mk('rainLoop'), storm: mk('stormLoop'), fortress: mk('fortressLoop') };      // (the weather, and the great engines of a flying fortress near by)
-    for (const k in this.loops) this.loops[k].out.connect(this.bus.engine);
+      rain: mk('rainLoop'), storm: mk('stormLoop'), fortress: mk('fortressLoop'),      // (the weather, and the great engines of a flying fortress near by)
+      falls: mk('waterfall') };                                                        // (falling water near by: silent until it is recorded and the scenery says how near)
+    for (const k in this.loops) { this.loops[k].trim = LOOP[k]; if (k !== 'outside' && k !== 'burner') this.loops[k].out.connect(k === 'inside' || k === 'wind' ? this.bus.seat : this.bus.engine); }
+    // The engine from outside is wide: the recording straight, and again a few thousandths of a second late, once
+    // on each side. (Six nodes, always the same ones.)
+    const c = this.ctx, mix = this.wide = this._gain(1);
+    this.loops.outside.out.connect(mix); this.loops.burner.out.connect(mix); mix.connect(this.bus.engine);
+    if (c.createDelay && c.createStereoPanner) for (const [late, side] of [[0.011, -0.9], [0.019, 0.9]]) {
+      const d = c.createDelay(0.05), p = c.createStereoPanner(); d.delayTime.value = late; p.pan.value = side;
+      mix.connect(d); d.connect(p); p.connect(this.bus.engine);
+    }
   }
   // One loop, looked at every twentieth of a second: `level` 0 to 1 (0: silent, and after a second its sources
   // are let go), `rate` its pitch (kept within a few per cent of 1), `t` the sound chip's clock.
   _loop(L, level, rate, t) {
     const set = SFX[L.name], buf = set && this.buffers.get(set.files[0]);
     L.level = level;
-    L.out.gain.setTargetAtTime(level * (set?.gain ?? 0.5), t, 0.12);
+    L.out.gain.setTargetAtTime(level * (set?.gain ?? 0.5) * (L.trim ?? 1), t, 0.12);
     if (!buf || !(level > 0.002)) {
       if (L.cur && t - L.heardAt > 1) { this._loopEnd(L.cur, t); L.cur = null; }
       return;
@@ -253,19 +307,35 @@ export class Sound {
     const rpm = clamp(0.5 + 0.5 * spool - 0.22 * brake, 0.2, 1);  // the engine winds up and down as the flight model's does
     const on = s.dead ? 0 : s.started ? 1 : 0.45;                 // quieter behind the title
     const inside = s.view === 'cockpit', nose = s.view === 'nose';
+    // The recordings carry the engine; the made layers under them are what moves: they open with the throttle, tear
+    // with the air. After Mach 1 the engine's noise is left behind, and what remains is air.
+    // Nobody hears a steady roar for long, so it need not stay loud: the burner comes in at full and settles back.
+    const past = f.supersonic ? 1 : 0, slide = clamp((f.aoa ?? 0) / 0.35, 0, 1);
+    this.settle = lerp(this.settle ?? 1, boost > 0.5 ? 0.62 : 1, boost > 0.5 ? 0.025 : 0.08);
+    const roar = this.settle * (1 - 0.3 * past);
     set(E.roarF.frequency, (260 + 520 * rpm + 420 * boost) * Math.sqrt(V.pitch));
-    set(E.roar.gain, on * (1.0 + 1.5 * rpm) * V.body * (inside ? 0.85 : nose ? 0.6 : 1));
-    // the air: a hiss that rises with speed, and tears when the airframe is being wrung
-    set(E.rushF.frequency, 800 + 2200 * v);
-    // (the air brake out in the airflow roars too, the more the faster)
-    set(E.rush.gain, (s.started ? 1 : 0.45) * (0.1 + 1.25 * v * v + 0.45 * buffet + 0.35 * (f.low ?? 0) + 0.5 * (f.brake ?? 0) * v) * (nose ? 1.3 : 1) * (s.dead ? 0.5 : 1));
+    set(E.roar.gain, on * (0.35 + 0.75 * rpm) * V.body * roar * (inside ? 0.5 : nose ? 0.6 : 0.8));
+    // the air: a hiss that rises with speed, drops to a moan and swells as the nose is hauled away from the way the
+    // jet is going, and tears when the airframe is being wrung (the air brake out in it roars too, the more the faster)
+    set(E.rushF.frequency, (800 + 2200 * v) * (1 - 0.45 * slide)); set(E.rushF.Q, 0.45 + 1.6 * slide);
+    set(E.rush.gain, (s.started ? 1 : 0.45) * (0.08 + 0.5 * v * v + 0.4 * buffet + 0.9 * slide * v + 0.45 * (f.low ?? 0) + 0.5 * (f.brake ?? 0) * v) * (nose ? 1.3 : 1) * (s.dead ? 0.5 : 1));
     set(E.burnF.frequency, (360 + 300 * boost) * V.pitch);
-    set(E.burn.gain, on * boost * spool * 0.5 * V.rough);
+    set(E.burn.gain, on * boost * spool * 0.26 * V.rough * roar, boost ? 0.09 : 0.03);
     const w = (1700 + 2300 * rpm) * V.pitch;
     set(E.o1.frequency, w); set(E.o2.frequency, w * V.beat);
-    set(E.whine.gain, on * (inside ? 0.075 : 0.03) * (0.55 + 0.45 * rpm) * V.whine);
-    set(E.buffet.gain, 5 * buffet, 0.12);
+    set(E.whine.gain, on * (inside ? 0.1 : 0.04) * (0.55 + 0.45 * rpm) * V.whine);
+    set(E.buffet.gain, 7 * Math.pow(buffet, 0.8), 0.08); set(E.chop.frequency, 8 + 7 * buffet);
     set(this.cabin.frequency, inside ? 1700 : 19000, 0.12);
+    // from the seat: the instruments' hum, and a quiet breath in the mask every four seconds, quicker under load
+    // (a long hard pull has its own recorded breath: update)
+    const seat = inside && s.started && !s.dead ? 1 : 0;
+    set(E.hum.gain, seat * 0.011);
+    if (seat && this.clock >= (this.maskAt ?? 0) && (f.strain ?? 0) < 0.2) {
+      const load = clamp(((f.g ?? 1) - 1) / 5, 0, 1), beat = 4.2 - 1.8 * load, g = E.mask.gain, k = 0.08 + 0.05 * load;
+      this.maskAt = this.clock + beat;
+      g.setTargetAtTime(k, t, 0.22); g.setTargetAtTime(0, t + beat * 0.27, 0.12);                          // in...
+      g.setTargetAtTime(k * 0.6, t + beat * 0.45, 0.1); g.setTargetAtTime(0, t + beat * 0.62, 0.25);        // ...and out
+    } else if (!seat && this.maskAt) { this.maskAt = 0; E.mask.gain.cancelScheduledValues(t); set(E.mask.gain, 0); }
     // the recorded loops under all of that: silent behind the title, with the effects off, and with the pilot gone.
     // The inside loops from the seat, the outside one in the chase views (less of it from the nose camera), the
     // burner with the engine's own spool, the wind with speed. Pitch moves a few per cent, no more.
@@ -273,8 +343,8 @@ export class Sound {
       const L = this.loops, fly = s.started && !s.dead && this.level.effects ? 1 : 0;
       const rate = clamp((0.97 + 0.07 * rpm) * Math.pow(V.pitch, 0.12), 0.92, 1.08);
       this._loop(L.inside, fly * (inside ? 0.8 : 0) * (0.65 + 0.35 * rpm), rate, t);
-      this._loop(L.outside, fly * (inside ? 0 : nose ? 0.4 : 0.8) * (0.45 + 0.55 * rpm), rate, t);
-      this._loop(L.burner, fly * spool * spool * (inside ? 0.9 : 0.6), clamp(0.98 + 0.04 * spool, 0.92, 1.08), t);
+      this._loop(L.outside, fly * (inside ? 0 : nose ? 0.4 : 0.8) * (0.45 + 0.55 * rpm) * (1 - 0.35 * past), rate, t);
+      this._loop(L.burner, fly * spool * spool * (inside ? 0.9 : 0.75) * roar, clamp(0.98 + 0.04 * spool, 0.92, 1.08), t);
       this._loop(L.wind, fly * clamp(v * v, 0, 1) * (inside ? 0.9 : nose ? 1 : 0.55), 0.96 + 0.07 * Math.min(1, v), t);
       // The weather: rain drumming (loudest on the canopy, from the seat), and the storm's wind, swelling with its
       // gusts. And a flying fortress: felt from nine kilometres off, everything up close. (Shot down, the rain goes on.)
@@ -283,6 +353,9 @@ export class Sound {
       this._loop(L.rain, out * rain * (inside ? 1 : nose ? 0.8 : 0.6), 0.98 + 0.05 * Math.min(1, v), t);
       this._loop(L.storm, out * Math.max(0.35 * rain, gust) * (gust > 0 ? 0.35 + 0.65 * gust : 1) * (inside ? 0.6 : 0.85), 0.95 + 0.09 * gust, t);
       this._loop(L.fortress, out * far * far * (inside ? 0.8 : 1), 0.97 + 0.05 * far, t);
+      // falling water: the scenery's word for how near, 0 to 1
+      const falls = typeof W?.falls === 'number' ? clamp(W.falls, 0, 1) : 0;
+      this._loop(L.falls, SFX.waterfall ? out * falls * falls * (inside ? 0.7 : 1) : 0, 1, t);
     }
   }
 
@@ -299,9 +372,9 @@ export class Sound {
   play(name, o = {}) {
     const set = SFX[name], c = this.ctx;
     if (!set || !c || !this.level.effects || this.paused) return null;
-    const buf = this.buffers.get(set.files[this._take(name, set.files.length)]);
+    const file = set.files[this._take(name, set.files.length)], buf = this.buffers.get(file);
     if (!buf) return null;
-    let gain = set.gain * (o.gain ?? 1), pan = 0, cut = 20000, delay = o.delay ?? 0;
+    let gain = set.gain * (TRIM[name] ?? 1) * (o.gain ?? 1), pan = 0, cut = 20000, delay = o.delay ?? 0;
     if (o.pos) {
       const E = this.ear, dx = o.pos.x - E.x, dy = o.pos.y - E.y, dz = o.pos.z - E.z, d = Math.hypot(dx, dy, dz);
       gain *= 1 / (1 + Math.pow(d / (o.ref ?? 400), 1.25));
@@ -316,17 +389,66 @@ export class Sound {
     let node = src;
     if (cut < 18000) { const f = this._filter('lowpass', cut, 0.5); node.connect(f); node = f; }
     node.connect(g);
-    if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(this.bus.fx); } else g.connect(this.bus.fx);
+    let side = null;
+    if ((pan || o.of) && c.createStereoPanner) { side = c.createStereoPanner(); side.pan.value = pan; g.connect(side); side.connect(this.bus.fx); } else g.connect(this.bus.fx);
+    // something going by (o.of: it, with a `pos` that moves; o.due: seconds until it is closest): begun so that the
+    // recording is at its loudest as the thing is at its nearest, then followed across the sky by _follow
+    if (o.of && side) {
+      delay = Math.max(0, (o.due ?? 0) - (this.peaks.get(file) ?? 0) / src.playbackRate.value);
+      if (this.movers.length > 3) this.movers.shift();
+      this.movers.push({ of: o.of, side, src, rate: src.playbackRate.value, d: -1, bend: 1, until: this.clock + delay + buf.duration });
+    }
     src.start(c.currentTime + delay);
     return { src, gain: g };
+  }
+
+  // What is going past, followed: left or right by where it is now, higher while it comes and lower once it has gone.
+  // Four at most, and only their pan and pitch are moved.
+  _follow(dt) {
+    const E = this.ear, L = this.movers, t = this.ctx.currentTime;
+    for (let i = L.length - 1; i >= 0; i--) {
+      const m = L[i], p = m.of.pos;
+      if (this.clock > m.until) { L.splice(i, 1); continue; }
+      if (!p) continue;
+      const dx = p.x - E.x, dy = p.y - E.y, dz = p.z - E.z, d = Math.hypot(dx, dy, dz) || 1;
+      if (m.d >= 0 && dt > 0) m.bend += (clamp(SOUND / (SOUND + clamp((d - m.d) / dt, -160, 400)), 0.6, 1.6) - m.bend) * Math.min(1, dt * 14);
+      m.d = d;
+      m.side.pan.setTargetAtTime(clamp((dx * E.rx + dy * E.ry + dz * E.rz) / d, -1, 1) * 0.9, t, 0.03);
+      m.src.playbackRate.setTargetAtTime(m.rate * m.bend, t, 0.03);
+    }
+  }
+
+  // Will this one go past close? Worked out from how it has moved against the jet since the last frame. Gives the
+  // seconds until it is nearest when that is within `lead` and it will be nearer than `miss` metres; else -1.
+  _passes(o, x, y, z, dt, lead, miss) {
+    const vx = (x - (o.hearX ?? x)) / dt, vy = (y - (o.hearY ?? y)) / dt, vz = (z - (o.hearZ ?? z)) / dt, vv = vx * vx + vy * vy + vz * vz;
+    const fresh = o.hearAt === undefined || this.clock - o.hearAt > 0.2; o.hearAt = this.clock; o.hearX = x; o.hearY = y; o.hearZ = z;
+    if (fresh || vv < 130 * 130 || vv > 2500 * 2500) return -1;
+    const due = -(x * vx + y * vy + z * vz) / vv;
+    if (due < 0 || due > lead) return -1;
+    return Math.hypot(x + vx * due, y + vy * due, z + vz * due) < miss ? due : -1;
+  }
+
+  // The desk's hand on the faders: who is speaking, is a missile coming in? See STEP.
+  _duck(alarm) {
+    const r = this.radio.cur, talk = !!(r && r.gain), jet = !!this.cockpit.cur?.gain;
+    const want = jet ? 'cockpit' : talk ? (alarm ? 'both' : 'talk') : alarm ? 'alarm' : 'none', now = STEP[this.step];
+    if (want === this.step) { this.stepAt = this.clock + HOLD; return; }
+    const deeper = STEP[want][0] < now[0];
+    if (!deeper && this.clock < this.stepAt) return;      // (a moment's grace after the last word: the next line may be on its way)
+    this.step = want; this.stepAt = this.clock + HOLD;
+    const [music, engine, fx, radio] = STEP[want], t = this.ctx.currentTime, k = deeper ? DOWN : UP, B = this.bus;
+    B.music.gain.setTargetAtTime(MUSIC_LEVEL[this.level.music] * music, t, k);
+    B.engine.gain.setTargetAtTime(ENGINE * engine, t, k); B.seat.gain.setTargetAtTime(ENGINE * engine, t, k);
+    B.fx.gain.setTargetAtTime(FX * fx, t, k); this.talk.gain.setTargetAtTime(TALK * radio, t, DOWN);
   }
 
   // An explosion: a sharp crack layered over a deep boom.
   boom(pos, size = 1) {
     const both = this.clock - this.boomAt > 0.08;         // a missile hit and the kill it makes go off together: one crack is enough
     this.boomAt = this.clock;
-    if (both) this.play('boomA', { pos, gain: 0.75 * size, ref: 650, lag: 1 });
-    this.play('boomB', { pos, gain: 0.85 * size, ref: 750, lag: 1, delay: 0.02 });
+    if (both) this.play('boomA', { pos, gain: 2 * size, ref: 1000, lag: 1 });
+    this.play('boomB', { pos, gain: 2.2 * size, ref: 1200, lag: 1, delay: 0.02 });
   }
 
   // A plain electronic tone: lock beeps, warnings, button clicks.
@@ -356,6 +478,21 @@ export class Sound {
     src.start();
   }
 
+  // The burner going out: the roar drops through the floor and coughs once or twice. (Made here; a recording called
+  // 'burnerOff' takes its place once there is one.)
+  _burnerOut() {
+    if (SFX.burnerOff && this.play('burnerOff', { gain: this.voice.rough })) return;
+    const c = this.ctx;
+    if (!c || !this.level.effects) return;
+    const t = c.currentTime, s = this._noiseSource(), f = this._filter('lowpass', 1500, 2), g = this._gain(0);
+    f.frequency.setValueAtTime(1500, t); f.frequency.exponentialRampToValueAtTime(170, t + 0.55);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.55, t + 0.02); g.gain.exponentialRampToValueAtTime(0.12, t + 0.2);
+    for (const at of [0.26, 0.41]) { g.gain.linearRampToValueAtTime(0.32, t + at); g.gain.exponentialRampToValueAtTime(0.05, t + at + 0.09); }
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.75);
+    s.connect(f); f.connect(g); g.connect(this.bus.fx); s.stop(t + 0.8);
+    this._note('play', 'burnerOut');
+  }
+
   // The engine spooling down after a hit that finishes the jet.
   _flameout() {
     const c = this.ctx;
@@ -371,24 +508,26 @@ export class Sound {
   _radioSets() {
     const c = this.ctx;
     // each speaker has a chain: thin it to a radio's band, push the middle, clip it a little, level it
-    const make = (lo, hi, grit, level, mid) => {
+    const make = (lo, hi, grit, level, mid, dest = this.talk) => {
       const input = this._gain(1), hp = this._filter('highpass', lo, 0.8), pk = this._filter('peaking', mid, 1.1), lp = this._filter('lowpass', hi, 0.8);
       pk.gain.value = 5;
       const sh = c.createWaveShaper(); sh.curve = drive(grit);
       const comp = c.createDynamicsCompressor(); comp.threshold.value = -22; comp.ratio.value = 5; comp.attack.value = 0.004; comp.release.value = 0.12;
       const out = this._gain(level);
-      input.connect(hp); hp.connect(pk); pk.connect(sh); sh.connect(lp); lp.connect(comp); comp.connect(out); out.connect(this.bus.voice);
+      input.connect(hp); hp.connect(pk); pk.connect(sh); sh.connect(lp); lp.connect(comp); comp.connect(out); out.connect(dest);
       return input;
     };
-    this.set = { awacs: make(380, 3200, 2.6, 0.8, 1900), enemy: make(560, 2500, 6, 0.55, 1500), jet: make(160, 6500, 1.1, 0.62, 2600),
-      wing: make(450, 2900, 3.6, 0.72, 1700), drover: make(420, 2600, 3.2, 0.74, 1500) };      // (another cockpit's radio: a little narrower and rougher than the controller's desk)
+    // (levels: measured through a phone's loudspeaker so that friends are heard alike, the enemy a little under them,
+    // and the cockpit's own warnings, which used to be the quietest voice of all, over everybody)
+    this.set = { awacs: make(380, 3200, 2.6, 0.74, 1900), enemy: make(560, 2500, 6, 0.44, 1500), jet: make(160, 6500, 1.1, 1.35, 2600, this.bus.voice),
+      wing: make(450, 2900, 3.6, 0.92, 1700), drover: make(420, 2600, 3.2, 0.9, 1500) };      // (another cockpit's radio: a little narrower and rougher than the controller's desk)
   }
 
   // The click and hiss of a radio keying on and off.
   _squelch(when, dur, gain) {
     const c = this.ctx, t = c.currentTime + when, s = this._noiseSource(), f = this._filter('bandpass', 2300, 0.9), g = this._gain(0);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-    s.connect(f); f.connect(g); g.connect(this.bus.voice);
+    s.connect(f); f.connect(g); g.connect(this.talk);
     s.stop(t + dur + 0.05);
   }
 
@@ -580,7 +719,7 @@ export class Sound {
   _music() {
     if (!this.ctx || !this.deck) return;
     const t = this.ctx.currentTime, vol = MUSIC_LEVEL[this.level.music];
-    this.bus.music.gain.setTargetAtTime(vol * (this.radio.cur ? 0.6 : 1), t, 0.25);
+    this.bus.music.gain.setTargetAtTime(vol * STEP[this.step][0], t, 0.25);
     const sting = performance.now() < this.stingEnd;          // a sting is playing: the loops wait, silent, until it is nearly over
     for (const k of ['fight', 'calm']) {
       const d = this.deck[k], on = this._wants(k);
@@ -632,10 +771,11 @@ export class Sound {
 
   // ---------------------------------------------------------------- loading
   async _load() {
+    const passing = new Set([...PASSING].flatMap(k => SFX[k]?.files ?? []));
     const get = async f => {
       try {
         const r = await fetch(`${BASE}sfx/${f}.mp3`);
-        if (r.ok) this.buffers.set(f, await this._decode(await r.arrayBuffer()));
+        if (r.ok) { const b = await this._decode(await r.arrayBuffer()); this.buffers.set(f, b); if (passing.has(f)) this.peaks.set(f, loudestAt(b)); }
       } catch (e) { /* that effect stays silent */ }
     };
     // what is heard in the first seconds of a flight comes first: this aircraft's engine, the burner, the guns
@@ -726,6 +866,12 @@ export class Sound {
     }
   }
 
+  _goingBy(e, dx, dy, dz, d, dt, gain) {
+    if (d > 1700) { e.hearAt = undefined; return; }
+    const due = this._passes(e, dx, dy, dz, dt, 0.9, 380);
+    if (due >= 0 && !(e.heardAt > this.clock)) { e.heardAt = this.clock + 5; this.play('flyby', { pos: e.pos, gain, ref: 900, of: e, due }); }
+  }
+
   _gunStop() {
     const g = this.gun;
     if (g.voice) { g.voice.gain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.025); try { g.voice.src.stop(this.ctx.currentTime + 0.15); } catch (e) { /* ended already */ } g.voice = null; }
@@ -744,10 +890,9 @@ export class Sound {
     const m = s.camera.matrixWorld.elements;
     this.ear.x = m[12]; this.ear.y = m[13]; this.ear.z = m[14]; this.ear.rx = m[0]; this.ear.ry = m[1]; this.ear.rz = m[2];
     if (this.clock >= this.engineAt) { this.engineAt = this.clock + 0.05; this._engineUpdate(s); }
-    const ducking = !!this.radio.cur;
-    if (ducking !== this.ducked) { this.ducked = ducking; this._music(); this.bus.engine.gain.setTargetAtTime(ducking ? ENGINE * 0.7 : ENGINE, c.currentTime, 0.15); }
     this._channel(this.radio); this._channel(this.cockpit);
-    if (!s.started) return;
+    if (!s.started) { this._duck(false); return; }
+    if (this.movers.length) this._follow(dt);
 
     // the afterburner lighting: a thump as the fuel catches, under the rush of it
     if (f.boost > 0.5 && this.prevBoost <= 0.5 && !dead && (this.cool.burner ?? 0) <= this.clock) {
@@ -755,6 +900,7 @@ export class Sound {
       this.play('burner', { gain: 0.9 });
       this.play('burnerLight', { gain: 0.9 * this.voice.rough, rate: 0.9 + 0.1 * this.voice.pitch });
     }
+    if (f.boost <= 0.5 && this.prevBoost > 0.5 && !dead && (this.cool.burnerOut ?? 0) <= this.clock) { this.cool.burnerOut = this.clock + 1.2; this._burnerOut(); }
     this.prevBoost = f.boost;
     // through Mach 1: the boom (main.js jolts the camera and the controller on the same frame)
     if (f.sonic > 0 && !dead && (this.cool.sonic ?? 0) <= this.clock) { this.cool.sonic = this.clock + 4; this.play('sonicBoom', { gain: 1 }); }
@@ -784,8 +930,8 @@ export class Sound {
       T.lock -= dt;
       if (cb.locked) {
         if (!T.wasLocked) { this.beep(1320, 0.07, 0.2); this.beep(1760, 0.12, 0.2, 'sine', 0.08); T.lock = 0.32; this._note('tone', 'locked'); }
-        else if (T.lock <= 0) { this.beep(1760, 0.035, 0.075); T.lock = 0.16; }
-      } else if (T.lock <= 0) { this.beep(1100, 0.05, 0.12); T.lock = lerp(0.36, 0.1, cb.lock); this._note('tone', 'locking'); }
+        else if (T.lock <= 0) { this.beep(1760, 0.035, 0.12); T.lock = 0.16; }
+      } else if (T.lock <= 0) { this.beep(1100, 0.05, 0.16); T.lock = lerp(0.36, 0.1, cb.lock); this._note('tone', 'locking'); }
     } else T.lock = 0;
     T.wasLocked = cb.locked;
 
@@ -793,15 +939,17 @@ export class Sound {
     let near = 1e9;
     for (const ms of cb.missiles) {
       if (!ms.alive || ms.mine) continue;
-      const d = Math.hypot(ms.pos.x - f.pos.x, ms.pos.y - f.pos.y, ms.pos.z - f.pos.z);
+      const mx = ms.pos.x - f.pos.x, my = ms.pos.y - f.pos.y, mz = ms.pos.z - f.pos.z, d = Math.hypot(mx, my, mz);
       if (ms.target && ms.target.isPlayer) near = Math.min(near, d);
-      if (d < 230 && ms.age > 0.3 && !(ms.heardAt > this.clock)) { ms.heardAt = this.clock + 4; this.play(this.buffers.has(SFX.missilePass?.files[0]) ? 'missilePass' : 'pass', { pos: ms.pos, gain: 1.1, ref: 400 }); }    // one going by close
+      const due = ms.age > 0.3 && d < 1400 ? this._passes(ms, mx, my, mz, dt, 0.9, 130) : -1;      // one going by, or about to
+      if (due >= 0 && !(ms.heardAt > this.clock)) { ms.heardAt = this.clock + 4; this.play(this.buffers.has(SFX.missilePass?.files[0]) ? 'missilePass' : 'pass', { pos: ms.pos, gain: 1.1, ref: 700, of: ms, due }); }
     }
     if (near < 1e9 && !dead) {
       T.warn -= dt;
-      if (T.warn <= 0) { T.flip = !T.flip; const every = clamp(near / 6000, 0.09, 0.3); this.beep(T.flip ? 980 : 740, every * 0.8, 0.13, 'square'); T.warn = every; this._note('tone', 'missile'); }
+      if (T.warn <= 0) { T.flip = !T.flip; const every = clamp(near / 6000, 0.09, 0.3); this.beep(T.flip ? 980 : 740, every * 0.8, 0.26, 'square'); T.warn = every; this._note('tone', 'missile'); }
       if (near < 900) this.say('bMissile', { pri: 6, every: 2.5, ttl: 1 });
     } else T.warn = 0;
+    this._duck(near < 1e9 && !dead);
 
     // stall: a horn, the cockpit voice, and a word from the controller
     if (f.stalled && !dead) {
@@ -826,11 +974,12 @@ export class Sound {
       if (!e.alive || e.ship || e.site) continue;          // (a ship or a ground site does not whoosh past, or sit on your six)
       const dx = e.pos.x - f.pos.x, dy = e.pos.y - f.pos.y, dz = e.pos.z - f.pos.z, d = Math.hypot(dx, dy, dz) || 1;
       // (closing fast: a head-on or crossing pass, not a jet being followed)
-      if (d < 380 && (e.heardD ?? d) - d > 130 * dt && !(e.heardAt > this.clock)) { e.heardAt = this.clock + 5; this.play('flyby', { pos: e.pos, gain: 1.2, ref: 500 }); }
-      e.heardD = d;
+      this._goingBy(e, dx, dy, dz, d, dt, 1.2);
       const ahead = (dx * f.forward.x + dy * f.forward.y + dz * f.forward.z) / d, onMe = -(dx * e.fwd.x + dy * e.fwd.y + dz * e.fwd.z) / d;
       if (d < 1400 && ahead < -0.5 && onMe > 0.94) behind = true;
     }
+    // friends go by too (not the one who keeps station on the wing: he never closes fast enough)
+    if (cb.friends) for (const e of cb.friends) if (e.alive && e.pos) { const dx = e.pos.x - f.pos.x, dy = e.pos.y - f.pos.y, dz = e.pos.z - f.pos.z; this._goingBy(e, dx, dy, dz, Math.hypot(dx, dy, dz) || 1, dt, 0.9); }
     this.sixT = behind && !dead ? this.sixT + dt : 0;
     if (this.sixT > 1.2) { this.sixT = 0; this.say('six', { pri: 6, every: 16, ttl: 2 }); }
     this.cloudT = cb.targetHidden && !dead ? this.cloudT + dt : 0;

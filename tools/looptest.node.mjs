@@ -17,7 +17,7 @@ let now = 0;
 const started = [];
 let nonFinite = 0;                          // numbers given to the sound chip that were not numbers (it throws on those)
 const param = v => ({ value: v, log: [], setTargetAtTime(x, t) { if (!Number.isFinite(x) || !Number.isFinite(t)) nonFinite++; this.value = x; this.log.push(['to', x, t]); }, setValueCurveAtTime(c, t, d) { this.log.push([c[0] < c[c.length - 1] ? 'in' : 'out', t, d]); }, setValueAtTime(x) { this.value = x; }, cancelScheduledValues() {} });
-const node = more => ({ connect() {}, disconnect() {}, gain: param(1), frequency: param(1), ...more });
+const node = more => ({ connect() {}, disconnect() {}, gain: param(1), frequency: param(1), Q: param(1), ...more });
 const ctx = {
   get currentTime() { return now; },
   createGain: () => node(),
@@ -26,7 +26,7 @@ const ctx = {
 const D = 8;
 const make = () => {
   const s = new Sound({ store: { get: (k, d) => d, set() {} } });
-  s.ctx = ctx; s.bus = { engine: node() }; s.cabin = node(); s.eng = new Proxy({}, { get: () => node() });
+  s.ctx = ctx; s.bus = { engine: node(), seat: node() }; s.cabin = node(); s.eng = new Proxy({}, { get: () => node() });
   s._loops();
   for (const k of ['engineLoop', 'burnerLoop', 'engineSmallLoop', 'engineOldLoop', 'engineOutLoop', 'engineSmallOutLoop', 'engineOldOutLoop', 'windLoop']) s.buffers.set(SFX[k].files[0], { duration: D });
   return s;
