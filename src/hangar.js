@@ -21,6 +21,7 @@ import { ENGINE, AGILITY, BOOST } from './flight.js';
 import { AIRFRAMES, SHOP, airframeById, bars, handling, carries, trade, rounds, power, ERAS, eraOf } from './airframes.js';
 import { installCareer } from './hangar-career.js';
 import { installSettings } from './hangar-settings.js';
+import { installTitle } from './hangar-title.js';
 import { twoFor } from './hangar-suits.js';
 import { makeWorks, WORKS, workById } from './hangar-works.js';
 import { VOICE, SFX } from './sounds.js';      // (only to ask whether a line or an effect has been recorded yet)
@@ -1377,13 +1378,15 @@ export function install() {
   });
 
   clearAway = () => shut(true);
+  const title = installTitle({ progress, toMission: toMissions });      // (the title's one big button: what comes next)
+  title?.render(); on('progress:change', () => title?.render());
   game.hangar = {
     open, close: () => shut(), get isOpen() { return isOpen; }, get turned() { return view.k; }, lookCloser, get closer() { return closer; }, get view() { return view; },
     lookFrom, get looks() { return Object.keys(LOOKS); }, get fixed() { return fix?.name ?? null; },      // the showroom's fixed looks
     move, works, get moves() { return works.list(); }, get moved() { return saidWork; },      // the aircraft worked by hand
     get waiting() { return rest > 0 || coming ? lookJet : null; },      // the aircraft named but not yet on show (the ring has not rested, or it is still being built)
     shop, showPage, get page() { return page; },                    // a page for each aircraft (the Record tab)
-    get suit() { return suit; }, showSheet, get sheet() { return sheet; }, record: rec,         // "Take off" ('go') and the logbook ('book'); the medals (hangar-record.js)
+    get suit() { return suit; }, title, showSheet, get sheet() { return sheet; }, record: rec,         // "Take off" ('go') and the logbook ('book'); the medals (hangar-record.js)
   };
   career.days();
   career.soon(1.5);                          // (a pilot whose record is from before there were grades is told once the title has settled)
