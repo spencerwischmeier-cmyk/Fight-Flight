@@ -75,7 +75,7 @@ const BOW_Z = -7.0, HEAD_Z = -6.25, HEAD2_Z = -4.95, MID_Z = -5.6, EYE_Z = HEAD_
 const HEAD = [0, topY(HEAD_Z, 0) + 0.25, HEAD_Z], HEAD2 = [0, topY(HEAD2_Z, 0) + 0.24, HEAD2_Z];
 
 export function build({ far = false } = {}) {
-  const skin = K.fuselage(BODY, { rings: far ? 12 : 48, cols: far ? 9 : 25, capCols: far ? 9 : 81, uvTop, uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.56 } });
+  const skin = K.fuselage(BODY, { rings: far ? 12 : 44, cols: far ? 9 : 25, capCols: far ? 9 : 81, uvTop, uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.56 } });
   const dark = [], noz = [], bores = [], discs = [], lights = [], hinges = {}, drives = {}, out = {};
   const Kc = far ? 2 : 12;
   let slatLine = null;                 // the slat's rear edge seen from above, for the painter
@@ -165,7 +165,7 @@ export function build({ far = false } = {}) {
   if (can.fairing) skin.push(can.fairing);
   if (!far) dark.push(...K.probes(BODY, [-9.0, -8.6]), ...K.muzzle({ x: -0.36, y: bottomY(-7.1, -0.36) - 0.03, z: -7.2, skinY: bottomY, up: -1 }),
     ...[1, -1].flatMap(s => K.louvres({ x0: s * (ENGINE_X - 0.3), x1: s * (ENGINE_X + 0.3), z: 5.5, rake: 0.15, skinY: topY })),
-    c.visor, c2.visor, K.pitot([0, -0.04, NOSE_Z]), K.blade(0, topY(1.2, 0), 1.2, 1), K.blade(0.5, bottomY(-4.6, 0.5), -4.6, -1), K.blade(-0.5, bottomY(-4.6, -0.5), -4.6, -1));
+    K.pitot([0, -0.04, NOSE_Z]), K.blade(0, topY(1.2, 0), 1.2, 1), K.blade(0.5, bottomY(-4.6, 0.5), -4.6, -1), K.blade(-0.5, bottomY(-4.6, -0.5), -4.6, -1));
 
   Object.assign(out, {
     skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, nozzles: K.merge(noz), bores: K.merge(bores), discs,

@@ -45,7 +45,7 @@ const RAILS = [1.9, 3.1, 4.3, 5.5];
 const GUN = { x: 0.44, y: -0.58, z: -8.02 };
 
 export function build({ far = false } = {}) {
-  const skin = K.fuselage(BODY, { rings: far ? 10 : 50, cols: far ? 9 : 27, capCols: far ? 9 : 61, bias: 1.15, uvTop: F.uvTop, uvBottom: F.uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.46 } });
+  const skin = K.fuselage(BODY, { rings: far ? 10 : 48, cols: far ? 9 : 27, capCols: far ? 9 : 61, bias: 1.15, uvTop: F.uvTop, uvBottom: F.uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.46 } });
   const dark = [], noz = [], bores = [], discs = [], lights = [], out = { hinges: {}, drives: {} };
   let slatLine = null;
 
@@ -97,7 +97,6 @@ export function build({ far = false } = {}) {
 
   const can = K.canopy({ hood: CAN, bowZ: BOW_Z, hoops: [-4.25], struts: [42], bow: 0.055, hoop: 0.05, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: F.uvTop, far });
   const c = far ? null : K.crew({ head: HEAD, hood: CAN });          // (no pilot in the far shape: nobody can see one from there)
-  if (c) dark.push(c.visor);
   if (!far) {
     // the gun: a fairing low on the right side of the nose and seven barrels in a ring poking out of it
     skin.push(K.pod({ x: GUN.x, y: GUN.y, rx: 0.2, ry: 0.19, uvTop: F.uvBottom, uvBottom: F.uvBottom, stations: [[-7.5, 0.05], [-7.32, 0.8], [-6.9, 1], [-5.2, 1], [-4.4, 0.05]] }));

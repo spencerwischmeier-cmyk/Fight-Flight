@@ -81,7 +81,7 @@ export function build({ far = false } = {}) {
     const outer = K.flyingSurface({ at: wingAt(s), far, K: Kc, normal: [0, 1, 0], wicks: 3, spans: far ? [SPLIT_X, TIP_X] : [SPLIT_X, 3.4, 4.1, TIP_X - 0.12, TIP_X], cut: { ...ELEVON, frac: st => 1 - 0.62 / K.chordOf(st) }, uvUp: top, uvDown: bottom });
     if (s < 0) { inner.hinge?.axis.negate(); outer.hinge?.axis.negate(); }
     keep('inboard' + side, inner, { pitch: -24 * DEG, max: 26 * DEG });
-    if (!far) skin.push(...K.fillet({ body: BODY, at: wingAt(s), normal: [0, 1, 0], from: 0.4, r: 0.26, out: 0.36, to: INBOARD.a - 0.02, K: Kc, uvUp: top, uvDown: bottom }));      // the soft join where the wing grows out of the body
+    if (!far) skin.push(...K.fillet({ body: BODY, at: wingAt(s), normal: [0, 1, 0], from: 0.4, r: 0.26, out: 0.36, to: INBOARD.a - 0.02, fine: 0.45, K: Kc, uvUp: top, uvDown: bottom }));      // the soft join where the wing grows out of the body
     keep('elevon' + side, outer, { pitch: -14 * DEG, roll: -20 * DEG * s, max: 28 * DEG });
 
     // the tip fin and its rudder. The hinge runs up the fin: a positive angle swings the trailing edge to the RIGHT
@@ -138,7 +138,7 @@ export function build({ far = false } = {}) {
   if (can.fairing) skin.push(can.fairing);
   if (!far) dark.push(...K.probes(BODY, [-7.4, -7.05]), ...K.muzzle({ x: 0.2, y: bottomY(-6.3, 0.2) - 0.03, z: -6.4, r: 0.03, skinY: bottomY, up: -1 }),
     ...[1, -1].flatMap(s => K.louvres({ x0: s * 0.14, x1: s * 0.44, z: 5.0, rake: 0.12, skinY: topY })),
-    c.visor, K.pitot([0, -0.02, NOSE_Z], 0.7), K.blade(0, topY(2.6, 0), 2.6, 1), K.blade(0, bottomY(-4.4, 0), -4.4, -1));
+    K.pitot([0, -0.02, NOSE_Z], 0.7), K.blade(0, topY(2.6, 0), 2.6, 1), K.blade(0, bottomY(-4.4, 0), -4.4, -1));
 
   Object.assign(out, {
     skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, nozzles: K.merge(shell), bores: nz.bore, discs: [nz.disc],

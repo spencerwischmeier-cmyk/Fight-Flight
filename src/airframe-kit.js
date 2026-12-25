@@ -9,7 +9,7 @@
 //   nozzle                outer ring, petals outside and in, a pipe you can look down, burnt rings, flame holder, back wall
 //   hood                  a canopy's shape from its measurements: a raked windscreen, a crown, a sill, a spine
 //   canopy                the pieces on that shape: glass, the painted fairing behind it, sill rail, seal and frame
-//   crew                  a pilot (helmet, visor, shoulders) and a seat
+//   crew                  a pilot (helmet, visor, mask, hose, shoulders, straps) and a seat
 //   pod                   a closed streamlined body: booms, rails, tanks, fairings
 //   assemble              every piece put together on its hinges, for looking at or as the pattern for drawing
 import * as THREE from 'three';
@@ -66,8 +66,10 @@ export function merge(list) {
   let nv = 0, ni = 0;
   for (const g of list) { nv += g.attributes.position.count; ni += g.index.count; }
   const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), idx = new Uint32Array(ni);
+  const neck = list.every(g => g.attributes.neck) ? new Float32Array(nv * 3) : null;          // (two pilots put together keep each their own neck)
   let ov = 0, oi = 0;
   for (const g of list) {
+    neck?.set(g.attributes.neck.array, ov * 3);
     pos.set(g.attributes.position.array, ov * 3);
     nor.set(g.attributes.normal.array, ov * 3);
     uv.set(g.attributes.uv.array, ov * 2);
@@ -80,6 +82,7 @@ export function merge(list) {
   out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
   out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  if (neck) out.setAttribute('neck', new THREE.BufferAttribute(neck, 3));
   out.setIndex(new THREE.BufferAttribute(idx, 1));
   return out;
 }
@@ -182,7 +185,7 @@ export function podBody({ x, y, rx, ry, stations }) {
 // full a little way back, and runs out again at the trailing edge or where the body ends. Its edges lie on the two
 // skins and look the way they look, so light runs over the join in one sweep. `faces`: 1 upper or outer, -1 the other.
 // Gives a list of pieces for the skin; `uvUp` and `uvDown` paint the two faces (the body's own paint, as a rule).
-export function fillet({ body, at, normal, from, to = 99, r = 0.25, out = r, faces = [1, -1], K = 14, M = 4, uvUp, uvDown, lead = 0.16, trail = 0.2, stop = 0.03 }) {
+export function fillet({ body, at, normal, from, to = 99, r = 0.25, out = r, faces = [1, -1], K = 14, M = 4, fine = 99, uvUp, uvDown, lead = 0.16, trail = 0.2, stop = 0.03 }) {
   const made = [], flatOn = Math.abs(normal[1]) > 0.7;      // (a wing's fillet may run round the body's edge; a fin's stops short of it)
   for (const f of faces) {
     const P = (s, c) => { const st = at(s), p = mix3(st.le, st.te, c), h = f * halfThick(st, c); return [p[0] + normal[0] * h, p[1] + normal[1] * h, p[2] + normal[2] * h]; };
@@ -200,6 +203,11 @@ export function fillet({ body, at, normal, from, to = 99, r = 0.25, out = r, fac
     // (the lines across it are the wing's own, `K` as in flyingSurface: its edge then lies on the wing's edges and never
     // cuts in and out of them)
     const lines = Array.from({ length: K + 1 }, (_, k) => 0.5 - 0.5 * Math.cos(Math.PI * k / K)).filter(c => c > c0 && c < c1); if (c0 > 0.004 || !lines.length) lines.unshift(c0); else lines.unshift(0); lines.push(c1);
+    // (`fine`: no two lines further apart than this, for a long root on a curved body. A line put in between lies on
+    // the straight edge the wing's own two lines make, not on the wing's true curve)
+    const own = lines.slice(), long = chordOf(at(from));
+    for (let i = own.length - 2; i >= 0; i--) { const m = Math.ceil((own[i + 1] - own[i]) * long / fine); for (let k = m - 1; k > 0; k--) lines.splice(i + 1, 0, lerp(own[i], own[i + 1], k / m)); }
+    const onWing = (s, c) => { let i = 0; while (i < own.length - 2 && c > own[i + 1]) i++; return mix3(P(s, own[i]), P(s, own[i + 1]), (c - own[i]) / (own[i + 1] - own[i])); };
     const rows = [], nors = [], N = lines.length - 1;
     for (const c of lines) {
       const t = (c - c0) / (c1 - c0), s = join(c) ?? from, J = P(s, c);
@@ -213,7 +221,7 @@ export function fillet({ body, at, normal, from, to = 99, r = 0.25, out = r, fac
         if (!flatOn && (Math.abs(p[0] - (body.cx ?? 0)) > w - stop || Math.sin(b) * Math.sin(a0) < 0)) break;
         a = b; last = p; far += l;
       }
-      const sB = Math.max(s, Math.min(to, s + out * size)), A = last, B = P(sB, c), e = 1e-2, ca = clamp(c, 0.004, 0.996);
+      const sB = Math.max(s, Math.min(to, s + out * size)), A = last, B = onWing(sB, c), e = 1e-2, ca = clamp(c, 0.004, 0.996);
       const nA = bodyNormal(body, J[2], a), sP = P(sB - e, ca), sQ = P(sB + e, ca), cP = P(sB, ca - 0.004), cQ = P(sB, ca + 0.004);
       let nB = unit3(cross3([sQ[0] - sP[0], sQ[1] - sP[1], sQ[2] - sP[2]], [cQ[0] - cP[0], cQ[1] - cP[1], cQ[2] - cP[2]])); if (dot3(nB, n) < 0) nB = neg3(nB);
       const d = span3(A, B) * 1.1, aP = sectionPoint(body, J[2], a - way * 0.01), aQ = sectionPoint(body, J[2], a), tA = unit3([aP[0] - aQ[0], aP[1] - aQ[1], 0]), tB = unit3([sQ[0] - sP[0], sQ[1] - sP[1], sQ[2] - sP[2]]);
@@ -608,14 +616,33 @@ export function canopy({ hood: H, bowZ, hoops = [], struts = [], bow = 0.04, hoo
   return { glass, fairing: merge([fairing, ...skin]), frame: merge(frame), struts: extra };
 }
 
-// The pilot's pale helmet, the dark visor and mask, and what stands round it (dark, all in `seat`): the shoulders, a seat with its head box and rails,
-// and, given the aircraft's `hood`, the dark coaming over the instruments. Seen from outside through the glass.
+// The pilot, in one piece (`pilot`): a pale helmet with a dark visor, a mask with its hose, shoulders and arms in an olive
+// suit, and straps. Its paint coordinates say what each corner is made of and how much it turns with the head, and
+// `neck` is the point the head turns about: src/pilot-suit.js reads all three. And what stands round it (dark, all in
+// `seat`): a seat with its head box and rails, and, given the aircraft's `hood`, the dark coaming over the instruments.
 // (All of it is hidden from the seat: the cockpit seen from there is src/aircraft/cockpits.js.)
 export function crew({ head, hood: H = null }) {
   const [hx, hy, hz] = head, box = (w, h, l, x, y, z, lean = 0) => { const g = new THREE.BoxGeometry(w, h, l); if (lean) g.rotateX(lean); g.translate(hx + x, hy + y, hz + z); return flat(g); };
-  const helmet = new THREE.SphereGeometry(0.14, 12, 8); helmet.scale(1, 1.04, 1.1); helmet.translate(hx, hy, hz);
-  const torso = new THREE.SphereGeometry(0.2, 9, 6); torso.scale(1.25, 1.15, 0.95); torso.translate(hx, hy - 0.37, hz + 0.06);
-  const visor = new THREE.SphereGeometry(0.13, 10, 6); visor.scale(1.03, 0.66, 1); visor.translate(hx, hy + 0.004, hz - 0.044);
+  // (what it is made of: see KINDS in src/pilot-suit.js; `turn` 1 goes with the head, 0 stays with the shoulders)
+  const HELMET = 0.1, VISOR = 0.3, RUBBER = 0.5, SUIT = 0.7, STRAP = 0.9, ball = (r, a, b, k, x, y, z, made, turn, part = []) => { const g = new THREE.SphereGeometry(r, a, b, ...part); g.scale(...k); g.translate(hx + x, hy + y, hz + z); return flat(g, made, turn); };
+  const visor = [1.5 * Math.PI - 1.3, 2.6, 0.31 * Math.PI, 0.26 * Math.PI];
+  const hose = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, -0.11, -0.17], [0.03, -0.19, -0.2], [0.09, -0.27, -0.17], [0.13, -0.38, -0.12]].map(([x, y, z]) => new THREE.Vector3(hx + x, hy + y, hz + z))), 5, 0.017, 4);
+  { const uv = hose.attributes.uv, P = hose.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, RUBBER, clamp((P.getY(i) - hy + 0.3) / 0.18, 0, 1)); }
+  const CY = -0.37, CZ = 0.06, body = [0.25, 0.23, 0.19];
+  // a strap: a band lying on the chest from behind the shoulder down to the buckle
+  const strap = s => surface([-0.022, 0.022].map(o => [-0.5, 0.15, 0.7, 1.15, 1.6].map(a => {
+    const x = s * (0.115 - 0.045 * Math.max(0, a)) + o, k = Math.sqrt(1 - (x / body[0]) ** 2) * 1.05;
+    return [hx + x, hy + CY + body[1] * k * Math.cos(a), hz + CZ - body[2] * k * Math.sin(a)];
+  })), () => [STRAP, 0], [0, 0.7, -0.7]);
+  const pilot = merge([
+    ball(0.14, 12, 8, [1, 1.04, 1.1], 0, 0, 0, HELMET, 1), ball(0.147, 9, 3, [1, 1.02, 1.1], 0, 0, -0.002, VISOR, 1, visor),
+    ball(0.062, 7, 5, [0.9, 1.05, 1], 0, -0.083, -0.122, RUBBER, 1), hose,
+    ball(1, 9, 6, body, 0, CY, CZ, SUIT, 0), ...[1, -1].flatMap(s => [
+      ball(0.1, 7, 5, [1, 0.95, 1], s * 0.225, -0.285, 0.07, SUIT, 0), strap(s),
+      flat(rod([hx + s * 0.25, hy - 0.31, hz + 0.05], [hx + s * 0.24, hy - 0.52, hz - 0.13], 0.062, 6), SUIT, 0),
+    ]),
+  ]);
+  pilot.setAttribute('neck', new THREE.BufferAttribute(new Float32Array(pilot.attributes.position.count * 3).map((_, i) => [hx, hy - 0.1, hz + 0.03][i % 3]), 3));
   const seat = [box(0.24, 0.2, 0.14, 0, 0.01, 0.27, 0.16), box(0.4, 0.5, 0.1, 0, -0.36, 0.28, 0.16)];
   for (const s of [1, -1]) seat.push(box(0.045, 0.74, 0.07, s * 0.165, -0.2, 0.33, 0.16));
   if (H) {
@@ -625,7 +652,7 @@ export function crew({ head, hood: H = null }) {
     });
     seat.push(slab(rows, 0.09, DARK_UV));
   }
-  return { pilot: flat(helmet, 0.5, 0.5), visor: merge([flat(visor), box(0.09, 0.09, 0.08, 0, -0.085, -0.115, 0.3)]), seat: merge([flat(torso), ...seat]) };
+  return { pilot, seat: merge(seat) };
 }
 
 // A thin pitot tube forward from the nose tip, and a swept blade aerial standing on (up = 1) or under (-1) a point.

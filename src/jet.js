@@ -11,6 +11,7 @@ import { SKIES } from './sky.js';
 import { SHEET, paintJet, paintCanopy, paintNozzle, runSteps } from './jet-paint.js';
 import { makePlume, dressPlume, setPlume, Burner, engineOf } from './plume.js';
 import { airframeById } from './airframes.js';
+import { makeSuit, turnHead } from './pilot-suit.js';
 import { mountAircraft, Inputs, poseMovers, madeUpGear, dropShape, glassPlan } from './jet-mount.js';
 
 // The aircraft drawn first, whose plain grey sheet the enemy jets borrow. Nothing below knows any other aircraft
@@ -635,7 +636,7 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
     // under the glass: the canopy's frame, the seat, and a pilot in a pale helmet
     frame: own(new THREE.MeshStandardMaterial({ color: 0x121417, metalness: 0, roughness: 0.82, envMapIntensity: 0.6 })),      // (dark and matt, so the glass is the bright thing)
     seat: veil(new THREE.MeshStandardMaterial({ color: 0x2c2f35, metalness: 0.1, roughness: 0.7, emissive: 0x1c2a24, emissiveIntensity: 0 })),      // (emissive: the glow of the instruments after dark, see render)
-    pilot: makePilot(own, head),
+    pilot: makeSuit(own),
     // formation-light strips: pale and dull by day, glowing when the sky is dark (see render)
     lights: veil(new THREE.MeshStandardMaterial({ color: 0xb9c29a, metalness: 0, roughness: 0.6, emissive: 0xc8ff9a, emissiveIntensity: 0 })),
     // the undercarriage: legs, hubs and the insides of doors in satin pale grey metal; tyres in matt black rubber
@@ -1206,6 +1207,7 @@ export class Jet {
     if (film !== this.film || (film && game.takeoff.t < 0.3)) { this.film = film; if (!studio) this.inputs.gearNow(flight.gear); }
     const input = studio ? this._parked(dt) : this.inputs.update(dt, flight);
     poseMovers(this.model, this.movers, input, this.pose);
+    turnHead(this.mats.pilot, dt, studio ? null : flight, game.combat?.target);      // (the pilot looks at the chosen enemy, or into the turn)
     if (studio && this.mirror) poseMovers(this.model, this.mirror.movers, input, this.pose2);      // (the reflection moves with it)
     this._stores(dt);
     if (this.lampRide) {

@@ -69,7 +69,7 @@ export function build({ far = false } = {}) {
     };
     // three panels, each with its own surface: inboard elevon (pitch), elevon (pitch and roll), split tip (yaw, brake)
     keep('inboard' + side, panel(far ? [0.6, KINK_X] : [0.6, 1.2, ROOT_X, KINK_X], INBOARD, 0.85), { pitch: -14 * DEG, max: 20 * DEG });
-    if (!far) skin.push(...K.fillet({ body: BODY, at: wingAt(s), normal: [0, 1, 0], from: 0.6, r: 0.5, out: 0.6, K: Kc, uvUp: top, uvDown: bottom }));      // the soft join where the wing grows out of the body
+    if (!far) skin.push(...K.fillet({ body: BODY, at: wingAt(s), normal: [0, 1, 0], from: 0.6, r: 0.5, out: 0.6, fine: 0.6, K: Kc, uvUp: top, uvDown: bottom }));      // the soft join where the wing grows out of the body
     keep('elevon' + side, panel(far ? [KINK_X, 5.6] : [KINK_X, 4.6, 5.6], ELEVON, 0.72), { pitch: -18 * DEG, roll: -15 * DEG * s, max: 30 * DEG });
     const tip = panel(far ? [5.6, TIP_X] : [5.6, 6.3, TIP_X], SPLIT, 0.58);
     skin.push(...tip.fixed);
@@ -118,7 +118,7 @@ export function build({ far = false } = {}) {
   // a long shallow bulge under the middle for the weapon bay
   if (!far) skin.push(K.fairing({ x: 0, z0: -1.9, z1: 3.0, rx: 1.0, ry: 0.13, skinY: bottomY, up: -1, uv: uvBottom, n: 12, rows: 12 }));
   if (!far) dark.push(...K.probes(BODY, [-5.9, -5.5], 0.8), ...[1, -1].flatMap(s => K.louvres({ x0: s * 0.2, x1: s * 0.62, z: 2.5, rake: 0.2, skinY: topY })),
-    c.visor, K.pitot([0, -0.05, NOSE_Z], 0.5), K.blade(0, topY(1.6, 0), 1.6, 1), K.blade(0, bottomY(-3.0, 0), -3.0, -1));
+    K.pitot([0, -0.05, NOSE_Z], 0.5), K.blade(0, topY(1.6, 0), 1.6, 1), K.blade(0, bottomY(-3.0, 0), -3.0, -1));
 
   Object.assign(out, {
     skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, nozzles: K.merge(noz), bores: K.merge(bores), discs,

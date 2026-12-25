@@ -127,7 +127,6 @@ export function build({ far = false } = {}) {
   }
   const can = K.canopy({ hood: CAN, bowZ: BOW_Z, hoops: [-4.05, -3.5], struts: [48], bow: 0.045, hoop: 0.03, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: F.uvTop, far });
   const c = far ? null : K.crew({ head: HEAD, hood: CAN });          // (no pilot in the far shape: nobody can see one from there)
-  if (c) dark.push(c.visor);
   if (!far) {
     skin.push(can.fairing);
     dark.push(...K.probes(BODY, [-6.5], 0.8), ...[1, -1].flatMap(s => K.louvres({ x0: s * 0.2, x1: s * 0.46, z: 5.7, n: 4, rake: 0.1, skinY: BODY.topY })),

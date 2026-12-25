@@ -107,7 +107,6 @@ export function build({ far = false } = {}) {
 
   const can = K.canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.03, slant: 0.3, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: F.uvTop, far });
   const c = far ? null : K.crew({ head: HEAD, hood: CAN });          // (no pilot in the far shape: nobody can see one from there)
-  if (c) dark.push(c.visor);
   if (!far) {
     // the air brake: a door on the back ahead of the fin, hinged at its front edge (it opens with a negative turn)
     const rows = [];
