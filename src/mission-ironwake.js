@@ -115,7 +115,8 @@ export class Stalk {
     if (this.awake) this._rouse();
     return put.length;
   }
-  _rouse() { this.awake = true; this.F.hot = true; for (const q of this.ships) if (q.e.alive) q.e.hot = true; }
+  // She is awake. (Her escorts fire their long missiles from here on only on Hard: elsewhere they hold them until he hits one or comes close.)
+  _rouse() { this.awake = true; this.F.hot = true; if (this.level === 'hard') for (const q of this.ships) if (q.e.alive) q.e.hot = true; }
   // It is over for them: they stop where they are and hold their fire. (Their own numbers are put back by calm(false).)
   calm(on = true) { for (const q of this.ships) if (q.e.alive || !on) { if (on) { sleep(q.e); q.e.cruise = q.e.speed = 0; } else wake(q.e); } }
 
