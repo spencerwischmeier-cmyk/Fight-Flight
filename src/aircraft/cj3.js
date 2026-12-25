@@ -70,8 +70,8 @@ export function build({ far = false } = {}) {
     const outer = F.wingPanel({ sign: s, at, far, spans: [3.18, 4.2, 5.2, TIP_X], wicks: 2, cut: AILERON });
     if (!far) skin.push(...K.tracks({ sign: s, at, xs: [1.5, 2.6], hinge: () => 0.74, long: 0.9, uv: F.uvBottom }));
     skin.push(...inner.fixed, ...outer.fixed);
-    if (!far) skin.push(...K.fillet({ body: BODY, at, normal: [0, 1, 0], from: 0.5, r: 0.26, out: 0.34, to: FLAP.a - 0.02, uvUp: F.up, uvDown: F.down }));      // the soft join where the wing leaves the shoulder
-    if (!far) skin.push(...K.rootBlade({ sign: s, at, x0: 0.62, x1: 1.45, ahead: 1.3, uvUp: F.up, uvDown: F.down }));      // and its leading edge, run forward along the body
+    if (!far) skin.push(...K.fillet({ body: BODY, at: K.rooted(at, 0.62, 1.6, 1.3), normal: [0, 1, 0], from: 0.5, r: 0.26, out: 0.34, to: FLAP.a - 0.02, uvUp: F.up, uvDown: F.down }));      // the soft join where the wing leaves the shoulder
+    if (!far) skin.push(...K.rootBlade({ at, x0: 0.62, x1: 1.6, ahead: 1.3, uvUp: F.up, uvDown: F.down }));      // and its leading edge, run forward along the body
     skin.push(K.pod({ x: s * (TIP_X + 0.14), y: wingY(TIP_X), rx: 0.2, ry: 0.2, n: far ? 6 : 12, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[-0.3, 0.05], [0.1, 0.7], [0.8, 1], [2.6, 1], [3.3, 0.65], [3.75, 0.05]] }));
     if (outer.moving) {
       dark.push(...inner.dark, ...outer.dark);

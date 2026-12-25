@@ -169,6 +169,7 @@ const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 // Which way the body's skin looks there, from its curve. (At the edge where top and bottom meet it is measured on
 // the angle's own side, so a sharp chine stays sharp and a round flank stays round.)
 export function bodyNormal(body, z, a, up = Math.sin(a) >= -1e-9) {
+  if (a > Math.PI + 1e-9) a -= 2 * Math.PI; else if (a < -Math.PI - 1e-9) a += 2 * Math.PI;          // (someone walked on past the left-hand edge)
   const h = 2e-3, d = 4e-3, lo = up ? 0 : -Math.PI, hi = up ? Math.PI : 0, b = clamp(up ? a : a > Math.PI ? a - 2 * Math.PI : a, lo + 1.5 * h, hi - 1.5 * h);
   const z0 = Math.max(body.noseZ, z - d), z1 = Math.min(body.tailZ, z + d);
   const p = sectionPoint(body, z, b - h), q = sectionPoint(body, z, b + h), r = sectionPoint(body, z0, b), t = sectionPoint(body, z1, b);
@@ -235,6 +236,8 @@ export function fillet({ body, at, normal, from, to = 99, skinAt = null, own: ow
       for (let j = 0; j <= M; j++) {
         const v = j / M, v2 = v * v, v3 = v2 * v, h0 = 2 * v3 - 3 * v2 + 1, h1 = v3 - 2 * v2 + v, h2 = 3 * v2 - 2 * v3, h3 = v3 - v2, p = [0, 1, 2].map(k => h0 * A[k] + h1 * d * tA[k] + h2 * B[k] + h3 * d * tB[k]);
         const m = unit3(mix3(nA, nB, v)), lift = size > 0.02 ? 0.002 : 0;
+        // (over a flank that bulges, a curve this short could dip into the body between its ends: it is let out until it clears)
+        for (let k = 0; k < 12 && j > 0 && j < M && size > 0.02 && inside(p); k++) for (let q = 0; q < 3; q++) p[q] += m[q] * 0.005;
         row.push([p[0] + m[0] * lift, p[1] + m[1] * lift, p[2] + m[2] * lift]); nor.push(m);
       }
       rows.push(row); nors.push(nor);
@@ -395,16 +398,17 @@ export function intake({ sign = 1, centre, half, square = 0.35, lean = 0.05, rak
   };
 }
 
-// A leading edge that curves forward into the body instead of meeting it at a corner (round 10): a thin blade ahead of
-// the wing's root, from `x0` (inside the body) out to `x1`, reaching `ahead` metres forward of the wing at `x0` and
-// melting into the wing's own edge at `x1`. `at` is the wing's. A list of pieces for the skin.
-export function rootBlade({ sign = 1, at, x0, x1, ahead = 1, uvUp, uvDown }) {
-  const reach = x => ahead * ((x1 - x) / (x1 - x0)) ** 2.2;
-  const blade = x => {
-    const st = at(x), C = chordOf(st), back = Math.min(0.6, 0.16 * C), c = back / C, te = mix3(st.le, st.te, c), h = halfThick(st, Math.min(0.03, c * 0.3));
-    return { le: [st.le[0], st.le[1], st.le[2] - reach(x) - 0.012], te, t: Math.max(0.03, h * 2.1), s: x };
-  };
-  return flyingSurface({ at: blade, spans: [x0, lerp(x0, x1, 0.35), lerp(x0, x1, 0.68), x1], normal: [0, 1, 0], K: 5, uvUp, uvDown }).fixed;
+// A leading edge that curves forward into the body instead of meeting it at a corner (round 10). `rooted` gives the
+// wing's stations again with the root drawn forward: `ahead` metres at the span x0 (inside the body), nothing at x1. Hand
+// it to `fillet` in place of the wing's own; `rootBlade` is the front of it, a skin that lies over the wing's own nose and
+// sinks into the wing behind (the same section stretched forward is thicker ahead and thinner aft). A list of pieces.
+export const rooted = (at, x0, x1, ahead) => x => {
+  const st = at(x); if (x >= x1) return st;
+  const k = ahead * ((x1 - Math.max(x, x0 - 0.3)) / (x1 - x0)) ** 2.2; return { ...st, le: [st.le[0], st.le[1], st.le[2] - k] };
+};
+export function rootBlade({ at, x0, x1, ahead = 1, uvUp, uvDown }) {
+  const far = rooted(at, x0, x1, ahead);
+  return foil([x0, lerp(x0, x1, 0.3), lerp(x0, x1, 0.6), x1].map(far), [0, 1, 0], uvUp, uvDown, () => 0, () => 0.42, 6);
 }
 
 // What stands between an intake and the body it is mounted on (round 10): the slow air that has rubbed along the skin
@@ -412,7 +416,7 @@ export function rootBlade({ sign = 1, at, x0, x1, ahead = 1, uvUp, uvDown }) {
 // it. Works out for itself how much of the body's section lies inside the mouth. The first arguments are intake()'s
 // own; `lip` is the mouth's z, `gap` the slot's width, `ahead` how far the plate reaches out of the mouth, `deep` how
 // far in the skin behind it is dark. Gives { skin, dark }: lists of pieces.
-export function splitter({ sign = 1, centre, half, rakeFrom, rake = [0.8, 0.5], body, lip, uv, gap = 0.07, ahead = 0.2, back = 0.55, deep = 1.3, n = 6 }) {
+export function splitter({ sign = 1, centre, half, rakeFrom, rake = [0.8, 0.5], body, lip, uv, gap = 0.07, ahead = 0.2, back = 0.4, deep = 0.7, n = 6 }) {
   const lipAt = p => lip + (Math.abs(p[0]) - rakeFrom[0]) * (sign > 0 && centre[0] === 0 ? 0 : rake[0]) + (rakeFrom[1] - p[1]) * rake[1];
   const angles = [];
   for (let i = -180; i <= 180; i++) {
@@ -420,14 +424,17 @@ export function splitter({ sign = 1, centre, half, rakeFrom, rake = [0.8, 0.5], 
     if (Math.abs(p[0] * sign - centre[0]) < half[0] * 0.95 && Math.abs(p[1] - centre[1]) < half[1] * 0.95) angles.push(a);
   }
   if (angles.length < 4) return { skin: [], dark: [] };
-  const a0 = angles[0], a1 = angles[angles.length - 1], grid = (zs, off) => zs.map(dz => Array.from({ length: n + 1 }, (_, k) => {
-    const a = lerp(a0, a1, k / n), z = lipAt(sectionPoint(body, lip, a)) + dz, p = sectionPoint(body, z, a), m = bodyNormal(body, z, a);
+  const a0 = angles[0], a1 = angles[angles.length - 1], over = Math.abs(Math.sin((a0 + a1) / 2)) > 0.5, grid = (zs, off, wide = [1, 1, 1]) => zs.map((dz, r) => Array.from({ length: n + 1 }, (_, k) => {
+    let a = lerp(a0, a1, 0.5 + (k / n - 0.5) * wide[r]);
+    // (above or below the body, keep to the same distance from the middle line as the body widens: the mouth does)
+    if (over) { const x = body.fus(lip).w * Math.cos(a), w = body.fus(lipAt(sectionPoint(body, lip, a)) + dz).w; a = Math.sign(a) * Math.acos(clamp(x / w, -1, 1)); }
+    const z = lipAt(sectionPoint(body, lip, a)) + dz, p = sectionPoint(body, z, a), m = bodyNormal(body, z, a);
     return [p[0] + m[0] * off, p[1] + m[1] * off, p[2] + m[2] * off];
   }));
   const face = bodyNormal(body, lip, (a0 + a1) / 2), zs = [-ahead, 0, back], outer = grid(zs, gap + 0.012), inner = grid(zs, gap - 0.008), paint = (x, y, z) => uv(x, z);
   return {
     skin: [surface(outer, paint, face), surface(inner, DARK_UV, neg3(face)), surface([outer[0], inner[0]], paint, [0, 0, -1])],
-    dark: [surface(grid([-ahead * 0.55, back, deep], 0.008), DARK_UV, face)],
+    dark: [surface(grid([-ahead * 0.55, back, deep], 0.008, [0.94, 0.8, 0.55]), DARK_UV, face)],
   };
 }
 

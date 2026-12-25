@@ -99,7 +99,7 @@ export function build({ far = false } = {}) {
   const it = K.intake({
     join: far ? null : { body: BODY, inner: 90, r: 0.16 }, sign: 1, centre: [0, CHIN.y], half: CHIN.half, square: 0.4, lean: 0, rakeFrom: [0, CHIN.y + CHIN.half[1]], rake: [0, 0.55], belly: BODY.bottomY, uv: F.uvBottom, n: far ? 8 : 28, probe: far ? 0 : 5,
     outer: far ? [[1.6, 0.03, 0], [-1.6, 1.0, 0.2], [CHIN.lip, 0.98, 1]]
-      : [[1.6, 0.03, 0], [0.2, 0.9, 0], [-1.6, 1.04, 0.2], [-3.2, 1.02, 0.6], [-4.0, 1.0, 1], [-4.08, 0.985, 1], [CHIN.lip, 0.95, 1], [-4.05, 0.915, 1], [-3.8, 0.9, 0.9]],
+      : [[2.6, 0.03, 0], [1.4, 0.55, 0], [0.2, 0.92, 0], [-1.6, 1.04, 0.2], [-3.2, 1.02, 0.6], [-4.0, 1.0, 1], [-4.08, 0.985, 1], [CHIN.lip, 0.95, 1], [-4.05, 0.915, 1], [-3.8, 0.9, 0.9]],
     duct: far ? [[CHIN.lip + 0.02, 0.93, 1], [CHIN.lip + 0.1, 0.03, 1]] : [[-3.8, 0.9, 0.9], [-3.2, 0.86, 0.6], [-2.6, 0.8, 0.3], [-2.0, 0.7, 0.1], [-1.9, 0.03, 0]],
   });
   skin.push(it.skin); dark.push(it.inside);

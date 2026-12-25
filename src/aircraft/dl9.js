@@ -44,7 +44,7 @@ const wingAt = sign => x => {
   return st;
 };
 const wingLow = (z, x) => { const st = wingAt(1)(Math.abs(x)); return WING_Y - K.halfThick(st, clamp((z - st.le[2]) / (st.te[2] - st.le[2]), 0, 1)); };
-const INBOARD = { a: 1.0, b: SPLIT_X - 0.08 }, ELEVON = { a: SPLIT_X + 0.08, b: TIP_X - 0.3 };
+const INBOARD = { a: 1.2, b: SPLIT_X - 0.08 }, ELEVON = { a: SPLIT_X + 0.08, b: TIP_X - 0.3 };
 // a fin on each wingtip, leaning out a little, with a short stub below the wing
 const FIN_H = 1.85, CANT = 12 * DEG, FIN = { le0: 3.7, te0: 5.85, le1: 5.3, te1: 6.25 };
 const RUDDER = { a: 0.2, b: FIN_H - 0.24 };
@@ -81,7 +81,7 @@ export function build({ far = false } = {}) {
     const outer = K.flyingSurface({ at: wingAt(s), far, K: Kc, normal: [0, 1, 0], wicks: 3, spans: far ? [SPLIT_X, TIP_X] : [SPLIT_X, 3.4, 4.1, TIP_X - 0.12, TIP_X], cut: { ...ELEVON, frac: st => 1 - 0.62 / K.chordOf(st) }, uvUp: top, uvDown: bottom });
     if (s < 0) { inner.hinge?.axis.negate(); outer.hinge?.axis.negate(); }
     keep('inboard' + side, inner, { pitch: -24 * DEG, max: 26 * DEG });
-    if (!far) skin.push(...K.fillet({ body: BODY, at: wingAt(s), normal: [0, 1, 0], from: 0.4, r: 0.26, out: 0.36, to: INBOARD.a - 0.02, fine: 0.45, K: Kc, uvUp: top, uvDown: bottom }));      // the soft join where the wing grows out of the body
+    if (!far) skin.push(...K.fillet({ body: BODY, at: wingAt(s), normal: [0, 1, 0], from: 0.4, r: 0.2, out: 0.36, to: INBOARD.a - 0.02, fine: 0.45, lead: 0.07, trail: 0.1, K: Kc, uvUp: top, uvDown: bottom }));      // the soft join where the wing grows out of the body
     keep('elevon' + side, outer, { pitch: -14 * DEG, roll: -20 * DEG * s, max: 28 * DEG });
 
     // the tip fin and its rudder. The hinge runs up the fin: a positive angle swings the trailing edge to the RIGHT

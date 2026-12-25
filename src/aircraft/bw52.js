@@ -96,7 +96,7 @@ export function build({ far = false } = {}) {
       duct: far ? [[-1.32, 0.95, 1], [-1.25, 0.03, 1]] : [[-1.15, 0.88, 0.9], [-0.8, 0.84, 0.5], [-0.4, 0.74, 0.2], [0.0, 0.6, 0], [0.1, 0.03, 0]],
     });
     skin.push(it.skin); dark.push(it.inside);
-    if (!far) { const sp = K.splitter({ body: BODY, lip: -1.37, sign: s, centre: [0.86, 0.72], half: [0.42, 0.27], rakeFrom: [0.5, 0.4], rake: [0.45, -0.6], uv: uvTop }); skin.push(...sp.skin); dark.push(...sp.dark); }      // the plate that keeps the mouth off the body, and the slot behind it
+    if (!far) { const sp = K.splitter({ back: 0.3, deep: 0.45, body: BODY, lip: -1.37, sign: s, centre: [0.86, 0.72], half: [0.42, 0.27], rakeFrom: [0.5, 0.4], rake: [0.45, -0.6], uv: uvTop }); skin.push(...sp.skin); dark.push(...sp.dark); }      // the plate that keeps the mouth off the body, and the slot behind it
 
     // a flat exhaust: a round pipe pressed to less than half its height
     const nz = K.nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 4.25, exit: EXIT, r0: 0.57, r1: 0.46, pipeEnd: 3.3, petals: 10, n: far ? 8 : 28, far });

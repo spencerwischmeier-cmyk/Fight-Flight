@@ -93,8 +93,8 @@ export function build({ far = false } = {}) {
     const outer = K.flyingSurface({ at: wingAt(s, true), far, K: Kc, normal: [0, 1, 0], rootWall: true, wicks: 2, spans: far ? [TOOTH_X, TIP_X] : [TOOTH_X, 4.1, 5.2, TIP_X - 0.15, TIP_X], cut: { ...AILERON, frac: st => 1 - 0.7 / K.chordOf(st) }, uvUp: top, uvDown: bottom });
     if (s < 0) { inner.hinge?.axis.negate(); outer.hinge?.axis.negate(); }
     keep('flap' + side, inner, { flap: 30 * DEG, max: 35 * DEG });
-    if (!far) skin.push(...K.fillet({ body: BODY, at: wingAt(s, false), normal: [0, 1, 0], from: 0.9, r: 0.26, out: 0.4, to: FLAP.a - 0.02, K: Kc, uvUp: top, uvDown: bottom }));      // the soft join where the wing grows out of the body
-    if (!far) skin.push(...K.rootBlade({ sign: s, at: wingAt(s, false), x0: 1.05, x1: 2.3, ahead: 1.7, uvUp: top, uvDown: bottom }));      // and its leading edge, run forward along the body
+    if (!far) skin.push(...K.fillet({ body: BODY, at: K.rooted(wingAt(s, false), 1.05, 2.5, 1.8), normal: [0, 1, 0], from: 0.9, r: 0.26, out: 0.4, to: FLAP.a - 0.02, fine: 0.6, K: Kc, uvUp: top, uvDown: bottom }));      // the soft join where the wing grows out of the body
+    if (!far) skin.push(...K.rootBlade({ at: wingAt(s, false), x0: 1.05, x1: 2.5, ahead: 1.8, uvUp: top, uvDown: bottom }));      // and its leading edge, run forward along the body
     keep('aileron' + side, outer, { roll: -20 * DEG * s, max: 25 * DEG });
     if (!far) {
       // a slat along the outer panel's leading edge, from the tooth out toward the tip pod: out with the flaps (the
