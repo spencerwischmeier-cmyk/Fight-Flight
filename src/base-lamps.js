@@ -1,6 +1,6 @@
 // What stands on the airfield's ground and belongs to it: the lamps along the runway with their glass and stalks, the four boxes
 // that show red and white and so tell a pilot whether he is too high or too low, the masts that carry the approach lights down to
-// the sea; and the grass round the camera, blade by blade. Two draw calls: one mesh for all the lamps (about 14,000 triangles, in the
+// the sea; and the grass round the camera, blade by blade. Two draw calls: one mesh for all the lamps (about 13,000 triangles, in the
 // close field's own material), one for the grass (GRASS below; not on "Smoothest"). base-ground.js has the ground itself.
 import * as THREE from 'three';
 import { kit } from './base-near.js';
@@ -9,16 +9,34 @@ import { GROUND } from './base-ground.js';
 
 const IRON = [0.30, 0.31, 0.32], YELLOW = [0.62, 0.42, 0.03], ORANGE = [0.55, 0.15, 0.025], COLLAR = [0.36, 0.345, 0.31], DARK = [0.03, 0.03, 0.034], LENS = [0.9, 0.85, 0.75], GLOSS = -0.35, PANE = -1;
 
-// one lamp on its stalk, 0.4 m tall: a collar of concrete let into the ground, a stem made to snap, the housing, the glass
+// one lamp on its stalk, 0.46 m tall: a collar of concrete let into the ground, a stem made to snap, the housing, the glass (126 triangles)
 function lamp(K, u, v, glass) {
-  K.turn(u, v, [[0.30, 0], [0.28, 0.04], [0, 0.045]], 9, COLLAR).turn(u, v, [[0.12, 0.04], [0.034, 0.08], [0.030, 0.18], [0.045, 0.19], [0.030, 0.21]], 7, YELLOW, GLOSS);
-  K.turn(u, v, [[0.05, 0.20], [0.085, 0.24], [0.095, 0.30], [0.105, 0.33], [0.082, 0.335]], 8, IRON, GLOSS).turn(u, v, [[0.080, 0.33], [0.084, 0.38], [0.062, 0.435], [0, 0.46]], 8, glass, 0.9);
+  K.turn(u, v, [[0.30, 0], [0.28, 0.04], [0, 0.045]], 7, COLLAR).turn(u, v, [[0.12, 0.04], [0.034, 0.08], [0.030, 0.19], [0.05, 0.20]], 5, YELLOW, GLOSS);
+  K.turn(u, v, [[0.05, 0.20], [0.095, 0.27], [0.105, 0.33], [0.082, 0.335]], 7, IRON, GLOSS).turn(u, v, [[0.080, 0.33], [0.082, 0.39], [0.055, 0.44], [0, 0.46]], 7, glass, 0.9);
+}
+// and as many more as are wanted, each a copy of the first moved to its place (worked out one by one they took a tenth of a second)
+function lamps(K, B, field, places, glass) {
+  const o = B.pos.length, i0 = B.idx.length, [u0, v0] = places[0]; K.at(); lamp(K, u0, v0, glass);
+  const pos = B.pos.slice(o), nor = B.nor.slice(o), tint = B.tint.slice(o / 3 * 4), idx = B.idx.slice(i0), n = pos.length / 3;
+  for (let k = 1; k < places.length; k++) {
+    const du = places[k][0] - u0, dv = places[k][1] - v0, dx = field.ax * du - field.az * dv, dz = field.az * du + field.ax * dv;
+    for (let i = 0; i < pos.length; i += 3) B.pos.push(pos[i] + dx, pos[i + 1], pos[i + 2] + dz);
+    for (const x of nor) B.nor.push(x); for (const x of tint) B.tint.push(x); for (const x of idx) B.idx.push(x + n * k); K.mark();
+  }
+}
+// a thin three-sided bar from a to b, without ends (six triangles)
+function bar(K, a, b, r, col) {
+  const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d), p = Math.abs(d[1]) < 0.9 * l ? [d[2], 0, -d[0]] : [d[1], -d[0], 0], pl = Math.hypot(...p) || 1, q = [d[1] * p[2] - d[2] * p[1], d[2] * p[0] - d[0] * p[2], d[0] * p[1] - d[1] * p[0]], ql = Math.hypot(...q) || 1, e = [];
+  for (let i = 0; i < 3; i++) { const c = Math.cos(i * 2.0944), s = Math.sin(i * 2.0944), n = p.map((x, k) => x / pl * c + q[k] / ql * s); e.push(K.raw(a.map((x, k) => x + n[k] * r), n, col, 0), K.raw(b.map((x, k) => x + n[k] * r), n, col, 0)); }
+  for (let i = 0; i < 3; i++) { const j = (i + 1) % 3; K.idx.push(e[i * 2], e[j * 2], e[j * 2 + 1], e[i * 2], e[j * 2 + 1], e[i * 2 + 1]); }
+  K.mark();
 }
 
 export function lampJobs(B, field, ground) {
   const K = kit(B, field), jobs = [], L = FIELD.runL, clear = LENS, green = [0.1, 0.75, 0.3], red = [0.75, 0.07, 0.04], blue = [0.08, 0.18, 0.75];
-  for (const s of [-1, 1]) jobs.push(() => { K.at(); for (let u = -L; u <= L; u += 50) lamp(K, u, s * 24, clear); });
-  jobs.push(() => { K.at(); for (let v = -20; v <= 20; v += 8) { lamp(K, -L - 4, v, green); lamp(K, L + 4, v, red); } for (let u = -450; u <= 450; u += 75) lamp(K, u, -72, blue); });
+  const row = (from, to, step, at) => { const out = []; for (let x = from; x <= to; x += step) out.push(at(x)); return out; };
+  for (const s of [-1, 1]) jobs.push(() => lamps(K, B, field, row(-L, L, 50, u => [u, s * 24]), clear));
+  jobs.push(() => { lamps(K, B, field, row(-20, 20, 8, v => [-L - 4, v]), green); lamps(K, B, field, row(-20, 20, 8, v => [L + 4, v]), red); }, () => lamps(K, B, field, row(-450, 450, 75, u => [u, -72]), blue));
   // the boxes of the way down: three lenses each in a hooded orange case on four short legs, looking up the approach
   jobs.push(() => {
     for (const [u, v] of SLOPE_LAMPS) {
@@ -32,14 +50,14 @@ export function lampJobs(B, field, ground) {
   for (const [u, y, half] of approachBars()) jobs.push(() => {
     const w = field.at(u, 0), foot = Math.max(ground(w.x, w.z), -1.5) - field.height, top = y - 0.3;
     K.at(); K.box(u, 0, top - 0.32, top - 0.2, 0.14, half * 2, ORANGE, GLOSS, true);
-    for (const v of half > 6 ? [-12.6, -9.8, -7, -4.6, -2.3, 0, 2.3, 4.6, 7, 9.8, 12.6] : [-4.6, -2.3, 0, 2.3, 4.6]) { K.box(u, v, top - 0.2, top - 0.08, 0.05, 0.05, IRON).log([u + 0.13, top + 0.04, v], [u - 0.14, top + 0.075, v], 0.12, 9, IRON, GLOSS, LENS); }
+    for (const v of half > 6 ? [-12.6, -9.8, -7, -4.6, -2.3, 0, 2.3, 4.6, 7, 9.8, 12.6] : [-4.6, -2.3, 0, 2.3, 4.6]) { K.box(u, v, top - 0.2, top - 0.08, 0.05, 0.05, IRON).log([u + 0.13, top + 0.04, v], [u - 0.14, top + 0.075, v], 0.12, 7, IRON, GLOSS, LENS); }
     if (top - foot < 4) { for (const v of [-half * 0.8, 0, half * 0.8]) K.turn(u, v, [[0.07, foot - 0.5], [0.045, top - 0.3]], 6, ORANGE, GLOSS).box(u, v, foot - 0.4, foot + 0.12, 0.6, 0.6, COLLAR); return; }
     // a lattice mast: four legs that lean in, a brace across each face at every stage, a ladder and a place to stand
     const n = Math.max(2, Math.round((top - foot) / 2.6)), wide = 0.45 + 0.055 * (top - foot), at = k => wide + (0.42 - wide) * (k / n), Y = k => foot + (top - 0.35 - foot) * (k / n), C = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
     K.box(u, 0, foot - 4, foot + 0.5, wide * 2 + 1.2, wide * 2 + 1.2, COLLAR);
     for (let k = 0; k < n; k++) for (let c = 0; c < 4; c++) {
       const [a, b] = C[c], [d, e] = C[(c + 1) % 4], r0 = at(k), r1 = at(k + 1), paint = Math.floor(k * 7 / n) % 2 ? [0.62, 0.62, 0.6] : ORANGE;
-      K.log([u + a * r0, Y(k), b * r0], [u + a * r1, Y(k + 1), b * r1], 0.05, 4, paint); K.log([u + a * r0, Y(k), b * r0], [u + d * r1, Y(k + 1), e * r1], 0.028, 3, paint); K.log([u + a * r1, Y(k + 1), b * r1], [u + d * r1, Y(k + 1), e * r1], 0.028, 3, paint);
+      bar(K, [u + a * r0, Y(k), b * r0], [u + a * r1, Y(k + 1), b * r1], 0.055, paint); bar(K, [u + a * r0, Y(k), b * r0], [u + d * r1, Y(k + 1), e * r1], 0.03, paint); bar(K, [u + a * r1, Y(k + 1), b * r1], [u + d * r1, Y(k + 1), e * r1], 0.03, paint);
     }
     K.box(u, 0, top - 0.42, top - 0.34, 1.5, 1.5, IRON, 0, true);
     for (const v of [-1, 1]) K.log([u, top - 1.7, v * 0.4], [u, top - 0.3, v * half * 0.72], 0.035, 4, ORANGE);
@@ -81,20 +99,20 @@ void main() {
   vec2 bend = vec2(0.85, 0.35) * lean;
   if (uJetAt.w > 0.0) { vec2 d = p - uJetAt.xy; float back = -dot(d, uJetWay.xy), side = dot(d, vec2(-uJetWay.y, uJetWay.x)); bend -= uJetWay.xy * (1.0 + 0.4 * sin(uTime * 31.0 + n * 50.0)) * 1.3 * smoothstep(0.0, 9.0, back) * exp(-max(back, 0.0) / 70.0 - side * side / (260.0 + 3.0 * max(back, 0.0))) / (1.0 + 0.02 * uJetAt.z * uJetAt.z); }
   float l = length(bend); bend *= min(1.0, 1.15 / max(l, 0.01)); l = min(l, 1.15);
-  float spread = (0.22 + 0.55 * k) * mix(1.0, 0.5, weed); vec2 tip = out2 * spread + bend * 1.2;
+  float spread = (0.34 + 0.70 * k) * mix(1.0, 0.5, weed); vec2 tip = out2 * spread + bend * 1.2;
   vec3 q = vec3(p.x, 0.0, p.y); float root = (box < 20.0 ? 0.11 : box < 60.0 ? 0.17 : 0.30) * mix(1.0, 0.25, weed);      // (cut grass stands apart, a carpet; a weed comes out of one root)
   q.xz += out2 * root * (0.4 + k) + tip * high * t * t; q.y = high * t * (1.0 - 0.30 * dot(tip, tip) * t) * step(0.001, high) - 0.01;
   float wide = max(0.0016 + 0.0016 * k, dist * uPix * 0.75) * (1.0 - 0.5 * t) * step(0.001, high);
   q.xz += across * aBlade.z * wide;
   vec4 wp = modelMatrix * vec4(q, 1.0);
   // colour: dark at the root, green, straw where it is dry and at the tips; a flower here and there
-  vec3 green = mix(vec3(0.075, 0.115, 0.030), vec3(0.150, 0.165, 0.060), k), straw = vec3(0.330, 0.265, 0.130);
+  vec3 green = mix(vec3(0.120, 0.165, 0.048), vec3(0.205, 0.220, 0.085), k), straw = vec3(0.420, 0.340, 0.175);
   vec3 alb = mix(green, straw, clamp(smoothstep(0.35, 0.9, patchy) * 0.7 + 0.45 * t * t - 0.1 + 0.5 * weed, 0.0, 1.0) * mix(1.0, 0.6, mown));
   float bloom = step(0.62, wave(p / 11.0 + 9.0)) * step(0.86, fract(n * 53.3)) * step(0.7, k); alb = mix(alb, fract(n * 11.0) < 0.55 ? vec3(0.62, 0.60, 0.54) : vec3(0.60, 0.42, 0.03), bloom * step(0.9, t));
   vec3 rd = normalize(wp.xyz - cameraPosition), face = normalize(vec3(out2.x, 0.55, out2.y));
   vec3 N = normalize(mat3(modelMatrix) * face); float sunny = dot(N, uSunDir);
   float through = pow(max(dot(rd, uSunDir), 0.0), 3.0);      // against the light a blade glows
-  vec3 lit = uSunLow * uSunK * uOpen.x * (0.50 * max(sunny, 0.0) + 0.25 * max(-sunny, 0.0) + 0.60 * through + 0.10) * 0.3183 * mix(0.5, 1.0, t);
+  vec3 lit = uSunLow * uSunK * uOpen.x * (0.60 * max(sunny, 0.0) + 0.35 * max(-sunny, 0.0) + 0.45 * through + 0.16) * 0.3183 * mix(0.5, 1.0, t);
   vec3 amb = (uAmbSky * 0.8 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.8) * uAmbK * uOpen.y;
   vCol = alb * (lit * mix(vec3(1.0), vec3(1.25, 1.25, 0.7), through) + amb) * mix(0.60, 1.0, t) * (1.0 - 0.25 * uWetGround);
   gl_Position = projectionMatrix * viewMatrix * wp;
