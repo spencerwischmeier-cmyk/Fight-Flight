@@ -34,7 +34,7 @@ gives it) and `price: Infinity`, so nothing that has not heard of prizes can sel
 body, cropped-diamond foreplanes on that edge, a wing set far back, and no fin: the outer end of each wing hangs down 42
 degrees and turns whole, for yaw and as the air brake. Two flat pipes, each with an upper and a lower paddle between
 fixed cheeks: both up to raise the nose, one side against the other to roll, a little apart in full burner.
-15,300 triangles without its gear (19,340 with), ten movers beside the gear, no texture and no material of its own.
+15,200 triangles without its gear (19,240 with), ten movers beside the gear, no texture and no material of its own.
 
 **Pipes that steer.** `anchors.steer` names, for each flame, the movers it follows (`[['paddleUpR', 'paddleDownR'],
 [...]]`); `steerFlame(model, pose, i, thing)` in `src/aircraft/index.js` puts the flame where they point it, and leaves any
@@ -69,7 +69,7 @@ It also has the ninth armour of ten (0.78), the ninth load (38 missiles, special
 Its numbers `src/airframe-<id>.js` and one line in `src/airframes.js`; its shape `src/aircraft/<id>.js` and its id twice in
 `src/aircraft/index.js` (`OWN`, `BORROWED`); a row in `src/aircraft/gear.js` (`tools/geartest.node.mjs` prints the `fold` to
 write there) and one in `src/aircraft/cockpits.js`. Then `tools/aircrafttest.node.mjs --strict`, and its id in the lists at
-the top of `canopytest`, `surfacestest`, `pilottest`, `friendshapetest`, `lookcockpittest`, `cockpitstest` and `seattest`.
+the top of `canopytest`, `surfacestest`, `pilottest`, `friendshapetest` (where it has not been added yet), `lookcockpittest`, `cockpitstest` and `seattest`.
 Everything else (hangar, record, friends' far shapes, sounds, weapons' rails) reads the table and the model.
 
 ## Axes and sizes
