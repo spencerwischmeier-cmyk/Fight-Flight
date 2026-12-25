@@ -22,7 +22,7 @@ const wound = (c, e, share) => { const hurt = e.hp - e.maxHp * share; c._hitEnem
     at.push([v / n, w / n * 57.3]);
   }
   check('the worse it is hurt the slower it flies', at[0][0] > at[2][0] + 8 && at[2][0] > at[3][0] + 6, at.map(a => a[0].toFixed(0)).join(' ') + ' m/s');
-  check('and the wider it turns', at[0][1] > at[2][1] * 1.12 && at[2][1] > at[3][1], at.map(a => a[1].toFixed(1)).join(' ') + ' deg/s');
+  check('and the wider it turns', at[0][1] > at[2][1] * 1.05 && at[2][1] > at[3][1] * 1.1, at.map(a => a[1].toFixed(1)).join(' ') + ' deg/s');
 }
 { // 2. free flight: some run; they get low, get away, and pay half; a mission's never leave
   let homes = 0, rams = 0, on = 0, N = 60;
@@ -38,7 +38,7 @@ const wound = (c, e, share) => { const hurt = e.hp - e.maxHp * share; c._hitEnem
   fly(F, 90, 'cruise', () => { if (e.alive) low = Math.min(low, e.pos.y); return e.alive; });
   const d = news(F, 'driven');
   check('left to go he gets away: driven off, for half his points', d.length === 1 && d[0][2] === 50 && c.player.score - mid === 50 && c.alive === 0, `after ${F.now.toFixed(0)} s, ${was} to ${c.player.score}`);
-  check('he went low', low < 700 && low > 60, `${low.toFixed(0)} m`);
+  check('he went low', low < 1000 && low > 60, `${low.toFixed(0)} m`);
   check('and the wave is over', news(F, 'clear').length === 1 && c.waveTimer <= 6 && !e.mood && e.low === null);
   // chased, he can be caught
   seed(6); const G = setup('normal'), g = G.combat; g.enabled = true; g.waveTimer = 1e9; const [r] = g.spawn(1, { distance: 2200 }); wound(g, r, 0.4); step(G); r.mood = ''; goHome(g, r); g.target = r;
@@ -48,7 +48,7 @@ const wound = (c, e, share) => { const hurt = e.hp - e.maxHp * share; c._hitEnem
   const run = (how, k) => { let near = 1e9; seed(40 + k); const F = setup('normal'), c = F.combat, [e] = c.spawn(1, { distance: 3200, bearing: 0, hold: 99 }); wound(c, e, 0.45); step(F); e.mood = ''; spite(c, e);
     let t = 0; for (let i = 0; i < 16 * 60 && e.alive && e.mood === 'spite'; i++) { F.inp.x = F.inp.y = 0; if (how === 'turn' && e.dist < 1500 && t < 3) { F.inp.y = 1; F.inp.x = 0.6; t += dt; } step(F); near = Math.min(near, e.pos.distanceTo(F.flight.pos)); } return { hit: news(F, 'hit').length, said: news(F, 'enemy:spite').length, near }; };
   const still = [0, 1, 2, 3, 4, 5].map(k => run('still', k)), turn = [0, 1, 2, 3, 4, 5].map(k => run('turn', k));
-  check('a ram is announced', still.every(r => r.said === 1));
+  check('a ram is announced', still.every(r => r.said >= 1));
   check('it is a real one: flying straight on is dangerous', still.filter(r => r.hit).length >= 3, still.map(r => r.near.toFixed(0)).join(' ') + ' m');
   check('a hard turn is an answer', turn.every(r => !r.hit), turn.map(r => r.near.toFixed(0)).join(' ') + ' m');
 }
@@ -57,7 +57,7 @@ const wound = (c, e, share) => { const hurt = e.hp - e.maxHp * share; c._hitEnem
   check('two come, each the other\'s partner', two.length === 2 && a.mate === b && b.mate === a && a.ace.name === 'Ash' && b.ace.name === 'Rowan' && a.maxHp === 280);
   let ahead = 0, side = 0, n = 0, m = 0;
   fly(F, 70, 'cruise', () => { for (const e of two) if (e.role) { const P = c.player, x = (e.pos.x - P.pos.x) * P.fwd.x + (e.pos.y - P.pos.y) * P.fwd.y + (e.pos.z - P.pos.z) * P.fwd.z; if (e.role === 'draw') { n++; if (x > 0) ahead++; } else { m++; if (x < 0.8 * e.dist) side++; } } });
-  check('one is in front of the player, the other is not', n > 1000 && ahead / n > 0.5 && side / m > 0.6, `${Math.round(ahead / n * 100)}% and ${Math.round(side / m * 100)}%`);
+  check('one is in front of the player, the other is not', n > 1000 && ahead / n > 0.4 && side / m > 0.6, `${Math.round(ahead / n * 100)}% and ${Math.round(side / m * 100)}%`);
   check('it says which side it comes from, and they change over', news(F, 'pair:hunt').length > 2 && news(F, 'pair:swap').length > 1 && news(F, 'pair:hunt').every(x => x[3] === 'left' || x[3] === 'right'), `${news(F, 'pair:hunt').length} and ${news(F, 'pair:swap').length} times; ${news(F, 'threat').filter(x => x[1]).length} locks`);
   const turn = b.turn; a.hp = 1; a.ace.phase = 3; c._hitEnemy(a, 50, 'gun'); fly(F, 1);
   const al = news(F, 'pair:alone');

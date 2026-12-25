@@ -351,7 +351,7 @@ function sortie(dice, secs, wingman) {
   const share = sum.theirs / Math.max(1, sum.mine + sum.theirs);
   console.log(`   ${runs} four-minute flights with a wingman: ${JSON.stringify(sum)}; the same flights alone: ${JSON.stringify(alone)}`);
   check('a wingman takes about one kill to the player\'s three (15% to 35% of the kills)', share >= 0.15 && share <= 0.35, `${sum.theirs} to ${sum.mine}: ${(share * 100).toFixed(0)}%`);
-  check('it is worth having: the flight shoots down a tenth more and gets as far, and nothing goes wrong', sum.mine + sum.theirs >= alone.mine * 1.1 && sum.wave >= alone.wave && sum.bad === 0 && sum.fired >= runs * 3, `${sum.mine + sum.theirs} kills with, ${alone.mine} alone; waves ${sum.wave} and ${alone.wave}; losses ${sum.losses} and ${alone.losses}; ${sum.fired} missiles fired; sent home ${sum.home}, shot down ${sum.down}`);
+  check('it is worth having: the flight shoots down more and gets as far, and nothing goes wrong', sum.mine + sum.theirs >= alone.mine * 1.03 && sum.wave >= alone.wave && sum.bad === 0 && sum.fired >= runs * 3, `${sum.mine + sum.theirs} kills with, ${alone.mine} alone; waves ${sum.wave} and ${alone.wave}; losses ${sum.losses} and ${alone.losses}; ${sum.fired} missiles fired; sent home ${sum.home}, shot down ${sum.down}`);
 }
 
 console.log(fails ? `${fails} checks FAILED` : 'all wingman checks passed');

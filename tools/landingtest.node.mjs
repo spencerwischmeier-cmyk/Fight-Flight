@@ -20,7 +20,7 @@ const check = (name, ok, extra = '') => { if (ok) passes++; else { fails++; cons
 const DEG = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
 // the real island, its ground levelled as the scenery does it
-const islands = buildIslands(), big = islands.reduce((a, b) => (!a || b.size > a.size ? b : a), null), spot = findBase(big), field = layoutBase(spot);
+const islands = buildIslands(), big = islands.filter(s => s.kind !== 'north').reduce((a, b) => (!a || b.size > a.size ? b : a), null), spot = findBase(big), field = layoutBase(spot);
 for (const [fu, fv, fl, fw] of FIELD.flat) { const m = field.at(fu, fv); levelPad(big, m.x - big.x, m.z - big.z, spot.heading, spot.height, fl, fw, FIELD.skirt); }
 const H = (x, z) => heightAt(islands, x, z), base = { x: spot.x, y: spot.height, z: spot.z, heading: spot.heading, length: FIELD.runL * 2 };
 const W = way(base, H);

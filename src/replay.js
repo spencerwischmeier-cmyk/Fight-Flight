@@ -19,7 +19,7 @@ import { COURSES } from './mission-proving.js';
 const DEG = Math.PI / 180, IQ = 1 / 32767;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _q = new THREE.Quaternion(), _r = new THREE.Quaternion();
-const _aim = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), NEVER = { on: false }, FELL = { friend: false };
+const _aim = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), NEVER = { on: false }, FELL = { friend: false, pos: new THREE.Vector3(), vel: new THREE.Vector3(), quat: new THREE.Quaternion() };
 export const LEAST = 6;                       // seconds of flight there must be before there is anything worth showing
 export const VIEWS = { low: 'Low behind', fly: 'Fly-by', side: 'Alongside', lead: 'From ahead', missile: 'Missile', target: 'Target', wreck: 'Going down', edge: 'Runway' };
 const TURN = ['fly', 'low', 'side', 'lead'];  // the plain views, in the order they come round
