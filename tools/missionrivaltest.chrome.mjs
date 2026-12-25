@@ -52,7 +52,7 @@ console.log(`     the page was ready after ${Math.round((Date.now() - t00) / 100
 const small = () => page.setViewport({ width: 667, height: 375, deviceScaleFactor: 2, isMobile: true, hasTouch: true }).then(() => sleep(350));
 const sheet = () => page.evaluate(() => { const x = [...document.querySelectorAll('#mission .sheet')].find(e => !e.hidden), r = x?.getBoundingClientRect(); return r ? `${x.id} ${Math.round(r.top)}..${Math.round(r.bottom)} of ${innerHeight}` : 'none'; });
 const click = js => page.evaluate(s => document.querySelector(s).click(), js).then(() => sleep(300));
-const all = async (what, name) => { await sideways(); check(`${what} fits a phone held sideways`, await fits(), await sheet()); await shot(name); await upright(); check(`${what}, upright`, await fits(), await sheet()); await shot(`${name}-up`); await small(); check(`${what}, on the smallest`, await fits(), await sheet()); await shot(`${name}-small`); };
+const all = async (what, name) => { await sideways(); check(`${what} fits a phone held sideways`, await fits(), await sheet()); await upright(); check(`${what}, upright`, await fits(), await sheet()); await small(); check(`${what}, on the smallest`, await fits(), await sheet()); if (name) await shot(name); };          // (a picture of the tightest only: each costs seconds)
 
 await tapEl('#campaign'); await all('the missions', '0-list');
 await click('#list-flip'); await all('the rivals', '1-rivals');
@@ -61,7 +61,7 @@ await click('.m-row[data-mission="rival-magpie"]'); await all('a rival\'s briefi
 await sideways(); await click('#br-launch');
 check('the duel begins, one against one', await wait('window.__game.missions.rivals.foe?.alive && window.__game.combat.alive === 1', 40000) && /%$/.test(await text('ob-count')), await text('ob-count'));
 await page.evaluate(() => { const g = window.__game, e = g.missions.rivals.foe, f = g.flight; g.combat.player.invuln = 600; e.pos.copy(f.pos).addScaledVector(f.forward, 260); e.fwd.copy(f.forward); e.vel.copy(f.forward).multiplyScalar(f.speed); });
-await sleep(700); await shot('3-duel');
+await shot('3-duel');
 await page.evaluate(() => { const g = window.__game, e = g.missions.rivals.foe; g.combat._hitEnemy(e, e.hp * 0.6); }); await sleep(400);
 await page.evaluate(() => { const g = window.__game; g.combat._kill(g.missions.rivals.foe, 'missile'); });
 check('beaten: the debrief, the paint, the next one', await wait('!document.getElementById("mission-debrief").hidden', 60000) && /Magpie paint/.test(await text('db-earned')) && /Next rival/.test(await text('db-next')), await text('db-earned'));
@@ -69,13 +69,17 @@ await all('a duel\'s debrief', '4-debrief');
 await click('#db-menu'); await wait('!document.getElementById("start").hidden');
 await tapEl('#campaign'); await click('.m-row[data-daily]'); await all('the daily sortie\'s card', '5-daily');
 check('seven days, three of them won', await page.evaluate(() => document.querySelectorAll('.m-week span').length === 7 && [...document.querySelectorAll('.m-week b')].map(b => b.textContent).join('') === '\u2013B\u2013\u2013SA\u2013'));
+for (const id of ['cold-morning', 'slow-freight']) { await click('#br-back'); await click(`.m-row[data-mission="${id}"]`); await all(`the briefing of ${id}`, null); }
 await click('#br-back'); await click('.m-row[data-extra="needles-eye"]'); await all('Needle\'s Eye\'s briefing', '6-needle');
 await sideways(); await click('#br-launch');
 check('Needle\'s Eye begins, its marks up the gorge', await wait('window.__game.missions.run?.phase === 0 && window.__game.missions.marks[0]?.name === "The gorge"', 40000));
-for (const [i, name] of [[8, '7-gorge'], [20, '8-arch']]) {
-  await page.evaluate(k => { const g = window.__game, L = g.scenery.gorge, a = L[k], b = L[k + 2], f = g.flight; g.combat.player.invuln = 600; f.pos.set(a.x, 120, a.z); f.heading = Math.atan2(-(b.x - a.x), -(b.z - a.z)); f.levelOut(); g.rig.started = false; g.world.reset = true; }, i);
-  await sleep(1500); await shot(name);
+// put down on a line of the gorge (null: the main one, 0: the falls' arm), at one of its points, looking along it
+for (const [arm, i, name] of [[null, 20, '7-arch'], [0, 9, '8-yard']]) {
+  await page.evaluate((n, k) => { const g = window.__game, G = g.scenery.gorge, L = n == null ? G : G.arms[n].line, a = L[k], b = L[k + 2], f = g.flight; g.combat.player.invuln = 600; f.pos.set(a.x, 110, a.z); f.heading = Math.atan2(-(b.x - a.x), -(b.z - a.z)); f.levelOut(); g.rig.started = false; g.world.reset = true; }, arm, i);
+  await sleep(1200); await shot(name);
+  if (arm == null) { const m = await page.evaluate(() => { const g = window.__game, k = g.missions.marks[0], f = g.flight; return (k.x - f.pos.x) * f.forward.x + (k.z - f.pos.z) * f.forward.z; }); check('put down in the middle of it, the mark is ahead of him', m > 0, String(m)); }
 }
+console.log('     in the gorge:', JSON.stringify(await page.evaluate(() => { const g = window.__game, i = g.renderer?.info?.render ?? {}; return { targets: g.missions.targets.map(e => e.kind).join(' '), calls: i.calls, triangles: i.triangles }; })));
 console.log(`     took ${Math.round((Date.now() - t00) / 1000)} s of Chrome`);
 console.log('errors:', errors, failed ? `${failed} FAILED` : 'all passed');
 await browser.close(); server.close();

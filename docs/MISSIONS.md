@@ -556,24 +556,29 @@ bomber or cargo ship through; then times the difficulty. A jet a friend shoots d
 (`ranksAt(mission, level)`; one with no numbers for a level uses Normal's by that level's share of the score). 200 to 300 for each part of the flying fortress and
 1,500 for its core ("Parts shot away").
 
-### What the stand-ins make (round 10)
+### What the stand-ins make (round 11)
 
-`node tools/missionranks.node.mjs all 5`: for each level, the middle score, the mean time and the five ranks (`-`: lost) of the sharp / fair / slow stand-in.
-The ranks in `mission-data.js` were set from it: S about the middle of the sharp one's flights, A most of the fair one's, B most of the slow one's. The fight moves
-under it: run it again when missiles, flak or armour change.
+`node tools/missionranks.node.mjs all 5`: for each level, the middle score, the mean time and the five ranks (`-`: lost) of the sharp / fair / slow stand-in
+(also `needles-eye`, `rivals`, `daily:14`; `JSON=file` keeps every score). S is about the middle of what the sharp one makes, A what the fair one makes most days, B the
+slow one's. The fight moves under it: run it again when missiles, flak or armour change. This table was flown at 11:00 on Dec 25 with the PILOTS, FOES and ARSENAL bots' work of
+round 11 laid over ours, unfinished; the letters are by the ranks before that run (Cold Morning, Long Shadows, Slow Freight and Needle's Eye were set again from it). Nightwharf's row is round 10's.
 
 | Mission | Easy | Normal | Hard |
 | --- | --- | --- | --- |
-| Last Light | 7,384 1:29 AAAAA / 7,336 1:30 AAAAA / 7,216 1:59 BBABA | 9,130 1:39 ASSAS / 8,870 2:03 ABAAA / 8,680 2:45 BBAAB | 11,475 1:39 ASSAS / 11,125 1:55 AAAAA / 10,458 2:54 CCBAA |
-| Harrow Watch | 9,488 1:59 AAAAA / 9,675 2:13 ASBAA / 9,198 2:40 ABBSB | 11,768 2:17 SSSSA / 10,514 2:48 BAABA / 8,364 2:59 BBBCB | 12,010 2:21 SABSA / 12,300 2:57 AAAAB / 9,740 3:20 -BB-B |
-| Wasp Season | 9,280 3:04 AASAB / 9,290 2:46 SSAAA / 8,784 3:37 BBBBA | 11,660 3:03 ASSAS / 10,958 3:12 AAABA / 9,492 4:15 ACBBB | 12,675 3:22 SSAAB / 12,558 3:03 AAAAA / 8,705 4:07 CBBBB |
-| Salt Road | 7,790 1:38 SASAS / 7,258 2:05 AASBA / 5,544 3:46 BBBCC | 8,162 2:20 SSAAA / 6,612 3:15 BBAAA / 2,270 4:54 CCCCB | 8,613 2:42 ASAAA / 4,363 3:30 BA-C- / 0/5 won |
-| Midnight Hold | 8,640 3:02 BSBAA / 8,330 3:02 BSBBA / 8,050 3:02 BBBBC | 9,650 3:02 SAAAA / 9,928 3:03 AAAAA / 6,100 3:05 BBBCC | 12,563 3:04 SAASA / 8,120 3:07 BAAAB / 5,750 3:07 BBBBB |
-| Cold Morning | 7,528 2:40 SAAAS / 7,387 2:54 ABBAA / 7,298 3:05 BBBBB | 9,194 2:46 ABSSA / 9,040 3:03 AASAS / 7,620 3:50 CBBCA | 9,528 3:05 SSSAS / 9,313 3:23 SAASB / 6,930 5:19 BB--- |
-| Long Shadows | 9,912 1:33 SAAAA / 10,160 1:46 SBAAA / 9,848 2:31 CBAAS | 13,760 1:48 SSBSA / 13,010 2:22 AABBA / 11,714 2:50 BBBBA | 15,338 1:56 SAAAA / 13,738 2:34 BBBAA / 12,600 3:36 BBBCC |
-| Slow Freight | 13,040 3:24 SASAA / 13,040 3:24 ASSAA / 12,360 3:24 SBBBB | 16,300 3:24 SSSSS / 15,550 3:24 AASAA / 12,550 3:24 BBCBB | 20,375 3:24 SSSSS / 19,438 3:24 BAAAA / 14,375 3:24 BCBB- |
-| Low Tide | 4,712 2:01 AAAAA / 4,854 1:40 SSSSS / 966 1:40 CCCCC | 5,890 2:01 SSSSS / 5,642 2:04 BAAAA / 540 2:08 CCCCC | 7,113 2:09 SSSAS / 7,020 2:08 AAAAA / 0 2:20 CCC-C |
+| Last Light | 7,392 1:29 AAAAA / 7,384 1:33 ASBAA / 7,432 1:42 AASBS | 9,080 1:42 AASAS / 8,930 2:00 AAAAA / 8,618 2:43 AABBB | 11,375 1:46 ASAAA / 10,925 2:06 ABAAA / 8,780 3:15 CCBBC |
+| Harrow Watch | 9,832 1:55 AASSA / 9,390 2:22 BAAAB / 9,534 2:46 BAABS | 12,280 2:18 SSSSS / 10,388 2:50 ASSAB / 8,194 3:12 BCBBC | 13,330 2:35 ASSSS / 11,515 3:06 BAABA / 10,018 3:10 B---- |
+| Wasp Season | 9,248 3:05 AAAAA / 9,160 3:04 AAAAA / 8,907 3:44 BABBB | 12,440 3:00 ASASS / 10,110 2:57 BBSAB / 8,092 4:07 CCBCB | 14,195 3:05 ASASS / 12,238 3:12 SABAB / 10,325 4:01 BCB-B |
+| Salt Road | 7,426 2:02 AABSB / 7,000 2:21 ABBAA / 5,250 3:46 CBBCB | 7,574 2:22 ASAAS / 6,540 3:17 AABAB / 2,964 4:28 C-CCB | 8,838 2:26 ASSSB / 3,605 3:30 C-B-C / 0/5 won |
+| Midnight Hold | 8,800 3:02 BAAAA / 9,360 3:02 SBSBS / 7,749 3:02 BBBBA | 11,250 3:02 SBSSS / 9,700 3:03 AAABA / 5,514 3:05 CBBCC | 11,313 3:04 AAAAS / 9,495 3:04 SAAAA / 2,875 3:12 CCCCC |
+| Cold Morning | 8,259 2:42 SSSSS / 8,176 3:00 SSSSS / 7,755 3:24 SASSS | 10,360 2:31 SSSSS / 9,818 3:22 SSASC / 6,364 4:16 CCBCC | 10,420 3:23 SSSSS / 8,320 3:40 AABAA / 5,795 5:56 -BBC- |
+| Long Shadows | 10,256 1:37 SAABA / 10,152 1:44 AAAAA / 9,584 2:19 ABBBA | 12,120 2:00 ABABB / 12,200 2:06 SBBBA / 10,650 3:21 BBBBB | 15,113 2:05 BSABA / 14,063 2:29 ABBSB / 12,558 4:10 CBCBB |
+| Slow Freight | 13,613 3:24 SSSSS / 13,419 3:24 SSSBS / 10,821 3:24 BCCBB | 16,398 3:24 BSSAS / 14,200 3:24 BBABA / 10,250 3:24 BCCCC | 19,313 3:24 ABAAB / 14,750 3:24 BBACB / 12,813 3:24 BC--C |
+| Low Tide | 4,712 2:02 AAAAA / 4,867 1:40 SSSSS / 992 1:40 CCCCC | 5,890 2:02 SSSSS / 5,498 2:03 AAAAA / 0 2:08 CCCCC | 7,193 2:08 SSSSS / 6,943 2:10 -AAAA / 0 2:19 -C-CC |
+| Needle's Eye | 3,786 1:12 AAAAA / 3,622 1:30 AAAAA / 3,390 1:49 BBBBB | 4,440 1:41 AAAAA / 4,258 1:53 BAAAB / 840 2:55 CCCCC | 3,638 1:45 BBBBB / 2,025 2:21 B-CBC / 0/5 won |
 | Nightwharf | 10,086 4:09 SSABA / 10,483 5:31 SSSAA / 8,794 7:47 BBBBB | 12,436 5:16 AAAAA / 10,990 7:37 AAAAB / 8,292 11:55 CCCBC | 14,560 6:02 SSASS / 11,100 9:23 AAACB / 6,970 16:32 ---C- |
+
+The duels (five each, all won; seconds on Normal, sharp / fair / slow): Magpie 38 / 47 / 82, Tollgate 38 / 50 / 77, Wren 42 / 50 / 78, Lamplighter 41 / 51 / 74, Daybreak 53 / 63 / 104,
+Old Seven 86 / 92 / 163. `best` in `RIVALS` is the sharp one's score and so the S; an A may take 40 s longer, a B 90.
 
 ## Testing
 
