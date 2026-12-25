@@ -25,13 +25,17 @@ control surface; `fine` puts extra lines in along a long root (DL-9, BW-52). A f
 pod's own numbers (TB-12). It is painted with the body's sheet.
 - `K.fuselage` takes its normals from the body's curve (`K.bodyNormal`), not from its triangles. So the joins take over
   its light without a line, and fewer rings do: that paid for the joins.
-- `K.rootBlade`: a leading edge that curves forward into the body (AJ-8, CJ-3, ST-44; the slugs that stood there are gone).
+- `K.rooted` and `K.rootBlade`: a leading edge that curves forward into the body (AJ-8, CJ-3, ST-44; the slugs that stood on two of
+  them are gone). `rooted` gives the wing's stations with the root drawn forward (hand it to `fillet`), `rootBlade` the skin.
+- `K.cowlJoin` (or `join: { body, inner, r }` in `K.intake`) and `K.podJoin`: the same join round an intake's cowl and round a boom.
+- `K.nozzle`'s collar is narrower ahead of the body's end: its front edge came up through the skin in steps on three twins.
 - `K.splitter`: the thin plate a hand's width off the skin at an intake's inner side, with a dark slot behind it. Give it
   intake()'s own numbers and `lip`, the mouth's z. `ahead: 0` where the nose wheel's doors come close (VG-31).
 - The SF-26's intakes are bigger and their trunks sink into the belly ahead of the main wheels (they ended in a step).
 - Any change to a shape can move what `gear.js` finds: run `tools/geartest.node.mjs`, which prints the new numbers.
 
-**Surfaces.** The gap round each is 24 mm (was 14: at that width it broke up into dashes). `tools/surfacestest.node.mjs --list` prints how far
+**Surfaces.** The gap round each is 24 mm (was 14: at that width it broke up into dashes). Its walls take the sheet's dark corner
+(`'dark'` in `foil`'s `walls`), so it is dark from wherever you look into it. `tools/surfacestest.node.mjs --list` prints how far
 each one moves for each control on all nine, and proves the way. The SF-26 has no air brake: its rudders splay instead
 (`brake` in `firstJet`, `src/aircraft/index.js`).
 
@@ -45,7 +49,8 @@ point it turns about. `makeSuit` is the material and does the turning on the gra
 numbers a frame, toward `combat.target` within reach of a neck, else into the turn. `tools/pilottest.node.mjs` guards it.
 `crew()` no longer gives a `visor`.
 
-**To look at them**: `tools/flowviews.mjs front | rear | join | under [ids] [look]` prints the viewer's options for `src/aircraft/flow-show.js:whole`.
+**To look at them without a browser** (no queue, about half a second a picture): `node tools/softview.mjs shots/x.png front|rear|join|canopy [ids] ['{"pitch":1}']`.
+An id with `:old` after it is drawn from a copy of `src/` kept in `shots/old/src`, for a before and after. In Chrome: `tools/flowviews.mjs front | rear | join | under [ids] [look]` prints the viewer's options for `src/aircraft/flow-show.js:whole`.
 
 ## Round 9: canopies, jet pipes and small parts
 
