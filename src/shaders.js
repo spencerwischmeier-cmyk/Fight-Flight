@@ -212,7 +212,7 @@ void main() {
       grow = 1.0;
       t += dt;
     } else {
-      t += max(dt * grow, -sd.y); held = 0.0;
+      t += max(dt * grow, -sd.y - dt * 1.5 * turn); held = 0.0;       // (never all to the same distance: rays that land in step with each other draw contour lines on the cloud)
       grow = min(grow * 1.4, 2.2);
     }
   }

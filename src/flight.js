@@ -522,9 +522,9 @@ export class CameraRig {
     } else {
       this._v.set(0, height, dist).applyQuaternion(this._q);
       cam.position.copy(flight.pos).add(this._v);
-      // never under the water or in the ground (the jet may be 15 m over the sea with its nose up): eased up as it nears
+      // never under the water or in the ground (the jet may be 15 m over the sea with its nose up): eased up as it nears. (Ground above the jet is a cliff beside it: that does not lift the camera to its top)
       if (cam.position.y < 400) {
-        const under = flight.ground ? Math.max(0, flight.ground(cam.position.x, cam.position.z)) : 0, h = cam.position.y - under;
+        const under = flight.ground ? Math.max(0, Math.min(flight.pos.y - 12, flight.ground(cam.position.x, cam.position.z))) : 0, h = cam.position.y - under;
         if (h < CAM_KNEE) cam.position.y = under + CAM_LOW + (CAM_KNEE - CAM_LOW) * Math.exp((h - CAM_KNEE) / (CAM_KNEE - CAM_LOW));
       }
       // aim a little ahead of the jet so it sits in the lower part of the frame

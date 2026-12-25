@@ -89,11 +89,11 @@ function across(L, k) {                                     // the way over the 
 }
 export const arches = ARCHES.map(a => {
   const p = LINES[a.line][a.k], [nx, nz] = across(LINES[a.line], a.k), half = p[2] + 235;
-  return { ...a, x: p[0], z: p[1], nx, nz, half, gap: p[2] };
+  return { ...a, x: p[0], z: p[1], nx, nz, half, reach: half + 130, gap: p[2] };      // (its ends run on level, deep into the walls)
 });
 // top and bottom of the bar s metres along it from the middle, and half its breadth
 function bar(a, s) {
-  const t = Math.abs(s) / a.half, y1 = a.top + 26 * t * t + 5 * Math.sin(s / 31 + a.seed), y0 = a.top - a.thick - 190 * Math.pow(t, 2.3) - 5 * Math.sin(s / 23 + a.seed * 2);
+  const t = Math.min(1, Math.abs(s) / a.half), y1 = a.top + 26 * t * t + 5 * Math.sin(s / 31 + a.seed), y0 = a.top - a.thick - 190 * Math.pow(t, 2.3) - 5 * Math.sin(s / 23 + a.seed * 2);
   return { y1, y0, w: a.wide * (0.8 + 0.9 * t * t) * (1 + 0.12 * Math.sin(s / 27 + a.seed)) };
 }
 // Is (x, y, z), in the island's own metres, inside an arch or within `room` metres of one? Returns the way out: { y } the nearest
@@ -102,7 +102,7 @@ const out3 = { x: 0, y: 0, z: 0, slip: 0 };
 export function archAt(x, y, z, room = 0) {
   for (const a of arches) {
     const dx = x - a.x, dz = z - a.z, s = dx * a.nx + dz * a.nz, u = dx * a.nz - dz * a.nx;
-    if (Math.abs(s) > a.half || Math.abs(u) > 90 + room) continue;
+    if (Math.abs(s) > a.reach || Math.abs(u) > 90 + room) continue;
     const b = bar(a, s), up = b.y1 + room - y, down = y - (b.y0 - room), side = b.w + room - Math.abs(u);
     if (up <= 0 || down <= 0 || side <= 0) continue;
     out3.x = out3.y = out3.z = out3.slip = 0;
@@ -118,11 +118,11 @@ export function archAt(x, y, z, room = 0) {
 }
 // The bars as a mesh: rings of twelve corners, roughened, run into the walls at both ends. { pos, nor, idx }
 export function archMesh() {
-  const pos = [], idx = [], N = 26, R = 12;
+  const pos = [], idx = [], N = 32, R = 12;
   for (const a of arches) {
     const o = pos.length / 3;
     for (let i = 0; i <= N; i++) {
-      const s = (i / N * 2 - 1) * a.half, b = bar(a, s), mid = (b.y0 + b.y1) / 2, tall = (b.y1 - b.y0) / 2;
+      const s = (i / N * 2 - 1) * a.reach, b = bar(a, s), mid = (b.y0 + b.y1) / 2, tall = (b.y1 - b.y0) / 2;
       for (let k = 0; k < R; k++) {
         const t = k / R * 6.2832, c = Math.cos(t), q = Math.sin(t), rough = 1 + 0.10 * Math.sin(k * 2.7 + i * 1.9 + a.seed) + 0.07 * Math.sin(k * 5.1 - i * 2.3);
         const u = Math.sign(c) * Math.pow(Math.abs(c), 0.7) * b.w * rough, v = Math.sign(q) * Math.pow(Math.abs(q), 0.7) * tall * (1 + 0.4 * (rough - 1));
@@ -142,7 +142,7 @@ export function archMesh() {
     for (const v of [a, b, c]) { nor[v] += n[0]; nor[v + 1] += n[1]; nor[v + 2] += n[2]; }
   }
   let turn = 1;                                             // (outward: the first corner's normal must point away from the bar's middle)
-  { const a = arches[0], u = (pos[0] - a.x - a.nx * -a.half) * nor[0] + (pos[2] - a.z - a.nz * -a.half) * nor[2]; if (u < 0) turn = -1; }
+  { const a = arches[0], u = (pos[0] - a.x - a.nx * -a.reach) * nor[0] + (pos[2] - a.z - a.nz * -a.reach) * nor[2]; if (u < 0) turn = -1; }
   for (let i = 0; i < nor.length; i += 3) { const l = turn / (Math.hypot(nor[i], nor[i + 1], nor[i + 2]) || 1); nor[i] *= l; nor[i + 1] *= l; nor[i + 2] *= l; }
   return { pos, nor, idx };
 }
@@ -221,7 +221,7 @@ void main() {
     a = smoothstep(0.30, 0.62, n * 0.6 + m * 0.4 + 0.24 * side - 0.10) * smoothstep(0.0, 0.35, side) * 0.92;
   } else {
     float n = texture2D(uNoise, vWorld.xz / 620.0 + vec2(uTime * 0.006, uTime * 0.003) + vAir.y * 0.0003).r, m = texture2D(uNoise, vWorld.xz / 170.0 - uTime * 0.008 + vWorld.y / 90.0).g;
-    a = vAir.z * smoothstep(0.34, 0.72, n * 0.65 + m * 0.35) * side * side * 0.55;
+    a = vAir.z * smoothstep(0.26, 0.76, n * 0.75 + m * 0.25) * side * side * 0.55;
     // (a sheet seen edge on, or flown through, melts away instead of showing as a line)
     a *= smoothstep(6.0, 70.0, dist) * smoothstep(0.0, 16.0, abs(cameraPosition.y - vWorld.y) + (vAir.z > 0.0 ? 0.03 * dist : 0.0));
   }

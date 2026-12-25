@@ -119,6 +119,19 @@ const town = await page.evaluate(async () => {
 await sleep(300);
 await page.screenshot({ path: prefix + '-town.jpg', type: 'jpeg', quality: 88 });
 check('the harbour town: its far version from 6 km, itself and the trees from close by', town.towns === 2 && town.far === 'false,true,false' && town.near === 'true,false,true', JSON.stringify(town));
+// the gorge: coarse from far off, in parts from inside it, and a jet flown at its wall stays between the walls
+const cleft = await page.evaluate(async () => {
+  const g = window.__game, f = g.flight, s = g.scenery, G = s.gorge, frames = n => new Promise(done => { let k = 0; const step = () => (++k > n ? done() : requestAnimationFrame(step)); requestAnimationFrame(step); });
+  const mesh = n => g.jet.scene.getObjectByName(n), shown = () => [mesh('Cleftmoor').visible, mesh('gorge 5').visible, mesh('arches').visible, mesh('falls and mist').visible].join();
+  const put = (x, y, z, way) => { f.pos.set(x, y, z); f.heading = Math.atan2(-Math.cos(way), -Math.sin(way)); f.pitch = 0; f.bank = 0; f._sync(); };
+  const p = G[40], a = G.arches[0];
+  put(p.x - 14000, 1500, p.z, 0); await frames(4); const far = shown();
+  put(p.x, 110, p.z, p.heading + 1.4); await frames(12); const near = shown(), high = f.pos.y, ground = s.heightAt(f.pos.x, f.pos.z);
+  put(a.x - Math.cos(a.heading) * 420, 110, a.z - Math.sin(a.heading) * 420, a.heading); await frames(3);
+  return { points: G.length, arms: G.arms.length, arches: G.arches.length, far, near, high: Math.round(high), ground: Math.round(ground) };
+});
+await page.screenshot({ path: prefix + '-gorge.jpg', type: 'jpeg', quality: 88 });
+check('the gorge: one coarse mesh from 14 km, its parts, arches and falls from inside, and its wall holds the jet off', cleft.points > 80 && cleft.arms === 2 && cleft.arches === 2 && cleft.far === 'true,false,true,true' && cleft.near === 'false,true,true,true' && cleft.high < 220 && cleft.ground < cleft.high, JSON.stringify(cleft));
 // the storm: rain on the jet below the clouds, a stroke of lightning and its news, the thunder when it is due, its music
 const storm = await page.evaluate(async () => {
   const g = window.__game, f = g.flight, s = g.scenery, { on } = await import('/src/game.js'), sound = g.sound, was = [sound.setMood, sound.play], heard = [], moods = [];
