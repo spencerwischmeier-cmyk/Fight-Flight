@@ -442,7 +442,7 @@ export function splitter({ sign = 1, centre, half, rakeFrom, rake = [0.8, 0.5], 
   // (worked out on the right-hand side and mirrored: on the left the angles would break at the body's edge)
   const angles = [];
   for (let i = -180; i <= 180; i++) {
-    const a = i * DEG, p = sectionPoint(body, lip, a);
+    const a = i * DEG, q = sectionPoint(body, lip, a), m = bodyNormal(body, lip, a), p = [q[0] + m[0] * gap, q[1] + m[1] * gap];      // (where the plate will be, not the skin: it must not come out through the cowl)
     if (Math.abs(p[0] - centre[0]) < half[0] * 0.95 && Math.abs(p[1] - centre[1]) < half[1] * 0.95) angles.push(a);
   }
   if (angles.length < 4) return { skin: [], dark: [] };

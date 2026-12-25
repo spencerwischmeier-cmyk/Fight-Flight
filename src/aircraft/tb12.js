@@ -102,7 +102,7 @@ export function build({ far = false } = {}) {
       duct: far ? [[-1.86, 0.95, 1], [-1.8, 0.03, 1]] : [[-1.7, 0.88, 0.9], [-1.3, 0.84, 0.5], [-0.9, 0.74, 0.2], [-0.6, 0.6, 0], [-0.5, 0.03, 0]],
     });
     skin.push(it.skin); dark.push(it.inside);
-    if (!far) { const sp = K.splitter({ ahead: 0, back: 0.25, deep: 0.6, body: BODY, lip: -1.91, sign: s, centre: [0.64, 0.14], half: [0.21, 0.3], rakeFrom: [0.5, 0.4], rake: [0.5, 0.3], uv: uvTop }); skin.push(...sp.skin); dark.push(...sp.dark); }      // the plate that keeps the mouth off the body, and the slot behind it
+    if (!far) { const sp = K.splitter({ ahead: 0, back: 0.08, deep: 0.5, body: BODY, lip: -1.91, sign: s, centre: [0.64, 0.14], half: [0.21, 0.3], rakeFrom: [0.5, 0.4], rake: [0.5, 0.3], uv: uvTop }); skin.push(...sp.skin); dark.push(...sp.dark); }      // the plate that keeps the mouth off the body, and the slot behind it
 
     if (!far) {
       // a short strake that carries the wing's leading edge forward along the pod
