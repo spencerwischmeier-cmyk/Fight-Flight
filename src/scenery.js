@@ -888,9 +888,9 @@ export function install() {
     const b = builder(), N = nearJobs(b, field, (x, z) => heightAt(islands, x, z), FIELD.runL);
     close = { mesh: m, dim: null, tasks: N.jobs, casts: N.casts, yard: [], ready: false };
     close.tasks.push(() => {
-      const g = new THREE.BufferGeometry(), n = b.pos.length / 3, nor = new Int8Array(n * 3), col = new Float32Array(b.tint);
-      for (let i = 0; i < n * 3; i++) nor[i] = Math.round(b.nor[i] * 127);
-      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(b.pos), 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3, true)); g.setAttribute('aTint', new THREE.BufferAttribute(col, 4));
+      const g = new THREE.BufferGeometry(), n = b.pos.length / 3, nor = new Int8Array(n * 4), col = new Float32Array(b.tint);      // (four bytes a normal, the last unused: graphics chips want them in fours)
+      for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) nor[i * 4 + k] = Math.round(b.nor[i * 3 + k] * 127);
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(b.pos), 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('aTint', new THREE.BufferAttribute(col, 4));
       g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(n * 2), 2, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b.idx), 1));
       close.dim = Uint8Array.from(b.dim, x => x * 255);
       b.pos.length = b.nor.length = b.tint.length = b.idx.length = b.dim.length = 0;
