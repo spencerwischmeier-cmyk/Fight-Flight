@@ -46,7 +46,7 @@ export function order(a, b, k, out = {}) {
 export const sameHeight = (a, b) => Math.abs((a.cloud?.lift ?? 0) - (b.cloud?.lift ?? 0)) <= 800;
 
 // `o`: { atmo, world, storm, skies, now (the name of the sky that is up), setSky (all of it, at once), prepareSky, busy (still working something out),
-//   clouds (a sky's weather map), shade (its shadows on the hills), turned (tell the world its name), weather (the storm awake or not, for a sky),
+//   hour (the sky as time has moved it, or null), clouds (a sky's weather map), shade (its shadows on the hills), turned (tell the world its name), weather (the storm awake or not, for a sky),
 //   mirror (the aircraft's reflections, from one sky to another, k of the way), light (called with the mixed preset, to set the land's light and the lamps) }
 export function makeSkyChange(o) {
   const { atmo, world } = o, amb = { ambSky: [0, 0, 0], ambHorizon: [0, 0, 0], ambZenith: [0, 0, 0] };
@@ -116,6 +116,7 @@ export function makeSkyChange(o) {
       if (!on.A) {
         on.A = atmo.kept.get(on.from); on.B = atmo.kept.get(on.to);
         if (!on.A || !on.B || o.busy?.()) { on.A = null; return; }
+        const hour = o.hour?.(); if (hour) { on.A = hour.A; on.a = hour.look; }      // (the sun may have moved since this sky went up: sky-hours.js)
         set();
       }
       if (on.at < 0 || time < on.at) on.at = time;

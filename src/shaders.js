@@ -447,7 +447,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   float sunVis = 1.0;
   if (g >= 1.0) sunVis = 0.3;                  // (no sun gets through a storm: the two look-ups are saved)
   else {
-    vec2 az = L.xz / max(L.y, 0.02);
+    vec2 az = L.xz / max(L.y, 0.0244);          // (a sun lower than dusk's own leaves the shadows where they lie: they would race over the sea)
     vec4 wa = texture(uWeather, (P + az * (uCloudLow + 300.0) - uDrift.xy) * INV_SEA);
     vec4 wb = texture(uWeather, (P + az * (uCloudLow + 1800.0) - uDrift.xy) * INV_SEA);
     sunVis = mix((1.0 - 0.9 * wa.r) * (1.0 - 0.9 * wb.r * smoothstep(0.3, 0.6, wb.g)), 0.3, g);

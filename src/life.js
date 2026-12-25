@@ -55,7 +55,7 @@ float hazeTo(vec3 to, float dist) {
   return k;
 }
 float sunAt(vec2 to) {
-  vec2 az = uSunDir.xz / max(uSunDir.y, 0.02);
+  vec2 az = uSunDir.xz / max(uSunDir.y, 0.0244);
   return 1.0 - 0.9 * textureLod(uWeather, (cameraPosition.xz + to - uDrift.xy + az * 1700.0) / 65536.0, 0.0).r;
 }
 void gone() { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vCol = vec4(0.0); vAir = vec3(0.0); }
