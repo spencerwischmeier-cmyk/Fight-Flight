@@ -189,5 +189,28 @@ press('circle');
 check('Circle goes back to the record, the ring on "Logbook"', H.isOpen && !H.sheet && $('hangar').dataset.book === '0' && nav.focus === $('hg-book-open'));
 press('circle');
 check('...and once more to the title', !H.isOpen && !start.hidden);
+
+// ---- round 13: opened from a briefing it says which two aircraft suit the mission, and the way back is to the briefing
+{
+  const { MISSIONS } = await import('../src/mission-data.js'), { twoFor } = await import('../src/hangar-suits.js');
+  const bad = [];
+  for (const m of MISSIONS) for (const own of [['sf26'], ['cj3', 'tb12'], ['sf26', 'aj8', 'fs17', 'bw52', 'vg31'], ['vt70', 'sf26']]) {
+    const two = twoFor(m, airframeById(own.at(-1)), id => own.includes(id));
+    if (two.length !== 2 || two[0].id === two[1].id || !two[0].own || two.some(t => t.why.length > 52 || /undefined|NaN|Infinity/.test(t.why)) || (!own.includes('vt70') && two.some(t => t.id === 'vt70'))) bad.push(`${m.id} ${own}: ${JSON.stringify(two)}`);
+  }
+  check('every mission has two aircraft that suit it: the best the player has, and the best to be had; no prize not yet won', !bad.length, bad[0]);
+  check('...Harrow Watch asks for speed, Salt Road for armour', twoFor(MISSIONS.find(m => m.id === 'harrow-watch'), airframeById('sf26'), id => id === 'sf26')[1].id === 'vg31' && twoFor(MISSIONS.find(m => m.id === 'salt-road'), airframeById('sf26'), id => id === 'sf26')[1].id === 'aj8');
+  wipe(); H.open({ tab: 'jets', mission: MISSIONS.find(m => m.id === 'harrow-watch'), snap: true }); step();
+  const two = $('hg-suit').querySelectorAll('button');
+  check('the card names the mission and both, with why', !$('hg-suit').hidden && text('hg-suit-for') === 'For Harrow Watch' && /Ashwing.*Flown now.*You fly it now/.test(two[0].textContent) && /Longreach.*10,000 credits.*22% faster than your Ashwing/.test(two[1].textContent), $('hg-suit').textContent);
+  check('...the foot says where the way back goes, and "Take off" is not offered', text('hg-back') === 'To the briefing' && $('hg-off').hidden);
+  two[1].click();
+  check('a press on one shows it in the list', text('hg-jet-name') === 'VG-31 Longreach' || /Longreach/.test(text('hg-jet-name')), text('hg-jet-name'));
+  $('hg-back').click();
+  check('one press and the hangar is shut', !H.isOpen && H.suit === null);
+  H.open({ tab: 'jets', snap: true }); step();
+  check('opened from the title there is no such card', $('hg-suit').hidden && text('hg-back') === 'Back' && !$('hg-off').hidden);
+  H.close();
+}
 console.log(fails ? `${fails} checks FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

@@ -569,6 +569,7 @@ export function install() {
 
   function render() {
     const mine = progress.selected.paint;
+    suitShown();
     say(ui.credits, num(progress.credits));
     // jets
     if (hasJets) {
@@ -1283,7 +1284,7 @@ export function install() {
   const arrows = new Set();                    // the arrow keys held down (a ring that is still being moved is not resting)
   const apart = () => Math.hypot(pinch.x - drag.x, pinch.y - drag.y);
   el.addEventListener('pointerdown', e => {
-    if (e.target.closest('.sheet') || e.target.closest('#hg-look') || e.target.closest('#hg-looks')) return;
+    if (e.target.closest('.sheet') || e.target.closest('#hg-look') || e.target.closest('#hg-looks') || e.target.closest('#hg-suit')) return;
     if (drag.id === null) { drag.id = e.pointerId; drag.x = e.clientX; drag.y = e.clientY; }
     else if (pinch.id === null && e.pointerId !== drag.id) { pinch.id = e.pointerId; pinch.x = e.clientX; pinch.y = e.clientY; pinch.d = apart(); }
     else return;

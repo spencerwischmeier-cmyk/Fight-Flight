@@ -54,19 +54,24 @@ export function jacksFor(model, floor) {
   const YELLOW = [0.55, 0.34, 0.03], STEEL = [0.32, 0.34, 0.36];
   const put = (geo, m, c) => { const g = geo.toNonIndexed(); g.applyMatrix4(m); pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); for (let i = 0; i < g.attributes.position.count; i++) col.push(...c); geo.dispose(); g.dispose(); };
   const A = new THREE.Vector3(), B = new THREE.Vector3(), Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), M = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1);
-  const rod = (a, b, r, c) => { A.copy(b).sub(a); const l = A.length(); put(new THREE.CylinderGeometry(r, r, l, 8), M.compose(B.copy(a).add(b).multiplyScalar(0.5), Q.setFromUnitVectors(UP, A.normalize()), ONE), c); };
-  // (clear of the doors: the nose jack well behind the nose leg, the main ones outside the main legs)
-  const at = [[0, front.z + (main.z - front.z) * 0.45], [main.x + 0.85, main.z - 0.3], [-main.x - 0.85, main.z - 0.3]];
-  for (const [x, z] of at) {
-    const top = bellyOver(model, x, z), y0 = floor(z);
-    if (top === null || top - y0 < 0.5) continue;
+  const rod = (a, b, r, c) => { A.copy(b).sub(a); const l = A.length(); put(new THREE.CylinderGeometry(r, r, l, 7, 1, true), M.compose(B.copy(a).add(b).multiplyScalar(0.5), Q.setFromUnitVectors(UP, A.normalize()), ONE), c); };
+  // (clear of the doors: the nose jack well behind the nose leg, the main ones outside the main legs, or wherever near
+  // there this aircraft has skin to lift by: a thin wing is passed over for a thicker place, and one side is the other's double)
+  const under = (x, z) => { const t = bellyOver(model, x, z); return t === null || t - floor(z) < 0.5 ? null : t; };
+  const spot = (xs, zs) => { for (const x of xs) for (const z of zs) if (under(x, z) !== null) return [x, z]; return null; };
+  const wide = main.x, zm = main.z, long = zm - front.z;
+  const nose = spot([0], [0.45, 0.55, 0.35, 0.65].map(k => front.z + long * k)), side = spot([0.85, 1.2, 0.6, 1.6, -0.7, -1].map(d => wide + d).filter(x => x > 0.6), [-0.3, -0.8, 0.3, -1.4, 0.9]
+    .map(d => zm + d));
+  for (const [x, z] of [nose, side, side && [-side[0], side[1]]].filter(Boolean)) {
+    const top = under(x, z), y0 = floor(z);
+    if (top === null) continue;
     const y = top - 0.02, neck = y0 + (y - y0) * 0.62, v = (a, b, c) => new THREE.Vector3(a, b, c);
-    put(new THREE.CylinderGeometry(0.1, 0.13, 0.05, 12), M.makeTranslation(x, y - 0.02, z), STEEL);
+    put(new THREE.CylinderGeometry(0.1, 0.13, 0.05, 10), M.makeTranslation(x, y - 0.02, z), STEEL);
     rod(v(x, y0 + 0.25, z), v(x, y - 0.03, z), 0.045, STEEL); rod(v(x, y0 + 0.3, z), v(x, neck, z), 0.085, YELLOW);
     for (let k = 0; k < 3; k++) {
       const a = k * Math.PI * 2 / 3 + 0.5, n = (k + 1) * Math.PI * 2 / 3 + 0.5, R = 0.62, f = v(x + Math.sin(a) * R, y0 + 0.04, z + Math.cos(a) * R), g = v(x + Math.sin(n) * R, y0 + 0.04, z + Math.cos(n) * R);
       rod(f, v(x, neck, z), 0.032, YELLOW); rod(f, g, 0.022, YELLOW); rod(f, v(x, y0 + 0.32, z), 0.022, YELLOW);
-      put(new THREE.CylinderGeometry(0.09, 0.11, 0.05, 10), M.makeTranslation(f.x, y0 + 0.025, f.z), STEEL);
+      put(new THREE.CylinderGeometry(0.09, 0.11, 0.05, 8), M.makeTranslation(f.x, y0 + 0.025, f.z), STEEL);
     }
     parts.push([x, y, z]);
   }
