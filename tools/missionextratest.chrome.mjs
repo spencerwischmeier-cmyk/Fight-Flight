@@ -58,7 +58,7 @@ const near = (what, right, up, back) => page.evaluate((w, r, u, b) => { const g 
 const light = () => page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true }).then(() => sleep(300));
 
 await tapEl('#campaign'); await all('the missions', '0-list');
-check('three extras, in the order of their story', await page.evaluate(() => [...document.querySelectorAll('[data-extra]')].map(b => b.dataset.extra + b.querySelector('.no').textContent).join(' ')) === 'needles-eye+1 long-arms+2 ironwake+3');
+check('the extras, in the order of their story', await page.evaluate(() => [...document.querySelectorAll('[data-extra]')].map(b => b.dataset.extra + b.querySelector('.no').textContent).join(' ')) === 'needles-eye+1 long-arms+2 ironwake+3 hard-frost+4');
 await page.evaluate(() => { document.querySelector('[data-extra="ironwake"]').scrollIntoView(); }); await sideways(); await shot('0-extras');
 await click('.m-row[data-extra="long-arms"]'); await all('Long Arms\' briefing', '1-brief');
 await click('#br-back'); await click('.m-row[data-extra="ironwake"]'); await all('Heavy Weather\'s briefing', '2-brief');
