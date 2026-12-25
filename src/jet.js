@@ -21,6 +21,7 @@ import { airframeById, FIRST_JET } from './airframes.js';
 import { makeSuit, turnHead } from './pilot-suit.js';
 import { showHurt, withRibs } from './aircraft/hurt.js';
 import { Tanks } from './aircraft/tanks.js';
+import { leanOnNose } from './aircraft/hook.js';
 import { mountAircraft, Inputs, poseMovers, madeUpGear, dropShape, glassPlan, showWicks } from './jet-mount.js';
 
 // The aircraft drawn first, whose plain grey sheet the enemy jets borrow. Nothing below knows any other aircraft
@@ -654,7 +655,7 @@ function makeStage() {
 }
 // everything at rest: what turns the moving parts of a parked aircraft
 // (and the undercarriage down: a parked aircraft stands on its wheels)
-const REST = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0, gear: 1, bay: 1 };          // (the weapon bay stands open, so its missiles are seen)
+const REST = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0, gear: 1, bay: 1, hook: 0, squat: 0 };          // (the weapon bay stands open, so its missiles are seen)
 const UP = new THREE.Vector3(0, 1, 0), ACROSS = new THREE.Vector3(1, 0, 0);
 // How many painted sets are kept on the graphics card for going back to (see setPaint).
 // One point of colour, of finish and of level skin: what an aircraft wears while its own sheets are being painted.
@@ -1194,7 +1195,7 @@ export class Jet {
       // (the lead, at the round 7 merge: a leg now rides a bush that rides a hinge pin, so the lamp rides what the
       // nose wheel rides; its place is found with the gear down, half-way down the leg and a hand ahead of it, and
       // carried back through the whole chain of hinges to where it lies stowed)
-      const carrier = tyres.reduce((a, m) => (m.rest.z < a.rest.z ? m : a)), z0 = G.reduce((a, p) => Math.min(a, p.z), 1e9);
+      const carrier = (t => (t.by?.squat && model.moverByName[t.parent]) || t)(tyres.reduce((a, m) => (m.rest.z < a.rest.z ? m : a))), z0 = G.reduce((a, p) => Math.min(a, p.z), 1e9);
       const foot = new THREE.Vector3(); let n = 0;
       for (const p of G) if (p.z < z0 + 0.3) { foot.add(p); n++; }
       foot.multiplyScalar(1 / n);
@@ -1356,6 +1357,7 @@ export class Jet {
     if (film !== this.film || (film && game.takeoff.t < 0.3)) { this.film = film; if (!studio) this.inputs.gearNow(flight.gear); }
     const input = studio ? this._parked(dt) : this.inputs.update(dt, flight);
     poseMovers(this.model, this.movers, input, this.pose);
+    if (!studio && input.squat > 0.001) leanOnNose(this.group, this.model.anchors.gear, input.squat);      // (on the catapult)
     turnHead(this.mats.pilot, dt, studio ? null : flight, game.combat?.target);      // (the pilot looks at the chosen enemy, or into the turn)
     if (studio && this.mirror) poseMovers(this.model, this.mirror.movers, input, this.pose2);      // (the reflection moves with it)
     this._stores(dt); this.tanks.update(dt, studio, flight, !(flight.gear > 0.001));
@@ -1379,7 +1381,7 @@ export class Jet {
         if (Math.abs(A.position.getY(4) - this._v.y) > 1e-4 || Math.abs(A.position.getZ(4) - this._v.z) > 1e-4 || Math.abs(A.position.getX(4) - this._v.x) > 1e-4) { A.position.setXYZ(4, this._v.x, this._v.y, this._v.z); A.position.needsUpdate = true; }
       }
     }
-    showHurt(this, game.combat?.player?.damage ?? 0, studio, dt);      // (holes, torn plates, a lost fin tip)
+    showHurt(this, game.combat?.player?.damage ?? 0, studio, dt, game);      // (holes, torn plates, a lost fin tip)
     // the fight's damage shows on the skin (it comes on over a moment; a fresh aircraft is clean at once)
     const hurt = studio ? 0 : Math.min(1, Math.max(0, (game.combat?.player?.damage ?? 0) / 100));
     this.hurt.show(hurt, dt);

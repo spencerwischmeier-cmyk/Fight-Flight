@@ -178,7 +178,7 @@ if (jet) {
   const gearOnly = jet.movers.filter(m => m.gearOnly), by = n => jet.movers.find(m => m.name === n);
   check('gear: a made-up undercarriage goes on (three legs, three wheels, three places on the ground)', legs === 3 && jet.movers.length === before + 6 && gearOnly.length >= 3, `${legs} ${jet.movers.length - before} ${gearOnly.length}`);
   check('gear: legs in the gear metal, tyres in rubber, both lit and shadowed', by('gearNose').mesh.material === jet.mats.gear && by('gearNoseWheel').mesh.material === jet.mats.tyre && jet.mats.gear !== jet.mats.skin && jet.mats.tyre !== jet.mats.skin && by('gearNose').mesh.castShadow && by('gearNoseWheel').mesh.receiveShadow);
-  check('gear: up in flight, and then no leg is drawn (each wheel hangs from its leg, so it goes too)', jet.pose.gearNose === 0 && gearOnly.every(m => !m.mesh.visible) && by('gearNoseWheel').mesh.parent === by('gearNose').mesh && jet.movers.filter(m => !m.gearOnly).every(m => m.mesh.visible));
+  check('gear: up in flight, and then no leg is drawn (each wheel hangs from its leg, so it goes too)', jet.pose.gearNose === 0 && gearOnly.every(m => !m.mesh.visible) && by('gearNoseWheel').mesh.parent === by('gearNose').mesh && jet.movers.filter(m => !m.gearOnly).every(m => m.mesh.visible === !m.only));
   jet.setStudio(true); flyOne();
   const G = jet.model.anchors.gear, onFloor = G.map(p => p.clone().applyQuaternion(jet.group.quaternion).add(jet.group.position).y - jet.floorY);
   check('gear: down in the showroom, every leg drawn', Math.abs(jet.pose.gearNose - Math.PI / 2) < 1e-9 && gearOnly.every(m => m.mesh.visible));
@@ -314,7 +314,7 @@ if (jet) {
     const legs = jet.movers.filter(m => m.gearOnly), modelOf = n => M.moverByName[n], lamp = jet.lamps.geometry.attributes;
     const kinds = { gear: 0, tyre: 0, door: 0 }; for (const m of legs) kinds[modelOf(m.name).material === 'gear' ? 'gear' : modelOf(m.name).material === 'tyre' ? 'tyre' : 'door']++;
     flight.gear = 1; jet.inputs.fresh = true; game.scenery.sky = 'noon'; flyOne();
-    const at = new THREE.Vector3().fromBufferAttribute(lamp.position, 4), nose = legs.map(m => modelOf(m.name)).filter(m => m.material === 'tyre').reduce((a, m) => (m.rest.z < a.rest.z ? m : a));      // (the nose wheel's own hinge: a door's hinge can lie further forward)
+    const at = new THREE.Vector3().fromBufferAttribute(lamp.position, 4), nose = (t => (t.by.squat && modelOf(t.parent)) || t)(legs.map(m => modelOf(m.name)).filter(m => m.material === 'tyre').reduce((a, m) => (m.rest.z < a.rest.z ? m : a)));      // (the nose wheel's own hinge: a door's hinge can lie further forward)
     const lowest = Math.min(...M.anchors.gear.map(p => p.y));
     check(`${id}: real gear down in flight: legs (${kinds.gear}), tyres (${kinds.tyre}) and doors (${kinds.door}) all drawn and all throwing shadow; tyres in rubber`, kinds.gear >= 3 && kinds.tyre >= 3 && kinds.door >= 3 && legs.every(m => m.mesh.visible && m.mesh.castShadow) && legs.filter(m => modelOf(m.name).material === 'tyre').every(m => m.mesh.material === jet.mats.tyre), JSON.stringify(kinds));
     check(`${id}: the landing lamp is lit while the gear is down (by day too), on the nose leg under the nose`, lamp.aOn.getX(4) === 1 && jet.lamps.visible && jet.lamps.material.uniforms.uOn.value === 0 && (M.moverByName[jet.landing?.on]?.rest.distanceTo(nose.rest) ?? 9) < 1e-6 && Math.abs(at.x) < 0.25 && at.y < nose.rest.y - 0.1 && at.y > lowest + 0.2 && at.z < nose.rest.z + 0.3 && at.z > nose.rest.z - 1.2, `${lamp.aOn.getX(4)} ${at.toArray().map(v => v.toFixed(2))} hinge ${nose.rest.toArray().map(v => v.toFixed(2))} ground ${lowest.toFixed(2)}`);
@@ -324,7 +324,7 @@ if (jet) {
       const clear = deg => {
         const a = deg * Math.PI / 180, eye = lampW.clone().add(new THREE.Vector3(Math.sin(a) * 14, -0.35, -Math.cos(a) * 14)), d = lampW.clone().sub(eye);
         ray.set(eye, d.clone().normalize()); ray.far = d.length() - 0.03;
-        return ray.intersectObjects(jet.body.group.children, true).length === 0;
+        return ray.intersectObjects(jet.body.group.children, true).filter(h => h.object.visible).length === 0;
       };
       const seen = [0, 10, -10, 25, -25, 45, -45].map(clear);
       check(`${id}: the landing lamp can be seen from dead ahead and a little low (nothing of the aircraft is in front of it)`, seen[0], seen.join());

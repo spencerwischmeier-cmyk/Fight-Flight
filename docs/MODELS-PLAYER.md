@@ -14,6 +14,25 @@ and `node tools/modeljetstest.node.mjs` (the five: every mover a closed solid fa
 moving its surface the right way, the wing's sweep, the far-off versions), `node tools/geartest.node.mjs` (all
 nine standing on their wheels).
 
+## Round 13: the ship's deck, and which side was hit
+
+**The hook** (`src/aircraft/hook.js`, table `HOOKS`: where its pivot is and how long it is): a banded shank in a dark slot under the tail, driven by
+the input `hook` (`flight.hook`, 0 to 1, about a second down). Up, it lies inside the skin and is not drawn; down, with the wheels on the deck its claw
+is 2 cm over it, so with the nose up on the way in it hangs lowest of all. `model.anchors.hook` is the claw's throat, down: where the wire is.
+**The catapult** (`flight.squat`, 0 to 1): the nose leg is in two pieces now. `noseFoot` (piston, link, axle) and `noseTyre` slide 0.15 m (`SQUAT`) up the
+leg. A mover can only turn, so they turn by a hair about a hinge 40 m away. `launchBar` swings down from the foot by two thirds of the way; not drawn at 0.
+`leanOnNose` (called in `Jet.update`) tips the whole aircraft about its main wheels, so that all of them stay on the deck: whoever moves the aircraft
+keeps `flight` level and does nothing about it. A new aircraft needs a line in `HOOKS`; without one it has no hook and its nose leg does not give.
+- Cost: 188 to 224 triangles an aircraft (the SF-26 paid with 26-sided wheels, was 30). In flight nothing; hook down one draw call; on the ground one more.
+- `m.only` in `src/jet-mount.js`: a mover drawn only while its own input is above 0. Test: `tools/hooktest.node.mjs`. See it: `'{"hook":1,"gear":1}'`,
+  `'{"squat":1,"gear":1}'` in softview.
+
+**Damage by side**: `jet.hurtSide` is 1 (the table as it stands: first hole in the right wing) or -1 (all of it mirrored: `mirrored(spot)`), chosen in
+`showHurt` when the first hole opens: from the missile's way (`combat.hitFrom`), else from where the nearest enemy is. It stays until the aircraft is
+whole again, and a replay keeps it. Both sides are cut ahead in one go (a piece has seven lists: whole, 1 to 3, 1 to 3 mirrored), so it costs
+nothing in the fight: up to 390 KB for all corners. LOOK's soot takes the same sign. In softview: `'{"hurt":3,"side":-1}'`.
+**Plates fly off** (`shed`) as a stage is reached: one or two a hole, in `combat.bits` (the fight's own loose pieces: no draw call of ours).
+
 ## Round 12: hit, and the small parts
 
 **Damage** (`src/aircraft/hurt.js`): three stages (`hurtStage(damage)`: from 20, 48 and 74 of 100). `Jet.update` calls

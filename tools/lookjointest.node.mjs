@@ -215,7 +215,7 @@ const wing = {
     const base = buildAircraft(a.id), own = !!base.anchors.gear?.length, n = base.movers.length, model = own ? base : madeUpGear(base, 0.3);
     const body = mountAircraft(model, mats, null), legs = body.movers.filter(m => m.gearOnly), pose = {};
     poseMovers(model, body.movers, { gear: 0 }, pose);
-    const up = legs.length >= 3 && legs.every(m => !m.mesh.visible) && body.movers.filter(m => !m.gearOnly).every(m => m.mesh.visible === !m.bayOnly);          // (nor is a weapon bay while it is shut)
+    const up = legs.length >= 3 && legs.every(m => !m.mesh.visible) && body.movers.filter(m => !m.gearOnly).every(m => m.mesh.visible === !(m.bayOnly || m.only));          // (nor is a weapon bay while it is shut)
     poseMovers(model, body.movers, { gear: 1 }, pose);
     body.group.updateMatrixWorld(true);
     if (own) {

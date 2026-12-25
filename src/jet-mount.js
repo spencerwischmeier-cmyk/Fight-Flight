@@ -277,8 +277,8 @@ export function mountAircraft(model, materials, glow) {
     // the undercarriage: a piece turned by `gear` and nothing else is not drawn at all while the gear is up (see
     // poseMovers), so no aircraft needs a wheel well. What hangs from such a piece (`parent`) goes with it.
     const by = Object.keys(mv.by ?? {}), wheels = mv.material === 'gear' || mv.material === 'tyre';
-    const gearOnly = by.every(k => k === 'gear') && (by.length > 0 || (wheels && !mv.parent));
-    movers.push({ name: mv.name, mesh: m, axis: mv.axis ?? new THREE.Vector3(1, 0, 0), gearOnly, bayOnly: by.length > 0 && by.every(k => k === 'bay') });
+    const only = mv.name === 'hook' || mv.name === 'launchBar' ? by[0] : null, gearOnly = !only && by.every(k => k === 'gear' || k === 'squat') && (by.length > 0 || (wheels && !mv.parent));
+    movers.push({ name: mv.name, mesh: m, axis: mv.axis ?? new THREE.Vector3(1, 0, 0), gearOnly, bayOnly: by.length > 0 && by.every(k => k === 'bay'), only });
   }
   // Where each piece of skin is on the aircraft, one triple a piece (an attribute that steps once an instance: a plain
   // drawing sees one instance, so every corner reads the same three numbers). The battle damage asks (src/jet-hurt.js).
@@ -297,7 +297,7 @@ export const topSpeedOf = flight => flight.topSpeed ?? 525 * (flight.tune?.top ?
 
 // How long each input takes to get where it is going, in seconds. The stick's surfaces are quick; the air brake,
 // the flaps and above all a swing wing are heavy things on jacks, and the nozzle's petals follow the engine.
-const TIME = { pitch: 0.07, roll: 0.07, yaw: 0.09, thrust: 0.35, brake: 0.55, flap: 0.9, sweep: 1.7, gear: 0.14, bay: 0.1 };
+const TIME = { pitch: 0.07, roll: 0.07, yaw: 0.09, thrust: 0.35, brake: 0.55, flap: 0.9, sweep: 1.7, gear: 0.14, bay: 0.1, hook: 0.45, squat: 0.1 };
 const BAY_OPEN = 0.9;               // how long the weapon bay stands open for a shot, in seconds
 // The undercarriage runs on jacks at one speed. The take-off film brings `flight.gear` from 1 to 0 evenly over
 // about two and a half seconds: the legs follow that number a moment behind (TIME.gear only rounds the start and the
@@ -308,9 +308,9 @@ export const GEAR_TRAVEL = 2.2;
 // What the pilot and the air are doing, as the inputs that turn the moving parts, eased so nothing snaps.
 export class Inputs {
   constructor() {
-    this.now = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0, gear: 0, bay: 0 };
-    this.vel = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0, gear: 0, bay: 0 };
-    this.want = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0, gear: 0, bay: 0 };
+    this.now = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0, gear: 0, bay: 0, hook: 0, squat: 0 };
+    this.vel = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0, gear: 0, bay: 0, hook: 0, squat: 0 };
+    this.want = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0, gear: 0, bay: 0, hook: 0, squat: 0 };
     this.fresh = true;                 // the next update jumps straight to where things should be
     this.jack = 0;                     // where the undercarriage's jacks have got to, on their way to what is asked
   }
@@ -327,6 +327,7 @@ export class Inputs {
     w.flap = 1 - smooth(0.30, 0.42, k);             // flaps and slats out for slow flight only
     w.gear = clamp01(flight.gear ?? 0);             // up in flight (the flight model has no wheels yet: it may say otherwise one day)
     w.bay = this.bayLeft > 0 ? 1 : clamp01(flight.bay ?? 0);
+    w.hook = clamp01(flight.hook ?? 0); w.squat = clamp01(flight.squat ?? 0);      // (the ship's deck: the hook let down, and the nose leg pulled down on the catapult)
     return w;
   }
   // move on by dt seconds; returns the eased inputs (the same object every time)
@@ -349,6 +350,8 @@ export class Inputs {
       v[k] = (v[k] - om * t) * e; x[k] = to + (d + t) * e;
     }
     if (w.bay === 0 && x.bay < 0.004) { x.bay = 0; v.bay = 0; }
+    if (w.hook === 0 && x.hook < 0.004) { x.hook = 0; v.hook = 0; }      // (fully up is exactly 0: it is then not drawn)
+    if (w.squat === 0 && Math.abs(x.squat) < 0.002) { x.squat = 0; v.squat = 0; }
     if (w.gear === 0 && x.gear < 0.002) { x.gear = 0; v.gear = 0; }      // (fully up is exactly 0: the legs are then not drawn)
     return x;
   }
@@ -394,7 +397,8 @@ export function poseMovers(model, movers, input, pose) {
   if (open) movers.skin.geometry.setDrawRange(0, down ? open.gear : bay ? open.bay : Infinity);          // (the skin over a well is at the end of its list: K.openings)
   for (const m of movers) {
     m.mesh.quaternion.setFromAxisAngle(m.axis, pose[m.name] ?? 0);
-    if (m.gearOnly) m.mesh.visible = down;         // (not drawn, and no shadow, while the gear is fully up)
+    if (m.only) m.mesh.visible = (input?.[m.only] ?? 0) > 0.001;      // (the hook in its slot, and the catapult's bar, until they are wanted)
+    else if (m.gearOnly) m.mesh.visible = down;         // (not drawn, and no shadow, while the gear is fully up)
     else if (m.bayOnly) m.mesh.visible = bay;       // (nor the weapon bay while it is shut; with the wheels down its skin is cut too, so its doors are)
   }
   return pose;

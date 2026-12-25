@@ -11,7 +11,8 @@ const ok = (cond, what) => { if (cond) { passed++; if (list) console.log('ok   '
 const DEG = Math.PI / 180;
 // (the undercarriage: a piece driven by `gear` alone. It is not a control surface, has a triangle budget of its own
 // and is checked standing on the ground by tools/geartest.node.mjs)
-const gearOnly = v => Object.keys(v.by).length === 1 && 'gear' in v.by;
+const slides = v => v.name === 'noseFoot' || v.name === 'noseTyre', deck = v => v.name === 'hook' || v.name === 'launchBar';          // (tools/hooktest.node.mjs looks after these)
+const gearOnly = v => (Object.keys(v.by).length === 1 && 'gear' in v.by) || slides(v) || v.name === 'launchBar';
 const bayOnly = v => Object.keys(v.by).length === 1 && 'bay' in v.by;          // (a weapon bay: not drawn either while it is shut)
 const gearTriangles = m => m.movers.filter(v => gearOnly(v) || bayOnly(v)).reduce((n, v) => n + v.geo.index.count / 3, 0);
 
@@ -63,6 +64,7 @@ for (const id of ['vg31', 'bw52', 'tb12', 'dl9', 'st44']) {
     // (the ribs inside a weapon bay's door leave out the faces that lie on the door: nobody can see them)
     ok(s.open < (v.name.startsWith('bayDoor') ? 0.1 : id === 'vg31' && v.name.startsWith('wing') ? 1e-2 : 1e-4), `${t} ${v.name} is a closed piece (${s.open.toExponential(1)})`);
     ok(s.vol > 0, `${t} ${v.name} faces outward (volume ${s.vol.toFixed(4)})`);
+    if (slides(v) || deck(v)) continue;
     const biggest = Math.max(...Object.values(v.by).flat().map(Math.abs));        // (a one-way drive is a pair)
     // (a leg, a tyre or a door rides a pin or a hinge rod that turns too, so that it can wait: what counts is all
     // of them together at gear 1; tools/geartest.node.mjs checks the waiting)

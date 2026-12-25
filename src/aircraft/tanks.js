@@ -93,7 +93,7 @@ export class Tanks {
     }));
     const C = this.game.combat;
     for (const l of this.loose) C?._spawn?.('puff', l.pos, l.vel.x * 0.9, l.vel.y * 0.9, l.vel.z * 0.9, 0.7, 0.5, 3.2);
-    this.game.sound?.play?.('switch'); this.game.haptics?.pulse?.(0.35, 0.5, 90);
+    this.game.sound?.play?.('tankDrop'); this.game.haptics?.pulse?.(0.35, 0.5, 90);
   }
   update(dt, studio, flight, flying) {
     if (!this.on && !this.loose) return;
