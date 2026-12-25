@@ -732,8 +732,13 @@ body.m-words #toast{visibility:hidden}
 .m-row .best i{display:block;margin-top:1px;font-style:normal;white-space:nowrap}      /* the best in any aircraft, under this aircraft's own */
 /* the missions: in landscape they stand two abreast, each with its line cut to fit, so the list needs no scrolling */
 @media (orientation:landscape) and (max-height:620px){.m-rows{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}.m-row>span:nth-child(2){min-width:0}.m-row .line{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+/* fourteen rows (round 12): the list keeps to the screen and scrolls by itself, its title and buttons always in sight; it fades out where there is more */
+#mission-list{max-height:calc(100vh - var(--gt) - var(--gb));max-height:calc(100dvh - var(--gt) - var(--gb))}
+#mission-list .m-rows{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;align-content:start;scroll-padding:30px 0}
+#mission-list .m-rows>*{flex:none}
+#mission-list .m-rows.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 34px),transparent);mask-image:linear-gradient(#000 calc(100% - 34px),transparent)}
 /* twelve rows now (round 10): on a phone held sideways the title and the buttons share one line above them; upright, each is a line shorter */
-@media (orientation:landscape) and (max-height:620px){#mission-list h2{grid-column:1;grid-row:2;align-self:start}#mission-list .sub+h2{margin-top:0}#mission-list .sub{grid-column:1;align-self:end;letter-spacing:.1em;white-space:nowrap}#mission-list .btns{grid-column:2;grid-row:1/3}#mission-list .btns .wide{padding:0 8px;letter-spacing:.1em}#mission-list .sub{grid-row:1}#mission-list .m-rows{grid-row:3}}
+@media (orientation:landscape) and (max-height:620px){#mission-list h2{grid-column:1;grid-row:2;align-self:start}#mission-list .sub+h2{margin-top:0}#mission-list .sub{grid-column:1;align-self:end;letter-spacing:.1em;white-space:nowrap}#mission-list .btns{grid-column:2;grid-row:1/3}#mission-list .btns .wide{padding:0 8px;letter-spacing:.1em}#mission-list .sub{grid-row:1}#mission-list .m-rows{grid-row:3}#mission-list{grid-template-rows:auto auto minmax(0,1fr)}}
 @media (orientation:portrait){#mission-list .btns{flex-wrap:nowrap;gap:8px}#mission-list .btns .wide{flex:1 1 0;min-width:0;padding:0 6px;font-size:11px;letter-spacing:.1em;line-height:1.15}}
 @media (orientation:portrait) and (max-height:900px){.m-rows{gap:6px}.m-row{min-height:46px;padding:3px 14px}.m-row>span:nth-child(2){min-width:0}.m-row .line{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.m-row .no{font-size:26px}.m-row .best b{font-size:23px}#mission-list{gap:10px}}
 .m-row .face,.m-row .face svg{display:block}.m-face{display:grid;grid-template-columns:auto 1fr;gap:0 14px;align-items:center}.m-face svg{grid-row:1/3}.m-face p:nth-of-type(1){align-self:end}.m-face p:nth-of-type(2){align-self:start}

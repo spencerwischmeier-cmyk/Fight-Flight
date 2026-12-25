@@ -1119,6 +1119,8 @@ function rivalRows(flown) {
   return list;
 }
 
+// The list fades out at its lower edge while there are rows below it.
+function moreRows() { ui.rows.classList.toggle('more', ui.rows.scrollTop + ui.rows.clientHeight < ui.rows.scrollHeight - 6); }
 function showList() {
   from = null;
   const rivals = side === 'rivals' && !!ui.flip;
@@ -1179,6 +1181,7 @@ function showList() {
   // the focus starts on the first mission not yet cleared; when every one is, on the daily sortie until it is won
   const todo = rivals ? (duels.findLast(x => x.unlocked) ?? duels[0]).id : list.find(x => x.unlocked && !x.cleared)?.id ?? (dayOf(diary(), daily().daily.key).won ? list[0].id : DAILY), first = [...ui.rows.children].find(b => (b.dataset.mission ?? DAILY) === todo) ?? ui.rows.firstElementChild;
   open('list', first);
+  ui.rows.scrollTop = 0; first?.scrollIntoView?.({ block: 'nearest' }); moreRows();
 }
 
 // The daily sortie's last seven days: a square a day, with the rank it was won with.
@@ -1217,9 +1220,10 @@ function showBrief(id) {
   ui.brLimits.textContent = `${LEVELS[lim.level].name}. ${lim.time ? `Time limit ${clock(lim.time)}. ` : ''}${lim.leaks ? `Lost if ${lim.leaks === 1 ? few.one.toLowerCase() + ' gets' : lim.leaks + ' ' + few.many + ' get'} through. ` : ''}${m.convoy ? 'Lost if every transport goes down. ' : ''}You can be shot down ${times}; once more and the ${m.rival ? 'duel' : 'mission'} is lost.`;
   // ships want rockets: say whether the player has them (they are bought in the hangar), and what to do without
   if (ui.brTip) {
+    const tips = hasShips(m) && !m.cruiser;          // (the Ironwake's escorts need not be sunk: no word about sinking ships)
     const rockets = game.progress?.owns?.('weapon', 'cinder') !== false;
-    ui.brTip.hidden = !hasShips(m);
-    ui.brTip.textContent = !hasShips(m) ? '' : rockets
+    ui.brTip.hidden = !tips;
+    ui.brTip.textContent = !tips ? '' : rockets
       ? 'Ships: carry Cinder rockets (Swap changes the special weapon, Switch arms it). No lock: point the nose and fire from close in.'
       : 'Ships: Cinder rockets are sold in the hangar, under Loadout. Without them missiles still work: four sink a cargo ship, six a warship.';
   }
@@ -1416,6 +1420,7 @@ export function install() {
   // Enter on the title screen means "Fly" to the keyboard controls; on this button it means this button
   campaign.addEventListener('keydown', e => { if (e.code === 'Enter') e.stopPropagation(); });
   ui.panel.addEventListener('click', e => { if (e.target.closest('button')) game.sound?.click(); });
+  ui.rows.addEventListener('scroll', moreRows, { passive: true }); globalThis.addEventListener?.('resize', () => { if (ui.list && !ui.list.hidden) moreRows(); });
   ui.rows.addEventListener('click', e => { const b = e.target.closest('button[data-mission]'); if (b && !b.disabled) showBrief(b.dataset.mission); else if (e.target.closest('button[data-daily]')) showBrief(DAILY); else if (e.target.closest('button[data-extra]')) { const x = e.target.closest('button[data-extra]'); if (!x.disabled) showBrief(x.dataset.extra); } else if (e.target.closest('button[data-prove]')) showProve(fliesFor(game.progress?.airframe)); });
   ui.pvPicks?.addEventListener('click', e => { const b = e.target.closest('button[data-course]'); if (b && !b.disabled) showProve(b.dataset.course); });
   ui.pvBack?.addEventListener('click', () => {
