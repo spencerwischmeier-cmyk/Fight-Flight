@@ -329,7 +329,7 @@ export class Hud {
       for (const e of game.enemies) {
         if (!e.alive || e === game.target || this._project(e.pos, camera).on) continue;
         const far = e.pos.distanceTo(flight.pos);
-        if (e.site && far > FAR_SITE) continue;          // (a far-off site gets neither a box nor an arrow)
+        if (e.site && (far > FAR_SITE || e.fort)) continue;          // (a far-off site gets neither a box nor an arrow)
         let d = far * far;          // (worked out the same way as below, so the last of the few is never a hair outside its own limit)
         for (let i = 0; i < n.length; i++) if (d < n[i]) { const t = n[i]; n[i] = d; d = t; }
       }
@@ -342,7 +342,7 @@ export class Hud {
       if (!e.alive) continue;
       const p = this._project(e.pos, camera), isT = e === game.target, locked = isT && game.locked;
       const dist = e.pos.distanceTo(flight.pos);
-      if (e.site && !isT && dist > FAR_SITE) continue;   // a ground site a long way off: the radar and the mission's own marker are enough
+      if (e.site && !isT && (dist > FAR_SITE || (e.fort && (dist > e.box || !p.on)))) continue;   // a ground site a long way off: the radar and the mission's own marker are enough
       e.sx = p.x; e.sy = p.y; e.on = p.on;
       const col = locked ? RED : isT ? AMBER : INK, veiled = isT && game.targetHidden;
       if (p.on) {

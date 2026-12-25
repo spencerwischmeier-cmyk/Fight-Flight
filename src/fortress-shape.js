@@ -1,0 +1,274 @@
+// The Nightwharf: an invented warship of the air, 216 m from wingtip to wingtip. This file is its shape and nothing
+// else (src/fortress.js flies it and fights it). Nose along -Z, right wing +X, up +Y, metres, true size.
+//
+// Layout: a long slab-sided hull with a control tower standing off to the RIGHT of its deck, one broad wing, six
+// separate engines hung well below it with room for a jet to fly between any two, two tall fins joined at the top by
+// a tailplane, and a lit hangar mouth in the stern. It is built in two halves (BREAK) because at the end its back breaks.
+//
+// Every corner carries `aTag`: which part of the ship it belongs to (0 is the ship itself; see PARTS), and how much of
+// its own light it gives. One material reads it, so a part can flash, burn black and crumple with no mesh of its own.
+import * as THREE from 'three';
+import { Part, hull, rowsOf, panel, tone } from './enemy-shapes.js';
+
+export const NAME = 'Nightwharf';
+export const SPAN = 216, BREAK = 26;
+export const TOP_TRIANGLES = 25000;
+
+const TOP = [0.215, 0.235, 0.250], BOT = [0.330, 0.345, 0.355], DECK = [0.140, 0.145, 0.150], STEEL = [0.30, 0.31, 0.32];
+const RUST = [0.40, 0.105, 0.035], CREAM = [0.62, 0.58, 0.46], DARK = [0.018, 0.018, 0.022], METAL = [0.13, 0.12, 0.11];
+const WARM = [1, 0.62, 0.27], COLD = [0.55, 0.85, 1], EMBER = [1, 0.27, 0.05];
+
+// ---------------------------------------------------------------- where everything is
+// The hull's sections: [z, half-width, up, down, centre y, squareness]
+const FORE = [[-82, 9.4, 1.5, 2.6, 2.4, 5], [-76, 11.4, 2.6, 5.2, 2.6, 5], [-62, 13.2, 4.6, 8, 2.4, 5], [-42, 14, 6.4, 9.4, 1.6, 5], [-10, 14, 7.6, 10, 0.8, 5], [BREAK, 14, 7.8, 9.8, 0.6, 5]];          // (a chisel of a bow, as wide as a ship's deck)
+const AFT = [[BREAK, 14, 7.8, 9.8, 0.6, 5], [48, 13.2, 7.4, 8.8, 0.9, 5], [68, 12, 6.8, 6.6, 1.5, 5], [80, 11.4, 6.2, 5.2, 2.1, 5.4]];
+// A second hull slung under the first, fore of the wing's middle to under the stern turret: [half-width, front, back, foot]
+const KEEL = { w: 6.2, z0: -52, z1: 30, foot: -15.6 };
+// the plates that stand across the wingtips: [out from the tip, leading edge, trailing edge, thickness], up and down
+const PLATE_UP = [[0, 10, 30, 1.5], [12, 20, 32, 0.8]], PLATE_DOWN = [[0, 11, 30, 1.5], [8, 18, 30, 0.8]];
+// The wing: [metres out from its root, leading edge z, trailing edge z, thickness]; the root is at (12, 2), drooping 2 degrees
+const WING = [[0, -36, 25, 7.6], [28, -23, 24, 5.8], [60, -5, 22, 4.2], [96, 15, 27, 1.8]], ROOT = [12, 2], DROOP = -2 * Math.PI / 180;
+const FIN = [[0, 46, 78, 2.6], [26, 62, 82, 1.4]], CANT = 78 * Math.PI / 180;
+const ENGINE_X = [39, 70, 98], NAC_R = 4.7;
+
+const at = (st, s, i) => { let k = 0; while (k < st.length - 2 && s > st[k + 1][0]) k++; const a = st[k], b = st[k + 1], t = Math.min(1, Math.max(0, (s - a[0]) / (b[0] - a[0]))); return a[i] + (b[i] - a[i]) * t; };
+const wingAt = x => { const s = (Math.abs(x) - ROOT[0]) / Math.cos(DROOP); return { s, y: ROOT[1] + Math.sin(DROOP) * s, lead: at(WING, s, 1), trail: at(WING, s, 2), thick: at(WING, s, 3) }; };
+const nacelle = x => { const w = wingAt(x), z0 = w.lead - 13, len = Math.abs(x) > 90 ? 32 : 38; return { x, y: w.y - w.thick / 2 - 8.4, z0, z1: z0 + len }; };
+const NACELLES = [-ENGINE_X[2], -ENGINE_X[1], -ENGINE_X[0], ENGINE_X[0], ENGINE_X[1], ENGINE_X[2]].map(nacelle);
+// the hull's section at a place along it, and how far out its side stands at a height
+const secAt = z => { const R = z < BREAK ? FORE : AFT, o = []; for (let i = 0; i < 6; i++) o.push(at(R, z, i)); return o; };
+const sideAt = (z, y) => { const r = secAt(z), d = y - r[4], h = d >= 0 ? r[2] : r[3], u = Math.min(1, Math.abs(d) / h); return r[1] * Math.pow(1 - Math.pow(u, r[5]), 1 / r[5]); };
+const deckAt = z => { const r = secAt(z); return r[4] + r[2]; };
+const keelAt = z => { const r = secAt(z); return r[4] - r[3]; };
+
+// The parts that can be shot away. at: its middle; up: 1 stands on top, -1 hangs underneath (which half of the sky a
+// turret can reach); half: which half of the ship carries it when the back breaks.
+const wt = x => { const w = wingAt(x); return w.y + w.thick * 0.42; };
+export const PARTS = [
+  { kind: 'turret', at: [0, deckAt(-58) + 1.6, -58], up: 1 },
+  { kind: 'turret', at: [0, deckAt(58) + 1.6, 58], up: 1 },
+  { kind: 'turret', at: [-55, wt(55) + 1.7, 4], up: 1 },
+  { kind: 'turret', at: [55, wt(55) + 1.7, 4], up: 1 },
+  { kind: 'turret', at: [0, KEEL.foot - 1.4, -38], up: -1 },
+  { kind: 'turret', at: [0, keelAt(48) - 1.4, 48], up: -1 },
+  { kind: 'launcher', at: [-23, wt(23) + 1, -6], up: 1 },
+  { kind: 'launcher', at: [23, wt(23) + 1, -6], up: 1 },
+  { kind: 'launcher', at: [0, deckAt(40) + 1, 39], up: 1 },
+  { kind: 'radar', at: [6.5, 33.5, -9], up: 1 },
+  ...NACELLES.map(n => ({ kind: 'engine', at: [n.x, n.y, (n.z0 + n.z1) / 2], up: 0, nozzle: [n.x, n.y, n.z1 - 0.6] })),
+  { kind: 'core', at: [0, deckAt(12) + 2.2, 12], up: 1 },
+].map((p, i) => ({ ...p, tag: i + 1, half: p.at[2] < BREAK ? 0 : 1, name: '' }));
+export const CORE = PARTS.length - 1;
+export const HANGAR = [0, 1.5, 84];          // just outside the hangar's mouth
+export const LAMPS = { left: [-107.5, wingAt(107).y, 21], right: [107.5, wingAt(107).y, 21], top: [6.5, 39, -9], tail: [0, 34, 79] };
+
+// Is a point (the ship's own metres) inside the ship, or within `pad` of it? What stops a round, and what a jet flies
+// into. The real outline, part by part: the gaps between the engines, under the wing and between the fins are open.
+export function solid(x, y, z, pad = 0) {
+  const ax = Math.abs(x);
+  if (ax > 109 + pad || y > 40 + pad || y < -20 - pad || z < -83 - pad || z > 86 + pad) return false;
+  if (z > -82 - pad && z < 80 + pad) {          // the hull
+    const zz = Math.min(80, Math.max(-82, z)), r = secAt(zz), d = y - r[4], h = (d >= 0 ? r[2] : r[3]) + pad, w = r[1] + pad;
+    if (Math.abs(d) < h && ax < w && Math.pow(ax / w, r[5]) + Math.pow(Math.abs(d) / h, r[5]) < 1) return true;
+  }
+  if (ax < KEEL.w + pad && y < -6 && y > KEEL.foot - pad && z > KEEL.z0 - pad && z < KEEL.z1 + pad) return true;
+  if (Math.abs(ax - 108) < 1 + pad * 0.8 && y > -10.5 - pad && y < 11 + pad && z > 12 + Math.abs(y + 1.4) * 0.8 - pad && z < 31 + pad) return true;
+  if (ax > 10) {          // the wing (a flat six-sided section: thickest a third of the way back) and the engines
+    const w = wingAt(ax), c = (z - w.lead + pad) / (w.trail - w.lead + 2 * pad);
+    if (ax < 108 + pad && c > 0 && c < 1 && Math.abs(y - w.y) < w.thick / 2 * Math.min(1, c / 0.18, (1 - c) / 0.5) + pad * 0.8) return true;
+    for (let i = 3; i < 6; i++) {
+      const n = NACELLES[i], dx = ax - n.x;
+      if (Math.abs(dx) > NAC_R + pad || z < n.z0 - pad || z > n.z1 + pad) continue;
+      const dy = y - n.y, r = NAC_R + pad;
+      if (dx * dx + dy * dy < r * r) return true;
+      if (dy > 0 && y < w.y && Math.abs(dx) < 0.9 + pad * 0.7 && z > n.z0 + 9 - pad && z < n.z1 - 6 + pad) return true;          // its pylon
+    }
+  }
+  if (y > 6) {
+    if (Math.abs(x - 6.5) < 4.6 + pad && z > -30 - pad && z < 2 + pad && y < 16 + pad) return true;          // the tower
+    if (Math.abs(x - 6.5) < 4.8 + pad && z > -23 - pad && z < -2 + pad && y < 26.5 + pad) return true;
+    const s = (y - 5) / Math.sin(CANT);          // the fins and the plane across their tops
+    if (s < 26 + pad && Math.abs(ax - (9.5 + Math.cos(CANT) * s)) < 1.3 + pad * 0.8 && z > at(FIN, s, 1) - pad && z < at(FIN, s, 2) + pad) return true;
+    if (Math.abs(y - 30.6) < 1 + pad * 0.8 && ax < 34 + pad && z > 63 + (ax > 15 ? (ax - 15) * 0.4 : 0) - pad && z < 82 + pad) return true;
+  }
+  return false;
+}
+
+// ---------------------------------------------------------------- building it
+class Piece { constructor() { this.p = []; this.c = []; this.i = []; }
+  quad(a, b, c, d, col) { const n = this.p.length / 3; for (const v of [a, b, c, d]) { this.p.push(v[0], v[1], v[2]); this.c.push(col[0], col[1], col[2]); } this.i.push(n, n + 1, n + 2, n, n + 2, n + 3); return this; } }
+// a block standing on (x, y, z), its top `t` as big as its foot (sloping sides make a hull's blocks look built, not stacked)
+function block(x, y, z, w, h, l, col, t = 1, top = col, tz = t) {
+  const P = new Piece(), a = w / 2, b = l / 2, c = a * t, d = b * tz, f = h >= 0;
+  const L = [[x - a, y, z - b], [x + a, y, z - b], [x + a, y, z + b], [x - a, y, z + b]], U = [[x - c, y + h, z - d], [x + c, y + h, z - d], [x + c, y + h, z + d], [x - c, y + h, z + d]];
+  const q = (p0, p1, p2, p3, k) => (f ? P.quad(p0, p1, p2, p3, k) : P.quad(p3, p2, p1, p0, k));
+  q(U[3], U[2], U[1], U[0], top); q(L[0], L[1], L[2], L[3], col);
+  for (let k = 0; k < 4; k++) { const j = (k + 1) % 4; q(L[k], U[k], U[j], L[j], col); }
+  return Part.prototype.seal.call(P);          // (whichever way it was asked for, its faces look outward)
+}
+// a drum: an upright ring of blocks' worth of sides; r0 at the foot, r1 at the top
+function drum(x, y, z, r0, r1, h, col, n = 16, top = col, inner = 0, floor = DARK) {
+  const P = new Piece(), f = h >= 0, q = (a, b, c, d, k) => (f ? P.quad(a, b, c, d, k) : P.quad(d, c, b, a, k));
+  const on = (r, yy, k) => { const a = k / n * Math.PI * 2; return [x + Math.cos(a) * r, yy, z + Math.sin(a) * r]; };
+  for (let k = 0; k < n; k++) {
+    q(on(r0, y, k), on(r1, y + h, k), on(r1, y + h, k + 1), on(r0, y, k + 1), col);
+    if (inner) {
+      q(on(r1, y + h, k), on(inner, y + h, k), on(inner, y + h, k + 1), on(r1, y + h, k + 1), top);
+      q(on(inner, y + h, k), on(inner, y + 0.2, k), on(inner, y + 0.2, k + 1), on(inner, y + h, k + 1), DARK);
+      q(on(inner, y + 0.2, k), [x, y + 0.2, z], [x, y + 0.2, z], on(inner, y + 0.2, k + 1), floor);
+    } else q(on(r1, y + h, k), [x, y + h, z], [x, y + h, z], on(r1, y + h, k + 1), top);
+  }
+  return Part.prototype.seal.call(P);
+}
+const tag = (P, part = 0, glow = 0) => { for (const q of Array.isArray(P) ? P : [P]) { q.part = part; q.glow = glow; } return P; };
+// Pieces into one mesh: place, normal, paint and tag. (No uv: nothing on the ship is painted from a picture.)
+function merge(list) {
+  let nv = 0, ni = 0;
+  for (const P of list) { nv += P.p.length / 3; ni += P.i.length; }
+  const pos = new Float32Array(nv * 3), col = new Float32Array(nv * 3), tg = new Float32Array(nv * 2), idx = new (nv > 65535 ? Uint32Array : Uint16Array)(ni);
+  let v = 0, o = 0;
+  for (const P of list) {
+    pos.set(P.p, v * 3); col.set(P.c, v * 3);
+    for (let k = 0; k < P.p.length / 3; k++) { tg[(v + k) * 2] = P.part ?? 0; tg[(v + k) * 2 + 1] = P.glow ?? 0; }
+    for (let k = 0; k < P.i.length; k++) idx[o + k] = P.i[k] + v;
+    v += P.p.length / 3; o += P.i.length;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('aTag', new THREE.BufferAttribute(tg, 2));
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  g.computeVertexNormals(); g.computeBoundingSphere();
+  return g;
+}
+
+// A row of windows along the hull's side, following its skin; a third of them dark
+function windows(out, z0, z1, y, side, step = 2.4, h = 0.8) {
+  for (let z = z0, k = 0; z < z1; z += step, k++) {
+    const r = (k * 7 + Math.round(y * 3) + (side > 0 ? 3 : 0)) % 11, lit = r > 3;
+    if (r === 0) continue;
+    const e = 0.07, P = new Piece(), w = 1.3, a = side * (sideAt(z, y) + e), b = side * (sideAt(z + w, y) + e), c = side * (sideAt(z + w, y + h) + e), d = side * (sideAt(z, y + h) + e);
+    const q = [[a, y, z], [b, y, z + w], [c, y + h, z + w], [d, y + h, z]];
+    P.quad(...(side > 0 ? [q[3], q[2], q[1], q[0]] : q), lit ? WARM : DARK);
+    out.push(tag(P, 0, lit ? 0.9 + (r % 3) * 0.5 : 0));
+  }
+}
+// a lit strip on a block's side: (x, y, z) its middle, facing +x or -x (`side`) or, with side 0, ahead (-z)
+function strip(out, x, y, z, l, h, side, col, glow, gaps = 0) {
+  const n = gaps || 1, w = l / n;
+  for (let k = 0; k < n; k++) {
+    const m = -l / 2 + (k + 0.5) * w, a = m - w * (gaps ? 0.38 : 0.5), b = m + w * (gaps ? 0.38 : 0.5), P = new Piece();
+    if (side > 0) P.quad([x, y + h / 2, z + a], [x, y + h / 2, z + b], [x, y - h / 2, z + b], [x, y - h / 2, z + a], col);
+    else if (side < 0) P.quad([x, y - h / 2, z + a], [x, y - h / 2, z + b], [x, y + h / 2, z + b], [x, y + h / 2, z + a], col);
+    else P.quad([x + a, y + h / 2, z], [x + b, y + h / 2, z], [x + b, y - h / 2, z], [x + a, y - h / 2, z], col);
+    out.push(tag(P, 0, glow));
+  }
+}
+// a flat mark painted on the deck
+const mark = (x, z, w, l, col, lift = 0.09) => { const P = new Piece(), y0 = deckAt(z - l / 2) + lift, y1 = deckAt(z + l / 2) + lift; return P.quad([x - w / 2, y1, z + l / 2], [x + w / 2, y1, z + l / 2], [x + w / 2, y0, z - l / 2], [x - w / 2, y0, z - l / 2], col); };
+
+// A missile launcher: a raised deck house with eight cells, a red cover on each
+function launcher(part, far) {
+  const [x, y, z] = part.at, out = [];
+  if (far) return [block(x, y - 2.2, z, 9, 4, 13, STEEL, 0.9)];
+  out.push(block(x, y - 2.6, z, 10.4, 2.6, 15, TOP, 0.9, DECK), block(x, y, z, 8.8, 1.7, 13, STEEL, 0.95, DECK));
+  for (let i = 0; i < 2; i++) for (let j = 0; j < 4; j++) out.push(block(x + (i - 0.5) * 4, y + 1.7, z + (j - 1.5) * 3.05, 3, 0.5, 2.3, j % 2 ? RUST : CREAM, 0.85, RUST), block(x + (i - 0.5) * 4, y + 2.2, z + (j - 1.5) * 3.05, 1.6, 0.2, 1, DARK, 0.9));
+  out.push(block(x, y, z + 7.2, 5, 2.6, 1.6, DECK, 0.7));
+  return out;
+}
+
+// One half of the ship (0 the fore half with the wing, tower and engines; 1 the stern with the fins and the hangar).
+export function buildFortressHull(half = 0, far = false) {
+  const out = [], body = tone(TOP, BOT), n = far ? 8 : 28;
+  const put = (P, part, glow) => { for (const q of Array.isArray(P) ? P : [P]) out.push(tag(q, part, glow)); };
+  if (half === 0) {
+    put(hull(rowsOf(FORE, far, 4), n, body, far, { bands: far ? null : [[-99, RUST], [-79, body]] }));
+    put(block(0, -9.6, (KEEL.z0 + KEEL.z1) / 2, KEEL.w * 2.2, KEEL.foot + 9.6, KEEL.z1 - KEEL.z0, BOT, 0.86, DECK, 0.86));
+    for (const mx of [1, -1]) {
+      put(panel(ROOT, -2, WING, TOP, BOT, far, mx));
+      const tip = [107.6, wingAt(108).y];
+      put(panel(tip, 90, PLATE_UP, RUST, RUST, far, mx)); put(panel(tip, -90, PLATE_DOWN, TOP, TOP, far, mx));
+      if (!far) {
+        // the wing's red tips and cream stripe, the covers of its flap tracks, a walkway along its back, a line of lamps under it
+        for (const x of [31, 47, 62, 84]) { const w = wingAt(x); put(block(mx * x, w.y - w.thick * 0.18, w.trail - 6, 1.5, -1.7, 15, BOT, 0.5)); }
+        for (const x of [18, 32, 47, 63, 78, 90]) { const w = wingAt(x); put(block(mx * x, w.y + w.thick * 0.38, w.lead + (w.trail - w.lead) * 0.36, 7, 0.55, (w.trail - w.lead) * 0.16, DECK, 0.86)); }
+        for (const x of [27, 54.5, 84]) { const w = wingAt(x); put(block(mx * x, w.y - w.thick * 0.42, w.lead + 11, 0.7, -0.5, 0.7, WARM), 0, 2.4); }
+              }
+    }
+    NACELLES.forEach((e, k) => {
+      const p = PARTS.findIndex(q => q.kind === 'engine') + 1 + k, L = e.z1 - e.z0, w = wingAt(e.x);
+      const R = [[0, 0.86], [0.05, 0.97], [0.18, 1], [0.45, 1], [0.7, 0.96], [0.88, 0.82], [1, 0.72]].map(([t, f]) => [e.z0 + L * t, NAC_R * f, NAC_R * f, NAC_R * f, e.y, 2.15]);
+      put(hull(rowsOf(R, far, 2), far ? 6 : 22, tone(TOP, BOT), far, { x: e.x, mouth: 3.5, nozzle: 5, bands: [[-999, STEEL], [e.z0 + L * 0.05, RUST], [e.z0 + L * 0.18, tone(TOP, BOT)], [e.z0 + L * 0.88, METAL]] }), p);
+      put(panel([e.x, e.y + NAC_R * 0.9], 90, [[0, e.z0 + 8, e.z1 - 5, 2], [w.y - e.y - NAC_R * 0.9, e.z0 + 11, e.z1 - 2, 1.7]], TOP, TOP, far), p);
+      if (far) return;
+      // a spinner in the mouth, two cowling doors, a vent and a heat-stained collar
+      put(hull([[e.z0 + 1.4, 1.5, 1.5, 1.5, e.y], [e.z0 + 3.4, 2.1, 2.1, 2.1, e.y]], 12, STEEL, false, { x: e.x, nose: [e.x, e.y, e.z0 - 0.2] }), p);
+      for (let b = 0; b < 8; b++) { const a = b * Math.PI / 4, P = new Piece(), c = Math.cos(a), s = Math.sin(a), z = e.z0 + 3.2, r = NAC_R * 0.82; P.quad([e.x + c * 1.6 - s * 0.7, e.y + s * 1.6 + c * 0.7, z], [e.x + c * r - s * 0.9, e.y + s * r + c * 0.9, z - 0.7], [e.x + c * r + s * 0.9, e.y + s * r - c * 0.9, z], [e.x + c * 1.6 + s * 0.7, e.y + s * 1.6 - c * 0.7, z + 0.4], METAL); put(P, p); }
+      for (const s of [1, -1]) { put(block(e.x + s * (NAC_R - 0.15), e.y - 1.6, e.z0 + L * 0.42, 0.7, 3.2, L * 0.22, STEEL, 0.8), p); }
+      put(block(e.x, e.y - NAC_R + 0.25, e.z0 + L * 0.5, 2.4, -0.9, L * 0.3, DECK, 0.7), p);
+    });
+    // the tower, three steps of it, and its bridge
+    if (far) { put(block(6.5, 7, -14, 9.2, 9, 32, TOP, 0.9)); put(block(6.5, 16, -12.5, 8, 10.5, 20, BOT, 0.9)); put(block(6.5, 26, -9, 1.4, 7, 1.4, DARK)); }
+    else {
+      put(block(6.5, 7, -14, 9.4, 9, 32, TOP, 0.92, DECK, 0.95)); put(block(6.5, 16, -12.5, 8.2, 6, 21, BOT, 0.92, DECK, 0.92));
+      put(block(6.5, 22, -13, 9.6, 3.7, 12.5, TOP, 0.94, DECK, 0.94)); put(block(6.5, 25.7, -10, 4.4, 1.7, 6, BOT, 0.8));
+      put(block(6.5, 27.4, -9, 1.5, 5, 1.5, STEEL, 0.75)); put(block(6.5, 30, -4.8, 0.5, 9, 0.5, DARK, 0.4)); put(block(4.2, 25.7, -16, 0.35, 8, 0.35, DARK, 0.4)); put(block(8.9, 25.7, -15, 0.35, 6.5, 0.35, DARK, 0.4));
+      strip(out, 6.5, 24.3, -19.35, 8.4, 1.3, 0, COLD, 1.6, 7); strip(out, 11.23, 24.3, -13, 10.6, 1.1, 1, COLD, 1.4, 8); strip(out, 1.77, 24.3, -13, 10.6, 1.1, -1, COLD, 1.4, 8);
+      for (const y of [18.2, 20.4]) { const o = (y - 16) * 0.055; strip(out, 10.67 - o, y, -12.5, 17, 0.7, 1, WARM, 1.3, 11); strip(out, 2.33 + o, y, -12.5, 17, 0.7, -1, WARM, 1.3, 11); }
+      for (const y of [10.6, 13.4]) { const o = (y - 7) * 0.042; strip(out, 11.27 - o, y, -14, 27, 0.7, 1, WARM, 1.1, 14); strip(out, 1.73 + o, y, -14, 27, 0.7, -1, WARM, 1.1, 14); }
+      put(drum(6.5, 7.5, 5.5, 2.4, 2, 5.5, METAL, 12, DARK)); put(block(11.8, 7, -26, 2, 4, 3, DECK, 0.8));
+      // the bow: a lit gallery under its brow, a rust-red chin, aerials
+      for (const s of [1, -1]) { windows(out, -74, 24, 3.4, s, 2.7); windows(out, -58, -37, -3.4, s, 2.7); windows(out, -40, 22, -6.4, s, 3.1); put(block(s * 3, deckAt(-70), -70, 0.3, 6, 0.3, DARK, 0.4));
+        // a gallery along each flank, ribs over it, and the wing's root fairing
+        put(block(s * 14, -1.6, -46, 2.6, 2.4, 30, BOT, 0.75, DECK)); for (let z = -58; z < -32; z += 5) put(block(s * 14.7, -2, z, 1.6, 3.4, 0.8, STEEL, 0.8));
+        put(block(s * 13.6, -7, 4, 3.4, 5, 30, TOP, 0.6, BOT)); }
+      // the deck: a landing strip down the left, hatches, blowers
+      put(mark(-6, -36, 0.5, 54, CREAM)); put(mark(-1.2, -36, 0.5, 30, CREAM)); for (let z = -60; z < -12; z += 8) put(mark(-3.6, z, 0.5, 4, CREAM));
+      for (const [x, z, w, l, h] of [[-7.5, 1, 4, 6, 1.6], [-8, -14, 3, 5, 1.1], [-7.6, 20, 3.4, 5, 1.8], [7.6, 20, 3.4, 5, 1.8], [0, -44, 5, 6, 0.6], [5, -40, 3, 4, 1.4]]) put(block(x, deckAt(z) - 0.5, z, w, h + 0.5, l, DECK, 0.85, STEEL));
+      // a keel under the belly, a landing lamp row on it, a chin gondola
+      for (let z = -44; z <= 24; z += 6.8) for (const s of [1, -1]) put(block(s * 3.6, KEEL.foot, z, 0.7, -0.35, 0.7, WARM), 0, 2);
+      for (const s of [1, -1]) { strip(out, s * 6.45, -12.6, -11, 74, 0.9, s, WARM, 1.2, 26); for (let z = -48; z < 28; z += 7.6) put(block(s * 6.5, -15.2, z, 1, 5.4, 0.7, STEEL, 0.8)); }
+      strip(out, 0, -12.6, KEEL.z0 + 1.2, 9, 1.3, 0, COLD, 1.4, 6);
+      strip(out, 0, 2.1, -82.12, 15, 0.9, 0, COLD, 1.5, 9);
+    }
+    // the pit over the core: a drum with the heart of the ship glowing at the bottom of it (two leaves lie over it until it opens)
+    const c = PARTS[CORE].at;
+    put(drum(0, deckAt(12) - 1.2, 12, 7.4, 6.8, 3.8, STEEL, far ? 8 : 24, RUST, far ? 0 : 5.6), CORE + 1);
+    if (!far) { put(drum(0, c[1] - 2.4, 12, 3.4, 2.4, 1.8, EMBER, 12, [1, 0.75, 0.4]), CORE + 1, 3.2); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; put(block(Math.cos(a) * 4.4, c[1] - 2.6, 12 + Math.sin(a) * 4.4, 0.9, 1.9, 0.9, EMBER, 0.7), CORE + 1, 1.6); } }
+  } else {
+    put(hull(rowsOf(AFT, far, 4), n, body, far, { nozzle: 26, bands: far ? null : [[-99, body], [76, RUST]] }));
+    for (const mx of [1, -1]) {
+      put(panel([9.5, 5], 78, FIN, TOP, BOT, far, mx));
+      if (!far) { const s = 24, x = 9.5 + Math.cos(CANT) * s; put(block(mx * (x + 0.2), 5 + Math.sin(CANT) * s, 80.5, 1.6, 1.4, 5, RUST, 0.7)); }
+    }
+    // the plane across the tops of the fins
+    for (const mx of [1, -1]) put(panel([0, 30.6], 0, [[0, 63, 81, 1.9], [15, 63, 81, 1.8], [34, 71, 82, 0.8]], TOP, BOT, far, mx));
+    if (!far) {
+      for (const s of [1, -1]) { windows(out, 30, 74, 3.6, s, 2.7); windows(out, 30, 60, -4.6, s, 3.1); put(block(s * 12.6, -2, 49, 2.4, 2.8, 30, BOT, 0.7, DECK)); for (let z = 36; z < 64; z += 5) put(block(s * 13.1, -2.5, z, 1.6, 3.8, 0.8, STEEL, 0.8)); }
+      for (const [x, z, w, l, h] of [[-7, 31, 4, 5, 1.2], [7, 31, 4, 5, 1.2], [-6, 49, 3, 4, 1.5], [6, 49, 3, 4, 1.5]]) put(block(x, deckAt(z) - 0.5, z, w, h + 0.5, l, DECK, 0.85, STEEL));
+      put(block(0, keelAt(40) + 1, 40, 5, -2.6, 24, BOT, 0.6, DECK, 0.85));
+      // inside the hangar: a floor with cream edges, lamps along its roof and walls, a red line round the mouth
+      put(block(0, -1.9, 67, 13.5, 0.4, 25.5, STEEL)); for (const s of [1, -1]) { put(block(s * 6.2, -1.45, 67, 0.4, 0.08, 25, CREAM), 0, 0.35); strip(out, s * 7.5, 1.6, 67, 23, 0.5, -s, WARM, 2.6, 8); }
+      for (let z = 57; z < 80; z += 4.5) put(block(0, 5.7, z, 7, -0.25, 0.9, WARM), 0, 2.8);
+    }
+  }
+  for (const p of PARTS) if (p.kind === 'launcher' && p.half === half) put(launcher(p, far), p.tag);
+  // (where the back breaks: red-hot when it is torn open, shut away inside the ship until then)
+  const r = secAt(BREAK), P = new Piece(), s = half ? -1 : 1, z = BREAK + s * 0.02, k = 0.86;
+  P.quad(...(s > 0 ? [[-r[1] * k, -r[3] * k, z], [r[1] * k, -r[3] * k, z], [r[1] * k, r[2] * k, z], [-r[1] * k, r[2] * k, z]] : [[-r[1] * k, r[2] * k, z], [r[1] * k, r[2] * k, z], [r[1] * k, -r[3] * k, z], [-r[1] * k, -r[3] * k, z]]), EMBER);
+  if (!far) put(P, 0, 1.1);
+  return merge(out);
+}
+
+// The pieces that move by themselves, each modelled about its own pivot: a turret's house, its pair of barrels (along
+// -Z), the radar's dish and one leaf of the core's cover (hinged along its -X edge).
+export function buildFortressPiece(what) {
+  const o = [];
+  if (what === 'house') { o.push(drum(0, -1.8, 0, 4.4, 4.2, 1.2, STEEL, 16), block(0, -0.6, 0.6, 6.2, 3, 7, TOP, 0.72, DECK, 0.8), block(0, 2.4, 1.6, 1.6, 0.9, 1.8, STEEL, 0.7), block(-2.4, 0.2, 3.4, 1, 1.6, 2, RUST, 0.8), block(2.4, 0.2, 3.4, 1, 1.6, 2, RUST, 0.8)); strip(o, 0, 1.5, -2.35, 1.6, 0.35, 0, COLD, 0, 1); }
+  else if (what === 'barrels') for (const s of [1, -1]) { o.push(block(s * 1.25, -0.6, -2.6, 1.3, 1.2, 4, STEEL, 0.85), block(s * 1.25, -0.32, -7.6, 0.62, 0.64, 8, DARK, 0.9), block(s * 1.25, -0.45, -11.6, 0.9, 0.9, 1.3, METAL, 0.9)); }
+  else if (what === 'dish') {
+    // a wide lattice bow, backed by a frame, on a stub that turns
+    for (let k = -4; k <= 4; k++) { const z = -0.09 * k * k; o.push(block(k * 1.6, -2.3 + Math.abs(k) * 0.25, z, 1.5, 4.6 - Math.abs(k) * 0.5, 0.35, k % 2 ? CREAM : BOT)); }
+    o.push(block(0, -0.4, 1, 12, 0.7, 0.7, STEEL), block(0, -3, 0.9, 1.4, 3, 1.4, METAL), block(0, -0.3, -3.4, 0.6, 0.6, 4.6, DARK));
+  } else o.push(block(3.1, 0, 0, 6.2, 0.9, 11.6, TOP, 0.94, RUST), block(3.1, 0.9, 0, 3.2, 0.5, 8.4, STEEL, 0.8), block(0.4, -0.3, -3.6, 0.9, 1.3, 1.6, METAL), block(0.4, -0.3, 3.6, 0.9, 1.3, 1.6, METAL));
+  const g = merge(o); g.deleteAttribute('aTag');
+  return g;
+}
