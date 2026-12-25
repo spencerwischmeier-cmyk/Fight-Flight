@@ -203,7 +203,7 @@ export const GROUND_MAIN = /* glsl */`
         pave *= bold * (0.82 + 0.36 * grain) * (0.84 + 0.32 * patchy) * mix(1.0, 0.80 + 0.40 * tone, slabs);
         // a slab in thirty broken out and laid again in tar or in new concrete; and rain has carried dirt along the joints
         float mend = step(0.965, dice(id + 31.0)) * slabs * step(0.35, at.x) * step(at.x, 7.1) * step(0.3, at.y) * step(at.y, 5.2) * (1.0 - smoothstep(1.0, 4.0, W));
-        pave = mix(pave, (die < 0.6 ? vec3(0.058) : vec3(0.27, 0.262, 0.24)) * (0.55 + 0.45 * stone), 0.85 * mend);
+        pave = mix(pave, (die < 0.6 ? vec3(0.12) : vec3(0.27, 0.262, 0.24)) * (0.55 + 0.45 * stone), 0.85 * mend);
         float hem = exp(-min(min(at.x, cell.x - at.x), min(at.y, cell.y - at.y)) / 0.28) * slabs * near;
         pave *= 1.0 - 0.30 * hem * (0.5 + grain);
         // chipped corners along the joints show their pale stones

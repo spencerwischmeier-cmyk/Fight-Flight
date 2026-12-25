@@ -5,7 +5,7 @@
 // Every recording is looked for by name in src/sounds.js: one that is not there yet gives way to its stand-in, or to nothing (docs/SOUND.md, "Places").
 import { game } from './game.js';
 import { SFX } from './sounds.js';
-import * as CREW from './base-crew.js';
+let CREW = {}; import('./base-crew.js').then(m => { CREW = m; }, () => {});      // (which way the vehicles drive: not waited for, or the title would wait for the whole yard)
 
 const WORLD = 65536, near = d => d - WORLD * Math.floor((d + WORLD / 2) / WORLD), clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 export const REACH = 2400;                 // metres from the middle of the place within which it is listened to
