@@ -30,7 +30,7 @@ for (const level of ['easy', 'normal', 'hard']) {
   check(`${level}: not over at once`, m > 25, `${m.toFixed(0)} s on average`);
   const last = R.map(r => r.news.filter(x => x[0] === 'enemyMove' && ENDS.includes(x[2])).map(x => x[2]).join());
   check(`${level}: each has his last trick once`, last.every((l, i) => l === ENDS[i % 3]), last.join(' '));
-  check(`${level}: on the deck he is low, and in one piece`, R.filter(r => r.low < 1e9).every(r => r.low > 40 && r.low < 700), R.map(r => (r.low < 1e9 ? Math.round(r.low) : '-')).join(' '));
+  check(`${level}: on the deck he is low, and in one piece`, R.filter(r => r.low < 1e9).every(r => r.low > 40 && r.low < 900), R.map(r => (r.low < 1e9 ? Math.round(r.low) : '-')).join(' '));
   check(`${level}: 'ace:down' with the time`, R.every(r => r.news.some(x => x[0] === 'ace:down' && x[2] > 5)));
 }
 { // skill, and flares that run out

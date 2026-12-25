@@ -98,6 +98,7 @@ const sortie = () => { game.begin({ mode: 'free' }); const r = { hit: combat.up.
   const again = JSON.parse(kept.get('pilot'));
   check('the jets and the one flown are in the save', again.v === 4 && again.owned.jets.slice(0, 3).join() === 'sf26,dl9,st44' && again.owned.jets.length === AIRFRAMES.length && again.selected.jet === 'dl9');
   check('every jet in the table can be flown', AIRFRAMES.every(a => p.select('jet', a.id) && flight.tune.top === a.fly.top * 1 && p.airframe.missiles === a.missiles));
+  p.tryOut(null);
 }
 // ---- round 6: a friend's kill, through the real fight: it is the friend's, and the mission still sees one jet fewer
 {
