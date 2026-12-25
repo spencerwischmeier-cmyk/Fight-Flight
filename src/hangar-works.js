@@ -191,7 +191,9 @@ export function makeWorks(game) {
       L.intensity = 260 * live;
       // (a fire metres long lights a tail from all round, and one lamp cannot: it stands a little to the side it is looked at
       // from, or the near fin's outer face is black beside a burning engine)
-      if (cam?.position) side = Math.max(-1, Math.min(1, v.copy(cam.position).sub(j.group.position).applyQuaternion(turn.copy(j.group.quaternion).invert()).x / 6));
+      // (less so from ahead, where the light only skims the fin and would burn it white)
+      if (cam?.position) { v.copy(cam.position).sub(j.group.position).applyQuaternion(turn.copy(j.group.quaternion).invert()); side = Math.max(-1, Math.min(1, v.x / 6)) * Math.max(0.35, Math.min(1, 0.65 + v.z / 20)); }
+      L.intensity *= 1 - 0.25 * Math.abs(side);
       L.position.copy(j.burnAt); L.position.x += 3.4 * side; L.position.y += 0.9 * Math.abs(side); L.position.z += 1.4 + 2.2 * Math.abs(side); L.position.applyQuaternion(j.group.quaternion).add(j.group.position);
     } else {                          // (out: the showroom's own light comes up again)
       dark = Math.max(0, dark - dt * 1.6);
