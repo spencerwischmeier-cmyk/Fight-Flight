@@ -26,7 +26,8 @@ import { FIRST_JET } from './airframes.js';
 import { Fortress, FORT_PARTS, playerIs } from './fortress.js';
 import { Hideout } from './hideout.js';          // foes: the yard in Cleftmoor's gorge, and the great cruiser
 import { Cruiser, CRUISER_PARTS } from './cruiser.js';
-import { Carrier } from './carrier.js';          // foes: (our own carrier) end foes
+import { Carrier } from './carrier.js';          // foes: (our own carrier, and the station in the snow) end foes
+import { Station } from './hideout-station.js';
 import { Submarine, SUB_PARTS } from './submarine.js';          // foes: (round 12: the submarine and its winged missiles; helicopters)
 import { sendWinged } from './winged.js';
 import { spawnHelis, heliWave } from './heli.js';          // end foes
@@ -334,7 +335,7 @@ export class Combat {
     this.hideout = new Hideout(this, far); this.cruiser = new Cruiser(this, far, many, this.enemies.slice(-FORT_PARTS - CRUISER_PARTS, -FORT_PARTS));
     this.submarine = new Submarine(this, far, many, this.enemies.slice(-FORT_PARTS - CRUISER_PARTS - SUB_PARTS, -FORT_PARTS - CRUISER_PARTS));          // (and the submarine's before those)
     jet.scene.add(...this.hideout.meshes, ...this.cruiser.meshes, ...this.submarine.meshes);
-    this.carrier = new Carrier(this, far, many); jet.scene.add(...this.carrier.meshes);          // foes: end foes
+    this.carrier = new Carrier(this, far, many); this.station = new Station(this, far, many); jet.scene.add(...this.carrier.meshes, ...this.station.meshes);          // foes: end foes
     // end foes
     this.friendMids = new FriendMids(this, far, MAX_FRIENDS + 2);
     dressFoes(this.foeMesh, far);          // (seams, glass and badges on the close enemy shapes: src/foe-look.js)
@@ -356,7 +357,7 @@ export class Combat {
   setEnabled(v) {
     this.enabled = v;
     this.fortress.clear();          // fortress: end fortress
-    this.hideout.clear(); this.cruiser.clear(); this.submarine.clear();          // foes: end foes
+    this.hideout.clear(); this.cruiser.clear(); this.submarine.clear(); this.station.clear();          // foes: end foes
     for (const e of this.enemies) this._clear(e);
     for (const m of this.missiles) if (m.alive) this._end(m);
     for (const b of this.flak) b.t = 0;
@@ -449,7 +450,7 @@ export class Combat {
   // Clear the sky and put the player's jet back to new: used when a sortie starts or ends.
   reset() {
     this.fortress.clear();          // fortress: end fortress
-    this.hideout.clear(); this.cruiser.clear(); this.submarine.clear(); this.carrier.clear();          // foes: end foes
+    this.hideout.clear(); this.cruiser.clear(); this.submarine.clear(); this.station.clear(); this.carrier.clear();          // foes: end foes
     for (const e of this.enemies) this._clear(e);
     for (const f of this.friends) this._clearFriend(f);
     for (const m of this.missiles) if (m.alive) this._end(m);
@@ -513,6 +514,8 @@ export class Combat {
   spawnFortress(opts) { return this.fortress.send(opts); }
   // foes: put the Underquay in the gorge: { gorge, calm, gates, after, guns, launchers, radio }, all optional (docs/MODELS-ENEMY.md)
   spawnHideout(opts) { return this.hideout.send(opts); }
+  // the station at Farwatch: { calm, guns, launchers, after, radio }, all optional
+  spawnStation(opts) { return this.station.send(opts); }
   // and send in the Ironwake: { x, z, heading, route, loop, speed, calm, opens, radio }, all optional
   spawnCruiser(opts) { return this.cruiser.send(opts); }
   // the Hollowtide: { target, salvos, each, after, x, z, heading, radio }; one winged missile by itself, already on its way: (from, to);
@@ -1618,7 +1621,7 @@ export class Combat {
       }
       for (let j = 0, E = this.enemies; j < E.length; j++) {
         const e = E[j];
-        if (!e.alive || (t.by && e.ship) || (e.shut && e.kind === 'dock')) continue;          // foes: (shut: behind its gates) end foes (a friend's rounds are for jets only: its missiles are for ships and sites)
+        if (!e.alive || (t.by && e.ship) || (e.shut && (e.kind === 'dock' || e.kind === 'dome'))) continue;          // foes: (shut: behind its gates) end foes (a friend's rounds are for jets only: its missiles are for ships and sites)
         if (e.ship && !e.site) {
           if (this._hullDist2(e, t.pos) > 22 * 22) continue;          // a ship is hit anywhere along its hull
           _c.copy(t.pos);
@@ -1888,7 +1891,7 @@ export class Combat {
   }
   // (by: the friend whose round it was, if it was not the player's)
   _hitEnemy(e, damage, how = 'missile', by = null) {
-    if (!e.alive || (e.shut && e.kind === 'dock')) return;          // foes: (a ship behind shut gates) end foes
+    if (!e.alive || (e.shut && (e.kind === 'dock' || e.kind === 'dome'))) return;          // foes: (a ship behind shut gates) end foes
     if (e.ace) damage = aceHit(e, damage);          // (no part of a duel is skipped)
     e.hp -= damage; e.hitT = this.now + 0.14;
     if (e.hp > 0 && !e.ship && how !== 'beam') { burst(this, e, 0.8); scrap(this, e, e.pos, 1.6); }          // (it lives, and leaves some of itself behind)
@@ -2519,7 +2522,7 @@ export class Combat {
       if (e.site && !e.fort && (e.alive || e.wreck)) this._nearest(e);
     }
     this.fortress.update(dt);          // fortress: end fortress
-    this.cruiser.update(dt); this.submarine.update(dt); this.hideout.update(dt); this.carrier.update(dt);          // foes: end foes
+    this.cruiser.update(dt); this.submarine.update(dt); this.hideout.update(dt); this.station.update(dt); this.carrier.update(dt);          // foes: end foes
     this.radars = radars; this.moving = moving;
     this.friendsUp = this.friendsAlive;
     jamStep(this, dt); pairStep(this, dt); turnsStep(this, dt); apart(this);
@@ -2715,7 +2718,7 @@ export class Combat {
     this.outposts.finish();
     this.beamMesh.draw(this.beam, this.special, eye, now, warm);
     this.fortress.draw(camera, now);          // fortress: end fortress
-    this.cruiser.draw(camera); this.submarine.draw(camera); this.hideout.draw(camera); this.carrier.draw(camera, now);          // foes: end foes
+    this.cruiser.draw(camera); this.submarine.draw(camera); this.hideout.draw(camera); this.station.draw(camera); this.carrier.draw(camera, now);          // foes: end foes
 
     const S = this.sprites;
     S.material.uniforms.uSunView.value.copy(this.world.shared.uSunDir.value).transformDirection(camera.matrixWorldInverse);
@@ -2739,7 +2742,7 @@ export class Combat {
       if (from < 2500) { const l = (m.shape === 'rocket' ? 1.3 : 2.4) * kick * (0.85 + 0.15 * Math.sin(now * 71 + k)); S.add(_a.addScaledVector(m.dir, -l), 0.42 * Math.sqrt(kick), 26, 9.5, 1.8, 0, 0, 0); S.streak(m.dir.x * l, m.dir.y * l, m.dir.z * l); }
     }
     this.fortress.glow(S, cam, now);          // fortress: end fortress
-    this.cruiser.glow(S, cam, now); this.submarine.glow(S, cam, now); this.hideout.glow(S, cam, now); this.carrier.glow(S, cam, now);          // foes: end foes
+    this.cruiser.glow(S, cam, now); this.submarine.glow(S, cam, now); this.hideout.glow(S, cam, now); this.station.glow(S, cam, now); this.carrier.glow(S, cam, now);          // foes: end foes
     // The gun: a flash at the muzzle with each round (no two the same size), a wider, dimmer glow with it that
     // lights the nose, and a barrel that glows dull red after a long burst and fades as it cools.
     this.gunFlash = 0;
