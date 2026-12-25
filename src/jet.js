@@ -14,7 +14,7 @@ import { gradeFor } from './grade.js';
 import { makePlume, dressPlume, setPlume, Burner, engineOf } from './plume.js';
 import { airframeById } from './airframes.js';
 import { makeSuit, turnHead } from './pilot-suit.js';
-import { showHurt } from './aircraft/hurt.js';
+import { showHurt, withRibs } from './aircraft/hurt.js';
 import { Tanks } from './aircraft/tanks.js';
 import { mountAircraft, Inputs, poseMovers, madeUpGear, dropShape, glassPlan, showWicks } from './jet-mount.js';
 
@@ -747,6 +747,7 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
   // The cockpit opening is painted with a low alpha (see paintJet). From the pilot's seat it is cut out of the
   // skin (alpha under 0.5 goes); from outside it stays, as the dark floor under the glass. See render().
   skin.alphaTest = 0.15;
+  withRibs(skin);                                            // (bare metal inside the holes: src/aircraft/hurt.js)
   return {
     skin,
     // blades, probes, visors: dark, but lit like everything else (unlit they read as holes against a bright sky)
