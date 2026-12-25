@@ -187,6 +187,16 @@ export function marksFor({ off, side, sink, E, gos = 0, bounces = 0 }) {
   return { speed, line, soft, less, total, name: clean ? 'Clean landing' : total >= 0.6 * LAND.pay ? 'Good landing' : total >= 0.35 * LAND.pay ? 'Down safely' : 'Rough landing', sink, off, side };
 }
 
+// White smoke off the wheels as they spin up: the main wheels, or (front) the one under the nose. (The replay uses it too.)
+export function wheelSmoke(C, f, wheels, front, k = 1) {
+  let z = Infinity; for (const w of wheels) z = Math.min(z, w.z ?? w[2]);
+  for (const w of wheels) {
+    const wz = w.z ?? w[2]; if ((wz < z + 0.8) !== front) continue;
+    P.set(w.x ?? w[0], w.y ?? w[1], wz).applyQuaternion(f.quat).add(f.pos);
+    for (let i = 0; i < (front ? 3 : 7); i++) C._spawn?.('puff', P, f.path.x * f.speed * (0.1 + 0.09 * i) + (Math.random() - 0.5) * 5, 1 + Math.random() * 2.5, f.path.z * f.speed * (0.1 + 0.09 * i) + (Math.random() - 0.5) * 5, 1.1 + Math.random() * 0.8, 0.6 * k, (3.4 + Math.random() * 2.4) * k);
+  }
+}
+
 const RINGS = class extends Gates { size(course, g) { return [g[3], g[3]]; } };
 const ACROSS = new THREE.Vector3(), HERE = new THREE.Vector3(), AT = new THREE.Vector3(), P = new THREE.Vector3();
 const INK = '#f6ecda', AMBER = '#ffb45e', RED = '#ff5c4d', FONT = '600 11px "Saira", system-ui, sans-serif', BIG = '600 14px "Saira", system-ui, sans-serif';
@@ -204,7 +214,7 @@ export function makeLanding(o) {
     result: null,              // how the last one came out
     input: { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false, targetHold: false, lookX: 0, lookY: 0, lookActive: false, lookDX: 0, lookDY: 0 },      // the pilot's hands, for the sound
   };
-  let kept = null, done = null, why = '', rings = null, hold = 0, holdNo = 0, over = 0, shot = 0, near = 0, looked = 0, size = { span: 11, length: 16 }, padWas = true, inked = false, tip = '', armed = false, fence = null, wheels = [], wayNow = null, wayOf = null;
+  let kept = null, done = null, why = '', rings = null, hold = 0, holdNo = 0, over = 0, shot = 0, near = 0, looked = 0, size = { span: 11, length: 16 }, padWas = true, inked = false, tip = '', armed = false, fence = null, taped = false, wheels = [], wayNow = null, wayOf = null;
   const S = () => game.scenery;
   const ways = () => { const b = S()?.base ?? null; if (b !== wayOf) { wayOf = b; wayNow = way(b, S()?.heightAt); } return wayNow; };
   Object.defineProperty(L, 'can', { get: () => !!(game.started && !L.on && !game.takeoff?.on && !game.replay?.on && !combat.player.dead && jet.model?.anchors?.gear?.length > 1 && ways()) });
@@ -243,7 +253,7 @@ export function makeLanding(o) {
       if (why === 'mission') combat.reset();      // (the mission is over and its marks are given: whatever is left in the sky is left behind)
       else { for (const m of combat.missiles) if (m.alive) combat._end?.(m); }
       L.run = new Approach({ way: W, stance: st, level: combat.level?.id, stall: flight.stallSpeed, heightAt: S()?.heightAt, side: Math.random() < 0.5 ? 1 : -1 });
-      L.on = true; L.result = null; over = 0; shot = 0; tip = ''; hold = holdNo = 0; armed = false; padWas = true;
+      L.on = true; L.result = null; over = 0; shot = 0; tip = ''; taped = false; hold = holdNo = 0; armed = false; padWas = true;
       stand();
       L.run.pose(flight);
       jet.inputs?.gearNow?.(1);
@@ -293,7 +303,7 @@ export function makeLanding(o) {
     try { fn?.(r); } catch (e) { console.error(e); }
   }
   L.stop = stop;
-  L.round = () => { if (!L.on || L.run.phase !== 'air') return; L.run.goRound(); stand(); tip = 'Round again'; L.run.pose(flight); cut(); game.toast?.('Going round again', 'info'); };
+  L.round = () => { if (!L.on || L.run.phase !== 'air') return; L.run.goRound(); taped = false; stand(); tip = 'Round again'; L.run.pose(flight); cut(); game.toast?.('Going round again', 'info'); };
   L.leave = () => { if (L.on && L.run.phase === 'air') stop('left'); };
 
   // ---- one frame, in place of flight.update()
@@ -307,6 +317,9 @@ export function makeLanding(o) {
       if (!L.on) return true;
       const news = A.step(dt, input.x, input.y * (flight.invert ? -1 : 1), input.boost, input.brake, input.yaw);
       A.pose(flight);
+      const rec = A.phase !== 'crash' && (A.phase !== 'air' || (A.dist < 950 && A.dist > -900));      // (the last kilometre and the roll-out are written down for the replay: not all of it, or there would be no room for the fight)
+      if (rec) emit('landing:rec', dt, !taped);
+      taped = rec;
       if (news) told(news);
       if (A.phase === 'crash') { if (A.since > 2.6) stop('crash'); A.since += dt; }
       else if (A.phase === 'done') { over += dt; if (over > 1.6) stop('landed'); }
@@ -333,23 +346,15 @@ export function makeLanding(o) {
   const tyres = (hard = 1) => {
     if (!sound.play?.('tyres', { pos: flight.pos, gain: 0.7 + 0.3 * hard, ref: 300 })) { sound.beep?.(1500, 0.1, 0.05 * hard, 'sawtooth', 0, 0.55); sound.beep?.(1900, 0.08, 0.035 * hard, 'sawtooth', 0.04, 0.6); sound.beep?.(74, 0.2, 0.22 * hard, 'sine', 0, 0.6); }
   };
-  // white smoke off the wheels as they spin up: the main wheels, or the one under the nose
-  function smoke(front, k = 1) {
-    let z = Infinity; for (const w of wheels) z = Math.min(z, w.z ?? w[2]);
-    for (const w of wheels) {
-      const wz = w.z ?? w[2]; if ((wz < z + 0.8) !== front) continue;
-      P.set(w.x ?? w[0], w.y ?? w[1], wz).applyQuaternion(flight.quat).add(flight.pos);
-      for (let i = 0; i < (front ? 3 : 7); i++) combat._spawn?.('puff', P, flight.path.x * flight.speed * (0.1 + 0.09 * i) + (Math.random() - 0.5) * 5, 1 + Math.random() * 2.5, flight.path.z * flight.speed * (0.1 + 0.09 * i) + (Math.random() - 0.5) * 5, 1.1 + Math.random() * 0.8, 0.6 * k, (3.4 + Math.random() * 2.4) * k);
-    }
-  }
+  const smoke = (front, k = 1) => wheelSmoke(combat, flight, wheels, front, k);
   function told(news) {
     const A = L.run;
     if (news === 'ring') { sound.play?.('gate'); rings?.show(L.course, flight.pos, A.ring); }
-    else if (news === 'bounce') { tyres(1); smoke(false, 1.2); o.haptics?.pulse?.(0.8, 0.5, 160); tip = A.said === 'grass' ? 'That was the grass' : 'Too hard. Try again'; }
+    else if (news === 'bounce') { tyres(1); smoke(false, 1.2); emit('landing:wheels', -1.2, false); o.haptics?.pulse?.(0.8, 0.5, 160); tip = A.said === 'grass' ? 'That was the grass' : 'Too hard. Try again'; }
     else if (news === 'late') { L.round(); tip = 'Too far along. Round again'; }
-    else if (news === 'nose') { tyres(0.5); smoke(true, 0.7); o.haptics?.pulse?.(0.25, 0.2, 90); }
+    else if (news === 'nose') { tyres(0.5); smoke(true, 0.7); emit('landing:wheels', 0.7, true); o.haptics?.pulse?.(0.25, 0.2, 90); }
     else if (news === 'touch') {
-      const m = A.marks; tyres(1); smoke(false); o.haptics?.pulse?.(0.25 + 0.09 * m.sink, 0.35, 140);
+      const m = A.marks; tyres(1); smoke(false); emit('landing:wheels', 1, false); o.haptics?.pulse?.(0.25 + 0.09 * m.sink, 0.35, 140);
       const pay = m.total;
       L.result = { landed: true, why: 'landed', pay, marks: m, rounds: A.gos, bounces: A.bounces, mode: why };
       game.progress?.earn?.(pay, 'landing');

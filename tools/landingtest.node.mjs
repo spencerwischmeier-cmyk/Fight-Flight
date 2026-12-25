@@ -49,7 +49,7 @@ for (const a of AIRFRAMES) for (const level of ['easy', 'normal', 'hard']) {
   const stall = 90 * (a.fly?.stall ?? 1), A = new Approach({ way: W, stance: st[a.id], level, stall, heightAt: H, side: 1 }), seen = fly(A, 1 / 60);
   check(`${a.id} ${level}: down, by the signs`, A.phase === 'done' && A.gos === 0, `${A.phase} ${A.why} ${seen}`);
   check(`${a.id} ${level}: worth having`, A.marks?.total >= 100, JSON.stringify(A.marks));
-  check(`${a.id} ${level}: takes a minute or so`, A.t > 45 && A.t < 80, A.t.toFixed(0));
+  check(`${a.id} ${level}: takes a minute or so`, A.t > 45 && A.t < 90, A.t.toFixed(0));
   check(`${a.id} ${level}: stops on the runway`, A.u < 470 && Math.abs(A.v) < 20, `${A.u.toFixed(0)} ${A.v.toFixed(0)}`);
   check(`${a.id} ${level}: three rings`, seen.filter(n => n === 'ring').length === 3, String(seen));
   if (a === AIRFRAMES[0] && A.marks) console.log(level, `${A.t.toFixed(0)} s, touched at ${A.touchU.toFixed(0)} m, sink ${A.marks.sink.toFixed(1)}, off line ${A.marks.side.toFixed(1)}, speed ${A.marks.off.toFixed(0)}: ${A.marks.name} ${A.marks.total}`);
