@@ -96,7 +96,7 @@ export class Scars {
   fire(S, x, y, z, k, r, hot, age, seed, tall, cam, now, going = null) {
     const W = this.C.ribbons.wind, d = Math.hypot(x - cam.x, y - cam.y, z - cam.z);
     if (d > 14000 || hot <= 0) return;
-    const near = d < 5000, flames = near ? 6 : 2, puffs = near ? 11 : 5, wx = W.x * 0.9 - (going?.x ?? 0), wz = W.z * 0.9 - (going?.z ?? 0);
+    const near = d < 3500, flames = near ? 5 : d < 8000 ? 2 : 1, puffs = near ? 10 : d < 8000 ? 5 : 4, wx = W.x * 0.9 - (going?.x ?? 0), wz = W.z * 0.9 - (going?.z ?? 0);
     for (let j = 0; j < flames; j++) {
       const beat = now * (0.8 + 0.13 * j) + j * 0.37 + seed, u = fract(beat), a = j * 2.4 + seed * 6 + Math.floor(beat) * 1.9, o = r * fract(j * 0.618 + seed), h = (1 - u) * Math.min(1, u * 6) * hot;
       _a.set(x + Math.cos(a) * o, y + (1 + u * 9) * k, z + Math.sin(a) * o);

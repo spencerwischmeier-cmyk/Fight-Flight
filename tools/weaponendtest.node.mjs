@@ -102,7 +102,7 @@ for (const end of ENDS.slice(1)) for (const [where, G, high] of end === 'skip' ?
   check('a missile that misses at sea sends up a column and leaves a ring', !m.alive && k.spout >= 3 && k.foam >= 5 && c.scars.count === 1 && c.scars.items.find(x => x.on).fire === 0, JSON.stringify(k));
   c.ground = land; c.scars.clear(); const [fuel] = c.spawnSites([{ kind: 'fuel', x: 20500, z: 19000 }]); F.news.length = 0; F.flight.pos.set(20000, 700, 20000); c._hitEnemy(fuel, 9999); F.step(9); F.flight.pos.set(20000, 700, 20000);
   check('a depot goes on going up, and the last is the big one', F.count('explode') >= 8 && fuel.pops === 0 && Math.max(...F.news.filter(x => x[0] === 'explode').slice(1).map(x => x[2])) >= 2, `${F.count('explode')} blasts`);
-  c.update(dt, F.input, F.now); F.draw(); const lit = c.sprites.count; check('and burns with a column of smoke', lit >= 17, `${lit} puffs`);
+  c.update(dt, F.input, F.now); F.draw(); const lit = c.sprites.count; check('and burns with a column of smoke', lit >= 15, `${lit} puffs`);
 }
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);
