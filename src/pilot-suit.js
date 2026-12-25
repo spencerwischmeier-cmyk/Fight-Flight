@@ -9,7 +9,7 @@ import * as THREE from 'three';
 
 // what u means: a helmet of pale paint, a dark mirror of a visor, rubber, the olive suit, webbing and buckles,
 // and the yellow handles of the seat
-export const KINDS = { helmet: 0.1, visor: 0.3, rubber: 0.5, suit: 0.7, strap: 0.9, handle: 0.98 };
+export const KINDS = { helmet: 0.1, visor: 0.3, rubber: 0.5, suit: 0.7, strap: 0.9, handle: 1 };
 
 export function makeSuit(veil) {
   const turn = { value: new THREE.Vector2(0, 0) };        // to the right, and up, in radians

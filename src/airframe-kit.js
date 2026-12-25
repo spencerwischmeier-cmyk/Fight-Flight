@@ -757,7 +757,7 @@ export function canopy({ hood: H, bowZ, hoops = [], struts = [], bow = 0.04, hoo
 export function crew({ head, hood: H = null }) {
   const [hx, hy, hz] = head, box = (w, h, l, x, y, z, lean = 0) => { const g = new THREE.BoxGeometry(w, h, l); if (lean) g.rotateX(lean); g.translate(hx + x, hy + y, hz + z); return flat(g); };
   // (what it is made of: see KINDS in src/pilot-suit.js; `turn` 1 goes with the head, 0 stays with the shoulders)
-  const HELMET = 0.1, VISOR = 0.3, RUBBER = 0.5, SUIT = 0.7, STRAP = 0.9, HANDLE = 0.98, ball = (r, a, b, k, x, y, z, made, turn, part = []) => { const g = new THREE.SphereGeometry(r, a, b, ...part); g.scale(...k); g.translate(hx + x, hy + y, hz + z); return flat(g, made, turn); };
+  const HELMET = 0.1, VISOR = 0.3, RUBBER = 0.5, SUIT = 0.7, STRAP = 0.9, HANDLE = 1, ball = (r, a, b, k, x, y, z, made, turn, part = []) => { const g = new THREE.SphereGeometry(r, a, b, ...part); g.scale(...k); g.translate(hx + x, hy + y, hz + z); return flat(g, made, turn); };
   const visor = [1.5 * Math.PI - 1.3, 2.6, 0.31 * Math.PI, 0.26 * Math.PI];
   const hose = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, -0.11, -0.17], [0.03, -0.19, -0.2], [0.09, -0.27, -0.17], [0.13, -0.38, -0.12]].map(([x, y, z]) => new THREE.Vector3(hx + x, hy + y, hz + z))), 5, 0.017, 4);
   { const uv = hose.attributes.uv, P = hose.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, RUBBER, clamp((P.getY(i) - hy + 0.3) / 0.18, 0, 1)); }

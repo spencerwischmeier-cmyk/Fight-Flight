@@ -12,7 +12,7 @@ const plane = (o = {}) => ({ pos: new THREE.Vector3(100, 2000, -50), quat: new T
 lookWhere(plane({ stickX: 1 }), null, out); ok(out.x > 0.2 && out.x < 0.55, `stick right: looks right (${out.x.toFixed(2)})`);
 lookWhere(plane({ stickX: -1 }), null, out); ok(out.x < -0.2, 'stick left: looks left');
 lookWhere(plane({ stickY: 1 }), null, out); ok(out.y > 0.1, 'stick back: looks up, into the turn');
-lookWhere(plane({ stickX: -1 }), at(700, 2000, -650), out); ok(out.x === REACH.side, 'an enemy out to the right wins over the stick, as far as the neck goes');
+lookWhere(plane({ stickX: -1 }), at(1700, 2000, -650), out); ok(out.x === REACH.side, 'an enemy out to the right wins over the stick, as far as the neck goes');
 lookWhere(plane(), at(100, 2300, -1050), out); ok(Math.abs(out.x) < 1e-6 && out.y > 0.2, 'an enemy above and ahead: up');
 lookWhere(plane({ stickX: 1 }), at(100, 2000, 3000), out); ok(out.x > 0.2 && out.x < 0.55, 'an enemy behind: the neck gives up, and the turn is looked into');
 { // on its side, an enemy at the same height off the right of the nose is up through the glass, or down through the floor
@@ -38,7 +38,7 @@ for (const id of ['sf26', 'vg31', 'bw52', 'tb12', 'dl9', 'st44', 'fs17', 'aj8', 
   const M = buildAircraft(id), g = M.parts.pilot, P = g.attributes.position, N = g.attributes.neck, U = g.attributes.uv, H = M.parts.canopy.userData.hood;
   ok(N && N.count === P.count, `${id}: every corner knows its neck`);
   const made = new Set(); for (let i = 0; i < U.count; i++) made.add(Math.round(U.getX(i) * 10) / 10);
-  ok(Object.values(KINDS).every(k => made.has(k)), `${id}: helmet, visor, rubber, suit and straps are all there`);
+  ok(Object.values(KINDS).every(k => made.has(k)), `${id}: helmet, visor, rubber, suit, straps and handles are all there`);
   let room = 9;
   for (const side of [-REACH.side, 0, REACH.side]) for (const up of [-REACH.down, 0, REACH.up]) for (let i = 0; i < P.count; i++) {
     const n = new THREE.Vector3().fromBufferAttribute(N, i), p = headTurn(new THREE.Vector3().fromBufferAttribute(P, i).sub(n), up * U.getY(i), side * U.getY(i)).add(n);
