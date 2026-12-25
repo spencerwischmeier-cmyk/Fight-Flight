@@ -146,7 +146,7 @@ export function* steps({ far = false } = {}) {
   const c = K.crew({ head: HEAD, hood: CAN });
   if (can.fairing) skin.push(can.fairing);
   if (!far) dark.push(...K.probes(BODY, [-7.4, -7.05]), ...K.muzzle({ x: 0.2, y: bottomY(-6.3, 0.2) - 0.03, z: -6.4, r: 0.03, skinY: bottomY, up: -1 }),
-    ...[1, -1].flatMap(s => K.louvres({ x0: s * 0.14, x1: s * 0.44, z: 5.0, rake: 0.12, skinY: topY })),
+    ...[1, -1].flatMap(s => K.louvres({ x0: s * 0.1, x1: s * 0.46, z: 4.9, n: 3, gap: 0.21, deep: 0.06, rake: 0.3, skinY: topY })),
     K.pitot([0, -0.12, NOSE_Z], 0.7), K.blade(0, topY(2.6, 0), 2.6, 1), K.blade(0, bottomY(-4.4, 0), -4.4, -1));
 
   Object.assign(out, {

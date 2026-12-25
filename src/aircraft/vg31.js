@@ -175,6 +175,8 @@ export function* steps({ far = false } = {}) {
   skin.push(it.skin); dark.push(it.inside);
   if (!far) { const sp = K.splitter({ ahead: 0, body: BODY, lip: -3.6, sign: 1, centre: [0, -1.0], half: [0.95, 0.32], rakeFrom: [0, -0.68], rake: [0, 0.7], uv: uvBottom }); skin.push(...sp.skin); dark.push(...sp.dark); }      // the plate that keeps the mouth off the body, and the slot behind it
 
+  // a bullet on top of the fin's rear edge: the aerial that listens for radar behind, with the tail lamp in its end
+  if (!far) skin.push(K.pod({ x: 0, y: FIN_Y + FIN_H - 0.09, rx: 0.055, ry: 0.065, n: 8, stations: [[8.3, 0.05], [8.55, 0.8], [8.95, 1], [9.3, 0.95], [9.42, 0.6]], uvTop, uvBottom: uvTop }));
   // the fin and its rudder (the +X face is mirrored on the sheet so lettering reads the right way on both sides)
   const fin = K.flyingSurface({
     at: finAt, far, K: Kc, normal: [1, 0, 0], wicks: 2, spans: far ? [-0.3, FIN_H] : [-0.3, 0, 1.0, 2.0, ...tipSpans(FIN_H, 0.28)],
@@ -212,7 +214,7 @@ export function* steps({ far = false } = {}) {
   if (can.fairing) skin.push(can.fairing);
   if (!far) {
     dark.push(...K.probes(BODY, [-8.95, -8.6]), ...K.muzzle({ x: 0.42, y: bottomY(-6.75, 0.42) - 0.03, z: -6.85, skinY: bottomY, up: -1 }),
-      ...[1, -1].flatMap(s => K.louvres({ x0: s * (ENGINE_X - 0.3), x1: s * (ENGINE_X + 0.3), z: 4.6, rake: 0.15, skinY: topY })),
+      ...[1, -1].flatMap(s => K.louvres({ x0: s * (ENGINE_X - 0.13), x1: s * (ENGINE_X + 0.13), z: 4.2, n: 9, gap: 0.1, deep: 0.04, skinY: topY })),
     K.pitot([0, -0.14, NOSE_Z]), K.blade(0, topY(0.4, 0), 0.4, 1), K.blade(0, bottomY(-5.6, 0), -5.6, -1));
     // a light strip on each side of the fin, up on the cap: above the roundel and the number, clear of the rudder
     for (const n of [1, -1]) {
@@ -237,7 +239,7 @@ export function* steps({ far = false } = {}) {
     eye: new THREE.Vector3(0, HEAD[1] - 0.02, HEAD_Z - 0.35), head: new THREE.Vector3(...HEAD),
     flames: [[ENGINE_X, ENGINE_Y, EXIT - 0.12], [-ENGINE_X, ENGINE_Y, EXIT - 0.12]], flameWide: 0.62 / 0.66,
     wingtipR: tip(1, 0.55), wingtipL: tip(-1, 0.55),
-    lights: { right: tip(1, 0.12), left: tip(-1, 0.12), tail: [0, FIN_Y + FIN_H, 9.0], beacon: [0, topY(0.4, 0) + 0.06, 0.9] },
+    lights: { right: tip(1, 0.12), left: tip(-1, 0.12), tail: [0, FIN_Y + FIN_H - 0.09, 9.44], beacon: [0, topY(0.4, 0) + 0.06, 0.9] },
     gun: [0.42, bottomY(-6.9, 0.42) - 0.03, -6.95],
     rails: [[2.35, WING_Y - 0.5, -1.2], [-2.35, WING_Y - 0.5, -1.2], [0.95, bottomY(1.5, 0.95) - 0.08, 1.2], [-0.95, bottomY(1.5, 0.95) - 0.08, 1.2]],
   };

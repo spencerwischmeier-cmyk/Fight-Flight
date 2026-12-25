@@ -73,7 +73,7 @@ export function* steps({ far = false } = {}) {
     const at = wingAt(s);
     const inner = F.wingPanel({ sign: s, at, far, spans: [0.5, 0.95, 2.1, 3.18], cut: FLAP });
     const outer = F.wingPanel({ sign: s, at, far, spans: [3.18, 4.2, 5.2, TIP_X], wicks: 2, cut: AILERON });
-    if (!far) skin.push(...[2.05, 3.75].map(x => fence({ at, s: x, uv: F.up })));          // two fences on each wing, as its age had them
+    if (!far) skin.push(...[1.95, 3.17].map(x => fence({ at, s: x, uv: F.up })));          // two fences on each wing, as its age had them
     if (!far) skin.push(...K.tracks({ sign: s, at, xs: [1.5, 2.6], hinge: () => 0.74, long: 0.9, uv: F.uvBottom }));
     skin.push(...inner.fixed, ...outer.fixed);
     yield;
@@ -142,7 +142,7 @@ export function* steps({ far = false } = {}) {
   const c = far ? null : K.crew({ head: HEAD, hood: CAN });          // (no pilot in the far shape: nobody can see one from there)
   if (!far) {
     skin.push(can.fairing);
-    dark.push(...K.probes(BODY, [-6.5], 0.8), ...[1, -1].flatMap(s => K.louvres({ x0: s * 0.2, x1: s * 0.46, z: 5.7, n: 4, rake: 0.1, skinY: BODY.topY })),
+    dark.push(...K.probes(BODY, [-6.5], 0.8), ...[1, -1].flatMap(s => K.louvres({ x0: s * 0.3, x1: s * 0.44, z: 5.35, n: 7, gap: 0.085, deep: 0.035, skinY: BODY.topY })),
     K.pitot([TIP_X + 0.14, wingY(TIP_X), -0.28], 0.6), K.blade(0, BODY.bottomY(-1.5, 0), -1.5, -1));
     out.frame = can.frame; out.seat = K.merge([c.seat, ...can.struts]);          // (no formation-light strips: its age had none)
   }

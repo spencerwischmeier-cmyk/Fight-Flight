@@ -10,6 +10,7 @@ import * as K from '../airframe-kit.js';
 import { tipped, tipSpans } from './tips.js';
 import { flatScreen, pane } from './panes.js';
 import { boatTail } from './boattail.js';
+import { boxed, lips } from './slot.js';
 
 const { DEG, lerp, clamp, uvTop, uvBottom } = K;
 const gauss = x => Math.exp(-x * x);
@@ -30,7 +31,7 @@ const KEYS = [
   [4.0, 1.85, 0.42, -0.48, -0.05, 2.8, 0.75],
   [4.8, 1.45, 0.32, -0.36, -0.03, 3.4, 0.60],
 ];
-const NOSE_Z = -6.4, TAIL_Z = 4.8, ENGINE_X = 0.74, ENGINE_Y = -0.02, EXIT = 5.25, FLAT = 0.42;
+const NOSE_Z = -6.4, TAIL_Z = 4.8, ENGINE_X = 0.74, ENGINE_Y = -0.02, EXIT = 5.25, FLAT = 0.36, WIDE = 1.12;
 const BODY = K.makeBody(KEYS, (z, x, xh) => {
   const keep = 1 - Math.pow(xh, 5);
   return 0.33 * ramp(-1.9, 0.3, z) * (1 - ramp(0.6, 4.9, z)) * gauss((Math.abs(x) - 0.85) / 0.6) * keep      // a hump over each engine
@@ -54,7 +55,7 @@ const HEAD_Z = -3.35;
 const HEAD = [0, topY(HEAD_Z, 0) + 0.23, HEAD_Z];
 
 export function* steps({ far = false } = {}) {
-  const skin = K.fuselage(BODY, { rings: far ? 10 : 46, cols: far ? 9 : 31, capCols: far ? 9 : 81, uvTop, uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.54, ry: 0.54 * FLAT } });
+  const skin = K.fuselage(BODY, { rings: far ? 10 : 46, cols: far ? 9 : 31, capCols: far ? 9 : 81, uvTop, uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.54 * WIDE, ry: 0.54 * FLAT } });
   yield;
   const dark = [], noz = [], bores = [], discs = [], lights = [], hinges = {}, drives = {}, out = {};
   const Kc = far ? 2 : 14;
@@ -105,10 +106,11 @@ export function* steps({ far = false } = {}) {
     skin.push(it.skin); dark.push(it.inside);
     if (!far) { const sp = K.splitter({ back: 0.3, deep: 0.45, body: BODY, lip: -1.37, sign: s, centre: [0.88, 0.72], half: [0.48, 0.32], rakeFrom: [0.5, 0.4], rake: [0.45, -0.6], uv: uvTop }); skin.push(...sp.skin); dark.push(...sp.dark); }      // the plate that keeps the mouth off the body, and the slot behind it
 
-    // a flat exhaust: a round pipe pressed to less than half its height
+    // a flat exhaust: a round pipe squared into a slot, with the body's skin going on over and under it
     yield;
     const nz = K.nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 4.25, exit: EXIT, r0: 0.57, r1: 0.46, pipeEnd: 3.3, petals: 10, n: far ? 8 : 28, far });
-    K.squash([...nz.shell, nz.bore, nz.disc, ...nz.dark], s * ENGINE_X, ENGINE_Y, FLAT);
+    boxed([...nz.shell, nz.bore, nz.disc, ...nz.dark], s * ENGINE_X, ENGINE_Y, { wide: WIDE, flat: FLAT });
+    if (!far) skin.push(...lips({ body: BODY, sign: s, x: ENGINE_X, y: ENGINE_Y, half: 0.5, h: 0.46 * FLAT, z0: TAIL_Z, over: 5.2, under: 5.8, uvTop, uvBottom }));
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
 
     if (!far) {
@@ -128,8 +130,8 @@ export function* steps({ far = false } = {}) {
   // a long shallow bulge under the middle for the weapon bay
   if (!far) skin.push(K.fairing({ x: 0, z0: -1.9, z1: 3.0, rx: 1.0, ry: 0.13, skinY: bottomY, up: -1, uv: uvBottom, n: 12, rows: 12 }));
   // and a flat tail between the two pipes, where there was only a dark gap
-  if (!far) skin.push(...boatTail({ body: BODY, x: ENGINE_X, y: ENGINE_Y, r0: 0.57, r1: 0.46, start: 4.25, exit: EXIT, z0: TAIL_Z, z1: 5.6, edge: 0.025, wide: 0.42, flat: FLAT, uvTop, uvBottom }));
-  if (!far) dark.push(...K.probes(BODY, [-5.9, -5.5], 0.8), ...[1, -1].flatMap(s => K.louvres({ x0: s * 0.2, x1: s * 0.62, z: 2.5, rake: 0.2, skinY: topY })),
+  if (!far) skin.push(...boatTail({ body: BODY, x: ENGINE_X, y: ENGINE_Y, r0: 0.57 * WIDE, r1: 0.46 * WIDE, start: 4.25, exit: EXIT, z0: TAIL_Z, z1: 5.6, edge: 0.025, wide: 0.42, flat: FLAT / WIDE, p: 5, uvTop, uvBottom }));
+  if (!far) dark.push(...K.probes(BODY, [-5.9, -5.5], 0.8),
     K.pitot([0, -0.05, NOSE_Z], 0.5), K.blade(0, topY(1.6, 0), 1.6, 1), K.blade(0, bottomY(-3.0, 0), -3.0, -1));
 
   Object.assign(out, {
