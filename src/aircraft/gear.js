@@ -323,7 +323,7 @@ export function* gearSteps(id, shape) {
         mover(n, s, { origin: O.clone(), axis: A.clone() }, { squat: -SQUAT / FAR, max: 0.01, parent: `${name}Leg${tag}` }, material);
       }
       const B = launchBar({ C: g.axle, r: P.r, w: P.w, fork: g.fork }), bar = K.stow(B.pieces, B.pivot, [1, 0, 0], B.up).moving;
-      mover('launchBar', K.preTurn(bar, A, F.turn), { origin: at(B.pivot).sub(O), axis: new THREE.Vector3(1, 0, 0) }, { squat: -B.up, max: B.up, parent: 'noseFoot' }, 'gear');
+      mover('launchBar', K.preTurn(bar, A, F.turn), { origin: at(B.pivot).sub(O), axis: new THREE.Vector3(1, 0, 0) }, { squat: -1.45 * B.up, max: B.up, parent: 'noseFoot' }, 'gear');          // (down when the leg has given two thirds: the ship then takes up the slack)
     }
     out.anchors.gear.push(...g.contacts);
     // Two doors over the bay, cut to the skin, each hinged on its outer long edge. They are fully open after the
