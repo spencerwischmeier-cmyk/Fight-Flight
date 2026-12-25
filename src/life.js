@@ -71,7 +71,7 @@ float sunAt(vec2 to) {
 void gone() { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vCol = vec4(0.0); vAir = vec3(0.0); }
 `;
 // kinds of solid thing: 0 a boat, 1 a bird, 2 a whale
-const SOLID_VERT = PATH + /* glsl */`
+export const SOLID_VERT = PATH + /* glsl */`
 attribute vec4 aTint, aBird;     // colour, and how it glows after dark; a bird's own circle: radius, height, its number, the side its wing is on
 void main() {
   gone();
@@ -114,7 +114,7 @@ void main() {
   vCol = vec4(col * k + vAir, 1.0);
   gl_Position = projectionMatrix * viewMatrix * vec4(cameraPosition + to, 1.0);
 }`;
-const SOLID_FRAG = /* glsl */`
+export const SOLID_FRAG = /* glsl */`
 uniform sampler2D uCloudTex;
 uniform vec2 uVeilRes;
 uniform float uCloudLow;
@@ -127,7 +127,7 @@ void main() {
   gl_FragColor = vec4(col, 1.0);
 }`;
 // kinds of see-through thing: 10 a wake, 11 smoke, 12 a car's lamps, 13 a lighthouse's beam. What aSoft holds depends on it (see softMesh)
-const SOFT_VERT = PATH + /* glsl */`
+export const SOFT_VERT = PATH + /* glsl */`
 attribute vec4 aSoft;
 varying vec3 vAt;                 // across, along, and which kind
 void main() {
@@ -185,7 +185,7 @@ void main() {
   vCol = vec4(col * k + vAir * solid, a); vAir = vec3(solid);
   gl_Position = projectionMatrix * viewMatrix * vec4(cameraPosition + to, 1.0);
 }`;
-const SOFT_FRAG = /* glsl */`
+export const SOFT_FRAG = /* glsl */`
 uniform sampler2D uCloudTex, uNoise;
 uniform vec2 uVeilRes;
 uniform float uCloudLow, uTime;

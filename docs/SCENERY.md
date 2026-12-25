@@ -354,10 +354,10 @@ screen or when somebody comes within 11 km. What a face is made of is the fourth
 ribbed sheet metal, cloth. Keep it under 25,000 triangles and 65,536 corners, and keep everything but lamps 30 m from the runway's middle: the landing's cameras stand at 27 and 44 m.
 
 - **The ground** (`BASE` in the land's shader): slabs of 7.5 by 5.5 m with tarred joints, rubber where wheels come down, the runway's numbers (`FIELD.names`, 05 and 23: tested against the
-  compass), oil, yellow lines, grass mown in strips, a sheen of low sky along the paving, pools of lamplight after dark. Seven more texture reads a pixel, only on the field itself.
+  compass), oil, yellow lines, grass mown in strips, a sheen of low sky along the paving, pools of lamplight after dark. Four to six texture reads a pixel, only on the field itself, where the woods, farms and roads are not asked about any more: drawn in software it takes as long as the bare field did before.
 - **Shadows on the ground** round the buildings: a map of 512 x 136 in two channels (0.14 MB), sun and sky, worked out from boxes (`K.cast`) in 16 small goes when the sky changes or the hour moves.
 - **Lamps** close to are a small bright glass in a faint halo (`vClose` in `LAMP_VERT`), far off what they were. 148 on the field.
-- From its ground the full-grown trees stand further out (`Trees.update`, `out`), at the field's edge, where they can be seen.
+- From its ground the full-grown trees stand further out (`Trees.update`, `out`), at the field's edge, where they can be seen; and seen level (camera less than 30 to 170 m above it) a far clump is one tall tree instead of a wide one, which looked like a hill.
 
 ## The islands
 

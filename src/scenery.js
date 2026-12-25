@@ -553,7 +553,7 @@ function landReach(isl) {
 // Lamps: every light of the airfield and the lighthouses, drawn as one set of points that add their light to the
 // picture. A lamp far away is drawn no smaller than a couple of pixels and dimmed instead, so a runway's lights
 // still read as two strings of beads from miles off.
-const LAMP_VERT = /* glsl */`
+export const LAMP_VERT = /* glsl */`
 attribute vec3 aCol, aLamp;      // colour; size in metres, seconds between flashes (0 is steady), where in the cycle it starts
 uniform float uTime, uLamps;
 uniform vec2 uVeilRes;
@@ -578,7 +578,7 @@ void main() {
   float far = clamp(1800.0 / dist, 0.16, 1.0) * exp(-4.6e-5 * dist * thick) * (1.0 - smoothstep(27000.0, 31500.0, dist));
   vCol = aCol * (uLamps * on * far * (0.6 + 0.4 * min(aLamp.x / 3.0, 3.0)));
 }`;
-const LAMP_FRAG = /* glsl */`
+export const LAMP_FRAG = /* glsl */`
 uniform sampler2D uCloudTex;
 uniform vec2 uVeilRes;
 uniform float uCloudLow;
