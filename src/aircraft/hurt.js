@@ -99,6 +99,36 @@ function* tear(W, whole, s, seed) {
   const fan = (poly, to) => { for (let i = 1; i + 1 < poly.length; i++) to.push(poly[0], poly[i], poly[i + 1]); };
   let work = 0;
   yield;
+  // What is left of one triangle comes as a slice from each wedge. The slices are sewn together again along the wedges'
+  // sides, and the corners those sides made on the triangle's own edges are taken out: its neighbour knows nothing of
+  // them, and a corner on one side of an edge only is a pinhole the sky sparkles through. Then it is cut into triangles anew.
+  const mend = (parts, [A, B, C], up) => {
+    const key = f => Math.round(f[0] * 2e4) + ',' + Math.round(f[1] * 2e4), name = new Map(), edges = new Map(), plain = () => { for (const p of parts) fan(p, out); };
+    const area = (B[0] - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (B[1] - A[1]);
+    if (Math.abs(up) < 0.15 || Math.abs(area) < 1e-6) return plain();
+    for (const p of parts) {
+      const ks = p.map(i => { const k = key(flat(i)); if (!name.has(k)) name.set(k, i); return k; }).filter((k, i, l) => k !== l[(i + 1) % l.length]);
+      for (let i = 0; i < ks.length; i++) { const a = ks[i], b = ks[(i + 1) % ks.length], back = b + '|' + a; if (edges.has(back)) edges.delete(back); else edges.set(a + '|' + b, [a, b]); }
+    }
+    const next = new Map(); for (const [a, b] of edges.values()) { if (next.has(a)) return plain(); next.set(a, b); }          // (two loops that touch in a corner: rare, and left as it is)
+    const loops = [], side = [[A, B], [B, C], [C, A]], onSide = f => side.map(([p, q]) => Math.abs((q[0] - p[0]) * (f[1] - p[1]) - (q[1] - p[1]) * (f[0] - p[0])) / (Math.hypot(q[0] - p[0], q[1] - p[1]) || 1) < 1.5e-4);
+    while (next.size) {
+      const loop = [], start = next.keys().next().value; let k = start;
+      do { const n1 = next.get(k); if (n1 === undefined) return plain(); loop.push(name.get(k)); next.delete(k); k = n1; } while (k !== start);
+      const at = loop.map(i => onSide(flat(i)));
+      const kept = loop.filter((_, i) => { const a = at[(i + loop.length - 1) % loop.length], b = at[i], c = at[(i + 1) % loop.length]; return !(b.filter(Boolean).length === 1 && [0, 1, 2].some(q => a[q] && b[q] && c[q])); });
+      if (kept.length > 2) loops.push(kept.map(i => Object.assign(new THREE.Vector2(flat(i)[0], flat(i)[1]), { i })));
+    }
+    const size = l => l.reduce((s1, p, i) => { const q = l[(i + 1) % l.length]; return s1 + p.x * q.y - q.x * p.y; }, 0) / 2, sign = Math.sign(area);
+    const outer = loops.filter(l => size(l) * sign > 0), inner = loops.filter(l => size(l) * sign < 0); let want = 0, got = 0; const made = [];
+    for (const l of outer) {
+      const holes = outer.length === 1 ? inner : [], all = [l, ...holes].flat(); want += Math.abs(size(l)) - holes.reduce((s1, h) => s1 + Math.abs(size(h)), 0);
+      for (const [i, j, k] of THREE.ShapeUtils.triangulateShape(l, holes)) { const a = all[i], b = all[j], c = all[k], q = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y); if (Math.abs(q) < 1e-9) continue; got += Math.abs(q) / 2; made.push(a.i, ...(q * sign > 0 ? [b.i, c.i] : [c.i, b.i])); }
+    }
+    // (nothing lost and nothing doubled, or the slices are used as they came)
+    if (Math.abs(want - got) > 1e-5 + want * 1e-3) return plain();
+    out.push(...made);
+  };
   const cuts = [], lost = [], seen = [];         // the hole's edge on the skin; what was cut out; the skin round it as it was
   for (let t = 0; t < list.length; t += 3) {
     const a = list[t], b = list[t + 1], c = list[t + 2];
@@ -110,7 +140,7 @@ function* tear(W, whole, s, seed) {
     if (!through && up < 0.25) { out.push(a, b, c); continue; }
     seen.push([fa, fb, fc, up]);
     // Each wedge of the hole (its middle, one corner and the next) takes its share of the triangle and cuts it along its edge.
-    const keep = [], gone = [], had = W.more.length, here = [];
+    const parts = [], gone = [], had = W.more.length, here = [];
     for (let i = 0; i < n; i++) {
       const p = pts[i], q = pts[(i + 1) % n];
       // (most wedges have nothing of this triangle)
@@ -120,11 +150,11 @@ function* tear(W, whole, s, seed) {
       poly = clip(poly, f => f[0] * q[1] - f[1] * q[0]); if (poly.length < 3) continue;
       const ex = q[0] - p[0], ey = q[1] - p[1], line = [], inside = f => ex * (f[1] - p[1]) - ey * (f[0] - p[0]);
       const inn = clip(poly, inside, line), rest = clip(poly, f => -inside(f));
-      if (rest.length > 2) fan(rest, keep);
-      if (inn.length > 2) { let h = 0; for (const j of inn) h += flat(j)[2] / inn.length; if (h < -deep || h > 0.5) fan(inn, keep); else { fan(inn, gone); if (line.length >= 2) here.push([line[0], line[line.length - 1], i, up > 0]); } }
+      if (rest.length > 2) parts.push(rest);
+      if (inn.length > 2) { let h = 0; for (const j of inn) h += flat(j)[2] / inn.length; if (h < -deep || h > 0.5) parts.push(inn); else { fan(inn, gone); if (line.length >= 2) here.push([line[0], line[line.length - 1], i, up > 0]); } }
     }
     if (!gone.length) { for (let k = W.n0 + had / 8; k < W.count; k++) memo.delete(k); W.more.length = had; out.push(a, b, c); continue; }
-    out.push(...keep); lost.push(...gone); cuts.push(...here);
+    mend(parts, [fa, fb, fc], up); lost.push(...gone); cuts.push(...here);
     if (++work % 24 === 0) yield;
   }
   if (!lost.length) return whole;
