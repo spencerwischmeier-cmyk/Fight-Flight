@@ -16,14 +16,16 @@ const ROWS = [
   ['[data-music]', 'sound', 1, ''],
   ['[data-effects]', 'sound', 2, 'Engines, guns, warnings'],
   ['[data-voices]', 'sound', 3, 'The words still show when off'],
+  ['#killcam-next', 'picture', 6, 'A look at the end of your best shots'],
   ['[data-quality]', 'picture', 1, 'Auto keeps it smooth'],
   ['[data-comfort]', 'picture', 2, 'Less, if it makes you queasy'],
   ['#sky-next', 'picture', 3, 'Tap for the next one'],
   ['[data-rate]', 'picture', 4, 'A line of figures in flight'],
+  ['[data-size]', 'picture', 5, 'Figures and words in flight'],
 ];
 // How the game comes: the button of each row that is pressed for a player who has changed nothing.
 export const STANDARD = ['[data-assist="1"]', '[data-level="normal"]', '[data-invert="0"]', '[data-rumble="1"]', '[data-enemies="1"]', '[data-takeoff="1"]',
-  '[data-music="2"]', '[data-effects="1"]', '[data-voices="1"]', '[data-quality="auto"]', '[data-comfort="full"]', '[data-rate="0"]'];
+  '[data-music="2"]', '[data-effects="1"]', '[data-voices="1"]', '[data-quality="auto"]', '[data-comfort="full"]', '[data-rate="0"]', '[data-size="normal"]'];
 
 export function installSettings() {
   const menu = document.getElementById('menu'), tabs = document.getElementById('set-tabs'), reset = document.getElementById('set-reset');
@@ -43,7 +45,8 @@ export function installSettings() {
   for (const b of buttons) b.addEventListener('click', () => show(b.dataset.setTab));
 
   // ---- back to standard: pressed twice, so that a thumb gone astray changes nothing. It presses the rows' own buttons.
-  const changed = () => STANDARD.map(s => menu.querySelector(s)).filter(b => b && b.getAttribute('aria-pressed') !== 'true');
+  // (and the row that is one button, on or off: the game comes with it off)
+  const changed = () => [...STANDARD.map(s => menu.querySelector(s)).filter(b => b && b.getAttribute('aria-pressed') !== 'true'), ...['#killcam-next'].map(s => menu.querySelector(s)).filter(b => b?.getAttribute('aria-pressed') === 'true')];
   let sure = 0;
   function word() {
     const n = changed().length, text = !n ? 'All as standard' : sure ? 'Press again to reset' : 'Reset to standard';

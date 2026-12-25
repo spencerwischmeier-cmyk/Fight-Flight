@@ -38,7 +38,7 @@ export function keepRecord() {
     const mode = opts?.mode ?? 'free';
     if (progress.trial && mode !== 'free') progress.tryOut(null);      // a mission is flown in an aircraft of the pilot's own
     progress.begin(mode, opts?.mission ?? opts?.course?.id ?? opts?.course ?? null);
-    up = false; low = 0;
+    up = false; low = 0; landing = false;
   });
   on('end', () => {
     // (the daily sortie's longest run of days is the missions part's to count: read before the flight is closed)
@@ -59,6 +59,11 @@ export function keepRecord() {
   on('mission:end', result => progress.missionEnd(result));
   // a proving flight's medal goes into the record (the missions part keeps the times; the medals for gold are the record's)
   on('proving:end', d => { if (d?.won) progress.proved(typeof d.course === 'string' ? d.course : d.course?.id, d.medal ?? null); });
+  // a landing flown down to a stop (the landing's own news; it pays for itself). What is flown on the way in is no low pass.
+  let landing = false;
+  on('landing:begin', () => { landing = true; });
+  on('landing:end', () => { landing = false; });
+  on('landing:touch', r => { if (r?.landed !== false) progress.landed(); });
   // the phone is put away mid-flight: keep the time flown so far
   document.addEventListener('visibilitychange', () => { if (document.hidden) progress.keep(); });
 
@@ -68,7 +73,7 @@ export function keepRecord() {
   on('frame', dt => {
     if (!game.started || (tick += dt) < 0.25) return;
     const t = tick, f = game.flight, p = f?.pos; tick = 0;
-    if (!p || game.combat?.player?.dead || game.replay?.on || game.photo?.on) { low = 0; return; }
+    if (!p || game.combat?.player?.dead || landing || game.replay?.on || game.photo?.on) { low = 0; return; }
     const land = p.y < 2500 ? Math.max(0, game.scenery?.heightAt?.(p.x, p.z, p.y) ?? 0) : 0, over = p.y - land;
     if (over > 60) up = true;                  // (off the ground: a take-off is not a low pass)
     if (!up) return;
