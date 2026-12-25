@@ -60,9 +60,12 @@ const RADIO = {
   daybreak: [560, 3500, 2.6, 0.69, 2700],        // from very high up: thin and clean
   oldseven: [360, 2700, 3.8, 0.48, 1150],         // Ember's own set, worn out
 };
-// A few takes came out of the studio louder or softer than their fellows (tools/cliplab.mjs voice)
+// Some takes came out of the studio louder or softer than their fellows: each of these is brought to within 2 dB of the middle of its speaker's (tools/cliplab.mjs voice), or of the effect's best take
 const EVEN = { 'flak-2': 2.2, 'flak-3': 3, 'graze-2': 2, 'rattle-2': 1.8, 'scrape-2': 1.7, 'boomfar-1': 1.5, 'debris-1': 1.6, 'bigboom-2': 1.5, 'boomb-2': 1.6, 'touchdown-2': 1.3,
-  'crwing2-1a': 0.65, 'wflak-1a': 1.6, 'wcover-1a': 1.6, 'mobjective-2a': 1.5, 'e7leader-1a': 1.5, 'd8fire-1a': 1.6, 'chescort1-1a': 1.5 };
+  'mobjective-1a': 1.3, 'mobjective-2a': 1.5, 'm2armour-1a': 1.3, 'toclear-1a': 1.35, 'm9gap-1a': 1.35, 'chstreak1-1a': 1.3, 'chlow1-1a': 0.78, 'chstorm1-1a': 0.75, 'sbdown-1a': 0.62,
+  'efox-1b': 1.35, 'e7leader-1a': 1.5, 'fwcapt3-1a': 1.25, 'e10down-1a': 1.35, 'prcold-1a': 1.35, 'wjoin-1a': 0.77, 'wattack-1a': 0.75, 'wcover-1a': 1.7, 'wflak-1a': 1.65, 'fwwing-1a': 1.4, 'wengage-1a': 1.35,
+  'chthree2-1a': 0.77, 'chhome2-1a': 0.77, 'crwing2-1a': 0.6, 'chidle1-1a': 1.3, 'd8fire-1a': 1.7, 'chescort1-1a': 1.5, 'rvmagpiedown-1a': 1.3, 'rvmagpiein-1a': 1.3, 'rvtollgatein-1a': 0.77, 'rvwrenlast-1a': 1.25,
+  'rvlamplighterlast-1a': 0.85, 'rvoldsevenhit-1a': 1.3 };
 const SMALL = new Set(['eEngage', 'eLock', 'eHit', 'eDown', 'eFox', 'eTaunt', 'eFast', 'wFox', 'wNice', 'cloud', 'miss']);      // what is left out with the radio set to Less
 const FULL = 0.35;                           // how much of the last quarter minute may be talk before the small calls start to be left out (say)
 const THIN = new Set([...SMALL, 'evade', 'slow']), SPARE = { kill: 16, warn: 4 };      // which those are; and the calls that come less often instead, by how much (the cockpit's own voice and the alarm say "missile" every time)
