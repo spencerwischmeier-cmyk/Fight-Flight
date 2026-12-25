@@ -884,6 +884,7 @@ export function install() {
     changeSky,                                            // (name, seconds): the weather turns: that sky, over so many seconds (16; 30 to 60 is weather one can watch come), without a jump
     // while it turns: { from, to, k (how far the light has gone over, 0 to 1), lamps }; otherwise null
     get turning() { if (!change.to || !change.k) return null; turning.from = change.from; turning.to = change.to; turning.k = change.light; turning.lamps = storm.lamps; return turning; },
+    change,                                               // (sky-change.js itself, for the tests and staged pictures)
     get front() { return change.front; },                 // the line the new weather comes in along (sky-front.js), or null
     get sky() { return sky; },
     setHomeSky,                                           // the sky for free flight and the title screen; kept on the device
