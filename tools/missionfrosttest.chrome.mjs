@@ -89,7 +89,7 @@ for (const n of [1, 2]) {
   if (n > 1) await click('#db-from');          // (the button itself, the second time)
   else await page.evaluate(() => { const G = window.__game; G.begin({ mode: 'mission', mission: 'hard-frost', from: { id: 'hard-frost', phase: 2, at: 0, tally: { sites: 8, placed: { radar: 2, dome: 2, gun: 3 }, time: 260 }, keep: { sites: [], awake: ['farwatch'], chased: 0 } } }); });
   await until('!G.takeoff.on && G.missions.run?.phase >= 2', 20); await pass(1);
-  await page.evaluate(() => { window.__game.combat.player.losses = 5; }); check(`lost, time ${n}`, await until('!document.getElementById("mission-debrief").hidden', 30) > 0, await where());
+  await page.evaluate(() => { window.__game.combat.player.losses = 6; }); check(`lost, time ${n}`, await until('!document.getElementById("mission-debrief").hidden', 30) > 0, await where());
 }
 for (const [name, w, h] of SIZES) { await size(w, h); await pass(0.3); const s = await sheet(), b = await buttons(); check(`the lost screen, ${name}`, s.ok, s.is); check(`   its ${b.length} buttons, ${name}`, b.length === 5 && b.every(x => x.in && x.h >= 44 && x.w >= 44), JSON.stringify(b)); console.log('     ', b.map(x => `${x.is} ${x.w}x${x.h}${x.lines > 1 ? ` in ${x.lines} lines` : ''}`).join(', ')); await size(w, h, 2); await pic(`11-lost-${name}`, 1); }
 await size(844, 390); await page.evaluate(() => document.getElementById('db-menu').click()); await pass(0.5); said('the lost screens');
