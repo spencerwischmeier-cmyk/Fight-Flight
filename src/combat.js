@@ -14,6 +14,7 @@ import { jamStep, hiddenByJam, jammerFlies, gunshipFlies, gunshipFires, facing, 
 import { spawnAce, aceHit, aceStep, aceFlare, aceAnswer, aceDown } from './duels.js';
 import { spawnPair, pairStep, pairFlies } from './pairs.js';
 import { wounds, runsHome, rams, flies } from './wounded.js';
+import { gunsWide, newGunfire } from './gunfire.js';
 import { nearCloud } from './cover.js';
 import { startRoute, follow, den, keepIn, ledges } from './routes.js';
 import { worth, engaged, clearOfFire } from './wingman.js';
@@ -249,7 +250,7 @@ export class Combat {
     this.siteAlarm = false;           // the same for calm ground sites
     this.up = upgradeEffects(null);   // what the hangar's upgrades do for this jet (see setUpgrades)
     this.flak = Array.from({ length: 10 }, () => ({ t: 0, pos: new THREE.Vector3(), hit: 0, near: 0 }));      // bursts on their way up
-    this.foeGunT = 0;
+    this.foeGunT = 0; this.gunfire = newGunfire();          // (what the enemy's guns have done to the player lately: gunfire.js)
     for (const id in SPECIALS) this.rounds[id] = SPECIALS[id].carried;
     this.player = {
       pos: flight.pos, fwd: flight.forward, vel: new THREE.Vector3(), speed: 0,
@@ -2052,9 +2053,9 @@ export class Combat {
   // One round from a ship's or a bomber's guns: a tracer aimed ahead of the player, never quite true.
   // (M: who it is fired at: the player unless said; a friend, when the guns have one in range and not the player)
   _foeRound(from, k, M = this.player) {
-    const P = M, d = _x.subVectors(P.pos, from).length();
+    const P = M, d = _x.subVectors(P.pos, from).length(), w = M === this.player ? gunsWide(this) : 1, wide = k.gunSpread * w + (w - 1) * 4 / Math.max(d, 80);          // (gunfire.js: walked on to him, and no more than he can bear)
     _x.addScaledVector(P.vel, d / k.gunSpeed).normalize();
-    _x.x += rnd(k.gunSpread); _x.y += rnd(k.gunSpread); _x.z += rnd(k.gunSpread);
+    _x.x += rnd(wide); _x.y += rnd(wide); _x.z += rnd(wide);
     const t = this.tracers.fire(from, _x.normalize().multiplyScalar(k.gunSpeed), k.gunRange / k.gunSpeed * 1.3);
     if (t) { t.foe = true; t.dmg = k.gunHit; }
     if (this.now >= this.foeGunT) { this.foeGunT = this.now + 0.5; this.emit('foeGun', from); }       // (for the sound: twice a second at most)
