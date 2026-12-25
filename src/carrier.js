@@ -151,11 +151,13 @@ export class Carrier {
     if (this.up !== was) this._lay(this.panel, () => this._panels());
     if (this.held >= 0 || this.wasHeld !== this.held) { this._lay(this.rope, () => this._ropes()); this.wasHeld = this.held; }
     this.wake.material.uniforms.uWay.value[0].set(this.run, this.speed, force(this.speed)); foamLight();
-    if (near) this.hull.geometry.setDrawRange(0, (this.close?.on && this.hull.geometry.userData.plain) || Infinity);          // (DECK's close-up has a finer one of the rest)
     this.squad.visible = near; this.panel.visible = this.rope.visible = small; this.guard.visible = this.dish.visible = true;
     for (const m of this.pieces) if (m.visible) m.matrixWorld.copy(this.body);
     if (this.wake) { this.wake.visible = this.speed > 1.5; if (this.wake.visible) this.wake.matrixWorld.copy(this.body); }
-    this.close.draw(camera, now, d);
+    // DECK's close-up has a finer one of much of this. It thins out from 1,090 m to 1,300 and is put away at 1,460: before it is gone the plain
+    // squadron, tractors and rafts are back in the same places, so nothing is seen to go or come
+    this.close.draw(camera, now, d); const K = this.close, fine = K.on && d < 1210;
+    if (near) { if (K.on) { this.squad.visible = !fine; if (K.whole && K.bare) this.hull.geometry = fine ? K.bare : K.whole; } this.hull.geometry.setDrawRange(0, (fine && this.hull.geometry.userData.plain) || Infinity); }
   }
   // Its lamps, the ball and the catapult's steam, as sprites in the fight's one mesh of them
   glow(S, cam, now) {
