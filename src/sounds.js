@@ -95,6 +95,36 @@ export const SFX = {
   trap: { gain: 0.95, files: ["trap-1"] },
   deckClunk: { gain: 0.7, files: ["deckclunk-1"] },
   heliCrash: { gain: 0.9, files: ["helicrash-1"] },
+  tannoyGo: { gain: 0.55, files: ["tannoygo-1"] },
+  tannoyHome: { gain: 0.55, files: ["tannoyhome-1"] },
+  tannoy: { gain: 0.5, files: ["tannoy-1", "tannoy-2", "tannoy-3", "tannoy-4"] },
+  deckTannoy: { gain: 0.6, files: ["decktannoy-1", "decktannoy-2", "decktannoy-3"] },
+  deckShout: { gain: 0.5, files: ["deckshout-1", "deckshout-2", "deckshout-3", "deckshout-4"] },
+  crewShout: { gain: 0.45, files: ["crewshout-1", "crewshout-2", "crewshout-3", "crewshout-4"] },
+  generatorLoop: { gain: 0.5, files: ["generatorloop-1"], loop: true },
+  fieldDusk: { gain: 0.4, files: ["fielddusk-1"], loop: true },
+  fieldDay: { gain: 0.4, files: ["fieldday-1"], loop: true },
+  deckWind: { gain: 0.5, files: ["deckwind-1"], loop: true },
+  islandLoop: { gain: 0.45, files: ["islandloop-1"], loop: true },
+  bowWash: { gain: 0.5, files: ["bowwash-1"], loop: true },
+  shedLoop: { gain: 0.4, files: ["shedloop-1"], loop: true },
+  truckLoop: { gain: 0.5, files: ["truckloop-1"], loop: true },
+  tugLoop: { gain: 0.5, files: ["tugloop-1"], loop: true },
+  pumpLoop: { gain: 0.4, files: ["pumploop-1"], loop: true },
+  catSteam: { gain: 0.7, files: ["catsteam-1", "catsteam-2"] },
+  wireBack: { gain: 0.65, files: ["wireback-1"] },
+  shipHorn: { gain: 0.7, files: ["shiphorn-1"] },
+  domefall: { gain: 0.9, files: ["domefall-1"] },
+  crewCheer: { gain: 0.5, files: ["crewcheer-1", "crewcheer-2"] },
+  deckCheer: { gain: 0.5, files: ["deckcheer-1"] },
+  flagRope: { gain: 0.35, files: ["flagrope-1", "flagrope-2"] },
+  gullsNear: { gain: 0.4, files: ["gullsnear-1", "gullsnear-2"] },
+  toolDrop: { gain: 0.4, files: ["tooldrop-1", "tooldrop-2", "tooldrop-3", "tooldrop-4"] },
+  chainDrag: { gain: 0.45, files: ["chaindrag-1", "chaindrag-2", "chaindrag-3"] },
+  canopyMotor: { gain: 0.5, files: ["canopymotor-1"] },
+  deckHorn: { gain: 0.6, files: ["deckhorn-1"] },
+  truckBy: { gain: 0.5, files: ["truckby-1", "truckby-2"] },
+  farJet: { gain: 0.5, files: ["farjet-1", "farjet-2"] },
 };
 
 // who is speaking, as shown beside the words on screen
@@ -1227,6 +1257,117 @@ export const VOICE = {
   ] },
   eCover: { who: 'enemy', lines: [
     ["Go, go. I will keep him busy.", "ecover-1a"],
+  ] },
+  m14Seen: { who: 'awacs', lines: [
+    ["They have you. The whole shelf is awake!", "m14seen-1a"],
+  ] },
+  trapDown: { who: 'awacs', lines: [
+    ["You are aboard, Ember One. That will do.", "trapdown-1a"],
+  ] },
+  m14Brief2: { who: 'awacs', lines: [
+    ["The Morrow has carried you as far north as she dares. Go in low, up the Long Sound, before it gets light. Put out both eyes.", "m14brief2-1a"],
+  ] },
+  catClear: { who: 'awacs', lines: [
+    ["Ember One, you are on the catapult. Clear ahead.", "catclear-1a"],
+  ] },
+  stArrive: { who: 'awacs', lines: [
+    ["Farwatch ahead, on the shelf above the ice. Two domes. Bring them both down.", "starrive-1a"],
+  ] },
+  m14Go: { who: 'awacs', lines: [
+    ["You are off the deck. It is dark, it is cold, and nobody knows you are here. Let us keep it that way.", "m14go-1a"],
+  ] },
+  stDark: { who: 'awacs', lines: [
+    ["Power house hit. Every light in the place just went out.", "stdark-1a"],
+  ] },
+  trapMissed: { who: 'awacs', lines: [
+    ["Missed the wires. Full power, and round again.", "trapmissed-1a"],
+  ] },
+  m14Home: { who: 'awacs', lines: [
+    ["The Morrow is turning into the wind for you. Bring it home.", "m14home-1a"],
+  ] },
+  m14Pair: { who: 'awacs', lines: [
+    ["Two contacts over the ice, very high, very still. They were not sent, Ember One. They have been waiting.", "m14pair-1a"],
+  ] },
+  stDome: { who: 'awacs', lines: [
+    ["One dome is in. Go round for the other.", "stdome-1a"],
+  ] },
+  m14Helis: { who: 'awacs', lines: [
+    ["Helicopters over the ice, Ember One. They are only looking out of the window. Be quick.", "m14helis-1a"],
+  ] },
+  m14Brief1: { who: 'awacs', lines: [
+    ["Somebody always knew where we were, Ember One. Now I know who. Farwatch: two radar domes on a shelf over the ice, at Hoarfell.", "m14brief1-1a"],
+  ] },
+  m14Out: { who: 'awacs', lines: [
+    ["Now go out over the glacier, Ember One. It is the short way home, and the pretty one.", "m14out-1a"],
+  ] },
+  m14High: { who: 'awacs', lines: [
+    ["You are too high, Ember One. Get back down between the walls.", "m14high-1a"],
+  ] },
+  m14Station: { who: 'awacs', lines: [
+    ["Farwatch is behind the next headland. Two white domes on a shelf. You cannot miss them, and please do not.", "m14station-1a"],
+  ] },
+  m14Win: { who: 'awacs', lines: [
+    ["The Morrow has you in sight. They have left the deck lights on, and the kettle.", "m14win-1a"],
+  ] },
+  stGuns: { who: 'awacs', lines: [
+    ["Guns under the nets, launchers behind them. Come in low, off the water.", "stguns-1a"],
+  ] },
+  stDown: { who: 'awacs', lines: [
+    ["Both domes are down. Farwatch is blind.", "stdown-1a"],
+  ] },
+  engineout: { who: 'awacs', lines: [
+    ["He's lost an engine. Finish him.", "engineout-1a"],
+  ] },
+  m14Quiet: { who: 'awacs', lines: [
+    ["It has gone very quiet up there. Turn for home, Ember One, and look at that sky.", "m14quiet-1a"],
+  ] },
+  trapHome: { who: 'awacs', lines: [
+    ["Good wire. Welcome aboard, Ember One.", "traphome-1a"],
+  ] },
+  wOver: { who: 'wing', lines: [
+    ["Go on in, Ember One. I have the sky.", "wover-1a"],
+  ] },
+  wThanks: { who: 'wing', lines: [
+    ["He is off me. I owe you one.", "wthanks-1a"],
+  ] },
+  wHelp: { who: 'wing', lines: [
+    ["Ember One, he is right behind me. Get him off!", "whelp-1a"],
+  ] },
+  wHurt: { who: 'wing', lines: [
+    ["I am hurt, but I am still with you.", "whurt-1a"],
+  ] },
+  bGuns: { who: 'jet', lines: [
+    ["Guns. Break away.", "bguns-1a"],
+  ] },
+  e14Turn: { who: 'enemy', lines: [
+    ["My turn. Hold him there, Tinder.", "e14turn-1a"],
+  ] },
+  e14Yours: { who: 'enemy', lines: [
+    ["He has turned on me. Take him, Tinder.", "e14yours-1a"],
+  ] },
+  e14Hello: { who: 'enemy', lines: [
+    ["There he is, Tinder. Right under the smoke, where I said he would be.", "e14hello-1a"],
+  ] },
+  e14Cold: { who: 'enemy', lines: [
+    ["So. Only the two of us, then. Take your time, Ember One. I shall.", "e14cold-1a"],
+  ] },
+  e14Left: { who: 'enemy', lines: [
+    ["From his left, Flint. Keep his eyes on you.", "e14left-1a"],
+  ] },
+  e14Fury: { who: 'enemy', lines: [
+    ["Flint? Flint! You do not get to leave this ice.", "e14fury-1a"],
+  ] },
+  e14Answer: { who: 'enemy', lines: [
+    ["I see him. You dance, I will come in from the side.", "e14answer-1a"],
+  ] },
+  e14Mine: { who: 'enemy', lines: [
+    ["He is on me! Flint, now!", "e14mine-1a"],
+  ] },
+  e14Right: { who: 'enemy', lines: [
+    ["From his right, Flint. Keep his eyes on you.", "e14right-1a"],
+  ] },
+  stEnemy: { who: 'enemy', lines: [
+    ["The roof is coming in! Get out! Get out!", "stenemy-1a"],
   ] },
 };
 

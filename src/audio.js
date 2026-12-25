@@ -1157,7 +1157,8 @@ export class Sound {
         break;
       }
       case 'landing:touch': if (a?.landed !== false) this.places.tell('home'); break;      // (down, and rolled to a stop: src/place-sound.js answers)
-      case 'guns:open': this.say('bFire', { pri: 5, every: 12, ttl: 1.5 }); break;      // an enemy's guns after a quiet while (src/gunfire.js)
+      case 'engine:out': this.say('engineout', { who: 'awacs', text: "He's lost an engine. Finish him.", pri: 2, every: 45, wait: 0.8, ttl: 3 }); break;      // (src/ends.js)
+      case 'guns:open': this.say('bGuns', { pri: 5, every: 12, ttl: 1.5 }); break;      // an enemy's guns after a quiet while (src/gunfire.js)
       case 'landing:wheels': this.rolling = a > 0 ? (b ? 1 : 0.7) : 0; break;      // a: how hard they came down, under 0 for a bounce; b: the nose wheel
       case 'enemyFlare': this.play('flare', { pos: a, gain: 0.7, ref: 350 }); break;
       case 'hit':                       // a: the player's damage after the hit, b: what hit, c: true for a graze

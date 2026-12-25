@@ -299,7 +299,7 @@ export const LINES = {
   mSites: ['awacs', 'Guns and missile sites on the islands, Ember One. Stay low on the way in.'],
   mSiteDown: ['awacs', 'Target destroyed. Nice work.'],
   bLockLost: ['jet', 'Lock lost.'],
-  bFire: ['jet', 'Taking fire.'],
+  bFire: ['jet', 'Taking fire.'], bGuns: ['jet', 'Guns. Break away.'],
   bLocked: ['jet', 'Locked on. Get ready to turn.'],
   bNoFlares: ['jet', 'Flares are out. Turn hard.'],
   eAceBreak: ['enemy', 'Not that easy.'],
