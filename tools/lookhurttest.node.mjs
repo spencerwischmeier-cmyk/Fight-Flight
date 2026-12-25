@@ -1,6 +1,10 @@
 // The battle damage in the paint (src/jet-hurt.js) and the kill marks (src/jet-tally.js), in plain Node: the sums, the places
 // on every aircraft, and the skin's whole shader (three.js's own, with all that jet.js puts in) compiled by the machine's own
 // graphics library, no browser. usage: node tools/lookhurttest.node.mjs
+import { sootOf, scarOf } from '../src/jet-hurt.js';
+import { foeMaterial, badgeOf } from '../src/foe-look.js';
+import { friendMaterial } from '../src/friend-shape.js';
+import { buildEnemyShape, ENEMY_KINDS } from '../src/enemy-shapes.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -75,6 +79,12 @@ check('light marks on dark paint, dark on light', inkFor({ base: '#1d2127' }) !=
 check('one row while they fit, then ships over aircraft', rowsOf(['ship', 'dart'], 5).length === 1 && JSON.stringify(rowsOf(['ship', 'big', 'ember', 'dart', 'dart'], 4)) === '[["ship","big"],["ember","dart","dart"]]' && rowsOf(Array(30).fill('dart'), 11).every(l => l.length === 11));
 check('two rows fit the strip', GAP + HIGH * ROWS < 0.45);
 
+// ---- the others' soot: which side, how much, and where on a shape
+{ const keep = {}, e = { alive: true, hp: 100, maxHp: 100, side: 1 }; check('a whole enemy has no soot', sootOf(e, keep) === 0 && !keep.scar);
+  e.hp = 40; const a = sootOf(e, keep); e.side = -1; e.hp = 30; const b = sootOf(e, keep); check('hurt, it burns on one side, and stays burnt there when it turns', Math.abs(a + 0.6) < 1e-6 && Math.abs(b + 0.7) < 1e-6, `${a} ${b}`);
+  e.alive = false; check('a wreck is black', sootOf(e, keep) === -1); check('the next in its place is clean', sootOf({ alive: true, hp: 5, maxHp: 5, side: -1 }, keep) === 0 && keep.scar === 0);
+  let on = true; for (const k of ENEMY_KINDS) { const g = buildEnemyShape(k, false), s = scarOf(g, ...badgeOf(g)); g.computeBoundingBox(); const B = g.boundingBox; if (!(s.every(Number.isFinite) && s[0] > 0 && s[0] < B.max.x && s[1] > B.min.z && s[1] < B.max.z && s[3] <= B.max.z && s[3] > 0)) { on = false; console.log(k, s); } }
+  check('every enemy has a place on its wing and a tail to blacken', on); }
 // ---- the shaders, as three.js would put them together
 const renderer = soft({ capabilities: { getMaxAnisotropy: () => 4, isWebGL2: true }, shadowMap: {}, xr: {}, info: {}, coordinateSystem: THREE.WebGLCoordinateSystem });
 const atmo = { ambSky: [0.2, 0.3, 0.5], ambHorizon: [0.4, 0.4, 0.5], sunIrradiance: () => [3, 2.5, 2], texture: null, sunAz: new THREE.Vector2(1, 0), sunDir: new THREE.Vector3(0.3, 0.5, 0.8).normalize() };
@@ -90,12 +100,13 @@ else {
     t = t.replace(/\b(NUM_[A-Z_]+|UNION_CLIPPING_PLANES)\b/g, n => (n === 'NUM_DIR_LIGHTS' ? '1' : '0'));
     return t.replace(/#pragma unroll_loop_start\s+for\s*\(\s*int\s+i\s*=\s*(\d+)\s*;\s*i\s*<\s*(\d+)\s*;\s*i\s*\+\+\s*\)\s*{([\s\S]+?)}\s+#pragma unroll_loop_end/g, (_, a, b, s) => Array.from({ length: Math.max(0, b - a) }, (_, i) => s.replace(/\[\s*i\s*\]/g, `[ ${+a + i} ]`).replace(/UNROLLED_LOOP_INDEX/g, +a + i)).join('')); };
   const args = [];
-  for (const [name, defs] of [['skin', ['MAP', 'NORMALMAP', 'ROUGHNESSMAP', 'METALNESSMAP']], ['tally', ['MAP']], ['dark', []], ['gear', []]]) {
-    const m = jet.mats[name], sh = { uniforms: {}, vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader };
+  const foe = foeMaterial({}, [3, 1, 1]), friend = friendMaterial({}, [3, 1, 1], 2);
+  for (const [name, defs, others] of [['foe', [], foe], ['friend', [], friend], ['skin', ['MAP', 'NORMALMAP', 'ROUGHNESSMAP', 'METALNESSMAP']], ['tally', ['MAP']], ['dark', []], ['gear', []]]) {
+    const m = others ?? jet.mats[name], sh = { uniforms: {}, vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader };
     m.onBeforeCompile(sh, renderer);
     if (name === 'skin') check('the skin asks for the damage and the places', sh.uniforms.uHurt === jet.hurt && sh.uniforms.uWound === jet.hurt.wounds && /uWound\[8\]/.test(sh.fragmentShader) && /aHome/.test(sh.vertexShader));
-    const D = defs.map(d => `#define USE_${d}\n#define ${d}_UV uv\n`).join('') + (defs.includes('NORMALMAP') ? '#define USE_NORMALMAP_TANGENTSPACE\n' : '') + '#define USE_ALPHATEST\n', f = path.join(dir, 'jet-' + name);
-    fs.writeFileSync(f + '.vert', top + D + '#define attribute in\n#define varying out\nuniform mat4 modelMatrix, modelViewMatrix, projectionMatrix, viewMatrix; uniform mat3 normalMatrix; uniform vec3 cameraPosition; uniform bool isOrthographic; in vec3 position; in vec3 normal; in vec2 uv;\n' + all(sh.vertexShader));
+    const D = defs.map(d => `#define USE_${d}\n#define ${d}_UV uv\n`).join('') + (defs.includes('NORMALMAP') ? '#define USE_NORMALMAP_TANGENTSPACE\n' : '') + (others ? '#define USE_COLOR\n#define USE_INSTANCING\n#define USE_INSTANCING_COLOR\n' : '#define USE_ALPHATEST\n'), f = path.join(dir, 'jet-' + name);
+    fs.writeFileSync(f + '.vert', top + D + '#define attribute in\n#define varying out\nuniform mat4 modelMatrix, modelViewMatrix, projectionMatrix, viewMatrix; uniform mat3 normalMatrix; uniform vec3 cameraPosition; uniform bool isOrthographic; in vec3 position; in vec3 normal; in vec2 uv;\n' + (others ? 'in vec3 color; in mat4 instanceMatrix; in vec3 instanceColor;\n' : '') + all(sh.vertexShader));
     fs.writeFileSync(f + '.frag', top + D + '#define varying in\nlayout(location = 0) out vec4 pc_fragColor;\n#define gl_FragColor pc_fragColor\n#define textureCube texture\nuniform mat4 viewMatrix; uniform vec3 cameraPosition; uniform bool isOrthographic;\n' + THREE.ShaderChunk.tonemapping_pars_fragment + THREE.ShaderChunk.colorspace_pars_fragment + 'vec4 linearToOutputTexel(vec4 v) { return v; } float luminance(const in vec3 rgb) { return dot(vec3(0.2126, 0.7152, 0.0722), rgb); }\n' + all(sh.fragmentShader));
     args.push(name, f + '.vert', f + '.frag');
   }
