@@ -12,6 +12,7 @@ import { SKIES } from './sky.js';
 import { SHEET, finishSkin, paintJet, paintCanopy, paintNozzle, runSteps } from './jet-paint.js';
 import { gradeFor } from './grade.js';
 import { Hurt, hurtSpots, HURT_PARS, HURT, HURT_ROUGH, HURT_METAL } from './jet-hurt.js';
+import { Tally } from './jet-tally.js';
 import { makePlume, dressPlume, setPlume, Burner, engineOf } from './plume.js';
 import { airframeById } from './airframes.js';
 import { makeSuit, turnHead } from './pilot-suit.js';
@@ -734,6 +735,8 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
     pilot: makeSuit(own),
     // formation-light strips: pale and dull by day, glowing when the sky is dark (see render)
     lights: veil(new THREE.MeshStandardMaterial({ color: 0xb9c29a, metalness: 0, roughness: 0.6, emissive: 0xc8ff9a, emissiveIntensity: 0 })),
+    // the kill marks beside the cockpit: flat paint on a strip that lies on the skin (src/jet-tally.js)
+    tally: own(new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0, roughness: 0.6, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })),
     // the undercarriage: legs, hubs and the insides of doors in satin pale grey metal; tyres in matt black rubber
     gear: own(new THREE.MeshStandardMaterial({ color: 0xb4b9bf, metalness: 0.7, roughness: 0.42 })),
     tyre: own(new THREE.MeshStandardMaterial({ color: 0x0c0c0d, metalness: 0, roughness: 0.93, envMapIntensity: 0.4 })),
@@ -764,6 +767,7 @@ export async function lookPreview(id, opts = {}) {
   // tools/jetlookroom.mjs, in the game's own light.)
   const b = opts.boost ?? 0;
   hotIron(glow.color, b); petals.uPinch.value *= 1 - b;
+  if (opts.record) { const t = new Tally(mats.tally); t.refresh(opts.record, model, scheme); t.near(500, false); body.group.add(t.mesh); }      // (the kill marks of a pilot's record)
   if (opts.shock) {                                          // the collar of mist at the speed of sound
     const c = makeCollar(); c.name = 'collar'; c.visible = true; c.material.uniforms.uAmount.value = opts.shock;
     c.position.set(0, 0, (model.size.box.min.z + model.size.box.max.z) / 2 + 1.2); c.scale.setScalar(model.size.span / 13.4);
@@ -1108,6 +1112,7 @@ export class Jet {
     this.outlines = { ...model.paint, gun: gun ? [gun.x, gun.z] : null, glass: glassPlan(model) };      // what the painter works from
     const body = this.body = mountAircraft(model, this.mats, this.glow);
     this.group.add(body.group);
+    body.group.add((this.tally ??= new Tally(this.mats.tally)).mesh);
     this.mesh = { ...body.mesh, discs: body.discs }; this.movers = body.movers;
     // what sits under the glass (by its material, whatever the piece is called): hidden in the cockpit view
     const M = this.mats;
@@ -1447,7 +1452,11 @@ export class Jet {
     // a set of sheets still being painted gets a few thousandths of a second of this frame
     this.drawn++; this.lastDraw = performance.now();
     // (the static wicks, two centimetres thick, are left off where they would be under a pixel)
-    if (this.body?.wicks) showWicks(this.body.wicks, 0.022 * (world.height ?? 390) / (2 * Math.tan((camera.fov ?? 60) * Math.PI / 360) * Math.max(1, camera.position.distanceTo(pos) - 5)));
+    const perMetre = (world.height ?? 390) / (2 * Math.tan((camera.fov ?? 60) * Math.PI / 360) * Math.max(1, camera.position.distanceTo(pos) - 5));
+    if (this.body?.wicks) showWicks(this.body.wicks, 0.022 * perMetre);
+    // (the kill marks: made again on the title or in the hangar only, and drawn only where they can be read)
+    if (studio || !game.started) this.tally.refresh(game.progress?.record, this.model, this.scheme);
+    this.tally.near(perMetre, inside);
     if (this.job && runSteps(this.job, 7)) { const j = this.job; this.job = null; this._done(j); }
     // (the scenery may have put a sky's reflections on while the showroom was open, or the other way about)
     if (studio) {
