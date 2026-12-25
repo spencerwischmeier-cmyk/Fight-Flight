@@ -58,13 +58,14 @@ export function installWarning(game, { label, radio }) {
     if (m) {
       const n = metres(d);
       if (n !== far) { far = n; words = `${n} M`; }
-      const close = m.eta < combat.fair.window;          // (from here on a hard turn counts: the figure turns red and grows)
-      g.font = close ? BIG : FONT; g.fillStyle = close ? RED : AMBER;
-      label(g, words, W / 2, y + 17);
-      g.font = FONT;
-      if (known.now) { g.fillStyle = INK; label(g, TEACH, W / 2, y + 35); }
-      if (P.flares <= 0) { g.fillStyle = AMBER; label(g, 'NO FLARES', W / 2, y + (known.now ? 50 : 35)); }
-      else if (known.now) { g.fillStyle = INK; label(g, known.line, W / 2, y + 50); }
+      const close = m.eta < combat.fair.window;          // (from here on a hard turn counts: the figure turns red)
+      g.font = BIG; g.fillStyle = close ? RED : AMBER; g.textAlign = 'left';          // (on the same line as hud.js's "MISSILE", to its right: below it is the horizon's own mark)
+      label(g, words, W / 2 + 42, y);
+      // (the words below: under the horizon's mark and above the aircraft's fins)
+      g.font = FONT; g.textAlign = 'center';
+      if (known.now) { g.fillStyle = INK; label(g, TEACH, W / 2, y + 46); }
+      if (P.flares <= 0) { g.fillStyle = AMBER; label(g, 'NO FLARES', W / 2, y + (known.now ? 60 : 46)); }
+      else if (known.now) { g.fillStyle = INK; label(g, known.line, W / 2, y + 60); }
     }
     if (T) {
       const e = T.by, t = Math.min(1, T.t / combat.fair.lock), p = hud._project(e.pos, camera), on = Math.sin(combat.now * (12 + 14 * t)) > -0.35;

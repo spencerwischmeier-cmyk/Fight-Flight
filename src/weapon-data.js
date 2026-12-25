@@ -109,7 +109,7 @@ export const LEVELS = {
 export const FAIR = {
   easy: { lock: 2, flight: 4.5, gap: 4, rest: 6, window: 3.8, shake: 0.55, flare: 1, flareBack: 15 },
   normal: { lock: 1.6, flight: 3.5, gap: 2.5, rest: 4, window: 3.3, shake: 0.8, flare: 0.98, flareBack: 20 },
-  hard: { lock: 1.5, flight: 2.8, gap: 2, rest: 4, window: 2.8, shake: 1.15, flare: 0.96, flareBack: 25 },
+  hard: { lock: 1.5, flight: 2.8, gap: 2, rest: 4, window: 2.8, shake: 1.15, flare: 0.975, flareBack: 25 },
 };
 
 export const HIT = 34;                 // damage one enemy missile does to the player on Normal

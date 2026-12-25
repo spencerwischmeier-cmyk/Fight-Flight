@@ -41,25 +41,30 @@ export function withFar(mat, far) {
 
 // ---------------------------------------------------------------- sprites
 // Round, camera-facing puffs. Each has a glow colour (adds light) and a smoke amount (covers what is behind).
+// One may be drawn out into a streak instead (round 9: a spark is a line of light, not a dot): see `streak`.
 export class Sprites {
   constructor(max, far, noise) {
     this.max = max; this.count = 0;
     const g = new THREE.InstancedBufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
     g.setIndex([0, 1, 2, 0, 2, 3]);
-    this.aPos = new Float32Array(max * 4); this.aCol = new Float32Array(max * 4); this.aMisc = new Float32Array(max * 3);
+    this.aPos = new Float32Array(max * 4); this.aCol = new Float32Array(max * 4); this.aMisc = new Float32Array(max * 3); this.aDir = new Float32Array(max * 3); this.streaks = 0;
     const attr = (arr, n) => new THREE.InstancedBufferAttribute(arr, n).setUsage(THREE.DynamicDrawUsage);
-    g.setAttribute('aPos', attr(this.aPos, 4)); g.setAttribute('aCol', attr(this.aCol, 4)); g.setAttribute('aMisc', attr(this.aMisc, 3));
+    g.setAttribute('aPos', attr(this.aPos, 4)); g.setAttribute('aCol', attr(this.aCol, 4)); g.setAttribute('aMisc', attr(this.aMisc, 3)); g.setAttribute('aDir', attr(this.aDir, 3));
     g.instanceCount = 0;
     this.material = new THREE.ShaderMaterial({
       uniforms: { ...far, uNoise: { value: noise }, uSunView: { value: new THREE.Vector3(0, 0, 1) } },
       vertexShader: /* glsl */`
-        attribute vec4 aPos, aCol; attribute vec3 aMisc;
+        attribute vec4 aPos, aCol; attribute vec3 aMisc, aDir;
         varying vec2 vUv; varying vec3 vMisc; varying vec4 vCol; varying float vDist;
         void main() {
           vec4 mv = viewMatrix * vec4(aPos.xyz, 1.0);
           vDist = length(mv.xyz);
-          mv.xy += position.xy * aPos.w;
+          // a streak: the puff drawn out along the way it is going, as seen from here
+          vec2 dir = mat3(viewMatrix)[0].xy * aDir.x + mat3(viewMatrix)[1].xy * aDir.y + mat3(viewMatrix)[2].xy * aDir.z;
+          float len = length(dir);
+          if (len > 1e-4) { dir /= len; mv.xy += dir * position.y * (aPos.w + len) + vec2(-dir.y, dir.x) * position.x * aPos.w; }
+          else mv.xy += position.xy * aPos.w;
           vUv = position.xy; vCol = aCol; vMisc = aMisc;
           gl_Position = projectionMatrix * mv;
         }`,
@@ -88,7 +93,7 @@ export class Sprites {
     this.mesh = new THREE.Mesh(g, this.material);
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 6;
   }
-  begin() { this.count = 0; }
+  begin() { this.count = 0; this.streaks = 0; }
   // smoke: how much it covers; rag: 0 for a clean glow, 1 for a ragged puff; shade: how pale the smoke is
   add(p, size, r, g, b, smoke, seed, rag, shade = 1) {
     if (this.count >= this.max) return;
@@ -96,11 +101,19 @@ export class Sprites {
     this.aPos[i * 4] = p.x; this.aPos[i * 4 + 1] = p.y; this.aPos[i * 4 + 2] = p.z; this.aPos[i * 4 + 3] = size;
     this.aCol[i * 4] = r; this.aCol[i * 4 + 1] = g; this.aCol[i * 4 + 2] = b; this.aCol[i * 4 + 3] = smoke;
     this.aMisc[i * 3] = seed; this.aMisc[i * 3 + 1] = rag; this.aMisc[i * 3 + 2] = shade;
+    if (this.aDir[i * 3] !== 0 || this.aDir[i * 3 + 1] !== 0 || this.aDir[i * 3 + 2] !== 0) { this.aDir[i * 3] = this.aDir[i * 3 + 1] = this.aDir[i * 3 + 2] = 0; this.streaks++; }
+  }
+  // The puff just added becomes a streak: (x, y, z) is half of it, in metres, along the way it is going.
+  streak(x, y, z) {
+    const i = this.count - 1;
+    if (i < 0) return;
+    this.aDir[i * 3] = x; this.aDir[i * 3 + 1] = y; this.aDir[i * 3 + 2] = z; this.streaks++;
   }
   finish() {
     const g = this.mesh.geometry;
     g.instanceCount = this.count;
     g.attributes.aPos.needsUpdate = g.attributes.aCol.needsUpdate = g.attributes.aMisc.needsUpdate = true;
+    if (this.streaks) g.attributes.aDir.needsUpdate = true;          // (sent only while there are streaks, or one has just gone)
   }
 }
 
