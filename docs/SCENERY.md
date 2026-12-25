@@ -106,11 +106,35 @@ the shaders as they stand with clang and draws a view in a few seconds, and coun
   one draw call, only when `lamps` is above 0.75).
 - `game.scenery.wet` (0 to 1): how wet the glass is, from rain or from the inside of any cloud. The cockpit's glass and the drops on the lens read it.
 - A sky chosen by hand (title, pause menu, photo mode) melts into place: `src/sky-fade.js`.
-- `game.scenery.changeSky(name, seconds)` (16 if left out): the weather turns while somebody flies, with nothing jumping (`src/sky-change.js`): the
-  clouds thin out, the sun dims and moves, everything else goes over a little each frame; what can only be swapped is swapped half way, with no
-  cloud in the sky. It begins once the new sky is worked out (`prepareSky` ahead of time), waits while the game is paused, and `setSky` drops it.
-  News `sky:change` comes at half way. `node tools/skylightstest.node.mjs` runs eight skies one into the next and looks for jumps.
+- `game.scenery.changeSky(name, seconds)` (16 if left out): the weather turns while somebody flies; see "Weather that turns" below.
 - A cloud layer whose bottom is under 700 m is taken to be mist on the sea: land and trees more than 240 m above its bottom are drawn clear of it.
+
+## Weather that turns (round 12)
+
+`game.scenery.changeSky(name, seconds)`: 30 to 60 seconds is weather one can watch come. It begins once the new sky is worked out (`prepareSky`
+ahead of time, say when a briefing opens), waits while the game is paused; a second change asked for meanwhile waits its turn; `setSky` drops both.
+`game.scenery.sky` and the news `sky:change` turn at half time, when the weather is over the place where the change began.
+
+- **The front** (`src/sky-front.js`, `game.scenery.front` while there is one): a line across the player's way at the moment of asking. It comes in
+  from ahead, passes over at half time and goes on behind (about 430 m/s near by in a change of 40 s). `front.share(x, z)` says how far the new
+  weather has come at a place, 0 to 1. `MixedMap` lays the two skies' weather maps into one, 16 rows a frame; `cloudAt` reads the same, so whoever hides in cloud is
+  hidden in what is seen. Where one of the two skies is the storm, towers stand along the line, and `storm.js` hangs a wall of ten rain curtains
+  under it (`WALL`); rain, gusts and lightning only where the storm already is, or still is.
+- **The order of things** (`order` in `src/sky-change.js`): the light goes before a storm and comes back after it; a sun moves while it cannot be
+  seen (storm and overcast have none), and the hills' shadows change in that dark.
+- **Melted, not swapped**: the two seas, breeze and gale (`uFront` in `ocean()`: both are worked out only along the line), the aircraft's reflections
+  (`src/sky-env.js`: one small square of the cube a frame), the picture's grade and the paint's share of light (`src/sky-grade.js`), the lamps.
+- Dawn's sheets (4,000 m) and the mist (25 m) share no map with the rest: to or from them the clouds thin out by half time and gather after it, as in round 11.
+- Costs while it runs, nothing at other times: about 0.25 ms of script a frame, one draw of at most 256 x 256, 4 MB, up to ten curtains more.
+- See it: `turn` in `tools/skysoft.mjs` (no rain drawn there). Checks: `skyfronttest`, `skylightstest`, `skysceneryrun` (`.node.mjs`, all without a browser).
+
+**What aircraft and clouds do to each other** (`src/cloud-wake.js`, one draw call of at most 65 small quads, only when there is something to see): whoever bursts out of
+a cloud within 3 km pulls shreds of it along for a second; a burner lights the mist round it inside one; mist lies on the player's wings in a cloud (`wet`).
+Cloud shadows on sea, land and trees fall from the sky's own cloud base (`uCloudLow` + 300 and + 1,800 m), so they are the shadows of the clouds one sees.
+
+**Grain** (round 12): what made lit tops look sprinkled with salt was the light's own samples jumping about; they are now moved just enough to hide the cells of the noise,
+and half of what the blending pass takes in is evened out over its neighbours. `skysoft.mjs` counts processor time, so its times hold on a busy machine:
+overcast is 20 to 40% cheaper than round 10's (16 texture reads against 27 from 1,100 m, 27 against 39 from 2,700 m).
 
 ## Billows, streets and drift (round 10)
 
