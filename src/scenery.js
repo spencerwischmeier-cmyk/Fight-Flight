@@ -213,7 +213,7 @@ void main() {
 #ifndef STRUCT
   if (wood > 0.0) {                                         // treetops: dark between them, each a green of its own
     vec3 leaf = mix(vec3(0.026, 0.046, 0.016), vec3(0.070, 0.088, 0.027), clamp(0.5 + 2.2 * (mid - 0.5) + 0.9 * (fine - 0.5), 0.0, 1.0));
-    alb = mix(alb, leaf * (0.30 + 1.67 * cover.r), wood);
+    alb = mix(alb, leaf * (0.30 + 1.67 * cover.r) * (0.30 + 1.4 * fine), wood);
     lift = mix(lift, 1.5 * (cover.r - toSun.r), wood);
   }
 #endif

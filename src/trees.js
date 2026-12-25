@@ -29,6 +29,7 @@ uniform float uAmbK, uSunK, uFill, uFade;
 varying vec3 vCol;
 varying float vHaze;
 varying vec3 vAir;
+varying vec2 vLeaf;
 ${COUNTRY_GLSL}
 vec3 skyLut(vec3 d) {
   float e = asin(clamp(d.y, 0.0, 1.0)), v = sqrt(e * 0.63661977);
@@ -38,7 +39,7 @@ vec3 skyLut(vec3 d) {
 }
 vec4 ground(vec2 p) { return texture2D(uGround, ((p + uGrid.x) / uGrid.y + 0.5) / uGrid.z); }
 void main() {
-  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vCol = vec3(0.0); vAir = vec3(0.0); vHaze = 0.0;
+  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vCol = vec3(0.0); vAir = vec3(0.0); vHaze = 0.0; vLeaf = vec2(0.0);
   float step2 = aCell.z < 0.5 ? ${RINGS[0].step.toFixed(1)} : ${RINGS[1].step.toFixed(1)};
   vec2 cell = floor((aCell.z < 0.5 ? uMid.xy : uMid.zw) / step2) + aCell.xy;
   vec3 r = fract(sin(vec3(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)), dot(cell, vec2(419.2, 371.9))) + aCell.z * 17.0) * vec3(43758.5453, 22578.1459, 19642.3490));
@@ -69,12 +70,13 @@ void main() {
   if (kind >= 0.6 && position.y > 0.9) q.y = 0.92;
   vec3 wp = vec3(cameraPosition.x + at.x - uEye.x + q.x * wide, at.y + q.y * (tall + 2.2), cameraPosition.z + at.z - uEye.y + q.z * wide);
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
+  vLeaf = r.xy * 7.0 + vec2((q.x + 0.6 * q.z) * wide, q.y * tall) / 15.0;      // (for the boughs: FRAG)
   // light, as the land under it is lit (LAND_FRAG in scenery.js), worked out at the corners: dark at the skirt
   vec3 N = normalize(vec3(q.x, 0.55, q.z));
   vec2 az = uSunDir.xz / max(uSunDir.y, 0.02);
   float shade = g.g * (1.0 - 0.9 * textureLod(uWeather, (w - uDrift.xy + az * 1700.0) / 65536.0, 0.0).r);
   vec3 alb = mix(vec3(0.032, 0.056, 0.020), vec3(0.075, 0.095, 0.030), fract(r.z * 37.0 + r.y)) * (0.45 + 0.75 * position.y);
-  if (kind >= 0.6) alb *= vec3(1.35, 1.15, 0.9);
+  if (kind >= 0.6) alb *= vec3(1.12, 1.08, 0.9);
   vec3 amb = (uAmbSky * 0.65 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.75) * uAmbK;
   vec3 col = alb * (uSunLow * uSunK * max(dot(N, uSunDir) * 0.8 + 0.2, 0.0) * shade * 0.3183 + amb);
   vec3 to = wp - cameraPosition;
@@ -85,13 +87,15 @@ void main() {
   vCol = col * vHaze;
 }`;
 const FRAG = /* glsl */`
-uniform sampler2D uCloudTex;
+uniform sampler2D uCloudTex, uNoise;
 uniform vec2 uVeilRes;
 uniform float uCloudLow;
 varying vec3 vCol, vAir;
+varying vec2 vLeaf;
 varying float vHaze;
 void main() {
-  vec3 col = vCol + vAir;
+  // boughs: light and dark in clumps, which breaks up the five flat faces; far off the noise is down to its average, 1
+  vec3 col = vCol * (0.05 + 1.9 * texture2D(uNoise, vLeaf).g) + vAir;
   float above = smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y);
   if (above > 0.0) { vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes); col = mix(col, col * cl.a + cl.rgb, above); }
   gl_FragColor = vec4(col, 1.0);

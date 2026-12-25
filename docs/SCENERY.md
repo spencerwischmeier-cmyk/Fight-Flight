@@ -90,11 +90,44 @@ the last answer about the light. The jets' own cloud look-ups still use `cloudDe
   and the storm have none: their clouds stand still and the noise blows through them.
 - The march's strides lengthen as its steps are used up (twice as long after 60), and in a gap inside a bank it strides by how far from cloud
   it is (`cloudShare` gives metres of clear air as a number below 0). With even strides the 80 ran out in the middle of a near bank, which looked cut off.
-- **The calm sea** uses the storm's cure for tiles: three wave look-ups at unrelated scales and angles (tiles of 37, 89 and 510 m), the largest
-  pushed about by a broad fourth, each faded into roughness well before its tile is small enough to read as cloth. The broad one and one look at
-  the tiling noise make the lanes of wind (`wind`, -1 slick to 1 ruffled). Seven texture reads a pixel, as before. Clouds dim 72% of the water's own
-  sunlight now (it was 30%), so their shadows show. The `+ 0.3` on `lc` in `ocean()` is the balance: 0 lets a faint weave back in toward a high sun, 0.6 takes
-  the sparkle out of dusk's path on the water.
+- **The calm sea**: see "The calm sea, from the horizon to the feet" below.
+
+## The calm sea, from the horizon to the feet (round 11)
+
+`ocean()` in `src/shaders.js`. Three wave look-ups at unrelated scales and angles (tiles of 37, 89 and 510 m), the largest pushed about by a broad fourth,
+and close to (below 300 m or so) a fifth, ripples in tiles of 9 m. The broad one and one look at the tiling noise make the lanes of wind (`wind`, -1 slick to 1 ruffled).
+
+- **No seam**: what a size of wave loses to distance is added to the roughness exactly. `kept` is the share of its slope the wave texture still has at each of its
+  smaller copies (measured: 1, .97, .88, .66, .44, .30, .08, .02), `all` the whole of each size's variance: 0.0625 x its steepness squared. Change a number in `steep` and
+  change its partner in `all` with it, or the sun's road will again be brighter on one side of some distance than on the other.
+- **The small waves are the steep ones** (0.42, 0.25, 0.115). The long ones used to be as steep, and where only they were left the road broke into hard rows. That was the seam.
+- The two smaller sizes are not looked up where nothing of them would be left, so from a height most of the sea takes five texture reads a pixel (it was seven); close to it takes eight.
+- Clouds dim 72% of the water's own sunlight, so their shadows show.
+
+## Seeing the sea and the land without a browser (round 11)
+
+`node tools/sceneryview.mjs shots/x.png '[{"sky":"dusk","at":[25600,900,38400],"heading":20,"pitch":-12}]' 720 400` draws the game's own shaders and shapes with the
+machine's software OpenGL in about four seconds, a sheet of as many views as asked, and needs no turn in the queue for Chrome. It prints the draw calls and triangles of each view and the
+processor time it took (old against new: put an old copy of `src/` and the two files of the tool side by side). `above` puts the camera so many metres over the ground, `look` aims it at a
+place, `mover` `[number, dx, height, dz]` stands it beside a boat, `set` changes a uniform (null empties a texture), `quality` `"smooth"`. No clouds, aircraft or bloom: Chrome is still for those.
+
+## The ground close to (round 11)
+
+`src/ground.js` makes one 256 x 256 texture (`uCover`, about 0.35 MB with its smaller copies, 0.1 to 0.3 s at the start on the busy build machine): r treetops, g tussocks, b rock, a bushes
+and boulders. The land's shader reads it twice on gentle ground, the second time a step nearer the sun, which lights whatever stands up on one side; and twice on rock, once
+along x and once along z, up the face. Its smaller copies come out at each pattern's own average (0.419, 0.469, 0.505, 0.013: the numbers taken off in the shader), so it fades to flat colour and does not sparkle.
+Edges (rock to grass, sand to grass, the rim of a wood) are moved by the same pattern, so they break up tuft by tuft. Rock's look-ups are made only on rock, the surf's only near the water,
+the clouds' only from above them: a hillside takes 7 or 8 reads a pixel where it took 9 or 10, a gorge wall 12 as before.
+
+Surf: a white edge that breathes, and breakers that rise in about four metres of water and roll in, one every eleven seconds, each its own length along the shore. `src/crags.js`
+puts fallen rocks at the foot of every sheer shore: one mesh an island (at most 3,450 triangles), one draw call, within 4 km of its square, not on "Smoothest".
+
+## Life (round 11)
+
+`src/life.js`, `game.scenery.life`: ten fishing boats and a ferry between the two harbours, with wakes; gulls behind five of the boats and over four cliffs, which burst outward when a jet comes within
+500 m; three whales 5 km off the start; smoke from the ferry and from the power house in each town (`STACK` in `src/town.js`), leaning with the wind; cars on the roads and the lighthouses' turning
+beams once the lamps are on. Two draw calls and about 1,700 triangles in all; no JavaScript as they move (each corner knows whose it is, the vertex shader asks the clock); off on "Smoothest" and above 5,000 m.
+Nothing of it can be hit. To add a boat, write a line in `MOVERS`; `moverAt(m, time)` says where one is; `node tools/scenerylifetest.node.mjs` checks that all of them stay on water.
 
 ## Cleftmoor and its gorge (round 10)
 
@@ -107,9 +140,10 @@ mist on the water.
   It also has `.arms` (`{ name, open, line }`, the same kind of list; `open` false is the dead end), `.arches` (`{ x, z, top, under, gap, heading }`:
   the clear height under the middle, the width of the water, the way through) and `.falls` (`{ x, z, top }`). It is null with `?islands=0`.
 - The ground is in the grid of heights like any other, so `heightAt`, `landBetween` and the shadows know it. **The arches are not in them**: `archAt(x, y, z, room)`
-  in `src/gorge.js` (the island's own metres) says whether a point is in one. Missiles, rounds and enemies pass through arches for now.
+  in `src/gorge.js` (the island's own metres) says whether a point is in one. Since round 11 the fight knows them: `heightAt(x, z, y)`, with a height, gives the arch's top for a point inside one, so missiles, rounds,
+  the beam, bombs and falling wrecks stop there; `landBetween` counts them; and `archNear(x, z)` says how high one within 700 m stands, so that enemy jets climb over.
 - The jet: `flight.walls` (one line in `src/flight.js`, before it looks at the ground) calls `keepOut`, which holds the jet off a sheer wall sideways and turns its
-  nose along the rock. Without it flight.js lifts a jet up a cliff to its top in one frame. A slope gentler than about 35 degrees is still flight.js's.
+  nose along the rock. Without it flight.js lifts a jet up a cliff to its top in one frame. A touch is told as the fight's own `skim` (sound, shake), at most twice a second. A slope gentler than about 35 degrees is still flight.js's.
 - Its grid is finer than the others' (35 m). Within 9.5 km it is drawn as sixteen parts, only those in the picture; further off as one coarse mesh.
 - Check: `node tools/scenerygorgetest.node.mjs` (flies 135 times into the walls, under both arches, and straight at them).
 
@@ -120,7 +154,7 @@ mist on the water.
 | Its trees, near the ledges and the top (as on the other islands) | 1 | 17,220 at most |
 | From further than 9.5 km (the falls and mist from 16 km) | 1 to 3 | 4,232 to 8,800 |
 
-Its rock takes twelve texture reads a pixel (a plain island nine), a layer of mist three; there are two layers of it. Its heights add about a quarter of a second to the start on the build machine (0.5 to 0.6 s for all the islands, 0.32 to 0.34 before), its shadows 20 to 60 ms to each new sky. A sky seen before now
+Its rock takes twelve texture reads a pixel, a layer of mist three; there are two layers of it. Its heights add about a quarter of a second to the start on the build machine (0.5 to 0.6 s for all the islands, 0.32 to 0.34 before), its shadows 20 to 60 ms to each new sky. A sky seen before now
 only changes the light on the meshes instead of building them again.
 
 ## The storm (round 9)
@@ -210,7 +244,8 @@ The jet starts at (25600, 38400) heading for the sun: open sea ahead, Harrow 14.
 
 ## What `game.scenery` gives
 
-- `heightAt(x, z)`: metres of ground above the sea; 0 over water. Fast (a look-up in a grid), fine to call for every
+- `falls`: how near the camera is to a waterfall, 1 at its foot, 0 from 1,500 m on (for the sound of it).
+- `heightAt(x, z)`: metres of ground above the sea; 0 over water. A third number, the height you are at, makes the gorge's arches count. Fast (a look-up in a grid), fine to call for every
   enemy jet and missile every frame.
 - `landBetween(a, b)`: true when land blocks the straight line between two points (`{x, y, z}` each). For lock-on,
   missiles and "can the enemy see me". Up to 96 look-ups, so use it for a few lines a frame, not hundreds.
