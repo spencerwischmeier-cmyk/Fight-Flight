@@ -28,6 +28,7 @@ import { Hideout } from './hideout.js';          // foes: the yard in Cleftmoor'
 import { Cruiser, CRUISER_PARTS } from './cruiser.js';
 import { Carrier } from './carrier.js';          // foes: (our own carrier, and the station in the snow) end foes
 import { Station } from './hideout-station.js';
+import { Breakers } from './hideout-breaker.js';
 import { Submarine, SUB_PARTS } from './submarine.js';          // foes: (round 12: the submarine and its winged missiles; helicopters)
 import { sendWinged } from './winged.js';
 import { spawnHelis, heliWave } from './heli.js';          // end foes
@@ -335,7 +336,7 @@ export class Combat {
     this.hideout = new Hideout(this, far); this.cruiser = new Cruiser(this, far, many, this.enemies.slice(-FORT_PARTS - CRUISER_PARTS, -FORT_PARTS));
     this.submarine = new Submarine(this, far, many, this.enemies.slice(-FORT_PARTS - CRUISER_PARTS - SUB_PARTS, -FORT_PARTS - CRUISER_PARTS));          // (and the submarine's before those)
     jet.scene.add(...this.hideout.meshes, ...this.cruiser.meshes, ...this.submarine.meshes);
-    this.carrier = new Carrier(this, far, many); this.station = new Station(this, far, many); jet.scene.add(...this.carrier.meshes, ...this.station.meshes);          // foes: end foes
+    this.carrier = new Carrier(this, far, many); this.station = new Station(this, far, many); this.breakers = new Breakers(this); jet.scene.add(...this.carrier.meshes, ...this.station.meshes, ...this.breakers.meshes);          // foes: end foes
     // end foes
     this.friendMids = new FriendMids(this, far, MAX_FRIENDS + 2);
     dressFoes(this.foeMesh, far);          // (seams, glass and badges on the close enemy shapes: src/foe-look.js)
@@ -357,7 +358,7 @@ export class Combat {
   setEnabled(v) {
     this.enabled = v;
     this.fortress.clear();          // fortress: end fortress
-    this.hideout.clear(); this.cruiser.clear(); this.submarine.clear(); this.station.clear();          // foes: end foes
+    this.hideout.clear(); this.cruiser.clear(); this.submarine.clear(); this.station.clear(); this.breakers.clear();          // foes: end foes
     for (const e of this.enemies) this._clear(e);
     for (const m of this.missiles) if (m.alive) this._end(m);
     for (const b of this.flak) b.t = 0;
@@ -450,7 +451,7 @@ export class Combat {
   // Clear the sky and put the player's jet back to new: used when a sortie starts or ends.
   reset() {
     this.fortress.clear();          // fortress: end fortress
-    this.hideout.clear(); this.cruiser.clear(); this.submarine.clear(); this.station.clear(); this.carrier.clear();          // foes: end foes
+    this.hideout.clear(); this.cruiser.clear(); this.submarine.clear(); this.station.clear(); this.breakers.clear(); this.carrier.clear();          // foes: end foes
     for (const e of this.enemies) this._clear(e);
     for (const f of this.friends) this._clearFriend(f);
     for (const m of this.missiles) if (m.alive) this._end(m);
@@ -498,7 +499,7 @@ export class Combat {
   // The world wrapped round under the player: bring everything along.
   shift(v) {
     this.fortress.shift(v);          // fortress: (its parts are carried by it) end fortress
-    this.cruiser.shift(v); this.submarine.shift(v); this.carrier.shift(v);          // foes: end foes
+    this.cruiser.shift(v); this.submarine.shift(v); this.carrier.shift(v); this.breakers.shift(v);          // foes: end foes
     for (const e of this.enemies) if (!e.fort && (e.alive || e.sink > 0 || e.wreck || e.fall > 0)) { e.pos.add(v); e.gx += v.x; e.gz += v.z; }
     for (const f of this.friends) if (f.alive || f.fall > 0) f.pos.add(v);
     for (const b of this.bits) if (b.alive) b.pos.add(v);
@@ -2522,7 +2523,7 @@ export class Combat {
       if (e.site && !e.fort && (e.alive || e.wreck)) this._nearest(e);
     }
     this.fortress.update(dt);          // fortress: end fortress
-    this.cruiser.update(dt); this.submarine.update(dt); this.hideout.update(dt); this.station.update(dt); this.carrier.update(dt);          // foes: end foes
+    this.cruiser.update(dt); this.submarine.update(dt); this.hideout.update(dt); this.station.update(dt); this.carrier.update(dt); this.breakers.update(dt);          // foes: end foes
     this.radars = radars; this.moving = moving;
     this.friendsUp = this.friendsAlive;
     jamStep(this, dt); pairStep(this, dt); turnsStep(this, dt); apart(this);
@@ -2718,7 +2719,7 @@ export class Combat {
     this.outposts.finish();
     this.beamMesh.draw(this.beam, this.special, eye, now, warm);
     this.fortress.draw(camera, now);          // fortress: end fortress
-    this.cruiser.draw(camera); this.submarine.draw(camera); this.hideout.draw(camera); this.station.draw(camera); this.carrier.draw(camera, now);          // foes: end foes
+    this.cruiser.draw(camera); this.submarine.draw(camera); this.hideout.draw(camera); this.station.draw(camera); this.carrier.draw(camera, now); this.breakers.draw(now);          // foes: end foes
 
     const S = this.sprites;
     S.material.uniforms.uSunView.value.copy(this.world.shared.uSunDir.value).transformDirection(camera.matrixWorldInverse);
