@@ -1,12 +1,15 @@
 // The Morrow in plain Node: its shape and budget, its measures against what is drawn, and how it behaves in the real fight.
 //   node tools/carriertest.node.mjs
 import fs from 'fs';
+import path from 'path';
+import { spawnSync } from 'child_process';
 import * as THREE from 'three';
 import { game } from '../src/game.js';
 import { Flight } from '../src/flight.js';
 import { Combat } from '../src/combat.js';
 import * as S from '../src/carrier-shape.js';
 import { ESCORTS } from '../src/carrier.js';
+import { FLIGHT_DECK } from '../src/fortress-look.js';
 
 const dt = 1 / 60, still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false }, D = S.DECK; let fails = 0, passed = 0;
 const tri = g => (g.index ? g.index.count : g.attributes.position.count) / 3, check = (name, ok, extra = '') => { if (ok) passed++; else fails++; console.log(ok ? 'PASS' : 'FAIL', name, extra); };
@@ -35,6 +38,15 @@ const near = S.buildCarrierHull(), far = S.buildCarrierHull(true);
   let sure = 0, all = 0; { const p = near.attributes.position; for (let i = 0; i < p.count; i += 5) if (p.getY(i) > 0) { all++; if (S.solid(p.getX(i), p.getY(i), p.getZ(i), 2.2)) sure++; } }
   check('the solid outline follows the shape', sure / all > 0.8, `${(100 * sure / all).toFixed(0)}%`);
   const file = '/home/claude/run/carrier-deck.json'; if (fs.existsSync(file)) { const J = JSON.parse(fs.readFileSync(file)); check('the measures handed round are these', J.y === D.y && J.length === D.length && ['x0', 'z0', 'x1', 'z1'].every(k => Math.abs(J.run[k] - D.run[k]) < 0.06) && J.cat.x === D.cat.x && J.cat.z === D.cat.z && J.cat.end.z === D.cat.end.z && J.wires.join() === D.wires.join() && Math.abs(J.angle - D.angle) < 1e-3); }
+}
+{ // does what is painted on the deck compile? (as tools/glsltest.node.mjs asks it: the machine's own graphics library, where it has one)
+  const root = path.resolve(import.meta.dirname, '..'), dir = path.join(root, 'shots/glsl'), exe = path.join(dir, 'check-deck'); fs.mkdirSync(dir, { recursive: true });
+  if (spawnSync('gcc', ['-O1', '-w', '-o', exe, path.join(root, 'tools/glslcheck.c'), '-l:libEGL.so.1', '-l:libGLESv2.so.2']).status !== 0) console.log('no compiler or graphics library here: the deck\'s shader is not looked at');
+  else {
+    fs.writeFileSync(path.join(dir, 'deck.vert'), '#version 300 es\nprecision highp float; in vec3 position; out vec3 vShip, vFace; void main() { vShip = position; vFace = position; gl_Position = vec4(position, 1.0); }');
+    fs.writeFileSync(path.join(dir, 'deck.frag'), `#version 300 es\nprecision highp float; in vec3 vShip, vFace; uniform float uLights; out vec4 o; void main() { vec4 diffuseColor = vec4(0.1); vec3 deckGlow = vec3(0.0); {${FLIGHT_DECK}\n} o = diffuseColor + vec4(deckGlow, 0.0); }`);
+    const r = spawnSync(exe, ['the flight deck', path.join(dir, 'deck.vert'), path.join(dir, 'deck.frag')], { encoding: 'utf8', env: { ...process.env, LIBGL_ALWAYS_SOFTWARE: '1' } }); check('the flight deck\'s paint compiles', r.status === 0 && /PASS/.test(r.stdout), r.status ? r.stdout.slice(0, 600) : '');
+  }
 }
 function fight() {
   const flight = new Flight({ pitch: 0 }), jet = { far: {}, paint: { map: null, orm: null }, scene: new THREE.Scene() }, combat = new Combat({ jet, world: { noise: null, cloudAt: () => 0, cloudBetween: () => 0 }, flight }), news = [], g = { flight, combat, news, now: 0 };

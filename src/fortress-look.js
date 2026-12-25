@@ -9,10 +9,13 @@ export const PART_SLOTS = PARTS.length + 1;          // (slot 0 is the ship itse
 
 // The carrier's flight deck, worked out where it is looked at (metres of the ship's own; no picture): the landing run's
 // lines and lamps, two catapults, the line nobody parks over, lifts, rubber, oil, and the eyes the aircraft are tied down to.
-const g1 = x => x.toFixed(4), FLIGHT_DECK = `
+// (what is finer than a pixel is measured before the question whether this is deck at all: only the deck pays for the rest)
+const g1 = x => x.toFixed(4);
+export const FLIGHT_DECK = `
             float flat_ = step(0.9, vFace.y) * step(${g1(FLAT.y - 0.05)}, vShip.y) * step(vShip.y, ${g1(FLAT.y + 0.05)});
             vec2 rel = vShip.xz - vec2(${g1(FLAT.run.x0)}, ${g1(FLAT.run.z0)}), sc = vec2(${g1(Math.sin(FLAT.angle))}, ${g1(Math.cos(FLAT.angle))});
             float u = -dot(rel, sc), v = rel.x * sc.y - rel.y * sc.x, wu = fwidth(u) + 1e-3, wv = fwidth(v) + 1e-3, wx = fwidth(vShip.x) + 1e-3, wz = fwidth(vShip.z) + 1e-3, av = abs(v);
+            if (flat_ > 0.5) {
             #define BAR(d, h, w) (clamp(((h) - abs(d)) / (w) + 0.5, 0.0, 1.0) * min(1.0, 2.0 * (h) / (w)))
             float onRun = clamp((u + 4.0) / wu, 0.0, 1.0) * clamp((210.0 - u) / wu, 0.0, 1.0), n1 = fract(sin(dot(floor(vShip.xz / 6.1), vec2(12.99, 78.23))) * 43758.5);
             float soft1 = sin(vShip.x * 0.21 + 1.7 * sin(vShip.z * 0.05)) * sin(vShip.z * 0.083 + 1.3 * sin(vShip.x * 0.11)), soft2 = sin(vShip.x * 1.3 + 2.0 * sin(vShip.z * 0.31)) * sin(vShip.z * 0.57 + 2.0 * sin(vShip.x * 0.23));
@@ -41,10 +44,11 @@ const g1 = x => x.toFixed(4), FLIGHT_DECK = `
             deck = mix(deck, vec3(0.19), cz * max(BAR(c1, 0.34, wx), BAR(c2, 0.34, wx))); deck = mix(deck, vec3(0.012), cz * max(BAR(c1, 0.09, wx), BAR(c2, 0.09, wx)));
             // the shield's bed, let into the deck
             vec2 bed = abs(vShip.xz - vec2(${g1(FLAT.cat.x)}, ${g1(FLAT.shieldZ + 2.1)})) - vec2(5.6, 2.5); deck = mix(deck, vec3(0.1), step(max(bed.x, bed.y), 0.0) * 0.8); deck = mix(deck, vec3(0.02), BAR(max(bed.x, bed.y), 0.08, max(wx, wz)));
-            diffuseColor.rgb = mix(diffuseColor.rgb, deck, flat_);
+            diffuseColor.rgb = deck;
             // lamps let into the run, and after dark a pool of light from the island
             float bulbs = BAR(length(vec2(v, mod(u + 6.0, 12.0) - 6.0)), 0.2, max(wu, wv)) + BAR(length(vec2(av - 12.6, mod(u, 12.0) - 6.0)), 0.18, max(wu, wv));
-            deckGlow = flat_ * uLights * (vec3(3.4, 3.2, 2.6) * bulbs * onRun + vec3(1.0, 0.72, 0.42) * diffuseColor.rgb * 0.9 * exp(-max(0.0, 24.0 - vShip.x) / 9.0) * exp(-pow((vShip.z - 24.0) / 38.0, 2.0)));`;
+            deckGlow = uLights * (vec3(3.4, 3.2, 2.6) * bulbs * onRun + vec3(1.0, 0.72, 0.42) * diffuseColor.rgb * 0.9 * exp(-max(0.0, 24.0 - vShip.x) / 9.0) * exp(-pow((vShip.z - 24.0) / 38.0, 2.0)));
+            }`;
 
 // The ship's paint: the corners' own colours, plating drawn by sums (no picture, so no memory: seams every few metres and
 // no two plates quite the same grey, faded out where they would be finer than a pixel), its own lights, and for each
