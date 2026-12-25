@@ -349,6 +349,7 @@ export class Reel {
       view = TURN[this.turn++ % TURN.length]; until = t + PLAIN[view];
       if (next) {
         const eye = this._eye(next), cutAt = next.slot < 0 || !eye ? next.t : next.t - eye;
+        if (cut && cutAt > t && cutAt - t < 0.6 && this.age > 0.5) { this.until = cutAt; return was; }      // (what is on now stays on for that last half second)
         if (cutAt > t && until > cutAt - 1.2) until = cutAt;          // (hold on until the moment rather than cut twice in a second)
         if (cutAt - t < 3 && next.how === HOW.gun) view = 'low';      // (a gun kill is seen from behind the gun)
       }
