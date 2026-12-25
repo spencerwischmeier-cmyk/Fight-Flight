@@ -16,6 +16,7 @@ const BASE = 'audio/';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const lerp = (a, b, t) => a + (b - a) * t;
 const rnd = (k = 1) => (Math.random() * 2 - 1) * k;
+const WORLD = 65536, near = d => d - WORLD * Math.floor((d + WORLD / 2) / WORLD);      // a distance on a world that repeats, the short way round
 const MUSIC_LEVEL = [0, 0.76, 1.45];         // off, quiet, loud (the owner, playing on his phone: "a little too low across the board"; it was 0.36 and 0.72; 0.68 and 1.3 before the fader after the limiter: as loud as then)
 // ---- the plan of the mix (docs/SOUND.md has the table and how each number was measured: tools/mixlab.mjs)
 // From the top: warnings, the radio, what strikes the jet, the player's own weapons, music, the engine, the air.
@@ -23,10 +24,10 @@ const MADE = 0.17, ENGINE = 1, FX = 0.5, TALK = 1;      // the engine's made lay
 // What sounds.js says of each clip is kept; these bring the clips to their places against each other (times its gain).
 const TRIM = { gun: 2.3, gunHeavy: 4.5, launch: 1.15, hit: 1.6, hits: 1.9, graze: 0.9, flare: 1.9, shipGun: 3, missilePass: 2, flyby: 1.25, sonicBoom: 1.7, bigBoom: 1.35,
   fuelBlast: 1.35, creak: 1.4, breath: 0.8, rattle: 2.2, brakeOut: 2.4, thunderFar: 1.3, thunderNear: 1.4, bombDrop: 1.6, burner: 1.5, burnerLight: 1.3, gearUp: 2, motorLight: 1.5,
-  hullGroan: 1.6, beamStart: 1.5, skim: 1.15, medal: 1.2, buy: 2.2, gate: 3.2, gateFlat: 3.2, switch: 2.8, rockHit: 1.7, gates: 2.2, bayDoor: 1.5, 'ui-move': 2.4, 'ui-back': 2.8 };
+  hullGroan: 1.6, beamStart: 1.5, skim: 1.15, medal: 1.2, buy: 2.2, gate: 3.2, gateFlat: 3.2, switch: 2.8, rockHit: 1.7, gates: 2.2, bayDoor: 1.5, gustFront: 1.5, wells: 2.2, splashBig: 1.7, iceFall: 1.6, tankDrop: 4.5, heliCrash: 1.7, touchDown: 2.3, gearDown: 1.15, boomFar: 1.5, 'ui-move': 2.4, 'ui-back': 2.8 };
 const FROM = { eject: 0.84 };      // seconds of a recording to leave out in front: the bang is wanted now
 const WITH = { fuelBlast: ['boomA', 0.9], bigBoom: ['boomA', 0.8] };      // all of it too low for a phone's loudspeaker to play: a crack goes on top
-const LOOP = { inside: 0.85, outside: 0.62, burner: 1.15, wind: 0.95, rain: 0.8, storm: 2.2, fortress: 2.2, falls: 1, cloud: 1.35, roll: 1, cabinAir: 0.6, shudder: 1, tear: 0.8, spray: 0.9, hangar: 0.7, gorge: 0.8 };      // the recorded loops against each other
+const LOOP = { inside: 0.85, outside: 0.62, burner: 1.15, wind: 0.95, rain: 0.8, storm: 2.2, fortress: 2.2, falls: 1, cloud: 1.35, roll: 1, rotor: 2.4, cold: 1.15, cabinAir: 0.6, shudder: 1, tear: 0.8, spray: 0.9, hangar: 0.7, gorge: 0.8 };      // the recorded loops against each other
 // How far each thing steps back: [music, engine and air, one-shots] while a voice speaks, while a missile
 // is coming in, both at once, and while the cockpit's own voice speaks. Down in a twentieth of a second; held a moment
 // after the last word, then up over a second or so, so that a string of lines is one step back and not a pumping.
@@ -60,12 +61,18 @@ const RADIO = {
   oldseven: [360, 2700, 3.8, 0.48, 1150],         // Ember's own set, worn out
 };
 // A few takes came out of the studio louder or softer than their fellows (tools/cliplab.mjs voice)
-const EVEN = { 'crwing2-1a': 0.65, 'wflak-1a': 1.6, 'wcover-1a': 1.6, 'mobjective-2a': 1.5, 'e7leader-1a': 1.5, 'd8fire-1a': 1.6, 'chescort1-1a': 1.5 };
+const EVEN = { 'flak-2': 2.2, 'flak-3': 3, 'graze-2': 2, 'rattle-2': 1.8, 'scrape-2': 1.7, 'boomfar-1': 1.5, 'debris-1': 1.6, 'bigboom-2': 1.5, 'boomb-2': 1.6, 'touchdown-2': 1.3,
+  'crwing2-1a': 0.65, 'wflak-1a': 1.6, 'wcover-1a': 1.6, 'mobjective-2a': 1.5, 'e7leader-1a': 1.5, 'd8fire-1a': 1.6, 'chescort1-1a': 1.5 };
 const SMALL = new Set(['eEngage', 'eLock', 'eHit', 'eDown', 'eFox', 'eTaunt', 'eFast', 'wFox', 'wNice', 'cloud', 'miss']);      // what is left out with the radio set to Less
 const FULL = 0.35;                           // how much of the last quarter minute may be talk before the small calls start to be left out (say)
 const THIN = new Set([...SMALL, 'evade', 'slow']), SPARE = { kill: 16, warn: 4 };      // which those are; and the calls that come less often instead, by how much (the cockpit's own voice and the alarm say "missile" every time)
 const PASSING = new Set(['flyby', 'pass', 'missilePass', 'flybyHeavy']);      // recordings of something going by: where in each it is loudest is found when it loads
-const SOUND = 330;                           // metres a second, for the pitch of what goes past
+const SOUND = 330;                           // metres a second, for the pitch of what goes past, and for how late a far bang is
+// How long a sound takes to get here (behind). True to life beyond a mile or so (three seconds at most: nobody would still know what it
+// was), but a fight happens inside 700 m, and there a bang must go with its flash.
+export const behind = d => { const k = clamp((d - 500) / 1500, 0, 1); return lerp(d / 1500, Math.min(d / SOUND, 3), k * k * (3 - 2 * k)); };
+const NOW = new Set(['hits', 'launch', 'skim', 'enemyFlare', ...PASSING]);      // ...and these never wait: rounds seen to strike, a missile that is quicker than its own sound, and what is timed by _passes
+const GONE = { src: null, gain: null };      // what play gives for a sound that is on its way
 // The recorded loops (round 6): each is two sources that cross-fade over FADE seconds, the next one booked up to
 // AHEAD seconds before it is due, on the sound chip's own clock (so a slow frame never leaves a gap).
 const FADE = 0.3, AHEAD = 0.6;
@@ -112,7 +119,7 @@ function loudestAt(buf) {
 }
 
 const FIRST = ['ui-move', 'ui-back', 'burnerLoop', 'windLoop', 'gearUp', 'burner', 'burnerLight', 'gun', 'launch', 'flare', 'hits', 'boomA', 'switch'];      // (see _load)
-const LOUD = new Set(['fight', 'boss', 'storm', 'low', 'duel', 'home']);      // the scenes that are flown, and play the flying's music
+const LOUD = new Set(['fight', 'boss', 'storm', 'low', 'duel', 'home', 'north']);      // the scenes that are flown, and play the flying's music
 
 export class Sound {
   constructor({ store } = {}) {
@@ -146,6 +153,7 @@ export class Sound {
     this.kind = ENGINES.even; this.kindName = 'even'; this.own = this.fast = 1;
     this.gPrev = 1; this.breathAt = 0; this.prevBrake = 0; this.prevBay = 0;
     this.step = 'none'; this.stepAt = 0;                    // how far things have stepped back for a voice or a warning (_duck)
+    this.late = [];                                         // bangs whose sound is still on its way (_later)
     this.peaks = new Map(); this.movers = [];               // when each passing sound is loudest; the ones being followed across the sky
     this.loops = null; this.loopInside = 'engineLoop';      // the recorded loops under the engine voice (_loops)
     // the small talk (src/chatter.js): the least urgent lines there are, and only recorded ones
@@ -272,8 +280,10 @@ export class Sound {
       rain: mk('rainLoop'), storm: mk('stormLoop'), fortress: mk('fortressLoop'),      // (the weather, and the great engines of a flying fortress near by)
       falls: mk('waterfall') };                                                        // (falling water near by: silent until it is recorded and the scenery says how near)
     // (asked for in docs/SOUND.md; each joins the desk by itself on the day it is in src/sounds.js, and costs nothing until then)
-    for (const [k, name] of Object.entries({ cabinAir: 'cabinLoop', shudder: 'buffetLoop', tear: 'tearLoop', spray: 'sprayLoop', hangar: 'hangarLoop', gorge: 'gorgeLoop', cloud: 'cloudLoop', roll: 'rollOut' })) if (SFX[name]) this.loops[k] = mk(name);
+    for (const [k, name] of Object.entries({ cabinAir: 'cabinLoop', shudder: 'buffetLoop', tear: 'tearLoop', spray: 'sprayLoop', hangar: 'hangarLoop', gorge: 'gorgeLoop', cloud: 'cloudLoop', roll: 'rollOut', cold: 'coldWind', rotor: 'rotorLoop' })) if (SFX[name]) this.loops[k] = mk(name);
     for (const k in this.loops) { this.loops[k].trim = LOOP[k]; if (k !== 'outside' && k !== 'burner' && k !== 'inside') this.loops[k].out.connect(k === 'wind' || k === 'cabinAir' || k === 'shudder' ? this.bus.seat : this.bus.engine); }
+    // (a helicopter is somewhere: to one side, and dull from far off)
+    if (this.loops.rotor && this.ctx.createStereoPanner) { const L = this.loops.rotor; L.out.disconnect(); L.dull = this._filter('lowpass', 9000, 0.5); L.side = this.ctx.createStereoPanner(); L.out.connect(L.dull); L.dull.connect(L.side); L.side.connect(this.bus.engine); }
     // The engine from outside is wide: the recording straight, and again a few thousandths of a second late, once
     // on each side. (Six nodes, always the same ones.)
     const c = this.ctx, mix = this.wide = this._gain(1);
@@ -434,8 +444,27 @@ export class Sound {
       const wet = clamp(W?.wet ?? 0, 0, 1), murk = wet > rain + 0.02 ? wet : 0;
       if (L.cloud) this._loop(L.cloud, out * murk * (0.4 + 0.6 * Math.min(1, v * 1.4)) * (inside ? 0.8 : 1), 0.95 + 0.1 * Math.min(1, v), t);
       if (L.roll) this._loop(L.roll, fly * wheels, 0.85 + 0.35 * Math.min(1, v * 3), t);
+      // the cold wind over the north, the lower the louder; and the nearest helicopter's rotor, from the side it is on
+      if (L.cold) this._loop(L.cold, out * this._cold(W, f) * (inside ? 0.7 : 1), 0.95 + 0.08 * Math.sin(this.clock * 0.13), t);
+      if (L.rotor) this._rotor(L.rotor, s, out * (inside ? 0.75 : 1), t);
       this._loop(L.falls, SFX.waterfall ? out * falls * falls * (inside ? 0.7 : 1) : 0, 1, t);
     }
+  }
+
+  // Over Hoarfell: 1 low down in the middle of it, nothing past its shores or above the peaks' height by half again.
+  _cold(W, f) {
+    const N = W?.north; if (!N) return 0;
+    const dx = near(f.pos.x - N.x), dz = near(f.pos.z - N.z), d = Math.sqrt(dx * dx + dz * dz);
+    return d > 6500 ? 0 : clamp((6500 - d) / 2500, 0, 1) * clamp(1 - ((f.agl ?? f.pos.y) - 150) / 1500, 0, 1);
+  }
+  // The nearest helicopter within a mile. Its beat is quicker while it comes and slower as it goes.
+  _rotor(L, s, on, t) {
+    const E = this.ear; let best = null, d = 1700;
+    if (on > 0 && s.combat?.enemies) for (const e of s.combat.enemies) if (e.alive && (e.kind === 'heli' || e.kind === 'lifter')) { const r = Math.hypot(e.pos.x - E.x, e.pos.y - E.y, e.pos.z - E.z); if (r < d) { d = r; best = e; } }
+    if (!best) { L.was = null; this._loop(L, 0, 1, t); return; }
+    const k = 1 - d / 1700, come = L.was === best ? clamp((L.wasD - d) / 0.05 / SOUND, -0.6, 0.6) : 0; L.was = best; L.wasD = d;
+    if (L.side) { L.side.pan.setTargetAtTime(clamp(((best.pos.x - E.x) * E.rx + (best.pos.y - E.y) * E.ry + (best.pos.z - E.z) * E.rz) / (d || 1), -1, 1) * 0.85, t, 0.05); L.dull.frequency.setTargetAtTime(700 + 9000 * k * k, t, 0.1); }
+    this._loop(L, on * k * k * (best.kind === 'lifter' ? 1.15 : 1), (best.kind === 'lifter' ? 0.86 : 1) * (1 + 0.12 * come), t);
   }
 
   // ---------------------------------------------------------------- one-shot effects
@@ -449,22 +478,23 @@ export class Sound {
 
   // Play an effect. With a position it gets quieter, duller and later the farther off it is, and sits left or right.
   play(name, o = {}) {
+    if (name === 'tyres' && SFX.touchDown) name = 'touchDown';      // (the landing's name for it)
     const set = SFX[name], c = this.ctx;
     if (!set && c && this.level.effects && !this.paused) { if (name === 'gearDown') return this.play('gearUp', { ...o, rate: 0.86 }); if (name === 'touchDown' || name === 'tyres') return this._touch(o); }      // ('tyres': the landing's name for it)
     if (!set || !c || !this.level.effects || this.paused) return null;
+    if (o.pos && !(o.lag <= 0) && !NOW.has(name) && !o.of) { const E = this.ear, d = Math.hypot(o.pos.x - E.x, o.pos.y - E.y, o.pos.z - E.z); if (behind(d) > 0.2) return this._later(name, o, d); }
     const S = this.clips; let file = set.files[this._take(name, set.files.length)], buf = S.get('sfx', file);
     if (!buf) {      // a rare one, let go or not wanted before: another take that is ready does as well, and this one is made ready for the next time
       if (!S.near('sfx', file)) return null;
       const other = set.files.find(f => S.has('sfx', f));
       if (other) { S.warm('sfx', file); buf = S.get('sfx', file = other); }
     }
-    let gain = set.gain * (TRIM[name] ?? 1) * (o.gain ?? 1), pan = 0, cut = 20000, delay = o.delay ?? 0;
+    let gain = set.gain * (TRIM[name] ?? 1) * (EVEN[file] ?? 1) * (o.gain ?? 1), pan = 0, cut = 20000, delay = o.delay ?? 0;
     if (o.pos) {
       const E = this.ear, dx = o.pos.x - E.x, dy = o.pos.y - E.y, dz = o.pos.z - E.z, d = Math.hypot(dx, dy, dz);
       gain *= 1 / (1 + Math.pow(d / (o.ref ?? 400), 1.25));
       if (d > 1) pan = clamp((dx * E.rx + dy * E.ry + dz * E.rz) / d, -1, 1) * 0.8;
       cut = clamp(20000 * Math.exp(-d / 1500), 600, 20000);
-      delay += Math.min(d / 1500, 0.8) * (o.lag ?? 0);
     }
     if (gain < 0.004) return null;
     this._note('play', name);
@@ -492,6 +522,23 @@ export class Sound {
     src.start(this.ctx.currentTime + delay, FROM[name] ?? 0);
   }
 
+  // Heard later than it is seen: kept with its place until its sound has had the time to get here, wherever the jet is by then (fly
+  // at a blast and it comes sooner). Sixteen at most, always the same sixteen; when they are full the oldest is heard now.
+  _later(name, o, d) {
+    const L = this.late; let q = L.find(x => !x.name), set = SFX[name];
+    if (set && set.gain * (TRIM[name] ?? 1) * (o.gain ?? 1) / (1 + Math.pow(d / (o.ref ?? 400), 1.25)) < 0.004) return null;      // (too far off to be heard at all)
+    if (!q) { if (L.length < 16) L.push(q = { name: '', born: 0, x: 0, y: 0, z: 0, o: { pos: null, lag: 0, gain: 1, ref: 400, rate: 1, vary: 0.05, delay: 0, dry: false } }); else { q = L.reduce((a, b) => (b.born < a.born ? b : a)); this._arrive(q); } }
+    q.name = name; q.born = this.clock + (o.delay ?? 0); q.x = o.pos.x; q.y = o.pos.y; q.z = o.pos.z;
+    q.o.gain = o.gain ?? 1; q.o.ref = o.ref ?? 400; q.o.rate = o.rate ?? 1; q.o.vary = o.vary ?? 0.05;
+    for (const f of set.files) this.clips.warm('sfx', f);
+    return GONE;
+  }
+  _arrive(q) { const name = q.name; q.name = ''; q.o.pos = q; this.play(name, q.o); }
+  _arrivals() {
+    const E = this.ear;
+    for (const q of this.late) if (q.name && this.clock - q.born >= behind(Math.hypot(q.x - E.x, q.y - E.y, q.z - E.z))) this._arrive(q);
+  }
+
   // What is going past, followed: left or right by where it is now, higher while it comes and lower once it has gone.
   // Four at most, and only their pan and pitch are moved. (Half the true change of pitch: the recordings have some of it in them.)
   _follow(dt) {
@@ -516,7 +563,8 @@ export class Sound {
     if (fresh || vv < 130 * 130 || vv > 2500 * 2500) return -1;
     const due = -(x * vx + y * vy + z * vz) / vv;
     if (due < 0 || due > lead) return -1;
-    return Math.hypot(x + vx * due, y + vy * due, z + vz * due) < miss ? due : -1;
+    this.miss = Math.hypot(x + vx * due, y + vy * due, z + vz * due);
+    return this.miss < miss ? due : -1;
   }
 
   // The desk's hand on the faders: who is speaking, is a missile coming in? See STEP.
@@ -543,10 +591,10 @@ export class Sound {
     this.boomAt = this.clock;
     // (a blast far off is a dull roll and one right beside the jet throws bits at it: each has its own recording once it is made)
     const d = pos ? Math.hypot(pos.x - this.ear.x, pos.y - this.ear.y, pos.z - this.ear.z) : 1e9;
-    if (d > 1900 && SFX.boomFar && this.play('boomFar', { pos, gain: 1.4 * size, ref: 2400, lag: 1 })) return;
+    if (d > 1900 && SFX.boomFar && this.play('boomFar', { pos, gain: 1.4 * size, ref: 2400 })) return;
     if (both && d < 170 && SFX.debris) this.play('debris', { gain: 1.1 - d / 300, delay: 0.12 });
-    if (both) this.play('boomA', { pos, gain: 2 * size, ref: 1000, lag: 1 });
-    this.play('boomB', { pos, gain: 2.2 * size, ref: 1200, lag: 1, delay: 0.02 });
+    if (both) this.play('boomA', { pos, gain: 2 * size, ref: 1000 });
+    this.play('boomB', { pos, gain: 2.2 * size, ref: 1200, delay: 0.02 });
   }
 
   // A plain electronic tone: lock beeps, warnings, button clicks.
@@ -892,7 +940,7 @@ export class Sound {
   // Stop the radio and the gun at once: the sortie is over.
   hush() {
     if (!this.ctx) return;
-    this._cut(this.radio); this._cut(this.cockpit); this.radio.queue.length = 0; this.cockpit.queue.length = 0; this._gunStop();
+    this._cut(this.radio); this._cut(this.cockpit); this.radio.queue.length = 0; this.cockpit.queue.length = 0; this._gunStop(); for (const q of this.late) q.name = '';
   }
 
   setPaused(v) {
@@ -948,7 +996,12 @@ export class Sound {
     if (cb.hideout?.on) { want('gates', 'hullGroan', 'bigBoom'); this._expect('uq'); }
     if (this.chatter.gorgeT > 0) want('gorgeLoop', 'scrape', 'rockHit');
     if ((s.flight.agl ?? 1e9) < 250) want('skim', 'sprayLoop');
-    want('boomFar', 'pass', 'eject');
+    if (W?.front) want('gustFront');
+    if (cb.submarine?.on ?? cb.submarine?.busy) want('wells', 'shipSink', 'hullGroan', 'launchBig');
+    if (cb.enemies) for (const e of cb.enemies) if (e.alive && (e.kind === 'heli' || e.kind === 'lifter')) { want('rotorLoop', 'heliCrash', 'rockets'); break; }
+    if (W?.north) { const dx = near(W.north.x - s.flight.pos.x), dz = near(W.north.z - s.flight.pos.z); if (dx * dx + dz * dz < 8e7) want('coldWind', 'iceFall'); }
+    if ((s.flight.gear ?? 0) > 0.05) want('touchDown', 'rollOut', 'trap', 'deckClunk');
+    want('boomFar', 'pass', 'eject', 'splashBig');
   }
 
   // ---------------------------------------------------------------- what happened in the fight
@@ -972,9 +1025,18 @@ export class Sound {
         this.play('flare', { gain: 1 });
         if (a === 0) this.say('bFlares', { pri: 3, every: 8, wait: 0.7, ttl: 3 });
         break;
-      case 'eject': this.play('eject', { pos: b, gain: 1.2, ref: 700, lag: 1 }); break;           // a: a friend, or null; b: where
-      case 'rock': this.play('rockHit', { pos: a, gain: 1.2, ref: 900, lag: 1 }); break;            // a missile on stone (its blast is sent too)
-      case 'hideout:gates': { const e = this.fight?.hideout?.ship; if (e) this.play('gates', { pos: e.pos, gain: 1.2, ref: 1300, lag: 1 }); break; }
+      case 'eject': this.play('eject', { pos: b, gain: 1.2, ref: 700 }); break;           // a: a friend, or null; b: where
+      case 'rock': this.play('rockHit', { pos: a, gain: 1.2, ref: 900 }); break;            // a missile on stone (its blast is sent too)
+      case 'hideout:gates': { const e = this.fight?.hideout?.ship; if (e) this.play('gates', { pos: e.pos, gain: 1.2, ref: 1300 }); break; }
+      // (up through the sea, and as its back comes clear the wells along it open)
+      case 'sub:up': if (a?.pos) { this.wellsAt = this.clock + 2.6; this.wellsOf = a; } break;
+      // an aircraft that comes down in the sea: a tower of water. And a helicopter's end is its own: the blades strike (a: which; b: it struck something)
+      case 'breakup': {
+        if (!a?.pos) break;
+        if (a.kind === 'heli' || a.kind === 'lifter') this.play('heliCrash', { pos: a.pos, gain: 1.2, ref: 1200 });
+        if (b && a.pos.y < 7) this.play('splashBig', { pos: a.pos, gain: 1.2, ref: 1100, delay: 0.1 });
+        break;
+      }
       case 'landing:wheels': this.rolling = a > 0 ? (b ? 1 : 0.7) : 0; break;      // a: how hard they came down, under 0 for a bounce; b: the nose wheel
       case 'enemyFlare': this.play('flare', { pos: a, gain: 0.7, ref: 350 }); break;
       case 'hit':                       // a: the player's damage after the hit, b: what hit, c: true for a graze
@@ -1027,10 +1089,16 @@ export class Sound {
     }
   }
 
+  // Something quicker than its own sound goes by in silence, and then the crack of it: later the farther off it passed. (Friends and
+  // enemies seldom are; a diving ace is. The boom's recording is the one the player's own jet has, thinner.)
+  _crack(e) {
+    const M = (e.speed ?? 0) / SOUND; if (M < 1.03) return;
+    this.crackAt = this.clock + this.due + this.miss / SOUND * Math.sqrt(1 - 1 / (M * M)); this.crackOf = e; this.crackK = clamp(1.15 - this.miss / 900, 0.4, 1);
+  }
   _goingBy(e, dx, dy, dz, d, dt, gain) {
     if (d > 1700) { e.hearAt = undefined; return; }
     const due = this._passes(e, dx, dy, dz, dt, 0.9, 380);
-    if (due >= 0 && !(e.heardAt > this.clock)) { e.heardAt = this.clock + 5; this.play((e.kind === 'heavy' || e.kind === 'gunship' || e.aircraft === 'transport') && SFX.flybyHeavy ? 'flybyHeavy' : 'flyby', { pos: e.pos, gain, ref: 900, of: e, due }); }
+    if (due >= 0 && !(e.heardAt > this.clock)) { e.heardAt = this.clock + 5; this.due = due; this._crack(e); this.play((e.kind === 'heavy' || e.kind === 'gunship' || e.aircraft === 'transport') && SFX.flybyHeavy ? 'flybyHeavy' : 'flyby', { pos: e.pos, gain, ref: 900, of: e, due }); }
   }
 
   _instead(kind, o) { const l = this.level.voices && !this.paused ? this.chatter.instead(kind) : null; return !!l && this.say(l[0], { ...o, who: l[1], text: l[2], every: 600 }); }
@@ -1041,6 +1109,25 @@ export class Sound {
     const over = this.clock - (g.at ?? 0) > 0.36;      // (its rounds are out: the echo may roll off by itself)
     if (g.voice) { g.voice.gain.gain.setTargetAtTime(0, this.ctx.currentTime, over ? 0.16 : 0.035); try { g.voice.src.stop(this.ctx.currentTime + (over ? 0.8 : 0.2)); } catch (e) { /* ended already */ } g.voice = null; }
     g.next = 0;
+  }
+
+  // What the world does near by, now and then: the wells of the submarine opening, a front going over, ice falling off the glacier,
+  // the crack of something that went past faster than sound.
+  _around(dt, s, f) {
+    const W = s.scenery;
+    if (this.wellsAt && this.clock >= this.wellsAt) { this.wellsAt = 0; const u = this.wellsOf; this.wellsOf = null; if (u?.pos && u.alive !== false) this.play('wells', { pos: u.pos, gain: 1.2, ref: 1500 }); }
+    if (this.crackAt && this.clock >= this.crackAt) { this.crackAt = 0; const e = this.crackOf; this.crackOf = null; if ((this.cool.sonic ?? 0) <= this.clock) { this.cool.sonic = this.clock + 3; this.play('sonicBoom', { gain: 0.8 * this.crackK, rate: 1.12, pos: e?.pos, ref: 4000, lag: 0 }); } }
+    // a front: how far the new weather has come here, 0 to 1. The gust is at its worst as the line goes over
+    const F = W?.front, k = F?.share ? F.share(f.pos.x, f.pos.z) : -1;
+    if (k >= 0 && this.frontK >= 0 && this.frontK < 0.36 && k >= 0.36 && (this.cool.front ?? 0) <= this.clock) { this.cool.front = this.clock + 30; this.play('gustFront', { gain: s.view === 'cockpit' ? 0.8 : 1 }); }
+    this.frontK = k;
+    // the glacier breaks off where the water begins: every half minute or so with somebody near to hear it
+    if (this.clock >= (this.iceAt ?? 0)) {
+      this.iceAt = this.clock + 4;
+      const ice = W?.north?.glacier?.[0]; if (!ice) return;
+      const dx = near(ice.x - f.pos.x), dz = near(ice.z - f.pos.z), d = Math.sqrt(dx * dx + dz * dz);
+      if (d < 3200 && f.pos.y < 1800) { this.iceAt = this.clock + 18 + Math.random() * 34; const p = this.icePos ??= { x: 0, y: 40, z: 0 }; p.x = f.pos.x + dx + rnd(250); p.z = f.pos.z + dz + rnd(120); this.play('iceFall', { pos: p, gain: 1.3, ref: 1500 }); }
+    }
   }
 
   // ---------------------------------------------------------------- every frame
@@ -1059,6 +1146,7 @@ export class Sound {
     if (s.started && this.clock >= (this.foreseeAt ?? 0)) { this.foreseeAt = this.clock + 1; this._foresee(s); }
     if (!s.started) { this._duck(false); this.chatter.flying = false; this.air.quiet = 0; return; }
     if (this.movers.length) this._follow(dt);
+    if (this.late.length) this._arrivals();
 
     // the afterburner lighting: a thump as the fuel catches, under the rush of it
     if (f.boost > 0.5 && this.prevBoost <= 0.5 && !dead && (this.cool.burner ?? 0) <= this.clock) {
@@ -1092,6 +1180,8 @@ export class Sound {
     if (SFX.brakeOut && brake > 0.5 && this.prevBrake <= 0.5 && f.speed > 150 && !dead) this.play('brakeOut', { gain: clamp(f.speed / 400, 0.4, 1) });
     this.prevBrake = brake;
     if (SFX.rattle && !dead && (f.low ?? 0) > 0.6 && (this.cool.rattle ?? 0) <= this.clock) { this.cool.rattle = this.clock + 1.4; this.play('rattle', { gain: 0.5 + 0.5 * f.low }); }
+
+    this._around(dt, s, f);
 
     // the gun: a burst that repeats for as long as rounds are going out (the recording is half a second of rounds and
     // half of echo: the next begins as the rounds end, or a long burst would stutter)
