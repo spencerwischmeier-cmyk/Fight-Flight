@@ -149,6 +149,7 @@ export class Carrier {
     const want = this.shield ?? (onCat && _b.z > C.z - 40 ? 1 : 0), was = this.up; this.up += clamp(want - was, -dt * 0.35, dt * 0.55);
     if (this.up !== was) this._lay(this.panel, () => this._panels());
     if (this.held >= 0 || this.wasHeld !== this.held) { this._lay(this.rope, () => this._ropes()); this.wasHeld = this.held; }
+    if (near) this.hull.geometry.setDrawRange(0, this.close?.on ? this.hull.geometry.userData.plain : Infinity);          // (DECK's close-up has a finer one of the rest)
     this.squad.visible = near; this.panel.visible = this.rope.visible = small; this.guard.visible = this.dish.visible = true;
     for (const m of this.pieces) if (m.visible) m.matrixWorld.copy(this.body);
     this.wake.visible = this.speed > 1.5; if (this.wake.visible) { this.wake.matrixWorld.copy(this.body); const u = this.wake.material.uniforms; u.uRun.value = this.run; u.uPace.value = this.speed; u.uForce.value = force(this.speed); }

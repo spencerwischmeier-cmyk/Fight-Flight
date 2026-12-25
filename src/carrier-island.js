@@ -2,6 +2,8 @@
 // deck to deck, wings to her bridge, the flat faces of her radar, a mast with three legs and a string of flags, vents, rafts, floodlights,
 // pipes up the funnel; at the stern her name, an open mooring deck and the platform under it. Metres of the ship's own; built once,
 // in steps, into the near hull (src/carrier-shape.js calls it), so it costs triangles and not one draw call.
+// Two lots: what is always there, and (`plain`) what DECK's close-up (src/carrier-deck-shape.js, within 1300 m) has a finer one of,
+// left out while that is drawn: the landing side's rails and stairs, the bridge's front, the flags. That lot comes last in the shape.
 import { Piece, block, drum, STEEL, CREAM, DARK, METAL, WARM, COLD } from './fortress-shape.js';
 
 const GREY = [0.215, 0.235, 0.25], PALE = [0.29, 0.31, 0.32], LEAD = [0.105, 0.112, 0.12], WHITE = [0.62, 0.62, 0.58], RAIL = [0.36, 0.38, 0.39], RED = [0.42, 0.035, 0.03], AMBER = [0.62, 0.36, 0.03], BLUE = [0.04, 0.09, 0.3];
@@ -37,32 +39,33 @@ function plate(put, c, r, axis, way, col, rim) {
 const FONT = { M: ['1   1', '11 11', '1 1 1', '1   1', '1   1'], O: [' 111 ', '1   1', '1   1', '1   1', ' 111 '], R: ['1111 ', '1   1', '1111 ', '1  1 ', '1   1'], W: ['1   1', '1   1', '1 1 1', '11 11', '1   1'] };
 
 // k: mast { z, y0, y1 }, funnel { x, y, z, w, l, h, dx, dz }, round { x, y, z, r }
-export function* islandSteps(out, tag, k) {
-  const put = (P, glow = 0) => { for (const q of [P].flat()) out.push(tag(q, 0, glow)); }, X = 26.7, { mast, funnel: F } = k;
+export function* islandSteps(out, tag, k, plain) {
+  const put = (P, glow = 0) => { for (const q of [P].flat()) out.push(tag(q, 0, glow)); }, also = (P, glow = 0) => { for (const q of [P].flat()) plain.push(tag(q, 0, glow)); }, mine = s => (s > 0 ? put : also), X = 26.7,
+    rim = (x0, x1, z0, z1, y, open = '') => { rails(put, x0, x1, z0, z1, y, open + 'x0z0'); rails(also, x0, x1, z0, z1, y, open + 'x1z1'); }, { mast, funnel: F } = k;
   // galleries, their rails, and what stands on them
-  rails(put, X - 5.6, X + 5.6, 3.4, 50.2, 25.74); rails(put, X - 5.2, X + 5.2, 5.2, 37.6, 30.74, 'z1');
-  put(block(26.2, 31.5, 14, 16.6, 0.24, 4.4, LEAD)); rails(put, 18, 34.4, 11.9, 16.1, 31.74, 'z1'); for (const s of [1, -1]) { put(drum(26.2 + s * 7.4, 31.74, 13.2, 0.16, 0.16, 1.1, LEAD, 6)); put(drum(26.2 + s * 7.4, 32.84, 13.2, 0.42, 0.42, 0.7, METAL, 9)); put(bar([26.2 + s * 4.6, 27.6, 14], [26.2 + s * 8, 31.5, 14], 0.16, LEAD)); }          // the bridge's wings, a searchlight on each
-  put(block(26.2, 35.05, 15, 11, 0.28, 17.6, LEAD, 0.97)); { const P = new Piece(), x0 = 21.6, x1 = 30.8, z = 6.98; P.quad([x0, 35, z - 0.1], [x1, 35, z - 0.1], [x1, 33.1, z + 0.05], [x0, 33.1, z + 0.05], DARK); put(P); }          // a brow over the bridge windows, dark glass behind the panes
-  for (const s of [1, -1]) { const P = new Piece(), x = 26.2 + s * 4.93; s > 0 ? P.quad([x, 34.95, 7.4], [x, 34.95, 21.6], [x, 33.1, 21.6], [x, 33.1, 7.4], DARK) : P.quad([x, 33.1, 7.4], [x, 33.1, 21.6], [x, 34.95, 21.6], [x, 34.95, 7.4], DARK); put(P); }
+  rim(X - 5.6, X + 5.6, 3.4, 50.2, 25.74); rim(X - 5.2, X + 5.2, 5.2, 37.6, 30.74, 'z1');
+  also(block(26.2, 31.5, 14, 16.6, 0.24, 4.4, LEAD)); rails(also, 18, 34.4, 11.9, 16.1, 31.74, 'z1'); for (const s of [1, -1]) { also(drum(26.2 + s * 7.4, 31.74, 13.2, 0.16, 0.16, 1.1, LEAD, 6)); also(drum(26.2 + s * 7.4, 32.84, 13.2, 0.42, 0.42, 0.7, METAL, 9)); also(bar([26.2 + s * 4.6, 27.6, 14], [26.2 + s * 8, 31.5, 14], 0.16, LEAD)); }          // the bridge's wings, a searchlight on each
+  also(block(26.2, 35.05, 15, 11, 0.28, 17.6, LEAD, 0.97)); { const P = new Piece(), x0 = 21.6, x1 = 30.8, z = 6.98; P.quad([x0, 35, z - 0.1], [x1, 35, z - 0.1], [x1, 33.1, z + 0.05], [x0, 33.1, z + 0.05], DARK); also(P); }          // a brow over the bridge windows, dark glass behind the panes
+  for (const s of [1, -1]) { const P = new Piece(), x = 26.2 + s * 4.93; s > 0 ? P.quad([x, 34.95, 7.4], [x, 34.95, 21.6], [x, 33.1, 21.6], [x, 33.1, 7.4], DARK) : P.quad([x, 33.1, 7.4], [x, 33.1, 21.6], [x, 34.95, 21.6], [x, 34.95, 7.4], DARK); also(P); }
   yield;
   // the radar's flat faces, to four sides; boxes that listen, white domes, whip aerials
-  for (const s of [1, -1]) { plate(put, [X + s * 3.42, 38.2, 17], 1.85, 'x', s, CREAM, STEEL); plate(put, [X, 38.2, s > 0 ? 22.42 : 11.58], 1.6, 'z', s, CREAM, STEEL); }
+  for (const s of [1, -1]) { plate(mine(s), [X + s * 3.42, 38.2, 17], 1.85, 'x', s, CREAM, STEEL); plate(put, [X, 38.2, s > 0 ? 22.42 : 11.58], 1.6, 'z', s, CREAM, STEEL); }
   for (const s of [1, -1]) {
-    put(block(X + s * 5.3, 27.2, 9, 1.3, 1.9, 2.2, PALE, 0.9)); put(block(X + s * 5.3, 28, 33, 1.2, 1.4, 1.8, PALE, 0.9)); put(bar([X + s * 4.4, 26.6, 9], [X + s * 5.6, 27.3, 9], 0.14, LEAD));
-    put(drum(X + s * 3.9, 35.35, 21, 0.5, 0.4, 0.8, LEAD, 8)); put(drum(X + s * 3.9, 36.15, 21, 0.95, 0.95, 0.8, CREAM, 10)); put(drum(X + s * 3.9, 36.95, 21, 0.95, 0.35, 0.75, CREAM, 10));
-    for (const [z, h] of [[8.4, 5.5], [11, 4]]) put(bar([X + s * 4.6, 35.3, z], [X + s * 5.4, 35.3 + h, z - 0.4], 0.07, WHITE, 0.025));
+    mine(s)(block(X + s * 5.3, 27.2, 9, 1.3, 1.9, 2.2, PALE, 0.9)); mine(s)(block(X + s * 5.3, 28, 33, 1.2, 1.4, 1.8, PALE, 0.9)); mine(s)(bar([X + s * 4.4, 26.6, 9], [X + s * 5.6, 27.3, 9], 0.14, LEAD));
+    mine(s)(drum(X + s * 3.9, 35.35, 21, 0.5, 0.4, 0.8, LEAD, 8)); mine(s)(drum(X + s * 3.9, 36.15, 21, 0.95, 0.95, 0.8, CREAM, 10)); mine(s)(drum(X + s * 3.9, 36.95, 21, 0.95, 0.35, 0.75, CREAM, 10));
+    for (const [z, h] of [[8.4, 5.5], [11, 4]]) mine(s)(bar([X + s * 4.6, 35.3, z], [X + s * 5.4, 35.3 + h, z - 0.4], 0.07, WHITE, 0.025));
     // life rafts in their cradles, lockers, a hose reel, and lamps that flood the deck
-    for (let j = 0; j < 5; j++) { const z = 40.2 + j * 1.7, x = X + s * 4.9; put(bar([x, 26.5, z - 0.62], [x, 26.5, z + 0.62], 0.42, CREAM)); put(block(x, 25.74, z, 0.5, 0.42, 0.3, LEAD)); }
-    for (let j = 0; j < 4; j++) put(block(X + s * 4.96, 30.74, 26 + j * 1.5, 0.6, 0.95 + (j % 2) * 0.4, 1, j === 2 ? RED : GREY));
+    for (let j = 0; j < 5; j++) { const z = 40.2 + j * 1.7, x = X + s * 4.9; mine(s)(bar([x, 26.5, z - 0.62], [x, 26.5, z + 0.62], 0.42, CREAM)); mine(s)(block(x, 25.74, z, 0.5, 0.42, 0.3, LEAD)); }
+    for (let j = 0; j < 4; j++) mine(s)(block(X + s * 4.96, 30.74, 26 + j * 1.5, 0.6, 0.95 + (j % 2) * 0.4, 1, j === 2 ? RED : GREY));
   }
-  for (const z of [6, 12, 18, 36, 42, 48]) { put(bar([X - 5.7, 25.5, z], [X - 6.5, 25.1, z], 0.06, LEAD)); put(block(X - 6.6, 24.75, z, 0.5, 0.4, 1.3, LEAD, 0.8)); { const P = new Piece(); P.quad([X - 6.88, 24.72, z + 0.5], [X - 6.88, 24.72, z - 0.5], [X - 6.38, 24.72, z - 0.5], [X - 6.38, 24.72, z + 0.5], WARM); put(P, 3); } }
+  for (const z of [6, 12, 18, 36, 42, 48]) { also(bar([X - 5.7, 25.5, z], [X - 6.5, 25.1, z], 0.06, LEAD)); also(block(X - 6.6, 24.75, z, 0.5, 0.4, 1.3, LEAD, 0.8)); { const P = new Piece(); P.quad([X - 6.88, 24.72, z + 0.5], [X - 6.88, 24.72, z - 0.5], [X - 6.38, 24.72, z - 0.5], [X - 6.38, 24.72, z + 0.5], WARM); also(P, 3); } }
   yield;
   // stairs up her inboard side and her after end, awnings over the doors at the foot, a crane arm, ducts on the roofs
-  stair(put, X - 5.55, [19, 47], [25.5, 40.4]); stair(put, X - 5, [25.7, 35.6], [30.6, 30.6]); stair(put, 32.2, [25.7, 12], [31.6, 17.6]); stair(put, X + 2.9, [31, 27.4], [35.3, 23]);
-  for (const z of [9, 16.5, 24, 31.5]) { put(block(X - 5.5, 21.45, z, 1, 0.12, 1.7, LEAD)); put(block(X - 5.2, 19, z + 1.35, 0.35, 1, 0.5, RED)); }
+  stair(also, X - 5.55, [19, 47], [25.5, 40.4]); stair(also, X - 5, [25.7, 35.6], [30.6, 30.6]); stair(put, 32.2, [25.7, 12], [31.6, 17.6]); stair(put, X + 2.9, [31, 27.4], [35.3, 23]);
+  for (const z of [9, 16.5, 24, 31.5]) { also(block(X - 5.5, 21.45, z, 1, 0.12, 1.7, LEAD)); also(block(X - 5.2, 19, z + 1.35, 0.35, 1, 0.5, RED)); }
   for (const [x, z, w, h, l] of [[24.6, 42.5, 1.6, 1.3, 2.2], [29.2, 47.6, 2, 1, 1.5], [24.4, 48, 1.3, 1.6, 1.3], [29.4, 38.8, 1.8, 1.2, 1.4]]) { put(block(x, 25.74, z, w, h, l, PALE, 0.96)); put(block(x, 25.74 + h, z, w * 0.7, 0.18, l * 0.7, DARK)); }
   for (const [x, y, z] of [[23.4, 35.35, 18.5], [28.6, 40.45, 19.8], [24.6, 40.45, 19.8], [29.8, 31, 24.4]]) { put(drum(x, y, z, 0.24, 0.24, 0.9, GREY, 7)); put(drum(x, y + 0.9, z, 0.55, 0.3, 0.35, LEAD, 8)); }
-  rails(put, X - 3.3, X + 3.3, 11.8, 22.2, 40.42); rails(put, X - 4.4, X + 4.4, 7, 11.4, 35.33, 'z1');
+  rim(X - 3.3, X + 3.3, 11.8, 22.2, 40.42); rim(X - 4.4, X + 4.4, 7, 11.4, 35.33, 'z1');
   // the funnel: bands, louvred boxes at its foot, pipes up its after side, a ladder, a walk round its top
   for (const t of [0.2, 0.42, 0.64]) put(block(F.x + F.dx * t, F.y + F.h * t, F.z + F.dz * t, F.w * (1 - 0.1 * t) + 0.24, 0.22, F.l * (1 - 0.1 * t) + 0.24, GREY));
   for (const s of [1, -1]) { put(block(F.x + s * (F.w / 2 + 0.5) + 0.35, F.y, F.z + 1, 1.2, 3.4, 6, GREY, 0.95)); for (let j = 0; j < 6; j++) put(block(F.x + s * (F.w / 2 + 1.12) + 0.35, F.y + 0.5 + j * 0.45, F.z + 1, 0.1, 0.12, 5.2, DARK)); }
@@ -75,10 +78,10 @@ export function* islandSteps(out, tag, k) {
   for (const [y, w, l] of [[46.6, 5.4, 4], [51.4, 4, 3]]) { const z = mz(y) - 0.6; put(block(X, y, z, w, 0.16, l, LEAD)); rails(put, X - w / 2, X + w / 2, z - l / 2, z + l / 2, y + 0.16); }
   put(drum(X, 51.56, mz(51.4) - 1.4, 0.4, 0.4, 0.7, LEAD, 8)); put(block(X, 52.3, mz(51.4) - 1.4, 3.8, 0.36, 0.3, CREAM)); for (const s of [1, -1]) { put(drum(X + s * 1.9, 46.76, mz(46.6) - 1.4, 0.6, 0.6, 0.55, CREAM, 9)); put(drum(X + s * 1.9, 47.31, mz(46.6) - 1.4, 0.6, 0.2, 0.5, CREAM, 9)); }
   for (const [y, w] of [[49, 11], [53.5, 7.5], [57.5, 4.5]]) for (const f of [0.18, 0.32]) for (const s of [1, -1]) { const z = mz(y); put(block(X + s * w * f, y + 0.4, z, 0.5, 0.5, 0.5, f > 0.2 ? CREAM : LEAD, 0.7)); put(bar([X + s * w * f, y, z], [X + s * w * f, y - 1.3, z], 0.05, DARK)); }
-  for (const s of [1, -1]) { put(bar([X + s * 5, 49.2, mz(49)], [X + s * 3.4, 35.4, 21.6], 0.025, DARK)); put(bar([X + s * 3.4, 53.7, mz(53.5)], [X + s * 3.2, 40.6, 22], 0.02, DARK)); }          // halyards
-  { const flag = (x, y, z, w, h, cols) => { const n = cols.length, P = new Piece(); for (let j = 0; j < n; j++) { const a = j / n, b = (j + 1) / n, wv = t => Math.sin(t * 5 + x) * 0.16 * t, q = [[x + wv(a), y + h, z + w * a], [x + wv(b), y + h - 0.05, z + w * b], [x + wv(b), y - 0.05, z + w * b], [x + wv(a), y, z + w * a]]; P.quad(...q, cols[j]); P.quad(q[3], q[2], q[1], q[0], cols[j]); } put(P); };
+  for (const s of [1, -1]) { also(bar([X + s * 5, 49.2, mz(49)], [X + s * 3.4, 35.4, 21.6], 0.025, DARK)); also(bar([X + s * 3.4, 53.7, mz(53.5)], [X + s * 3.2, 40.6, 22], 0.02, DARK)); }          // halyards
+  { const flag = (x, y, z, w, h, cols) => { const n = cols.length, P = new Piece(); for (let j = 0; j < n; j++) { const a = j / n, b = (j + 1) / n, wv = t => Math.sin(t * 5 + x) * 0.16 * t, q = [[x + wv(a), y + h, z + w * a], [x + wv(b), y + h - 0.05, z + w * b], [x + wv(b), y - 0.05, z + w * b], [x + wv(a), y, z + w * a]]; P.quad(...q, cols[j]); P.quad(q[3], q[2], q[1], q[0], cols[j]); } also(P); };
     [[RED, WHITE, RED], [BLUE, AMBER], [WHITE, BLUE, WHITE], [AMBER, RED], [BLUE, WHITE]].forEach((c, j) => { const t = 0.16 + j * 0.11; flag(X - 5 + 1.6 * t, 49.2 - 13.8 * t - 0.6, mz(49) + (21.6 - mz(49)) * t, 1.5, 1.05, c); });
-    put(bar([X, 56, mz(56)], [X, 58.6, mz(56) + 3.4], 0.07, LEAD)); flag(X, 55.9, mz(56) + 3.2, 3.6, 2.2, [BLUE, BLUE, WHITE, AMBER, WHITE, BLUE]); }          // (our own colours: blue, a white and amber band)
+    also(bar([X, 56, mz(56)], [X, 58.6, mz(56) + 3.4], 0.07, LEAD)); flag(X, 55.9, mz(56) + 3.2, 3.6, 2.2, [BLUE, BLUE, WHITE, AMBER, WHITE, BLUE]); }          // (our own colours: blue, a white and amber band)
   yield;
   // the stern: her name, the mooring deck open under it with its rail and bollards, the platform the boats come to
   { const N = new Piece(), px = 0.3, wide = 6 * px, all = 'MORROW', x0 = all.length * wide / 2 - px / 2; [...all].forEach((ch, i) => FONT[ch].forEach((row, r) => { for (let c = 0; c < 5; c++) if (row[c] === '1') { let e = c; while (row[e + 1] === '1') e++; const a = i * wide + c * px - x0, b = i * wide + (e + 1) * px - x0, y = 9.7 - r * px; N.quad([b, y, 150.3], [a, y, 150.3], [a, y - px, 150.3], [b, y - px, 150.3], WHITE); c = e; } })); put(N); }

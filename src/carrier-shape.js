@@ -77,7 +77,7 @@ function number(put, wide, high) { let u = 0; for (const n of '19') { for (const
 export function buildCarrierHull(far = false) { const it = carrierSteps(far); let r = it.next(); while (!r.done) r = it.next(); return r.value; }
 // In steps, for building it while somebody flies: no one frame carries it all. What it returns is the shape.
 export function* carrierSteps(far = false) {
-  const out = [], put = (P, glow = 0) => { for (const q of [P].flat()) out.push(tag(q, 0, glow)); }, Y = DECK.y;
+  const out = [], plain = [], put = (P, glow = 0) => { for (const q of [P].flat()) out.push(tag(q, 0, glow)); }, Y = DECK.y;
   put(hull(rowsOf(HULL, far, 3), far ? 10 : 22, GREY, far));
   { // the deck, its edge and the flare of the sides down to the hull: one skin through the outline's stations
     const P = new Piece(), S = EDGE, foot = i => [beamAt(S[i][0]) + 0.15, S[i][3]];
@@ -124,7 +124,7 @@ export function* carrierSteps(far = false) {
     put(drum(26.7, 43.4, 16, 1.3, 1, 1.2, LEAD, 10)); put(block(26.7, 44, MAST.z + 1.6, 5, 0.3, 4.4, LEAD)); put(drum(24.4, 44.3, MAST.z + 2.6, 1.1, 0.8, 1.7, CREAM, 10));
     for (let k = 0; k < 3; k++) put(lean(FUNNEL.x + FUNNEL.dx + 0.5 + (k - 1) * 0.1, FUNNEL.y + FUNNEL.h + 1.7, FUNNEL.z + FUNNEL.dz + (k - 1) * 3.2 + 0.4, 1.7, 1.5, 1.7, 0.3, 0.3, 0.9, METAL, DARK));
   }
-  yield; yield* islandSteps(out, tag, { mast: MAST, funnel: FUNNEL });
+  yield; yield* islandSteps(out, tag, { mast: MAST, funnel: FUNNEL }, plain);
   yield;
   { // round the edge: a walkway below the deck, life-raft drums, gun and missile tubs on their platforms, lamps
     const W = new Piece(), lamp = [];
@@ -165,7 +165,8 @@ export function* carrierSteps(far = false) {
     const F = new Piece(), z = -57.9; F.quad([-37, 16, z], [-26, 16, z], [-26, 14.4, z], [-37, 14.4, z], DARK); put(F);
   }
   yield;
-  return merge(out);
+  // (what is left out when DECK's close-up is drawn comes last: userData.plain is where to stop then)
+  const all = merge([...out, ...plain]); all.userData.plain = all.index.count - plain.reduce((n, P) => n + P.i.length, 0); return all;
 }
 // What moves, for the fight's instanced meshes: the radar, a panel of the blast shield (hinged at its foot), a length of wire
 // (from the middle of one end, 1 m along -Z, to be stretched)

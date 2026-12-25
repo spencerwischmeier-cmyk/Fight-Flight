@@ -55,7 +55,7 @@ export const FLIGHT_DECK = `
 // be finer than a pixel. Only on what is painted as plate (windows, figures and lamps keep their own faces).
 export const SHIP_SIDE = `
             if (flat_ < 0.5) {
-              float isle = step(${g1(FLAT.y + 0.05)}, vShip.y), plain = step(0.2, vColor.r) * step(vColor.r, 0.46) * step(vTag.y, 0.01) * step(vFace.y, isle > 0.5 ? 0.75 : 0.94);
+              float isle = step(${g1(FLAT.y + 0.05)}, vShip.y), plain = (1.0 - step(vShip.x, 22.4) * step(vShip.y, 25.6) * isle * step(0.6, vFace.x)) * step(0.2, vColor.r) * step(vColor.r, 0.46) * step(vTag.y, 0.01) * step(vFace.y, isle > 0.5 ? 0.75 : 0.94);
               vec2 size = isle > 0.5 ? vec2(2.9, 2.5) : vec2(8.2, 3.6), g = vec2((vFace.x > vFace.z ? vShip.z : vShip.x) + 171.0, vShip.y - (isle > 0.5 ? 19.0 : 5.7)) / size, id = floor(g), p = (fract(g) - 0.5) * size;
               float r = fract(sin(dot(id + step(0.0, vShip.x) * 7.0 + step(vFace.x, vFace.z) * 13.0, vec2(12.99, 78.23))) * 43758.5), seen = clamp(1.35 - pxs * (isle > 0.5 ? 3.4 : 1.7), 0.0, 1.0) * plain, soft = pxs + 0.02;
               #define BOX(cx, cy, hw, hh) max(abs(p.x - (cx)) - (hw), abs(p.y - (cy)) - (hh))
