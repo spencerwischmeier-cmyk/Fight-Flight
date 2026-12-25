@@ -87,17 +87,17 @@ Mended:
 12. TB-12: boom noses like bombs, drawn out to a point; CJ-3: a sausage, given a waist behind the wing.
 
 Still there, in the big forms (JETS, DETAIL):
-- SF-26: numbers 1, 2 and 9 as well, and it is the one most seen. Its file was DETAIL's in round 12; see the report `r12-jets.md` for the change, tried and ready.
+- SF-26: numbers 1, 2 and 9 as well, and it is the one most seen. Its file was DETAIL's in round 12: the change is tried and ready as a
+  patch (report `r12-jets.md`). When it is in, take `sf26` out of the exception in `tools/boattailtest.node.mjs`.
 - One hood for all: every canopy is the same bubble at another size. The AJ-8 and CJ-3 want flat windscreen panes.
-- DL-9 and CJ-3: the pipe stands out of the tail like a tin; the skin should lap over its first third.
 - Tailplanes and fins are flat plates with a sharp tip corner all alike; real ones have a rounded or bevelled one.
 
-For DETAIL (small parts): the BW-52's pipes are round ones squashed: a real flying wing has a slot with a lip; no static dischargers
-on the VT-70's hanging tips; the splitter plates want a row of bleed holes.
+For DETAIL (small parts): the BW-52's pipes are round ones squashed: a real flying wing has a slot with a lip; the splitter plates
+want a row of bleed holes.
 For LOOK (skin): the inside of the pipe petals and the boat tails want heat staining that fades forward; radomes one shade off the
 body with a hard joint; the leading edges bare or a shade darker, as in the reference photographs.
-For LIGHT: pipes are near black in a low sun and lose all their shape; the glass shows no pilot from outside at noon; below the
-aircraft is too dark at noon (light thrown up from the sea).
+For LIGHT: pipes are near black even at noon and lose all their shape; seen from below at noon the belly is nearly black, where the
+sea would throw light up at it.
 
 ## To add another aircraft
 
