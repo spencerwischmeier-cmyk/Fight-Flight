@@ -40,7 +40,7 @@ Object.assign(game, {
   flight, combat, world, rig: {}, ui: { start: el() }, params: new URLSearchParams(''), started: false,
   store: { get: (k, d) => kept.get(k) ?? d, set: (k, v) => kept.set(k, v) },
   toast(t) { toasts.push(t); }, sound: { say(key) { said.push(key); return true; }, sting() {}, setScene() {}, setMood() {}, beep() {}, click() {}, play() {}, radio: { queue: [] } },
-  arsenal: { get level() { return combat.level.id; }, kinds: ['fighter', 'ace', 'heavy', 'drone'] },
+  arsenal: { get level() { return combat.level.id; }, kinds: ['fighter', 'ace', 'heavy', 'drone', 'jammer', 'gunship'] },
   begin(opts) { game.started = true; combat.reset(); combat.enabled = false; emit('begin', opts); },
   end() { if (!game.started) return; game.started = false; combat.reset(); emit('end'); },
 });
@@ -258,4 +258,5 @@ for (const level of levels) {
     console.log(row);
   }
 }
+if (process.env.JSON) (await import('fs')).writeFileSync(process.env.JSON, JSON.stringify(table));       // (every score, for whoever sets the ranks)
 process.exit(0);

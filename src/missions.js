@@ -120,6 +120,7 @@ const io = {
     }
     // a bomber in a mission with something to guard is sent to it: the fight flies it there, and says when it is through
     const opts = { bearing, distance, height: g.height, hold: g.hold, kind: g.kind ?? 'fighter' };
+    if (g.route) opts.route = g.route;                   // (down the gorge, where the fight's pilots know how: src/routes.js)
     if (goal && run.lim.leaks && g.kind === 'heavy') opts.goal = { x: P.pos.x + wrap(goal.x - P.pos.x), z: P.pos.z + wrap(goal.z - P.pos.z) };
     const list = c.spawn(g.n, opts);
     for (const e of list) {

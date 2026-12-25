@@ -61,7 +61,7 @@ export const NEEDLE = {
       wake: true,
       groups: [
         { n: 2, at: 1, bearing: 165, distance: 4200, height: 700, hold: 5, kind: 'fighter', say: 'e11After' },
-        { n: 2, at: 14, bearing: -150, distance: 5200, height: 900, hold: 5, kind: 'fighter' },
+        { n: 2, at: 9, bearing: -150, distance: 5200, height: 900, hold: 4, kind: 'fighter', route: 'gorge', toast: 'Two more behind you, down in the gorge' },
       ],
       start: { toast: 'They are all awake: go' },
       done: { toast: 'Clear of the island' },
