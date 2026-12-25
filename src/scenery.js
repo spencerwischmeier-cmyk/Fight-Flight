@@ -1041,7 +1041,7 @@ export function install() {
     close.mesh.visible = near && (d < 900 || x * look3.x - c.y * look3.y + z * look3.z + 700 > 0);
     const thrift = world.qualityName === 'smooth', f = game.flight?.pos, px = f ? wrap(f.x - spot.x) : 0, pz = f ? wrap(f.z - spot.z) : 0;
     HERE.u = px * field.ax + pz * field.az; HERE.v = pz * field.ax - px * field.az; HERE.y = f ? f.y - spot.height : 1e4;
-    close.crew.see(close.mesh.visible && d < (thrift ? 700 : 1700), shared.uTime.value, HERE, thrift);
+    close.crew.see(close.mesh.visible && d < (thrift ? 700 : 1700), shared.uTime.value, HERE, thrift, d);
     built.geometry.setDrawRange(near ? plainField : 0, Infinity);
   };
   // the harbour towns: each is two meshes in the same material, one for near and one for beyond FAR metres, and only

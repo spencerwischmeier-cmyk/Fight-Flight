@@ -15,12 +15,12 @@ export const ROWS = 512;
 
 // ---- where they are
 // parked aircraft: [shape, u, v, which way the nose points (radians from +u toward +v), canopy open, inside a shed]
-export const PARKED = [['sf26', 26, -116, 1.15, 1], ['vg31', 52, -116, 1.15, 0], ['sf26', 78, -116, 1.15, 0], ['vg31', 104, -116, 1.15, 1], ['sf26', 130, -116, 1.15, 0], ['vg31', -120, -174, 1.5708, 1, 1], ['sf26', -196, -124, 1.75, 1], ['sf26', 405, 100, -1.5708, 0, 1], ['vg31', 330, 99, -1.5708, 1, 1], ['vg31', 462, -40, 1.5708, 0]];
+export const PARKED = [['sf26', 26, -116, 1.15, 1], ['vg31', 52, -116, 1.15, 0], ['sf26', 78, -116, 1.15, 0], ['vg31', 104, -116, 1.15, 1], ['sf26', 130, -116, 1.15, 0], ['vg31', -120, -174, 1.5708, 1, 1], ['sf26', -196, -124, 1.75, 1], ['sf26', 452, 100, -1.5708, 0, 1], ['vg31', 330, 99, -1.5708, 1, 1], ['vg31', 462, -40, 1.5708, 0]];
 // one more goes up and down the taxiway: see taxi()
 const TAXIES = 'sf26';
 // vehicles that stand: [what, u, v, turn, inside]
 export const STANDING = [['bowser', -183, -117, 2.9], ['tug', 128.5, -127.5, 1.15], ['van', 64, -146, 0.2], ['fire', 91, -149, 1.45], ['fire', 100, -149, 1.45], ['loader', 45.5, -112, -0.6], ['trolley', 30, -130, 0.1], ['power', 71, -113, 0.5], ['power', -204, -130, 0.4], ['bowser', 193, -128, 0.1],
-  ['van', -262, -116, 1.4], ['bus', 12, -152, 3.2], ['trolley', -76, -131, 0.3], ['pickup', -8, -112, 0.7], ['tug', -110, -160, 1.9, 1], ['pickup', 312, 74, 2.3], ['fire', 356, 46, -1.9], ['van', -316, 60, 2.9]];
+  ['van', -262, -116, 1.4], ['bus', 12, -152, 3.2], ['pickup', -8, -112, 0.7], ['tug', -110, -160, 1.9, 1], ['pickup', 312, 74, 2.3], ['fire', 356, 46, -1.9]];
 // vehicles that drive, round and round a path with rounded corners: [what, metres a second, where it starts, corners]
 const RING = (a, b, c, d) => [[a, c], [b, c], [b, d], [a, d]];
 export const DRIVING = [['pickup', 8, 40, RING(-10, 149, -139, -93)], ['bowser', 6.5, 200, RING(-246, 150, -146, -91)], ['van', 10, 420, RING(-330, 178, -100, -80)], ['trolley', 0, 0, null, 4]];
@@ -29,7 +29,7 @@ const TRADE = { yellow: [[0.44, 0.42, 0.05], [0.42, 0.36, 0.05]], green: [[0.055
 export const PEOPLE = [
   ['yellow', 448, 27, -1.2, 'wands', 0], ['green', 455, 28.5, -1.4, 'thumb', 1], ['orange', 350, 40.5, -1.9, 'watch', 2], ['orange', 353.5, 38.5, -1.5, 'hips', 3], ['white', -309, 56, -1.2, 'glasses', 4],
   ['yellow', 32, -102, -2.0, 'wands', 1], ['green', 27.5, -113.5, -2.2, 'kneel', 5], ['brown', 22.5, -109, 0.6, 'hips', 6], ['red', 47, -110.6, 2.2, 'carry', 7], ['red', 49.5, -114, 1.0, 'reach', 8], ['green', 74, -110, 0.8, 'point', 9], ['brown', 100.8, -113.4, 1.6, 'reach', 10], ['pilot', 97, -107, 2.8, 'talk', 11], ['green', 97.8, -106, -0.9, 'talk', 12],
-  ['blue', -190, -118.5, 1.8, 'hose', 13], ['green', -198, -119.5, -1.4, 'kneel', 14], ['yellow', -196.6, -108, -1.5, 'signal', 15], ['orange', 95.5, -142.5, 1.4, 'watch', 16], ['orange', 97, -142.7, 1.8, 'talk', 17], ['green', -116, -167, 2.6, 'reach', 18, 1], ['brown', -124.5, -168, 0.3, 'kneel', 19, 1], ['green', -109, -158, 2.9, 'hips', 20, 1], ['white', 334, 84, -2.2, 'point', 21], ['brown', 399, 86, -0.4, 'hips', 22],
+  ['blue', -190, -118.5, 1.8, 'hose', 13], ['green', -198, -119.5, -1.4, 'kneel', 14], ['yellow', -196.6, -108, -1.5, 'signal', 15], ['orange', 95.5, -142.5, 1.4, 'watch', 16], ['orange', 97, -142.7, 1.8, 'talk', 17], ['green', -116, -167, 2.6, 'reach', 18, 1], ['brown', -124.5, -168, 0.3, 'kneel', 19, 1], ['green', -109, -158, 2.9, 'hips', 20, 1], ['white', 334, 84, -2.2, 'point', 21], ['brown', 446, 86, -0.4, 'hips', 22],
 ];
 // and those who walk: [trade, metres a second, start, corners]
 export const WALKING = [['green', 1.35, 0, RING(-6, 16, -118, -106)], ['brown', 1.25, 20, RING(60, 118, -103, -99)], ['blue', 1.4, 6, RING(-172, -128, -139, -128)], ['pilot', 1.3, 30, RING(56, 88, -140, -106)], ['white', 1.2, 55, RING(-90, -20, -142, -136)], ['yellow', 1.4, 10, RING(10, 144, -133, -129.5)]];
@@ -158,6 +158,7 @@ export function makeCrew() {
   for (const [what, u, v, a, inside] of STANDING) { const r = putRide(what, inside); stand(T, r.row, u, 0, v, a); Object.assign(r.s, { u, v, h: a }); }
   DRIVING.forEach(([what, speed, from, corners]) => { if (corners) rides.push({ ...putRide(what), speed, from, path: pathOf(corners, 9) }); });
   const putPerson = (trade, wands, inside) => { const row = next; next += JOINTS; jobs.push(() => { K.inside = inside ? 0.16 : 1; K.bone = row; person(K, trade, wands); K.inside = 1; }); return { row, s: cast(0.2, 0.24, 1.75, inside ? 0.7 : 0.9) }; };
+  let folk = 0; jobs.push(() => { folk = B.idx.length; });      // (vehicles come first in the list, people after: far off only the first are drawn)
   for (const [trade, u, v, a, pose, k, inside] of PEOPLE) { const p = { ...putPerson(trade, pose === 'wands' || pose === 'signal', inside), u, v, a, pose, k, look: 0, inside }; Object.assign(p.s, { u, v, h: a }); people.push(p); }
   WALKING.forEach(([trade, speed, from, corners], i) => people.push({ ...putPerson(trade), speed, from, path: pathOf(corners, 1.5), pose: 'walk', k: 30 + i, look: 0 }));
   // the radar on the tower's roof, turning; and its aerial's foot (the tower stands at 62, -178)
@@ -192,5 +193,5 @@ export function makeCrew() {
       place(T, p.row, u, v, a, p.look, Math.atan2(dv, du), Math.atan2(jet ? jet.y - 1.5 : 0, Math.max(d, 1))); p.s.u = u; p.s.v = v; p.s.h = a;
     }
   };
-  return { jobs, life: B, jets, T, step, shadows, rows: next };
+  return { jobs, get folk() { return folk; }, life: B, jets, T, step, shadows, rows: next };
 }

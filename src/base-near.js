@@ -76,7 +76,7 @@ function tower(K, u, v) {
   oct(4.6, 16.4, 8.2, 19.2, PALE, 0); oct(8.4, 19.2, 8.4, 19.7, CONCRETE, 0); oct(8.4, 19.7, 0.01, 19.7, [0.2, 0.2, 0.2], 0);      // the collar and the gallery's floor
   railing(K, ring(u, v, 8.15, 16, T), 19.7);
   oct(5.1, 19.7, 5.15, 20.7, PALE, 0);
-  K.inside = 0.35; oct(4.6, 20.9, 0.01, 20.9, [0.05, 0.05, 0.05], 0.05); oct(5.9, 24.05, 0.01, 24.0, [0.3, 0.3, 0.3], 0.22);      // seen through the glass: the floor, the ceiling
+  K.inside = 0.35; oct(4.6, 20.9, 0.01, 20.9, [0.05, 0.05, 0.05], 0.05); oct(5.9, 24.05, 0.01, 24.0, [0.42, 0.42, 0.40], 0.5);      // seen through the glass: the floor, the ceiling
   oct(2.3, 20.9, 2.0, 22.0, [0.06, 0.07, 0.08], 0.10); oct(4.9, 21.1, 4.4, 21.75, [0.05, 0.05, 0.06], 0.12); for (let k = 0; k < 14; k++) { const t = k * 0.449, c = Math.cos(t), s = Math.sin(t), q = [0.10, 0.75, 0.55], r = 4.62; K.face([u, 40, v], [[u + c * r + s * 0.3, 21.5, v + s * r - c * 0.3], [u + c * r - s * 0.3, 21.5, v + s * r + c * 0.3], [u + c * (r - 0.12) - s * 0.3, 21.98, v + s * (r - 0.12) + c * 0.3], [u + c * (r - 0.12) + s * 0.3, 21.98, v + s * (r - 0.12) - c * 0.3]], k % 3 ? q : [0.8, 0.5, 0.15], 0.6); }                        // desks, and their screens
   K.inside = 1;
   for (const [a, w, h] of [[1.2, 0.5, 1.72], [2.0, 0.46, 1.3], [2.9, 0.5, 1.75], [4.4, 0.46, 1.32]]) K.turn(u + Math.cos(a) * 3.0, v + Math.sin(a) * 3.0, [[0.16, 20.9], [0.2, 20.9 + h * 0.5], [0.23, 20.9 + h * 0.8], [0.09, 20.9 + h * 0.85], [0.11, 20.9 + h * 0.93], [0, 20.9 + h]], 7, [0.05, 0.055, 0.07]);      // the people on watch
@@ -182,7 +182,7 @@ export function nearJobs(B, field, ground, half) {
   // the shadows of what base-crew.js puts there and does not move (in the map; small soft ones go with each thing)
   for (const [, u, v, a, , inside] of PARKED) if (!inside) K.cast(u, v, 8.0, 1.1, 2.9, 1.1, a).cast(u - Math.cos(a) * 2.6, v - Math.sin(a) * 2.6, 2.4, 5.0, 2.4, 1.9, a).cast(u - Math.cos(a) * 6.6, v - Math.sin(a) * 6.6, 1.2, 1.7, 4.4, 1.8, a);
   for (const [what, u, v, a, inside] of STANDING) if (!inside) { const [l, w, h] = SIZE[what]; K.cast(u, v, l, w, h, 0.4, a); }
-  jobs.push(() => fireStation(K), () => shelter(K, 330, 98), () => shelter(K, 405, 98), () => clutter(K), ...fenceJobs(K));
+  jobs.push(() => fireStation(K), () => shelter(K, 330, 98), () => shelter(K, 452, 98), () => clutter(K), ...fenceJobs(K));
   return { jobs, casts: K.casts };
 }
 
