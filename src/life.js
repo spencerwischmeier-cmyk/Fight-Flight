@@ -17,10 +17,12 @@ export const MOVERS = [
   boat(27100, 35600, 640, 260, 420, 0.45, 4.2), boat(27700, 36300, 420, 420, 350, 0.95, 4),           // ahead of where a flight starts
   boat(47200, 47500, 240, 500, 300, 0.15), boat(20900, 47200, 200, 520, 280, 0.5),                    // under Cleftmoor and Kiln Head
   { x: 29300, z: 41800, ax: 900, az: 500, b: 500, at: 0.1, speed: 2.4, kind: 'whale' }, { x: 29330, z: 41840, ax: 900, az: 500, b: 500, at: 0.105, speed: 2.4, kind: 'whale' }, { x: 29260, z: 41850, ax: 900, az: 500, b: 500, at: 0.094, speed: 2.4, kind: 'whale' },
+  boat(58300, 15900, 520, 200, 300, 0.35), boat(54300, 9300, 180, 560, 300, 0.7),                      // off Hoarfell, clear of the ice
+  { x: 55900, z: 16600, ax: 700, az: 400, b: 420, at: 0.4, speed: 2.4, kind: 'whale' }, { x: 55935, z: 16640, ax: 700, az: 400, b: 420, at: 0.406, speed: 2.4, kind: 'whale' },
 ];
 // Birds: how many, and whose (a boat's number in MOVERS), or over which cliff
 export const FLOCKS = [{ of: 1, n: 14 }, { of: 4, n: 12 }, { of: 6, n: 12 }, { of: 8, n: 16 }, { of: 10, n: 10 },
-  { x: 26250, z: 11510, y: 250, n: 18 }, { x: 19700, z: 46900, y: 200, n: 14 }, { x: 53230, z: 42900, y: 330, n: 16 }, { x: 31534, z: 23575, y: 130, n: 16 }];
+  { x: 26250, z: 11510, y: 250, n: 18 }, { x: 19700, z: 46900, y: 200, n: 14 }, { x: 53230, z: 42900, y: 330, n: 16 }, { x: 31534, z: 23575, y: 130, n: 16 }, { x: 58206, z: 12056, y: 190, n: 14 }];
 
 const PATH = /* glsl */`
 attribute vec4 aPath, aMove;      // the ellipse: its middle and one half axis; the other's length, where on it, turns a second, what it is
