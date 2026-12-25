@@ -21,15 +21,23 @@ export function dropStep(C) {
   const P = C.player, h = Math.hypot(P.fwd.x, P.fwd.z);
   if (h > 0.05) { D.dx = P.fwd.x / h; D.dz = P.fwd.z / h; }          // (nose straight up or down: the way it pointed last)
   const reach = clamp(W.near + P.pos.y * W.glide, W.near, W.range);
-  D.x = P.pos.x + D.dx * reach; D.z = P.pos.z + D.dz * reach; D.y = Math.max(0, C.ground?.(D.x, D.z) ?? 0);
-  let best = null, bd = W.circle * W.circle;
-  for (const e of C.enemies) {
-    if (!e.alive || !e.ship || e.fort) continue;
-    const dx = e.pos.x - D.x, dz = e.pos.z - D.z, d = dx * dx + dz * dz;
-    if (d < bd) { bd = d; best = e; }
+  // (round 13: the circle comes back along the line to whatever lies nearer. It used to stand at the far end, so a target had to be bombed in the four
+  // seconds it took to fly past there, one to a pass. What a bomb is already on its way to is left to it, if that is enough.)
+  let best = null, least = 1e9, far = reach;
+  for (let i = 0, E = C.enemies; i < E.length; i++) {
+    const e = E[i];
+    if (!bombable(C, e)) continue;
+    const dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z, along = dx * D.dx + dz * D.dz, aside = Math.abs(dx * D.dz - dz * D.dx);
+    if (along < W.near * 0.6 || along > reach + W.circle || aside > W.circle) continue;
+    let taken = false; for (let k = 0, M = C.missiles; k < M.length; k++) if (M[k].alive && M[k].bomb && M[k].target === e && W.damage * (e.fort ? 0.7 : 1) >= e.hp) { taken = true; break; }
+    const sum = aside + 0.15 * along + (e === D.target ? -90 : 0);          // (nearest the nose, and the nearer of two; the one it has already, unless another is clearly better)
+    if (!taken && sum < least) { least = sum; best = e; far = Math.min(reach, along); }
   }
   D.target = best;
+  D.x = P.pos.x + D.dx * far; D.z = P.pos.z + D.dz * far; D.y = Math.max(0, C.ground?.(D.x, D.z) ?? 0);
 }
+// A ship, a ground target, or a part of a great ship that floats (the cruiser, a submarine while it is up); not what flies.
+const bombable = (C, e) => e.alive && e.ship && (!e.fort || (e.own !== C.fortress && e.pos.y < 200));
 // Let one go.
 export function bombAway(C, W) {
   const P = C.player, D = C.drop;
@@ -61,10 +69,10 @@ export function bombFlies(C, m, dt) {
   // what it was meant for takes it all; what stands or sails near it takes a share, less the further off it is
   let hit = 0;
   for (const e of C.enemies) {
-    if (!e.alive || !e.ship || e.fort) continue;
+    if (!bombable(C, e)) continue;
     const far = Math.sqrt(e.site ? e.pos.distanceToSquared(m.pos) : C._hullDist2(e, m.pos));
-    if (e === T && far < W.fuse * 2) { C._hitEnemy(e, W.damage, 'missile'); hit++; }
-    else if (far < W.splash) { C._hitEnemy(e, W.splashHit * (1 - 0.6 * far / W.splash), 'missile'); hit++; }
+    if (e === T && far < W.fuse * 2) { C._hitEnemy(e, W.damage * (e.fort ? 0.7 : 1), 'missile'); hit++; }          // (a great ship's parts are armoured for a long fight: seven tenths, and a third of the splash)
+    else if (far < W.splash) { C._hitEnemy(e, W.splashHit * (e.fort ? 0.3 : 1) * (1 - 0.6 * far / W.splash), 'missile'); hit++; }
   }
   if (!hit) { C.toast('Miss', 'info'); C.emit('miss'); }
 }

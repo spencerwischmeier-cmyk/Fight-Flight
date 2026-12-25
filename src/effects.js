@@ -49,7 +49,7 @@ export function withFar(mat, far) {
 // One may be drawn out into a streak instead (round 9: a spark is a line of light, not a dot): see `streak`.
 export class Sprites {
   constructor(max, far, noise) {
-    this.max = max; this.count = 0;
+    this.max = max; this.count = 0; this.ex = this.ey = this.ez = this.fx = this.fy = 0.5; this.fz = -0.5; this.wide = 1e6; this.least = 1e-9;
     const g = new THREE.InstancedBufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
     g.setIndex([0, 1, 2, 0, 2, 3]);
@@ -61,34 +61,38 @@ export class Sprites {
       uniforms: { ...far, uNoise: { value: noise }, uSunView: { value: new THREE.Vector3(0, 0, 1) } },
       vertexShader: /* glsl */`
         attribute vec4 aPos, aCol; attribute vec3 aMisc, aDir;
-        varying vec2 vUv; varying vec3 vMisc; varying vec4 vCol; varying float vDist;
+        varying vec2 vUv, vTurn; varying vec3 vMisc; varying vec4 vCol; varying float vDist;
         void main() {
           vec4 mv = viewMatrix * vec4(aPos.xyz, 1.0);
           vDist = length(mv.xyz);
           // a streak: the puff drawn out along the way it is going, as seen from here
           vec2 dir = mat3(viewMatrix)[0].xy * aDir.x + mat3(viewMatrix)[1].xy * aDir.y + mat3(viewMatrix)[2].xy * aDir.z;
           float len = length(dir);
-          if (len > 1e-4) { dir /= len; mv.xy += dir * position.y * (aPos.w + len) + vec2(dir.y, -dir.x) * position.x * aPos.w; }          // (that way round: the other shows its back, and is not drawn)
+          vTurn = position.xy;          // (the same corner as the picture has it: the sun does not turn with a streak)
+          if (len > 1e-4) { dir /= len; vTurn = dir * position.y + vec2(dir.y, -dir.x) * position.x; mv.xy += dir * position.y * (aPos.w + len) + vec2(dir.y, -dir.x) * position.x * aPos.w; }          // (that way round: the other shows its back, and is not drawn)
           else mv.xy += position.xy * aPos.w;
           vUv = position.xy; vCol = aCol; vMisc = aMisc;
           gl_Position = projectionMatrix * mv;
         }`,
       fragmentShader: /* glsl */`
         uniform sampler2D uNoise; uniform vec3 uSmoke, uSunView;
-        varying vec2 vUv; varying vec3 vMisc; varying vec4 vCol; varying float vDist;
+        varying vec2 vUv, vTurn; varying vec3 vMisc; varying vec4 vCol; varying float vDist;
         ${FAR_PARS}
         void main() {
           float r = length(vUv);
           if (r > 1.0) discard;
           float n = texture2D(uNoise, vUv * 0.27 + vMisc.x).r, n2 = texture2D(uNoise, vUv * 0.5 - vMisc.x * 1.7).g;
+          n = n * 2.3 - 0.65; n2 = n2 * 2.0 - 0.5;          // (nearly all of the noise lies between a third and two thirds: as it came every puff was a ball, and every flame an egg)
           float shape = smoothstep(1.0, 0.2, r + ((n - 0.5) * 1.1 + (n2 - 0.5) * 0.5) * vMisc.y);
+          shape *= smoothstep(1.0, 0.84, r);          // (nothing at the rim itself: where the noise was thick a puff was cut off in an arc)
           float a = vCol.a * shape;
           // smoke is shaded like a ball: brighter on the side that faces the sun
-          vec3 nrm = vec3(vUv, sqrt(max(0.0, 1.0 - r * r)));
+          vec3 nrm = vec3(vTurn, sqrt(max(0.0, 1.0 - r * r)));
           vec3 smoke = uSmoke * vMisc.z * (0.62 + 0.5 * dot(nrm, uSunView)) * (0.55 + 0.8 * n2);
-          // fire is hottest in the middle and broken up toward the edge
-          vec3 glow = vCol.rgb * mix(exp(-r * r * 5.0) * (1.0 - r * r), shape * shape * (0.35 + 1.3 * n), vMisc.y);
-          gl_FragColor = vec4(smoke * a + glow, a) * (1.0 - cloudInFront(vDist));
+          // fire is hottest in the middle and broken up toward the edge, and the cooler the redder (it was one bright disc in one colour)
+          float heat = shape * max(0.0, 0.1 + 0.95 * n + 0.55 * n2);
+          vec3 glow = vCol.rgb * mix(vec3(exp(-r * r * 5.0) * (1.0 - r * r)), heat * heat * vec3(1.0, 0.46 + 0.54 * heat, heat), vMisc.y);
+          gl_FragColor = vec4(smoke * a + glow, max(a, vMisc.y * min(1.0, glow.r * 0.6))) * (1.0 - cloudInFront(vDist));          // (fire hides what is behind it: a red rim over blue sky came out pink)
         }`,
       transparent: true, depthWrite: false,
       blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
@@ -99,6 +103,17 @@ export class Sprites {
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 6;
   }
   begin() { this.count = 0; this.streaks = 0; }
+  // Who is looking: so that whoever has many puffs to lay out can ask what is in the picture first (`seen`: a ball, its middle and how far it reaches), and leave out
+  // smoke that would be less than two points across in a picture `tall` points high (`least`, times the distance). Without a camera everything is.
+  // (Asked before `add` and not inside it: a bigger `add` is no longer folded into its callers, and every number handed to it is made into an object: 18 KB a frame.)
+  look(camera, tall = 500) {
+    const e = camera.matrixWorld.elements, t = Math.tan((camera.fov ?? 60) * Math.PI / 360) / (camera.zoom || 1), a = camera.aspect || 1;
+    this.ex = e[12]; this.ey = e[13]; this.ez = e[14]; this.fx = -e[8]; this.fy = -e[9]; this.fz = -e[10]; this.wide = t * Math.sqrt(1 + a * a); this.least = 2 * t / tall;
+  }
+  seen(p, reach) {          // (inside the cone round the picture's corners)
+    const x = p.x - this.ex, y = p.y - this.ey, z = p.z - this.ez, deep = x * this.fx + y * this.fy + z * this.fz, side = deep * this.wide + reach * 1.6;
+    return side > 0 && x * x + y * y + z * z - deep * deep < side * side;
+  }
   // smoke: how much it covers; rag: 0 for a clean glow, 1 for a ragged puff; shade: how pale the smoke is
   add(p, size, r, g, b, smoke, seed, rag, shade = 1) {
     if (this.count >= this.max) return;
@@ -169,7 +184,7 @@ export class Ribbons {
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 4;
     this.items = Array.from({ length: count }, () => ({
       used: false, open: false, len: 0, pts: new Float32Array(points * 3), born: new Float32Array(points), way: new Float32Array(points * 6),
-      life: 3, w0: 0.3, w1: 4, strength: 0.7, shade: 1, last: -1e9, puff: 0, from: 0, gone: 0, dx: 0, dy: 0, dz: 0, dirty: false, wrote: 0, rest: 0,
+      life: 3, w0: 0.3, w1: 4, strength: 0.7, shade: 1, last: -1e9, puff: 0, from: 0, gone: 0, dx: 0, dy: 0, dz: 0, dirty: false, wrote: 0, rest: 0, mx: 0, my: 0, mz: 0, wide: 0,          // (the ball it lies in)
     }));
     this._t = new THREE.Vector3(); this._c = new THREE.Vector3(); this._s = new THREE.Vector3();
   }
@@ -185,7 +200,7 @@ export class Ribbons {
       if (most < 0) return -1;
     }
     const r = this.items[k];
-    r.used = r.open = true; r.len = 0; r.life = life; r.w0 = w0; r.w1 = w1; r.strength = strength; r.shade = shade; r.last = -1e9; r.puff = puff; r.from = -1e9;
+    r.used = r.open = true; r.len = 0; r.life = life; r.w0 = w0; r.w1 = w1; r.strength = strength; r.shade = shade; r.last = -1e9; r.puff = puff; r.from = -1e9; r.rest = 0;
     return k;
   }
   // Call every frame with the head's position. A new point is laid down every `every` seconds, or sooner in a turn (a
@@ -214,7 +229,9 @@ export class Ribbons {
   // Smoke whose head is gone, and not close by, is laid out every second frame, or every third beyond a kilometre and a half: its drift is
   // centimetres a frame and the way it is turned to the eye a small part of a degree. (Not when the eye has jumped, or the world.)
   // The sums are written out, with no small vectors: this was the dearest thing in a fight, a quarter of its script.
-  rebuild(cam, now) {
+  // view: the sprites, once they know who is looking (Sprites.look). A trail that was wholly out of the picture, and still is, is laid out every
+  // fourth frame while something is at its head and every ninth after that: it stays in the world where it was, and nobody sees that it is late.
+  rebuild(cam, now, view = null) {
     const N = this.N, wx = this.wind.x, wy = this.wind.y, wz = this.wind.z, pos = this.pos, misc = this.misc, ages = this.age;
     const ex = cam.x, ey = cam.y, ez = cam.z, sx = this.sun.x, sy = this.sun.y, sz = this.sun.z, was = this.eye ??= { x: 1e9, y: 0, z: 0 };
     const jumped = Math.abs(ex - was.x) + Math.abs(ey - was.y) + Math.abs(ez - was.z) > 40 || !(now >= this.clock && now - this.clock < 0.1);
@@ -224,9 +241,13 @@ export class Ribbons {
       const r = this.items[k], base = k * N;
       if (!r.used) { if (r.dirty) { this.misc.fill(0, base * 8, (base + N) * 8); this.pos.fill(0, base * 6, (base + N) * 6); r.dirty = false; r.wrote = 0; top = k + 1; } continue; }
       used++; top = k + 1;
-      if (!r.open && r.rest > 0 && r.dirty && !jumped) { r.rest--; continue; }
+      if (r.rest > 0 && r.dirty && !jumped) {
+        let out = false;
+        if (view !== null && r.wide > 0) { const x = r.mx - ex, y = r.my - ey, z = r.mz - ez, deep = x * view.fx + y * view.fy + z * view.fz, side = deep * view.wide + r.wide * 1.6 + 90; out = side <= 0 || x * x + y * y + z * z - deep * deep > side * side; }
+        if (out || (!r.open && r.rest < 3)) { r.rest--; continue; }
+      }
       const P = r.pts, B = r.born, W = r.way, len = r.len, last = len > 0 ? len - 1 : 0, life = r.life, w0 = r.w0, w1 = r.w1, puff = r.puff, from = r.from, shade = r.shade, strength = r.strength;
-      let any = false, i = 0, near = 1e9;
+      let any = false, i = 0, near = 1e9, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
       // (only as far as there is smoke: the first point past the end, or past its time, is laid down with no width,
       // and so are any beyond it left from a longer trail. What is not there costs nothing to work out or to draw.)
       for (; i < N; i++) {
@@ -240,6 +261,7 @@ export class Ribbons {
         const ax = ty * cz - tz * cy, ay = tz * cx - tx * cz, az = tx * cy - ty * cx;          // across it, as seen
         const old = secs / life, age = old < 1 ? old : 1, l = Math.sqrt(ax * ax + ay * ay + az * az) || 1, cd = Math.sqrt(cx * cx + cy * cy + cz * cz), end = i > last || age >= 1;
         if (cd < near) near = cd;
+        if ((i & 3) === 0 || i === last) { if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py; if (pz < z0) z0 = pz; if (pz > z1) z1 = pz; }          // (every fourth point is enough to know where it lies)
         const m = (base + i) * 8, o = (base + i) * 6, along = born * 1.7 + k * 0.37;
         let w = 0, alpha = 0;
         if (!end) {
@@ -269,6 +291,8 @@ export class Ribbons {
         break;
       }
       r.wrote = i; r.rest = near > 1500 ? 2 : near > 500 ? 1 : 0;
+      r.mx = (x0 + x1) / 2; r.my = (y0 + y1) / 2; r.mz = (z0 + z1) / 2; r.wide = Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0) + (z1 - z0) * (z1 - z0)) / 2 + w1;
+      if (view !== null) { const x = r.mx - ex, y = r.my - ey, z = r.mz - ez, deep = x * view.fx + y * view.fy + z * view.fz, side = deep * view.wide + r.wide * 1.6 + 90; if (side <= 0 || x * x + y * y + z * z - deep * deep > side * side) r.rest = r.open ? 3 : 8; else if (r.open) r.rest = 0; } else if (r.open) r.rest = 0;
       r.dirty = true;
       if (!r.open && !any) r.used = false;        // faded right out: back in the pool
     }
