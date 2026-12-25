@@ -65,6 +65,11 @@ for (const seat of [false, true]) {
   }
   check(`ten missiles out of the picture, ${seat ? 'from the seat' : 'from outside'}: the side, the word, clear of the radar`, !wrong.length, wrong.join(' | '));
 }
+{ // upright: over the radio's words, not through them
+  const W0 = hud.w, H0 = hud.h, keep = hud.plates; hud.w = 390; hud.h = 844; hud.plates = [[20, 570, 370, 606]];
+  const down = hud._lift(Math.PI / 2, 156, false), side = hud._lift(0, 156, false); hud.plates = []; const none = hud._lift(Math.PI / 2, 156, false); hud.w = W0; hud.h = H0; hud.plates = keep;
+  check('upright: the arc at the foot stays above the radio, and is not moved when nobody speaks', 422 + 156 - down <= 570 - 10 && side === 0 && none === 0, `${down} ${side} ${none}`);
+}
 combat.missiles = [];
 
 // ---- guns at the player (src/warning.js): places kept apart, forgotten, bright at first, and only rounds at him

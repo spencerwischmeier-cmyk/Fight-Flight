@@ -367,8 +367,13 @@ export class Hud {
     return !foot ? 'ABOVE' : z > 0 && z > -p.cy ? 'BEHIND' : 'BELOW';
   }
   // How far the foot of that ring is lifted, so that it passes over the radar and not under it (wide screens, outside views).
+  // Upright it is the radio's words at the foot that it stays above.
   _lift(a, R, seat) {
     const S = this.radar, s = Math.sin(a);
+    if (this.h > this.w && s > 0.45) {
+      const foot = this.h / 2 + R + 10, x = this.w / 2;
+      for (let i = 0; i < this.plates.length; i++) { const p = this.plates[i]; if (p[0] < x && p[2] > x && p[1] > this.h / 2 + R * 0.6 && p[1] < foot) return (foot - p[1]) * smooth(0.45, 0.95, s); }
+    }
     return seat || this.h > this.w || s <= 0 ? 0 : Math.max(0, this.h / 2 + R - (S.y - S.r - 14)) * smooth(0.45, 0.95, s);
   }
 
