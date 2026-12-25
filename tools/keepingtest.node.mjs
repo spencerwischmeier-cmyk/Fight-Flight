@@ -12,7 +12,7 @@ K.next(); check('one lot at a time', sent.length === 1);
 K.answered({ kept: 10, failed: 0 }); check('the next follows the answer', sent.length === 2 && sent[1][0] === all[10]);
 flying = true; K.answered({ kept: 10, failed: 0 }); check('a flight begun meanwhile is left alone', sent.length === 2);
 flying = false; K.next(); K.answered({ kept: 1, failed: 9 }); check('no connection: it stops there', sent.length === 3);
-K.next(); check('...and goes on with the same lot after the next flight', sent.length === 4 && sent[3].join() === sent[2].join());
+K.next(); check('...and for a minute', sent.length === 3); t += 61000; K.next(); check('...and goes on with the same lot after that', sent.length === 4 && sent[3].join() === sent[2].join());
 t += 100000; K.next(); check('no answer at all: asked again after a while', sent.length === 5 && sent[4].join() === sent[2].join());
 for (let i = 0; i < 200 && K.list.length; i++) K.answered({ kept: 10, failed: 0 });
 const files = new Set(sent.flat()); check('in the end all of it is kept, and no music but the title track, the first fight and the short pieces', all.every(f => files.has(f)) && [...files].filter(f => /music/.test(f) && !/sting-/.test(f)).length <= 2, `${files.size} files, ${sent.length} lots`);

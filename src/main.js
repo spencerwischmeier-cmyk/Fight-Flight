@@ -1031,6 +1031,7 @@ function saveEverything() {
 // (which tracks have been heard: looked at with the readouts, ten times a second, and only two words are compared)
 let songA = '', songB = '';
 function noteMusic() {
+  keeping.next();                               // (nothing, unless a lot is due: an answer that never came, or a connection that was gone)
   const a = sound.deck?.fight.el.src, b = sound.deck?.calm.el.src;
   if (a && a !== songA) { songA = a; heardMusic.add(a.slice(a.indexOf('audio/'))); }
   if (b && b !== songB) { songB = b; heardMusic.add(b.slice(b.indexOf('audio/'))); }
