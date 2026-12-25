@@ -368,8 +368,10 @@ vec3 ocean(vec3 ro, vec3 rd) {
     vec4 wd = textureLod(uWave, P.yx / 8192.0 + uTime * vec2(0.0011, 0.0007), 3.0);
     vec2 push = (wd.xy - 0.5) * 560.0;
     wind = clamp((lane.r - 0.5) * 4.0 + (lane.g - 0.5) * 1.6 + (wd.z - 0.5) * 0.8, -1.0, 1.0);
-    vec4 wa = textureLod(uWave, turned(P, KA) + uTime * vec2(0.026, 0.014), la);
-    vec4 wb = textureLod(uWave, turned(P + push * 0.25, KB) + uTime * vec2(-0.014, 0.019), lb);
+    // (the two smaller sizes are not looked up where nothing of them would be left: from a height that is most of the sea)
+    vec4 wa = vec4(0.5, 0.5, 0.455, 1.0), wb = wa;
+    if (la < 4.5) wa = textureLod(uWave, turned(P, KA) + uTime * vec2(0.026, 0.014), la);
+    if (lb < 4.5) wb = textureLod(uWave, turned(P + push * 0.25, KB) + uTime * vec2(-0.014, 0.019), lb);
     vec4 wc = textureLod(uWave, turned(P + push, KC) + uTime * vec2(-0.008, 0.012), lc);
     // What a size of wave loses to distance goes into the roughness to the last bit (KEPT: the share of its slope the wave texture still
     // has at each of its smaller copies, measured), so the sun's road is as bright and as wide where waves are seen as where they are

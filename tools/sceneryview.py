@@ -1,3 +1,4 @@
+# (The milliseconds it prints are processor time, both cores together, so another busy program does not count; the first of a kind includes building its shaders.)
 # Draws what tools/sceneryview.mjs has written out, with the machine's software OpenGL ES and no browser.
 import os, sys, json, time, ctypes as C
 import numpy as np
@@ -108,7 +109,7 @@ gl.glEnable(0x8642) if False else None
 tri = np.array([-1, -1, 0, 3, -1, 0, -1, 3, 0], np.float32); triB = gen('glGenBuffers'); gl.glBindBuffer(0x8892, triB); gl.glBufferData(0x8892, tri.nbytes, tri.ctypes.data, 0x88E4)
 pics = []
 for fr in S['frames']:
-    t0 = time.time(); gl.glBindFramebuffer(0x8D40, hdr); gl.glViewport(0, 0, W, H); gl.glDepthMask(1); gl.glClearColor(0., 0., 0., 1.); gl.glClear(0x4100); gl.glEnable(0x0B71); gl.glDepthFunc(0x0203)
+    t0 = time.process_time(); gl.glBindFramebuffer(0x8D40, hdr); gl.glViewport(0, 0, W, H); gl.glDepthMask(1); gl.glClearColor(0., 0., 0., 1.); gl.glClear(0x4100); gl.glEnable(0x0B71); gl.glDepthFunc(0x0203)
     V, Pm = np.array(fr['view']).reshape(4, 4).T, np.array(fr['proj'])
     for d in fr['draws']:
         p, us = program(d['vert'], d['frag'], {**d['defines'], **({'USE_INSTANCING': ''} if 'instanceMatrix' in d['attrs'] else {})}, d['raw']); gl.glUseProgram(p)
@@ -131,7 +132,7 @@ for fr in S['frames']:
             gl.glDrawElementsInstanced(mode, d['count'], ty, None, d['inst']) if d['inst'] else gl.glDrawElements(mode, d['count'], ty, None)
         elif d['inst']: gl.glDrawArraysInstanced(mode, 0, d['count'], d['inst'])
         else: gl.glDrawArrays(mode, 0, d['count'])
-    gl.glFinish(); ms = (time.time() - t0) * 1000
+    gl.glFinish(); ms = (time.process_time() - t0) * 1000
     gl.glBindFramebuffer(0x8D40, out); gl.glDisable(0x0B71); gl.glDisable(0x0BE2); gl.glDisable(0x0B44)
     p, us = program('in vec3 position; out vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }', S['final'], {}, True); gl.glUseProgram(p)
     setu(us, {'uHdr': hdrT, 'uBloom': {}, 'uProbe': {}, 'uNoise': {}, 'uExposure': [0.5], 'uTime': [fr['time']], 'uTone': [0], 'uBloomStrength': [0], 'uGrain': [0], 'uStrain': [0], 'uRes': [W, H], 'uHeat': [0, 0, 1, 0]})
