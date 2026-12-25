@@ -22,7 +22,7 @@ const check = (name, ok, extra = '') => { if (ok) passed++; else fails++; consol
 }
 function fight() {
   const flight = new Flight({ pitch: 0 }), jet = { far: {}, paint: { map: null, orm: null }, scene: new THREE.Scene() }, combat = new Combat({ jet, world: { noise: null, cloudAt: () => 0, cloudBetween: () => 0 }, flight }), news = [], g = { flight, combat, news, now: 0 };
-  combat.onEvent = (name, a, b) => { if (/^cruiser|^fortress|kill|crash|launch|clear|wave/.test(name)) news.push({ name, a, b, t: g.now }); }; combat.setEnabled(false); combat.setLevel('normal'); combat.reset(); combat.player.invuln = 1e9;
+  combat.onEvent = (name, a, b) => { if (/^cruiser|^fortress|kill|crash|launch|clear|wave/.test(name)) news.push({ name, a, b, mine: a?.mine, t: g.now }); }; combat.setEnabled(false); combat.setLevel('normal'); combat.reset(); combat.player.invuln = 1e9;
   g.step = (n = 1) => { for (let i = 0; i < n; i++) { flight.update(dt, still); if (flight.shift.lengthSq() > 0) combat.shift(flight.shift); combat.update(dt, still, g.now); g.now += dt; } }; g.count = n => news.filter(q => q.name === n).length;
   return g;
 }
@@ -56,4 +56,28 @@ function fight() {
   check(`it is wave ${WAVE} in free flight, by itself`, c.cruiser.up && !c.fortress.busy && c.alive === 0 && c.wave === WAVE); g.step(300); check('and no other wave comes while it is afloat', c.wave === WAVE && c.alive === 0);
   let best = 1e9; const cam = new THREE.PerspectiveCamera(); for (let b = 0; b < 20; b++) { const t = performance.now(); for (let i = 0; i < 100; i++) { c.cruiser.update(dt); c.cruiser.draw(cam); } best = Math.min(best, (performance.now() - t) / 100); } check('script a frame under 0.1 ms', best < 0.1, `${best.toFixed(3)} ms`);
 }
-void PLAYER_TARGET; console.log(`cruiser: ${passed} passed, ${fails} failed`); process.exit(fails ? 1 : 0);
+// ---- a whole fight, flown by a stand-in pilot in the first jet: runs in at one part, missiles when locked, the gun when close, off and up, and back
+function duel(level, dice) {
+  let n = dice; Math.random = () => { n = (n + 0x6D2B79F5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const g = fight(), c = g.combat, f = g.flight, inp = { ...still }, v = new THREE.Vector3(), w = new THREE.Vector3(); c.setLevel(level); c.player.invuln = 0; f.pos.y = 1200; c.player.pos.copy(f.pos);
+  const F = c.spawnCruiser({ radio: false }); let out = false, opened = 0, aim = null;
+  while (F.up && g.now < 900) {
+    if (!aim?.alive) { const L = F.parts; aim = F.phase === 'open' ? F.slots[S.CORE] : L[(Math.random() * L.length) | 0]; c.target = aim; c.lock = 0; c.locked = false; c.picked = true; }
+    v.copy(aim.pos).addScaledVector(F.vel, Math.min(1.2, aim.dist / 1050)).sub(f.pos); const d = v.length();
+    if (d < 480) out = true; else if (d > 3000) out = false;
+    if (out) { w.copy(v).setY(0).normalize().negate(); v.copy(w).multiplyScalar(1000); v.y = 900 - f.pos.y; }
+    const ex = Math.atan2(v.dot(f.right), v.dot(f.forward)), ey = Math.asin(Math.max(-1, Math.min(1, v.dot(f.up) / v.length())));
+    inp.x = Math.max(-1, Math.min(1, ex * 3)); inp.y = Math.max(-1, Math.min(1, ey * 3)); inp.boost = d > 2000 ? 1 : 0; inp.gun = !out && d < 1100 && Math.hypot(ex, ey) < 0.05;
+    if (f.pos.y + f.forward.y * f.speed * 2.6 < 90) { inp.y = 1; inp.x = Math.max(-1, Math.min(1, f.right.y * 3)); }
+    if (c.locked && !out && d < 4200) c.fireMissile();
+    if (c.inbound > 0 && c.player.flares > 0) for (const m of c.missiles) if (m.alive && m.target === PLAYER_TARGET && m.pos.distanceTo(f.pos) < 1100) { c.flare(); break; }
+    f.update(dt, c.player.dead ? still : inp); if (f.shift.lengthSq() > 0) c.shift(f.shift); c.update(dt, inp, g.now); g.now += dt; if (!opened && F.phase === 'open') opened = g.now;
+  }
+  return { won: F.phase === 'falling', time: g.now, opened, losses: c.player.losses, crashes: g.count('crash'), theirs: g.news.filter(q => q.name === 'launch' && !q.mine).length };
+}
+for (const level of process.argv[2] ? [process.argv[2]] : ['easy', 'normal', 'hard']) {
+  const R = [7, 14, 21].map(k => duel(level, k)), mean = R.reduce((a, r) => a + r.time, 0) / R.length, mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+  for (const r of R) console.log(`     ${level}: ${r.won ? 'won' : 'not won'} in ${mmss(r.time)} (open at ${mmss(r.opened)}), shot down ${r.losses}, ${r.crashes} collisions, ${r.theirs} missiles at the pilot`);
+  check(`${level}: a stand-in in the first jet sinks it in under seven minutes`, R.every(r => r.won) && mean < 420, mmss(mean));
+}
+console.log(`cruiser: ${passed} passed, ${fails} failed`); process.exit(fails ? 1 : 0);

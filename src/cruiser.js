@@ -75,6 +75,12 @@ export class Cruiser extends Fortress {
   }
   _open(x, z, r) { const G = this.C.ground; if (!G) return true; if (G(x, z) > 0) return false; for (let a = 0; a < 6.28; a += 0.52) if (G(x + Math.cos(a) * r, z + Math.sin(a) * r) > 0 || G(x + Math.cos(a) * r / 2, z + Math.sin(a) * r / 2) > 0) return false; return true; }
 
+  // In free flight its shapes are built in the lull after the wave before its own, a step at a time, not as it arrives
+  update(dt) {
+    if (this.busy) { super.update(dt); return; }
+    if (this.look.built || !this.C.enabled || (this.C.wave + 1) % WAVE || (this.stepT = (this.stepT ?? 0) - dt) > 0) return;
+    this.stepT = 0.5; (this.job ??= this.look.ahead()).next();
+  }
   due(wave) { return wave % WAVE === 0 || (wave === 1 && game.params?.get?.('cruiser') === '1'); }
 
   _fly(dt) {
