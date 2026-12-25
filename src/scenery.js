@@ -837,13 +837,15 @@ export function install() {
     const d = atmo.sunDir, flat = Math.hypot(d.x, d.z) || 1;
     close.yard = yardShadow(yardMap, close.casts, { u: (d.x * field.ax + d.z * field.az) / flat, v: (d.z * field.ax - d.x * field.az) / flat, tan: d.y / flat }); close.yard.push(() => { yardTex.needsUpdate = true; });
   }
+  const here = { field, sun: atmo.sunDir, renderer: world.renderer };      // (what base-ground.js is told each frame: one object, used again)
   const seeField = camera => {
     if (!close) return;
     const c = camera.position, x = wrap(spot.x - c.x), z = wrap(spot.z - c.z), d = Math.hypot(x, z);
     if (d < 11000) (close.ready ? close.yard : close.tasks).shift()?.();
     if (d < 6000) {                                          // the ground there (base-ground.js): its photographs, the wet, the jet's shadow
       const model = jet.model; if (close.ready) loadGround();
-      stepGround({ time: shared.uTime.value, sky, rain: storm.rain, field, sun: atmo.sunDir, flight: game.flight, smooth: world.qualityName === 'smooth', renderer: world.renderer, flying: game.started, combat: game.combat, gear: model?.anchors?.gear, size: model?.size?.length > 1 ? model.size : null });
+const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h.flight = game.flight; h.smooth = world.qualityName === 'smooth'; h.flying = game.started;
+      h.combat = game.combat; h.gear = model?.anchors?.gear; h.size = model?.size?.length > 1 ? model.size : null; stepGround(h);
     }
     camera.getWorldDirection(look3);
     const near = close.ready && d < (world.qualityName === 'smooth' ? 1400 : FIELD_NEAR) && c.y < spot.height + 1500;
