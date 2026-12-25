@@ -505,7 +505,7 @@ on('hud', hud => { marks(hud, game.combat?.fortress); marks(hud, game.combat?.cr
 function marks(hud, F) {
   if (!F?.up) return;
   const g = hud.g, C = F.C;
-  for (let pass = 0; pass < 2; pass++) {
+  for (let pass = hud.partShapes ? 2 : 0; pass < 2; pass++) {          // (src/marks.js draws them, by kind and named)
     g.beginPath();
     for (const e of F.slots) {
       if (!e.alive || !e.on || e === C.target) continue;

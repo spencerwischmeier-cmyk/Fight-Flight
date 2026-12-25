@@ -59,6 +59,13 @@ if (!chrome) {
   (await import('../src/arsenal.js')).install(game);
   const camera = new THREE.PerspectiveCamera(60, 844 / 390, 0.5, 60000), rig = new CameraRig(camera), inp = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false };
   const FIRST_PANE = [[-0.262, -0.17, -1], [0.262, -0.17, -1], [0.245, 0.235, -1], [-0.245, 0.235, -1]];          // (a plate about as wide and as high as the first jet's from its eye)
+  let gorgeIs = null;          // (the gorge is worked out only for the scenes in it: a second)
+  const gorgeFor = async name => {
+    if (!/hideout|gates/.test(name)) return null;
+    if (gorgeIs) return gorgeIs;
+    const { airMesh, publish } = await import('../src/gorge.js'), { buildIslands, heightAt } = await import('../src/island-shape.js'), all = buildIslands(), isl = all.find(i => i.kind === 'gorge'), G = (x, z) => heightAt(all, x, z);
+    combat.ground = G; return gorgeIs = publish(isl, G, airMesh((x, z) => G(isl.x + x, isl.z + z)).falls);
+  };
   for (const name of want) {
     const files = [];
     for (const [W, H] of sizes) for (const cam of cams) {
@@ -67,7 +74,7 @@ if (!chrome) {
       combat.update(1 / 60, inp, 10);
       Object.assign(combat.player, { damage: 12, flares: 3 }); combat.player.invuln = 0;
       let goal = null, radio = null, toast = null;
-      const s = { combat, flight, hud, player: PLAYER_TARGET, up: new THREE.Vector3(0, 1, 0), local: (x, y, z) => new THREE.Vector3(x, y, -z).applyQuaternion(flight.quat).add(flight.pos),
+      const s = { combat, flight, hud, gorge: await gorgeFor(name), player: PLAYER_TARGET, up: new THREE.Vector3(0, 1, 0), local: (x, y, z) => new THREE.Vector3(x, y, -z).applyQuaternion(flight.quat).add(flight.pos),
         friend: (at, aircraft, i) => { const [f] = combat.spawnFriends(1, aircraft ? { aircraft } : {}); if (f) { f.pos.copy(s.local(...at)); f.dist = f.pos.distanceTo(flight.pos); if (aircraft) f.name = `Lantern ${i + 1}`; } },
         goal: (a, b) => { goal = [a, b]; }, radio: (w, n, t) => { radio = [w, n, t]; }, toast: (t, k) => { toast = [t, k]; } };
       SCENES[name](s);

@@ -21,7 +21,7 @@ export const CUES = {
 };
 
 const CSS = `
-#school{position:fixed;z-index:1;top:var(--gt);left:calc(var(--gl) + 222px);right:calc(var(--gr) + 160px);display:flex;justify-content:center;gap:8px;pointer-events:none}
+#school{position:fixed;z-index:1;top:var(--gt);left:calc(var(--gl) + 178px);right:calc(var(--gr) + 160px);display:flex;justify-content:center;gap:8px;pointer-events:none}
 #school .card{position:relative;box-sizing:border-box;min-width:0;height:44px;padding:0 13px;display:flex;align-items:center;gap:10px;border-radius:12px;background:rgba(10,15,22,.74);border:1px solid var(--line);overflow:hidden}
 #school .card::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--amber);transform:scaleX(var(--f,0));transform-origin:0 50%;transition:transform .15s linear}
 #school small{display:block;font-size:9px;line-height:1.2;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);white-space:nowrap}
@@ -33,8 +33,10 @@ const CSS = `
 #school kbd{min-width:18px;height:26px;padding:0 6px;box-sizing:border-box;display:grid;place-items:center;border:1.5px solid var(--ink);border-bottom-width:3px;border-radius:6px;font:600 12px var(--body)}
 #school button{flex:none;height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:rgba(10,15,22,.6);font-size:10px;letter-spacing:.1em;text-transform:uppercase;pointer-events:auto}
 .film #school,body.photo #school,body.killcam #school,body:not(.flying) #school{display:none}
-@media (max-width:760px) and (orientation:landscape){#school{left:calc(var(--gl) + 200px);right:calc(var(--gr) + 156px);gap:5px}#school .card{padding:0 9px;gap:7px}#school p{font-size:12px;white-space:normal;line-height:1.05}#school button{padding:0 8px;font-size:9px}}
+@media (max-width:760px) and (orientation:landscape){#school{left:calc(var(--gl) + 160px);right:calc(var(--gr) + 156px);gap:5px}#school .card{padding:0 9px;gap:7px}#school p{font-size:12px;white-space:normal;line-height:1.05}#school button{padding:0 8px;font-size:9px}}
 @media (orientation:portrait){#school{left:var(--gl);right:auto;top:calc(var(--gt) + 152px)}}
+/* (the heading gives the card its place: nobody steers by it here) */
+.school .read:nth-child(3){display:none}
 /* the control asked for, lit: a ring that breathes (opacity and size alone, which cost the phone nothing) */
 .teach{position:relative}#radar-map.teach{position:fixed}.pads .teach{border-color:var(--amber);color:var(--ink);background:rgba(255,180,94,.34)}
 .teach::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:3px solid var(--amber);pointer-events:none;animation:teach .7s ease-in-out infinite alternate}
@@ -47,15 +49,16 @@ const CSS = `
 #school-ask{position:fixed;inset:0;z-index:21;display:grid;place-items:center;background:rgba(10,15,22,.55);padding:var(--gt) var(--gr) var(--gb) var(--gl)}
 #school-ask .sheet{display:flex;width:min(430px,100%)}#school-ask p{margin:0;font-size:13.5px;line-height:1.4;color:rgba(246,236,218,.9)}
 #school-ask .main{border-color:var(--amber);background:rgba(255,180,94,.2)}#school-ask .btns .wide{flex:1 1 150px;letter-spacing:.12em}
-#help .learn{height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--amber);background:rgba(255,180,94,.16);font-size:11px;letter-spacing:.1em;text-transform:uppercase;margin-left:auto}`;
+#help .learn{height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--amber);background:rgba(255,180,94,.16);font-size:11px;letter-spacing:.1em;text-transform:uppercase;margin-left:auto}
+@media (max-width:520px){#help .learn{padding:0 10px;font-size:10px;letter-spacing:.04em}#help h2{letter-spacing:.12em}}`;
 
 // The pad's symbols, drawn: plain shapes and letters. (`way`: which way to push; `hot`: the arm of the D-pad to press)
 const svg = (w, body) => `<svg viewBox="0 0 ${w} 30" aria-hidden="true">${body}</svg>`, ring = '<circle cx="15" cy="15" r="13"/>', key = t => svg(34, `<rect x="2" y="5" width="30" height="20" rx="7"/><text x="17" y="19">${t}</text>`);
-const stick = (t, way) => svg(30, `${ring}<circle cx="15" cy="15" r="6.5"/>${way}<text x="15" y="19" style="font-size:10px">${t}</text>`);
+const stick = (t, way, w = 42, y = 15) => svg(w, `<circle cx="${w / 2}" cy="${y}" r="11"/>${way}<text x="${w / 2}" y="${y + 4}">${t}</text>`);
 const dpad = hot => svg(30, `<path d="M11 3h8v8h8v8h-8v8h-8v-8H3v-8h8z"/><path class="hot" d="${hot}"/>`);
 export const SIGNS = {
-  ls: stick('L', '<path class="way" d="M4.5 12L2 15l2.5 3M25.5 12L28 15l-2.5 3"/>'), rs: stick('R', '<path class="way" d="M4.5 12L2 15l2.5 3M25.5 12L28 15l-2.5 3"/>'),
-  lsback: stick('L', '<path class="way" d="M11 24l4 4 4-4"/>'),
+  ls: stick('L', '<path class="way" d="M5 11l-3 4 3 4M37 11l3 4-3 4"/>'), rs: stick('R', '<path class="way" d="M5 11l-3 4 3 4M37 11l3 4-3 4"/>'),
+  lsback: stick('L', '<path class="way" d="M11 25l4 4 4-4"/>', 30, 12),
   r2: key('R2'), l2: key('L2'), circle: svg(30, `${ring}<circle cx="15" cy="15" r="6"/>`), square: svg(30, `${ring}<rect x="9.5" y="9.5" width="11" height="11"/>`),
   right: dpad('M19 12h7v6h-7z'), down: dpad('M12 19h6v7h-6z'), touchpad: svg(44, '<rect x="2" y="5" width="40" height="20" rx="5"/><circle class="hot" cx="22" cy="15" r="3.5"/>'),
   drag: svg(44, '<path class="way" d="M9 9l-6 6 6 6M35 9l6 6-6 6M4 15h36"/>'), tick: svg(30, '<path class="way" d="M6 16l6 6L24 8"/>'),
@@ -100,10 +103,10 @@ export function installFace(game) {
     if (now === shown || !cue) return;
     shown = now;
     const v = look(cue, who);
-    u.box.hidden = false; u.keys.innerHTML = v.keys; u.words.textContent = v.words; u.name.textContent = `${n} of ${of} · ${name}`;
+    u.box.hidden = false; D.body.classList.add('school'); u.keys.innerHTML = v.keys; u.words.textContent = v.words; u.name.textContent = `${n} of ${of} · ${name}`;
     glow(v.glow);
   }
-  const hide = () => { if (ui) ui.box.hidden = true; shown = ''; bar = -1; glow([]); };
+  const hide = () => { if (ui) { ui.box.hidden = true; D.body.classList.remove('school'); } shown = ''; bar = -1; glow([]); };
   const open = leaving => { make().leaving = leaving; if (D.body.classList.contains('clean')) game.controls?.on?.hud?.(); };          // (the readouts back, if they were put away)
 
   // A page with a few buttons: [words, what, main]. It goes away as one is pressed.
@@ -121,7 +124,7 @@ export function installFace(game) {
   const end = then => {
     const list = [['Main menu', 'title'], ['Free flight', 'free', true]], c = $('campaign');
     if (c && !c.hidden) { list[1].length = 2; list.push(['Campaign', 'campaign', true]); }
-    ask('You can fly', 'That is all of it. The same page is always there under How to fly.', list, then);
+    ask('You can fly', 'That is all of it. You can fly this again from How to fly.', list, then);
   };
 
   // The question, in front of the first press of Free flight or Campaign; and the button in How to fly.

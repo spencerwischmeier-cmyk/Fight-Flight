@@ -14,6 +14,15 @@ function put(s, kind, at, turn = 180, more = {}) {
 const missile = (s, at, speed = 700) => s.combat._launch(s.local(...at), s.flight.pos.clone().sub(s.local(...at)).normalize(), speed, s.player, false);
 const choose = (s, e, lock) => { s.combat.target = e; s.combat.lock = lock; s.combat.locked = lock >= 1; };
 
+function gorge(s, open) {
+  const H = s.combat.hideout, f = s.flight; s.combat.spawnHideout({ gorge: s.gorge, calm: true, radio: false });
+  if (!H.on) return;
+  const d = H.L.dock, c = Math.cos(d.heading), n = Math.sin(d.heading), at = [30, 190, -1300];
+  f.pos.set(d.x + at[0] * c + at[2] * n, at[1], d.z - at[0] * n + at[2] * c); f.heading = d.heading + Math.PI; f.pitch = -6 * DEG; f.bank = 0; f._sync(); H.update(1 / 60);
+  if (open) { H.open(); H.hold = 'auto'; H.gate = 1; H.t = 5; }
+  s.after = () => choose(s, H.posts.find(p => p.e?.alive && p.e.on)?.e ?? null, 0.4); s.goal('Sink the ship in the yard', '');
+}
+
 export const SCENES = {
   // a wave of eight with a jammer and a gunship, a friend in among them, one of them locked, a missile on its way in
   wave(s) {
@@ -28,12 +37,29 @@ export const SCENES = {
   // the Nightwharf across the bows, its escorts about it, one part chosen
   fortress(s) {
     const p = s.local(200, 80, 3300);
-    s.combat.spawnFortress({ x: p.x, y: p.y, z: p.z, heading: 95, calm: true, radio: false });
+    s.combat.spawnFortress({ x: p.x, y: p.y, z: p.z, heading: 95, calm: true, radio: false }); s.combat.fortress.update(1 / 60);
     put(s, 'fighter', [-500, 260, 2400], 120); put(s, 'fighter', [700, 200, 2700], 200); put(s, 'drone', [-300, -150, 1900]); put(s, 'drone', [150, 330, 2100]);
     s.after = () => choose(s, s.combat.fortress.slots.find(e => e.alive && e.on) ?? null, 0.6);
     s.goal('Break the Nightwharf', '3 of 8 engines');
     s.radio('awacs', 'Sundial', 'Two engines down on her port side. Keep at them, Ember One, she is losing height.');
   },
+  // the same ship from close by, a wingman after one of her escorts
+  boss(s) {
+    const p = s.local(60, -60, 1250);
+    s.combat.spawnFortress({ x: p.x, y: p.y, z: p.z, heading: 95, calm: true, radio: false }); s.combat.fortress.update(1 / 60);
+    const e = put(s, 'fighter', [-420, 260, 1500], 120); s.friend?.([-300, 60, 700]); if (s.combat.friends[0]) s.combat.friends[0].target = e; s.combat.friendsUp = 1;
+    s.after = () => choose(s, s.combat.fortress.slots.find(e => e.alive && e.on && e.fort.kind === 'engine') ?? null, 0.6);
+    s.goal('Break the Nightwharf', '3 of 8 engines');
+  },
+  // the Ironwake from ahead of her bow
+  cruiser(s) {
+    const p = s.local(80, 0, 2300);
+    s.combat.spawnCruiser({ x: p.x, z: p.z, heading: 60, calm: true, radio: false }); s.combat.cruiser.update(1 / 60); s.flight.pos.y = 700; s.flight.pitch = -14 * DEG; s.flight._sync();
+    s.after = () => choose(s, null, 0); s.goal('Sink the Ironwake', '2 of 6');
+  },
+  // up the gorge to the hidden yard, its gates shut and three posts to go; `gates` the same with them open
+  hideout(s) { gorge(s, false); },
+  gates(s) { gorge(s, true); },
   // mission 8's transports with raiders among them
   convoy(s) {
     for (const [at, i] of [[[-160, -30, 700], 0], [[60, 10, 950], 1], [[260, 30, 1200], 2], [[-60, 60, 1500], 3]]) s.friend?.(at, 'transport', i);
