@@ -159,7 +159,7 @@ export class Sound {
     this.tone = { lock: 0, warn: 0, stall: 0, flip: false, wasLocked: false };
     this.gun = { next: 0, voice: null };
     this.ear = { x: 0, y: 0, z: 0, rx: 1, ry: 0, rz: 0 };
-    this.sixT = 0; this.cloudT = 0; this.prevBoost = 0; this.wasHighG = false; this.boomAt = -1; this.engineAt = 0; this.idle = 1; this.afar = { at: -1, x: 0, y: 0, z: 0, d: 0, loud: 1, dull: 19000, bend: 1, front: 0 };
+    this.sixT = 0; this.cloudT = 0; this.prevBoost = 0; this.wasHighG = false; this.boomAt = -1; this.engineAt = 0; this.idle = this.ground = 1; this.afar = { at: -1, x: 0, y: 0, z: 0, d: 0, loud: 1, dull: 19000, bend: 1, front: 0 };
     // the engine's voice (setEngine gives each aircraft its own; these are the first jet's)
     this.voice = { engines: 2, pitch: 1, body: 1, rough: 1, beat: 1.497, whine: 1 };
     this.kind = ENGINES.even; this.kindName = 'even'; this.own = this.fast = 1;
@@ -414,6 +414,8 @@ export class Sound {
     const far0 = this._afar(f, inside), away = 1 - 0.35 * far0.front;
     const parked = s.started && (f.wheels > 0.3 || this.rolling > 0) && f.speed < 4 && spool < 0.2;
     this.idle += ((parked ? 0.42 : 1) - this.idle) * (parked ? 0.03 : 0.2);
+    // (and the music with it, as far as the engine goes down: against each other they stay as they are)
+    if (parked !== this.ground < 1) { this.ground = parked ? 0.5 : 1; this._fade(this.step, 0.8); }
     const on = (s.dead ? 0 : s.started ? 1 : 0.45) * this.idle * far0.loud;    // quieter behind the title
     // The recordings carry the engine; the made layers under them are what moves: they open with the throttle, tear
     // with the air. After Mach 1 the engine's noise is left behind, and what remains is air.
@@ -616,7 +618,7 @@ export class Sound {
   _fade(want, k) {
     this.step = want; this.stepAt = this.clock + HOLD;
     const [music, engine, fx] = STEP[want], t = this.ctx.currentTime, B = this.bus;
-    B.music.gain.setTargetAtTime(MUSIC_LEVEL[this.level.music] * music, t, k);
+    B.music.gain.setTargetAtTime(MUSIC_LEVEL[this.level.music] * music * this.ground, t, k);
     B.engine.gain.setTargetAtTime(ENGINE * engine, t, k); B.seat.gain.setTargetAtTime(ENGINE * engine, t, k);
     B.fx.gain.setTargetAtTime(FX * fx, t, k);
   }
@@ -939,7 +941,7 @@ export class Sound {
   _music() {
     if (!this.ctx || !this.deck) return;
     const t = this.ctx.currentTime, vol = MUSIC_LEVEL[this.level.music];
-    this.bus.music.gain.setTargetAtTime(vol * STEP[this.step][0], t, 0.25);
+    this.bus.music.gain.setTargetAtTime(vol * STEP[this.step][0] * this.ground, t, 0.25);
     const sting = performance.now() < this.stingEnd;          // a sting is playing: the loops wait, silent, until it is nearly over
     for (const k of ['fight', 'calm']) {
       const d = this.deck[k], on = this._wants(k);

@@ -117,7 +117,7 @@ comes), `coldWind` (Hoarfell, the lower the louder), `touchDown` for `play('tyre
 - **How fast the ear goes** decides how much there is: all of it standing still, nothing from 160 m/s. A camera beside the runway hears the field; a jet that tears over it does not.
 - **A recording that is not there yet** gives way to its stand-in (`or: [name, how much, pitch]`) or to nothing. On the day its name is in `src/sounds.js` it plays: nothing to wire. Today's stand-ins: `hangarLoop`, `coldWind`, `sprayLoop`, `deckClunk`, `flybyHeavy`, `gulls`.
 - **For BASE and DECK**: `const q = game.sound.places.from('truckLoop', pos, { gone: 300, loud: 1, rate: 1, or: null })`. `pos` is looked at as it moves; `q.loud`, `q.rate` may be moved; `q.off()` at the end. Twelve at most.
-- Stopped with the wheels down (`flight.wheels` or 'landing:wheels', under 4 m/s, no throttle) the engine sinks to a ground idle, 7 dB down over two seconds, and the place comes up round it: 3 to 4 dB over the idle alone, through a phone.
+- Stopped with the wheels down (`flight.wheels` or 'landing:wheels', under 4 m/s, no throttle) the engine sinks to a ground idle, 7 dB down over two seconds, the music as far with it (`ground`), and the place comes up round it: 3 to 4 dB over the idle alone, through a phone.
 
 **The own jet from a camera that stands still** (`_afar`): the take-off film, the cameras along the runway, a replay. Past 45 m it is quieter and duller by distance, its pitch bends as it passes (1.27 at 120 m coming, 0.82 going,
 for 90 m/s), whine in front, roar behind. The camera that flies along with it and the seat have nothing of this. In a film the ear is where the camera is, though his own view may be the cockpit.
