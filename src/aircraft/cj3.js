@@ -10,6 +10,7 @@ import { plainPipe } from './pipes.js';
 import { vents } from './vents.js';
 import { fence, tipped, tipSpans } from './tips.js';
 import { flatScreen, pane } from './panes.js';
+import { eyelid, hinges, seat } from './eyelids.js';
 import * as F from './foes-kit.js';
 
 const { DEG, lerp } = K;
@@ -134,8 +135,8 @@ export function* steps({ far = false } = {}) {
   // The pipe ends in two eyelids, as an early afterburning engine's does: shut to a flat oval at rest, they open to
   // the pipe's full round as the burner lights (`thrust`). Each is built shut, so its drive opens it.
   if (!far) for (const up of [1, -1]) {
-    const pivot = [0, PIPE_Y, EYELID.z], wide = up < 0 ? 0.014 : 0;           // (the lower one a hair wider: they overlap at the sides)
-    const lid = K.preTurn(F.eyelid({ x: 0, y: PIPE_Y, z0: EYELID.z - 0.05, z1: EYELID.z + EYELID.len, r0: 0.462 + wide, r1: 0.44 + wide, up, pivot }), [1, 0, 0], up * EYELID.shut);
+    const pivot = [0, PIPE_Y, EYELID.z], wide = up < 0 ? 0.028 : 0;           // (the lower one a hair wider: they overlap at the sides)
+    const lid = K.preTurn(eyelid({ y: PIPE_Y, z0: EYELID.z - 0.05, z1: EYELID.z + EYELID.len, r0: 0.462 + wide, r1: 0.44 + wide, up, pivot, shut: EYELID.shut }), [1, 0, 0], up * EYELID.shut);
     F.mover(out, up > 0 ? 'eyelidTop' : 'eyelidBottom', lid, pivot, [1, 0, 0], { thrust: -up * EYELID.shut, max: EYELID.shut, material: 'nozzles' });
   }
   yield;
@@ -149,7 +150,7 @@ export function* steps({ far = false } = {}) {
     out.frame = can.frame; out.seat = K.merge([c.seat, ...can.struts]);          // (no formation-light strips: its age had none)
   }
   yield;
-  Object.assign(out, { skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, pilot: c?.pilot, nozzles: K.merge(nz.shell), bores: nz.bore, discs: [nz.disc] });
+  Object.assign(out, { skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, pilot: c?.pilot, nozzles: K.merge(far ? nz.shell : [...nz.shell, ...hinges({ y: PIPE_Y, z: EYELID.z, r: 0.474 }), ...seat({ y: PIPE_Y, z: EYELID.z, r: 0.444, inner: 0.41 })]), bores: nz.bore, discs: [nz.disc] });
 
   out.anchors = {
     eye: EYE, head: HEAD, flames: [[0, PIPE_Y, 7.73]], flameWide: 0.8,
