@@ -170,10 +170,10 @@ H.open({ tab: 'record', snap: true }); step(); press('down');
 const shownMedals = () => $('hg-medals').kids.map(k => k.dataset.medal);
 check('it opens on the newest: what was won last, then the three nearest', H.record.group === 'newest' && shownMedals().length === MEDALS.filter(q => p.record.when[q.id]).slice(0, 6).length + 3 && $('hg-off').hidden && !$('hg-book-open').hidden && !$('hg-each').hidden, shownMedals().join());
 walkTo($('hg-groups').kids.find(k => k.dataset.group === 'weapons'));
-check('the group under the ring is the one listed, held first, the newest of them at the top, then the nearest', shownMedals().slice(0, 3).join() === 'gun-kill,first-kill,ten-kills' && shownMedals().length === 8, shownMedals().join());
+check('the group under the ring is the one listed, held first, the newest of them at the top, then the nearest', shownMedals().slice(0, 3).join() === 'gun-kill,first-kill,ten-kills' && shownMedals().length === MEDALS.filter(m => m.group === 'weapons').length, shownMedals().join());
 check('...each says how near it is', /7 of 10/.test($('hg-medals').kids[2].textContent) && /Nearest: Ten down/.test(text('hg-group-name')) && text('hg-group-count') === '7 of 10', text('hg-group-name'));
 const walked = [];
-for (let i = 0; i < 8; i++) { press('down'); walked.push(nav.focus.dataset.medal); }
+for (let i = 0; i < shownMedals().length; i++) { press('down'); walked.push(nav.focus.dataset.medal); }
 check('the D-pad walks down the list, each brought into view', walked.join() === shownMedals().join(), walked.join());
 walkTo($('hg-groups').kids.find(k => k.dataset.group === 'flying'));
 const noLanding = shownMedals().includes('home-again');

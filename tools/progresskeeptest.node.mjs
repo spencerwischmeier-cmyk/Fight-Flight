@@ -80,6 +80,15 @@ const old = new Progress({ load: () => JSON.stringify({ v: 4, credits: 5, stats:
 const f = facts(old), v = Object.fromEntries(f.facts);
 check('a save from before says what it knows and no more', v['Best weapon'] === 'Missiles' && v['Longest shot'] === '\u2013' && v['Lowest pass'] === '\u2013' && f.kinds === '34 before the logbook was kept.' && old.record.log.length === 0, JSON.stringify(f));
 check('a line of the logbook in words', JSON.stringify(flightLine({ at: 1000, jet: 'cj3', mode: 'mission', id: 'rival-two', won: true, rank: 'S', kills: 3, time: 75 }, () => 'The Tailor', 1000)) === '{"day":"Today","what":"The Tailor","jet":"Pennant","kills":"3","time":"1:15","how":"S","good":true}' && dayWords(1000, 1000 + 86400 * 40).length <= 6, JSON.stringify(flightLine({ at: 1000, jet: 'cj3', mode: 'mission', id: 'rival-two', won: true, rank: 'S', kills: 3, time: 75 }, () => 'The Tailor', 1000)));
+// round 13: a jet driven off, the submarine, the carrier, flight school
+{
+  const was = p.credits, n = { ...p.stats };
+  emit('driven', foe('ace', 3000), 150); emit('sub:down', {}); emit('landing:touch', { landed: true, at: 'carrier' }); emit('landing:end', {});
+  check('a jet driven off pays half of it and is no kill; the submarine is counted; the carrier is its own landing', p.stats.driven === n.driven + 1 && p.stats.submarines === 1 && p.stats.traps === 1 && p.stats.landings === n.landings && p.stats.missileKills === n.missileKills && p.credits >= was + 150, JSON.stringify(p.stats));
+  check('...and the medals for two of them', !!p.medals['sub-down'] && !!p.medals['first-trap'] && !p.medals['driven-five']);
+  check('the logbook says so', /1 submarine, 1 driven off/.test(facts(p).kinds) && facts(p).facts.find(f => f[0] === 'Landings')[1] === '1 + 1 at sea', facts(p).kinds);
+  check('flight school is on the record only once it is done', !p.stats.school && (game.store.set('school', 'done'), p.schooled(), p.schooled(), p.stats.school === 1 && !!p.medals.graduate));
+}
 // the medals: a counted one is won when its count is full, and not before
 const { MEDALS, GROUPS, nearTo, inOrder } = await import('../src/medals.js');
 check('every medal is in a group, and what is counted agrees with what wins it', MEDALS.every(m => GROUPS.some(g => g[0] === m.group)) && [r, old.record, back].every(x => MEDALS.every(m => !m.so || (m.so(x)[0] >= m.so(x)[1]) === m.test(x))), MEDALS.filter(m => m.so && (m.so(r)[0] >= m.so(r)[1]) !== m.test(r)).map(m => m.id).join());
