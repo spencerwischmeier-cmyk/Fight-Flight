@@ -15,6 +15,7 @@ drawn; it finds a mistake in the JavaScript, not in a shader).
 | `src/jet-mount.js` | `mountAircraft(model, materials, glow)`: parts by material, movers on their hinges. `Inputs`: the eased inputs. `poseMovers`. No page needed. |
 | `src/jet-paint.js` | `paintJet`: the three sheets. `normalFromHeight`. `paintCanopy`, `paintNozzle`. Only asks the page for canvases. |
 | `src/moment.js` | light from what happens: the burner, blasts, motors, flares, the gun, lightning (round 12); snow's own light (round 13) |
+| `src/ground-shade.js` | the jet standing and rolling: its shadow, the dark under it, its lamps and burner on runway and deck (round 13) |
 | `src/cockpit-look.js` | the light and materials inside the cockpit: `seatSurface`, `behindGlass`, `makeHood`; `lightSeat` once a frame, `placeScreens` when a seat goes up |
 | `src/paint.js` | what a paint scheme is (ids and prices are read by the hangar: keep them) |
 | `src/paint-patterns.js` | patterns, coloured edges and badges: drawn on any aircraft from its own outlines; `asPaint`, `mix`, `luma` |
@@ -424,6 +425,22 @@ the sky's reflection follows the second half way. That is what made the noon whi
 - **Reads saved**: on the aircraft the probe (`jetProbe`) and the weather map are read once a pixel, not twice and three times; the last pass asks for the cloud
   at the camera once a picture (in its corners); the glass takes its frame from the sheet already read.
 - `tools/sceneryview.mjs` shows all of this without a browser (`"snow":1` is the grade over the north, `"glare":0` leaves the sun's out); `tools/jetlookroom.mjs` takes `"over":"snow"`.
+
+## On the ground: runway and deck (round 13)
+
+- **One sheet over the ground** (`src/ground-shade.js`): it lies 6 cm over the airfield's or the ship's flat ground and multiplies what is there (`DstColor, Zero`) by "light now / light
+  before", from the land's own numbers (`uSunLow`, `uAmbSky`, ...). So the concrete's grain, paint and puddles stay, and neither RUNWAY's nor DECK's shader has to know. Drawn after all that is
+  solid: a see-through thing laid on the ground later (order over -6) gets no shadow.
+- **The shadow** is the jet's own shadow map asked from the ground (12 looks, 6 on "Smoothest"): the aircraft's true outline, sharp at the tyres, wide from high up, gone by 400 m. Not from the
+  seat (the map holds the cockpit alone then). `uShade` is worked out here: never touch `sun.shadow.matrix`, main.js rides on it.
+- **Under it** the sky is taken away by body, wings and tyres (`strip`: closed sums). No shadow falls on the burner's light (`uBurn`).
+- **Lamps** (second sheet, only after dark or in the wet, under 60 m): landing beam, wingtips, flashing beacon; in the wet (`scenery.wet`) wingtips and burner as streaks toward the eye.
+- **One jet, one shadow** (`_hush`): RUNWAY's and DECK's shaders have a rough jet of their own. While this sheet is drawn theirs gets no size (`uJetWay.zw`) or is far off (`uJet.y`). From the seat theirs stays.
+- **The burner on concrete** (`src/moment.js`): the 45 times of the open sea shrink to 2 (day) to 11 (night) on the wheels, or the runway burns out white. `jet.floorUnder` is the height of flat ground, or null.
+- **The jet itself**: its belly and its polish take the light of concrete or deck (`uGround`); the edge lamps, 50 m apart, light it one after another as it rolls by after dark.
+- **The grade** (`low`, `overGround` in `src/grade.js`): over runway or deck the camera opens (a third at dusk and dawn): level concrete gets next to nothing of a low sun, and it is half the picture.
+- **To see it without a browser**: a view with `"jet"` in `tools/sceneryview.mjs` (`tools/groundjet.mjs` says what it takes): the real sheets, a plain grey aircraft.
+- Checks: `tools/lightgroundtest.node.mjs` (where the sheet lies, field and deck), `glsltest`, `jetglsltest`.
 
 ## Looking at it
 
