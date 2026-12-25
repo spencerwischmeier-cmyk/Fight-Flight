@@ -560,6 +560,7 @@ function workAhead() {
   if (!NOWARM && --aheadIn <= 0 && !game.hangar?.isOpen && !jet.job) {
     aheadIn = 45;
     const id = jet.airframeId; if (id) ahead.want('friend:' + id, () => friendAhead(id, combat, jet));
+    if ((film.ship || params.get('carrier') === '1') && game.carrier?.ahead) ahead.want('ship', () => game.carrier.ahead());      // replay: (free flight will begin on her: built behind the title) end replay
     if (sound.scene === 'brief') ahead.want('friend:bw52', () => friendAhead('bw52', combat, jet));
   }
   ahead.step();
