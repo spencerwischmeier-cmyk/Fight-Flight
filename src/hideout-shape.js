@@ -18,7 +18,7 @@ export const ROCK = -1, CAST = -2, NET = -3;
 export const MOUTH = { w: 25, h: 40, back: 82, brow: 54 };          // half its width, its height, how deep the hall is, the top of the concrete
 export const SHIP = 1, HALL = 2;                                    // numbers in `life`: the ship's, and all else that stands in the light of the hall
 export const LAMPS = [[-31, 47, -3], [31, 47, -3]];                  // the two searchlights on the mouth's face
-const SAND = [0.40, 0.295, 0.19], CONC = [0.255, 0.245, 0.225], GREEN = [0.085, 0.10, 0.05], PLATE = [0.20, 0.21, 0.22], PRIMER = [0.33, 0.085, 0.035], YELLOW = [0.55, 0.34, 0.03];
+const SAND = [0.40, 0.295, 0.19], CONC = [0.255, 0.245, 0.225], GREEN = [0.135, 0.15, 0.08], PLATE = [0.20, 0.21, 0.22], PRIMER = [0.33, 0.085, 0.035], YELLOW = [0.55, 0.34, 0.03];
 
 const hash = (a, b, c = 0) => { const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return s - Math.floor(s); };
 const lerp = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t);
