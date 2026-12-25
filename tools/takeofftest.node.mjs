@@ -1,6 +1,6 @@
 // The take-off film (src/takeoff.js) in plain Node, for every aircraft: the path (wheels on the runway until the
 // nose lifts and never under it after, speed only rising, the legs down then up, once), that each aircraft's own
-// thrust and weight decide the roll, the camera's three shots, and that the flight after the film is the very
+// thrust and weight decide the roll, the camera's four shots, and that the flight after the film is the very
 // flight that would have begun without it (also after a skip).
 //   node tools/takeofftest.node.mjs
 import * as THREE from 'three';
@@ -70,7 +70,7 @@ for (const a of AIRFRAMES) {
   check(`${t} speed only rises, height only rises`, vBack === 0 && hBack === 0, `${vBack} ${hBack}`);
   check(`${t} the legs are down, then go up evenly, once`, gears[0] === 1 && gears[1] < 1e-6 && gears[2] === 0 && gears[3] < 1.5 * dt / FILM.gearTime && Math.abs(gears[4] * dt - FILM.gearTime) < 0.05, gears.map(v => +v.toFixed(4)).join());
   check(`${t} it leaves the ground near its stall speed`, vAtLift > 0.9 * fl.stallSpeed && vAtLift < 1.25 * fl.stallSpeed, `${vAtLift.toFixed(0)} against ${fl.stallSpeed.toFixed(0)} m/s`);
-  check(`${t} the film is about nine seconds`, P.end > 6.5 && P.end < 12.5, `${P.end.toFixed(1)} s`);
+  check(`${t} the film is about ten seconds`, P.end > 7.5 && P.end < 12.5, `${P.end.toFixed(1)} s`);
   check(`${t} it is off well before the runway ends and climbing at the end`, P.at(P.lift, o).along < 1000 - FILM.inset - 150 && P.at(P.end, o).up > 12 && o.climb > 8 * DEG && top < 20 * DEG, `${P.at(P.lift, o).along.toFixed(0)} m, ${P.at(P.end, o).up.toFixed(0)} m up`);
   check(`${t} the legs have their two and a half seconds to go, and the film ends as they are home`, Math.abs(P.end - P.gearUp - FILM.gearTime) < 1e-6 && FILM.gearTime >= 2.4 && FILM.gearTime <= 2.6, `${(P.end - P.gearUp).toFixed(2)} s`);
 
@@ -94,21 +94,29 @@ for (const a of AIRFRAMES) {
     cam.getWorldDirection(fwd); dir.copy(B.pos).sub(cam.position).normalize();
     if (fwd.dot(dir) < 0.97) camOff++;
   }
-  check(`${t} it plays out by itself, in three shots, the aircraft on the runway`, ended === 'end' && cuts === 3 && moved && Math.abs(frames * dt - P.end) < 0.1, `${ended} ${cuts} ${frames}`);
+  check(`${t} it plays out by itself, in four shots, the aircraft on the runway`, ended === 'end' && cuts === 4 && moved && Math.abs(frames * dt - P.end) < 0.1, `${ended} ${cuts} ${frames}`);
   check(`${t} the flight's legs: down through the film, up before it ends, up after`, seen[0] === 1 && seen[1] < 0.02 && seen[2] === 0 && B.gear === 0 && gearCalls === 1, `${seen.join()} calls ${gearCalls}`);
-  { // (round 8) upright, the tracking shot stands far enough off that the aircraft is whole, nose to tail; held sideways it stands where it did
-    const up = new Takeoff(), E = mk(), tall = new THREE.PerspectiveCamera(60, 390 / 844, 0.5, 60000), wide = new THREE.PerspectiveCamera(60, 844 / 390, 0.5, 60000), q = new THREE.Vector3();
-    up.start({ flight: E, base, heightAt: seaSide, wheels: W, size: m.size });
-    let cutOff = 0, shots = 0, n = 0, offTall = 0, offWide = 0;
-    while (up.on && n++ < 2000) {
-      up.step(dt); if (!up.on) break;
-      up.look(wide, 844 / 390); const dw = Math.hypot(wide.position.x - E.pos.x, wide.position.z - E.pos.z);
-      up.look(tall, 390 / 844); tall.updateMatrixWorld(); tall.matrixWorldInverse.copy(tall.matrixWorld).invert();
-      if (up.shot !== 1) continue;
-      shots++; offTall = Math.max(offTall, Math.hypot(tall.position.x - E.pos.x, tall.position.z - E.pos.z)); offWide = Math.max(offWide, dw);
-      for (const k of [-0.5, 0.5]) { q.copy(E.pos).addScaledVector(E.forward, k * m.size.length).project(tall); if (Math.abs(q.x) > 1 || Math.abs(q.y) > 1 || q.z > 1) cutOff++; }
+  { // (round 13) every picture of it, held sideways and upright and in both takes: the aircraft whole, neither a speck nor a wall, and the camera turning calmly
+    const sun = new THREE.Vector3(0.6, 0.2, 0.75).normalize(), q = new THREE.Vector3(), d0 = new THREE.Vector3(), d1 = new THREE.Vector3(), up = new Takeoff(), E = mk(), bad = [];
+    for (const take of [0, 1]) for (const asp of [844 / 390, 390 / 844]) {
+      const c = new THREE.PerspectiveCamera(60, asp, 0.5, 60000), wide = [[], [], [], []]; let last = -1, spin = 0, out = 0;
+      up.take = take; up.start({ flight: E, base, heightAt: seaSide, wheels: W, size: m.size, sun });
+      for (let n = 0; up.on && n < 2000; n++) {
+        up.step(dt); if (!up.on) break;
+        up.look(c, asp); c.matrixWorldInverse.copy(c.matrixWorld).invert(); c.getWorldDirection(d1);
+        if (up.shot === last) spin = Math.max(spin, d0.angleTo(d1) / dt / (c.fov * DEG)); last = up.shot; d0.copy(d1);
+        let x0 = 9, x1 = -9;
+        for (const [a, s] of [[-0.5, 0], [0.5, 0], [0.25, -0.5], [0.25, 0.5]]) {
+          q.copy(E.pos).addScaledVector(E.forward, -a * m.size.length).addScaledVector(d1.set(1, 0, 0).applyQuaternion(E.quat), s * m.size.span).project(c);
+          if (Math.abs(q.x) > 1 || Math.abs(q.y) > 1 || q.z > 1) out++; x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x);
+        }
+        c.getWorldDirection(d0); wide[up.shot].push((x1 - x0) / 2);
+      }
+      const span = wide.map(w => [Math.min(...w), Math.max(...w)]);
+      if (out || spin > 7 || span.some(([a, b]) => a < 0.06 || b > 1)) bad.push(`take ${take} aspect ${asp.toFixed(2)}: ${out} corners out, turning ${spin.toFixed(1)} pictures a second, ${span.map(v => v.map(x => x.toFixed(2)).join('-')).join(' ')}`);
+      else if (a.id === 'cj3') { console.log(`      ${a.id} take ${take} ${asp.toFixed(2)}: turning at most ${spin.toFixed(1)} pictures a second; widths ${span.map(v => v.map(x => x.toFixed(2)).join('-')).join(' ')}`); }
     }
-    check(`${t} upright, the tracking shot holds the whole aircraft (and stands at least as far off as held sideways)`, shots > 20 && cutOff === 0 && offTall >= offWide - 0.01, `${cutOff} of ${shots} frames cut, ${offTall.toFixed(0)} m off against ${offWide.toFixed(0)}`);
+    check(`${t} every picture holds the whole aircraft, sideways and upright, from the grass and from the tower`, !bad.length, bad.join(' | '));
   }
   check(`${t} the camera stays above the ground with the aircraft in the middle of the picture`, camLow === 0 && camOff === 0, `${camLow} ${camOff}`);
   const diff = same(keep(A), keep(B));

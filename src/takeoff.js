@@ -20,7 +20,7 @@ const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t
 // The film's own numbers. `push` is how hard the first jet is pushed down the runway (m/s each second; an
 // aircraft's own thrust over its mass multiplies it); the nose starts up at `rotateAt` of the stall speed.
 export const FILM = {
-  stand: 1.5,            // seconds on the brakes while the engines wind up
+  stand: 2.4,            // seconds on the brakes while the engines wind up (round 13: long enough to look at him, and at whoever stands there)
   ramp: 0.6,             // seconds for the push to come on as the brakes are let go
   push: 20,
   rotateAt: 0.9,
@@ -85,12 +85,18 @@ export function plan({ base, thrust = 1, mass = 1, stall = 90, wheels, heightAt 
     along[i] = along[i - 1] + v * Math.cos(g) * F.step;
     up[i] = up[i - 1] + v * Math.sin(g) * F.step;
   }
-  const liftAt = along[Math.min(n - 1, Math.round(lift / F.step))];
+  const alongAt = t => along[Math.min(n - 1, Math.round(t / F.step))], liftAt = alongAt(lift);
   if (liftAt > L - F.inset - 40) return null;                       // (it would run off the end: no film for this one)
   const sx = x0 - ux * (L / 2 - F.inset), sz = z0 - uz * (L / 2 - F.inset), heading = Math.atan2(-ux, -uz);
+  // The pictures of it (look() below) and when each gives way to the next. The third stands still at the runway's edge, far enough on that
+  // he is still coming as it ends, half way between two of the edge lamps (one every 50 metres): their row runs off beside him and none is in the way.
+  const cuts = [brakes + 0.3]; cuts[1] = clamp(rotate - 1.4, cuts[0] + 2, cuts[0] + 3); cuts[2] = lift + 0.8;
+  const way = ux * Math.cos(hdg) + uz * Math.sin(hdg) < 0 ? -1 : 1, field = (alongAt(cuts[2]) + 52 - L / 2 + F.inset) * way;      // (along the field, in its own metres)
+  const post = ((Math.round((field - 25) / 50) * 50 + 25) * way) + L / 2 - F.inset;
 
   return {
-    ux, uz, ground: y0, heading, sit, acc, vStall, brakes, rotate, lift, gearUp, end, start: { x: sx, z: sz }, clear,
+    ux, uz, ground: y0, heading, sit, acc, vStall, brakes, rotate, lift, gearUp, end, start: { x: sx, z: sz }, clear, cuts, post, half: L / 2,
+    sheds: way < 0 ? 1 : -1,                                        // which side of him the hangars stand on: 1 his right (they are at -v: src/base.js)
     // where it is and what it is doing `t` seconds into the film (written into `out`, nothing is made)
     at(t, out = {}) {
       t = clamp(t, 0, end);
@@ -147,7 +153,7 @@ export class Takeoff {
   constructor() {
     this.on = false;             // true while the film is showing
     this.t = 0;                  // seconds into it
-    this.shot = -1;              // which of its three camera shots is up
+    this.shot = -1;              // which of its four camera shots is up
     this.plan = null;
     this.now = {};               // where the plan has the aircraft this frame
     this.input = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false, targetHold: false, lookX: 0, lookY: 0, lookActive: false, lookDX: 0, lookDY: 0 };      // what the sound takes for the pilot's hands
@@ -164,6 +170,8 @@ export class Takeoff {
     this.view = '';              // the view this picture wants the aircraft drawn for ('' : whatever it is)
     this._pads = false;          // a controller's button was down when the film began: it must be let go before it can skip
     this._at = new THREE.Vector3(); this._cam = new THREE.Vector3();
+    this.take = 0;               // counts the films: every other one is seen from the tower as he lifts off
+    this._near = -1;
   }
   // Begin, if there is an airfield and this aircraft has wheels. `o`: { flight, base, heightAt, wheels, size, fly:
   // { thrust, mass } }. Returns true when the film is on; false (and nothing changed) when it cannot be shown.
@@ -179,6 +187,11 @@ export class Takeoff {
     if (o.size?.span > 1 && o.size?.length > 1) { this._size.span = o.size.span; this._size.length = o.size.length; }
     this.on = true; this._fresh = true; this._kept = null; this.t = 0; this.shot = -1; this.input.boost = 0; this._gearSaid = false;
     this._pads = true;
+    if (!o.ship) {
+      // which side to stand on: away from the hangars, so that they are behind him, unless the sun is well round on theirs and he would be a dark shape
+      const P = this.plan, sun = o.sun, lit = sun ? (sun.x * -P.uz + sun.z * P.ux) * P.sheds / Math.max(0.1, Math.hypot(sun.x, sun.z)) : 0;
+      this._near = lit > 0.5 ? P.sheds : -P.sheds; this.take++;
+    }
     return true;
   }
   // One frame of it, in place of flight.update(). The flight as it stood is kept on the first frame, not as the
@@ -206,43 +219,45 @@ export class Takeoff {
   offBow(o) {
     try { this.deck?.({ ship: o.ship, wheels: o.wheels, stall: o.flight.stallSpeed, size: o.size })?.leave(o.flight); } catch (e) { console.error(e); }
   }
-  // The camera for this frame: low off the nose, then beside it and tracking, then behind and below.
+  // The camera for this frame (round 13: calm, close to the ground, as a man with a long lens would stand there). Low off the
+  // nose while he waits; low behind as the burners light and he goes away down the row of lamps; then from the runway's edge far
+  // on, still, turning after him as he comes and the nose lifts (every other time from the tower); then behind and below as he climbs.
   look(camera, aspect = 2) {
     if (!this.on || this._fresh) return;
     if (this.plan.ship) { this.plan.look(camera, this.now, aspect); return; }
-    const P = this.plan, p = this.now, t = this.t, S = this._size, cam = this._cam, at = this._at;
-    const shot = t < P.brakes + 0.9 ? 0 : t < P.lift + 0.9 ? 1 : 2;
+    const P = this.plan, p = this.now, t = this.t, S = this._size, cam = this._cam, at = this._at, C = P.cuts, near = this._near;
+    const shot = t < C[0] ? 0 : t < C[1] ? 1 : t < C[2] ? 2 : 3;
     if (shot !== this.shot) { this.shot = shot; this._cutAt = p.along; this.onCut?.(shot); }
-    const rx = -P.uz, rz = P.ux;                  // the aircraft's right, flat on the ground
-    let along, side, high, fov;
+    const rx = -P.uz, rz = P.ux, big = Math.max(S.span, S.length);                  // the aircraft's right, flat on the ground
+    const wide = 1 / Math.min(1, aspect / 1.5);      // (a tall screen sees less to either side: the lens opens so the aircraft still fits)
+    // the lens that has something `m` metres across fill `part` of the picture's width at distance d (as degrees of its height)
+    const lens = (m, d, part) => 2 * Math.atan(m / (2 * part * Math.max(0.2, aspect) * Math.max(4, d))) / DEG;
+    let along, side, high, fov, dy = 0, lead = 0;
     if (shot === 0) {
-      // standing ahead and a little to one side, a metre off the runway, as it sits on the brakes and starts toward us
-      along = S.length * 0.5 + 0.6 * S.length + 4; side = S.span * 0.32 + 1.5 + 0.5 * t; high = 0.9; fov = 36;
-      at.set(p.x, p.y + 0.3, p.z);
+      along = S.length * 0.5 + big * 0.7 + 6 - 0.35 * t; side = near * (S.span * 0.5 + big * 0.35 + 3 - 0.3 * t); high = 0.62; dy = 0.2;
+      fov = clamp(lens(big * 1.2, Math.hypot(along, side), 0.6), 15, 78);
     } else if (shot === 1) {
-      // beside it, keeping pace as it gathers speed; it draws slowly ahead, and the camera stays down as it lifts
-      const k = (t - P.brakes - 0.9) / Math.max(0.5, P.lift - P.brakes);
-      along = p.along + S.length * (0.3 - 0.45 * k); side = S.span * 0.5 + S.length * 0.85 + 6; high = 1.5; fov = 31;
-      at.set(p.x + P.ux * S.length * 0.06, p.y + 0.4, p.z + P.uz * S.length * 0.06);
+      // on the hangars' far side whatever the sun does: he goes away with the sheds and the tower beyond him
+      const k = t - C[0];
+      along = -Math.max(S.length * 0.5 + 10, S.span * 1.35 / (2 * Math.tan(39 * DEG) * Math.max(0.2, aspect))) - 0.4 * k; side = -P.sheds * (S.span * 0.5 + 2.4); high = 0.8; dy = 0.5; lead = Math.min(9, 4 + 0.1 * p.along);
+      fov = clamp(40 * wide, 40, 78) - 5 * smooth(0.2, 2.6, k);
+    } else if (shot === 2) {
+      if (this.take % 2) { along = P.post; side = near * 25.7; high = 0.75; dy = 0.3; }
+      else { /* from the tower's gallery (u 62, v -166 in the field's metres) */ along = P.half - FILM.inset - 62 * P.sheds; side = P.sheds * 166; high = 25; }
+      const far = Math.hypot(along - p.along, side, high - p.up);
+      fov = clamp(lens(big, far, 0.5), 5, 60);
     } else {
-      // behind and below as it goes: following at most of its pace, so it climbs away from us with its legs folding
-      along = this._cutAt - (S.length * 1.2 + 7) + 0.78 * (p.along - this._cutAt); side = -S.span * 0.3; high = 1.1; fov = 31;
-      at.set(p.x, p.y - 0.4, p.z);
+      // following at most of his pace, so that he climbs away from us with his legs folding
+      along = this._cutAt - (S.length * 1.2 + 7) + 0.78 * (p.along - this._cutAt); side = -S.span * 0.3; high = 1.1; dy = -0.4;
+      fov = clamp(31 * wide, 31, 78);
     }
-    // (a tall screen sees less to either side: open the lens so the aircraft still fits...)
-    const want = clamp(fov / Math.min(1, aspect / 1.5), fov, 78);
-    if (shot === 1) {
-      // (...and, upright, the tracking shot stands further off: far enough that the aircraft is whole, nose to tail,
-      // with room to spare. Held sideways it already is, and nothing changes there.)
-      const need = S.length * 1.3 / (2 * Math.tan(want * DEG / 2) * Math.max(0.2, aspect));
-      if (side < need) side = need;
-    }
+    at.set(p.x + rx * lead * P.sheds * 0.35, p.y + dy, p.z + rz * lead * P.sheds * 0.35);
     cam.set(P.start.x + P.ux * along + rx * side, P.ground + high, P.start.z + P.uz * along + rz * side);
-    if (this._ground) { const g = this._ground(cam.x, cam.z); if (Number.isFinite(g)) cam.y = Math.max(cam.y, g + high); }
+    if (this._ground) { const g = this._ground(cam.x, cam.z); if (Number.isFinite(g)) cam.y = Math.max(cam.y, g + Math.min(high, 1.1)); }
     camera.position.copy(cam);
     camera.up.set(0, 1, 0);
     camera.lookAt(at);
-    if (Math.abs(camera.fov - want) > 0.01) { camera.fov = want; camera.updateProjectionMatrix(); }
+    if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
     camera.updateMatrixWorld();
   }
   // Any button of any controller, pressed after being let go (the press that began the flight does not end the film).

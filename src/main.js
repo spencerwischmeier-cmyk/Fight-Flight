@@ -529,7 +529,7 @@ function startFilm() {
   try {
     const S = game.scenery, wheels = jet.model?.anchors?.gear;
     if (!(S?.base || ship) || !wheels?.length) return;
-    if (!film.start({ flight, ship, base: S?.base, heightAt: S?.heightAt, wheels, size: jet.model?.size })) return;
+    if (!film.start({ flight, ship, base: S?.base, heightAt: S?.heightAt, wheels, size: jet.model?.size, sun: game.atmo?.sunDir })) return;
     viewKept = rig.mode; rig.mode = 'chase';                    // (from outside, whatever view the flight will open in)
     document.body.classList.add('film');
     ui.film.hidden = false;
