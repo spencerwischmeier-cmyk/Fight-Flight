@@ -8,6 +8,10 @@ import { Flight } from '../src/flight.js';
 import { Combat } from '../src/combat.js';
 import { AIRFRAMES, SHOP, airframeById, handling, carries, bars, trade } from '../src/airframes.js';
 import { PAY } from '../src/progress.js';
+import { GRADES } from '../src/progress-career.js';
+// (round 11: the prize for the last mission. The table's own if it has one; if not, a stand-in, so what the hangar does with one is tried either way)
+if (!AIRFRAMES.some(a => a.prize)) { const px = { ...airframeById('dl9'), id: 'px99', name: 'PX-99 Test', short: 'Test', price: Infinity, prize: 'clear-nightwharf' }; AIRFRAMES.push(px); SHOP.push(px); }
+const PRIZE = AIRFRAMES.find(a => a.prize);
 
 // a stand-in page: every element remembers what is done to it, and its listeners can be fired
 const made = [];
@@ -182,13 +186,13 @@ const fly = secs => { game.time += secs; };
   const mine = p.flying, lit = game.jet.studio.length;
   H.open({ tab: 'jets', snap: true });
   check('opening the hangar asks for the showroom lights, once', game.jet.studio.length === lit + 1 && game.jet.studio.at(-1) === true);
-  const firsts = made.filter(e => e.mine);                      // (the five bars; each carries its second bar as `mine`)
-  check('five bars, each with a second bar for the aircraft flown', firsts.length === 5 && firsts.every(b => b.mine));
+  const firsts = made.filter(e => e.mine);                      // (the bars; each carries its second bar as `mine`)
+  check('six bars (the load has one too), each with a second bar for the aircraft flown', firsts.length === 6 && firsts.every(b => b.mine));
   row(mine.id).focus();
   check('on the aircraft you fly there is no second bar and no trade line', firsts.every(b => b.mine.hidden === true) && !up('hg-jet-trade') && text('hg-jet-trade') === '');
   const other = SHOP.find(a => a.id !== mine.id && a.id !== 'sf26');
   row(other.id).focus();
-  check('on another, each bar shows yours as a second bar', firsts.every((b, i) => b.mine.hidden === false && b.mine.style.v['--m'] === `${bars(mine)[i][1]}%` && b.style.v['--v'] === `${bars(other)[i][1]}%`), firsts.map(b => `${b.style.v['--v']}/${b.mine.style.v['--m']}`).join(' '));
+  check('on another, each bar shows yours as a second bar', firsts.slice(0, 5).every((b, i) => b.mine.hidden === false && b.mine.style.v['--m'] === `${bars(mine)[i][1]}%` && b.style.v['--v'] === `${bars(other)[i][1]}%`), firsts.map(b => `${b.style.v['--v']}/${b.mine.style.v['--m']}`).join(' '));
   check('...and one line says the trade in plain words', up('hg-jet-trade') && text('hg-jet-trade') === `${trade(other, mine)} than your ${mine.short}.` && text('hg-jet-trade').length < 80, text('hg-jet-trade'));
   H.close(); H.open({ tab: 'paint', snap: true });
   check('the trade line and the record line belong to the Jets tab alone', !up('hg-jet-trade') && !up('hg-jet-log') && !up('hg-jet-cap'));
@@ -477,7 +481,7 @@ const fly = secs => { game.time += secs; };
   check('leaving the hangar puts everything back', H.moved === null && showed.at(-1) === null && H.move() === false);
   delete game.jet.show; delete game.jet.model; delete game.jet.floorY; delete game.jet.eye; flight.quat.copy(quatWas);
   // every aircraft says its age, the fight is told it, and the card shows it
-  const eras = Object.fromEntries(AIRFRAMES.map(a => [a.id, a.era]));
+  const eras = Object.fromEntries(AIRFRAMES.filter(a => !a.prize).map(a => [a.id, a.era]));
   check('each aircraft says its age: the Pennant early; Bulwark, Longreach and Ironbark classic; the other five modern',
     eras.cj3 === 'early' && ['st44', 'vg31', 'aj8'].every(id => eras[id] === 'classic') && ['sf26', 'dl9', 'tb12', 'fs17', 'bw52'].every(id => eras[id] === 'modern') && AIRFRAMES.length === 9, JSON.stringify(eras));
   check('the aircraft flown carries its age to the fight, the sound and the cockpit', p.airframe.era === airframeById(p.flying.id).era && ['early', 'classic', 'modern'].includes(p.airframe.era), p.airframe.era);
@@ -577,6 +581,56 @@ const fly = secs => { game.time += secs; };
   check('gold on a proving flight earns its medal', p.medals['proving-gold'] === 1 && p.record.proving.dash === 'gold' && !p.medals['proving-all']);
   emit('proving:end', { course: 'slalom', won: true, time: 40, medal: 'Gold', jet: p.flying.id }); emit('proving:end', { course: 'roll', won: true, time: 24, medal: 'Gold', jet: p.flying.id }); emit('proving:end', { course: 'range', won: true, time: 240, medal: 'Gold', jet: p.flying.id });       // (round 7: the range is the fourth built course)
   check('...and gold on every course the other', p.medals['proving-all'] === 1);
+}
+// ---- round 11: the figures at the end of the bars, what each is best at, the prize in the dark, the pilot's own line and card
+{
+  if (up('sortie')) $('sortie').click();
+  while (up('rise')) { $('rise-card').click(); emit('frame', 1); }
+  p.select('jet', 'sf26');
+  H.open({ tab: 'jets' });
+  const figures = id => { row(id).focus(); return Object.fromEntries(made.filter(e => e.gap).map(b => [b.row.kids[0].textContent, b.gap.hidden ? null : b.gap.textContent])); };
+  const f = figures('vg31'), a = airframeById('vg31'), me = figures('sf26');
+  check('each bar ends in how much more or less there is than in the aircraft flown', f.Speed === '+22%' && f.Turn === '\u221212%' && f.Armour === '\u22125%' && Object.keys(f).join() === 'Speed,Power,Turn,Roll,Armour,Load', JSON.stringify(f));
+  check('and in nothing on the one flown itself', Object.values(me).every(v => v === null));
+  const { bestAt } = await import('../src/hangar.js'), lines = AIRFRAMES.map(x => bestAt(x));
+  check('every aircraft has a line that says why anyone would want it, short, and no two the same', lines.every(l => l && l.length <= 44) && new Set(lines).size >= AIRFRAMES.length - 1, AIRFRAMES.map((x, i) => `${x.short}: ${lines[i]}`).join(' | '));
+  // the prize
+  row(PRIZE.id).focus(); emit('frame', 0.4);
+  check('an aircraft that is a prize stands in the dark, with how it is won where the price would be', game.jet.airframe === PRIZE.id && game.jet.paintId === 'in-the-dark' && row(PRIZE.id).lastChild.textContent === 'Prize' && row(PRIZE.id).attrs['data-state'] === 'prize'
+    && up('hg-jet-buy') && $('hg-jet-buy').disabled && text('hg-jet-buy') === 'Sink the Nightwharf to earn it' && up('hg-jet-try') && !up('hg-jet-fly'), `${game.jet.paintId} ${text('hg-jet-buy')}`);
+  check('no "Infinity" anywhere a player looks', !made.concat([...els.values()]).some(e => /Infinity|\u221e|NaN/.test(`${e.textContent} ${e.attrs['aria-label'] ?? ''}`)));
+  const tab = made.filter(e => e.dataset.hgTab);
+  $('hg-jet-try').click();
+  check('a test flight in it is flown in the light, in the pilot\'s own paint', game.started && p.trial === PRIZE.id && game.jet.airframe === PRIZE.id && game.jet.paintId === p.selected.paint);
+  fly(20); game.end();
+  check('...and the card says how to keep it', up('sortie') && /Sink the Nightwharf and it is yours/.test(text('so-jet')) && !/Infinity/.test(text('so-jet')), text('so-jet'));
+  $('sortie').click();
+  // it is won: at the end of the flight a card says so, and takes the pilot to it
+  game.begin({ mode: 'nightwharf' }); fly(60); emit('mission:end', { id: 'nightwharf', won: true, rank: 'B', score: 5000, damage: 30, losses: 0 });
+  emit('frame', 1); check('nothing is put up in the middle of a flight', !up('rise'));
+  game.end();
+  let cards = []; for (let i = 0; i < 12; i++) { emit('frame', 1); if (up('rise')) { cards.push(text('rise-name')); if (text('rise-name') === PRIZE.name) break; $('rise-card').click(); } }
+  check('back at the title a card says the aircraft is won', cards.at(-1) === PRIZE.name && !up('flown') && p.owns('jet', PRIZE.id), cards.join());
+  $('rise-card').click(); emit('frame', 0.4);
+  check('a tap on it opens the hangar on it, in the light now, ready to be flown', H.isOpen && up('hg-jets') && text('hg-jet-name') === PRIZE.name && game.jet.airframe === PRIZE.id && game.jet.paintId === p.selected.paint && up('hg-jet-fly') && !up('hg-jet-buy'), `${game.jet.paintId}`);
+  H.close();
+}
+{
+  // a pilot who rises: the news waits for the title, plays the sting, and the grade is on the nameplate and the Record tab
+  const stings = []; game.sound.sting = n => stings.push(n);
+  while (p.news.length || up('rise')) { emit('frame', 1); if (up('rise')) $('rise-card').click(); }
+  const from = p.standing; stings.length = 0;
+  check('the nameplate says who is flying, and as what', text('fl-grade').startsWith(`Ember One \u00b7 ${from.name}`), text('fl-grade'));
+  game.begin(); fly(30); for (let i = 0; i < Math.ceil(from.togo / 10); i++) emit('kill', 1, 'missile', { kind: 'fighter' });
+  game.end(); emit('frame', 1); emit('frame', 1);
+  const g = GRADES[from.grade + 1];
+  check('a rise: a card with the grade, its credits and the next, and the sting', up('rise') && text('rise-head') === 'Promoted' && text('rise-name') === g.name && text('rise-text').startsWith(`+${g.pay} credits`) && stings.join() === 'win', `${text('rise-name')}: ${text('rise-text')}`);
+  check('the nameplate has it at once, and keeps out from under the card', text('fl-grade').includes(g.name) && !up('flown'));
+  game.begin(); check('taking off puts the card away, and it does not come back', !up('rise')); game.end(); emit('frame', 1); emit('frame', 1); check('...not when the next flight is over either', !up('rise'));
+  if (up('sortie')) $('sortie').click();
+  H.open({ tab: 'record' });
+  check('the Record tab carries the pilot\'s own card', up('hg-career') && text('ca-name') === g.name && /to .*credits/.test(text('ca-next')), text('ca-next'));
+  H.close();
 }
 console.log(fails ? `${fails} checks FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

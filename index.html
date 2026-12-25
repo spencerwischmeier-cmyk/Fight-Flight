@@ -357,6 +357,21 @@ body.film .tools,.flying.film .tools{opacity:0;pointer-events:none;transition:no
 #resume{border-color:var(--amber);background:rgba(255,180,94,.16)}
 #menu h2{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 #menu.settings #restart,#menu.settings #quit,#menu.settings #help-open2,#menu.settings #photo-open{display:none}
+/* Settings, from the title: the same sheet in three groups, a tab each (src/hangar-settings.js marks the rows with their
+   group, place and a few words). The two columns are taken apart, so the rows of a group fall into the sheet's own grid:
+   two to a line on a phone held sideways, one held upright. The pause menu in a flight has none of this */
+#menu:not(.settings) :is(#set-tabs,#set-reset),#menu.settings #install2{display:none}
+#menu.settings .sheet .col{display:contents}
+#menu.settings .sheet h2{order:-2}#menu.settings #set-tabs{order:-1;grid-column:1/-1}#menu.settings .sheet .btns{order:99}
+#menu.settings #set-tabs button{flex:1 1 0;letter-spacing:.14em;text-transform:uppercase}
+#menu.settings .sheet .row{order:var(--o,50);grid-column:auto!important;gap:10px!important;min-height:50px}
+#menu.settings[data-group="flying"] .row:is([data-set="sound"],[data-set="picture"]),#menu.settings[data-group="sound"] .row:not([data-set="sound"]),#menu.settings[data-group="picture"] .row:not([data-set="picture"]){display:none}
+#menu.settings .row>span{line-height:1.2}
+#menu.settings .row>span::after{content:attr(data-say);display:block;margin-top:1px;font-size:10.5px;line-height:1.2;color:var(--ink-dim)}
+#menu.settings .sheet .seg button{min-width:46px;padding:0 10px}
+#menu.settings #row-comfort .seg button{padding:0 7px;min-width:44px}
+#menu.settings #set-reset:disabled{color:var(--ink-dim);border-color:transparent;background:none}
+@media (orientation:portrait) and (max-height:900px){#menu.settings .sheet{gap:6px;min-height:430px}#menu.settings .sheet .btns{margin-top:auto}}
 /* How to fly: one list each for touch, controller and keys */
 #help{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(10,15,22,.72);padding:var(--gt) var(--gr) var(--gb) var(--gl);overflow:auto}
 #help .sheet{display:flex;width:min(760px,100%);gap:10px}
@@ -385,6 +400,7 @@ body.ready #status::after{display:none}
 <section id="menu" hidden>
   <div class="sheet" role="dialog" aria-label="Paused">
     <h2><span id="menu-title">Paused</span> <small class="padhint"><b>Cross</b> choose · <b>Circle</b> back · <b>D-pad</b> move</small></h2>
+    <div class="seg" id="set-tabs"><button data-set-tab="flying" aria-pressed="true">Flying</button><button data-set-tab="sound" aria-pressed="false">Sound</button><button data-set-tab="picture" aria-pressed="false">Picture</button></div>
     <div class="col">
       <div class="row"><span>Picture</span><div class="seg"><button data-quality="auto" aria-pressed="true" aria-label="Automatic: keeps it smooth">Auto</button><button data-quality="best" aria-pressed="false" aria-label="Best looking">Best</button><button data-quality="smooth" aria-pressed="false" aria-label="Smoothest">Smooth</button></div></div>
       <div class="row"><span>Controls</span><div class="seg"><button data-assist="1" aria-pressed="true">Standard</button><button data-assist="0" aria-pressed="false">Expert</button></div></div>
@@ -409,6 +425,7 @@ body.ready #status::after{display:none}
       <button class="wide" id="photo-open">Photo</button>
       <button class="wide" id="restart" hidden>Restart</button>
       <button class="wide" id="quit">Main menu</button>
+      <button class="wide" id="set-reset">Reset to standard</button>
       <button class="wide" id="resume">Resume</button>
     </div>
   </div>
@@ -761,7 +778,17 @@ body.m-words #toast{visibility:hidden}
 .hg-two{display:flex;gap:8px;flex:none}
 #hangar .hg-two .wide{flex:1 1 0;min-width:0}
 /* the sortie card: what a free flight came to, over the title screen (under its name) until it is tapped away */
-#sortie{position:fixed;left:0;right:0;top:calc(var(--gt) + clamp(40px,11vmin,74px));display:flex;justify-content:center;padding:0 var(--gr) 0 var(--gl);pointer-events:none}
+/* (and beside it, or over it on a tall screen, the card for a pilot who has risen or won an aircraft) */
+#cards{position:fixed;left:0;right:0;top:calc(var(--gt) + clamp(40px,11vmin,74px));display:flex;justify-content:center;align-items:flex-start;gap:10px;padding:0 var(--gr) 0 var(--gl);pointer-events:none}
+@media (orientation:portrait){#cards{flex-direction:column;align-items:center}}
+#rise-card{pointer-events:auto;display:flex;align-items:center;gap:12px;max-width:300px;min-height:86px;padding:8px 18px 8px 14px;border-radius:14px;border:1px solid var(--amber);text-align:left;
+  background:linear-gradient(115deg,rgba(120,66,20,.92),rgba(14,19,27,.9) 62%);animation:sortie .35s ease-out}
+#rise-badge{flex:none;width:46px;color:var(--amber);font-size:34px;line-height:1;text-align:center;animation:rise-badge .7s .15s cubic-bezier(.2,1.6,.4,1) both}
+#rise-badge svg,#ca-badge svg{display:block}
+@keyframes rise-badge{from{opacity:0;transform:scale(2.2)}}
+#rise-card span{display:block}
+#rise-card b{display:block;font-family:var(--display);font-weight:300;font-size:25px;line-height:1.1;letter-spacing:.04em}
+#rise-text{margin-top:2px;font-size:11px;line-height:1.3;color:var(--ink)}
 #sortie-card{pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:230px;max-width:100%;padding:8px 20px 7px;border-radius:14px;border:1px solid var(--amber);
   background:rgba(14,19,27,.82);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:sortie .35s ease-out}
 @keyframes sortie{from{opacity:0;transform:translateY(-8px)}}
@@ -804,12 +831,30 @@ body.m-words #toast{visibility:hidden}
 .hg-traits i{font-style:normal;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim);margin-right:2px}
 .hg-bars{flex:none;display:grid;grid-template-columns:1fr;gap:2px}
 .hg-bars div{display:flex;align-items:center;gap:6px;font-size:9px;line-height:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim)}
-.hg-bars span{flex:0 0 48px}
+.hg-bars span{flex:0 0 44px}
+.hg-bars em{flex:0 0 30px;font-style:normal;font-size:10px;letter-spacing:0;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink-dim)}
+.hg-bars em[hidden]{display:none}
+.hg-bars div[data-by="more"] em{color:#8fd6a4}.hg-bars div[data-by="less"] em{color:#ff9a86}
+/* an aircraft that is a prize: how it is won stands where the price would */
+.hg-list button[data-state="prize"] span{color:var(--ink-dim)}.hg-list button[data-state="prize"] b{color:var(--amber)}
+#hangar #hg-jet-buy[data-prize="1"]{font-size:11px;letter-spacing:.02em;line-height:1.2;text-transform:none;white-space:normal;padding:0 8px;color:var(--ink)}
 #hangar .hg-two #hg-jet-try{flex:0 0 88px}
 /* (on a short screen, a phone on its side, the line about the aircraft is said under the hangar's title, beside the
    aircraft itself, so that everything else about it shows without scrolling) */
 .hg-title .hg-cap{display:none;margin-top:8px;max-width:min(40vw,290px);font-size:12px;line-height:1.3;letter-spacing:.01em;text-transform:none;color:var(--ink)}
 @media (max-height:480px){.hg-title .hg-cap:not([hidden]){display:block}#hg-jet-about{display:none}.hg-detail{gap:3px}}
+/* what the aircraft on show is best at, in the large thin type, above the line about it */
+.hg-title .hg-best{margin-top:9px;max-width:min(40vw,290px);font-family:var(--display);font-weight:300;font-size:19px;line-height:1.1;letter-spacing:.03em;text-transform:none;color:var(--amber)}
+.hg-title .hg-best+.hg-cap{margin-top:3px}
+/* the pilot's own card, on the Record tab: the badge, the grade, and how far to the next */
+.hg-career{display:grid;grid-template-columns:auto 1fr;gap:2px 11px;align-items:center;width:min(38vw,250px);margin-top:12px}
+.hg-career[hidden]{display:none}
+#ca-badge{color:var(--amber)}
+.hg-career b{display:block;margin:0;font-family:var(--display);font-weight:300;font-size:24px;line-height:1.1;letter-spacing:.04em;color:var(--ink)}
+.hg-career i{display:block;height:4px;margin-top:5px;border-radius:3px;background:rgba(246,236,218,.22);overflow:hidden}
+.hg-career u{display:block;height:100%;width:var(--v,0%);border-radius:3px;background:var(--amber)}
+.hg-title .hg-career p{grid-column:1/-1;margin:4px 0 0;font-size:11px;line-height:1.35;letter-spacing:.01em;text-transform:none;color:var(--ink)}
+@media (orientation:portrait){.hg-career{width:min(72vw,280px)}}
 /* which aircraft is being flown: a nameplate on the title screen, and a card for a few seconds as a sortie starts */
 #flown{position:fixed;right:calc(var(--gr) + 12px);top:calc(var(--gt) + 10px);display:flex;flex-direction:column;align-items:flex-end;gap:1px;pointer-events:none;text-shadow:0 1px 8px rgba(0,0,0,.6)}
 #flown[hidden],#takeoff[hidden]{display:none}
@@ -894,7 +939,7 @@ body.m-words #toast{visibility:hidden}
 @media (max-height:420px){.hg-rows{row-gap:0}.hg-rows p{line-height:1.18}.hg-rows p[data-kind="head"]{margin-top:2px}#hg-page .hg-about{line-height:1.2}}
 </style>
 <section id="hangar" hidden>
-  <div class="hg-title"><h2>Hangar</h2><p>Credits<b id="hg-credits">0</b></p><p id="hg-hint">Drag to turn the jet</p><p class="hg-cap" id="hg-jet-cap" hidden></p><p class="hg-note" id="hg-note" aria-live="polite" hidden></p></div>
+  <div class="hg-title"><h2>Hangar</h2><p>Credits<b id="hg-credits">0</b></p><p id="hg-hint">Drag to turn the jet</p><p class="hg-best" id="hg-jet-best" hidden></p><p class="hg-cap" id="hg-jet-cap" hidden></p><div class="hg-career" id="hg-career" hidden><span id="ca-badge"></span><div><b id="ca-name"></b><i><u id="ca-bar"></u></i></div><p id="ca-next"></p></div><p class="hg-note" id="hg-note" aria-live="polite" hidden></p></div>
   <!-- (before the panel in the page, so that while the panel is away Circle and Escape find this button first) -->
   <button id="hg-look" aria-pressed="false">Look closer</button>
   <!-- the showroom's fixed looks: shown beside that button while the aircraft has the screen -->
@@ -956,7 +1001,11 @@ body.m-words #toast{visibility:hidden}
     <div class="hg-two" id="hg-foot"><button class="wide" id="hg-back" data-back>Back</button><button class="wide" id="hg-each" hidden>By aircraft</button></div>
   </div>
 </section>
-<!-- (an aside, not a section: it is a notice on the title screen, and must not take the controller from it) -->
+<!-- (asides, not sections: they are notices on the title screen, and must not take the controller from it) -->
+<div id="cards">
+<aside id="rise" role="status" hidden>
+  <button id="rise-card"><span id="rise-badge"></span><span><span class="so-head" id="rise-head">Promoted</span><b id="rise-name"></b><span id="rise-text"></span></span></button>
+</aside>
 <aside id="sortie" hidden>
   <button id="sortie-card" aria-label="Sortie summary. Tap to close.">
     <span class="so-head" id="so-head">Sortie over</span>
@@ -966,8 +1015,9 @@ body.m-words #toast{visibility:hidden}
     <span class="so-hint" id="so-hint">Tap to close</span>
   </button>
 </aside>
+</div>
 <!-- which aircraft is being flown: on the title screen (asides, so the controller stays with the title screen)... -->
-<aside id="flown" hidden><i>Your aircraft</i><b id="fl-name"></b><span id="fl-kind"></span></aside>
+<aside id="flown" hidden><i id="fl-grade">Ember One</i><b id="fl-name"></b><span id="fl-kind"></span></aside>
 <!-- ...and for a few seconds as a sortie starts -->
 <aside id="takeoff" hidden><div><i id="to-head">You fly</i><b id="to-name"></b><span id="to-kind"></span></div></aside>
 <!-- ==== end of zone: hangar ==== -->

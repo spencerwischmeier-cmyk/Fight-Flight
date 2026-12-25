@@ -125,8 +125,9 @@ for (const [w, h] of [[844, 390], [390, 844]]) {
   await tap('#settings-open'); const s1 = await st();
   const sv = await page.evaluate(() => ({ title: document.getElementById('menu-title').textContent, back: document.getElementById('resume').textContent,
     gone: ['restart', 'quit', 'help-open2'].filter(id => document.getElementById(id).getClientRects().length === 0).length }));
-  await fits(`${at} settings`, '#menu', 18, h > w);
+  await fits(`${at} settings`, '#menu', 12, h > w);
   await shot(`settings-${at}`);
+  await tap('[data-set-tab="sound"]');          // (round 11: three groups, a tab each)
   await tap('[data-voices="0"]'); const v0 = await page.evaluate(() => window.__game.sound.level.voices);
   await tap('[data-voices="1"]'); const v1 = await page.evaluate(() => window.__game.sound.level.voices);
   await tap('#resume'); const s2 = await st();
