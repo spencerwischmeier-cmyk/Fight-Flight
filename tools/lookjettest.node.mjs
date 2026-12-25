@@ -241,6 +241,7 @@ if (jet) {
   const keep = { y: flight.pos.y, speed: flight.speed, scenery: game.scenery };
   let ground = 0, asked = 0;
   game.scenery = { ...(keep.scenery ?? {}), heightAt: () => { asked++; return ground; } };
+  jet.groundIn = 9;      // (the belly's light asks for the ground every sixteenth frame, up high as well: not on this one)
   flyOne(); const high = { wet: jet.wet, seen: jet.spray.mesh.visible, asked };
   flight.pos.y = 41; flight.speed = 300; for (let i = 0; i < 5; i++) flyOne();
   const low = { wet: jet.wet, seen: jet.spray.mesh.visible && jet.furrow.mesh.visible, n: jet.spray.count, y: jet.spray.pts[1], fy: jet.furrow.pts[1] };
