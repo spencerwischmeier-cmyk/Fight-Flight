@@ -69,10 +69,10 @@ for (const v of views) {
     const m = o.material, g = o.geometry, attrs = {};
     for (const [k, b] of Object.entries(g.attributes)) attrs[k] = { file: put(b.array), kind: b.array.constructor.name, size: b.itemSize, norm: b.normalized, each: b.isInstancedBufferAttribute ? 1 : 0 };
     if (o.instanceMatrix) attrs.instanceMatrix = { file: put(o.instanceMatrix.array), kind: 'Float32Array', size: 16, norm: false, each: 1 };
-    const range = g.drawRange, all = g.index ? g.index.count : g.attributes.position.count, n = Math.min(all, range.count === Infinity ? all : range.count);
+    const range = g.drawRange, all = g.index ? g.index.count : g.attributes.position.count, n = Math.min(all - range.start, range.count === Infinity ? all : range.count);
     const inst = o.isInstancedMesh ? o.count : g.isInstancedBufferGeometry ? g.instanceCount : 0;
     draws.push({ name: o.name, raw: !!m.isRawShaderMaterial, vert: m.vertexShader, frag: m.fragmentShader, defines: m.defines ?? {}, uniforms: uniforms(m.uniforms), attrs,
-      index: g.index ? { file: put(g.index.array), kind: g.index.array.constructor.name } : null, count: n, inst, points: !!o.isPoints, model: o.matrixWorld.toArray(),
+      index: g.index ? { file: put(range.start ? g.index.array.subarray(range.start) : g.index.array), kind: g.index.array.constructor.name } : null, count: n, inst, points: !!o.isPoints, model: o.matrixWorld.toArray(),
       see: m.transparent, rank: o === world.backdrop ? 1 : m.blending > THREE.NormalBlending ? 2 : 0, order: o.renderOrder, depthWrite: m.depthWrite, both: m.side === THREE.DoubleSide, back: m.side === THREE.BackSide,
       blend: m.blending === THREE.CustomBlending ? [m.blendSrc, m.blendDst] : m.blending === THREE.AdditiveBlending ? [204, 201] : m.transparent ? [204, 205] : null });
   });

@@ -16,8 +16,16 @@ export const FIELD = {
   // buildings stand on, with 170 m to spare round the paving for the coarse land of "Smoothest" (110 m behind the
   // buildings, where the hill climbs steeply and more would mean quarrying a cliff)
   flat: [[0, 0, 675, 195], [-30, -155, 460, 155]],
+  names: ['05', '23'],                  // the runway's number at its sea end and at the other: its compass heading in tens of degrees
   skirt: 240,                           // metres over which the levelled ground runs back into the hillside
 };
+
+// the strokes of a figure 0 to 9: [side to side -1..1, up and down -1..1, lies down, stands up]
+const FIGURES = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' };
+const STROKE = { a: [0, 1, 1, 0], g: [0, 0, 1, 0], d: [0, -1, 1, 0], b: [1, 0.5, 0, 1], c: [1, -0.5, 0, 1], f: [-1, 0.5, 0, 1], e: [-1, -0.5, 0, 1] };
+export const strokes = n => [...FIGURES[n]].map(s => STROKE[s]);
+const nameGLSL = name => [...name].flatMap((n, k) => strokes(n).map(([s, q, lies]) =>
+  `band(up, ${(q * 8.2).toFixed(1)}, ${lies ? '0.8' : '4.1'}, w.x) * band(s, ${((k ? 4 : -4) + s * 2).toFixed(1)}, ${lies ? '2.7' : '0.7'}, w.y)`)).join(' + ');
 
 // The same numbers as GLSL constants, for the land's shader.
 export const FIELD_GLSL = `
@@ -25,13 +33,22 @@ const vec2 RUN = vec2(${FIELD.runL.toFixed(1)}, ${FIELD.runW.toFixed(1)});
 const vec3 TAXI = vec3(${FIELD.taxiV.toFixed(1)}, ${FIELD.taxiW.toFixed(1)}, ${FIELD.taxiL.toFixed(1)});
 const vec3 LINKS = vec3(${FIELD.links.map(v => v.toFixed(1)).join(', ')});
 const vec4 APRON = vec4(${FIELD.apron.map(v => v.toFixed(1)).join(', ')});
+float band(float x, float c, float hw, float w);
+// the runway's number at each end, 18 m tall, painted to be read by whoever comes in over that end: how much of a pixel is paint
+float runwayName(vec2 b, vec2 w) {
+  float up = RUN.x - 65.0 - abs(b.x), s = b.x < 0.0 ? b.y : -b.y, c = 0.0;
+  if (abs(up) > 12.0 + w.x || abs(s) > 9.0 + w.y) return 0.0;
+  if (b.x < 0.0) c = ${nameGLSL(FIELD.names[0])};
+  else c = ${nameGLSL(FIELD.names[1])};
+  return min(c, 1.0);
+}
 `;
 
 const WALL = [0.42, 0.41, 0.38], ROOF = [0.22, 0.25, 0.24], DARK = [0.035, 0.04, 0.045], WHITE = [0.62, 0.62, 0.6];
 const TANK = [0.55, 0.56, 0.55], HUT = [0.3, 0.33, 0.24], RED = [0.5, 0.07, 0.05], GLASS = [0.05, 0.07, 0.08], STEEL = [0.2, 0.2, 0.2];
 
 // Where the airfield's things stand: kind, u, v, the height of the thing, and about how far it reaches.
-const PLAN = [
+export const PLAN = [
   { kind: 'hangar', u: -200, v: -176, h: 16, r: 34 }, { kind: 'hangar', u: -120, v: -176, h: 16, r: 34 }, { kind: 'hangar', u: -40, v: -176, h: 16, r: 34 },
   { kind: 'tower', u: 62, v: -178, h: 27, r: 8 },
   { kind: 'radar', u: 132, v: -186, h: 20, r: 10 },
@@ -76,6 +93,8 @@ export function builder() {
   const B = {
     pos, nor, tint, idx,
     at(x, z, y, ax = 1, az = 0) { frame = { x, z, y, ax, az }; return B; },
+    // one corner with a normal of its own, for round things: its colour is the caller's to add
+    point(p, n) { pos.push(...world(p)); nor.push(frame.ax * n[0] - frame.az * n[2], n[1], frame.az * n[0] + frame.ax * n[2]); },
     solid(u, y, v) { mid = [u, y, v]; return B; },          // the middle of the solid being built, for its normals
     face,
     // an upright box: middle (u, v), from y0 up to y1, su by sv; `top` false leaves it open above
@@ -143,7 +162,7 @@ export function buildField(B) {
   for (const u of MASTS) B.box(u, -152, -1, 18, 0.9, 0.9, STEEL);
   return B;
 }
-const MASTS = [-240, -160, -80, 0];
+export const MASTS = [-240, -160, -80, 0];
 
 // A lighthouse, into a builder set to its own spot: a white tower with a red band, a lit lantern and a cap.
 export const LIGHTHOUSE = { h: 29, lamp: 25.5 };
@@ -161,20 +180,23 @@ const WARM = [1, 0.82, 0.55], SODIUM = [1, 0.62, 0.28], GREEN = [0.2, 1, 0.45], 
 export function fieldLamps(L, ground) {
   const out = [], y0 = L.height;
   const put = (u, v, y, col, size, period = 0, phase = 0) => { const w = L.at(u, v); out.push([w.x, y, w.z, col[0], col[1], col[2], size, period, phase]); };
-  for (let u = -FIELD.runL; u <= FIELD.runL; u += 50) { put(u, -FIELD.runW - 2, y0 + 1.2, WARM, 2.6); put(u, FIELD.runW + 2, y0 + 1.2, WARM, 2.6); }
-  for (let v = -20; v <= 20; v += 8) { put(-FIELD.runL - 4, v, y0 + 1.2, GREEN, 2.6); put(FIELD.runL + 4, v, y0 + 1.2, REDL, 2.6); }
+  for (let u = -FIELD.runL; u <= FIELD.runL; u += 50) { put(u, -FIELD.runW - 2, y0 + 0.6, WARM, 2.6); put(u, FIELD.runW + 2, y0 + 0.6, WARM, 2.6); }
+  for (let v = -20; v <= 20; v += 8) { put(-FIELD.runL - 4, v, y0 + 0.6, GREEN, 2.6); put(FIELD.runL + 4, v, y0 + 0.6, REDL, 2.6); }
+  for (let u = -400; u <= 400; u += 25) put(u, 0, y0 + 0.2, u > 250 ? REDL : BEAM, 0.9);         // small ones let into its middle line, red where it ends
   for (let k = 1; k <= 5; k++) {                           // approach lights running out toward the sea, one after another
     const w = L.at(-FIELD.runL - 60 * k, 0);
     out.push([w.x, Math.max(ground(w.x, w.z), 0) + 3, w.z, BEAM[0], BEAM[1], BEAM[2], 3.4, 1.5, k * 0.12]);
+    for (const v of [-4.6, -2.3, 2.3, 4.6]) { const s = L.at(-FIELD.runL - 60 * k, v); out.push([s.x, Math.max(ground(w.x, w.z), 0) + 3, s.z, ...WARM, 1.5, 0, 0]); }
   }
-  for (let u = -450; u <= 450; u += 75) put(u, FIELD.taxiV - FIELD.taxiW - 2, y0 + 0.8, BLUE, 2.0);
-  for (const u of MASTS) put(u, -150, y0 + 18.5, SODIUM, 5.5);
+  for (let u = -450; u <= 450; u += 75) put(u, FIELD.taxiV - FIELD.taxiW - 2, y0 + 0.6, BLUE, 2.0);
+  for (const u of MASTS) put(u, -151.2, y0 + 18.2, SODIUM, 5.5);
+  put(-396, 62, y0 + 6.7, REDL, 1.6); put(404, 62, y0 + 6.7, REDL, 1.6); put(-317, 66, y0 + 14.4, REDL, 2.2);      // the windsocks, the landing beam's mast
   for (const p of PLAN) {
-    if (p.kind === 'hangar') put(p.u, p.v + 23, y0 + 12, SODIUM, 4);
-    else if (p.kind === 'tower') { put(p.u, p.v, y0 + 28, REDL, 3.6, 1.6, 0); put(p.u, p.v + 6.5, y0 + 22.5, GREEN, 3); }
+    if (p.kind === 'hangar') { put(p.u - 18, p.v + 24.2, y0 + 11.7, SODIUM, 3); put(p.u + 18, p.v + 24.2, y0 + 11.7, SODIUM, 3); }
+    else if (p.kind === 'tower') { put(p.u - 1, p.v - 3.4, y0 + 31.7, REDL, 3.6, 1.6, 0); put(p.u + 4.2, p.v + 1.5, y0 + 27.4, GREEN, 3, 4, 0.3); }
     else if (p.kind === 'radar') put(p.u, p.v, y0 + 20.5, REDL, 3);
     else if (p.kind === 'tank') put(p.u, p.v, y0 + 13, REDL, 2.6);
-    else if (p.kind === 'hut') put(p.u, p.v + 6, y0 + 3.2, SODIUM, 2.4);
+    else if (p.kind === 'hut') put(p.u - 3, p.v + 6.2, y0 + 2.5, SODIUM, 2);
   }
   return out;
 }
