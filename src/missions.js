@@ -1060,7 +1060,7 @@ function showList() {
   }
   if (!rivals) for (const it of [...list, ...extras(flown?.id ?? null)]) {
     const b = el('button', 'm-row');
-    b.dataset.mission = it.id; b.disabled = !it.unlocked;
+    b.dataset[it.extra ? 'extra' : 'mission'] = it.id; b.disabled = !it.unlocked;          // (an extra is not one of the campaign's, so nothing that counts missions counts it)
     b.setAttribute('aria-label', `${it.extra ? 'Extra mission' : `Mission ${it.number}`}, ${it.name}, ${!it.unlocked ? 'locked' : it.rank ? `best rank ${it.rank}${it.time ? ', best time ' + clock(it.time) : ''}` : 'not flown yet'}`);
     const words = el('span');
     words.append(el('span', 'name', it.name), el('span', 'line', it.unlocked ? it.blurb : it.extra ? 'An extra: finish the campaign to open it.' : `Clear mission ${it.number - 1} to open this one.`));
@@ -1332,7 +1332,7 @@ export function install() {
   // Enter on the title screen means "Fly" to the keyboard controls; on this button it means this button
   campaign.addEventListener('keydown', e => { if (e.code === 'Enter') e.stopPropagation(); });
   ui.panel.addEventListener('click', e => { if (e.target.closest('button')) game.sound?.click(); });
-  ui.rows.addEventListener('click', e => { const b = e.target.closest('button[data-mission]'); if (b && !b.disabled) showBrief(b.dataset.mission); else if (e.target.closest('button[data-daily]')) showBrief(DAILY); else if (e.target.closest('button[data-prove]')) showProve(fliesFor(game.progress?.airframe)); });
+  ui.rows.addEventListener('click', e => { const b = e.target.closest('button[data-mission]'); if (b && !b.disabled) showBrief(b.dataset.mission); else if (e.target.closest('button[data-daily]')) showBrief(DAILY); else if (e.target.closest('button[data-extra]')) { const x = e.target.closest('button[data-extra]'); if (!x.disabled) showBrief(x.dataset.extra); } else if (e.target.closest('button[data-prove]')) showProve(fliesFor(game.progress?.airframe)); });
   ui.pvPicks?.addEventListener('click', e => { const b = e.target.closest('button[data-course]'); if (b && !b.disabled) showProve(b.dataset.course); });
   ui.pvBack?.addEventListener('click', () => {
     // a flight (or its card) asked for from the hangar leads back to the hangar, on its aircraft

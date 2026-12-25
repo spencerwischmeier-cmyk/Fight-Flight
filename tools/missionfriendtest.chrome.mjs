@@ -92,16 +92,17 @@ fr = await friends();
 console.log(`     the wingmen, a second and a half after joining: ${JSON.stringify(fr)}`);
 check('close by, ahead and to the right, where they can be seen', fr.length === 2 && fr.every(f => f.alive && f.far < 900), JSON.stringify(fr));
 await shot('4-wingmen');
+// (the wingmen are real and may take one of their own before they are sent home: counted, not written in here)
 // two kills given to a wingman: they come off the jets left, the wingmen go home, and none of it is the player's
 await page.evaluate(() => { window.__game.missions.speed = 40; });
 await wait('window.__game.combat.alive >= 3', 20000);
 await down(true); await sleep(300); await down(true); await sleep(600);
 const mid = await page.evaluate(() => { const r = window.__game.missions.run; return { kills: r.kills, friendKills: r.friendKills, home: window.__game.missions.friends.filter(f => f.alive).every(f => f.home), count: document.getElementById('ob-count').textContent }; });
-check('a wingman\'s two kills come off the jets left and are not the player\'s; then the wingmen turn for home', mid.kills === 3 && mid.friendKills === 2 && mid.home && /^2\/5$/.test(mid.count), JSON.stringify(mid));
+check('a wingman\'s two kills come off the jets left and are not the player\'s; then the wingmen turn for home', mid.kills === 3 && mid.friendKills >= 2 && mid.home && mid.count === `${mid.friendKills}/5`, JSON.stringify(mid));
 await shot('5-wingmen-home');
 for (let i = 0; i < 80 && !(await page.evaluate(() => window.__ends.length >= 2)); i++) { await down(false); await sleep(250); }
 const end = await page.evaluate(() => window.__ends[1]);
-check('the mission is won by the player\'s own kills, and its news says whose were whose', end?.won && end.kills === 6 && end.friendKills === 2, JSON.stringify(end));
+check('the mission is won by the player\'s own kills, and its news says whose were whose', end?.won && end.friendKills >= 2 && end.kills + end.friendKills === 8, JSON.stringify(end));
 await page.evaluate(() => window.__game.end());
 await sleep(700);
 const table = await text('db-table');

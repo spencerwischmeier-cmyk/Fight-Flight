@@ -69,7 +69,7 @@ await all('a duel\'s debrief', '4-debrief');
 await click('#db-menu'); await wait('!document.getElementById("start").hidden');
 await tapEl('#campaign'); await click('.m-row[data-daily]'); await all('the daily sortie\'s card', '5-daily');
 check('seven days, three of them won', await page.evaluate(() => document.querySelectorAll('.m-week span').length === 7 && [...document.querySelectorAll('.m-week b')].map(b => b.textContent).join('') === '\u2013B\u2013\u2013SA\u2013'));
-await click('#br-back'); await click('.m-row[data-mission="needles-eye"]'); await all('Needle\'s Eye\'s briefing', '6-needle');
+await click('#br-back'); await click('.m-row[data-extra="needles-eye"]'); await all('Needle\'s Eye\'s briefing', '6-needle');
 await sideways(); await click('#br-launch');
 check('Needle\'s Eye begins, its marks up the gorge', await wait('window.__game.missions.run?.phase === 0 && window.__game.missions.marks[0]?.name === "The gorge"', 40000));
 for (const [i, name] of [[8, '7-gorge'], [20, '8-arch']]) {
