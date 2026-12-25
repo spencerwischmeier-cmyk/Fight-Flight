@@ -211,7 +211,7 @@ const GLASS = /* glsl */`
   // before they are two pixels wide) and only when wet: dry glass pays for one comparison
   vec3 gFace = normal; float gRing = 0.0;
   if (uWet.x > 0.03) {
-    float seen = clamp(1.6 - 60.0 * length(fwidth(vGlassAt)), 0.0, 1.0), hand = vGlassAt.x < 0.0 ? -1.0 : 1.0;
+    float seen = clamp(1.6 - 110.0 * length(fwidth(vGlassAt)), 0.0, 1.0), hand = vGlassAt.x < 0.0 ? -1.0 : 1.0;
     vec2 at = vec2(abs(vGlassAt.x) - vGlassAt.y, vGlassAt.z) * vec2(17.0, 10.0);
     float lane = floor(at.x), run = fract(sin(lane * 78.233 + hand * 3.7) * 43758.5);
     at.y -= uWet.y * (0.4 + 2.6 * run * run);
