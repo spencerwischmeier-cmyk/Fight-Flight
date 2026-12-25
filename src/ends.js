@@ -349,6 +349,22 @@ export class Ends {
     return true;
   }
 
+  // ---------------------------------------------------------------- for the replay (tape.js keeps `code` while a jet falls)
+  code(e) { return Math.max(0, ENDS.indexOf(e.end)) * 2 + (e.endSide > 0 ? 1 : 0); }
+  // A falling jet of the replay, put in the state it was in. Then, when the tape says it broke up: against the surface (low), or in the air.
+  mirror(e, code) {
+    const end = ENDS[code >> 1] ?? '';
+    if (e.end === end && (e.hulk || (end !== 'wing' && end !== 'skip'))) return;
+    e.end = end; e.endSide = code & 1 ? 1 : -1; e.endT = 0; e.endN = 0;
+    if (end === 'wing') { const h = this.take(e); if (h) this.loosen(h, e.endSide > 0 ? RIGHT : LEFT, 20, true, false); } else if (end === 'skip') this.take(e);
+  }
+  again(e, low) {
+    const C = this.C, land = C.ground ? Math.max(0, C.ground(e.pos.x, e.pos.z)) : 0;
+    if (low) { if (e.hulk) { for (const p of e.hulk.pieces) if (!p.loose) this._gone(p); this.letGo(e); } C.scars.add(e.pos, land, (land > 0 ? 17 : 34) * big(e), 1); }
+    else if (this.take(e)) { if (e.end === 'ball') { this._gone(e.hulk.pieces[NOSE]); this._gone(e.hulk.pieces[e.endSide > 0 ? RIGHT : LEFT]); } this.apart(e, e.end === 'ball' ? 34 : 15, e.end === 'ball'); }
+    e.end = '';
+  }
+
   // Water thrown up where something meets the sea at `v`: a sheet of it goes on ahead, and a column stands behind.
   spray(pos, v, k, n = 7) {
     const C = this.C; _c.copy(pos).setY(2.6);
@@ -362,6 +378,7 @@ export class Ends {
     for (let k = 0; k < HULKS; k++) {
       const h = this.hulks[k];
       if (!h.on) continue;
+      if (h.of && !(h.of.fall > 0)) this.letGo(h.of);          // (its aircraft is over and nobody said so: the replay, after a cut)
       let left = 0;
       for (let i = 0; i < PARTS; i++) {
         const p = h.pieces[i];
