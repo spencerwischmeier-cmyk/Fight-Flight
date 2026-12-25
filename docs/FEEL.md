@@ -355,3 +355,8 @@ gone). The play test's halves were not put on a stepped clock.
 `docs/SPEED.md` is the guide: where a frame goes, the governor (`src/governor.js`), Picture Auto / Best / Smooth, the
 "Show frame rate" row, how the sky is now drawn with the scene, and the shadows that ride with the aircraft. `dt` in
 the frame loop comes from `Beat`: the browser's whole-millisecond times evened out to the screen's beat.
+
+**Music kinds** (`src/audio.js`, `tools/musictest.node.mjs`): `game.sound.setScene('boss' | 'storm' | 'low')` in flight and
+`'brief'` before it play their own music when `MUSIC` in `src/sounds.js` has that kind, else the fight's and the hangar's;
+the pause menu gives back the one that was on. `sound.sting('takeoff')` plays under the take-off film when there is
+one, and `sound.endSting()` fades it as the film ends or is skipped.

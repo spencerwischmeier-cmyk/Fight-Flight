@@ -451,6 +451,7 @@ function startFilm() {
     viewKept = rig.mode; rig.mode = 'chase';                    // (from outside, whatever view the flight will open in)
     document.body.classList.add('film');
     ui.film.hidden = false;
+    sound.sting('takeoff');                                      // (nothing plays until there is one in src/sounds.js)
     // (a line of its own when it has been recorded; until then the words alone, and only when the radio is free)
     if (mode === 'free') sound.say('toClear', { who: 'awacs', text: 'Ember One, runway is yours. Cleared for take-off.', pri: 1, ttl: 2, every: 30 });
   } catch (e) { console.error('No take-off:', e); film.finish('error'); }
@@ -458,6 +459,7 @@ function startFilm() {
 film.onCut = () => { world.reset = true; };                      // a camera cut: start the cloud picture afresh
 // The film is over (played out, skipped or failed): the flight has been put back as it was; cut to it.
 film.onEnd = () => {
+  sound.endSting();
   if (viewKept) rig.mode = viewKept;
   viewKept = null;
   rig.started = false;                                          // the camera is placed afresh, not swung over from the runway
