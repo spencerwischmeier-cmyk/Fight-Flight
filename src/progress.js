@@ -180,7 +180,7 @@ export class Progress {
   }
   // What the next thing costs: a paint scheme, the next level of an upgrade line, or null if there is nothing to buy.
   price(kind, id) {
-    if (kind === 'paint') return paintById(id) && !this.owns('paint', id) ? paintById(id).price ?? null : null;
+    if (kind === 'paint') return paintById(id) && !this.owns('paint', id) ? paintById(id).price : null;
     if (kind === 'upgrade') return id in this.record.upgrades ? upgradePrice(this.record.upgrades[id] + 1) : null;
     if (kind === 'jet') return airframeById(id) && !this.owns('jet', id) ? airframeById(id).price : null;
     return null;
@@ -197,7 +197,7 @@ export class Progress {
     let cost;
     if (kind === 'paint') {
       const item = paintById(id);
-      if (!item || item.won) return 'unknown';          // (one that is won is not for sale)
+      if (!item || item.won) return 'unknown';      // (`won`: earned, never sold)
       cost = item.price;
     } else if (kind === 'upgrade') {
       if (!Object.hasOwn(r.upgrades, id)) return 'unknown';
@@ -223,8 +223,9 @@ export class Progress {
   }
   // Hand over something that costs nothing (the first special weapon). Says whether it is owned afterwards.
   give(kind, id) {
-    if (kind === 'paint' ? !paintById(id) : kind !== 'weapon' || !weaponId(id)) return false;          // (a rival's paint: src/mission-rivals.js)
-    if (!this.owns(kind, id)) { this.record.owned[kind === 'paint' ? 'paints' : 'weapons'].push(id); this._changed(); }
+    if (kind === 'paint' && paintById(id)) { if (!this.owns(kind, id)) { this.record.owned.paints.push(id); this._changed(); } return true; }      // (a scheme that is won)
+    if (kind !== 'weapon' || !weaponId(id)) return false;
+    if (!this.owns(kind, id)) { this.record.owned.weapons.push(id); this._changed(); }
     return true;
   }
   select(kind, id) {
