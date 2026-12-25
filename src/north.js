@@ -207,10 +207,11 @@ export function driftMesh(depthAt, cell = 180) {
   return { pos: new Float32Array(pos), idx: new Uint16Array(idx) };
 }
 // The plates themselves, as a picture that repeats: r how far inside its plate a point is, g which plate it is (drawn when that is less than the cover asked for)
-export function floeTexels(N = 256, cells = 13) {
-  const out = new Uint8Array(N * N * 2), rnd = mulberry(77), px = [], pz = [], pick = [];
+export function floeTexels(out = null, from = 0, to = 256) {
+  const N = 256, cells = 13, rnd = mulberry(77), px = [], pz = [], pick = [];
   for (let i = 0; i < cells * cells; i++) { px.push(rnd()); pz.push(rnd()); pick.push(rnd()); }
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+  out ??= new Uint8Array(N * N * 2);
+  for (let j = from; j < to; j++) for (let i = 0; i < N; i++) {
     const x = i / N * cells + 0.10 * Math.sin(j / N * 6.2832 * 9), z = j / N * cells + 0.10 * Math.sin(i / N * 6.2832 * 11), cx = Math.floor(x), cz = Math.floor(z);
     let a = 9, b = 9, who = 0;
     for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) {

@@ -607,14 +607,14 @@ export function install() {
     const bergs = thing('icebergs', mat, speck()), floes = { value: null };
     const drift = thing('drift ice', new THREE.ShaderMaterial({ uniforms: { ...shared, uFade: frost.fade, uFloes: floes }, vertexShader: FLOE_VERT, fragmentShader: FLOE_FRAG, transparent: true, depthWrite: false,
       blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }), speck(0, true));
-    const depthAt = (x, z) => isl.h[Math.round(Math.min(isl.n, Math.max(0, (z + isl.radius) / isl.cell))) * (isl.n + 1) + Math.round(Math.min(isl.n, Math.max(0, (x + isl.radius) / isl.cell)))];      // (heightAt says 0 for all water)
+    const plates = new Uint8Array(256 * 256 * 2), depthAt = (x, z) => isl.h[Math.round(Math.min(isl.n, Math.max(0, (z + isl.radius) / isl.cell))) * (isl.n + 1) + Math.round(Math.min(isl.n, Math.max(0, (x + isl.radius) / isl.cell)))];      // (heightAt says 0 for all water)
     extras.push(() => {
       const M = bergMesh(), g = new THREE.BufferGeometry();
       for (const [name, a, n, unit] of [['position', M.pos, 3], ['normal', M.nor, 3], ['aShade', M.shade, 2, true], ['aIce', M.ice, 1, true]]) g.setAttribute(name, new THREE.BufferAttribute(a, n, unit));
       g.setIndex(new THREE.BufferAttribute(M.idx, 1)); g.computeBoundingSphere(); bergs.geometry = g;
       g.userData.at = M.at.map(([x, z]) => Math.round((z + isl.radius) / isl.cell) * (isl.n + 1) + Math.round((x + isl.radius) / isl.cell));
-    }, () => {
-      const t = new THREE.DataTexture(floeTexels(), 256, 256, THREE.RGFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; floes.value = t;
+    }, ...[0, 1, 2, 3, 4, 5, 6].map(q => () => { floeTexels(plates, q * 32, q * 32 + 32); }), () => {
+      const t = new THREE.DataTexture(floeTexels(plates, 224, 256), 256, 256, THREE.RGFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; floes.value = t;
     }, () => {
       const M = driftMesh(depthAt), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(M.pos, 3)); g.setIndex(new THREE.BufferAttribute(M.idx, 1)); g.computeBoundingSphere(); drift.geometry = g;
     }, () => {
@@ -633,7 +633,11 @@ export function install() {
     let tasks = [], ready = 0;                               // ready: 0 nothing, 1 to be seen from afar, 2 all of it
     const plan = () => {
       ready = 0;
-      tasks = [() => { const sh = shadesOf(sky, k); frost.shade = sh[k]; }, () => { remake(frost, frost.mesh, 'geometry', 3 * (detail || 1)); ready = 1; }, ...extras.map(f => () => { if (!f.done) { f.done = true; f(); } }), () => { shadeThing(frost.huts, shadeFor.get(sky)); shadeBergs(); },
+      // (its shadows in eight goes. Which sky it is, is asked as the first of these is done: this may be called in the middle of a change)
+      tasks = [() => {
+        const sh = shadeFor.get(sky), p = skies[sky], az = p.az * Math.PI / 180, tan = Math.tan(p.el * Math.PI / 180), n = (isl.n + 1) ** 2, into = { lit: new Uint8Array(n), open: new Uint8Array(n) };
+        tasks.unshift(...(sh[k] ? [] : [0, 1, 2, 3, 4, 5, 6, 7].map(q => () => { shadeIsland(isl, Math.sin(az), -Math.cos(az), tan, q * 32, q < 7 ? q * 32 + 32 : 1e9, into); if (q === 7) sh[k] = into; })), () => { frost.shade = sh[k]; });
+      }, () => { remake(frost, frost.mesh, 'geometry', 3 * (detail || 1)); ready = 1; }, ...extras.map(f => () => { if (!f.done) { f.done = true; f(); } }), () => { shadeThing(frost.huts, shadeFor.get(sky)); shadeBergs(); },
         ...partTasks(frost), () => { ready = 2; }];
     };
     frost.plan = () => { if (frost.planned) plan(); };
