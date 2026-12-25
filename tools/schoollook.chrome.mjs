@@ -5,7 +5,7 @@ import puppeteer from 'puppeteer-core';
 import http from 'http'; import fs from 'fs'; import path from 'path';
 import { execFileSync } from 'child_process';
 const root = path.resolve(import.meta.dirname, '..'), out = process.argv[2] || path.join(root, 'shots/school.png'), mime = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png' };
-const LIST = JSON.parse(process.argv[3] || 'null') ?? [[844, 390, 'touch', 'turn', 'Turn'], [667, 375, 'touch', 'gun', 'Gun'], [844, 390, 'pad', 'dodge', 'Shake off a missile'], [667, 375, 'touch', 'choose', 'Special weapon'], [844, 390, 'keys', 'gun', 'Gun'], [667, 375, 'pad', 'wing', 'Wingman'],
+const LIST = JSON.parse(process.argv[3] || 'null') ?? [[844, 390, 'touch', 'turn', 'Turn'], [667, 375, 'touch', 'gun', 'Gun'], [844, 390, 'pad', 'dodge', 'Dodge'], [667, 375, 'touch', 'choose', 'Special weapon'], [844, 390, 'keys', 'gun', 'Gun'], [667, 375, 'pad', 'wing', 'Wingman'],
   [667, 375, 'touch', 'ask', ''], [667, 375, 'touch', 'help', ''], [390, 844, 'touch', 'boost', 'Afterburner'], [390, 844, 'touch', 'map', 'Radar and map'], [390, 844, 'touch', 'end', ''], [390, 844, 'touch', 'help', '']];
 const server = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': mime[path.extname(f)] ?? 'application/octet-stream' }); r.end(fs.readFileSync(f)); });
 await new Promise(r => server.listen(0, r));

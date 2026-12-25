@@ -24,7 +24,8 @@ const CSS = `
 #school{position:fixed;z-index:1;top:var(--gt);left:calc(var(--gl) + 178px);right:calc(var(--gr) + 160px);display:flex;justify-content:center;gap:8px;pointer-events:none}
 #school .card{position:relative;box-sizing:border-box;min-width:0;height:44px;padding:0 13px;display:flex;align-items:center;gap:10px;border-radius:12px;background:rgba(10,15,22,.74);border:1px solid var(--line);overflow:hidden}
 #school .card::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--amber);transform:scaleX(var(--f,0));transform-origin:0 50%;transition:transform .15s linear}
-#school small{display:block;font-size:9px;line-height:1.2;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);white-space:nowrap}
+#school small{display:block;font-size:9px;line-height:1.2;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#school .card>div:last-child{min-width:0}
 #school p{margin:0;font-size:13px;line-height:1.2;white-space:nowrap}
 #school .keys{display:flex;gap:4px;flex:none}#school .keys:empty{display:none}
 #school .keys svg{display:block;height:30px;width:auto;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -50,7 +51,7 @@ const CSS = `
 #school-ask .sheet{display:flex;width:min(430px,100%)}#school-ask p{margin:0;font-size:13.5px;line-height:1.4;color:rgba(246,236,218,.9)}
 #school-ask .main{border-color:var(--amber);background:rgba(255,180,94,.2)}#school-ask .btns .wide{flex:1 1 150px;letter-spacing:.12em}
 #help .learn{height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--amber);background:rgba(255,180,94,.16);font-size:11px;letter-spacing:.1em;text-transform:uppercase;margin-left:auto}
-@media (max-width:520px){#help .learn{padding:0 10px;font-size:10px;letter-spacing:.04em}#help h2{letter-spacing:.12em}}`;
+@media (max-width:520px){#help .learn{padding:0 10px;font-size:10px;letter-spacing:.04em}#help .top{gap:8px 10px}#help .top h2{letter-spacing:.06em;font-size:27px}}`;
 
 // The pad's symbols, drawn: plain shapes and letters. (`way`: which way to push; `hot`: the arm of the D-pad to press)
 const svg = (w, body) => `<svg viewBox="0 0 ${w} 30" aria-hidden="true">${body}</svg>`, ring = '<circle cx="15" cy="15" r="13"/>', key = t => svg(34, `<rect x="2" y="5" width="30" height="20" rx="7"/><text x="17" y="19">${t}</text>`);

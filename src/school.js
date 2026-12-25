@@ -116,7 +116,7 @@ export function installSchool(game = shared, face = installFace(game)) {
         S.cue = away ? 'fly' : combat.locked ? 'fire' : 'hold'; S.bar = away ? 0.95 : combat.lock * 0.8;
         return false;
       } },
-    { id: 'warn', name: 'Shake off a missile', line: 'scWarn', live: true,
+    { id: 'warn', name: 'Dodge', line: 'scWarn', live: true,
       begin() { S.hits = 0; S.away = false; S.side = 40; combat.player.flares = Math.max(combat.player.flares, combat.up?.flareCount ?? 3); shooter(); },
       run(dt) {
         const e = foe(), P = combat.player;
