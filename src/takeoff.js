@@ -92,7 +92,7 @@ export function plan({ base, thrust = 1, mass = 1, stall = 90, wheels, heightAt 
   if (liftAt > L - F.inset - 40) return null;                       // (it would run off the end: no film for this one)
   const sx = x0 - ux * (L / 2 - F.inset), sz = z0 - uz * (L / 2 - F.inset), heading = Math.atan2(-ux, -uz);
   // The pictures of it (look() below) and when each gives way to the next. The third stands still at the runway's edge, far enough on that
-  // he is still coming as it ends, half way between two of the edge lamps (one every 50 metres): their row runs off beside him and none is in the way.
+  // he is still coming as it ends, half way between two of the edge lamps (one every 50 metres), so that none is close before the lens.
   const cuts = [brakes + 0.3]; cuts[1] = clamp(rotate - 1.4, cuts[0] + 2, cuts[0] + 3); cuts[2] = lift + 0.8;
   const way = ux * Math.cos(hdg) + uz * Math.sin(hdg) < 0 ? -1 : 1, field = (alongAt(cuts[2]) + 52 - L / 2 + F.inset) * way;      // (along the field, in its own metres)
   const post = ((Math.round((field - 25) / 50) * 50 + 25) * way) + L / 2 - F.inset;
@@ -245,7 +245,7 @@ export class Takeoff {
       along = -Math.max(S.length * 0.5 + 10, S.span * 1.35 / (2 * Math.tan(39 * DEG) * Math.max(0.2, aspect))) - 0.4 * k; side = -P.sheds * (S.span * 0.5 + 2.4); high = 0.8; dy = 0.5; lead = Math.min(9, 4 + 0.1 * p.along);
       fov = clamp(40 * wide, 40, 78) - 5 * smooth(0.2, 2.6, k);
     } else if (shot === 2) {
-      if (this.take % 2) { along = P.post; side = near * 25.7; high = 0.75; dy = 0.3; }
+      if (this.take % 2) { along = P.post; side = near * 30.5; high = 0.55; dy = 0.5; }      // (in the grass where the gravel ends)
       else { /* from the tower's gallery (u 62, v -169 in the field's metres) */ along = P.half - FILM.inset - 62 * P.sheds; side = P.sheds * 169.2; high = 21.4; }
       const far = Math.hypot(along - p.along, side, high - p.up);
       fov = clamp(lensFor(big, far, 0.5, aspect), 5, 60);

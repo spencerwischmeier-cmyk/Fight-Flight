@@ -13,7 +13,7 @@ import { WORLD } from './textures.js';
 import { keep, giveBack } from './takeoff.js';
 import { Tape, listen, RATE, N, JETS, FOES, SHOTS, SURFACE, SF, PF, FF, RF, EV, HOW } from './tape.js';
 import { wheelSmoke, lookFrom } from './landing.js';
-import { deckWay, besideWires } from './deck.js';
+import { deckWay, besideWires, aboard, OFFICERS } from './deck.js';
 import { Gates } from './mission-gates.js';
 import { COURSES } from './mission-proving.js';
 
@@ -24,7 +24,7 @@ const _aim = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), NEVER = { on:
 export const LEAST = 6;                       // seconds of flight there must be before there is anything worth showing
 export const VIEWS = { low: 'Low behind', fly: 'Fly-by', side: 'Alongside', lead: 'From ahead', missile: 'Missile', target: 'Target', wreck: 'Going down', edge: 'Runway' };
 const TURN = ['fly', 'low', 'side', 'lead'];  // the plain views, in the order they come round
-const BEFORE = 5, BY = 2.8, BY_SHIP = 1.9;                   // the runway's edge: seconds before the wheels touch that the camera goes there, and after them until it moves on along it
+const BEFORE = 5, BY = [2.8], BY_SHIP = [-1.1, 1.9, 4.4];                   // the runway's edge: seconds before the wheels touch that the camera goes there, and after them until it moves on along it
 const PLAIN = { fly: 4.6, low: 6, side: 5, lead: 5 };      // seconds each is held
 
 // A place between two looks, on a smooth line through the looks before and after as well: arr[o1..] to arr[o2..], o0 and
@@ -450,7 +450,7 @@ export class Reel {
     const t = this.t, was = this.view, next = this.moments.find(m => m.t + 2.2 > t) ?? null;
     let view = null, until = 0;
     const land = this.tape.touch;          // (the landing: the runway's edge from five seconds before the wheels touch, then on along it to the end)
-    if (land && t >= land - BEFORE - 0.02) { const by = this.tape.trap ? BY_SHIP : BY; this.moment = null; this._cut('edge', t < land + by - 0.05 ? land + by : this.to + 1); if (cut) this.o.onCut?.('edge'); return was; }
+    if (land && t >= land - BEFORE - 0.02) { this.moment = null; this._cut('edge', land + ((this.tape.trap ? BY_SHIP : BY).find(by => t < land + by - 0.05) ?? 1e6)); if (cut) this.o.onCut?.('edge'); return was; }
     if (next) {
       const to = next.t - t, eye = this._eye(next), m = eye && to > 0.03 && to <= eye + 0.05 ? this.o.combat.missiles[next.missile] : null;
       if (m?.alive && this._murk(m.pos, _a.set(next.x, next.y, next.z).add(this.base)) > 1.1) next.blind = true;
@@ -502,10 +502,12 @@ export class Reel {
     } else if (view === 'edge') {
       // beside the runway, a little further on than where the wheels touch; after that, further on than wherever it is
       // (on the ship: the port edge of her deck, a little on from the wires; then close ahead of where the wire stops him)
-      const T = this.tape.touch, ship = this.tape.trap ? this.way : null, here = this.t < T + (ship ? BY_SHIP : BY) - 0.1;
+      const T = this.tape.touch, ship = this.tape.trap ? this.way : null, here = this.t < T + (ship ? BY_SHIP[1] : BY[0]) - 0.1;
       this._ahead(here ? T - this.t : 2.4, _a); this._ahead(here ? T - this.t - 0.5 : 1.9, _b); _c.subVectors(_a, _b).setY(0); if (_c.lengthSq() < 1) _c.copy(f.path).setY(0); _c.normalize();
       if (ship) {
         ship.follow(); if (!here) this._ahead(7, _a);
+        if (this.t < T + BY_SHIP[0] - 0.1) { aboard(ship.ship, ...OFFICERS, this.cam); return; }      // (first past the landing officers, up the slope he comes down)
+        if (this.t > T + BY_SHIP[2] - 0.1) { aboard(ship.ship, 12, 20.7, 30, this.cam); return; }      // (and last from the foot of her island)
         const touch = (_a.x - ship.x) * ship.dx + (_a.z - ship.z) * ship.dz, u = here ? besideWires(ship, touch) - touch : (S?.length ?? 16) * 0.5 + (this.aspect < 1 ? 18 : 13), v = here ? -(ship.wide + 5) : -6;
         this.cam.set(_a.x + ship.dx * u + ship.rx * v, ship.y + 1.9, _a.z + ship.dz * u + ship.rz * v);
         return;
