@@ -18,6 +18,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), step01 = (a, b, x) => { 
 const mulberry = a => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
 // ---- for the land's shader (LAND_FRAG in scenery.js, only where BASE is set)
+// (the eye gets used to the dark: with the sun down the ground is given back some of what the sky sheds on it)
+const DUSKY = 'float dusky() { return 1.0 + 0.65 * uAround * (1.0 - smoothstep(0.04, 0.22, uSunDir.y)); }\n';
 export const AROUND_PARS = `
 uniform sampler2D uRelief, uCliff;      // (above; and a photograph of layered rock, only its light and dark)
 uniform vec4 uBaseAt;
@@ -25,7 +27,7 @@ uniform float uAround;       // 1 when there is all that to be seen, 0 on "Smoot
 float cliffAt(vec2 at, float lod) { return textureLod(uCliff, at, lod).r - 0.5; }
 // low air that lies in the valley and over the shore when the sun is down: how much of it is on the way
 float valley(float dist, float h) { return uAround * 0.32 * (1.0 - exp(-max(dist - 200.0, 0.0) / 2400.0)) * exp(-max(h, 0.0) / 150.0) * (1.0 - smoothstep(0.06, 0.30, uSunDir.y)); }
-`;
+${DUSKY}`;
 // the ground leans by the relief as well
 export const AROUND_LEAN = `
   vec4 relief = vec4(0.5, 0.5, 0.5, 0.0);
@@ -45,7 +47,7 @@ export const AROUND_ROCK = `
       vec2 nb = vec2(dot(Ng.xz, uBaseAt.zw), dot(Ng.xz, vec2(-uBaseAt.w, uBaseAt.z))); nb *= nb;      // (which way it faces, by the runway's own directions: the hill lies along it)
       float k2 = smoothstep(0.38, 0.62, nb.x / max(nb.x + nb.y, 1e-4)), up = vWorld.y * 1.2 + 0.10 * vBase.x + 0.06 * vBase.y + 7.0 * (mid - 0.5), l1 = far + 3.0, l2 = far + 5.0;
       float big1 = mix(cliffAt(vec2(vBase.x, up) / 64.0, l1), cliffAt(vec2(vBase.y, up) / 64.0 + 0.37, l1), k2), small = mix(cliffAt(vec2(vBase.x, up) / 15.0 + 0.2, l2), cliffAt(vec2(vBase.y, up) / 15.0 + 0.6, l2), k2);
-      vec3 stone = mix(vec3(0.135, 0.125, 0.115), vec3(0.285, 0.262, 0.232), clamp(0.55 * strata + 0.45 * mid + 0.1, 0.0, 1.0)) * (0.80 + 0.40 * big);
+      vec3 stone = mix(vec3(0.120, 0.110, 0.098), vec3(0.232, 0.212, 0.184), clamp(1.6 * (0.55 * strata + 0.45 * mid) - 0.2, 0.0, 1.0)) * (0.70 + 0.60 * big);
       stone *= clamp((1.0 + 2.3 * big1) * (1.0 + 1.5 * small), 0.10, 2.0);
       rock = mix(rock, stone, uAround); face = mix(face, 0.25 * big1, uAround);
       rocky = mix(rocky, smoothstep(0.28, 0.62, rocky + 0.75 * big1 + 0.25 * small), uAround);      // (grass on the ledges)
@@ -63,6 +65,17 @@ export const AROUND_GROUND = `
     // scree: grey stones under the steep places
     float scree = smoothstep(0.13, 0.20, steep + 0.16 * (fine - 0.5)) * smoothstep(0.52, 0.62, 0.5 + 0.35 * tuft + 0.8 * (mid - 0.5) - 0.12 * hollow) * open1;
     alb = mix(alb, vec3(0.235, 0.220, 0.198) * (0.62 + 0.8 * fine) * (1.0 + 1.6 * tuft), 0.85 * scree);
+    // under the trees that stand there: a brown floor with a little green, instead of the tops of a wood seen from above
+    if (wood > 0.0) {
+      float floor1 = wood * uAround * (1.0 - smoothstep(350.0, 1300.0, dist));
+      alb = mix(alb, mix(vec3(0.052, 0.046, 0.026), vec3(0.060, 0.078, 0.028), smoothstep(0.42, 0.60, fine)) * (1.0 + 1.0 * tuft), floor1); lift *= 1.0 - 0.85 * floor1;
+    }
+    // blades and pebbles, from low down
+    if (metres < 0.3) {
+      vec2 c2 = vec2(cu.y, -cu.x) * 8.7;
+      float l2 = log2(metres * 1.9 * 8.7), grit = textureLod(uCover, c2, l2).g - textureLod(uCover, c2 + sunward * 0.9, l2).g, seen2 = (1.0 - smoothstep(0.10, 0.30, metres)) * uAround;
+      alb *= 1.0 + 1.1 * (textureLod(uCover, c2 * 3.1 + 0.3, l2 + 1.6).g - 0.469) * seen2; lift += 1.1 * grit * seen2 * (1.0 - rocky);
+    }
     // the track: two ruts of gravel with grass between them, a trodden verge
     vec2 e = abs(vBase - vec2(0.0, -42.0)) - vec2(660.0, 162.0);
     float t = abs(length(max(e, 0.0)) + min(max(e.x, e.y), 0.0) - 84.0 + 16.0 * (big - 0.5) + 3.0 * (mid - 0.5));
@@ -75,7 +88,7 @@ export const AROUND_GROUND = `
 `;
 // what the sky does: less of it down in the gullies; and a wet beach mirrors it
 export const AROUND_OPEN = `
-  open *= clamp(1.0 + 0.42 * hollow * uAround, 0.5, 1.15); sun *= clamp(1.0 + 0.5 * min(hollow + 0.25, 0.0) * uAround, 0.4, 1.0);
+  open *= clamp(1.0 + 0.42 * hollow * uAround, 0.5, 1.15) * dusky(); sun *= clamp(1.0 + 0.5 * min(hollow + 0.25, 0.0) * uAround, 0.4, 1.0);
 `;
 export const AROUND_WET = `
   if (uAround > 0.0 && h > 0.0 && h < 2.6 && sandy > 0.0) {
@@ -116,7 +129,7 @@ export function aroundPlan(isl, L, heightAt, noise, noiseN) {
       const q = [node(a, b), node(a + 1, b), node(a, b + 1), node(a + 1, b + 1)], mix = k => (q[0][k] * (1 - tx) + q[1][k] * tx) * (1 - tz) + (q[2][k] * (1 - tx) + q[3][k] * tx) * tz;
       const y = mix(0), gx = mix(1), gz = mix(2), gu = gx * L.ax + gz * L.az, gv = gz * L.ax - gx * L.az, s = Math.hypot(gu, gv);
       H[o] = y; GU[o] = gu; GV[o] = gv;
-      const edge = Math.min(1, Math.min(i, j, n - 1 - i, n - 1 - j) / 26), m = step01(0.10, 0.42, s) * step01(5, 30, y) * edge * edge * (3 - 2 * edge);
+      const edge = Math.min(1, Math.min(i, j, n - 1 - i, n - 1 - j) / 26), m = (1 - 0.6 * step01(420, 900, y)) * step01(0.10, 0.42, s) * step01(5, 30, y) * edge * edge * (3 - 2 * edge);
       if (m <= 0) continue;
       let su = gu, sv = gv, d = 0;
       SCALES.forEach(([len, high], k) => { gully(u / len + 40, v / len + 90, su, sv, k * 13 + 1); d += cut[0] * high; su += cut[1] * high / len * 0.8; sv += cut[2] * high / len * 0.8; });
@@ -169,7 +182,7 @@ export function aroundStones(B, isl, L, heightAt) {
       let a = null;
       for (let i = 0; i <= m; i++) {
         const t = i / m, w = (rnd() - 0.5) * 0.5, u = u0 + (u1 - u0) * t + nu * w, v = v0 + (v1 - v0) * t + nv * w, g = y(u, v), b = { u, v, g, top: g + 1.15 + 0.3 * rnd() - (rnd() < 0.06 ? 0.7 : 0) };
-        if (a && g > 3) {                                    // (here and there it has fallen down)
+        if (a && g > 3 && Math.abs(b.g - a.g) < 0.5 * len / m) {                                    // (here and there it has fallen down)
           const c = 0.75 + 0.5 * rnd(), col = [0.255 * c, 0.243 * c, 0.222 * c], E = (q, s, h, y) => [q.u + nu * s * h, y, q.v + nv * s * h];
           B.solid((a.u + b.u) / 2, a.g - 1, (a.v + b.v) / 2);
           for (const s of [-1, 1]) B.face([E(a, s, 0.45, a.g - 1), E(b, s, 0.45, b.g - 1), E(b, s, 0.25, b.top), E(a, s, 0.25, a.top)], col);
@@ -261,7 +274,7 @@ uniform vec3 uDrift, uSunDir, uSunLow, uAmbSky;
 uniform vec2 uSunAz;
 uniform float uAmbK, uSunK, uFill, uFade, uCloudLow, uAround;
 ${MOMENT_PARS}
-varying vec2 vPic;
+${DUSKY}varying vec2 vPic;
 varying vec3 vSide, vSun, vAmb, vAlb, vAir;
 varying vec4 vRest;              // up the tree; how much light comes through it; haze; whether cloud may lie in front
 vec3 skyLut(vec3 d) {
@@ -283,9 +296,9 @@ void main() {
   vSide = vec3(position.x * 2.0, position.y, own); vSun = vec3(dot(uSunDir, right), uSunDir.y, -dot(uSunDir.xz, normalize(in1.xz)));
   vec2 az = uSunDir.xz / max(uSunDir.y, 0.0244);
   float shade = aLook.w / 255.0 * (1.0 - 0.9 * textureLod(uWeather, (foot.xz - uDrift.xy + az * (uCloudLow + 300.0)) / 65536.0, 0.0).r);
-  vAlb = kind < 0.5 ? mix(vec3(0.032, 0.054, 0.030), vec3(0.052, 0.074, 0.032), own) : kind < 1.5 ? mix(vec3(0.046, 0.066, 0.040), vec3(0.066, 0.082, 0.040), own) : kind < 2.5 ? mix(vec3(0.062, 0.084, 0.028), vec3(0.110, 0.108, 0.036), own * own) : mix(vec3(0.048, 0.062, 0.024), vec3(0.120, 0.098, 0.036), own * own);
+  vAlb = kind < 0.5 ? mix(vec3(0.031, 0.050, 0.022), vec3(0.054, 0.072, 0.026), own) : kind < 1.5 ? mix(vec3(0.042, 0.060, 0.029), vec3(0.066, 0.080, 0.032), own) : kind < 2.5 ? mix(vec3(0.062, 0.084, 0.028), vec3(0.110, 0.108, 0.036), own * own) : mix(vec3(0.048, 0.062, 0.024), vec3(0.120, 0.098, 0.036), own * own);
   vec3 sunE = uSunLow * uSunK * shade * 0.3183;
-  vAmb = (uAmbSky * 0.62 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.72) * uAmbK;
+  vAmb = (uAmbSky * 0.62 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.72) * uAmbK * dusky();
   if (uMoAc.x + uMoBc.x > 0.0) vAmb += momentLand(foot + vec3(0.0, 0.6 * tall, 0.0), normalize(vec3(-in1.x, 0.6, -in1.z))) * 0.3183;
   float h0 = cameraPosition.y, h1 = max(wp.y, 0.0), dh = h0 - h1, thick = abs(dh) > 1.0 ? 1300.0 * (exp(-h1 / 1300.0) - exp(-h0 / 1300.0)) / dh : exp(-h0 / 1300.0), haze = exp(-4.6e-5 * dist * thick);
   haze *= 1.0 - uAround * 0.32 * (1.0 - exp(-max(dist - 200.0, 0.0) / 2400.0)) * exp(-h1 / 150.0) * (1.0 - smoothstep(0.06, 0.30, uSunDir.y));      // (valley() in around.js)

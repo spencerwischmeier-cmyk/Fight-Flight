@@ -153,6 +153,9 @@ ${AROUND_LEAN}#endif
   // that whatever stands up is lit on one side and dark on the other. Their smaller copies fade all of it to its own average
   vec2 cu = vec2(p.x * 0.966 - p.y * 0.259, p.x * 0.259 + p.y * 0.966) / 117.0, sunward = vec2(uSunAz.x * 0.966 - uSunAz.y * 0.259, uSunAz.x * 0.259 + uSunAz.y * 0.966) * (1.7 / 117.0);
   float metres = max(length(fwidth(p)), 0.02);              // (how much ground a pixel covers)
+#ifdef BASE
+  { vec2 px1 = dFdx(p), px2 = dFdy(p); metres = mix(metres, max(sqrt(abs(px1.x * px2.y - px1.y * px2.x)), 0.22 * metres), uAround); }      // (seen level a pixel is long and narrow: from a man's height it would all be a blur)
+#endif
   vec4 cover = vec4(0.419, 0.469, 0.505, 0.0), toSun = cover;
 #ifdef BASE
   bool onField = abs(vBase.x) < 560.0 && abs(vBase.y) < 95.0;      // (runway, taxiway and mown grass: no wood, farm or road to ask about)
