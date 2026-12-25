@@ -222,7 +222,10 @@ function sendRival(g) {
   rival = (Array.isArray(made) ? made[0] : made) ?? null;
   if (!rival) {
     rival = c.spawn(1, { ...at, kind: 'ace', trick: r.trick })[0] ?? null;
-    if (rival) { rival.hp = rival.maxHp = Math.round(rival.maxHp * r.tough); rival.turn *= r.turn; }
+    if (rival) {       // (his own copy of an ace's numbers: more flares that fool a missile, and quicker to fire, the better he is)
+      rival.hp = rival.maxHp = Math.round(rival.maxHp * r.tough); rival.turn *= r.turn;
+      if (rival.k) rival.k = { ...rival.k, spoof: 0.5 + 0.35 * r.skill, flareAt: 2600, fire: (rival.k.fire ?? 0.6) * (1.1 - 0.4 * r.skill) };
+    }
   }
   if (!rival) return 0;
   rivalSaid = 0; rivalPct = -1; rivalHit = false;
