@@ -279,6 +279,34 @@ feel". `docs/AIRCRAFT.md` is the contract for a flyable aircraft.
   only); an enemy marked `plain` is drawn with a box and no name; `io.friendsHome(quiet)`; a notice waits while
   a proving flight's opening words are up; Chrome check `missionsee`.
 
+## Added in round 9 (Dec 25; each part's own guide has the details)
+
+- **Fair missiles** (ARSENAL, `docs/ARSENAL.md`): one lock and one budget for jets, ships, sites and the fortress.
+  Everything that shoots a missile at the player asks `combat._ask(...)` first. Numbers per level: `FAIR` in
+  `src/weapon-data.js` (`combat.fair`). `combat.threat` is who is locking on now, or null. `src/warning.js` shows it.
+  News: `threat`, `noFlares`, `flareBack`. Flares come back one at a time.
+- **The afterburner** (LOOK, `docs/LOOK.md`): `src/plume.js`, `ENGINES` (four kinds) and `buildPlume`, also used for
+  enemies and friends (`combat.setPlume`, `game.buildPlume`). Glass: `COATS` in `src/jet.js`. `jet.day.value` (x sun,
+  y sky): how much light the paint gives back in this sky. `uHeat` in the last pass: the air shaking behind the pipes.
+- **Canopies and pipes** (JETS, `docs/MODELS-PLAYER.md`): made with `K.hood` and `K.canopy` in `src/airframe-kit.js`
+  (`bubble`, `wellOf`, `hoop` are gone). `tools/canopytest.node.mjs` guards the glass against bends.
+- **Speed** (SMOOTH, `docs/SPEED.md`): `src/governor.js` changes the picture's cost in nine steps; `game.pace`,
+  `game.shade`, `world.setCost`, `world.backdrop`. Settings: Picture (Auto, Best, Smooth) and "Show frame rate".
+- **Weather and towns** (WORLD, `docs/SCENERY.md`): `setSky('storm')`; `game.scenery.rain` (0 to 1), `.gust`
+  `{ k, x, z }`, `.towns`; news `lightning` `{ distance, delay, x, y, z, bolt }`, `thunder` `{ distance }`; `world.setFlash`.
+  Files `src/storm.js`, `src/town.js`, `src/trees.js`.
+- **Missions 8 and 9** (MISSIONS, `docs/MISSIONS.md`): `src/mission-convoy.js`, `src/mission-low.js`; `game.missions.convoy`,
+  `.watch`; a friend flown by the mission has `f.pilot` (combat.js then leaves its flying alone). `mission:end` also
+  carries `tries resumed across wards seen`; `proving:end` no longer has `unranked`. Checkpoints in missions 4 to 9.
+- **The Nightwharf** (FOES, `docs/MODELS-ENEMY.md`): a flying fortress, `src/fortress.js`, `fortress-shape.js`,
+  `fortress-look.js`; `combat.spawnFortress({ x, y, z, heading, route, loop, speed, calm, drones, radio })`,
+  `combat.fortress.dist`; news `fortress:arrive`, `fortress:part`, `fortress:phase`, `fortress:down`. Its parts sit in
+  `combat.enemies` with `e.fort` set. Friends close up: `src/friend-shape.js`; enemies' skin: `src/foe-look.js`.
+- **Music** (`src/audio.js`): scenes 'boss', 'storm', 'low' beside 'fight', or `setMood('boss' | 'storm' | 'low' | null)` for
+  whoever would rather not touch the scene (whoever sets it sets it back); 'brief' has its own track;
+  `sting('takeoff')`, and `endSting()` fades a sting. New effects: `thunderNear thunderFar bigBoom missilePass hullGroan
+  fortressFall`, and three loops not wired in yet: `rainLoop stormLoop fortressLoop`.
+
 ## Sound (src/audio.js, reached as `game.sound`)
 
 - `say(key, opts)` queues a radio or cockpit line. The recorded lines are listed in `src/sounds.js` (`VOICE`); a key
