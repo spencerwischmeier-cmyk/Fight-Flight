@@ -77,8 +77,8 @@ function fromMeasurements(id) {
   };
 }
 // the first jet in detail (jet-detail.js, built from the kit): flaperons and rudders move as well as the tailplanes
-function firstJet(opts) {
-  const d = buildJetDetail(opts), A = d.anchors;
+function firstJet(d) {
+  const A = d.anchors;
   const drives = { stabR: stabDrive(1, 1, 1), stabL: stabDrive(1, 1, -1) };
   if (d.flaperonR) {
     // (positive is trailing edge down on both flaperons, and trailing edge to the right on both rudders)
@@ -193,10 +193,14 @@ export function buildAhead(id, plain = false) {
 function* stages(entry, far, old, plain) {
   const id = entry.id, own = OWN[id];
   let raw, source;
-  GRADE.plain = plain;          // (off again before anyone else's turn)
-  try {
+  // (a shape that is a generator, `own.steps`, is built a part at a time; GRADE is off again before anyone else's turn)
+  const inParts = function* (steps, opts) { const run = steps(opts); for (;;) { let r; GRADE.plain = plain; try { r = run.next(); } finally { GRADE.plain = false; } if (r.done) return r.value; yield; } };
+  const mine = typeof own === 'function' && !old, first = id === FIRST_JET && !old;
+  if (mine && own.steps) { raw = yield* inParts(own.steps, { far }); source = 'module'; }
+  else if (!mine && first) { raw = firstJet(yield* inParts(buildJetDetail.steps, { far })); source = 'detail'; }
+  else try {
+    GRADE.plain = plain;
     if (typeof own === 'function' && !old) { raw = own({ far }); source = 'module'; }
-    else if (id === FIRST_JET && !old) { raw = firstJet({ far }); source = 'detail'; }
     else { raw = fromMeasurements(id); source = BORROWED.has(id) ? 'stand-in' : 'measurements'; }
   } finally { GRADE.plain = false; }
   yield;

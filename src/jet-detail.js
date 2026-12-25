@@ -8,7 +8,7 @@
 // The design numbers are the first jet's, copied from src/jet-shape.js so this file does not break while that one
 // is being changed; tools/jetdetailtest.node.mjs fails if the two ever drift apart.
 import * as THREE from 'three';
-import { DEG, lerp, clamp, mix3, surface, merge, makeBody, fuselage, fillet, flyingSurface, taper, halfThick, chordOf, pod, podJoin, intake, splitter, nozzle, hood, canopy, crew, pitot, blade, assemble, pylon, launcher, fairing, bodyStrip, probes, louvres, muzzle } from './airframe-kit.js';
+import { whole, DEG, lerp, clamp, mix3, surface, merge, makeBody, fuselage, fillet, flyingSurface, taper, halfThick, chordOf, pod, podJoin, intake, splitter, nozzle, hood, canopy, crew, pitot, blade, assemble, pylon, launcher, fairing, bodyStrip, probes, louvres, muzzle } from './airframe-kit.js';
 
 const gauss = x => Math.exp(-x * x);
 const ramp = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -146,11 +146,13 @@ Object.assign(ANCHORS, {
 
 // Everything, as separate pieces. With { far: true } it is the same jet in about 600 triangles, for a long way off:
 // the same named parts as the old builder and nothing that moves except the tailplanes.
-export function buildJetDetail(opts = {}) {
+export function* detailSteps(opts = {}) {
   const far = !!opts.far;
   const skin = fuselage(BODY, { rings: far ? 10 : 49, cols: far ? 9 : 27, capCols: far ? 9 : 65, uvTop, uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.6 } });
+  yield;
   const dark = [], noz = [], bores = [], discs = [], hinges = {}, moving = {};
   for (const s of [1, -1]) {
+    yield;
     const side = s > 0 ? 'R' : 'L';
     for (const [name, part] of [['flaperon', wing(s, far)], ['rudder', fin(s, far)]]) {
       skin.push(...part.fixed);
@@ -171,6 +173,7 @@ export function buildJetDetail(opts = {}) {
     // air intakes: deep slanted boxes under the leading-edge extension, each a hand's width off the body, whose trunks
     // sink back into the belly ahead of the wheels (round 10: they were small, and stopped dead under the wing)
     const mouth = { sign: s, centre: [1.2, -0.58], half: [0.45, 0.42], rakeFrom: [0.75, -0.16], rake: [0.8, 0.5] };
+    yield;
     const it = intake({
       ...mouth, join: far ? null : { body: BODY, inner: 100, r: 0.14 }, belly: bottomY, uv: uvBottom, n: far ? 6 : 24, probe: far ? 0 : 7,
       outer: far ? [[-3.2, 1.0, 1], [1.2, 0.4, 0]] : [[1.5, 0.12, 0], [0.7, 0.62, 0], [-0.4, 0.93, 0], [-1.5, 1.03, 0.2], [-2.5, 1.02, 0.6], [-3.1, 1.0, 1], [-3.18, 0.985, 1], [-3.2, 0.95, 1], [-3.15, 0.915, 1], [-2.9, 0.9, 0.9]],
@@ -178,10 +181,12 @@ export function buildJetDetail(opts = {}) {
     });
     if (!far) { const sp = splitter({ ...mouth, body: BODY, lip: -3.2, uv: uvBottom }); skin.push(...sp.skin); dark.push(...sp.dark); }
     skin.push(it.skin); dark.push(it.inside);
+    yield;
     const nz = nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 8.2, exit: NOZZLE_EXIT, r0: 0.66, r1: 0.5, pipeEnd: PIPE_END, tail: TAIL_Z, n: far ? 8 : 28, far });
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
     hinges['stab' + side] = { origin: new THREE.Vector3(s * STAB_PIVOT.x, STAB_PIVOT.y, STAB_PIVOT.z), axis: new THREE.Vector3(1, 0, 0) };
   }
+  yield;
   const can = canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.036, slant: 0.22, paintFrom: -2.05, paintOut: 0.24, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: uvTop, far });
   const out = { canopy: can.glass, stabR: stabilator(1, far), stabL: stabilator(-1, far), discs, hinges, anchors: ANCHORS };
   if (!far) {
@@ -192,9 +197,11 @@ export function buildJetDetail(opts = {}) {
     skin.push(fairing({ x: GUN.x, z0: GUN.z0, z1: GUN.z1, rx: 0.1, ry: 0.06, skinY: topY, uv: uvTop }));          // the gun's blister, on the right shoulder (ANCHORS.gun is its muzzle)
     Object.assign(out, moving, { frame: can.frame, pilot: c.pilot, seat: c.seat, lights: lightStrips() });
   }
+  yield;
   out.skin = merge(skin); out.dark = merge(dark); out.nozzles = merge(noz); out.bores = merge(bores);
   return out;
 }
+export const buildJetDetail = whole(detailSteps);
 export const buildJetFar = () => buildJetDetail({ far: true });
 
 // The pieces put together with every moving part on its hinge: for looking at the model, and the pattern for

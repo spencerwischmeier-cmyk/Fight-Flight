@@ -56,8 +56,9 @@ const CAN = K.hood({ topY, z0: -4.5, z1: 0.5, crown: [-2.6, 0.98], wide: [-2.95,
 const BOW_Z = -3.5, HEAD_Z = -2.75;
 const HEAD = [0, topY(HEAD_Z, 0) + 0.25, HEAD_Z];
 
-export function build({ far = false } = {}) {
+export function* steps({ far = false } = {}) {
   const skin = K.fuselage(BODY, { rings: far ? 10 : 44, cols: far ? 9 : 25, capCols: far ? 9 : 61, uvTop, uvBottom, pipes: far ? null : { xs: [0], y: ENGINE_Y, r: 0.46 } });
+  yield;
   const dark = [], lights = [], hinges = {}, drives = {}, out = {};
   const Kc = far ? 2 : 12;
   const keep = (name, part, drive) => {
@@ -67,6 +68,7 @@ export function build({ far = false } = {}) {
   };
 
   for (const s of [1, -1]) {
+    yield;
     const side = s > 0 ? 'R' : 'L';
     // the wing in two panels that meet inside the boom: flap inboard, aileron outboard.
     // (hinge axes are turned so a positive angle puts the trailing edge DOWN on both sides)
@@ -92,10 +94,12 @@ export function build({ far = false } = {}) {
     // Each hinge runs up its surface. A positive angle swings the trailing edge to the RIGHT on both: up and out on
     // the right-hand surface, down and in on the left. So yaw drives both the same way and pitch drives them
     // opposite ways: stick back lifts both trailing edges (the tail is pushed down), yaw right swings both right.
+    yield;
     if (!far) skin.push(...K.fillet({ body: K.podBody(BOOM(s)), at: finAt(s), normal: finNormal(s), from: 0, r: 0.1, out: 0.18, to: RUDDERVATOR.a - 0.02, K: Kc, M: 3, uvUp: top, uvDown: top }));
     keep('ruddervator' + side, fin, { pitch: 20 * DEG * s, yaw: 15 * DEG, max: 28 * DEG });
 
     // a scoop on each shoulder of the pod, rounder than a box, sinking back into the body
+    yield;
     const it = K.intake({
       join: far ? null : { body: BODY, inner: 180, r: 0.1 }, sign: s, centre: [0.64, 0.14], half: [0.21, 0.3], square: 0.6, lean: 0.02, rakeFrom: [0.5, 0.4], rake: [0.5, 0.3], uv: uvTop, n: far ? 6 : 20, probe: far ? 0 : 5,
       outer: far ? [[-1.85, 1.0, 1], [0.5, 0.5, 0]] : [[0.5, 0.5, 0], [-0.3, 0.88, 0], [-1.0, 1.02, 0.3], [-1.5, 1.01, 0.7], [-1.82, 1.0, 1], [-1.89, 0.985, 1], [-1.91, 0.95, 1], [-1.87, 0.9, 1], [-1.7, 0.88, 0.9]],
@@ -132,10 +136,13 @@ export function build({ far = false } = {}) {
     skin.push(K.fairing({ x: 0.15, z0: -4.6, z1: -3.2, rx: 0.09, ry: 0.06, skinY: bottomY, up: -1, uv: uvBottom }));       // (kept inside the nose's width all the way)
   }
 
+  yield;
   const nz = K.nozzle({ x: 0, y: ENGINE_Y, start: 1.75, exit: EXIT, r0: 0.5, r1: 0.38, pipeEnd: 0.95, petals: 12, tail: TAIL_Z, n: far ? 8 : 24, far });
   dark.push(...nz.dark);
   const shell = nz.shell, materials = {};      // (its petals open and shut with the thrust in the pipe's own material: withPetals in src/jet.js)
+  yield;
   const can = K.canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.032, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: uvTop, far });
+  yield;
   const c = K.crew({ head: HEAD, hood: CAN });
   if (can.fairing) skin.push(can.fairing);
   if (!far) dark.push(...K.probes(BODY, [-5.1, -4.8]), ...K.muzzle({ x: 0.15, y: bottomY(-4.4, 0.15) - 0.03, z: -4.5, r: 0.03, trough: 0.4, skinY: bottomY, up: -1 }),
@@ -177,3 +184,5 @@ export function build({ far = false } = {}) {
   };
   return out;
 }
+// (in one go, or a piece at a time while the game runs: src/aircraft/index.js, stages)
+export const build = K.whole(steps);

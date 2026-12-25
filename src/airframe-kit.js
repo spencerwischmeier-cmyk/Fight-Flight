@@ -26,6 +26,9 @@ const neg3 = a => [-a[0], -a[1], -a[2]];
 // and is looked at from ten metres). Counts below `from` are the far-off shapes' and stay as they are. While GRADE.plain is
 // set the kit builds as it did before: that shape is what a friend's is thinned from (buildAircraft(id, { plain: true })).
 export const GRADE = { plain: false };
+// An aircraft's shape is a generator that stops for breath between its parts. `whole` makes the plain function of it that
+// builds it in one go; src/aircraft/index.js (stages) takes `.steps` and builds one part a frame.
+export const whole = steps => Object.assign(opts => { const run = steps(opts); let r; do r = run.next(); while (!r.done); return r.value; }, { steps });
 const finer = (n, from, k) => (n >= from && !GRADE.plain ? Math.round(n * k) : n);
 export const DARK_UV = () => [0.985, 0.985];          // the dark corner of the paint sheet
 
