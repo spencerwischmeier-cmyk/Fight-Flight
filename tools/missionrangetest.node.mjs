@@ -2,7 +2,7 @@
 // the real mission wiring behind a stand-in page, over the real Kiln Head, each aircraft with its own fighting
 // numbers fitted the way the arsenal fits them. The stand-in flies at the nearest target, fires a missile whenever
 // it has a lock and a rail, turns away close in and comes round again; with no missiles left it strafes.
-// usage: node tools/missionrangetest.node.mjs [all: fly all nine and print the table] [flights of each, default 1]
+// usage: node tools/missionrangetest.node.mjs [all: fly all nine and print the table] [flights of each, default 1] [level, default normal]
 import * as THREE from 'three';
 import { Flight } from '../src/flight.js';
 import { Combat, PLAYER_TARGET } from '../src/combat.js';
@@ -17,7 +17,7 @@ globalThis.document = { getElementById: id => els.get(id) ?? (els.set(id, el()),
 const { game, emit, on } = await import('../src/game.js');
 const { install } = await import('../src/missions.js');
 
-const dt = 1 / 60, all = process.argv[2] === 'all', flights = +(process.argv[3] ?? 1);
+const dt = 1 / 60, all = process.argv[2] === 'all', flights = +(process.argv[3] ?? 1), level = ['easy', 'normal', 'hard'].includes(process.argv[4]) ? process.argv[4] : 'normal';
 let fails = 0;
 const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, extra); };
 function seed(n) { Math.random = () => { n = (n + 0x6D2B79F5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -27,7 +27,7 @@ const flight = new Flight({ pitch: 0 });
 const world = { noise: null, cloudAt: () => 0, cloudBetween: () => 0, reset: false };
 const combat = new Combat({ jet: { far: {}, paint: { map: null, orm: null }, scene: new THREE.Scene() }, world, flight });
 combat.onEvent = (name, a, b, c) => emit(name, a, b, c);
-combat.setEnabled(false); combat.setLevel('normal');
+combat.setEnabled(false); combat.setLevel(level);
 const kept = new Map();
 const isles = buildIslands(), G = (x, z) => heightAt(isles, x, z);
 Object.assign(game, {

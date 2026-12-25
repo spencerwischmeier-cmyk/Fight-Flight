@@ -7,7 +7,9 @@ export const POINTS = { fighter: 500, drone: 300, heavy: 900, ace: 1500, cargo: 
 export const SHIP = { cargo: true, escort: true };       // the kinds that are sunk, not shot down
 // Ground targets are scored apart from jets and ships (a missile site is not a missile kill): by what they are.
 export const TARGETS = { gun: 600, missile: 700, radar: 500, fuel: 400 };
-export const SCORE = { gun: 250, clear: 2000, second: 10, damage: 4, loss: 1000, leak: 750 };
+// (ward: each transport brought across, in an escort; seen: each time a radar gets a good look at the jet on a low
+// run, and unseen: the bonus for reaching the target without that happening once)
+export const SCORE = { gun: 250, clear: 2000, second: 10, damage: 4, loss: 1000, leak: 750, ward: 1200, seen: 500, unseen: 1500 };
 // The words for whatever must not get through in a mission: bombers unless the mission says otherwise (`through`).
 const BOMBERS = { one: 'A bomber', many: 'bombers', row: 'Bombers through', why: 'Too many bombers got through' };
 export const leakWords = mission => mission?.through ?? BOMBERS;
@@ -71,8 +73,9 @@ export function clock(seconds) {
 // To add a kind ('protect' a friend, 'targets' on the ground or at sea), add an entry here. It is called as
 // (the objective's data, the phase's counts, facts): `facts` is whatever src/missions.js reads from the game each
 // frame, so it can carry the friend's health or the targets left.
-const P = { done: 0, total: 0, complete: false, left: undefined, failed: undefined };       // one answer, used again each frame
-const answer = (done, total, complete, left, failed) => { P.done = done; P.total = total; P.complete = complete; P.left = left; P.failed = failed; return P; };
+//   far           for a place to reach or to get away from, the metres still to go (shown in kilometres)
+const P = { done: 0, total: 0, complete: false, left: undefined, failed: undefined, far: undefined };       // one answer, used again each frame
+const answer = (done, total, complete, left, failed, far) => { P.done = done; P.total = total; P.complete = complete; P.left = left; P.failed = failed; P.far = far; return P; };
 export const OBJECTIVES = {
   destroyAll: (o, st) => answer(Math.min(st.kills, st.total), st.total, st.pending.length === 0 && (st.kills >= st.total || st.alive === 0)),
   destroy: (o, st) => answer(Math.min(st.kills, o.count), o.count, st.kills >= o.count),
@@ -98,8 +101,23 @@ export const OBJECTIVES = {
     const all = run?.sites ?? 0;
     return answer(Math.min(run?.wrecked ?? 0, all), all, !placing && (f?.targets ?? 0) === 0);
   },
+  // see the transports along their way: this phase is over when the convoy has come `to` of it (1: all the way
+  // across). facts.convoy is { alive, total, along, length, speed }; with none left the mission is lost. The clock
+  // shown is the time until they are across, however many phases that takes.
+  escort: (o, st, f) => {
+    const c = f?.convoy;
+    if (!c) return answer(0, 0, false);
+    return answer(c.alive, c.total, c.alive > 0 && c.along >= (o.to ?? 1) * c.length, Math.max(0, (c.length - c.along) / c.speed), c.alive > 0 ? undefined : 'convoy');
+  },
+  // come within `within` metres of the mission's place, or get `beyond` metres away from it. facts.range is how
+  // far off the jet is over the ground; the readout counts the kilometres down.
+  reach: (o, st, f) => answer(0, 0, !f?.dead && (f?.range ?? Infinity) <= o.within, undefined, undefined, Math.max(0, (f?.range ?? 0) - o.within)),
+  escape: (o, st, f) => answer(0, 0, !f?.dead && (f?.range ?? 0) >= o.beyond, undefined, undefined, Math.max(0, o.beyond - (f?.range ?? 0))),
 };
+// Metres still to go as the readout says it: whole tenths under three kilometres, halves further off.
+export const km = m => `${(m < 3000 ? Math.ceil(m / 100) / 10 : Math.round(m / 500) / 2).toFixed(1)} km`;
 
+const TALLIED = ['time', 'kills', 'gunKills', 'killPoints', 'friendKills', 'friendSunk', 'friendWrecks', 'sunk', 'shipPoints', 'wrecked', 'sitePoints', 'damage', 'losses', 'leaks', 'wards', 'wardsLost', 'seen', 'unseen'];
 // One flight of one mission. `io` is how it acts on the game; every part of it is optional:
 //   spawn(group)      send in a group of enemies; returns how many actually went in (the sky can be full)
 //   ships(group)      put a group's ships on the sea ({ ships: [kinds], run, side, speed })
@@ -110,9 +128,15 @@ export const OBJECTIVES = {
 //   friends(f)        send in a phase's friendly aircraft ({ n, bearing, distance, height, hold }); returns how many came
 //   friendsHome()     the friends this mission sent turn for home
 //   resupply()        a phase is done: re-arm the jet and patch it up
+//   keep()            whatever the page wants back if the mission is taken up again from here (see `checkpoint`)
 //   end(result)       the mission is over: { won, why, time, kills, gunKills, killPoints, damage, losses }
+//
+// Checkpoints (round 9). A mission marked `checkpoints: true` notes how things stood as each phase after the first
+// began (and, inside a long phase, at each of its `checks`, in seconds): `run.checkpoint`. Hand that to a new run
+// (`from`) and it takes the mission up there: the score, the time and the damage so far come with it, and the
+// lives are given afresh. Such a flight says `resumed`, and cannot be ranked S.
 export class MissionRun {
-  constructor(mission, io = {}, level = 'normal') {
+  constructor(mission, io = {}, level = 'normal', from = null) {
     this.mission = mission; this.io = io;
     this.lim = limits(mission, level);   // lives, time and leaks allowed at this difficulty
     this.leaks = 0;                 // bombers that got through
@@ -127,10 +151,38 @@ export class MissionRun {
     this.sites = 0; this.placed = {};       // ground targets put down so far, in all and of each kind
     this.wrecked = 0; this.sitePoints = 0;  // and those destroyed
     this.damage = 0; this.losses = 0;
+    this.wards = 0; this.wardsLost = 0;     // the transports of an escort: how many set out, and how many were shot down
+    this.seen = 0; this.unseen = false;     // a low run: times a radar got a good look at the jet, and whether the target was reached without one
     this.over = false; this.result = null;
-    this.shown = { text: '', done: 0, total: 0, left: undefined };      // the objective as last shown
+    this.shown = { text: '', done: 0, total: 0, left: undefined, far: undefined };      // the objective as last shown
     this._dmg = 0; this._warned = false;
+    this.checkpoint = null; this.resumed = false; this._lossesWere = 0; this._from = null;
+    if (from) {
+      const t = from.tally;
+      for (const k of TALLIED) if (t[k] != null) this[k] = t[k];
+      this.sites = t.sites; this.placed = { ...t.placed };
+      this.checkpoint = from; this.resumed = true; this._lossesWere = this.losses; this._from = from;
+      this.phase = from.phase - 1;
+    }
   }
+
+  // How things stand, for taking the mission up again from here.
+  _mark(at = 0) {
+    if (!this.mission.checkpoints || (this.phase === 0 && !at)) return;
+    const tally = { sites: this.sites, placed: { ...this.placed } };
+    for (const k of TALLIED) tally[k] = this[k];
+    this.checkpoint = { id: this.mission.id, phase: this.phase, at, tally, keep: this.io.keep?.() ?? null };
+  }
+
+  // One of the transports being escorted was shot down. (The last of them ends the mission: see OBJECTIVES.escort.)
+  wardDown(left, name = 'A transport') {
+    if (this.over) return;
+    this.wardsLost++;
+    if (left > 0) this.io.notice?.({ kind: 'bad', toast: `${name} is down: ${left === 1 ? 'one transport' : left + ' transports'} left`, say: this.mission.calls?.ward });
+  }
+
+  // A radar has had a good look at the jet.
+  spotted() { if (!this.over) this.seen++; }
 
   // The score as it stands, for the readout while flying.
   get points() { return score(this.mission, this._tally(false)).total; }
@@ -204,9 +256,9 @@ export class MissionRun {
     // damage is added up as it is taken; a repair does not hand it back
     if (facts.damage > this._dmg) this.damage += facts.damage - this._dmg;
     this._dmg = facts.damage;
-    this.losses = Math.max(this.losses, facts.losses);
+    this.losses = Math.max(this.losses, this._lossesWere + facts.losses);      // (a mission taken up from a checkpoint has its lives again: only this flight's count against them)
     const lim = this.lim;
-    if (this.losses > lim.lives) return this._end(false, 'down');
+    if (facts.losses > lim.lives) return this._end(false, 'down');
     if (lim.time && this.time >= lim.time) return this._end(false, 'time');
     if (lim.time && !this._warned && lim.time - this.time <= 60) {       // a mission against the clock: say when it is nearly up
       this._warned = true;
@@ -219,10 +271,12 @@ export class MissionRun {
         if (this.gap > 0) return;
         this._begin(this.phase + 1);
       }
-      const ph = m.phases[this.phase], st = this.st;
+      const ph = m.phases[this.phase], st = this.st, was = st.time;
       if (!facts.dead) st.time += dt;               // a phase's own clock stops while the player is down
+      if (ph.checks) for (const t of ph.checks) if (was < t && st.time >= t) this._mark(t);
       this._send(dt, ph, st, facts);
       const p = OBJECTIVES[ph.objective.type](ph.objective, st, facts, this);
+      if (ph.objective.type === 'reach' && p.complete && !this.seen) this.unseen = true;
       this._show(ph.goal, p);
       if (p.failed) return this._end(false, p.failed);
       if (!p.complete) return;
@@ -247,6 +301,19 @@ export class MissionRun {
       cargo: pending.reduce((n, g) => n + (g.ships ? g.ships.filter(k => k === 'cargo').length : 0), 0), sunk: 0,             // for 'sink'
       friends: false, mates: 0, home: false,       // the phase's friendly aircraft: sent yet, their kills, sent home
     };
+    // taken up again part of the way through a long phase: what was sent before then is not sent again, and the
+    // top-ups start at once
+    const at = this._from?.phase === i ? this._from.at : 0, st = this.st;
+    this._from = null;
+    if (at > 0) {
+      st.time = at; st.pending = st.pending.filter(g => g.at >= at); st.reT = 2;
+      st.total = st.pending.reduce((n, g) => n + g.n, 0);
+      while (ph.tips && st.tip < ph.tips.length && ph.tips[st.tip].at <= at) st.tip++;
+      this.io.notice?.({ kind: 'info', toast: ph.back ?? ph.goal });
+      return;
+    }
+    if (ph.wake) this.io.wake?.();
+    if (!this.resumed || this.checkpoint?.phase !== i) this._mark();
     if (ph.start) this.io.notice?.({ kind: 'info', ...ph.start });
   }
 
@@ -255,7 +322,7 @@ export class MissionRun {
   // sky is thinner than the phase wants it.
   _send(dt, ph, st, facts) {
     let alive = facts.alive;
-    const early = ph.objective.type !== 'survive';
+    const early = ph.objective.type !== 'survive' && ph.objective.type !== 'escort';      // (the transports set the pace of an escort)
     st.fresh = false;
     st.clear = alive === 0 ? st.clear + dt : 0;
     while (st.pending.length && (st.pending[0].at <= st.time || (early && st.clear > 1.5 && st.time > 0.1))) {
@@ -311,19 +378,19 @@ export class MissionRun {
   }
 
   _show(text, p) {
-    const s = this.shown, left = p.left == null ? undefined : Math.ceil(p.left);
-    if (s.text === text && s.done === p.done && s.total === p.total && s.left === left) return;
-    s.text = text; s.done = p.done; s.total = p.total; s.left = left;
+    const s = this.shown, left = p.left == null ? undefined : Math.ceil(p.left), far = p.far == null ? undefined : p.far < 3000 ? Math.ceil(p.far / 100) * 100 : Math.round(p.far / 500) * 500;
+    if (s.text === text && s.done === p.done && s.total === p.total && s.left === left && s.far === far) return;
+    s.text = text; s.done = p.done; s.total = p.total; s.left = left; s.far = far;
     this.io.objective?.(s);
   }
 
   _tally(won) {
-    return { won, time: this.time, kills: this.kills, friendKills: this.friendKills, friendSunk: this.friendSunk, friendWrecks: this.friendWrecks, gunKills: this.gunKills, killPoints: this.killPoints, sunk: this.sunk, shipPoints: this.shipPoints, wrecked: this.wrecked, sitePoints: this.sitePoints, damage: this.damage, losses: this.losses, leaks: this.leaks, level: this.lim.level };
+    return { won, time: this.time, kills: this.kills, friendKills: this.friendKills, friendSunk: this.friendSunk, friendWrecks: this.friendWrecks, gunKills: this.gunKills, killPoints: this.killPoints, sunk: this.sunk, shipPoints: this.shipPoints, wrecked: this.wrecked, sitePoints: this.sitePoints, damage: this.damage, losses: this.losses, leaks: this.leaks, level: this.lim.level, wards: this.wards, across: won ? this.wards - this.wardsLost : 0, seen: this.seen, unseen: this.unseen, resumed: this.resumed };
   }
 
   _end(won, why) {
     this.over = true;
-    this.result = { ...this._tally(won), why, phase: this.phase };
+    this.result = { ...this._tally(won), why, phase: this.phase, checkpoint: won ? null : this.checkpoint };
     this.io.end?.(this.result);
   }
 
@@ -343,7 +410,8 @@ export function score(mission, t) {
   const quick = t.won && mission.par ? Math.max(0, Math.round(mission.par - t.time)) * SCORE.second : 0;
   const damage = -Math.round(t.damage) * SCORE.damage, losses = -t.losses * SCORE.loss, leaks = -(t.leaks ?? 0) * SCORE.leak;
   const ships = t.shipPoints ?? 0, sites = t.sitePoints ?? 0;
-  const sub = Math.max(0, t.killPoints + ships + sites + gun + clear + quick + damage + losses + leaks);
+  const across = (t.across ?? 0) * SCORE.ward, low = !!mission.low, seen = low ? -(t.seen ?? 0) * SCORE.seen : 0, unseen = low && t.unseen ? SCORE.unseen : 0;
+  const sub = Math.max(0, t.killPoints + ships + sites + gun + clear + quick + across + seen + unseen + damage + losses + leaks);
   const L = LEVELS[t.level] ?? LEVELS.normal, total = Math.round(sub * L.score);
   const rows = [
     ['Enemies shot down', String(t.kills), t.killPoints],
@@ -358,16 +426,19 @@ export function score(mission, t) {
   if (t.friendKills) rows.splice(1, 0, ['Shot down by friends', String(t.friendKills), 0]);       // (said, and worth nothing)
   if (t.friendSunk) rows.splice(1, 0, ['Sunk by friends', String(t.friendSunk), 0]);
   if (t.friendWrecks) rows.splice(1, 0, ['Destroyed by friends', String(t.friendWrecks), 0]);
+  if (mission.convoy) rows.splice(1, 0, ['Transports across', `${t.across ?? 0} of ${t.wards || mission.convoy.n}`, across]);
+  if (low) rows.splice(1, 0, ['Seen by radar', t.seen ? `${t.seen} ${t.seen === 1 ? 'time' : 'times'}` : t.unseen ? 'Never' : 'No', seen + unseen]);
   if (mission.leaks) rows.push([leakWords(mission).row, String(t.leaks ?? 0), leaks]);
   if (L.score !== 1) rows.push([`${L.name} difficulty`, `x${L.score}`, total - sub]);
   return { total, rows };
 }
 
-// S, A, B or C for a mission that was won; null for one that was not.
-export function rank(mission, total, won) {
+// S, A, B or C for a mission that was won; null for one that was not. One taken up again from a checkpoint
+// (`resumed`) is an A at best: an S is the whole of it in one go.
+export function rank(mission, total, won, resumed = false) {
   if (!won) return null;
   const r = mission.ranks ?? {};
-  return total >= (r.S ?? Infinity) ? 'S' : total >= (r.A ?? Infinity) ? 'A' : total >= (r.B ?? Infinity) ? 'B' : 'C';
+  return !resumed && total >= (r.S ?? Infinity) ? 'S' : total >= (r.A ?? Infinity) ? 'A' : total >= (r.B ?? Infinity) ? 'B' : 'C';
 }
 
 const better = (a, b) => (a && (!b || RANKS.indexOf(a) < RANKS.indexOf(b)) ? a : b);
@@ -428,7 +499,7 @@ export function campaign(missions, saved) {
     cleared++; total += r.score; time += r.time ?? 0;
     if (r.rank in ranks) ranks[r.rank]++;
   }
-  // the letter for the whole of it: the worst rank among the seven (an S across the board is the only S)
+  // the letter for the whole of it: the worst rank of them all (an S across the board is the only S)
   const worst = cleared === rows.length ? [...RANKS].reverse().find(k => ranks[k] > 0) ?? null : null;
   // the level the whole campaign has been won at: the easiest of its missions' hardest wins (a win kept before
   // levels were noted counts as Normal's, the level the game starts on); null until every mission is cleared

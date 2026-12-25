@@ -77,9 +77,26 @@ export const LINES = {
   m4Pair: { who: 'awacs', text: 'Ember One, a friendly pair is going in on the convoy ahead of you. The warship is on them.' },
   m4PairHome: { who: 'awacs', text: 'The pair is out of missiles and heading home. The rest of the convoy is yours.' },
 
+  // ---- Mission 8, Slow Freight (written in round 9: waiting for a recording)
+  m8Brief1: { who: 'awacs', text: 'It is not over yet, Ember One. Three transports are crossing to Harrow with everything we have left, and they carry no weapons.' },
+  m8Brief2: { who: 'awacs', text: 'Flights will come at them from every side. Read your radar, choose which to meet, and meet it early.' },
+  m8Both: { who: 'awacs', text: 'Two flights at once, one from each side. Pick one and be quick.' },
+  m8Lost: { who: 'awacs', text: 'We have lost a transport. Stay close to the others.' },
+  m8Win: { who: 'awacs', text: 'The transports are over Harrow. Every crew aboard owes you one, Ember One.' },
+
+  // ---- Mission 9, Low Tide (written in round 9: waiting for a recording)
+  m9Brief1: { who: 'awacs', text: 'Ember One, Sundial. Their fuel is in a cove behind Kiln Head, and three radars watch the way in.' },
+  m9Brief2: { who: 'awacs', text: 'Stay under one hundred and fifty metres and out of their beams, and they will never know you were there.' },
+  m9Seen: { who: 'awacs', text: 'They have seen you. Get low and keep moving.' },
+  m9Out: { who: 'awacs', text: 'The fuel is burning. Everything on that island is awake now. Get out, and stay low.' },
+  m9Win: { who: 'awacs', text: 'You are clear, Ember One. They will not be going anywhere for a while.' },
+
   // ---- the end of the campaign: Sundial's closing words (written in round 4: waiting for a recording)
   mEnd1: { who: 'awacs', text: 'Ember One, Sundial. That was the last of them. The sky over the islands is quiet again.' },
   mEnd2: { who: 'awacs', text: 'Seven missions, and you saw every one through. It has been an honour. Sundial, out.' },
+
+  // (round 9: there are more than seven missions now, and there will be more: this one takes the place of mEnd2, which is kept because it is recorded)
+  mEnd3: { who: 'awacs', text: 'You saw every mission through, Ember One. It has been an honour. Sundial, out.' },
 
   // ---- proving flights: Sundial's word at the end of one (written in round 5: waiting for a recording)
   pGold: { who: 'awacs', text: 'That is a gold time, Ember One. Nothing wasted.' },
@@ -90,7 +107,7 @@ export const LINES = {
 // Lines the missions use that already had a recording before this file existed (src/sounds.js has the words).
 export const RECORDED = ['mWin', 'mLose', 'mTime', 'mMinute', 'mLastLife', 'mHalf', 'mFlawless', 'mHeavy', 'mDrones', 'mLeak', 'eAce', 'eAceDown', 'mShips', 'mAces', 'mLand', 'mSiteDown', 'eAceBreak', 'wJoin'];
 // Sundial's words on the closing screen, in order.
-export const CLOSING = ['mEnd1', 'mEnd2'];
+export const CLOSING = ['mEnd1', 'mEnd3'];
 
 // The lines still waiting for a recording, given the keys that have one: [key, who, words] each.
 export function wanted(have = []) {

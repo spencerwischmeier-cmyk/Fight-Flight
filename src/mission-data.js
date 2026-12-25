@@ -4,7 +4,7 @@
 //   id, name, place    (names are made up for this game; the places are the scenery's own islands where they fit)
 //   sky       the time of day or weather it is flown in: 'dawn', 'noon', 'dusk', 'overcast' or 'night'
 //   kind      what sort of mission it is, in one word, said here so nobody has to guess it from the first objective:
-//             'dogfight', 'defence', 'strike' or 'hold-out' (KINDS; the hangar's medals read it, the briefing shows it)
+//             'dogfight', 'defence', 'strike', 'hold-out', 'escort' or 'low run' (KINDS; the hangar's medals read it, the briefing shows it)
 //   blurb     one line for the mission list
 //   brief     what Sundial says at the briefing: keys of lines in src/mission-lines.js
 //   expect    what the player should expect, in a line or two
@@ -22,6 +22,12 @@
 //   through   the words for them when they are not bombers: { one, many, row, why }
 //   start     { out }: the player starts this many metres from the goal, pointing at it
 //   calls     radio lines for things that can happen at any time: { leak, lastLeak, win }
+//   checkpoints   true: after a loss it may be taken up again at the last phase reached (see MissionRun)
+//   convoy    an escort's transports: { n, aircraft, from: { x, z }, to: { x, z }, speed, height, armour }: metres from
+//             the goal; they fly in a straight line (src/mission-convoy.js). Losing them all loses the mission.
+//   low       a low run: { chase: { a group, bearings, most } }: the ground targets sleep, post by post (`post` on each
+//             site), until that post's radar finds the jet (src/mission-low.js); each time, a `chase` flight is sent.
+//             start.at (and a phase's own `at`, for a checkpoint) is { x, y, z, toward: { x, z } }, metres from the goal.
 //   phases    flown in order. Each has:
 //     goal       the objective as the readout shows it while flying (keep it short)
 //     plan       the same thing as the briefing lists it
@@ -30,6 +36,11 @@
 //                { type: 'sink' } (deal with every cargo ship this phase sends: sunk, or through) |
 //                { type: 'targets' } (destroy every ground target the mission has put down so far; with
 //                `kind: 'radar'`, every one of that kind: the count is the whole mission's)
+//                { type: 'escort', to } (the transports have come this share of the way) |
+//                { type: 'reach', within } (come this near the phase's `to`) | { type: 'escape', beyond } (get this far off)
+//     to, via    a low run: the place to point at ({ x, z, name }, metres from the goal), and the turns on the way to it
+//     checks     seconds into a long phase at which a checkpoint is noted; `back` is the notice when it is taken up there
+//     wake       true: everything on the ground is awake from here on
 //     groups     enemies to send in: { n, at (seconds into the phase), bearing (degrees right of the player's
 //                nose), distance, height (metres), hold (seconds before they may fire), kind, hp, toast, say }.
 //                In a mission with a goal a group can be placed by the goal instead: { run, side }: `run` metres
@@ -41,6 +52,8 @@
 //                middle of its island, or the base when that island has it; each target is moved to the nearest
 //                level ground). `beside: true` keeps a target at its place next to the one
 //                before it (fuel tanks take what stands within 130 m with them). The fight holds twelve.
+//                (in an escort, { by: 'convoy', run, side } places a group by the transports: `side` degrees right of the way
+//                they are going, `run` metres from the lead; it goes for them until the player takes it on)
 //                A group of jets may have `tough`: its armour is multiplied by this (a leader).
 //     reinforce  { keep, n, every, first, hold, bearings, kinds }: while fewer than `keep` are in the sky, send n more
 //                (or { run, sides } in place of bearings, to bring each top-up in by the goal)
@@ -58,7 +71,7 @@
 // The difficulty level (Easy, Normal, Hard) changes lives, time and leaks: see LEVELS in mission-logic.js.
 
 // The kinds of mission there are, with the word the briefing shows for each.
-export const KINDS = { dogfight: 'Dogfight', defence: 'Defence', strike: 'Strike', 'hold-out': 'Hold-out' };
+export const KINDS = { dogfight: 'Dogfight', defence: 'Defence', strike: 'Strike', 'hold-out': 'Hold-out', escort: 'Escort', 'low run': 'Low run' };
 
 export const MISSIONS = [
   // A first dogfight: weak scouts to learn on, then pairs, then a leader worth the name.
@@ -185,6 +198,7 @@ export const MISSIONS = [
   {
     id: 'salt-road', name: 'Salt Road', place: 'Kiln Head', sky: 'noon', kind: 'strike',
     blurb: 'Two supply convoys are running for Kiln Head. Sink the cargo ships.',
+    checkpoints: true,
     brief: ['m4Brief1', 'm4Brief2', 'm4Brief3'],
     expect: 'Four cargo ships in two convoys, each led by a warship with flak, guns and missiles. Fighters fly cover. The warships are worth a lot, but only the cargo ships have to go down.',
     suits: { by: 'armour', text: 'Slow and tough does well here: the warships hit hard and rockets want a steady run in.' },
@@ -227,6 +241,7 @@ export const MISSIONS = [
   {
     id: 'midnight-hold', name: 'Midnight Hold', place: 'Harrow', sky: 'night', kind: 'hold-out',
     blurb: 'Hold the night sky over the base until the relief flight arrives.',
+    checkpoints: true,
     brief: ['m5Brief1', 'm5Brief2'],
     expect: 'Three minutes. Fighters and drones come from every side and keep coming, and an ace joins for the last minute. Staying in the air matters more than the kills.',
     suits: { by: 'armour', text: 'Tough beats fast tonight: staying in the air is the whole job.' },
@@ -238,6 +253,7 @@ export const MISSIONS = [
       {
         goal: 'Hold the sky', plan: 'Hold the sky over the base for three minutes',
         objective: { type: 'survive', seconds: 180 },
+        checks: [90], back: 'Hold for ninety seconds more',       // (halfway is a checkpoint)
         groups: [
           { n: 2, kind: 'fighter', run: 7500, side: 160, height: 2800, hold: 10 },
           { n: 3, at: 22, kind: 'drone', run: 7000, side: -70, height: 2400, hold: 8, toast: 'Drones from the sea', say: 'm5Waves' },
@@ -258,6 +274,7 @@ export const MISSIONS = [
   {
     id: 'cold-morning', name: 'Cold Morning', place: 'Stonewake', sky: 'dawn', kind: 'strike',
     blurb: 'A strike post has gone up on Stonewake. Destroy it at first light.',
+    checkpoints: true,
     brief: ['m6Brief1', 'm6Brief2'],
     expect: 'Eight targets on the island: a radar on the summit, three gun sites, two missile sites and two fuel tanks. Missiles lock them like anything else; rockets and the gun work from close in. A few fighters fly cover.',
     suits: { by: 'armour', text: 'Tough and well armed does well here: there is flak all the way in.' },
@@ -297,6 +314,7 @@ export const MISSIONS = [
   {
     id: 'long-shadows', name: 'Long Shadows', place: 'Sable Reach', sky: 'dusk', kind: 'dogfight',
     blurb: 'Thorn flight, their best, is coming for Ember One. End it.',
+    checkpoints: true,
     brief: ['m7Brief1', 'm7Brief2'],
     expect: 'Three aces, one after another, then their leader with an ace on each wing and two fighters close behind: two of ours join you for that fight. An ace breaks a lock and comes at you from the side: keep turning, save your flares, and fire the moment the box turns red.',
     suits: { by: 'turn', text: 'Bring the best turning aircraft you have: every one of them is an ace.' },
@@ -331,6 +349,110 @@ export const MISSIONS = [
         start: { toast: 'Their leader, with two wingmen', say: 'mLeader' },
         tips: [{ at: 22, toast: 'The leader takes a lot of hits' }],
         done: { toast: 'Thorn flight is finished' },
+      },
+    ],
+  },
+
+  // The escort: friends who cannot fight and will not stop, and more sides than one jet can be on.
+  {
+    id: 'slow-freight', name: 'Slow Freight', place: 'Harrow', sky: 'dawn', kind: 'escort',
+    blurb: 'Three transports are crossing to Harrow. See them over the water.',
+    checkpoints: true,
+    brief: ['m8Brief1', 'm8Brief2'],
+    expect: 'Three and a half minutes, and flights from ahead, behind and both sides. They go for the transports until you take them on: a lock or a hit turns them on you. Every transport that gets across counts.',
+    suits: { by: 'speed', text: 'Fast does well here: the flights come in far apart, and you have to be at each one.' },
+    lives: 4, ranks: { S: 13000, A: 10500, B: 8000 },
+    goal: { island: 'Harrow', reach: 2600 },
+    convoy: { n: 3, aircraft: 'bw52', from: { x: -32500, z: -14500 }, to: { x: -3600, z: 700 }, speed: 160, height: 1500, armour: 300 },
+    calls: { ward: 'm8Lost', win: 'm8Win' },
+    phases: [
+      {
+        goal: 'See them across', plan: 'The first third: a flight from ahead, then drones',
+        objective: { type: 'escort', to: 0.33 },
+        groups: [
+          { n: 2, at: 3, kind: 'fighter', by: 'convoy', run: 7600, side: -35, height: 2300, hold: 8, toast: 'Two fighters ahead, on the left' },
+          { n: 3, at: 34, kind: 'drone', by: 'convoy', run: 6500, side: 95, height: 1500, hold: 5, toast: 'Drones from the right' },
+        ],
+        start: { toast: 'Stay with the transports' },
+        tips: [{ at: 14, toast: 'A lock or a hit draws them onto you' }],
+        done: { toast: 'A third of the way: re-armed' }, rest: 0,
+      },
+      {
+        goal: 'See them across', plan: 'The middle: two flights at once, one from each side',
+        objective: { type: 'escort', to: 0.67 },
+        groups: [
+          { n: 2, at: 2, kind: 'fighter', by: 'convoy', run: 7800, side: 80, height: 2200, hold: 6 },
+          { n: 2, at: 3, kind: 'fighter', by: 'convoy', run: 7800, side: -100, height: 2200, hold: 9 },
+          { n: 3, at: 42, kind: 'drone', by: 'convoy', run: 6500, side: 180, height: 1600, hold: 5, toast: 'Drones coming up behind' },
+        ],
+        start: { toast: 'Two flights at once: left and right', say: 'm8Both' },
+        done: { toast: 'Two thirds of the way: re-armed' }, rest: 0,
+      },
+      {
+        goal: 'See them across', plan: 'The last third: an ace, and whatever they have left',
+        objective: { type: 'escort', to: 1 },
+        groups: [
+          { n: 1, at: 2, kind: 'ace', by: 'convoy', run: 8000, side: 25, height: 2600, hold: 6, hp: 160 },
+          { n: 2, at: 14, kind: 'fighter', by: 'convoy', run: 7600, side: -80, height: 2200, hold: 7, toast: 'Two fighters from the left' },
+          { n: 3, at: 34, kind: 'drone', by: 'convoy', run: 6500, side: 140, height: 1600, hold: 5, toast: 'Drones behind, on the right' },
+        ],
+        start: { toast: 'An ace is coming at them head on', say: 'mAces' },
+        done: { toast: 'The transports are across' },
+      },
+    ],
+  },
+
+  // The low run: nothing to fight that cannot be left asleep. Height, the edges of three beams, one strike and away.
+  {
+    id: 'low-tide', name: 'Low Tide', place: 'Kiln Head', sky: 'overcast', kind: 'low run',
+    blurb: 'Under the radar to the fuel in the cove behind Kiln Head, and out again.',
+    checkpoints: true,
+    brief: ['m9Brief1', 'm9Brief2'],
+    expect: 'Stay under 150 metres: over that, every radar sees you. The red rings on your radar are where they see you even down low, so go round them or be quick. If one finds you, its guns wake and fighters come. Then hit the fuel and get out.',
+    suits: { by: 'speed', text: 'Fast does well here: less time in a beam, and nothing behind you can keep up.' },
+    lives: 4, par: 260, ranks: { S: 7600, A: 6200, B: 4800 },
+    goal: { island: 'Kiln Head', reach: 2600 },
+    start: { at: { x: 6500, y: 120, z: -28300, toward: { x: 5700, z: -16300 } } },
+    low: { chase: { n: 2, kind: 'fighter', distance: 7000, height: 1500, hold: 9, bearings: [140, -140], most: 2 } },
+    calls: { win: 'm9Win' },
+    phases: [
+      {
+        goal: 'Go in low', plan: 'Go in under 150 metres, round the radars, to the cove behind Kiln Head',
+        objective: { type: 'reach', within: 4200 },
+        to: { x: 0, z: 740, name: 'Fuel depot' },
+        via: [{ x: 5800, z: -16300, name: 'Way in' }, { x: 2800, z: -8600, name: 'Way in' }, { x: 4300, z: 200, name: 'Way in' }],
+        groups: [
+          { sites: [
+            { kind: 'radar', x: 2800, z: -16350, post: 'atoll', exact: true }, { kind: 'gun', x: 600, z: -17000, post: 'atoll', exact: true }, { kind: 'missile', x: 1000, z: -15700, post: 'atoll', exact: true },       // Lantern Atoll
+            { kind: 'radar', x: -600, z: -9000, post: 'west', exact: true }, { kind: 'radar', x: 6200, z: -8200, post: 'east', exact: true },       // two platforms out at sea, with a gap between their beams
+            { kind: 'radar', x: 0, z: -800, post: 'head' }, { kind: 'gun', x: 600, z: 500, post: 'head' }, { kind: 'gun', x: -500, z: 300, post: 'head' }, { kind: 'missile', x: 300, z: 450, post: 'head' },       // Kiln Head: the radar on the north cliff
+            { kind: 'fuel', x: 0, z: 700, post: 'head' }, { kind: 'fuel', x: 62, z: 700, post: 'head', beside: true }, { kind: 'fuel', x: -62, z: 700, post: 'head', beside: true },       // and the fuel in the cove on the south side
+          ] },
+        ],
+        start: { toast: 'Stay under 150 metres' },
+        tips: [{ at: 6, toast: 'Red rings on the radar: go round them' }],
+        done: { toast: 'The cove is ahead' }, rest: 0,
+      },
+      {
+        goal: 'Destroy the fuel', plan: 'Destroy the fuel tanks in the cove: one blast takes them all',
+        objective: { type: 'targets', kind: 'fuel' },
+        to: { x: 0, z: 740, name: 'Fuel depot' },
+        at: { x: 7600, y: 120, z: 1500, toward: { x: 0, z: 740 } },
+        tips: [{ at: 3, toast: 'Missiles lock the tanks' }],
+        done: { toast: 'The fuel is burning', say: 'm9Out' }, rest: 0,
+      },
+      {
+        goal: 'Get out', plan: 'Get out: everything is awake now',
+        objective: { type: 'escape', beyond: 13000 },
+        to: { x: 13500, z: 1200, name: 'Way out' },
+        at: { x: 1800, y: 120, z: 1500, toward: { x: 13500, z: 1200 } },
+        wake: true,
+        groups: [
+          { n: 2, at: 2, bearing: 150, distance: 6000, height: 1400, hold: 6, kind: 'fighter' },
+          { n: 2, at: 9, bearing: -160, distance: 6500, height: 1400, hold: 6, kind: 'fighter' },
+        ],
+        start: { toast: 'Everything is awake: stay low, boost, go' },
+        done: { toast: 'Clear of the island' },
       },
     ],
   },

@@ -264,7 +264,7 @@ export class Combat {
     this._trailsOff(e);
   }
 
-  _clearFriend(f) { f.alive = false; f.fall = 0; f.home = false; f.dead = false; f.target = null; f.burn = 0; f.pull = 0; f.aoa = 0; f.hitT = 0; this._trailsOff(f); }
+  _clearFriend(f) { f.alive = false; f.pilot = null; f.fall = 0; f.home = false; f.dead = false; f.target = null; f.burn = 0; f.pull = 0; f.aoa = 0; f.hitT = 0; this._trailsOff(f); }
 
   // ---------------------------------------------------------------- the arsenal's switches
   // How hard the fight is: 'easy', 'normal' or 'hard'. Missile agility, how often enemies fire, the damage the
@@ -601,7 +601,7 @@ export class Combat {
     else if (kind !== 'cover') kind = null;
     let n = 0;
     for (const f of this.friends) {
-      if (!f.alive || f.home) continue;
+      if (!f.alive || f.home || f.pilot) continue;
       f.order = kind; f.pickT = 0; f.runT = 0; n++;
       if (kind === 'attack') f.cooldown = Math.min(f.cooldown, 1.5);          // (and it gets on with it)
     }
@@ -621,6 +621,7 @@ export class Combat {
   // A friend for one step: it flies as an enemy jet does (_fly: bank, pull, burner; _wear: smoke when hit), picks
   // its own target, and fires real missiles and its gun at it. Hit hard, it leaves for home.
   _friend(f, dt) {
+    if (f.pilot) return f.pilot(f, dt);          // (one a mission flies itself: a transport, src/mission-convoy.js)
     const P = this.player, k = f.k, goal = _b;
     f.dist = f.pos.distanceTo(P.pos);
     // is one of the enemy's missiles coming for it? Flares, and a break across its path
@@ -1485,7 +1486,7 @@ export class Combat {
       this.explode(f.pos, 0.7);
       this._fallStart(f);
       this.toast(`${f.name} is down`, 'bad'); this.emit('friend:down', f);
-    } else if (!f.home && f.hp < f.maxHp * 0.3) { f.home = true; f.target = null; this.toast(`${f.name} is hit: heading home`, 'info'); this.emit('friend:home', f); }
+    } else if (!f.home && !f.pilot && f.hp < f.maxHp * 0.3) { f.home = true; f.target = null; this.toast(`${f.name} is hit: heading home`, 'info'); this.emit('friend:home', f); }
   }
 
   _kill(e, how = 'missile', by = null) {
