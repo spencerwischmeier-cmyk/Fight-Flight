@@ -277,7 +277,7 @@ attribute vec4 aLook;            // which picture (0 to 3), a number of its own,
 uniform sampler2D uWeather, uSkyLut;
 uniform vec3 uDrift, uSunDir, uSunLow, uAmbSky;
 uniform vec2 uSunAz;
-uniform float uAmbK, uSunK, uFill, uFade, uCloudLow, uAround;
+uniform float uAmbK, uSunK, uFill, uFade, uCloudLow, uAround, uTime;
 ${MOMENT_PARS}
 ${DUSKY}varying vec2 vPic;
 varying vec3 vSide, vSun, vAmb, vAlb, vAir;
@@ -296,7 +296,8 @@ void main() {
   // it stands upright, and leans back a little for whoever looks down on it, so that from above it is a crown and not a line
   vec3 up = normalize(mix(vec3(0.0, 1.0, 0.0), cross(right, in1), 0.72 * smoothstep(0.15, 0.85, -in1.y)));
   float bush = step(2.5, kind), wide = tall * (bush > 0.5 ? 1.55 : 0.5) * aLook.z / 228.0, side = position.x * (own < 0.5 ? 1.0 : -1.0);
-  vec3 wp = foot + right * position.x * wide + up * position.y * tall;
+  float sway = position.y * position.y * tall * 0.011 * (sin(uTime * 1.3 + foot.x * 0.021 + own * 3.0) + 0.5 * sin(uTime * 3.1 + own * 40.0));      // (the wind goes through a wood in waves)
+  vec3 wp = foot + right * (position.x * wide + sway) + up * position.y * tall;
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
   vPic = vec2((kind + 0.5 + side * 0.97) / 4.0, position.y * (bush > 0.5 ? 0.49 : 0.985) + 0.004);
   vSide = vec3(position.x * 2.0, position.y, own); vSun = vec3(dot(uSunDir, right), uSunDir.y, -dot(uSunDir.xz, normalize(in1.xz)));
