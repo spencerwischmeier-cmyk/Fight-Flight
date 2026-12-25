@@ -44,7 +44,7 @@ function fight() {
 {
   check('four kinds of ground target, two of them armed', Object.keys(SITES).join() === 'gun,missile,radar,fuel' && SITES.gun.gunRange > 0 && SITES.gun.flakRange > SITES.gun.gunRange && SITES.missile.mslRange > 0 && !SITES.radar.gunRange && !SITES.fuel.mslRange);
   const tri = siteTriangles();
-  check('site shapes are low-polygon', Object.values(tri).every(n => n > 20 && n < 300), JSON.stringify(tri));
+  check('site shapes are machines, and not dear ones', Object.values(tri).every(n => n > 400 && n < 1300), JSON.stringify(tri));
   const tris = ENEMY_KINDS.map(k => [k, buildEnemyShape(k, false).index.count / 3, buildEnemyShape(k, true).index.count / 3]);
   check('each kind\'s far-off shape is a fifth of the triangles or fewer', tris.every(([, full, far]) => far * 5 <= full && far > 60), tris.map(t => `${t[0]} ${t[2]} against ${t[1]}`).join(', '));
   check('upgrade words state the numbers the fight uses', upgradeInfo('armour', 2).includes('20%') && upgradeInfo('missiles', 3).includes(String(upgradeEffects({ missiles: 3 }).ammo)) && upgradeInfo('missiles', 1).includes('1 more press') && upgradeInfo('flares', 2).startsWith(String(upgradeEffects({ flares: 2 }).flareCount)) && upgradeInfo('engine', 1) === '', `${upgradeInfo('missiles', 3)} | ${upgradeInfo('armour', 2)} | ${upgradeInfo('flares', 2)}`);
