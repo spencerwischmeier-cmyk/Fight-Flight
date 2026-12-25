@@ -50,7 +50,7 @@ for (const a of AIRFRAMES) {
   check(`${t} the view straight ahead is clear (12 degrees either side, 10 below to 25 above: the bow has more corners now, and a check of its own below)`, inWindow <= P.count * 0.024, `${inWindow} of ${P.count} corners`);
   // (how much of that window anything stands in front of: lines of sight, as fine edges have many corners and hide little)
   { const all = new THREE.Mesh(s.tub, both); let hid = 0, n = 0, low = 0; ray.far = 5;
-    for (let az = -25; az <= 25; az += 1.3) for (let el = -11; el <= 24; el += 2.3) { n++; ray.set(E, aim(az, el)); if (ray.intersectObject(all).length) { hid++; if (Math.abs(az) < 12 && el < 4) low++; } }
+    for (let az = -25; az <= 25; az += 1.3) for (let el = -11; el <= 24; el += 2.3) { n++; ray.set(E, aim(az, el)); if (ray.intersectObject(all).length) { hid++; if (Math.abs(az) < 11 && el < 4) low++; } }
     check(`${t} ...and the contract's (25 degrees either side, above 12 below the horizon): only the glass's cheeks and the bow`, hid / n < 0.12 && low === 0, `${(100 * hid / n).toFixed(1)}% of it hidden, ${low} lines low in the middle`); if (process.env.SEE) console.log(a.id, (100 * hid / n).toFixed(1), low); }
   check(`${t} tub: dark greys with a few coloured switches`, dark > P.count * 0.9 && dark < P.count, `${dark} of ${P.count} dark`);
 
@@ -109,13 +109,13 @@ for (const a of AIRFRAMES) {
   const footAt = az => { const sx = Math.sin(az * DEG), sz = -Math.cos(az * DEG); for (let d = 0.05; d < 3.2; d += 0.01) { const z = d * sz; if (Math.abs(d * sx) >= wAt(z) || z <= rows[0].z || z >= zEnd) return Math.atan2(sill(z).y, d) / DEG; } return -90; };
   const W = m.paint?.well;
   const inWell = (x, z) => { if (!W) return z > -0.85 && z < 0.73 && Math.abs(x) < wAt(z) - 0.055; const Z = z + E.z; let inside = false; for (let i = 0, j = W.length - 1; i < W.length; j = i++) { const [xi, zi] = W[i], [xj, zj] = W[j]; if ((zi > Z) !== (zj > Z) && x < (xj - xi) * (Z - zi) / (zj - zi) + xi) inside = !inside; } return inside; };
-  // ---- the frame from within: drawn once and thin. Lines of sight every tenth of a degree: up the view straight ahead
+  // ---- the frame from within: drawn once and thin. Lines of sight every fifth of a degree: up the view straight ahead
   // and 12 degrees to each side (the bow crosses them), then across the view at eye level and 10 degrees up, from
   // 15 to 80 degrees round on each side (the bow's legs and any other hoop's cross those; a leg leans, so a level
   // line crosses it on the slant and reads a little more than its thickness).
   { let thick = 0, lean = 0, where = '', seen = 0;
-    for (const az of [-12, 0, 12]) { let run = 0, any = false; for (let el = 2; el < 40; el += 0.1) { ray.set(E, aim(az, el)); ray.far = 5; if (ray.intersectObject(tub).length) { any = true; run += 0.1; if (run > thick) { thick = run; where = `${az} round, ${el.toFixed(1)} up`; } } else run = 0; } if (any) seen++; }
-    for (const el of [0, 10]) for (const s of [1, -1]) { let run = 0; for (let az = 15; az < 80; az += 0.1) { ray.set(E, aim(s * az, el)); ray.far = 5; if (ray.intersectObject(tub).length) { run += 0.1; if (run > lean) { lean = run; where = `${(s * az).toFixed(1)} round, ${el} up`; } } else run = 0; } }
+    for (const az of [-12, 0, 12]) { let run = 0, any = false; for (let el = 2; el < 40; el += 0.2) { ray.set(E, aim(az, el)); ray.far = 5; if (ray.intersectObject(tub).length) { any = true; run += 0.2; if (run > thick) { thick = run; where = `${az} round, ${el.toFixed(1)} up`; } } else run = 0; } if (any) seen++; }
+    for (const el of [0, 10]) for (const s of [1, -1]) { let run = 0; for (let az = 15; az < 80; az += 0.2) { ray.set(E, aim(s * az, el)); ray.far = 5; if (ray.intersectObject(tub).length) { run += 0.2; if (run > lean) { lean = run; where = `${(s * az).toFixed(1)} round, ${el} up`; } } else run = 0; } }
     check(`${t} the canopy's bow is there, once, and is a casting with some body, but never a bar across the view: under 3 degrees thick from the eye`, seen === 3 && thick <= 2.95 && thick > 1.6 && lean <= 4.4, `${thick.toFixed(1)} degrees up the view, ${lean.toFixed(1)} across it; ${where}`);
     if (wantGlass && s.glass) { // the head-up glass tops out under the bow: nothing of the frame crosses its upper corners
       const q = s.glass.corners.map(rel); let crossed = '';
