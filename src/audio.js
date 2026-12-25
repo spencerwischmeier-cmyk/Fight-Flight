@@ -62,6 +62,8 @@ const RADIO = {
 // A few takes came out of the studio louder or softer than their fellows (tools/cliplab.mjs voice)
 const EVEN = { 'crwing2-1a': 0.65, 'wflak-1a': 1.6, 'wcover-1a': 1.6, 'mobjective-2a': 1.5, 'e7leader-1a': 1.5, 'd8fire-1a': 1.6, 'chescort1-1a': 1.5 };
 const SMALL = new Set(['eEngage', 'eLock', 'eHit', 'eDown', 'eFox', 'eTaunt', 'eFast', 'wFox', 'wNice', 'cloud', 'miss']);      // what is left out with the radio set to Less
+const FULL = 0.35;                           // how much of the last quarter minute may be talk before the small calls start to be left out (say)
+const THIN = new Set([...SMALL, 'evade', 'slow']), SPARE = { kill: 16, warn: 4 };      // which those are; and the calls that come less often instead, by how much (the cockpit's own voice and the alarm say "missile" every time)
 const PASSING = new Set(['flyby', 'pass', 'missilePass', 'flybyHeavy']);      // recordings of something going by: where in each it is loudest is found when it loads
 const SOUND = 330;                           // metres a second, for the pitch of what goes past
 // The recorded loops (round 6): each is two sources that cross-fade over FADE seconds, the next one booked up to
@@ -129,6 +131,7 @@ export class Sound {
     this.clock = 0;                    // seconds of game sound, for cooldowns
     this.clips = new SoundStore({ decode: (bytes, dull) => this._decode(bytes, dull), onReady: (kind, file, buf) => { if (this.passing.has(file)) this.peaks.set(file, loudestAt(buf)); } });
     this.passing = new Set([...PASSING].flatMap(k => SFX[k]?.files ?? []));
+    this.filled = 0;                   // how much of the last quarter minute somebody was talking (0 to 1)
     this.packs = [];                   // the missions' packs of lines held now (see _expect)
     this.cool = {};                    // line or effect name → when it may be used again
     this.last = {};                    // name → which take or line played last, so the next differs
@@ -682,9 +685,13 @@ export class Sound {
     const group = VOICE[key] ?? (o.text ? { who: o.who ?? 'awacs', lines: [[o.text]], words: true } : null);
     if (!group || !this.ctx || !this.level.voices || this.paused) return false;
     if (this.level.chatter === 'less' && SMALL.has(key)) return false;
+    // (a radio that never stops is not listened to: the busier it has been, the fewer of the small calls are made, and "Bandit
+    // down" is said for one in two or three of a string; the tick in the headset still marks each)
+    const over = Math.max(0, this.filled - FULL);
+    if (over > 0 && THIN.has(key) && Math.random() < over * 4) return false;
     if ((this.cool[key] ?? -1e9) > this.clock) return false;
     if (o.chance != null && Math.random() > o.chance) return false;
-    this.cool[key] = this.clock + (o.every ?? 4);
+    this.cool[key] = this.clock + (o.every ?? 4) * (1 + (SPARE[key] ?? 0) * over);
     const ch = group.who === 'jet' ? this.cockpit : this.radio;
     if (ch.queue.length > 3) ch.queue.shift();
     const at = this.clock + (o.wait ?? 0);
@@ -1048,7 +1055,7 @@ export class Sound {
     const m = s.camera.matrixWorld.elements;
     this.ear.x = m[12]; this.ear.y = m[13]; this.ear.z = m[14]; this.ear.rx = m[0]; this.ear.ry = m[1]; this.ear.rz = m[2];
     if (this.clock >= this.engineAt) { this.engineAt = this.clock + 0.05; this._engineUpdate(s); }
-    this._channel(this.radio); this._channel(this.cockpit);
+    this._channel(this.radio); this._channel(this.cockpit); this.filled += ((this.radio.cur ? 1 : 0) - this.filled) * Math.min(1, dt / 15);
     if (s.started && this.clock >= (this.foreseeAt ?? 0)) { this.foreseeAt = this.clock + 1; this._foresee(s); }
     if (!s.started) { this._duck(false); this.chatter.flying = false; this.air.quiet = 0; return; }
     if (this.movers.length) this._follow(dt);

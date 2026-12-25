@@ -13,6 +13,7 @@ Everything heard is in `src/audio.js` (`game.sound`). What clips there are, how 
 - `node tools/enginelab.mjs [chase|cockpit] [out.wav]`: the ten engines one after another, how loud, how high, how much they flutter. `node tools/cliplab.mjs sfx|voice [names]`: every
   recording by itself, to put a new one where its fellows are (`TRIM`, `LOOP`, `EVEN`). `node tools/enginetest.node.mjs` holds both to account.
 - `node tools/soundweighttest.node.mjs`: what it weighs (below). `tools/soundweight.chrome.mjs`: the same store in a real browser on a bare page, a few seconds.
+- `tools/soundlive.chrome.mjs`: the real game with its drawing switched off (every WebGL draw call does nothing), so the machine is free for the sound: the store, the new effects, a duel's lines, another engine.
 - `node tools/soundtest.mjs [brief]` is the browser's word on it (Chrome queue).
 - The chip has the browsers' own compressor in it, make-up gain and all: 3 dB on the limiter, 11 on each radio. Not an exact copy of a phone: levels agree, tone colour is not judged.
 
@@ -121,8 +122,12 @@ somewhere to go), 16 sound nodes more that are always there (92, was 76), a pass
 `Chatter` watches the flight and asks for a word: first one down, three in a row, five without a scratch, light on missiles, a long chase, a near miss, low
 flying, the gorge, a storm, hurt, home, quiet, and more. It speaks only when the radio has been silent 1.3 s with nothing waiting and no missile coming, 14 s after its
 last word (Less: 75 s, and only topics marked `less`), never a line it has said in ten minutes. Priority 0.5, so any real call cuts in. A line that is
-not recorded is not said. In a hot fight the radio is never silent (98 lines in four minutes in the test's fight), so a word about a kill or a near miss may
+not recorded is not said. In a hot fight the radio is seldom silent, so a word about a kill or a near miss may
 take the place of the plain call ("Bandit down"): `instead`, asked by `Sound.event`. Setting: Radio voices Full / Less / Off (`setVoices('less')`, store key `chatter`); Less also drops the enemy's small talk (`SMALL`).
+
+**Room on the radio** (`filled`, `FULL`, `THIN`, `SPARE`, round 12): when somebody has talked for more than about a third of the last quarter minute, the small calls (`THIN`) start to be left out, and
+"Bandit down" and "Break" come less often; the cockpit's "Missile", the alarm and the kill's tick never do. In the test's fight: talk 58% of the time (was 81), 14 seconds at most without a pause (was 81).
+A mission's own lines are not touched.
 
 To add a line: one row in `src/chatter-lines.js`, then have it recorded under its key.
 
