@@ -5,7 +5,7 @@ import { GLOSS, PANE, BLACK, GLASS } from './base-yard-kit.js';
 
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), bell = (x, m, w) => Math.exp(-(((x - m) / w) ** 2)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 export const TRADE = { yellow: [[0.44, 0.42, 0.05], [0.42, 0.36, 0.05]], green: [[0.055, 0.15, 0.065], [0.06, 0.14, 0.065]], red: [[0.29, 0.04, 0.03], [0.29, 0.045, 0.035]], brown: [[0.24, 0.13, 0.06], [0.22, 0.13, 0.07]], blue: [[0.045, 0.085, 0.19], [0.05, 0.09, 0.19]], white: [[0.42, 0.42, 0.40], [0.45, 0.45, 0.43]], orange: [[0.50, 0.15, 0.025], [0.46, 0.14, 0.025]], pilot: [[0.15, 0.17, 0.10], [0.42, 0.43, 0.42]] };
-const SKINS = [[0.42, 0.25, 0.165], [0.36, 0.20, 0.125], [0.17, 0.085, 0.05], [0.45, 0.28, 0.19]], BAND = [0.60, 0.61, 0.55], BOOT = [0.035, 0.030, 0.026], STRAP = [0.05, 0.05, 0.05], CUP = [0.55, 0.33, 0.03];
+const SKINS = [[0.42, 0.25, 0.165], [0.36, 0.20, 0.125], [0.17, 0.085, 0.05], [0.45, 0.28, 0.19]], BAND = [0.60, 0.61, 0.55], BOOT = [0.035, 0.030, 0.026], STRAP = [0.05, 0.05, 0.05], CUP = [0.55, 0.33, 0.03], SHINE = 0.7;      // (SHINE: the tape on their clothes throws the lamps' light back after dark)
 
 // one row of a table: height, how far it goes forward, back and to each side, and where its middle is. Between the rows a smooth curve
 const row = (T, t, i) => {
@@ -92,8 +92,8 @@ export function folk(K, trade, { fine = 1, pose = '', wands = false, hands = ['r
   if (some) {
     const N = best ? 20 : 9, round = t => Array.from({ length: N + 1 }, (_, i) => [t, i / N * TAU]), up = (g, a, b, n = best ? 7 : 3) => Array.from({ length: n + 1 }, (_, i) => [a + (b - a) * i / n, g(i / n)]);
     if (!pilot) {
-      for (const t of [2.75, 5.0]) { if (best) tape(K, P, round(t), 0.064, dim(vest, 0.55), 0.0075); tape(K, P, round(t), 0.050, BAND, 0.0105); }                                                   // two pale bands round him and one over each shoulder
-      if (best) for (const s of [-1, 1]) { tape(K, P, up(q => s * (0.62 + 0.28 * q * q), 2.9, 8.6), 0.045, BAND, 0.0125); tape(K, P, up(q => Math.PI - s * (0.62 + 0.28 * q * q), 2.9, 8.6), 0.045, BAND, 0.0125); }
+      for (const t of [2.75, 5.0]) { if (best) tape(K, P, round(t), 0.064, dim(vest, 0.55), 0.0075); tape(K, P, round(t), 0.050, BAND, 0.0105, SHINE); }                                                   // two pale bands round him and one over each shoulder
+      if (best) for (const s of [-1, 1]) { tape(K, P, up(q => s * (0.62 + 0.28 * q * q), 2.9, 8.6), 0.045, BAND, 0.0125, SHINE); tape(K, P, up(q => Math.PI - s * (0.62 + 0.28 * q * q), 2.9, 8.6), 0.045, BAND, 0.0125, SHINE); }
       tape(K, P, up(() => 0, 0.4, 10.4), best ? 0.010 : 0.014, dim(vest, 0.35), 0.0135);                                        // the zip
       if (best) K.box(-0.139, 0.0, 0.405, 0.47, 0.016, 0.17, dim(vest, 0.6));
       K.box(-0.02, 0.180, 0.02, 0.135, 0.06, 0.035, BLACK); if (best) { pipe(K, [[-0.035, 0.13, 0.180], [-0.037, 0.27, 0.186]], [0.007, 0.004], 5, BLACK); pipe(K, [[0.0, 0.13, 0.186], [0.05, 0.20, 0.168], [0.09, 0.33, 0.13], [0.10, 0.42, 0.11]], [0.004, 0.004, 0.004, 0.004], 4, BLACK); K.box(0.132, 0.10, 0.40, 0.455, 0.022, 0.038, BLACK); }
@@ -113,7 +113,7 @@ export function folk(K, trade, { fine = 1, pose = '', wands = false, hands = ['r
   // helmet: a shell with a dark rubber edge, lower at the back than over the eyes
   const cap = skin(K, SHELL, R([0, 2.5, 4.5, 6], [0, 1, 2.5, 4, 5, 6], [0, 0.9, 1, 2, 3, 3.6, 4.2, 5, 6]), R(5, 8, 18), (y, a, t) => (t < 0.9 && some ? STRAP : dim(hat, 0.8 + 0.25 * smooth(0.13, 0.25, y))), { e: 0.95, a: pilot ? GLOSS : 0 });
   skin(K, [[pilot ? 0.035 : 0.06, -0.02, 0.118, 0.090], [0.10, -0.02, 0.124, 0.096], [0.135, -0.02, 0.127, 0.098]], 1, R(3, 4, 10), y => dim(hat, 0.62 + 4 * (y - 0.06)), { from: Math.PI * 0.5, to: Math.PI * 1.5, a: pilot ? GLOSS : 0 });      // the flap at his nape
-  if (best) { tape(K, cap, Array.from({ length: 13 }, (_, i) => [4.6 * Math.sin(i / 12 * Math.PI) + 0.9, i < 6.5 ? 0 : Math.PI]).slice(0, 13), 0.03, BAND, 0.003); }
+  if (best) { tape(K, cap, Array.from({ length: 13 }, (_, i) => [4.6 * Math.sin(i / 12 * Math.PI) + 0.9, i < 6.5 ? 0 : Math.PI]).slice(0, 13), 0.03, BAND, 0.003, SHINE); }
   if (some) {
     // goggles: a black frame that lies on the face, glass in it, a strap round the helmet
     if (best) skin(K, [[0.086, 0.094, 0.05, 0.078, 0.004], [0.092, 0.110, 0.05, 0.088, 0.004], [0.142, 0.113, 0.05, 0.090, 0.004], [0.150, 0.100, 0.05, 0.080, 0.004]], 1, best ? 14 : 8, () => STRAP, { from: -1.35, to: 1.35, e: 0.9 });
@@ -129,7 +129,7 @@ export function folk(K, trade, { fine = 1, pose = '', wands = false, hands = ['r
   for (const [j, s] of [[2, -1], [4, 1]]) {
     const mir = T => T.map(r => [r[0], r[1], r[2], r[3], r[4] ?? 0, -s * (r[5] ?? 0)]), fold = (a, y) => 0.0045 * Math.sin(y * 150 + 1.8 * Math.sin(a + k) + s) * (bell(y, -0.25, 0.07) + 0.5 * bell(y, -0.06, 0.05)), fold2 = (a, y) => 0.0038 * Math.sin(y * 165 + 2 * Math.sin(a + k * 2)) * (bell(y, -0.02, 0.06) + 0.8 * bell(y, -0.21, 0.04));
     K.bone = base + j; skin(K, mir(UPPER_ARM), R([2, 5.5, 8.4], [1, 2.4, 5, 7, 8.4], 1.25), R(4, 6, 11), (y, a) => dim(sleeve, (1 - 0.38 * bell(Math.sin(a), -s, 0.7) * smooth(-0.2, -0.03, y)) * (best ? 1 + 26 * fold(a, y) : 1)), { press: best ? fold : null });
-    if (best && !pilot) { const Q = (t, g) => [Math.cos(g) * 0.0635, -0.115 + (t - 1) * 0.05, Math.sin(g) * 0.0605 - s * 0.002]; tape(K, Q, Array.from({ length: 13 }, (_, i) => [1, i / 12 * TAU]), 0.045, BAND, 0.002); }
+    if (best && !pilot) { const Q = (t, g) => [Math.cos(g) * 0.0635, -0.115 + (t - 1) * 0.05, Math.sin(g) * 0.0605 - s * 0.002]; tape(K, Q, Array.from({ length: 13 }, (_, i) => [1, i / 12 * TAU]), 0.045, BAND, 0.002, SHINE); }
     K.bone = base + j + 1; skin(K, FOREARM, R([1, 5.3], [0.8, 3, 5, 6.4], 1.3), R(4, 6, 11), (y, a) => dim(sleeve, best ? (1 + 26 * fold2(a, y)) * (0.8 + 0.2 * smooth(-0.262, -0.22, y)) : 1), { press: best ? fold2 : null });
     if (some) glove(K, s, wands ? 'grip' : hands[s < 0 ? 0 : 1], hand, fine); else skin(K, [[-0.40, 0.022, 0.022, 0.012], [-0.33, 0.044, 0.042, 0.020], [-0.25, 0.034, 0.034, 0.028]], 0.5, 4, () => hand);
     if (wands) { const v = -s * 0.026; K.turn(0.02, v, [[0, -0.44], [0.034, -0.43], [0.030, -0.40], [0.019, -0.385], [0.018, -0.24], [0, -0.235]], best ? 10 : 6, BLACK); K.turn(0.02, v, [[0, -0.80], [0.018, -0.795], [0.026, -0.77], [0.031, -0.43]], best ? 12 : 7, [1, 0.16, 0.03], 1); }
@@ -142,7 +142,7 @@ export function folk(K, trade, { fine = 1, pose = '', wands = false, hands = ['r
     K.bone = base + j + 1; skin(K, SHIN, R([1, 7.6], [0, 1, 3.4, 5.4, 7.6], 1.25), R(5, 7, 13), (y, a) => dim(cloth, (0.7 + 0.3 * smooth(-0.40, -0.35, y)) * (best ? 1 + 34 * f2(a, y) : 1)), { press: best ? f2 : null });
     skin(K, SHOE, R([1, 3, 6.6], [1, 2.4, 4.4, 7], 1), R(5, 7, 13), (y, a) => (y < -0.434 ? dim(BOOT, 0.55) : dim(BOOT, 1 + 0.5 * bell(Math.cos(a), 1, 0.3) * bell(y, -0.415, 0.02))), { e: 0.86 });
     if (best) for (let q = 0; q < 4; q++) K.box(0.092 - q * 0.013, 0, -0.392 + q * 0.012, -0.386 + q * 0.012, 0.012, 0.052 - q * 0.003, dim(BOOT, 1.9));      // laces
-    if (best && !pilot) { const Q = (t, g) => [Math.cos(g) * (Math.cos(g) > 0 ? 0.0755 : 0.087), -0.20 + (t - 1) * 0.05, Math.sin(g) * 0.0785]; tape(K, Q, Array.from({ length: 13 }, (_, i) => [1, i / 12 * TAU]), 0.045, BAND, 0.002); }
+    if (best && !pilot) { const Q = (t, g) => [Math.cos(g) * (Math.cos(g) > 0 ? 0.0755 : 0.087), -0.20 + (t - 1) * 0.05, Math.sin(g) * 0.0785]; tape(K, Q, Array.from({ length: 13 }, (_, i) => [1, i / 12 * TAU]), 0.045, BAND, 0.002, SHINE); }
   }
   K.bone = base;
 }
