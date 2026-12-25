@@ -438,11 +438,26 @@ export class Flight {
     this.pos.add(this.shift);
   }
 
+  // The walls know the jet as a point with room under it, and a sheer face can be five metres from that point: half a wing deep.
+  // So feel all round for rock at the jet's own height, a wing and a little more away, and step off from it.
+  _elbow() {
+    const P = this.pos, g = this.ground, W = 11; let moved = false;
+    for (let n = 0; n < 6; n++) {
+      let x = 0, z = 0;
+      for (let i = 0; i < 8; i++) { const c = Math.cos(i * Math.PI / 4) * W, s = Math.sin(i * Math.PI / 4) * W; if (g(P.x + c, P.z + s) > P.y - 3) { x -= c; z -= s; } }
+      const l = Math.hypot(x, z);
+      if (l < 1) return moved;
+      P.x += x / l * 2.5; P.z += z / l * 2.5; moved = true;
+    }
+    return moved;
+  }
+
   // Ask the rock to hold the jet off, and note what it did: moved the jet means touching.
   _rub(r) {
     const P = this.pos;
     r.at.copy(P); r.way.copy(this.path);
     r.on = !!this.walls(this);
+    if (this.rocky && this.ground && this._elbow()) r.on = true;
     if (!r.on) return;
     const x = P.x - r.at.x, y = P.y - r.at.y, z = P.z - r.at.z, l = Math.hypot(x, y, z);
     if (l < 1e-3) { r.on = false; return; }

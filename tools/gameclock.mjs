@@ -30,3 +30,10 @@ export async function gameClock(page) {
     async shot(path, type = 'jpeg') { await page.evaluate(() => window.__clock.light(true)); await page.screenshot(type === 'png' ? { path } : { path, type, quality: 86 }); await page.evaluate(() => window.__clock.light(false, 1)); },
   };
 }
+// The jet put in the gorge at 250 m/s, `short` metres short of its wall and going at `angle` to it (radians; 0 is along it).
+export const intoRock = (page, angle, short) => page.evaluate((angle, short) => {
+  const G = window.__game, f = G.flight, L = G.scenery.gorge, H = G.scenery.heightAt, p = L[30], nx = -Math.sin(p.heading), nz = Math.cos(p.heading);
+  let d = 60; while (d < 400 && H(p.x + nx * d, p.z + nz * d) < 70) d += 4;
+  const a = p.heading + angle, x = Math.cos(a), z = Math.sin(a);
+  f.levelOut(); f.pos.set(p.x + nx * d - x * short, 100, p.z + nz * d - z * short); f.heading = Math.atan2(-x, -z); f.pitch = f.bank = 0; f._sync(); f.path.copy(f.forward); f.speed = 250; G.combat.player.damage = 0; G.combat.player.invuln = 0; G.combat.player.dead = false; window.__rumble = 0;
+}, angle, short);

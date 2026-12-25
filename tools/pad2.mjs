@@ -3,7 +3,7 @@ import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
-import { gameClock } from './gameclock.mjs';
+import { gameClock, intoRock } from './gameclock.mjs';
 fs.mkdirSync('shots', { recursive: true });      // screenshots land here
 const root = path.resolve(import.meta.dirname, '..'), threeDir = path.resolve(import.meta.dirname, '../node_modules/three/build');
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
@@ -110,16 +110,11 @@ await set(6, false); await set(7, false); await page.evaluate(() => { window.__p
 check('R2+L2 in a turn is a high-G turn', hg.highG > 0.8 && hg.v < v0 - 30, `speed ${v0} -> ${hg.v} m/s, ${JSON.stringify(hg)}`);
 // ---- the gorge: along its wall at a slant. The rock costs armour, throws sparks and is felt in the hands; then head on, and it is the end
 await page.evaluate(() => { window.__pad.vibrationActuator = { type: 'dual-rumble', playEffect: (t, e) => { window.__rumble = Math.max(window.__rumble ?? 0, e.strongMagnitude); return Promise.resolve(); }, reset: () => Promise.resolve() }; });
-const intoRock = (angle, short) => page.evaluate((angle, short) => {
-  const G = window.__game, f = G.flight, L = G.scenery.gorge, H = G.scenery.heightAt, p = L[30], nx = -Math.sin(p.heading), nz = Math.cos(p.heading); let d = 60; while (d < 400 && H(p.x + nx * d, p.z + nz * d) < 70) d += 4;
-  const a = p.heading + angle, x = Math.cos(a), z = Math.sin(a);
-  f.levelOut(); f.pos.set(p.x + nx * d - x * short, 100, p.z + nz * d - z * short); f.heading = Math.atan2(-x, -z); f.pitch = f.bank = 0; f._sync(); f.path.copy(f.forward); f.speed = 250; G.combat.player.damage = 0; G.combat.player.invuln = 0; G.combat.player.dead = false; window.__rumble = 0;
-}, angle, short);
-await intoRock(0.3, 120); const hitRock = await clock.until('window.__game.combat.player.damage > 0', 3); await sleep(60);
+await intoRock(page, 0.3, 120); const hitRock = await clock.until('window.__game.combat.player.damage > 0', 3); await sleep(60);
 await clock.shot('shots/pad-rock.jpg');
 const rub = await page.evaluate(() => { const G = window.__game, c = G.combat; return { armourLost: c.player.damage, dead: c.player.dead, sparks: c.parts.filter(p => p.alive && p.kind === 'spark').length, dust: c.parts.filter(p => p.alive && p.kind === 'dust').length, rumble: +(window.__rumble ?? 0).toFixed(2), rocky: G.flight.rocky, toast: document.getElementById('toast')?.textContent }; });
 check('a wing along the rock costs some armour, with sparks, dust and a rumble', hitRock && rub.armourLost > 0 && rub.armourLost < 60 && !rub.dead && rub.sparks + rub.dust > 0 && rub.rumble > 0.3, JSON.stringify(rub));
-await intoRock(1.4, 260); await clock.until('window.__game.combat.player.dead', 4);
+await intoRock(page, 1.4, 260); await clock.until('window.__game.combat.player.dead', 4);
 check('flown straight into it the jet is lost', await page.evaluate(() => window.__game.combat.player.dead));
 console.log('errors:', errors);
 await browser.close(); server.close(); process.exit(fails || errors ? 1 : 0);

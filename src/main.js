@@ -353,7 +353,7 @@ let sparkIn = 0, grindIn = 0;
 function scraping(dt) {
   sparkIn -= dt; grindIn -= dt;
   const what = game.scenery?.heightAt && !combat.player.dead ? rock.step(dt, flight, game.scenery.heightAt) : '';
-  if (!what) return;
+  if (!what && !(rock.clear < 0.2 && !combat.player.dead)) return;      // (the wall is not flat: between one bump and the next the sparks go on)
   if (what === 'crash') { combat.emit('crash', Math.round(rock.closing), 'land'); combat._hurt(100, 'crash'); return; }
   const r = flight.rub, first = what === 'touch', hard = Math.min(1, 0.35 + rock.closing / 160);
   if (first) { rig.hit(0.012 + 0.02 * hard); haptics.pulse(0.6 + 0.4 * hard, 0.8, 220); } else { rig.knock(0.007); haptics.pulse(0.45, 0.7, 100); }

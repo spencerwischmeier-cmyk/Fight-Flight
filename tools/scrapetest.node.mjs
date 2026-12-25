@@ -1,9 +1,10 @@
 // Rock is hard (src/scrape.js): the real flight model against the real walls of the gorge. No browser.
 // usage: node tools/scrapetest.node.mjs [table]
-import { Flight } from '../src/flight.js';
+import * as THREE from 'three';
+import { CameraRig, Flight } from '../src/flight.js';
 import { buildIslands, heightAt } from '../src/island-shape.js';
 import { airMesh, keepOut, publish } from '../src/gorge.js';
-import { Scrape, between, rockSoon } from '../src/scrape.js';
+import { Scrape, between, rockSoon, solidAt } from '../src/scrape.js';
 let fails = 0;
 const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, extra); };
 const islands = buildIslands(), isl = islands.find(i => i.kind === 'gorge'), ground = (x, z) => heightAt(islands, x, z);
@@ -87,7 +88,7 @@ for (const [i, a] of line.arches.entries()) {
   check(`arch ${i + 1}: just under its edge is a scrape`, cost === 0, `${cost} of 4 crashed`);
 }
 { // the fight's own rule for meeting the ground must leave the walls to this one: along a wall at a slant, the real fight on
-  const { Combat } = await import('../src/combat.js'), THREE = await import('three');
+  const { Combat } = await import('../src/combat.js');
   globalThis.document ??= { getElementById: () => null, createElement: () => ({ getContext: () => null, style: {} }) };
   let flown = 0; const lost = [0, 0];
   for (let i = 10; i < line.length - 10; i += 5) for (const side of [-1, 1]) for (const rocky of [0, 1]) {
@@ -101,6 +102,28 @@ for (const [i, a] of line.arches.entries()) {
     if (rocky && rubbed && !end) flown++; if (C.player.dead && !end) lost[rocky]++;
   }
   check('a slide along a wall is not also counted as flying into the ground', lost[1] === 0, `${lost[1]} of ${flown} lost (${lost[0]} by the old rule)`);
+}
+{ // the view from behind while the jet slides along a wall: is there rock between the camera and the jet?
+  let seen = 0, frames = 0, jolt = 0, off = 0, wing = 0, near = 0;
+  for (let i = 10; i < line.length - 10; i += 2) for (const side of [-1, 1]) {
+    const p = line[i], a = p.heading + side * 0.3, nx = -Math.sin(p.heading) * side, nz = Math.cos(p.heading) * side;
+    let d = 60; while (d < 400 && ground(p.x + nx * d, p.z + nz * d) < 60) d += 4;
+    const f = jet(p.x + nx * d - Math.cos(a) * 130, 90, p.z + nz * d - Math.sin(a) * 130, head(Math.cos(a), Math.sin(a)), 260), cam = new THREE.PerspectiveCamera(), rig = new CameraRig(cam), look = { x: 0, y: 0, lookX: 0, lookY: 0 }, was = new THREE.Vector3(), now = new THREE.Vector3();
+    rig.mode = 'chase';
+    for (let k = 0; k < 150; k++) {
+      f.update(1 / 60, { ...key, x: side * 0.3 }); rig.update(1 / 60, f, look, 2.1, null);
+      const c = cam.position, q = f.pos; let hid = false;
+      for (let s = 0; s < 0.75; s += 0.05) if (solidAt(ground, c.x + (q.x - c.x) * s, c.y + (q.y - c.y) * s, c.z + (q.z - c.z) * s)) hid = true;
+      frames++; if (hid) seen++;
+      if (f.rub.on) near++;
+      for (const t of [-6.7, 6.7]) if (ground(q.x + f.right.x * t, q.z + f.right.z * t) > q.y + f.right.y * t) wing++;
+      now.subVectors(c, q); if (k > 3) jolt = Math.max(jolt, now.distanceTo(was)); was.copy(now);
+      cam.updateMatrixWorld(); off = Math.max(off, Math.abs(q.clone().project(cam).x));
+    }
+  }
+  check('...nor is a wing ever drawn inside it', wing === 0, `${wing} wing tips in the rock in ${frames} frames, ${near} of them touching it`);
+  check('sliding along the walls the jet stays in sight from behind', seen / frames < 0.01, `rock in front of it ${(seen / frames * 100).toFixed(1)}% of the time`);
+  check('...the camera moves gently, and the jet is near the middle', jolt < 3 && off < 0.4, `${jolt.toFixed(1)} m in a frame at most, the jet ${off.toFixed(2)} from the middle`);
 }
 check('it does nothing without rock', new Scrape().step(1 / 60, { rub: { on: false } }, ground) === '');
 console.log(`scrape: ${fails ? fails + ' FAILED' : 'all passed'}`);
