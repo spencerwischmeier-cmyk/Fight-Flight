@@ -37,7 +37,7 @@ void main() {
     if (age < 0.0 || age > ${LIFE.toFixed(1)}) return;
     float k = age / ${LIFE.toFixed(1)};
     c = aAt.xyz + aGo.xyz * 0.30 * (1.0 - exp(-age / 0.33));             // (carried along at nine tenths of its speed, soon left behind)
-    size = 1.6 + 7.5 * sqrt(k) * (0.7 + 0.6 * aGo.w); a = 0.50 * smoothstep(0.0, 0.06, age) * (1.0 - k) * (1.0 - k);
+    size = 1.3 + 6.0 * sqrt(k) * (0.7 + 0.6 * aGo.w); a = 0.36 * smoothstep(0.0, 0.06, age) * (1.0 - k) * (1.0 - k);
     way = (mat3(viewMatrix) * normalize(aGo.xyz)).xy;
   }
   c.xz = cameraPosition.xz + mod(c.xz - cameraPosition.xz + 32768.0, 65536.0) - 32768.0;
@@ -81,8 +81,9 @@ export class CloudWake {
   _rnd() { return this.seed = (this.seed * 9301.7 + 0.2113) % 1; }
   // one more shred off an aircraft at p, going fwd at so many metres a second
   _tear(p, fwd, speed, time) {
-    const i = this.n = (this.n + 1) % MOST, r = 5.5;
-    this.at.setXYZW(i, p.x - fwd.x * 4 + (this._rnd() - 0.5) * 2 * r, p.y - fwd.y * 4 + (this._rnd() - 0.5) * r * 0.7, p.z - fwd.z * 4 + (this._rnd() - 0.5) * 2 * r, time);
+    // (off the wings, not the middle: from behind, the aircraft and what is ahead of it stay in sight)
+    const i = this.n = (this.n + 1) % MOST, l = Math.hypot(fwd.x, fwd.z) || 1, side = (this._rnd() < 0.5 ? -1 : 1) * (3.5 + 4.5 * this._rnd()) / l;
+    this.at.setXYZW(i, p.x - fwd.x * 4 - fwd.z * side, p.y - fwd.y * 4 + (this._rnd() - 0.4) * 3, p.z - fwd.z * 4 + fwd.x * side, time);
     this.go.setXYZW(i, fwd.x * speed, fwd.y * speed, fwd.z * speed, this._rnd()); this.at.needsUpdate = this.go.needsUpdate = true; this.shed = time;
   }
   rest() { this.mesh.visible = false; this.glow.value.w = 0; }
