@@ -15,6 +15,7 @@ import { DUELS } from '../src/mission-rivals.js';
 import { score, rank, clock, wrap } from '../src/mission-logic.js';
 import { buildIslands, heightAt, landBetween } from '../src/island-shape.js';
 import { seaPilots } from './missionpilots.mjs';
+import { Scrape, between } from '../src/scrape.js';
 
 const el = () => ({ hidden: false, textContent: '', style: {}, dataset: {}, classList: { toggle() {}, add() {}, remove() {} }, firstChild: { textContent: '' }, lastChild: { textContent: '' }, children: [], firstElementChild: null,
   addEventListener(type, fn) { (this.heard ??= {})[type] = fn; }, append() {}, focus() {}, setAttribute() {}, closest() { return el(); }, querySelector() { return null; }, querySelectorAll() { return []; } });
@@ -160,22 +161,22 @@ let over = false;
 const gorgePilot = high => () => {
   const c = combat, f = flight, M = game.missions, run = M.run, mk = M.marks[0];
   const tank = run.phase === 1 ? M.targets.find(e => e.alive && e.kind === 'dock') ?? M.targets.find(e => e.alive && e.kind === 'fuel') : null;
-  if (run.phase !== 1) over = false;
+  if (run.phase < 1 || c.player.dead) over = out = false;       // (the yard may go up while he is still climbing out of its dead end: he climbs on)
   if (tank) { if (c.target !== tank) { c.target = tank; c.lock = 0; c.locked = false; c.picked = true; } if (Math.hypot(f.pos.x - tank.pos.x, f.pos.z - tank.pos.z) < 1150) over = true; }
   // (straight up out of the dead end, back over the top to the south of the fork, and down the arm again)
-  if (over && tank) {
-    inp.boost = inp.brake = 0; inp.gun = false; if (c.locked) fire(); flares();
+  if (over) {
+    inp.boost = inp.brake = 0; inp.gun = false; if (tank && c.locked) fire(); flares();
     if (f.pos.y > 560) out = true;
     if (!out) { inp.x = 0; inp.y = f.forward.y < 0.8 ? 1 : 0; inp.boost = 1; return; }
     const I = M.goal, a = toward({ x: f.pos.x + wrap(I.x - 900 - f.pos.x), y: 640, z: f.pos.z + wrap(I.z + 2300 - f.pos.z) });
-    if (a.d < 700) over = out = false; else return;
+    if (a.d < 700 || (!tank && f.pos.y > 560 && f.forward.y < 0.2)) over = out = false; else return;
   }
   inp.x = inp.y = inp.boost = inp.brake = 0; inp.gun = false;
   if (tank && c.locked) fire();
   if (mk) {
     const to = { x: f.pos.x + wrap(mk.x - f.pos.x), z: f.pos.z + wrap(mk.z - f.pos.z) }, a = toward({ x: to.x, y: f.pos.y, z: to.z });
     let land = 0; const L = Math.min(1, 2200 / Math.max(a.d, 1)); for (let i = 0; i <= 14; i++) land = Math.max(land, G(f.pos.x + (to.x - f.pos.x) * L * i / 14, f.pos.z + (to.z - f.pos.z) * L * i / 14), i < 8 ? G(f.pos.x + f.forward.x * i * 90, f.pos.z + f.forward.z * i * 90) * (run.phase === 2 && f.pos.y > 180 ? 1 : 0) : 0);       // (out over the top of the island he stays over it until there is water below)
-    const want = land > 60 ? land + 110 : high;
+    const want = land > 60 ? land + 110 : f.pos.y > 300 && a.d > 700 ? 420 : high;          // (up over the rim he stays over it until the water is under him)
     inp.y = clamp((clamp((want - f.pos.y) / 300, -0.35, 0.6) - f.forward.y) * 5, -1, 1);
     if (Math.abs(a.ex) > 0.5) inp.brake = 1; else if (tank) inp.brake = f.speed > 270 ? 1 : 0; else if (Math.abs(a.ex) < 0.12 && a.d > 700) inp.boost = 1;
   }
@@ -208,6 +209,7 @@ function pilot() {
 }
 
 const sea = seaPilots({ game, combat, flight, inp, toward, fire, flares, skill: () => skill });
+const rock = new Scrape();       // (the gorge's walls cost what they cost in the game: main.js, scraping())
 function fly(m, dice) {
   seed(dice); over = out = away = false; aim = null; shotAt = -99; off = 0; met.clear();
   turned = null; sea.reset();
@@ -220,6 +222,11 @@ function fly(m, dice) {
     if (run.phase !== was) { was = run.phase; begun.push(clock(now)); }
     fn(); inp.x *= skill.stick; inp.y *= skill.stick;
     f.update(dt, c.player.dead ? still : inp);
+    if (m.gorge || m.rival) {
+      f.rocky = !c.player.dead && rock.judge(between(game.scenery.gorge, f.pos), now);
+      const what = c.player.dead ? '' : rock.step(dt, f, G);
+      if (what === 'crash') c._hurt(100, 'crash'); else if (what && rock.cost > 0) c._hurt(rock.cost * c.level.hit * c.up.hit, 'rock');
+    } else f.rocky = false;
     if (f.shift.lengthSq() > 0) c.shift(f.shift);
     c.update(dt, inp, now); now += dt;
     emit('tick', dt, inp, now);

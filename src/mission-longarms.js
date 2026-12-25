@@ -15,7 +15,7 @@ export const LONGARMS = {
   brief: ['m12Brief1', 'm12Brief2'],
   expect: 'Her missiles fly low, straight and slower than you: turn in behind them. Then go for the boat while she is up. When she dives, watch for bubbles.',
   suits: { by: 'speed', text: 'A fast one does well: the missiles have a head start.' },
-  lives: 3, par: 360, leaks: 4, ranks: { S: 8000, A: 6500, B: 4500 },
+  lives: 3, par: 360, leaks: 4, ranks: { S: 10500, A: 9700, B: 7000, easy: { S: 7900, A: 7300, B: 6500 }, hard: { S: 14200, A: 12000, B: 8500 } },
   through: { one: 'A missile', many: 'missiles', row: 'Missiles through', why: 'Too many missiles reached Harrow Quay' },
   goal: { island: 'Harrow', reach: 500, town: { x: 34149, z: 30523, name: 'Harrow Quay' } },
   start: { at: { x: 300, y: 700, z: 2200, toward: { x: 0, z: 15000 } } },

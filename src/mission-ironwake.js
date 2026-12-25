@@ -14,11 +14,11 @@ export const IRONWAKE = {
   brief: ['m13Brief1', 'm13Brief2'],
   expect: 'Cloud hides you from her radar: give the storm half a minute to close in. Unseen, the first pass is free. After that, choose: her radar first and no more fighters come, or two turrets first and Ember Two comes in.',
   suits: { by: 'missiles', text: 'An aircraft with plenty of missiles does well: she has eight parts to break.' },
-  lives: 4, par: 330, ranks: { S: 9500, A: 8000, B: 5500 },
+  lives: 4, par: 330, ranks: { S: 8000, A: 6700, B: 4300, easy: { S: 6800, A: 6200, B: 5000 }, hard: { S: 6800, A: 5500, B: 3500 } },
   goal: { island: 'Harrow', reach: 2600 },
   start: { at: { x: -2000, y: 620, z: -31000, toward: { x: 14000, z: -18000 } } },
   // the ship, metres from the goal: where she is, her lap, how far her radar sees; the escorts' places beside her (right, ahead)
-  cruiser: { x: 14000, z: -18000, speed: 15, route: [{ x: 9000, z: -11500 }, { x: 15500, z: -8500 }, { x: 19000, z: -15000 }], sees: 9500, wakes: 900, escorts: [[-1500, 700], [1500, 300]], soft: { turret: 0.7, launcher: 0.7, radar: 0.8, engine: 0.65, core: 0.5 }, opens: { easy: 4, normal: 4, hard: 5 } },
+  cruiser: { x: 14000, z: -18000, speed: 15, route: [{ x: 9000, z: -11500 }, { x: 15500, z: -8500 }, { x: 19000, z: -15000 }], sees: 9500, wakes: 900, escorts: [[-1500, 700], [1500, 300]], soft: { turret: 0.7, launcher: 0.7, radar: 0.8, engine: 0.65, core: 0.5 }, opens: 4 },
   calls: { win: 'm13Win' },
   phases: [
     {
@@ -75,7 +75,7 @@ export const CLUTTER = { high: 70, reach: 3200 };   // under this height the wav
 export class Stalk {
   // tell: { seen(), struck(), blind() }, all optional; was: what keep() gave
   constructor(combat, spec, goal, level = 'normal', tell = {}, was = null) {
-    this.C = combat; this.F = combat.cruiser; this.spec = spec; this.level = level; this.goal = goal; this.tell = tell; this.rate = LEVEL[level] ?? 1;
+    this.C = combat; this.F = combat.cruiser; this.spec = spec; this.goal = goal; this.tell = tell; this.rate = LEVEL[level] ?? 1;
     this.state = 'up'; this.m = 0; this.seen = false; this.awake = false; this.lookT = 0; this.open = false;       // m: how sure her radar is of the jet, 0 to 1
     this.ships = [];
     this.at = { x: 0, y: 40, z: 0, name: 'Ironwake' };
@@ -90,7 +90,7 @@ export class Stalk {
   _send(k) {
     const s = this.spec, G = this.goal, X = this._near(G.x + (k?.x ?? s.x), 'x'), Z = this._near(G.z + (k?.z ?? s.z), 'z'), at = p => ({ x: X + wrap(G.x + p.x - X), z: Z + wrap(G.z + p.z - Z) });
     const first = at(s.route[k?.leg ?? 0] ?? s.route[0]);
-    const F = this.F = this.C.spawnCruiser({ x: X, z: Z, speed: s.speed, route: s.route.map(at), heading: k ? k.heading * 180 / Math.PI : Math.atan2(-(first.x - X), -(first.z - Z)) * 180 / Math.PI, calm: true, radio: false, opens: s.opens?.[this.level] });
+    const F = this.F = this.C.spawnCruiser({ x: X, z: Z, speed: s.speed, route: s.route.map(at), heading: k ? k.heading * 180 / Math.PI : Math.atan2(-(first.x - X), -(first.z - Z)) * 180 / Math.PI, calm: true, radio: false, opens: s.opens });
     this.facts.opens = F.opens ?? 5; F.wakes = s.wakes;
     for (const e of F.slots) { const q = s.soft?.[e.fort.kind]; if (q && e.maxHp) e.hp = e.maxHp = Math.round(e.maxHp * q); }
     if (!k) return;
@@ -112,11 +112,10 @@ export class Stalk {
     const F = this.F, s = Math.sin(F.heading), c = Math.cos(F.heading), h = F.heading * 180 / Math.PI;
     const put = this.C.spawnShips?.(which.map(i => { const [r, a] = this.spec.escorts[i]; return { kind: 'escort', x: F.pos.x + c * r - s * a, z: F.pos.z - s * r - c * a, heading: h, speed: this.spec.speed, calm: true }; })) ?? [];
     put.forEach((e, j) => this.ships.push({ e, i: which[j] }));
-    if (this.awake) this._rouse();
     return put.length;
   }
-  // She is awake. (Her escorts fire their long missiles from here on only on Hard: elsewhere they hold them until he hits one or comes close.)
-  _rouse() { this.awake = true; this.F.hot = true; if (this.level === 'hard') for (const q of this.ships) if (q.e.alive) q.e.hot = true; }
+  // She is awake. (Her escorts still hold their long missiles until he hits one of them or comes close: her own are enough to answer.)
+  _rouse() { this.awake = true; this.F.hot = true; }
   // It is over for them: they stop where they are and hold their fire. (Their own numbers are put back by calm(false).)
   calm(on = true) { for (const q of this.ships) if (q.e.alive || !on) { if (on) { sleep(q.e); q.e.cruise = q.e.speed = 0; } else wake(q.e); } }
 
