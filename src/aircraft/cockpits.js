@@ -118,7 +118,7 @@ function area(a, b, c) { const x = cross(sub(b, a), sub(c, a)); return x[0] * x[
 function spline(pts, n) {
   const c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], p[1], p[2] ?? 0)), false, 'centripetal');
   // (closer together about its middle: a bow's top is what is looked at, its feet are out of sight)
-  return Array.from({ length: n + 1 }, (_, i) => { const v = i / n * 2 - 1, p = c.getPointAt(0.5 + 0.5 * v * (0.58 + 0.42 * v * v)); return [p.x, p.y, p.z]; });
+  return Array.from({ length: n + 1 }, (_, i) => { const v = i / n * 2 - 1, p = c.getPointAt(0.5 + 0.5 * v * (0.64 + 0.36 * v * v)); return [p.x, p.y, p.z]; });
 }
 
 // ---------------------------------------------------------------- the pilot's hands
@@ -403,7 +403,7 @@ export function buildCockpit(id, model) {
     });
     const tone = fancy ? [0.25, 0.4, 1.05, 1.25, 1.05, 0.4, 0.25] : [0.6, 1.2, 0.6], base = mul(wall, fancy ? 0.62 : 0.5);
     t.grid(rows, (r, c) => mul(base, tone[c]), { kind: fancy ? c => c < 1 || c > 4 ? KIND.rubber : KIND.metal : KIND.metal });
-    if (fancy) { t.k = KIND.metal; for (let i = 2; i < n - 1; i += 2) { const p = rows[i][3], q = rows[i][0], o = rows[i][6], m = [(q[0] + o[0]) / 2, (q[1] + o[1]) / 2, (q[2] + o[2]) / 2]; t.stud(p, unit(sub(p, m)), 0.0036, mul(C.bolt, 0.8), 4); } t.k = 0; }
+    if (fancy) { t.k = KIND.metal; for (let i = 2; i < n - 1; i += 2) { const p = rows[i][3]; if (Math.abs(p[0]) < -p[2] * 0.2) continue; const q = rows[i][0], o = rows[i][6], m = [(q[0] + o[0]) / 2, (q[1] + o[1]) / 2, (q[2] + o[2]) / 2]; t.stud(p, unit(sub(p, m)), 0.0036, mul(C.bolt, 0.8), 4); } t.k = 0; }
     return rows;
   };
   if (F?.attributes?.position) {

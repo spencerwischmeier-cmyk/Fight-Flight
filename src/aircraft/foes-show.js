@@ -126,3 +126,15 @@ export async function real(o = {}) {
   if (bad.length) throw new Error('A shader did not build: ' + bad.join('\n').slice(0, 1500));
   return new THREE.BoxGeometry(1, 1, 1);
 }
+
+// The big ones of round 10 side by side (add "far": true for the far shapes):
+//   '{"args":[{}],"views":[[35,18],[150,20],[90,0],[0,88],[-40,-30],[180,5]],"cols":2,"w":1100,"h":420}'
+import { buildEnemyShape } from '../enemy-shapes.js';
+export function bigFoes(opts = {}) {
+  const group = new THREE.Group();
+  (opts.kinds ?? ['jammer', 'gunship', 'transport']).forEach((kind, i, all) => {
+    const m = new THREE.Mesh(buildEnemyShape(kind, !!opts.far), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }));
+    m.name = kind; m.position.x = (i - (all.length - 1) / 2) * (opts.gap ?? 42); group.add(m);
+  });
+  return group;
+}
