@@ -57,7 +57,7 @@ for (const [name, m] of Object.entries({ ...jet.mats, 'moving surfaces shadow': 
   scene.remove(mesh);
   pairs.slice(from).forEach((p, i) => {
     const f = path.join(dir, name + (i || '')); fs.writeFileSync(f + '.vert', p[0]); fs.writeFileSync(f + '.frag', p[1]); args.push(`the jet's ${name}`, f + '.vert', f + '.frag');
-    if ((name === 'skin' || name.startsWith('moving')) && !p[0].includes('uMoves[int(aMove')) { console.log('FAIL', name, 'does not turn its moving surfaces'); process.exitCode = 1; }
+    if ((/^(skin|gear|tyre|frame|moving)/.test(name)) && !p[0].includes('uMoves[int(aMove')) { console.log('FAIL', name, 'does not turn its moving surfaces'); process.exitCode = 1; }
     if (name === 'skin') torn = p[1].includes('vNormalMapUv.y > 0.952');
   });
 }

@@ -1,4 +1,4 @@
-// framecost.chrome.mjs <folder> [<folder> ...] [out=<folder for pictures>] [only=<view,view>] [lean] [q=<address words>]
+// framecost.chrome.mjs <folder> [<folder> ...] [out=<folder for pictures>] [only=<view,view>] [lean] [q=<address words>] [plane=<aircraft's id>]
 //
 // What one frame costs, in copies of the game laid side by side: five staged views (noon from behind, dusk low over the sea, a storm, from the
 // seat, a fight with smoke), each drawn several times in software. Prints for every view and copy the middle time of a whole draw, the
@@ -9,8 +9,8 @@ import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
-const opt = Object.fromEntries(process.argv.slice(2).filter(a => /^(out|only|q)=/.test(a)).map(a => [a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1)]));
-const folders = process.argv.slice(2).filter(a => !/^(out|only|q)=/.test(a) && a !== 'lean'), lean = process.argv.includes('lean');
+const opt = Object.fromEntries(process.argv.slice(2).filter(a => /^(out|only|q|plane)=/.test(a)).map(a => [a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1)]));
+const folders = process.argv.slice(2).filter(a => !/^(out|only|q|plane)=/.test(a) && a !== 'lean'), lean = process.argv.includes('lean');
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.css': 'text/css' };
 const HOOK = "window.__draw = draw; window.__small = typeof shadowPicture === 'function' ? shadowPicture : null; window.__jet = jet; window.__ready = true;";
 const serve = root => new Promise(done => {
@@ -30,6 +30,7 @@ const VIEWS = {
   storm: ['storm', { cam: 'chase', pos: [25600, 900, 38400] }],
   seat: ['noon', { cam: 'cockpit', pos: [25600, 1500, 38400] }],
   fight: ['noon', { cam: 'chase', pos: [25600, 1500, 38400], enemies: foes, advance: true, skip: 420, frames: 0, pilot: 'noflare', incoming: [300, 60, 1500, -1], explode: [40, 20, 260], explodeAt: 400, boostIn: 1 }],
+  surfaces: ['noon', { cam: 'orbit', orbit: 2.6, dist: 15, height: 7, x: 1, y: 1, yaw: 1, brake: 1, damage: 80 }],      // (every moving surface over, and torn: is the picture the same?)
 };
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage'], protocolTimeout: 240000 });
 const all = {}, t0 = Date.now(), copies = [];
@@ -42,6 +43,7 @@ for (const folder of folders) {
   page.on('pageerror', e => console.log(tag, 'page error', String(e).slice(0, 300)));
   await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&still=1&gov=0${opt.q ? '&' + opt.q : ''}`, { waitUntil: 'load' });
   await page.waitForFunction('window.__ready === true', { timeout: 200000, polling: 200 });
+  if (opt.plane) await page.evaluate(id => window.__jet.setAirframe(id), opt.plane);
   copies.push({ page, tag });
   console.log(tag, 'up after', ((Date.now() - t0) / 1000).toFixed(0), 's');
 }

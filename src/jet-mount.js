@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { poseOf } from './aircraft/index.js';
 import { FAR_FIN } from './jet-paint.js';
-import { joinMovers, placeJoint, jointFrom } from './jet-join.js';
+import { joinMovers, placeJoints, jointFrom, still } from './jet-join.js';
 
 // which pieces throw and catch the jet's own shadow: [throws, catches]. Anything not listed is treated like skin.
 const SHADOW = {
@@ -304,9 +304,12 @@ export function mountAircraft(model, materials, glow) {
   // a mover on a mover (a flap on a swinging wing) hangs from its parent: its origin is measured from the parent's hinge
   for (const mv of model.movers ?? []) if (mv?.parent && made[mv.parent] && made[mv.name] && mv.parent !== mv.name) made[mv.parent].add(made[mv.name]);
   if (mesh.skin?.geometry.userData.open) movers.skin = mesh.skin;          // (its wheel wells and weapon bay open and shut: poseMovers)
-  // (the player's flaps, rudders and tailplanes in one drawing: src/jet-join.js; whose rods are then its own)
-  const joint = joinMovers(group, movers, materials.skin, model), G = joint?.mesh.geometry;
-  if (joint) { for (const g of G.userData.of) { const i = wicks.indexOf(g); if (i >= 0) { wicks.splice(i, 1); g.setDrawRange(0, Infinity); } } if (G.userData.wicks) wicks.push(G); }
+  // (the player's flaps and rudders, its legs, its doors: a kind in one drawing, src/jet-join.js; the rods at their edges are then the joint's)
+  group.traverse(m => { if (m.material?.moves) still(m.geometry); });
+  for (const { mesh: { geometry: G } } of joinMovers(group, movers, model) ?? []) {
+    for (const g of G.userData.of) { const i = wicks.indexOf(g); if (i >= 0) { wicks.splice(i, 1); g.setDrawRange(0, Infinity); } }
+    if (G.userData.wicks) wicks.push(G);
+  }
   return { group, mesh, discs, movers, wicks };
 }
 
@@ -417,7 +420,7 @@ export function poseMovers(model, movers, input, pose) {
     if (m.gearOnly) m.mesh.visible = down;         // (not drawn, and no shadow, while the gear is fully up)
     else if (m.bayOnly) m.mesh.visible = bay;       // (nor the weapon bay while it is shut; with the wheels down its skin is cut too, so its doors are)
   }
-  if (movers.joint) placeJoint(movers.joint);
+  if (movers.joints) placeJoints(movers.joints);
   return pose;
 }
 

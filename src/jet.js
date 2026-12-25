@@ -20,7 +20,7 @@ import { makePlume, dressPlume, setPlume, Burner, engineOf } from './plume.js';
 import { airframeById, FIRST_JET } from './airframes.js';
 import { makeSuit, turnHead } from './pilot-suit.js';
 import { showHurt, withRibs } from './aircraft/hurt.js';
-import { withMoves } from './jet-join.js';
+import { withMoves, places } from './jet-join.js';
 import { Tanks } from './aircraft/tanks.js';
 import { mountAircraft, Inputs, poseMovers, madeUpGear, dropShape, glassPlan, showWicks } from './jet-mount.js';
 
@@ -854,7 +854,8 @@ export class Jet {
     this.mats = makeMaterials(veil, paint, this.petals, this.head, this.hurt, this.day, { value: world?.noise ?? null }, this.soak);
     this.veil = veil;
     this.own = m => { m.userData.shine = true; m.userData.day = this.day; return veil(m); };      // (as makeMaterials does for the jet's own surfaces)
-    this.skin = withMoves(this.mats.skin);      // (its flaps and rudders in one drawing: src/jet-join.js)
+    // (its flaps and rudders in one drawing, its legs in another: src/jet-join.js; the canopy's frame wears the legs' program)
+    this.skin = withMoves(this.mats.skin); const legs = places(); for (const k of ['gear', 'tyre', 'frame']) withMoves(this.mats[k], legs);
     this.glass = { clear: this.mats.canopy, framed: this.mats.canopyFramed };
 
     // what the pilot sees around them, shown only in the cockpit view. It was built round the first jet's seat:
