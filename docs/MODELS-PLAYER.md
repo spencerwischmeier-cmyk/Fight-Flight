@@ -29,10 +29,14 @@ nine standing on their wheels).
 - Torn edges, ribs and the backs of plates lie on the sheet's burnt-metal patch (`withRibs` makes it bare metal, over any soot), the dark insides on the black one. A new aircraft needs a line in the plan; without one it stays whole.
 - See it: `node tools/softview.mjs shots/x.png rear sf26 '{"hurt":3}'`, or one place close up: `'{"hurt":3,"spot":6}'`. Test: `tools/hurttest.node.mjs`.
 
+- The shaders of the jet (skin, soot, holes, glass, pipes, pilot) are put together and compiled without a browser by `node tools/jetglsltest.node.mjs`,
+  in seconds: run it after any change to a material on the aircraft. Its texts stay in `shots/jetglsl/`.
+
 **The pilot**: the visor is a smoked mirror (it glints as the head turns), the neck reaches 57 degrees to the side and 34 up, and the seat has
 ears, rails and two yellow handles (`KINDS.handle`), all under the glass.
 
-**Weapon bay doors** carry a frame, ribs, a pipe and hinge arms (`K.doorFrame`), in the door's own mesh and the belly's colour.
+**Weapon bay doors** carry a frame, ribs, a pipe and hinge arms (`K.doorFrame`), in the door's own mesh and the belly's colour. The faces that lie on the
+door are left out (six ribs at most, about 100 triangles a door), so that the flying wing with its four doors stays inside the allowance.
 
 **Drop tanks** (`src/aircraft/tanks.js`, table `TANKS`): six aircraft carry a pair from the first picture of the take-off film. They go when an enemy is
 within 6.5 km, a missile is about or the player shoots (never in the first 2.5 s), fall and tumble for up to 9 s, and then nothing is drawn.
