@@ -26,7 +26,8 @@ const KEYS = [
   [8.2, 1.06, 0.86, -0.24, 0.30, 3.0, 0.5],
 ];
 const NOSE_Z = -8.3, TAIL_Z = 8.2, ENGINE_X = 0.52, ENGINE_Y = 0.3, EXIT_Z = 9.0;
-const BODY = K.makeBody(KEYS, null, [3, 0.5]);
+// (the ridge the intake's trunk runs into: it carries the air back between the tails, and dies out over the pipes)
+const BODY = K.makeBody(KEYS, (z, x, xh) => 0.36 * F.ramp(0.6, 3.6, z) * (1 - F.ramp(4.8, 8.2, z)) * F.gauss(x / 0.62) * (1 - Math.pow(xh, 5)), [3, 0.5]);
 const CAN = K.hood({ topY: BODY.topY, z0: -6.5, z1: -1.9, crown: [-4.7, 1.41], wide: [-5.05, 0.48], end: [-3.7, 1.24, 0.4], lean: 15, bend: 0.9, blunt: 0.95, tail: 0.36 });
 const BOW_Z = -5.42, EYE = [0, 1.06, -4.95], HEAD = [0, 1.08, -4.6];
 
@@ -96,7 +97,7 @@ export function* steps({ far = false } = {}) {
   const it = K.intake({
     join: far ? null : { body: BODY, inner: -90, r: 0.18 }, sign: 1, centre: [0, SCOOP.y], half: SCOOP.half, square: 0.42, lean: 0, rakeFrom: [0, SCOOP.y + SCOOP.half[1]], rake: [0, 0.5], uv: F.uvTop, n: far ? 8 : 28, probe: far ? 0 : 5,
     outer: far ? [[5.4, 0.03, 0], [2.0, 0.95, 0], [SCOOP.lip, 0.98, 1]]
-      : [[5.4, 0.03, 0], [4.4, 0.55, 0], [2.6, 0.9, 0], [0.6, 1.0, 0], [-0.5, 1.0, 0.5], [-1.0, 0.99, 1], [-1.08, 0.975, 1], [SCOOP.lip, 0.94, 1], [-1.05, 0.905, 1], [-0.8, 0.89, 0.9]],
+      : [[5.0, 0.2, 0], [4.0, 0.58, 0], [2.4, 0.88, 0], [0.6, 1.0, 0], [-0.5, 1.0, 0.5], [-1.0, 0.99, 1], [-1.08, 0.975, 1], [SCOOP.lip, 0.94, 1], [-1.05, 0.905, 1], [-0.8, 0.89, 0.9]],
     duct: far ? [[SCOOP.lip + 0.02, 0.93, 1], [SCOOP.lip + 0.1, 0.03, 1]] : [[-0.8, 0.89, 0.9], [-0.2, 0.85, 0.5], [0.5, 0.75, 0.2], [1.1, 0.6, 0], [1.2, 0.03, 0]],
   });
   skin.push(it.skin); dark.push(it.inside);

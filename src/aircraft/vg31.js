@@ -16,18 +16,18 @@ const top = (x, y, z) => uvTop(x, z), bottom = (x, y, z) => uvBottom(x, z);
 // ---- the body: a round radar nose growing into a deep square-shouldered middle with the intake trunk under it
 const KEYS = [
   // z       w     yt     yb     yc     a    b
-  [-10.3, 0.02, 0.02, -0.02, 0.00, 2.0, 0.75],
-  [-9.7, 0.15, 0.12, -0.13, -0.01, 2.0, 0.75],
-  [-8.6, 0.36, 0.27, -0.31, -0.02, 2.0, 0.78],
-  [-7.4, 0.55, 0.40, -0.47, -0.03, 2.0, 0.80],
-  [-6.0, 0.72, 0.52, -0.62, -0.03, 2.1, 0.85],
-  [-4.6, 0.92, 0.62, -0.74, -0.02, 2.4, 0.85],
+  [-10.3, 0.02, -0.12, -0.16, -0.14, 2.0, 0.75],
+  [-9.7, 0.20, 0.03, -0.27, -0.12, 2.0, 0.75],
+  [-8.6, 0.42, 0.23, -0.43, -0.09, 2.0, 0.78],
+  [-7.4, 0.60, 0.40, -0.56, -0.07, 2.0, 0.80],
+  [-6.0, 0.74, 0.52, -0.67, -0.05, 2.1, 0.85],
+  [-4.6, 0.92, 0.62, -0.76, -0.03, 2.4, 0.85],
   [-3.4, 1.22, 0.70, -0.84, 0.00, 3.0, 0.75],
   [-2.0, 1.60, 0.76, -1.02, 0.03, 3.6, 0.65],          // from here back the belly is the intake's trunk: deep and flat
-  [-0.5, 1.80, 0.80, -1.26, 0.05, 4.0, 0.60],
-  [2.0, 1.82, 0.80, -1.26, 0.05, 4.0, 0.60],
+  [-0.5, 1.80, 0.80, -1.16, 0.05, 4.0, 0.60],
+  [2.0, 1.82, 0.80, -1.18, 0.05, 4.0, 0.60],
   [4.5, 1.74, 0.74, -1.08, 0.05, 4.0, 0.60],
-  [6.8, 1.58, 0.62, -0.84, 0.04, 4.0, 0.60],
+  [6.8, 1.58, 0.62, -0.90, 0.04, 4.0, 0.60],
   [8.6, 1.45, 0.52, -0.68, 0.03, 4.0, 0.60],
 ];
 const NOSE_Z = -10.3, TAIL_Z = 8.6, ENGINE_X = 0.78, ENGINE_Y = -0.05, EXIT = 9.9;
@@ -155,7 +155,7 @@ export function* steps({ far = false } = {}) {
     if (!far) skin.push(...K.fillet({ body: BODY, at: vfinAt(s), normal: [s * Math.cos(VFIN.cant), Math.sin(VFIN.cant), 0], from: -0.25, r: 0.12, K: 8, M: 3, uvUp: bottom, uvDown: bottom }));
     if (!far) {
       // the round fairing over the wing's pivot, on top of the glove
-      skin.push(K.fairing({ x: s * PIVOT[0], z0: PIVOT[2] - 1.0, z1: PIVOT[2] + 1.15, rx: 0.5, ry: 0.075, skinY: gloveTop, uv: uvTop, n: 10, rows: 10 }));
+      skin.push(K.fairing({ x: s * PIVOT[0], z0: PIVOT[2] - 1.0, z1: PIVOT[2] + 1.15, rx: 0.44, ry: 0.045, skinY: gloveTop, uv: uvTop, n: 10, rows: 10 }));
       // a pylon under each glove with its rail, and a formation-light strip along the nose
       skin.push(...K.pylon({ x: s * 2.35, y: WING_Y - 0.12, z0: -0.9, z1: 0.7, drop: 0.34, uv: uvBottom }));
       const edge = k => [-8.3, -7.9, -7.5, -7.1].map(z => { const w = BODY.fus(z).w * k; return [s * w, topY(z, s * w), z]; });
@@ -166,12 +166,12 @@ export function* steps({ far = false } = {}) {
   // ONE wide intake under the body: a raked slot whose trunk fairs back into the deep belly
   yield;
   const it = K.intake({
-    join: far ? null : { body: BODY, inner: 90, r: 0.16 }, sign: 1, centre: [0, -1.0], half: [0.92, 0.27], square: 0.3, lean: 0, rakeFrom: [0, -0.73], rake: [0, 0.7], belly: bottomY, uv: uvBottom, n: far ? 8 : 28, probe: far ? 0 : 5,
-    outer: far ? [[-3.55, 1.0, 1], [-0.7, 0.72, 0]] : [[-0.7, 0.72, 0], [-1.6, 0.95, 0], [-2.5, 1.03, 0.3], [-3.1, 1.02, 0.7], [-3.5, 1.0, 1], [-3.58, 0.985, 1], [-3.6, 0.95, 1], [-3.55, 0.915, 1], [-3.3, 0.9, 0.9]],
+    join: far ? null : { body: BODY, inner: 90, r: 0.16 }, sign: 1, centre: [0, -1.0], half: [0.95, 0.32], square: 0.3, lean: 0, rakeFrom: [0, -0.68], rake: [0, 0.7], belly: bottomY, uv: uvBottom, n: far ? 8 : 28, probe: far ? 0 : 5,
+    outer: far ? [[-3.55, 1.0, 1], [-0.7, 0.72, 0]] : [[2.6, 0.5, 0], [0.8, 0.84, 0], [-1.6, 1.02, 0.2], [-3.1, 1.02, 0.7], [-3.5, 1.0, 1], [-3.58, 0.985, 1], [-3.6, 0.95, 1], [-3.55, 0.915, 1], [-3.3, 0.9, 0.9]],
     duct: far ? [[-3.54, 0.96, 1], [-3.5, 0.03, 1]] : [[-3.3, 0.9, 0.9], [-2.8, 0.86, 0.6], [-2.3, 0.8, 0.3], [-1.8, 0.7, 0.1], [-1.7, 0.03, 0]],
   });
   skin.push(it.skin); dark.push(it.inside);
-  if (!far) { const sp = K.splitter({ ahead: 0, body: BODY, lip: -3.6, sign: 1, centre: [0, -1.0], half: [0.92, 0.27], rakeFrom: [0, -0.73], rake: [0, 0.7], uv: uvBottom }); skin.push(...sp.skin); dark.push(...sp.dark); }      // the plate that keeps the mouth off the body, and the slot behind it
+  if (!far) { const sp = K.splitter({ ahead: 0, body: BODY, lip: -3.6, sign: 1, centre: [0, -1.0], half: [0.95, 0.32], rakeFrom: [0, -0.68], rake: [0, 0.7], uv: uvBottom }); skin.push(...sp.skin); dark.push(...sp.dark); }      // the plate that keeps the mouth off the body, and the slot behind it
 
   // the fin and its rudder (the +X face is mirrored on the sheet so lettering reads the right way on both sides)
   const fin = K.flyingSurface({
@@ -211,7 +211,7 @@ export function* steps({ far = false } = {}) {
   if (!far) {
     dark.push(...K.probes(BODY, [-8.95, -8.6]), ...K.muzzle({ x: 0.42, y: bottomY(-6.75, 0.42) - 0.03, z: -6.85, skinY: bottomY, up: -1 }),
       ...[1, -1].flatMap(s => K.louvres({ x0: s * (ENGINE_X - 0.3), x1: s * (ENGINE_X + 0.3), z: 4.6, rake: 0.15, skinY: topY })),
-    K.pitot([0, 0, NOSE_Z]), K.blade(0, topY(0.4, 0), 0.4, 1), K.blade(0, bottomY(-5.6, 0), -5.6, -1));
+    K.pitot([0, -0.14, NOSE_Z]), K.blade(0, topY(0.4, 0), 0.4, 1), K.blade(0, bottomY(-5.6, 0), -5.6, -1));
     // a light strip on each side of the fin, up on the cap: above the roundel and the number, clear of the rudder
     for (const n of [1, -1]) {
       const row = sv => [0.3, 0.58].map(cf => { const st = finAt(sv), p = K.mix3(st.le, st.te, cf); return [n * K.halfThick(st, cf), p[1], p[2]]; });

@@ -17,10 +17,10 @@ const top = (x, y, z) => uvTop(x, z), bottom = (x, y, z) => uvBottom(x, z);
 // ---- the body: slim, a little deeper than wide, with a raised spine behind the scoop that carries its duct aft
 const KEYS = [
   // z      w     yt     yb     yc     a    b
-  [-8.4, 0.02, 0.00, -0.04, -0.02, 2.0, 0.75],
-  [-7.8, 0.17, 0.10, -0.16, -0.03, 2.0, 0.78],
-  [-6.8, 0.37, 0.25, -0.34, -0.04, 2.0, 0.82],
-  [-5.6, 0.54, 0.40, -0.48, -0.04, 2.1, 0.85],
+  [-8.4, 0.02, -0.10, -0.14, -0.12, 2.0, 0.75],
+  [-7.8, 0.21, 0.05, -0.25, -0.10, 2.0, 0.78],
+  [-6.8, 0.41, 0.24, -0.40, -0.07, 2.0, 0.82],
+  [-5.6, 0.56, 0.40, -0.51, -0.05, 2.1, 0.85],
   [-4.2, 0.67, 0.50, -0.58, -0.04, 2.2, 0.85],
   [-2.8, 0.78, 0.56, -0.64, -0.03, 2.4, 0.82],
   [-1.2, 0.86, 0.60, -0.68, -0.02, 2.5, 0.80],
@@ -31,7 +31,7 @@ const KEYS = [
   [7.0, 0.60, 0.54, -0.54, 0.00, 2.0, 0.75],
 ];
 const NOSE_Z = -8.4, TAIL_Z = 7.0, ENGINE_Y = 0, EXIT = 7.85, MOUTH_Z = -2.35;
-const BODY = K.makeBody(KEYS, (z, x, xh) => 0.24 * ramp(-2.0, -0.2, z) * (1 - ramp(3.4, 6.7, z)) * gauss(x / 0.5) * (1 - Math.pow(xh, 5)));
+const BODY = K.makeBody(KEYS, (z, x, xh) => 0.3 * ramp(-2.0, 0.6, z) * (1 - ramp(3.6, 6.9, z)) * gauss(x / 0.52) * (1 - Math.pow(xh, 5)));
 const { topY, bottomY } = BODY;
 
 // ---- the wing, seen from above: the leading edge runs back steeply to a crank, then less steeply to a cropped tip
@@ -115,7 +115,7 @@ export function* steps({ far = false } = {}) {
   yield;
   const it = K.intake({
     join: far ? null : { body: BODY, inner: -90, r: 0.14 }, sign: 1, centre: [0, yC], half: [0.54, 0.42], square: 0.55, lean: 0, rakeFrom: [0, yC + 0.04], rake: [0, -0.7], uv: uvTop, n: far ? 8 : 24, probe: far ? 0 : 5,
-    outer: far ? [[MOUTH_Z + 0.1, 1.0, 1], [0.9, 0.45, 0]] : [[0.9, 0.45, 0], [0.0, 0.8, 0], [-0.9, 0.97, 0.3], [-1.6, 1.01, 0.7], [-2.2, 1.0, 1], [-2.3, 0.985, 1], [-2.33, 0.95, 1], [-2.29, 0.9, 1], [-2.1, 0.88, 0.9]],
+    outer: far ? [[MOUTH_Z + 0.1, 1.0, 1], [0.9, 0.45, 0]] : [[2.6, 0.35, 0], [1.2, 0.74, 0], [-0.4, 0.96, 0.15], [-1.6, 1.01, 0.7], [-2.2, 1.0, 1], [-2.3, 0.985, 1], [-2.33, 0.95, 1], [-2.29, 0.9, 1], [-2.1, 0.88, 0.9]],
     duct: far ? [[MOUTH_Z + 0.12, 0.95, 1], [MOUTH_Z + 0.18, 0.03, 1]] : [[-2.1, 0.88, 0.9], [-1.7, 0.84, 0.5], [-1.3, 0.74, 0.2], [-1.0, 0.6, 0], [-0.9, 0.03, 0]],
   });
   skin.push(it.skin); dark.push(it.inside);
@@ -146,7 +146,7 @@ export function* steps({ far = false } = {}) {
   if (can.fairing) skin.push(can.fairing);
   if (!far) dark.push(...K.probes(BODY, [-7.4, -7.05]), ...K.muzzle({ x: 0.2, y: bottomY(-6.3, 0.2) - 0.03, z: -6.4, r: 0.03, skinY: bottomY, up: -1 }),
     ...[1, -1].flatMap(s => K.louvres({ x0: s * 0.14, x1: s * 0.44, z: 5.0, rake: 0.12, skinY: topY })),
-    K.pitot([0, -0.02, NOSE_Z], 0.7), K.blade(0, topY(2.6, 0), 2.6, 1), K.blade(0, bottomY(-4.4, 0), -4.4, -1));
+    K.pitot([0, -0.12, NOSE_Z], 0.7), K.blade(0, topY(2.6, 0), 2.6, 1), K.blade(0, bottomY(-4.4, 0), -4.4, -1));
 
   Object.assign(out, {
     skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, nozzles: K.merge(shell), bores: nz.bore, discs: [nz.disc],
