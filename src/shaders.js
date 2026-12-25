@@ -363,7 +363,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   else {
     const vec2 KA = vec2(1498.0, 945.0), KB = vec2(457.0, -576.0), KC = vec2(113.0, -61.0);        // whole waves in 65,536 m: tiles of 37, 89 and 510 m
     float wide = foot / sqrt(sqrt(max(-rd.y, 0.003)));                                             // (nearer the long side of the patch a pixel covers)
-    float la = log2(max(wide * 6.9, 1e-3)), lb = log2(max(wide * 2.9, 1e-3)), lc = log2(max(wide * 0.5, 1e-3)) + 0.6;
+    float la = log2(max(wide * 6.9, 1e-3)), lb = log2(max(wide * 2.9, 1e-3)), lc = log2(max(wide * 0.5, 1e-3)) + 0.3;
     vec4 lane = textureLod(uNoise, vec2(dot(P, vec2(7.0, 3.0)), dot(P, vec2(-14.0, 33.0))) * INV_SEA, max(log2(max(wide * 0.14, 1e-3)), 0.0));
     vec4 wd = textureLod(uWave, P.yx / 8192.0 + uTime * vec2(0.0011, 0.0007), 3.0);
     vec2 push = (wd.xy - 0.5) * 560.0;
@@ -373,7 +373,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
     vec4 wc = textureLod(uWave, turned(P + push, KC) + uTime * vec2(-0.008, 0.012), lc);
     // (a tile only a few dozen pixels wide reads as cloth however well its waves are drawn: each is gone before that, into the roughness)
     slope = 0.42 * (1.0 - smoothstep(2.0, 4.5, la)) * slopeAlong(wa, KA) + 0.35 * (1.0 - smoothstep(2.0, 4.5, lb)) * slopeAlong(wb, KB)
-          + 0.24 * (0.30 + 1.4 * wd.z) * (1.0 - smoothstep(1.8, 5.0, lc)) * slopeAlong(wc, KC);
+          + 0.24 * (0.30 + 1.4 * wd.z) * (1.0 - smoothstep(2.4, 5.4, lc)) * slopeAlong(wc, KC);
     var += 0.0110 * smoothstep(-1.0, 4.5, la) + 0.0077 * smoothstep(-1.0, 4.5, lb) + 0.0046 * smoothstep(-1.0, 4.5, lc);
     float k = 1.0 + 0.32 * wind;
     slope *= k; var *= k * k;

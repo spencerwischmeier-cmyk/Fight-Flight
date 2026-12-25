@@ -93,7 +93,8 @@ the last answer about the light. The jets' own cloud look-ups still use `cloudDe
 - **The calm sea** uses the storm's cure for tiles: three wave look-ups at unrelated scales and angles (tiles of 37, 89 and 510 m), the largest
   pushed about by a broad fourth, each faded into roughness well before its tile is small enough to read as cloth. The broad one and one look at
   the tiling noise make the lanes of wind (`wind`, -1 slick to 1 ruffled). Seven texture reads a pixel, as before. Clouds dim 72% of the water's own
-  sunlight now (it was 30%), so their shadows show.
+  sunlight now (it was 30%), so their shadows show. The `+ 0.3` on `lc` in `ocean()` is the balance: 0 lets a faint weave back in toward a high sun, 0.6 takes
+  the sparkle out of dusk's path on the water.
 
 ## Cleftmoor and its gorge (round 10)
 
@@ -119,8 +120,7 @@ mist on the water.
 | Its trees, near the ledges and the top (as on the other islands) | 1 | 17,220 at most |
 | From further than 9.5 km (the falls and mist from 16 km) | 1 to 3 | 4,232 to 8,800 |
 
-Its rock takes twelve texture reads a pixel (a plain island nine), a layer of mist three; no more than two layers and a fall lie one behind another
-in most views. Its heights add about a third of a second to the start on the build machine, its shadows 20 to 60 ms to each new sky. A sky seen before now
+Its rock takes twelve texture reads a pixel (a plain island nine), a layer of mist three; there are two layers of it. Its heights add about a quarter of a second to the start on the build machine (0.5 to 0.6 s for all the islands, 0.32 to 0.34 before), its shadows 20 to 60 ms to each new sky. A sky seen before now
 only changes the light on the meshes instead of building them again.
 
 ## The storm (round 9)
