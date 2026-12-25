@@ -494,9 +494,10 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     for (let i = 0; i < 30; i++) {
       const big = i % 5 === 0, z = -8 + D() * 15.5, onWing = i % 3 === 2, x = onWing ? (D() < 0.5 ? -1 : 1) * (2.2 + D() * 3) : (D() * 2 - 1) * halfAt(z) * 0.6;      // (kept off the flanks, where the sheet is stretched)
       if (onWing && !within(x, z)) continue;
-      const col = stencil(isTop, 'rgba(214,218,221,0.74)'), size = big ? 0.125 : 0.078;
+      const col = stencil(isTop, 'rgba(214,218,221,0.74)'), size = big ? 0.12 : 0.068; g.globalAlpha = big ? 0.8 : 0.6;
       for (let r = 0; r < (big ? 1 : 2 + Math.floor(D() * 2)); r++) text(g, big ? pick(LOUD) : pick(QUIET), x, z + r * size * 1.05, size, { flipX: fx, col, align: 'left' });
       if (big) { g.strokeStyle = col; g.lineWidth = 0.014; g.strokeRect(x - (fx ? 0.62 : 0.05), z - 0.1, 0.67, 0.2); }
+      g.globalAlpha = 1;
     }
     // the red triangles by the cockpit: a seat with a rocket under it
     if (isTop) for (const s of [1, -1]) {

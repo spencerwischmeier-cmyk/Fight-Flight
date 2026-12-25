@@ -31,7 +31,9 @@ check('the hood leaves the picture\'s alpha alone and hides nothing', (h => h.bl
 placeScreens(U, [[[-0.3, 1, -5], [-0.1, 1, -5], [-0.1, 1.2, -5], [-0.3, 1.2, -5]], null, undefined], { x: 0, y: 1.3, z: -4.2 });
 check('a screen is placed from the eye, and a missing one is nothing', near(U.uBox.value[0].x, -0.3) && near(U.uBox.value[0].z, -0.3) && near(U.uPanelZ.value, -0.8) && U.uBox.value[1].lengthSq() === 0 && U.uBox.value[2].lengthSq() === 0);
 for (const id of ['sf26', 'dl9', 'st44', 'cj3', 'tb12', 'aj8', 'vg31', 'fs17', 'bw52']) {
-  const m = buildAircraft(id), g = ownFinStrip(m.parts.skin), was = Float32Array.from(g.attributes.normal.array), turned = evenWalls(g), N = g.attributes.normal;
+  const m = buildAircraft(id), g = ownFinStrip(m.parts.skin), was = Float32Array.from(g.attributes.normal.array), fixed = evenWalls(g), turned = (m.movers ?? []).reduce((k, v) => k + (!v.material || v.material === 'skin' ? evenWalls(ownFinStrip(v.geo)) : 0), fixed), N = g.attributes.normal;
+  // (an air brake is a plate on a steep flank: only its edges are walls, its face keeps its own light)
+  for (const v of m.movers ?? []) if (/^brake/.test(v.name) && v.geo.index) check(`${id}: the air brake's face is left alone`, evenWalls(v.geo.clone()) < v.geo.attributes.position.count * 0.5);
   let real = true; for (let i = 0; i < N.count; i++) if (!(Math.abs(Math.hypot(N.getX(i), N.getY(i), N.getZ(i)) - 1) < 0.02)) real = false;
   let same = 0; for (let i = 0; i < was.length; i += 3) if (was[i] === N.array[i] && was[i + 1] === N.array[i + 1] && was[i + 2] === N.array[i + 2]) same++;
   check(`${id}: some narrow walls are lit as the skin beside them, nearly everything is left alone, every normal still real`, turned > 40 && same > N.count * 0.8 && real, `${turned} turned of ${N.count}, real ${real}`);

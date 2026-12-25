@@ -86,6 +86,9 @@ export function evenWalls(geo) {
   const uv = geo.attributes.uv, P = geo.attributes.position, N = geo.attributes.normal, I = geo.index;
   if (!uv || !P || !N || evened.has(geo)) return 0;
   evened.add(geo);
+  // (which piece each corner belongs to: corners joined by triangles)
+  const own = new Uint32Array(P.count); for (let i = 0; i < own.length; i++) own[i] = i;
+  const root = i => { while (own[i] !== i) i = own[i] = own[own[i]]; return i; };
   const n = Math.floor((I ? I.count : P.count) / 3), at = (t, c) => (I ? I.getX(t * 3 + c) : t * 3 + c), wall = new Uint8Array(P.count), skin = new Uint8Array(P.count);
   for (let t = 0; t < n; t++) {
     const a = at(t, 0), b = at(t, 1), c = at(t, 2), v = uv.getY(a), fin = v > 0.751;
@@ -96,15 +99,20 @@ export function evenWalls(geo) {
     const flat = Math.abs((uv.getX(b) - uv.getX(a)) * (uv.getY(c) - v) - (uv.getX(c) - uv.getX(a)) * (uv.getY(b) - v)) * (fin ? 23.2 * 13.5 : 28.8 * 28.4);
     const is = v < 0.94 && area / long < 0.12 && flat < area * 0.55;
     for (const i of [a, b, c]) (is ? wall : skin)[i] = 1;
+    own[root(a)] = root(b); own[root(b)] = root(c);
   }
   const key = i => Math.round(P.getX(i) * 2000) + ',' + Math.round(P.getY(i) * 2000) + ',' + Math.round(P.getZ(i) * 2000), beside = new Map();
   let some = false; for (let i = 0; i < P.count && !some; i++) some = wall[i] === 1;
   if (!some) return 0;
   const want = new Set(); for (let i = 0; i < P.count; i++) if (wall[i]) want.add(key(i));
   for (let i = 0; i < P.count; i++) if (skin[i] && !wall[i]) { const k = key(i); if (want.has(k) && !beside.has(k)) beside.set(k, i); }
+  // A true wall is two rows of corners, every one of them on the edge of the skin beside it. A plate lying on a steep
+  // flank (an air brake) can look thin too, but it has corners in its middle that touch nothing: it is left alone.
+  const loose = new Set();
+  for (let i = 0; i < P.count; i++) { if (!wall[i] && !skin[i]) continue; const r = root(i); if (loose.has(r)) continue; const j = wall[i] && !skin[i] ? beside.get(key(i)) : undefined; if (j === undefined || root(j) === r) loose.add(r); }
   let done = 0;
   for (let i = 0; i < P.count; i++) {
-    if (!wall[i] || skin[i]) continue;
+    if (!wall[i] || skin[i] || loose.has(root(i))) continue;
     const j = beside.get(key(i));
     if (j === undefined || Math.abs(N.getX(i) * N.getX(j) + N.getY(i) * N.getY(j) + N.getZ(i) * N.getZ(j)) > 0.6) continue;
     N.setXYZ(i, N.getX(j), N.getY(j), N.getZ(j)); done++;
