@@ -21,7 +21,7 @@ await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&sti
 await page.waitForFunction('window.__ready === true', { timeout: 150000 });
 // a pilot who does what is asked: `run(seconds, until step)` steps flight, fight, school and display
 await page.evaluate(async () => {
-  const { emit } = await import('/src/game.js'), G = window.__game, C = G.combat, f = G.flight, V = f.pos.constructor, v = new V(), cl = (x, a, b) => Math.min(b, Math.max(a, x));
+  const { emit, game } = await import('/src/game.js'), G = window.__game = game, C = G.combat, f = G.flight, V = f.pos.constructor, v = new V(), cl = (x, a, b) => Math.min(b, Math.max(a, x));
   const inp = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false, targetHold: false, lookX: 0, lookY: 0, lookActive: false, lookDX: 0, lookDY: 0 };
   document.getElementById('start').hidden = false; document.getElementById('status').hidden = true;
   let t = C.now ?? 0, cue = '', at = 0, shot = 0;
