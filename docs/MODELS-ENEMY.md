@@ -1,5 +1,8 @@
 # Enemy aircraft and missile models
 
+New in round 9, at the end: **the Nightwharf** (the flying fortress, with how to build a mission round it), **friends close
+up**, and **the seat and the mirrors**.
+
 Code: `src/enemy-shapes.js` (the arsenal draws every enemy and missile from it: `src/combat.js`). Check: `node tools/enemyshapetest.node.mjs`
 (plain Node, a second; part of `bash tools/check.sh quick`). Pictures: `flock -w 300 /tmp/chrome.lock node
 /home/claude/run/tools/modelshot.mjs <worktree> src/enemy-shapes.js:buildEnemyShape shots/x.png '{"args":["heavy",false]}'`.
@@ -266,3 +269,99 @@ Seeing them: `node tools/seatviews.mjs [down] [degrees right] [ids]` prints view
 `tools/shot.mjs` with `"cam":"cockpit"` and `"eval":"window.__flight.game.jet.setAirframe('<id>')"`.
 Looking round from the seat in a still: `"lookYaw"` (degrees, left is positive) and `"lookPitch"` (down is positive);
 noon is `window.__flight.game.scenery.setSky('noon')` in the same `eval`.
+
+## Round 9: the Nightwharf, a warship of the air
+
+Invented: a slab-sided hull 165 m long with a chisel bow, a control tower off to the right of its deck, one wing 216 m
+across with plates across its tips, six separate engines hung well below it, two tall fins joined by a plane across their tops, a second
+hull slung under the first and a lit hangar mouth in the stern. A jet can fly between any two engines, between the hull
+and the inner engines, and between the fins. Three files: `src/fortress-shape.js` (the shape, where every part is, and
+`solid(x, y, z, pad)`: is a point inside it), `src/fortress-look.js` (material and moving pieces), `src/fortress.js` (the
+fight). `src/combat.js` has only short hooks, each marked `fortress:`. Check: `node tools/fortresstest.node.mjs [easy|normal|hard]
+[flights]` (shape, parts, arcs, collisions, the fall, then whole fights flown by a stand-in and timed). Picture:
+`modelshot.mjs <worktree> src/fortress-look.js:buildFortressPreview shots/x.png '{"args":[{}]}'` (the viewer has its own
+paint and draws the turrets at the origin; for the real thing stage it in `tools/shot.mjs`).
+
+### Sending it in (for a mission)
+
+`combat.spawnFortress(o)` returns `combat.fortress`; everything in `o` may be left out:
+
+| Field | What | Unless said |
+|---|---|---|
+| `x`, `z`, `y` | where, world metres; height above the sea | 8 km ahead of the jet, near its height (1,800 to 3,000) |
+| `heading` | degrees: 0 flies toward -z, 90 toward -x, as a ship's | slantwise across the jet's bows |
+| `route` | `[{ x, z, y }, ...]`, flown in turn, over and over; `y` may be left out | a circle of about 4 km |
+| `loop: false` | the route once, then the news `'fortress:arrive'`, then straight on: a thing to stop before it gets there | goes round |
+| `speed` | metres a second with all its engines | 90 |
+| `calm: true` | holds its fire until it is hit or the jet is inside 4 km | shoots at once |
+| `radio: false` | the ship's own radio lines (`FORTRESS_LINES`) stay unsaid, for a mission with words of its own | they are said |
+| `drones: true` | sends pairs of drones out of its hangar now and then (they are jets: they count in `combat.alive`, and take the lock from its parts until they are down) | none |
+
+One at a time: sending another replaces it. `combat.reset()` and `setEnabled()` clear it. It climbs over hills by itself, but give it a
+route over the sea. On `combat.fortress`: `up` (still flying), `busy` (flying or falling), `phase` (`'none'`, `'armoured'`,
+`'open'`, `'falling'`), `parts` (what can be shot at now), `count(kind)`, `health` (1 to 0), `pos`, `vel`, `heading`, `dist` (metres
+from the player, `Infinity` when there is none), `clear()` (gone, with no news).
+
+| News | With | When |
+|---|---|---|
+| `'fortress'` | the fortress | it is there |
+| `'fortress:part'` | `{ kind, left, health, by, part }`: kind is `turret`, `launcher`, `radar` or `engine`; left, how many of that kind; by, the friend whose kill it was, or null | a part is shot away |
+| `'fortress:phase'` | `{ phase, fortress }` | `'armoured'` (as it arrives), `'open'` (the core can be hit), `'falling'` |
+| `'fortress:arrive'` | the fortress | the end of a route with `loop: false` |
+| `'fortress:down'` | `{ x, z, how, by, time }` | it has hit the sea, 20 seconds after `'falling'` |
+
+**Count the win at `'fortress:phase'` with `phase: 'falling'`** (nothing can go wrong after that) and hold the debrief until
+`'fortress:down'`: the fall is the reward. Its parts do NOT send `'kill'`, and are in none of `combat.alive`, `shipsAlive`,
+`sitesAlive` or `sites`. Each adds its score to `player.score`; the core counts as the player's one kill, and the hangar pays
+900 credits when it is down. For a mission's marker use `at: [{ x: F.pos.x, y: F.pos.y, z: F.pos.z, name: 'Nightwharf' }]`.
+
+### What it is to fight
+
+Seventeen parts: six turrets (150 armour: four on top, two underneath), three launchers (180), a radar (120), six engines (245) and
+the core (760). Each is an entry at the end of `combat.enemies` with `e.site`, `e.ship` and `e.fort` (its part in `PARTS`), so locks, boxes, the gun and
+missiles treat it as a ground site; nothing else may use those places. The display boxes only the chosen part and marks the others small;
+the bar along the top is `health`.
+- Turrets turn at 86 degrees a second, cannot see through the ship, and only two, three or four (Easy, Normal, Hard) fire tracer at once.
+  From above only the top ones reach the jet, from below only those underneath. Flak has one fuse for the whole ship.
+- Launchers ask the fight's own `_ask` (one lock, one budget, announced) and fire through `_launch`. With the radar gone they are half as slow
+  again and the guns half as wild again.
+- An engine lost: slower, slower to turn, and it leans to that side; with two or none it sinks to 1,100 m.
+- **The core opens** when parts worth 11 of 22 are gone (an engine is worth 2, anything else 1): the leaves over the pit abaft the tower
+  swing up. The hull stops rounds, so a gun must come from above; missiles find it from anywhere.
+- Rounds stop on the hull; one that strikes an engine's casing anywhere hits the engine. Flying into it ends the jet; a brush inside two
+  metres costs 18.
+- Fights flown by the stand-in in the first jet (it presses straight in and is shot down once or twice): about 3 minutes on Easy, 5 to 6 on Normal, 6 on Hard.
+- Free flight: every tenth wave (`EVERY`), and first with `?fortress=1`.
+
+### What it costs
+
+Near (inside 2,600 m of the camera): about 15,000 triangles in six draw calls: two halves of hull, turret houses, barrels, dish, the core's leaves.
+Far: 772 triangles in two. No textures: plating is worked out in the shader. `aTag` on every corner says which part it belongs to and how
+much light it gives; `uLife[part]` is 1 whole, over 1 a flash, 0 burnt black and crumpled. Its shader is built on the title screen with the others.
+
+## Round 9: friends close up (`src/friend-shape.js`)
+
+Inside 400 m of the camera a friend is drawn from a middle version: its aircraft's own full shape thinned to 2,500 triangles, in two tones, with glass,
+bare pipes, seams, a badge on each wing (an amber ring round a pale ember) and amber fin tips. One instanced mesh a kind still, one more draw call only
+while a friend is that near. Control surfaces turn in the vertex shader (`aHinge`, `aAxis`, `aDrive` on each corner, `aStick` for each friend), driven by how the
+friend is turning. It is made on the device from whatever the shape is today, so a changed aircraft needs nothing done here: 1.5 ms of work a frame for about a
+second after the first friend of a kind comes inside 1,200 m; the far shape is drawn until it is ready, and if anything goes wrong. `thin()` is a
+general mesh thinner (quadric error, holds open edges and edges between materials). Check: `node tools/friendshapetest.node.mjs`. Picture:
+`modelshot.mjs <worktree> src/aircraft/foes-show.js:friends shots/x.png '{"args":[["sf26","vg31"]]}'`.
+
+## Round 9: the enemy's finish close up (`src/foe-look.js`)
+
+The four close enemy shapes keep their paint in their corners; `foeMaterial` adds plating seams, glass that shines, bare pipes, and a badge on each wing (a dark
+disc with a pale broken bar). `dressFoes(meshes, far)` puts it on them, one call in `src/combat.js`. No picture, no more draw calls. It knows glass and metal by
+their exact paint (`GLASS`, `METAL` in `enemy-shapes.js`): change those there and in the shader together. The far shapes keep the plain material.
+
+**Seeing it with the game's own materials**, without the game: `modelshot.mjs <worktree> src/aircraft/foes-show.js:real shots/x.png
+'{"args":[{"sky":"noon"}],"w":700,"h":420,"cols":3,"views":[[0,0],[1,0],[2,0],[3,0],[4,0],[5,0]]}'` draws enemies, friends and the Nightwharf (near with parts
+burnt and the core open, and far) in ten seconds, and fails loudly if any of their shaders does not build.
+
+## Round 9: the seat and the mirrors (`src/aircraft/cockpits.js`)
+
+What is behind the head is a hand away, so it hides more than anything else in a cockpit. The seats' head rests are now slim pads set 7 cm further back, narrower at
+the top, on backs that slope in at the shoulders: of the sky behind (100 to 180 degrees round, level to 35 up) they hide 5 to 8 in a hundred; it was 25 to 42. Two
+mirrors hang back from the bow, 26 degrees out and more, 4 up, so the 25 degrees either side that must stay clear are. What is in them is painted (sky, horizon,
+sea, a fin), 40 triangles the pair in the tub's own mesh.

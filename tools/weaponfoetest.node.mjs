@@ -60,7 +60,7 @@ const live = list => list.filter(x => x.alive).length;
 {
   const F = fight(), c = F.combat;
   check('each kind has a close and a far-off mesh of its own, and each missile a mesh', ENEMY_KINDS.every(k => c.foeMesh[k]?.close?.isInstancedMesh && c.foeMesh[k].far.isInstancedMesh && c.foeMesh[k].close.geometry !== c.foeMesh[k].far.geometry) && MISSILE_KINDS.every(k => c.mslMesh[k]?.isInstancedMesh));
-  check('their paint is in the shapes: one material with vertex colours', c.foeMesh.ace.close.material.vertexColors === true && c.foeMesh.ace.close.material === c.foeMesh.drone.far.material && !!c.foeMesh.heavy.close.geometry.attributes.color);
+  check('their paint is in the shapes: vertex colours and no picture, one material for the far-off shapes', c.foeMesh.ace.close.material.vertexColors === true && !c.foeMesh.ace.close.material.map && c.foeMesh.ace.far.material === c.foeMesh.drone.far.material && !!c.foeMesh.heavy.close.geometry.attributes.color);
   F.place('fighter', 10, 0, 200); F.place('heavy', 0, 50, 600); F.place('drone', 0, 0, 4000); F.place('ace', 0, 100, 5000);
   F.step(0.05); F.draw();
   const M = c.foeMesh;

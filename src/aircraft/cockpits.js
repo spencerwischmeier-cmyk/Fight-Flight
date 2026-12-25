@@ -348,15 +348,42 @@ export function buildCockpit(id, model) {
   }
   const seatCol = early ? C.leather : mul(wall, 0.6);
   t.box(-0.2, 0.2, -0.8, -0.72, -0.24, 0.24, mul(seatCol, 1.2), mul(seatCol, 0.5));                                      // seat pan
+  // (Seen over the shoulder, what is behind the head is a hand away and hides more than anything else in the cockpit: a
+  // slab 19 cm wide there covered 53 degrees. So a head rest is a slim pad set back from the head, narrower at its top,
+  // the seat's back slopes in at the shoulders, and each has a face, a side and an edge of its own shade, so what is
+  // left of it reads as a padded thing in the light and not as a black block.)
+  const slope = (w0, w1, y0, y1, z0, z1, col, back = 0.02) => {          // a block narrower at the top (w0, w1: half-widths), its front leaning back
+    const A = [-w0, y0, z0], B = [w0, y0, z0], c = [w1, y1, z0 + back], D = [-w1, y1, z0 + back], F = [-w0, y0, z1], G = [w0, y0, z1], H = [w1, y1, z1], I = [-w1, y1, z1];
+    t.quad(B, A, D, c, mul(col, 0.75), mul(col, 1.25)); t.quad(F, G, H, I, mul(col, 0.35), mul(col, 0.6)); t.quad(A, F, I, D, mul(col, 0.5), mul(col, 0.95)); t.quad(G, B, c, H, mul(col, 0.5), mul(col, 0.95)); t.quad(D, I, H, c, mul(col, 1.7));
+  };
   if (early) { // a plain bucket: a low back, a small leather pad for the head, a plate of armour behind
-    t.box(-0.2, 0.2, -0.78, -0.16, 0.2, 0.26, C.leather, mul(C.leather, 0.5)); t.box(-0.075, 0.075, -0.1, 0.06, 0.2, 0.25, mul(C.leather, 1.4), C.leather);
-    t.box(-0.17, 0.17, -0.16, 0.1, 0.26, 0.275, mul(wall, 1.2), mul(wall, 0.6));
-  } else if (older) { // a wide back, a broad head rest, a striped pull loop over it
-    t.box(-0.21, 0.21, -0.78, -0.12, 0.2, 0.29, mul(seatCol, 1.3), mul(seatCol, 0.5)); t.box(-0.12, 0.12, -0.12, 0.13, 0.19, 0.29, mul(seatCol, 1.6), seatCol);
-    for (let i = 0; i < 6; i++) t.box(lerp(-0.09, 0.06, i / 5), lerp(-0.09, 0.06, i / 5) + 0.03, 0.135, 0.155, 0.2, 0.22, i % 2 ? C.black : C.yellow);
+    slope(0.2, 0.19, -0.78, -0.34, 0.2, 0.26, C.leather); slope(0.19, 0.1, -0.34, -0.17, 0.21, 0.27, C.leather);
+    slope(0.052, 0.044, -0.11, 0.02, 0.265, 0.3, mul(C.leather, 1.5)); slope(0.13, 0.075, -0.17, 0.05, 0.31, 0.322, mul(wall, 1.1), 0);
+  } else if (older) { // a broad back, a head rest, a striped pull loop over it
+    slope(0.21, 0.2, -0.78, -0.32, 0.2, 0.29, mul(seatCol, 1.3)); slope(0.2, 0.1, -0.32, -0.14, 0.21, 0.3, mul(seatCol, 1.3)); slope(0.075, 0.055, -0.14, 0.055, 0.265, 0.33, mul(seatCol, 1.7));
+    for (let i = 0; i < 5; i++) t.box(lerp(-0.05, 0.03, i / 4), lerp(-0.05, 0.03, i / 4) + 0.02, 0.058, 0.07, 0.275, 0.29, i % 2 ? C.black : C.yellow);
   } else { // a tall narrow seat: a head box between two posts that would break the canopy
-    t.box(-0.19, 0.19, -0.78, -0.1, 0.2, 0.28, mul(seatCol, 1.3), mul(seatCol, 0.5)); t.box(-0.095, 0.095, -0.1, 0.16, 0.19, 0.3, mul(seatCol, 1.7), seatCol);
-    for (const s of [1, -1]) t.box(s * 0.12 - 0.012, s * 0.12 + 0.012, -0.1, 0.2, 0.24, 0.27, C.worn, mul(C.worn, 0.5));
+    slope(0.19, 0.18, -0.78, -0.32, 0.2, 0.28, mul(seatCol, 1.3)); slope(0.18, 0.085, -0.32, -0.13, 0.21, 0.29, mul(seatCol, 1.3)); slope(0.056, 0.044, -0.13, 0.075, 0.265, 0.34, mul(seatCol, 1.8));
+    t.box(-0.03, 0.03, -0.09, 0.03, 0.262, 0.27, mul(seatCol, 2.6), mul(seatCol, 1.7));                              // the pad on its face
+    for (const s of [1, -1]) t.box(s * 0.078 - 0.005, s * 0.078 + 0.005, -0.14, 0.1, 0.3, 0.315, C.worn, mul(C.worn, 0.5));
+  }
+
+  // ---- two mirrors hung back from the windscreen's bow, a hand each, a little over level and outside the 25 degrees
+  // that stay clear. What is in them is painted: sky, a pale line of horizon, the sea, and one of this aircraft's fins.
+  const bowNow = hoops.filter(h => h.wide > 0 && h.z < -0.2).sort((a, b) => b.z - a.z)[0];
+  if (bowNow) {
+    // (as far forward as the glass is wide enough for one to clear the view ahead)
+    const wideAt = (z, y) => { const c = sill(z); return c.w * Math.sqrt(Math.max(0, 1 - ((y - c.y) / Math.max(c.top - c.y, 0.05)) ** 2)) * 0.95; };
+    let z = bowNow.z + 0.04, x0 = 0, x1 = 0, y = 0;
+    for (; z < -0.24; z += 0.01) { y = -z * Math.tan(3.8 * DEG); x1 = wideAt(z, y) - 0.012; x0 = x1 + z * 0.17; if (x0 > -z * Math.tan(25.6 * DEG)) break; }
+    const high = -z * 0.037;
+    if (z < -0.24) for (const s of [1, -1]) {
+      const X = u => s * lerp(x0, x1, u), Y = v => y - high + 2 * high * v, W = (u0, u1, v0, v1, lo, hi, lift = 0.0045) => { const q = [[X(u0), Y(v0), z + lift], [X(u1), Y(v0), z + lift], [X(u1), Y(v1), z + lift], [X(u0), Y(v1), z + lift]]; if (s > 0) t.quad(q[0], q[1], q[2], q[3], lo, hi); else t.quad(q[1], q[0], q[3], q[2], lo, hi); };
+      t.box(Math.min(X(-0.05), X(1.05)), Math.max(X(-0.05), X(1.05)), Y(-0.1), Y(1.1), z - 0.004, z + 0.003, mul(wall, 0.7), mul(wall, 0.3));          // its case
+      t.box(Math.min(X(0.95), X(1.05)), Math.max(X(0.95), X(1.05)), Y(0.5), Y(0.62), bowNow.z, z, mul(wall, 0.5), mul(wall, 0.3));                        // the arm from the bow
+      W(0, 1, 0, 0.4, [0.03, 0.05, 0.065], [0.09, 0.13, 0.16]); W(0, 1, 0.4, 0.5, [0.34, 0.36, 0.36], [0.4, 0.42, 0.44]); W(0, 1, 0.5, 1, [0.27, 0.34, 0.42], [0.1, 0.17, 0.27]);
+      W(0.16, 0.27, 0, 0.72, [0.05, 0.055, 0.06], [0.12, 0.13, 0.14], 0.006);          // (a fin, close to the inner edge: each mirror looks back past the tail)
+    }
   }
 
   // ---- the head-up glass: as far ahead as the windscreen lets it stand, on two bars

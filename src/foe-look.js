@@ -1,0 +1,56 @@
+// The enemy's finish close up. The four close shapes carry their paint in their corners (src/enemy-shapes.js); this
+// material adds what corners cannot: plating seams and plates a shade apart, glass that shines and bare pipes that do
+// not look like paint, and the other side's badge on each wing (a dark disc with a pale broken bar: invented). All of it
+// is worked out in the shader, so there is no picture to load and no more to draw. The far shapes keep the plain material.
+import * as THREE from 'three';
+import { withFar } from './effects.js';
+
+// Where the badge goes on a shape: a little over half way out along the wing, in the middle of what is wing there.
+export function badgeOf(geo) {
+  const P = geo.attributes.position, N = geo.attributes.normal, I = geo.index, n = I ? I.count : P.count, at = k => (I ? I.getX(k) : k);
+  let half = 0; for (let i = 0; i < P.count; i++) half = Math.max(half, P.getX(i));
+  let best = null;
+  for (const f of [0.56, 0.5, 0.62, 0.45]) {
+    const x = half * f; let z0 = Infinity, z1 = -Infinity;
+    for (let k = 0; k < n; k += 3) {
+      const v = [at(k), at(k + 1), at(k + 2)]; if (N.getY(v[0]) + N.getY(v[1]) + N.getY(v[2]) < 1.8) continue;
+      for (let e = 0; e < 3; e++) { const a = v[e], b = v[(e + 1) % 3], xa = P.getX(a), xb = P.getX(b); if ((xa - x) * (xb - x) > 0 || xa === xb) continue; const z = P.getZ(a) + (P.getZ(b) - P.getZ(a)) * (x - xa) / (xb - xa); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+    }
+    const r = Math.min((z1 - z0) * 0.27, half * 0.13);
+    if (r > 0 && (!best || r > best[2] * 1.15)) best = [x, z0 + (z1 - z0) * 0.44, r];
+  }
+  return best ?? [0, 0, 0.001];
+}
+
+export function foeMaterial(far, badge) {
+  const mat = withFar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.25 }), far), first = mat.onBeforeCompile;
+  mat.onBeforeCompile = sh => {
+    first(sh);
+    sh.uniforms.uBadge = { value: new THREE.Vector3(...badge) };
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vBody; varying vec3 vSide; varying vec3 vPaint;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n vBody = position; vSide = normal; vPaint = color.rgb;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vBody; varying vec3 vSide; varying vec3 vPaint; uniform vec3 uBadge; float glassy; float bare;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        // (glass and bare metal are known by their paint, which nothing else has)
+        glassy = 1.0 - smoothstep(0.004, 0.012, distance(vPaint, vec3(0.07, 0.055, 0.03)));
+        bare = (1.0 - smoothstep(0.02, 0.05, distance(vPaint, vec3(0.13, 0.125, 0.12)))) * (1.0 - glassy);
+        {
+          vec2 on = abs(vSide.y) > 0.5 ? vBody.xz : vBody.zy; on.x = abs(on.x);
+          float row = floor(on.y / 1.5); vec2 cell = vec2(on.x / 1.05 + fract(row * 0.37), on.y / 1.5), edge = min(fract(cell), 1.0 - fract(cell)) * vec2(1.05, 1.5);
+          float px = max(fwidth(on.x), fwidth(on.y)), show = clamp(1.0 - px * 7.0, 0.0, 1.0) * (1.0 - glassy), plate = fract(sin(dot(floor(cell), vec2(12.99, 78.23))) * 43758.5);
+          diffuseColor.rgb *= mix(1.0, (0.94 + 0.11 * plate) * (1.0 - 0.34 * (1.0 - smoothstep(0.007, 0.014 + px, min(edge.x, edge.y)))), show);
+          vec2 m = (vec2(abs(vBody.x), vBody.z) - uBadge.xy) / uBadge.z; float s = px / uBadge.z, r = length(m), up = step(0.55, vSide.y);
+          float disc = 1.0 - smoothstep(1.0 - s, 1.0 + s, r), bar = (1.0 - smoothstep(0.2 - s, 0.2 + s, abs(m.y + m.x * 0.35))) * smoothstep(0.16 - s, 0.16 + s, abs(m.x)) * (1.0 - smoothstep(0.74 - s, 0.74 + s, abs(m.x)));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.035, 0.037, 0.045), disc * up * 0.92); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.58, 0.5), bar * up);
+        }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(mix(roughnessFactor, 0.36, bare), 0.08, glassy);')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = mix(mix(metalnessFactor, 0.85, bare), 0.8, glassy);');
+  };
+  mat.customProgramCacheKey = () => 'far-foe';
+  return mat;
+}
+
+// Put it on the fight's close meshes: { kind: { close, far } }
+export function dressFoes(meshes, far) { for (const k in meshes) { const m = meshes[k].close; m.material = foeMaterial(far, badgeOf(m.geometry)); } return meshes; }

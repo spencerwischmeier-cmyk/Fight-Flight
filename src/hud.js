@@ -329,7 +329,7 @@ export class Hud {
       for (const e of game.enemies) {
         if (!e.alive || e === game.target || this._project(e.pos, camera).on) continue;
         const far = e.pos.distanceTo(flight.pos);
-        if (e.site && far > FAR_SITE) continue;          // (a far-off site gets neither a box nor an arrow)
+        if (e.site && (far > FAR_SITE || e.fort)) continue;          // (a far-off site gets neither a box nor an arrow)
         let d = far * far;          // (worked out the same way as below, so the last of the few is never a hair outside its own limit)
         for (let i = 0; i < n.length; i++) if (d < n[i]) { const t = n[i]; n[i] = d; d = t; }
       }
@@ -344,6 +344,7 @@ export class Hud {
       const dist = e.pos.distanceTo(flight.pos);
       if (e.site && !isT && dist > FAR_SITE) continue;   // a ground site a long way off: the radar and the mission's own marker are enough
       e.sx = p.x; e.sy = p.y; e.on = p.on;
+      if (e.fort && !isT) { e.on = p.on && dist < e.box; continue; }          // (a part of the Nightwharf: src/fortress.js marks it, more quietly)
       const col = locked ? RED : isT ? AMBER : INK, veiled = isT && game.targetHidden;
       if (p.on) {
         const s = isT ? 15 : 10, t = s * 0.45;
@@ -552,7 +553,7 @@ export class Hud {
     };
     if (B) blip(B, AMBER, 2.2, false, 'base');
     if (M) for (let i = 0; i < M.length; i++) blip(M[i], AMBER, 2.2, false, 'mark');
-    for (const e of game.enemies) if (e.alive) blip(e.pos, e === game.target ? (game.locked ? RED : AMBER) : INK, 2.4, e === game.target, e.site ? (SITE_MARKS[e.kind] ?? 'site') : e.ship ? 'ship' : e.kind);
+    for (const e of game.enemies) if (e.alive && (!e.fort || e === game.target || e === game.fortress.mark)) blip(e.pos, e === game.target ? (game.locked ? RED : AMBER) : INK, 2.4, e === game.target, e.site ? (SITE_MARKS[e.kind] ?? 'site') : e.ship ? 'ship' : e.kind);
     for (const m of game.missiles) if (m.alive && m.target === PLAYER_TARGET && Math.sin(now * 20) > 0) blip(m.pos, RED, 1.6, false);
     // friends: a hollow blue ring (an enemy is a solid blip, so the two never read alike)
     if (FR) for (let i = 0; i < FR.length; i++) {

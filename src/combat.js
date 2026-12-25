@@ -8,6 +8,11 @@ import { Outposts } from './sites.js';
 import { WORLD } from './textures.js';
 import { buildAircraft } from './aircraft/index.js';
 import { FIRST_JET } from './airframes.js';
+// fortress: the Nightwharf (src/fortress.js)
+import { Fortress, FORT_PARTS, playerIs } from './fortress.js';
+import { FriendMids } from './friend-shape.js';          // (a friend close up)
+import { dressFoes } from './foe-look.js';               // (and an enemy)
+// end fortress
 
 const DEG = Math.PI / 180;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -154,7 +159,7 @@ export class Combat {
     };
     // (after the jets come MAX_SHIPS places for ships, then MAX_SITES for ground targets. e.ship is true for all of
     // those: things on the surface, which jets never take the place of. e.site is true for the ground targets.)
-    this.enemies = Array.from({ length: MAX_ENEMIES + MAX_SHIPS + MAX_SITES }, (_, i) => ({
+    this.enemies = Array.from({ length: MAX_ENEMIES + MAX_SHIPS + MAX_SITES + FORT_PARTS }, (_, i) => ({
       alive: false, pos: new THREE.Vector3(), fwd: new THREE.Vector3(0, 0, -1), vel: new THREE.Vector3(), right: new THREE.Vector3(1, 0, 0),
       quat: new THREE.Quaternion(), speed: 285, bank: 0, hp: 100, state: 'attack', timer: 0, cooldown: 6, turn: 0.4, side: 1,
       orbit: 0, flareT: 0, flared: 0, smokeT: 0, dist: 0, sx: 0, sy: 0, on: false,
@@ -230,20 +235,28 @@ export class Combat {
     this.outposts = new Outposts(far);
     this.radars = 0;                  // radars standing (they help the missile sites)
     this.farAt = FAR_JET;             // how far from the camera a fighter changes to the simple shape (bigger kinds in proportion)
+    // fortress: its parts are the last places in `enemies` (e.fort says which part; e.site and e.ship are true for them)
+    playerIs(PLAYER_TARGET);
+    this.fortress = new Fortress(this, far, many, this.enemies.slice(-FORT_PARTS));
+    jet.scene.add(...this.fortress.meshes);
+    this.friendMids = new FriendMids(this, far, MAX_FRIENDS);
+    dressFoes(this.foeMesh, far);          // (seams, glass and badges on the close enemy shapes: src/foe-look.js)
+    // end fortress
     jet.scene.add(...jetMeshes, this.shards.mesh, ...this.fleet.meshes, ...this.outposts.meshes, this.ribbons.mesh, this.trails.mesh, this.tracers.mesh, this.sprites.mesh);
   }
 
   get alive() { let n = 0; for (const e of this.enemies) if (e.alive && !e.ship) n++; return n; }          // enemy jets left
   get shipsAlive() { let n = 0; for (const e of this.enemies) if (e.alive && e.ship && !e.site) n++; return n; }    // ships afloat
   get ships() { return this.enemies.filter(e => e.ship && !e.site && e.alive); }
-  get sitesAlive() { let n = 0; for (const e of this.enemies) if (e.alive && e.site) n++; return n; }    // ground targets standing
-  get sites() { return this.enemies.filter(e => e.site && e.alive); }
+  get sitesAlive() { let n = 0; for (const e of this.enemies) if (e.alive && e.site && !e.fort) n++; return n; }    // ground targets standing
+  get sites() { return this.enemies.filter(e => e.site && !e.fort && e.alive); }
   get inbound() { let n = 0; for (const m of this.missiles) if (m.alive && m.target === PLAYER_TARGET) n++; return n; }
   toast(text, kind) { this.onToast?.(text, kind); }
   emit(name, a, b, c) { this.onEvent?.(name, a, b, c); }        // for the sound and the notice board: what just happened
 
   setEnabled(v) {
     this.enabled = v;
+    this.fortress.clear();          // fortress: end fortress
     for (const e of this.enemies) this._clear(e);
     for (const m of this.missiles) if (m.alive) this._end(m);
     for (const b of this.flak) b.t = 0;
@@ -331,6 +344,7 @@ export class Combat {
 
   // Clear the sky and put the player's jet back to new: used when a sortie starts or ends.
   reset() {
+    this.fortress.clear();          // fortress: end fortress
     for (const e of this.enemies) this._clear(e);
     for (const f of this.friends) this._clearFriend(f);
     for (const m of this.missiles) if (m.alive) this._end(m);
@@ -367,7 +381,8 @@ export class Combat {
 
   // The world wrapped round under the player: bring everything along.
   shift(v) {
-    for (const e of this.enemies) if (e.alive || e.sink > 0 || e.wreck || e.fall > 0) { e.pos.add(v); e.gx += v.x; e.gz += v.z; }
+    this.fortress.shift(v);          // fortress: (its parts are carried by it) end fortress
+    for (const e of this.enemies) if (!e.fort && (e.alive || e.sink > 0 || e.wreck || e.fall > 0)) { e.pos.add(v); e.gx += v.x; e.gz += v.z; }
     for (const f of this.friends) if (f.alive || f.fall > 0) f.pos.add(v);
     for (const b of this.bits) if (b.alive) b.pos.add(v);
     for (const b of this.flak) if (b.t > 0) b.pos.add(v);
@@ -377,12 +392,23 @@ export class Combat {
   }
 
   // ---------------------------------------------------------------- waves
+  // fortress: send in the Nightwharf (docs/MODELS-ENEMY.md): { x, y, z, heading, route, loop, speed, calm, drones }, all optional
+  spawnFortress(opts) { return this.fortress.send(opts); }
+  // end fortress
+
   _flow(dt) {
-    if (this.alive > 0) return;
+    if (this.alive > 0 || this.fortress.busy) return;          // fortress: no wave while it flies. end fortress
     this.waveTimer -= dt;
     if (this.waveTimer > 0) return;
     this.wave++;
     const P = this.player, mix = waveMix(this.wave);
+    // fortress: every tenth wave is the Nightwharf by itself
+    if (this.fortress.due(this.wave)) {
+      P.ammo = this.up.ammo; P.flares = this.up.flareCount; this._rearm(); if (!P.dead) P.damage = Math.max(0, P.damage - 34);
+      this.fortress.arrive();
+      return;
+    }
+    // end fortress
     let n = 0;
     if (mix.length === 1) { n = mix[0][1]; this._spawnWave(n); }
     else {
@@ -774,6 +800,7 @@ export class Combat {
 
   // ---------------------------------------------------------------- enemy flying
   _enemy(e, dt) {
+    if (e.fort) return;          // fortress: it has moved and fired its parts already (fortress.update). end fortress
     if (e.site) { this._site(e, dt); return; }
     if (e.ship) { this._ship(e, dt); return; }
     const P = this.player, toP = _a.subVectors(P.pos, e.pos), k = e.k, L = this.level;
@@ -1341,6 +1368,12 @@ export class Combat {
         if (e.hp <= 0) this._kill(e, 'gun', t.by);
         break;
       }
+      // fortress: a round that strikes the ship itself stops there (on an engine's casing, it has hit the engine)
+      if (t.alive && this.fortress.up) {
+        const on = this.fortress.stops(t);
+        if (on) { t.alive = false; if (on.fort) { on.hp -= t.dmg || GUN.damage * (this.up.gun ?? 1); on.hitT = this.now + 0.1; this.emit('gunhit', t.pos); if (on.hp <= 0) this._kill(on, 'gun', t.by); } }
+      }
+      // end fortress
       // into the land or the sea's edge: a spark and a kick of dust
       if (under && t.alive) { t.alive = false; this._spawn('spark', t.pos, rnd(8), 6, rnd(8), 0.16, 3, 6); this._spawn('puff', t.pos, rnd(3), 9, rnd(3), 0.7, 2, 9 * (t.fat || 1)); }
     }
@@ -1491,6 +1524,7 @@ export class Combat {
 
   _kill(e, how = 'missile', by = null) {
     if (!e.alive) return;
+    if (e.fort) { this.fortress.lose(e, how, by); return; }          // fortress: a part of it. end fortress
     e.alive = false;
     if (e.ship) how = e.site ? 'site' : 'ship';
     const K = this.lastKill;                    // for whoever hears the 'kill' news: what it was and what it is worth
@@ -1863,7 +1897,7 @@ export class Combat {
   spawnSites(list = []) {
     const out = [], G = this.ground;
     for (const d of list) {
-      const k = SITES[d.kind] ?? SITES.gun, e = this.enemies.find(x => x.site && !x.alive && !x.wreck) ?? this.enemies.find(x => x.site && !x.alive && x.sink <= 0);
+      const k = SITES[d.kind] ?? SITES.gun, e = this.enemies.find(x => x.site && !x.fort && !x.alive && !x.wreck) ?? this.enemies.find(x => x.site && !x.fort && !x.alive && x.sink <= 0);
       if (!e) break;
       const x = d.x ?? 0, z = d.z ?? 0;
       // it sits on the slope: its slab is tipped to the ground there (up to about twenty degrees: steeper ground than
@@ -2023,7 +2057,8 @@ export class Combat {
     if (this.enabled) this._flow(dt);
     let radars = 0;
     for (const e of this.enemies) if (e.alive && e.kind === 'radar') radars++;
-    for (const e of this.enemies) if (e.site && (e.alive || e.wreck)) this._nearest(e);
+    for (const e of this.enemies) if (e.site && !e.fort && (e.alive || e.wreck)) this._nearest(e);
+    this.fortress.update(dt);          // fortress: end fortress
     this.radars = radars;
     this.friendsUp = this.friendsAlive;
     for (const e of this.enemies) { if (e.alive) this._enemy(e, dt); else if (e.fall > 0) this._falling(e, dt); else if (e.sink > 0) { if (e.site) this._burning(e, dt); else this._sinking(e, dt); } }
@@ -2078,9 +2113,10 @@ export class Combat {
       c[i * 3] = t; c[i * 3 + 1] = t > 1 ? t * 0.9 : t; c[i * 3 + 2] = t > 1 ? t * 0.7 : t;
     }
     // friends: each from its own aircraft's far-off shape, in the friendly paint (hit, sooted and scorched as an enemy is)
+    this.friendMids.work();          // fortress: (friends close up: src/friend-shape.js) end fortress
     for (const f of this.friends) {
       if (!(f.alive || f.fall > 0) || !f.mesh) continue;
-      const mesh = f.mesh, i = mesh.count++, c = mesh.instanceColor.array;
+      const mesh = this.friendMids.mesh(f, f.aircraft, eye) ?? f.mesh, i = mesh.count++, c = mesh.instanceColor.array;
       mesh.setMatrixAt(i, _m.compose(f.pos, f.quat, _one));
       const t = !f.alive ? 0.3 : now < f.hitT ? 2.6 : 1 - 0.3 * clamp(1 - f.hp / f.maxHp, 0, 1);
       c[i * 3] = t; c[i * 3 + 1] = t > 1 ? t * 0.9 : t; c[i * 3 + 2] = t > 1 ? t * 0.7 : t;
@@ -2105,8 +2141,9 @@ export class Combat {
     for (const e of this.enemies) if (e.ship && !e.site && (e.alive || e.sink > 0)) this.fleet.add(e);
     this.fleet.finish();
     this.outposts.begin();
-    for (const e of this.enemies) if (e.site && (e.alive || e.wreck)) this.outposts.add(e);
+    for (const e of this.enemies) if (e.site && !e.fort && (e.alive || e.wreck)) this.outposts.add(e);
     this.outposts.finish();
+    this.fortress.draw(camera, now);          // fortress: end fortress
 
     const S = this.sprites;
     S.material.uniforms.uSunView.value.copy(this.world.shared.uSunDir.value).transformDirection(camera.matrixWorldInverse);
@@ -2159,6 +2196,7 @@ export class Combat {
       _a.copy(m.pos).addScaledVector(m.dir, -(this.mslTail[m.shape] ?? 1.7));
       S.add(_a, clamp(_a.distanceTo(cam) * 0.0022, 0.8, 16), 30, 17, 6, 0, 0, 0);
     }
+    this.fortress.glow(S, cam, now);          // fortress: end fortress
     // The gun: a flash at the muzzle with each round (no two the same size), a wider, dimmer glow with it that
     // lights the nose, and a barrel that glows dull red after a long burst and fades as it cools.
     this.gunFlash = 0;

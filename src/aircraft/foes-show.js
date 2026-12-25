@@ -1,6 +1,7 @@
 // For the model viewer only (nothing in the game imports this): the FOES bot's three aircraft side by side on one
 // sheet, so one viewer run shows all of them.
 //   node /home/claude/run/tools/modelshot.mjs <worktree> src/aircraft/foes-show.js:row shots/row.png '{"args":[{"input":{"pitch":1,"roll":1,"yaw":1,"brake":1,"flap":1}}]}'
+import { buildFriendMid } from '../friend-shape.js';
 import * as THREE from 'three';
 import { assembleAircraft } from './index.js';
 
@@ -83,4 +84,45 @@ export function seats(opts = {}) {
     if (opts.frame) put(buildAircraft(id).parts.frame, 'outframe');
   });
   return group;
+}
+
+// The friends' middle versions side by side (src/friend-shape.js), in rows of three
+//   modelshot.mjs <worktree> src/aircraft/foes-show.js:friends shots/x.png '{"args":[["sf26","vg31"]]}'
+export function friends(ids = ['sf26', 'dl9', 'st44', 'cj3', 'tb12', 'aj8', 'vg31', 'fs17', 'bw52']) {
+  const group = new THREE.Group(), mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.2 });
+  ids.forEach((id, i) => { const m = new THREE.Mesh(buildFriendMid(id), mat); m.name = id; m.position.set((i % 3 - 1) * 19, 0, (Math.floor(i / 3) - 1) * 26); group.add(m); });
+  return group;
+}
+
+// The viewer paints everything with its own material. This draws with the GAME'S materials instead (enemies, friends, the
+// Nightwharf), on a canvas laid over the viewer's page, six views, and stops with an error if a shader does not build.
+//   modelshot.mjs <worktree> src/aircraft/foes-show.js:real shots/x.png '{"args":[{"sky":"noon"}],"w":700,"h":420,"cols":3,"views":[[0,0],[1,0],[2,0],[3,0],[4,0],[5,0]]}'
+export async function real(o = {}) {
+  const [{ dressFoes }, { FriendMids }, { FortressMeshes }, { PARTS }, E, { withFar }, I] = await Promise.all([import('../foe-look.js'), import('../friend-shape.js'), import('../fortress-look.js'), import('../fortress-shape.js'), import('../enemy-shapes.js'), import('../effects.js'), import('./index.js')]);
+  const W = 700, H = 420, cols = 3, dusk = o.sky === 'dusk', bad = [];
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.debug.onShaderError = (gl, prog, vs, fs) => { bad.push(`${gl.getProgramInfoLog(prog)} ${gl.getShaderInfoLog(vs)} ${gl.getShaderInfoLog(fs)}`); };
+  renderer.setSize(W * cols, H * 2); renderer.autoClear = false; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
+  renderer.domElement.style.cssText = 'position:fixed;left:0;top:0;z-index:99'; document.body.append(renderer.domElement);
+  const dot = (r, a, float) => { const t = new THREE.DataTexture(float ? new Float32Array([r, 0, 0, a]) : new Uint8Array([r, 0, 0, a]), 1, 1, THREE.RGBAFormat, float ? THREE.FloatType : THREE.UnsignedByteType); t.needsUpdate = true; return t; };
+  const far = { uCloudTex: { value: dot(0, 0) }, uCloudDist: { value: dot(60000, 1, true) }, uVeilRes: { value: new THREE.Vector2(W * cols, H * 2) }, uHaze: { value: new THREE.Color(0.5, 0.6, 0.75) } };
+  const scene = new THREE.Scene(), sky = new THREE.Scene();
+  sky.add(new THREE.Mesh(new THREE.SphereGeometry(50, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'varying vec3 p; void main() { p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: `varying vec3 p; void main() { float h = normalize(p).y; gl_FragColor = vec4(h > 0.0 ? mix(vec3(${dusk ? '1.3,0.7,0.35' : '0.75,0.85,1.0'}), vec3(${dusk ? '0.12,0.16,0.3' : '0.16,0.32,0.7'}), pow(h, 0.5)) : vec3(0.06, 0.1, 0.13), 1.0); }` })));
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(sky).texture; scene.background = scene.environment;
+  const sun = new THREE.DirectionalLight(dusk ? 0xffb070 : 0xfff2e0, 3); sun.position.set(60, dusk ? 25 : 90, -50); scene.add(sun);
+  const many = (g, n) => { const m = new THREE.InstancedMesh(g, withFar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.25 }), far), n); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); m.count = 0; m.frustumCulled = false; return m; };
+  const at = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z), set = {}, put = (m, mat) => { m.setMatrixAt(m.count++, mat); m.visible = true; };
+  for (const k of E.ENEMY_KINDS) { set[k] = { close: many(E.buildEnemyShape(k), 2) }; scene.add(set[k].close); }
+  dressFoes(set, far); put(set.fighter.close, at(-14, 0, 0)); put(set.ace.close, at(4, 0, 0)); put(set.drone.close, at(18, 0, 0)); put(set.heavy.close, at(0, 0, 400));
+  const mids = new FriendMids({ jetMeshes: [], jet: { scene }, now: 0 }, far, 2);
+  ['sf26', 'vg31'].forEach((id, i) => { mids._begin(id); while (mids.job) mids.work(500); const m = mids.kinds[id].mesh, S = m.geometry.attributes.aStick; if (o.stick) S.setXYZW(0, ...o.stick, 0); put(m, at(i * 20 - 10, 0, -400)); });
+  const ship = new FortressMeshes(far, many), far2 = new FortressMeshes(far, many);
+  for (const i of o.dead ?? [2, 9, 6, 12]) ship.life.value[PARTS[i].tag] = 0;
+  const aim = PARTS.filter(p => p.kind === 'turret').map((_, i) => [i * 0.8, 0.4]);
+  ship.draw([at(0, 0, 3000), at(0, 0, 3000)], { near: true, aim, dish: 0.4, open: 1 }); far2.draw([at(0, 0, 9000), at(0, 0, 9000)], { near: false, aim, dish: 0, open: 0 });
+  scene.add(...ship.all, ...far2.all);
+  const cam = new THREE.PerspectiveCamera(42, W / H, 0.5, 60000), look = [[[-24, 9, -26], [2, 0, 0]], [[22, 16, 30], [-2, 0, 0]], [[-30, 26, 366], [0, 0, 402]], [[-10, 8, -428], [0, 0, -402]], o.close ?? [[-44, 46, 3050], [2, 4, 2998]], [[-330, 130, 8600], [0, 0, 9000]]];
+  look.forEach(([p, q], i) => { cam.position.set(...p); cam.lookAt(new THREE.Vector3(...q)); cam.updateMatrixWorld(); const x = (i % cols) * W, y = (1 - Math.floor(i / cols)) * H; renderer.setViewport(x, y, W, H); renderer.setScissor(x, y, W, H); renderer.setScissorTest(true); renderer.clear(); renderer.render(scene, cam); });
+  if (bad.length) throw new Error('A shader did not build: ' + bad.join('\n').slice(0, 1500));
+  return new THREE.BoxGeometry(1, 1, 1);
 }
