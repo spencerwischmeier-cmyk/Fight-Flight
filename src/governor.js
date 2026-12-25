@@ -15,18 +15,18 @@
 // No page, no three.js: plain sums, checked in Node by tools/governortest.node.mjs. main.js puts the steps to work.
 
 // Every rung: `size` of the picture each way (1: as sharp as the setting allows), the clouds (`cloudScale`, `steps`,
-// `lightSteps`, `stride`: see world.js), `shadowEvery` how many frames one drawing of the shadows serves, and `cost`, a
+// `lightSteps`, `lightHold`, `stride`: see world.js), `shadowEvery` how many frames one drawing of the shadows serves, and `cost`, a
 // rough guess at the chip's work beside step 0 (worked out from docs/SPEED.md's table, among the clouds).
 export const LADDER = [
-  { size: 1, cloudScale: 3, steps: 80, lightSteps: 5, stride: 1, shadowEvery: 1, cost: 1 },
-  { size: 1, cloudScale: 3, steps: 64, lightSteps: 4, stride: 1.25, shadowEvery: 2, cost: 0.86 },
-  { size: 1, cloudScale: 4, steps: 56, lightSteps: 4, stride: 1.4, shadowEvery: 2, cost: 0.7 },
-  { size: 0.91, cloudScale: 4, steps: 56, lightSteps: 4, stride: 1.55, shadowEvery: 2, cost: 0.58 },
-  { size: 0.82, cloudScale: 4, steps: 52, lightSteps: 4, stride: 1.65, shadowEvery: 2, cost: 0.47 },
-  { size: 0.74, cloudScale: 4, steps: 48, lightSteps: 3, stride: 1.8, shadowEvery: 2, cost: 0.37 },
-  { size: 0.66, cloudScale: 4, steps: 44, lightSteps: 3, stride: 1.9, shadowEvery: 3, cost: 0.29 },
-  { size: 0.58, cloudScale: 4, steps: 40, lightSteps: 3, stride: 2, shadowEvery: 3, cost: 0.22 },
-  { size: 0.5, cloudScale: 4, steps: 36, lightSteps: 2, stride: 2.2, shadowEvery: 3, cost: 0.16 },
+  { size: 1, cloudScale: 3, steps: 80, lightSteps: 5, lightHold: 0, stride: 1, shadowEvery: 1, cost: 1 },
+  { size: 1, cloudScale: 3, steps: 64, lightSteps: 4, lightHold: 1, stride: 1.25, shadowEvery: 2, cost: 0.86 },
+  { size: 1, cloudScale: 4, steps: 56, lightSteps: 4, lightHold: 1, stride: 1.4, shadowEvery: 2, cost: 0.7 },
+  { size: 0.91, cloudScale: 4, steps: 56, lightSteps: 4, lightHold: 1, stride: 1.55, shadowEvery: 2, cost: 0.58 },
+  { size: 0.82, cloudScale: 4, steps: 52, lightSteps: 4, lightHold: 1, stride: 1.65, shadowEvery: 2, cost: 0.47 },
+  { size: 0.74, cloudScale: 4, steps: 48, lightSteps: 3, lightHold: 1, stride: 1.8, shadowEvery: 2, cost: 0.37 },
+  { size: 0.66, cloudScale: 4, steps: 44, lightSteps: 3, lightHold: 1, stride: 1.9, shadowEvery: 3, cost: 0.29 },
+  { size: 0.58, cloudScale: 4, steps: 40, lightSteps: 3, lightHold: 2, stride: 2, shadowEvery: 3, cost: 0.22 },
+  { size: 0.5, cloudScale: 4, steps: 36, lightSteps: 2, lightHold: 2, stride: 2.2, shadowEvery: 3, cost: 0.16 },
 ];
 // Where each choice of "Picture" may move, and where it begins when nothing is remembered. "Best looking" gives way
 // too, but only so far: a picture that cannot be played helps nobody.

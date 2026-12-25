@@ -4,16 +4,16 @@ import { Pass, makeWeather, makeWaves, makeNoise2D, makeNoise3D } from './textur
 import { BACKGROUND_FRAG, CLOUDS_FRAG, CLOUD_ACCUM_FRAG } from './shaders.js';
 
 // What the clouds may cost: the picture is `cloudScale` times smaller each way than the screen's, a ray takes at most
-// `steps` steps, looks `lightSteps` times toward the sun from each step inside cloud, and its steps are `stride` times
-// as long as at best. These two are the plain settings; the governor (src/governor.js) has a finer ladder of its own.
+// `steps` steps, looks `lightSteps` times toward the sun from a step inside cloud (from every step, or with `lightHold` 1
+// from every second), and its steps are `stride` times as long as at best. These two are the plain settings; the governor (src/governor.js) has a finer ladder of its own.
 export const QUALITY = {
   best:   { cloudScale: 3, steps: 80, lightSteps: 5, stride: 1 },
   smooth: { cloudScale: 4, steps: 56, lightSteps: 4, stride: 1.55 },
 };
 // The march's numbers are read from a uniform, not built into the shader: changing them in flight then costs nothing,
 // where a new define meant a new shader and a stall of a tenth of a second or more. (shaders.js is written with names.)
-const MARCH = 'uniform highp vec4 uMarch;\nuniform highp float uLightN;\n';
-const MARCH_DEFINES = { STEPS: 'int(uMarch.w)', LIGHT_STEPS: 'int(uLightN)', STEP_K: 'uMarch.x', STEP_MIN: 'uMarch.y', STEP_MAX: 'uMarch.z' };
+const MARCH = 'uniform highp vec4 uMarch;\nuniform highp vec2 uLightN;\n';
+const MARCH_DEFINES = { STEPS: 'int(uMarch.w)', LIGHT_STEPS: 'int(uLightN.x)', LIGHT_HOLD: 'uLightN.y', STEP_K: 'uMarch.x', STEP_MIN: 'uMarch.y', STEP_MAX: 'uMarch.z' };
 
 // A full-screen pass whose target is wiped first. A phone's chip works on small tiles of the picture in fast memory
 // of its own: unless told that the old picture is not wanted it copies all of it in from main memory before drawing
@@ -62,7 +62,7 @@ export class World {
 
     this.cloudPass = new Pass(MARCH + CLOUDS_FRAG, {
       ...this.shared, ...this.field,
-      uMarch: { value: new THREE.Vector4(0.022, 24, 900, 80) }, uLightN: { value: 5 },
+      uMarch: { value: new THREE.Vector4(0.022, 24, 900, 80) }, uLightN: { value: new THREE.Vector2(5, 0) },
       uSunE: { value: new THREE.Vector3() }, uAmbTop: { value: new THREE.Vector3() }, uAmbBot: { value: new THREE.Vector3() },
       uFrame: { value: 0 }, uHazeK: { value: 1 / 42000 },
     }, { defines: { ...MARCH_DEFINES } });
@@ -99,7 +99,7 @@ export class World {
     const was = this.q, k = q.stride ?? 1;
     this.q = q;
     this.cloudPass.u.uMarch.value.set(0.022 * k, 24 * (1 + (k - 1) * 0.45), 900 * (1 + (k - 1) * 0.6), q.steps);
-    this.cloudPass.u.uLightN.value = q.lightSteps;
+    this.cloudPass.u.uLightN.value.set(q.lightSteps, q.lightHold ?? 0);
     if (this.width && was?.cloudScale !== q.cloudScale) this._cloudTargets();
   }
 

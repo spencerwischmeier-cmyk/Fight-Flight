@@ -71,7 +71,7 @@ await page.evaluateOnNewDocument(() => {
   G.loud = () => { for (const k in G.kept) P[k] = G.kept[k]; };
 });
 const t0 = Date.now();
-await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&nowarm=1&takeoff=0&q=best&gov=0${extra}`, { waitUntil: 'load' });
+await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&nowarm=1&takeoff=0&gov=0${extra}`, { waitUntil: 'load' });
 await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 200000 });
 console.log(`start-up to the title: ${((Date.now() - t0) / 1000).toFixed(1)} s here`);
 
@@ -114,6 +114,18 @@ out.countChase = await counts(120);
 await page.evaluate(() => { window.__game.rig.mode = 'cockpit'; });
 out.countSeat = await counts(120);
 out.memory = await page.evaluate(() => { const G = window.__G, L = [...G.tex.values()].sort((a, b) => b.b - a.b), R = [...G.rb.values()], mb = v => +(v / 1048576).toFixed(1); return { textures: L.length, mb: mb(L.reduce((s, t) => s + t.b, 0)), biggest: L.slice(0, 16).map(t => `${t.w}x${t.h}${t.d > 1 ? 'x' + t.d : ''} ${mb(t.b)}`), renderbuffers: R.length, rbMb: mb(R.reduce((s, t) => s + t.b, 0)), programs: window.__game.renderer.info.programs.length, geometries: window.__game.renderer.info.memory.geometries, objects: (() => { let n = 0, v = 0; window.__game.jet.scene.traverse(() => n++); window.__game.jet.scene.traverseVisible(() => v++); return [n, v]; })() }; });
+// materials three.js has to look up afresh in every frame (one worn both by a single thing and by a many-times thing)
+out.fresh = await page.evaluate(async () => {
+  const T = await import('three'), n = {}, put = [], P = T.Material.prototype, was = P.customProgramCacheKey;
+  P.customProgramCacheKey = function () { const k = this.type + (this.name ? ' ' + this.name : ''); n[k] = (n[k] ?? 0) + 1; return was.call(this); };
+  window.__game.jet.scene.traverse(o => { const m = o.material; if (m && Object.hasOwn(m, 'customProgramCacheKey') && !put.some(p => p[0] === m)) { const f = m.customProgramCacheKey, k = f.call(m); put.push([m, f]); m.customProgramCacheKey = () => { const q = k + ' ' + (m.name || o.name); n[q] = (n[q] ?? 0) + 1; return k; }; } });
+  await window.__S.fly(60); const seat = { ...n }; for (const k in n) delete n[k];
+  window.__game.rig.mode = 'chase'; await window.__S.fly(5); for (const k in n) delete n[k]; await window.__S.fly(60);
+  P.customProgramCacheKey = was; for (const [m, f] of put) m.customProgramCacheKey = f;
+  window.__game.rig.mode = 'cockpit';
+  const per = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, +(v / 60).toFixed(1)]));
+  return { cockpit: per(seat), behind: per(n) };
+});
 await page.evaluate(() => window.__G.quiet());
 
 // ---- the script, by function
@@ -158,11 +170,12 @@ out.garbageSeat = await garbage(240);
 out.reads = await page.evaluate(async () => {
   window.__G.loud();
   const T = await import('/src/textures.js'), H = await import('/src/shaders.js'), THREE = await import('three'), G = window.__game, W = G.world, r = G.renderer;
-  let src = H.CLOUDS_FRAG.replace('uniform sampler3D uShape, uDetail;', 'uniform sampler3D uShape, uDetail; float gI = 0.0, gR = 0.0;')
+  let src = (W.cloudPass.material.fragmentShader ?? H.CLOUDS_FRAG).replace('uniform sampler3D uShape, uDetail;', 'uniform sampler3D uShape, uDetail; float gI = 0.0, gR = 0.0;')
     .replace(/vec4 weatherAt\(vec2 xz\) \{/, 'vec4 weatherAt(vec2 xz) { gR += 1.0;').replace('vec4 n = textureLod(uShape', 'gR += 1.0; vec4 n = textureLod(uShape').replace('float hf = saturate((textureLod', 'gR += 1.0; float hf = saturate((textureLod')
     .replace('vec3 p = ro + rd * t;', 'gI += 1.0; vec3 p = ro + rd * t;').replace('fragColor = vec4(S, T);', 'fragColor = vec4(gI, gR, T, 1.0);');
   const pass = new T.Pass(src, W.cloudPass.material.uniforms); pass.material.defines = { ...W.cloudPass.material.defines };
   const w = 210, h = 97, rt = new THREE.WebGLRenderTarget(w, h, { count: 2, type: THREE.FloatType, format: THREE.RGBAFormat, depthBuffer: false }), px = new Float32Array(w * h * 4), res = {};
+  const L = await import('/src/governor.js').then(m => m.LADDER, () => null), byStep = {};
   const cam = G.camera, F = G.flight, was = cam.position.clone();
   for (const [nm, y, pitch] of [['level, below the clouds', 900, 4], ['level, among the clouds', 2600, 0], ['above, looking down', 7000, -18], ['on the deck', 120, 2]]) {
     let I = 0, R = 0, top = 0, on = 0;
@@ -173,8 +186,16 @@ out.reads = await page.evaluate(async () => {
     }
     const n = w * h * 4; res[nm] = { steps: +(I / n).toFixed(1), reads: +(R / n).toFixed(1), most: top, share: +(on / n).toFixed(2) };
   }
+  if (L) for (const k of [2, 4, 7]) {      // the same count at three of the governor's steps, among the clouds and below them
+    W.setCost(L[k]); byStep[k] = {};
+    for (const [nm, y, pitch] of [['below', 900, 4], ['among', 2600, 0]]) {
+      let R = 0;
+      for (const hdg of [0, 90, 180, 270]) { cam.position.set(was.x, y, was.z); cam.rotation.set(pitch * Math.PI / 180, hdg * Math.PI / 180, 0, 'YXZ'); W.setCamera(cam); pass.render(r, rt); r.readRenderTargetPixels(rt, 0, 0, w, h, px); for (let i = 1; i < px.length; i += 4) R += px[i]; }
+      byStep[k][nm] = +(R / (w * h * 4)).toFixed(1);
+    }
+  }
   r.setRenderTarget(null);
-  return { best: res, defines: W.cloudPass.material.defines, cloud: [W.cloudRT.width, W.cloudRT.height], picture: [W.width, W.height], shadow: G.jet.sun.shadow.mapSize.x };
+  return { byStep, best: res, defines: W.cloudPass.material.defines, cloud: [W.cloudRT.width, W.cloudRT.height], picture: [W.width, W.height], shadow: G.jet.sun.shadow.mapSize.x };
 });
 out.errors = errors; out.took = Math.round((Date.now() - T0) / 1000);
 fs.writeFileSync(`shots/speed-${name}.json`, JSON.stringify(out, null, 1));
@@ -187,6 +208,7 @@ for (const [nm, x] of [['behind', out.chase], ['cockpit', out.seat]]) {
 }
 for (const [nm, x] of [['behind', out.garbage], ['cockpit', out.garbageSeat]]) { console.log(`\nGARBAGE, ${nm}: ${x.bytes} bytes a frame`); if (!short) for (const [l, v] of x.by) console.log(p(v), l); }
 for (const [nm, x] of [['behind', out.countChase], ['cockpit', out.countSeat]]) console.log(`\nGRAPHICS, ${nm}: ${x.draws} draws, ${x.tris} triangles, ${x.all} calls, ${x.targets} target changes; ${x.sent} bytes of shapes and ${x.texSends} pictures (${x.texBytes} bytes) sent a frame\n  ${x.top.map(([n, v]) => n + ' ' + v).join(', ')}`);
+console.log('\nMATERIALS LOOKED UP AFRESH, times a frame', JSON.stringify(out.fresh));
 console.log('\nMEMORY', JSON.stringify(out.memory));
 console.log('\nCLOUD SHADER, reads a pixel', JSON.stringify(out.reads));
 const bad = [];

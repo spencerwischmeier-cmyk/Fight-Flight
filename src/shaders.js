@@ -85,6 +85,9 @@ uniform vec3 uAmbTop, uAmbBot;
 uniform float uFrame, uHazeK;
 
 const float MAX_DIST = 70000.0;
+#ifndef LIGHT_HOLD
+#define LIGHT_HOLD 0.0         // how many steps inside cloud share one look toward the sun, less one (world.setCost)
+#endif
 
 float lightDepth(vec3 p, float lod, float scale) {
   float od = 0.0, s = 50.0 * scale, t = 0.0;
@@ -123,7 +126,7 @@ void main() {
   float t = tMin;
   float dt = clamp(t * STEP_K, STEP_MIN, STEP_MAX);
   t += dt * jitter;
-  float grow = 1.0;
+  float grow = 1.0, od = 0.0, held = 0.0;
   for (int i = 0; i < STEPS; i++) {
     if (t >= tMax || T < 0.015) break;
     vec3 p = ro + rd * t;
@@ -144,7 +147,7 @@ void main() {
     float d = cloudDensity(p, w, lod, true);
     if (d > 0.0005) {
       d *= 1.0 - smoothstep(MAX_DIST * 0.75, MAX_DIST, t);
-      float od = lightDepth(p, lod, 1.0 + t / 5000.0);
+      if (held < 0.5) { od = lightDepth(p, lod, 1.0 + t / 5000.0); held = LIGHT_HOLD; } else held -= 1.0;
       float sun = ph0 * exp(-od) + 0.6 * ph1 * exp(-od * 0.4) + 0.36 * ph2 * exp(-od * 0.16);
       float hr = saturate(h / max(w.g, 0.04));
       // skylight, plus the dim glow of sunlight that has bounced its way deep into the cloud
@@ -159,7 +162,7 @@ void main() {
       grow = 1.0;
       t += dt;
     } else {
-      t += dt * grow;
+      t += dt * grow; held = 0.0;
       grow = min(grow * 1.4, 2.5);
     }
   }
@@ -351,8 +354,8 @@ vec3 sky(vec3 rd) {
 
 void main() {
   vec3 rd = viewRay(vUv);
-  vec3 col = rd.y < 0.0 ? ocean(uCamPos, rd) : sky(rd);
   vec4 cl = texture(uClouds, vUv);
+  vec3 col = cl.a < 0.002 ? vec3(0.0) : rd.y < 0.0 ? ocean(uCamPos, rd) : sky(rd);      // (behind solid cloud neither is worked out)
   col = col * cl.a + cl.rgb;
   fragColor = vec4(col, 1.0);
 }
@@ -394,12 +397,10 @@ out vec4 fragColor;
 uniform sampler2D uTex, uAdd;
 uniform vec2 uTexel;
 void main() {
-  vec3 s = texture(uTex, vUv).rgb * 4.0;
-  s += (texture(uTex, vUv + vec2(uTexel.x, 0.0)).rgb + texture(uTex, vUv - vec2(uTexel.x, 0.0)).rgb
-      + texture(uTex, vUv + vec2(0.0, uTexel.y)).rgb + texture(uTex, vUv - vec2(0.0, uTexel.y)).rgb) * 2.0;
-  s += texture(uTex, vUv + uTexel).rgb + texture(uTex, vUv - uTexel).rgb
-     + texture(uTex, vUv + vec2(uTexel.x, -uTexel.y)).rgb + texture(uTex, vUv + vec2(-uTexel.x, uTexel.y)).rgb;
-  fragColor = vec4(s / 16.0 + texture(uAdd, vUv).rgb, 1.0);
+  // four looks, each between four points, blur as nine looks at single points did
+  vec2 h = uTexel * 0.5;
+  vec3 s = texture(uTex, vUv + h).rgb + texture(uTex, vUv - h).rgb + texture(uTex, vUv + vec2(h.x, -h.y)).rgb + texture(uTex, vUv + vec2(-h.x, h.y)).rgb;
+  fragColor = vec4(s * 0.25 + texture(uAdd, vUv).rgb, 1.0);
 }`;
 
 export const FINAL_FRAG = /* glsl */`

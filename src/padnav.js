@@ -147,12 +147,20 @@ export class PadNav {
   }
 
   // The panel on top, or null.
+  // (asked every frame, flying or not: which parts of the page could be a panel is looked up twice a second, and in
+  // between only those few are asked whether they are hidden, so in flight, with every one hidden, it is next to nothing)
   _top() {
-    const kids = document.body.children, W = innerWidth, H = innerHeight, flying = document.body.classList.contains('flying');
-    let top = null, topZ = -Infinity;
-    for (let i = 0; i < kids.length; i++) {
-      const el = kids[i];
-      if (el.hidden || (el.tagName !== 'SECTION' && !el.hasAttribute('data-panel'))) continue;
+    if (!this._could || this._clock - this._couldAt > 0.5) {
+      this._could = []; this._couldAt = this._clock;
+      const kids = document.body.children;
+      for (let i = 0; i < kids.length; i++) if (kids[i].tagName === 'SECTION' || kids[i].hasAttribute('data-panel')) this._could.push(kids[i]);
+    }
+    const list = this._could;
+    let top = null, topZ = -Infinity, W = 0, H = 0, flying = false;
+    for (let i = 0; i < list.length; i++) {
+      const el = list[i];
+      if (el.hidden) continue;
+      if (!W) { W = innerWidth; H = innerHeight; flying = document.body.classList.contains('flying'); }
       let f = this._fits.get(el);
       if (!f) this._fits.set(el, f = { at: -1, ok: false, z: 0 });
       if (f.at < 0 || this._clock - f.at > 0.5 || f.w !== W || f.h !== H || f.flying !== flying) {

@@ -162,6 +162,13 @@ function draw() {
   frameNo++;
 }
 const DEPTH_ONLY = [0x8D00];                  // gl.DEPTH_ATTACHMENT
+// The order solid things are drawn in: the aircraft and all that hides what is behind it; then the sky and sea, which
+// are only worked out where nothing has been drawn; then what is counted as solid but laid over the sea (the islands'
+// shallows: anything with a blending of its own). Within each, three.js's own order.
+const rank = i => (i.object === world.backdrop ? 1 : i.material.blending > THREE.NormalBlending ? 2 : 0);
+function solidFirst(a, b) {
+  return a.groupOrder - b.groupOrder || rank(a) - rank(b) || a.renderOrder - b.renderOrder || a.material.id - b.material.id || (a.materialVariant ?? 0) - (b.materialVariant ?? 0) || a.z - b.z || a.id - b.id;
+}
 
 // ---- shadows, drawn every second or third frame when the governor asks. The shadows of the aircraft on itself are
 // all there are; between two frames the sun and the moving parts hardly move, but the aircraft does, by metres, so the
@@ -364,8 +371,12 @@ function seatToHud() {
 // (for the checks and for a look by hand: put up any cockpit of the docs/AIRCRAFT.md kind, or null for the first
 // jet's; called with nothing, the aircraft's own goes back)
 game.setSeat = seat => { if (seat === undefined) return fitAircraft(); jet.cockpit?.setSeat?.(seat, jet.eye ?? null); seatToHud(); };
+const railDepth = new THREE.MeshDepthMaterial();
 function fitAircraft() {
   const eye = jet.eye ?? null;
+  // (what hangs on the rails is drawn many times at once, the aircraft once: sharing one shadow material, as three.js
+  // has them do, made it look the shader up again for each of them, every frame)
+  jet.group.traverse(o => { if (o.isInstancedMesh && o.castShadow && !o.customDepthMaterial) o.customDepthMaterial = railDepth; });
   rig.eye = eye;
   // (round 6: its own cockpit when it brings one, src/aircraft/cockpits.js; else the first jet's, carried to this eye)
   if (jet.cockpit?.fit) jet.cockpit.fit(jet.airframe ?? jet.airframeId ?? null, eye); else jet.cockpit?.setEye?.(eye);
@@ -723,6 +734,7 @@ async function boot() {
   flight.crowded = (x, z) => crowded(combat?.enemies, x, z) || crowded(combat?.friends, x, z);
   jet = new Jet(renderer, world, atmo);
   jet.scene.add(world.makeBackdrop());          // the sky and the sea, drawn with the scene and behind it (src/world.js)
+  renderer.setOpaqueSort(solidFirst);
   post.final.u.uProbe.value = jet.probeRT.texture;
   combat = new Combat({ jet, world, flight });
   combat.onToast = toast;
