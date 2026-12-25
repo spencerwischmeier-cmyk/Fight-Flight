@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { ENEMY_KINDS, MISSILE_KINDS, buildEnemyShape, enemyAnchors, buildMissileShape, missileAnchors } from './enemy-shapes.js';
 import { Sprites, Ribbons, Tracers, Shards, withFar } from './effects.js';
-import { SPECIALS, KINDS, LEVELS, HIT, SHIPS, SINK, TAIL, THROUGH, CONVOY, CONVOY_EVERY, STATIONS, SITES, MAX_SITES, RADAR_HELP, SPLASH, SHIP_SCALE, SHIP_TOP, crashDamage, upgradeEffects, waveMix, waveWords } from './weapon-data.js';
+import { SPECIALS, KINDS, LEVELS, FAIR, HIT, SHIPS, SINK, TAIL, THROUGH, CONVOY, CONVOY_EVERY, STATIONS, SITES, MAX_SITES, RADAR_HELP, SPLASH, SHIP_SCALE, SHIP_TOP, crashDamage, upgradeEffects, waveMix, waveWords } from './weapon-data.js';
 import { Fleet, MAX_SHIPS, TURRETS, BARREL } from './ships.js';
 import { Outposts } from './sites.js';
 import { WORLD } from './textures.js';
@@ -69,7 +69,10 @@ const wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 // the player's missile, the enemy's missile, and the gun
 export const MSL = { speed: 1000, turn: 72 * DEG, seek: 58 * DEG, life: 8, fuse: 28, range: 4800, cone: 24 * DEG, keep: 40 * DEG, reload: 3.2, time: 0.85, damage: 60 };
-export const EMSL = { speed: 640, turn: 24 * DEG, seek: 58 * DEG, life: 8, fuse: 20, dodge: 0.64 };
+// (The enemy's flies at whatever speed brings it in when it is due (slow to fast; see FAIR), and turns well: what beats
+// it is a hard pull across it (shaken off, see _shake) or a flare. most: the longest it takes to arrive, seconds.)
+export const EMSL = { speed: 640, slow: 300, fast: 900, turn: 40 * DEG, seek: 62 * DEG, life: 11, fuse: 20, dodge: 0.6, most: 7.5 };
+const FLARE_REACH = 2600, FLARE_BURN = 2.4;      // a flare pulls at missiles this close (m), and goes on doing it this long (s)
 // (The gun fires 18 rounds a second at any frame rate. Until round 6 it really fired 15 a second at 60 frames, and
 // every mission, rank and medal was tuned with that: so a round does 15/18 of the old ten, and the armour the gun
 // takes off a second is what it was then, 150 for the standard gun. Both guns: the big one multiplies this.)
@@ -228,6 +231,9 @@ export class Combat {
     this.tracers = new Tracers(96);            // the player's gun, and the ships' and bombers'
     this.fleet = new Fleet(far);
     this.outposts = new Outposts(far);
+    // the enemy's missiles at the player (see FAIR in weapon-data.js): who is locking on to the player now, or null;
+    // when anybody may next launch; before when no missile may arrive
+    this.threat = null; this.restAt = 0; this.clearAt = 0; this.hitFrom = new THREE.Vector3(); this.effort = 0; this.pullDir = new THREE.Vector3(); this.wasFwd = new THREE.Vector3();
     this.radars = 0;                  // radars standing (they help the missile sites)
     this.farAt = FAR_JET;             // how far from the camera a fighter changes to the simple shape (bigger kinds in proportion)
     jet.scene.add(...jetMeshes, this.shards.mesh, ...this.fleet.meshes, ...this.outposts.meshes, this.ribbons.mesh, this.trails.mesh, this.tracers.mesh, this.sprites.mesh);
@@ -238,6 +244,7 @@ export class Combat {
   get ships() { return this.enemies.filter(e => e.ship && !e.site && e.alive); }
   get sitesAlive() { let n = 0; for (const e of this.enemies) if (e.alive && e.site) n++; return n; }    // ground targets standing
   get sites() { return this.enemies.filter(e => e.site && e.alive); }
+  get fair() { return FAIR[this.level.id] ?? FAIR.normal; }
   get inbound() { let n = 0; for (const m of this.missiles) if (m.alive && m.target === PLAYER_TARGET) n++; return n; }
   toast(text, kind) { this.onToast?.(text, kind); }
   emit(name, a, b, c) { this.onEvent?.(name, a, b, c); }        // for the sound and the notice board: what just happened
@@ -342,6 +349,7 @@ export class Combat {
     P.rails[0] = P.rails[1] = 0; P.railT.length = 0; this.railN = -1; this.gunWarm = 0;
     this.target = null; this.lock = 0; this.locked = false; this.firing = false; this.playerWreck = null;
     this.wave = 0; this.waveTimer = 3.5; this.alarm = false; this.siteAlarm = false;
+    this.threat = null; this.restAt = 0; this.clearAt = 0; P.flareAt = 0; P.flareNo = 0; P.flareUntil = 0; this.effort = 0;
     this._rearm();
     const S = this.sp;
     S.ready = 0; S.burst = 0; S.locks = 0; S.salvo.length = 0;
@@ -879,10 +887,14 @@ export class Combat {
       if (dist < 240) goal.copy(e.pos).addScaledVector(toP, -3).addScaledVector(UP, 300);      // do not ram
       e.cooldown -= dt;
       // (an ace waits until it is well placed: off the player's nose, where its shot cannot be answered)
-      if (e.cooldown <= 0 && k.fire > 0 && dist > 700 && dist < k.fireRange && cosOff > Math.cos(k.fireCone)
-          && (!k.placed || covering || toP.dot(T.fwd) > -k.placed * dist)
-          && !T.dead && T.invuln <= 0 && (Q ? this._after(Q) < 1 : this.inbound < L.inbound) && !this.hidden(e.pos, T.pos)) {
-        e.cooldown = (7 + Math.random() * 7) * k.fire * L.fire;
+      const near = e.cooldown <= (Q ? 0 : this.fair.lock) && k.fire > 0 && dist > 700 && !T.dead;
+      const good = near && dist < k.fireRange && cosOff > Math.cos(k.fireCone) && (!k.placed || covering || toP.dot(T.fwd) > -k.placed * dist) && T.invuln <= 0;
+      // (at the player: it locks on first, and holds the lock with a little more room than it needs to begin one)
+      const fire = Q ? good && this._after(Q) < 1 && !this.hidden(e.pos, T.pos)
+        : this._ask(e, dist, toP, good, near && dist < k.fireRange * 1.15 && cosOff > Math.cos(k.fireCone * 2.2), dt) && e.cooldown <= 0;
+      if (fire) {
+        if (!Q) this.threat = null;
+        e.cooldown = (5.5 + Math.random() * 5.5) * k.fire * L.fire;          // (round 9: sooner than the old 7 to 14 s, now that every shot can be answered)
         // (a missile sent after a friend is not the player's business: no warning, no "evaded")
         this._offRail(this._launch(_c.copy(e.pos).addScaledVector(UP, -0.9), e.fwd, e.speed + 40, Q ?? PLAYER_TARGET, false, !!Q), DROP * 0.7);
       }
@@ -1235,14 +1247,29 @@ export class Combat {
 
   flare() {
     const P = this.player;
-    if (P.dead || P.flares <= 0 || this.now < P.flareT) return false;
+    if (P.dead || this.now < P.flareT) return false;
+    if (P.flares <= 0) {          // said plainly, and what to do instead
+      P.flareT = this.now + 1.2;
+      this.toast(this.inbound ? 'No flares: turn hard' : `No flares: next in ${Math.max(1, Math.ceil(P.flareAt - this.now))} s`, 'bad');
+      this.emit('noFlares');
+      return false;
+    }
+    if (P.flares >= this.up.flareCount) P.flareAt = this.now + this.fair.flareBack;
     P.flares--; P.flareT = this.now + 0.7;
+    P.flareNo = (P.flareNo ?? 0) + 1; P.flareUntil = this.now + FLARE_BURN;          // (it works for as long as it burns: see _shaken)
     this._flares(P.pos, P.vel, 4);
     this.emit('flare', P.flares);
-    for (const m of this.missiles) {
-      if (m.alive && m.target === PLAYER_TARGET && m.pos.distanceTo(P.pos) < 2200 && Math.random() < 0.8) { m.target = null; this.toast('Missile evaded', 'good'); this.emit('evaded'); }
-    }
     return true;
+  }
+  // Flares come back, one at a time, so there is always hope.
+  _flaresBack() {
+    const P = this.player;
+    if (P.dead || P.flares >= this.up.flareCount) { P.flareAt = this.now + this.fair.flareBack; return; }
+    if (!(P.flareAt > 0)) P.flareAt = this.now + this.fair.flareBack;
+    if (this.now < P.flareAt) return;
+    P.flares++; P.flareAt = this.now + this.fair.flareBack;
+    if (P.flares === 1) this.toast('Flare ready', 'good');
+    this.emit('flareBack', P.flares);
   }
 
   _flares(pos, vel, n) {
@@ -1360,11 +1387,77 @@ export class Combat {
     const k = mine ? MSL : EMSL;
     Object.assign(m, { alive: true, speed, target, mine, max: k.speed, turn: k.turn * (mine ? 1 : this.level.missile), seek: Math.cos(k.seek), life: k.life, fuse: k.fuse, age: 0, prev: 1e9, spoof: false, dmg: mine ? MSL.damage : 0, prox: 0, shape: 'short', drop: 0, sink: 0, lit: true });
     m.pos.copy(pos); m.dir.copy(dir).normalize();
+    if (target === PLAYER_TARGET) {          // when it is due, when its fuse is armed, and nothing yet done to shake it off
+      const F = this.fair, d = _t.subVectors(this.player.pos, pos).length(), rec = this.player.vel.dot(_t) / Math.max(d, 1);
+      m.armAt = this.now + F.flight; m.due = 0; m.due = this.now + this._plan(d, rec, m); m.life = m.due - this.now + 4; m.slip = 0; m.fooled = 0; m.eta = m.due - this.now;
+    }
     m.ribbon = this.ribbons.open(5, 0.35, mine ? 2.6 : 3.4, 0.6);
     m.quiet = quiet; m.by = by;          // (by: the friend that fired it)
     this.emit(quiet ? 'friend:launch' : 'launch', m);
     return m;
   }
+  // How long a missile fired now from `dist` metres will take: what comes naturally, but never less than the level's
+  // least, and never so soon that it lands on the heels of one already on its way. rec: how fast the player is going
+  // away from the shooter (m/s; coming toward it is negative).
+  _plan(dist, rec, mine = null) {
+    const F = this.fair, by = dist / Math.max(EMSL.speed - rec, 60);
+    let t = clamp(by, F.flight + 0.1, EMSL.most);
+    for (const m of this.missiles) if (m !== mine && m.alive && m.target === PLAYER_TARGET) t = Math.max(t, Math.max(m.due, this.now) + F.gap + 0.3 - this.now);
+    return t;
+  }
+  // Something wants to fire a missile at the player: may it? Asked every step by whatever is ready to. Everything
+  // that shoots at the player comes through here, jets, ships and sites alike, so there is one lock at a time and one
+  // budget. good: it is placed to begin; hold: it can keep a lock it has. It locks on first (news 'threat', the
+  // shooter; and 'threat' with null and why if the lock is lost), and only once the lock has been held for the level's
+  // time, and the shot is one the player can answer, is the answer yes. The caller then launches and clears the threat.
+  _ask(e, dist, toP, good, hold, dt) {
+    const T = this.threat, F = this.fair, P = this.player, f = this.flight;
+    if (T && T.by !== e) return false;
+    if (P.dead || P.invuln > 0) return false;
+    const rec = P.vel.dot(toP) / Math.max(dist, 1);
+    if (!T) {
+      if (!good || f.stalled || this.now < this.restAt - F.lock || this.inbound >= this.level.inbound || !this._reach(dist, rec) || this.hidden(e.pos, P.pos)) return false;
+      this.threat = { by: e, t: 0, lost: 0, fed: true, seeT: 0.3, hid: false };
+      this.emit('threat', e);
+      return false;
+    }
+    // (cloud or land between them breaks the lock: looked for three times a second)
+    if ((T.seeT -= dt) <= 0) { T.seeT = 0.3; T.hid = this.hidden(e.pos, P.pos); }
+    if (!hold || T.hid) return false;          // (not fed: see _threatStep)
+    T.fed = true; T.t += dt;
+    return T.t >= F.lock && good && this.now >= this.restAt && this.inbound < this.level.inbound && this._reach(dist, rec);
+  }
+  // Is it a shot that arrives neither too soon nor never? (at the slowest and the fastest a missile will fly)
+  _reach(dist, rec) {
+    const t = this._plan(dist, rec);
+    return t <= EMSL.most + 1 && (rec >= EMSL.slow || dist / (EMSL.slow - rec) >= t) && dist / Math.max(EMSL.fast - rec, 1) <= t;
+  }
+  // The lock on the player, once a step: lost when whoever holds it has not been able to for half a second, or when
+  // it has waited too long for a fair moment.
+  _threatStep(dt) {
+    const T = this.threat;
+    if (!T) return;
+    if (T.fed) { T.fed = false; T.lost = 0; } else T.lost += dt;
+    const why = !T.by.alive ? 'down' : this.player.dead ? 'dead' : T.lost > 0.5 ? 'shaken' : T.t > this.fair.lock + 2.5 ? 'wait' : null;
+    if (!why) return;
+    this.threat = null;
+    if (T.by.alive) T.by.cooldown = Math.max(T.by.cooldown, this.fair.lock + 0.6 + Math.random() * 1.6);          // (it has to line up again, and somebody else gets a turn)
+    this.emit('threat', null, why);
+  }
+  // How hard the jet is being pulled round, against the hardest this aircraft can turn at this speed (0, 1, or up to
+  // 1.45 in a high-G turn), and which way (pullDir). By what the nose does, not by the stick: rolling is not turning.
+  _effort(dt) {
+    const f = this.flight, was = this.wasFwd, v = f.speed, tune = f.tune, st = tune?.stall ?? 1;
+    if (was.lengthSq() > 0) {
+      _t.subVectors(f.forward, was);
+      const rate = _t.length() / Math.max(dt, 1e-4), s = clamp((v - 60 * st) / (90 * st), 0, 1);
+      const best = 54 * DEG * (0.22 + 0.78 * s * s * (3 - 2 * s)) * Math.pow(Math.min(1, 185 / Math.max(v, 185)), 0.72) * (tune?.turn ?? 1);
+      this.effort += (Math.min(1.5, rate / best) - this.effort) * ease(dt, 10);
+      if (rate > 0.02) this.pullDir.copy(_t).normalize();
+    }
+    was.copy(f.forward);
+  }
+
   // A missile let go from an aircraft's rail does not light at once: it falls clear first, still at the aircraft's
   // own speed, with no flame and no smoke (see _missile). One fired off a launcher on a ship or the ground burns
   // as it leaves, and never comes through here.
@@ -1407,25 +1500,34 @@ export class Combat {
         _a.subVectors(tp, m.pos);
         const dist = _a.length();
         const fuse = !isP && t.ship ? m.fuse * 1.6 : m.fuse;                   // (a ship is a big thing to hit)
-        if (dist < fuse || (dist > m.prev && m.prev < fuse * 3.2)) {       // there, or as close as it will get
+        // (at the player: a true hit, and not before its fuse is armed. One that has gone by has missed: it does not
+        // go off in passing and it does not come round again. Until round 9 one that passed within 64 m still hit.)
+        if (isP && m.armAt === undefined) { m.armAt = 0; m.due = this.now; m.slip = 0; m.fooled = 0; }
+        const armed = !isP || (this.now >= m.armAt && this.now >= this.clearAt);
+        if (dist < fuse ? armed : !isP && dist > m.prev && m.prev < fuse * 3.2) {       // there, or as close as it will get
           this.explode(m.pos, 0.7);
-          if (isP) this._hitPlayer(); else if (t.friend) this._hitFriend(t, HIT * 0.85); else this._hitEnemy(t, m.dmg, 'missile', m.by);
+          if (isP) this._hitPlayer(m); else if (t.friend) this._hitFriend(t, HIT * 0.85); else this._hitEnemy(t, m.dmg, 'missile', m.by);
           this._end(m);
           return;
         }
+        const before = m.prev;
         m.prev = dist;
         // the seeker only sees so far off its nose; flares and cloud can pull it off too
         if (m.age > 0.4 && _a.dot(m.dir) / dist < m.seek) m.target = null;
+        else if (isP && this._shaken(m, dist, before, dt)) m.target = null;
         else if (!isP && !m.spoof && dist < 900 && t.flared > 0) { m.spoof = true; if (Math.random() < t.k.spoof) m.target = null; }
         else if (isP && this.inCloud(tp) && Math.random() < dt * 0.9) m.target = null;
         if (!m.target) this._lost(m);
         if (m.target && m.age > 0.25) {
-          _b.copy(tp).addScaledVector(tv, Math.min(dist / Math.max(m.speed, 100), 3) * 0.85).sub(m.pos).normalize();
-          steer(m.dir, _b, m.turn * (isP ? 1 - EMSL.dodge * this.flight.turn : 1) * dt);
+          _b.copy(tp).addScaledVector(tv, Math.min(dist / Math.max(m.speed, 100), 3) * 0.85).sub(m.pos);
+          if (t.site) _b.y += clamp((dist - 150) * 0.12, 0, 40);          // (in over the crest in front of it, not into it: the lock looks from 30 m above a site too)
+          _b.normalize();
+          steer(m.dir, _b, m.turn * (isP ? 1 - EMSL.dodge * Math.min(1, this.effort) : 1) * dt);
         }
       }
     }
-    m.speed += (m.max - m.speed) * ease(dt, m.mine ? 2.2 : 1.4);
+    if (t === PLAYER_TARGET && m.target) m.speed += (m.want - m.speed) * ease(dt, 3);          // (the speed that brings it in when it is due: see _shaken)
+    else m.speed += (m.max - m.speed) * ease(dt, m.mine ? 2.2 : 1.4);
     if (m.prox > 0) {
       // an unguided rocket: did this step take it past a jet?
       const step = m.speed * dt;
@@ -1460,8 +1562,29 @@ export class Combat {
     this.ribbons.feed(m.ribbon, m.pos, this.now, m.prox > 0 ? 0.03 : 0.052);
   }
 
+  // An enemy missile after the player, once a step (_a: from it to the jet, dist long): how fast it should fly to
+  // arrive when it is due, and whether the jet has got rid of it: by a hard pull across it held long enough as it
+  // closes, or because it has gone by. (A flare is looked at in here too, for as long as it burns.)
+  _shaken(m, dist, before, dt) {
+    const P = this.player, F = this.fair, rec = P.vel.dot(_a) / dist;
+    let at = Math.max(m.due, m.armAt, this.clearAt);
+    for (const o of this.missiles) if (o !== m && o.alive && o.target === PLAYER_TARGET && o.due < m.due) at = Math.max(at, Math.max(o.due, this.now) + F.gap);          // (never on the heels of another)
+    const left = at - this.now;
+    m.want = left > 0.1 ? clamp(dist / left + rec, EMSL.slow * 0.8, EMSL.fast) : EMSL.fast;
+    m.eta = Math.max(left, dist / Math.max(m.speed - rec, 60));
+    if (dist > before && before < 260) return true;          // gone by
+    if (this.now < P.flareUntil && dist < FLARE_REACH && m.fooled !== P.flareNo) { m.fooled = P.flareNo; if (Math.random() < F.flare) return true; }
+    if (m.eta < F.window) {
+      const hard = clamp((this.effort - 0.5) / 0.5, 0, 1.5), along = this.pullDir.dot(_a) / dist, across = Math.sqrt(Math.max(0, 1 - along * along));
+      m.slip = Math.max(0, m.slip + (hard > 0 ? hard * across : -0.5) * dt);
+      if (m.slip >= F.shake) return true;
+    }
+    return false;
+  }
+
   // A missile that has lost what it was after.
   _lost(m) {
+    if (!m.mine && !m.quiet && m.pos.distanceToSquared(this.player.pos) < 700 * 700) this.clearAt = Math.max(this.clearAt, this.now + this.fair.gap);
     if (m.quiet) return;
     this.toast(m.mine ? 'Miss' : 'Missile evaded', m.mine ? 'info' : 'good');
     this.emit(m.mine ? 'miss' : 'evaded');
@@ -1536,7 +1659,13 @@ export class Combat {
     if (left === 0 && this.enabled) { this.toast('Wave cleared', 'good'); this.emit('clear'); } else this.toast(by ? `${by.name}: got one` : 'Destroyed', 'good');
   }
 
-  _hitPlayer() { this._hurt(HIT * this.level.hit * this.up.hit); }
+  // (m: the missile. After a hit nobody launches for a while, and one already on its way does not land on its heels)
+  _hitPlayer(m = null) {
+    this.hitFrom.copy(m ? _t.copy(m.dir).negate() : this.flight.forward);          // (which side it came from, for the red at the edge)
+    this.restAt = this.now + this.fair.rest; this.clearAt = this.now + this.fair.gap;
+    if (this.threat) { this.threat = null; this.emit('threat', null, 'hit'); }
+    this._hurt(HIT * this.level.hit * this.up.hit);
+  }
 
   // Armour off the player's jet. why: 'hit' (a missile), 'gun' (a ship's or a bomber's guns), 'flak' or 'crash'.
   _hurt(amount, why = 'hit') {
@@ -1836,7 +1965,11 @@ export class Combat {
       }
     }
     // a missile at a jet that stands off, when cloud does not hide it (a radar standing helps a missile site)
-    if (mine && e.hot && k.mslRange > 0 && dist > k.mslMin && dist < k.mslRange && (e.cooldown -= dt) <= 0 && this.inbound < L.inbound && !(this.world.cloudBetween(e.pos, P.pos) > 1.1)) {
+    if (!(mine && e.hot && k.mslRange > 0)) return;
+    if (dist > k.mslMin && dist < k.mslRange) e.cooldown -= dt;
+    const good = e.cooldown <= this.fair.lock && dist > k.mslMin && dist < k.mslRange;
+    if (this._ask(e, dist, toP, good, dist > k.mslMin * 0.8 && dist < k.mslRange * 1.1, dt) && e.cooldown <= 0) {
+      this.threat = null;
       e.cooldown = k.mslEvery * (0.8 + Math.random() * 0.5) * L.fire * (e.site && this.radars > 0 ? RADAR_HELP : 1);
       if (e.site) this._muzzle(e, 13, 8);          // (from the mouths of its launch boxes)
       else { _c.copy(e.pos).addScaledVector(e.fwd, -47 * SHIP_SCALE); _c.y = 15 * SHIP_SCALE; }
@@ -2020,12 +2153,14 @@ export class Combat {
     this.now = now;
     P.speed = f.speed; P.vel.copy(f.forward).multiplyScalar(f.speed);
     if (this.enabled) this._flow(dt);
+    this._effort(dt); this._flaresBack();
     let radars = 0;
     for (const e of this.enemies) if (e.alive && e.kind === 'radar') radars++;
     for (const e of this.enemies) if (e.site && (e.alive || e.wreck)) this._nearest(e);
     this.radars = radars;
     this.friendsUp = this.friendsAlive;
     for (const e of this.enemies) { if (e.alive) this._enemy(e, dt); else if (e.fall > 0) this._falling(e, dt); else if (e.sink > 0) { if (e.site) this._burning(e, dt); else this._sinking(e, dt); } }
+    this._threatStep(dt);
     for (const f of this.friends) { if (f.alive) this._friend(f, dt); else if (f.fall > 0) this._falling(f, dt); }
     this._debris(dt);
     for (const b of this.flak) if (b.t > 0 && (b.t -= dt) <= 0) this._burst(b);

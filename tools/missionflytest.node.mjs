@@ -176,7 +176,7 @@ for (const m of MISSIONS) {
   // the hold: three minutes, however the fight goes, and the sky each mission asks for
   const m = MISSIONS.find(x => x.id === 'midnight-hold'), r = m && flyMission(m, 2);
   // (the three minutes do not run while the jet is down, so a flight with losses takes a few seconds longer)
-  if (m) check(`${m.name}: held for three minutes and relieved`, r.won ? r.time >= 181 && r.time <= 205 && said.includes('mHold') && said.includes('mRelief') : r.why === 'down', JSON.stringify(r));
+  if (m) check(`${m.name}: held for three minutes and relieved`, r.won ? r.time >= 181 && r.time <= 205 && said.includes('mHold') && (said.includes('mRelief') || said.includes('mFlawless')) : r.why === 'down', JSON.stringify(r));
   check('each mission is flown under its own sky', MISSIONS.every(x => skies.includes(x.sky)) && skies.at(-1) === 'night', [...new Set(skies)].join(' '));
 }
 {
@@ -303,7 +303,7 @@ for (const m of MISSIONS) {
   const s3 = on('tick', () => { for (const f of game.missions.friends) if (f.alive) { const d = f.pos.distanceTo(flight.pos); if (first > 1e8) first = d; nearest = Math.min(nearest, d); } });
   const r5 = flyMission(m5, 2);
   console.log(`     Midnight Hold: relief flight ${JSON.stringify(came)}, first seen ${Math.round(first)} m off, nearest ${Math.round(nearest)} m, their kills ${r5.friendKills}, the player's ${r5.kills}`);
-  check('Midnight Hold: the relief flight of two flies in over the last quarter of a minute, and Sundial says it is in sight', came.length === 1 && came[0][0] === 2 && came[0][1] >= 165 && came[0][1] <= 215 && said.includes('m5Sight') && said.includes('mRelief'), JSON.stringify(came));
+  check('Midnight Hold: the relief flight of two flies in over the last quarter of a minute, and Sundial says it is in sight', came.length === 1 && came[0][0] === 2 && came[0][1] >= 165 && came[0][1] <= 215 && said.includes('m5Sight') && (said.includes('mRelief') || said.includes('mFlawless')), JSON.stringify(came));
   check('Midnight Hold: it is sent from far off and is seen to arrive: within two kilometres before the end', first > 4000 && nearest < 2000, `${Math.round(first)} m, then ${Math.round(nearest)} m`);
   check('Midnight Hold: its kills are not the player\'s, and the news of the mission says both', ended.at(-1).id === m5.id && ended.at(-1).kills === r5.kills && ended.at(-1).friendKills === r5.friendKills);
   came = []; nearest = 1e9; first = 1e9; gone = 0;
