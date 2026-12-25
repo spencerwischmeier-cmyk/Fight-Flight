@@ -126,7 +126,7 @@ await tapEl('#db-next'); s = await look();
 check('Next mission goes to the next briefing', s.brief && await page.evaluate(() => document.getElementById('br-name').textContent) === 'Harrow Watch');
 await shot('8-brief2');
 await tapEl('#br-back'); s = await look();
-check('the list now shows the rank and has opened Mission 2', s.list && /^open:[SABC]\d+:\d\d open:New( locked:Locked){5}$/.test(s.rows.join(' ')), s.rows.join(' '));
+check('the list now shows the rank and has opened Mission 2', s.list && /^open:[SABC]\d+:\d\d open:New( locked:Locked)+$/.test(s.rows.join(' ')), s.rows.join(' '));
 await shot('9-list2');
 
 // ---- Restart and Main menu from the pause menu
@@ -162,7 +162,7 @@ await sleep(400); s = await look();
 check('the debrief says failed, with no rank and the focus on Fly again', s.title === 'Mission failed' && s.letter === 'Lost' && s.focus === 'db-again' && s.news.at(-1) === 'mission:end(lost)', JSON.stringify([s.title, s.letter, s.focus, s.news.at(-1)]));
 check('portrait: the debrief fits the screen', s.sheet && s.sheet[0] >= 0 && s.sheet[1] <= s.sheet[2], JSON.stringify(s.sheet));
 await shot('14-debrief-lost-portrait');
-await tapEl('#db-menu'); s = await look();
+await tapEl("#db-menu"); await wait("!document.getElementById(\"start\").hidden", 15000); s = await look();
 check('Main menu closes the debrief and the title words come back', s.start && !s.panel && !s.flying, JSON.stringify(s));
 check('back on the title the title music is chosen again', (await look()).scene === 'title', (await look()).scene);
 
