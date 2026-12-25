@@ -1087,7 +1087,8 @@ export class Sound {
     if (this.chatter.gorgeT > 0) want('gorgeLoop', 'scrape', 'rockHit');
     if ((s.flight.agl ?? 1e9) < 250) want('skim', 'sprayLoop');
     if (W?.front) want('gustFront');
-    if (cb.submarine?.on ?? cb.submarine?.busy) want('wells', 'shipSink', 'hullGroan', 'launchBig');
+    if (cb.submarine?.on ?? cb.submarine?.busy) { want('wells', 'shipSink', 'hullGroan', 'launchBig'); this._expect('sb'); }
+    if (game.school?.on) this._expect('sc');
     if (cb.enemies) for (const e of cb.enemies) if (e.alive && (e.kind === 'heli' || e.kind === 'lifter')) { want('rotorLoop', 'heliCrash', 'rockets'); break; }
     if (W?.north) { const dx = near(W.north.x - s.flight.pos.x), dz = near(W.north.z - s.flight.pos.z); if (dx * dx + dz * dz < 8e7) want('coldWind', 'iceFall'); }
     if ((s.flight.gear ?? 0) > 0.05) want('touchDown', 'rollOut', 'trap', 'deckClunk');

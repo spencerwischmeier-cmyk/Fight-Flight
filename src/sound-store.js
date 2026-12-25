@@ -22,13 +22,13 @@ export const DULL = new Set(['ui-move', 'ui-back', 'flybyHeavy', 'gateFlat', 'th
   'killTick', 'burner', 'burnerLoop', 'burnerOff', 'cabinLoop', 'boomB', 'bigBoom', 'gulls', 'hangarLoop', 'flyby', 'breathCalm', 'windLoop', 'engineLoop', 'engineOldLoop', 'creak', 'cloudLoop', 'breakUp', 'rockHit', 'medal', 'bombDrop'].flatMap(k => SFX[k]?.files ?? []));
 
 // Which lines go together: a mission's ('m7', with its enemies' and friends' own lines), a rival's ('rvWren'), the
-// fortress ('fw'), the cruiser ('cr'), the hideout ('uq'), the small talk ('ch'), what is said on the ground ('ground'), and the fight's own ('any').
+// fortress ('fw'), the cruiser ('cr'), the hideout ('uq'), the submarine ('sb'), the flight school ('sc'), the small talk ('ch'), what is said on the ground ('ground'), and the fight's own ('any').
 const GROUND = /^(mEnd|prize|promoted|newPaint|medal|newJet|tryJet|upgrade|newWeapon|campaignMedal|firstFlight|pGold|pDone|pLate)/;
 export function packOf(key) {
   let m;
   if ((m = /^[a-z](\d+)[A-Z]/.exec(key))) return 'm' + m[1];
   if ((m = /^rv[A-Z][a-z]+/.exec(key))) return m[0];
-  if ((m = /^(fw|cr|uq|ch)[A-Z]/.exec(key))) return m[1];
+  if ((m = /^(fw|cr|uq|ch|sb|sc)[A-Z]/.exec(key))) return m[1];
   return GROUND.test(key) ? 'ground' : 'any';
 }
 const filesOf = g => g.lines.flatMap(l => l.slice(1));
@@ -42,7 +42,7 @@ export function packsFor(mission) {
     if (typeof o === 'string') { if (VOICE[o]) out.add(packOf(o)); }
     else if (o && typeof o === 'object' && !seen.has(o) && d < 9) {
       seen.add(o);
-      for (const k in o) { if (k === 'fort' || k === 'fortress') out.add('fw'); else if (k === 'cruiser') out.add('cr'); else if (k === 'hideout') out.add('uq'); look(o[k], d + 1); }
+      for (const k in o) { if (k === 'fort' || k === 'fortress') out.add('fw'); else if (k === 'cruiser') out.add('cr'); else if (k === 'hideout') out.add('uq'); else if (k === 'submarine' || k === 'boat') out.add('sb'); look(o[k], d + 1); }
     }
   };
   look(mission, 0);

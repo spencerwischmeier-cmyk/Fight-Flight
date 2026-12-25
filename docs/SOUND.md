@@ -49,7 +49,7 @@ bytes (14 MB): some 90 MB and growing with every recording. Now (`SoundStore`):
 | Music | never: two audio elements read it as they play | 0 |
 
 - **Half rate.** Voices, and the effects in `DULL` (nothing to speak of over 8.5 kHz), are made ready at 24 kHz through an `OfflineAudioContext`: half the weight. A browser that refuses gets them whole.
-- **Packs** (`packOf(key)`): lines go together by their key: `m7...`, `e7...`, `w7...`, `d7...` are Mission 7; `rvWren...` a rival; `fw` fortress, `cr` cruiser, `uq` hideout, `ch` small talk, `ground`
+- **Packs** (`packOf(key)`): lines go together by their key: `m7...`, `e7...`, `w7...`, `d7...` are Mission 7; `rvWren...` a rival; `fw` fortress, `cr` cruiser, `uq` hideout, `sb` submarine, `sc` flight school, `ch` small talk, `ground`
   the hangar and debrief, `any` the fight's own. Name a new line by this and it finds its pack. A pack is fetched when `sound.expect(mission)` is called (the briefing does), when one of its
   lines is asked for, or when the enemy it belongs to is there; four are held.
 - **Nothing late.** A line's take is chosen and made ready when it is asked for, not when its turn comes. `_foresee` looks once a second at what is about (ships, a heavy, the fortress, rain, the gorge, the cockpit) and makes
