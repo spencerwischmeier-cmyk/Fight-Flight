@@ -12,6 +12,7 @@ import { DECK, portAt, starAt } from './carrier-shape.js';
 import { MASK, SKIN_VERT, SKIN_FRAG, FIT_VERT, FIT_FRAG, SHADE_VERT, SHADE_FRAG, deckUniforms } from './carrier-deck-look.js';
 import { deckSteps, deckSheet } from './carrier-deck-shape.js';
 import { Crew } from './carrier-crew.js';
+import { lookLess } from './base-ground.js';
 
 const REACH = 1300, Y = DECK.y, C = DECK.cat, SW = 512, SL = 2048, FINE = 768;          // (SW x SL: the sheet of shadows, 16 by 15 cm a dot, 2 bytes each; FINE: how large the photograph is kept)
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), clock = () => performance.now();
@@ -101,6 +102,7 @@ export class DeckClose {
     if (jet?.sun && !jet.studio) u.uSunE.value.set(jet.sun.color.r, jet.sun.color.g, jet.sun.color.b).multiplyScalar(jet.sun.intensity ?? 1);
     if (amb) { const e = u.uSunE.value, l = 0.075 * (0.2126 * e.x + 0.7152 * e.y + 0.0722 * e.z); u.uAmb.value.set(amb[0] * 3 + 0.8 * l + 0.006, amb[1] * 3 + 0.95 * l + 0.008, amb[2] * 3 + 1.15 * l + 0.011); }          // (and what the sea and the haze give back, as the land has it)
    ; if (!u.uNoise.value && world?.noise) u.uNoise.value = world.noise;
+    lookLess(world?.renderer, u.uPhoto.value, world?.spare ?? 0);      // (what the governor wants spared)
     u.uTurn.value.setFromMatrix4(S.body); u.uSunShip.value.copy(sun).transformDirection(S.inv);
     const rain = clamp(game.scenery?.rain ?? 0, 0, 1); u.uWet.value += clamp((rain > 0.02 ? 0.55 + 0.45 * rain : 0) - u.uWet.value, -dt * 0.02, dt * 0.25); if (S.age < 0.3) u.uWet.value = rain > 0.02 ? 0.55 + 0.45 * rain : 0;
     u.uLights.value = S.lights.value > 0.5 ? clamp((jet?.dark ?? 0.7) * 1.05, 0.15, 1) : 0.12; u.uTime.value = now % 3600;
