@@ -8,6 +8,7 @@ import { GRADES } from '../src/progress-career.js';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
+const own = list => String(list).split(',').filter(x => !/^own\d$/.test(x)).join(',');      // (the paint shop's three slots belong to everybody)
 fs.mkdirSync('shots', { recursive: true });      // screenshots land here
 const root = path.resolve(import.meta.dirname, '..'), threeDir = path.resolve(import.meta.dirname, '../node_modules/three/build');
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.png': 'image/png', '.json': 'application/json' };
@@ -102,7 +103,7 @@ async function newPage(w, h) {
   check('Buy asks first, and spends nothing yet', s.ask && s.credits === 2000 && s.chosen === 'storm' && /Night watch 1,500 credits/i.test(s.askText) && /You have 2,000 credits\. This leaves 500\./.test(s.askText) && /^(\d{3})x44 \1x44$/.test(two), `${s.askText} | Cancel and Buy: ${two}`);
   await page.screenshot({ path: 'shots/flow-2b-ask.jpg', type: 'jpeg', quality: 86 });
   await tap('#hg-no'); s = await state();
-  check('Cancel spends nothing and goes back to the paint', !s.ask && s.credits === 2000 && s.owned === 'grey,storm' && s.buy === 'Buy for 1,500', JSON.stringify({ ...s, saved: undefined }));
+  check('Cancel spends nothing and goes back to the paint', !s.ask && s.credits === 2000 && own(s.owned) === 'grey,storm' && s.buy === 'Buy for 1,500', JSON.stringify({ ...s, saved: undefined }));
   await tap('#hg-buy'); await tap('#hg-yes'); s = await state();
   check('buying takes the credits and puts the paint on', !s.ask && s.credits === 500 && s.chosen === 'night' && s.worn === 'night' && s.buy === 'hidden' && s.focus === 'night', JSON.stringify({ ...s, saved: undefined }));
   // (the notice comes a moment after the purchase, and the next purchase has a notice of its own: catch this one first)

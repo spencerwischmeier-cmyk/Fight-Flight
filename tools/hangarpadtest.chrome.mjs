@@ -8,6 +8,7 @@ import { GRADES } from '../src/progress-career.js';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
+const own = list => String(list).split(',').filter(x => !/^own\d$/.test(x)).join(',');      // (the paint shop's three slots belong to everybody)
 fs.mkdirSync('shots', { recursive: true });      // screenshots land here
 const root = path.resolve(import.meta.dirname, '..'), threeDir = path.resolve(import.meta.dirname, '../node_modules/three/build');
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.png': 'image/png', '.json': 'application/json' };
@@ -189,7 +190,7 @@ async function newPage(w, h) {
   await page.reload({ waitUntil: 'load' });
   await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 240000 });
   s = await state();
-  check('after a restart the paint and the record are still there', s.worn === 'night' && s.chosen === 'night' && s.credits === 1600 + ff(s) + gp(s) && s.owned === 'grey,storm,night', JSON.stringify({ worn: s.worn, credits: s.credits, owned: s.owned }));
+  check('after a restart the paint and the record are still there', s.worn === 'night' && s.chosen === 'night' && s.credits === 1600 + ff(s) + gp(s) && own(s.owned) === 'grey,storm,night', JSON.stringify({ worn: s.worn, credits: s.credits, owned: s.owned }));
   check('...and the upgrade is fitted and the chosen special weapon is carried again', s.turn === 1.05 && s.up === '{"engine":0,"agility":1,"armour":0,"missiles":0,"flares":0}' && s.carried === 'sunlance' && s.weapon === 'sunlance' && !s.card, JSON.stringify({ turn: s.turn, up: s.up, carried: s.carried, weapon: s.weapon, card: s.card }));
   // the same on a phone held upright
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });

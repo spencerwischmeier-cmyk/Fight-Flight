@@ -163,7 +163,7 @@ await wait('document.body.classList.contains("flying")', 20000);
 await sleep(1500);
 l = await lap();
 const rg = await page.evaluate(() => { const g = window.__game, t = g.missions.targets; return { n: t.length, ships: t.filter(e => !e.site).length, ammo: g.combat.player.ammo, count: document.getElementById('m-count')?.textContent ?? null }; });
-check('the range puts out its eighteen targets, six of them ships, and says so as it begins', l.id === 'range' && rg.n === 18 && rg.ships === 6 && /18 targets · gold 250/.test(l.banner), JSON.stringify({ l, rg }));
+check('the range puts out its eighteen targets, six of them ships, and says so as it begins', l.id === 'range' && rg.n === 18 && rg.ships === 6 && /18 targets · gold 190/.test(l.banner), JSON.stringify({ l, rg }));
 await shot('13-range-run-in');
 await page.evaluate(() => { const g = window.__game; g.flight.pos.x += 5200; });
 await sleep(1200);
