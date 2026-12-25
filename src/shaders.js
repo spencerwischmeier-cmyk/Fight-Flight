@@ -178,6 +178,9 @@ void main() {
   float ph1 = mix(hgPhase(mu, -0.12), hgPhase(mu, 0.40), 0.62);
   float ph2 = mix(hgPhase(mu, -0.06), hgPhase(mu, 0.20), 0.62);
   float hlen = max(length(rd.xz), 0.02);
+  // (LIGHT: a mist on the sea, seen toward a low sun, was a white floor: all of it glowed alike. Each lump keeps more of its light
+  // from what is behind it, so the sides toward us are in shade and only their rims burn)
+  float sunward = uCloudLook.x < -1000.0 ? smoothstep(0.35, 0.95, mu) : 0.0;
 
   vec3 S = vec3(0.0);
   float T = 1.0, wsum = 0.0, dsum = 0.0;
@@ -217,14 +220,14 @@ void main() {
         if (t > farT) { odFar = lightFar(p, 50.0 * scale * LIGHT_REACH); farT = t + 400.0 * scale; }
         od = lightDepth(p, w, lod, scale, 0.42 + 0.16 * turn, jit * 6.0) + odFar; held = LIGHT_HOLD;
       } else { od += d * SIGMA * dt * 0.4; held -= 1.0; }
-      float sun = ph0 * exp(-od) + 0.6 * ph1 * exp(-od * 0.4) + 0.36 * ph2 * exp(-od * 0.16);
-      sun *= 1.0 - FOLD * max(uDrift.z, 0.4) * (1.0 - smoothstep(0.58, 0.92, sd.z));      // (the folds between billows get less of the sun and keep the sky's blue)
+      float dim = od * (1.0 + 1.5 * sunward), sun = ph0 * exp(-dim) + 0.6 * ph1 * exp(-dim * 0.4) + 0.36 * ph2 * exp(-dim * 0.16);
+      sun *= 1.0 - (FOLD * max(uDrift.z, 0.4) + 0.42 * sunward) * (1.0 - smoothstep(0.58, 0.92 - 0.10 * sunward, sd.z));      // (the folds between billows get less of the sun and keep the sky's blue)
       float hr = saturate(h / max(w.g, 0.04));
       // skylight, plus the dim glow of sunlight that has bounced its way deep into the cloud
       vec3 amb = mix(uAmbBot, uAmbTop, hr * 0.75 + 0.25) * (1.15 + 0.6 * exp(-d * 2.5)) + uSunE * 0.005;
       amb *= 1.0 + 0.6 * max(uDrift.z, 1.6 * uCloudLook.z) * (smoothstep(0.55, 0.95, sd.z) - 0.5);      // (its billows show on the shaded side too: left out, that was one flat hollow, and a storm's tower a stump)
       // the mist right around the camera is kept brighter than it would really be, so flying inside a cloud is not murky
-      amb += (uSunE * 0.022 + uAmbTop * 2.2) * exp(-t / 350.0);
+      amb += (uSunE * 0.022 + uAmbTop * 2.2) * (exp(-t / 350.0) * (1.0 - 0.6 * sunward));
       vec3 L = uSunE * sun * 1.7 + amb;
       if (uTownA.w > 0.0) {                    // (warm from below, strongest at the bottom of the cloud)
         vec2 a = (p.xz - uTownA.xy) * uTownA.z, b = (p.xz - uTownB.xy) * uTownB.z;

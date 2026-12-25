@@ -52,7 +52,7 @@ export class Post {
     if (g === this.grade) return;
     this.grade = g;
     const u = this.final.u, f = this.fixed;
-    u.uExposure.value = f.exposure ?? g.exposure; u.uBloomStrength.value = f.bloom ?? g.bloom; u.uGrain.value = f.grain ?? g.grain;
+    this.iris = this.open = u.uExposure.value = f.exposure ?? g.exposure; u.uBloomStrength.value = f.bloom ?? g.bloom; u.uGrain.value = f.grain ?? g.grain;
     u.uCurve.value.set(g.black, g.power, g.s[0], g.s[1]); u.uShade.value.fromArray(g.shade); u.uLight.value.fromArray(g.light);
     u.uSat.value = g.sat; u.uCorner.value = g.corner; u.uSharp.value = g.sharp;
     this.down.u.uFrom.value.fromArray(g.from);
@@ -61,13 +61,14 @@ export class Post {
   // Where the sun stands in the picture, for the glare in the lens (Jet.render says it every frame): `dir` toward it, `e` its light
   // here, `disc` how bright its disc is drawn (src/sky.js; under 100 it is the moon or no sun: no glare).
   sunAt(camera, dir, e, disc) {
-    const u = this.final.u, g = u.uSunGlare.value; g.set(0, 0, 0, 0);
-    if (!(disc > 100)) return;
-    const v = at.copy(dir).transformDirection(camera.matrixWorldInverse); if (v.z > -0.1) return;
+    const u = this.final.u, g = u.uSunGlare.value, sun = THREE.MathUtils.clamp((disc - 100) / 100, 0, 1), v = at.copy(dir).transformDirection(camera.matrixWorldInverse); g.set(0, 0, 0, 0);
+    const iris = this.open * (1 - (this.grade.facing ?? 0) * sun * THREE.MathUtils.smoothstep(-v.z, 0.45, 0.95));
+    if (iris !== this.iris) this.iris = u.uExposure.value = iris;
+    if (sun === 0 || v.z > -0.1) return;
     const P = camera.projectionMatrix.elements, x = 0.5 - 0.5 * P[0] * v.x / v.z, y = 0.5 - 0.5 * P[5] * v.y / v.z;
     if (x < 0 || x > 1 || y < 0 || y > 1) return;
     u.uSun.value.set(x, y, 0.0052 * 0.5 * P[5] / -v.z, 0);
-    const l = 0.2126 * e[0] + 0.7152 * e[1] + 0.0722 * e[2], white = 0.35 * l, k = GLARE * 0.65 / Math.max(l, 1) * Math.min(1, l / 4);      // (as strong at noon as at dusk, and a third of the way to white)
+    const l = 0.2126 * e[0] + 0.7152 * e[1] + 0.0722 * e[2], white = 0.35 * l, k = sun * GLARE * 0.65 / Math.max(l, 1) * Math.min(1, l / 4);      // (as strong at noon as at dusk, and a third of the way to white)
     g.set((e[0] + white) * k, (e[1] + white) * k, (e[2] + white) * k, l * disc * 0.5);
   }
 
