@@ -351,12 +351,14 @@ export function makeLanding(o) {
     if (!sound.play?.('tyres', { pos: flight.pos, gain: 0.7 + 0.3 * hard, ref: 300 })) { sound.beep?.(1500, 0.1, 0.05 * hard, 'sawtooth', 0, 0.55); sound.beep?.(1900, 0.08, 0.035 * hard, 'sawtooth', 0.04, 0.6); sound.beep?.(74, 0.2, 0.22 * hard, 'sine', 0, 0.6); }
   };
   const smoke = (front, k = 1) => wheelSmoke(combat, flight, wheels, front, k);
+  // a word from the tower once the nose is down
+  const home = m => { const fine = m?.total >= 0.6 * LAND.pay; sound.say?.(fine ? 'landHome' : 'landDown', { who: 'awacs', text: fine ? 'Welcome home, Ember One.' : 'You are down, Ember One. That will do.', pri: 1, ttl: 2, every: 20 }); };
   function told(news) {
     const A = L.run;
     if (news === 'ring') { sound.play?.('gate'); rings?.show(L.course, flight.pos, A.ring); }
     else if (news === 'bounce') { tyres(1); smoke(false, 1.2); emit('landing:wheels', -1.2, false); o.haptics?.pulse?.(0.8, 0.5, 160); tip = A.said === 'grass' ? 'That was the grass' : 'Too hard. Try again'; }
     else if (news === 'late') { L.round(); tip = 'Too far along. Round again'; }
-    else if (news === 'nose') { tyres(0.5); smoke(true, 0.7); emit('landing:wheels', 0.7, true); o.haptics?.pulse?.(0.25, 0.2, 90); }
+    else if (news === 'nose') { home(A.marks); tyres(0.5); smoke(true, 0.7); emit('landing:wheels', 0.7, true); o.haptics?.pulse?.(0.25, 0.2, 90); }
     else if (news === 'touch') {
       const m = A.marks; tyres(1); smoke(false); emit('landing:wheels', 1, false); o.haptics?.pulse?.(0.25 + 0.09 * m.sink, 0.35, 140);
       const pay = m.total;

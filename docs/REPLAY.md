@@ -19,6 +19,7 @@ enemies switched off, whenever he is within 8 km of the airfield below 2,600 m).
   last metres; Hard has a side wind, flies 11 m/s fast unless braked, and helps with nothing.
 - **Badly**: too hard bounces, much too hard or a wing down is a wreck, past 60 % of the runway goes round again by itself (a cut back to 4 km). A wreck
   costs nothing: free flight goes on where it was, a mission is over and won already.
+- **Heard**: `landClear` as it begins, `landHome` or `landDown` once the nose is down, `tyres` at the wheels: words alone and beeps until they are recorded.
 - **Marks**: up to 150 credits (`progress.earn(n, 'landing')`), a third each for speed, line and softness, less 15 for each time round or bounce, never under 20.
 - main.js steps it in place of `flight.update()`; the fight is not stepped and `tick` is not sent (a mission's leftovers are cleared with `combat.reset()`).
   `flight` is put back with `keep` / `giveBack`. Its display is drawn on the `frame` news in place of the fight's. One more draw call (the rings), and the whole fight's work less.
