@@ -245,6 +245,21 @@ export function smoothGlass(geo, passes = 3) {
   return geo;
 }
 
+// The lit back walls of an aircraft's two pipes as one shape, so that they are one drawing (they wear the same glow, by each disc's own uv).
+// Made once for an aircraft; anything unlike two plain discs is left as it is.
+const pairs = new WeakMap();
+function joined(discs) {
+  if (discs.length < 2 || !discs.every(d => d?.index && d.attributes.position && d.attributes.normal && d.attributes.uv)) return discs;
+  let g = pairs.get(discs[0]);
+  if (!g) {
+    g = new THREE.BufferGeometry();
+    for (const [k, n] of [['position', 3], ['normal', 3], ['uv', 2]]) { const all = discs.flatMap(d => Array.from(d.attributes[k].array)); g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(all), n)); }
+    let from = 0; g.setIndex(discs.flatMap(d => { const l = Array.from(d.index.array, i => i + from); from += d.attributes.position.count; return l; }));
+    pairs.set(discs[0], g);
+  }
+  return [g];
+}
+
 // Gives { group, mesh: { name: Mesh }, discs: [Mesh], movers: [{ name, mesh, axis }] }.
 export function mountAircraft(model, materials, glow) {
   const group = new THREE.Group(), mesh = {}, discs = [], movers = [], wicks = [];
@@ -263,7 +278,7 @@ export function mountAircraft(model, materials, glow) {
     if (!geo?.isBufferGeometry) continue;
     mesh[name] = add(name, geo, model.materials?.[name] ?? name);
   }
-  for (const [i, geo] of (model.discs ?? []).entries()) {
+  for (const [i, geo] of joined(model.discs ?? []).entries()) {
     const m = new THREE.Mesh(geo, glow ?? pick('dark'));
     m.name = 'disc' + i; group.add(m); discs.push(m);
   }

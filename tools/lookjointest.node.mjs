@@ -42,7 +42,7 @@ function checkModel(model, label) {
     const kind = model.materials?.[n] ?? n;
     return body.mesh[n].material === (mats[kind] ?? mats.skin);
   }));
-  check(`${label}: one lit disc a pipe`, body.discs.length === model.discs.length && body.discs.every(d => d.material === glow));
+  check(`${label}: one lit disc a pipe`, body.discs.reduce((a, d) => a + d.geometry.index.count, 0) === model.discs.reduce((a, g) => a + g.index.count, 0) && body.discs.length === Math.min(1, model.discs.length) && body.discs.every(d => d.material === glow));
   check(`${label}: every mover is mounted at its hinge`, body.movers.length === model.movers.length && model.movers.every((m, i) => body.movers[i].mesh.position.distanceTo(m.origin) < 1e-9));
   check(`${label}: the glass throws no shadow, the skin does`, (!body.mesh.canopy || !body.mesh.canopy.castShadow) && body.mesh.skin.castShadow);
   // each input turns the movers it should, by the angle the contract's own arithmetic gives

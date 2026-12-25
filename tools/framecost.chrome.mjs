@@ -67,6 +67,17 @@ const KINDS = () => {
   try { window.__draw(); } finally { R.renderBufferDirect = real; }
   return by;
 };
+// what the page's own script takes for a drawn frame: the same frames with the chip told to draw nothing (the least of twelve lots of ten); and how
+// much of that is working out where everything in the scene stands
+const SCRIPT = () => {
+  const R = window.__flight.renderer, gl = R.getContext(), names = ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced'], P = Object.getPrototypeOf(gl), S = window.__jet.scene, o = { ms: 1e9, place: 1e9, things: 0, shown: 0 };
+  for (const n of names) gl[n] = () => {};
+  try {
+    for (let k = 0; k < 12; k++) { let a = performance.now(); for (let i = 0; i < 10; i++) window.__draw(); o.ms = Math.min(o.ms, (performance.now() - a) / 10); a = performance.now(); for (let i = 0; i < 10; i++) S.updateMatrixWorld(); o.place = Math.min(o.place, (performance.now() - a) / 10); }
+  } finally { for (const n of names) delete gl[n]; }
+  S.traverse(() => o.things++); S.traverseVisible(() => o.shown++);
+  return o;
+};
 for (const [name, [sky, o]] of Object.entries(VIEWS)) {
   if (opt.only && !opt.only.split(',').includes(name)) continue;
   const R = all[name] = {};
@@ -77,10 +88,10 @@ for (const [name, [sky, o]] of Object.entries(VIEWS)) {
     for (const [k, v] of Object.entries(await page.evaluate(KINDS))) R[tag].by[k] = Math.min(R[tag].by[k] ?? 1e9, v);
   }
   for (const { page, tag } of copies) {
-    const r = R[tag]; r.ms.sort((a, b) => a - b);
+    const r = R[tag]; r.ms.sort((a, b) => a - b); const j = await page.evaluate(SCRIPT);
     // (the picture is read out of the page: a page behind another cannot be photographed)
     if (opt.out) { fs.mkdirSync(opt.out, { recursive: true }); fs.writeFileSync(path.join(opt.out, `${tag}-${name}.png`), Buffer.from((await page.evaluate(() => { window.__draw(); return document.querySelector('#view').toDataURL('image/png'); })).split(',')[1], 'base64')); }
-    console.log(`${name.padEnd(6)} ${tag.padEnd(8)} least ${r.ms[0].toFixed(0)} ms, a quarter under ${r.ms[3].toFixed(0)}  sum of kinds ${Object.values(r.by).reduce((a, b) => a + b, 0).toFixed(0)}  ${r.calls} calls  ${(r.tris / 1000).toFixed(1)}k triangles  ${r.programs} shaders  ${r.textures} pictures`);
+    console.log(`${name.padEnd(6)} ${tag.padEnd(8)} least ${r.ms[0].toFixed(0)} ms, a quarter under ${r.ms[3].toFixed(0)}  sum of kinds ${Object.values(r.by).reduce((a, b) => a + b, 0).toFixed(0)}  ${r.calls} calls  ${(r.tris / 1000).toFixed(1)}k triangles  ${r.programs} shaders  ${r.textures} pictures  script ${j.ms.toFixed(2)} ms, ${j.place.toFixed(2)} of it placing ${j.things} things (${j.shown} shown)`);
   }
 }
 if (lean) for (const { page, tag } of copies) {

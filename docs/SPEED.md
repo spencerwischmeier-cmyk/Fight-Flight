@@ -109,8 +109,9 @@ What the browser itself keeps (its copies of the picture, compiled shaders, the 
 - **Clouds.** Each sky's map was kept three times over (two tables of 1 MB for the script, one for the picture). `cloudAt`, the ceiling and the rain read the
   picture's bytes now, and the tables are let go (`leanMap` in `src/textures.js`): whoever still asks a map for `cov` or `top` has them worked out from the bytes,
   a thousandth of a second and 2 MB, once a map. So compare two maps by `data`, not by `cov`. The 128x128x128 noise is kept by the script too (8 MB, all four numbers of a point are used).
-- **The sun's shadow** needs only its depth, but three.js puts a picture of four bytes a point beside it (4 MB), cleared and written out with every shadow.
-  `shadowPicture` in `src/main.js` makes one of one byte, 3 MB less. **Off** until somebody has seen it draw: `?leanshade=1` turns it on.
+- **The sun's shadow** needs only the depth, but three.js puts a picture of four bytes a point beside it (4 MB), cleared and written out with every shadow.
+  `shadowPicture` in `src/main.js` makes one of one byte, 3 MB less. The rule since round 13: compared point for point (`framecost ... lean`), the two differ as little as
+  one picture drawn twice does (213 points of 329,000 against 184; with no shadow at all, 1,297).
 - **Sound** (the owner is SOUND): the 119 effects are 3 MB as sent and **59 MB decoded** at 48,000 a second; all of them are decoded at the first
   flight and stay. The voices are kept as sent (12 MB, nearly all fetched); decoded they would be 249. Music is played as it comes, not kept.
 - **Growth.** 162 flights through every mission, duel and free flight in Node: 1.6 KB a flight, which is the compiler settling; no list of the fight gets longer,
@@ -174,10 +175,11 @@ own share up to the title is mostly shaders being built and waited for; of the g
   `preload.mjs` prints after adding an import to `world`, `flight`, `audio`, `takeoff` or `padnav`.
 - **One aircraft at the start** (round 12), not two: the first jet used to be built and painted for everybody, then the pilot's own over it.
 - **The bar** is two thirds the list's kilobytes as they come and one third the steps of setting up (`step()` in `src/main.js`), the two together.
-- **Offline**: the scripts, icons and type are kept a few seconds after the first title; a sound is kept as it is first
-  used; the rest of the sounds and all the music (30 MB) are asked for when a first flight ends, two files at a time, or
-  at the title on any later visit. So: one flight, then about half a minute on the title or in the hangar on
-  Wi-Fi, and the installed game needs no connection. Left sooner, it still starts and flies, with some music missing.
+- **Offline** (round 13): the scripts, icons and type are kept a few seconds after the first title; a sound is kept as it is first used. The rest is asked for
+  between flights only, 24 files at a time, two at once (`Keeping` in `src/shell.js`, the lists from `offlineList()` in `src/sound-store.js`): what any flight needs
+  (13 MB) after the first flight or on any later visit, then the other lines (8 MB), then each track of music once it has been heard. All 60 MB were asked for at once
+  before. A track that was never kept is replaced, with no connection, by a kept one of its own kind (`stand` in `sw.js`). **When recordings are replaced under
+  their old names, raise `VERSION` in `sw.js`**: sounds come from the saved copy first, for ever.
 - `tools/publish.mjs <folder>` makes a copy of the game with the comments out of its own scripts too: 619 KB become 408.
   Nothing uses it yet: it is for whoever publishes.
 
@@ -195,6 +197,11 @@ uniform (`World.setCost`).
 - **The screen's own pace** is measured on seven frames at start-up (the quickest five) and behind the pause menu. 30 a second there
   means Low Power Mode, and then 30 is the aim. Switched on in flight it is found out: half the work and every frame
   still 33 ms. A 120 a second screen is held to 60 or better.
+- **The small things first** (round 13): `spare` on each rung, 0 to 3, is `world.spare`, and whoever draws them asks: the last wisps of old smoke and how many puffs may lie over one
+  another (`CUT`, `LAID` in `combat.js`; 11, 18 and 28% less smoke to fill), shreds of cloud (`cloud-wake.js`), trees (a tenth fewer at each, the near ones from lower down, none at 3:
+  `trees.js`), how often the passing of time is worked out (`sky-hours.js`: every 5, 9, 13, 17 s). Soot is not on the list: it is four looks a point on one aircraft, and only when hurt.
+- **A screen of 100 beats a second or more** (`Pacer`): the loop draws on every second beat, an even 60. Before, a picture that took 10 ms was shown for one beat and the next for two.
+  A 90 one is drawn on every beat.
 - **Kept** as `sft-gov-auto` (`-best`, `-smooth`) once a step has lasted 8 s; the next flight starts there.
 - Picture: **Auto** (steps 0 to 8, starts at 2) is the default. Best moves between 0 and 5, Smooth between 4 and 8.
   A choice is kept as `sft-picture`. (The old `sft-quality` was written for everybody at every start-up, so only an old "smooth" counts.)

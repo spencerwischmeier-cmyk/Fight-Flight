@@ -991,7 +991,7 @@ export class Jet {
       anchorNow(this.model, this.pose, S.rails[i], this._v);
       mesh.setMatrixAt(mesh.count++, this._m.makeTranslation(this._v.x, this._v.y - S.hang[kind], this._v.z));
     }
-    for (const k in S.mesh) S.mesh[k].instanceMatrix.needsUpdate = true;
+    for (const k in S.mesh) { const m = S.mesh[k], any = m.count > 0; if (m.visible !== any) m.visible = any; if (any) m.instanceMatrix.needsUpdate = true; }      // (none of a kind left on the rails: no drawing, and no shadow, of nothing)
     // (the reflection's missiles are the same ones: they share the places just worked out)
     const R = this.mirror?.stores;
     if (R) for (const k in R) R[k].count = S.mesh[k]?.count ?? 0;

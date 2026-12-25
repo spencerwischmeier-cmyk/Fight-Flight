@@ -15,8 +15,9 @@ const world = Object.create(World.prototype);
 Object.assign(world, { weather: makeWeather(), field: { uWind: { value: { x: 0, y: 0, z: 0 } } }, cloudLift: 0, cloudDense: 1, cloudFill: 0, _n: [0, 0, 0, 0], shapeData: shape, shapeN: N });
 const camera = new THREE.PerspectiveCamera(52, 844 / 390, 1, 45000), back = new THREE.Vector3();
 let made = 0;
-export function fight() {
-  seed(4 + made++);
+export { seed };
+export function fight(dice = 4 + made++) {
+  seed(dice);
   const F = setup('normal', [0, 1900, 0]), c = F.combat;
   world.shared = c.world.shared; c.world = world;
   c.spawnFriends?.(3, { aircraft: 'sf26' });
@@ -37,6 +38,7 @@ export function fight() {
   };
   return F;
 }
+if (!import.meta.url.endsWith('?only')) {      // (tools/spikes.node.mjs borrows the fight)
 const F = fight(), c = F.combat;
 for (let i = 0; i < 5000; i++) F.frame(i);          // (let the engine finish compiling first)
 const S = new Session(); S.connect();
@@ -64,3 +66,4 @@ if (garbage) {
   console.log('own time a frame\n' + top(own, 22)); console.log('with all it calls\n' + top(whole, 34));
 }
 process.exit(0);
+}

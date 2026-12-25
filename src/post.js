@@ -1,9 +1,14 @@
 // Glow around bright things, then the tone curve, vignette and grain that make the final picture.
 import * as THREE from 'three';
-import { Pass } from './textures.js';
+import { Pass, FS_VERT } from './textures.js';
 import { drawOver } from './world.js';
 import { gradeFor } from './grade.js';
 import { BLOOM_DOWN_FRAG, BLOOM_UP_FRAG, FINAL_FRAG } from './shaders.js';
+
+// How thick the cloud round the camera is: one number for the whole picture, so it is looked up at the picture's corners and handed on, not looked up
+// again at every point (one of the last pass's seven looks a point, and that pass is drawn over all of the screen)
+const FINAL_VERT = FS_VERT.replace('out vec2 vUv;', 'out vec2 vUv;\nflat out float vInCloud;\nuniform sampler2D uProbe;').replace('void main() {', 'void main() { vInCloud = textureLod(uProbe, vec2(0.5), 0.0).g;');
+const LAST = FINAL_FRAG.replace('uBloom, uProbe, uNoise', 'uBloom, uNoise').replace('out vec4 fragColor;', 'out vec4 fragColor;\nflat in float vInCloud;').replace('texture(uProbe, vec2(0.5)).g', 'vInCloud');
 
 const LEVELS = 6;
 // The glow is put together again only as far as a quarter of the screen's size, not half: side by side nobody can tell, and it
@@ -28,14 +33,14 @@ export class Post {
     this.renderer = renderer;
     this.down = new Pass(BLOOM_DOWN_FRAG, { uTex: { value: null }, uTexel: { value: new THREE.Vector2() }, uFirst: { value: 0 }, uFrom: { value: new THREE.Vector2(0.9, 2.6) } });
     this.up = new Pass(BLOOM_UP_FRAG, { uTex: { value: null }, uAdd: { value: null }, uTexel: { value: new THREE.Vector2() } });
-    this.final = new Pass(FINAL_FRAG, {
+    this.final = new Pass(LAST, {
       uHdr: { value: null }, uBloom: { value: null }, uProbe: { value: opts.probe ?? null }, uNoise: { value: opts.noise ?? null },
       uExposure: { value: 0.5 }, uTime: { value: 0 }, uTone: { value: 0 },                   // (uTone: no longer read; the test hook still knows it)
       uBloomStrength: { value: 0.075 }, uGrain: { value: 0.014 }, uStrain: { value: 0 },
       uCurve: { value: new THREE.Vector4() }, uShade: { value: new THREE.Vector3(1, 1, 1) }, uLight: { value: new THREE.Vector3(1, 1, 1) },
       uSat: { value: 1 }, uCorner: { value: 0.68 }, uSharp: { value: 0.3 },
       uRes: { value: new THREE.Vector2() }, uHeat: { value: new THREE.Vector4(0, 0, 1, 0) },
-    });
+    }, { vertexShader: FINAL_VERT });
     this.downRT = []; this.upRT = [];
     this.format = smallFormat(renderer);
     // numbers from the page's address (?exp= ?bloom= ?grain=) win over the sky's own; main.js always passes its defaults
