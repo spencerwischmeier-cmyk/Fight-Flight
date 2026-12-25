@@ -371,10 +371,14 @@ vec3 ocean(vec3 ro, vec3 rd) {
     vec4 wa = textureLod(uWave, turned(P, KA) + uTime * vec2(0.026, 0.014), la);
     vec4 wb = textureLod(uWave, turned(P + push * 0.25, KB) + uTime * vec2(-0.014, 0.019), lb);
     vec4 wc = textureLod(uWave, turned(P + push, KC) + uTime * vec2(-0.008, 0.012), lc);
-    // (a tile only a few dozen pixels wide reads as cloth however well its waves are drawn: each is gone before that, into the roughness)
-    slope = 0.42 * (1.0 - smoothstep(2.0, 4.5, la)) * slopeAlong(wa, KA) + 0.35 * (1.0 - smoothstep(2.0, 4.5, lb)) * slopeAlong(wb, KB)
-          + 0.24 * (0.30 + 1.4 * wd.z) * (1.0 - smoothstep(2.4, 5.4, lc)) * slopeAlong(wc, KC);
-    var += 0.0110 * smoothstep(-1.0, 4.5, la) + 0.0077 * smoothstep(-1.0, 4.5, lb) + 0.0046 * smoothstep(-1.0, 4.5, lc);
+    // What a size of wave loses to distance goes into the roughness to the last bit (KEPT: the share of its slope the wave texture still
+    // has at each of its smaller copies, measured), so the sun's road is as bright and as wide where waves are seen as where they are
+    // not. The small waves are the steep ones and the long ones nearly flat, as at sea: were the long ones steep, the road would break
+    // into hard rows at the distance where they alone are left. (And a tile only a few dozen pixels wide reads as cloth: each fades before that.)
+    vec3 l3 = vec3(la, lb, lc), away = 1.0 - smoothstep(vec3(0.5, 0.5, 1.5), vec3(4.5, 4.5, 6.0), l3), sets = vec3(1.0, 0.55 + 0.9 * lane.g, 0.30 + 1.4 * wd.z);
+    vec3 steep = vec3(0.42, 0.25, 0.115) * sets * away, all = vec3(0.0110, 0.0039, 0.00083) * sets * sets, kept = 1.0 - smoothstep(0.5, 7.0, l3);
+    slope = steep.x * slopeAlong(wa, KA) + steep.y * slopeAlong(wb, KB) + steep.z * slopeAlong(wc, KC);
+    var = 0.0052 + dot(all, 1.0 - kept * away * away);
     float k = 1.0 + 0.32 * wind;
     slope *= k; var *= k * k;
     hgt = wb.z + wc.z;
@@ -419,6 +423,8 @@ vec3 ocean(vec3 ro, vec3 rd) {
   float crest = saturate(hgt * 0.5);
   body *= 1.0 - 0.17 * wind;
   // rough water has relief: the faces turned to the brighter sky are lighter, the troughs dark
+  // (a breeze has it too, near enough to see: faces toward the sun lighter, crests clearer than troughs)
+  if (!rough) body *= clamp(1.0 - 2.4 * dot(slope, uSunAz) - 0.9 * dot(slope, rd.xz) + 0.45 * (hgt - 0.91), 0.5, 1.7);
   if (rough) body *= clamp(1.0 + 0.55 * gale.heave + 3.4 * dot(gale.roll, uSunAz) + 1.0 * dot(gale.slope - gale.roll, uSunAz), 0.38, 2.1);
   body += vec3(0.0, 0.035, 0.03) * uSunE * sunVis * pow(saturate(dot(rd, L) * 0.5 + 0.5), 4.0) * crest;
 
