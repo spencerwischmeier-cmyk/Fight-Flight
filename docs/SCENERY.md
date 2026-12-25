@@ -359,6 +359,21 @@ ribbed sheet metal, cloth. Keep it under 25,000 triangles and 65,536 corners, an
 - **Lamps** close to are a small bright glass in a faint halo (`vClose` in `LAMP_VERT`), far off what they were. 148 on the field.
 - From its ground the full-grown trees stand further out (`Trees.update`, `out`), at the field's edge, where they can be seen; and seen level (camera less than 30 to 170 m above it) a far clump is one tall tree instead of a wide one, which looked like a hill.
 
+## The country round the airfield (round 13)
+
+`src/around.js`, `game.scenery.around`: all that is seen round the runway from 0 to 3 km. u, v are the airfield's own metres (`base.js`: hills at -v, sea at +v and at -u). Off on "Smoothest" (`uAround` 0: the shader is then as it was).
+
+- **Relief** (`uRelief`, 320 x 320, 12 m a point, 3,840 m square, 0.55 MB): the gullies and spurs between the points of the island's 60 m grid, cut as water cuts them (`gully`: waves across the slope at 210, 104 and 52 m,
+  the small ones leaning on the large). r, g lean the ground's normal, and rock comes out where it is then steep; b is hollow or spur (light, damp, dry grass); a is the dark under trees. Light and paint only: **not in `heightAt`**, the outline of the hill is still the grid's.
+- **Rock** is a photograph, `art/cliff.webp`, of which only light and dark are kept (`greyOf`: 512 x 512, one channel, 0.35 MB, its water stains taken out, or they stripe the hill), laid at 270, 64 and 15 m, along the runway's own two directions. Without the file the rock is grey noise and works all the same.
+- **Trees** (`aroundPlan`, `STAND_VERT`): 9,260 trees and bushes in one draw call, two triangles each: a picture that turns to the camera and leans back when seen from above. The four pictures (fir, pine, birch, bush) are
+  painted by `treePictures`, bough by bough, 512 x 256 in two channels: light, and how much is there. They stand where the woods are painted (the same rule as `COUNTRY_GLSL`, worked out in JavaScript: change both). They take the place of `trees.js` there
+  (`trees.stood`), whose two draw calls and 19,300 triangles rest while the camera is well inside. Above 700 to 1,050 m the painted woods take over. `shadows of trees`: the same pictures laid on the grass away from the sun, 2,600 at most, within 1,000 m.
+- **Walls, three crofts, boulders on the beach and under the rock** (`aroundStones`): one mesh in the towns' material, 7,900 triangles. The track round the field (`AROUND_GROUND`; its line is also in `track` in `aroundPlan`) is paint.
+- **At dusk**: low air in the valley with the sun's colour in it (`valley`), and the ground is given back up to 1.65 times the sky's light (`dusky`), both only within 3 km of the runway and with a low sun.
+- Made in 75 goes, one a frame, after the airfield's own (0.27 s in all here, the longest 22 ms). See it: `tools/sceneryview.mjs` with `"run":240` in its first view. Check: `node tools/aroundtest.node.mjs`.
+- Drawn in software: a view full of rock takes 5 to 20% longer than before, one from the runway the same.
+
 ## The islands
 
 Eight islands, grown by code from fixed seeds (the same every time). The world repeats every 65,536 m; all of the
@@ -388,6 +403,7 @@ The jet starts at (25600, 38400) heading for the sun: open sea ahead, Harrow 14.
 - `islands`: `[{ name, kind, x, z, radius, land, peak }]`: `x, z` the middle, `radius` half the side of the square
   the island sits in (sea included), `land` how far the land itself reaches from the middle (for drawing it on a
   radar), `peak` its highest ground.
+- `around`: the country round the airfield (above); `around.ready` once it is made.
 - `ships`: empty for now. `setWeather(name)`: the same as `setSky`.
 - News: `lightning` and `thunder` (see the storm); `scenery:ready` once, when the islands are in place; `sky:change` (name) whenever the sky changes;
   `sky:home` (name) when the player's own sky for free flight is chosen.
