@@ -62,11 +62,11 @@ const section = (x, y, z, w, h, round, n) => Array.from({ length: n + 1 }, (_, i
 const burnt = (x, y, z) => [0.06 + 0.38 * Math.abs(((x * 0.9) % 1)), K.clamp(0.42 + 0.56 * (z - 7.5) / 2.0, 0.02, 0.98)];
 function pipe(x, far) {
   const y = ENGINE_Y, n = far ? 8 : 28, C = [x, y, 8], ring = (z, w, h, r) => section(x, y, z, w, h, r, n), { box: B, w: W, h: H, end: E } = PIPE;
-  const out = far ? [ring(7.3, 0.56, 0.31, 0.7), ring(B, W + 0.05, H + 0.05, 0.35)]
+  const out = far ? [ring(7.3, 0.56, 0.31, 0.7), ring(B, W + 0.05, H + 0.05, 0.35), ring(9.4, W, 0.18, 0.35)]
     : [ring(7.2, 0.5, 0.25, 1), ring(TAIL_Z - 0.03, 0.535, 0.285, 0.9), ring(TAIL_Z + 0.012, 0.535, 0.285, 0.9), ring(TAIL_Z + 0.02, 0.575, 0.325, 0.85), ring(7.95, 0.605, 0.34, 0.55), ring(8.2, 0.61, 0.335, 0.36), ring(B, 0.6, 0.32, 0.32)];
   const shell = [K.surface(out, burnt, null, C)];
   if (!far) shell.push(K.surface([ring(B, 0.6, 0.32, 0.32), ring(B, W, H, 0.32)], () => [0.2, 0.9], [0, 0, 1]));
-  const bore = K.surface(far ? [ring(B, W, H, 0.35), ring(7.2, W, H, 1)] : [ring(B, W, H, 0.32), ring(8.0, W - 0.03, H - 0.035, 0.42), ring(7.5, W - 0.02, H, 0.7), ring(E, W, 0.3, 1)], (px, py, pz, v, u) => [u * 7, v], null, C, true);
+  const bore = K.surface(far ? [ring(9.4, W - 0.01, 0.17, 0.35), ring(7.2, W, H, 1)] : [ring(B, W, H, 0.32), ring(8.0, W - 0.03, H - 0.035, 0.42), ring(7.5, W - 0.02, H, 0.7), ring(E, W, 0.3, 1)], (px, py, pz, v, u) => [u * 7, v], null, C, true);
   const disc = new THREE.CircleGeometry(1, far ? 10 : 24); disc.scale(W, 0.3, 1); disc.translate(x, y, far ? 7.21 : E + 0.01);
   const dark = [];
   if (!far) {
@@ -135,9 +135,8 @@ export function build({ far = false } = {}) {
     // the pipe and its two paddles
     const p = pipe(s * ENGINE_X, far);
     noz.push(...p.shell); bores.push(p.bore); discs.push(p.disc); dark.push(...p.dark);
-    for (const up of [1, -1]) {
+    if (!far) for (const up of [1, -1]) {      // (far off the pipe simply runs on to where they end)
       const g = paddle(s * ENGINE_X, up), o = hingeOf(s * ENGINE_X, up);
-      if (far) { g.translate(...o); noz.push(g); continue; }
       F.mover(out, (up > 0 ? 'paddleUp' : 'paddleDown') + side, g, o, [1, 0, 0], { pitch: -19 * DEG, roll: -s * 9 * DEG, thrust: -up * 5 * DEG, max: 28 * DEG, material: 'nozzles' });
     }
 
@@ -176,7 +175,7 @@ export function build({ far = false } = {}) {
   out.anchors = {
     eye: EYE, head: HEAD, flames: [[ENGINE_X, ENGINE_Y, EXIT_Z - 0.1], [-ENGINE_X, ENGINE_Y, EXIT_Z - 0.1]], flameWide: 0.8,
     // each flame follows the pair of paddles round its pipe (steerFlame in index.js)
-    steer: [['paddleUpR', 'paddleDownR'], ['paddleUpL', 'paddleDownL']],
+    steer: far ? [] : [['paddleUpR', 'paddleDownR'], ['paddleUpL', 'paddleDownL']],
     wingtipR: { on: 'tipR', at: [TIP_X, TIP_Y, tipZ] }, wingtipL: { on: 'tipL', at: [-TIP_X, TIP_Y, tipZ] },
     lights: { right: [JOINT + 0.06, WING_Y, LE(JOINT) - 0.1], left: [-JOINT - 0.06, WING_Y, LE(JOINT) - 0.1], tail: [0, 0.05, 9.58], beacon: [0, BODY.topY(0.4, 0) + 0.05, 0.4] },
     gun: [0.86, 0.02, -5.6], rails: RAILS.flatMap(rail),
