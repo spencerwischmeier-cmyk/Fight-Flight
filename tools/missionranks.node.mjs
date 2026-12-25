@@ -43,7 +43,7 @@ Object.assign(game, {
   flight, combat, world, rig: {}, ui: { start: el() }, params: new URLSearchParams(''), started: false,
   store: { get: (k, d) => kept.get(k) ?? d, set: (k, v) => kept.set(k, v) },
   toast(t) { toasts.push(t); }, sound: { say(key) { said.push(key); return true; }, sting() {}, setScene() {}, setMood() {}, beep() {}, click() {}, play() {}, radio: { queue: [] } },
-  arsenal: { get level() { return combat.level.id; }, kinds: ['fighter', 'ace', 'heavy', 'drone', 'jammer', 'gunship'] },
+  arsenal: { get level() { return combat.level.id; }, kinds: ['fighter', 'ace', 'heavy', 'drone', 'jammer', 'gunship', ...(combat.spawnHelis ? ['heli', 'lifter'] : [])] },
   begin(opts) { game.started = true; combat.reset(); combat.enabled = false; emit('begin', opts); },
   end() { if (!game.started) return; game.started = false; combat.reset(); emit('end'); },
 });

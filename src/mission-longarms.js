@@ -9,11 +9,10 @@ export const BROKEN = 1000;      // points for breaking her back, on top of her 
 
 export const LONGARMS = {
   id: 'long-arms', name: 'Long Arms', place: 'Harrow Quay', sky: 'mist', kind: 'defence', extra: true,
-  blurb: 'Second: a boat got away from the yard, and Harrow Quay is in its reach.',
-  why: 'The yard behind the falls had one boat ready. It slipped out the night before you came, and now it is off Harrow Quay.',
+  blurb: 'Next, the boat that got away from the yard.',
   checkpoints: true,
   brief: ['m12Brief1', 'm12Brief2'],
-  expect: 'Her missiles fly low, straight and slower than you: turn in behind them. Then go for the boat while she is up. When she dives, watch for bubbles.',
+  expect: 'Her missiles fly low, straight, and slower than you. When she dives, follow the bubbles: she comes up again to fire.',
   suits: { by: 'speed', text: 'A fast one does well: the missiles have a head start.' },
   lives: 3, par: 360, leaks: 4, ranks: { S: 10500, A: 9700, B: 7000, easy: { S: 7900, A: 7300, B: 6500 }, hard: { S: 14200, A: 12000, B: 8500 } },
   through: { one: 'A missile', many: 'missiles', row: 'Missiles through', why: 'Too many missiles reached Harrow Quay' },

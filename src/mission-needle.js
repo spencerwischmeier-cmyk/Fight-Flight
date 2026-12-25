@@ -14,8 +14,7 @@ const FORK = 40, TURN = 63;           // where along the main line the falls' ar
 
 export const NEEDLE = {
   id: 'needles-eye', name: 'Needle\'s Eye', place: 'Cleftmoor', sky: 'overcast', kind: 'low run', extra: true,
-  blurb: 'First: up the gorge, to the yard that built the Nightwharf.',
-  why: 'The Nightwharf was built somewhere. Now they know where: behind a waterfall, at the end of a gorge.',
+  blurb: 'First, the yard that built the Nightwharf.',
   checkpoints: true,
   brief: ['m11Brief1', 'm11Brief2'],
   expect: 'Below the rim their radars look over the top of you. The guns on the ledges are awake. Ease off for the bends, and follow the marks.',
@@ -72,5 +71,5 @@ export const NEEDLE = {
   ],
 };
 // The extras: missions that are not the campaign's (they are not counted in it), opened by the campaign's last win, in the order their story
-// goes: the yard that built the Nightwharf, the boat that got away from it, the last ship. `why` says it at the briefing.
+// goes: the yard that built the Nightwharf, the boat that got away from it, the last ship. Each one's blurb says why it comes now.
 export const EXTRAS = [NEEDLE, LONGARMS, IRONWAKE];

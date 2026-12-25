@@ -112,6 +112,7 @@ const io = {
   spawn(g) {
     if (g.rival) return sendRival(g);
     const c = game.combat, P = c.player;
+    if (g.over && goal && c.spawnHelis) return c.spawnHelis({ n: g.n, x: P.pos.x + wrap(goal.x - P.pos.x), z: P.pos.z + wrap(goal.z - P.pos.z), hold: g.hold })?.length ?? 0;          // (helicopters, over the place it is about)
     let bearing = g.bearing, distance = g.distance;
     if (g.by === 'convoy' && drove) {                     // placed by the transports: `run` metres from the lead, `side` degrees right of the way it is going
       const L = drove.line, at = drove.lead?.pos ?? P.pos, a = (g.side ?? 0) * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a);
@@ -207,7 +208,7 @@ const io = {
   // the sky changes over the player's head (behind the pale veil: see veil())
   sky(name) { veil(name); },
   // the weather turns while he flies, over so many seconds, with nothing jumping (src/sky-change.js; behind the veil where the scenery cannot)
-  turn(name, seconds) { const c = game.scenery?.changeSky; if (!c) veil(name); else c(name, seconds); },
+  turn(name, seconds) { const c = game.scenery?.changeSky; if (!c || c(name, seconds) === false) veil(name); },
   calm() { hunt?.calm?.(); },          // (the cruiser's escorts have stopped for her crew)
   notice(n) {
     if (n.toast) game.toast(n.toast, n.kind);
@@ -1204,7 +1205,6 @@ function showBrief(id) {
     face.append(el('p', '', `Flies the ${a?.name ?? 'same aircraft as you'}.`), el('p', 'dim', it.cleared ? `Beaten in ${clock(it.time)}.` : `Beat ${m.name} for ${num(m.rival.prize)} credits and the paint.`));
     ui.brWords.append(face);
   }
-  if (m.why) ui.brWords.append(el('p', '', m.why));       // (an extra: why it comes now)
   ui.brWords.append(el('p', 'sub', 'Sundial'), ...m.brief.map(k => el('p', '', LINES[k]?.text ?? k)));
   ui.brPlan.textContent = '';
   ui.brPlan.append(...m.phases.filter(p => p.plan !== false).map(p => el('li', '', p.plan ?? p.goal)));
@@ -1392,6 +1392,7 @@ export function install() {
     get watch() { return watch; }, get dishes() { return dishes; }, get awake() { return awake; },       // a low run: how sure the radars are, the radars, the posts awake
     get friends() { return mates; },       // the friendly aircraft this mission has sent in
     get campaign() { return sumUp(MISSIONS, saved); },       // { done, cleared, missions, score, time, ranks, rank, rows }
+    get extras() { return extras(game.progress?.airframe?.id ?? null); },       // the extras after the campaign, in the order of their story (src/mission-needle.js)
     get daily() { const m = daily(!run), rec = diary(); return { mission: m, key: m.daily.key, today: dayOf(rec, m.daily.key), streak: streakOn(rec, m.daily.key), longest: rec.longest ?? 0, days: rec.days ?? 0 }; },      // the daily sortie (src/mission-daily.js)
     // the rivals (src/mission-rivals.js): their list as the page shows it, how many are beaten, and the one being fought (the fight's own enemy)
     get rivals() { const list = listFor(DUELS, saved, game.progress?.airframe?.id ?? null); return { list, beaten: list.filter(x => x.cleared).length, all: list.length, foe: rival, who: run?.mission.rival ?? null }; },

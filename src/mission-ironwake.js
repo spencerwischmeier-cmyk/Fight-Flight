@@ -8,11 +8,10 @@ import { sleep, wake } from './mission-low.js';
 
 export const IRONWAKE = {
   id: 'ironwake', name: 'Heavy Weather', place: 'The open sea', sky: 'overcast', kind: 'hunt', extra: true,
-  blurb: 'Third: their last ship sails tonight, under a storm.',
-  why: 'With the yard and its boat gone, one ship is left: the cruiser Ironwake, making for Harrow under a storm.',
+  blurb: 'And last, the cruiser that hides in a storm.',
   checkpoints: true,
   brief: ['m13Brief1', 'm13Brief2'],
-  expect: 'Cloud hides you from her radar: give the storm half a minute to close in. Unseen, the first pass is free. After that, choose: her radar first and no more fighters come, or two turrets first and Ember Two comes in.',
+  expect: 'Wait for the storm, and cloud hides you from her radar. Break that first and no more fighters come; break two turrets first and Ember Two comes in.',
   suits: { by: 'missiles', text: 'An aircraft with plenty of missiles does well: she has eight parts to break.' },
   lives: 4, par: 330, ranks: { S: 8000, A: 6700, B: 4300, easy: { S: 6800, A: 6200, B: 5000 }, hard: { S: 6800, A: 5500, B: 3500 } },
   goal: { island: 'Harrow', reach: 2600 },

@@ -23,6 +23,7 @@ export const TWISTS = {
   aces: { tag: 'Aces', line: 'Their best are up today: there is an ace in every group.', not: ['strike'] },
   gunship: { tag: 'Gunship', line: 'A gunship is out, low and slow. Come down on it from straight above, where its guns cannot reach.', kind: 'gunship', not: ['bombers'] },
   jammer: { tag: 'Jammer', line: 'A jammer is up: no lock holds near it. Bring it down first.', kind: 'jammer', not: ['strike'] },       // (only where the fight has one)
+  helis: { tag: 'Helicopters', line: 'Helicopters are out, low over the land. A lock is slow to come on one down there: the gun is quicker.', kind: 'heli', n: 3, over: true, not: ['sweep', 'bombers', 'convoy'] },       // (src/heli.js)
 };
 
 // The strikes' ground: places known to be level (Mission 6's on Stonewake, the range's on Kiln Head)
@@ -106,7 +107,7 @@ const JOBS = {
 const FUEL = { sweep: 210, bombers: 230, convoy: 200, strike: 230 };       // seconds, when fuel is the day's twist
 // What each rank takes, as a share of what the day's sortie is worth (flown by the stand-ins of tools/missionranks.node.mjs).
 const SHARE = { sweep: [1.06, 0.9, 0.62], bombers: [0.95, 0.82, 0.58], convoy: [1.02, 0.76, 0.48], strike: [1.06, 0.9, 0.6], hold: [1.05, 0.86, 0.45] };
-const SKIES = ['dawn', 'noon', 'dusk', 'overcast', 'night', 'storm'];
+const SKIES = ['dawn', 'noon', 'dusk', 'overcast', 'night', 'storm', 'mist', 'rainbow'];
 
 // What a day's mission is worth to a pilot who shoots everything down, sinks and destroys it all, and takes no hits.
 function worth(m) {
@@ -122,7 +123,7 @@ export function dailyFor(key, kinds = []) {
   const D = dice(dayNumber(key)), jobs = Object.keys(JOBS), job = D.pick(jobs);
   const twists = Object.keys(TWISTS).filter(t => !TWISTS[t].not?.includes(job) && (!TWISTS[t].kind || kinds.includes?.(TWISTS[t].kind)));
   const twist = D.pick(twists), T = TWISTS[twist], sky = D.pick(SKIES), m = JOBS[job](D, twist === 'aces' ? 'ace' : null, twist === 'guns'), name = `${D.pick(NAMES[0])} ${D.pick(NAMES[1])}`;
-  if (T.kind) m.phases[0].groups.push({ n: 1, at: 3, kind: T.kind, bearing: 0, distance: 8500, hold: 20 });
+  if (T.kind) m.phases[0].groups.push({ n: T.n ?? 1, at: 3, kind: T.kind, bearing: 0, distance: 8500, hold: 20, over: T.over });
   m.phases[0].start = { toast: T.tag };
   const all = worth(m) * (twist === 'guns' && job === 'hold' ? 0.85 : 1), up = f => Math.round(all * f / 100) * 100;
   return {
