@@ -1159,7 +1159,10 @@ export class Combat {
     const list = this._sorted();
     if (!list.length) return;
     // (from a target the jammer hides, the next one is the jammer: it is what stands in the way)
-    this.target = this.targetJammed && this.jammer?.alive ? this.jammer : list[(list.indexOf(this.target) + 1) % list.length];
+    // (once: whoever goes on from there means to look through the others, and may)
+    const was = this.target, to = this.targetJammed && this.jammer?.alive && !this.pastJam ? this.jammer : list[(list.indexOf(was) + 1) % list.length];
+    this.pastJam = to !== this.jammer && (this.pastJam || was === this.jammer) && !!this.jammer;
+    this.target = to;
     this.lock = 0; this.locked = false; this.picked = true;
   }
   // A tap on the screen: pick the boxed jet nearest the finger. Far-off jets bunch up into one spot,

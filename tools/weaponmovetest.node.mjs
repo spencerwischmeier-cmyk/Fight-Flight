@@ -107,6 +107,7 @@ for (const level of ['easy', 'normal', 'hard']) {
   const hold = () => { a.pos.copy(F.at(-200, 0, 2600)); b.pos.copy(F.at(200, 0, 2600)); j.pos.copy(F.at(0, 0, 6500)); };
   F.step(1.5, hold);
   check('the four-at-once lock is blinded as well', a.spLock === 0 && b.spLock === 0);
+  { const T = fight(), t = T.combat, fs = [0, 1, 2].map(i => T.place('fighter', i * 300, 0, 3000)), jj = T.place('jammer', 0, 0, 5000); T.step(0.4); t.target = fs[0]; T.step(0.05); const seen = new Set(); for (let i = 0; i < 5; i++) { t.nextTarget(); seen.add(t.target); T.step(0.05); } check('and pressing on from the jammer goes through all the others', seen.has(jj) && fs.every(f => seen.has(f)), `${seen.size} seen`); }
   // it keeps its friends between itself and the player
   let good = 0, all = 0;
   for (let k = 0; k < 6; k++) {
