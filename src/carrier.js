@@ -9,9 +9,9 @@
 // draw calls near by, four from far off, none while it is not there. docs/MODELS-ENEMY.md has the rest.
 import * as THREE from 'three';
 import { game } from './game.js';
+import { buildWake, wakeMaterial, force, ROUND_RUN } from './carrier-wake.js';
 import { fortressMaterial, PART_SLOTS } from './fortress-look.js';
 import { buildEscortGeometry } from './ships.js';
-import { buildWake, wakeMaterial, force, ROUND_RUN } from './carrier-wake.js';
 import { DECK, DISHES, LAMPS, PARKED, deckAt, runX, solid, carrierSteps, buildCarrierHull, buildCarrierPiece } from './carrier-shape.js';
 
 const DEG = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -22,7 +22,7 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _l = new THREE.Vector3
 
 export class Carrier {
   constructor(combat, far, many) {
-    game.carrier = this; this.name = DECK.name; this.C = combat; this.on = false; this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.heading = 0; this.speed = 0; this.deck = DECK; this.glide = 3.5 * DEG; this.shield = null;
+    game.carrier = this; this.name = DECK.name; this.far = far; this.run = 0; this.C = combat; this.on = false; this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.heading = 0; this.speed = 0; this.deck = DECK; this.glide = 3.5 * DEG; this.shield = null;
     this.body = new THREE.Matrix4(); this.inv = new THREE.Matrix4(); this.quat = new THREE.Quaternion(); this.last = new THREE.Vector3(0, 1e6, 0); this.age = 0; this.up = 0; this.steam = -99; this.shot = 0; this.held = -1; this.hook = new THREE.Vector3(); this.hurtT = -9; this.easy = 0; this.thenT = 0;
     this.life = { value: new Float32Array(PART_SLOTS).fill(1) }; this.lights = { value: 1 };
     this.mat = fortressMaterial(far, this.life, this.lights, 2);          // (2: a deck to land on)
@@ -33,13 +33,13 @@ export class Carrier {
     this.pieces = [this.squad, this.dish, this.panel, this.rope, this.guard];
     // (every piece is laid out in the ship's own space and carried by its mesh: what does not move on it is laid out once)
     for (const m of this.pieces) { m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; }
-    this.wake = this._wake(far); this.run = 0;
+    this.wake = this._wake(combat.fleet?.wake?.material);
     this.all = [this.hull, this.simple, ...this.pieces, ...(this.wake ? [this.wake] : [])]; this.built = false;
   }
   get meshes() { return this.all; }
   // Three wakes, its own and its escorts', in one mesh laid out in the ship's own space (src/carrier-wake.js)
-  _wake(far) {
-    const w = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)), wakeMaterial(far));
+  _wake() {
+    const w = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)), wakeMaterial(this.far));
     w.name = 'carrier wake'; w.visible = false; w.frustumCulled = false; w.renderOrder = 3; w.matrixAutoUpdate = w.matrixWorldAutoUpdate = false; return w;
   }
   // Building it, a step at a time: `const job = game.carrier.ahead()`, then job.next() now and then, before it is wanted
@@ -149,10 +149,11 @@ export class Carrier {
     const want = this.shield ?? (onCat && _b.z > C.z - 40 ? 1 : 0), was = this.up; this.up += clamp(want - was, -dt * 0.35, dt * 0.55);
     if (this.up !== was) this._lay(this.panel, () => this._panels());
     if (this.held >= 0 || this.wasHeld !== this.held) { this._lay(this.rope, () => this._ropes()); this.wasHeld = this.held; }
+    { const u = this.wake.material.uniforms; u.uRun.value = this.run; u.uPace.value = this.speed; u.uForce.value = force(this.speed); }
     if (near) this.hull.geometry.setDrawRange(0, this.close?.on ? this.hull.geometry.userData.plain : Infinity);          // (DECK's close-up has a finer one of the rest)
     this.squad.visible = near; this.panel.visible = this.rope.visible = small; this.guard.visible = this.dish.visible = true;
     for (const m of this.pieces) if (m.visible) m.matrixWorld.copy(this.body);
-    this.wake.visible = this.speed > 1.5; if (this.wake.visible) { this.wake.matrixWorld.copy(this.body); const u = this.wake.material.uniforms; u.uRun.value = this.run; u.uPace.value = this.speed; u.uForce.value = force(this.speed); }
+    if (this.wake) { this.wake.visible = this.speed > 1.5; if (this.wake.visible) this.wake.matrixWorld.copy(this.body); }
   }
   // Its lamps, the ball and the catapult's steam, as sprites in the fight's one mesh of them
   glow(S, cam, now) {
