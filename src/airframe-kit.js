@@ -410,8 +410,10 @@ function onHood(H, grid, uvFn, lift = 0) {
 // The canopy itself, from a hood(): the glass from z0 to the hood's `end`, the painted fairing from there back to z1,
 // a sill rail in the body's paint all round the foot, and the dark frame lying on the glass: the seal line inside the
 // rail, the windscreen's bow at `bowZ`, one more hoop at each of `hoops`, and the hoop the glass ends under. `slant` is
-// how many metres the crown of that last edge lies ahead of its feet; `bow` and `hoop` are half their widths.
-export function canopy({ hood: H, bowZ, hoops = [], bow = 0.04, hoop = 0.035, slant = 0, rows = 20, cols = 21, back = 8, rail = 0.055, railN = 18, turns = 20, uvSkin, far = false }) {
+// how many metres the crown of that last edge lies ahead of its feet; `bow` and `hoop` are half their widths. The
+// painter puts a dark surround round the cockpit: the fairing takes its paint from `paintFrom` on back, and the rail
+// from `paintOut` metres outside the foot.
+export function canopy({ hood: H, bowZ, hoops = [], bow = 0.04, hoop = 0.035, slant = 0, rows = 20, cols = 21, back = 8, rail = 0.055, railN = 18, turns = 20, paintFrom = null, paintOut = 0.11, uvSkin, far = false }) {
   const { z0, z1, zE } = H, glassUV = (x, y, z, v, u) => [u, (z - z0) / (z1 - z0)];
   const bubble = (za, zb, R) => Array.from({ length: R + 1 }, (_, r) => Array.from({ length: cols }, (_, c) => [lerp(za, zb, (r / R) ** (za === z0 ? 1.6 : 1)), Math.PI * c / (cols - 1)]));
   if (far) return { glass: surface(bubble(z0, z1, rows).map(r => r.map(p => H.point(...p))), glassUV, [0, 1, 0]), fairing: null, frame: null };
@@ -426,7 +428,7 @@ export function canopy({ hood: H, bowZ, hoops = [], bow = 0.04, hoop = 0.035, sl
   const ring = Array.from({ length: cols }, (_, c) => Math.PI * c / (cols - 1));
   const glass = onHood(H, Array.from({ length: rows + 1 }, (_, r) => { const z = along(r / rows); return ring.map(a => [z, a]); }), glassUV);
   const fairing = onHood(H, Array.from({ length: back + 1 }, (_, r) => ring.map(a => [lerp(edge(zE, a), z1, (r / back) ** 1.15), a, slant ? 0.008 * (1 - r / back) : 0])),
-    (x, y, z, v) => uvSkin(x, lerp(zE + (slant ? 0.04 : 0), z1, v ** 1.15)));        // (its paint starts behind the glass: under it the sheet is painted dark)
+    (x, y, z, v) => uvSkin(x, lerp(paintFrom ?? zE + (slant ? 0.04 : 0), z1, v ** 1.15)));        // (its paint starts behind the glass: under it the sheet is painted dark)
   // a hoop: a band standing LIFT off the glass, its two edges turned down onto it
   const LIFT = 0.01, over = Array.from({ length: turns + 1 }, (_, c) => Math.PI * c / turns);
   const band = (z, half, lean) => onHood(H, [[-half - 0.008, -0.004], [-half, LIFT], [0, LIFT], [half, LIFT], [half + 0.008, -0.004]].map(([d, l]) => over.map(a => [(lean ? edge(z, a) : z) + d, a, l])), DARK_UV);
@@ -437,7 +439,11 @@ export function canopy({ hood: H, bowZ, hoops = [], bow = 0.04, hoop = 0.035, sl
     const s = i < 0 ? -1 : 1, f = Math.abs(i) / railN, z = along(f), w = i ? H.at(z).w : 0, d = 1e-3, za = Math.max(z0 + 1e-6, z - d), zb = z + d;
     let nx = 0, nz = -1;
     if (i) { const dw = (H.at(zb).w - H.at(za).w) / (zb - za), l = Math.hypot(1, dw); nx = s / l; nz = -dw / l; }
-    const X = s * w, on = k => [X - nx * k, z - nz * k], body = k => { const x = X + nx * k, zz = z + nz * k; return [x, H.topY(zz, x), zz]; };
+    const X = s * w, on = k => [X - nx * k, z - nz * k], body = g => {      // (`g` metres down over the body's skin from the foot, however steep its side)
+      const p = k => { const x = X + nx * k, zz = z + nz * k; return [x, H.topY(zz, x), zz]; }, y0 = H.topY(z, X);
+      let a = 0, b = g; for (let j = 0; j < 12; j++) { const m = (a + b) / 2; (Math.hypot(m, p(m)[1] - y0) < g ? a = m : b = m); }
+      return p(a);
+    };
     // how far in from the foot, seen from above, to have gone `g` metres up the glass
     const inTo = g => { let a = 0, b = g; for (let j = 0; j < 16; j++) { const m = (a + b) / 2, [x, zz] = on(m); (Math.hypot(m, H.over(x, zz) - H.over(X * 0.9999, z)) < g ? a = m : b = m); } const [x, zz] = on(a); return [x, H.over(x, zz), zz]; };
     const thin = clamp((1 - f) / 0.16, 0, 1), k = thin * (2 - thin);              // (it runs out to nothing where the glass ends)
@@ -445,7 +451,7 @@ export function canopy({ hood: H, bowZ, hoops = [], bow = 0.04, hoop = 0.035, sl
     // off the glass: outward and up
     const off = (p, l) => [p[0] + nx * l * 0.7, p[1] + l * 0.7, p[2] + nz * l * 0.7];
     strips[0].push([o0[0], o0[1] - 0.03, o0[2]]); strips[1].push([o1[0], o1[1] + 0.012 * k, o1[2]]); strips[2].push(off(g1, 0.012)); strips[3].push(off(g1, 0.007)); strips[4].push(off(g2, 0.004));
-    paint.push([X + nx * 0.11, z + nz * 0.11]);
+    paint.push([X + nx * paintOut, z + nz * paintOut]);
   }
   // (the rail takes its paint from the skin just outside it: under the glass the sheet is painted dark)
   const railUV = (x, y, z, v, u) => uvSkin(...paint[Math.round(u * 2 * railN)]);
@@ -461,7 +467,7 @@ export function canopy({ hood: H, bowZ, hoops = [], bow = 0.04, hoop = 0.035, sl
 export function crew({ head, hood: H = null }) {
   const [hx, hy, hz] = head, box = (w, h, l, x, y, z, lean = 0) => { const g = new THREE.BoxGeometry(w, h, l); if (lean) g.rotateX(lean); g.translate(hx + x, hy + y, hz + z); return flat(g); };
   const helmet = new THREE.SphereGeometry(0.14, 12, 8); helmet.scale(1, 1.04, 1.1); helmet.translate(hx, hy, hz);
-  const torso = new THREE.SphereGeometry(0.2, 9, 6); torso.scale(1.3, 0.9, 0.8); torso.translate(hx, hy - 0.33, hz + 0.05);
+  const torso = new THREE.SphereGeometry(0.2, 9, 6); torso.scale(1.25, 1.15, 0.95); torso.translate(hx, hy - 0.37, hz + 0.06);
   const visor = new THREE.SphereGeometry(0.118, 8, 6); visor.scale(1.02, 0.8, 1); visor.translate(hx, hy - 0.012, hz - 0.062);
   const seat = [box(0.24, 0.2, 0.14, 0, 0.01, 0.27, 0.16), box(0.4, 0.5, 0.1, 0, -0.36, 0.28, 0.16)];
   for (const s of [1, -1]) seat.push(box(0.045, 0.74, 0.07, s * 0.165, -0.2, 0.33, 0.16));
@@ -472,7 +478,7 @@ export function crew({ head, hood: H = null }) {
     });
     seat.push(slab(rows, 0.09, DARK_UV));
   }
-  return { pilot: merge([flat(helmet, 0.5, 0.5), flat(torso, 0.5, 0.5)]), visor: flat(visor), seat: merge(seat) };
+  return { pilot: merge([flat(helmet, 0.5, 0.5), flat(torso, 0.5, 0.5)]), visor: merge([flat(visor), box(0.09, 0.09, 0.08, 0, -0.085, -0.115, 0.3)]), seat: merge(seat) };
 }
 
 // A thin pitot tube forward from the nose tip, and a swept blade aerial standing on (up = 1) or under (-1) a point.

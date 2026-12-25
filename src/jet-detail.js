@@ -177,7 +177,7 @@ export function buildJetDetail(opts = {}) {
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
     hinges['stab' + side] = { origin: new THREE.Vector3(s * STAB_PIVOT.x, STAB_PIVOT.y, STAB_PIVOT.z), axis: new THREE.Vector3(1, 0, 0) };
   }
-  const can = canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.036, slant: 0.22, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: uvTop, far });
+  const can = canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.036, slant: 0.22, paintFrom: -2.05, paintOut: 0.24, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: uvTop, far });
   const out = { canopy: can.glass, stabR: stabilator(1, far), stabL: stabilator(-1, far), discs, hinges, anchors: ANCHORS };
   if (!far) {
     const c = crew({ head: HEAD, hood: CAN });
