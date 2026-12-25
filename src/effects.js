@@ -233,10 +233,10 @@ export class Ribbons {
         const age = Math.min(1, secs / r.life), l = this._s.length() || 1, cd = this._c.length(), end = i > last || age >= 1;
         // never thinner than about a pixel, so a trail still reads from miles away
         const thick = r.puff > 0 ? r.puff * Math.exp((r.from - r.born[j]) * 3.2) : 0;          // (where the motor lit)
-        const w = end ? 0 : Math.max(r.w0 + r.w1 * Math.pow(age, 0.6) * (1 + thick) + thick * 1.6 * Math.min(1, secs * 5), cd * 0.0011) / l, o = (base + i) * 6;
+        const w = end ? 0 : Math.max(r.w0 + r.w1 * Math.pow(age, 0.6) * (1 + thick) + thick * 1.1 * Math.min(1, secs * 2.5), cd * 0.0011) / l, o = (base + i) * 6;
         this.pos[o] = px + this._s.x * w; this.pos[o + 1] = py + this._s.y * w; this.pos[o + 2] = pz + this._s.z * w;
         this.pos[o + 3] = px - this._s.x * w; this.pos[o + 4] = py - this._s.y * w; this.pos[o + 5] = pz - this._s.z * w;
-        const live = end ? 0 : Math.min(0.95, r.strength * (1 + 0.5 * thick)) * Math.pow(1 - age, 1.5) * Math.min(1, i / 1.5);
+        const live = end ? 0 : Math.min(0.95, r.strength * (1 + 0.5 * thick)) * Math.pow(1 - age, 1.5) * Math.min(1, i / 1.5) * (j === last && r.len < N ? 0 : 1);          // (nothing at the very point it began: it comes in over the first length, not with a cut edge)
         if (live > 0.002) any = true;
         // smoke right beside the camera thins out, so flying up your own missile trail does not blank the view
         const alpha = live * Math.min(1, Math.max(0, (cd - 10) / 80));

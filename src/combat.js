@@ -1600,7 +1600,7 @@ export class Combat {
   // Its smoke: thick where the motor lit, and hanging and curling for ten seconds (a rocket's, and a bomb's vapour, less).
   _smoke(m, mine) {
     if (m.bomb) return this.ribbons.open(6, 0.12, 1.4, 0.3, 1.05);
-    return m.shape === 'rocket' ? this.ribbons.open(3, 0.22, 2.2, 0.6, 1, 0.5) : this.ribbons.open(10, 0.4, mine ? (m.shape === 'long' ? 5.4 : 4.2) : 5, 0.72, 1, 1.1);
+    return m.shape === 'rocket' ? this.ribbons.open(3, 0.22, 2.2, 0.6, 1, 0.5) : this.ribbons.open(10, 0.4, mine ? (m.shape === 'long' ? 5.4 : 4.2) : 5, 0.72, 1, 0.8);
   }
 
   _end(m, splash = false) {
