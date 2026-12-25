@@ -69,8 +69,11 @@
 //                before it (fuel tanks take what stands within 130 m with them). The fight holds twelve.
 //                (in an escort, { by: 'convoy', run, side } places a group by the transports: `side` degrees right of the way
 //                they are going, `run` metres from the lead; it goes for them until the player takes it on)
+//                Bombers may be `loose` (they do not fly in a box, so none covers another's tail) and have `guns`: their tail guns at
+//                this share of their strength.
 //                A group of jets may have `tough`: its armour is multiplied by this (a leader).
 //                `unless: 'radar'`: they never come once that part of the ship is gone (whoever would have called them in)
+//                Warships may have `guns` too: guns and flak at this share of their strength, and longer between their missiles (`missiles: false`: none at all).
 //     reinforce  { keep, n, every, first, hold, bearings, kinds }: while fewer than `keep` are in the sky, send n more
 //                (or { run, sides } in place of bearings, to bring each top-up in by the goal)
 //     friends    { parts: { turret: 2 } sends them when so many of the ship's parts are gone } { n, at, bearing, distance, height, hold, most, after, spread, toast, say, gone }: friendly aircraft sent in once
@@ -80,7 +83,7 @@
 //                left and is never the player's kill or points. `most`: after that many kills between them they go
 //                home (`gone` is the notice for it), so the rest are the player's; they also leave when the phase ends.
 //     start, done   { toast, say }: a notice and a radio line as the phase begins and ends
-//     tips       [{ at, toast, say }]: reminders, so many seconds into the phase
+//     tips       [{ at, toast, say, pad }]: reminders, so many seconds into the phase (`pad`: the notice for somebody with a controller in his hands)
 //     rest       seconds of quiet before the next phase; the jet is re-armed and patched up as each phase ends
 // `kind` is one of the arsenal's kinds of enemy ('fighter', 'ace', 'heavy', 'drone'). `hp` is only used for a kind
 // the arsenal does not know, so a leader is still tougher than the rest without that part.
@@ -104,7 +107,7 @@ export const MISSIONS = [
         objective: { type: 'destroyAll' },
         groups: [{ n: 2, bearing: 8, distance: 5200, hold: 40, kind: 'drone' }],
         start: { toast: 'Two scouts ahead', say: 'mScouts' },
-        tips: [{ at: 5, toast: 'Missile when the box turns red' }, { at: 24, toast: 'Tap a jet to pick it' }],
+        tips: [{ at: 5, toast: 'Missile when the box turns red', pad: 'Box red: Circle fires a missile' }, { at: 24, toast: 'Tap a jet to pick it', pad: 'Triangle picks the next jet' }],
         done: { toast: 'Scouts down', say: 'mRearm' }, rest: 6,
       },
       {
@@ -115,7 +118,7 @@ export const MISSIONS = [
           { n: 2, at: 30, bearing: 35, distance: 7000, hold: 10, kind: 'fighter', toast: 'Second pair, from the right', say: 'm1Second' },
         ],
         start: { toast: 'Four raiders inbound', say: 'mRaiders' },
-        tips: [{ at: 12, toast: 'Missile coming? Flare, or turn hard' }],
+        tips: [{ at: 12, toast: 'Missile coming? Flare, or turn hard', pad: 'Missile? Square, or turn hard' }],
         done: { toast: 'Raiders down', say: 'mRearm' }, rest: 6,
       },
       {
@@ -134,9 +137,9 @@ export const MISSIONS = [
     id: 'harrow-watch', name: 'Harrow Watch', place: 'Harrow', sky: 'overcast', kind: 'defence',
     blurb: 'Heavy bombers are making for the island base. Stop them.',
     brief: ['m2Brief1', 'm2Brief2'],
-    expect: 'Eight bombers in three waves, each with an escort. Bombers take a lot of hits: rockets and the gun work well up close.',
+    expect: 'Eight bombers in three waves, each with an escort. Bombers take a lot of hits, and there is a gun in every tail: come at them from the side, not from behind.',
     suits: { by: 'speed', text: 'Fast does well here: the bombers have a long start and there is a lot of sky to cross.' },
-    lives: 4, par: 330, ranks: { S: 11700, A: 10200, B: 8000, easy: { S: 9850, A: 9300, B: 8000 }, hard: { S: 12900, A: 11000, B: 9000 } },
+    lives: 4, par: 330, ranks: { S: 12300, A: 10700, B: 8000, easy: { S: 10600, A: 9800, B: 8400 }, hard: { S: 13500, A: 11500, B: 9000 } },
     goal: { island: 'Harrow', reach: 2600 },
     start: { out: 30000 },
     leaks: 4,
@@ -145,29 +148,29 @@ export const MISSIONS = [
       {
         goal: 'Stop the bombers', plan: 'First wave: two bombers and two fighters',
         objective: { type: 'protect' },
-        groups: [{ n: 2, kind: 'heavy', run: 25000, side: 0, height: 3000 }, { n: 2, kind: 'fighter', run: 24200, side: 3, height: 3300, hold: 16 }],
+        groups: [{ n: 2, kind: 'heavy', loose: true, guns: 0.7, run: 25000, side: 0, height: 3000 }, { n: 2, kind: 'fighter', run: 24200, side: 3, height: 3300, hold: 16 }],
         start: { toast: 'Bombers ahead, bound for Harrow', say: 'mHeavy' },
-        tips: [{ at: 6, say: 'm2Start' }, { at: 15, toast: 'Bombers take a lot of hits', say: 'm2Armour' }, { at: 34, toast: 'Rockets and the gun work up close' }],
+        tips: [{ at: 6, say: 'm2Start' }, { at: 15, toast: 'Bombers take a lot of hits', say: 'm2Armour' }, { at: 28, toast: 'Tail guns: come from the side' }, { at: 40, toast: 'Rockets and the gun work up close', pad: 'Up close: d-pad right for rockets' }],
         done: { toast: 'First wave dealt with', say: 'mRearm' }, rest: 8,
       },
       {
         goal: 'Stop the second wave', plan: 'Second wave: three bombers and two fighters',
         objective: { type: 'protect' },
-        groups: [{ n: 3, kind: 'heavy', run: 27000, side: 26, height: 3000 }, { n: 2, kind: 'fighter', run: 25500, side: 24, height: 3300, hold: 12 }],
+        groups: [{ n: 3, kind: 'heavy', loose: true, guns: 0.8, run: 27000, side: 26, height: 3000 }, { n: 2, kind: 'fighter', run: 25500, side: 24, height: 3300, hold: 12 }],
         start: { toast: 'Second wave: three bombers', say: 'm2Second' },
-        tips: [{ at: 7, toast: 'Use Target to find them' }],
+        tips: [{ at: 7, toast: 'Use Target to find them', pad: 'Hold Triangle to look at them' }],
         done: { toast: 'Second wave dealt with', say: 'mRearm' }, rest: 8,
       },
       {
         goal: 'Stop the last wave', plan: 'Last wave: three bombers, an ace and two drones',
         objective: { type: 'protect' },
         groups: [
-          { n: 3, kind: 'heavy', run: 27000, side: -28, height: 3000 },
+          { n: 3, kind: 'heavy', loose: true, guns: 0.8, run: 27000, side: -28, height: 3000 },
           { n: 1, kind: 'ace', run: 25500, side: -26, height: 3300, hold: 10, hp: 160 },
           { n: 2, kind: 'drone', run: 25000, side: -30, height: 2800, hold: 10 },
         ],
         start: { toast: 'Last wave: an ace is with them', say: 'm2Third' },
-        tips: [{ at: 7, toast: 'Use Target to find them' }],
+        tips: [{ at: 7, toast: 'Use Target to find them', pad: 'Hold Triangle to look at them' }],
         done: { toast: 'The sky is clear' },
       },
     ],
@@ -180,7 +183,7 @@ export const MISSIONS = [
     brief: ['m3Brief1', 'm3Brief2'],
     expect: 'One missile downs a drone and the gun shreds them. They only fire from close in, so keep moving and take whatever is in front of you.',
     suits: { by: 'missiles', text: 'Plenty of missiles does well here: there are twenty-four of them.' },
-    lives: 4, time: 420, par: 240, ranks: { S: 11500, A: 10400, B: 8200, easy: { S: 9350, A: 9000, B: 7600 }, hard: { S: 13700, A: 12000, B: 8400 } },
+    lives: 4, time: 420, par: 240, ranks: { S: 11300, A: 10400, B: 7800, easy: { S: 9350, A: 9000, B: 7600 }, hard: { S: 13700, A: 12000, B: 8400 } },
     phases: [
       {
         goal: 'Break the swarm', plan: 'Shoot down six drones',
@@ -194,7 +197,7 @@ export const MISSIONS = [
       {
         goal: 'Six more', plan: 'Six more, with fighters among them',
         objective: { type: 'destroy', count: 6 },
-        reinforce: { keep: 6, n: 2, every: 5, hold: 8, bearings: [-15, 60, 150, -150], kinds: ['drone', 'fighter', 'drone'] },
+        reinforce: { keep: 5, n: 2, every: 5, hold: 11, bearings: [-15, 60, 100, -100], kinds: ['drone', 'fighter', 'drone', 'drone'] },
         start: { say: 'm3More' },
         tips: [{ at: 45, say: 'mTime' }],          // (only heard by a pilot who is taking a while over these six)
         done: { toast: 'Halfway. Twelve to go', say: 'mHalf' }, rest: 0,
@@ -203,7 +206,7 @@ export const MISSIONS = [
         goal: 'The last twelve', plan: 'The last twelve, their ace among them',
         objective: { type: 'destroy', count: 12 },
         groups: [{ n: 1, at: 20, bearing: 0, distance: 7500, hold: 5, kind: 'ace', hp: 160, toast: 'Their ace has joined in', say: 'm3Ace' }],
-        reinforce: { keep: 6, n: 3, every: 4, hold: 8, bearings: [90, -90, 180, 20], kind: 'drone' },
+        reinforce: { keep: 5, n: 3, every: 4, hold: 11, bearings: [70, -70, 110, 20], kind: 'drone' },
         start: { toast: 'Twelve to go', say: 'mSweep' },
         done: { toast: 'Twenty-four down' },
       },
@@ -218,7 +221,7 @@ export const MISSIONS = [
     brief: ['m4Brief1', 'm4Brief2', 'm4Brief3'],
     expect: 'Four cargo ships in two convoys, each led by a warship with flak, guns and missiles. Fighters fly cover. The warships are worth a lot, but only the cargo ships have to go down.',
     suits: { by: 'armour', text: 'Slow and tough does well here: the warships hit hard and rockets want a steady run in.' },
-    lives: 4, par: 300, ranks: { S: 8200, A: 6400, B: 3500, easy: { S: 7450, A: 6500, B: 4800 }, hard: { S: 8800, A: 6300, B: 3800 } },       // (round 7: 800 lower each: the friendly pair may sink one ship, which is worth nothing to the player)
+    lives: 5, par: 300, ranks: { S: 8600, A: 6700, B: 3300, easy: { S: 7450, A: 6500, B: 4800 }, hard: { S: 8800, A: 6300, B: 3800 } },       // (round 7: 800 lower each: the friendly pair may sink one ship, which is worth nothing to the player)
     goal: { island: 'Kiln Head', reach: 3200 },
     start: { out: 15000 },
     leaks: 2,
@@ -228,26 +231,26 @@ export const MISSIONS = [
       {
         goal: 'Sink the cargo ships', plan: 'First convoy: two cargo ships, a warship and two fighters',
         objective: { type: 'sink' },
-        groups: [{ ships: ['escort', 'cargo', 'cargo'], run: 8400, side: 24, speed: 16 }, { n: 2, kind: 'fighter', run: 8000, side: 20, height: 2600, hold: 14 }],
+        groups: [{ ships: ['escort', 'cargo', 'cargo'], guns: 0.55, missiles: false, run: 8400, side: 24, speed: 16 }, { n: 2, kind: 'fighter', run: 8000, side: 20, height: 2600, hold: 18 }],
         // a friendly pair goes in on the first convoy ahead of the player (round 7: friends can be sent at ships, and
         // the warship fires back at them). They may sink one ship between them (`most: 1`), then they turn for home.
         // Drama, never the win: what they sink is worth nothing, and the other ships are the player's to sink.
         friends: { n: 2, at: 5, bearing: 18, distance: 2400, hold: 3, after: 'ships', spread: 480, most: 1, toast: 'A friendly pair is going in on the convoy', say: 'm4Pair',
           gone: { toast: 'The pair is heading home: the rest are yours', say: 'm4PairHome' } },
         start: { toast: 'Convoy ahead, bound for Kiln Head', say: 'mShips' },
-        tips: [{ at: 8, toast: 'Rockets sink ships fastest', say: 'm4Rockets' }, { at: 24, toast: 'Flak ahead? Keep turning' }, { at: 50, toast: 'Tap a ship to pick it' }],
+        tips: [{ at: 8, toast: 'Rockets sink ships fastest', say: 'm4Rockets' }, { at: 20, toast: 'Only the warship fires: go round it' }, { at: 34, toast: 'Flak ahead? Keep turning' }, { at: 50, toast: 'Tap a ship to pick it', pad: 'Triangle picks the next ship' }],
         done: { toast: 'First convoy dealt with', say: 'mRearm' }, rest: 9,
       },
       {
         goal: 'Sink the second convoy', plan: 'Second convoy: two more cargo ships, a warship, two fighters and an ace',
         objective: { type: 'sink' },
         groups: [
-          { ships: ['escort', 'cargo', 'cargo'], run: 8400, side: -40, speed: 16 },
-          { n: 2, kind: 'fighter', run: 8000, side: -36, height: 2600, hold: 10 },
-          { n: 1, at: 35, kind: 'ace', run: 8000, side: -46, height: 3000, hold: 8, hp: 160 },
+          { ships: ['escort', 'cargo', 'cargo'], guns: 0.65, run: 8400, side: -40, speed: 16 },
+          { n: 2, kind: 'fighter', run: 8000, side: -36, height: 2600, hold: 14 },
+          { n: 1, at: 50, kind: 'ace', run: 8000, side: -46, height: 3000, hold: 8, hp: 160 },
         ],
-        start: { toast: 'Second convoy sighted', say: 'm4Second' },
-        tips: [{ at: 8, toast: 'Use Target to find the ships' }],
+        start: { toast: 'This warship has missiles too', say: 'm4Second' },
+        tips: [{ at: 8, toast: 'Use Target to find the ships', pad: 'Hold Triangle to look at the ships' }],
         done: { toast: 'Convoys dealt with' },
       },
     ],
@@ -323,7 +326,7 @@ export const MISSIONS = [
           { n: 1, at: 32, kind: 'jammer', run: 8200, side: 140, height: 2900, say: 'm6Jam' },          // (it hides the two from a lock; the ground targets lock as ever)
         ],
         start: { toast: 'Now the rest of the targets', say: 'mTargets' },
-        tips: [{ at: 9, toast: 'Fuel tanks take their neighbours too', say: 'm6Fuel' }, { at: 45, toast: 'Rockets and the gun work up close' }],
+        tips: [{ at: 9, toast: 'Fuel tanks take their neighbours too', say: 'm6Fuel' }, { at: 45, toast: 'Rockets and the gun work up close', pad: 'Up close: d-pad right for rockets' }],
         done: { toast: 'Stonewake is out of the fight' },
       },
     ],
@@ -349,7 +352,7 @@ export const MISSIONS = [
           { n: 1, at: 90, kind: 'ace', bearing: -120, distance: 7000, hold: 5, toast: 'The third ace is coming in' },
         ],
         start: { toast: 'Thorn flight: three aces, in turn', say: 'mAces' },
-        tips: [{ at: 12, toast: 'Aces break a lock: fire at once' }, { at: 40, toast: 'Missile coming? Flare, or turn hard' }],
+        tips: [{ at: 12, toast: 'Aces break a lock: fire at once' }, { at: 40, toast: 'Missile coming? Flare, or turn hard', pad: 'Missile? Square, or turn hard' }],
         done: { toast: 'Three aces down', say: 'm7Half' }, rest: 8,
       },
       {
@@ -491,7 +494,7 @@ export const MISSIONS = [
     brief: ['m10Brief1', 'm10Brief2'],
     expect: 'Its deck guns cannot reach under its wings. Cloud hides you from its missiles, and it from yours.',
     suits: { by: 'missiles', text: 'An aircraft with plenty of missiles does well: it is a long fight.' },
-    lives: 4, par: 480, ranks: { S: 11700, A: 9900, B: 6900, easy: { S: 10100, A: 9500, B: 7800 }, hard: { S: 14800, A: 10400, B: 7500 } },
+    lives: 4, par: 480, ranks: { S: 12200, A: 10300, B: 6900, easy: { S: 10100, A: 9500, B: 7800 }, hard: { S: 14800, A: 10400, B: 7500 } },
     goal: { island: 'Harrow', reach: 2600 },
     start: { at: { x: 12000, y: 2500, z: -33200, toward: { x: 14500, z: -19700 } } },
     fort: { x: 7200, z: -19700, y: 2250, deep: 700, dive: 30, seen: 4600, speed: 80, soft: { turret: 0.75, launcher: 0.7, engine: 0.65, core: 0.6 }, route: [{ x: 9800, z: -17200 }, { x: 4600, z: -17600 }, { x: 4400, z: -22200 }, { x: 9600, z: -22400 }] },
@@ -513,7 +516,7 @@ export const MISSIONS = [
         ],
         friends: { n: 1, at: 4, bearing: 28, distance: 320, hold: 3, after: 'sites', most: 2, toast: 'Ember Two is with you', say: 'w10Two',
           gone: { toast: 'Ember Two is out of missiles', say: 'w10Dry' } },
-        tips: [{ at: 11, say: 'm10Guns' }, { at: 30, toast: 'Tap a part of it to pick it' }],
+        tips: [{ at: 11, say: 'm10Guns' }, { at: 30, toast: 'Tap a part of it to pick it', pad: 'Triangle picks the next part' }],
         done: { toast: 'Guns down: re-armed' }, rest: 0,
       },
       {

@@ -60,5 +60,44 @@ export function seaPilots(ctx) {
     else { reset(); const to = ph.to ?? { x: wrap((B?.at.x ?? G.x) - G.x), z: wrap((B?.at.z ?? G.z) - G.z) }, d = Math.hypot(wrap(G.x + to.x - f.pos.x), wrap(G.z + to.z - f.pos.z)); home({ x: G.x + to.x, z: G.z + to.z }, 900); if (!ph.to && d < 3000) { inp.boost = 0; inp.x = 0.4; } }
     water(); flares();
   };
-  return { raider, catcher, reset };
+  // Hard Frost: along the marks low over the water, shooting what comes in front of him; the domes; the pair; and home high over the ice.
+  const G = (x, z) => Math.max(0, c.ground?.(x, z) ?? 0);
+  const hills = (room = 260, far = 9e9) => {          // (whatever else he wants, he does not fly into a mountain)
+    let top = 0; const s = f.speed, h = Math.hypot(f.forward.x, f.forward.z) || 1; for (const t of [0.7, 1.5, 2.5, 3.6, 4.8]) if (s * t < far) top = Math.max(top, G(f.pos.x + f.forward.x / h * s * t, f.pos.z + f.forward.z / h * s * t));
+    if (f.pos.y + f.forward.y * s * 2.4 < top + room) { toward({ x: f.pos.x + f.forward.x * 700, y: f.pos.y + 900, z: f.pos.z + f.forward.z * 700 }); inp.boost = f.speed < 230 ? 1 : 0; inp.brake = 0; }
+  };
+  const frost = (high = 95) => () => {
+    calm();
+    const M = game.missions, run0 = M.run, ph = run0.mission.phases[Math.max(0, run0.phase)], O = M.goal, type = ph.objective.type, mk = M.marks[0];
+    if (run0.phase === 0) {
+      const to = mk ? { x: f.pos.x + wrap(mk.x - f.pos.x), z: f.pos.z + wrap(mk.z - f.pos.z) } : { x: O.x + ph.to.x, z: O.z + ph.to.z };
+      const e = jetNear(2600); let d = null;
+      if (e) { pick(e); const q = e.pos.clone().sub(f.pos), ahead = q.dot(f.forward) / q.length(); if (ahead > 0.93) d = q.length(); }
+      const a = toward({ x: to.x, y: high, z: to.z });
+      if (d) { const b = toward(e.pos); inp.gun = d < 900 && Math.hypot(b.ex, b.ey) < 0.05; if (e.pos.y < 60 && d < 700) toward({ x: to.x, y: high, z: to.z }); if (c.locked) fire(); }
+      else inp.boost = Math.abs(a.ex) < 0.25 && high < 150 ? 0.4 : 0;
+      if (f.pos.y + f.forward.y * f.speed * 1.4 < 55) toward({ x: to.x, y: f.pos.y + 260, z: to.z });
+    } else if (type === 'targets') {
+      const dome = M.targets.filter(e => e.alive && (e.kind === 'dome' || e.kind === 'radar')).sort((p, q) => p.pos.distanceTo(f.pos) - q.pos.distanceTo(f.pos))[0];
+      let far = 9e9;
+      if (dome) {
+        if (!aim?.alive || (aim.kind !== 'dome' && aim.kind !== 'radar')) pick(dome); else pick(aim);
+        const d = Math.hypot(aim.pos.x - f.pos.x, aim.pos.z - f.pos.z), s = skill().stick;
+        if (d < 620 / s) out = true; else if (d > 1800) out = false;
+        // (away over the water he came by, up the Sound or down it, whichever is nearer his nose)
+        if (out) { const go = [{ x: O.x - 1462, z: O.z + 2140 }, { x: O.x + 2103, z: O.z - 932 }].sort((p, q) => Math.abs(Math.atan2((p.x - f.pos.x) * f.right.x + (p.z - f.pos.z) * f.right.z, (p.x - f.pos.x) * f.forward.x + (p.z - f.pos.z) * f.forward.z)) - Math.abs(Math.atan2((q.x - f.pos.x) * f.right.x + (q.z - f.pos.z) * f.right.z, (q.x - f.pos.x) * f.forward.x + (q.z - f.pos.z) * f.forward.z)))[0]; toward({ x: go.x, y: 420, z: go.z }); }
+        else { far = d - 200; const a = f.pos.y < Math.min(850, d * 0.38) ? toward({ x: aim.pos.x, y: Math.min(900, d * 0.5) + 200, z: aim.pos.z }) : toward(aim.pos);      // (down on them from above: there are hills on three sides)
+          inp.gun = d < 1000 && Math.hypot(a.ex, a.ey) < 0.05; if (c.locked) fire(); }
+      }
+      hills(out ? 200 : 40, far);
+    } else if (type === 'pair') {
+      const e = M.pair.list.find(x => x.alive && x.pos.distanceTo(f.pos) < 2600) ?? M.pair.list.find(x => x.alive);
+      if (e) { if (c.target !== e && c.now - (this0.t ?? -9) > 4) { this0.t = c.now; pick(e); } dog(c.target?.alive ? c.target : e); }
+      else toward({ x: O.x + ph.to.x, y: 1500, z: O.z + ph.to.z });
+      hills(350);
+    } else { home(mk ?? { x: O.x + ph.to.x, z: O.z + ph.to.z }, 1700); hills(300); }
+    flares();
+  };
+  const this0 = {};
+  return { raider, catcher, frost, reset };
 }

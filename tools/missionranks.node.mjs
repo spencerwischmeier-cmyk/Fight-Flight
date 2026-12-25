@@ -4,6 +4,7 @@
 //   sharp   every lock is a missile, the whole stick, every missile answered: S is for flying like this, or better
 //   fair    0.8 of the stick, a missile every 2.5 s at most, three missiles in four answered: an A on a good day
 //   slow    0.6 of the stick, a missile every 5 s, half of them answered: somebody's first week
+//   FIRST=1 in front of it flies one pilot only, worse than the slow one: somebody's first hour
 // usage: node tools/missionranks.node.mjs [level,level or all] [flights of each, default 4] [mission id,id: default all; or daily:14, the daily sortie of fourteen days; or rivals, the six duels]
 import * as THREE from 'three';
 import { Flight } from '../src/flight.js';
@@ -14,6 +15,7 @@ import { keepOut, publish } from '../src/gorge.js';
 import { DUELS } from '../src/mission-rivals.js';
 import { score, rank, clock, wrap } from '../src/mission-logic.js';
 import { buildIslands, heightAt, landBetween } from '../src/island-shape.js';
+import { publishNorth } from '../src/north.js';
 import { seaPilots } from './missionpilots.mjs';
 import { Scrape, between } from '../src/scrape.js';
 
@@ -50,6 +52,8 @@ Object.assign(game, {
 combat.toast = t => toasts.push(t);
 install();
 combat.ground = G; combat.landBetween = (a, b) => landBetween(isles, a, b); flight.ground = G; { const cleft = isles.find(s => s.name === 'Cleftmoor'); if (cleft) { flight.walls = f => keepOut(f, cleft, G); game.scenery.gorge = publish(cleft, G, []); } }
+game.scenery.north = publishNorth(); game.carrier = { on: false, pos: new THREE.Vector3(), place(o) { this.on = true; this.pos.set(o.x, 0, o.z); }, remove() { this.on = false; } };
+if (!only || only.includes('hard-frost')) for (const s of isles) while (s.grow) s.grow(50);
 on('mission:end', r => ended.push(r));
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), v = new THREE.Vector3(), w = new THREE.Vector3(), inp = { ...still };
@@ -62,6 +66,7 @@ function toward(p) {
 }
 const under = (reach = [0, 500, 1000, 1500, 2000]) => { const f = flight; let h = 0; for (const s of reach) h = Math.max(h, G(f.pos.x + f.forward.x * s, f.pos.z + f.forward.z * s)); return h; };
 const SKILLS = { sharp: { stick: 1, wait: 0, flare: 1 }, fair: { stick: 0.8, wait: 2.5, flare: 0.75 }, slow: { stick: 0.6, wait: 5, flare: 0.5 } };
+if (process.env.FIRST) for (const k in SKILLS) { if (k !== 'slow') delete SKILLS[k]; else SKILLS[k] = { stick: 0.45, wait: 8, flare: 0.25 }; }       // (FIRST=1: somebody's first hour, alone: half the stick, a missile every eight seconds, one warning in four answered)
 const why = {}; { const h = combat._hurt.bind(combat); combat._hurt = (n, w = 'hit') => { const was = combat.player.damage; h(n, w); if (process.env.PARTS === '2' && w === 'crash') console.log(`       crash ${Math.round(n)} in part ${game.missions.run?.phase + 1}, jet ${Math.round(flight.pos.y)} m, ship ${Math.round(combat.fortress.dist)} m off at ${Math.round(combat.fortress.pos.y)} m, ${combat.fortress.phase}, out ${out}, aim ${aim?.fort?.kind ?? aim?.kind}`); why[w] = (why[w] ?? 0) + combat.player.damage - was; }; }       // what the damage came from
 let skill = SKILLS.sharp, shotAt = -99;
 const met = new Map();       // the missiles seen coming, and whether this pilot answers each
@@ -215,7 +220,7 @@ function fly(m, dice) {
   turned = null; sea.reset();
   world.cloudBetween = m.sky === 'storm' ? deck : m.cruiser ? (a, b) => (turned?.name === 'storm' && combat.now >= turned.at ? deck(a, b) : 0) : () => 0;
   game.missions.start(m.id);
-  const c = combat, f = flight, run = game.missions.run, fn = m.cruiser ? sea.raider(skill === SKILLS.slow ? ['turret', 'launcher', 'radar', 'engine'] : undefined) : m.boat ? sea.catcher() : m.convoy ? escortPilot : m.gorge ? gorgePilot(skill === SKILLS.sharp ? 105 : skill === SKILLS.fair ? 125 : 145) : m.low ? lowPilot(skill === SKILLS.sharp ? 110 : skill === SKILLS.fair ? 135 : 160) : m.fort ? hunter : pilot;
+  const c = combat, f = flight, run = game.missions.run, fn = m.cruiser ? sea.raider(skill === SKILLS.slow ? ['turret', 'launcher', 'radar', 'engine'] : undefined) : m.boat ? sea.catcher() : m.ship ? sea.frost() : m.convoy ? escortPilot : m.gorge ? gorgePilot(skill === SKILLS.sharp ? 105 : skill === SKILLS.fair ? 125 : 145) : m.low ? lowPilot(skill === SKILLS.sharp ? 110 : skill === SKILLS.fair ? 135 : 160) : m.fort ? hunter : pilot;
   for (const k in why) delete why[k];
   let now = 0, was = -1, begun = [];
   while (!run.over && now < 1500) {
@@ -227,7 +232,7 @@ function fly(m, dice) {
       const what = c.player.dead ? '' : rock.step(dt, f, G);
       if (what === 'crash') c._hurt(100, 'crash'); else if (what && rock.cost > 0) c._hurt(rock.cost * c.level.hit * c.up.hit, 'rock');
     } else f.rocky = false;
-    if (f.shift.lengthSq() > 0) c.shift(f.shift);
+    if (f.shift.lengthSq() > 0) c.shift(f.shift), game.carrier.pos.add(f.shift);
     c.update(dt, inp, now); now += dt;
     emit('tick', dt, inp, now);
   }

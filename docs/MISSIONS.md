@@ -106,10 +106,10 @@ in from the sea, up the gorge under the first arch to the fork, left to the yard
   puts down its own twelve targets and the fuel is what has to go (`{ type: 'targets', kind: 'fuel', or: 'dock' }`).
 - `hot: true` on a target: awake from the start of a low run. `with: true`: put down beside the hideout too.
 
-## The three extras are one story (round 12)
+## The extras are one story (rounds 12 and 13)
 
-`EXTRAS`: the yard that built the Nightwharf (Needle's Eye), the boat that got away from it (Long Arms), the cruiser that is left (Heavy Weather). All three open with the
-campaign's last win; the blurb of each says why it comes now, the list numbers them +1 to +3 (it has fourteen rows now, keeps to the screen and scrolls inside, and fades at its lower edge while there is more: `moreRows`), and the debrief of one leads on to the next. `game.missions.extras` is their list.
+`EXTRAS`: the yard that built the Nightwharf (Needle's Eye), the boat that got away from it (Long Arms), the cruiser that is left (Heavy Weather), the station that told them all where to look (Hard Frost). All four open with the
+campaign's last win; the blurb of each says why it comes now, the list numbers them +1 to +4 (it has fifteen rows now, keeps to the screen and scrolls inside, and fades at its lower edge while there is more: `moreRows`), and the debrief of one leads on to the next. `game.missions.extras` is their list.
 
 ## Long Arms (round 12)
 
@@ -133,12 +133,37 @@ Four parts: `close` (within 2,700 m of her over the sea), `strip` (break her ope
 - *Radar or turrets first.* Her radar is soft (0.6) and calls fighters in at 75, 120 and 165 s of the second part: two or three passes at it, and the later ones never come. A group with `unless: 'radar'` never comes once that part is gone; what those jets would have been worth is paid at 60% (`SCORE.spared`, row "Jets never called in"), so the safer way is not the poorer one.
   Friends with `parts: { turret: 2 }` come in when so many parts are gone.
 - Her two escorts are worth 1,500 each and need not be sunk; they hold their long missiles until one is hit or he is close, and stop for her crew when she goes down (`calm`).
-- Stand-ins: 6 to 8 minutes for the sharp and the fair one, 10 to 12 for the slow, which never won on Hard.
+- Round 13: her parts take a third less (`soft` 0.45, the core 0.36). Stand-ins: 5:30 to 7:30 for the sharp and the fair one, 7:30 to 12 for the slow, which never won on Hard.
+
+## Hard Frost (round 13)
+
+`src/mission-hardfrost.js`, the fourth extra: from the Morrow (`from: 'carrier'`) in the dark, low up the Long Sound at Hoarfell, the station at Farwatch, a pair of aces over the glacier, home to the ship (`home: 'carrier'`) as it
+turns to dawn over 45 s. A low run with walls (`low`, `gorge`), as Needle's Eye. Everything it needs has a stand-in, so it flies without any of the other parts.
+
+- *The ship* (`ship: { x, z, toward, speed }`, metres from the goal): `place()` calls `game.carrier.place(...)` and sets `game.takeoff.from`; `onEnd` takes her away again. A phase's `to` with `ship: true` follows her (`placeOf`). The landing is offered with `at: 'carrier'` only when she is there.
+- *The station*: a group `{ station: {...}, soft, guns, sites }`. `combat.spawnStation` where the fight has it (`station()`: all its parts are one post, `farwatch`, asleep until a dome finds the jet or something is hit); else `sites`, two radars for the domes. `soft`: the domes' armour, `guns`: the guns' strength.
+  The station's own radio is silent until the second part (`station.quiet`).
+- *Helicopters*: `{ helis: { n, lifters, high, hold, path: [points of the Sound] } }`. *The pair*: `{ pair: true, from: { x, z } }` sends `PAIR` (`combat.spawnPair`; two plain aces without it); the objective `{ type: 'pair' }` counts those two and nobody else (`game.missions.pair`: `{ list, left, down }`).
+  Flint and Tinder are two voices of their own (`SPEAKERS`); what they call out goes by `pair:hunt`, `pair:swap`, `pair:alone` (`pairLine`).
+- A part with no `via` has its own `at` to begin again from after being shot down.
+- The headland hides the station from the way in: it is taken from above, or from the head of the Sound. Stand-ins (in a mix with the station, the pilots and the weapons of round 13): 2:20 to 3:40 for the sharp one, 3:30 to 4:20 the fair, 4:40 to 5:40 the slow.
+- `node tools/missionfrosttest.node.mjs [level] [flights] [show]`.
 
 ## Coming home (round 12)
 
-A won mission whose last part has `mood: 'home'` (Nightwharf, Long Arms, Heavy Weather) asks `game.landing.offer({ why: 'mission', onDone })` once the words "Mission accomplished" have stood their time. The sortie waits
+A won mission whose last part has `mood: 'home'` (Nightwharf, Long Arms, Heavy Weather, Hard Frost) asks `game.landing.offer({ why: 'mission', onDone })` once the words "Mission accomplished" have stood their time. The sortie waits
 (`homing`) until `onDone` is called; the debrief then says how the landing went and what it paid. No landing in the game, or none to be had just then: straight to the debrief, as before.
+
+## The first hour (round 13)
+
+A new pilot was shot down four times in Harrow Watch (Mission 2) on Normal and twice on Easy, nearly all of it by the bombers' tail guns: they flew in a box and covered each other. In that mission they are now `loose` (no box) and their
+guns hit at `guns: 0.5` to `0.6` of their strength (0.6 of that again on Easy; `e.aft`, read in `src/combat.js`), and the briefing and a notice say to come at them from the side. Boxes begin with the later missions.
+
+- `FIRST=1 node tools/missionranks.node.mjs normal,easy 4 last-light,...` flies a pilot worse than the slow one: somebody's first hour (half the stick, a missile every eight seconds, one warning in four answered). Missions 1 to 3 on Easy: 0, 1 and 1 jets lost; on Normal 1, 3.6 and 3.4.
+- *Salt Road* was his wall on Normal (lost four times in four): the first convoy's warship has no missiles and guns at 0.55, the second's fires fewer (`guns`, `missiles: false` on a group of ships). *Wasp Season* keeps five in the sky, not six, and they wait longer.
+- *A level easier*: the debrief of a lost mission offers "Fly it on Easy" (from Hard: "on Normal"): in the campaign's first four at once, elsewhere from the second loss running. Not in the daily sortie.
+- *Hints in the words of what he holds*: a tip may have `pad`, the notice for somebody with a controller (`game.controls.pad`).
+- Being seen by radar costs at most twice 800, however often.
 
 ## The jammer and the gunship (round 11)
 

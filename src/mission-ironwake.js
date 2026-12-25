@@ -8,16 +8,16 @@ import { sleep, wake } from './mission-low.js';
 
 export const IRONWAKE = {
   id: 'ironwake', name: 'Heavy Weather', place: 'The open sea', sky: 'overcast', kind: 'hunt', extra: true,
-  blurb: 'And last, the cruiser that hides in a storm.',
+  blurb: 'Then the last of their ships: a cruiser that hides in a storm.',
   checkpoints: true,
   brief: ['m13Brief1', 'm13Brief2'],
   expect: 'Wait for the storm, and cloud hides you from her radar. Break that first and no more fighters come; break two turrets first and Ember Two comes in.',
   suits: { by: 'missiles', text: 'An aircraft with plenty of missiles does well: she has eight parts to break.' },
-  lives: 4, par: 330, ranks: { S: 8000, A: 6700, B: 4300, easy: { S: 7000, A: 6200, B: 5000 }, hard: { S: 6800, A: 5500, B: 3500 } },
+  lives: 4, par: 330, ranks: { S: 7700, A: 6600, B: 4200, easy: { S: 7000, A: 6200, B: 5000 }, hard: { S: 7400, A: 5800, B: 3200 } },
   goal: { island: 'Harrow', reach: 2600 },
   start: { at: { x: -2000, y: 620, z: -31000, toward: { x: 14000, z: -18000 } } },
   // the ship, metres from the goal: where she is, her lap, how far her radar sees; the escorts' places beside her (right, ahead)
-  cruiser: { x: 14000, z: -18000, speed: 15, route: [{ x: 9000, z: -11500 }, { x: 15500, z: -8500 }, { x: 19000, z: -15000 }], sees: 9500, wakes: 900, escorts: [[-1500, 700], [1500, 300]], soft: { turret: 0.7, launcher: 0.7, radar: 0.6, engine: 0.65, core: 0.5 }, opens: 4 },
+  cruiser: { x: 14000, z: -18000, speed: 15, route: [{ x: 9000, z: -11500 }, { x: 15500, z: -8500 }, { x: 19000, z: -15000 }], sees: 9500, wakes: 900, escorts: [[-1500, 700], [1500, 300]], soft: { turret: 0.45, launcher: 0.45, radar: 0.45, engine: 0.45, core: 0.36 }, opens: 4 },
   calls: { win: 'm13Win' },
   phases: [
     {
@@ -44,7 +44,7 @@ export const IRONWAKE = {
       friends: { parts: { turret: 2 }, n: 1, bearing: 28, distance: 320, hold: 3, after: 'sites', most: 2, toast: 'Two turrets gone: Ember Two is with you', say: 'w13Two',
         gone: { toast: 'Ember Two is out of missiles', say: 'w10Dry' } },
       start: { toast: 'Break her radar: no more fighters' },
-      tips: [{ at: 5, toast: 'Break two turrets to call Ember Two' }, { at: 24, toast: 'Tap a part of her to pick it' }],
+      tips: [{ at: 5, toast: 'Break two turrets to call Ember Two' }, { at: 24, toast: 'Tap a part of her to pick it', pad: 'Triangle picks the next part' }],
       done: { }, rest: 0,
     },
     {
