@@ -23,7 +23,7 @@ const BASE = {
 export const GRADES = {
   dusk: { black: 0.04, power: 1.02, s: [0.9, 0.15], sat: 1, shade: [0.92, 0.95, 1.14], light: [1.03, 1, 0.96], bloom: 0.072, from: [1.2, 4] },
   dawn: { black: 0.05, s: [1, 0.5], shade: [0.96, 0.96, 1.09], bloom: 0.072, from: [1.5, 5] },
-  noon: { exposure: 0.57, power: 1.04, s: [1, 1], sat: 0.88, shade: [0.97, 1, 1.02], from: [2, 6], day: [0.50, 0.42], others: 0.58, snow: [0.84, 1.06, 1.24, 0.2, 0.9] },
+  noon: { exposure: 0.57, power: 1.04, s: [1, 1], sat: 0.88, shade: [0.97, 1, 1.02], from: [2, 6], day: [0.50, 0.42], others: 0.58, snow: [0.84, 1.06, 1.24, 0, 0.9] },
   overcast: { black: 0.05, power: 0.95, s: [1, 0.9], from: [1.5, 5], day: [1, 0.52], others: 0.7, snow: [1.1, 0.95, 1, 0.1, 1] },
   night: { black: 0.015, power: 0.95, s: [0.55, 0.4], others: 1 },
   // Sea mist at dawn: a white floor with the sun on it. Its hollows have to be seen or it is a sheet of paper: contrast in the light,
@@ -52,7 +52,7 @@ export function overSnow(g, k, seat = false) {
   const n = Math.round(k * 50); if (n < 1) return g;
   const was = snowy[+seat]; if (was && was.of === g && was.n === n) return was.g;
   const [e, p, c, s, w] = g.snow, t = n / 50, by = m => 1 + (m - 1) * t;
-  const out = { ...g, exposure: g.exposure * by(e), power: g.power * by(p), sat: g.sat * by(c), s: [g.s[0], Math.min(1.2, g.s[1] + s * t)], light: g.light.map(v => v + (1 - v) * w * t) };
+  const out = { ...g, exposure: g.exposure * by(e), power: g.power * by(p), sat: g.sat * by(c), s: [g.s[0], Math.min(1, g.s[1] + s * t)], light: g.light.map(v => v + (1 - v) * w * t) };
   snowy[+seat] = { of: g, n, g: out };
   return out;
 }
