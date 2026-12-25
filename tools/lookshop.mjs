@@ -62,12 +62,12 @@ try {
   if (want.includes('marks')) {
     await page.evaluate(async () => {
       const r = G.progress.record; r.stats.missileKills = 214; r.stats.gunKills = 33; r.stats.gunships = 2;
-      for (const id of ['rival-magpie', 'rival-tollgate', 'rival-wren', 'rival-lamplighter', 'rival-oldseven', 'nightwharf']) r.missions[id] = { cleared: 1, rank: null, score: 0 };
+      for (const id of ['rival-magpie', 'rival-tollgate', 'rival-wren', 'rival-lamplighter', 'rival-oldseven', 'nightwharf', 'long-arms']) r.missions[id] = { cleared: 1, rank: null, score: 0 };
       if (!G.hangar.isOpen && !G.jet.studio) G.hangar.open({ tab: 'paint', snap: true });
     });
     const s = await page.evaluate(async () => { const { paintById } = await import('/src/paint.js'), s = paintById('rival-tollgate'); G.jet.setAirframe('sf26', s); G.jet.setPaint(s); G.jet.paintNow(); G.hangar.view.tilt = 0.2;
       for (let k = 0; k < 2; k++) window.__flight.still({ w: innerWidth, h: innerHeight, cam: 'orbit', orbit: -0.9, dt: 0.05 }); return [G.jet.tally.shown, G.jet.tally.mesh.visible, G.jet.studio]; });
-    check('the kill marks show in the hangar', s[0] === 13 && s[1], s.join()); await page.screenshot({ path: 'shots/marks-hangar.png' });
+    check('the kill marks show in the hangar', s[0] === 14 && s[1], s.join()); await page.screenshot({ path: 'shots/marks-hangar.png' });
     await page.evaluate(() => { G.hangar.close?.(); });
     for (const [name, jet, coat, o] of [['chase', 'sf26', 'grey', { damage: 85 }], ['near', 'sf26', 'grey', { damage: 85, cam: 'orbit', orbit: 2.4, dist: 13 }], ['half', 'st44', 'saltpan', { damage: 55, cam: 'orbit', orbit: 0.7, dist: 14, height: 5 }], ['whole', 'st44', 'saltpan', { damage: 0 }]]) {
       const m = await page.evaluate(async (jet, coat, o) => { const { paintById } = await import('/src/paint.js'), s = paintById(coat); G.jet.setAirframe(jet, s); G.jet.setPaint(s); G.jet.paintNow();

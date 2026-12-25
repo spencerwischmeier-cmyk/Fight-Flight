@@ -293,7 +293,7 @@ not hide it.
 - Look at it without a browser: `node tools/lookhurtlab.mjs shots/hurt.png '#7d8478' 7` (flat skin, four amounts, two seconds;
   `tools/glslpaint.c` draws any fragment shader that way). On aircraft: `tools/hurtrow.mjs` in the model viewer.
 - Kill marks: `Tally` is a strip of its own on the left under the canopy's edge (`stripFor` walks out from the glass over the skin,
-  so a new shape needs nothing). `tallyOf(record)`: a badge for each rival beaten, a ship for each mission in `BIG`, a broad
+  so a new shape needs nothing). `tallyOf(record)`: a badge for each rival beaten, the sign beside each mission in `BIG` (a ship, a submarine), a broad
   aircraft for each gunship (six at most), an ember a hundred, a dart ten. `refresh` runs on the title and in the hangar only
   and does nothing until the record, aircraft or paint changes; `near` leaves it off under 75 pixels a metre (the chase view
   has about 40), so it is no draw call in flight. One sheet of 1024 by 128 (0.7 MB).

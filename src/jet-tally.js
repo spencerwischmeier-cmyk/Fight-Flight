@@ -10,8 +10,9 @@ import * as THREE from 'three';
 import { drawBadge, luma } from './paint-patterns.js';
 import { RIVAL_PAINTS } from './rival-paints.js';
 
-// the missions whose end is a ship too big to miss
-export const BIG = ['nightwharf'];
+// the missions whose end is a ship too big to miss, and her sign
+export const BIG = { nightwharf: 'ship', ironwake: 'ship', 'long-arms': 'boat' };
+const BIGS = Object.keys(BIG);
 export const RIVALS = RIVAL_PAINTS.map(p => p.id);
 const cleared = (r, id) => (r?.missions?.[id]?.cleared ?? 0) > 0;
 export const bigsOf = r => Math.min(6, r?.stats?.gunships ?? 0);      // (the gunships: heavy four-engined ones)
@@ -22,7 +23,7 @@ export const MOST = 34;                                    // two rows of sevent
 export function tallyOf(r) {
   const out = [], tens = tensOf(r);
   for (const p of RIVAL_PAINTS) if (cleared(r, p.id)) out.push('badge:' + (p.badge && p.badge !== 'none' ? p.badge : p.number));
-  for (const id of BIG) if (cleared(r, id)) out.push('ship');
+  for (const id of BIGS) if (cleared(r, id)) out.push(BIG[id]);
   for (let i = 0; i < bigsOf(r); i++) out.push('big');
   // (a very long war: embers for hundreds, and what no longer fits is left off from the small end)
   for (let i = 0; i < Math.floor(tens / 10); i++) out.push('ember');
@@ -31,9 +32,9 @@ export function tallyOf(r) {
 }
 // one number that changes when the row does (asked every frame on the title, so no lists and no strings)
 export function tallyKey(r) {
-  let k = tensOf(r) * 1024 + bigsOf(r) * 128;
+  let k = tensOf(r) * 8192 + bigsOf(r) * 1024;
   for (let i = 0; i < RIVALS.length; i++) if (cleared(r, RIVALS[i])) k += 1 << i;
-  for (let i = 0; i < BIG.length; i++) if (cleared(r, BIG[i])) k += 64;
+  for (let i = 0; i < BIGS.length; i++) if (cleared(r, BIGS[i])) k += 64 << i;
   return k;
 }
 
@@ -114,6 +115,8 @@ export function drawTally(g, signs, long, col) {
     else if (s === 'ember') drawBadge(g, 'flame', 0, 0, r * 1.1, col);
     else if (s === 'ship') { const b = q => { g.beginPath(); for (let k = 0; k < q.length; k += 2) (k ? g.lineTo : g.moveTo).call(g, q[k] * r * 1.35, q[k + 1] * r * 1.35); g.closePath(); g.fill(); };
       b([-1, 0.16, 1, 0.16, 0.76, 0.62, -0.78, 0.62]); b([-0.4, 0.06, -0.4, -0.22, 0.34, -0.22, 0.34, 0.06]); b([-0.12, -0.3, -0.06, -0.78, 0.06, -0.78, 0.1, -0.3]); b([-0.86, 0.06, -0.86, -0.1, -0.56, -0.1, -0.56, 0.06]); }
+    else if (s === 'boat') { const b = q => { g.beginPath(); for (let k = 0; k < q.length; k += 2) (k ? g.lineTo : g.moveTo).call(g, q[k] * r * 1.35, q[k + 1] * r * 1.35); g.closePath(); g.fill(); };      // (a submarine from the side)
+      b([-1, 0.24, -0.88, 0.1, 0.78, 0.1, 1, 0.3, 0.82, 0.5, -0.86, 0.5]); b([-0.3, 0.04, -0.24, -0.34, 0.14, -0.34, 0.2, 0.04]); b([-0.1, -0.4, -0.1, -0.7, 0, -0.7, 0, -0.4]); }
     else if (s === 'big') { const b = q => { g.beginPath(); for (let k = 0; k < q.length; k += 2) (k ? g.lineTo : g.moveTo).call(g, q[k] * r * 1.3, q[k + 1] * r * 1.3); g.closePath(); g.fill(); };      // (a broad aircraft from above, nose to the left)
       b([-0.95, -0.12, -0.7, -0.17, 0.8, -0.1, 0.8, 0.1, -0.7, 0.17, -0.95, 0.12]); b([-0.36, -0.95, -0.12, -0.95, 0.12, 0, -0.12, 0.95, -0.36, 0.95, -0.42, 0]); b([0.62, -0.42, 0.8, -0.42, 0.86, 0, 0.8, 0.42, 0.62, 0.42]); }
     else { const id = s.slice(6); if (/^\d/.test(id)) { g.font = `700 ${r * 2.3}px Arial, Helvetica, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(id, 0, 0.004, PITCH * 0.92); } else drawBadge(g, id, 0, 0, r * 1.18, col); }

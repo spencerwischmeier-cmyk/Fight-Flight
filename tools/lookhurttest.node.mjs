@@ -63,8 +63,9 @@ check('a dart for ten, an ember for a hundred', tallyOf(rec(134)).join() === 'em
 const won = tallyOf(rec(10, { 'rival-wren': 1, 'rival-magpie': 2, 'rival-daybreak': 0, 'rival-oldseven': 1, nightwharf: 1 }, 2));
 check('rivals first, by their signs, then ships, then aircraft', won.join() === 'badge:kestrel,badge:peaks,badge:07,ship,big,big,dart', won.join());
 check('never more than there is room for', tallyOf(rec(99990)).length === MOST);
-const keys = [rec(9), rec(10), rec(19), rec(20), rec(10, { 'rival-wren': 1 }), rec(10, { nightwharf: 1 }), rec(10, {}, 1)].map(tallyKey);
-check('the key changes when the row does, and only then', keys[1] === keys[2] && new Set(keys).size === 6, keys.join());
+const keys = [rec(9), rec(10), rec(19), rec(20), rec(10, { 'rival-wren': 1 }), rec(10, { nightwharf: 1 }), rec(10, {}, 1), rec(10, { nightwharf: 1, ironwake: 1 }), rec(10, { 'long-arms': 1 })].map(tallyKey);
+check('the key changes when the row does, and only then', keys[1] === keys[2] && new Set(keys).size === 8, keys.join());
+check('the big ships by their own signs', tallyOf(rec(0, { ironwake: 1, 'long-arms': 2 })).join() === 'ship,boat');
 const T = new Tally(new THREE.MeshStandardMaterial()), m1 = buildAircraft('cj3'), m2 = buildAircraft('sf26'), r1 = rec(50);
 check('made once, and again only for a change', T.refresh(r1, m1, PAINTS[0]) === true && T.refresh(r1, m1, PAINTS[0]) === false && T.refresh(r1, m2, PAINTS[0]) === true && T.refresh(rec(60), m2, PAINTS[0]) === true && T.refresh(rec(60), m2, PAINTS[1]) === true && T.shown === 6);
 T.near(40, false); const chase = T.mesh.visible; T.near(200, false); const room = T.mesh.visible; T.near(200, true);
