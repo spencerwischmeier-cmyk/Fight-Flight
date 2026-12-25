@@ -77,7 +77,7 @@ if __name__ == '__main__':
     for n in names:
         hdr = load(folder, n); row = []
         for s in sets:
-            G = SETS[s]; G = {**G, **G.get('skies', {}).get(n.split('-')[0], {})}
+            G = SETS[s]; G = {**G, **G.get('seats' if n.endswith('-seat') and 'seats' in G else 'skies', {}).get(n.split('-')[0], {})}
             im = Image.fromarray(render(hdr, G)); im = im.resize((W, round(W * im.height / im.width)), Image.LANCZOS)
             ImageDraw.Draw(im).text((4, 2), f'{n} {s}', fill=(255, 255, 0)); row.append(np.asarray(im))
         rows.append(np.hstack(row))
