@@ -25,3 +25,22 @@ export function sunOf(C) {
   if (!s || s.y < 0.04 || s.y > 0.94 || !(C.sunny ?? SUNNY.includes(game.scenery?.sky))) return null;
   return s;
 }
+
+// Rock ahead (round 13: the cold north has walls, and icebergs that stand between two looks at the ground). Seven places along the way it is going,
+// the next six seconds: e.climb is how steeply it has to go up to clear them all by `clear` metres (metres up for each along; below 0: how steeply it
+// may still go down, over the sea as well), and when that is steeper than it can climb, e.aside is how hard to turn as well, to the side where the
+// ground is lower (positive is the right). A crest that slips between two of the places is not forgotten at once.
+const LOOK = [0.5, 1.1, 1.8, 2.6, 3.5, 4.6, 5.9];
+export function rockCheck(G, e, clear) {
+  const pos = e.pos, vel = e.vel, flat = Math.max(60, Math.sqrt(vel.x * vel.x + vel.z * vel.z)); let need = -9, high = 0;
+  for (let i = 0; i < 7; i++) {
+    const t = LOOK[i], h = G(pos.x + vel.x * t, pos.z + vel.z * t), s = ((h > 0 ? h + clear : 60) - pos.y) / (flat * t);
+    if (s > need) { need = s; high = h > 0 ? t : 0; }
+  }
+  e.climb = Math.max(Math.min(need, 1.6), Math.min(e.climb, 0.8) - 0.04); e.aside = 0;
+  if (need < 0.62 || high === 0) return;
+  // too steep, or nearly: which side is lower, two looks to each
+  const d = Math.max(high, 1.3), cx = vel.x * 0.75, cz = vel.z * 0.75, sx = -vel.z * 0.75, sz = vel.x * 0.75;          // (45 degrees to its right: along + side)
+  const right = Math.max(G(pos.x + (cx + sx) * d, pos.z + (cz + sz) * d), G(pos.x + (cx + sx) * d * 2, pos.z + (cz + sz) * d * 2)), left = Math.max(G(pos.x + (cx - sx) * d, pos.z + (cz - sz) * d), G(pos.x + (cx - sx) * d * 2, pos.z + (cz - sz) * d * 2));
+  e.aside = (right < left ? 1 : -1) * Math.min(1.4, need);
+}

@@ -86,6 +86,23 @@ export function spawnPair(C, o = {}) {
   return [one, two];
 }
 
+// ---- in free flight (round 13): every eighth wave from the ninth is a pair with names, and two fighters. (Clear of the waves of the great
+// ships.) They fly a kind whose shape is made already, the player's own as a rule: making another in the middle of a flight is a stall.
+export const duoDue = wave => wave >= 9 && wave % 8 === 1;
+const DUOS = [
+  [{ name: 'Sexton', paint: '#2f3a2c', trick: 'cut', last: 'deck' }, { name: 'Bellwether', paint: '#8a6a2a', trick: 'over', last: 'curtain' }],
+  [{ name: 'Gannet', paint: '#c9cdd2', trick: 'over', last: 'headon' }, { name: 'Pike', paint: '#1f4a52', trick: 'roll', last: 'deck' }],
+  [{ name: 'Mortar', paint: '#6b1f1a', trick: 'roll', last: 'headon' }, { name: 'Thimble', paint: '#4a4560', trick: 'cut', last: 'curtain' }],
+];
+// Sends them in and returns [how many jets, the words for the notice].
+export function duoWave(C, wave) {
+  const D = DUOS[((wave - 9) / 8) % DUOS.length], ready = Object.keys(C.friendMesh).filter(id => C.friendMesh[id] && id !== 'transport'), skill = Math.min(5, { easy: 1.6, normal: 2.6, hard: 3.6 }[C.level.id] + (wave - 9) / 16);
+  const one = i => ({ ...D[i], aircraft: ready[(i + ready.length - 1) % Math.max(1, ready.length)], skill, armour: 260 }), bearing = Math.random() * 40 - 20;
+  C._spawnWave(2, { bearing: bearing + (Math.random() < 0.5 ? -50 : 50), distance: 9600 });
+  const P = spawnPair(C, { first: one(0), second: one(1), bearing, distance: 8600, hold: 5 });
+  return [2 + P.length, `${D[0].name} and ${D[1].name}, a pair, and 2 fighters`];
+}
+
 // ---- what they call to each other: words until they are recorded, and only when neither has a voice of his own
 export const LINES = {
   prLeft: 'I am coming in on his left. Keep him looking at you.',

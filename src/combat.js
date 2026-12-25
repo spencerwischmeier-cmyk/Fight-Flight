@@ -12,10 +12,10 @@ import { Ends } from './ends.js';          // how one that is shot down ends, an
 import { Scars } from './scars.js';
 import { jamStep, hiddenByJam, jammerFlies, gunshipFlies, gunshipFires, facing, boxUp, boxFlies, covers, COVERING } from './big-foes.js';
 import { spawnAce, aceHit, aceStep, aceFlare, aceAnswer, aceDown } from './duels.js';
-import { spawnPair, pairStep, pairFlies } from './pairs.js';
+import { spawnPair, pairStep, pairFlies, duoDue, duoWave } from './pairs.js';
 import { wounds, runsHome, rams, flies } from './wounded.js';
 import { gunsWide, newGunfire } from './gunfire.js';
-import { nearCloud } from './cover.js';
+import { nearCloud, rockCheck } from './cover.js';
 import { startRoute, follow, den, keepIn, ledges } from './routes.js';
 import { worth, engaged, clearOfFire, newHelp, helpStep, friendWounds, drags, withPlayer } from './wingman.js';
 import { Fleet, MAX_SHIPS, TURRETS, BARREL } from './ships.js';
@@ -190,6 +190,7 @@ class Craft {
     // a friend's: which of the four it is, whom it is after, its orders, and its place on the wing: the frame it is laid off in, where it is from the player, how fast that moves
     this.friend = false; this.slot = -1; this.name = ''; this.mesh = null; this.target = null; this.pickT = 0; this.home = false; this.dead = false; this.invuln = 0;
     this.kills = 0; this.pilot = null; this.order = null; this.after = 'jets'; this.low = null;
+    this.climb = -9; this.aside = 0;          // (rock ahead: how steeply it must climb to clear it, and which way round if it cannot: rockCheck in cover.js)
     this.chaseT = 0; this.helpAt = 0;          // (how long somebody has been on his tail; when he may call for help again: wingman.js)
     this.wing = null; this.fan = 0; this.head = 0; this.formed = false; this.away = false; this.broke = false; this.flakOk = 0; this.wingX = 0; this.wingZ = 0; this.runT = 0;
     this.flashT = 0; this.gunN = 0; this.frame = null; this.off = null; this.offV = null;
@@ -536,9 +537,10 @@ export class Combat {
       return;
     }
     // end fortress
-    let n = 0;
+    let n = 0, duo = '';
+    if (duoDue(this.wave)) [n, duo] = duoWave(this, this.wave);          // (now and then two aces with names, who work together: pairs.js)
     // (round 11: four fighters or more come as two flights, from two sides of the sky, not all down one line)
-    if (mix.length === 1) {
+    else if (mix.length === 1) {
       n = mix[0][1];
       const first = n >= 4 ? n >> 1 : n, bearing = rnd(28), side = Math.random() < 0.5 ? -1 : 1;
       this._spawnWave(first, { bearing });
@@ -557,7 +559,7 @@ export class Combat {
     // now and then there is a convoy on the sea as well
     const convoy = this.convoys && this.wave % CONVOY_EVERY === 2 && this.shipsAlive === 0 && this._convoy().length > 0;
     const helis = heliWave(this, this.wave); n += helis;          // foes: (two or three helicopters over land that is near) end foes
-    this.toast(`Wave ${this.wave}: ${mix.length === 1 ? n + ' bandits' : waveWords(this.wave)}${convoy ? ' + convoy' : ''}${helis ? ' + helicopters' : ''}`, 'info');       // a mixed wave says what is in it
+    this.toast(`Wave ${this.wave}: ${duo || (mix.length === 1 ? n + ' bandits' : waveWords(this.wave))}${convoy ? ' + convoy' : ''}${helis ? ' + helicopters' : ''}`, 'info');       // a mixed wave says what is in it
     this.emit('wave', this.wave, n);
   }
 
@@ -928,6 +930,7 @@ export class Combat {
   // the player's a moment late. So it rolls, pulls and loops with the player and stays in the picture, sliding a
   // little wide in a hard turn; a turn it cannot follow carries it out past FORM.far, and it flies itself back.
   _form(f, place, dt) {
+    if (this.ground) { const G = this.ground, v = f.vel, up = 62 + Math.max(0, G(f.pos.x + v.x * 0.7, f.pos.z + v.z * 0.7), G(f.pos.x + v.x * 1.5, f.pos.z + v.z * 1.5), G(f.pos.x + v.x * 2.6, f.pos.z + v.z * 2.6)); if (place.y < up) place.y = up; }          // (a hill, a wall of the fjord or an iceberg between him and his place: over it)
     const P = this.player, was = _n.copy(f.fwd);
     _d.subVectors(place, f.pos);
     const far = _d.length();
@@ -942,7 +945,7 @@ export class Combat {
     f.fwd.copy(f.vel).normalize(); f.vel.copy(f.fwd).multiplyScalar(f.speed);
     f.pos.addScaledVector(f.vel, dt);
     const land = (this.ground?.(f.pos.x, f.pos.z) ?? 0) + 45;          // (never into a hillside or the sea, wherever the player goes)
-    if (f.pos.y < land) { f.pos.y = land; if (f.vel.y < 0) { f.vel.y = 0; f.fwd.copy(f.vel).normalize(); } }
+    if (f.pos.y < land) { f.pos.y = Math.max(land - 33, Math.min(land, f.pos.y + 240 * dt)); if (f.vel.y < 0) { f.vel.y = 0; f.fwd.copy(f.vel).normalize(); } }
     f.pull += (was.distanceTo(f.fwd) / Math.max(dt, 1e-4) - f.pull) * ease(dt, 4);
     f.aoa += (0 - f.aoa) * ease(dt, 5);
     f.burn += ((f.k.burner && gain > 9 ? 1 : 0) - f.burn) * ease(dt, 3);
@@ -1167,7 +1170,7 @@ export class Combat {
     if (G) {
       land = G(pos.x, pos.z);
       if (!e.route) {
-        if (this.now >= e.landAt || e.landAt > this.now + 0.2) { e.landAt = this.now + 0.1; e.landOn = Math.max(G(pos.x + vel.x * 2.5, pos.z + vel.z * 2.5), G(pos.x + vel.x * 5, pos.z + vel.z * 5), this.archNear?.(pos.x, pos.z) ?? 0); }          // (an arch of the gorge: over it)
+        if (this.now >= e.landAt || e.landAt > this.now + 0.2) { e.landAt = this.now + 0.1; e.landOn = Math.max(G(pos.x + vel.x * 2.5, pos.z + vel.z * 2.5), G(pos.x + vel.x * 5, pos.z + vel.z * 5), this.archNear?.(pos.x, pos.z) ?? 0); if (e.landOn > 0 || land > 0 || pos.y < 900) rockCheck(G, e, k.brain !== 'dogfight' ? 200 : e.low != null ? Math.min(e.low, 110) : e.mv === 'deck' ? 70 : 140); else e.climb = -9; }          // (an arch of the gorge: over it)
         if (e.landOn > land) land = e.landOn;
       } else if (land < 0) land = 0;
     }
@@ -1184,6 +1187,13 @@ export class Combat {
     cx = cx / l + ax; cy = cy / l + ay; cz = cz / l + az;
     if (ax !== 0 || ay !== 0 || az !== 0) { l = Math.sqrt(cx * cx + cy * cy + cz * cz) || 1; cx /= l; cy /= l; cz /= l; }
     const dx = fwd.x, dy = fwd.y, dz = fwd.z;          // (the way it points now)
+    // rock in front of it: up at least as steeply as clears it, pulling as hard as it can; and round it where that is too steep (cover.js)
+    if (G && !e.route && e.climb > -2) {
+      if (e.aside !== 0) { const x = cx; cx -= cz * e.aside; cz += x * e.aside; }
+      const flat = Math.sqrt(cx * cx + cz * cz);
+      if (cy < e.climb * flat) { cy = e.climb * flat; if (dy < e.climb * 0.8 && e.climb > 0) rate *= 1.7; }
+      l = Math.sqrt(cx * cx + cy * cy + cz * cz) || 1; cx /= l; cy /= l; cz /= l;
+    }
     // Roll, then pull. The bank it needs is the bank for the turn it wants: the one a real aircraft holds for its
     // speed and that rate of turn (softened, so a gentle weave is a gentle lean), no further and no quicker than
     // its kind can roll. Until its wings have come round to that bank it can pull only part of its turn, so coming
@@ -1221,8 +1231,8 @@ export class Combat {
     fwd.x = fx; fwd.y = fy; fwd.z = fz; vel.x = fx * v; vel.y = fy * v; vel.z = fz * v;
     pos.x += vel.x * dt; pos.y += vel.y * dt; pos.z += vel.z * dt;
     if (e.route) keepIn(this, e);
-    else if (land > 0) { const here = G(pos.x, pos.z) + 60; if (pos.y < here) pos.y = here; }       // never into a hillside
-    else if (e.friend && pos.y < 60) { pos.y = 60; if (fwd.y < 0) { fwd.y = 0; fwd.normalize(); } }      // (nor a friend into the sea)
+    else if (land > 0) { const here = G(pos.x, pos.z) + 60; if (pos.y < here) pos.y = Math.max(here - 48, Math.min(here, pos.y + 240 * dt)); }       // never into a hillside (carried up over it, not thrown)
+    else if (pos.y < (e.friend ? 60 : 30)) { pos.y = Math.min(e.friend ? 60 : 30, pos.y + 240 * dt); if (fwd.y < 0) { fwd.y = 0; fwd.normalize(); } }      // (nor anybody into the sea)
     // its attitude: along fwd, its wings banked about that, and the nose up by aoa (attitude(), written out as well)
     let rx = -fwd.z, rz = fwd.x; l = Math.sqrt(rx * rx + rz * rz);
     if (l < 1e-3) { rx = e.right.x; rz = e.right.z; l = Math.sqrt(rx * rx + rz * rz) || 1; }

@@ -84,8 +84,8 @@ export function drags(C, f, goal) {
 // wheels are down comes over low from behind, pulls up and is gone. In a mission the sky has been emptied by then: he is sent again, if he was there a minute ago.
 const seen = { at: -1e9, id: '' }, L = { f: null, sent: false, pass: 0 }, _g = new THREE.Vector3(), _q = new THREE.Vector3();
 export function coverBegins(C, why) {
-  L.f = C.friends.find(f => f.alive && !f.home && !f.pilot) ?? null; L.pass = 0; L.sent = false;
-  if (!L.f && why === 'mission' && C.now - seen.at < 60 && C.now >= seen.at) { L.f = C.spawnFriends(1, { aircraft: seen.id, quiet: true })[0] ?? null; L.sent = !!L.f; }
+  L.f = C.friends?.find(f => f.alive && !f.home && !f.pilot) ?? null; L.pass = 0; L.sent = false;
+  if (!L.f && C.spawnFriends && why === 'mission' && C.now - seen.at < 60 && C.now >= seen.at) { L.f = C.spawnFriends(1, { aircraft: seen.id, quiet: true })[0] ?? null; L.sent = !!L.f; }
   if (!L.f) return null;
   const f = L.f, P = C.player; f.formed = false; f.target = null; f.order = null; C._trailsOff(f);
   f.fwd.set(P.fwd.x, 0, P.fwd.z).normalize(); f.pos.copy(P.pos).addScaledVector(f.fwd, 500); f.pos.x -= f.fwd.z * 420; f.pos.z += f.fwd.x * 420; f.pos.y += 170; f.speed = 210; f.vel.copy(f.fwd).multiplyScalar(210);
