@@ -78,7 +78,29 @@ but on phones it is known to be dear. **Do not put a blur over the flying pictur
 
 ## The first visit (`tools/loadtest.chrome.mjs`, `tools/preload.mjs`, `tools/slimthree.mjs`)
 
-FIRSTVISIT
+What has to come before the title can be tapped, as sent (compressed):
+
+| | round 9 | now |
+| --- | --- | --- |
+| three.js | 422 KB, from another site | 234 KB, from our own (`lib/three-0.187.0/`) |
+| The game's scripts | 607 KB in five waves, each found out about when the one before had come | 603 KB, all asked for at once |
+| The page | 18 KB, and kept blank until the type's style sheet came from a third site | 20 KB, shown at once |
+| Sounds, voices, music | none | none |
+| In the first seconds of the first flight | the flight's own sounds together with ALL of the music and voices for offline play: 34.5 MB asked for within 12 s of the tap | the engine, burner and gun sounds first, then the other effects, then the voices; one music track as it plays |
+
+- **`lib/`** is three.js as published with its comments and indentation taken out (`tools/slimthree.mjs`; three no longer
+  ships a small build). The two were compared as syntax trees and are the same; `tools/loadlisttest.node.mjs` keeps
+  them so. To change version: `npm`'s copy in node_modules, run the tool, change the import map, run `preload.mjs`.
+- **The list in the head** (`tools/preload.mjs` writes it): run it after adding or renaming a script. A script missing from
+  it still loads, a moment later; the check fails only when many are missing or one on it is gone. The import map
+  must stay above the list: Safari ignores one that comes after.
+- **The bar** is the list's kilobytes as they come (two thirds), then the steps of setting up (`step()` in `src/main.js`).
+- **Offline**: the scripts, icons and type are kept a few seconds after the first title; a sound is kept as it is first
+  used; the rest of the sounds and all the music (30 MB) are asked for when a first flight ends, two files at a time, or
+  at the title on any later visit. So: one flight, then about half a minute on the title or in the hangar on
+  Wi-Fi, and the installed game needs no connection. Left sooner, it still starts and flies, with some music missing.
+- `tools/publish.mjs <folder>` makes a copy of the game with the comments out of its own scripts too: 619 KB become 408.
+  Nothing uses it yet: it is for whoever publishes.
 
 ## The governor (`src/governor.js`, `tools/governortest.node.mjs`)
 
