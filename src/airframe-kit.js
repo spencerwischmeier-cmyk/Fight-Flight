@@ -1032,7 +1032,7 @@ const between = (geo, p, q) => {
 const span3 = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) || 1e-6;
 // A round member from p to q, `r` thick (n sides), and a flat one `wide` along X (or upright, when it lies along X)
 // by `thick`. Both point their paint at the sheet's dark patch.
-export const rod = (p, q, r, n = 10) => between(new THREE.CylinderGeometry(r, r, span3(p, q), n, 1), p, q);
+export const rod = (p, q, r, n = 10, open = false) => between(new THREE.CylinderGeometry(r, r, span3(p, q), n, 1, open), p, q);
 export const bar = (p, q, wide, thick) => between(new THREE.BoxGeometry(wide, span3(p, q), thick), p, q);
 
 // A wheel at `at` (the middle of its axle, which lies along X): r and w are the tyre's radius and width. Gives
@@ -1102,15 +1102,20 @@ export function gearDoor({ x0, x1, z0, z1, skinY, edge = 'x1', uv = uvBottom, op
 // What the inside of such a door carries (round 12, the weapon bays' doors): a frame round its edge, ribs across it, a pipe
 // along it with its clips, and two arms at the hinge. Pieces for the door's own mesh, as it lies shut; `hinge` is the
 // door's hinge origin. They wear the belly's own colour, taken from one spot of it, as the inside of a real door does.
+// (of a bar that lies on a door: without the face on the door and the two ends, which nobody ever sees; half the triangles)
+const topOnly = g => {
+  const N = g.attributes.normal, keep = [...g.index.array].filter((v, i, I) => (i < 12 || i >= 24) && N.getY(I[i - i % 6]) > -0.7);
+  g.setIndex(keep); return g;
+};
 export function doorFrame({ x0, x1, z0, z1, skinY, edge = 'x1', hinge, thick = 0.026, every = 0.42, uv = uvBottom }) {
   const out = [], c = uv((x0 + x1) / 2 + 0.06, (z0 + z1) / 2 + 0.09), s = edge === 'x1' ? 1 : -1, near = s > 0 ? x1 : x0, far = s > 0 ? x0 : x1;
-  const at = (x, z, up = 0) => [x, skinY(x, z) + thick + up, z], N = Math.max(3, Math.round((z1 - z0) / every)), put = g => out.push(flat(g, c[0], c[1])), a = near - s * 0.03, b = far + s * 0.03;
-  for (let i = 0; i < N; i++) {      // (the long edges in pieces, so that they follow a curved belly)
-    const p = lerp(z0 + 0.02, z1 - 0.02, i / N), q = lerp(z0 + 0.02, z1 - 0.02, (i + 1) / N);
+  const at = (x, z, up = 0) => [x, skinY(x, z) + thick + up, z], N = Math.min(6, Math.max(3, Math.round((z1 - z0) / every))), half = Math.ceil(N / 2), put = g => out.push(flat(g.type === 'BoxGeometry' ? topOnly(g) : g, c[0], c[1])), a = near - s * 0.03, b = far + s * 0.03;
+  for (let i = 0; i < half; i++) {      // (the long edges in pieces, so that they follow a curved belly)
+    const p = lerp(z0 + 0.02, z1 - 0.02, i / half), q = lerp(z0 + 0.02, z1 - 0.02, (i + 1) / half);
     put(bar(at(a, p), at(a, q), 0.035, 0.045)); put(bar(at(b, p), at(b, q), 0.035, 0.03));
   }
   for (let i = 0; i <= N; i++) { const z = lerp(z0 + 0.03, z1 - 0.03, i / N); put(bar(at(a, z), at(b, z), i % N ? 0.03 : 0.04, i % N ? 0.04 : 0.03)); }
-  const x = lerp(a, b, 0.36); put(rod(at(x, z0 + 0.12, 0.035), at(x, z1 - 0.2, 0.035), 0.013, 5));
+  const x = lerp(a, b, 0.36); put(rod(at(x, z0 + 0.12, 0.035), at(x, z1 - 0.2, 0.035), 0.013, 5, true));
   for (const k of [0.14, 0.86]) { const z = lerp(z0, z1, k); put(bar(at(lerp(a, b, 0.45), z, 0.015), at(near - s * 0.02, z, 0.09), 0.05, 0.035)); }
   return out.map(g => g.translate(-hinge.x, -hinge.y, -hinge.z));
 }
