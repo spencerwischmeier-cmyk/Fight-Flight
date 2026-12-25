@@ -12,7 +12,8 @@ const DEG = Math.PI / 180;
 // (the undercarriage: a piece driven by `gear` alone. It is not a control surface, has a triangle budget of its own
 // and is checked standing on the ground by tools/geartest.node.mjs)
 const gearOnly = v => Object.keys(v.by).length === 1 && 'gear' in v.by;
-const gearTriangles = m => m.movers.filter(gearOnly).reduce((n, v) => n + v.geo.index.count / 3, 0);
+const bayOnly = v => Object.keys(v.by).length === 1 && 'bay' in v.by;          // (a weapon bay: not drawn either while it is shut)
+const gearTriangles = m => m.movers.filter(v => gearOnly(v) || bayOnly(v)).reduce((n, v) => n + v.geo.index.count / 3, 0);
 
 // volume (positive when the faces look outward) and how far from closed a piece is (0 = no open edges)
 function measure(g) {
@@ -52,10 +53,11 @@ for (const id of ['vg31', 'bw52', 'tb12', 'dl9', 'st44']) {
   const m = buildAircraft(id), t = id + ':', names = m.movers.map(v => v.name);
   ok(m.source === 'module', `${t} has a shape module of its own`);
   ok(m.triangles - gearTriangles(m) <= 27000, `${t} is inside the 27,000 triangles it may fly with (${m.triangles - gearTriangles(m)})`);
-  ok(gearTriangles(m) > 0 && gearTriangles(m) <= 7000 && m.triangles <= 32000, `${t} its undercarriage is inside 7,000 more and all of it inside 32,000 (${gearTriangles(m)})`);
+  ok(gearTriangles(m) > 0 && gearTriangles(m) <= 9000 && m.triangles <= 32000, `${t} its undercarriage and its weapon bay are inside 9,000 more and all of it inside 32,000 (${gearTriangles(m)})`);
   for (const v of m.movers) {
-    // (the dark sheets over the open wheel bays: they lie still, and are movers only so that they go when the gear does)
-    if (v.name === 'darkWells') { const g = v.geo.attributes.normal; let down = 0; for (let i = 0; i < g.count; i++) down += g.getY(i) < -0.5 ? 1 : 0; ok(gearOnly(v) && down === g.count, `${t} the wheel bays are dark and face down`); continue; }
+    // (wheel wells and weapon bays: they lie still, and are movers only so that they go when the gear does or the bay shuts)
+    if (/^(darkWells|bayWell)$/.test(v.name)) { ok((gearOnly(v) || bayOnly(v)) && v.geo.index.count > 300, `${t} ${v.name} has walls and a roof`); continue; }
+    if (/^(wellFrames|bayFrames)$/.test(v.name)) { const s = measure(v.geo); ok((gearOnly(v) || bayOnly(v)) && s.open < 2e-2 && s.vol > 0, `${t} ${v.name}: frames and pipes face outward (${s.open.toExponential(1)})`); continue; }
     const s = measure(v.geo);
     // (the VG-31's wing has a flap cut out of it: the front of that bay is closed at its ends by the pieces beside it)
     ok(s.open < (id === 'vg31' && v.name.startsWith('wing') ? 1e-2 : 1e-4), `${t} ${v.name} is a closed piece (${s.open.toExponential(1)})`);
@@ -71,7 +73,7 @@ for (const id of ['vg31', 'bw52', 'tb12', 'dl9', 'st44']) {
       if (carries) ok(biggest >= 60 * DEG && v.max <= 90 * DEG, `${t} ${v.name} carries a leg or a door`);
       else ok(all >= 60 * DEG && all <= 110 * DEG && v.max <= 90 * DEG, `${t} ${v.name} swings right out of the way (${(all / DEG).toFixed(0)} degrees)`);
     }
-    else ok(biggest >= 5 * DEG && v.max <= 60 * DEG, `${t} ${v.name} moves a believable amount (${(biggest / DEG).toFixed(0)} of ${(v.max / DEG).toFixed(0)} degrees)`);
+    else ok(biggest >= 5 * DEG && v.max <= (bayOnly(v) ? 90 : 60) * DEG, `${t} ${v.name} moves a believable amount (${(biggest / DEG).toFixed(0)} of ${(v.max / DEG).toFixed(0)} degrees)`);
   }
   // (the pilot's visor, straps and hose are sheets lying on closed pieces, so it is not wholly closed)
   for (const k of ['pilot', 'seat']) { const s = measure(m.parts[k]); ok(s.open < (k === 'pilot' ? 0.08 : 1e-4) && s.vol > 0, `${t} ${k} is closed and faces outward`); }

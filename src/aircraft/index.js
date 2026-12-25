@@ -37,8 +37,9 @@ const BORROWED = new Set(['vg31', 'fs17', 'bw52', 'aj8', 'cj3', 'tb12']);
 // add others (they are drawn like `skin` unless `materials` in the module says otherwise).
 export const PART_NAMES = ['skin', 'dark', 'canopy', 'frame', 'pilot', 'seat', 'nozzles', 'bores', 'lights'];
 // What can turn a mover. pitch, roll, yaw run from -1 to 1 (stick back, stick right, nose right are +1);
-// sweep, brake, flap, thrust and gear run from 0 to 1 (gear: 0 up and doors shut, 1 down).
-export const DRIVE_INPUTS = ['pitch', 'roll', 'yaw', 'sweep', 'brake', 'flap', 'thrust', 'gear'];
+// sweep, brake, flap, thrust and gear run from 0 to 1 (gear: 0 up and doors shut, 1 down;
+// bay: 0 the weapon bay's doors shut, 1 open).
+export const DRIVE_INPUTS = ['pitch', 'roll', 'yaw', 'sweep', 'brake', 'flap', 'thrust', 'gear', 'bay'];
 
 const v3 = p => (p?.isVector3 ? p.clone() : Array.isArray(p) ? new THREE.Vector3(p[0], p[1], p[2]) : null);
 
@@ -137,7 +138,8 @@ function tidy(id, raw, entry, source) {
   }
   // an anchor may ride a mover: { on: 'wingR', at: [x, y, z] } (where it is with nothing turned). It is handed on
   // as a Vector3 with `.on` set, and anchorNow() below says where it is for a pose.
-  const riding = p => { if (p && !p.isVector3 && !Array.isArray(p) && p.at) { const v = v3(p.at); if (v && byName[p.on]) v.on = p.on; return v; } return v3(p); };
+  // (a rail inside a weapon bay says `bay: true`, and `leave` is where its missile is let go, below the doors)
+  const riding = p => { if (p && !p.isVector3 && !Array.isArray(p) && p.at) { const v = v3(p.at); if (v && byName[p.on]) v.on = p.on; if (v && p.bay) { v.bay = true; v.leave = v3(p.leave); } return v; } return v3(p); };
   const discs = (raw.discs ?? []).filter(g => g?.isBufferGeometry);
   for (const g of discs) count += triangles(g);
   const A = raw.anchors ?? {};

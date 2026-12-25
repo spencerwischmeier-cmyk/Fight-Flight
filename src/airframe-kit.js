@@ -693,7 +693,7 @@ function onHood(H, grid, uvFn, lift = 0) {
 // painter puts a dark surround round the cockpit: the fairing takes its paint from `paintFrom` on back, and the rail
 // from `paintOut` metres outside the foot.
 export function canopy({ hood: H, bowZ, hoops = [], struts = [], bow = 0.04, hoop = 0.035, slant = 0, rows = 20, cols = 21, back = 8, rail = 0.055, railN = 18, turns = 20, paintFrom = null, paintOut = 0.11, uvSkin, far = false }) {
-  if (!far && !GRADE.plain) { rows = finer(rows, 10, 1.4); cols = 2 * Math.round((cols - 1) * 0.75) + 1; back = finer(back, 6, 1.4); railN = finer(railN, 10, 1.5); turns = finer(turns, 10, 1.6); }
+  if (!far && !GRADE.plain) { rows = finer(rows, 10, 1.4); cols = 2 * Math.round((cols - 1) * 0.75) + 1; back = finer(back, 6, 1.4); railN = finer(railN, 10, 1.25); turns = finer(turns, 10, 1.25); }
   const { z0, z1, zE } = H, glassUV = (x, y, z, v, u) => [u, (z - z0) / (z1 - z0)];
   const bubble = (za, zb, R) => Array.from({ length: R + 1 }, (_, r) => Array.from({ length: cols }, (_, c) => [lerp(za, zb, (r / R) ** (za === z0 ? 1.6 : 1)), Math.PI * c / (cols - 1)]));
   if (far) return { glass: surface(bubble(z0, z1, rows).map(r => r.map(p => H.point(...p))), glassUV, [0, 1, 0]), fairing: null, frame: null };
@@ -1094,8 +1094,8 @@ export function gearDoor({ x0, x1, z0, z1, skinY, edge = 'x1', uv = uvBottom, op
   return { moving, hinge: { origin: new THREE.Vector3(o[0], o[1], o[2]), axis: new THREE.Vector3(alongZ ? 0 : 1, 0, alongZ ? 1 : 0) }, open: (alongZ ? 1 : -1) * (far ? 1 : -1) * open };
 }
 
-// Openings in a finished skin (round 11: wheel wells, weapon bays). `boxes`: { x0, x1, z0, z1, floor(x, z), roof(x, z), late }:
-// whatever skin lies inside the box seen from above, between floor and roof, is cut out along its edges, and kept: it
+// Openings in a finished skin (round 11: wheel wells, weapon bays). `boxes`: { x0, x1, z0, z1, floor(x, z), roof(x, z), top, late }:
+// whatever skin lies inside the box seen from above, between floor and roof (never higher than `top`), is cut out along its edges, and kept: it
 // goes to the END of the triangle list, so one number (three's draw range) opens or shuts the skin, and nothing is drawn
 // twice or added. Gives the skin again with `userData.open` = { gear, bay }: how much of the list to draw with the wheel
 // wells open, and with only the `late` openings (the weapon bay) open; all of it when both are shut.
@@ -1114,24 +1114,29 @@ export function openings(skin, boxes) {
     return [yes, no];
   };
   const fan = (poly, list) => { for (let i = 1; i + 1 < poly.length; i++) list.push(poly[0], poly[i], poly[i + 1]); };
-  let left = []; for (let i = 0; i < I.length; i += 3) left.push([I[i], I[i + 1], I[i + 2]]);
-  for (const b of boxes) {
-    const next = [], hit = tri => {
-      const xs = tri.map(i => X(i, 0)), zs = tri.map(i => X(i, 2));
-      return Math.max(...xs) > b.x0 && Math.min(...xs) < b.x1 && Math.max(...zs) > b.z0 && Math.min(...zs) < b.z1;
-    };
-    for (const tri of left) {
-      if (!hit(tri)) { next.push(tri); continue; }
-      let poly = tri; const rest = [];
-      for (const [k, at, sign] of [[0, b.x0, 1], [0, b.x1, -1], [2, b.z0, 1], [2, b.z1, -1]]) { const [yes, no] = cut(poly, k, at, sign); if (no.length > 2) rest.push(no); poly = yes; if (poly.length < 3) break; }
-      const m = [0, 1, 2].map(k => poly.reduce((s, i) => s + X(i, k), 0) / (poly.length || 1));
-      if (poly.length < 3 || m[1] > b.roof(m[0], m[2]) || m[1] < b.floor(m[0], m[2]) - 0.05) { next.push(tri); continue; }
+  // one polygon against the boxes from the k-th on: what a box takes goes on its list, what is left tries the next
+  const sort = (tri, k) => {
+    for (; k < boxes.length; k++) {
+      const b = boxes[k]; let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+      for (const i of tri) { const x = X(i, 0), z = X(i, 2); if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+      if (x1 <= b.x0 || x0 >= b.x1 || z1 <= b.z0 || z0 >= b.z1) continue;
+      let poly = tri; const rest = [], had = extra.length;
+      for (const [q, at, sign] of [[0, b.x0, 1], [0, b.x1, -1], [2, b.z0, 1], [2, b.z1, -1]]) { const [yes, no] = cut(poly, q, at, sign); if (no.length > 2) rest.push(no); poly = yes; if (poly.length < 3) break; }
+      let mx = 0, my = 0, mz = 0; for (const i of poly) { mx += X(i, 0) / poly.length; my += X(i, 1) / poly.length; mz += X(i, 2) / poly.length; }
+      if (poly.length < 3 || my > b.roof(mx, mz) || my < b.floor(mx, mz) - 0.05) { extra.length = had; continue; }
       fan(poly, lists[b.late ? 2 : 1]);
-      for (const r of rest) for (let i = 1; i + 1 < r.length; i++) next.push([r[0], r[i], r[i + 1]]);
+      for (const r of rest) for (let i = 1; i + 1 < r.length; i++) sort([r[0], r[i], r[i + 1]], k + 1);
+      return;
     }
-    left = next;
+    fan(tri, lists[0]);
+  };
+  // (nearly every triangle lies clear of every box: those are passed on without a second look)
+  const keep = lists[0], bx0 = Math.min(...boxes.map(b => b.x0)), bx1 = Math.max(...boxes.map(b => b.x1)), bz0 = Math.min(...boxes.map(b => b.z0)), bz1 = Math.max(...boxes.map(b => b.z1)), top = Math.max(...boxes.map(b => b.top ?? Infinity));
+  for (let i = 0; i < I.length; i += 3) {
+    const a = I[i], b = I[i + 1], c = I[i + 2], a3 = a * 3, b3 = b * 3, c3 = c * 3;
+    if ((P[a3 + 1] > top && P[b3 + 1] > top && P[c3 + 1] > top) || (P[a3] < bx0 && P[b3] < bx0 && P[c3] < bx0) || (P[a3] > bx1 && P[b3] > bx1 && P[c3] > bx1) || (P[a3 + 2] < bz0 && P[b3 + 2] < bz0 && P[c3 + 2] < bz0) || (P[a3 + 2] > bz1 && P[b3 + 2] > bz1 && P[c3 + 2] > bz1)) keep.push(a, b, c);
+    else sort([a, b, c], 0);
   }
-  for (const tri of left) lists[0].push(...tri);
   const out = new THREE.BufferGeometry(), n = n0 + extra.length / W;
   A.forEach((a, k) => { const arr = new Float32Array(n * size[k]), from = [0, 3, 6][k]; arr.set(a.array); for (let i = 0; i < n - n0; i++) for (let q = 0; q < size[k]; q++) arr[(n0 + i) * size[k] + q] = extra[i * W + from + q]; out.setAttribute(['position', 'normal', 'uv'][k], new THREE.BufferAttribute(arr, size[k])); });
   const all = new Uint32Array(lists[0].length + lists[1].length + lists[2].length); all.set(lists[0]); all.set(lists[1], lists[0].length); all.set(lists[2], lists[0].length + lists[1].length);

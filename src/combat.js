@@ -1264,7 +1264,7 @@ export class Combat {
     const i = this.railN = ((this.railN ?? -1) + 1) % n;
     if (reload > 0) { P.railT[i] = this.now + reload * this.up.reload; P.loaded[i] = false; }
     this.emit('rail', i, kind);
-    if (R?.length && isPlace(R[i])) return placeOf(R[i], this.flight.quat, P.pos, _c);          // (anything that is not a place is passed over)
+    if (R?.length && isPlace(R[i])) return placeOf(R[i].leave ?? R[i], this.flight.quat, P.pos, _c);          // (anything that is not a place is passed over)
     return _c.set(x, y, z).applyQuaternion(this.flight.quat).add(P.pos);
   }
   // Which of the aircraft's rails have a missile hanging on them now: player.loaded[i], one for each of

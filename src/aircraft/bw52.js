@@ -139,8 +139,10 @@ export function* steps({ far = false } = {}) {
     wingtipR: [TIP_X, WING_Y, TE(TIP_X) - 0.3], wingtipL: [-TIP_X, WING_Y, TE(TIP_X) - 0.3],
     lights: { right: [TIP_X, WING_Y, LE(TIP_X) + 0.2], left: [-TIP_X, WING_Y, LE(TIP_X) + 0.2], tail: [0, 0.05, TAIL_Z], beacon: [0, topY(1.6, 0) + 0.05, 2.0] },
     gun: [0.42, -0.12, -5.3],
-    rails: [[1.25, bottomY(-0.4, 1.25) - 0.05, -0.8], [-1.25, bottomY(-0.4, 1.25) - 0.05, -0.8], [2.7, WING_Y - 0.3, 0.2], [-2.7, WING_Y - 0.3, 0.2]],
+    // (all inside: a bay either side of the middle, each with a long missile and a short one. src/aircraft/gear.js builds them)
+    rails: [[0.92, 0.0], [-0.92, 0.0], [0.38, -0.3], [-0.38, -0.3]].map(([x, z]) => ({ at: [x, -0.17, z], bay: true, leave: [x, -1.35, z - 0.4] })),
   };
+  if (!far && !K.GRADE.plain) out.bays = [1, -1].map(s => ({ x0: s > 0 ? 0.05 : -1.2, x1: s > 0 ? 1.2 : -0.05, z0: -2.5, z1: 1.9, deep: 0.66 }));
   const WING = [[ROOT_X, LE(ROOT_X)], [TIP_X, LE(TIP_X)], [TIP_X, TE(TIP_X)], [KINK_X, TE(KINK_X)], [ROOT_X, TE(ROOT_X)]];
   out.paint = {
     fus: BODY.fus, NOSE_Z, TAIL_Z,

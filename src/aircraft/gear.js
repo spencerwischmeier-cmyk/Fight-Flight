@@ -133,7 +133,7 @@ export function lowestOf(shape) {
     while (hinges[n] && hops++ < 5) { y += yOf(hinges[n].origin) ?? 0; n = drives[n]?.parent; }
     low = Math.min(low, y);
   }
-  for (const r of shape.anchors?.rails ?? []) { const y = yOf(r); if (y !== null) low = Math.min(low, y - STORE); }
+  for (const r of shape.anchors?.rails ?? []) { if (r?.bay) continue; const y = yOf(r); if (y !== null) low = Math.min(low, y - STORE); }
   return low;
 }
 
@@ -188,7 +188,7 @@ export function* gearSteps(id, shape) {
   if (!S || !shape?.skin?.isBufferGeometry || !shape.skin.index) return null;
   const skinY = bellyOf(shape.skin), ground = Math.min(-S.sit, lowestOf(shape) - CLEAR), REACH = 2.4,
     G = skinGrid(shape.skin, 0.05, { x: S.main.x + REACH, z0: S.nose.z - REACH, z1: S.main.z + REACH });
-  const rails = (shape.anchors?.rails ?? []).map(xyz).filter(Boolean);
+  const rails = (shape.anchors?.rails ?? []).filter(r => !r?.bay).map(xyz).filter(Boolean);          // (a missile inside the body hangs in nobody's way)
   // the room a hanging missile takes under a rail, and the strip of belly over it that no door may hang from
   const inStore = (x, y, z) => rails.some(r => Math.abs(x - r[0]) < 0.32 && y < r[1] - 0.04 && y > r[1] - 0.9 && z > r[2] - 1.3 && z < r[2] + 3.0);
   // The doors of a bay hang open from its long edges: two, each half as wide as the bay, or (beside a store) one
@@ -259,6 +259,7 @@ export function* gearSteps(id, shape) {
       }
       for (const p of [off3(T, a, 0.15 + st.tube), off3(T, a, -0.15 - st.tube), lp.cross(h)]) { const m = p[3] ?? 0.02; bay.x0 = Math.min(bay.x0, p[0] - m); bay.x1 = Math.max(bay.x1, p[0] + m); bay.z0 = Math.min(bay.z0, p[2] - m); bay.z1 = Math.max(bay.z1, p[2] + m); }
       bay.x0 -= 0.03; bay.x1 += 0.03; bay.z0 -= 0.03; bay.z1 += 0.03;
+      if (shape.bays?.some(w => bay.x1 > w.x0 - 0.05 && bay.x0 < w.x1 + 0.05 && bay.z1 > w.z0 && bay.z0 < w.z1)) return;          // (nor into the weapon bay)
       const doors = doorsFor(bay, st.skin);
       if (!doors) return;
       best = { h, axis: a, turn: th, link, margin, pen, bay, st, doors, found: [h, phi, psi, deg], searched };
@@ -289,6 +290,8 @@ export function* gearSteps(id, shape) {
   // gear is up), and a real well stands in it: dark walls and roof, pale frames and pipes. Two pieces for all three
   // wells, which hardly turn (a mover on `gear` alone is not drawn while the gear is up).
   const wells = [], ribs = [], holes = [];
+  // (a hole's floor and roof are read off the grid, not the triangles: they are asked for thousands of times)
+  const hole = (b, deep, base, late = false) => { const low = (x, z) => G.low(x, z) ?? base; holes.push({ x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, late, top: base + deep + 0.25, floor: low, roof: (x, z) => Math.max(low(x, z) + 0.06, Math.min(base + deep, (G.high(x, z) ?? base + 0.1) - 0.05)) }); };
   const mover = (name, geo, hinge, drive, material) => { out[name] = geo; out.hinges[name] = hinge; out.drives[name] = drive; if (material) out.materials[name] = material; };
   // one leg built: `F` is how it folds (the right leg's, mirrored here for the left one)
   const leg = (name, tag, P, sign, F) => {
@@ -319,7 +322,7 @@ export function* gearSteps(id, shape) {
     const known = new Map(), sk = (x, z) => { const k = x.toFixed(4) + ',' + z.toFixed(4); let y = known.get(k); if (y === undefined) known.set(k, y = skinY(x, z, st.skin)); return y; };
     // the well: as deep as the hinge needs, and never through the skin above it
     const deep = Math.max(0.4, F.h + 0.1), roof = (x, z) => { const lo = sk(x, z), hi = G.high(x, z) ?? lo; return Math.max(lo + 0.04, Math.min(floor - 0.25 + deep, hi - 0.05)); };
-    const w = K.well({ ...b, skinY: sk, roof, pipes: sign ? 4 : 3 }); wells.push(...w.dark); ribs.push(...w.metal); holes.push({ ...b, floor: sk, roof });
+    const w = K.well({ ...b, skinY: sk, roof, pipes: sign ? 4 : 3 }); wells.push(...w.dark); ribs.push(...w.metal); hole(b, deep, floor - 0.25);
     // A door rides a thin hinge rod that turns the same way a little further; the door turns back on it for the
     // first 3.5% of the travel. Together: shut until 0.035, wide open at a third, and open from there down.
     const door = (n, box, edge) => {
@@ -352,6 +355,21 @@ export function* gearSteps(id, shape) {
   mover('darkWells', K.merge(wells), still(), { gear: 1e-5, max: 1e-4 }, null);        // (skin, painted from the sheet's black corner)
   mover('wellFrames', K.merge(ribs), still(), { gear: 1e-5, max: 1e-4 }, 'gear');
   yield;
-  out.skin = K.openings(shape.skin, [...holes, ...(shape.bays ?? [])]);
+  // Weapon bays (round 11), for a shape that gives `bays`: [{ x0, x1, z0, z1, deep }], seen from above. The same cut and the
+  // same well as over the wheels, under two long doors hinged on its outer edges and driven by `bay` (0 shut, 1 open:
+  // Inputs in src/jet-mount.js opens it for a shot). Not drawn, and the skin whole, while it is shut and the wheels are up.
+  const inBay = [], bayRibs = [];
+  for (const [i, b] of (shape.bays ?? []).entries()) {
+    const sk = (x, z) => skinY(x, z, -b.deep), base = sk((b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2), roof = (x, z) => Math.max(sk(x, z) + 0.04, Math.min(base + b.deep, (G.high(x, z) ?? 9) - 0.06));
+    const w = K.well({ ...b, skinY: sk, roof, pipes: 4, every: 0.5 }); inBay.push(...w.dark); bayRibs.push(...w.metal); hole(b, b.deep, base, true);
+    const xm = (b.x0 + b.x1) / 2;
+    for (const [side, x0, x1, edge] of [['L', b.x0, xm, 'x0'], ['R', xm, b.x1, 'x1']]) {
+      const d = K.gearDoor({ x0, x1, z0: b.z0, z1: b.z1, nx: 3, nz: 8, edge, skinY: sk, lift: 0.004, open: 84 * DEG });
+      mover(`bayDoor${i || ''}${side}`, d.moving, d.hinge, { bay: d.open, max: Math.abs(d.open) + 0.01 }, null);
+    }
+  }
+  if (inBay.length) { mover('bayWell', K.merge(inBay), still(), { bay: 1e-5, max: 1e-4 }, null); mover('bayFrames', K.merge(bayRibs), still(), { bay: 1e-5, max: 1e-4 }, 'gear'); }
+  yield;
+  out.skin = K.openings(shape.skin, holes);
   return out;
 }

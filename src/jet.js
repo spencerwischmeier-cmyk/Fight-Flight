@@ -851,6 +851,7 @@ export class Jet {
     // (rockets come from pods: they send 'rail' too, with their own name, and take no missile off the rail. The
     // fight's player.loaded is already right when the news goes out, and _stores reads it every frame where it is.)
     on('rail', (i, what) => {
+      if (this.model?.anchors.rails?.[i]?.bay) this.inputs.openBay();          // (it leaves from inside: the weapon bay's doors open for it)
       this.stores.told = true;
       if (typeof what === 'string') { const L = game.combat?.player?.loaded; if (Array.isArray(L) ? L[i] !== false : what === 'cinder') return; }
       this._rail(i, typeof what === 'string' ? 1e9 : what);
@@ -957,7 +958,7 @@ export class Jet {
       const v = +(a?.[k] ?? 0);
       w[k] = Math.min(1, Math.max(k === 'pitch' || k === 'roll' || k === 'yaw' ? -1 : 0, REST[k] + (v === v ? v : 0)));
     }
-    w.gear = 1;
+    w.gear = 1; w.bay = 1;          // (the weapon bay stands open, so its missiles are seen)
     return this.showIn.ease(dt, w);
   }
   // A made-up undercarriage on the aircraft now worn (or off again), to see the showroom's floor at the wheels

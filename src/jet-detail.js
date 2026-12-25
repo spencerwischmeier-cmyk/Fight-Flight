@@ -8,7 +8,7 @@
 // The design numbers are the first jet's, copied from src/jet-shape.js so this file does not break while that one
 // is being changed; tools/jetdetailtest.node.mjs fails if the two ever drift apart.
 import * as THREE from 'three';
-import { whole, DEG, lerp, clamp, mix3, surface, merge, makeBody, fuselage, fillet, flyingSurface, taper, halfThick, chordOf, pod, podJoin, intake, splitter, nozzle, hood, canopy, crew, pitot, blade, assemble, pylon, launcher, fairing, bodyStrip, probes, louvres, muzzle } from './airframe-kit.js';
+import { GRADE, whole, DEG, lerp, clamp, mix3, surface, merge, makeBody, fuselage, fillet, flyingSurface, taper, halfThick, chordOf, pod, podJoin, intake, splitter, nozzle, hood, canopy, crew, pitot, blade, assemble, launcher, fairing, bodyStrip, probes, louvres, muzzle } from './airframe-kit.js';
 
 const gauss = x => Math.exp(-x * x);
 const ramp = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -135,13 +135,14 @@ export const ANCHORS = {
 // Lights, gun and missile rails, in the form docs/AIRCRAFT.md asks of every aircraft (round 5): each sits on a
 // piece of the shape. The navigation lights are on the noses of the wingtip rails, the tail light on the body's
 // end between the fins, the beacon on the spine; the gun's muzzle is at the front of the blister on the right
-// shoulder; missiles leave from the wingtip rails and from the rail under each wing's pylon.
-export const GUN = { x: 0.95, z0: -4.7, z1: -3.1 }, PYLON = { x: 4.6, z0: 2.2, z1: 3.8, drop: 0.32 };
-const pylonY = wingStation(1, PYLON.x).le[1] - 0.02;
+// shoulder; missiles leave from the wingtip rails and from the weapon bay between the intakes (BAY, cut and built in
+// src/aircraft/gear.js), where two hang side by side.
+export const GUN = { x: 0.95, z0: -4.7, z1: -3.1 }, BAY = { x0: -0.6, x1: 0.6, z0: -3.4, z1: 1.05, deep: 0.68 };
+const inBay = s => ({ at: [s * 0.3, -0.37, -1.2], bay: true, leave: [s * 0.3, -1.5, -1.6] });
 Object.assign(ANCHORS, {
   lights: { right: [6.62, -0.124, 2.22], left: [-6.62, -0.124, 2.22], tail: [0, topY(8.3, 0) + 0.03, 8.4], beacon: [0, topY(2.2, 0) + 0.05, 2.2] },
   gun: [GUN.x, topY(GUN.z0 + 0.12, GUN.x) + 0.035, GUN.z0 + 0.1],
-  rails: [[6.6, -0.24, 2.3], [-6.6, -0.24, 2.3], [PYLON.x, pylonY - PYLON.drop - 0.1, PYLON.z0 - 0.45], [-PYLON.x, pylonY - PYLON.drop - 0.1, PYLON.z0 - 0.45]],
+  rails: [[6.6, -0.24, 2.3], [-6.6, -0.24, 2.3], inBay(1), inBay(-1)],
 });
 
 // Everything, as separate pieces. With { far: true } it is the same jet in about 600 triangles, for a long way off:
@@ -167,8 +168,6 @@ export function* detailSteps(opts = {}) {
       const boom = { x: s * 2.0, y: 0.02, rx: 0.34, ry: 0.2, stations: [[4.9, 0.03], [5.7, 0.5], [6.7, 0.95], [7.4, 1], [8.4, 1], [9.3, 1], [9.75, 0.4], [9.86, 0.03]] };
       skin.push(pod({ ...boom, uvTop, uvBottom }), ...podJoin({ ...boom, body: BODY, inner: s > 0 ? 180 : 0, uv: (x, y, z) => (y > 0.03 ? uvTop : uvBottom)(x, z) }));
       skin.push(...launcher({ x: s * 6.615, y: -0.124, w: 0.088, h: 0.09, z0: 2.15, z1: 5.12, uv: uvBottom, uvOn: uvTop }));
-      // a pylon with its launch rail under each wing (ANCHORS.rails says where its missile leaves from)
-      skin.push(...pylon({ x: s * PYLON.x, y: pylonY, z0: PYLON.z0, z1: PYLON.z1, drop: PYLON.drop, uv: uvBottom }));
     }
     // air intakes: deep slanted boxes under the leading-edge extension, each a hand's width off the body, whose trunks
     // sink back into the belly ahead of the wheels (round 10: they were small, and stopped dead under the wing)
@@ -195,6 +194,7 @@ export function* detailSteps(opts = {}) {
     dark.push(...probes(BODY, [-8.3]), ...muzzle({ x: GUN.x, y: topY(GUN.z0 + 0.15, GUN.x) + 0.02, z: GUN.z0 + 0.14, r: 0.027, skinY: topY }),
       ...[1, -1].flatMap(s => louvres({ x0: s * (ENGINE_X - 0.3), x1: s * (ENGINE_X + 0.3), z: 5.4, rake: 0.15, skinY: topY })), pitot([0, 0, NOSE_Z]), blade(0, topY(1.2, 0), 1.2, 1), blade(0, bottomY(-6.4, 0), -6.4, -1));
     skin.push(fairing({ x: GUN.x, z0: GUN.z0, z1: GUN.z1, rx: 0.1, ry: 0.06, skinY: topY, uv: uvTop }));          // the gun's blister, on the right shoulder (ANCHORS.gun is its muzzle)
+    if (!GRADE.plain) out.bays = [BAY];
     Object.assign(out, moving, { frame: can.frame, pilot: c.pilot, seat: c.seat, lights: lightStrips() });
   }
   yield;
