@@ -7,6 +7,7 @@ import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
+import { COURSES } from '../src/mission-proving.js';
 fs.mkdirSync('shots', { recursive: true });      // screenshots land here
 const t00 = Date.now();                         // (how long the whole run takes is printed at the end: keep it under two minutes)
 const root = path.resolve(import.meta.dirname, '..'), threeDir = path.resolve(import.meta.dirname, '../node_modules/three/build');
@@ -165,7 +166,7 @@ await sleep(1200);
 await shot('14-range-ships');
 await page.evaluate(() => window.__game.end());
 await sleep(500);
-check('the range card says what it asks and gives its medal times', await page.evaluate(() => window.__game.missions.openProving('range')) === true && await text('pv-name') === 'The range' && /18 targets/.test(await text('pv-words')) && /Gold250\.0 s/.test(await text('pv-table')), `${await text('pv-words')} / ${await text('pv-table')}`);
+check('the range card says what it asks and gives its medal times', await page.evaluate(() => window.__game.missions.openProving('range')) === true && await text('pv-name') === 'The range' && /18 targets/.test(await text('pv-words')) && new RegExp(`Gold${COURSES.range.medals.gold}\\.0 s`).test(await text('pv-table')), `${await text('pv-words')} / ${await text('pv-table')}`);
 await shot('15-range-card');
 await page.evaluate(() => document.getElementById('pv-back').click());
 await sleep(300);

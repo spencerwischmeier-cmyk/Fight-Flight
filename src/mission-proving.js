@@ -80,10 +80,10 @@ export const COURSES = {
     ships: RANGE_SHIPS, sites: RANGE_SITES,
     words: ['Destroy all 18 targets: the ships on the way in, then the sites on the island.', 'It takes more missiles than most aircraft carry, and you get one load. When they are gone, finish with the gun.', 'The clock starts at once, and every hit you take adds to your time.'],
     // `once`: one load of missiles for the whole flight (being shot down does not hang new ones on the rails).
-    // `levels`: what is different at Easy and Hard, where the targets' armour and the fire are (round 9: measured on
+    // `levels`: what is different at Easy and Hard, where the targets' armour and the fire are (round 10: measured on
     // each; docs/MISSIONS.md has the table). A course with none is the same at every level.
-    levels: { easy: { medals: { gold: 220, silver: 265, bronze: 330 } }, hard: { medals: { gold: 520, silver: 570, bronze: 660 }, limit: 420 } },
-    gates: [], radius: 0, once: true, hurt: 0.2, limit: 360, medals: { gold: 250, silver: 300, bronze: 350 },       // (stand-in, round 7, three flights each: Bulwark 184 to 192 s, Ironbark 169 to 204, Broadleaf 200 to 233; the first jet 323 to 326, dry at 105 s)
+    levels: { easy: { medals: { gold: 150, silver: 200, bronze: 320 } }, hard: { medals: { gold: 400, silver: 470, bronze: 580 }, limit: 420 } },
+    gates: [], radius: 0, once: true, hurt: 0.2, limit: 360, medals: { gold: 190, silver: 240, bronze: 320 },       // (stand-in, round 10, five flights each: Bulwark 142 to 171 s, Ironbark 153 to 158, Broadleaf 148 to 182; the first jet 231 to 269, dry at 105 s)
   },
   // the lightest on the stick: ten gates in a shallow weave that only count when flown on a wing tip. An aircraft
   // that rolls quickly can leave it late and keep its line; a slow one has to roll early or take the penalty.

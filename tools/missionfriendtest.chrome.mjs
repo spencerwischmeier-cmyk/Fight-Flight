@@ -6,6 +6,7 @@ import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
+import { MISSIONS } from '../src/mission-data.js';
 fs.mkdirSync('shots', { recursive: true });
 const t00 = Date.now();
 const root = path.resolve(import.meta.dirname, '..'), threeDir = path.resolve(import.meta.dirname, '../node_modules/three/build');
@@ -36,11 +37,10 @@ const text = id => page.evaluate(i => document.getElementById(i)?.textContent ??
 const vis = id => page.evaluate(i => { const e = document.getElementById(i); return !!e && !e.hidden && e.getClientRects().length > 0; }, id);
 
 // every mission open (set before the page first reads its records)
-await page.evaluateOnNewDocument(() => {
+await page.evaluateOnNewDocument(ids => {
   if (localStorage.getItem('sft-missions')) return;
-  const ids = ['last-light', 'harrow-watch', 'wasp-season', 'salt-road', 'midnight-hold', 'cold-morning', 'long-shadows'];
   localStorage.setItem('sft-missions', JSON.stringify(Object.fromEntries(ids.map(id => [id, { cleared: true, rank: 'C', score: 1, time: 200, fast: 200 }]))));
-});
+}, MISSIONS.map(m => m.id));
 await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=smooth`, { waitUntil: 'load' });
 await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 240000 });
 console.log(`     the page was ready after ${Math.round((Date.now() - t00) / 1000)} s`);

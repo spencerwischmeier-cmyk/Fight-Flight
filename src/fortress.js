@@ -107,6 +107,7 @@ export class Fortress {
     if (C.ground) this.pos.y = Math.max(this.pos.y, C.ground(this.pos.x, this.pos.z) + 500);
     this.heading = o.heading != null ? o.heading * DEG : Math.atan2(-_a.x, -_a.z) + 125 * DEG;          // (by itself it comes slantwise across the jet's bows, its side to be seen)
     this.route = (o.route ?? []).filter(p => Number.isFinite(p?.x) && Number.isFinite(p?.z)).map(p => new THREE.Vector3(p.x, p.y ?? this.pos.y, p.z));
+    this.opens = o.opens ?? OPENS; this.dive = o.dive ?? 9;          // (a mission may keep the core shut until it calls unfold(), and say how fast the ship may sink)
     this.leg = 0; this.loop = o.loop !== false; this.arrived = false; this.height = this.pos.y; this.top = o.speed ?? 90; this.speed = this.top; this.bank = 0; this.pitch = 0;
     this.silent = o.radio === false; this.said = 0;
     this.hot = !o.calm; this.drones = !!o.drones; this.droneT = 25; this.flakT = 2; this.crewT = 0; this.open = 0; this.dish = 0; this.age = 0; this.smokeT = 0; this.pops = [];
@@ -177,7 +178,7 @@ export class Fortress {
     } else if (!this.arrived) turn = 0.55;          // (nowhere to go: a circle of about four kilometres)
     if (engines <= 2) aimY = Math.min(aimY, 1100);
     if (C.ground) for (const s of [0, 1200, 2600]) aimY = Math.max(aimY, C.ground(this.pos.x + this.fwd.x * s, this.pos.z + this.fwd.z * s) + 450);          // (never into a hill)
-    const rate = turn * TURN * (0.4 + 0.6 * pull), climb = clamp((aimY - this.pos.y) * 0.05, -9, 11);
+    const rate = turn * TURN * (0.4 + 0.6 * pull), climb = clamp((aimY - this.pos.y) * 0.05, -(this.dive ?? 9), 11);
     this.heading = wrapPi(this.heading + rate * dt);
     let lean = 0; for (const e of this.slots) if (e.fort.kind === 'engine' && !e.alive) lean -= Math.sign(e.fort.at[0]) * 2.2 * DEG;
     const sway = Math.sin(this.age * 0.23) * 0.5 * DEG;
@@ -379,18 +380,22 @@ export class Fortress {
     C.toast(`${k.name} destroyed${left ? `: ${left} left` : ''}`, 'good');
     C.emit('fortress:part', { kind: p.kind, left, health: this.health, by, part: e });
     let gone = 0; for (const s of this.slots) if (!s.alive) gone += s.k.worth;
-    if (this.phase === 'armoured' && gone < OPENS) {
+    if (this.phase === 'armoured' && gone < (this.opens ?? OPENS)) {
       if (p.kind === 'radar') this._say('fwRadar', 0.8); else if (p.kind === 'engine' && left === 5) this._say('fwEngine', 0.8); else if (p.kind === 'engine' && left === 3) this._say('fwCapt2', 1); else if (this.burning.length === 6) this._say('fwHalf', 1, 4);
     }
-    if (this.phase === 'armoured' && gone >= OPENS) {
-      this.phase = 'open';
-      const core = this.slots[CORE]; core.alive = true; core.spLock = 0; core.hp = core.maxHp = Math.round(core.k.armour * C.level.armour); this._ride(core);
-      if (!C.picked || !C.target) { C.target = core; C.lock = 0; C.locked = false; }
-      C.explode(core.pos, 1.6);
-      C.toast('The core is open: hit it from above', 'good');
-      C.emit('fortress:phase', { phase: 'open', fortress: this });
-      this._say('fwOpen', 0.6, 7);
-    }
+    if (this.phase === 'armoured' && gone >= (this.opens ?? OPENS)) this.unfold();
+  }
+  // The leaves over its core swing up (by themselves when enough of it is gone, or when a mission says so).
+  unfold() {
+    if (this.phase !== 'armoured') return;
+    const C = this.C;
+    this.phase = 'open';
+    const core = this.slots[CORE]; core.alive = true; core.spLock = 0; core.hp = core.maxHp = Math.round(core.k.armour * C.level.armour); this._ride(core);
+    if (!C.picked || !C.target) { C.target = core; C.lock = 0; C.locked = false; }
+    C.explode(core.pos, 1.6);
+    C.toast('The core is open: hit it from above', 'good');
+    C.emit('fortress:phase', { phase: 'open', fortress: this });
+    this._say('fwOpen', 0.6, 7);
   }
   // Its core is gone: every gun falls silent, its lights go out, and its back breaks.
   _break(how, by) {

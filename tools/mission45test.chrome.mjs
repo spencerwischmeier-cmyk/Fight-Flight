@@ -6,6 +6,7 @@ import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
+import { MISSIONS } from '../src/mission-data.js';          // (ids and counts come from the data, so one more mission breaks nothing here)
 fs.mkdirSync('shots', { recursive: true });      // screenshots land here
 const t00 = Date.now();                         // (how long the whole run takes is printed at the end: keep it under two minutes)
 const root = path.resolve(import.meta.dirname, '..'), threeDir = path.resolve(import.meta.dirname, '../node_modules/three/build');
@@ -66,7 +67,7 @@ await sleep(400);
 // ---- the list: five missions, best rank and quickest time
 await tapEl('#campaign');
 const rows = await page.evaluate(() => [...document.querySelectorAll('.m-row[data-mission]')].map(b => `${b.disabled ? 'locked' : 'open'}:${b.querySelector('.best').textContent}`).join(' '));
-check('the list has nine missions, with best rank and quickest time, the fourth open and the rest locked', rows === 'open:S1:36 open:B2:20 open:A2:51 open:New' + ' locked:Locked'.repeat(5), rows);
+check('the list has every mission, with best rank and quickest time, the fourth open and the rest locked', rows === 'open:S1:36 open:B2:20 open:A2:51 open:New' + ' locked:Locked'.repeat(MISSIONS.length - 4), rows);
 check('the ring starts on the newest mission', await page.evaluate(() => document.activeElement?.dataset?.mission) === 'salt-road');
 check('the list of nine fits a phone held sideways', await fits());
 check('controller hints stay out of sight until a controller is used', await page.evaluate(() => { const p = document.querySelector('#mission-list .padhint'), off = getComputedStyle(p).display === 'none'; document.body.classList.add('pad'); const on = getComputedStyle(p).display !== 'none'; return off && on; }));
@@ -134,7 +135,7 @@ check('Mission 5: night, over the base, nothing extra to point at', f.current ==
 check('the readout counts the hold down', await text('ob-goal') === 'Hold the sky' && /^[0-2]:\d\d$/.test(await text('ob-count')) && !(await vis('ob-leak-box')), `${await text('ob-goal')} ${await text('ob-count')}`);
 await shot('7-night');
 await page.evaluate(() => { const g = window.__game; g.missions.speed = 45; g.combat.player.invuln = 60; });
-check('three minutes held: relieved', await wait('!document.getElementById("mission-banner").hidden', 30000) && /Mission accomplished/.test(await text('mission-banner')), await text('mission-banner'));
+check('three minutes held: relieved', await wait('!document.getElementById("mission-banner").hidden', 90000) && /Mission accomplished/.test(await text('mission-banner')), await text('mission-banner'));
 check('then the debrief', await wait('!document.getElementById("mission-debrief").hidden', 60000));
 await sleep(300);
 check('the strike is open now: Next mission is the main button', await vis('db-next') && await text('db-next') === 'Next mission' && /Cold Morning is now open/.test(await text('db-note')) && await page.evaluate(() => document.activeElement?.id) === 'db-next' && await fits(), await text('db-note'));

@@ -10,9 +10,11 @@ These files in `src/`, and the `zone: missions` part of `index.html`:
 | `missions.js` | The page's side: mission list, briefing, debrief, the closing screen, the objective readout, music, and the wiring into the fight (sending groups, convoys and ground targets in, hearing what was shot down, sunk, destroyed or got through, telling the display where to point). |
 | `mission-convoy.js` | The transports of an escort: their line across the sea, how they fly, and the enemy flights that go for them. |
 | `mission-low.js` | A low run: how sure the radars are of the jet (`Watch`), and putting ground targets to sleep and waking them. |
+| `mission-fortress.js` | The hunt for the Nightwharf (`Hunt`): its echo in the cloud, when it sinks and opens, what is under it as it falls, its checkpoints. |
+| `mission-daily.js` | The daily sortie: a mission made from the date, and its record (best, streak, pay). |
 | `mission-proving.js`, `mission-gates.js` | The proving flights (below). |
 
-## The nine missions
+## The ten missions
 
 1. **Last Light** (Sable Reach, dusk): a first dogfight. Two scout drones, four fighters in pairs, then an ace with
    two escorts. 9:00 limit.
@@ -47,6 +49,39 @@ These files in `src/`, and the `zone: missions` part of `index.html`:
    down two of the five between them and then go home (see "Friends").
 8. **Slow Freight** (Harrow, dawn, round 9): an escort. See "The escort" below.
 9. **Low Tide** (Kiln Head, overcast, round 9): a low run. See "The low run" below.
+
+10. **Nightwharf** (the open sea north of Harrow, storm, round 10): the hunt for the flying fortress. See below.
+
+## The hunt (Mission 10, round 10)
+
+Seven parts, each after the first with a checkpoint: `find`, `parts` (four guns or launchers), `parts` (three engines), `drop`, `core`,
+`clear`, `reach` (home). The ship, its guns, its fall and most of what is said of it are the fight's (`src/fortress.js`, docs/MODELS-ENEMY.md);
+`Hunt` in `src/mission-fortress.js` is the mission's side. `game.missions.hunt` is `{ state: 'hidden' | 'up' | 'falling' | 'down', facts, gone, at }`.
+
+- *Found, not given.* Until the jet is within `fort.seen` (4,600 m) there is no ship in the fight at all, only an echo every five seconds that is wrong
+  by up to 30% of the distance. The news `'lightning'` within 15 km puts it right for six seconds. Then the real one is sent in with its tower
+  just clear of the cloud (1,760 m) and climbs to `fort.y`.
+- *What a part asks of it* (a phase's `fort`): `{ drones: n }` pairs from its hangar, `{ sink: true }` down to `fort.deep` at up to `fort.dive` m/s,
+  `{ open: true }` the core. It is sent in with `opens: Infinity`, so shooting more of it away than asked never opens the core early. `fort.soft` is the share
+  of the usual armour each kind of part has here.
+- *The core can be locked through cloud* (`e.bright`, one word in `combat._targeting`). Without it the last part took the stand-ins two to twenty minutes: a jet
+  turning at 420 m/s is carried up into the cloud 250 m above the ship.
+- *Under it.* From 3.5 s into the fall, within 170 m of its middle and below it, or near where it lands, costs 60 once in four seconds. Never a whole jet.
+- *Home.* The phase's `sky: 'dawn'` changes the sky behind a pale veil (`#m-veil`, one element the browser fades: 1.3 s up, the sky changed at 1.5 s, 2.6 s down);
+  it was worked out while the ship sank (`prepareSky`). `least: 22` keeps the part from being over before the light is seen.
+- *Flown*: the table under Score. About 5 minutes for the sharp stand-in, 7 for the fair one, 11 for the slow one on Normal.
+
+## The daily sortie (round 10)
+
+`dailyFor(key)` makes a mission from the date (`dayKey()`, the player's own calendar): a job (sweep, bombers, convoy, strike, hold), a place, a sky, a name and one
+rule (`TWISTS`): guns and rockets only, no flares, one load of missiles, low fuel (a clock), one life, aces, and a jammer when `game.arsenal.kinds` has one.
+Its id is `'daily'`; it goes through `MissionRun`, the readout and the debrief as any mission, but never into the campaign's record. `holdRule` in
+`missions.js` keeps the player to the rule every frame. Changing the order of anything in `mission-daily.js` changes every day's sortie: harmless, but two
+players on different versions would fly different ones. `?day=2026-12-31` flies another day's.
+- Kept under `game.store` key `daily`: `{ day, best, rank, time, level, tries, won, last, streak, longest, days }`. The first win of a day pays
+  300 credits and 100 for each day running (up to 1,000 in all) on top of what the hangar pays for a won mission.
+- `game.missions.daily`: `{ mission, key, today, streak, longest, days }`; `game.missions.start('daily')`; `'mission:end'` carries `daily` (the date, or null).
+- On screen it is the first row of the campaign list (`data-daily`, not `data-mission`, so nothing that counts missions counts it).
 
 ## The escort (Mission 8, round 9)
 
@@ -99,7 +134,7 @@ out past Gull Rocks. Three phases: `{ type: 'reach', within }`, `{ type: 'target
 
 ## Checkpoints (round 9)
 
-Missions with `checkpoints: true` (4 to 9) note how things stood as each phase after the first began, and inside a long
+Missions with `checkpoints: true` (4 to 10) note how things stood as each phase after the first began, and inside a long
 phase at each of its `checks` (Midnight Hold: 90 s). `run.checkpoint` is `{ id, phase, at, tally, keep }`: the score so far,
 and what the page wants back (`io.keep`: the ground targets still standing, the posts awake, the transports and their
 armour). Lost past one, the debrief's main button is "From the checkpoint" (`#db-from`), with "From the start" beside it.
@@ -192,7 +227,7 @@ built one it leans furthest toward.
 | `dash`, Speed run | the fastest | `fly.top` | eight gates in a shallow zigzag from Kiln Head out past Gull Rocks, 15 km, noon | 26.6 / 31.5 / 39.5 s | built |
 | `slalom`, Stack slalom | the tightest turner | `fly.turn` | ten gates 560 m apart, 300 m to each side, 340 m up over the sea stacks of The Tines, each 150 m wide, dawn | 43.1 / 47 / 60 s | built |
 | `roll`, Knife edge | the lightest on the stick | `fly.roll` | ten gates 900 m apart in a shallow weave north of Kiln Head, each to be flown banked 50 degrees or more, dusk | 22.8 / 27 / 40 s | built |
-| `range`, The range | the one that carries the most and takes the most | `armour`, `missiles` | eighteen targets in a line: six ships at anchor on the run-in to Kiln Head (cargo and escorts in turn, 900 m apart), then twelve gun and missile sites on the island, all shooting back, overcast, one load of missiles | 250 / 300 / 350 s | built (round 7) |
+| `range`, The range (medals of round 10: see below) | the one that carries the most and takes the most | `armour`, `missiles` | eighteen targets in a line: six ships at anchor on the run-in to Kiln Head (cargo and escorts in turn, 900 m apart), then twelve gun and missile sites on the island, all shooting back, overcast, one load of missiles | 190 / 240 / 320 s | built (round 7) |
 | `strike`, Gun run | (nobody's: the range took its place) | `armour`, `special`, `gun` | six ground targets on Kiln Head, gun and rockets only | none | written, switched off, not one of the four (`ORDER`) |
 
 Whose course is whose (the nine aircraft): speed run Ashwing and Longreach; slalom Switchback and Pennant; knife
@@ -219,6 +254,10 @@ edge Wishbone and Quickthorn; the range Bulwark, Ironbark and Broadleaf (round 7
   (`friends.gone`): otherwise the fight added a notice for each and the pilots called "I am hit". Those words come
   two seconds after the kill (`MissionRun._later`), because the fight's own "sunk" notice follows the kill at once
   and wrote over them.
+
+**The range's medals, measured again (round 10, after the fair missiles of round 9).** Five flights each, slowest heavy, quickest of the others:
+Easy 146 s, 136 s (first jet; the Longreach 140): gold 150, silver 200, bronze 320. Normal 182, 231: gold 190, silver 240, bronze 320. Hard 389, 419: gold 400,
+silver 470, bronze 580. On Easy the first jet and the Longreach make gold too: there is too little armour to tell them from the heavies. The tables below are older.
 
 **The range (round 7): the three heavy aircraft's course.** `COURSES.range` has `ships` (anchored where the data
 puts them, x and z metres from the middle of the island named by `at`: the fight's own ships with no way on) as
@@ -362,7 +401,7 @@ next `'frame'`) the same briefing is put back with the aircraft now chosen. Open
 ## Adding a mission
 
 Add an object to `MISSIONS` in `mission-data.js`. It is locked until the one before it has been cleared. Say its
-`kind` (`'dogfight'`, `'defence'`, `'strike'`, `'hold-out'`, `'escort'` or `'low run'`: `KINDS`), and add its medal (`clear-<id>`) in
+`kind` (`'dogfight'`, `'defence'`, `'strike'`, `'hold-out'`, `'escort'`, `'low run'` or `'hunt'`: `KINDS`), and add its medal (`clear-<id>`) in
 `src/medals.js`: the briefing shows it beside the place, and
 the hangar's medals (`missionKind` in `src/medals.js`, the "All trades" medal) read it rather than guess from the
 first objective, which named the strike on ground targets a dogfight. A phase's
@@ -370,7 +409,7 @@ objective is `{ type: 'destroyAll' }` (everything this phase sends in), `{ type:
 `{ type: 'survive', seconds }`, `{ type: 'protect' }` (every bomber this phase sends is dealt with: shot down, or
 through), `{ type: 'sink' }` (every cargo ship this phase sends is dealt with: sunk, or through) or
 `{ type: 'targets' }` (every ground target the mission has put down so far is destroyed; with `kind: 'radar'`,
-every one of that kind), or the escort's and the low run's (above). Enemies come
+every one of that kind), or the escort's, the low run's and the hunt's (above). Enemies come
 from `groups` (sent on their times, or early once the sky is empty; a `survive` phase keeps to its times) and from
 `reinforce` (top-ups while fewer than `keep` are left; only the last phase of a count stops at exactly the number
 needed). A group of ships is `{ ships: ['escort', 'cargo', 'cargo'], run, side, speed }`; the fight holds six
@@ -454,7 +493,7 @@ because Sundial says the minutes out loud. Turning the level down in the pause m
 - News: `campaign:done { missions, score, time, rank }` (once, when the last mission is first cleared),
   `mission:start { id, name }`, `mission:objective { text, done, total, at }`, and
   `mission:end { id, won, score, rank, kills, friendKills, sunk, wrecked, time, damage, losses, leaks, level, quit, jet, tries, resumed, across,
-  wards, seen }` (`kills`:
+  wards, seen, daily }` (`kills`:
   the player's own; `friendKills`: jets friends shot down, worth nothing; `wrecked`: ground
   targets destroyed; `jet`: the id of the aircraft it was flown in, or null). `quit` is true when the
   player left by the pause menu (Main menu or Restart); such a mission is never `won`.
@@ -474,7 +513,28 @@ row, "Ships sunk"; the arsenal's 300 and 600 are on its own scale, where a fight
 a missile site, 500 a radar and 400 for fuel tanks (their own row, "Targets destroyed"); 250 more for a gun kill; 2,000 for finishing; 10 a second
 under the mission's par time; minus 4 for each point of damage taken, 1,000 for each time shot down and 750 for each
 bomber or cargo ship through; then times the difficulty. A jet a friend shoots down scores nothing (its own row,
-"Shot down by friends", when there are any). Each mission sets the totals needed for S, A and B.
+"Shot down by friends", when there are any). Each mission sets the totals needed for S, A and B, on each level
+(`ranksAt(mission, level)`; one with no numbers for a level uses Normal's by that level's share of the score). 200 to 300 for each part of the flying fortress and
+1,500 for its core ("Parts shot away").
+
+### What the stand-ins make (round 10)
+
+`node tools/missionranks.node.mjs all 5`: for each level, the middle score, the mean time and the five ranks (`-`: lost) of the sharp / fair / slow stand-in.
+The ranks in `mission-data.js` were set from it: S about the middle of the sharp one's flights, A most of the fair one's, B most of the slow one's. The fight moves
+under it: run it again when missiles, flak or armour change.
+
+| Mission | Easy | Normal | Hard |
+| --- | --- | --- | --- |
+| Last Light | 7,384 1:29 AAAAA / 7,336 1:30 AAAAA / 7,216 1:59 BBABA | 9,130 1:39 ASSAS / 8,870 2:03 ABAAA / 8,680 2:45 BBAAB | 11,475 1:39 ASSAS / 11,125 1:55 AAAAA / 10,458 2:54 CCBAA |
+| Harrow Watch | 9,488 1:59 AAAAA / 9,675 2:13 ASBAA / 9,198 2:40 ABBSB | 11,768 2:17 SSSSA / 10,514 2:48 BAABA / 8,364 2:59 BBBCB | 12,010 2:21 SABSA / 12,300 2:57 AAAAB / 9,740 3:20 -BB-B |
+| Wasp Season | 9,280 3:04 AASAB / 9,290 2:46 SSAAA / 8,784 3:37 BBBBA | 11,660 3:03 ASSAS / 10,958 3:12 AAABA / 9,492 4:15 ACBBB | 12,675 3:22 SSAAB / 12,558 3:03 AAAAA / 8,705 4:07 CBBBB |
+| Salt Road | 7,790 1:38 SASAS / 7,258 2:05 AASBA / 5,544 3:46 BBBCC | 8,162 2:20 SSAAA / 6,612 3:15 BBAAA / 2,270 4:54 CCCCB | 8,613 2:42 ASAAA / 4,363 3:30 BA-C- / 0/5 won |
+| Midnight Hold | 8,640 3:02 BSBAA / 8,330 3:02 BSBBA / 8,050 3:02 BBBBC | 9,650 3:02 SAAAA / 9,928 3:03 AAAAA / 6,100 3:05 BBBCC | 12,563 3:04 SAASA / 8,120 3:07 BAAAB / 5,750 3:07 BBBBB |
+| Cold Morning | 7,528 2:40 SAAAS / 7,387 2:54 ABBAA / 7,298 3:05 BBBBB | 9,194 2:46 ABSSA / 9,040 3:03 AASAS / 7,620 3:50 CBBCA | 9,528 3:05 SSSAS / 9,313 3:23 SAASB / 6,930 5:19 BB--- |
+| Long Shadows | 9,912 1:33 SAAAA / 10,160 1:46 SBAAA / 9,848 2:31 CBAAS | 13,760 1:48 SSBSA / 13,010 2:22 AABBA / 11,714 2:50 BBBBA | 15,338 1:56 SAAAA / 13,738 2:34 BBBAA / 12,600 3:36 BBBCC |
+| Slow Freight | 13,040 3:24 SASAA / 13,040 3:24 ASSAA / 12,360 3:24 SBBBB | 16,300 3:24 SSSSS / 15,550 3:24 AASAA / 12,550 3:24 BBCBB | 20,375 3:24 SSSSS / 19,438 3:24 BAAAA / 14,375 3:24 BCBB- |
+| Low Tide | 4,712 2:01 AAAAA / 4,854 1:40 SSSSS / 966 1:40 CCCCC | 5,890 2:01 SSSSS / 5,642 2:04 BAAAA / 540 2:08 CCCCC | 7,113 2:09 SSSAS / 7,020 2:08 AAAAA / 0 2:20 CCC-C |
+| Nightwharf | 10,086 4:09 SSABA / 10,483 5:31 SSSAA / 8,794 7:47 BBBBB | 12,436 5:16 AAAAA / 10,990 7:37 AAAAB / 8,292 11:55 CCCBC | 14,560 6:02 SSASS / 11,100 9:23 AAACB / 6,970 16:32 ---C- |
 
 ## Testing
 
@@ -508,6 +568,10 @@ bomber or cargo ship through; then times the difficulty. A jet a friend shoots d
   - `missionfriendtest.chrome.mjs` (round 6): the relief flight flying in at the end of Midnight Hold, the two
     wingmen joining in Long Shadows, two kills handed to a wingman (off the count, wingmen home, the debrief's
     row), and a proving flight asked for from the hangar leading back to it (`shots/f-*.jpg`).
+- `node tools/missionranks.node.mjs [levels] [flights] [ids | daily:14]` (round 10): every mission flown by three stand-ins (sharp, fair, slow); `PARTS=1` prints how
+  long each part of a mission took and what the damage came from. Not a check: it prints the table the ranks are set from.
+- `node tools/missiontentest.node.mjs [level] [flights]` flies Mission 10; `node tools/missiondailytest.node.mjs` checks the daily sortie and its record.
+  In a browser, both: `missiontentest.chrome.mjs` (`shots/n-*.jpg`).
 - `node tools/missionrangetest.node.mjs` (round 7): the range in plain Node over the real Kiln Head, each aircraft with
   its own missiles and armour: three aircraft by default (the Ironbark makes gold, the first jet and the Pennant do
   not; left alone nothing ends); `all 6` flies all nine six times and prints the table above (gold for the three

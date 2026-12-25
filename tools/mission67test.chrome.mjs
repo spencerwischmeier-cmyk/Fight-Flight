@@ -9,6 +9,7 @@ import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
+import { MISSIONS } from '../src/mission-data.js';          // (ids and counts come from the data, so one more mission breaks nothing here)
 fs.mkdirSync('shots', { recursive: true });      // screenshots land here
 const t00 = Date.now();                         // (how long the whole run takes is printed at the end: keep it under two minutes)
 const root = path.resolve(import.meta.dirname, '..'), threeDir = path.resolve(import.meta.dirname, '../node_modules/three/build');
@@ -58,9 +59,9 @@ const sweep = async (ms = 60000) => {
 
 
 // the first five missions already cleared, so the sixth is open (set before the page first reads its record)
-await page.evaluateOnNewDocument(() => { if (!localStorage.getItem('sft-missions')) localStorage.setItem('sft-missions', JSON.stringify({ 'last-light': { cleared: true, rank: 'S', score: 9100, time: 110, fast: 96 }, 'harrow-watch': { cleared: true, rank: 'B', score: 9300, time: 140 }, 'wasp-season': { cleared: true, rank: 'A', score: 10100, time: 171, fast: 171 }, 'salt-road': { cleared: true, rank: 'C', score: 6900, time: 162, fast: 150 }, 'midnight-hold': { cleared: true, rank: 'A', score: 9700, time: 185, fast: 185 },
-  // (the two after the seventh, won before: so the seventh is the win that finishes the campaign)
-  'slow-freight': { cleared: true, rank: 'A', score: 14000, time: 204, fast: 204 }, 'low-tide': { cleared: true, rank: 'B', score: 4000, time: 130, fast: 130 } })); });
+await page.evaluateOnNewDocument(later => { if (!localStorage.getItem('sft-missions')) localStorage.setItem('sft-missions', JSON.stringify({ 'last-light': { cleared: true, rank: 'S', score: 9100, time: 110, fast: 96 }, 'harrow-watch': { cleared: true, rank: 'B', score: 9300, time: 140 }, 'wasp-season': { cleared: true, rank: 'A', score: 10100, time: 171, fast: 171 }, 'salt-road': { cleared: true, rank: 'C', score: 6900, time: 162, fast: 150 }, 'midnight-hold': { cleared: true, rank: 'A', score: 9700, time: 185, fast: 185 },
+  // (those after the seventh, won before: so the seventh is the win that finishes the campaign)
+  ...later })); }, Object.fromEntries(MISSIONS.slice(7).map(m => [m.id, { cleared: true, rank: 'B', score: 4000, time: 204, fast: 204 }])));
 await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=smooth&mspeed=6`, { waitUntil: 'load' });
 await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 240000 });
 console.log(`     the page was ready after ${Math.round((Date.now() - t00) / 1000)} s`);
@@ -68,10 +69,10 @@ await page.evaluate(async () => { const { on } = await import('/src/game.js'); w
 await sleep(300);
 const sheet = () => page.evaluate(() => { const s = [...document.querySelectorAll('#mission .sheet')].find(x => !x.hidden); const r = s?.getBoundingClientRect(); return r ? `${s.id} ${Math.round(r.top)} to ${Math.round(r.bottom)} of ${innerHeight}` : 'none'; });
 
-// ---- the list: nine missions
+// ---- the list
 await tapEl('#campaign');
 const rows = await page.evaluate(() => [...document.querySelectorAll('.m-row[data-mission]')].map(b => `${b.disabled ? 'locked' : 'open'}:${b.querySelector('.best').textContent}`).join(' '));
-check('the list has nine missions, the sixth open and the seventh locked', rows.startsWith('open:S1:36 open:B2:20 open:A2:51 open:C2:30 open:A3:05 open:New locked:Locked') && rows.split(' ').length === 9, rows);
+check('the list has every mission, the sixth open and the seventh locked', rows.startsWith('open:S1:36 open:B2:20 open:A2:51 open:C2:30 open:A3:05 open:New locked:Locked') && rows.split(' ').length === MISSIONS.length, rows);
 check('the ring starts on the newest mission', await page.evaluate(() => document.activeElement?.dataset?.mission) === 'cold-morning');
 check('the list of nine fits a phone held sideways', await fits(), await sheet());
 check('every row is tall enough for a thumb', await page.evaluate(() => [...document.querySelectorAll('.m-row[data-mission]')].every(b => b.getBoundingClientRect().height >= 44)));
@@ -139,7 +140,7 @@ check('the debrief leads on to the campaign report', await vis('db-next') && awa
 // ---- the closing screen
 await tapEl('#db-next');
 const endText = await text('mission-end');
-check('the closing screen: Sundial, the overall rank, the totals and a line for each mission', await vis('mission-end') && /Sundial/.test(endText) && /Overall rank/.test(endText) && /points/.test(await text('end-total')) && await page.evaluate(() => document.getElementById('end-table').children.length) === 45 && /Last Light/.test(endText) && /Long Shadows/.test(endText), endText.slice(0, 300));
+check('the closing screen: Sundial, the overall rank, the totals and a line for each mission', await vis('mission-end') && /Sundial/.test(endText) && /Overall rank/.test(endText) && /points/.test(await text('end-total')) && await page.evaluate(() => document.getElementById('end-table').children.length) === MISSIONS.length * 5 && /Last Light/.test(endText) && /Long Shadows/.test(endText), endText.slice(0, 300));
 check('the overall rank is the lowest of them all', await text('end-letter') === 'C', await text('end-letter'));
 check('the closing screen fits a phone held sideways', await fits(), await sheet());
 await shot('10-end');

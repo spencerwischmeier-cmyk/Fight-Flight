@@ -8,6 +8,7 @@ import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
+import { MISSIONS } from '../src/mission-data.js';          // (ids and counts come from the data, so one more mission breaks nothing here)
 fs.mkdirSync('shots', { recursive: true });      // screenshots land here
 const t00 = Date.now();                         // (how long the whole run takes is printed at the end: keep it under two minutes)
 const root = path.resolve(import.meta.dirname, '..'), threeDir = path.resolve(import.meta.dirname, '../node_modules/three/build');
@@ -86,7 +87,7 @@ await shot('1-title');
 await tapEl('#campaign'); s = await look();
 check('Campaign opens the mission list over the title scene', s.panel && s.list && !s.start && !s.flying, JSON.stringify(s));
 check('the briefing music is chosen for the mission list', s.scene === 'brief', s.scene);
-check('nine missions: the first open, the others locked', s.rows.join(' ') === 'open:New' + ' locked:Locked'.repeat(8), s.rows.join(' '));
+check('every mission: the first open, the others locked', s.rows.join(' ') === 'open:New' + ' locked:Locked'.repeat(MISSIONS.length - 1), s.rows.join(' '));
 check('the focus starts on the first mission', s.focus === 'last-light', s.focus);
 check('the list fits the screen', s.sheet && s.sheet[0] >= 0 && s.sheet[1] <= s.sheet[2], JSON.stringify(s.sheet));
 await shot('2-list');

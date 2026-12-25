@@ -1137,7 +1137,7 @@ export class Combat {
     const A = this.aim, reach = A.lock === 'none' ? 0 : A.range;
     // (targetHidden is cloud, which the display and the radio call by name; targetLand is a hill in the way)
     const near = dist < reach * 1.5;
-    this.targetHidden = near && this.world.cloudBetween(P.pos, t.pos) > 1.1;
+    this.targetHidden = near && !t.bright && this.world.cloudBetween(P.pos, t.pos) > 1.1;          // (bright: Mission 10's burning core shows through the cloud)
     this.targetLand = near && !this.targetHidden && !!this.landBetween?.(P.pos, this._top(t));
     const can = !P.dead && dist < reach && cos > Math.cos(this.locked ? A.keep : A.cone) && !this.targetHidden && !this.targetLand;
     this.lock = clamp(this.lock + (can ? dt / A.time : -dt * 2.5), 0, 1);

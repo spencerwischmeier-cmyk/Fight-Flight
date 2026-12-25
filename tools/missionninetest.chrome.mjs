@@ -6,6 +6,7 @@ import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
+import { MISSIONS } from '../src/mission-data.js';          // (ids and counts come from the data, so one more mission breaks nothing here)
 fs.mkdirSync('shots', { recursive: true });      // screenshots land here
 const t00 = Date.now();                         // (how long the whole run takes is printed at the end: keep it under two minutes)
 const root = path.resolve(import.meta.dirname, '..'), threeDir = path.resolve(import.meta.dirname, '../node_modules/three/build');
@@ -37,7 +38,7 @@ const wait = (js, ms = 90000) => page.waitForFunction(js, { timeout: ms }).then(
 const vis = id => page.evaluate(i => { const e = document.getElementById(i); return !!e && !e.hidden && e.getClientRects().length > 0; }, id);
 const text = id => page.evaluate(i => document.getElementById(i)?.textContent ?? '', id);
 const fits = () => page.evaluate(() => { const s = [...document.querySelectorAll('#mission .sheet')].find(x => !x.hidden); if (!s) return false; const r = s.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight + 1 && r.left >= 0 && r.right <= innerWidth + 1; });
-const IDS = ['last-light', 'harrow-watch', 'wasp-season', 'salt-road', 'midnight-hold', 'cold-morning', 'long-shadows', 'slow-freight', 'low-tide'];
+const IDS = MISSIONS.map(m => m.id);
 const level = () => page.evaluate(() => { const l = window.__game.arsenal?.level; return (typeof l === 'string' ? l : l?.id) ?? null; });
 const box = id => page.evaluate(i => { const e = document.getElementById(i), r = e.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right), h: Math.round(r.height), hidden: e.hidden, text: e.textContent, opacity: +getComputedStyle(e).opacity, seen: getComputedStyle(e).visibility !== 'hidden' }; }, id);
 const over = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
@@ -52,9 +53,9 @@ const small = () => page.setViewport({ width: 667, height: 375, deviceScaleFacto
 const sheet = () => page.evaluate(() => { const x = [...document.querySelectorAll('#mission .sheet')].find(e => !e.hidden), r = x?.getBoundingClientRect(); return r ? `${x.id} ${Math.round(r.top)}..${Math.round(r.bottom)} of ${innerHeight}` : 'none'; });
 await sleep(300);
 
-// ---- the list and the report, nine missions long
+// ---- the list and the report
 await tapEl('#campaign');
-check('the list holds nine missions and the proving flights', await page.evaluate(() => document.querySelectorAll('.m-row').length) === 10);
+check('the list holds every mission', await page.evaluate(() => document.querySelectorAll('.m-row[data-mission]').length) === MISSIONS.length);
 check('it fits a phone held sideways', await fits(), await sheet());
 check('every row is tall enough for a thumb', await page.evaluate(() => [...document.querySelectorAll('.m-row')].every(b => b.getBoundingClientRect().height >= 44)));
 await shot('1-list');
@@ -62,7 +63,7 @@ await small();
 check('and the smallest phone', await fits(), await sheet());
 await shot('2-list-small');
 await tapEl('#list-end');
-check('the campaign report lists all nine, and fits the smallest phone', await fits() && await page.evaluate(() => document.getElementById('end-table').children.length) === 45 && /nine missions/.test(await text('end-sub')), await sheet());
+check('the campaign report lists them all, and fits the smallest phone', await fits() && await page.evaluate(() => document.getElementById('end-table').children.length) === MISSIONS.length * 5 && / missions$/.test(await text('end-sub')), await sheet());
 await shot('3-report-small');
 await sideways();
 check('and the ordinary one', await fits(), await sheet());

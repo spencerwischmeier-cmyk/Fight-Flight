@@ -32,7 +32,7 @@ export function limits(mission, level) {
   const id = LEVELS[level] ? level : 'normal', L = LEVELS[id];
   return {
     level: id, score: L.score,
-    lives: (mission.lives ?? 2) + L.lives,
+    lives: mission.lives === 0 ? 0 : (mission.lives ?? 2) + L.lives,       // (one life is one life, on Easy too)
     time: mission.time ? Math.round(mission.time * L.time) : 0,
     leaks: mission.leaks ? Math.max(1, mission.leaks + L.leaks) : 0,
   };
@@ -111,13 +111,25 @@ export const OBJECTIVES = {
   },
   // come within `within` metres of the mission's place, or get `beyond` metres away from it. facts.range is how
   // far off the jet is over the ground; the readout counts the kilometres down.
-  reach: (o, st, f) => answer(0, 0, !f?.dead && (f?.range ?? Infinity) <= o.within, undefined, undefined, Math.max(0, (f?.range ?? 0) - o.within)),
+  reach: (o, st, f) => answer(0, 0, !f?.dead && st.time >= (o.least ?? 0) && (f?.range ?? Infinity) <= o.within, undefined, undefined, Math.max(0, (f?.range ?? 0) - o.within)),
+  // the flying fortress (src/mission-fortress.js; facts.fort is what it says of itself). find: it has been found in the
+  // cloud (what is shown is how far off its echo is). parts: so many of these `kinds` are gone, over the whole
+  // mission and whoever did it. drop: it has sunk under `below` metres. core: its core is gone (tenths of it shot away
+  // are counted). clear: it is in the sea, and the player is in the air (the seconds shown are its fall's).
+  find: (o, st, f) => answer(0, 0, !!f?.fort && f.fort.state !== 'hidden', undefined, undefined, f?.fort?.echo ?? 0),
+  parts: (o, st, f) => { let n = 0; for (const k of o.kinds) n += f?.fort?.gone[k] ?? 0; return answer(Math.min(n, o.count), o.count, n >= o.count || broken(f)); },
+  drop: (o, st, f) => answer(0, 0, !!f?.fort && (broken(f) || f.fort.high <= o.below), undefined, undefined, Math.max(0, (f?.fort?.high ?? 0) - o.below)),
+  core: (o, st, f) => answer(f?.fort ? Math.min(10, Math.floor((1 - f.fort.core) * 10)) : 0, 10, !!f?.fort && broken(f)),
+  clear: (o, st, f) => answer(0, 0, f?.fort?.state === 'down' && !f.dead, f?.fort?.left ?? 0),
   escape: (o, st, f) => answer(0, 0, !f?.dead && (f?.range ?? 0) >= o.beyond, undefined, undefined, Math.max(0, o.beyond - (f?.range ?? 0))),
 };
 // Metres still to go as the readout says it: whole tenths under three kilometres, halves further off.
 export const km = m => `${(m < 3000 ? Math.ceil(m / 100) / 10 : Math.round(m / 500) / 2).toFixed(1)} km`;
 
-const TALLIED = ['time', 'kills', 'gunKills', 'killPoints', 'friendKills', 'friendSunk', 'friendWrecks', 'sunk', 'shipPoints', 'wrecked', 'sitePoints', 'damage', 'losses', 'leaks', 'wards', 'wardsLost', 'seen', 'unseen'];
+const broken = f => f?.fort?.state === 'falling' || f?.fort?.state === 'down';
+// Parts that keep to the times they give for sending enemies in, though the sky be empty: something else sets their pace.
+const PACED = { survive: true, escort: true, find: true, parts: true, drop: true, core: true, clear: true };
+const TALLIED = ['parts', 'partPoints', 'friendParts', 'time', 'kills', 'gunKills', 'killPoints', 'friendKills', 'friendSunk', 'friendWrecks', 'sunk', 'shipPoints', 'wrecked', 'sitePoints', 'damage', 'losses', 'leaks', 'wards', 'wardsLost', 'seen', 'unseen'];
 // One flight of one mission. `io` is how it acts on the game; every part of it is optional:
 //   spawn(group)      send in a group of enemies; returns how many actually went in (the sky can be full)
 //   ships(group)      put a group's ships on the sea ({ ships: [kinds], run, side, speed })
@@ -150,6 +162,7 @@ export class MissionRun {
     this.sunk = 0; this.shipPoints = 0;     // ships are counted apart from jets
     this.sites = 0; this.placed = {};       // ground targets put down so far, in all and of each kind
     this.wrecked = 0; this.sitePoints = 0;  // and those destroyed
+    this.parts = 0; this.partPoints = 0; this.friendParts = 0;       // pieces of the flying fortress shot away: the player's, their points, and a friend's
     this.damage = 0; this.losses = 0;
     this.wards = 0; this.wardsLost = 0;     // the transports of an escort: how many set out, and how many were shot down
     this.seen = 0; this.unseen = false;     // a low run: times a radar got a good look at the jet, and whether the target was reached without one
@@ -179,6 +192,12 @@ export class MissionRun {
     if (this.over) return;
     this.wardsLost++;
     if (left > 0) this.io.notice?.({ kind: 'bad', toast: `${name} is down: ${left} left`, say: this.mission.calls?.ward });
+  }
+
+  // A part of the flying fortress was shot away. (What the objective counts is the ship's own tally: facts.fort.gone.)
+  part(points, by = null) {
+    if (this.over) return;
+    if (by) { this.friendParts++; this._share(); } else { this.parts++; this.partPoints += points; }
   }
 
   // A radar has had a good look at the jet.
@@ -313,6 +332,8 @@ export class MissionRun {
       return;
     }
     if (ph.wake) this.io.wake?.();
+    if (ph.fort) this.io.fort?.(ph.fort);
+    if (ph.sky) this.io.sky?.(ph.sky);
     if (!this.resumed || this.checkpoint?.phase !== i) this._mark();
     if (ph.start) this.io.notice?.({ kind: 'info', ...ph.start });
   }
@@ -322,7 +343,7 @@ export class MissionRun {
   // sky is thinner than the phase wants it.
   _send(dt, ph, st, facts) {
     let alive = facts.alive;
-    const early = ph.objective.type !== 'survive' && ph.objective.type !== 'escort';      // (the transports set the pace of an escort)
+    const early = !PACED[ph.objective.type];      // (the transports set the pace of an escort)
     st.fresh = false;
     st.clear = alive === 0 ? st.clear + dt : 0;
     while (st.pending.length && (st.pending[0].at <= st.time || (early && st.clear > 1.5 && st.time > 0.1))) {
@@ -385,7 +406,7 @@ export class MissionRun {
   }
 
   _tally(won) {
-    return { won, time: this.time, kills: this.kills, friendKills: this.friendKills, friendSunk: this.friendSunk, friendWrecks: this.friendWrecks, gunKills: this.gunKills, killPoints: this.killPoints, sunk: this.sunk, shipPoints: this.shipPoints, wrecked: this.wrecked, sitePoints: this.sitePoints, damage: this.damage, losses: this.losses, leaks: this.leaks, level: this.lim.level, wards: this.wards, wardsLost: this.wardsLost, across: won ? this.wards - this.wardsLost : 0, seen: this.seen, unseen: this.unseen, resumed: this.resumed };
+    return { won, time: this.time, kills: this.kills, friendKills: this.friendKills, friendSunk: this.friendSunk, friendWrecks: this.friendWrecks, gunKills: this.gunKills, killPoints: this.killPoints, sunk: this.sunk, shipPoints: this.shipPoints, wrecked: this.wrecked, sitePoints: this.sitePoints, damage: this.damage, losses: this.losses, leaks: this.leaks, level: this.lim.level, wards: this.wards, wardsLost: this.wardsLost, across: won ? this.wards - this.wardsLost : 0, seen: this.seen, unseen: this.unseen, parts: this.parts, partPoints: this.partPoints, friendParts: this.friendParts, resumed: this.resumed };
   }
 
   _end(won, why) {
@@ -411,7 +432,7 @@ export function score(mission, t) {
   const damage = -Math.round(t.damage) * SCORE.damage, losses = -t.losses * SCORE.loss, leaks = -(t.leaks ?? 0) * SCORE.leak;
   const ships = t.shipPoints ?? 0, sites = t.sitePoints ?? 0;
   const across = (t.across ?? 0) * SCORE.ward, low = !!mission.low, seen = low ? -(t.seen ?? 0) * SCORE.seen : 0, unseen = low && t.unseen ? SCORE.unseen : 0;
-  const sub = Math.max(0, t.killPoints + ships + sites + gun + clear + quick + across + seen + unseen + damage + losses + leaks);
+  const sub = Math.max(0, t.killPoints + ships + sites + (t.partPoints ?? 0) + gun + clear + quick + across + seen + unseen + damage + losses + leaks);
   const L = LEVELS[t.level] ?? LEVELS.normal, total = Math.round(sub * L.score);
   const rows = [
     ['Enemies shot down', String(t.kills), t.killPoints],
@@ -428,6 +449,8 @@ export function score(mission, t) {
   if (t.friendWrecks) rows.splice(1, 0, ['Destroyed by friends', String(t.friendWrecks), 0]);
   if (mission.convoy) rows.splice(1, 0, ['Transports across', `${t.across ?? 0} of ${t.wards || mission.convoy.n}`, across]);
   if (low) rows.splice(1, 0, ['Seen by radar', t.seen ? `${t.seen} ${t.seen === 1 ? 'time' : 'times'}` : t.unseen ? 'Never' : 'No', seen + unseen]);
+  if (t.friendParts) rows.splice(1, 0, ['Parts shot away by friends', String(t.friendParts), 0]);
+  if (mission.fort) rows.splice(1, 0, ['Parts shot away', String(t.parts ?? 0), t.partPoints ?? 0]);
   if (mission.leaks) rows.push([leakWords(mission).row, String(t.leaks ?? 0), leaks]);
   if (L.score !== 1) rows.push([`${L.name} difficulty`, `x${L.score}`, total - sub]);
   return { total, rows };
@@ -435,10 +458,15 @@ export function score(mission, t) {
 
 // S, A, B or C for a mission that was won; null for one that was not. One taken up again from a checkpoint
 // (`resumed`) is an A at best: an S is the whole of it in one go.
-export function rank(mission, total, won, resumed = false) {
+export function rank(mission, total, won, resumed = false, level = 'normal') {
   if (!won) return null;
-  const r = mission.ranks ?? {};
+  const r = ranksAt(mission, level);
   return !resumed && total >= (r.S ?? Infinity) ? 'S' : total >= (r.A ?? Infinity) ? 'A' : total >= (r.B ?? Infinity) ? 'B' : 'C';
+}
+// What each rank takes at a level: the mission's own numbers for it, or Normal's by the level's share of the score.
+export function ranksAt(mission, level = 'normal') {
+  const r = mission.ranks ?? {}, k = LEVELS[level]?.score ?? 1;
+  return level === 'normal' || !LEVELS[level] ? r : r[level] ?? { S: r.S * k, A: r.A * k, B: r.B * k };
 }
 
 const better = (a, b) => (a && (!b || RANKS.indexOf(a) < RANKS.indexOf(b)) ? a : b);
