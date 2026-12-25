@@ -69,9 +69,10 @@ const POSES = {
     set(P.L, 0.06, 0.12, 0.22); set(P.R, 0.04, 0.12, 0.26); set(P.A, 0.05 + 0.02 * w, -0.06, 0.09); set(P.B, -0.02, -0.05, 0.09);
   },
   hips() { set(P.L, -0.35, 0.55, 0.9, -1.25); set(P.R, -0.35, 0.55, 0.9, -1.25); },
-  wands(t, k) { const s = Math.sin(t * 3.1 + k); set(P.L, 0.12, 1.35, 0, 1.15 + 0.62 * s); set(P.R, 0.12, 1.35, 0, 1.15 + 0.62 * s); P.lean = -0.02; },
+  // beckons with both wands; once the aircraft rolls (`seen` goes to 1) one arm points the way down the runway and the other drops
+  wands(t, k, far, seen) { const s = Math.sin(t * 3.1 + k), w = 1 - seen; set(P.L, 0.12, 1.35 + 0.17 * seen, 0, (1.15 + 0.62 * s) * w); set(P.R, 0.12 * w, 1.35 * w + 0.16 * seen, 0.2 * seen, (1.15 + 0.62 * s) * w); P.lean = -0.02; P.hy -= 0.7 * seen; },
   signal(t, k) { const s = smooth(-0.3, 0.5, Math.sin(t * 0.8 + k)); set(P.L, 0.1, 0.3 + 1.2 * s, 0.2, 0.3 + 0.9 * s); set(P.R, 0.1, 0.3 + 1.2 * s, 0.2, 0.3 + 0.9 * s); },
-  thumb(t, k) { const s = smooth(-0.55, -0.1, Math.sin(t * 0.7 + k)); set(P.R, 0.1 + 1.75 * s, 0.15, 0.3 + 0.35 * s); P.lean = -0.05 * s; P.hy = -0.1; },
+  thumb(t, k, far, seen) { const s = smooth(-0.55, -0.1, Math.sin(t * 0.7 + k)); set(P.R, 0.1 + 1.45 * s, 0.15, 0.3 + 0.25 * s); P.lean = -0.05 * s; P.hy = -0.1; if (seen > 0) POSES.salute(t, k, far, seen); },
   watch(t, k) { set(P.R, 1.5, 0.5, 1.9, -0.45); P.hp = 0.12; P.hy = 0.5 * Math.sin(t * 0.25 + k); set(P.L, 0, 0.35, 0.6, -0.9); },      // a hand over the eyes
   glasses() { set(P.R, 1.25, 0.35, 1.95, -0.35); set(P.L, 1.25, 0.35, 1.95, -0.35); P.hp = 0.1; },
   point(t, k) { const s = smooth(-0.2, 0.3, Math.sin(t * 0.5 + k)); set(P.R, 0.2 + 1.35 * s, 0.25, 0.25 - 0.15 * s); P.twist = -0.15 * s; },
@@ -82,7 +83,7 @@ const POSES = {
   kneel(t, k) { const s = 0.12 * Math.sin(t * 2.4 + k); P.y = 0.49; P.lean = -0.28; set(P.A, 1.52, -1.5, 0.12); set(P.B, 0.06, -1.98, 0.1); set(P.L, 1.0 + s, 0.05, 0.5); set(P.R, 1.1 - s, 0.08, 0.6 - s); P.hp = -0.12; },
   // two who greet the aircraft that goes by: they do nothing much until it is near (`seen` 0 to 1)
   wave(t, k, far, seen) { const s = Math.sin(t * 6.2 + k); P.R[0] += (0.25 - P.R[0]) * seen; P.R[1] += (2.35 - P.R[1]) * seen; P.R[2] += (0.1 - P.R[2]) * seen; P.R[3] = (0.35 + 0.42 * s) * seen; P.lean += 0.02 * s * seen; set(P.L, -0.35 * seen + 0.05, 0.12 + 0.43 * seen, 0.2 + 0.7 * seen, -1.25 * seen); },
-  salute(t, k, far, seen) { P.R[0] += (0.55 - P.R[0]) * seen; P.R[1] += (1.35 - P.R[1]) * seen; P.R[2] += (0.75 - P.R[2]) * seen; P.R[3] = -2.05 * seen; },
+  salute(t, k, far, seen) { [2.0, 0.8, 2.4, -0.6].forEach((x, i) => { P.R[i] += (x - P.R[i]) * seen; }); P.hp += 0.04 * seen; },
   walk(t, k, far) {                                          // `far`: metres walked, so that feet do not slide
     const a = far / 0.74 * Math.PI, s = Math.sin(a), c = Math.cos(a); P.y = HIP - 0.006 - 0.018 * Math.cos(2 * a); P.lean = -0.045; P.twist = 0.07 * s; P.hy = 0.25 * Math.sin(t * 0.4 + k); P.hp = 0;
     set(P.A, 0.40 * s + 0.04, -0.12 - 0.75 * Math.max(0, c) * (0.6 - 0.4 * s), 0.02); set(P.B, -0.40 * s + 0.04, -0.12 - 0.75 * Math.max(0, -c) * (0.6 + 0.4 * s), 0.02); set(P.L, -0.42 * s, 0.08, 0.28 + 0.12 * -s); set(P.R, 0.42 * s, 0.08, 0.28 + 0.12 * s);
@@ -128,8 +129,8 @@ function jetShape(id) {
     K.bone = lid ? 1 : 0; K.raw([x - (lid ? hu : 0), y - (lid ? hy : 0), z], [-D.getInt8(o + 8) / 127, D.getInt8(o + 7) / 127, D.getInt8(o + 6) / 127], c, S[what] ?? 0); K.mark();
   }
   for (let i = 0; i < m * 3; i++) B.idx.push(D.getUint16(4 + n * 10 + i * 2, true));
-  // covers in the intakes and over the pipes with red ribbons, pins with ribbons on the legs, chocks, a cover on the probe
-  K.bone = 0; const ribbon = (u, y, v, l = 0.55) => K.face([u, y, v + 1], [[u, y, v], [u + 0.07, y, v], [u + 0.09, y - l, v + 0.02], [u + 0.02, y - l, v + 0.02]], [0.62, 0.03, 0.02], -3.05);
+  // pins with ribbons on the legs, chocks, a cover on the probe: on a row of their own, since the one that taxies has none
+  K.bone = 2; const ribbon = (u, y, v, l = 0.55) => K.face([u, y, v + 1], [[u, y, v], [u + 0.07, y, v], [u + 0.09, y - l, v + 0.02], [u + 0.02, y - l, v + 0.02]], [0.62, 0.03, 0.02], -3.05);
   for (const [u, z] of [[5.4, 0.16], [-1.35, -1.75], [-1.35, 1.75]]) ribbon(u, up - 0.35, z, 0.5);
   K.log([9.0, up - 0.1, 0], [8.2, up - 0.1, 0], 0.05, 6, [0.62, 0.03, 0.02]); ribbon(8.6, up - 0.12, 0, 0.7);
   for (const [u, z] of [[5.55, 0], [-1.45, -1.72], [-1.45, 1.72]]) for (const s of [-1, 1]) K.hull([[u + s * 0.58 - 0.1, 0], [u + s * 0.58 + 0.1, 0], [u + s * 0.58 - s * 0.05, 0.15]], 0.2, 0.02, [0.42, 0.29, 0.03], 0, z);
@@ -158,7 +159,7 @@ export function makeCrew() {
   const leaves = DOOR.leaves.map(() => { const r = next++; jobs.push(() => { K.bone = r; const C = [0.31, 0.345, 0.335]; K.box(0, 0, 0.12, 11.5, 6.1, 0.22, C); for (let k = 0; k <= 13; k++) K.box(-2.86 + k * 0.44, 0.13, 1.3, 11.45, 0.17, 0.05, [0.35, 0.385, 0.375]); K.box(0, 0.17, 0.12, 1.25, 6.1, 0.05, YELLOW).box(0, 0.19, 7.4, 8.7, 4.6, 0.06, GLASS, PANE); for (const x of [-2.95, 2.95]) K.box(x, 0.18, 0.12, 11.5, 0.16, 0.08, STEEL); for (const y of [4.2, 9.6]) K.box(0, 0.18, y, y + 0.16, 6.1, 0.08, STEEL); }); return r; });
   const alarm = next++; jobs.push(() => { K.bone = alarm; for (const x of [-7, 7]) K.turn(x, 1.2, [[0.16, 0.7], [0.16, 0.95], [0.09, 1.04], [0, 1.05]], 8, [0.9, 0.45, 0.05], 4.2); });
   // the lamps of the one that taxies: a beacon on its back, red and green at its tips, one on the nose leg, and the glow in its two pipes
-  const lit = next++; jobs.push(() => { K.bone = lit; const dot = (x, y, z, r, c, a) => K.turn(x, z, [[0, y - r], [r, y], [0, y + r]], 6, c, a); dot(-1, 2.86, 0, 0.09, [0.8, 0.2, 0.05], 4.7); dot(-2.75, 1.79, -6.72, 0.06, [1, 0.05, 0.03], 1); dot(-2.75, 1.79, 6.72, 0.06, [0.03, 1, 0.25], 1); K.log([5.75, 1.05, 0], [5.85, 1.05, 0], 0.11, 8, BLACK, 0, [1, 0.95, 0.85]); K.log([5.86, 1.05, 0], [5.87, 1.05, 0], 0.095, 8, [1, 0.95, 0.85], 1); K.inside = 0.2; for (const z of [-0.99, 0.99]) K.log([-8.9, 1.91, z], [-8.8, 1.91, z], 0.42, 9, [0.9, 0.30, 0.08], 0.55); K.inside = 1; });
+  const lit = next++; jobs.push(() => { K.bone = lit; const dot = (x, y, z, r, c, a) => K.turn(x, z, [[0, y - r], [r, y], [0, y + r]], 6, c, a); dot(-1, 2.86, 0, 0.09, [0.8, 0.2, 0.05], 4.7); dot(-2.75, 1.79, -6.72, 0.06, [1, 0.05, 0.03], 1); dot(-2.75, 1.79, 6.72, 0.06, [0.03, 1, 0.25], 1); K.log([5.75, 1.05, 0], [5.85, 1.05, 0], 0.11, 8, BLACK, 0, [1, 0.95, 0.85]); K.log([5.86, 1.05, 0], [5.87, 1.05, 0], 0.095, 8, [1, 0.95, 0.85], 1); K.inside = 0.2; for (const z of [-0.99, 0.99]) K.log([-9.32, 1.91, z], [-9.25, 1.91, z], 0.40, 9, [0.9, 0.30, 0.08], 0.55); K.inside = 1; });
   // the radar on the tower's roof, turning; and its aerial's foot (the tower stands at 62, -178)
   const radar = next++; jobs.push(() => { K.bone = radar; K.block(0, 0, 0.2, 0.42, 0.5, 0.5, STEEL).bar([0, 0.4, -1.9], [0, 0.4, 1.9], 0.1, STEEL); for (let k = -8; k <= 8; k++) K.bar([0.32 - 0.3 * (1 - (k / 8) ** 2), 0.42, k * 0.235], [0.55 - 0.3 * (1 - (k / 8) ** 2), 1.25, k * 0.235], 0.035, [0.5, 0.12, 0.05]); for (const y of [0, 0.5, 1]) for (let k = -8; k < 8; k++) { const q = j => [0.32 + 0.23 * y - 0.3 * (1 - (j / 8) ** 2), 0.42 + 0.83 * y, j * 0.235]; K.bar(q(k), q(k + 1), 0.05, [0.5, 0.12, 0.05]); } K.bar([0, 0.42, 0], [0.95, 0.75, 0], 0.05, STEEL).block(0.98, 0, 0.66, 0.84, 0.14, 0.3, STEEL); });
   // a flock on the grass by the runway's sea end that goes up as an aircraft comes: a body and two wings each
@@ -172,21 +173,23 @@ export function makeCrew() {
       hang(T, b.row + 1, b.row, 0, 0.14, -0.05, 0, 0, -flap); hang(T, b.row + 2, b.row, 0, 0.14, 0.05, 0, 0, flap);
     }
   };
-  // parked aircraft: two rows each (the body, the canopy)
+  // parked aircraft: three rows each (the body, the canopy, the chocks and ribbons)
   const jets = {}, all = [...PARKED.map(p => ({ id: p[0], u: p[1], v: p[2], a: p[3], open: p[4], inside: p[5] })), { id: TAXIES, u: 0, v: TAXI.v, a: 0, open: 0, taxi: true }];
-  for (const id of ['sf26', 'vg31']) { const J = jets[id] = { list: all.filter(q => q.id === id), rows: [] }; for (const q of J.list) { q.row = next; next += 2; J.rows.push(q.row); if (!q.inside) q.s = [cast(8, 1.0, 2.6, 0.75), cast(2.6, 4.6, 2.2, 0.5)]; } jobs.push(() => { Object.assign(J, jetShape(id)); }); }
-  const lidOf = (q, J) => hang(T, q.row + 1, q.row, J.hu, J.hy, 0, 0, q.open ? 0.5 : 0, 0), jetAt = (q, J, u, y, v, a, roll = 0) => { stand(T, q.row, u, y, v, a, 0, roll); lidOf(q, J); if (q.s) { Object.assign(q.s[0], { u, v, h: a }); Object.assign(q.s[1], { u: u - Math.cos(a) * 2.2, v: v - Math.sin(a) * 2.2, h: a }); } };
+  for (const id of ['sf26', 'vg31']) { const J = jets[id] = { list: all.filter(q => q.id === id), rows: [] }; for (const q of J.list) { q.row = next; next += 3; J.rows.push(q.row); if (!q.inside) q.s = [cast(8, 1.0, 2.6, 0.75), cast(2.6, 4.6, 2.2, 0.5)]; } jobs.push(() => { Object.assign(J, jetShape(id)); }); }
+  const lidOf = (q, J) => hang(T, q.row + 1, q.row, J.hu, J.hy, 0, 0, q.open ? 0.5 : 0, 0), jetAt = (q, J, u, y, v, a, roll = 0) => { stand(T, q.row, u, y, v, a, 0, roll); lidOf(q, J); if (!q.taxi) T.copyWithin((q.row + 2) * 12, q.row * 12, q.row * 12 + 12); if (q.s) { Object.assign(q.s[0], { u, v, h: a }); Object.assign(q.s[1], { u: u - Math.cos(a) * 2.2, v: v - Math.sin(a) * 2.2, h: a }); } };
   jobs.push(() => { for (const J of Object.values(jets)) for (const q of J.list) if (!q.taxi) jetAt(q, J, q.u, 0, q.v, q.a); });
   if (next > ROWS) throw new Error('too many bones: ' + next);
   // one frame: `t` seconds, `jet` = { u, y, v, near } the player's aircraft in the field's metres
+  let wasU = 0, wasT = 0, rolls = 0;                           // (how fast the player's aircraft goes along the runway, metres a second)
   const step = (t, jet) => {
+    if (jet && t > wasT) { if (t - wasT < 0.5) rolls += (Math.abs(jet.u - wasU) / (t - wasT) - rolls) * 0.2; else rolls = 0; } if (jet) wasU = jet.u; wasT = t;
     for (const r of rides) { r.path.at(r.from + r.speed * t, O); stand(T, r.row, O.u, 0.012 * Math.sin(t * 7 + r.row), O.v, O.h, 0.004 * Math.sin(t * 5.3 + r.row), 0.006 * Math.sin(t * 4.1)); r.s.u = O.u; r.s.v = O.v; r.s.h = O.h; }
     for (const J of Object.values(jets)) for (const q of J.list) if (q.taxi) { taxi(t, O); jetAt(q, J, O.u, 0.01 * Math.sin(t * 6) * O.speed, O.v, O.h, 0.004 * Math.sin(t * 3.7)); stand(T, lit, O.u, 0, O.v, O.h); }
     { const s = doorAt(t); DOOR.leaves.forEach(([a, b, rail], i) => stand(T, leaves[i], DOOR.u + a + (b - a) * s, 0, DOOR.v + 0.35 + rail * 0.42, 0)); stand(T, alarm, DOOR.u, s > 0.001 && s < 0.999 ? 11.5 : 11.05, DOOR.v, 0); }
     stand(T, radar, 63, 26.6, -178, t * 1.9); flock(t, jet);
     for (const p of people) {
       let u = p.u, v = p.v, a = p.a, far = 0; if (p.path) { far = p.from + p.speed * t; p.path.at(far, O); u = O.u; v = O.v; a = O.h; }
-      if (p.pose === 'wave' || p.pose === 'salute') { const by = jet && jet.y < 140 && Math.hypot(jet.u - u, jet.v - v) < 210 ? 1 : 0; p.seen += clamp(by - p.seen, -0.02, 0.035); }
+      if (p.pose === 'wave' || p.pose === 'thumb' || p.pose === 'wands') { const by = jet && (p.pose === 'wave' || rolls > 3) && jet.y < 140 && Math.hypot(jet.u - u, jet.v - v) < 210 ? 1 : 0; p.seen += clamp(by - p.seen, -0.02, 0.035); }
       POSES.rest(t, p.k); POSES[p.pose]?.(t, p.k, far, p.seen);
       // their heads go after an aircraft that comes by low and fast
       const du = jet ? jet.u - u : 1e4, dv = jet ? jet.v - v : 0, d = Math.hypot(du, dv), want = jet && !p.inside && d < 420 && jet.y < 260 && p.pose !== 'kneel' && p.pose !== 'reach' ? 1 : 0; p.look += clamp(want - p.look, -0.03, 0.03);
