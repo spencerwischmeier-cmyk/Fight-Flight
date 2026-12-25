@@ -61,12 +61,14 @@ export const HURT_METAL = 'if (uHurt > 0.01) metalnessFactor = mix(mix(metalness
 const step = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // The skin's damage: `value` (0 to 1) and `wounds` are what the shader reads. fit(spots) when an aircraft goes on,
-// show(damage, dt) every frame: it comes on over a moment, and a fresh aircraft is clean at once.
+// show(damage, dt, side) every frame. No soot without a hole: a place burns when its stage has come, as the holes are cut
+// (hurtStage in src/aircraft/hurt.js), over a third of a second; a fresh aircraft is clean at once. `side`: -1 when the shape
+// has opened its holes on the other side (jet.hurtSide), all else as the table has it.
 export class Hurt {
   constructor(value = 0) {
     this.value = 0;
     this.wounds = { value: Array.from({ length: WOUNDS }, () => new THREE.Vector4(0, 0, 0, 0)) };
-    this.spots = [];
+    this.spots = []; this.open = new Float32Array(WOUNDS); this.side = 1;
     this.shown = -1;
     if (value) this.show(value, 9);
   }
@@ -74,21 +76,28 @@ export class Hurt {
   fit(spots) {
     const all = (Array.isArray(spots) ? spots : []).filter(s => s?.at?.length === 3 && s.at.every(Number.isFinite) && s.r > 0);
     this.spots = all.map((s, i) => [s, i]).sort((a, b) => (a[0].stage ?? 1) - (b[0].stage ?? 1) || a[1] - b[1]).slice(0, WOUNDS).map(x => x[0]);
-    for (let i = 0; i < WOUNDS; i++) { const s = this.spots[i]; this.wounds.value[i].set(s?.at[0] ?? 0, s?.at[1] ?? 0, s?.at[2] ?? 0, 0); }
-    this.shown = -1;
+    for (let i = 0; i < WOUNDS; i++) { const s = this.spots[i]; this.wounds.value[i].set((s?.at[0] ?? 0) * this.side, s?.at[1] ?? 0, s?.at[2] ?? 0, 0); }
+    this.open.fill(0); this.shown = -1;
     this._size();
   }
-  show(damage, dt) {
-    const v = this.value;
-    this.value = damage < v ? damage : Math.min(damage, v + dt * 1.5);
-    if (this.value !== this.shown) this._size();
+  show(damage, dt, side = 1) {
+    const v = this.value, still = !(dt > 0) || dt > 0.25;      // (a still picture: all there at once)
+    this.value = damage < v ? damage : Math.min(damage, v + dt * 1.5); if (still) this.value = damage;
+    let moving = this.value !== this.shown;
+    for (let i = 0; i < this.spots.length; i++) {
+      const to = damage > 0 && damage >= STAGE_AT[Math.min(3, Math.max(1, this.spots[i].stage ?? 1))] - 1e-6 ? 1 : 0, o = this.open[i];
+      if (o !== to) { this.open[i] = to && !still ? Math.min(1, o + dt * 3) : to; moving = true; }
+    }
+    side = side === -1 ? -1 : 1;
+    if (side !== this.side) { this.side = side; for (let i = 0; i < this.spots.length; i++) this.wounds.value[i].x = this.spots[i].at[0] * side; }
+    if (moving) this._size();
   }
   _size() {
     this.shown = this.value;
     for (let i = 0; i < this.spots.length; i++) {
       const s = this.spots[i], on = STAGE_AT[Math.min(3, Math.max(1, s.stage ?? 1))];
-      // (it opens as the damage passes its stage, and spreads a little more after)
-      const k = step(on - 0.07, on + 0.01, this.value) * (0.85 + 0.35 * step(on, on + 0.4, this.value));
+      // (and it spreads a little more after)
+      const o = this.open[i], k = o * o * (3 - 2 * o) * (0.85 + 0.35 * step(on, on + 0.4, this.value));
       this.wounds.value[i].w = s.r * k * (s.oil ? -1 : 1);
     }
   }

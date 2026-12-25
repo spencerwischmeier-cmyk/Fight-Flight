@@ -15,31 +15,31 @@ export const WORN_LEAN = /* glsl */`
 float wornRun = 0.0;
 if (uSoak > 0.03) {
   // rain: threads of water a hand apart, each on a crooked way of its own, thick and thin places hurrying back along them
-  float q = skinAt.x * 7.4 + skinSheen.r * 15.0 + skinSheen.g * 5.0, f = fract(q) - 0.5, seen = 1.0 - smoothstep(0.035, 0.09, skinPx);
+  float q = skinAt.x * 7.4 + skinSheen.r * 2.2 + skinSheen.a * 0.12, f = fract(q) - 0.5, seen = 1.0 - smoothstep(0.022, 0.06, skinPx);
   vec4 drop = texture2D(uGrain, vec2(floor(q) * 0.137, skinAt.y * 0.23 - uWorn.x));
   float wide = 0.07 + 0.36 * smoothstep(0.40, 0.72, drop.r) * uSoak, ridge = 1.0 - smoothstep(wide * 0.55, wide, abs(f));
-  wornRun = ridge * smoothstep(0.30, 0.55, drop.g + 0.25 * uSoak) * seen * smoothstep(0.03, 0.3, uSoak);
-  float tilt = f / wide * wornRun * 0.34; lean += skinFin ? vec2(0.0, tilt) : vec2(tilt, 0.0);
+  wornRun = ridge * smoothstep(0.52, 0.74, drop.g + 0.16 * uSoak) * seen * smoothstep(0.03, 0.3, uSoak);
+  float tilt = f / wide * wornRun * 0.30; lean += skinFin ? vec2(0.0, tilt) : vec2(tilt, 0.0);
 }`;
 export const WORN = /* glsl */`
 if (uSoak > 0.03) { diffuseColor.rgb *= 1.0 - 0.22 * wornRun; roughnessFactor = mix(roughnessFactor, 0.05, wornRun * 0.85); }
 if (uWorn.z > 0.01) {
   // oil that crept out of the seams and was drawn back by the air: thin brown film, thicker in streaks, dust stuck in it
   float film = texelRoughness.r * uWorn.z * smoothstep(0.24, 0.62, skinSheen.g * 0.7 + skinSheen.r * 0.35 + skinGrain * 0.1);
-  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.30, 0.25, 0.19) + vec3(0.004, 0.003, 0.002), min(film * 0.9, 0.8));
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.30, 0.25, 0.19) + vec3(0.004, 0.003, 0.002), min(film * 1.25, 0.86));
   roughnessFactor = mix(roughnessFactor, 0.36, film * 0.6); metalnessFactor *= 1.0 - 0.7 * film;
 }
 if (uWorn.y > 0.01) {
   // salt and dust: a pale dry bloom, thickest forward and below, patchy, rubbed into streaks, lying in the low places
   float fore = mix(1.0, 0.5, smoothstep(-6.0, 7.0, vHurtAt.z)) * (!skinFin && vNormalMapUv.x > 0.5 ? 1.0 : 0.8);
-  float bloom = smoothstep(0.78 - 0.52 * uWorn.y, 1.12 - 0.30 * uWorn.y, skinSheen.g * 0.62 + skinSheen.b * 0.42 + skinSheen.r * 0.2 + skinGrain * 0.22 + skinGrime * 0.3) * fore * uWorn.y * (1.0 - hurtSoot) * (1.0 - uSoak);
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.50, 0.495, 0.47), bloom * 0.42);
+  float bloom = smoothstep(0.68 - 0.45 * uWorn.y, 1.04 - 0.27 * uWorn.y, skinSheen.g * 0.62 + skinSheen.b * 0.42 + skinSheen.r * 0.2 + skinGrain * 0.22 + skinGrime * 0.3) * fore * uWorn.y * (1.0 - hurtSoot) * (1.0 - uSoak);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.50, 0.495, 0.47), bloom * 0.52);
   roughnessFactor = mix(roughnessFactor, 0.9, min(1.0, bloom * 1.5)); metalnessFactor *= 1.0 - 0.8 * bloom;
 }
 if (uWorn.w > 0.01) {
   // frost: white and matt where the skin faces the way it flies, with a ragged back edge
-  float face = dot(nonPerturbedNormal, uNose) + (skinSheen.g - 0.5) * 0.35 + skinGrain * 0.3;
-  float rime = smoothstep(0.62 - 0.34 * uWorn.w, 0.98 - 0.26 * uWorn.w, face) * uWorn.w * (1.0 - hurtSoot);
+  float face = dot(nonPerturbedNormal, uNose) + (skinSheen.g - 0.5) * 0.5 + (skinSheen.b - 0.3) * 0.3 + skinGrain * 0.34;
+  float rime = smoothstep(0.46 - 0.28 * uWorn.w, 0.82 - 0.34 * uWorn.w, face) * uWorn.w * (1.0 - hurtSoot);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.74, 0.78, 0.82), rime * 0.62);
   roughnessFactor = mix(roughnessFactor, 0.72, rime); metalnessFactor *= 1.0 - rime;
 }`;

@@ -1,14 +1,14 @@
 // The LOOK bot's own room: the real Jet (src/jet.js) under the real sky's light and the game's own bloom and tone
 // curve, with no clouds, sea, fight or page. Many pictures on one sheet in a few seconds.
 // usage: flock -w 300 /tmp/chrome.lock node tools/jetlookroom.mjs shots/x.png '[{shot}, ...]' [columns] [width] [height]
-// a shot, all optional: jet "sf26", paint "grey", sky "dusk" (dawn noon overcast night), from [x, y, z] and at
+// a shot, all optional: jet "sf26", paint "grey" (an id, or an own design's code), sky "dusk" (dawn noon overcast night), from [x, y, z] and at
 //   [x, y, z] (metres in the aircraft's coordinates, nose toward -Z), fov 50, hdg (degrees), boost 0..1, alt, speed,
 //   play [[seconds, boost], ...] (flown at 60 a second before the picture: a burner catching), turn [up, side]
 //   (radians a second while it plays), seat [yaw, pitch] (from the pilot's eye, looking that many degrees left and up),
 //   light { blast: [x, y, z, size, seconds old], motor: [x, y, z], gun: 1, bolt: [x, y, z, how bright] } (src/moment.js; the bolt's place
 //   is from the jet in the world's own directions), friend [x, y, z] (a friendly sf26 there),
 //   g (pull: with play, the aircraft flies on and its vapour streams), shock 0..1 (the collar at the speed of sound), over "land" or
-//   "cloud" (what lights the belly), rain 0..1, bank (degrees), fire { reach, flash, puff } (set by hand), studio, many (three plumes from buildPlume beside it), damage, name
+//   "cloud" (what lights the belly), rain 0..1, bank (degrees), fire { reach, flash, puff } (set by hand), studio, worn { salt, oil, frost } 0..1 (src/jet-worn.js), many (three plumes from buildPlume beside it), damage, name
 import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
@@ -27,6 +27,8 @@ import { Post } from '/src/post.js';
 import { Jet } from '/src/jet.js';
 import { game } from '/src/game.js';
 import { PAINTS } from '/src/paint.js';
+import { prepareHurt } from '/src/aircraft/hurt.js';
+import { decode, schemeOf } from '/src/paint-own.js';
 import { buildPlume } from '/src/plume.js';
 import { makeNoise2D } from '/src/textures.js';
 import { FriendMids } from '/src/friend-shape.js';
@@ -59,7 +61,7 @@ try {
   for (const s of ${shotsArg}) {
     const want = s.sky ?? 'dusk', p = want === 'dusk' ? dusk : SKIES[want];
     if (want !== sky) { atmo.use(want, p); jet.scene.environment = envs[want] ??= jet.skyChanged(); jet.scene.environmentIntensity = p.env; sky = game.scenery.sky = want; }
-    const scheme = PAINTS.find(q => q.id === (s.paint ?? 'grey')) ?? {}; const p0 = performance.now(), wore = jet.airframe + jet.paintId; jet.setAirframe(s.jet ?? 'sf26', scheme); if (jet.scheme !== scheme) jet.setPaint(scheme); const took = wore !== jet.airframe + jet.paintId ? ' (put on in ' + Math.round(performance.now() - p0) + ' ms)' : '';
+    const scheme = PAINTS.find(q => q.id === (s.paint ?? 'grey')) ?? (/^[\\d.]+$/.test(s.paint) ? schemeOf(decode(s.paint)) : {}); const p0 = performance.now(), wore = jet.airframe + jet.paintId; jet.setAirframe(s.jet ?? 'sf26', scheme); if (jet.scheme !== scheme) jet.setPaint(scheme); const took = wore !== jet.airframe + jet.paintId ? ' (put on in ' + Math.round(performance.now() - p0) + ' ms)' : '';
     if (jet.studio !== !!s.studio) jet.setStudio(!!s.studio);
     const L = s.light ?? {}, out = a => new THREE.Vector3(a[0], a[1], a[2]).applyQuaternion(flight.quat).add(flight.pos);
     game.combat = { player: { damage: s.damage ?? 0 }, now: 10, parts: [], missiles: [], flashT: L.gun ? 11 : 0, gunN: 1, gunAt: new THREE.Vector3(0.6, 0.2, -5) }; jet.moment = new jet.moment.constructor();
@@ -78,7 +80,7 @@ try {
       jet.update(1 / 60, flight); time += 1 / 60;
     }
     if (s.fire) { jet.burner.update(1 / 60, flight.spool, flight.pos.y, flight.mach); Object.assign(jet.burner, s.fire); }
-    jet.time = s.t ?? 7.3; jet.shock = s.shock ?? 0; jet.update(1e-6, flight);
+    game.scenery.rain = s.rain ?? 0; jet.flown.wash(); jet.flown.set(s.worn); if (s.damage && !s.play) { for (let i = 0; i < 400 && !prepareHurt(jet, 20); i++); jet.update(0.3, flight); } jet.time = s.t ?? 7.3; jet.shock = s.shock ?? 0; jet.update(1e-6, flight);
     many.begin(jet.time); if (s.many) for (let i = 0; i < 3; i++) many.add(new THREE.Matrix4().makeRotationFromQuaternion(jet.group.quaternion).scale(new THREE.Vector3(0.5, 0.5, 0.5)).setPosition(new THREE.Vector3(-6 - i * 2.4, 1, 9).applyQuaternion(jet.group.quaternion).add(flight.pos)), { power: 1 - i * 0.3 }); many.end();
     world.sunAtCamera = atmo.sunIrradiance(flight.pos.y / 1000);
     cam.near = s.seat ? 0.05 : 0.1; cam.fov = s.fov ?? (s.seat ? 62 : 50); cam.updateProjectionMatrix();

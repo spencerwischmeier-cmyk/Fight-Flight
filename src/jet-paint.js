@@ -510,7 +510,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
       const R = mulberry32(91 + side);
       for (let i = 0; i < (isTop ? 8 : 20); i++) { const z = P.NOSE_Z + 2 + R() * (P.TAIL_Z - P.NOSE_Z - 4), x = (R() * 2 - 1) * (halfAt(z) + 1.2); streak(g, x, z, 0.5 + R() * 2.2, 0.04 + R() * 0.08, '0,46,138', 0.6); }
       yield;
-      film(g, 97 + side, isTop ? 0.55 : 1, stains);
+      film(g, 97 + side, isTop ? 0.8 : 1.3, stains);
     }
     if (k !== 'c') return;
     { // the same stains in the colour: brown under the belly, faint on top; then streaks dragged back by the airflow
@@ -626,7 +626,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     }
     seams();
     edgeWear(g, k, full, T[0], T[1], 79 + seed);
-    if (k === 'o') film(g, 97 + seed, 0.5, [], true);
+    if (k === 'o') film(g, 97 + seed, 0.7, [], true);
     if (k !== 'c') return;
     const Q = mulberry32(33 + seed);
     for (let i = 0; i < 40; i++) {

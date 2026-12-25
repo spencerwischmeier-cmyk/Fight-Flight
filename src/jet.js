@@ -849,12 +849,12 @@ export class Jet {
     this.head = { value: new THREE.Vector3() };                  // the middle of the pilot's helmet, for the pilot's colours
     this.hurt = new Hurt();                                      // how scorched the skin is, 0 to 1 (the fight's damage)
     this.day = { value: new THREE.Vector2(1, 1) };                // how much of the sun and the sky the paint gives back (see render)
-    this.worn = new Worn();                                      // salt, oil and frost on the skin (jet-worn.js)
+    this.flown = new Worn();                                      // salt, oil and frost on the skin (jet-worn.js)
     this.soak = { value: 0 };                                     // how wet the rain has made the skin, 0 to 1 (it dries a good deal slower than it wets)
     // (enemies and friends stand in the same light: withFar in effects.js. Their paint is mixed about half as light again
     // as the player's, so each sky takes a little more off it: `others` in src/grade.js)
     this.far.uDay = this.farDay = { value: new THREE.Vector2(1, 1) };
-    this.mats = makeMaterials(veil, paint, this.petals, this.head, this.hurt, this.day, { value: world?.noise ?? null }, this.soak, this.worn);
+    this.mats = makeMaterials(veil, paint, this.petals, this.head, this.hurt, this.day, { value: world?.noise ?? null }, this.soak, this.flown);
     this.veil = veil;
     this.own = m => { m.userData.shine = true; m.userData.day = this.day; return veil(m); };      // (as makeMaterials does for the jet's own surfaces)
     this.skin = this.mats.skin;
@@ -1388,8 +1388,8 @@ export class Jet {
     // the fight's damage shows on the skin (it comes on over a moment; a fresh aircraft is clean at once)
     const hurt = studio ? 0 : Math.min(1, Math.max(0, (game.combat?.player?.damage ?? 0) / 100));
     this.hurt.show(hurt, dt, this.hurtSide);
-    if (studio) this.worn.wash();
-    else { const p = flight.pos, S = game.scenery; this.worn.update(dt, { low: p.y - Math.max(0, this.groundY ?? 0), sea: !((this.groundY ?? 0) > 1), rain: S?.rain ?? 0, cloud: S?.wet ?? 0, cold: coldAt(S?.north, p.x, p.z), mach: flight.mach ?? 0.8 }); }
+    if (studio) this.flown.wash();
+    else { const p = flight.pos, S = game.scenery; this.flown.update(dt, { low: p.y - Math.max(0, this.groundY ?? 0), sea: !((this.groundY ?? 0) > 1), rain: S?.rain ?? 0, cloud: S?.wet ?? 0, cold: coldAt(S?.north, p.x, p.z), mach: flight.mach ?? 0.8 }); }
     // the engines (their own power as they wind up, where the flight model gives it; else the throttle)
     const b = studio ? 0 : flight.spool ?? flight.boost ?? 0, shut = this.pinch * (1 - input.thrust), wide = PIPE_R * this.flameWide * (1 - shut);
     this.petals.uPinch.value = shut;
@@ -1556,7 +1556,7 @@ export class Jet {
       this.sun.position.copy(focus).addScaledVector(sunDir, 40);
     }
     this.sun.target.position.copy(focus);
-    if (this.worn.frost > 0.01) this.worn.nose.value.set(0, 0, -1).applyQuaternion(this.group.quaternion).transformDirection(camera.matrixWorldInverse);
+    if (this.flown.frost > 0.01) this.flown.nose.value.set(0, 0, -1).applyQuaternion(this.group.quaternion).transformDirection(camera.matrixWorldInverse);
     const G = this.glass.clear.userData.look; G.uSunLit.value.set(e[0], e[1], e[2]); G.uWet.value.set(studio ? 0 : this.soak.value, (this.time ?? 0) % 3600); G.uSunAt.value.copy(sunDir); if (camera.matrixWorldInverse) { camera.updateMatrixWorld(); G.uSunAt.value.transformDirection(camera.matrixWorldInverse); }
     for (const t of this.trails) {
       if (studio) break;
