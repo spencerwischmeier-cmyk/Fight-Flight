@@ -8,7 +8,7 @@ import { net, bar, cast, hash, NET } from './hideout-shape.js';
 
 export const STATION = 'Farwatch';
 export const DOME = { r: 15, y: 12.5, foot: 4.6, wall: 13.4 }, MAST = 62, LEVELS = [22, 40, 56];          // the ball's radius, how high its middle is, how high the wall it sits on; the mast's height and where its stays hold it
-const SNOW = [0.74, 0.77, 0.82], CONC = [0.33, 0.335, 0.34], ORANGE = [0.52, 0.15, 0.03], GREY = [0.24, 0.26, 0.28], SHELL = [1.32, 1.35, 1.4], WHITE = [0.95, 0.96, 0.97], RED = [0.85, 0.1, 0.05], TARP = [0.2, 0.23, 0.2];
+const SNOW = [0.74, 0.77, 0.82], CONC = [0.33, 0.335, 0.34], ORANGE = [0.52, 0.15, 0.03], GREY = [0.24, 0.26, 0.28], SHELL = [1.12, 1.15, 1.2], WHITE = [0.95, 0.96, 0.97], RED = [0.85, 0.1, 0.05], TARP = [0.2, 0.23, 0.2];
 // Where everything stands when the land says nothing (or for a test): [what, x, z]
 export const PLAN = [['dome', -80, 105], ['dome', 130, 105], ['mast', 25, 108], ['generators', -30, 85], ['gun', -120, 30], ['gun', 120, -10], ['gun', -55, -10], ['gun', 40, -20], ['launcher', -140, 80], ['launcher', 165, 55], ['tractors', 80, -5], ['sledges', -85, 25]];
 
@@ -53,8 +53,23 @@ function carrier(far) {          // a tracked snow carrier: two cabs, one behind
 }
 function sledge(k) { const o = []; for (const s of [1, -1]) o.push(tag(block(s * 1, 0, 0, 0.24, 0.35, 6.4, METAL))); o.push(tag(block(0, 0.35, 0, 2.7, 0.25, 5.8, [0.28, 0.2, 0.12])), tag(block(0, 0.6, k % 2 ? 0.4 : -0.3, 2.3, 1 + 0.6 * hash(k, 1), 4.2 + hash(k, 5), k % 3 === 1 ? RUST : TARP, 0.86, SNOW))); return o; }
 
-// Everything that stands still, in one shape. pads: [{ what, x, z, y }] in the station's own space
-export function buildStation(pads, far = false) {
+// A drift in the lee of something: long, low and round, highest near its thick end
+function drift(x, z, long, wide, high, turn) {
+  const P = new Piece(), n = 6, at = (k, i) => { const t = k / n, u = i / 2, f = Math.sin(Math.PI * Math.pow(t, 0.6)); return [u * wide * (0.3 + 0.7 * f) + 0.12 * long * t * t, high * f * Math.max(0, Math.cos(u * 1.5708)) ** 1.5 - 0.12, (t - 0.15) * long]; };
+  for (let k = 0; k < n; k++) for (let i = -2; i < 2; i++) P.quad(at(k, i), at(k + 1, i), at(k + 1, i + 1), at(k, i + 1), SNOW);
+  return tag(shift(P, x, z, turn));
+}
+// A road from a to b, laid on the ground: bends a little; the shader draws the ruts (src/hideout-look.js, kind -4)
+function road(a, b, ra, rb, ground, k) {
+  const P = new Piece(), dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz); if (l < ra + rb + 8) return tag(P, 0, -4);
+  const n = Math.ceil((l - ra - rb) / 6), nx = -dz / l, nz = dx / l, bow = (hash(k, 7) - 0.5) * 0.3 * l, mid = t => { const o = Math.sin(t * Math.PI) * bow; return [a.x + dx * t + nx * o, a.z + dz * t + nz * o]; };
+  const row = j => { const t = (ra + (l - ra - rb) * j / n) / l, [x, z] = mid(t); return [-1, 0, 1].map(u => { const X = x + nx * u * 4.2, Z = z + nz * u * 4.2; return [[X, ground(X, Z) + 0.2, Z], [u, t * l, 0]]; }); };
+  let was = row(0); for (let j = 1; j <= n; j++) { const now = row(j); for (const i of [0, 1]) { const q = [was[i], was[i + 1], now[i + 1], now[i]], o = P.p.length / 3; for (const [v, c] of q) { P.p.push(...v); P.c.push(...c); } P.i.push(o, o + 1, o + 2, o, o + 2, o + 3); } was = now; }
+  return tag(P, 0, -4);
+}
+
+// Everything that stands still, in one shape. pads: [{ what, x, z, y }] in the station's own space; ground(x, z): how high the snow lies there
+export function buildStation(pads, far = false, ground = () => 0) {
   const out = [], add = (list, p, turn = 0) => out.push(...shift(list, p.x, p.z, turn, p.y ?? 0));
   for (const p of pads) {
     if (p.what === 'dome') add(domeFoot(far), p, 0.2 * Math.sign(p.x)); else if (p.what === 'generators') add(powerHouse(far), p, 0.1);
@@ -62,6 +77,15 @@ export function buildStation(pads, far = false) {
     else if (p.what === 'mast') add([cast(0, -7, 0, 6, 7.8, 6, CONC, 0.9, SNOW)], p);
     else if (p.what === 'tractors') [[-6, -1, 0.3], [0, 1.5, 0.12], [6.5, -0.5, -0.35]].forEach(([x, z, a]) => add(shift(carrier(far), x, z, a), p));
     else if (p.what === 'sledges' && !far) [[-5, 0, 0.2], [-1.4, 1, 0.05], [2.4, -0.4, -0.1], [6.2, 0.8, 0.3]].forEach(([x, z, a], k) => add(shift(sledge(k), x, z, a), p));
+  }
+  if (!far) {
+    // roads from the carriers' yard to all there is, drifts downwind of the big things, lamps on poles, drums and a plough's banks by the yard
+    const yard = pads.find(p => p.what === 'tractors') ?? { x: 0, z: 0, y: 0 }, hub = { x: yard.x * 0.5, z: yard.z * 0.5 + 24 }; let k = 0;
+    out.push(road(yard, hub, 6, 0, ground, 9)); for (const p of pads) if (p !== yard) { const r = { gun: 19, launcher: 20, dome: 18, generators: 12, mast: 6, sledges: 4 }[p.what] ?? 8; out.push(road(p.z < hub.z - 20 ? yard : hub, p, p.z < hub.z - 20 ? 9 : 0, r, ground, k++)); }
+    for (const p of pads) { const r = { dome: 16.4, generators: 9, gun: 17, launcher: 18.5 }[p.what]; if (r) for (const [a, m] of [[0.25, 1], [-0.45, 0.7]]) out.push(drift(p.x + Math.sin(0.7 + a) * r * 0.9, p.z + Math.cos(0.7 + a) * r * 0.9, r * 1.25 * m, r * 0.62 * m, 1.5 * m, 0.7 + a * 0.3)); }
+    for (const p of pads) if (p.what === 'dome' || p.what === 'launcher' || p.what === 'tractors') { const s = p.x > 0 ? -1 : 1, x = p.x + s * 13, z = p.z - 17, y = ground(x, z); out.push(tag(bar([x, y - 1, z], [x, y + 9, z], 0.16, METAL)), tag(block(x, y + 9, z, 2.2, 0.5, 0.7, GREY)), tag(block(x, y + 8.86, z, 1.9, 0.14, 0.5, WARM), 0, 3)); }
+    for (let j = 0; j < 14; j++) { const x = yard.x + 13 + (j % 5) * 1.05, z = yard.z - 3 + Math.floor(j / 5) * 1.1, y = ground(x, z); out.push(tag(drum(x, y, z, 0.42, 0.42, 1.1, j % 4 ? RUST : ORANGE, 8, SNOW))); }
+    for (const [x, z, t] of [[-13, 4, 0.2], [-9, 11, 1.2], [6, 12, 1.7]]) out.push(drift(yard.x + x, yard.z + z, 12, 2.6, 1.2, t));
   }
   // the cables on posts from the power house to each dome, and the walked paths beside them
   const G = pads.find(p => p.what === 'generators');
@@ -85,7 +109,7 @@ export function buildShells(domes) {
     for (let t = 0; t < B.count; t += 3) {
       a.fromBufferAttribute(B, t); b.fromBufferAttribute(B, t + 1); c.fromBufferAttribute(B, t + 2); m.copy(a).add(b).add(c).divideScalar(3); if (m.y < DOME.foot - DOME.y - 1.2) continue;
       n.subVectors(b, a).cross(_t.subVectors(c, a)).normalize(); if (n.dot(m) < 0) { _t.copy(b); b.copy(c); c.copy(_t); n.negate(); }
-      const at = pos.length / 3, k = 0.93 + 0.14 * hash(t, i), top = Math.max(0, n.y - 0.55) * 0.35;
+      const at = pos.length / 3, k = 0.84 + 0.24 * hash(t, i), top = Math.max(0, n.y - 0.55) * 0.35;
       for (const [q, s] of [[[a, b, c], 1], [[a, c, b], -1]]) for (const v of q) { pos.push(v.x + d.x, v.y + d.y + DOME.y, v.z + d.z); nor.push(n.x * s, n.y * s, n.z * s); for (let h = 0; h < 3; h++) col.push(s > 0 ? SHELL[h] * k + 0.25 * top : 0.14 * k); }
       panels.push({ dome: i, at, mid: new THREE.Vector3(m.x, m.y + DOME.y, m.z) });
     }

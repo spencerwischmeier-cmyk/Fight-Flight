@@ -15,7 +15,7 @@ const ground = (x, z) => (far(x - AT.x, z - AT.z) < 420 ? 64 : 0);
 game.scenery = { north: { station: AT, standIns: v => stood.push(v) } };
 {
   const p = S.PLAN.map(([what, x, z]) => ({ what, x, z, y: 0 })), near = S.buildStation(p), simple = S.buildStation(p, true), shell = S.buildShells(p.filter(q => q.what === 'dome')), mast = S.buildMast(), all = [near, simple, shell, mast];
-  check('triangles', tri(near) < 5000 && tri(simple) < 750 && tri(shell) < 700 && tri(mast) < 400, `${tri(near)} near, ${tri(simple)} far, the two shells ${tri(shell)}, the mast ${tri(mast)}`);
+  check('triangles', tri(near) < 7500 && tri(simple) < 750 && tri(shell) < 700 && tri(mast) < 400, `${tri(near)} near, ${tri(simple)} far, the two shells ${tri(shell)}, the mast ${tri(mast)}`);
   check('no broken numbers', all.every(g => [...g.attributes.position.array, ...g.attributes.normal.array].every(Number.isFinite)));
 }
 function fight(level = 'normal') {

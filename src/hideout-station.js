@@ -29,6 +29,7 @@ export const STATION_LINES = {
   stDown: ['awacs', 'Both domes are down. Farwatch is blind.'],
   stEnemy: ['enemy', 'The roof is coming in! Get out! Get out!'],
 };
+const COAT = [1.1, 1.22, 1.65];          // whitewash over sand and olive
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _m = new THREE.Matrix4(), _s = new THREE.Vector3(1, 1, 1);
 
 export class Station {
@@ -48,12 +49,13 @@ export class Station {
     const Y = S?.y ?? Math.max(0, this.C.ground?.(X, Z) ?? 0), c = Math.cos(h), s = Math.sin(h);
     const pads = given ? S.pads.map(p => ({ what: p.what, x: (p.x - X) * c - (p.z - Z) * s, z: (p.x - X) * s + (p.z - Z) * c, y: (p.y ?? Y) - Y })) : PLAN.map(([what, x, z]) => ({ what, x, z, y: 0 }));
     let mx = 0, mz = 0; for (const p of pads) { mx += p.x / pads.length; mz += p.z / pads.length; } for (const p of pads) p.turn = Math.atan2(-(p.x - mx), -(p.z - mz));          // (guns look outward)
-    return { x: X, y: Y, z: Z, heading: h, pads, key: `${X.toFixed(0)},${Z.toFixed(0)}` };
+    const ground = (x, z) => { const y = this.C.ground?.(X + x * c + z * s, Z - x * s + z * c); return y == null || Math.abs(y - Y) > 12 ? 0 : y - Y; };
+    return { x: X, y: Y, z: Z, heading: h, pads, ground, key: `${X.toFixed(0)},${Z.toFixed(0)}` };
   }
   // Its shapes, ahead of time (a briefing), in four steps
   *ahead(o = {}) {
     const L = this._plan(o); if (!L || this.built === L.key) return;
-    const near = buildStation(L.pads); yield; const far = buildStation(L.pads, true), mast = buildMast(), stay = buildStay(); yield;
+    const near = buildStation(L.pads, false, L.ground); yield; const far = buildStation(L.pads, true), mast = buildMast(), stay = buildStay(); yield;
     const domes = L.pads.filter(p => p.what === 'dome'), shell = buildShells(domes); yield;
     this.near.geometry = near; this.simple.geometry = far; this.mastMesh.geometry = mast; this.stay.geometry = stay; this.shell.geometry = shell; this.rest = { p: shell.attributes.position.array.slice(), n: shell.attributes.normal.array.slice() };
     this.panels = shell.panels.map(p => ({ ...p, off: new THREE.Vector3(), v: new THREE.Vector3(), axis: new THREE.Vector3(), spin: 0, turn: 0, wait: -1, down: false })); this.built = L.key;
@@ -75,7 +77,7 @@ export class Station {
       const p = want[i], K = { dome: STATION_KINDS.dome, generators: STATION_KINDS.power, mast: STATION_KINDS.mast }[p.what]; e.tiltX = e.tiltZ = 0; e.base = L.y + p.y; e.shut = false;
       if (K) { Object.assign(e, { kind: K.id, k: K, size: K.size, score: K.score, shut: K.id === 'dome' && this.after > 0 }); e.hp = e.maxHp = Math.round(K.armour * C.level.armour); }
       e.pos.y = e.base + e.k.aim;
-      if (p.what === 'dome') { e.see = true; this.domes.push({ e, p, n: n++, shed: 0, lost: false, t: 0 }); } else if (K === STATION_KINDS.power) this.power = { e, p }; else if (K) this.mast = { e, p }; else this.posts.push({ e, p });
+      if (p.what === 'dome') { e.see = true; this.domes.push({ e, p, n: n++, shed: 0, lost: false, t: 0 }); } else if (K === STATION_KINDS.power) this.power = { e, p }; else if (K) this.mast = { e, p }; else { e.tint = COAT; this.posts.push({ e, p }); }
     });
     this._stays(); game.scenery?.north?.standIns?.(false);
     C.emit('station', this); this._say('stArrive', 1.2); if (this.posts.length) this._say('stGuns', 9, 4);
