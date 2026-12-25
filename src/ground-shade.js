@@ -136,9 +136,10 @@ export class GroundShade {
 
   // The runway's and the deck's own shaders know a rough jet (a plate and a box) and its landing light, for when this one is not there. Two
   // shadows of one jet would be one too many: just before the picture is drawn theirs is told that the jet is far off, or has no size.
+  _field() { return this.own ??= this.jet.scene.children.find(o => o.material?.uniforms?.uJetWay)?.material.uniforms; }
   _hush(F) {
     if (F.ship) { const u = F.ship.close?.u; if (u?.uJet) u.uJet.value.y = 999; return; }
-    const u = this.own ??= this.jet.scene.children.find(o => o.material?.uniforms?.uJetWay)?.material.uniforms; if (!u) return;
+    const u = this._field(); if (!u) return;
     u.uJetWay.value.z = u.uJetWay.value.w = 0; if (this.glow.visible && u.uJetLamp) u.uJetLamp.value = 0;
   }
 
@@ -150,6 +151,7 @@ export class GroundShade {
     const L = this.land ??= J.scene.children.find(o => o.material?.uniforms?.uSunLow && o.material.uniforms.uFill)?.material.uniforms;
     if (L) for (const k of ['uSunLow', 'uAmbSky', 'uAmbK', 'uSunK', 'uFill']) { const v = L[k].value; if (v?.isVector3) U[k].value.copy(v); else U[k].value = v; }
     else { U.uSunLow.value.fromArray(J.moment.light); U.uAmbSky.value.fromArray(J.atmo.ambSky); }
+    const own = F.base ? this._field() : null; if (own?.uAround) U.uAmbK.value *= 1 + 0.65 * own.uAround.value * (1 - THREE.MathUtils.smoothstep(J.atmo.sunDir.y, 0.04, 0.22));      // (the land's own lift at dusk: dusky() in src/around.js)
     U.uSunDir.value.copy(J.atmo.sunDir); U.uField.value = F.base ? 1 : 0; if (F.base) U.uFieldAt.value.set(-F.x, -F.z, F.c, F.s);
     U.uPull.value = Math.min(0.12, 0.06 / Math.max(0.4, camera.position.y - F.y)); U.uFade.value = 1 - THREE.MathUtils.smoothstep(far, 700, 1400);
     const q = J.group.quaternion, box = J.model?.size, R = Math.min(13, Math.max(box?.span ?? 11, box?.length ?? 16) / 2 + 1);

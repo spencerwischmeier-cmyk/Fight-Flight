@@ -470,7 +470,7 @@ ${AROUND_OPEN}#endif
   open = mix(mix(0.12, 1.0, vShade.y), mix(0.16, 0.62, smoothstep(26.0, 0.0, abs(abs(vField.z + 176.0) - 22.0))), indoors);      // (inside a shed what light there is comes in at the door)
 #endif
   // (uFill follows the sea's own brightness, which grows as the camera climbs, so land and water keep in step)
-  vec3 amb = ((uAmbSky * (0.3 + 0.7 * up) + facing * 0.2 * (1.0 - up)) * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * (0.45 + 0.55 * up)) * uAmbK * open;
+  vec3 amb = ((uAmbSky * (0.3 + 0.7 * up) + facing * mix(0.46, 0.2, smoothstep(0.04, 0.22, uSunDir.y)) * (1.0 - up)) * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * (0.45 + 0.55 * up)) * uAmbK * open;
   vec3 col = alb * (sunE * max(dot(N, uSunDir), 0.0) * sun * 0.3183 + amb);
 #ifdef NORTH
   col = snowLight(alb, 1.0 - rocky, dot(N, uSunDir), sunE, sun, amb, vShade.y, smoothstep(450.0, 1050.0, vWorld.y));      // (LIGHT: src/moment.js)

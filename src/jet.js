@@ -1672,10 +1672,11 @@ export class Jet {
     if (heat) {
       heat.w = 0;
       if (visible && !inside && !studio) {
-        const v = this._v.copy(this.pipes); v.z += 3 + 6.5 * this.burner.reach * this.burner.length;
+        const still = off < 6 ? (1 - THREE.MathUtils.smoothstep(game.flight?.speed ?? 99, 15, 70)) * Math.min(1, this.burnNow / 12) : 0;      // (standing with the burner lit the hot air stays where it is, and piles up: a patch twice as wide, further back)
+        const v = this._v.copy(this.pipes); v.z += 3 + 6.5 * this.burner.reach * this.burner.length + 3.5 * still;
         v.applyQuaternion(this.group.quaternion).add(pos);
         const far = v.distanceTo(camera.position); v.project(camera);
-        if (v.z < 1 && far > 4) heat.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, Math.min(0.35, 2.6 * camera.projectionMatrix.elements[5] * 0.5 / far), 0.004 + 0.010 * this.burner.power);
+        if (v.z < 1 && far > 4) heat.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, Math.min(0.35, (2.6 + 3.2 * still) * camera.projectionMatrix.elements[5] * 0.5 / far), 0.004 + 0.010 * this.burner.power + 0.005 * still);
       }
     }
     (this.groundShade ??= new GroundShade(this)).update(camera, world, visible && !studio, inside, dark, sunDir);      // its shadow and its lamps on runway and deck
