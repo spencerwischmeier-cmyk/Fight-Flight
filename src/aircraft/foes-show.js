@@ -1,6 +1,7 @@
 // For the model viewer only (nothing in the game imports this): the FOES bot's three aircraft side by side on one
 // sheet, so one viewer run shows all of them.
 //   node /home/claude/run/tools/modelshot.mjs <worktree> src/aircraft/foes-show.js:row shots/row.png '{"args":[{"input":{"pitch":1,"roll":1,"yaw":1,"brake":1,"flap":1}}]}'
+import { buildFriendMid } from '../friend-shape.js';
 import * as THREE from 'three';
 import { assembleAircraft } from './index.js';
 
@@ -82,5 +83,13 @@ export function seats(opts = {}) {
     for (const L of [s.stick, s.throttle]) if (L) { const a = new THREE.Vector3(...L.base), b = new THREE.Vector3(...L.top), m = put(new THREE.BoxGeometry(0.03, a.distanceTo(b), 0.03), 'lever'); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); }
     if (opts.frame) put(buildAircraft(id).parts.frame, 'outframe');
   });
+  return group;
+}
+
+// The friends' middle versions side by side (src/friend-shape.js), in rows of three
+//   modelshot.mjs <worktree> src/aircraft/foes-show.js:friends shots/x.png '{"args":[["sf26","vg31"]]}'
+export function friends(ids = ['sf26', 'dl9', 'st44', 'cj3', 'tb12', 'aj8', 'vg31', 'fs17', 'bw52']) {
+  const group = new THREE.Group(), mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.2 });
+  ids.forEach((id, i) => { const m = new THREE.Mesh(buildFriendMid(id), mat); m.name = id; m.position.set((i % 3 - 1) * 19, 0, (Math.floor(i / 3) - 1) * 26); group.add(m); });
   return group;
 }

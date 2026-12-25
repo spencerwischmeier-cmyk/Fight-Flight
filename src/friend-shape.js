@@ -1,0 +1,254 @@
+// A friend seen close up. The fight draws a friendly aircraft from its far-off shape, some six hundred triangles in one
+// plain paint; inside MID metres of the camera this file's middle version stands in for it: made from the aircraft's own
+// full shape, thinned to at most 2,500 triangles, in two tones with glass, bare pipes, seams, a wing badge and an amber
+// fin tip, and with control surfaces that answer its flying. Still one instanced mesh an aircraft kind: the surfaces are
+// turned in the vertex shader about hinges carried by their own corners, so nothing more is drawn for them.
+//
+// The thinning is done here, on the device, a millisecond and a half a frame (about a second for one aircraft; the far
+// shape is drawn meanwhile), so it can never fall behind when an aircraft's shape is changed.
+import * as THREE from 'three';
+import { withFar } from './effects.js';
+import { buildAircraft } from './aircraft/index.js';
+import { game } from './game.js';
+
+export const MID = 400, MID_MOST = 2500;
+const ASK = 1200;                      // the middle version of a kind is begun once one of it is this near (m)
+
+// ---------------------------------------------------------------- thinning a mesh
+// Collapses the edges that matter least, by how far each would move the surface (the sum of squared distances to the
+// planes that met there), pass after pass with a rising limit, until `target` triangles are left. pos: [x, y, z, ...] of
+// corners already welded; tri: [a, b, c, ...]; mat: each triangle's material (an edge between two materials, or an open
+// one, is held in place). A generator: it stops for breath every few hundred triangles. Gives { pos, tri, mat }.
+export function* thin(pos, tri, mat, target) {
+  const nv = pos.length / 3, p = Float64Array.from(pos), Q = new Float64Array(nv * 10);
+  let T = Int32Array.from(tri), M = Int32Array.from(mat), nt = T.length / 3, live = nt, dead = new Uint8Array(nt), dirty = new Uint8Array(nt), err = new Float64Array(nt * 3), N = new Float64Array(nt * 3);
+  let start = new Int32Array(nv + 1), refs = new Int32Array(nt * 3), extra = new Map();
+  const plane = (v, a, b, c, d, w) => { const q = v * 10; Q[q] += w * a * a; Q[q + 1] += w * a * b; Q[q + 2] += w * a * c; Q[q + 3] += w * a * d; Q[q + 4] += w * b * b; Q[q + 5] += w * b * c; Q[q + 6] += w * b * d; Q[q + 7] += w * c * c; Q[q + 8] += w * c * d; Q[q + 9] += w * d * d; };
+  const cost = (i, j, x, y, z) => { const a = i * 10, b = j * 10, q = k => Q[a + k] + Q[b + k]; return q(0) * x * x + 2 * q(1) * x * y + 2 * q(2) * x * z + 2 * q(3) * x + q(4) * y * y + 2 * q(5) * y * z + 2 * q(6) * y + q(7) * z * z + 2 * q(8) * z + q(9); };
+  const best = [0, 0, 0];
+  const edge = (i, j) => {          // the cheapest of the two ends and the middle
+    let e = Infinity;
+    for (const t of [0.5, 0, 1]) { const x = p[i * 3] + (p[j * 3] - p[i * 3]) * t, y = p[i * 3 + 1] + (p[j * 3 + 1] - p[i * 3 + 1]) * t, z = p[i * 3 + 2] + (p[j * 3 + 2] - p[i * 3 + 2]) * t, c = Math.abs(cost(i, j, x, y, z)); if (c < e) { e = c; best[0] = x; best[1] = y; best[2] = z; } }
+    return e;
+  };
+  const normal = (a, b, c, out) => { const ux = p[b * 3] - p[a * 3], uy = p[b * 3 + 1] - p[a * 3 + 1], uz = p[b * 3 + 2] - p[a * 3 + 2], vx = p[c * 3] - p[a * 3], vy = p[c * 3 + 1] - p[a * 3 + 1], vz = p[c * 3 + 2] - p[a * 3 + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = Math.hypot(x, y, z) || 1e-12; out[0] = x / l; out[1] = y / l; out[2] = z / l; return l / 2; };
+  const n = [0, 0, 0];
+  const score = t => { const a = T[t * 3], b = T[t * 3 + 1], c = T[t * 3 + 2]; err[t * 3] = edge(a, b); err[t * 3 + 1] = edge(b, c); err[t * 3 + 2] = edge(c, a); };
+  // planes of the faces, then upright planes along open edges and edges between materials
+  const seen = new Map();
+  for (let t = 0; t < nt; t++) {
+    const w = normal(T[t * 3], T[t * 3 + 1], T[t * 3 + 2], n); N.set(n, t * 3);
+    const d = -(n[0] * p[T[t * 3] * 3] + n[1] * p[T[t * 3] * 3 + 1] + n[2] * p[T[t * 3] * 3 + 2]);
+    for (let k = 0; k < 3; k++) { plane(T[t * 3 + k], n[0], n[1], n[2], d, w + 0.002); const a = T[t * 3 + k], b = T[t * 3 + (k + 1) % 3], key = a < b ? a * nv + b : b * nv + a, was = seen.get(key); seen.set(key, was === undefined ? t : was < 0 || M[was] === M[t] ? -1 : was); }
+    if (t % 900 === 899) yield;
+  }
+  yield;
+  for (const [key, t] of seen) {
+    if (t < 0) continue;
+    const a = Math.floor(key / nv), b = key % nv, ex = p[b * 3] - p[a * 3], ey = p[b * 3 + 1] - p[a * 3 + 1], ez = p[b * 3 + 2] - p[a * 3 + 2], nx = N[t * 3], ny = N[t * 3 + 1], nz = N[t * 3 + 2];
+    const x = ey * nz - ez * ny, y = ez * nx - ex * nz, z = ex * ny - ey * nx, l = Math.hypot(x, y, z); if (l < 1e-9) continue;
+    const d = -(x * p[a * 3] + y * p[a * 3 + 1] + z * p[a * 3 + 2]) / l, w = (ex * ex + ey * ey + ez * ez) * 6;
+    plane(a, x / l, y / l, z / l, d, w); plane(b, x / l, y / l, z / l, d, w);
+  }
+  for (let t = 0; t < nt; t++) { score(t); if (t % 700 === 699) yield; }
+  const around = v => { const o = []; for (let k = start[v]; k < start[v + 1]; k++) if (!dead[refs[k]]) o.push(refs[k]); const x = extra.get(v); if (x) for (const t of x) if (!dead[t] && !o.includes(t)) o.push(t); return o; };
+  const pack = () => {
+    let k = 0;
+    for (let t = 0; t < nt; t++) if (!dead[t]) { if (k !== t) { for (let j = 0; j < 3; j++) { T[k * 3 + j] = T[t * 3 + j]; err[k * 3 + j] = err[t * 3 + j]; N[k * 3 + j] = N[t * 3 + j]; } M[k] = M[t]; } k++; }
+    nt = live = k; dead.fill(0); extra.clear(); start.fill(0);
+    for (let i = 0; i < nt * 3; i++) start[T[i] + 1]++;
+    for (let v = 0; v < nv; v++) start[v + 1] += start[v];
+    const at = start.slice(); for (let i = 0; i < nt * 3; i++) refs[at[T[i]]++] = (i / 3) | 0;
+  };
+  // would moving v to `to` turn any face round it over (those that hold `other` go away)?
+  const flips = (v, other, x, y, z, list) => {
+    for (const t of list) {
+      const s = T[t * 3] === v ? 0 : T[t * 3 + 1] === v ? 1 : 2, a = T[t * 3 + (s + 1) % 3], b = T[t * 3 + (s + 2) % 3];
+      if (a === other || b === other) continue;
+      let ax = p[a * 3] - x, ay = p[a * 3 + 1] - y, az = p[a * 3 + 2] - z, bx = p[b * 3] - x, by = p[b * 3 + 1] - y, bz = p[b * 3 + 2] - z;
+      const la = Math.hypot(ax, ay, az) || 1e-9, lb = Math.hypot(bx, by, bz) || 1e-9; ax /= la; ay /= la; az /= la; bx /= lb; by /= lb; bz /= lb;
+      if (Math.abs(ax * bx + ay * by + az * bz) > 0.999) return true;
+      const cx = ay * bz - az * by, cy = az * bx - ax * bz, cz = ax * by - ay * bx, l = Math.hypot(cx, cy, cz) || 1e-9;
+      if ((cx * N[t * 3] + cy * N[t * 3 + 1] + cz * N[t * 3 + 2]) / l < 0.25) return true;
+    }
+    return false;
+  };
+  for (let pass = 0, last = nt; pass < 120 && live > target; pass++) {
+    if (pass % 4 === 0) { pack(); yield; if (pass > 60 && nt === last) break; last = nt; }
+    dirty.fill(0);
+    const limit = 1e-9 * Math.pow(pass + 3, 6);
+    for (let t = 0; t < nt && live > target; t++) {
+      if (t % 900 === 899) yield;
+      if (dead[t] || dirty[t]) continue;
+      for (let k = 0; k < 3; k++) {
+        if (err[t * 3 + k] > limit) continue;
+        const i = T[t * 3 + k], j = T[t * 3 + (k + 1) % 3];
+        edge(i, j); const x = best[0], y = best[1], z = best[2], A = around(i), B = around(j);
+        if (flips(i, j, x, y, z, A) || flips(j, i, x, y, z, B)) continue;
+        p[i * 3] = x; p[i * 3 + 1] = y; p[i * 3 + 2] = z;
+        for (let q = 0; q < 10; q++) Q[i * 10 + q] += Q[j * 10 + q];
+        const keep = [];
+        for (const list of [A, B]) for (const u of list) {
+          if (dead[u]) continue;
+          let hi = false, hj = false; for (let s = 0; s < 3; s++) { if (T[u * 3 + s] === i) hi = true; if (T[u * 3 + s] === j) { hj = true; } }
+          if (hi && hj) { dead[u] = 1; live--; continue; }
+          for (let s = 0; s < 3; s++) if (T[u * 3 + s] === j) T[u * 3 + s] = i;
+          dirty[u] = 1; normal(T[u * 3], T[u * 3 + 1], T[u * 3 + 2], n); N.set(n, u * 3); score(u); if (!keep.includes(u)) keep.push(u);
+        }
+        extra.set(i, keep);
+        break;
+      }
+    }
+  }
+  pack();
+  return { pos: p, tri: T.subarray(0, nt * 3), mat: M.subarray(0, nt) };
+}
+
+// ---------------------------------------------------------------- one aircraft
+// The friendly paint by material: [top, belly, how much it shines]
+const PAINT = { skin: [[0.235, 0.325, 0.45], [0.50, 0.575, 0.64], 0], dark: [[0.09, 0.105, 0.13], [0.10, 0.115, 0.14], 0], canopy: [[0.05, 0.045, 0.03], [0.05, 0.045, 0.03], 1], frame: [[0.12, 0.15, 0.19], [0.12, 0.15, 0.19], 0.1], nozzles: [[0.15, 0.14, 0.13], [0.15, 0.14, 0.13], 0.5], bores: [[0.015, 0.015, 0.017], [0.015, 0.015, 0.017], 0], lights: [[0.6, 0.6, 0.6], [0.6, 0.6, 0.6], 0.6] };
+const NAMES = Object.keys(PAINT), CREASE = Math.cos(38 * Math.PI / 180);
+const onGear = (m, model) => { for (let k = m, hops = 0; k && hops < 6; k = k.parent ? model.moverByName[k.parent] : null, hops++) if (k.by.gear || k.material === 'gear' || k.material === 'tyre') return true; return false; };
+const gain = g => (g == null ? 0 : typeof g === 'number' ? g : (g[0] + g[1]) / 2);
+
+// Its middle version, as a generator that hands back the finished geometry.
+export function* middle(model, most = MID_MOST) {
+  const pos = [], tri = [], mat = [], own = [], seen = new Map(), groups = [null];
+  const add = function* (geo, name, at, g) {
+    const P = geo.attributes.position, I = geo.index, m = Math.max(0, NAMES.indexOf(name)) + g * 16, count = I ? I.count : P.count, ids = [];
+    for (let k = 0; k < count; k++) {
+      const v = I ? I.getX(k) : k, x = P.getX(v) + (at?.x ?? 0), y = P.getY(v) + (at?.y ?? 0), z = P.getZ(v) + (at?.z ?? 0), key = ((Math.round(x * 500) + 16384) * 32768 + Math.round(y * 500) + 16384) * 32768 * 32 + (Math.round(z * 500) + 16384) * 32 + g;
+      let id = seen.get(key); if (id === undefined) { id = pos.length / 3; seen.set(key, id); pos.push(x, y, z); own.push(g); }
+      ids.push(id);
+      if (ids.length === 3) { if (ids[0] !== ids[1] && ids[1] !== ids[2] && ids[0] !== ids[2]) { tri.push(ids[0], ids[1], ids[2]); mat.push(m); } ids.length = 0; }
+      if (k % 3000 === 2999) yield;
+    }
+  };
+  // (the pilot and the seat are behind dark glass from here: left out, with the wheels and everything that folds)
+  for (const [name, geo] of Object.entries(model.parts)) if (name !== 'pilot' && name !== 'seat') { yield* add(geo, name, null, 0); yield; }
+  for (const m of model.movers) {
+    if (onGear(m, model)) continue;
+    const drive = [gain(m.by.pitch), gain(m.by.roll), gain(m.by.yaw)];
+    let g = 0; if (drive.some(d => Math.abs(d) > 0.01)) { groups.push({ hinge: m.rest, axis: m.axis, drive }); g = groups.length - 1; }
+    yield* add(m.geo, m.material, m.rest, g);
+  }
+  yield;
+  const S = yield* thin(pos, tri, mat, most), nt = S.mat.length;
+  yield;
+  // each corner's normal: the faces round it that lie within the crease angle of this one
+  const N = new Float32Array(nt * 3), round = new Map(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  for (let t = 0; t < nt; t++) {
+    a.fromArray(S.pos, S.tri[t * 3] * 3); b.fromArray(S.pos, S.tri[t * 3 + 1] * 3).sub(a); c.fromArray(S.pos, S.tri[t * 3 + 2] * 3).sub(a); b.cross(c);
+    b.toArray(N, t * 3);          // (as long as the face is big: big faces count for more)
+    for (let k = 0; k < 3; k++) { const v = S.tri[t * 3 + k]; if (round.has(v)) round.get(v).push(t); else round.set(v, [t]); }
+  }
+  const n = nt * 3, P = new Float32Array(n * 3), O = new Float32Array(n * 3), C = new Float32Array(n * 3), H = new Float32Array(n * 3), A = new Float32Array(n * 3), D = new Float32Array(n * 4);
+  for (let t = 0; t < nt; t++) for (let k = 0; k < 3; k++) {
+    const i = t * 3 + k, v = S.tri[i], paint = PAINT[NAMES[S.mat[t] % 16]], g = groups[S.mat[t] >> 4];
+    a.fromArray(N, t * 3); const la = a.length() || 1; b.set(0, 0, 0);
+    for (const u of round.get(v)) { c.fromArray(N, u * 3); if ((S.mat[u] >> 4) === (S.mat[t] >> 4) && c.dot(a) >= CREASE * la * (c.length() || 1)) b.add(c); }
+    b.normalize();
+    for (let q = 0; q < 3; q++) P[i * 3 + q] = S.pos[v * 3 + q];
+    b.toArray(O, i * 3);
+    const f = Math.min(1, Math.max(0, (b.y + 0.3) / 0.55)); for (let q = 0; q < 3; q++) C[i * 3 + q] = paint[1][q] + (paint[0][q] - paint[1][q]) * f;
+    if (g) { g.hinge.toArray(H, i * 3); g.axis.toArray(A, i * 3); D[i * 4] = g.drive[0]; D[i * 4 + 1] = g.drive[1]; D[i * 4 + 2] = g.drive[2]; } else A[i * 3] = 1;
+    D[i * 4 + 3] = paint[2];
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(O, 3)); geo.setAttribute('color', new THREE.BufferAttribute(C, 3));
+  geo.setAttribute('aHinge', new THREE.BufferAttribute(H, 3)); geo.setAttribute('aAxis', new THREE.BufferAttribute(A, 3)); geo.setAttribute('aDrive', new THREE.BufferAttribute(D, 4));
+  geo.computeBoundingSphere();
+  return geo;
+}
+
+// The paint that goes on it. mark: the wing badge [x, z, half its size]; tip: above this height the fins are amber.
+export function friendMaterial(far, mark, tip) {
+  const mat = withFar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.25 }), far), first = mat.onBeforeCompile;
+  mat.onBeforeCompile = sh => {
+    first(sh);
+    sh.uniforms.uMark = { value: new THREE.Vector4(mark[0], mark[1], mark[2], tip) };
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>
+        attribute vec3 aHinge; attribute vec3 aAxis; attribute vec4 aDrive; attribute vec4 aStick;
+        varying vec4 vBody; varying vec3 vSide;
+        vec3 aboutAxis(vec3 v, vec3 k, float a) { float c = cos(a), s = sin(a); return v * c + cross(k, v) * s + k * dot(k, v) * (1.0 - c); }`)
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n float turned = dot(aDrive.xyz, aStick.xyz); vBody = vec4(position, aDrive.w); vSide = objectNormal; objectNormal = aboutAxis(objectNormal, aAxis, turned);')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed = aHinge + aboutAxis(transformed - aHinge, aAxis, turned);');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec4 vBody; varying vec3 vSide; uniform vec4 uMark;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        if (vBody.w < 0.05) {
+          // seams, a badge on each wing (an amber ring round a pale ember) and amber fin tips
+          vec2 on = abs(vSide.y) > 0.5 ? vBody.xz : vBody.zy; on.x = abs(on.x);
+          vec2 cell = on / vec2(0.9, 1.4), edge = min(fract(cell), 1.0 - fract(cell)) * vec2(0.9, 1.4); float px = max(fwidth(on.x), fwidth(on.y));
+          diffuseColor.rgb *= 1.0 - 0.3 * clamp(1.0 - px * 9.0, 0.0, 1.0) * (1.0 - smoothstep(0.006, 0.012 + px, min(edge.x, edge.y)));
+          vec2 m = (vec2(abs(vBody.x), vBody.z) - uMark.xy) / uMark.z; float r = length(m), e = abs(m.x) * 1.5 + abs(m.y + 0.06), s = px / uMark.z;
+          float ring = smoothstep(0.76 - s, 0.76 + s, r) * (1.0 - smoothstep(1.0 - s, 1.0 + s, r)), heart = 1.0 - smoothstep(0.52 - s, 0.52 + s, e);
+          float up = step(0.6, vSide.y); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.34, 0.06), ring * up); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.75, 0.72, 0.62), heart * up);
+          if (abs(vSide.x) > 0.4) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.29, 0.05), smoothstep(uMark.w - 0.02, uMark.w + 0.02, vBody.y));
+        }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.09, vBody.w);')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = mix(metalnessFactor, 0.85, vBody.w);');
+  };
+  mat.customProgramCacheKey = () => 'far-friend';
+  return mat;
+}
+// where the paint goes on this aircraft: its own badge place, and the top fifth of its fins
+export function marksOf(model) {
+  const m = model.paint?.mark ?? { x: 4.5, z: 2.5 }; let top = 0;
+  const P = model.parts.skin.attributes.position; for (let i = 0; i < P.count; i += 3) top = Math.max(top, P.getY(i));
+  return { mark: [m.x, m.z, 0.62], tip: top > 1.8 ? top - (top - 0.8) * 0.24 : 99 };
+}
+
+const _q = new THREE.Quaternion();
+export class FriendMids {
+  constructor(combat, far, max) {
+    this.C = combat; this.far = far; this.max = max; this.kinds = {}; this.job = null; this.stick = new Map();
+    // (an empty one from the start, so its shader is built with the others on the title screen and not beside a wingman)
+    const g = new THREE.BufferGeometry(); for (const [k, s] of [['position', 3], ['normal', 3], ['color', 3], ['aHinge', 3], ['aAxis', 3], ['aDrive', 4]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(3 * s), s));
+    this.first = this._mesh(g, [4, 2, 0.6], 99);
+  }
+  _mesh(geo, mark, tip) {
+    const n = this.max, m = new THREE.InstancedMesh(geo, friendMaterial(this.far, mark, tip), n);
+    geo.setAttribute('aStick', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage));
+    m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); m.instanceColor.setUsage(THREE.DynamicDrawUsage); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    m.count = 0; m.frustumCulled = false; m.visible = false; this.C.jetMeshes.push(m); this.C.jet.scene.add(m);
+    return m;
+  }
+  // The mesh to draw this friend in this frame, or null for its far-off one. Call it once a friend a frame.
+  mesh(f, id, eye) {
+    const d = f.pos.distanceTo(eye), K = this.kinds[id];
+    if (!K) { if (d < ASK && K !== null && !this.job && id) this._begin(id); return null; }
+    if (!K.mesh || d > MID || !f.alive) return null;
+    this._answer(f, K.mesh.geometry.attributes.aStick, K.mesh.count);
+    return K.mesh;
+  }
+  _begin(id) {
+    this.kinds[id] = { mesh: null };
+    this.job = { id, run: null };
+  }
+  // A little of the thinning, a frame at a time.
+  work(ms = 1.5) {
+    const J = this.job; if (!J) return;
+    try {
+      if (!J.run) { const own = game.jet?.model; J.model = own?.id === J.id && own.parts?.skin ? own : buildAircraft(J.id); J.run = middle(J.model); return; }
+      const until = performance.now() + ms;
+      do { const r = J.run.next(); if (r.done) { const { mark, tip } = marksOf(J.model); this.kinds[J.id].mesh = this._mesh(r.value, mark, tip); this.job = null; return; } } while (performance.now() < until);
+    } catch (err) { this.kinds[J.id] = null; this.job = null; }          // (it keeps its far-off shape)
+  }
+  // What its surfaces are doing: read from how it is turning, as its pilot's stick would have made it turn
+  _answer(f, A, i) {
+    let s = this.stick.get(f); if (!s) this.stick.set(f, s = { q: f.quat.clone(), t: this.C.now, pitch: 0, roll: 0, yaw: 0 });
+    const dt = this.C.now - s.t;
+    if (dt > 0) {
+      _q.copy(s.q).invert().multiply(f.quat); if (_q.w < 0) _q.set(-_q.x, -_q.y, -_q.z, -_q.w);
+      const k = dt < 0.2 ? 2 / dt : 0, e = 1 - Math.exp(-dt * 9), lim = x => Math.min(1, Math.max(-1, x));          // (turning rates about its own axes, radians a second)
+      s.pitch += (lim(_q.x * k * 1.5) - s.pitch) * e; s.roll += (lim(-_q.z * k * 0.55) - s.roll) * e; s.yaw += (lim(-_q.y * k * 2) - s.yaw) * e;
+      s.q.copy(f.quat); s.t = this.C.now;
+    }
+    A.setXYZW(i, s.pitch, s.roll, s.yaw, 0); A.needsUpdate = true;
+  }
+}
+
+// For the model viewer: node .../modelshot.mjs <worktree> src/friend-shape.js:buildFriendMid shots/x.png '{"args":["vg31"]}'
+export function buildFriendMid(id = 'sf26') { const g = middle(buildAircraft(id)); let r; do r = g.next(); while (!r.done); return r.value; }

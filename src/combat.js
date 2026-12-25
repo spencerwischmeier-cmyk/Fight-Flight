@@ -10,6 +10,7 @@ import { buildAircraft } from './aircraft/index.js';
 import { FIRST_JET } from './airframes.js';
 // fortress: the Nightwharf (src/fortress.js)
 import { Fortress, FORT_PARTS, playerIs } from './fortress.js';
+import { FriendMids } from './friend-shape.js';          // (a friend close up)
 // end fortress
 
 const DEG = Math.PI / 180;
@@ -237,6 +238,7 @@ export class Combat {
     playerIs(PLAYER_TARGET);
     this.fortress = new Fortress(this, far, many, this.enemies.slice(-FORT_PARTS));
     jet.scene.add(...this.fortress.meshes);
+    this.friendMids = new FriendMids(this, far, MAX_FRIENDS);
     // end fortress
     jet.scene.add(...jetMeshes, this.shards.mesh, ...this.fleet.meshes, ...this.outposts.meshes, this.ribbons.mesh, this.trails.mesh, this.tracers.mesh, this.sprites.mesh);
   }
@@ -2108,9 +2110,10 @@ export class Combat {
       c[i * 3] = t; c[i * 3 + 1] = t > 1 ? t * 0.9 : t; c[i * 3 + 2] = t > 1 ? t * 0.7 : t;
     }
     // friends: each from its own aircraft's far-off shape, in the friendly paint (hit, sooted and scorched as an enemy is)
+    this.friendMids.work();          // fortress: (friends close up: src/friend-shape.js) end fortress
     for (const f of this.friends) {
       if (!(f.alive || f.fall > 0) || !f.mesh) continue;
-      const mesh = f.mesh, i = mesh.count++, c = mesh.instanceColor.array;
+      const mesh = this.friendMids.mesh(f, f.aircraft, eye) ?? f.mesh, i = mesh.count++, c = mesh.instanceColor.array;
       mesh.setMatrixAt(i, _m.compose(f.pos, f.quat, _one));
       const t = !f.alive ? 0.3 : now < f.hitT ? 2.6 : 1 - 0.3 * clamp(1 - f.hp / f.maxHp, 0, 1);
       c[i * 3] = t; c[i * 3 + 1] = t > 1 ? t * 0.9 : t; c[i * 3 + 2] = t > 1 ? t * 0.7 : t;

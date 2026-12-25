@@ -36,6 +36,10 @@ const RADAR_LOST = 1.5;                // with its radar gone the launchers take
 const GUNS = { easy: 2, normal: 3, hard: 4 };          // turrets that may fire their guns at the jet at one time
 const PAY = 900;                       // credits for the whole ship
 
+// Its sounds, by name, from where it is: nothing happens if the game has no such sound, or no sound at all.
+const hear = (name, pos, gain = 1, ref = 2200) => { try { game.sound?.play?.(name, { pos, gain, ref }); } catch (e) { /* a missing effect is only silence */ } };
+const mood = name => { try { game.sound?.setMood?.(name); } catch (e) { /* as above */ } };
+
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _l = new THREE.Vector3();
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _m = new THREE.Matrix4(), _n = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1);
 
@@ -50,6 +54,7 @@ export class Fortress {
     this.last = new THREE.Vector3(1e6, 0, 0);
     this.aim = PARTS.filter(p => p.kind === 'turret').map(() => [0, 0.3]);
     this.burning = [];                   // parts shot away, burning where they stood: { at, half, since }
+    this.dist = Infinity;                // how far it is from the player (m), for its engines' sound; Infinity when there is none
     this.mark = null;                    // the one part of it the round map shows (with the chosen one)
     this.route = []; this.leg = 0; this.laid = 0; this.waves = false;
     slots.forEach((e, i) => { e.fort = PARTS[i]; e.fortI = i; e.box = 2600; e.plain = true; });          // (box: past this only the chosen part is boxed; plain: only the chosen part is named)
@@ -91,10 +96,13 @@ export class Fortress {
       e.hp = e.maxHp = Math.round(k.armour * C.level.armour);
       this._ride(e);
     }
+    this.dist = this.pos.distanceTo(P.pos); this.groanT = 20; mood('boss');
     C.emit('fortress', this); C.emit('fortress:phase', { phase: 'armoured', fortress: this });
     return this;
   }
   clear() {
+    if (this.busy) mood(null);          // (gone: its music with it)
+    this.dist = Infinity;
     this.phase = 'none'; this.waves = false; this.burning.length = 0;
     for (const e of this.slots) { e.alive = false; e.hp = 0; e.sink = 0; e.on = false; e.spLock = 0; if (this.C.target === e) { this.C.target = null; this.C.lock = 0; this.C.locked = false; } }
   }
@@ -158,7 +166,7 @@ export class Fortress {
   update(dt) {
     if (!this.busy) return;
     const C = this.C, P = C.player, L = this.look.life.value;
-    this.age += dt; this.dish += dt * 1.3;
+    this.age += dt; this.dish += dt * 1.3; this.dist = this.pos.distanceTo(P.pos);
     if (this.phase === 'falling') { this._falling(dt); return; }
     this._fly(dt); this._place();
     let hit = false;
@@ -175,6 +183,8 @@ export class Fortress {
     if (!this.hot && (hit || this.pos.distanceTo(P.pos) < 4000)) this.hot = true;
     if (this.phase === 'open') this.open += (1 - this.open) * Math.min(1, dt * 1.4);
     this._burn(dt);
+    // (hurt, the hull groans now and then, oftener the less of it is left)
+    if (this.burning.length > 3 && (this.groanT -= dt) <= 0) { this.groanT = 12 + 20 * this.health + Math.random() * 8; if (this.dist < 5000) hear('hullGroan', this.pos, 0.8); }
     if (this.hot) this._fight(dt);
     this._touch();
     this._rockets();
@@ -320,6 +330,7 @@ export class Fortress {
     const C = this.C, k = e.k, p = e.fort;
     e.alive = false; e.on = false; this.look.life.value[p.tag] = 0;
     C.explode(e.pos, k.blast);
+    if (k.blast > 2) hear('bigBoom', e.pos);
     for (let i = 0; i < 3; i++) this.pops.push({ t: 0.25 + i * 0.35 + Math.random() * 0.2, at: p.at, half: p.half, k: k.blast * (0.4 + Math.random() * 0.4) });
     if (this.pops.length > 12) this.pops.splice(0, this.pops.length - 12);
     this.burning.push({ at: p.kind === 'engine' ? p.nozzle : p.at, half: p.half, since: this.age });
@@ -345,6 +356,7 @@ export class Fortress {
     this.phase = 'falling'; this.fallT = 0; this.how = how; this.by = by;
     let lean = 0; for (const e of this.slots) { if (e.fort.kind === 'engine' && !e.alive) lean -= Math.sign(e.fort.at[0]); e.alive = false; e.on = false; if (C.target === e) { C.target = null; C.lock = 0; C.locked = false; } }
     this.rollTo = lean < 0 ? -1 : 1; this.fallY = this.pos.y; this.popT = 0.1; this.nextBoom = 4;
+    hear('hullGroan', this.pos); hear('fortressFall', this.pos);
     C.toast(`${NAME} is breaking up`, 'good');
     C.emit('fortress:phase', { phase: 'falling', fortress: this });
   }
@@ -361,12 +373,13 @@ export class Fortress {
       const half = Math.random() < 0.6 ? 0 : 1, at = Math.random() < 0.45 ? [rnd(9), rnd(7), BREAK + (half ? 1 : -1) * Math.random() * 10] : half ? [rnd(9), rnd(8), 30 + Math.random() * 48] : Math.random() < 0.5 ? [rnd(95), 0, 5 + rnd(14)] : [rnd(9), rnd(9), -70 + Math.random() * 90];
       C.explode(this.world(at, _c, half), 0.9 + Math.random() * 1.5);
     }
-    if (t >= this.nextBoom) { this.nextBoom = 1e9; for (let i = 0; i < 3; i++) C.explode(this.world([rnd(12), rnd(6), BREAK + rnd(8)], _c, 0), 3.2); }
+    if (t >= this.nextBoom) { this.nextBoom = 1e9; hear('bigBoom', this.pos); for (let i = 0; i < 3; i++) C.explode(this.world([rnd(12), rnd(6), BREAK + rnd(8)], _c, 0), 3.2); }
     this._burn(dt);
     // (its halves are as hard to fly through as the whole was: the pieces are given the benefit of the doubt)
     if (t < FALL) return;
     for (let i = 0; i < 5; i++) { this.world([rnd(60), 0, rnd(60)], _c, i % 2); _c.y = land + 6; C.explode(_c, 3 + Math.random() * 1.5); }
     const done = this.slots[CORE], waves = this.waves;
+    hear('bigBoom', this.pos); mood(null); this.dist = Infinity;
     this.phase = 'none'; this.burning.length = 0; this.waves = false;
     const K = C.lastKill; K.kind = done.kind; K.score = done.score; K.how = 'fortress';
     game.progress?.earn?.(PAY, 'fortress');
