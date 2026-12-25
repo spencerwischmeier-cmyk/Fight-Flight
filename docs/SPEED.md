@@ -88,6 +88,13 @@ What has to come before the title can be tapped, as sent (compressed):
 | Sounds, voices, music | none | none |
 | In the first seconds of the first flight | the flight's own sounds together with ALL of the music and voices for offline play: 34.5 MB asked for within 12 s of the tap | the engine, burner and gun sounds first, then the other effects, then the voices; one music track as it plays |
 
+Measured by `loadtest` (10 megabits a second, 70 ms there and back, HTTP/2, nothing kept): first words on the screen
+1,512 ms, now 448; the scripts all there and setting up begun 4,550 ms, now 1,971; asked for in the 12 s after the tap on
+Free flight 34.5 MB, now 6.8 (effects 1.6, voices 1.8, one track of music 3.4). The title itself came at 24.3 s and 11.6 s, but that
+is this machine drawing without a graphics chip, busier in the first run than in the second: do not read it as a gain. The script's
+own share up to the title is mostly shaders being built and waited for; of the game's code the sheets' painter
+(`rows` and `read` in `jet-paint.js`, about 0.6 s here), then the noise, weather and sky tables (`textures.js`, `atmosphere.js`, 0.9 s) are the largest.
+
 - **`lib/`** is three.js as published with its comments and indentation taken out (`tools/slimthree.mjs`; three no longer
   ships a small build). The two were compared as syntax trees and are the same; `tools/loadlisttest.node.mjs` keeps
   them so. To change version: `npm`'s copy in node_modules, run the tool, change the import map, run `preload.mjs`.

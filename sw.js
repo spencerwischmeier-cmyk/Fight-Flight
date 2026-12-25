@@ -20,7 +20,8 @@ async function keep(url) {
   const cache = await caches.open(rarelyChanges(url) ? KEPT : CODE);
   if (await cache.match(url)) return;          // code is refreshed as it is fetched; see below
   let res;
-  try { res = await fetch(url, { mode: mine(url) ? 'same-origin' : 'cors', credentials: 'omit' }); }
+  // (force-cache: the browser's own copy will do. The page has only just fetched its scripts, and they were sent twice)
+  try { res = await fetch(url, mine(url) ? { mode: 'same-origin', credentials: 'same-origin', cache: 'force-cache' } : { mode: 'cors', credentials: 'omit', cache: 'force-cache' }); }
   catch (e) { if (mine(url)) throw e; res = await fetch(url, { mode: 'no-cors', credentials: 'omit' }); }      // a style sheet from another site
   if (res.ok || res.type === 'opaque') await cache.put(url, res);
 }
