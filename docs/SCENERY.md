@@ -136,6 +136,19 @@ Cloud shadows on sea, land and trees fall from the sky's own cloud base (`uCloud
 and half of what the blending pass takes in is evened out over its neighbours. `skysoft.mjs` counts processor time, so its times hold on a busy machine:
 overcast is 20 to 40% cheaper than round 10's (16 texture reads against 27 from 1,100 m, 27 against 39 from 2,700 m).
 
+## Time that passes (round 12)
+
+`src/sky-hours.js`, `game.scenery.hours`. In a long flight the low suns move: dusk's sinks from 1.4 to 0.6 degrees, the evening after rain's from 5 to 3.2, dawn's climbs from 5 to 8,
+the mist's from 8 to 11, in ten minutes of the flight's own clock (`LONG`; a pause holds it, every flight begins afresh). What a sky is at its later hour is one line in `LATE`.
+Sky colours, sun, light on clouds, land and aircraft, lamps and the baked shadows of the hills go over together; the reflections keep their picture and follow in strength.
+Dusk starts so low that it has less than a degree to go before it would be night; seen from low down the sun then all but touches the sea.
+
+- The later hour is worked out ahead, a little a frame (`prepareSky` of a briefing, the title screen when it is idle, or the first second of a flight); without it the sky simply stands still.
+  `atmo.pieces(name, preset)` does the table of colours in 18 parts, so a sky asked for in flight no longer costs one long frame.
+- `changeSky` begins at the hour it is; photo mode comes back to the hour it was.
+- A sun lower than dusk's own leaves the cloud shadows where they lie (`0.0244` in four shaders): they would race over the sea.
+- For a staged picture: `game.scenery.hours.to(600)` (seconds flown). For a new sky with a low sun: a line in `LATE`, then `node tools/skyhourstest.node.mjs`.
+
 ## Billows, streets and drift (round 10)
 
 - `billow` (0 to 1) in a sky's `cloud` block turns the noise from dusk's torn lumps into round billows of three sizes (`lumps()` in
