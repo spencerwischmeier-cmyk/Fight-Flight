@@ -87,18 +87,23 @@ for (const screen of screens) {
     check(`${screen}: ${tab}: each of the ${n} things for sale is walked to, asked about by its own name, and bought`, !wrong.length && n > 0, wrong.slice(0, 4).join('; '));
   }
   // the aimless walk
-  let asked = 0, bad = [], lost = 0, last = null;
+  let asked = 0, bad = [], lost = 0;
   for (let round = 0; round < 8; round++) {
     const [tab, kind] = TABS[rnd(4)];
     wipe(); H.open({ tab, snap: true }); step();
-    last = { kind, id: nav.focus?.dataset[kind] };      // (it opens with the ring on one of them)
+    // (what the ring was last on, in each tab; to begin with, what that tab opens on. Coming back to a tab by L1 or R1 and up from
+    // Back to its Buy button, that is the thing still named there, though the ring has been on another tab's since)
+    const last = {};
+    for (const [, k] of TABS) last[k] = $('hangar').querySelectorAll(`[data-${k}]`).find(t => t.getAttribute('aria-pressed') === 'true')?.dataset[k];
+    let here = kind;
     for (let n = 0; n < 260 && H.isOpen; n++) {
       const d = nav.focus?.dataset, k = d && ['paint', 'up', 'wp', 'jet'].find(q => d[q] !== undefined);
-      if (k) last = { kind: k, id: d[k] };
+      if (k) { last[k] = d[k]; here = k; }
+      if (!asking()) here = TABS.find(([t]) => !$('hg-' + t).hidden)?.[1] ?? here;
       if (!nav.focus || !nav.focus.getClientRects().length) lost++;
       if (asking()) {
         asked++;
-        const name = { paint: () => paintById(last?.id)?.name, up: () => UPGRADES.find(u => u.id === last?.id)?.name, wp: () => SPECIALS[last?.id]?.name, jet: () => airframeById(last?.id)?.name }[last?.kind]?.();
+        const id = last[here], name = { paint: () => paintById(id)?.name, up: () => UPGRADES.find(u => u.id === id)?.name, wp: () => SPECIALS[id]?.name, jet: () => airframeById(id)?.name }[here]();
         if (!name || !text('hg-ask-name').startsWith(name)) bad.push(`ring last on ${name}, asked about ${text('hg-ask-name')}`);
       }
       const r = rnd(20);
