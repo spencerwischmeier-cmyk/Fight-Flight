@@ -55,12 +55,18 @@ const SETS = {
 };
 export const GEAR_SETS = SETS;
 
-// the lowest the skin comes at (x, z): straight down through its triangles (null where there is no skin)
+// the lowest the skin comes at (x, z): straight down through its triangles (null where there is no skin). The
+// triangles are sorted once into slices across the aircraft, SLICE metres deep, so a point looks at its own slice.
+const SLICE = 0.4;
 function bellyOf(skin) {
-  const P = skin.attributes.position.array, I = skin.index.array;
+  const P = skin.attributes.position.array, I = skin.index.array, slices = new Map();
+  for (let i = 0; i < I.length; i += 3) {
+    const a = P[I[i] * 3 + 2], b = P[I[i + 1] * 3 + 2], c = P[I[i + 2] * 3 + 2], k1 = Math.floor(Math.max(a, b, c) / SLICE);
+    for (let k = Math.floor(Math.min(a, b, c) / SLICE); k <= k1; k++) { const l = slices.get(k); if (l) l.push(i); else slices.set(k, [i]); }
+  }
   return (x, z, or = null) => {
     let lo = null;
-    for (let i = 0; i < I.length; i += 3) {
+    for (const i of slices.get(Math.floor(z / SLICE)) ?? []) {
       const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3;
       const ax = P[a], az = P[a + 2], bx = P[b], bz = P[b + 2], cx = P[c], cz = P[c + 2];
       if ((x < ax && x < bx && x < cx) || (x > ax && x > bx && x > cx) || (z < az && z < bz && z < cz) || (z > az && z > bz && z > cz)) continue;
@@ -80,22 +86,28 @@ const xyz = p => (Array.isArray(p) ? p : p?.isVector3 ? [p.x, p.y, p.z] : Array.
 // The skin's lowest and highest surface over a grid of points seen from above (5 cm): what "inside the aircraft"
 // is measured against, cheaply, thousands of times. inside(x, y, z) is how far inside the outline a point is
 // (negative: outside it by that much, above or below; -9 where there is no aircraft above or below it at all).
-export function skinGrid(skin, cell = 0.05) {
+// `only` = { x, z0, z1 } looks no further out or along than that (where the legs can reach), which is quicker.
+export function skinGrid(skin, cell = 0.05, only = null) {
   skin.computeBoundingBox();
-  const bb = skin.boundingBox, x0 = bb.min.x - cell, z0 = bb.min.z - cell, nx = Math.ceil((bb.max.x - x0) / cell) + 2, nz = Math.ceil((bb.max.z - z0) / cell) + 2;
+  const full = skin.boundingBox, side = only?.x ?? Infinity;
+  // (a smaller window keeps to the same 5 cm places as the whole aircraft's grid: the folds were found on those)
+  const snap = (v, from) => from + Math.floor((v - from) / cell) * cell, fx = full.min.x - cell, fz = full.min.z - cell;
+  const bb = { min: { x: Math.max(full.min.x, snap(-side, fx) + cell), z: Math.max(full.min.z, snap(only?.z0 ?? -Infinity, fz) + cell) }, max: { x: Math.min(full.max.x, side), z: Math.min(full.max.z, only?.z1 ?? Infinity) } };
+  const x0 = bb.min.x - cell, z0 = bb.min.z - cell, nx = Math.ceil((bb.max.x - x0) / cell) + 2, nz = Math.ceil((bb.max.z - z0) / cell) + 2;
   const lo = new Float32Array(nx * nz).fill(Infinity), hi = new Float32Array(nx * nz).fill(-Infinity);
   const P = skin.attributes.position.array, I = skin.index.array, fl = Math.floor, ce = Math.ceil;
   for (let i = 0; i < I.length; i += 3) {
     const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3;
     const ax = P[a], ay = P[a + 1], az = P[a + 2], bx = P[b], by = P[b + 1], bz = P[b + 2], cx = P[c], cy = P[c + 1], cz = P[c + 2];
+    if ((ax < x0 && bx < x0 && cx < x0) || (az < z0 && bz < z0 && cz < z0) || (ax > bb.max.x && bx > bb.max.x && cx > bb.max.x) || (az > bb.max.z && bz > bb.max.z && cz > bb.max.z)) continue;
     const d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
     if (Math.abs(d) < 1e-12) continue;
     const j0 = Math.max(0, fl((Math.min(ax, bx, cx) - x0) / cell)), j1 = Math.min(nx - 1, ce((Math.max(ax, bx, cx) - x0) / cell));
     const k0 = Math.max(0, fl((Math.min(az, bz, cz) - z0) / cell)), k1 = Math.min(nz - 1, ce((Math.max(az, bz, cz) - z0) / cell));
     for (let k = k0; k <= k1; k++) {
-      const z = z0 + k * cell;
+      const z = z0 + k * cell, un = (cx - bx) * (z - cz), vn = (ax - cx) * (z - cz);
       for (let j = j0; j <= j1; j++) {
-        const x = x0 + j * cell, u = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / d, v = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d, w = 1 - u - v;
+        const x = x0 + j * cell, u = ((bz - cz) * (x - cx) + un) / d, v = ((cz - az) * (x - cx) + vn) / d, w = 1 - u - v;
         if (u < -1e-4 || v < -1e-4 || w < -1e-4) continue;
         const y = u * ay + v * by + w * cy, n = k * nx + j;
         if (y < lo[n]) lo[n] = y;
@@ -171,7 +183,8 @@ const NEED = 0.03, HS = [0.12, 0.26, 0.4, 0.54], TURNS = [88, 78, 98, 108, 68];
 export function gearFor(id, shape) {
   const S = SETS[id];
   if (!S || !shape?.skin?.isBufferGeometry || !shape.skin.index) return null;
-  const skinY = bellyOf(shape.skin), ground = Math.min(-S.sit, lowestOf(shape) - CLEAR), G = skinGrid(shape.skin);
+  const skinY = bellyOf(shape.skin), ground = Math.min(-S.sit, lowestOf(shape) - CLEAR), REACH = 2.4,
+    G = skinGrid(shape.skin, 0.05, { x: S.main.x + REACH, z0: S.nose.z - REACH, z1: S.main.z + REACH });
   const rails = (shape.anchors?.rails ?? []).map(xyz).filter(Boolean);
   // the room a hanging missile takes under a rail, and the strip of belly over it that no door may hang from
   const inStore = (x, y, z) => rails.some(r => Math.abs(x - r[0]) < 0.32 && y < r[1] - 0.04 && y > r[1] - 0.9 && z > r[2] - 1.3 && z < r[2] + 3.0);

@@ -367,11 +367,18 @@ export function hood({ topY, z0, z1, crown, wide, end, lean = 24, bend = 0.5, bl
   if (dUp < 0) z1 = Math.min(z1, zE - 2.7 * up / dUp);         // (any further back and it would dip into the body on the way)
   const L1 = z1 - zE, gap = z => foot(z) - (topY(z, halfW(z)) - sink), gE = gap(zE), dG = (gE - gap(zE - h)) / h;
   const tailOf = (t, y, d, y1) => y1 + (y - y1) * (1 - t) * (1 - t) * (1 + 2 * t) + d * L1 * t * (1 - t) * (1 - t);
+  // (a row of points asks for the same station again and again: the last few answers are kept)
+  const kept = [{}, {}, {}, {}]; let next = 0;
   const at = z => {
-    const zz = clamp(z, z0, z1), t = clamp((zz - zE) / L1, 0, 1), body = topY(zz, 0);
+    for (let i = 0; i < 4; i++) if (kept[i].z === z) return kept[i].c;
+    const c = station(z), k = kept[next]; k.z = z; k.c = c; next = (next + 1) % 4;
+    return c;
+  };
+  const station = z => {
+    const zz = clamp(z, z0, z1), t = clamp((zz - zE) / L1, 0, 1), body = t ? topY(zz, 0) : 0;
     const w = Math.max(1e-4, t ? tailOf(t, halfW(zE), dW, tail) : halfW(zz)), top = t ? body + tailOf(t, up, dUp, 0.008) : crownY(zz), k = t * t * (3 - 2 * t);
     const low = t ? topY(zz, w) - lerp(sink, -0.008, k) + tailOf(t, gE, dG, 0) : foot(zz);
-    return { w, foot: low, base: low, top, mid: body, h: top - body, k };
+    return { w, foot: low, base: low, top, mid: body, k };                      // (`mid`, the body's own height there, only behind the glass)
   };
   const height = (c, x, z) => {                   // the section at a station: an ellipse's upper part, turning into the body's own section behind
     const W = c.w / C0, B = (c.top - c.foot) / (1 - S0), u = Math.min(1, Math.abs(x) / W), y = c.top - B + B * Math.sqrt(1 - u * u);
@@ -386,7 +393,14 @@ export function hood({ topY, z0, z1, crown, wide, end, lean = 24, bend = 0.5, bl
     const x = -W * Math.cos(e);
     return [x, c.k ? height(c, x, z) : c.top - B + B * Math.sin(e), z];
   };
-  const normal = (z, a) => {
+  const normal = (z, a, p0 = null) => {
+    // on the glass itself the section is a plain ellipse, so its slope across is known and only the slope along is
+    // measured; near the tip of the windscreen's foot, and on the fairing, both are measured
+    if (z > z0 + 0.06 && z < zE - 1e-3) {
+      const d = 2e-4, c = at(z), [x] = p0 ?? point(z, a), W = c.w / C0, B = (c.top - c.foot) / (1 - S0), u = x / W;
+      const nx = B / W * u / Math.sqrt(1 - u * u), nz = -(height(at(z + d), x, z + d) - height(at(z - d), x, z - d)) / (2 * d), l = Math.sqrt(nx * nx + 1 + nz * nz);
+      return [nx / l, 1 / l, nz / l];
+    }
     const d = 2e-4, za = clamp(z, z0 + 1e-3, z1), zl = Math.max(z0 + 1e-3 - d, za - d), zh = Math.min(z1, za + d), aa = clamp(a, d, Math.PI - d);
     const p = point(zl, aa), r = point(zh, aa), s = point(za, aa - d), t = point(za, aa + d);
     const u = [r[0] - p[0], r[1] - p[1], r[2] - p[2]], v = [t[0] - s[0], t[1] - s[1], t[2] - s[2]];
@@ -405,7 +419,7 @@ export function hood({ topY, z0, z1, crown, wide, end, lean = 24, bend = 0.5, bl
 // section's plane, so that a hoop's points stay at one station).
 function onHood(H, grid, uvFn, lift = 0) {
   const nrm = [], rows = grid.map(row => row.map(([z, a, l = lift]) => {
-    const p = H.point(z, a), n = H.normal(z, a), m = Math.hypot(n[0], n[1]) || 1;
+    const p = H.point(z, a), n = H.normal(z, a, p), m = Math.hypot(n[0], n[1]) || 1;
     nrm.push(n); return l ? [p[0] + n[0] / m * l, p[1] + n[1] / m * l, z] : p;
   }));
   const g = surface(rows, uvFn, [0, 1, 0]), N = g.attributes.normal;
@@ -424,7 +438,7 @@ export function canopy({ hood: H, bowZ, hoops = [], bow = 0.04, hoop = 0.035, sl
   const bubble = (za, zb, R) => Array.from({ length: R + 1 }, (_, r) => Array.from({ length: cols }, (_, c) => [lerp(za, zb, (r / R) ** (za === z0 ? 1.6 : 1)), Math.PI * c / (cols - 1)]));
   if (far) return { glass: surface(bubble(z0, z1, rows).map(r => r.map(p => H.point(...p))), glassUV, [0, 1, 0]), fairing: null, frame: null };
   // stations an equal way apart along the foot, which runs across the nose at first: the windscreen's foot comes out round
-  const K = 400, foot = [[0, 0, z0]];
+  const K = 150, foot = [[0, 0, z0]];
   for (let i = 1, w0 = 0, zl = z0; i <= K; i++) { const z = z0 + (zE - z0) * (i / K) ** 2, w = H.at(z).w; foot.push([foot[i - 1][0] + Math.hypot(w - w0, z - zl), w, z]); w0 = w; zl = z; }
   const along = f => { const s = f * foot[K][0]; let i = 1; while (i < K && foot[i][0] < s) i++; const p = foot[i - 1], n = foot[i], t = clamp((s - p[0]) / (n[0] - p[0]), 0, 1); return f <= 0 ? z0 + 2e-4 : lerp(p[2], n[2], t); };
   // The slanted edge at the back. (The glass itself keeps level stations, which src/aircraft/cockpits.js measures the
@@ -447,11 +461,11 @@ export function canopy({ hood: H, bowZ, hoops = [], bow = 0.04, hoop = 0.035, sl
     if (i) { const dw = (H.at(zb).w - H.at(za).w) / (zb - za), l = Math.hypot(1, dw); nx = s / l; nz = -dw / l; }
     const X = s * w, on = k => [X - nx * k, z - nz * k], body = g => {      // (`g` metres down over the body's skin from the foot, however steep its side)
       const p = k => { const x = X + nx * k, zz = z + nz * k; return [x, H.topY(zz, x), zz]; }, y0 = H.topY(z, X);
-      let a = 0, b = g; for (let j = 0; j < 12; j++) { const m = (a + b) / 2; (Math.hypot(m, p(m)[1] - y0) < g ? a = m : b = m); }
+      let a = 0, b = g; for (let j = 0; j < 8; j++) { const m = (a + b) / 2; (Math.hypot(m, p(m)[1] - y0) < g ? a = m : b = m); }
       return p(a);
     };
     // how far in from the foot, seen from above, to have gone `g` metres up the glass
-    const inTo = g => { let a = 0, b = g; for (let j = 0; j < 16; j++) { const m = (a + b) / 2, [x, zz] = on(m); (Math.hypot(m, H.over(x, zz) - H.over(X * 0.9999, z)) < g ? a = m : b = m); } const [x, zz] = on(a); return [x, H.over(x, zz), zz]; };
+    const inTo = g => { let a = 0, b = g; const y0 = H.over(X * 0.9999, z); for (let j = 0; j < 9; j++) { const m = (a + b) / 2, [x, zz] = on(m); (Math.hypot(m, H.over(x, zz) - y0) < g ? a = m : b = m); } const [x, zz] = on(a); return [x, H.over(x, zz), zz]; };
     const thin = clamp((1 - f) / 0.16, 0, 1), k = thin * (2 - thin);              // (it runs out to nothing where the glass ends)
     const g1 = inTo(lerp(0.02, 0.05, k)), g2 = inTo(lerp(0.036, 0.066, k)), o1 = body(lerp(0.004, rail, k)), o0 = body(lerp(0.006, rail + 0.008, k));
     // off the glass: outward and up
