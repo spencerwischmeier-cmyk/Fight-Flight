@@ -202,6 +202,7 @@ export class Hud {
     if (!p.front) return;
     const g = this.g, x = p.x, y = p.y, bw = gw * 0.16, bh = gw * 0.1, sp = gw * 0.07;
     const deg = ((-(flight.heading ?? 0) / DEG) % 360 + 360) % 360, value = Math.round(deg) % 360, frac = (deg % 5) / 5;
+    this.claim(x, y + 4, bw + 6, bh + 14);
     g.fillStyle = EDGE; g.fillRect(x - bw / 2 - 1, y - bh / 2 - 1, bw + 2, bh + 2); g.fillRect(x - 3.2 * sp, y + bh / 2 + 1, 6.4 * sp, 6);
     g.fillStyle = GLASS; g.lineWidth = 1; g.beginPath();
     for (let i = -3; i <= 4; i++) { const tx = x + (i - frac) * sp; if (Math.abs(tx - x) <= 3.1 * sp) { g.moveTo(tx, y + bh / 2 + 2); g.lineTo(tx, y + bh / 2 + 6); } }
@@ -350,6 +351,9 @@ export class Hud {
     this.word = P.dead ? '' : this.terrain ? 'TERRAIN' : sink > 25 && (flight.pos.y - (flight.floor ?? 40)) / sink < 2.8 ? 'PULL UP' : near < 1e9 ? 'MISSILE' : flight.stalled ? 'STALL' : '';
     if (this.word) this.claim(this.w / 2, this.warnY + 6, 190, 34);
   }
+
+  // Is this place under the thumb's buttons? (They are away while a controller is in use: main.js puts `pad` on the page.)
+  thumbs(x, y) { return !this.padded && x > this.w - 270 && y > this.h - (this.h > this.w ? 210 : 226); }
 
   // From the seat: how far down the picture the world is seen before the instrument panel begins (a level line under the
   // glass's foot). Looking off to the side there is no panel to speak of, and everything is boxed.
@@ -504,6 +508,7 @@ export class Hud {
       const p = this._project(this._f.set(bx, B.y, bz), camera), d = Math.hypot(bx - flight.pos.x, bz - flight.pos.z);
       g.strokeStyle = AMBER; g.fillStyle = AMBER;
       if (!this.goal && d > 12000) { /* free flight, and a long way off: the radar is enough */ }
+      else if (p.on && this.thumbs(p.x, p.y)) { /* under a button: the radar has it */ }
       else if (p.on) {
         g.beginPath(); g.moveTo(p.x, p.y - 20); g.lineTo(p.x - 6, p.y - 9); g.lineTo(p.x + 6, p.y - 9); g.closePath(); this._stroke();
         this._text('BASE ' + (d / NM).toFixed(1), p.x, p.y - 28);
@@ -584,7 +589,7 @@ export class Hud {
     const S = this.radar, tall = H > W, rr = Math.min(42, H * 0.11);
     S.r = rr; S.x = tall ? W - rr - 18 : W / 2; S.y = tall ? 92 + rr : H - rr - 16;
     // a big enemy's health: at the foot beside the radar on a wide screen, above the thumbs on a tall one (src/fortress.js)
-    this.boss.w = tall ? 150 : 112; this.boss.x = tall ? W / 2 - 75 : S.x - rr - 16 - this.boss.w; this.boss.y = tall ? H - 296 : H - 26;
+    this.boss.w = tall ? 150 : 112; this.boss.x = tall ? W / 2 - 75 : S.x - rr - 16 - this.boss.w; this.boss.y = tall ? (seat ? H * 0.608 : H - 296) : H - 26;          // (from the seat upright: on the coaming, over the screens)
     this._reach(game, flight, now);
     if (!seat) this._plan(game, flight, now, S.x, S.y, rr, S.range, false);              // from the pilot's seat, the left-hand screen is the radar
   }
@@ -594,6 +599,7 @@ export class Hud {
   _page(P, glass, warn) {
     const D = typeof document === 'undefined' ? null : document;
     if (!D?.body?.classList) return;
+    this.padded = !!D.body.classList.contains?.('pad');
     const hull = Math.min(1, (P.damage ?? 0) / 100);
     if (this._hull !== hull) { this._hull = hull; D.getElementById('s-hull')?.style?.setProperty?.('--f', hull.toFixed(2)); }
     if (this._up !== glass) { this._up = glass; D.body.classList.toggle('on-glass', glass); }
