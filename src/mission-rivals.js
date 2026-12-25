@@ -83,8 +83,7 @@ export const DUELS = RIVALS.map((r, i) => ({
   ranks: r.ranks ?? { S: Math.round(S(r) / 100) * 100, A: A(r), B: B(r) },
   goal: { island: r.place, reach: 2600 }, start: { at: { ...r.at, toward: { x: 0, z: 0 } } },
   phases: [{ goal: `Beat ${r.name}`, plan: `Shoot down ${r.name}, one against one`, mood: 'duel', objective: { type: 'duel' },
-    groups: [{ n: 1, kind: 'ace', rival: r, bearing: 0, distance: r.distance, height: r.height, hold: 8 }],
-    start: { toast: `${r.name}: one against one` } }],
+    groups: [{ n: 1, kind: 'ace', rival: r, bearing: 0, distance: r.distance, height: r.height, hold: 8 }] }],
 }));
 
 // What the pilot has to say as his armour goes: 'half' at a half, 'last' at a fifth, once each. `said` is how far it has got (0, 1, 2).

@@ -222,7 +222,9 @@ const io = {
 
 // ---- a duel: the rival himself (src/mission-rivals.js). The fight's own named ace where it has them (spawnAce); else an ace
 // with the rival's armour, turn and favourite trick.
+let card = 0;          // seconds his name still stands on the screen
 let rival = null, rivalSaid = 0, rivalPct = -1, rivalHit = false;       // the enemy he is, how far his words have got, the armour last shown, and whether he has crowed yet
+function nameDown() { card = 0; ui.banner.hidden = true; ui.banner.classList.remove('intro'); wordsUp(false); }
 function sendRival(g) {
   const c = game.combat, r = g.rival, at = { bearing: g.bearing, distance: g.distance, height: g.height, hold: g.hold };
   rival = c.spawnAce?.({ ...at, name: r.name, aircraft: r.aircraft, paint: rivalPaint(r.id).base, trick: r.trick, last: r.last, skill: 1 + 4 * r.skill, armour: Math.round(160 * r.tough), route: r.route, voice: r.id }) ?? null;
@@ -235,12 +237,16 @@ function sendRival(g) {
   }
   if (!rival) return 0;
   rivalSaid = 0; rivalPct = -1; rivalHit = false;
+  // his name across the sky for a moment, as a proving flight's opening words are shown
+  ui.banner.firstChild.textContent = r.name; ui.banner.lastChild.textContent = `${airframeById(r.aircraft)?.name ?? 'Ace'} · one against one`;
+  ui.banner.classList.remove('lost'); ui.banner.classList.add('intro'); ui.banner.hidden = false; card = 3.4; wordsUp(true);
   say(lineOf(r, 'in'), 6, 1.6, 10);
   return 1;
 }
 // His armour on the readout, and what he has to say as it goes.
 const RIVAL_SAYS = ['', 'half', 'last'];
-function rivalTick() {
+function rivalTick(dt) {
+  if (card > 0 && (card -= dt) <= 0) nameDown();
   if (!rival) return;
   const left = rival.alive ? Math.max(0, rival.hp / rival.maxHp) : 0, pct = Math.ceil(left * 100);
   if (pct !== rivalPct) { rivalPct = pct; put('count', ui.count, `${pct}%`); }
@@ -807,7 +813,7 @@ function onTick(dt) {
   if (run.phase !== phase) { via = 0; if (!watch) mood(run.mission.phases[run.phase]?.mood ?? null); }
   if (watch && !run.over) lowTick(dt);
   if (!run) return;
-  if (run.mission.rival) rivalTick();
+  if (run.mission.rival) rivalTick(dt);
   // the ships move: keep their marks where they are, and say so again now and then for anyone who took a copy
   if ((cargo.length || targets.length || marks.length || hunt) && (mark() || tellT > 2)) tell();
   readout();
@@ -858,7 +864,7 @@ function onPause(v) {
   if (lap) { ui.objective.hidden = v; ui.banner.hidden = v || !(lap.over || intro > 0); return; }
   if (!run) return;
   ui.objective.hidden = v;
-  ui.banner.hidden = v || !run.over || moment <= 0;
+  ui.banner.hidden = v || !(card > 0 || (run.over && moment > 0));
 }
 
 // Back in the air after being shot down: say how many more times that can happen.
@@ -914,6 +920,7 @@ function finish(r, t) {
   // what the win has put in the hangar (an aircraft or a paint that is earned, not bought: whoever hands it out), for the debrief
   if (own) { const now = game.progress.record.owned; result.gained = [...now.jets.filter(x => !jets.includes(x)).map(x => airframeById(x)?.name), ...now.paints.filter(x => !paints.includes(x)).map(x => { const n = paintById(x)?.name; return n && `the ${n} paint`; })].filter(Boolean); }
   if (result.finale) { const c = sumUp(MISSIONS, saved); emit('campaign:done', { missions: c.missions, score: c.score, time: c.time, rank: c.rank }); }
+  if (card > 0) nameDown();
   if (t.why === 'quit') return;
   ui.banner.firstChild.textContent = m.rival ? (t.won ? `${m.name} is down` : `${m.name} wins`) : t.won ? 'Mission accomplished' : 'Mission failed';
   ui.banner.lastChild.textContent = t.won ? (m.rival ? `${clock(t.time)}${result.fresh?.fast ? ' · your best time' : ''}` : `${m.name} · ${num(s.total)} points`) : why(result);
@@ -1363,7 +1370,7 @@ export function install() {
   // (round 8) a notice asked for while a proving flight's opening words are up is noted here, whoever asked for it,
   // and shown as the words come down (wordsUp)
   const tn = game.ui?.toast;
-  if (tn && typeof MutationObserver === 'function' && tn.nodeType === 1) new MutationObserver(() => { if (lap && intro > 0) held = true; }).observe(tn, { childList: true });
+  if (tn && typeof MutationObserver === 'function' && tn.nodeType === 1) new MutationObserver(() => { if ((lap && intro > 0) || card > 0) held = true; }).observe(tn, { childList: true });
 
   on('begin', onBegin);
   on('tick', onTick);

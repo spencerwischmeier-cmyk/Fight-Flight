@@ -12,6 +12,8 @@ These files in `src/`, and the `zone: missions` part of `index.html`:
 | `mission-low.js` | A low run: how sure the radars are of the jet (`Watch`), and putting ground targets to sleep and waking them. |
 | `mission-fortress.js` | The hunt for the Nightwharf (`Hunt`): its echo in the cloud, when it sinks and opens, what is under it as it falls, its checkpoints. |
 | `mission-daily.js` | The daily sortie: a mission made from the date, and its record (best, streak, pay). |
+| `mission-rivals.js`, `rival-paints.js` | The six rivals: who they are, what they say, their badges, their duels as missions; and the paint each one gives up. |
+| `mission-needle.js` | Needle's Eye, the extra mission in the gorge (`EXTRAS`: missions that are not the campaign's). |
 | `mission-proving.js`, `mission-gates.js` | The proving flights (below). |
 
 ## The ten missions
@@ -71,7 +73,44 @@ Seven parts, each after the first with a checkpoint: `find`, `parts` (four guns 
   it was worked out while the ship sank (`prepareSky`). `least: 22` keeps the part from being over before the light is seen.
 - *Flown*: the table under Score. About 5 minutes for the sharp stand-in, 7 for the fair one, 11 for the slow one on Normal.
 
+## The rivals (round 11)
+
+Six named pilots, one against one: Magpie (Pennant, Lantern Atoll, noon), Tollgate (Ironbark, Kiln Head, dusk), Wren (Wishbone, Cleftmoor's gorge,
+overcast), Lamplighter (Switchback, over the town, night), Daybreak (Longreach, out of the sun over the cloud, dawn), Old Seven (your own Ashwing, the storm).
+`RIVALS` has everything about each; `DUELS` makes the ordinary missions out of it (`m.rival`, objective `{ type: 'duel' }`, mood 'duel'), so
+`MissionRun`, the record, the briefing and the debrief are the campaign's own. Their ids (`rival-magpie` ...) are kept in the same record (`missions`), each opened
+by the one before; they are never counted in the campaign (`campaign()` reads `MISSIONS`).
+
+- *The list has two sides.* One button (`#list-flip`) turns it over: the missions and the daily sortie; the rivals and the proving flights.
+- *Who is fought.* `sendRival` in `missions.js` asks the fight for `combat.spawnAce({ name, aircraft, paint, trick, last, skill 1 to 5, armour })` (`src/duels.js`); a fight
+  without it gives an ace with his armour, turn, trick and quicker flares. The readout counts his armour; `rivalTick` says his lines at a half and at a fifth.
+- *Five lines each* (`RIVAL_LINES`, keys `rvMagpieIn`, `Hit`, `Half`, `Last`, `Down`); each is a speaker of their own (`who: 'magpie'`), named on the subtitle by `SPEAKERS`.
+- *The prize.* `prize` credits the first time, and the paint. **A paint that is won has the id of what wins it** (`won` on the scheme, no price): `prizePaint(id)` hands it to
+  `progress.give('paint', id)` after any win, so a scheme called `nightwharf` goes to whoever wins that mission. Everything new in the hangar after a win
+  (paint or aircraft, whoever gave it) is named in the debrief.
+- `game.missions.rivals`: `{ list, beaten, all, foe, who }`; `'mission:end'` carries `rival` (the id, or null). One life to spare (`lives: 1`).
+
+## Needle's Eye (round 11)
+
+An extra after the campaign (`EXTRAS`, `extra: true`; row `data-extra`, open once the last mission is won, never counted in the campaign). A low run with walls:
+in from the sea, up the gorge under the first arch to the fork, left to the yard at the dead end under the falls, and out by the south arm with everything awake.
+
+- The marks are read off the gorge's own lines (`src/gorge.js`), so they stay over water (the check: 60 m of it all round). `gorge: true`: a mark gone past is not
+  waited for, and a jet shot down is put back at the last mark, 150 m up, pointing at the next.
+- The yard is the fight's (`combat.spawnHideout`, `src/hideout.js`: `hideout: { after: 0, guns: 4, launchers: 2 }`, its ship on `soft: 0.6` of its armour). The gates open as he
+  comes low and shut after ten seconds: one good run or two. What is on the rim is the post `falls` and sleeps until its radar finds him. Without a hideout the mission
+  puts down its own twelve targets and the fuel is what has to go (`{ type: 'targets', kind: 'fuel', or: 'dock' }`).
+- `hot: true` on a target: awake from the start of a low run. `with: true`: put down beside the hideout too.
+
+## The jammer and the gunship (round 11)
+
+A jammer comes with the second flight of Cold Morning (it hides the two fighters, never the ground targets) and a gunship waits low on the transports' way in the second part of
+Slow Freight. 800 and 1,200 points (`POINTS`). Both are also rules of the daily sortie, where the fight has the kind.
+
 ## The daily sortie (round 10)
+
+The briefing shows the last seven days, a square a day with the rank it was won with (`weekOf`; the record's `log`, a week long), and the longest run.
+
 
 `dailyFor(key)` makes a mission from the date (`dayKey()`, the player's own calendar): a job (sweep, bombers, convoy, strike, hold), a place, a sky, a name and one
 rule (`TWISTS`): guns and rockets only, no flares, one load of missiles, low fuel (a clock), one life, aces, and a jammer when `game.arsenal.kinds` has one.
