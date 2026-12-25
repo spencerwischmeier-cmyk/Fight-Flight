@@ -4,7 +4,7 @@
 //   x, y        the right pipe's middle; r0, r1, start, exit: the pipe's own numbers (the kit's nozzle)
 //   flat, p     how high the pipe is for its width, and how square (2 is round, 4 nearly a box)
 //   z0, z1      where the body's skin stops, and where the tail ends; edge: half its height there; wide: half its width at most
-// Returns a list of pieces of painted skin: about 230 triangles, no more than the dart had.
+// Returns a list of pieces of painted skin: 304 triangles, fewer than the dart had.
 import * as K from '../airframe-kit.js';
 
 const { lerp, clamp } = K;
