@@ -158,6 +158,7 @@ function tidy(id, raw, entry, source) {
     gun: v3(A.gun),                                                      // the gun's muzzle, or null
     rails: (A.rails ?? []).map(riding),                                  // where missiles leave from, or []
     gear: (A.gear ?? []).map(v3),                                        // where each wheel meets the ground, gear down, or []
+    hook: v3(A.hook),                                                    // where the hook's claw takes the wire, hook down, or null
   };
   const size = box.getSize(new THREE.Vector3());
   return {
@@ -214,7 +215,7 @@ function* stages(entry, far, old, plain) {
     try { g = yield* gearSteps(id, raw); } catch (e) { g = null; }
     if (g) {
       const { hinges = {}, drives = {}, anchors = {}, materials = {}, ...pieces } = g;
-      raw = { ...raw, ...pieces, hinges: { ...raw.hinges, ...hinges }, drives: { ...raw.drives, ...drives }, materials: { ...raw.materials, ...materials }, anchors: { ...raw.anchors, gear: anchors.gear ?? [] } };
+      raw = { ...raw, ...pieces, hinges: { ...raw.hinges, ...hinges }, drives: { ...raw.drives, ...drives }, materials: { ...raw.materials, ...materials }, anchors: { ...raw.anchors, gear: anchors.gear ?? [], hook: anchors.hook } };
     }
   }
   yield;

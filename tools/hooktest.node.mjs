@@ -25,6 +25,7 @@ for (const { id } of AIRFRAMES) {
   corners(assembleAircraft(id, { input: { gear: 1, hook: 1 } }), ['hook'], p => { low = Math.min(low, p.y); if (p.y < low + 0.05) tail = p.z; });
   const mains = Math.max(...m.anchors.gear.map(p => p.z)), deg = h.by.hook / Math.PI * 180;
   check(`${t} down, its claw is just off the deck and behind the main wheels`, Math.abs(low - ground - OVER_DECK) < 0.006 && tail > mains + 0.4, `${(low - ground).toFixed(3)} m, ${(tail - mains).toFixed(2)} m behind`);
+  const bite = m.anchors.hook; check(`${t} the anchor is in the claw's throat, a hand over the deck`, bite && bite.y - ground > 0.03 && bite.y - ground < 0.2 && Math.abs(bite.z - tail) < 0.25, `${bite?.toArray().map(q => q.toFixed(2))} ${tail.toFixed(2)}`);
   check(`${t} it turns no further than is seemly`, deg > 25 && deg < 60, deg.toFixed(0));
   // eight degrees nose up, as on the way in: the claw is the lowest thing there is
   const a = 8 * Math.PI / 180, drop = p => p.y * Math.cos(a) - p.z * Math.sin(a); let claw = Infinity, rest = Infinity;

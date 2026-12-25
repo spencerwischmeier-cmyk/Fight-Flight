@@ -390,7 +390,7 @@ export function* gearSteps(id, shape) {
   // the hook under the tail, for a ship's deck (src/aircraft/hook.js), and the slot it lies in
   if (HOOKS[id]) {
     const h = tailHook({ ...HOOKS[id], skinY: (x, z) => skinY(x, z, -0.8), ground });
-    mover('hook', h.moving, h.hinge, { hook: h.turn, max: h.turn }, null);
+    mover('hook', h.moving, h.hinge, { hook: h.turn, max: h.turn }, null); out.anchors.hook = h.bite;
     out.dark = K.merge([shape.dark, h.slot]);
   }
   return out;

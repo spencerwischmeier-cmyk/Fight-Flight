@@ -35,7 +35,7 @@ function plate(points, wide) {
   return g;
 }
 
-// The hook: { moving, hinge, turn, slot }. `skinY(x, z)` is the belly, `ground` where the wheels meet the deck.
+// The hook: { moving, hinge, turn, bite, slot }. `skinY(x, z)` is the belly, `ground` where the wheels meet the deck.
 export function tailHook({ z, len, skinY, ground }) {
   const P = [0, skinY(0, z) + 0.06, z], T = [0, skinY(0, z + len) + 0.17, z + len], L = Math.hypot(T[1] - P[1], len), d = [0, (T[1] - P[1]) / L, len / L], n = [0, -d[2], d[1]];      // (d along the shank, n square to it, downward)
   const at = (a, b = 0) => [0, P[1] + d[1] * a + n[1] * b, P[2] + d[2] * a + n[2] * b], pieces = [];
@@ -50,7 +50,8 @@ export function tailHook({ z, len, skinY, ground }) {
   const s = K.swing(pieces, P, [1, 0, 0]);
   // the slot it lies in: a dark strip on the belly
   const edge = x => Array.from({ length: 5 }, (_, i) => { const w = K.lerp(z - 0.08, z + len + 0.12, i / 4); return [x, skinY(x, w), w]; });
-  return { moving: s.moving, hinge: s.hinge, turn: a, slot: K.strip(edge(-0.075), edge(0.075), [0, -1, 0], () => BLACK, 0.008) };
+  const [y, w] = [claw[7][0] - P[1], claw[7][1] - P[2]], bite = [0, P[1] + y * Math.cos(a) - w * Math.sin(a), P[2] + y * Math.sin(a) + w * Math.cos(a)];      // (the claw's throat, down)
+  return { moving: s.moving, hinge: s.hinge, turn: a, bite, slot: K.strip(edge(-0.075), edge(0.075), [0, -1, 0], () => BLACK, 0.008) };
 }
 
 // The bar on the nose leg's foot, built hanging DOWN to the deck: { pieces, pivot, up } (up: the angle about +X that lays it
