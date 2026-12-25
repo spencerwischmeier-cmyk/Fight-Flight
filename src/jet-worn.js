@@ -32,8 +32,8 @@ if (uWorn.z > 0.01) {
 if (uWorn.y > 0.01) {
   // salt and dust: a pale dry bloom, thickest forward and below, patchy, rubbed into streaks, lying in the low places
   float fore = mix(1.0, 0.5, smoothstep(-6.0, 7.0, vHurtAt.z)) * (!skinFin && vNormalMapUv.x > 0.5 ? 1.0 : 0.8);
-  float bloom = smoothstep(0.68 - 0.45 * uWorn.y, 1.04 - 0.27 * uWorn.y, skinSheen.g * 0.62 + skinSheen.b * 0.42 + skinSheen.r * 0.2 + skinGrain * 0.22 + skinGrime * 0.3) * fore * uWorn.y * (1.0 - hurtSoot) * (1.0 - uSoak);
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.50, 0.495, 0.47), bloom * 0.52);
+  float bloom = smoothstep(0.52 - 0.42 * uWorn.y, 1.10 - 0.18 * uWorn.y, skinSheen.g * 0.62 + skinSheen.b * 0.42 + skinSheen.r * 0.2 + skinGrain * 0.22 + skinGrime * 0.3) * fore * uWorn.y * (1.0 - hurtSoot) * (1.0 - uSoak);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.50, 0.495, 0.47), bloom * 0.46);
   roughnessFactor = mix(roughnessFactor, 0.9, min(1.0, bloom * 1.5)); metalnessFactor *= 1.0 - 0.8 * bloom;
 }
 if (uWorn.w > 0.01) {
@@ -64,7 +64,7 @@ export class Worn {
     this.salt = clamp(this.salt + dt * (near * (sea ? 1 : 0.35) / SALTED - rain / WASHED));
     this.oil = clamp(this.oil + dt / OILY);
     // (it grows in the cold, sooner in cloud, and the heat of very fast flight takes it off)
-    const to = cold * (0.6 + 0.4 * cloud) * (1 - clamp((mach - 1.05) / 0.35));
+    const to = cold * (0.75 + 0.25 * cloud) * (1 - clamp((mach - 1.05) / 0.35));
     this.frost += clamp(to - this.frost, -dt / THAWED, dt / FROSTED * (0.5 + cloud));
     this.worn.value.x = (this.worn.value.x + dt * 1.15) % 1;
     this._show();

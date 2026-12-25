@@ -18,7 +18,7 @@ check('the shader reads the same numbers', now(deck)[1] === 0 && now(high)[2] ==
 high.wash(); check('the hangar washes it', high.salt + high.oil + high.frost === 0 && now(high).slice(1).every(v => v === 0));
 const still = new Worn().set({ salt: 0.5, oil: 2 }); still.update(1, { low: 30 }); still.update(0, { low: 30 }); check('a still picture stays as it was set', still.salt === 0.5 && still.oil === 1);
 const ice = fly(new Worn(), 120, { cold: 1 }), cloudy = fly(new Worn(), 20, { cold: 1, cloud: 1 }), clear = fly(new Worn(), 20, { cold: 1 });
-check('frost grows in the cold, faster in cloud', ice.frost > 0.55 && ice.frost < 0.65 && cloudy.frost > clear.frost * 1.5, [ice.frost, cloudy.frost, clear.frost]);
+check('frost grows in the cold, faster in cloud', ice.frost > 0.7 && ice.frost < 0.8 && cloudy.frost > clear.frost * 1.5, [ice.frost, cloudy.frost, clear.frost]);
 check('and goes in the warm, or with the heat of great speed', fly(ice, 20, { cold: 0 }).frost === 0 && fly(cloudy, 20, { cold: 1, mach: 1.5 }).frost === 0);
 check('cold over Hoarfell, not at home', coldAt(NORTH, NORTH.x, NORTH.z) === 1 && coldAt(NORTH, 25600, 38400) === 0 && coldAt(null, 0, 0) === 0);
 check('the threads of water never jump', (() => { const w = new Worn(); let worst = 0, last = 0; for (let i = 0; i < 900; i++) { w.update(1 / 60, {}); const x = w.worn.value.x, d = (x - last + 1) % 1; worst = Math.max(worst, d); last = x; } return worst < 0.03; })());
