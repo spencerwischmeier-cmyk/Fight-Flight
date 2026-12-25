@@ -137,3 +137,14 @@ export function bigFoes(opts = {}) {
   });
   return group;
 }
+// The hands on their levers, a stick's and a throttle's side by side, and the transport further off:
+//   '{"args":[{}],"cols":3,"views":[{"from":[0.1,0.35,0.45],"at":[0,0,0],"fov":40},{"from":[-0.5,0.2,0.2],"at":[0,0,0],"fov":50},{"from":[40,18,-160],"at":[0,2,-100],"fov":40}]}'
+export async function hands(opts = {}) {
+  const [{ buildCockpit }, { buildAircraft }] = await Promise.all([import('./cockpits.js'), import('./index.js')]), group = new THREE.Group();
+  const add = (g, name, at, x) => { const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide })); m.name = name; if (at) m.position.set(x - at[0], -at[1], -at[2]); group.add(m); return m; };
+  const s = buildCockpit(opts.id ?? 'st44', buildAircraft(opts.id ?? 'st44'));
+  // (brightened: they are made for the dark of a cockpit)
+  for (const k of ['stick', 'throttle']) { const c = s[k].geometry.attributes.color; for (let i = 0; i < c.array.length; i++) c.array[i] = Math.min(1, c.array[i] * 3); add(s[k].geometry, k, s[k].top, k === 'stick' ? 0.12 : -0.12); }
+  add(buildEnemyShape('transport'), 'transport').position.z = -100;
+  return group;
+}

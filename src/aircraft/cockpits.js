@@ -135,12 +135,12 @@ function hand(t, s, R, elbow) {
     for (let j = 0; j <= 4; j++) { const a = (a0 + j * (i === 3 ? 42 : 49)) * DEG, w = j === 0 ? q + 0.007 : q; path.push(k(Math.cos(a) * w, y - j * 0.0012, -Math.sin(a) * w)); }
     t.tube(path, j => j === 4 ? f * 0.72 : j === 1 || j === 3 ? f * 1.08 : f, 5, seam(i % 2 ? GLOVE : mul(GLOVE, 1.1)), [0, 1, 0], 2);
   }
-  // the back of the hand, from the wrist to the knuckles
-  t.tube([k(R + 0.024, -0.012, 0.082), k(R + 0.024, -0.006, 0.058), k(R + 0.02, 0, 0.03), k(R + 0.013, 0.001, 0.004), k(R + 0.006, 0.001, -0.012)], i => [[0.026, 0.02], [0.034, 0.02], [0.043, 0.019], [0.043, 0.015], [0.037, 0.008]][i], 8, (r, j) => mul(GLOVE, j < 2 || j > 6 ? 1.15 : 0.8), [0, 1, 0], 2);
+  // the back of the hand, from inside the cuff over the bend of the wrist to the knuckles
+  const w = k(R + 0.024, -0.012, 0.074), e = k(elbow[0], elbow[1], elbow[2]), on = u => [lerp(w[0], e[0], u), lerp(w[1], e[1], u), lerp(w[2], e[2], u)];
+  t.tube([on(0.1), on(0.02), k(R + 0.023, -0.004, 0.054), k(R + 0.02, 0, 0.03), k(R + 0.013, 0.001, 0.004), k(R + 0.006, 0.001, -0.012)], i => [[0.028, 0.027], [0.03, 0.025], [0.035, 0.021], [0.043, 0.019], [0.043, 0.015], [0.037, 0.008]][i], 8, (r, j) => mul(GLOVE, j < 2 || j > 6 ? 1.15 : 0.8), [0, 1, 0], 2);
   t.tube([k(R + 0.016, 0.014, 0.05), k(R * 0.6, 0.036, 0.034), k(-R * 0.2, 0.047, 0.018), k(-R * 0.8, 0.05, -0.002)], i => [0.0145, 0.0135, 0.0115, 0.0085][i], 6, (r, j) => mul(PALM, 0.8 + 0.1 * r), [0, 1, 0], 2);      // the thumb, its leather side
   // the glove's cuff, a strap round it, and the sleeve back toward the elbow
-  const w = k(R + 0.024, -0.012, 0.074), e = k(elbow[0], elbow[1], elbow[2]), on = u => [lerp(w[0], e[0], u), lerp(w[1], e[1], u), lerp(w[2], e[2], u)];
-  t.tube([on(0), on(0.07), on(0.13), on(0.22)], i => [0.027, 0.031, 0.034, 0.037][i], 8, (r) => mul(r === 1 ? PALM : GLOVE, r === 3 ? 0.7 : 1));
+  t.tube([on(0.03), on(0.05), on(0.12), on(0.22)], i => [0.028, 0.0325, 0.035, 0.037][i], 8, (r) => mul(r === 1 ? PALM : GLOVE, r === 3 ? 0.7 : 1));
   t.tube([on(0.19), on(0.22), on(0.4), on(0.6), on(1)], i => [0.034, 0.041, 0.04, 0.046, 0.052][i], 8, (r, j) => mul(SLEEVE, (r % 2 ? 1.2 : 0.75) * (j < 2 || j > 6 ? 1.15 : 0.85)), [0, 1, 0], 2);      // (its creases are painted)
   t.k = was;
 }
