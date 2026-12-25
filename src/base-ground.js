@@ -126,8 +126,8 @@ export const GROUND_MAIN = /* glsl */`
   if (abs(vBase.x) < 760.0 && abs(vBase.y + 50.0) < 260.0) {
     vec2 b = vBase, w = baseW;
     float ax = abs(b.x), ay = abs(b.y), lod = 0.5 * log2(w.x * w.y), W = max(w.x, w.y), near = uFine * (1.0 - smoothstep(0.35, 1.6, min(w.x, w.y) * 3.0));
-    float grain = textureLod(uNoise, b / 9.0, lod + 4.8).g, patchy = textureLod(uNoise, b / 67.0 + 0.3, lod + 1.9).r;
-    float lodW = log2(W), ragged = near * (textureLod(uNoise, b / 2.7, lodW + 6.6).g - 0.5);      // (what makes an edge uneven is asked by the pixel's LONG side: by the short one a joint seen along its length turns into a saw)
+    float lodW = log2(W), lodG = mix(lod, lodW, 0.6), grain = textureLod(uNoise, b / 9.0, lodG + 4.8).g, patchy = textureLod(uNoise, b / 67.0 + 0.3, lod + 1.9).r;      // (lodG: between the pixel's middle size and its long side, so that nothing crawls at a low angle)
+    float ragged = near * (textureLod(uNoise, b / 2.7, lodW + 6.6).g - 0.5);      // (what makes an edge uneven is asked by the pixel's LONG side: by the short one a joint seen along its length turns into a saw)
     vec2 toSun2 = uSunHere.xy * max(0.012, min(W, 0.05));        // a step nearer the sun: what stands up there is lit, what lies behind it is not
     float run = band(b.x, 0.0, RUN.x, w.x) * band(b.y, 0.0, RUN.y, w.y);
     float taxi = band(b.x, 0.0, TAXI.z, w.x) * band(b.y, TAXI.x, TAXI.y, w.y);
@@ -139,7 +139,7 @@ export const GROUND_MAIN = /* glsl */`
     float hard = max(band(b.x, 0.0, RUN.x + 24.0 - eat, w.x) * band(b.y, 0.0, RUN.y + 5.0 - eat, w.y), max(band(b.x, 0.0, TAXI.z, w.x) * band(b.y, TAXI.x, TAXI.y - 0.5 * eat, w.y), link));
     float run2 = max(hard, apron), slabs = max(run, apron * (1.0 - hard)); paved = max(paved, run2);
     float kept = (1.0 - smoothstep(600.0, 740.0, ax)) * (1.0 - smoothstep(140.0, 215.0, abs(b.y + 45.0)));
-    float blades = textureLod(uNoise, b / vec2(2.3, 1.7), lod + 6.9).g;
+    float blades = textureLod(uNoise, b / vec2(2.3, 1.7), lodG + 6.9).g;
     lift *= 1.0 - kept;
     if (run2 < 0.999) {
       // the grass: cut in strips along the runway, rough and dry beyond, thin and stony along the paving
