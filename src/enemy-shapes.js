@@ -387,8 +387,8 @@ function gunship(far) {
 }
 
 // ---- the transport: unarmed, for the friends' convoy. Layout: a deep round body with an upswept tail, a high wing that
-// droops, four engines hung apart from each other under it, a tall fin with the tailplane across its top, and long
-// blisters low on the sides for the wheels.
+// droops, four engines hung apart from each other under it, a tail of two wide fins splayed up and out with no tailplane,
+// and long blisters low on the sides for the wheels.
 function transport(far) {
   const C = PAINT.transport, body = tone(C.top, C.bot), n = far ? 8 : 24, parts = [];
   const F = [[-15.4, 1.0, 0.8, 0.9, -0.5], [-14.0, 1.9, 1.75, 1.7, -0.2, 2.2], [-11.4, 2.4, 2.45, 2.2, 0, 2.3], [-4.0, 2.55, 2.6, 2.4, 0, 2.4], [5.0, 2.55, 2.6, 2.4, 0, 2.4],
@@ -405,15 +405,15 @@ function transport(far) {
     nozzles.push(vec([s * x, y + 0.04, 0.4 + dz]));
     if (!far) parts.push(panel([x, y + 0.6], 90, [[0, -4.7 + dz, -0.8 + dz, 0.22], [0.75, -4.0 + dz, 0.4 + dz, 0.2]], C.top, C.top, false, s));
   }
-  const Fn = [[0, 10.2, 16.4, 0.62], [6.2, 14.3, 18.0, 0.36]], hi = [-0.04, 8.25];
-  parts.push(panel([0, 2.2], 90, Fn, C.top, C.top, far));
-  parts.push(...(far ? both(hi, -2, [[0, 13.9, 17.9, 0.4], [7.6, 16.5, 18.7, 0.14]], C.top, C.bot, far) : moving(both(hi, -2, [[0, 13.9, 17.9, 0.4], [7.6, 16.5, 18.7, 0.14]], C.top, C.bot, far), 0, 0.42)));
+  // the tail: two wide fins splayed up and out, and nothing else (they steer and trim between them)
+  const tv = [0.5, 1.75], V = [[0, 10.6, 16.6, 0.6], [4.6, 13.4, 17.8, 0.42], [9.4, 16.4, 19.2, 0.18]], vt = tipOf(tv, 44, V);
+  parts.push(...(far ? both(tv, 44, V, C.top, C.bot, far) : moving(both(tv, 44, V, C.top, C.bot, far), 0, 0.42)));
   for (const x of [2.45, -2.45]) {
     const Bl = [[-3.4, 0.35, 0.35, 0.35, -1.65], [-1.6, 0.8, 0.75, 0.75, -1.65, 2.6], [3.2, 0.8, 0.75, 0.75, -1.6, 2.6], [5.4, 0.35, 0.35, 0.35, -1.45]];
     parts.push(hull(far ? full([Bl[1], Bl[2]]) : rowsOf(Bl, false, 2), far ? 5 : 12, C.bot, far, { x, nose: [x, -1.6, -4.4], tail: [x, -1.35, 6.8] }));
   }
   const tips = [tipOf(wo, -3, W), tipOf(wo, -3, W, -1)];
-  return { parts, scale: 1, anchors: { nozzles, nozzleRadius: 0.45, wingtips: tips.map(t => vec(t)), finTop: vec([0, 8.7, 17.4]) } };
+  return { parts, scale: 1, anchors: { nozzles, nozzleRadius: 0.45, wingtips: tips.map(t => vec(t)), finTop: vec([0, 2.2, 17.0]), finTops: [vec(vt), vec([-vt[0], vt[1], vt[2]])] } };
 }
 
 const MAKERS = { fighter: far => fighter(far, false), ace: far => fighter(far, true), heavy, drone, jammer, gunship, transport };

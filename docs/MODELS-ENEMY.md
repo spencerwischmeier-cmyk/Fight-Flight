@@ -26,7 +26,7 @@ Every aircraft here is invented. None copies a real type, and none carries a rea
 - **Gunship** (round 10): a short square-shouldered hull in a dark tub of armour under a thick straight wing, an engine on top of the wing each side, a
   boom behind each engine, a fin on each boom, the tailplane between them. Four turrets: one each side, chin, belly. Ochre.
 - **Transport** (round 10, the friends'): a deep round body with an upswept tail, a high drooping wing, four engines apart from each other under
-  it, a tall fin with the tailplane across its top, blisters for the wheels. Pale grey with an orange band. Unarmed.
+  it, a tail of two wide fins splayed up and out with no tailplane, blisters for the wheels. Pale grey with an orange band. Unarmed.
 
 ## What the builders return
 
