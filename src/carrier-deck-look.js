@@ -96,7 +96,7 @@ void main() {
   for (int i = 0; i < 3; i++) { vec2 c = i == 0 ? vec2(15.0, -14.0) : i == 1 ? vec2(4.0, 6.0) : vec2(12.0, 46.0); float r = length(p - c), R = i == 0 ? 7.5 : i == 1 ? 9.5 : 8.2; rub = max(rub, 0.6 * (BAR(r - R, 0.17, px) + BAR(r - R - 3.6, 0.17, px)) * smoothstep(0.40, 0.56, nA.r + 0.35 * sin(atan(p.y - c.y, p.x - c.x) + float(i) * 2.0))); }
   // ---- the paint
   float worn = smoothstep(0.30, 0.52, 0.5 * fine + 0.5 * mid + 0.10 + 0.25 * tooth), white = 0.0, yellow = 0.0, red = 0.0;
-  worn *= 1.0 - 0.55 * scuff;
+  worn *= 1.0 - 0.55 * scuff; worn *= 0.45 + 0.55 * smoothstep(0.36, 0.56, 0.45 * nC.r + 0.35 * nB.b + 0.2 * nA.r + 0.10); float grime = (0.62 + 0.5 * mid) * (0.72 + 0.5 * nC.a) * (1.0 + 0.5 * tooth) * (1.0 - 0.35 * spill);
   white = max(white, BAR(av - 12.6, 0.42, wv) * onRun);
   white = max(white, BAR(v, 0.42, wv) * onRun * step(0.42, fract(u / 15.0)));
   white = max(white, BAR(av - 4.6, 0.23, wv) * onRun);
@@ -122,9 +122,9 @@ void main() {
   { vec2 hc = floor(p / vec2(8.3, 13.7)); float hh = hash(hc + 4.4); vec2 q = p - (hc + 0.25 + 0.5 * vec2(hash(hc + 1.0), hash(hc + 2.0))) * vec2(8.3, 13.7); float b = boxd(q, hh > 0.86 ? vec2(0.55, 0.8) : vec2(0.34)), has = step(0.62, hh) * (1.0 - inRun * step(av, 11.0)) * (1.0 - smoothstep(5.0, 1.0, abs(c1)) * step(p.y, -18.0));
     base = mix(base, vec3(0.085, 0.09, 0.095) * (0.8 + 0.5 * fine), has * clamp(-b / px, 0.0, 1.0) * 0.75); base *= 1.0 - 0.85 * has * BAR(b, 0.02, px); vec2 bolt = abs(abs(q) - (hh > 0.86 ? vec2(0.48, 0.73) : vec2(0.27))); base *= 1.0 - 0.6 * has * (1.0 - smoothstep(0.02, 0.03 + px, length(bolt))) * clamp(1.0 - px * 9.0, 0.0, 1.0); }
   // the paint goes on, thin and chipped, and the rubber over it
-  base = mix(base, vec3(0.52, 0.525, 0.50) * (0.75 + 0.35 * mid), clamp(white, 0.0, 1.0) * (0.22 + 0.72 * worn));
-  base = mix(base, vec3(0.56, 0.33, 0.02) * (0.75 + 0.35 * mid), clamp(yellow, 0.0, 1.0) * (0.22 + 0.72 * worn));
-  base = mix(base, vec3(0.33, 0.022, 0.014) * (0.8 + 0.3 * mid), clamp(red, 0.0, 1.0) * (0.25 + 0.7 * worn));
+  base = mix(base, vec3(0.47, 0.475, 0.45) * grime, clamp(white, 0.0, 1.0) * (0.22 + 0.72 * worn));
+  base = mix(base, vec3(0.50, 0.29, 0.025) * grime, clamp(yellow, 0.0, 1.0) * (0.22 + 0.72 * worn));
+  base = mix(base, vec3(0.25, 0.026, 0.018) * grime, clamp(red, 0.0, 1.0) * (0.22 + 0.72 * worn));
   base *= 1.0 - 0.80 * rub; float rough = 0.80 - 0.18 * rub - 0.35 * shine;
   // ---- the catapults: steel plates down the track, grease worked into the coat beside them, the slot; heat has browned what lies behind
   float grease = cz * exp(-cc * cc / 3.4) * (0.55 + 0.6 * mid); base = mix(base, vec3(0.020, 0.0175, 0.014), clamp(grease * 0.8, 0.0, 0.9)); rough -= 0.22 * grease;
