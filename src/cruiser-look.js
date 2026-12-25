@@ -19,8 +19,14 @@ export class CruiserMeshes {
     this.hull = one(this.mat); this.simple = one(this.mat);
     this.house = many(speck, 3); this.barrels = many(speck, 3); this.dish = many(speck, 1); this.leaf = many(speck, 2); this.pieces = [this.house, this.barrels, this.dish, this.leaf];
     // the wake: a long patch of foam that spreads astern, and one either side of the bow
-    const g = new THREE.BufferGeometry(), L = 1, pos = [-9, 0, 0, 9, 0, 0, -95, 0, L, 95, 0, L, -13, 0.05, 0, 13, 0.05, 0, -34, 0.05, 0.22, 34, 0.05, 0.22];
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([-1, 0, 1, 0, -1, 1, 1, 1, -1, 0, 1, 0, -1, 1, 1, 1]), 2)); g.setIndex([0, 1, 2, 2, 1, 3, 4, 5, 6, 6, 5, 7]);
+    // (in twelve rows of four: one wide patch of two triangles bends the pattern on it, and one arm of the wake is lost)
+    const g = new THREE.BufferGeometry(), pos = [], uv = [], idx = [];
+    for (const [w0, w1, far0, from, rows] of [[10, 74, 1, 0.12, 12], [14, 36, 0.24, 0.05, 3]]) {
+      const o = pos.length / 3;
+      for (let j = 0; j <= rows; j++) for (let i = 0; i <= 4; i++) { const t = j / rows, u = i / 2 - 1; pos.push(u * (w0 + (w1 - w0) * t), from < 0.1 ? 0.05 : 0, t * far0); uv.push(u, from + (1 - from) * t); }
+      for (let j = 0; j < rows; j++) for (let i = 0; i < 4; i++) { const a = o + j * 5 + i; idx.push(a, a + 1, a + 5, a + 5, a + 1, a + 6); }
+    }
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uv), 2)); g.setIndex(idx);
     this.wake = foam ? new THREE.Mesh(g, foam) : null;
     if (this.wake) { this.wake.visible = false; this.wake.frustumCulled = false; this.wake.renderOrder = 3; this.wake.matrixAutoUpdate = false; this.wake.matrixWorldAutoUpdate = false; }
     this.all = [this.hull, this.simple, ...this.pieces, ...(this.wake ? [this.wake] : [])]; this.built = false;

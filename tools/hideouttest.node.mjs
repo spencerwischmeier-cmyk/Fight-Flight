@@ -70,6 +70,15 @@ function fight() {
   H.wasB.set(1e6, 0, 0); for (let z = -30; z <= 30; z += 4) { across(b.deck - 4, z); H._touch(); } check('into it: the end of the jet', g.count('crash') === 1 && c.player.dead);
   c.reset(); check('cleared away with everything else', !H.on && c.sitesAlive === 0);
 }
+{ // a straight run at 110 m, from the gorge's bend to the gates, never dodging: hard, not hopeless
+  let all = 0, worst = 0; const arm = gorge.arms[0].line, near = gorge.findIndex(p => Math.hypot(p.x - arm[0].x, p.z - arm[0].z) < 90), way = [...gorge.slice(near - 22, near), ...arm.slice(1, -2)];
+  for (let n = 0; n < 5; n++) {
+    const g = fight(), c = g.combat, f = g.flight; let hit = 0; c._hurt = a => { hit += a; }; g.put(way[0].x, 110, way[0].z, 0); c.spawnHideout({ gorge, radio: false }); c.player.invuln = 0;
+    for (let i = 0, at = 0; i < way.length - 1;) { const a = way[i], b = way[i + 1], l = Math.hypot(b.x - a.x, b.z - a.z); at += 250 * dt; if (at > l) { at -= l; i++; continue; } f.pos.set(a.x + (b.x - a.x) * at / l, 110, a.z + (b.z - a.z) * at / l); f.heading = Math.atan2(a.x - b.x, a.z - b.z); f.pitch = 0; f.speed = 250; f._sync(); c.player.pos.copy(f.pos); g.step(); }
+    all += hit / 5; worst = Math.max(worst, hit);
+  }
+  check('a run up the gorge without dodging costs something, and does not kill on Normal', all > 10 && worst < 95, `${all.toFixed(0)}% of its armour, ${worst.toFixed(0)}% at worst`);
+}
 { // its cost: script a frame, with everything standing and the jet in the gorge
   const g = fight(), c = g.combat, cam = new THREE.PerspectiveCamera(); g.put(gorge.arms[0].line[9].x, 120, gorge.arms[0].line[9].z, 0);
   const t = performance.now(); c.spawnHideout({ gorge, radio: false }); const made = performance.now() - t; cam.position.copy(g.flight.pos); g.step(200);

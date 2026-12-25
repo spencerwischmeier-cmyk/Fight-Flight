@@ -18,6 +18,9 @@ const hear = (name, pos, gain = 1, ref = 900) => { try { game.sound?.play?.(name
 
 // The ship on the stocks: the same fields as a ground site in weapon-data.js
 export const DOCK = { ...SITES.radar, id: 'dock', name: 'Ship in dock', many: 'ships in dock', tag: 'SHIP', armour: 260, score: 1200, size: 1.6, radius: 19, aim: 11, burn: 40, blast: 3.4 };
+// Its guns: the ground site's own, but the walls leave a jet nowhere to turn, so they shoot wider, softer and not so far. (A jet that
+// only follows the gorge at 250 m/s and never dodges comes through all six with about half its armour on Normal: tools/hideouttest.node.mjs.)
+export const NEST = { ...SITES.gun, name: 'Gun nest', many: 'gun nests', gunRange: 1500, gunHit: 2, gunSpread: 0.046, flakRange: 2600, flakEvery: 2.6, flakHit: 6, flakNear: 45 };
 export const GATES = { swing: 2.6, open: 10, shut: 6, call: 2300, low: 420, after: 3 };          // seconds to swing, to stand open, to stay shut at least; how near (m) and how low the jet is when they open; how many posts must be gone first
 const AT = [0, 11, 36];                                      // the ship's middle, in the dock's own frame
 
@@ -63,7 +66,7 @@ export class Hideout {
       Object.assign(e, { kind: k.id, k, size: k.size, score: k.score, base: 0, tiltX: 0, tiltZ: 0, shut: this.gate < 0.35 }); e.hp = e.maxHp = Math.round(k.armour * C.level.armour); e.pos.copy(_a);
     }
     // (each on its own shelf, level, whatever the slope under it)
-    for (const { p, e } of this.posts) if (e) { e.tiltX = e.tiltZ = 0; e.base = p.y; e.pos.y = p.y + e.k.aim; e.see = false; }
+    for (const { p, e } of this.posts) if (e) { e.tiltX = e.tiltZ = 0; e.base = p.y; e.pos.y = p.y + e.k.aim; e.see = false; if (p.kind === 'gun') e.k = NEST; }
     C.emit('hideout', this); this._say('uqArrive', 1.2);
     return { sites: s, ship: this.ship, posts: this.posts };
   }
@@ -194,7 +197,7 @@ export class Hideout {
     if (!this.on || this.dist > 9000) return;
     const L = this.L;
     if (this.torn) { this._world([0, 16, 10], _a); S.add(_a, 24 + 3 * Math.sin(now * 17), 9, 2.6, 0.4, 0.4, Math.floor(now * 13), 1, 0.16); return; }
-    if (this.lit) for (let i = 0; i < 4; i++) { this._lamp(i, _a); const A = this.lamps[i], d = _b.subVectors(cam, _a).length(), face = clamp((-Math.sin(A[0]) * _b.x - Math.cos(A[0]) * _b.z) / Math.max(d, 1), 0, 1) ** 6; S.add(_a, 2.2 + 9 * face, 3 + 26 * face, 2.8 + 24 * face, 2.2 + 19 * face, 0, 0, 0); }
+    if (this.lit) for (let i = 0; i < 4; i++) { this._lamp(i, _a); const A = this.lamps[i], d = _b.subVectors(cam, _a).length(), face = clamp((-Math.sin(A[0]) * _b.x - Math.cos(A[0]) * _b.z) / Math.max(d, 1), 0, 1) ** 6; S.add(_a, 1.6 + 4.5 * face, 2.4 + 9 * face, 2.2 + 8.2 * face, 1.8 + 6.4 * face, 0, 0, 0); }
     const swing = this.going !== (this.gate >= 1) || (this.gate > 0 && !this.going);
     if (this._mine(this.ship) && (this.gate > 0 || swing) && (now * 1.6) % 1 < 0.45) for (const s of [1, -1]) S.add(this._world([s * 31, 38, -3], _a), Math.max(2.4, this.dist * 0.0016), 12, 1.6, 0.4, 0, 0, 0);
     for (const s of [1, -1]) if ((now * 0.5 + (s > 0 ? 0.5 : 0)) % 1 < 0.6) S.add(this._from(L.bridge, [s * L.bridge.half, L.bridge.deck + TOWER + 3, 0], _a), Math.max(1.1, this.dist * 0.0009), 7, 0.6, 0.35, 0, 0, 0);

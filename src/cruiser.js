@@ -100,12 +100,12 @@ export class Cruiser extends Fortress {
     this.quat.setFromEuler(_e.set(this.pitch, this.heading, this.bank)); this.fwd.set(-Math.sin(this.heading), 0, -Math.cos(this.heading));
     this.body.compose(this.pos, this.quat, _one); this.inv.copy(this.body).invert(); this.halves[0].copy(this.body); this.halves[1].copy(this.body);
   }
-  // Going under: it rolls to the side it leaned to, its bow goes down, and the sea closes over it
+  // Going under: it rolls to the side it leaned to, its bow goes down and its stern stands out of the water, then slides after it
   _falling(dt) {
     const C = this.C, t = this.fallT += dt, k = clamp(t / SINKS, 0, 1), side = this.leans ?? 1;
     this.speed *= Math.exp(-dt * 0.22);
     this.vel.set(-Math.sin(this.heading) * this.speed, 0, -Math.cos(this.heading) * this.speed); this.pos.addScaledVector(this.vel, dt);
-    this.bank = this.list + side * (0.32 * Math.min(1, t / 7) + 0.85 * k * k); this.pitch = -0.17 * k * k * (1 + k * 0.6); this.pos.y = -3 * Math.min(1, t / 6) - 66 * Math.pow(k, 2.4);
+    this.bank = this.list + side * (0.3 * Math.min(1, t / 8) + 0.7 * k * k); this.pitch = -0.34 * k * k * (1 + k * 0.6); this.pos.y = -3 * Math.min(1, t / 6) - 112 * Math.pow(k, 4);
     this._place();
     this.look.lights.value = Math.max(0, (Math.random() < 0.7 ? 1 : 0.1) * (1 - t / 7)) * (this.lit ?? 1);
     if ((this.popT -= dt) <= 0 && k < 0.85) { this.popT = 0.45 + Math.random() * 0.6; this.world([rnd(12), 14 + Math.random() * 12, -100 + Math.random() * 210], _c); if (_c.y > 1) C.explode(_c, 1.2 + Math.random() * 1.6); }
