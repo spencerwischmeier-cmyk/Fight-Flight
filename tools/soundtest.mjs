@@ -1,6 +1,6 @@
 // Checks the sound without ears: starts the game by touch, makes things happen, and reports which sounds were
 // asked for and how loud each part of the mix came out (dB below full scale; 0 would be clipping).
-// usage: node tools/soundtest.mjs
+// usage: node tools/soundtest.mjs [brief]      (brief: the fight and the pause menu only, about half a minute)
 import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
@@ -47,7 +47,7 @@ check('all effects decoded', await page.evaluate(() => window.__game.sound.buffe
 await page.evaluate(() => {
   const S = window.__game.sound, c = S.ctx;
   const tap = node => { const a = c.createAnalyser(); a.fftSize = 2048; node.connect(a); return a; };
-  const M = window.__meter = { taps: { out: tap(S.out), engine: tap(S.bus.engine), fx: tap(S.bus.fx), tone: tap(S.bus.tone), voice: tap(S.bus.voice), music: tap(S.bus.music) }, buf: new Float32Array(2048), acc: {} };
+  const M = window.__meter = { taps: { out: tap(S.out), engine: tap(S.bus.engine), fx: tap(S.fxOut), seat: tap(S.bus.seat), tone: tap(S.bus.tone), voice: tap(S.bus.voice), music: tap(S.bus.music) }, buf: new Float32Array(2048), acc: {} };
   M.reset = () => { for (const k in M.taps) M.acc[k] = { sum: 0, n: 0, peak: 0 }; };
   M.reset();
   setInterval(() => { for (const k in M.taps) { M.taps[k].getFloatTimeDomainData(M.buf); let s = 0, p = 0; for (const v of M.buf) { s += v * v; if (Math.abs(v) > p) p = Math.abs(v); } const a = M.acc[k]; a.sum += s; a.n += M.buf.length; if (p > a.peak) a.peak = p; } }, 40);
@@ -109,6 +109,14 @@ r = await measure('paused', 1000);
 check('paused: engine and effects silent', r.m.out[0] < -55 || r.m.music[0] > -60, `out ${r.m.out[0]} dB`);
 const menu = await page.evaluate(() => { const s = document.querySelector('#menu .sheet').getBoundingClientRect(); return { h: Math.round(s.height), top: Math.round(s.top), bottom: Math.round(s.bottom), vh: innerHeight }; });
 check('pause menu fits the screen', menu.top >= 0 && menu.bottom <= menu.vh, JSON.stringify(menu));
+if (process.argv.includes('brief')) {
+  await page.setViewport({ width: 667, height: 375, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await sleep(500);
+  const vo = await page.evaluate(() => { const at = v => { document.querySelector(`[data-voices="${v}"]`).click(); return [window.__game.sound.voicesAre, [...document.querySelectorAll('[data-voices]')].filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.dataset.voices).join()].join(':'); }; const out = [at('0'), at('1'), at('less')]; const b = document.querySelector('[data-voices="less"]').getBoundingClientRect(), s = document.querySelector('#menu .sheet').getBoundingClientRect(); return { out, w: Math.round(b.width), h: Math.round(b.height), sheet: [Math.round(s.top), Math.round(s.bottom)] }; });
+  check('Radio voices: Full, Less, Off, each marked when chosen', vo.out.join() === '0:0,1:1,less:less', JSON.stringify(vo));
+  await page.screenshot({ path: path.join(root, 'shots', 'menu667.png') });
+  console.log(errors ? `${errors} page errors` : 'no page errors', '|', fails ? `${fails} checks FAILED` : 'all checks passed');
+  await browser.close(); server.close(); process.exit(fails || errors ? 1 : 0);
+}
 await page.screenshot({ path: 'shots/sound-menu.jpg', type: 'jpeg', quality: 85 });
 await page.evaluate(() => { document.querySelector('[data-effects="0"]').click(); document.querySelector('[data-voices="0"]').click(); document.getElementById('resume').click(); });
 await sleep(900);

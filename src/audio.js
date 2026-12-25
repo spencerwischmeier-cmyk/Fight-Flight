@@ -19,9 +19,11 @@ const MUSIC_LEVEL = [0, 0.76, 1.45];         // off, quiet, loud (the owner, pla
 // From the top: warnings, the radio, what strikes the jet, the player's own weapons, music, the engine, the air.
 const MADE = 0.17, ENGINE = 1, FX = 0.5, TALK = 1;      // the engine's made layers; the recorded loops' desk; one-shots; the radio
 // What sounds.js says of each clip is kept; these bring the clips to their places against each other (times its gain).
-const TRIM = { gun: 2.3, gunHeavy: 4.5, launch: 1.15, hit: 1.3, hits: 1.9, graze: 0.9, flare: 1.9, shipGun: 2.2, missilePass: 2, flyby: 1.25, sonicBoom: 1.7, bigBoom: 1.35,
-  fuelBlast: 1.35, creak: 1.4, breath: 0.8, rattle: 1.6, brakeOut: 1.6, thunderFar: 1.3, thunderNear: 1.25, bombDrop: 1.5, burner: 1.5, burnerLight: 1.3, gearUp: 1.4 };
-const LOOP = { inside: 0.85, outside: 0.62, burner: 1.15, wind: 0.95, rain: 0.62, storm: 0.6, fortress: 1.1, falls: 0.8 };      // the recorded loops against each other
+const TRIM = { gun: 2.3, gunHeavy: 4.5, launch: 1.15, hit: 1.6, hits: 1.9, graze: 0.9, flare: 1.9, shipGun: 3, missilePass: 2, flyby: 1.25, sonicBoom: 1.7, bigBoom: 1.35,
+  fuelBlast: 1.35, creak: 1.4, breath: 0.8, rattle: 2.2, brakeOut: 2.4, thunderFar: 1.3, thunderNear: 1.4, bombDrop: 1.6, burner: 1.5, burnerLight: 1.3, gearUp: 2, motorLight: 1.5,
+  hullGroan: 1.6, beamStart: 1.5, skim: 1.15, medal: 1.2, buy: 2.2, gate: 3.2, gateFlat: 3.2, switch: 2.8, 'ui-move': 2.4, 'ui-back': 2.8 };
+const WITH = { fuelBlast: ['boomA', 0.9], bigBoom: ['boomA', 0.8] };      // all of it too low for a phone's loudspeaker to play: a crack goes on top
+const LOOP = { inside: 0.85, outside: 0.62, burner: 1.15, wind: 0.95, rain: 0.8, storm: 2.2, fortress: 2.2, falls: 1 };      // the recorded loops against each other
 // How far each thing steps back: [music, engine and air, one-shots, the radio] while a voice speaks, while a missile
 // is coming in, both at once, and while the cockpit's own voice speaks. Down in a twentieth of a second; held a moment
 // after the last word, then up over a second or so, so that a string of lines is one step back and not a pumping.
@@ -391,6 +393,7 @@ export class Sound {
     }
     if (gain < 0.004) return null;
     this._note('play', name);
+    if (WITH[name]) this.play(WITH[name][0], { ...o, gain: (o.gain ?? 1) * WITH[name][1] });
     const src = c.createBufferSource(), g = this._gain(gain);
     src.buffer = buf; src.playbackRate.value = (o.rate ?? 1) * (1 + rnd(o.vary ?? 0.05));
     let node = src;
@@ -483,7 +486,7 @@ export class Sound {
     if (!c || !this.level.effects) return;
     if (!buf) { this.click(); return; }
     this._note('play', name);
-    const src = c.createBufferSource(), g = this._gain(set.gain);
+    const src = c.createBufferSource(), g = this._gain(set.gain * (TRIM[name] ?? 1));
     src.buffer = buf; src.connect(g); g.connect(this.master);
     src.start();
   }
