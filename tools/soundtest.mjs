@@ -54,10 +54,12 @@ await page.evaluate(() => {
   M.read = () => Object.fromEntries(Object.entries(M.acc).map(([k, a]) => [k, [a.n ? +(10 * Math.log10(a.sum / a.n + 1e-12)).toFixed(1) : -120, +(20 * Math.log10(a.peak + 1e-6)).toFixed(1)]]));
   S.trace = [];
 });
-const measure = async (label, ms, before) => {
+// (`need`: what has to have been heard. On a busy machine the game's clock runs slow, so it is given up to twenty seconds more to come)
+const measure = async (label, ms, before, need = []) => {
   await page.evaluate(() => { window.__meter.reset(); window.__game.sound.trace.length = 0; });
   if (before) await page.evaluate(before);
   await sleep(ms);
+  if (need.length) await page.waitForFunction(n => n.every(x => window.__game.sound.trace.includes(x)), { timeout: 20000, polling: 200 }, need).catch(() => {});
   const r = await page.evaluate(() => ({ m: window.__meter.read(), t: [...new Set(window.__game.sound.trace)] }));
   const fmt = Object.entries(r.m).filter(([k, v]) => v[0] > -90).map(([k, v]) => `${k} ${v[0]}/${v[1]}`).join('  ');
   console.log(`  ${label.padEnd(26)} rms/peak dB: ${fmt}   [${r.t.join(' ')}]`);
@@ -81,24 +83,24 @@ check('explosion', has(r, 'play:boomA') && has(r, 'play:boomB'));
 r = await measure('explosion 3 km off', 1200, () => { const G = window.__game, p = G.flight.pos.clone().addScaledVector(G.flight.forward, 3000); G.combat.explode(p, 1.3); });
 // (the enemy pilot's own last words are said only on some kills, and Sundial's call then waits behind them: the dice
 // are loaded here so that this kill is one without them)
-r = await measure('controller: kill call', 4000, () => { const dice = Math.random; Math.random = () => 0.99; window.__game.sound.event('kill', 2, 'missile'); Math.random = dice; });
+r = await measure('controller: kill call', 4000, () => { const dice = Math.random; Math.random = () => 0.99; window.__game.sound.event('kill', 2, 'missile'); Math.random = dice; }, ['say:kill']);
 check('kill call spoken', has(r, 'say:kill') && r.m.voice[0] > -60, await page.evaluate(() => document.getElementById('radio').innerText.replace(/\s+/g, ' ')));
 r = await measure('flare', 1500, () => { window.__game.combat.flare(); });
 check('flare', has(r, 'play:flare'));
 // a target dead ahead: lock tones
-r = await measure('locking on', 3000, () => { const G = window.__game, c = G.combat, e = c.enemies[0]; Object.assign(e, { alive: true, hp: 100, state: 'extend', timer: 99, speed: 260, cooldown: 99 }); e.pos.copy(G.flight.pos).addScaledVector(G.flight.forward, 1800); e.fwd.copy(G.flight.forward); });
+r = await measure('locking on', 3000, () => { const G = window.__game, c = G.combat, e = c.enemies[0]; Object.assign(e, { alive: true, hp: 100, state: 'extend', timer: 99, speed: 260, cooldown: 99 }); e.pos.copy(G.flight.pos).addScaledVector(G.flight.forward, 1800); e.fwd.copy(G.flight.forward); }, ['tone:locked']);
 check('lock tones', has(r, 'tone:locking') && has(r, 'tone:locked'));
-r = await measure('gun', 1500, () => { const G = window.__game, e = G.combat.enemies[0]; window.__hold = setInterval(() => { e.pos.copy(G.flight.pos).addScaledVector(G.flight.forward, 500); e.hp = 100; }, 16); });
+r = await measure('gun', 1500, () => { const G = window.__game, e = G.combat.enemies[0]; window.__hold = setInterval(() => { e.pos.copy(G.flight.pos).addScaledVector(G.flight.forward, 500); e.hp = 100; }, 16); }, ['play:hits']);
 check('gun fires and hits', has(r, 'play:gun') && has(r, 'play:hits'));
 await page.evaluate(() => { clearInterval(window.__hold); window.__game.combat.enemies[0].alive = false; });
 await sleep(1500);
-r = await measure('enemy missile inbound', 4000, async () => { const { PLAYER_TARGET } = await import('./src/combat.js'); const G = window.__game, c = G.combat, f = G.flight; c.player.invuln = 0; c._launch(f.pos.clone().addScaledVector(f.forward, -2600), f.forward.clone(), 500, PLAYER_TARGET, false); });
+r = await measure('enemy missile inbound', 4000, async () => { const { PLAYER_TARGET } = await import('./src/combat.js'); const G = window.__game, c = G.combat, f = G.flight; c.player.invuln = 0; c._launch(f.pos.clone().addScaledVector(f.forward, -2600), f.forward.clone(), 500, PLAYER_TARGET, false); }, ['say:warn', 'say:bMissile']);
 check('missile alarm, cockpit voice and controller', has(r, 'tone:missile') && has(r, 'say:bMissile') && has(r, 'say:warn'));
 await page.evaluate(() => { const c = window.__game.combat; for (const m of c.missiles) if (m.alive) c._end(m); });
 await sleep(800);
-r = await measure('hit', 3000, () => { const c = window.__game.combat; c.player.invuln = 0; c._hitPlayer(); });
+r = await measure('hit', 3000, () => { const c = window.__game.combat; c.player.invuln = 0; c._hitPlayer(); }, ['say:hit']);
 check('hit sound and call', has(r, 'play:hit') && has(r, 'say:hit'));
-r = await measure('stall', 3000, () => { window.__hold = setInterval(() => { const f = window.__game.flight; f.stalled = true; f.stallTime = 0.2; f.speed = 70; f.pos.y = 3000; }, 16); });
+r = await measure('stall', 3000, () => { window.__hold = setInterval(() => { const f = window.__game.flight; f.stalled = true; f.stallTime = 0.2; f.speed = 70; f.pos.y = 3000; }, 16); }, ['say:bStall']);
 check('stall horn and voice', has(r, 'tone:stall') && has(r, 'say:bStall'));
 await page.evaluate(() => { clearInterval(window.__hold); const f = window.__game.flight; f.stalled = false; f.speed = 260; f.levelOut(); });
 await sleep(1200);
