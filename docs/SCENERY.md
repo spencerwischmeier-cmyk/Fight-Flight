@@ -352,7 +352,7 @@ null with `?islands=0`.
 - **What stands** (`src/base-near.js`, details in `src/base-yard.js`, solids and colours in `src/base-yard-kit.js`): one mesh, one draw call, about 39,000 triangles. Sheds with trusses, strip lights, benches
   and jacks inside, tower with a room one sees into, dome, tanks, huts, a fire station (95, -168), four shelters across the runway (u 86, 208, 330, 452, v 98; the first two shut), fence, gate and guard hut
   (-341, -174). `renderOrder` 0.5, because its netting and clear glass (`CLEAR`) are blended over what is behind; clear glass must be made after what is in the room.
-- **Who and what moves** (`src/base-crew.js`, numbers only; `src/base-crew-mesh.js` draws it; vehicles in `src/base-yard-rides.js`): 29 people with ten joints each, 19 vehicles (three drive round the apron), ten parked
+- **Who and what moves** (`src/base-crew.js`, numbers only; `src/base-crew-mesh.js` draws it; vehicles in `src/base-yard-rides.js`): 30 people with ten joints each, 18 vehicles (three drive round the apron), 10 parked
   aircraft and one that taxies, the tower's radar, fourteen birds. Four draw calls: people and vehicles (53,000 triangles; from over 1,000 m only the vehicles), two kinds of aircraft (2,500 each, drawn as often as they stand
   there), soft shadows. Everything hangs on rows of a table (`T`, 512 rows of 12 numbers, a float texture, 24 KB sent a frame), so moving a thing is `stand(T, row, u, y, v, turn)`. People and places are the lists at the top
   (`PEOPLE`, `WALKING`, `STANDING`, `DRIVING`, `PARKED`); how somebody holds himself is a line in `POSES`. Their heads follow the player's aircraft within 420 m.
