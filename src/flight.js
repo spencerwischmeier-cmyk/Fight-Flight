@@ -215,7 +215,8 @@ export class Flight {
   //   stall  the speed below which it will not hold its nose up (0.8 flies slower safely, 1.15 must be kept fast)
   //   grip   how well it keeps its speed in a hard turn (1.2 loses a fifth less, 0.8 a fifth more)
   // and one only an aircraft whose jet pipes steer it gives (0 on any other):
-  //   vector   0 to 1: how much of the steering they do. Three fifths of it is there with the throttle shut, all of it open
+  //   vector   0 to 1: how much of the steering they do. Three fifths of it is there with the throttle shut, all of it open;
+  //            and flying slowly its nose swings far ahead of the way it is going, and comes back as the stick is eased
   setAirframe(fly) {
     const f = this.frame, ok = (v, a = 0.5, b = 2) => (typeof v === 'number' && v >= a && v <= b ? v : 1);
     f.top = ok(fly?.top); f.thrust = ok(fly?.thrust); f.turn = ok(fly?.turn); f.roll = ok(fly?.roll);
@@ -320,8 +321,10 @@ export class Flight {
     const ox = p.x, oy = p.y, oz = p.z;
     // The nose leads: it is swung ahead by the angle the path will trail it by at this rate of turn, and comes back
     // by the same angle as the turn is eased (so over a whole manoeuvre the nose ends exactly where it always did).
-    const trail = LEAD * mass / (SLIDE * (0.45 + 0.55 * smooth(stallV, 220, this.speed)));      // seconds the path runs behind the nose
-    const le = ease(dt, LEAD_RATE * heavy);
+    // (jets that steer swing it much further when slow: the nose is pointed, and the jet slides on behind it)
+    const swing = 1 + 1.6 * jets * (1 - smooth(120, 230, this.speed));
+    const trail = swing * LEAD * mass / (SLIDE * (0.45 + 0.55 * smooth(stallV, 220, this.speed)));      // seconds the path runs behind the nose
+    const le = ease(dt, LEAD_RATE * heavy / swing);
     const dP = level ? -this.leadP : (cy * rate * trail - this.leadP) * le;
     const dT = level || !this.assist ? -this.leadT : (cx * rate * 0.95 * trail - this.leadT) * le;
     this.leadP += dP; this.leadT += dT;

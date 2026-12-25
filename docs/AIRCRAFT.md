@@ -43,7 +43,8 @@ hot inner face from its outer one, so keep it there.
 
 **How it flies.** `fly.vector` (0 to 1, left out: 0) is how much of the steering its pipes do: `src/flight.js` gives back
 up to four fifths of what the wings lose near the stall (three fifths of that with the throttle shut, all of it open),
-and most of the control a stalled aircraft has lost. At speed it changes nothing. Who would choose it: a pilot who likes
+and most of the control a stalled aircraft has lost. Slow, the nose also swings up to 25 degrees ahead of the way it is
+going (13 is the most of any other) and settles back as the stick is eased: point, shoot, let go. At speed it changes nothing. Who would choose it: a pilot who likes
 to pull the air brake, let the enemy slide past, and swing the nose round on the spot. Who would not: anyone who fights
 fast (every hard turn costs it more speed than any other), or who means to be hit or to stay long.
 `tools/vt70test.node.mjs` flies all ten and prints this; it fails if the Wolfsbane becomes best at anything else:

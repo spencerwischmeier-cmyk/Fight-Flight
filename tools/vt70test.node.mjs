@@ -44,6 +44,11 @@ check('it pays: the least speed left after a hard half turn, among the thinnest 
   const n = ids.map(id => [id, nose(id)]).sort((a, b) => b[1] - a[1]);
   check('at 95 m/s its nose comes up further in a second and a half than any other\'s', n[0][0] === 'vt70' && n[0][1] > n[1][1] * 1.15, n.slice(0, 3).map(([i, d]) => `${i} ${Math.round(d)}`).join(', '));
 }
+{ // and slow, the nose swings far off the way it is going, promptly, and comes back when the stick is let go
+  const slide = id => { const f = start(airframeById(id), { speed: 110 }); let most = 0, at = 0; run(f, 1.2, { y: 1, brake: 1 }, t => { if (f.aoa > most) most = f.aoa; if (!at && f.aoa > 15 * DEG) at = t; }); run(f, 1, {}); return { most: most / DEG, at, after: f.aoa / DEG }; };
+  const w = slide('vt70'), o = Math.max(...ids.filter(i => i !== 'vt70').map(i => slide(i).most));
+  check('slow, the nose swings well off the way it is going (no other does), and settles back', w.most > 22 && w.most < 45 && w.most > o * 1.7 && w.after < 6, `${w.most.toFixed(0)} degrees (15 of them in ${w.at.toFixed(2)} s; ${w.after.toFixed(1)} a second after letting go); the most of any other ${o.toFixed(0)}`);
+}
 { // an aircraft without the number flies exactly as it did
   const a = airframeById('sf26'), f = start(a), g = start({ fly: { ...a.fly, vector: 0 } }); run(f, 5, { x: 0.7, y: 0.3 }); run(g, 5, { x: 0.7, y: 0.3 });
   check('the nine have none of it: 0 is what they always flew with', f.tune.vector === 0 && f.pos.equals(g.pos) && AIRFRAMES.every(q => q.id === 'vt70' || q.fly.vector === undefined));
