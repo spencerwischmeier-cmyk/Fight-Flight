@@ -49,10 +49,10 @@ News: `pair:hunt` (who, the draw, `'left'` or `'right'`), `pair:swap` (new draw,
   parts he gets clear: for about 2.5 s (curtain 4) burning flares stop any lock and every missile after him is lost.
 - His flares are counted (`e.ace.flares`, 4 + skill uses). When they are gone nothing pulls a missile off him. From skill 3 he has a gun inside 850 m.
 - **His answer** (`aceAnswer`, `ANSWERS`, news `ace:answer` (e, style)): after 3.5 to 9 s of being followed without a lock of his own (by skill) he throws flares, gets clear and comes back at the player from far enough off that his missile is
-  a fair one: `over` (up and over the top), `low` (down to the water, back from below), `sun`, `cloud`, `stop` (brakes and comes round inside with the gun, every other time `low`), `toll` (a gun in his tail as well). By his aircraft, or say `style`.
+  a fair one (how far hangs on how fast the player comes to meet him: `far` in `aceAnswer`; he turns back too near and the lock runs out unfired): `over` (up and over the top), `low` (down to the water, back from below), `sun`, `cloud`, `stop` (brakes and comes round inside with the gun, every other time `low`), `toll` (a gun in his tail as well). By his aircraft, or say `style`.
 - `route: 'gorge'`: he is at home there: now and then (`ace:den`) he breaks off, makes for the nearest mouth and flies it end to end; then he fights in the open for 24 s or more.
 - News: `ace:phase` (e, 1 to 3, the new move; 1 comes from inside `spawnAce`, before it returns), `ace:flares` (e, left), `ace:down` (e, seconds), then the usual `kill`. `e.ace.voice` is yours.
-- The stand-in pilot, who never misses, needs about 43 / 45 / 59 s (Easy / Normal / Hard) at skill 3. A middling one (`tools/rivalwatch.node.mjs`) needs 86 to 134 s for the six rivals on Normal and has 0.4 to 2 missiles a minute fired at him.
+- The stand-in pilot, who never misses, needs about 43 / 45 / 59 s (Easy / Normal / Hard) at skill 3. A middling one (`tools/rivalwatch.node.mjs`) needs about 65 to 150 s for the six rivals on Easy, 90 to 145 on Normal, 85 to 170 on Hard, and has 0.4 to 1.3, 1.2 to 1.8 and 1.7 to 2.8 missiles a minute fired at him (Tollgate adds the gun in his tail).
 - He is drawn from the friends' shapes in his own colour (`e.craft`, `e.tint`): 600 to 800 triangles far off, 2,500 close. One draw call.
 
 ## The gorge
