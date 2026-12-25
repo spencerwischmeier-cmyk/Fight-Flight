@@ -36,7 +36,7 @@ export function bombAway(C, W) {
   const m = C._offRail(C._launch(C._rail(3.4, -0.9, 0.6, W.id, W.reload), P.fwd, Math.max(P.speed * 0.95, 150), null, true), 0.5);
   if (!m) return null;
   m.bomb = W; m.max = W.speed; m.life = W.life; m.dmg = W.damage; m.shape = W.shape; m.target = D.target;
-  (m.aimAt ??= new THREE.Vector3()).set(D.x, D.y, D.z);
+  m.aimAt.set(D.x, D.y, D.z);
   return m;
 }
 // One step of its fall: out along the glide, then steeper and steeper on to what it is after.
@@ -56,6 +56,7 @@ export function bombFlies(C, m, dt) {
   m.pos.y = Math.max(m.pos.y, land + 2);
   C._end(m);
   C.groundBlast(m.pos, 2.4, land <= 0);
+  C.scars?.add(m.pos, land, land > 0 ? 25 : 34, land > 0 ? 0.35 : 0, land > 0 ? 60 : 16);          // (a crater that smokes for a while; at sea a ring of foam)
   C.emit('bomb', m.pos, T ?? null);
   // what it was meant for takes it all; what stands or sails near it takes a share, less the further off it is
   let hit = 0;

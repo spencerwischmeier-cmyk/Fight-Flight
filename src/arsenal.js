@@ -225,10 +225,13 @@ export function install() {
   // (two effects asked for in round 4, silent until they are recorded: a jet coming apart, and the clunk and
   // rush of the player's own missile lighting under the wing)
   on('breakup', e => fx('breakUp', null, { pos: e?.pos, gain: 1, ref: 1200 }));
+  on('splash', (pos, k) => { if (k > 0.45) fx('skim', null, { pos, gain: Math.min(1, 0.5 + 0.4 * k), ref: 500 }); });          // (a piece of one, or the whole of it, meeting the sea)
   on('light', m => { if (m?.mine && !m.bomb) fx('motorLight', null, { gain: 0.7 }); });
   on('lockLost', () => radio('bLockLost', { pri: 3, every: 6, ttl: 1.5 }));
-  on('enemyMove', (e, move) => { if (e.kind === 'ace' && e.trick === move) radio('eAceBreak', { pri: 2, every: 40, wait: 0.3, ttl: 2 }); });          // (an ace at its favourite trick)
-  on('lockBroken', () => { radio('eAceBreak', { pri: 3, every: 20, wait: 0.4, ttl: 3 }); radio('bLockLost', { pri: 3, every: 6, ttl: 1.5 }); });
+  // (the recorded ace is a stranger: he says nothing while a named one is about, who has a voice of his own)
+  const stranger = e => !e?.ace && !combat.enemies.some(x => x.ace && (x.alive || x.fall > 0));
+  on('enemyMove', (e, move) => { if (e.kind === 'ace' && e.trick === move && stranger(e)) radio('eAceBreak', { pri: 2, every: 40, wait: 0.3, ttl: 2 }); });          // (an ace at its favourite trick)
+  on('lockBroken', () => { if (stranger()) radio('eAceBreak', { pri: 3, every: 20, wait: 0.4, ttl: 3 }); radio('bLockLost', { pri: 3, every: 6, ttl: 1.5 }); });
   on('hit', (damage, why) => { if (why === 'gun' && damage < 100) radio('bFire', { pri: 5, every: 12, ttl: 2 }); });
   // free flight: Sundial calls each kind of enemy the first time it turns up in a sortie, and an ace has a word too
   const FIRST = { ace: 'mAces', heavy: 'mHeavy', drone: 'mDrones' }, met = new Set();
@@ -238,14 +241,14 @@ export function install() {
       if (!FIRST[kind] || met.has(kind)) continue;
       met.add(kind);
       say(FIRST[kind], { pri: 5, every: 90, wait: 3, ttl: 9 });
-      if (kind === 'ace') say('eAce', { pri: 3, every: 90, wait: 9, ttl: 9 });
+      if (kind === 'ace' && stranger()) say('eAce', { pri: 3, every: 90, wait: 9, ttl: 9 });
     }
   });
   on('ships', n => { if (VOICE.mConvoy && n === 3) say('mConvoy', { pri: 5, every: 90, wait: 5, ttl: 10 }); else say('mShips', { pri: 5, every: 90, wait: 5, ttl: 10 }); });
   on('kill', (left, how, e) => {
     // (a friend's kill says 'friend' whatever it was, so what went down is read from the thing itself)
     if (e?.site) how = 'site'; else if (e?.ship) how = 'ship';
-    if (e?.kind === 'ace') say('eAceDown', { pri: 4, every: 12, wait: 0.5, ttl: 3 });
+    if (e?.kind === 'ace') { if (stranger(e)) say('eAceDown', { pri: 4, every: 12, wait: 0.5, ttl: 3 }); }
     else if (how === 'ship') { fx('shipSink', null, { pos: e?.pos, gain: 1, ref: 1500 }); radio('mSunk', { pri: 5, every: 15, wait: 1.4, ttl: 5 }); }
     else if (how === 'site') {
       if (e?.kind === 'fuel') fx('fuelBlast', null, { pos: e.pos, gain: 1, ref: 1400 });          // the tanks going up

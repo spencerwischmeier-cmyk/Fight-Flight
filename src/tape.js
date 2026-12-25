@@ -93,7 +93,7 @@ export class Tape {
       const p = (i * JETS + s) * 3;
       this.J[p] = e.pos.x - wx; this.J[p + 1] = e.pos.y; this.J[p + 2] = e.pos.z - wz;
       this.JQ[b] = e.quat.x * Q; this.JQ[b + 1] = e.quat.y * Q; this.JQ[b + 2] = e.quat.z * Q; this.JQ[b + 3] = e.quat.w * Q;
-      this.JB[b + 1] = this._kind(e); this.JB[b + 2] = (e.burn || 0) * 255; this.JB[b + 3] = Math.max(0, Math.min(1, e.hp / (e.maxHp || 1))) * 255;
+      this.JB[b + 1] = this._kind(e); this.JB[b + 2] = state === 2 ? C.ends?.code(e) ?? 0 : (e.burn || 0) * 255; this.JB[b + 3] = Math.max(0, Math.min(1, e.hp / (e.maxHp || 1))) * 255;
     }
     const Y = C.beam, y = i * 2;
     this.BB[y] = 0;

@@ -109,10 +109,12 @@ function fight(level = 'normal') {
   check('several missiles sink it', !e.alive && fired >= 6 && fired <= 9, `${fired} fired, hp ${e.hp}`);
   check("sinking sends 'kill' with how 'ship' and the ship itself", !!k && k[2] === 'ship' && k[3] === e && c.lastKill.kind === 'escort' && c.lastKill.how === 'ship' && c.lastKill.score === SHIPS.escort.score);
   check('it goes down burning, then is gone', e.sink > 0 && e.sink <= SINK);
-  F.step(3);
+  F.step(5); const early = e.down;
+  check('it lies burning on the water before it goes down', early < 3 && e.sink > SINK * 0.7 && c.enemies.includes(e), `${early.toFixed(1)} m down after 5 s`);
+  F.step(SINK * 0.4);
   const mid = { down: e.down, list: Math.abs(e.list) };
   F.step(SINK);
-  check('a sunk ship rolls and settles, then leaves its place free', mid.down > 0.5 && mid.list > 0.05 && e.sink === 0 && c.shipsAlive === 1, `after 3 s: ${mid.down.toFixed(1)} m down, ${(mid.list / DEG).toFixed(0)} degrees over`);
+  check('a sunk ship rolls and settles, then leaves its place free', mid.down > 0.5 && mid.list > 0.05 && e.sink === 0 && c.shipsAlive === 1, `after ${(5 + SINK * 0.4).toFixed(0)} s: ${mid.down.toFixed(1)} m down, ${(mid.list / DEG).toFixed(0)} degrees over`);
   check('the fleet is limited to its places', c.spawnShips(Array.from({ length: 9 }, (_, i) => ({ kind: 'cargo', x: i * 500, z: 90000 }))).length === MAX_SHIPS - 1 && c.shipsAlive === MAX_SHIPS);
   c.reset();
   check('reset clears the sea', c.shipsAlive === 0 && c.enemies.every(x => !x.alive && x.sink === 0));

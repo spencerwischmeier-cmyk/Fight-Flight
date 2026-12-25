@@ -1,0 +1,459 @@
+// How an aircraft that has been shot down ends (round 12), for combat.js. Six ends, chosen by what hit it, where, how high it is
+// and what it is: `chooseEnd`. C is the fight (Combat); e is the aircraft, out of the fight from the moment it was hit.
+//   dive    burning, all the way down
+//   roll    one engine gone: it rolls slowly on the other until that is over too
+//   wing    a wing torn off, and what is left goes down in a flat spin
+//   parts   it breaks up in the air: nose, two wings and tail, each tumbling and smoking, each meeting the sea for itself
+//   ball    a fireball, and two of those pieces that go on out of it
+//   skip    low over the sea: it comes down on the water, skips, ploughs in and goes under
+// The big pieces are the enemy's own close shape (enemy-shapes.js), cut into four the first time it is needed (`cutShape`; on the
+// title screen, one kind a frame). A broken jet is one call to draw and no more triangles than it had whole: the four parts are
+// one shape, and each corner is moved by the matrix of the part it belongs to. At most HULKS of them at once; after that the
+// ends that keep an aircraft whole are used. What stays behind on the sea and the land: scars.js.
+import * as THREE from 'three';
+import { ENEMY_KINDS, buildEnemyShape, enemyAnchors } from './enemy-shapes.js';
+import { withFar } from './effects.js';
+
+export const HULKS = 6, PARTS = 4, NOSE = 0, RIGHT = 1, LEFT = 2, TAIL = 3;
+export const ENDS = ['', 'dive', 'roll', 'wing', 'parts', 'ball', 'skip'];
+const G0 = 9.81, CLIFF = 18, SEA_LOW = 320;          // below this over the sea it may come down on the water in one piece (m)
+const CUT = { fighter: 0.8, ace: 0.8, heavy: 3, drone: 0.9, jammer: 3.6, gunship: 2.4, transport: 4.6 };          // where the body snaps (m behind the middle)
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), rnd = (k = 1) => (Math.random() * 2 - 1) * k, ease = (dt, r) => 1 - Math.exp(-dt * r);
+const big = e => clamp(e.size, 0.6, 1.8);
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1);
+const ZAXIS = new THREE.Vector3(0, 0, 1);
+
+// ---------------------------------------------------------------- which end
+// o: { kind, size, how ('missile', 'rocket', 'gun', 'beam'...), side (-1 left to 1 right) and aft (-1 nose to 1 tail): where it was hit,
+// height over what is below, sea (is that water), sink (how fast it is going down, m/s), cut (can it be broken), last (the end before) }
+export function endOdds(o) {
+  const W = { dive: 1, roll: 0.6, wing: 0.6, parts: 0.6, ball: 0.6, skip: 0 }, flank = Math.abs(o.side ?? 0) > 0.5, aft = (o.aft ?? 0) > 0.5, fore = (o.aft ?? 0) < -0.5;
+  if (o.how === 'gun') { W.ball = 0.35; W.parts = 0.3; if (aft) { W.roll = 2; W.dive = 1.5; } if (flank) W.wing = 1.8; }
+  else if (o.how === 'rocket') { W.parts = 1.8; W.ball = 1.4; if (flank) W.wing = 1.4; }
+  else if (o.how === 'beam') { W.wing = 1.7; W.ball = 1.2; W.parts = 0.8; }
+  else { if (aft) { W.dive = 1.4; W.ball = 1.3; W.roll = 1; } if (flank) { W.wing = 2.2; W.parts = 1; } if (fore) { W.parts = 2; W.ball = 1; } }
+  if (o.kind === 'friend') W.ball = 0;          // (its crew always gets out)
+  if (o.kind === 'drone') { W.ball = 1.6; W.roll = 0; W.parts *= 0.5; }
+  else if ((o.size ?? 1) >= 1.6) { W.roll += 0.9; W.parts += 0.8; W.ball *= 0.5; }          // (a big one takes longer to die)
+  if (o.height < 350) { W.wing = 0; W.roll *= 0.4; }          // (no room to spin)
+  if (o.sea && o.height < SEA_LOW && (o.sink ?? 0) < 70 && o.kind !== 'drone') W.skip = 3.5;
+  if (!o.cut) W.wing = W.parts = W.skip = 0;
+  if (o.last && W[o.last]) W[o.last] *= 0.3;          // (seldom the same twice running)
+  return W;
+}
+export function chooseEnd(o, r = Math.random()) {
+  const W = endOdds(o); let sum = 0;
+  for (const k in W) sum += W[k];
+  let at = r * sum;
+  for (const k in W) if ((at -= W[k]) < 0) return k;
+  return 'dive';
+}
+
+// ---------------------------------------------------------------- the enemy's shape, cut in four
+const shapes = {}, uncut = {};
+const wholeShape = kind => (uncut[kind] ??= buildEnemyShape(kind, false, false));          // (half the work of a cut: on the title screen it has a frame to itself)
+export function cutShape(kind) {
+  if (shapes[kind]) return shapes[kind];
+  const g = wholeShape(kind), P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, I = g.index?.array, n = P.count, T = (I ? I.length : n) / 3, at = k => (I ? I[k] : k), PA = P.array, NA = N.array, CA = C.array;
+  // the closed parts it was built from: corners that share a triangle or a place belong together
+  const up = new Int32Array(n), seen = new Map(), find = a => { while (up[a] !== a) a = up[a] = up[up[a]]; return a; };
+  for (let i = 0; i < n; i++) up[i] = i;
+  for (let t = 0; t < T; t++) { up[find(at(t * 3))] = find(at(t * 3 + 1)); up[find(at(t * 3 + 1))] = find(at(t * 3 + 2)); }
+  for (let i = 0; i < n; i++) { const k = ((Math.round(PA[i * 3] * 1e3) + 4e4) * 8e4 + Math.round(PA[i * 3 + 1] * 1e3) + 4e4) * 8e4 + Math.round(PA[i * 3 + 2] * 1e3), j = seen.get(k); if (j === undefined) seen.set(k, i); else up[find(i)] = find(j); }
+  const comp = new Map();
+  for (let i = 0; i < n; i++) {
+    const r = find(i); let c = comp.get(r); if (!c) comp.set(r, c = { lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9], part: -1 });
+    for (let d = 0; d < 3; d++) { const v = PA[i * 3 + d]; if (v < c.lo[d]) c.lo[d] = v; if (v > c.hi[d]) c.hi[d] = v; }
+  }
+  const zm = CUT[kind] ?? 0.8, all = [...comp.values()], mid = (c, d) => (c.lo[d] + c.hi[d]) / 2, root = [0, 0, 0], half = [0, 0, 0];
+  for (const [part, s] of [[RIGHT, 1], [LEFT, -1]]) {
+    const own = all.filter(c => (s > 0 ? c.lo[0] > -0.06 : c.hi[0] < 0.06) && Math.abs(mid(c, 0)) > 0.4), wing = own.reduce((a, c) => (c.hi[0] - c.lo[0] > a.hi[0] - a.lo[0] ? c : a));
+    wing.part = part; root[part] = s > 0 ? wing.lo[0] : wing.hi[0]; half[part] = wing.hi[0] - wing.lo[0];
+    // what hangs on it goes with it (pipes, tip pods), and what hangs on that (a gunship's boom, and the tail on the boom)
+    const on = own.filter(c => c !== wing && Math.abs(mid(c, 0) - root[part]) > half[part] * 0.17 && mid(c, 2) > wing.lo[2] - 0.5 && mid(c, 2) < wing.hi[2]);
+    for (let k = 0; k < on.length; k++) { on[k].part = part; for (const c of own) if (c.part < 0 && !on.includes(c) && [0, 1, 2].every(d => c.lo[d] <= on[k].hi[d] && c.hi[d] >= on[k].lo[d]) && Math.abs(mid(c, 0)) > half[part] * 0.17) on.push(c); }
+  }
+  for (const c of all) if (c.part < 0 && (c.lo[0] > -0.06 && mid(c, 0) > 0.4 || c.hi[0] < 0.06 && mid(c, 0) < -0.4)) c.part = mid(c, 2) < zm ? NOSE : TAIL;
+  // (whatever is left lies across the middle: it is cut through, along a ragged line)
+  const cutAt = (x, y) => zm + 0.35 * y + 0.4 * Math.sin(x * 5.1 + y * 3.7) + 0.25 * Math.sin(y * 9.3 - x * 2.2);
+  const of = new Int8Array(n), behind = new Float32Array(n);          // each corner's part, if its piece has one; and if not, how far behind the cut it is
+  for (let i = 0; i < n; i++) { of[i] = comp.get(find(i)).part; if (of[i] < 0) behind[i] = PA[i * 3 + 2] - cutAt(PA[i * 3], PA[i * 3 + 1]); }
+  const pos = [], nor = [], col = [], part = [], idx = [], made = new Int32Array(n * PARTS).fill(-1), loops = new Map();
+  const put = (p, x, y, z, nx, ny, nz, r, gr, b) => {
+    // (soot where it tore: along the cut, and at the root of a wing)
+    const near = p === RIGHT || p === LEFT ? Math.abs(x - root[p]) / (half[p] * 0.22) : Math.abs(z - cutAt(x, y)) / (1.1 * Math.sqrt(Math.abs(CUT[kind] ?? 1) + 0.6)), k = 0.22 + 0.78 * clamp(near, 0, 1);
+    pos.push(x, y, z); nor.push(nx, ny, nz); col.push(r * k, gr * k, b * k); part.push(p); return part.length - 1;
+  };
+  const whole = (p, i) => { const k = p * n + i, o = i * 3; if (made[k] < 0) made[k] = put(p, PA[o], PA[o + 1], PA[o + 2], NA[o], NA[o + 1], NA[o + 2], CA[o], CA[o + 1], CA[o + 2]); return made[k]; };
+  const mixed = (p, a, b, f) => { const x = a * 3, y = b * 3, l = (A, d) => A[x + d] + (A[y + d] - A[x + d]) * f; return put(p, l(PA, 0), l(PA, 1), l(PA, 2), l(NA, 0), l(NA, 1), l(NA, 2), l(CA, 0), l(CA, 1), l(CA, 2)); };
+  for (let t = 0; t < T; t++) {
+    const i0 = at(t * 3), i1 = at(t * 3 + 1), i2 = at(t * 3 + 2), own = of[i0];
+    const s0 = own >= 0 ? 0 : behind[i0], s1 = own >= 0 ? 0 : behind[i1], s2 = own >= 0 ? 0 : behind[i2], one = own >= 0 ? own : s0 >= 0 && s1 >= 0 && s2 >= 0 ? TAIL : s0 < 0 && s1 < 0 && s2 < 0 ? NOSE : -1;
+    if (one >= 0) { idx.push(whole(one, i0), whole(one, i1), whole(one, i2)); continue; }
+    const v = [i0, i1, i2], s = [s0, s1, s2];
+    for (const [p, sign] of [[NOSE, -1], [TAIL, 1]]) {
+      const poly = [], edge = [];
+      for (let k = 0; k < 3; k++) {
+        const a = v[k], b = v[(k + 1) % 3], sa = s[k] * sign, sb = s[(k + 1) % 3] * sign;
+        if (sa >= 0) poly.push(whole(p, a));
+        if (sa >= 0 !== sb >= 0) { const w = mixed(p, a, b, sa / (sa - sb)); poly.push(w); edge.push(sa >= 0 ? w : -1 - w); }          // (going out, and coming back in)
+      }
+      for (let k = 2; k < poly.length; k++) idx.push(poly[0], poly[k - 1], poly[k]);
+      if (edge.length === 2) { const out = edge.find(x => x >= 0), back = -1 - edge.find(x => x < 0), key = p * n + find(i0); (loops.get(key) ?? loops.set(key, { p, e: [] }).get(key)).e.push(back, out); }
+    }
+  }
+  // a cut end is closed with a burnt hollow: a cone sunk into the part, so it is a broken tube and not a shell with nothing in it
+  for (const { p, e } of loops.values()) {
+    let x = 0, y = 0, z = 0; for (const i of e) { x += pos[i * 3]; y += pos[i * 3 + 1]; z += pos[i * 3 + 2]; }
+    const m = e.length, d = p === NOSE ? 1 : -1, sunk = z / m - d * 0.7, hub = part.length;
+    pos.push(x / m, y / m, sunk); nor.push(0, 0, d); col.push(0.05, 0.022, 0.01); part.push(p);
+    for (let k = 0; k < m; k += 2) { const a = part.length; for (const i of [e[k], e[k + 1]]) { pos.push(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); nor.push(0, 0, d); col.push(0.02, 0.018, 0.016); part.push(p); } idx.push(a, a + 1, hub); }
+  }
+  const geo = new THREE.BufferGeometry(), wide = new Float32Array(part.length); wide.set(part);
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setAttribute('aPart', new THREE.BufferAttribute(wide, 1)); geo.setIndex(idx);
+  // the middle of each part (what it tumbles about), how big it is, and where it burns
+  const mids = [], reach = [], hot = [];
+  for (let p = 0; p < PARTS; p++) {
+    const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+    for (let i = 0; i < part.length; i++) if (part[i] === p) for (let d = 0; d < 3; d++) { const v = pos[i * 3 + d]; if (v < lo[d]) lo[d] = v; if (v > hi[d]) hi[d] = v; }
+    mids.push(new THREE.Vector3((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2)); reach.push(Math.max(hi[0] - lo[0], hi[2] - lo[2]) / 2);
+    hot.push(p === NOSE || p === TAIL ? new THREE.Vector3(0, 0.2, zm) : new THREE.Vector3(root[p] * 1.1, mids[p].y, mids[p].z));
+  }
+  g.dispose(); delete uncut[kind];
+  return (shapes[kind] = { geometry: geo, mids, reach, hot, tris: idx.length / 3 });
+}
+// For the viewer: a broken jet with its parts pulled `gap` metres apart (modelshot, shapeview: src/ends.js:buildBroken).
+export function buildBroken(kind = 'fighter', gap = 2) {
+  const S = cutShape(kind), g = S.geometry.clone(), P = g.attributes.position, A = g.attributes.aPart;
+  for (let i = 0; i < P.count; i++) { const p = A.getX(i); P.setXYZ(i, P.getX(i) + (p === RIGHT ? gap : p === LEFT ? -gap : 0), P.getY(i), P.getZ(i) + (p === NOSE ? -gap : p === TAIL ? gap : 0)); }
+  return g;
+}
+
+// ---------------------------------------------------------------- the pool
+class Piece {
+  constructor() {
+    this.alive = false; this.loose = false; this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.quat = new THREE.Quaternion(); this.axis = new THREE.Vector3(1, 0, 0);
+    this.rate = 0; this.drag = 0.2; this.age = 0; this.ribbon = -1; this.fire = false; this.seed = 0;
+  }
+}
+class Hulk {
+  constructor() { this.on = false; this.kind = 'fighter'; this.shape = null; this.of = null; this.tint = 0.45; this.w = 1; this.since = 0; this.pieces = Array.from({ length: PARTS }, () => new Piece()); }
+}
+
+export class Ends {
+  constructor(C, far) {
+    this.C = C; this.hulks = Array.from({ length: HULKS }, () => new Hulk()); this.last = ''; this.force = ''; this.mesh = {}; this.made = 0;
+    this.struck = new THREE.Vector3(); this.struckAt = -1;          // where the last round or missile went off, and when: says which side the damage is on
+    for (const kind of ENEMY_KINDS) this.mesh[kind] = this._mesh(far);
+    this.meshes = Object.values(this.mesh);
+  }
+  _mesh(far) {
+    const mat = withFar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.25, side: THREE.DoubleSide }), far), first = mat.onBeforeCompile;
+    const at = Array.from({ length: HULKS * PARTS }, () => new THREE.Matrix4()), tint = new Float32Array(HULKS).fill(1);
+    mat.onBeforeCompile = sh => {
+      first(sh);
+      sh.uniforms.uPart = { value: at }; sh.uniforms.uTint = { value: tint };
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', `#include <common>\nuniform mat4 uPart[${HULKS * PARTS}]; uniform float uTint[${HULKS}]; attribute float aPart;`)
+        .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n mat4 partAt = uPart[gl_InstanceID * ${PARTS} + int(aPart + 0.5)]; objectNormal = mat3(partAt) * objectNormal;`)
+        .replace('#include <color_vertex>', '#include <color_vertex>\n vColor.rgb *= uTint[gl_InstanceID];')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed = (partAt * vec4(position, 1.0)).xyz;');
+      // (the sea is painted, not built: what is under it is not drawn, as with the ships)
+      sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', 'if (vFarWorld.y < 0.0) discard;\n#include <dithering_fragment>');
+    };
+    mat.customProgramCacheKey = () => 'far-hulk';
+    const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(9, 3)); g.setAttribute('aPart', new THREE.Float32BufferAttribute(3, 1)); g.instanceCount = 0;
+    const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.visible = false; m.at = at; m.tint = tint; m.cut = false;
+    return m;
+  }
+  // The shape of a kind, cut and put on its mesh.
+  _ready(kind) {
+    const m = this.mesh[kind];
+    if (!m) return null;
+    const S = cutShape(kind);
+    if (!m.cut) { m.cut = true; const g = m.geometry; for (const k of ['position', 'normal', 'color', 'aPart']) g.setAttribute(k, S.geometry.attributes[k]); g.setIndex(S.geometry.index); }
+    return S;
+  }
+  can(e) { return !!this.mesh[e.kind] && !e.craft && !e.friend; }
+  get up() { let n = 0; for (const h of this.hulks) if (h.on) n++; return n; }
+
+  clear() { for (const h of this.hulks) if (h.on) { for (const p of h.pieces) this._gone(p); if (h.of) h.of.hulk = null; h.on = false; h.of = null; } }
+  shift(v) { for (const h of this.hulks) if (h.on) for (const p of h.pieces) p.pos.add(v); }
+  _gone(p) { p.alive = false; this.C.trails.close(p.ribbon); p.ribbon = -1; }
+
+  // A broken jet out of the pool, in place of `e`: all four parts still on it. null if there is none to be had.
+  take(e) {
+    if (e.hulk) return e.hulk;
+    if (!this.can(e)) return null;
+    let h = null; for (const x of this.hulks) if (!x.on) { h = x; break; }
+    if (!h) return null;
+    h.shape = this._ready(e.kind); h.on = true; h.kind = e.kind; h.of = e; h.w = big(e); h.since = this.C.now; h.tint = 0.62; e.hulk = h;
+    for (const p of h.pieces) { p.alive = true; p.loose = false; p.ribbon = -1; p.fire = false; p.age = 0; }
+    return h;
+  }
+  // One part comes away: thrown outward by `push` m/s, tumbling. smoke: does it drag a trail; fire: does it burn.
+  loosen(h, i, push, smoke, fire) {
+    const p = h.pieces[i], e = h.of, C = this.C, w = h.w;
+    if (!p.alive || p.loose || !e) return p;
+    p.loose = true; p.age = 0; p.seed = Math.random() * 7; p.quat.copy(e.quat);
+    p.pos.copy(h.shape.mids[i]).applyQuaternion(e.quat).add(e.pos);
+    _a.copy(h.shape.mids[i]).setY(0).normalize().applyQuaternion(e.quat);
+    const wing = i === RIGHT || i === LEFT;
+    p.vel.copy(e.vel).multiplyScalar((wing ? 0.72 : i === NOSE ? 1 : 0.88) + rnd(0.05)).addScaledVector(_a, push * (0.7 + Math.random() * 0.6)); p.vel.y += push * (0.2 + 0.7 * Math.random()); p.vel.x += rnd(5); p.vel.z += rnd(5);
+    // a wing goes over and over along its span; the nose and the tail go end over end, slower the bigger they are
+    if (wing) p.axis.set(1, rnd(0.35), rnd(0.35)); else p.axis.set(i === NOSE ? -1 : 1, rnd(0.6), rnd(0.8));
+    p.axis.normalize().applyQuaternion(e.quat); p.rate = (wing ? 3.4 + Math.random() * 3 : 1.3 + Math.random() * 1.8) / Math.sqrt(w) * (Math.random() < 0.5 && wing ? -1 : 1);
+    p.drag = wing ? 0.24 : i === NOSE ? 0.11 : 0.15; p.fire = fire;
+    p.ribbon = smoke ? C.trails.open(fire ? 4.6 : 3, 0.6 * w, (fire ? 9 : 4.5) * w, 0.72, fire ? 0.13 : 0.3) : -1;
+    return p;
+  }
+  // All that is still on it comes away, and the aircraft itself is no more.
+  apart(e, push = 16, all = false) {
+    const h = e.hulk;
+    if (!h) return;
+    const cold = Math.random() < 0.5 ? LEFT : RIGHT;          // (one wing burns, the other only smokes; all: out of a fireball, whatever is left)
+    for (let i = 0; i < PARTS; i++) this.loosen(h, i, push, true, all || (i !== cold && i !== NOSE));
+    this.letGo(e);
+  }
+  // The aircraft gives up its place: what is still fixed to it goes on by itself.
+  letGo(e) {
+    const h = e.hulk;
+    if (!h) return;
+    for (let i = 0; i < PARTS; i++) if (h.pieces[i].alive && !h.pieces[i].loose) this.loosen(h, i, 8, i === TAIL, i === TAIL);
+    h.of = null; e.hulk = null;
+  }
+
+  // ---------------------------------------------------------------- the ends
+  // Shot down (combat.js, _fallStart): choose the end and begin it. Returns true if the usual small blast is to be left out.
+  start(e, how) {
+    const C = this.C, w = big(e), land = C.ground ? Math.max(0, C.ground(e.pos.x, e.pos.z, e.pos.y)) : 0, far = e.pos.distanceToSquared(C.player.pos) > 81e6;
+    const fresh = C.now - this.struckAt < 0.05 && how !== 'beam', free = this.up < HULKS;
+    if (fresh) _a.subVectors(this.struck, e.pos).applyQuaternion(_q.copy(e.quat).invert()); else _a.set(rnd(), 0, rnd());
+    const l = _a.length() || 1, side = clamp(_a.x / l * 1.2, -1, 1), aft = clamp(_a.z / l * 1.2, -1, 1);
+    const o = this.about ??= { kind: '', size: 1, how: '', side: 0, aft: 0, height: 0, sea: true, sink: 0, cut: true, last: '' };
+    o.kind = e.kind; o.size = e.size; o.how = how; o.side = side; o.aft = aft; o.height = e.pos.y - land; o.sea = land <= 0; o.sink = -e.vel.y; o.cut = free && !far && this.can(e); o.last = this.last;
+    let end = this.force || chooseEnd(o);
+    if (!o.cut && (end === 'wing' || end === 'parts' || end === 'skip')) end = 'dive';
+    this.last = end;
+    e.end = end; e.endT = 0; e.endN = 0; e.endSide = Math.abs(side) > 0.15 ? Math.sign(side) : Math.random() < 0.5 ? -1 : 1; e.burn = 0; e.aoa = 0;
+    e.spin = (Math.random() < 0.5 ? -1 : 1) * (0.6 + Math.random() * 1.2) / w;
+    if (end === 'roll') { e.spin = e.endSide * (0.8 + Math.random() * 0.5) / Math.sqrt(w); e.fall = 4.5 + Math.random() * 3.5; }
+    else if (end === 'wing') { e.fall = 13 + Math.random() * 4; e.spin = -e.endSide * (2.1 + Math.random() * 0.9) / Math.sqrt(w); e.heading = Math.atan2(-e.fwd.x, -e.fwd.z); }
+    else if (end === 'parts') e.fall = 0.3 + Math.random() * 0.6;
+    else if (end === 'ball') e.fall = 1e-3;
+    else if (end === 'skip') { e.fall = 40; e.spin = 0; }
+    else e.fall = 14 + Math.random() * 6;
+    if (far) e.fall = Math.min(e.fall, 3);          // (nobody is near enough to see it all the way down)
+    if (end === 'wing') { const h = this.take(e); if (h) { this.loosen(h, e.endSide > 0 ? RIGHT : LEFT, 20, true, false); C.explode(_b.copy(h.shape.hot[e.endSide > 0 ? RIGHT : LEFT]).applyQuaternion(e.quat).add(e.pos), 0.55 * w); return true; } }
+    else if (end === 'skip') this.take(e);
+    return end === 'ball';          // (its own is bigger, and comes at once)
+  }
+  // Where it burns: the fire and the smoke both start here (into out).
+  burnsAt(e, out) {
+    const A = e.anchors ?? enemyAnchors(e.kind), Z = A.nozzles;
+    if (e.end === 'wing' && e.hulk) out.copy(e.hulk.shape.hot[e.endSide > 0 ? RIGHT : LEFT]);
+    else if (e.end === 'roll') { let n = Z[0]; for (const z of Z) if (z.x * e.endSide > n.x * e.endSide) n = z; out.copy(n); if (Z.length < 2) out.x += e.endSide * 0.5; }
+    else out.copy(Z[0]).multiplyScalar(0.6);
+    return out.applyQuaternion(e.quat).add(e.pos);
+  }
+  // One step of the way down.
+  step(e, dt) {
+    const C = this.C, v = e.vel, w = big(e), land = C.ground && e.pos.y < 1500 ? Math.max(0, C.ground(e.pos.x, e.pos.z, e.pos.y)) : 0;
+    e.fall -= dt; e.endT += dt;
+    const t = e.endT;
+    if (e.end === 'skip') { if (!this._skip(e, dt, land, w)) return; }
+    else {
+      if (e.end === 'wing') {
+        // flat: all its speed goes into the turning; the nose sweeps round and round and it comes down like a leaf
+        const k = Math.min(1, t * 0.7), drag = Math.exp(-0.42 * k * dt);
+        v.x *= drag; v.z *= drag; v.y += (-68 - v.y) * ease(dt, 0.55 * k + 0.1);
+        e.heading += e.spin * k * dt;
+        const nose = -0.16 * k + 0.09 * Math.sin(t * 2.3), c = Math.cos(nose);
+        _b.set(-Math.sin(e.heading) * c, Math.sin(nose), -Math.cos(e.heading) * c); e.fwd.lerp(_b, ease(dt, 3 + 5 * k)).normalize();
+        e.bank += (e.endSide * -0.3 + 0.16 * Math.sin(t * 1.7 + e.orbit) - e.bank) * ease(dt, 1.6);
+      } else {
+        // some lift is left in it at first, less and less: a long line down that steepens (rolling on one engine it holds up longest)
+        const lift = e.end === 'roll' ? Math.max(0, 0.75 - t * 0.09) : e.end === 'dive' ? Math.max(0, 0.45 - t * 0.12) : 0.2;
+        v.y -= G0 * 1.5 * (1 - lift) * dt; v.multiplyScalar(Math.exp(-(e.end === 'roll' ? 0.06 : 0.03) * dt));
+        if (e.end === 'roll') { const a = e.endSide * -0.1 * dt, x = v.x, z = v.z; v.x = x + z * a; v.z = z - x * a; }          // (it slews toward the dead side)
+        C._steer(e.fwd, _c.copy(v).normalize(), 1.1 * dt);
+        e.bank += e.spin * (e.end === 'roll' ? 0.75 + 0.45 * Math.sin(t * 1.9) : Math.min(1, 0.25 + t * 0.2)) * dt;
+      }
+      e.pos.addScaledVector(v, dt); e.speed = v.length(); C._pose(e);
+      // on the way: a scrap comes off it, a spurt of fire
+      if (e.end !== 'parts' && t > e.endN && e.dist < 5000) { e.endN = t + 0.7 + Math.random() * 1.6; C._throw(e, 4 + Math.floor(Math.random() * 3), false); this.burnsAt(e, _a); C._spawn('boil', _a, v.x * 0.8, v.y * 0.8, v.z * 0.8, 1.2, 2 * w, 9 * w); }
+    }
+    C.trails.feed(e.trail, this.burnsAt(e, _a), C.now, 0.07, 2.2);
+    if (e.end !== 'skip' && e.pos.y < land + 4) this.crash(e, land); else if (e.fall <= 0) { if ((e.end === 'wing' || e.end === 'dive') && e.pos.y - land < -2.5 * v.y) e.fall = 0.05; else this.burstUp(e); }          // (so near the end of its way, it goes the whole of it)
+  }
+  // It comes apart in the air.
+  burstUp(e) {
+    const C = this.C, w = big(e), ball = e.end === 'ball' || (e.end === 'roll' && Math.random() < 0.6) || e.kind === 'drone', n = e.k.pieces - 1;
+    e.fall = 0; C.trails.close(e.trail); e.trail = -1; e.trailLv = 0;
+    const h = this.take(e);
+    C.explode(e.pos, (ball ? 1.7 : 0.95) * w); C.emit('breakup', e, false);
+    if (h) {
+      // (a fireball leaves two of the four; a break-up all of them, and fewer scraps with them)
+      if (ball) { const a = Math.random() < 0.5 ? NOSE : TAIL, b = Math.random() < 0.5 ? RIGHT : LEFT; for (let i = 0; i < PARTS; i++) if (i !== a && i !== b && !h.pieces[i].loose) this._gone(h.pieces[i]); }
+      this.apart(e, ball ? 34 : 15, ball);
+      for (let i = 2; i < (ball ? n : Math.min(n, 4)); i++) C._throw(e, i, false);
+    } else for (let i = 0; i < n; i++) C._throw(e, i, false);
+  }
+  // It meets the sea or the land.
+  crash(e, land) {
+    const C = this.C, w = big(e), sea = land <= 0, cliff = land - e.pos.y > CLIFF;          // (into the side of a cliff: it goes off there, not on the top)
+    e.fall = 0; C.trails.close(e.trail); e.trail = -1; e.trailLv = 0; if (!cliff) e.pos.y = land + 5;
+    if (e.hulk) { for (const p of e.hulk.pieces) if (!p.loose) this._gone(p); this.letGo(e); }
+    C.groundBlast(e.pos, 1.15 * w, sea); C.emit('breakup', e, true);
+    for (let i = 0; i < e.k.pieces - 1; i++) C._throw(e, i, true);
+    if (!cliff) C.scars.add(e.pos, land, (sea ? 34 : 17) * w, 1);
+  }
+  // Down on the water. endN: how often it has touched (10: ploughing in, 20: going under). Returns false when it is over.
+  _skip(e, dt, land, w) {
+    const C = this.C, v = e.vel, flat = Math.hypot(v.x, v.z) || 1; let nose = 0.07;
+    if (land > 0 && e.pos.y < land + 4) { this.crash(e, land); return false; }          // (a shore came first)
+    if (e.endN < 10) {
+      // a glide for the water, the wings coming level; once it has touched, only weight brings it back down
+      if (e.endN === 0) { v.y += (-clamp(e.pos.y * 0.34, 6, 58) - v.y) * ease(dt, 1.5); const s = Math.max(0.2, 1 - 7 * dt / flat); if (flat > 130) { v.x *= s; v.z *= s; } }
+      else v.y -= 15 * dt;
+      const level = Math.round(e.bank / 6.2832) * 6.2832;
+      e.bank += (level + 0.09 * Math.sin(e.endT * 2.6 + e.orbit) - e.bank) * ease(dt, e.endN ? 1.2 : 1.8);
+      e.pos.addScaledVector(v, dt);
+      if (e.pos.y < 1.4 && v.y < 0) {
+        e.pos.y = 1.4; this.spray(e.pos, v, (1.5 - 0.25 * e.endN) * w);
+        if (flat > 90 && e.endN < 3) { v.y = 12.5 - 3.2 * e.endN + rnd(1.5); v.x *= 0.8; v.z *= 0.8; e.bank += e.endSide * (0.1 + 0.12 * Math.random()); e.endN++; C.scars.add(e.pos, 0, 13 * w, 0, 11); }
+        else { e.endN = 10; v.y = 0; e.endT = 0; if (Math.random() < 0.6) { const h = e.hulk; if (h) this.loosen(h, e.endSide > 0 ? RIGHT : LEFT, 24, false, false); } }
+      }
+      _b.set(v.x / flat * Math.cos(nose), Math.sin(clamp(v.y / flat * 0.6 + nose, -0.35, 0.2)), v.z / flat * Math.cos(nose)).normalize();
+      C._steer(e.fwd, _b, 1.4 * dt);
+    } else if (e.endN < 20) {
+      // it digs in: a wall of water, the nose going under
+      const s = Math.exp(-1.35 * dt); v.x *= s; v.z *= s; v.y = 0; e.pos.addScaledVector(v, dt); e.pos.y = 1.1;
+      e.heading = Math.atan2(-e.fwd.x, -e.fwd.z) + e.endSide * 0.5 * dt * Math.min(1, flat / 60);
+      _b.set(-Math.sin(e.heading), -0.13, -Math.cos(e.heading)).normalize(); C._steer(e.fwd, _b, 1.6 * dt);
+      e.bank += (e.endSide * 0.2 - e.bank) * ease(dt, 1);
+      if ((e.smokeT -= dt) <= 0 && flat > 14) { e.smokeT = 0.09; this.spray(e.pos, v, 0.35 + flat / 150 * w, 2); }
+      if (flat < 9) { e.endN = 20; e.endT = 0; e.smokeT = 0; C.scars.add(e.pos, 0, 30 * w, 0.8); }
+    } else {
+      // and it goes down by the nose
+      e.pos.y -= (0.35 + e.endT * 0.28) * dt * w; v.set(0, 0, 0);
+      e.heading = Math.atan2(-e.fwd.x, -e.fwd.z); const d = Math.min(1.1, 0.13 + e.endT * 0.11); _b.set(-Math.sin(e.heading) * Math.cos(d), -Math.sin(d), -Math.cos(e.heading) * Math.cos(d)); C._steer(e.fwd, _b, 0.3 * dt);
+      if (e.endT > 9) {
+        e.fall = 0; C.trails.close(e.trail); e.trail = -1; e.trailLv = 0;
+        if (e.hulk) { for (const p of e.hulk.pieces) if (!p.loose) this._gone(p); this.letGo(e); }
+        return false;
+      }
+    }
+    e.speed = v.length(); C._pose(e);
+    return true;
+  }
+
+  // ---------------------------------------------------------------- for the replay (tape.js keeps `code` while a jet falls)
+  code(e) { return Math.max(0, ENDS.indexOf(e.end)) * 2 + (e.endSide > 0 ? 1 : 0); }
+  // A falling jet of the replay, put in the state it was in. Then, when the tape says it broke up: against the surface (low), or in the air.
+  mirror(e, code) {
+    const end = ENDS[code >> 1] ?? '';
+    if (e.end === end && (e.hulk || (end !== 'wing' && end !== 'skip'))) return;
+    e.end = end; e.endSide = code & 1 ? 1 : -1; e.endT = 0; e.endN = 0;
+    if (end === 'wing') { const h = this.take(e); if (h) this.loosen(h, e.endSide > 0 ? RIGHT : LEFT, 20, true, false); } else if (end === 'skip') this.take(e);
+  }
+  again(e, low) {
+    const C = this.C, land = C.ground ? Math.max(0, C.ground(e.pos.x, e.pos.z)) : 0;
+    if (low) { if (e.hulk) { for (const p of e.hulk.pieces) if (!p.loose) this._gone(p); this.letGo(e); } if (land - e.pos.y < CLIFF) C.scars.add(e.pos, land, (land > 0 ? 17 : 34) * big(e), 1); }
+    else if (this.take(e)) { if (e.end === 'ball') { this._gone(e.hulk.pieces[NOSE]); this._gone(e.hulk.pieces[e.endSide > 0 ? RIGHT : LEFT]); } this.apart(e, e.end === 'ball' ? 34 : 15, e.end === 'ball'); }
+    e.end = '';
+  }
+
+  // Water thrown up where something meets the sea at `v`: a sheet of it goes on ahead, and a column stands behind.
+  spray(pos, v, k, n = 7) {
+    const C = this.C; _c.copy(pos).setY(2.6);
+    for (let i = 0; i < n; i++) C._spawn(i % 2 ? 'spout' : 'foam', _c, v.x * (0.25 + 0.35 * Math.random()) + rnd(16), (12 + Math.random() * 24) * Math.sqrt(k), v.z * (0.25 + 0.35 * Math.random()) + rnd(16), 1.1 + Math.random() * 0.9, 3.5 * k, (11 + Math.random() * 7) * k);
+    if (n > 3) C.emit('splash', pos, k);
+  }
+
+  // The parts that are loose: down, over and over, until each meets something. (Called with the scraps, from combat.js's _debris.)
+  fly(dt) {
+    const C = this.C, G = C.ground;
+    for (let k = 0; k < HULKS; k++) {
+      const h = this.hulks[k];
+      if (!h.on) continue;
+      if (h.of && !(h.of.fall > 0)) this.letGo(h.of);          // (its aircraft is over and nobody said so: the replay, after a cut)
+      let left = 0;
+      for (let i = 0; i < PARTS; i++) {
+        const p = h.pieces[i];
+        if (!p.alive) continue;
+        if (!p.loose) { left++; continue; }
+        p.age += dt; p.vel.y -= G0 * 1.35 * dt; p.vel.multiplyScalar(Math.exp(-p.drag * dt)); p.pos.addScaledVector(p.vel, dt);
+        p.quat.premultiply(_q.setFromAxisAngle(p.axis, p.rate * dt));
+        const land = G && p.pos.y < 1500 ? Math.max(0, G(p.pos.x, p.pos.z)) : 0;
+        if (p.pos.y < land + 1) { const cliff = land - p.pos.y > CLIFF; if (!cliff) p.pos.y = land + 1; this._lands(h, i, p, land, cliff); continue; }
+        if (p.age > 34) { this._gone(p); continue; }
+        left++;
+        if (p.ribbon >= 0) C.trails.feed(p.ribbon, _a.copy(h.shape.hot[i]).sub(h.shape.mids[i]).applyQuaternion(p.quat).add(p.pos), C.now, 0.08, 2);
+      }
+      if (!left && !h.of) h.on = false;
+    }
+  }
+  _lands(h, i, p, land, cliff) {
+    const C = this.C, k = h.w * (i === RIGHT || i === LEFT ? 0.6 : 0.8), near = p.pos.distanceToSquared(C.player.pos) < 36e6;
+    this._gone(p);
+    if (land <= 0) {
+      if (near) { this.spray(p.pos, p.vel, k, 5); _c.copy(p.pos).setY(3); for (let n = 0; n < 2; n++) C._spawn('spout', _c, rnd(4), (30 + 18 * n) * Math.sqrt(k), rnd(4), 1.9 + 0.3 * n, 5 * k, (13 - 3 * n) * k); }
+      C.scars.add(p.pos, 0, (i === TAIL ? 24 : 13) * h.w, p.fire && i === TAIL ? 0.7 : 0, i === TAIL && p.fire ? 60 : 13);
+    } else {
+      for (let n = 0; n < (near ? 6 : 3); n++) C._spawn(n < 4 ? 'dust' : 'clod', p.pos, rnd(26) * k, 8 + Math.random() * 22, rnd(26) * k, 1.6 + Math.random() * 1.4, 3 * k, (n < 4 ? 15 : 0.8) * k);
+      if (p.fire) { C._spawn('boil', p.pos, 0, 9, 0, 1.3, 3 * k, 13 * k); if (!cliff) C.scars.add(p.pos, land, 8 * h.w, i === TAIL ? 0.8 : 0.4, 60); }
+    }
+  }
+
+  // ---------------------------------------------------------------- drawing
+  // Lay out the broken ones for this frame. warm: the first frames, with everything drawn empty so its shader is built; after
+  // those, one kind's shape is built or cut every fourth frame, while the title is still up.
+  draw(warm, laid = 0) {
+    for (const m of this.meshes) m.geometry.instanceCount = 0;
+    for (let k = 0; k < HULKS; k++) {
+      const h = this.hulks[k];
+      if (!h.on) continue;
+      const m = this.mesh[h.kind], n = m.geometry.instanceCount++;
+      m.tint[n] = h.tint;
+      for (let i = 0; i < PARTS; i++) {
+        const p = h.pieces[i], M = m.at[n * PARTS + i];
+        if (!p.alive || (!p.loose && !h.of)) { M.makeScale(0, 0, 0); continue; }
+        const from = p.loose ? p : h.of;
+        if (p.loose) { _a.copy(h.shape.mids[i]).applyQuaternion(p.quat); _b.subVectors(p.pos, _a); } else _b.copy(from.pos);
+        const s = p.loose && p.age > 33 ? 34 - p.age : 1;
+        M.compose(_b, from.quat, s < 1 ? _c.setScalar(Math.max(0.01, s)) : _one);
+      }
+    }
+    for (const m of this.meshes) m.visible = m.geometry.instanceCount > 0 || (warm && m === this.meshes[0]);
+    if (!warm && this.made < this.meshes.length && laid > 20 && laid % 4 === 0) { const kind = ENEMY_KINDS[this.made]; if (laid % 8) { if (!shapes[kind]) wholeShape(kind); } else { this._ready(kind); this.made++; } }
+  }
+  // The fire on one that is falling (combat.js, _drawJets), d metres from the camera.
+  burns(S, e, d, now) {
+    const w = big(e), end = e.end, k = 0.8 + 0.2 * Math.sin(now * 29 + e.orbit), flick = Math.floor(now * 17) * 0.61 + e.orbit, out = end === 'skip' && e.endN >= 10 ? Math.max(0, 1 - (e.endN >= 20 ? 0.4 + e.endT / 6 : 0.4)) : 1;
+    if (out <= 0) return;
+    this.burnsAt(e, _a);
+    S.add(_a, Math.max((end === 'dive' ? 5 : 3.8) * w * k, d * 0.002), 13 * out, 5 * out, 0.8 * out, 0.45, flick, 1, 0.12);
+    if (end === 'dive' || !end) S.add(e.pos, 4.4 * w * k, 9, 3.2, 0.4, 0.45, flick + 2, 1, 0.12);
+    if (d < 4500) {          // the flame drawn out behind it: longer the faster it goes
+      const l = -Math.min(1, e.speed / 200) * 2 * w / (e.vel.length() || 1);
+      for (let j = 1; j <= 5; j++) { _a.addScaledVector(e.vel, l); S.add(_a, (3.7 - 0.3 * j + 0.5 * Math.sin(now * 37 + j * 2 + e.orbit)) * w, (13 - 2.3 * j) * out, (5 - 1 * j) * out * 0.95, Math.max(0, 0.7 - 0.25 * j), 0.3 + 0.12 * j, flick + j, 1, 0.11); }
+    }
+  }
+  // And on the parts.
+  glow(S, cam, now) {
+    for (let k = 0; k < HULKS; k++) {
+      const h = this.hulks[k];
+      if (!h.on) continue;
+      for (let i = 0; i < PARTS; i++) {
+        const p = h.pieces[i];
+        if (!p.alive || !p.loose || !p.fire) continue;
+        _a.copy(h.shape.hot[i]).sub(h.shape.mids[i]).applyQuaternion(p.quat).add(p.pos);
+        const d = _a.distanceTo(cam), f = Math.max(0.45, 1 - p.age / 16), l = -1.6 * h.w / (p.vel.length() || 1), n = d < 4000 ? 4 : 1;
+        for (let j = 0; j < n; j++) { S.add(_a, Math.max((3 - 0.32 * j + 0.5 * Math.sin(now * 31 + j * 2 + p.seed)) * h.w, d * 0.0015), (13 - 2.7 * j) * f, (5 - 1.3 * j) * f, Math.max(0, 0.7 - 0.3 * j) * f, 0.35 + 0.12 * j, p.seed + Math.floor(now * 16) * 0.61 + j, 1, 0.12); _a.addScaledVector(p.vel, l); }
+      }
+    }
+  }
+}

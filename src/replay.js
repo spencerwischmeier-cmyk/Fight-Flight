@@ -228,7 +228,8 @@ export class Reel {
         for (let m = 0; m < C.missiles.length; m++) { const x = C.missiles[m]; if (x.alive && x.pos.distanceToSquared(_a) < 14400) this.gone[m] = this.t; }
       } else if (type === EV.breakup) {
         const j = this._pool(slot);
-        if (j?.k) { j.alive = false; j.fall = 0; for (let n = 0; n < (j.k.pieces ?? 5) - 1; n++) C._throw(j, n, k > 0); C._trailsOff(j); this.gone[32 + slot] = this.t; }
+        if (j?.k) { j.alive = false; j.fall = 0; C.ends?.again(j, k > 0);          // (arsenal: its wings, nose and tail go on)
+          for (let n = 0; n < (j.k.pieces ?? 5) - 1; n++) C._throw(j, n, k > 0); C._trailsOff(j); this.gone[32 + slot] = this.t; }
       } else if (type === EV.kill) { const j = slot < FOES || slot >= 0 && T.EK[e * 2 + 1] === HOW.friend ? this._pool(slot) : null; if (j?.k && slot < FOES && (j.k.pieces ?? 0) > 0) C._throw(j, j.k.pieces - 1, false); }
       else if (type === EV.launch) say?.('launch', _a, T.EK[e * 2 + 1]);
       else if (type === EV.flare) { C._flares(C.player.pos, C.player.vel, 4); say?.('flare', C.player.pos); }
@@ -340,7 +341,7 @@ export class Reel {
       e.fwd.set(0, 0, -1).applyQuaternion(e.quat); e.burn = B[b1 + 2] / 255; e.hp = B[b1 + 3] / 255; e.dist = e.pos.distanceTo(this.lens ?? C.player.pos);
       if (state === 1) { e.alive = true; e.fall = 0; C._wear(e); }
       else {
-        e.alive = false; e.fall = 1; e.burn = 0;
+        e.alive = false; e.fall = 1; e.burn = 0; C.ends?.mirror(e, B[b1 + 2]);          // (arsenal: which end it came to)
         if (e.trailLv !== 3) { C._trailsOff(e); const w = clamp(e.size, 0.6, 1.8); e.trail = C.trails.open(3.2, 1.1 * w, 13 * w, 0.8, 0.2); e.trailLv = 3; }
         C.trails.feed(e.trail, e.pos, C.now, 0.05);
       }

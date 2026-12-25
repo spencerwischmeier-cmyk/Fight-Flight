@@ -322,7 +322,7 @@ for (const m of MISSIONS.filter(x => !x.convoy && !x.low && !x.fort)) {       //
   // a pilot who does nothing: the three aces come one at a time and no wingman comes to deal with them
   came = [];
   const lazy = flyMission(m7, 2, null, true);
-  check('Long Shadows: a pilot who does nothing never gets past the three aces, with no friends to do it for them', lazy.won === false && lazy.kills === 0 && lazy.friendKills === 0 && lazy.phase === 0 && came.length === 0, JSON.stringify({ ...lazy, rows: 0 }));
+  check('Long Shadows: a pilot who does nothing never gets past the three aces, with no friends to do it for them', lazy.won === false && lazy.kills < 3 && lazy.friendKills === 0 && lazy.phase === 0 && came.length === 0, JSON.stringify({ ...lazy, rows: 0 }));          // (his gun fires by itself at what crosses his nose, so one of them may fall to it, about one flight in four)
   // a pilot who beats the three aces and then leaves the leader's flight to the wingmen: they take their share and go home
   came = []; gone = 0;
   const half = flyMission(m7, 2, null, run => run.phase >= 1);

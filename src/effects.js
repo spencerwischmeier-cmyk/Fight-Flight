@@ -317,7 +317,7 @@ export class Shards {
 export class Tracers {
   constructor(max = 48) {
     this.max = max;
-    this.items = Array.from({ length: max }, () => ({ alive: false, pos: new THREE.Vector3(), prev: new THREE.Vector3(), vel: new THREE.Vector3(), life: 0, age: 0, foe: false, dmg: 0 }));
+    this.items = Array.from({ length: max }, () => ({ alive: false, pos: new THREE.Vector3(), prev: new THREE.Vector3(), vel: new THREE.Vector3(), life: 0, age: 0, foe: false, dmg: 0, dim: false, fat: 1, by: null, wet: false }));
     this.arr = new Float32Array(max * 12);
     this.col = new Float32Array(max * 12);          // a colour for each corner: the player's rounds are amber, the other side's pale green
     const uv = new Float32Array(max * 8), idx = [];
@@ -345,14 +345,14 @@ export class Tracers {
     const t = this.items.find(i => !i.alive);
     if (!t) return null;
     t.alive = true; t.pos.copy(pos); t.prev.copy(pos); t.vel.copy(vel); t.life = life; t.age = 0; t.foe = false; t.dmg = 0;
-    t.dim = false; t.fat = 1; t.by = null;          // dim: a round that is not a tracer (not drawn); fat: a bigger gun's; by: the friend that fired it
+    t.dim = false; t.fat = 1; t.by = null; t.wet = false;          // dim: a round that is not a tracer (not drawn); fat: a bigger gun's; by: the friend that fired it
     return t;
   }
   update(dt) {
     for (const t of this.items) {
       if (!t.alive) continue;
       t.prev.copy(t.pos); t.pos.addScaledVector(t.vel, dt); t.life -= dt; t.age += dt;
-      if (t.life <= 0 || t.pos.y < 0) t.alive = false;
+      if (t.life <= 0) t.alive = false; else if (t.pos.y < 0) { t.alive = false; t.wet = true; }          // (wet: into the sea. The fight throws up a little water for it.)
     }
   }
   shift(v) { for (const t of this.items) if (t.alive) { t.pos.add(v); t.prev.add(v); } }

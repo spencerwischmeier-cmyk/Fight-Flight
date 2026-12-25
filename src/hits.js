@@ -112,6 +112,7 @@ export function rockBurst(C, pos, dir, k = 1) {
   const G = C.ground, x = pos.x, z = pos.z, few = pos.distanceToSquared(C.player.pos) > 25e6;
   _a.set(0, 1, 0);
   if (G) _a.set(G(x - 12, z) - G(x + 12, z), 24, G(x, z - 12) - G(x, z + 12)).normalize();          // which way the rock faces
+  if (G && !few && _a.y > 0.86 && pos.y - G(x, z) < 14) C.scars?.add(pos, G(x, z), 9 * k, 0, 24);          // (on open ground it leaves a burnt patch; on a cliff there is nowhere for one to lie)
   if (_a.dot(dir) > -0.1) _a.copy(dir).negate();          // (an arch, or an edge: back the way it came)
   C.explode(pos, 0.5 * k);
   for (let i = 0, n = few ? 4 : 8; i < n; i++) {
