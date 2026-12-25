@@ -210,9 +210,10 @@ burns (`e.sink` seconds) and leaves a wreck.
 | radar | 90 | none; while one stands, missile sites wait 0.65 of the time between shots | 150 | RADAR |
 | fuel | 80 | none; goes up big, burns 26 s, and takes 80 armour off every site within 130 m | 150 | FUEL |
 
-Free flight puts its own on the islands as flying starts (`game.arsenal.freeSites()`, all calm): fuel, radar, guns
-and a missile site by `game.scenery.base` on Harrow, and guns and a radar on each other island that stands 100 m
-or more. `?sites=0` leaves them out. The target picker ignores sites further than 9 km, and names a site on the
+Free flight puts its own on the islands as flying starts (`game.arsenal.freeSites()`, all calm): the eight places of
+`FREE_SITES` in sites.js: a depot with a radar, a gun and a launcher on Stonewake, the island nearest to home, and a gun and
+a radar each on Cleftmoor and Kiln Head; none on Harrow, where the player takes off. `node tools/sitespots.node.mjs` finds such
+places (level under the pad, in sight from most sides, no trees); sitetest looks at them again and fails if the land has moved. `?sites=0` leaves them out. The target picker ignores sites further than 9 km, and names a site on the
 display only inside 7 km or when it is the target.
 
 ## The land, and crashing
@@ -788,3 +789,16 @@ cruiser and of a submarine that is up (seven tenths of its damage and a third of
 
 The cards (`about` in `src/weapon-data.js`) say the same in a sentence; change both together. Pictures of the ends from where the player sees them: `tools/weaponendseen.mjs`
 (he is carried along behind what falls; `splash` is a bomber meeting the sea).
+
+## Round 14
+- **Ground targets are machines** (sites.js, `Build`: boxes, tubes, plates and a pad with earth banked against it, each piece with its
+  own normals and darker toward the ground): 850 to 1,090 triangles a site with its moving part (62 to 200 before), the calls to draw as before,
+  at most twelve sites. The muzzles are where they were. The gun house is a drum lying across, so that it looks right at any
+  height of its barrels. Pictures without a browser: `buildSitePreview`; in the game: `tools/sitesseen.mjs`.
+- **Smoke close to the eye** (combat.js, `_drawParts`): smoke and fire thin out from 1.7 of their own size away and are not drawn inside 0.75;
+  and where large puffs lie over one another more than `ROOM` screens deep only some are drawn, always the same ones
+  (`crowd`, last frame's count; `keep`, the share drawn, which moves slowly). `node tools/weaponthrough.node.mjs [src]`
+  flies through what was just shot down: the worst frame was 17 screens, now 5 to 6.
+- **A depot's flames** are drawn after the fight's own puffs (`surfaceFires`, turn 2), seven tongues of them, and its
+  blasts leave less soot (`explode(pos, k, soot)`). `node tools/weaponfirelook.mjs depot` draws it from the blow to the long burning.
+- **A motor's flash** (hits.js, `motorLights`) is as wide as its distance from the camera bears: a tenth of the picture was a plain white disc.
