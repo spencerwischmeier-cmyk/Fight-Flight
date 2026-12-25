@@ -16,6 +16,7 @@ import { Haptics } from './haptics.js';
 import { SFX, VOICE, MUSIC } from './sounds.js';
 import { game, emit, on } from './game.js';
 import { Takeoff } from './takeoff.js';
+import { Ahead, friendAhead } from './ahead.js';
 import { Governor, Beat } from './governor.js';
 import { install as scenery } from './scenery.js';
 import { install as arsenal } from './arsenal.js';
@@ -488,6 +489,19 @@ film.onGear = () => { sound.play?.('gearUp'); };                 // the legs sta
 const skipFilm = e => { if (film.on && !e?.repeat) film.skip(); };      // (a key held down since before the film is not a press)
 
 let last = 0, hudClock = 0, pauseDraws = 0;      // pauseDraws: frames still to draw while paused (see tick)
+const ahead = game.ahead = new Ahead();          // work done a step a frame while nobody is flying (src/ahead.js)
+let aheadIn = 200;                               // frames until the friends' shapes are asked for (the skies first)
+// The friends' shapes are asked for behind the title, the hangar and the briefing: the player's own kind (a wingman
+// flies what the player flies), and on a briefing the transport too (the one other kind a mission brings).
+function workAhead() {
+  if (started || STILL || NOWARM || lost) return;
+  if (--aheadIn <= 0 && !game.hangar?.isOpen && !jet.job) {
+    aheadIn = 45;
+    const id = jet.airframeId; if (id) ahead.want('friend:' + id, () => friendAhead(id, combat, jet));
+    if (sound.scene === 'brief') ahead.want('friend:bw52', () => friendAhead('bw52', combat, jet));
+  }
+  ahead.step();
+}
 let photo = null;                                // photo mode (src/photo.js): the game frozen, the camera the player's own
 const heard = { flight: null, combat: null, camera, view: '', started: false, input: null, dead: false, film: false, scenery: null };      // what the sound needs to know each frame
 const still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false, targetHold: false, lookX: 0, lookY: 0, lookActive: false, lookDX: 0, lookDY: 0 };
@@ -551,6 +565,7 @@ function tick(now) {
     if (PERF) t3 = performance.now();
   }
   emit('frame', dt);
+  workAhead();
   watch(took, !still_);
   hudClock += dt;
   if (hudClock > 0.1) {

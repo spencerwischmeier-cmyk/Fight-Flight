@@ -162,7 +162,7 @@ function tidy(id, raw, entry, source) {
   };
 }
 
-const built = new Map();
+const built = new Map(), half = new Map();      // finished; and begun a stage at a time (buildAhead)
 // The model of an aircraft in the table (anything unknown gives the first jet). Built once and kept.
 //   opts.far   a cheap version for a long way off, where the module offers one
 //   opts.old   the shape from before round 4 (the first jet from jet-shape.js; a stand-in for a module's aircraft)
@@ -171,11 +171,29 @@ export function buildAircraft(id, opts = {}) {
   id = entry.id;
   const far = !!opts.far, old = !!opts.old, key = `${id}${far ? ':far' : ''}${old ? ':old' : ''}`;
   if (built.has(key)) return built.get(key);
-  const own = OWN[id];
+  const run = half.get(key) ?? stages(entry, far, old);
+  let r; try { do r = run.next(); while (!r.done); } finally { half.delete(key); }
+  built.set(key, r.value);
+  return r.value;
+}
+// The same work one stage a call (src/ahead.js calls it once a frame): true once the aircraft is built and kept. An
+// aircraft asked for with buildAircraft while it is half done is finished there and then.
+export function buildAhead(id) {
+  const entry = airframeById(id) ?? airframeById(FIRST_JET), key = entry.id;
+  if (built.has(key)) return true;
+  if (!half.has(key)) half.set(key, stages(entry, false, false));
+  let r; try { r = half.get(key).next(); } catch (e) { half.delete(key); throw e; }
+  if (!r.done) return false;
+  half.delete(key); built.set(key, r.value);
+  return true;
+}
+function* stages(entry, far, old) {
+  const id = entry.id, own = OWN[id];
   let raw, source;
   if (typeof own === 'function' && !old) { raw = own({ far }); source = 'module'; }
   else if (id === FIRST_JET && !old) { raw = firstJet({ far }); source = 'detail'; }
   else { raw = fromMeasurements(id); source = BORROWED.has(id) ? 'stand-in' : 'measurements'; }
+  yield;
   // the undercarriage (src/aircraft/gear.js makes it for every aircraft, unless a shape brings its own)
   if (!far && !raw.anchors?.gear?.length) {
     let g = null;
@@ -185,9 +203,8 @@ export function buildAircraft(id, opts = {}) {
       raw = { ...raw, ...pieces, hinges: { ...raw.hinges, ...hinges }, drives: { ...raw.drives, ...drives }, materials: { ...raw.materials, ...materials }, anchors: { ...raw.anchors, gear: anchors.gear ?? [] } };
     }
   }
-  const model = tidy(id, raw, entry, source);
-  built.set(key, model);
-  return model;
+  yield;
+  return tidy(id, raw, entry, source);
 }
 // What the pilot sees inside (src/aircraft/cockpits.js), or null for an aircraft that has none of its own yet: then
 // the cockpit view shows the first jet's, carried to this aircraft's eye point. Built once and kept.
