@@ -1,6 +1,6 @@
 // Checks the sound without ears: starts the game by touch, makes things happen, and reports which sounds were
 // asked for and how loud each part of the mix came out (dB below full scale; 0 would be clipping).
-// usage: node tools/soundtest.mjs
+// usage: node tools/soundtest.mjs [brief]      (brief: the fight and the pause menu only, about half a minute)
 import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
@@ -47,17 +47,19 @@ check('all effects decoded', await page.evaluate(() => window.__game.sound.buffe
 await page.evaluate(() => {
   const S = window.__game.sound, c = S.ctx;
   const tap = node => { const a = c.createAnalyser(); a.fftSize = 2048; node.connect(a); return a; };
-  const M = window.__meter = { taps: { out: tap(S.out), engine: tap(S.bus.engine), fx: tap(S.bus.fx), tone: tap(S.bus.tone), voice: tap(S.bus.voice), music: tap(S.bus.music) }, buf: new Float32Array(2048), acc: {} };
+  const M = window.__meter = { taps: { out: tap(S.out), engine: tap(S.bus.engine), fx: tap(S.fxOut), seat: tap(S.bus.seat), tone: tap(S.bus.tone), voice: tap(S.bus.voice), music: tap(S.bus.music) }, buf: new Float32Array(2048), acc: {} };
   M.reset = () => { for (const k in M.taps) M.acc[k] = { sum: 0, n: 0, peak: 0 }; };
   M.reset();
   setInterval(() => { for (const k in M.taps) { M.taps[k].getFloatTimeDomainData(M.buf); let s = 0, p = 0; for (const v of M.buf) { s += v * v; if (Math.abs(v) > p) p = Math.abs(v); } const a = M.acc[k]; a.sum += s; a.n += M.buf.length; if (p > a.peak) a.peak = p; } }, 40);
   M.read = () => Object.fromEntries(Object.entries(M.acc).map(([k, a]) => [k, [a.n ? +(10 * Math.log10(a.sum / a.n + 1e-12)).toFixed(1) : -120, +(20 * Math.log10(a.peak + 1e-6)).toFixed(1)]]));
   S.trace = [];
 });
-const measure = async (label, ms, before) => {
+// (`need`: what has to have been heard. On a busy machine the game's clock runs slow, so it is given up to twenty seconds more to come)
+const measure = async (label, ms, before, need = []) => {
   await page.evaluate(() => { window.__meter.reset(); window.__game.sound.trace.length = 0; });
   if (before) await page.evaluate(before);
   await sleep(ms);
+  if (need.length) await page.waitForFunction(n => n.every(x => window.__game.sound.trace.includes(x)), { timeout: 20000, polling: 200 }, need).then(() => sleep(1200), () => {});      // (and a moment for the meters to hear it)
   const r = await page.evaluate(() => ({ m: window.__meter.read(), t: [...new Set(window.__game.sound.trace)] }));
   const fmt = Object.entries(r.m).filter(([k, v]) => v[0] > -90).map(([k, v]) => `${k} ${v[0]}/${v[1]}`).join('  ');
   console.log(`  ${label.padEnd(26)} rms/peak dB: ${fmt}   [${r.t.join(' ')}]`);
@@ -81,24 +83,24 @@ check('explosion', has(r, 'play:boomA') && has(r, 'play:boomB'));
 r = await measure('explosion 3 km off', 1200, () => { const G = window.__game, p = G.flight.pos.clone().addScaledVector(G.flight.forward, 3000); G.combat.explode(p, 1.3); });
 // (the enemy pilot's own last words are said only on some kills, and Sundial's call then waits behind them: the dice
 // are loaded here so that this kill is one without them)
-r = await measure('controller: kill call', 4000, () => { const dice = Math.random; Math.random = () => 0.99; window.__game.sound.event('kill', 2, 'missile'); Math.random = dice; });
+r = await measure('controller: kill call', 4000, () => { const dice = Math.random; Math.random = () => 0.99; window.__game.sound.event('kill', 2, 'missile'); Math.random = dice; }, ['say:kill']);
 check('kill call spoken', has(r, 'say:kill') && r.m.voice[0] > -60, await page.evaluate(() => document.getElementById('radio').innerText.replace(/\s+/g, ' ')));
 r = await measure('flare', 1500, () => { window.__game.combat.flare(); });
 check('flare', has(r, 'play:flare'));
 // a target dead ahead: lock tones
-r = await measure('locking on', 3000, () => { const G = window.__game, c = G.combat, e = c.enemies[0]; Object.assign(e, { alive: true, hp: 100, state: 'extend', timer: 99, speed: 260, cooldown: 99 }); e.pos.copy(G.flight.pos).addScaledVector(G.flight.forward, 1800); e.fwd.copy(G.flight.forward); });
+r = await measure('locking on', 3000, () => { const G = window.__game, c = G.combat, e = c.enemies[0]; Object.assign(e, { alive: true, hp: 100, state: 'extend', timer: 99, speed: 260, cooldown: 99 }); e.pos.copy(G.flight.pos).addScaledVector(G.flight.forward, 1800); e.fwd.copy(G.flight.forward); }, ['tone:locked']);
 check('lock tones', has(r, 'tone:locking') && has(r, 'tone:locked'));
-r = await measure('gun', 1500, () => { const G = window.__game, e = G.combat.enemies[0]; window.__hold = setInterval(() => { e.pos.copy(G.flight.pos).addScaledVector(G.flight.forward, 500); e.hp = 100; }, 16); });
+r = await measure('gun', 1500, () => { const G = window.__game, e = G.combat.enemies[0]; window.__hold = setInterval(() => { e.pos.copy(G.flight.pos).addScaledVector(G.flight.forward, 500); e.hp = 100; }, 16); }, ['play:hits']);
 check('gun fires and hits', has(r, 'play:gun') && has(r, 'play:hits'));
 await page.evaluate(() => { clearInterval(window.__hold); window.__game.combat.enemies[0].alive = false; });
 await sleep(1500);
-r = await measure('enemy missile inbound', 4000, async () => { const { PLAYER_TARGET } = await import('./src/combat.js'); const G = window.__game, c = G.combat, f = G.flight; c.player.invuln = 0; c._launch(f.pos.clone().addScaledVector(f.forward, -2600), f.forward.clone(), 500, PLAYER_TARGET, false); });
+r = await measure('enemy missile inbound', 4000, async () => { const { PLAYER_TARGET } = await import('./src/combat.js'); const G = window.__game, c = G.combat, f = G.flight; c.player.invuln = 0; c._launch(f.pos.clone().addScaledVector(f.forward, -2600), f.forward.clone(), 500, PLAYER_TARGET, false); }, ['say:warn', 'say:bMissile']);
 check('missile alarm, cockpit voice and controller', has(r, 'tone:missile') && has(r, 'say:bMissile') && has(r, 'say:warn'));
 await page.evaluate(() => { const c = window.__game.combat; for (const m of c.missiles) if (m.alive) c._end(m); });
 await sleep(800);
-r = await measure('hit', 3000, () => { const c = window.__game.combat; c.player.invuln = 0; c._hitPlayer(); });
+r = await measure('hit', 3000, () => { const c = window.__game.combat; c.player.invuln = 0; c._hitPlayer(); }, ['say:hit']);
 check('hit sound and call', has(r, 'play:hit') && has(r, 'say:hit'));
-r = await measure('stall', 3000, () => { window.__hold = setInterval(() => { const f = window.__game.flight; f.stalled = true; f.stallTime = 0.2; f.speed = 70; f.pos.y = 3000; }, 16); });
+r = await measure('stall', 3000, () => { window.__hold = setInterval(() => { const f = window.__game.flight; f.stalled = true; f.stallTime = 0.2; f.speed = 70; f.pos.y = 3000; }, 16); }, ['say:bStall']);
 check('stall horn and voice', has(r, 'tone:stall') && has(r, 'say:bStall'));
 await page.evaluate(() => { clearInterval(window.__hold); const f = window.__game.flight; f.stalled = false; f.speed = 260; f.levelOut(); });
 await sleep(1200);
@@ -109,6 +111,14 @@ r = await measure('paused', 1000);
 check('paused: engine and effects silent', r.m.out[0] < -55 || r.m.music[0] > -60, `out ${r.m.out[0]} dB`);
 const menu = await page.evaluate(() => { const s = document.querySelector('#menu .sheet').getBoundingClientRect(); return { h: Math.round(s.height), top: Math.round(s.top), bottom: Math.round(s.bottom), vh: innerHeight }; });
 check('pause menu fits the screen', menu.top >= 0 && menu.bottom <= menu.vh, JSON.stringify(menu));
+if (process.argv.includes('brief')) {
+  await page.setViewport({ width: 667, height: 375, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await sleep(500);
+  const vo = await page.evaluate(() => { const at = v => { document.querySelector(`[data-voices="${v}"]`).click(); return [window.__game.sound.voicesAre, [...document.querySelectorAll('[data-voices]')].filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.dataset.voices).join()].join(':'); }; const out = [at('0'), at('1'), at('less')]; const b = document.querySelector('[data-voices="less"]').getBoundingClientRect(), s = document.querySelector('#menu .sheet').getBoundingClientRect(); return { out, w: Math.round(b.width), h: Math.round(b.height), sheet: [Math.round(s.top), Math.round(s.bottom)] }; });
+  check('Radio voices: Full, Less, Off, each marked when chosen', vo.out.join() === '0:0,1:1,less:less', JSON.stringify(vo));
+  await page.screenshot({ path: path.join(root, 'shots', 'menu667.png') });
+  console.log(errors ? `${errors} page errors` : 'no page errors', '|', fails ? `${fails} checks FAILED` : 'all checks passed');
+  await browser.close(); server.close(); process.exit(fails || errors ? 1 : 0);
+}
 await page.screenshot({ path: 'shots/sound-menu.jpg', type: 'jpeg', quality: 85 });
 await page.evaluate(() => { document.querySelector('[data-effects="0"]').click(); document.querySelector('[data-voices="0"]').click(); document.getElementById('resume').click(); });
 await sleep(900);

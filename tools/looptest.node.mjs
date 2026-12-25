@@ -17,7 +17,7 @@ let now = 0;
 const started = [];
 let nonFinite = 0;                          // numbers given to the sound chip that were not numbers (it throws on those)
 const param = v => ({ value: v, log: [], setTargetAtTime(x, t) { if (!Number.isFinite(x) || !Number.isFinite(t)) nonFinite++; this.value = x; this.log.push(['to', x, t]); }, setValueCurveAtTime(c, t, d) { this.log.push([c[0] < c[c.length - 1] ? 'in' : 'out', t, d]); }, setValueAtTime(x) { this.value = x; }, cancelScheduledValues() {} });
-const node = more => ({ connect() {}, disconnect() {}, gain: param(1), frequency: param(1), ...more });
+const node = more => ({ connect() {}, disconnect() {}, gain: param(1), frequency: param(1), Q: param(1), ...more });
 const ctx = {
   get currentTime() { return now; },
   createGain: () => node(),
@@ -26,7 +26,7 @@ const ctx = {
 const D = 8;
 const make = () => {
   const s = new Sound({ store: { get: (k, d) => d, set() {} } });
-  s.ctx = ctx; s.bus = { engine: node() }; s.cabin = node(); s.eng = new Proxy({}, { get: () => node() });
+  s.ctx = ctx; s.bus = { engine: node(), seat: node() }; s.cabin = node(); s.eng = new Proxy({}, { get: () => node() });
   s._loops();
   for (const k of ['engineLoop', 'burnerLoop', 'engineSmallLoop', 'engineOldLoop', 'engineOutLoop', 'engineSmallOutLoop', 'engineOldOutLoop', 'windLoop']) s.buffers.set(SFX[k].files[0], { duration: D });
   return s;
@@ -101,6 +101,17 @@ check('...and with the jet shot down', Object.values(s.loopState()).every(l => l
   check('rain and the storm come up with the weather, the storm with its gusts', wet[0] > 0.4 && wet[1] > 0.05 && gusty[1] > wet[1] * 2 && wet[2] === 0, `${wet} then ${gusty}`);
   check('the fortress is loud close to and silent far off', near[2] > 0.6 && off[2] === 0);
   check('none of them behind the title', title.every(x => x === 0));
+}
+
+// ---- falling water (round 11): by the scenery's word for how near; and the loops still to be recorded join by themselves
+{
+  const had = { ...SFX }; for (const [k, f] of [['waterfall', 'waterfall-1'], ['buffetLoop', 'buffetloop-1'], ['cabinLoop', 'cabinloop-1']]) SFX[k] ??= { gain: 0.5, files: [f], loop: true };
+  const w = make(); tag(w); for (const k of ['waterfall', 'buffetLoop', 'cabinLoop']) w.buffers.set(SFX[k].files[0], { duration: D });
+  const run = (falls, view = 'chase', buffet = 0) => { for (let t = 0; t < 1.5; t += 0.05) { now += 0.05; w._engineUpdate({ flight: flight({ buffet }), started: true, view, dead: false, scenery: { falls }, combat: {} }); } const L = w.loopState(); return [L.falls.level, L.shudder.level, L.cabinAir.level]; };
+  const none = run(undefined), list = run([1, 2]), near = run(1), half = run(0.5), seat = run(0, 'cockpit', 0.7);
+  check('falling water: silent with no word from the scenery, louder the nearer', none[0] === 0 && list[0] === 0 && near[0] > 0.8 && half[0] > 0 && half[0] < near[0] / 2, `${none[0]} ${half[0]} ${near[0]}`);
+  check('a loop asked for joins the desk once it is in the list: the shudder with the buffet, the cabin\'s air from the seat only', seat[1] > 0.5 && seat[2] === 1 && near[1] === 0 && near[2] === 0, seat.join(' '));
+  for (const k of ['waterfall', 'buffetLoop', 'cabinLoop']) if (!had[k]) delete SFX[k];
 }
 
 // ---- each aircraft its own loop from the seat
