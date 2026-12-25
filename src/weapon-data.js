@@ -72,7 +72,7 @@ export const SPECIALS = {
 //   score     what shooting one down is worth
 //   bank, roll    how far it leans into a turn at most (radians) and how briskly it rolls (bigger is quicker)
 //   burner    does its engine have an afterburner (the flame shows when it speeds up or breaks away)
-//   fall      once shot down it falls burning for fall[0] to fall[0] + fall[1] seconds, then breaks into `pieces`
+//   pieces    how many scraps come off one that is shot down (how it ends: src/ends.js)
 // (every kind has every field, empty where it has no use for it: things made alike are read without making garbage)
 const alike = T => { const all = [...new Set(Object.values(T).flatMap(k => Object.keys(k)))]; for (const id in T) { const k = {}; for (const f of all) k[f] = T[id][f]; T[id] = k; } return T; };
 export const KINDS = alike({

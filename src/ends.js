@@ -285,7 +285,7 @@ export class Ends {
       if (e.end !== 'parts' && t > e.endN && e.dist < 5000) { e.endN = t + 0.7 + Math.random() * 1.6; C._throw(e, 4 + Math.floor(Math.random() * 3), false); this.burnsAt(e, _a); C._spawn('boil', _a, v.x * 0.8, v.y * 0.8, v.z * 0.8, 1.2, 2 * w, 9 * w); }
     }
     C.trails.feed(e.trail, this.burnsAt(e, _a), C.now, 0.07, 2.2);
-    if (e.end !== 'skip' && e.pos.y < land + 4) this.crash(e, land); else if (e.fall <= 0) this.burstUp(e);
+    if (e.end !== 'skip' && e.pos.y < land + 4) this.crash(e, land); else if (e.fall <= 0) { if ((e.end === 'wing' || e.end === 'dive') && e.pos.y - land < -2.5 * v.y) e.fall = 0.05; else this.burstUp(e); }          // (so near the end of its way, it goes the whole of it)
   }
   // It comes apart in the air.
   burstUp(e) {
