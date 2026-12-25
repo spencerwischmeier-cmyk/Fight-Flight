@@ -35,12 +35,14 @@ function shy(C, e, dist) {
   if (dist > HELI.reach) { if (C.target === e && dist < HELI.reach * 1.5 && C.now > (C.shyT ?? 0)) { C.shyT = C.now + 25; C.toast('Low over the ground: get closer to lock', 'info'); } return 0; }
   return HELI.slow;
 }
-const fresh = (C, e) => ({ land: groundAt(C, e.pos.x, e.pos.z), landT: Math.random() * 0.2, h: Math.atan2(-e.fwd.x, -e.fwd.z), turn: Math.random() * 6.28, side: Math.random() < 0.5 ? -1 : 1, hide: 0, volley: 0, volleyT: 0, wait: 3 + Math.random() * 4, gunT: 0, path: null, leg: 0, to: null, ring: 380, high: HELI.high, armed: e.kind === 'heli', stay: 0, seen: true, tiltX: 0, tiltZ: 0 });
+const fresh = (C, e) => ({ land: groundAt(C, e.pos.x, e.pos.z), landT: Math.random() * 0.2, walls: false, h: Math.atan2(-e.fwd.x, -e.fwd.z), turn: Math.random() * 6.28, side: Math.random() < 0.5 ? -1 : 1, hide: 0, volley: 0, volleyT: 0, wait: 3 + Math.random() * 4, gunT: 0, path: null, leg: 0, to: null, ring: 380, high: HELI.high, armed: e.kind === 'heli', stay: 0, seen: true, tiltX: 0, tiltZ: 0 });
 
 // { n: 2 (slim ones), lifters: 0, x, z (where they start; left out, over the nearest low land ahead), goal: { x, z } (they fly
-//   there; a carrier that gets there is 'through'), path: [{ x, z }, ...] (flown in turn and round again), around: a ship
+//   there; a carrier that gets there is 'through'), path: [{ x, z }, ...] (flown in turn and round again) or 'gorge' (up and
+//   down the arm of Cleftmoor's gorge that ends at the falls, between its walls), around: a ship
 //   (they circle it), high (metres above what is under them), hold (seconds before they shoot), armed: false }. Returns them.
 export function spawnHelis(C, o = {}) {
+  const gorge = o.path === 'gorge' ? gorgeWay(o.gorge ?? game.scenery?.gorge) : null; if (gorge) o = { ...o, path: gorge, x: gorge[0].x, z: gorge[0].z, high: o.high ?? 75 }; else if (o.path === 'gorge') o = { ...o, path: null };
   const P = C.player, spot = o.x != null ? o : o.around?.pos ? { x: o.around.pos.x + 500, z: o.around.pos.z + 300 } : landNear(C) ?? { x: P.pos.x + P.fwd.x * 6000 + rnd(900), z: P.pos.z + P.fwd.z * 6000 + rnd(900) }, out = [];
   for (const [kind, n] of [['heli', o.n ?? 2], ['lifter', o.lifters ?? 0]]) if (n > 0) out.push(...C.spawn(n, { kind, bearing: 0, distance: 8000 }));
   out.forEach((e, i) => {
@@ -49,9 +51,17 @@ export function spawnHelis(C, o = {}) {
     e.gx = o.goal?.x ?? spot.x; e.gz = o.goal?.z ?? spot.z; e.hasGoal = !!o.goal; w.to = o.around?.pos ? o.around : null; w.ring = o.ring ?? (w.to ? 420 : 300 + 110 * i); w.stay = o.stay ?? 0;
     // (the path is kept as steps from one point to the next: the world may be wrapped round under them, and gx, gz go with it)
     if (o.path?.length) { w.path = o.path.map((p, k, all) => { const q = all[(k + 1) % all.length]; return [q.x - p.x, q.z - p.z]; }); w.leg = 0; e.gx = o.path[0].x; e.gz = o.path[0].z; e.hasGoal = false; }
+    // (in the gorge each starts further along, and the walls leave no room to slide about: w.walls)
+    if (gorge) { w.walls = true; const k = Math.min(gorge.length - 2, 1 + i * 3), p = o.path[k], q = o.path[k + 1]; e.pos.x = p.x; e.pos.z = p.z; e.gx = q.x; e.gz = q.z; w.leg = k + 1; w.land = groundAt(C, p.x, p.z); w.high = o.high + (i % 3) * 16; e.pos.y = w.land + w.high; }
     w.h = Math.atan2(-(e.gx - e.pos.x), -(e.gz - e.pos.z)); e.speed = 0; e.vel.set(0, 0, 0); e.fwd.set(-Math.sin(w.h), 0, -Math.cos(w.h)); e.quat.setFromEuler(_e.set(0, w.h, 0));
   });
   return out;
+}
+// The way up the gorge and back, a point every two hundred metres or so, kept off its two ends
+function gorgeWay(G) {
+  const L = G?.arms?.[0]?.line; if (!L || L.length < 12) return null; const out = [];
+  for (let i = 4; i < L.length - 5; i++) { const q = out.at(-1); if (!q || Math.hypot(L[i].x - q.x, L[i].z - q.z) > 190) out.push({ x: L[i].x, z: L[i].z }); }
+  return out.length > 3 ? [...out, ...out.slice(1, -1).reverse()] : null;
 }
 // Low land ahead of the jet, 3 to 9 km off, not too steep: where they are at home. null when there is none.
 export function landNear(C) {
@@ -78,7 +88,7 @@ function flies(C, e, dt) {
   // free flight does not wait for them for ever
   if (w.stay > 0 && (w.stay -= dt) <= 0) { if (dist > 6000) { C.remove(e); return; } w.stay = 4; }
   // what is under it and ahead of it, five times a second
-  if ((w.landT -= dt) <= 0) { w.landT = 0.2; w.land = Math.max(groundAt(C, pos.x, pos.z), groundAt(C, pos.x + vel.x * 1.6, pos.z + vel.z * 1.6), groundAt(C, pos.x + vel.x * 3.4, pos.z + vel.z * 3.4)); w.seen = dist < HELI.see && !C.hidden(pos, P.pos); }
+  if ((w.landT -= dt) <= 0) { w.landT = 0.2; w.land = w.walls ? Math.min(groundAt(C, pos.x, pos.z), w.land + 12) : Math.max(groundAt(C, pos.x, pos.z), groundAt(C, pos.x + vel.x * 1.6, pos.z + vel.z * 1.6), groundAt(C, pos.x + vel.x * 3.4, pos.z + vel.z * 3.4)); w.seen = dist < HELI.see && !C.hidden(pos, P.pos); }
   // one of the player's missiles is coming: down, across it, and flares
   let td = 1e9; for (const m of C.missiles) if (m.alive && m.target === e) td = Math.min(td, m.pos.distanceTo(pos));
   if (td < 2300) { if (w.hide <= 0) w.side = Math.random() < 0.5 ? -1 : 1; w.hide = 1.6; e.flareT -= dt; if (td < e.k.flareAt && e.flareT <= 0 && e.flared < 2) { e.flareT = e.k.flareEvery; e.flared++; C._flares(pos, vel, 1); if (e.flared === 1) C.emit('enemyFlare', pos); } } else { w.hide -= dt; if (td > 1e8) e.flared = 0; }
@@ -86,8 +96,9 @@ function flies(C, e, dt) {
   let gx = e.gx - pos.x, gz = e.gz - pos.z, gd = Math.max(1, Math.hypot(gx, gz)), want = HELI.fast, high = w.high, face = null;
   const fight = w.armed && w.seen && !P.dead && !(P.invuln > 0);
   if (e.hasGoal && gd < 130) { e.hasGoal = false; if (e.kind === 'lifter') { C._through(e); return; } }
-  if (w.path && gd < 160) { const s = w.path[w.leg]; e.gx += s[0]; e.gz += s[1]; w.leg = (w.leg + 1) % w.path.length; }
-  if (w.hide > 0) { gx = -toZ * w.side; gz = toX * w.side; want = HELI.fast * 1.15; high = HELI.hide; }
+  if (w.path && gd < (w.walls ? 70 : 160)) { const s = w.path[w.leg]; e.gx += s[0]; e.gz += s[1]; w.leg = (w.leg + 1) % w.path.length; }
+  if (w.walls) { if (fight || w.hide > 0) { face = Math.atan2(-toX, -toZ); want = 14; } else want = 44; if (w.hide > 0) high = 34; }          // (between walls: it stops and turns, and can only go down)
+  else if (w.hide > 0) { gx = -toZ * w.side; gz = toX * w.side; want = HELI.fast * 1.15; high = HELI.hide; }
   else if (fight) {
     // it turns to face the jet wherever it is, slides sideways to keep out of its nose, backs off when it is close
     face = Math.atan2(-toX, -toZ); const away = flat < HELI.near ? -1 : flat > HELI.far ? 1 : 0; w.turn += dt * 0.5;

@@ -509,8 +509,8 @@ They are jets to everything that counts jets (`combat.alive`, `'kill'`, boxes, l
 Two shapes, two kinds: `'heli'`, slim, one rotor, rockets and a chin gun, 60 armour; `'lifter'`, a fat unarmed carrier with two rotors side by side, 110. Check `node tools/helitest.node.mjs`.
 `combat.spawn(n, { kind: 'heli', bearing, distance })` works as for any kind; better is `combat.spawnHelis(o)`, which returns them:
 
-- `n` (2 slim ones), `lifters` (0), `x`, `z` (else over the nearest low land ahead), `goal: { x, z }` (a carrier that gets there is `'through'`), `path: [{ x, z }, ...]` (flown round and round: the
-  gorge's own line will do), `around: ship` (they circle it as it sails), `high` (62 m over what is under them), `hold`, `armed: false`, `stay` (seconds until they may leave).
+- `n` (2 slim ones), `lifters` (0), `x`, `z` (else over the nearest low land ahead), `goal: { x, z }` (a carrier that gets there is `'through'`), `path: [{ x, z }, ...]` (flown round and
+  round) or `path: 'gorge'` (up and down the arm of Cleftmoor's gorge, between its walls), `around: ship` (they circle it as it sails), `high` (62 m over what is under them), `hold`, `armed: false`, `stay` (seconds until they may leave).
 - They hover, turn on the spot to face a jet inside 4.6 km, slide out of its nose, pop up to 95 m to fire six rockets (4 easy, 8 hard), which fly straight and are never a lock on the player.
   A missile sent at one makes it drop to 20 m and throw two flares.
 - **Hard to lock near the ground**: under 130 m a lock takes 2.5 times as long and only starts inside 3.3 km (`shy` in the kind's record). The gun brings one down in 0.4 s.
