@@ -59,7 +59,7 @@ const measure = async (label, ms, before, need = []) => {
   await page.evaluate(() => { window.__meter.reset(); window.__game.sound.trace.length = 0; });
   if (before) await page.evaluate(before);
   await sleep(ms);
-  if (need.length) await page.waitForFunction(n => n.every(x => window.__game.sound.trace.includes(x)), { timeout: 20000, polling: 200 }, need).catch(() => {});
+  if (need.length) await page.waitForFunction(n => n.every(x => window.__game.sound.trace.includes(x)), { timeout: 20000, polling: 200 }, need).then(() => sleep(1200), () => {});      // (and a moment for the meters to hear it)
   const r = await page.evaluate(() => ({ m: window.__meter.read(), t: [...new Set(window.__game.sound.trace)] }));
   const fmt = Object.entries(r.m).filter(([k, v]) => v[0] > -90).map(([k, v]) => `${k} ${v[0]}/${v[1]}`).join('  ');
   console.log(`  ${label.padEnd(26)} rms/peak dB: ${fmt}   [${r.t.join(' ')}]`);

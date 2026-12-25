@@ -69,6 +69,11 @@ const F = x => x.toFixed(1);
   check('a long burst from the gun is one burst', Math.min(...m) > Math.max(...m) - 9, `${F(Math.min(...m))} to ${F(Math.max(...m))}`);
 }
 {
+  // Sundial straight after the cockpit's own voice: the radio gives way, and is back at once
+  let low = 9, back = 0, at = 0; await fly({ secs: 7, script: [[0.5, '', s => { s.say('bPullUp', { pri: 9 }); }], [0.9, '', s => { s.say('start', { pri: 6, ttl: 9 }); }]], setup: (s, w) => { w.each = (_, __, t) => { if (s.cockpit.cur?.gain) { low = Math.min(low, s.talk.gain.value); at = t; } else if (at && t > at + 0.2 && !back) back = s.talk.gain.value; }; } });
+  check('the radio gives way to the cockpit voice and is back a fifth of a second after it', low < 0.55 && back > 0.95, `${low.toFixed(2)}, ${back.toFixed(2)}`);
+}
+{
   // the alarm comes from the side the missile is on
   const { chip } = await fly({ secs: 3, script: [], setup: (s, w) => { w.each = (_, __, t) => { if (t > 0.5 && !w.combat.missiles.length) w.combat.missiles.push({ alive: true, mine: false, age: 1, target: { isPlayer: true }, pos: v3(1800, 2000, w.flight.pos.z + 600) }); }; } });
   const t = cut(chip.take('tone'), 1, 2.5), e = x => x.reduce((a, b) => a + b * b, 0);

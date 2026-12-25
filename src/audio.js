@@ -24,10 +24,11 @@ const TRIM = { gun: 2.3, gunHeavy: 4.5, launch: 1.15, hit: 1.6, hits: 1.9, graze
   hullGroan: 1.6, beamStart: 1.5, skim: 1.15, medal: 1.2, buy: 2.2, gate: 3.2, gateFlat: 3.2, switch: 2.8, 'ui-move': 2.4, 'ui-back': 2.8 };
 const WITH = { fuelBlast: ['boomA', 0.9], bigBoom: ['boomA', 0.8] };      // all of it too low for a phone's loudspeaker to play: a crack goes on top
 const LOOP = { inside: 0.85, outside: 0.62, burner: 1.15, wind: 0.95, rain: 0.8, storm: 2.2, fortress: 2.2, falls: 1, cabinAir: 0.6, shudder: 1, tear: 0.8, spray: 0.9, hangar: 0.7, gorge: 0.8 };      // the recorded loops against each other
-// How far each thing steps back: [music, engine and air, one-shots, the radio] while a voice speaks, while a missile
+// How far each thing steps back: [music, engine and air, one-shots] while a voice speaks, while a missile
 // is coming in, both at once, and while the cockpit's own voice speaks. Down in a twentieth of a second; held a moment
 // after the last word, then up over a second or so, so that a string of lines is one step back and not a pumping.
-const STEP = { none: [1, 1, 1, 1], talk: [0.42, 0.5, 0.9, 1], alarm: [0.62, 0.6, 1, 0.9], both: [0.38, 0.42, 0.9, 0.9], cockpit: [0.4, 0.42, 0.7, 0.5] };
+const STEP = { none: [1, 1, 1], talk: [0.42, 0.5, 0.9], alarm: [0.62, 0.6, 1], both: [0.38, 0.42, 0.9], cockpit: [0.4, 0.42, 0.7] };
+const GIVEWAY = 0.5;                          // the radio, for exactly as long as the cockpit's own voice speaks
 const DOWN = 0.05, UP = 0.45, HOLD = 0.45;
 const SMALL = new Set(['eEngage', 'eLock', 'eHit', 'eDown', 'eFox', 'eTaunt', 'eFast', 'wFox', 'wNice', 'cloud', 'miss']);      // what is left out with the radio set to Less
 const PASSING = new Set(['flyby', 'pass', 'missilePass', 'flybyHeavy']);      // recordings of something going by: where in each it is loudest is found when it loads
@@ -452,6 +453,7 @@ export class Sound {
   _duck(alarm) {
     const r = this.radio.cur, talk = !!(r && r.gain), jet = !!this.cockpit.cur?.gain;
     const want = jet ? 'cockpit' : talk ? (alarm ? 'both' : 'talk') : alarm ? 'alarm' : 'none', now = STEP[this.step];
+    if (jet !== !!this.giving) { this.giving = jet; this.talk.gain.setTargetAtTime(jet ? TALK * GIVEWAY : TALK, this.ctx.currentTime, DOWN); }
     if (want === this.step) { this.stepAt = this.clock + HOLD; return; }
     const deeper = STEP[want][0] < now[0];
     if (!deeper && this.clock < this.stepAt) return;      // (a moment's grace after the last word: the next line may be on its way)
@@ -459,10 +461,10 @@ export class Sound {
   }
   _fade(want, k) {
     this.step = want; this.stepAt = this.clock + HOLD;
-    const [music, engine, fx, radio] = STEP[want], t = this.ctx.currentTime, B = this.bus;
+    const [music, engine, fx] = STEP[want], t = this.ctx.currentTime, B = this.bus;
     B.music.gain.setTargetAtTime(MUSIC_LEVEL[this.level.music] * music, t, k);
     B.engine.gain.setTargetAtTime(ENGINE * engine, t, k); B.seat.gain.setTargetAtTime(ENGINE * engine, t, k);
-    B.fx.gain.setTargetAtTime(FX * fx, t, k); this.talk.gain.setTargetAtTime(TALK * radio, t, DOWN);
+    B.fx.gain.setTargetAtTime(FX * fx, t, k);
   }
 
   // An explosion: a sharp crack layered over a deep boom.

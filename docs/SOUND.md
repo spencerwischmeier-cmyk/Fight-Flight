@@ -9,6 +9,7 @@ Everything heard is in `src/audio.js` (`game.sound`). What clips there are, how 
   `tools/soundchip.mjs`, a sound chip in plain Node (ten times quicker than real time, no browser, no queue), and prints how loud each part of the mix is at
   each moment, as measured and again through a phone's small loudspeaker (300 Hz to 8 kHz), and what the limiter takes off. It can write a WAV.
 - `node tools/mixtest.node.mjs` holds the plan below to account. `looptest`, `musictest`, `chattertest` are plain Node too.
+- `node tools/soundsortietest.node.mjs` flies four minutes of a real fight (real jet, real enemies, a simple pilot) with the real sound, and prints what filled the radio.
 - `node tools/soundtest.mjs [brief]` is the browser's word on it (Chrome queue).
 - The chip has the browsers' own compressor in it, make-up gain and all: 3 dB on the limiter, 11 on each radio. Not an exact copy of a phone: levels agree, tone colour is not judged.
 
@@ -24,7 +25,7 @@ Everything heard is in `src/audio.js` (`game.sound`). What clips there are, how 
 - The **soft ceiling** is why a blast has weight: it thickens there and grows overtones a small loudspeaker can play, and does not lean on the limiter,
   which would press the music down with every bang (pumping).
 - **Stepping back** (`STEP`, `_duck`): music, engine and shots go down together in a twentieth of a second while someone speaks or a missile is coming
-  in, are held for 0.45 s after the last word, and come back over about a second and a half. Never move `bus.*.gain` by hand: go through `_fade`.
+  in, are held for 0.45 s after the last word, and come back over about a second and a half. The radio gives way only to the cockpit's own voice. Never move `bus.*.gain` by hand: go through `_fade`.
 - Levels between clips: `TRIM` (one-shots) and `LOOP` (loops), on top of the gain in `sounds.js`. `WITH` lays a crack over a blast that is all bass.
 
 ## The plan, loudest first (loudness in LUFS at the output through a phone's loudspeaker, loudest 0.4 s, chase view)
@@ -47,6 +48,7 @@ What was wrong most: the recorded engines (six loops) lay 15 to 20 dB under the 
 
 ## The jet as an instrument (`_engineUpdate`, twenty times a second)
 
+- The gun's recording is half a second of rounds and half of echo: the next begins every 0.42 s, so a long burst has no holes.
 - Recorded loops: seat and outside engine by aircraft (`insideLoopFor`, `outsideLoopFor`), burner, wind. Outside is wide (the same sound 11 and 19 ms late on
   each side); inside is close, with a hum and a breath in the mask every four seconds, quicker under G.
 - Made layers under them follow what the hand does: roar with throttle, a rasp in burner, air that rises with speed, sinks to a moan as the nose is hauled
@@ -63,9 +65,10 @@ somewhere to go), 16 sound nodes more that are always there (92, was 76), a pass
 ## The small talk
 
 `Chatter` watches the flight and asks for a word: first one down, three in a row, five without a scratch, light on missiles, a long chase, a near miss, low
-flying, the gorge, a storm, hurt, home, quiet, and more. It speaks only when the radio has been silent 2.2 s with nothing waiting and no missile coming, 14 s after its
+flying, the gorge, a storm, hurt, home, quiet, and more. It speaks only when the radio has been silent 1.3 s with nothing waiting and no missile coming, 14 s after its
 last word (Less: 75 s, and only topics marked `less`), never a line it has said in ten minutes. Priority 0.5, so any real call cuts in. A line that is
-not recorded is not said. Setting: Radio voices Full / Less / Off (`setVoices('less')`, store key `chatter`); Less also drops the enemy's small talk (`SMALL`).
+not recorded is not said. In a hot fight the radio is never silent (98 lines in four minutes in the test's fight), so a word about a kill or a near miss may
+take the place of the plain call ("Bandit down"): `instead`, asked by `Sound.event`. Setting: Radio voices Full / Less / Off (`setVoices('less')`, store key `chatter`); Less also drops the enemy's small talk (`SMALL`).
 
 To add a line: one row in `src/chatter-lines.js`, then have it recorded under its key.
 
