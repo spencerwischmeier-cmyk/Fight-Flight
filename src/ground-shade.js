@@ -119,8 +119,8 @@ export class GroundShade {
       if (this.deck && p.y > this.deck.y - 1) return this.at = { ship, y: ship.pos.y + this.deck.y };
     }
     const b = game.scenery?.base; if (!b) return null;
-    const x = p.x - b.x, z = p.z - b.z, c = Math.cos(b.heading), s = Math.sin(b.heading);
-    return Math.abs(x * c + z * s) < 760 && Math.abs(z * c - x * s) < 280 ? { base: b, y: b.height, c, s } : null;
+    const W = 65536, x = p.x - b.x - W * Math.round((p.x - b.x) / W), z = p.z - b.z - W * Math.round((p.z - b.z) / W), c = Math.cos(b.heading), s = Math.sin(b.heading);
+    return Math.abs(x * c + z * s) < 760 && Math.abs(z * c - x * s) < 280 ? { base: b, y: b.height, x, z, c, s } : null;
   }
 
   // a sheet over the ground: from a to b metres along (dx, dz) from the jet, w to each side
@@ -150,7 +150,7 @@ export class GroundShade {
     const L = this.land ??= J.scene.children.find(o => o.material?.uniforms?.uSunLow && o.material.uniforms.uFill)?.material.uniforms;
     if (L) for (const k of ['uSunLow', 'uAmbSky', 'uAmbK', 'uSunK', 'uFill']) { const v = L[k].value; if (v?.isVector3) U[k].value.copy(v); else U[k].value = v; }
     else { U.uSunLow.value.fromArray(J.moment.light); U.uAmbSky.value.fromArray(J.atmo.ambSky); }
-    U.uSunDir.value.copy(J.atmo.sunDir); U.uField.value = F.base ? 1 : 0; if (F.base) U.uFieldAt.value.set(F.base.x - p.x, F.base.z - p.z, F.c, F.s);
+    U.uSunDir.value.copy(J.atmo.sunDir); U.uField.value = F.base ? 1 : 0; if (F.base) U.uFieldAt.value.set(-F.x, -F.z, F.c, F.s);
     U.uPull.value = Math.min(0.12, 0.06 / Math.max(0.4, camera.position.y - F.y)); U.uFade.value = 1 - THREE.MathUtils.smoothstep(far, 700, 1400);
     const q = J.group.quaternion, box = J.model?.size, R = Math.min(13, Math.max(box?.span ?? 11, box?.length ?? 16) / 2 + 1);
 
