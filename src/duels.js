@@ -10,6 +10,7 @@
 //     skill      1 to 5: how hard he turns, how soon he moves again, how many flares he carries, and from 3 on his gun
 //     armour     hit points on Normal (420: seven standard missiles or so); flares: how many times he can use them
 //     route      'gorge': he is at home in the gorge on Cleftmoor, and now and then breaks off to fly it end to end (src/routes.js, den)
+//     pair       true, or his partner's own things: two who work together (src/pairs.js)
 //     voice      anything: kept on e.ace.voice for whoever says his lines
 //     and spawn's own bearing, distance, height, hold
 // News: 'ace:phase' (e, 1 to 3, the move that is new), 'ace:flares' (e, how many are left), 'ace:down' (e, seconds the
@@ -17,6 +18,7 @@
 import * as THREE from 'three';
 import { KINDS } from './weapon-data.js';
 import { TRICKS } from './pilots.js';
+import { spawnPair } from './pairs.js';
 
 export const PARTS = [1, 0.62, 0.27];          // the share of his armour at which each part begins
 export const ENDS = ['curtain', 'deck', 'headon'];
@@ -31,6 +33,7 @@ function tintOf(paint) {
 }
 
 export function spawnAce(C, o = {}) {
+  if (o.pair) { const { pair, bearing, distance, height, hold, ...me } = o; return spawnPair(C, { bearing, distance, height, hold, first: me, second: { ...me, ...(pair === true ? { name: `${o.name ?? 'Ace'} Two`, tag: null } : pair) } })[0] ?? null; }
   const skill = clamp(+(o.skill ?? 3) || 3, 1, 5), s = (skill - 1) / 4, A = KINDS.ace;
   const [e] = C.spawn(1, { kind: 'ace', bearing: o.bearing ?? 0, distance: o.distance, height: o.height, hold: o.hold, trick: o.trick });
   if (!e) return null;
@@ -45,7 +48,7 @@ export function spawnAce(C, o = {}) {
   e.speed = 285 * e.k.speed; e.turn = 24.5 * Math.PI / 180 * e.k.turn;
   const F = C._friendKind(o.aircraft ?? 'sf26');
   if (F) { e.craft = F; e.anchors = F.anchors; e.aircraft = F.id; }
-  e.tint = tintOf(o.paint);
+  e.tint = tintOf(o.paint); e.alone = o.alone ?? '';
   C.emit('ace:phase', e, 1, trick);
   return e;
 }
