@@ -31,7 +31,7 @@ vec3 lamplight(vec3 p, vec3 N) {
   vec3 l = vec3(0.0);
   if (uLights > 0.3) {
     for (int i = 0; i < 4; i++) { vec3 d = vec3(21.0, 29.5, 6.0 + 13.0 * float(i)) - p; float q = dot(d, d); l += vec3(1.0, 0.66, 0.30) * max(dot(N, d) / sqrt(q) + 0.12, 0.0) * 400.0 / (q + 210.0); }
-    vec3 d = vec3(20.5, 28.0, -30.0) - p; float q = dot(d, d); l += vec3(1.0, 0.86, 0.66) * max(dot(N, d) / sqrt(q) + 0.12, 0.0) * 420.0 / (q + 240.0);
+    vec3 d = vec3(20.5, 28.0, -30.0) - p; float q = dot(d, d); l += vec3(1.0, 0.86, 0.66) * max(dot(N, d) / sqrt(q) + 0.12, 0.0) * 950.0 / (q + 420.0);
   }
   l *= uLights * uLights * 0.72;
   if (uFire > 0.0) { vec3 d = uFireAt - p; float q = dot(d, d); l += uFire * vec3(1.0, 0.46, 0.16) * max(dot(N, d) / sqrt(q) + 0.25, 0.0) * 60.0 / (q + 9.0); }
@@ -109,7 +109,7 @@ void main() {
   float cz = clamp((-40.0 - p.y) / wz, 0.0, 1.0) * clamp((p.y + 147.0) / wz, 0.0, 1.0), c1 = p.x - ${f(DECK.cat.x)}, c2 = p.x + 8.0, cc = min(abs(c1), abs(c2));
   white = max(white, cz * BAR(cc - 1.55, 0.10, wx));
   // where nobody may stand while it fires: a red and white line each side
-  { float g = BAR(abs(c1) - 7.0, 0.12, wx) * cz * step(p.y, -48.0), k = step(0.5, fract(p.y / 3.0)); white = max(white, g * k); red = max(red, g * (1.0 - k)); }
+  { float g = BAR(abs(c1) - 7.0, 0.12, wx) * step(-113.0, p.y) * step(p.y, -48.0), k = step(0.5, fract(p.y / 3.0)); white = max(white, g * k); red = max(red, g * (1.0 - k)); }
   // numbered spots: a ring and a bar
   for (int i = 0; i < 6; i++) { vec2 c = i < 3 ? vec2(19.6, -37.0 + 15.0 * float(i)) : vec2(16.5, 102.0 + 14.0 * float(i - 3)); float r = length(p - c); white = max(white, BAR(r - 0.62, 0.07, px) + BAR(p.x - c.x, 0.06, wx) * step(abs(p.y - c.y), 0.34)); }
   // the ship's number, big, between the catapults at the bow, to be read on the way in
@@ -178,13 +178,13 @@ void main() {
 // ---------------------------------------------------------------- what stands on it
 // aCol: the colour (square roots, a byte each) and what it is: 0 matt, 1 gloss, 2 glass, 3 lit after dark, 4 tyre, 5 net, 6 the shuttle, 7 bare steel, 100 to 200 cloth, more toward its loose end
 export const FIT_VERT = /* glsl */`
-attribute vec4 aCol; varying vec3 vShip, vW, vN, vCol; varying float vKind, vThin; uniform float uTime, uShuttle; uniform vec2 uVeilRes;
+attribute vec4 aCol; attribute vec2 aPlan; varying vec3 vShip, vW, vN, vCol; varying vec2 vPlan; varying float vKind, vThin; uniform float uTime, uShuttle; uniform vec2 uVeilRes;
 #ifdef CREW
 attribute vec4 aLimb, iAt, iPose, iArms; attribute vec3 iTone, iLegs;
 vec2 turn2(vec2 a, float t) { float c = cos(t), s = sin(t); return vec2(a.x * c - a.y * s, a.x * s + a.y * c); }
 #endif
 void main() {
-  vec3 p = position, n = normal; vKind = floor(aCol.a * 255.0 + 0.5); vThin = 0.0; vCol = aCol.rgb * aCol.rgb;
+  vec3 p = position, n = normal; vKind = floor(aCol.a * 255.0 + 0.5); vThin = 0.0; vCol = aCol.rgb * aCol.rgb; vPlan = aPlan * 16.3835;
 #ifdef CREW
   // aLimb: which limb (0 trunk, 1 and 2 arms, 3 and 4 legs, 5 head), whether it lies past the joint in the middle of it, its side
   // iPose: how far he leans on, how far down he is (0 stands, 1 kneels), his head's turn, his own moment; iArms: left up, left bent, right up, right bent; iLegs: left, right, the running knee
@@ -214,7 +214,7 @@ void main() {
   vShip = p; vec4 w = modelMatrix * vec4(p, 1.0); vW = w.xyz; vN = n; gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 export const FIT_FRAG = /* glsl */`${PARS}
-uniform mat3 uTurn; varying vec3 vN, vCol; varying float vKind, vThin;
+uniform mat3 uTurn; varying vec3 vN, vCol; varying vec2 vPlan; varying float vKind, vThin;
 void main() {
   vec3 toEye = cameraPosition - vW; float dist = length(toEye), k = vKind; vec3 V = toEye / dist, n = normalize(vN), c = vCol;
   if (uFar > 0.0 && dist > uFar * (0.84 + 0.16 * ign(gl_FragCoord.xy))) discard;
@@ -225,9 +225,13 @@ void main() {
 #ifndef CREW
   // dirt: broad, fine, and run down the sides from every edge
   vec4 a = texture2D(uNoise, q / 3.3), b = texture2D(uNoise, vec2(q.x * 0.31, q.y * 0.035)); float dirt = a.r * 0.5 + a.g * 0.5, run = smoothstep(0.52, 0.72, b.g) * step(abs(n.y), 0.6);
-  if (k < 1.5 || k > 6.5) { c *= (0.72 + 0.5 * dirt) * (1.0 - (k > 0.5 && k < 1.5 ? 0.12 : 0.32) * run); c = mix(c, vec3(0.13, 0.055, 0.022), 0.30 * smoothstep(0.62, 0.75, b.r * 0.6 + a.b * 0.4) * step(k, 0.5)); }
+  if (k > 8.5 && k < 9.5) {          // an aircraft's skin: panels ruled on it, each a shade of its own, fasteners, soot and hydraulic oil drawn aft, a dull patchwork of touched-up paint
+    vec2 g = vPlan, w = fwidth(g) + 1e-4; float row = floor(g.y / 1.43), off_ = fract(sin(row * 12.9) * 437.5), show = clamp(1.3 - max(w.x, w.y) * 14.0, 0.0, 1.0); vec2 c0 = vec2(g.x / 0.83 + off_, g.y / 1.43), f0_ = fract(c0), e = min(f0_, 1.0 - f0_) * vec2(0.83, 1.43);
+    float seam = max(1.0 - smoothstep(0.003, 0.006 + w.x, e.x), 1.0 - smoothstep(0.003, 0.006 + w.y, e.y)), one = fract(sin(dot(floor(c0), vec2(12.99, 78.2))) * 43758.5); vec2 s = texture2D(uNoise, vec2(g.x * 0.63, g.y * 0.045)).rg; float blot = texture2D(uNoise, g / 5.3).g;
+    c *= mix(1.0, (0.90 + 0.18 * one) * (1.0 - 0.55 * seam), show) * (0.72 + 0.5 * blot); c *= 1.0 - 0.45 * smoothstep(0.52, 0.68, s.r) * smoothstep(-6.0, 5.0, g.y); c = mix(c, c * vec3(1.25, 1.22, 1.16) + 0.01, step(0.83, one) * show * 0.6); 
+  } else if (k < 1.5 || k > 6.5) { c *= (0.72 + 0.5 * dirt) * (1.0 - (k > 0.5 && k < 1.5 ? 0.12 : 0.32) * run); c = mix(c, vec3(0.13, 0.055, 0.022), 0.30 * smoothstep(0.62, 0.75, b.r * 0.6 + a.b * 0.4) * step(k, 0.5)); }
 #endif
-  if (k > 0.5 && k < 1.5) rough = 0.38; else if (k > 1.5 && k < 2.5) rough = 0.06; else if (k > 3.5 && k < 4.5) rough = 0.9; else if (k > 6.5 && k < 7.5) { rough = 0.36; metal = 0.6; }
+  if (k > 8.5 && k < 9.5) rough = 0.47; else if (k > 0.5 && k < 1.5) rough = 0.38; else if (k > 1.5 && k < 2.5) rough = 0.06; else if (k > 3.5 && k < 4.5) rough = 0.9; else if (k > 6.5 && k < 7.5) { rough = 0.36; metal = 0.6; }
 #ifdef CREW
   c *= (0.62 + 0.38 * smoothstep(-0.7, 0.6, n.y)) * (0.80 + 0.40 * texture2D(uNoise, vShip.zy * vec2(1.9, 1.1) + vShip.x).g);
 #endif
@@ -239,6 +243,24 @@ void main() {
   col += c * lamplight(vShip, n);
   if (k > 2.5 && k < 3.5) col += vCol * (0.35 + 5.0 * uLights * uLights);
   gl_FragColor = vec4(hazed(col), 1.0);
+}`;
+
+// ---------------------------------------------------------------- their shadows: one soft shape a head, laid away from the sun
+export const SHADE_VERT = /* glsl */`
+attribute vec4 iAt, iPose; varying vec3 vShip, vW; varying vec2 vAt; varying float vLong; uniform vec3 uSunShip;
+void main() {
+  vec2 way = -uSunShip.xz / max(length(uSunShip.xz), 1e-3), side = vec2(-way.y, way.x); vLong = clamp(1.78 * (1.0 - 0.35 * iPose.y) * length(uSunShip.xz) / max(uSunShip.y, 0.06), 0.35, 9.0);
+  vAt = vec2(position.x * 0.5, mix(-0.4, vLong + 0.3, position.z)); vec2 p = iAt.xz + side * vAt.x + way * vAt.y;
+  vShip = vec3(p.x, iAt.y + 0.045, p.y); vec4 w = modelMatrix * vec4(vShip, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+export const SHADE_FRAG = /* glsl */`${PARS}
+varying vec2 vAt; varying float vLong;
+void main() {
+  if (length(vW - cameraPosition) > uFar * 0.4) discard;
+  float up = clamp(vAt.y / vLong, 0.0, 1.0), wide = up < 0.5 ? 0.17 : up < 0.82 ? 0.25 : 0.12, soft = 0.05 + 0.10 * up + 0.02 * vLong * up, legs = up < 0.45 ? smoothstep(0.02, 0.07, abs(vAt.x)) : 1.0;
+  float body_ = smoothstep(wide + soft, wide - soft, abs(vAt.x)) * smoothstep(-0.12, 0.05, vAt.y) * smoothstep(vLong + soft, vLong - soft, vAt.y) * mix(1.0, legs, 0.5), foot = exp(-dot(vAt, vAt) * 7.0);
+  float lit = 1.0 - texture2D(uMask, (vShip.xz - vec2(${f(MASK.x0)}, ${f(MASK.z0)})) / vec2(${f(MASK.w)}, ${f(MASK.l)})).r, sun = clamp(dot(uSunE, vec3(0.33)) * uSunShip.y / (dot(uAmb, vec3(0.33)) * 3.1 + 1e-3), 0.0, 3.0);
+  gl_FragColor = vec4(0.0, 0.0, 0.0, max(body_ * lit * sun / (1.0 + sun) * 0.95, 0.5 * foot));
 }`;
 
 // The numbers all three share, taken from the game's own light.

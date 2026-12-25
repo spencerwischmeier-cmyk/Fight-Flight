@@ -2,14 +2,14 @@
 // src/carrier-shape.js gets a skin of its own, aircraft with folded wings, vehicles, walkways, an island with doors and
 // windows, and a crew that works. src/carrier.js makes one of these, builds it with the ship (`steps`), and calls draw() and glow().
 //
-//   three meshes, three draw calls (the plain squadron's one is left out meanwhile); the numbers are in docs/DECK.md
+//   four meshes, four draw calls (the plain squadron's one is left out meanwhile); the numbers are in docs/DECK.md
 //   close.shake      0 to 1: how hard the deck trembles this instant (the shot, the wire), for whoever moves a camera
 //   close.stage      what is going on, in seconds: { shot, stand, jet, trap, free, coming }
 //   On "Smoothest" nothing of this is built or drawn.
 import * as THREE from 'three';
 import { game } from './game.js';
 import { DECK, portAt, starAt } from './carrier-shape.js';
-import { MASK, SKIN_VERT, SKIN_FRAG, FIT_VERT, FIT_FRAG, deckUniforms } from './carrier-deck-look.js';
+import { MASK, SKIN_VERT, SKIN_FRAG, FIT_VERT, FIT_FRAG, SHADE_VERT, SHADE_FRAG, deckUniforms } from './carrier-deck-look.js';
 import { deckSteps, deckSheet } from './carrier-deck-shape.js';
 import { Crew } from './carrier-crew.js';
 
@@ -25,8 +25,8 @@ export class DeckClose {
     const mat = (v, f, defines = {}) => new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: v, fragmentShader: f, defines });
     const mesh = (g, m, name, order) => { const o = new THREE.Mesh(g, m); o.name = name; o.visible = false; o.frustumCulled = false; o.renderOrder = order; o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; return o; };
     this.skin = mesh(new THREE.BufferGeometry(), mat(SKIN_VERT, SKIN_FRAG), 'deck skin', -1); this.fit = mesh(new THREE.BufferGeometry(), mat(FIT_VERT, FIT_FRAG), 'deck fittings', -2); this.fit.material.side = THREE.DoubleSide;
-    this.crew = new Crew(mat(FIT_VERT, FIT_FRAG, { CREW: 1 })); this.crew.mesh.renderOrder = -3;
-    this.meshes = [this.fit, this.crew.mesh, this.skin];
+    this.crew = new Crew(mat(FIT_VERT, FIT_FRAG, { CREW: 1 }), Object.assign(mat(SHADE_VERT, SHADE_FRAG), { transparent: true, depthWrite: false, side: THREE.DoubleSide })); this.crew.mesh.renderOrder = -3;
+    this.meshes = [this.fit, this.crew.mesh, this.skin, this.crew.shade];
   }
   get plain() { return game.world?.qualityName === 'smooth'; }
   // Made with the ship, a step at a time (the title screen runs them); after that only the shadows are worked out, while the deck is on show
@@ -46,7 +46,7 @@ export class DeckClose {
     const g = this.ship.hull.geometry, I = g?.index, P = g?.attributes.position; if (!I) return; const keep = [], a = I.array, p = P.array, col = g.attributes.color.array;
     for (let i = 0; i < a.length; i += 3) {
       let lo = 99, hi = -99, x = 0, z = 0, out = -99; for (let k = 0; k < 3; k++) { const v = a[i + k] * 3; lo = Math.min(lo, p[v + 1]); hi = Math.max(hi, p[v + 1]); x += p[v] / 3; z += p[v + 2] / 3; out = Math.max(out, p[v]); }
-      const over = hi > Y + 0.04 && lo > Y - 0.02 && hi < 25.4 && out < 21.55 && x > portAt(z) + 1.2 && !(Math.abs(x - DECK.ball.x) < 6 && Math.abs(z - DECK.ball.z) < 5);
+      const over = hi > Y + 0.04 && lo > Y - 0.02 && hi < 25.4 && out < 21.55 && x > portAt(z) + 1.2 && !(Math.abs(x - DECK.ball.x) < 6 && Math.abs(z - DECK.ball.z) < 2.2);
       const raft = hi < Y - 1.6 && lo > Y - 2.7 && (x > starAt(z) + 1.15 || x < portAt(z) - 1.15) && col[a[i] * 3] > 0.45;          // (mine are drums)
       if (!over && !raft) keep.push(a[i], a[i + 1], a[i + 2]);
     }

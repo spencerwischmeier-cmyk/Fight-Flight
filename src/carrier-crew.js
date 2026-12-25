@@ -31,24 +31,27 @@ export function crewShape() {
 // Who, where and what: [jersey, x, z, which way he looks (degrees from the bow, to starboard), what he does, more]
 const C = DECK.cat, stopZ = DECK.wires[2] - 92, stopX = runX(stopZ), L = portAt(94);
 export const PEOPLE = [
-  ['yellow', C.x + 7.6, C.z - 3.5, -100, 'shooter'], ['yellow', C.x + 7.2, C.z + 4.2, -70, 'director'], ['green', C.x + 2.6, C.z + 1.2, -120, 'runner', C.x + 9.4, C.z + 3.4, 1.05], ['green', C.x - 2.5, C.z - 4.2, 120, 'runner', C.x - 8.6, C.z + 2.6, 0.95],
-  ['white', C.x + 8.8, C.z + 7.6, -60, 'thumb'], ['white', C.x - 8.4, C.z + 7.8, 55, 'thumb'], ['green', C.x + 9.6, C.z + 0.6, -95, 'kneel'], ['green', C.x - 9.4, C.z + 0.2, 80, 'kneel'], ['red', C.x + 10.4, C.z + 10.8, -50, 'kneel'], ['green', 2.8, -68.2, 150, 'watch'],
+  // (they stand where the film's cameras see them and never between one and the aircraft: /home/claude/run/cameras.md, REPLAY's numbers)
+  ['yellow', 0.4, C.z - 8.2, 80, 'shooter'], ['yellow', C.x + 7.4, C.z - 5.2, 190, 'director'], ['green', C.x + 2.6, C.z + 1.2, -120, 'runner', C.x + 9.4, C.z + 3.4, 1.05], ['green', C.x - 2.5, C.z - 4.2, 120, 'runner', -5.0, C.z - 6.2, 0.95],
+  ['white', C.x + 8.8, C.z + 7.6, -60, 'thumb'], ['white', C.x - 7.6, C.z + 11.4, 55, 'thumb'], ['green', C.x + 9.6, C.z + 0.6, -95, 'kneel'], ['green', -3.4, C.z - 11.5, 80, 'kneel'], ['red', C.x + 10.4, C.z + 10.8, -50, 'kneel'], ['green', 0.2, -67.6, 150, 'watch'],
   ['white', L - 1.2, 95.4, 172, 'paddles'], ['white', L - 2.6, 94.6, 168, 'paddles'], ['white', L - 3.9, 95.8, 165, 'watch'], ['green', L - 1.4, 91.5, 160, 'kneel'], ['white', L - 4.4, 92.8, 160, 'watch'],
   ['yellow', stopX + 9.5, stopZ - 26, 150, 'beckon'], ['green', stopX + 17.5, stopZ + 6, -80, 'hook', stopX + 3.2, stopZ + 5.4], ['blue', stopX + 19, stopZ + 2, -90, 'watch'], ['yellow', stopX + 18.6, stopZ + 12, -100, 'watch'],
   ['brown', 19.4, -31.5, 60, 'kneel'], ['brown', 21.0, -14.6, 40, 'work'], ['purple', 20.0, -21.6, 70, 'work'], ['blue', 17.4, -23.2, 130, 'talk'], ['blue', 18.4, -22.9, -120, 'talk'], ['red', 18.6, -10.6, 100, 'work'], ['red', 17.2, -13.8, 20, 'talk'], ['green', 20.6, 0.4, 30, 'work'], ['brown', 21.0, -46.6, 50, 'work'],
   ['blue', 17.6, 6.0, 10, 'watch'], ['red', 18.6, 15.0, 95, 'work'], ['red', 18.5, 18.8, 80, 'talk'], ['red', 17.6, 19.4, -100, 'talk'], ['yellow', 17.8, 28.0, -95, 'watch'], ['white', 19.4, 33.4, -90, 'fold'], ['green', 18.8, 34.2, -88, 'fold'], ['red', 17.0, 48.6, -70, 'fold'], ['red', 16.9, 52.0, -80, 'watch'],
-  ['blue', 16.4, 63.6, 30, 'work'], ['blue', 17.9, 68.0, -90, 'watch'], ['purple', 18.6, 98.4, 60, 'work'], ['brown', 17.8, 103.0, 50, 'kneel'], ['brown', 17.6, 118.0, 50, 'work'], ['blue', 16.0, 125.6, -60, 'talk'], ['blue', 15.1, 125.0, 100, 'talk'], ['green', 16.8, 88.0, -80, 'fold'],
+  ['blue', 16.4, 63.6, 30, 'work'], ['blue', 17.9, 68.0, -90, 'watch'], ['purple', 17.4, 96.6, 60, 'work'], ['brown', 17.8, 103.0, 50, 'kneel'], ['brown', 19.6, 118.6, 50, 'work'], ['blue', 22.8, 129.2, -60, 'talk'], ['blue', 21.9, 128.6, 100, 'talk'], ['green', 16.8, 88.0, -80, 'fold'],
   ['brown', -31.2, 37.8, -100, 'work'], ['blue', -30.0, 45.2, 60, 'watch'], ['red', -29.6, 42.8, -60, 'work'], ['brown', -6.0, -112.0, 200, 'work'], ['green', -5.2, -96.0, 130, 'watch'], ['blue', -4.6, -88.4, 60, 'talk'], ['green', -3.7, -88.0, -110, 'talk'],
 ];
 
 // The figures' numbers, laid out afresh every frame (54 of them: about a twentieth of a millisecond)
 export class Crew {
-  constructor(material) {
+  constructor(material, shade) {
     const n = PEOPLE.length, g = new THREE.InstancedBufferGeometry(); this.n = n; this.g = g; g.instanceCount = 0;
     const attr = (k, w) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * w), w); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; };
     this.at = attr('iAt', 4); this.pose = attr('iPose', 4); this.arms = attr('iArms', 4); this.legs = attr('iLegs', 3); this.tone = attr('iTone', 3);
     PEOPLE.forEach(([who], i) => { const c = JERSEY[who], k = 0.82 + 0.3 * ((i * 0.618) % 1); this.tone.setXYZ(i, c[0] * k, c[1] * k, c[2] * k); });
     this.mesh = new THREE.Mesh(g, material); this.mesh.name = 'deck crew'; this.mesh.frustumCulled = false; this.mesh.visible = false; this.mesh.matrixAutoUpdate = this.mesh.matrixWorldAutoUpdate = false;
+    const s = new THREE.InstancedBufferGeometry(); s.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 0, 1, -1, 0, 1]), 3)); s.setIndex([0, 1, 2, 0, 2, 3]); s.setAttribute('iAt', this.at); s.setAttribute('iPose', this.pose); s.instanceCount = n;
+    this.shade = new THREE.Mesh(s, shade); this.shade.name = 'crew shadows'; this.shade.frustumCulled = false; this.shade.visible = false; this.shade.renderOrder = -0.5; this.shade.matrixAutoUpdate = this.shade.matrixWorldAutoUpdate = false;
   }
   build() { const s = crewShape(); for (const k of ['position', 'normal', 'aCol', 'aLimb']) this.g.setAttribute(k, s.attributes[k]); this.g.setIndex(s.index); this.g.instanceCount = this.n; this.mesh.triangles = s.index.count / 3 * this.n; }
   // `stage`: { shot, stand (somebody is on the catapult), jet: [x, z] in the ship's metres, trap (seconds since the wire), free (seconds since it let go), coming (metres off, or Infinity) }
@@ -73,7 +76,7 @@ export class Crew {
         if (T > -1.5 && T < 4.5) { const k = smooth(-1.1, -0.45, T), up = smooth(2.8, 3.8, T); down = k * (1 - up); const p = smooth(-0.3, 0.05, T); lean = 0.10 + 0.42 * k * (1 - up) * (1 - 0.6 * p); yaw = mix(yaw, 0, p); ra = mix(mix(2.2, 0.75, k), 1.62, p) * (1 - up) + 0.2 * up; rb = mix(1.6 * (1 - k), 0.02, p); la = 0.5; lb = 1.2; head = 0; }
         else if (on) { ra = 2.75; rb = 0.35 * Math.sin(now * 13); la = 0.1; lb = 0.3; } else { la = ra = 0.35; lb = rb = 1.4; }
       } else if (what === 'runner') {          // under the aircraft until it is made fast, then out from under it, bent low
-        const t = T + 2.35 - when + 0.6; if (T > -9 && (on || T < 8)) { if (t <= 0) { down = 1; lean = 0.55; la = 1.1; lb = 0.4; ra = 1.3; rb = 0.3 + 0.2 * nod; yaw = face(C.x, z); } else if (!run(x0, z0, x1, z1, t, 1.7)) { down = smooth(1.7, 2.1, t) * (1 - smooth(6, 7, t)); yaw = face(C.x, C.z - 6); ra = t < 4 ? 2.5 : 0.4; rb = 0.2; lean = 0.2; } } else { x = x1; z = z1; }
+        const t = T + 2.75 - when; if (T > -9 && (on || T < 8)) { if (t <= 0) { down = 1; lean = 0.55; la = 1.1; lb = 0.4; ra = 1.3; rb = 0.3 + 0.2 * nod; yaw = face(C.x, z); } else if (!run(x0, z0, x1, z1, t, 1.7)) { down = smooth(1.7, 2.1, t) * (1 - smooth(6, 7, t)); yaw = face(C.x, C.z - 6); ra = t < 4 ? 2.5 : 0.4; rb = 0.2; lean = 0.2; } } else { x = x1; z = z1; }
       } else if (what === 'paddles') { const near = stage.coming < 1500; ra = 0.62; rb = 1.95; la = near && i % 2 ? 2.8 : 0.35; lb = near && i % 2 ? 0.1 : 1.3; head = 0.1 * slow; if (stage.trap >= 0 && stage.trap < 6 && stage.jet) yaw = face(...stage.jet); }
       else if (what === 'beckon') { if (stage.trap > 0.5 && stage.trap < 14 && stage.jet) { yaw = face(...stage.jet); const w = Math.sin(now * 3.1); if (stage.free < 0) { la = ra = 2.6; lb = rb = 0.1; } else { la = ra = 1.7; lb = 0.8 + 0.7 * w; rb = 0.8 + 0.7 * w; } } else { la = ra = 0.4; lb = rb = 1.6; } }
       else if (what === 'hook') { const t = stage.trap > 0 ? stage.trap - 3.0 : -1; if (t > 0 && t < 12) { if (!run(x0, z0, x1, z1, t, 2.6)) { if (t < 5.2) { yaw = face(stopX, stopZ); ra = 2.4; rb = 0.5 * Math.sin(now * 8); lean = 0.3; } else run(x1, z1, x0, z0, t - 5.2, 3); } } else down = 1; }
