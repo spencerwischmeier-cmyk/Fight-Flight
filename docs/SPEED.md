@@ -68,7 +68,7 @@ but on phones it is known to be dear. **Do not put a blur over the flying pictur
   They are kept now (`pmremFor`, `skyBall` in `src/jet.js`).
 - Another aircraft (round 10, `src/ahead.js`): the shape, the wheels, the mounting and the cockpit used to be one frame of
   120 to 150 ms of script here. They are now five or six steps, one a frame, the longest (the module's own `build()`)
-  a little under half of it; an aircraft the ring has already passed on its way is ready at once. The painting is
+  28 ms in Chrome here; an aircraft the ring has already passed on its way is ready at once. The painting is
   spread over frames, and each 2048x2048 sheet is one send of 16 MB in a frame of its own. To get the longest step
   shorter an aircraft's `build()` would have to be cut in two (make it a generator and `yield*` it in `stages()`).
 - The first friend of a kind built its full shape in one frame of 30 to 160 ms, in the fight. `friendAhead` does it behind
