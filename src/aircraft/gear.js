@@ -54,7 +54,7 @@ const SETS = {
     fold: { nose: [0.4, 0, 0, 88], main: [0.54, 195, 0, 88] } },
   // the prototype: twin nose wheels behind the cockpit's front, mains from the body outside its two ducts
   vt70: { sit: 1.95, nose: { z: -5.4, r: 0.25, w: 0.16, wheels: 2 }, main: { x: 1.85, z: 2.6, r: 0.36, w: 0.23 },
-    fold: { nose: [0.4, 0, 0, 88], main: [0.26, 255, 0, 88] } },
+    fold: { nose: [0.4, 0, 0, 88], main: [0.4, 345, 0, 88] } },
 };
 export const GEAR_SETS = SETS;
 
