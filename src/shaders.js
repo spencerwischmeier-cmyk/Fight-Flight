@@ -378,12 +378,19 @@ vec3 ocean(vec3 ro, vec3 rd) {
     vec3 l3 = vec3(la, lb, lc), away = 1.0 - smoothstep(vec3(0.5, 0.5, 1.5), vec3(4.5, 4.5, 6.0), l3), sets = vec3(1.0, 0.55 + 0.9 * lane.g, 0.30 + 1.4 * wd.z);
     vec3 steep = vec3(0.42, 0.25, 0.115) * sets * away, all = vec3(0.0110, 0.0039, 0.00083) * sets * sets, kept = 1.0 - smoothstep(0.5, 7.0, l3);
     slope = steep.x * slopeAlong(wa, KA) + steep.y * slopeAlong(wb, KB) + steep.z * slopeAlong(wc, KC);
-    var = 0.0052 + dot(all, 1.0 - kept * away * away);
+    var = 0.0022 + dot(all, 1.0 - kept * away * away);
+    // and close to, under a few hundred metres, the ripples on them (tiles of 9 m), which break the sun up into sparks
+    float lf = log2(max(wide * 27.3, 1e-3)), torn = 0.0;
+    if (lf < 4.5) {
+      vec4 wf = textureLod(uWave, turned(P, vec2(6151.0, -3343.0)) + uTime * vec2(0.09, 0.05), max(lf, 0.0));
+      float near = 1.0 - smoothstep(0.5, 4.5, lf); torn = (wf.z - 0.5) * near;
+      slope += 0.22 * near * slopeAlong(wf, vec2(6151.0, -3343.0)); var += 0.0030 * (1.0 - near * near * (1.0 - smoothstep(0.5, 7.0, lf)));
+    } else var += 0.0030;
     float k = 1.0 + 0.32 * wind;
     slope *= k; var *= k * k;
     hgt = wb.z + wc.z;
     // whitecaps: where the three sizes of wave stand high together, and the wind is up; too small to see, only their average is left
-    cap = mix(smoothstep(0.70, 0.80, wa.z * 0.34 + wb.z * 0.36 + wc.z * 0.30 + 0.05 * wind), 0.010 * (1.0 + wind), smoothstep(0.5, 3.0, la));
+    cap = mix(smoothstep(0.70, 0.80, wa.z * 0.34 + wb.z * 0.36 + wc.z * 0.30 + 0.05 * wind + 0.16 * torn), 0.010 * (1.0 + wind), smoothstep(0.5, 3.0, la));
   }
   slope *= uSea.x; var *= uSea.x * uSea.x;
   vec3 N = normalize(vec3(-slope.x, 1.0, -slope.y));

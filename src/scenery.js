@@ -278,8 +278,16 @@ void main() {
 #ifndef STRUCT
   float px = fwidth(vWorld.y), wide = max(0.9, px * 1.3);
   float wash = 0.35 * sin(uTime * 0.8 + big * 40.0);        // the water's edge breathes in and out
-  float broken = 0.4 + 0.6 * smoothstep(0.3, 0.6, texture2D(uNoise, p / 23.0 + vec2(uTime * 0.02, 0.0)).r);
+  float torn = texture2D(uNoise, p / 23.0 + vec2(uTime * 0.02, 0.0)).r, broken = 0.4 + 0.6 * smoothstep(0.3, 0.6, torn);
   float foam = (1.0 - smoothstep(wide * 0.4, wide, abs(h + 0.25 + wash))) * broken;
+  // breakers: lines of white that rise where the water is about four metres deep and roll up the beach, one every eleven seconds or so,
+  // steep in front and dragging a torn sheet behind; each is its own length along the shore. Too small to see, only their average is left
+  if (depth > 0.0 && depth < 6.0) {
+    float roll = depth * 0.42 + uTime * 0.09 + (big - 0.5) * 9.0 + (mid - 0.5) * 1.1, set = floor(roll), f = fract(roll);
+    float here = smoothstep(0.42, 0.60, texture2D(uNoise, p / 610.0 + set * vec2(0.37, 0.61)).g + 0.10) * smoothstep(5.2, 2.4, depth), seen = 1.0 - smoothstep(0.25, 0.9, px);
+    float line = pow(1.0 - f, 5.0) * smoothstep(0.0, 0.03 + 0.4 * px, f) * (0.35 + 1.1 * torn) + 0.42 * (1.0 - f) * smoothstep(0.50, 0.66, torn + 0.10 * (1.0 - f));
+    foam = max(foam, here * mix(0.16, min(line * 1.5, 1.0), seen));
+  }
   foam *= mix(1.0, 0.35, smoothstep(1.0, 12.0, px));
   // (the sun's share is taken half way to white light: lit by the red sun alone the surf read pink)
   vec3 sunW = mix(sunE, vec3(dot(sunE, vec3(0.2126, 0.7152, 0.0722))), 0.55);
