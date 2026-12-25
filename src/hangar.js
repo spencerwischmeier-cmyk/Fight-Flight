@@ -703,7 +703,6 @@ export function install() {
     if (ui.each) ui.each.hidden = a || pg || !hasPage || tab !== 'record';
     for (const k in ui.bodies) ui.bodies[k].hidden = a || pg || k !== tab;
     if (ui.jetCap) ui.jetCap.hidden = a || tab !== 'jets';
-    if (ui.jetBest) ui.jetBest.hidden = a || tab !== 'jets';
     if (ui.career) ui.career.hidden = a || pg || tab !== 'record';
     if (ui.jetLog) ui.jetLog.hidden = a || tab !== 'jets';
     if (ui.look && ui.look.hidden !== a) ui.look.hidden = a;      // (a question about a purchase is answered first)

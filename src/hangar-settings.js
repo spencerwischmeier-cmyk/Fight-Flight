@@ -12,6 +12,7 @@ const ROWS = [
   ['[data-rumble]', 'flying', 4, 'Hits, guns and hard turns'],
   ['[data-enemies]', 'flying', 5, 'In free flight'],
   ['[data-takeoff]', 'flying', 6, 'The film as a flight begins'],
+  ['[data-wing]', 'flying', 7, 'A friend in free flight'],
   ['[data-music]', 'sound', 1, ''],
   ['[data-effects]', 'sound', 2, 'Engines, guns, warnings'],
   ['[data-voices]', 'sound', 3, 'The words still show when off'],

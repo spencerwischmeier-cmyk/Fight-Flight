@@ -50,7 +50,7 @@ export function installCareer({ progress, changed = () => {}, visit = () => {} }
     if (!rec.el) return;
     const s = progress.standing;
     say(rec.name, s.name);
-    say(rec.next, s.next ? `${num(s.togo)} to ${s.next.name.toLowerCase()}, and +${num(s.next.pay)} credits. Kills, wins, medals and time in the air all count.` : `The top of the ladder, with ${num(s.merit)} to your name.`);
+    say(rec.next, s.next ? `${num(s.togo)} more to ${s.next.name.toLowerCase()}, and ${num(s.next.pay)} credits with it. Kills, wins, medals and time in the air all count.` : `The top of the ladder, with ${num(s.merit)} to your name.`);
     if (drawn !== s.grade && rec.badge) { drawn = s.grade; rec.badge.innerHTML = insignia(s.grade, 40); }
     const w = `${Math.round(s.part * 100)}%`;
     if (rec.bar && rec.bar.style.getPropertyValue('--v') !== w) rec.bar.style.setProperty('--v', w);

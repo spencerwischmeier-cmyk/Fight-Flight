@@ -365,7 +365,7 @@ body.film .tools,.flying.film .tools{opacity:0;pointer-events:none;transition:no
    two to a line on a phone held sideways, one held upright. The pause menu in a flight has none of this */
 #menu:not(.settings) :is(#set-tabs,#set-reset),#menu.settings #install2{display:none}
 #menu.settings .sheet .col{display:contents}
-#menu.settings .sheet h2{order:-2}#menu.settings #set-tabs{order:-1;grid-column:1/-1}#menu.settings .sheet .btns{order:99}
+#menu.settings .sheet h2{order:-2}#menu.settings #set-tabs{order:-1;grid-column:1/-1}#menu.settings .sheet .btns{order:99;box-shadow:none}
 #menu.settings #set-tabs button{flex:1 1 0;letter-spacing:.14em;text-transform:uppercase}
 #menu.settings .sheet .row{order:var(--o,50);grid-column:auto!important;gap:10px!important;min-height:50px}
 #menu.settings[data-group="flying"] .row:is([data-set="sound"],[data-set="picture"]),#menu.settings[data-group="sound"] .row:not([data-set="sound"]),#menu.settings[data-group="picture"] .row:not([data-set="picture"]){display:none}
@@ -374,7 +374,7 @@ body.film .tools,.flying.film .tools{opacity:0;pointer-events:none;transition:no
 #menu.settings .sheet .seg button{min-width:46px;padding:0 10px}
 #menu.settings #row-comfort .seg button{padding:0 7px;min-width:44px}
 #menu.settings #set-reset:disabled{color:var(--ink-dim);border-color:transparent;background:none}
-@media (orientation:portrait) and (max-height:900px){#menu.settings .sheet{gap:6px;min-height:430px}#menu.settings .sheet .btns{margin-top:auto}}
+@media (orientation:portrait) and (max-height:900px){#menu.settings .sheet{gap:6px;min-height:430px}#menu.settings .sheet .btns{margin-top:auto}#menu.settings .sheet .btns .wide{letter-spacing:.1em}}
 /* How to fly: one list each for touch, controller and keys */
 #help{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(10,15,22,.72);padding:var(--gt) var(--gr) var(--gb) var(--gl);overflow:auto}
 #help .sheet{display:flex;width:min(760px,100%);gap:10px}
@@ -834,7 +834,7 @@ body.m-words #toast{visibility:hidden}
 .hg-traits i{font-style:normal;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim);margin-right:2px}
 .hg-bars{flex:none;display:grid;grid-template-columns:1fr;gap:2px}
 .hg-bars div{display:flex;align-items:center;gap:6px;font-size:9px;line-height:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim)}
-.hg-bars span{flex:0 0 44px}
+.hg-bars span{flex:0 0 44px;letter-spacing:.06em}
 .hg-bars em{flex:0 0 30px;font-style:normal;font-size:10px;letter-spacing:0;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink-dim)}
 .hg-bars em[hidden]{display:none}
 .hg-bars div[data-by="more"] em{color:#8fd6a4}.hg-bars div[data-by="less"] em{color:#ff9a86}
@@ -845,10 +845,7 @@ body.m-words #toast{visibility:hidden}
 /* (on a short screen, a phone on its side, the line about the aircraft is said under the hangar's title, beside the
    aircraft itself, so that everything else about it shows without scrolling) */
 .hg-title .hg-cap{display:none;margin-top:8px;max-width:min(40vw,290px);font-size:12px;line-height:1.3;letter-spacing:.01em;text-transform:none;color:var(--ink)}
-@media (max-height:480px){.hg-title .hg-cap:not([hidden]){display:block}#hg-jet-about{display:none}.hg-detail{gap:3px}}
-/* what the aircraft on show is best at, in the large thin type, above the line about it */
-.hg-title .hg-best{margin-top:9px;max-width:min(40vw,290px);font-family:var(--display);font-weight:300;font-size:19px;line-height:1.1;letter-spacing:.03em;text-transform:none;color:var(--amber)}
-.hg-title .hg-best+.hg-cap{margin-top:3px}
+@media (max-height:480px){.hg-title .hg-cap:not([hidden]){display:block}#hg-jet-about{display:none}.hg-detail{gap:3px}#hangar .hg-bars{gap:1px}#hangar .hg-bars div{line-height:9px}.hg-traits{line-height:1.15}}
 /* the pilot's own card, on the Record tab: the badge, the grade, and how far to the next */
 .hg-career{display:grid;grid-template-columns:auto 1fr;gap:2px 11px;align-items:center;width:min(38vw,250px);margin-top:12px}
 .hg-career[hidden]{display:none}
@@ -882,6 +879,8 @@ body.m-words #toast{visibility:hidden}
    tall one): the trade against the one you fly, in a sentence, and what has been flown in it */
 #hg-jet-log{position:absolute;left:var(--gl);bottom:calc(var(--gb) + 52px);max-width:min(40vw,300px);pointer-events:none;font-size:11px;line-height:1.3;color:var(--ink);text-shadow:0 1px 8px rgba(0,0,0,.7)}
 #hg-jet-log p{margin:0}
+/* (what it is best at, in the large thin type, over what it gives away against yours) */
+#hg-jet-log .hg-best{margin-bottom:2px;font-family:var(--display);font-weight:300;font-size:18px;line-height:1.1;letter-spacing:.03em;color:var(--ink)}
 #hg-jet-log .hg-trade{margin-bottom:3px;font-size:12px;color:var(--amber)}
 #hg-jet-log i{font-style:normal;font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);margin-right:4px}
 /* the showroom: "Look closer" slides the panel and the words away, and the aircraft has the whole screen */
@@ -942,12 +941,12 @@ body.m-words #toast{visibility:hidden}
 @media (max-height:420px){.hg-rows{row-gap:0}.hg-rows p{line-height:1.18}.hg-rows p[data-kind="head"]{margin-top:2px}#hg-page .hg-about{line-height:1.2}}
 </style>
 <section id="hangar" hidden>
-  <div class="hg-title"><h2>Hangar</h2><p>Credits<b id="hg-credits">0</b></p><p id="hg-hint">Drag to turn the jet</p><p class="hg-best" id="hg-jet-best" hidden></p><p class="hg-cap" id="hg-jet-cap" hidden></p><div class="hg-career" id="hg-career" hidden><span id="ca-badge"></span><div><b id="ca-name"></b><i><u id="ca-bar"></u></i></div><p id="ca-next"></p></div><p class="hg-note" id="hg-note" aria-live="polite" hidden></p></div>
+  <div class="hg-title"><h2>Hangar</h2><p>Credits<b id="hg-credits">0</b></p><p id="hg-hint">Drag to turn the jet</p><p class="hg-cap" id="hg-jet-cap" hidden></p><div class="hg-career" id="hg-career" hidden><span id="ca-badge"></span><div><b id="ca-name"></b><i><u id="ca-bar"></u></i></div><p id="ca-next"></p></div><p class="hg-note" id="hg-note" aria-live="polite" hidden></p></div>
   <!-- (before the panel in the page, so that while the panel is away Circle and Escape find this button first) -->
   <button id="hg-look" aria-pressed="false">Look closer</button>
   <!-- the showroom's fixed looks: shown beside that button while the aircraft has the screen -->
   <div id="hg-looks" hidden><button data-look="nose" aria-pressed="false">Nose</button><button data-look="cockpit" aria-pressed="false">Cockpit</button><button data-look="tail" aria-pressed="false">Tail</button><button data-look="above" aria-pressed="false">Above</button><button data-look="wheels" aria-pressed="false">Wheels</button><button id="hg-move" aria-pressed="false" hidden>Move</button><p id="hg-moved" aria-live="polite" hidden></p></div>
-  <div id="hg-jet-log" hidden><p class="hg-trade" id="hg-jet-trade" hidden></p><p><i>Flown</i><span id="hg-jet-flown"></span></p></div>
+  <div id="hg-jet-log" hidden><p class="hg-best" id="hg-jet-best"></p><p class="hg-trade" id="hg-jet-trade" hidden></p><p><i>Flown</i><span id="hg-jet-flown"></span></p></div>
   <div class="sheet" role="dialog" aria-label="Hangar">
     <div class="seg" id="hg-tabs"><button data-hg-tab="jets" aria-pressed="false">Jets</button><button data-hg-tab="paint" aria-pressed="true">Paint</button><button data-hg-tab="upgrades" aria-pressed="false">Upgrades</button><button data-hg-tab="loadout" aria-pressed="false" hidden>Loadout</button><button data-hg-tab="record" aria-pressed="false">Record</button></div>
     <div class="hg-body" id="hg-paint">

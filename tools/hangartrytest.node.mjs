@@ -629,7 +629,7 @@ const fly = secs => { game.time += secs; };
   game.begin(); check('taking off puts the card away, and it does not come back', !up('rise')); game.end(); emit('frame', 1); emit('frame', 1); check('...not when the next flight is over either', !up('rise'));
   if (up('sortie')) $('sortie').click();
   H.open({ tab: 'record' });
-  check('the Record tab carries the pilot\'s own card', up('hg-career') && text('ca-name') === g.name && /to .*credits/.test(text('ca-next')), text('ca-next'));
+  check('the Record tab carries the pilot\'s own card', up('hg-career') && text('ca-name') === g.name && /more to .*credits/.test(text('ca-next')), text('ca-next'));
   H.close();
 }
 console.log(fails ? `${fails} checks FAILED` : 'all passed');
