@@ -62,7 +62,7 @@ export function installJam(game, { label, radio }) {
       label(g, line, Math.min(w - 52, Math.max(52, ax)), ay + (s > 0.5 ? -20 : 20));
     }
     // the radar (where hud.js says it is and as far as it reaches; from the pilot's seat it is a screen in the cockpit, and not drawn here)
-    if (hud.view !== 'cockpit') {
+    if (hud.view !== 'cockpit' && !hud.mapUp) {
       const { x: rx, y: ry, r: rr, range: RANGE } = hud.radar, f = game.flight;
       const fx = -Math.sin(f.heading), fz = -Math.cos(f.heading), dx = J.pos.x - f.pos.x, dz = J.pos.z - f.pos.z;
       const jx = (dx * -fz + dz * fx) / RANGE, jy = -(dx * fx + dz * fz) / RANGE, a = Math.atan2(jy, jx), far = Math.min(0.94, Math.hypot(jx, jy));

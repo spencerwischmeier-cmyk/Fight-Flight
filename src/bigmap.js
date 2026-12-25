@@ -36,7 +36,7 @@ export function installMap(game, { label }) {
 
   on('hud', hud => {
     if (!up() || combat.player.dead || !hud._plan || hud.word === 'MISSILE') { shown = false; hud.mapUp = false; return; }          // (a missile on its way comes before a map)
-    const g = hud.g, W = hud.w, H = hud.h, f = game.flight, P = f.pos, R = Math.min(W, H) * (W > H ? 0.41 : 0.44), x = W / 2, y = W > H ? H / 2 : H * 0.44;
+    const g = hud.g, W = hud.w, H = hud.h, f = game.flight, P = f.pos, R = W > H ? Math.min(H * 0.41, W * 0.205) : W * 0.44, x = W / 2, y = W > H ? H / 2 : H * 0.44;
     const off = p => Math.hypot(hud.lap(p.x - P.x), hud.lap(p.z - P.z));
     if (!shown) {          // (how far it reaches is settled as it comes up, and stays)
       ds.length = 0;

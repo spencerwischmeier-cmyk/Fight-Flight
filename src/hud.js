@@ -591,7 +591,7 @@ export class Hud {
     // a big enemy's health: at the foot beside the radar on a wide screen, above the thumbs on a tall one (src/fortress.js)
     this.boss.w = tall ? 150 : 112; this.boss.x = tall ? W / 2 - 75 : S.x - rr - 16 - this.boss.w; this.boss.y = tall ? (seat ? H * 0.608 : H - 296) : H - 26;          // (from the seat upright: on the coaming, over the screens)
     this._reach(game, flight, now);
-    if (!seat) this._plan(game, flight, now, S.x, S.y, rr, S.range, false);              // from the pilot's seat, the left-hand screen is the radar
+    if (!seat && !this.mapUp) this._plan(game, flight, now, S.x, S.y, rr, S.range, false);              // from the pilot's seat, the left-hand screen is the radar
   }
 
   // What the display asks of the page, written only when it changes: how full the damage bar is, whether speed and height
