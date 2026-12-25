@@ -17,7 +17,7 @@ const { game } = await import('../src/game.js');
 const { Atmosphere } = await import('../src/atmosphere.js');
 const { World } = await import('../src/world.js');
 const { FINAL_FRAG } = await import('../src/shaders.js');
-const { gradeFor } = await import('../src/grade.js');
+const { gradeFor, overSnow } = await import('../src/grade.js');
 const scenery = await import('../src/scenery.js');
 
 const renderer = { setRenderTarget() {}, render() {}, clear() {}, setClearColor() {}, readRenderTargetPixels(t, x, y, a, b, to) { to.fill(128); } };
@@ -81,7 +81,7 @@ for (const v of views) {
   const tri = draws.reduce((s, d) => s + (d.name === 'backdrop' || d.points ? 0 : d.count / 3 * (d.inst || 1)), 0);
   console.log(`${v.sky ?? 'dusk'}: ${draws.length - 1} draw calls, ${Math.round(tri)} triangles (${draws.filter(d => d.name !== 'backdrop').map(d => d.name).join(', ')})`);
   for (const d of draws) for (const [k, x] of Object.entries(v.set ?? {})) if (d.uniforms[k]) d.uniforms[k] = x === null ? { none: 1 } : [x].flat();      // (null: an empty texture)
-  const G = gradeFor(v.sky ?? 'dusk');
+  const G = overSnow(gradeFor(v.sky ?? 'dusk'), v.snow ?? 0);      // ("snow": 1 is the grade over the cold north)
   frames.push({ grade: { uExposure: [G.exposure], uCurve: [G.black, G.power, G.s[0], G.s[1]], uShade: G.shade, uLight: G.light, uSat: [G.sat], uCorner: [G.corner], uSharp: [0] }, draws, view: cam.matrixWorldInverse.toArray(), proj: cam.projectionMatrix.toArray(), cam: cam.position.toArray(), time: t });
 }
 writeFileSync(dir + 'scene.json', JSON.stringify({ w: W, h: H, cols: +cols, out, final: FINAL_FRAG, frames }));

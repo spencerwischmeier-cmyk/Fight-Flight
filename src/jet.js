@@ -13,7 +13,7 @@ import { Hurt, hurtSpots, HURT_PARS, HURT, HURT_ROUGH, HURT_METAL } from './jet-
 import { Tally } from './jet-tally.js';
 import { gunPlan } from './jet-mount.js';
 import { SHEET, finishSkin, paintJet, paintCanopy, paintNozzle, runSteps } from './jet-paint.js';
-import { gradeFor } from './grade.js';
+import { gradeFor, overSnow } from './grade.js';
 import { Moment } from './moment.js';
 import { gradeBetween } from './sky-grade.js';
 import { makePlume, dressPlume, setPlume, Burner, engineOf } from './plume.js';
@@ -1485,6 +1485,18 @@ export class Jet {
     return this.skyEnv;
   }
 
+  // The cold north (game.scenery.north): how near the camera is, for the grade (0 from 15 km out, 1 from 7; less from high up, where
+  // it is a white patch in a blue picture), and how white it is under the jet. Asked four times a second.
+  _snow(north, pos, eye) {
+    this.snowNear = this.snowUnder = 0; if (!north) return;
+    const off = (p, W = 65536) => { const x = p.x - north.x, z = p.z - north.z; return Math.hypot(x - W * Math.round(x / W), z - W * Math.round(z / W)); };
+    const S = THREE.MathUtils.smoothstep, d = off(eye);
+    this.snowNear = (1 - S(d, 7000, 15000)) * (1 - 0.7 * S(eye.y, 3000, 9000));
+    this.snowUnder = (1 - S(off(pos), 4600, 7500)) * (this.groundY > 1 ? 0.9 : 0.3) * Math.min(1, 2500 / Math.max(pos.y, 1));
+    if (Math.abs(d - (this.snowOff ?? 1e9)) > 4000) this.snowy = this.snowNear;      // (put down there, not flown: no change to watch)
+    this.snowOff = d;
+  }
+
   // Draws the jet on top of the scenery already in world.hdr. `inside` is the view from the pilot's seat.
   render(renderer, camera, world, visible = true, inside = false) {
     const pos = this.group.position, a = this.atmo.ambSky, hz = this.atmo.ambHorizon, studio = this.studio;
@@ -1575,15 +1587,18 @@ export class Jet {
     this.dark = dark;
     // light from below: what the ground under the jet sends up (asked for four times a second, eased), and what a cloud
     // deck would (the probe says how much of one is there: BELOW_LIGHT)
-    if (!studio && (this.groundIn = (this.groundIn ?? 0) - 1) < 0) { this.groundIn = 15; this.groundY = game.scenery?.heightAt?.(pos.x, pos.z) ?? 0; this.overLand = this.groundY > 1 ? Math.min(1, 2500 / Math.max(pos.y, 1)) : 0; }
+    if (!studio && (this.groundIn = (this.groundIn ?? 0) - 1) < 0) { this.groundIn = 15; this.groundY = game.scenery?.heightAt?.(pos.x, pos.z) ?? 0; this.overLand = this.groundY > 1 ? Math.min(1, 2500 / Math.max(pos.y, 1)) : 0; this._snow(game.scenery?.north, pos, camera.position); }
     this.landLit = (this.landLit ?? 0) + ((this.overLand ?? 0) - (this.landLit ?? 0)) * 0.05;
     const up = Math.max(0.06, this.atmo.sunDir.y), lit = studio ? 0 : 1, below = k => lit * (e[k] * up + a[k] * 3);
     this.shared.uDeck.value.set(below(0), below(1), below(2)).multiplyScalar(0.62);
-    this.shared.uGround.value.set(below(0) * 0.15, below(1) * 0.15, below(2) * 0.08).multiplyScalar(this.landLit);
+    // (snow sends up four times what green land does, and white: over it the belly is lit as over a cloud deck; drift ice, a third of that)
+    const white = this.snowLit = (this.snowLit ?? 0) + ((this.snowUnder ?? 0) - (this.snowLit ?? 0)) * 0.05, green = Math.max(0, this.landLit - white);
+    this.shared.uGround.value.set(below(0) * (0.15 * green + 0.60 * white), below(1) * (0.15 * green + 0.63 * white), below(2) * (0.08 * green + 0.68 * white));
+    this.snowy = studio ? 0 : (this.snowy ?? 0) + THREE.MathUtils.clamp((this.snowNear ?? 0) - (this.snowy ?? 0), -0.01, 0.01);      // (the grade comes over in about two seconds at the most sudden)
     // How much of the sun and the sky the paint gives back, and the picture's grade, both by the sky (src/grade.js)
     const look = studio ? 'studio' : game.scenery?.sky ?? 'dusk';
     const grade = turning ? gradeBetween(turning) : gradeFor(look); this.day.value.fromArray(grade.day); this.farDay.value.copy(this.day.value).multiplyScalar(grade.others);
-    game.post?.look?.(turning ? gradeBetween(turning, inside) : look, inside && !studio);
+    game.post?.look?.(turning || this.snowy > 0 ? overSnow(turning ? gradeBetween(turning, inside) : gradeFor(look, inside), this.snowy, inside) : look, inside && !studio);
     const steps = world.qualityName === 'smooth' ? 7 : 10;                     // (fewer steps through the fire where the phone asks for less work)
     for (const f of this.flames) { const u = f.material.uniforms; u.uSteps.value = steps; u.uGain.value = 1.3 - 0.3 * Math.min(1, dark * 1.4); u.uAir.value.set(a[0] * 1.6 + e[0] * 0.05, a[1] * 1.6 + e[1] * 0.05, a[2] * 1.6 + e[2] * 0.05); }
     this.lamps.visible = (dark > 0.01 || this.landingOn > 0) && !inside;      // (the landing lamp is lit by day too)

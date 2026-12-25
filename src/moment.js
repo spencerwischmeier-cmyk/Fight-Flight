@@ -23,6 +23,16 @@ vec3 momentLand(vec3 p, vec3 n) {
   if (uMoBc.x > 0.0) { vec3 d = uMoB.xyz - p; float l2 = dot(d, d) + 1.0; e += uMoBc * (max(dot(n, d), 0.0) / (sqrt(l2) * (l2 + uMoB.w))); }
   return e;
 }`;
+// Snow in the sun and out of it (the cold north; src/scenery.js calls it in place of the ground's plain light). Snow lets light in
+// and gives it back a little way off: no hard line between lit and dark, a low sun's red held on the tips, and blue wherever only the
+// sky reaches (of what goes in, red is lost first). Sums only, on numbers the ground has already worked out.
+export const SNOW_LIGHT = /* glsl */`
+vec3 snowLight(vec3 alb, float snow, float nl, vec3 sunE, float sun, vec3 amb, float open, float high) {
+  float soft = max((nl + 0.20) / 1.20, 0.0), lit = sun * mix(max(nl, 0.0), soft, snow), low = clamp(1.6 - 2.2 * sunE.b / max(sunE.r, 1e-3), 0.0, 1.0);      // (low: how red the sun is)
+  vec3 blue = mix(vec3(1.0), vec3(0.80, 0.98, 1.24), snow * clamp(1.1 - 1.6 * lit, 0.0, 1.0) * smoothstep(1.0, 5.0, sunE.r));
+  float drift = mix(1.0, min(alb.g * 1.45, 1.0), snow * 0.85);      // (in the full sun the wind's ridges have to show, or a slope is a white sheet)
+  return alb * (sunE * (lit * drift * 0.3183 * (1.0 + snow * low * (0.9 + 2.4 * high))) + amb * blue * mix(1.0, 0.80 + 0.20 * open, snow));
+}`;
 // The sea: a fire's own glitter road, as wide as the waves make it, and a little light back up out of the water.
 export const MOMENT_SEA = MOMENT_PARS + /* glsl */`
 vec3 momentOne(vec4 a, vec3 c, vec3 p, vec3 n, vec3 v, float var, vec3 water, float stain) {

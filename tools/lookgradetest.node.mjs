@@ -2,7 +2,7 @@
 // sensible numbers, the shader is handed everything it asks for, and the grade follows the sky and the seat.
 import * as THREE from 'three';
 import { SKY_NAMES } from '../src/sky.js';
-import { GRADES, gradeFor } from '../src/grade.js';
+import { GRADES, gradeFor, overSnow } from '../src/grade.js';
 import { FINAL_FRAG, BLOOM_DOWN_FRAG, BLOOM_UP_FRAG } from '../src/shaders.js';
 import { Post } from '../src/post.js';
 let failed = 0; const check = (what, ok, extra = '') => { if (!ok) failed++; console.log(`${ok ? 'PASS' : 'FAIL'} ${what}${extra ? ' (' + extra + ')' : ''}`); };
@@ -14,6 +14,11 @@ for (const k of [...SKY_NAMES, 'studio']) {
   // the curve must never turn back on itself: more light is never darker
   const S = x => x + (g.s[0] + (g.s[1] - g.s[0]) * x) * x * (1 - x) * (2 * x - 1); let up = true; for (let i = 1; i <= 200; i++) if (S(i / 200) < S((i - 1) / 200) - 1e-9) up = false;
   check(`${k}: brighter stays brighter`, up);
+}
+for (const k of SKY_NAMES) {      // over the cold north: a part of the way by nearness, in steps nobody sees, and never a curve that turns back
+  const g = GRADES[k], one = overSnow(g, 1); let most = 0; for (let i = 1; i <= 50; i++) most = Math.max(most, Math.abs(overSnow(g, i / 50).exposure / overSnow(g, (i - 1) / 50).exposure - 1));
+  const S = x => x + (one.s[0] + (one.s[1] - one.s[0]) * x) * x * (1 - x) * (2 * x - 1); let up = true; for (let i = 1; i <= 200; i++) if (S(i / 200) < S((i - 1) / 200) - 1e-9) up = false;
+  check(`${k}: over snow no jump, and brighter stays brighter`, most < 0.005 && up && overSnow(g, 0) === g && overSnow(g, 0.5) === overSnow(g, 0.503));
 }
 check('an unknown sky gets a grade', gradeFor('nothing') === GRADES.dusk);
 const target = []; const renderer = { extensions: { has: () => false }, setRenderTarget: t => target.push(t), render() {}, autoClear: false, getContext: () => ({}), clear() {} };
