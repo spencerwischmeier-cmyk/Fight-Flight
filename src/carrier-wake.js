@@ -94,7 +94,7 @@ void main() {
 const WHITE = { value: new THREE.Vector3(0.7, 0.7, 0.7) };
 export function foamLight() {
   const u = game.world?.bgPass?.u; if (!u?.uSunE || !u.uAmbSky) return WHITE.value; const y = 0.03 + 0.25 * Math.max(0, u.uSunDir?.value.y ?? game.atmo?.sunDir?.y ?? 0.5);
-  return WHITE.value.copy(u.uAmbSky.value).multiplyScalar(1.5).addScaledVector(u.uSunE.value, y).multiplyScalar(0.92).addScalar(0.004);
+  return WHITE.value.copy(u.uAmbSky.value).multiplyScalar(1.5).addScaledVector(u.uSunE.value, y).multiplyScalar(0.76).addScalar(0.004);
 }
 export function wakeMaterial(far) {
   return new THREE.ShaderMaterial({ uniforms: { ...far, uWhite: WHITE, uWay: { value: Array.from({ length: MOST }, () => new THREE.Vector3(0, 12, 1)) } }, vertexShader: WAKE_VERT, fragmentShader: WAKE_FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide });
@@ -160,7 +160,7 @@ export function shipWake(far, b, L, stem, long) {
 // The wakes of a fleet of small ships, up to MOST of them, in one mesh laid out in the world. Every frame: begin(), then
 // add(ship, x, z, heading, speed, [half her breadth, length, z of the stem, how far astern]) for each, then finish().
 export function fleetWake(far) {
-  const VERTS = 200, INDEX = 400, g = new THREE.BufferGeometry(), dyn = (n, k) => new THREE.BufferAttribute(new Float32Array(MOST * VERTS * k), k).setUsage(n);
+  const VERTS = 200, INDEX = 540, g = new THREE.BufferGeometry(), dyn = (n, k) => new THREE.BufferAttribute(new Float32Array(MOST * VERTS * k), k).setUsage(n);
   const pos = dyn(THREE.DynamicDrawUsage, 3), sea = dyn(THREE.StaticDrawUsage, 4), of = dyn(THREE.StaticDrawUsage, 2), idx = new THREE.BufferAttribute(new Uint16Array(MOST * INDEX), 1);
   g.setAttribute('position', pos); g.setAttribute('aSea', sea); g.setAttribute('aOf', of); g.setIndex(idx); g.setDrawRange(0, 0);
   const w = new THREE.Mesh(g, wakeMaterial(far)), shapes = new Map(), slot = new Array(MOST).fill(null), ways = new Map(); let n = 0, frame = 0;
