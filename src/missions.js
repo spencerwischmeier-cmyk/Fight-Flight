@@ -8,7 +8,7 @@ import { MISSIONS, KINDS } from './mission-data.js';
 import { LINES, CLOSING } from './mission-lines.js';
 import { MissionRun, LEVELS, SHIP, limits, leakWords, hasShips, hasSites, placeBy, levelSpot, wrap, score, rank, clock, km, readSaved, mergeBest, listFor, campaign as sumUp, fit } from './mission-logic.js';
 
-import { COURSES, ORDER, CourseRun, courseFor, fliesFor, built, isBuilt, asks, total, aims, medalFor, nextMedal, readProving, mergeProving } from './mission-proving.js';
+import { COURSES, ORDER, CourseRun, courseFor, fliesFor, built, isBuilt, asks, total, aims, medalFor, nextMedal, forLevel, keyFor, readProving, mergeProving } from './mission-proving.js';
 import { Gates } from './mission-gates.js';
 import { Convoy, Line } from './mission-convoy.js';
 import { Watch, BEAM, sleep, wake } from './mission-low.js';
@@ -67,9 +67,10 @@ const line = { who: undefined, text: undefined, pri: 6, wait: 0, ttl: 9, every: 
 
 // Say a radio line by its key. Ours carry their speaker and words (src/mission-lines.js), so one with no recording
 // yet is still shown on screen; the older recorded ones are found by the sound itself.
-function say(key, pri = 6, wait = 0, ttl = 9) {
+function say(key, pri = 6, wait = 0, ttl = 9, every = 3) {
+  if (!key) return false;
   const l = LINES[key];
-  line.who = l?.who; line.text = l?.text; line.pri = pri; line.wait = wait; line.ttl = ttl;
+  line.who = l?.who; line.text = l?.text; line.pri = pri; line.wait = wait; line.ttl = ttl; line.every = every;
   return game.sound?.say?.(key, line) ?? false;
 }
 // The difficulty level the arsenal is set to, by name.
@@ -143,7 +144,7 @@ const io = {
     const put = c.spawnSites(list);
     put.forEach((e, i) => {
       const t = g.sites[i], q = list[i];
-      targets.push(e); plots.set(e, { kind: t.kind, x: q.x - ox, z: q.z - oz, post: t.post, exact: true });
+      targets.push(e); plots.set(e, { kind: t.kind, x: q.x - ox, z: q.z - oz, post: t.post, exact: true, beside: t.beside });
       if (!watch) return;
       if (!awake.has(t.post)) sleep(e);                    // (a low run: every post sleeps until its radar finds the jet, or something of it is hit)
       if (e.kind === 'radar') dishes.push({ e, post: t.post, x: 0, z: 0, live: true, clear: false });
@@ -273,7 +274,7 @@ function mark() {
   const ph = run?.mission.low ? run.mission.phases[Math.max(0, run.phase)] : null;
   if (ph) {        // a low run points at the next turn of the way in, then at the place itself
     const f = game.flight?.pos, near = v => f && Math.hypot(wrap(goal.x + v.x - f.x), wrap(goal.z + v.z - f.z)) < (v.near ?? 1500);
-    while (ph.via && via < ph.via.length && near(ph.via[via])) via++;
+    while (ph.via && via < ph.via.length && near(ph.via[via])) if (ph.via[++via]?.say) say(ph.via[via].say, 5, 0.5, 8);
     const to = ph.via?.[via] ?? ph.to, k = markPool[0], was = k.name;
     k.x = goal.x + to.x; k.y = to.y ?? 60; k.z = goal.z + to.z; k.name = to.name;
     marks[0] = k;
@@ -317,13 +318,19 @@ function clearLine(r) {
   return !c.landBetween?.(_dish, c.player.pos);
 }
 let beamT = 0;             // seconds until "in the beam" may be said again
+let nearly = false, nameT = 0;       // a radar nearly had the jet; seconds until the names on the display are shared out again
+// The music for the part being flown ('low', 'boss'; null: the usual), where the sound has moods. Said only when it changes.
+let moodNow = null;
+function mood(m) { if (m === moodNow) return; moodNow = m; game.sound?.setMood?.(m); }
 function lowTick(dt) {
   const f = game.flight, P = game.combat.player, y = f.agl ?? f.pos.y;
   if (P.dead) watch.rest = Math.max(watch.rest, 10);
   for (const r of dishes) { r.live = r.e.alive && r.e.kind === 'radar' && !awake.has(r.post); r.x = r.e.pos.x - f.pos.x; r.z = r.e.pos.z - f.pos.z; }
   for (const e of targets) if (e.hp < e.maxHp) { const p = plots.get(e)?.post; if (wakePost(p)) io.notice({ kind: 'bad', toast: 'That woke them: guns ahead' }); }
-  const was = watch.m, by = watch.update(dt, y, dishes);
+  const was = watch.m, by = watch.update(dt, y, dishes), calls = run.mission.calls ?? {};
   beamT -= dt;
+  mood(awake.size ? null : 'low');                         // (the quiet music while nobody has found him)
+  if ((nameT -= dt) <= 0) { nameT = 0.5; nameNear(); for (const e of targets) if (plots.get(e)?.beside) e.plain = true; }       // (three tanks side by side want one name)
   if (by) {
     wakePost(by.post);
     run.spotted();
@@ -332,9 +339,10 @@ function lowTick(dt) {
     const ch = run.mission.low.chase;
     if (ch && chased < (ch.most ?? 2)) { io.spawn({ ...ch, bearing: ch.bearings[chased % ch.bearings.length] }); chased++; }
   } else if (watch.in && watch.m > 0.08) {
-    if (beamT <= 0) { beamT = 9; game.toast?.(watch.above ? `Radar has you: get under ${BEAM.high} m` : 'In a radar beam: get out of the ring', 'bad'); }
+    if (beamT <= 0) { beamT = 9; game.toast?.(watch.above ? `Radar has you: get under ${BEAM.high} m` : 'In a radar beam: get out of the ring', 'bad'); say(watch.above ? calls.high : calls.beam, 5, 0.3, 4); nearly = true; }
     if (Math.floor(watch.m * 5) > Math.floor(was * 5)) game.sound?.beep?.(520 + 420 * watch.m, 0.06, 0.1);        // (it rises as they make up their minds)
-  }
+    if (watch.m > 0.45) nearly = true;
+  } else if (nearly && !watch.in && watch.m < 0.3) { nearly = false; if (was > 0 && !awake.size) say(calls.missed, 4, 0.5, 5); }        // (that was close: an enemy wonders what went by)
   // height and how sure they are, on the readout: written when the ten metres, or the twentieth, change
   const m = Math.round(Math.min(y, 9990) / 10) * 10, live = dishes.some(r => r.live), lvl = Math.round(watch.m * 20);
   if (m !== shown.high) { shown.high = m; ui.lowHigh.textContent = `${m} m`; }
@@ -364,7 +372,7 @@ function drawBeams(hud) {
 // The place this mission is about, and where the player starts from: out to sea, pointing at it. The place is the
 // scenery's base when the mission names the island the base is on, or else the middle of the island named.
 function place(m, back = null) {
-  drove = null; watch = null; dishes.length = 0; plots.clear(); awake.clear(); chased = 0; via = 0;
+  drove = null; watch = null; dishes.length = 0; plots.clear(); awake.clear(); chased = 0; via = 0; beamT = 0; nearly = false;
   goal = null; bombers.length = 0; cargo.length = 0; targets.length = 0; marks.length = 0; mates.length = 0;
   if (!m.goal) return;
   const b = game.scenery?.base, isle = game.scenery?.islands?.find?.(i => i.name === m.goal.island);
@@ -375,8 +383,8 @@ function place(m, back = null) {
   if (m.low) { watch = new Watch(clearLine, levelNow()); watch.rest = 3; }
   // the transports set out from the start of their line (or from where they had got to), and the player beside them
   if (m.convoy && f) {
-    const was = back?.keep?.convoy ?? null, L = new Line(m.convoy, goal, was?.along ?? 0), p = L.place(0, -700, spot);
-    setOff(p.x - L.uz * 340, m.convoy.height + 250, p.z + L.ux * 340, L.ux, L.uz);
+    const was = back?.keep?.convoy ?? null, L = new Line(m.convoy, goal, was?.along ?? 0), p = L.place(0, -2300, spot);       // (well behind and a little above, so all three are in front of him as it begins)
+    setOff(p.x - L.uz * 120, m.convoy.height + 160, p.z + L.ux * 120, L.ux, L.uz);
     drove = new Convoy(game.combat, f, m.convoy, goal, was);
     return;
   }
@@ -425,8 +433,9 @@ function ringsUp() {
 const secs = t => `${(+t).toFixed(1)} s`;
 const START_SPEED = 280;        // metres a second at the start of every proving flight, whatever was flown before
 function beginCourse(k) {
-  const c = COURSES[built(k)], f = game.flight;
-  lap = new CourseRun(c, levelNow());
+  const f = game.flight;
+  lap = new CourseRun(COURSES[built(k)], levelNow());
+  const c = lap.course;
   result = null; proved = null; moment = 0; told = null; goal = null; marks.length = 0;
   // every flight of a course begins the same way: the same place, the same heading, the same speed
   if (f) { f.pos.set(c.start.x, c.start.y, c.start.z); f.heading = c.start.heading; f.levelOut(); f.speed = START_SPEED; f.boost = 0; }
@@ -439,8 +448,7 @@ function beginCourse(k) {
   if (ui.enemiesRow) ui.enemiesRow.hidden = true;
   // what the course asks, in the middle of the screen for the run-in (the clock has not started)
   ui.banner.firstChild.textContent = c.name;
-  // (round 8: a course measured on Normal is flown for a time, not a medal, at the other levels)
-  ui.banner.lastChild.textContent = `${total(c)} ${aims(c) ? 'targets' : 'gates'}${c.bank ? ' · on your side' : ''} · ${lap.ranked ? 'gold ' + secs(c.medals.gold) : 'timed only on ' + levelWord(lap.level)}`;
+  ui.banner.lastChild.textContent = `${total(c)} ${aims(c) ? 'targets' : 'gates'}${c.bank ? ' · on your side' : ''} · gold ${secs(c.medals.gold)}${c.levels && lap.level !== 'normal' ? ' on ' + levelWord(lap.level) : ''}`;
   // (set lower and smaller than the words at the end, so the first ring ahead is not hidden behind them)
   ui.banner.classList.remove('lost'); ui.banner.classList.add('intro'); ui.banner.hidden = false;
   intro = 5; wordsUp(true);
@@ -535,21 +543,22 @@ function courseTick(dt) {
   if (!lap.over) return;
   // over: keep the quickest time for this aircraft, say how it went, and hold the moment before the end card
   const r = lap.result, c = lap.course, flown = game.progress?.airframe, jet = flown?.id ?? null;
-  let fresh = false, best = jet ? readProving(game.store.get(PROVE, ''))[jet]?.[c.id] ?? null : null;
-  // (a time flown off the level the medals are for is shown and not kept: kept, it would read as a medal)
-  if (r.won && jet && !r.unranked) { const next = mergeProving(readProving(game.store.get(PROVE, '')), jet, c.id, r.time); fresh = next.fresh; best = next[jet][c.id]; game.store.set(PROVE, JSON.stringify(next)); }
+  // (a course that is different at each level keeps a best time for each: keyFor)
+  const key = keyFor(COURSES[c.id], lap.level);
+  let fresh = false, best = jet ? readProving(game.store.get(PROVE, ''))[jet]?.[key] ?? null : null;
+  if (r.won && jet) { const next = mergeProving(readProving(game.store.get(PROVE, '')), jet, key, r.time); fresh = next.fresh; best = next[jet][key]; game.store.set(PROVE, JSON.stringify(next)); }
   proved = { course: c.id, ...r, fresh, best, jet, name: flown?.short ?? flown?.name ?? null };
   gate();
   rings?.hide();
   if (intro > 0) wordsDown();
   ui.banner.firstChild.textContent = r.won ? 'Course complete' : 'Out of time';
-  ui.banner.lastChild.textContent = r.won ? `${c.name} · ${secs(r.time)}${r.unranked ? ' · no medal on ' + levelWord(r.unranked) : r.medal ? ' · ' + r.medal : ''}${fresh ? ' · new best' : ''}` : `${r.gates} of ${total(c)} ${aims(c) ? 'targets' : 'gates'}`;
+  ui.banner.lastChild.textContent = r.won ? `${c.name} · ${secs(r.time)}${r.medal ? ' · ' + r.medal : ''}${fresh ? ' · new best' : ''}` : `${r.gates} of ${total(c)} ${aims(c) ? 'targets' : 'gates'}`;
   ui.banner.classList.toggle('lost', !r.won); ui.banner.classList.remove('intro');
   ui.banner.hidden = false;
   moment = 2.6;
   game.sound?.sting?.(r.won ? 'win' : 'lose');
   say(!r.won ? 'pLate' : r.medal === 'Gold' ? 'pGold' : 'pDone', 8, 0.4, 6);       // (Sundial's word on it: shown as words until recorded)
-  emit('proving:end', { course: c.id, won: r.won, time: r.time, medal: r.medal, gates: r.gates, faults: r.faults, added: r.added, jet, level: lap.level, unranked: r.unranked });
+  emit('proving:end', { course: c.id, won: r.won, time: r.time, medal: r.medal, gates: r.gates, faults: r.faults, added: r.added, jet, level: lap.level });
 }
 
 // ---- the proving card: before a flight it says what the course asks; after one, how it went
@@ -557,7 +566,8 @@ function courseTick(dt) {
 function showProve(kind, done = null) {
   const flown = game.progress?.airframe, mine = courseFor(flown), k = kind ?? carded ? built(kind ?? carded) : fliesFor(flown);
   if (!k) return false;
-  const c = COURSES[k], who = flown?.short ?? flown?.name ?? null, best = flown?.id ? readProving(game.store.get(PROVE, ''))[flown.id]?.[k] ?? null : null;
+  // (at the level that is set, or the one the flight just flown went by)
+  const lv = done?.level ?? levelNow(), c = forLevel(COURSES[k], lv), who = flown?.short ?? flown?.name ?? null, best = flown?.id ? readProving(game.store.get(PROVE, ''))[flown.id]?.[keyFor(COURSES[k], lv)] ?? null : null;
   carded = k;
   ui.pvSub.textContent = `Proving flight${who ? ' · ' + who : ''}`;
   ui.pvName.textContent = !done ? c.name : done.won ? 'Course complete' : 'Out of time';
@@ -569,18 +579,18 @@ function showProve(kind, done = null) {
     const up = done.won ? nextMedal(c, done.time) : null;
     ui.pvTime.textContent = done.won ? done.time.toFixed(1) : '–';
     const things = aims(c) ? 'targets' : 'gates';
-    ui.pvMedal.textContent = !done.won ? `${done.gates} of ${total(c)} ${things}` : done.unranked ? `No medal on ${levelWord(done.unranked)}` : done.medal ? `${done.medal} medal` : 'No medal';
-    ui.pvBest.textContent = !done.won || done.unranked ? (best ? `${who ?? 'Best'}: ${secs(best)}` : '') : done.fresh ? `A new best${who ? ' for the ' + who : ''}` : best && best < done.time ? `${who ? who + "'s best" : 'Best'}: ${secs(best)}` : `${who ? 'The ' + who + "'s first time here" : 'A first time'}`;
+    ui.pvMedal.textContent = !done.won ? `${done.gates} of ${total(c)} ${things}` : done.medal ? `${done.medal} medal` : 'No medal';
+    ui.pvBest.textContent = !done.won ? (best ? `${who ?? 'Best'}: ${secs(best)}` : '') : done.fresh ? `A new best${who ? ' for the ' + who : ''}` : best && best < done.time ? `${who ? who + "'s best" : 'Best'}: ${secs(best)}` : `${who ? 'The ' + who + "'s first time here" : 'A first time'}`;
     ui.pvWords.append(el('p', 'sub', c.name));
     if (done.faults) ui.pvWords.append(el('p', '', `${done.faults} ${done.faults === 1 ? 'gate' : 'gates'} flown too flat: ${done.faults * (c.penalty ?? 0)} seconds added.`));
     if (done.added > 0) ui.pvWords.append(el('p', '', `Damage taken added ${secs(done.added)}.`));
-    ui.pvWords.append(el('p', '', !done.won ? `Out of time after ${done.gates} of ${total(c)} ${things}. The clock allows ${c.limit} seconds.` : done.unranked ? `Flown on ${levelWord(done.unranked)}, so this time is not kept. The medal times are for ${levelWord(c.measured)}.` : up ? `${up.name} takes ${secs(up.time)}: ${secs(done.time - up.time)} to find.` : 'Gold. Nothing quicker to prove here.'));
+    ui.pvWords.append(el('p', '', !done.won ? `Out of time after ${done.gates} of ${total(c)} ${things}. The clock allows ${c.limit} seconds.` : up ? `${up.name} takes ${secs(up.time)}: ${secs(done.time - up.time)} to find.` : 'Gold. Nothing quicker to prove here.'));
   } else {
     ui.pvWords.append(el('p', '', c.blurb), ...asks(c).map(t => el('p', '', t)));
   }
   ui.pvNote.textContent = !who ? '' : k === mine ? `This is the ${who}'s own course: it is built for it.` : `The ${who}'s own course is the ${COURSES[mine].name}${isBuilt(mine) ? '' : ' (not built yet)'}.`;
-  // (round 8) a course of targets says what its medal times were measured on, and what a flight at another level is for
-  if (c.measured) ui.pvNote.textContent += `${ui.pvNote.textContent ? ' ' : ''}The medal times are for ${levelWord(c.measured)}${levelNow() === c.measured ? '.' : `: on ${levelWord(levelNow())} it is timed, with no medal.`}`;
+  // a course that is different at each level says which one these medal times are for
+  if (c.levels) ui.pvNote.textContent += `${ui.pvNote.textContent ? ' ' : ''}These are the medal times for ${levelWord(lv)}.`;
   ui.pvNote.hidden = !who;
   // the medal times, with the ones this aircraft holds
   ui.pvTable.textContent = '';
@@ -589,9 +599,9 @@ function showProve(kind, done = null) {
   // the four courses: this aircraft's own is marked, one not built yet cannot be picked
   ui.pvPicks.textContent = '';
   for (const id of ORDER) {
-    const o = COURSES[id], b = el('button', '', o.name), t = flown?.id ? readProving(game.store.get(PROVE, ''))[flown.id]?.[id] : null;
+    const o = COURSES[id], b = el('button', '', o.name), t = flown?.id ? readProving(game.store.get(PROVE, ''))[flown.id]?.[keyFor(COURSES[id], lv)] : null;
     b.dataset.course = id; b.disabled = !isBuilt(id); b.setAttribute('aria-pressed', String(id === k));
-    b.append(el('i', id === mine ? 'mine' : '', !isBuilt(id) ? 'Not built yet' : t != null ? `${medalFor(o, t) ?? 'No medal'} · ${secs(t)}` : id === mine ? 'Its own course' : 'Not flown'));
+    b.append(el('i', id === mine ? 'mine' : '', !isBuilt(id) ? 'Not built yet' : t != null ? `${medalFor(forLevel(o, lv), t) ?? 'No medal'} · ${secs(t)}` : id === mine ? 'Its own course' : 'Not flown'));
     ui.pvPicks.append(b);
   }
   ui.pvBack.textContent = from === 'hangar' && game.hangar?.open ? 'Hangar' : done ? 'Proving flights' : 'Missions';
@@ -630,7 +640,7 @@ function onBegin(opts) {
   place(m, back);
   run = new MissionRun(m, io, levelNow(), back);
   if (drove && !back) run.wards = drove.total;
-  if (back) { for (const p of back.keep?.awake ?? []) awake.add(p); chased = back.keep?.chased ?? 0; if (back.keep?.sites?.length) io.sites({ sites: back.keep.sites }); }
+  if (back) { say('mAgain', 6, 0.5, 6); for (const p of back.keep?.awake ?? []) awake.add(p); chased = back.keep?.chased ?? 0; if (back.keep?.sites?.length) io.sites({ sites: back.keep.sites }); }
   shown.goal = shown.count = shown.clock = shown.score = shown.leaks = null; shown.sec = shown.kills = -1; shown.high = shown.above = shown.live = shown.beam = null;
   put('goal', ui.goal, 'Stand by'); put('count', ui.count, '');
   ui.leakBox.hidden = !run.lim.leaks && !drove; ui.leakBox.classList.remove('late');
@@ -675,7 +685,7 @@ function onTick(dt) {
   const phase = run.phase;
   run.update(dt, facts);
   if (!run) return;
-  if (run.phase !== phase) via = 0;
+  if (run.phase !== phase) { via = 0; if (!watch) mood(run.mission.phases[run.phase]?.mood ?? null); }
   if (watch && !run.over) lowTick(dt);
   if (!run) return;
   // the ships move: keep their marks where they are, and say so again now and then for anyone who took a copy
@@ -779,7 +789,8 @@ function finish(r, t) {
   // the music for it, and Sundial's last word: the mission's own if it has one, or "flawless" for a jet without a scratch
   if (game.sound?.sting) game.sound.sting(t.won ? 'win' : 'lose');
   else if (t.won) game.sound?.beep(880, 0.12, 0.16); else game.sound?.beep(220, 0.3, 0.16, 'sawtooth');
-  say(!t.won ? 'mLose' : t.damage < 1 && !t.losses ? 'mFlawless' : m.calls?.win ?? 'mWin', 9, 0.4, 6);
+  say(!t.won ? 'mLose' : m.low && !t.seen && m.calls?.ghost ? m.calls.ghost : t.damage < 1 && !t.losses && !m.convoy ? 'mFlawless' : m.calls?.win ?? 'mWin', 9, 0.4, 6);
+  mood(null);
 }
 
 // Back on the title screen, however the sortie ended: tidy up, then the debrief if the mission was seen through.
@@ -797,6 +808,7 @@ function onEnd() {
   const r = run;
   if (!r.over) finish(r, r.abandon());
   run = null; bombers.length = 0; cargo.length = 0; tied.length = 0; targets.length = 0; marks.length = 0; mates.length = 0; goal = null; told = null;
+  mood(null); for (const e of plots.keys()) e.plain = false;
   drove?.release(); drove = null; watch = null; dishes.length = 0; plots.clear(); awake.clear(); if (ui.low) ui.low.hidden = true;
   ui.objective.hidden = true; ui.banner.hidden = true;
   ui.restart.hidden = true;
@@ -1152,6 +1164,8 @@ export function install() {
   on('arrive', onArrive);
   on('respawn', onRespawn);
   on('friend:down', onFriendDown);
+  // a transport under fire: its captain says so, once in a while; and when it has lost half of what it can take
+  on('friend:hit', f => { if (!run || run.over || !drove?.has(f) || !f.alive || f.hp <= 0) return; const c = run.mission.calls ?? {}, half = f.hp < f.maxHp * 0.5; if (half && c.hit) say(c.hit, 5, 0.3, 5, 25); else if (c.fire) say(c.fire, 4, 0.3, 4, 25); });
   on('hud', drawBeams);
   on('pause', onPause);
   on('end', onEnd);

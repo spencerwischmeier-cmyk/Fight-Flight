@@ -7,7 +7,7 @@ import { lowCall } from './flight.js';
 // Who is speaking, as shown beside the words. sounds.js names the first three; the wingman (lines with
 // who: 'wing', round 5) is "Ember Two" here until sounds.js says otherwise. A wingman is a radio voice like the
 // controller's: keyed on and off with a click, its words on screen, and always the same pilot (no change of pitch).
-const SPEAKER = { wing: 'Ember Two', ...WHO };
+const SPEAKER = { wing: 'Ember Two', drover: 'Drover One', ...WHO };       // (drover: the transports' captain in Mission 8)
 
 const BASE = 'audio/';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -369,7 +369,7 @@ export class Sound {
       return input;
     };
     this.set = { awacs: make(380, 3200, 2.6, 0.8, 1900), enemy: make(560, 2500, 6, 0.55, 1500), jet: make(160, 6500, 1.1, 0.62, 2600),
-      wing: make(450, 2900, 3.6, 0.72, 1700) };      // (another cockpit's radio: a little narrower and rougher than the controller's desk)
+      wing: make(450, 2900, 3.6, 0.72, 1700), drover: make(420, 2600, 3.2, 0.74, 1500) };      // (another cockpit's radio: a little narrower and rougher than the controller's desk)
   }
 
   // The click and hiss of a radio keying on and off.

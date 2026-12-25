@@ -106,7 +106,7 @@ function fly(mission, { every = 8, cap = 8, gun = 0, hitEvery = 0, limit = 1200,
     const says = [...m.phases.flatMap(p => [p.start?.say, p.done?.say, ...(p.tips ?? []).map(t => t.say), ...(p.groups ?? []).map(g => g.say)]), ...Object.values(m.calls ?? {})].filter(Boolean);
     check(`${m.name}: every radio line asked for has a recording or its words`, says.every(k => VOICE[k] || LINES[k]), says.filter(k => !VOICE[k] && !LINES[k]).join(' '));
     const own = new Set(says.filter(k => LINES[k] && k !== 'mRearm'));        // (the re-arming line is every mission's)
-    check(`${m.name}: three to six lines of its own in flight`, own.size >= 3 && own.size <= 6, [...own].join(' '));
+    check(`${m.name}: three to twelve lines of its own in flight`, own.size >= 3 && own.size <= 12, [...own].join(' '));
     const toasts = m.phases.flatMap(p => [p.start?.toast, p.done?.toast, ...(p.tips ?? []).map(t => t.toast), ...(p.groups ?? []).map(g => g.toast)]).filter(Boolean);
     check(`${m.name}: notices are short enough for the pill`, toasts.every(t => t.length <= 36), toasts.filter(t => t.length > 36).join(' | '));
     const kinds = m.phases.flatMap(p => [...(p.groups ?? []).flatMap(g => g.sites ? [] : g.ships ?? [g.kind ?? 'fighter']), ...(p.reinforce?.kinds ?? [])]);
@@ -322,7 +322,7 @@ function fly(mission, { every = 8, cap = 8, gun = 0, hitEvery = 0, limit = 1200,
   const behind = placeBy(goal, px, pz, -0.6, 0.8, 25000, 0);
   check('placing: behind a player who is flying away', Math.abs(Math.abs(behind.bearing) - 180) < 0.01);
 
-  check('lines: each has a speaker and its words, and none is stage directions', Object.values(LINES).every(l => ['awacs', 'enemy'].includes(l.who) && l.text.length >= 12 && l.text.length <= 130 && !/[\[\(\*]/.test(l.text)), Object.entries(LINES).filter(([, l]) => l.text.length > 130).map(([k]) => k).join(' '));
+  check('lines: each has a speaker and its words, and none is stage directions', Object.values(LINES).every(l => ['awacs', 'enemy', 'drover'].includes(l.who) && l.text.length >= 12 && l.text.length <= 130 && !/[\[\(\*]/.test(l.text)), Object.entries(LINES).filter(([, l]) => l.text.length > 130).map(([k]) => k).join(' '));
   check('lines: the ones recorded this round keep their exact words', LINES.mScouts.text === 'Two scouts ahead of the main flight. Take them first.' && LINES.mRearm.text === 'You are re-armed. Stand by for the next group.' && LINES.mRelief.text === 'Relief flight is on station. Well held, Ember.' && LINES.mSweep.text === 'Twelve kills before the light goes. The clock is running.' && LINES.mHold.text === 'Relief flight is three minutes out. Hold the sky until then.' && LINES.mRaiders.text === 'Four raiders inbound, in pairs. Do not let them through.' && LINES.mLeader.text === 'Their leader is coming in with an escort. He is tougher than the rest.');
   check('lines: the older recorded ones the missions lean on are all there', RECORDED.every(k => VOICE[k]), RECORDED.filter(k => !VOICE[k]).join(' '));
   if (process.argv.includes('lines')) for (const [key, who, text] of wanted(Object.keys(VOICE))) console.log(`     ${key} (${who === 'awacs' ? 'Sundial' : 'enemy pilot'}): "${text}"`);

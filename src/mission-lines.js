@@ -3,7 +3,8 @@
 // src/missions.js says a line with game.sound.say(key, { who, text }): a line with a recording plays (and shows its
 // words); one without is shown as words on screen until it has been recorded. Recordings are made from the words
 // here, so write a line the way it should be spoken: short, clear, nothing but the words.
-//   who: 'awacs' is Sundial, the radar controller; 'enemy' is an enemy pilot.
+//   who: 'awacs' is Sundial, the radar controller; 'enemy' is an enemy pilot; 'drover' is the captain of the lead
+//   transport in Mission 8 (his name and his radio's sound are in src/audio.js).
 // The missions also use lines that were recorded before these (mWin, mLose, mLeak, mHalf, eAce ...): their words
 // are in src/sounds.js and their keys are listed in RECORDED below.
 
@@ -84,17 +85,36 @@ export const LINES = {
   m8Lost: { who: 'awacs', text: 'We have lost a transport. Stay close to the others.' },
   m8Win: { who: 'awacs', text: 'The transports are over Harrow. Every crew aboard owes you one, Ember One.' },
 
+  d8Hello: { who: 'drover', text: 'Ember One, Drover One. Three of us, loaded to the doors and not a gun between us. Good to see you.' },
+  d8Third: { who: 'drover', text: 'That is a third of the way. Keep them off us, Ember One.' },
+  d8Fire: { who: 'drover', text: 'They are shooting at us, Ember One. We could use you over here.' },
+  d8Hit: { who: 'drover', text: 'We are hit. Still flying, but I would not like another.' },
+  d8See: { who: 'drover', text: 'I can see Harrow from here. Nearly there.' },
+  e8Go: { who: 'enemy', text: 'There they are. Take the transports first.' },
+  e8Ace: { who: 'enemy', text: 'Leave the transports to the others. Ember One is mine.' },
+
   // ---- Mission 9, Low Tide (written in round 9: waiting for a recording)
   m9Brief1: { who: 'awacs', text: 'Ember One, Sundial. Their fuel is in a cove behind Kiln Head, and there are radars all along the way in.' },
   m9Brief2: { who: 'awacs', text: 'Stay under one hundred and fifty metres and out of their beams, and they will never know you were there.' },
   m9Seen: { who: 'awacs', text: 'They have seen you. Get low and keep moving.' },
   m9Out: { who: 'awacs', text: 'The fuel is burning. Everything on that island is awake now. Get out, and stay low.' },
+  m9Start: { who: 'awacs', text: 'You are off their screens. Keep it that way.' },
+  m9Beam: { who: 'awacs', text: 'You are in a radar beam. Get clear before they are sure of you.' },
+  m9High: { who: 'awacs', text: 'You are too high, Ember One. Get down.' },
+  m9Gap: { who: 'awacs', text: 'Two radar platforms ahead, one on each side. Fly between them.' },
+  m9Cove: { who: 'awacs', text: 'Kiln Head is in front of you. The fuel is in the cove on the south side.' },
+  e9Where: { who: 'enemy', text: 'Something just went by, low on the water. Did anyone see it?' },
+  e9Fuel: { who: 'enemy', text: 'The fuel is gone! Where did he come from?' },
+  e9After: { who: 'enemy', text: 'There he is, down on the water. Get after him!' },
+  m9Ghost: { who: 'awacs', text: 'You are clear, and not one radar found you. Beautiful flying, Ember One.' },
   m9Win: { who: 'awacs', text: 'You are clear, Ember One. They will not be going anywhere for a while.' },
 
   // ---- the end of the campaign: Sundial's closing words (written in round 4: waiting for a recording)
   mEnd1: { who: 'awacs', text: 'Ember One, Sundial. That was the last of them. The sky over the islands is quiet again.' },
   mEnd2: { who: 'awacs', text: 'Seven missions, and you saw every one through. It has been an honour. Sundial, out.' },
 
+  // ---- any mission taken up again from a checkpoint (written in round 9: waiting for a recording)
+  mAgain: { who: 'awacs', text: 'Good to have you back, Ember One. We go again from here.' },
   // (round 9: there are more than seven missions now, and there will be more: this one takes the place of mEnd2, which is kept because it is recorded)
   mEnd3: { who: 'awacs', text: 'You saw every mission through, Ember One. It has been an honour. Sundial, out.' },
 

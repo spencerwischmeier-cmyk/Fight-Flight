@@ -48,7 +48,8 @@ export class Convoy {
       // (a heavy's way of flying: no burner, slow to roll, and it does not bleed its speed off in a turn)
       f.k = { ...f.k, burner: false, brain: 'bomber', roll: 0.7, bank: 0.55 };
       f.pilot = pilot; f.number = i; f.name = NAMES[i]; f.tag = f.tagHit = null; f.after = 'none';
-      f.maxHp = data.armour; f.hp = was ? was.hp[i] : data.armour; f.turn = 0.09; f.flareT = 0;
+      f.maxHp = data.armour; f.hp = was ? Math.max(was.hp[i], data.armour * 0.6) : data.armour;       // (from a checkpoint: patched up a little, so it is not lost to the first hit)
+      f.turn = 0.09; f.flareT = 0;
       L.place(i, 0, this._at);
       f.pos.set(P.x + wrap(this._at.x - P.x), this._at.y, P.z + wrap(this._at.z - P.z));
       f.fwd.set(L.ux, 0, L.uz); f.speed = L.speed; f.vel.copy(f.fwd).multiplyScalar(L.speed); f.bank = 0;

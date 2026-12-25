@@ -8,7 +8,7 @@ import { Flight } from '../src/flight.js';
 import { Combat, PLAYER_TARGET } from '../src/combat.js';
 import { buildIslands, heightAt, landBetween } from '../src/island-shape.js';
 import { AIRFRAMES } from '../src/airframes.js';
-import { COURSES, ORDER, isBuilt, courseFor, fliesFor, total, aims, asks, medalFor, CourseRun } from '../src/mission-proving.js';
+import { COURSES, ORDER, isBuilt, courseFor, fliesFor, total, aims, asks, medalFor, CourseRun, forLevel } from '../src/mission-proving.js';
 
 const el = () => ({ hidden: false, textContent: '', dataset: {}, classList: { toggle() {}, add() {}, remove() {} }, firstChild: { textContent: '' }, lastChild: { textContent: '' }, children: [], firstElementChild: null,
   addEventListener(type, fn) { (this.heard ??= {})[type] = fn; }, append() {}, focus() {}, setAttribute() {}, closest() { return el(); }, querySelector() { return null; }, querySelectorAll() { return []; } });
@@ -55,7 +55,7 @@ export function flyRange(a, dice = 1, idle = false) {
     const c = combat, f = flight, inp = { ...still }, v = new THREE.Vector3();
     built = game.missions.targets.length; ships = game.missions.targets.filter(e => !e.site).length;
     carried = was = c.player.ammo;
-    while (game.started && now < 420) {
+    while (game.started && now < R.limit + 60) {
       const list = game.missions.targets;
       if (!idle && list.length && (!c.target || !c.target.ship || !c.target.alive)) {
         let best = null;
@@ -97,7 +97,7 @@ export function flyRange(a, dice = 1, idle = false) {
 }
 
 // The course is given medal times for the flights when it has none (switched off), so it can be flown and measured.
-const R = COURSES.range, off = !isBuilt('range'), keptMedals = R.medals;
+const R = forLevel(COURSES.range, level), off = !isBuilt('range'), keptMedals = R.medals;
 if (off) R.medals = { gold: 1, silver: 2, bronze: 3 };
 const HEAVY = ['st44', 'aj8', 'bw52'];
 const who = all ? AIRFRAMES : AIRFRAMES.filter(a => ['sf26', 'aj8', 'cj3'].includes(a.id));
@@ -126,7 +126,9 @@ if (all) {
   // the table: gold is for the three heavy aircraft and no other
   const g = R.medals.gold;
   console.log('     gold ' + g + ' s: ' + rows.map(r => `${r.a.short} ${r.worst ?? 'none'}${r.worst != null && r.worst <= g ? ' GOLD' : ''}`).join(', '));
-  if (isBuilt('range')) check('range: each of the three heavy aircraft makes gold in every flight and none of the other six does in any', rows.every(r => (HEAVY.includes(r.a.id) ? r.worst != null && r.worst <= g : !(r.best <= g))), rows.map(r => `${r.a.id} ${r.best}..${r.worst}`).join(' '));
+  // (on Easy the first jet makes it in some flights as well: there is little armour to get through and less coming back)
+  const spare = level === 'easy' ? ['sf26'] : [];
+  if (isBuilt('range')) check(`range: on ${level} each of the three heavy aircraft makes gold in every flight and none of the others does in any`, rows.every(r => (HEAVY.includes(r.a.id) ? r.worst != null && r.worst <= g : spare.includes(r.a.id) || !(r.best <= g))), rows.map(r => `${r.a.id} ${r.best}..${r.worst}`).join(' '));
 } else {
   const idle = (off && (R.medals = { gold: 1, silver: 2, bronze: 3 }), flyRange(AIRFRAMES[0], 1, true));
   if (off) R.medals = keptMedals;

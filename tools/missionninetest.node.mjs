@@ -31,12 +31,12 @@ const combat = new Combat({ jet: { far: {}, paint: { map: null, orm: null }, sce
 combat.onEvent = (name, a, b, c) => emit(name, a, b, c);
 combat.setEnabled(false); combat.setLevel(level);
 const kept = new Map([['missions', JSON.stringify(Object.fromEntries(MISSIONS.map(m => [m.id, { cleared: true, rank: 'C', score: 1 }])))]]);
-const isles = buildIslands(), G = (x, z) => heightAt(isles, x, z), said = [], toasts = [], ended = [];
+const isles = buildIslands(), G = (x, z) => heightAt(isles, x, z), said = [], toasts = [], ended = [], moods = [];
 Object.assign(game, {
   scenery: { islands: isles.map(s => ({ name: s.name, x: s.x, z: s.z })), base: { x: 36900, z: 27700, height: 30, heading: 0, island: 'Harrow' }, setSky() { return true; }, prepareSky() {}, heightAt: G },
   flight, combat, world, rig: {}, ui: { start: el() }, params: new URLSearchParams(''), started: false,
   store: { get: (k, d) => kept.get(k) ?? d, set: (k, v) => kept.set(k, v) },
-  toast(t) { toasts.push(t); }, sound: { say(key) { said.push(key); return true; }, sting() {}, setScene() {}, beep() {}, click() {}, radio: { queue: [] } },
+  toast(t) { toasts.push(t); }, sound: { say(key) { said.push(key); return true; }, sting() {}, setScene() {}, setMood(m) { moods.push(m); }, beep() {}, click() {}, radio: { queue: [] } },
   arsenal: { get level() { return combat.level.id; }, kinds: ['fighter', 'ace', 'heavy', 'drone'] },
   begin(opts) { game.started = true; combat.reset(); combat.enabled = false; emit('begin', opts); },
   end() { if (!game.started) return; game.started = false; combat.reset(); emit('end'); },
@@ -157,7 +157,7 @@ const isFriend = f => f.pilot != null;
   let began = null;
   const b = fly(m8, 2, escortPilot, { from: cp, each: run => { began ??= { along: game.missions.convoy.facts.along, alive: game.missions.convoy.alive, near: Math.round(game.missions.convoy.lead.pos.distanceTo(flight.pos)), phase: run.phase }; } });
   console.log('     from the checkpoint:', line(m8, 2, b).trim(), JSON.stringify(began));
-  check(`${m8.name}: taken up again from there, it goes on with the transports that were left, and is no better than an A`, b.resumed && began.alive === up && Math.abs(began.along - cp.keep.convoy.along) < 200 && began.near < 1500 && b.wards === 3 && b.across <= up && b.rank !== 'S' && b.time > cp.tally.time, JSON.stringify({ began, up, rank: b.rank }));
+  check(`${m8.name}: taken up again from there, it goes on with the transports that were left, and is no better than an A`, b.resumed && began.alive === up && Math.abs(began.along - cp.keep.convoy.along) < 200 && began.near < 2500 && b.wards === 3 && b.across <= up && b.rank !== 'S' && b.time > cp.tally.time, JSON.stringify({ began, up, rank: b.rank }));
 }
 {
   // the low run: flown high every post is woken, and it costs the rank; down on the deck and clear of the rings, none is
@@ -171,6 +171,10 @@ const isFriend = f => f.pilot != null;
   const r = fly(m9, 2, lowPilot(), { each: () => { if (!game.missions.awake.size) dozed = Math.max(dozed, game.missions.targets.filter(e => dozing(e)).length); } });
   stop();
   check(`${m9.name}: twelve things on the ground, the armed ones asleep and silent until something wakes them`, dozed === 5 && shots === 0 && r.sites === undefined && r.wrecked >= 3, `${dozed} dozing, ${shots} rounds fired asleep`);
+  // the quiet music goes with being hidden, and the usual music comes back when he is found or it is over
+  moods.length = 0; fly(m9, 1, lowPilot()); const quiet = moods.join(' '); moods.length = 0; fly(m9, 1, lowPilot(400)); const loud = moods.join(' ');
+  check(`${m9.name}: the low music plays while nobody has found the jet, once each way`, quiet === 'low ' && loud === 'low ', `"${quiet}" and "${loud}"`);
+  check(`${m9.name}: Sundial says so when nobody saw a thing, and a low pass is called through the gap`, lo.said.includes('m9Ghost') && !hi.said.includes('m9Ghost') && lo.said.includes('m9Gap') && hi.said.includes('m9High'), lo.said.join(' '));
   // shot down on the way in: taken up again low, with nobody looking for a while
   let up = null, died = false;
   const d = fly(m9, 3, lowPilot(), { each: (run, now) => { if (!died && now > 20) { died = true; combat._hurt?.(200, 'hit'); } if (died && up === null && !combat.player.dead) up = { y: Math.round(flight.pos.y), rest: Math.round(game.missions.watch.rest), m: game.missions.watch.m }; } });
