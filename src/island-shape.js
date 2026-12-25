@@ -88,8 +88,9 @@ const SHAPES = {
     for (const [px, pz, rad, tall] of p.list) {
       const d = Math.hypot(x - px, z - pz) / rad * (1 + 0.22 * fbm(x / 70, z / 70, s + 1, 2));
       if (d > 3) continue;
-      const apron = -14 + 17 * (1 - smooth(1, 2.1, d));
-      const body = tall * (1 - smooth(0.55, 0.95, d)) * (0.86 + 0.14 * fbm(x / 40, z / 40, s + 9, 2));
+      // (what has fallen from them lies under water, uneven, and breaks the surface only in places)
+      const apron = -14 + 10 * (1 - smooth(0.9, 2.2, d)) + 9 * fbm(x / 62, z / 62, s + 5, 3) * (1 - smooth(1.2, 2.0, d));
+      const body = d > 0.95 ? -99 : tall * (1 - smooth(0.55, 0.95, d)) * (0.86 + 0.14 * fbm(x / 40, z / 40, s + 9, 2));
       h = Math.max(h, apron, body);
     }
     return h;

@@ -125,8 +125,11 @@ void main() {
   vec2 q = p + vWorld.y * vec2(0.83, 0.55);
   float big = texture2D(uNoise, p / 2900.0).r, mid = texture2D(uNoise, q / 330.0).r, fine = texture2D(uNoise, q / 41.0).g;
   vec3 Ng = normalize(vNormal);
-  float h = vWorld.y + (mid - 0.5) * 1.6;                   // a ragged waterline rather than a ruled one
   float steep = 1.0 - Ng.y;
+  // a ragged waterline rather than a ruled one: moved in and out by some eight metres along a shore of any slope, so that the straight
+  // edges of the grid do not show (but not on a cliff, where it would climb the rock)
+  float lean = sqrt(max(1.0 - Ng.y * Ng.y, 0.0)) / max(Ng.y, 0.2);
+  float h = vWorld.y + (mid - 0.5) * (1.6 + 15.0 * lean * (1.0 - smoothstep(0.25, 0.65, lean)) * (1.0 - smoothstep(3.0, 9.0, abs(vWorld.y))));
 #ifdef STRUCT
   vec2 bump = vec2(fine, mid) - 0.5;
 #else
@@ -145,7 +148,7 @@ void main() {
   // rock on steep ground and high up, green on gentle ground, pale sand low down by the water. Where one gives way to the other
   // it does so tuft by tuft and ledge by ledge, not as a blur
   float rocky = max(uBare, smoothstep(0.21, 0.33, steep + (mid - 0.5) * 0.20 + 0.10 * tuft + 0.22 * smoothstep(650.0, 1250.0, h)));
-  float sandy = (1.0 - smoothstep(3.0, 6.5, h + (big - 0.5) * 3.0 + 3.0 * tuft)) * (1.0 - smoothstep(0.2, 0.45, steep)) * (1.0 - 0.7 * uBare);
+  float sandy = (1.0 - smoothstep(3.0, 6.5, h + (big - 0.5) * 3.0 + 3.0 * tuft)) * (1.0 - smoothstep(0.2, 0.45, steep)) * (1.0 - min(1.2 * uBare, 1.0));
   vec3 green = mix(vec3(0.060, 0.098, 0.030), vec3(0.150, 0.178, 0.062), smoothstep(0.25, 0.75, big + 0.55 * (mid - 0.5)));
   green = mix(green, vec3(0.150, 0.118, 0.058), 0.62 * smoothstep(0.50, 0.66, mid + 0.25 * tuft + 0.25 * (big - 0.5)));      // heather and dry grass in drifts
   green = mix(green, vec3(0.22, 0.18, 0.09), 0.75 * smoothstep(450.0, 1000.0, h));       // thin and tawny higher up
@@ -206,7 +209,7 @@ void main() {
 #ifdef NORTH
   alb = mix(alb, mix(vec3(0.030, 0.055, 0.060), vec3(0.24, 0.62, 0.68), vIce), smoothstep(0.0, 1.0, depth));
 #else
-  alb = mix(alb, vec3(0.2, 0.62, 0.58), 0.85 * smoothstep(0.0, 1.2, depth));             // a pale sea bed through clear water
+  alb = mix(alb, mix(vec3(0.2, 0.62, 0.58), vec3(0.075, 0.17, 0.155) * (0.5 + mid), uBare), 0.85 * smoothstep(0.0, 1.2, depth));             // a pale sea bed through clear water
 #endif
   float paved = 0.0;
 #ifdef TOWN
@@ -773,7 +776,7 @@ export function install() {
   // the trees of the woods on the same islands (trees.js)
   const trees = towns.length ? new Trees({ scene: jet.scene, shared, homes: towns.map(t => ({ isl: t.isl, uTown: countryOf(t.isl).uTown.value,
     shade: () => items.find(it => it.isl === t.isl).shade, field: field && t.isl === big ? new THREE.Vector4(spot.x - big.x, spot.z - big.z, field.ax, field.az) : null }))
-    .concat(cleft ? [{ isl: cleft.isl, uTown: new THREE.Vector4(9e5, 9e5, 1, 0), shade: () => cleft.shade, field: null }] : []) }) : null;
+    .concat(cleft ? [{ isl: cleft.isl, uTown: new THREE.Vector4(9e5, 9e5, 1, 0), shade: () => cleft.shade, field: null, fine: true }] : []) }) : null;
 
   let lights = null;
   if (lampList.length) {

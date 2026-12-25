@@ -9,6 +9,7 @@ import { World } from '../src/world.js';
 import { Storm } from '../src/storm.js';
 import { Trees } from '../src/trees.js';
 import { LAND_VERT, LAND_FRAG } from '../src/scenery.js';
+import { FLOE_VERT, FLOE_FRAG } from '../src/north.js';
 import { FS_VERT } from '../src/textures.js';
 const root = path.resolve(import.meta.dirname, '..'), dir = path.join(root, 'shots/glsl'); fs.mkdirSync(dir, { recursive: true });
 const exe = path.join(dir, 'check'), cc = spawnSync('gcc', ['-O1', '-w', '-o', exe, path.join(root, 'tools/glslcheck.c'), '-l:libEGL.so.1', '-l:libGLESv2.so.2'], { encoding: 'utf8' });
@@ -21,6 +22,8 @@ const ftop = top + '#define varying in\n#define texture2D texture\nprecision hig
 for (const [n, p] of [['clouds', world.cloudPass], ['clouds blended', world.accumPass], ['sky and sea', world.bgPass]]) put(n, top + FS_VERT, top + defs(p.material.defines) + p.material.fragmentShader);
 const three = (n, m) => put(n, vtop + defs(m.defines) + m.vertexShader, ftop + defs(m.defines) + m.fragmentShader);
 three('land', { vertexShader: LAND_VERT, fragmentShader: LAND_FRAG });
+for (const [n, d] of [['the gorge', { GORGE: 1 }], ['the north', { NORTH: 1 }], ['built things', { STRUCT: 1 }], ['a town\'s country', { TOWN: 1 }], ['town and airfield', { TOWN: 1, BASE: 1 }]]) three(n, { defines: d, vertexShader: LAND_VERT, fragmentShader: LAND_FRAG });
+three('drift ice', { vertexShader: FLOE_VERT, fragmentShader: FLOE_FRAG });
 const scene = new THREE.Scene(), shared = new Proxy({}, { get: (_, k) => u(null), has: () => true });
 new Storm({ scene, shared, world, heightAt: () => 0 });
 for (const m of scene.children) three(m.name, m.material);
@@ -28,7 +31,7 @@ for (const m of scene.children) three(m.name, m.material);
 const { COUNTRY_GLSL } = await import('../src/town.js'), { COMMON, CLOUD_FIELD } = await import('../src/shaders.js');
 const text = f => fs.readFileSync(path.join(root, 'src', f), 'utf8'), tr = text('trees.js'), known = tr.match(/^const RINGS = .*\nconst REACH = .*$/m)?.[0] ?? '';
 const lit = (src, n) => new Function('COUNTRY_GLSL', 'COMMON', 'CLOUD_FIELD', known + '\nreturn `' + src.match(new RegExp('const ' + n + ' = (?:/\\* glsl \\*/)?`([\\s\\S]*?)`;'))[1] + '`')(COUNTRY_GLSL, COMMON, CLOUD_FIELD);
-for (const [n, f] of [['trees', () => three('trees', { vertexShader: lit(tr, 'VERT'), fragmentShader: lit(tr, 'FRAG') })], ['the jet\'s look at the clouds', () => put('the jet\'s look at the clouds', top + FS_VERT, top + lit(text('jet.js'), 'PROBE_FRAG'))]]) {
+for (const [n, f] of [['trees', () => { for (const [n, d] of [['trees', {}], ['trees close to', { CLOSE_UP: 1 }]]) three(n, { defines: d, vertexShader: lit(tr, 'VERT'), fragmentShader: lit(tr, 'FRAG') }); }], ['the jet\'s look at the clouds', () => put('the jet\'s look at the clouds', top + FS_VERT, top + lit(text('jet.js'), 'PROBE_FRAG'))]]) {
   try { f(); } catch (e) { console.log(`${n}: not looked at (${e.message})`); }
 }
 const r = spawnSync(exe, args, { encoding: 'utf8', env: { ...process.env, LIBGL_ALWAYS_SOFTWARE: '1' } }); process.stdout.write(r.stdout + r.stderr.split('\n').filter(l => !/MESA|libEGL/.test(l)).join('\n')); process.exit(r.status === 2 ? 0 : r.status ?? 0);
