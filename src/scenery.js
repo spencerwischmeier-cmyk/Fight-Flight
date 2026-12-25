@@ -13,6 +13,7 @@ import { Storm } from './storm.js';
 import { TOWNS, PAD, SEGS, FAR, COUNTRY_GLSL, frameOf, spotOf, roadSegments, buildTown, townLamps } from './town.js';
 import { Trees } from './trees.js';
 import { AIR_VERT, AIR_FRAG, airMesh, archMesh, keepOut, publish } from './gorge.js';
+import { makeGround } from './ground.js';
 import { FIELD, FIELD_GLSL, layoutBase, builder, buildField, buildLighthouse, fieldLamps, lighthouseLamps } from './base.js';
 
 export const LAND_VERT = /* glsl */`
@@ -60,7 +61,7 @@ void main() {
 }`;
 
 export const LAND_FRAG = /* glsl */`
-uniform sampler2D uSkyLut, uNoise, uCloudTex;
+uniform sampler2D uSkyLut, uNoise, uCover, uCloudTex;
 uniform vec2 uSunAz, uVeilRes;
 uniform vec3 uSunDir, uSunLow, uSunHigh, uAmbSky;
 uniform float uTime, uFade, uBare, uAmbK, uSunK, uFill;
@@ -75,6 +76,8 @@ ${FIELD_GLSL}
 // how much of a pixel w metres wide, centred on x, falls inside the stripe c - hw to c + hw
 float band(float x, float c, float hw, float w) { return clamp((min(x + 0.5 * w, c + hw) - max(x - 0.5 * w, c - hw)) / w, 0.0, 1.0); }
 #endif
+// (the edge of a wood is ragged by the size of a tree)
+#define RAGGED (0.030 * (cover.r - 0.42) + 0.10 * (mid - 0.5))
 #ifdef TOWN
 varying vec2 vHome;
 uniform vec4 uRoads[${SEGS}];         // lengths of road, end to end, in the island's own metres
@@ -104,29 +107,55 @@ void main() {
   // (looked up a little aslant, so a cliff face gets pattern down its height instead of vertical streaks)
   vec2 q = p + vWorld.y * vec2(0.83, 0.55);
   float big = texture2D(uNoise, p / 2900.0).r, mid = texture2D(uNoise, q / 330.0).r, fine = texture2D(uNoise, q / 41.0).g;
-  vec2 bump = texture2D(uNoise, q / 130.0).rg - 0.5;
   vec3 Ng = normalize(vNormal);
   float h = vWorld.y + (mid - 0.5) * 1.6;                   // a ragged waterline rather than a ruled one
   float steep = 1.0 - Ng.y;
-
-  // rock on steep ground and high up, green on gentle ground, pale sand low down by the water
-  float rocky = max(uBare, smoothstep(0.2, 0.36, steep + (mid - 0.5) * 0.16 + 0.22 * smoothstep(650.0, 1250.0, h)));
-  float sandy = (1.0 - smoothstep(2.5, 7.0, h + (big - 0.5) * 3.0)) * (1.0 - smoothstep(0.2, 0.45, steep)) * (1.0 - 0.7 * uBare);
-  vec3 green = mix(vec3(0.06, 0.11, 0.03), vec3(0.17, 0.21, 0.065), big);
+#ifdef STRUCT
+  vec2 bump = vec2(fine, mid) - 0.5;
+#else
+  // the ground close to (ground.js): treetops, tussocks, rock and bushes in one look, and a second one a step nearer the sun, so
+  // that whatever stands up is lit on one side and dark on the other. Their smaller copies fade all of it to its own average
+  vec2 cu = vec2(p.x * 0.966 - p.y * 0.259, p.x * 0.259 + p.y * 0.966) / 117.0, sunward = vec2(uSunAz.x * 0.966 - uSunAz.y * 0.259, uSunAz.x * 0.259 + uSunAz.y * 0.966) * (1.7 / 117.0);
+  vec4 cover = texture2D(uCover, cu), toSun = texture2D(uCover, cu + sunward);
+  float tuft = cover.g - 0.469, metres = max(length(fwidth(p)), 0.02);      // (and how much ground a pixel covers)
+  vec2 bump = vec2(fine - 0.5 + 0.35 * (cover.g - toSun.g), mid - 0.5);
+#endif
+#ifdef STRUCT
+  vec3 alb = vec3(0.0); float rocky = 0.0, wood = 0.0, lift = 0.0;
+#else
+  // rock on steep ground and high up, green on gentle ground, pale sand low down by the water. Where one gives way to the other
+  // it does so tuft by tuft and ledge by ledge, not as a blur
+  float rocky = max(uBare, smoothstep(0.21, 0.33, steep + (mid - 0.5) * 0.20 + 0.10 * tuft + 0.22 * smoothstep(650.0, 1250.0, h)));
+  float sandy = (1.0 - smoothstep(3.0, 6.5, h + (big - 0.5) * 3.0 + 3.0 * tuft)) * (1.0 - smoothstep(0.2, 0.45, steep)) * (1.0 - 0.7 * uBare);
+  vec3 green = mix(vec3(0.060, 0.098, 0.030), vec3(0.150, 0.178, 0.062), smoothstep(0.25, 0.75, big + 0.55 * (mid - 0.5)));
+  green = mix(green, vec3(0.150, 0.118, 0.058), 0.62 * smoothstep(0.50, 0.66, mid + 0.25 * tuft + 0.25 * (big - 0.5)));      // heather and dry grass in drifts
   green = mix(green, vec3(0.22, 0.18, 0.09), 0.75 * smoothstep(450.0, 1000.0, h));       // thin and tawny higher up
+  green *= 1.0 + 1.15 * tuft + 0.8 * (mid - 0.5);
   float strata = texture2D(uNoise, vec2((p.x + p.y) / 1300.0, vWorld.y / 52.0)).r;       // uneven layers across a rock face
   vec3 rock = mix(vec3(0.17, 0.15, 0.135), vec3(0.32, 0.285, 0.25), mid) * (0.66 + 0.68 * strata);
-  vec3 alb = mix(mix(green, rock, rocky), vec3(0.58, 0.49, 0.35), sandy);
-  alb *= (0.72 + 0.56 * fine) * mix(0.62, 1.0, smoothstep(0.0, 1.4, h));                // wet at the water's edge
+  // beds and cracks in the rock, seen square on: along whichever way the face runs, and up it
+  float face = 0.0;
+  if (rocky > 0.01) {
+    float far = log2(metres / max(Ng.y, 0.35) * (256.0 / 74.0)), k = smoothstep(0.35, 0.65, Ng.x * Ng.x / max(Ng.x * Ng.x + Ng.z * Ng.z, 1e-4));
+    float lie = vWorld.y + 0.17 * p.x + 0.23 * p.y;              // (the beds dip a little)
+    face = mix(textureLod(uCover, vec2(p.x, lie) / 74.0, far).b, textureLod(uCover, vec2(p.y, lie) / 74.0 + 0.41, far).b, k) - 0.505;
+    rock *= 1.0 + 2.1 * face;
+  }
+  vec3 alb = mix(mix(green, rock, rocky), vec3(0.58, 0.49, 0.35) * (1.0 + 0.35 * tuft), sandy);
+  alb *= (0.80 + 0.40 * fine) * mix(0.62, 1.0, smoothstep(0.0, 1.4, h));                // wet at the water's edge
+  // what stands up out of the ground: bushes and boulders in the open, in some places more than others, and the tops of the woods
+  float bare = (1.0 - rocky) * (1.0 - sandy) * smoothstep(0.40, 0.60, mid + 0.5 * (big - 0.5)), bush = smoothstep(0.10, 0.45, cover.a) * bare;
+  float lift = (cover.a - toSun.a) * bare * 1.5, wood = 0.0;
+  alb = mix(alb, mix(vec3(0.045, 0.062, 0.022), rock * 0.9, step(0.55, fract(big * 37.0))), bush);
+#endif
 #ifdef GORGE
   // the gorge's own rock: warm beds of sandstone, pale and rust, darkened by the damp below, with streaks of water stain; and woods on the ledges and the top
   {
     float bed = texture2D(uNoise, vec2((p.x - p.y) / 5200.0, (vWorld.y + (mid - 0.5) * 9.0) / 210.0)).r, stain = texture2D(uNoise, vec2((p.x + p.y) / 190.0, vWorld.y / 900.0)).g;
-    vec3 sand = mix(vec3(0.24, 0.135, 0.08), vec3(0.46, 0.345, 0.225), smoothstep(0.36, 0.64, bed)) * (0.62 + 0.76 * strata) * (0.75 + 0.5 * fine);
+    vec3 sand = mix(vec3(0.24, 0.135, 0.08), vec3(0.46, 0.345, 0.225), smoothstep(0.36, 0.64, bed)) * (0.62 + 0.76 * strata) * (0.80 + 0.4 * fine) * (1.0 + 1.9 * face);
     sand *= mix(1.0, 0.55, smoothstep(0.50, 0.66, stain)) * (0.62 + 0.38 * smoothstep(0.0, 130.0, h));
     alb = mix(alb, sand, rocky);
-    float wood = woodland(texture2D(uNoise, WOOD_AT(p)).r, h, steep, 0.0, 0.0);
-    alb = mix(alb, mix(vec3(0.030, 0.052, 0.018), vec3(0.060, 0.082, 0.026), fine) * (0.6 + 0.8 * mid), 0.9 * wood);
+    wood = woodland(texture2D(uNoise, WOOD_AT(p)).r + RAGGED, h, steep, 0.0, 0.0);
   }
 #endif
   float depth = max(-h, 0.0);
@@ -143,15 +172,14 @@ void main() {
 #ifdef BASE
     busy = max(busy, 1.0 - smoothstep(0.85, 1.05, length((vBase + vec2(0.0, 60.0)) / vec2(760.0, 330.0))));      // (and nothing grows on the airfield)
 #endif
-    float wood = woodland(texture2D(uNoise, WOOD_AT(p)).r, h, steep, farm, busy);
-    alb = mix(alb, mix(vec3(0.030, 0.052, 0.018), vec3(0.060, 0.082, 0.026), fine) * (0.6 + 0.8 * mid), 0.9 * wood);
+    wood = woodland(texture2D(uNoise, WOOD_AT(p)).r + RAGGED, h, steep, farm, busy);
     if (farm > 0.01) {
       vec2 g = f / vec2(178.0, 104.0); g.x += 0.37 * floor(g.y);
       vec2 id = floor(g), fr = fract(g);
       float k = fract(sin(dot(id, vec2(127.1, 311.7))) * 43758.5453), k2 = fract(k * 57.31);
       vec3 crop = k < 0.3 ? vec3(0.32, 0.25, 0.10) : k < 0.55 ? vec3(0.10, 0.16, 0.04) : k < 0.72 ? vec3(0.15, 0.10, 0.065) : k < 0.9 ? vec3(0.17, 0.20, 0.07) : vec3(0.40, 0.34, 0.08);
       float rows = sin((k2 < 0.5 ? f.x : f.y) * 1.05);                                   // plough lines, near enough to see
-      crop *= (0.86 + 0.28 * mid) * (1.0 + 0.16 * rows * (1.0 - smoothstep(0.8, 2.6, metre)));
+      crop *= (0.86 + 0.28 * mid) * (1.0 + 0.7 * tuft) * (1.0 + 0.16 * rows * (1.0 - smoothstep(0.8, 2.6, metre)));
       vec2 e = min(fr, 1.0 - fr) * vec2(178.0, 104.0);
       float hedge = (1.0 - smoothstep(2.4, 2.4 + 1.2 * metre + 1.0, min(e.x, e.y))) * min(1.0, 5.0 / metre);
       alb = mix(alb, mix(crop, vec3(0.03, 0.05, 0.018), hedge), farm * (1.0 - busy));
@@ -175,6 +203,13 @@ void main() {
     alb = mix(alb, vec3(0.27, 0.235, 0.165), 0.65 * verge);
     alb = mix(alb, vec3(0.095, 0.094, 0.094), lane);
     paved = max(paved, 0.8 * lane);
+  }
+#endif
+#ifndef STRUCT
+  if (wood > 0.0) {                                         // treetops: dark between them, each a green of its own
+    vec3 leaf = mix(vec3(0.026, 0.046, 0.016), vec3(0.070, 0.088, 0.027), clamp(0.5 + 2.2 * (mid - 0.5) + 0.9 * (fine - 0.5), 0.0, 1.0));
+    alb = mix(alb, leaf * (0.30 + 1.67 * cover.r), wood);
+    lift = mix(lift, 1.5 * (cover.r - toSun.r), wood);
   }
 #endif
 #ifdef BASE
@@ -224,7 +259,7 @@ void main() {
   // horizon the slope faces
   vec3 N = normalize(Ng + vec3(bump.x, 0.0, bump.y) * (0.25 + 0.45 * rocky) * (1.0 - 0.9 * paved));
   vec3 sunE = mix(uSunLow, uSunHigh, clamp(vWorld.y / 1400.0, 0.0, 1.0)) * uSunK;        // summits catch more of it
-  float sun = vShade.x * vShade.z, up = max(N.y, 0.0);
+  float sun = vShade.x * vShade.z * clamp(1.0 + lift * (1.0 - paved), 0.15, 2.0), up = max(N.y, 0.0);
   vec3 facing = min(skyLut(normalize(vec3(N.x, 0.1, N.z + 1e-4))), vec3(0.4));
   float open = mix(0.5, 1.0, vShade.y);
   // (uFill follows the sea's own brightness, which grows as the camera climbs, so land and water keep in step)
@@ -389,7 +424,7 @@ export function install() {
   const low = atmo.sunIrradiance(0.03), high = atmo.sunIrradiance(1.4), a = atmo.ambSky;
   const shared = {
     uSkyLut: world.shared.uSkyLut, uSunDir: world.shared.uSunDir, uSunAz: world.shared.uSunAz,
-    uWeather: world.field.uWeather, uDrift: world.field.uDrift, uNoise: { value: world.noise },
+    uWeather: world.field.uWeather, uDrift: world.field.uDrift, uNoise: { value: world.noise }, uCover: { value: makeGround() },
     uCloudTex: jet.far.uCloudTex, uVeilRes: jet.far.uVeilRes,
     uSunLow: { value: new THREE.Vector3(low[0], low[1], low[2]) }, uSunHigh: { value: new THREE.Vector3(high[0], high[1], high[2]) },
     uAmbSky: { value: new THREE.Vector3(a[0], a[1], a[2]) },
