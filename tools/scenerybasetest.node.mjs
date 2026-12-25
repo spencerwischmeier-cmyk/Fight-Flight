@@ -12,7 +12,7 @@ let fails = 0;
 const check = (ok, what) => { console.log(`${ok ? 'PASS' : 'FAIL'} ${what}`); if (!ok) fails++; };
 
 // ---- the airfield: the same sums scenery.js does when the game starts
-const islands = buildIslands(), big = islands.reduce((a, b) => (!a || b.size > a.size ? b : a), null);
+const islands = buildIslands(), big = islands.find(s => s.name === 'Harrow');
 const heads = islands.filter(s => ({ mountain: 8, cliffs: 8, atoll: 4 })[s.kind]).map(s => ({ isl: s, at: findHeadland(s, { mountain: 8, cliffs: 8, atoll: 4 }[s.kind]) }));
 const spot = findBase(big), field = layoutBase(spot);
 const before = heightAt(islands, spot.x, spot.z), peak = big.h.reduce((a, v) => Math.max(a, v), 0);
@@ -92,11 +92,11 @@ check(sh.lit.length === (big.n + 1) ** 2, 'the hills\' shadows still work out on
 // ---- clouds: each sky has its own, and the fight's questions agree with what is drawn
 const dusk = makeWeather(), noiseTex = makeNoise2D(), noise = { data: noiseTex.image.data, N: noiseTex.image.width };
 dusk.data = dusk.texture.image.data;
-const maps = {}, ms = {};
+const maps = {}, ms = {}, cpuNow = () => { const c = process.cpuUsage(); return (c.user + c.system) / 1000; };      // (this process's own time: another busy program must not fail a check)
 for (const name of SKY_NAMES) {
-  const t = process.cpuUsage();                                         // (the processor's own time: the clock's was mostly other people's work)
+  const t = cpuNow();
   maps[name] = makeSkyClouds(name === 'dusk' ? { kind: 'towers' } : SKIES[name].cloud, dusk, noise);
-  ms[name] = Math.round(process.cpuUsage(t).user / 1000);
+  ms[name] = Math.round(cpuNow() - t);
 }
 const share = m => { let n = 0; for (const v of m.cov) if (v > 0.003) n++; return n / m.cov.length; };
 const full = m => { let n = 0; for (const v of m.cov) if (v > 0.5) n++; return n / m.cov.length; };

@@ -20,7 +20,10 @@ import { MOMENT, MOMENT_PARS } from './moment.js';
 import { AIR_VERT, AIR_FRAG, airMesh, archMesh, archTop, archBetween, archNear, keepOut, publish } from './gorge.js';
 import { makeGround } from './ground.js';
 import { Life } from './life.js';
+import { installPlaces } from './places.js';
 import { CRAGS, findFeet, buildCrags } from './crags.js';
+import { FLOE_VERT, FLOE_FRAG, bergMesh, driftMesh, floeTexels, publishNorth } from './north.js';
+import { buildNorth, northLamps } from './north-built.js';
 import { FIELD, FIELD_GLSL, layoutBase, builder, buildField, buildLighthouse, fieldLamps, lighthouseLamps } from './base.js';
 
 export const LAND_VERT = /* glsl */`
@@ -41,7 +44,14 @@ varying vec2 vBase;          // metres along and across the runway
 #ifdef TOWN
 varying vec2 vHome;          // the island's own metres
 #endif
+#ifdef NORTH
+attribute float aIce;        // how much of the ground here is ice
+varying float vIce;
+#endif
 void main() {
+#ifdef NORTH
+  vIce = aIce;
+#endif
   vec4 wp = modelMatrix * vec4(position, 1.0);
 #ifdef STRUCT
   // built things are given in world metres; the world repeats, so each is drawn at its copy nearest the camera
@@ -92,6 +102,9 @@ varying vec2 vHome;
 uniform vec4 uRoads[${SEGS}];         // lengths of road, end to end, in the island's own metres
 ${COUNTRY_GLSL}
 #endif
+#ifdef NORTH
+varying float vIce;
+#endif
 #ifdef GORGE
 #define uTown vec4(9e5, 9e5, 1.0, 0.0)
 ${COUNTRY_GLSL.replace(/uniform vec4 uTown;[^\n]*\n/, '')}
@@ -117,8 +130,11 @@ void main() {
   vec2 q = p + vWorld.y * vec2(0.83, 0.55);
   float big = texture2D(uNoise, p / 2900.0).r, mid = texture2D(uNoise, q / 330.0).r, fine = texture2D(uNoise, q / 41.0).g;
   vec3 Ng = normalize(vNormal);
-  float h = vWorld.y + (mid - 0.5) * 1.6;                   // a ragged waterline rather than a ruled one
   float steep = 1.0 - Ng.y;
+  // a ragged waterline rather than a ruled one: moved in and out by some eight metres along a shore of any slope, so that the straight
+  // edges of the grid do not show (but not on a cliff, where it would climb the rock)
+  float lean = sqrt(max(1.0 - Ng.y * Ng.y, 0.0)) / max(Ng.y, 0.2);
+  float h = vWorld.y + (mid - 0.5) * (1.6 + 15.0 * lean * (1.0 - smoothstep(0.25, 0.65, lean)) * (1.0 - smoothstep(3.0, 9.0, abs(vWorld.y))));
 #ifdef STRUCT
   vec2 bump = vec2(fine, mid) - 0.5;
 #else
@@ -137,7 +153,7 @@ void main() {
   // rock on steep ground and high up, green on gentle ground, pale sand low down by the water. Where one gives way to the other
   // it does so tuft by tuft and ledge by ledge, not as a blur
   float rocky = max(uBare, smoothstep(0.21, 0.33, steep + (mid - 0.5) * 0.20 + 0.10 * tuft + 0.22 * smoothstep(650.0, 1250.0, h)));
-  float sandy = (1.0 - smoothstep(3.0, 6.5, h + (big - 0.5) * 3.0 + 3.0 * tuft)) * (1.0 - smoothstep(0.2, 0.45, steep)) * (1.0 - 0.7 * uBare);
+  float sandy = (1.0 - smoothstep(3.0, 6.5, h + (big - 0.5) * 3.0 + 3.0 * tuft)) * (1.0 - smoothstep(0.2, 0.45, steep)) * (1.0 - min(1.2 * uBare, 1.0));
   vec3 green = mix(vec3(0.060, 0.098, 0.030), vec3(0.150, 0.178, 0.062), smoothstep(0.25, 0.75, big + 0.55 * (mid - 0.5)));
   green = mix(green, vec3(0.150, 0.118, 0.058), 0.62 * smoothstep(0.50, 0.66, mid + 0.25 * tuft + 0.25 * (big - 0.5)));      // heather and dry grass in drifts
   green = mix(green, vec3(0.22, 0.18, 0.09), 0.75 * smoothstep(450.0, 1000.0, h));       // thin and tawny higher up
@@ -170,8 +186,44 @@ void main() {
   }
   if (rocky < 0.99) wood = woodland(textureLod(uNoise, WOOD_AT(p), log2(metres * 0.171)).r + RAGGED, h, steep, 0.0, 0.0);
 #endif
+#ifdef NORTH
+  // the cold north: snow wherever the ground is not too steep to hold it, dark wet stone where it is and along the water, a white
+  // line on every ledge between; and ice, white on top, blue where it has broken off, cut across by cracks
+  {
+    float streak = textureLod(uNoise, vec2(dot(p, vec2(0.80, 0.60)) / 260.0, dot(p, vec2(-0.60, 0.80)) / 44.0), log2(metres * 5.8)).g;      // (ridges the wind has cut)
+    float hold = steep + 0.24 * (mid - 0.5) + 0.14 * (fine - 0.5) + 0.10 * face, snow = 1.0 - smoothstep(0.25, 0.37, hold);
+    // (gullies down the faces, filled with snow, wider and more of them the less steep it is; and a thin line here and there on a ledge)
+    float along = (Ng.x * Ng.x + (mid - 0.5) * 0.9 * steep > Ng.z * Ng.z ? p.y : p.x + 700.0) + 46.0 * (mid - 0.5) + 30.0 * sin(vWorld.y / 95.0 + 9.0 * big);
+    float gully = snow > 0.98 ? 0.0 : textureLod(uNoise, vec2(along / 350.0, vWorld.y / 1900.0 + 0.13), log2(metres * 0.8)).g + 0.35 * (fine - 0.5);
+    snow = max(snow, smoothstep(0.0, 0.05, gully - 0.40 - 0.42 * smoothstep(0.25, 0.75, steep)));
+    snow = max(snow, 0.75 * smoothstep(0.62, 0.72, strata + 0.35 * face + 0.5 * (mid - 0.5)) * (1.0 - smoothstep(0.45, 0.65, steep)));
+    snow *= smoothstep(1.0, 10.0, h + 14.0 * (mid - 0.5));
+    vec3 stone = mix(vec3(0.060, 0.062, 0.070), vec3(0.165, 0.158, 0.155), mid) * (0.60 + 0.80 * strata) * (1.0 + 2.1 * face), white = vec3(0.555, 0.605, 0.675) * (0.74 + 0.52 * streak) * (0.90 + 0.20 * big);
+    alb = mix(stone, white, snow); rocky = 1.0 - snow; lift = snow * 1.5 * (cover.g - toSun.g);
+    if (vIce > 0.01) {
+      float sheer = smoothstep(0.20, 0.48, steep), line = abs(fract(dot(p, vec2(0.30, -0.95)) / 47.0 + 1.5 * mid + 2.0 * big) - 0.5) * 2.0, wide = 0.06 + 0.16 * smoothstep(0.40, 0.60, fine);
+      float crack = (1.0 - smoothstep(wide, wide + 0.10 + metres / 26.0, line)) * (1.0 - smoothstep(4.0, 20.0, metres)) * smoothstep(48.0, 62.0, h) * max(smoothstep(0.02, 0.06, steep), (1.0 - smoothstep(110.0, 330.0, h)) * smoothstep(0.40, 0.52, mid + 0.4 * (big - 0.5)));      // (it cracks where it steepens and as it nears its cliff)
+      // (a broken face: pale, fluted from top to bottom, split by a few deep blue cracks, in level beds that hardly show, bluer towards the water)
+      float flute = 0.5, split = 0.0;
+      if (sheer > 0.01) {
+        float run = (Ng.x * Ng.x > Ng.z * Ng.z ? p.y : p.x) + 0.22 * vWorld.y + 9.0 * (fine - 0.5);
+        flute = textureLod(uNoise, vec2(run / 88.0, vWorld.y / 640.0), log2(metres * 2.9)).g; split = smoothstep(0.60, 0.68, textureLod(uNoise, vec2(run / 310.0 + 0.37, vWorld.y / 1500.0), log2(metres * 0.83)).g + 0.10 * (flute - 0.5));
+      }
+      vec3 blue = mix(vec3(0.26, 0.47, 0.58), vec3(0.56, 0.68, 0.76), clamp(0.30 + 1.9 * (flute - 0.32) + 1.3 * face + 0.6 * (strata - 0.5) + 0.010 * h, 0.0, 1.0));
+      blue = mix(blue, vec3(0.07, 0.24, 0.36), 0.8 * split);
+      vec3 ice = mix(white * mix(vec3(0.95, 1.0, 1.0), vec3(0.60, 0.80, 0.90), smoothstep(0.38, 0.62, mid + 0.5 * (big - 0.5)) * smoothstep(620.0, 200.0, h)), blue, sheer);      // (bare ice where the wind has swept it)
+      ice = mix(ice, vec3(0.07, 0.21, 0.30), 0.85 * crack * (1.0 - sheer)) * mix(vec3(0.42, 0.68, 0.76), vec3(1.0), smoothstep(0.5, 5.0, h));
+      ice = mix(ice, stone * 1.5, 0.75 * smoothstep(0.35, 0.9, 4.0 * vIce * (1.0 - vIce)) * smoothstep(0.36, 0.60, mid + 0.4 * (fine - 0.5)));      // (rubble it carries along its edges)
+      alb = mix(alb, ice, vIce); rocky = mix(rocky, 0.6 * sheer, vIce);
+    }
+  }
+#endif
   float depth = max(-h, 0.0);
-  alb = mix(alb, vec3(0.2, 0.62, 0.58), 0.85 * smoothstep(0.0, 1.2, depth));             // a pale sea bed through clear water
+#ifdef NORTH
+  alb = mix(alb, mix(vec3(0.030, 0.055, 0.060), vec3(0.24, 0.62, 0.68), vIce), smoothstep(0.0, 1.0, depth));
+#else
+  alb = mix(alb, mix(vec3(0.2, 0.62, 0.58), vec3(0.075, 0.17, 0.155) * (0.5 + mid), uBare), 0.85 * smoothstep(0.0, 1.2, depth));             // a pale sea bed through clear water
+#endif
   float paved = 0.0;
 #ifdef TOWN
   // the country round the harbour town (town.js): woods, a patchwork of fields, the town's own ground, and the roads.
@@ -303,6 +355,9 @@ void main() {
       foam = max(foam, here * mix(0.16, min(line * 1.5, 1.0), seen));
     }
     foam *= mix(1.0, 0.35, smoothstep(1.0, 12.0, px));
+#ifdef NORTH
+    foam *= 0.55;                                           // (sheltered water)
+#endif
     // (the sun's share is taken half way to white light: lit by the red sun alone the surf read pink)
     vec3 sunW = mix(sunE, vec3(dot(sunE, vec3(0.2126, 0.7152, 0.0722))), 0.55);
     col = mix(col, 0.8 * (amb + sunW * sun * (0.03 + 0.25 * max(uSunDir.y, 0.0))), foam);
@@ -325,7 +380,8 @@ void main() {
 
 // One island's mesh: only the grid squares that can be seen (land, and sea bed shallow enough to show through).
 // step 2 uses every other grid point, a quarter of the triangles. `part` is [i0, i1, j0, j1], to build only those squares.
-function landGeometry(isl, shade, step, part = [0, isl.n, 0, isl.n]) {
+// `skirt` hangs that many metres of curtain from the edges of a part, so that no gap shows where a finer one meets a coarser one.
+function landGeometry(isl, shade, step, part = [0, isl.n, 0, isl.n], skirt = 0) {
   const { n, cell, h, radius } = isl, n1 = n + 1;
   const id = new Int32Array(n1 * n1).fill(-1), pos = [], nor = [], from = [], idx = [];
   const vert = (i, j) => {
@@ -344,10 +400,23 @@ function landGeometry(isl, shade, step, part = [0, isl.n, 0, isl.n]) {
     // split each square along its flatter diagonal, which keeps ridges and cliff edges sharp
     if (Math.abs(a - d) < Math.abs(b - c)) idx.push(va, vc, vd, va, vd, vb); else idx.push(va, vc, vb, vb, vc, vd);
   }
+  if (skirt) {
+    const [i0, i1, j0, j1] = part, low = v => { pos.push(pos[v * 3], pos[v * 3 + 1] - skirt, pos[v * 3 + 2]); nor.push(nor[v * 3], nor[v * 3 + 1], nor[v * 3 + 2]); from.push(from[v]); return pos.length / 3 - 1; };
+    for (const [ax, az, bx, bz] of [[i1, j0, i0, j0], [i0, j1, i1, j1], [i0, j0, i0, j1], [i1, j1, i1, j0]]) {      // (each edge walked so that its curtain faces out)
+      const du = Math.sign(bx - ax) * step, dv = Math.sign(bz - az) * step, count = Math.max(Math.abs(bx - ax), Math.abs(bz - az)) / step;
+      let was = -1, wasLow = -1;
+      for (let k = 0; k <= count; k++) {
+        const v = id[(az + dv * k) * n1 + ax + du * k], l = v >= 0 ? low(v) : -1;
+        if (v >= 0 && was >= 0) idx.push(was, wasLow, v, v, wasLow, l);
+        was = v; wasLow = l;
+      }
+    }
+  }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
   g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nor), 3));
   g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(from.length * 2), 2, true));
+  if (isl.ice) g.setAttribute('aIce', new THREE.BufferAttribute(new Uint8Array(from.map(o => isl.ice[o])), 1, true));
   g.userData.from = new Uint32Array(from);
   reshade(g, shade);
   g.setIndex(new THREE.BufferAttribute(pos.length / 3 > 65535 ? new Uint32Array(idx) : new Uint16Array(idx), 1));
@@ -412,6 +481,7 @@ void main() {
 // a sky's `lamps` (0 to 1) as the brightness the lamps are drawn with
 const skyLamps = k => 7 * (k ?? 0);
 const HOME_KEY = 'scenery.sky';                            // where the player's choice of sky for free flight is kept
+const smoothstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const HEADLANDS = { mountain: 8, cliffs: 8, atoll: 4 };    // kinds of island that get a lighthouse, and the least ground it needs
 
 // Called once by main.js when the game has been built, before the title screen shows.
@@ -423,7 +493,7 @@ export function install() {
 
   // the airfield: on the most level low strip of the largest island, with the ground levelled under it before
   // anything is shaded or drawn, so the mesh, the shadows and heightAt() all know the same ground
-  const big = islands.reduce((a, b) => (!a || b.size > a.size ? b : a), null);
+  const big = islands.reduce((a, b) => (b.kind !== 'north' && (!a || b.size > a.size) ? b : a), null);
   const lighthouses = islands.filter(s => HEADLANDS[s.kind]).map(s => ({ isl: s, at: findHeadland(s, HEADLANDS[s.kind]) })).filter(l => l.at);
   const spot = big && findBase(big);
   const field = spot ? layoutBase(spot) : null;
@@ -440,7 +510,7 @@ export function install() {
   for (const l of lighthouses) l.at.height = heightAt(islands, l.at.x, l.at.z);
 
   const sun = atmo.sunDir, flat = Math.hypot(sun.x, sun.z) || 1;
-  const shades = islands.map(s => shadeIsland(s, sun.x / flat, sun.z / flat, sun.y / flat));
+  const shades = islands.map(s => (s.grow ? null : shadeIsland(s, sun.x / flat, sun.z / flat, sun.y / flat)));      // (the north has its own time: see below)
 
   // what every island's material shares; the sky, cloud and noise are the ones the sea and the jets already use
   const look = { amb: 1, sun: 1 };                             // strength of skylight and sunlight on the land
@@ -470,7 +540,7 @@ export function install() {
       uniforms: { ...shared, uFade: fade, uBare: { value: BARE[isl.kind] ?? 0 },
         ...(paved ? { uBaseAt: { value: new THREE.Vector4(spot.x - big.x, spot.z - big.z, field.ax, field.az) } } : {}),
         ...countryOf(isl) },
-      defines: { ...(paved ? { BASE: 1 } : {}), ...(towns.some(t => t.isl === isl) ? { TOWN: 1 } : {}), ...(isl.kind === 'gorge' ? { GORGE: 1 } : {}) },
+      defines: { ...(paved ? { BASE: 1 } : {}), ...(towns.some(t => t.isl === isl) ? { TOWN: 1 } : {}), ...(isl.kind === 'gorge' ? { GORGE: 1 } : {}), ...(isl.kind === 'north' ? { NORTH: 1 } : {}) },
       vertexShader: LAND_VERT, fragmentShader: LAND_FRAG,
       blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
       blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
@@ -481,16 +551,43 @@ export function install() {
     return { isl, shade: shades[k], mesh, fade };
   });
 
+  // ---- the two finely gridded islands, the gorge and the north, are drawn in SPLIT x SPLIT parts when the camera is near, only those in the
+  // picture: each from every point of the grid if it is within `full` metres of the camera, from every other within `half`, and from every third beyond. On
+  // "Smoothest" too the ones the jet is next to are drawn in full, or its wing would dip into rock that is not drawn.
+  // Nobody starts near either, so the parts are built one a frame when somebody comes, or all at once if a flight begins there.
+  const SPLIT = 5, BESIDE = 260;
+  const splitUp = (it, name, blank) => {
+    const isl = it.isl, S = isl.n / SPLIT;
+    it.parts = [];
+    for (let q = 0; q < SPLIT * SPLIT; q++) {
+      const i = (q % SPLIT) * S, j = Math.floor(q / SPLIT) * S, m = new THREE.Mesh(blank(), it.mesh.material);
+      m.name = name + ' ' + q; m.visible = false; jet.scene.add(m);
+      it.parts.push({ mesh: m, at: [i, i + S, j, j + S], x: (i + S / 2) * isl.cell - isl.radius, z: (j + S / 2) * isl.cell - isl.radius, half: S / 2 * isl.cell, fine: null, rough: null, bare: null });
+    }
+  };
+  const remake = (it, o, key, step, part, skirt) => {        // (only the light has changed: the same mesh with new shadows)
+    if (o[key]?.userData.step === step) { reshade(o[key], it.shade); return; }
+    o[key]?.dispose(); o[key] = landGeometry(it.isl, it.shade, step, part, skirt); o[key].userData.step = step;
+  };
+  const partTasks = it => it.parts.flatMap(q => [() => remake(it, q, 'fine', 1, q.at, 140), () => { remake(it, q, 'rough', 2, q.at, 140); remake(it, q, 'bare', 3, q.at, 140); }]);
+  const showParts = (it, c, near, full, half) => {
+    const p = it.mesh.position;
+    for (const q of it.parts) {
+      q.mesh.visible = near && q.fine.index.count > 0; if (!q.mesh.visible) continue;
+      q.mesh.position.copy(p);
+      const d = Math.hypot(Math.max(Math.abs(c.dx + q.x) - q.half, 0), Math.max(Math.abs(c.dz + q.z) - q.half, 0));
+      q.mesh.geometry = d < full ? q.fine : d < half ? q.rough : q.bare;
+    }
+  };
+
   // ---- the gorge (gorge.js). Its walls need a finer grid than the other islands have, so within CLOSE metres of its middle it is
-  // drawn in sixteen parts, only those in the picture; further off as one coarse mesh. The arches are one more mesh in the
-  // same material, and the waterfalls and the mist another.
-  const CLOSE = 9500, PARTS = 4, cleft = items.find(it => it.isl.kind === 'gorge');
+  // drawn in parts; further off as one coarse mesh. The arches are one more mesh in the same material, and the waterfalls and the mist another.
+  const CLOSE = 9500, cleft = items.find(it => it.isl.kind === 'gorge');
   let gorge = null, air = null;
   if (cleft) {
     const isl = cleft.isl, here = (x, z) => heightAt(islands, isl.x + x, isl.z + z);
     const solidMesh = name => { const m = new THREE.Mesh(new THREE.BufferGeometry(), cleft.mesh.material); m.name = name; m.visible = false; jet.scene.add(m); return m; };
-    cleft.parts = [];
-    for (let k = 0; k < PARTS * PARTS; k++) { const c = isl.n / PARTS, i = (k % PARTS) * c, j = Math.floor(k / PARTS) * c; cleft.parts.push({ mesh: solidMesh('gorge ' + k), at: [i, i + c, j, j + c] }); }
+    splitUp(cleft, 'gorge', () => new THREE.BufferGeometry());
     const A = archMesh(), g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(A.pos), 3)); g.setAttribute('normal', new THREE.BufferAttribute(A.nor, 3));
     g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(A.pos.length / 3 * 2).fill(225), 2, true)); g.setIndex(A.idx); g.computeBoundingSphere();
@@ -503,12 +600,82 @@ export function install() {
     gorge = publish(isl, (x, z) => heightAt(islands, x, z), W.falls);
   }
   const seeGorge = (c, fade) => {
-    const near = Math.hypot(c.dx, c.dz) < CLOSE && fade > 0.004, p = cleft.mesh.position;
+    const d = Math.hypot(c.dx, c.dz), near = d < CLOSE && fade > 0.004, p = cleft.mesh.position;
+    if (cleft.tasks.length && d < CLOSE + 7000) do cleft.tasks.shift()(); while (near && cleft.tasks.length);
+    else if (cleft.soft?.length && d < CLOSE + 7000) cleft.soft.shift()();
     cleft.mesh.visible = !near && fade > 0.004;
-    for (const q of cleft.parts) { q.mesh.visible = near && q.some; q.mesh.position.copy(p); }
+    if (world.qualityName === 'smooth') showParts(cleft, c, near, BESIDE, 1500); else showParts(cleft, c, near, 2300, 5000);
     cleft.arch.visible = fade > 0.004; cleft.arch.position.copy(p);
     air.visible = Math.hypot(c.dx, c.dz) < 16000; air.position.copy(p);
   };
+
+  // ---- the cold north (north.js). It is 42 km from the start, so nothing of it is worked out before the game shows: its heights are
+  // filled in a few rows a frame behind the title, its meshes one a frame once the camera is within COMING metres of its middle, and
+  // all at once only if a flight begins there. Within NEARBY metres it is drawn in parts, further off as one coarse mesh.
+  const COMING = 36000, NEARBY = 10500, frost = items.find(it => it.isl.kind === 'north');
+  let north = null, seeNorth = null, northNear = 1e9;
+  if (frost) {
+    const isl = frost.isl, mat = frost.mesh.material, k = items.indexOf(frost), extras = [];
+    // (one speck of each kind, so that the warm-up behind the title builds the shaders)
+    const speck = (size, extra) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); if (!extra) { g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(9), 3)); g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(6), 2, true)); g.setAttribute('aIce', new THREE.BufferAttribute(new Uint8Array(3), 1, true)); } return g; };
+    const thing = (name, material, geometry) => { const m = new THREE.Mesh(geometry, material); m.name = name; m.visible = false; jet.scene.add(m); return m; };
+    frost.mesh.geometry = speck(); frost.lazy = true; splitUp(frost, 'north', () => speck());
+    const bergs = thing('icebergs', mat, speck()), floes = { value: null };
+    const drift = thing('drift ice', new THREE.ShaderMaterial({ uniforms: { ...shared, uFade: frost.fade, uFloes: floes }, vertexShader: FLOE_VERT, fragmentShader: FLOE_FRAG, transparent: true, depthWrite: false,
+      blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }), speck(0, true));
+    const plates = new Uint8Array(256 * 256 * 2), depthAt = (x, z) => isl.h[Math.round(Math.min(isl.n, Math.max(0, (z + isl.radius) / isl.cell))) * (isl.n + 1) + Math.round(Math.min(isl.n, Math.max(0, (x + isl.radius) / isl.cell)))];      // (heightAt says 0 for all water)
+    extras.push(() => {
+      const M = bergMesh(), g = new THREE.BufferGeometry();
+      for (const [name, a, n, unit] of [['position', M.pos, 3], ['normal', M.nor, 3], ['aShade', M.shade, 2, true], ['aIce', M.ice, 1, true]]) g.setAttribute(name, new THREE.BufferAttribute(a, n, unit));
+      g.setIndex(new THREE.BufferAttribute(M.idx, 1)); g.computeBoundingSphere(); bergs.geometry = g;
+      g.userData.at = M.at.map(([x, z]) => Math.round((z + isl.radius) / isl.cell) * (isl.n + 1) + Math.round((x + isl.radius) / isl.cell));
+    }, ...[0, 1, 2, 3, 4, 5, 6].map(q => () => { floeTexels(plates, q * 32, q * 32 + 32); }), () => {
+      const t = new THREE.DataTexture(floeTexels(plates, 224, 256), 256, 256, THREE.RGFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; floes.value = t;
+    }, () => {
+      const M = driftMesh(depthAt), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(M.pos, 3)); g.setIndex(new THREE.BufferAttribute(M.idx, 1)); g.computeBoundingSphere(); drift.geometry = g;
+    }, () => {
+      const b = builder(), g = new THREE.BufferGeometry(); buildNorth(b, (x, z) => heightAt(islands, x, z));
+      for (const [name, a, n] of [['position', b.pos, 3], ['normal', b.nor, 3], ['aTint', b.tint, 4]]) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(a), n));
+      g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(b.pos.length / 3 * 2).fill(255), 2, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b.idx), 1));
+      const m = new THREE.Mesh(g, townMat); m.name = 'northern houses'; m.frustumCulled = false; m.visible = false; jet.scene.add(m); frost.huts = { isl, meshes: [m] };
+    });
+    // (a berg, or a tower of the ice front, is in the shadow that lies on the water where it stands)
+    const shadeBergs = () => {
+      const s = bergs.geometry.attributes.aShade, at = bergs.geometry.userData.at;
+      for (let v = 0; v < at.length; v++) s.array[v * 2] = frost.shade.lit[at[v]];
+      s.needsUpdate = true;
+    };
+    // the work still to do, in order. A new sky, or a change to or from "Smoothest", asks for the shadows and meshes over again
+    let tasks = [], ready = 0;                               // ready: 0 nothing, 1 to be seen from afar, 2 all of it
+    const plan = () => {
+      ready = 0;
+      // (its shadows in eight goes. Which sky it is, is asked as the first of these is done: this may be called in the middle of a change)
+      tasks = [() => {
+        const sh = shadeFor.get(sky), p = skies[sky], az = p.az * Math.PI / 180, tan = Math.tan(p.el * Math.PI / 180), n = (isl.n + 1) ** 2, into = { lit: new Uint8Array(n), open: new Uint8Array(n) };
+        tasks.unshift(...(sh[k] ? [] : [0, 1, 2, 3, 4, 5, 6, 7].map(q => () => { shadeIsland(isl, Math.sin(az), -Math.cos(az), tan, q * 32, q < 7 ? q * 32 + 32 : 1e9, into); if (q === 7) sh[k] = into; })), () => { frost.shade = sh[k]; });
+      }, () => { remake(frost, frost, 'mid', 3 * (detail || 1)); remake(frost, frost, 'far', 6); ready = 1; }, ...extras.map(f => () => { if (!f.done) { f.done = true; f(); } }), () => { shadeThing(frost.huts, shadeFor.get(sky)); shadeBergs(); },
+        ...partTasks(frost), () => { ready = 2; }];
+    };
+    frost.plan = () => { if (frost.planned) plan(); };
+    seeNorth = (c, fade, camera) => {
+      const d = northNear = Math.hypot(c.dx, c.dz), p = frost.mesh.position;
+      if (isl.grow) isl.grow(d < COMING ? 20 : 3);
+      else if (d < COMING && !frost.planned) { frost.planned = true; plan(); }
+      if (d < COMING) {
+        if (!frost.planned && fade > 0.004) { isl.grow?.(); frost.planned = true; plan(); }
+        if (tasks.length) tasks.shift()();
+        while (tasks.length && ((fade > 0.004 && ready < 1) || (d < NEARBY && ready < 2))) tasks.shift()();      // (a flight that begins here, or a new sky over it)
+      }
+      const seen = fade > 0.004 && ready > 0, near = seen && d < NEARBY && ready === 2;
+      frost.mesh.visible = seen && !near; if (seen) frost.mesh.geometry = d < 17000 ? frost.mid : frost.far;
+      if (world.qualityName === 'smooth') showParts(frost, c, near, BESIDE, 1500); else showParts(frost, c, near, 1700, 5000);
+      bergs.visible = seen && ready === 2 && d < 20000; bergs.position.copy(p);
+      drift.visible = seen && ready === 2 && d < 16000; drift.position.copy(p);
+      if (frost.huts) { camera.getWorldDirection(look3); frost.huts.meshes[0].visible = seen && ready === 2 && d < 15000 && (d < 5500 || c.dx * look3.x + c.dz * look3.z > 0); }
+      world.chill?.(1 - smoothstep(9000, 17000, d));        // (dark cold water)
+    };
+    north = publishNorth();
+  }
 
   // ---- everything built: the airfield's buildings and the lighthouses are one mesh, drawn with the land's own
   // shader (so haze, cloud and every sky treat them as they treat the land), and every lamp is one set of points.
@@ -531,6 +698,7 @@ export function install() {
     ground.world = over; t.ground = ground;
     lampList.push(...townLamps(t, ground));
   }
+  if (frost) lampList.push(...northLamps());
   let built = null, builtShade = null;
   // the hills' shadow on each built thing is the shadow on the ground it stands on
   const shadeBuilt = sh => {
@@ -597,19 +765,18 @@ export function install() {
     return { isl, meshes: [m] };
   });
   // the hills' shadow on every wall of a town, from the shadow on the ground it stands on
-  const shadeTowns = (sh, only) => {
-    for (const t of only ? [only] : [...towns, ...crags]) {
-      const isl = t.isl, k = islands.indexOf(isl), n1 = isl.n + 1;
-      for (const m of t.meshes) {
-        const p = m.geometry.attributes.position.array, s = m.geometry.attributes.aShade, a = s.array;
-        for (let v = 0, n = s.count; v < n; v++) {
-          const i = Math.min(isl.n, Math.max(0, Math.round((p[v * 3] - isl.x + isl.radius) / isl.cell))), j = Math.min(isl.n, Math.max(0, Math.round((p[v * 3 + 2] - isl.z + isl.radius) / isl.cell)));
-          a[v * 2] = sh[k].lit[j * n1 + i]; a[v * 2 + 1] = Math.max(sh[k].open[j * n1 + i], 170);
-        }
-        s.needsUpdate = true;
+  function shadeThing(t, sh) {
+    const isl = t.isl, k = islands.indexOf(isl), n1 = isl.n + 1;
+    for (const m of t.meshes) {
+      const p = m.geometry.attributes.position.array, s = m.geometry.attributes.aShade, a = s.array;
+      for (let v = 0, n = s.count; v < n; v++) {
+        const i = Math.min(isl.n, Math.max(0, Math.round((p[v * 3] - isl.x + isl.radius) / isl.cell))), j = Math.min(isl.n, Math.max(0, Math.round((p[v * 3 + 2] - isl.z + isl.radius) / isl.cell)));
+        a[v * 2] = sh[k].lit[j * n1 + i]; a[v * 2 + 1] = Math.max(sh[k].open[j * n1 + i], 170);
       }
+      s.needsUpdate = true;
     }
-  };
+  }
+  const shadeTowns = (sh, only) => { for (const t of only ? [only] : [...towns, ...crags]) shadeThing(t, sh); };
   shadeTowns(shades);
   const wrap = d => d - 65536 * Math.round(d / 65536), look3 = new THREE.Vector3();
   const seeTowns = camera => {
@@ -629,7 +796,7 @@ export function install() {
   // the trees of the woods on the same islands (trees.js)
   const trees = towns.length ? new Trees({ scene: jet.scene, shared, homes: towns.map(t => ({ isl: t.isl, uTown: countryOf(t.isl).uTown.value,
     shade: () => items.find(it => it.isl === t.isl).shade, field: field && t.isl === big ? new THREE.Vector4(spot.x - big.x, spot.z - big.z, field.ax, field.az) : null }))
-    .concat(cleft ? [{ isl: cleft.isl, uTown: new THREE.Vector4(9e5, 9e5, 1, 0), shade: () => cleft.shade, field: null }] : []) }) : null;
+    .concat(cleft ? [{ isl: cleft.isl, uTown: new THREE.Vector4(9e5, 9e5, 1, 0), shade: () => cleft.shade, field: null, fine: true }] : []) }) : null;
 
   let lights = null;
   if (lampList.length) {
@@ -661,13 +828,10 @@ export function install() {
   const setDetail = step => {
     detail = step; triangles = 0;
     for (const it of items) {
-      const make = (mesh, step, part) => {
-        if (mesh.geometry.userData.step === step) { reshade(mesh.geometry, it.shade); return mesh.geometry.index.count / 3; }
-        mesh.geometry.dispose(); mesh.geometry = landGeometry(it.isl, it.shade, step, part); mesh.geometry.userData.step = step;
-        return mesh.geometry.index.count / 3;
-      };
-      triangles += make(it.mesh, it.parts ? step * 4 : step);
-      for (const q of it.parts ?? []) q.some = make(q.mesh, step, q.at) > 0;
+      if (it.lazy) { it.plan(); continue; }
+      remake(it, it.mesh, 'geometry', it.parts ? step * 4 : step);
+      triangles += it.mesh.geometry.index.count / 3;
+      if (it.parts) it.tasks = partTasks(it);
     }
     trees?.refresh(step);
   };
@@ -684,7 +848,7 @@ export function install() {
       it.mesh.visible = c.fade > 0.004;
       it.mesh.position.set(cx + c.dx, 0, cz + c.dz);
       it.fade.value = c.fade;
-      if (it.parts) seeGorge(c, c.fade);
+      if (it.lazy) seeNorth(c, c.fade, camera); else if (it.parts) seeGorge(c, c.fade);
     }
     const e = world.sunAtCamera;
     shared.uFill.value = 0.065 * (0.2126 * e[0] + 0.7152 * e[1] + 0.0722 * e[2]);
@@ -744,7 +908,7 @@ export function install() {
   // (a touch is heard and felt as a skim over the ground is, at most twice a second for as long as it is leaned on)
   let scraped = -9;
   if (cleft) flight.walls = f => {
-    const hit = keepOut(f, cleft.isl, ground);
+    const hit = keepOut(f, cleft.isl, ground) || (!!frost && keepOut(f, frost.isl, ground, 40, false));      // (the walls of the Sound and the icebergs too)
     if (hit && game.started && !game.combat?.player?.dead) { const now = performance.now() / 1000; if (now - scraped > 0.55) { scraped = now; game.combat?.emit?.('skim', Math.round(f.speed * 0.1), 'land'); } }
     return hit;
   };
@@ -769,14 +933,14 @@ export function install() {
     if (!sh) shadeFor.set(name, sh = new Array(islands.length).fill(null));
     const az = p.az * Math.PI / 180, tanEl = Math.tan(p.el * Math.PI / 180);
     for (let k = 0; k < islands.length; k++) {
-      if (!sh[k] && (only == null || only === k)) sh[k] = shadeIsland(islands[k], Math.sin(az), -Math.cos(az), tanEl);
+      if (!sh[k] && (only === k || (only == null && !items[k]?.lazy))) sh[k] = shadeIsland(islands[k], Math.sin(az), -Math.cos(az), tanEl);
     }
     return sh;
   };
   let sky = 'dusk', skyMs = 0, shine = 1;
   const shadeLand = name => {                             // the shadows the hills throw with the sun where that sky has it
     const sh = shadesOf(name);
-    for (let k = 0; k < items.length; k++) items[k].shade = sh[k];
+    for (let k = 0; k < items.length; k++) if (!items[k].lazy) items[k].shade = sh[k];      // (the north sees to its own: its plan)
     if (items.length) setDetail(detail);
     shadeBuilt(sh); shadeTowns(sh);
   };
@@ -827,7 +991,7 @@ export function install() {
       if (r.done) cloudsFor.set(name, r.value); else jobs.unshift(slice);
     };
     jobs.push(slice);
-    for (let k = 0; k < islands.length; k++) jobs.push(() => shadesOf(name, k));
+    for (let k = 0; k < islands.length; k++) if (!items[k].lazy || northNear < COMING) jobs.push(() => shadesOf(name, k));
     jobs.push(...atmo.pieces(name, skies[name]));
     if (mirrors) jobs.push(() => mirrorOf(name));
     prepareLate(name);
@@ -837,7 +1001,7 @@ export function install() {
   const late = {}, prepareLate = name => {
     const key = keyOf(name); if (!late[name] || asked.has(key)) return;
     asked.add(key);
-    for (let k = 0; k < islands.length; k++) jobs.push(() => shadesOf(key, k, late[name]));
+    for (let k = 0; k < islands.length; k++) if (!items[k].lazy) jobs.push(() => shadesOf(key, k, late[name]));
     jobs.push(...atmo.pieces(key, late[name]));
   };
   for (const name in skies) { const l = lateOf(name, skies[name]); if (l) late[name] = l; }
@@ -856,12 +1020,14 @@ export function install() {
   const between = { name: null, sh: [] }, bearers = [...towns, ...crags];
   const shadePart = (i, name, k) => {
     const a = shadesOf(name), b = shadesOf(keyOf(name), null, late[name]);
-    if (between.name !== name) { between.name = name; between.sh = a.map(s => ({ lit: s.lit.slice(), open: s.open })); }
+    if (between.name !== name) { between.name = name; between.sh = a.map(s => s && { lit: s.lit.slice(), open: s.open }); }
+    if (items[i]?.lazy) return;                             // (the north keeps its shadows as the hour moves: it makes them when one comes near)
     if (i < items.length) {
       const it = items[i], m = between.sh[i].lit, p = a[i].lit, q = b[i].lit;
       for (let v = 0; v < m.length; v++) m[v] = p[v] + (q[v] - p[v]) * k + 0.5;
       it.shade = between.sh[i];
-      reshade(it.mesh.geometry, it.shade); for (const part of it.parts ?? []) reshade(part.mesh.geometry, it.shade);
+      if (it.mesh.geometry.attributes.aShade) reshade(it.mesh.geometry, it.shade);
+      if (it.parts?.every(q => q.bare)) it.soft = partTasks(it);      // (the gorge's parts one a frame, when somebody is near: see seeGorge)
       for (const h of trees?.homes ?? []) if (h.isl === it.isl) h.stale = true;
     } else if (i === items.length) shadeBuilt(between.sh);
     else shadeTowns(between.sh, bearers[i - items.length - 1]);
@@ -874,7 +1040,7 @@ export function install() {
     if (!jet.studio) jet.scene.environmentIntensity = p.env;
   };
   const hours = new Hours({ atmo, world, skies, late, light, shade: shadePart, parts: items.length + 1 + bearers.length,
-    ready: name => !!late[name] && atmo.kept.has(keyOf(name)) && !!shadeFor.get(keyOf(name))?.every(Boolean) });
+    ready: name => !!late[name] && atmo.kept.has(keyOf(name)) && !!shadeFor.get(keyOf(name))?.every((s, k) => s || items[k]?.lazy) });
   hours.sky(sky);
   const change = makeSkyChange({ atmo, world, skies, storm, setSky, hour: () => hours.here(), prepareSky: name => prepareSky(name, true), now: () => sky, busy: () => jobs.length > 0,
     clouds: cloudsOf, shade: shadeLand, weather: wake, turned: name => { hours.spent.delete(name); if (sky !== name) { sky = name; mood(); emit('sky:change', name); } },
@@ -917,7 +1083,7 @@ export function install() {
 
   game.scenery = {
     // x, z: the middle; radius: half the square it sits in (sea included); land: how far the land itself reaches
-    islands: islands.map(s => ({ name: s.name, kind: s.kind, x: s.x, z: s.z, radius: s.radius, land: landReach(s), peak: s.peak })),
+    islands: islands.map(s => ({ name: s.name, kind: s.kind, x: s.x, z: s.z, radius: s.radius, land: s.land ?? landReach(s), peak: s.peak })),
     ships: [],                                            // none yet
     heightAt: solid,                                      // metres of ground above the sea at (x, z); 0 over water. With a height as well, (x, z, y), an arch counts for what is inside it
     // is there land, or an arch, in the way between two points?
@@ -952,10 +1118,13 @@ export function install() {
     // the gorge on Cleftmoor: a list of points down its middle, sea to sea: { x, z, width (of the water), floor (its height), heading };
     // with .arms (the same lists), .arches { x, z, top, under, gap, heading } and .falls (gorge.js, publish). Null without islands
     gorge,
+    // the cold north (north.js, publishNorth): { name, x, z, sound (the fjord's middle line, in the gorge's form), mouth, head, glacier, town, station, ledges, bergs }
+    north,
     look,
     get triangles() { return triangles; },
     buildMs: Math.round(performance.now() - t0),
   };
+  installPlaces();                                         // the name of a place as one gets there
   emit('scenery:ready');
   if (home !== 'dusk') setSky(home);                      // ?sky=night in the page address, for looking at one
 }

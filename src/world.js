@@ -142,6 +142,14 @@ export class World {
     return this.backdrop = mesh;
   }
 
+  // The water of the cold north, 0 (none of it) to 1: darker and greyer. The scenery says so each frame; only a change sets anything.
+  chill(k) {
+    if (k === (this.chilled ?? 0)) return;
+    const w = this.water ??= this.bgPass.u.uWater.value.toArray(), grey = 0.10 * (w[0] + w[1] + w[2]);
+    this.chilled = k;
+    this.bgPass.u.uWater.value.set(w[0] + (0.4 * w[0] + 0.5 * grey - w[0]) * k, w[1] + (0.22 * w[1] + 0.8 * grey - w[1]) * k, w[2] + (0.30 * w[2] + grey - w[2]) * k);
+  }
+
   // Take the light from the atmosphere as it now stands. `look` is the rest of a sky preset (sky.js): the sun or
   // moon's disc, stars, the high cloud sheet, the colour of the water. Nothing here adds work to a frame: it only
   // sets numbers the passes already read.
@@ -152,6 +160,7 @@ export class World {
       b.uSunDisc.value = look.disc; b.uDisc.value.set(look.discSize[0], look.discSize[1]); b.uStars.value = look.stars;
       b.uVeil.value.set(look.veil[0], look.veil[1], look.veil[2], look.veil[3]);
       b.uVeilLook.value.set(look.veilTint[0], look.veilTint[1], look.veilTint[2], look.veilK);
+      this.water = look.water; this.chilled = -1;
       b.uWater.value.set(look.water[0], look.water[1], look.water[2]); b.uGlint.value = look.glint; b.uBow.value = look.bow ?? 0; b.uHigh.value.set(look.trails ?? 0, look.ice ?? 0);
       b.uSea.value = look.sea?.[0] ?? 1; b.uFront.value.set(0, 0, look.sea?.[1] ?? 0);      // (the gale everywhere, nowhere, or on one side of a front: see _meeting)
       this.cloudSun = look.cloudSun; this.cloudAmb = look.cloudAmb;

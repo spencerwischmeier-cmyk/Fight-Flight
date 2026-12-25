@@ -439,7 +439,7 @@ function lowOverLand() {
   // between the gorge's walls three seconds straight ahead is always rock: one second along the bend is what counts there
   const h = Math.atan2(flight.path.z, flight.path.x), swung = Math.atan2(Math.sin(h - wasGoing), Math.cos(h - wasGoing)), gone = simTime - wasAt;
   wasGoing = h; wasAt = simTime;
-  const walls = between(game.scenery.gorge, p);
+  const walls = between(game.scenery.gorge, p) || between(game.scenery.north?.sound, p);
   flight.rocky = rock.judge(walls, simTime);
   flight.elbow = world.qualityName === 'smooth' ? 22 : 12;      // ("Smoothest" draws the walls from every other point: they stand further out than they are)
   if (walls) return rockSoon(flight, ground, gone > 0.05 && gone < 0.5 ? swung / gone : 0);
@@ -1066,7 +1066,7 @@ function installTestHook() {
       };
       const step = (drawIt, i) => {
         if (o.pilot) pilot();
-        flight.rocky = between(game.scenery?.gorge, flight.pos);
+        flight.rocky = between(game.scenery?.gorge, flight.pos) || between(game.scenery?.north?.sound, flight.pos);
         flight.update(1 / 60, combat.player.dead ? still : inp);
         if (flight.shift.lengthSq() > 0) combat.shift(flight.shift);
         jet.update(1 / 60, flight);

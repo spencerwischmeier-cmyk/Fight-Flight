@@ -62,7 +62,8 @@ export class Scrape {
 const HIGH = 300, SIDE = 240;                               // below this height, and this near the water's edge: between the walls
 export function between(gorge, p) {
   if (!gorge || p.y > HIGH) return false;
-  if (Math.abs(near(p.x - SITE.x)) > 4400 || Math.abs(near(p.z - SITE.z)) > 5200) return false;
+  const at = gorge.site ?? SITE;                             // (the Long Sound in the north is asked about in the same way: src/north.js)
+  if (Math.abs(near(p.x - at.x)) > 4400 || Math.abs(near(p.z - at.z)) > 5200) return false;
   if (among(gorge, p)) return true;
   for (let i = 0; i < gorge.arms.length; i++) if (among(gorge.arms[i].line, p)) return true;
   return false;

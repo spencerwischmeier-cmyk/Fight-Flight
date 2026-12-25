@@ -41,7 +41,7 @@ const PANES = 2.4;                 // a face with this glow has windows drawn on
 
 // A house (or a shed, or a whole row of houses): walls and a ridged roof, the ridge along its longer side.
 // `rough` leaves out the ends of the roof's shape and the windows, for the far version.
-function house(B, u, v, y, w, d, h, roof, wall, tile, glow) {
+export function house(B, u, v, y, w, d, h, roof, wall, tile, glow) {
   const a = u - w / 2, b = u + w / 2, c = v - d / 2, e = v + d / 2, t = y + h, r = t + roof;
   B.solid(u, y + h / 2, v);
   B.face([[a, y - 4, c], [b, y - 4, c], [b, t, c], [a, t, c]], wall, glow); B.face([[a, y - 4, e], [b, y - 4, e], [b, t, e], [a, t, e]], wall, glow);

@@ -2,6 +2,7 @@
 // Nothing here touches the page or the graphics chip, so it runs in plain Node (tools/scenerytest.node.mjs).
 
 import { SITE, gorgeHeight } from './gorge.js';
+import { NORTH, northHeight, bergAt } from './north.js';
 
 export const WORLD = 65536;          // the world repeats every this many metres (the same number as in textures.js)
 
@@ -87,8 +88,9 @@ const SHAPES = {
     for (const [px, pz, rad, tall] of p.list) {
       const d = Math.hypot(x - px, z - pz) / rad * (1 + 0.22 * fbm(x / 70, z / 70, s + 1, 2));
       if (d > 3) continue;
-      const apron = -14 + 17 * (1 - smooth(1, 2.1, d));
-      const body = tall * (1 - smooth(0.55, 0.95, d)) * (0.86 + 0.14 * fbm(x / 40, z / 40, s + 9, 2));
+      // (what has fallen from them lies under water, uneven, and breaks the surface only in places)
+      const apron = -14 + 10 * (1 - smooth(0.9, 2.2, d)) + 9 * fbm(x / 62, z / 62, s + 5, 3) * (1 - smooth(1.2, 2.0, d));
+      const body = d > 0.95 ? -99 : tall * (1 - smooth(0.55, 0.95, d)) * (0.86 + 0.14 * fbm(x / 40, z / 40, s + 9, 2));
       h = Math.max(h, apron, body);
     }
     return h;
@@ -121,9 +123,29 @@ const PLAN = [
   { ...SITE, kind: 'gorge', size: 8400, n: 240, seed: 83 },
 ];
 
+// The cold north (north.js): its grid is as fine as the gorge's and takes as long to work out, and nobody is near it when the game
+// starts. So it begins empty and is filled a few rows at a time (`grow`); until it is full, a question about a place in it is worked out for that place alone (`one`).
+function northIsland() {
+  const n = NORTH.n, n1 = n + 1, cell = NORTH.size / n, half = NORTH.size / 2;
+  const isl = { name: NORTH.name, kind: 'north', x: NORTH.x, z: NORTH.z, size: NORTH.size, radius: half, n, cell, h: new Float32Array(n1 * n1).fill(-40), ice: new Uint8Array(n1 * n1), peak: NORTH.peak, land: NORTH.land, extra: bergAt, row: 0, grow: null };
+  isl.one = (x, z) => {                                    // the height at one point, without the grid
+    const rim = smooth(0.93, 0.99, Math.max(Math.abs(x), Math.abs(z)) / half), v = northHeight(x, z, NORTH.seed, fbm, noise);
+    return rim > 0 && v > -40 ? v + (-40 - v) * rim : v;
+  };
+  isl.grow = (rows = 1e9) => {
+    for (; rows > 0 && isl.row < n1; rows--, isl.row++) for (let i = 0, j = isl.row; i < n1; i++) {
+      isl.h[j * n1 + i] = isl.one(i * cell - half, j * cell - half);
+      isl.ice[j * n1 + i] = Math.round(255 * northHeight.ice);
+    }
+    if (isl.row >= n1) isl.grow = null;
+    return !isl.grow;
+  };
+  return isl;
+}
+
 // Builds every island's grid of heights. The same every time.
 export function buildIslands() {
-  return PLAN.map(plan => {
+  return [...PLAN.map(plan => {
     const p = { ...plan }, n1 = p.n + 1, cell = p.size / p.n, half = p.size / 2, f = SHAPES[p.kind];
     if (p.count) {          // scatter the rocks: [x, z, radius, height]
       const rnd = mulberry(p.seed * 7919);
@@ -150,7 +172,7 @@ export function buildIslands() {
       peak = p.peak;
     }
     return { name: p.name, kind: p.kind, x: p.x, z: p.z, size: p.size, radius: half, n: p.n, cell, h, peak };
-  });
+  }), northIsland()];
 }
 
 // Metres of ground above the sea at a point; 0 over water. Knows that the world repeats.
@@ -161,6 +183,8 @@ export function heightAt(islands, x, z) {
     let dx = x - s.x, dz = z - s.z;
     dx -= WORLD * Math.round(dx / WORLD); dz -= WORLD * Math.round(dz / WORLD);
     if (dx <= -half || dx >= half || dz <= -half || dz >= half) continue;
+    if (s.extra) { const e = s.extra(dx, dz); if (e > best) best = e; }      // (its icebergs, which stand between the grid's points)
+    if (s.grow) { const v = s.one(dx, dz); if (v > best) best = v; continue; }      // (the north, asked about before its grid is full)
     const fx = (dx + half) / s.cell, fz = (dz + half) / s.cell, i = Math.floor(fx), j = Math.floor(fz), tx = fx - i, tz = fz - j;
     const n1 = s.n + 1, o = j * n1 + i, H = s.h;
     const h = (H[o] * (1 - tx) + H[o + 1] * tx) * (1 - tz) + (H[o + n1] * (1 - tx) + H[o + n1 + 1] * tx) * tz;
@@ -195,11 +219,13 @@ export function landBetween(islands, a, b) {
 
 // Light that never changes, worked out once per grid point: how much of the low sun gets past the hills in the way
 // (lit), and how open the spot is to the sky (open). Both 0 to 255.
-export function shadeIsland(isl, sunX, sunZ, tanEl) {
-  const { n, cell, h } = isl, n1 = n + 1, lit = new Uint8Array(n1 * n1), open = new Uint8Array(n1 * n1);
+// (`from`, `to`, `into`: only those rows of it, into arrays from an earlier call, for spreading the work over a few frames; whole when `to` is past the last)
+export function shadeIsland(isl, sunX, sunZ, tanEl, from = 0, to = 1e9, into = null) {
+  if (isl.grow) isl.grow();
+  const { n, cell, h } = isl, n1 = n + 1, { lit, open } = into ?? { lit: new Uint8Array(n1 * n1), open: new Uint8Array(n1 * n1) };
   const every = n > 200 ? 2 : 1;                          // (the gorge's fine grid is asked at every other point and the rest are filled in: a quarter of the work)
   const soft = 0.006;                                     // the sun is a disc, so the edge of a shadow is a little soft
-  for (let j = 0; j < n1; j += every) for (let i = 0; i < n1; i += every) {
+  for (let j = from; j < Math.min(n1, to); j += every) for (let i = 0; i < n1; i += every) {
     const o = j * n1 + i, h0 = h[o];
     if (h0 < -9 && every === 1) continue;                                // too deep to be seen
     const base = Math.max(h0, 0) + 1.5;
@@ -222,7 +248,7 @@ export function shadeIsland(isl, sunX, sunZ, tanEl) {
     }
     open[o] = Math.round(255 * clamp(1 - hidden / 16 * 1.7, 0.3, 1));
   }
-  if (every === 2) for (const a of [lit, open]) {
+  if (every === 2 && to >= n1) for (const a of [lit, open]) {
     for (let j = 0; j < n1; j += 2) for (let i = 1; i < n; i += 2) a[j * n1 + i] = (a[j * n1 + i - 1] + a[j * n1 + i + 1]) >> 1;
     for (let j = 1; j < n; j += 2) for (let i = 0; i < n1; i++) a[j * n1 + i] = (a[(j - 1) * n1 + i] + a[(j + 1) * n1 + i]) >> 1;
   }

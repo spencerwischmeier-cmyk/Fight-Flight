@@ -478,14 +478,17 @@ vec3 ocean(vec3 ro, vec3 rd) {
   float Fs = 0.02 + 0.98 * pow(1.0 - min(face, 1.0), 5.0) * 0.62;
 
   // light coming back up out of the water
-  vec3 body = uWater * (uAmbSky * 2.6 + uSunE * mix(1.0, sunVis, 0.72) * (0.12 + 0.5 * max(L.y, 0.0)));
+  // (a sun low on the horizon glances off and hardly gets in: its red light in green water is what made the near sea olive at dusk.
+  // What is left then is the sky's own light, deep blue going to violet)
+  float low = 1.0 - smoothstep(0.02, 0.30, L.y);
+  vec3 body = uWater * mix(vec3(1.0), vec3(1.75, 0.74, 1.02), low) * (uAmbSky * (2.6 + 1.8 * low) + uSunE * mix(1.0, sunVis, 0.72) * (0.12 - 0.105 * low + 0.5 * max(L.y, 0.0)));
   float crest = saturate(hgt * 0.5);
   body *= 1.0 - 0.17 * wind;
   // rough water has relief: the faces turned to the brighter sky are lighter, the troughs dark
   // (a breeze has it too, near enough to see: faces toward the sun lighter, crests clearer than troughs)
   if (g < 1.0) body *= mix(clamp(1.0 - 2.4 * dot(slope, uSunAz) - 0.9 * dot(slope, rd.xz) + 0.45 * (hgt - 0.91), 0.5, 1.7), 1.0, g);
   if (g > 0.0) body *= mix(1.0, clamp(1.0 + 0.55 * gale.heave + 3.4 * dot(gale.roll, uSunAz) + 1.0 * dot(gale.slope - gale.roll, uSunAz), 0.38, 2.1), g);
-  body += vec3(0.0, 0.035, 0.03) * uSunE * sunVis * pow(saturate(dot(rd, L) * 0.5 + 0.5), 4.0) * crest;
+  body += vec3(0.0, 0.035, 0.03) * (1.0 - 0.85 * low) * uSunE * sunVis * pow(saturate(dot(rd, L) * 0.5 + 0.5), 4.0) * crest;
 
   vec3 col = mix(body, skyR, Fs) + spec;
 
