@@ -17,6 +17,7 @@ import { SFX, VOICE, MUSIC } from './sounds.js';
 import { game, emit, on } from './game.js';
 import { Takeoff } from './takeoff.js';
 import { Ahead, friendAhead } from './ahead.js';
+import { Scrape, between, rockSoon } from './scrape.js';
 import { Governor, Beat } from './governor.js';
 import { install as scenery } from './scenery.js';
 import { install as arsenal } from './arsenal.js';
@@ -338,6 +339,29 @@ function feel(dt) {
   passing();
   haptics.update(dt, felt);
 }
+// Against the gorge's walls (src/scrape.js has the rules): sparks off the wing tip on the rock's side and dust off the rock, a
+// shake, a grinding, and what it costs.
+const rock = new Scrape(), tip = new THREE.Vector3(), slow = new THREE.Vector3();
+let sparkIn = 0, grindIn = 0;
+function scraping(dt) {
+  sparkIn -= dt; grindIn -= dt;
+  const what = game.scenery?.heightAt && !combat.player.dead ? rock.step(dt, flight, game.scenery.heightAt) : '';
+  if (!what) return;
+  if (what === 'crash') { combat.emit('crash', Math.round(rock.closing), 'land'); combat._hurt(100, 'crash'); return; }
+  const r = flight.rub, first = what === 'touch', hard = Math.min(1, 0.35 + rock.closing / 160);
+  if (first) { rig.hit(0.012 + 0.02 * hard); haptics.pulse(0.6 + 0.4 * hard, 0.8, 220); } else { rig.knock(0.007); haptics.pulse(0.45, 0.7, 100); }
+  if (sparkIn <= 0) {
+    sparkIn = 0.045;
+    const w = flight.right, side = r.x * w.x + r.y * w.y + r.z * w.z > 0 ? -1 : 1, half = (jet.model?.size?.span ?? 13) / 2;
+    tip.copy(flight.pos).addScaledVector(w, side * half); slow.copy(flight.path).multiplyScalar(flight.speed * 0.8);
+    combat._strike(tip, first ? 2 : 1.1, slow);
+    tip.x -= r.x * 7; tip.y -= r.y * 7; tip.z -= r.z * 7; slow.multiplyScalar(0.35);
+    combat._spawn('dust', tip, slow.x + r.x * 9, 4, slow.z + r.z * 9, 0.9, 2.5, 13);
+  }
+  // (until there is a recording of rock on metal, the rattle of rounds on the skin stands in)
+  if (grindIn <= 0 || first) grindIn = sound.play('scrape', { gain: 0.5 + 0.5 * hard }) ? 0.55 : (sound.play('graze', { gain: 0.7 + 0.3 * hard }), 0.13);
+  if (rock.cost) combat._hurt(rock.cost * combat.level.hit * combat.up.hit, 'rock');
+}
 // An enemy's missile going by close: on the frame it stops coming nearer the view swings after it, once.
 function passing() {
   const list = combat.missiles, p = flight.pos;
@@ -392,11 +416,19 @@ function fitAircraft() {
   sound.setEngine(game.progress?.airframe ?? null, jet.cockpit?.sight ? { old: true } : undefined);
 }
 
+let wasGoing = 0, wasAt = 0;                      // which way the jet was going when last looked at, and when
 // Low over land, or flying at a hillside: looked for ten times a second, a few seconds along the way the jet is going.
 function lowOverLand() {
   const ground = game.scenery?.heightAt;
   if (!ground || combat.player.dead) return false;
-  const p = flight.pos, f = flight.forward, v = flight.speed, here = ground(p.x, p.z);
+  const p = flight.pos, f = flight.forward, v = flight.speed;
+  // between the gorge's walls three seconds straight ahead is always rock: one second along the bend is what counts there
+  const h = Math.atan2(flight.path.z, flight.path.x), swung = Math.atan2(Math.sin(h - wasGoing), Math.cos(h - wasGoing)), gone = simTime - wasAt;
+  wasGoing = h; wasAt = simTime;
+  const walls = between(game.scenery.gorge, p);
+  flight.rocky = rock.judge(walls, simTime);
+  if (walls) return rockSoon(flight, ground, gone > 0.05 && gone < 0.5 ? swung / gone : 0);
+  const here = ground(p.x, p.z);
   if (here > 1 && p.y - here < 90 && f.y < 0.08) return true;
   for (let t = 1; t <= 3; t++) {
     const g = ground(p.x + f.x * v * t, p.z + f.z * v * t);
@@ -536,7 +568,7 @@ function tick(now) {
     // (while the film runs nothing of the flight to come moves on: no fight, no mission clock, no knocks)
     if (started && !filming) { combat.update(dt, input, simTime); emit('tick', dt, input, simTime); }
     // (buffet near the stall and in a hard turn is the camera's own business now: it reads flight.buffet)
-    if (started && !down && !filming) feel(dt);
+    if (started && !down && !filming) { scraping(dt); feel(dt); }
     if (rig.mode === 'cockpit') jet.cockpit.update(flight, combat);                          // the panel's screens
     heard.flight = flight; heard.combat = combat; heard.view = rig.mode; heard.started = started; heard.input = filming ? film.input : started ? input : idle; heard.film = filming; heard.scenery = game.scenery;
     sound.update(dt, heard);

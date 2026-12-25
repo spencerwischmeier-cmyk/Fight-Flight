@@ -126,6 +126,9 @@ export class Flight {
     this.rockT = 0; this.rock = [0, 0, 0];       // how far a gust has the jet rocked just now: roll, pitch, yaw (radians)
     this.leadP = 0; this.leadT = 0;              // how far the nose has been swung ahead of the turn, up and round (radians; see LEAD)
     this.shift = new THREE.Vector3();            // set when the world wraps, so trails can follow
+    // what the jet is touching this step, when flight.walls held it off sheer rock (src/scrape.js reads it): the way out of the
+    // rock (a unit vector), how straight into it the jet was going (0 along it, 1 head on), and where and which way that was
+    this.rub = { on: false, x: 0, y: 0, z: 0, into: 0, at: new THREE.Vector3(), way: new THREE.Vector3() };
     // ---- for the moving parts, the eye, the ear and the hands (docs/FEEL.md): all read only, worked out every frame
     this.path = new THREE.Vector3(0, 0, -1);     // the way the jet is really going: it follows the nose a moment behind
     this.yawIn = 0;                              // the rudder, eased, -1 to 1
@@ -395,7 +398,7 @@ export class Flight {
     else this.strain = Math.max(most, this.strain - 0.9 * dt);
 
     // keep out of the sea, and off the land: the scenery sets flight.ground = (x, z) => metres of ground above the sea
-    this.walls?.(this);                          // (sheer rock and arches hold the jet off sideways: src/gorge.js)
+    if (this.walls) this._rub(this.rub);         // (sheer rock and arches hold the jet off sideways: src/gorge.js)
     const land = this.ground ? this.ground(this.pos.x, this.pos.z) : 0;
     this.agl = this.pos.y - land;
     this.low = smooth(170, 55, this.agl) * smooth(170, 400, this.speed);
@@ -423,6 +426,18 @@ export class Flight {
     if (this.pos.x < 0) this.shift.x = WORLD; else if (this.pos.x >= WORLD) this.shift.x = -WORLD;
     if (this.pos.z < 0) this.shift.z = WORLD; else if (this.pos.z >= WORLD) this.shift.z = -WORLD;
     this.pos.add(this.shift);
+  }
+
+  // Ask the rock to hold the jet off, and note what it did: moved the jet means touching.
+  _rub(r) {
+    const P = this.pos;
+    r.at.copy(P); r.way.copy(this.path);
+    r.on = !!this.walls(this);
+    if (!r.on) return;
+    const x = P.x - r.at.x, y = P.y - r.at.y, z = P.z - r.at.z, l = Math.hypot(x, y, z);
+    if (l < 1e-3) { r.on = false; return; }
+    r.x = x / l; r.y = y / l; r.z = z / l;
+    r.into = Math.max(0, -(r.way.x * r.x + r.way.y * r.y + r.way.z * r.z));
   }
 }
 
