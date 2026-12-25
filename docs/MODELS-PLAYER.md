@@ -14,6 +14,30 @@ and `node tools/modeljetstest.node.mjs` (the five: every mover a closed solid fa
 moving its surface the right way, the wing's sweep, the far-off versions), `node tools/geartest.node.mjs` (all
 nine standing on their wheels).
 
+## Round 12: hit, and the small parts
+
+**Damage** (`src/aircraft/hurt.js`): three stages (`hurtStage(damage)`: from 20, 48 and 74 of 100). `Jet.update` calls
+`showHurt(jet, damage, studio, dt)` every frame, so flight, replay and photo mode show it, and a new flight starts whole.
+- The places are a table, `HURT_SPOTS` in `src/aircraft/hurt-spots.js`, made by `node tools/hurtspots.mjs [copy.json]` from the plan
+  at the top of that tool ("left wing, 42 % out"). Change the plan and run it: never the numbers. LOOK's soot uses the same table.
+- Kinds: `through` (a hole in a wing, one sees the sky past the ribs), `hole` (in the body, a dark floor behind frames), `panel` and
+  `door` (the plate cut out hangs on one long edge), `bite` (out of a moving surface's trailing edge), `petal` (of a pipe, bent out), `tip`
+  (all of a fin above a ragged line; the light strips and wicks up there go too). Every hole gets torn tongues in the aircraft's paint.
+- How: the skin is cut in memory about 1.5 s into the first flight of an aircraft, about a millisecond at a time. That gives one triangle
+  list a stage; new corners go to the end of the piece's own. A stage is another list in the same mesh, filled up with triangles of no
+  size, so `userData.open` and the draw range go on working. No draw call, no material, no texture. +1,500 to 3,100 triangles at stage 3.
+- The torn metal wears the sheet's burnt-metal patch, the insides the black one. A new aircraft needs a line in the plan; without one it stays whole.
+- See it: `node tools/softview.mjs shots/x.png rear sf26 '{"hurt":3}'`, or one place close up: `'{"hurt":3,"spot":6}'`. Test: `tools/hurttest.node.mjs`.
+
+**The pilot**: the visor is a smoked mirror (it glints as the head turns), the neck reaches 57 degrees to the side and 34 up, and the seat has
+ears, rails and two yellow handles (`KINDS.handle`), all under the glass.
+
+**Weapon bay doors** carry a frame, ribs, a pipe and hinge arms (`K.doorFrame`), in the door's own mesh and the belly's colour.
+
+**Drop tanks** (`src/aircraft/tanks.js`, table `TANKS`): six aircraft carry a pair from the first picture of the take-off film. They go when an enemy is
+within 6.5 km, a missile is about or the player shoots (never in the first 2.5 s), fall and tumble for up to 9 s, and then nothing is drawn.
+One draw call, 870 triangles, only for that time. `'{"tanks":1}'` in softview; test `tools/tanktest.node.mjs`.
+
 ## Round 11: finer, real wells, weapon bays
 
 **The allowance** is 32,000 triangles for the player's own aircraft, all in (up to 27,000 flying; wheels, wells and bays are not
