@@ -478,10 +478,10 @@ function lifter(far) {
   for (const s of [1, -1]) {
     if (!far) parts.push(panel([1.6, -1.1], 24, [[0, -0.5, 0.5, 0.2], [6.5, -0.3, 0.35, 0.16]], C.trim, C.trim, false, s));          // (the brace under the arm)
     parts.push(hull(far ? full([[-2.2, 0.75, 0.75, 0.7, 1.75], [2.6, 0.5, 0.5, 0.5, 1.8]]) : rowsOf([[-2.6, 0.6, 0.6, 0.6, 1.7, 2.4], [-1.4, 0.85, 0.85, 0.8, 1.7, 2.6], [1.4, 0.8, 0.85, 0.75, 1.7, 2.6], [3.0, 0.45, 0.45, 0.45, 1.8]], false, 2), far ? 5 : 14, body, far, { x: s * 8.3, mouth: 0.7, nozzle: 0.7, bands: [[-99, C.trim], [-1.4, body], [2.2, METAL]] }));
-    parts.push(hull(full([[-0.5, 0.3, 1.1, 0.5, 2.3], [0.5, 0.3, 1.1, 0.5, 2.3]]), far ? 4 : 10, C.trim, true, { x: s * 8.3 }));
+    parts.push(hull(full([[-0.6, 0.5, 1.1, 0.7, 2.3], [0.6, 0.5, 1.1, 0.7, 2.3]]), far ? 5 : 10, C.trim, true, { x: s * 8.3 }));
     parts.push(panel([0.4, 1.5], 62, [[0, 7.6, 10.8, 0.4], [3.9, 9.4, 11.4, 0.2]], C.top, C.bot, far, s));
     if (!far) { for (const z of [-5.4, 2.6]) parts.push(hull(full([[z - 0.6, 0.1, 0.3, 0.3, -2.05], [z, 0.2, 0.55, 0.55, -2.05], [z + 0.6, 0.1, 0.3, 0.3, -2.05]]), 10, DARK, false, { x: s * 1.55 }));
-      for (let k = 0; k < 5; k++) parts.push(hull(full([[-3.6 + k * 1.5, 0.04, 0.24, 0.24, 0.35], [-3.0 + k * 1.5, 0.04, 0.24, 0.24, 0.35]]), 8, C.glass, true, { x: s * 1.79 })); }
+      for (let k = 0; k < 5; k++) parts.push(hull(full([[-3.6 + k * 1.5, 0.2, 0.24, 0.24, 0.35], [-3.0 + k * 1.5, 0.2, 0.24, 0.24, 0.35]]), 8, C.glass, true, { x: s * 1.63 })); }
   }
   return { parts, scale: 1, anchors: { nozzles: [vec([8.3, 1.8, 3.0]), vec([-8.3, 1.8, 3.0])], nozzleRadius: 0.22, wingtips: [vec([9.2, 1.7, 0]), vec([-9.2, 1.7, 0])], finTop: vec([0, 4.6, 11.0]) } };
 }

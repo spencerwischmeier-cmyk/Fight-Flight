@@ -487,7 +487,7 @@ The fight is the great ships' again: `Submarine` is a `Cruiser` with a list of i
 
 | in `o` | what it does | if left out |
 |---|---|---|
-| `target` | what it fires at: `{ x, z, y }`, or anything with a `pos` that moves (a ship: they follow it) | the nearest harbour town |
+| `target` | what it fires at: `{ x, z, y }`, or anything with a `pos` that moves (a ship: they follow it), or a list of ships (one each in turn) | the nearest harbour town |
 | `salvos`, `each` | how many salvos, how many missiles in one | 3; and 2, 3 or 4 by level |
 | `after` | seconds before it first comes up | 6 |
 | `x`, `z`, `heading` | where it first comes up | open water about 6 km ahead |
@@ -501,7 +501,7 @@ The fight is the great ships' again: `Submarine` is a `Cruiser` with a list of i
   the water and the helicopters' rotors share one small new one (`veilMesh`), built on the title screen. No textures. 0.009 ms of script a frame.
 
 **Winged missiles** (`src/winged.js`, `kind: 'winged'`): 698 km/h, 50 m over sea or land, straight at the target, dark on top; 45 armour, 150 points; they never dodge or shoot.
-They are jets to everything that counts jets (`combat.alive`, `'kill'`, boxes, locks). News `'winged:near'` (it, metres left: at 6.5 km), `'winged:hit'` (it, how many still fly: one got through),
+They are jets to everything that counts jets (`combat.alive`, `'kill'`, boxes, locks). News `'winged:near'` (it, metres left: at 6.5 km), `'winged:hit'` (it, how many still fly: one got through; `it.wing.to` is the ship it was sent at, if it was one),
 `'winged:down'` (it, how many still fly, the friend who did it). One without the boat: `combat.spawnWinged({ x, z, y }, target)`. The pool of jets holds 16 in all.
 
 ## Round 12: helicopters (`src/heli.js`)

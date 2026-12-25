@@ -94,7 +94,7 @@ for (const kind of ENEMY_KINDS) {
   const an = enemyAnchors(kind), grown = A.clone().expandByScalar(0.6);
   ok(an.nozzles.length > 0 && an.nozzles.every(p => grown.containsPoint(p)), `${kind}: nozzle anchors sit on the shape`);
   ok(an.wingtips.length === 2 && an.wingtips.every(p => grown.containsPoint(p)) && Math.abs(an.wingtips[0].x - A.max.x) < 0.5, `${kind}: wingtip anchors sit on the tips`);
-  ok(an.nozzles.every(p => p.z > (['heavy', 'jammer', 'gunship', 'transport'].includes(kind) ? 0 : A.max.z - 2)), `${kind}: nozzles are at the back (the big ones' are at the wing)`);
+  ok(an.nozzles.every(p => p.z > (['heavy', 'jammer', 'gunship', 'transport', 'heli', 'lifter'].includes(kind) ? 0 : A.max.z - 2)), `${kind}: nozzles are at the back (the big ones' are at the wing)`);
 }
 { // round 10: the gunship's turrets, one on each side first (combat.js picks by side), then the chin's and the belly's, all outside the hull
   const T = enemyAnchors('gunship').turrets, box = shapes.gunship.boundingBox.clone().expandByScalar(0.3);

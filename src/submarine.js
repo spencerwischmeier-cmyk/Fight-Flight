@@ -70,7 +70,7 @@ export class Submarine extends Cruiser {
   get spent() { return this.salvos <= 0 || !this.count('door') || !(this.count('radar') || this.count('engine')); }          // it has no reason to dive again, or cannot
 
   // Send it in. o: target ({ x, z, y? }, or anything with a `pos`: a ship; left out, the nearest harbour town), salvos (3),
-  // each (missiles in a salvo: 2, 3 or 4 by level), after (seconds before it comes up: 6), x, z, heading (degrees), radio: false.
+  // (a list of ships is a fleet: a missile each in turn) each (missiles in a salvo: 2, 3 or 4 by level), after (seconds before it comes up: 6), x, z, heading (degrees), radio: false.
   send(o = {}) {
     this.look.build();
     const C = this.C, P = C.player, to = this._target(o.target), spot = o.x != null ? o : this._first(to);
@@ -83,7 +83,9 @@ export class Submarine extends Cruiser {
     return this;
   }
   _target(t) {
-    const T = this.to, P = this.C.player.pos; T.pos = null; T.y = 0; T.name = '';
+    const T = this.to, P = this.C.player.pos; T.pos = null; T.ship = null; T.y = 0; T.name = '';
+    // (a fleet: a list of ships, each missile at the next one still afloat)
+    this.fleet = Array.isArray(t) ? t : null; if (this.fleet) t = t.find(q => q.alive !== false) ?? t[0];
     if (t?.pos) { T.pos = t.pos; T.ship = t; T.x = t.pos.x; T.z = t.pos.z; T.y = 0; }
     else if (Number.isFinite(t?.x) && Number.isFinite(t?.z)) { T.x = t.x; T.z = t.z; T.y = t.y ?? 0; T.name = t.name ?? ''; }
     else {
@@ -151,6 +153,7 @@ export class Submarine extends Cruiser {
     }
   }
   _send(i) {
+    if (this.fleet) { const L = this.fleet.filter(q => q.alive !== false), q = L[this.fired % Math.max(1, L.length)]; if (q) { this.to.pos = q.pos ?? null; this.to.ship = q.pos ? q : null; if (!q.pos) { this.to.x = q.x; this.to.z = q.z; } } }
     const C = this.C, z = WELLS[i]; this.birds[i] = -1; this.next = (i + 1) % WELLS.length; this.nextT = EVERY; this.load--; this.shots++;
     if (this.load === 0) { this.salvos--; this.saidSpent = false; this.lastAt = 0; }
     this.world([0, WELL.top + 5, z - 1], _c, 1); _b.set(this.fwd.x * 0.62, 0.8, this.fwd.z * 0.62);
