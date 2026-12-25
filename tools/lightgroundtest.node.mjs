@@ -33,4 +33,7 @@ body.compose(ship.pos, new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), 0.8),
 check('the deck\'s shape is found by asking the ship', D.y === 19 && P.count === 122 && off < 0.03, `worst ${off.toFixed(3)} m`);
 game.carrier = ship; at(1010, 21, 2010); G.update(eye, world, true, false, 0, sunDir); const c = corners(G.shade)[0], w = V(P.getX(0), 19, P.getZ(0)).applyMatrix4(body).sub(jet.group.position);
 check('on the deck the sheet is the deck itself, seen from the jet', G.shade.geometry === G.deck.geometry && c.distanceTo(w) < 0.01 && jet.floorUnder === 19);
+// the rough shadows the runway's and the deck's own shaders have step back while this one is drawn
+const way = new THREE.Mesh(new THREE.BufferGeometry(), { uniforms: { uJetWay: { value: new THREE.Vector4(1, 0, 8, 5) }, uJetLamp: { value: 1 } } }); jet.scene.add(way); ship.close = { u: { uJet: { value: new THREE.Vector4(0, 2, 0, 0) } } }; G.update(eye, world, true, false, 1, sunDir);
+const J = way.material.uniforms.uJetWay.value, kept = J.z === 8 && ship.close.u.uJet.value.y === 999; at(30020, 29, 12010); G.update(eye, world, true, false, 1, sunDir); check('one jet, one shadow', kept && J.x === 1 && J.z === 0 && J.w === 0 && way.material.uniforms.uJetLamp.value === 0);
 console.log(bad ? `${bad} FAILED` : 'all passed'); process.exit(bad ? 1 : 0);

@@ -134,6 +134,14 @@ export class GroundShade {
     mesh.matrixWorldNeedsUpdate = true; mesh.visible = true;
   }
 
+  // The runway's and the deck's own shaders know a rough jet (a plate and a box) and its landing light, for when this one is not there. Two
+  // shadows of one jet would be one too many: just before the picture is drawn theirs is told that the jet is far off, or has no size.
+  _hush(F) {
+    if (F.ship) { const u = F.ship.close?.u; if (u?.uJet) u.uJet.value.y = 999; return; }
+    const u = this.own ??= this.jet.scene.children.find(o => o.material?.uniforms?.uJetWay)?.material.uniforms; if (!u) return;
+    u.uJetWay.value.z = u.uJetWay.value.w = 0; if (this.glow.visible && u.uJetLamp) u.uJetLamp.value = 0;
+  }
+
   update(camera, world, seen, inside, dark, sun) {
     const J = this.jet, p = J.group.position, U = this.all, F = seen ? this._floor(p) : null, up = F ? p.y - F.y : 1e9;
     J.floorUnder = F ? F.y : null; this.shade.visible = this.glow.visible = false;
@@ -172,11 +180,12 @@ export class GroundShade {
       const t = J.lamps.material.uniforms.uTime.value * 0.85, flash = THREE.MathUtils.smoothstep(t - Math.floor(t), 0.9, 0.96) * 2.4;      // (in step with the lamp itself: makeLamps)
       WHERE.forEach((i, n) => { const s = (on.getX(i) ? dark : 0) * (n === 2 ? 9 * flash : 2.6); S.uTip.value[n].fromArray(TIPS[n]).multiplyScalar(s); put(i, S.uTipAt.value[n]); });
       const long = 2 + 5 * (J.burner?.reach ?? 0); S.uFireLen.value = long;
-      S.uFireGlow.value.set(1, 0.50, 0.22).multiplyScalar(fire); S.uFire.value.copy(S.uFireGlow.value).multiplyScalar(F.ship ? 2.8 / long : 0);
+      S.uFireGlow.value.set(1, 0.50, 0.22).multiplyScalar(fire); S.uFire.value.copy(S.uFireGlow.value).multiplyScalar(F.ship && !F.ship.close?.ready ? 2.8 / long : 0);      // (the deck seen from close by has the burner's light in its own shader)
       if (fire > 0) { _v.copy(J.pipes); _v.z += 0.6; S.uFireAt.value.copy(_v.applyQuaternion(q)); S.uFireDir.value.set(0, 0, 1).applyQuaternion(q); }
       S.uWet.value = wet > 0.05 ? wet : 0; S.uEye.value.copy(camera.position).sub(p);
       _w.set(0, 0, -1).applyQuaternion(q); const n = Math.hypot(_w.x, _w.z) || 1;
       this._lay(this.glow, F, p, _w.x / n, _w.z / n, F.ship || !(wet > 0.05) ? -14 : -40, 110, 20);
     }
+    if (this.shade.visible) this._hush(F);
   }
 }
