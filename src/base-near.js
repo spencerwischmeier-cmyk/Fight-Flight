@@ -13,7 +13,7 @@ import { PARKED, STANDING } from './base-crew.js';
 import { SIZE } from './base-yard-rides.js';
 
 export const NEAR = 2600;                                    // metres from the middle of the field within which this is drawn
-import { kit, railing, ring, wheels, GLOSS, PANE, SHEET, WINDOWS, CAST, PLATE, CONCRETE, PALE, SHED, ROOFING, DOOR, STEEL, BLACK, GLASS, WHITE, YELLOW, ORANGE, RED, OLIVE, LIT, FLOOR } from './base-yard-kit.js';
+import { kit, railing, ring, wheels, GLOSS, PANE, SHEET, WINDOWS, CAST, PLATE, CLEAR, CONCRETE, PALE, SHED, ROOFING, DOOR, STEEL, BLACK, GLASS, WHITE, YELLOW, ORANGE, RED, OLIVE, LIT, FLOOR } from './base-yard-kit.js';
 
 // ---- the sheds
 const ARCH = Array.from({ length: 15 }, (_, k) => { const t = Math.PI * (1 - k / 14), c = Math.cos(t); return [30 * Math.sign(c) * Math.abs(c) ** 0.55, Math.max(0, 16 * Math.sin(t) ** 0.62)]; }); ARCH[0][1] = ARCH[14][1] = 0;
@@ -77,9 +77,10 @@ function tower(K, u, v) {
   railing(K, ring(u, v, 8.15, 16, T), 19.7);
   oct(5.1, 19.7, 5.15, 20.7, PALE, 0);
   K.inside = 0.35; oct(4.6, 20.9, 0.01, 20.9, [0.05, 0.05, 0.05], 0.05); oct(5.9, 24.05, 0.01, 24.0, [0.3, 0.3, 0.3], 0.22);      // seen through the glass: the floor, the ceiling
-  oct(2.3, 20.9, 2.0, 22.0, [0.06, 0.07, 0.08], 0.10); oct(4.9, 21.1, 4.4, 21.75, [0.05, 0.05, 0.06], 0.12);                        // desks, and their screens
+  oct(2.3, 20.9, 2.0, 22.0, [0.06, 0.07, 0.08], 0.10); oct(4.9, 21.1, 4.4, 21.75, [0.05, 0.05, 0.06], 0.12); for (let k = 0; k < 14; k++) { const t = k * 0.449, c = Math.cos(t), s = Math.sin(t), q = [0.10, 0.75, 0.55], r = 4.62; K.face([u, 40, v], [[u + c * r + s * 0.3, 21.5, v + s * r - c * 0.3], [u + c * r - s * 0.3, 21.5, v + s * r + c * 0.3], [u + c * (r - 0.12) - s * 0.3, 21.98, v + s * (r - 0.12) + c * 0.3], [u + c * (r - 0.12) + s * 0.3, 21.98, v + s * (r - 0.12) - c * 0.3]], k % 3 ? q : [0.8, 0.5, 0.15], 0.6); }                        // desks, and their screens
   K.inside = 1;
-  oct(5.15, 20.7, 6.15, 24.1, GLASS, PANE);
+  for (const [a, w, h] of [[1.2, 0.5, 1.72], [2.0, 0.46, 1.3], [2.9, 0.5, 1.75], [4.4, 0.46, 1.32]]) K.turn(u + Math.cos(a) * 3.0, v + Math.sin(a) * 3.0, [[0.16, 20.9], [0.2, 20.9 + h * 0.5], [0.23, 20.9 + h * 0.8], [0.09, 20.9 + h * 0.85], [0.11, 20.9 + h * 0.93], [0, 20.9 + h]], 7, [0.05, 0.055, 0.07]);      // the people on watch
+  K.inside = 0.9; oct(5.15, 20.7, 6.15, 24.1, GLASS, CLEAR); K.inside = 1;
   for (let k = 0; k < 16; k++) {                             // the bars between the panes
     const t = k * T + T, r = k % 2 ? Math.cos(T) : 1, c = Math.cos(t), s = Math.sin(t), w = k % 2 ? 0.06 : 0.11, a = 5.2 * r, b = 6.2 * r;
     K.face([u, 22, v], [[u + c * a + s * w, 20.7, v + s * a - c * w], [u + c * a - s * w, 20.7, v + s * a + c * w], [u + c * b - s * w, 24.1, v + s * b + c * w], [u + c * b + s * w, 24.1, v + s * b - c * w]], STEEL);

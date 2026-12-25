@@ -162,6 +162,17 @@ export function makeCrew() {
   WALKING.forEach(([trade, speed, from, corners], i) => people.push({ ...putPerson(trade), speed, from, path: pathOf(corners, 1.5), pose: 'walk', k: 30 + i, look: 0 }));
   // the radar on the tower's roof, turning; and its aerial's foot (the tower stands at 62, -178)
   const radar = next++; jobs.push(() => { K.bone = radar; K.block(0, 0, 0.2, 0.42, 0.5, 0.5, STEEL).bar([0, 0.4, -1.9], [0, 0.4, 1.9], 0.1, STEEL); for (let k = -8; k <= 8; k++) K.bar([0.32 - 0.3 * (1 - (k / 8) ** 2), 0.42, k * 0.235], [0.55 - 0.3 * (1 - (k / 8) ** 2), 1.25, k * 0.235], 0.035, [0.5, 0.12, 0.05]); for (const y of [0, 0.5, 1]) for (let k = -8; k < 8; k++) { const q = j => [0.32 + 0.23 * y - 0.3 * (1 - (j / 8) ** 2), 0.42 + 0.83 * y, j * 0.235]; K.bar(q(k), q(k + 1), 0.05, [0.5, 0.12, 0.05]); } K.bar([0, 0.42, 0], [0.95, 0.75, 0], 0.05, STEEL).block(0.98, 0, 0.66, 0.84, 0.14, 0.3, STEEL); });
+  // a flock on the grass by the runway's sea end that goes up as an aircraft comes: a body and two wings each
+  const birds = Array.from({ length: 14 }, (_, i) => ({ row: next + i * 3, u: -392 + 26 * Math.sin(i * 2.4) + i, v: 62 + 14 * Math.cos(i * 3.9), k: i * 1.31 })); next += birds.length * 3; let lift = 0, before = 0;
+  jobs.push(() => { const c = [0.30, 0.31, 0.32], w = [0.16, 0.165, 0.175]; for (const b of birds) { K.bone = b.row; K.tube([[0.02, 0.02, 0.02], [0.07, 0.17, 0.07], [0.13, 0.12, 0.055, 0.03], [0.2, 0.03, 0.03, 0.14], [0.22, 0.01, 0.01, 0.16]], 5, c); for (const s of [1, 2]) { const q = s === 1 ? -1 : 1; K.bone = b.row + s; K.face([0, -1, 0], [[0.1, 0, 0], [-0.1, 0, 0], [-0.09, 0, q * 0.25], [0.09, 0.0, q * 0.25]], w).face([0, -1, 0], [[0.09, 0, q * 0.25], [-0.09, 0, q * 0.25], [-0.12, 0, q * 0.52]], w); } } });
+  const flock = (t, jet) => {
+    const dt = clamp(t - before, 0, 0.1), near = jet && jet.y < 160 && Math.hypot(jet.u + 392, jet.v - 62) < 620; before = t; lift = clamp(lift + (near ? dt * 0.3 : -dt * 0.045), 0, 1);
+    for (const b of birds) {
+      const up = smooth(0, 1, clamp(lift * 1.35 - 0.025 * (b.k % 7), 0, 1)), a = b.k + t * (0.42 + 0.02 * (b.k % 3)), r = 34 + 9 * Math.sin(b.k * 5 + t * 0.3), au = -430 + Math.cos(a) * r * 1.5, av = 118 + Math.sin(a) * r, ay = 26 + 6 * Math.sin(b.k * 3 + t * 0.5);
+      const flap = up > 0.004 ? 0.25 + 0.75 * Math.sin(t * 13 + b.k * 7) : -1.25, h = up > 0.004 ? a + Math.PI / 2 : b.k * 2 + 0.6 * Math.sin(t * 0.2 + b.k); stand(T, b.row, b.u + (au - b.u) * up, ay * up, b.v + (av - b.v) * up, h, up > 0.01 ? 0.1 : -0.25 * Math.max(0, Math.sin(t * 0.9 + b.k * 4)), 0);
+      hang(T, b.row + 1, b.row, 0, 0.14, -0.05, 0, 0, -flap); hang(T, b.row + 2, b.row, 0, 0.14, 0.05, 0, 0, flap);
+    }
+  };
   // parked aircraft: two rows each (the body, the canopy)
   const jets = {}, all = [...PARKED.map(p => ({ id: p[0], u: p[1], v: p[2], a: p[3], open: p[4], inside: p[5] })), { id: TAXIES, u: 0, v: TAXI.v, a: 0, open: 0, taxi: true }];
   for (const id of ['sf26', 'vg31']) { const J = jets[id] = { list: all.filter(q => q.id === id), rows: [] }; for (const q of J.list) { q.row = next; next += 2; J.rows.push(q.row); if (!q.inside) q.s = [cast(8, 1.0, 2.6, 0.75), cast(2.6, 4.6, 2.2, 0.5)]; } jobs.push(() => { Object.assign(J, jetShape(id)); }); }
@@ -172,7 +183,7 @@ export function makeCrew() {
   const step = (t, jet) => {
     for (const r of rides) { r.path.at(r.from + r.speed * t, O); stand(T, r.row, O.u, 0.012 * Math.sin(t * 7 + r.row), O.v, O.h, 0.004 * Math.sin(t * 5.3 + r.row), 0.006 * Math.sin(t * 4.1)); r.s.u = O.u; r.s.v = O.v; r.s.h = O.h; }
     for (const J of Object.values(jets)) for (const q of J.list) if (q.taxi) { taxi(t, O); jetAt(q, J, O.u, 0.01 * Math.sin(t * 6) * O.speed, O.v, O.h, 0.004 * Math.sin(t * 3.7)); }
-    stand(T, radar, 63, 26.6, -178, t * 1.9);
+    stand(T, radar, 63, 26.6, -178, t * 1.9); flock(t, jet);
     for (const p of people) {
       let u = p.u, v = p.v, a = p.a, far = 0; if (p.path) { far = p.from + p.speed * t; p.path.at(far, O); u = O.u; v = O.v; a = O.h; }
       POSES.rest(t, p.k); POSES[p.pose]?.(t, p.k, far);

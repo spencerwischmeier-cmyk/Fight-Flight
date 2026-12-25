@@ -49,7 +49,7 @@ uniform highp sampler2D uBones;      // three rows of a matrix for each thing th
 attribute float aBone;
 varying vec3 vOwn;           // the thing's own metres
 #ifdef MANY
-attribute float aFrom;       // (parked aircraft are one shape drawn several times: where this one's rows begin)
+attribute vec2 aFrom;        // (parked aircraft are one shape drawn several times: where this one's rows begin, and whether it stands under a roof)
 #endif
 #endif
 #endif
@@ -78,7 +78,7 @@ void main() {
 #ifdef MOVES
   int row = int(aBone + 0.5);
 #ifdef MANY
-  row += int(aFrom + 0.5);
+  row += int(aFrom.x + 0.5);
 #endif
   vec4 b0 = texelFetch(uBones, ivec2(0, row), 0), b1 = texelFetch(uBones, ivec2(1, row), 0), b2 = texelFetch(uBones, ivec2(2, row), 0), here = vec4(position, 1.0);
   vOwn = position; vField = vec3(dot(b0, here), dot(b1, here), dot(b2, here));
@@ -116,6 +116,9 @@ void main() {
   vec4 wa = texture2D(uWeather, (wp.xz - uDrift.xy + az * (uCloudLow + 300.0)) / 65536.0), wb = texture2D(uWeather, (wp.xz - uDrift.xy + az * (uCloudLow + 1800.0)) / 65536.0);
   vShade = vec3(aShade, (1.0 - 0.9 * wa.r) * (1.0 - 0.9 * wb.r * smoothstep(0.3, 0.6, wb.g)));
 #ifdef STRUCT
+#ifdef MANY
+  if (aFrom.y > 0.5) vShade.xy = vec2(0.0, 0.16);
+#endif
   gl_Position = projectionMatrix * viewMatrix * wp;
 #else
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
@@ -436,7 +439,7 @@ void main() {
   vec2 on = abs(Ng.y) > 0.98 ? vField.xz : vec2(dot(from, lie), dot(from, rise)), dx = dFdx(on), dy = dFdy(on);
   float away = max(length(dx), length(dy));
   if (code < 0.0) {
-    if (code > -0.5) gloss = 0.35; else if (code > -1.5) gloss = 1.0;
+    if (code > -0.5) gloss = 0.35; else if (code > -1.5) { gloss = 1.0; if (code < -1.1) net = 0.42; }
     glow = 0.0;
   } else if (code > 3.9) glow = step(fract(uTime * 1.35 + code), 0.22) * 9.0;      // a beacon
   else if (code > 2.9) glow = 0.0;
@@ -1003,7 +1006,7 @@ export function install() {
   // the airfield from close to (base-near.js), in place of its plain shapes: made a piece a frame on the title screen, or when somebody
   // comes near first. One mesh, about 23,000 triangles, drawn within FIELD_NEAR metres (1,400 on "Smoothest") when it is in the picture.
   if (field) {
-    const m = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ ...builtLook(), uniforms: { ...builtLook().uniforms, ...yardLook(field) }, defines: { STRUCT: 1, CLOSE: 1 } }));
+    const m = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ ...builtLook(), uniforms: { ...builtLook().uniforms, ...yardLook(field) }, defines: { STRUCT: 1, CLOSE: 1 }, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
     for (const [k, n] of [['position', 3], ['normal', 3], ['aTint', 4], ['aShade', 2]]) m.geometry.setAttribute(k, new THREE.BufferAttribute(new Float32Array(3 * n), n));      // (a speck, so that the warm-up builds the shader)
     m.name = 'airfield close to'; m.frustumCulled = false; m.visible = false; m.renderOrder = 0.5; jet.scene.add(m);
     const b = builder(), N = nearJobs(b, field, (x, z) => heightAt(islands, x, z), FIELD.runL);
