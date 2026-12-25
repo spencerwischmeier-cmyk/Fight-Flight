@@ -161,6 +161,18 @@ flat varying vec4 vFire; flat varying vec4 vRun;
 const vec3 HOT = vec3(0.66, 0.82, 1.0), VIOLET = vec3(0.36, 0.26, 1.35), ORANGE = vec3(1.25, 0.30, 0.035), GOLD = vec3(1.2, 0.60, 0.16);
 // (smoothstep, but also defined when it runs downhill)
 float slope(float a, float b, float x) { x = clamp((x - a) / (b - a), 0.0, 1.0); return x * x * (3.0 - 2.0 * x); }
+// the hot parts turn gold as they cool, then orange
+vec3 aged(vec3 hot, float x) { return mix(mix(hot, GOLD, min(1.0, slope(0.10, 0.5, x) + uKind.y * uKind.y)), ORANGE, slope(0.35, 0.85, x)); }
+// One chain of diamonds: how bright at z along the pipe and r off its middle line. Sharp at first, longer and softer
+// as they go; the noise makes them tremble.
+float diamonds(float z, float r, float x, float cell, vec2 n, out float wave) {
+  float c = fract(z / cell + n.x * 0.14); wave = abs(c - 0.5) * 2.0;      // 0 at a diamond, 1 between two
+  return slope(0.0, 0.5 + 0.9 * x, 1.0 - r / (0.72 - 0.015 * z) - wave * (0.95 - 0.45 * x)) * (1.0 - 0.45 * x) * step(0.0, z) * (1.0 + n.y * 0.9);
+}
+vec2 torn(vec2 q, float w, float seed) {
+  return vec2(texture2D(uNoise, vec2(q.x * 0.13 + w * 0.031 + seed, q.y * 0.13 + w * 0.019)).r,
+              texture2D(uNoise, vec2(q.x * 0.21 - w * 0.047, q.y * 0.21 + w * 0.041 + seed)).g) - 0.5;
+}
 void main() {
   if (vGlow >= 0.0) {        // the light on cloud: warm, very soft
     float d = max(0.0, 1.0 - dot(vP.xy, vP.xy));
@@ -177,7 +189,10 @@ void main() {
   float far = (sqrt(b * b - a * c) - b) / max(a, 1e-5);
   far = min(far, d.z > 0.0 ? (len - p.z) / max(d.z, 1e-4) : (p.z + uDeep) / max(-d.z, 1e-4));
   float dt = far / float(STEPS), t = dt * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + seed);
-  float blur = min(1.0, dt * abs(d.z) / cell * 1.7);     // looking along the axis the steps are longer than a diamond: use its average
+  // the steps are too long to find a diamond when the plume is seen from well behind it. From anywhere but straight
+  // down the axis they are taken instead where the line of sight passes closest to the middle line, once, exactly;
+  // straight down it (lengthwise near 1) their average is spread along the steps.
+  float slant = sqrt(a), lengthwise = slope(0.17, 0.06, slant);
   float head = reach * len * 1.08;                        // how far the fire has got
   float soot = uKind.z, run = uTime * 34.0 + seed * 17.0;
   vec3 light = vec3(0.0); float clear = 1.0;
@@ -188,9 +203,8 @@ void main() {
     float x = s / len, r = length(q);
     // the gas is thrown aft: the pattern that tears it moves with it, broad billows slower than the fine rags
     float w = z - run;
-    vec2 n = vec2(texture2D(uNoise, vec2(q.x * 0.13 + w * 0.031 + seed, q.y * 0.13 + w * 0.019)).r,
-                  texture2D(uNoise, vec2(q.x * 0.21 - w * 0.047, q.y * 0.21 + w * 0.041 + seed)).g) - 0.5;
-    float cz = z / cell + n.x * 0.14, c1 = fract(cz), wave = abs(c1 - 0.5) * 2.0;      // 0 at a diamond, 1 between two
+    vec2 n = torn(q, w, seed);
+    float wave = abs(fract(z / cell + n.x * 0.14) - 0.5) * 2.0;      // 0 at a diamond, 1 between two
     // the edge: swells between the shocks, spreads and then draws in toward the tail, torn more and more as it goes
     float edge = (0.98 + 0.55 * x - 0.75 * x * x) * (1.0 + 0.07 * (wave - 0.5) * (1.0 - x)) * (z < 0.0 ? 0.86 : 1.0);
     float rr = r / edge + (n.x * 0.9 + n.y * 0.7) * (0.10 + 1.25 * x);
@@ -200,15 +214,13 @@ void main() {
     body *= mix(1.0, 0.15 + 1.75 * (n.y + 0.5), 0.35 + 0.65 * slope(0.0, 0.6, x));                        // streaks in it, stronger as it goes
     float fade = exp(-1.9 * x) * on;
     float core = (0.8 * exp(-r * r / 0.34) * exp(-6.5 * x) + 1.3 * exp(-r * r / 0.05) * exp(-3.0 * x)) * on;   // hot gas filling the mouth, and a thin thread on down the middle
-    float diamond = slope(0.0, 0.5 + 0.9 * x, 1.0 - r / (0.72 - 0.015 * z) - wave * (0.95 - 0.45 * x)) * (1.0 - 0.45 * x);   // (sharp at first, longer and softer as they go)
-    diamond = mix(diamond, 0.30 * slope(0.75, 0.0, r), blur) * exp(-0.52 * z / cell) * step(0.0, z) * on * (1.0 + n.y * 0.9);
+    float diamond = lengthwise * 0.30 * slope(0.75, 0.0, r) * exp(-0.52 * z / cell) * step(0.0, z) * on;
     float warm = slope(0.12, 1.0, (x * 1.9 + 0.16 * rr) * (0.55 + 1.1 * uKind.y) + uKind.y * 0.5 - 0.12);
     float ball = uPuff * exp(-pow((z - head * 0.80 + n.x * 2.0) / 1.7, 2.0)) * slope(1.45, 0.1, r + abs(n.x) * 2.2 + n.y * 0.8);
-    vec3 aged = mix(HOT, GOLD, min(1.0, slope(0.10, 0.5, x) + uKind.y * uKind.y));                         // the hot parts turn gold as they cool, then orange
-    aged = mix(aged, ORANGE, slope(0.35, 0.85, x));
+    vec3 old = aged(HOT, x);
     vec3 glow = mix(VIOLET * (1.0 + 1.3 * exp(-0.4 * s)), ORANGE, warm) * body * fade * (1.05 * uKind.w)
-      + aged * core * 2.4
-      + aged * diamond * uKind.x * 9.0
+      + old * core * 2.4
+      + old * diamond * uKind.x * 9.0
       + mix(ORANGE, GOLD, 0.45 + n.y) * 1.5 * ball
       + vec3(1.0, 0.86, 0.72) * flash * 5.0 * exp(-0.35 * s) * exp(-r * r * 1.1);
     float smoke = soot * slope(0.35, 0.8, x) * slope(1.2, 0.3, rr) * (0.4 + n.x + n.y) * on * (1.0 - slope(0.86, 1.0, x));
@@ -218,6 +230,13 @@ void main() {
     glow = glow * power + ORANGE * uDry * (0.5 + n.y) * slope(1.0, 0.15, r) * exp(-0.75 * s);
     light += clear * (glow * uGain * dt + uAir * (1.0 - keep) * step(0.001, smoke) * 0.35);
     clear *= keep;
+  }
+  if (lengthwise < 1.0 && power > 0.01) {
+    float tc = -b / max(a, 1e-5), z = p.z + d.z * tc, x = clamp(z / len, 0.0, 1.0), wave;
+    float r = length(p.xy + across * tc);
+    vec2 n = torn(p.xy + across * tc, z - run, seed);
+    float shine = diamonds(z, r, x, cell, n, wave) * exp(-0.50 * z / cell) * slope(head + 0.2, head - 1.6, z) * slope(len, len * 0.8, z);
+    light += aged(HOT, x) * shine * (1.0 - lengthwise) * uKind.x * 5.2 * min(1.0 / slant, 2.6) * mix(clear, 1.0, 0.6) * power * uGain;
   }
   gl_FragColor = vec4(light, (1.0 - clear) * min(1.0, power * 1.4));
 }`;

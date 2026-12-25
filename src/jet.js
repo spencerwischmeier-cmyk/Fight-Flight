@@ -1392,7 +1392,7 @@ export class Jet {
     // cannot, so the paint takes less of both: a satin mid grey with real shade under the wings, as in photographs.
     const noon = studio ? 0 : 1 - Math.min(1, dark * 2.5);
     this.day.value.set(1 - 0.45 * noon, 1 - 0.42 * noon);
-    for (const f of this.flames) { const u = f.material.uniforms; u.uGain.value = 1.55 - 0.55 * Math.min(1, dark * 1.4); u.uAir.value.set(a[0] * 1.6 + e[0] * 0.05, a[1] * 1.6 + e[1] * 0.05, a[2] * 1.6 + e[2] * 0.05); }
+    for (const f of this.flames) { const u = f.material.uniforms; u.uGain.value = 1.3 - 0.3 * Math.min(1, dark * 1.4); u.uAir.value.set(a[0] * 1.6 + e[0] * 0.05, a[1] * 1.6 + e[1] * 0.05, a[2] * 1.6 + e[2] * 0.05); }
     this.lamps.visible = (dark > 0.01 || this.landingOn > 0) && !inside;      // (the landing lamp is lit by day too)
     this.lamps.material.uniforms.uOn.value = dark > 0.01 ? 0.55 + 0.45 * dark : 0;
     this.lamps.material.uniforms.uScale.value = world.height ?? 400;

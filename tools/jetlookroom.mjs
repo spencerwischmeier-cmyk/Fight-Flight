@@ -4,7 +4,7 @@
 // a shot, all optional: jet "sf26", paint "grey", sky "dusk" (dawn noon overcast night), from [x, y, z] and at
 //   [x, y, z] (metres in the aircraft's coordinates, nose toward -Z), fov 50, hdg (degrees), boost 0..1, alt, speed,
 //   play [[seconds, boost], ...] (flown at 60 a second before the picture: a burner catching), turn [up, side]
-//   (radians a second while it plays), fire { reach, flash, puff } (set by hand), studio, damage, name
+//   (radians a second while it plays), fire { reach, flash, puff } (set by hand), studio, many (three plumes from buildPlume beside it), damage, name
 import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
@@ -23,6 +23,7 @@ import { Post } from '/src/post.js';
 import { Jet } from '/src/jet.js';
 import { game } from '/src/game.js';
 import { PAINTS } from '/src/paint.js';
+import { buildPlume } from '/src/plume.js';
 const W = ${W}, H = ${H}, D = Math.PI / 180;
 try {
   const atmo = new Atmosphere({ sunElevationDeg: 1.4, sunAzimuthDeg: 20, mieScale: 1.6, msStrength: 1.5 }), dusk = duskFrom(atmo); atmo.keep('dusk');
@@ -43,6 +44,7 @@ try {
     vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); }',
     fragmentShader: 'uniform sampler2D uSkyLut; uniform vec2 uSunAz; uniform vec3 uSea, uSun, uE; varying vec3 vDir; vec3 lut(vec3 d) { float e = asin(clamp(d.y, 0.0, 1.0)), v = sqrt(e * 0.63661977); vec2 h = d.xz / max(length(d.xz), 1e-5); float u = acos(clamp(dot(h, uSunAz), -1.0, 1.0)) * 0.31830989; return texture2D(uSkyLut, vec2(u * 0.992 + 0.004, v * 0.984 + 0.008)).rgb; } void main() { vec3 d = normalize(vDir), c; if (d.y >= 0.0) c = lut(d) + uE * 4.0 * smoothstep(0.99996, 0.99999, dot(d, uSun)); else { vec3 hz = lut(normalize(vec3(d.x, 0.004, d.z))), up = lut(normalize(vec3(d.x, -d.y + 0.05, d.z))); float g = pow(1.0 + d.y, 6.0); c = mix(uSea + up * (0.03 + 0.5 * g), hz, g * 0.85); } gl_FragColor = vec4(c, 1.0); }' });
   const ball = new THREE.Mesh(new THREE.SphereGeometry(50, 48, 24), bm); ball.frustumCulled = false; back.add(ball);
+  const many = buildPlume({ count: 6 }); jet.scene.add(many.mesh);      // (shot.many: three plumes of the kind other aircraft wear, beside the jet)
   const cam = new THREE.PerspectiveCamera(50, W / H, 0.1, 4000), v = new THREE.Vector3(), g = document.getElementById('g'), notes = [];
   const flight = { pos: new THREE.Vector3(0, 3000, 0), quat: new THREE.Quaternion(), stickX: 0, stickY: 0, yawIn: 0, brake: 0, gear: 0, g: 1, aoa: 0, turn: 0, shift: new THREE.Vector3(), tune: { top: 1 }, topSpeed: 525 };
   let sky = 'dusk', time = 0; const envs = { dusk: jet.skyEnv };
@@ -62,6 +64,7 @@ try {
     }
     if (s.fire) { jet.burner.update(1 / 60, flight.spool, flight.pos.y, flight.mach); Object.assign(jet.burner, s.fire); }
     jet.time = s.t ?? 7.3; jet.update(1e-6, flight);
+    many.begin(jet.time); if (s.many) for (let i = 0; i < 3; i++) many.add(new THREE.Matrix4().makeRotationFromQuaternion(jet.group.quaternion).scale(new THREE.Vector3(0.5, 0.5, 0.5)).setPosition(new THREE.Vector3(-6 - i * 2.4, 1, 9).applyQuaternion(jet.group.quaternion).add(flight.pos)), { power: 1 - i * 0.3 }); many.end();
     world.sunAtCamera = atmo.sunIrradiance(flight.pos.y / 1000);
     cam.fov = s.fov ?? 50; cam.updateProjectionMatrix();
     cam.position.set(...(s.from ?? [0, 4, 24])).applyQuaternion(jet.group.quaternion).add(flight.pos);
