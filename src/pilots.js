@@ -182,8 +182,8 @@ export function turnsStep(C, dt) {
     if (e.way === 'press' && (e.fired || (e.wayT > T.press && e.dist < 2600))) goOut(e, C);
     if (e.way === '' && e.dist < 1500) { if (pressing < T.most) { e.way = 'press'; e.wayT = 0; e.fired = false; } else goOut(e, C); }
     if (e.way === 'press') { pressing++; continue; }
-    if (e.way === 'in' && ((e.dist < 1300 && e.vel.dot(P.pos) - e.vel.dot(e.pos) < 0) || e.wayT > 16)) goOut(e, C);
-    if (e.way === 'out' && e.wayT > (e.gate === SUN ? 12 : e.dist < 1200 ? 9 : 6.5)) turnIn(e, C);
+    if (e.way === 'in' && ((e.dist < 1300 && e.vel.dot(P.pos) - e.vel.dot(e.pos) < 0) || e.wayT > 16 || (e.wayT > 4 && e.dist < 3200 && (e.pos.x - P.pos.x) * P.fwd.x + (e.pos.z - P.pos.z) * P.fwd.z < -0.45 * e.dist))) goOut(e, C);          // (or it has only fallen in behind him, where one is enough)
+    if (e.way === 'out' && e.wayT > (e.gate === SUN ? 12 : e.dist < 1200 ? 11 : 8.5)) turnIn(e, C);
     if ((e.way === 'in' || e.wayT > 5) && e.way !== '' && e.dist < nd) { nd = e.dist; next = e; }
   }
   if (next && pressing < T.most && !P.dead) { next.way = 'press'; next.wayT = 0; next.fired = false; }
@@ -204,7 +204,8 @@ export function comeIn(e, C, dist, goal) {
     const h = Math.atan2(P.fwd.z, P.fwd.x) + GATES[e.gate];
     goal.set(P.pos.x + P.vel.x * 2 + Math.cos(h) * GATE_OUT, P.pos.y + (e.gate % 3 - 1) * 320 + 150, P.pos.z + P.vel.z * 2 + Math.sin(h) * GATE_OUT);
     if (e.wayT > 1.5 && e.pos.distanceToSquared(goal) < 900 * 900) { e.way = 'in'; e.wayT = 0; }
-    return Math.min(395, Math.max(320, P.speed + 75));
+    // (from behind him it has a long way to go, and goes flat out: at seventy metres a second more than his it never got there)
+    return (e.pos.x - P.pos.x) * P.fwd.x + (e.pos.z - P.pos.z) * P.fwd.z < 0 ? Math.min(480, Math.max(360, P.speed + 200)) : Math.min(395, Math.max(320, P.speed + 75));
   }
   if (e.way === 'in' && e.gate === SUN && dist > 1500) return 375;          // (down out of the sun, fast)
   // arriving: each a little further out to its own side, and at its own height, until it is near
