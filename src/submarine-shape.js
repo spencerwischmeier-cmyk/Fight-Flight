@@ -25,7 +25,7 @@ const TOWER = [[4.4, -27, 13.5, 3.7], [8, -25.4, 11.6, 3.2], [13, -22.8, 9.4, 2.
 export const PARTS = [
   { kind: 'turret', at: [0, deckAt(-58) + 1.7, -58] },
   { kind: 'turret', at: [0, deckAt(71) + 1.9, 71] },
-  { kind: 'tower', at: [0, 14, -22.5] },
+  { kind: 'radar', at: [0, 14, -22.5] },
   { kind: 'engine', at: [0, 3.4, 83], nozzle: [0, 2.4, 84] },
   ...WELLS.map(z => ({ kind: 'door', at: [0, WELL.top - 0.6, z] })),
 ].map((p, i) => ({ up: p.kind === 'engine' ? 0 : 1, ...p, tag: i + 1, half: p.at[2] < SNAP ? 0 : 1, name: '' }));

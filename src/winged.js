@@ -10,6 +10,7 @@ import { addKind, pointAlong } from './foe-kinds.js';
 
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), rnd = (k = 1) => (Math.random() * 2 - 1) * k;
 export const CRUISE = 194, LOW = 50, BOOST = 2.6, NEAR = 6500;          // its speed (m/s), how high it flies (m), seconds on the booster, how far off 'winged:near' says it is
+const FEEL = [0, 1.5, 3.5, 6, 9];          // (it looks at the ground this many seconds ahead)
 const _w = new THREE.Vector3(), _p = new THREE.Vector3();
 
 export const WINGED = addKind({
@@ -43,8 +44,8 @@ function flies(C, e, dt) {
     if ((w.puff -= dt) <= 0) { w.puff = 0.07; _p.copy(e.pos).addScaledVector(e.fwd, -8); C._spawn('smoke', _p, rnd(4) - e.fwd.x * 14, rnd(3) - 4, rnd(4) - e.fwd.z * 14, 2.6 + Math.random(), 4, 22); C._spawn('flash', _p, e.vel.x, e.vel.y, e.vel.z, 0.08, 2, 5); }
   } else {
     e.speed += (CRUISE - e.speed) * Math.min(1, dt * 0.8);
-    let floor = 0; if (G) for (const s of [0, 1.5, 3.5, 6]) floor = Math.max(floor, G(e.pos.x + e.vel.x * s, e.pos.z + e.vel.z * s));
-    const y = far < 900 ? Math.max(w.y + 6, 6) : floor + LOW, climb = clamp((y - e.pos.y) * 0.7, -70, 45) / Math.max(e.speed, 60);
+    let floor = 0; if (G) for (const s of FEEL) floor = Math.max(floor, G(e.pos.x + e.vel.x * s, e.pos.z + e.vel.z * s));
+    const y = far < 900 ? Math.max(w.y + 6, 6) : floor + LOW, climb = clamp((y - e.pos.y) * 0.7, -70, 85) / Math.max(e.speed, 60);
     _w.set(dx / far, 0, dz / far).multiplyScalar(Math.sqrt(1 - Math.min(0.5, climb * climb))); _w.y = climb; _w.normalize();
     C._steer(e.fwd, _w, (w.t < 12 ? 0.6 : 0.4) * dt);
   }
