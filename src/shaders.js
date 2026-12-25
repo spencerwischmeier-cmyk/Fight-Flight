@@ -127,6 +127,7 @@ layout(location = 1) out vec4 fragDist;     // how far away the cloud in this pi
 uniform vec3 uSunE;            // sunlight at cloud height
 uniform vec3 uAmbTop, uAmbBot;
 uniform float uFrame, uHazeK;
+uniform float uCeiling;        // the tallest cloud this sky has anywhere, in metres above its lowest: no ray need look higher
 uniform vec4 uTownA, uTownB;   // the lights of a town on the cloud over it: x, z, one over how far they reach, how strong (0: none)
 uniform vec4 uFlash;           // lightning inside the cloud: where it is, and how bright this instant (0: none)
 
@@ -163,7 +164,7 @@ float lightFar(vec3 p, float t) {
 
 void main() {
   vec3 ro = uCamPos, rd = viewRay(vUv);
-  float low = CLOUD_BASE + uCloudLook.x, top = CLOUD_BASE + CLOUD_THICK;     // (a lifted layer starts higher up)
+  float low = CLOUD_BASE + uCloudLook.x, top = min(CLOUD_BASE + CLOUD_THICK, low + uCeiling);     // (a lifted layer starts higher up)
   float ta = (low - ro.y) / rd.y, tb = (top - ro.y) / rd.y;
   float tMin = max(min(ta, tb), 0.0), tMax = min(max(ta, tb), MAX_DIST);
   if (abs(rd.y) < 1e-5) { tMin = 0.0; tMax = (ro.y > low && ro.y < top) ? MAX_DIST : -1.0; }

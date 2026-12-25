@@ -32,6 +32,14 @@ function target(w, h, depth) {
   return rt;
 }
 
+// How high above its lowest the tallest cloud of a weather map stands, in metres. Most skies fill a small part of the 5,000 m a
+// cloud may have, and a ray that passes over all of them then costs nothing.
+function ceilingOf(map) {
+  if (map.ceiling) return map.ceiling;
+  let t = 0.04; for (let i = 0; i < map.top.length; i++) if (map.cov[i] > 0.003 && map.top[i] > t) t = map.top[i];
+  return map.ceiling = Math.min(5000, t * 5000 + 40);
+}
+
 export class World {
   constructor(renderer, atmo, opts = {}) {
     this.renderer = renderer;
@@ -66,7 +74,7 @@ export class World {
       uMarch: { value: new THREE.Vector4(0.022, 24, 900, 80) }, uLightN: { value: new THREE.Vector2(5, 0) },
       uSunE: { value: new THREE.Vector3() }, uAmbTop: { value: new THREE.Vector3() }, uAmbBot: { value: new THREE.Vector3() },
       uFrame: { value: 0 }, uHazeK: { value: 1 / 42000 }, uFlash: { value: new THREE.Vector4(0, 0, 0, 0) },
-      uTownA: { value: new THREE.Vector4(0, 0, 0, 0) }, uTownB: { value: new THREE.Vector4(0, 0, 0, 0) },
+      uCeiling: { value: ceilingOf(this.weather) }, uTownA: { value: new THREE.Vector4(0, 0, 0, 0) }, uTownB: { value: new THREE.Vector4(0, 0, 0, 0) },
     }, { defines: { ...MARCH_DEFINES } });
     this.prev = { uPrevPos: { value: new THREE.Vector3() }, uPrevRight: { value: new THREE.Vector3(1, 0, 0) }, uPrevUp: { value: new THREE.Vector3(0, 1, 0) }, uPrevFwd: { value: new THREE.Vector3(0, 0, -1) } };
     this.accumPass = new Pass(CLOUD_ACCUM_FRAG, {
@@ -159,7 +167,7 @@ export class World {
     this.cloudDrift = look.drift ?? 0; this.cloudBillow = look.billow ?? 0; this.field.uDrift?.value.set(0, 0, this.cloudBillow);
     this.glows = look.glow ? look.thin : null;             // towns whose lamps light the cloud over them, [x, z, how far]
     const cu = this.cloudPass?.u;
-    if (cu) { cu.uTownA.value.w = cu.uTownB.value.w = 0; this.glows?.forEach((t, i) => { if (i < 2) cu[i ? 'uTownB' : 'uTownA'].value.set(t[0], t[1], 1 / (t[2] * 0.42), 0.32 * look.glow); }); }
+    if (cu) { cu.uCeiling.value = ceilingOf(map ?? w); cu.uTownA.value.w = cu.uTownB.value.w = 0; this.glows?.forEach((t, i) => { if (i < 2) cu[i ? 'uTownB' : 'uTownA'].value.set(t[0], t[1], 1 / (t[2] * 0.42), 0.32 * look.glow); }); }
     this.field.uCloudLook.value.set(this.cloudLift, this.cloudDense - 1, this.cloudFill, this.cloudRag);
     this.reset = true;
   }

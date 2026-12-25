@@ -86,7 +86,8 @@ the last answer about the light. The jets' own cloud look-ups still use `cloudDe
 whole stride (2.2 steps) deep, and equal depths drew contour lines. Now a ray that strikes cloud halves its last stride back until it stands where
 the cloud begins (`seek`, `back` in `CLOUDS_FRAG`), and strides are of uneven length (`turn`). That also took the vertical strings off dusk's far
 clouds. Paid for by one near light sample fewer, the two far ones asked for only every 400 m (`lightFar`), no wisps read deep inside, and longer
-strides over clear air. Texture reads a cloud pixel, old then new, from the same places: noon 40 / 33, dusk 57 / 54 and 46 / 45, overcast 36 / 34.
+strides over clear air. And no ray looks higher than the tallest cloud its sky has (`uCeiling`): most rays over noon's or the mist's clouds took 78 steps through empty
+air for nothing. Texture reads a cloud pixel, old then new, from the same places: noon 43 / 13 and 44 / 22, from below 24 / 15, overcast 31 / 16, dusk 57 / 54 and 46 / 45.
 Inside a cloud (`within`) the noise is read once more, for dark and light going by and a glimpse out now and then.
 
 **Look at the sky without a browser**: `node tools/skysoft.mjs '[{"sky":"noon","out":"shots/a.png","pos":[25600,3400,38400],"hdg":-38,"pitch":-20}]'` compiles
@@ -102,7 +103,11 @@ the shaders as they stand with clang and draws a view in a few seconds, and coun
   `src/storm.js`); other aircraft carry lights seen from miles off, green or red by the side they show and a white double flash (`src/far-lights.js`,
   one draw call, only when `lamps` is above 0.75).
 - `game.scenery.wet` (0 to 1): how wet the glass is, from rain or from the inside of any cloud. The cockpit's glass and the drops on the lens read it.
-- A sky chosen by hand (title, pause menu, photo mode) melts into place: `src/sky-fade.js`. In flight a change is still sudden.
+- A sky chosen by hand (title, pause menu, photo mode) melts into place: `src/sky-fade.js`.
+- `game.scenery.changeSky(name, seconds)` (16 if left out): the weather turns while somebody flies, with nothing jumping (`src/sky-change.js`): the
+  clouds thin out, the sun dims and moves, everything else goes over a little each frame; what can only be swapped is swapped half way, with no
+  cloud in the sky. It begins once the new sky is worked out (`prepareSky` ahead of time), waits while the game is paused, and `setSky` drops it.
+  News `sky:change` comes at half way. `node tools/skylightstest.node.mjs` runs eight skies one into the next and looks for jumps.
 - A cloud layer whose bottom is under 700 m is taken to be mist on the sea: land and trees more than 240 m above its bottom are drawn clear of it.
 
 ## Billows, streets and drift (round 10)
