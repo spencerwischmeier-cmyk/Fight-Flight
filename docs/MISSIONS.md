@@ -12,6 +12,8 @@ These files in `src/`, and the `zone: missions` part of `index.html`:
 | `mission-low.js` | A low run: how sure the radars are of the jet (`Watch`), and putting ground targets to sleep and waking them. |
 | `mission-fortress.js` | The hunt for the Nightwharf (`Hunt`): its echo in the cloud, when it sinks and opens, what is under it as it falls, its checkpoints. |
 | `mission-daily.js` | The daily sortie: a mission made from the date, and its record (best, streak, pay). |
+| `mission-rivals.js`, `rival-paints.js` | The six rivals: who they are, what they say, their badges, their duels as missions; and the paint each one gives up. |
+| `mission-needle.js` | Needle's Eye, the extra mission in the gorge (`EXTRAS`: missions that are not the campaign's). |
 | `mission-proving.js`, `mission-gates.js` | The proving flights (below). |
 
 ## The ten missions
@@ -71,7 +73,46 @@ Seven parts, each after the first with a checkpoint: `find`, `parts` (four guns 
   it was worked out while the ship sank (`prepareSky`). `least: 22` keeps the part from being over before the light is seen.
 - *Flown*: the table under Score. About 5 minutes for the sharp stand-in, 7 for the fair one, 11 for the slow one on Normal.
 
+## The rivals (round 11)
+
+Six named pilots, one against one: Magpie (Pennant, Lantern Atoll, noon), Tollgate (Ironbark, Kiln Head, dusk), Wren (Wishbone, Cleftmoor's gorge,
+overcast), Lamplighter (Switchback, over the town, night), Daybreak (Longreach, out of the sun over the cloud, dawn), Old Seven (your own Ashwing, the storm).
+`RIVALS` has everything about each; `DUELS` makes the ordinary missions out of it (`m.rival`, objective `{ type: 'duel' }`, mood 'duel'), so
+`MissionRun`, the record, the briefing and the debrief are the campaign's own. Their ids (`rival-magpie` ...) are kept in the same record (`missions`), each opened
+by the one before; they are never counted in the campaign (`campaign()` reads `MISSIONS`).
+
+- *The list has two sides.* One button (`#list-flip`) turns it over: the missions and the daily sortie; the rivals and the proving flights.
+- *Who is fought.* `sendRival` in `missions.js` asks the fight for `combat.spawnAce({ name, aircraft, paint, trick, last, skill 1 to 5, armour })` (`src/duels.js`); a fight
+  without it gives an ace with his armour, turn, trick and quicker flares. The readout counts his armour; `rivalTick` says his lines at a half and at a fifth.
+  *Teeth:* flown by the stand-ins no named ace ever fired (an ace waits until he is off the player's nose, and fires only within 19 degrees of his own), so a rival's `k` gets
+  `placed: 0` and a `fireCone` of 30 to 55 degrees by his skill. A pilot who stays on him is still not shot at; one with a third of the stick meets one to seven missiles in three to five minutes.
+- *Five lines each* (`RIVAL_LINES`, keys `rvMagpieIn`, `Hit`, `Half`, `Last`, `Down`); each is a speaker of their own (`who: 'magpie'`), named on the subtitle by `SPEAKERS`.
+- *The prize.* `prize` credits the first time, and the paint. **A paint that is won has the id of what wins it** (`won` on the scheme, no price): `prizePaint(id)` hands it to
+  `progress.give('paint', id)` after any win, so a scheme called `nightwharf` goes to whoever wins that mission. Everything new in the hangar after a win
+  (paint or aircraft, whoever gave it) is named in the debrief.
+- `game.missions.rivals`: `{ list, beaten, all, foe, who }`; `'mission:end'` carries `rival` (the id, or null). One life to spare (`lives: 1`).
+
+## Needle's Eye (round 11)
+
+An extra after the campaign (`EXTRAS`, `extra: true`; row `data-extra`, open once the last mission is won, never counted in the campaign). A low run with walls:
+in from the sea, up the gorge under the first arch to the fork, left to the yard at the dead end under the falls, and out by the south arm with everything awake.
+
+- The marks are read off the gorge's own lines (`src/gorge.js`), so they stay over water (the check: 60 m of it all round). `gorge: true`: a mark gone past is not
+  waited for, and a jet shot down is put back at the last mark, 150 m up, pointing at the next.
+- The yard is the fight's (`combat.spawnHideout`, `src/hideout.js`: `hideout: { after: 0, guns: 4, launchers: 2 }`, its ship on `soft: 0.6` of its armour). The gates open as he
+  comes low and shut after ten seconds: one good run or two. What is on the rim is the post `falls` and sleeps until its radar finds him. Without a hideout the mission
+  puts down its own twelve targets and the fuel is what has to go (`{ type: 'targets', kind: 'fuel', or: 'dock' }`).
+- `hot: true` on a target: awake from the start of a low run. `with: true`: put down beside the hideout too.
+
+## The jammer and the gunship (round 11)
+
+A jammer comes with the second flight of Cold Morning (it hides the two fighters, never the ground targets) and a gunship waits low on the transports' way in the second part of
+Slow Freight. 800 and 1,200 points (`POINTS`). Both are also rules of the daily sortie, where the fight has the kind.
+
 ## The daily sortie (round 10)
+
+The briefing shows the last seven days, a square a day with the rank it was won with (`weekOf`; the record's `log`, a week long), and the longest run.
+
 
 `dailyFor(key)` makes a mission from the date (`dayKey()`, the player's own calendar): a job (sweep, bombers, convoy, strike, hold), a place, a sky, a name and one
 rule (`TWISTS`): guns and rockets only, no flares, one load of missiles, low fuel (a clock), one life, aces, and a jammer when `game.arsenal.kinds` has one.
@@ -517,24 +558,29 @@ bomber or cargo ship through; then times the difficulty. A jet a friend shoots d
 (`ranksAt(mission, level)`; one with no numbers for a level uses Normal's by that level's share of the score). 200 to 300 for each part of the flying fortress and
 1,500 for its core ("Parts shot away").
 
-### What the stand-ins make (round 10)
+### What the stand-ins make (round 11)
 
-`node tools/missionranks.node.mjs all 5`: for each level, the middle score, the mean time and the five ranks (`-`: lost) of the sharp / fair / slow stand-in.
-The ranks in `mission-data.js` were set from it: S about the middle of the sharp one's flights, A most of the fair one's, B most of the slow one's. The fight moves
-under it: run it again when missiles, flak or armour change.
+`node tools/missionranks.node.mjs all 5`: for each level, the middle score, the mean time and the five ranks (`-`: lost) of the sharp / fair / slow stand-in
+(also `needles-eye`, `rivals`, `daily:14`; `JSON=file` keeps every score). S is about the middle of what the sharp one makes, A what the fair one makes most days, B the
+slow one's. The fight moves under it: run it again when missiles, flak or armour change. This table was flown at 11:00 on Dec 25 with the PILOTS, FOES and ARSENAL bots' work of
+round 11 laid over ours, unfinished; the letters are by the ranks before that run (Cold Morning, Long Shadows, Slow Freight and Needle's Eye were set again from it). Nightwharf's row is round 10's.
 
 | Mission | Easy | Normal | Hard |
 | --- | --- | --- | --- |
-| Last Light | 7,384 1:29 AAAAA / 7,336 1:30 AAAAA / 7,216 1:59 BBABA | 9,130 1:39 ASSAS / 8,870 2:03 ABAAA / 8,680 2:45 BBAAB | 11,475 1:39 ASSAS / 11,125 1:55 AAAAA / 10,458 2:54 CCBAA |
-| Harrow Watch | 9,488 1:59 AAAAA / 9,675 2:13 ASBAA / 9,198 2:40 ABBSB | 11,768 2:17 SSSSA / 10,514 2:48 BAABA / 8,364 2:59 BBBCB | 12,010 2:21 SABSA / 12,300 2:57 AAAAB / 9,740 3:20 -BB-B |
-| Wasp Season | 9,280 3:04 AASAB / 9,290 2:46 SSAAA / 8,784 3:37 BBBBA | 11,660 3:03 ASSAS / 10,958 3:12 AAABA / 9,492 4:15 ACBBB | 12,675 3:22 SSAAB / 12,558 3:03 AAAAA / 8,705 4:07 CBBBB |
-| Salt Road | 7,790 1:38 SASAS / 7,258 2:05 AASBA / 5,544 3:46 BBBCC | 8,162 2:20 SSAAA / 6,612 3:15 BBAAA / 2,270 4:54 CCCCB | 8,613 2:42 ASAAA / 4,363 3:30 BA-C- / 0/5 won |
-| Midnight Hold | 8,640 3:02 BSBAA / 8,330 3:02 BSBBA / 8,050 3:02 BBBBC | 9,650 3:02 SAAAA / 9,928 3:03 AAAAA / 6,100 3:05 BBBCC | 12,563 3:04 SAASA / 8,120 3:07 BAAAB / 5,750 3:07 BBBBB |
-| Cold Morning | 7,528 2:40 SAAAS / 7,387 2:54 ABBAA / 7,298 3:05 BBBBB | 9,194 2:46 ABSSA / 9,040 3:03 AASAS / 7,620 3:50 CBBCA | 9,528 3:05 SSSAS / 9,313 3:23 SAASB / 6,930 5:19 BB--- |
-| Long Shadows | 9,912 1:33 SAAAA / 10,160 1:46 SBAAA / 9,848 2:31 CBAAS | 13,760 1:48 SSBSA / 13,010 2:22 AABBA / 11,714 2:50 BBBBA | 15,338 1:56 SAAAA / 13,738 2:34 BBBAA / 12,600 3:36 BBBCC |
-| Slow Freight | 13,040 3:24 SASAA / 13,040 3:24 ASSAA / 12,360 3:24 SBBBB | 16,300 3:24 SSSSS / 15,550 3:24 AASAA / 12,550 3:24 BBCBB | 20,375 3:24 SSSSS / 19,438 3:24 BAAAA / 14,375 3:24 BCBB- |
-| Low Tide | 4,712 2:01 AAAAA / 4,854 1:40 SSSSS / 966 1:40 CCCCC | 5,890 2:01 SSSSS / 5,642 2:04 BAAAA / 540 2:08 CCCCC | 7,113 2:09 SSSAS / 7,020 2:08 AAAAA / 0 2:20 CCC-C |
+| Last Light | 7,392 1:29 AAAAA / 7,384 1:33 ASBAA / 7,432 1:42 AASBS | 9,080 1:42 AASAS / 8,930 2:00 AAAAA / 8,618 2:43 AABBB | 11,375 1:46 ASAAA / 10,925 2:06 ABAAA / 8,780 3:15 CCBBC |
+| Harrow Watch | 9,832 1:55 AASSA / 9,390 2:22 BAAAB / 9,534 2:46 BAABS | 12,280 2:18 SSSSS / 10,388 2:50 ASSAB / 8,194 3:12 BCBBC | 13,330 2:35 ASSSS / 11,515 3:06 BAABA / 10,018 3:10 B---- |
+| Wasp Season | 9,248 3:05 AAAAA / 9,160 3:04 AAAAA / 8,907 3:44 BABBB | 12,440 3:00 ASASS / 10,110 2:57 BBSAB / 8,092 4:07 CCBCB | 14,195 3:05 ASASS / 12,238 3:12 SABAB / 10,325 4:01 BCB-B |
+| Salt Road | 7,426 2:02 AABSB / 7,000 2:21 ABBAA / 5,250 3:46 CBBCB | 7,574 2:22 ASAAS / 6,540 3:17 AABAB / 2,964 4:28 C-CCB | 8,838 2:26 ASSSB / 3,605 3:30 C-B-C / 0/5 won |
+| Midnight Hold | 8,800 3:02 BAAAA / 9,360 3:02 SBSBS / 7,749 3:02 BBBBA | 11,250 3:02 SBSSS / 9,700 3:03 AAABA / 5,514 3:05 CBBCC | 11,313 3:04 AAAAS / 9,495 3:04 SAAAA / 2,875 3:12 CCCCC |
+| Cold Morning | 8,259 2:42 SSSSS / 8,176 3:00 SSSSS / 7,755 3:24 SASSS | 10,360 2:31 SSSSS / 9,818 3:22 SSASC / 6,364 4:16 CCBCC | 10,420 3:23 SSSSS / 8,320 3:40 AABAA / 5,795 5:56 -BBC- |
+| Long Shadows | 10,256 1:37 SAABA / 10,152 1:44 AAAAA / 9,584 2:19 ABBBA | 12,120 2:00 ABABB / 12,200 2:06 SBBBA / 10,650 3:21 BBBBB | 15,113 2:05 BSABA / 14,063 2:29 ABBSB / 12,558 4:10 CBCBB |
+| Slow Freight | 13,613 3:24 SSSSS / 13,419 3:24 SSSBS / 10,821 3:24 BCCBB | 16,398 3:24 BSSAS / 14,200 3:24 BBABA / 10,250 3:24 BCCCC | 19,313 3:24 ABAAB / 14,750 3:24 BBACB / 12,813 3:24 BC--C |
+| Low Tide | 4,712 2:02 AAAAA / 4,867 1:40 SSSSS / 992 1:40 CCCCC | 5,890 2:02 SSSSS / 5,498 2:03 AAAAA / 0 2:08 CCCCC | 7,193 2:08 SSSSS / 6,943 2:10 -AAAA / 0 2:19 -C-CC |
+| Needle's Eye | 4,891 1:10 SSSSS / 3,632 1:30 AAAAA / 4,362 1:49 ABAAA | 4,486 1:31 ASBSS / 4,422 1:37 AAAAA / 2,264 2:43 CBBCB | 5,463 1:34 BSSSA / 5,203 1:55 BABAA / 0 2:52 C-CCC |
 | Nightwharf | 10,086 4:09 SSABA / 10,483 5:31 SSSAA / 8,794 7:47 BBBBB | 12,436 5:16 AAAAA / 10,990 7:37 AAAAB / 8,292 11:55 CCCBC | 14,560 6:02 SSASS / 11,100 9:23 AAACB / 6,970 16:32 ---C- |
+
+The duels (five each, all won; seconds on Normal, sharp / fair / slow): Magpie 38 / 47 / 82, Tollgate 38 / 50 / 77, Wren 42 / 50 / 78, Lamplighter 41 / 51 / 74, Daybreak 53 / 63 / 104,
+Old Seven 86 / 92 / 163. `best` in `RIVALS` is the sharp one's score and so the S; an A may take 40 s longer, a B 90.
 
 ## Testing
 

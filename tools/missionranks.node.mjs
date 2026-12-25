@@ -4,11 +4,14 @@
 //   sharp   every lock is a missile, the whole stick, every missile answered: S is for flying like this, or better
 //   fair    0.8 of the stick, a missile every 2.5 s at most, three missiles in four answered: an A on a good day
 //   slow    0.6 of the stick, a missile every 5 s, half of them answered: somebody's first week
-// usage: node tools/missionranks.node.mjs [level,level or all] [flights of each, default 4] [mission id,id: default all; or daily:14, the daily sortie of fourteen days]
+// usage: node tools/missionranks.node.mjs [level,level or all] [flights of each, default 4] [mission id,id: default all; or daily:14, the daily sortie of fourteen days; or rivals, the six duels]
 import * as THREE from 'three';
 import { Flight } from '../src/flight.js';
 import { Combat, PLAYER_TARGET } from '../src/combat.js';
 import { MISSIONS } from '../src/mission-data.js';
+import { EXTRAS } from '../src/mission-needle.js';
+import { keepOut, publish } from '../src/gorge.js';
+import { DUELS } from '../src/mission-rivals.js';
 import { score, rank, clock, wrap } from '../src/mission-logic.js';
 import { buildIslands, heightAt, landBetween } from '../src/island-shape.js';
 
@@ -30,20 +33,20 @@ const world = { noise: null, cloudAt: () => 0, cloudBetween: deck, reset: false 
 const combat = new Combat({ jet: { far: {}, paint: { map: null, orm: null }, scene: new THREE.Scene() }, world, flight });
 combat.onEvent = (name, a, b, c) => emit(name, a, b, c);
 combat.setEnabled(false); 
-const kept = new Map([['missions', JSON.stringify(Object.fromEntries(MISSIONS.map(m => [m.id, { cleared: true, rank: 'C', score: 1 }])))]]);
+const kept = new Map([['missions', JSON.stringify(Object.fromEntries([...MISSIONS, ...EXTRAS, ...DUELS].map(m => [m.id, { cleared: true, rank: 'C', score: 1 }])))]]);
 const isles = buildIslands(), G = (x, z) => heightAt(isles, x, z), said = [], toasts = [], ended = [], skies = [];
 Object.assign(game, {
   scenery: { islands: isles.map(s => ({ name: s.name, x: s.x, z: s.z })), base: { x: 36900, z: 27700, height: 30, heading: 0, island: 'Harrow' }, setSky(s) { skies.push(s); return true; }, prepareSky() {}, heightAt: G },
   flight, combat, world, rig: {}, ui: { start: el() }, params: new URLSearchParams(''), started: false,
   store: { get: (k, d) => kept.get(k) ?? d, set: (k, v) => kept.set(k, v) },
   toast(t) { toasts.push(t); }, sound: { say(key) { said.push(key); return true; }, sting() {}, setScene() {}, setMood() {}, beep() {}, click() {}, play() {}, radio: { queue: [] } },
-  arsenal: { get level() { return combat.level.id; }, kinds: ['fighter', 'ace', 'heavy', 'drone'] },
+  arsenal: { get level() { return combat.level.id; }, kinds: ['fighter', 'ace', 'heavy', 'drone', 'jammer', 'gunship'] },
   begin(opts) { game.started = true; combat.reset(); combat.enabled = false; emit('begin', opts); },
   end() { if (!game.started) return; game.started = false; combat.reset(); emit('end'); },
 });
 combat.toast = t => toasts.push(t);
 install();
-combat.ground = G; combat.landBetween = (a, b) => landBetween(isles, a, b); flight.ground = G;
+combat.ground = G; combat.landBetween = (a, b) => landBetween(isles, a, b); flight.ground = G; { const cleft = isles.find(s => s.name === 'Cleftmoor'); if (cleft) { flight.walls = f => keepOut(f, cleft, G); game.scenery.gorge = publish(cleft, G, []); } }
 on('mission:end', r => ended.push(r));
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), v = new THREE.Vector3(), w = new THREE.Vector3(), inp = { ...still };
@@ -150,6 +153,34 @@ const lowPilot = (high = 110) => () => {
 };
 
 
+// the gorge: from mark to mark in the middle of the water, `high` metres over it; at the yard the tanks, then up over the falls
+let over = false;
+const gorgePilot = high => () => {
+  const c = combat, f = flight, M = game.missions, run = M.run, mk = M.marks[0];
+  const tank = run.phase === 1 ? M.targets.find(e => e.alive && e.kind === 'dock') ?? M.targets.find(e => e.alive && e.kind === 'fuel') : null;
+  if (run.phase !== 1) over = false;
+  if (tank) { if (c.target !== tank) { c.target = tank; c.lock = 0; c.locked = false; c.picked = true; } if (Math.hypot(f.pos.x - tank.pos.x, f.pos.z - tank.pos.z) < 1150) over = true; }
+  // (straight up out of the dead end, back over the top to the south of the fork, and down the arm again)
+  if (over && tank) {
+    inp.boost = inp.brake = 0; inp.gun = false; if (c.locked) fire(); flares();
+    if (f.pos.y > 560) out = true;
+    if (!out) { inp.x = 0; inp.y = f.forward.y < 0.8 ? 1 : 0; inp.boost = 1; return; }
+    const I = M.goal, a = toward({ x: f.pos.x + wrap(I.x - 900 - f.pos.x), y: 640, z: f.pos.z + wrap(I.z + 2300 - f.pos.z) });
+    if (a.d < 700) over = out = false; else return;
+  }
+  inp.x = inp.y = inp.boost = inp.brake = 0; inp.gun = false;
+  if (tank && c.locked) fire();
+  if (mk) {
+    const to = { x: f.pos.x + wrap(mk.x - f.pos.x), z: f.pos.z + wrap(mk.z - f.pos.z) }, a = toward({ x: to.x, y: f.pos.y, z: to.z });
+    let land = 0; const L = Math.min(1, 2200 / Math.max(a.d, 1)); for (let i = 0; i <= 14; i++) land = Math.max(land, G(f.pos.x + (to.x - f.pos.x) * L * i / 14, f.pos.z + (to.z - f.pos.z) * L * i / 14), i < 8 ? G(f.pos.x + f.forward.x * i * 90, f.pos.z + f.forward.z * i * 90) * (run.phase === 2 && f.pos.y > 180 ? 1 : 0) : 0);       // (out over the top of the island he stays over it until there is water below)
+    const want = land > 60 ? land + 110 : high;
+    inp.y = clamp((clamp((want - f.pos.y) / 300, -0.35, 0.6) - f.forward.y) * 5, -1, 1);
+    if (Math.abs(a.ex) > 0.5) inp.brake = 1; else if (tank) inp.brake = f.speed > 270 ? 1 : 0; else if (Math.abs(a.ex) < 0.12 && a.d > 700) inp.boost = 1;
+  }
+  if (f.pos.y < 45 && f.forward.y < 0.05) { inp.y = f.up.y > 0 ? 1 : -1; inp.x = 0; }
+  flares();
+};
+
 // everything else: bombers first, then jets, then the cargo ships or the ground targets, the radar before the rest
 let away = false;
 function pilot() {
@@ -175,10 +206,10 @@ function pilot() {
 }
 
 function fly(m, dice) {
-  seed(dice); out = away = false; aim = null; shotAt = -99; off = 0; met.clear();
+  seed(dice); over = out = away = false; aim = null; shotAt = -99; off = 0; met.clear();
   world.cloudBetween = m.sky === 'storm' ? deck : () => 0;
   game.missions.start(m.id);
-  const c = combat, f = flight, run = game.missions.run, fn = m.convoy ? escortPilot : m.low ? lowPilot(skill === SKILLS.sharp ? 110 : skill === SKILLS.fair ? 135 : 160) : m.fort ? hunter : pilot;
+  const c = combat, f = flight, run = game.missions.run, fn = m.convoy ? escortPilot : m.gorge ? gorgePilot(skill === SKILLS.sharp ? 105 : skill === SKILLS.fair ? 125 : 145) : m.low ? lowPilot(skill === SKILLS.sharp ? 110 : skill === SKILLS.fair ? 135 : 160) : m.fort ? hunter : pilot;
   for (const k in why) delete why[k];
   let now = 0, was = -1, begun = [];
   while (!run.over && now < 1500) {
@@ -189,9 +220,9 @@ function fly(m, dice) {
     c.update(dt, inp, now); now += dt;
     emit('tick', dt, inp, now);
   }
-  const r = run.result ?? run.abandon(), s = score(m, r);
+  const r = run.result ?? run.abandon(), s = score(m, r); if (process.env.PARTS === '3') console.log(s.rows.map(x => x.join(' ')).join(' | '));
   game.end();
-  if (process.env.PARTS) console.log(`     ${r.won ? 'won' : 'lost'} ${s.total} parts begun ${begun.join(' ')} end ${clock(r.time)}, down ${r.losses}, ${r.kills} jets, ${r.parts} parts, by friends ${r.friendParts}, damage ${JSON.stringify(why)}`);
+  if (process.env.PARTS) console.log(`     ${r.won ? 'won' : 'lost'} ${s.total} parts begun ${begun.join(' ')} end ${clock(r.time)}, down ${r.losses}, ${r.kills} jets, ${r.parts} parts, by friends ${r.friendParts}, seen ${r.seen}, wrecked ${r.wrecked}, damage ${JSON.stringify(why)}`);
   return { won: r.won, total: s.total, time: r.time, losses: r.losses, damage: r.damage, rank: r.won ? rank(m, s.total, true, false, r.level) : null };
 }
 if (/^daily/.test(only?.[0] ?? '')) {
@@ -215,8 +246,8 @@ if (/^daily/.test(only?.[0] ?? '')) {
 const table = {};
 for (const level of levels) {
   combat.setLevel(level);
-  for (const m of MISSIONS) {
-    if (only && !only.includes(m.id)) continue;
+  for (const m of [...MISSIONS, ...EXTRAS, ...DUELS]) {
+    if (only ? !only.includes(m.id) && !(m.rival && only.includes('rivals')) : m.rival) continue;
     let row = `${level.padEnd(6)} ${m.name.padEnd(14)}`;
     for (const k in SKILLS) {
       skill = SKILLS[k];
@@ -227,4 +258,5 @@ for (const level of levels) {
     console.log(row);
   }
 }
+if (process.env.JSON) (await import('fs')).writeFileSync(process.env.JSON, JSON.stringify(table));       // (every score, for whoever sets the ranks)
 process.exit(0);

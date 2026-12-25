@@ -1,6 +1,6 @@
 // The daily sortie's maker and its record, in plain Node (no fight: tools/missionranks.node.mjs flies them, `normal 1 daily:14`).
 // usage: node tools/missiondailytest.node.mjs
-import { dailyFor, dayKey, dayNumber, dayWords, TWISTS, readDaily, recordDay, dayOf, streakOn, payFor } from '../src/mission-daily.js';
+import { dailyFor, dayKey, dayNumber, dayWords, TWISTS, readDaily, recordDay, dayOf, streakOn, payFor, weekOf } from '../src/mission-daily.js';
 import { OBJECTIVES, MissionRun, limits, ranksAt, score } from '../src/mission-logic.js';
 import { KINDS } from '../src/mission-data.js';
 import { SKIES } from '../src/sky.js';
@@ -50,6 +50,9 @@ check('a jammer only where the fight has one', all.every(m => m.daily.twist !== 
   check('a day missed ends it, and the longest is kept', streakOn(rec, '2026-12-28') === 0 && win('2026-12-28', 1) && rec.streak === 1 && rec.longest === 2 && rec.days === 3);
   win('2026-12-31', 1); win('2027-01-01', 1); check('over the new year', rec.streak === 2);
   check('a clock set back does not keep a run going', streakOn(rec, '2026-12-20') === 0);
+  const W = weekOf(rec, '2027-01-02');
+  check('the card: seven days, today last, each day won with its rank', W.length === 7 && W[6].today && W[6].key === '2027-01-02' && W.map(d => d.rank ? 1 : 0).join('') === '0100110' && W[5].letter === 'Fr' && W[5].rank === 'A', JSON.stringify(W));
+  check('and only a week of days is kept, whatever was there before', rec.log.length === 4 && weekOf({ day: '2026-12-25', won: true, rank: 'S', best: 9 }, '2026-12-26')[5].rank === 'S' && weekOf({}, '2026-12-26').every(d => !d.rank) && weekOf({ log: 'x' }, '2026-12-26').length === 7);
   check('the pay grows for a week and no more', payFor(1) === 400 && payFor(2) === 500 && payFor(7) === 1000 && payFor(40) === 1000);
 }
 console.log(fails ? `${fails} FAILED` : 'all passed');

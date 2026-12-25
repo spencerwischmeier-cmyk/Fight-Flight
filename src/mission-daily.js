@@ -21,6 +21,7 @@ export const TWISTS = {
   fuel: { tag: 'Low fuel', line: 'You are low on fuel. When the clock runs out, so does the flight.', not: ['hold'] },
   once: { tag: 'One life', line: 'Shot down once, and it is over.' },
   aces: { tag: 'Aces', line: 'Their best are up today: there is an ace in every group.', not: ['strike'] },
+  gunship: { tag: 'Gunship', line: 'A gunship is out, low and slow. Come down on it from straight above, where its guns cannot reach.', kind: 'gunship', not: ['bombers'] },
   jammer: { tag: 'Jammer', line: 'A jammer is up: no lock holds near it. Bring it down first.', kind: 'jammer', not: ['strike'] },       // (only where the fight has one)
 };
 
@@ -123,7 +124,7 @@ export function dailyFor(key, kinds = []) {
   const twist = D.pick(twists), T = TWISTS[twist], sky = D.pick(SKIES), m = JOBS[job](D, twist === 'aces' ? 'ace' : null, twist === 'guns'), name = `${D.pick(NAMES[0])} ${D.pick(NAMES[1])}`;
   if (T.kind) m.phases[0].groups.push({ n: 1, at: 3, kind: T.kind, bearing: 0, distance: 8500, hold: 20 });
   m.phases[0].start = { toast: T.tag };
-  const all = worth(m) * (twist === 'guns' && job === 'hold' ? 0.55 : 1), up = f => Math.round(all * f / 100) * 100;
+  const all = worth(m) * (twist === 'guns' && job === 'hold' ? 0.85 : 1), up = f => Math.round(all * f / 100) * 100;
   return {
     id: 'daily', name, sky, ...m, blurb: T.tag, expect: T.line, brief: [m.text],
     lives: twist === 'once' ? 0 : 3, time: twist === 'fuel' ? FUEL[job] : undefined,
@@ -133,17 +134,32 @@ export function dailyFor(key, kinds = []) {
 }
 
 // ---- the record: { day, best, rank, time, level, tries, won, last, streak, longest, days }
+//   log: the best rank and score of each day won in the last week, [[day, rank, score], ...], for the card
 //   day: the day best, rank, time, level and tries belong to; last: the last day one was won; streak: days running, up to last
 export function readDaily(text) { try { const o = JSON.parse(text || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
 // The day's own part of it (nothing yet, on a new day).
 export const dayOf = (rec, key) => (rec.day === key ? { best: rec.best ?? 0, rank: rec.rank ?? null, time: rec.time ?? 0, level: rec.level ?? null, tries: rec.tries ?? 0, won: !!rec.won } : { best: 0, rank: null, time: 0, level: null, tries: 0, won: false });
 // Days running as things stand on this day: one won yesterday still counts, since today's can still be flown.
 export const streakOn = (rec, key) => (rec.last && dayNumber(key) - dayNumber(rec.last) >= 0 && dayNumber(key) - dayNumber(rec.last) <= 1 ? rec.streak ?? 0 : 0);
+// The days won within a week of this one (a record from before the log was kept gives the day it holds).
+function logOf(rec, key) {
+  const now = dayNumber(key), had = Array.isArray(rec.log) ? rec.log.filter(d => Array.isArray(d) && typeof d[0] === 'string') : rec.won && rec.day ? [[rec.day, rec.rank ?? 'C', rec.best ?? 0]] : [];
+  return had.filter(d => now - dayNumber(d[0]) >= 0 && now - dayNumber(d[0]) < 7);
+}
+// The last seven days, today last, for the card: [{ key, letter (of the weekday), rank (null: not won), score, today }].
+export function weekOf(rec, key) {
+  const log = logOf(rec, key), now = dayNumber(key);
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date((now - 6 + i) * 864e5), k = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`, w = log.find(x => x[0] === k);
+    return { key: k, letter: DAYS[d.getUTCDay()].slice(0, 2), rank: w ? w[1] : null, score: w ? w[2] : 0, today: i === 6 };
+  });
+}
 export const payFor = streak => 300 + 100 * Math.min(7, Math.max(1, streak));       // the first win of a day: 400, and 100 more for each day running, to 1,000
 // Fold one flight in: { rec, first (the first win of this day), better (the day's best score beaten) }.
 export function recordDay(rec, key, r) {
   const was = dayOf(rec, key), next = { ...rec, day: key, ...was, tries: was.tries + 1 }, first = r.won && !was.won, better = r.won && r.score > was.best;
   if (better) { next.best = r.score; next.rank = r.rank; next.time = Math.round(r.time); next.level = LEVELS[r.level] ? r.level : 'normal'; }
+  if (better) next.log = [...logOf(rec, key).filter(d => d[0] !== key), [key, r.rank, r.score]];
   if (first) { next.won = true; next.streak = streakOn(rec, key) + 1; next.last = key; next.longest = Math.max(rec.longest ?? 0, next.streak); next.days = (rec.days ?? 0) + 1; }
   return { rec: next, first, better };
 }

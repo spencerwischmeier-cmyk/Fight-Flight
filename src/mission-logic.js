@@ -3,7 +3,7 @@
 // asks for; src/mission-data.js holds the missions themselves and says what a mission is made of.
 
 // points for shooting down each kind of enemy, and for everything else that moves the score
-export const POINTS = { fighter: 500, drone: 300, heavy: 900, ace: 1500, cargo: 700, escort: 1500 };
+export const POINTS = { fighter: 500, drone: 300, heavy: 900, ace: 1500, jammer: 800, gunship: 1200, cargo: 700, escort: 1500 };
 export const SHIP = { cargo: true, escort: true };       // the kinds that are sunk, not shot down
 // Ground targets are scored apart from jets and ships (a missile site is not a missile kill): by what they are.
 export const TARGETS = { gun: 600, missile: 700, radar: 500, fuel: 400 };
@@ -79,6 +79,8 @@ const answer = (done, total, complete, left, failed, far) => { P.done = done; P.
 export const OBJECTIVES = {
   destroyAll: (o, st) => answer(Math.min(st.kills, st.total), st.total, st.pending.length === 0 && (st.kills >= st.total || st.alive === 0)),
   destroy: (o, st) => answer(Math.min(st.kills, o.count), o.count, st.kills >= o.count),
+  // one against one: over when he is down (or gone). No count: missions.js shows his armour instead
+  duel: (o, st) => answer(0, 0, st.pending.length === 0 && !st.fresh && (st.kills >= st.total || st.alive === 0)),
   survive: (o, st) => answer(Math.min(o.seconds, Math.floor(st.time)), o.seconds, st.time >= o.seconds, Math.max(0, o.seconds - st.time)),
   // every bomber this phase sends has been dealt with: shot down, or through to what it was after (the count of
   // those through, and losing the mission by it, belong to the whole flight: see leak() below)
@@ -94,8 +96,8 @@ export const OBJECTIVES = {
   // shows. facts.targets is how many still stand and facts.kinds how many of each kind; jets do not hold the end up.
   targets: (o, st, f, run) => {
     const placing = st.fresh || st.pending.some(g => g.sites);
-    if (o.kind) {
-      const all = run?.placed?.[o.kind] ?? 0, left = f?.kinds?.[o.kind] ?? 0;
+    if (o.kind) {       // (`or`: another kind that takes its place where there is one)
+      const kind = o.or && run?.placed?.[o.or] ? o.or : o.kind, all = run?.placed?.[kind] ?? 0, left = f?.kinds?.[kind] ?? 0;
       return answer(Math.max(0, all - left), all, !placing && left === 0);
     }
     const all = run?.sites ?? 0;

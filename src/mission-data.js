@@ -83,7 +83,7 @@
 // The difficulty level (Easy, Normal, Hard) changes lives, time and leaks: see LEVELS in mission-logic.js.
 
 // The kinds of mission there are, with the word the briefing shows for each.
-export const KINDS = { dogfight: 'Dogfight', defence: 'Defence', strike: 'Strike', 'hold-out': 'Hold-out', escort: 'Escort', 'low run': 'Low run', hunt: 'Hunt' };
+export const KINDS = { dogfight: 'Dogfight', defence: 'Defence', strike: 'Strike', 'hold-out': 'Hold-out', escort: 'Escort', 'low run': 'Low run', hunt: 'Hunt', duel: 'Duel' };
 
 export const MISSIONS = [
   // A first dogfight: weak scouts to learn on, then pairs, then a leader worth the name.
@@ -288,9 +288,9 @@ export const MISSIONS = [
     blurb: 'A strike post has gone up on Stonewake. Destroy it at first light.',
     checkpoints: true,
     brief: ['m6Brief1', 'm6Brief2'],
-    expect: 'Eight targets on the island: a radar on the summit, three gun sites, two missile sites and two fuel tanks. Missiles lock them like anything else; rockets and the gun work from close in. A few fighters fly cover.',
+    expect: 'Eight targets on the island: a radar, three gun sites, two missile sites and two fuel tanks. Missiles lock them; rockets and the gun work from close in. Later a jammer comes with fighters: take it first, they cannot be locked near it.',
     suits: { by: 'armour', text: 'Tough and well armed does well here: there is flak all the way in.' },
-    lives: 5, par: 270, ranks: { S: 9400, A: 8700, B: 7000, easy: { S: 7700, A: 7350, B: 6500 }, hard: { S: 9400, A: 8000, B: 4500 } },       // (ground fire never stops: one more life than the air fights)
+    lives: 5, par: 270, ranks: { S: 10200, A: 9000, B: 6500, easy: { S: 8200, A: 7900, B: 7300 }, hard: { S: 10400, A: 8200, B: 5500 } },       // (ground fire never stops: one more life than the air fights)
     goal: { island: 'Stonewake', reach: 2600 },
     start: { out: 13000 },
     calls: { win: 'm6Win' },
@@ -314,7 +314,10 @@ export const MISSIONS = [
       {
         goal: 'Destroy the targets', plan: 'Then destroy the rest: guns, missile sites and fuel tanks',
         objective: { type: 'targets' },
-        groups: [{ n: 2, at: 30, kind: 'fighter', run: 7000, side: 140, height: 2600, hold: 10, toast: 'Fighters coming in over the island' }],
+        groups: [
+          { n: 2, at: 30, kind: 'fighter', run: 7000, side: 140, height: 2600, hold: 10, toast: 'Fighters coming in over the island' },
+          { n: 1, at: 32, kind: 'jammer', run: 8200, side: 140, height: 2900, say: 'm6Jam' },          // (it hides the two from a lock; the ground targets lock as ever)
+        ],
         start: { toast: 'Now the rest of the targets', say: 'mTargets' },
         tips: [{ at: 9, toast: 'Fuel tanks take their neighbours too', say: 'm6Fuel' }, { at: 45, toast: 'Rockets and the gun work up close' }],
         done: { toast: 'Stonewake is out of the fight' },
@@ -330,7 +333,7 @@ export const MISSIONS = [
     brief: ['m7Brief1', 'm7Brief2'],
     expect: 'Three aces, one after another, then their leader with an ace on each wing and two fighters close behind: two of ours join you for that fight. An ace breaks a lock and comes at you from the side: keep turning, save your flares, and fire the moment the box turns red.',
     suits: { by: 'turn', text: 'Bring the best turning aircraft you have: every one of them is an ace.' },
-    lives: 4, par: 330, ranks: { S: 13700, A: 12500, B: 10000, easy: { S: 10800, A: 9800, B: 8500 }, hard: { S: 16500, A: 14500, B: 12000 } },       // (set for a flight whose two wingmen take their two: those are worth nothing to the player)
+    lives: 4, par: 330, ranks: { S: 12500, A: 11600, B: 9800, easy: { S: 10300, A: 9800, B: 8500 }, hard: { S: 15500, A: 14000, B: 11500 } },       // (set for a flight whose two wingmen take their two: those are worth nothing to the player)
     calls: { win: 'm7Win' },
     phases: [
       {
@@ -372,9 +375,9 @@ export const MISSIONS = [
     blurb: 'Three transports are crossing to Harrow. See them over the water.',
     checkpoints: true,
     brief: ['m8Brief3', 'm8Brief2'],
-    expect: 'Three and a half minutes. Flights come from every side and go for the transports until a lock or a hit turns them on you. Every transport across counts.',
+    expect: 'Three and a half minutes. Flights from every side go for the transports until a lock or a hit turns them on you. A gunship waits low on the way: come down on it from right above.',
     suits: { by: 'speed', text: 'Fast does well here: the flights come in far apart.' },
-    lives: 4, ranks: { S: 16200, A: 14500, B: 11000, easy: { S: 13200, A: 12900, B: 10500 }, hard: { S: 20300, A: 17500, B: 13000 } },
+    lives: 4, ranks: { S: 16200, A: 14000, B: 10000, easy: { S: 13500, A: 13100, B: 10500 }, hard: { S: 19300, A: 14700, B: 12000 } },
     goal: { island: 'Harrow', reach: 2600 },
     convoy: { n: 3, aircraft: 'transport', from: { x: -32500, z: -14500 }, to: { x: -3600, z: 700 }, speed: 160, height: 1500, armour: 270, easy: 230 },
     calls: { ward: 'm8Lost', fire: 'd8Fire', hit: 'd8Hit', win: 'm8Win' },
@@ -392,12 +395,12 @@ export const MISSIONS = [
         done: { toast: 'A third of the way: re-armed', say: 'd8Third' }, rest: 0,
       },
       {
-        goal: 'See them across', plan: 'Two flights at once, one on each side',
+        goal: 'See them across', plan: 'Two flights at once, then a gunship low ahead',
         objective: { type: 'escort', to: 0.67 },
         groups: [
           { n: 3, at: 2, kind: 'fighter', by: 'convoy', run: 7800, side: 80, height: 2200, hold: 6 },
           { n: 2, at: 3, kind: 'fighter', by: 'convoy', run: 7800, side: -100, height: 2200, hold: 7 },
-          { n: 3, at: 40, kind: 'drone', by: 'convoy', run: 6500, side: 20, height: 1600, hold: 5, toast: 'Drones ahead' },
+          { n: 1, at: 34, kind: 'gunship', by: 'convoy', run: 7000, side: 14, toast: 'A gunship, low and ahead', say: 'm8Gunship' },          // (slow, and it waits for them on their way: get above it)
         ],
         start: { toast: 'Two flights at once: left and right', say: 'm8Both' },
         done: { toast: 'Two thirds of the way: re-armed' }, rest: 0,

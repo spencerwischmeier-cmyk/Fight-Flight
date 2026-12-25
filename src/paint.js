@@ -154,6 +154,9 @@ export const PAINTS = [
   ...[0, 1, 2].map(i => ({ id: 'own' + (i + 1), own: i, name: 'Your own ' + (i + 1), price: 0, about: 'Your colours, your number, your badge.', swatch: ['#57626c', '#868e94', '#cc6d2b'] })),
 ];
 
-export const paintById = id => PAINTS.find(p => p.id === id) ?? null;
+// (the rivals' schemes are won, never sold: `won` says whose each was, and the shop's list above leaves them out)
+import { RIVAL_PAINTS } from './rival-paints.js';
+export { RIVAL_PAINTS };
+export const paintById = id => PAINTS.find(p => p.id === id) ?? RIVAL_PAINTS.find(p => p.id === id) ?? null;
 export const FREE_PAINTS = PAINTS.filter(p => p.price === 0).map(p => p.id);
 export const DEFAULT_PAINT = PAINTS[0].id;
