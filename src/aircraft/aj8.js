@@ -7,6 +7,7 @@
 // fairing low on the RIGHT side of the nose; and ailerons that split open, top up and bottom down, as the air brake.
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
+import { tipped, tipSpans } from './tips.js';
 import { flatScreen, pane } from './panes.js';
 import { boatTail } from './boattail.js';
 import * as F from './foes-kit.js';
@@ -35,12 +36,12 @@ const EYE = [0, 1.06, -4.95], HEAD = [0, 1.08, -4.6];
 
 // the wing: on the shoulders, no sweep to speak of, tapered from a 3.4 m root to a 2.3 m tip, drooping 2 degrees
 const wingY = x => lerp(0.5, 0.3, (x - 0.4) / 6.2);
-const wingAt = sign => F.sections(sign, [[0.4, -1.6, 1.85, wingY(0.4), 0.16], [6.6, -1.03, 1.23, wingY(6.6), 0.12], [6.85, -0.55, 1.0, wingY(6.85), 0.1]]);
+const wingAt = sign => tipped(F.sections(sign, [[0.4, -1.6, 1.85, wingY(0.4), 0.16], [6.85, -1.007, 1.205, wingY(6.85), 0.118]]), 6.85, { run: 0.44, lead: 0.62, trail: 0.4 });
 const FLAP = { a: 1.25, b: 3.35, frac: () => 0.7 };
 const AILERON = { a: 3.8, b: 6.4, frac: () => 0.68 };
 // the butterfly tail: each surface leans 42 degrees out from upright
 const VEE = 42 * DEG;
-const veeAt = sign => F.finSections(sign, [0.72, 0.62], VEE, [[-0.4, 5.3, 8.3, 0.07], [0, 5.6, 8.35, 0.07], [3.0, 7.7, 9.15, 0.06], [3.1, 7.95, 9.1, 0.05]]);
+const veeAt = sign => tipped(F.finSections(sign, [0.72, 0.62], VEE, [[-0.4, 5.3, 8.3, 0.07], [0, 5.6, 8.35, 0.07], [3.1, 7.77, 9.177, 0.06]]), 3.1, { run: 0.33, lead: 0.4, trail: 0.24 });
 const RUDDERVATOR = { a: 0.45, b: 2.75, frac: () => 0.66 };
 const SCOOP = { y: 0.96, half: [0.76, 0.42], lip: -1.1 };
 const SLAT = { a: 3.7, b: 6.45, frac: 0.13, under: 0.06 };
@@ -59,7 +60,7 @@ export function* steps({ far = false } = {}) {
     // the wing in two panels: a flap inboard; outboard, the gap for an aileron that is built below as two halves
     const at = wingAt(s);
     const inner = F.wingPanel({ sign: s, at, far, spans: [0.4, 1.0, 2.2, 3.5], cut: FLAP });
-    const outer = F.wingPanel({ sign: s, at, far, spans: [3.5, 3.62, 5.2, 6.5, 6.6, 6.85], cut: AILERON });
+    const outer = F.wingPanel({ sign: s, at, far, spans: [3.5, 3.62, 5.2, ...tipSpans(6.85, 0.44)], cut: AILERON });
     skin.push(...inner.fixed, ...outer.fixed);
     yield;
     if (!far) skin.push(...K.fillet({ body: BODY, at: K.rooted(at, 0.75, 1.9, 1.5), normal: [0, 1, 0], from: 0.4, r: 0.3, out: 0.36, to: FLAP.a - 0.02, uvUp: F.up, uvDown: F.down }));      // the soft join where the thick wing leaves the shoulder
@@ -81,7 +82,7 @@ export function* steps({ far = false } = {}) {
     // one half of the butterfly tail. Its control surface turns about a hinge that runs up and outward, so a positive
     // angle sends the trailing edge to the right on both, and DOWN on the right one but UP on the left one: pitch
     // drives the two opposite ways and yaw the same way.
-    const v = F.fin({ sign: s, at: veeAt(s), far, spans: [-0.4, 0, 0.3, 1.5, 2.6, 3.0, 3.1], wicks: 3, cut: RUDDERVATOR });
+    const v = F.fin({ sign: s, at: veeAt(s), far, spans: [-0.4, 0, 0.3, 1.5, 2.6, ...tipSpans(3.1, 0.33)], wicks: 3, cut: RUDDERVATOR });
     skin.push(...v.fixed);
     yield;
     if (!far) skin.push(...K.fillet({ body: BODY, at: veeAt(s), normal: veeAt(s).normal, from: -0.4, r: 0.2, out: 0.24, to: RUDDERVATOR.a - 0.02, K: 12, uvUp: F.up, uvDown: F.up }));

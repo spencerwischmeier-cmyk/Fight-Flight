@@ -7,6 +7,7 @@
 // docs/AIRCRAFT.md says what build() must return; the kit in src/airframe-kit.js makes the pieces.
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
+import { tipped, tipSpans } from './tips.js';
 import { flatScreen, pane } from './panes.js';
 import { boatTail } from './boattail.js';
 
@@ -43,7 +44,7 @@ const LE = x => -3.9 + (x - ROOT_X) * 0.904;
 const TE = x => (x <= KINK_X ? 3.9 + (x - ROOT_X) * 0.28 : 4.404 - (x - KINK_X) * 0.56);
 const THICK = [[0.6, 0.6], [ROOT_X, 0.56], [KINK_X, 0.34], [5.6, 0.2], [TIP_X, 0.11]];
 const thickAt = x => { let i = 0; while (i < THICK.length - 2 && x > THICK[i + 1][0]) i++; const a = THICK[i], b = THICK[i + 1]; return lerp(a[1], b[1], clamp((x - a[0]) / (b[0] - a[0]), 0, 1)); };
-const wingAt = sign => x => ({ le: [sign * x, WING_Y, LE(x)], te: [sign * x, WING_Y, TE(x)], t: thickAt(x), s: x });
+const wingAt = sign => tipped(x => ({ le: [sign * x, WING_Y, LE(x)], te: [sign * x, WING_Y, TE(x)], t: thickAt(x), s: x }), TIP_X, { run: 0.13, lead: 0.34, trail: 0.05 });
 const INBOARD = { a: 2.0, b: 3.42 }, ELEVON = { a: 3.8, b: 5.45 }, SPLIT = { a: 5.75, b: 6.86 };
 const OPEN = 22 * DEG;            // how far each half of a split tip opens for full yaw (they rest shut: the drives are one-way)
 
@@ -76,7 +77,7 @@ export function* steps({ far = false } = {}) {
     yield;
     if (!far) skin.push(...K.fillet({ body: BODY, at: wingAt(s), normal: [0, 1, 0], from: 0.6, r: 0.5, out: 0.6, fine: 0.6, K: Kc, uvUp: top, uvDown: bottom }));      // the soft join where the wing grows out of the body
     keep('elevon' + side, panel(far ? [KINK_X, 5.6] : [KINK_X, 4.6, 5.6], ELEVON, 0.72), { pitch: -18 * DEG, roll: -15 * DEG * s, max: 30 * DEG });
-    const tip = panel(far ? [5.6, TIP_X] : [5.6, 6.3, TIP_X], SPLIT, 0.58);
+    const tip = panel(far ? [5.6, TIP_X] : [5.6, 6.3, ...tipSpans(TIP_X, 0.13)], SPLIT, 0.58);
     skin.push(...tip.fixed);
     if (tip.moving) {
       tip.moving.dispose(); dark.push(...tip.dark);

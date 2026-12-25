@@ -8,6 +8,7 @@
 // docs/AIRCRAFT.md says what build() must return; the kit in src/airframe-kit.js makes the pieces.
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
+import { tipped, tipSpans } from './tips.js';
 
 const { DEG, lerp, clamp, uvTop, uvBottom, uvTail } = K;
 const gauss = x => Math.exp(-x * x);
@@ -49,12 +50,12 @@ const INBOARD = { a: 1.2, b: SPLIT_X - 0.08 }, ELEVON = { a: SPLIT_X + 0.08, b: 
 const FIN_H = 1.85, CANT = 12 * DEG, FIN = { le0: 3.7, te0: 5.85, le1: 5.3, te1: 6.25 };
 const RUDDER = { a: 0.2, b: FIN_H - 0.24 };
 const finNormal = sign => [sign * Math.cos(CANT), -Math.sin(CANT), 0];             // the face that looks outward
-const finAt = sign => sv => {
+const finAt = sign => tipped(sv => {
   const f = sv / FIN_H, x = sign * (TIP_X + sv * Math.sin(CANT)), y = WING_Y + sv * Math.cos(CANT);
   const st = { le: [x, y, sv >= 0 ? lerp(FIN.le0, FIN.le1, f) : FIN.le0 - sv * 1.5], te: [x, y, sv >= 0 ? lerp(FIN.te0, FIN.te1, f) : FIN.te0 + sv * 0.4], s: sv };
   st.t = Math.max(0.035, K.chordOf(st) * 0.05);
   return st;
-};
+}, FIN_H, { run: 0.23, lead: 0.42 });
 
 // ---- the cockpit
 const CAN = K.hood({ topY, z0: -6.95, z1: -2.55, crown: [-4.8, 0.97], wide: [-5.15, 0.41], end: [-3.95, 0.87, 0.34], lean: 24, bend: 0.8, blunt: 0.7, tail: 0.3 });
@@ -89,7 +90,7 @@ export function* steps({ far = false } = {}) {
 
     // the tip fin and its rudder. The hinge runs up the fin: a positive angle swings the trailing edge to the RIGHT
     const fin = K.flyingSurface({
-      at: finAt(s), far, K: far ? 2 : 10, normal: finNormal(s), rootWall: true, wicks: 2, spans: far ? [-0.42, 0, FIN_H] : [-0.42, 0, 0.6, 1.25, FIN_H - 0.12, FIN_H],
+      at: finAt(s), far, K: far ? 2 : 10, normal: finNormal(s), rootWall: true, wicks: 2, spans: far ? [-0.42, 0, FIN_H] : [-0.42, 0, 0.6, 1.25, ...tipSpans(FIN_H, 0.23)],
       cut: { ...RUDDER, frac: st => 1 - lerp(0.52, 0.34, st.s / FIN_H) / K.chordOf(st) },
       uvUp: (x, y, z) => uvTail(z, Math.max(0, (y - WING_Y) / Math.cos(CANT)), s > 0, false), uvDown: (x, y, z) => uvTail(z, Math.max(0, (y - WING_Y) / Math.cos(CANT)), s < 0, true),
     });

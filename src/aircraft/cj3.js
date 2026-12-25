@@ -6,6 +6,7 @@
 // tank on each tip; a tailplane LOW on the body that tilts whole; one swept fin with a full-height rudder and two
 // small fins splayed under the tail; an air-brake door on each flank; gun ports low on each side of the nose.
 import * as K from '../airframe-kit.js';
+import { tipped, tipSpans } from './tips.js';
 import { flatScreen, pane } from './panes.js';
 import * as F from './foes-kit.js';
 
@@ -38,11 +39,11 @@ const wingY = x => lerp(0.44, 0.22, (x - 0.5) / 4.8), TIP_X = 5.3;
 const wingAt = sign => F.sections(sign, [[0.5, -2.75, 0.9, wingY(0.5), 0.1], [TIP_X, 1.0, 2.55, wingY(TIP_X), 0.085]]);
 const AILERON = { a: 3.3, b: 5.1, frac: () => 0.72 };
 const FLAP = { a: 1.15, b: 3.05, frac: () => 0.74 };
-const finAt = () => F.finSections(1, [0, 0.55], 0, [[-0.3, 3.3, 7.3, 0.07], [0, 3.6, 7.3, 0.07], [2.9, 6.9, 8.5, 0.06], [3.05, 7.3, 8.45, 0.05]]);
+const finAt = () => tipped(F.finSections(1, [0, 0.55], 0, [[-0.3, 3.3, 7.3, 0.07], [0, 3.6, 7.3, 0.07], [3.05, 7.037, 8.562, 0.058]]), 3.05, { run: 0.29, lead: 0.55, trail: 0.3 });
 const RUDDER = { a: 0.45, b: 2.75, frac: () => 0.68 };
 // the tailplane, low on the body, tilts whole about a pivot; the two small fins underneath lean out 28 degrees
 const STAB_Y = -0.2, STAB_PIVOT = [0.6, STAB_Y, 6.4];
-const stabAt = sign => F.sections(sign, [[0.3, 5.2, 6.9, STAB_Y, 0.06], [2.5, 7.0, 7.9, STAB_Y, 0.05], [2.62, 7.3, 7.85, STAB_Y, 0.045]]);
+const stabAt = sign => tipped(F.sections(sign, [[0.3, 5.2, 6.9, STAB_Y, 0.06], [2.62, 7.098, 7.955, STAB_Y, 0.05]]), 2.62, { run: 0.34, lead: 0.42, trail: 0.2 });
 const underAt = sign => F.finSections(sign, [0.3, -0.42], Math.PI - 28 * DEG, [[-0.25, 4.9, 6.9, 0.05], [0, 5.1, 6.9, 0.05], [0.75, 6.2, 7.0, 0.04], [0.8, 6.35, 6.98, 0.035]]);
 const BRAKE = { z0: 2.6, z1: 3.95, arc: 34 * DEG };
 const SLAT = { a: 3.25, b: 5.15, frac: 0.15, under: 0.07 };
@@ -89,7 +90,7 @@ export function* steps({ far = false } = {}) {
     }
     // the tailplane tilts whole: trailing edge up to pitch up (a negative turn about +X), and a little with roll
     const pivot = [s * STAB_PIVOT[0], STAB_PIVOT[1], STAB_PIVOT[2]];
-    F.mover(out, 'stab' + side, F.allMoving({ at: stabAt(s), spans: far ? [0.3, 2.5, 2.62] : [0.3, 0.9, 1.7, 2.5, 2.62], wicks: 2, pivot, far }), pivot, [1, 0, 0], { pitch: -16 * DEG, roll: -s * 5 * DEG, max: 22 * DEG });
+    F.mover(out, 'stab' + side, F.allMoving({ at: stabAt(s), spans: far ? [0.3, 2.5, 2.62] : [0.3, 0.9, 1.7, ...tipSpans(2.62, 0.34)], wicks: 2, pivot, far }), pivot, [1, 0, 0], { pitch: -16 * DEG, roll: -s * 5 * DEG, max: 22 * DEG });
     // what makes the body more than a tube: a blister low
     // on the nose that the two gun barrels come out of
     if (!far) skin.push(
@@ -118,7 +119,7 @@ export function* steps({ far = false } = {}) {
   }
 
   // the fin and its rudder
-  const f = F.fin({ at: finAt(), far, single: true, spans: [-0.3, 0, 0.3, 1.3, 2.2, 2.9, 3.05], wicks: 2, cut: RUDDER });
+  const f = F.fin({ at: finAt(), far, single: true, spans: [-0.3, 0, 0.3, 1.3, 2.2, ...tipSpans(3.05, 0.29)], wicks: 2, cut: RUDDER });
   skin.push(...f.fixed);
   yield;
   if (!far) skin.push(...K.fillet({ body: BODY, at: finAt(), normal: finAt().normal, from: -0.3, r: 0.2, out: 0.28, to: RUDDER.a - 0.03, K: 12, uvUp: F.up, uvDown: F.up }));

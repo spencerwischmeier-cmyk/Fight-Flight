@@ -7,6 +7,7 @@
 // docs/AIRCRAFT.md says what build() must return; the kit in src/airframe-kit.js makes the pieces.
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
+import { tipped, tipSpans } from './tips.js';
 import { flatScreen, pane } from './panes.js';
 import { boatTail } from './boattail.js';
 
@@ -43,13 +44,12 @@ const { topY, bottomY } = BODY;
 // ---- the swing wing. The pivot sits in the glove; the outer wing is drawn (and painted) where it sits when spread.
 const WING_Y = 0.42, PIVOT = [2.5, WING_Y, 0.8], AHEAD = 0.9, BEHIND = 1.6, REACH = 4.5;      // chord ahead of and behind the pivot; pivot to tip
 const SPREAD = 20 * DEG, SWEPT = 65 * DEG, GLOVE_X = 3.12, FLAP = { a: 0.78, b: 3.9 };      // (the flap: from just outside the glove, along the wing from the pivot)
-const wingAt = sign => s => {
+const wingAt = sign => tipped(s => {
   const f = clamp(s / REACH, 0, 1);
   const st = { le: [sign * (PIVOT[0] + s), WING_Y, PIVOT[2] - AHEAD + s * Math.tan(SPREAD)], te: [sign * (PIVOT[0] + s), WING_Y, PIVOT[2] + BEHIND + s * 0.098], s };
-  if (s > REACH - 0.12) st.te[2] = Math.max(st.le[2] + 0.5, st.te[2] - (s - REACH + 0.12) * 4);   // a clipped corner at the tip
   st.t = K.chordOf(st) * lerp(0.052, 0.036, f);
   return st;
-};
+}, REACH, { run: 0.54, lead: 0.62, trail: 0.1 });
 // A leading-edge slat: a thin shell lying on the wing's nose from SLAT.a to SLAT.b along the wing. Its hinge line
 // runs below and behind the leading edge, so a NEGATIVE angle slides it forward and down and opens a slot behind
 // it (the same on both sides). It is mounted on the wing, and swings back with it.
@@ -93,11 +93,11 @@ const vfinAt = sign => s => {
 const STAB_PIVOT = [1.45, -0.05, 8.0], DROOP = 20 * DEG, STAB_DROP = 2.85 * Math.tan(DROOP);      // the tailplanes hang 20 degrees below level
 const STAB = [[1.45, 5.9], [4.3, 8.7], [4.3, 10.1], [1.45, 9.3]];
 const FIN_Y = 0.5, FIN_H = 3.0, RUDDER = { a: 0.45, b: 2.7 };
-const finAt = s => {
+const finAt = tipped(s => {
   const f = clamp(s / FIN_H, 0, 1), st = { le: [0, FIN_Y + s, lerp(4.0, 7.4, f)], te: [0, FIN_Y + s, lerp(8.5, 9.1, f)], s };
   st.t = Math.max(0.04, K.chordOf(st) * lerp(0.05, 0.035, f));
   return st;
-};
+}, FIN_H, { run: 0.28, lead: 0.6 });
 
 // ---- the cockpit: one seat under a bubble (a second seat in tandem made it read too much like real aircraft)
 const CAN = flatScreen(K.hood({ topY, z0: -7.2, z1: -1.6, crown: [-4.85, 1.12], wide: [-5.25, 0.47], end: [-3.95, 1.04, 0.41], lean: 22, bend: 0.8, blunt: 0.8, tail: 0.34 }), { bowZ: -5.85, zF: -6.56, low: 0.14, high: 0.15 });
@@ -118,7 +118,7 @@ export function* steps({ far = false } = {}) {
     yield;
     if (!far) skin.push(...K.fillet({ body: BODY, at: gloveAt(s), normal: [0, 1, 0], from: 1.0, r: 0.24, out: 0.42, K: Kc, uvUp: top, uvDown: bottom }));      // the soft join where it grows out of the body
     // the outer wing, one piece that turns about the pivot
-    const w = K.flyingSurface({ at: wingAt(s), far, cut: { ...FLAP, frac: st => 1 - lerp(0.62, 0.48, st.s / REACH) / K.chordOf(st) }, wicks: 2, spans: far ? [-0.4, REACH] : [-0.4, 0, 0.62, 1.6, 2.6, 3.6, REACH - 0.12, REACH], normal: [0, 1, 0], K: Kc, rootWall: true, uvUp: top, uvDown: bottom });
+    const w = K.flyingSurface({ at: wingAt(s), far, cut: { ...FLAP, frac: st => 1 - lerp(0.62, 0.48, st.s / REACH) / K.chordOf(st) }, wicks: 2, spans: far ? [-0.4, REACH] : [-0.4, 0, 0.62, 1.6, 2.6, 3.6, ...tipSpans(REACH, 0.54)], normal: [0, 1, 0], K: Kc, rootWall: true, uvUp: top, uvDown: bottom });
     const pv = [s * PIVOT[0], PIVOT[1], PIVOT[2]];
     const sw = K.swing(w.moving ? [...w.fixed, ...w.dark] : w.fixed, pv, [0, -s, 0]);       // a positive angle carries the tip back
     out['wing' + side] = sw.moving; hinges['wing' + side] = sw.hinge;
@@ -139,8 +139,8 @@ export function* steps({ far = false } = {}) {
     // all-moving tailplanes, drooping steeply: they pitch together and roll against each other
     const tipY = STAB_PIVOT[1] - STAB_DROP;
     const st = K.flyingSurface({
-      at: K.taper({ rootLE: [s * STAB[0][0], STAB_PIVOT[1], STAB[0][1]], rootTE: [s * STAB[3][0], STAB_PIVOT[1], STAB[3][1]], tipLE: [s * STAB[1][0], tipY, STAB[1][1]], tipTE: [s * STAB[2][0], tipY, STAB[2][1]], span: 2.85, thick: [0.04, 0.03] }),
-      wicks: 2, spans: far ? [0, 2.85] : [0, 0.95, 1.9, 2.85], normal: [s * Math.sin(DROOP), Math.cos(DROOP), 0], K: Kc, rootWall: true, uvUp: top, uvDown: bottom,
+      at: tipped(K.taper({ rootLE: [s * STAB[0][0], STAB_PIVOT[1], STAB[0][1]], rootTE: [s * STAB[3][0], STAB_PIVOT[1], STAB[3][1]], tipLE: [s * STAB[1][0], tipY, STAB[1][1]], tipTE: [s * STAB[2][0], tipY, STAB[2][1]], span: 2.85, thick: [0.04, 0.03] }), 2.85, { run: 0.36, trail: 0.42, lead: 0.1, round: false }),
+      wicks: 2, spans: far ? [0, 2.85] : [0, 0.95, 1.9, ...tipSpans(2.85, 0.36, false)], normal: [s * Math.sin(DROOP), Math.cos(DROOP), 0], K: Kc, rootWall: true, uvUp: top, uvDown: bottom,
     });
     // the pivot runs along the drooping span; on both sides a positive angle puts the trailing edge down
     const sp = K.swing(st.fixed, [s * STAB_PIVOT[0], STAB_PIVOT[1], STAB_PIVOT[2]], [Math.cos(DROOP), -s * Math.sin(DROOP), 0]);
@@ -177,7 +177,7 @@ export function* steps({ far = false } = {}) {
 
   // the fin and its rudder (the +X face is mirrored on the sheet so lettering reads the right way on both sides)
   const fin = K.flyingSurface({
-    at: finAt, far, K: Kc, normal: [1, 0, 0], wicks: 2, spans: far ? [-0.3, FIN_H] : [-0.3, 0, 1.0, 2.0, 2.8, FIN_H],
+    at: finAt, far, K: Kc, normal: [1, 0, 0], wicks: 2, spans: far ? [-0.3, FIN_H] : [-0.3, 0, 1.0, 2.0, ...tipSpans(FIN_H, 0.28)],
     cut: { ...RUDDER, frac: st => 1 - lerp(0.95, 0.6, st.s / FIN_H) / K.chordOf(st) },
     uvUp: (x, y, z) => uvTail(z, y - FIN_Y, true, false), uvDown: (x, y, z) => uvTail(z, y - FIN_Y, false, false),
   });

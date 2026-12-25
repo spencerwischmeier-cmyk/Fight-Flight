@@ -7,6 +7,7 @@
 // side by side fed by one wide raked intake under the nose; flaperons on the outer wing roll it; the air brake is
 // a door on the back ahead of the fin.
 import * as K from '../airframe-kit.js';
+import { tipped, tipSpans } from './tips.js';
 import { boatTail } from './boattail.js';
 import * as F from './foes-kit.js';
 
@@ -43,9 +44,9 @@ const wingAt = sign => F.sections(sign, [[1.2, 1.5, 5.6, 0.03, 0.04], [2.7, 0.76
 const FLAPERON = { a: 3.0, b: 6.15, frac: st => 1 - lerp(0.95, 0.5, (st.s - 3.0) / 3.15) / K.chordOf(st) };
 // the tailplanes: low on the body behind the wing, swept back, each tilting whole about its pivot
 const STAB_Y = -0.12, STAB_PIVOT = [1.55, STAB_Y, 8.05];
-const stabAt = sign => F.sections(sign, [[1.3, 6.5, 8.9, STAB_Y, 0.04], [3.7, 8.3, 9.7, STAB_Y, 0.03], [3.82, 8.6, 9.65, STAB_Y, 0.028]]);
+const stabAt = sign => tipped(F.sections(sign, [[1.3, 6.5, 8.9, STAB_Y, 0.04], [3.82, 8.39, 9.74, STAB_Y, 0.03]]), 3.82, { run: 0.5, lead: 0.72, round: false });
 // one fin on the middle line, and two small ones underneath that lean out 25 degrees
-const finAt = () => F.finSections(1, [0, 0.32], 0, [[-0.35, 3.5, 8.3, 0.045], [0, 3.9, 8.3, 0.045], [3.0, 7.3, 9.1, 0.035], [3.1, 7.6, 9.05, 0.03]]);
+const finAt = () => tipped(F.finSections(1, [0, 0.32], 0, [[-0.35, 3.5, 8.3, 0.045], [0, 3.9, 8.3, 0.045], [3.1, 7.413, 9.127, 0.035]]), 3.1, { run: 0.38, lead: 0.22, trail: 0.5, round: false });
 const RUDDER = { a: 0.5, b: 2.7, frac: st => 1 - lerp(1.0, 0.6, st.s / 3.0) / K.chordOf(st) };
 const underAt = sign => F.finSections(sign, [1.2, -0.3], Math.PI - 25 * DEG, [[-0.3, 5.7, 8.1, 0.04], [0, 5.9, 8.1, 0.04], [0.95, 7.2, 8.3, 0.035], [1.0, 7.4, 8.28, 0.03]]);
 const CHIN = { y: -0.88, half: [0.74, 0.42], lip: -4.1 };
@@ -77,7 +78,7 @@ export function* steps({ far = false } = {}) {
     }
     // the tailplane tilts whole: trailing edge up to pitch up (a negative turn about +X), and a little with roll
     const pivot = [s * STAB_PIVOT[0], STAB_PIVOT[1], STAB_PIVOT[2]];
-    F.mover(out, 'stab' + side, F.allMoving({ at: stabAt(s), spans: far ? [1.3, 3.7, 3.82] : [1.3, 2.0, 2.9, 3.7, 3.82], wicks: 2, pivot, far }), pivot, [1, 0, 0], { pitch: -15 * DEG, roll: -s * 6 * DEG, max: 22 * DEG });
+    F.mover(out, 'stab' + side, F.allMoving({ at: stabAt(s), spans: far ? [1.3, 3.7, 3.82] : [1.3, 2.0, 2.9, ...tipSpans(3.82, 0.5, false)], wicks: 2, pivot, far }), pivot, [1, 0, 0], { pitch: -15 * DEG, roll: -s * 6 * DEG, max: 22 * DEG });
     const u = underAt(s);
     skin.push(...K.flyingSurface({ at: u, spans: far ? [-0.3, 1.0] : [-0.3, 0, 0.5, 0.95, 1.0], normal: u.normal, K: far ? 2 : 8, uvUp: F.down, uvDown: F.down }).fixed);
     yield;
@@ -95,7 +96,7 @@ export function* steps({ far = false } = {}) {
   }
 
   // the fin and its rudder
-  const f = F.fin({ at: finAt(), far, single: true, spans: [-0.35, 0, 0.3, 1.2, 2.1, 2.85, 3.0, 3.1], wicks: 2, cut: RUDDER });
+  const f = F.fin({ at: finAt(), far, single: true, spans: [-0.35, 0, 0.3, 1.2, 2.1, ...tipSpans(3.1, 0.38, false)], wicks: 2, cut: RUDDER });
   skin.push(...f.fixed);
   yield;
   if (!far) skin.push(...K.fillet({ body: BODY, at: finAt(), normal: finAt().normal, from: -0.35, r: 0.24, out: 0.32, to: RUDDER.a - 0.03, K: 12, uvUp: F.up, uvDown: F.up }));

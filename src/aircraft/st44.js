@@ -8,6 +8,7 @@
 // docs/AIRCRAFT.md says what build() must return; the kit in src/airframe-kit.js makes the pieces.
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
+import { tipped, tipSpans } from './tips.js';
 import { flatScreen, pane } from './panes.js';
 import { boatTail } from './boattail.js';
 
@@ -55,21 +56,21 @@ const FLAP = { a: 1.85, b: TOOTH_X - 0.1 }, AILERON = { a: 4.3, b: 6.3 };
 // the tail: a wide fixed tailplane with an elevator, and a fin standing on each of its tips (no fin on the body)
 const TP_Y = 0.12, TP_ROOT = 1.2, TP_X = 3.6;
 const LEt = x => 6.2 + (x - TP_ROOT) * 0.62, TEt = x => (x < 1.5 ? lerp(7.8, 9.32, (x - TP_ROOT) / 0.3) : 9.35 - (x - TP_ROOT) * 0.1);          // (its root is cut away beside the jet pipe)
-const tailAt = sign => x => {
+const tailAt = sign => tipped(x => {
   const st = { le: [sign * x, TP_Y, LEt(x)], te: [sign * x, TP_Y, TEt(x)], s: x };
   st.t = Math.max(0.06, K.chordOf(st) * 0.05);
   return st;
-};
+}, TP_X, { run: 0.2, lead: 0.3, trail: 0.16, round: false });
 const ELEVATOR = { a: 1.8, b: TP_X - 0.2 };
 const FIN_Y = TP_Y, FIN_H = 2.5, CANT = 8 * DEG, FIN = { le0: 6.95, te0: 9.15, le1: 8.35, te1: 9.2 };
 const RUDDER = { a: 0.3, b: FIN_H - 0.3 };
 const finNormal = sign => [sign * Math.cos(CANT), -Math.sin(CANT), 0];             // the face that looks outward
-const finAt = sign => sv => {
+const finAt = sign => tipped(sv => {
   const f = sv / FIN_H, x = sign * (TP_X + sv * Math.sin(CANT)), y = FIN_Y + sv * Math.cos(CANT);
   const st = { le: [x, y, sv >= 0 ? lerp(FIN.le0, FIN.le1, f) : FIN.le0 - sv * 1.4], te: [x, y, sv >= 0 ? lerp(FIN.te0, FIN.te1, f) : FIN.te0 + sv * 0.3], s: sv };
   st.t = Math.max(0.04, K.chordOf(st) * 0.05);
   return st;
-};
+}, FIN_H, { run: 0.28, lead: 0.4, round: false });
 
 // ---- the cockpit: two seats under one long canopy, the back one a little higher
 const CAN = flatScreen(K.hood({ topY, z0: -8.2, z1: -1.7, crown: [-5.2, 1.13], wide: [-5.7, 0.47], end: [-3.75, 0.99, 0.38], lean: 23, bend: 0.9, blunt: 0.7, tail: 0.34 }), { bowZ: -7.02, zF: -7.69, low: 0.165, high: 0.185 });
@@ -110,7 +111,7 @@ export function* steps({ far = false } = {}) {
     }
 
     // the tailplane and its elevator (a positive angle puts the trailing edge DOWN on both sides)
-    const tp = K.flyingSurface({ at: tailAt(s), far, K: Kc, normal: [0, 1, 0], wicks: 2, spans: far ? [TP_ROOT, TP_X] : [TP_ROOT, 1.5, 2.6, TP_X - 0.1, TP_X], cut: { ...ELEVATOR, frac: st => 1 - 0.8 / K.chordOf(st) }, uvUp: top, uvDown: bottom });
+    const tp = K.flyingSurface({ at: tailAt(s), far, K: Kc, normal: [0, 1, 0], wicks: 2, spans: far ? [TP_ROOT, TP_X] : [TP_ROOT, 1.5, 2.6, ...tipSpans(TP_X, 0.2, false)], cut: { ...ELEVATOR, frac: st => 1 - 0.8 / K.chordOf(st) }, uvUp: top, uvDown: bottom });
     if (s < 0) tp.hinge?.axis.negate();
     yield;
     if (!far) skin.push(...K.fillet({ body: BODY, at: tailAt(s), normal: [0, 1, 0], from: TP_ROOT, r: 0.2, out: 0.2, to: ELEVATOR.a - 0.02, N: 10, M: 3, uvUp: top, uvDown: bottom }));
@@ -119,7 +120,7 @@ export function* steps({ far = false } = {}) {
     // the fin on its tip, with a stub below, and its rudder. The hinge runs up the fin: a positive angle swings
     // the trailing edge to the RIGHT
     const fin = K.flyingSurface({
-      at: finAt(s), far, K: far ? 2 : 10, normal: finNormal(s), rootWall: true, wicks: 2, spans: far ? [-0.5, 0, FIN_H] : [-0.5, 0, 0.8, 1.6, FIN_H - 0.15, FIN_H],
+      at: finAt(s), far, K: far ? 2 : 10, normal: finNormal(s), rootWall: true, wicks: 2, spans: far ? [-0.5, 0, FIN_H] : [-0.5, 0, 0.8, 1.6, ...tipSpans(FIN_H, 0.28, false)],
       cut: { ...RUDDER, frac: st => 1 - lerp(0.62, 0.36, st.s / FIN_H) / K.chordOf(st) },
       uvUp: (x, y, z) => uvTail(z, Math.max(0, (y - FIN_Y) / Math.cos(CANT)), s > 0, false), uvDown: (x, y, z) => uvTail(z, Math.max(0, (y - FIN_Y) / Math.cos(CANT)), s < 0, true),
     });
