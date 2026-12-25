@@ -71,6 +71,7 @@ await ask(near); await step(1); await tap('#missile');
 for (let i = 0; i < 20; i++) { await ask(near); await step(1); }
 await ask(near); await step(1, 1); await shot('b-beam');
 for (let i = 0; i < 90 && await ask('window.__J.alive || window.__game.combat.beam.left > 0'); i++) { await ask(near); await step(1); }
+await step(3);
 check(await ask('!window.__J.alive && !window.__game.combat.jammer && window.__game.combat.beam.left === 0'), 'the beam burns through the jammer, and the others can be seen again');
 await step(1, 1); await shot('c-after');
 // the bomb, on a ship
