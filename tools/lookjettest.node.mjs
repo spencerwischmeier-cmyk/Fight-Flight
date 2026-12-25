@@ -159,7 +159,10 @@ if (jet) {
   check('sheets: and so is any change while flying', !jet.job && jet.skin.map === jet.coats.get(flown + '|' + PAINTS[1].id));
   game.started = false;
   jet.setAirframe(first, PAINTS[0]);
-  check('the first jet in the plain scheme still wears the sheets the enemies borrow', jet.skin.map === jet.paint.map && jet.skin.roughnessMap === jet.paint.orm);
+  jet.paintNow();
+  check('the first jet is painted sheets of its own like any other: none are kept for it while another is flown', jet.skin.map === jet.coats.get(first + '|' + PAINTS[0].id) && jet.skin.map !== jet.paint.map && jet.paint.map.image.width === 1);
+  emit('begin', {});
+  check('in flight one set of sheets is kept, the one that is worn', jet.coats.size === 1 && jet.looks.size === 1 && jet.skin.map === [...jet.coats.values()][0] && jet.skin.normalMap === jet.looks.get(first).normal);
 }
 if (jet) {
   // ---- round 6: the aircraft on its wheels, anchors that ride a mover, the fight's own word on the rails, spray

@@ -185,6 +185,8 @@ class Craft {
     this.kills = 0; this.pilot = null; this.order = null; this.after = 'jets'; this.low = null;
     this.wing = null; this.fan = 0; this.head = 0; this.formed = false; this.away = false; this.broke = false; this.flakOk = 0; this.wingX = 0; this.wingZ = 0; this.runT = 0;
     this.flashT = 0; this.gunN = 0; this.frame = null; this.off = null; this.offV = null;
+    // what the looks keep on it (hits.js, foe-look.js, foe-moving.js, fortress.js): here from the start, so that every craft has one shape
+    this.sway = null; this.turrets = null; this.droop = 0; this.shedT = 0; this.discAt = 0; this.laid = false;
     Object.assign(this, own);
   }
 }

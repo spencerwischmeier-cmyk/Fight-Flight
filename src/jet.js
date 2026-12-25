@@ -17,7 +17,7 @@ import { gradeFor } from './grade.js';
 import { Moment } from './moment.js';
 import { gradeBetween } from './sky-grade.js';
 import { makePlume, dressPlume, setPlume, Burner, engineOf } from './plume.js';
-import { airframeById } from './airframes.js';
+import { airframeById, FIRST_JET } from './airframes.js';
 import { makeSuit, turnHead } from './pilot-suit.js';
 import { showHurt, withRibs } from './aircraft/hurt.js';
 import { Tanks } from './aircraft/tanks.js';
@@ -25,7 +25,7 @@ import { mountAircraft, Inputs, poseMovers, madeUpGear, dropShape, glassPlan, sh
 
 // The aircraft drawn first, whose plain grey sheet the enemy jets borrow. Nothing below knows any other aircraft
 // by name: every one is drawn from what buildAircraft(id) gives (src/aircraft/index.js, docs/AIRCRAFT.md).
-const FIRST = buildAircraft().id;
+const FIRST = FIRST_JET;
 
 // ---------------------------------------------------------------- cloud and sunlight on the jet
 const VEIL_PARS = /* glsl */`
@@ -657,6 +657,12 @@ function makeStage() {
 const REST = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0, gear: 1, bay: 1 };          // (the weapon bay stands open, so its missiles are seen)
 const UP = new THREE.Vector3(0, 1, 0), ACROSS = new THREE.Vector3(1, 0, 0);
 // How many painted sets are kept on the graphics card for going back to (see setPaint).
+// One point of colour, of finish and of level skin: what an aircraft wears while its own sheets are being painted.
+function primer(anisotropy) {
+  const dot = (r, g, b) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); t.anisotropy = anisotropy; t.needsUpdate = true; return t; };
+  const map = dot(136, 141, 146); map.colorSpace = THREE.SRGBColorSpace;
+  return { map, orm: dot(0, 108, 138), normal: dot(128, 128, 128) };
+}
 const KEEP = 2;      // (the lead, at the round 5 merge: 3 sets were 144 MB on the card, too much to risk on a phone nobody has measured)
 // Spray off the sea: none from this height up, and all of it from this height down (metres over the water)
 const SPRAY_TOP = 78, SPRAY_FULL = 44;
@@ -801,19 +807,18 @@ export async function lookPreview(id, opts = {}) {
 
 // ---------------------------------------------------------------- the jet itself
 export class Jet {
-  constructor(renderer, world, atmo) {
+  // `start`: the aircraft to begin with, the one the pilot flies (main.js reads it from the record): the first jet is not built for nothing
+  constructor(renderer, world, atmo, start = null) {
     this.atmo = atmo;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
 
-    const model = buildAircraft(FIRST);
-    // The plain grey sheet. The enemy jets borrow it (combat.js), so it stays as it is whatever the player
-    // chooses: setPaint() below gives the player's jet a colour sheet of its own.
-    const gun0 = model.anchors.gun;
-    const paint = paintJet(renderer, {}, null, { ...model.paint, gun: gun0 ? [gun0.x, gun0.z] : null, glass: glassPlan(model) });
-    this.paint = paint;
+    const model = buildAircraft(start ?? FIRST);
+    // Bare primer until setPaint() has painted sheets of its own for the aircraft: one point each, of no weight. (Until round 12 this
+    // was the first aircraft's full set, 48 MB on the graphics card and 36 in canvases, kept whatever was flown.)
+    const paint = this.paint = primer(Math.min(8, renderer.capabilities?.getMaxAnisotropy?.() ?? 1));
     this.renderer = renderer;
-    this.paintId = 'grey';
+    this.paintId = null;                        // (nothing painted yet: the hangar puts the pilot's own on at start-up, else see render)
     // painted sheets kept for going back to, and the one being painted a little a frame (see setPaint)
     this.coats = new Map(); this.looks = new Map(); this.job = null; this.drawn = 0; this.lastDraw = -1e9;
     this.scene = new THREE.Scene();
@@ -934,7 +939,7 @@ export class Jet {
     on('launch', m => { const S = this.stores; if (!S.told && m?.mine && S.rails.length) this._rail(S.next++ % S.rails.length, 2); });
     this.tanks = new Tanks(this, game, on);          // (drop tanks from the take-off to the first fight)
     on('respawn', () => this.stores.gone.fill(0));
-    on('begin', () => { this.stores.gone.fill(0); this.begun = performance.now(); this.paintNow(); });      // flying never starts in half-painted sheets
+    on('begin', () => { this.stores.gone.fill(0); this.begun = performance.now(); this.paintNow(); this._thin(1); });      // flying never starts in half-painted sheets
   }
 
   // ---- stores. `build(kind)` gives { geo, length, radius } with its origin on the rail and its nose along -Z
@@ -1001,7 +1006,7 @@ export class Jet {
     // (a showroom that cannot be built is left out: the hangar still opens, on the aircraft as it flies)
     if (on) { try { this._stage(); } catch (e) { console.warn('The showroom could not be built:', e?.message ?? e); } if (!this.stage) return; }
     this.studio = on;
-    if (!on) { this.floorY = null; this.tilt = 0; }
+    if (!on) { this.floorY = null; this.tilt = 0; if (!this.job) this._thin(1); }      // (the hangar is shut: only what is worn is kept)
     this.stage.group.visible = on;
     // the studio's reflections in place of the sky's (the sky's, and how strong the scenery wants them, are kept)
     if (on) { this.skyEnv = this.scene.environment; this.skyShine = this.scene.environmentIntensity; }
@@ -1239,10 +1244,10 @@ export class Jet {
   // Put a paint scheme from paint.js on the player's jet. The enemy jets are not touched.
   // Painting a set of sheets takes a third of a second, so two things keep a change of aircraft from being felt:
   // - sets already painted are kept on the graphics card for going back to: the colour sheets of the last KEEP
-  //   aircraft-and-scheme pairs and the roughness and normal sheets of the last KEEP aircraft (48 MB a full set
+  //   aircraft-and-scheme pairs and the roughness and normal sheets of the last KEEP aircraft in the hangar, of one in flight (48 MB a full set
   //   there; the canvases are handed back as soon as a sheet has been sent, so they cost nothing more);
   // - a set that has to be painted while the game is being drawn is painted a little each frame (see render),
-  //   with the plain sheets worn until it is ready. At start-up, for a still picture (the test rig) and when flying
+  //   in primer until it is ready. At start-up, for a still picture (the test rig) and when flying
   //   begins it is painted at once (paintNow).
   setPaint(scheme) {
     if (!scheme || (scheme.id === this.paintId && (scheme.code ?? '') === (this.scheme?.code ?? ''))) return;      // (`code`: what is in a slot of the player's own paint, src/paint-own.js)
@@ -1251,10 +1256,9 @@ export class Jet {
     finishSkin(this.skin, scheme);                        // a matt night scheme, a polished display one
     this.mats.dark.userData.tone?.value.set(scheme.base ?? '#888d92').multiplyScalar(0.8);      // (see withSlits)
     this._dropJob();
-    const id = this.model.id, other = id !== FIRST, key = id + '|' + (scheme.code ?? scheme.id);      // other: not the first jet, so every sheet is its own
+    const id = this.model.id, key = id + '|' + (scheme.code ?? scheme.id);
     const touch = (map, k) => { const v = map.get(k); if (v) { map.delete(k); map.set(k, v); } return v; };
-    const coat = scheme.plain && !other ? this.paint.map : touch(this.coats, key);
-    const look = other ? touch(this.looks, id) : this.paint;
+    const coat = touch(this.coats, key), look = touch(this.looks, id);
     if (coat && look) { this.wornBy = id; return this._wear(coat, look); }
     const sheet = (n, srgb) => {
       const c = document.createElement('canvas'); c.width = c.height = n;
@@ -1272,10 +1276,13 @@ export class Jet {
     // (the roughness and normal sheets depend on the aircraft only, so they are painted once for all its schemes)
     paintJet(this.renderer, scheme, job.coat.image, this.outlines, look ? null : { o: job.look.orm.image, n: job.look.normal.image }, live ? job.steps : null);
     if (!live) return this._done(job);
+    // primer in the scheme's own colour until its sheets are ready (or what this aircraft wears now, if it is the same one in other colours)
+    const same = look && this.wornBy === id;
+    if (!same) this._prime(scheme);
+    job.steps.push(() => { this._thin(KEEP - 1, id, same ? before : null); });      // (the oldest make room before the new ones come, not after)
     for (const t of job.fresh) job.steps.push(() => { this._send(t); });      // then one sheet a frame goes to the graphics card
     this.job = job;
-    // the plain sheets until its own are ready (or what this aircraft wears now, if it is the same one in other colours)
-    this._wear(look && this.wornBy === id ? before : this.paint.map, look ?? this.paint);
+    this._wear(same ? before : this.paint.map, look ?? this.paint);
   }
   // hand a painted sheet to the graphics card, and its canvas back to the page
   _send(t) {
@@ -1290,22 +1297,31 @@ export class Jet {
   }
   // a set has been painted: send what is new, keep it, let the oldest go, and put it on
   _done(job) {
+    if (job.fresh.some(t => !t.userData.sent)) this._thin(KEEP - 1, job.id, this.wornBy === job.id ? this.skin.map : null);
     for (const t of job.fresh) this._send(t);
-    if (job.fresh.includes(job.coat)) this.coats.set(job.key, job.coat);
-    if (job.fresh.includes(job.look.orm)) this.looks.set(job.id, job.look);
+    this.coats.set(job.key, job.coat); this.looks.set(job.id, job.look);
+    this._wear(job.coat, job.look); this.wornBy = job.id;
+    this._thin(KEEP, job.id, job.coat);
+  }
+  // Give back painted sheets, the oldest first, until no more than `n` aircraft's are left, and as many colour sheets; what aircraft `id` needs
+  // and the colour sheet `worn` stay in any case. In flight one set is kept, 48 MB: nobody changes aircraft in the air.
+  _thin(n, id = this.wornBy, worn = this.skin.map) {
     const drop = t => { t.dispose(); if (t.image) t.image.width = t.image.height = 0; };
-    for (const [id, look] of this.looks) {
-      if (this.looks.size <= KEEP) break;
-      if (id === job.id) continue;
-      this.looks.delete(id); drop(look.orm); drop(look.normal);
-      for (const [k, t] of this.coats) if (k.startsWith(id + '|')) { this.coats.delete(k); drop(t); }
+    for (const [k, look] of this.looks) {
+      if (this.looks.size <= n) break;
+      if (k === id) continue;
+      this.looks.delete(k); drop(look.orm); drop(look.normal);
+      for (const [c, t] of this.coats) if (c.startsWith(k + '|') && t !== worn) { this.coats.delete(c); drop(t); }
     }
     for (const [k, t] of this.coats) {
-      if (this.coats.size <= KEEP) break;
-      if (k === job.key) continue;
+      if (this.coats.size <= n) break;
+      if (t === worn) continue;
       this.coats.delete(k); drop(t);
     }
-    this._wear(job.coat, job.look); this.wornBy = job.id;
+  }
+  _prime(scheme) {
+    const t = this.paint.map, c = new THREE.Color(scheme.base ?? '#888d92').getHex(), d = t.image.data;
+    d[0] = c >> 16; d[1] = c >> 8 & 255; d[2] = c & 255; t.needsUpdate = true;
   }
   _dropJob() {
     const j = this.job;
@@ -1477,6 +1493,7 @@ export class Jet {
     M.update({ jet: this, world, combat: game.combat, camera, burnAt: this._f.copy(this.burnAt).applyQuaternion(this.group.quaternion).add(pos), fire: this.burnNow, inside, dt: Math.min(0.1, (now - this.lastDraw) / 1000), feel: game.rig?.feel ?? 1, studio });
     const e = M.light, sunDir = M.sun;
     // a set of sheets still being painted gets a few thousandths of a second of this frame
+    if (this.paintId === null && !this.job) this.setPaint(this.scheme ?? { id: 'grey', plain: true });
     this.drawn++; this.lastDraw = performance.now();
     // (the static wicks, two centimetres thick, are left off where they would be under a pixel)
     const perMetre = (world.height ?? 390) / (2 * Math.tan((camera.fov ?? 60) * Math.PI / 360) * Math.max(1, camera.position.distanceTo(pos) - 5));

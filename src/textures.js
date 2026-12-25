@@ -28,8 +28,8 @@ class Perlin2 {
   }
   noise(x, y, period) {
     const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
-    const ix0 = ((x0 % period) + period) % period, iy0 = ((y0 % period) + period) % period;
-    const ix1 = (ix0 + 1) % period, iy1 = (iy0 + 1) % period;
+    const ix0 = x0 >= 0 && x0 < period ? x0 : ((x0 % period) + period) % period, iy0 = y0 >= 0 && y0 < period ? y0 : ((y0 % period) + period) % period;
+    const ix1 = ix0 + 1 < period ? ix0 + 1 : 0, iy1 = iy0 + 1 < period ? iy0 + 1 : 0;
     const p = this.p, gx = this.gx, gy = this.gy;
     const h00 = p[p[ix0] + iy0], h10 = p[p[ix1] + iy0], h01 = p[p[ix0] + iy1], h11 = p[p[ix1] + iy1];
     const u = fx * fx * fx * (fx * (fx * 6 - 15) + 10), v = fy * fy * fy * (fy * (fy * 6 - 15) + 10);
@@ -59,6 +59,7 @@ export function makeWeather(seed = 1337) {
       let c = cells * 0.86 + 0.5 + regions * 0.30;
       c = 0.88 * smoothstep(0.575, 0.80, c);
       cov[i] = c;
+      if (c === 0) { top[i] = 0.24; continue; }          // (no cloud here: how tall it would be is asked by nobody, and was a third of the work)
       const tall = C.fbm(u, v, 5, 3, 0.5) * 0.5 + 0.5;
       const ragged = D.fbm(u, v, 24, 2, 0.5) * 0.5 + 0.5;
       top[i] = Math.min(1, 0.24 + 0.88 * Math.pow(c, 0.6) * (0.42 + 0.58 * smoothstep(0.25, 0.75, tall)) * (0.85 + 0.3 * ragged));
@@ -67,27 +68,27 @@ export function makeWeather(seed = 1337) {
   // Distance to the nearest covered texel (chamfer, wrapped), so rays can jump across clear air.
   const d = new Float32Array(N * N);
   for (let i = 0; i < N * N; i++) d[i] = cov[i] > 0.003 ? 0 : 1e9;
-  const at = (x, y) => d[((y + N) % N) * N + ((x + N) % N)];
+  const M = N - 1;          // (N is a power of two: `& M` wraps round, a good deal quicker than a remainder)
   for (let pass = 0; pass < 2; pass++) {
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-      const i = y * N + x;
-      d[i] = Math.min(d[i], at(x - 1, y) + 1, at(x, y - 1) + 1, at(x - 1, y - 1) + 1.4142, at(x + 1, y - 1) + 1.4142);
+      const i = y * N + x, row = y * N, up = ((y - 1) & M) * N, l = (x - 1) & M, r = (x + 1) & M;
+      if (d[i] > 0) d[i] = Math.min(d[i], d[row + l] + 1, d[up + x] + 1, d[up + l] + 1.4142, d[up + r] + 1.4142);
     }
     for (let y = N - 1; y >= 0; y--) for (let x = N - 1; x >= 0; x--) {
-      const i = y * N + x;
-      d[i] = Math.min(d[i], at(x + 1, y) + 1, at(x, y + 1) + 1, at(x + 1, y + 1) + 1.4142, at(x - 1, y + 1) + 1.4142);
+      const i = y * N + x, row = y * N, dn = ((y + 1) & M) * N, l = (x - 1) & M, r = (x + 1) & M;
+      if (d[i] > 0) d[i] = Math.min(d[i], d[row + r] + 1, d[dn + x] + 1, d[dn + r] + 1.4142, d[dn + l] + 1.4142);
     }
   }
   // Tallest top within about a kilometre, so rays above the cloud deck can take long strides too.
   const R = 9, tmp = new Float32Array(N * N), maxTop = new Float32Array(N * N);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     let m = 0;
-    for (let k = -R; k <= R; k++) { const j = y * N + ((x + k + N) % N); if (cov[j] > 0.003 && top[j] > m) m = top[j]; }
+    for (let k = -R; k <= R; k++) { const j = y * N + ((x + k) & M); if (cov[j] > 0.003 && top[j] > m) m = top[j]; }
     tmp[y * N + x] = m;
   }
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     let m = 0;
-    for (let k = -R; k <= R; k++) { const v = tmp[((y + k + N) % N) * N + x]; if (v > m) m = v; }
+    for (let k = -R; k <= R; k++) { const v = tmp[((y + k) & M) * N + x]; if (v > m) m = v; }
     maxTop[y * N + x] = m;
   }
   const data = new Uint8Array(N * N * 4);
@@ -287,4 +288,18 @@ export function makeNoise3D(renderer, size, kind) {
   tex.generateMipmaps = true; tex.unpackAlignment = 1;
   tex.needsUpdate = true;
   return tex;
+}
+
+// A sky's map of the clouds, { cov, top, N, data }, without its two tables of 1 MB: the picture's own bytes (`data`) say the same. Whoever still asks for
+// `cov` or `top` gets them, worked out from the bytes the first time and kept from then on.
+export function leanMap(m) {
+  ['cov', 'top'].forEach((name, k) => {
+    let table = null; const d = m.data;
+    Object.defineProperty(m, name, { configurable: true, get() { if (!table) { table = new Float32Array(d.length / 4); for (let i = 0; i < table.length; i++) table[i] = d[i * 4 + k] / 255; } return table; } });
+  });
+  return m;
+}
+// The weather in use shows the tables of the map it wears, without having them worked out for that.
+export function lendTables(weather, map) {
+  for (const name of ['cov', 'top']) Object.defineProperty(weather, name, { configurable: true, get: () => map[name], set(v) { Object.defineProperty(weather, name, { configurable: true, writable: true, value: v }); } });
 }

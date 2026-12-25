@@ -56,6 +56,69 @@ but on phones it is known to be dear. **Do not put a blur over the flying pictur
 - Memory: 39 textures, 74 MB (two of 2048x2048 with their smaller copies are 43 of it; the clouds' noise 9), and about
   24 MB more for the picture's own targets at 1688x780. 48 shaders. 77,000 triangles with the shadows' share.
 
+## The worst fight's script (`tools/worstfight.node.mjs`, round 12)
+
+Eight fighters, a gunship, a jammer, three friends and the cruiser round one jet, under real cloud: `combat.update` and `combat.prepare`
+in plain Node, by the processor's own time (this machine is shared: never compare by the clock). `garbage` says who makes the rubbish,
+`lines=<function>` where in a function the time goes, a folder as first word measures another copy of `src`.
+
+| a frame, this machine | round 11 | round 12 |
+|---|---|---|
+| the whole step and the layout | 0.49 to 0.73 ms | 0.34 to 0.48 ms (a third less, turn about) |
+| smoke trails (`rebuild`) | 144 to 152 us | 80 to 104 us |
+| the fight's own loop (`update` in `combat.js`) | 67 to 77 us | 36 to 39 us |
+| an enemy's turn (`_enemy`) | 48 us | 21 us |
+| rubbish | 42 KB | 25 KB |
+
+(Seven runs of the new and four of the old, some turn about, on a machine busy with other things. What is left of the rubbish: enemies' flying 3.6 KB, the player's 2.8, trails 1.3, laying out the jets 1.1.)
+
+- The smoke of missiles (`Ribbons.rebuild` in `src/effects.js`) was a quarter of it. Its sums are written out, and a trail that has lost its
+  head and is more than 500 m off is laid out every second frame, beyond 1,500 m every third. `tools/smoketest.node.mjs` holds the result against one laid
+  out in full every frame: nothing is out of its place by more than a quarter of a point of the picture.
+- Objects of one kind should all have the same fields in the same order from the start: one added late (`e.droop ??= 0`) gives that object
+  a shape of its own, and every function that meets it is thrown away and built again. A `Craft` has them all now. **A missile does not
+  yet**: `bomb litAt quiet by armAt due slip fooled eta want` and `feltD` come late, and thirty missiles have four shapes.
+- Much of the rubbish counted here is V8's own: it puts a fraction handed from one function to another in a box, and an iPhone's engine does not. Objects,
+  lists and small functions made every frame are what counts there too; do not chase the rest.
+- What is left is spread thin (the enemies' thinking 100 millionths of a second, laying out the picture 120). Of a whole frame's script three.js handing
+  over draws is by far the most: fewer draw calls are worth more than anything here.
+
+## Memory (`tools/memtest.chrome.mjs`, `tools/growtest.node.mjs`; round 12)
+
+An iPhone closes a page that takes too much, without a word. What is held, in megabytes, counted by listening to every call that makes or gives back a
+texture, a buffer, a canvas (the picture's own targets are reckoned for 1688x780):
+
+| MB | title | hangar, four aircraft looked at | in flight | after three missions |
+|---|---|---|---|---|
+| aircraft's sheets | 48 | 144, now **96** | 144, now **48** | 144, now **48** |
+| skies the aircraft reflect | 9 | 9 | 9 | 15 (3 more for each new sky) |
+| other textures (cloud noise 9, shadow 4, land, sea) | 21 | 21 | 21 | 21 |
+| the picture's own targets and depth | 35 | 35 | 35 | 35 |
+| shapes and other buffers | 9 | 10 | 10 | 11 |
+| canvases, with the two on the screen | 47, now **11** | 48, now **12** | 48, now **12** | 48, now **12** |
+| script and its tables | 68, now **55** | 76, now **62** | 85, now **70** | 78, now **64** |
+| sound, decoded, and voices as sent (by sum, not measured) | 0 | 0 | 71 | 71 |
+| **together** | 237, now **188** | 343, now **245** | 423, now **276** | about 420, now **277** |
+
+What the browser itself keeps (its copies of the picture, compiled shaders, the page) is not in it, and no phone has been measured.
+
+- **Sheets.** An aircraft's set is 48 MB on the graphics card (2048x2048 colour 21, normal 21, 1024x1024 roughness 5, with their smaller copies).
+  The first aircraft's was kept whatever was flown, with 36 MB of canvases behind it, and the hangar's last two beside it. Now an aircraft
+  whose sheets are not ready wears one point of primer in its scheme's colour (`primer`, `_prime` in `src/jet.js`), the hangar keeps two sets, and when flying begins
+  or the hangar shuts one is left (`_thin`). The price: going back to another aircraft in the hangar after a flight paints it again, about a second in primer.
+- **Clouds.** Each sky's map was kept three times over (two tables of 1 MB for the script, one for the picture). `cloudAt`, the ceiling and the rain read the
+  picture's bytes now, and the tables are let go (`leanMap` in `src/textures.js`): whoever still asks a map for `cov` or `top` has them worked out from the bytes,
+  a thousandth of a second and 2 MB, once a map. So compare two maps by `data`, not by `cov`. The 128x128x128 noise is kept by the script too (8 MB, all four numbers of a point are used).
+- **The sun's shadow** needs only its depth, but three.js puts a picture of four bytes a point beside it (4 MB), cleared and written out with every shadow.
+  `shadowPicture` in `src/main.js` makes one of one byte, 3 MB less. **Off** until somebody has seen it draw: `?leanshade=1` turns it on.
+- **Sound** (the owner is SOUND): the 119 effects are 3 MB as sent and **59 MB decoded** at 48,000 a second; all of them are decoded at the first
+  flight and stay. The voices are kept as sent (12 MB, nearly all fetched); decoded they would be 249. Music is played as it comes, not kept.
+- **Growth.** 162 flights through every mission, duel and free flight in Node: 1.6 KB a flight, which is the compiler settling; no list of the fight gets longer,
+  nothing is left in the scene. In the browser three missions in a row were counted (the run was cut off before the
+  second time round): the one thing that grew is the skies' reflections, `envFor` in `src/scenery.js`, 3 MB for every sky met and never given back. With
+  eight skies that ends at some 27 MB.
+- The replay's tape is about 1 MB, made once.
+
 ## One-off stalls (`tools/speedtest.chrome.mjs stalls`)
 
 | What | Shaders built, before | Now | Sent to the chip, before | Now |
@@ -102,12 +165,14 @@ own share up to the title is mostly shaders being built and waited for; of the g
 - **The list in the head** (`tools/preload.mjs` writes it): run it after adding or renaming a script. A script missing from
   it still loads, a moment later; the check fails only when many are missing or one on it is gone. The import map
   must stay above the list: Safari ignores one that comes after.
-- **Two waves** (round 11). `src/main.js` imports outright only what the sky, the clouds and the sound need, and three.js; the
-  aircraft, the fight, the display, the scenery, the missions and the hangar are asked for at the same moment (`rest`, at the top of the file) but
-  waited for in `boot()`, just before the aircraft is made. So the first second of setting up is done while they come. In the
-  list they stand after the others, marked `fetchpriority="low"`; `preload.mjs` finds them by their `import('./name.js')`.
-  A part that `main.js` uses outright pulls all it imports into the first wave: look at what `preload.mjs` prints
-  ("the game begins after the first 17, 343 KB") after adding an import to `world`, `flight`, `audio`, `takeoff` or `padnav`.
+- **Three waves.** `src/main.js` imports outright only what the sky, the clouds and the sound need, and three.js. The aircraft, the fight, the display and the
+  scenery are asked for at the same moment (`rest`, at the top of the file) but waited for in `boot()`, just before the aircraft is made. The missions and
+  the hangar (`late`, round 12) are not waited for before the title goes up: `showTitle()` puts it on the screen with the pilot's own aircraft in its
+  own paint, read straight from the record (`chosen()`), its buttons pale; then the two are set up, the buttons come to life and `body` gets the class
+  `ready`. A press in between is kept and carried out (`early`). In the list the waves stand in that order, the later marked `fetchpriority="low"`;
+  `preload.mjs` finds them by their `import('./name.js')`. A part that `main.js` uses outright pulls all it imports into the first wave: look at what
+  `preload.mjs` prints after adding an import to `world`, `flight`, `audio`, `takeoff` or `padnav`.
+- **One aircraft at the start** (round 12), not two: the first jet used to be built and painted for everybody, then the pilot's own over it.
 - **The bar** is two thirds the list's kilobytes as they come and one third the steps of setting up (`step()` in `src/main.js`), the two together.
 - **Offline**: the scripts, icons and type are kept a few seconds after the first title; a sound is kept as it is first
   used; the rest of the sounds and all the music (30 MB) are asked for when a first flight ends, two files at a time, or

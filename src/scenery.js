@@ -6,6 +6,7 @@
 // where the ground is. The meshes live in the jet's own scene, so land and jets hide each other properly.
 import * as THREE from 'three';
 import { game, on, emit } from './game.js';
+import { leanMap } from './textures.js';
 import { SEEN_DEPTH, buildIslands, shadeIsland, heightAt, landBetween, nearestCopy, findBase, levelPad, findHeadland } from './island-shape.js';
 import { SKIES, duskFrom } from './sky.js';
 import { skyFade } from './sky-fade.js';
@@ -924,7 +925,7 @@ export function install() {
   const cloudsFor = new Map([['dusk', duskClouds]]);
   const cloudsOf = name => {
     let m = cloudsFor.get(name);
-    if (!m && duskClouds) cloudsFor.set(name, m = makeSkyClouds(skies[name].cloud, duskClouds, { data: world.noise.image.data, N: world.noise.image.width }));
+    if (!m && duskClouds) cloudsFor.set(name, m = leanMap(makeSkyClouds(skies[name].cloud, duskClouds, { data: world.noise.image.data, N: world.noise.image.width })));      // (its tables of cover and height are let go: textures.js)
     return m;
   };
   // the hills' shadows under a sky, an island at a time (so they can be worked out ahead, a little each frame)

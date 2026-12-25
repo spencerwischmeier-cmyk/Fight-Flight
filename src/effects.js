@@ -169,7 +169,7 @@ export class Ribbons {
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 4;
     this.items = Array.from({ length: count }, () => ({
       used: false, open: false, len: 0, pts: new Float32Array(points * 3), born: new Float32Array(points), way: new Float32Array(points * 6),
-      life: 3, w0: 0.3, w1: 4, strength: 0.7, shade: 1, last: -1e9, puff: 0, from: 0, gone: 0, dx: 0, dy: 0, dz: 0,
+      life: 3, w0: 0.3, w1: 4, strength: 0.7, shade: 1, last: -1e9, puff: 0, from: 0, gone: 0, dx: 0, dy: 0, dz: 0, dirty: false, wrote: 0, rest: 0,
     }));
     this._t = new THREE.Vector3(); this._c = new THREE.Vector3(); this._s = new THREE.Vector3();
   }
@@ -211,53 +211,64 @@ export class Ribbons {
   }
   close(k) { if (k >= 0) this.items[k].open = false; }
   shift(v) { for (const r of this.items) if (r.used) for (let i = 0; i < r.len; i++) { r.pts[i * 3] += v.x; r.pts[i * 3 + 2] += v.z; } }
+  // Smoke whose head is gone, and not close by, is laid out every second frame, or every third beyond a kilometre and a half: its drift is
+  // centimetres a frame and the way it is turned to the eye a small part of a degree. (Not when the eye has jumped, or the world.)
+  // The sums are written out, with no small vectors: this was the dearest thing in a fight, a quarter of its script.
   rebuild(cam, now) {
-    const N = this.N, wx = this.wind.x, wy = this.wind.y, wz = this.wind.z;
-    const sun = this.sun; this.clock = now;
+    const N = this.N, wx = this.wind.x, wy = this.wind.y, wz = this.wind.z, pos = this.pos, misc = this.misc, ages = this.age;
+    const ex = cam.x, ey = cam.y, ez = cam.z, sx = this.sun.x, sy = this.sun.y, sz = this.sun.z, was = this.eye ??= { x: 1e9, y: 0, z: 0 };
+    const jumped = Math.abs(ex - was.x) + Math.abs(ey - was.y) + Math.abs(ez - was.z) > 40 || !(now >= this.clock && now - this.clock < 0.1);
+    was.x = ex; was.y = ey; was.z = ez; this.clock = now;
     let used = 0, top = 0;                      // top: one more than the highest trail touched (only that much is sent to the chip, and drawn)
     for (let k = 0; k < this.K; k++) {
       const r = this.items[k], base = k * N;
       if (!r.used) { if (r.dirty) { this.misc.fill(0, base * 8, (base + N) * 8); this.pos.fill(0, base * 6, (base + N) * 6); r.dirty = false; r.wrote = 0; top = k + 1; } continue; }
       used++; top = k + 1;
-      const P = r.pts, last = Math.max(0, r.len - 1);
-      let any = false, i = 0;
+      if (!r.open && r.rest > 0 && r.dirty && !jumped) { r.rest--; continue; }
+      const P = r.pts, B = r.born, W = r.way, len = r.len, last = len > 0 ? len - 1 : 0, life = r.life, w0 = r.w0, w1 = r.w1, puff = r.puff, from = r.from, shade = r.shade, strength = r.strength;
+      let any = false, i = 0, near = 1e9;
       // (only as far as there is smoke: the first point past the end, or past its time, is laid down with no width,
       // and so are any beyond it left from a longer trail. What is not there costs nothing to work out or to draw.)
       for (; i < N; i++) {
-        const j = Math.min(i, last), a = Math.max(0, j - 1), b = Math.min(last, j + 1);
+        const j = i < last ? i : last, a = j > 0 ? j * 3 - 3 : 0, b = j < last ? j * 3 + 3 : last * 3, p = j * 3, q = j * 6, born = B[j];
         // where this bit of smoke has drifted to since it was left: with the wind, and wandering a little of its own
         // (a slow wander, and tighter curls that grow with its age: from a rope to a scrawl. Which way each length goes was
-        // settled as it was laid: see feed. That was most of what this loop cost.)
-        const secs = Math.max(0, now - r.born[j]), tight = Math.min(1, secs * 0.25) * secs, W = r.way, q = j * 6;
-        const px = P[j * 3] + (wx + W[q]) * secs + W[q + 3] * tight, py = P[j * 3 + 1] + (wy + W[q + 1]) * secs + W[q + 4] * tight, pz = P[j * 3 + 2] + (wz + W[q + 2]) * secs + W[q + 5] * tight;
-        this._t.set(P[a * 3] - P[b * 3], P[a * 3 + 1] - P[b * 3 + 1], P[a * 3 + 2] - P[b * 3 + 2]);
-        this._c.set(cam.x - px, cam.y - py, cam.z - pz);
-        this._s.crossVectors(this._t, this._c);
-        const age = Math.min(1, secs / r.life), l = this._s.length() || 1, cd = this._c.length(), end = i > last || age >= 1;
-        // never thinner than about a pixel, so a trail still reads from miles away
-        const thick = r.puff > 0 && r.born[j] - r.from < 1.5 ? r.puff * Math.exp((r.from - r.born[j]) * 3.2) : 0;          // (where the motor lit)
-        const w = end ? 0 : Math.max(r.w0 + r.w1 * Math.sqrt(age) * (1 + thick) + thick * 1.1 * Math.min(1, secs * 2.5), cd * 0.0011) / l, o = (base + i) * 6;
-        this.pos[o] = px + this._s.x * w; this.pos[o + 1] = py + this._s.y * w; this.pos[o + 2] = pz + this._s.z * w;
-        this.pos[o + 3] = px - this._s.x * w; this.pos[o + 4] = py - this._s.y * w; this.pos[o + 5] = pz - this._s.z * w;
-        const live = end ? 0 : Math.min(0.95, r.strength * (1 + 0.5 * thick)) * (1 - age) * Math.sqrt(1 - age) * Math.min(1, i / 1.5) * (j === last && r.len < N ? 0 : 1);          // (nothing at the very point it began: it comes in over the first length, not with a cut edge)
-        if (live > 0.002) any = true;
-        // smoke right beside the camera thins out, so flying up your own missile trail does not blank the view
-        const alpha = live * Math.min(1, Math.max(0, (cd - 10) / 80));
-        const m = (base + i) * 8, along = r.born[j] * 1.7 + k * 0.37;
-        this.misc[m] = 0; this.misc[m + 1] = alpha; this.misc[m + 2] = along; this.misc[m + 3] = r.shade;
-        this.misc[m + 4] = 1; this.misc[m + 5] = alpha; this.misc[m + 6] = along; this.misc[m + 7] = r.shade;
-        const g = (base + i) * 6, sa = (this._s.x * sun.x + this._s.y * sun.y + this._s.z * sun.z) / l, sc = (this._c.x * sun.x + this._c.y * sun.y + this._c.z * sun.z) / (cd || 1);
-        this.age[g] = this.age[g + 3] = age; this.age[g + 1] = this.age[g + 4] = -sa; this.age[g + 2] = this.age[g + 5] = sc;          // (across runs from the side named first to the other)
+        // settled as it was laid: see feed.)
+        const secs = now > born ? now - born : 0, tight = (secs < 4 ? secs * 0.25 : 1) * secs;
+        const px = P[p] + (wx + W[q]) * secs + W[q + 3] * tight, py = P[p + 1] + (wy + W[q + 1]) * secs + W[q + 4] * tight, pz = P[p + 2] + (wz + W[q + 2]) * secs + W[q + 5] * tight;
+        const tx = P[a] - P[b], ty = P[a + 1] - P[b + 1], tz = P[a + 2] - P[b + 2], cx = ex - px, cy = ey - py, cz = ez - pz;          // along it, and to the eye
+        const ax = ty * cz - tz * cy, ay = tz * cx - tx * cz, az = tx * cy - ty * cx;          // across it, as seen
+        const old = secs / life, age = old < 1 ? old : 1, l = Math.sqrt(ax * ax + ay * ay + az * az) || 1, cd = Math.sqrt(cx * cx + cy * cy + cz * cz), end = i > last || age >= 1;
+        if (cd < near) near = cd;
+        const m = (base + i) * 8, o = (base + i) * 6, along = born * 1.7 + k * 0.37;
+        let w = 0, alpha = 0;
+        if (!end) {
+          const thick = puff > 0 && born - from < 1.5 ? puff * Math.exp((from - born) * 3.2) : 0;          // (where the motor lit)
+          // never thinner than about a pixel, so a trail still reads from miles away
+          const wide = w0 + w1 * Math.sqrt(age) * (1 + thick) + thick * 1.1 * (secs < 0.4 ? secs * 2.5 : 1), least = cd * 0.0011;
+          w = (wide > least ? wide : least) / l;
+          if (!(j === last && len < N)) {          // (nothing at the very point where it began, nor at its head)
+            const full = strength * (1 + 0.5 * thick), live = (full < 0.95 ? full : 0.95) * (1 - age) * Math.sqrt(1 - age) * (i < 1.5 ? i / 1.5 : 1);
+            if (live > 0.002) any = true;
+            // smoke right beside the camera thins out, so flying up your own missile trail does not blank the view
+            alpha = cd >= 90 ? live : cd > 10 ? live * (cd - 10) / 80 : 0;
+          }
+        }
+        const dx = ax * w, dy = ay * w, dz = az * w;
+        pos[o] = px + dx; pos[o + 1] = py + dy; pos[o + 2] = pz + dz; pos[o + 3] = px - dx; pos[o + 4] = py - dy; pos[o + 5] = pz - dz;
+        misc[m] = 0; misc[m + 1] = alpha; misc[m + 2] = along; misc[m + 3] = shade; misc[m + 4] = 1; misc[m + 5] = alpha; misc[m + 6] = along; misc[m + 7] = shade;
+        const sa = -(ax * sx + ay * sy + az * sz) / l, sc = (cx * sx + cy * sy + cz * sz) / (cd || 1);
+        ages[o] = ages[o + 3] = age; ages[o + 1] = ages[o + 4] = sa; ages[o + 2] = ages[o + 5] = sc;          // (across runs from the side named first to the other)
         if (!end) continue;
         i++;
         for (let n = i, e = Math.min(N, r.wrote ?? N); n < e; n++) {
           const q = (base + n) * 6, z = (base + n) * 8;
-          this.pos[q] = this.pos[q + 3] = this.pos[o]; this.pos[q + 1] = this.pos[q + 4] = this.pos[o + 1]; this.pos[q + 2] = this.pos[q + 5] = this.pos[o + 2];
-          this.misc[z + 1] = this.misc[z + 5] = 0;
+          pos[q] = pos[q + 3] = pos[o]; pos[q + 1] = pos[q + 4] = pos[o + 1]; pos[q + 2] = pos[q + 5] = pos[o + 2];
+          misc[z + 1] = misc[z + 5] = 0;
         }
         break;
       }
-      r.wrote = i;
+      r.wrote = i; r.rest = near > 1500 ? 2 : near > 500 ? 1 : 0;
       r.dirty = true;
       if (!r.open && !any) r.used = false;        // faded right out: back in the pool
     }

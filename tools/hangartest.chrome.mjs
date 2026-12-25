@@ -73,7 +73,7 @@ if (what !== 'go') {
       await (await page.$('#view')).screenshot({ path: `shots/jet-${jet}-${paint}-${name}.png` });
     }
     console.log(`built and painted ${jet} in ${paint} in ${r.ms} ms`);
-    check(`${jet} in ${paint}: on show, with sheets of its own unless it is the first jet`, r.shown === jet && r.worn === paint && r.own && r.orm === (jet === 'sf26'), JSON.stringify(r));
+    check(`${jet} in ${paint}: on show, with sheets of its own`, r.shown === jet && r.worn === paint && r.own && !r.orm, JSON.stringify(r));
   }
   // an enemy beside the player in the boldest scheme: it must still be the sand-coloured grey it always was
   if (what !== 'tabs') {

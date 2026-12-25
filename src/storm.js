@@ -18,12 +18,12 @@ export const SOUND = 340;                                              // metres
 // Where the rain comes down hardest: under the tallest cloud of each 4 km square of the weather map, if that is tall
 // enough to be a storm tower. [{ x, z, r }] in world metres, r how far the rain reaches from the middle.
 export function rainPlaces(map, least = 0.42) {
-  const N = map.N, step = N / 16, out = [];
+  const N = map.N, step = N / 16, out = [], d = map.data ?? Uint8Array.from({ length: N * N * 4 }, (_, i) => (i % 4 > 1 ? 0 : (i % 4 ? map.top : map.cov)[i >> 2] * 255));      // (cover and height side by side, 0 to 255; a map without its bytes, as in a check, has them made)
   for (let bz = 0; bz < 16; bz++) for (let bx = 0; bx < 16; bx++) {
     let best = -1, top = least;
     for (let z = bz * step; z < (bz + 1) * step; z++) for (let x = bx * step; x < (bx + 1) * step; x++) {
-      const i = z * N + x;
-      if (map.top[i] > top && map.cov[i] > 0.8) { top = map.top[i]; best = i; }
+      const i = z * N + x, t = d[i * 4 + 1] / 255;
+      if (t > top && d[i * 4] > 204) { top = t; best = i; }
     }
     if (best >= 0) out.push({ x: (best % N + 0.5) * WORLD / N, z: (Math.floor(best / N) + 0.5) * WORLD / N, r: 900 + 1500 * (top - least) });
   }

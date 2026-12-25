@@ -16,20 +16,23 @@ import { Governor, Beat } from './governor.js';
 // Everything else. It is asked for at the same moment as the scripts above (index.html lists them all, these after those), but the
 // game does not wait for it to begin: the sky and the clouds are made while it comes, and boot() waits for it where the
 // first of it is needed. (tools/preload.mjs reads this list: keep each one as plain as these.)
-let makePhoto, makeReplay, makeKillCam, makeLanding, Controls, Jet, Combat, MSL, EMSL, PLAYER_TARGET, Hud, between, rockSoon, friendAhead, scenery, arsenal, missions, hangar;
+let makePhoto, makeReplay, makeKillCam, makeLanding, Controls, Jet, Combat, MSL, EMSL, PLAYER_TARGET, Hud, between, rockSoon, friendAhead, openBook, paintFor, scenery, arsenal, missions, hangar;
 let ahead = null;                                // work done a step a frame while nobody is flying (src/ahead.js)
 let rock = null;                                 // what touching the gorge's walls costs (src/scrape.js)
 let aimer = null;                                // the touch of help with the gun close up (src/aim.js)
 const rest = Promise.all([
   import('./jet.js'), import('./combat.js'), import('./hud.js'), import('./controls.js'), import('./scenery.js'), import('./arsenal.js'),
-  import('./missions.js'), import('./hangar.js'), import('./ahead.js'), import('./scrape.js'), import('./photo.js'), import('./aim.js'),
-  import('./replay.js'), import('./killcam.js'), import('./landing.js'),
-]).then(([j, c, h, k, s, a, m, g, w, r, p, i, e, q, z]) => {
+  import('./ahead.js'), import('./scrape.js'), import('./photo.js'), import('./aim.js'),
+  import('./replay.js'), import('./killcam.js'), import('./paint-own.js'), import('./landing.js'),
+]).then(([j, c, h, k, s, a, w, r, p, i, e, q, o, z]) => {
   ({ Jet } = j); ({ Combat, MSL, EMSL, PLAYER_TARGET } = c); ({ Hud } = h); ({ Controls } = k); ({ friendAhead } = w); ({ between, rockSoon } = r); ({ makePhoto } = p); ({ makeReplay } = e); ({ makeKillCam } = q); ({ makeLanding } = z);
-  scenery = s.install; arsenal = a.install; missions = m.install; hangar = g.install;
+  scenery = s.install; arsenal = a.install; ({ openBook, paintFor } = o);
   ahead = new w.Ahead(); rock = new r.Scrape(); aimer = new i.Aim();
   if (!STILL) game.ahead = ahead;                  // (the test rig has no frames of its own: there everything is built when it is asked for)
 });
+// And what the title can stand there without for a moment: the missions and the hangar. A tap on it before they are up is kept (see boot).
+const late = Promise.all([import('./missions.js'), import('./hangar.js')]).then(([m, g]) => { missions = m.install; hangar = g.install; });
+late.catch(() => {});
 rest.catch(() => {});                            // (one that cannot be fetched is boot()'s to tell of, when it gets there)
 
 const params = new URLSearchParams(location.search);
@@ -179,6 +182,15 @@ const DEPTH_ONLY = [0x8D00];                  // gl.DEPTH_ATTACHMENT
 const rank = i => (i.object === world.backdrop ? 1 : i.material.blending > THREE.NormalBlending ? 2 : 0);
 function solidFirst(a, b) {
   return a.groupOrder - b.groupOrder || rank(a) - rank(b) || a.renderOrder - b.renderOrder || a.material.id - b.material.id || (a.materialVariant ?? 0) - (b.materialVariant ?? 0) || a.z - b.z || a.id - b.id;
+}
+
+// What the sun's shadows are drawn into. Only the depth is ever looked at, but a picture has to be there beside it, and three.js would make
+// one of four bytes a point that the chip clears and writes out with every shadow: this is of one byte (1 MB, not 4). The rest is as three.js makes it.
+function shadowPicture(size) {
+  const rt = new THREE.WebGLRenderTarget(size.x, size.y, { format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+  const d = rt.depthTexture = new THREE.DepthTexture(size.x, size.y, THREE.UnsignedIntType);
+  d.name = 'sun.shadowMap'; d.format = THREE.DepthFormat; d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter;
+  return rt;
 }
 
 // ---- shadows, drawn every second or third frame when the governor asks. The shadows of the aircraft on itself are
@@ -441,7 +453,6 @@ function lowOverLand() {
   wasGoing = h; wasAt = simTime;
   const walls = between(game.scenery.gorge, p) || between(game.scenery.north?.sound, p);
   flight.rocky = rock.judge(walls, simTime);
-  flight.elbow = world.qualityName === 'smooth' ? 22 : 12;      // ("Smoothest" draws the walls from every other point: they stand further out than they are)
   if (walls) return rockSoon(flight, ground, gone > 0.05 && gone < 0.5 ? swung / gone : 0);
   const here = ground(p.x, p.z);
   if (here > 1 && p.y - here < 90 && f.y < 0.08) return true;
@@ -789,6 +800,9 @@ function appButtons() {
 
 // The loading words and the bar under them (index.html fills two thirds of it as the scripts arrive; the rest is these steps, 0 to 1).
 function step(words, done) { ui.status.textContent = words; window.__steps = done; window.__bar?.(); }
+// The aircraft the pilot flies, from the saved record (src/progress.js), before the hangar has read it: so that it is the first and only
+// one built and painted at start-up (and its paint, 'paint'). Anything odd gives the first jet, and the hangar puts it right.
+const chosen = what => { try { return JSON.parse(store.get('pilot', '{}'))?.selected?.[what] ?? null; } catch (e) { return null; } };
 async function boot() {
   step('Painting the sky…', 0.05);
   await nextFrame(); await nextFrame();
@@ -809,7 +823,8 @@ async function boot() {
   await nextFrame();
   flight = new Flight();
   flight.crowded = (x, z) => crowded(combat?.enemies, x, z) || crowded(combat?.friends, x, z);
-  jet = new Jet(renderer, world, atmo);
+  jet = new Jet(renderer, world, atmo, chosen('jet'));
+  if (params.has('leanshade')) jet.sun.shadow.map = shadowPicture(jet.sun.shadow.mapSize);      // (not looked at in a browser yet: ask for it with ?leanshade=1)
   jet.scene.add(world.makeBackdrop());          // the sky and the sea, drawn with the scene and behind it (src/world.js)
   renderer.setOpaqueSort(solidFirst);
   post.final.u.uProbe.value = jet.probeRT.texture;
@@ -937,9 +952,18 @@ async function boot() {
   on('progress:change', fitAircraft);
   if (PERF) { ui.perf.hidden = false; Object.defineProperty(game, 'perf', { get: () => cost.shown }); }
   const mine = new Set(Object.keys(controls.on));
-  for (const [name, part] of [['scenery', scenery], ['arsenal', arsenal], ['missions', missions], ['hangar', hangar]]) {
-    try { await part(game); } catch (e) { console.error(`Could not set up the ${name}:`, e); }
+  const setUp = async (name, part) => { try { await part(game); } catch (e) { console.error(`Could not set up the ${name}:`, e); } };
+  await setUp('scenery', scenery); await setUp('arsenal', arsenal);
+  hud.land ??= landMaps();
+  if (!STILL) {
+    // the title, at once, with the pilot's own aircraft on it; the missions and the hangar are set up behind it
+    try { openBook(store); jet.setPaint(paintFor(chosen('paint'), jet.airframeId)); } catch (e) { console.warn('the paint waits for the hangar', e); }
+    fitAircraft();
+    showTitle();
+    await nextFrame(); await nextFrame();
   }
+  await late.catch(e => console.error('The missions and the hangar did not come:', e));      // (then there is free flight, and nothing else)
+  await setUp('missions', missions); await setUp('hangar', hangar);
   // Buttons a part added for the flying (controls.on.<name>) keep quiet while a menu has the controller or the
   // game is paused, like the fight's own: the D-pad moves the ring in a menu, it must not also change weapon.
   for (const k of Object.keys(controls.on)) {
@@ -947,10 +971,28 @@ async function boot() {
     if (!mine.has(k) && typeof fn === 'function') controls.on[k] = (a, b) => { if (!paused && !nav.busy) fn(a, b); };
   }
 
-  hud.land ??= landMaps();
   fitAircraft();
   if (STILL) { installTestHook(); return; }
-
+  for (const [id, part] of [['campaign', game.missions], ['hangar-open', game.hangar]]) if (!part) $(id).hidden = true;      // (one that could not be set up has no button)
+  ui.start.classList.remove('soon');
+  document.body.classList.add('ready');
+  allHere = true; warmSoon = 12; skyWait = 40; gov.pause(40);
+  const tapped = early; early = null; tapped?.click();
+  // Keep a copy of the game on the device, so it starts with no signal. The scripts at once; the sounds as they are
+  // used (sw.js keeps what passes through it); and the rest of the sounds and the music, thirty megabytes, only once a
+  // flight has been flown, so that somebody having a first look on a phone's data is not sent all of it.
+  if (!params.has('nosw')) {
+    shell.saveForOffline(['manifest.json', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png']).then(ok => { if (ok && store.get('flown', '0') === '1') saveEverything(); });
+  }
+}
+// The title screen goes up: the first picture, and the frames begin. Until the last two parts are set up (`allHere`, and
+// `body.ready`) its buttons are pale, and a press on one is kept and carried out when they are.
+let allHere = false, early = null;
+function showTitle() {
+  ui.start.addEventListener('click', e => { if (allHere) return; e.stopPropagation(); e.preventDefault(); const b = e.target.closest?.('button'); if (b) early = b; }, true);
+  ui.start.classList.add('soon');
+  $('campaign').hidden = $('hangar-open').hidden = false;
+  warmSoon = 0; gov.pause(60);
   resize();
   new ResizeObserver(() => { resizeSoon = true; }).observe(canvas);
   addEventListener('orientationchange', () => setTimeout(() => { resizeSoon = true; }, 250));
@@ -960,15 +1002,8 @@ async function boot() {
   draw();
   ui.status.hidden = true;
   ui.start.hidden = false;
-  document.body.classList.add('ready');
   sound.setScene('title');
   window.__game = game;         // for poking at from the console
-  // Keep a copy of the game on the device, so it starts with no signal. The scripts at once; the sounds as they are
-  // used (sw.js keeps what passes through it); and the rest of the sounds and the music, thirty megabytes, only once a
-  // flight has been flown, so that somebody having a first look on a phone's data is not sent all of it.
-  if (!params.has('nosw')) {
-    shell.saveForOffline(['manifest.json', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png']).then(ok => { if (ok && store.get('flown', '0') === '1') saveEverything(); });
-  }
   last = performance.now();
   requestAnimationFrame(tick);
 }
