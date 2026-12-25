@@ -240,7 +240,7 @@ export class Storm {
   set(on, map, low, light) {
     this.on = on; this.last = -1; this.flash = 0; this.born = -9;
     for (const l of this.late) l.at = -1;
-    this.uLight.set(light[0], light[1], light[2]);
+    if (light) this.uLight.set(light[0], light[1], light[2]);
     if (on) { if (this.map !== map) { this.map = map; this.places = rainPlaces(map); } this.low = this.uLow.value = low; this.light = light; this.sorted = -9; }
     else { this.drops.visible = this.curtains.visible = this.bolt.visible = false; this.rain = this.wet = 0; this.gust.k = 0; }
   }
