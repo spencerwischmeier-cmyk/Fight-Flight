@@ -33,7 +33,7 @@ const beamAt = z => (z < -141 ? 0.5 : at(HULL, z, 1));
 // How high the deck is under a point of the ship's own space, or null past its edge
 export function deckAt(x, z) { return z < -150 || z > 150 || x < portAt(z) || x > starAt(z) ? null : DECK.y; }
 
-const GREY = [0.215, 0.235, 0.25], PALE = [0.29, 0.31, 0.32], LEAD = [0.105, 0.112, 0.12], TAR = [0.066, 0.07, 0.074], WHITE = [0.62, 0.62, 0.58], YELLOW = [0.62, 0.42, 0.04];
+const GREY = [0.215, 0.235, 0.25], PALE = [0.29, 0.31, 0.32], LEAD = [0.105, 0.112, 0.12], TAR = [0.098, 0.102, 0.106], WHITE = [0.62, 0.62, 0.58], YELLOW = [0.62, 0.42, 0.04];
 // The island, from the deck up: [x, foot, z, width, height, length, paint, how much narrower the top is]. Drawn and solid alike.
 const BLOCKS = [
   [26.7, 19, 27, 10, 6.6, 46, GREY, 0.97], [26.7, 25.6, 21.5, 9, 5, 31, PALE, 0.97], [26.2, 30.6, 15, 9.4, 1, 17, LEAD, 1.03], [26.2, 31.6, 15, 9, 4.2, 16, PALE, 1.08], [26.7, 35.8, 17, 7, 4.6, 11, GREY, 0.92], [26.7, 40.4, 15.6, 4.2, 3.2, 6, PALE, 0.9],

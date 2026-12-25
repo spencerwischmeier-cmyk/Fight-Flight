@@ -10,7 +10,6 @@
 import * as THREE from 'three';
 import { game } from './game.js';
 import { fortressMaterial, PART_SLOTS } from './fortress-look.js';
-import { wakeMesh } from './cruiser-look.js';
 import { buildEscortGeometry } from './ships.js';
 import { DECK, DISHES, LAMPS, PARKED, deckAt, runX, solid, carrierSteps, buildCarrierHull, buildCarrierPiece } from './carrier-shape.js';
 
@@ -37,16 +36,18 @@ export class Carrier {
     this.all = [this.hull, this.simple, ...this.pieces, ...(this.wake ? [this.wake] : [])]; this.built = false;
   }
   get meshes() { return this.all; }
-  // The three wakes, its own and its escorts', laid out in the ship's own space: one mesh for all of it
+  // Three wakes, its own and its escorts', laid out in the ship's own space: one mesh for all of it. Each ship has churned water
+  // astern (the middle of the fleet's foam, without its two hard edges) and a bow wave that is gone a ship's length on.
+  // A patch: [x, from z, half its breadth there, and at its end, how long, foam from, to (0 is thickest, 1 is none), how much of the pattern across]
   _wake(foam) {
-    const w = wakeMesh(foam); if (!w) return null;
-    const G = w.geometry, P = G.attributes.position, U = G.attributes.uv, I = G.index.array, n = P.count, pos = new Float32Array(n * 9), uv = new Float32Array(n * 6), idx = new Uint16Array(I.length * 3);
-    [[0, -141, 1, 1250], ...ESCORTS.map(([x, z, k]) => [x, z - LONG_ESCORT * k, 0.4, 620])].forEach(([x, z, wide, long], j) => {
-      for (let i = 0; i < n; i++) { pos[(j * n + i) * 3] = x + P.getX(i) * wide; pos[(j * n + i) * 3 + 1] = 1.2 + P.getY(i); pos[(j * n + i) * 3 + 2] = z + P.getZ(i) * long; uv[(j * n + i) * 2] = U.getX(i); uv[(j * n + i) * 2 + 1] = U.getY(i); }
-      for (let i = 0; i < I.length; i++) idx[j * I.length + i] = I[i] + j * n;
-    });
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(new THREE.BufferAttribute(idx, 1)); G.dispose(); w.geometry = g;
-    return w;
+    if (!foam) return null; const pos = [], uv = [], idx = [], L = LONG_ESCORT;
+    const list = [[0, 146, 13, 30, 760, 0.3, 1, 0.5], [0, -142, 5, 46, 330, 0.25, 1, 1]]; for (const [x, z, k] of ESCORTS) list.push([x, z + L * k * 0.9, 6, 15, 420, 0.3, 1, 0.5], [x, z - L * k * 0.92, 3, 26, 230, 0.2, 1, 1]);
+    for (const [x, z, w0, w1, long, v0, v1, across] of list) {
+      const o = pos.length / 3, rows = 8; for (let j = 0; j <= rows; j++) for (let i = 0; i <= 4; i++) { const t = j / rows, u = i / 2 - 1; pos.push(x + u * (w0 + (w1 - w0) * t), across < 1 ? 1.2 : 1.35, z + t * long); uv.push(u * across, v0 + (v1 - v0) * t); }
+      for (let j = 0; j < rows; j++) for (let i = 0; i < 4; i++) { const a = o + j * 5 + i; idx.push(a, a + 1, a + 5, a + 5, a + 1, a + 6); }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uv), 2)); g.setIndex(idx);
+    const w = new THREE.Mesh(g, foam); w.visible = false; w.frustumCulled = false; w.renderOrder = 3; w.matrixAutoUpdate = w.matrixWorldAutoUpdate = false; return w;
   }
   // Building it, a step at a time: `const job = game.carrier.ahead()`, then job.next() now and then, before it is wanted
   *ahead() {
@@ -142,7 +143,7 @@ export class Carrier {
     this.hull.visible = near; this.simple.visible = !near; (near ? this.hull : this.simple).matrixWorld.copy(this.body);
     if (!this.guard.count) {
       this._lay(this.guard, () => { for (const [x, z, k] of ESCORTS) this._put(this.guard, _p.set(x, 0, z), 0, 0, k); });
-      this._lay(this.squad, () => { for (const [x, z, turn, dy] of PARKED) this._put(this.squad, _p.set(x, DECK.y + dy, z), -turn * DEG, 0); });
+      this._lay(this.squad, () => { for (const [x, z, turn, dy] of PARKED) this._put(this.squad, _p.set(x, DECK.y + dy, z), -turn * DEG, 0); const c = this.squad.instanceColor.array; for (let i = 0; i < PARKED.length; i++) { const k = 0.86 + 0.12 * Math.sin(i * 5); c[i * 3] = 0.8 * k; c[i * 3 + 1] = 0.7 * k; c[i * 3 + 2] = 0.58 * k; } });          // (the friends' blue, dulled to the grey of a deck: no two quite alike)
       this._lay(this.panel, () => this._panels()); this._lay(this.rope, () => this._ropes()); this.wasHeld = -1;
     }
     this.dish.count = 0; this._put(this.dish, _p.fromArray(DISHES[0]), now * 1.1 % 6.2832, 0); this.dish.instanceMatrix.needsUpdate = true;
