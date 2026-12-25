@@ -9,6 +9,7 @@
 // is being changed; tools/jetdetailtest.node.mjs fails if the two ever drift apart.
 import * as THREE from 'three';
 import { boatTail } from './aircraft/boattail.js';
+import { finTip, stabTip, FIN_CUT, STAB_CUT, underside } from './aircraft/ashwing.js';
 import { GRADE, whole, DEG, lerp, clamp, mix3, surface, merge, makeBody, fuselage, fillet, flyingSurface, taper, halfThick, chordOf, pod, podJoin, intake, splitter, nozzle, hood, canopy, crew, pitot, blade, assemble, launcher, fairing, bodyStrip, probes, louvres, muzzle } from './airframe-kit.js';
 
 const gauss = x => Math.exp(-x * x);
@@ -95,8 +96,8 @@ function fin(sign, far) {
   const sx = Math.sin(TAIL_CANT) * sign, sy = Math.cos(TAIL_CANT);
   const span = (x, y) => (x - sign * TAIL_ROOT[0]) * sx + (y - TAIL_ROOT[1]) * sy;
   return flyingSurface({
-    at: s => finStation(sign, s), far, wicks: 2, K: far ? 2 : 14, normal: finNormal(sign),
-    spans: far ? [-0.25, 2.75] : [-0.25, 0, 0.9, 1.8, 2.5, 2.75],
+    at: far ? s => finStation(sign, s) : finTip(s => finStation(sign, s)), far, wicks: 2, K: far ? 2 : 14, normal: finNormal(sign),
+    spans: far ? [-0.25, 2.75] : [-0.25, 0, 0.9, 1.8, FIN_CUT, 2.75],
     cut: { ...RUDDER, frac: st => 1 - lerp(1.0, 0.62, st.s / 2.75) / chordOf(st) },
     // text reads left to right on both outer faces, so the right fin's sheet is mirrored
     uvUp: (x, y, z) => uvTail(z, span(x, y), sign > 0, false), uvDown: (x, y, z) => uvTail(z, span(x, y), sign < 0, true),
@@ -106,7 +107,7 @@ function fin(sign, far) {
 // Tailplanes are built around their own pivot so they can tilt, and closed at both ends.
 function stabilator(sign, far) {
   const at = taper({ rootLE: [sign * 1.95, 0.02, 6.95], rootTE: [sign * 1.95, 0.02, 10.0], tipLE: [sign * 4.55, 0.02, 9.25], tipTE: [sign * 4.55, 0.02, 10.2], span: 2.6, thick: [0.034, 0.024] });
-  const s = flyingSurface({ at, wicks: far ? 0 : 2, spans: far ? [0, 2.6] : [0, 0.85, 1.75, 2.6], normal: [0, 1, 0], K: far ? 2 : 14, rootWall: true, uvUp: (x, y, z) => uvTop(x, z), uvDown: (x, y, z) => uvBottom(x, z) });
+  const s = flyingSurface({ at: far ? at : stabTip(at), wicks: far ? 0 : 2, spans: far ? [0, 2.6] : [0, 1.1, STAB_CUT, 2.6], normal: [0, 1, 0], K: far ? 2 : 14, rootWall: true, uvUp: (x, y, z) => uvTop(x, z), uvDown: (x, y, z) => uvBottom(x, z) });
   const g = merge(s.fixed);
   g.translate(-sign * STAB_PIVOT.x, -STAB_PIVOT.y, -STAB_PIVOT.z);
   return g;
@@ -167,7 +168,7 @@ export function* detailSteps(opts = {}) {
       skin.push(...fillet({ K: 14, body: BODY, at: h => finStation(s, h), normal: finNormal(s), from: -0.25, r: 0.2, out: 0.24, to: RUDDER.a - 0.03, uvUp: (x, y, z) => uvTop(x, z), uvDown: (x, y, z) => uvTop(x, z) }));
       // short booms that carry the tailplanes past the engines, and a slim rail that finishes each raked wingtip
       const boom = { x: s * 2.0, y: 0.02, rx: 0.34, ry: 0.2, stations: [[4.9, 0.03], [5.7, 0.5], [6.7, 0.95], [7.4, 1], [8.4, 1], [9.3, 1], [9.75, 0.4], [9.86, 0.03]] };
-      skin.push(pod({ ...boom, uvTop, uvBottom }), ...podJoin({ ...boom, body: BODY, inner: s > 0 ? 180 : 0, uv: (x, y, z) => (y > 0.03 ? uvTop : uvBottom)(x, z) }));
+      skin.push(pod({ ...boom, n: 9, uvTop, uvBottom }), ...podJoin({ ...boom, body: BODY, inner: s > 0 ? 180 : 0, uv: (x, y, z) => (y > 0.03 ? uvTop : uvBottom)(x, z) }));
       skin.push(...launcher({ x: s * 6.615, y: -0.124, w: 0.088, h: 0.09, z0: 2.15, z1: 5.12, uv: uvBottom, uvOn: uvTop }));
     }
     // air intakes: deep slanted boxes under the leading-edge extension, each a hand's width off the body, whose trunks
@@ -195,8 +196,8 @@ export function* detailSteps(opts = {}) {
     skin.push(can.fairing);
     dark.push(...probes(BODY, [-8.3]), ...muzzle({ x: GUN.x, y: topY(GUN.z0 + 0.15, GUN.x) + 0.02, z: GUN.z0 + 0.14, r: 0.027, skinY: topY }),
       ...[1, -1].flatMap(s => louvres({ x0: s * (ENGINE_X - 0.3), x1: s * (ENGINE_X + 0.3), z: 5.4, rake: 0.15, skinY: topY })), pitot([0, -0.14, NOSE_Z]), blade(0, topY(1.2, 0), 1.2, 1), blade(0, bottomY(-6.4, 0), -6.4, -1));
-    skin.push(fairing({ x: GUN.x, z0: GUN.z0, z1: GUN.z1, rx: 0.1, ry: 0.06, skinY: topY, uv: uvTop }));          // the gun's blister, on the right shoulder (ANCHORS.gun is its muzzle)
-    if (!GRADE.plain) out.bays = [BAY];
+    skin.push(fairing({ x: GUN.x, z0: GUN.z0, z1: GUN.z1, rx: 0.1, ry: 0.06, skinY: topY, uv: uvTop, n: 6 }));          // the gun's blister, on the right shoulder (ANCHORS.gun is its muzzle)
+    if (!GRADE.plain) { out.bays = [BAY]; const u = underside({ body: BODY, uv: uvBottom }); skin.push(...u.skin); dark.push(...u.dark); }
     Object.assign(out, moving, { frame: can.frame, pilot: c.pilot, seat: c.seat, lights: lightStrips() });
   }
   yield;
