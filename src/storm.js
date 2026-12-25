@@ -146,7 +146,7 @@ void main() {
   float folds = texture2D(uNoise, vec2(vC.x * 0.55 + vC.w * 7.0 + vC.y * 0.05, vC.y * 0.10 + uTime * 0.012 + vC.w)).r;
   float fine = texture2D(uNoise, vec2(vC.x * 2.6 + vC.w * 3.0 + vC.y * 0.12, vC.y * 0.16 + uTime * 0.05)).g;
   float side = 1.0 - smoothstep(0.35, 1.0, abs(vC.x) + (folds - 0.5) * 0.5);
-  float f = folds * 0.7 + fine * 0.3, a = vC.z * side * mix(smoothstep(0.24, 0.66, f), 0.52 + 0.48 * smoothstep(0.30, 0.72, f), vWall.x) * mix(0.6, 1.0, vC.y) * (1.0 - smoothstep(0.72, 1.0, vC.y));
+  float f = folds * 0.7 + fine * 0.3, a = vC.z * side * mix(smoothstep(0.24, 0.66, f), 0.62 + 0.38 * smoothstep(0.30, 0.72, f), vWall.x) * mix(0.6, 1.0, vC.y) * (1.0 - smoothstep(0.72, 1.0, vC.y));
   a *= smoothstep(0.0, mix(0.45, 0.03, min(vWall.y, 1.0)), vC.y);      // (close to, its foot goes over into the spray: no line on the water)
   vec3 to = vWorld - cameraPosition;
   float dist = length(to);
@@ -363,7 +363,7 @@ export class Storm {
         const cx = near(c.x - f.x), cz = near(c.z - f.z), n0 = Math.round((cz * f.dx - cx * f.dz) / GAP) - (WALL >> 1);
         for (let i = 0; i < WALL; i++) {
           const n = n0 + i, h = Math.abs(Math.sin(n * 12.9898) * 43758.5453) % 1, w = this.wall[i], l = f.line - this.side * (500 + 1300 * h), t = (n + 0.5 * h) * GAP;
-          w.x = f.x + f.dx * l - f.dz * t; w.z = f.z + f.dz * l + f.dx * t; w.r = 1150 + 550 * h; w.k = this.share * (0.75 + 0.5 * h);
+          w.x = f.x + f.dx * l - f.dz * t; w.z = f.z + f.dz * l + f.dx * t; w.r = 1150 + 550 * h; w.k = this.share * (0.95 + 0.35 * h);
           w.d = Math.hypot(near(w.x - c.x), near(w.z - c.z)); if (w.d < SEEN) list.push(w);
         }
         list.sort((a, b) => a.d - b.d);

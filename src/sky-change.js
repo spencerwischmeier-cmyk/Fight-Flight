@@ -60,6 +60,8 @@ export function makeSkyChange(o) {
     atmo.sunElevation = el; atmo.sunAzimuth = az; atmo.mieScale = look.mie; atmo.E0 = look.E0;
     atmo.sunTint = look.sunTint; for (let i = 0; i < 3; i++) look.sunTint[i] = (a.sunTint[i] + (b.sunTint[i] - a.sunTint[i]) * w.sun) * left;
     look.disc = (a.disc + (b.disc - a.disc) * w.sun) * left;
+    // (a sun that sinks behind a storm would lay its road on the sea before it shines, or after: no glitter until it is there)
+    if (sunless(a) !== sunless(b)) look.glint *= sunless(a) ? Math.max(1 - smooth(0, 0.18, k), smooth(0.38, 0.85, k)) : Math.max(1 - smooth(0.15, 0.58, k), smooth(0.80, 1, k));
     look.sea[0] = a.sea[0] + (b.sea[0] - a.sea[0]) * k; look.sea[1] = a.sea[1] + (b.sea[1] - a.sea[1]) * smooth(0.2, 0.8, k);
     atmo.sunDir.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)); atmo.sunAz.set(Math.sin(az), -Math.cos(az));
     for (const n in amb) { for (let i = 0; i < 3; i++) amb[n][i] = A[n][i] + (B[n][i] - A[n][i]) * l; atmo[n] = amb[n]; }
