@@ -276,6 +276,15 @@ if (jet) {
     check(`glass (${name}): its shader darkens toward the edge and fades in mist (both changes found their place)`, sh.fragmentShader.includes('gEdge') && sh.fragmentShader.includes('gl_FragColor *= tv') && sh.fragmentShader.includes('uCoat') && !sh.fragmentShader.includes('cl.rgb / max(1.0 - cl.a, 0.25), gl_FragColor.rgb, tv') && !sh.fragmentShader.includes('#include <opaque_fragment>\n#include <opaque_fragment>'));
   }
   check('a tyre is never shiny, and the pilot and seat can glow after dark', jet.mats.tyre.roughness >= 0.9 && jet.mats.tyre.metalness === 0 && jet.mats.tyre.envMapIntensity <= 0.5 && jet.mats.pilot.emissiveIntensity === 1 * (jet.dark ?? 0) && jet.mats.seat.emissive.getHex() > 0);
+  { const { emit } = await import('../src/game.js');
+    // a shot from a rail inside the body opens the weapon bay, a shot from a wingtip does not
+    jet.setStudio(false); jet.setAirframe('sf26', PAINTS[0]); jet.update(1 / 60, flight);
+    const R = jet.model.anchors.rails, wing = R.findIndex(r => !r.bay), inside = R.findIndex(r => r.bay);
+    jet.inputs.bayLeft = 0; emit('rail', wing, 'standard'); const tip = jet.inputs.bayLeft; emit('rail', inside, 'standard'); const bay = jet.inputs.bayLeft;
+    for (let i = 0; i < 20; i++) jet.update(1 / 60, flight);
+    const door = jet.movers.find(m => m.name === 'bayDoorR'), seen = door.mesh.visible; for (let i = 0; i < 90; i++) jet.update(1 / 60, flight);
+    check('a shot from inside opens the weapon bay, one from the wingtip does not, and it shuts by itself', tip === 0 && bay > 0.5 && seen && !door.mesh.visible, JSON.stringify({ tip, bay, seen, after: door.mesh.visible }));
+  }
   const asked = { flap: 1, brake: 1, sweep: 1, pitch: 0.6, roll: -0.6, thrust: 1, gear: 0 };
   for (const id of three) {
     jet.setAirframe(id, PAINTS[0]); jet.setStudio(true); flyOne();

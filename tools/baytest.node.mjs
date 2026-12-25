@@ -6,6 +6,8 @@ import { AIRFRAMES } from '../src/airframes.js';
 import { buildAircraft } from '../src/aircraft/index.js';
 import { skinGrid } from '../src/aircraft/gear.js';
 import { buildStore } from '../src/aircraft/stores.js';
+import { Flight } from '../src/flight.js';
+import { Combat } from '../src/combat.js';
 import { Inputs, mountAircraft, poseMovers } from '../src/jet-mount.js';
 
 let bad = 0, good = 0;
@@ -40,6 +42,15 @@ for (const { id } of AIRFRAMES) {
   const I = new Inputs(), f = { speed: 250 }, at = {};
   for (let i = 0; i <= 150; i++) { if (i === 10) I.openBay(); const x = I.update(1 / 60, f); poseMovers(M, body.movers, x, {}); at[i] = [x.bay, count()]; }
   check(`${id}: a shot opens it within a fifth of a second and it shuts again by itself`, at[9][0] === 0 && at[9][1] === Infinity && at[22][0] > 0.85 && at[22][1] === open.bay && at[120][0] === 0 && at[120][1] === Infinity, JSON.stringify([at[9], at[22], at[120]]));
+}
+// the fight itself: four shots from an SF-26, two off the tips and two out of the bay, let go below its doors
+{
+  const flight = new Flight({ pitch: 0 }), world = { noise: null, cloudAt: () => 0, cloudBetween: () => 0 }, model = buildAircraft('sf26');
+  const C = new Combat({ jet: { model, far: {}, paint: { map: null, orm: null }, scene: new THREE.Scene() }, world, flight }), rails = [], places = [];
+  C.setEnabled(true); C.onEvent = (name, m) => { if (name === 'rail') rails.push(m); if (name === 'launch' && m?.mine) places.push(m.pos.clone().sub(C.player.pos).applyQuaternion(flight.quat.clone().invert())); };
+  for (let k = 0; k < 4; k++) { C.player.rails[0] = C.player.rails[1] = 0; C.fireMissile(); }
+  const from = rails.map(i => model.anchors.rails[i]);
+  check('four shots leave the four rails in turn, each from its own place', rails.join() === '0,1,2,3' && places.length === 4 && places.every((p, k) => p.distanceTo(from[k].leave ?? from[k]) < 0.6), JSON.stringify({ rails, places: places.map(p => p.toArray().map(v => +v.toFixed(2))) }));
 }
 console.log(`wells and bays: ${good} passed, ${bad} failed`);
 process.exit(bad ? 1 : 0);
