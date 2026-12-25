@@ -211,6 +211,8 @@ function* tear(W, whole, s, seed) {
   }
   // what is behind the skin: frames across and stringers along, each a strip of metal with a flange, broken off here and there
   const inHole = (u, v) => { for (let i = 0; i < n; i++) { const p = pts[i], q = pts[(i + 1) % n]; if (p[0] * v - p[1] * u >= 0 && u * q[1] - v * q[0] >= 0) return (q[0] - p[0]) * (v - p[1]) - (q[1] - p[1]) * (u - p[0]) >= 0; } return false; };
+  // (ribs and the insides of plates wear the skin's own colour, from one spot of it: burnt metal was black against black)
+  const RIB = paint(s.r * 0.3, s.r * 0.37);
   const strip = (u0, v0, u1, v1, wide, drop, tall) => {
     const L = Math.hypot(u1 - u0, v1 - v0), du = (u1 - u0) / L, dv = (v1 - v0) / L, m = 8, run = [];
     // (only what is under the hole is built, and a hand's breadth to each side of it)
@@ -219,9 +221,9 @@ function* tear(W, whole, s, seed) {
     const [a, b] = [run[0], run[run.length - 1]], ends = [a, b].map(([u, v]) => { const top = height(u, v), under = through ? skinAt(u, v, false) : null; if (top === null || (through && under === null)) return null; const hi = top - drop, lo = through ? Math.min(hi - 0.02, under + drop) : hi - tall; return { u, v, hi, lo }; });
     const [p, q] = ends; if (!p || !q) return;
     const w = wide / 2, off = (e, k, h) => [e.u - dv * k, e.v + du * k, h];
-    face([off(p, w, p.hi), off(q, w, q.hi), off(q, -w, q.hi), off(p, -w, p.hi)], [0, 0, 1], METAL);
-    if (through) face([off(p, w, p.lo), off(q, w, q.lo), off(q, -w, q.lo), off(p, -w, p.lo)], [0, 0, -1], METAL);
-    for (const side of [0.006, -0.006]) face([off(p, side, p.hi), off(q, side, q.hi), off(q, side, q.lo), off(p, side, p.lo)], [-dv * Math.sign(side), du * Math.sign(side), 0], METAL);
+    face([off(p, w, p.hi), off(q, w, q.hi), off(q, -w, q.hi), off(p, -w, p.hi)], [0, 0, 1], RIB);
+    if (through) face([off(p, w, p.lo), off(q, w, q.lo), off(q, -w, q.lo), off(p, -w, p.lo)], [0, 0, -1], RIB);
+    for (const side of [0.006, -0.006]) face([off(p, side, p.hi), off(q, side, q.hi), off(q, side, q.lo), off(p, side, p.lo)], [-dv * Math.sign(side), du * Math.sign(side), 0], RIB);
   };
   if (s.kind !== 'tip') {
     const r = s.r, K = s.kind === 'bite' ? 1 : r > 0.45 ? 4 : r > 0.33 ? 3 : 2;
@@ -231,7 +233,7 @@ function* tear(W, whole, s, seed) {
   } else for (const u of [-0.55, -0.2, 0.15, 0.5]) {      // (a fin's ribs stand up out of the break)
     const L = s.long * 0.8, base = [...cuts].filter(c => c[3]).map(c => flat(c[0])).sort((a, b) => Math.abs(a[0] - u * L) - Math.abs(b[0] - u * L))[0]; if (!base) continue;
     const up = Math.sign(base[1]) * -1, h = base[2] - 0.015, tall = 0.1 + 0.12 * rnd(), w = 0.02;
-    for (const d of [1, -1]) face([[base[0] - w, base[1], h - (d < 0 ? 0.02 : 0)], [base[0] + w, base[1], h - (d < 0 ? 0.02 : 0)], [base[0] + w * 0.6 + 0.03, base[1] + up * tall, h - (d < 0 ? 0.02 : 0.01)]], [0, 0, d], METAL);
+    for (const d of [1, -1]) face([[base[0] - w, base[1], h - (d < 0 ? 0.02 : 0)], [base[0] + w, base[1], h - (d < 0 ? 0.02 : 0)], [base[0] + w * 0.6 + 0.03, base[1] + up * tall, h - (d < 0 ? 0.02 : 0.01)]], [0, 0, d], RIB);
   }
 
   yield;
@@ -244,11 +246,11 @@ function* tear(W, whole, s, seed) {
       if (++work % 40 === 0) yield;
       const f = [0, 1, 2].map(k => flat(lost[t + k])), q = f.map(swing), k = q[0][3], w = [0, edge * Math.sin(k), Math.cos(k)];
       face(q.map(p => p.slice(0, 3)), w, [0, 1, 2].map(k2 => [W.at(lost[t + k2], 6), W.at(lost[t + k2], 7)]));
-      face(q.map(p => [p[0], p[1] - w[1] * 0.012, p[2] - w[2] * 0.012]), [0, -w[1], -w[2]], METAL);
+      face(q.map(p => [p[0], p[1] - w[1] * 0.012, p[2] - w[2] * 0.012]), [0, -w[1], -w[2]], RIB);
     }
     for (const u of [-0.5, 0.5]) {
       const c = [0.08, 0.92].map(e => swing([u * s.r, hinge - edge * e * 1.24 * s.r, H(u * s.r)])), k = c[0][3], w = [0, edge * Math.sin(k), Math.cos(k)];
-      for (const d of [-0.02, 0.02]) face([[c[0][0] + d, c[0][1] - w[1] * 0.012, c[0][2] - w[2] * 0.012], [c[1][0] + d, c[1][1] - w[1] * 0.012, c[1][2] - w[2] * 0.012], [c[1][0], c[1][1] - w[1] * 0.05, c[1][2] - w[2] * 0.05], [c[0][0], c[0][1] - w[1] * 0.05, c[0][2] - w[2] * 0.05]], [Math.sign(d), -w[1] * 0.4, -w[2] * 0.4], METAL);
+      for (const d of [-0.02, 0.02]) face([[c[0][0] + d, c[0][1] - w[1] * 0.012, c[0][2] - w[2] * 0.012], [c[1][0] + d, c[1][1] - w[1] * 0.012, c[1][2] - w[2] * 0.012], [c[1][0], c[1][1] - w[1] * 0.05, c[1][2] - w[2] * 0.05], [c[0][0], c[0][1] - w[1] * 0.05, c[0][2] - w[2] * 0.05]], [Math.sign(d), -w[1] * 0.4, -w[2] * 0.4], RIB);
     }
     return join(far, out);
   }

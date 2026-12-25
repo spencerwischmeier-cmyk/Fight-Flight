@@ -26,7 +26,7 @@ nine standing on their wheels).
 - How: the skin is cut in memory about 1.5 s into the first flight of an aircraft, about a millisecond at a time. That gives one triangle
   list a stage; new corners go to the end of the piece's own. A stage is another list in the same mesh, filled up with triangles of no
   size, so `userData.open` and the draw range go on working. No draw call, no material, no texture. +1,500 to 3,100 triangles at stage 3.
-- The torn metal wears the sheet's burnt-metal patch, the insides the black one. A new aircraft needs a line in the plan; without one it stays whole.
+- Torn edges wear the sheet's burnt-metal patch, the insides the black one, ribs and the backs of plates one spot of the skin's own colour. A new aircraft needs a line in the plan; without one it stays whole.
 - See it: `node tools/softview.mjs shots/x.png rear sf26 '{"hurt":3}'`, or one place close up: `'{"hurt":3,"spot":6}'`. Test: `tools/hurttest.node.mjs`.
 
 **The pilot**: the visor is a smoked mirror (it glints as the head turns), the neck reaches 57 degrees to the side and 34 up, and the seat has
