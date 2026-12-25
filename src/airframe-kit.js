@@ -142,7 +142,15 @@ export function fuselage(body, { rings = 60, cols = 29, bias = 1.25, uvTop, uvBo
   // show no facets, and a fillet that ends on the skin takes over its light without a line)
   for (const [i, sheet] of g.entries()) {
     const P = sheet.attributes.position, N = sheet.attributes.normal;
-    for (let r = 0; r <= rings; r++) for (let c = 0; c < cols; c++) { const k = r * cols + c, n = bodyNormal(body, P.getZ(k), (i ? -1 : 1) * Math.PI * (1 - c / (cols - 1)), !i); N.setXYZ(k, n[0], n[1], n[2]); }
+    const h = 2e-3, d = 4e-3, side = i ? -1 : 1;
+    for (let r = 0; r <= rings; r++) {
+      const z = P.getZ(r * cols), dz = r < rings ? d : -d;
+      for (let c = 0; c < cols; c++) {
+        // (from the point itself and one step each way, inward from an edge: half the sums of bodyNormal, and the same answer)
+        const k = r * cols + c, a = clamp(Math.PI * (1 - c / (cols - 1)), 1.5 * h, Math.PI - 1.5 * h), w = c * 2 < cols ? -h : h, p = sectionPoint(body, z, side * a), q = sectionPoint(body, z, side * (a + w)), t = sectionPoint(body, z + dz, side * a);
+        const n = unit3(cross3([t[0] - p[0], t[1] - p[1], t[2] - p[2]], [p[0] - q[0], p[1] - q[1], 0])), f = Math.sign(dz) * Math.sign(w) * side; N.setXYZ(k, n[0] * f, n[1] * f, n[2] * f);
+      }
+    }
   }
   const z = body.tailZ, w = body.fus(z).w, lo = [[], []], hi = [[], []], cy = pipes ? pipes.y : 0;
   for (let c = 0; c < capCols; c++) {
@@ -197,12 +205,12 @@ export function fillet({ body, at, normal, from, to = 99, skinAt = null, own: ow
       if (!inside(P(from, c))) return null;
       let a = from, b = from; while (b < from + limit && inside(P(b, c))) { a = b; b += 0.12; }
       if (b >= from + limit) return null;
-      for (let i = 0; i < 13; i++) { const m = (a + b) / 2; if (inside(P(m, c))) a = m; else b = m; }
+      for (let i = 0; i < 10; i++) { const m = (a + b) / 2; if (inside(P(m, c))) a = m; else b = m; }
       return a;
     };
     // the stretch of the chord that has a join at all
     let c0 = null, c1 = null; const Q = 24;
-    for (let i = 0; i <= Q; i++) { const c = i / Q * 0.998; if (join(c) !== null) { if (c0 === null) c0 = c; c1 = c; } else if (c0 !== null) break; }
+    for (let i = 0; i <= Q; i++) { const c = i / Q * 0.998; if (inside(P(from, c)) && !inside(P(from + limit, c))) { if (c0 === null) c0 = c; c1 = c; } else if (c0 !== null) break; }
     if (c0 === null || c1 - c0 < 0.1) continue;
     // (the lines across it are the wing's own, `K` as in flyingSurface: its edge then lies on the wing's edges and never
     // cuts in and out of them)
