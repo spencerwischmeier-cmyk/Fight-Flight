@@ -18,7 +18,7 @@ const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t
 export const MORROW = { y: 19, run: { x0: 6, z0: 146, x1: -26.94, z1: -62 }, runHalfWidth: 13, cat: { x: 9, z: -44, end: { x: 9, z: -146 } }, wires: [104, 92, 80, 68], length: 300 };
 export const SHIP = {
   out: 2800, again: 1900,        // metres before the aiming point that he begins at, and begins again at
-  slope: 3.9 * DEG, from: 100, ref: 0.86, near: 170, flat: true, wide: 13,
+  slope: 3.9 * DEG, from: 90, ref: 0.86, near: 170, flat: true, wide: 13,
   rings: [1800, 1050, 480], ringR: [46, 34, 22],
   stop: 92,                      // metres from the wire to standing still
   pay: 150,                      // the same as on land: a third each for speed, line and which wire
@@ -134,13 +134,15 @@ export class DeckApproach extends Approach {
 // ---- the picture on deck once he is aboard
 const AT = new THREE.Vector3(), P = new THREE.Vector3();
 const spot = (W, u, v, h, out) => out.set(W.x + W.dx * u + W.rx * v, W.y + h, W.z + W.dz * u + W.rz * v);
+// How far on along the run the first of them stands: a little past where he comes down, but short of the aircraft parked at her port edge.
+export const besideWires = (W, u) => Math.min(u + 24, 88 - W.half);
 // From the port edge of the deck as he comes in over the wires, then from close ahead as the wire stops him. Returns which of the two.
 export function trapLook(A, f, camera, aspect, size, lens = 1) {
   const W = A.way, late = A.caught && A.since > A.caught + 1.35, wire = W.wires[Math.max(0, A.wire)] - W.half;
   let fov;
   AT.copy(f.pos);
   if (!late) {
-    const up = aspect < 1; spot(W, A.touchU + 46, -(W.wide + (up ? 17 : 5)), up ? 3 : 1.9, camera.position); AT.y -= 0.5;      // (upright it stands further off, so that he is whole as he goes by)
+    const up = aspect < 1; spot(W, besideWires(W, A.touchU), -(W.wide + (up ? 17 : 5)), up ? 3 : 1.9, camera.position); AT.y -= 0.5;      // (upright it stands further off, so that he is whole as he goes by)
     fov = clamp(2 * Math.atan(size.length * Math.max(0.6, 0.85 / aspect) / Math.max(10, camera.position.distanceTo(AT))) / DEG, 16, 80);
   } else {
     const stop = wire + W.hook + SHIP.stop, t = A.since - A.caught - 1.35;

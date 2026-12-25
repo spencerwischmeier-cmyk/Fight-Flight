@@ -13,7 +13,7 @@ import { WORLD } from './textures.js';
 import { keep, giveBack } from './takeoff.js';
 import { Tape, listen, RATE, N, JETS, FOES, SHOTS, SURFACE, SF, PF, FF, RF, EV, HOW } from './tape.js';
 import { wheelSmoke, lookFrom } from './landing.js';
-import { deckWay } from './deck.js';
+import { deckWay, besideWires } from './deck.js';
 import { Gates } from './mission-gates.js';
 import { COURSES } from './mission-proving.js';
 
@@ -506,7 +506,7 @@ export class Reel {
       this._ahead(here ? T - this.t : 2.4, _a); this._ahead(here ? T - this.t - 0.5 : 1.9, _b); _c.subVectors(_a, _b).setY(0); if (_c.lengthSq() < 1) _c.copy(f.path).setY(0); _c.normalize();
       if (ship) {
         ship.follow(); if (!here) this._ahead(7, _a);
-        const u = here ? 46 : (S?.length ?? 16) * 0.5 + (this.aspect < 1 ? 18 : 13), v = here ? -(ship.wide + 5) : -6;
+        const touch = (_a.x - ship.x) * ship.dx + (_a.z - ship.z) * ship.dz, u = here ? besideWires(ship, touch) - touch : (S?.length ?? 16) * 0.5 + (this.aspect < 1 ? 18 : 13), v = here ? -(ship.wide + 5) : -6;
         this.cam.set(_a.x + ship.dx * u + ship.rx * v, ship.y + 1.9, _a.z + ship.dz * u + ship.rz * v);
         return;
       }
@@ -613,7 +613,7 @@ export function makeReplay(o) {
   };
   const reel = new Reel({
     flight: o.flight, combat, jet: o.jet, tape, heightAt: (x, z) => game.scenery?.heightAt?.(x, z) ?? 0, cloudy: (a, b) => world.cloudBetween?.(a, b) ?? 0, sun: () => game.atmo?.sunDir, sound: hear,
-    onCut: v => { world.reset = true; put(word, VIEWS[v] ?? ''); },
+    onCut: v => { world.reset = true; put(word, v === 'edge' && tape.trap ? 'Deck' : VIEWS[v] ?? ''); },
     onEnd: why => {
       world.reset = true;
       document.body.classList.remove('replay'); if (layer) layer.hidden = true;
