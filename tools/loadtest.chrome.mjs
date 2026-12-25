@@ -30,7 +30,7 @@ const server = http2.createSecureServer({ key: fs.readFileSync(key), cert: fs.re
 await new Promise(r => server.listen(0, r));
 const port = server.address().port, to = `127.0.0.1:${port}`;
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-certificate-errors', '--autoplay-policy=no-user-gesture-required', '--no-proxy-server', `--host-resolver-rules=MAP cdn.jsdelivr.net ${to}, MAP fonts.googleapis.com ${to}, MAP fonts.gstatic.com ${to}`] });
-process.on('unhandledRejection', async e => { console.log('errors: 1', String(e).slice(0, 300)); await browser.close().catch(() => {}); process.exit(1); });
+process.on('uncaughtException', async e => { console.log('errors: 1', String(e).slice(0, 300), `(${log.length} requests answered, the last at ${Math.round(log.at(-1)?.t ?? 0)} ms: ${log.slice(-3).map(r => r.url).join(' ')})`); await browser.close().catch(() => {}); process.exit(1); });
 const page = await browser.newPage(); let errors = 0;
 await page.setViewport({ width: 667, height: 375, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
 page.on('pageerror', e => { errors++; console.log('[pageerror]', String(e).slice(0, 400)); });
