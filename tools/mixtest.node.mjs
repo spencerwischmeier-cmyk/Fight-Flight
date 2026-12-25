@@ -62,6 +62,12 @@ const F = x => x.toFixed(1);
   check('Radio voices: Full, Less (no small talk from the enemy), Off', less.join() === 'less,false,true' && none.join() === '0,false' && s.voicesAre === '1', `${less} ${none}`);
 }
 {
+  // the alarm comes from the side the missile is on
+  const { chip } = await fly({ secs: 3, script: [], setup: (s, w) => { w.each = (_, __, t) => { if (t > 0.5 && !w.combat.missiles.length) w.combat.missiles.push({ alive: true, mine: false, age: 1, target: { isPlayer: true }, pos: v3(1800, 2000, w.flight.pos.z + 600) }); }; } });
+  const t = cut(chip.take('tone'), 1, 2.5), e = x => x.reduce((a, b) => a + b * b, 0);
+  check('the alarm is heard from the side the missile is on', e(t.R) > e(t.L) * 4, `right ${e(t.R).toFixed(0)}, left ${e(t.L).toFixed(0)}`);
+}
+{
   // two minutes: the desk stays the size it is
   const { chip } = await fly({ secs: 14, view: 'cockpit', script: [[2, 'on', (s, w) => { w.flight.boost = 1; }], [5, 'off', (s, w) => { w.flight.boost = 0; }], [8, 'pull', (s, w) => { w.flight.g = 7; w.flight.aoa = 0.3; w.flight.buffet = 0.6; }]] });
   check('sources let go when they have been heard', chip.live.size < 16, `${chip.live.size} playing at the end, ${chip.started} started`);

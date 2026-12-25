@@ -103,6 +103,17 @@ check('...and with the jet shot down', Object.values(s.loopState()).every(l => l
   check('none of them behind the title', title.every(x => x === 0));
 }
 
+// ---- falling water (round 11): by the scenery's word for how near; and the loops still to be recorded join by themselves
+{
+  const had = { ...SFX }; for (const [k, f] of [['waterfall', 'waterfall-1'], ['buffetLoop', 'buffetloop-1'], ['cabinLoop', 'cabinloop-1']]) SFX[k] ??= { gain: 0.5, files: [f], loop: true };
+  const w = make(); tag(w); for (const k of ['waterfall', 'buffetLoop', 'cabinLoop']) w.buffers.set(SFX[k].files[0], { duration: D });
+  const run = (falls, view = 'chase', buffet = 0) => { for (let t = 0; t < 1.5; t += 0.05) { now += 0.05; w._engineUpdate({ flight: flight({ buffet }), started: true, view, dead: false, scenery: { falls }, combat: {} }); } const L = w.loopState(); return [L.falls.level, L.shudder.level, L.cabinAir.level]; };
+  const none = run(undefined), list = run([1, 2]), near = run(1), half = run(0.5), seat = run(0, 'cockpit', 0.7);
+  check('falling water: silent with no word from the scenery, louder the nearer', none[0] === 0 && list[0] === 0 && near[0] > 0.8 && half[0] > 0 && half[0] < near[0] / 2, `${none[0]} ${half[0]} ${near[0]}`);
+  check('a loop asked for joins the desk once it is in the list: the shudder with the buffet, the cabin\'s air from the seat only', seat[1] > 0.5 && seat[2] === 1 && near[1] === 0 && near[2] === 0, seat.join(' '));
+  for (const k of ['waterfall', 'buffetLoop', 'cabinLoop']) if (!had[k]) delete SFX[k];
+}
+
 // ---- each aircraft its own loop from the seat
 check('a twin gets the twin, a single the small single, an early jet the early turbojet', insideLoopFor({ engines: 2 }) === 'engineLoop' && insideLoopFor({ engines: 1 }) === 'engineSmallLoop' && insideLoopFor({ engines: 1 }, { old: true }) === 'engineOldLoop' && insideLoopFor({ engines: 2, kind: 'Early jet' }) === 'engineOldLoop' && insideLoopFor({ engines: 1, age: 1954 }) === 'engineOldLoop' && insideLoopFor(null) === 'engineLoop');
 // ---- and from outside (round 7): the same three kinds, recorded from behind; the hangar's `era` decides when it is there

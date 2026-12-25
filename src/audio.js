@@ -23,14 +23,14 @@ const TRIM = { gun: 2.3, gunHeavy: 4.5, launch: 1.15, hit: 1.6, hits: 1.9, graze
   fuelBlast: 1.35, creak: 1.4, breath: 0.8, rattle: 2.2, brakeOut: 2.4, thunderFar: 1.3, thunderNear: 1.4, bombDrop: 1.6, burner: 1.5, burnerLight: 1.3, gearUp: 2, motorLight: 1.5,
   hullGroan: 1.6, beamStart: 1.5, skim: 1.15, medal: 1.2, buy: 2.2, gate: 3.2, gateFlat: 3.2, switch: 2.8, 'ui-move': 2.4, 'ui-back': 2.8 };
 const WITH = { fuelBlast: ['boomA', 0.9], bigBoom: ['boomA', 0.8] };      // all of it too low for a phone's loudspeaker to play: a crack goes on top
-const LOOP = { inside: 0.85, outside: 0.62, burner: 1.15, wind: 0.95, rain: 0.8, storm: 2.2, fortress: 2.2, falls: 1 };      // the recorded loops against each other
+const LOOP = { inside: 0.85, outside: 0.62, burner: 1.15, wind: 0.95, rain: 0.8, storm: 2.2, fortress: 2.2, falls: 1, cabinAir: 0.6, shudder: 1, tear: 0.8, spray: 0.9, hangar: 0.7, gorge: 0.8 };      // the recorded loops against each other
 // How far each thing steps back: [music, engine and air, one-shots, the radio] while a voice speaks, while a missile
 // is coming in, both at once, and while the cockpit's own voice speaks. Down in a twentieth of a second; held a moment
 // after the last word, then up over a second or so, so that a string of lines is one step back and not a pumping.
 const STEP = { none: [1, 1, 1, 1], talk: [0.42, 0.5, 0.9, 1], alarm: [0.62, 0.6, 1, 0.9], both: [0.38, 0.42, 0.9, 0.9], cockpit: [0.4, 0.42, 0.7, 0.5] };
 const DOWN = 0.05, UP = 0.45, HOLD = 0.45;
 const SMALL = new Set(['eEngage', 'eLock', 'eHit', 'eDown', 'eFox', 'eTaunt', 'eFast', 'wFox', 'wNice', 'cloud', 'miss']);      // what is left out with the radio set to Less
-const PASSING = new Set(['flyby', 'pass', 'missilePass']);      // recordings of something going by: where in each it is loudest is found when it loads
+const PASSING = new Set(['flyby', 'pass', 'missilePass', 'flybyHeavy']);      // recordings of something going by: where in each it is loudest is found when it loads
 const SOUND = 330;                           // metres a second, for the pitch of what goes past
 // The recorded loops (round 6): each is two sources that cross-fade over FADE seconds, the next one booked up to
 // AHEAD seconds before it is due, on the sound chip's own clock (so a slow frame never leaves a gap).
@@ -164,6 +164,7 @@ export class Sound {
     this.cabin.connect(this.effects);
     const toneCut = this._filter('lowpass', 4200, 0.5);
     toneCut.connect(this.effects);
+    this.from = c.createStereoPanner ? c.createStereoPanner() : null;      // the missile alarm is heard from the side the missile is on
     // engine: what is heard from outside, through the canopy; seat: what is in here with the pilot (the recording made
     // from the seat, the air on the glass, the mask), which no canopy dulls
     this.bus = { engine: this._gain(ENGINE), seat: this._gain(ENGINE), fx: this._gain(FX), tone: this._gain(0.7), voice: this._gain(this.level.voices ? 1 : 0), music: this._gain(0) };
@@ -173,7 +174,7 @@ export class Sound {
     const crush = c.createWaveShaper(); crush.curve = ceiling(1 / FX);
     this.bus.fx.connect(crush); this.fxOut = crush;
     this.bus.engine.connect(this.cabin); crush.connect(this.cabin); this.bus.seat.connect(this.effects);
-    this.bus.tone.connect(toneCut);
+    this.bus.tone.connect(toneCut); this.from?.connect(this.bus.tone);
     this.bus.voice.connect(this.master); this.bus.music.connect(this.master);
     const n = Math.floor(c.sampleRate * 2.5), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
@@ -233,7 +234,9 @@ export class Sound {
     this.loops = { inside: mk(this.loopInside), outside: mk(this.loopOutside ?? 'engineOutLoop'), burner: mk('burnerLoop'), wind: mk('windLoop'),
       rain: mk('rainLoop'), storm: mk('stormLoop'), fortress: mk('fortressLoop'),      // (the weather, and the great engines of a flying fortress near by)
       falls: mk('waterfall') };                                                        // (falling water near by: silent until it is recorded and the scenery says how near)
-    for (const k in this.loops) { this.loops[k].trim = LOOP[k]; if (k !== 'outside' && k !== 'burner') this.loops[k].out.connect(k === 'inside' || k === 'wind' ? this.bus.seat : this.bus.engine); }
+    // (asked for in docs/SOUND.md; each joins the desk by itself on the day it is in src/sounds.js, and costs nothing until then)
+    for (const [k, name] of Object.entries({ cabinAir: 'cabinLoop', shudder: 'buffetLoop', tear: 'tearLoop', spray: 'sprayLoop', hangar: 'hangarLoop', gorge: 'gorgeLoop' })) if (SFX[name]) this.loops[k] = mk(name);
+    for (const k in this.loops) { this.loops[k].trim = LOOP[k]; if (k !== 'outside' && k !== 'burner') this.loops[k].out.connect(k === 'inside' || k === 'wind' || k === 'cabinAir' || k === 'shudder' ? this.bus.seat : this.bus.engine); }
     // The engine from outside is wide: the recording straight, and again a few thousandths of a second late, once
     // on each side. (Six nodes, always the same ones.)
     const c = this.ctx, mix = this.wide = this._gain(1);
@@ -338,9 +341,9 @@ export class Sound {
     // from the seat: the instruments' hum, and a quiet breath in the mask every four seconds, quicker under load
     // (a long hard pull has its own recorded breath: update)
     const seat = inside && s.started && !s.dead ? 1 : 0;
-    set(E.hum.gain, seat * 0.011);
+    set(E.hum.gain, SFX.cabinLoop ? 0 : seat * 0.011);
     if (seat && this.clock >= (this.maskAt ?? 0) && (f.strain ?? 0) < 0.2) {
-      const load = clamp(((f.g ?? 1) - 1) / 5, 0, 1), beat = 4.2 - 1.8 * load, g = E.mask.gain, k = 0.08 + 0.05 * load;
+      const load = clamp(((f.g ?? 1) - 1) / 5, 0, 1), beat = 4.2 - 1.8 * load, own = SFX.breathCalm && this.play('breathCalm', { gain: 0.8 + 0.4 * load, dry: true }), g = E.mask.gain, k = own ? 0 : 0.08 + 0.05 * load;
       this.maskAt = this.clock + beat;
       g.setTargetAtTime(k, t, 0.22); g.setTargetAtTime(0, t + beat * 0.27, 0.12);                          // in...
       g.setTargetAtTime(k * 0.6, t + beat * 0.45, 0.1); g.setTargetAtTime(0, t + beat * 0.62, 0.25);        // ...and out
@@ -364,6 +367,12 @@ export class Sound {
       this._loop(L.fortress, out * far * far * (inside ? 0.8 : 1), 0.97 + 0.05 * far, t);
       // falling water: the scenery's word for how near, 0 to 1
       const falls = typeof W?.falls === 'number' ? clamp(W.falls, 0, 1) : 0;
+      if (L.cabinAir) this._loop(L.cabinAir, fly * (inside ? 1 : 0), 1, t);
+      if (L.shudder) this._loop(L.shudder, fly * buffet, 0.95 + 0.1 * buffet, t);
+      if (L.tear) this._loop(L.tear, fly * slide * clamp(v * 1.3, 0, 1), 0.95 + 0.1 * slide, t);
+      if (L.spray) this._loop(L.spray, fly * (f.low ?? 0) * (this.overSea ? 1 : 0), 1, t);
+      if (L.gorge) this._loop(L.gorge, fly * (this.chatter.gorgeT > 0 ? 1 : 0), 1, t);
+      if (L.hangar) this._loop(L.hangar, this.scene === 'hangar' && !s.started && this.level.effects ? 1 : 0, 1, t);
       this._loop(L.falls, SFX.waterfall ? out * falls * falls * (inside ? 0.7 : 1) : 0, 1, t);
     }
   }
@@ -399,8 +408,8 @@ export class Sound {
     let node = src;
     if (cut < 18000) { const f = this._filter('lowpass', cut, 0.5); node.connect(f); node = f; }
     node.connect(g);
-    let side = null;
-    if ((pan || o.of) && c.createStereoPanner) { side = c.createStereoPanner(); side.pan.value = pan; g.connect(side); side.connect(this.bus.fx); } else g.connect(this.bus.fx);
+    let side = null; const into = o.dry ? this.bus.seat : this.bus.fx;      // (dry: in here with the pilot, not out past the canopy)
+    if ((pan || o.of) && c.createStereoPanner) { side = c.createStereoPanner(); side.pan.value = pan; g.connect(side); side.connect(into); } else g.connect(into);
     // something going by (o.of: it, with a `pos` that moves; o.due: seconds until it is closest): begun so that the
     // recording is at its loudest as the thing is at its nearest, then followed across the sky by _follow
     if (o.of && side) {
@@ -460,6 +469,10 @@ export class Sound {
   boom(pos, size = 1) {
     const both = this.clock - this.boomAt > 0.08;         // a missile hit and the kill it makes go off together: one crack is enough
     this.boomAt = this.clock;
+    // (a blast far off is a dull roll and one right beside the jet throws bits at it: each has its own recording once it is made)
+    const d = pos ? Math.hypot(pos.x - this.ear.x, pos.y - this.ear.y, pos.z - this.ear.z) : 1e9;
+    if (d > 1900 && SFX.boomFar && this.play('boomFar', { pos, gain: 1.4 * size, ref: 2400, lag: 1 })) return;
+    if (both && d < 170 && SFX.debris) this.play('debris', { gain: 1.1 - d / 300, delay: 0.12 });
     if (both) this.play('boomA', { pos, gain: 2 * size, ref: 1000, lag: 1 });
     this.play('boomB', { pos, gain: 2.2 * size, ref: 1200, lag: 1, delay: 0.02 });
   }
@@ -856,6 +869,7 @@ export class Sound {
           this.say('eKill', { pri: 2, wait: 2.8, ttl: 5, chance: 0.7, every: 3 });
         } else {
           this.say('hit', { pri: 7, every: 4, wait: 0.3, ttl: 2 });
+          if (a >= 66 && SFX.masterAlarm) this.play('masterAlarm', { gain: 1, dry: true, delay: 0.25 });
           if (a >= 66) { this.say('bDamage', { pri: 5, every: 10, wait: 0.9, ttl: 3 }); this.say('critical', { pri: 6, every: 20, wait: 2.6, ttl: 5 }); }
         }
         break;
@@ -864,6 +878,7 @@ export class Sound {
         if (b === 'friend') break;
         // (nobody bails out of a ship on the radio, and its count is not the jets': no "last one" from it)
         if (b === 'ship') { this.say('kill', { pri: 5, every: 1.5, wait: 0.9, ttl: 3.5 }); break; }
+        if (SFX.killTick) this.play('killTick', { gain: 1, dry: true });
         this.say('eDown', { pri: 3, every: 5, chance: 0.45, ttl: 1.2 });
         if (!(b === 'gun' && this.say('gunkill', { pri: 5, every: 9, wait: 0.9, ttl: 3.5 }))) this.say('kill', { pri: 5, every: 1.5, wait: 0.9, ttl: 3.5 });
         if (a === 1) this.say('last', { pri: 3, every: 30, wait: 3.2, ttl: 6 });
@@ -889,11 +904,12 @@ export class Sound {
   _goingBy(e, dx, dy, dz, d, dt, gain) {
     if (d > 1700) { e.hearAt = undefined; return; }
     const due = this._passes(e, dx, dy, dz, dt, 0.9, 380);
-    if (due >= 0 && !(e.heardAt > this.clock)) { e.heardAt = this.clock + 5; this.play('flyby', { pos: e.pos, gain, ref: 900, of: e, due }); }
+    if (due >= 0 && !(e.heardAt > this.clock)) { e.heardAt = this.clock + 5; this.play((e.kind === 'heavy' || e.kind === 'gunship' || e.aircraft === 'transport') && SFX.flybyHeavy ? 'flybyHeavy' : 'flyby', { pos: e.pos, gain, ref: 900, of: e, due }); }
   }
 
   _gunStop() {
     const g = this.gun;
+    if (g.voice && SFX.gunTail) this.play('gunTail', { gain: 1 });      // the last rounds rolling away
     if (g.voice) { g.voice.gain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.025); try { g.voice.src.stop(this.ctx.currentTime + 0.15); } catch (e) { /* ended already */ } g.voice = null; }
     g.next = 0;
   }
@@ -931,7 +947,7 @@ export class Sound {
       this.play('creak', { gain: clamp(0.5 + (G - 5) * 0.14, 0.5, 1.1), vary: 0.12 });
     }
     this.gPrev = G;
-    if (!dead && (f.strain ?? 0) > 0.22 && this.clock >= this.breathAt) { this.breathAt = this.clock + 2.3; this.play('breath', { gain: clamp(0.5 + f.strain * 0.6, 0.5, 1.1) }); }
+    if (!dead && (f.strain ?? 0) > 0.22 && this.clock >= this.breathAt) { this.breathAt = this.clock + 2.3; this.play('breath', { gain: clamp(0.5 + f.strain * 0.6, 0.5, 1.1), dry: true }); }
     // (two effects asked for and not recorded yet: each plays by itself once it is in src/sounds.js. `brakeOut`,
     // the air brake opening into the airflow; `rattle`, the cockpit's fittings rattling low over the sea at speed)
     const brake = f.brake ?? 0;
@@ -956,17 +972,17 @@ export class Sound {
     T.wasLocked = cb.locked;
 
     // missile warning: a two-tone alarm, quicker as it closes
-    let near = 1e9;
+    let near = 1e9, side = 0;
     for (const ms of cb.missiles) {
       if (!ms.alive || ms.mine) continue;
       const mx = ms.pos.x - f.pos.x, my = ms.pos.y - f.pos.y, mz = ms.pos.z - f.pos.z, d = Math.hypot(mx, my, mz);
-      if (ms.target && ms.target.isPlayer) near = Math.min(near, d);
+      if (ms.target && ms.target.isPlayer && d < near) { near = d; side = (mx * this.ear.rx + my * this.ear.ry + mz * this.ear.rz) / (d || 1); }
       const due = ms.age > 0.3 && d < 1400 ? this._passes(ms, mx, my, mz, dt, 0.9, 130) : -1;      // one going by, or about to
       if (due >= 0 && !(ms.heardAt > this.clock)) { ms.heardAt = this.clock + 4; this.play(this.buffers.has(SFX.missilePass?.files[0]) ? 'missilePass' : 'pass', { pos: ms.pos, gain: 1.1, ref: 700, of: ms, due }); }
     }
     if (near < 1e9 && !dead) {
       T.warn -= dt;
-      if (T.warn <= 0) { T.flip = !T.flip; const every = clamp(near / 6000, 0.09, 0.3); this.beep(T.flip ? 980 : 740, every * 0.8, 0.26, 'square'); T.warn = every; this._note('tone', 'missile'); }
+      if (T.warn <= 0) { T.flip = !T.flip; const every = clamp(near / 6000, 0.09, 0.3); this.from?.pan.setTargetAtTime(clamp(side * 1.1, -0.85, 0.85), c.currentTime, 0.03); this.beep(T.flip ? 980 : 740, every * 0.8, 0.34, 'square', 0, 0, this.from); T.warn = every; this._note('tone', 'missile'); }
       if (near < 900) this.say('bMissile', { pri: 6, every: 2.5, ttl: 1 });
     } else T.warn = 0;
     this._duck(near < 1e9 && !dead);
@@ -996,7 +1012,8 @@ export class Sound {
 
     // the ground going past close: over the top of a ridge, or under one of the gorge's arches
     if (!dead && f.speed > 160) {
-      const ground = f.pos.y - (f.agl ?? 1e9), rise = dt > 0 ? (ground - (this.ground ?? ground)) / dt : 0, close = f.agl < 110 && ground > 12;
+      const ground = f.pos.y - (f.agl ?? 1e9); this.overSea = ground < 3;
+      const rise = dt > 0 ? (ground - (this.ground ?? ground)) / dt : 0, close = f.agl < 110 && ground > 12;
       let by = close && this.rising > 25 && rise < 5 ? 1 - f.agl / 130 : 0;
       this.rising = close ? Math.max(rise, (this.rising ?? 0) * 0.94) : 0; this.ground = ground;
       const arches = this.chatter.gorgeT > 0 ? s.scenery?.gorge?.arches : null;
