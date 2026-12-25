@@ -2,7 +2,7 @@
 // for word into a small program (tools/skysoft.h knows the GLSL they use) and draws staged views, a few seconds each.
 // No land, no aircraft, no bloom. Also counts texture reads a pixel, the fairest measure of a pass's cost there is here.
 // usage: node tools/skysoft.mjs '<json array of views>' [another copy of shaders.js, to draw the same with]
-//   a view: { out, sky, pos: [x, y, z], hdg, pitch (degrees), fov, w, h, frames (blended: 6), q ('smooth', or a rung of the governor's ladder), t (seconds), inside (0 to 1: start in the nearest cloud at least so thick), cloud (over the preset's), look (over the preset),
+//   a view: { out, sky, pos: [x, y, z], hdg, pitch (degrees), fov, w, h, frames (blended: 6; first: the number of the first, for another throw of the grain), q ('smooth', or a rung of the governor's ladder), t (seconds), inside (0 to 1: start in the nearest cloud at least so thick), cloud (over the preset's), look (over the preset),
 //     turn: { to, k (0 to 1), long (seconds: 40), way (degrees: where the player was heading when it began), start: [x, z] } one sky on its way to another (no rain drawn) }
 import fs from 'node:fs';
 import path from 'node:path';
@@ -42,23 +42,23 @@ static Tex *load(const char *f) { std::string k = f; if (TX.count(k)) return TX[
 static void noise(int size, int kind, const char *f) { FILE *p = fopen(f, "wb"); int hd[5] = { size, size, size, 0, 2 }; fwrite(hd, 4, 5, p); noise3::uKind = kind; for (int z = 0; z < size; z++) for (int y = 0; y < size; y++) for (int x = 0; x < size; x++) { noise3::uZ = (z + .5f) / size; noise3::vUv = V2((x + .5f) / size, (y + .5f) / size); noise3::main(); vec4 o = noise3::o; unsigned char b[4]; for (int i = 0; i < 4; i++) b[i] = (unsigned char)(gclamp(o[i], 0.f, 1.f) * 255.f + .5f); fwrite(b, 1, 4, p); } fclose(p); }
 int main(int argc, char **argv) {
   if (!strcmp(argv[1], "noise")) { noise(128, 0, argv[2]); noise(32, 1, argv[3]); return 0; }
-  FILE *p = fopen(argv[1], "r"); char ns[32], n[64], ty[8], str[512]; int w = 0, h = 0, cs = 3, frames = 6; std::string out; float expo = .5f;
+  FILE *p = fopen(argv[1], "r"); char ns[32], n[64], ty[8], str[512]; int w = 0, h = 0, cs = 3, frames = 6, first = 0; std::string out; float expo = .5f;
   while (fscanf(p, "%31s %63s %7s", ns, n, ty) == 3) {
     float v[4] = { 0, 0, 0, 0 }; Tex *t = nullptr; std::string N = n;
     if (ty[0] == 't') { fscanf(p, "%511s", str); t = load(str); } else if (ty[0] == 's') fscanf(p, "%511s", str); else { int k = ty[0] - '0'; for (int i = 0; i < k; i++) fscanf(p, "%f", v + i); }
     if (!strcmp(ns, "cloud")) cloud::set(N, v, t); else if (!strcmp(ns, "back")) back::set(N, v, t); else if (!strcmp(ns, "fin")) fin::set(N, v, t);
-    else { if (N == "w") w = v[0]; if (N == "h") h = v[0]; if (N == "scale") cs = v[0]; if (N == "frames") frames = v[0]; if (N == "expo") expo = v[0]; if (N == "out") out = str; }
+    else { if (N == "w") w = v[0]; if (N == "h") h = v[0]; if (N == "scale") cs = v[0]; if (N == "frames") frames = v[0]; if (N == "first") first = v[0]; if (N == "expo") expo = v[0]; if (N == "out") out = str; }
   }
   int cw = w / cs, ch = h / cs; Tex ct; ct.w = cw; ct.h = ch; ct.clampEdge = true; ct.mip.push_back(std::vector<vec4>((size_t)cw * ch, V4(0)));
-  auto t0 = std::chrono::steady_clock::now(); READS = 0;
-  for (int f = 0; f < frames; f++) { cloud::uFrame = f; for (int y = 0; y < ch; y++) for (int x = 0; x < cw; x++) { cloud::gl_FragCoord = V4(x + .5f, y + .5f, 0, 1); cloud::vUv = V2((x + .5f) / cw, (y + .5f) / ch); cloud::main(); ct.mip[0][(size_t)y * cw + x] += cloud::fragColor / (float)frames; } }
-  auto t1 = std::chrono::steady_clock::now(); double rc = (double)READS / ((double)cw * ch * frames), px = (double)cw * ch * frames, rm = cloud::uWeather->n / px, rs = cloud::uShape->n / px, rd = cloud::uDetail->n / px; READS = 0;
+  auto t0 = std::clock(); READS = 0;
+  for (int f = 0; f < frames; f++) { cloud::uFrame = f + first; for (int y = 0; y < ch; y++) for (int x = 0; x < cw; x++) { cloud::gl_FragCoord = V4(x + .5f, y + .5f, 0, 1); cloud::vUv = V2((x + .5f) / cw, (y + .5f) / ch); cloud::main(); ct.mip[0][(size_t)y * cw + x] += cloud::fragColor / (float)frames; } }
+  auto t1 = std::clock(); double rc = (double)READS / ((double)cw * ch * frames), px = (double)cw * ch * frames, rm = cloud::uWeather->n / px, rs = cloud::uShape->n / px, rd = cloud::uDetail->n / px; READS = 0;
   // (what the blending pass does to a pixel's grain once a few dozen frames are in it, near enough: a light 3 x 3 blur)
   { auto m = ct.mip[0]; for (int y = 1; y < ch - 1; y++) for (int x = 1; x < cw - 1; x++) { vec4 s = V4(0); for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) s += m[(size_t)(y + j) * cw + x + i] * (float)((2 - abs((float)i)) * (2 - abs((float)j))); ct.mip[0][(size_t)y * cw + x] = m[(size_t)y * cw + x] * .5f + s / 32.f; } }
   back::uClouds = &ct; std::vector<unsigned char> img((size_t)w * h * 3);
   for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { back::gl_FragCoord = V4(x + .5f, y + .5f, 0, 1); back::vUv = V2((x + .5f) / w, (y + .5f) / h); back::main(); vec3 c = back::fragColor.rgb; vec2 q = (back::vUv - .5f) * V2((float)w / h, 1.f) / ((float)w / h); c *= gmix(1.f, .62f, gsmoothstep(.25f, .78f, length(q))); c = fin::toDisplay(fin::tonemap(c * expo)); for (int i = 0; i < 3; i++) img[((size_t)(h - 1 - y) * w + x) * 3 + i] = (unsigned char)(gclamp(c[i], 0.f, 1.f) * 255.f + .5f); }
-  auto t2 = std::chrono::steady_clock::now(); FILE *o = fopen(out.c_str(), "wb"); fprintf(o, "P6 %d %d 255\\n", w, h); fwrite(img.data(), 1, img.size(), o); fclose(o);
-  printf("%s: clouds %.1f reads a cloud pixel (map %.1f, shape %.1f, detail %.1f), %.0f ns; sky and sea %.1f reads a pixel, %.0f ns\\n", out.c_str(), rc, rm, rs, rd, std::chrono::duration<double>(t1 - t0).count() * 1e9 / ((double)cw * ch * frames), (double)READS / ((double)w * h), std::chrono::duration<double>(t2 - t1).count() * 1e9 / ((double)w * h));
+  auto t2 = std::clock(); FILE *o = fopen(out.c_str(), "wb"); fprintf(o, "P6 %d %d 255\\n", w, h); fwrite(img.data(), 1, img.size(), o); fclose(o);
+  printf("%s: clouds %.1f reads a cloud pixel (map %.1f, shape %.1f, detail %.1f), %.0f ns; sky and sea %.1f reads a pixel, %.0f ns\\n", out.c_str(), rc, rm, rs, rd, ((double)(t1 - t0) / CLOCKS_PER_SEC) * 1e9 / ((double)cw * ch * frames), (double)READS / ((double)w * h), ((double)(t2 - t1) / CLOCKS_PER_SEC) * 1e9 / ((double)w * h));
 }
 `;
 const code = '#include "' + path.join(root, 'tools/skysoft.h') + '"\n' + convert(noiseSrc, 'noise3') + defs + convert('uniform vec4 uMarch; \nuniform vec2 uLightN;\n' + S.CLOUDS_FRAG, 'cloud') + convert(S.BACKGROUND_FRAG, 'back') + convert(S.FINAL_FRAG.replace(/void main\(\)[\s\S]*$/, ''), 'fin') + main;
@@ -114,7 +114,7 @@ for (const v of views) {
   if (v.q) world.setCost(typeof v.q === 'string' ? QUALITY[v.q] : v.q);
   world.render(cam, v.t ?? 10, 0);
   const out = path.resolve(v.out ?? 'shots/soft/view.png'), ppm = out.replace(/\.\w+$/, '.ppm'), job = path.join(dir, 'job-' + process.pid);
-  fs.writeFileSync(job, [`run w 1 ${w}`, `run h 1 ${h}`, `run scale 1 ${v.scale ?? (v.q ? world.q.cloudScale : 3)}`, `run frames 1 ${v.frames ?? 6}`, `run out s ${ppm}`, wrapU('cloud', world.cloudPass.u, names.cloud), wrapU('back', world.bgPass.u, names.back),
+  fs.writeFileSync(job, [`run w 1 ${w}`, `run h 1 ${h}`, `run scale 1 ${v.scale ?? (v.q ? world.q.cloudScale : 3)}`, `run frames 1 ${v.frames ?? 6}`, `run first 1 ${v.first ?? 0}`, `run out s ${ppm}`, wrapU('cloud', world.cloudPass.u, names.cloud), wrapU('back', world.bgPass.u, names.back),
     `run expo 1 ${grade.exposure}`, `fin uCurve 4 ${grade.black} ${grade.power} ${grade.s.join(' ')}`, `fin uSat 1 ${grade.sat}`, `fin uShade 3 ${grade.shade.join(' ')}`, `fin uLight 3 ${grade.light.join(' ')}`].join('\n') + '\n');
   const r = spawnSync('nice', [exe, job], { encoding: 'utf8' }); process.stdout.write(r.stdout + r.stderr); if (r.status) console.log('stopped', r.status, r.signal);
   spawnSync('python3', ['-c', 'import sys;from PIL import Image;import os;Image.open(sys.argv[1]).save(sys.argv[2]);os.remove(sys.argv[1])', ppm, out]);
