@@ -524,7 +524,7 @@ export class Hud {
       const bx = rx + x * rr, by = ry + y * rr;
       g.fillStyle = col; g.beginPath();
       if (kind === 'ace') { const d = size + 1.6; g.moveTo(bx, by - d); g.lineTo(bx + d, by); g.lineTo(bx, by + d); g.lineTo(bx - d, by); g.closePath(); }
-      else if (kind === 'heavy') g.rect(bx - size - 0.8, by - size - 0.8, size * 2 + 1.6, size * 2 + 1.6);
+      else if (kind === 'heavy' || kind === 'gunship') g.rect(bx - size - 0.8, by - size - 0.8, size * 2 + 1.6, size * 2 + 1.6);
       else if (kind === 'base') { const d = size + 1.5; g.moveTo(bx, by - d); g.lineTo(bx + d, by + d); g.lineTo(bx - d, by + d); g.closePath(); }
       else if (kind === 'ship') g.rect(bx - size - 2.6, by - size * 0.55, size * 2 + 5.2, size * 1.1);
       else if (kind === 'site' || kind === 'gun') { const d = size + 1.6, t = size * 0.45; g.rect(bx - d, by - t, d * 2, t * 2); g.rect(bx - t, by - d, t * 2, d * 2); }

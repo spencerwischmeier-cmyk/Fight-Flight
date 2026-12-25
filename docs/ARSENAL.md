@@ -109,12 +109,14 @@ The jet carries the standard missile and one special weapon. One fire control fi
 | Quartet | up to four jets at once, 0.6 s each | 4,200 m | 50 each | 6 s | 16 | swarms |
 | Sunlance | the chosen target, 1.5 s, narrow cone | 9,000 m | 120 | 5 s | 6 | one jet from far out; turns too wide up close |
 | Cinder | none: six rockets straight ahead | about 2,200 m | 45 each | 3.5 s | 36 | up close, big targets; later ships and ground targets |
+| Millstone | none: the ship or ground target nearest the middle of a circle shown ahead | 1,400 to 8,000 m, further from higher up | 240, and up to 130 within 170 m | 4 s | 8 | ships and ground targets, from outside their guns |
+| Noonfire | none: a beam on whoever is nearest the nose | 2,600 m | 170 after a second on one target, then 110 a second | cools for up to 9 s | 10 | one target, whatever its flares or a jammer do |
 
 Controls: **switch** between missile and special: the button above Brake, D-pad right, or R. **Change** the special
-carried: Swap, D-pad left, Z, or 1 to 3. Fire is the Missile button, Circle or F as before.
+carried: Swap, D-pad left, Z, or 1 to 5. Fire is the Missile button, Circle or F as before.
 In code: `game.controls.on.weapon`, `.swap`, `.pick(n)`; `controls.bind(element, name)` wires a button to one.
 Swap and the number keys keep to the specials the hangar says are bought (`game.progress.owns('weapon', id)`;
-with no hangar, all three).
+with no hangar, all of them).
 
 ## Kinds of enemy
 
@@ -144,6 +146,8 @@ weapon-data.js). The pool holds 16 jets. Each kind flies its own way:
 | fighter | 100 | as before | 100 |
 | ace | 160 | quicker, turns harder, fires sooner and from further, more flares; dark red | 300 |
 | heavy | 300 | twice the size, slow, no missiles, holds its course or flies to a goal; tail gun | 250 |
+| jammer | 150 | unarmed; hides its friends from locks and radar, runs behind its escorts (round 10) | 300 |
+| gunship | 420 | slow, low; tracer and flak to the sides and upward; a third of the damage from below, 1.7 times from above (round 10) | 400 |
 | drone | 30 | half size, no flares, has to get close to fire; swarms split round the player | 40 |
 
 ## Ships
@@ -633,3 +637,42 @@ takes a minute and is what the numbers were set by), `node tools/weaponstationte
 and doing nothing, with pictures; 23 s). Staged pictures: `tools/weaponfairshots.mjs`. **How forgiving it is** (30 shots an
 aircraft, Normal, begun half a second after launch): full stick any way, up, down, left or right, no hits; seven tenths of the
 stick, 10 in 100. Begun a second and a half before it arrives: 1 to 12 in 100 with full stick, 86 with seven tenths.
+
+## Round 10: enemies with ideas
+
+**The jammer** (`src/big-foes.js`, `KINDS.jammer`, `JAM`). While one flies, no jet within 6,000 m of it can be locked from
+further than 2,000 / 1,500 / 1,200 m (Easy / Normal / Hard); it can be itself, from as far as ever. `combat.jammer` (the
+nearest one, or null), `e.jammed`, `combat.targetJammed`, news `jam` (the jammer, or null when the last is gone). It stays
+2.7 km beyond the middle of its escorts; alone it runs, never further than 9 km. The next-target control goes straight
+to it from a jet it hides. `src/jam-show.js` draws all of it: noise on the radar, JAMMED, "JAMMER: HIT THIS FIRST", an arrow when it is
+out of the picture. From the pilot's seat the radar is a cockpit screen, and shows no noise yet.
+
+**The gunship** (`big-foes.js`, `KINDS.gunship`). `spawn(1, { kind: 'gunship' })` hunts the nearest friend, then the player. With
+`goal: { x, z }` it circles that place; with `hunt: [things]` it goes for the nearest of them that is not `alive: false`: each needs a `pos`
+and may have `hurt(armour, gunship)`, called as rounds strike (news `gunship:hit` as well), so a mission keeps its own count. Its guns reach from
+24 degrees below its wings to 52 above: straight above it is the place to be. `facing(e, dir)` says what a hit does by its
+direction; news `armoured` when a round is wasted on the belly.
+
+**Shapes**: a kind that `ENEMY_KINDS` in `src/enemy-shapes.js` does not have yet is drawn from its stand-in's (`STAND_IN`), tinted. As soon
+as it is in that list under the same name its own is used, and nothing here needs touching. For the gunship, `anchors.turrets` (two places, one a
+side) is where its rounds leave from, if it is there.
+
+**Waves**: from the sixth, a jammer in 6, 11, 16 ... and a gunship in 8, 13, 18 ..., each with four fighters.
+
+**Moves** (`src/pilots.js`, which explains each and its answer): break, scissors, dive, yo-yo, drag, and an ace's favourite, one of
+over, cut, roll (`e.trick`; `spawn` takes `trick`). `PILOTS` says what each level's pilots know, how long they wait between two, and how many may be at it at
+once. Fighters sent together are pairs (`e.pal` the second's leader, `e.second` the leader's second): one goes for the player's front, one for
+his back. News `enemyMove` (the jet, the move). A missile coming in always comes first. Add a move in three places: `LASTS`, `choose`, `fly`.
+How long a wave takes the stand-in pilot (seconds, before and now): Easy 36 and 35, Normal 45 and 46, Hard 48 and 47.
+
+**Millstone and Noonfire** (`src/new-weapons.js`; marks and sounds in `src/weapon-marks.js`). `combat.drop` is the circle, `combat.beam` the
+beam. A press lights the beam for three seconds; it goes out when its target does, and cools only for as long as it burnt. One draw call while it is lit.
+
+**Blasts on the surface**: `combat.groundBlast(pos, k, sea)`: the blast of `explode`, with dust, a climbing column and clods on land, or a water column and
+foam on the sea. Ground targets, ships and the bomb use it. Particle kinds `dust foam spout clod`.
+
+**Garbage**: `prepare` made 78 KB a frame in a busy fight and `update` 52; now 12 and 41 (Node, with the measuring's own share in both). Numbers
+handed to a call that the browser does not fold into its caller are each made into an object, and so is every step of a `for ... of` in a
+loop that is not compiled yet: hence `_drawParts` with its one `S.add`, and the counted loops.
+
+Tests: `node tools/weaponmovetest.node.mjs` (`time` alone: only how long waves take), `node tools/weaponnewtest.node.mjs`. Staged pictures: `tools/weaponnewshots.mjs [names]`.

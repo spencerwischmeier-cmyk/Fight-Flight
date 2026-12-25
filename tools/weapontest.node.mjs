@@ -49,7 +49,7 @@ function fight(level = 'normal') {
 // ---------------------------------------------------------------- the tables
 {
   const names = Object.values(SPECIALS).map(w => w.name);
-  check('three special weapons, each with a name of its own', names.length === 3 && new Set(names).size === 3, names.join(', '));
+  check('five special weapons, each with a name of its own', names.length === 5 && new Set(names).size === 5, names.join(', '));
   check('one of each way of locking', ['multi', 'single', 'none'].every(l => Object.values(SPECIALS).some(w => w.lock === l)));
   for (const w of Object.values(SPECIALS)) check(`${w.name}: range, damage, reload and rounds are set`, w.range > 0 && w.damage > 0 && w.reload > 0 && w.carried > 0 && w.carried % w.burst === 0, `${w.range} m, ${w.damage} damage, ${w.reload} s, ${w.carried} carried`);
   check('the salvo locks four', SPECIALS.quartet.targets === 4);
@@ -81,7 +81,7 @@ function fight(level = 'normal') {
   }
   check('from the third wave on, every wave mixes kinds', mixed, [3, 4, 5, 6, 7, 8].map(w => `${w}: ${waveMix(w).map(g => g[1] + ' ' + g[0]).join(' + ')}`).join('; '));
   check('a mixed wave is announced in words', waveWords(5) === '4 fighters, 1 heavy, 2 drones' && waveWords(4) === '4 fighters, 1 ace', waveWords(7));
-  check('every kind turns up, and no wave outgrows the pool', seen.size === 4 && fits && WAVE_MAX === 7);
+  check('every kind turns up, and no wave outgrows the pool', seen.size === 6 && fits && WAVE_MAX === 7);
 }
 
 // ---------------------------------------------------------------- kinds of enemy in the fight
@@ -206,9 +206,9 @@ function sortie(level, secs, special = null, dice = 1) {
         const W = c.special, ready = c.now >= c.sp.ready && c.rounds[W.id] > 0 && c.sp.burst === 0;
         let ahead = 0;          // jets the salvo could go after right now
         if (W.lock === 'multi') for (const e of c.enemies) if (e.alive && e.dist < W.range && v.copy(e.pos).sub(f.pos).normalize().dot(f.forward) > Math.cos(W.cone)) ahead++;
-        const suits = W.lock === 'none' ? d < 1300 && Math.abs(ex) < 0.2 : W.lock === 'single' ? d > 3500 : ahead >= 2;
+        const suits = W.lock === 'beam' ? d < 2400 && Math.abs(ex) < 0.15 : W.lock === 'none' ? d < 1300 && Math.abs(ex) < 0.2 : W.lock === 'single' ? d > 3500 : ahead >= 2;
         c.setWeapon(ready && suits ? 'special' : 'standard');
-        if (c.weapon === 'special' && (W.lock === 'none' ? Math.hypot(ex, ey) < 0.05 : W.lock === 'multi' ? c.sp.locks >= 2 : c.locked)) c.fireMissile();
+        if (c.weapon === 'special' && (W.lock === 'beam' ? !!c.beam.near : W.lock === 'none' ? Math.hypot(ex, ey) < 0.05 : W.lock === 'multi' ? c.sp.locks >= 2 : c.locked)) c.fireMissile();
       }
       if (c.weapon === 'standard' && c.locked) c.fireMissile();
     }
@@ -234,6 +234,7 @@ function sortie(level, secs, special = null, dice = 1) {
   check('Normal: the stand-in pilot wins its fights', n.kills >= 8 * runs && n.kills > n.losses * 4 && n.wave >= 3 * runs, `${n.kills} kills for ${n.losses} losses, ${(n.wave / runs).toFixed(1)} waves a sortie`);
   check('Easy is easier than Hard', total.easy.kills > total.hard.kills && total.easy.hits * hitDamage('easy') < total.hard.hits * hitDamage('hard'), `kills ${total.easy.kills} / ${n.kills} / ${total.hard.kills}, damage taken ${total.easy.hits * hitDamage('easy')} / ${n.hits * 34} / ${total.hard.hits * hitDamage('hard')}`);
   for (const id of Object.keys(SPECIALS)) {
+    if (SPECIALS[id].lock === 'ground') continue;          // (the bomb is no good against jets: tools/weaponnewtest.node.mjs)
     const r = sortie('normal', secs, id);
     check(`Normal with ${SPECIALS[id].name}: used, and the fight is still won`, r.specialShots > 0 && r.kills > r.losses * 3 && r.kills >= 8, JSON.stringify(r));
   }
