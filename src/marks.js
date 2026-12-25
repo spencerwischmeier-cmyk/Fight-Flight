@@ -11,6 +11,7 @@ import { GATES } from './hideout.js';
 const INK = '#fff6e6', AMBER = '#ffb45e', BLUE = '#7fc4ff', EDGE = 'rgba(14,12,12,0.6)', SMALL = '600 9px "Saira", system-ui, sans-serif', FONT = '600 11px "Saira", system-ui, sans-serif';
 const TENTHS = Array.from({ length: 160 }, (_, i) => (i / 10).toFixed(1)), miles = m => TENTHS[Math.min(159, Math.round(m / 185.2))];
 const OPEN = Array.from({ length: 31 }, (_, i) => `OPEN ${i} S`), CLEAR = Array.from({ length: 12 }, (_, i) => (i === 1 ? 'ONE POST FIRST' : `${i} POSTS FIRST`));
+const CORNERS = [0, 1, 2, 3].map(i => [i & 1 ? MOUTH.w : -MOUTH.w, i & 2 ? MOUTH.h : 0, 0]);          // (the gates' mouth: the feet, then the top)
 const KINDS = ['core', 'engine', 'launcher', 'radar', 'turret'];          // in order of worth: whose name goes in first
 
 // One small shape for each kind of part, added to the path being drawn: a ring for an engine, a big one for the core, an
@@ -95,7 +96,7 @@ export function installPartMarks(game, { label }) {
     // (the four corners of the mouth on the screen; land between is looked for three times a second)
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     for (let i = 0; i < 4; i++) {
-      const p = hud._project(H._world([i & 1 ? MOUTH.w : -MOUTH.w, i & 2 ? MOUTH.h : 0, 0], spots[i]), camera);
+      const p = hud._project(H._world(CORNERS[i], spots[i]), camera);
       if (!p.front) return;
       x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y);
     }
