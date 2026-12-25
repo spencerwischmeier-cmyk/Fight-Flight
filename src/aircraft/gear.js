@@ -34,27 +34,27 @@ const SETS = {
     fold: { nose: [0.4, 0, 0, 88], main: [0.26, 270, 0, 88] } },
   // the early jet: its wing is too high to carry a leg, so the mains splay out from the body, close together
   cj3: { sit: 1.62, nose: { z: -4.6, r: 0.24, w: 0.16, fork: true }, main: { x: 1.08, from: 0.62, z: 1.3, r: 0.31, w: 0.19 },
-    fold: { nose: [0.4, 0, 0, 88], main: [0.54, 210, 0, 88] } },
+    fold: { nose: [0.4, 0, 0, 88], main: [0.4, 330, 0, 88] } },
   // the twin-boom: a fork under each boom, folding back into it (a small wheel: the boom is slim), and a small
   // nose wheel under the pod
   tb12: { sit: 1.35, nose: { z: -3.7, r: 0.21, w: 0.14, fork: true, tube: 0.06 }, main: { x: 2.0, z: 1.0, r: 0.26, w: 0.17, fork: true, fold: 'aft', tube: 0.06, edge: 0.04 },
-    fold: { nose: [0.26, 180, 0, 88], main: [0.26, 180, 0, 88] } },
+    fold: { nose: [0.4, 180, 0, 88], main: [0.26, 180, 0, 88] } },
   // the attack jet: short thick legs from the body's lower corners, fat tyres set wide
   aj8: { sit: 1.62, nose: { z: -4.7, r: 0.27, w: 0.2, fork: true, tube: 0.085 }, main: { x: 1.45, from: 0.8, z: 1.6, r: 0.37, w: 0.27, tube: 0.09 },
     fold: { nose: [0.4, 0, 0, 88], main: [0.54, 210, 0, 108] } },
   // the swing-wing: mains from the body under the fixed gloves (nothing hangs on a wing that moves), splayed out
   vg31: { sit: 2.1, nose: { z: -5.6, r: 0.27, w: 0.17, wheels: 2 }, main: { x: 1.95, from: 1.4, z: 1.8, r: 0.4, w: 0.27, tube: 0.085 },
-    fold: { nose: [0.4, 180, 0, 88], main: [0.4, 180, -24, 98] } },
+    fold: { nose: [0.4, 0, 0, 88], main: [0.54, 345, 0, 108] } },
   // the forward-swept jet: nose leg ahead of the chin intake, mains from the body's shoulders
   fs17: { sit: 1.85, nose: { z: -4.8, r: 0.25, w: 0.16, wheels: 2 }, main: { x: 1.8, from: 1.3, z: 2.2, r: 0.37, w: 0.24 },
-    fold: { nose: [0.4, 0, 0, 88], main: [0.12, 240, 0, 108] } },
+    fold: { nose: [0.26, 180, 0, 88], main: [0.4, 240, 0, 88] } },
   // the flying wing: low on short legs. Its mains stand between the inner and outer rails, where the wing is deep
   // enough to take a wheel (further out it is 0.33 m thick: no wheel goes in there)
   bw52: { sit: 1.58, nose: { z: -3.6, r: 0.24, w: 0.16, wheels: 2 }, main: { x: 2.15, z: 1.0, r: 0.34, w: 0.23 },
     fold: { nose: [0.4, 0, 0, 88], main: [0.54, 195, 0, 88] } },
   // the prototype: twin nose wheels behind the cockpit's front, mains from the body outside its two ducts
   vt70: { sit: 1.95, nose: { z: -5.4, r: 0.25, w: 0.16, wheels: 2 }, main: { x: 1.85, z: 2.6, r: 0.36, w: 0.23 },
-    fold: { nose: [0.4, 0, 0, 88], main: [0.4, 345, 0, 88] } },
+    fold: { nose: [0.4, 0, 0, 88], main: [0.26, 255, 0, 88] } },
 };
 export const GEAR_SETS = SETS;
 
