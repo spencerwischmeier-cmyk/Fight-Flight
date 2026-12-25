@@ -4,6 +4,7 @@
 // the vertex shader asks the clock where that is now. Boats, ferry and whales go round long ellipses that were checked to lie on
 // water (tools/scenerylifetest.node.mjs); a ferry's is so thin that it runs from one harbour to the other and back.
 import * as THREE from 'three';
+import { game } from './game.js';
 
 const WIND = [0.92, 0.39];                    // the way the clouds drift, too (world.js)
 // Whoever moves: the middle of its ellipse, one long half axis (x, z), the other half axis' length, where on it at the start (turns), metres a
@@ -30,6 +31,7 @@ uniform float uTime, uAmbK, uSunK, uFill, uLamps;
 uniform sampler2D uSkyLut, uWeather;
 uniform vec3 uDrift, uSunDir, uSunLow, uAmbSky;
 uniform vec2 uSunAz;
+uniform vec3 uShip;                // the carrier (src/carrier.js): where it is, and how wide a berth everybody gives it (0: there is none)
 varying vec4 vCol;
 varying vec3 vAir;
 const vec2 WIND = vec2(${WIND});
@@ -40,6 +42,7 @@ vec3 skyLut(vec3 d) {
   return texture2D(uSkyLut, vec2(u * (127.0 / 128.0) + 0.5 / 128.0, v * (63.0 / 64.0) + 0.5 / 64.0)).rgb;
 }
 vec2 near(vec2 p) { return mod(p - cameraPosition.xz + 32768.0, 65536.0) - 32768.0; }      // (from the camera, by the world's nearest copy)
+float here = 1.0;                  // (nothing left of a boat that the carrier runs down)
 // where a mover is, back metres behind itself along its own track, and the way it heads
 void along(float back, out vec2 at, out vec2 way) {
   float a = length(aPath.zw), t = 6.2831853 * (aMove.y + fract(uTime * aMove.z)), b = aMove.x;
@@ -48,6 +51,11 @@ void along(float back, out vec2 at, out vec2 way) {
   t -= back / max(pace, 60.0);
   at = near(aPath.xy) + A * cos(t) + B * sin(t);
   way = normalize(-A * sin(t) + B * cos(t));
+  if (uShip.z > 0.0 && a > 100.0) {                          // round the carrier: the nearer the track goes to it, the further out it is bent (one that would go right through it is not there)
+    vec2 d = at - near(uShip.xy); float l = max(length(d), 1.0), out2 = sqrt(l * l + uShip.z * uShip.z); d /= l; here = smoothstep(220.0, 420.0, l);
+    at += d * (out2 - l);
+    way = normalize(d * dot(way, d) * l / out2 + (way - d * dot(way, d)) * out2 / l);
+  }
 }
 float hazeTo(vec3 to, float dist) {
   float h0 = cameraPosition.y, h1 = max(h0 + to.y, 0.0), dh = h0 - h1;
@@ -96,6 +104,7 @@ void main() {
     } else { p.y += 0.25 * sin(t * 0.9) + p.x * 0.012 * sin(t * 0.8 + 1.0) * step(length(aPath.zw), 3000.0); p.y += p.z * 0.05 * sin(t * 1.1) * step(length(aPath.zw), 3000.0); }
   }
   vec3 fwd = vec3(way.x, 0.0, way.y), side = vec3(-way.y, 0.0, way.x);
+  p = p * here - vec3(0.0, 4.0 - 4.0 * here, 0.0);
   to += fwd * p.x + vec3(0.0, p.y, 0.0) + side * p.z;
   vec3 N = normalize(fwd * n.x + vec3(0.0, n.y, 0.0) + side * n.z);
   float dist = length(to), k = hazeTo(to, dist), up = N.y * 0.5 + 0.5;
@@ -131,7 +140,7 @@ void main() {
     if (length(at) > 9000.0) return;
     vec2 side = vec2(-way.y, way.x);
     to = vec3(at + side * position.x * mix(aSoft.y, aSoft.z, position.y), 0.35).xzy; to.y -= cameraPosition.y;
-    a = aSoft.w * (1.0 - smoothstep(6000.0, 9000.0, length(to)));
+    a = aSoft.w * here * (1.0 - smoothstep(6000.0, 9000.0, length(to)));
     col = (grey + uSunLow * uSunK * sunAt(to.xz) * (0.05 + 0.25 * max(uSunDir.y, 0.0))) * 0.85;
   } else if (kind == 11.0) {
     // smoke: a string of puffs that rise, lean and spread. aSoft: height of the chimney, its number in the string (0 to 1), size, speed of the wind on it
@@ -143,7 +152,7 @@ void main() {
     to.xz += vec2(sin(aSoft.y * 47.0), cos(aSoft.y * 31.0)) * size * 0.5 * age;
     vec3 f = normalize(to), r = normalize(vec3(-f.z, 0.0, f.x)), u = cross(r, f);
     to += (r * position.x + u * position.y) * size;
-    a = 0.42 * smoothstep(0.0, 0.05, age) * pow(1.0 - age, 1.6);
+    a = 0.42 * here * smoothstep(0.0, 0.05, age) * pow(1.0 - age, 1.6);
     col = (grey + uSunLow * uSunK * sunAt(to.xz) * (0.10 + 0.10 * max(dot(f, uSunDir), 0.0))) * 0.55;
   } else if (kind == 12.0) {
     // a car: aPath is one length of road (from, to), aMove the heights of its ends and its place in the road, aSoft: seconds to drive it, share of cars, side
@@ -256,10 +265,13 @@ export const SHAPES = {
     return s;
   },
 };
+export const BERTH = 560;                    // metres: nothing afloat comes nearer the carrier's middle than this
 // where a mover is at a time, as the shader works it out: { x, z } in world metres and the way it heads (for the tests, and for whoever wants a boat)
-export function moverAt(m, time) {
+export function moverAt(m, time, ship = null) {
   const a = Math.hypot(m.ax, m.az), t = 6.2831853 * (m.at + time * turns(m)), bx = -m.az / a * m.b, bz = m.ax / a * m.b;
-  return { x: m.x + m.ax * Math.cos(t) + bx * Math.sin(t), z: m.z + m.az * Math.cos(t) + bz * Math.sin(t), wx: -m.ax * Math.sin(t) + bx * Math.cos(t), wz: -m.az * Math.sin(t) + bz * Math.cos(t) };
+  const at = { x: m.x + m.ax * Math.cos(t) + bx * Math.sin(t), z: m.z + m.az * Math.cos(t) + bz * Math.sin(t) };
+  if (ship) { const dx = at.x - ship.x, dz = at.z - ship.z, l = Math.max(Math.hypot(dx, dz), 1), k = Math.hypot(l, BERTH) / l; at.x = ship.x + dx * k; at.z = ship.z + dz * k; at.here = l > 220; }
+  return { ...at, wx: -m.ax * Math.sin(t) + bx * Math.cos(t), wz: -m.az * Math.sin(t) + bz * Math.cos(t) };
 }
 const turns = m => m.speed / (6.2831853 * Math.hypot(m.ax, m.az));      // turns a second, from metres a second on the long side
 
@@ -308,15 +320,20 @@ export function softArrays({ heightAt = () => 0, roads = [], lighthouses = [], c
 export class Life {
   constructor({ scene, shared, lamps, heightAt, roads, lighthouses, chimneys }) {
     const SIZE = { position: 3, normal: 3 };
+    this.ship = { value: new THREE.Vector3() };
     const mesh = (arrays, vert, frag, name, more) => {
       const g = new THREE.BufferGeometry();
       for (const [k, a] of Object.entries(arrays)) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(a), SIZE[k] ?? 4));
-      const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...shared, uLamps: lamps }, vertexShader: vert, fragmentShader: frag, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, ...more }));
+      const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...shared, uLamps: lamps, uShip: this.ship }, vertexShader: vert, fragmentShader: frag, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, ...more }));
       m.name = name; m.frustumCulled = false; scene.add(m); return m;
     };
     this.solid = mesh(solidArrays(), SOLID_VERT, SOLID_FRAG, 'boats and birds', { blendDst: THREE.ZeroFactor, side: THREE.DoubleSide });
     this.soft = mesh(softArrays({ heightAt, roads, lighthouses, chimneys }), SOFT_VERT, SOFT_FRAG, 'wakes, smoke and beams', { blendDst: THREE.OneMinusSrcAlphaFactor, side: THREE.DoubleSide, transparent: true, depthWrite: false });
     this.triangles = (this.solid.geometry.attributes.position.count + this.soft.geometry.attributes.position.count) / 3;
   }
-  update(camera, smooth) { this.solid.visible = this.soft.visible = !smooth && camera.position.y < 5000; }
+  update(camera, smooth) {
+    const C = game.carrier, at = C?.on ? C.pos : null;
+    if (at) this.ship.value.set(at.x, at.z, BERTH); else this.ship.value.z = 0;
+    this.solid.visible = this.soft.visible = !smooth && camera.position.y < 5000;
+  }
 }
