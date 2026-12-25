@@ -87,9 +87,9 @@ void main() {
   hem = min(hem, max(abs(p.x + 30.0) - 222.0, max(p.y + 68.0, -152.0 - p.y)));
   { vec2 d = abs(p + vec2(0.0, 58.5)) - vec2(555.0, 118.5); hem = min(hem, min(abs(length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - 45.0) - 2.4, abs(p.x + 630.0) - 3.6)); }      // (the track round the field, the road before its end)
   float mown = step(ax, 560.0) * step(ay, 88.0), high = mix(0.30 + 0.45 * patchy, 0.050 + 0.055 * patchy, mown);
-  high = max(high, (0.10 + 0.30 * smoothstep(0.45, 0.8, patchy)) * (1.0 - smoothstep(1.0, 3.2, hem)));
+  high = max(high, (0.14 + 0.32 * smoothstep(0.40, 0.75, patchy)) * (1.0 - smoothstep(2.0, 6.0, hem)));
   float weed = step(0.95, fract(n * 91.7)); high *= mix(1.0, mix(1.6, 2.2, mown), weed);
-  float grows = step(0.12, hem) * step(mix(0.80, 0.0, smoothstep(0.3, 3.4, hem + 2.5 * (patchy - 0.5))), n) * step(ax, 655.0) * step(ay, 180.0) * step(0.0, max(max(ax - 330.0, p.y + 66.0), -215.0 - p.y)) * step(0.22, wave(p / 3.1 + 40.0) + 0.6 * mown * 0.0 + 0.12);
+  float grows = step(0.12, hem) * step(mix(0.62, 0.0, smoothstep(0.3, 3.4, hem + 2.5 * (patchy - 0.5))), n) * step(ax, 655.0) * step(ay, 180.0) * step(0.0, max(max(ax - 330.0, p.y + 66.0), -215.0 - p.y)) * step(0.22, wave(p / 3.1 + 40.0) + 0.12);
   grows *= max(1.0 - mown, step(box, 100.0));                // (from the widest box cut grass is too small to see)
   float edge = 1.0 - smoothstep(0.34 * box, 0.49 * box, length(p - c));
   if (grows * edge < 0.001) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vCol = vec3(0.0); return; }      // (nothing grows here: no more work for this corner)

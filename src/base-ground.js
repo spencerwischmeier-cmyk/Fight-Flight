@@ -175,7 +175,7 @@ export const GROUND_MAIN = /* glsl */`
       if (verge > 0.001) {
         float s = uFine > 0.5 ? photo(uGravel, b, 0.5, 0.505) : 0.6 + 0.8 * blades;
         relief = mix(relief, uFine > 0.5 ? 0.7 * (s - photo(uGravel, b + toSun2, 0.5, 0.505)) : 0.0, verge);
-        alb = mix(alb, vec3(0.185, 0.170, 0.145) * (0.25 + 0.75 * s) * (0.8 + 0.4 * mid), smoothstep(0.25, 0.75, verge + 0.35 * near * (s - 1.0)) * kept);
+        alb = mix(alb, vec3(0.185, 0.170, 0.145) * (0.25 + 0.75 * min(s, 2.2)) * (0.8 + 0.4 * mid), smoothstep(0.25, 0.75, verge + 0.30 * near * clamp(s - 1.0, -1.0, 0.45)) * kept);
       }
     }
     if (run2 > 0.001) {
