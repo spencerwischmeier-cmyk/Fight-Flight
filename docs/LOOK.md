@@ -419,6 +419,8 @@ the sky's reflection follows the second half way. That is what made the noon whi
   the picture: one comparison a pixel. `GLARE` in `post.js` is the strength of all of it. Skies whose `disc` is under 100 (moon, cloud) have none.
 - **The iris** (`facing` in each grade): the exposure closes as the camera turns to the sun, 8% as a rule, 24% over mist.
 - **Mist toward the sun** (`sunward` in `CLOUDS_FRAG`, only where the cloud lies on the sea: `uCloudLook.x` under -1000): each lump is dimmer on our side, with a burning rim.
+- **In a hill's shadow** (`Jet._hill`, four times a second; `uHill` in the probe): a peak between the jet and the sun takes the sun off its paint, glass and cockpit, as it
+  does off the land below. Softly, over a third of a second.
 - **Reads saved**: on the aircraft the probe (`jetProbe`) and the weather map are read once a pixel, not twice and three times; the last pass asks for the cloud
   at the camera once a picture (in its corners); the glass takes its frame from the sheet already read.
 - `tools/sceneryview.mjs` shows all of this without a browser (`"snow":1` is the grade over the north, `"glare":0` leaves the sun's out); `tools/jetlookroom.mjs` takes `"over":"snow"`.

@@ -118,6 +118,7 @@ in vec2 vUv;
 out vec4 fragColor;
 uniform vec3 uSunDir, uCamPos, uJetPos;
 uniform float uStruck;      // 1 while a stroke of lightning stands in for the sun: no cloud is in its way
+uniform float uHill;        // 1 while a hill stands between the jet and the sun (Jet._hill)
 float remap(float x, float a, float b, float c, float d) { return c + (x - a) / (b - a) * (d - c); }
 ` + CLOUD_FIELD + /* glsl */`
 void main() {
@@ -139,7 +140,7 @@ void main() {
     if (w.r > 0.004) for (int k = 0; k < 4; k++) { q.y = uJetPos.y - 150.0 - 420.0 * float(k); if (q.y > 0.0) under += cloudDensity(q, w, 1.0, true) * 420.0; }
     deck += 0.2 * (1.0 - exp(-under * SIGMA * 0.25));
   }
-  fragColor = vec4(max(exp(-od * SIGMA * 0.5), uStruck), saturate(dc * 4.0), saturate(deck), 1.0);
+  fragColor = vec4(max(exp(-od * SIGMA * 0.5) * (1.0 - uHill), uStruck), saturate(dc * 4.0), saturate(deck), 1.0);
 }`;
 
 // What blurs a sky into reflections for the chip. One, kept: a new one built its three shaders afresh each time, a
@@ -835,8 +836,9 @@ export class Jet {
 
     this.probeRT = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
     this.probeRT.texture.minFilter = this.probeRT.texture.magFilter = THREE.NearestFilter;
-    this.probe = new Pass(PROBE_FRAG, { uSunDir: world.shared.uSunDir, uCamPos: world.shared.uCamPos, uJetPos: { value: new THREE.Vector3() }, uStruck: { value: 0 }, ...world.field });
+    this.probe = new Pass(PROBE_FRAG, { uSunDir: world.shared.uSunDir, uCamPos: world.shared.uCamPos, uJetPos: { value: new THREE.Vector3() }, uHill: { value: 0 }, uStruck: { value: 0 }, ...world.field });
     this.moment = new Moment(); this.burnNow = 0;      // what else throws light: blasts, motors, lightning (src/moment.js)
+    this.hill = 0; this.hillIn = 0;
     this.shared = { uCloudTex: { value: null }, uProbe: { value: this.probeRT.texture }, uVeilRes: { value: new THREE.Vector2(1, 1) }, uVeilOn: { value: 1 }, uGround: { value: new THREE.Vector3() }, uDeck: { value: new THREE.Vector3() }, ...world.field };
     this.clearSky = new THREE.DataTexture(new Uint8Array([255, 0, 0, 255]), 1, 1); this.clearSky.needsUpdate = true;      // "nothing between the jet and the light", for the showroom
     // for everything further away than the player's own jet: enemies, missiles, smoke
@@ -1491,6 +1493,18 @@ export class Jet {
     return this.skyEnv;
   }
 
+  // How much of the sun a hill hides from p, 0 to 1 (its edge is as soft as the sun is wide). Two dozen looks at the ground at most,
+  // further apart the further off; nothing stands over 1,400 m.
+  _hill(p, sun) {
+    const ground = game.scenery?.heightAt; if (!ground || p.y > 1400) return 0;
+    let open = 1;
+    for (let t = 70; t < 9000 && open > 0; t *= 1.22) {
+      const y = p.y + sun.y * t; if (y > 1400) break;
+      const g = ground(p.x + sun.x * t, p.z + sun.z * t); if (g > 0.5) open = Math.min(open, 0.5 + (y - g) / (0.018 * t + 8));
+    }
+    return 1 - Math.max(0, open);
+  }
+
   // The cold north (game.scenery.north): how near the camera is, for the grade (0 from 15 km out, 1 from 7; less from high up, where
   // it is a white patch in a blue picture), and how white it is under the jet. Asked four times a second.
   _snow(north, pos, eye) {
@@ -1546,6 +1560,9 @@ export class Jet {
       this.cockpit.glass.uniforms.uHoodCheap.value = world.qualityName === 'smooth' ? 1 : 0;
       lightSeat(this.cockpit.look, this.group.quaternion, sunDir, e, hz, SKIES[game.scenery?.sky]?.lamps ?? 0.7, game.scenery?.wet ?? 0, this.time ?? 0, camera);
     }
+    // (a hill in the way of the sun: the jet in its shadow is lit by the sky alone, as the land and the water beside it are. Asked four times a second)
+    if (--this.hillIn < 0) { this.hillIn = 14; this.hill = studio ? 0 : this._hill(pos, this.atmo.sunDir); }
+    this.probe.u.uHill.value += (this.hill - this.probe.u.uHill.value) * 0.12;
     this.probe.u.uJetPos.value.copy(pos); this.probe.u.uStruck.value = M.struck > 0 ? 1 : 0;
     this.probe.render(renderer, this.probeRT);
     this.smoke.mesh.visible = !studio && this.smokeT > 0;
