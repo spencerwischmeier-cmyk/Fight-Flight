@@ -392,3 +392,32 @@ flight within a degree or two at any of them.
   instead of fighting it.
 - **Loops**: `rainLoop`, `stormLoop` and `fortressLoop` go through the same loop maker as the engines (`_engineUpdate` in
   `src/audio.js`): silent on the title, in pause and with effects off. The rain goes on when the jet is shot down.
+
+## Round 11: rock is hard, and a touch of help with the gun
+
+**Rock** (`src/scrape.js`, `tools/scrapetest.node.mjs`; only between the walls of the gorge, `flight.rocky`).
+
+- `flight.rub` says what held the jet off this step: `{ on, x, y, z (the way out of the rock), into, at, way }`. `Scrape.step()` makes of it a
+  `touch`, a `grind` or a `crash`. A first touch costs 2 points and 0.15 for each m/s toward the wall (30 at most), a grind 7 a second at 260 m/s,
+  times the level's and the armour's share. Head on (37 degrees or more off the wall, 90 m/s toward it, rock 30, 50 and 70 m on along
+  the way it was going) the jet is lost; for half a second after a slanting touch it cannot be, and sliding already it takes 49 degrees.
+- What it looks and feels like is `scraping()` in `src/main.js`: sparks off the wing tip on the rock's side, dust, `rig.hit`, the rumble, and the
+  effect `scrape` (until there is one, `graze`).
+- The jet keeps 12 m from a sheer face at its own height (`flight._elbow`; 22 on "Smoothest", which draws the walls coarser), and rock may
+  lift it 60 m/s at most: it used to ride up the wall and over the rim. `combat._surface` leaves the walls alone while `flight.rocky`: it took
+  a slide for a dive into a hillside, and ended 23 of 30 of them.
+- The ground warning between the walls looks one second along the bend the jet is flying (`rockSoon`), not three straight ahead.
+
+**The gun** (`src/aim.js`, `tools/aimtest.node.mjs`). With an enemy in gun range (full help inside 900 m, none at 1,250) and within 6 to 13 degrees of the
+nose, part of the way the aiming point drifts across the sky is flown for the player: 50% on Easy, 34 on Normal, 15 on Hard, half that with Expert
+controls, 14 degrees a second at most. It never pulls toward an enemy, and does nothing with the stick let go or pushed the other way.
+
+| A stand-in pilot, 0.2 s late (Node) | no help | Hard | Normal | Easy |
+| --- | --- | --- | --- | --- |
+| time under the gun, six chases | 43% | 53% | 62% | 69% |
+| a hard turn at 450 m | 0% | 1% | 11% | 29% |
+| one that weaves and bobs, 350 m | 45% | 62% | 81% | 86% |
+| a quick turn of 25 degrees, settled | 1.02 s | 1.02 | 1.02 | 1.03 |
+| 60 degrees; right round | 2.60; 4.73 s | 2.67; 4.73 | 2.67; 4.73 | 2.67; 4.73 |
+| the nose goes past by, after 25 degrees | 2.6 | 2.5 | 2.4 | 2.4 |
+

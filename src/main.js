@@ -780,8 +780,8 @@ async function boot() {
   await nextFrame(); await nextFrame();
   if (governing && !navigator.webdriver) {      // the screen's own pace, from a few frames with nothing in them (30 a second: Low Power Mode)
     const beats = []; let was = await new Promise(r => requestAnimationFrame(r));
-    for (let i = 0; i < 6; i++) { const t = await new Promise(r => requestAnimationFrame(r)); beats.push(t - was); was = t; }
-    gov.idleList(beats);
+    for (let i = 0; i < 7; i++) { const t = await new Promise(r => requestAnimationFrame(r)); beats.push(t - was); was = t; }
+    gov.idleList(beats.sort((a, b) => a - b).slice(0, 5));      // (the quickest: scripts still arriving may hold up the others, and in Low Power Mode none is quick)
   }
   atmo = new Atmosphere({ sunElevationDeg: num('sunel', 1.4), sunAzimuthDeg: num('sunaz', 20), mieScale: num('mie', 1.6), msStrength: num('ms', 1.5) });
   step('Growing the clouds…', 0.2);
