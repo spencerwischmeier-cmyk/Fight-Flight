@@ -81,7 +81,31 @@ export const KINDS = {
     split: 1400,             // a swarm splits round the player: each drone swings this far (m) out to its own side
     bank: 1.2, roll: 3, burner: false, fall: [0.5, 0.7], pieces: 3,
   },
+  // a jammer (round 10): unarmed, and it hides its friends. While it flies no jet within jam.reach metres of it can be
+  // locked from further off than JAM.see (it can be, from as far as ever: it is the loudest thing in the sky), and the
+  // radar shows only noise its way. It keeps its escorts between itself and the player.
+  jammer: {
+    id: 'jammer', name: 'Jammer', many: 'jammers', tag: 'JAMMER', armour: 150, speed: 0.7, turn: 0.6, size: 1.7, tint: [0.62, 0.95, 0.6], gap: 1.6,
+    brain: 'jammer', fire: 0, hold: 1, fireRange: 0, fireCone: 0, evade: false, flareAt: 1500, flareEvery: 0.4, spoof: 0.25, score: 300,
+    jam: { reach: 6000 }, bank: 0.9, roll: 1.4, burner: false, fall: [2.2, 1.8], pieces: 8,
+  },
+  // a gunship (round 10): slow, low, armoured underneath. It circles what it hunts and fires tracer and flak to the
+  // sides and upward, up to guns[1]: right on top of it is the one place its guns do not reach, and its thin side.
+  //   belly, back   what a hit from below, or from above, does to it (times the damage)
+  //   guns          how far down and how far up its turrets can point, from its own wings (radians)
+  //   low           how high over the sea or the land it flies (m); ring: how far out it circles
+  gunship: {
+    id: 'gunship', name: 'Gunship', many: 'gunships', tag: 'GUNSHIP', armour: 420, speed: 0.55, turn: 0.42, size: 2.2, tint: [0.95, 0.62, 0.34], gap: 2,
+    brain: 'gunship', fire: 0, hold: 1, fireRange: 0, fireCone: 0, evade: false, flareAt: 1500, flareEvery: 0.5, spoof: 0.2, score: 400,
+    belly: 0.3, back: 1.7, guns: [-14 * DEG, 52 * DEG], low: 520, ring: 1150,
+    gunRange: 1900, gunEvery: 0.13, gunHit: 3, gunSpeed: 860, gunSpread: 0.032, flakRange: 3400, flakEvery: 1.5, flakHit: 8, flakNear: 55,
+    bank: 0.6, roll: 1.1, burner: false, fall: [2.6, 1.6], pieces: 10,
+  },
 };
+// From how far off a jet the jammer hides can still be locked (m), by level.
+export const JAM = { easy: 2000, normal: 1500, hard: 1200 };
+// Until a kind has a shape of its own (src/enemy-shapes.js) it is drawn from this one's far-off shape, in its tint.
+export const STAND_IN = { jammer: 'heavy', gunship: 'heavy' };
 
 // Difficulty. Normal is the game as it has always been: every number is 1 (and two missiles in the air at once).
 //   missile   multiplies how sharply enemy missiles turn
@@ -129,7 +153,10 @@ export function hitsToKill(damage, kind, l) { return Math.ceil(armourOf(kind, l)
 export function waveMix(wave) {
   const n = Math.min(WAVE_MAX, 2 + wave);
   if (wave < 3) return [['fighter', n]];
-  const turn = (wave - 3) % 3, late = wave >= 6;
+  // from the sixth on two more take their turn (round 10): a jammer hiding four fighters, and a gunship with four
+  if (wave >= 6 && (wave - 6) % 5 === 0) return [['fighter', n - 3], ['jammer', 1]];
+  if (wave >= 6 && (wave - 6) % 5 === 2) return [['fighter', n - 3], ['gunship', 1]];
+  const turn = wave < 6 ? wave - 3 : [0, 1, 0, 0, 2][(wave - 6) % 5], late = wave >= 6;
   if (turn === 0) { const drones = late ? 6 : 4; return [['fighter', n - drones / 2], ['drone', drones]]; }      // two drones for a fighter
   if (turn === 1) { const aces = late ? 2 : 1; return [['fighter', n - aces * 2], ['ace', aces]]; }               // an ace for two
   return [['fighter', n - 3], ['heavy', 1], ['drone', 2]];                                                       // a heavy and its escort for three
@@ -253,6 +280,10 @@ export const LINES = {
   bLocked: ['jet', 'Locked on. Get ready to turn.'],
   bNoFlares: ['jet', 'Flares are out. Turn hard.'],
   eAceBreak: ['enemy', 'Not that easy.'],
+  // round 10
+  mJammer: ['awacs', 'There is a jammer with them, Ember One. It hides the others. Take the jammer first.'],
+  mJamDown: ['awacs', 'Jammer is down. We can see them all again.'],
+  mGunship: ['awacs', 'Gunship, down low. Its belly is armour. Hit it from above.'],
   // the wingman ("Ember Two"; speaker 'wing'), shown as words until recorded
   wJoin: ['wing', 'On your wing, Ember One.'],
   wFox: ['wing', 'Missile away.'],
