@@ -96,7 +96,7 @@ void main() {
   if (below > 0.5) { float sea = max(-n.y, 0.0) + 0.25; amb += sea * (uAmb * 0.35 + uSunE * max(s.y, 0.0) * 0.012); if (s.y > 0.12 && pw < 0.5) { vec2 w = q * 0.07 + vec2(uTime * 0.035, p.y * 0.05); float net = texture2D(uNoise, w).g * texture2D(uNoise, w * 1.7 - vec2(uTime * 0.05, 0.3)).g; amb += sea * uSunE * s.y * 0.09 * smoothstep(0.14, 0.48, net) * exp(-p.y / 14.0); } }          // (light that dances on her side)
   vec3 col = c * (uSunE * max(dot(N, uSunDir), 0.0) * 0.3183 * lets + amb * open);
   float fr_ = slant(nv, rough, f0); vec3 sky = R.y > 0.0 ? skyLut(normalize(R + vec3(0.0, 0.2 * rough, 0.0))) : uAmb * 0.25; col += sky * fr_ * open * (1.0 - 0.55 * rough) * mix(0.75, 1.0, lets) + uSunE * lets * glint(N, V, max(rough, 0.09)) * 0.8;
-  col += c * lamplight(p, n);
+  if (p.y > 18.6) col += c * lamplight(p, n);          // (the floodlights stand on the deck: nothing of theirs gets under it)
   // ---- lamps behind glass: warm ones; the bridge is kept dark to see out of, with the glow of its screens
   float L = uLights * uLights; col += glow * lampCol * 1.1 * L;
   if (lit > 0.5) { bool cold = vCol.b > vCol.r * 0.9; float in_ = isle > 0.5 ? 0.35 + 0.9 * h2(floor(vec2(q.x / 1.45, p.y / 2.0))) : 1.0; vec3 g = isle > 0.5 && cold ? vec3(0.20, 0.42, 0.34) * (0.25 + 0.5 * texture2D(uNoise, q * 0.45).g) : vCol * vGlow * (isle > 0.5 ? 0.6 : 1.0); col += g * in_ * (0.65 + 0.35 * fract(p.y)) * (isle > 0.5 ? L : uLights); }
