@@ -13,6 +13,7 @@ import { Atmosphere } from '../src/atmosphere.js';
 import { World, QUALITY } from '../src/world.js';
 import { gradeFor } from '../src/grade.js';
 import { MOMENT } from '../src/moment.js';
+import { AURORA_FRAG, MAP_W, MAP_H } from '../src/aurora.js';
 import { SKIES, duskFrom } from '../src/sky.js';
 import { makeSkyClouds } from '../src/sky-clouds.js';
 import { makeSkyChange } from '../src/sky-change.js';
@@ -47,7 +48,7 @@ int main(int argc, char **argv) {
   while (fscanf(p, "%31s %63s %7s", ns, n, ty) == 3) {
     float v[4] = { 0, 0, 0, 0 }; Tex *t = nullptr; std::string N = n;
     if (ty[0] == 't') { fscanf(p, "%511s", str); t = load(str); } else if (ty[0] == 's') fscanf(p, "%511s", str); else { int k = ty[0] - '0'; for (int i = 0; i < k; i++) fscanf(p, "%f", v + i); }
-    if (!strcmp(ns, "cloud")) cloud::set(N, v, t); else if (!strcmp(ns, "back")) back::set(N, v, t); else if (!strcmp(ns, "fin")) fin::set(N, v, t);
+    if (!strcmp(ns, "cloud")) cloud::set(N, v, t); else if (!strcmp(ns, "back")) back::set(N, v, t); else if (!strcmp(ns, "fin")) fin::set(N, v, t); else if (!strcmp(ns, "north")) north::set(N, v, t);
     else { if (N == "w") w = v[0]; if (N == "h") h = v[0]; if (N == "scale") cs = v[0]; if (N == "frames") frames = v[0]; if (N == "first") first = v[0]; if (N == "expo") expo = v[0]; if (N == "out") out = str; }
   }
   int cw = w / cs, ch = h / cs; Tex ct; ct.w = cw; ct.h = ch; ct.clampEdge = true; ct.mip.push_back(std::vector<vec4>((size_t)cw * ch, V4(0)));
@@ -56,13 +57,17 @@ int main(int argc, char **argv) {
   auto t1 = std::clock(); double rc = (double)READS / ((double)cw * ch * frames), px = (double)cw * ch * frames, rm = cloud::uWeather->n / px, rs = cloud::uShape->n / px, rd = cloud::uDetail->n / px; READS = 0;
   // (what the blending pass does to a pixel's grain once a few dozen frames are in it, near enough: a light 3 x 3 blur)
   { auto m = ct.mip[0]; for (int y = 1; y < ch - 1; y++) for (int x = 1; x < cw - 1; x++) { vec4 s = V4(0); for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) s += m[(size_t)(y + j) * cw + x + i] * (float)((2 - abs((float)i)) * (2 - abs((float)j))); ct.mip[0][(size_t)y * cw + x] = m[(size_t)y * cw + x] * .5f + s / 32.f; } }
+  Tex nt; if (back::uNorthK > 0.f) {
+    nt.w = ${MAP_W}; nt.h = ${MAP_H}; nt.mip.push_back(std::vector<vec4>((size_t)nt.w * nt.h, V4(0))); auto t0 = std::clock(); READS = 0;
+    for (int y = 0; y < nt.h; y++) for (int x = 0; x < nt.w; x++) { north::vUv = V2((x + .5f) / nt.w, (y + .5f) / nt.h); north::main(); nt.mip[0][(size_t)y * nt.w + x] = north::fragColor; }
+    printf("  northern lights: %.1f reads a point of their picture, %.0f ns\\n", (double)READS / (nt.w * nt.h), (double)(std::clock() - t0) / CLOCKS_PER_SEC * 1e9 / (nt.w * nt.h)); READS = 0; mips(&nt); back::uNorth = &nt; }
   back::uClouds = &ct; std::vector<unsigned char> img((size_t)w * h * 3);
   for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { back::gl_FragCoord = V4(x + .5f, y + .5f, 0, 1); back::vUv = V2((x + .5f) / w, (y + .5f) / h); back::main(); vec3 c = back::fragColor.rgb; vec2 q = (back::vUv - .5f) * V2((float)w / h, 1.f) / ((float)w / h); c *= gmix(1.f, .62f, gsmoothstep(.25f, .78f, length(q))); c = fin::toDisplay(fin::tonemap(c * expo)); for (int i = 0; i < 3; i++) img[((size_t)(h - 1 - y) * w + x) * 3 + i] = (unsigned char)(gclamp(c[i], 0.f, 1.f) * 255.f + .5f); }
   auto t2 = std::clock(); FILE *o = fopen(out.c_str(), "wb"); fprintf(o, "P6 %d %d 255\\n", w, h); fwrite(img.data(), 1, img.size(), o); fclose(o);
   printf("%s: clouds %.1f reads a cloud pixel (map %.1f, shape %.1f, detail %.1f), %.0f ns; sky and sea %.1f reads a pixel, %.0f ns\\n", out.c_str(), rc, rm, rs, rd, ((double)(t1 - t0) / CLOCKS_PER_SEC) * 1e9 / ((double)cw * ch * frames), (double)READS / ((double)w * h), ((double)(t2 - t1) / CLOCKS_PER_SEC) * 1e9 / ((double)w * h));
 }
 `;
-const code = '#include "' + path.join(root, 'tools/skysoft.h') + '"\n' + convert(noiseSrc, 'noise3') + defs + convert('uniform vec4 uMarch; \nuniform vec2 uLightN;\n' + S.CLOUDS_FRAG, 'cloud') + convert(S.BACKGROUND_FRAG, 'back') + convert(S.FINAL_FRAG.replace(/void main\(\)[\s\S]*$/, ''), 'fin') + main;
+const code = '#include "' + path.join(root, 'tools/skysoft.h') + '"\n' + convert(noiseSrc, 'noise3') + defs + convert('uniform vec4 uMarch; \nuniform vec2 uLightN;\n' + S.CLOUDS_FRAG, 'cloud') + convert(S.BACKGROUND_FRAG, 'back') + convert(AURORA_FRAG, 'north') + convert(S.FINAL_FRAG.replace(/void main\(\)[\s\S]*$/, ''), 'fin') + main;
 const id = crypto.createHash('md5').update(code + fs.readFileSync(path.join(root, 'tools/skysoft.h'))).digest('hex').slice(0, 10), exe = path.join(dir, 'soft-' + id);
 if (!fs.existsSync(exe)) {
   fs.writeFileSync(exe + '.cc', code);
@@ -81,7 +86,7 @@ const presets = { dusk: duskFrom(atmo), ...SKIES }; atmo.keep('dusk');
 const texFile = new Map();
 const save = (name, w, h, data, kind, edge) => { const f = path.join(dir, name + '.bin'); fs.writeFileSync(f, Buffer.concat([Buffer.from(new Int32Array([w, h, 1, kind, edge]).buffer), Buffer.from(data.buffer, data.byteOffset, data.byteLength)])); return f; };
 const cam = new THREE.PerspectiveCamera(), wrapU = (ns, u, names2) => names2.map(([t, n]) => {
-  const v = u[n]?.value; if (v == null || n === 'uClouds') return '';
+  const v = u[n]?.value; if (v == null || n === 'uClouds' || n === 'uNorth') return '';
   if (t.startsWith('sampler')) return `${ns} ${n} t ${texFile.get(n)}`;
   const a = typeof v === 'number' ? [v] : v.toArray(); return `${ns} ${n} ${a.length} ${a.join(' ')}`;
 }).join('\n');
@@ -116,9 +121,10 @@ for (const v of views) {
   world.height = h; world.width = 0; world.old = null; world.cloudsOn = false; world.accum = [{}, {}]; world.backdrop = { parent: 1 };
   if (v.q) world.setCost(typeof v.q === 'string' ? QUALITY[v.q] : v.q);
   for (const k in v.moment ?? {}) { MOMENT[k].value.fromArray(v.moment[k]); if (v.near && /uMo[AB]$/.test(k)) for (const c of 'xyz') MOMENT[k].value[c] += cam.position[c]; }      // (`moment`: fires and lightning, src/moment.js: { uMoA: [x, y, z, size], uMoAc: [r, g, b], ... }; `near: 1` counts the places from the camera)
+  world.aurora.built = true; world.aurora.pass.render = () => {};
   world.render(cam, v.t ?? 10, 0);
   const out = path.resolve(v.out ?? 'shots/soft/view.png'), ppm = out.replace(/\.\w+$/, '.ppm'), job = path.join(dir, 'job-' + process.pid);
-  fs.writeFileSync(job, [`run w 1 ${w}`, `run h 1 ${h}`, `run scale 1 ${v.scale ?? (v.q ? world.q.cloudScale : 3)}`, `run frames 1 ${v.frames ?? 6}`, `run first 1 ${v.first ?? 0}`, `run out s ${ppm}`, wrapU('cloud', world.cloudPass.u, names.cloud), wrapU('back', world.bgPass.u, names.back),
+  fs.writeFileSync(job, [`run w 1 ${w}`, `run h 1 ${h}`, `run scale 1 ${v.scale ?? (v.q ? world.q.cloudScale : 3)}`, `run frames 1 ${v.frames ?? 6}`, `run first 1 ${v.first ?? 0}`, `run out s ${ppm}`, wrapU('cloud', world.cloudPass.u, names.cloud), wrapU('back', world.bgPass.u, names.back), wrapU('north', world.aurora.pass.u, names.north),
     `run expo 1 ${grade.exposure}`, `fin uCurve 4 ${grade.black} ${grade.power} ${grade.s.join(' ')}`, `fin uSat 1 ${grade.sat}`, `fin uShade 3 ${grade.shade.join(' ')}`, `fin uLight 3 ${grade.light.join(' ')}`].join('\n') + '\n');
   const r = spawnSync('nice', [exe, job], { encoding: 'utf8' }); process.stdout.write(r.stdout + r.stderr); if (r.status) console.log('stopped', r.status, r.signal);
   spawnSync('python3', ['-c', 'import sys;from PIL import Image;import os;Image.open(sys.argv[1]).save(sys.argv[2]);os.remove(sys.argv[1])', ppm, out]);

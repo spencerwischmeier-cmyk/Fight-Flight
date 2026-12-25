@@ -5,6 +5,7 @@ import { Pass, makeWeather, makeWaves, makeNoise2D, makeNoise3D } from './textur
 import { MOMENT } from './moment.js';
 import { BACKGROUND_FRAG, CLOUDS_FRAG, CLOUD_ACCUM_FRAG } from './shaders.js';
 import { MixedMap, TALL } from './sky-front.js';
+import { Aurora, LIGHT, GLOW } from './aurora.js';
 
 // What the clouds may cost: the picture is `cloudScale` times smaller each way than the screen's, a ray takes at most
 // `steps` steps, looks `lightSteps` times toward the sun from a step inside cloud (from every step, or with `lightHold` 1
@@ -108,7 +109,9 @@ export class World {
       uWater: { value: new THREE.Vector3(0.010, 0.060, 0.085) }, uVeil: { value: new THREE.Vector4(0.52, 0.74, 0.40, 0.84) },
       uVeilLook: { value: new THREE.Vector4(1, 1, 1, 0.30) }, uDisc: { value: new THREE.Vector2(0.0040, 0.0086) }, uStars: { value: 0 }, uGlint: { value: 1 }, uBow: { value: 0 },
       uTrailA: { value: new THREE.Vector4(0, 0, 1, 0) }, uTrailB: { value: new THREE.Vector4(0, 0, 0, 1) }, uHigh: { value: new THREE.Vector2(0, 0) }, uSea: { value: 1 }, uCloudLow: { value: 1400 }, uFront: { value: new THREE.Vector3(0, 0, 0) },
+      uNorth: { value: null }, uNorthK: { value: 0 },
     });
+    this.aurora = new Aurora(this);                        // the northern lights: asleep but for a clear night near the north
     this.meet = null;                                      // two skies' clouds at once, while one gives way to the other (meetClouds)
     this._blown = {}; this.windFrom = [0, 0];              // where the noise stood when this sky's wind took it over
     this.cloudSun = 1; this.cloudAmb = 1;                  // a preset's own strength for sun and skylight on the clouds
@@ -351,6 +354,13 @@ export class World {
     put(u.uTrailA.value, 36000, 30000, 0.829, -0.559, 236); put(u.uTrailB.value, 12000, 16000, -0.391, 0.920, 251);
   }
 
+  // The northern lights, and what they lend the clouds under them (the land and the aircraft take theirs in scenery.js)
+  _northern(time) {
+    const n = this.aurora, was = n.light, a = this.atmo.ambSky, k = 0.55 * this.cloudAmb;
+    n.update(this.shared.uCamPos.value, time, Math.min(1, this.bgPass.u.uStars.value / 0.9));
+    if (n.light || was) this.cloudPass.u.uAmbTop.value.set(a[0] * this.cloudAmb + LIGHT[0] * GLOW * k * n.light, a[1] * this.cloudAmb + LIGHT[1] * GLOW * k * n.light, a[2] * this.cloudAmb + LIGHT[2] * GLOW * k * n.light);
+  }
+
   // Draws sky, sea and clouds into this.hdr. Whatever comes next (the jet) draws on top of it.
   render(camera, time, frame) {
     const r = this.renderer;
@@ -362,6 +372,7 @@ export class World {
     if (this.onRender) this.onRender(camera, time);       // the scenery places its islands for this camera (scenery.js)
     this.bgPass.u.uTime.value = time;
     if (this.bgPass.u.uHigh.value.x > 0) this._overhead(time);
+    this._northern(time);
     this.lastTime = time;
     if (this.meet) this._meeting(time);
     else {

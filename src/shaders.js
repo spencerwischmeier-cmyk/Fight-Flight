@@ -323,6 +323,8 @@ uniform float uGlint;          // strength of the sun's glitter on the water
 uniform vec3 uDrift;           // how far the wind has carried the clouds, so their shadows go with them
 uniform float uCloudLow;       // the bottom of this sky's clouds, in metres: their shadows fall from there
 uniform float uSea;            // how high the sea is running (1 is the usual breeze)
+uniform sampler2D uNorth;      // the northern lights (aurora.js): the whole sky in one small picture, round the compass by up from the horizon
+uniform float uNorthK;         // ...and how strong they are; 0 under every sky but a clear night, and then they are not looked up
 uniform vec3 uFront;           // the gale: z how much of one this is, 0 to 1, and xy how that changes over each metre away from the camera (a front, sky-front.js)
 
 const float BREAK_AT = 0.52, FOAM_MEAN = 0.036;      // a gale: how high a crest must stand to break, and the share of the sea that is foam (galeSea)
@@ -331,6 +333,9 @@ const float HAZE_B = 4.6e-5;   // haze at sea level, per metre
 const float HAZE_H = 1300.0;   // and how fast it thins with height
 ` + MOMENT_SEA + /* glsl */`
 
+vec3 northern(vec3 d, float lod) {
+  return textureLod(uNorth, vec2(atan(d.x, -d.z) * 0.15915494, sqrt(asin(clamp(d.y, 0.0, 1.0)) * 0.63661977)), lod).rgb * uNorthK;
+}
 // Stars: the sky is cut into small patches (on the faces of a box round the camera) and some patches hold one
 // star, drawn at least a pixel and a half wide so it does not shimmer as the view turns. Only worked out at night.
 float stars(vec3 rd) {
@@ -470,7 +475,9 @@ vec3 ocean(vec3 ro, vec3 rd) {
   // sky mirrored in the water, a little blurred upward by the roughness
   vec3 R = reflect(rd, N);
   R.y = abs(R.y) + sqrt(var) * 0.7;
-  vec3 skyR = skyLut(normalize(R));
+  R = normalize(R);
+  vec3 skyR = skyLut(R);
+  if (uNorthK > 0.0) skyR += northern(R, 2.0 + 22.0 * sqrt(var));
   float face = max(dot(N, V), 0.0);
   // (steep water: a face turned away from the eye is really hidden behind its own crest. Left alone it came out as a full
   // mirror of the sky, in flat grey patches with hard edges that read as foam over half the sea; this eases it off)
@@ -523,6 +530,8 @@ vec3 sky(vec3 rd) {
     float milk = 1.0 - smoothstep(0.0, 0.34, abs(dot(rd, vec3(0.62, 0.46, -0.636))));
     c += vec3(0.86, 0.93, 1.0) * uStars * (stars(rd) * (1.0 - smoothstep(0.90, 0.995, mu)) + milk * milk * 0.020 * smoothstep(0.05, 0.4, rd.y) * smoothstep(0.25, 0.75, texture(uNoise, rd.xz * 0.9 + 0.2).r));
   }
+
+  if (uNorthK > 0.0) c += northern(rd, 0.0);
 
   // thin high cloud catching the light
   if (rd.y > 0.012) {
