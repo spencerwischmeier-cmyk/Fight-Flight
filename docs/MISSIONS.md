@@ -84,6 +84,8 @@ by the one before; they are never counted in the campaign (`campaign()` reads `M
 - *The list has two sides.* One button (`#list-flip`) turns it over: the missions and the daily sortie; the rivals and the proving flights.
 - *Who is fought.* `sendRival` in `missions.js` asks the fight for `combat.spawnAce({ name, aircraft, paint, trick, last, skill 1 to 5, armour })` (`src/duels.js`); a fight
   without it gives an ace with his armour, turn, trick and quicker flares. The readout counts his armour; `rivalTick` says his lines at a half and at a fifth.
+  *Teeth:* flown by the stand-ins no named ace ever fired (an ace waits until he is off the player's nose, and fires only within 19 degrees of his own), so a rival's `k` gets
+  `placed: 0` and a `fireCone` of 30 to 55 degrees by his skill. A pilot who stays on him is still not shot at; one with a third of the stick meets one to seven missiles in three to five minutes.
 - *Five lines each* (`RIVAL_LINES`, keys `rvMagpieIn`, `Hit`, `Half`, `Last`, `Down`); each is a speaker of their own (`who: 'magpie'`), named on the subtitle by `SPEAKERS`.
 - *The prize.* `prize` credits the first time, and the paint. **A paint that is won has the id of what wins it** (`won` on the scheme, no price): `prizePaint(id)` hands it to
   `progress.give('paint', id)` after any win, so a scheme called `nightwharf` goes to whoever wins that mission. Everything new in the hangar after a win
