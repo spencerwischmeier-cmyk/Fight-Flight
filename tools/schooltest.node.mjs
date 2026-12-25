@@ -82,6 +82,10 @@ check('it is remembered', kept.get('school') === 'done');
 { const before = shows; game.begin({}); for (let i = 0; i < 60; i++) emit('tick', dt, inp, i * dt); check('a free flight afterwards hears nothing of it', shows === before && !school.on); game.end(); }
 { const r = fly({ idle: true, most: 60 }); check('a player who does nothing is waited for (and told again)', school.step === 'turn' && r.n === 0 && said.filter(k => k === 'scTurn').length >= 2, `${school.step}, said ${said.filter(k => k === 'scTurn').length} times`); school.leave(); check('leaving puts everything away', !school.on && !game.started); }
 { const r = fly({ dice: 5, deaf: 'warn', most: 300 }); check('one who never dodges is hit, is not lost, and goes on after three', r.hurt > 0 && r.lost === 0 && r.n === school.steps.length && said.filter(k => k === 'scHit').length <= 2 && said.includes('scEnough'), `damage ${r.hurt}, ${said.filter(k => k === 'scHit').length} + ${said.filter(k => k === 'scEnough').length}`); game.end(); }
+// gone on with from the title (hangar-title.js): the greeting, then the lesson it was left at, and on to the next ones
+{ said.length = 0; game.begin({ mode: 'school', from: 'gun' }); let first = ''; for (let t = 0; t < 5 && !first; t += dt) { clock += dt; emit('tick', dt, inp, clock); first = school.step; }
+  check('gone on with: greeted, then straight to the lesson it was left at', first === 'gun' && said.join() === 'scHello,scGun' && school.names.length === school.steps.length, `${first}: ${said.join()}`); game.end();
+  game.begin({ mode: 'school', from: 'no such' }); for (let t = 0; t < 4; t += dt) { clock += dt; emit('tick', dt, inp, clock); } check('...and from the start if there is no such lesson', school.step === 'turn', school.step); game.end(); }
 // the offer
 kept.clear(); check('offered to a new pilot', offer.offered() === false); offer.seen(); check('...once', offer.offered() === true);
 kept.clear(); kept.set('flown', '1'); check('not to one who has flown already', offer.offered() === true);
