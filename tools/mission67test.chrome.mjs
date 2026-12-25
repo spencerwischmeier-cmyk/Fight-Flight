@@ -134,7 +134,7 @@ check('the whole of Thorn flight down wins it', await sweep() && /Mission accomp
 check('then the debrief', await wait('!document.getElementById("mission-debrief").hidden', 60000));
 await sleep(300);
 const end7 = await page.evaluate(() => window.__news.filter(n => n[0] === 'mission:end').at(-1)?.[1]), done = await page.evaluate(() => window.__news.filter(n => n[0] === 'campaign:done').map(n => n[1]));
-check('eight jets down (six aces, two fighters: a wingman may have had one of them), and the rest of the game is told the campaign is done, once', end7?.id === 'long-shadows' && end7.won && end7.kills + (end7.friendKills ?? 0) === 8 && done.length === 1 && done[0].missions === 9, JSON.stringify([end7, done]));
+check('eight jets down (six aces, two fighters: a wingman may have had one of them), and the rest of the game is told the campaign is done, once', end7?.id === 'long-shadows' && end7.won && end7.kills + (end7.friendKills ?? 0) === 8 && done.length === 1 && done[0].missions >= 9, JSON.stringify([end7, done]));
 check('the debrief leads on to the campaign report', await vis('db-next') && await text('db-next') === 'Campaign report' && await page.evaluate(() => document.activeElement?.id) === 'db-next' && /campaign is complete/.test(await text('db-note')) && await fits(), `${await text('db-next')} ${await text('db-note')} ${await sheet()}`);
 
 // ---- the closing screen

@@ -307,6 +307,26 @@ feel". `docs/AIRCRAFT.md` is the contract for a flyable aircraft.
   `sting('takeoff')`, and `endSting()` fades a sting. New effects: `thunderNear thunderFar bigBoom missilePass hullGroan
   fortressFall`, and three loops not wired in yet: `rainLoop stormLoop fortressLoop`.
 
+## Added in round 10 (Dec 25; each part's own guide has the details)
+
+- **Cockpits** (FOES, `docs/AIRCRAFT.md`): shapes in `src/aircraft/cockpits.js`, every corner with a `kind` (`KIND`: paint 0,
+  coaming 1, metal 2, rubber 3, glass 4, cloth 5, screen 6, lamp 7); their materials, screens and canopy glass from the
+  seat in `src/cockpit-look.js` (LOOK). The stick and throttle bring their own shape (`stick.geometry`), with hands.
+- **New enemies** (ARSENAL and FOES, `docs/ARSENAL.md`): `combat.spawn(1, { kind: 'jammer' })` (`combat.jammer` while it lives) and
+  `'gunship'` (`goal`, `hunt`); the friendly `spawnFriends(n, { aircraft: 'transport' })`. How fighters move: `src/pilots.js`. New special
+  weapons Millstone and Noonfire (`src/new-weapons.js`). `combat.groundBlast`. News: `jam`, `enemyMove`, `armoured`, `bomb`, `beam`,
+  `beam:through`, `gunship:hit`.
+- **Pilots** (JETS): `src/pilot-suit.js`; the head turns to the chosen enemy.
+- **Mission 10 and the daily sortie** (MISSIONS, `docs/MISSIONS.md`): `src/mission-fortress.js`, `src/mission-daily.js`; `game.missions.hunt`,
+  `.daily`; `daily` on `mission:end`; store key `daily`; `e.bright` (can be locked through cloud). The fortress' `send()` takes `opens` and
+  `dive`. A phase may ask for music with `mood` ('boss', 'home', ...).
+- **Quicker, smoother** (SMOOTH, `docs/SPEED.md`, `docs/FEEL.md`): three.js is our own copy in `lib/`; `node tools/preload.mjs` writes the list of
+  scripts in `index.html` (**run it after adding a file to `src/`**, the lead does it at a merge); `src/ahead.js` and `game.ahead` build shapes before
+  they are needed, in slices; `flight.gust`; `rig.pass`; `game.saveEverything`.
+- **Cleftmoor** (WORLD, `docs/SCENERY.md`): an island with a gorge at (51500, 46000): `game.scenery.gorge` (91 points `{ x, z, width, floor, heading }`, with
+  `.arms`, `.arches`, `.falls`); `flight.walls` holds the jet off sheer rock. Clouds drift: whoever reads `uWeather` takes off `uDrift.xy`.
+- **Music**: `home-firstlight` (mood 'home'). Effects: `beamStart`, `bombDrop`.
+
 ## Sound (src/audio.js, reached as `game.sound`)
 
 - `say(key, opts)` queues a radio or cockpit line. The recorded lines are listed in `src/sounds.js` (`VOICE`); a key

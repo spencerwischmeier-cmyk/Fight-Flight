@@ -613,6 +613,7 @@ body.m-words #toast{visibility:hidden}
 #mission #br-change{padding:0 6px;letter-spacing:.12em}      /* (two words in a third of the row: closer set, so they never touch the rim) */
 /* the closing screen: one line a mission (number, name, best rank, quickest time, best score) */
 .end-table{display:grid;grid-template-columns:auto 1fr auto auto auto;align-items:baseline;align-content:start;gap:4px 12px;font-size:12px;font-variant-numeric:tabular-nums}
+@media (orientation:landscape) and (max-height:620px){.end-table{gap:1px 12px}}
 .end-table .no,.end-table b{color:var(--amber)}
 .end-table b{font-family:var(--display);font-weight:500;font-size:15px;line-height:1;text-align:center}
 .end-table span:nth-child(5n+4),.end-table span:nth-child(5n){text-align:right;color:var(--ink-dim)}
@@ -755,6 +756,8 @@ body.m-words #toast{visibility:hidden}
 .hg-weapons button[data-state="on"] b{color:var(--amber)}
 .hg-weapons button[data-state="on"]::after{content:"";position:absolute;right:5px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--amber)}
 .hg-weapons button[data-state="locked"]{color:var(--ink-dim)}
+/* (five weapons since round 10: on the smallest phone held sideways two rows of tiles, the words and Buy still fit) */
+@media (max-height:380px){.hg-weapons{gap:5px}.hg-weapons button{height:44px}#hg-loadout{gap:5px}#hg-loadout .hg-about{font-size:11px;line-height:1.2}}
 .hg-two{display:flex;gap:8px;flex:none}
 #hangar .hg-two .wide{flex:1 1 0;min-width:0}
 /* the sortie card: what a free flight came to, over the title screen (under its name) until it is tapped away */
@@ -886,8 +889,9 @@ body.m-words #toast{visibility:hidden}
 .hg-rows p b{flex:none;font-weight:400;color:var(--amber);font-variant-numeric:tabular-nums;white-space:nowrap}
 .hg-rows p[data-kind="head"]{margin-top:4px;font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim)}
 .hg-rows p[data-kind="head"] b,.hg-rows p[data-kind="none"] b,.hg-rows p[data-kind="none"] span{color:var(--ink-dim)}
-/* (a phone on its side: the missions and courses stand in two columns, so ten and more fit without scrolling) */
-@media (max-height:420px){.hg-rows{gap:0 14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:start}.hg-rows p{gap:6px}.hg-rows p[data-kind="head"]{grid-column:1/-1}.hg-rows p{line-height:1.18}.hg-rows p[data-kind="head"]{margin-top:2px}#hg-page .hg-about{line-height:1.2}}
+/* (the missions and courses stand in two columns, so ten and more fit without scrolling) */
+.hg-rows{gap:1px 14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:start}.hg-rows p{gap:6px}.hg-rows p[data-kind="head"]{grid-column:1/-1}
+@media (max-height:420px){.hg-rows{row-gap:0}.hg-rows p{line-height:1.18}.hg-rows p[data-kind="head"]{margin-top:2px}#hg-page .hg-about{line-height:1.2}}
 </style>
 <section id="hangar" hidden>
   <div class="hg-title"><h2>Hangar</h2><p>Credits<b id="hg-credits">0</b></p><p id="hg-hint">Drag to turn the jet</p><p class="hg-cap" id="hg-jet-cap" hidden></p><p class="hg-note" id="hg-note" aria-live="polite" hidden></p></div>
