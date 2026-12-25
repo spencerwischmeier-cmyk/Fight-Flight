@@ -3,7 +3,9 @@
 // on its jacks, the burner and its light on the floor, bare rails, the small print through the long lens.
 // Also the title with its one big button, and the card of the two
 // aircraft that suit a mission, at the same three sizes. Pictures: shots/works-<name>.png. About two minutes.
-// usage: flock -w 300 /tmp/chrome.lock node tools/hangarworkstest.chrome.mjs [land] [small] [port]
+// usage: flock -w 300 /tmp/chrome.lock node tools/hangarworkstest.chrome.mjs [land] [small] [port] [title] [parts]
+// (sizes to do fewer; `title` leaves out the pictures of the parts, `parts` the title and the card. All of it is over two minutes on a
+// busy machine: with fifteen bots about, run `title` and `parts` apart)
 import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
@@ -36,7 +38,8 @@ async function newPage(w, h) {
 }
 
 const only = process.argv.slice(2);
-const SIZES = [['land', 844, 390], ['small', 667, 375], ['port', 390, 844]].filter(s => !only.length || only.includes(s[0]));
+const t0 = Date.now(), sizes = ['land', 'small', 'port'], some = sizes.some(s => only.includes(s)), TITLE = !only.includes('parts') || only.includes('title'), PARTS = !only.includes('title') || only.includes('parts');
+const SIZES = [['land', 844, 390], ['small', 667, 375], ['port', 390, 844]].filter(s => !some || only.includes(s[0]));
 const page = await newPage(844, 390);
 await page.goto(`${base}?nosw=1&still=1`, { waitUntil: 'load', timeout: 120000 });
 await page.waitForFunction('window.__ready === true', { timeout: 300000 });
@@ -62,7 +65,7 @@ const clash = sel => page.evaluate(sel => {
   for (const e of es) { const r = R(e); if (r.left < 0 || r.top < 0 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) out.push('off: ' + tag(e)); if (e.tagName === 'BUTTON' && (r.height < 43.5 || r.width < 43.5)) out.push('small: ' + tag(e)); if (e.scrollWidth > e.clientWidth + 1 && e.tagName === 'BUTTON') out.push('cut: ' + tag(e)); for (const o of es) if (o !== e && !o.contains(e) && !e.contains(o) && hit(r, R(o))) out.push(tag(e) + ' on ' + tag(o)); }
   return { n: es.length, out: out.slice(0, 6) };
 }, sel);
-for (const [name, w, h] of SIZES) {
+if (TITLE) for (const [name, w, h] of SIZES) {
   size = [w, h]; await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   for (const [who, school] of [['new', ''], ['old', 'done']]) {
     await page.evaluate(async (w, h, school) => { const g = window.__flight.game; if (g.hangar.isOpen) g.hangar.close(); g.store.set('school', school); window.__flight.still({ w, h, cam: 'orbit', orbit: 0.9, startPanel: true }); g.hangar.title.render(); await new Promise(r => setTimeout(r, 60)); }, w, h, school);
@@ -74,6 +77,21 @@ for (const [name, w, h] of SIZES) {
   await page.screenshot({ path: `shots/suit-${name}.png` });
   const c = await clash('#hangar .hg-title, #hg-suit, #hg-suit button, #hg-look, #hangar .sheet, #hg-back');
   check(`${name}: the two aircraft that suit a mission: on screen, on nothing else`, c.n >= 7 && !c.out.length, JSON.stringify(c));
+}
+if (PARTS && (!some || only.includes('land'))) {
+  size = [844, 390]; await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  await wear('sf26'); let a = await draw('hood-sf26', "H.move('hood')");
+  check('the canopy opens', a.hood === 1 && a.says === 'Canopy open', JSON.stringify(a));
+  a = await draw('burner', "H.move('burner')", 0.8);
+  check('the burner lights', a.fire > 0.5, JSON.stringify(a));
+  a = await draw('after', '', 5);
+  check('...and is out by itself, with the canopy still open', a.fire < 0.02 && a.on.join() === 'hood', JSON.stringify(a));
+  a = await draw('jacks', "H.move('hood'); H.move('gear'); H.move('rails'); H.lookFrom('wheels', true)", 3.5);
+  check('on its jacks, nothing on the rails', a.gear === 0 && a.jacks && a.rails === 0 && a.hood === 0, JSON.stringify(a));
+  a = await draw('print', "H.move(null); H.lookFrom('cockpit', true); H.view.tele = 0", 3);
+  a = await draw('print', "H.lookFrom(null); H.view.tele = 1", 0.1);
+  await wear('cj3'); a = await draw('hood-cj3', "H.move('hood')");
+  check('the canopy opens on an old single-seater too', a.hood === 1, JSON.stringify(a));
 }
 for (const [name, w, h] of SIZES) {
   size = [w, h]; await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
@@ -87,22 +105,8 @@ for (const [name, w, h] of SIZES) {
   });
   check(`${name}: the row of things to work: on screen, 44 px, on nothing else, and the line over it`, row.names === 'Canopy,Gear,Bay,Flaps,Brake,Stick,Burner,Weapons' && !row.small && !row.off && !row.over && row.says === 'Flaps and slats out', JSON.stringify(row));
 }
-if (!only.length || only.includes('land')) {
-  size = [844, 390]; await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
-  let a = await draw('hood-sf26', "H.move('hood')");
-  check('the canopy opens', a.hood === 1 && a.says === 'Canopy open', JSON.stringify(a));
-  a = await draw('burner', "H.move('burner')", 0.8);
-  check('the burner lights', a.fire > 0.5, JSON.stringify(a));
-  a = await draw('after', '', 5);
-  check('...and is out by itself, with the canopy still open', a.fire < 0.02 && a.on.join() === 'hood', JSON.stringify(a));
-  a = await draw('jacks', "H.move('hood'); H.move('gear'); H.move('rails'); H.lookFrom('wheels', true)", 3.5);
-  check('on its jacks, nothing on the rails', a.gear === 0 && a.jacks && a.rails === 0 && a.hood === 0, JSON.stringify(a));
-  a = await draw('print', "H.move(null); H.lookFrom('cockpit', true); H.view.tele = 0", 3);
-  a = await draw('print', "H.lookFrom(null); H.view.tele = 1", 0.1);
-  await wear('cj3'); a = await draw('hood-cj3', "H.lookFrom('cockpit', true); H.move('hood')");
-  a = await draw('jacks-cj3', "H.move('gear'); H.lookFrom('nose', true)", 3.5);
-}
 check('no page errors', errors === 0);
 await browser.close(); server.close();
+console.log(`${Math.round((Date.now() - t0) / 1000)} s`);
 console.log(fails ? `${fails} checks FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);
