@@ -2689,7 +2689,7 @@ export class Combat {
       S.add(p.pos, w, r, g, b, sm, sd, rag, sh);
       if (p.kind === 'bit') S.streak(p.vel.x * 0.06, p.vel.y * 0.06, p.vel.z * 0.06);
       else if (p.kind === 'wake') S.streak(p.rx, p.ry, p.rz);
-      else if (p.kind === 'spout') S.streak(0, size * (0.25 + 0.35 * Math.min(2, p.age)), 0);          // (a column, drawn up as it climbs: it came apart into balls)
+      else if (p.kind === 'spout') S.streak(0, size * (0.6 + 0.45 * Math.min(2, p.age)), 0);          // (a column, drawn up as it climbs: it came apart into balls)
       else if (p.kind === 'glint') { const l = 0.045 * (1 - 0.6 * t); S.streak(p.rx * l, p.ry * l, p.rz * l); }          // (drawn along the way it left what it came off, not the way that was flying)
     }
   }

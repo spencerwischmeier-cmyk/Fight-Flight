@@ -98,9 +98,9 @@ export class Scars {
     if (d > 14000 || hot <= 0 || !S.seen(_a.set(x, y + 90 * tall * k, z), 150 * k + 40)) return;
     const near = d < 3500, flames = near ? 3 : 1, puffs = near ? 6 : d < 8000 ? 4 : 3, wx = W.x * 0.9 - (going?.x ?? 0), wz = W.z * 0.9 - (going?.z ?? 0);
     for (let j = 0; j < flames; j++) {
-      const beat = now * (0.8 + 0.13 * j) + j * 0.37 + seed, u = fract(beat), a = j * 2.4 + seed * 6 + Math.floor(beat) * 1.9, o = r * fract(j * 0.618 + seed), h = (1 - u) * Math.min(1, u * 6) * hot;
+      const beat = now * (0.8 + 0.13 * j) + j * 0.37 + seed, u = fract(beat), a = j * 2.4 + seed * 6 + Math.floor(beat) * 1.9, o = (r + 2 * k) * fract(j * 0.618 + seed), h = (1 - u) * Math.min(1, u * 6) * hot;
       _a.set(x + Math.cos(a) * o, y + (1 + u * 9) * k, z + Math.sin(a) * o);
-      S.add(_a, Math.max((2.6 + 3 * u) * k * (near ? 1 : 1.7), d * 0.0016), 14 * h, 5.4 * h, 0.8 * h, 0.35 * h, seed + j + Math.floor(now * 12) * 0.37, 1, 0.12); S.streak(wx * 0.12 * k, (1 + 3.4 * u) * k, wz * 0.12 * k);          // (a tongue, not a ball)
+      S.add(_a, Math.max((2.4 + 2.2 * u) * k * (near ? 1 : 1.7), d * 0.0016), 14 * h, 5.4 * h, 0.8 * h, 0.35 * h, seed + j + Math.floor(now * 12) * 0.37, 1, 0.12); S.streak(wx * 0.12 * k, (1.8 + 4.6 * u) * k, wz * 0.12 * k);          // (a tongue, not a ball)
     }
     const every = 9;          // (seconds a puff takes from the fire to nothing)
     for (let j = 0; j < puffs; j++) {

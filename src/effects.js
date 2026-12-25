@@ -82,14 +82,16 @@ export class Sprites {
           float r = length(vUv);
           if (r > 1.0) discard;
           float n = texture2D(uNoise, vUv * 0.27 + vMisc.x).r, n2 = texture2D(uNoise, vUv * 0.5 - vMisc.x * 1.7).g;
+          n = n * 2.3 - 0.65; n2 = n2 * 2.0 - 0.5;          // (nearly all of the noise lies between a third and two thirds: as it came every puff was a ball, and every flame an egg)
           float shape = smoothstep(1.0, 0.2, r + ((n - 0.5) * 1.1 + (n2 - 0.5) * 0.5) * vMisc.y);
           shape *= smoothstep(1.0, 0.84, r);          // (nothing at the rim itself: where the noise was thick a puff was cut off in an arc)
           float a = vCol.a * shape;
           // smoke is shaded like a ball: brighter on the side that faces the sun
           vec3 nrm = vec3(vTurn, sqrt(max(0.0, 1.0 - r * r)));
           vec3 smoke = uSmoke * vMisc.z * (0.62 + 0.5 * dot(nrm, uSunView)) * (0.55 + 0.8 * n2);
-          // fire is hottest in the middle and broken up toward the edge
-          vec3 glow = vCol.rgb * mix(exp(-r * r * 5.0) * (1.0 - r * r), shape * shape * (0.35 + 1.3 * n), vMisc.y);
+          // fire is hottest in the middle and broken up toward the edge, and the cooler the redder (it was one bright disc in one colour)
+          float heat = shape * max(0.0, 0.1 + 0.95 * n + 0.55 * n2);
+          vec3 glow = vCol.rgb * mix(vec3(exp(-r * r * 5.0) * (1.0 - r * r)), heat * heat * vec3(1.0, 0.28 + 0.72 * heat, heat), vMisc.y);
           gl_FragColor = vec4(smoke * a + glow, a) * (1.0 - cloudInFront(vDist));
         }`,
       transparent: true, depthWrite: false,

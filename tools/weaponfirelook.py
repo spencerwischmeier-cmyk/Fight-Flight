@@ -1,20 +1,15 @@
 # Draws what tools/weaponfirelook.mjs wrote (see there).
-import json, os
+import json, os, sys
+old='old' in sys.argv          # (fire as it was before round 13's second half, to compare)
 import numpy as np
 from PIL import Image, ImageDraw
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'shots'))
-rng=np.random.default_rng(4)
-def tile(n=256):
-    out=np.zeros((n,n))
-    amp=1;tot=0
-    for o in (8,16,32,64):
-        g=rng.random((o,o)); x=np.arange(n)*o/n; i=x.astype(int); f=x-i; f=f*f*(3-2*f); i1=(i+1)%o
-        a=g[np.ix_(i,i)]; b=g[np.ix_(i,i1)]; c=g[np.ix_(i1,i)]; d=g[np.ix_(i1,i1)]
-        out+=amp*((a*(1-f)[None]+b*f[None])*(1-f)[:,None]+(c*(1-f)[None]+d*f[None])*f[:,None]); tot+=amp; amp*=.55
-    out/=tot; return np.clip((out-.5)*1.7+.5,0,1)
-R,G=tile(),tile()
-def tx(T,u,v): n=256; return T[(np.floor(v*n).astype(int))%n,(np.floor(u*n).astype(int))%n]
-T1,T2=R,G
+Z=np.fromfile('noise.bin',np.uint8).reshape(256,256,4)[...,:2]/255.          # (the game's own noise, and smaller and smaller copies of it, as the card has them)
+M=[Z]
+while len(M[-1])>8: q=M[-1]; M.append((q[::2,::2]+q[1::2,::2]+q[::2,1::2]+q[1::2,1::2])/4)
+def tx(ch,u,v,px):          # px: points of the noise to one of the picture
+    T=M[int(np.clip(np.log2(max(px,1))+.5,0,len(M)-1))][...,ch]; n=len(T); x=u*n-.5; y=v*n-.5; i=np.floor(x).astype(int); j=np.floor(y).astype(int); a=x-i; b=y-j
+    return (T[j%n,i%n]*(1-a)+T[j%n,(i+1)%n]*a)*(1-b)+(T[(j+1)%n,i%n]*(1-a)+T[(j+1)%n,(i+1)%n]*a)*b
 W,H=700,330; f=H/2/np.tan(np.radians(25)); D=json.load(open('dump.json')); ims=[]
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 for s in D:
@@ -28,11 +23,16 @@ for s in D:
         if L>1e-4: ux,uy=dx/L,dy/L; v=(px*ux+py*uy)/((w+L)*k); u=(px*uy-py*ux)/R
         else: u,v=px/R,py/R
         q=np.hypot(u,v)
-        n1=tx(T1,u*.27+seed,v*.27+seed); n2=tx(T2,u*.5-seed*1.7,v*.5-seed*1.7); S=(1-ss(.2,1,q+((n1-.5)*1.1+(n2-.5)*.5)*rag)); S=np.where(q>1,0,S)*(1-ss(.84,1,q)); a=sm*S
+        n1=tx(0,u*.27+seed,v*.27+seed,69/R); n2=tx(1,u*.5-seed*1.7,v*.5-seed*1.7,128/R)
+        if not old: n1=n1*2.3-.65; n2=n2*2-.5
+        S=(1-ss(.2,1,q+((n1-.5)*1.1+(n2-.5)*.5)*rag)); S=np.where(q>1,0,S)*(1-ss(.84,1,q)); a=sm*S
         nz=np.sqrt(np.maximum(0,1-q*q)); lam=u*s['sun'][0]+v*s['sun'][1]+nz*s['sun'][2]; smoke=1.6*sh*(.62+.5*lam)*(.55+.8*n2)
-        gl=(np.exp(-q*q*5)*np.maximum(0,1-q*q))*(1-rag)+S*S*(.35+1.3*n1)*rag; gl=np.where(q>1,0,gl)
-        p=im[y0:y1,x0:x1]; p[:]=p*(1-a[...,None])+(smoke*a)[...,None]+gl[...,None]*np.array([r,g,b])
-    o=1-np.exp(-im*1.3); o=np.clip(o,0,1)**(1/2.2); I=Image.fromarray((o*255).astype('uint8')); ImageDraw.Draw(I).text((8,6),f"{s['name']}  {s['sprites']} sprites",fill='white'); ims.append(I)
+        gl=(np.exp(-q*q*5)*np.maximum(0,1-q*q))*(1-rag); gl=np.where(q>1,0,gl)[...,None]*np.ones(3); heat=S*np.maximum(0,.1+.95*n1+.55*n2); fire=heat[...,None]**2*np.stack([np.ones_like(heat),.28+.72*heat,heat],-1)
+        if old: fire=(S*S*(.35+1.3*n1))[...,None]*np.ones(3)
+        gl=gl+fire*rag
+        p=im[y0:y1,x0:x1]; p[:]=p*(1-a[...,None])+(smoke*a)[...,None]+gl*np.array([r,g,b])
+    m=im@np.array([[.59719,.076,.0284],[.35458,.90834,.13383],[.04823,.01566,.83777]])*.9; m=(m*(m+.0245786)-.000090537)/(m*(.983729*m+.432951)+.238081)
+    o=m@np.array([[1.60475,-.10208,-.00327],[-.53108,1.10813,-.07276],[-.07367,-.00605,1.07602]]); o=np.clip(o,0,1)**(1/2.2); I=Image.fromarray((o*255).astype('uint8')); ImageDraw.Draw(I).text((8,6),f"{s['name']}  {s['sprites']} sprites",fill='white'); ims.append(I)
 Sh=Image.new('RGB',(W*2,H*4))
 for i,I in enumerate(ims): Sh.paste(I,((i%2)*W,(i//2)*H))
-Sh.save('firelook.png')
+Sh.save('firelook-old.png' if old else 'firelook.png')

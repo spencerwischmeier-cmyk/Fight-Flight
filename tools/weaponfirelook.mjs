@@ -1,7 +1,8 @@
 // Fires, smoke, sparks and spray of staged scenes drawn without a browser: this runs the real fight in plain Node and writes the puffs
 // it would draw to shots/dump.json; weaponfirelook.py draws them as the sprite shader does (its own noise, plain sky and sea; no ribbons, no aircraft).
 //   node tools/weaponfirelook.mjs [crashes] && python3 -I tools/weaponfirelook.py      (the sheet: shots/firelook.png)
-import fs from 'node:fs'; import * as THREE from 'three'; import { Combat } from '../src/combat.js'; import { Flight } from '../src/flight.js';
+import fs from 'node:fs'; import * as THREE from 'three'; import { Combat } from '../src/combat.js';
+import { makeNoise2D } from '../src/textures.js'; import { Flight } from '../src/flight.js';
 let n = 9; Math.random = () => { n = (n + 0x6D2B79F5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false }, dt = 1 / 60, out = [];
 function scene(name, secs, ground, set, eye, look) {
@@ -28,4 +29,4 @@ if (process.argv[2] === 'crashes') { out.length = 0;          // (what goes up w
   for (const s of [0.5, 1.2, 2.2]) scene(`fighter into the sea ${s} s`, s, null, crash('fighter'), [0, 60, 300], [0, 35, 0]);
   scene('bomber into the sea 1.2 s', 1.2, null, crash('heavy'), [0, 60, 300], [0, 35, 0]); scene('bomber into the sea 2.6 s', 2.6, null, crash('heavy'), [0, 60, 300], [0, 35, 0]);
   for (const s of [0.5, 1.4, 3]) scene(`fighter into a field ${s} s`, s, land, crash('fighter', true), [0, 60, 300], [0, 35, 0]); }
-fs.writeFileSync('shots/dump.json', JSON.stringify(out)); console.log(out.map(o => `${o.name}: ${o.L.length}`).join(' | '));
+fs.writeFileSync('shots/noise.bin', makeNoise2D().image.data); fs.writeFileSync('shots/dump.json', JSON.stringify(out)); console.log(out.map(o => `${o.name}: ${o.L.length}`).join(' | '));

@@ -4,15 +4,18 @@ const boot = `if (!window.__r13) { window.__r13 = 1; const c = window.__flight.g
 const act = (sky, body) => `${boot} window.__flight.game.scenery.setSky('${sky}'); window.__n13 = 0; document.querySelectorAll('[id*=toast],[class*=toast],[id*=medal],[class*=medal]').forEach(x => { x.style.display = 'none'; }); { const c = window.__flight.game.combat; for (const m of c.missiles) m.alive = false; for (const e of c.enemies) { c._clear(e); e.sink = 0; } for (const f of c.friends) c._clearFriend(f); c._sweep(); for (const p of c.parts) p.alive = false; for (const R of [c.ribbons, c.trails]) for (const r of R.items) { r.used = r.open = false; r.dirty = true; } c.gunHeat = 9; } window.__k13 = {}; window.__s13 = (c, f, at, n) => { ${body} };`;
 const pic = { w: 700, h: 330, advance: true }, S = {};
 // one shot down `far` metres ahead on step 40, seen `after` steps later. how: what is done to it; who: how it is made
-const seen = (name, sky, end, who, far, after, high = 1100, aside = 0.5, hurt = 9999) => { S[name] = { ...pic, out: `shots/seen-${name}.png`, skip: 40 + after, eval: act(sky, `const K = window.__k13; c.player.invuln = 9; if (!n) f.pos.y = ${high}; if (n === 1) { K.e = ${who}; K.e.pos.copy(at(${aside} * 60, 12, ${far})); K.e.fwd.copy(f.forward).applyAxisAngle(f.up, ${-aside}); K.e.vel.copy(K.e.fwd).multiplyScalar(210); K.e.heading = Math.atan2(-K.e.fwd.x, -K.e.fwd.z); K.e.holdCourse = true; K.e.cx = K.e.fwd.x; K.e.cz = K.e.fwd.z; } if (n === 40) { c.ends.force = '${end}'; c.ends.struck.copy(K.e.pos).add(at(2, 0, 0)).sub(f.pos); c.ends.struckAt = c.now; if (K.e.friend) { K.e.hp = 0; K.e.alive = false; c._fallStart(K.e); } else c._hitEnemy(K.e, K.e.maxHp * ${hurt}, 'missile'); }`) }; };
+const seen = (name, sky, end, who, far, after, high = 1100, aside = 0.5, hurt = 9999) => { S[name] = { ...pic, out: `shots/seen-${name}.png`, skip: 40 + after, eval: act(sky, `const K = window.__k13; c.player.invuln = 9; if (!n) f.pos.y = ${high}; if (n === 1) { K.e = ${who}; K.e.pos.copy(at(${aside} * 60, 12, ${far})); K.e.fwd.copy(f.forward).applyAxisAngle(f.up, ${-aside}); K.e.vel.copy(K.e.fwd).multiplyScalar(210); K.e.heading = Math.atan2(-K.e.fwd.x, -K.e.fwd.z); K.e.holdCourse = true; K.e.cx = K.e.fwd.x; K.e.cz = K.e.fwd.z; } if (n === 40) { c.ends.force = '${end}'; c.ends.struck.copy(K.e.pos).add(at(2, 0, 0)).sub(f.pos); c.ends.struckAt = c.now; if (K.e.friend) { K.e.hp = 0; K.e.alive = false; c._fallStart(K.e); } else c._hitEnemy(K.e, K.e.maxHp * ${hurt}, 'missile'); }
+  if (n >= 38) { let p = K.e.pos; if (n > 40 && !K.e.alive && !(K.e.fall > 0)) { for (const h of c.ends.hulks) if (h.on) { const q = h.pieces.find(x => x.alive && x.loose); if (q) p = K.last = q.pos; } if (K.last) p = K.last; } const to = p.clone().sub(at(8, 13, ${far})); f.pos.add(to); }`) }; };          // (he keeps his place behind it: left to itself it was out of the picture in a second)
 const foe = kind => `c.spawn(1, { kind: '${kind}', hold: 99 })[0]`, ace = `(() => { const e = c.spawn(1, { kind: 'ace', hold: 99 })[0], K = c._friendKind('dl9'); e.craft = K; e.anchors = K.anchors; e.tint = [0.95, 0.42, 0.3]; return e; })()`, friend = `c.spawnFriends(1, { aircraft: 'vt70' })[0]`;
-seen('ball', 'noon', 'ball', foe('fighter'), 260, 9);
-seen('wing', 'noon', 'wing', foe('fighter'), 130, 45);
-seen('ace', 'noon', 'parts', ace, 130, 78);
-seen('friend', 'dusk', 'wing', friend, 130, 40);
-seen('bomber', 'noon', '', foe('heavy'), 190, 70, 1100, 0.6, 0.6);
-seen('heli', 'noon', 'wing', foe('heli'), 170, 45, 240);
-seen('dive', 'noon', 'dive', foe('fighter'), 220, 110);
+seen('ball', 'noon', 'ball', foe('fighter'), 200, 9);
+seen('wing', 'noon', 'wing', foe('fighter'), 80, 45);
+seen('ace', 'noon', 'parts', ace, 85, 40);
+seen('friend', 'dusk', 'wing', friend, 80, 40);
+seen('bomber', 'noon', '', foe('heavy'), 120, 60, 1100, 0.6, 0.6);
+seen('heli', 'noon', 'wing', foe('heli'), 80, 45, 240);
+seen('dive', 'noon', 'dive', foe('fighter'), 110, 110);
+// a bomber that meets the sea 380 m ahead of him; steps after it
+for (const [name, after] of [['splash', 75], ['splashlate', 170]]) S[name] = { ...pic, out: `shots/seen-${name}.png`, skip: 40 + after, eval: act('noon', `if (!n) f.pos.y = 110; if (n < 40) window.__k13.p = at(20, 0, 380 + 3.5 * ${after}); if (n === 40) { const e = c.spawn(1, { kind: 'heavy', hold: 99 })[0]; e.pos.copy(window.__k13.p); e.pos.y = 3; e.vel.copy(f.forward).multiplyScalar(120); e.vel.y = -90; e.hp = 0; e.alive = false; e.fall = 5; e.end = 'dive'; c.ends.crash(e, 0); }`) };
 S.paint = { ...pic, out: 'shots/seen-paint.png', skip: 60, eval: act('noon', `const K = window.__k13; if (!n) f.pos.y = 1100; if (n === 1) { K.a = [['fighter', -30, 90], ['fighter', -11, 90], ['heavy', 22, 130], ['heavy', 62, 130]].map(([k, x, z]) => { const e = c.spawn(1, { kind: k, hold: 99 })[0]; e.x0 = x; e.z0 = z; return e; }); } if (n > 1) K.a.forEach((e, i) => { e.fwd.copy(f.forward).applyAxisAngle(f.up, -0.8); e.vel.copy(f.forward).multiplyScalar(f.speed); e.bank = 0.5; if (i % 2 && !e.hulk) { e.alive = false; e.fall = 9; e.end = ''; e.fwd.copy(f.forward); c.ends.take(e); } e.fall = i % 2 ? 9 : 0; e.pos.copy(at(e.x0, 9, e.z0)); c._pose(e); });`) };
 const want = process.argv.slice(2);
 console.log(JSON.stringify(Object.entries(S).filter(([k]) => !want.length || want.includes(k)).map(([, v]) => v)));
