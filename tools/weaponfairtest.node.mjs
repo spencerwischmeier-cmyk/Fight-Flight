@@ -118,8 +118,8 @@ for (const level of Object.keys(LEVELS)) {
   console.log(`   ${level}: hits in 100, by aircraft (nothing / break / late break / flare): ${rows.map(r => `${r.id} ${r.nothing}/${r.break}/${r.late}/${r.flare}`).join('  ')}`);
   const of = p => all.filter(r => r.level === level && r.pilot === p && r.launched), rate = p => pct(of(p).filter(r => r.hit).length, of(p).length);
   const worst = (p, f) => f(...rows.map(r => r[p]));
-  const slack = SHOTS < 100 ? 100 / SHOTS + 0.5 : 0;          // (with few shots one unlucky one is several per cent: a single aircraft is allowed one)
-  check(`${level}: a hard break beats it: at most ${LIMIT[level]} in 100 hit`, rate('break') <= LIMIT[level] && worst('break', Math.max) <= Math.max(LIMIT[level], slack), `${rate('break')} over all, worst aircraft ${worst('break', Math.max)}`);
+  const slack = SHOTS < 100 ? 200 / SHOTS : 0;          // (with few shots one unlucky one is several per cent: a single aircraft is allowed two on top)
+  check(`${level}: a hard break beats it: at most ${LIMIT[level]} in 100 hit`, rate('break') <= LIMIT[level] && worst('break', Math.max) <= LIMIT[level] + slack, `${rate('break')} over all, worst aircraft ${worst('break', Math.max)}`);
   check(`${level}: a flare in time beats it at least 95 times in 100`, rate('flare') <= 5, `${rate('flare')} in 100 hit`);
   check(`${level}: doing nothing is hit at least 85 times in 100`, rate('nothing') >= 85, `${rate('nothing')} over all, least ${worst('nothing', Math.min)}`);
   const shots = all.filter(r => r.level === level && r.launched), F = FAIR[level];

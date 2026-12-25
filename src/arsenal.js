@@ -41,8 +41,10 @@ export function install() {
   on('sky:change', fitLights); on('begin', fitLights); on('scenery:ready', fitLights);
   fitLights();
 
-  // the burners of enemy and friendly aircraft are the LOOK part's own plumes, when that file is there
-  if (typeof window !== 'undefined') import('./plume.js').then(m => { if (m.buildPlume) combat.setPlume(m.buildPlume({ kind: 'classic', count: 24 })); }).catch(() => { /* not there: soft puffs, as before */ });
+  // PLUME: the burners of enemy and friendly aircraft are the LOOK part's own plumes when it hands over its maker
+  // (buildPlume in src/plume.js) as game.buildPlume; without it, soft puffs as before
+  const fitPlume = () => { if (!combat.plume && typeof game.buildPlume === 'function') combat.setPlume(game.buildPlume({ kind: 'classic', count: 24 })); };
+  fitPlume(); on('begin', fitPlume);
 
   // main.js hands on two details with each piece of the fight's news. Some news now carries a third (the enemy
   // or ship a 'kill' is about), so that news is handed on from here, all three details of it.

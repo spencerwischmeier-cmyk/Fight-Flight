@@ -1,7 +1,7 @@
 // What the player is told about a missile (the ARSENAL part's): somebody locking on ("LOCKED ON", an arrow to where
 // from, a tone), then the missile's distance falling, plain words when there are no flares left, a line that teaches
 // for the first few, and the red at the edge of the picture on the side a hit came from. In every view: it is drawn
-// on the flat display after hud.js has drawn its own "MISSILE", which stands just above.
+// on the flat display after hud.js has drawn its own "MISSILE" (at hud.warnY), on the same line and under it.
 // The rules behind it are FAIR in weapon-data.js and _ask, _launch and _shaken in combat.js.
 import { on } from './game.js';
 import { PLAYER_TARGET } from './combat.js';
@@ -11,7 +11,7 @@ const BIG = '600 15px "Saira", system-ui, sans-serif', FONT = '600 11px "Saira",
 
 // The lesson: shown with each missile until two have been evaded, and with no more than LESSONS of them.
 export const LESSONS = 6, LEARNT = 2;
-export const TEACH = 'TURN HARD ACROSS IT';
+export const TEACH = 'TURN HARD ACROSS IT', TEACH_BARE = `${TEACH}. NO FLARES`;
 // How to drop a flare, by what the player is holding: 'pad', 'key' or 'touch'.
 export const FLARE_WITH = { pad: 'Square', key: 'X', touch: 'Flare button' };
 // Metres as the display says them, falling: in hundreds from far off, then in twenties.
@@ -36,7 +36,7 @@ export function installWarning(game, { label, radio }) {
     known.now = known.beaten < LEARNT && known.shown < LESSONS;
     if (!known.now) return;
     known.shown++; keep();
-    known.line = `Flares: ${FLARE_WITH[holding()]}`.toUpperCase();
+    known.line = `${TEACH}. Flares: ${FLARE_WITH[holding()]}`.toUpperCase();
   });
   on('evaded', () => { if (known.beaten < LEARNT) { known.beaten++; keep(); } });
 
@@ -52,7 +52,7 @@ export function installWarning(game, { label, radio }) {
       if (!m || dx < d) { m = x; d = dx; }
     }
     if (!m && !T) return;
-    const g = hud.g, W = hud.w, H = hud.h, y = H > W ? H * 0.3 : Math.max(H * 0.335, 128);
+    const g = hud.g, W = hud.w, H = hud.h, y = hud.warnY ?? H * (H > W ? 0.3 : 0.445);
     g.save();
     g.textAlign = 'center'; g.textBaseline = 'middle';
     if (m) {
@@ -61,19 +61,18 @@ export function installWarning(game, { label, radio }) {
       const close = m.eta < combat.fair.window;          // (from here on a hard turn counts: the figure turns red)
       g.font = BIG; g.fillStyle = close ? RED : AMBER; g.textAlign = 'left';          // (on the same line as hud.js's "MISSILE", to its right: below it is the horizon's own mark)
       label(g, words, W / 2 + 42, y);
-      // (the words below: under the horizon's mark and above the aircraft's fins)
-      const low = y + (hud.view === 'cockpit' && W > H ? 84 : 46);          // (from the pilot's seat, under the head-up glass)
+      // (the line under it gives way to HIGH-G and STALL, which hud.js writes about there on a wide screen)
+      const f = game.flight, low = y + (W > H && (f.highG > 0.5 || f.stalled) ? 36 : 16), none = P.flares <= 0;
       g.font = FONT; g.textAlign = 'center';
-      if (known.now) { g.fillStyle = INK; label(g, TEACH, W / 2, low); }
-      if (P.flares <= 0) { g.fillStyle = AMBER; label(g, 'NO FLARES', W / 2, low + (known.now ? 14 : 0)); }
-      else if (known.now) { g.fillStyle = INK; label(g, known.line, W / 2, low + 14); }
+      if (known.now) { g.fillStyle = INK; label(g, none ? TEACH_BARE : known.line, W / 2, low); }
+      else if (none) { g.fillStyle = AMBER; label(g, 'NO FLARES', W / 2, low); }
     }
     if (T) {
       const e = T.by, t = Math.min(1, T.t / combat.fair.lock), p = hud._project(e.pos, camera), on = Math.sin(combat.now * (12 + 14 * t)) > -0.35;
       g.strokeStyle = g.fillStyle = AMBER; g.lineWidth = 2.5;
       if (p.on) { g.beginPath(); g.arc(p.x, p.y, 34 - 14 * t, 0, 7); g.stroke(); }          // a ring closing on whoever it is
       else {
-        const a = Math.atan2(-p.cy, p.cx), R = Math.min(W, H) * 0.4 + 14;
+        const a = Math.atan2(-p.cy, p.cx), R = Math.min(W, H) * 0.36;          // (inside the thumb's buttons)
         g.translate(W / 2 + Math.cos(a) * R, H / 2 + Math.sin(a) * R); g.rotate(a);
         g.beginPath(); g.moveTo(-13, -11); g.lineTo(-1, 0); g.lineTo(-13, 11); g.moveTo(-4, -11); g.lineTo(8, 0); g.lineTo(-4, 11); g.stroke();
         g.rotate(-a); g.translate(-(W / 2 + Math.cos(a) * R), -(H / 2 + Math.sin(a) * R));

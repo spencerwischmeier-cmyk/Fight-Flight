@@ -606,8 +606,9 @@ suspect in the brief, a hit given to a missile that was only passing, was real b
   free flight on Normal, a pilot who answers four missiles in five, often late, was hit by 15 of 86 (24 of 89 before).
 - **What the player is told** is `src/warning.js`: "LOCKED ON" with a closing ring or a double arrow to where from and a
   low double pip, the missile's distance beside "MISSILE" (amber, then red once a turn counts), "NO FLARES", and the lesson
-  ("Turn hard across it", "Flares: Square / X / Flare button") with each missile until two have been evaded, six at most
-  (store key `missile-lesson`, "shown,evaded"; `game.arsenal.lesson`). A hit reddens the edge it came from (`#flash.from`).
+  ("Turn hard across it. Flares: Square", or X, or Flare button) with each missile until two have been evaded, six at most
+  (store key `missile-lesson`, "shown,evaded"; `game.arsenal.lesson`). A hit reddens the edge it came from (`#flash.from`). All of it is written at `hud.warnY` (hud.js), under the
+  horizon's mark: where "MISSILE" used to stand the radio's line and the notices lay on top of it.
 - **The player's own missiles at a ground target** come in over the crest in front of it (up to 40 m high until 150 m out):
   the lock looks from 30 m above a site, and they used to fly into the slope it had looked over.
 
@@ -618,8 +619,8 @@ six at once cost 0.26 ms a frame of script in Node, 0.13 before. **Smoke trails*
 (`Ribbons.rebuild` stops at the end of the trail): a fifth less script, and nothing invisible is drawn.
 
 **Burners**: `combat.setPlume(P, reach)` takes the LOOK part's `buildPlume()` and draws every enemy and friendly burner
-inside `reach` (1,600 m) with it, in one draw call; the arsenal does this by itself if `src/plume.js` is there. Without it,
-and further off, the three puffs as before.
+inside `reach` (1,600 m) with it, in one draw call; the arsenal does this by itself once somebody sets `game.buildPlume` to that
+maker (before the parts are installed, or before flying starts). Without it, and further off, the three puffs as before.
 
 **The wingman** flies in the player's own frame (`f.frame`, which follows the player's as late as the chase camera
 does) and pulls when the player pulls (`combat.wayA`). `tools/weaponstationtest.node.mjs` looks through the game's own camera:

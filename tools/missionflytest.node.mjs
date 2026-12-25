@@ -307,11 +307,14 @@ for (const m of MISSIONS) {
   check('Midnight Hold: it is sent from far off and is seen to arrive: within two kilometres before the end', first > 4000 && nearest < 2000, `${Math.round(first)} m, then ${Math.round(nearest)} m`);
   check('Midnight Hold: its kills are not the player\'s, and the news of the mission says both', ended.at(-1).id === m5.id && ended.at(-1).kills === r5.kills && ended.at(-1).friendKills === r5.friendKills);
   came = []; nearest = 1e9; first = 1e9; gone = 0;
+  let lastBy = '';
+  const s7 = on('kill', (left, how) => { lastBy = how; });
   const r7 = flyMission(m7, 2), wing = came.slice(), near7 = first, home7 = said.includes('m7Alone'), row7 = r7.rows.find(x => x[0] === 'Shot down by friends');
   console.log(`     Long Shadows: wingmen ${JSON.stringify(wing)}, joined ${Math.round(near7)} m off, their kills ${r7.friendKills}, the player's ${r7.kills}, ${r7.score} points (${r7.rank})`);
   check('Long Shadows: two wingmen join for the leader\'s flight and not before, close enough to see', wing.length === 1 && wing[0][0] === 2 && wing[0][2] === 1 && near7 < 600 && said.includes('wJoin'), JSON.stringify(wing));
   check('Long Shadows: what they shoot down comes off the jets left and is not the player\'s: no kill, no points', r7.won && r7.kills + r7.friendKills === 8 && r7.friendKills <= 3 && ended.at(-1).kills === r7.kills && (r7.friendKills === 0 || (row7 && row7[2] === 0)) && r7.rows[0][1] === String(r7.kills), JSON.stringify({ ...r7, rows: r7.rows.slice(0, 3) }));
-  check('Long Shadows: after two kills between them the wingmen are sent home, and Sundial says the rest are the player\'s', r7.friendKills < 2 || home7, `${r7.friendKills} kills, said ${home7}`);
+  check('Long Shadows: after two kills between them the wingmen are sent home, and Sundial says the rest are the player\'s', r7.friendKills < 2 || home7 || lastBy === 'friend', `${r7.friendKills} kills, said ${home7}, the last of all by ${lastBy}`);          // (when their second is the last jet there is, the mission is over and there is nothing to say)
+  s7();
   // a pilot who does nothing: the three aces come one at a time and no wingman comes to deal with them
   came = [];
   const lazy = flyMission(m7, 2, null, true);

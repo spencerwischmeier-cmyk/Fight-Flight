@@ -241,7 +241,7 @@ emit('end');
   check('somebody locking on: "LOCKED ON"', !!combat.threat && /LOCKED ON/.test(say()), say());
   for (let i = 0; i < 300 && !combat.inbound; i++) step(1 / 60);
   const first = say();
-  check('the first missile: its distance, "Turn hard across it" and the flare button', combat.inbound === 1 && /\d+ M/.test(first) && /TURN HARD ACROSS IT/.test(first) && first.includes(`FLARES: ${FLARE_WITH.key.toUpperCase()}`), first);
+  check('the first missile: its distance, "Turn hard across it" and the flare button', combat.inbound === 1 && /\d+ M/.test(first) && first.includes(`TURN HARD ACROSS IT. FLARES: ${FLARE_WITH.key.toUpperCase()}`), first);
   const a = +first.match(/(\d+) M/)[1]; step(1); const b = +say().match(/(\d+) M/)[1];
   check('its distance falls', b < a, `${a} then ${b}`);
   combat.player.flares = 0;

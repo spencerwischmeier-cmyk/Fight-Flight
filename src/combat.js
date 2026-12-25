@@ -2363,10 +2363,12 @@ export class Combat {
       S.add(_b.copy(_a).addScaledVector(f.fwd, 0.5), Math.max(1.3 + 0.6 * ((f.gunN * 0.618) % 1), _a.distanceTo(cam) * 0.004), 30, 19, 6.5, 0, 0, 0);
       S.add(_a, 4.4, 3.4, 1.9, 0.6, 0, 0, 0);
     }
+    // (a flash and its glare are dimmed close to the camera: a hit on the player's own jet goes off beside it, and
+    // for a third of a second there was nothing to see but white)
     for (const p of this.parts) {
       if (!p.alive) continue;
       const t = p.age / p.life, grow = p.kind === 'flash' ? t : 1 - (1 - t) * (1 - t), size = p.s0 + (p.s1 - p.s0) * grow;
-      if (p.kind === 'flash') { const k = (1 - t) * (1 - t); S.add(p.pos, size, 34 * k, 25 * k, 12 * k, 0, p.seed, 0); }
+      if (p.kind === 'flash') { const k = (1 - t) * (1 - t) * clamp(p.pos.distanceTo(cam) / (size * 3), 0.15, 1); S.add(p.pos, size, 34 * k, 25 * k, 12 * k, 0, p.seed, 0); }
       else if (p.kind === 'fire') { const k = Math.pow(1 - t, 1.8); S.add(p.pos, size, 10 * k, 2.5 * k, 0.28 * k, 0.75 * Math.min(1, t * 2.2) * (1 - t * t), p.seed, 1, 0.16); }
       else if (p.kind === 'smoke') S.add(p.pos, size, 0, 0, 0, 0.62 * Math.min(1, t * 5) * Math.pow(1 - t, 1.2), p.seed, 1, 0.36);
       else if (p.kind === 'flak') S.add(p.pos, size, 0, 0, 0, 0.85 * Math.min(1, t * 9) * Math.pow(1 - t, 1.1), p.seed, 1, 0.12);
@@ -2376,7 +2378,7 @@ export class Combat {
         S.add(p.pos, size, 15 * h + 1.1 * ember, 5.2 * h * h + 2.1 * h + 0.36 * ember, 1.7 * h * h * h, 0.92 * Math.min(1, 0.2 + t * 3.6) * Math.pow(1 - t, 0.8), p.seed + p.age * 0.085, 1, 0.1 + 0.1 * t);
       }
       else if (p.kind === 'soot') S.add(p.pos, size, 0, 0, 0, 0.84 * Math.min(1, t * 9) * Math.pow(1 - t, 1.05), p.seed + p.age * 0.02, 1, 0.1 + 0.2 * t);
-      else if (p.kind === 'glare') { const k = (1 - t) * (1 - t); S.add(p.pos, size, 7 * k, 3.6 * k, 1.2 * k, 0, p.seed, 0); }
+      else if (p.kind === 'glare') { const near = Math.min(1, p.pos.distanceTo(cam) / (size * 2)), k = (1 - t) * (1 - t) * near * near; S.add(p.pos, size, 7 * k, 3.6 * k, 1.2 * k, 0, p.seed, 0); }
       else if (p.kind === 'ember') { const k = 1 - t * t; S.add(p.pos, Math.max(size, p.pos.distanceTo(cam) * 0.0016), 17 * k, 6 * k, 1 * k, 0.2 * k, p.seed + Math.floor(now * 19) * 0.3, 0.6, 0.14); }
       else if (p.kind === 'bit') {
         const k = 1 - t * t, w = Math.max(size, p.pos.distanceTo(cam) * 0.0034);          // (only the middle third of a glow is bright: this is about a pixel and a half)
