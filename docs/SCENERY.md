@@ -93,6 +93,7 @@ Inside a cloud (`within`) the noise is read once more, for dark and light going 
 **Look at the sky without a browser**: `node tools/skysoft.mjs '[{"sky":"noon","out":"shots/a.png","pos":[25600,3400,38400],"hdg":-38,"pitch":-20}]'` compiles
 the shaders as they stand with clang and draws a view in a few seconds, and counts texture reads. No queue. A second argument names another copy of
 `shaders.js` to draw the same views with. It leaves out land, aircraft and bloom.
+`node tools/glsltest.node.mjs` compiles the sky's, the land's, the trees' and the storm's shaders with the machine's own graphics library, also without a browser.
 
 ## The high sky and the night (round 11)
 
