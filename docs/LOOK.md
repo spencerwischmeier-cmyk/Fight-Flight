@@ -212,7 +212,12 @@ seconds after start-up (`_stage`, on a timer), so the hangar does not wait for t
 `environmentIntensity` itself when the sky changes: `render` notices (`STUDIO_ENV`), keeps the sky's for later and
 puts the studio's back. The cloud on the jet is off indoors (`uVeilOn`, and `uProbe` points at `clearSky`).
 
-Round 7: the light overhead (`makeStudioEnvironment`) is an eight-sided soft box with a crisp edge, eight thin
+Round 11: lit as a car is photographed. The light overhead is one long ribbed soft box down the aircraft's length, a strong low strip
+to the left, a weak one to the right, a rim strip behind; `render` turns the surroundings with the aircraft
+(`scene.environmentRotation`, put back to 0 when the showroom closes). The key light is less than half what it was. The wall is painted as a
+dark hangar (pillars, a wash of light, roof beams), and the floor lets more of the reflection through the lower one looks. No draw call added.
+
+Round 7 (what is still true of it): the light overhead (`makeStudioEnvironment`) was an eight-sided soft box with a crisp edge, eight thin
 ribs and a dark hub, so its picture in the glass and the polished paint is a shape with lines in it that slides
 as the camera turns; the lower half of that environment is a lit floor (up to 0.33), which is what lights the
 belly and the legs from below. The floor itself glows softly round the aircraft (`emissiveMap` on the floor's own
@@ -304,7 +309,9 @@ not hide it.
   that comes and goes, or every material is built again the first time it does.
 - Lamps (`makeLamps`): four points at `anchors.lights` (green right, red left, white tail, flashing red beacon), and
   the `lights` part (formation strips) glows; both by `SKIES[sky].lamps`, so none at noon.
-- Vapour: wingtip trails, a sheet of mist over each wing (`makeVapour`, from `paint.WING`), a collar as the jet
+- Rain on the canopy from outside (round 11): drops running back, in `GLASS` by `uWet`; close up only, and dry glass pays for one comparison.
+- Vapour (redrawn in round 11): threads off the wingtips (uneven as they are laid, so they stream), an arched sheet of mist over each wing that
+  runs on behind it in torn threads (`makeVapour`, from `paint.WING`, the game's noise), a bell as the jet
   goes through the speed of sound (`makeCollar`, on `flight.supersonic` changing), an engine trail above 6,500 m.
   How hard the jet is pulled comes from `flight.g` and `flight.aoa` where they exist, else `flight.turn`.
 
@@ -334,8 +341,26 @@ three.js ignores a material's own `envMapIntensity` when the surroundings come f
 ours had done anything (a matt paint, a tyre and the inside of a pipe shone alike; `shine` in `src/paint.js` too).
 A material made through `own` (in `makeMaterials`, or `jet.own`) has `userData.shine`: `withVeil` then multiplies the
 surroundings' light by it. The cockpit's materials do not, on purpose (they were tuned without).
-`jet.day` (two numbers, `render`) is how much of the sun and of the sky's diffuse light those surfaces give back: 1 and 1
-under every sky but noon, 0.58 and 0.46 there. That is what made the noon white go: the camera cannot close its iris.
+`jet.day` (two numbers, `render`; since round 11 from `src/grade.js`) is how much of the sun and of the sky's diffuse light those surfaces give back;
+the sky's reflection follows the second half way. That is what made the noon white go: the camera cannot close its iris.
+
+## The finished picture: the grade (round 11, `src/grade.js`)
+
+- `GRADES[sky]` (and `studio`) holds every number of the last pass and the glow, plus `day` and `others`. `Jet.render` calls
+  `post.look(sky, inside)` each frame; it does nothing unless the sky or the view changed. From the seat `gradeFor(sky, true)` leaves
+  the shade open, or the cockpit is a black hole. `?exp= ?bloom= ?grain=` in the page address still win.
+- What the photographs had and we had not: real blacks (`black`), contrast (`s`), cool shade and warm light, a glow that begins above
+  sunlit cloud (`from`: when every white cloud glowed, it laid a veil over the whole picture), hardly any grain, a little sharpness.
+- `jet.day` now comes from the grade: noon as before (a little less), and less skylight under grey skies. `jet.farDay` (`far.uDay`)
+  is the same times `others`: enemies' and friends' paint is mixed about half as light again as the player's.
+- The glow is built up again only to a quarter of the screen (`FINEST` in `post.js`): ten passes, not eleven. ACES is gone (`uTone` is read by nothing).
+- The jet's surroundings (`makeEnvironment`) have their deep blue drawn back toward grey, or every shaded side is navy at noon.
+- Light from below (`BELOW_LIGHT`): `uGround` where the scenery says there is land under the jet, `uDeck` by how much cloud the probe finds
+  under it (its blue number). Only on the player's paint.
+- **Try numbers without the game**: `tools/gradelab.mjs` saves frames from before the last pass (one browser run), `tools/gradelab.py` does the last pass
+  again in numpy (within about 1 step in 255 of the game's own picture), `tools/gradelab-from-game.mjs` copies the game's numbers over as the set `new`.
+  `python3 -I tools/gradelab.py shots/lab1 shots/x.jpg old,new noon-chase,dusk-seat 640`. It does not know the darkening under G.
+- `tools/lookgradetest.node.mjs`: every sky has a grade in bounds, brighter stays brighter, the shaders get every number they ask for.
 
 ## Looking at it
 

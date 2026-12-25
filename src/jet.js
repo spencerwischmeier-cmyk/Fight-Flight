@@ -10,6 +10,7 @@ import { buildMissileShape } from './enemy-shapes.js';
 import { game, emit, on } from './game.js';
 import { SKIES } from './sky.js';
 import { SHEET, finishSkin, paintJet, paintCanopy, paintNozzle, runSteps } from './jet-paint.js';
+import { gradeFor } from './grade.js';
 import { makePlume, dressPlume, setPlume, Burner, engineOf } from './plume.js';
 import { airframeById } from './airframes.js';
 import { makeSuit, turnHead } from './pilot-suit.js';
@@ -32,6 +33,12 @@ const VEIL_LIGHT = /* glsl */`
   float sunVis = texture2D(uProbe, vec2(0.5)).r;
   reflectedLight.directDiffuse *= sunVis; reflectedLight.directSpecular *= sunVis;
 }`;
+// Light from below: sunlit land or a cloud deck under the jet lights its belly (the sea's own faint light is in the
+// surroundings already). Land: `uGround`, from what the scenery says is under it; cloud: `uDeck`, as much of it as the
+// probe finds under the jet. Only on the paint that takes the sun by `uDay` (see withVeil).
+const BELOW_LIGHT = /* glsl */`
+{ float down = 0.5 - 0.5 * (vec4(normal, 0.0) * viewMatrix).y;
+  reflectedLight.indirectDiffuse += mix(uGround, uDeck, texture2D(uProbe, vec2(0.5)).b * uVeilOn) * (down * down * uDay.x) * BRDF_Lambert(diffuseColor.rgb * (1.0 - 0.6 * metalnessFactor)); }`;
 const VEIL_MAIN = /* glsl */`
 { // mist between the camera and this bit of the jet
   vec3 toFrag = vVeilWorld - cameraPosition;
@@ -79,8 +86,8 @@ function withVeil(mat, shared) {
     if (mat.userData.shine) {
       // (`day`, see render: how much of the sun and of the sky's light a surface gives back)
       sh.uniforms.uShine = { get value() { return mat.envMapIntensity; } }; sh.uniforms.uDay = mat.userData.day;
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uShine; uniform vec2 uDay;')
-        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= uDay.x; reflectedLight.directSpecular *= uDay.x; reflectedLight.indirectDiffuse *= uShine * uDay.y; reflectedLight.indirectSpecular *= uShine;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uShine; uniform vec2 uDay; uniform vec3 uGround, uDeck;')
+        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= uDay.x; reflectedLight.directSpecular *= uDay.x; reflectedLight.indirectDiffuse *= uShine * uDay.y; reflectedLight.indirectSpecular *= uShine * (0.5 + 0.5 * uDay.y);\n' + BELOW_LIGHT);
     }
     if (MIRROR_OK) sh.fragmentShader = sh.fragmentShader
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = mirrorUp(normal);')
@@ -111,7 +118,15 @@ void main() {
   }
   vec4 wc = weatherAt(uCamPos.xz);
   float dc = wc.r > 0.004 ? cloudDensity(uCamPos, wc, 0.0, true) : 0.0;
-  fragColor = vec4(exp(-od * SIGMA * 0.5), saturate(dc * 4.0), 0.0, 1.0);
+  // ...and how much cloud lies under the jet to light its belly: straight down, and the four sides out
+  float deck = 0.0;
+  for (int i = 0; i < 5; i++) {
+    vec3 q = uJetPos + (i == 0 ? vec3(0.0) : i < 3 ? vec3(float(i) * 1400.0 - 2100.0, 0.0, 0.0) : vec3(0.0, 0.0, float(i) * 1400.0 - 4900.0));
+    vec4 w = weatherAt(q.xz); float under = 0.0;
+    if (w.r > 0.004) for (int k = 0; k < 4; k++) { q.y = uJetPos.y - 150.0 - 420.0 * float(k); if (q.y > 0.0) under += cloudDensity(q, w, 1.0, true) * 420.0; }
+    deck += 0.2 * (1.0 - exp(-under * SIGMA * 0.25));
+  }
+  fragColor = vec4(exp(-od * SIGMA * 0.5), saturate(dc * 4.0), saturate(deck), 1.0);
 }`;
 
 // What blurs a sky into reflections for the chip. One, kept: a new one built its three shaders afresh each time, a
@@ -147,6 +162,10 @@ function makeEnvironment(renderer, atmo) {
           float graze = pow(1.0 + d.y, 6.0);
           c = mix(uSea + up * (0.03 + 0.5 * graze), hz, graze * 0.85);
         }
+        // (a deep blue sky in paint with nothing but sky to reflect turned every shaded side navy: a grey aircraft's shade
+        // is grey with a little blue in it, so only what is bluer than white is drawn back toward grey)
+        float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+        c = mix(c, vec3(l), 0.55 * smoothstep(0.1, 0.7, (c.b - c.r) / max(c.b, 1e-5)));
         gl_FragColor = vec4(c, 1.0);
       }`,
   });
@@ -177,6 +196,7 @@ export const COATS = {
 const coatOf = era => COATS[era === 'early' ? 'clear' : era === 'classic' ? 'smoke' : 'gold'];
 const GLASS_PARS = /* glsl */`
 uniform vec4 uCoat; uniform vec3 uSunAt, uSunLit;      // uSunAt: toward the sun, in the camera's coordinates
+uniform vec2 uWet; varying vec3 vGlassAt, vGlassAft;    // uWet: how wet (0 to 1), and the time
 vec3 glassSky(vec3 d, float blur) { return textureLod(envMap, envMapRotation * d, blur).rgb; }`;
 const GLASS = /* glsl */`
 {
@@ -187,7 +207,22 @@ const GLASS = /* glsl */`
   vec3 gEye = mirrorUp(normalize(vViewPosition));                          // (in the floor's reflection this and the normal are the real ones)
   float gNdv = saturate(dot(normal, gEye));
   float gEdge = (1.0 - gNdv) * (1.0 - gNdv); gEdge *= gEdge * (1.0 - gNdv);
-  vec3 gAway = reflect(-gEye, normal), gDir = normalize((vec4(gAway, 0.0) * viewMatrix).xyz);
+  // rain: drops running back over the outside, each a little lens that mirrors another bit of sky. Only close up (they fade
+  // before they are two pixels wide) and only when wet: dry glass pays for one comparison
+  vec3 gFace = normal; float gRing = 0.0;
+  if (uWet.x > 0.03) {
+    float seen = clamp(1.6 - 110.0 * length(fwidth(vGlassAt)), 0.0, 1.0), hand = vGlassAt.x < 0.0 ? -1.0 : 1.0;
+    vec2 at = vec2(abs(vGlassAt.x) - vGlassAt.y, vGlassAt.z) * vec2(17.0, 10.0);
+    float lane = floor(at.x), run = fract(sin(lane * 78.233 + hand * 3.7) * 43758.5);
+    at.y -= uWet.y * (0.4 + 2.6 * run * run);
+    float k = fract(sin(dot(vec2(lane + hand * 0.5, floor(at.y)), vec2(12.9898, 4.1414))) * 43758.5), k2 = fract(k * 17.31);
+    vec2 q = (fract(at) - 0.5 - 0.3 * (vec2(k, k2) - 0.5)) / mix(0.09, 0.30, fract(k * 7.3)) * vec2(1.0, 0.75); float d = dot(q, q);
+    if (d < 1.0 && k2 < 0.25 + 0.6 * uWet.x) {
+      vec3 aft = normalize(vGlassAft), across = cross(aft, normal) * hand;
+      gFace = normalize(normal + (across * q.x + aft * q.y) * 0.9 * seen); gRing = smoothstep(0.45, 1.0, d) * seen;
+    }
+  }
+  vec3 gAway = reflect(-gEye, gFace), gDir = normalize((vec4(gAway, 0.0) * viewMatrix).xyz);
   vec3 gPic;
   #ifdef ENVMAP_TYPE_PMREM
     if (uVeilOn > 0.5) {      // out of doors: sky above, sea below, and the line between them where it truly is
@@ -203,11 +238,11 @@ const GLASS = /* glsl */`
   vec3 gGlint = uSunLit * (texture2D(uProbe, vec2(0.5)).r * uVeilOn) * (90.0 * pow(gSun, 6000.0) + 2.2 * pow(gSun, 420.0) + 0.05 * pow(gSun, 24.0));
   vec3 gShine = gMirror * (gPic + gGlint) + reflectedLight.directSpecular * (0.35 - 0.2 * uVeilOn) + totalDiffuse * 0.004;      // (and a breath of dust)
   outgoingLight = mix(gShine, totalDiffuse * 0.12, gFrame);
-  diffuseColor.a = 1.0 - mix(uCoat.a * (1.0 - gEdge) * (0.80 + 0.20 * gNdv), 0.0, gFrame);
+  diffuseColor.a = 1.0 - mix(uCoat.a * (1.0 - gEdge) * (0.80 + 0.20 * gNdv) * (1.0 - 0.35 * gRing), 0.0, gFrame);
 }`;
 // (mist between the eye and the glass: the glass fades out of the picture; what is behind it is already misted)
 const GLASS_VEIL = VEIL_MAIN.replace('gl_FragColor.rgb = mix(cl.rgb / max(1.0 - cl.a, 0.25), gl_FragColor.rgb, tv);', 'gl_FragColor *= tv;');
-const glassLook = () => ({ uCoat: { value: new THREE.Vector4(...COATS.gold.coat, COATS.gold.through) }, uSunAt: { value: new THREE.Vector3(0, 1, 0) }, uSunLit: { value: new THREE.Vector3() } });
+const glassLook = () => ({ uCoat: { value: new THREE.Vector4(...COATS.gold.coat, COATS.gold.through) }, uSunAt: { value: new THREE.Vector3(0, 1, 0) }, uSunLit: { value: new THREE.Vector3() }, uWet: { value: new THREE.Vector2() } });
 function makeGlass(veil, map, look = glassLook()) {
   const m = veil(new THREE.MeshStandardMaterial({
     map, color: 0xffffff, metalness: 0, roughness: 0.05, transparent: true, depthWrite: true,
@@ -221,10 +256,12 @@ function makeGlass(veil, map, look = glassLook()) {
     Object.assign(sh.uniforms, look);
     sh.fragmentShader = sh.fragmentShader.replace(VEIL_MAIN, GLASS_VEIL).replace('#include <opaque_fragment>', GLASS + '\n#include <opaque_fragment>')
       .replace('void main() {', GLASS_PARS + '\nvoid main() {');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGlassAt, vGlassAft;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n vGlassAt = position; vGlassAft = normalMatrix * vec3(0.0, 0.0, 1.0);');
     // (the model viewer has no weather and no floor: it gets a plain "no cloud, full sun")
     if (!sh.uniforms.uVeilOn) sh.fragmentShader = sh.fragmentShader.replace('texture2D(uProbe, vec2(0.5)).r', '1.0').replace('void main() {', 'const float uVeilOn = 1.0; vec3 mirrorUp(vec3 v) { return v; }\nvoid main() {');
   };
-  m.customProgramCacheKey = () => 'veil-glass4-' + (map ? 'framed' : 'clear');
+  m.customProgramCacheKey = () => 'veil-glass5-' + (map ? 'framed' : 'clear');
   return m;
 }
 
@@ -337,20 +374,25 @@ function makeLamps() {
 }
 
 // ---------------------------------------------------------------- vapour over the wings
-// In a hard pull the air over the wings turns to mist for a moment. One soft sheet a wing, shaped like the wing
-// and lying just above it, thickest in the middle and fading to nothing at its edge.
-function makeVapour() {
+// In a hard pull the air over the wings turns to mist for a moment. One sheet a wing, arched over it from just behind
+// the leading edge to past the trailing edge: it starts along a crisp line, is thickest over the inner wing, and is torn
+// to threads as it streams away. `aAt`: along the span (0 root, 1 tip), along the chord (0 front, 1 behind the wing).
+function makeVapour(noise = null) {
   const m = new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uAmount: { value: 0 }, uColor: { value: new THREE.Vector3(1, 1, 1) } },
+    uniforms: { uTime: { value: 0 }, uAmount: { value: 0 }, uColor: { value: new THREE.Vector3(1, 1, 1) }, uNoise: { value: noise } },
     vertexShader: /* glsl */`
-      attribute float aSoft; varying float vSoft; varying vec3 vP;
-      void main() { vSoft = aSoft; vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      attribute vec2 aAt; varying vec2 vAt; varying vec3 vP;
+      void main() { vAt = aAt; vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */`
-      uniform float uTime, uAmount; uniform vec3 uColor; varying float vSoft; varying vec3 vP;
+      uniform float uTime, uAmount; uniform vec3 uColor; uniform sampler2D uNoise; varying vec2 vAt; varying vec3 vP;
       void main() {
-        // streaming back over the wing, never still
-        float w = 0.62 + 0.38 * sin(vP.z * 2.3 - uTime * 31.0 + sin(vP.x * 1.7 + uTime * 5.0) * 1.5) * sin(vP.x * 3.1 + uTime * 9.0);
-        gl_FragColor = vec4(uColor, pow(vSoft, 1.5) * w * uAmount);
+        // threads drawn out along the airflow, streaming aft far faster than the eye can follow, and slower lumps in them
+        float threads = texture2D(uNoise, vec2(vP.x * 0.21, vP.z * 0.035 - uTime * 1.9)).r;
+        float lumps = texture2D(uNoise, vec2(vP.x * 0.05 + uTime * 0.13, vP.z * 0.045 - uTime * 1.3)).g;
+        float body = (1.0 - vAt.x * vAt.x * 0.75) * smoothstep(0.0, 0.22, vAt.y) * (1.0 - vAt.y) * smoothstep(1.0, 0.86, vAt.x) * smoothstep(0.0, 0.12, vAt.x);
+        // (the further aft, the more of it has dried up between the threads)
+        float a = body * 1.5 * smoothstep(0.30 + 0.34 * vAt.y, 0.68 + 0.26 * vAt.y, threads * 0.6 + lumps * 0.4 + 0.2 * uAmount);
+        gl_FragColor = vec4(uColor, min(a, 1.0) * uAmount);
       }`,
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
   });
@@ -358,19 +400,21 @@ function makeVapour() {
   mesh.frustumCulled = false; mesh.visible = false;
   return mesh;
 }
-// The collar of mist that stands round an aircraft for a moment as it goes through the speed of sound: a short
-// cone opening backward round the wing roots, thickest in its middle and where its wall is seen edge on.
-function makeCollar() {
-  const g = new THREE.CylinderGeometry(5.0, 1.7, 2.8, 28, 4, true);
+// The collar of mist that stands round an aircraft for a moment as it goes through the speed of sound: a bell opening
+// backward from behind the cockpit, thin at the front, thickest at its rear rim, where the shock wave cuts it off clean.
+function makeCollar(noise = null) {
+  const line = []; for (let i = 0; i <= 7; i++) { const t = i / 7; line.push(new THREE.Vector2(1.15 + 4.3 * Math.pow(t, 0.72), -2.6 + 4.4 * t)); }
+  const g = new THREE.LatheGeometry(line, 30);
   g.rotateX(Math.PI / 2);
   const m = new THREE.ShaderMaterial({
-    uniforms: { uAmount: { value: 0 }, uColor: { value: new THREE.Vector3(1, 1, 1) } },
+    uniforms: { uAmount: { value: 0 }, uColor: { value: new THREE.Vector3(1, 1, 1) }, uNoise: { value: noise } },
     vertexShader: 'varying vec2 vUv; varying vec3 vN, vV; void main() { vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalMatrix * normal; vV = -mv.xyz; gl_Position = projectionMatrix * mv; }',
     fragmentShader: /* glsl */`
-      uniform float uAmount; uniform vec3 uColor; varying vec2 vUv; varying vec3 vN, vV;
+      uniform float uAmount; uniform vec3 uColor; uniform sampler2D uNoise; varying vec2 vUv; varying vec3 vN, vV;
       void main() {
-        float facing = abs(dot(normalize(vN), normalize(vV)));
-        float a = pow(sin(3.14159 * vUv.y), 1.4) * (0.3 + 0.7 * pow(1.0 - facing, 1.5));
+        float facing = abs(dot(normalize(vN), normalize(vV)));      // (mist is thick where its wall is seen edge on)
+        float torn = texture2D(uNoise, vec2(vUv.x * 3.0, vUv.y * 0.16 + uAmount * 0.5)).r;
+        float a = smoothstep(0.02, 0.75, vUv.y) * (1.0 - smoothstep(0.93, 1.0, vUv.y)) * (0.10 + 0.90 * pow(1.0 - facing, 1.6)) * smoothstep(0.34, 0.95, torn + 0.30 * vUv.y);
         gl_FragColor = vec4(uColor, a * uAmount);
       }`,
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
@@ -379,19 +423,32 @@ function makeCollar() {
   mesh.visible = false;
   return mesh;
 }
-// the sheets' shape for one aircraft: a fan from the middle of each wing out to its outline, lifted off the skin
+// The sheets' shape for one aircraft, from its wing's outline seen from above ([out, aft] corners): at each of 8 places
+// along the span the front and the back of the wing, and an arch between them that runs on a little behind.
 function vapourGeometry(geo, wing, y) {
   const ok = Array.isArray(wing) && wing.length >= 3 && wing.every(p => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]));
-  const pos = [], soft = [], idx = [];
-  if (ok) for (const s of [1, -1]) {
-    const base = pos.length / 3, n = wing.length;
-    const cx = wing.reduce((a, p) => a + p[0], 0) / n, cz = wing.reduce((a, p) => a + p[1], 0) / n;
-    pos.push(s * cx, y + 0.34, cz - 0.2); soft.push(1);
-    for (const p of wing) { pos.push(s * (cx + (p[0] - cx) * 0.94), y + 0.1, cz + (p[1] - cz) * 0.94); soft.push(0); }
-    for (let i = 0; i < n; i++) idx.push(base, base + 1 + i, base + 1 + (i + 1) % n);
+  const pos = [], at = [], idx = [], ALONG = 8, BACK = 6;
+  if (ok) {
+    const x0 = Math.min(...wing.map(p => p[0])), x1 = Math.max(...wing.map(p => p[0]));
+    for (const s of [1, -1]) for (let i = 0; i <= ALONG; i++) {
+      const u = i / ALONG, x = x0 + (x1 - x0) * (0.004 + 0.985 * u);
+      let front = Infinity, back = -Infinity;
+      for (let k = 0; k < wing.length; k++) {
+        const p = wing[k], q = wing[(k + 1) % wing.length], lo = Math.min(p[0], q[0]), hi = Math.max(p[0], q[0]);
+        if (x < lo || x > hi || hi - lo < 1e-6) continue;
+        const z = p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0]);
+        front = Math.min(front, z); back = Math.max(back, z);
+      }
+      const chord = back - front, from = front + chord * 0.10, long = chord * 1.12 + 0.5;
+      for (let j = 0; j <= BACK; j++) {
+        const v = j / BACK;
+        pos.push(s * x, y + 0.16 + (0.10 + 0.085 * chord) * Math.sin(Math.PI * Math.pow(v, 0.7)) * (1 - 0.55 * u), from + long * v); at.push(u, v);
+        if (i < ALONG && j < BACK) { const a = (s > 0 ? 0 : (ALONG + 1) * (BACK + 1)) + i * (BACK + 1) + j, b = a + BACK + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+      }
+    }
   }
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('aSoft', new THREE.Float32BufferAttribute(soft, 1));
+  geo.setAttribute('aAt', new THREE.Float32BufferAttribute(at, 2));
   geo.setIndex(idx);
   return ok;
 }
@@ -400,7 +457,7 @@ function vapourGeometry(geo, wing, y) {
 class Trail {
   constructor(n = 56, thin = 0.08, spread = 1.5) {
     this.n = n; this.thin = thin; this.spread = spread;      // how wide it starts, and how much wider it gets
-    this.lead = 2;                                           // over how many points its head fades in
+    this.lead = 2; this.fall = 2.2;                          // over how many points its head fades in; how soon it thins out
     this.pts = new Float32Array(n * 3); this.str = new Float32Array(n); this.count = 0;
     const g = new THREE.BufferGeometry();
     this.pos = new Float32Array(n * 2 * 3); this.misc = new Float32Array(n * 2 * 2);
@@ -437,7 +494,7 @@ class Trail {
       const o = i * 6;
       this.pos[o] = px + this._s.x * w; this.pos[o + 1] = py + this._s.y * w; this.pos[o + 2] = pz + this._s.z * w;
       this.pos[o + 3] = px - this._s.x * w; this.pos[o + 4] = py - this._s.y * w; this.pos[o + 5] = pz - this._s.z * w;
-      const alpha = i < this.count ? this.str[j] * Math.pow(1 - age, 2.2) * Math.min(1, i / this.lead) : 0;
+      const alpha = i < this.count ? this.str[j] * Math.pow(1 - age, this.fall) * Math.min(1, i / this.lead) : 0;
       this.misc[i * 4] = 0; this.misc[i * 4 + 1] = alpha; this.misc[i * 4 + 2] = 1; this.misc[i * 4 + 3] = alpha;
     }
     this.mesh.geometry.attributes.position.needsUpdate = true;
@@ -531,18 +588,22 @@ function makeStudioEnvironment(renderer) {
       varying vec3 vDir;
       void main() {
         vec3 d = normalize(vDir);
-        // the big light overhead is an eight-sided soft box: a crisp edge, eight thin ribs and a small dark hub, so
-        // that what it lays on glass and polished paint is a shape with lines in it that slides as the eye moves
-        float r = length(d.xz) / max(d.y, 1e-3);                       // how far out on the ceiling
-        float a8 = mod(atan(d.z, d.x), 0.7853982);                     // the angle within one of the eight sides
-        float side = 1.1 / cos(a8 - 0.3926991);                        // how far out the box's edge is that way
-        float top = d.y > 0.02 ? 1.0 - smoothstep(side * 0.95, side, r) : 0.0;
-        top *= (0.22 + 0.78 * smoothstep(0.012, 0.034, min(a8, 0.7853982 - a8) * r)) * (0.22 + 0.78 * smoothstep(0.05, 0.09, r));
-        float band = 1.0 - smoothstep(0.035, 0.12, abs(d.y - 0.25));
-        float wall = 0.05 + 0.1 * smoothstep(-0.1, 0.5, d.y);
-        // (below: the lit floor round the aircraft, bouncing light up at the belly and the legs)
-        vec3 under = vec3(0.03) + vec3(0.30, 0.31, 0.33) * smoothstep(-0.12, -0.85, d.y);
-        gl_FragColor = vec4(vec3(1.0, 0.97, 0.93) * top * 3.8 + vec3(0.86, 0.93, 1.0) * band * 2.2 + vec3(0.8, 0.87, 1.0) * wall + (d.y < 0.0 ? under : vec3(0.0)), 1.0);
+        // (x is the aircraft's right, z its tail: render() turns the surroundings with it)
+        // The big light overhead is one long soft box down the length of the aircraft, as a car is photographed: it lays
+        // a single long highlight along the back. A crisp edge and thin ribs, so that in glass and polished paint it is
+        // a shape with lines in it that slides as the eye moves
+        vec2 r = d.y > 0.02 ? d.xz / d.y : vec2(9.0);
+        float top = (1.0 - smoothstep(0.62, 0.68, abs(r.x))) * (1.0 - smoothstep(2.5, 2.65, abs(r.y + 0.3)));
+        top *= 0.30 + 0.70 * smoothstep(0.012, 0.034, abs(mod(r.y, 0.66) - 0.33));
+        // low strips to either side, the left the stronger, so one flank is modelled and the other falls away; and one behind
+        float az = d.x / max(length(d.xz), 1e-4);
+        float low = 1.0 - smoothstep(0.05, 0.13, abs(d.y - 0.24));
+        float band = low * (smoothstep(0.62, 0.86, -az) + 0.35 * smoothstep(0.70, 0.90, az));
+        float rim = (1.0 - smoothstep(0.05, 0.10, abs(d.y - 0.34))) * smoothstep(0.80, 0.90, d.z / max(length(d.xz), 1e-4));
+        float wall = 0.022 + 0.05 * smoothstep(-0.1, 0.5, d.y);
+        // (below: the lit floor round the aircraft, bouncing a little light up at the belly and the legs)
+        vec3 under = vec3(0.02) + vec3(0.15, 0.155, 0.165) * smoothstep(-0.12, -0.85, d.y);
+        gl_FragColor = vec4(vec3(1.0, 0.97, 0.93) * top * 2.3 + vec3(0.86, 0.93, 1.0) * (band * 1.7 + rim * 4.0) + vec3(0.8, 0.87, 1.0) * wall + (d.y < 0.0 ? under : vec3(0.0)), 1.0);
       }`,
   });
   scene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 48, 24), mat));
@@ -563,8 +624,14 @@ function makeStage() {
       varying vec3 vDir;
       void main() {
         vec3 d = normalize(vDir);
-        float glow = exp(-abs(d.y + 0.03) * 6.0);          // a band of light where the wall meets the floor
-        gl_FragColor = vec4(vec3(0.012, 0.014, 0.018) + vec3(0.05, 0.057, 0.068) * glow, 1.0);
+        // a big dark hangar: a wash of cool light low on the far wall, bright behind the aircraft and gone at the sides, cut by
+        // the pillars that stand in front of it, and the faint line of the roof beams above. No light, only a painted wall
+        float round = atan(d.x, -d.z) * 3.8197186, bay = abs(fract(round) - 0.5) * 2.0;      // (24 bays; 1 at a pillar)
+        float wash = exp(-abs(d.y - 0.02) * 7.0) * (0.45 + 0.55 * cos(round * 0.2617994 * 2.0)) * (0.72 + 0.28 * sin(floor(round) * 12.9898));
+        float pillar = smoothstep(0.84, 0.90, bay) * smoothstep(0.62, 0.40, d.y);
+        float beams = smoothstep(0.90, 0.97, abs(fract(length(d.xz) / max(d.y, 0.05) * 1.6) - 0.5) * 2.0) * smoothstep(0.16, 0.30, d.y) * smoothstep(0.75, 0.45, d.y);
+        vec3 c = vec3(0.007, 0.0085, 0.0115) + vec3(0.150, 0.176, 0.215) * wash * (1.0 - 0.72 * pillar) + vec3(0.012, 0.014, 0.018) * beams;
+        gl_FragColor = vec4(c * (d.y < 0.0 ? 0.55 : 1.0), 1.0);
       }`,
   }));
   wall.renderOrder = -20; wall.frustumCulled = false;
@@ -576,11 +643,14 @@ function makeStage() {
     return new THREE.CanvasTexture(c);
   };
   const floor = new THREE.Mesh(new THREE.CircleGeometry(38, 64).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({
-    color: 0x2b2d32, roughness: 0.5, metalness: 0, alphaMap: soft([[0, 255], [0.28, 255], [0.6, 110], [0.9, 0], [1, 0]]), transparent: true, opacity: 0.9,
+    color: 0x15171b, roughness: 0.42, metalness: 0, alphaMap: soft([[0, 255], [0.28, 255], [0.6, 110], [0.9, 0], [1, 0]]), transparent: true, opacity: 0.9,
     // a soft pool of light on the floor round the aircraft (the pool of shadow lies over its middle): the legs and
     // the belly stand against it from a low look. It is the floor's own glow: no light and nothing drawn is added.
-    emissive: 0xc4d2ff, emissiveIntensity: 0.07, emissiveMap: soft([[0, 255], [0.2, 240], [0.36, 110], [0.55, 0], [1, 0]]),
+    emissive: 0xc4d2ff, emissiveIntensity: 0.028, emissiveMap: soft([[0, 255], [0.2, 240], [0.36, 110], [0.55, 0], [1, 0]]),
   }));
+  // (a polished floor gives back more the lower one looks along it: the reflection under it shows through more;
+  // and the lamps' own glare is left out: a bare round blot on the floor in front of the aircraft)
+  floor.material.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight -= reflectedLight.directSpecular; diffuseColor.a *= mix(0.72, 0.98, smoothstep(0.05, 0.6, dot(normal, normalize(vViewPosition))));\n#include <opaque_fragment>'); };
   floor.receiveShadow = true; floor.renderOrder = -3;
   const pool = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({
     color: 0x000000, alphaMap: soft([[0, 255], [0.35, 190], [0.7, 60], [1, 0]]), transparent: true, depthWrite: false, opacity: 0.62,
@@ -609,6 +679,7 @@ const wakeTrail = k => { const t = new Trail(48, k.thin, k.spread); t.lead = k.l
 // How strongly the studio's lights reflect (an odd number on purpose: render() tells by it whether the scenery
 // has put a sky's own strength back while the showroom is open).
 const STUDIO_ENV = 1.0375;
+const _turn = new THREE.Euler();
 
 // ---------------------------------------------------------------- stores
 // The missile for a rail until the shape bots' own (src/aircraft/stores.js) has loaded, or if it never does.
@@ -755,7 +826,7 @@ export class Jet {
     this.probeRT = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
     this.probeRT.texture.minFilter = this.probeRT.texture.magFilter = THREE.NearestFilter;
     this.probe = new Pass(PROBE_FRAG, { uSunDir: world.shared.uSunDir, uCamPos: world.shared.uCamPos, uJetPos: { value: new THREE.Vector3() }, ...world.field });
-    this.shared = { uCloudTex: { value: null }, uProbe: { value: this.probeRT.texture }, uVeilRes: { value: new THREE.Vector2(1, 1) }, uVeilOn: { value: 1 }, ...world.field };
+    this.shared = { uCloudTex: { value: null }, uProbe: { value: this.probeRT.texture }, uVeilRes: { value: new THREE.Vector2(1, 1) }, uVeilOn: { value: 1 }, uGround: { value: new THREE.Vector3() }, uDeck: { value: new THREE.Vector3() }, ...world.field };
     this.clearSky = new THREE.DataTexture(new Uint8Array([255, 0, 0, 255]), 1, 1); this.clearSky.needsUpdate = true;      // "nothing between the jet and the light", for the showroom
     // for everything further away than the player's own jet: enemies, missiles, smoke
     this.far = {
@@ -771,7 +842,9 @@ export class Jet {
     this.hurt = { value: 0 };                                    // how scorched the skin is, 0 to 1 (the fight's damage)
     this.day = { value: new THREE.Vector2(1, 1) };                // how much of the sun and the sky the paint gives back (see render)
     this.soak = { value: 0 };                                     // how wet the rain has made the skin, 0 to 1 (it dries a good deal slower than it wets)
-    this.far.uDay = this.day;                                     // (enemies and friends stand in the same light: withFar in effects.js)
+    // (enemies and friends stand in the same light: withFar in effects.js. Their paint is mixed about half as light again
+    // as the player's, so each sky takes a little more off it: `others` in src/grade.js)
+    this.far.uDay = this.farDay = { value: new THREE.Vector2(1, 1) };
     this.mats = makeMaterials(veil, paint, this.petals, this.head, this.hurt, this.day, { value: world?.noise ?? null }, this.soak);
     this.veil = veil;
     this.own = m => { m.userData.shine = true; m.userData.day = this.day; return veil(m); };      // (as makeMaterials does for the jet's own surfaces)
@@ -795,7 +868,8 @@ export class Jet {
     this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.035;
     this.scene.add(this.sun, this.sun.target);
 
-    this.trails = [new Trail(), new Trail()];
+    this.trails = [new Trail(56, 0.045, 0.85), new Trail(56, 0.045, 0.85)];      // (threads, not ropes)
+    for (const t of this.trails) t.fall = 3;
     // high up the engines leave a short white trail of their own, wider than the wingtips'
     this.contrail = new Trail(64, 0.5, 3.4);
     // a damaged engine smokes: thin and grey at first, thick and black when the aircraft is nearly done for
@@ -812,8 +886,8 @@ export class Jet {
     this.spray.mesh.visible = this.furrow.mesh.visible = false;
     this.scene.add(this.furrow.mesh, this.spray.mesh);
     this.lamps = makeLamps(); this.group.add(this.lamps);
-    this.vapour = makeVapour(); this.group.add(this.vapour);
-    this.collar = makeCollar(); this.group.add(this.collar);
+    this.vapour = makeVapour(world?.noise ?? null); this.group.add(this.vapour);
+    this.collar = makeCollar(world?.noise ?? null); this.group.add(this.collar);
     // the afterburners light the tail (it shows at dusk and at night; by day the sun drowns it)
     // (it sits in the scene, not on the jet: hiding the jet must not change how many lights the shaders are built for)
     this.burn = new THREE.PointLight(new THREE.Color(1, 0.56, 0.30), 0, 13, 1.6);
@@ -931,7 +1005,7 @@ export class Jet {
     // the studio's reflections in place of the sky's (the sky's, and how strong the scenery wants them, are kept)
     if (on) { this.skyEnv = this.scene.environment; this.skyShine = this.scene.environmentIntensity; }
     this.scene.environment = on ? this.studioEnv : this.skyEnv;
-    this.scene.environmentIntensity = on ? STUDIO_ENV : this.skyShine ?? 2.6;
+    this.scene.environmentIntensity = on ? STUDIO_ENV : this.skyShine ?? 2.6; if (!on) this.scene.environmentRotation.set(0, 0, 0);
     this.shared.uProbe.value = on ? this.clearSky : this.probeRT.texture;
     this.shared.uVeilOn.value = on ? 0 : 1;
     // the burners' light becomes the rim light: cool, high behind the tail, far enough to light the whole aircraft
@@ -1313,7 +1387,7 @@ export class Jet {
     this.petals.uHot.value.set(studio ? 0 : hot + 0.12 * b, studio ? 0 : fire.power * fire.reach + 2 * surge);
     if (studio) {                                            // the rim light, high behind the tail
       this.burn.intensity = 850;
-      this.burn.position.set(-7, 7, 13).applyQuaternion(this.group.quaternion).add(flight.pos);
+      this.burn.position.set(8, 7.5, 13).applyQuaternion(this.group.quaternion).add(flight.pos);
     } else {
       // (it follows the turbulence, slow and uneven, and jumps as the burner catches)
       this.burn.intensity = (24 + 30 * this.dark) * fire.power * fire.reach * (0.9 + 0.1 * Math.sin(this.time * 23 + 2 * Math.sin(this.time * 9.1))) + 60 * surge;
@@ -1334,7 +1408,7 @@ export class Jet {
     this.collar.material.uniforms.uAmount.value = Math.sin(Math.PI * Math.min(1, this.shock * 1.15)) * 0.5;
     const s = Math.min(1, Math.max(0, (pull - 0.3) / 0.5)) * 0.4;
     const damp = 1 - 0.5 * Math.min(1, Math.max(0, (alt - 2500) / 6000));
-    const mist = Math.min(1, Math.max(0, (pull - 0.62) / 0.45)) * damp * 0.55;
+    const mist = Math.min(1, Math.max(0, (pull - 0.62) / 0.45)) * damp * 0.9;
     this.mist = (this.mist ?? 0) + (mist - (this.mist ?? 0)) * Math.min(1, dt * (mist > (this.mist ?? 0) ? 7 : 2.5));      // it forms fast and thins slowly
     this.vapour.visible = !!this.vapour.userData.ok && this.mist > 0.004;
     this.vapour.material.uniforms.uAmount.value = this.mist;
@@ -1357,7 +1431,7 @@ export class Jet {
     if (flight.shift.lengthSq() > 0) { for (const t of this.trails) t.shift(flight.shift); this.contrail.shift(flight.shift); this.smoke.shift(flight.shift); this.spray.shift(flight.shift); this.furrow.shift(flight.shift); }
     if (dt > 0.0005 && !studio) {
       // (a wingtip may ride a swinging wing: the trail starts where the tip is now)
-      for (let i = 0; i < 2; i++) this.trails[i].push(anchorNow(this.model, this.pose, this.wingtips[i], this._v).applyQuaternion(flight.quat).add(flight.pos), s);
+      for (let i = 0; i < 2; i++) this.trails[i].push(anchorNow(this.model, this.pose, this.wingtips[i], this._v).applyQuaternion(flight.quat).add(flight.pos), s * (0.66 + 0.34 * Math.sin(this.time * 37 + i * 2.1) * Math.sin(this.time * 61 + i)));      // (never even: it stays in the air as it was made, so it streams)
       this.contrail.push(this._v.copy(this.pipes).applyQuaternion(flight.quat).add(flight.pos), high);
       if (this.smokeT > 0) this.smoke.push(this._v.copy(this.smokeAt).applyQuaternion(flight.quat).add(flight.pos), smoke);
       if (this.sprayT > 0) {
@@ -1401,6 +1475,7 @@ export class Jet {
     // (the scenery may have put a sky's reflections on while the showroom was open, or the other way about)
     if (studio) {
       if (this.scene.environment !== this.studioEnv) { this.skyEnv = this.scene.environment; this.scene.environment = this.studioEnv; }
+      this.scene.environmentRotation.set(0, _turn.setFromQuaternion(this.group.quaternion, 'YXZ').y, 0);      // (the lamps hang over the aircraft, whichever way it stands)
       if (this.scene.environmentIntensity !== STUDIO_ENV) { this.skyShine = this.scene.environmentIntensity; this.scene.environmentIntensity = STUDIO_ENV; }
     }
     if (this.mirror) this.mirror.group.visible = camera.position.y > (this.floorY ?? pos.y - 2) + 0.4;      // (never seen from under the floor)
@@ -1437,14 +1512,14 @@ export class Jet {
     this.far.uHaze.value.set(hz[0], hz[1], hz[2]);
     this.far.uSmoke.value.set(a[0] * 3.2 + e[0] * 0.085, a[1] * 3.2 + e[1] * 0.085, a[2] * 3.2 + e[2] * 0.085);
     if (studio) {                                            // the key light: soft white, high off the nose to the right
-      this.sun.color.setRGB(5.6, 5.4, 5.15);
-      this.sun.position.copy(focus).add(this._v.set(0.42, 0.8, -0.44).normalize().multiplyScalar(40).applyQuaternion(this.group.quaternion));
+      this.sun.color.setRGB(2.3, 2.2, 2.1);
+      this.sun.position.copy(focus).add(this._v.set(-0.5, 0.86, -0.3).normalize().multiplyScalar(40).applyQuaternion(this.group.quaternion));
     } else {
       this.sun.color.setRGB(e[0], e[1], e[2]);
       this.sun.position.copy(focus).addScaledVector(this.atmo.sunDir, 40);
     }
     this.sun.target.position.copy(focus);
-    const G = this.glass.clear.userData.look; G.uSunLit.value.set(e[0], e[1], e[2]); G.uSunAt.value.copy(this.atmo.sunDir); if (camera.matrixWorldInverse) { camera.updateMatrixWorld(); G.uSunAt.value.transformDirection(camera.matrixWorldInverse); }
+    const G = this.glass.clear.userData.look; G.uSunLit.value.set(e[0], e[1], e[2]); G.uWet.value.set(studio ? 0 : this.soak.value, (this.time ?? 0) % 3600); G.uSunAt.value.copy(this.atmo.sunDir); if (camera.matrixWorldInverse) { camera.updateMatrixWorld(); G.uSunAt.value.transformDirection(camera.matrixWorldInverse); }
     for (const t of this.trails) {
       if (studio) break;
       t.rebuild(camera.position);
@@ -1467,10 +1542,17 @@ export class Jet {
     // (the plumes: a good deal of their light is lost against a noon sky)
     const dark = studio ? 1 : SKIES[game.scenery?.sky]?.lamps ?? 0.7;      // (in the showroom every lamp is on)
     this.dark = dark;
-    // At noon the sun and the sky are so bright that grey paint came out white. A camera would close its iris; this one
-    // cannot, so the paint takes less of both: a satin mid grey with real shade under the wings, as in photographs.
-    const noon = studio ? 0 : 1 - Math.min(1, dark * 2.5);
-    this.day.value.set(1 - 0.42 * noon, 1 - 0.54 * noon);
+    // light from below: what the ground under the jet sends up (asked for four times a second, eased), and what a cloud
+    // deck would (the probe says how much of one is there: BELOW_LIGHT)
+    if (!studio && (this.groundIn = (this.groundIn ?? 0) - 1) < 0) { this.groundIn = 15; this.overLand = (game.scenery?.heightAt?.(pos.x, pos.z) ?? 0) > 1 ? Math.min(1, 2500 / Math.max(pos.y, 1)) : 0; }
+    this.landLit = (this.landLit ?? 0) + ((this.overLand ?? 0) - (this.landLit ?? 0)) * 0.05;
+    const up = Math.max(0.06, this.atmo.sunDir.y), lit = studio ? 0 : 1, below = k => lit * (e[k] * up + a[k] * 3);
+    this.shared.uDeck.value.set(below(0), below(1), below(2)).multiplyScalar(0.62);
+    this.shared.uGround.value.set(below(0) * 0.15, below(1) * 0.15, below(2) * 0.08).multiplyScalar(this.landLit);
+    // How much of the sun and the sky the paint gives back, and the picture's grade, both by the sky (src/grade.js)
+    const look = studio ? 'studio' : game.scenery?.sky ?? 'dusk';
+    const grade = gradeFor(look); this.day.value.fromArray(grade.day); this.farDay.value.copy(this.day.value).multiplyScalar(grade.others);
+    game.post?.look?.(look, inside && !studio);
     const steps = world.qualityName === 'smooth' ? 7 : 10;                     // (fewer steps through the fire where the phone asks for less work)
     for (const f of this.flames) { const u = f.material.uniforms; u.uSteps.value = steps; u.uGain.value = 1.3 - 0.3 * Math.min(1, dark * 1.4); u.uAir.value.set(a[0] * 1.6 + e[0] * 0.05, a[1] * 1.6 + e[1] * 0.05, a[2] * 1.6 + e[2] * 0.05); }
     this.lamps.visible = (dark > 0.01 || this.landingOn > 0) && !inside;      // (the landing lamp is lit by day too)

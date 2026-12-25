@@ -5,7 +5,8 @@
 //   [x, y, z] (metres in the aircraft's coordinates, nose toward -Z), fov 50, hdg (degrees), boost 0..1, alt, speed,
 //   play [[seconds, boost], ...] (flown at 60 a second before the picture: a burner catching), turn [up, side]
 //   (radians a second while it plays), seat [yaw, pitch] (from the pilot's eye, looking that many degrees left and up),
-//   rain 0..1, bank (degrees), fire { reach, flash, puff } (set by hand), studio, many (three plumes from buildPlume beside it), damage, name
+//   g (pull: with play, the aircraft flies on and its vapour streams), shock 0..1 (the collar at the speed of sound), over "land" or
+//   "cloud" (what lights the belly), rain 0..1, bank (degrees), fire { reach, flash, puff } (set by hand), studio, many (three plumes from buildPlume beside it), damage, name
 import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
@@ -39,6 +40,8 @@ try {
   const wavy = new THREE.DataTexture(nd, 128, 128); wavy.wrapS = wavy.wrapT = THREE.RepeatWrapping; wavy.magFilter = wavy.minFilter = THREE.LinearFilter; wavy.needsUpdate = true;      // (stands in for the game's noise)
   const post = new Post(renderer, { probe: clear, noise: wavy }); post.resize(W, H); game.post = post;
   game.scenery = { sky: 'dusk' }; game.params = new URLSearchParams('still=1');
+  let land = 0; game.scenery.heightAt = () => land;
+  const deckOf = b => { const t = new THREE.DataTexture(new Uint8Array([255, 0, b, 255]), 1, 1); t.needsUpdate = true; return t; }, open = deckOf(0), decked = deckOf(230);
   const jet = new Jet(renderer, world, atmo); jet.spread = false; jet.staged = false;
   // the sky behind: the same table of colours the game's sky is drawn from, and a plain sea under it
   const back = new THREE.Scene(), bm = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false,
@@ -58,14 +61,15 @@ try {
     game.combat = { player: { damage: s.damage ?? 0 } };
     flight.pos.set(0, s.alt ?? 3000, 0); flight.speed = s.speed ?? 260; flight.mach = flight.speed / 330;
     flight.quat.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -(s.hdg ?? -20) * D); if (s.bank) flight.quat.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -s.bank * D));
-    flight.boost = flight.spool = s.boost ?? 0;
+    flight.boost = flight.spool = s.boost ?? 0; flight.g = s.g ?? 1; land = s.over === 'land' ? 5 : 0; jet.groundIn = 0; jet.landLit = jet.overLand = land ? 1 : 0; for (const t of jet.trails) t.count = 0;
+    if (!s.studio) jet.shared.uProbe.value = s.over === 'cloud' ? decked : open;
     jet.burner.fresh = true; jet.inputs.fresh = true; jet.lastQuat.copy(flight.quat); jet.bend.set(0, 0);
     if (s.play) for (const [len, b] of s.play) for (let t = 0; t < len; t += 1 / 60) {
-      flight.boost = flight.spool = b; if (s.turn) flight.quat.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(s.turn[0] / 60, s.turn[1] / 60, 0)));
+      flight.boost = flight.spool = b; if (s.turn) flight.quat.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(s.turn[0] / 60, s.turn[1] / 60, 0))); if (s.g) flight.pos.addScaledVector(v.set(0, 0, -1).applyQuaternion(flight.quat), flight.speed / 60);
       jet.update(1 / 60, flight); time += 1 / 60;
     }
     if (s.fire) { jet.burner.update(1 / 60, flight.spool, flight.pos.y, flight.mach); Object.assign(jet.burner, s.fire); }
-    jet.time = s.t ?? 7.3; jet.update(1e-6, flight);
+    jet.time = s.t ?? 7.3; jet.shock = s.shock ?? 0; jet.update(1e-6, flight);
     many.begin(jet.time); if (s.many) for (let i = 0; i < 3; i++) many.add(new THREE.Matrix4().makeRotationFromQuaternion(jet.group.quaternion).scale(new THREE.Vector3(0.5, 0.5, 0.5)).setPosition(new THREE.Vector3(-6 - i * 2.4, 1, 9).applyQuaternion(jet.group.quaternion).add(flight.pos)), { power: 1 - i * 0.3 }); many.end();
     world.sunAtCamera = atmo.sunIrradiance(flight.pos.y / 1000);
     cam.near = s.seat ? 0.05 : 0.1; cam.fov = s.fov ?? (s.seat ? 62 : 50); cam.updateProjectionMatrix();
