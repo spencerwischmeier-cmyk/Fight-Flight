@@ -25,12 +25,12 @@ const OPENS = 11;                      // how much of it must be gone before the
 // middle a round must pass; worth, how much its loss does toward opening the core.
 const none = { gunRange: 0, gunEvery: 0, gunHit: 0, gunSpeed: 0, gunSpread: 0, flakRange: 0, flakEvery: 0, flakHit: 0, flakNear: 0, mslMin: 0, mslRange: 0, mslEvery: 0, spoof: 0, flareAt: 0, evade: false, site: true, ship: true, size: 1.2, aim: 0, burn: 12 };
 export const FORT = {
-  turret: { ...none, id: 'fort-turret', name: 'Turret', many: 'turrets', tag: 'TURRET', armour: 130, score: 200, radius: 9, blast: 1.6, worth: 1,
+  turret: { ...none, id: 'fort-turret', name: 'Turret', many: 'turrets', tag: 'TURRET', armour: 150, score: 200, radius: 9, blast: 1.6, worth: 1,
     gunRange: 1900, gunEvery: 0.15, gunHit: 3, gunSpeed: 880, gunSpread: 0.036, flakRange: 3600, flakEvery: 3.4, flakHit: 8, flakNear: 55 },
-  launcher: { ...none, id: 'fort-launcher', name: 'Launcher', many: 'launchers', tag: 'LAUNCHER', armour: 160, score: 250, radius: 11, blast: 2.2, worth: 1, mslMin: 1500, mslRange: 6000, mslEvery: 15 },
-  radar: { ...none, id: 'fort-radar', name: 'Radar', many: 'radars', tag: 'RADAR', armour: 100, score: 250, radius: 9, blast: 1.3, worth: 1 },
-  engine: { ...none, id: 'fort-engine', name: 'Engine', many: 'engines', tag: 'ENGINE', armour: 220, score: 300, radius: 11, blast: 2.4, worth: 2 },
-  core: { ...none, id: 'fort-core', name: 'Core', many: 'cores', tag: 'CORE', armour: 640, score: 1500, radius: 13, blast: 4, worth: 0 },
+  launcher: { ...none, id: 'fort-launcher', name: 'Launcher', many: 'launchers', tag: 'LAUNCHER', armour: 180, score: 250, radius: 11, blast: 2.2, worth: 1, mslMin: 1500, mslRange: 6000, mslEvery: 15 },
+  radar: { ...none, id: 'fort-radar', name: 'Radar', many: 'radars', tag: 'RADAR', armour: 120, score: 250, radius: 9, blast: 1.3, worth: 1 },
+  engine: { ...none, id: 'fort-engine', name: 'Engine', many: 'engines', tag: 'ENGINE', armour: 245, score: 300, radius: 11, blast: 2.4, worth: 2 },
+  core: { ...none, id: 'fort-core', name: 'Core', many: 'cores', tag: 'CORE', armour: 760, score: 1500, radius: 13, blast: 4, worth: 0 },
 };
 const RADAR_LOST = 1.5;                // with its radar gone the launchers take this much longer, and the guns are this much wilder
 const GUNS = { easy: 2, normal: 3, hard: 4 };          // turrets that may fire their guns at the jet at one time
@@ -255,9 +255,17 @@ export class Fortress {
     // missiles: one launcher at a time, always through the fight's own launch call, so whatever limits it keeps hold here too
     if (quiet) return;
     for (const e of this.slots) {
-      if (!e.alive || e.fort.kind !== 'launcher' || e.dist < e.k.mslMin || e.dist > e.k.mslRange) continue;
-      if ((e.cooldown -= dt) > 0 || !this._mayLaunch(e)) continue;
-      e.cooldown = e.k.mslEvery * (0.8 + Math.random() * 0.5) * L.fire * (radar ? 1 : RADAR_LOST);
+      if (!e.alive || e.fort.kind !== 'launcher') continue;
+      const k = e.k, reach = e.dist > k.mslMin && e.dist < k.mslRange;
+      if (reach) e.cooldown -= dt;
+      if (C._ask) {
+        // (the fight's one lock and one budget for everything that fires at the player: it locks on first, is announced, and
+        // fires only a shot that can be answered)
+        const good = reach && e.cooldown <= C.fair.lock;
+        if (!C._ask(e, e.dist, _d.subVectors(P.pos, e.pos), good, e.dist > k.mslMin * 0.8 && e.dist < k.mslRange * 1.1, dt) || e.cooldown > 0) continue;
+        C.threat = null;
+      } else if (!reach || e.cooldown > 0 || C.inbound >= L.inbound || C.world.cloudBetween(e.pos, P.pos) > 1.1) continue;
+      e.cooldown = k.mslEvery * (0.8 + Math.random() * 0.5) * L.fire * (radar ? 1 : RADAR_LOST);
       this._launch(e);
     }
     // and, when a mission asks for them, a pair of drones out of the hangar now and then
@@ -267,12 +275,6 @@ export class Fortress {
         this.world([(j - 0.5) * 8, HANGAR[1], HANGAR[2] + 14 + j * 14], e.pos, 1); e.fwd.copy(this.fwd).negate(); e.vel.copy(e.fwd).multiplyScalar(e.speed);
       }
     }
-  }
-  // May this launcher fire now? (The fight's own budget, if it keeps one, has the last word.)
-  _mayLaunch(e) {
-    const C = this.C;
-    if (C.inbound >= C.level.inbound || C.world.cloudBetween(e.pos, C.player.pos) > 1.1) return false;
-    return C.mayLaunch ? C.mayLaunch(e, e.dist) !== false : true;
   }
   _launch(e) {
     const C = this.C;
