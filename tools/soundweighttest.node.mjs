@@ -66,7 +66,7 @@ const step = async (secs, stop) => { for (const end = now + secs; now < end && !
 // what is late: from the moment a line's turn comes, or an effect is played, to the moment it is given to the chip
 const lateV = [], lateE = [], speak = s._speak.bind(s), play = s.play.bind(s);
 s._speak = (ch, item) => { const at = now; speak(ch, item); const cur = ch.cur; lateV.push({ key: item.key, at, cur }); };
-s.play = (name, o) => { const h = play(name, o); if (h) lateE.push({ name, at: now, src: h.src }); return h; };
+s.play = (name, o) => { const h = play(name, o); if (h?.src) lateE.push({ name, at: now, src: h.src }); return h; };      // (what is far off is heard later on purpose: it comes through here again when it does)
 const MB = x => (x / 1e6).toFixed(1) + ' MB';
 
 // ---- the first tap

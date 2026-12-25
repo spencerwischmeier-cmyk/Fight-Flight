@@ -27,10 +27,10 @@ const MADE = 0.17, ENGINE = 1, FX = 0.5, TALK = 1;      // the engine's made lay
 // What sounds.js says of each clip is kept; these bring the clips to their places against each other (times its gain).
 const TRIM = { gun: 2.3, gunHeavy: 4.5, launch: 1.15, hit: 1.6, hits: 1.9, graze: 0.9, flare: 1.9, shipGun: 3, missilePass: 2, flyby: 1.25, sonicBoom: 1.7, bigBoom: 1.35,
   fuelBlast: 1.35, creak: 1.4, breath: 0.8, rattle: 2.2, brakeOut: 2.4, thunderFar: 1.3, thunderNear: 1.4, bombDrop: 1.6, burner: 1.5, burnerLight: 1.3, gearUp: 2, motorLight: 1.5,
-  hullGroan: 1.6, beamStart: 1.5, skim: 1.15, medal: 1.2, buy: 2.2, gate: 3.2, gateFlat: 3.2, switch: 2.8, rockHit: 1.7, gates: 2.2, bayDoor: 1.5, gustFront: 1.5, wells: 2.2, splashBig: 1.7, iceFall: 1.6, tankDrop: 4.5, heliCrash: 1.7, touchDown: 2.3, gearDown: 1.15, boomFar: 1.5, 'ui-move': 2.4, 'ui-back': 2.8 };
+  hullGroan: 1.6, beamStart: 1.5, skim: 1.15, medal: 1.2, buy: 2.2, gate: 3.2, gateFlat: 3.2, switch: 2.8, rockHit: 1.7, gates: 2.2, bayDoor: 1.5, gustFront: 1.5, wells: 2.2, splashBig: 1.7, iceFall: 1.6, tankDrop: 4.5, heliCrash: 1.7, touchDown: 2.3, gearDown: 1.15, boomFar: 2.8, 'ui-move': 2.4, 'ui-back': 2.8 };
 const FROM = { eject: 0.84 };      // seconds of a recording to leave out in front: the bang is wanted now
 const WITH = { fuelBlast: ['boomA', 0.9], bigBoom: ['boomA', 0.8] };      // all of it too low for a phone's loudspeaker to play: a crack goes on top
-const LOOP = { inside: 0.85, outside: 0.62, burner: 1.15, wind: 0.95, rain: 0.8, storm: 2.2, fortress: 2.2, falls: 1, cloud: 1.35, roll: 1, rotor: 2.4, cold: 1.15, cabinAir: 0.6, shudder: 1, tear: 0.8, spray: 0.9, hangar: 0.7, gorge: 0.8 };      // the recorded loops against each other
+const LOOP = { inside: 0.85, outside: 0.62, burner: 1.15, wind: 0.95, rain: 0.8, storm: 2.2, fortress: 2.2, falls: 1, cloud: 1.35, roll: 1, rotor: 3.4, cold: 1.15, cabinAir: 0.6, shudder: 1, tear: 0.8, spray: 0.9, hangar: 0.7, gorge: 0.8 };      // the recorded loops against each other
 // How far each thing steps back: [music, engine and air, one-shots] while a voice speaks, while a missile
 // is coming in, both at once, and while the cockpit's own voice speaks. Down in a twentieth of a second; held a moment
 // after the last word, then up over a second or so, so that a string of lines is one step back and not a pumping.
@@ -39,7 +39,7 @@ const GIVEWAY = 0.5;                          // the radio, for exactly as long 
 const DOWN = 0.05, UP = 0.45, HOLD = 0.45;
 // How the flying's music sounds in each of the conductor's states: [loudness, how much of its top is left (Hz), what is added over 2.5 kHz (dB)].
 // 'fight' is the piece untouched: the owner once found the music too low, so nothing here takes from it while anybody is near.
-const HEAT = { fight: [1, 20000, 0], lift: [1.13, 20000, 2.5], rest: [0.7, 1500, 0], still: [0.7, 1500, 0] };
+const HEAT = { fight: [1, 20000, 0], lift: [1.13, 20000, 2.5], rest: [0.75, 1600, 0], still: [0.75, 1600, 0] };
 const AFTER = { boss: 1, storm: 1, north: 1 };      // moods with one piece only: when it has run out a fight's piece follows, then it again (a duel plays its own over and over, a low run rests and begins again)
 const SILENCE = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQIAAAAAAA==';      // (one sample of nothing: what the spare deck plays at the first tap, so that code may start it later)
 // Ten engines out of seven recordings (round 12): what sort of engine this is, by what the hangar says of the aircraft, and what
