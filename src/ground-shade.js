@@ -76,7 +76,7 @@ void main() {
     for (int i = 0; i < 3; i++) m += streak(uTipAt[i], uTip[i], rd);
     k += m * (uWet * 17.0) / (was * 0.25 + 0.004);
   }
-  gl_FragColor = vec4(1.0 + k * (uFade * onField() * 40.0 / (40.0 + max(k.r, max(k.g, k.b)))), 1.0);
+  gl_FragColor = vec4(1.0 + k * (uFade * onField() * 18.0 / (18.0 + max(k.r, max(k.g, k.b)))), 1.0);
 }`;
 
 const TIPS = [[0.12, 1, 0.42], [1, 0.10, 0.07], [1, 0.12, 0.08]], WHERE = [0, 1, 3];      // the lamps that show on the ground: right, left, the beacon (their places in Jet.lamps)
@@ -176,7 +176,7 @@ export class GroundShade {
     // the lamps, and on the deck the burner (the land's own shader has the burner's light already)
     const fire = J.burnNow > 0.5 ? J.burnNow * (0.25 + 0.75 * dark) : 0, wet = game.scenery?.wet ?? 0;
     if (up < 60 && (dark > 0.12 || (fire > 0 && (F.ship || wet > 0.1)))) {
-      const S = this.glow.material.uniforms, A = J.lamps.geometry.attributes, on = A.aOn, put = (i, out) => out.set(A.position.getX(i), A.position.getY(i), A.position.getZ(i)).applyQuaternion(q), k = Math.max(0, J.landingOn) * dark * 11000;
+      const S = this.glow.material.uniforms, A = J.lamps.geometry.attributes, on = A.aOn, put = (i, out) => out.set(A.position.getX(i), A.position.getY(i), A.position.getZ(i)).applyQuaternion(q), k = Math.max(0, J.landingOn) * dark * dark * dark * 11000;      // (against a sky that still glows it is a third of what it is at night)
       S.uLamp.value.set(k, k * 0.95, k * 0.84);
       if (k > 0) { put(4, S.uLampAt.value); S.uLampDir.value.set(0, -0.045, -1).normalize().applyQuaternion(q); }
       const t = J.lamps.material.uniforms.uTime.value * 0.85, flash = THREE.MathUtils.smoothstep(t - Math.floor(t), 0.9, 0.96) * 2.4;      // (in step with the lamp itself: makeLamps)
