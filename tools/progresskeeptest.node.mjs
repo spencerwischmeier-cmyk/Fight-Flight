@@ -73,7 +73,7 @@ for (let i = 0; i < 12; i++) { begin(); fly(11); end(); }
 check('ten are kept, the newest first', r.log.length === 10 && r.log[0].at >= r.log[9].at);
 // in a save and out again; a damaged one; one from before
 const back = read(kept.get('pilot'));
-check('all of it is in the save', JSON.stringify(back.log) === JSON.stringify(r.log) && JSON.stringify(back.kinds) === JSON.stringify(r.kinds) && back.stats.lowest === 18 && back.stats.landings === 1 && Object.keys(back.when).length > 0 && kept.get('pilot').length < 6000, String(kept.get('pilot').length));
+check('all of it is in the save', JSON.stringify(back.log) === JSON.stringify(r.log) && JSON.stringify(back.kinds) === JSON.stringify(r.kinds) && back.stats.lowest === 18 && back.stats.landings === 1 && Object.keys(back.when).length > 0 && back.medals['home-again'] === 1 && kept.get('pilot').length < 6000, String(kept.get('pilot').length));
 const bad = read(JSON.stringify({ v: 4, credits: 5, stats: { lowest: 'x' }, kinds: { fighter: -3, 'A b': 4, ace: 2.7 }, used: [1], when: { 'first-kill': 9 }, log: [null, 7, { jet: 'nope', kills: -1, rank: 'Z', won: 'yes', mode: 3 }, ...Array(30).fill({ jet: 'cj3' })] }));
 check('a damaged one is put right', bad.kinds.ace === 2 && Object.keys(bad.kinds).length === 1 && !Object.keys(bad.used).length && !Object.keys(bad.when).length && bad.log.length <= 10 && bad.log[0].jet === 'sf26' && bad.log[0].won === null && bad.log[0].mode === 'free', JSON.stringify([bad.kinds, bad.used, bad.when, bad.log[0]]));
 const old = new Progress({ load: () => JSON.stringify({ v: 4, credits: 5, stats: { missileKills: 30, gunKills: 4, sorties: 9, time: 900 }, medals: { 'first-kill': 1 } }) });

@@ -67,6 +67,9 @@ export const MEDALS = [
   { id: 'daily-three', group: 'daily', so: r => [r.stats.dailyStreak, 3], name: 'Three in a row', mark: '3D', how: 'Win the daily sortie three days running.', test: r => r.stats.dailyStreak >= 3 },
   { id: 'daily-seven', group: 'daily', so: r => [r.stats.dailyStreak, 7], name: 'A full week', mark: '7D', how: 'Win the daily sortie seven days running.', test: r => r.stats.dailyStreak >= 7 },
   { id: 'regular', group: 'flying', so: r => [r.stats.sorties, 10], name: 'Regular', mark: '10×', how: 'Fly 10 sorties.', test: r => r.stats.sorties >= 10 },
+  // (`needs`: a part of the game this one cannot be won without, `game.landing`; the hangar lists it only when that is there)
+  { id: 'home-again', group: 'flying', needs: 'landing', name: 'Home again', mark: '\u2302', how: 'Land at the airfield.', test: r => r.stats.landings >= 1 },
+  { id: 'ten-landings', group: 'flying', needs: 'landing', so: r => [r.stats.landings, 10], name: 'Old hand', mark: '\u230210', how: 'Land at the airfield 10 times.', test: r => r.stats.landings >= 10 },
   { id: 'new-colours', group: 'flying', name: 'New colours', mark: 'P', how: 'Buy a paint scheme.', test: r => r.stats.bought >= 1 },
   { id: 'first-upgrade', group: 'flying', name: 'Tuned up', mark: 'U', how: 'Buy your first upgrade.', test: upgraded },
   { id: 'three-jets', group: 'flying', so: r => [jets(r), 3], name: 'Three on the line', mark: 'J3', how: 'Own three aircraft.', test: r => jets(r) >= 3 },
@@ -93,14 +96,16 @@ export function nearTo(m, r) {
 }
 // The medals of a group in the order the hangar shows them: those held, the newest first (one from before the days were
 // kept after them, as it stands in the table), then those still to win, the nearest first.
-export function inOrder(group, r) {
+// `there(medal)` says which can be won in this game as it stands (all of them, if it is left out).
+const any = () => true;
+export function inOrder(group, r, there = any) {
   const at = m => (r.medals[m.id] ? 1e12 + (r.when?.[m.id] ?? 0) : nearTo(m, r).part);
-  return MEDALS.map((m, i) => [m, i]).filter(([m]) => m.group === group).sort((a, b) => at(b[0]) - at(a[0]) || a[1] - b[1]).map(([m]) => m);
+  return MEDALS.map((m, i) => [m, i]).filter(([m]) => m.group === group && there(m)).sort((a, b) => at(b[0]) - at(a[0]) || a[1] - b[1]).map(([m]) => m);
 }
-// The one nearest to being won: of a group, or of all of them. Null when there is nothing left (or nothing begun: `begun`).
-export function nearest(r, group = null, begun = false) {
-  let best = null, far = begun ? 0 : -1;
-  for (const m of MEDALS) if (!r.medals[m.id] && (!group || m.group === group)) { const p = nearTo(m, r).part; if (p > far) { far = p; best = m; } }
+// The one nearest to being won: of a group, or of all of them. Null when there is nothing left.
+export function nearest(r, group = null, there = any) {
+  let best = null, far = -1;
+  for (const m of MEDALS) if (!r.medals[m.id] && there(m) && (!group || m.group === group)) { const p = nearTo(m, r).part; if (p > far) { far = p; best = m; } }
   return best;
 }
 // The last few won, the newest first. (Two of the same second: the later in the table first, as the harder one.)

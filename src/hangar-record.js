@@ -21,6 +21,9 @@ export function dayWords(at, now = Date.now() / 1000) {
 }
 const far = m => (m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${num(m)} m`);
 const most = (t, of = v => v) => Object.entries(t ?? {}).reduce((a, [k, v]) => (of(v) > (a?.[1] ?? 0) ? [k, of(v)] : a), null);
+// The medals that can be won in this game as it stands (one that needs a part that is not there is not asked for), and those held.
+const canWin = m => !m.needs || !!game[m.needs];
+const listed = r => MEDALS.filter(m => canWin(m) || r.medals[m.id]);
 const MADE = { gun: 'Gun', missile: 'Missiles' };
 
 // What the record comes to, for the page: { facts: [[words, value]], kinds: a line about what was shot down }.
@@ -28,12 +31,12 @@ export function facts(progress) {
   const r = progress.record, s = r.stats, kills = s.missileKills + s.gunKills;
   const by = most(r.used) ?? (kills ? (s.gunKills > s.missileKills ? ['gun', s.gunKills] : ['missile', s.missileKills]) : null);      // (a record from before the weapons were noted knows the gun from the missiles)
   const jet = most(r.jets, j => j.time);
-  const held = MEDALS.filter(m => r.medals[m.id]).length;
+  const all = listed(r), held = all.filter(m => r.medals[m.id]).length;
   const out = [
     ['Time flown', clock(s.time)], ['Flights', num(s.sorties)], ['Shot down', num(kills)], ['Times lost', num(s.shotDown)],
     ['Best weapon', by ? MADE[by[0]] ?? SPECIALS[by[0]]?.name ?? 'Special' : '\u2013'], ['Favourite', jet ? airframeById(jet[0])?.short ?? jet[0] : '\u2013'],
     ['Longest shot', s.longest ? far(s.longest) : '\u2013'], ['Highest', s.highest ? far(s.highest) : '\u2013'], ['Lowest pass', s.lowest ? far(s.lowest) : '\u2013'], ['Landings', num(s.landings)],
-    ['Missions won', num(s.missionsCleared) + (progress.bestRank ? ` \u00b7 ${progress.bestRank}` : '')], ['Medals', `${held} of ${MEDALS.length}`],
+    ['Missions won', num(s.missionsCleared) + (progress.bestRank ? ` \u00b7 ${progress.bestRank}` : '')], ['Medals', `${held} of ${all.length}`],
   ];
   // what was shot down: each kind of aircraft by name, then ships, then what stood on the ground
   const n = { ships: 0, ground: 0, other: 0 }, list = [];
@@ -92,19 +95,20 @@ export function makeRecord({ progress }) {
   function render() {
     const r = progress.record;
     if (!ui.groups || !ui.list) return;
+    const here = listed(r), there = m => here.includes(m);
     for (const b of tabs) {
-      const id = b.dataset.group, all = id === 'newest' ? MEDALS : MEDALS.filter(m => m.group === id);
+      const id = b.dataset.group, all = id === 'newest' ? here : here.filter(m => m.group === id);
       say(b.lastChild, `${all.filter(m => r.medals[m.id]).length} of ${all.length}`);
       mark(b, 'aria-pressed', String(id === group));
     }
     // the newest: the last few won, then the three nearest to being won, so there is always something to go for
     let list;
-    const next = nearest(r, group === 'newest' ? null : group);
+    const next = nearest(r, group === 'newest' ? null : group, there);
     if (group === 'newest') {
       list = newest(r, 6);
-      const near = MEDALS.filter(m => !r.medals[m.id]).sort((a, b) => nearTo(b, r).part - nearTo(a, r).part).slice(0, 3);
+      const near = here.filter(m => !r.medals[m.id]).sort((a, b) => nearTo(b, r).part - nearTo(a, r).part).slice(0, 3);
       list = [...list, ...near];
-    } else list = inOrder(group, r);
+    } else list = inOrder(group, r, there);
     const p = next && nearTo(next, r);
     say(ui.head, next ? `Nearest: ${next.name}` : 'Every one of them won');
     say(ui.count, p && p.need > 1 ? `${num(p.have)} of ${num(p.need)}` : '');

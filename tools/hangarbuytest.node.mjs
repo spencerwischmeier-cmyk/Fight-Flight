@@ -33,8 +33,10 @@ Object.assign(game, {
   arsenal: { weapons: special, current: special[0], select() {} }, toast(t) { told.push(t); }, sound: { say() {}, play() {}, setScene(n) { this.scene = n; }, click() {} },
   begin(o = {}) { if (game.started) return; game.started = true; start.hidden = true; emit('begin', o); }, end() { game.started = false; start.hidden = false; emit('end'); },
 });
+const early = (await import('../src/progress-keep.js')).keepRecord();      // (the record is there before the hangar is, as when the title comes up first)
 const { install } = await import('../src/hangar.js');
 install();
+check('the hangar takes the record there is', game.progress === early && !!early.owns('weapon', special[0].id));
 const H = game.hangar, p = game.progress, nav = game.nav;
 document.body.classList.add('ready');
 
@@ -173,6 +175,11 @@ check('...each says how near it is', /7 of 10/.test($('hg-medals').kids[2].textC
 const walked = [];
 for (let i = 0; i < 8; i++) { press('down'); walked.push(nav.focus.dataset.medal); }
 check('the D-pad walks down the list, each brought into view', walked.join() === shownMedals().join(), walked.join());
+walkTo($('hg-groups').kids.find(k => k.dataset.group === 'flying'));
+const noLanding = shownMedals().includes('home-again');
+game.landing = {}; H.record.render();
+check('a medal that needs a part of the game is listed only when that part is there', !noLanding && shownMedals().includes('home-again'));
+delete game.landing; H.record.render();
 press('down'); walkTo($('hg-book-open')); press('cross');
 const log = $('hg-log').kids.map(k => k.kids.map(c => c.textContent));
 check('the logbook: a line a flight under its heads', H.sheet === 'book' && $('hangar').dataset.book === '1' && log.length === 2 && log[1].slice(1).join('|') === 'Free flight|Pennant|2|1:35|' && log[1][0] === 'Today', JSON.stringify(log));

@@ -510,7 +510,7 @@ are in `src/sounds.js`: Sundial `upgrade` (an upgrade bought) and `newWeapon` (a
 
 ## Medals (`src/medals.js`)
 
-Thirty-seven (round 11's are under "A pilot's career"): `proving-gold` and `proving-all` (round 6: see "Proving medals"), and the ten from the start, `first-upgrade`, three for aircraft (`three-jets`, `six-jets`, `all-jets`: own
+Thirty-nine (round 11's are under "A pilot's career"; round 12's `home-again` and `ten-landings` have `needs: 'landing'`: listed only when `game.landing` is there): `proving-gold` and `proving-all` (round 6: see "Proving medals"), and the ten from the start, `first-upgrade`, three for aircraft (`three-jets`, `six-jets`, `all-jets`: own
 three, six, every one), `every-seat` (a sortie in every aircraft; a test flight counts), one for clearing each of
 the seven missions, `every-kind` ("All trades": win a mission of every kind), and `campaign` ("Campaign star":
 every mission cleared). The campaign's is the one medal that pays (`pay: CAMPAIGN_PAY`, 6,000 credits: any one of
