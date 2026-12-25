@@ -51,6 +51,7 @@ const float INV_WORLD = 1.0 / 65536.0;
 const float SHAPE_SCALE = 12.0 / 65536.0;
 const float DETAIL_SCALE = 112.0 / 65536.0;
 const float SIGMA = 0.05;            // how quickly cloud blocks light, per metre at full density
+const float SOFT_K = 0.05;           // how much of the noise's swing is lost for each halving of its detail
 
 vec4 weatherAt(vec2 xz) { return textureLod(uWeather, xz * INV_WORLD, 0.0); }
 
@@ -74,6 +75,35 @@ float cloudDensity(vec3 p, vec4 w, float lod, bool detail) {
   }
   return saturate(d) * (0.6 + 0.8 * saturate(hr)) * (1.0 + uCloudLook.y);
 }
+
+// The same cloud, asked about by a ray that strides past it. x is the share of the stretch that is cloud, y how dense
+// that share is. Far off a stride is longer than the lumps, and a plain yes or no for one point of it is a lottery: one
+// pixel hits a lump, the next misses, and the hits show as a scatter of squares. So the coarser the noise that is read
+// (lod), the wider the band (soft) over which the answer slides from none to all: the average of what is being skipped.
+// jit (each part -0.5 to 0.5) moves the look-up about inside one cell of the noise; blended over a few pixels and frames
+// that rounds off the straight edges between its cells, which showed as a weave on cloud close by.
+vec2 cloudShare(vec3 p, vec4 w, float lod, vec3 jit) {
+  float h = (p.y - CLOUD_BASE - uCloudLook.x) / CLOUD_THICK;
+  float hr = h / max(w.g, 0.04);
+  if (h <= 0.0 || hr >= 1.0) return vec2(0.0);
+  float covH = w.r * smoothstep(0.0, 0.06, hr) * smoothstep(1.0, 0.3, hr);
+  vec4 n = textureLod(uShape, p * SHAPE_SCALE + uWind + jit * (exp2(lod) / 128.0), lod);
+  float fbm = n.g * 0.625 + n.b * 0.25 + n.a * 0.125;
+  float base = min((remap(n.r, fbm - 1.0, 1.0, 0.0, 1.0) - 0.61) * 2.9 + uCloudLook.z * w.r, 1.0);
+  float soft = SOFT_K * lod, x = max(base, 0.0) - 1.0 + covH;
+  if (x <= -soft || covH < 0.002) return vec2(0.0);
+  float share = soft > 0.001 ? smoothstep(-soft, soft, x) : 1.0;
+  float d = (x < soft ? 0.5 * (x + soft) : x) / covH;
+  // the wisps along the edges, for as long as they are big enough to see; further off, their average
+  float m = 0.5, far = smoothstep(0.7, 1.4, lod);
+  if (far < 1.0) {
+    float hf = saturate((textureLod(uDetail, p * DETAIL_SCALE + uWind * 5.0, max(lod - 0.5, 0.0)).r - 0.36) * 1.75);
+    m = mix(mix(hf, 1.0 - hf, saturate(hr * 3.0)), 0.5, far);
+  }
+  d = remap(d, m * 0.30 * (1.0 - 0.6 * far), 1.0, 0.0, 1.0);
+  if (d <= 0.0) return vec2(0.0);
+  return vec2(share, saturate(d) * (0.6 + 0.8 * saturate(hr)) * (1.0 + uCloudLook.y));
+}
 `;
 
 export const CLOUDS_FRAG = COMMON + CLOUD_FIELD + /* glsl */`
@@ -86,10 +116,11 @@ uniform float uFrame, uHazeK;
 
 const float MAX_DIST = 70000.0;
 
-float lightDepth(vec3 p, float lod, float scale) {
+// (j is this pixel's own place in the step; far off, where the steps are long anyway, two fewer do)
+float lightDepth(vec3 p, float lod, float scale, float j) {
   float od = 0.0, s = 50.0 * scale, t = 0.0;
-  float j = ign(gl_FragCoord.xy * 1.37 + uFrame * 3.17 + 19.0);
   for (int i = 0; i < LIGHT_STEPS; i++) {
+    if (scale > 3.2 && i >= LIGHT_STEPS - 2) break;
     vec3 q = p + uSunDir * (t + s * j);
     vec4 w = weatherAt(q.xz);
     if (w.r > 0.01) od += cloudDensity(q, w, min(lod + 1.0, 2.2), false) * s;
@@ -123,9 +154,9 @@ void main() {
   float t = tMin;
   float dt = clamp(t * STEP_K, STEP_MIN, STEP_MAX);
   t += dt * jitter;
-  float grow = 1.0;
+  float grow = 1.0, od = -1.0;
   for (int i = 0; i < STEPS; i++) {
-    if (t >= tMax || T < 0.015) break;
+    if (t >= tMax || T < 0.02) break;
     vec3 p = ro + rd * t;
     dt = clamp(t * STEP_K, STEP_MIN, STEP_MAX);
     vec4 w = weatherAt(p.xz);
@@ -140,11 +171,14 @@ void main() {
       t += s + dt * jitter;
       continue;
     }
-    float lod = clamp(log2(dt / 42.0), 0.0, 1.5);   // coarser levels of the noise turn into visible blocks and rings
-    float d = cloudDensity(p, w, lod, true);
-    if (d > 0.0005) {
-      d *= 1.0 - smoothstep(MAX_DIST * 0.75, MAX_DIST, t);
-      float od = lightDepth(p, lod, 1.0 + t / 5000.0);
+    float lod = clamp(log2(dt / 80.0), 0.0, 2.2);
+    float turn = fract(jitter + 0.61803399 * float(i));        // a fresh, evenly spread number for each step of each pixel
+    vec2 sd = cloudShare(p, w, lod, fract(turn + vec3(0.0, 0.3247, 0.7549)) - 0.5);
+    float d = sd.y;
+    if (sd.x * d > 0.0005) {
+      sd.x *= 1.0 - smoothstep(MAX_DIST * 0.75, MAX_DIST, t);
+      // (finding out how much light gets here is most of the work: deep in a cloud every other step borrows the last answer)
+      if (od < 0.0 || T > 0.4 || (i & 1) == 0) od = lightDepth(p, lod, 1.0 + t / 5000.0, turn);
       float sun = ph0 * exp(-od) + 0.6 * ph1 * exp(-od * 0.4) + 0.36 * ph2 * exp(-od * 0.16);
       float hr = saturate(h / max(w.g, 0.04));
       // skylight, plus the dim glow of sunlight that has bounced its way deep into the cloud
@@ -152,7 +186,7 @@ void main() {
       // the mist right around the camera is kept brighter than it would really be, so flying inside a cloud is not murky
       amb += (uSunE * 0.022 + uAmbTop * 2.2) * exp(-t / 350.0);
       vec3 L = uSunE * sun * 1.7 + amb;
-      float Tr = exp(-d * SIGMA * dt);
+      float Tr = 1.0 - sd.x * (1.0 - exp(-d * SIGMA * dt));
       float wgt = T * (1.0 - Tr);
       S += wgt * L; wsum += wgt; dsum += wgt * t;
       T *= Tr;
@@ -160,10 +194,10 @@ void main() {
       t += dt;
     } else {
       t += dt * grow;
-      grow = min(grow * 1.4, 2.5);
+      grow = min(grow * 1.4, 2.2);
     }
   }
-  T = max(0.0, (T - 0.015) / 0.985);            // the march stops just short of opaque; finish the job
+  T = max(0.0, (T - 0.02) / 0.98);            // the march stops just short of opaque; finish the job
   float dist = wsum > 1e-5 ? dsum / wsum : max(tMax, 20000.0);
   float fog = 1.0 - exp(-dist * uHazeK);
   S = mix(S, hazeColor(rd) * (1.0 - T), fog);
@@ -185,15 +219,17 @@ uniform vec3 uCamPos, uCamRight, uCamUp, uCamFwd;
 uniform vec3 uPrevPos, uPrevRight, uPrevUp, uPrevFwd;
 uniform float uReset;
 void main() {
-  vec4 c = texture(uCurr, vUv), sum = c, sq = c * c;
+  // (the middle counts four times and the sides twice: an even count turned a lone bright pixel into a square)
+  vec4 c = texture(uCurr, vUv), sum = c * 4.0, sq = c * c * 4.0;
   for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
     if (i == 0 && j == 0) continue;
     vec4 t = texture(uCurr, vUv + vec2(float(i), float(j)) * uTexel);
-    sum += t; sq += t * t;
+    float k = i == 0 || j == 0 ? 2.0 : 1.0;
+    sum += t * k; sq += t * t * k;
   }
-  vec4 avg = sum / 9.0;
+  vec4 avg = sum / 16.0;
   // how much the neighbours disagree sets how far the remembered picture may differ from this frame
-  vec4 dev = sqrt(max(sq / 9.0 - avg * avg, 0.0)) * 2.0 + 0.004;
+  vec4 dev = sqrt(max(sq / 16.0 - avg * avg, 0.0)) * 2.0 + 0.004;
   vec4 mn = avg - dev, mx = avg + dev;
   // where was this bit of cloud on screen last frame?
   vec2 n = vUv * 2.0 - 1.0;
