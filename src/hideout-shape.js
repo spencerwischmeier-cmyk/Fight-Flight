@@ -16,7 +16,7 @@ import { hull, rowsOf } from './enemy-shapes.js';
 export const HIDEOUT = 'The Underquay';
 export const ROCK = -1, CAST = -2, NET = -3;
 export const MOUTH = { w: 25, h: 40, back: 82, brow: 54 };          // half its width, its height, how deep the hall is, the top of the concrete
-export const SHIP = 1;                                              // the ship's number in `life`
+export const SHIP = 1, HALL = 2;                                    // numbers in `life`: the ship's, and all else that stands in the light of the hall
 export const LAMPS = [[-31, 47, -3], [31, 47, -3]];                  // the two searchlights on the mouth's face
 const SAND = [0.40, 0.295, 0.19], CONC = [0.255, 0.245, 0.225], GREEN = [0.085, 0.10, 0.05], PLATE = [0.20, 0.21, 0.22], PRIMER = [0.33, 0.085, 0.035], YELLOW = [0.55, 0.34, 0.03];
 
@@ -64,8 +64,8 @@ function bar(a, b, t, col) {
 // over (0 the right foot, 1 the left) and z metres in
 const DEEP = 150;
 function shoulder(t, z, smooth = false) {
-  const u = Math.max(0, z + 6) / (DEEP + 6), half = 47 + 16 * u, top = 66 + 62 * Math.pow(u, 1.3), a = (t * 1.12 - 0.06) * Math.PI, c = Math.cos(a), s = Math.sin(a);
-  const x = half * Math.sign(c) * Math.pow(Math.abs(c), 0.55), y = top * Math.sign(s) * Math.pow(Math.abs(s), 0.6), k = smooth ? 0 : rough(t * 7, z / 17, 21) * 7 + rough(t * 21, z / 6, 5) * 2.4 + (hash(Math.floor((y + 5 * rough(t * 5, z / 30, 4)) / 8.5), 3) - 0.5) * 7;          // (the last: beds that stand out, and beds worn back)
+  const u = Math.max(0, z + 6) / (DEEP + 6), half = 54 + 24 * u, top = 70 + 40 * Math.pow(u, 1.3), a = (t * 1.12 - 0.06) * Math.PI, c = Math.cos(a), s = Math.sin(a);
+  const x = half * Math.sign(c) * Math.pow(Math.abs(c), 0.8), y = top * Math.sign(s) * Math.pow(Math.abs(s), 0.6), k = smooth ? 0 : rough(t * 7, z / 17, 21) * 7 + rough(t * 21, z / 6, 5) * 2.4 + (hash(Math.floor((y + 5 * rough(t * 5, z / 30, 4)) / 8.5), 3) - 0.5) * 4;          // (the last: beds that stand out, and beds worn back)
   return [x + k * c, y + k * Math.max(0, s) * 1.2, z];
 }
 export function buildDock(far = false) {
@@ -97,24 +97,24 @@ export function buildDock(far = false) {
     }
     P.quad([w, -3, back], [w, h, back], [-w, h, back], [-w, -3, back], CONC.map(v => v * 0.35));
     for (let k = 0; k < P.i.length; k += 3) [P.i[k + 1], P.i[k + 2]] = [P.i[k + 2], P.i[k + 1]];
-    out.push(tag(P, 0, CAST)); }
-  const lit = (x, y, z, l, t, d, glow) => put(block(x, y, z, l, t, d, WARM), 0, glow);
-  if (far) { lit(0, h - 2, 40, 30, 1.2, 60, 1.1); put(block(0, 14, back - 1, 44, 16, 0.6, WARM), 0, 0.5); }
+    out.push(tag(P, HALL, CAST)); }
+  const lit = (x, y, z, l, t, d, glow) => put(block(x, y, z, l, t, d, WARM), 0, glow), hung = P => put(P, HALL);
+  if (far) { lit(0, h - 2, 40, 30, 1.2, 60, 1.1); }
   else {
-    for (let z = 14; z < back; z += 13) { for (const s of [1, -1]) put(block(s * (w - 1), 0, z, 2, h, 2, STEEL, 0.9)); put(block(0, h - 2.4, z, w * 2, 2.4, 2, STEEL)); for (const x of [-14, 0, 14]) lit(x, h - 2.9, z, 5, 0.5, 1.2, 3.4); }
+    for (let z = 14; z < back; z += 13) { for (const s of [1, -1]) hung(block(s * (w - 1), 0, z, 2, h, 2, STEEL, 0.9)); hung(block(0, h - 2.4, z, w * 2, 2.4, 2, STEEL)); for (const x of [-14, 0, 14]) lit(x, h - 2.9, z, 5, 0.5, 1.2, 3.4); }
     for (const s of [1, -1]) {
       // a quay down each side with a cream edge, bollards, crates, lamps along the wall and a rail for the crane
-      put(cast(s * (w - 5.5), -3, 44, 11, 7.5, 76, CONC)); put(block(s * (w - 10.6), 4.5, 44, 0.6, 0.12, 76, CREAM), 0, 0.12);
-      for (let z = 12; z < 80; z += 11) { put(drum(s * (w - 9.6), 4.5, z, 0.5, 0.65, 1, METAL, 8)); lit(s * (w - 0.5), 17, z + 4, 0.4, 0.7, 5, 2.2); if (hash(z, s, 1) > 0.35) put(block(s * (w - 4), 4.5, z + 3, 3.4, 2 + 2 * hash(z, s), 4, hash(z, s, 5) > 0.5 ? RUST : [0.16, 0.2, 0.12])); }
-      put(block(s * (w - 2.4), 29, 44, 1.2, 1.4, 74, STEEL)); put(block(s * (w + 0.4), h * 0.5, -1.2, 1.6, h * 0.5 - 1, 1, YELLOW)); put(block(s * (w + 0.4), 0, -1.2, 1.6, h * 0.24, 1, YELLOW));
+      out.push(tag(block(s * (w - 5.5), -3, 44, 11, 7.5, 76, CONC), HALL, CAST)); put(block(s * (w - 10.6), 4.5, 44, 0.6, 0.12, 76, CREAM), 0, 0.12);
+      for (let z = 12; z < 80; z += 11) { put(drum(s * (w - 9.6), 4.5, z, 0.5, 0.65, 1, METAL, 8)); lit(s * (w - 0.5), 17, z + 4, 0.4, 0.7, 5, 2.2); if (hash(z, s, 1) > 0.35) hung(block(s * (w - 4), 4.5, z + 3, 3.4, 2 + 2 * hash(z, s), 4, hash(z, s, 5) > 0.5 ? RUST : [0.16, 0.2, 0.12])); }
+      hung(block(s * (w - 2.4), 29, 44, 1.2, 1.4, 74, STEEL)); put(block(s * (w + 0.4), h * 0.5, -1.2, 1.6, h * 0.5 - 1, 1, YELLOW)); put(block(s * (w + 0.4), 0, -1.2, 1.6, h * 0.24, 1, YELLOW));
       lit(s * (w + 6), 44, -1.3, 3, 1.4, 0.5, 2.6);
       // the gates' hinge posts, a lamp housing on each pier, nets hung from the brow, boulders at the foot
       put(drum(s * (w + 1.4), -2, -2.6, 1.2, 1.2, h + 4, METAL, 10)); put(block(s * 31, 44.4, -2.6, 4, 4.4, 3.4, METAL, 0.8));
-      put(net([s * 47, 62, -6], [s * 20, 66, -7], [s * 24, 45, -6.5], [s * 44, 30, -8], 2.2, 6));
+      put(net([s * 56, 58, -5], [s * 37, 67, -7], [s * 39.5, 42, -6], [s * 57, 26, -9], 2, 6));
       put([boulder(s * 45, 0, -9, 17, 13, 14, 1 + s), boulder(s * 36, 0, -11, 9, 6, 9, 5 + s), boulder(s * 52, 0, -2, 18, 22, 16, 8 + s)]);
     }
     // the crane over the ship, with its hook, and a rail along the lintel
-    put(block(0, 30.4, 30, w * 2 - 4, 2.2, 2.4, YELLOW)); put(block(0, 30.4, 34, w * 2 - 4, 2.2, 1.2, YELLOW)); put(block(5, 28.2, 32, 4, 2.4, 5, METAL)); put(bar([5, 28, 32], [5, 20, 32], 0.3, DARK));
+    hung(block(0, 30.4, 30, w * 2 - 4, 2.2, 2.4, YELLOW)); hung(block(0, 30.4, 34, w * 2 - 4, 2.2, 1.2, YELLOW)); hung(block(5, 28.2, 32, 4, 2.4, 5, METAL)); put(bar([5, 28, 32], [5, 20, 32], 0.3, DARK));
     for (const y of [55.4, 56.6]) put(bar([-w, y - 1.4, -0.6], [w, y - 1.4, -0.6], 0.16, STEEL));
     // and the yard's own marks over the mouth: a black band with a cream bar between two diamonds
     put(block(0, 45, -1.25, 26, 5, 0.5, DARK)); put(block(0, 46.9, -1.6, 13, 1.2, 0.3, CREAM)); for (const s of [1, -1]) put(diamond(s * 9.6, 47.5, -1.7, 1.7, CREAM));
@@ -246,14 +246,14 @@ export function layout(gorge, G) {
 // Is a point inside something hard, or within pad of it? (the dock's own frame; gate: how far open, 0 to 1)
 export function dockSolid(x, y, z, pad = 0, gate = 0) {
   const { w, h, back, brow } = MOUTH, ax = Math.abs(x);
-  if (z < -28 - pad || z > DEEP || ax > 66 + pad || y > 132 + pad) return false;
+  if (z < -28 - pad || z > DEEP || ax > 78 + pad || y > 112 + pad) return false;
   if (gate < 0.12 && ax < w + pad && y < h + pad && Math.abs(z) < 1.5 + pad) return true;
   if (gate >= 0.12) { const t = gate * GATE_SWING, along = (w - ax) * Math.cos(t) - z * Math.sin(t), off = -(w - ax) * Math.sin(t) - z * Math.cos(t); if (along > 0 && along < w + pad && Math.abs(off) < 1 + pad && y < h + pad) return true; }
   if (z < -5 - pad) return false;
   if (ax < w - pad && y < h - pad && z < back - pad) return ax > w - 11 - pad && y < 4.5 + pad && z > 6;          // (the open hall: only its quays)
   if (z < 7) return ax < 44 + pad && y < brow + 8 + pad;
-  const u = (z + 6) / (DEEP + 6), half = 45 + 16 * u + pad, top = 64 + 62 * Math.pow(u, 1.3) + pad;
-  return ax < half && y < top && Math.pow(ax / half, 3.6) + Math.pow(Math.max(0, y) / top, 3.3) < 1;
+  const u = (z + 6) / (DEEP + 6), half = 52 + 24 * u + pad, top = 68 + 40 * Math.pow(u, 1.3) + pad;
+  return ax < half && y < top && Math.pow(ax / half, 2.5) + Math.pow(Math.max(0, y) / top, 3.3) < 1;
 }
 export const GATE_SWING = 1.85;          // how far round a gate swings, in radians
 export function bridgeSolid(x, y, z, half, deck, pad = 0) {

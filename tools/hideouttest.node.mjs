@@ -73,7 +73,7 @@ function fight() {
 { // its cost: script a frame, with everything standing and the jet in the gorge
   const g = fight(), c = g.combat, cam = new THREE.PerspectiveCamera(); g.put(gorge.arms[0].line[9].x, 120, gorge.arms[0].line[9].z, 0);
   const t = performance.now(); c.spawnHideout({ gorge, radio: false }); const made = performance.now() - t; cam.position.copy(g.flight.pos); g.step(200);
-  const H = c.hideout, t0 = performance.now(); for (let i = 0; i < 2000; i++) { H.update(dt); H.draw(cam); } const each = (performance.now() - t0) / 2000;
-  check('script a frame under 0.15 ms', each < 0.15, `${each.toFixed(3)} ms; built and placed in ${made.toFixed(0)} ms; ${H.meshes.filter(m => m.visible).length} draw calls`);
+  const H = c.hideout; let each = 1e9; for (let b = 0; b < 20; b++) { const t0 = performance.now(); for (let i = 0; i < 200; i++) { H.update(dt); H.draw(cam); } each = Math.min(each, (performance.now() - t0) / 200); }          // (the best of twenty: the machine is shared)
+  check('script a frame under 0.05 ms', each < 0.05, `${each.toFixed(3)} ms; built and placed in ${made.toFixed(0)} ms; ${H.meshes.filter(m => m.visible).length} draw calls`);
 }
 console.log(`hideout: ${passed} passed, ${fails} failed`); process.exit(fails ? 1 : 0);

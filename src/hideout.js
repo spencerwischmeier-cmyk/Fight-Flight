@@ -180,6 +180,7 @@ export class Hideout {
     M.begin();
     if (this.dist < FAR) {
       const dD = Math.hypot(cam.x - L.dock.x - o.x, cam.y, cam.z - L.dock.z - o.z), dB = Math.hypot(cam.x - L.bridge.x - o.x, cam.y - 90, cam.z - L.bridge.z - o.z);
+      M.beams.material.uniforms.uStrong.value = game.scenery?.sky === 'night' ? 0.85 : 0.5;
       M.lights.value = this.torn ? Math.max(0, 1 - this.downT) : 1;
       M.put(dD < NEAR.dock ? M.dock : M.dockFar, L.dock.x + o.x, 0, L.dock.z + o.z, L.dock.heading); M.gates(L.dock.x + o.x, L.dock.z + o.z, L.dock.heading, this.torn ? 0.75 : this.gate, this.torn);
       M.put(dB < NEAR.bridge ? M.bridge : M.bridgeFar, L.bridge.x + o.x, 0, L.bridge.z + o.z, L.bridge.heading);

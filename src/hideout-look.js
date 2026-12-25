@@ -14,11 +14,11 @@ export function worksMaterial(far, life, lights) {
     first(sh);
     sh.uniforms.uLife = life; sh.uniforms.uLights = lights;
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec2 aTag; uniform float uLife[2]; varying vec2 vTag; varying vec3 vAt; varying vec3 vFace;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n vTag = vec2(uLife[int(aTag.x + 0.5)], aTag.y); vAt = position; vFace = abs(normal);');
+      .replace('#include <common>', '#include <common>\nattribute vec2 aTag; uniform float uLife[3]; varying vec2 vTag; varying float vHall; varying vec3 vAt; varying vec3 vFace;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n vTag = vec2(uLife[int(aTag.x + 0.5)], aTag.y); vHall = step(0.5, aTag.x) * smoothstep(-6.0, 14.0, position.z) * (0.75 + 0.02 * position.y); vAt = position; vFace = abs(normal);');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-        varying vec2 vTag; varying vec3 vAt; varying vec3 vFace; uniform float uLights;
+        varying vec2 vTag; varying float vHall; varying vec3 vAt; varying vec3 vFace; uniform float uLights;
         float hash3(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
         float lumps(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
           return mix(mix(mix(hash3(i), hash3(i + vec3(1, 0, 0)), f.x), mix(hash3(i + vec3(0, 1, 0)), hash3(i + vec3(1, 1, 0)), f.x), f.y),
@@ -45,14 +45,14 @@ export function worksMaterial(far, life, lights) {
             vec3 sand = mix(vec3(0.24, 0.135, 0.08), vec3(0.46, 0.345, 0.225), smoothstep(0.28, 0.72, bed)) * (0.66 + 0.5 * thin) * (0.72 + 0.5 * grit);
             float run = lumps(vec3((vFarWorld.x + vFarWorld.z) * 0.16, vFarWorld.y * 0.02, 9.0));
             sand *= mix(1.0, 0.55, smoothstep(0.52, 0.78, run)) * (0.62 + 0.38 * smoothstep(0.0, 130.0, vFarWorld.y));
-            diffuseColor.rgb = sand * clamp(vColor.g / 0.295, 0.35, 1.25);
+            diffuseColor.rgb = sand * clamp(vColor.g / 0.295, 0.35, 1.25) * 1.75;
           }
           diffuseColor.rgb *= vTag.x < 0.999 ? mix(0.1, 1.0, vTag.x) : 1.0;
         }`)
       // (rock is faceted, whatever the mesh's smooth normals say)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         if (vTag.y < -0.5 && vTag.y > -1.5) normal = normalize(mix(normal, normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))), 0.6) + (lumps(vFarWorld * 0.55) - 0.5) * 0.45);`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n        totalEmissiveRadiance += vColor.rgb * max(vTag.y, 0.0) * uLights * clamp(vTag.x, 0.0, 1.0) + vec3(0.5, 0.3, 0.14) * max(vTag.x - 1.0, 0.0);')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n        totalEmissiveRadiance += vColor.rgb * max(vTag.y, 0.0) * uLights * clamp(vTag.x, 0.0, 1.0) + vec3(0.5, 0.3, 0.14) * max(vTag.x - 1.0, 0.0)\n          + diffuseColor.rgb * vec3(3.1, 2.2, 1.25) * vHall * uLights * clamp(vTag.x, 0.0, 1.0);          // (the hall is lit from its own roof, whatever the sky)')
       // (the sea is painted, not built: what is under it is not drawn)
       .replace('#include <dithering_fragment>', 'if (vFarWorld.y < 0.0) discard;\n#include <dithering_fragment>');
   };
@@ -81,7 +81,7 @@ function beamMesh(far) {
       uniform float uStrong; varying float vAlong, vEdge, vDist;
       ${FAR_PARS}
       void main() {
-        float a = pow(vEdge, 2.2) * (0.05 + 0.55 * pow(1.0 - vAlong, 5.0)) * smoothstep(1.0, 0.55, vAlong) * smoothstep(4.0, 60.0, vDist);
+        float a = pow(vEdge, 3.4) * (0.03 + 0.4 * pow(1.0 - vAlong, 6.0)) * smoothstep(1.0, 0.3, vAlong) * smoothstep(4.0, 60.0, vDist);
         gl_FragColor = vec4(vec3(1.0, 0.93, 0.78) * a * uStrong * (1.0 - cloudInFront(vDist)), 1.0);
       }`,
   }), BEAMS);
@@ -93,7 +93,7 @@ const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Eule
 
 export class HideoutMeshes {
   constructor(far, nests = 10) {
-    this.life = { value: new Float32Array([1, 1]) }; this.lights = { value: 1 };
+    this.life = { value: new Float32Array([1, 1, 1]) }; this.lights = { value: 1 };
     this.mat = worksMaterial(far, this.life, this.lights);
     // Built when it is first wanted (about 25 ms of script in four steps: see ahead()); until then each piece is one speck
     // of a triangle, there so that its shader is ready before the hideout is ever met.
