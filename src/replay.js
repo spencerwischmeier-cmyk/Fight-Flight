@@ -38,7 +38,8 @@ function between(arr, o0, o1, o2, o3, t0, t1, t2, t3, t, out, vel) {
 const far2 = (arr, a, b) => { const x = arr[a] - arr[b], y = arr[a + 1] - arr[b + 1], z = arr[a + 2] - arr[b + 2]; return x * x + y * y + z * z; };
 
 export class Reel {
-  // o: { flight, combat, jet (may be missing), tape, heightAt, sound(name, ...), onCut(), onEnd(why) }
+  // o: { flight, combat, jet (may be missing), tape, heightAt, cloudy(a, b) (how much cloud between two places: over 1 hides
+  // what is there), sound(name, ...), onCut(), onEnd(why) }
   constructor(o) {
     this.o = o; this.tape = o.tape; this.on = false;
     this.t = 0; this.rate = 1; this.dt = 0;   // where in the recording (its own clock); how fast it runs; the last step, slow motion counted
@@ -330,20 +331,24 @@ export class Reel {
   // ---------------------------------------------------------------- the cameras
   _shot() { const m = this.moment ? this.o.combat.missiles[this.moment.missile] : null; return m?.alive ? m : null; }
   _missileUp() { for (const m of this.o.combat.missiles) if (m.alive && m.mine && !m.bomb && m.lit) return m; return null; }
+  _murk(a, b) { return this.o.cloudy?.(a, b) ?? 0; }
+  // how long before a kill the camera goes to the missile (0: not at all; one that ends in a cloud shows nothing but cloud)
+  _eye(m) { const s = m.missile >= 0 && !m.blind ? clamp(m.t - m.launch - 0.5, 0, 1.7) : 0; return s > 0.5 ? s : 0; }
   // which view comes next, and for how long. A kill is told in three: the missile's eye, the target breaking up, then on.
   _pick(cut = false) {
     const t = this.t, was = this.view, next = this.moments.find(m => m.t + 2.2 > t) ?? null;
     let view = null, until = 0;
     if (next) {
-      const to = next.t - t, eye = next.missile >= 0 ? clamp(next.t - next.launch - 0.5, 0, 1.7) : 0;
+      const to = next.t - t, eye = this._eye(next), m = eye && to > 0.03 && to <= eye + 0.05 ? this.o.combat.missiles[next.missile] : null;
+      if (m?.alive && this._murk(m.pos, _a.set(next.x, next.y, next.z).add(this.base)) > 1.1) next.blind = true;
       if (next.slot < 0) { if (to < 0.05) { view = 'wreck'; until = next.t + 3; } }
       else if (to <= 0.03) { view = 'target'; until = next.t + 2.2; }
-      else if (eye > 0.5 && to <= eye + 0.05 && this.o.combat.missiles[next.missile]?.alive) { view = 'missile'; until = next.t; }
+      else if (m?.alive && !next.blind) { view = 'missile'; until = next.t; }
     }
     if (!view) {
       view = TURN[this.turn++ % TURN.length]; until = t + PLAIN[view];
       if (next) {
-        const eye = next.missile >= 0 ? clamp(next.t - next.launch - 0.5, 0, 1.7) : 0, cutAt = next.slot < 0 || eye <= 0.5 ? next.t : next.t - eye;
+        const eye = this._eye(next), cutAt = next.slot < 0 || !eye ? next.t : next.t - eye;
         if (cutAt > t && until > cutAt - 1.2) until = cutAt;          // (hold on until the moment rather than cut twice in a second)
         if (cutAt - t < 3 && next.how === HOW.gun) view = 'low';      // (a gun kill is seen from behind the gun)
       }
@@ -370,10 +375,14 @@ export class Reel {
     if (view === 'fly') {
       // where the jet will be in a while, off to one side and a little under or over its line
       this._ahead(1.7, _a);
-      const side = this.turn & 2 ? 1 : -1;
+      const first = this.turn & 2 ? 1 : -1;
       _b.crossVectors(f.path, UP); if (_b.lengthSq() < 0.05) _b.copy(f.right); _b.normalize();
-      this.cam.copy(_a).addScaledVector(_b, side * 24 * big); this.cam.y += side > 0 ? -7 : 5;
-      this._raise(this.cam, 4);
+      let best = 1e9;
+      for (let n = 0; n < 2; n++) {          // (the side with less cloud in the way)
+        const side = n ? -first : first;
+        _c.copy(_a).addScaledVector(_b, side * 24 * big); _c.y += side > 0 ? -7 : 5; this._raise(_c, 4);
+        const murk = this._murk(_c, f.pos); if (murk < best - 0.2) { best = murk; this.cam.copy(_c); }
+      }
     } else if (view === 'target') {
       const e = this.moment.slot < 0 ? null : this.o.combat.enemies[this.moment.slot], site = e && e.ship;
       const s = e?.fort ? 9 : site ? 5 : clamp(e?.size ?? 1, 0.8, 3);
@@ -382,8 +391,13 @@ export class Reel {
       _b.copy(this.markV); if (_b.lengthSq() < 1) _b.subVectors(this.mark, f.pos); _b.y = 0; _b.normalize();
       _c.crossVectors(_b, UP);
       const side = _a.subVectors(f.pos, this.mark).dot(_c) > 0 ? 1 : -1;
-      this.cam.copy(this.mark).addScaledVector(_b, 34 * s).addScaledVector(_c, side * 46 * s); this.cam.y += 10 * s;
-      this._raise(this.cam, 6);
+      // (four places to stand; the one with the least cloud between, the first of them if there is none)
+      let best = 1e9;
+      const lay = new THREE.Vector3();
+      for (let n = 0; n < 4; n++) {
+        lay.copy(this.mark).addScaledVector(_b, (n < 2 ? 34 : -10) * s).addScaledVector(_c, (n & 1 ? -side : side) * 46 * s); lay.y += (n < 2 ? 10 : 24) * s; this._raise(lay, 6);
+        const murk = this._murk(lay, this.mark); if (murk < best - 0.2) { best = murk; this.cam.copy(lay); }
+      }
     }
   }
   // where the player's jet will be `s` seconds on (the recording knows)
@@ -406,13 +420,15 @@ export class Reel {
     if (view === 'missile') {
       // just over its nose, looking where it looks; the picture trembles a little
       eye.copy(m.pos).addScaledVector(m.dir, 2.4).addScaledVector(UP, 0.5); at.copy(eye).addScaledVector(m.dir, 100);
+      const e = this.moment && this.moment.t < 1e9 ? C.enemies[this.moment.slot] : null;          // (and turned most of the way to what it is after)
+      if (e && (e.alive || e.fall > 0)) { _c.subVectors(e.pos, eye); if (_c.dot(m.dir) > 1) at.lerp(_c.normalize().multiplyScalar(100).add(eye), 0.7); }
       at.x += Math.sin(t * 61) * 0.35; at.y += Math.sin(t * 53 + 1) * 0.35; fov = 52;
     } else if (view === 'target') {
       const e = this.moment ? C.enemies[this.moment.slot] : null;
       if (e && (e.alive || e.fall > 0)) { this.mark.copy(e.pos); this.markV.copy(e.vel); }
       else { this.mark.addScaledVector(this.markV, this.dt * 0.55); this.markV.y -= 6 * this.dt; }
       this.cam.addScaledVector(this.markV, this.dt * 0.72); this._raise(this.cam, 5);      // (it is left behind slowly: the wreck draws away)
-      eye.copy(this.cam); at.copy(this.mark); fov = 48;
+      eye.copy(this.cam); at.copy(this.mark); fov = 38;
     } else if (view === 'wreck') {
       const w = C.playerWreck?.alive ? C.playerWreck : null;
       at.copy(w ? w.pos : f.pos);
@@ -422,7 +438,7 @@ export class Reel {
     } else if (view === 'fly') {
       eye.copy(this.cam); at.copy(f.pos);
       // a long lens as it comes, a wide one as it goes by: it is about the same size in the picture for most of the way
-      const d = Math.max(8, eye.distanceTo(at)); fov = clamp(2 * Math.atan(30 * k / d) / DEG, 7, 62);
+      const d = Math.max(8, eye.distanceTo(at)); fov = clamp(2 * Math.atan(14 * k / d) / DEG, 4.5, 62);
       if (t > 2 && d > 900 && !this.held) this.until = Math.min(this.until, this.t);
     } else {
       // hung on the jet's own line of flight, level with the world and leaning a little into its turn
@@ -458,7 +474,7 @@ export function makeReplay(o) {
     else if (name === 'gunStop' && sound.gun?.voice) sound._gunStop?.();
   };
   const reel = new Reel({
-    flight: o.flight, combat, jet: o.jet, tape, heightAt: (x, z) => game.scenery?.heightAt?.(x, z) ?? 0, sound: hear,
+    flight: o.flight, combat, jet: o.jet, tape, heightAt: (x, z) => game.scenery?.heightAt?.(x, z) ?? 0, cloudy: (a, b) => world.cloudBetween?.(a, b) ?? 0, sound: hear,
     onCut: v => { world.reset = true; put(word, VIEWS[v] ?? ''); },
     onEnd: why => {
       world.reset = true;

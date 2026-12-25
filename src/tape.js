@@ -133,6 +133,7 @@ export function listen(tape, on, game) {
     if (mine) for (let i = 0; i < C.missiles.length; i++) { const x = C.missiles[i]; if (x.alive && x.mine && !x.by && x.target === e) { m = i; break; } }
     tape.note(EV.kill, e.pos, e.size ?? 1, slotOf(e), m, mine ? (e.site ? HOW.site : e.ship ? HOW.ship : HOW[how] ?? 1) : HOW.friend);
   });
+  on('fortress:part', d => { if (live() && d?.part && !d.by) tape.note(EV.kill, d.part.pos, 1, slotOf(d.part), -1, HOW.site); });      // (a piece of the flying fortress is a kill worth seeing, though it is not counted as one)
   on('breakup', (e, low) => { if (live()) tape.note(EV.breakup, e.pos, low ? 1 : 0, slotOf(e)); });
   on('launch', m => { if (live()) tape.note(EV.launch, m.pos, 1, game.combat.missiles.indexOf(m), -1, m.mine ? 1 : 0); });
   on('flare', () => { if (live()) tape.note(EV.flare, game.flight.pos); });
