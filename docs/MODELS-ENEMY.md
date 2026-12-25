@@ -1,7 +1,7 @@
 # Enemy aircraft and missile models
 
 New in round 10: **the cockpits rebuilt** ("Round 10: a cockpit worth sitting in"), **jammer, gunship and transport**, and **enemies' moving
-surfaces**, all at the end. New in round 9, before them: **the Nightwharf** (the flying fortress, with how to build a mission round it), **friends close
+**Round 11, last of all: the Underquay (a hideout), the Ironwake (a cruiser), and what turns by itself.** surfaces**, all at the end. New in round 9, before them: **the Nightwharf** (the flying fortress, with how to build a mission round it), **friends close
 up**, and **the seat and the mirrors**.
 
 Code: `src/enemy-shapes.js` (the arsenal draws every enemy and missile from it: `src/combat.js`). Check: `node tools/enemyshapetest.node.mjs`
@@ -416,3 +416,55 @@ corner: metres for full roll to the right, for full pull); `answer(mesh, i, e, n
 numbers a jet; the vertex shader adds them. One marked line in combat.js. The far shapes have none of it.
 The Nightwharf's engines burn with the shared plume (`combat.plume`) inside 2,600 m, one draw call with everyone else's instead of nine sprites an engine;
 further off, or when the plume has no room, the beads of light as before. `PIPE` in fortress-shape.js is the flame's width.
+
+## Round 11: the Underquay, a yard hidden in Cleftmoor's gorge
+
+Files: `src/hideout-shape.js` (shapes, `layout(gorge, ground)`: where everything stands, worked out from the rock, `dockSolid`, `bridgeSolid`),
+`src/hideout-look.js` (one material and the searchlights), `src/hideout.js` (the fight). Check: `node tools/hideouttest.node.mjs`
+(the real island, no browser). Look: `node tools/shapeview.mjs shots/x.png "-90,60,-230;0,34,0;45" "[[S.buildDock()]]"` (no browser either).
+
+**Sending it in**: `combat.spawnHideout(o)` gives `{ sites, ship, posts }`, or null where there is no gorge. All of `o` may be left out:
+
+| in `o` | what it does | if left out |
+|---|---|---|
+| `calm: true` | the launchers hold fire until a site is hit or the jet is inside 3 km | awake |
+| `guns`, `launchers` | at most this many of each (there are 6 and 3) | all |
+| `gates` | `'auto'`, `'shut'` or `'open'` | `'auto'` |
+| `after` | how many guns, launchers and radars must be gone before the gates open by themselves | 3 |
+| `radio: false` | Sundial and the yard say nothing of their own | they speak (`HIDEOUT_LINES`) |
+
+- Guns, launchers and the radar are the arsenal's own ground sites (`gun`, `missile`, `radar`), stood on shelves on the ledges and the rim:
+  each lost is the usual `'kill'` with `e.site`. They use 11 of the 12 site places (`MAX_SITES`), so ask for fewer `guns` to add sites of your own.
+- The ship is a site too, `e.kind === 'dock'`, 260 armour, 1,200 points. **Nothing hurts it while the gates are shut** (`e.shut`). Left to
+  themselves the gates open when the jet comes up the arm: inside 2,300 m, below 420 m, in front of them; they stand open 10 seconds and
+  stay shut at least 6. `combat.hideout.open()`, `.shut()` and `.auto()` for a mission that would rather say when.
+- `combat.hideout`: `on`, `gate` (0 shut to 1 open), `left` (`{ gun, missile, radar, dock }`), `gone`, `torn` (the ship has gone up), `L.dock`, `L.bridge`
+  and `L.line` (`{ x, z, heading }`; the arm to fly, its last point nearest the gates) for markers.
+- News: `'hideout'` (the hideout), `'hideout:gates'` (true: opening; false: shutting), `'hideout:down'` (the ship is gone: count the win here).
+- The bridge hangs 97 m up between towers 380 m apart; under 90 m there is room to fly below it. It and the dock are solid to the jet, the dock to rounds
+  and missiles too. The searchlights are for show: one that crosses the jet stays on it, and nothing else comes of it.
+- Cost: five draw calls near by, besides those the sites always had (dock, gates, nests, bridge, beams), three from far off; 4,654 triangles for the dock, 2,732 the bridge,
+  1,000 a nest inside 1,500 m, 700 a gate; no textures; 0.005 ms of script a frame. About 50 ms to build and place the first time: a briefing can
+  do it ahead with `game.ahead?.want('hideout', () => combat.hideout.ahead())`.
+
+## Round 11: the Ironwake, a heavy cruiser
+
+`src/cruiser-shape.js`, `src/cruiser-look.js`, `src/cruiser.js`; check `node tools/cruisertest.node.mjs`. The fight is the Nightwharf's: `Fortress` in
+`src/fortress.js` now takes a list of what makes a ship itself (`NIGHTWHARF` there, `IRONWAKE` here: parts, numbers, words, news), and `Cruiser` changes
+only what the sea changes (sailing, listing, going under, wake). A third great ship is a third list.
+
+- 300 m long, two funnels side by side. Eight parts: three turrets, two launchers, a radar, an engine room (counts double) and the magazine, which
+  opens when five points' worth are gone. Without its engine room it all but stops; without its radar it shoots wide and launches slowly.
+- `combat.spawnCruiser(o)` returns `combat.cruiser`. `o`: `x`, `z`, `heading` (degrees), `route: [{ x, z }]`, `loop: false`, `speed` (15 m/s), `calm`, `opens`, `radio: false`. With no
+  place given it is put on open water about 7 km ahead. It steers clear of land by itself, but give it a route over deep water.
+- News `'cruiser'`, `'cruiser:part'`, `'cruiser:phase'`, `'cruiser:arrive'`, `'cruiser:down'`, with what the fortress' news of the same name brings. Count the win at
+  `'cruiser:phase'` with `phase: 'falling'`; `'cruiser:down'` comes 24 seconds later, when the sea has closed over it. 700 credits.
+- Free flight: wave 13 and every thirteenth after; `?cruiser=1` sends it first.
+- Cost: seven draw calls at most inside 2.6 km, four beyond (its turrets are always drawn); 8,082 triangles near and 524 far, and 1,464 for its turrets. No shader of its own.
+
+## Round 11: what turns by itself (`src/foe-moving.js`)
+
+The gunship's four turrets follow what it shoots at, each in its own arc (`GUNSHIP_TURRETS` in enemy-shapes.js), and its rounds leave the barrels that are drawn; the
+jammer's disc turns; so do the fans of a friendly transport. One instanced mesh each, drawn only beside a close shape: one more draw call while there is one.
+`buildEnemyShape(kind, false, true)` is the close shape without them, `buildMoving('turret' | 'disc' | 'fan')` the parts. Check `node tools/foemovingtest.node.mjs`.
+With a jammer up the cockpit's radar shows a wedge of noise on its bearing, and those it hides come and go (`drawScope` in `src/cockpit.js`).
