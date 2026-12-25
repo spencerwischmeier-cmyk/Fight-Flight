@@ -30,7 +30,7 @@ The Morrow herself is `src/carrier.js` (`game.carrier`: `place`, `on`, `pos`, `h
 Both ways follow her if she moves; while a film or a landing is on she lies still, because the fight is not stepped.
 - **For the missions**: put her there (`game.carrier.place(...)`) and say `game.takeoff.from = 'carrier'` in your `begin` handler, before the flight's first
   frame. It is good for one flight; Restart needs it said again. The flight then **goes on from off her bow** (about 350 m ahead of where she stands, 40 m up,
-  heading as she does, at least 1.6 stall speeds), film or no film: plan the first leg from there. Home: `game.landing.offer({ why: 'mission', at: 'carrier', onDone })`,
+  heading as she does, at least 1.6 stall speeds), film or no film: plan the first leg from there. (Only if you put the player within 4 km of her: a mission taken up again half way, far from her, begins where you put him, with no film.) Home: `game.landing.offer({ why: 'mission', at: 'carrier', onDone })`,
   the same promise as on land; false when she is not there. `result.at` is 'carrier' or 'land', `result.marks.wire` 1 to 4 (the third is the best), `marks.soft` the points for it.
   She outlives the `combat.reset()` a landing does; at the end of the flight the fight clears her away.
 - **Free flight on her**: Settings, "Take-off: Airfield, Ship, Off" (store key `takeoff`: '1', '2', '0'), or `?carrier=1`. `berth()` finds deep water about 6 km on, with

@@ -518,7 +518,9 @@ function setTakeoff(v) { takeoffOn = v !== '0'; film.ship = v === '2'; store.set
 let endedAt = -1e9;                                              // when the last flight was cleared away (end())
 function startFilm() {
   // replay: from the ship's catapult when the flight says so (game.takeoff.from, for this flight only) and she is there
-  const from = film.from, ship = from === 'carrier' && game.carrier?.on ? game.carrier : null; film.from = null;
+  // (a mission taken up again half way begins somewhere else, with her far behind: then it is no start of hers, and no film)
+  const from = film.from, ship = from === 'carrier' && game.carrier?.on && (mode === 'free' || flight.pos.distanceTo(game.carrier.pos) < 4000) ? game.carrier : null; film.from = null;
+  if (from === 'carrier' && !ship && mode !== 'free') return;
   if (ship && (!filmWanted() || performance.now() - endedAt < 300)) film.offBow({ flight, ship, wheels: jet.model?.anchors?.gear, size: jet.model?.size });      // end replay
   if (!filmWanted()) return;
   // (only as a flight first begins: the pause menu's Restart ends the flight and begins it again in one breath,
