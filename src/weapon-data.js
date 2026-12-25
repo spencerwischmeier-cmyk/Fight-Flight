@@ -250,6 +250,8 @@ export const LINES = {
   mSiteDown: ['awacs', 'Target destroyed. Nice work.'],
   bLockLost: ['jet', 'Lock lost.'],
   bFire: ['jet', 'Taking fire.'],
+  bLocked: ['jet', 'Locked on. Get ready to turn.'],
+  bNoFlares: ['jet', 'Flares are out. Turn hard.'],
   eAceBreak: ['enemy', 'Not that easy.'],
   // the wingman ("Ember Two"; speaker 'wing'), shown as words until recorded
   wJoin: ['wing', 'On your wing, Ember One.'],

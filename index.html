@@ -418,6 +418,8 @@ body.photo .hud,body.photo .pads,body.photo .steer,body.photo .tools,body.photo 
 #swap{grid-area:swp;width:46px;height:46px;font-size:9px;letter-spacing:.1em;border-style:dashed}
 .sp-on #special{border-color:var(--amber);color:var(--amber);background:rgba(255,180,94,.2)}
 /* while the special weapon is selected the fire button shows that weapon's state, not the missile rails' */
+/* a missile's hit is reddest at the edge it came from (src/warning.js sets where) */
+#flash.from{background:radial-gradient(ellipse 85% 105% at var(--hx,50%) var(--hy,50%),rgba(255,50,30,0) 45%,rgba(255,50,30,.8))}
 body.sp-on #missile[data-sp]{color:var(--ink);border-color:var(--ink);background:var(--glass)}
 body.sp-on #missile[data-sp="wait"],body.sp-on #missile[data-sp="empty"]{color:var(--ink-dim);border-color:var(--line)}
 body.sp-on #missile[data-sp="lock"]{border-color:var(--red);color:var(--red);background:rgba(255,92,77,.22)}
