@@ -401,7 +401,7 @@ flight within a degree or two at any of them.
   `touch`, a `grind` or a `crash`. A first touch costs 2 points and 0.15 for each m/s toward the wall (30 at most), a grind 7 a second at 260 m/s,
   times the level's and the armour's share. Head on (37 degrees or more off the wall, 90 m/s toward it, rock 30, 50 and 70 m on along
   the way it was going) the jet is lost; for half a second after a slanting touch it cannot be, and sliding already it takes 49 degrees.
-- What it looks and feels like is `scraping()` in `src/main.js`: sparks off the wing tip on the rock's side, dust, `rig.hit`, the rumble, and the
+- What it looks and feels like is `scraping()` in `src/main.js`: streaks of sparks (`bit`) off the wing tip on the rock's side, dust, `rig.hit`, the rumble, and the
   effect `scrape` (until there is one, `graze`).
 - The jet keeps 12 m from a sheer face at its own height (`flight._elbow`; 22 on "Smoothest", which draws the walls coarser), and rock may
   lift it 60 m/s at most: it used to ride up the wall and over the rim. `combat._surface` leaves the walls alone while `flight.rocky`: it took
