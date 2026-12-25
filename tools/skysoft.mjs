@@ -2,7 +2,7 @@
 // for word into a small program (tools/skysoft.h knows the GLSL they use) and draws staged views, a few seconds each.
 // No land, no aircraft, no bloom. Also counts texture reads a pixel, the fairest measure of a pass's cost there is here.
 // usage: node tools/skysoft.mjs '<json array of views>' [another copy of shaders.js, to draw the same with]
-//   a view: { out, sky, pos: [x, y, z], hdg, pitch (degrees), fov, w, h, frames (blended: 6), t (seconds), cloud (over the preset's), look (over the preset) }
+//   a view: { out, sky, pos: [x, y, z], hdg, pitch (degrees), fov, w, h, frames (blended: 6), t (seconds), inside (0 to 1: start in the nearest cloud at least so thick), cloud (over the preset's), look (over the preset) }
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -92,7 +92,11 @@ for (const v of views) {
   if (fine) for (let i = 0; i < 512 * 512; i++) { fine[i * 4] = world.weather.cov[i]; fine[i * 4 + 1] = world.weather.top[i]; fine[i * 4 + 2] = bytes[i * 4 + 2] / 255; fine[i * 4 + 3] = bytes[i * 4 + 3] / 255; }
   texFile.set('uWeather', save('map-' + process.pid, 512, 512, fine ?? bytes, fine ? 1 : 0, 0));
   const w = v.w ?? 844, h = v.h ?? 390, D = Math.PI / 180;
-  cam.fov = v.fov ?? 55; cam.aspect = w / h; cam.position.set(...(v.pos ?? [25600, 3000, 38400])); cam.rotation.set((v.pitch ?? 0) * D, -(v.hdg ?? 0) * D, 0, 'YXZ'); cam.updateProjectionMatrix();
+  cam.fov = v.fov ?? 55; cam.aspect = w / h; cam.position.set(...(v.pos ?? [25600, 3000, 38400])); if (v.inside) {                                         // into the nearest cloud that is thick there
+    const c = cam.position; let r = 0, a = 0;
+    while (r < 30000 && world.cloudAt(c.x, c.y, c.z) < v.inside) { r += 20; a += 0.4; c.x = v.pos[0] + Math.cos(a) * r; c.z = v.pos[2] + Math.sin(a) * r; }
+  }
+  cam.rotation.set((v.pitch ?? 0) * D, -(v.hdg ?? 0) * D, 0, 'YXZ'); cam.updateProjectionMatrix();
   world.height = h; world.width = 0; world.old = null; world.cloudsOn = false; world.accum = [{}, {}]; world.backdrop = { parent: 1 };
   world.render(cam, v.t ?? 10, 0);
   const out = path.resolve(v.out ?? 'shots/soft/view.png'), ppm = out.replace(/\.\w+$/, '.ppm'), job = path.join(dir, 'job-' + process.pid);

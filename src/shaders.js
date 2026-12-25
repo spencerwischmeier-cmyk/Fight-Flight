@@ -242,6 +242,14 @@ void main() {
   }
   T = max(0.0, (T - 0.02) / 0.98);            // the march stops just short of opaque; finish the job
   float dist = wsum > 1e-5 ? dsum / wsum : max(tMax, 20000.0);
+  // inside a cloud there is only the grey a few metres off: let its thick and thin places go by as dark and light, and now and
+  // then a thin one show what is behind it (one read of the noise, and only for a ray that begins in cloud)
+  float within = wsum > 1e-5 ? 1.0 - smoothstep(50.0, 170.0, dist) : 0.0;
+  if (within > 0.0) {
+    vec4 n = textureLod(uShape, (ro + rd * 260.0) * SHAPE_SCALE + uWind, 0.0);
+    float thin = smoothstep(0.48, 0.90, n.g * 0.35 + n.b * 0.30 + n.a * 0.35), gap = within * 0.45 * smoothstep(0.68, 1.0, thin);
+    S *= mix(1.0, 0.42 + 0.85 * thin, within) * (1.0 - gap); T = max(T, gap);
+  }
   float fog = 1.0 - exp(-dist * uHazeK);
   S = mix(S, hazeColor(rd) * (1.0 - T), fog);
   fragColor = vec4(S, T);

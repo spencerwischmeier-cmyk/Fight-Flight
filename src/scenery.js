@@ -760,6 +760,7 @@ export function install() {
     skies: Object.keys(skies),
     gust: storm.gust,                                     // the storm's wind: k 0 (none) to 1, and the way it pushes, x and z (a unit vector)
     get rain() { return storm.rain; },                    // how hard it is raining on the jet, 0 to 1
+    get wet() { return storm.wet; },                      // how wet its glass is: rain, or the inside of a cloud
     storm,
     get skyMs() { return skyMs; },                        // how long the last change of sky took
     base,                                                 // { x, y, z, height, heading, island, length, parts: [{ kind, x, y, z, h, r }] } or null

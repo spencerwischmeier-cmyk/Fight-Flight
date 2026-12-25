@@ -1416,7 +1416,7 @@ export class Jet {
     this.cockpit.light(inside, hz, e);
     if (inside) {
       this.cockpit.glass.uniforms.uHoodCheap.value = world.qualityName === 'smooth' ? 1 : 0;
-      lightSeat(this.cockpit.look, this.group.quaternion, this.atmo.sunDir, e, hz, SKIES[game.scenery?.sky]?.lamps ?? 0.7, game.scenery?.rain ?? 0, this.time ?? 0, camera);
+      lightSeat(this.cockpit.look, this.group.quaternion, this.atmo.sunDir, e, hz, SKIES[game.scenery?.sky]?.lamps ?? 0.7, game.scenery?.wet ?? 0, this.time ?? 0, camera);
     }
     this.probe.u.uJetPos.value.copy(pos);
     this.probe.render(renderer, this.probeRT);
