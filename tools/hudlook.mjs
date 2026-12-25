@@ -3,6 +3,7 @@
 //     the real display (hud.js and everything that draws on it) on a stand-in canvas that writes an SVG, over a plain sky,
 //     with the page's own readouts sketched in where index.html puts them -> shots/hud-<scene>.png, one sheet a scene
 //   flock -w 300 /tmp/chrome.lock node tools/hudlook.mjs chrome [the same]                the real page -> shots/hudc-<scene>.png
+// `large` sets Display size to Large;
 // `map` as a fourth word draws the big map up; `kill` stages two kills a moment before.
 import * as THREE from 'three';
 import fs from 'fs';
@@ -20,8 +21,9 @@ if (!chrome) {
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
   class Ctx {
     constructor() { this.out = []; this.m = [1, 0, 0, 1, 0, 0]; this.stack = []; this.d = ''; this.n = 0; this.calls = 0; Object.assign(this, { strokeStyle: '#fff', fillStyle: '#fff', lineWidth: 1, globalAlpha: 1, font: '11px sans-serif', textAlign: 'center', textBaseline: 'middle', clipId: '' }); }
-    save() { this.stack.push({ m: [...this.m], s: this.strokeStyle, f: this.fillStyle, w: this.lineWidth, a: this.globalAlpha, t: this.font, l: this.textAlign, b: this.textBaseline, c: this.clipId }); }
-    restore() { const o = this.stack.pop(); if (o) Object.assign(this, { m: o.m, strokeStyle: o.s, fillStyle: o.f, lineWidth: o.w, globalAlpha: o.a, font: o.t, textAlign: o.l, textBaseline: o.b, clipId: o.c }); }
+    save() { this.stack.push({ m: [...this.m], s: this.strokeStyle, f: this.fillStyle, w: this.lineWidth, a: this.globalAlpha, t: this._font, l: this.textAlign, b: this.textBaseline, c: this.clipId }); }
+    restore() { const o = this.stack.pop(); if (o) Object.assign(this, { m: o.m, strokeStyle: o.s, fillStyle: o.f, lineWidth: o.w, globalAlpha: o.a, _font: o.t, textAlign: o.l, textBaseline: o.b, clipId: o.c }); }
+    get font() { return this._font; } set font(f) { this._font = f; }          // (as a real canvas has it: src/hud-size.js puts its own in front)
     setTransform(a, b, c, d, e, f) { this.m = [a, b, c, d, e, f]; }
     _mul(a, b, c, d, e, f) { const m = this.m; this.m = [m[0] * a + m[2] * b, m[1] * a + m[3] * b, m[0] * c + m[2] * d, m[1] * c + m[3] * d, m[0] * e + m[2] * f + m[4], m[1] * e + m[3] * f + m[5]]; }
     translate(x, y) { this._mul(1, 0, 0, 1, x, y); } scale(x, y) { this._mul(x, 0, 0, y, 0, 0); } rotate(a) { const c = Math.cos(a), s = Math.sin(a); this._mul(c, s, -s, c, 0, 0); }
@@ -57,6 +59,7 @@ if (!chrome) {
   const isles = (await import('../src/island-shape.js')).ISLANDS ?? [];
   game.scenery = { islands: isles.map(i => ({ name: i.name, x: i.x, z: i.z, radius: i.size / 2 })) }; if (isles.length) hud.land = game.scenery.islands;
   (await import('../src/arsenal.js')).install(game);
+  if (extra.includes('large')) hud.setSize?.('large');
   const camera = new THREE.PerspectiveCamera(60, 844 / 390, 0.5, 60000), rig = new CameraRig(camera), inp = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false };
   const FIRST_PANE = [[-0.262, -0.17, -1], [0.262, -0.17, -1], [0.245, 0.235, -1], [-0.245, 0.235, -1]];          // (a plate about as wide and as high as the first jet's from its eye)
   let gorgeIs = null;          // (the gorge is worked out only for the scenes in it: a second)
