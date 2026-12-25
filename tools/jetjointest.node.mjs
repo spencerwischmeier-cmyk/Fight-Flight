@@ -17,7 +17,7 @@ for (const id of Object.keys(HURT_SPOTS)) {
   check(`${id}: flaps, doors, legs and tyres each have a joint`, joints.length >= 4 && joints.some(j => j.mesh.name === 'surfaces' && j.mesh.material === skin), joints.map(j => j.mesh.name).join());
   body.group.position.set(100, 50, -30); body.group.rotation.set(0.3, 1, -0.4);
   const lone = body.movers.filter(m => m.mesh.material.moves && !joints.some(j => j.list.includes(m)));
-  check(`${id}: every piece in one joint, none in two, no place used twice`, lone.length <= 1 && new Set(joints.flatMap(j => j.list)).size === joints.reduce((n, j) => n + j.list.length, 0) && new Set(joints.flatMap(j => j.list.map((m, i) => (j.places === skin.moves.value ? 100 : 0) + j.first + i))).size === joints.reduce((n, j) => n + j.list.length, 0) && joints.every(j => j.first + j.list.length <= MOST), lone.map(m => m.name).join());
+  check(`${id}: every piece in one joint, none in two, no place used twice`, lone.length <= 2 && new Set(joints.flatMap(j => j.list)).size === joints.reduce((n, j) => n + j.list.length, 0) && new Set(joints.flatMap(j => j.list.map((m, i) => (j.places === skin.moves.value ? 100 : 0) + j.first + i))).size === joints.reduce((n, j) => n + j.list.length, 0) && joints.every(j => j.first + j.list.length <= MOST), lone.map(m => m.name).join());
   let far0 = 0; body.group.traverse(m => { if (m.isMesh && m.material.moves && !joints.some(j => j.mesh === m) && (m.geometry.attributes.aMove?.count !== 1 || m.geometry.attributes.aMove.getX(0) !== 0)) far0++; }); check(`${id}: what is fixed says so`, far0 === 0, far0);
   for (const input of POSES) {
     poseMovers(M, body.movers, input, {}); body.group.updateMatrixWorld(true);

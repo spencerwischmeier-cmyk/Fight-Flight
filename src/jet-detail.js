@@ -28,13 +28,13 @@ const KEYS = [
   [0.5, 2.32, 0.72, -0.92, 0.06, 2.6, 1.30],
   [3.0, 2.38, 0.66, -0.88, 0.06, 2.6, 1.30],
   [5.5, 2.30, 0.56, -0.80, 0.05, 2.6, 1.30],
-  [7.4, 2.08, 0.44, -0.66, 0.04, 2.6, 1.30],
-  [8.5, 1.84, 0.34, -0.52, 0.03, 2.6, 1.30],
+  [7.4, 2.08, 0.46, -0.76, 0.04, 2.6, 1.10],
+  [8.5, 1.84, 0.41, -0.73, 0.03, 2.8, 0.90],
 ];
 export const NOSE_Z = -10.2, TAIL_Z = 8.5, ENGINE_X = 1.02, ENGINE_Y = 0.02;
 const BODY = makeBody(KEYS, (z, x, xh) => {
   const keep = 1 - Math.pow(xh, 5);
-  return 0.34 * ramp(0.4, 4.5, z) * gauss((Math.abs(x) - ENGINE_X) / 0.6) * keep          // the two engine humps
+  return (0.34 * ramp(0.4, 4.5, z) + 0.12 * ramp(5.2, 8.1, z)) * gauss((Math.abs(x) - ENGINE_X) / 0.6) * keep          // the two engine humps
     + 0.26 * ramp(-3.9, -1.8, z) * (1 - ramp(-1.2, 3.2, z)) * gauss(x / 0.5) * keep;      // the spine behind the canopy
 });
 export const fus = BODY.fus, topY = BODY.topY, bottomY = BODY.bottomY;

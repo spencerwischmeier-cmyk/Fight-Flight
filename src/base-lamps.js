@@ -85,6 +85,7 @@ void main() {
   float off = max(ay - 27.0, ax - 524.0), taxi = max(abs(p.y + 62.0) - 8.0, ax - 470.0), hem = min(off, taxi);
   for (int i = -1; i <= 1; i++) hem = min(hem, max(abs(p.x - 462.0 * float(i)) - 8.0, max(p.y - 0.0, -70.0 - p.y)));
   hem = min(hem, max(abs(p.x + 30.0) - 222.0, max(p.y + 68.0, -152.0 - p.y)));
+  { float s = p.x > 25.0 && p.x < 513.0 ? abs(mod(p.x - 25.0, 122.0) - 61.0) : 1000.0; hem = min(hem, max(s - mix(8.3, 11.6, smoothstep(73.0, 84.0, p.y)), max(20.0 - p.y, p.y - 86.0))); hem = min(hem, max(abs(p.x - 95.5) - 11.3, abs(p.y + 155.0) - 7.5)); }      // (the shelters' own concrete across the runway, the fire station's: base-yard.js)
   { vec2 d = abs(p + vec2(0.0, 58.5)) - vec2(555.0, 118.5); hem = min(hem, min(abs(length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - 45.0) - 2.4, abs(p.x + 630.0) - 3.6)); }      // (the track round the field, the road before its end)
   float mown = step(ax, 560.0) * step(ay, 88.0), high = mix(0.30 + 0.45 * patchy, 0.050 + 0.055 * patchy, mown);
   high = max(high, (0.14 + 0.32 * smoothstep(0.40, 0.75, patchy)) * (1.0 - smoothstep(2.0, 6.0, hem)));
@@ -94,6 +95,7 @@ void main() {
   float edge = 1.0 - smoothstep(0.34 * box, 0.49 * box, length(p - c));
   if (grows * edge < 0.001) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vCol = vec3(0.0); return; }      // (nothing grows here: no more work for this corner)
   high *= grows * edge * (0.6 + 0.7 * k) * smoothstep(0.5, 1.7, dist);      // (none right before the lens)
+  high = min(high, dist * uPix * 90.0);                      // (nor a blade across the picture through a long lens: 90 of its points at most)
   float turn = aBlade.x * 6.2832 + n * 40.0, t = aBlade.y; vec2 out2 = vec2(cos(turn), sin(turn)), across = vec2(-out2.y, out2.x);
   // the wind goes over it in waves; a jet's breath lays it flat
   float gust = wave(p / 7.0 - vec2(uTime * 1.6, uTime * 0.7)), lean = (0.10 + 0.55 * gust) * uGale + 0.05 * sin(uTime * 5.0 + n * 60.0) * uGale;

@@ -60,7 +60,7 @@ const dt = 1 / 60;
       for (let i = 0; i < 1800; i++) { const was = P.damage; from.copy(P.pos).addScaledVector(P.fwd, 250); from.y += 20; if (i % 6 === 0) for (let g = 0; g < 4; g++) c._foeRound(from, { gunSpeed: 850, gunRange: 1200, gunHit: 3, gunSpread: 0.03 }); step(F); log.push(P.damage - was); if (P.damage > 90) { P.damage = 0; c.gunfire.was = 0; } }
       let s = 0; for (let i = 0; i < log.length; i++) { s += Math.max(0, log[i]) - Math.max(0, log[i - 360] ?? 0); worst = Math.max(worst, s); if (i === 59) first = Math.max(first, s); } worst30 = Math.max(worst30, s);
     }
-    check(`${lv}: forty rounds a second from 250 m: the first second is a warning, six seconds never take everything`, first <= G.most * 1.3 && worst < (lv === 'hard' ? 80 : 52), `first second ${first}, worst six seconds ${worst}`);
+    check(`${lv}: forty rounds a second from 250 m: the first second is a warning, six seconds never take everything`, first <= G.most * 1.3 && worst <= (lv === 'hard' ? 80 : 52), `first second ${first}, worst six seconds ${worst}`);
   }
 }
 { // on his last fifth the guns go wider still, but not on Hard

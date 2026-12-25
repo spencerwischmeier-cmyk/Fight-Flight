@@ -21,8 +21,8 @@ const KEYS = [
   [0.5, 2.32, 0.72, -0.92, 0.06, 2.6, 1.30],
   [3.0, 2.38, 0.66, -0.88, 0.06, 2.6, 1.30],
   [5.5, 2.30, 0.56, -0.80, 0.05, 2.6, 1.30],
-  [7.4, 2.08, 0.44, -0.66, 0.04, 2.6, 1.30],
-  [8.5, 1.84, 0.34, -0.52, 0.03, 2.6, 1.30],
+  [7.4, 2.08, 0.46, -0.76, 0.04, 2.6, 1.10],
+  [8.5, 1.84, 0.41, -0.73, 0.03, 2.8, 0.90],
 ];
 export const NOSE_Z = -10.2, TAIL_Z = 8.5;
 
@@ -45,7 +45,7 @@ export function topY(z, x) {
   let y = f.yc + (f.yt - f.yc) * Math.pow(Math.max(0, 1 - Math.pow(xh, f.a)), f.b);
   const keep = 1 - Math.pow(xh, 5);
   // the two engines show as long humps down the back, with a trough between them
-  y += 0.34 * ramp(0.4, 4.5, z) * gauss((Math.abs(x) - ENGINE_X) / 0.6) * keep;
+  y += (0.34 * ramp(0.4, 4.5, z) + 0.12 * ramp(5.2, 8.1, z)) * gauss((Math.abs(x) - ENGINE_X) / 0.6) * keep;
   // the spine running back from the canopy
   y += 0.26 * ramp(-3.9, -1.8, z) * (1 - ramp(-1.2, 3.2, z)) * gauss(x / 0.5) * keep;
   return y;
