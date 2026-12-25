@@ -34,7 +34,7 @@ export class Element {
   focus() { if (document.activeElement === this) return; document.activeElement = this; this.dispatch('focus', false); this.dispatch('focusin'); }
   contains(o) { for (let p = o; p; p = p.parentElement) if (p === this) return true; return false; }
   closest(s) { for (let p = this; p; p = p.parentElement) if (p.matches(s)) return p; return null; }
-  matches(s) { return s.split(',').some(one => fits(this, one.trim())); }
+  matches(s) { let ways = read.get(s); if (!ways) read.set(s, ways = s.split(',').map(chain)); for (const w of ways) if (fits(this, w)) return true; return false; }
   querySelectorAll(s) { const out = []; const go = e => { for (const k of e.kids) { if (k.matches(s)) out.push(k); go(k); } }; go(this); return out; }
   querySelector(s) { return this.querySelectorAll(s)[0] ?? null; }
   get shows() { for (let p = this; p; p = p.parentElement) if (p.hidden) return false; return this.isConnected; }
@@ -46,12 +46,15 @@ export class Element {
 }
 const dash = k => k.replace(/[A-Z]/g, c => '-' + c.toLowerCase());
 const SCROLLS = '.hg-list, .hg-medals';
-function fits(el, sel) {
-  const parts = sel.split(/\s+/), last = parts.pop();
-  const one = (e, s) => { for (const m of s.matchAll(/([.#]?)([\w-]+)|\[([\w-]+)(?:="([^"]*)")?\]/g)) { if (m[3] ? (m[4] === undefined ? !e.attrs.has(m[3]) : e.attrs.get(m[3]) !== m[4]) : m[1] === '#' ? e.id !== m[2] : m[1] === '.' ? !e.classes().includes(m[2]) : e.tagName !== m[2].toUpperCase()) return false; } return true; };
-  if (!one(el, last)) return false;
+// (a selector is read once and kept: the walks ask the same few some millions of times)
+const read = new Map();
+const chain = one => one.trim().split(/\s+/).map(s => [...s.matchAll(/([.#]?)([\w-]+)|\[([\w-]+)(?:="([^"]*)")?\]/g)].map(m => (m[3] ? { attr: m[3], is: m[4] } : m[1] === '#' ? { attr: 'id', is: m[2] } : m[1] === '.' ? { cls: m[2] } : { tag: m[2].toUpperCase() })));
+const one = (e, wants) => { for (const w of wants) if (w.attr ? (w.is === undefined ? !e.attrs.has(w.attr) : e.attrs.get(w.attr) !== w.is) : w.cls ? !(e.className && e.classes().includes(w.cls)) : e.tagName !== w.tag) return false; return true; };
+function fits(el, parts) {
+  let i = parts.length - 1;
+  if (!one(el, parts[i])) return false;
   let p = el.parentElement;
-  while (parts.length) { const s = parts.pop(); while (p && !one(p, s)) p = p.parentElement; if (!p) return false; p = p.parentElement; }
+  while (--i >= 0) { while (p && !one(p, parts[i])) p = p.parentElement; if (!p) return false; p = p.parentElement; }
   return true;
 }
 function parse(html, into) {
