@@ -112,7 +112,7 @@ varying float vIce;
 ${COUNTRY_GLSL.replace(/uniform vec4 uTown;[^\n]*\n/, '')}
 #endif
 
-uniform float uHaze; const float HAZE_H = 1300.0;      // the sea's haze (shaders.js), so shore and water fade together
+uniform float uHazeB; const float HAZE_H = 1300.0;      // the sea's haze (shaders.js), so shore and water fade together
 uniform float uCloudLow;                            // the bottom of this sky's clouds, in metres
 
 vec3 skyLut(vec3 d) {
@@ -370,7 +370,7 @@ void main() {
   // haze: thick near the sea, thin up high
   float h0 = cameraPosition.y, h1 = max(vWorld.y, 0.0), dh = h0 - h1;
   float thick = abs(dh) > 1.0 ? HAZE_H * (exp(-h1 / HAZE_H) - exp(-h0 / HAZE_H)) / dh : exp(-h0 / HAZE_H);
-  col = mix(skyLut(normalize(vec3(rd.x, 0.004, rd.z))), col, exp(-uHaze * dist * thick));
+  col = mix(skyLut(normalize(vec3(rd.x, 0.004, rd.z))), col, exp(-uHazeB * dist * thick));
   // cloud: seen from above the cloud base, all the cloud on this line of sight is in front of the land;
   // seen from below it, none is
   // (and a summit that stands up into a low cloud goes into it)
@@ -448,7 +448,7 @@ function landReach(isl) {
 // still read as two strings of beads from miles off.
 const LAMP_VERT = /* glsl */`
 attribute vec3 aCol, aLamp;      // colour; size in metres, seconds between flashes (0 is steady), where in the cycle it starts
-uniform float uTime, uLamps, uHaze;
+uniform float uTime, uLamps, uHazeB;
 uniform vec2 uVeilRes;
 varying vec3 vCol;
 void main() {
@@ -464,7 +464,7 @@ void main() {
   // the sea's own haze (shaders.js), and gone by the distance at which the islands themselves fade out
   float h0 = cameraPosition.y, h1 = max(p.y, 0.0), dh = h0 - h1;
   float thick = abs(dh) > 1.0 ? 1300.0 * (exp(-h1 / 1300.0) - exp(-h0 / 1300.0)) / dh : exp(-h0 / 1300.0);
-  float far = clamp(1800.0 / dist, 0.16, 1.0) * exp(-uHaze * dist * thick) * (1.0 - smoothstep(27000.0, 31500.0, dist));
+  float far = clamp(1800.0 / dist, 0.16, 1.0) * exp(-uHazeB * dist * thick) * (1.0 - smoothstep(27000.0, 31500.0, dist));
   vCol = aCol * (uLamps * on * far * (0.6 + 0.4 * min(aLamp.x / 3.0, 3.0)));
 }`;
 const LAMP_FRAG = /* glsl */`
@@ -523,7 +523,7 @@ export function install() {
     uCloudTex: jet.far.uCloudTex, uVeilRes: jet.far.uVeilRes, uCloudDist: jet.far.uCloudDist,
     uSunLow: { value: new THREE.Vector3(low[0], low[1], low[2]) }, uSunHigh: { value: new THREE.Vector3(high[0], high[1], high[2]) },
     uAmbSky: { value: new THREE.Vector3(a[0], a[1], a[2]) },
-    uCloudLow: { value: 1400 }, uTime: { value: 0 }, uHaze: world.haze ?? { value: 4.6e-5 }, uAmbK: { value: look.amb }, uSunK: { value: look.sun }, uFill: { value: 0.13 }, ...MOMENT,
+    uCloudLow: { value: 1400 }, uTime: { value: 0 }, uHazeB: world.haze ?? { value: 4.6e-5 }, uAmbK: { value: look.amb }, uSunK: { value: look.sun }, uFill: { value: 0.13 }, ...MOMENT,
   };
   // what the land's shader (and the trees') needs to know of an island's town and roads
   const countryOf = isl => {
@@ -809,7 +809,7 @@ export function install() {
     g.setAttribute('aCol', new THREE.BufferAttribute(lc, 3));
     g.setAttribute('aLamp', new THREE.BufferAttribute(ll, 3));
     lights = new THREE.Points(g, new THREE.ShaderMaterial({
-      uniforms: { uTime: shared.uTime, uHaze: shared.uHaze, uLamps: lamps, uVeilRes: shared.uVeilRes, uCloudTex: shared.uCloudTex, uCloudLow: shared.uCloudLow },
+      uniforms: { uTime: shared.uTime, uHazeB: shared.uHazeB, uLamps: lamps, uVeilRes: shared.uVeilRes, uCloudTex: shared.uCloudTex, uCloudLow: shared.uCloudLow },
       vertexShader: LAMP_VERT, fragmentShader: LAMP_FRAG, transparent: true, depthWrite: false,
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
       blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,

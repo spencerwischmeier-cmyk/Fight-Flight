@@ -140,7 +140,7 @@ const CURTAIN_FRAG = /* glsl */`
 uniform sampler2D uNoise, uCloudTex, uSkyLut;
 uniform vec2 uVeilRes, uSunAz;
 uniform vec3 uLight;
-uniform float uTime, uLow, uHaze;
+uniform float uTime, uLow, uHazeB;
 varying vec3 vWorld;
 varying vec4 vC;
 varying vec3 vWall;
@@ -163,7 +163,7 @@ void main() {
   if (vWall.z > 0.5) { c = skyLut(normalize(vec3(rd.x, 0.05, rd.z))) * 1.06; a *= 0.85; }      // (snow is as pale as the sky it comes out of)
   float h0 = cameraPosition.y, h1 = max(vWorld.y, 0.0), dh = h0 - h1;
   float thick = abs(dh) > 1.0 ? 1300.0 * (exp(-h1 / 1300.0) - exp(-h0 / 1300.0)) / dh : exp(-h0 / 1300.0);
-  a *= exp(-uHaze * dist * thick);
+  a *= exp(-uHazeB * dist * thick);
   a *= mix(1.0, texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes).a, smoothstep(uLow, uLow + 40.0, cameraPosition.y));      // (from above, the clouds hide it)
   gl_FragColor = vec4(c, a);
 }`;
@@ -239,7 +239,7 @@ export class Storm {
     g = quad(); this.at = new THREE.InstancedBufferAttribute(new Float32Array((CURTAINS + WALL) * 4), 4); this.at.setUsage(THREE.DynamicDrawUsage);
     g.setAttribute('aAt', this.at); g.instanceCount = 0;
     this.curtains = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...keep, side: THREE.DoubleSide, vertexShader: CURTAIN_VERT, fragmentShader: CURTAIN_FRAG, uniforms: {
-      uNoise: shared.uNoise, uCloudTex: shared.uCloudTex, uSkyLut: shared.uSkyLut, uVeilRes: res, uSunAz: shared.uSunAz, uTime: shared.uTime, uHaze: shared.uHaze ?? { value: 4.6e-5 }, uLight: light, uLow: low } }));
+      uNoise: shared.uNoise, uCloudTex: shared.uCloudTex, uSkyLut: shared.uSkyLut, uVeilRes: res, uSunAz: shared.uSunAz, uTime: shared.uTime, uHazeB: shared.uHazeB ?? { value: 4.6e-5 }, uLight: light, uLow: low } }));
     this.curtains.name = 'rain curtains'; this.curtains.renderOrder = -5;      // (behind smoke, flames and trails)
 
     g = quad();

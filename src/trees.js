@@ -34,7 +34,7 @@ uniform vec4 uMid;               // the middle of each ring, likewise
 uniform vec4 uField;             // the airfield, as the land's shader has it
 uniform vec3 uSunDir, uSunLow, uAmbSky;
 uniform vec2 uSunAz;
-uniform float uAmbK, uSunK, uFill, uFade, uCloudLow, uHaze;
+uniform float uAmbK, uSunK, uFill, uFade, uCloudLow, uHazeB;
 ${MOMENT_PARS}
 varying vec3 vCol;
 varying float vHaze;
@@ -119,7 +119,7 @@ void main() {
   vec3 to = wp - cameraPosition;
   float dist = length(to), h0 = cameraPosition.y, h1 = max(wp.y, 0.0), dh = h0 - h1;
   float thick = abs(dh) > 1.0 ? 1300.0 * (exp(-h1 / 1300.0) - exp(-h0 / 1300.0)) / dh : exp(-h0 / 1300.0);
-  vHaze = exp(-uHaze * dist * thick);
+  vHaze = exp(-uHazeB * dist * thick);
   vAir = skyLut(normalize(vec3(to.x / dist, 0.004, to.z / dist))) * (1.0 - vHaze);
   vCol = col * vHaze;
   vHaze = 1.0 - step(uCloudLow, 700.0) * smoothstep(uCloudLow + 120.0, uCloudLow + 240.0, wp.y);      // (from here on: how much of the cloud on the way may lie in front of it; none, on a hill above a sea mist)

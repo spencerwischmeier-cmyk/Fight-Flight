@@ -150,7 +150,7 @@ the north (`open` in `sky.js`). `tools/auroratest.node.mjs`; `tools/skysoft.mjs`
 **Snow** (`src/storm.js`): not a sky but what `overcast` and `storm` do within 9 km of the middle of Hoarfell (`coldAt`: none past 17 km).
 The storm's rain turns to it; an overcast lets it fall in still air, with no sound of rain (`scenery.rain` stays 0; `scenery.snow` 0 to 1).
 It is the rain's own draw (rounder, slower, closer in) and its curtains (nine squalls of their own, paler). `squallAt` lets it thicken and
-thin as one flies. The air closes in with it: `World.setMurk(k, height)` raises `world.haze` (the uniform `uHaze`, which every shader with
+thin as one flies. The air closes in with it: `World.setMurk(k, height)` raises `world.haze` (the uniform `uHazeB`, which every shader with
 a haze of its own reads in place of 4.6e-5: use it in a new one) and `uMurk` (the sky, the clouds, the aircraft). At its thickest a third
 of the light comes through a kilometre near the sea. No draws or passes more than a storm has; an overcast near the north has two.
 

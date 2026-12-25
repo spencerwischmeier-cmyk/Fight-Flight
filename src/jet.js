@@ -839,7 +839,7 @@ export class Jet {
     // for everything further away than the player's own jet: enemies, missiles, smoke
     this.far = {
       uCloudTex: this.shared.uCloudTex, uVeilRes: this.shared.uVeilRes, uCloudDist: { value: null },
-      uHaze: { value: new THREE.Vector3() }, uSmoke: { value: new THREE.Vector3(1, 1, 1) },
+      uHaze: { value: new THREE.Vector3() }, uSmoke: { value: new THREE.Vector3(1, 1, 1) }, uMurk: this.shared.uMurk,
     };
 
     const veil = m => withVeil(m, this.shared);

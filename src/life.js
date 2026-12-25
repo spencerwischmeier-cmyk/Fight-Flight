@@ -26,7 +26,7 @@ export const FLOCKS = [{ of: 1, n: 14 }, { of: 4, n: 12 }, { of: 6, n: 12 }, { o
 
 const PATH = /* glsl */`
 attribute vec4 aPath, aMove;      // the ellipse: its middle and one half axis; the other's length, where on it, turns a second, what it is
-uniform float uTime, uAmbK, uSunK, uFill, uLamps, uHaze;
+uniform float uTime, uAmbK, uSunK, uFill, uLamps, uHazeB;
 uniform sampler2D uSkyLut, uWeather;
 uniform vec3 uDrift, uSunDir, uSunLow, uAmbSky;
 uniform vec2 uSunAz;
@@ -52,7 +52,7 @@ void along(float back, out vec2 at, out vec2 way) {
 float hazeTo(vec3 to, float dist) {
   float h0 = cameraPosition.y, h1 = max(h0 + to.y, 0.0), dh = h0 - h1;
   float thick = abs(dh) > 1.0 ? 1300.0 * (exp(-h1 / 1300.0) - exp(-h0 / 1300.0)) / dh : exp(-h0 / 1300.0);
-  float k = exp(-uHaze * dist * thick);
+  float k = exp(-uHazeB * dist * thick);
   vAir = skyLut(normalize(vec3(to.x, 0.004 * dist, to.z))) * (1.0 - k);
   return k;
 }
