@@ -1765,7 +1765,7 @@ export class Combat {
     }
     if (e.ship) {
       // a ship does not vanish: it burns, rolls over and goes down (see _sinking)
-      e.sink = SINK; e.smokeT = 0; e.side = Math.random() < 0.5 ? -1 : 1; e.bank = Math.random() < 0.5 ? -1 : 1;
+      e.sink = SINK; e.smokeT = 0; e.pops = 3; e.timer = 0.7; e.side = Math.random() < 0.5 ? -1 : 1; e.bank = Math.random() < 0.5 ? -1 : 1;
       this.groundBlast(_c.copy(e.pos).setY(14 * SHIP_SCALE), 2, true);
       if (by) { by.kills++; K.how = how = 'friend'; } else { this.player.kills++; this.player.score += e.score; }
       if (this.target === e) { this.target = null; this.lock = 0; this.locked = false; }
@@ -2200,8 +2200,8 @@ export class Combat {
       e.smokeT = 0.22;
       const left = Math.min(1, e.sink / 4);          // the fire dies down at the end
       _c.copy(e.pos).add(_x.set(rnd(9 * big), 2, rnd(9 * big)));
-      if (left > 0.3) this._spawn('fire', _c, rnd(4), 8 * big + rnd(3), rnd(4), 0.6 + Math.random() * 0.4, 6 * big, 17 * big);
-      this._spawn('smoke', _c, rnd(4), (13 + rnd(4)) * big, rnd(4), 3 + Math.random() * 2, 9 * big, 40 * big * (0.5 + 0.5 * left));
+      if (left > 0.3) this._spawn('boil', _c, rnd(4), 11 * big + rnd(3), rnd(4), 1.2 + Math.random() * 0.6, 6 * big, 18 * big);
+      this._spawn('soot', _c, rnd(4), (24 + rnd(6)) * big, rnd(4), 3.4 + Math.random() * 2, 8 * big, 38 * big * (0.5 + 0.5 * left));
     }
   }
 
@@ -2232,8 +2232,15 @@ export class Combat {
     if (t < 0.8 && (e.smokeT -= dt) <= 0) {
       e.smokeT = 0.14;
       _c.copy(e.pos).addScaledVector(e.fwd, rnd(k.length * 0.38)); _c.y = Math.max(6, 15 * SHIP_SCALE - e.down);
-      this._spawn('fire', _c, rnd(6), 9 + rnd(3), rnd(6), 0.6 + Math.random() * 0.4, 11, 30);
-      this._spawn('smoke', _c, rnd(6), 18 + rnd(4), rnd(6), 3.2 + Math.random() * 2, 17, 74);
+      // (round 10: the fire turns to its own black smoke as it climbs, and the smoke goes off on the wind, as an explosion's does)
+      this._spawn('boil', _c, rnd(6), 14 + rnd(4), rnd(6), 1.5 + Math.random() * 0.7, 10, 32);
+      this._spawn('soot', _c, rnd(6), 30 + rnd(8), rnd(6), 3.8 + Math.random() * 2, 15, 70);
+    }
+    // what is stowed below goes up: three more blasts along the hull in the first seconds, each on its own side
+    if (e.pops > 0 && (e.timer -= dt) <= 0) {
+      e.pops--; e.timer = 0.6 + Math.random() * 1.1;
+      _c.copy(e.pos).addScaledVector(e.fwd, rnd(k.length * 0.36)); _c.y = Math.max(5, 14 * SHIP_SCALE - e.down);
+      this.explode(_c, 0.9 + Math.random() * 0.5);
     }
   }
 
