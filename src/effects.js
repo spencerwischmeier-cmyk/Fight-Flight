@@ -184,7 +184,7 @@ export class Ribbons {
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 4;
     this.items = Array.from({ length: count }, () => ({
       used: false, open: false, len: 0, pts: new Float32Array(points * 3), born: new Float32Array(points), way: new Float32Array(points * 6),
-      life: 3, w0: 0.3, w1: 4, strength: 0.7, shade: 1, last: -1e9, puff: 0, from: 0, gone: 0, dx: 0, dy: 0, dz: 0, dirty: false, wrote: 0, rest: 0,
+      life: 3, w0: 0.3, w1: 4, strength: 0.7, shade: 1, last: -1e9, puff: 0, from: 0, gone: 0, dx: 0, dy: 0, dz: 0, dirty: false, wrote: 0, rest: 0, mx: 0, my: 0, mz: 0, wide: 0,          // (the ball it lies in)
     }));
     this._t = new THREE.Vector3(); this._c = new THREE.Vector3(); this._s = new THREE.Vector3();
   }
@@ -200,7 +200,7 @@ export class Ribbons {
       if (most < 0) return -1;
     }
     const r = this.items[k];
-    r.used = r.open = true; r.len = 0; r.life = life; r.w0 = w0; r.w1 = w1; r.strength = strength; r.shade = shade; r.last = -1e9; r.puff = puff; r.from = -1e9;
+    r.used = r.open = true; r.len = 0; r.life = life; r.w0 = w0; r.w1 = w1; r.strength = strength; r.shade = shade; r.last = -1e9; r.puff = puff; r.from = -1e9; r.rest = 0;
     return k;
   }
   // Call every frame with the head's position. A new point is laid down every `every` seconds, or sooner in a turn (a
@@ -229,7 +229,9 @@ export class Ribbons {
   // Smoke whose head is gone, and not close by, is laid out every second frame, or every third beyond a kilometre and a half: its drift is
   // centimetres a frame and the way it is turned to the eye a small part of a degree. (Not when the eye has jumped, or the world.)
   // The sums are written out, with no small vectors: this was the dearest thing in a fight, a quarter of its script.
-  rebuild(cam, now) {
+  // view: the sprites, once they know who is looking (Sprites.look). A trail that was wholly out of the picture, and still is, is laid out every
+  // fourth frame while something is at its head and every ninth after that: it stays in the world where it was, and nobody sees that it is late.
+  rebuild(cam, now, view = null) {
     const N = this.N, wx = this.wind.x, wy = this.wind.y, wz = this.wind.z, pos = this.pos, misc = this.misc, ages = this.age;
     const ex = cam.x, ey = cam.y, ez = cam.z, sx = this.sun.x, sy = this.sun.y, sz = this.sun.z, was = this.eye ??= { x: 1e9, y: 0, z: 0 };
     const jumped = Math.abs(ex - was.x) + Math.abs(ey - was.y) + Math.abs(ez - was.z) > 40 || !(now >= this.clock && now - this.clock < 0.1);
@@ -239,9 +241,13 @@ export class Ribbons {
       const r = this.items[k], base = k * N;
       if (!r.used) { if (r.dirty) { this.misc.fill(0, base * 8, (base + N) * 8); this.pos.fill(0, base * 6, (base + N) * 6); r.dirty = false; r.wrote = 0; top = k + 1; } continue; }
       used++; top = k + 1;
-      if (!r.open && r.rest > 0 && r.dirty && !jumped) { r.rest--; continue; }
+      if (r.rest > 0 && r.dirty && !jumped) {
+        let out = false;
+        if (view !== null && r.wide > 0) { const x = r.mx - ex, y = r.my - ey, z = r.mz - ez, deep = x * view.fx + y * view.fy + z * view.fz, side = deep * view.wide + r.wide * 1.6 + 60; out = side <= 0 || x * x + y * y + z * z - deep * deep > side * side; }
+        if (out || (!r.open && r.rest < 3)) { r.rest--; continue; }
+      }
       const P = r.pts, B = r.born, W = r.way, len = r.len, last = len > 0 ? len - 1 : 0, life = r.life, w0 = r.w0, w1 = r.w1, puff = r.puff, from = r.from, shade = r.shade, strength = r.strength;
-      let any = false, i = 0, near = 1e9;
+      let any = false, i = 0, near = 1e9, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
       // (only as far as there is smoke: the first point past the end, or past its time, is laid down with no width,
       // and so are any beyond it left from a longer trail. What is not there costs nothing to work out or to draw.)
       for (; i < N; i++) {
@@ -255,6 +261,7 @@ export class Ribbons {
         const ax = ty * cz - tz * cy, ay = tz * cx - tx * cz, az = tx * cy - ty * cx;          // across it, as seen
         const old = secs / life, age = old < 1 ? old : 1, l = Math.sqrt(ax * ax + ay * ay + az * az) || 1, cd = Math.sqrt(cx * cx + cy * cy + cz * cz), end = i > last || age >= 1;
         if (cd < near) near = cd;
+        if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py; if (pz < z0) z0 = pz; if (pz > z1) z1 = pz;
         const m = (base + i) * 8, o = (base + i) * 6, along = born * 1.7 + k * 0.37;
         let w = 0, alpha = 0;
         if (!end) {
@@ -284,6 +291,8 @@ export class Ribbons {
         break;
       }
       r.wrote = i; r.rest = near > 1500 ? 2 : near > 500 ? 1 : 0;
+      r.mx = (x0 + x1) / 2; r.my = (y0 + y1) / 2; r.mz = (z0 + z1) / 2; r.wide = Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0) + (z1 - z0) * (z1 - z0)) / 2 + w1;
+      if (view !== null) { const x = r.mx - ex, y = r.my - ey, z = r.mz - ez, deep = x * view.fx + y * view.fy + z * view.fz, side = deep * view.wide + r.wide * 1.6 + 60; if (side <= 0 || x * x + y * y + z * z - deep * deep > side * side) r.rest = r.open ? 3 : 8; else if (r.open) r.rest = 0; } else if (r.open) r.rest = 0;
       r.dirty = true;
       if (!r.open && !any) r.used = false;        // faded right out: back in the pool
     }

@@ -577,7 +577,7 @@ export class Combat {
       e.mate = null; e.pal = null; e.second = null; e.prey = null;
       // so do fighters, as leader and second (e.pal is the second's leader); and each ace has a favourite trick (pilots.js)
       if (k.id === 'fighter') { if (buddy) { e.pal = buddy; buddy.second = e; buddy = null; } else buddy = e; }
-      e.wound = 0; e.made = false; e.mood = ''; e.low = null; e.guard = 0; e.droop = 0; e.role = ''; e.alone = ''; e.pack = 0; e.leaves = opts.leaves ?? this.enabled;          // (wounded, he may run for home in free flight; never from a mission, unless it says so)
+      e.pipe = -1; e.wound = 0; e.made = false; e.mood = ''; e.low = null; e.guard = 0; e.droop = 0; e.role = ''; e.alone = ''; e.pack = 0; e.leaves = opts.leaves ?? this.enabled;          // (wounded, he may run for home in free flight; never from a mission, unless it says so)
       e.trick = k.id === 'ace' ? opts.trick ?? TRICKS[(this.aceN = (this.aceN ?? 0) + 1) % TRICKS.length] : '';
       e.wing = null; e.ace = null; e.craft = null; e.anchors = null; e.tint = null; e.force = '';          // (a named ace's own things: duels.js)
       e.way = ''; e.wayT = 0; e.gate = -1; e.fired = false; { const two = k.id === 'fighter' ? 2 : 1, m = Math.ceil(n / two); e.lane = m > 1 ? (2 * Math.floor(i / two) - m + 1) / (m - 1) : 0; } e.route = null; e.awayX = e.awayY = e.awayZ = 0;          // (whose turn it is: pilots.js)
@@ -1231,7 +1231,7 @@ export class Combat {
   // What a living jet trails: smoke once it has been hit (hits.js: three stages of it), and vapour off its wingtips while it pulls hard close by.
   _wear(e) {
     const A = e.anchors ?? enemyAnchors(e.kind), T = this.trails;
-    hurtShows(this, e, placeOf(A.nozzles[e.pipe >= 0 ? e.pipe : 0], e.quat, e.pos, _d));          // (hits.js: a thin white trail, then black smoke, then fire and a wing that drops)
+    hurtShows(this, e, placeOf(A.nozzles[e.pipe] ?? A.nozzles[0], e.quat, e.pos, _d));          // (hits.js: a thin white trail, then black smoke, then fire and a wing that drops)
     // (the fighters and aces only; their turns are far harder than a real jet's, so "hard" is most of what they can do)
     if (e.vapL < 0 && e.vapR < 0) { if (e.k.burner && e.pull > 0.3 && e.dist < 3000) { e.vapR = T.open(0.8, 0.1, 0.9, 0.3, 1); e.vapL = T.open(0.8, 0.1, 0.9, 0.3, 1); } }
     else if (e.pull < 0.2 || e.dist > 3600) { T.close(e.vapL); T.close(e.vapR); e.vapL = e.vapR = -1; }
@@ -2770,8 +2770,8 @@ export class Combat {
       if (this.plumeNew > 0) { this.plumeNew--; this.plume.mesh.visible = true; }          // (drawn empty at first, so that its shader is built before it is needed)
     }
     this.ribbons.sun.copy(this.world.shared.uSunDir.value); this.trails.sun.copy(this.world.shared.uSunDir.value);
-    this.ribbons.rebuild(camera.position, this.now);
-    this.trails.rebuild(camera.position, this.now);
+    this.ribbons.rebuild(camera.position, this.now, S);
+    this.trails.rebuild(camera.position, this.now, S);
     this.tracers.rebuild(camera.position);
   }
 }

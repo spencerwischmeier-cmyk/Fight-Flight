@@ -698,7 +698,7 @@ number is how much longer a straight trail may go without a new length. When eve
 lights on the panel (`seat.warn` in `src/aircraft/cockpits.js` says where; body classes `hurt-1 hurt-2 cut-out`).
 
 **Which weapon for what**: `node tools/weaponmatch.node.mjs [levels] [tries] [weapons] [enemies]` flies each one against each enemy and prints seconds and presses. The
-stand-in pilot is poor at coming round for a second pass, so read a dash against ships as "not in one pass".
+stand-in pilot is poor at coming round for a second pass, so read a dash against ships as "not in one pass". The table of round 13 is at the end of this guide.
 
 Tests: `node tools/weaponhittest.node.mjs`. Staged pictures: `tools/weaponhitshots.mjs [names]`.
 
@@ -707,8 +707,8 @@ Tests: `node tools/weaponhittest.node.mjs`. Staged pictures: `tools/weaponhitsho
 **Six ends** (`src/ends.js`, `combat.ends`). `chooseEnd` weighs them by what hit it, on which side and how far aft (`ends.struck`, `struckAt`: set by whoever sets
 off a hit), its height, whether that is over the sea, and its kind: `dive` (burning all the way), `roll` (one engine out), `wing` (a wing gone, a flat spin), `parts`
 (nose, two wings and tail, each for itself), `ball` (a fireball, two parts go on), `skip` (under 320 m over the sea: it comes down on the water, touches up to three
-times, ploughs in, goes under by the nose). `ends.force = 'wing'` makes every end that one (tests, pictures); '' puts the choice back. A friend, a named ace (they
-are drawn from the player's own aircraft) and a jet more than 9 km off keep to the ends that leave them whole.
+times, ploughs in, goes under by the nose). `ends.force = 'wing'` makes every end that one (tests, pictures); '' puts the choice back. A jet more than 9 km off
+keeps to the ends that leave it whole. (Friends and named aces break up too since round 13: see there.)
 
 **Cut shapes**: `cutShape(kind)` takes the close enemy shape apart: the closed pieces it was built from say what is wing (and what hangs on it), and the body is cut
 through along a ragged line and closed with a burnt hollow. A kind that is added to `enemy-shapes.js` is cut with no more said, `CUT[kind]` says where the body
@@ -732,3 +732,48 @@ comes down (`down`) and burns there. Anything that goes into the side of a cliff
 
 Tests: `node tools/weaponendtest.node.mjs [show]`. Staged pictures: `tools/weaponendshots.mjs [names]`. Without a browser: `node tools/weaponfirelook.mjs && python3 -I
 tools/weaponfirelook.py` draws the fires, smoke and spray of eight scenes as the sprite shader would (`shots/firelook.png`).
+
+## Round 13: leaner smoke, more that breaks, a better bomb
+
+**What smoke costs** (`node tools/weaponfill.node.mjs [src folder] [kinds]`: two whole fights, the puffs laid out and the area they paint, in screens). What it fills is small and
+always was: 0.03 to 0.04 of a screen on average, 0.2 in the worst twentieth of the frames. What had grown was the number of puffs. Now (mean / 95 in 100 / most):
+
+| | round 11 | round 12 | round 13 |
+|---|---|---|---|
+| fight at 1900 m, a kill every 2.5 s | 96 / 192 / 269 | 127 / 250 / 386 | 41 / 126 / 178 |
+| low over burning ships | 138 / 236 / 273 | 232 / 385 / 457 | 29 / 69 / 141 |
+
+- `Sprites.look(camera, tall)` (called by `prepare`): `add` leaves out what is outside the picture, smoke under two points across, and glows with no light left in them; `streak` after such an
+  `add` does nothing. So `sprites.count` is what is SEEN: a test that counts puffs must look at them. Smoke the eye flies into thins out and what it is inside of is not drawn.
+- Smoke is drawn out along its way (`streak`) in place of strings of round puffs: a fire's column is 6 (was 10), its flames 3 (5), the fire on a falling jet 3 (7), on a loose part 2 (4), a flare's
+  trail half as many (kind `'wake'`: `rx ry rz` is half its length). A long puff is lit as it stands (`vTurn`).
+
+**What breaks**: friends and named aces (`cutCraft`: their far-off shape cut by planes; what sticks out past 0.3 of the half span and hangs together with the widest lot is the wing).
+`combat._friendKind` tells `ends.expect(F)`, and the shape is cut in a frame of its own soon after; its mesh is `ends.mesh['*' + id]`. A hulk has a colour (`r g b`: an ace's own). A helicopter's
+`wing` end takes its tail off and it turns round and round, at any height. A big one (size 1.6 and more, not a helicopter) hit below 53 of 100 loses the engine nearest to the blow
+(`e.pipe`: which nozzle; -1: none; news `'engine:out'`): that pipe is dark, fire and smoke come from it, and it is likely to go down rolling to that side. Wrecks keep eight tenths of their paint (they were black).
+
+**The glide bomb**: the circle (`combat.drop`) comes back along the line of flight to what lies nearer than its reach, passes over what a bomb already in the air is enough for, and takes the parts of the
+cruiser and of a submarine that is up (seven tenths of its damage and a third of its splash; never the flying fortress).
+
+**Which weapon for what** (`tools/weaponmatch.node.mjs normal 3`, round 13): seconds to the last kill (presses); of a great ship, how much was gone in 90 seconds; a dash: not done in 90 seconds.
+
+| | gun | missile | Quartet | Sunlance | Cinder | Millstone | Noonfire |
+|---|---|---|---|---|---|---|---|
+| fighter | 15 | 8 (4) | 7 (1) | **5 (1)** | 16 (2) | | 7 (1) |
+| ace | 26 | 9 (4) | 8 (1) | 20 (4) | 65 (5) | | **6 (1)** |
+| heavy | 28 | 21 (6) | 20 (2) | 25 (4) | **9 (1)** | | **9 (1)** |
+| jammer | 18 | 11 (6) | 10 (1) | **9 (2)** | 16 (1) | | **9 (1)** |
+| gunship | 42 | 27 (10) | 22 (3) | 60 (4) | 19 (1) | | **10 (1)** |
+| four fighters | 63 | 36 (14) | 42 (7) | 40 (6) | 83 (7) | | **30 (4)** |
+| six drones | - | 33 (14) | **24 (4)** | 38 (6) | - | | 52 (6) |
+| two helicopters and a carrier | - | 65 (6) | **16 (2)** | - | 88 (3) | | 24 (3) |
+| three winged missiles crossing | - | 19 (10) | **14 (2)** | - | - | | - |
+| cargo ship | - | 13 (4) | 15 (2) | **10 (2)** | 15 (1) | 17 (1) | 13 (1) |
+| escort | - | 15 (6) | - | **13 (3)** | - | 17 (1) | - |
+| gun site | - | 10 (4) | 11 (1) | **6 (1)** | 13 (1) | 15 (1) | 11 (1) |
+| station: gun, missiles, radar | - | - | **14 (2)** | **14 (3)** | - | 16 (3) | 53 (4) |
+| submarine | - | 20% (12) | 55% (5) | 20% (4) | 4% (5) | **74% (3)** | 14% (2) |
+| cruiser | - | 21% (8) | 39% (4) | 21% (3) | - | **68% (4)** | 9% (1) |
+
+The cards (`about` in `src/weapon-data.js`) say the same in a sentence; change both together. Pictures of the ends from where the player sees them: `tools/weaponendseen.mjs`.

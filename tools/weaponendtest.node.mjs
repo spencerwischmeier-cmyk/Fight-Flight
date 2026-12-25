@@ -132,7 +132,7 @@ for (const [where, G] of [['sea', null], ['land', land]]) {          // ---- the
   const Z = c.ends && (await import('../src/enemy-shapes.js')).enemyAnchors('heavy').nozzles; check('a bomber hit hard loses the engine on that side, once, and flies on', e.alive && e.pipe >= 0 && Z[e.pipe].x > 0 && F.count('engine:out') === 1, `pipe ${e.pipe} of ${Z.length}`);
   const was = e.pipe; c._hitEnemy(e, 5, 'gun'); F.step(0.5); F.draw(); check('   no more than one', e.pipe === was && F.count('engine:out') === 1);
   c.ends.force = 'roll'; c._hitEnemy(e, 9999, 'missile'); check('   and goes down over that side', e.end === 'roll' && e.endSide === 1);
-  c._clear(e); check('   whoever takes its place has all of his', e.pipe === -1);
+  F.step(1); for (const x of c.enemies) if (x !== e && !x.alive && x.pipe < 0) x.fall = 99; const next = c.spawn(1, { kind: 'fighter', hold: 99 })[0]; check('   whoever takes its place has all of his', next === e && e.pipe === -1, next === e ? '' : 'another place');
 }
 { // ---- only what is in the picture is laid out
   const F = fight(), c = F.c; F.flight.pos.set(20000, 1500, 20000); F.step(0.1); F.draw(); const none = c.sprites.count, at = (x, z) => new THREE.Vector3(20000 + x, 1500, 20000 + z), seen = p => { for (const q of c.parts) q.alive = false; c._spawn('soot', p, 0, 0, 0, 9, 20, 20).age = 2; F.draw(); return c.sprites.count - none; };
