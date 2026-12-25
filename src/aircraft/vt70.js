@@ -49,7 +49,7 @@ const TIP_Y = WING_Y - TIP_S * Math.sin(DROOP);
 // along the body's side so that no corner comes up through the skin when they tip
 const FORE_Y = 0.03, FORE_PIVOT = [1.3, FORE_Y, -3.75], FLE = x => -5.3 + (x - 1.0) * SLOPE, FTE = x => -2.3 - (x - 1.0) * 0.16;
 const foreAt = sign => F.sections(sign, [[1.25, FLE(1.25), -3.75, FORE_Y, 0.05], [1.66, FLE(1.66), FTE(1.66), FORE_Y + 0.02, 0.04], [3.0, FLE(3.0), FTE(3.0), FORE_Y + 0.12, 0.034], [3.1, FLE(3.1) + 0.16, FTE(3.1) - 0.02, FORE_Y + 0.125, 0.03]]);
-const MOUTH = { centre: [1.02, -0.8], half: [0.46, 0.35], rakeFrom: [0.56, -0.45], rake: [0.55, 0.6] }, LIP = -2.65;
+const MOUTH = { centre: [1.02, -0.65], half: [0.46, 0.5], rakeFrom: [0.56, -0.45], rake: [0.55, 0.6] }, LIP = -2.65;
 const RAILS = [2.75, 4.2];
 
 // ---- the flat pipes. A section is an ellipse that squares up as it goes back: half-width, half-height, and how
