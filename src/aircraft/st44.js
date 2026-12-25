@@ -52,7 +52,7 @@ const wingAt = (sign, outer) => x => {
 const FLAP = { a: 1.85, b: TOOTH_X - 0.1 }, AILERON = { a: 4.3, b: 6.3 };
 // the tail: a wide fixed tailplane with an elevator, and a fin standing on each of its tips (no fin on the body)
 const TP_Y = 0.12, TP_ROOT = 1.2, TP_X = 3.6;
-const LEt = x => 6.2 + (x - TP_ROOT) * 0.62, TEt = x => 9.35 - (x - TP_ROOT) * 0.1;
+const LEt = x => 6.2 + (x - TP_ROOT) * 0.62, TEt = x => (x < 1.5 ? lerp(7.8, 9.32, (x - TP_ROOT) / 0.3) : 9.35 - (x - TP_ROOT) * 0.1);          // (its root is cut away beside the jet pipe)
 const tailAt = sign => x => {
   const st = { le: [sign * x, TP_Y, LEt(x)], te: [sign * x, TP_Y, TEt(x)], s: x };
   st.t = Math.max(0.06, K.chordOf(st) * 0.05);
@@ -118,6 +118,7 @@ export function build({ far = false } = {}) {
       uvUp: (x, y, z) => uvTail(z, Math.max(0, (y - FIN_Y) / Math.cos(CANT)), s > 0, false), uvDown: (x, y, z) => uvTail(z, Math.max(0, (y - FIN_Y) / Math.cos(CANT)), s < 0, true),
     });
     keep('rudder' + side, fin, { yaw: 20 * DEG, max: 25 * DEG });
+    if (!far) skin.push(...K.tipJoin({ sign: s, fin: finAt(s), finNormal: finNormal(s), wing: tailAt(s), x: TP_X, out: 0.15, up: 0.24, down: 0.2, uvUp: top, uvDown: bottom }));      // the hollow join in the corner between tailplane and fin
 
     // a scoop on each shoulder, above the wing root, sinking back into the widening body
     const it = K.intake({

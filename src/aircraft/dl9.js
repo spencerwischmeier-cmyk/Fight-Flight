@@ -93,6 +93,7 @@ export function build({ far = false } = {}) {
     keep('rudder' + side, fin, { yaw: 22 * DEG, max: 26 * DEG });
 
     if (!far) {
+      skin.push(...K.tipJoin({ sign: s, fin: finAt(s), finNormal: finNormal(s), wing: wingAt(s), x: TIP_X, out: 0.22, up: 0.17, uvUp: top, uvDown: bottom }));      // the hollow join in the corner between wing and fin
       // two pylons under each wing with their rails, and a fairing over each elevon's jack
       skin.push(...K.pylon({ x: s * 3.4, y: WING_Y, z0: 2.9, z1: 4.25, drop: 0.3, uv: uvBottom }));
       skin.push(...K.pylon({ x: s * 1.95, y: WING_Y - 0.04, z0: 1.5, z1: 3.0, drop: 0.3, uv: uvBottom }));

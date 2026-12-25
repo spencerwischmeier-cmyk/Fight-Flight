@@ -8,7 +8,7 @@
 // The design numbers are the first jet's, copied from src/jet-shape.js so this file does not break while that one
 // is being changed; tools/jetdetailtest.node.mjs fails if the two ever drift apart.
 import * as THREE from 'three';
-import { DEG, lerp, clamp, mix3, surface, merge, makeBody, fuselage, fillet, flyingSurface, taper, halfThick, chordOf, pod, podJoin, intake, splitter, nozzle, hood, canopy, crew, pitot, blade, assemble, pylon, fairing, bodyStrip, probes, louvres, muzzle } from './airframe-kit.js';
+import { DEG, lerp, clamp, mix3, surface, merge, makeBody, fuselage, fillet, flyingSurface, taper, halfThick, chordOf, pod, podJoin, intake, splitter, nozzle, hood, canopy, crew, pitot, blade, assemble, pylon, launcher, fairing, bodyStrip, probes, louvres, muzzle } from './airframe-kit.js';
 
 const gauss = x => Math.exp(-x * x);
 const ramp = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -164,7 +164,7 @@ export function buildJetDetail(opts = {}) {
       // short booms that carry the tailplanes past the engines, and a slim rail that finishes each raked wingtip
       const boom = { x: s * 2.0, y: 0.02, rx: 0.34, ry: 0.2, stations: [[4.9, 0.03], [5.7, 0.5], [6.7, 0.95], [7.4, 1], [8.4, 1], [9.3, 1], [9.75, 0.4], [9.86, 0.03]] };
       skin.push(pod({ ...boom, uvTop, uvBottom }), ...podJoin({ ...boom, body: BODY, inner: s > 0 ? 180 : 0, uv: (x, y, z) => (y > 0.03 ? uvTop : uvBottom)(x, z) }));
-      skin.push(pod({ x: s * 6.6, y: -0.124, rx: 0.075, ry: 0.095, n: 8, phase: Math.PI / 8, uvTop, uvBottom, stations: [[2.15, 0.04], [2.5, 1], [4.9, 1], [5.08, 0.6], [5.12, 0.03]] }));
+      skin.push(...launcher({ x: s * 6.615, y: -0.124, w: 0.088, h: 0.09, z0: 2.15, z1: 5.12, uv: uvBottom, uvOn: uvTop }));
       // a pylon with its launch rail under each wing (ANCHORS.rails says where its missile leaves from)
       skin.push(...pylon({ x: s * PYLON.x, y: pylonY, z0: PYLON.z0, z1: PYLON.z1, drop: PYLON.drop, uv: uvBottom }));
     }

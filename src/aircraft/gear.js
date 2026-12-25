@@ -16,7 +16,7 @@ const STORE = 0.55;          // a missile hangs 0.35 m under its rail and its fi
 // nose: the leg on the middle line at z. main: the right leg (the left mirrors it): its wheels at x, hinged at
 //       `from` (left out: straight above the leg). r, w: the tyre. wheels: 1 or 2. fork: one wheel in a fork.
 // fold: 'fwd' or 'aft' (about a hinge across the aircraft), 'in' (toward the middle line).
-// seg:  how many sides its wheels have (22; fewer on the ST-44, whose six wheels would break the triangle limit, and on the SF-26 and FS-17).
+// seg:  how many sides its wheels have (30; fewer on the ST-44, which has six).
 // fold: what the search in `solve` found for this aircraft, kept so that building it does not search again:
 //       [h, phi, psi, deg] for the nose leg and the right main leg: the hinge h metres inside the skin, pointing
 //       phi degrees round from the right wing toward the tail and psi degrees up, and the leg turning deg about it.
@@ -24,20 +24,20 @@ const STORE = 0.55;          // a missile hangs 0.35 m under its rail and its fi
 //       to write here and fails while the ones here are not what the search finds.
 const SETS = {
   // the first jet: twin nose wheels under the cockpit, mains on the body's shoulders under the wing roots
-  sf26: { sit: 1.9, seg: 19, nose: { z: -5.6, r: 0.27, w: 0.17, wheels: 2 }, main: { x: 1.95, from: 1.55, z: 1.9, r: 0.39, w: 0.25 },
+  sf26: { sit: 1.9, nose: { z: -5.6, r: 0.27, w: 0.17, wheels: 2 }, main: { x: 1.95, from: 1.55, z: 1.9, r: 0.39, w: 0.25 },
     fold: { nose: [0.4, 180, 0, 88], main: [0.4, 195, 0, 98] } },
   // the tailless delta: a light fork at the nose, mains in the wing roots inside the inner pylons
   dl9: { sit: 1.52, nose: { z: -4.8, r: 0.24, w: 0.16, fork: true }, main: { x: 1.36, z: 2.3, r: 0.33, w: 0.2 },
     fold: { nose: [0.4, 0, 0, 88], main: [0.12, 210, -24, 108] } },
   // the heavy two-seater: two wheels a leg all round, the mains under the low wing beside the weapons pack
-  st44: { sit: 1.9, seg: 12, nose: { z: -5.6, r: 0.28, w: 0.18, wheels: 2, tube: 0.08 }, main: { x: 1.75, z: 1.7, r: 0.36, w: 0.24, wheels: 2, tube: 0.085 },
+  st44: { sit: 1.9, seg: 24, nose: { z: -5.6, r: 0.28, w: 0.18, wheels: 2, tube: 0.08 }, main: { x: 1.75, z: 1.7, r: 0.36, w: 0.24, wheels: 2, tube: 0.085 },
     fold: { nose: [0.4, 0, 0, 88], main: [0.26, 270, 0, 88] } },
   // the early jet: its wing is too high to carry a leg, so the mains splay out from the body, close together
   cj3: { sit: 1.62, nose: { z: -4.6, r: 0.24, w: 0.16, fork: true }, main: { x: 1.08, from: 0.62, z: 1.3, r: 0.31, w: 0.19 },
     fold: { nose: [0.4, 0, 0, 88], main: [0.54, 210, 0, 88] } },
   // the twin-boom: a fork under each boom, folding back into it (a small wheel: the boom is slim), and a small
   // nose wheel under the pod
-  tb12: { sit: 1.35, nose: { z: -3.7, r: 0.21, w: 0.14, fork: true, tube: 0.06 }, main: { x: 2.0, z: 1.0, r: 0.26, w: 0.17, fork: true, fold: 'aft', tube: 0.06 },
+  tb12: { sit: 1.35, nose: { z: -3.7, r: 0.21, w: 0.14, fork: true, tube: 0.06 }, main: { x: 2.0, z: 1.0, r: 0.26, w: 0.17, fork: true, fold: 'aft', tube: 0.06, edge: 0.04 },
     fold: { nose: [0.26, 180, 0, 88], main: [0.26, 180, 0, 88] } },
   // the attack jet: short thick legs from the body's lower corners, fat tyres set wide
   aj8: { sit: 1.62, nose: { z: -4.7, r: 0.27, w: 0.2, fork: true, tube: 0.085 }, main: { x: 1.45, from: 0.8, z: 1.6, r: 0.37, w: 0.27, tube: 0.09 },
@@ -46,7 +46,7 @@ const SETS = {
   vg31: { sit: 2.1, nose: { z: -5.6, r: 0.27, w: 0.17, wheels: 2 }, main: { x: 1.95, from: 1.4, z: 1.8, r: 0.4, w: 0.27, tube: 0.085 },
     fold: { nose: [0.4, 180, 0, 88], main: [0.4, 180, -24, 98] } },
   // the forward-swept jet: nose leg ahead of the chin intake, mains from the body's shoulders
-  fs17: { sit: 1.85, seg: 19, nose: { z: -4.8, r: 0.25, w: 0.16, wheels: 2 }, main: { x: 1.8, from: 1.3, z: 2.2, r: 0.37, w: 0.24 },
+  fs17: { sit: 1.85, nose: { z: -4.8, r: 0.25, w: 0.16, wheels: 2 }, main: { x: 1.8, from: 1.3, z: 2.2, r: 0.37, w: 0.24 },
     fold: { nose: [0.4, 0, 0, 88], main: [0.12, 240, 0, 108] } },
   // the flying wing: low on short legs. Its mains stand between the inner and outer rails, where the wing is deep
   // enough to take a wheel (further out it is 0.33 m thick: no wheel goes in there)
@@ -290,7 +290,7 @@ export function gearFor(id, shape) {
   // one leg built: `F` is how it folds (the right leg's, mirrored here for the left one)
   const leg = (name, tag, P, sign, F) => {
     const st = sign < 0 ? stand(P, sign, F.h) : F.st, T = st.top, a = sign < 0 ? [F.axis[0], -F.axis[1], -F.axis[2]] : F.axis;
-    const g = K.gearLeg({ top: T, foot: st.foot, r: P.r, w: P.w, wheels: st.wheels, side: st.side, tube: st.tube, link: F.link, lamp: st.lamp, seg: S.seg ?? 22,
+    const g = K.gearLeg({ top: T, foot: st.foot, r: P.r, w: P.w, wheels: st.wheels, side: st.side, tube: st.tube, link: F.link, lamp: st.lamp, seg: S.seg ?? 30,
       brace: off3(T, a, 0.12), jack: off3(T, a, -0.12) });                    // (its two stays end ON the hinge line, so they turn with it and go nowhere)
     // The leg rides a bush that rides the hinge pin. Pin and bush each turn three quarters of the fold, and the
     // leg turns back on them until a third of the travel is done. The three together: the leg does not move until
@@ -310,7 +310,7 @@ export function gearFor(id, shape) {
     const b = sign < 0 ? { x0: -F.bay.x1, x1: -F.bay.x0, z0: F.bay.z0, z1: F.bay.z1 } : { ...F.bay };
     // (a door stays on the skin, and off the body's steep sides: an edge is pulled in until the skin there is no
     // more than 0.25 m above the skin in the middle of the bay)
-    const zm0 = (b.z0 + b.z1) / 2, floor = (G.low((b.x0 + b.x1) / 2, zm0) ?? st.skin) + 0.25, onSkin = (x, z) => { const y = G.low(x, z); return y !== null && y < floor; };
+    const zm0 = (b.z0 + b.z1) / 2, floor = (G.low((b.x0 + b.x1) / 2, zm0) ?? st.skin) + 0.25, edge = P.edge ?? 0, onSkin = (x, z) => { const y = G.low(x, z), q = edge ? G.low(x + Math.sign(x - (b.x0 + b.x1) / 2) * edge, z) : y; return y !== null && q !== null && y < floor; };
     for (let i = 0; i < 20 && b.x1 - b.x0 > 0.3 && !(onSkin(b.x0, b.z0) && onSkin(b.x0, b.z1) && onSkin(b.x0, zm0)); i++) b.x0 += 0.02;
     for (let i = 0; i < 20 && b.x1 - b.x0 > 0.3 && !(onSkin(b.x1, b.z0) && onSkin(b.x1, b.z1) && onSkin(b.x1, zm0)); i++) b.x1 -= 0.02;
     const known = new Map(), sk = (x, z) => { const k = x.toFixed(4) + ',' + z.toFixed(4); let y = known.get(k); if (y === undefined) known.set(k, y = skinY(x, z, st.skin)); return y; };

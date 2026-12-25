@@ -48,7 +48,8 @@ export function* aircraftAhead(id, jet) {
 
 // A friend of this kind: its far-off shape, then the close one (src/friend-shape.js thins it a little at a time).
 export function* friendAhead(id, combat, jet) {
-  if (jet?.model?.id !== id) { while (!buildAhead(id)) yield; yield; }
+  while (!buildAhead(id, true)) yield;
+  yield;
   combat._friendKind?.(id);
   yield;
   const M = combat.friendMids;

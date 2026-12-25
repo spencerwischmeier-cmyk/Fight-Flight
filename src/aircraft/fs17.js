@@ -84,7 +84,7 @@ export function build({ far = false } = {}) {
     if (far) continue;
     for (const x of RAILS) { const st = at(x); skin.push(...F.rail(s * x, st.le[1] - st.t * 0.4, st.le[2] - 0.35, st.le[2] + 1.5)); }
     // a slim launch rail that finishes each wingtip
-    skin.push(K.pod({ x: s * TIP_RAIL[0], y: TIP_RAIL[1], rx: 0.07, ry: 0.09, n: 8, phase: Math.PI / 8, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[-1.65, 0.04], [-1.4, 1], [1.05, 1], [1.25, 0.6], [1.3, 0.04]] }));
+    skin.push(...K.launcher({ x: s * TIP_RAIL[0], y: TIP_RAIL[1], w: 0.064, h: 0.086, z0: -1.65, z1: 1.3, uv: F.uvBottom, uvOn: F.uvTop }));
     lights.push(F.bodyStrip(BODY, s, -7.9, -7.0, 0.78, 0.92));
   }
 

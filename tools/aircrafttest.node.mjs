@@ -12,7 +12,7 @@ const check = (name, ok, extra = '') => { if (ok) passes++; else { fails++; cons
 const finite = arr => { for (let i = 0; i < arr.length; i++) if (!Number.isFinite(arr[i])) return false; return true; };
 const pts = (a, n = 2) => Array.isArray(a) && a.length >= n && a.every(p => Array.isArray(p) && p.length >= 2 && p.every(Number.isFinite));
 
-const LIMIT = { x: 7.2, z0: -10.5, z1: 10.5, triangles: 20000 };      // the paint sheet's edges, and a hard top on triangles
+const LIMIT = { x: 7.2, z0: -10.5, z1: 10.5, triangles: 32000 };      // the paint sheet's edges, and a hard top on triangles
 let own = 0;
 for (const a of AIRFRAMES) {
   if (only.length && !only.includes(a.id)) continue;

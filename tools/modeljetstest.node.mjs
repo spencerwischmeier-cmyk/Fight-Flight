@@ -51,8 +51,8 @@ const span = pts => { let lo = Infinity, hi = -Infinity; for (const p of pts) { 
 for (const id of ['vg31', 'bw52', 'tb12', 'dl9', 'st44']) {
   const m = buildAircraft(id), t = id + ':', names = m.movers.map(v => v.name);
   ok(m.source === 'module', `${t} has a shape module of its own`);
-  ok(m.triangles - gearTriangles(m) <= 16000, `${t} is inside the 16,000 triangle budget (${m.triangles - gearTriangles(m)})`);
-  ok(gearTriangles(m) > 0 && gearTriangles(m) <= 4000 && m.triangles <= 20000, `${t} its undercarriage is inside 4,000 more (${gearTriangles(m)})`);
+  ok(m.triangles - gearTriangles(m) <= 27000, `${t} is inside the 27,000 triangles it may fly with (${m.triangles - gearTriangles(m)})`);
+  ok(gearTriangles(m) > 0 && gearTriangles(m) <= 7000 && m.triangles <= 32000, `${t} its undercarriage is inside 7,000 more and all of it inside 32,000 (${gearTriangles(m)})`);
   for (const v of m.movers) {
     // (the dark sheets over the open wheel bays: they lie still, and are movers only so that they go when the gear does)
     if (v.name === 'darkWells') { const g = v.geo.attributes.normal; let down = 0; for (let i = 0; i < g.count; i++) down += g.getY(i) < -0.5 ? 1 : 0; ok(gearOnly(v) && down === g.count, `${t} the wheel bays are dark and face down`); continue; }

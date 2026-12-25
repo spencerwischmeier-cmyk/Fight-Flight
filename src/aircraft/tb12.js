@@ -112,7 +112,7 @@ export function build({ far = false } = {}) {
       const bumper = sv => ({ le: [s * BOOM_X, BOOM_Y - 0.1 - sv, 4.45 + sv * 1.2], te: [s * BOOM_X, BOOM_Y - 0.1 - sv, 5.8 - sv * 0.35], t: 0.05, s: sv });
       skin.push(...K.flyingSurface({ at: bumper, spans: [-0.1, 0.2, 0.4], normal: [s, 0, 0], K: 6, uvUp: bottom, uvDown: bottom }).fixed);
       // a slim missile rail on each wingtip, a pylon under each wing, and a light strip on each fin
-      skin.push(K.pod({ x: s * (TIP_X + 0.02), y: WING_Y + (TIP_X - 0.7) * 0.035, rx: 0.06, ry: 0.075, n: 8, phase: Math.PI / 8, uvTop, uvBottom, stations: [[LE(TIP_X) - 0.55, 0.04], [LE(TIP_X) - 0.3, 1], [TE(TIP_X) + 0.1, 1], [TE(TIP_X) + 0.24, 0.6], [TE(TIP_X) + 0.28, 0.04]] }));
+      skin.push(...K.launcher({ x: s * (TIP_X + 0.02), y: WING_Y + (TIP_X - 0.7) * 0.035, w: 0.058, h: 0.072, z0: LE(TIP_X) - 0.55, z1: TE(TIP_X) + 0.28, uv: uvBottom, uvOn: uvTop }));
       skin.push(...K.pylon({ x: s * 3.05, y: WING_Y + 0.02, z0: -0.55, z1: 0.5, drop: 0.3, uv: uvBottom }));
       const fn = finNormal(s);
       const row = sv => [0.3, 0.46].map(cf => { const st = finAt(s)(sv), p = K.mix3(st.le, st.te, cf), h = K.halfThick(st, cf); return [p[0] + fn[0] * h, p[1] + fn[1] * h, p[2]]; });
