@@ -3,11 +3,12 @@
 // noise and oscillators, so they can follow the throttle; one-shots and voices are recorded clips; the
 // music plays from two ordinary audio elements wired into the same mix.
 import { SFX, VOICE, MUSIC, WHO } from './sounds.js';
+import { SPEAKERS } from './mission-rivals.js';       // (the rivals' names, for the subtitles)
 import { lowCall } from './flight.js';
 // Who is speaking, as shown beside the words. sounds.js names the first three; the wingman (lines with
 // who: 'wing', round 5) is "Ember Two" here until sounds.js says otherwise. A wingman is a radio voice like the
 // controller's: keyed on and off with a click, its words on screen, and always the same pilot (no change of pitch).
-const SPEAKER = { wing: 'Ember Two', drover: 'Drover One', ...WHO };       // (drover: the transports' captain in Mission 8)
+const SPEAKER = { wing: 'Ember Two', drover: 'Drover One', ...SPEAKERS, ...WHO };       // (drover: the transports' captain in Mission 8)
 
 const BASE = 'audio/';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));

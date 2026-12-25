@@ -1,0 +1,33 @@
+// The six rivals' paint schemes (src/mission-rivals.js): won by beating the pilot who wore it, never sold. The fields are
+// those of src/paint.js, with `won`: whose it was (and no price). Plain data, imports nothing, so paint.js can take it in.
+const all = ['top', 'bottom'];
+// a band across both wings, its front edge at z at the body and swept back by `sweep` at 7.3 m out
+const band = (z, wide, sweep = 5.6) => [[0, z], [7.3, z + sweep], [7.3, z + sweep + wide], [0, z + wide]];
+const light = 'rgba(255,255,255,0.09)', dark = 'rgba(0,0,0,0.12)', darker = 'rgba(0,0,0,0.24)';
+export const RIVAL_PAINTS = [
+  { id: 'rival-magpie', name: 'Magpie', won: 'Magpie', about: 'Black above, white below, and a flash of blue at the wing.',
+    swatch: ['#1d2127', '#e9ebea', '#1f6f9c'], base: '#1d2127', under: '#e9ebea', fin: '#1d2127', surround: '#101317', light: 'rgba(255,255,255,0.05)', dark: 'rgba(0,0,0,0.2)', darker: 'rgba(0,0,0,0.35)',
+    marks: { top: 'rgba(233,235,234,0.85)', bottom: 'rgba(29,33,39,0.85)', stencil: 'rgba(233,235,234,0.5)' },
+    shapes: [{ on: ['top'], col: '#e9ebea', pts: [[3.1, -1.8], [4.9, -0.5], [4.9, 6.4], [3.1, 6.4]] }, { on: ['top'], col: '#1f6f9c', pts: band(1.6, 1.0) }, { on: ['fin'], col: '#1f6f9c', pts: [[5.9, 2.1], [9, 2.1], [9, 2.9], [6.6, 2.9]] }] },
+  { id: 'rival-tollgate', name: 'Tollgate', won: 'Tollgate', about: 'Harbour green, rust and one yellow bar: nine years at sea.',
+    swatch: ['#4b5a4c', '#7d8478', '#d3a32b'], base: '#4b5a4c', under: '#7d8478', surround: '#2a332b', light, dark, darker,
+    marks: { top: 'rgba(211,163,43,0.85)', bottom: 'rgba(42,51,43,0.8)', stencil: 'rgba(211,163,43,0.5)' },
+    shapes: [{ on: all, col: '#d3a32b', pts: band(-0.6, 0.75) }, { on: ['top'], col: '#6b4a37', pts: [[0, 4.4], [3.4, 6.2], [3.4, 10.8], [0, 10.8]] }, { on: ['fin'], col: '#d3a32b', pts: [[4.9, 0.9], [9, 0.9], [9, 1.25], [5.2, 1.25]] }] },
+  { id: 'rival-wren', name: 'Wren', won: 'Wren', about: 'The brown and cream of a small bird, and of the rock she hides in.',
+    swatch: ['#7a6148', '#b79f7d', '#e0d2b4'], base: '#7a6148', under: '#e0d2b4', surround: '#3f3226', light, dark, darker,
+    marks: { top: 'rgba(240,228,200,0.8)', bottom: 'rgba(63,50,38,0.8)', stencil: 'rgba(240,228,200,0.5)' },
+    shapes: [-7.4, -4.2, -1.0, 2.2, 5.4].map(z => ({ on: ['top'], col: '#b79f7d', pts: band(z, 1.1, 4.2) })).concat([{ on: ['fin'], col: '#b79f7d', pts: [[4.4, 0], [5.6, 0], [8.4, 2.75], [7.2, 2.75]] }]) },
+  { id: 'rival-lamplighter', name: 'Lamplighter', won: 'Lamplighter', about: 'Ink blue, with lamp-yellow edges that catch the town below.',
+    swatch: ['#1b2740', '#101828', '#f2c14e'], base: '#1b2740', under: '#101828', surround: '#0b1120', shine: 0.7, light: 'rgba(255,255,255,0.05)', dark: 'rgba(0,0,0,0.2)', darker: 'rgba(0,0,0,0.36)',
+    marks: { top: 'rgba(242,193,78,0.85)', stencil: 'rgba(242,193,78,0.5)' },
+    shapes: [{ on: all, col: '#f2c14e', pts: [[5.9, 0.8], [7.3, 1.8], [7.3, 2.4], [5.9, 1.4]] }, { on: ['top'], col: '#f2c14e', pts: [[0, -8.4], [1.3, -7.4], [1.3, -6.9], [0, -7.9]] }, { on: ['fin'], col: '#f2c14e', pts: [[6.4, 2.35], [9, 2.35], [9, 2.75], [6.7, 2.75]] }] },
+  { id: 'rival-daybreak', name: 'Daybreak', won: 'Daybreak', about: 'Pale rose over white: gone, against a low sun.',
+    swatch: ['#dfc3b4', '#f1ece4', '#e07a45'], base: '#dfc3b4', under: '#f1ece4', surround: '#8a6f63', shine: 1.1, light: 'rgba(255,255,255,0.14)', dark: 'rgba(0,0,0,0.06)', darker: 'rgba(0,0,0,0.15)',
+    marks: { top: 'rgba(110,60,44,0.85)', bottom: 'rgba(110,60,44,0.8)', stencil: 'rgba(110,60,44,0.5)' },
+    shapes: [{ on: all, col: '#e07a45', pts: band(-3.4, 0.6, 7.4) }, { on: all, col: '#eba77f', pts: band(-2.4, 0.6, 7.4) }, { on: ['fin'], col: '#e07a45', pts: [[5.4, 1.7], [9, 1.7], [9, 2.2], [5.9, 2.2]] }] },
+  { id: 'rival-oldseven', name: 'Old Seven', won: 'Old Seven', about: 'Your own grey, burnt black at the edges, and the number painted out.',
+    swatch: ['#6f757b', '#26282b', '#b3261e'], base: '#6f757b', under: '#5c6167', fin: '#26282b', surround: '#17191b', shine: 0.8, light: 'rgba(255,255,255,0.07)', dark: 'rgba(0,0,0,0.18)', darker: 'rgba(0,0,0,0.34)',
+    marks: { top: 'rgba(24,25,27,0.85)', fin: 'rgba(179,38,30,0.9)', stencil: 'rgba(24,25,27,0.5)' },
+    shapes: [{ on: ['top'], col: '#26282b', pts: [[4.4, 0.2], [7.3, 2.6], [7.3, 9], [4.4, 7.4]] }, { on: ['top'], col: '#26282b', pts: [[0, 5.6], [3.8, 7.4], [3.8, 10.8], [0, 10.8]] }, { on: all, col: '#b3261e', pts: [[4.1, -0.1], [4.4, 0.2], [4.4, 7.4], [4.1, 7.2]] }] },
+];
+export const rivalPaint = id => RIVAL_PAINTS.find(p => p.id === id) ?? null;

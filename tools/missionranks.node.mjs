@@ -4,11 +4,12 @@
 //   sharp   every lock is a missile, the whole stick, every missile answered: S is for flying like this, or better
 //   fair    0.8 of the stick, a missile every 2.5 s at most, three missiles in four answered: an A on a good day
 //   slow    0.6 of the stick, a missile every 5 s, half of them answered: somebody's first week
-// usage: node tools/missionranks.node.mjs [level,level or all] [flights of each, default 4] [mission id,id: default all; or daily:14, the daily sortie of fourteen days]
+// usage: node tools/missionranks.node.mjs [level,level or all] [flights of each, default 4] [mission id,id: default all; or daily:14, the daily sortie of fourteen days; or rivals, the six duels]
 import * as THREE from 'three';
 import { Flight } from '../src/flight.js';
 import { Combat, PLAYER_TARGET } from '../src/combat.js';
 import { MISSIONS } from '../src/mission-data.js';
+import { DUELS } from '../src/mission-rivals.js';
 import { score, rank, clock, wrap } from '../src/mission-logic.js';
 import { buildIslands, heightAt, landBetween } from '../src/island-shape.js';
 
@@ -30,7 +31,7 @@ const world = { noise: null, cloudAt: () => 0, cloudBetween: deck, reset: false 
 const combat = new Combat({ jet: { far: {}, paint: { map: null, orm: null }, scene: new THREE.Scene() }, world, flight });
 combat.onEvent = (name, a, b, c) => emit(name, a, b, c);
 combat.setEnabled(false); 
-const kept = new Map([['missions', JSON.stringify(Object.fromEntries(MISSIONS.map(m => [m.id, { cleared: true, rank: 'C', score: 1 }])))]]);
+const kept = new Map([['missions', JSON.stringify(Object.fromEntries([...MISSIONS, ...DUELS].map(m => [m.id, { cleared: true, rank: 'C', score: 1 }])))]]);
 const isles = buildIslands(), G = (x, z) => heightAt(isles, x, z), said = [], toasts = [], ended = [], skies = [];
 Object.assign(game, {
   scenery: { islands: isles.map(s => ({ name: s.name, x: s.x, z: s.z })), base: { x: 36900, z: 27700, height: 30, heading: 0, island: 'Harrow' }, setSky(s) { skies.push(s); return true; }, prepareSky() {}, heightAt: G },
@@ -215,8 +216,8 @@ if (/^daily/.test(only?.[0] ?? '')) {
 const table = {};
 for (const level of levels) {
   combat.setLevel(level);
-  for (const m of MISSIONS) {
-    if (only && !only.includes(m.id)) continue;
+  for (const m of [...MISSIONS, ...DUELS]) {
+    if (only ? !only.includes(m.id) && !(m.rival && only.includes('rivals')) : m.rival) continue;
     let row = `${level.padEnd(6)} ${m.name.padEnd(14)}`;
     for (const k in SKILLS) {
       skill = SKILLS[k];

@@ -79,6 +79,8 @@ const answer = (done, total, complete, left, failed, far) => { P.done = done; P.
 export const OBJECTIVES = {
   destroyAll: (o, st) => answer(Math.min(st.kills, st.total), st.total, st.pending.length === 0 && (st.kills >= st.total || st.alive === 0)),
   destroy: (o, st) => answer(Math.min(st.kills, o.count), o.count, st.kills >= o.count),
+  // one against one: over when he is down (or gone). No count: missions.js shows his armour instead
+  duel: (o, st) => answer(0, 0, st.pending.length === 0 && !st.fresh && (st.kills >= st.total || st.alive === 0)),
   survive: (o, st) => answer(Math.min(o.seconds, Math.floor(st.time)), o.seconds, st.time >= o.seconds, Math.max(0, o.seconds - st.time)),
   // every bomber this phase sends has been dealt with: shot down, or through to what it was after (the count of
   // those through, and losing the mission by it, belong to the whole flight: see leak() below)
