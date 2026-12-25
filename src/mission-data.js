@@ -26,7 +26,7 @@
 //             lost), fire (one under fire) and hit (one hard hit); on a low run seen, beam, high, missed (a beam left in time) and
 //             ghost (won without being seen) }
 //   checkpoints   true: after a loss it may be taken up again at the last phase reached (see MissionRun)
-//   convoy    an escort's transports: { n, aircraft, from: { x, z }, to: { x, z }, speed, height, armour }: metres from
+//   convoy    an escort's transports: { n, aircraft, from: { x, z }, to: { x, z }, speed, height, armour, easy }: metres from
 //             the goal; they fly in a straight line (src/mission-convoy.js). Losing them all loses the mission.
 //   low       a low run: { chase: { a group, bearings, most } }: the ground targets sleep, post by post (`post` on each
 //             site), until that post's radar finds the jet (src/mission-low.js); each time, a `chase` flight is sent.
@@ -370,7 +370,7 @@ export const MISSIONS = [
     suits: { by: 'speed', text: 'Fast does well here: the flights come in far apart.' },
     lives: 4, ranks: { S: 15400, A: 13000, B: 10500 },
     goal: { island: 'Harrow', reach: 2600 },
-    convoy: { n: 3, aircraft: 'bw52', from: { x: -32500, z: -14500 }, to: { x: -3600, z: 700 }, speed: 160, height: 1500, armour: 230 },
+    convoy: { n: 3, aircraft: 'bw52', from: { x: -32500, z: -14500 }, to: { x: -3600, z: 700 }, speed: 160, height: 1500, armour: 270, easy: 230 },
     calls: { ward: 'm8Lost', fire: 'd8Fire', hit: 'd8Hit', win: 'm8Win' },
     phases: [
       {

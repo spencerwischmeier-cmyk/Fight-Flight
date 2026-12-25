@@ -66,10 +66,13 @@ out of reach with one lost (15,100 at most, gun kills apart).
 - *Who goes for them.* A group with `by: 'convoy'` is placed by the lead transport (`side` degrees right of the way it
   is going, `run` metres off) and hunts: `Convoy.update` keeps `e.prey` on the nearest transport until the player has
   a lock building on that jet or hits it; then it is the player's for sixteen seconds (`ROUSED`). The ace of the last part has no `by`: he comes for the player.
-- *Flown by the stand-ins.* The sharp one (fires on every lock): Easy 12,840 to 13,240 (A), Normal 15,800 to 16,800 (S), Hard
-  20,063 to 21,000 (S), nearly always with all three across. A slow one (half the stick, a missile every six or nine seconds)
-  wins on Easy with one to three across (B or C), on Normal about half the time with one or two (C), on Hard seldom. Left
-  alone all three are lost between 2:12 and 3:04. The levers are `convoy.armour` (230) and `ROUSED`. Nobody has flown it by hand.
+- *Flown by the stand-ins.* The sharp one (fires on every lock): Easy 13,040 to 13,240 (A), Normal 15,800 to 16,800 (S), Hard
+  20,375 to 21,000 (S), all three across. A slow one (half the stick, a missile every six or nine seconds), sixteen flights
+  a level: won 15 of 16 on Easy (two transports across as a rule), 13 on Normal (one or two), 9 on Hard (one). Left alone,
+  sixteen flights a level, all three transports were lost every time, on Normal as late as 3:21 of 3:24. The levers are
+  `convoy.armour` (270; `easy` 230), `ROUSED` (16 s) and `BOLD` (40 s: an enemy nobody has troubled for that long fires twice as
+  often). The armour is touchy: a missile takes about 29, so one hit more or less moves the slow pilot from 5 wins in 16 to 13.
+  Nobody has flown it by hand.
 
 ## The low run (Mission 9, round 9)
 

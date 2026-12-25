@@ -12,6 +12,8 @@ const SIDE = [0, -330, 330, -660], BACK = [0, 190, 190, 380];        // each one
 const LOOK = 2600;               // how far ahead along the line each steers for
 export const ROUSED = 16;        // seconds an enemy flight leaves the transports alone once the player has a lock on it or has hit it
 
+export const BOLD = 40;          // and seconds left alone after which it fires twice as often
+
 // Where along its line the convoy is, and where each of it belongs: sums only, so it can be tested in Node.
 export class Line {
   // data: { from: { x, z }, to: { x, z }, speed, height }; goal: where the mission is, in world metres
@@ -38,6 +40,8 @@ export class Convoy {
     this.total = data.n; this.hunters = [];
     this.facts = { alive: 0, total: data.n, along: 0, length: this.line.length, speed: data.speed };
     this._at = { x: 0, y: 0, z: 0 };
+    // (`easy`: a little less on Easy, where the enemy fires so seldom that some would get across with nobody there)
+    const most = combat.level?.id === 'easy' ? data.easy ?? data.armour : data.armour;
     const pilot = (f, dt) => this._fly(f, dt), L = this.line, P = flight.pos;
     for (let i = 0; i < data.n; i++) {
       if (was && !(was.hp[i] > 0)) { this.ships.push(null); continue; }
@@ -48,7 +52,7 @@ export class Convoy {
       // (a heavy's way of flying: no burner, slow to roll, and it does not bleed its speed off in a turn)
       f.k = { ...f.k, burner: false, brain: 'bomber', roll: 0.7, bank: 0.55 };
       f.pilot = pilot; f.number = i; f.name = NAMES[i]; f.tag = f.tagHit = null; f.after = 'none';
-      f.maxHp = data.armour; f.hp = was ? Math.max(was.hp[i], data.armour * 0.6) : data.armour;       // (from a checkpoint: patched up a little, so it is not lost to the first hit)
+      f.maxHp = most; f.hp = was ? Math.max(was.hp[i], most * 0.6) : most;       // (from a checkpoint: patched up a little, so it is not lost to the first hit)
       f.turn = 0.09; f.flareT = 0;
       L.place(i, 0, this._at);
       f.pos.set(P.x + wrap(this._at.x - P.x), this._at.y, P.z + wrap(this._at.z - P.z));
@@ -89,14 +93,17 @@ export class Convoy {
     for (let i = this.hunters.length - 1; i >= 0; i--) {
       const h = this.hunters[i], e = h.e;
       if (!e.alive || e.hp > h.hp) { this.hunters.splice(i, 1); continue; }        // (gone, or its place in the fight given to another)
-      if (e.hp < h.hp || (c.target === e && c.lock > 0.5)) { h.hp = e.hp; h.roused = ROUSED; if (e.prey) { e.prey = null; e.preyT = 0; } }
+      if (e.hp < h.hp || (c.target === e && c.lock > 0.5)) { h.hp = e.hp; h.roused = ROUSED; h.free = 0; if (e.prey) { e.prey = null; e.preyT = 0; } }
       if ((h.roused -= dt) > 0) continue;
       let best = null, bd = Infinity;
       for (const f of this.ships) if (f?.alive && f.pilot) { const d = f.pos.distanceToSquared(e.pos); if (d < bd) { bd = d; best = f; } }
       if (best) { e.prey = best; e.preyT = 1; }
+      // (one that nobody has troubled for a while settles down to it and fires twice as often: an escort is never won
+      // by leaving the transports to their luck)
+      if ((h.free += dt) > BOLD) e.cooldown -= dt;
     }
   }
-  hunt(e) { this.hunters.push({ e, hp: e.hp, roused: 0 }); }
+  hunt(e) { this.hunters.push({ e, hp: e.hp, roused: 0, free: 0 }); }
 
   // How it stands, for a checkpoint.
   keep() { return { along: this.line.along, hp: this.ships.map(f => (f?.alive && f.pilot ? Math.max(1, f.hp) : 0)) }; }
