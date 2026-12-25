@@ -1,0 +1,152 @@
+// The governor: keeps the game at the screen's own pace by giving up looks a little at a time, cheapest first.
+//
+// It is told how long each frame took (from one frame's start to the next) and answers with a step on a ladder. Step 0
+// is everything; each step down costs the graphics chip less. It goes down at once when frames come late, and up again
+// only after a quiet spell; a step up that turned out too much is not tried again for a good while, and longer each
+// time, so it does not see-saw. Where it settled is remembered for the next flight.
+//
+// The screen's pace. A phone draws 60 times a second (some 120; in Low Power Mode an iPhone gives a web page 30 and no
+// more, however little is asked of it). A frame can only ever be shown on one of the screen's beats, so a page that
+// needs 17 ms on a 60 a second screen gets 33: the governor cannot see how near the edge it is, only fall over it.
+// Hence the trial steps up, and hence `pace`: in Low Power Mode 33 ms is as good as it gets, and shrinking the picture
+// to chase 60 would only make it ugly. It learns the pace from frames in which nothing was drawn (idle: the pause
+// menu, the first moments of loading), or by finding that half the work did not shorten the frames at all.
+//
+// No page, no three.js: plain sums, checked in Node by tools/governortest.node.mjs. main.js puts the steps to work.
+
+// Every rung: `size` of the picture each way (1: as sharp as the setting allows), the clouds (`cloudScale`, `steps`,
+// `lightSteps`, `stride`: see world.js), `shadowEvery` how many frames one drawing of the shadows serves, and `cost`, a
+// rough guess at the chip's work beside step 0 (worked out from docs/SPEED.md's table, among the clouds).
+export const LADDER = [
+  { size: 1, cloudScale: 3, steps: 80, lightSteps: 5, stride: 1, shadowEvery: 1, cost: 1 },
+  { size: 1, cloudScale: 3, steps: 64, lightSteps: 4, stride: 1.25, shadowEvery: 2, cost: 0.86 },
+  { size: 1, cloudScale: 4, steps: 56, lightSteps: 4, stride: 1.4, shadowEvery: 2, cost: 0.7 },
+  { size: 0.91, cloudScale: 4, steps: 56, lightSteps: 4, stride: 1.55, shadowEvery: 2, cost: 0.58 },
+  { size: 0.82, cloudScale: 4, steps: 52, lightSteps: 4, stride: 1.65, shadowEvery: 2, cost: 0.47 },
+  { size: 0.74, cloudScale: 4, steps: 48, lightSteps: 3, stride: 1.8, shadowEvery: 2, cost: 0.37 },
+  { size: 0.66, cloudScale: 4, steps: 44, lightSteps: 3, stride: 1.9, shadowEvery: 3, cost: 0.29 },
+  { size: 0.58, cloudScale: 4, steps: 40, lightSteps: 3, stride: 2, shadowEvery: 3, cost: 0.22 },
+  { size: 0.5, cloudScale: 4, steps: 36, lightSteps: 2, stride: 2.2, shadowEvery: 3, cost: 0.16 },
+];
+// Where each choice of "Picture" may move, and where it begins when nothing is remembered. "Best looking" gives way
+// too, but only so far: a picture that cannot be played helps nobody.
+export const RANGES = { auto: { top: 0, low: 8, start: 2 }, best: { top: 0, low: 5, start: 0 }, smooth: { top: 4, low: 8, start: 4 } };
+
+const WINDOW = 24, WINDOW_MS = 400;          // a judgement is made on this many frames, or on this long when they are few
+const SETTLE = 8, SETTLE_MS = 350;           // frames not counted after a change (the change itself takes a moment), or this long when they are few
+const TRIAL_WINDOW = 10;                     // a step up is judged sooner: if it is too much it should not be seen for long
+const QUIET = 5000, QUIET_MAX = 20000;       // ms without a late frame before a step up is tried; after a failed one, longer
+const TRIAL = 4000;                          // a step up that brings late frames within this long has failed
+const BLOCK = 30000, BLOCK_MAX = 600000;     // and is then left alone this long, three times longer at each failure
+
+export class Governor {
+  constructor({ mode = 'auto', get = null, set = null } = {}) {
+    this.get = get; this.set = set;          // the device's memory, if there is any: get(key) and set(key, value)
+    this.pace = 1000 / 60;                   // ms between frames that count as "on time"
+    this.sure = false;                       // the pace was measured on empty frames, not guessed
+    this.fails = new Array(LADDER.length).fill(0); this.shut = new Array(LADDER.length).fill(0);
+    this.ms = new Float64Array(WINDOW); this.n = 0; this.sum = 0; this.skip = 30; this.skipMs = 0;
+    this.i = new Float64Array(24); this.in = 0;
+    this.clock = 0; this.quiet = 0; this.wait = QUIET; this.trial = 0; this.lateN = 0; this.since = 0;
+    this.from = -1; this.fromMs = 0;         // where the present slide down began, and how long frames were then
+    this.changes = 0;
+    this.setMode(mode);
+  }
+
+  setMode(mode) {
+    this.mode = RANGES[mode] ? mode : 'auto'; this.range = RANGES[this.mode];
+    const kept = parseInt(this.get?.('gov-' + this.mode) ?? '', 10);
+    this.step = Number.isFinite(kept) ? Math.min(this.range.low, Math.max(this.range.top, kept)) : this.range.start;
+    this.saved = this.step; this.from = -1; this.quiet = 0; this.trial = 0; this.wait = Number.isFinite(kept) ? QUIET * 2.5 : QUIET;      // (it settled there for a reason: no hurry to try more)
+    this.fails.fill(0); this.shut.fill(0); this._again();
+  }
+  get now() { return LADDER[this.step]; }
+
+  _again() { this.n = 0; this.sum = 0; this.lateN = 0; this.skip = Math.max(this.skip, SETTLE); this.skipMs = 0; }
+  _go(step) {
+    step = Math.min(this.range.low, Math.max(this.range.top, step));
+    if (step === this.step) return false;
+    this.step = step; this.changes++; this.quiet = 0; this.since = 0; this._again();
+    return true;
+  }
+  // Something that is not flying is on (a menu, a film's cut, a long stall): what is being timed starts afresh.
+  pause(frames = 20) { this.skip = frames; this._again(); }
+
+  // A frame in which nothing was drawn: how often the screen comes round when nothing holds it up.
+  idle(ms) {
+    if (ms > 60 || ms < 3) { this.in = 0; return; }
+    this.i[this.in++] = ms;
+    if (this.in < this.i.length) return;
+    this.in = 0;
+    this._pace(this.i.slice().sort());
+  }
+  // (at start-up there is only time for a few)
+  idleList(list) { if (list.length >= 5) this._pace(Float64Array.from(list).sort()); }
+  _pace(sorted) {
+    const mid = sorted[sorted.length >> 1];
+    this.sure = true;
+    this.pace = mid > 27 && mid < 40 ? 1000 / 30 : 1000 / 60;      // (a faster screen is held to 60 too: an even 60 beats an uneven 90)
+  }
+
+  // A frame of flying took `ms`. True when the step has changed.
+  frame(ms) {
+    this.clock += ms; this.since += ms;
+    if (this.skip > 0) { this.skip--; if ((this.skipMs += ms) > SETTLE_MS) this.skip = 0; return false; }
+    if (this.saved !== this.step && this.since > 8000) { this.saved = this.step; this.set?.('gov-' + this.mode, String(this.step)); }
+    this.ms[this.n++] = ms; this.sum += ms;
+    if (this.n < (this.trial > 0 ? TRIAL_WINDOW : WINDOW) && !(this.sum >= WINDOW_MS && this.n >= 8)) return false;
+    // one long frame in a window is a stall (something being got ready), not the pace: it is left out
+    const n = this.n, a = this.ms; let worst = 0, late = 0;
+    for (let i = 0; i < n; i++) if (a[i] > worst) worst = a[i];
+    const mean = (this.sum - worst) / (n - 1); let spread = 0;
+    for (let i = 0; i < n; i++) if (a[i] > this.pace * 1.4) late++;
+    for (let i = 0, left = false; i < n; i++) { if (!left && a[i] === worst) { left = true; continue; } spread = Math.max(spread, Math.abs(a[i] - mean)); }
+    if (late > 0) late--;
+    const took = this.sum, load = mean / this.pace;
+    this.n = 0; this.sum = 0; this.mean = mean;
+
+    // (guessed Low Power Mode, but here is a faster frame: it was not, or it has been turned off)
+    if (this.pace > 20 && mean < 26) { this.pace = 1000 / 60; this.from = -1; return false; }
+
+    this.lateN = late / n > 0.09 ? this.lateN + 1 : Math.max(0, this.lateN - 0.34);
+    if (load > 1.22 || this.lateN >= 3) {
+      if (this.trial > 0) {                   // a step up that did not hold: back, and not again for a while
+        const k = this.step; this.fails[k]++; this.shut[k] = this.clock + Math.min(BLOCK_MAX, BLOCK * 3 ** (this.fails[k] - 1));
+        this.wait = Math.min(QUIET_MAX, this.wait * 1.6); this.trial = 0;
+        return this._go(k + 1);
+      }
+      if (this.from < 0) { this.from = this.step; this.fromMs = mean; }
+      // half the work and not a moment quicker, every frame the same 33 ms: it is the screen that is slow
+      if (!this.sure && this.pace < 20 && mean > 31 && mean < 36 && spread < 3 && Math.abs(mean - this.fromMs) < 2 && (LADDER[this.step].cost / LADDER[this.from].cost < 0.5 || this.step === this.range.low)) {
+        this.pace = 1000 / 30; const back = this.from; this.from = -1;
+        return this._go(back);
+      }
+      return this._go(this.step + (load > 2.4 ? 3 : load > 1.55 ? 2 : 1));
+    }
+    this.quiet = late / n <= 0.05 ? this.quiet + took : 0;
+    if (this.quiet > 1500) this.from = -1;
+    if (this.trial > 0 && (this.trial -= took) <= 0) { this.fails[this.step] = 0; this.wait = QUIET; }
+    if (this.quiet < this.wait || this.trial > 0) return false;
+    const up = this.step - 1;
+    if (up < this.range.top || this.shut[up] > this.clock) return false;
+    if (this._go(up)) { this.trial = TRIAL; return true; }
+    return false;
+  }
+}
+
+// The clock the flying runs on. Frames are shown on the screen's even beats, but the times the browser reports for them
+// are whole milliseconds and wander by one or two: moved by those, everything trembles a little at speed. A frame that
+// lasted near enough one, two or three beats is taken to have lasted just that, and what that leaves over is paid back
+// a sliver at a time, so the clock never drifts from the real one.
+export class Beat {
+  constructor() { this.owed = 0; this.beat = 1000 / 60; }
+  smooth(ms) {
+    let best = ms;
+    for (let k = 1; k <= 3; k++) if (Math.abs(ms - k * this.beat) < 1.8) { best = k * this.beat; break; }
+    if (best === ms) for (const b of [1000 / 120, 1000 / 90]) if (Math.abs(ms - b) < 1.2) { best = b; break; }
+    this.owed += ms - best;
+    const pay = Math.max(-0.25, Math.min(0.25, this.owed * 0.1));
+    this.owed = Math.max(-20, Math.min(20, this.owed - pay));
+    return best + pay;
+  }
+}

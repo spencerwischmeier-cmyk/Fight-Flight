@@ -1354,8 +1354,9 @@ export class Jet {
     this.mats.lights.emissiveIntensity = 1.3 * dark;
     this.mats.pilot.emissiveIntensity = this.mats.seat.emissiveIntensity = dark;      // the instruments' glow on the pilot, seen through the glass after dark
     renderer.setRenderTarget(world.hdr);
-    renderer.clear(false, true, false);
-    renderer.render(this.scene, camera);
+    // (with the sky and sea in the scene the picture is wiped by the renderer itself, after the shadows: see World.makeBackdrop)
+    if (world.backdrop?.parent) renderer.autoClear = true; else renderer.clear(false, true, false);
+    try { renderer.render(this.scene, camera); } finally { renderer.autoClear = false; }
   }
 }
 

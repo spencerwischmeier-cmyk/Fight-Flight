@@ -1,0 +1,44 @@
+// The governor (src/governor.js) against made-up phones: a chip that needs so many ms at full looks, a screen with its
+// own beat (a frame is only ever shown on one), stalls, heat and Low Power Mode.
+import { Governor, Beat, LADDER } from '../src/governor.js';
+let bad = 0;
+const check = (what, ok, more = '') => { if (!ok) bad++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${what}${more !== '' ? '  (' + more + ')' : ''}`); };
+const store = () => { const m = new Map(); return { get: k => m.get(k), set: (k, v) => m.set(k, v), m }; };
+// a small repeatable roll of the dice
+const dice = (s = 5) => () => (s = (s * 16807) % 2147483647) / 2147483647;
+
+// fly `secs` seconds; need(step, t) is the chip's ms for a frame; beat the screen's ms. Gives what the player saw.
+function fly(g, secs, need, beat = 1000 / 60, extra = () => 0) {
+  const r = dice(); let t = 0, late = 0, n = 0, owe = 0, longest = 0, run = 0; const path = [[0, g.step]];
+  while (t < secs * 1000) {
+    const want = need(LADDER[g.step], t / 1000) * (0.96 + 0.08 * r()) + extra(t / 1000);
+    owe = Math.max(0, owe);
+    const ms = Math.max(1, Math.ceil((want - 0.3) / beat)) * beat;
+    t += ms; n++;
+    if (ms > g.pace * 1.4) { late++; run += ms; longest = Math.max(longest, run); } else run = 0;
+    if (g.frame(ms)) path.push([+(t / 1000).toFixed(1), g.step]);
+  }
+  return { late: late / n, path, longest, step: g.step, fps: n / secs };
+}
+const chip = full => s => 2 + full * s.cost;
+
+{ const g = new Governor(); const r = fly(g, 60, chip(9)); check('a fast phone climbs to full looks and stays', g.step === 0 && r.late < 0.01, `step ${g.step}, late ${(r.late * 100).toFixed(1)}%, ${r.path.length - 1} changes`); }
+{ const g = new Governor(); const r = fly(g, 120, chip(30)); const after = r.path.filter(p => p[0] > 40).length;
+  check('a middling phone finds a step that holds 60', 2 + 30 * LADDER[g.step].cost < 16.7, `step ${g.step}, ${r.fps.toFixed(1)} fps`);
+  check('...quickly: no more than 2 s of late frames at a stretch', r.longest < 2000, `${Math.round(r.longest)} ms`);
+  check('...and does not see-saw: few late frames, few changes once settled', r.late < 0.03 && after <= 6, `late ${(r.late * 100).toFixed(1)}%, ${after} changes after 40 s`); }
+{ const g = new Governor(); const r = fly(g, 60, chip(70)); check('a slow phone gets the cheap picture within 2 s', r.path.find(p => 2 + 70 * LADDER[p[1]].cost < 16.7)?.[0] < 2.5, JSON.stringify(r.path.slice(0, 5))); }
+{ const g = new Governor(); const r = fly(g, 90, (s, t) => 2 + (t > 30 ? 34 : 14) * s.cost); const down = r.path.find(p => p[0] > 30); check('heat: when the chip slows in mid flight it gives way within a second', down && down[0] < 31.2, JSON.stringify(r.path)); }
+{ const g = new Governor(); const r = fly(g, 60, chip(9), 1000 / 60, () => 0); const before = g.step; let changed = 0; for (let k = 0; k < 40; k++) { for (let i = 0; i < 50; i++) changed += g.frame(16.7) ? 1 : 0; changed += g.frame(180) ? 1 : 0; } check('a lone stall now and then changes nothing', changed === 0 && g.step === before && r, `${changed} changes`); }
+{ const g = new Governor(); fly(g, 3, chip(9), 1000 / 30); const s0 = g.step; const r = fly(g, 30, chip(9), 1000 / 30); check('Low Power Mode (30 a second) unannounced: the looks come back once it is found out', g.pace > 30 && g.step <= 2, `step ${s0} after 3 s, ${g.step} after 33 s, pace ${g.pace.toFixed(1)}`); check('...within a few seconds', r.path.filter(p => p[0] > 12).every((p, i, a) => i === 0 || p[1] <= a[i - 1][1]), JSON.stringify(r.path));
+  fly(g, 20, chip(9)); check('...and 60 is the aim again when it is turned off', g.pace < 20); }
+{ const g = new Governor(); g.idleList([33.4, 33.3, 33.2, 33.4, 33.3, 33.3]); const r = fly(g, 30, chip(9), 1000 / 30); check('Low Power Mode known from the start: nothing is given up', r.path.every(p => p[1] <= 2) && g.step === 0, JSON.stringify(r.path)); }
+{ const g = new Governor(); g.idleList([16.6, 16.7, 16.7, 16.6, 16.7]); fly(g, 60, chip(150)); check('a phone too slow for 60 is not taken for one in Low Power Mode when the pace was measured', g.pace < 20 && g.step === 8, `step ${g.step}`); }
+{ const g = new Governor(); const r = fly(g, 60, chip(8), 1000 / 120); check('a 120 a second screen: full looks at 60 or better', g.step === 0 && r.fps >= 60, `${r.fps.toFixed(0)} fps`); }
+{ const s = store(), g = new Governor(s); fly(g, 60, chip(30)); const kept = g.step, g2 = new Governor(s); check('where it settled is where the next flight begins', Math.abs(g2.step - kept) <= 1 && s.m.size === 1, `${kept} then ${g2.step}`); const r = fly(g2, 30, chip(30)); check('...with no slide at its start', r.longest < 700, `${Math.round(r.longest)} ms`); }
+{ const g = new Governor({ mode: 'best' }); fly(g, 60, chip(90)); check('"Best looking" gives way only so far', g.step === 5, `step ${g.step}`); const h = new Governor({ mode: 'smooth' }); fly(h, 60, chip(5)); check('"Smoothest" never climbs above its own top step', h.step === 4, `step ${h.step}`); }
+{ check('every step down is cheaper and no sharper than the one above', LADDER.every((s, i) => !i || (s.cost < LADDER[i - 1].cost && s.size <= LADDER[i - 1].size && s.steps <= LADDER[i - 1].steps))); }
+{ const b = new Beat(), r = dice(); let real = 0, given = 0, worst = 0, t = 0, was = 0; for (let i = 1; i < 6000; i++) { const at = Math.round(i * 1000 / 60 + (r() - 0.5)); const ms = at - was; was = at; real += ms; const d = b.smooth(ms); given += d; if (i > 50) worst = Math.max(worst, Math.abs(d - 1000 / 60)); t = Math.max(t, Math.abs(real - given)); } check('the clock: whole-millisecond times come out even', worst < 0.3, `${worst.toFixed(2)} ms off at most`); check('...and never leave the real time', t < 6, `${t.toFixed(1)} ms`); }
+{ const b = new Beat(); let g = 0; for (const ms of [16, 17, 33, 34, 50, 17, 16, 210]) g += b.smooth(ms); check('late frames still count for their full length', Math.abs(g - 393) < 6, g.toFixed(1)); }
+console.log(bad ? `${bad} checks FAILED` : 'all checks passed');
+process.exit(bad ? 1 : 0);
