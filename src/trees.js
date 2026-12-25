@@ -220,6 +220,7 @@ export class Trees {
     // (made ready ahead of being needed: at most one a frame, about a millisecond)
     for (const h of this.homes) if (h.stale) { const old = h.tex; h.tex = groundTexture(h.isl, h.shade?.().lit, h.fine ? 1 : this.step); h.stale = false; old?.dispose(); if (this.now === h) this.now = null; break; }
     this.mesh.visible = !!(home && home.tex); this.close.visible = this.mesh.visible && !smooth && c.y < 1700;
+    if (this.inside && home?.field) this.mesh.visible = this.close.visible = false;
     if (!this.mesh.visible) { if (!this.u.uGround.value) this._wear(this.homes[0]); return; }
     if (this.now !== home) this._wear(home);
     this.u.uEye.value.set(dx, dz);
@@ -232,8 +233,11 @@ export class Trees {
     this.u.uClose.value.set(dx + fx * near2, dz + fz * near2, this.close.visible ? (CLOSE.half - 1) * RINGS[0].step : 0);
     this.mesh.geometry.instanceCount = smooth ? Math.round(this.count * 0.6) : this.count;
   }
-  // the trees round the airfield are drawn by around.js: none of these there
-  stood(yes) { this.u.uStood.value = yes ? 1 : 0; }
+  // the trees round the airfield are drawn by around.js: none of these there, and none at all for whoever is well inside that country
+  stood(yes, c) {
+    const h = yes && this.homes.find(h => h.field); this.u.uStood.value = yes ? 1 : 0; this.inside = false;
+    if (h) { const x = near(c.x - h.isl.x) - h.field.x, z = near(c.z - h.isl.z) - h.field.y, u = x * h.field.z + z * h.field.w, v = z * h.field.z - x * h.field.w; this.inside = u > -900 && u < 1000 && v > -800 && v < 1000; }
+  }
   _wear(h) {
     if (!h?.tex) return;
     this.now = h; this.u.uGround.value = h.tex; this.u.uIsle.value.set(h.isl.x, h.isl.z); this.u.uTown.value.copy(h.uTown);

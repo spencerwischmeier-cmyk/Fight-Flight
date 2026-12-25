@@ -46,7 +46,10 @@ export const AROUND_ROCK = `
     if (uAround > 0.0) {
       vec2 nb = vec2(dot(Ng.xz, uBaseAt.zw), dot(Ng.xz, vec2(-uBaseAt.w, uBaseAt.z))); nb *= nb;      // (which way it faces, by the runway's own directions: the hill lies along it)
       float k2 = smoothstep(0.38, 0.62, nb.x / max(nb.x + nb.y, 1e-4)), up = vWorld.y * 1.2 + 0.10 * vBase.x + 0.06 * vBase.y + 7.0 * (mid - 0.5), l1 = far + 3.0, l2 = far + 5.0;
-      float big1 = mix(cliffAt(vec2(vBase.x, up) / 64.0, l1), cliffAt(vec2(vBase.y, up) / 64.0 + 0.37, l1), k2), small = mix(cliffAt(vec2(vBase.x, up) / 15.0 + 0.2, l2), cliffAt(vec2(vBase.y, up) / 15.0 + 0.6, l2), k2);
+      // (a look-up only where it counts: one way round on most faces, and the small one no further off than it can be told from grey)
+      float big1 = 0.0, small = 0.0;
+      if (k2 < 0.98) { big1 = (1.0 - k2) * cliffAt(vec2(vBase.x, up) / 64.0, l1); if (l2 < 6.5) small = (1.0 - k2) * cliffAt(vec2(vBase.x, up) / 15.0 + 0.2, l2); }
+      if (k2 > 0.02) { big1 += k2 * cliffAt(vec2(vBase.y, up) / 64.0 + 0.37, l1); if (l2 < 6.5) small += k2 * cliffAt(vec2(vBase.y, up) / 15.0 + 0.6, l2); }
       // (and once more very large: walls and terraces of twenty metres, with grass along them)
       float huge = cliffAt(vec2(mix(vBase.x, vBase.y, step(0.5, k2)) * 0.7, up * 1.1 + 14.0 * (big - 0.5)) / 270.0 + 0.13, far + 0.95);
       vec3 stone = mix(vec3(0.120, 0.110, 0.098), vec3(0.232, 0.212, 0.184), clamp(1.6 * (0.55 * strata + 0.45 * mid) - 0.2, 0.0, 1.0)) * (0.70 + 0.60 * big);
@@ -288,6 +291,7 @@ vec3 skyLut(vec3 d) {
 void main() {
   vec3 foot = aSpot.xyz; foot.xz = cameraPosition.xz + mod(foot.xz - cameraPosition.xz + 32768.0, 65536.0) - 32768.0;
   vec3 to = foot - cameraPosition; float dist = length(to), tall = aSpot.w * uFade, kind = floor(aLook.x + 0.5), own = aLook.y / 255.0;
+  { vec4 c = projectionMatrix * viewMatrix * vec4(foot, 1.0); if (dist > 90.0 && (c.w < 0.0 || abs(c.x) > 1.06 * c.w + 40.0)) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; } }      // (not in the picture: nothing to work out)
   vec3 in1 = to / dist, right = normalize(vec3(-in1.z, 0.0, in1.x) + 1e-5);
   // it stands upright, and leans back a little for whoever looks down on it, so that from above it is a crown and not a line
   vec3 up = normalize(mix(vec3(0.0, 1.0, 0.0), cross(right, in1), 0.72 * smoothstep(0.15, 0.85, -in1.y)));
@@ -383,7 +387,7 @@ export class Around {
     const on = this.ready && !smooth; this.share = on ? Math.min(1, this.share + dt / 1.5) : 0; this.u.uAround.value = this.share;
     const k = on ? 1 - step01(700, 1050, c.y) : 0, seen = k > 0.02 && d < SEEN && (d < 1900 || x * look.x + z * look.z + 1900 > 0);
     this.uFade.value = k * this.share; this.stand.visible = seen; this.stones.visible = seen && d < 2600;
-    return k > 0.5 && d < SEEN;
+    return k > 0.5 && this.share > 0.5 && d < SEEN;
   }
 }
 // light and dark of a square picture about their own average

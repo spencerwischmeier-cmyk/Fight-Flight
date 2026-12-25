@@ -185,6 +185,9 @@ ${AROUND_LEAN}#endif
     strata = textureLod(uNoise, vec2((p.x + p.y) / 1300.0, vWorld.y / 52.0), far + 2.3).r;      // uneven layers across a rock face
     float k = smoothstep(0.35, 0.65, Ng.x * Ng.x / max(Ng.x * Ng.x + Ng.z * Ng.z, 1e-4));
     float lie = vWorld.y + 0.17 * p.x + 0.23 * p.y;              // (the beds dip a little)
+#ifdef BASE
+    if (uAround < 1.0)                                        // (around.js has rock of its own there)
+#endif
     face = mix(textureLod(uCover, vec2(p.x, lie) / 74.0, far + 1.79).b, textureLod(uCover, vec2(p.y, lie) / 74.0 + 0.41, far + 1.79).b, k) - 0.505;
     rock *= (0.66 + 0.68 * strata) * (1.0 + 2.1 * face);
 #ifdef BASE
@@ -930,7 +933,7 @@ export function install() {
     if (!close) return;
     const c = camera.position, x = wrap(spot.x - c.x), z = wrap(spot.z - c.z), d = Math.hypot(x, z);
     if (d < 11000) (!close.ready ? close.tasks : close.yard.length ? close.yard : around.tasks).shift()?.();
-    camera.getWorldDirection(look3); trees?.stood(around.see(c, d, x, z, look3, world.qualityName === 'smooth'));
+    camera.getWorldDirection(look3); trees?.stood(around.see(c, d, x, z, look3, world.qualityName === 'smooth'), c);
     camera.getWorldDirection(look3);
     const near = close.ready && d < (world.qualityName === 'smooth' ? 1400 : FIELD_NEAR) && c.y < spot.height + 1500;
     close.mesh.visible = near && (d < 900 || x * look3.x - c.y * look3.y + z * look3.z + 700 > 0);
