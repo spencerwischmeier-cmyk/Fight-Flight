@@ -423,6 +423,12 @@ export class Hud {
     M.word = word;
   }
 
+  // How bright it is behind the words, told to the page: its own words get the same edge (index.html).
+  lit() {
+    const lit = this.glare ? this.glare.level : 0, B = globalThis.document?.body;
+    if (this._lit !== lit && B?.dataset) { this._lit = lit; B.dataset.glare = lit; }
+  }
+
   // Is this place under the thumb's buttons? (They are away while a controller is in use: main.js puts `pad` on the page.)
   thumbs(x, y) { return !this.padded && x > this.w - 270 && y > this.h - (this.h > this.w ? 210 : 226); }
 
@@ -689,8 +695,7 @@ export class Hud {
     const hull = Math.min(1, (P.damage ?? 0) / 100);
     if (this._hull !== hull) { this._hull = hull; D.getElementById('s-hull')?.style?.setProperty?.('--f', hull.toFixed(2)); }
     if (this._up !== glass) { this._up = glass; D.body.classList.toggle('on-glass', glass); }
-    const lit = this.glare ? this.glare.level : 0;
-    if (this._lit !== lit && D.body.dataset) { this._lit = lit; D.body.dataset.glare = lit; }          // (index.html: the page's words get the same edge)
+    this.lit();
     if (this._wait !== warn) { this._wait = warn; D.body.classList.toggle('warned', warn); }
   }
 

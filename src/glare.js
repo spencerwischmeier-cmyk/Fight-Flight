@@ -6,6 +6,7 @@
 // about every tenth of a second, by turns: four of them, where the words are. The answer is one of four steps, 0 to 3; it
 // goes up quickly and comes down slowly, and the page is touched only when it changes.
 import * as THREE from 'three';
+import { on } from './game.js';
 
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const LUMA = c => c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722;
@@ -38,6 +39,8 @@ export function inkFor(level) {
 export class Glare {
   constructor(game) {
     this.game = game; this.level = 0; this.bright = [0, 0, 0, 0]; this.i = 0; this.t = 0; this.low = 0; this.fixed = null;
+    // (while a landing is flown the display is not drawn, and the landing's own signs and words want the same edge)
+    on('camera', camera => { if (!game.landing?.on || !game.hud) return; inkFor(this.look(camera, performance.now() / 1000)); game.hud.lit(); });
     this._d = new THREE.Vector3(); this._o = [0, 0, 0]; this._l = [0, 0, 0];
   }
 

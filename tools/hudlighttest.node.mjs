@@ -89,4 +89,9 @@ combat.missiles = [];
   hud.glare = { look: () => 3, level: 3 }; look(false); const dark = ctx.edge.join(); hud.glare = { look: () => 0, level: 0 }; look(false); const soft = ctx.edge.join();
   check('on white the edge is darker and wider, and back again', dark !== soft && /0\.88/.test(dark) && /0\.5\)/.test(soft), `${dark} ${soft}`);
 }
+{ // a landing in sea mist: nobody draws the display, and the signs' edge still goes dark
+  let told = 0; atmo.use('mist', skies.mist); expo.value = gradeFor('mist').exposure; world.c = 1; gl.fixed = null; gl.level = 0; gl.t = 0; lit.hud = { lit() { told++; } };
+  G.inkFor(0); emit('camera', cam); const before = G.EDGE; lit.landing = { on: true }; const real = performance.now, t = performance.now(); let k = 0; performance.now = () => t + 200 * ++k; for (let i = 0; i < 12; i++) emit('camera', cam); performance.now = real;
+  check('landing in mist: the signs get the dark edge too, and only while landing', before !== G.EDGE && gl.level >= 2 && told === 12, `${gl.level} ${told}`);
+}
 console.log(bad ? `${bad} FAILED` : 'all passed'); process.exit(bad ? 1 : 0);
