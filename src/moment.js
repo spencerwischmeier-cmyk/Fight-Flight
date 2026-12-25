@@ -87,7 +87,7 @@ export class Moment {
     for (let i = 0; P && i < P.length; i++) { const p = P[i]; if (p.alive && p.kind === 'flare') { const t = p.age / p.life, k = FLARE * (1 - t * t); this._try(p.pos, 6, k, k * 0.86, k * 0.62, eye); } }
     for (const m of C.missiles ?? []) if (m.alive && m.lit && m.shape !== 'bomb') {
       const t = now - (m.litAt ?? -9), k = MOTOR * (1 + 1.4 * Math.max(0, 1 - t / 0.25)); if (t < 0 || m.pos.distanceToSquared(eye) > 250000) continue;
-      this._try(_v.copy(m.pos).addScaledVector(m.dir, -2.6), 1.5, k, k * 0.72, k * 0.45, eye);
+      this._try(_v.copy(m.pos).addScaledVector(m.dir, -2.6), 1.5, k, k * 0.58, k * 0.28, eye);
     }
   }
 

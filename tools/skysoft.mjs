@@ -45,7 +45,7 @@ int main(int argc, char **argv) {
     float v[4] = { 0, 0, 0, 0 }; Tex *t = nullptr; std::string N = n;
     if (ty[0] == 't') { fscanf(p, "%511s", str); t = load(str); } else if (ty[0] == 's') fscanf(p, "%511s", str); else { int k = ty[0] - '0'; for (int i = 0; i < k; i++) fscanf(p, "%f", v + i); }
     if (!strcmp(ns, "cloud")) cloud::set(N, v, t); else if (!strcmp(ns, "back")) back::set(N, v, t); else if (!strcmp(ns, "fin")) fin::set(N, v, t);
-    else { if (N == "w") w = v[0]; if (N == "h") h = v[0]; if (N == "scale") cs = v[0]; if (N == "frames") frames = v[0]; if (N == "out") out = str; }
+    else { if (N == "w") w = v[0]; if (N == "h") h = v[0]; if (N == "scale") cs = v[0]; if (N == "frames") frames = v[0]; if (N == "expo") expo = v[0]; if (N == "out") out = str; }
   }
   int cw = w / cs, ch = h / cs; Tex ct; ct.w = cw; ct.h = ch; ct.clampEdge = true; ct.mip.push_back(std::vector<vec4>((size_t)cw * ch, V4(0)));
   auto t0 = std::chrono::steady_clock::now(); READS = 0;
@@ -106,7 +106,7 @@ for (const v of views) {
   for (const k in v.moment ?? {}) { MOMENT[k].value.fromArray(v.moment[k]); if (v.near && /uMo[AB]$/.test(k)) for (const c of 'xyz') MOMENT[k].value[c] += cam.position[c]; }      // (`moment`: fires and lightning, src/moment.js: { uMoA: [x, y, z, size], uMoAc: [r, g, b], ... }; `near: 1` counts the places from the camera)
   world.render(cam, v.t ?? 10, 0);
   const out = path.resolve(v.out ?? 'shots/soft/view.png'), ppm = out.replace(/\.\w+$/, '.ppm'), job = path.join(dir, 'job-' + process.pid);
-  fs.writeFileSync(job, [`run w 1 ${w}`, `run h 1 ${h}`, `run scale 1 ${v.scale ?? (v.q ? world.q.cloudScale : 3)}`, `run frames 1 ${v.frames ?? 6}`, `run out s ${ppm}`, wrapU('cloud', world.cloudPass.u, names.cloud), wrapU('back', world.bgPass.u, names.back), wrapU('fin', gradeU(name), names.fin)].join('\n') + '\n');
+  fs.writeFileSync(job, [`run w 1 ${w}`, `run h 1 ${h}`, `run scale 1 ${v.scale ?? (v.q ? world.q.cloudScale : 3)}`, `run frames 1 ${v.frames ?? 6}`, `run expo 1 ${v.exp ?? gradeFor(name).exposure}`, `run out s ${ppm}`, wrapU('cloud', world.cloudPass.u, names.cloud), wrapU('back', world.bgPass.u, names.back), wrapU('fin', gradeU(name), names.fin)].join('\n') + '\n');
   const r = spawnSync('nice', [exe, job], { encoding: 'utf8' }); process.stdout.write(r.stdout + r.stderr); if (r.status) console.log('stopped', r.status, r.signal);
   spawnSync('python3', ['-c', 'import sys;from PIL import Image;import os;Image.open(sys.argv[1]).save(sys.argv[2]);os.remove(sys.argv[1])', ppm, out]);
 }

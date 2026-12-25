@@ -291,7 +291,7 @@ function withPetals(m, U) {
           vPipe = vec2(-dot(normal.xy, position.xy - ax.xy), smoothstep(ax.z + 0.1, ax.z - 1.9, position.z)); }`);
     // the inside of a pipe sees no sky: dark, darker the deeper, and lit by its own heat (uHot.x how hot the metal
     // is, uHot.y how bright the fire in it burns now)
-    sh.fragmentShader = sh.fragmentShader
+    sh.fragmentShader = sh.fragmentShader.replace('(0.12 * metalnessFactor)', '(0.3 * metalnessFactor)')      // (METAL_LIGHT: the roughest metal there is on an aircraft)
       .replace('#include <common>', '#include <common>\nvarying vec2 vPipe; uniform vec2 uHot;')
       .replace('#include <opaque_fragment>', `if ((vPipe.x > 0.0) == gl_FrontFacing) {
         outgoingLight *= mix(0.45, 0.05, vPipe.y);
@@ -744,6 +744,8 @@ function withSlits(m) {
 function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0, 0.86, -4.8) }, hurt = { value: 0 }, day = { value: new THREE.Vector2(1, 1) }, grain = { value: null }, soak = { value: 0 }) {
   // (`own`: takes its envMapIntensity as its own share of the surroundings' light, see withVeil)
   const own = m => { m.userData.shine = true; m.userData.day = day; return veil(m); };
+  // (the petals' picture is painted as dark as rubber, where burnt metal gives back some 6 to 20 parts in a hundred: lifted here, all of it alike)
+  const burnt = new THREE.Color().setRGB(2.8, 2.75, 2.8);
   const look = glassLook();                                  // (both kinds of glass share one coating)
   const skin = withScorch(own(new THREE.MeshStandardMaterial({
     map: paint.map, roughnessMap: paint.orm, metalnessMap: paint.orm, normalMap: paint.normal,
@@ -758,7 +760,7 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
     dark: withSlits(veil(new THREE.MeshStandardMaterial({ color: 0x0d0e10, metalness: 0.55, roughness: 0.4 }))),
     // the canopy: glass you see into. One for an aircraft that brings its own frame, one with a frame painted on.
     canopy: makeGlass(veil, null, look), canopyFramed: makeGlass(veil, paintCanopy(), look),
-    nozzles: withPetals(own(new THREE.MeshStandardMaterial({ map: paintNozzle(), color: 0xffffff, metalness: 0.9, roughness: 0.48, side: THREE.DoubleSide })), petals),
+    nozzles: withPetals(own(new THREE.MeshStandardMaterial({ map: paintNozzle(), color: burnt, metalness: 0.9, roughness: 0.48, side: THREE.DoubleSide })), petals),
     bores: withPetals(own(new THREE.MeshStandardMaterial({ color: 0x1b1614, metalness: 0.2, roughness: 0.9, envMapIntensity: 0.3 })), petals),
     // under the glass: the canopy's frame, the seat, and a pilot in a pale helmet
     frame: own(new THREE.MeshStandardMaterial({ color: 0x121417, metalness: 0, roughness: 0.82, envMapIntensity: 0.6 })),      // (dark and matt, so the glass is the bright thing)

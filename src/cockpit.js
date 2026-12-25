@@ -533,8 +533,8 @@ export class Cockpit {
   }
   // tell the materials where the screens stand: they light the cockpit and are mirrored in the glass
   _screensAt(seat) {
-    if (seat) { const S = seat.screens ?? {}; placeScreens(this.look, [S.radar, S.attitude, S.status], this._eye, seat.dials); return; }
-    const z = WELL.z0 + 0.007;
+    if (seat) { const S = seat.screens ?? {}; placeScreens(this.look, [S.radar, S.attitude, S.status], this._eye, seat.dials); this.flood.color.setRGB(...(S.radar || S.attitude || S.status ? [0.72, 1, 0.86] : [1, 0.8, 0.56])); return; }      // (old cockpits have warm lamps)
+    const z = WELL.z0 + 0.007; this.flood?.color.setRGB(0.72, 1, 0.86);
     placeScreens(this.look, [LEFT, MID, RIGHT].map(([x0, x1, y0, y1]) => [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]]), EYE);
   }
   _faceMat(kind) {
