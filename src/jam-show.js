@@ -7,7 +7,6 @@ import { on } from './game.js';
 const AMBER = '#ffb347', EDGE = 'rgba(8,12,18,0.75)', INK = 'rgba(246,236,218,0.9)';
 const FONT = '600 11px "Saira", system-ui, sans-serif';
 const WEDGE = 0.5;                       // half as wide as this, either side of it (radians)
-const RANGE = 9000;                      // the radar's own (src/hud.js)
 export const JAMMED = 'JAMMED', FIRST = 'JAMMER: HIT THIS FIRST';
 
 // the dots of noise: the same scatter turned to a new place ten times a second, so nothing is made while it plays
@@ -48,7 +47,9 @@ export function installJam(game, { label, radio }) {
       const r = 14 + (combat.now * 14) % 12;
       g.strokeStyle = AMBER; g.lineWidth = 1.5;
       g.beginPath(); g.arc(p.x, p.y, r, -0.7, 0.7); g.moveTo(p.x - r * 0.765, p.y + r * 0.644); g.arc(p.x, p.y, r, Math.PI - 0.7, Math.PI + 0.7); g.stroke();
-      g.fillStyle = AMBER; label(g, J !== t || combat.now - told < 10 ? FIRST : 'JAMMER', p.x, p.y - 32);
+      g.fillStyle = AMBER;       // (over it, or under it where a warning or the chosen target's own words are; short when neither has room for the long one)
+      const long = J !== t || combat.now - told < 10, up = hud.room?.(p.x, p.y - 32, long ? 140 : 50, 14) ?? true;
+      if (up || hud.room(p.x, p.y + 32, long ? 140 : 50, 14)) label(g, long ? FIRST : 'JAMMER', p.x, p.y + (up ? -32 : 32)); else if (!hud.word) label(g, 'JAMMER', p.x, p.y - 32);
     } else {
       // out of the picture: an arrow round the middle, with how far off it is
       const f = game.flight, dx = J.pos.x - f.pos.x, dy = J.pos.y - f.pos.y, dz = J.pos.z - f.pos.z;
@@ -60,9 +61,9 @@ export function installJam(game, { label, radio }) {
       if (km !== lineAt) { lineAt = km; line = `JAMMER ${(km / 10).toFixed(1)} KM`; }          // (the words are made when they change, not every frame)
       label(g, line, Math.min(w - 52, Math.max(52, ax)), ay + (s > 0.5 ? -20 : 20));
     }
-    // the radar (laid out as hud.js lays it out; from the pilot's seat it is a screen in the cockpit, and not drawn here)
-    if (hud.view !== 'cockpit') {
-      const rr = Math.min(42, h * 0.11), tall = h > w, rx = tall ? w - rr - 18 : w / 2, ry = tall ? 92 + rr : h - rr - 16, f = game.flight;
+    // the radar (where hud.js says it is and as far as it reaches; from the pilot's seat it is a screen in the cockpit, and not drawn here)
+    if (hud.view !== 'cockpit' && !hud.mapUp) {
+      const { x: rx, y: ry, r: rr, range: RANGE } = hud.radar, f = game.flight;
       const fx = -Math.sin(f.heading), fz = -Math.cos(f.heading), dx = J.pos.x - f.pos.x, dz = J.pos.z - f.pos.z;
       const jx = (dx * -fz + dz * fx) / RANGE, jy = -(dx * fx + dz * fz) / RANGE, a = Math.atan2(jy, jx), far = Math.min(0.94, Math.hypot(jx, jy));
       g.beginPath(); g.moveTo(rx, ry); g.arc(rx, ry, rr - 1, a - WEDGE, a + WEDGE); g.closePath();

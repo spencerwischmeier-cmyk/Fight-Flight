@@ -395,13 +395,13 @@ function lowTick(dt) {
 // The rings on the round radar at the foot of the display: how close each radar that is still asleep can see a jet
 // flying low. (Laid out as src/arsenal.js does it for friends; nothing is drawn from the cockpit, which has its own.)
 function drawBeams(hud) {
-  if (!watch || !run || run.over || hud.view === 'cockpit') return;
+  if (!watch || !run || run.over || hud.view === 'cockpit' || hud.mapUp) return;
   const g = hud.g, w = hud.w, h = hud.h, fl = game.flight;
   const rr = Math.min(42, h * 0.11), tall = h > w, rx = tall ? w - rr - 18 : w / 2, ry = tall ? 92 + rr : h - rr - 16;
-  const fx = -Math.sin(fl.heading), fz = -Math.cos(fl.heading), s = rr / 9000;
+  const fx = -Math.sin(fl.heading), fz = -Math.cos(fl.heading), reach = hud.radar?.range ?? 9000, s = rr / reach;
   let any = false;
   for (const r of dishes) {
-    if (!r.live || Math.hypot(r.x, r.z) > 9000 + BEAM.reach) continue;
+    if (!r.live || Math.hypot(r.x, r.z) > reach + BEAM.reach) continue;
     if (!any) { any = true; g.save(); g.beginPath(); g.arc(rx, ry, rr, 0, 7); g.clip(); }
     const x = rx + (r.x * -fz + r.z * fx) * s, y = ry - (r.x * fx + r.z * fz) * s;
     g.beginPath(); g.arc(x, y, BEAM.reach * s, 0, 7);

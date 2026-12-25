@@ -197,7 +197,9 @@ export class Controls {
       edge(1, this.on.missile);     // circle
       edge(2, this.on.flare);       // square
       edge(12, this.on.camera);     // d-pad up
-      edge(13, this.on.hud);        // d-pad down
+      // d-pad down: a press shows or hides the readouts (on letting go); held, it is the big map while it is held (src/bigmap.js)
+      if (down(13)) { const was = this._map ?? 0; this._map = was + dt; if (was <= 0.25 && this._map > 0.25) this.on.map?.(true); }
+      else { if (this._map > 0.25) this.on.map?.(false); else if (this._map > 0) this.on.hud?.(); this._map = 0; }
       edge(9, this.on.pause);       // options
       edge(15, this.on.weapon);     // d-pad right: missile or special weapon
       edge(14, this.on.swap);       // d-pad left: carry the next special weapon

@@ -1,0 +1,56 @@
+// The worst moments of a fight, staged for a look at the display: used in the real page (tools/hudlook.mjs chrome) and in
+// plain Node (tools/hudlook.mjs). Each is given `s`: { combat, flight, hud, local(right, up, ahead), radio, toast, goal,
+// player } and puts the enemies, words and missiles where they were at the worst of it. The player has not moved.
+const DEG = Math.PI / 180;
+export const PLACE = { pos: [25600, 2600, 38400], hdg: -20 };
+
+// a jet of a kind at a place, flying `turn` degrees off the player's own heading
+function put(s, kind, at, turn = 180, more = {}) {
+  const [e] = s.combat.spawn(1, { kind, hold: 0 });
+  if (!e) return null;
+  e.pos.copy(s.local(...at)); e.fwd.copy(s.flight.forward).applyAxisAngle(s.up, turn * DEG); e.vel.copy(e.fwd).multiplyScalar(e.speed); e.dist = e.pos.distanceTo(s.flight.pos);
+  return Object.assign(e, more);
+}
+const missile = (s, at, speed = 700) => s.combat._launch(s.local(...at), s.flight.pos.clone().sub(s.local(...at)).normalize(), speed, s.player, false);
+const choose = (s, e, lock) => { s.combat.target = e; s.combat.lock = lock; s.combat.locked = lock >= 1; };
+
+export const SCENES = {
+  // a wave of eight with a jammer and a gunship, a friend in among them, one of them locked, a missile on its way in
+  wave(s) {
+    const t = put(s, 'fighter', [120, 60, 1500], 160);
+    put(s, 'fighter', [260, 120, 1700], 150); put(s, 'fighter', [-300, 40, 2300], 200); put(s, 'ace', [380, -90, 1900], 90); put(s, 'heavy', [-700, 200, 4200], 170);
+    s.combat.jammer = put(s, 'jammer', [500, 420, 5200], 180); put(s, 'gunship', [-250, -420, 2600], 80); put(s, 'fighter', [-2500, 100, -900]); put(s, 'drone', [1900, 300, -2600]);
+    s.friend?.([-520, 140, 1500]);
+    choose(s, t, 1); missile(s, [-900, 200, -1100]);
+    s.goal('Clear the sky over the relay', '4 of 9'); s.toast('Destroyed', 'good');
+    s.radio('enemy', 'Quartet 16', 'He is on me, I cannot shake him. Somebody get him off my tail!');
+  },
+  // the Nightwharf across the bows, its escorts about it, one part chosen
+  fortress(s) {
+    const p = s.local(200, 80, 3300);
+    s.combat.spawnFortress({ x: p.x, y: p.y, z: p.z, heading: 95, calm: true, radio: false });
+    put(s, 'fighter', [-500, 260, 2400], 120); put(s, 'fighter', [700, 200, 2700], 200); put(s, 'drone', [-300, -150, 1900]); put(s, 'drone', [150, 330, 2100]);
+    s.after = () => choose(s, s.combat.fortress.slots.find(e => e.alive && e.on) ?? null, 0.6);
+    s.goal('Break the Nightwharf', '3 of 8 engines');
+    s.radio('awacs', 'Sundial', 'Two engines down on her port side. Keep at them, Ember One, she is losing height.');
+  },
+  // mission 8's transports with raiders among them
+  convoy(s) {
+    for (const [at, i] of [[[-160, -30, 700], 0], [[60, 10, 950], 1], [[260, 30, 1200], 2], [[-60, 60, 1500], 3]]) s.friend?.(at, 'transport', i);
+    const t = put(s, 'fighter', [90, 90, 1900], 20); put(s, 'fighter', [-420, 160, 2100], 60); put(s, 'heavy', [900, 120, 3900], 200); put(s, 'fighter', [-1500, 0, 600]);
+    choose(s, t, 0.5);
+    s.goal('Bring the transports home', '4 of 4'); s.toast('Lantern 2 is hit: heading home', 'info');
+    s.radio('wing', 'Lantern 2', 'We are losing the left engine. Stay close to us, please.');
+  },
+  // three sites and two ships low over the sea, a missile battery that has the player locked, and a missile from ahead
+  ground(s) {
+    const L = s.local, d = (x, z) => { const p = L(x, 0, z); return { x: p.x, z: p.z }; };
+    s.combat.spawnSites([{ kind: 'gun', ...d(-600, 4200) }, { kind: 'missile', ...d(300, 4700) }, { kind: 'radar', ...d(700, 5200) }, { kind: 'fuel', ...d(150, 5400) }]);
+    s.combat.spawnShips([{ kind: 'escort', ...d(-1500, 5000), heading: 30 }, { kind: 'cargo', ...d(-1900, 6000), heading: 30 }]);
+    put(s, 'fighter', [500, 300, 2600]);
+    const t = s.combat.enemies.find(e => e.alive && e.site && e.kind === 'missile'); choose(s, t, 0.3);
+    missile(s, [250, -300, 2300]); s.combat.player.damage = 68; s.combat.player.flares = 0;
+    s.goal('Knock out the radar post', '1 of 3'); s.toast('Missile battery destroyed', 'good');
+    s.radio('awacs', 'Sundial', 'Missile battery is up. Break across it.');
+  },
+};

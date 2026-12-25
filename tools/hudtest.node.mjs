@@ -23,7 +23,7 @@ const flight = { pos: new THREE.Vector3(0, 2000, 0), forward: new THREE.Vector3(
 const jet = (x, y, z, more = {}) => ({ alive: true, pos: new THREE.Vector3(x, y, z), vel: new THREE.Vector3(), fwd: new THREE.Vector3(0, 0, 1), kind: 'fighter', ...more });
 const fight = { player: { dead: false, vel: new THREE.Vector3() }, enemies: [], target: null, locked: false, lock: 0, targetHidden: false, aim: null, missiles: [], firing: false };
 const draw = () => { log.length = 0; hud.draw(fight, camera, flight, 1); return log; };
-const words = () => log.filter(c => c[0] === 'fillText').map(c => c[1]);
+const words = () => log.filter(c => c[0] === 'fillText' && !(c[1] === '3' || c[1] === '6' || c[1] === '12')).map(c => c[1]);          // (the radar's own reach, by its rim, is not one of the words looked for)
 
 // ---- twelve jets behind the player, one of them the chosen target
 fight.enemies = Array.from({ length: 12 }, (_, i) => jet((i - 6) * 300, 2000, 1500 + i * 400));
