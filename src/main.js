@@ -822,7 +822,7 @@ async function boot() {
   flight = new Flight();
   flight.crowded = (x, z) => crowded(combat?.enemies, x, z) || crowded(combat?.friends, x, z);
   jet = new Jet(renderer, world, atmo, chosen('jet'));
-  jet.sun.shadow.map = shadowPicture(jet.sun.shadow.mapSize);
+  if (params.has('leanshade')) jet.sun.shadow.map = shadowPicture(jet.sun.shadow.mapSize);      // (not looked at in a browser yet: ask for it with ?leanshade=1)
   jet.scene.add(world.makeBackdrop());          // the sky and the sea, drawn with the scene and behind it (src/world.js)
   renderer.setOpaqueSort(solidFirst);
   post.final.u.uProbe.value = jet.probeRT.texture;

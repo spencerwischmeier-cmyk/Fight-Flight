@@ -64,13 +64,13 @@ in plain Node, by the processor's own time (this machine is shared: never compar
 
 | a frame, this machine | round 11 | round 12 |
 |---|---|---|
-| the whole step and the layout | 0.69 to 0.73 ms | 0.41 to 0.48 ms |
+| the whole step and the layout | 0.49 to 0.73 ms | 0.34 to 0.48 ms (a third less, turn about) |
 | smoke trails (`rebuild`) | 144 to 152 us | 80 to 104 us |
 | the fight's own loop (`update` in `combat.js`) | 67 to 77 us | 36 to 39 us |
 | an enemy's turn (`_enemy`) | 48 us | 21 us |
 | rubbish | 42 KB | 25 KB |
 
-(Four runs of the new and three of the old, some turn about. What is left of the rubbish: enemies' flying 3.6 KB, the player's 2.8, trails 1.3, laying out the jets 1.1.)
+(Seven runs of the new and four of the old, some turn about, on a machine busy with other things. What is left of the rubbish: enemies' flying 3.6 KB, the player's 2.8, trails 1.3, laying out the jets 1.1.)
 
 - The smoke of missiles (`Ribbons.rebuild` in `src/effects.js`) was a quarter of it. Its sums are written out, and a trail that has lost its
   head and is more than 500 m off is laid out every second frame, beyond 1,500 m every third. `tools/smoketest.node.mjs` holds the result against one laid
@@ -78,6 +78,8 @@ in plain Node, by the processor's own time (this machine is shared: never compar
 - Objects of one kind should all have the same fields in the same order from the start: one added late (`e.droop ??= 0`) gives that object
   a shape of its own, and every function that meets it is thrown away and built again. A `Craft` has them all now. **A missile does not
   yet**: `bomb litAt quiet by armAt due slip fooled eta want` and `feltD` come late, and thirty missiles have four shapes.
+- Much of the rubbish counted here is V8's own: it puts a fraction handed from one function to another in a box, and an iPhone's engine does not. Objects,
+  lists and small functions made every frame are what counts there too; do not chase the rest.
 - What is left is spread thin (the enemies' thinking 100 millionths of a second, laying out the picture 120). Of a whole frame's script three.js handing
   over draws is by far the most: fewer draw calls are worth more than anything here.
 
@@ -105,7 +107,10 @@ What the browser itself keeps (its copies of the picture, compiled shaders, the 
   whose sheets are not ready wears one point of primer in its scheme's colour (`primer`, `_prime` in `src/jet.js`), the hangar keeps two sets, and when flying begins
   or the hangar shuts one is left (`_thin`). The price: going back to another aircraft in the hangar after a flight paints it again, about a second in primer.
 - **Clouds.** Each sky's map was kept three times over (two tables of 1 MB for the script, one for the picture). `cloudAt`, the ceiling and the rain read the
-  picture's bytes now. The 128x128x128 noise is kept by the script too (8 MB, all four numbers of a point are used).
+  picture's bytes now, and the tables are let go (`leanMap` in `src/textures.js`): whoever still asks a map for `cov` or `top` has them worked out from the bytes,
+  a thousandth of a second and 2 MB, once a map. So compare two maps by `data`, not by `cov`. The 128x128x128 noise is kept by the script too (8 MB, all four numbers of a point are used).
+- **The sun's shadow** needs only its depth, but three.js puts a picture of four bytes a point beside it (4 MB), cleared and written out with every shadow.
+  `shadowPicture` in `src/main.js` makes one of one byte, 3 MB less. **Off** until somebody has seen it draw: `?leanshade=1` turns it on.
 - **Sound** (the owner is SOUND): the 119 effects are 3 MB as sent and **59 MB decoded** at 48,000 a second; all of them are decoded at the first
   flight and stay. The voices are kept as sent (12 MB, nearly all fetched); decoded they would be 249. Music is played as it comes, not kept.
 - **Growth.** 162 flights through every mission, duel and free flight in Node: 1.6 KB a flight, which is the compiler settling; no list of the fight gets longer,
