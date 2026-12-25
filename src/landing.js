@@ -309,23 +309,25 @@ export function makeLanding(o) {
         g.globalAlpha = 1; g.font = FONT; g.fillStyle = INK; if (C2.y > 30 && C2.y < h * 0.8) hud._text(`${(d / 1000).toFixed(1)} km`, (C2.x + C3.x) / 2, Math.min(C2.y, C3.y) - 24);
       }
     }
-    // where it is going
-    HERE.copy(flight.pos).addScaledVector(flight.path, 4000); const p = hud._project(HERE, camera);
+    // where it is going: the very place the wheels would meet the ground
+    const down = -Math.sin(A.gam), reach = down > 0.001 ? Math.min(4000, Math.max(0, A.h) / down) : 4000;
+    HERE.copy(flight.pos).addScaledVector(flight.path, Math.max(40, reach)); if (reach < 4000) HERE.y = Math.max(W.y, HERE.y - A.stance.clear(A.pitch)); const p = hud._project(HERE, camera);
     if (p.on) hud._bird(p.x, p.y, 0.95, INK);
     // the two signs: height on the right, speed on the left
-    const cy = h * (tall ? 0.36 : 0.44), dx = tall ? w * 0.38 : Math.min(152, w * 0.2), off = A.off, fast = A.spd - A.ref;
+    let cy = h * (tall ? 0.36 : 0.44); const dx = tall ? w * 0.38 : Math.min(152, w * 0.2), off = A.off, fast = A.spd - A.ref;
     const high = A.h > (A.deck ? 3 : 14) && d > 0;
     if (A.deck) {
       // the ship's own way of saying it: a ball of light between green lamps, on the left of her deck
       if (high) {
         const seen = at(W.wires[1] - W.half, -A.half - 12, C0), x = clamp(seen ? C0.x - 54 : w / 2 - dx, tall ? 52 : 90, w / 2 - (tall ? 62 : 74)), y = clamp(seen ? C0.y : cy, h * 0.24, h * 0.62);
         ball(hud, x, y, clamp(off / 1.5, -1, 1), off > 0.5 ? 'Too high' : off < -0.5 ? 'Too low' : 'On the path', Math.abs(off) <= 0.5);
+        cy = y;
       }
     } else if (high) sign(hud, w / 2 + dx, cy, clamp(off / 1.6, -1, 1), off > 0.55 ? 'Too high' : off < -0.55 ? 'Too low' : 'On the path', Math.abs(off) <= 0.55, 1);
     sign(hud, w / 2 + (A.deck ? dx : -dx), cy, clamp(fast / 26, -1, 1), fast > 7 ? 'Too fast' : fast < -7 ? 'Too slow' : 'Good speed', Math.abs(fast) <= 7, A.deck ? 1 : -1);
     // one line of help
-    const wide = A.v / (A.half * 0.8), say = A.deck && d < 900 && A.since > 6 ? (off < -1.3 ? 'Too low. Power, nose up' : wide > 1 ? 'Come left' : wide < -1 ? 'Come right' : off > 1.6 ? 'Nose down a little' : fast < -12 ? 'More throttle' : d < 330 ? 'Keep it coming' : '') : A.h < 16 && d < 420 ? (A.gam < flare(A.h) - 0.5 * DEG ? 'Ease the nose up' : 'Hold it there') : A.since < 6 ? tip || 'Fly through the rings' : fast < -12 ? 'More throttle' : off < -1.5 ? 'Nose up a little' : off > 1.7 ? 'Nose down a little' : '';
-    if (say) { g.font = BIG; g.fillStyle = AMBER; hud._text(say, w / 2, h * (tall ? 0.6 : 0.7)); }
+    const wide = A.v / (A.half * 0.8), say = A.deck && d < 900 && A.since > 6 ? (off < -1.3 ? 'Too low. Power, nose up' : wide > 1 ? 'Come left' : wide < -1 ? 'Come right' : off < -0.7 ? 'Nose up a little' : off > 1.1 ? 'Nose down a little' : fast < -12 ? 'More throttle' : d < 330 ? 'Keep it coming' : '') : A.h < 16 && d < 420 ? (A.gam < flare(A.h) - 0.5 * DEG ? 'Ease the nose up' : 'Hold it there') : A.since < 6 ? tip || 'Fly through the rings' : fast < -12 ? 'More throttle' : off < -1.5 ? 'Nose up a little' : off > 1.7 ? 'Nose down a little' : '';
+    if (say) { g.font = BIG; g.fillStyle = AMBER; hud._text(say, w / 2, h * (A.deck ? (tall ? 0.36 : 0.27) : tall ? 0.6 : 0.7)); }
   };
   // five marks one over the other and a pointer beside them: in the middle is right
   function sign(hud, x, y, k, word, good, side) {
