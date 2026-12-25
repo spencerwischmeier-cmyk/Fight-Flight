@@ -35,7 +35,7 @@ const CSS = `
 #school kbd{min-width:18px;height:26px;padding:0 6px;box-sizing:border-box;display:grid;place-items:center;border:1.5px solid var(--ink);border-bottom-width:3px;border-radius:6px;font:600 12px var(--body)}
 #school button{flex:none;height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:rgba(10,15,22,.6);font-size:10px;letter-spacing:.1em;text-transform:uppercase;pointer-events:auto}
 .film #school,body.photo #school,body.killcam #school,body:not(.flying) #school{display:none}
-@media (max-width:760px) and (orientation:landscape){#school{left:calc(var(--gl) + 160px);right:calc(var(--gr) + 156px);gap:5px}#school .card{padding:0 9px;gap:7px}#school p{font-size:12px;white-space:normal;line-height:1.05}#school button{padding:0 8px;font-size:9px}}
+@media (max-width:760px) and (orientation:landscape){#school{left:calc(var(--gl) + 160px);right:calc(var(--gr) + 156px);gap:5px;justify-content:flex-end}#school .card{padding:0 9px;gap:7px}#school p{font-size:12px;white-space:normal;line-height:1.05}#school button{padding:0 8px;font-size:9px}}
 @media (orientation:portrait){#school{left:var(--gl);right:auto;top:calc(var(--gt) + 152px)}}
 /* (the heading gives the card its place: nobody steers by it here) */
 .school .read:nth-child(3){display:none}
