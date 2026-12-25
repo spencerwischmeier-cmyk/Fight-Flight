@@ -12,7 +12,7 @@ import { skyFade } from './sky-fade.js';
 import { makeSkyChange } from './sky-change.js';
 import { EnvMelt } from './sky-env.js';
 import { Hours, lateOf, keyOf } from './sky-hours.js';
-import { makeSkyClouds } from './sky-clouds.js';
+import { makeSkyClouds, cloudSteps } from './sky-clouds.js';
 import { Storm } from './storm.js';
 import { TOWNS, PAD, SEGS, STACK, FAR, COUNTRY_GLSL, frameOf, spotOf, roadSegments, buildTown, townLamps } from './town.js';
 import { Trees } from './trees.js';
@@ -817,7 +817,13 @@ export function install() {
     if (!skies[name]) return false;
     if (asked.has(name)) { if (mirrors) jobs.push(() => mirrorOf(name)); prepareLate(name); return true; }
     asked.add(name);
-    jobs.push(() => cloudsOf(name));
+    let slices = null;                                    // (its clouds, a slice a frame: in one go they were a tenth of a second)
+    const slice = () => {
+      if (cloudsFor.get(name) || !duskClouds) return;
+      const r = (slices ??= cloudSteps(skies[name].cloud, duskClouds, { data: world.noise.image.data, N: world.noise.image.width })).next();
+      if (r.done) cloudsFor.set(name, r.value); else jobs.unshift(slice);
+    };
+    jobs.push(slice);
     for (let k = 0; k < islands.length; k++) jobs.push(() => shadesOf(name, k));
     jobs.push(...atmo.pieces(name, skies[name]));
     if (mirrors) jobs.push(() => mirrorOf(name));
