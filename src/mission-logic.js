@@ -8,7 +8,8 @@ export const SHIP = { cargo: true, escort: true };       // the kinds that are s
 // Ground targets are scored apart from jets and ships (a missile site is not a missile kill): by what they are.
 export const TARGETS = { gun: 600, missile: 700, radar: 500, fuel: 400 };
 // (ward: each transport brought across, in an escort; seen: each time a radar gets a good look at the jet on a low
-// run, and unseen: the bonus for reaching the target without that happening once)
+// run, and unseen: the bonus for reaching the target without that happening once; being seen costs no more than twice,
+// or a first winner who flew all of it a little too high would go home with nothing)
 export const SCORE = { gun: 250, clear: 2000, second: 10, damage: 4, loss: 1000, leak: 750, ward: 1200, seen: 800, unseen: 1500, spared: 0.6 };       // (spared: the share of their points that jets are worth which were never called in, in Heavy Weather)
 // The words for whatever must not get through in a mission: bombers unless the mission says otherwise (`through`).
 const BOMBERS = { one: 'A bomber', many: 'bombers', row: 'Bombers through', why: 'Too many bombers got through' };
@@ -454,7 +455,7 @@ export function score(mission, t) {
   const quick = t.won && mission.par ? Math.max(0, Math.round(mission.par - t.time)) * SCORE.second : 0;
   const damage = -Math.round(t.damage) * SCORE.damage, losses = -t.losses * SCORE.loss, leaks = -(t.leaks ?? 0) * SCORE.leak;
   const ships = t.shipPoints ?? 0, sites = t.sitePoints ?? 0;
-  const across = (t.across ?? 0) * SCORE.ward, low = !!(mission.low || mission.cruiser), seen = low ? -(t.seen ?? 0) * SCORE.seen : 0, unseen = low && t.unseen ? SCORE.unseen : 0;
+  const across = (t.across ?? 0) * SCORE.ward, low = !!(mission.low || mission.cruiser), seen = low ? -Math.min(t.seen ?? 0, 2) * SCORE.seen : 0, unseen = low && t.unseen ? SCORE.unseen : 0;
   const sub = Math.max(0, t.killPoints + ships + sites + (t.partPoints ?? 0) + (t.sparePoints ?? 0) + gun + clear + quick + across + seen + unseen + damage + losses + leaks);
   const L = LEVELS[t.level] ?? LEVELS.normal, total = Math.round(sub * L.score);
   const rows = [

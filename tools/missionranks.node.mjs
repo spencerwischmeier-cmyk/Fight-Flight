@@ -4,6 +4,7 @@
 //   sharp   every lock is a missile, the whole stick, every missile answered: S is for flying like this, or better
 //   fair    0.8 of the stick, a missile every 2.5 s at most, three missiles in four answered: an A on a good day
 //   slow    0.6 of the stick, a missile every 5 s, half of them answered: somebody's first week
+//   FIRST=1 in front of it flies one pilot only, worse than the slow one: somebody's first hour
 // usage: node tools/missionranks.node.mjs [level,level or all] [flights of each, default 4] [mission id,id: default all; or daily:14, the daily sortie of fourteen days; or rivals, the six duels]
 import * as THREE from 'three';
 import { Flight } from '../src/flight.js';
@@ -65,6 +66,7 @@ function toward(p) {
 }
 const under = (reach = [0, 500, 1000, 1500, 2000]) => { const f = flight; let h = 0; for (const s of reach) h = Math.max(h, G(f.pos.x + f.forward.x * s, f.pos.z + f.forward.z * s)); return h; };
 const SKILLS = { sharp: { stick: 1, wait: 0, flare: 1 }, fair: { stick: 0.8, wait: 2.5, flare: 0.75 }, slow: { stick: 0.6, wait: 5, flare: 0.5 } };
+if (process.env.FIRST) for (const k in SKILLS) { if (k !== 'slow') delete SKILLS[k]; else SKILLS[k] = { stick: 0.45, wait: 8, flare: 0.25 }; }       // (FIRST=1: somebody's first hour, alone: half the stick, a missile every eight seconds, one warning in four answered)
 const why = {}; { const h = combat._hurt.bind(combat); combat._hurt = (n, w = 'hit') => { const was = combat.player.damage; h(n, w); if (process.env.PARTS === '2' && w === 'crash') console.log(`       crash ${Math.round(n)} in part ${game.missions.run?.phase + 1}, jet ${Math.round(flight.pos.y)} m, ship ${Math.round(combat.fortress.dist)} m off at ${Math.round(combat.fortress.pos.y)} m, ${combat.fortress.phase}, out ${out}, aim ${aim?.fort?.kind ?? aim?.kind}`); why[w] = (why[w] ?? 0) + combat.player.damage - was; }; }       // what the damage came from
 let skill = SKILLS.sharp, shotAt = -99;
 const met = new Map();       // the missiles seen coming, and whether this pilot answers each

@@ -44,7 +44,7 @@ export const IRONWAKE = {
       friends: { parts: { turret: 2 }, n: 1, bearing: 28, distance: 320, hold: 3, after: 'sites', most: 2, toast: 'Two turrets gone: Ember Two is with you', say: 'w13Two',
         gone: { toast: 'Ember Two is out of missiles', say: 'w10Dry' } },
       start: { toast: 'Break her radar: no more fighters' },
-      tips: [{ at: 5, toast: 'Break two turrets to call Ember Two' }, { at: 24, toast: 'Tap a part of her to pick it' }],
+      tips: [{ at: 5, toast: 'Break two turrets to call Ember Two' }, { at: 24, toast: 'Tap a part of her to pick it', pad: 'Triangle picks the next part' }],
       done: { }, rest: 0,
     },
     {

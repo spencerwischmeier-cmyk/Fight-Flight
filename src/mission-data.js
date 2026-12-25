@@ -82,7 +82,7 @@
 //                left and is never the player's kill or points. `most`: after that many kills between them they go
 //                home (`gone` is the notice for it), so the rest are the player's; they also leave when the phase ends.
 //     start, done   { toast, say }: a notice and a radio line as the phase begins and ends
-//     tips       [{ at, toast, say }]: reminders, so many seconds into the phase
+//     tips       [{ at, toast, say, pad }]: reminders, so many seconds into the phase (`pad`: the notice for somebody with a controller in his hands)
 //     rest       seconds of quiet before the next phase; the jet is re-armed and patched up as each phase ends
 // `kind` is one of the arsenal's kinds of enemy ('fighter', 'ace', 'heavy', 'drone'). `hp` is only used for a kind
 // the arsenal does not know, so a leader is still tougher than the rest without that part.
@@ -106,7 +106,7 @@ export const MISSIONS = [
         objective: { type: 'destroyAll' },
         groups: [{ n: 2, bearing: 8, distance: 5200, hold: 40, kind: 'drone' }],
         start: { toast: 'Two scouts ahead', say: 'mScouts' },
-        tips: [{ at: 5, toast: 'Missile when the box turns red' }, { at: 24, toast: 'Tap a jet to pick it' }],
+        tips: [{ at: 5, toast: 'Missile when the box turns red', pad: 'Box red: Circle fires a missile' }, { at: 24, toast: 'Tap a jet to pick it', pad: 'Triangle picks the next jet' }],
         done: { toast: 'Scouts down', say: 'mRearm' }, rest: 6,
       },
       {
@@ -117,7 +117,7 @@ export const MISSIONS = [
           { n: 2, at: 30, bearing: 35, distance: 7000, hold: 10, kind: 'fighter', toast: 'Second pair, from the right', say: 'm1Second' },
         ],
         start: { toast: 'Four raiders inbound', say: 'mRaiders' },
-        tips: [{ at: 12, toast: 'Missile coming? Flare, or turn hard' }],
+        tips: [{ at: 12, toast: 'Missile coming? Flare, or turn hard', pad: 'Missile? Square, or turn hard' }],
         done: { toast: 'Raiders down', say: 'mRearm' }, rest: 6,
       },
       {
@@ -149,7 +149,7 @@ export const MISSIONS = [
         objective: { type: 'protect' },
         groups: [{ n: 2, kind: 'heavy', loose: true, guns: 0.7, run: 25000, side: 0, height: 3000 }, { n: 2, kind: 'fighter', run: 24200, side: 3, height: 3300, hold: 16 }],
         start: { toast: 'Bombers ahead, bound for Harrow', say: 'mHeavy' },
-        tips: [{ at: 6, say: 'm2Start' }, { at: 15, toast: 'Bombers take a lot of hits', say: 'm2Armour' }, { at: 28, toast: 'Tail guns: come from the side' }, { at: 40, toast: 'Rockets and the gun work up close' }],
+        tips: [{ at: 6, say: 'm2Start' }, { at: 15, toast: 'Bombers take a lot of hits', say: 'm2Armour' }, { at: 28, toast: 'Tail guns: come from the side' }, { at: 40, toast: 'Rockets and the gun work up close', pad: 'Up close: d-pad right for rockets' }],
         done: { toast: 'First wave dealt with', say: 'mRearm' }, rest: 8,
       },
       {
@@ -157,7 +157,7 @@ export const MISSIONS = [
         objective: { type: 'protect' },
         groups: [{ n: 3, kind: 'heavy', loose: true, guns: 0.8, run: 27000, side: 26, height: 3000 }, { n: 2, kind: 'fighter', run: 25500, side: 24, height: 3300, hold: 12 }],
         start: { toast: 'Second wave: three bombers', say: 'm2Second' },
-        tips: [{ at: 7, toast: 'Use Target to find them' }],
+        tips: [{ at: 7, toast: 'Use Target to find them', pad: 'Hold Triangle to look at them' }],
         done: { toast: 'Second wave dealt with', say: 'mRearm' }, rest: 8,
       },
       {
@@ -169,7 +169,7 @@ export const MISSIONS = [
           { n: 2, kind: 'drone', run: 25000, side: -30, height: 2800, hold: 10 },
         ],
         start: { toast: 'Last wave: an ace is with them', say: 'm2Third' },
-        tips: [{ at: 7, toast: 'Use Target to find them' }],
+        tips: [{ at: 7, toast: 'Use Target to find them', pad: 'Hold Triangle to look at them' }],
         done: { toast: 'The sky is clear' },
       },
     ],
@@ -237,7 +237,7 @@ export const MISSIONS = [
         friends: { n: 2, at: 5, bearing: 18, distance: 2400, hold: 3, after: 'ships', spread: 480, most: 1, toast: 'A friendly pair is going in on the convoy', say: 'm4Pair',
           gone: { toast: 'The pair is heading home: the rest are yours', say: 'm4PairHome' } },
         start: { toast: 'Convoy ahead, bound for Kiln Head', say: 'mShips' },
-        tips: [{ at: 8, toast: 'Rockets sink ships fastest', say: 'm4Rockets' }, { at: 24, toast: 'Flak ahead? Keep turning' }, { at: 50, toast: 'Tap a ship to pick it' }],
+        tips: [{ at: 8, toast: 'Rockets sink ships fastest', say: 'm4Rockets' }, { at: 24, toast: 'Flak ahead? Keep turning' }, { at: 50, toast: 'Tap a ship to pick it', pad: 'Triangle picks the next ship' }],
         done: { toast: 'First convoy dealt with', say: 'mRearm' }, rest: 9,
       },
       {
@@ -249,7 +249,7 @@ export const MISSIONS = [
           { n: 1, at: 35, kind: 'ace', run: 8000, side: -46, height: 3000, hold: 8, hp: 160 },
         ],
         start: { toast: 'Second convoy sighted', say: 'm4Second' },
-        tips: [{ at: 8, toast: 'Use Target to find the ships' }],
+        tips: [{ at: 8, toast: 'Use Target to find the ships', pad: 'Hold Triangle to look at the ships' }],
         done: { toast: 'Convoys dealt with' },
       },
     ],
@@ -325,7 +325,7 @@ export const MISSIONS = [
           { n: 1, at: 32, kind: 'jammer', run: 8200, side: 140, height: 2900, say: 'm6Jam' },          // (it hides the two from a lock; the ground targets lock as ever)
         ],
         start: { toast: 'Now the rest of the targets', say: 'mTargets' },
-        tips: [{ at: 9, toast: 'Fuel tanks take their neighbours too', say: 'm6Fuel' }, { at: 45, toast: 'Rockets and the gun work up close' }],
+        tips: [{ at: 9, toast: 'Fuel tanks take their neighbours too', say: 'm6Fuel' }, { at: 45, toast: 'Rockets and the gun work up close', pad: 'Up close: d-pad right for rockets' }],
         done: { toast: 'Stonewake is out of the fight' },
       },
     ],
@@ -351,7 +351,7 @@ export const MISSIONS = [
           { n: 1, at: 90, kind: 'ace', bearing: -120, distance: 7000, hold: 5, toast: 'The third ace is coming in' },
         ],
         start: { toast: 'Thorn flight: three aces, in turn', say: 'mAces' },
-        tips: [{ at: 12, toast: 'Aces break a lock: fire at once' }, { at: 40, toast: 'Missile coming? Flare, or turn hard' }],
+        tips: [{ at: 12, toast: 'Aces break a lock: fire at once' }, { at: 40, toast: 'Missile coming? Flare, or turn hard', pad: 'Missile? Square, or turn hard' }],
         done: { toast: 'Three aces down', say: 'm7Half' }, rest: 8,
       },
       {
@@ -515,7 +515,7 @@ export const MISSIONS = [
         ],
         friends: { n: 1, at: 4, bearing: 28, distance: 320, hold: 3, after: 'sites', most: 2, toast: 'Ember Two is with you', say: 'w10Two',
           gone: { toast: 'Ember Two is out of missiles', say: 'w10Dry' } },
-        tips: [{ at: 11, say: 'm10Guns' }, { at: 30, toast: 'Tap a part of it to pick it' }],
+        tips: [{ at: 11, say: 'm10Guns' }, { at: 30, toast: 'Tap a part of it to pick it', pad: 'Triangle picks the next part' }],
         done: { toast: 'Guns down: re-armed' }, rest: 0,
       },
       {

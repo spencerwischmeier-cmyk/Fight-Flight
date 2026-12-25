@@ -173,7 +173,7 @@ const isFriend = f => f.pilot != null;
   const hi = fly(m9, 1, lowPilot(400)), lo = m9.flown[0];
   console.log('     flown high:', line(m9, 1, hi).trim());
   check(`${m9.name}: flown at 400 m the radars find the jet and fighters come; flown low nobody does`, hi.seen >= 3 && lo.seen === 0 && lo.unseen && !hi.unseen && hi.score < lo.score - 2500 && hi.said.includes('m9Seen') && !lo.said.includes('m9Seen'), `seen ${hi.seen} against ${lo.seen}, ${hi.score} points against ${lo.score}`);
-  check(`${m9.name}: the debrief says whether the radars saw the jet`, lo.rows.some(x => x[0] === 'Seen by radar' && x[1] === 'Never' && x[2] === 1500) && hi.rows.some(x => x[0] === 'Seen by radar' && x[2] === -800 * hi.seen));
+  check(`${m9.name}: the debrief says whether the radars saw the jet`, lo.rows.some(x => x[0] === 'Seen by radar' && x[1] === 'Never' && x[2] === 1500) && hi.rows.some(x => x[0] === 'Seen by radar' && x[2] === -800 * Math.min(hi.seen, 2)));
   // asleep, nothing on the ground fires at a jet that flies right past; and one blast takes the three tanks
   let shots = 0, dozed = 0;
   const stop = on('foeGun', () => { if (!game.missions.awake.size) shots++; });

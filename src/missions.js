@@ -54,6 +54,7 @@ let ui = null, saved = {}, speed = 1;
 let run = null;            // the mission being flown, or null
 let result = null;         // how the last one came out, for the debrief
 let moment = 0;            // seconds left of "Mission accomplished" (or failed) before the debrief comes up
+const EASIER = { hard: 'normal', normal: 'easy' }, lostRow = {};       // (what a lost mission offers next, and how often running each was lost)
 let quiet = false;         // the sortie is being ended only to start it again: no debrief
 let briefed = null;        // the mission on the briefing screen
 let away = null;           // the briefing to come back to once the hangar closes ("Change aircraft")
@@ -123,7 +124,7 @@ const io = {
     if (g.helis && goal) return sendHelis(g);
     if (g.over && goal && c.spawnHelis) return c.spawnHelis({ n: g.n, x: P.pos.x + wrap(goal.x - P.pos.x), z: P.pos.z + wrap(goal.z - P.pos.z), hold: g.hold })?.length ?? 0;          // (helicopters, over the place it is about)
     let bearing = g.bearing, distance = g.distance;
-    if (g.from && goal) { aimAt(g.from, spot); bearing = spot.bearing; distance = spot.distance; }
+    if (g.from && goal) { fromNose(g.from, spot); bearing = spot.bearing; distance = spot.distance; }
     if (g.by === 'convoy' && drove) {                     // placed by the transports: `run` metres from the lead, `side` degrees right of the way it is going
       const L = drove.line, at = drove.lead?.pos ?? P.pos, a = (g.side ?? 0) * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a);
       const dx = at.x - P.pos.x + (L.ux * cs - L.uz * sn) * g.run, dz = at.z - P.pos.z + (L.uz * cs + L.ux * sn) * g.run;
@@ -225,7 +226,7 @@ const io = {
   turn(name, seconds) { const c = game.scenery?.changeSky; if (!c || c(name, seconds) === false) veil(name); },
   calm() { hunt?.calm?.(); },          // (the cruiser's escorts have stopped for her crew)
   notice(n) {
-    if (n.toast) game.toast(n.toast, n.kind);
+    if (n.toast) game.toast(n.pad && game.controls?.pad ? n.pad : n.toast, n.kind);          // (in the words of what he has in his hands)
     if (n.say) say(n.say, n.kind === 'bad' ? 7 : 6);
     if (run?.lim.leaks) showLeaks();
   },
@@ -312,14 +313,14 @@ function station(g) {
 const SEES = new Set(['radar', 'dome']);       // what a low run's radars are
 
 // Where a place of the mission's is from the player's nose: { bearing, distance } for the fight's spawn().
-function aimAt(at, out) {
+function fromNose(at, out) {
   const P = game.combat.player, dx = wrap(goal.x + at.x - P.pos.x), dz = wrap(goal.z + at.z - P.pos.z), F = P.fwd;
   out.bearing = Math.atan2(dx * -F.z + dz * F.x, dx * F.x + dz * F.z) * 180 / Math.PI; out.distance = Math.max(2500, Math.min(12000, Math.hypot(dx, dz)));
   return out;
 }
 // The two over the glacier: the fight's own pair where it has them, else two plain aces.
 function sendPair(g) {
-  const c = game.combat, at = { ...aimAt(g.from, {}), height: g.height, hold: g.hold };
+  const c = game.combat, at = { ...fromNose(g.from, {}), height: g.height, hold: g.hold };
   const list = c.spawnPair?.({ ...at, ...PAIR }) ?? c.spawn(2, { ...at, kind: 'ace' });
   duo.list = list; duo.left = list.length; duo.down = 0;
   if (list.length) { say('e14Hello', 5, 5, 9); say('e14Answer', 5, 5.5, 10); }
@@ -329,7 +330,7 @@ function sendPair(g) {
 function sendHelis(g) {
   const c = game.combat, P = c.player, { path, ...o } = g.helis, way = beat(path, P.pos.x + wrap(goal.x - P.pos.x), P.pos.z + wrap(goal.z - P.pos.z));
   if (c.spawnHelis) return c.spawnHelis({ ...o, x: way[0].x, z: way[0].z, path: way })?.length ?? 0;
-  return c.spawn(g.n, { kind: 'drone', ...aimAt({ x: way[0].x - goal.x, z: way[0].z - goal.z }, {}), height: 300, hold: g.hold }).length;
+  return c.spawn(g.n, { kind: 'drone', ...fromNose({ x: way[0].x - goal.x, z: way[0].z - goal.z }, {}), height: 300, hold: g.hold }).length;
 }
 // What the pair calls out, from the fight's news of them.
 function pairSays(news, e, side) { if (run && !run.over && duo.list.includes(e)) say(pairLine(news, e.ace?.name, side), news === 'alone' ? 7 : 3, news === 'alone' ? 1.2 : 0, news === 'alone' ? 8 : 3, news === 'alone' ? 3 : 24); }
@@ -1341,7 +1342,7 @@ function showDebrief() {
     ? (r.fresh?.score && old?.cleared ? `New best${day ? ' for today' : ''}. It was ${num(old.score)}.` : old?.cleared ? `Your best: ${old.rank}, ${num(old.score)} points.` : day ? `${day.streak} ${day.streak === 1 ? 'day' : 'days'} running.` : 'First time cleared.')
     : (old?.cleared ? `Your best: ${old.rank}, ${num(old.score)} points.` : '');
   ui.dbNote.textContent = r.won
-    ? (day ? (day.first ? 'A new sortie at midnight: win that one too and it pays more.' : r.rank === 'S' ? 'The best rank there is. A new sortie at midnight.' : `An S takes ${num(Math.ceil(ranksAt(m, r.level).S))} points.`) : r.finale ? `The campaign is complete.${extras()[0].unlocked && !extras()[0].cleared ? ` Three more have opened, and ${EXTRAS[0].name} is the first.` : ''}` : r.resumed && !r.fresh?.cleared ? 'Flown from a checkpoint: an S takes the whole mission in one go.' : r.fresh?.cleared && next ? `${next.name} is ${m.extra ? 'next' : 'now open'}.` : r.rank === 'S' ? 'Nothing left to prove here.' : `An S takes ${num(Math.ceil(ranksAt(m, r.level).S))} points.`)
+    ? (day ? (day.first ? 'A new sortie at midnight: win that one too and it pays more.' : r.rank === 'S' ? 'The best rank there is. A new sortie at midnight.' : `An S takes ${num(Math.ceil(ranksAt(m, r.level).S))} points.`) : r.finale ? `The campaign is complete.${extras()[0].unlocked && !extras()[0].cleared ? ` ${EXTRAS.length === 4 ? 'Four' : EXTRAS.length} more have opened, and ${EXTRAS[0].name} is the first.` : ''}` : r.resumed && !r.fresh?.cleared ? 'Flown from a checkpoint: an S takes the whole mission in one go.' : r.fresh?.cleared && next ? `${next.name} is ${m.extra ? 'next' : 'now open'}.` : r.rank === 'S' ? 'Nothing left to prove here.' : `An S takes ${num(Math.ceil(ranksAt(m, r.level).S))} points.`)
     : m.daily?.twist === 'fuel' && r.why === 'time' ? 'Boost straight from one group to the next, and fire as soon as the box turns red.'
     : r.why === 'convoy' ? 'Meet each flight before it reaches the transports. A lock or a hit turns it on you and off them.'
       : m.low ? `Stay under ${BEAM.high} m, and out of the red rings on the radar. Land between you and a radar hides you.`
@@ -1385,6 +1386,12 @@ function showDebrief() {
   if (back) {
     ui.dbNote.textContent += ` The checkpoint: ${back.at ? 'the last ' + clock(m.phases[back.phase].objective.seconds - back.at) : `part ${back.phase + 1} of ${m.phases.length}`}. Flown from there, the best rank is an A.`;
     if (!ui.next.hidden) ui.next.hidden = true;            // (three buttons are enough)
+  }
+  // lost (twice running, or once in the campaign's first four): the same again, a level easier, one press away
+  const lower = r.won || day ? null : EASIER[r.level], often = lostRow[r.id] = r.won ? 0 : (lostRow[r.id] ?? 0) + 1;
+  if (ui.easier) {
+    ui.easier.hidden = !(lower && game.arsenal?.setLevel && (often > 1 || (!duel && !m.extra && i < 4)));
+    if (!ui.easier.hidden) { ui.easier.dataset.level = lower; ui.easier.textContent = `Fly it on ${LEVELS[lower].name}`; if (ui.toHangar) ui.toHangar.hidden = true; }          // (five buttons are enough)
   }
   const main = back && ui.from ? ui.from : r.won && !ui.next.hidden ? ui.next : ui.again;            // lost: the natural next step is to fly it again
   ui.next.classList.toggle('main', main === ui.next); ui.again.classList.toggle('main', main === ui.again); ui.from?.classList.toggle('main', main === ui.from);
@@ -1455,7 +1462,7 @@ export function install() {
     banner: $('mission-banner'), panel: $('mission'), list: $('mission-list'), brief: $('mission-brief'), debrief: $('mission-debrief'), rows: $('mission-rows'),
     brSub: $('br-sub'), brName: $('br-name'), brWords: $('br-words'), brPlan: $('br-plan'), brExpect: $('br-expect'), brLimits: $('br-limits'), launch: $('br-launch'),
     dbSub: $('db-sub'), dbTitle: $('db-title'), dbRank: $('db-rank'), dbLetter: $('db-letter'), dbRankLabel: $('db-rank-label'), dbTotal: $('db-total'), dbBest: $('db-best'),
-    dbNote: $('db-note'), dbEarned: $('db-earned'), dbTable: $('db-table'), next: $('db-next'), again: $('db-again'),
+    dbNote: $('db-note'), dbEarned: $('db-earned'), dbTable: $('db-table'), next: $('db-next'), again: $('db-again'), easier: $('db-easier'),
     leakBox: $('ob-leak-box'), leaks: $('ob-leaks'), leakLabel: $('ob-leak-label'), brTip: $('br-tip'), toHangar: $('db-hangar'),
     restart: $('restart'), enemiesRow: document.querySelector('#menu [data-enemies]')?.closest('.row') ?? null,
     brJet: $('br-jet'), brSuits: $('br-suits'), change: $('br-change'), listSub: $('list-sub'), toEnd: $('list-end'), listName: $('list-name'), flip: $('list-flip'),
@@ -1518,6 +1525,7 @@ export function install() {
   ui.launch.addEventListener('click', () => { if (briefed) start(briefed.id); });
   $('db-menu').addEventListener('click', close);
   ui.again.addEventListener('click', () => { if (result) start(result.id); });
+  ui.easier?.addEventListener('click', () => { const id = ui.easier.dataset.level; if (!result || !game.arsenal?.setLevel?.(id)) return; start(result.id); game.toast?.(`${LEVELS[id].name} from now on: see the menu`); });
   ui.from?.addEventListener('click', () => { if (result?.checkpoint) start(result.id, result.checkpoint); });
   ui.next.addEventListener('click', () => { if (ui.next.dataset.mission) showBrief(ui.next.dataset.mission); else showEnd(); });
   ui.change?.addEventListener('click', changeAircraft);
