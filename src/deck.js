@@ -74,7 +74,8 @@ export class DeckApproach extends Approach {
     }
     if (this.h <= 0) {
       this.h = 0;
-      const s = this.sink, wire = W.wires.findIndex(w => w >= a - W.hook - E.grace);      // (a little too long still counts for the last wire, on Easy more than a little)
+      const s = this.sink, n = W.wires.length - 1, at = a - W.hook;
+      const wire = at > W.wires[n] && at <= W.wires[n] + E.grace ? n : W.wires.findIndex(w => w >= at);      // (a little too long still gets the last one)
       if (s > E.crash || Math.abs(this.bank) > 28 * DEG) return this._crash('hard');
       if (wire < 0 || side > W.wide - 1 || Math.abs(this.psi) > 14 * DEG) return this._bolt(wire < 0 ? 'long' : 'wide');
       this.wire = wire; this._touch(s);
@@ -107,8 +108,8 @@ export class DeckApproach extends Approach {
     let go = this.spd - this.over, news = '';
     if (!this.caught) { if (this.along - W.hook >= W.wires[this.wire]) { this.caught = t; this.catchGo = go; news = 'wire'; } }
     else if (!this.stopped) {
-      go -= this.catchGo * this.catchGo / (2 * (SHIP.stop - 4)) * smooth(0, 0.16, t - this.caught) * dt;
-      if (go <= 0.4) { go = 0; this.stopped = t; }
+      go = Math.max(0, go - this.catchGo * this.catchGo / (2 * (SHIP.stop - 4)) * smooth(0, 0.16, t - this.caught) * dt);
+      if (!go) { this.stopped = t; news = 'stopped'; }
     }
     this.spd = go + this.over; this.acc = (this.spd - before) / dt;
     this.push += ((this.stopped ? 0 : 0.7) - this.push) * ease(dt, 5); this.brake = 0; this.cx *= 1 - ease(dt, 4);
@@ -130,8 +131,8 @@ export class DeckApproach extends Approach {
   }
 }
 
-// ---- the picture on deck once he is aboard, and the wire
-const AT = new THREE.Vector3(), P = new THREE.Vector3(), Q = new THREE.Vector3();
+// ---- the picture on deck once he is aboard
+const AT = new THREE.Vector3(), P = new THREE.Vector3();
 const spot = (W, u, v, h, out) => out.set(W.x + W.dx * u + W.rx * v, W.y + h, W.z + W.dz * u + W.rz * v);
 // From the port edge of the deck as he comes in over the wires, then from close ahead as the wire stops him. Returns which of the two.
 export function trapLook(A, f, camera, aspect, size, lens = 1) {
@@ -150,24 +151,10 @@ export function trapLook(A, f, camera, aspect, size, lens = 1) {
   camera.updateMatrixWorld();
   return late ? 2 : 1;
 }
-// The wire he has caught, drawn out in a V behind him: two thin bars, one draw call, there only while he is on it.
-export class Wire {
-  constructor() {
-    this.mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0x15171a }), 2);
-    this.mesh.frustumCulled = false; this.mesh.visible = false; this.mesh.name = 'arresting wire';
-    this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._s = new THREE.Vector3(); this._z = new THREE.Vector3(0, 0, 1);
-  }
-  update(A) {
-    const on = A?.phase !== 'air' && A?.caught > 0 && A.hook > 0.35;
-    this.mesh.visible = !!on; if (!on) return;
-    const W = A.way, u = W.wires[A.wire] - W.half;
-    for (let i = 0; i < 2; i++) {
-      spot(W, u, (i ? 1 : -1) * (W.wide + 1), 0.12, P); spot(W, A.u - W.hook, A.v, 0.32, Q);
-      this._s.set(0.09, 0.09, Math.max(0.1, P.distanceTo(Q))); AT.subVectors(Q, P).normalize(); this._q.setFromUnitVectors(this._z, AT);
-      this.mesh.setMatrixAt(i, this._m.compose(P.add(Q).multiplyScalar(0.5), this._q, this._s));
-    }
-    this.mesh.instanceMatrix.needsUpdate = true;
-  }
+// The wire he has caught runs out behind him in a V (the ship draws it: `ship.hold`), until the hook lets it go.
+export function holdWire(A) {
+  const ship = A.way.ship, on = A.caught > 0 && A.hook > 0.35 && (A.phase === 'roll' || A.phase === 'done');
+  ship.hold?.(on ? A.wire : -1, on ? spot(A.way, A.u - A.way.hook, A.v, 0.35, P) : undefined);
 }
 
 // ---- the catapult

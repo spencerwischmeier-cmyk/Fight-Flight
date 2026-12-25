@@ -7,6 +7,10 @@
 // Two halves. plan() is only numbers (the whole path worked out ahead, tools/takeofftest.node.mjs flies it in
 // plain Node). Takeoff is the film itself: main.js steps it in place of flight.update(), and lets it place the
 // camera. The player does not steer; any press, tap or key ends it (main.js listens and calls skip()).
+//
+// From the ship (round 13): `game.takeoff.from = 'carrier'`, said before the flight begins and good for that flight only,
+// and the film is the catapult's instead (launch() in src/deck.js: `deck` is given to it by src/landing.js, so that nothing of
+// the ship is in the way of the title). There the flight is not put back where it was: it goes on from off the ship's bow.
 import * as THREE from 'three';
 
 const DEG = Math.PI / 180;
@@ -154,6 +158,10 @@ export class Takeoff {
     this._kept = null; this._fresh = false; this._flight = null;
     this._size = { span: 11, length: 16 };
     this._ground = null;
+    this.from = null;            // 'carrier': the next flight begins on the ship's catapult
+    this.deck = null;            // ({ ship, wheels, stall, size }) => its plan, or null; and what moves meanwhile: onStep(film, dt)
+    this.onStep = null;
+    this.view = '';              // the view this picture wants the aircraft drawn for ('' : whatever it is)
     this._pads = false;          // a controller's button was down when the film began: it must be let go before it can skip
     this._at = new THREE.Vector3(); this._cam = new THREE.Vector3();
   }
@@ -163,7 +171,8 @@ export class Takeoff {
     if (this.on) return true;
     try {
       const fl = o.flight;
-      this.plan = plan({ base: o.base, thrust: fl?.tune?.thrust ?? o.fly?.thrust, mass: fl?.tune?.mass ?? o.fly?.mass, stall: fl?.stallSpeed, wheels: o.wheels, heightAt: o.heightAt });
+      this.view = '';
+      this.plan = o.ship ? this.deck?.({ ship: o.ship, wheels: o.wheels, stall: fl?.stallSpeed, size: o.size }) : plan({ base: o.base, thrust: fl?.tune?.thrust ?? o.fly?.thrust, mass: fl?.tune?.mass ?? o.fly?.mass, stall: fl?.stallSpeed, wheels: o.wheels, heightAt: o.heightAt });
     } catch (e) { this.plan = null; console.error('No take-off:', e); }
     if (!this.plan || !o.flight) return false;
     this._flight = o.flight; this._ground = typeof o.heightAt === 'function' ? o.heightAt : null;
@@ -182,15 +191,25 @@ export class Takeoff {
       else this.t += dt;
       const p = this.plan.at(this.t, this.now);
       pose(fl, this.plan, p);
+      if (this.plan.ship) {
+        fl.squat = p.squat; fl.accel = p.accel; fl.hook = 0; fl.buffet = p.phase === 'roll' ? 0.45 : 0;
+        if (p.shot !== this.shot) { this.shot = p.shot; this.view = this.plan.view(p.shot); this.onCut?.(p.shot); }
+        this.onStep?.(this, dt);
+      }
       this.input.boost = p.boost > 0.5 ? 1 : 0;
       if (!this._gearSaid && this.t >= this.plan.gearUp) { this._gearSaid = true; try { this.onGear?.(); } catch (e) { console.error(e); } }
       if (p.done) this.finish('end');
     } catch (e) { console.error('The take-off failed:', e); this.finish('error'); }
     return true;
   }
+  // No film (switched off, or the same flight begun again a moment later): from the ship the flight begins off her bow all the same.
+  offBow(o) {
+    try { this.deck?.({ ship: o.ship, wheels: o.wheels, stall: o.flight.stallSpeed, size: o.size })?.leave(o.flight); } catch (e) { console.error(e); }
+  }
   // The camera for this frame: low off the nose, then beside it and tracking, then behind and below.
   look(camera, aspect = 2) {
     if (!this.on || this._fresh) return;
+    if (this.plan.ship) { this.plan.look(camera, this.now, aspect); return; }
     const P = this.plan, p = this.now, t = this.t, S = this._size, cam = this._cam, at = this._at;
     const shot = t < P.brakes + 0.9 ? 0 : t < P.lift + 0.9 ? 1 : 2;
     if (shot !== this.shot) { this.shot = shot; this._cutAt = p.along; this.onCut?.(shot); }
@@ -248,6 +267,7 @@ export class Takeoff {
     try { if (this._kept && fl) giveBack(fl, this._kept); } catch (e) { console.error(e); }
     this._kept = null;
     if (fl) fl.gear = 0;
+    if (fl && this.plan?.ship && why !== 'error') try { this.plan.leave(fl, why === 'skip' ? 0 : this.plan.end); } catch (e) { console.error(e); }
     try { this.onEnd?.(why); } catch (e) { console.error(e); }
   }
 }
