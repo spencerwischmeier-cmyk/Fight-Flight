@@ -125,7 +125,7 @@ function resize() {
   const cssW = canvas.clientWidth || innerWidth, cssH = canvas.clientHeight || innerHeight;
   const dpr = Math.min(devicePixelRatio || 1, 2);
   let w = cssW * dpr, h = cssH * dpr;
-  const k = Math.sqrt(Math.min(1, 1.55e6 / (w * h))) * gov.now.size;      // no more points than this, then the governor's step
+  const k = Math.sqrt(Math.min(1, 1.55e6 / (w * h))) * (photo?.on ? 1 : gov.now.size);      // no more points than this, then the governor's step
   w = Math.max(64, Math.round(w * k)); h = Math.max(64, Math.round(h * k));
   setSize(w, h);
   hud.resize();
@@ -874,7 +874,8 @@ async function boot() {
   // the rest of the game: each part is handed the shared objects and sets itself up (see game.js)
   Object.assign(game, { renderer, camera, canvas, atmo, world, post, flight, rig, controls, jet, combat, hud, sound, shell, nav, haptics, store, params, ui, toast, begin, end, setPaused });
   Object.defineProperties(game, { started: { get: () => started }, paused: { get: () => paused }, mode: { get: () => mode }, time: { get: () => simTime } });
-  game.photo = photo = makePhoto({ game, flight, camera, jet, rig, world, menu: ui.menu, redraw: () => { pauseDraws = 24; } });
+  game.photo = photo = makePhoto({ game, flight, camera, jet, rig, world, menu: ui.menu, redraw: () => { pauseDraws = 24; }, canvas, draw,
+    fine: () => { resizeSoon = true; } });      // replay: (a photo is taken from a full-size picture: see resize) end replay
   step('Arming…', 0.9);
   game.replay = replay = makeReplay({ game, flight, camera, jet, combat, world, sound });      // replay: end replay
   game.killcam = killcam = makeKillCam({ game, flight, combat, rig, world });                  // replay: end replay

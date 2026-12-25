@@ -4,7 +4,9 @@
 // the wheel zooms. With a controller the left stick orbits, the right stick slides, L2 and R2 zoom, Circle goes
 // back (Cross afterburner, Square controls, Triangle sky, L1 hides the row). On a keyboard the arrows orbit, + and -
 // zoom, Escape goes back. A small row changes the sky, lights the afterburner, sweeps the control surfaces and
-// hides itself (a tap brings it back). The picture is taken with the phone's own screenshot.
+// hides itself (a tap brings it back). The round button (D-pad up, P) takes the picture and hands it to the phone's own
+// share sheet, to save or send; where there is none it is downloaded. Grid (D-pad down, G) lays thirds over the view; it
+// is not in the picture. While photo mode is on the picture is drawn at its full size.
 //
 // Two parts: PhotoCam is the camera's arithmetic and nothing else (tools/phototest.node.mjs flies it in plain
 // Node); makePhoto() joins it to the page, the jet and the sky (src/main.js calls it).
@@ -81,7 +83,25 @@ export class PhotoCam {
   }
 }
 
-// Join it to the game. `o`: { game, flight, camera, jet, rig, world, sound, canvas, menu (the pause sheet), redraw() }.
+// What a picture is called: the day and the time, so two never share a name.
+export const nameOf = (d = new Date()) => { const p = n => String(n).padStart(2, '0'); return `fight-flight-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.jpg`; };
+// Hand a picture over: the share sheet if there is one that takes files, else a download. Says what came of it: 'shared',
+// 'closed' (the player shut the sheet), 'tap' (the browser wants a fresh tap first) or 'saved'.
+export async function handOver(blob, name, nav = globalThis.navigator, doc = globalThis.document) {
+  let file = null;
+  try { file = new File([blob], name, { type: blob.type || 'image/jpeg' }); } catch (e) { /* no files here */ }
+  if (file && nav?.canShare?.({ files: [file] })) {
+    try { await nav.share({ files: [file] }); return 'shared'; }
+    catch (e) { if (e?.name === 'AbortError') return 'closed'; if (e?.name === 'NotAllowedError') return 'tap'; }
+  }
+  const a = doc.createElement('a'), url = URL.createObjectURL(blob);
+  a.href = url; a.download = name; doc.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 20000);
+  return 'saved';
+}
+
+// Join it to the game. `o`: { game, flight, camera, jet, rig, world, sound, canvas, menu (the pause sheet), redraw(),
+// draw() (one frame, now), fine() (`on` has changed: the picture goes to its full size, or back) }.
 // Returns { on, enter(), leave(), frame(dt) }; main.js draws every frame while `on` and calls frame(dt) in place
 // of the flying camera.
 export function makePhoto(o) {
@@ -104,7 +124,8 @@ export function makePhoto(o) {
   let moved = 0, downAt = 0, was = 0;           // (was: the controller's buttons last frame, to act on a press and not a hold)
   const press = (b, on) => { if (b) b.setAttribute('aria-pressed', String(on)); };
   const skyWord = s => (s ? s[0].toUpperCase() + s.slice(1) : 'Sky');
-  const bar = show => { row.hidden = !show; };
+  const side = $('photo-side'), grid = $('photo-grid'), shutter = $('photo-shot');
+  const bar = show => { row.hidden = !show; if (side) side.hidden = !show; };
 
   function nextSky() {
     const S = game.scenery, list = S?.skies ?? [];
@@ -115,6 +136,33 @@ export function makePhoto(o) {
   const setBurner = v => { P.burner = v; press($('photo-burner'), v); };
   const setSweep = v => { P.sweep = v; P.t = 0; press($('photo-sweep'), v); };
 
+  const setGrid = v => { if (grid) grid.hidden = !v; press($('photo-lines'), v); };
+  // The shutter. The picture is only to be had in the same breath as it is drawn, so one is drawn here and read at once.
+  let taken = null, busy = false;               // (taken: a picture made and not handed over yet)
+  const says = text => { if (shutter) { shutter.setAttribute('data-says', text); shutter.setAttribute('aria-label', text || 'Take a picture'); } };
+  async function shoot() {
+    if (!P.on || busy || !o.canvas?.toBlob) return null;
+    busy = true;
+    let came = 'failed';
+    try {
+      if (!taken) {
+        o.draw?.();
+        const blob = new Promise(done => o.canvas.toBlob(done, 'image/jpeg', 0.92));
+        game.sound?.click?.();
+        layer.classList?.remove('snap'); void layer.offsetWidth; layer.classList?.add('snap');
+        const b = await blob;
+        if (b) taken = { blob: b, name: nameOf() };
+      }
+      if (taken) came = await handOver(taken.blob, taken.name);
+    } catch (e) { console.warn('No picture:', e); }
+    if (came !== 'tap') taken = null;           // (a controller's button does not count as a tap, and the share sheet needs one: the picture is kept for it)
+    busy = false;
+    says(came === 'tap' ? 'Tap to save' : came === 'saved' ? 'Saved' : came === 'failed' ? 'Not saved' : '');
+    if (came === 'saved' || came === 'failed') setTimeout(() => { if (!busy && !taken) says(''); }, 2200);
+    return came;
+  }
+  P.shoot = shoot;
+
   function enter() {
     if (P.on || !game.started || !game.paused) return;
     P.on = true; P.t = 0; setBurner(false); setSweep(false);
@@ -123,14 +171,14 @@ export function makePhoto(o) {
     P.sky0 = game.scenery?.sky ?? null;
     $('photo-sky').textContent = skyWord(P.sky0); $('photo-sky').hidden = !(game.scenery?.skies?.length > 1);
     o.menu.hidden = true; layer.hidden = false; bar(true);
-    document.body.classList.add('photo');
+    document.body.classList.add('photo'); setGrid(false); taken = null; says(''); o.fine?.();
     fingers[0].id = fingers[1].id = -1; was = ~0;      // (a button still held from the menu is not a press here)
   }
   // back to the pause menu (or, `quiet`, just out of the way: the game is being resumed or ended by something else)
   function leave(quiet = false) {
     if (!P.on) return;
     P.on = false;
-    document.body.classList.remove('photo'); layer.hidden = true;
+    document.body.classList.remove('photo'); layer.hidden = true; taken = null; o.fine?.();
     if (P.sky0 && game.scenery?.sky !== P.sky0) game.scenery.setSky(P.sky0);      // the flight's own sky again
     camera.near = 1;
     // the jet's parts and flames go back to what the frozen flight really has them doing
@@ -149,7 +197,7 @@ export function makePhoto(o) {
       cam.slide(-dz(a[2] || 0) * 420 * dt, -dz(a[3] || 0) * 420 * dt, innerHeight);
       cam.zoom(Math.exp(((b[7]?.value ?? 0) - (b[6]?.value ?? 0)) * 1.5 * dt));
       let now = 0;
-      for (let i = 0; i < 6; i++) if (b[i]?.pressed) now |= 1 << i;
+      for (let i = 0; i < 14; i++) if (b[i]?.pressed) now |= 1 << i;
       cam.lean(((b[15]?.pressed ? 1 : 0) - (b[14]?.pressed ? 1 : 0)) * 0.6 * dt);      // D-pad left and right lean the picture
       const hit = now & ~was; was = now;
       if (hit & 2) { leave(); return; }             // Circle
@@ -158,6 +206,8 @@ export function makePhoto(o) {
       if (hit & 8) nextSky();                       // Triangle
       if (hit & 16) bar(row.hidden);                // L1
       if (hit & 32) setLens(lens + 1);              // R1
+      if (hit & 1 << 12) shoot();                   // D-pad up
+      if (hit & 1 << 13) setGrid(!!grid?.hidden);   // D-pad down
     }
     cam.orbit(((held.ArrowRight ? 1 : 0) - (held.ArrowLeft ? 1 : 0)) * 300 * dt, ((held.ArrowDown ? 1 : 0) - (held.ArrowUp ? 1 : 0)) * 220 * dt);
     if (held.KeyQ || held.KeyE) cam.lean(((held.KeyE ? 1 : 0) - (held.KeyQ ? 1 : 0)) * 0.6 * dt);
@@ -215,12 +265,16 @@ export function makePhoto(o) {
     if (!P.on) return;
     if (e.code === 'Escape') { leave(); e.preventDefault(); e.stopImmediatePropagation(); }
     else if (e.code === 'KeyL' && !e.repeat) { setLens(lens + 1); e.preventDefault(); e.stopImmediatePropagation(); }
+    else if (e.code === 'KeyP' && !e.repeat) { shoot(); e.preventDefault(); e.stopImmediatePropagation(); }
+    else if (e.code === 'KeyG' && !e.repeat) { setGrid(!!grid?.hidden); e.preventDefault(); e.stopImmediatePropagation(); }
     else if (e.code in held) { held[e.code] = true; e.preventDefault(); }
   }, true);
   addEventListener('keyup', e => { if (e.code in held) held[e.code] = false; });
   addEventListener('blur', () => { for (const k in held) held[k] = false; });
 
   open?.addEventListener('click', enter);
+  shutter?.addEventListener('click', shoot);
+  $('photo-lines')?.addEventListener('click', () => setGrid(!!grid?.hidden));
   $('photo-back')?.addEventListener('click', () => leave());
   $('photo-sky')?.addEventListener('click', nextSky);
   $('photo-burner')?.addEventListener('click', () => setBurner(!P.burner));
