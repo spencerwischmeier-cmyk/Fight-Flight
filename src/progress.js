@@ -197,7 +197,7 @@ export class Progress {
     let cost;
     if (kind === 'paint') {
       const item = paintById(id);
-      if (!item) return 'unknown';
+      if (!item || item.won) return 'unknown';      // (`won`: earned, never sold)
       cost = item.price;
     } else if (kind === 'upgrade') {
       if (!Object.hasOwn(r.upgrades, id)) return 'unknown';
@@ -223,6 +223,7 @@ export class Progress {
   }
   // Hand over something that costs nothing (the first special weapon). Says whether it is owned afterwards.
   give(kind, id) {
+    if (kind === 'paint' && paintById(id)) { if (!this.owns(kind, id)) { this.record.owned.paints.push(id); this._changed(); } return true; }      // (a scheme that is won)
     if (kind !== 'weapon' || !weaponId(id)) return false;
     if (!this.owns(kind, id)) { this.record.owned.weapons.push(id); this._changed(); }
     return true;

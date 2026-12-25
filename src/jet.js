@@ -9,7 +9,7 @@ import { buildAircraft, anchorNow, poseOf } from './aircraft/index.js';
 import { buildMissileShape } from './enemy-shapes.js';
 import { game, emit, on } from './game.js';
 import { SKIES } from './sky.js';
-import { SHEET, paintJet, paintCanopy, paintNozzle, runSteps } from './jet-paint.js';
+import { SHEET, finishSkin, paintJet, paintCanopy, paintNozzle, runSteps } from './jet-paint.js';
 import { makePlume, dressPlume, setPlume, Burner, engineOf } from './plume.js';
 import { airframeById } from './airframes.js';
 import { makeSuit, turnHead } from './pilot-suit.js';
@@ -706,7 +706,7 @@ export async function lookPreview(id, opts = {}) {
   const plain = m => { m.onBeforeCompile = () => {}; return m; };
   const petals = { uPipe: { value: [0, 1, 2, 3].map(i => (model.anchors.flames[Math.min(i, model.anchors.flames.length - 1)] ?? new THREE.Vector3(0, 0, 99)).clone()) }, uPinch: { value: opts.pinch ?? 0.2 }, uHot: { value: new THREE.Vector2(opts.boost ?? 0, opts.boost ?? 0) } };
   const mats = makeMaterials(plain, paint, petals, { value: (model.anchors.head ?? model.anchors.eye).clone() }, { value: opts.hurt ?? 0 });
-  mats.skin.envMapIntensity = scheme.shine ?? 1;
+  finishSkin(mats.skin, scheme);
   mats.lights.emissiveIntensity = 1.3 * (opts.dark ?? 0);
   if (!model.parts.frame) mats.canopy = mats.canopyFramed;
   const glow = makeGlow();
@@ -1168,16 +1168,17 @@ export class Jet {
   //   with the plain sheets worn until it is ready. At start-up, for a still picture (the test rig) and when flying
   //   begins it is painted at once (paintNow).
   setPaint(scheme) {
-    if (!scheme || scheme.id === this.paintId) return;
+    if (!scheme || (scheme.id === this.paintId && (scheme.code ?? '') === (this.scheme?.code ?? ''))) return;      // (`code`: what is in a slot of the player's own paint, src/paint-own.js)
+    const before = this.skin.map;
     this.scheme = scheme; this.paintId = scheme.id;
-    this.skin.envMapIntensity = scheme.shine ?? 1.0;      // a matt night scheme, a polished display one
+    finishSkin(this.skin, scheme);                        // a matt night scheme, a polished display one
     this.mats.dark.userData.tone?.value.set(scheme.base ?? '#888d92').multiplyScalar(0.8);      // (see withSlits)
     this._dropJob();
-    const id = this.model.id, other = id !== FIRST, key = id + '|' + scheme.id;      // other: not the first jet, so every sheet is its own
+    const id = this.model.id, other = id !== FIRST, key = id + '|' + (scheme.code ?? scheme.id);      // other: not the first jet, so every sheet is its own
     const touch = (map, k) => { const v = map.get(k); if (v) { map.delete(k); map.set(k, v); } return v; };
     const coat = scheme.plain && !other ? this.paint.map : touch(this.coats, key);
     const look = other ? touch(this.looks, id) : this.paint;
-    if (coat && look) return this._wear(coat, look);
+    if (coat && look) { this.wornBy = id; return this._wear(coat, look); }
     const sheet = (n, srgb) => {
       const c = document.createElement('canvas'); c.width = c.height = n;
       const t = new THREE.CanvasTexture(c); t.flipY = false; t.anisotropy = this.paint.map.anisotropy;
@@ -1196,7 +1197,8 @@ export class Jet {
     if (!live) return this._done(job);
     for (const t of job.fresh) job.steps.push(() => { this._send(t); });      // then one sheet a frame goes to the graphics card
     this.job = job;
-    this._wear(this.paint.map, look ?? this.paint);        // the plain sheets until its own are ready
+    // the plain sheets until its own are ready (or what this aircraft wears now, if it is the same one in other colours)
+    this._wear(look && this.wornBy === id ? before : this.paint.map, look ?? this.paint);
   }
   // hand a painted sheet to the graphics card, and its canvas back to the page
   _send(t) {
@@ -1226,7 +1228,7 @@ export class Jet {
       if (k === job.key) continue;
       this.coats.delete(k); drop(t);
     }
-    this._wear(job.coat, job.look);
+    this._wear(job.coat, job.look); this.wornBy = job.id;
   }
   _dropJob() {
     const j = this.job;

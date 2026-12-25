@@ -8,6 +8,9 @@
 //   on 'top' and 'bottom'  [x, z] seen from above: x out to the right, z from the nose (about -10) back to the tail
 //                          (about +10). Drawn on both sides unless mirror is false.
 //   on 'fin'               [z, distance up the fin], root 0 to tip 2.75.
+// Since round 11 a scheme may also have `pattern` and `edge` (paint-patterns.js: they fit themselves to the aircraft),
+// its own `number` and `badge`, and a finish: `rough` and `metal` multiply the sheets every scheme shares, `shine` is
+// the sky in it. `won`: not for sale, the words say how it is earned (`progress` hands it over by its id).
 
 // A small seeded dice roll, so the splinter pattern comes out the same every time.
 function dice(seed) {
@@ -99,6 +102,56 @@ export const PAINTS = [
       { on: ['fin'], col: EMBER, pts: [[4.6, 0], [5.5, 0], [8.2, 2.75], [7.3, 2.75]] },
     ],
   },
+  {
+    id: 'saltpan', name: 'Salt pan', price: 2000, rough: 1.6, metal: 0.35, shine: 0.65,
+    about: 'Sand and baked earth, sprayed by hand in the shade of a wing.',
+    swatch: ['#bfa780', '#8a694c', '#a3adb0'],
+    base: '#bfa780', under: '#a3adb0', surround: '#2b2926', light: 'rgba(255,255,255,0.08)', dark: 'rgba(0,0,0,0.08)', darker: 'rgba(0,0,0,0.2)',
+    marks: { top: 'rgba(58,42,30,0.8)', bottom: 'rgba(58,66,72,0.75)', stencil: 'rgba(58,42,30,0.6)', stencilUnder: 'rgba(58,66,72,0.6)' },
+    pattern: { kind: 'waves', a: '#bfa780', b: '#8a694c', c: '#3a2a1e', d: '#8f8a66', seed: 3 }, number: '31', badge: 'comet',
+  },
+  {
+    id: 'coldtide', name: 'Cold tide', price: 2500, rough: 1.25, metal: 0.7, shine: 0.85,
+    about: 'Three blues off the winter sea, in squares.',
+    swatch: ['#8198a5', '#4b6679', '#a9b7be'],
+    base: '#8198a5', under: '#a9b7be', surround: '#252b31', light: 'rgba(255,255,255,0.08)', dark: 'rgba(0,0,0,0.08)', darker: 'rgba(0,0,0,0.18)',
+    marks: { top: 'rgba(28,40,52,0.85)', stencil: 'rgba(28,40,52,0.6)' },
+    pattern: { kind: 'digital', a: '#8198a5', b: '#4b6679', c: '#1c2834', seed: 11 }, number: '12', badge: 'wave',
+  },
+  {
+    id: 'firstsnow', name: 'First snow', price: 3000, rough: 1.5, metal: 0.4, shine: 0.75,
+    about: 'White over the old grey and green, for a field with no hangars.',
+    swatch: ['#cdd1d1', '#74808a', '#47534b'],
+    base: '#cdd1d1', under: '#b2babe', surround: '#30353a', light: 'rgba(255,255,255,0.08)', dark: 'rgba(0,0,0,0.06)', darker: 'rgba(0,0,0,0.18)',
+    marks: { top: 'rgba(122,40,34,0.88)', bottom: 'rgba(48,56,62,0.8)', stencil: 'rgba(48,56,62,0.6)' },
+    pattern: { kind: 'splinter', a: '#cdd1d1', b: '#74808a', c: '#7a2822', d: '#47534b', seed: 4 }, number: '54', badge: 'wolf',
+  },
+  {
+    id: 'lowlight', name: 'Low light', price: 3500, rough: 1.7, metal: 0.3, shine: 0.55,
+    about: 'Two near blacks. You have to stand close to read the number.',
+    swatch: ['#2a2e33', '#3b4148', '#555c64'],
+    base: '#2a2e33', under: '#33383e', surround: '#131517', line: 'rgba(0,0,0,0.78)', light: 'rgba(255,255,255,0.045)', dark: 'rgba(0,0,0,0.18)', darker: 'rgba(0,0,0,0.3)',
+    marks: { top: 'rgba(98,106,115,0.75)', stencil: 'rgba(98,106,115,0.6)' },
+    pattern: { kind: 'twotone', a: '#2a2e33', b: '#3b4148', c: '#555c64', seed: 8 }, number: '19', badge: 'lantern',
+  },
+  {
+    id: 'fairday', name: 'Fair day', price: 5500, rough: 0.5, metal: 0.45, shine: 1.2,
+    about: 'Deep teal, chalk and orange, waxed. For the crowd on the hill.',
+    swatch: ['#1f5557', '#dfded6', '#cc6d2b'],
+    base: '#1f5557', under: '#1f5557', surround: '#14201f', light: 'rgba(255,255,255,0.05)', dark: 'rgba(0,0,0,0.07)', darker: 'rgba(0,0,0,0.12)',
+    marks: { top: 'rgba(223,222,214,0.92)', stencil: 'rgba(223,222,214,0.5)' },
+    pattern: { kind: 'stripes', a: '#1f5557', b: '#dfded6', c: '#cc6d2b', seed: 5 }, edge: { col: '#cc6d2b', tips: true, tail: false }, number: '01', badge: 'crown',
+  },
+  {
+    id: 'nightwharf', name: 'Nightwharf', price: null, won: 'Sink the Nightwharf to earn it.', rough: 0.55, metal: 0.9, shine: 1.2,
+    about: 'Black and old gold, for whoever sank her.',
+    swatch: ['#17191c', '#2c3035', '#a98a45'],
+    base: '#17191c', under: '#17191c', surround: '#0c0d0f', line: 'rgba(0,0,0,0.8)', light: 'rgba(255,255,255,0.04)', dark: 'rgba(0,0,0,0.12)', darker: 'rgba(0,0,0,0.2)',
+    marks: { top: 'rgba(184,152,80,0.92)', stencil: 'rgba(169,138,69,0.55)' },
+    pattern: { kind: 'stripes', a: '#17191c', b: '#2c3035', c: '#a98a45', seed: 5 }, edge: { col: '#a98a45', tips: true, tail: true }, number: '10', badge: 'anchor',
+  },
+  // The three designs the player makes (paint-shop.js). What they look like is asked for with paintFor(), below.
+  ...[0, 1, 2].map(i => ({ id: 'own' + (i + 1), own: i, name: 'Your own ' + (i + 1), price: 0, about: 'Your colours, your number, your badge.', swatch: ['#57626c', '#868e94', '#cc6d2b'] })),
 ];
 
 export const paintById = id => PAINTS.find(p => p.id === id) ?? null;
