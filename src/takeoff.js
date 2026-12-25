@@ -271,7 +271,7 @@ export class Takeoff {
     } else {
       // he climbs away from us, out over the sea, his legs folding: we hardly follow, and the end of the runway stays below him
       const from = P.alongAt(C[C.length - 1]);
-      along = from - (S.length * 1.2 + 42) + 0.5 * (p.along - from); side = -S.span * 0.3; high = 1.1;
+      along = from - (S.length * 1.2 + 42) + 0.6 * (p.along - from); side = -S.span * 0.3; high = 1.1;
       fov = clamp(25 * wide, 25, 70) - 4 * smooth(0, 1.6, k); dy = -0.4 - Math.hypot(p.along - along, p.up) * Math.tan(Math.min(0.3 * fov, 8) * DEG) * smooth(-0.8, 0.8, k);
     }
     at.set(p.x + P.ux * on + rx * lead * P.sheds * 0.35, p.y + dy, p.z + P.uz * on + rz * lead * P.sheds * 0.35);
