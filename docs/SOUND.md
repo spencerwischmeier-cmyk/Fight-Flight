@@ -13,6 +13,7 @@ Everything heard is in `src/audio.js` (`game.sound`). What clips there are, how 
 - `node tools/enginelab.mjs [chase|cockpit] [out.wav]`: the ten engines one after another, how loud, how high, how much they flutter. `node tools/cliplab.mjs sfx|voice [names]`: every
   recording by itself, to put a new one where its fellows are (`TRIM`, `LOOP`, `EVEN`). `node tools/enginetest.node.mjs` holds both to account.
 - `node tools/soundweighttest.node.mjs`: what it weighs (below). `tools/soundweight.chrome.mjs`: the same store in a real browser on a bare page, a few seconds.
+- `tools/musicdeck.chrome.mjs`: the music's two decks with real audio elements on a bare page, half a minute.
 - `tools/soundlive.chrome.mjs`: the real game with its drawing switched off (every WebGL draw call does nothing), so the machine is free for the sound: the store, the new effects, a duel's lines, another engine.
 - `node tools/conductortest.node.mjs`: the music that follows the fight. `node tools/soundfartest.node.mjs`: what is far off, and what the world does near by.
 - `node tools/musicmap.mjs write`: finds the bars of every piece and writes `src/music-map.js`. **Run it whenever a piece is added** (a minute): without its line a piece is changed at once and not on the bar.
