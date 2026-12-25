@@ -9,8 +9,8 @@ import standIn from './airframe-dl9.js';
 
 export default {
   id: 'vt70', name: 'VT-70 Wolfsbane', short: 'Wolfsbane', kind: 'Vectored-thrust prototype', price: Infinity, prize: 'clear-nightwharf', serial: 'VT 70-001',
-  about: 'Steers with its jets. Never stalls, bleeds speed, thin skin.',
-  fly: { top: 0.97, thrust: 1.06, turn: 1.1, roll: 1.18, mass: 0.9, stall: 0.6, grip: 0.7, vector: 1 }, armour: 0.78, missiles: 38,
+  about: 'Its jets steer it: slow it down and it turns on a coin.',
+  fly: { top: 0.97, thrust: 0.96, turn: 1.06, roll: 1.15, mass: 0.92, stall: 0.62, grip: 0.55, vector: 1 }, armour: 0.78, missiles: 38,
   special: 0.75, gun: 1.15, engines: 2, era: 'modern',
   spec: standIn.spec,
 };

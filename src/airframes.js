@@ -26,7 +26,7 @@
 //   fs17 Switchback  turns tightest
 //   bw52 Broadleaf   carries the most (missiles and specials), turns widest
 // and the tenth, which no credits buy (round 11):
-//   vt70 Wolfsbane   the slowest flyer: never stalls, turns in the smallest circle; bleeds speed, thin-skinned
+//   vt70 Wolfsbane   flies slowest and turns in the smallest circle; loses its speed, thin-skinned
 // PRICES. Assumed: flying pays about 200 credits a minute (PACE below). No aircraft costs more than an hour of
 // that, the cheapest an eighth of an hour; docs/HANGAR.md ("What it all costs") has the whole sum.
 // The first jet's numbers are all exactly 1 (and 60 missiles), so it flies and fights as it always has.
