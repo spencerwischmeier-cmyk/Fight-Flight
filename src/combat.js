@@ -8,6 +8,7 @@ import { dropStep, bombAway, bombFlies, newBeam, beamFires, beamStep, BeamMesh }
 import { jamStep, hiddenByJam, jammerFlies, gunshipFlies, gunshipFires, facing } from './big-foes.js';
 import { spawnAce, aceHit, aceStep, aceFlare, aceDown } from './duels.js';
 import { startRoute, follow, keepIn, ledges } from './routes.js';
+import { worth, engaged, clearOfFire } from './wingman.js';
 import { Fleet, MAX_SHIPS, TURRETS, BARREL } from './ships.js';
 import { Outposts } from './sites.js';
 import { WORLD } from './textures.js';
@@ -643,6 +644,7 @@ export class Combat {
       let d = e.pos.distanceTo(f.pos);
       for (const o of this.friends) if (o !== f && o.alive && o.target === e) d += 2500;
       if (e === this.target) d += 1200;
+      d -= worth(this, e); if (e === f.target) d -= 500;          // (the one on the player's tail first; and he does not change his mind for nothing)
       if (d < bs) { bs = d; best = e; }
     }
     return best;
@@ -713,7 +715,7 @@ export class Combat {
       if (!f.broke) { f.broke = true; f.away = true; this.emit('friend:break', f, 'missile'); }          // (said once a missile)
       if ((f.flareT -= dt) <= 0 && td < k.flareAt) { f.flareT = k.flareEvery; f.flared++; this._flares(f.pos, f.vel, 1); }
     }
-    if ((f.pickT -= dt) <= 0 || (f.target && !f.target.alive)) { f.pickT = 1.2 + Math.random(); f.target = f.home ? null : this._friendPick(f); }
+    if ((f.pickT -= dt) <= 0 || (f.target && !f.target.alive)) { f.pickT = 1.2 + Math.random(); const was = f.target; f.target = f.home ? null : this._friendPick(f); if (f.target && f.target !== was) engaged(this, f, f.target); }
     const t = f.target;
     let rate = f.turn, want = 290;
     f.state = 'attack'; f.low = 400;
@@ -745,7 +747,7 @@ export class Combat {
       _a.subVectors(t.pos, f.pos);
       const d = _a.length(), cos = _a.dot(f.fwd) / Math.max(d, 1), surf = t.ship;          // (surf: a ship or a ground target)
       goal.copy(t.pos).addScaledVector(t.vel, clamp(d / 900, 0, 2));
-      want = clamp(250 + (d - 1000) * 0.03, 225, 340);
+      want = clamp(255 + (d - 900) * 0.06, 225, 390); if (!surf) rate *= 1.2;
       if (surf) {
         // a ship or a ground target: a level run in, five hundred metres up, missiles from well out, then on
         // past it and round again (never a dive at the sea)
@@ -814,6 +816,7 @@ export class Combat {
       }
     }
     if (f.formed && (t || close || f.home)) f.formed = false;
+    clearOfFire(this, f);
     this._fly(f, goal, rate, want, dt);
     this._wear(f);
   }
