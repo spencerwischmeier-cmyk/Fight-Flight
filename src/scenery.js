@@ -999,18 +999,18 @@ export function install() {
     if (d < 11000) (!close.ready ? close.tasks : close.yard.length ? close.yard : close.crew.tasks.length ? close.crew.tasks : around.tasks).shift()?.();
     if (d < 6000) {                                          // the ground there (base-ground.js): its photographs, the wet, the jet's shadow
       const model = jet.model; if (close.ready) loadGround();
-const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h.flight = game.flight; h.smooth = world.qualityName === 'smooth'; h.flying = game.started;
+const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h.flight = game.flight; h.smooth = world.qualityName === 'smooth'; h.flying = game.started; h.spare = world.spare ?? 0;
       h.combat = game.combat; h.gear = model?.anchors?.gear; h.size = model?.size?.length > 1 ? model.size : null; stepGround(h);
     }
     camera.getWorldDirection(look3); trees?.stood(around.see(c, d, x, z, look3, world.qualityName === 'smooth'), c);
     camera.getWorldDirection(look3);
     const near = close.ready && d < (world.qualityName === 'smooth' ? 1400 : FIELD_NEAR) && c.y < spot.height + 1500;
     close.mesh.visible = near && (d < 900 || x * look3.x - c.y * look3.y + z * look3.z + 700 > 0);
-    close.ground.update(camera, x, z, near, world.qualityName === 'smooth', sky);
+    close.ground.update(camera, x, z, near, world.qualityName === 'smooth', sky, world.spare);
     close.mesh.visible = near && (d < 900 || x * look3.x - c.y * look3.y + z * look3.z + 700 > 0);
     const thrift = world.qualityName === 'smooth', f = game.flight?.pos, px = f ? wrap(f.x - spot.x) : 0, pz = f ? wrap(f.z - spot.z) : 0;
     HERE.u = px * field.ax + pz * field.az; HERE.v = pz * field.ax - px * field.az; HERE.y = f ? f.y - spot.height : 1e4;
-    close.crew.see(close.mesh.visible && d < (thrift ? 700 : 1700), shared.uTime.value, HERE, thrift, d);
+    close.crew.see(close.mesh.visible && d < (thrift ? 700 : 1700), shared.uTime.value, HERE, thrift, d, world.spare);
     built.geometry.setDrawRange(near ? plainField : 0, Infinity);
   };
   // the harbour towns: each is two meshes in the same material, one for near and one for beyond FAR metres, and only

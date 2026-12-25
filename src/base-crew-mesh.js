@@ -76,11 +76,11 @@ export function installCrew({ scene, look, field, sun }) {
     tasks,
     // the hills' shadow and the sky's share where they stand, 0 to 1, and where the sun is
     shade(lit, open) { light = [lit, open]; meshes.forEach(dress); const d = sun(), flat = Math.hypot(d.x, d.z) || 1; sunAt.value.set((d.x * field.ax + d.z * field.az) / flat, (d.z * field.ax - d.x * field.az) / flat, lit > 0.3 ? d.y / flat : 0); },
-    // one frame. `where`: { u, y, v } of the player's aircraft; `thrift`: "Smoothest"; `far`: metres from the camera to the middle of the field
-    see(on, t, where, thrift, far) {
-      for (const m of meshes) m.visible = on && ready; under.visible = on && ready && !thrift;
+    // one frame. `where`: { u, y, v } of the player's aircraft; `thrift`: "Smoothest"; `far`: metres from the camera to the middle of the field; `spare`: 0 to 3, what the governor wants given up
+    see(on, t, where, thrift, far, spare = 0) {
+      for (const m of meshes) m.visible = on && ready; under.visible = on && ready && !thrift && (spare < 3 || far < 700);
       if (!on || !ready || (thrift && t - drawn < 0.045 && t > drawn)) return;
-      life.geometry.setDrawRange(0, far > 1000 ? C.folk : Infinity);      // (a man is smaller than a dot from there)
+      life.geometry.setDrawRange(0, far > 1000 - 100 * spare ? C.folk : Infinity);      // (a man is smaller than a dot from there)
       drawn = t; C.step(t, where); tex.needsUpdate = true;
       C.shadows.forEach((s, i) => { const o = i * 4; at[o] = s.u; at[o + 1] = s.v; at[o + 2] = s.h; at[o + 3] = s.k; }); atA.needsUpdate = true;
     },
