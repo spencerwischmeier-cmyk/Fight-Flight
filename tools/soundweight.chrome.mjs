@@ -29,7 +29,7 @@ try {
     R.heard.nothing = await hear(() => {}, 300); s.bus.seat.gain.value = 1;
     for (const k of ['bayDoor', 'gates', 'eject', 'rockHit', 'touchDown', 'gearDown']) { s.cool = {}; R.heard[k] = await hear(() => s.play(k, { gain: 1 }), k === 'gearDown' ? 2900 : 700); }
     for (const k of ['rvMagpieHalf', 'rvWrenHalf', 'rvOldsevenHalf', 'chFirst1']) { R.heard[k] = await hear(() => s.say(k, { pri: 9 }), 1500); s.hush(); await sleep(120); }
-    s.sting('win'); await sleep(600); R.sting = s.clips.has('music', 'sting-win'); s.endSting(0.1);
+    s.setMusic(1); s.sting('win'); for (let i = 0; i < 60 && !s.clips.has('music', 'sting-win'); i++) await sleep(50); R.sting = s.clips.has('music', 'sting-win'); s.endSting(0.1);
     R.end = s.clips.weigh(); on = false; took.sort((x, y) => y[0] / y[1] - x[0] / x[1]); R.slow = Math.max(...took.map(x => x[0])); R.mid = took[took.length >> 1][0]; R.n = took.length; return R;
   });
   check('no page errors', !errors.length, errors.join(' '));
