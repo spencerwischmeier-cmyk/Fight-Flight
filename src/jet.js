@@ -520,7 +520,7 @@ class Trail {
 // ---------------------------------------------------------------- the skin (its battle damage: src/jet-hurt.js)
 // The skin seen from close to. What the sheets cannot hold is worked out here, from two reads of the game's own noise
 // (nothing new to load) and a few sums, all in metres on the sheet and each let go as a pixel grows to cover it, so
-// nothing sparkles at a distance:
+// nothing sparkles at a distance (and all of it gentler on a glossy or polished finish, `skinSoft`, so lacquer is lacquer):
 // - the FINISH, in the normal sheet's third number (jet-paint.js): bare metal on fasteners and worn edges, grime in seams;
 // - a sheen that is never even: rubbed, washed and rained on, in streaks along the airflow; it moves the roughness more
 //   than the colour, so it is the light that finds it;
@@ -560,7 +560,7 @@ function withScorch(m, U, grain = { value: null }, soak = { value: 0 }, worn = n
       .replace('#include <common>', '#include <common>\n' + HURT_PARS + SKIN_PARS + WORN_PARS)
       .replace('#include <map_fragment>', '#include <map_fragment>\n' + SKIN + HURT)
       .replace('#include <normal_fragment_maps>', SKIN_NORMAL)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(clamp(roughnessFactor + (skinSheen.g - 0.5) * 0.42 + skinGrain * 0.12 + skinGrime * 0.2, 0.24, 1.0), 0.32, skinBare);\nroughnessFactor = mix(roughnessFactor, 0.13 + 0.22 * skinSheen.g, uSoak * (0.55 + 0.45 * smoothstep(0.35, 0.6, skinSheen.r)));\n' + HURT_ROUGH)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat skinSoft = min(1.0, roughness); roughnessFactor = mix(clamp(roughnessFactor + ((skinSheen.g - 0.5) * 0.42 + skinGrain * 0.12) * skinSoft + skinGrime * 0.2, 0.24 * mix(skinSoft, 1.0, smoothstep(0.02, 0.07, skinPx)), 1.0), 0.32 * skinSoft, skinBare);\nroughnessFactor = mix(roughnessFactor, 0.13 + 0.22 * skinSheen.g, uSoak * (0.55 + 0.45 * smoothstep(0.35, 0.6, skinSheen.r)));\n' + HURT_ROUGH)
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor * (1.0 - 0.6 * skinGrime), 0.85, skinBare);\n' + HURT_METAL);
   };
   m.customProgramCacheKey = () => 'veil-skin';
