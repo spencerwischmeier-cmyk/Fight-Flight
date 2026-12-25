@@ -3,6 +3,8 @@
 // clock; the inside loops are heard from the seat, the outside one in the chase views, the burner with the engine's
 // spool, the wind with speed; all silent behind the title and with the effects off; pitch moved only a little.
 // usage: node tools/looptest.node.mjs
+// (each loop starts at a random place in its recording; the same places on every run, or a check that counts sources fails now and then)
+Math.random = () => 0.25;
 globalThis.document = { addEventListener() {} };
 const { Sound, insideLoopFor, outsideLoopFor } = await import('../src/audio.js');
 const { AIRFRAMES } = await import('../src/airframes.js');

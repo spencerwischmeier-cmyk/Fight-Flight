@@ -52,10 +52,10 @@ export const SFX = {
   bigBoom: { gain: 0.85, files: ["bigboom-1", "bigboom-2"] },
   missilePass: { gain: 0.6, files: ["missilepass-1"] },
   hullGroan: { gain: 0.7, files: ["hullgroan-1"] },
-  fortressFall: { gain: 0.9, files: ["fortressfall-1"] },
   rainLoop: { gain: 0.5, files: ["rainloop-1"], loop: true },
   stormLoop: { gain: 0.5, files: ["stormloop-1"], loop: true },
   fortressLoop: { gain: 0.6, files: ["fortressloop-1"], loop: true },
+  fortressFall: { gain: 0.9, files: ["fortressfall-1"] },
 };
 
 // who is speaking, as shown beside the words on screen
@@ -71,11 +71,14 @@ export const VOICE = {
     ["New contacts on scope. Bandits inbound, twelve o'clock.", "wave-1a", "wave-1b"],
     ["Heads up, Ember. Another wave, dead ahead.", "wave-2a", "wave-2b"],
     ["More bandits on radar, closing fast.", "wave-3a", "wave-3b"],
+    ["New group inbound, Ember. Get your nose on them.", "wave-4a"],
+    ["They are not finished yet. More of them, coming in fast.", "wave-5a"],
   ] },
   clear: { who: 'awacs', lines: [
     ["Scope is clear. Nice work, Ember.", "clear-1a", "clear-1b"],
     ["That's all of them. Stay sharp.", "clear-2a", "clear-2b"],
     ["Wave cleared. Catch your breath.", "clear-3a", "clear-3b"],
+    ["Sky is yours, Ember. Take a breath.", "clear-4a"],
   ] },
   kill: { who: 'awacs', lines: [
     ["Splash one!", "kill-1a", "kill-1b"],
@@ -83,6 +86,8 @@ export const VOICE = {
     ["Good kill, good kill.", "kill-3a", "kill-3b"],
     ["Target destroyed.", "kill-4a", "kill-4b"],
     ["That's a confirmed kill.", "kill-5a", "kill-5b"],
+    ["That one is going down!", "kill-6a"],
+    ["Clean hit. He is out of it.", "kill-7a"],
   ] },
   gunkill: { who: 'awacs', lines: [
     ["Guns kill. Nice shooting.", "gunkill-1a", "gunkill-1b"],
@@ -95,14 +100,19 @@ export const VOICE = {
     ["Missile! Missile! Break, break!", "warn-1a", "warn-1b"],
     ["Ember, missile on you! Evade!", "warn-2a", "warn-2b"],
     ["Missile inbound! Flares, now!", "warn-3a", "warn-3b"],
+    ["Break now, Ember! Hard turn!", "warn-4a"],
+    ["It is on you! Turn across it!", "warn-5a"],
   ] },
   evade: { who: 'awacs', lines: [
     ["Missile evaded.", "evade-1a", "evade-1b"],
     ["You shook it. Nice flying.", "evade-2a", "evade-2b"],
+    ["It went wide. Keep going.", "evade-3a"],
+    ["Lost it. Good turn, Ember.", "evade-4a"],
   ] },
   hit: { who: 'awacs', lines: [
     ["Ember One, you're hit!", "hit-1a", "hit-1b"],
     ["You're taking damage. Get out of there!", "hit-2a", "hit-2b"],
+    ["That was a hit. Can you still fly?", "hit-3a"],
   ] },
   critical: { who: 'awacs', lines: [
     ["Ember, one more hit and you're done.", "critical-1a", "critical-1b"],
@@ -118,6 +128,7 @@ export const VOICE = {
   six: { who: 'awacs', lines: [
     ["Bandit on your six!", "six-1a", "six-1b"],
     ["Check six! He's right behind you.", "six-2a", "six-2b"],
+    ["He is lining you up. Do not fly straight.", "six-3a"],
   ] },
   last: { who: 'awacs', lines: [
     ["One bandit left. Finish it.", "last-1a", "last-1b"],
@@ -131,31 +142,39 @@ export const VOICE = {
   eEngage: { who: 'enemy', lines: [
     ["There he is. All units, engage!", "eengage-1a", "eengage-1b"],
     ["Target sighted. Take him down.", "eengage-2a", "eengage-2b"],
+    ["That is Ember One. It has to be.", "eengage-3a"],
   ] },
   eLock: { who: 'enemy', lines: [
     ["He's locked onto me!", "elock-1a", "elock-1b"],
     ["I can't shake him!", "elock-2a", "elock-2b"],
+    ["He is right behind me! Somebody help!", "elock-3a"],
+    ["Break left! Break left!", "elock-4a"],
   ] },
   eHit: { who: 'enemy', lines: [
     ["I'm hit! I'm hit!", "ehit-1a", "ehit-1b"],
     ["Taking damage!", "ehit-2a", "ehit-2b"],
+    ["We lost another one! Who is this?", "ehit-3a"],
   ] },
   eDown: { who: 'enemy', lines: [
     ["I'm going down! Ejecting!", "edown-1a", "edown-1b"],
     ["Mayday! Mayday!", "edown-2a", "edown-2b"],
+    ["Engine is gone! I am losing it!", "edown-3a"],
   ] },
   eFox: { who: 'enemy', lines: [
     ["Fox two!", "efox-1a", "efox-1b"],
     ["Missile away!", "efox-2a", "efox-2b"],
+    ["Missile gone. Run if you can.", "efox-3a"],
   ] },
   eKill: { who: 'enemy', lines: [
     ["Got him! Scratch one.", "ekill-1a", "ekill-1b"],
   ] },
   eTaunt: { who: 'enemy', lines: [
     ["He's only one plane. Stay on him!", "etaunt-1a", "etaunt-1b"],
+    ["Forget the others. Get that one!", "etaunt-2a"],
   ] },
   eFast: { who: 'enemy', lines: [
     ["He's too fast!", "efast-1a", "efast-1b"],
+    ["He turned inside me. How did he do that?", "efast-2a"],
   ] },
   bMissile: { who: 'jet', lines: [
     ["Missile. Missile.", "bmissile-1a"],
@@ -464,18 +483,24 @@ export const VOICE = {
   ] },
   wJoin: { who: 'wing', lines: [
     ["On your wing, Ember One.", "wjoin-1a"],
+    ["Ember Two, with you.", "wjoin-2a"],
   ] },
   wFox: { who: 'wing', lines: [
     ["Missile away.", "wfox-1a"],
+    ["Fox two.", "wfox-2a"],
+    ["Shooting.", "wfox-3a"],
   ] },
   wKill: { who: 'wing', lines: [
     ["Bandit down.", "wkill-1a"],
+    ["Scratch one. That makes us even.", "wkill-2a"],
+    ["Got him. Next.", "wkill-3a"],
   ] },
   wHit: { who: 'wing', lines: [
     ["I am hit. Heading home.", "whit-1a"],
   ] },
   wBack: { who: 'wing', lines: [
     ["Back with you, Ember One.", "wback-1a"],
+    ["Two is back on your wing.", "wback-2a"],
   ] },
   wDown: { who: 'awacs', lines: [
     ["We have lost one of ours, Ember One.", "wdown-1a"],
@@ -506,6 +531,144 @@ export const VOICE = {
   ] },
   wFlak: { who: 'wing', lines: [
     ["Flak. Breaking off.", "wflak-1a"],
+  ] },
+  m8Brief1: { who: 'awacs', lines: [
+    ["It is not over yet, Ember One. Three transports are crossing to Harrow with everything we have left, and they carry no weapons.", "m8brief1-1a"],
+  ] },
+  m8Brief2: { who: 'awacs', lines: [
+    ["Flights will come at them from every side. Read your radar, choose which to meet, and meet it early.", "m8brief2-1a"],
+  ] },
+  m8Both: { who: 'awacs', lines: [
+    ["Two flights at once, one from each side. Pick one and be quick.", "m8both-1a"],
+  ] },
+  m8Lost: { who: 'awacs', lines: [
+    ["We have lost a transport. Stay close to the others.", "m8lost-1a"],
+  ] },
+  m8Win: { who: 'awacs', lines: [
+    ["The transports are over Harrow. Every crew aboard owes you one, Ember One.", "m8win-1a"],
+  ] },
+  d8Hello: { who: 'drover', lines: [
+    ["Ember One, Drover One. Three of us, loaded to the doors and not a gun between us. Good to see you.", "d8hello-1a"],
+  ] },
+  d8Third: { who: 'drover', lines: [
+    ["That is a third of the way. Keep them off us, Ember One.", "d8third-1a"],
+  ] },
+  d8Fire: { who: 'drover', lines: [
+    ["They are shooting at us, Ember One. We could use you over here.", "d8fire-1a"],
+  ] },
+  d8Hit: { who: 'drover', lines: [
+    ["We are hit. Still flying, but I would not like another.", "d8hit-1a"],
+  ] },
+  d8See: { who: 'drover', lines: [
+    ["I can see Harrow from here. Nearly there.", "d8see-1a"],
+  ] },
+  e8Go: { who: 'enemy', lines: [
+    ["There they are. Take the transports first.", "e8go-1a"],
+  ] },
+  e8Ace: { who: 'enemy', lines: [
+    ["Leave the transports to the others. Ember One is mine.", "e8ace-1a"],
+  ] },
+  m9Brief1: { who: 'awacs', lines: [
+    ["Ember One, Sundial. Their fuel is in a cove behind Kiln Head, and there are radars all along the way in.", "m9brief1-1a"],
+  ] },
+  m9Brief2: { who: 'awacs', lines: [
+    ["Stay under one hundred and fifty metres and out of their beams, and they will never know you were there.", "m9brief2-1a"],
+  ] },
+  m9Seen: { who: 'awacs', lines: [
+    ["They have seen you. Get low and keep moving.", "m9seen-1a"],
+  ] },
+  m9Out: { who: 'awacs', lines: [
+    ["The fuel is burning. Everything on that island is awake now. Get out, and stay low.", "m9out-1a"],
+  ] },
+  m9Start: { who: 'awacs', lines: [
+    ["You are off their screens. Keep it that way.", "m9start-1a"],
+  ] },
+  m9Beam: { who: 'awacs', lines: [
+    ["You are in a radar beam. Get clear before they are sure of you.", "m9beam-1a"],
+  ] },
+  m9High: { who: 'awacs', lines: [
+    ["You are too high, Ember One. Get down.", "m9high-1a"],
+  ] },
+  m9Gap: { who: 'awacs', lines: [
+    ["Two radar platforms ahead, one on each side. Fly between them.", "m9gap-1a"],
+  ] },
+  m9Cove: { who: 'awacs', lines: [
+    ["Kiln Head is in front of you. The fuel is in the cove on the south side.", "m9cove-1a"],
+  ] },
+  e9Where: { who: 'enemy', lines: [
+    ["Something just went by, low on the water. Did anyone see it?", "e9where-1a"],
+  ] },
+  e9Fuel: { who: 'enemy', lines: [
+    ["The fuel is gone! Where did he come from?", "e9fuel-1a"],
+  ] },
+  e9After: { who: 'enemy', lines: [
+    ["There he is, down on the water. Get after him!", "e9after-1a"],
+  ] },
+  m9Ghost: { who: 'awacs', lines: [
+    ["You are clear, and not one radar found you. Beautiful flying, Ember One.", "m9ghost-1a"],
+  ] },
+  m9Win: { who: 'awacs', lines: [
+    ["You are clear, Ember One. They will not be going anywhere for a while.", "m9win-1a"],
+  ] },
+  mAgain: { who: 'awacs', lines: [
+    ["Good to have you back, Ember One. We go again from here.", "magain-1a"],
+  ] },
+  mEnd3: { who: 'awacs', lines: [
+    ["You saw every mission through, Ember One. It has been an honour. Sundial, out.", "mend3-1a"],
+  ] },
+  wTail: { who: 'wing', lines: [
+    ["One is on your tail, Ember One. I am coming.", "wtail-1a"],
+  ] },
+  wNice: { who: 'wing', lines: [
+    ["Nice shot, Ember One.", "wnice-1a"],
+  ] },
+  fwArrive: { who: 'awacs', lines: [
+    ["Ember One, that is not an aircraft. That is a ship. Nightwharf, dead ahead.", "fwarrive-1a"],
+  ] },
+  fwHow: { who: 'awacs', lines: [
+    ["It is armoured from end to end. Take it apart: guns, launchers, engines.", "fwhow-1a"],
+  ] },
+  fwUnder: { who: 'awacs', lines: [
+    ["The deck guns cannot reach under its wings. Use that.", "fwunder-1a"],
+  ] },
+  fwRadar: { who: 'awacs', lines: [
+    ["Its radar is gone. Those gunners are half blind.", "fwradar-1a"],
+  ] },
+  fwEngine: { who: 'awacs', lines: [
+    ["Engine out. It is slowing down.", "fwengine-1a"],
+  ] },
+  fwHalf: { who: 'awacs', lines: [
+    ["It is burning in five places. Keep at it.", "fwhalf-1a"],
+  ] },
+  fwOpen: { who: 'awacs', lines: [
+    ["The deck is open. That glow is its core. Hit it from above.", "fwopen-1a"],
+  ] },
+  fwFall: { who: 'awacs', lines: [
+    ["Its back is breaking. Get clear, Ember One.", "fwfall-1a"],
+  ] },
+  fwDown: { who: 'awacs', lines: [
+    ["Nightwharf is down. I never thought I would say that.", "fwdown-1a"],
+  ] },
+  fwCapt1: { who: 'enemy', lines: [
+    ["One fighter? Burn it out of my sky.", "fwcapt1-1a"],
+  ] },
+  fwCapt2: { who: 'enemy', lines: [
+    ["Engine room, answer me. Engine room!", "fwcapt2-1a"],
+  ] },
+  fwCapt3: { who: 'enemy', lines: [
+    ["All hands. Brace.", "fwcapt3-1a"],
+  ] },
+  fwWing: { who: 'wing', lines: [
+    ["Nothing that big should fly.", "fwwing-1a"],
+  ] },
+  fwWing2: { who: 'wing', lines: [
+    ["We did that. We actually did that.", "fwwing2-1a"],
+  ] },
+  bLocked: { who: 'jet', lines: [
+    ["Locked on. Get ready to turn.", "blocked-1a"],
+  ] },
+  bNoFlares: { who: 'jet', lines: [
+    ["Flares are out. Turn hard.", "bnoflares-1a"],
   ] },
 };
 
