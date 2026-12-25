@@ -56,6 +56,37 @@ but on phones it is known to be dear. **Do not put a blur over the flying pictur
 - Memory: 39 textures, 74 MB (two of 2048x2048 with their smaller copies are 43 of it; the clouds' noise 9), and about
   24 MB more for the picture's own targets at 1688x780. 48 shaders. 77,000 triangles with the shadows' share.
 
+## What rounds 11 and 12 cost a frame (`tools/framecost.chrome.mjs`, round 13)
+
+`node tools/framecost.chrome.mjs <folder> <folder> [out=shots/cost] [only=dusk,fight] [lean]` opens copies of the game side by side and draws the same five staged views turn
+about in software, waiting after every call, so that each thing drawn has its own time; the least of several tries is kept. (On a busy machine two runs of one copy still
+differ by a quarter: believe the ratios between things drawn in one frame, and the counts.) Round 10 against the start of round 13:
+
+| | round 10 | round 13, start |
+|---|---|---|
+| Clouds, looks at a picture for each cloud point (`skysoft`): dusk low, dusk high, noon | 16.9, 27.5, 37.0 | 17.2, 27.7, 26.0 |
+| Sky and sea, looks a point: dusk low, dusk high, noon | 6.6, 6.2, 6.1 | 6.3, 5.2, 5.2 |
+| The player's aircraft, triangles: skin, pipes (each drawn again for its shadow) | 10,100, 1,650 | 13,700, 4,300 |
+| The land, looks a point: green ground, sheer rock, where the two mix | 9, 9, 9 | 9, 9, 12 |
+| Draw calls: noon, dusk, fight | 64, 62, 64 | 67, 63, 65 |
+| Passes over the whole picture | 15 | 14 |
+
+So the two rounds did not make a frame dearer to fill; the noon clouds and the sea are cheaper than they were. What grew is the aircraft's own shape (12,500 triangles more with its shadow), small beside
+a pass over the whole picture. Taken off in round 13: one of the last pass's seven looks a point (how thick the cloud round the camera is, one number for the whole picture, is looked up at its
+corners: `FINAL_VERT` in `src/post.js`), 1.3 million looks a frame at full size, about one in twenty of all there are at step 2; the two pipes' lit walls drawn as one; no drawing, and no shadow, of rails with nothing on them.
+
+**Placing the scene costs nothing** (278 things, 0.01 ms). Script for a drawn frame: 1.6 to 2.6 ms here, all of it three.js handing over some 63 draws.
+
+## Single long frames (round 13)
+
+A steady 60 with one frame of 30 ms in it is felt as a jerk, and an average never shows it. Two tools fly the same thing several times over from the same throw of the dice and keep the least time each frame took:
+
+- `tools/spikes.node.mjs`: the worst fight. After its first seconds **no step is over 0.3 ms** (middle 0.1); kills and break-ups are the longest. Nothing to win there.
+- `tools/roam.node.mjs`: low over all the land and up to the cold north. One jerk found and mended: the north was asked for by distance (36 km) but shown by the longer side (31.5 km), so across
+  a corner it was made all at once, 18 ms, and four frames of 7 to 9 after it. Now nothing in that flight is over 6 ms.
+- What a mission brings (a rival's own aircraft 25 ms, the cruiser 14, the submarine 13, the mountain base) was built as it arrived. Now it is built behind the briefing (`bringsWith` in `src/ahead.js`,
+  `bringAhead` in `src/main.js`; told by `sound.expect(mission)`, which missions.js says as it puts a briefing up). A new great enemy: give it a generator `ahead()` and name its key in `bringsWith`.
+
 ## The worst fight's script (`tools/worstfight.node.mjs`, round 12)
 
 Eight fighters, a gunship, a jammer, three friends and the cruiser round one jet, under real cloud: `combat.update` and `combat.prepare`
