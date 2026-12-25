@@ -25,7 +25,7 @@ const STORE = 0.55;          // a missile hangs 0.35 m under its rail and its fi
 const SETS = {
   // the first jet: twin nose wheels under the cockpit, mains on the body's shoulders under the wing roots
   sf26: { sit: 1.9, nose: { z: -5.6, r: 0.27, w: 0.17, wheels: 2 }, main: { x: 1.95, from: 1.55, z: 1.9, r: 0.39, w: 0.25 },
-    fold: { nose: [0.4, 180, 0, 88], main: [0.4, 195, 0, 98] } },
+    fold: { nose: [0.4, 0, 0, 88], main: [0.54, 345, 0, 88] } },
   // the tailless delta: a light fork at the nose, mains in the wing roots inside the inner pylons
   dl9: { sit: 1.52, nose: { z: -4.8, r: 0.24, w: 0.16, fork: true }, main: { x: 1.36, z: 2.3, r: 0.33, w: 0.2 },
     fold: { nose: [0.4, 0, 0, 88], main: [0.12, 210, -24, 108] } },

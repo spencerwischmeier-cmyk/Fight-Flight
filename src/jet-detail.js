@@ -8,6 +8,7 @@
 // The design numbers are the first jet's, copied from src/jet-shape.js so this file does not break while that one
 // is being changed; tools/jetdetailtest.node.mjs fails if the two ever drift apart.
 import * as THREE from 'three';
+import { boatTail } from './aircraft/boattail.js';
 import { GRADE, whole, DEG, lerp, clamp, mix3, surface, merge, makeBody, fuselage, fillet, flyingSurface, taper, halfThick, chordOf, pod, podJoin, intake, splitter, nozzle, hood, canopy, crew, pitot, blade, assemble, launcher, fairing, bodyStrip, probes, louvres, muzzle } from './airframe-kit.js';
 
 const gauss = x => Math.exp(-x * x);
@@ -16,11 +17,11 @@ const ramp = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t *
 // ---- the design: fuselage sections and the outlines seen from above (the same numbers as src/jet-shape.js)
 const KEYS = [
   // z       w     yt     yb     yc     a    b
-  [-10.2, 0.02, 0.02, -0.02, 0.00, 2.0, 0.75],
-  [-9.6, 0.17, 0.12, -0.13, -0.01, 2.0, 0.75],
-  [-8.6, 0.42, 0.27, -0.32, -0.02, 1.9, 0.80],
-  [-7.4, 0.66, 0.40, -0.50, -0.03, 1.8, 0.85],
-  [-6.2, 0.86, 0.50, -0.66, -0.04, 1.7, 0.95],
+  [-10.2, 0.02, -0.12, -0.16, -0.14, 2.0, 0.75],
+  [-9.6, 0.22, 0.05, -0.28, -0.11, 2.0, 0.75],
+  [-8.6, 0.49, 0.26, -0.45, -0.08, 1.9, 0.80],
+  [-7.4, 0.71, 0.41, -0.58, -0.06, 1.8, 0.85],
+  [-6.2, 0.87, 0.50, -0.69, -0.05, 1.7, 0.95],
   [-4.6, 1.12, 0.60, -0.80, -0.02, 1.7, 1.00],
   [-3.2, 1.56, 0.68, -0.88, 0.02, 2.0, 1.10],
   [-1.6, 2.05, 0.72, -0.92, 0.05, 2.4, 1.25],
@@ -175,7 +176,7 @@ export function* detailSteps(opts = {}) {
     yield;
     const it = intake({
       ...mouth, join: far ? null : { body: BODY, inner: 100, r: 0.14 }, belly: bottomY, uv: uvBottom, n: far ? 6 : 24, probe: far ? 0 : 7,
-      outer: far ? [[-3.2, 1.0, 1], [1.2, 0.4, 0]] : [[1.5, 0.12, 0], [0.7, 0.62, 0], [-0.4, 0.93, 0], [-1.5, 1.03, 0.2], [-2.5, 1.02, 0.6], [-3.1, 1.0, 1], [-3.18, 0.985, 1], [-3.2, 0.95, 1], [-3.15, 0.915, 1], [-2.9, 0.9, 0.9]],
+      outer: far ? [[-3.2, 1.0, 1], [1.2, 0.4, 0]] : [[3.4, 0.15, 0], [2.2, 0.6, 0], [0.6, 0.92, 0], [-1.3, 1.03, 0.2], [-2.5, 1.02, 0.6], [-3.1, 1.0, 1], [-3.18, 0.985, 1], [-3.2, 0.95, 1], [-3.15, 0.915, 1], [-2.9, 0.9, 0.9]],
       duct: far ? [[-3.14, 0.96, 1], [-3.1, 0.03, 1]] : [[-2.9, 0.9, 0.9], [-2.3, 0.86, 0.6], [-1.7, 0.78, 0.3], [-1.2, 0.68, 0.1], [-1.1, 0.03, 0]],
     });
     if (!far) { const sp = splitter({ ...mouth, body: BODY, lip: -3.2, uv: uvBottom }); skin.push(...sp.skin); dark.push(...sp.dark); }
@@ -188,11 +189,12 @@ export function* detailSteps(opts = {}) {
   yield;
   const can = canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.036, slant: 0.22, paintFrom: -2.05, paintOut: 0.24, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: uvTop, far });
   const out = { canopy: can.glass, stabR: stabilator(1, far), stabL: stabilator(-1, far), discs, hinges, anchors: ANCHORS };
+  if (!far) skin.push(...boatTail({ body: BODY, x: ENGINE_X, y: ENGINE_Y, r0: 0.66, r1: 0.5, start: 8.2, exit: NOZZLE_EXIT, z0: TAIL_Z, z1: 9.6, wide: 0.44, uvTop, uvBottom }));      // the body closing between the two pipes
   if (!far) {
     const c = crew({ head: HEAD, hood: CAN });
     skin.push(can.fairing);
     dark.push(...probes(BODY, [-8.3]), ...muzzle({ x: GUN.x, y: topY(GUN.z0 + 0.15, GUN.x) + 0.02, z: GUN.z0 + 0.14, r: 0.027, skinY: topY }),
-      ...[1, -1].flatMap(s => louvres({ x0: s * (ENGINE_X - 0.3), x1: s * (ENGINE_X + 0.3), z: 5.4, rake: 0.15, skinY: topY })), pitot([0, 0, NOSE_Z]), blade(0, topY(1.2, 0), 1.2, 1), blade(0, bottomY(-6.4, 0), -6.4, -1));
+      ...[1, -1].flatMap(s => louvres({ x0: s * (ENGINE_X - 0.3), x1: s * (ENGINE_X + 0.3), z: 5.4, rake: 0.15, skinY: topY })), pitot([0, -0.14, NOSE_Z]), blade(0, topY(1.2, 0), 1.2, 1), blade(0, bottomY(-6.4, 0), -6.4, -1));
     skin.push(fairing({ x: GUN.x, z0: GUN.z0, z1: GUN.z1, rx: 0.1, ry: 0.06, skinY: topY, uv: uvTop }));          // the gun's blister, on the right shoulder (ANCHORS.gun is its muzzle)
     if (!GRADE.plain) out.bays = [BAY];
     Object.assign(out, moving, { frame: can.frame, pilot: c.pilot, seat: c.seat, lights: lightStrips() });

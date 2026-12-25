@@ -29,7 +29,7 @@ for (const [name, o] of Object.entries({ round: {}, flat: { flat: 0.42 }, square
 // ---- on the aircraft: seen from above and below on the middle line, behind the body's end
 const ray = new THREE.Raycaster(), hit = (mesh, z, up) => { ray.set(new THREE.Vector3(0.01, up * 9, z), new THREE.Vector3(0, -up, 0)); return ray.intersectObject(mesh)[0]?.point.y ?? null; };
 for (const { id } of AIRFRAMES) {
-  const M = buildAircraft(id); if (M.anchors.flames.length < 2 || id === 'sf26') continue;          // (the first jet's own is still to be put in: docs/AIRCRAFT.md)
+  const M = buildAircraft(id); if (M.anchors.flames.length < 2) continue;
   const mesh = new THREE.Mesh(M.parts.skin, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), end = M.paint.TAIL_Z, thick = [0.05, 0.4, 0.75].map(d => { const a = hit(mesh, end + d, 1), b = hit(mesh, end + d, -1); return a === null || b === null ? 0 : a - b; });
   check(`${id}: skin between the pipes behind the body's end, thinner toward the back`, thick[0] > 0.3 && thick[0] > thick[1] && thick[1] > thick[2] && thick[2] > 0.04, thick.map(t => t.toFixed(2)).join(' '));
 }
