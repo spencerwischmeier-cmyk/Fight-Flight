@@ -54,7 +54,7 @@ const finAt = sign => s => {
 
 // ---- the cockpit
 const CAN = K.hood({ topY, z0: -4.32, z1: 0.3, crown: [-2.62, 0.935], wide: [-2.98, 0.405], end: [-1.86, 0.85, 0.345], lean: 19, bend: 0.8, blunt: 0.8, tail: 0.28 });
-const BOW_Z = -3.5, HEAD_Z = -2.75;
+const BOW_Z = -3.44, HEAD_Z = -2.75;
 const HEAD = [0, topY(HEAD_Z, 0) + 0.225, HEAD_Z];
 
 export function* steps({ far = false } = {}) {
