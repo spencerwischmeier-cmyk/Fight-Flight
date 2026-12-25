@@ -343,7 +343,7 @@ function feel(dt) {
   wasBurning = burning;
   felt.flight = flight; felt.dead = combat.player.dead;
   felt.firing = combat.gunT != null && combat.now - combat.gunT < 0.09;
-  if (felt.firing) rig.knock(0.002);            // the gun hammers the airframe while it fires
+  if (felt.firing) rig.knock(0.0009);           // the gun is a tremble while it fires; each round that strikes is a knock (src/hurt-show.js)
   passing();
   haptics.update(dt, felt);
 }

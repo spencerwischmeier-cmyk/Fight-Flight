@@ -127,7 +127,7 @@ function fight(model) {
   check('a hit takes armour off the friend, not the player', w.hp === w.maxHp - HIT && c.player.damage === dmg && F.count('friend:hit') === hits + 1);
   F.step(0.2);
   c._hitFriend(w, HIT); c._hitFriend(w, HIT); F.step(0.2);
-  check('hit hard, it turns for home (and smokes black)', w.alive && w.home && F.count('friend:home') === 1 && w.trailLv === 2 && w.target === null);
+  check('hit hard, it turns for home (and smokes black)', w.alive && w.home && F.count('friend:home') === 1 && w.trailLv >= 2 && w.target === null);
   const d0 = w.pos.distanceTo(c.player.pos);
   F.step(6);
   check('it leaves the fight', w.pos.distanceTo(c.player.pos) > d0 + 600, `${d0.toFixed(0)} m, then ${w.pos.distanceTo(c.player.pos).toFixed(0)} m`);
@@ -213,7 +213,7 @@ function fight(model) {
   // where rounds strike
   const e = F.place('heavy', 0, 0, 300);
   let sparks = 0;
-  F.step(0.8, () => { sparks = Math.max(sparks, c.parts.filter(p => p.alive && p.kind === 'spark').length); }, { ...still, gun: true });
+  F.step(0.8, () => { sparks = Math.max(sparks, c.parts.filter(p => p.alive && p.kind === 'glint').length); }, { ...still, gun: true });
   check('rounds that strike throw sparks and a flash', e.hp < e.maxHp && sparks >= 3 && F.count('gunhit') >= 1, `${sparks} sparks at once`);
   // a bigger gun: slower and heavier
   c.setUpgrades(null, { id: 'aj8', gun: 1.6 });

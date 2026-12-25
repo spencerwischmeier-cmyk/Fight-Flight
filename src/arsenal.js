@@ -10,6 +10,8 @@ import { installJam } from './jam-show.js';
 import { installWarning } from './warning.js';
 import { installSpots } from './spots.js';
 import { installMap } from './bigmap.js';
+import { installHurt } from './hurt-show.js';
+import { archAt, SITE as GORGE } from './gorge.js';
 import { SFX, VOICE, WHO } from './sounds.js';     // (only to ask which recordings exist yet, and to name a speaker of our own)
 
 const INK = '#f6ecda', AMBER = '#ffb45e', RED = '#ff5c4d', EDGE = 'rgba(8,12,18,0.5)';
@@ -42,11 +44,15 @@ export function install() {
   combat.ground = (x, z, y) => game.scenery?.heightAt?.(x, z, y) ?? 0;      // (with a height, the gorge's arches count too)
   combat.archNear = (x, z) => game.scenery?.archNear?.(x, z) ?? 0;
   combat.landBetween = (a, b) => game.scenery?.landBetween?.(a, b) ?? false;
+  // (the natural arches in the gorge stand on nothing, so the ground's height does not know them: src/gorge.js does)
+  const round = d => d - 65536 * Math.round(d / 65536);
+  combat.arch = (x, y, z) => y < 700 && !!game.scenery?.gorge && Math.abs(round(x - GORGE.x)) < 5000 && !!archAt(round(x - GORGE.x), y, round(z - GORGE.z), 1);
   // enemy aircraft show their lights under every sky but a clear noon (night's moon stands too high to go by the sun)
   const fitLights = () => { const sky = game.scenery?.sky; combat.lights = typeof sky === 'string' ? sky !== 'noon' : null; };
   on('sky:change', fitLights); on('begin', fitLights); on('scenery:ready', fitLights);
   fitLights();
 
+  installHurt(game, on);          // the player's own jet when it is hurt, and the feel of a hit
   game.buildPlume = buildPlume;
   // PLUME: the burners of enemy and friendly aircraft are the LOOK part's own plumes when it hands over its maker
   // (buildPlume in src/plume.js) as game.buildPlume; without it, soft puffs as before
@@ -398,6 +404,7 @@ export function install() {
   let wingAt = 0;
   on('begin', opts => { sortie = opts?.mode ?? 'free'; wing = null; wingAt = 0; fitWingman(false); });
   on('friend:down', () => { wingAt = game.time + 30; });
+  on('eject', who => { if (who?.friend) radio('mChute', { pri: 3, every: 20, wait: 2.5, ttl: 8 }); });
   on('friend:gone', () => { wingAt = game.time + 30; });
   on('tick', (dt, input, time) => { if (wingman && time >= wingAt && sortie === 'free' && combat.friendsAlive === 0) fitWingman(true); });
   // (a friend's missile, or one sent after a friend, is heard from where it is: never the player's own launch or a warning)

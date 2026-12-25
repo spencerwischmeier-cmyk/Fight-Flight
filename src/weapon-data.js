@@ -18,11 +18,12 @@ const DEG = Math.PI / 180;
 //   about, hint    what it is for, in a sentence (for the hangar) and in a few words (for the notice when it is picked)
 //   shape     which of the three missile shapes it is drawn from: 'short', 'long' or 'rocket' (src/enemy-shapes.js)
 export const SPECIALS = {
-  // locks up to four jets in front and sends one missile after each: the answer to a swarm
+  // locks up to four jets in front and sends one missile after each: the answer to a swarm. With one or two locked it
+  // sends two after each (round 11: one at a time it was slower than the standard missile at everything but drones)
   quartet: {
-    id: 'quartet', name: 'Quartet', shape: 'short', about: 'Locks up to four jets at once and sends a missile after each.', hint: 'locks four at once',
+    id: 'quartet', name: 'Quartet', shape: 'short', about: 'Locks up to four jets at once, a missile for each. With fewer, two go after each.', hint: 'locks four at once',
     lock: 'multi', targets: 4, range: 4200, cone: 30 * DEG, keep: 42 * DEG, time: 0.6,
-    speed: 940, turn: 62 * DEG, seek: 58 * DEG, life: 7, fuse: 28, damage: 50, reload: 6, carried: 16, burst: 4, every: 0.1,
+    speed: 940, turn: 62 * DEG, seek: 58 * DEG, life: 7, fuse: 28, damage: 60, reload: 6, carried: 16, burst: 4, every: 0.1,
   },
   // one fast missile for one jet a long way off; it turns too wide to be much use up close
   sunlance: {
@@ -34,27 +35,27 @@ export const SPECIALS = {
   cinder: {
     id: 'cinder', name: 'Cinder', shape: 'rocket', about: 'A burst of six unguided rockets, straight ahead. Deadly up close.', hint: 'six rockets, no lock',
     lock: 'none', targets: 0, range: 2200, cone: 0, keep: 0, time: 0,
-    speed: 900, turn: 0, seek: 0, life: 2.6, fuse: 22, damage: 45, reload: 3.5, carried: 36, burst: 6, every: 0.07,
+    speed: 900, turn: 0, seek: 0, life: 2.6, fuse: 26, damage: 50, reload: 3.5, carried: 36, burst: 6, every: 0.07,
     spread: 1.1 * DEG,       // how far each rocket strays from the line
-    assist: 3.5 * DEG,       // a jet this close to the nose has the burst laid ahead of it, the way the gun is
+    assist: 4.5 * DEG,       // a jet this close to the nose has the burst laid ahead of it, the way the gun is
   },
   // (round 10; how the next two work: src/new-weapons.js)
   // a glide bomb for things on the sea and the ground: it goes for the one nearest the middle of a circle shown ahead
   millstone: {
     id: 'millstone', name: 'Millstone', shape: 'long', about: 'A glide bomb. It finds the nearest ship or ground target in the circle shown ahead.', hint: 'for ships and sites',
     lock: 'ground', targets: 1, range: 8000, cone: 0, keep: 0, time: 0,
-    speed: 480, turn: 46 * DEG, seek: 180 * DEG, life: 40, fuse: 26, damage: 240, reload: 4, carried: 8, burst: 1, every: 0,
+    speed: 480, turn: 46 * DEG, seek: 180 * DEG, life: 40, fuse: 26, damage: 440, reload: 4, carried: 8, burst: 1, every: 0,
     near: 1400, glide: 3.6,          // the circle's middle is this far ahead (m), and so much further for every metre of height
     circle: 700,                     // how wide it looks for something (m, from the middle)
-    splash: 170, splashHit: 130,     // what is within `splash` metres of the blast takes up to splashHit
+    splash: 200, splashHit: 150,     // what is within `splash` metres of the blast takes up to splashHit
   },
   // a beam: a second on one target burns through it. Nothing shakes it off, and then it has to cool
   noonfire: {
     id: 'noonfire', name: 'Noonfire', shape: 'short', about: 'A beam no flare can fool. Hold your nose on one target for a second and it burns through.', hint: 'hold your nose on it',
     lock: 'beam', targets: 1, range: 2600, cone: 8 * DEG, keep: 11 * DEG, time: 0,
-    speed: 0, turn: 0, seek: 0, life: 0, fuse: 0, damage: 170, reload: 9, carried: 10, burst: 1, every: 0,
-    burn: 3, through: 1,             // seconds one press lasts; seconds on one target until it is through
-    after: 110,                      // armour a second it takes off once it is
+    speed: 0, turn: 0, seek: 0, life: 0, fuse: 0, damage: 150, reload: 11, carried: 8, burst: 1, every: 0,
+    burn: 3, through: 1.25,             // seconds one press lasts; seconds on one target until it is through
+    after: 100,                      // armour a second it takes off once it is
   },
 };
 
@@ -306,6 +307,7 @@ export const LINES = {
   mJammer: ['awacs', 'There is a jammer with them, Ember One. It hides the others. Take the jammer first.'],
   mJamDown: ['awacs', 'Jammer is down. We can see them all again.'],
   mGunship: ['awacs', 'Gunship, down low. Its belly is armour. Hit it from above.'],
+  mChute: ['awacs', 'Good chute. Rescue is on the way.'],          // (a friend shot down has got out)
   // the wingman ("Ember Two"; speaker 'wing'), shown as words until recorded
   wJoin: ['wing', 'On your wing, Ember One.'],
   wFox: ['wing', 'Missile away.'],

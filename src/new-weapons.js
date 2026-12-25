@@ -109,7 +109,7 @@ export function beamStep(C, dt) {
   if (!e) {
     B.to.copy(P.pos).addScaledVector(P.fwd, W.range);
     const G = C.ground;          // (it stops at the land and the sea)
-    for (let i = 1; i <= 8; i++) { _a.copy(P.pos).addScaledVector(P.fwd, W.range * i / 8); if (_a.y < Math.max(0, G ? G(_a.x, _a.z, _a.y) : 0)) { B.to.copy(_a); break; } }
+    for (let i = 1; i <= 26; i++) { _a.copy(P.pos).addScaledVector(P.fwd, W.range * i / 26); if (_a.y < Math.max(0, G ? G(_a.x, _a.z, _a.y) : 0)) { B.to.copy(_a); break; } }
   } else {
     B.to.copy(e.pos); B.held += dt; e.hitT = Math.max(e.hitT, C.now + (B.held > W.through * 0.6 ? 0.05 : 0));
     if ((B.tick -= dt) <= 0) {
@@ -155,8 +155,10 @@ export class BeamMesh {
         float ripple = 0.82 + 0.18 * sin(along * 0.09 - uLook.x * 70.0) * sin(along * 0.023 + uLook.x * 31.0);
         float core = smoothstep(0.2 + 0.08 * uLook.z, 0.0, x), glow = pow(max(0.0, 1.0 - x), 3.2);
         vec3 c = vec3(26.0, 22.0, 15.0) * core * (0.6 + 0.6 * uLook.z) + mix(vec3(5.0, 1.9, 0.35), vec3(8.0, 4.4, 1.2), uLook.z) * glow * ripple;
-        gl_FragColor = vec4(c * uLook.y * smoothstep(0.0, 0.004, vUv.y), 1.0); }`,
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+        // (it covers a little of what is behind it as well as shining: light alone is lost against a bright sky)
+        float k = uLook.y * smoothstep(0.0, 0.004, vUv.y); gl_FragColor = vec4(c * k, clamp(core + glow * (0.55 + 0.25 * uLook.z), 0.0, 1.0) * k); }`,
+      transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
     }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 6; this.mesh.visible = false;
   }

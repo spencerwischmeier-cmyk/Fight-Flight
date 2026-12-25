@@ -130,57 +130,81 @@ export class Ribbons {
   constructor(count, points, far, noise) {
     this.K = count; this.N = points;
     const nv = count * points * 2;
-    this.pos = new Float32Array(nv * 3); this.misc = new Float32Array(nv * 4); this.age = new Float32Array(nv);
+    this.pos = new Float32Array(nv * 3); this.misc = new Float32Array(nv * 4); this.age = new Float32Array(nv * 3);          // (age, and how the sun stands to it: along the width, and toward the eye)
+    this.sun = new THREE.Vector3(0.4, 0.8, 0.4);          // (the way to the sun: the fight keeps it up to date)
     // smoke does not hang where it was left: it drifts with the wind (metres a second) and curls as it ages
     this.wind = new THREE.Vector3(5, 1.4, 2.5); this.curl = 1.6;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
     g.setAttribute('aMisc', new THREE.BufferAttribute(this.misc, 4).setUsage(THREE.DynamicDrawUsage));
-    g.setAttribute('aAge', new THREE.BufferAttribute(this.age, 1).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('aAge', new THREE.BufferAttribute(this.age, 3).setUsage(THREE.DynamicDrawUsage));
     const idx = [];
     for (let k = 0; k < count; k++) for (let i = 0; i < points - 1; i++) { const a = (k * points + i) * 2; idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
     g.setIndex(idx);
     this.material = new THREE.ShaderMaterial({
       uniforms: { ...far, uNoise: { value: noise } },
       vertexShader: /* glsl */`
-        attribute vec4 aMisc; attribute float aAge; varying vec4 vMisc; varying float vDist, vAge;
+        attribute vec4 aMisc; attribute vec3 aAge; varying vec4 vMisc; varying vec3 vAge; varying float vDist;
         void main() { vMisc = aMisc; vAge = aAge; vec4 mv = modelViewMatrix * vec4(position, 1.0); vDist = length(mv.xyz); gl_Position = projectionMatrix * mv; }`,
       fragmentShader: /* glsl */`
-        uniform sampler2D uNoise; uniform vec3 uSmoke; varying vec4 vMisc; varying float vDist, vAge;
+        uniform sampler2D uNoise; uniform vec3 uSmoke; varying vec4 vMisc; varying vec3 vAge; varying float vDist;
         ${FAR_PARS}
         void main() {
           float n = texture2D(uNoise, vec2(vMisc.z, vMisc.x * 0.22)).r;
           float n2 = texture2D(uNoise, vec2(vMisc.z * 0.31 + 0.5, vMisc.x * 0.45)).g;
-          float across = abs(vMisc.x * 2.0 - 1.0);
+          float u = vMisc.x * 2.0 - 1.0, across = abs(u);
           // fresh smoke is a solid rope; as it ages its edge frays and holes open in it, so it thins into wisps
-          float old = smoothstep(0.12, 0.95, vAge);
+          float old = smoothstep(0.12, 0.95, vAge.x);
           float soft = smoothstep(1.0, 0.15, across + (n - 0.5) * (0.7 + 0.8 * old));
           float wisp = smoothstep(old * 0.62 - 0.3, old * 0.62 + 0.1, n2 * 0.6 + n * 0.4);
-          gl_FragColor = vec4(uSmoke * vMisc.w * (0.8 + 0.5 * n), vMisc.y * soft * wisp * (0.6 + 0.8 * n) * (1.0 - cloudInFront(vDist)));
+          // lit as the round thing it stands for: the sun's side bright, the other in its own shadow, and with the sun
+          // behind it the thin edges glow
+          float sun = u * vAge.y + sqrt(max(0.0, 1.0 - u * u)) * vAge.z, thru = max(0.0, -vAge.z); thru *= thru * thru;
+          float lit = 0.72 + 0.4 * smoothstep(-0.55, 0.9, sun) + 0.55 * thru * across;
+          gl_FragColor = vec4(uSmoke * vMisc.w * lit * (0.8 + 0.5 * n), vMisc.y * soft * wisp * (0.6 + 0.8 * n) * (1.0 - cloudInFront(vDist)));
         }`,
       transparent: true, depthWrite: false, side: THREE.DoubleSide,
     });
     this.mesh = new THREE.Mesh(g, this.material);
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 4;
     this.items = Array.from({ length: count }, () => ({
-      used: false, open: false, len: 0, pts: new Float32Array(points * 3), born: new Float32Array(points),
-      life: 3, w0: 0.3, w1: 4, strength: 0.7, shade: 1, last: -1e9,
+      used: false, open: false, len: 0, pts: new Float32Array(points * 3), born: new Float32Array(points), way: new Float32Array(points * 6),
+      life: 3, w0: 0.3, w1: 4, strength: 0.7, shade: 1, last: -1e9, puff: 0, from: 0, gone: 0, dx: 0, dy: 0, dz: 0,
     }));
     this._t = new THREE.Vector3(); this._c = new THREE.Vector3(); this._s = new THREE.Vector3();
   }
-  // shade: 1 for white rocket smoke, lower for the dark smoke of something burning
-  open(life, w0, w1, strength, shade = 1) {
-    const k = this.items.findIndex(r => !r.used);
-    if (k < 0) return -1;
-    Object.assign(this.items[k], { used: true, open: true, len: 0, life, w0, w1, strength, shade, last: -1e9 });
+  // shade: 1 for white rocket smoke, lower for the dark smoke of something burning; puff: how much thicker it is where
+  // it began (a motor lighting: 1 is twice as thick, dying away over the first half second of its flight).
+  // With every trail in use the one that has been fading longest is given up: smoke now lasts ten seconds, and a
+  // missile with none is worse than an old wisp gone early.
+  open(life, w0, w1, strength, shade = 1, puff = 0) {
+    let k = this.items.findIndex(r => !r.used);
+    if (k < 0) {
+      let most = -1;
+      for (let i = 0; i < this.K; i++) { const r = this.items[i], a = r.open ? -1 : (this.clock - r.last) / r.life; if (a > most) { most = a; k = i; } }
+      if (most < 0) return -1;
+    }
+    const r = this.items[k];
+    r.used = r.open = true; r.len = 0; r.life = life; r.w0 = w0; r.w1 = w1; r.strength = strength; r.shade = shade; r.last = -1e9; r.puff = puff; r.from = -1e9;
     return k;
   }
-  // Call every frame with the head's position; a new point is laid down every `every` seconds.
-  feed(k, p, now, every = 0.033) {
+  // Call every frame with the head's position. A new point is laid down every `every` seconds, or sooner in a turn (a
+  // trail as straight as a rod needs few): slack is how much longer a straight one may go without.
+  feed(k, p, now, every = 0.033, slack = 1) {
     if (k < 0) return;
-    const r = this.items[k], P = r.pts;
-    if (r.len === 0 || now - r.last >= every) {
-      P.copyWithin(3, 0, (this.N - 1) * 3); r.born.copyWithin(1, 0, this.N - 1);
+    const r = this.items[k], P = r.pts, gap = now - r.last;
+    let due = r.len === 0 || gap >= every * slack;
+    if (!due && gap >= every) {          // (has it turned more than two degrees or so since the last length was laid?)
+      const x = p.x - P[3], y = p.y - P[4], z = p.z - P[5], l = Math.sqrt(x * x + y * y + z * z) || 1;
+      due = r.len < 3 || (x * r.dx + y * r.dy + z * r.dz) / l < 0.9994;
+    }
+    if (due) {
+      if (r.len === 0) r.from = now;
+      else if (r.len > 1) { const x = p.x - P[3], y = p.y - P[4], z = p.z - P[5], l = Math.sqrt(x * x + y * y + z * z) || 1; r.dx = x / l; r.dy = y / l; r.dz = z / l; }
+      P.copyWithin(3, 0, (this.N - 1) * 3); r.born.copyWithin(1, 0, this.N - 1); r.way.copyWithin(6, 0, (this.N - 1) * 6);
+      const W = r.way, curl = this.curl, wob = now * 2.3 + k, q = now * 9.7 + k * 2;          // how this length will wander off, a metre a second or two: slowly, and in curls
+      W[0] = Math.sin(wob) * curl; W[1] = Math.sin(wob * 1.7 + 1) * curl * 0.6; W[2] = Math.cos(wob * 1.3) * curl;
+      W[3] = Math.sin(q) * curl * 0.75; W[4] = Math.cos(q * 1.13) * curl * 0.75; W[5] = Math.cos(q) * curl * 0.75;
       r.len = Math.min(this.N, r.len + 1); r.last = now; r.born[0] = now;
     }
     P[0] = p.x; P[1] = p.y; P[2] = p.z;
@@ -188,7 +212,8 @@ export class Ribbons {
   close(k) { if (k >= 0) this.items[k].open = false; }
   shift(v) { for (const r of this.items) if (r.used) for (let i = 0; i < r.len; i++) { r.pts[i * 3] += v.x; r.pts[i * 3 + 2] += v.z; } }
   rebuild(cam, now) {
-    const N = this.N, wx = this.wind.x, wy = this.wind.y, wz = this.wind.z, curl = this.curl;
+    const N = this.N, wx = this.wind.x, wy = this.wind.y, wz = this.wind.z;
+    const sun = this.sun; this.clock = now;
     let used = 0, top = 0;                      // top: one more than the highest trail touched (only that much is sent to the chip, and drawn)
     for (let k = 0; k < this.K; k++) {
       const r = this.items[k], base = k * N;
@@ -201,24 +226,28 @@ export class Ribbons {
       for (; i < N; i++) {
         const j = Math.min(i, last), a = Math.max(0, j - 1), b = Math.min(last, j + 1);
         // where this bit of smoke has drifted to since it was left: with the wind, and wandering a little of its own
-        const secs = Math.max(0, now - r.born[j]), wob = r.born[j] * 2.3 + k;
-        const px = P[j * 3] + (wx + Math.sin(wob) * curl) * secs, py = P[j * 3 + 1] + (wy + Math.sin(wob * 1.7 + 1) * curl * 0.6) * secs, pz = P[j * 3 + 2] + (wz + Math.cos(wob * 1.3) * curl) * secs;
+        // (a slow wander, and tighter curls that grow with its age: from a rope to a scrawl. Which way each length goes was
+        // settled as it was laid: see feed. That was most of what this loop cost.)
+        const secs = Math.max(0, now - r.born[j]), tight = Math.min(1, secs * 0.25) * secs, W = r.way, q = j * 6;
+        const px = P[j * 3] + (wx + W[q]) * secs + W[q + 3] * tight, py = P[j * 3 + 1] + (wy + W[q + 1]) * secs + W[q + 4] * tight, pz = P[j * 3 + 2] + (wz + W[q + 2]) * secs + W[q + 5] * tight;
         this._t.set(P[a * 3] - P[b * 3], P[a * 3 + 1] - P[b * 3 + 1], P[a * 3 + 2] - P[b * 3 + 2]);
         this._c.set(cam.x - px, cam.y - py, cam.z - pz);
         this._s.crossVectors(this._t, this._c);
         const age = Math.min(1, secs / r.life), l = this._s.length() || 1, cd = this._c.length(), end = i > last || age >= 1;
         // never thinner than about a pixel, so a trail still reads from miles away
-        const w = end ? 0 : Math.max(r.w0 + r.w1 * Math.pow(age, 0.6), cd * 0.0011) / l, o = (base + i) * 6;
+        const thick = r.puff > 0 && r.born[j] - r.from < 1.5 ? r.puff * Math.exp((r.from - r.born[j]) * 3.2) : 0;          // (where the motor lit)
+        const w = end ? 0 : Math.max(r.w0 + r.w1 * Math.sqrt(age) * (1 + thick) + thick * 1.1 * Math.min(1, secs * 2.5), cd * 0.0011) / l, o = (base + i) * 6;
         this.pos[o] = px + this._s.x * w; this.pos[o + 1] = py + this._s.y * w; this.pos[o + 2] = pz + this._s.z * w;
         this.pos[o + 3] = px - this._s.x * w; this.pos[o + 4] = py - this._s.y * w; this.pos[o + 5] = pz - this._s.z * w;
-        const live = end ? 0 : r.strength * Math.pow(1 - age, 1.5) * Math.min(1, i / 1.5);
+        const live = end ? 0 : Math.min(0.95, r.strength * (1 + 0.5 * thick)) * (1 - age) * Math.sqrt(1 - age) * Math.min(1, i / 1.5) * (j === last && r.len < N ? 0 : 1);          // (nothing at the very point it began: it comes in over the first length, not with a cut edge)
         if (live > 0.002) any = true;
         // smoke right beside the camera thins out, so flying up your own missile trail does not blank the view
         const alpha = live * Math.min(1, Math.max(0, (cd - 10) / 80));
         const m = (base + i) * 8, along = r.born[j] * 1.7 + k * 0.37;
         this.misc[m] = 0; this.misc[m + 1] = alpha; this.misc[m + 2] = along; this.misc[m + 3] = r.shade;
         this.misc[m + 4] = 1; this.misc[m + 5] = alpha; this.misc[m + 6] = along; this.misc[m + 7] = r.shade;
-        this.age[(base + i) * 2] = age; this.age[(base + i) * 2 + 1] = age;
+        const g = (base + i) * 6, sa = (this._s.x * sun.x + this._s.y * sun.y + this._s.z * sun.z) / l, sc = (this._c.x * sun.x + this._c.y * sun.y + this._c.z * sun.z) / (cd || 1);
+        this.age[g] = this.age[g + 3] = age; this.age[g + 1] = this.age[g + 4] = -sa; this.age[g + 2] = this.age[g + 5] = sc;          // (across runs from the side named first to the other)
         if (!end) continue;
         i++;
         for (let n = i, e = Math.min(N, r.wrote ?? N); n < e; n++) {
@@ -303,7 +332,7 @@ export class Tracers {
     g.setIndex(idx);
     const mat = new THREE.ShaderMaterial({
       vertexShader: 'attribute vec3 aCol; varying vec2 vUv; varying vec3 vCol; void main() { vUv = uv; vCol = aCol; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'varying vec2 vUv; varying vec3 vCol; void main() { float a = (1.0 - vUv.x * vUv.x) * (1.0 - 0.9 * vUv.y); gl_FragColor = vec4(vCol * a, 1.0); }',
+      fragmentShader: 'varying vec2 vUv; varying vec3 vCol; void main() { float x = vUv.x * vUv.x, y = vUv.y, head = exp(-y * 7.0), body = (1.0 - x) * (1.0 - y) * (1.0 - 0.45 * y); gl_FragColor = vec4(vCol * body * (0.75 + 1.6 * head) + vec3(26.0, 22.0, 15.0) * head * max(0.0, 1.0 - 3.0 * x), 1.0); }',          // (a white-hot round with its light drawn out behind it)
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     });
     this.mesh = new THREE.Mesh(g, mat);
@@ -335,8 +364,8 @@ export class Tracers {
       const d = this._d.copy(t.vel).normalize(), c = this._c.subVectors(cam, t.pos);
       // a round from a ship or a gun site is fatter, longer and pale green: it has to be seen coming, against a
       // bright sky as well as a dark one, and never mistaken for the player's own
-      const foe = t.foe, fat = t.fat || 1, len = Math.min(foe ? 70 : 34 * fat, t.age * t.vel.length());                       // grows out of the muzzle
-      const s = this._s.crossVectors(d, c).normalize().multiplyScalar(foe ? Math.max(0.5, c.length() * 0.0026) : Math.max(0.16, c.length() * 0.0011) * fat);
+      const foe = t.foe, fat = t.fat || 1, len = Math.min(foe ? 70 : 46 * fat, t.age * t.vel.length());                       // grows out of the muzzle
+      const s = this._s.crossVectors(d, c).normalize().multiplyScalar(foe ? Math.max(0.5, c.length() * 0.0026) : Math.max(0.26, c.length() * 0.0014) * fat);
       for (let j = 0; j < 12; j += 3) { col[o + j] = foe ? 7 : 15; col[o + j + 1] = foe ? 19 : 8.5; col[o + j + 2] = foe ? 8 : 2.4; }
       const p = t.pos, qx = p.x - d.x * len, qy = p.y - d.y * len, qz = p.z - d.z * len;
       a[o] = p.x - s.x; a[o + 1] = p.y - s.y; a[o + 2] = p.z - s.z; a[o + 3] = p.x + s.x; a[o + 4] = p.y + s.y; a[o + 5] = p.z + s.z;

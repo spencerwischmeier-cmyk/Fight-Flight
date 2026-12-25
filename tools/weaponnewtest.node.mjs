@@ -74,9 +74,9 @@ const beam = (kind, x, y, z, secs, o = {}) => {
 };
 {
   const r = beam('fighter', 30, 10, 1500, 1.5);
-  check('a second on a fighter burns through it', r.lit && !r.e.alive && Math.abs(r.end - 1) < 0.1 && r.c.lastKill.how === 'beam' && r.c.rounds.noonfire === 9, `${r.end.toFixed(2)} s`);
-  check('then it goes out, and has only that much to cool', r.c.beam.left === 0 && r.c.sp.ready - r.c.now < 3.5 && r.c.fireMissile() === false, `${(r.c.sp.ready - r.c.now).toFixed(1)} s`);
-  r.F.step(4); check('cooled, it lights again', r.c.beam.heat === 0 && r.c.fireMissile() === true);
+  check('a second on a fighter burns through it', r.lit && !r.e.alive && Math.abs(r.end - SPECIALS.noonfire.through) < 0.1 && r.c.lastKill.how === 'beam' && r.c.rounds.noonfire === SPECIALS.noonfire.carried - 1, `${r.end.toFixed(2)} s`);
+  check('then it goes out, and has only that much to cool', r.c.beam.left === 0 && r.c.sp.ready - r.c.now < 5 && r.c.fireMissile() === false, `${(r.c.sp.ready - r.c.now).toFixed(1)} s`);
+  r.F.step(5); check('cooled, it lights again', r.c.beam.heat === 0 && r.c.fireMissile() === true);
   r.F.step(1); r.F.draw(); check('it is drawn while it burns, and only then', r.c.beamMesh.mesh.visible && (r.F.step(3), r.F.draw(), r.F.draw(), r.F.draw(), r.F.draw(), r.F.draw(), r.F.draw(), !r.c.beamMesh.mesh.visible));
 }
 check('a jet fifteen degrees off the nose is not touched', (() => { const r = beam('fighter', 400, 0, 1500, 3); return r.e.alive && r.e.hp === 100; })());
