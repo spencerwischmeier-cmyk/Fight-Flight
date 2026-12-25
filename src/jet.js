@@ -4,6 +4,7 @@ import { Pass } from './textures.js';
 import { CLOUD_FIELD } from './shaders.js';
 import { EYE } from './jet-shape.js';
 import { Cockpit } from './cockpit.js';
+import { lightSeat } from './cockpit-look.js';
 import { buildAircraft, anchorNow, poseOf } from './aircraft/index.js';
 import { buildMissileShape } from './enemy-shapes.js';
 import { game, emit, on } from './game.js';
@@ -478,7 +479,7 @@ if (uHurt > 0.01) {
 //   than the colour, so it is the light that finds it;
 // - each bay of thin skin swells a little between its frames, some more than others (it shows when the sun is low).
 const SKIN_PARS = /* glsl */`
-uniform sampler2D uGrain;`;
+uniform sampler2D uGrain; uniform float uSoak;`;
 const SKIN = /* glsl */`
 vec4 skinN = texture2D(normalMap, vNormalMapUv);
 bool skinFin = vNormalMapUv.y > 0.751;
@@ -488,7 +489,8 @@ float skinBare = max(skinN.b * 2.0 - 1.01, 0.0), skinGrime = max(1.0 - skinN.b *
 vec4 skinSheen = texture2D(uGrain, skinAt * vec2(0.21, 0.05));
 float skinGrain = texture2D(uGrain, skinAt * vec2(1.9, 1.2)).a - 0.5;
 diffuseColor.rgb *= 1.0 + (skinSheen.r - 0.5) * 0.16 + skinGrain * 0.05;
-diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.5 * skinGrime), vec3(0.47, 0.475, 0.48), skinBare * 0.75);`;
+diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.5 * skinGrime), vec3(0.47, 0.475, 0.48), skinBare * 0.75);
+diffuseColor.rgb *= 1.0 - 0.34 * uSoak;      // (wet paint is darker, and shines: see the roughness below)`;
 const SKIN_NORMAL = /* glsl */`
 {
   vec2 lean = skinN.xy * 2.0 - 1.0, bay = skinAt * vec2(2.78, 2.0), cell = floor(bay); bay = (bay - cell) * 3.14159265;
@@ -497,11 +499,11 @@ const SKIN_NORMAL = /* glsl */`
   lean += skinFin ? sw.yx : sw;
   normal = normalize(tbn * vec3(lean * normalScale, sqrt(max(0.05, 1.0 - dot(lean, lean)))));
 }`;
-function withScorch(m, U, grain = { value: null }) {
+function withScorch(m, U, grain = { value: null }, soak = { value: 0 }) {
   const veiled = m.onBeforeCompile;
   m.onBeforeCompile = sh => {
     veiled(sh);
-    sh.uniforms.uHurt = U; sh.uniforms.uGrain = grain;
+    sh.uniforms.uHurt = U; sh.uniforms.uGrain = grain; sh.uniforms.uSoak = soak;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vHurtAt;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHurtAt = position;');
@@ -509,7 +511,7 @@ function withScorch(m, U, grain = { value: null }) {
       .replace('#include <common>', '#include <common>\n' + SCORCH_PARS + SKIN_PARS)
       .replace('#include <map_fragment>', '#include <map_fragment>\n' + SKIN + SCORCH)
       .replace('#include <normal_fragment_maps>', SKIN_NORMAL)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(clamp(roughnessFactor + (skinSheen.g - 0.5) * 0.42 + skinGrain * 0.12 + skinGrime * 0.2, 0.24, 1.0), 0.32, skinBare);\nroughnessFactor = mix(mix(roughnessFactor, 0.5, hurtTorn), 0.96, hurtSoot);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(clamp(roughnessFactor + (skinSheen.g - 0.5) * 0.42 + skinGrain * 0.12 + skinGrime * 0.2, 0.24, 1.0), 0.32, skinBare);\nroughnessFactor = mix(roughnessFactor, 0.13 + 0.22 * skinSheen.g, uSoak * (0.55 + 0.45 * smoothstep(0.35, 0.6, skinSheen.r)));\nroughnessFactor = mix(mix(roughnessFactor, 0.5, hurtTorn), 0.96, hurtSoot);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor * (1.0 - 0.6 * skinGrime), 0.85, skinBare);\nmetalnessFactor = mix(mix(metalnessFactor, 0.8, hurtTorn), 0.0, hurtSoot);');
   };
   m.customProgramCacheKey = () => 'veil-skin';
@@ -660,14 +662,14 @@ function withSlits(m) {
   return m;
 }
 
-function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0, 0.86, -4.8) }, hurt = { value: 0 }, day = { value: new THREE.Vector2(1, 1) }, grain = { value: null }) {
+function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0, 0.86, -4.8) }, hurt = { value: 0 }, day = { value: new THREE.Vector2(1, 1) }, grain = { value: null }, soak = { value: 0 }) {
   // (`own`: takes its envMapIntensity as its own share of the surroundings' light, see withVeil)
   const own = m => { m.userData.shine = true; m.userData.day = day; return veil(m); };
   const look = glassLook();                                  // (both kinds of glass share one coating)
   const skin = withScorch(own(new THREE.MeshStandardMaterial({
     map: paint.map, roughnessMap: paint.orm, metalnessMap: paint.orm, normalMap: paint.normal,
     roughness: 1, metalness: 1, envMapIntensity: 1.0,
-  })), hurt, grain);
+  })), hurt, grain, soak);
   // The cockpit opening is painted with a low alpha (see paintJet). From the pilot's seat it is cut out of the
   // skin (alpha under 0.5 goes); from outside it stays, as the dark floor under the glass. See render().
   skin.alphaTest = 0.15;
@@ -767,7 +769,9 @@ export class Jet {
     this.head = { value: new THREE.Vector3() };                  // the middle of the pilot's helmet, for the pilot's colours
     this.hurt = { value: 0 };                                    // how scorched the skin is, 0 to 1 (the fight's damage)
     this.day = { value: new THREE.Vector2(1, 1) };                // how much of the sun and the sky the paint gives back (see render)
-    this.mats = makeMaterials(veil, paint, this.petals, this.head, this.hurt, this.day, { value: world?.noise ?? null });
+    this.soak = { value: 0 };                                     // how wet the rain has made the skin, 0 to 1 (it dries a good deal slower than it wets)
+    this.far.uDay = this.day;                                     // (enemies and friends stand in the same light: withFar in effects.js)
+    this.mats = makeMaterials(veil, paint, this.petals, this.head, this.hurt, this.day, { value: world?.noise ?? null }, this.soak);
     this.veil = veil;
     this.own = m => { m.userData.shine = true; m.userData.day = this.day; return veil(m); };      // (as makeMaterials does for the jet's own surfaces)
     this.skin = this.mats.skin;
@@ -775,7 +779,7 @@ export class Jet {
 
     // what the pilot sees around them, shown only in the cockpit view. It was built round the first jet's seat:
     // on another aircraft it moves with the pilot's eye (see _mount)
-    this.cockpit = new Cockpit(veil, model.parts.canopy);
+    this.cockpit = new Cockpit(veil, model.parts.canopy, world?.noise ?? null, this.shared.uProbe, this.day);
     this.cockpitShape = model.parts.canopy;     // (never given back: see _keepShapes)
     this.group.add(this.cockpit.group);
 
@@ -1047,6 +1051,7 @@ export class Jet {
     if (this.body) this.group.remove(this.body.group);
     this._keepShapes(model);
     this.mats.canopy = model.parts.frame ? this.glass.clear : this.glass.framed;
+    if (this.cockpit) this.cockpit.canopy = model.parts.canopy;              // (the same glass from inside: put up with the seat)
     const gun = model.anchors.gun;
     this.outlines = { ...model.paint, gun: gun ? [gun.x, gun.z] : null, glass: glassPlan(model) };      // what the painter works from
     const body = this.body = mountAircraft(model, this.mats, this.glow);
@@ -1238,6 +1243,7 @@ export class Jet {
 
   update(dt, flight) {
     this.time += dt;
+    { const rain = game.scenery?.rain ?? 0, s = this.soak; s.value += (rain - s.value) * (dt > 0.25 || dt < 1e-5 ? 1 : 1 - Math.exp(-dt * (rain > s.value ? 1.2 : 0.18))); }
     const studio = this.studio;
     this.group.position.copy(flight.pos);
     // (in the showroom the aircraft stands level, facing the way it was heading)
@@ -1406,6 +1412,10 @@ export class Jet {
     }
     const focus = inside ? this._f.copy(this.eye).applyQuaternion(this.group.quaternion).add(pos) : pos;
     this.cockpit.light(inside, hz, e);
+    if (inside) {
+      this.cockpit.glass.uniforms.uHoodCheap.value = world.qualityName === 'smooth' ? 1 : 0;
+      lightSeat(this.cockpit.look, this.group.quaternion, this.atmo.sunDir, e, hz, SKIES[game.scenery?.sky]?.lamps ?? 0.7, game.scenery?.rain ?? 0, this.time ?? 0, camera);
+    }
     this.probe.u.uJetPos.value.copy(pos);
     this.probe.render(renderer, this.probeRT);
     this.smoke.mesh.visible = !studio && this.smokeT > 0;

@@ -2333,7 +2333,7 @@ export class Combat {
     // engine and rocket glows keep a pixel or so of size however far off they are, so a distant jet still shows as a spark
     // (lights: the arsenal says, from the sky that is up: every sky but a clear noon. With nobody to say, a low sun.)
     const cam = camera.position, dusk = this.lights ?? this.world.shared.uSunDir.value.y < 0.3;
-    this.plume?.begin(now, dusk ? 1 : 1.6);
+    this.plume?.begin(now, dusk ? 1 : 1.3);
     // (enemy jets, then friends: the same glows, flames, lights and fire for both)
     for (let i = 0, E = this.enemies, F = this.friends, count = E.length + F.length; i < count; i++) {
       const e = i < E.length ? E[i] : F[i - E.length];
