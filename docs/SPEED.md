@@ -30,7 +30,7 @@ nobody; now it is begun once and put away once, and the depth is dropped: about 
 glow is kept in 4 bytes a point where the chip can (it was 8). Every target is wiped before it is drawn over, so the old one is
 not fetched.
 
-**Above the picture**: eleven round buttons had `backdrop-filter: blur`. Safari must put the picture under each
+**Above the picture**: the round flight buttons had `backdrop-filter: blur`. Safari must put the picture under each
 together again, blur it and lay the button over it, every frame. None has it now while the picture moves; the pause
 menu, the photo row and the sortie card (still pictures) keep it. Not measured (Chrome here draws without a chip),
 but on phones it is known to be dear. **Do not put a blur over the flying picture.**
