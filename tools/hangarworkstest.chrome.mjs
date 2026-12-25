@@ -65,6 +65,21 @@ const clash = sel => page.evaluate(sel => {
   for (const e of es) { const r = R(e); if (r.left < 0 || r.top < 0 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) out.push('off: ' + tag(e)); if (e.tagName === 'BUTTON' && (r.height < 43.5 || r.width < 43.5)) out.push('small: ' + tag(e)); if (e.scrollWidth > e.clientWidth + 1 && e.tagName === 'BUTTON') out.push('cut: ' + tag(e)); for (const o of es) if (o !== e && !o.contains(e) && !e.contains(o) && hit(r, R(o))) out.push(tag(e) + ' on ' + tag(o)); }
   return { n: es.length, out: out.slice(0, 6) };
 }, sel);
+// can a thumb on the D-pad get to every button that is showing, and back from it? Walked with the ring's own rules
+// (src/padnav.js) over the real boxes; a list is scrolled to the button first, as the ring does. Says which are not reached.
+const thumb = sel => page.evaluate(async sel => {
+  const { nearest, inRows } = await import('./src/padnav.js'), P = document.querySelector(sel), usable = e => !e.disabled && e.getAttribute('aria-disabled') !== 'true' && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
+  const els = [...P.querySelectorAll('button, [role="button"], a[href], input, select')].filter(usable), to = new Map(), word = e => (e.textContent.trim() || e.id || e.dataset.paint || '?').slice(0, 18);
+  for (const e of els) {
+    e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); document.scrollingElement.scrollTo(0, 0);
+    const boxes = els.map(x => { const r = x.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }), from = els.indexOf(e), rows = e.closest('[data-rows]');
+    to.set(e, [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => (dy && rows ? inRows(boxes, from, dy, n => rows.contains(els[n])) : nearest(boxes, from, dx, dy))).filter(i => i >= 0).map(i => els[i]));
+  }
+  const all = start => { const seen = new Set([start]), todo = [start]; while (todo.length) for (const x of to.get(todo.pop())) if (!seen.has(x)) { seen.add(x); todo.push(x); } return seen; };
+  const first = P.querySelector('[data-back]') && usable(P.querySelector('[data-back]')) ? P.querySelector('[data-back]') : els[0], out = all(first);
+  return { n: els.length, lost: els.filter(e => !out.has(e)).map(word), stuck: els.filter(e => !all(e).has(first)).map(word) };
+}, sel);
+const walk = async (what, sel) => { const t = await thumb(sel); check(`${what}: every button by D-pad, and back`, t.n > 1 && !t.lost.length && !t.stuck.length, JSON.stringify(t)); };
 if (TITLE) for (const [name, w, h] of SIZES) {
   size = [w, h]; await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   for (const [who, school, at] of [['new', '', ''], ['half', 'begun', 'lock'], ['old', 'done', '']]) {
@@ -72,11 +87,22 @@ if (TITLE) for (const [name, w, h] of SIZES) {
     await page.screenshot({ path: `shots/title-${name}-${who}.png` });
     const c = await clash('#start h1, #start button, #flown');
     check(`${name}: the title (${who}): everything on screen, 44 px, on nothing else`, c.n >= 7 && !c.out.length, JSON.stringify(c));
+    await walk(`${name}, the title (${who})`, '#start');
   }
+  // every tab of the hangar, the pages behind them, and the three groups of Settings
+  for (const [tab, press] of [['jets', ''], ['paint', ''], ['upgrades', ''], ['loadout', ''], ['record', ''], ['record', '#hg-book-open'], ['record', '#hg-each'], ['upgrades', '#hg-off']]) {
+    const up = await page.evaluate(async (tab, press) => { const H = window.__flight.game.hangar; if (H.isOpen) H.close(); H.open({ tab, snap: true }); const b = press && document.querySelector(press); if (press) { if (!b || b.hidden) return false; b.click(); } await new Promise(r => setTimeout(r, 40)); return true; }, tab, press);
+    if (up) await walk(`${name}, hangar ${tab}${press ? ' ' + press : ''}`, '#hangar'); else console.log(`(${name}: ${press} is not there)`);
+  }
+  await page.evaluate(() => { window.__flight.game.hangar.close(); document.querySelector('#settings-open').click(); });
+  for (const g of ['flying', 'sound', 'picture']) { await page.evaluate(g => document.querySelector(`[data-set-tab="${g}"]`).click(), g); await walk(`${name}, Settings ${g}`, '#menu'); }
+  await page.evaluate(() => { const b = [...document.querySelectorAll('#menu [data-back], #menu button')].find(b => b.getClientRects().length && /^back$/i.test(b.textContent.trim())); b?.click(); });
   await page.evaluate(async (w, h) => { const g = window.__flight.game; g.hangar.open({ tab: 'jets', snap: true, mission: { id: 'harrow-watch', name: 'Harrow Watch', suits: { by: 'speed' } } }); window.__flight.still({ w, h, cam: 'orbit', orbit: g.rig.orbit, dt: 0.016 }); await new Promise(r => setTimeout(r, 60)); }, w, h);
   await page.screenshot({ path: `shots/suit-${name}.png` });
   const c = await clash('#hangar .hg-title, #hg-suit, #hg-suit button, #hg-look, #hangar .sheet, #hg-back');
   check(`${name}: the two aircraft that suit a mission: on screen, on nothing else`, c.n >= 7 && !c.out.length, JSON.stringify(c));
+  await walk(`${name}, the mission card`, '#hangar');
+  await page.evaluate(() => window.__flight.game.hangar.close());
 }
 if (PARTS && (!some || only.includes('land'))) {
   size = [844, 390]; await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
@@ -104,6 +130,7 @@ for (const [name, w, h] of SIZES) {
       over: bs.concat(cap).filter(b => all.some(o => o !== b && hit(R(b), R(o)))).length, says: cap.textContent, rows: new Set(bs.map(b => Math.round(R(b).top))).size };
   });
   check(`${name}: the row of things to work: on screen, 44 px, on nothing else, and the line over it`, row.names === 'Canopy,Gear,Bay,Flaps,Brake,Stick,Burner,Weapons' && !row.small && !row.off && !row.over && row.says === 'Flaps and slats out', JSON.stringify(row));
+  await walk(`${name}, looks and parts`, '#hangar');
 }
 check('no page errors', errors === 0);
 await browser.close(); server.close();

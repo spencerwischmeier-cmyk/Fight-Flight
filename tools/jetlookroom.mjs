@@ -86,7 +86,7 @@ try {
     }
     if (s.fire) { jet.burner.update(1 / 60, flight.spool, flight.pos.y, flight.mach); Object.assign(jet.burner, s.fire); }
     game.scenery.rain = s.rain ?? 0; jet.flown.wash(); jet.flown.set(s.worn); if (s.damage && !s.play) { for (let i = 0; i < 400 && !prepareHurt(jet, 20); i++); jet.update(0.3, flight); } jet.time = s.t ?? 7.3; jet.shock = s.shock ?? 0; jet.update(1e-6, flight);
-    if (s.works) { game.jet = jet; const { makeWorks } = await import('/src/hangar-works.js'); works?.rest(true); works = makeWorks(game); for (const w of s.works) works.work(w); for (let t = 0; t < (s.run ?? 0.8); t += 0.02) { jet.update(0.02, flight); works.frame(0.02); } }
+    if (s.works) { game.jet = jet; const { makeWorks } = await import('/src/hangar-works.js'); works?.rest(true); works = makeWorks(game); for (const w of s.works) works.work(w); for (let t = 0; t < (s.run ?? 0.8); t += 0.02) { jet.update(0.02, flight); works.frame(0.02, { position: v.set(...(s.from ?? [0, 4, 24])).applyQuaternion(jet.group.quaternion).add(flight.pos) }); } } else works?.rest(true);
     many.begin(jet.time); if (s.many) for (let i = 0; i < 3; i++) many.add(new THREE.Matrix4().makeRotationFromQuaternion(jet.group.quaternion).scale(new THREE.Vector3(0.5, 0.5, 0.5)).setPosition(new THREE.Vector3(-6 - i * 2.4, 1, 9).applyQuaternion(jet.group.quaternion).add(flight.pos)), { power: 1 - i * 0.3 }); many.end();
     world.sunAtCamera = atmo.sunIrradiance(flight.pos.y / 1000);
     cam.near = s.seat ? 0.05 : 0.1; cam.fov = s.fov ?? (s.seat ? 62 : 50); cam.updateProjectionMatrix();

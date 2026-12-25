@@ -1016,7 +1016,7 @@ export function install() {
     else { view.cx = r.left / 2 / W; view.cy = card > 90 ? (72 + card) / 2 / H : 0.5; }                                // panel down the right-hand side
   }
   const slide = k => { view.k = k; };
-  on('camera', (cam, dt) => works.frame(dt || 0));      // (the parts worked by hand: once the jet has placed itself, before the picture)
+  on('camera', (cam, dt) => works.frame(dt || 0, cam));      // (the parts worked by hand: once the jet has placed itself, before the picture)
   // (main.js sends 'camera' every drawn frame, once the rig has placed the camera and before the picture is drawn)
   on('camera', (cam, dt, rig) => {
     if (view.k <= 0 || rig?.mode !== 'orbit' || !cam) return;
