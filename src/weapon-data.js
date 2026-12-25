@@ -213,7 +213,7 @@ export const SHIPS = {
     flakRange: 0, flakEvery: 0, flakHit: 0, flakNear: 0, mslMin: 0, mslRange: 0, mslEvery: 0, spoof: 0, flareAt: 0, evade: false,
   },
 };
-export const SINK = 16;                // seconds a ship takes to go down
+export const SINK = 24;                // seconds a ship takes to go down: it burns on the water for the first third of them (round 12: 16 before)
 export const SHIP_TOP = 62;            // a jet lower than this over a ship's hull has flown into it (m above the sea)
 
 // Ground targets: things on the islands to attack. They sit in combat.enemies too, after the ships, with e.site true

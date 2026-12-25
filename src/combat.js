@@ -6,6 +6,7 @@ import { SPECIALS, KINDS, LEVELS, FAIR, HIT, SHIPS, SINK, TAIL, THROUGH, CONVOY,
 import { PILOTS, TRICKS, choose, begin, fly, bracket, turnsStep, comeIn, goOut, apart } from './pilots.js';
 import { dropStep, bombAway, bombFlies, newBeam, beamFires, beamStep, BeamMesh } from './new-weapons.js';
 import { hurtShows, burst, scrap, gunStrike, motorLights, corkscrew, rockAhead, rockBurst } from './hits.js';
+import { steelHit, steelRound, groundRound, waterRound, waterColumn, popsOf, cookOff, surfaceFires } from './hits-surface.js';
 import { Chutes, getsOut } from './chutes.js';
 import { Ends } from './ends.js';          // how one that is shot down ends, and what that leaves on the sea and the land
 import { Scars } from './scars.js';
@@ -1560,7 +1561,7 @@ export class Combat {
     const P = this.player, G = this.ground;
     for (let i = 0, T = this.tracers.items; i < T.length; i++) {
       const t = T[i];
-      if (!t.alive) continue;
+      if (!t.alive) { if (t.wet) { t.wet = false; if (!t.foe) waterRound(this, t.pos.x, t.pos.z, t.fat || 1); } continue; }          // (it went into the sea this step)
       const under = G && t.pos.y < G(t.pos.x, t.pos.z, t.pos.y);          // into the land: it stops there (once the things standing on the land have been tried)
       if (under && t.foe) { t.alive = false; continue; }
       _a.subVectors(t.pos, t.prev);
@@ -1590,7 +1591,7 @@ export class Combat {
           if (_c.distanceToSquared(e.pos) > r * r) continue;
         }
         t.alive = false; e.hp -= (t.by ? FRIEND_ROUND : t.dmg || GUN.damage * (this.up.gun ?? 1)) * this._side(e, t.vel, t.by); e.hitT = this.now + 0.1;
-        this._strike(_c, t.fat || 1, e.vel, e);
+        if (e.ship) steelRound(this, _c, t.fat || 1); else this._strike(_c, t.fat || 1, e.vel, e);
         if (!t.by) this.emit('gunhit', _c, e);
         if (e.hp <= 0) { this.ends.struck.copy(_c); this.ends.struckAt = this.now; this._kill(e, 'gun', t.by); }
         break;
@@ -1603,7 +1604,7 @@ export class Combat {
       // end fortress
       if (t.alive && ((this.cruiser.up && this.cruiser.stops(t)) || (!t.by && this.hideout.stops(t)))) t.alive = false;          // foes: the cruiser's hull; the rock and the gates of the dock. end foes
       // into the land or the sea's edge: a spark and a kick of dust
-      if (under && t.alive) { t.alive = false; this._spawn('spark', t.pos, rnd(8), 6, rnd(8), 0.16, 3, 6); this._spawn('puff', t.pos, rnd(3), 9, rnd(3), 0.7, 2, 9 * (t.fat || 1)); }
+      if (under && t.alive) { t.alive = false; groundRound(this, _c.copy(t.pos).setY(Math.max(t.pos.y, G(t.pos.x, t.pos.z, t.pos.y)) + 0.5), t.fat || 1); }
     }
   }
 
@@ -1721,7 +1722,7 @@ export class Combat {
   _end(m, splash = false) {
     m.alive = false; m.target = null;
     this.ribbons.close(m.ribbon); m.ribbon = -1;
-    if (splash) this._spawn('smoke', m.pos, 0, 14, 0, 1.6, 8, 30);
+    if (splash) waterColumn(this, m.pos, m.prox > 0 ? 0.6 : 1);
   }
 
   _missile(m, dt) {
@@ -1853,6 +1854,7 @@ export class Combat {
     if (e.ace) damage = aceHit(e, damage);          // (no part of a duel is skipped)
     e.hp -= damage; e.hitT = this.now + 0.14;
     if (e.hp > 0 && !e.ship && how !== 'beam') { burst(this, e, 0.8); scrap(this, e, e.pos, 1.6); }          // (it lives, and leaves some of itself behind)
+    else if (e.ship && !e.fort && how !== 'beam') steelHit(this, e, this.now === this.ends.struckAt ? this.ends.struck : e.pos, how);
     if (e.hp <= 0) this._kill(e, how, by); else if (!by) { this.toast('Hit', 'good'); this.emit('enemyHit', e); }
   }
 
@@ -1881,7 +1883,7 @@ export class Combat {
       // a ground target burns where it stands and leaves a wreck; fuel tanks go up with a string of blasts and
       // take what stands close by with them
       const k = e.k;
-      e.sink = k.burn; e.wreck = true; e.smokeT = 0; e.pops = k.chain ? 4 : 0; e.timer = 0.35;
+      e.sink = k.burn; e.wreck = true; e.smokeT = 0; e.pops = popsOf(k); e.timer = 0.45;
       this.groundBlast(_c.copy(e.pos).setY(e.pos.y + 4), k.blast);
       // (a friend's is the friend's, as with a jet: 'kill' says 'friend', then 'friend:kill'; look at e.site / e.ship for what it was)
       if (by) { by.kills++; K.how = how = 'friend'; } else { this.player.kills++; this.player.score += e.score; }
@@ -1894,7 +1896,7 @@ export class Combat {
     }
     if (e.ship) {
       // a ship does not vanish: it burns, rolls over and goes down (see _sinking)
-      e.sink = SINK; e.smokeT = 0; e.pops = 3; e.timer = 0.7; e.side = Math.random() < 0.5 ? -1 : 1; e.bank = Math.random() < 0.5 ? -1 : 1;
+      e.sink = SINK; e.smokeT = 0; e.pops = 5; e.timer = 0.7; e.side = Math.random() < 0.5 ? -1 : 1; e.bank = Math.random() < 0.5 ? -1 : 1;
       this.groundBlast(_c.copy(e.pos).setY(14 * SHIP_SCALE), 2, true);
       if (by) { by.kills++; K.how = how = 'friend'; } else { this.player.kills++; this.player.score += e.score; }
       if (this.target === e) { this.target = null; this.lock = 0; this.locked = false; }
@@ -2148,12 +2150,7 @@ export class Combat {
     }
     // a calm ship is roused by a jet inside flak range or by a hit on it, and the rest of its convoy with it
     if (!e.hot && (this.alarm || e.hp < e.maxHp || dist < SHIPS.escort.flakRange)) { e.hot = true; this.alarm = true; }
-    // a ship that has taken a beating smokes
-    if (e.hp <= e.maxHp * 0.5 && (e.smokeT -= dt) <= 0) {
-      e.smokeT = 0.3;
-      _c.copy(e.pos).addScaledVector(e.fwd, rnd(k.length * 0.3)); _c.y = 14 * SHIP_SCALE;
-      this._spawn('smoke', _c, rnd(3), 13, rnd(3), 3.5, 12, 48);
-    }
+    // (a ship that has taken a beating burns, in one place, then two, then three: hits-surface.js draws that)
     // An escort's two gun mounts turn to what it is firing at (e.mark, set by _fight a frame ago: the player, or a
     // friend), at 1.2 rad/s, and back to fore and aft when there is nothing in reach: they point before they fire.
     if (k.gunRange) {
@@ -2321,19 +2318,8 @@ export class Combat {
   // A ground target that has been destroyed: it burns for a while (fuel tanks for a long while, with more blasts
   // to begin with), and what is left stays as a wreck.
   _burning(e, dt) {
-    e.sink = Math.max(0, e.sink - dt);
-    const k = e.k, big = k.chain ? 1.7 : 1;
-    if (e.pops > 0 && (e.timer -= dt) <= 0) {
-      e.pops--; e.timer = 0.3 + Math.random() * 0.5;
-      this.explode(_c.copy(e.pos).add(_x.set(rnd(16), 4 + Math.random() * 10, rnd(16))), 0.9 + Math.random() * 0.7);
-    }
-    if ((e.smokeT -= dt) <= 0) {
-      e.smokeT = 0.22;
-      const left = Math.min(1, e.sink / 4);          // the fire dies down at the end
-      _c.copy(e.pos).add(_x.set(rnd(9 * big), 2, rnd(9 * big)));
-      if (left > 0.3) this._spawn('boil', _c, rnd(4), 11 * big + rnd(3), rnd(4), 1.2 + Math.random() * 0.6, 6 * big, 18 * big);
-      this._spawn('soot', _c, rnd(4), (24 + rnd(6)) * big, rnd(4), 3.4 + Math.random() * 2, 8 * big, 38 * big * (0.5 + 0.5 * left));
-    }
+    e.sink = Math.max(0, e.sink - dt);          // (the fire and its smoke are drawn from this: hits-surface.js, surfaceFires)
+    if (e.pops > 0 && (e.timer -= dt) <= 0) { e.pops--; e.timer = (e.k.chain ? 0.45 : 0.3) + Math.random() * 0.8 + (e.pops === 0 ? 0 : e.pops === 1 ? 0.6 : 0); cookOff(this, e); }
   }
 
   // A flak burst going off: a flash and a knot of dark smoke; close enough to the jet and it takes armour off.
@@ -2356,22 +2342,17 @@ export class Combat {
   // A ship going down: it slows, rolls, settles by one end and burns, and then it is gone.
   _sinking(e, dt) {
     e.sink = Math.max(0, e.sink - dt);
-    const t = 1 - e.sink / SINK, k = e.k;                    // 0 as it is hit, 1 when it is gone
-    e.down = t * t * 34 * SHIP_SCALE; e.list = e.side * 0.6 * t; e.trim = e.bank * 0.16 * t;
-    e.speed *= Math.exp(-dt * 0.5);
+    // (round 12: it lies there burning for the first third of its time, leaning a little further over, and only then goes down)
+    const past = SINK - e.sink, k = e.k, t = clamp((past - SINK / 3) / (SINK * 2 / 3), 0, 1), lean = clamp(past / SINK * 1.5, 0, 1);          // t: 0 while it burns, 1 when it is gone
+    e.down = (t * t * 36 + 1.6 * lean) * SHIP_SCALE; e.list = e.side * (0.16 * lean + 0.5 * t); e.trim = e.bank * (0.03 * lean + 0.17 * t);
+    e.speed *= Math.exp(-dt * 0.35);
     e.pos.x += e.fwd.x * e.speed * dt; e.pos.z += e.fwd.z * e.speed * dt;
-    if (t < 0.8 && (e.smokeT -= dt) <= 0) {
-      e.smokeT = 0.14;
-      _c.copy(e.pos).addScaledVector(e.fwd, rnd(k.length * 0.38)); _c.y = Math.max(6, 15 * SHIP_SCALE - e.down);
-      // (round 10: the fire turns to its own black smoke as it climbs, and the smoke goes off on the wind, as an explosion's does)
-      this._spawn('boil', _c, rnd(6), 14 + rnd(4), rnd(6), 1.5 + Math.random() * 0.7, 10, 32);
-      this._spawn('soot', _c, rnd(6), 30 + rnd(8), rnd(6), 3.8 + Math.random() * 2, 15, 70);
-    }
-    // what is stowed below goes up: three more blasts along the hull in the first seconds, each on its own side
+    if (e.sink <= 0 && dt > 0) this.scars.add(e.pos, 0, 60, 1, 50);          // (oil, and what floats of it, burning)
+    // what is stowed below goes up: five more blasts along the hull while it burns, each on its own side
     if (e.pops > 0 && (e.timer -= dt) <= 0) {
-      e.pops--; e.timer = 0.6 + Math.random() * 1.1;
-      _c.copy(e.pos).addScaledVector(e.fwd, rnd(k.length * 0.36)); _c.y = Math.max(5, 14 * SHIP_SCALE - e.down);
-      this.explode(_c, 0.9 + Math.random() * 0.5);
+      e.pops--; e.timer = 0.9 + Math.random() * 1.5;
+      _c.copy(e.pos).addScaledVector(e.fwd, rnd(k.length * 0.36)); _c.y = Math.max(5, 12 * SHIP_SCALE - e.down);
+      this.explode(_c, 0.9 + Math.random() * 0.6); this.ends.struck.copy(_c); steelHit(this, e, _c, 'missile');
     }
   }
 
@@ -2695,7 +2676,7 @@ export class Combat {
     const cam = camera.position, dusk = this.lights ?? this.world.shared.uSunDir.value.y < 0.3;
     this.plume?.begin(now, dusk ? 1 : 1.3);
     this._drawJets(S, cam, now, dusk);
-    this.ends.glow(S, cam, now); this.scars.glow(S, cam, now);
+    this.ends.glow(S, cam, now); this.scars.glow(S, cam, now); surfaceFires(S, this, cam, now);
     for (let k = 0, B = this.bits; k < B.length; k++) { const b = B[k]; if (b.alive && b.fire) S.add(b.pos, 1.6 + 1.2 * Math.sin(now * 23 + b.seed), 8, 2.2, 0.28, 0.25, b.seed + Math.floor(now * 15), 1, 0.16); }
     for (let k = 0, M = this.missiles; k < M.length; k++) {
       const m = M[k];

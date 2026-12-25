@@ -82,29 +82,33 @@ export class Scars {
     const g = this.mesh.geometry; g.instanceCount = n; this.mesh.visible = n > 0 || warm;
     if (n) for (const k in g.attributes) if (k !== 'position') g.attributes[k].needsUpdate = true;
   }
-  // The fires: tongues of flame low on the mark, and a column of black smoke. Where each puff of it is follows from how long it
-  // has been burning; fewer and larger ones for a fire far off.
   glow(S, cam, now) {
-    const W = this.C.ribbons.wind;
     for (let i = 0; i < MANY; i++) {
       const s = this.items[i];
       if (!s.on || s.fire <= 0) continue;
-      const age = now - s.born, d = s.pos.distanceTo(cam), left = Math.min(1, (s.life - age) / 14), hot = s.fire * left;
-      if (d > 14000 || hot <= 0) continue;
-      const k = Math.sqrt(s.size / 20) * (0.5 + 0.5 * hot), near = d < 5000, flames = near ? 6 : 2, puffs = near ? 11 : 5, tall = s.land ? 1.25 : 0.9;
-      for (let j = 0; j < flames; j++) {
-        const u = fract(now * (0.8 + 0.13 * j) + j * 0.37 + s.seed), a = j * 2.4 + s.seed * 6 + Math.floor(now * (0.8 + 0.13 * j) + j * 0.37 + s.seed) * 1.9, r = s.size * (s.land ? 0.16 : 0.3) * fract(j * 0.618 + s.seed), h = (1 - u) * Math.min(1, u * 6) * hot;
-        _a.set(s.pos.x + Math.cos(a) * r, s.pos.y + (1 + u * 9) * k, s.pos.z + Math.sin(a) * r);
-        S.add(_a, Math.max((2.4 + 3.4 * u) * k * (near ? 1 : 1.7), d * 0.0016), 14 * h, 5.4 * h, 0.8 * h, 0.35 * h, s.seed + j + Math.floor(now * 12) * 0.37, 1, 0.12);
-      }
-      const every = 9;          // (seconds a puff takes from the fire to nothing)
-      for (let j = 0; j < puffs; j++) {
-        const u = fract(age / every + j / puffs), t = u * every;
-        if (t > age) continue;          // (the column has not got that high yet)
-        const y = Math.pow(u, 0.8) * 150 * tall * k, w = 7 * j + s.seed * 9;
-        _a.set(s.pos.x + W.x * t * 0.9 + Math.sin(w) * 9 * u * k, s.pos.y + 3 * k + y, s.pos.z + W.z * t * 0.9 + Math.cos(w * 1.3) * 9 * u * k);
-        S.add(_a, (4.5 + 25 * u) * k * (near ? 1 : 1.5), 0, 0, 0, 0.8 * Math.min(1, u * 9) * Math.pow(1 - u, 1.1) * Math.min(1, hot * 1.6), s.seed * 5 + j * 1.7 + now * 0.02, 1, 0.09 + 0.2 * u);
-      }
+      const age = now - s.born, hot = s.fire * clamp((s.life - age) / 14, 0, 1);
+      this.fire(S, s.pos.x, s.pos.y, s.pos.z, Math.sqrt(s.size / 20) * (0.5 + 0.5 * hot), s.size * (s.land ? 0.16 : 0.3), hot, age, s.seed, s.land ? 1.25 : 0.9, cam, now);
+    }
+  }
+  // One fire: tongues of flame within `r` metres, and a column of black smoke that leans off on the wind. Where each puff of it is
+  // follows from how long it has been burning (age); k: how big; hot: 0 to 1; tall: the column's height; going: how fast what burns is moving,
+  // if it is (its smoke is left behind). Fewer and larger puffs for a fire far off.
+  fire(S, x, y, z, k, r, hot, age, seed, tall, cam, now, going = null) {
+    const W = this.C.ribbons.wind, d = Math.hypot(x - cam.x, y - cam.y, z - cam.z);
+    if (d > 14000 || hot <= 0) return;
+    const near = d < 5000, flames = near ? 6 : 2, puffs = near ? 11 : 5, wx = W.x * 0.9 - (going?.x ?? 0), wz = W.z * 0.9 - (going?.z ?? 0);
+    for (let j = 0; j < flames; j++) {
+      const beat = now * (0.8 + 0.13 * j) + j * 0.37 + seed, u = fract(beat), a = j * 2.4 + seed * 6 + Math.floor(beat) * 1.9, o = r * fract(j * 0.618 + seed), h = (1 - u) * Math.min(1, u * 6) * hot;
+      _a.set(x + Math.cos(a) * o, y + (1 + u * 9) * k, z + Math.sin(a) * o);
+      S.add(_a, Math.max((2.4 + 3.4 * u) * k * (near ? 1 : 1.7), d * 0.0016), 14 * h, 5.4 * h, 0.8 * h, 0.35 * h, seed + j + Math.floor(now * 12) * 0.37, 1, 0.12);
+    }
+    const every = 9;          // (seconds a puff takes from the fire to nothing)
+    for (let j = 0; j < puffs; j++) {
+      const u = fract(age / every + j / puffs), t = u * every;
+      if (t > age) continue;          // (the column has not got that high yet)
+      const w = 7 * j + seed * 9;
+      _a.set(x + wx * t + Math.sin(w) * 9 * u * k, y + 3 * k + Math.pow(u, 0.8) * 150 * tall * k, z + wz * t + Math.cos(w * 1.3) * 9 * u * k);
+      S.add(_a, (4.5 + 25 * u) * k * (near ? 1 : 1.5), 0, 0, 0, 0.8 * Math.min(1, u * 9) * Math.pow(1 - u, 1.1) * Math.min(1, hot * 1.6), seed * 5 + j * 1.7 + now * 0.02, 1, 0.09 + 0.2 * u);
     }
   }
 }

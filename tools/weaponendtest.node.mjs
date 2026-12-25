@@ -91,5 +91,18 @@ for (const end of ENDS.slice(1)) for (const [where, G, high] of end === 'skip' ?
   check('eight shot down at once, again and again: every pool holds', hulks <= HULKS && c.ends.hulks.length === HULKS && c.ends.hulks[0].pieces.length === PARTS && sprites <= 500, `${hulks} broken jets, ${trails} trails, ${puffs} puffs, ${sprites} sprites, ${bits} scraps at the most`);
   c.reset(); check('a new sortie starts with a clean sky and sea', c.ends.up === 0 && c.scars.count === 0 && c.enemies.every(e => !e.hulk && e.end === ''));
 }
+{ // ---- on what floats and what stands (hits-surface.js)
+  const F = fight(land), c = F.c; F.flight.pos.set(20000, 700, 20000); const kinds = () => { const k = {}; for (const p of c.parts) if (p.alive) k[p.kind] = (k[p.kind] ?? 0) + 1; return k; }, wipe = () => { for (const p of c.parts) p.alive = false; for (const b of c.bits) b.alive = false; };
+  const [g] = c.spawnSites([{ kind: 'gun', x: 20100, z: 18900 }]); wipe(); c.ends.struck.copy(g.pos); c.ends.struckAt = c.now; c._hitEnemy(g, 30, 'missile'); let k = kinds();
+  check('a missile on a gun site: sparks, plates and earth', k.glint >= 8 && k.clod >= 3 && c.bits.filter(b => b.alive).length >= 3, JSON.stringify(k));
+  const shoot = (x, y, z, up = -400) => { wipe(); for (let i = 0; i < 6; i++) { const t = c.tracers.fire(new THREE.Vector3(x + i * 4, y, z), new THREE.Vector3(0, up, -600), 2); t.dmg = 1; } for (let i = 0; i < 12 && c.tracers.items.some(t => t.alive); i++) { c.now += dt; c.tracers.update(dt); c._tracerHits(); } return kinds(); };
+  k = shoot(20300, land(20300) + 20, 19000); check('gun rounds into a field throw up earth', k.dust >= 6 && k.clod >= 6 && !k.glint, JSON.stringify(k));
+  c.ground = () => 0; k = shoot(20300, 20, 19000); check('and into the sea, spurts of water', k.spout === 6 && !k.dust, JSON.stringify(k));
+  c.ground = null; wipe(); const m = c._launch(new THREE.Vector3(20300, 12, 19000), new THREE.Vector3(0, -0.6, -0.8), 500, null, true, true); for (let i = 0; i < 6 && m.alive; i++) c._missile(m, dt); k = kinds();
+  check('a missile that misses at sea sends up a column and leaves a ring', !m.alive && k.spout >= 3 && k.foam >= 5 && c.scars.count === 1 && c.scars.items.find(x => x.on).fire === 0, JSON.stringify(k));
+  c.ground = land; c.scars.clear(); const [fuel] = c.spawnSites([{ kind: 'fuel', x: 20500, z: 19000 }]); F.news.length = 0; F.flight.pos.set(20000, 700, 20000); c._hitEnemy(fuel, 9999); F.step(9); F.flight.pos.set(20000, 700, 20000);
+  check('a depot goes on going up, and the last is the big one', F.count('explode') >= 8 && fuel.pops === 0 && Math.max(...F.news.filter(x => x[0] === 'explode').slice(1).map(x => x[2])) >= 2, `${F.count('explode')} blasts`);
+  c.update(dt, F.input, F.now); F.draw(); const lit = c.sprites.count; check('and burns with a column of smoke', lit >= 17, `${lit} puffs`);
+}
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);
