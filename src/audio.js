@@ -176,7 +176,8 @@ export class Sound {
   // under the Sound setting, duck under the radio and stop with the pause menu as the engine does.
   _loops() {
     const mk = name => ({ name, out: this._gain(0), cur: null, level: 0, heardAt: -9 });
-    this.loops = { inside: mk(this.loopInside), outside: mk(this.loopOutside ?? 'engineOutLoop'), burner: mk('burnerLoop'), wind: mk('windLoop') };
+    this.loops = { inside: mk(this.loopInside), outside: mk(this.loopOutside ?? 'engineOutLoop'), burner: mk('burnerLoop'), wind: mk('windLoop'),
+      rain: mk('rainLoop'), storm: mk('stormLoop'), fortress: mk('fortressLoop') };      // (the weather, and the great engines of a flying fortress near by)
     for (const k in this.loops) this.loops[k].out.connect(this.bus.engine);
   }
   // One loop, looked at every twentieth of a second: `level` 0 to 1 (0: silent, and after a second its sources
@@ -274,6 +275,13 @@ export class Sound {
       this._loop(L.outside, fly * (inside ? 0 : nose ? 0.4 : 0.8) * (0.45 + 0.55 * rpm), rate, t);
       this._loop(L.burner, fly * spool * spool * (inside ? 0.9 : 0.6), clamp(0.98 + 0.04 * spool, 0.92, 1.08), t);
       this._loop(L.wind, fly * clamp(v * v, 0, 1) * (inside ? 0.9 : nose ? 1 : 0.55), 0.96 + 0.07 * Math.min(1, v), t);
+      // The weather: rain drumming (loudest on the canopy, from the seat), and the storm's wind, swelling with its
+      // gusts. And a flying fortress: felt from nine kilometres off, everything up close. (Shot down, the rain goes on.)
+      const out = s.started && this.level.effects ? 1 : 0, W = s.scenery, rain = clamp(W?.rain ?? 0, 0, 1), gust = clamp(W?.gust?.k ?? 0, 0, 1);
+      const fort = s.combat?.fortress, far = fort && fort.dist > 0 ? clamp(1 - fort.dist / 9000, 0, 1) : 0;
+      this._loop(L.rain, out * rain * (inside ? 1 : nose ? 0.8 : 0.6), 0.98 + 0.05 * Math.min(1, v), t);
+      this._loop(L.storm, out * Math.max(0.35 * rain, gust) * (gust > 0 ? 0.35 + 0.65 * gust : 1) * (inside ? 0.6 : 0.85), 0.95 + 0.09 * gust, t);
+      this._loop(L.fortress, out * far * far * (inside ? 0.8 : 1), 0.97 + 0.05 * far, t);
     }
   }
 
@@ -782,7 +790,7 @@ export class Sound {
       if (!ms.alive || ms.mine) continue;
       const d = Math.hypot(ms.pos.x - f.pos.x, ms.pos.y - f.pos.y, ms.pos.z - f.pos.z);
       if (ms.target && ms.target.isPlayer) near = Math.min(near, d);
-      if (d < 170 && !(ms.heardAt > this.clock)) { ms.heardAt = this.clock + 4; this.play('pass', { pos: ms.pos, gain: 1.1, ref: 400 }); }    // one going by close
+      if (d < 230 && ms.age > 0.3 && !(ms.heardAt > this.clock)) { ms.heardAt = this.clock + 4; this.play(this.buffers.has(SFX.missilePass?.files[0]) ? 'missilePass' : 'pass', { pos: ms.pos, gain: 1.1, ref: 400 }); }    // one going by close
     }
     if (near < 1e9 && !dead) {
       T.warn -= dt;

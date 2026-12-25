@@ -334,7 +334,23 @@ function feel(dt) {
   felt.flight = flight; felt.dead = combat.player.dead;
   felt.firing = combat.gunT != null && combat.now - combat.gunT < 0.09;
   if (felt.firing) rig.knock(0.002);            // the gun hammers the airframe while it fires
+  passing();
   haptics.update(dt, felt);
+}
+// An enemy's missile going by close: on the frame it stops coming nearer the view swings after it, once.
+function passing() {
+  const list = combat.missiles, p = flight.pos;
+  for (let i = 0; i < list.length; i++) {
+    const m = list[i];
+    if (!m.alive || m.mine) continue;
+    const x = m.pos.x - p.x, y = m.pos.y - p.y, z = m.pos.z - p.z, d = Math.sqrt(x * x + y * y + z * z);
+    if (m.age > 0.3 && m.feltD >= 0 && m.feltD < 260 && d > m.feltD) {
+      const e = camera.matrixWorld.elements, side = (x * e[0] + y * e[1] + z * e[2]) / (d || 1), near = 1 - m.feltD / 320;
+      if (!combat.player.dead) { rig.pass(side < 0 ? Math.min(side, -0.4) : Math.max(side, 0.4), near); haptics.pulse(0.3 * near, 0.6 * near, 160); }
+      m.feltD = -1;                             // (once a missile)
+    } else if (m.age <= 0.3) m.feltD = 1e9;
+    else if (m.feltD >= 0) m.feltD = d;
+  }
 }
 // The smaller knocks of a fight, through the camera and the controller: a missile leaving the rail, flares going,
 // the belly kissing the sea, and anything blowing up close by (the nearer and the bigger, the harder).
@@ -473,7 +489,7 @@ const skipFilm = e => { if (film.on && !e?.repeat) film.skip(); };      // (a ke
 
 let last = 0, hudClock = 0, pauseDraws = 0;      // pauseDraws: frames still to draw while paused (see tick)
 let photo = null;                                // photo mode (src/photo.js): the game frozen, the camera the player's own
-const heard = { flight: null, combat: null, camera, view: '', started: false, input: null, dead: false, film: false };      // what the sound needs to know each frame
+const heard = { flight: null, combat: null, camera, view: '', started: false, input: null, dead: false, film: false, scenery: null };      // what the sound needs to know each frame
 const still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false, targetHold: false, lookX: 0, lookY: 0, lookActive: false, lookDX: 0, lookDY: 0 };
 const idle = { ...still };
 function tick(now) {
@@ -495,7 +511,7 @@ function tick(now) {
     const filming = film.on;                               // the take-off film (src/takeoff.js): the flight model stands still, the film moves the aircraft
     if (filming) { input = still; film.step(dt); }
     else if (down) flight.update(dt, still);               // shot down: the controls go dead until the jet is back
-    else if (started) flight.update(dt, input);
+    else if (started) { flight.gust = game.scenery?.gust ?? null; flight.update(dt, input); }
     else { idle.x = 0.1 * Math.sin(simTime * 0.13); flight.update(dt, idle); }   // drifting along behind the title
     if (flight.shift.lengthSq() > 0) {          // the world wrapped: bring last frame's camera and the fight along
       world.prev.uPrevPos.value.add(flight.shift);
@@ -507,7 +523,7 @@ function tick(now) {
     // (buffet near the stall and in a hard turn is the camera's own business now: it reads flight.buffet)
     if (started && !down && !filming) feel(dt);
     if (rig.mode === 'cockpit') jet.cockpit.update(flight, combat);                          // the panel's screens
-    heard.flight = flight; heard.combat = combat; heard.view = rig.mode; heard.started = started; heard.input = filming ? film.input : started ? input : idle; heard.film = filming;
+    heard.flight = flight; heard.combat = combat; heard.view = rig.mode; heard.started = started; heard.input = filming ? film.input : started ? input : idle; heard.film = filming; heard.scenery = game.scenery;
     sound.update(dt, heard);
     simTime += dt;
   }

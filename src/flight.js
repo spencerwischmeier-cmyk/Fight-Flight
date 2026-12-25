@@ -71,7 +71,14 @@ const SHORE = 0.5, LOW_LOOK = 130, WING_LOOK = 350, FLOOR_UP = 40, FLOOR_DOWN = 
 const CAM_LOW = 3, CAM_KNEE = 11;
 // How quickly the jet answers the stick, per second (bigger is snappier): about 1/ANSWER seconds to get most of
 // the way there. It is a little quicker to stop a movement than to start one, so the nose can still be placed.
-const ANSWER = { pitch: 7.5, turn: 6, roll: 10, yaw: 4.5, stop: 1.35 };
+// (round 10: pitch 7.5 to 8.5, turn 6 to 7.5; and in Standard the wings go over ahead of the turn, `bank`, where they
+// used to trail it: the roll into a turn is what the eye reads as "it heard me". LEAN: how briskly they get there.)
+const ANSWER = { pitch: 8.5, turn: 7.5, roll: 11, yaw: 5, bank: 13, stop: 1.35 };
+const LEAN = 6.2;
+// A storm's gusts (flight.gust, set by main.js from the scenery: k 0 to 1 and the way it pushes) carry the jet
+// along and rock it. Felt, never fought: the rocking always comes back to nothing by itself, the nose moves less than
+// half a degree, and the push is a sideways drift that leaves the heading alone.
+const GUST = { push: 16, roll: 3.4 * DEG, pitch: 0.42 * DEG, yaw: 0.3 * DEG };
 
 // ---- UPGRADES. The engine and agility lines bought in the hangar (src/upgrades.js) change these numbers and
 // nothing else in the flying. Each list runs from level 0 to level 3, and level 0 multiplies by exactly 1, so a
@@ -114,6 +121,9 @@ export class Flight {
     this.turn = 0;                               // how hard the jet is being pulled around, 0 to about 1.3
     this.stickX = 0; this.stickY = 0;            // eased copies of the stick, for control surfaces
     this.cx = 0; this.cy = 0; this.cyaw = 0;     // what the jet is really doing about the stick: these follow it a moment behind
+    this.cb = 0;                                 // the bank being asked for: quicker than the turn itself (Standard)
+    this.gust = null;                            // the storm's wind, or null (see GUST)
+    this.rockT = 0; this.rock = [0, 0, 0];       // how far a gust has the jet rocked just now: roll, pitch, yaw (radians)
     this.leadP = 0; this.leadT = 0;              // how far the nose has been swung ahead of the turn, up and round (radians; see LEAD)
     this.shift = new THREE.Vector3();            // set when the world wraps, so trails can follow
     // ---- for the moving parts, the eye, the ear and the hands (docs/FEEL.md): all read only, worked out every frame
@@ -169,7 +179,25 @@ export class Flight {
     this._read();
     this.path.copy(this.forward);                // placed afresh: going where it points, nothing left of the last manoeuvre
     this.g = this.up.y; this.gSide = 0; this.aoa = 0; this.strain = 0; this.sonic = 0;
-    this.leadP = this.leadT = 0;
+    this.leadP = this.leadT = 0; this.cb = this.cx;
+    this.rock[0] = this.rock[1] = this.rock[2] = 0;
+  }
+
+  // The wind of a storm: carried along by it, and rocked. The rocking is the difference between where the gust has the
+  // jet now and where it had it last frame, so it is the same at any frame rate and adds up to nothing.
+  _blow(dt, w) {
+    const k = this.stalled ? 0 : clamp(w.k || 0, 0, 1), was = this.rock;
+    if (k < 0.01 && !was[0] && !was[1] && !was[2]) return;
+    this.rockT += dt;
+    const t = this.rockT, a = k * k * (3 - 2 * k), e = ease(dt, 7);
+    const dr = (GUST.roll * a * (0.62 * Math.sin(t * 2.3) + 0.38 * Math.sin(t * 5.1 + 1.3)) - was[0]) * e;
+    const dp = (GUST.pitch * a * (0.6 * Math.sin(t * 3.1 + 0.7) + 0.4 * Math.sin(t * 6.7)) - was[1]) * e;
+    const dy = (GUST.yaw * a * Math.sin(t * 1.9 + 2.1) - was[2]) * e;
+    was[0] += dr; was[1] += dp; was[2] += dy;
+    if (k < 0.01 && Math.abs(was[0]) + Math.abs(was[1]) + Math.abs(was[2]) < 1e-5) was[0] = was[1] = was[2] = 0;
+    this._turnBody(dp, dy, dr);
+    this._read();
+    this.pos.x += (w.x || 0) * GUST.push * a * dt; this.pos.z += (w.z || 0) * GUST.push * a * dt;
   }
 
   // Fit the jet's upgrades: { engine, agility }, each a level from 0 to 3. Anything else counts as level 0.
@@ -201,7 +229,7 @@ export class Flight {
   // Back to straight and level on the same heading.
   levelOut() {
     this.pitch = 0; this.bank = 0; this.stalled = false; this.stallTime = 0; this.highG = 0;
-    this.cx = this.cy = this.cyaw = 0;
+    this.cx = this.cy = this.cyaw = this.cb = 0;
     this.buffet = 0; this.accel = 0;
     this.speed = Math.max(this.speed, CRUISE);
     this._sync();
@@ -247,6 +275,7 @@ export class Flight {
     const cx = this.cx = follow(this.cx, sx, this.assist ? ANSWER.turn : ANSWER.roll);
     const cy = this.cy = follow(this.cy, sy, ANSWER.pitch);
     const cyaw = this.cyaw = follow(this.cyaw, yaw, ANSWER.yaw);
+    const cb = this.cb = follow(this.cb, sx, ANSWER.bank);
 
     // ---- speed
     const wantHighG = !!input.highG && pull > 0.3 && !this.stalled && !level;
@@ -313,7 +342,7 @@ export class Flight {
         // That hand-over fades with how far over the jet is and how hard the stick is held, so nothing jumps.
         const onBack = smooth(0.1, -0.15, this.up.y), pulling = smooth(0.1, 0.3, Math.abs(sy));
         const help = 1 - onBack * pulling;
-        if (help > 0) this._turnWorld(this.forward, clamp(wrap(cx * BANK - this.bank) * 4.2, -190 * DEG, 190 * DEG) * horizon * help * dt * tune.roll);
+        if (help > 0) this._turnWorld(this.forward, clamp(wrap(cb * BANK + this.rock[0] - this.bank) * LEAN, -200 * DEG, 200 * DEG) * horizon * help * dt * tune.roll);
         // and let the nose settle back to the horizon as the stick is let go
         const rest = (1 - smooth(0.04, 0.16, Math.abs(sy))) * smooth(0.1, 0.3, this.up.y);
         if (rest > 0) this._turnWorld(this._level, -this.pitch * ease(dt, 0.4 * rest) * horizon);
@@ -324,6 +353,7 @@ export class Flight {
       this._turnBody(cy * rate * dt + dP, -cyaw * YAW_RATE * dt, cx * ROLL_RATE * (this.stalled ? 0.4 : 1) * dt * tune.roll);
     }
     this._read();
+    if (this.gust) this._blow(dt, this.gust);
 
     // stalled: the nose falls toward the sea until there is flying speed again
     if (this.stalled && this.pitch > -72 * DEG) {
@@ -354,7 +384,7 @@ export class Flight {
     if (!this.supersonic && this.mach >= 1) { this.supersonic = true; this.sonic = 1; }
     else if (this.supersonic && this.mach < 0.96) { this.supersonic = false; this.sonic = -1; }
     // the airframe shakes close to the stall, in a high-G turn and when the pull goes past about 7 G
-    const shake = Math.max(this.stalled ? 1 : 0.7 * smooth(stallV + 38, stallV + 4, this.speed), 0.6 * this.highG, 0.55 * smooth(6.8, 9.5, this.g));
+    const shake = Math.max(this.stalled ? 1 : 0.7 * smooth(stallV + 38, stallV + 4, this.speed), 0.6 * this.highG, 0.55 * smooth(6.8, 9.5, this.g), this.gust ? 0.4 * smooth(0.25, 1, this.gust.k || 0) : 0);
     this.buffet += (shake - this.buffet) * ease(dt, 6);
     // and a long hard pull tells on the pilot: it builds over a couple of seconds above about 6.5 G and clears quicker
     // (about four seconds of a full pull at top speed, two and a half of a high-G turn; a full pull at cruise never gets there)
@@ -410,6 +440,11 @@ export function sizeScale(size, first) {
 // The first jet's own size, for when it has not been seen on screen to measure (src/jet-shape.js: nose to tail, tip to tip).
 export const FIRST_SIZE = { span: 13.4, length: 18.7, height: 4.6 };
 
+// The jet is not nailed to the middle of the picture (round 10): in a turn or a pull it slides toward where it is going,
+// by this many metres for each unit of the angle the camera is behind it (about a twentieth of the picture in a hard turn),
+// and floats back as the turn is eased.
+const DRIFT = { x: 26, y: 10, most: 4.2, rate: 5 };
+
 export class CameraRig {
   constructor(camera) {
     this.camera = camera;
@@ -425,6 +460,8 @@ export class CameraRig {
     this._m = new THREE.Matrix4();
     this.time = 0;
     this.eye = null;            // where the pilot's eye is in the aircraft on screen (main.js sets it from game.jet.eye); the first jet's when null
+    this.driftX = 0; this.driftY = 0;    // how far the jet has slid across the picture, metres (see DRIFT)
+    this.swing = 0; this.swingT = 9; this.swingX = 0;      // the swing as a missile goes by (see pass)
     this.surge = 0;             // -1 to 1, eased: thrown forward under braking, pressed back under thrust
     this.headX = 0; this.headY = 0;      // the pilot's head, pressed aside and down by G (metres, in the seat)
     // How much of what this round added the player wants to see (the "Shake and darkening" setting): 1 all of it,
@@ -447,6 +484,10 @@ export class CameraRig {
   // it, or none, when the player has asked for less
   knock(amount) { if (this.feel > 0) this.hit(amount * this.feel); }
 
+  // A missile going by close: the view swings after it once, smoothly, and comes back (no rattle). `side` is how far to
+  // the right of the picture it went by (-1 to 1), `near` 0 to 1 how close.
+  pass(side, near) { if (this.feel > 0) { this.swingT = 0; this.swing = near * this.feel; this.swingX = clamp(side, -1, 1); } }
+
   update(dt, flight, input, aspect, lookTarget = null) {
     const cam = this.camera;
     this.time += dt;
@@ -464,6 +505,12 @@ export class CameraRig {
     const full = (1 - 0.3 * smooth(2.5, 9, Math.abs(G))) / Math.sqrt(flight.tune?.mass ?? 1), feel = this.feel;
     const lazy = feel === 1 ? full : 1 - feel * (1 - full);
     this.q.slerp(flight.quat, ease(dt, seat ? 26 : this.mode === 'nose' ? 14 : 4.6 * lazy));
+
+    // where the jet points in the picture as the camera sees it, and so which way it slides
+    this._v.set(0, 0, -1).applyQuaternion(flight.quat).applyQuaternion(this._qa.copy(this.q).invert());
+    const slide = ease(dt, DRIFT.rate);
+    this.driftX += (clamp(this._v.x * DRIFT.x, -DRIFT.most, DRIFT.most) * feel - this.driftX) * slide;
+    this.driftY += (clamp(this._v.y * DRIFT.y, -DRIFT.most, DRIFT.most) * 0.8 * feel - this.driftY) * slide;
 
     // looking around: sticks set a target, a finger drag adds to it, and it drifts home when let go
     if (lookTarget) {
@@ -519,7 +566,10 @@ export class CameraRig {
       cam.position.copy(flight.pos).addScaledVector(this._up, 1.2);
       cam.quaternion.copy(this._q);
     } else {
-      this._v.set(0, height, dist).applyQuaternion(this._q);
+      // (looking round, or circling, the jet is what is looked at: it stays in the middle)
+      const lookBack = Math.min(1, Math.abs(yaw) / (60 * DEG)), loose = this.mode === 'orbit' || this.debugDist ? 0 : (1 - lookBack) * size;
+      const slideX = this.driftX * loose, slideY = this.driftY * loose;
+      this._v.set(-slideX, height - slideY, dist).applyQuaternion(this._q);
       cam.position.copy(flight.pos).add(this._v);
       // never under the water or in the ground (the jet may be 15 m over the sea with its nose up): eased up as it nears
       if (cam.position.y < 400) {
@@ -527,8 +577,7 @@ export class CameraRig {
         if (h < CAM_KNEE) cam.position.y = under + CAM_LOW + (CAM_KNEE - CAM_LOW) * Math.exp((h - CAM_KNEE) / (CAM_KNEE - CAM_LOW));
       }
       // aim a little ahead of the jet so it sits in the lower part of the frame
-      const lookBack = Math.min(1, Math.abs(yaw) / (60 * DEG));
-      this._t.set(0, 0, -ahead * (1 - lookBack)).applyQuaternion(this._q).add(flight.pos);
+      this._t.set(-slideX, -slideY, -ahead * (1 - lookBack)).applyQuaternion(this._q).add(flight.pos);
       this._m.lookAt(cam.position, this._t, this._up);
       cam.quaternion.setFromRotationMatrix(this._m);
     }
@@ -539,6 +588,14 @@ export class CameraRig {
     if (sh > 0 || rattle > 0) {
       const t = this.time * 43, t2 = this.time * 97;
       this._e.set(Math.sin(t * 1.3) * sh + Math.sin(t2 * 1.17) * rattle, Math.sin(t * 1.71 + 1.3) * sh + Math.sin(t2 * 0.83 + 0.7) * rattle * 0.5, Math.sin(t * 0.93 + 2.1) * sh * 0.6, 'XYZ');
+      cam.quaternion.multiply(this._qa.setFromEuler(this._e));
+    }
+
+    // (up in a fifth of a second and gone in one: a head turned after something, not a shake)
+    if (this.swingT < 1.4) {
+      this.swingT += dt;
+      const t = this.swingT * 9, k = this.swing * t * t * 0.25 * Math.exp(2 - t) * (this.mode === 'orbit' ? 0 : 1);
+      this._e.set(0.3 * DEG * k, -2.4 * DEG * k * this.swingX, -2.6 * DEG * k * this.swingX, 'XYZ');
       cam.quaternion.multiply(this._qa.setFromEuler(this._e));
     }
 

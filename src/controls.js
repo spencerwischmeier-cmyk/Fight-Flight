@@ -158,7 +158,7 @@ export class Controls {
   // Call once a frame.
   poll(dt = 0.016) {
     const s = this.state, t = this._t, k = this._keys;
-    stick(t.x, t.y, 0.07, 1.3, 0.14);
+    stick(t.x, t.y, 0.07, 1.2, 0.14);
     let x = out.x, y = out.y;
     let yaw = 0, boost = this._btn.boost, brake = this._btn.brake, lx = 0, ly = 0, gun = k.has('KeyG'), hold = false;
     let level = k.has('KeyQ') && k.has('KeyE');             // both yaw controls together: level the jet out
@@ -180,7 +180,7 @@ export class Controls {
     if (gp) {
       const val = i => (gp.buttons[i] ? gp.buttons[i].value : 0);
       const down = i => !!(gp.buttons[i] && gp.buttons[i].pressed);
-      stick(gp.axes[0] ?? 0, gp.axes[1] ?? 0, 0.1, 1.45, 0.14);
+      stick(gp.axes[0] ?? 0, gp.axes[1] ?? 0, 0.1, 1.3, 0.14);
       const gx = out.x, gy = out.y;
       stick(gp.axes[2] ?? 0, gp.axes[3] ?? 0, 0.12, 1.5);
       const rx = out.x, ry = out.y;

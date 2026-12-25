@@ -264,6 +264,8 @@ body.film .tools,.flying.film .tools{opacity:0;pointer-events:none;transition:no
 #help .top{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
 #help h2{margin:0}
 #help dl{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:5px 26px;font-size:12.5px;line-height:1.3}
+#help dl{grid-auto-flow:dense}
+#help .both{grid-column:1/-1}
 #help dl div{display:flex;gap:10px;align-items:baseline}
 #help dt{flex:0 0 5.6em;font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
 #help dd{margin:0;color:rgba(246,236,218,.9)}
@@ -361,7 +363,7 @@ body.photo .hud,body.photo .pads,body.photo .steer,body.photo .tools,body.photo 
       <div><dt>Missile</dt><dd>Keep the target in front. Fire when its box turns red.</dd></div>
       <div><dt>Gun</dt><dd>Fires by itself up close. Put the nose marker on the GUN ring.</dd></div>
       <div><dt>Target</dt><dd>Tap a jet, or press Target for the next one.</dd></div>
-      <div><dt>Flare</dt><dd>Missile coming? Press Flare, or turn hard across it.</dd></div>
+      <div class="both"><dt>Missile evasion</dt><dd>When you see LOCKED ON, get ready. When the missile's distance turns red, turn hard across it and keep turning until it says Missile evaded. Or drop a flare: the Flare button. Spent flares come back one at a time.</dd></div>
       <div><dt>Special</dt><dd>The button above Brake swaps missiles for the special weapon. Swap changes which one you carry.</dd></div>
       <div><dt>Wingman</dt><dd data-wing="touch">With a wingman, the Wing button sends it at your target or calls it back.</dd></div>
       <div><dt>Look</dt><dd>Drag on the right side of the screen.</dd></div>
@@ -374,7 +376,7 @@ body.photo .hud,body.photo .pads,body.photo .steer,body.photo .tools,body.photo 
       <div><dt>Missile</dt><dd>Circle, when the target's box turns red.</dd></div>
       <div><dt>Gun</dt><dd>Cross. It also fires by itself up close.</dd></div>
       <div><dt>Target</dt><dd>Triangle for the next one. Hold it to watch the target.</dd></div>
-      <div><dt>Flare</dt><dd>Square, or click both sticks.</dd></div>
+      <div class="both"><dt>Missile evasion</dt><dd>When you see LOCKED ON, get ready. When the missile's distance turns red, turn hard across it and keep turning until it says Missile evaded. Or drop a flare: Square, or click both sticks. Spent flares come back one at a time.</dd></div>
       <div><dt>Special</dt><dd>D-pad right swaps missiles for the special weapon. D-pad left changes which one you carry.</dd></div>
       <div><dt>Wingman</dt><dd data-wing="pad">Two orders: Attack my target, and Cover me. A notice names their buttons as a wingman joins.</dd></div>
       <div><dt>Look</dt><dd>Right stick.</dd></div>
@@ -388,7 +390,7 @@ body.photo .hud,body.photo .pads,body.photo .steer,body.photo .tools,body.photo 
       <div><dt>Missile</dt><dd>F, when the target's box turns red.</dd></div>
       <div><dt>Gun</dt><dd>G. It also fires by itself up close.</dd></div>
       <div><dt>Target</dt><dd>T or Tab for the next one. Hold V to watch the target.</dd></div>
-      <div><dt>Flare</dt><dd>X.</dd></div>
+      <div class="both"><dt>Missile evasion</dt><dd>When you see LOCKED ON, get ready. When the missile's distance turns red, turn hard across it and keep turning until it says Missile evaded. Or drop a flare: X. Spent flares come back one at a time.</dd></div>
       <div><dt>Special</dt><dd>R swaps missiles for the special weapon. Z, or 1 to 3, changes which one you carry.</dd></div>
       <div><dt>Wingman</dt><dd data-wing="keys">With a wingman, two orders: Attack my target, and Cover me.</dd></div>
       <div><dt>Views</dt><dd>C changes the view. H hides the readouts.</dd></div>
