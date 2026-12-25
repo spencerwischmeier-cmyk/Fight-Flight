@@ -47,6 +47,31 @@ void main() {
   gl_FragColor = vec4(0.0, 0.0, 0.0, a * vK);
 }`;
 
+// Vapour: steam from the air plant behind the sheds, smoke from the huts' chimneys, the start carts' exhaust. A few soft puffs that rise, swell, lean
+// with the wind and thin out, worked out wholly by the graphics chip: one draw call, 8 puffs to a place. [u, y, v, how wide at the end, metres it rises, seconds, how dark]
+export const VENTS = [[-159, 1.8, -185, 2.6, 6, 7, 0], [-79, 1.8, -185, 2.6, 6, 8, 0], [1, 1.8, -181.5, 2.4, 5, 7, 0], [-295, 6.8, -123.5, 1.9, 7, 9, 0.45], [-269, 6.8, -149.5, 1.7, 6, 9, 0.45], [71, 1.5, -113, 1.0, 2.6, 3, 0.8], [-204, 1.5, -130, 1.0, 2.6, 3, 0.8], [-174, 6.9, -186, 1.6, 5, 6, 0]], PUFFS = 8;
+export const PUFF_VERT = /* glsl */`
+attribute vec4 aAt; attribute vec4 aHow;                     // u, y, v, a number of its own; width, rise, seconds, dark
+uniform vec4 uFieldAt; uniform float uFieldY, uTime;
+varying vec2 vAt; varying vec3 vK;
+void main() {
+  float a = fract(uTime / aHow.z + aAt.w), n = floor(uTime / aHow.z + aAt.w), h = fract(sin(n * 12.9898 + aAt.w * 78.233 + aAt.x) * 43758.5);
+  vec3 p = vec3(aAt.x, aAt.y, aAt.z) + vec3(aHow.y * a * a * (0.7 + 0.5 * h), aHow.y * (1.0 - (1.0 - a) * (1.0 - a)) * (0.8 + 0.4 * h), aHow.y * 0.25 * a * (h - 0.3));
+  vec3 w = vec3(uFieldAt.x + uFieldAt.z * p.x - uFieldAt.w * p.z, uFieldY + p.y, uFieldAt.y + uFieldAt.w * p.x + uFieldAt.z * p.z);
+  w.xz = cameraPosition.xz + mod(w.xz - cameraPosition.xz + 32768.0, 65536.0) - 32768.0;
+  float r = aHow.x * (0.16 + 0.84 * sqrt(a)); vAt = position.xy; vK = vec3(smoothstep(0.0, 0.10, a) * (1.0 - a) * (1.0 - a), aHow.w, h);
+  gl_Position = projectionMatrix * (viewMatrix * vec4(w, 1.0) + vec4(position.xy * r, 0.0, 0.0));
+}`;
+export const PUFF_FRAG = /* glsl */`
+uniform sampler2D uNoise; uniform vec3 uAmbSky, uSunLow; uniform float uAmbK, uSunK, uLamps, uTime;
+varying vec2 vAt; varying vec3 vK;
+void main() {
+  float d = dot(vAt, vAt); if (d > 1.0) discard;
+  float wisp = texture2D(uNoise, vAt * 0.055 + vec2(vK.z, vK.z * 3.7 - uTime * 0.012)).r, a = vK.x * (1.0 - d) * (1.0 - d) * smoothstep(0.25, 0.75, wisp + 0.22 * (1.0 - d)) * mix(0.44, 0.24, step(0.5, vK.y));
+  vec3 light = uAmbSky * 2.4 * uAmbK + uSunLow * uSunK * 0.20 * (0.7 + 0.3 * vAt.y) + vec3(1.0, 0.8, 0.55) * uLamps * 0.05;
+  gl_FragColor = vec4(light * mix(0.80, 0.07, vK.y), a);
+}`;
+
 export function installCrew({ scene, look, field, sun }) {
   const C = makeCrew(), tex = new THREE.DataTexture(C.T, 3, ROWS, THREE.RGBAFormat, THREE.FloatType), own = yardLook(field), meshes = []; tex.needsUpdate = true;
   let ready = false, light = [1, 1], drawn = -1, whole = null, list = null; const eye = { u: 0, y: 0, v: 0, zoom: 1 };
@@ -75,6 +100,13 @@ export function installCrew({ scene, look, field, sun }) {
   const under = new THREE.Mesh(S, new THREE.ShaderMaterial({ uniforms: { uFieldAt: own.uFieldAt, uFieldY: own.uFieldY, uSun: sunAt }, vertexShader: SHADE_VERT, fragmentShader: SHADE_FRAG, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
     blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
   under.name = 'crew shadows'; under.renderOrder = 1; under.frustumCulled = false; under.visible = false; scene.add(under);
+  // the vapour
+  const V = new THREE.InstancedBufferGeometry(), many = VENTS.length * PUFFS, vAt = new Float32Array(many * 4), vHow = new Float32Array(many * 4), shared = look().uniforms;
+  VENTS.forEach(([u, y, v, w, rise, life, dark], i) => { for (let k = 0; k < PUFFS; k++) { const o = (i * PUFFS + k) * 4; vAt.set([u, y, v, k / PUFFS + i * 0.137], o); vHow.set([w, rise, life, dark], o); } });
+  V.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); V.setIndex([0, 1, 2, 0, 2, 3]); V.setAttribute('aAt', new THREE.InstancedBufferAttribute(vAt, 4)); V.setAttribute('aHow', new THREE.InstancedBufferAttribute(vHow, 4)); V.instanceCount = many;
+  const puffs = new THREE.Mesh(V, new THREE.ShaderMaterial({ uniforms: { ...Object.fromEntries(['uNoise', 'uAmbSky', 'uSunLow', 'uAmbK', 'uSunK', 'uLamps', 'uTime'].map(k => [k, shared[k]])), uFieldAt: own.uFieldAt, uFieldY: own.uFieldY }, vertexShader: PUFF_VERT, fragmentShader: PUFF_FRAG, depthWrite: false, transparent: true,
+    blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
+  puffs.name = 'airfield vapour'; puffs.frustumCulled = false; puffs.visible = false; scene.add(puffs);
   const tasks = [...C.jobs, () => { C.life.ready = pack(C.life); }, () => fill(life, C.life), ...Object.keys(jets).map(id => () => fill(jets[id], C.jets[id].B, C.jets[id].list.flatMap(q => [q.row, q.inside ? 1 : 0]))), () => { ready = true; loadPictures(); }];
   return {
     tasks,
@@ -82,7 +114,7 @@ export function installCrew({ scene, look, field, sun }) {
     shade(lit, open) { light = [lit, open]; meshes.forEach(dress); const d = sun(), flat = Math.hypot(d.x, d.z) || 1; sunAt.value.set((d.x * field.ax + d.z * field.az) / flat, (d.z * field.ax - d.x * field.az) / flat, lit > 0.3 ? d.y / flat : 0); },
     // one frame. `where`: { u, y, v } of the player's aircraft; `thrift`: "Smoothest"; `far`: metres from the camera to the middle of the field
     see(on, t, where, thrift, far, camera) {
-      for (const m of meshes) m.visible = on && ready; under.visible = on && ready && !thrift;
+      for (const m of meshes) m.visible = on && ready; under.visible = on && ready && !thrift; puffs.visible = under.visible && far < 700;
       if (!on || !ready || (thrift && t - drawn < 0.045 && t > drawn)) return;
       drawn = t; C.step(t, where); tex.needsUpdate = true;
       // who is near enough to have fingers, and who too far to have a face: the list is written again only when that changes
