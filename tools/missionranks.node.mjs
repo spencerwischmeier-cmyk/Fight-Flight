@@ -1,0 +1,210 @@
+// How the campaign's missions are scored by pilots of three skills, at three levels: the table the ranks are set from.
+// The real fight, jet, islands and mission wiring, in plain Node. The pilots differ in three things only: how much of the
+// stick they use, how long they wait between missiles, and how often they answer a missile with a flare.
+//   sharp   every lock is a missile, the whole stick, every missile answered: S is for flying like this, or better
+//   fair    0.8 of the stick, a missile every 2.5 s at most, three missiles in four answered: an A on a good day
+//   slow    0.6 of the stick, a missile every 5 s, half of them answered: somebody's first week
+// usage: node tools/missionranks.node.mjs [level,level or all] [flights of each, default 4] [mission id,id: default all]
+import * as THREE from 'three';
+import { Flight } from '../src/flight.js';
+import { Combat, PLAYER_TARGET } from '../src/combat.js';
+import { MISSIONS } from '../src/mission-data.js';
+import { score, rank, clock, wrap } from '../src/mission-logic.js';
+import { buildIslands, heightAt, landBetween } from '../src/island-shape.js';
+
+const el = () => ({ hidden: false, textContent: '', style: {}, dataset: {}, classList: { toggle() {}, add() {}, remove() {} }, firstChild: { textContent: '' }, lastChild: { textContent: '' }, children: [], firstElementChild: null,
+  addEventListener(type, fn) { (this.heard ??= {})[type] = fn; }, append() {}, focus() {}, setAttribute() {}, closest() { return el(); }, querySelector() { return null; }, querySelectorAll() { return []; } });
+const els = new Map();
+globalThis.document = { getElementById: id => els.get(id) ?? (els.set(id, el()), els.get(id)), querySelector: () => el(), createElement: () => el() };
+const { game, emit, on } = await import('../src/game.js');
+const { install } = await import('../src/missions.js');
+
+const dt = 1 / 60, levels = process.argv[2] && process.argv[2] !== 'all' ? process.argv[2].split(',') : ['easy', 'normal', 'hard'], flights = +(process.argv[3] ?? 4), only = process.argv[4]?.split(',') ?? null;
+function seed(n) { Math.random = () => { n = (n + 0x6D2B79F5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false };
+
+const flight = new Flight({ pitch: 0 });
+// the storm's deck, as a plain slab from 950 to 1,700 m: enough for what hides behind it
+const deck = (a, b) => { const lo = Math.min(a.y, b.y), hi = Math.max(a.y, b.y), t = Math.max(0, Math.min(hi, 1700) - Math.max(lo, 950)); return hi - lo < 1 ? (lo > 950 && lo < 1700 ? 9 : 0) : t / (hi - lo) * Math.hypot(a.x - b.x, hi - lo, a.z - b.z) / 220; };
+const world = { noise: null, cloudAt: () => 0, cloudBetween: deck, reset: false };
+const combat = new Combat({ jet: { far: {}, paint: { map: null, orm: null }, scene: new THREE.Scene() }, world, flight });
+combat.onEvent = (name, a, b, c) => emit(name, a, b, c);
+combat.setEnabled(false); 
+const kept = new Map([['missions', JSON.stringify(Object.fromEntries(MISSIONS.map(m => [m.id, { cleared: true, rank: 'C', score: 1 }])))]]);
+const isles = buildIslands(), G = (x, z) => heightAt(isles, x, z), said = [], toasts = [], ended = [], skies = [];
+Object.assign(game, {
+  scenery: { islands: isles.map(s => ({ name: s.name, x: s.x, z: s.z })), base: { x: 36900, z: 27700, height: 30, heading: 0, island: 'Harrow' }, setSky(s) { skies.push(s); return true; }, prepareSky() {}, heightAt: G },
+  flight, combat, world, rig: {}, ui: { start: el() }, params: new URLSearchParams(''), started: false,
+  store: { get: (k, d) => kept.get(k) ?? d, set: (k, v) => kept.set(k, v) },
+  toast(t) { toasts.push(t); }, sound: { say(key) { said.push(key); return true; }, sting() {}, setScene() {}, setMood() {}, beep() {}, click() {}, play() {}, radio: { queue: [] } },
+  arsenal: { get level() { return combat.level.id; }, kinds: ['fighter', 'ace', 'heavy', 'drone'] },
+  begin(opts) { game.started = true; combat.reset(); combat.enabled = false; emit('begin', opts); },
+  end() { if (!game.started) return; game.started = false; combat.reset(); emit('end'); },
+});
+combat.toast = t => toasts.push(t);
+install();
+combat.ground = G; combat.landBetween = (a, b) => landBetween(isles, a, b); flight.ground = G;
+on('mission:end', r => ended.push(r));
+
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), v = new THREE.Vector3(), w = new THREE.Vector3(), inp = { ...still };
+function toward(p) {
+  const f = flight;
+  v.set(p.x - f.pos.x, p.y - f.pos.y, p.z - f.pos.z);
+  const d = v.length(), ex = Math.atan2(v.dot(f.right), v.dot(f.forward)), ey = Math.asin(clamp(v.dot(f.up) / Math.max(d, 1), -1, 1));
+  inp.x = clamp(ex * 3, -1, 1); inp.y = clamp(ey * 3, -1, 1);
+  return { d, ex, ey };
+}
+const under = (reach = [0, 500, 1000, 1500, 2000]) => { const f = flight; let h = 0; for (const s of reach) h = Math.max(h, G(f.pos.x + f.forward.x * s, f.pos.z + f.forward.z * s)); return h; };
+const SKILLS = { sharp: { stick: 1, wait: 0, flare: 1 }, fair: { stick: 0.8, wait: 2.5, flare: 0.75 }, slow: { stick: 0.6, wait: 5, flare: 0.5 } };
+const why = {}; { const h = combat._hurt.bind(combat); combat._hurt = (n, w = 'hit') => { const was = combat.player.damage; h(n, w); if (process.env.PARTS === '2' && w === 'crash') console.log(`       crash ${Math.round(n)} in part ${game.missions.run?.phase + 1}, jet ${Math.round(flight.pos.y)} m, ship ${Math.round(combat.fortress.dist)} m off at ${Math.round(combat.fortress.pos.y)} m, ${combat.fortress.phase}, out ${out}, aim ${aim?.fort?.kind ?? aim?.kind}`); why[w] = (why[w] ?? 0) + combat.player.damage - was; }; }       // what the damage came from
+let skill = SKILLS.sharp, shotAt = -99;
+const met = new Map();       // the missiles seen coming, and whether this pilot answers each
+function fire() { const c = combat; if (c.now - shotAt >= skill.wait) { shotAt = c.now; c.fireMissile(); } }
+function flares() {
+  const c = combat;
+  if (!(c.inbound > 0 && c.player.flares > 0)) { met.clear(); return; }
+  for (const m of c.missiles) if (m.alive && m.target === PLAYER_TARGET && m.pos.distanceTo(flight.pos) < 1100) { if (!met.has(m)) met.set(m, Math.random() < skill.flare); if (met.get(m)) { c.flare(); break; } }
+}
+// The pilot: jets inside five kilometres first; else the part of the ship the mission wants; missiles on a lock, the gun
+// close in, away at 450 m and round again. `lazy` seconds between missiles and half the stick: somebody's first try.
+let out = false, aim = null;
+function hunter() {
+  const c = combat, f = flight, F = c.fortress, run = game.missions.run, ph = run.mission.phases[Math.max(0, run.phase)], type = ph.objective.type;
+  inp.x = inp.y = inp.boost = inp.brake = 0; inp.gun = false;
+  const mk = game.missions.marks[0], hunt = game.missions.hunt;
+  let jet = null;
+  for (const e of c.enemies) if (e.alive && !e.site && !e.ship && (!jet || e.pos.distanceTo(f.pos) < jet.pos.distanceTo(f.pos))) jet = e;
+  if (jet && jet.pos.distanceTo(f.pos) > 5000 && F.up) jet = null;
+  if (hunt.state === 'falling') { toward({ x: f.pos.x + (f.pos.x - F.pos.x), y: Math.max(f.pos.y, 700), z: f.pos.z + (f.pos.z - F.pos.z) }); inp.boost = 1; aim = null; }
+  else if (jet || F.up) {
+    const kinds = ph.objective.kinds ?? (type === 'core' ? ['core'] : ['turret', 'launcher']);
+    if (jet) aim = jet;
+    else if (!aim?.alive || !aim.fort || (out && Math.random() < 0.002) || !kinds.includes(aim.fort.kind)) { const L = F.parts.filter(e => kinds.includes(e.fort.kind)); aim = L[(Math.random() * L.length) | 0] ?? F.parts[0]; }
+    if (c.target !== aim) { c.target = aim; c.lock = 0; c.locked = false; c.picked = true; }
+    w.copy(aim.pos).addScaledVector(aim.vel, Math.min(1.2, aim.pos.distanceTo(f.pos) / 1050));
+    const a = toward(w), d = a.d;
+    if (!aim.fort) { out = false; if (d < 900 && Math.abs(a.ex) > 0.6) inp.brake = 1; }
+    else if (d < 480 / skill.stick ** 2) out = true; else if (d > 2600 / skill.stick) out = false;       // (slower hands break off sooner and come round wider)
+    if (F.up && F.pos.y < 940 && aim.fort) {       // (under the storm he turns flat, below the cloud, not up into it)
+      const go = Math.atan2(-(w.x - f.pos.x), -(w.z - f.pos.z)) + (out ? Math.PI : 0), hd = Math.atan2(-f.forward.x, -f.forward.z), turn = Math.atan2(Math.sin(go - hd), Math.cos(go - hd));
+      if (out || Math.abs(turn) > 0.6) { const b = hd + clamp(turn, -0.8, 0.8); toward({ x: f.pos.x - Math.sin(b) * 1500, y: clamp(F.pos.y + 110, 500, 850), z: f.pos.z - Math.cos(b) * 1500 }); }
+    } else if (out) toward({ x: f.pos.x - v.x, y: F.pos.y + (F.pos.y < 900 ? 130 : 500), z: f.pos.z - v.z });
+    inp.boost = d > 2200 ? 1 : 0; inp.gun = !out && d < 1050 && Math.hypot(a.ex, a.ey) < 0.05;
+    if (c.locked && !out) fire();
+    if (F.up && F.pos.distanceTo(f.pos) < 260 / skill.stick && !out) { out = true; inp.y = 1; }
+  } else if (mk) { const a = toward({ x: f.pos.x + wrap(mk.x - f.pos.x), y: ph.to ? 1500 : 2300, z: f.pos.z + wrap(mk.z - f.pos.z) }); inp.boost = Math.abs(a.ex) < 0.4 ? 1 : 0; }
+  const low = f.pos.y - G(f.pos.x + f.forward.x * 900, f.pos.z + f.forward.z * 900);
+  if (low + f.forward.y * f.speed * 2.6 < 240) { toward({ x: f.pos.x + f.forward.x * 900, y: f.pos.y + 700, z: f.pos.z + f.forward.z * 900 }); inp.boost = 0; }       // (heading for the water: nothing else matters)
+  flares();
+}
+
+// the escort: whoever is nearest a transport, fighters and aces before drones
+function escortPilot() {
+  const c = combat, f = flight, ships = game.missions.convoy?.ships.filter(t => t?.alive) ?? [];
+  inp.x = inp.y = inp.boost = inp.brake = 0;
+  let best = null, bs = Infinity;
+  for (const e of c.enemies) {
+    if (!e.alive || e.ship) continue;
+    let near = 1e9;
+    for (const t of ships) near = Math.min(near, t.pos.distanceTo(e.pos));
+    const s = near * 0.6 + e.pos.distanceTo(f.pos) - (c.target === e ? 1500 : 0);
+    if (s < bs) { bs = s; best = e; }
+  }
+  if (best && c.target !== best) { c.target = best; c.lock = 0; c.locked = false; c.picked = true; }
+  if (best) {
+    const a = toward(best.pos);
+    if (a.d > 2600 && Math.abs(a.ex) < 0.5) inp.boost = 1;
+    if (a.d < 900 && Math.abs(a.ex) > 0.6) inp.brake = 1;
+    if (c.locked) fire();
+  } else if (ships[0]) { const t = ships[0]; const a = toward({ x: t.pos.x + t.fwd.x * 600, y: t.pos.y + 300, z: t.pos.z + t.fwd.z * 600 }); if (a.d < 2500) inp.brake = 1; }
+  if (f.pos.y - under() < 500 && f.forward.y < 0.1) { inp.y = f.up.y > 0 ? 1 : -1; inp.x = 0; }
+  flares();
+}
+// the low run: `high`: metres up it flies (110 unless a test wants it seen)
+let off = 0;
+const lowPilot = (high = 110) => () => {
+  const c = combat, f = flight, run = game.missions.run, mk = game.missions.marks[0];
+  inp.x = inp.y = inp.boost = inp.brake = 0;
+  const land = under([0, 300, 600, 900]), want = land > 0 ? land + 70 : high;
+  let to = mk;
+  if (run.phase === 1) {
+    const tank = game.missions.targets.find(e => e.alive && e.kind === 'fuel');
+    if (tank) {
+      if (c.target !== tank) { c.target = tank; c.lock = 0; c.locked = false; c.picked = true; }
+      const d = tank.pos.distanceTo(f.pos);
+      if (d < 700) off = 1; else if (d > 3500) off = 0;
+      to = off ? { x: f.pos.x + f.forward.x * 3000, z: f.pos.z + f.forward.z * 3000 } : tank.pos;
+      if (c.locked) fire();
+    }
+  }
+  if (to) {
+    const d = Math.hypot(wrap(to.x - f.pos.x), wrap(to.z - f.pos.z));
+    const a = toward({ x: f.pos.x + wrap(to.x - f.pos.x), y: f.pos.y, z: f.pos.z + wrap(to.z - f.pos.z) });
+    // (height is held by the nose against the horizon, not by where the mark is: a hard turn low down must not climb)
+    inp.y = clamp((clamp((want - f.pos.y) / 500, -0.12, 0.35) - f.forward.y) * 5, -1, 1);
+    if (Math.abs(a.ex) > 0.6 && f.speed > 330) inp.brake = 1;
+    if (Math.abs(a.ex) < 0.3 && run.phase !== 1) inp.boost = 1;
+  }
+  if (f.pos.y - land < 45 && f.forward.y < 0.05) { inp.y = f.up.y > 0 ? 1 : -1; inp.x = 0; }
+  flares();
+};
+
+
+// everything else: bombers first, then jets, then the cargo ships or the ground targets, the radar before the rest
+let away = false;
+function pilot() {
+  const c = combat, f = flight, M = game.missions, near = list => { let b = null; for (const e of list) if (e.alive && (!b || e.pos.distanceToSquared(f.pos) < b.pos.distanceToSquared(f.pos))) b = e; return b; };
+  const pick = (e, by) => { if (e && c.target !== e) { c.target = e; c.lock = 0; c.locked = false; if (by) c.picked = true; } };
+  if (M.bombers.length && c.target?.kind !== 'heavy') pick(near(M.bombers));
+  if (M.cargo.length && c.alive === 0 && c.target?.kind !== 'cargo') pick(near(M.cargo), true);
+  if (M.targets.length && c.alive === 0 && (!c.target?.site || !c.target.alive)) pick(M.targets.find(e => e.alive && e.kind === 'radar') ?? near(M.targets), true);
+  const t = c.target;
+  inp.x = inp.y = inp.boost = inp.brake = 0; inp.gun = false;
+  if (t) {
+    const a = toward(t.pos), d = a.d;
+    if (d > 2600 && Math.abs(a.ex) < 0.5) inp.boost = 1;
+    if (d < 900 && Math.abs(a.ex) > 0.6) inp.brake = 1;
+    if (!t.site) away = false; else if (d < 1300) away = true; else if (d > 3500) away = false;
+    if (t.site && away) { const w = Math.atan2(-v.dot(f.right), -v.dot(f.forward)); inp.x = clamp(w * 3, -1, 1); inp.y = clamp((1400 - f.pos.y) / 600 - f.forward.y * 3, -1, 1); inp.boost = 1; inp.brake = 0; }
+    if (c.locked) fire();
+  }
+  if (f.pos.y - under([0, 700, 1400]) < 500 && f.forward.y < 0.1) { inp.y = f.up.y > 0 ? 1 : -1; inp.x = 0; }
+  flares();
+}
+
+function fly(m, dice) {
+  seed(dice); out = away = false; aim = null; shotAt = -99; off = 0; met.clear();
+  world.cloudBetween = m.sky === 'storm' ? deck : () => 0;
+  game.missions.start(m.id);
+  const c = combat, f = flight, run = game.missions.run, fn = m.convoy ? escortPilot : m.low ? lowPilot(skill === SKILLS.sharp ? 110 : skill === SKILLS.fair ? 135 : 160) : m.fort ? hunter : pilot;
+  for (const k in why) delete why[k];
+  let now = 0, was = -1, begun = [];
+  while (!run.over && now < 1500) {
+    if (run.phase !== was) { was = run.phase; begun.push(clock(now)); }
+    fn(); inp.x *= skill.stick; inp.y *= skill.stick;
+    f.update(dt, c.player.dead ? still : inp);
+    if (f.shift.lengthSq() > 0) c.shift(f.shift);
+    c.update(dt, inp, now); now += dt;
+    emit('tick', dt, inp, now);
+  }
+  const r = run.result ?? run.abandon(), s = score(m, r);
+  game.end();
+  if (process.env.PARTS) console.log(`     ${r.won ? 'won' : 'lost'} ${s.total} parts begun ${begun.join(' ')} end ${clock(r.time)}, down ${r.losses}, ${r.kills} jets, ${r.parts} parts, by friends ${r.friendParts}, damage ${JSON.stringify(why)}`);
+  return { won: r.won, total: s.total, time: r.time, losses: r.losses, damage: r.damage, rank: r.won ? rank(m, s.total, true) : null };
+}
+const table = {};
+for (const level of levels) {
+  combat.setLevel(level);
+  for (const m of MISSIONS) {
+    if (only && !only.includes(m.id)) continue;
+    let row = `${level.padEnd(6)} ${m.name.padEnd(14)}`;
+    for (const k in SKILLS) {
+      skill = SKILLS[k];
+      const R = Array.from({ length: flights }, (_, i) => fly(m, i * 17 + 3)), W = R.filter(r => r.won), tot = W.map(r => r.total).sort((a, b) => a - b);
+      (table[m.id] ??= {})[`${level} ${k}`] = tot;
+      row += ` | ${k}: ${W.length}/${flights} ${tot.length ? `${tot[0]} ${tot[tot.length >> 1]} ${tot.at(-1)}` : '-'} ${clock(W.reduce((n, r) => n + r.time, 0) / (W.length || 1))} ${(R.reduce((n, r) => n + r.losses, 0) / flights).toFixed(1)}x ${R.map(r => r.rank ?? '-').join('')}`;
+    }
+    console.log(row);
+  }
+}
+process.exit(0);

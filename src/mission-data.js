@@ -485,7 +485,7 @@ export const MISSIONS = [
     lives: 4, par: 480, ranks: { S: 12000, A: 10000, B: 8000 },
     goal: { island: 'Harrow', reach: 2600 },
     start: { at: { x: 12000, y: 2500, z: -33200, toward: { x: 14500, z: -19700 } } },
-    fort: { x: 7200, z: -19700, y: 2150, deep: 600, dive: 30, seen: 4600, speed: 80, soft: { engine: 0.8, core: 0.75 }, route: [{ x: 9800, z: -17200 }, { x: 4600, z: -17600 }, { x: 4400, z: -22200 }, { x: 9600, z: -22400 }] },
+    fort: { x: 7200, z: -19700, y: 2150, deep: 700, dive: 30, seen: 4600, speed: 80, soft: { turret: 0.75, launcher: 0.7, engine: 0.65, core: 0.45 }, route: [{ x: 9800, z: -17200 }, { x: 4600, z: -17600 }, { x: 4400, z: -22200 }, { x: 9600, z: -22400 }] },
     calls: { win: 'm10Win' },
     phases: [
       {
@@ -518,7 +518,7 @@ export const MISSIONS = [
       },
       {
         goal: 'Follow it down', plan: 'Follow it down through the cloud',
-        objective: { type: 'drop', below: 820 },
+        objective: { type: 'drop', below: 880 },
         fort: { sink: true, drones: 0 },
         groups: [{ n: 2, at: 6, kind: 'fighter', bearing: 20, distance: 6500, height: 2200, hold: 6, say: 'e10Down', toast: 'The last of its escort' }],
         tips: [{ at: 30, toast: 'It is in the cloud: stay with it' }],

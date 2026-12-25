@@ -32,7 +32,7 @@ export function limits(mission, level) {
   const id = LEVELS[level] ? level : 'normal', L = LEVELS[id];
   return {
     level: id, score: L.score,
-    lives: (mission.lives ?? 2) + L.lives,
+    lives: mission.lives === 0 ? 0 : (mission.lives ?? 2) + L.lives,       // (one life is one life, on Easy too)
     time: mission.time ? Math.round(mission.time * L.time) : 0,
     leaks: mission.leaks ? Math.max(1, mission.leaks + L.leaks) : 0,
   };

@@ -72,14 +72,17 @@ export function hunter(lazy = 0) {
     const a = toward(w), d = a.d;
     if (!aim.fort) { out = false; if (d < 900 && Math.abs(a.ex) > 0.6) inp.brake = 1; }
     else if (d < 450) out = true; else if (d > 2600) out = false;
-    if (out) toward({ x: f.pos.x - v.x, y: F.pos.y + (F.pos.y < 900 ? 120 : 500), z: f.pos.z - v.z });
+    if (F.up && F.pos.y < 940 && aim.fort) {       // (under the storm he turns flat, below the cloud, not up into it)
+      const go = Math.atan2(-(w.x - f.pos.x), -(w.z - f.pos.z)) + (out ? Math.PI : 0), hd = Math.atan2(-f.forward.x, -f.forward.z), turn = Math.atan2(Math.sin(go - hd), Math.cos(go - hd));
+      if (out || Math.abs(turn) > 0.6) { const b = hd + clamp(turn, -0.8, 0.8); toward({ x: f.pos.x - Math.sin(b) * 1500, y: clamp(F.pos.y + 110, 500, 850), z: f.pos.z - Math.cos(b) * 1500 }); }
+    } else if (out) toward({ x: f.pos.x - v.x, y: F.pos.y + (F.pos.y < 900 ? 130 : 500), z: f.pos.z - v.z });
     inp.boost = d > 2200 ? 1 : 0; inp.gun = !out && d < 1050 && Math.hypot(a.ex, a.ey) < 0.05;
     if (c.locked && !out && c.now - shot > lazy) { shot = c.now; c.fireMissile(); }
     if (F.up && F.pos.distanceTo(f.pos) < 260 && !out) { out = true; inp.y = 1; }
   } else if (mk) { const a = toward({ x: f.pos.x + wrap(mk.x - f.pos.x), y: ph.to ? 1500 : 2300, z: f.pos.z + wrap(mk.z - f.pos.z) }); inp.boost = Math.abs(a.ex) < 0.4 ? 1 : 0; }
   if (lazy) { inp.x *= 0.55; inp.y *= 0.55; }
   const low = f.pos.y - G(f.pos.x + f.forward.x * 900, f.pos.z + f.forward.z * 900);
-  if (low < 260 && f.forward.y < 0.1) { inp.y = f.up.y > 0 ? 1 : -1; inp.x = 0; }
+  if (low + f.forward.y * f.speed * 2.6 < 240) { toward({ x: f.pos.x + f.forward.x * 900, y: f.pos.y + 700, z: f.pos.z + f.forward.z * 900 }); inp.boost = 0; }       // (heading for the water: nothing else matters)
   if (c.inbound > 0 && c.player.flares > 0) for (const m of c.missiles) if (m.alive && m.target === PLAYER_TARGET && m.pos.distanceTo(f.pos) < 1100) { c.flare(); break; }
 }
 

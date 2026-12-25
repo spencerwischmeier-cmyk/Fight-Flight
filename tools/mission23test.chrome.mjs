@@ -8,6 +8,7 @@ import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
+import { MISSIONS } from '../src/mission-data.js';          // (ids and counts come from the data, so one more mission breaks nothing here)
 fs.mkdirSync('shots', { recursive: true });      // screenshots land here
 const t00 = Date.now();                         // (how long the whole run takes is printed at the end: keep it under two minutes)
 const root = path.resolve(import.meta.dirname, '..'), threeDir = path.resolve(import.meta.dirname, '../node_modules/three/build');
@@ -116,7 +117,7 @@ await shot('17-debrief-small');
 await page.keyboard.press('Escape'); await sleep(500); s = await look();
 check('keys: Escape leaves the debrief for the title', s.start && !s.panel, JSON.stringify({ start: s.start, panel: s.panel }));
 await tapEl('#campaign'); s = await look();
-check('keys: the list opens with the ring on the newest mission', s.focus === 'wasp-season' && /^open:[SABC]\d+:\d\d open:[SABC]\d+:\d\d open:New( locked:Locked){4}$/.test(s.rows.join(' ')), `${s.focus} ${s.rows.join(' ')}`);
+check('keys: the list opens with the ring on the newest mission', s.focus === 'wasp-season' && new RegExp(`^open:[SABC]\\d+:\\d\\d open:[SABC]\\d+:\\d\\d open:New( locked:Locked){${MISSIONS.length - 3}}$`).test(s.rows.join(' ')), `${s.focus} ${s.rows.join(' ')}`);
 // (the first push of anything only brings the ring out, on the button that has the focus)
 await page.keyboard.press('ArrowUp'); await sleep(200); await page.keyboard.press('Enter'); await sleep(400); s = await look();
 check('keys: Enter on a mission opens its briefing', s.brief && await page.evaluate(() => document.getElementById('br-name').textContent) === 'Wasp Season', JSON.stringify({ brief: s.brief, list: s.list, focus: s.focus }));
