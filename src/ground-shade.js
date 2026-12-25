@@ -38,7 +38,7 @@ void main() {
       float a = turn + 2.39996 * float(i), k = sqrt((float(i) + 0.5) / float(uTaps)) * r;
       hid += 1.0 - texture(uMap, vec3(q + k * vec2(cos(a), sin(a)), 0.98));
     }
-    hid *= uSunOn / float(uTaps) * (1.0 - smoothstep(220.0, 640.0, D));
+    hid *= 0.91 * uSunOn / float(uTaps) * (1.0 - smoothstep(220.0, 640.0, D));
   }
   vec3 l = uInv * vP;                                        // in the jet's own metres: x right, z aft
   if (-l.y < 26.0 && dot(l.xz, l.xz) < 900.0) {
@@ -53,13 +53,13 @@ uniform vec3 uLampAt, uLampDir, uLamp, uFireAt, uFireDir, uFire, uTipAt[3], uTip
 // a light seen in a wet floor: a streak toward the eye, long because the film of water is not quite flat
 vec3 streak(vec3 at, vec3 c, vec3 rd) {
   vec3 d = at - vP; float r2 = dot(d, d) + 0.2; vec3 h = normalize(d * inversesqrt(r2) - rd); float hy = max(h.y, 0.05), s = (1.0 - hy * hy) / (hy * hy);
-  return c * (exp(-s / 0.012) / (hy * hy * hy * hy) * (0.02 + 0.98 * pow(1.0 - clamp(dot(-rd, h), 0.0, 1.0), 5.0)) / (r2 * max(-rd.y, 0.08)));
+  return c * ((exp(-s / 0.010) + 0.12 * exp(-s / 0.06)) / (hy * hy * hy * hy) * (0.02 + 0.98 * pow(1.0 - clamp(dot(-rd, h), 0.0, 1.0), 5.0)) / (r2 * max(-rd.y, 0.08)));
 }
 void main() {
   vec3 E = vec3(0.0);
   if (uLamp.x > 0.0) {                                       // the landing lamp: a beam, and a little spilled round it
     vec3 d = vP - uLampAt; float r2 = dot(d, d), ir = inversesqrt(r2), c = dot(d, uLampDir) * ir;
-    E += uLamp * ((exp((c - 1.0) * 110.0) + 0.10 * exp((c - 1.0) * 14.0)) * max(-d.y, 0.0) * ir / (r2 + 0.5));
+    E += uLamp * ((exp((c - 1.0) * 80.0) + 0.14 * exp((c - 1.0) * 12.0)) * max(-d.y, 0.0) * ir / (r2 + 0.5));
   }
   if (uFire.x > 0.0) {                                       // the burner: a glowing line, not a point
     vec3 f = vP - uFireAt; float t = dot(f, uFireDir), d2 = max(dot(f, f) - t * t, 0.4), b = uFireLen - t;
@@ -71,9 +71,9 @@ void main() {
   if (uWet > 0.0) {
     vec3 rd = normalize(vP - uEye), m = uFireGlow.x > 0.0 ? streak(uFireAt + uFireDir * (uFireLen * 0.5), uFireGlow, rd) : vec3(0.0);
     for (int i = 0; i < 3; i++) m += streak(uTipAt[i], uTip[i], rd);
-    k += m * (uWet * 26.0) / (was * 0.25 + 0.004);
+    k += m * (uWet * 17.0) / (was * 0.25 + 0.004);
   }
-  gl_FragColor = vec4(1.0 + k * (uFade * onField() * 14.0 / (14.0 + max(k.r, max(k.g, k.b)))), 1.0);
+  gl_FragColor = vec4(1.0 + k * (uFade * onField() * 40.0 / (40.0 + max(k.r, max(k.g, k.b)))), 1.0);
 }`;
 
 const TIPS = [[0.12, 1, 0.42], [1, 0.10, 0.07], [1, 0.12, 0.08]], WHERE = [0, 1, 3];      // the lamps that show on the ground: right, left, the beacon (their places in Jet.lamps)
@@ -162,11 +162,11 @@ export class GroundShade {
     // the lamps, and on the deck the burner (the land's own shader has the burner's light already)
     const fire = J.burnNow > 0.5 ? J.burnNow * (0.25 + 0.75 * dark) : 0, wet = game.scenery?.wet ?? 0;
     if (up < 60 && (dark > 0.12 || (fire > 0 && (F.ship || wet > 0.1)))) {
-      const S = this.glow.material.uniforms, A = J.lamps.geometry.attributes, on = A.aOn, put = (i, out) => out.set(A.position.getX(i), A.position.getY(i), A.position.getZ(i)).applyQuaternion(q), k = Math.max(0, J.landingOn) * dark * 2600;
+      const S = this.glow.material.uniforms, A = J.lamps.geometry.attributes, on = A.aOn, put = (i, out) => out.set(A.position.getX(i), A.position.getY(i), A.position.getZ(i)).applyQuaternion(q), k = Math.max(0, J.landingOn) * dark * 11000;
       S.uLamp.value.set(k, k * 0.95, k * 0.84);
       if (k > 0) { put(4, S.uLampAt.value); S.uLampDir.value.set(0, -0.045, -1).normalize().applyQuaternion(q); }
       const t = J.lamps.material.uniforms.uTime.value * 0.85, flash = THREE.MathUtils.smoothstep(t - Math.floor(t), 0.9, 0.96) * 2.4;      // (in step with the lamp itself: makeLamps)
-      WHERE.forEach((i, n) => { const s = (on.getX(i) ? dark : 0) * (n === 2 ? 3.2 * flash : 0.9); S.uTip.value[n].fromArray(TIPS[n]).multiplyScalar(s); put(i, S.uTipAt.value[n]); });
+      WHERE.forEach((i, n) => { const s = (on.getX(i) ? dark : 0) * (n === 2 ? 9 * flash : 2.6); S.uTip.value[n].fromArray(TIPS[n]).multiplyScalar(s); put(i, S.uTipAt.value[n]); });
       const long = 2 + 5 * (J.burner?.reach ?? 0); S.uFireLen.value = long;
       S.uFireGlow.value.set(1, 0.50, 0.22).multiplyScalar(fire); S.uFire.value.copy(S.uFireGlow.value).multiplyScalar(F.ship ? 1.4 / long : 0);
       if (fire > 0) { _v.copy(J.pipes); _v.z += 0.6; S.uFireAt.value.copy(_v.applyQuaternion(q)); S.uFireDir.value.set(0, 0, 1).applyQuaternion(q); }

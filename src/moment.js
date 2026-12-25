@@ -139,7 +139,7 @@ export class Moment {
     }
 
     // the sea, the land and the clouds
-    const A = U.uMoAc.value, h = Math.max(burnAt.y - Math.max(jet.groundY ?? 0, jet.floorUnder ?? 0), 2), far = Math.min(1, h / 40), seen = fire * (1.5 + 43.5 * far * far) * (0.15 + 0.85 * (jet.dark ?? 1));        // (forty-five times: the plume is longer than a point, and at the lowest a jet may fly, 40 m, the true light was not to be seen; by day the sun drowns it. Standing on the runway the true light is plenty)
+    const A = U.uMoAc.value, h = Math.max(burnAt.y - Math.max(jet.groundY ?? 0, jet.floorUnder ?? 0), 2), far = Math.min(1, h / 40), seen = fire * (4 + 41 * far * far) * (0.15 + 0.85 * (jet.dark ?? 1));        // (forty-five times: the plume is longer than a point, and at the lowest a jet may fly, 40 m, the true light was not to be seen; by day the sun drowns it. Standing on the runway the true light is plenty)
     // (from 300 m up at night, 100 at noon, it is a stain nobody sees, and the shaders skip it)
     const low = seen / (h * h) > 0.027 + 0.014 * sun[1], deep = --this.look < 0 ? (this.look = 9, this.inCloud = this._cloudy(world, burnAt, 70)) : this.inCloud;
     U.uMoA.value.set(burnAt.x, burnAt.y, burnAt.z, 9);

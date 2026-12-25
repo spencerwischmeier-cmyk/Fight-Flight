@@ -13,7 +13,7 @@ import { Hurt, hurtSpots, HURT_PARS, HURT, HURT_ROUGH, HURT_METAL } from './jet-
 import { Tally } from './jet-tally.js';
 import { gunPlan } from './jet-mount.js';
 import { SHEET, finishSkin, paintJet, paintCanopy, paintNozzle, runSteps } from './jet-paint.js';
-import { gradeFor, overSnow } from './grade.js';
+import { gradeFor, overSnow, overGround } from './grade.js';
 import { Moment } from './moment.js';
 import { GroundShade } from './ground-shade.js';
 import { gradeBetween } from './sky-grade.js';
@@ -1636,7 +1636,10 @@ export class Jet {
     // How much of the sun and the sky the paint gives back, and the picture's grade, both by the sky (src/grade.js)
     const look = studio ? 'studio' : game.scenery?.sky ?? 'dusk';
     const grade = turning ? gradeBetween(turning) : gradeFor(look); this.day.value.fromArray(grade.day); this.farDay.value.copy(this.day.value).multiplyScalar(grade.others);
-    game.post?.look?.(turning || this.snowy > 0 ? overSnow(turning ? gradeBetween(turning, inside) : gradeFor(look, inside), this.snowy, inside) : look, inside && !studio);
+    // (over a runway or a deck: there at once when put down on it for a film, else over about two seconds)
+    const low = studio || this.floorUnder == null ? 0 : 1 - THREE.MathUtils.smoothstep(pos.y - this.floorUnder, 15, 220);
+    this.lowly = low > 0.99 && this.floorWas == null ? low : (this.lowly ?? 0) + THREE.MathUtils.clamp(low - (this.lowly ?? 0), -0.008, 0.008); this.floorWas = this.floorUnder;
+    game.post?.look?.(turning || this.snowy > 0 || this.lowly > 0 ? overGround(overSnow(turning ? gradeBetween(turning, inside) : gradeFor(look, inside), this.snowy, inside), studio ? 0 : this.lowly, inside) : look, inside && !studio);
     const steps = world.qualityName === 'smooth' ? 7 : 10;                     // (fewer steps through the fire where the phone asks for less work)
     for (const f of this.flames) { const u = f.material.uniforms; u.uSteps.value = steps; u.uGain.value = 1.3 - 0.3 * Math.min(1, dark * 1.4); u.uAir.value.set(a[0] * 1.6 + e[0] * 0.05, a[1] * 1.6 + e[1] * 0.05, a[2] * 1.6 + e[2] * 0.05); }
     this.lamps.visible = (dark > 0.01 || this.landingOn > 0) && !inside;      // (the landing lamp is lit by day too)
