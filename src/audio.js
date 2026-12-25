@@ -3,6 +3,7 @@
 // noise and oscillators, so they can follow the throttle; one-shots and voices are recorded clips; the
 // music plays from two ordinary audio elements wired into the same mix.
 import { SFX, VOICE, MUSIC, WHO } from './sounds.js';
+import { SoundStore, KEEP, SHOUTS, PACKS, packOf, packsFor } from './sound-store.js';      // (what is held in memory, and what is let go)
 import { SPEAKERS } from './mission-rivals.js';       // (the rivals' names, for the subtitles)
 import { lowCall } from './flight.js';
 import { Chatter } from './chatter.js';
@@ -97,9 +98,9 @@ export class Sound {
     this.scene = 'off';                // which music: off, title, fight, pause
     this.paused = false;
     this.clock = 0;                    // seconds of game sound, for cooldowns
-    this.buffers = new Map();          // decoded effects
-    this.bytes = new Map();            // voice clips as downloaded
-    this.decoded = new Map();          // voice clips decoded lately
+    this.clips = new SoundStore({ decode: (bytes, dull) => this._decode(bytes, dull), onReady: (kind, file, buf) => { if (this.passing.has(file)) this.peaks.set(file, loudestAt(buf)); } });
+    this.passing = new Set([...PASSING].flatMap(k => SFX[k]?.files ?? []));
+    this.packs = [];                   // the missions' packs of lines held now (see _expect)
     this.cool = {};                    // line or effect name → when it may be used again
     this.last = {};                    // name → which take or line played last, so the next differs
     this.radio = { cur: null, queue: [], free: 0, gap: 0.3 };
@@ -121,6 +122,7 @@ export class Sound {
     document.addEventListener('visibilitychange', () => this._visible());
   }
 
+  get buffers() { return this.clips.ready.sfx; }      // the effects ready to play
   get locked() { return !this.ctx || this.ctx.state !== 'running'; }
   _note(kind, name) { if (this.trace) this.trace.push(`${kind}:${name}`); }
 
@@ -251,7 +253,8 @@ export class Sound {
   // One loop, looked at every twentieth of a second: `level` 0 to 1 (0: silent, and after a second its sources
   // are let go), `rate` its pitch (kept within a few per cent of 1), `t` the sound chip's clock.
   _loop(L, level, rate, t) {
-    const set = SFX[L.name], buf = set && this.buffers.get(set.files[0]);
+    const set = SFX[L.name], buf = set && level > 0.002 ? this.clips.get('sfx', set.files[0]) : null;
+    if (!buf && set && level > 0.002) this.clips.warm('sfx', set.files[0]);      // (a rare one: it swells up as soon as it is ready)
     L.level = level;
     L.out.gain.setTargetAtTime(level * (set?.gain ?? 0.5) * (L.trim ?? 1), t, 0.12);
     if (!buf || !(level > 0.002)) {
@@ -287,7 +290,7 @@ export class Sound {
   loopState() {
     if (!this.loops) return null;
     const out = {};
-    for (const k in this.loops) { const L = this.loops[k]; out[k] = { name: L.name, level: +L.level.toFixed(3), playing: !!L.cur, loaded: !!this.buffers.get(SFX[L.name]?.files?.[0]) }; }
+    for (const k in this.loops) { const L = this.loops[k]; out[k] = { name: L.name, level: +L.level.toFixed(3), playing: !!L.cur, loaded: this.clips.has('sfx', SFX[L.name]?.files?.[0]) }; }
     return out;
   }
 
@@ -309,6 +312,7 @@ export class Sound {
     V.rough = clamp(1 + 0.6 * (thrust - 1) + 0.4 * (mass - 1), 0.6, 1.6);
     V.beat = n === 1 ? 2 : 1.497 + 0.02 * (mass - 1);
     V.whine = n === 1 ? 1.3 : 1;
+    if (this.ctx) this._engineLoops();
     this.engineAt = 0;                                            // (heard at the next look, not a twentieth of a second later)
   }
 
@@ -392,8 +396,12 @@ export class Sound {
   play(name, o = {}) {
     const set = SFX[name], c = this.ctx;
     if (!set || !c || !this.level.effects || this.paused) return null;
-    const file = set.files[this._take(name, set.files.length)], buf = this.buffers.get(file);
-    if (!buf) return null;
+    const S = this.clips; let file = set.files[this._take(name, set.files.length)], buf = S.get('sfx', file);
+    if (!buf) {      // a rare one, let go or not wanted before: another take that is ready does as well, and this one is made ready for the next time
+      if (!S.near('sfx', file)) return null;
+      const other = set.files.find(f => S.has('sfx', f));
+      if (other) { S.warm('sfx', file); buf = S.get('sfx', file = other); }
+    }
     let gain = set.gain * (TRIM[name] ?? 1) * (o.gain ?? 1), pan = 0, cut = 20000, delay = o.delay ?? 0;
     if (o.pos) {
       const E = this.ear, dx = o.pos.x - E.x, dy = o.pos.y - E.y, dz = o.pos.z - E.z, d = Math.hypot(dx, dy, dz);
@@ -406,12 +414,18 @@ export class Sound {
     this._note('play', name);
     if (WITH[name]) this.play(WITH[name][0], { ...o, gain: (o.gain ?? 1) * WITH[name][1] });
     const src = c.createBufferSource(), g = this._gain(gain);
-    src.buffer = buf; src.playbackRate.value = (o.rate ?? 1) * (1 + rnd(o.vary ?? 0.05));
+    src.playbackRate.value = (o.rate ?? 1) * (1 + rnd(o.vary ?? 0.05));
     let node = src;
     if (cut < 18000) { const f = this._filter('lowpass', cut, 0.5); node.connect(f); node = f; }
     node.connect(g);
     let side = null; const into = o.dry ? this.bus.seat : this.bus.fx;      // (dry: in here with the pilot, not out past the canopy)
     if ((pan || o.of) && c.createStereoPanner) { side = c.createStereoPanner(); side.pan.value = pan; g.connect(side); side.connect(into); } else g.connect(into);
+    if (buf) this._start(src, buf, file, delay, o, side);
+    else { const asked = c.currentTime; S.load('sfx', file).then(b => { const late = c.currentTime - asked; if (late < 0.35 && !this.paused) this._start(src, b, file, Math.max(0, delay - late), o, side); }).catch(() => {}); }
+    return { src, gain: g };
+  }
+  _start(src, buf, file, delay, o, side) {
+    src.buffer = buf;
     // something going by (o.of: it, with a `pos` that moves; o.due: seconds until it is closest): begun so that the
     // recording is at its loudest as the thing is at its nearest, then followed across the sky by _follow
     if (o.of && side) {
@@ -419,8 +433,7 @@ export class Sound {
       if (this.movers.length > 3) this.movers.shift();
       this.movers.push({ of: o.of, side, src, rate: src.playbackRate.value, d: -1, bend: 1, until: this.clock + delay + buf.duration });
     }
-    src.start(c.currentTime + delay);
-    return { src, gain: g };
+    src.start(this.ctx.currentTime + delay);
   }
 
   // What is going past, followed: left or right by where it is now, higher while it comes and lower once it has gone.
@@ -498,7 +511,7 @@ export class Sound {
   // paused, when play() is silent, so these go straight to the output, as click() does. The plain click stands in
   // until the effect has been fetched (the title screen, before the first flight).
   ui(name) {
-    const c = this.ctx, set = SFX[name], buf = set && this.buffers.get(set.files[0]);
+    const c = this.ctx, set = SFX[name], buf = set && this.clips.get('sfx', set.files[0]);
     if (!c || !this.level.effects) return;
     if (!buf) { this.click(); return; }
     this._note('play', name);
@@ -560,24 +573,28 @@ export class Sound {
     s.stop(t + dur + 0.05);
   }
 
-  _decode(bytes) {
-    return new Promise((res, rej) => { const p = this.ctx.decodeAudioData(bytes, res, rej); if (p && p.catch) p.catch(rej); });
+  // `dull`: a clip with nothing up high is made ready at half the rate, for half the memory (see DULL in sound-store.js).
+  // The bytes are copied first: making them ready takes them away. A browser that will not do half the rate does the whole.
+  async _decode(bytes, dull) {
+    const go = ctx => new Promise((res, rej) => { const p = ctx.decodeAudioData(bytes.slice(0), res, rej); if (p && p.catch) p.catch(rej); });
+    if (dull && this.half !== null && window.OfflineAudioContext) {
+      try { return await go(this.half ??= new window.OfflineAudioContext(1, 1, 24000)); } catch (e) { this.half = null; }
+    }
+    return go(this.ctx);
   }
 
-  async _clip(file) {
-    let buf = this.decoded.get(file);
-    if (buf) return buf;
-    let bytes = this.bytes.get(file);
-    if (!bytes) {
-      const r = await fetch(`${BASE}voice/${file}.mp3`);
-      if (!r.ok) throw new Error('missing ' + file);
-      bytes = await r.arrayBuffer();
-      this.bytes.set(file, bytes);
-    }
-    buf = await this._decode(bytes.slice(0));          // decoding takes the bytes away, so hand it a copy
-    this.decoded.set(file, buf);
-    if (this.decoded.size > 24) this.decoded.delete(this.decoded.keys().next().value);
-    return buf;
+  // Lines that will be wanted: a mission (its briefing is open), or the name of a pack ('m7', 'rvWren', 'fw': see packOf).
+  // Their bytes are fetched now. The three packs asked for last are held; older ones are let go.
+  expect(what) {
+    if (!this.ctx || !this.level.voices) { this.awaited = what; return; }      // (nobody has touched the screen yet, or the radio is off: see _load)
+    for (const p of typeof what === 'string' ? [what] : packsFor(what)) this._expect(p);
+  }
+  _expect(p) {
+    if (p === 'any' || p === 'ch' || !PACKS[p]) return;
+    const i = this.packs.indexOf(p);
+    if (i >= 0) { if (i < this.packs.length - 1) this.packs.push(this.packs.splice(i, 1)[0]); return; }
+    this.packs.push(p); this.clips.pack(p);
+    if (this.packs.length > 4) this.clips.unpack(this.packs.shift());
   }
 
   // Ask for a line. Lines wait their turn; a much more urgent one cuts in; one that has waited too long is dropped.
@@ -594,7 +611,12 @@ export class Sound {
     const ch = group.who === 'jet' ? this.cockpit : this.radio;
     if (ch.queue.length > 3) ch.queue.shift();
     const at = this.clock + (o.wait ?? 0);
-    ch.queue.push({ key, group, pri: o.pri ?? 1, at, until: at + (o.ttl ?? 2.5) });
+    const item = { key, group, pri: o.pri ?? 1, at, until: at + (o.ttl ?? 2.5), line: group.lines[this._take(key, group.lines.length)], file: null };
+    if (!group.words) {      // which take is settled now, so that it is ready to play by the time its turn comes
+      item.file = item.line[1 + Math.floor(Math.random() * (item.line.length - 1))];
+      this.clips.warm('voice', item.file); this._expect(packOf(key));
+    }
+    ch.queue.push(item);
     return true;
   }
 
@@ -621,8 +643,7 @@ export class Sound {
   }
 
   _speak(ch, item) {
-    const lines = item.group.lines, line = lines[this._take(item.key, lines.length)];
-    const file = line[1 + Math.floor(Math.random() * (line.length - 1))], who = item.group.who;
+    const { line, file } = item, who = item.group.who;
     const cur = ch.cur = { pri: item.pri, end: this.clock + 6, dropped: false, shown: false, src: null, gain: null };
     this._note('say', item.key);
     if (item.group.words) {            // nothing to play: show the words for about as long as they would take to say
@@ -630,7 +651,7 @@ export class Sound {
       if (who !== 'jet') { cur.shown = true; this.onSubtitle?.(who, SPEAKER[who] ?? '', line[0]); this._squelch(0, 0.07, 0.16); }
       return;
     }
-    this._clip(file).then(buf => {
+    this.clips.load('voice', file).then(buf => {
       if (cur.dropped || ch.cur !== cur || this.paused) { if (ch.cur === cur) ch.cur = null; return; }
       const c = this.ctx, radio = who !== 'jet', lead = radio ? 0.07 : 0;
       const src = c.createBufferSource(), g = this._gain(1);
@@ -665,7 +686,7 @@ export class Sound {
       if (this._wants('fight')) { d.gain.gain.setTargetAtTime(d.level, this.ctx.currentTime, 0.3); d.el.play().catch(() => {}); }
     });
     this.order = [];
-    this.stings = new Map(); this.stingEnd = 0;
+    this.stingEnd = 0;
   }
 
   // Which calm track the scene asks for: the briefing has its own when there is one, else the hangar's; the debrief has its own.
@@ -711,7 +732,7 @@ export class Sound {
 
   // Which music: 'off', 'title', 'fight', 'pause', for the other screens 'hangar', 'brief' and 'debrief', and in
   // flight 'boss', 'storm' and 'low' in place of 'fight' (each falls back to a kind there is: see _calm and _loud).
-  setScene(scene) { this.scene = scene; if (LOUD.has(scene)) this.flown = scene; else if (scene !== 'pause') this.flown = null; this._music(); }
+  setScene(scene) { this.scene = scene; if (LOUD.has(scene)) this.flown = scene; else if (scene !== 'pause') this.flown = null; if (scene === 'hangar') this.clips.trim(); if ((scene === 'hangar' || scene === 'debrief') && this.ctx && this.level.voices) this._expect('ground'); this._music(); }
 
   // A short piece of music played once over everything: 'win' or 'lose'. The looping music steps back while it plays.
   async sting(name) {
@@ -720,13 +741,7 @@ export class Sound {
     this._note('sting', name);
     const ask = this.stingAsk = (this.stingAsk ?? 0) + 1;
     try {
-      let buf = this.stings.get(name);
-      if (!buf) {
-        const r = await fetch(`${BASE}music/${track[0]}.mp3`);
-        if (!r.ok) return;
-        buf = await this._decode(await r.arrayBuffer());
-        this.stings.set(name, buf);
-      }
+      const buf = await this.clips.load('music', track[0]);
       if (ask !== this.stingAsk) return;                 // (it was called off, or another asked for, while this one was fetched)
       const c = this.ctx, src = c.createBufferSource(), g = this._gain(track[1] ?? 1);
       src.buffer = buf; src.connect(g); g.connect(this.bus.music);
@@ -783,6 +798,7 @@ export class Sound {
   setVoices(v) {
     const less = v === 'less'; v = less || v === true || v === '1';
     this.level.voices = v; this.store?.set('voices', v ? '1' : '0');
+    if (v && this.state === 'ready') { this._loadVoices(); if (this.awaited) { const w = this.awaited; this.awaited = null; this.expect(w); } }
     if (v) { this.level.chatter = less ? 'less' : 'full'; this.store?.set('chatter', this.level.chatter); }
     if (!this.ctx) return;
     this.bus.voice.gain.setTargetAtTime(v ? 1 : 0, this.ctx.currentTime, 0.05);
@@ -805,32 +821,50 @@ export class Sound {
   }
 
   // ---------------------------------------------------------------- loading
+  // First what is heard in the first seconds of a flight (this aircraft's engine, the burner, the guns), then the rest of
+  // the common ones. Of the rare effects only the bytes, ready in a moment when they are wanted. (docs/SOUND.md, "What it weighs")
   async _load() {
-    const passing = new Set([...PASSING].flatMap(k => SFX[k]?.files ?? []));
-    const get = async f => {
-      try {
-        const r = await fetch(`${BASE}sfx/${f}.mp3`);
-        if (r.ok) { const b = await this._decode(await r.arrayBuffer()); this.buffers.set(f, b); if (passing.has(f)) this.peaks.set(f, loudestAt(b)); }
-      } catch (e) { /* that effect stays silent */ }
-    };
-    // what is heard in the first seconds of a flight comes first: this aircraft's engine, the burner, the guns
-    const first = new Set([this.loopInside, this.loopOutside, 'engineOutLoop', ...FIRST].flatMap(k => SFX[k]?.files ?? [])), rest = Object.values(SFX).flatMap(s => s.files).filter(f => !first.has(f));
-    await Promise.all([...first].map(get));
-    await Promise.all(rest.map(get));
+    const S = this.clips, files = l => l.flatMap(k => SFX[k]?.files ?? []), get = f => S.load('sfx', f).catch(() => { /* that effect stays silent */ });
+    const first = files([...new Set([this.loopInside, this.loopOutside, ...FIRST])]);
+    S.keep('sfx', files(KEEP)); this._engineLoops();
+    await Promise.all(first.map(get));
+    await Promise.all(files(KEEP).filter(f => !S.has('sfx', f)).map(get));
+    await Promise.all(Object.values(SFX).flatMap(s => s.files).map(f => S.fetch('sfx', f).catch(() => {})));
     this.state = 'ready';
-    // the radio lines come down in the background, a few at a time: the fight's own first, then the missions'
-    const own = Object.entries(VOICE).sort((a, b) => /^m\d/.test(a[0]) - /^m\d/.test(b[0]));
-    const files = own.flatMap(([, g]) => g.lines.flatMap(l => l.slice(1)));
-    let i = 0;
-    const worker = async () => {
-      while (i < files.length) {
-        const f = files[i++];
-        if (this.bytes.has(f)) continue;
-        try { const r = await fetch(`${BASE}voice/${f}.mp3`); if (r.ok) this.bytes.set(f, await r.arrayBuffer()); } catch (e) { /* fetched again when it is needed */ }
-      }
-    };
-    await Promise.all([worker(), worker(), worker(), worker()]);
+    if (this.level.voices) await this._loadVoices();
     this.voicesReady = true;
+  }
+  // The radio's own lines, a few at a time; a mission's come with its briefing (expect), the ground's with the hangar and the debrief.
+  async _loadVoices() {
+    if (this.voicing) return; this.voicing = true;
+    const S = this.clips, shouts = SHOUTS.flatMap(k => VOICE[k]?.lines.flatMap(l => l.slice(1)) ?? []);
+    if (this.awaited) { const w = this.awaited; this.awaited = null; this.expect(w); }
+    S.keep('voice', shouts); for (const f of shouts) await S.load('voice', f).catch(() => {});
+    await S.pack('any', 4); await S.pack('ch', 2);
+  }
+  // This aircraft's two engine loops stay ready; the last one's may go.
+  _engineLoops() {
+    const S = this.clips, now = [this.loopInside, this.loopOutside].flatMap(k => SFX[k]?.files ?? []);
+    if (this.engineHeld) S.keep('sfx', this.engineHeld.filter(f => !now.includes(f)), false);
+    S.keep('sfx', now); this.engineHeld = now;
+    if (this.state === 'ready') for (const f of now) S.warm('sfx', f);
+  }
+  // Once a second in flight: what may be heard before long is made ready while there is time.
+  _foresee(s) {
+    const S = this.clips, want = (...names) => { for (const n of names) { const l = SFX[n]?.files; if (l) for (const f of l) S.warm('sfx', f); } };
+    const cb = s.combat, W = s.scenery; let ships = false, sites = false, heavy = false;
+    if (cb.enemies) for (const e of cb.enemies) if (e.alive) { if (e.ship) ships = true; else if (e.site) sites = true; else if (e.kind === 'heavy' || e.kind === 'gunship' || e.aircraft === 'transport') heavy = true; }
+    if (ships || sites) want('flak', 'shipGun', 'fuelBlast');
+    if (ships) want('shipSink');
+    if (heavy) want('flybyHeavy', 'breakUp', 'bigBoom');
+    if (s.view === 'cockpit') want('cabinLoop', 'breathCalm');
+    if ((W?.rain ?? 0) > 0.05) want('rainLoop', 'stormLoop', 'thunderNear', 'thunderFar');
+    if (cb.fortress?.dist < 2e4) { want('fortressLoop', 'bigBoom', 'hullGroan', 'beamStart', 'fortressFall', 'bombDrop'); this._expect('fw'); }
+    if (cb.cruiser?.dist < 2e4) { want('bigBoom', 'hullGroan', 'beamStart', 'fortressFall', 'bombDrop'); this._expect('cr'); }
+    if (cb.hideout?.on) { want('gates', 'hullGroan', 'bigBoom'); this._expect('uq'); }
+    if (this.chatter.gorgeT > 0) want('gorgeLoop', 'scrape', 'rockHit');
+    if ((s.flight.agl ?? 1e9) < 250) want('skim', 'sprayLoop');
+    want('boomFar', 'pass', 'eject');
   }
 
   // ---------------------------------------------------------------- what happened in the fight
@@ -934,6 +968,7 @@ export class Sound {
     this.ear.x = m[12]; this.ear.y = m[13]; this.ear.z = m[14]; this.ear.rx = m[0]; this.ear.ry = m[1]; this.ear.rz = m[2];
     if (this.clock >= this.engineAt) { this.engineAt = this.clock + 0.05; this._engineUpdate(s); }
     this._channel(this.radio); this._channel(this.cockpit);
+    if (s.started && this.clock >= (this.foreseeAt ?? 0)) { this.foreseeAt = this.clock + 1; this._foresee(s); }
     if (!s.started) { this._duck(false); this.chatter.flying = false; this.air.quiet = 0; return; }
     if (this.movers.length) this._follow(dt);
 
@@ -986,7 +1021,7 @@ export class Sound {
       const mx = ms.pos.x - f.pos.x, my = ms.pos.y - f.pos.y, mz = ms.pos.z - f.pos.z, d = Math.hypot(mx, my, mz);
       if (ms.target && ms.target.isPlayer && d < near) { near = d; side = (mx * this.ear.rx + my * this.ear.ry + mz * this.ear.rz) / (d || 1); }
       const due = ms.age > 0.3 && d < 1400 ? this._passes(ms, mx, my, mz, dt, 0.9, 130) : -1;      // one going by, or about to
-      if (due >= 0 && !(ms.heardAt > this.clock)) { ms.heardAt = this.clock + 4; this.play(this.buffers.has(SFX.missilePass?.files[0]) ? 'missilePass' : 'pass', { pos: ms.pos, gain: 1.1, ref: 700, of: ms, due }); }
+      if (due >= 0 && !(ms.heardAt > this.clock)) { ms.heardAt = this.clock + 4; this.play(this.clips.has('sfx', SFX.missilePass?.files[0]) ? 'missilePass' : 'pass', { pos: ms.pos, gain: 1.1, ref: 700, of: ms, due }); }
     }
     if (near < 1e9 && !dead) {
       T.warn -= dt;
