@@ -21,9 +21,11 @@ s.trace = []; s.limiter.trace = []; s.setScene('fight'); chip.tap('out', s.out);
 const said = [], over = []; const speak = s._speak.bind(s); s._speak = (ch, item) => { said.push([s.clock, item.key]); if (/^ch[A-Z]/.test(item.key) && item.pri < 1 && (ch.cur || c.missiles.some(m => m.alive && !m.mine && m.target === PLAYER_TARGET))) over.push(item.key); speak(ch, item); };
 let quiet = 0, talked = 0, longest = 0, spell = 0;      // how much of the time somebody talks, and the longest stretch without a pause of a second
 if (process.env.OLD) Object.defineProperty(s, 'filled', { get: () => 0, set() {} });      // (OLD=1: as it was before the small calls gave way)
+// what the music does all the while (src/conductor.js)
+const tune = [], look = s.conductor.look.bind(s.conductor); s.conductor.look = (d, o) => { const r = look(d, o); if (r) tune.push([s.clock, r + (s.conductor.next ? '+' : '')]); return r; };
 const dt = 1 / 60, real = chip.run.bind(chip); let now = 0, bad = 0;
 for (let i = 0; i < 60 * 240; i++) {
-  if (i === 2400) chip.run = secs => { chip.frame += Math.round(secs * RATE / BLOCK); for (const x of chip.live) if (chip.currentTime >= x.stopAt || (x.buffer && !x.loop && chip.currentTime > x.startAt + x.buffer.duration + 0.5)) x.over(Infinity); };
+  if (i === 2400) chip.run = secs => { chip.frame += Math.round(secs * RATE / BLOCK); for (const k of ['fight', 'next', 'calm']) { const el = s.deck[k].el; if (el.playing && el.buf) { el.pos += secs * RATE; if (el.currentTime >= el.duration) { el.pos = 0; el.done = true; el.playing = false; for (const f of el.on.ended ?? []) f(); } } } for (const x of chip.live) if (chip.currentTime >= x.stopAt || (x.buffer && !x.loop && chip.currentTime > x.startAt + x.buffer.duration + 0.5)) x.over(Infinity); };
   const t = c.target; inp.x = inp.y = inp.boost = inp.brake = 0; inp.gun = false;
   if (t) {
     v.copy(t.pos).sub(flight.pos); const d = v.length(), ex = Math.atan2(v.dot(flight.right), v.dot(flight.forward)), ey = Math.asin(Math.max(-1, Math.min(1, v.dot(flight.up) / Math.max(d, 1))));
@@ -46,5 +48,7 @@ check('forty seconds of it: nothing at the top, and the limiter leaning hard for
 check('sounds are let go as they end', chip.live.size < 40, `${chip.live.size}`);
 { const m = {}; for (const x of said) m[x[1]] = (m[x[1]] ?? 0) + 1; console.log('on the radio:', Object.entries(m).sort((a, b) => b[1] - a[1]).map(x => x.join(' ')).join(', ')); }
 console.log([...new Set(s.trace)].filter(x => /^(play|tone)/.test(x)).join(' '));
+console.log('music:', tune.map(([t, k]) => `${t.toFixed(0)} s ${k}`).join(', '));
+{ const T = [[0, 'fight'], ...tune], held = T.slice(1).map((x, i) => x[0] - T[i][0]), at = k => T.reduce((n, x, i) => n + (x[1].startsWith(k) ? (T[i + 1]?.[0] ?? 240) - x[0] : 0), 0); check('the music follows without fidgeting', tune.length >= 3 && tune.length <= 30 && held.filter(x => x < 2).length <= 2, `${tune.length} changes in four minutes; as made or lifted ${at('fight') + at('lift') | 0} s, resting ${at('rest') | 0}, silent ${at('still') | 0}`); }
 console.log(fails ? `${fails} failed` : 'all checks passed');
 process.exit(fails ? 1 : 0);

@@ -25,7 +25,8 @@ export class Conductor {
   // own: a mood that keeps its piece whatever happens (a duel). Gives what to do: null, or the new state. `next` says a new piece is due.
   look(dt, { near, busy, left, minute, heard, more, own }) {
     const was = this.now, wave = this.wave; this.wave = false; this.next = false;
-    this.hot = busy || near < (this.hot ? FAR : NEAR);
+    // (what is still in the air when the last of them has gone down is not a fight)
+    this.hot = (busy && (left > 0 || near < FAR)) || near < (this.hot ? FAR : NEAR);
     this.calm = this.hot ? 0 : this.calm + dt;
     let to = was;
     if (own) to = minute ? 'lift' : 'fight';

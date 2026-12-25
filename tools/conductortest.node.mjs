@@ -13,7 +13,7 @@ let fails = 0; const check = (name, ok, extra = '') => { if (!ok) fails++; conso
   C.event('kill', 0); C.event('clear'); look({ heard: 30 }, 0.3); check('the wave is down, the piece still young: it rests', C.now === 'rest');
   look({ near: 4000, left: 4, heard: 40 }); check('they are here again: it comes back up', C.now === 'fight' && !C.next);
   C.event('clear'); look({ heard: 80 }, 0.3); check('the wave is down and the piece has been heard: it ends', C.now === 'still');
-  look({ heard: 86 }, 5); check('...some seconds of silence', C.now === 'still'); C.event('wave', 3); C.look(1 / 3, { near: 9000, left: 5, heard: 88, more: true }); check('...and the next wave brings the next piece', C.now === 'fight' && C.next);
+  look({ heard: 86, busy: true }, 5); check('...some seconds of silence, whatever is still in the air', C.now === 'still'); C.event('wave', 3); C.look(1 / 3, { near: 9000, left: 5, heard: 88, more: true }); check('...and the next wave brings the next piece', C.now === 'fight' && C.next);
   look({ near: 8000, left: 5, heard: 10 }, 30); check('on their way: its beginning is not held down', C.now === 'fight');
   look({ near: 9000, left: 5, heard: 40 }, 20); check('nobody near for long: it rests', C.now === 'rest'); look({ near: 9000, left: 5 }, 70); check('...a minute at most', C.now === 'fight');
   C.reset(); C.event('clear'); look({ heard: 80, more: false }, 0.3); check('a mood with one piece never falls silent', C.now === 'rest');
