@@ -849,7 +849,8 @@ export class Combat {
     e.dist = dist;
     // is one of the player's missiles coming for this jet?
     let threat = null, td = 1e9;
-    for (const m of this.missiles) {
+    for (let i = 0, M = this.missiles; i < M.length; i++) {
+      const m = M[i];
       if (!m.alive || m.target !== e) continue;
       const d = m.pos.distanceTo(e.pos);
       if (d < td) { td = d; threat = m; }
@@ -2289,18 +2290,22 @@ export class Combat {
     this.explode(pos, k);
     const far = pos.distanceToSquared(this.player.pos) > 49e6, n = far ? 6 : 11, turn = Math.random() * 6;
     for (let i = 0; i < n; i++) {
-      const a = turn + i / n * Math.PI * 2, v = (34 + Math.random() * 16) * Math.sqrt(k);
-      this._spawn(sea ? 'foam' : 'dust', pos, Math.cos(a) * v, 3 + Math.random() * 4, Math.sin(a) * v, sea ? 1.7 + Math.random() * 0.6 : 3 + Math.random() * 1.6, 6 * k, (sea ? 18 : 27) * k);
+      const a = turn + i / n * Math.PI * 2, v = (62 + Math.random() * 30) * Math.sqrt(k);
+      this._spawn(sea ? 'foam' : 'dust', pos, Math.cos(a) * v, 3 + Math.random() * 4, Math.sin(a) * v, sea ? 1.9 + Math.random() * 0.6 : 3.4 + Math.random() * 1.6, 8 * k, (sea ? 20 : 32) * k);
     }
     for (let i = 0, c = far ? 3 : 5; i < c; i++) {
-      if (sea) this._spawn('spout', pos, rnd(7), (26 + i * 13) * Math.sqrt(k), rnd(7), 2.2 + i * 0.25, 7 * k, (13 + i * 2) * k);
-      else this._spawn('soot', pos, rnd(6), 16 + i * 11, rnd(6), 5 + Math.random() * 2, 8 * k, (22 + i * 5) * k);
+      if (sea) this._spawn('spout', pos, rnd(9), (34 + i * 13) * Math.sqrt(k), rnd(9), 2.3 + i * 0.3, 9 * k, (22 - i * 2.4) * k);
+      else this._spawn('soot', pos, rnd(8), (36 + i * 32) * Math.sqrt(k), rnd(8), 5 + Math.random() * 2.5, 9 * k, (24 + i * 5) * k);
     }
     if (!far && !sea) for (let i = 0; i < 8; i++) { const a = Math.random() * 6.3, v = 25 + Math.random() * 45; this._spawn('clod', pos, Math.cos(a) * v, 35 + Math.random() * 50, Math.sin(a) * v, 1.6 + Math.random(), 1.6 * k, 1 * k); }
   }
 
+  // (counted loops here, in update and in prepare: walking a list with `of` makes a small object for every thing on it
+  // until the browser has got round to compiling the loop, and these lists are long)
   _particles(dt) {
-    for (const p of this.parts) {
+    const list = this.parts;
+    for (let i = 0; i < list.length; i++) {
+      const p = list[i];
       if (!p.alive) continue;
       p.age += dt;
       if (p.age >= p.life || (p.pos.y < 2 && p.kind !== 'soot')) { p.alive = false; if (p.ribbon >= 0) this.ribbons.close(p.ribbon); continue; }
@@ -2329,17 +2334,20 @@ export class Combat {
     P.speed = f.speed; P.vel.copy(f.forward).multiplyScalar(f.speed);
     if (this.enabled) this._flow(dt);
     this._effort(dt); this._flaresBack();
-    let radars = 0;
-    for (const e of this.enemies) if (e.alive && e.kind === 'radar') radars++;
-    for (const e of this.enemies) if (e.site && !e.fort && (e.alive || e.wreck)) this._nearest(e);
+    const E = this.enemies, F = this.friends, count = E.length;
+    let radars = 0, moving = 0;
+    for (let i = 0; i < count; i++) {
+      const e = E[i];
+      if (e.alive) { if (e.kind === 'radar') radars++; if (e.mv) moving++; }
+      if (e.site && !e.fort && (e.alive || e.wreck)) this._nearest(e);
+    }
     this.fortress.update(dt);          // fortress: end fortress
-    this.radars = radars;
+    this.radars = radars; this.moving = moving;
     this.friendsUp = this.friendsAlive;
     jamStep(this, dt);
-    this.moving = 0; for (const e of this.enemies) if (e.alive && e.mv) this.moving++;
-    for (const e of this.enemies) { if (e.alive) this._enemy(e, dt); else if (e.fall > 0) this._falling(e, dt); else if (e.sink > 0) { if (e.site) this._burning(e, dt); else this._sinking(e, dt); } }
+    for (let i = 0; i < count; i++) { const e = E[i]; if (e.alive) this._enemy(e, dt); else if (e.fall > 0) this._falling(e, dt); else if (e.sink > 0) { if (e.site) this._burning(e, dt); else this._sinking(e, dt); } }
     this._threatStep(dt);
-    for (const f of this.friends) { if (f.alive) this._friend(f, dt); else if (f.fall > 0) this._falling(f, dt); }
+    for (let i = 0; i < F.length; i++) { const f = F[i]; if (f.alive) this._friend(f, dt); else if (f.fall > 0) this._falling(f, dt); }
     this._debris(dt);
     for (const b of this.flak) if (b.t > 0 && (b.t -= dt) <= 0) this._burst(b);
     this._targeting(dt);
@@ -2348,7 +2356,7 @@ export class Combat {
     dropStep(this); beamStep(this, dt);
     this._railsNow();
     this._gun(dt, input);
-    for (const m of this.missiles) if (m.alive) this._missile(m, dt);
+    for (let i = 0, M = this.missiles; i < M.length; i++) if (M[i].alive) this._missile(M[i], dt);
     this.tracers.update(dt);
     this._tracerHits();
     this._particles(dt);
@@ -2370,17 +2378,11 @@ export class Combat {
     P.vy = f.forward.y * f.speed;
   }
 
-  // Lay out this frame's jets, missiles, smoke and glows for drawing.
-  prepare(camera) {
-    // Each jet is drawn from its own kind's shape at its true size: the close shape near the camera, the far-off
-    // one (a tenth of the triangles) beyond `farAt` metres for a fighter, further for a bigger kind. A jet that
-    // has been shot down is still drawn, scorched, until it breaks up.
-    // (For the first few frames every mesh is left in the picture, empty, so the graphics card builds its shader
-    // then, on the title screen, and not in the middle of a fight when the first of its kind turns up.)
+  // Where each jet stands this frame, enemies and friends, and its one colour.
+  _layJets(eye, now) {
     let n = 0, far = 0;
-    const eye = camera.position, now = this.now, warm = (this.laid = (this.laid ?? 0) + 1) < 6;
-    for (const m of this.jetMeshes) m.count = 0;
-    for (const e of this.enemies) {
+    for (let k = 0, E = this.enemies; k < E.length; k++) {
+      const e = E[k];
       if (e.ship || !(e.alive || e.fall > 0)) continue;
       const M = this.foeMesh[e.kind] ?? this.foeMesh.fighter, reach = this.farAt * e.size, off = e.pos.distanceToSquared(eye) > reach * reach;
       const mesh = off ? M.far : M.close, i = mesh.count++, c = mesh.instanceColor.array;
@@ -2400,38 +2402,10 @@ export class Combat {
       const t = !f.alive ? 0.3 : now < f.hitT ? 2.6 : 1 - 0.3 * clamp(1 - f.hp / f.maxHp, 0, 1);
       c[i * 3] = t; c[i * 3 + 1] = t > 1 ? t * 0.9 : t; c[i * 3 + 2] = t > 1 ? t * 0.7 : t;
     }
-    this.drawn = { near: n, far };          // (how many jets were drawn from each shape this frame, for the tests)
-    for (const m of this.missiles) {
-      if (!m.alive) continue;
-      const mesh = this.mslMesh[m.shape] ?? this.mslMesh.short;
-      mesh.setMatrixAt(mesh.count++, _m.compose(m.pos, attitude(m.dir, 0, m.right, _q), _one));
-    }
-    for (const m of this.jetMeshes) { m.visible = warm || m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }
-    // the pieces of broken aircraft (each shrinks away at the very end of its time, so none pops out of the sky)
-    const B = this.shards;
-    B.begin();
-    for (const b of this.bits) {
-      if (!b.alive) continue;
-      const left = Math.min(1, (b.life - b.age) / 0.4);
-      B.add(b.pos, b.quat, left < 1 ? _s.copy(b.scale).multiplyScalar(Math.max(left, 0.01)) : b.scale, b.r, b.g, b.b);
-    }
-    B.finish(warm);
-    this.fleet.begin();
-    for (const e of this.enemies) if (e.ship && !e.site && (e.alive || e.sink > 0)) this.fleet.add(e);
-    this.fleet.finish();
-    this.outposts.begin();
-    for (const e of this.enemies) if (e.site && !e.fort && (e.alive || e.wreck)) this.outposts.add(e);
-    this.outposts.finish();
-    this.beamMesh.draw(this.beam, this.special, eye, now, warm);
-    this.fortress.draw(camera, now);          // fortress: end fortress
-
-    const S = this.sprites;
-    S.material.uniforms.uSunView.value.copy(this.world.shared.uSunDir.value).transformDirection(camera.matrixWorldInverse);
-    S.begin();
-    // engine and rocket glows keep a pixel or so of size however far off they are, so a distant jet still shows as a spark
-    // (lights: the arsenal says, from the sky that is up: every sky but a clear noon. With nobody to say, a low sun.)
-    const cam = camera.position, dusk = this.lights ?? this.world.shared.uSunDir.value.y < 0.3;
-    this.plume?.begin(now, dusk ? 1 : 1.6);
+    const D = this.drawn ??= { near: 0, far: 0 }; D.near = n; D.far = far;          // (how many jets were drawn from each shape this frame, for the tests)
+  }
+  // The engines, flames, lights and fire of every aircraft but the player's.
+  _drawJets(S, cam, now, dusk) {
     // (enemy jets, then friends: the same glows, flames, lights and fire for both)
     for (let i = 0, E = this.enemies, F = this.friends, count = E.length + F.length; i < count; i++) {
       const e = i < E.length ? E[i] : F[i - E.length];
@@ -2473,8 +2447,94 @@ export class Combat {
       // one that is nearly done for burns where its engine is
       if (e.trailLv >= 2) S.add(placeOf(A.nozzles[0], e.quat, e.pos, _a), Math.max(2.6 * clamp(e.size, 0.6, 1.8), d * 0.0014), 9, 2.4, 0.3, 0.3, flick, 1, 0.16);
     }
-    for (const b of this.bits) if (b.alive && b.fire) S.add(b.pos, 1.6 + 1.2 * Math.sin(now * 23 + b.seed), 8, 2.2, 0.28, 0.25, b.seed + Math.floor(now * 15), 1, 0.16);
-    for (const m of this.missiles) {
+  }
+  // The puffs, flashes and sparks. Every kind works out its size and colour in plain numbers and there is one call to
+  // draw them all: numbers handed to a call that is not folded into this one are each made into an object first, and
+  // that was most of the garbage the whole game made (round 10: 36 KB a frame).
+  // (a flash and its glare are dimmed close to the camera: a hit on the player's own jet goes off beside it, and
+  // for a third of a second there was nothing to see but white)
+  _drawParts(S, cam, now) {
+    const P = this.parts;
+    for (let i = 0; i < P.length; i++) {
+      const p = P[i];
+      if (!p.alive) continue;
+      const t = p.age / p.life, grow = p.kind === 'flash' ? t : 1 - (1 - t) * (1 - t), size = p.s0 + (p.s1 - p.s0) * grow;
+      let w = size, r = 0, g = 0, b = 0, sm = 0, sd = p.seed, rag = 1, sh = 1;
+      if (p.kind === 'flash') { const k = (1 - t) * (1 - t) * clamp(p.pos.distanceTo(cam) / (size * 3), 0.15, 1); r = 34 * k; g = 25 * k; b = 12 * k; rag = 0; }
+      else if (p.kind === 'fire') { const k = Math.pow(1 - t, 1.8); r = 10 * k; g = 2.5 * k; b = 0.28 * k; sm = 0.75 * Math.min(1, t * 2.2) * (1 - t * t); sh = 0.16; }
+      else if (p.kind === 'smoke') { sm = 0.62 * Math.min(1, t * 5) * Math.pow(1 - t, 1.2); sh = 0.36; }
+      else if (p.kind === 'flak') { sm = 0.85 * Math.min(1, t * 9) * Math.pow(1 - t, 1.1); sh = 0.12; }
+      else if (p.kind === 'boil') {
+        // hot for the first two fifths, then smoke: it blackens from the outside in, churning as it goes (the seed creeps)
+        const h = Math.pow(Math.max(0, 1 - t / 0.42), 1.6), ember = Math.max(0, 1 - t / 0.75) * 0.5;
+        r = 15 * h + 1.1 * ember; g = 5.2 * h * h + 2.1 * h + 0.36 * ember; b = 1.7 * h * h * h; sm = 0.92 * Math.min(1, 0.2 + t * 3.6) * Math.pow(1 - t, 0.8); sd = p.seed + p.age * 0.085; sh = 0.1 + 0.1 * t;
+      }
+      else if (p.kind === 'soot') { sm = 0.84 * Math.min(1, t * 9) * Math.pow(1 - t, 1.05); sd = p.seed + p.age * 0.02; sh = 0.1 + 0.2 * t; }
+      else if (p.kind === 'glare') { const near = Math.min(1, p.pos.distanceTo(cam) / (size * 2)), k = (1 - t) * (1 - t) * near * near; r = 7 * k; g = 3.6 * k; b = 1.2 * k; rag = 0; }
+      else if (p.kind === 'ember') { const k = 1 - t * t; w = Math.max(size, p.pos.distanceTo(cam) * 0.0016); r = 17 * k; g = 6 * k; b = 1 * k; sm = 0.2 * k; sd = p.seed + Math.floor(now * 19) * 0.3; rag = 0.6; sh = 0.14; }
+      else if (p.kind === 'bit') {
+        const k = 1 - t * t; w = Math.max(size, p.pos.distanceTo(cam) * 0.0024);          // (only the middle of a glow is bright: this is about a pixel)
+        r = 40 * k; g = 19 * k; b = 4.5 * k; rag = 0;
+      }
+      else if (p.kind === 'dust') { sm = 0.6 * Math.min(1, t * 9) * Math.pow(1 - t, 1.3); sd = p.seed + p.age * 0.03; sh = 0.5; }
+      else if (p.kind === 'foam') { sm = 0.5 * Math.min(1, t * 9) * Math.pow(1 - t, 1.2); }
+      else if (p.kind === 'spout') { sm = 0.8 * Math.min(1, t * 9) * Math.pow(1 - t, 0.9); sd = p.seed + p.age * 0.05; }
+      else if (p.kind === 'clod') { sm = 0.95 * (1 - t * t * t); rag = 0.7; sh = 0.1; }
+      else if (p.kind === 'puff') { sm = 0.3 * Math.min(1, t * 8) * Math.pow(1 - t, 1.2); }
+      else if (p.kind === 'flare') { const k = (1 - t * t) * (0.8 + 0.2 * Math.sin(this.now * 40 + p.seed)); w = Math.max(size, p.pos.distanceTo(cam) * 0.003); r = 38 * k; g = 26 * k; b = 12 * k; rag = 0; }
+      else if (p.kind === 'spark') { const k = 1 - t; r = 30 * k; g = 20 * k; b = 8 * k; rag = 0; }
+      else if (p.kind === 'wreck') { r = 14; g = 4.6; b = 0.8; sm = 0.3; sh = 0.2; }
+      S.add(p.pos, w, r, g, b, sm, sd, rag, sh);
+      if (p.kind === 'bit') S.streak(p.vel.x * 0.06, p.vel.y * 0.06, p.vel.z * 0.06);
+    }
+  }
+
+  // Lay out this frame's jets, missiles, smoke and glows for drawing.
+  prepare(camera) {
+    // Each jet is drawn from its own kind's shape at its true size: the close shape near the camera, the far-off
+    // one (a tenth of the triangles) beyond `farAt` metres for a fighter, further for a bigger kind. A jet that
+    // has been shot down is still drawn, scorched, until it breaks up.
+    // (For the first few frames every mesh is left in the picture, empty, so the graphics card builds its shader
+    // then, on the title screen, and not in the middle of a fight when the first of its kind turns up.)
+    const eye = camera.position, now = this.now, warm = (this.laid = (this.laid ?? 0) + 1) < 6;
+    for (const m of this.jetMeshes) m.count = 0;
+    this._layJets(eye, now);
+    for (let k = 0, M = this.missiles; k < M.length; k++) {
+      const m = M[k];
+      if (!m.alive) continue;
+      const mesh = this.mslMesh[m.shape] ?? this.mslMesh.short;
+      mesh.setMatrixAt(mesh.count++, _m.compose(m.pos, attitude(m.dir, 0, m.right, _q), _one));
+    }
+    for (const m of this.jetMeshes) { m.visible = warm || m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }
+    // the pieces of broken aircraft (each shrinks away at the very end of its time, so none pops out of the sky)
+    const B = this.shards;
+    B.begin();
+    for (const b of this.bits) {
+      if (!b.alive) continue;
+      const left = Math.min(1, (b.life - b.age) / 0.4);
+      B.add(b.pos, b.quat, left < 1 ? _s.copy(b.scale).multiplyScalar(Math.max(left, 0.01)) : b.scale, b.r, b.g, b.b);
+    }
+    B.finish(warm);
+    this.fleet.begin();
+    for (let k = 0, E = this.enemies; k < E.length; k++) { const e = E[k]; if (e.ship && !e.site && (e.alive || e.sink > 0)) this.fleet.add(e); }
+    this.fleet.finish();
+    this.outposts.begin();
+    for (let k = 0, E = this.enemies; k < E.length; k++) { const e = E[k]; if (e.site && !e.fort && (e.alive || e.wreck)) this.outposts.add(e); }
+    this.outposts.finish();
+    this.beamMesh.draw(this.beam, this.special, eye, now, warm);
+    this.fortress.draw(camera, now);          // fortress: end fortress
+
+    const S = this.sprites;
+    S.material.uniforms.uSunView.value.copy(this.world.shared.uSunDir.value).transformDirection(camera.matrixWorldInverse);
+    S.begin();
+    // engine and rocket glows keep a pixel or so of size however far off they are, so a distant jet still shows as a spark
+    // (lights: the arsenal says, from the sky that is up: every sky but a clear noon. With nobody to say, a low sun.)
+    const cam = camera.position, dusk = this.lights ?? this.world.shared.uSunDir.value.y < 0.3;
+    this.plume?.begin(now, dusk ? 1 : 1.6);
+    this._drawJets(S, cam, now, dusk);
+    for (let k = 0, B = this.bits; k < B.length; k++) { const b = B[k]; if (b.alive && b.fire) S.add(b.pos, 1.6 + 1.2 * Math.sin(now * 23 + b.seed), 8, 2.2, 0.28, 0.25, b.seed + Math.floor(now * 15), 1, 0.16); }
+    for (let k = 0, M = this.missiles; k < M.length; k++) {
+      const m = M[k];
       if (!m.alive || !m.lit || m.bomb) continue;          // (one still falling clear of its rail has not lit)
       _a.copy(m.pos).addScaledVector(m.dir, -(this.mslTail[m.shape] ?? 1.7));
       S.add(_a, clamp(_a.distanceTo(cam) * 0.0022, 0.8, 16), 30, 17, 6, 0, 0, 0);
@@ -2500,36 +2560,7 @@ export class Combat {
       S.add(_b.copy(_a).addScaledVector(f.fwd, 0.5), Math.max(1.3 + 0.6 * ((f.gunN * 0.618) % 1), _a.distanceTo(cam) * 0.004), 30, 19, 6.5, 0, 0, 0);
       S.add(_a, 4.4, 3.4, 1.9, 0.6, 0, 0, 0);
     }
-    // (a flash and its glare are dimmed close to the camera: a hit on the player's own jet goes off beside it, and
-    // for a third of a second there was nothing to see but white)
-    for (const p of this.parts) {
-      if (!p.alive) continue;
-      const t = p.age / p.life, grow = p.kind === 'flash' ? t : 1 - (1 - t) * (1 - t), size = p.s0 + (p.s1 - p.s0) * grow;
-      if (p.kind === 'flash') { const k = (1 - t) * (1 - t) * clamp(p.pos.distanceTo(cam) / (size * 3), 0.15, 1); S.add(p.pos, size, 34 * k, 25 * k, 12 * k, 0, p.seed, 0); }
-      else if (p.kind === 'fire') { const k = Math.pow(1 - t, 1.8); S.add(p.pos, size, 10 * k, 2.5 * k, 0.28 * k, 0.75 * Math.min(1, t * 2.2) * (1 - t * t), p.seed, 1, 0.16); }
-      else if (p.kind === 'smoke') S.add(p.pos, size, 0, 0, 0, 0.62 * Math.min(1, t * 5) * Math.pow(1 - t, 1.2), p.seed, 1, 0.36);
-      else if (p.kind === 'flak') S.add(p.pos, size, 0, 0, 0, 0.85 * Math.min(1, t * 9) * Math.pow(1 - t, 1.1), p.seed, 1, 0.12);
-      else if (p.kind === 'boil') {
-        // hot for the first two fifths, then smoke: it blackens from the outside in, churning as it goes (the seed creeps)
-        const h = Math.pow(Math.max(0, 1 - t / 0.42), 1.6), ember = Math.max(0, 1 - t / 0.75) * 0.5;
-        S.add(p.pos, size, 15 * h + 1.1 * ember, 5.2 * h * h + 2.1 * h + 0.36 * ember, 1.7 * h * h * h, 0.92 * Math.min(1, 0.2 + t * 3.6) * Math.pow(1 - t, 0.8), p.seed + p.age * 0.085, 1, 0.1 + 0.1 * t);
-      }
-      else if (p.kind === 'soot') S.add(p.pos, size, 0, 0, 0, 0.84 * Math.min(1, t * 9) * Math.pow(1 - t, 1.05), p.seed + p.age * 0.02, 1, 0.1 + 0.2 * t);
-      else if (p.kind === 'glare') { const near = Math.min(1, p.pos.distanceTo(cam) / (size * 2)), k = (1 - t) * (1 - t) * near * near; S.add(p.pos, size, 7 * k, 3.6 * k, 1.2 * k, 0, p.seed, 0); }
-      else if (p.kind === 'ember') { const k = 1 - t * t; S.add(p.pos, Math.max(size, p.pos.distanceTo(cam) * 0.0016), 17 * k, 6 * k, 1 * k, 0.2 * k, p.seed + Math.floor(now * 19) * 0.3, 0.6, 0.14); }
-      else if (p.kind === 'bit') {
-        const k = 1 - t * t, w = Math.max(size, p.pos.distanceTo(cam) * 0.0024);          // (only the middle of a glow is bright: this is about a pixel)
-        S.add(p.pos, w, 40 * k, 19 * k, 4.5 * k, 0, p.seed, 0); S.streak(p.vel.x * 0.06, p.vel.y * 0.06, p.vel.z * 0.06);
-      }
-      else if (p.kind === 'dust') S.add(p.pos, size, 0, 0, 0, 0.6 * Math.min(1, t * 9) * Math.pow(1 - t, 1.3), p.seed + p.age * 0.03, 1, 0.5);
-      else if (p.kind === 'foam') S.add(p.pos, size, 0, 0, 0, 0.5 * Math.min(1, t * 9) * Math.pow(1 - t, 1.2), p.seed, 1, 1);
-      else if (p.kind === 'spout') S.add(p.pos, size, 0, 0, 0, 0.8 * Math.min(1, t * 9) * Math.pow(1 - t, 0.9), p.seed + p.age * 0.05, 1, 1);
-      else if (p.kind === 'clod') S.add(p.pos, size, 0, 0, 0, 0.95 * (1 - t * t * t), p.seed, 0.7, 0.1);
-      else if (p.kind === 'puff') S.add(p.pos, size, 0, 0, 0, 0.3 * Math.min(1, t * 8) * Math.pow(1 - t, 1.2), p.seed, 1, 1);
-      else if (p.kind === 'flare') { const k = (1 - t * t) * (0.8 + 0.2 * Math.sin(this.now * 40 + p.seed)); S.add(p.pos, Math.max(size, p.pos.distanceTo(cam) * 0.003), 38 * k, 26 * k, 12 * k, 0, p.seed, 0); }
-      else if (p.kind === 'spark') { const k = 1 - t; S.add(p.pos, size, 30 * k, 20 * k, 8 * k, 0, p.seed, 0); }
-      else if (p.kind === 'wreck') S.add(p.pos, size, 14, 4.6, 0.8, 0.3, p.seed, 1, 0.2);
-    }
+    this._drawParts(S, cam, now);
     S.finish();
     if (this.plume) {
       this.plume.end();

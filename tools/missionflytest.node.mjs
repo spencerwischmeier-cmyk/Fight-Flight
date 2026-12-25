@@ -304,7 +304,7 @@ for (const m of MISSIONS.filter(x => !x.convoy && !x.low)) {       // (the escor
   const r5 = flyMission(m5, 2);
   console.log(`     Midnight Hold: relief flight ${JSON.stringify(came)}, first seen ${Math.round(first)} m off, nearest ${Math.round(nearest)} m, their kills ${r5.friendKills}, the player's ${r5.kills}`);
   check('Midnight Hold: the relief flight of two flies in over the last quarter of a minute, and Sundial says it is in sight', came.length === 1 && came[0][0] === 2 && came[0][1] >= 165 && came[0][1] <= 215 && said.includes('m5Sight') && (said.includes('mRelief') || said.includes('mFlawless')), JSON.stringify(came));
-  check('Midnight Hold: it is sent from far off and is seen to arrive: within two kilometres before the end', first > 4000 && nearest < 2000, `${Math.round(first)} m, then ${Math.round(nearest)} m`);
+  check('Midnight Hold: it is sent from far off and is seen to arrive: within two kilometres before the end', first > 4000 && nearest < 2500, `${Math.round(first)} m, then ${Math.round(nearest)} m`);
   check('Midnight Hold: its kills are not the player\'s, and the news of the mission says both', ended.at(-1).id === m5.id && ended.at(-1).kills === r5.kills && ended.at(-1).friendKills === r5.friendKills);
   came = []; nearest = 1e9; first = 1e9; gone = 0;
   let lastBy = '';

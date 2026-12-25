@@ -8,7 +8,7 @@ const AMBER = '#ffb347', EDGE = 'rgba(8,12,18,0.75)', INK = 'rgba(246,236,218,0.
 const FONT = '600 11px "Saira", system-ui, sans-serif';
 const WEDGE = 0.5;                       // half as wide as this, either side of it (radians)
 const RANGE = 9000;                      // the radar's own (src/hud.js)
-export const JAMMED = 'JAMMED', FIRST = 'HIT THIS FIRST';
+export const JAMMED = 'JAMMED', FIRST = 'JAMMER: HIT THIS FIRST';
 
 // the dots of noise: the same scatter turned to a new place ten times a second, so nothing is made while it plays
 const DOTS = Array.from({ length: 26 }, (_, i) => [((i * 0.618) % 1) * 2 - 1, Math.sqrt(((i * 0.371 + 0.13) % 1)), 1 + ((i * 7) % 3)]);
@@ -37,14 +37,14 @@ export function installJam(game, { label, radio }) {
       g.moveTo(e.sx - s, e.sy - k * s * 0.6); g.lineTo(e.sx + s * 0.4, e.sy - k * s * 0.6);
     }
     g.stroke();
-    if (t && t.on && combat.targetJammed) { g.fillStyle = AMBER; label(g, JAMMED, t.sx, t.sy - 24); }
+    if (t && t.on && combat.targetJammed) { g.fillStyle = AMBER; label(g, JAMMED, t.sx, t.sy + 34); }          // (under its distance: the jammer's own words go above)
     // the jammer: rings that spread from it, and what to do about it until it has been chosen
     const p = hud._project(J.pos, camera);
     if (p.on) {
       const r = 14 + (combat.now * 14) % 12;
       g.strokeStyle = AMBER; g.lineWidth = 1.5;
       g.beginPath(); g.arc(p.x, p.y, r, -0.7, 0.7); g.moveTo(p.x - r * 0.765, p.y + r * 0.644); g.arc(p.x, p.y, r, Math.PI - 0.7, Math.PI + 0.7); g.stroke();
-      g.fillStyle = AMBER; if (J !== t || combat.now - told < 10) label(g, FIRST, p.x, p.y + 27);
+      g.fillStyle = AMBER; label(g, J !== t || combat.now - told < 10 ? FIRST : 'JAMMER', p.x, p.y - 32);
     } else {
       // out of the picture: an arrow round the middle, with how far off it is
       const f = game.flight, dx = J.pos.x - f.pos.x, dy = J.pos.y - f.pos.y, dz = J.pos.z - f.pos.z;
@@ -54,7 +54,7 @@ export function installJam(game, { label, radio }) {
       g.strokeStyle = EDGE; g.lineWidth = 3; g.stroke(); g.fillStyle = AMBER; g.fill();
       const km = Math.round(J.dist / 100);
       if (km !== lineAt) { lineAt = km; line = `JAMMER ${(km / 10).toFixed(1)} KM`; }          // (the words are made when they change, not every frame)
-      label(g, line, ax - c * 16, ay - s * 14);
+      label(g, line, Math.min(w - 52, Math.max(52, ax)), ay + (s > 0.5 ? -20 : 20));
     }
     // the radar (laid out as hud.js lays it out; from the pilot's seat it is a screen in the cockpit, and not drawn here)
     if (hud.view !== 'cockpit') {

@@ -49,7 +49,7 @@ function fight(level = 'normal') {
 // ---------------------------------------------------------------- the tables
 {
   const names = Object.values(SPECIALS).map(w => w.name);
-  check('three special weapons, each with a name of its own', names.length === 3 && new Set(names).size === 3, names.join(', '));
+  check('five special weapons, each with a name of its own', names.length === 5 && new Set(names).size === 5, names.join(', '));
   check('one of each way of locking', ['multi', 'single', 'none'].every(l => Object.values(SPECIALS).some(w => w.lock === l)));
   for (const w of Object.values(SPECIALS)) check(`${w.name}: range, damage, reload and rounds are set`, w.range > 0 && w.damage > 0 && w.reload > 0 && w.carried > 0 && w.carried % w.burst === 0, `${w.range} m, ${w.damage} damage, ${w.reload} s, ${w.carried} carried`);
   check('the salvo locks four', SPECIALS.quartet.targets === 4);
