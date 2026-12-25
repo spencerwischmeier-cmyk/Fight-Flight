@@ -7,7 +7,7 @@ import fs from 'fs';
 import { execFileSync } from 'child_process';
 import { Ctx, esc } from './svgcanvas.mjs';
 fs.mkdirSync('shots', { recursive: true });
-const args = process.argv.slice(2), extra = args.filter(a => /^(white|large|check)$/.test(a)), rest = args.filter(a => !extra.includes(a));
+const args = process.argv.slice(2), extra = args.filter(a => /^(white|large)$/.test(a)), rest = args.filter(a => !extra.includes(a));
 const places = (rest[0] || 'field,ship').split(','), sizes = (rest[1] || '844x390,667x375,390x844').split(',').map(s => s.split('x').map(Number));
 globalThis.innerWidth = 844; globalThis.innerHeight = 390; globalThis.devicePixelRatio = 1;
 const el = () => ({ hidden: false, textContent: '', dataset: {}, style: { setProperty() {} }, classList: { toggle() {}, add() {}, remove() {}, contains: () => false }, setAttribute() {}, getAttribute() {}, addEventListener() {}, append() {}, appendChild() {}, querySelector: () => null, querySelectorAll: () => [], getBoundingClientRect: () => ({ left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }) });
@@ -25,7 +25,7 @@ const combat = { player: { dead: false, invuln: 0 }, missiles: [], level: { id: 
 const boat = { on: true, pos: new THREE.Vector3(12000, 0, 60000), vel: new THREE.Vector3(), heading: 0.7, speed: 10, hold() {} };
 Object.assign(game, { flight, combat, started: true, paused: false, mode: 'free', scenery: { base, heightAt: G }, carrier: boat, params: new URLSearchParams(''), store: { get: (k, d) => d, set() {} }, controls: { on: {} }, toast() {}, progress: { earn() {} }, end() {} });
 const ctx = new Ctx(), hudc = { clientWidth: 844, clientHeight: 390, width: 844, height: 390, getContext: () => ctx }, hud = game.hud = new Hud(hudc); hud.clear = () => ctx.clearRect();
-if (extra.includes('large')) hud.setSize?.('large'); if (extra.includes('white') && hud.glare) { hud.glare.fixed = 3; hud.glare.update?.(1); }
+if (extra.includes('large')) hud.setSize?.('large'); if (extra.includes('white')) (await import('../src/glare.js')).inkFor(3);          // (as in sea mist or over snow)
 const camera = new THREE.PerspectiveCamera(60, 2, 0.5, 60000), rig = new CameraRig(camera), world = { width: 844, height: 390 };
 const L = makeLanding({ game, flight, camera, hud, jet: { model, scene: new THREE.Scene(), inputs: { gearNow() {} } }, combat, world, sound: {}, controls: { on: {} }, rig });
 const still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, lookX: 0, lookY: 0 };
