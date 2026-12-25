@@ -95,7 +95,7 @@ Mended in round 13:
    cut straight (`st44 fs17`), a small curve on the `bw52`. The `vt70` and `sf26` keep straight aligned edges: theirs hide from radar.
    The `tb12` has rails on its wingtips and its tails meet: nothing to shape.
 15. **BW-52: round pipes pressed oval.** Two square slots, a short lip of skin above and a pointed deck below.
-16. **The same petals on every pipe.** The `cj3` and `aj8` have a plain cone of rolled steel in laps (a thousand triangles fewer an engine).
+16. **The same petals on every pipe.** The `cj3` and `aj8` have a plain cone of rolled steel in laps (600 triangles fewer an engine with inner petals).
 17. **The same five louvres on every back**, the first thing that said "one kit made all these". Now: long slats, a grille, a chevron, or none.
 18. A dark crack between the body and the boat tail on five aircraft. 19. The CJ-3 had no wing fences: two a side. 20. A bullet on the VG-31's
    fin; no nose boom on the BW-52, which hides.
