@@ -8,7 +8,7 @@
 // The design numbers are the first jet's, copied from src/jet-shape.js so this file does not break while that one
 // is being changed; tools/jetdetailtest.node.mjs fails if the two ever drift apart.
 import * as THREE from 'three';
-import { DEG, lerp, clamp, mix3, surface, merge, makeBody, fuselage, flyingSurface, taper, halfThick, chordOf, pod, intake, nozzle, hood, canopy, crew, pitot, blade, assemble, pylon, fairing, probes, louvres, muzzle } from './airframe-kit.js';
+import { DEG, lerp, clamp, mix3, surface, merge, makeBody, fuselage, flyingSurface, taper, halfThick, chordOf, pod, intake, nozzle, hood, canopy, crew, pitot, blade, assemble, pylon, fairing, bodyStrip, probes, louvres, muzzle } from './airframe-kit.js';
 
 const gauss = x => Math.exp(-x * x);
 const ramp = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -115,9 +115,7 @@ function stabilator(sign, far) {
 function lightStrips() {
   const out = [], LIFT = 0.008, uv = () => [0.5, 0.5];
   for (const s of [1, -1]) {
-    const rows = [];
-    for (let i = 0; i <= 6; i++) { const z = lerp(-8.0, -7.05, i / 6), w = fus(z).w; rows.push([0.78, 0.92].map(k => [s * w * k, topY(z, s * w * k) + LIFT, z])); }
-    out.push(surface(rows, uv, [0, 1, 0]));
+    out.push(bodyStrip(k => [0, 1, 2, 3, 4].map(i => { const z = lerp(-8.0, -7.05, i / 4), x = s * fus(z).w * k; return [x, topY(z, x), z]; }), 0.78, 0.92));
     const n = finNormal(s);
     const row = st => [0.3, 0.42, 0.54].map(c => { const p = mix3(st.le, st.te, c), h = halfThick(st, c) + LIFT; return [p[0] + n[0] * h, p[1] + n[1] * h, p[2] + n[2] * h]; });
     out.push(surface([row(finStation(s, 2.1)), row(finStation(s, 2.19))], uv, n));

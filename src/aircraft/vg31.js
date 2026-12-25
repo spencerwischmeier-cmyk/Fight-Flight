@@ -152,7 +152,7 @@ export function build({ far = false } = {}) {
       // a pylon under each glove with its rail, and a formation-light strip along the nose
       skin.push(...K.pylon({ x: s * 2.35, y: WING_Y - 0.12, z0: -0.9, z1: 0.7, drop: 0.34, uv: uvBottom }));
       const edge = k => [-8.3, -7.9, -7.5, -7.1].map(z => { const w = BODY.fus(z).w * k; return [s * w, topY(z, s * w), z]; });
-      lights.push(K.strip(edge(0.72), edge(0.93), [0, 1, 0]));
+      lights.push(K.bodyStrip(edge, 0.72, 0.93));
     }
   }
 

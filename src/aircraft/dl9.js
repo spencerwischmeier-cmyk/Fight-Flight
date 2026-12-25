@@ -98,7 +98,7 @@ export function build({ far = false } = {}) {
       for (const [x, back] of [[1.6, 0.87], [3.75, 0.64]]) skin.push(K.fairing({ x: s * x, z0: TE(x) - back - 1.1, z1: TE(x) - back, rx: 0.06, ry: 0.075, skinY: wingLow, up: -1, uv: uvBottom, n: 6, rows: 6 }));
       // light strips: one along the nose, one high on the outside of each fin
       const edge = k => [-7.0, -6.6, -6.2].map(z => { const w = BODY.fus(z).w * k; return [s * w, topY(z, s * w), z]; });
-      lights.push(K.strip(edge(0.7), edge(0.93), [0, 1, 0]));
+      lights.push(K.bodyStrip(edge, 0.7, 0.93));
       const fn = finNormal(s);
       const row = sv => [0.25, 0.5].map(cf => { const st = finAt(s)(sv), p = K.mix3(st.le, st.te, cf), h = K.halfThick(st, cf); return [p[0] + fn[0] * h, p[1] + fn[1] * h, p[2]]; });
       lights.push(K.strip(row(FIN_H - 0.2), row(FIN_H - 0.12), fn));

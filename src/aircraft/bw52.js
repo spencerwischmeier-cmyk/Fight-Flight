@@ -103,7 +103,7 @@ export function build({ far = false } = {}) {
 
     if (!far) {
       const edge = k => [-5.3, -5.0, -4.7].map(z => { const w = BODY.fus(z).w * k; return [s * w, topY(z, s * w), z]; });
-      lights.push(K.strip(edge(0.55), edge(0.85), [0, 1, 0]));
+      lights.push(K.bodyStrip(edge, 0.55, 0.85));
       // a strip near each tip, on the upper skin
       const row = x => [0.32, 0.4].map(cf => { const st = wingAt(s)(x), p = K.mix3(st.le, st.te, cf); return [p[0], p[1] + K.halfThick(st, cf), p[2]]; });
       lights.push(K.strip(row(6.1), row(6.6), [0, 1, 0]));

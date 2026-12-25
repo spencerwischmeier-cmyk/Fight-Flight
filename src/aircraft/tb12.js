@@ -110,7 +110,7 @@ export function build({ far = false } = {}) {
       const row = sv => [0.3, 0.46].map(cf => { const st = finAt(s)(sv), p = K.mix3(st.le, st.te, cf), h = K.halfThick(st, cf); return [p[0] + fn[0] * h, p[1] + fn[1] * h, p[2]]; });
       lights.push(K.strip(row(2.3), row(2.38), fn));          // near the top: above the roundel and the number painted on this surface
       const edge = k => [-4.6, -4.3, -4.0].map(z => { const w = BODY.fus(z).w * k; return [s * w, topY(z, s * w), z]; });
-      lights.push(K.strip(edge(0.7), edge(0.93), [0, 1, 0]));
+      lights.push(K.bodyStrip(edge, 0.7, 0.93));
     }
   }
 

@@ -467,14 +467,14 @@ export function canopy({ hood: H, bowZ, hoops = [], bow = 0.04, hoop = 0.035, sl
   return { glass, fairing: merge([fairing, ...skin]), frame: merge(frame) };
 }
 
-// The pilot (a helmet and shoulders), the dark visor, and what stands round him: a seat with its head box and rails,
+// The pilot's pale helmet, the dark visor and mask, and what stands round it (dark, all in `seat`): the shoulders, a seat with its head box and rails,
 // and, given the aircraft's `hood`, the dark coaming over the instruments. Seen from outside through the glass.
 // (All of it is hidden from the seat: the cockpit seen from there is src/aircraft/cockpits.js.)
 export function crew({ head, hood: H = null }) {
   const [hx, hy, hz] = head, box = (w, h, l, x, y, z, lean = 0) => { const g = new THREE.BoxGeometry(w, h, l); if (lean) g.rotateX(lean); g.translate(hx + x, hy + y, hz + z); return flat(g); };
   const helmet = new THREE.SphereGeometry(0.14, 12, 8); helmet.scale(1, 1.04, 1.1); helmet.translate(hx, hy, hz);
   const torso = new THREE.SphereGeometry(0.2, 9, 6); torso.scale(1.25, 1.15, 0.95); torso.translate(hx, hy - 0.37, hz + 0.06);
-  const visor = new THREE.SphereGeometry(0.118, 8, 6); visor.scale(1.02, 0.8, 1); visor.translate(hx, hy - 0.012, hz - 0.062);
+  const visor = new THREE.SphereGeometry(0.13, 10, 6); visor.scale(1.03, 0.66, 1); visor.translate(hx, hy + 0.004, hz - 0.044);
   const seat = [box(0.24, 0.2, 0.14, 0, 0.01, 0.27, 0.16), box(0.4, 0.5, 0.1, 0, -0.36, 0.28, 0.16)];
   for (const s of [1, -1]) seat.push(box(0.045, 0.74, 0.07, s * 0.165, -0.2, 0.33, 0.16));
   if (H) {
@@ -484,7 +484,7 @@ export function crew({ head, hood: H = null }) {
     });
     seat.push(slab(rows, 0.09, DARK_UV));
   }
-  return { pilot: merge([flat(helmet, 0.5, 0.5), flat(torso, 0.5, 0.5)]), visor: merge([flat(visor), box(0.09, 0.09, 0.08, 0, -0.085, -0.115, 0.3)]), seat: merge(seat) };
+  return { pilot: flat(helmet, 0.5, 0.5), visor: merge([flat(visor), box(0.09, 0.09, 0.08, 0, -0.085, -0.115, 0.3)]), seat: merge([flat(torso), ...seat]) };
 }
 
 // A thin pitot tube forward from the nose tip, and a swept blade aerial standing on (up = 1) or under (-1) a point.
@@ -640,6 +640,11 @@ export function strip(edgeA, edgeB, normal, uvFn = () => [0.5, 0.5], lift = 0.00
 
 // A streamlined bump lying on a skin: half of a pod, `rx` wide, `ry` proud, from z0 to z1 at x (`skinY(z, x)` is the
 // skin; up = -1 under the aircraft). Sensor bumps, gun fairings, hinge covers.
+// The same lying across a curved body: `edge(k)` is a line of points along the body at share k of its half-width. Four
+// lines from k0 to k1, so that the skin's curve does not come up through the middle of it.
+export function bodyStrip(edge, k0, k1, lift = 0.012) {
+  return surface([0, 1 / 3, 2 / 3, 1].map(t => edge(lerp(k0, k1, t)).map(p => [p[0], p[1] + lift, p[2]])), () => [0.5, 0.5], [0, 1, 0]);
+}
 export function fairing({ x, z0, z1, rx, ry, skinY, up = 1, uv, n = 8, rows = 8 }) {
   const grid = [];
   for (let r = 0; r <= rows; r++) {

@@ -209,10 +209,8 @@ export function fence(st, height = 0.17, share = 0.62) {
   return box(0.022, height + 0.1, l, st.le[0], st.le[1] + st.t * 0.5 + height / 2 - 0.05, st.le[2] - 0.07 + l / 2, up);
 }
 // A light strip lying on a body's upper skin: between z0 and z1, between the shares k0 and k1 of the half-width.
-export function bodyStrip(body, sign, z0, z1, k0, k1, lift = 0.008) {
-  const rows = [];
-  for (let i = 0; i <= 6; i++) { const z = lerp(z0, z1, i / 6), w = body.fus(z).w; rows.push([k0, k1].map(k => [sign * w * k, body.topY(z, sign * w * k) + lift, z])); }
-  return K.surface(rows, () => [0.5, 0.5], [0, 1, 0]);
+export function bodyStrip(body, sign, z0, z1, k0, k1, lift = 0.012) {
+  return K.bodyStrip(k => [0, 1, 2, 3, 4].map(i => { const z = lerp(z0, z1, i / 4), x = sign * body.fus(z).w * k; return [x, body.topY(z, x), z]; }), k0, k1, lift);
 }
 // A formation-light strip on a fin's face (side 1 is the face `at.normal` looks out of), between s0 and s1 up the fin.
 export function finStrip(at, s0, s1, side = 1, lift = 0.008) {
