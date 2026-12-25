@@ -82,10 +82,33 @@ export function jacksFor(model, floor) {
   return out;
 }
 
+// The burner's light on the showroom's painted wall: the wall is a picture on a far ball (src/jet.js, makeStage), so the
+// light on it is worked out as if it were a hall 26 m about the aircraft under a roof 13 m up, with the fire standing
+// behind the tail: strongest on the wall it blows at, thin at the far end, the pillars and the beams catching it first.
+// No light and no draw call more; the wall's own few sums a point, and only this material's shader changes. `uFire`:
+// its colour times its strength, and how far aft it burns (metres, in the stage's own coordinates).
+export const WALL_FIRE = /* glsl */`
+        { float flat2 = max(length(d.xz), 0.05); vec3 hall = d * (26.0 / flat2); float roof = step(13.0, hall.y);
+          hall = mix(vec3(hall.x, max(hall.y, -1.0), hall.z), d * (13.0 / max(d.y, 0.05)), roof);
+          vec3 way = vec3(0.0, 1.8, uFire.w) - hall; float r2 = dot(way, way);
+          float faces = max(dot(mix(vec3(-d.x, 0.0, -d.z) / flat2, vec3(0.0, -1.0, 0.0), roof), way) / sqrt(r2), 0.0);
+          c += uFire.rgb * (150.0 / (r2 + 40.0)) * (0.12 + 0.88 * faces) * (0.62 + 0.55 * pillar + 0.8 * beams); }
+        `;
+export function lightWall(stage) {
+  const m = stage?.wall?.material, end = 'gl_FragColor = vec4(c *';
+  if (!m?.isShaderMaterial) return null;
+  if (m.uniforms.uFire) return m.uniforms.uFire.value;
+  if (!['float pillar', 'float beams', 'vec3 c', end].every(w => m.fragmentShader.includes(w))) return null;      // (painted some other way by now: it stays as it is)
+  m.fragmentShader = 'uniform vec4 uFire;\n' + m.fragmentShader.replace(end, WALL_FIRE + end);
+  m.uniforms.uFire = { value: new THREE.Vector4(0, 0, 0, 8) }; m.needsUpdate = true;
+  return m.uniforms.uFire.value;
+}
+
 const COOL = [0.72, 0.85, 1], FIRE = [1, 0.5, 0.2];      // the lamp behind the tail in the showroom (as jet.js sets it), and as the burner's light
 export function makeWorks(game) {
   const on = new Set(), left = {}, sent = {}, stick = { pitch: 0, roll: 0, yaw: 0 }, fire = new Burner(), still = new THREE.Vector3(), v = new THREE.Vector3();
   let hood = null, jacks = null, jackFor = null, lit = false, dark = 0, shown = null, changes = 0;
+  let wall = null, twins = [], twinsIn = null;      // the wall's light; the flames once more in the polished floor, and the reflection they are in
   const jet = () => game.jet, able = () => typeof jet()?.show === 'function';
   const play = name => { try { if (name) game.sound?.play?.(name); } catch { /* the show goes on without it */ } };
   function tell() {
@@ -127,7 +150,16 @@ export function makeWorks(game) {
     const j = jet();
     fire.lit = false; fire.reach = fire.flash = fire.puff = fire.power = fire.heat = 0; dark = 0;
     if (lit && j?.burn && j.studio) { j.burn.distance = 0; j.burn.decay = 2; j.burn.color.setRGB(...COOL); }
+    wall?.set(0, 0, 0, wall.w); for (const t of twins) t.visible = false;
     lit = false;
+  }
+  // the flames in the floor: the same shapes and materials, turned over with the rest of the reflection
+  function mirrored(j) {
+    const M = j.mirror?.group ?? null;
+    if (M !== twinsIn) { for (const t of twins) t.removeFromParent(); twins = []; twinsIn = M; }
+    if (!M) return;
+    while (twins.length < j.flames.length) { const f = j.flames[twins.length], t = new THREE.Mesh(f.geometry, f.material); t.frustumCulled = false; t.renderOrder = -3.5; t.name = 'flame-mirrored'; M.add(t); twins.push(t); }      // (before the floor, which is laid thinly over it)
+    j.flames.forEach((f, i) => { const t = twins[i]; if ((t.visible = f.visible)) { t.geometry = f.geometry; t.position.copy(f.position); t.quaternion.copy(f.quaternion); t.scale.copy(f.scale); } });
   }
   // Two seconds of afterburner on the parked aircraft: the same flames and the same fire as in flight. The one light the
   // showroom has behind the tail goes down to the pipes for it, and lights the floor there.
@@ -143,14 +175,16 @@ export function makeWorks(game) {
       f.scale.set(wide, wide * (f.userData.tall ?? 1), wide);
       setPlume(f, fire, j.time, still, i * 0.37);
     });
-    const h = fire.heat * fire.heat, glow = fire.power * fire.reach;
+    mirrored(j);
+    const h = fire.heat * fire.heat, glow = fire.power * fire.reach, live = glow * (0.92 + 0.08 * Math.sin(j.time * 23 + 2 * Math.sin(j.time * 9.1))) + fire.flash * fire.flash;
+    wall?.set(FIRE[0] * live, FIRE[1] * live, FIRE[2] * live, j.burnAt.z + 1.4);
     j.glow?.color?.setRGB(0.02 + 9.5 * h * (0.35 + 0.65 * fire.heat), 0.01 + 4.6 * h * h, 2.3 * h * h * h);
     j.petals?.uHot?.value.set(fire.heat + 0.12 * want, glow + 2 * fire.flash * fire.flash);
     const L = j.burn;
     if (!L) return;
     if (glow > 0.02 || want) {
       dark = 1; L.distance = 26; L.decay = 1.3; L.color.setRGB(...FIRE);
-      L.intensity = 260 * glow * (0.92 + 0.08 * Math.sin(j.time * 23 + 2 * Math.sin(j.time * 9.1))) + 260 * fire.flash * fire.flash;
+      L.intensity = 260 * live;
       L.position.copy(j.burnAt); L.position.z += 1.4; L.position.applyQuaternion(j.group.quaternion).add(j.group.position);
     } else {                          // (out: the showroom's own light comes up again)
       dark = Math.max(0, dark - dt * 1.6);
@@ -175,6 +209,7 @@ export function makeWorks(game) {
     const j = jet();
     if (!j?.studio || !j.model) { if (on.size || hood?.at || lit) rest(true); return; }
     fresh();
+    wall ??= lightWall(j.stage);
     for (const id of ['stick', 'burner']) if (on.has(id)) {
       left[id] -= Math.min(dt, 0.1);
       if (left[id] <= 0) work(id, false); else if (id === 'stick') tell();

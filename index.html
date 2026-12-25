@@ -1048,7 +1048,7 @@ body.m-words #toast{visibility:hidden}
 .hg-medals button[data-earned="1"] small{color:var(--amber)}
 /* the logbook: a wide page. The words about the hangar behind it step aside */
 #hangar[data-book="1"] .sheet{width:min(720px,100%);background:rgba(14,19,27,.95)}
-#hangar[data-book="1"] .hg-title{opacity:0}
+#hangar[data-book="1"] .hg-title{opacity:0;transition:none}      /* (gone at once: the page it opens lies under these words) */
 #hg-book{overflow:hidden}
 #hg-book-back{flex:none}
 .hg-spread{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:8px 20px;overflow:hidden auto;scrollbar-width:none}
