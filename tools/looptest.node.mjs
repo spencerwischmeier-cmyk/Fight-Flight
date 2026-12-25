@@ -20,7 +20,7 @@ const param = v => ({ value: v, log: [], setTargetAtTime(x, t) { if (!Number.isF
 const node = more => ({ connect() {}, disconnect() {}, gain: param(1), frequency: param(1), Q: param(1), ...more });
 const ctx = {
   get currentTime() { return now; },
-  createGain: () => node(),
+  createGain: () => node(), createBiquadFilter: () => node(),
   createBufferSource: () => { const s = node({ playbackRate: param(1), loop: false, buffer: null, start(t, from) { s.startAt = t; s.from = from; started.push(s); }, stop(t) { s.stopAt = t; } }); return s; },
 };
 const D = 8;

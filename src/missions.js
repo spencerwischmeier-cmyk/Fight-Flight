@@ -1167,6 +1167,7 @@ function showBrief(id) {
   if (ui.change) ui.change.hidden = !game.hangar?.open;
   open('brief', ui.launch);
   game.scenery?.prepareSky?.(m.sky);          // the sky is worked out while the briefing is read, so the start does not stutter
+  game.sound?.expect?.(m);                    // (this mission's radio lines are fetched now)
   // Sundial reads the briefing out, once its lines have been recorded (until then the words above are all there is)
   hush(); if (game.sound?.radio?.cur) game.sound._cut?.(game.sound.radio);          // (and stops reading the one before, seen in a browser: it went on over the next)
   if (!d && !m.rival) m.brief.forEach((k, i) => game.sound?.say?.(k, { pri: 5, wait: 0.5 + i * 0.1, ttl: 40, every: 1 }));
