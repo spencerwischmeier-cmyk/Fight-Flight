@@ -40,7 +40,7 @@ check('every colour asked for is one', !bad.size, [...bad].slice(0, 4).join(' ')
   L.show(s1); const t = jet.skin.map;
   check('live: worn at once, and the old sheet makes room', t !== old && gone.join() === 'old' && jet.coats.size === 0 && jet.paintId === s1.id && jet.skin.roughness === s1.rough);
   let n = 0; while (later.length && n++ < 500) later.shift()();
-  check('live: the wear is dry after some frames', !!L.wear && !L.job && n > 1, n);
+  check('live: the wear is dry after some frames', !!L.wear && !L.job && n > 0 && n < 500, n);
   L.show(s2); check('live: another colour is the same sheet, and no new wear', jet.skin.map === t && !L.job);
   L.end(); check('live: shut, the sheet stays as the aircraft\'s own', jet.coats.get('sf26|z') === t && t.userData.sent && !L.wear && asked === 0);
   const M = new LivePaint(jet); M.show(s1); M.end(); check('live: shut before it was dry, it is painted the usual way', asked === 1);
