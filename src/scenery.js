@@ -26,6 +26,7 @@ import { CRAGS, findFeet, buildCrags } from './crags.js';
 import { FLOE_VERT, FLOE_FRAG, bergMesh, driftMesh, floeTexels, publishNorth } from './north.js';
 import { buildNorth, northLamps } from './north-built.js';
 import { NEAR as FIELD_NEAR, YARD, nearJobs, yardShadow } from './base-near.js';
+import { Around, AROUND_PARS, AROUND_LEAN, AROUND_ROCK, AROUND_GROUND, AROUND_OPEN, AROUND_WET } from './around.js';
 import { FIELD, FIELD_GLSL, layoutBase, builder, buildField, buildLighthouse, fieldLamps, lighthouseLamps } from './base.js';
 
 export const LAND_VERT = /* glsl */`
@@ -99,7 +100,7 @@ varying vec4 vTint;
 varying vec2 vBase;
 uniform float uLamps;
 uniform sampler2D uYard;     // round the buildings: how much sun and how much sky reach the ground past them (base-near.js)
-${FIELD_GLSL}
+${AROUND_PARS}${FIELD_GLSL}
 // how much of a pixel w metres wide, centred on x, falls inside the stripe c - hw to c + hw
 float band(float x, float c, float hw, float w) { return clamp((min(x + 0.5 * w, c + hw) - max(x - 0.5 * w, c - hw)) / w, 0.0, 1.0); }
 #endif
@@ -138,6 +139,8 @@ void main() {
   vec2 q = p + vWorld.y * vec2(0.83, 0.55);
   float big = texture2D(uNoise, p / 2900.0).r, mid = texture2D(uNoise, q / 330.0).r, fine = texture2D(uNoise, q / 41.0).g;
   vec3 Ng = normalize(vNormal);
+#ifdef BASE
+${AROUND_LEAN}#endif
   float steep = 1.0 - Ng.y;
   // a ragged waterline rather than a ruled one: moved in and out by some eight metres along a shore of any slope, so that the straight
   // edges of the grid do not show (but not on a cliff, where it would climb the rock)
@@ -181,6 +184,8 @@ void main() {
     float lie = vWorld.y + 0.17 * p.x + 0.23 * p.y;              // (the beds dip a little)
     face = mix(textureLod(uCover, vec2(p.x, lie) / 74.0, far + 1.79).b, textureLod(uCover, vec2(p.y, lie) / 74.0 + 0.41, far + 1.79).b, k) - 0.505;
     rock *= (0.66 + 0.68 * strata) * (1.0 + 2.1 * face);
+#ifdef BASE
+${AROUND_ROCK}#endif
   }
   vec3 alb = mix(mix(green, rock, rocky), vec3(0.58, 0.49, 0.35) * (1.0 + 0.35 * tuft), sandy);
   alb *= (0.80 + 0.40 * fine) * mix(0.62, 1.0, smoothstep(0.0, 1.4, h));                // wet at the water's edge
@@ -289,6 +294,8 @@ void main() {
     lift = mix(lift, 1.5 * (cover.r - toSun.r), wood);
   }
 #endif
+#ifdef BASE
+${AROUND_GROUND}#endif
 #ifdef BASE
   // the airfield's paving, painted onto the levelled ground (base.js has the plan). Everything is worked out as
   // how much of the pixel it covers, so from miles off the paint fades into a paler runway instead of sparkling.
@@ -416,7 +423,7 @@ void main() {
   float open = mix(0.5, 1.0, vShade.y);
 #ifdef BASE
   sun *= yard.x; open *= yard.y;
-#endif
+${AROUND_OPEN}#endif
 #ifdef CLOSE
   open = mix(0.12, 1.0, vShade.y);                           // (it is dark inside a shed)
 #endif
@@ -448,6 +455,8 @@ void main() {
   float graze = pow(1.0 - max(-rd.y, 0.0), 5.0);
   float alpha = h >= 0.0 ? 1.0 : exp(-depth / 6.0) * 0.90 * (1.0 - graze) * (1.0 - smoothstep(4.0, -float(${SEEN_DEPTH}), depth));
 
+#ifdef BASE
+${AROUND_WET}#endif
   // surf along the shore, never thinner than a pixel or so, so the waterline still reads from miles off
 #ifndef STRUCT
   float px = fwidth(vWorld.y), wide = max(0.9, px * 1.3), foam = 0.0;
@@ -477,7 +486,11 @@ void main() {
   // haze: thick near the sea, thin up high
   float h0 = cameraPosition.y, h1 = max(vWorld.y, 0.0), dh = h0 - h1;
   float thick = abs(dh) > 1.0 ? HAZE_H * (exp(-h1 / HAZE_H) - exp(-h0 / HAZE_H)) / dh : exp(-h0 / HAZE_H);
-  col = mix(skyLut(normalize(vec3(rd.x, 0.004, rd.z))), col, exp(-HAZE_B * dist * thick));
+  col = mix(skyLut(normalize(vec3(rd.x, 0.004, rd.z))), col, exp(-HAZE_B * dist * thick)
+#ifdef BASE
+    * (1.0 - valley(dist, vWorld.y))
+#endif
+  );
   // cloud: seen from above the cloud base, all the cloud on this line of sight is in front of the land;
   // seen from below it, none is
   // (and a summit that stands up into a low cloud goes into it)
@@ -649,6 +662,8 @@ export function install() {
     return { uTown: { value: new THREE.Vector4(t.x - isl.x, t.z - isl.z, f.ax, f.az) },
       uRoads: { value: Array.from({ length: SEGS }, (_, i) => { const s = segs[Math.min(i, segs.length - 1)]; return new THREE.Vector4(s[0] - isl.x, s[1] - isl.z, s[2] - isl.x, s[3] - isl.z); }) } };
   };
+  // the country round the airfield (around.js): gullies in the hills, every tree, walls and stones
+  const around = field ? new Around({ scene: jet.scene, isl: big, layout: field, heightAt: (x, z) => heightAt(islands, x, z), noise: world.noise, shared, builder }) : null;
   const BARE = { mountain: 0, cliffs: 0.08, atoll: 0, stacks: 0.8, rocks: 1, gorge: 0 };
   const items = islands.map((isl, k) => {
     const fade = { value: 1 };
@@ -656,7 +671,7 @@ export function install() {
     const paved = field && isl === big;                    // this island's ground carries the airfield's paving
     const material = new THREE.ShaderMaterial({
       uniforms: { ...shared, uFade: fade, uBare: { value: BARE[isl.kind] ?? 0 },
-        ...(paved ? { uLamps: lamps, uYard: { value: yardTex }, uBaseAt: { value: new THREE.Vector4(spot.x - big.x, spot.z - big.z, field.ax, field.az) } } : {}),
+        ...(paved ? { ...around.u, uLamps: lamps, uYard: { value: yardTex }, uBaseAt: { value: new THREE.Vector4(spot.x - big.x, spot.z - big.z, field.ax, field.az) } } : {}),
         ...countryOf(isl) },
       defines: { ...(paved ? { BASE: 1 } : {}), ...(towns.some(t => t.isl === isl) ? { TOWN: 1 } : {}), ...(isl.kind === 'gorge' ? { GORGE: 1 } : {}), ...(isl.kind === 'north' ? { NORTH: 1 } : {}) },
       vertexShader: LAND_VERT, fragmentShader: LAND_FRAG,
@@ -899,6 +914,7 @@ export function install() {
   }
   // the hills' shadow on it is the shadow on the middle of the buildings; and its own shadows on the ground, a few things a frame
   function shadeClose(sh) {
+    if (sh) around?.shade(sh.lit);
     if (!close?.ready || !sh) return;
     const a = close.mesh.geometry.attributes.aShade, n1 = big.n + 1, at = field.at(-20, -150), o = Math.round((at.z - big.z + big.radius) / big.cell) * n1 + Math.round((at.x - big.x + big.radius) / big.cell);
     const lit = sh.lit[o] / 255, open = Math.max(sh.open[o], 190) / 255;
@@ -910,7 +926,8 @@ export function install() {
   const seeField = camera => {
     if (!close) return;
     const c = camera.position, x = wrap(spot.x - c.x), z = wrap(spot.z - c.z), d = Math.hypot(x, z);
-    if (d < 11000) (close.ready ? close.yard : close.tasks).shift()?.();
+    if (d < 11000) (!close.ready ? close.tasks : close.yard.length ? close.yard : around.tasks).shift()?.();
+    camera.getWorldDirection(look3); trees?.stood(around.see(c, d, x, z, look3, world.qualityName === 'smooth'));
     camera.getWorldDirection(look3);
     const near = close.ready && d < (world.qualityName === 'smooth' ? 1400 : FIELD_NEAR) && c.y < spot.height + 1500;
     close.mesh.visible = near && (d < 900 || x * look3.x - c.y * look3.y + z * look3.z + 700 > 0);
@@ -919,6 +936,7 @@ export function install() {
   // the harbour towns: each is two meshes in the same material, one for near and one for beyond FAR metres, and only
   // one of the two is drawn (neither when the town is behind the camera or lost in the haze)
   const townMat = new THREE.ShaderMaterial(builtLook());
+  if (around) { around.stones.material = townMat; around.onReady = () => { const sh = items.map(i => i.shade); around.shade(sh[islands.indexOf(big)].lit); shadeThing(around, sh); }; }
   for (const t of towns) {
     const f = frameOf(t);
     t.meshes = [false, true].map(far => {
@@ -958,7 +976,7 @@ export function install() {
       s.needsUpdate = true;
     }
   }
-  const shadeTowns = (sh, only) => { for (const t of only ? [only] : [...towns, ...crags]) shadeThing(t, sh); };
+  const shadeTowns = (sh, only) => { for (const t of only ? [only] : [...towns, ...crags, ...(around ? [around] : [])]) shadeThing(t, sh); };
   shadeTowns(shades);
   const wrap = d => d - 65536 * Math.round(d / 65536), look3 = new THREE.Vector3();
   const seeTowns = camera => {
@@ -1187,7 +1205,7 @@ export function install() {
   };
   for (const name in skies) { const l = lateOf(name, skies[name]); if (l) late[name] = l; }
   let idle = 0;
-  on('frame', () => { if (jobs.length) jobs.shift()(); else if (!game.started) { if (++idle > 90 && close && !close.ready) close.tasks.shift()?.(); if (idle === 400) prepareLate(home); } });      // (the title screen has time for it)
+  on('frame', () => { if (jobs.length) jobs.shift()(); else if (!game.started) { if (++idle > 90 && close) (close.ready ? around.tasks : close.tasks).shift()?.(); if (idle === 400) prepareLate(home); } });      // (the title screen has time for it)
   // the slow way from one sky to another, for weather that turns in the middle of a flight (sky-change.js)
   // What the jets mirror under the sky that is coming is made as the change begins, in a frame of its own; a sky's are kept.
   const melt = new EnvMelt(world.renderer);
@@ -1198,7 +1216,7 @@ export function install() {
     hours.again();
   };
   // The hills' shadows on one thing (an island, everything built, a town), k of the way to the sky's later hour
-  const between = { name: null, sh: [] }, bearers = [...towns, ...crags];
+  const between = { name: null, sh: [] }, bearers = [...towns, ...crags, ...(around ? [around] : [])];
   const shadePart = (i, name, k) => {
     const a = shadesOf(name), b = shadesOf(keyOf(name), null, late[name]);
     if (between.name !== name) { between.name = name; between.sh = a.map(s => s && { lit: s.lit.slice(), open: s.open }); }
@@ -1290,6 +1308,7 @@ export function install() {
     get wet() { return storm.wet; },                      // how wet its glass is: rain, or the inside of a cloud
     storm,
     get skyMs() { return skyMs; },                        // how long the last change of sky took
+    around,
     base,                                                 // { x, y, z, height, heading, island, length, parts: [{ kind, x, y, z, h, r }] } or null
     lighthouses: lighthouses.map(l => ({ island: l.isl.name, x: l.at.x, y: l.at.height, z: l.at.z })),
     lamps: lampList.length,

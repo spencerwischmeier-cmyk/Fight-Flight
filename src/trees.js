@@ -32,6 +32,7 @@ uniform vec4 uGrid;              // the island: half its size, metres to a grid 
 uniform vec2 uIsle, uEye;        // the island's middle in the world, and the camera in the island's own metres
 uniform vec4 uMid;               // the middle of each ring, likewise
 uniform vec4 uField;             // the airfield, as the land's shader has it
+uniform float uStood;            // 1 when the trees round it are drawn by around.js
 uniform vec3 uSunDir, uSunLow, uAmbSky;
 uniform vec2 uSunAz;
 uniform float uAmbK, uSunK, uFill, uFade, uCloudLow;
@@ -77,7 +78,7 @@ void main() {
   float steep = 1.0 - 1.0 / sqrt(1.0 + dx * dx + dz * dz);
   vec2 w = uIsle + p, f = townUV(p);
   float busy = inTown(f);
-  if (uGrid.w > 0.5) { vec2 b = p - uField.xy; b = vec2(dot(b, uField.zw), dot(b, vec2(-uField.w, uField.z)) + 60.0); busy = max(busy, 1.0 - smoothstep(0.85, 1.05, length(b / vec2(760.0, 330.0)))); }
+  if (uGrid.w > 0.5) { vec2 b = p - uField.xy; b = vec2(dot(b, uField.zw), dot(b, vec2(-uField.w, uField.z)) + 60.0); if (uStood > 0.5 && b.x > -1500.0 && b.x < 1700.0 && b.y > -1500.0 && b.y < 720.0) return; busy = max(busy, 1.0 - smoothstep(0.85, 1.05, length(b / vec2(760.0, 330.0)))); }
   float farm = farmland(f, g.r, steep), n = textureLod(uNoise, WOOD_AT(w), 0.0).r;
   float wood = woodland(n, g.r, steep, farm, busy);
   // outside the woods a few stand alone on the open hillsides and along the hedges
@@ -189,7 +190,7 @@ export class Trees {
     g.setAttribute('aCell', new THREE.InstancedBufferAttribute(a, 3));
     this.count = cells.length; g.instanceCount = this.count;
     this.u = { ...shared, uGround: { value: null }, uGrid: { value: new THREE.Vector4() }, uIsle: { value: new THREE.Vector2() }, uEye: { value: new THREE.Vector2() }, uMid: { value: new THREE.Vector4() },
-      uField: { value: new THREE.Vector4(0, 0, 1, 0) }, uTown: { value: new THREE.Vector4() }, uClose: { value: new THREE.Vector3() } };
+      uField: { value: new THREE.Vector4(0, 0, 1, 0) }, uTown: { value: new THREE.Vector4() }, uClose: { value: new THREE.Vector3() }, uStood: { value: 0 } };
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide,
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
     this.mesh.name = 'trees'; this.mesh.frustumCulled = false; this.mesh.visible = false;
@@ -231,6 +232,8 @@ export class Trees {
     this.u.uClose.value.set(dx + fx * near2, dz + fz * near2, this.close.visible ? (CLOSE.half - 1) * RINGS[0].step : 0);
     this.mesh.geometry.instanceCount = smooth ? Math.round(this.count * 0.6) : this.count;
   }
+  // the trees round the airfield are drawn by around.js: none of these there
+  stood(yes) { this.u.uStood.value = yes ? 1 : 0; }
   _wear(h) {
     if (!h?.tex) return;
     this.now = h; this.u.uGround.value = h.tex; this.u.uIsle.value.set(h.isl.x, h.isl.z); this.u.uTown.value.copy(h.uTown);
