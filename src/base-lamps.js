@@ -49,7 +49,7 @@ export function lampJobs(B, field, ground) {
 
 // ---- grass. Every tuft belongs to one of three boxes that go with the camera, the nearest the thickest; a tuft that falls out of a
 // box behind it comes in again before it, always in the same places of the field, small at the edge, so nothing is seen to appear.
-export const GRASS = { boxes: [[9, 1050], [30, 950], [110, 500]], blades: 10 };      // [metres across, tufts]: 2,500 tufts, 50,000 triangles
+export const GRASS = { boxes: [[9, 1050], [30, 950], [110, 500]], blades: 7 };      // [metres across, tufts]: 2,500 tufts, 52,500 triangles
 const GRASS_VERT = /* glsl */`
 attribute vec3 aBlade;       // which way round the tuft, how far up the blade (0 to 1), which edge of it
 attribute vec4 aTuft;        // where in its box, the box's size, a number of its own
@@ -84,7 +84,7 @@ void main() {
   float spread = (0.22 + 0.55 * k) * mix(1.0, 0.5, weed); vec2 tip = out2 * spread + bend * 1.2;
   vec3 q = vec3(p.x, 0.0, p.y); float root = (box < 20.0 ? 0.11 : box < 60.0 ? 0.17 : 0.30) * mix(1.0, 0.25, weed);      // (cut grass stands apart, a carpet; a weed comes out of one root)
   q.xz += out2 * root * (0.4 + k) + tip * high * t * t; q.y = high * t * (1.0 - 0.30 * dot(tip, tip) * t) * step(0.001, high) - 0.01;
-  float wide = max(0.0016 + 0.0016 * k, dist * uPix * 0.75) * (1.0 - 0.80 * t) * step(0.001, high);
+  float wide = max(0.0016 + 0.0016 * k, dist * uPix * 0.75) * (1.0 - 0.5 * t) * step(0.001, high);
   q.xz += across * aBlade.z * wide;
   vec4 wp = modelMatrix * vec4(q, 1.0);
   // colour: dark at the root, green, straw where it is dry and at the tips; a flower here and there
@@ -103,11 +103,11 @@ const GRASS_FRAG = /* glsl */`varying vec3 vCol; void main() { gl_FragColor = ve
 
 function grassShape() {
   const g = new THREE.InstancedBufferGeometry(), blade = [], idx = [], n = GRASS.blades;
-  for (let b = 0; b < n; b++) { const o = b * 4, a = b / n; blade.push(a, 0, -1, a, 0, 1, a, 0.55, b % 2 ? 1 : -1, a, 1, 0); idx.push(o, o + 1, o + 2, b % 2 ? o : o + 1, o + 2, o + 3); }
+  for (let b = 0; b < n; b++) { const o = b * 5, a = b / n; blade.push(a, 0, -1, a, 0, 1, a, 0.6, -1, a, 0.6, 1, a, 1, 0); idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2, o + 2, o + 3, o + 4); }
   const count = GRASS.boxes.reduce((s, b) => s + b[1], 0), t = new Float32Array(count * 4); let i = 0, seed = 7;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (const [size, k] of GRASS.boxes) for (let j = 0; j < k; j++, i += 4) { t[i] = rnd(); t[i + 1] = rnd(); t[i + 2] = size; t[i + 3] = rnd(); }
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 4 * 3), 3));      // (unused; three wants one)
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 5 * 3), 3));      // (unused; three wants one)
   g.setAttribute('aBlade', new THREE.BufferAttribute(new Float32Array(blade), 3)); g.setAttribute('aTuft', new THREE.InstancedBufferAttribute(t, 4)); g.setIndex(idx); g.instanceCount = count;
   return g;
 }

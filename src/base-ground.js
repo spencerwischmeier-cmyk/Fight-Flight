@@ -282,7 +282,7 @@ export const GROUND_LIGHT = /* glsl */`
       vec2 way2 = uBaseAt.zw; vec2 slope = (bump * 0.05 + 0.10 * relief) * (1.0 - 0.85 * puddle) + ripple * 0.16;
       vec3 r = normalize(vec3(rd.x + slope.x, abs(rd.y) + 0.012 + 0.10 * (1.0 - puddle), rd.z + slope.y));
       float side = dot(r.xz, vec2(-way2.y, way2.x)), land = mix(0.022, 0.21, smoothstep(-0.10, -0.75, side)) * (0.8 + 0.4 * mid);
-      vec3 sky = skyLut(r); sky = mix(sky * vec3(0.10, 0.13, 0.11), sky, smoothstep(land * 0.75, land * 1.15 + 0.01, abs(rd.y) + 0.35 * length(slope)));
+      vec3 sky = skyLut(r); sky = mix(sky * vec3(0.20, 0.23, 0.20), sky, smoothstep(land * 0.75, land * 1.15 + 0.01, abs(rd.y) + 0.35 * length(slope)));
       float f = water * (0.03 + 0.97 * pow(1.0 - down, 5.0)) * mix(0.62, 0.95, puddle);
       col = mix(col, sky, f * yard.y) + sunE * sun * f * pow(max(dot(r, uSunDir), 0.0), mix(60.0, 600.0, puddle)) * mix(0.8, 5.0, puddle);
       // each lamp along the runway drawn out in it toward whoever looks
