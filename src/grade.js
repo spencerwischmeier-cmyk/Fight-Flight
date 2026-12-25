@@ -32,7 +32,7 @@ export const GRADES = {
   night: { low: [1.2, 0.95, 0.5, 0], black: 0.015, power: 0.95, s: [0.55, 0.4], others: 1 },
   // Sea mist at dawn: a white floor with the sun on it. Its hollows have to be seen or it is a sheet of paper: contrast in the light,
   // a cool shade against the cream, and a glow that waits for the sun itself
-  mist: { exposure: 0.48, black: 0.045, power: 1.05, s: [0.9, 1], sat: 1.04, shade: [0.94, 0.98, 1.08], light: [1.02, 1, 0.97], bloom: 0.066, from: [1.8, 6], day: [1, 0.6], others: 0.75, facing: 0.24 },
+  mist: { low: [1.1, 0.97, 0.5, 0.02], exposure: 0.48, black: 0.045, power: 1.05, s: [0.9, 1], sat: 1.04, shade: [0.94, 0.98, 1.08], light: [1.02, 1, 0.97], bloom: 0.066, from: [1.8, 6], day: [1, 0.6], others: 0.75, facing: 0.24 },
   // An evening after rain: washed air, so clean darks but an open middle (the sea lay under a mauve veil), and colours a little fuller for the bow
   rainbow: { low: [1.35, 0.93, 0.45, 0.04], exposure: 0.54, black: 0.068, power: 0.98, s: [0.95, 0.5], sat: 1.08, shade: [0.95, 0.99, 1.04], light: [1.03, 1, 0.97], bloom: 0.068, from: [1.6, 5], day: [0.95, 0.85] },
   storm: { low: [1.08, 0.98, 1, 0], black: 0.055, power: 0.86, s: [0.8, 0.7], day: [1, 0.46], others: 0.8 },
