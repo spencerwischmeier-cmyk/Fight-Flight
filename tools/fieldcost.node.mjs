@@ -18,7 +18,7 @@ if (sky !== 'dusk') G.setSky(sky);
 const b = G.base, at = b?.pos ?? b, { FIELD } = await import(URLS('base'));
 if (!Number.isFinite(at?.x) || !Number.isFinite(b.heading ?? b.ax)) { console.log('no airfield here'); process.exit(1); }
 const L = FIELD.runL /* (half its length) */, dx = b.ax ?? Math.cos(b.heading), dz = b.az ?? Math.sin(b.heading), y0 = b.height ?? G.heightAt(at.x, at.z) ?? 0;
-const cpu = process.threadCpuUsage ? () => { const c = process.threadCpuUsage(); return (c.user + c.system) / 1000; } : () => performance.now();
+const cpu = () => { const c = process.cpuUsage(); return (c.user + c.system) / 1000; };      // (not threadCpuUsage: it moves in steps of up to 4 ms)
 // (gives the middle and the longest time of its script a frame, the longest of the later ones: the first frames at a spot are a jump no flight makes)
 const frames = n => { const ms = []; for (let k = 0; k < n; k++) { t += 1 / 60; game.flight.pos.copy(cam.position); cam.updateMatrixWorld(); const a = cpu(); emit('frame', 1 / 60, t); world.render(cam, t, i++); if (k >= 40) ms.push(cpu() - a); } ms.sort((x, y) => x - y); return [ms[ms.length >> 1], ms.at(-1)]; };
 // (where the camera is along the runway, beside it and above it, and where it looks the same way)

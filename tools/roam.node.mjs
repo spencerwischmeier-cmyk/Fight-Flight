@@ -30,8 +30,8 @@ const G = game.scenery, cam = new THREE.PerspectiveCamera(60, 16 / 9, 1, 80000),
 const isle = k => G.islands.find(s => s.kind === k) ?? G.islands.find(s => s.name === k), to = new THREE.Vector3();
 if (sky !== 'dusk') G.setSky(sky);
 const WHO = process.env.WHO, slow = [];
-// (the processor's own time for this thread, where this Node can say: other programs' turns are not in it)
-const cpu = process.threadCpuUsage ? () => { const c = process.threadCpuUsage(); return (c.user + c.system) / 1000; } : () => performance.now();
+// (the processor's own time: other programs' turns are not in it, the engine's own tidying is)
+const cpu = () => { const c = process.cpuUsage(); return (c.user + c.system) / 1000; };      // (not threadCpuUsage: it moves in steps of up to 4 ms)
 const frame = () => { t += 1 / 60; game.flight.pos.copy(cam.position); cam.updateMatrixWorld(); const h = WHO && process.hrtime.bigint(), a = cpu(); emit('frame', 1 / 60, t); world.render(cam, t, i++); ms.push(cpu() - a); if (WHO && ms.at(-1) > (+WHO || 5) && legs.length) slow.push([legs.length, i, ms.at(-1), Number(h / 1000n), Number(process.hrtime.bigint() / 1000n)]); };
 // (the title screen first: so long that all it makes ready is ready, then the flight)
 const leg = (name, n, step) => { for (let k = 0; k < n; k++) { step?.(k); frame(); } legs.push([name, n]); };
