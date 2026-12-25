@@ -78,9 +78,9 @@ for (let i = 0; i < verts; i++) { if (B.nor[i * 3 + 1] > 0.5) up++; if (B.nor[i 
 check(up > 100 && down === 0, `roofs face the sky (${up} corners face up, ${down} face down)`);
 
 const lamps = fieldLamps(field, ground);
-check(lamps.length > 60 && lamps.length < 160 && lamps.every(l => l.length === 9 && l.every(Number.isFinite) && l[1] > ground(l[0], l[2]) + 0.1),
+check(lamps.length > 60 && lamps.length < 200 && lamps.every(l => l.length === 9 && l.every(Number.isFinite) && l[1] > ground(l[0], l[2]) + 0.1),
   `${lamps.length} lamps on the airfield, each above the ground it stands over`);
-const edge = lamps.filter(l => Math.abs(l[1] - spot.height - 0.6) < 0.01 && l[4] === 0.82 && l[6] === 2.6).length;
+const edge = lamps.filter(l => Math.abs(l[1] - spot.height - 0.4) < 0.01 && l[4] === 0.82 && l[6] === 2.6).length;
 check(edge === 42, `the runway has ${edge} edge lamps, 50 m apart down both sides`);
 
 // ---- the airfield from close to (base-near.js)

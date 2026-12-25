@@ -16,7 +16,7 @@ const CONCRETE = [0.40, 0.385, 0.35], PALE = [0.52, 0.51, 0.48], SHED = [0.205, 
 const GLASS = [0.02, 0.032, 0.036], WHITE = [0.62, 0.62, 0.6], YELLOW = [0.62, 0.42, 0.03], ORANGE = [0.62, 0.17, 0.02], RED = [0.45, 0.035, 0.025], OLIVE = [0.13, 0.15, 0.075], LIT = [0.9, 0.85, 0.75], FLOOR = [0.17, 0.17, 0.165];
 
 // what is drawn into: base.js's builder with a few more solids
-function kit(B, field) {
+export function kit(B, field) {
   const { pos, nor, tint, idx } = B, dim = B.dim = [];
   const K = { inside: 1 };                                   // (inside: how much daylight gets in; corners are marked with it as they are made)
   const mark = () => { while (dim.length < pos.length / 3) dim.push(K.inside); };
@@ -261,14 +261,7 @@ function aircraft(K, id, u, v, turn, ladder) {
 // ---- along the runway: the lamps on their stalks, signs, windsocks, the hut of the landing beam
 function runwayside(K, field, ground, L) {
   K.at();
-  const stalk = (u, v, col, glow = 0.8) => { K.box(u, v, 0, 0.32, 0.12, 0.12, YELLOW).turn(u, v, [[0.14, 0.3], [0.12, 0.45], [0, 0.55]], 5, col, glow); };
-  for (let u = -field.L; u <= field.L; u += 50) for (const s of [-1, 1]) stalk(u, s * 24, LIT);
-  for (let v = -20; v <= 20; v += 8) { stalk(-field.L - 4, v, [0.1, 0.6, 0.25]); stalk(field.L + 4, v, [0.6, 0.06, 0.04]); }
-  for (let u = -450; u <= 450; u += 75) stalk(u, -72, [0.08, 0.16, 0.6]);
-  for (let k = 1; k <= 5; k++) {                             // the approach's lamps on their gantries, down the slope toward the sea
-    const u = -field.L - 60 * k, w = field.at(u, 0), y = Math.max(ground(w.x, w.z), 0) - field.height, top = y + 3;
-    K.box(u, 0, top - 0.45, top - 0.3, 0.2, 10, ORANGE, 0, true); for (const v of [-4.4, 0, 4.4]) K.box(u, v, y - 6, top - 0.45, 0.16, 0.16, ORANGE); for (const v of [-4.6, -2.3, 0, 2.3, 4.6]) K.box(u, v, top - 0.3, top, 0.35, 0.35, LIT, 0.8);
-  }
+  // (the lamps themselves, the red and white boxes and the approach's masts are in base-lamps.js)
   for (let k = 1; k <= 6; k++) for (const s of [-1, 1]) {    // how much runway is left, in hundreds of metres
     const u = -field.L + k * 143, v = s * 52; K.at(u, v, -Math.PI / 2 + 0.18 * s); K.box(0, 0, 0.4, 2.0, 2.2, 0.16, BLACK, 0.02).box(-0.8, 0, 0, 0.4, 0.1, 0.1, STEEL).box(0.8, 0, 0, 0.4, 0.1, 0.1, STEEL); K.figure(7 - k, 0, 1.2, 0.1, 1.15, WHITE, 0.35);
   }

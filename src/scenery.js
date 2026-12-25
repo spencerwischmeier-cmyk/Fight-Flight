@@ -26,6 +26,7 @@ import { CRAGS, findFeet, buildCrags } from './crags.js';
 import { FLOE_VERT, FLOE_FRAG, bergMesh, driftMesh, floeTexels, publishNorth } from './north.js';
 import { buildNorth, northLamps } from './north-built.js';
 import { GROUND, GROUND_PARS, GROUND_MAIN, GROUND_LIGHT, loadGround, stepGround } from './base-ground.js';
+import { FieldGround } from './base-lamps.js';
 import { NEAR as FIELD_NEAR, YARD, nearJobs, yardShadow } from './base-near.js';
 import { FIELD, layoutBase, builder, buildField, buildLighthouse, fieldLamps, lighthouseLamps } from './base.js';
 
@@ -477,7 +478,7 @@ function landReach(isl) {
 export const LAMP_VERT = /* glsl */`
 attribute vec3 aCol, aLamp;      // colour; size in metres, seconds between flashes (0 is steady), where in the cycle it starts
 uniform float uTime, uLamps;
-uniform vec2 uVeilRes;
+uniform vec2 uVeilRes, uAlong;  // (uAlong: which way the airfield's runway lies)
 varying vec3 vCol;
 varying float vClose;
 void main() {
@@ -498,6 +499,10 @@ void main() {
   float thick = abs(dh) > 1.0 ? 1300.0 * (exp(-h1 / 1300.0) - exp(-h0 / 1300.0)) / dh : exp(-h0 / 1300.0);
   float far = clamp(1800.0 / dist, 0.16, 1.0) * exp(-4.6e-5 * dist * thick) * (1.0 - smoothstep(27000.0, 31500.0, dist));
   vCol = aCol * (uLamps * on * far * (0.6 + 0.4 * min(aLamp.x / 3.0, 3.0)));
+  // a runway's lamps look along it, and dazzle who stands in their way; the four boxes of the way down are white from above their own angle and red from below it (base.js)
+  vec3 to = cameraPosition - p; float flat2 = max(length(to.xz), 1.0), along = dot(to.xz, uAlong) / flat2;
+  if (aLamp.z >= 20.0) vCol *= 0.05 + 1.9 * smoothstep(0.35, 0.99, -along); else if (aLamp.z >= 10.0) vCol *= 0.45 + 1.1 * smoothstep(0.80, 0.995, abs(along));
+  if (aLamp.y < 0.0) vCol *= (0.02 + 2.2 * smoothstep(0.5, 0.95, -along)) * mix(vec3(1.0, 0.07, 0.04), vec3(1.0), smoothstep(-0.03, 0.03, degrees(atan(to.y, flat2)) + aLamp.y));
 }`;
 export const LAMP_FRAG = /* glsl */`
 uniform sampler2D uCloudTex;
@@ -808,6 +813,7 @@ export function install() {
     m.name = 'airfield close to'; m.frustumCulled = false; m.visible = false; jet.scene.add(m);
     const b = builder(), N = nearJobs(b, field, (x, z) => heightAt(islands, x, z), FIELD.runL);
     close = { mesh: m, dim: null, tasks: N.jobs, casts: N.casts, yard: [], ready: false };
+    close.ground = new FieldGround({ scene: jet.scene, field, ground: (x, z) => heightAt(islands, x, z), material: m.material, shared }); close.tasks.push(...close.ground.tasks);      // (its lamps and its grass: base-lamps.js)
     close.tasks.push(() => {
       const g = new THREE.BufferGeometry(), n = b.pos.length / 3, nor = new Int8Array(n * 4), col = new Float32Array(b.tint);      // (four bytes a normal, the last unused: graphics chips want them in fours)
       for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) nor[i * 4 + k] = Math.round(b.nor[i * 3 + k] * 127);
@@ -824,7 +830,7 @@ export function install() {
     const a = close.mesh.geometry.attributes.aShade, n1 = big.n + 1, at = field.at(-20, -150), o = Math.round((at.z - big.z + big.radius) / big.cell) * n1 + Math.round((at.x - big.x + big.radius) / big.cell);
     const lit = sh.lit[o] / 255, open = Math.max(sh.open[o], 190) / 255;
     for (let i = 0; i < close.dim.length; i++) { a.array[i * 2] = close.dim[i] > 250 ? lit * 255 : 0; a.array[i * 2 + 1] = close.dim[i] * open; }
-    a.needsUpdate = true;
+    a.needsUpdate = true; close.ground.shade(lit, open);
     const d = atmo.sunDir, flat = Math.hypot(d.x, d.z) || 1;
     close.yard = yardShadow(yardMap, close.casts, { u: (d.x * field.ax + d.z * field.az) / flat, v: (d.z * field.ax - d.x * field.az) / flat, tan: d.y / flat }); close.yard.push(() => { yardTex.needsUpdate = true; });
   }
@@ -839,6 +845,7 @@ export function install() {
     camera.getWorldDirection(look3);
     const near = close.ready && d < (world.qualityName === 'smooth' ? 1400 : FIELD_NEAR) && c.y < spot.height + 1500;
     close.mesh.visible = near && (d < 900 || x * look3.x - c.y * look3.y + z * look3.z + 700 > 0);
+    close.ground.update(camera, x, z, near, world.qualityName === 'smooth', sky);
     built.geometry.setDrawRange(near ? plainField : 0, Infinity);
   };
   // the harbour towns: each is two meshes in the same material, one for near and one for beyond FAR metres, and only
@@ -913,7 +920,7 @@ export function install() {
     g.setAttribute('aCol', new THREE.BufferAttribute(lc, 3));
     g.setAttribute('aLamp', new THREE.BufferAttribute(ll, 3));
     lights = new THREE.Points(g, new THREE.ShaderMaterial({
-      uniforms: { uTime: shared.uTime, uLamps: lamps, uVeilRes: shared.uVeilRes, uCloudTex: shared.uCloudTex, uCloudLow: shared.uCloudLow },
+      uniforms: { uTime: shared.uTime, uLamps: lamps, uVeilRes: shared.uVeilRes, uCloudTex: shared.uCloudTex, uCloudLow: shared.uCloudLow, uAlong: { value: new THREE.Vector2(field?.ax ?? 1, field?.az ?? 0) } },
       vertexShader: LAMP_VERT, fragmentShader: LAMP_FRAG, transparent: true, depthWrite: false,
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
       blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,

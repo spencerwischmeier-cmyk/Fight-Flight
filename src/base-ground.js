@@ -105,7 +105,7 @@ export const GROUND_MAIN = /* glsl */`
   // how much of the pixel it covers, so from miles off the paint fades into a paler runway instead of sparkling.
   vec2 baseW = max(fwidth(vBase), vec2(0.004)), yard = vec2(1.0);        // metres to a pixel (asked outside the if: some phones need that)
   gX = dFdx(vBase); gY = dFdy(vBase);
-  float sheen = 0.0, pool = 0.0, water = 0.0, puddle = 0.0, relief = 0.0; vec2 ripple = vec2(0.0);
+  float sheen = 0.0, pool = 0.0, water = 0.0, puddle = 0.0, relief = 0.0, blade = 0.0; vec2 ripple = vec2(0.0);
   if (abs(vBase.x) < 760.0 && abs(vBase.y + 50.0) < 260.0) {
     vec2 b = vBase, w = baseW;
     float ax = abs(b.x), ay = abs(b.y), lod = 0.5 * log2(w.x * w.y), W = max(w.x, w.y), near = uFine * (1.0 - smoothstep(0.35, 1.6, min(w.x, w.y) * 3.0));
@@ -128,18 +128,28 @@ export const GROUND_MAIN = /* glsl */`
       // the grass: cut in strips along the runway, rough and dry beyond, thin and stony along the paving
       float mown = (1.0 - smoothstep(560.0, 562.0 + w.x, ax)) * (1.0 - smoothstep(88.0, 88.8 + w.y, ay));
       float strip = mix(0.5, clamp((abs(mod(b.y, 22.0) - 11.0) - 5.5) / max(w.y, 0.5) + 0.5, 0.0, 1.0), 1.0 - smoothstep(6.0, 16.0, w.y));
-      vec3 turf = mix(mix(vec3(0.185, 0.170, 0.080), vec3(0.105, 0.122, 0.050), patchy * 1.4 - 0.2), mix(vec3(0.082, 0.108, 0.038), vec3(0.122, 0.146, 0.055), strip), mown);
-      float straw = smoothstep(0.46, 0.68, patchy + 0.5 * (mid - 0.5));                                      // (burnt dry in drifts)
-      turf = mix(turf, vec3(0.190, 0.160, 0.082), 0.55 * straw);
-      float tile = blades;
+      vec3 turf = mix(mix(vec3(0.150, 0.132, 0.066), vec3(0.082, 0.094, 0.042), clamp(patchy * 1.8 - 0.4 + 0.8 * (big - 0.5), 0.0, 1.0)), mix(vec3(0.072, 0.092, 0.035), vec3(0.098, 0.116, 0.046), strip), mown);
+      float straw = smoothstep(0.42, 0.66, patchy + 0.6 * (mid - 0.5) + 0.25 * (grain - 0.5));                                      // (burnt dry in drifts)
+      turf = mix(turf, vec3(0.158, 0.128, 0.068), 0.60 * straw);
+      float tile = 2.0 * blades;
       if (uFine > 0.5) {
         // (two looks at the photograph, one turned and at another size, so that no clover leaf comes round again in step)
         float k = smoothstep(0.42, 0.58, grain), t0 = photo(uTurf, b, 0.333, 0.510), t1 = photo(uTurf, vec2(b.y, -b.x) + 0.7, 0.2217, 0.510);
         float g = mix(t0, t1, k); relief = (g - mix(photo(uTurf, b + toSun2, 0.333, 0.510), t1, k)) * 0.8;
         turf *= mix(vec3(0.78, 1.10, 0.62), vec3(1.30, 1.04, 0.96), smoothstep(0.55, 1.7, g)) * (0.25 + 0.75 * g) * (0.62 + 0.76 * blades) * (0.8 + 0.4 * mid);
-        turf = mix(turf, vec3(0.135, 0.105, 0.070) * (0.45 + 0.6 * g), smoothstep(0.66, 0.74, grain + 0.28 * (patchy - 0.5)) * 0.8);          // bare earth
+        tile = min(g, 2.0); turf = mix(turf, vec3(0.135, 0.105, 0.070) * (0.45 + 0.6 * g), smoothstep(0.66, 0.74, grain + 0.28 * (patchy - 0.5)) * 0.8);          // bare earth
       } else turf *= (0.55 + 0.9 * blades) * (0.75 + 0.5 * mid) * (0.8 + 0.4 * grain);
-      alb = mix(alb, turf, kept * (1.0 - rocky));
+      // a track round the field, two ruts with grass between; the coast road, that crosses before its sea end; and a ditch along the mown strip
+      vec2 rd2 = abs(b + vec2(0.0, 58.5)) - vec2(555.0, 118.5); float way1 = length(max(rd2, 0.0)) + min(max(rd2.x, rd2.y), 0.0) - 45.0 + 0.35 * ragged, road = band(b.x, -630.0, 3.1 + 0.5 * ragged, w.x), dirt = band(b.x, -630.0, 4.3 + 1.2 * ragged, w.x);
+      float rut = band(abs(way1), 0.85, 0.42 + 0.5 * ragged, w.x + w.y) + 0.45 * band(way1, 0.0, 1.9, w.x + w.y) * smoothstep(0.35, 0.6, grain), dip = b.y - 93.0 + 1.2 * (patchy - 0.5), ditch = exp(-dip * dip / 1.3) * step(ax, 575.0);
+      turf = mix(turf, vec3(0.165, 0.142, 0.108) * (0.35 + 0.35 * tile) * (0.7 + 0.6 * blades), clamp(max(rut, dirt), 0.0, 0.9));
+      turf *= 1.0 - 0.62 * ditch * (1.0 - smoothstep(1.0, 6.0, W)); relief += 0.55 * near * ditch * sign(dip) * uSunHere.y;
+      if (road > 0.0) {
+        float line = band(b.x, -630.0, 0.07, w.x) * band(mod(b.y, 9.0), 4.5, 1.5, w.y), stop = band(abs(b.y), 34.0, 0.25, w.y) * step(0.0, (b.x + 630.0) * b.y);
+        turf = mix(turf, mix(vec3(0.062, 0.060, 0.057) * (0.4 + 0.6 * mix(1.0, tile, 0.4)) * (0.8 + 0.4 * grain), vec3(0.5, 0.5, 0.48), 0.8 * max(line, stop)), road);
+      }
+      float bareGround = clamp(max(max(rut, dirt), road), 0.0, 1.0);
+      alb = mix(alb, turf, kept * (1.0 - rocky)); blade = (1.0 - bareGround) * kept * (1.0 - run2) * (0.4 + 0.6 * tile);
       // gravel along the shoulder, that thins out into the grass, stone by stone
       float off = max(ay - RUN.y - 5.0, ax - RUN.x - 24.0) + eat, verge = 1.0 - smoothstep(0.7, 3.6, off + 5.0 * (grain - 0.5) + 2.0 * ragged);
       verge = max(verge, 0.8 * (1.0 - smoothstep(0.2, 1.6, abs(b.y - TAXI.x) - TAXI.y + 3.0 * (grain - 0.5))) * step(ax, TAXI.z + 1.0));
@@ -154,14 +164,14 @@ export const GROUND_MAIN = /* glsl */`
       vec2 cell = vec2(7.5, 5.5), id = floor(b / cell), at = b - id * cell;
       float die = dice(id), tone = mix(die, 0.5, smoothstep(2.0, 6.0, W)), creep = 0.06 + 0.05 * near * smoothstep(0.35, 0.7, blades) + 0.03 * ragged;
       float joint = max(band(min(at.x, cell.x - at.x) + 0.05 * ragged, 0.0, creep, w.x), band(min(at.y, cell.y - at.y) + 0.05 * ragged, 0.0, creep, w.y));
-      vec3 pave = mix(vec3(0.074, 0.071, 0.066), mix(vec3(0.300, 0.288, 0.262), vec3(0.205, 0.200, 0.189), run), slabs);
+      vec3 pave = mix(vec3(0.074, 0.071, 0.066), mix(vec3(0.232, 0.223, 0.203), vec3(0.200, 0.195, 0.184), run), slabs);
       float stone = 1.0, bold = 1.0;
       if (uFine > 0.5) {
         // each slab its own piece of the photograph (its grooves run across the runway), so nothing ever comes round again; the tar shoulder two pieces, mixed
         if (slabs > 0.5) {
           vec2 at2 = vec2(b.y, b.x * (die < 0.5 ? 1.0 : -1.0)) + vec2(dice(id + 5.1), dice(id + 9.7)) * 3.0; vec2 kX = gX, kY = gY; float flip = die < 0.5 ? 1.0 : -1.0;
           gX = vec2(kX.y, kX.x * flip); gY = vec2(kY.y, kY.x * flip);
-          stone = photo(uConcrete, at2, 0.333, 0.668); relief = 1.5 * (stone - photo(uConcrete, at2 + vec2(toSun2.y, toSun2.x * flip), 0.333, 0.668));
+          stone = photo(uConcrete, at2, 0.333, 0.668); relief = 1.05 * (stone - photo(uConcrete, at2 + vec2(toSun2.y, toSun2.x * flip), 0.333, 0.668));
           gX = kX; gY = kY;
         } else {
           float k = smoothstep(0.40, 0.60, grain + 0.3 * ragged);
@@ -182,10 +192,11 @@ export const GROUND_MAIN = /* glsl */`
       float smear = 0.0, rub = 0.0, oil = 0.0, thin = 0.0;
       if (run > 0.0) {
         float rl = max(lod, log2(w.y));
-        smear = textureLod(uNoise, vec2(b.x / 260.0, b.y / 5.5), rl + 5.5).r; thin = textureLod(uNoise, vec2(b.x / 170.0 + 0.4, b.y / 1.25), rl + 7.6).g;
         rub = smoothstep(235.0, 330.0, ax) * (1.0 - smoothstep(395.0, 455.0, ax)) * (exp(-(ay - 2.6) * (ay - 2.6) / 5.8) + 0.45 * exp(-ay * ay / 60.0)) + 0.22 * exp(-(ay - 2.6) * (ay - 2.6) / 3.2);
         // where jets stand and run up before they go: scorched, in fans that open toward the end
-        float back = ax - 446.0; oil = 0.75 * smoothstep(0.0, 14.0, back) * (1.0 - smoothstep(30.0, 52.0, back)) * exp(-pow(ay / (3.0 + 0.10 * max(back, 0.0)), 2.0)) * (0.5 + smear);
+        float back = ax - 446.0;
+        if (rub > 0.004 || back > 0.0) { smear = textureLod(uNoise, vec2(b.x / 260.0, b.y / 5.5), rl + 5.5).r; thin = textureLod(uNoise, vec2(b.x / 170.0 + 0.4, b.y / 1.25), rl + 7.6).g; }
+        oil = 0.75 * smoothstep(0.0, 14.0, back) * (1.0 - smoothstep(30.0, 52.0, back)) * exp(-pow(ay / (3.0 + 0.10 * max(back, 0.0)), 2.0)) * (0.5 + smear);
       } else oil = apron * smoothstep(0.60, 0.72, textureLod(uNoise, b / 23.0, lod + 3.5).r) * smoothstep(0.45, 0.6, patchy) + taxi * 0.4 * exp(-(b.y - TAXI.x) * (b.y - TAXI.x) / 2.6);
       pave *= 1.0 - 0.55 * min(oil, 1.0);
       // (paint goes first where the stone stands proud, and along every crack)
@@ -255,6 +266,8 @@ export const GROUND_MAIN = /* glsl */`
 
 // After the light: what the ground gives back of the sky, the sun and the lamps, dry and wet.
 export const GROUND_LIGHT = /* glsl */`
+  // (grass stands up: however low the sun, its blades catch it, and against the light they glow)
+  if (blade > 0.0) col += alb * sunE * sun * blade * 0.3183 * (0.14 + 0.55 * pow(max(dot(rd, uSunDir), 0.0), 3.0)) * mix(1.0, 0.3, max(uSunDir.y, 0.0));
   if (sheen + pool + water > 0.0) {
     float down = max(-rd.y, 0.0), graze6 = pow(1.0 - down, 6.0);
     vec3 low = skyLut(normalize(vec3(rd.x, abs(rd.y) + 0.10, rd.z)));

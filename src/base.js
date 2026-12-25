@@ -176,20 +176,28 @@ export function buildLighthouse(B) {
 // ---- lamps: [x, y, z, r, g, b, size in metres, seconds between flashes (0 = steady), where in the cycle it starts]
 const WARM = [1, 0.82, 0.55], SODIUM = [1, 0.62, 0.28], GREEN = [0.2, 1, 0.45], REDL = [1, 0.12, 0.08], BLUE = [0.25, 0.45, 1], BEAM = [1, 0.96, 0.85];
 
+// The four boxes left of the runway's sea end that show white to who is above their own angle and red to who is under it: [u, v, degrees].
+// The way down the landing asks for (3.2 degrees, to 150 m in) shows two of each.
+export const SLOPE_LAMPS = [[-FIELD.runL + 150, -33, 3.7], [-FIELD.runL + 150, -39, 3.37], [-FIELD.runL + 150, -45, 3.03], [-FIELD.runL + 150, -51, 2.7]];
+// The bars of the approach lights out toward the sea: [u, height over the runway, half their width]. They stand level, like the runway's own lamps.
+export const approachBars = () => Array.from({ length: 7 }, (_, i) => [-FIELD.runL - 60 * (i + 1), 1.9 - 0.15 * i, i === 4 ? 13.4 : 5]);
+// (a lamp whose third number is 10 or more looks along the runway, both ways; 20 or more, only at who comes in from the sea;
+// one whose second is under 0 is a box of the way down, and minus that is its angle)
+
 // The airfield's lamps. `ground(x, z)` gives the height of the ground, for the approach lights that run out
 // beyond the levelled pad.
 export function fieldLamps(L, ground) {
   const out = [], y0 = L.height;
   const put = (u, v, y, col, size, period = 0, phase = 0) => { const w = L.at(u, v); out.push([w.x, y, w.z, col[0], col[1], col[2], size, period, phase]); };
-  for (let u = -FIELD.runL; u <= FIELD.runL; u += 50) { put(u, -FIELD.runW - 2, y0 + 0.6, WARM, 2.6); put(u, FIELD.runW + 2, y0 + 0.6, WARM, 2.6); }
-  for (let v = -20; v <= 20; v += 8) { put(-FIELD.runL - 4, v, y0 + 0.6, GREEN, 2.6); put(FIELD.runL + 4, v, y0 + 0.6, REDL, 2.6); }
-  for (let u = -400; u <= 400; u += 25) put(u, 0, y0 + 0.2, u > 250 ? REDL : BEAM, 0.9);         // small ones let into its middle line, red where it ends
-  for (let k = 1; k <= 5; k++) {                           // approach lights running out toward the sea, one after another
-    const w = L.at(-FIELD.runL - 60 * k, 0);
-    out.push([w.x, Math.max(ground(w.x, w.z), 0) + 3, w.z, BEAM[0], BEAM[1], BEAM[2], 3.4, 1.5, k * 0.12]);
-    for (const v of [-4.6, -2.3, 2.3, 4.6]) { const s = L.at(-FIELD.runL - 60 * k, v); out.push([s.x, Math.max(ground(w.x, w.z), 0) + 3, s.z, ...WARM, 1.5, 0, 0]); }
-  }
-  for (let u = -450; u <= 450; u += 75) put(u, FIELD.taxiV - FIELD.taxiW - 2, y0 + 0.6, BLUE, 2.0);
+  for (let u = -FIELD.runL; u <= FIELD.runL; u += 50) { put(u, -FIELD.runW - 2, y0 + 0.4, WARM, 2.6, 0, 10); put(u, FIELD.runW + 2, y0 + 0.4, WARM, 2.6, 0, 10); }
+  for (let v = -20; v <= 20; v += 8) { put(-FIELD.runL - 4, v, y0 + 0.4, GREEN, 2.6, 0, 20); put(FIELD.runL + 4, v, y0 + 0.4, REDL, 2.6, 0, 10); }
+  for (let u = -400; u <= 400; u += 25) put(u, 0, y0 + 0.2, u > 250 ? REDL : BEAM, 0.9, 0, 10);         // small ones let into its middle line, red where it ends
+  approachBars().forEach(([u, y, half], i) => {            // approach lights running out toward the sea, one after another
+    put(u, 0, y0 + y, BEAM, 3.4, 1.5, 20 + (i + 1) * 0.12);
+    for (const v of half > 6 ? [-12.6, -9.8, -7, -4.6, -2.3, 2.3, 4.6, 7, 9.8, 12.6] : [-4.6, -2.3, 2.3, 4.6]) put(u, v, y0 + y, WARM, 1.5, 0, 20);
+  });
+  for (const [u, v, deg] of SLOPE_LAMPS) put(u - 0.6, v, y0 + 0.6, BEAM, 3.2, -deg, 0);
+  for (let u = -450; u <= 450; u += 75) put(u, FIELD.taxiV - FIELD.taxiW - 2, y0 + 0.4, BLUE, 2.0);
   for (const u of MASTS) put(u, -151.2, y0 + 18.2, SODIUM, 5.5);
   put(-396, 62, y0 + 6.7, REDL, 1.6); put(404, 62, y0 + 6.7, REDL, 1.6); put(-317, 66, y0 + 14.4, REDL, 2.2);      // the windsocks, the landing beam's mast
   for (const p of PLAN) {
