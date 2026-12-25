@@ -151,6 +151,7 @@
 <link rel="modulepreload" href="src/replay.js" data-kb="12" fetchpriority="low">
 <link rel="modulepreload" href="src/tape.js" data-kb="4" fetchpriority="low">
 <link rel="modulepreload" href="src/killcam.js" data-kb="3" fetchpriority="low">
+<link rel="modulepreload" href="src/landing.js" data-kb="12" fetchpriority="low">
 <!-- end of preload -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -507,6 +508,10 @@ body.ready #status::after{display:none}
   <div id="rp-foot"><div id="rp-bar"><i></i></div><span id="rp-clock"></span>
     <button id="rp-back" data-back>Back</button><button id="rp-cam">Camera</button><button id="rp-next">Next kill</button></div>
 </section>
+<!-- the landing (src/landing.js): the offer, the two buttons on the way in, and how it went -->
+<div id="land" hidden><button id="land-go"><b>Land</b><small id="land-sub">Ends the flight</small></button><button id="land-no" hidden>Not now</button></div>
+<div id="land-bar" hidden><button id="land-round">Go round<small class="ph">Hold Triangle</small></button><button id="land-skip">Leave it<small class="ph">Hold Circle</small></button></div>
+<div id="land-card" role="status" hidden><p><b id="land-head"></b><i id="land-pay"></i></p><span id="land-rows"></span></div>
 <div id="photo" hidden>
   <div id="photo-grid" hidden><i></i><i></i><i></i><i></i></div>
   <div id="photo-side"><button id="photo-shot" aria-label="Take a picture"><small class="ph">D-pad up</small></button><button id="photo-lines" aria-pressed="false">Grid<small class="ph">D-pad down</small></button></div>
@@ -532,6 +537,19 @@ body.ready #status::after{display:none}
 #rp-clock{min-width:34px;font-size:12px;font-variant-numeric:tabular-nums;text-align:right;text-shadow:0 1px 3px rgba(0,0,0,.7)}
 #rp-foot button{min-width:44px;height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--glass);color:var(--ink);font-size:11px;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
 @media (max-width:560px){#rp-foot{flex-wrap:wrap;justify-content:center}#rp-bar{flex:1 1 calc(100% - 50px)}}
+#land,#land-bar{position:fixed;left:50%;transform:translateX(-50%);display:flex;gap:8px;top:calc(var(--gt) + 84px)}
+#land[hidden],#land-bar[hidden],#land-card[hidden]{display:none}
+#land button,#land-bar button{min-width:44px;min-height:44px;padding:4px 18px;border-radius:999px;border:1px solid var(--line);background:rgba(14,19,27,.62);color:var(--ink);font-size:11px;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+#land #land-go{min-width:120px;border-color:var(--amber);color:var(--amber)}#land-go b{font-size:13px;letter-spacing:.18em}
+#land small,#land-bar small{font-size:9px;letter-spacing:.08em;color:var(--ink-dim);text-transform:none}#land-bar .ph{display:none}.pad #land-bar .ph{display:block}
+#land-bar{left:auto;transform:none;right:calc(var(--gr) + 4px);top:calc(var(--gt) + 54px)}#land-bar button{padding:4px 13px;font-size:10px}
+#land-card{position:fixed;left:50%;bottom:calc(var(--gb) + 20px);transform:translateX(-50%);padding:9px 20px 10px;border-radius:14px;border:1px solid var(--amber);background:rgba(14,19,27,.78);text-align:center;pointer-events:none;white-space:nowrap}
+#land-card p{margin:0;display:flex;gap:12px;align-items:baseline;justify-content:center}#land-card b{font-family:var(--display);font-weight:400;font-size:22px;letter-spacing:.04em}#land-card i{font-style:normal;font-size:20px;color:var(--amber);font-variant-numeric:tabular-nums}
+#land-card span{font-size:11px;letter-spacing:.06em;color:var(--ink-dim)}
+body.landing #missile,body.landing #flare,body.landing #target,body.landing #special,body.landing #swap,body.landing .stat,body.landing #radar-map,body.landing #objective,body.landing #sp-pick{visibility:hidden}
+body.rolling .hud,body.rolling .pads,body.rolling .steer,body.rolling #hudc{visibility:hidden}
+@media (orientation:portrait){#land{top:calc(var(--gt) + 250px)}#land-bar{top:auto;bottom:calc(var(--gb) + 214px)}}
+@media (max-width:440px){#land-card span{letter-spacing:0;font-size:10.5px}#land-card{padding:9px 13px 10px}}
 body.replay #start,body.replay #mission,body.replay #sortie,body.replay #flown,body.replay #toast,body.replay #radio,body.replay #hudc{display:none!important}
 #photo{position:fixed;inset:0;z-index:60;touch-action:none;cursor:grab}
 #photo-grid,#photo-grid i{position:absolute;pointer-events:none}
