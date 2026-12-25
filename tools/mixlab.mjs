@@ -7,7 +7,8 @@ import { bench, loud, levels, phone, wav, RATE } from './soundchip.mjs';
 export const v3 = (x = 0, y = 0, z = 0) => ({ x, y, z });
 export function sky(view = 'chase') {
   const flight = { boost: 0, speed: 300, spool: 0, brake: 0, stalled: false, highG: 0, buffet: 0, low: 0, g: 1, strain: 0, sonic: 0, aoa: 0, agl: 2000, mach: 0.9, floor: 40, pos: v3(0, 2000, 0), vel: v3(0, 0, -300), forward: v3(0, 0, -1), right: v3(1, 0, 0) };
-  const combat = { player: { dead: false }, enemies: [], friends: [], missiles: [], gunT: null, now: 0, lock: 0, locked: false, target: null };
+  // (somebody is always three kilometres ahead: with nobody near the music rests, src/conductor.js)
+  const combat = { player: { dead: false }, enemies: [{ kind: 'fighter', alive: true, ahead: 3000, speed: 300, pos: v3(0, 2000, -3000), fwd: v3(0, 0, -1) }], friends: [], missiles: [], gunT: null, now: 0, lock: 0, locked: false, target: null };
   return { flight, combat, camera: { matrixWorld: { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 2000, 12, 1] } }, view, started: true, input: { brake: 0 } };
 }
 // what happens, and when
@@ -29,7 +30,7 @@ export async function fly({ view = 'chase', secs = 26, script = FIGHT, setup, st
   for (let t = 0; t < secs; t += dt) {
     while (todo.length && todo[0][0] <= t) todo.shift()[2](s, w);
     const f = w.flight, c = w.combat; c.now += dt; if (w.gun > 0) { w.gun -= dt; c.gunT = c.now; }
-    f.spool += (f.boost - f.spool) * Math.min(1, dt * 3); f.speed += (f.boost ? 460 - f.speed : 300 - f.speed) * dt * 0.3; f.pos.z -= f.speed * dt; w.camera.matrixWorld.elements[14] = f.pos.z + 12;
+    f.spool += (f.boost - f.spool) * Math.min(1, dt * 3); f.speed += (f.boost ? 460 - f.speed : 300 - f.speed) * dt * 0.3; f.pos.z -= f.speed * dt; for (const e of c.enemies) if (e.ahead) e.pos.z = f.pos.z - e.ahead; w.camera.matrixWorld.elements[14] = f.pos.z + 12;
     for (const m of c.missiles) { m.age += dt; const k = Math.max(0.02, 1 - dt * 0.55); m.pos.x *= k; m.pos.z = f.pos.z + (m.pos.z - f.pos.z + f.speed * dt) * k; }
     w.each?.(s, w, t, dt);
     await B.step(dt, w);

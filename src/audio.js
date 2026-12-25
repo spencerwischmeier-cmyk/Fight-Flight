@@ -994,10 +994,10 @@ export class Sound {
   // Three times a second in flight.
   _score(s) {
     const d = this.deck?.fight, C = this.conductor; if (!d || !this._wants('fight') || performance.now() < this.stingEnd) return;
-    const cb = s.combat, P = s.flight.pos, m = MAP[d.track], at = d.el.currentTime ?? 0; let near = 1e9, left = 0, busy = false;
-    for (const e of cb.enemies) if (e.alive) { if (!e.quiet && !e.ship && !e.site) left++; const r = Math.hypot(e.pos.x - P.x, e.pos.y - P.y, e.pos.z - P.z) * (e.ship || e.site ? 2 : 1); if (r < near && !e.quiet) near = r; }      // (what cannot follow the jet is no fight until it is close)
+    const cb = s.combat, P = s.flight.pos, m = MAP[d.track], at = d.el.currentTime ?? 0; let near = 1e9, left = 0, busy = false, any = false;
+    for (const e of cb.enemies) if (e.alive) { any = true; if (!e.quiet && !e.ship && !e.site) left++; const r = Math.hypot(e.pos.x - P.x, e.pos.y - P.y, e.pos.z - P.z) * (e.ship || e.site ? 2 : 1); if (r < near && !e.quiet) near = r; }      // (what cannot follow the jet is no fight until it is close)
     if (cb.fortress?.dist < near) near = cb.fortress.dist; if (cb.cruiser?.dist < near) near = cb.cruiser.dist;
-    for (const x of cb.missiles) if (x.alive) { busy = true; break; }
+    for (const x of cb.missiles) if (x.alive) { busy = true; if (!x.mine && x.target?.isPlayer && any) near = Math.min(near, 1000); }      // (one coming in, from a site far off too)
     if (cb.gunT != null && cb.now - cb.gunT < 4) busy = true;
     const run = game.missions?.run, left1 = run && !run.over && run.lim?.time ? run.lim.time - run.time : 1e9, kind = this._loud();
     const to = C.look(0.33, { near, busy, left, minute: left1 < 60, heard: at, more: (MUSIC[kind]?.length ?? 0) > 1, own: kind === 'duel' || kind === 'home' || kind === 'low' || s.film });
