@@ -23,7 +23,7 @@ const VOLLEY = { easy: [4, 9], normal: [6, 7], hard: [8, 5.5] };          // roc
 
 const both = { speed: 0.25, turn: 1, tint: [1, 1, 1], brain: 'heli', fire: 0, hold: 1, fireRange: 0, fireCone: 0, evade: false, flareAt: 1500, flareEvery: 0.6, bank: 0.5, roll: 2, burner: false, low: 60, own: flies, shy, lost: down };
 addKind({ ...both, id: 'heli', name: 'Helicopter', many: 'helicopters', tag: 'HELI', armour: 60, size: 0.95, gap: 0.5, spoof: 0.3, score: 150, fall: [1.4, 1], pieces: 5 });
-addKind({ ...both, id: 'lifter', name: 'Carrier', many: 'carriers', tag: 'CARRIER', armour: 110, size: 1.5, gap: 0.7, spoof: 0.25, score: 200, fall: [1.7, 1.1], pieces: 7 });
+addKind({ ...both, id: 'lifter', name: 'Lifter', many: 'lifters', tag: 'LIFTER', armour: 110, size: 1.5, gap: 0.7, spoof: 0.25, score: 200, fall: [1.7, 1.1], pieces: 7 });
 export const isHeli = e => e.kind === 'heli' || e.kind === 'lifter';
 
 const _g = new THREE.Vector3(), _f = new THREE.Vector3(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
