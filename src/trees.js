@@ -4,21 +4,23 @@
 // painted with (COUNTRY_GLSL in town.js) whether a tree stands there, how high the ground is, and lights it there.
 // Beyond the grid the painted woods carry on by themselves.
 //
-// Two rings: single trees out to 400 m, and clumps two to three trees wide from there to 1,350 m. One draw call, about
-// 25,000 triangles (15,000 on "Smoothest"), and only within reach of one of those islands below 2,600 m.
+// Two rings, both pushed out ahead of the camera, where they are seen: single trees to about 400 m, and clumps two to
+// three trees wide from there to 1,400 m. One draw call, about 16,000 triangles (10,000 on "Smoothest"), and only within reach of one of those islands below 2,600 m.
 import * as THREE from 'three';
 import { COUNTRY_GLSL } from './town.js';
 
 const WORLD = 65536;
 const near = d => d - WORLD * Math.round(d / WORLD);
-const RINGS = [{ half: 22, step: 17 }, { half: 28, step: 47 }];       // [instances each way from the camera, metres between them]
-const REACH = RINGS[1].half * RINGS[1].step;
+// [instances each way from the ring's middle, metres between them, how far ahead of the camera the middle is pushed]
+const RINGS = [{ half: 20, step: 14, ahead: 130 }, { half: 25, step: 40, ahead: 460 }];
+const REACH = RINGS[1].half * RINGS[1].step, INNER = RINGS[0].half * RINGS[0].step;
 
 const VERT = /* glsl */`
 attribute vec3 aCell;            // which place in the grid, and which ring (0 or 1)
 uniform sampler2D uGround, uNoise, uWeather, uSkyLut;
 uniform vec4 uGrid;              // the island: half its size, metres to a grid square, points to a side; and 1 when it holds the airfield
 uniform vec2 uIsle, uEye;        // the island's middle in the world, and the camera in the island's own metres
+uniform vec4 uMid;               // the middle of each ring, likewise
 uniform vec4 uField;             // the airfield, as the land's shader has it
 uniform vec3 uSunDir, uSunLow, uAmbSky;
 uniform vec2 uSunAz;
@@ -37,13 +39,13 @@ vec4 ground(vec2 p) { return texture2D(uGround, ((p + uGrid.x) / uGrid.y + 0.5) 
 void main() {
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vCol = vec3(0.0); vAir = vec3(0.0); vHaze = 0.0;
   float step2 = aCell.z < 0.5 ? ${RINGS[0].step.toFixed(1)} : ${RINGS[1].step.toFixed(1)};
-  vec2 cell = floor(uEye / step2) + aCell.xy;
+  vec2 cell = floor((aCell.z < 0.5 ? uMid.xy : uMid.zw) / step2) + aCell.xy;
   vec3 r = fract(sin(vec3(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)), dot(cell, vec2(419.2, 371.9))) + aCell.z * 17.0) * vec3(43758.5453, 22578.1459, 19642.3490));
   vec2 p = (cell + 0.5 + (r.xy - 0.5) * 0.9) * step2;              // where this tree stands, in the island's own metres
   if (max(abs(p.x), abs(p.y)) > uGrid.x - 2.0 * uGrid.y) return;
-  float d = length(p - uEye);
-  // the rings hand over to each other between 300 and 400 m, and the outer one shrinks into the painted woods
-  float size = aCell.z < 0.5 ? 1.0 - smoothstep(300.0, 372.0, d) : smoothstep(290.0, 360.0, d) * (1.0 - smoothstep(980.0, ${(REACH - 40).toFixed(1)}, d));
+  float d = length(p - uMid.xy), d1 = length(p - uMid.zw);
+  // the rings hand over to each other round the edge of the inner one, and the outer one shrinks into the painted woods
+  float size = aCell.z < 0.5 ? 1.0 - smoothstep(${(INNER - 75).toFixed(1)}, ${(INNER - 12).toFixed(1)}, d) : smoothstep(${(INNER - 85).toFixed(1)}, ${(INNER - 25).toFixed(1)}, d) * (1.0 - smoothstep(${(REACH * 0.76).toFixed(1)}, ${(REACH - 40).toFixed(1)}, d1));
   if (size < 0.03) return;
   vec4 g = ground(p);
   if (g.r < 9.0 || g.r > 620.0) return;
@@ -58,7 +60,7 @@ void main() {
   float alone = 0.035 * (1.0 - busy) * step(steep, 0.2);
   if (r.z > max(wood, alone)) return;
   float kind = fract(r.x * 7.31 + r.y * 3.7), tall = (aCell.z < 0.5 ? 9.0 + 7.0 * fract(r.z * 91.7 + r.x) : 11.0 + 6.0 * r.x) * size;
-  float wide = (kind < 0.6 ? 0.30 : 0.46) * tall * (aCell.z < 0.5 ? 1.0 : 2.1);
+  float wide = (kind < 0.6 ? 0.36 : 0.54) * tall * (aCell.z < 0.5 ? 1.0 : 2.5);
   if (kind >= 0.6) tall *= 0.8;
   vec3 at = vec3(p.x, g.r - 2.2, p.y);
   float turn = r.y * 6.2832, c = cos(turn), s = sin(turn);
@@ -117,7 +119,7 @@ export function treeCells() {                 // every place in the two rings, i
   const out = [];
   RINGS.forEach((r, k) => { for (let z = -r.half; z < r.half; z++) for (let x = -r.half; x < r.half; x++) {
     const d = Math.hypot(x + 0.5, z + 0.5) * r.step;
-    if (d > r.half * r.step + r.step || (k === 1 && d < 230)) continue;             // (the corners, and the middle the inner ring fills)
+    if (d > r.half * r.step + r.step) continue;             // (the corners)
     out.push([x, z, k]);
   } });
   let s = 12345;
@@ -136,7 +138,7 @@ export class Trees {
     cells.forEach((c, i) => a.set(c, i * 3));
     g.setAttribute('aCell', new THREE.InstancedBufferAttribute(a, 3));
     this.count = cells.length; g.instanceCount = this.count;
-    this.u = { ...shared, uGround: { value: null }, uGrid: { value: new THREE.Vector4() }, uIsle: { value: new THREE.Vector2() }, uEye: { value: new THREE.Vector2() },
+    this.u = { ...shared, uGround: { value: null }, uGrid: { value: new THREE.Vector4() }, uIsle: { value: new THREE.Vector2() }, uEye: { value: new THREE.Vector2() }, uMid: { value: new THREE.Vector4() },
       uField: { value: new THREE.Vector4(0, 0, 1, 0) }, uTown: { value: new THREE.Vector4() } };
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide,
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
@@ -158,6 +160,8 @@ export class Trees {
     if (!this.mesh.visible) { if (!this.u.uGround.value) this._wear(this.homes[0]); return; }
     if (this.now !== home) this._wear(home);
     this.u.uEye.value.set(dx, dz);
+    const e = camera.matrixWorld.elements, fx = -e[8], fz = -e[10], a = RINGS[0].ahead, b = RINGS[1].ahead;      // (looking straight down, the rings sit round the camera)
+    this.u.uMid.value.set(dx + fx * a, dz + fz * a, dx + fx * b, dz + fz * b);
     this.mesh.geometry.instanceCount = smooth ? Math.round(this.count * 0.6) : this.count;
   }
   _wear(h) {
