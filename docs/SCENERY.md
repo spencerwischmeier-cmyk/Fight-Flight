@@ -112,7 +112,16 @@ mist on the water.
 - Its grid is finer than the others' (35 m). Within 9.5 km it is drawn as sixteen parts, only those in the picture; further off as one coarse mesh.
 - Check: `node tools/scenerygorgetest.node.mjs` (flies 135 times into the walls, under both arches, and straight at them).
 
-COSTTABLE
+| What Cleftmoor costs at noon on "Best looking" | Draw calls | Triangles |
+| --- | --- | --- |
+| At the rim, 560 m up, looking across | 7 | 28,000 |
+| Inside, 110 m up | 6 | 28,400 |
+| Its trees, near the ledges and the top (as on the other islands) | 1 | 17,220 at most |
+| From further than 9.5 km (the falls and mist from 16 km) | 1 to 3 | 4,232 to 8,800 |
+
+Its rock takes twelve texture reads a pixel (a plain island nine), a layer of mist three; no more than two layers and a fall lie one behind another
+in most views. Its heights add about a third of a second to the start on the build machine, its shadows 20 to 60 ms to each new sky. A sky seen before now
+only changes the light on the meshes instead of building them again.
 
 ## The storm (round 9)
 
@@ -229,4 +238,4 @@ The jet starts at (25600, 38400) heading for the sun: open sea ahead, Harrow 14.
 - `?islands=0` in the page address leaves the sea empty (no meshes, no ground).
 - `game.scenery.look.amb` and `.sun` scale the skylight and sunlight on the land (for tuning; each sky sets them
   from its `landAmb` and `landSun`, both 1 at dusk).
-- "Smoothest" draws the land from every other grid point: about 14,600 triangles instead of 56,300.
+- "Smoothest" draws the land from every other grid point: about 15,700 triangles instead of 60,550 (Cleftmoor from afar included).
