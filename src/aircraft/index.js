@@ -39,8 +39,8 @@ const BORROWED = new Set(['vg31', 'fs17', 'bw52', 'aj8', 'cj3', 'tb12', 'vt70'])
 export const PART_NAMES = ['skin', 'dark', 'canopy', 'frame', 'pilot', 'seat', 'nozzles', 'bores', 'lights'];
 // What can turn a mover. pitch, roll, yaw run from -1 to 1 (stick back, stick right, nose right are +1);
 // sweep, brake, flap, thrust and gear run from 0 to 1 (gear: 0 up and doors shut, 1 down;
-// bay: 0 the weapon bay's doors shut, 1 open).
-export const DRIVE_INPUTS = ['pitch', 'roll', 'yaw', 'sweep', 'brake', 'flap', 'thrust', 'gear', 'bay'];
+// bay: 0 the weapon bay's doors shut, 1 open; hook: 0 up in its slot, 1 trailing; squat: 1 the nose leg pulled down).
+export const DRIVE_INPUTS = ['pitch', 'roll', 'yaw', 'sweep', 'brake', 'flap', 'thrust', 'gear', 'bay', 'hook', 'squat'];
 
 const v3 = p => (p?.isVector3 ? p.clone() : Array.isArray(p) ? new THREE.Vector3(p[0], p[1], p[2]) : null);
 
