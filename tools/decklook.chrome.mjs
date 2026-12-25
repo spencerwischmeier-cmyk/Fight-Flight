@@ -1,6 +1,6 @@
 // The ship on the real page: the catapult's three pictures, the way in, the trap, the replay of it. Pictures: shots/deck-*.jpg.
 // Nothing is waited for: the film and the landing are stepped to where each picture is wanted.
-// usage: node tools/decklook.chrome.mjs [what: cat,trap,wire,replay,land,prove] [sky]
+// usage: node tools/decklook.chrome.mjs [what: film,cat,trap,wire,replay,land,prove] [sky] [picture: smooth or best]
 import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
@@ -20,7 +20,7 @@ try {
   await size(844, 390);
   page.on('pageerror', e => { errors++; console.log('[pageerror]', String(e).slice(0, 400)); });
   page.on('console', m => { if (m.type() === 'error' && !/404|Failed to load/.test(m.text())) { errors++; console.log('[console error]', m.text().slice(0, 300)); } });
-  await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=smooth&nowarm=1&takeoff=1&carrier=1`, { waitUntil: 'load' });
+  await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=${process.argv[4] ?? 'smooth'}&nowarm=1&takeoff=1&carrier=1`, { waitUntil: 'load' });
   await page.waitForFunction('document.body.classList.contains("ready") && window.__game?.landing', { timeout: 100000 });
   console.log('ready', at());
   const draw = (n = 3) => page.evaluate(n => new Promise(r => { let k = 0; const f = () => (++k > n ? r() : requestAnimationFrame(f)); f(); }), n);
@@ -39,12 +39,20 @@ try {
       return L.run && { d: Math.round(L.run.dist), h: +L.run.h.toFixed(1), phase: L.run.phase, wire: L.run.wire, on: L.on };
     };
     if (sky) G.scenery.setHomeSky(sky);
-    G.begin({ mode: 'free' });
   }, sky);
+  if (what.includes('film')) {          // the airfield's take-off film first: its four pictures, and the third again as every other flight has it, from the tower
+    await page.evaluate(() => { const G = window.__game; G.params.delete('carrier'); G.takeoff.take = 0; G.begin({ mode: 'free' }); }); await draw(2);
+    const cuts = await page.evaluate(() => { const P = window.__game.takeoff.plan; return P && [...P.cuts, P.end]; }); check('the take-off film', cuts?.length === 4, JSON.stringify(cuts));
+    for (const [name, t, take] of [['film1', 1.4, 1], ['film2', cuts[0] + 1.5, 1], ['film3', cuts[2] - 1.1, 1], ['film3t', cuts[2] - 1, 2], ['film4', cuts[2] + 1.3, 1]]) {
+      console.log(name, JSON.stringify(await page.evaluate((t, k) => { window.__game.takeoff.take = k; return window.film(t); }, t, take))); await shot(name, 4);
+    }
+    await page.evaluate(() => { const G = window.__game; window.film(99); G.end(); G.params.set('carrier', '1'); }); await new Promise(r => setTimeout(r, 400));
+  }
+  await page.evaluate(() => window.__game.begin({ mode: 'free' }));
   await draw(2);
   const s = await page.evaluate(() => { const G = window.__game, c = G.carrier; return { ship: !!c?.on, film: G.takeoff.on, onShip: !!G.takeoff.plan?.ship, far: c?.on ? Math.round(Math.hypot(c.pos.x - G.flight.pos.x, c.pos.z - G.flight.pos.z)) : -1, calls: G.renderer.info.render.calls }; });
   check('free flight begins on her catapult', s.ship && s.film && s.onShip && s.far < 100, JSON.stringify(s));
-  if (what.includes('cat')) for (const [name, t] of [['cat1', 1.45], ['cat2', 3.1], ['cat3', 4.62], ['cat4', 5.9]]) { console.log(JSON.stringify(await page.evaluate(t => window.film(t), t))); await shot(name, 4); }
+  if (what.includes('cat')) for (const [name, t, take] of [['cat1', 1.2, 1], ['cat2', 2.7, 1], ['cat2b', 3.45, 1], ['cat3', 4.6, 1], ['cat4', 6.6, 1], ['cat4d', 6.7, 2]]) { console.log(JSON.stringify(await page.evaluate((t, k) => { const P = window.__game.takeoff.plan; if (P) P.take = k; return window.film(t); }, t, take))); await shot(name, 4); }
   await page.evaluate(() => window.film(99)); await draw(2);
   const off = await page.evaluate(() => { const G = window.__game, c = G.carrier; return { on: G.takeoff.on, y: Math.round(G.flight.pos.y), v: Math.round(G.flight.speed), far: Math.round(Math.hypot(c.pos.x - G.flight.pos.x, c.pos.z - G.flight.pos.z)), dead: G.combat.player.dead, damage: G.combat.player.damage }; });
   check('and goes on from her bow', !off.on && off.far < 1500 && !off.dead && !off.damage, JSON.stringify(off));
@@ -67,7 +75,7 @@ try {
   if (what.includes('land')) {          // the airfield's, for the replay of it
     await page.evaluate(() => { const G = window.__game; if (!G.started) G.begin({ mode: 'free' }); G.takeoff.skip(); });
     await page.evaluate(() => { const G = window.__game; for (let i = 0; i < 90; i++) { G.replay.tape.tick(1 / 12, G.flight, G.combat); G.flight.update(1 / 12, { x: 0, y: 0.2, yaw: 0, boost: 0, brake: 0 }); } G.landing.offer({ why: 'free', at: 'land' }); G.landing.begin(); });
-    for (const [name, t] of [['land-touch', 0.4], ['land-roll', 4.4]]) { await page.evaluate(t => window.pilot(A => A.phase === 'roll' && A.since > t), t); await shot(name, 4); }
+    for (const [name, t] of [['land-touch', 0.4], ['land-roll', 4.4], ['land-rest', 8]]) { await page.evaluate(t => window.pilot(A => A.phase === 'roll' && A.since > t), t); await shot(name, 4); }
     await page.evaluate(() => window.pilot(() => false)); await draw(3);
   }
   if (what.includes('replay') || what.includes('land')) {
