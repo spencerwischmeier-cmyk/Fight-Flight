@@ -650,10 +650,10 @@ export function install() {
     let tasks = [], ready = 0;                               // ready: 0 nothing, 1 to be seen from afar, 2 all of it
     const plan = () => {
       ready = 0;
-      // (its shadows in eight goes. Which sky it is, is asked as the first of these is done: this may be called in the middle of a change)
+      // (its shadows in sixteen goes. Which sky it is, is asked as the first of these is done: this may be called in the middle of a change)
       tasks = [() => {
         const sh = shadeFor.get(sky), p = skies[sky], az = p.az * Math.PI / 180, tan = Math.tan(p.el * Math.PI / 180), n = (isl.n + 1) ** 2, into = { lit: new Uint8Array(n), open: new Uint8Array(n) };
-        tasks.unshift(...(sh[k] ? [] : [0, 1, 2, 3, 4, 5, 6, 7].map(q => () => { shadeIsland(isl, Math.sin(az), -Math.cos(az), tan, q * 32, q < 7 ? q * 32 + 32 : 1e9, into); if (q === 7) sh[k] = into; })), () => { frost.shade = sh[k]; });
+        tasks.unshift(...(sh[k] ? [] : Array.from({ length: 16 }, (_, q) => () => { shadeIsland(isl, Math.sin(az), -Math.cos(az), tan, q * 16, q < 15 ? q * 16 + 16 : 1e9, into); if (q === 15) sh[k] = into; })), () => { frost.shade = sh[k]; });
       }, () => { remake(frost, frost, 'mid', 3 * (detail || 1)); remake(frost, frost, 'far', 6); ready = 1; }, ...extras.map(f => () => { if (!f.done) { f.done = true; f(); } }), () => { shadeThing(frost.huts, shadeFor.get(sky)); shadeBergs(); },
         ...partTasks(frost), () => { ready = 2; }];
     };
@@ -941,8 +941,16 @@ export function install() {
     return sh;
   };
   let sky = 'dusk', skyMs = 0, shine = 1;
+  let shading = 0;
+  // (as the weather turns in flight: a piece a frame, where all at once it was a frame of 12 ms)
+  const shadeSoon = name => {
+    const sh = shadesOf(name), mine = ++shading, go = f => jobs.push(() => { if (mine === shading) f(); });
+    for (let k = 0; k < items.length; k++) if (!items[k].lazy) items[k].shade = sh[k];
+    if (items.length) go(() => setDetail(detail));
+    go(() => shadeBuilt(sh)); for (const t of [...towns, ...crags]) go(() => shadeTowns(sh, t));
+  };
   const shadeLand = name => {                             // the shadows the hills throw with the sun where that sky has it
-    const sh = shadesOf(name);
+    const sh = shadesOf(name); shading++;
     for (let k = 0; k < items.length; k++) if (!items[k].lazy) items[k].shade = sh[k];      // (the north sees to its own: its plan)
     if (items.length) setDetail(detail);
     shadeBuilt(sh); shadeTowns(sh);
@@ -1046,7 +1054,7 @@ export function install() {
     ready: name => !!late[name] && atmo.kept.has(keyOf(name)) && !!shadeFor.get(keyOf(name))?.every((s, k) => s || items[k]?.lazy) });
   hours.sky(sky);
   const change = makeSkyChange({ atmo, world, skies, storm, setSky, hour: () => hours.here(), prepareSky: name => prepareSky(name, true), now: () => sky, busy: () => jobs.length > 0,
-    clouds: cloudsOf, shade: shadeLand, weather: wake, turned: name => { hours.spent.delete(name); if (sky !== name) { sky = name; mood(); emit('sky:change', name); } },
+    clouds: cloudsOf, shade: shadeSoon, weather: wake, turned: name => { hours.spent.delete(name); if (sky !== name) { sky = name; mood(); emit('sky:change', name); } },
     mirror: (from, to, k) => {
       if (jet.studio) return;
       if (!melt.rt && !(envFor.get(from) && envFor.get(to) && melt.begin(envFor.get(from), envFor.get(to)))) return;

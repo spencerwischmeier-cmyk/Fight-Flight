@@ -1,7 +1,7 @@
 // Does the land cost a hitch when one flies to it? The real scenery.js behind stand-ins for the graphics chip and the jet, flown low over the towns, into the gorge and
 // up to the cold north at 340 m/s, frame by frame. The same flight in several processes one after another, and for every frame the least time any of them took: what other programs
 // do to a frame falls away, what is built or worked out on the way stays. Prints the longest frames and where they came.
-// usage: node tools/roam.node.mjs [src folder] [runs, 3] [sky, dusk]
+// usage: [TURN=storm,noon] node tools/roam.node.mjs [src folder] [runs, 3] [sky, dusk]      (TURN: two changes of weather in flight as well)
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -41,6 +41,8 @@ const fly = (name, s, secs, high) => {
   leg(name, Math.min(Math.round(far / v), secs * 60), k => { const left = far - k * v; cam.position.x += dx / far * v; cam.position.z += dz / far * v; const y = Math.max(high, (G.heightAt(cam.position.x, cam.position.z) ?? 0) + 60); cam.position.y += (y - cam.position.y) * 0.03; to.set(cam.position.x + dx, cam.position.y - 20, cam.position.z + dz); cam.lookAt(to); });
 };
 leg('take-off', 120);
+// (missions turn the weather: asked for at the briefing, as they do, then turned in flight)
+if (process.env.TURN) { const [to1, to2] = process.env.TURN.split(','); game.started = false; for (const n of [to1, to2]) G.prepareSky(n, true); leg('the briefing', 400); game.started = true; for (const n of [to1, to2]) { G.changeSky(n, 20); leg('the weather turns: ' + n, 1500, () => { cam.position.x += 5; }); } }
 for (const [name, kind, high] of [['to the great island', 'mountain', 300], ['to the cliffs', 'cliffs', 300], ['to the gorge', 'gorge', 200], ['to the cold north', 'north', 300], ['to the atoll', 'atoll', 100]]) { const s = isle(kind); if (s) fly(name, s, 200, high); }
 globalThis.slowFrames = slow;
 fs.writeFileSync(OUT, JSON.stringify({ legs, ms: ms.map(x => +x.toFixed(3)) }));

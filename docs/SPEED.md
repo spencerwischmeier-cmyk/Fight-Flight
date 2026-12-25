@@ -84,6 +84,9 @@ A steady 60 with one frame of 30 ms in it is felt as a jerk, and an average neve
 - `tools/spikes.node.mjs`: the worst fight. After its first seconds **no step is over 0.3 ms** (middle 0.1); kills and break-ups are the longest. Nothing to win there.
 - `tools/roam.node.mjs`: low over all the land and up to the cold north. One jerk found and mended: the north was asked for by distance (36 km) but shown by the longer side (31.5 km), so across
   a corner it was made all at once, 18 ms, and four frames of 7 to 9 after it. Now nothing in that flight is over 6 ms.
+  `TURN=storm,noon` turns the weather twice on the way: the first frame of a front was 40 ms (tables of both skies, the wall's towers, the rain's places, and three copies made with
+  `Float32Array.from(table)`, which goes through a million numbers one by one: write `new Float32Array(table)`). They are worked out a piece a frame now, before the front begins (`pieces` in
+  `src/sky-change.js`), and the hills' new shadows are laid a town a frame (`shadeSoon` in `src/scenery.js`; 12 ms before).
 - What a mission brings (a rival's own aircraft 25 ms, the cruiser 14, the submarine 13, the mountain base) was built as it arrived. Now it is built behind the briefing (`bringsWith` in `src/ahead.js`,
   `bringAhead` in `src/main.js`; told by `sound.expect(mission)`, which missions.js says as it puts a briefing up). A new great enemy: give it a generator `ahead()` and name its key in `bringsWith`.
 

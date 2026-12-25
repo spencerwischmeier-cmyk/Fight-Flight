@@ -205,6 +205,7 @@ export class World {
   // The clouds of two skies at once, `a` giving way to `b` along a front (sky-front.js): { cov, top, N, data } maps and their looks as
   // for setClouds, `foul` as in MixedMap. meetAt(k) moves it on; setClouds(b's) ends it. A few rows of the map are worked out and
   // sent to the chip each frame (16 of 512: about 0.2 ms), so the line moves on without a stall.
+  knowMap(map) { ceilingOf(map); }                          // (its one slow question, asked a frame early: sky-change.js)
   meetClouds(a, b, lookA, lookB, front, foul) {
     const w = this.weather, t = this.lastTime ?? 0, oa = blown(lookA.drift ?? 0, t, {}), ob = blown(lookB.drift ?? 0, t, {}), wind = this.field.uWind.value;
     const rx = Math.round(near(oa.x - ob.x) / 128), rz = Math.round(near(oa.z - ob.z) / 128);
