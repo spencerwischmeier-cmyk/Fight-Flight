@@ -8,6 +8,7 @@
 // aircraft is drawn exactly as before.
 //   prepareHurt(jet)      a millisecond or so of that work a call; true when all is ready
 //   wearHurt(jet, stage)  0 whole, 1 to 3 (hurtStage(damage) says which)
+//   showHurt(...)         both of them, called by the jet every frame (src/jet.js), so a replay and the photo mode show it too
 import * as THREE from 'three';
 import { HURT_SPOTS } from './hurt-spots.js';
 
@@ -326,4 +327,17 @@ export function wearHurt(jet, stage) {
     m.stage = stage;
   }
   e.stage = stage;
+}
+// Every frame, from the jet's own update: `show` in the showroom (always whole there). The cutting waits until a flight has
+// run for a second and a half; if a hit comes sooner it is hurried, and the holes are there a moment later. In a still
+// picture (no time passing) it is done at once.
+export function showHurt(jet, damage, show, dt) {
+  const e = entry(jet), stage = show ? 0 : hurtStage(damage); if (!e) return;
+  if (!e.made) {
+    if (show) return;
+    if (!(dt > 0) || dt > 0.25) { if (!stage) return; wearHurt(jet, stage); return; }
+    e.flown = (e.flown ?? 0) + dt; e.turn = !e.turn;
+    if (stage ? !prepareHurt(jet, 3) : e.flown < 1.5 || e.turn || !prepareHurt(jet, 1)) return;
+  }
+  if (stage !== e.stage) wearHurt(jet, stage);
 }

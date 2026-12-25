@@ -14,6 +14,7 @@ import { gradeFor } from './grade.js';
 import { makePlume, dressPlume, setPlume, Burner, engineOf } from './plume.js';
 import { airframeById } from './airframes.js';
 import { makeSuit, turnHead } from './pilot-suit.js';
+import { showHurt } from './aircraft/hurt.js';
 import { mountAircraft, Inputs, poseMovers, madeUpGear, dropShape, glassPlan, showWicks } from './jet-mount.js';
 
 // The aircraft drawn first, whose plain grey sheet the enemy jets borrow. Nothing below knows any other aircraft
@@ -1361,6 +1362,7 @@ export class Jet {
         if (Math.abs(A.position.getY(4) - this._v.y) > 1e-4 || Math.abs(A.position.getZ(4) - this._v.z) > 1e-4 || Math.abs(A.position.getX(4) - this._v.x) > 1e-4) { A.position.setXYZ(4, this._v.x, this._v.y, this._v.z); A.position.needsUpdate = true; }
       }
     }
+    showHurt(this, game.combat?.player?.damage ?? 0, studio, dt);      // (holes, torn plates, a lost fin tip)
     // the fight's damage shows on the skin (it comes on over a moment; a fresh aircraft is clean at once)
     const hurt = studio ? 0 : Math.min(1, Math.max(0, (game.combat?.player?.damage ?? 0) / 100));
     this.hurt.value = hurt < this.hurt.value ? hurt : Math.min(hurt, this.hurt.value + dt * 1.5);
