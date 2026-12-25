@@ -2452,8 +2452,9 @@ export class Combat {
       if (p.kind === 'wreck' && !p.down) {
         const land = this.ground && p.pos.y < 1500 ? Math.max(0, this.ground(p.pos.x, p.pos.z, p.pos.y)) : 0;
         if (p.pos.y < land + 3) {          // (it has come down: it burns where it lies, and the camera stays on that)
-          p.down = true; p.pos.y = land + 3; p.vel.set(0, 0, 0); this.ribbons.close(p.ribbon); p.ribbon = -1;
-          this.scars.add(p.pos, land, land > 0 ? 17 : 34, 1);
+          const cliff = land - p.pos.y > 18;          // (against the side of a cliff it stops there)
+          p.down = true; if (!cliff) p.pos.y = land + 3; p.vel.set(0, 0, 0); this.ribbons.close(p.ribbon); p.ribbon = -1;
+          if (!cliff) this.scars.add(p.pos, land, land > 0 ? 17 : 34, 1);
           if (land <= 0) { waterColumn(this, p.pos, 1.3); this.emit('splash', p.pos, 1); } else for (let j = 0; j < 7; j++) this._spawn(j < 4 ? 'dust' : 'clod', p.pos, rnd(30), 12 + Math.random() * 26, rnd(30), 1.8 + Math.random(), j < 4 ? 5 : 1.2, j < 4 ? 20 : 0.8);
           continue;
         }

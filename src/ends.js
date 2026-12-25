@@ -16,7 +16,7 @@ import { withFar } from './effects.js';
 
 export const HULKS = 6, PARTS = 4, NOSE = 0, RIGHT = 1, LEFT = 2, TAIL = 3;
 export const ENDS = ['', 'dive', 'roll', 'wing', 'parts', 'ball', 'skip'];
-const G0 = 9.81, SEA_LOW = 320;          // below this over the sea it may come down on the water in one piece (m)
+const G0 = 9.81, CLIFF = 18, SEA_LOW = 320;          // below this over the sea it may come down on the water in one piece (m)
 const CUT = { fighter: 0.8, ace: 0.8, heavy: 3, drone: 0.9, jammer: 3.6, gunship: 2.4, transport: 4.6 };          // where the body snaps (m behind the middle)
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), rnd = (k = 1) => (Math.random() * 2 - 1) * k, ease = (dt, r) => 1 - Math.exp(-dt * r);
 const big = e => clamp(e.size, 0.6, 1.8);
@@ -303,12 +303,12 @@ export class Ends {
   }
   // It meets the sea or the land.
   crash(e, land) {
-    const C = this.C, w = big(e), sea = land <= 0;
-    e.fall = 0; C.trails.close(e.trail); e.trail = -1; e.trailLv = 0; e.pos.y = land + 5;
+    const C = this.C, w = big(e), sea = land <= 0, cliff = land - e.pos.y > CLIFF;          // (into the side of a cliff: it goes off there, not on the top)
+    e.fall = 0; C.trails.close(e.trail); e.trail = -1; e.trailLv = 0; if (!cliff) e.pos.y = land + 5;
     if (e.hulk) { for (const p of e.hulk.pieces) if (!p.loose) this._gone(p); this.letGo(e); }
     C.groundBlast(e.pos, 1.15 * w, sea); C.emit('breakup', e, true);
     for (let i = 0; i < e.k.pieces - 1; i++) C._throw(e, i, true);
-    C.scars.add(e.pos, land, (sea ? 34 : 17) * w, 1);
+    if (!cliff) C.scars.add(e.pos, land, (sea ? 34 : 17) * w, 1);
   }
   // Down on the water. endN: how often it has touched (10: ploughing in, 20: going under). Returns false when it is over.
   _skip(e, dt, land, w) {
@@ -361,7 +361,7 @@ export class Ends {
   }
   again(e, low) {
     const C = this.C, land = C.ground ? Math.max(0, C.ground(e.pos.x, e.pos.z)) : 0;
-    if (low) { if (e.hulk) { for (const p of e.hulk.pieces) if (!p.loose) this._gone(p); this.letGo(e); } C.scars.add(e.pos, land, (land > 0 ? 17 : 34) * big(e), 1); }
+    if (low) { if (e.hulk) { for (const p of e.hulk.pieces) if (!p.loose) this._gone(p); this.letGo(e); } if (land - e.pos.y < CLIFF) C.scars.add(e.pos, land, (land > 0 ? 17 : 34) * big(e), 1); }
     else if (this.take(e)) { if (e.end === 'ball') { this._gone(e.hulk.pieces[NOSE]); this._gone(e.hulk.pieces[e.endSide > 0 ? RIGHT : LEFT]); } this.apart(e, e.end === 'ball' ? 34 : 15, e.end === 'ball'); }
     e.end = '';
   }
@@ -388,7 +388,7 @@ export class Ends {
         p.age += dt; p.vel.y -= G0 * 1.35 * dt; p.vel.multiplyScalar(Math.exp(-p.drag * dt)); p.pos.addScaledVector(p.vel, dt);
         p.quat.premultiply(_q.setFromAxisAngle(p.axis, p.rate * dt));
         const land = G && p.pos.y < 1500 ? Math.max(0, G(p.pos.x, p.pos.z)) : 0;
-        if (p.pos.y < land + 1) { p.pos.y = land + 1; this._lands(h, i, p, land); continue; }
+        if (p.pos.y < land + 1) { const cliff = land - p.pos.y > CLIFF; if (!cliff) p.pos.y = land + 1; this._lands(h, i, p, land, cliff); continue; }
         if (p.age > 34) { this._gone(p); continue; }
         left++;
         if (p.ribbon >= 0) C.trails.feed(p.ribbon, _a.copy(h.shape.hot[i]).sub(h.shape.mids[i]).applyQuaternion(p.quat).add(p.pos), C.now, 0.08, 2);
@@ -396,7 +396,7 @@ export class Ends {
       if (!left && !h.of) h.on = false;
     }
   }
-  _lands(h, i, p, land) {
+  _lands(h, i, p, land, cliff) {
     const C = this.C, k = h.w * (i === RIGHT || i === LEFT ? 0.6 : 0.8), near = p.pos.distanceToSquared(C.player.pos) < 36e6;
     this._gone(p);
     if (land <= 0) {
@@ -404,7 +404,7 @@ export class Ends {
       C.scars.add(p.pos, 0, (i === TAIL ? 24 : 13) * h.w, p.fire && i === TAIL ? 0.7 : 0, i === TAIL && p.fire ? 60 : 13);
     } else {
       for (let n = 0; n < (near ? 6 : 3); n++) C._spawn(n < 4 ? 'dust' : 'clod', p.pos, rnd(26) * k, 8 + Math.random() * 22, rnd(26) * k, 1.6 + Math.random() * 1.4, 3 * k, (n < 4 ? 15 : 0.8) * k);
-      if (p.fire) { C._spawn('boil', p.pos, 0, 9, 0, 1.3, 3 * k, 13 * k); C.scars.add(p.pos, land, 8 * h.w, i === TAIL ? 0.8 : 0.4, 60); }
+      if (p.fire) { C._spawn('boil', p.pos, 0, 9, 0, 1.3, 3 * k, 13 * k); if (!cliff) C.scars.add(p.pos, land, 8 * h.w, i === TAIL ? 0.8 : 0.4, 60); }
     }
   }
 

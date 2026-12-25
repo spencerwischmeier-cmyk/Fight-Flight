@@ -725,6 +725,9 @@ News `'splash'` (where, how big).
 
 **For the replay**: tape.js keeps `ends.code(e)` in the byte that holds the burner of a living jet; replay.js calls `ends.mirror` and `ends.again`.
 
+**The player's own end**: `_hurt` sends up water or earth if it happens near the surface; the wreck the camera watches (`playerWreck`, a puff) stops where it
+comes down (`down`) and burns there. Anything that goes into the side of a cliff (`CLIFF`: the ground there is 18 m or more above it) goes off where it strikes, with no crater.
+
 **Garbage**: every missile is a `class Missile`, every puff a `class Puff`: a new field goes in there. `_spawn` looks for a free puff from where it left off.
 
 Tests: `node tools/weaponendtest.node.mjs [show]`. Staged pictures: `tools/weaponendshots.mjs [names]`. Without a browser: `node tools/weaponfirelook.mjs && python3 -I

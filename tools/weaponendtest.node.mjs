@@ -97,6 +97,10 @@ for (const [where, G] of [['sea', null], ['land', land]]) {          // ---- the
   const s = c.scars.items.find(x => x.on && x.fire === 1);
   check(`the player's own wreck comes down on the ${where}, lies there for the camera and leaves a fire`, w.alive && w.down && low > -1 && w.vel.length() === 0 && !!s && s.land === !!G && F.count('splash') === (G ? 0 : 1), `${low.toFixed(1)} m, ${s?.size}`);
 }
+{ // ---- into a wall
+  const wall = (x, z) => (z < 18600 ? 900 : 5), F = down('dive', 420, 'fighter', wall, 5); let where = null; F.c.onEvent = (n, a, b) => { if (n === 'breakup' && b) where = a.pos.clone(); }; F.step(12);
+  check('one that goes into the side of a cliff goes off there, and leaves no crater on the top', !!where && where.y < 420 && where.z < 18605 && !F.c.scars.items.some(s => s.on && s.pos.y > 800), where ? `${where.y.toFixed(0)} m up` : 'never');
+}
 { // ---- on what floats and what stands (hits-surface.js)
   const F = fight(land), c = F.c; F.flight.pos.set(20000, 700, 20000); const kinds = () => { const k = {}; for (const p of c.parts) if (p.alive) k[p.kind] = (k[p.kind] ?? 0) + 1; return k; }, wipe = () => { for (const p of c.parts) p.alive = false; for (const b of c.bits) b.alive = false; };
   const [g] = c.spawnSites([{ kind: 'gun', x: 20100, z: 18900 }]); wipe(); c.ends.struck.copy(g.pos); c.ends.struckAt = c.now; c._hitEnemy(g, 30, 'missile'); let k = kinds();
