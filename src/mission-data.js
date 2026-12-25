@@ -497,7 +497,7 @@ export const MISSIONS = [
     lives: 4, par: 480, ranks: { S: 12200, A: 10300, B: 6900, easy: { S: 10100, A: 9500, B: 7800 }, hard: { S: 14800, A: 10400, B: 7500 } },
     goal: { island: 'Harrow', reach: 2600 },
     start: { at: { x: 12000, y: 2500, z: -33200, toward: { x: 14500, z: -19700 } } },
-    fort: { x: 7200, z: -19700, y: 2250, deep: 700, dive: 30, seen: 4600, speed: 80, soft: { turret: 0.75, launcher: 0.7, engine: 0.65, core: 0.6 }, route: [{ x: 9800, z: -17200 }, { x: 4600, z: -17600 }, { x: 4400, z: -22200 }, { x: 9600, z: -22400 }] },
+    fort: { x: 7200, z: -19700, y: 2250, deep: 700, dive: 30, seen: 4600, speed: 80, soft: { turret: 0.58, launcher: 0.55, engine: 0.48, core: 0.48 }, route: [{ x: 9800, z: -17200 }, { x: 4600, z: -17600 }, { x: 4400, z: -22200 }, { x: 9600, z: -22400 }] },
     calls: { win: 'm10Win' },
     phases: [
       {
