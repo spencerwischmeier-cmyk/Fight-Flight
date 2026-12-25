@@ -61,7 +61,7 @@ export function worksMaterial(far, life, lights) {
 }
 
 // A searchlight's beam: a cone from its lamp down -Z, brightest at the lamp and along its middle, gone at its end
-function beamMesh(far) {
+export function beamMesh(far, n = BEAMS) {
   const N = 14, pos = [], idx = [];
   for (let k = 0; k <= N; k++) { const a = k / N * Math.PI * 2; for (const t of [0.004, 0.25, 1]) pos.push(Math.cos(a) * t, Math.sin(a) * t, -t); }
   for (let k = 0; k < N; k++) for (let j = 0; j < 2; j++) { const p = k * 3 + j; idx.push(p, p + 1, p + 4, p, p + 4, p + 3); }
@@ -84,7 +84,7 @@ function beamMesh(far) {
         float a = pow(vEdge, 3.4) * (0.03 + 0.4 * pow(1.0 - vAlong, 6.0)) * smoothstep(1.0, 0.3, vAlong) * smoothstep(4.0, 60.0, vDist);
         gl_FragColor = vec4(vec3(1.0, 0.93, 0.78) * a * uStrong * (1.0 - cloudInFront(vDist)), 1.0);
       }`,
-  }), BEAMS);
+  }), n);
   m.count = 0; m.frustumCulled = false; m.visible = false; m.renderOrder = 6; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   return m;
 }
@@ -123,8 +123,9 @@ export class HideoutMeshes {
       const i = this.gate.count++; this.gate.setMatrixAt(i, _m.compose(_p.set(s * MOUTH.w, torn ? -7 : 0, -1), _q.setFromEuler(_e), _s).premultiply(_n)); this.gate.instanceColor.array.fill(torn ? 0.2 : 1, i * 3, i * 3 + 3);
     }
   }
-  beam(x, y, z, turn, tilt) { if (this.beams.count >= BEAMS) return; this.beams.setMatrixAt(this.beams.count++, _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(tilt, turn, 0)), _bs)); }
+  beam(x, y, z, turn, tilt) { layBeam(this.beams, x, y, z, turn, tilt); }
   finish() { for (const m of this.all) { m.visible = m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } } }
 }
 const _bs = new THREE.Vector3(BEAM.wide, BEAM.wide, BEAM.long);
 export { SHIP };
+export function layBeam(mesh, x, y, z, turn, tilt) { if (mesh.count < mesh.instanceMatrix.count) mesh.setMatrixAt(mesh.count++, _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(tilt, turn, 0)), _bs)); }

@@ -21,6 +21,9 @@ const PAINT = {
   jammer: { top: [0.27, 0.33, 0.27], bot: [0.47, 0.51, 0.46], radome: [0.13, 0.14, 0.13], trim: [0.58, 0.55, 0.40], disc: [0.10, 0.11, 0.105] },
   gunship: { top: [0.37, 0.29, 0.20], bot: [0.46, 0.42, 0.35], radome: [0.20, 0.17, 0.13], trim: [0.24, 0.20, 0.15], armour: [0.155, 0.15, 0.145] },
   transport: { top: [0.50, 0.54, 0.58], bot: [0.70, 0.72, 0.74], radome: [0.22, 0.23, 0.25], trim: [0.72, 0.42, 0.10] },
+  winged: { top: [0.035, 0.075, 0.085], bot: [0.42, 0.45, 0.45], radome: [0.03, 0.05, 0.055], trim: [0.50, 0.16, 0.04] },
+  heli: { top: [0.17, 0.165, 0.115], bot: [0.27, 0.265, 0.21], radome: [0.075, 0.075, 0.07], trim: [0.10, 0.10, 0.085], glass: [0.035, 0.05, 0.055] },
+  lifter: { top: [0.235, 0.20, 0.135], bot: [0.33, 0.30, 0.235], radome: [0.09, 0.08, 0.065], trim: [0.13, 0.115, 0.09], glass: [0.035, 0.05, 0.055] },
 };
 // top colour over the back, belly colour underneath, a soft edge along the sides
 const tone = (top, bot) => (k, n) => mix(bot, top, Math.min(1, Math.max(0, (Math.sin(k / n * Math.PI * 2) + 0.25) / 0.5)));
@@ -424,10 +427,79 @@ function transport(far) {
   return { parts, scale: 1, anchors: { nozzles, nozzleRadius: 0.45, wingtips: tips.map(t => vec(t)), finTop: vec([0, 2.2, 17.0]), finTops: [vec(vt), vec([-vt[0], vt[1], vt[2]])] } };
 }
 
-const MAKERS = { fighter: far => fighter(far, false), ace: far => fighter(far, true), heavy, drone, jammer, gunship, transport };
+// ---- round 12: what the submarine sends (src/winged.js): a small unmanned aircraft with a warhead. Straight wings half way
+// along a round body, an intake under its belly, three fins; sea-dark on top, so that it is hard to see from above.
+function winged(far) {
+  const C = PAINT.winged, body = tone(C.top, C.bot), n = far ? 6 : 16, parts = [];
+  const F = [[-6.0, 0.34, 0.34, 0.34, 0], [-5.2, 0.62, 0.62, 0.62, 0], [-3.9, 0.78, 0.78, 0.78, 0], [2.6, 0.78, 0.78, 0.78, 0], [4.8, 0.62, 0.62, 0.62, 0.02], [6.2, 0.42, 0.42, 0.42, 0.04]];
+  parts.push(hull(far ? full([F[1], F[3], F[5]]) : rowsOf(F, false, 2), n, body, far, { nose: [0, -0.02, -6.7], nozzle: 0.7, bands: [[-99, C.radome], [-3.9, body], [2.6, C.trim], [3.3, body]] }));
+  parts.push(hull(far ? full([[-0.4, 0.5, 0.42, 0.3, -0.95], [3.6, 0.3, 0.3, 0.2, -0.7]]) : rowsOf([[-0.9, 0.52, 0.42, 0.34, -1.0, 2.6], [0.8, 0.55, 0.46, 0.36, -0.95, 2.6], [3.4, 0.3, 0.3, 0.2, -0.65]], false, 2), far ? 5 : 12, body, far, { mouth: 0.6 }));
+  const W = [[0, -1.5, 0.9, 0.24], [4.6, -0.9, 0.75, 0.1]], wo = [0.6, 0.15];
+  parts.push(...both(wo, 1, W, C.top, C.bot, far));
+  const V = [[0, 4.0, 6.1, 0.18], [1.75, 5.0, 6.3, 0.08]];
+  parts.push(panel([0, 0.35], 90, V, C.top, C.top, far, 1), ...both([0.35, -0.1], -28, V, C.top, C.bot, far));
+  const tips = [tipOf(wo, 1, W), tipOf(wo, 1, W, -1)];
+  return { parts, scale: 1, anchors: { nozzles: [vec([0, 0.04, 6.2])], nozzleRadius: 0.34, wingtips: tips.map(t => vec(t)) } };
+}
+// ---- two helicopters (src/heli.js flies them; their rotors are drawn by src/foe-moving.js). The slim one: two seats one behind the
+// other under stepped flat panes, stub wings that carry rocket drums, a chin gun, and a fan shut inside its tail fin.
+function heli(far) {
+  const C = PAINT.heli, body = tone(C.top, C.bot), n = far ? 6 : 18, parts = [];
+  const F = [[-6.1, 0.3, 0.3, 0.3, -0.55], [-5.2, 0.5, 0.5, 0.55, -0.45, 2.4], [-3.4, 0.62, 0.8, 0.85, -0.25, 2.6], [-1.2, 0.72, 1.15, 0.95, -0.05, 2.7], [1.4, 0.74, 1.2, 0.9, 0.05, 2.6], [3.4, 0.5, 0.75, 0.55, 0.35, 2.3], [6.2, 0.28, 0.36, 0.3, 0.6], [9.2, 0.2, 0.26, 0.24, 0.85]];
+  parts.push(hull(rowsOf(F, far, 2), n, body, far, { nose: [0, -0.62, -6.6], tail: [0, 0.9, 9.6], bands: [[-99, C.radome], [-5.4, body]] }));
+  // the canopy: two steps of flat panes
+  for (const [z0, z1, y, h, w] of [[-4.7, -3.0, 0.0, 0.72, 0.5], [-3.1, -0.9, 0.35, 0.92, 0.56]]) parts.push(hull(far ? full([[z0 + 0.5, w * 0.9, h * 0.8, 0.4, y, 3], [z1, w, h, 0.4, y, 3]]) : full([[z0, w * 0.75, h * 0.25, 0.4, y, 3.4], [z0 + 0.75, w * 0.98, h * 0.92, 0.4, y, 3.4], [z1 - 0.2, w, h, 0.4, y, 3.4], [z1, w * 0.96, h * 0.9, 0.4, y, 3.4]]), far ? 5 : 12, C.glass, far));
+  // engines either side of the mast, the mast itself, their pipes turned up and out
+  for (const s of [1, -1]) parts.push(hull(far ? full([[-1.0, 0.42, 0.42, 0.4, 1.05], [2.2, 0.36, 0.36, 0.3, 1.05]]) : rowsOf([[-1.3, 0.36, 0.36, 0.36, 1.05, 2.4], [-0.4, 0.46, 0.46, 0.42, 1.05, 2.6], [1.6, 0.44, 0.42, 0.4, 1.05, 2.6], [2.5, 0.32, 0.32, 0.3, 1.12]], false, 2), far ? 5 : 12, body, far, { x: s * 0.86, mouth: 0.5, nozzle: 0.45, bands: [[-99, C.trim], [-0.4, body], [1.9, METAL]] }));
+  parts.push(hull(far ? full([[-0.8, 0.3, 0.3, 0.3, 1.5], [1.2, 0.26, 0.26, 0.26, 1.5]]) : rowsOf([[-1.1, 0.26, 0.2, 0.3, 1.45, 2.4], [0, 0.4, 0.42, 0.3, 1.5, 2.4], [1.6, 0.22, 0.2, 0.3, 1.45, 2.4]], false, 2), far ? 5 : 10, C.trim, far));
+  const wo = [0.6, -0.1], W = [[0, -0.6, 0.9, 0.24], [2.3, -0.3, 0.75, 0.16]];
+  parts.push(...both(wo, -8, W, C.top, C.bot, far));
+  for (const s of [1, -1]) for (const [x, y, r] of far ? [[1.9, -0.72, 0.34]] : [[1.5, -0.62, 0.3], [2.35, -0.72, 0.3]]) parts.push(hull(full([[-1.15, r * 0.94, r * 0.94, r * 0.94, y], [-1.0, r, r, r, y], [0.9, r, r, r, y], [1.05, r * 0.7, r * 0.7, r * 0.7, y]]), far ? 5 : 12, C.trim, far, { x: s * x, mouth: 0.22 }));
+  // the tail: a tall fin with the ring of a fan in it, a small plane across
+  const V = [[0, 7.6, 9.9, 0.34], [1.2, 8.1, 10.2, 0.4], [2.6, 9.1, 10.7, 0.2]];
+  parts.push(panel([0, 0.5], 90, V, C.top, C.top, far, 1), ...both([0.15, 0.75], 0, [[0, 6.4, 7.4, 0.16], [1.7, 6.7, 7.5, 0.1]], C.top, C.bot, far));
+  if (!far) {
+    for (const s of [1, -1]) parts.push(hull(full([[-0.16, 0.3, 0.3, 0.3, 0], [0, 0.72, 0.72, 0.72, 0]]).map(r => r), 14, DARK, true));
+    for (let k = parts.length - 2, s = 1; k < parts.length; k++, s = -1) { const P = parts[k]; for (let i = 0; i < P.p.length; i += 3) { const [x, y, z] = [P.p[i], P.p[i + 1], P.p[i + 2]]; P.p[i] = s * (0.24 + (z < 0 ? 0 : 0)) + z * 0.05; P.p[i + 1] = y + 1.55; P.p[i + 2] = x + 9.15; } }
+    // the chin gun, wheels on short legs, a sight on its nose
+    parts.push(hull(full([[-0.5, 0.26, 0.2, 0.26, -1.25], [0.3, 0.32, 0.25, 0.3, -1.25]]).map(r => [r[0] - 3.6, ...r.slice(1)]), 10, C.trim, false), hull([[-6.0, 0.05, 0.05, 0.05, -1.36], [-4.0, 0.08, 0.08, 0.08, -1.32]], 6, DARK, true), hull(full([[-5.9, 0.2, 0.2, 0.2, -1.05], [-5.4, 0.26, 0.26, 0.26, -1.05]]), 8, C.radome, false));
+    for (const s of [1, -1]) parts.push(hull(full([[-2.0, 0.06, 0.24, 0.24, -1.55], [-1.6, 0.12, 0.36, 0.36, -1.55], [-1.2, 0.06, 0.24, 0.24, -1.55]]), 10, DARK, false, { x: s * 1.0 }), panel([0.5, -0.6], -58, [[0, -1.8, -1.4, 0.14], [1.0, -1.75, -1.45, 0.1]], C.trim, C.trim, false, s));
+  }
+  return { parts, scale: 1, anchors: { nozzles: [vec([0.95, 1.2, 2.6]), vec([-0.95, 1.2, 2.6])], nozzleRadius: 0.16, wingtips: [vec([2.9, -0.45, 0.2]), vec([-2.9, -0.45, 0.2])], finTop: vec([0, 3.1, 10.2]), rockets: [[1.9, -0.7, -1.4], [-1.9, -0.7, -1.4]], gun: [0, -1.36, -6.0] } };
+}
+// The fat one, a carrier: a deep belly with a ramp, and two rotors side by side out on braced arms, an engine under each.
+function lifter(far) {
+  const C = PAINT.lifter, body = tone(C.top, C.bot), n = far ? 7 : 20, parts = [];
+  const F = [[-8.0, 0.8, 0.7, 0.7, -0.5], [-7.0, 1.4, 1.35, 1.3, -0.25, 2.5], [-5.2, 1.75, 1.8, 1.7, 0, 2.9], [4.0, 1.8, 1.85, 1.75, 0, 3], [6.6, 1.35, 1.5, 0.9, 0.35, 2.6], [10.4, 0.5, 0.7, 0.4, 1.15, 2.2]];
+  parts.push(hull(rowsOf(F, far, 2), n, body, far, { nose: [0, -0.6, -8.5], tail: [0, 1.3, 11.0], bands: [[-99, body], [6.6, C.trim], [7.4, body]] }));
+  parts.push(hull(far ? full([[-7.4, 1.0, 0.7, 0.3, 0.55], [-5.4, 1.3, 0.75, 0.3, 1.25]]) : full([[-8.0, 0.75, 0.3, 0.45, 0.15, 3], [-7.3, 1.22, 0.62, 0.5, 0.45, 3.2], [-6.2, 1.5, 0.74, 0.6, 1.04, 3.2], [-5.0, 1.42, 0.5, 0.5, 1.56, 3]]), far ? 6 : 14, C.glass, far));
+  const wo = [1.5, 1.35], W = [[0, -1.7, 1.5, 0.6], [6.9, -0.9, 1.1, 0.42]];
+  parts.push(...both(wo, 4, W, C.top, C.bot, far));
+  for (const s of [1, -1]) {
+    if (!far) parts.push(panel([1.6, -1.1], 24, [[0, -0.5, 0.5, 0.2], [6.5, -0.3, 0.35, 0.16]], C.trim, C.trim, false, s));          // (the brace under the arm)
+    parts.push(hull(far ? full([[-2.2, 0.75, 0.75, 0.7, 1.75], [2.6, 0.5, 0.5, 0.5, 1.8]]) : rowsOf([[-2.6, 0.6, 0.6, 0.6, 1.7, 2.4], [-1.4, 0.85, 0.85, 0.8, 1.7, 2.6], [1.4, 0.8, 0.85, 0.75, 1.7, 2.6], [3.0, 0.45, 0.45, 0.45, 1.8]], false, 2), far ? 5 : 14, body, far, { x: s * 8.3, mouth: 0.7, nozzle: 0.7, bands: [[-99, C.trim], [-1.4, body], [2.2, METAL]] }));
+    parts.push(hull(full([[-0.6, 0.5, 1.1, 0.7, 2.3], [0.6, 0.5, 1.1, 0.7, 2.3]]), far ? 5 : 10, C.trim, true, { x: s * 8.3 }));
+    parts.push(panel([0.4, 1.5], 62, [[0, 7.6, 10.8, 0.4], [3.9, 9.4, 11.4, 0.2]], C.top, C.bot, far, s));
+    if (!far) { for (const z of [-5.4, 2.6]) parts.push(hull(full([[z - 0.6, 0.1, 0.3, 0.3, -2.05], [z, 0.2, 0.55, 0.55, -2.05], [z + 0.6, 0.1, 0.3, 0.3, -2.05]]), 10, DARK, false, { x: s * 1.55 }));
+      for (let k = 0; k < 5; k++) parts.push(hull(full([[-3.6 + k * 1.5, 0.2, 0.24, 0.24, 0.35], [-3.0 + k * 1.5, 0.2, 0.24, 0.24, 0.35]]), 8, C.glass, true, { x: s * 1.63 })); }
+  }
+  return { parts, scale: 1, anchors: { nozzles: [vec([8.3, 1.8, 3.0]), vec([-8.3, 1.8, 3.0])], nozzleRadius: 0.22, wingtips: [vec([9.2, 1.7, 0]), vec([-9.2, 1.7, 0])], finTop: vec([0, 4.6, 11.0]) } };
+}
+// Where their rotors turn: [x, y, z, radius]
+export const ROTORS = { heli: [[0, 2.05, 0.1, 7.4]], lifter: [[8.3, 3.5, 0, 7.9], [-8.3, 3.5, 0, 7.9]] };
+// A turning rotor, 1 m in radius: a faint disc with five darker blurs of blades in it, a pale ring where the tips go, and a hub. (RGBA corners.)
+export function buildRotor(blades = 5) {
+  const pos = [], col = [], idx = [], N = blades * 6, R = [0.05, 0.5, 0.93, 0.965, 1], A = [0.6, 0.2, 0.14, 0.15, 0];
+  for (let k = 0; k < N; k++) for (let r = 0; r < R.length; r++) { const a = k / N * Math.PI * 2, on = k % 6 === 0 ? 1 : k % 6 === 1 ? 0.4 : 0, rim = r === 3; pos.push(Math.cos(a) * R[r], 0.05 * R[r] * R[r], Math.sin(a) * R[r]); const c = rim ? 0.34 : 0.03; col.push(c, c, c * 0.92, r === 4 ? 0 : A[r] + on * 0.62 * (rim ? 0.3 : 1)); }
+  for (let k = 0; k < N; k++) for (let r = 0; r + 1 < R.length; r++) { const a = k * R.length + r, b = ((k + 1) % N) * R.length + r; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 4)); g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+
+const MAKERS = { fighter: far => fighter(far, false), ace: far => fighter(far, true), heavy, drone, jammer, gunship, transport, winged, heli, lifter };
 // (a mesh of each is made at the start and draws nothing until one is sent up; the transport flies for the friends' side)
-export const ENEMY_KINDS = ['fighter', 'ace', 'heavy', 'drone', 'jammer', 'gunship', 'transport'];
-export const ENEMY_LIMITS = { fighter: [4000, 300], ace: [4000, 300], heavy: [6000, 400], drone: [1500, 150], jammer: [6000, 450], gunship: [6000, 550], transport: [6000, 550] };      // triangles: close, far
+export const ENEMY_KINDS = ['fighter', 'ace', 'heavy', 'drone', 'jammer', 'gunship', 'transport', 'winged', 'heli', 'lifter'];
+export const ENEMY_LIMITS = { fighter: [4000, 300], ace: [4000, 300], heavy: [6000, 400], drone: [1500, 150], jammer: [6000, 450], gunship: [6000, 550], transport: [6000, 550], winged: [1500, 150], heli: [4000, 450], lifter: [4500, 500] };      // triangles: close, far
 
 // One merged mesh for a kind of enemy: far = false the close-up shape, true the far-off one.
 // bare: without the parts that turn by themselves (the gunship's turrets, the jammer's disc: buildMoving has those).

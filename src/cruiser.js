@@ -8,7 +8,8 @@
 import * as THREE from 'three';
 import { game } from './game.js';
 import { Fortress, FORT } from './fortress.js';
-import { CRUISER, PARTS, CORE, LAMPS, solid } from './cruiser-shape.js';
+import { Searchlights } from './searchlight.js';
+import { CRUISER, PARTS, CORE, LAMPS, SEARCH, solid } from './cruiser-shape.js';
 import { CruiserMeshes } from './cruiser-look.js';
 
 const DEG = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), rnd = (k = 1) => (Math.random() * 2 - 1) * k, wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -49,14 +50,14 @@ export const IRONWAKE = {
 const _a = new THREE.Vector3(), _c = new THREE.Vector3(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _one = new THREE.Vector3(1, 1, 1), _low = new THREE.Vector3();
 
 export class Cruiser extends Fortress {
-  constructor(combat, far, many, slots) { super(combat, far, many, slots, IRONWAKE); this.sway = 0; }
+  constructor(combat, far, many, slots, S = IRONWAKE) { super(combat, far, many, slots, S); this.sway = 0; if (S === IRONWAKE) { this.lamps = new Searchlights(combat, SEARCH.length, 0.6); this.lampAt = SEARCH.map(() => new THREE.Vector3()); } }          // (S: the submarine is one of these too)
   _say(key, wait, pri) { const said = 'cr' + key.slice(2), l = this.S.lines[key]; if (!l || this.silent || (l[0] === 'wing' && !(this.C.friendsUp > 0))) return; try { game.sound?.say?.(said, { who: l[0], text: l[1], pri: pri ?? 5, wait: wait ?? 0.5, ttl: 7, every: 60 }); } catch (e) { /* only words */ } }
   *ahead() { yield* this.look.ahead(); }
 
   // Send it in. o: x, z; heading (degrees); route: [{ x, z }, ...] sailed in turn (loop: false: once, then 'cruiser:arrive');
   // speed (m/s, 15); calm; opens; radio: false. By itself it is put on open water ahead of the jet.
   send(o = {}) {
-    this.look.build();
+    this.look.build(); this.lamps?.begin();
     const P = this.C.player, spot = o.x != null ? o : this._water();
     super.send({ speed: CRUISE, ...o, x: spot.x, z: spot.z, heading: o.heading ?? spot.heading, y: 0 });
     this.pos.y = 0; this.height = 0; this.list = 0; this.helm = null; this.leans = null; this.route.forEach(p => { p.y = 0; });
@@ -77,10 +78,17 @@ export class Cruiser extends Fortress {
 
   // In free flight its shapes are built in the lull after the wave before its own, a step at a time, not as it arrives
   update(dt) {
-    if (this.busy) { super.update(dt); return; }
+    if (this.busy) { super.update(dt); this._search(dt); return; }
     if (this.look.built || !this.C.enabled || (this.C.wave + 1) % WAVE || (this.stepT = (this.stepT ?? 0) - dt) > 0) return;
     this.stepT = 0.5; (this.job ??= this.look.ahead()).next();
   }
+  // Its two searchlights, after dark: they sweep out to each side, and stay on a jet they come across
+  _search(dt) {
+    const S = this.lamps; S.burning = this.up && this.hot && this.count('engine') > 0 && S.dark();          // (no engine room, no light)
+    if (S.burning && this.dist < 6000) for (let i = 0; i < SEARCH.length; i++) S.step(i, this.world(SEARCH[i], this.lampAt[i], 0), this.heading + (i ? -1 : 1) * (Math.PI / 2 + 0.9 * Math.sin(this.age * 0.33 + i * 2)), 0.14 + 0.12 * Math.sin(this.age * 0.27 + i), dt); else for (const l of S.lamps) l.on = l.near = false;
+    S.end(dt);
+  }
+  stops(t) { if (this.lamps?.burning) for (let i = 0; i < SEARCH.length; i++) if (this.lamps.struck(i, this.lampAt[i], t)) return true; return super.stops(t); }
   due(wave) { return wave % WAVE === 0 || (wave === 1 && game.params?.get?.('cruiser') === '1'); }
 
   _fly(dt) {
@@ -130,6 +138,7 @@ export class Cruiser extends Fortress {
     if (this.up) this.look.lights.value = this.lit = (this.C.lights ?? true) ? 1 : 0.2;
     this.near = camera.position.distanceTo(this.pos) < NEAR;
     this.look.draw(this.halves, { near: this.near, aim: this.aim, dish: this.dish, open: this.open });
+    this.look.search(this.lampAt, this.lamps.lamps, this.lamps.burning && this.dist < 6000);
     this.look.foam(this.pos.x, this.pos.z, this.heading, this.phase === 'falling' && this.fallT > 9 ? 0 : this.speed);
   }
   glow(S, cam, now) {
@@ -139,6 +148,7 @@ export class Cruiser extends Fortress {
     if (up && d < 9000 && this.count('engine') && (now - (this.sootT ?? -1) > 0.35 || now < this.sootT)) { this.sootT = now; this.world([rnd(7), 48, 34], _a, 0); this.C._spawn('smoke', _a, this.vel.x * 0.4 + rnd(2), 7, this.vel.z * 0.4 + rnd(2), 3.4, 6, 30); }
     if (this.phase === 'open') { const c = PARTS[CORE], k = 0.75 + 0.25 * Math.sin(now * 6); this.world([0, c.at[1] + 1, c.at[2]], _a, 0); S.add(_a, Math.max(8 * k + 3, d * 0.003), 12 * k, 4.4 * k, 1.2 * k, 0, 0, 0); }
     if (!up) { this.world([0, 18, PARTS[CORE].at[2]], _a, 0); if (_a.y > 0) S.add(_a, 13 + 2 * Math.sin(now * 19), 11, 3, 0.4, 0.4, Math.floor(now * 13), 1, 0.16); return; }
+    if (this.lamps.burning && d < 6000) for (let i = 0; i < SEARCH.length; i++) { const L = this.lamps.lamps[i]; if (L.out) continue; _c.subVectors(cam, this.lampAt[i]); const face = clamp((-Math.sin(L.h) * _c.x - Math.cos(L.h) * _c.z) / Math.max(d, 1), 0, 1) ** 6; S.add(this.lampAt[i], 1.8 + 4 * face, 2.6 + 8 * face, 2.4 + 7.4 * face, 2 + 6 * face, 0, 0, 0); }
     if (this.lit > 0.5 && d < 14000) {
       const z = Math.max(1, d * 0.0011);
       S.add(this.world(LAMPS.right, _a, 0), z, 0.6, 7, 1.6, 0, 0, 0); S.add(this.world(LAMPS.left, _a, 0), z, 8, 0.7, 0.5, 0, 0, 0); S.add(this.world(LAMPS.top, _a, 0), z * 1.4, 9, 8.4, 7, 0, 0, 0); S.add(this.world(LAMPS.tail, _a, 0), z, 7, 6.6, 5.6, 0, 0, 0);

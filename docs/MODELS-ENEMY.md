@@ -1,6 +1,8 @@
 # Enemy aircraft and missile models
 
-New in round 11, last of all: **the Underquay** (a hideout), **the Ironwake** (a cruiser), and **what turns by itself**.
+New in round 12, last of all: **the Hollowtide** (a submarine) and its **winged missiles**, **helicopters**, and **searchlights that matter**.
+
+New in round 11, before them: **the Underquay** (a hideout), **the Ironwake** (a cruiser), and **what turns by itself**.
 
 New in round 10: **the cockpits rebuilt** ("Round 10: a cockpit worth sitting in"), **jammer, gunship and transport**, and **enemies' moving
 surfaces**, all at the end. New in round 9, before them: **the Nightwharf** (the flying fortress, with how to build a mission round it), **friends close
@@ -444,7 +446,7 @@ Files: `src/hideout-shape.js` (shapes, `layout(gorge, ground)`: where everything
   and `L.line` (`{ x, z, heading }`; the arm to fly, its last point nearest the gates) for markers.
 - News: `'hideout'` (the hideout), `'hideout:gates'` (true: opening; false: shutting), `'hideout:down'` (the ship is gone: count the win here).
 - The bridge hangs 97 m up between towers 380 m apart; under 90 m there is room to fly below it. It and the dock are solid to the jet, the dock to rounds
-  and missiles too. The searchlights are for show: one that crosses the jet stays on it, and nothing else comes of it.
+  and missiles too. After dark its guns aim by its four searchlights, which can be shot out: see round 12.
 - Cost: six draw calls near by, besides those the sites always had (dock, gates, nests near and far, bridge, beams), three from far off; 4,654 triangles for the dock, 2,732 the bridge,
   1,000 a nest inside 1,500 m, 700 a gate; no textures; 0.005 ms of script a frame. About 50 ms to build and place the first time: a briefing can
   do it ahead with `game.ahead?.want('hideout', () => combat.hideout.ahead())`.
@@ -471,3 +473,55 @@ The gunship's four turrets follow what it shoots at, each in its own arc (`GUNSH
 jammer's disc turns; so do the fans of a friendly transport. One instanced mesh each, drawn only beside a close shape: one more draw call while there is one.
 `buildEnemyShape(kind, false, true)` is the close shape without them, `buildMoving('turret' | 'disc' | 'fan')` the parts. Check `node tools/foemovingtest.node.mjs`.
 With a jammer up the cockpit's radar shows a wedge of noise on its bearing, and those it hides come and go (`drawScope` in `src/cockpit.js`).
+
+## Round 12: the Hollowtide, a missile submarine
+
+`src/submarine-shape.js`, `submarine-look.js`, `submarine.js`; check `node tools/submarinetest.node.mjs [easy|normal|hard]` (shape, every state, whole fights flown).
+The fight is the great ships' again: `Submarine` is a `Cruiser` with a list of its own (`HOLLOWTIDE`) and four states, `sub.st`: `'deep'`, `'rise'` (7 s), `'top'`, `'dive'` (8 s).
+
+- 190 m long. Seven parts: two deck guns (1 point each), the tower (2: without it the guns shoot wide), the stern (2: it can hardly steer), three missile
+  wells (3 each, to be hit **only while their doors stand open**). Eight points gone and its back breaks: down for good in 20 s. Under the water nothing of it can be locked or hit.
+- Up, it opens its wells after 2.5 s, sends one missile every 4.6 s, leaves the doors open 15 s more, and dives. Two parts lost in one visit and it dives at once.
+  It comes up again 1.5 to 2.4 km off, 16 to 34 s later. **After its last salvo it cannot dive**: it stays up with its wells open until it is sunk, so a mission never waits for it.
+- `combat.spawnSubmarine(o)` returns `combat.submarine`; everything in `o` may be left out:
+
+| in `o` | what it does | if left out |
+|---|---|---|
+| `target` | what it fires at: `{ x, z, y }`, or anything with a `pos` that moves (a ship: they follow it), or a list of ships (one each in turn) | the nearest harbour town |
+| `salvos`, `each` | how many salvos, how many missiles in one | 3; and 2, 3 or 4 by level |
+| `after` | seconds before it first comes up | 6 |
+| `x`, `z`, `heading` | where it first comes up | open water about 6 km ahead |
+| `radio: false` | Sundial and its captain say nothing of their own | they speak (`SUB_LINES`) |
+
+- `combat.submarine`: `up`, `under`, `busy`, `health` (1 to 0), `salvos` left, `spent`, `parts` (what can be hit now), `left[i]`, `pos`, `dist`, `fired`.
+- News: `'sub'` (sent), `'sub:up'` (the submarine; every time), `'sub:fire'` (the missile, how many of the salvo are left, the submarine), `'sub:dive'` (`{ sub, hurt, salvos, health }`),
+  `'sub:part'` (`{ kind: 'gun' | 'tower' | 'stern' | 'door', left, health, by }`), `'sub:phase'` (`{ phase: 'falling' }`: **count the win here**), `'sub:down'` 20 s later. 600 credits.
+- Free flight: wave 7 and every fourteenth after; `?submarine=1` sends it first. Build it in a briefing: `game.ahead?.want('submarine', () => combat.submarine.ahead())`.
+- Cost: 5 to 7 draw calls near by, 4 far off, 1 while it is under; 5,358 triangles with guns and doors near, 316 far. The boat uses the Nightwharf's shader; the dark shape under
+  the water and the helicopters' rotors share one small new one (`veilMesh`), built on the title screen. No textures. 0.009 ms of script a frame.
+- **Built in steps**: `hullSteps()` (six) and the cruiser's `cruiserSteps()` (eight) are generators that `ahead()` walks through, one step a frame; `buildSubHull()` and
+  `buildCruiserHull()` run them to the end. Put a `yield` between the parts of anything new. `merge` (`src/fortress-shape.js`) works out the normals itself.
+
+**Winged missiles** (`src/winged.js`, `kind: 'winged'`): 698 km/h, 50 m over sea or land, straight at the target, dark on top; 45 armour, 150 points; they never dodge or shoot.
+They are jets to everything that counts jets (`combat.alive`, `'kill'`, boxes, locks). News `'winged:near'` (it, metres left: at 6.5 km), `'winged:hit'` (it, how many still fly: one got through; `it.wing.to` is the ship it was sent at, if it was one),
+`'winged:down'` (it, how many still fly, the friend who did it). One without the boat: `combat.spawnWinged({ x, z, y }, target)`. The pool of jets holds 16 in all.
+
+## Round 12: helicopters (`src/heli.js`)
+
+Two shapes, two kinds: `'heli'`, slim, one rotor, rockets and a chin gun, 60 armour; `'lifter'`, a fat unarmed carrier with two rotors side by side, 110. Check `node tools/helitest.node.mjs`.
+`combat.spawn(n, { kind: 'heli', bearing, distance })` works as for any kind; better is `combat.spawnHelis(o)`, which returns them:
+
+- `n` (2 slim ones), `lifters` (0), `x`, `z` (else over the nearest low land ahead), `goal: { x, z }` (a carrier that gets there is `'through'`), `path: [{ x, z }, ...]` (flown round and
+  round) or `path: 'gorge'` (up and down the arm of Cleftmoor's gorge, between its walls), `around: ship` (they circle it as it sails), `high` (62 m over what is under them), `hold`, `armed: false`, `stay` (seconds until they may leave).
+- They hover, turn on the spot to face a jet inside 4.6 km, slide out of its nose, pop up to 95 m to fire six rockets (4 easy, 8 hard), which fly straight and are never a lock on the player.
+  A missile sent at one makes it drop to 20 m and throw two flares.
+- **Hard to lock near the ground**: under 130 m a lock takes 2.5 times as long and only starts inside 3.3 km (`shy` in the kind's record). The gun brings one down in 0.4 s.
+- News `'heli:rockets'`, `'heli:down'` besides the usual `'kill'`. Free flight: two or three with waves 4, 9, 12, 14, 17, 19 ... (`heliDue`: never a great ship's wave) when low land lies ahead.
+- Cost: one draw call a kind near and one far, one for all rotors; 2,596 and 2,072 triangles near, 308 and 200 far; 0.011 ms of script a frame for six.
+- **A kind that flies itself** has `own(C, e, dt)` in its record (`addKind` in `src/foe-kinds.js`); `shy` and `lost` beside it. What it remembers goes in `e.wing`.
+
+## Round 12: searchlights that matter (`src/searchlight.js`)
+
+The hideout's four and the cruiser's two burn after dark (dusk, night, storm). A jet caught in a beam is shot at 38% closer by the guns that stand with it; with lamps burning but not on it, 15% wider than
+by day; with every lamp shot out, 60% wider. A lamp goes out to one round of the gun within 7 m. By day nothing changes. News `'light'` (true, false) and `'light:out'` (how many are left).
+Check `node tools/searchlighttest.node.mjs`. The cruiser's beams are one more draw call, at night only.

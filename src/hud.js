@@ -658,7 +658,7 @@ export class Hud {
     if (B) this._blip(B, AMBER, 2.2, false, 'base');
     if (M) for (let i = 0; i < M.length; i++) this._blip(M[i], AMBER, 2.2, false, 'mark');
     for (const e of game.enemies) {
-      if (!e.alive || (e.fort && e !== game.target && e !== game.fortress?.mark && e !== game.cruiser?.mark)) continue;
+      if (!e.alive || (e.fort && e !== game.target && e !== game.fortress?.mark && e !== game.cruiser?.mark && e !== game.submarine?.mark)) continue;
       const isT = e === game.target;
       this._blip(e.pos, isT ? (game.locked ? RED : AMBER) : INK, 2.4, isT, e.site ? (SITE_MARKS[e.kind] ?? 'site') : e.ship ? 'ship' : e.kind, e);
     }

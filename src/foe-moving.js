@@ -3,15 +3,16 @@
 // those near enough to be in their close shape: one more draw call while there is one, none otherwise. combat.js lays
 // them out with the jets and starts a gunship's rounds from the barrels that are drawn.
 import * as THREE from 'three';
-import { GUNSHIP_TURRETS, DISC_AT, FANS_AT, buildMoving } from './enemy-shapes.js';
+import { GUNSHIP_TURRETS, DISC_AT, FANS_AT, ROTORS, buildMoving, buildRotor } from './enemy-shapes.js';
+import { veilMesh } from './submarine-look.js';
 
 const DEG = Math.PI / 180, clamp = (x, a, b) => (x < a ? a : x > b ? b : x), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const SLEW = 1.9, OUT = 2.5, REACH = 3800;          // how fast a turret turns (radians a second); its barrels' length for its size; past this from the player it goes for its other prey (m)
 const _q = new THREE.Quaternion(), _i = new THREE.Quaternion(), _t = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _v = new THREE.Vector3(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4();
 
 export class MovingParts {
-  constructor(many) { this.turret = many(buildMoving('turret'), 16); this.disc = many(buildMoving('disc'), 4); this.fan = many(buildMoving('fan'), 16); }
-  get meshes() { return [this.turret, this.disc, this.fan]; }
+  constructor(many, far = {}) { this.rotor = veilMesh(buildRotor(), 24, far); this.turret = many(buildMoving('turret'), 16); this.disc = many(buildMoving('disc'), 4); this.fan = many(buildMoving('fan'), 16); }
+  get meshes() { return [this.turret, this.disc, this.fan, this.rotor]; }
   _put(mesh, e, at, turn, scale, shade) {
     if (mesh.count >= mesh.instanceMatrix.count) return;
     const i = mesh.count++; mesh.setMatrixAt(i, _m.compose(_p.set(at[0], at[1], at[2]).applyQuaternion(e.quat).add(e.pos), turn, _s.setScalar(scale))); mesh.instanceColor.array.fill(shade, i * 3, i * 3 + 3);
@@ -38,6 +39,11 @@ export class MovingParts {
     if (e.kind === 'jammer') { if (e.alive) e.discAt = now * 1.1; this._put(this.disc, e, DISC_AT, _t.copy(e.quat).multiply(_q.setFromEuler(_e.set(0, e.discAt ?? 0, 0))), 1, shade); return; }
     const A = this.aim(e, now, P);
     for (let k = 0; k < GUNSHIP_TURRETS.length; k++) { const T = GUNSHIP_TURRETS[k]; this._put(this.turret, e, T.at, _t.copy(e.quat).multiply(_q.setFromEuler(_e.set(A[k][1], A[k][0], 0))), T.r, shade); }
+  }
+  // a helicopter's rotors, near and far: a blur that turns, leaning a little the way it goes. (Shot down, it has lost them.)
+  rotors(e, now) {
+    const R = ROTORS[e.kind]; if (!R || !e.alive) return;
+    for (let k = 0; k < R.length; k++) { const r = R[k]; this._put(this.rotor, e, r, _t.copy(e.quat).multiply(_q.setFromEuler(_e.set(-0.03, (k ? -1 : 1) * (now * 9.4 + e.orbit), 0))), r[3], 1); }
   }
   // the fans of a transport on the friends' side
   fans(f, now) { const a = f.alive ? (f.fanAt = now * 23) : f.fanAt ?? 0; for (let k = 0; k < 4; k++) this._put(this.fan, f, FANS_AT[k], _t.copy(f.quat).multiply(_q.setFromEuler(_e.set(0, 0, a + k))), 1, 1); }

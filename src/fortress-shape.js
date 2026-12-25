@@ -138,8 +138,20 @@ function merge(list) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('aTag', new THREE.BufferAttribute(tg, 2));
   g.setIndex(new THREE.BufferAttribute(idx, 1));
-  g.computeVertexNormals(); g.computeBoundingSphere();
+  g.setAttribute('normal', new THREE.BufferAttribute(normals(pos, idx), 3)); g.computeBoundingSphere();
   return g;
+}
+// What computeVertexNormals gives, straight from the numbers: a great ship is built while somebody flies, and this was half the wait
+function normals(p, idx) {
+  const n = new Float32Array(p.length);
+  for (let t = 0; t < idx.length; t += 3) {
+    const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3, bx = p[b], by = p[b + 1], bz = p[b + 2];
+    const ux = p[c] - bx, uy = p[c + 1] - by, uz = p[c + 2] - bz, wx = p[a] - bx, wy = p[a + 1] - by, wz = p[a + 2] - bz;
+    const x = uy * wz - uz * wy, y = uz * wx - ux * wz, z = ux * wy - uy * wx;
+    n[a] += x; n[a + 1] += y; n[a + 2] += z; n[b] += x; n[b + 1] += y; n[b + 2] += z; n[c] += x; n[c + 1] += y; n[c + 2] += z;
+  }
+  for (let i = 0; i < n.length; i += 3) { const l = Math.sqrt(n[i] * n[i] + n[i + 1] * n[i + 1] + n[i + 2] * n[i + 2]) || 1; n[i] /= l; n[i + 1] /= l; n[i + 2] /= l; }
+  return n;
 }
 
 // A row of windows along the hull's side, following its skin; a third of them dark

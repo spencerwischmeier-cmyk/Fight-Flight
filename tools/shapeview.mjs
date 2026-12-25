@@ -2,7 +2,7 @@
 // is for the enemy's ships and works.  node tools/shapeview.mjs <out.png> <views> '<js>' [cols] [w] [h] [night]
 //   views: "x,y,z;x,y,z;fov|..." (from; at); js: gives [[geometry, x, y, z, turn], ...], with S (every export of the shape files) and THREE in hand
 import fs from 'fs'; import zlib from 'zlib'; import * as THREE from 'three';
-const S = {}; for (const f of ['fortress-shape', 'hideout-shape', 'cruiser-shape', 'enemy-shapes']) try { Object.assign(S, await import(`../src/${f}.js`)); } catch (e) { if (e.code !== 'ERR_MODULE_NOT_FOUND') throw e; }
+const S = {}; for (const f of ['fortress-shape', 'hideout-shape', 'cruiser-shape', 'submarine-shape', 'enemy-shapes']) try { Object.assign(S, await import(`../src/${f}.js`)); } catch (e) { if (e.code !== 'ERR_MODULE_NOT_FOUND') throw e; }
 const [, , out, views, js, COLS = '2', WW = '640', HH = '400', night] = process.argv, list = new Function('S', 'THREE', `return ${js}`)(S, THREE), V = views.split('|').map(v => { const [a, b, f] = v.split(';'); return [a.split(',').map(Number), b.split(',').map(Number), +f]; });
 const cols = +COLS, W = +WW, H = +HH, rows = Math.ceil(V.length / cols), png = Buffer.alloc((W * cols * 3 + 1) * H * rows), sun = new THREE.Vector3(-0.45, 0.6, -0.65).normalize(), Q = 2;
 V.forEach(([from, at, fov], i) => {
