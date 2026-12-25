@@ -9,6 +9,8 @@ import { buildAircraft } from './aircraft/index.js';
 const Y = DECK.y, GLOSS = 1, GLASS = 2, LIT = 3, TYRE = 4, NET = 5, SHUTTLE = 6, BARE = 7, SKIN = 9, CLOTH = 100, THIN = 200;
 const GREY = [0.215, 0.235, 0.25], PALE = [0.29, 0.31, 0.32], LEAD = [0.105, 0.112, 0.12], DARK = [0.035, 0.037, 0.04], WHITE = [0.55, 0.55, 0.52], YELLOW = [0.58, 0.36, 0.02], RED = [0.42, 0.03, 0.02], BLACK = [0.014, 0.014, 0.015], STEEL = [0.30, 0.30, 0.30], ORANGE = [0.6, 0.17, 0.02], OLIVE = [0.13, 0.15, 0.075], RUBBER = [0.018, 0.018, 0.019], WARM = [1, 0.62, 0.28], PANE = [0.02, 0.03, 0.034];
 
+const short = a => { const o = new Int16Array(a.length); for (let i = 0; i < a.length; i++) o[i] = Math.round(a[i] * 2000); return o; };
+
 export class Kit {
   constructor() { this.pos = []; this.nor = []; this.col = []; this.idx = []; this.more = []; this.plan = []; this.on = null; this.at(); }
   // stand at a point of the ship, turned by `a` (as a heading: the thing's own front is toward -z)
@@ -51,11 +53,12 @@ export class Kit {
     for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[i + 1]; this.bar(p, [p[0], p[1] + h, p[2]], r, col, 0, 3); if (q) for (const y of rails) this.bar([p[0], p[1] + y, p[2]], [q[0], q[1] + y, q[2]], r * 0.8, col, 0, 3); }
     return this;
   }
-  done() {
+  done() { const it = this.finish(); let q = it.next(); while (!q.done) q = it.next(); return q.value; }
+  *finish() {
     const g = new THREE.BufferGeometry(), n = this.pos.length / 3, N = new Int8Array(n * 4), C = new Uint8Array(n * 4);
-    for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) { N[i * 4 + k] = Math.round(127 * this.nor[i * 3 + k]); C[i * 4 + k] = Math.round(255 * Math.sqrt(Math.min(1, this.col[i * 4 + k]))); } C[i * 4 + 3] = this.col[i * 4 + 3]; }
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.pos), 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('aCol', new THREE.BufferAttribute(C, 4, true));
-    if (!this.more.length) g.setAttribute('aPlan', new THREE.BufferAttribute(Int16Array.from(this.plan, v => Math.round(v * 2000)), 2, true));          // (where on its aircraft a corner is: 16.4 m to the full scale)
+    for (let i = 0; i < n; i++) { if (i % 12000 === 11999) yield; for (let k = 0; k < 3; k++) { N[i * 4 + k] = Math.round(127 * this.nor[i * 3 + k]); C[i * 4 + k] = Math.round(255 * Math.sqrt(Math.min(1, this.col[i * 4 + k]))); } C[i * 4 + 3] = this.col[i * 4 + 3]; }
+    yield; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.pos), 3)); yield; g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('aCol', new THREE.BufferAttribute(C, 4, true));
+    if (!this.more.length) g.setAttribute('aPlan', new THREE.BufferAttribute(short(this.plan), 2, true));          // (where on its aircraft a corner is: 16.4 m to the full scale)
     if (this.more.length) g.setAttribute('aLimb', new THREE.BufferAttribute(new Float32Array(this.more), 4));
     g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(this.idx) : new Uint16Array(this.idx), 1)); return g;
   }
@@ -223,7 +226,7 @@ export function* deckSteps(ids = ['sf26', 'vg31']) {
   const folded = []; for (const [id, fold] of [[ids[0], 3.0], [ids[1], 3.0]]) { try { folded.push(outline(id, fold)); } catch (e) { console.error(e); } yield; }
   for (let i = 0; i < HERE.length && folded.length; i++) { const [x, z, turn, dy] = HERE[i]; yield* aircraft(K, folded[i % 4 === 3 ? folded.length - 1 : 0], x, z, turn, dy, i, i % 4 === 3); }
   yield;
-  return K.done();
+  return yield* K.finish();
 }
 
 // the deck itself, as one sheet a finger's breadth over the ship's own: `aEdge` is how far a point is from the port and starboard edge
