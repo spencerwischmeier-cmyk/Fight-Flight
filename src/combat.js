@@ -1891,8 +1891,9 @@ export class Combat {
     e.hp -= damage; e.hitT = this.now + 0.14;
     if (e.hp > 0 && !e.ship && how !== 'beam') { burst(this, e, 0.8); scrap(this, e, e.pos, 1.6); }          // (it lives, and leaves some of itself behind)
     else if (e.ship && !e.fort && how !== 'beam') steelHit(this, e, this.now === this.ends.struckAt ? this.ends.struck : e.pos, how);
-    if (e.hp > 0 && e.pipe < 0 && e.size >= 1.6 && !e.ship && !e.fort && !e.wing && !e.craft && e.hp < e.maxHp * 0.53) this.ends.engineOut(e);
-    if (e.hp <= 0) this._kill(e, how, by); else if (!by) { this.toast('Hit', 'good'); this.emit('enemyHit', e); }
+    if (e.hp > 0 && e.pipe < 0 && e.size >= 1.6 && !e.ship && !e.fort && !e.wing && !e.craft && e.hp < e.maxHp * 0.53) { this.ends.engineOut(e); if (!by) this.toast('Hit: one engine out', 'good'); }
+    else if (e.hp > 0 && !by) this.toast('Hit', 'good');
+    if (e.hp <= 0) this._kill(e, how, by); else if (!by) { this.emit('enemyHit', e); }
   }
 
   // A friend is hit. Under a third of its armour it turns for home; with none left it is shot down, and falls and
@@ -2599,6 +2600,7 @@ export class Combat {
       const e = i < E.length ? E[i] : F[i - E.length];
       if (e.ship || !(e.alive || e.fall > 0)) continue;
       const A = e.anchors ?? enemyAnchors(e.kind), R = A.nozzleRadius, d = e.pos.distanceTo(cam), flick = Math.floor(now * 17) * 0.61 + e.orbit;
+      if (!S.seen(e.pos, A.length ? A.length + 30 : 60)) continue;          // (none of it is in the picture)
       if (!e.alive) {
         this.ends.burns(S, e, d, now);          // (a wreck on its way down)
         continue;
@@ -2645,11 +2647,14 @@ export class Combat {
   // (a flash and its glare are dimmed close to the camera: a hit on the player's own jet goes off beside it, and
   // for a third of a second there was nothing to see but white)
   _drawParts(S, cam, now) {
-    const P = this.parts;
+    // (what is outside the picture is not laid out: more than half of it all in a fight. `far`: the distance squared, `deep`: along the way one looks)
+    const P = this.parts, ex = S.ex, ey = S.ey, ez = S.ez, fx = S.fx, fy = S.fy, fz = S.fz, wide = S.wide, least = S.least;
     for (let i = 0; i < P.length; i++) {
       const p = P[i];
       if (!p.alive) continue;
       const t = p.age / p.life, grow = p.kind === 'flash' ? t : 1 - (1 - t) * (1 - t), size = p.s0 + (p.s1 - p.s0) * grow;
+      const x = p.pos.x - ex, y = p.pos.y - ey, z = p.pos.z - ez, deep = x * fx + y * fy + z * fz, side = deep * wide + size * 1.6 + 30, far = x * x + y * y + z * z;
+      if (side <= 0 || far - deep * deep > side * side) continue;
       let w = size, r = 0, g = 0, b = 0, sm = 0, sd = p.seed, rag = 1, sh = 1;
       if (p.kind === 'flash') { const k = (1 - t) * (1 - t) * clamp(p.pos.distanceTo(cam) / (size * 3), 0.15, 1); r = 34 * k; g = 25 * k; b = 12 * k; rag = 0; }
       else if (p.kind === 'fire') { const k = Math.pow(1 - t, 1.8); r = 10 * k; g = 2.5 * k; b = 0.28 * k; sm = 0.75 * Math.min(1, t * 2.2) * (1 - t * t); sh = 0.16; }
@@ -2676,7 +2681,11 @@ export class Combat {
       else if (p.kind === 'flare') { const k = (1 - t * t) * (0.8 + 0.2 * Math.sin(this.now * 40 + p.seed)); w = Math.max(size, p.pos.distanceTo(cam) * 0.003); r = 38 * k; g = 26 * k; b = 12 * k; rag = 0; }
       else if (p.kind === 'spark') { const k = 1 - t; r = 30 * k; g = 20 * k; b = 8 * k; rag = 0; }
       else if (p.kind === 'wreck') { r = 14; g = 4.6; b = 0.8; sm = 0.3; sh = 0.2; }
-      if (r + sm < 0.03) continue;          // (gone, but for its name: a glare right beside the eye covers the whole picture with nothing)
+      if (r < 0.5) {
+        if (r + sm < 0.03 || size < deep * least) continue;          // (gone, but for its name; or smoke less than two points across)
+        // smoke the eye is about to go into thins out, and what it is inside of is not drawn: each such puff painted the whole picture over
+        if (size > 6 && far < size * size * 1.44) { sm *= (Math.sqrt(far) / size - 0.4) * 1.25; if (sm < 0.02) continue; }
+      } else if (rag === 0 && r < 0.6 && far < size * size) continue;
       S.add(p.pos, w, r, g, b, sm, sd, rag, sh);
       if (p.kind === 'bit') S.streak(p.vel.x * 0.06, p.vel.y * 0.06, p.vel.z * 0.06);
       else if (p.kind === 'wake') S.streak(p.rx, p.ry, p.rz);

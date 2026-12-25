@@ -95,7 +95,7 @@ export class Scars {
   // if it is (its smoke is left behind). Fewer and larger puffs for a fire far off.
   fire(S, x, y, z, k, r, hot, age, seed, tall, cam, now, going = null) {
     const W = this.C.ribbons.wind, d = Math.hypot(x - cam.x, y - cam.y, z - cam.z);
-    if (d > 14000 || hot <= 0) return;
+    if (d > 14000 || hot <= 0 || !S.seen(_a.set(x, y + 90 * tall * k, z), 150 * k + 40)) return;
     const near = d < 3500, flames = near ? 3 : 1, puffs = near ? 6 : d < 8000 ? 4 : 3, wx = W.x * 0.9 - (going?.x ?? 0), wz = W.z * 0.9 - (going?.z ?? 0);
     for (let j = 0; j < flames; j++) {
       const beat = now * (0.8 + 0.13 * j) + j * 0.37 + seed, u = fract(beat), a = j * 2.4 + seed * 6 + Math.floor(beat) * 1.9, o = r * fract(j * 0.618 + seed), h = (1 - u) * Math.min(1, u * 6) * hot;
@@ -108,7 +108,7 @@ export class Scars {
       if (t > age) continue;          // (the column has not got that high yet)
       const w = 7 * j + seed * 9;
       _a.set(x + wx * t + Math.sin(w) * 9 * u * k, y + 4 * k + u * (0.45 + 0.55 * u) * 175 * tall * k, z + wz * t + Math.cos(w * 1.3) * 9 * u * k);
-      S.add(_a, (7 + 26 * u) * k * (near ? 1 : 1.3), 0, 0, 0, 0.96 * Math.min(1, u * 12) * Math.pow(1 - u, 0.85) * Math.min(1, hot * 1.6), seed * 5 + j * 1.7 + now * 0.02, 0.9, 0.05 + 0.15 * u);
+      S.add(_a, (7 + 26 * u) * k * (near ? 1 : 1.3), 0, 0, 0, 0.96 * Math.min(1, u * 12) * Math.pow(1 - u, 0.85) * Math.min(1, hot * 1.6) * (d < 400 ? clamp(Math.hypot(_a.x - cam.x, _a.y - cam.y, _a.z - cam.z) / ((7 + 26 * u) * k) * 1.25 - 0.5, 0, 1) : 1), seed * 5 + j * 1.7 + now * 0.02, 0.9, 0.05 + 0.15 * u);
       const l = 0.62 / puffs; S.streak(wx * every * l, (0.45 + 1.1 * u) * 175 * tall * k * l, wz * every * l);          // (drawn out along the column, so that one runs into the next: round ones showed as a string of balls)
     }
   }

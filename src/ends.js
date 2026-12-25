@@ -133,7 +133,9 @@ function finish(pos, nor, col, part, idx, loops, root, zm) {
 }
 // An aircraft of the player's own kinds, as a friend or a named ace flies it: its far-off shape is not built of closed parts, so it is cut by planes. What
 // sticks out past the root of the wing, and hangs together with the wing or lies along it, goes with the wing; tails and noseplanes stay on the body.
-export function cutCraft(g) {
+export function cutCraft(g) { const run = cuttingCraft(g); for (;;) { const x = run.next(); if (x.done) return x.value; } }
+// (the same a few faces at a time: it stops for breath, and is taken up again in the next frame)
+function* cuttingCraft(g) {
   const P = g.attributes.position.array, N = g.attributes.normal.array, C = g.attributes.color.array, I = g.index?.array, n = P.length / 3, T = (I ? I.length : n) / 3, at = k => (I ? I[k] : k), zm = 0.8;
   let span = 0; for (let i = 0; i < n; i++) span = Math.max(span, Math.abs(P[i * 3]));
   const out = Math.max(0.9, span * 0.3), up = new Int32Array(n), find = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, seen = new Map();
@@ -148,6 +150,7 @@ export function cutCraft(g) {
     const i = at(t * 3 + k), s = Math.sign(P[i * 3]); if (Math.abs(P[i * 3]) <= out) continue;
     for (const j of [at(t * 3 + (k + 1) % 3), at(t * 3 + (k + 2) % 3)]) if (P[j * 3] * s < out) { const u = (P[i * 3] - s * out) / (P[i * 3] - P[j * 3]); box(i, [s * (out + 1e-4), P[i * 3 + 1] + (P[j * 3 + 1] - P[i * 3 + 1]) * u, P[i * 3 + 2] + (P[j * 3 + 2] - P[i * 3 + 2]) * u]); }
   }
+  yield;
   const root = [0, 0, 0], half = [0, 0, 0];
   for (const [part, s] of [[RIGHT, 1], [LEFT, -1]]) {
     const own = [...lots.values()].filter(c => c.lo[0] * s > 0 && c.hi[0] * s > 0), wide = c => c.hi[0] - c.lo[0];
@@ -174,12 +177,14 @@ export function cutCraft(g) {
   const fan = (p, poly) => { if (poly.length < 3) return; const v = poly.map(x => put(p, x)); for (let k = 2; k < v.length; k++) idx.push(v[0], v[k - 1], v[k]); };
   const rim = (p, edge) => { if (edge.length === 2) (loops.get(p) ?? loops.set(p, { p, e: [] }).get(p)).e.push(put(p, edge[0]), put(p, edge[1])); };
   for (let t = 0; t < T; t++) {
+    if (t % 90 === 89) yield;
     let body = [], right = false, left = false;
     for (let k = 0; k < 3; k++) { const i = at(t * 3 + k), o = i * 3; body.push([P[o], P[o + 1], P[o + 2], N[o], N[o + 1], N[o + 2], C[o], C[o + 1], C[o + 2]]); if (Math.abs(P[o]) > out) { const c = lots.get(find(i)); right ||= c.part === RIGHT; left ||= c.part === LEFT; } }
     for (const [wing, s] of [[RIGHT, 1], [LEFT, -1]]) if (wing === RIGHT ? right : left) { const [off, rest, edge] = cut(body, v => v[0] * s - out); fan(wing, off); rim(wing, edge); body = rest; }          // (one face may run from tip to tip)
     if (body.length < 3) continue;
     const [tail, nose, edge] = cut(body, v => v[2] - cutAt(v[0], v[1])); fan(TAIL, tail); fan(NOSE, nose); rim(TAIL, edge); rim(NOSE, edge);
   }
+  yield;
   return finish(pos, nor, col, part, idx, loops, root, zm);
 }
 // For the viewer: a broken jet with its parts pulled `gap` metres apart (modelshot, shapeview: src/ends.js:buildBroken).
@@ -505,7 +510,10 @@ export class Ends {
       }
     }
     for (const m of this.meshes) m.visible = m.geometry.instanceCount > 0 || (warm && m === this.meshes[0]);
-    if (!warm && this.soon.length && laid % 4 === 2) this._ready(this.soon.shift());
+    if (!warm && this.soon.length && laid % 2) {          // (one that is waited for: a millisecond or so every second frame)
+      const m = this.mesh[this.soon[0]], x = m.shape ? null : (m.run ??= cuttingCraft(m.whole)).next();
+      if (!x || x.done) { if (x) m.shape = x.value; m.run = null; this._ready(this.soon.shift()); }
+    }
     if (!warm && this.made < ENEMY_KINDS.length && laid > 20 && laid % 4 === 0) { const kind = ENEMY_KINDS[this.made]; if (laid % 8) { if (!shapes[kind]) wholeShape(kind); } else { this._ready(kind); this.made++; } }
   }
   // The fire on one that is falling (combat.js, _drawJets), d metres from the camera.

@@ -49,7 +49,7 @@ export function withFar(mat, far) {
 // One may be drawn out into a streak instead (round 9: a spark is a line of light, not a dot): see `streak`.
 export class Sprites {
   constructor(max, far, noise) {
-    this.max = max; this.count = 0; this.left = false; this.sees = false; this.ex = this.ey = this.ez = this.fx = this.fy = 0; this.fz = -1; this.wide = 1; this.least = 0;
+    this.max = max; this.count = 0; this.ex = this.ey = this.ez = this.fx = this.fy = 0.5; this.fz = -0.5; this.wide = 1e6; this.least = 1e-9;
     const g = new THREE.InstancedBufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
     g.setIndex([0, 1, 2, 0, 2, 3]);
@@ -100,23 +100,20 @@ export class Sprites {
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 6;
   }
   begin() { this.count = 0; this.streaks = 0; }
-  // Who is looking: from here on a puff that is out of the picture is not laid out, nor smoke that would be less than two points
-  // across in a picture `tall` points high (more than half of all there is in a fight). Without a camera everything is.
+  // Who is looking: so that whoever has many puffs to lay out can ask what is in the picture first (`seen`: a ball, its middle and how far it reaches), and leave out
+  // smoke that would be less than two points across in a picture `tall` points high (`least`, times the distance). Without a camera everything is.
+  // (Asked before `add` and not inside it: a bigger `add` is no longer folded into its callers, and every number handed to it is made into an object: 18 KB a frame.)
   look(camera, tall = 500) {
     const e = camera.matrixWorld.elements, t = Math.tan((camera.fov ?? 60) * Math.PI / 360) / (camera.zoom || 1), a = camera.aspect || 1;
-    this.ex = e[12]; this.ey = e[13]; this.ez = e[14]; this.fx = -e[8]; this.fy = -e[9]; this.fz = -e[10]; this.wide = t * Math.sqrt(1 + a * a); this.least = 2 * t / tall; this.sees = true;
+    this.ex = e[12]; this.ey = e[13]; this.ez = e[14]; this.fx = -e[8]; this.fy = -e[9]; this.fz = -e[10]; this.wide = t * Math.sqrt(1 + a * a); this.least = 2 * t / tall;
+  }
+  seen(p, reach) {          // (inside the cone round the picture's corners)
+    const x = p.x - this.ex, y = p.y - this.ey, z = p.z - this.ez, deep = x * this.fx + y * this.fy + z * this.fz, side = deep * this.wide + reach * 1.6;
+    return side > 0 && x * x + y * y + z * z - deep * deep < side * side;
   }
   // smoke: how much it covers; rag: 0 for a clean glow, 1 for a ragged puff; shade: how pale the smoke is
   add(p, size, r, g, b, smoke, seed, rag, shade = 1) {
-    if (this.sees) {          // (inside the cone round the picture's corners, with room for its size and for a streak's length?)
-      const x = p.x - this.ex, y = p.y - this.ey, z = p.z - this.ez, deep = x * this.fx + y * this.fy + z * this.fz, side = deep * this.wide + size * 1.6 + 30;
-      const far = x * x + y * y + z * z;
-      if (side <= 0 || far - deep * deep > side * side || (r < 0.5 && size < deep * this.least) || (r < 0.02 && g < 0.02 && smoke < 0.02)) { this.left = true; return; }
-      // (smoke the eye is about to go into thins out, and what it is inside of is not drawn: each such puff painted the whole picture over)
-      if (smoke > 0.2 && size > 6 && far < size * size * 1.44) { const k = (Math.sqrt(far) / size - 0.4) * 1.25; if (k <= 0.02) { this.left = true; return; } smoke *= k; r *= k; g *= k; b *= k; }
-      this.left = false;
-    }
-    if (this.count >= this.max) { this.left = true; return; }
+    if (this.count >= this.max) return;
     const i = this.count++;
     this.aPos[i * 4] = p.x; this.aPos[i * 4 + 1] = p.y; this.aPos[i * 4 + 2] = p.z; this.aPos[i * 4 + 3] = size;
     this.aCol[i * 4] = r; this.aCol[i * 4 + 1] = g; this.aCol[i * 4 + 2] = b; this.aCol[i * 4 + 3] = smoke;
@@ -126,7 +123,7 @@ export class Sprites {
   // The puff just added becomes a streak: (x, y, z) is half of it, in metres, along the way it is going.
   streak(x, y, z) {
     const i = this.count - 1;
-    if (i < 0 || this.left) return;          // (it was left out)
+    if (i < 0) return;
     this.aDir[i * 3] = x; this.aDir[i * 3 + 1] = y; this.aDir[i * 3 + 2] = z; this.streaks++;
   }
   finish() {
@@ -243,7 +240,7 @@ export class Ribbons {
       used++; top = k + 1;
       if (r.rest > 0 && r.dirty && !jumped) {
         let out = false;
-        if (view !== null && r.wide > 0) { const x = r.mx - ex, y = r.my - ey, z = r.mz - ez, deep = x * view.fx + y * view.fy + z * view.fz, side = deep * view.wide + r.wide * 1.6 + 60; out = side <= 0 || x * x + y * y + z * z - deep * deep > side * side; }
+        if (view !== null && r.wide > 0) { const x = r.mx - ex, y = r.my - ey, z = r.mz - ez, deep = x * view.fx + y * view.fy + z * view.fz, side = deep * view.wide + r.wide * 1.6 + 90; out = side <= 0 || x * x + y * y + z * z - deep * deep > side * side; }
         if (out || (!r.open && r.rest < 3)) { r.rest--; continue; }
       }
       const P = r.pts, B = r.born, W = r.way, len = r.len, last = len > 0 ? len - 1 : 0, life = r.life, w0 = r.w0, w1 = r.w1, puff = r.puff, from = r.from, shade = r.shade, strength = r.strength;
@@ -261,7 +258,7 @@ export class Ribbons {
         const ax = ty * cz - tz * cy, ay = tz * cx - tx * cz, az = tx * cy - ty * cx;          // across it, as seen
         const old = secs / life, age = old < 1 ? old : 1, l = Math.sqrt(ax * ax + ay * ay + az * az) || 1, cd = Math.sqrt(cx * cx + cy * cy + cz * cz), end = i > last || age >= 1;
         if (cd < near) near = cd;
-        if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py; if (pz < z0) z0 = pz; if (pz > z1) z1 = pz;
+        if ((i & 3) === 0 || i === last) { if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py; if (pz < z0) z0 = pz; if (pz > z1) z1 = pz; }          // (every fourth point is enough to know where it lies)
         const m = (base + i) * 8, o = (base + i) * 6, along = born * 1.7 + k * 0.37;
         let w = 0, alpha = 0;
         if (!end) {
@@ -292,7 +289,7 @@ export class Ribbons {
       }
       r.wrote = i; r.rest = near > 1500 ? 2 : near > 500 ? 1 : 0;
       r.mx = (x0 + x1) / 2; r.my = (y0 + y1) / 2; r.mz = (z0 + z1) / 2; r.wide = Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0) + (z1 - z0) * (z1 - z0)) / 2 + w1;
-      if (view !== null) { const x = r.mx - ex, y = r.my - ey, z = r.mz - ez, deep = x * view.fx + y * view.fy + z * view.fz, side = deep * view.wide + r.wide * 1.6 + 60; if (side <= 0 || x * x + y * y + z * z - deep * deep > side * side) r.rest = r.open ? 3 : 8; else if (r.open) r.rest = 0; } else if (r.open) r.rest = 0;
+      if (view !== null) { const x = r.mx - ex, y = r.my - ey, z = r.mz - ez, deep = x * view.fx + y * view.fy + z * view.fz, side = deep * view.wide + r.wide * 1.6 + 90; if (side <= 0 || x * x + y * y + z * z - deep * deep > side * side) r.rest = r.open ? 3 : 8; else if (r.open) r.rest = 0; } else if (r.open) r.rest = 0;
       r.dirty = true;
       if (!r.open && !any) r.used = false;        // faded right out: back in the pool
     }

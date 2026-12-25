@@ -740,11 +740,15 @@ always was: 0.03 to 0.04 of a screen on average, 0.2 in the worst twentieth of t
 
 | | round 11 | round 12 | round 13 |
 |---|---|---|---|
-| fight at 1900 m, a kill every 2.5 s | 96 / 192 / 269 | 127 / 250 / 386 | 41 / 126 / 178 |
-| low over burning ships | 138 / 236 / 273 | 232 / 385 / 457 | 29 / 69 / 141 |
+| fight at 1900 m, a kill every 2.5 s | 96 / 192 / 269 | 127 / 250 / 386 | 55 / 140 / 189 |
+| low over burning ships | 138 / 236 / 273 | 232 / 385 / 457 | 35 / 78 / 147 |
 
-- `Sprites.look(camera, tall)` (called by `prepare`): `add` leaves out what is outside the picture, smoke under two points across, and glows with no light left in them; `streak` after such an
-  `add` does nothing. So `sprites.count` is what is SEEN: a test that counts puffs must look at them. Smoke the eye flies into thins out and what it is inside of is not drawn.
+- What is outside the picture is not laid out, nor smoke under two points across: `Sprites.look(camera, tall)` (called by `prepare`) says who is looking, `sprites.seen(where, reach)` answers; `_drawParts` asks
+  for every puff (written out there), `_drawJets` once a jet, `scars.fire` once a fire. So `sprites.count` is what is SEEN: a test that counts puffs must look at them. Do not put the question
+  inside `add`: a bigger `add` is no longer folded into its callers, and each number handed to it becomes garbage (18 KB a frame, measured). Smoke the eye flies into thins out and what it is inside of is not drawn.
+- Trails (`Ribbons.rebuild(cam, now, view)`) that lie wholly outside the picture are laid out every fourth frame while something is at their head, every ninth after that.
+- `node --expose-gc --max-semi-space-size=128 tools/weapongarbage.node.mjs src [another src]` times `prepare` for a still scene of 224 puffs, two versions turn about: looking at it the same as before
+  (about 0.1 ms here, both), looking the other way 0.01 ms (0.12 before); 2.3 KB of garbage a frame (2.8).
 - Smoke is drawn out along its way (`streak`) in place of strings of round puffs: a fire's column is 6 (was 10), its flames 3 (5), the fire on a falling jet 3 (7), on a loose part 2 (4), a flare's
   trail half as many (kind `'wake'`: `rx ry rz` is half its length). A long puff is lit as it stands (`vTurn`).
 
@@ -755,6 +759,8 @@ always was: 0.03 to 0.04 of a screen on average, 0.2 in the worst twentieth of t
 
 **The glide bomb**: the circle (`combat.drop`) comes back along the line of flight to what lies nearer than its reach, passes over what a bomb already in the air is enough for, and takes the parts of the
 cruiser and of a submarine that is up (seven tenths of its damage and a third of its splash; never the flying fortress).
+
+**Fair**: on Normal nobody locks on for 3 s after a hit (`FAIR.normal.rest` 4.6 less the lock's 1.6; it was 2.4 s). PILOTS' audit of round 13 found every guided missile within the rules.
 
 **Which weapon for what** (`tools/weaponmatch.node.mjs normal 3`, round 13): seconds to the last kill (presses); of a great ship, how much was gone in 90 seconds; a dash: not done in 90 seconds.
 
