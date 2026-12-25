@@ -422,6 +422,14 @@ the sky's reflection follows the second half way. That is what made the noon whi
   `python3 -I tools/gradelab.py shots/lab1 shots/x.jpg old,new noon-chase,dusk-seat 640`. It does not know the darkening under G.
 - `tools/lookgradetest.node.mjs`: every sky has a grade in bounds, brighter stays brighter, the shaders get every number they ask for.
 
+## Soot on the others (round 13)
+
+`FAR_SOOT` in `src/jet-hurt.js` goes into the close shapes' own paint (`foe-look.js`, `friend-shape.js`): a hole burnt in one wing and streaks behind it from
+12 parts in a hundred of its life gone, the tail black from the pipe forward from 24 (as its smoke comes, `STAGES` in hits.js), a wreck all of it. It rides
+in `aStick` (an enemy's third number; a friend's fourth, with 4 added for an ace), its sign the side it was first hit on (`sootOf`). `scarOf` finds the place from the
+wing badge's. No texture; a whole aircraft asks one question a pixel. The far-off shapes only darken, as before (`_layJets`).
+See it without a browser: `node tools/farsootview.mjs shots/x.png '[["fighter",0.6],["friend sf26",-0.8]]'`; in the real light: `foe`, `friend`, `soot` in `tools/jetlookroom.mjs`.
+
 ## Looking at it
 
 `node tools/skinview.mjs shots/x.png '[["sf26",{"hurt":100},"spot 0"],["cj3",{"frost":1},"front"]]'` (round 13) draws the real shapes with
