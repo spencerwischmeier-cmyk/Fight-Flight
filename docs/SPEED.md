@@ -109,6 +109,16 @@ A steady 60 with one frame of 30 ms in it is felt as a jerk, and an average neve
 - What a mission brings (a rival's own aircraft 25 ms, the cruiser 14, the submarine 13, the mountain base) was built as it arrived. Now it is built behind the briefing (`bringsWith` in `src/ahead.js`,
   `bringAhead` in `src/main.js`; told by `sound.expect(mission)`, which missions.js says as it puts a briefing up). A new great enemy: give it a generator `ahead()` and name its key in `bringsWith`.
 
+## What is made behind the title (`tools/titletime.node.mjs`, round 14)
+
+All that stands round the airfield is made once somebody is near it, a piece at a time (`makeSome` in `scenery.js`): one a frame, and more in the same frame while less than 4 ms
+have gone (2 in flight). By the processor's own time, the least of six runs: before, 175 frames, 20 of them over 8 ms, the longest 27; now 140 frames, 8 over 8 ms (six of those in the
+first quarter of a second), and the sheds, vehicles and people stand after some 50 frames, not 120. A player who presses Fly after three seconds has all of it made. The country
+(trees, walls) goes last. The skies of later hours come from frame 400: 7 to 12 ms a piece when cold. (Halving those pieces makes the passing of time move in bigger steps: `skyhourstest`.)
+
+The airfield itself, `node tools/fieldcost.node.mjs`: round 10 drew 3 to 5 things of 44,000 triangles there; round 13 draws 13 to 16 of 184,000 to 247,000 (grass 52,500, people and
+vehicles 50,400, buildings close to 37,100, trees 18,500, parked aircraft 27,800), 11 of 126,000 from 1.5 km out. Script stays under 0.1 ms.
+
 ## The worst fight's script (`tools/worstfight.node.mjs`, round 12)
 
 Eight fighters, a gunship, a jammer, three friends and the cruiser round one jet, under real cloud: `combat.update` and `combat.prepare`
@@ -252,7 +262,8 @@ uniform (`World.setCost`).
   still 33 ms. A 120 a second screen is held to 60 or better.
 - **The small things first** (round 13): `spare` on each rung, 0 to 3, is `world.spare`, and whoever draws them asks: the last wisps of old smoke and how many puffs may lie over one
   another (`CUT`, `LAID` in `combat.js`; 11, 18 and 28% less smoke to fill), shreds of cloud (`cloud-wake.js`), trees (a tenth fewer at each, the near ones from lower down, none at 3:
-  `trees.js`), how often the passing of time is worked out (`sky-hours.js`: every 5, 9, 13, 17 s). Soot is not on the list: it is four looks a point on one aircraft, and only when hurt.
+  `trees.js`), at the airfield and on the ship the looks a point takes at a photograph on the ground seen slantwise (8, 5, 4, 2: `lookLess` in `base-ground.js`) and the tufts of
+  grass (22% fewer at each: `base-lamps.js`), people from further than 900, 800 or 700 m, how often the passing of time is worked out (`sky-hours.js`: every 5, 9, 13, 17 s). Soot is not on the list: it is four looks a point on one aircraft, and only when hurt.
 - **A screen of 100 beats a second or more** (`Pacer`): the loop draws on every second beat, an even 60. Before, a picture that took 10 ms was shown for one beat and the next for two.
   A 90 one is drawn on every beat.
 - **Kept** as `sft-gov-auto` (`-best`, `-smooth`) once a step has lasted 8 s; the next flight starts there.
