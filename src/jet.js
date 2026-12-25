@@ -87,7 +87,7 @@ function withVeil(mat, shared) {
       // (`day`, see render: how much of the sun and of the sky's light a surface gives back)
       sh.uniforms.uShine = { get value() { return mat.envMapIntensity; } }; sh.uniforms.uDay = mat.userData.day;
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uShine; uniform vec2 uDay; uniform vec3 uGround, uDeck;')
-        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= uDay.x; reflectedLight.directSpecular *= uDay.x; reflectedLight.indirectDiffuse *= uShine * uDay.y; reflectedLight.indirectSpecular *= uShine;\n' + BELOW_LIGHT);
+        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= uDay.x; reflectedLight.directSpecular *= uDay.x; reflectedLight.indirectDiffuse *= uShine * uDay.y; reflectedLight.indirectSpecular *= uShine * (0.5 + 0.5 * uDay.y);\n' + BELOW_LIGHT);
     }
     if (MIRROR_OK) sh.fragmentShader = sh.fragmentShader
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = mirrorUp(normal);')
@@ -196,6 +196,7 @@ export const COATS = {
 const coatOf = era => COATS[era === 'early' ? 'clear' : era === 'classic' ? 'smoke' : 'gold'];
 const GLASS_PARS = /* glsl */`
 uniform vec4 uCoat; uniform vec3 uSunAt, uSunLit;      // uSunAt: toward the sun, in the camera's coordinates
+uniform vec2 uWet; varying vec3 vGlassAt, vGlassAft;    // uWet: how wet (0 to 1), and the time
 vec3 glassSky(vec3 d, float blur) { return textureLod(envMap, envMapRotation * d, blur).rgb; }`;
 const GLASS = /* glsl */`
 {
@@ -206,7 +207,22 @@ const GLASS = /* glsl */`
   vec3 gEye = mirrorUp(normalize(vViewPosition));                          // (in the floor's reflection this and the normal are the real ones)
   float gNdv = saturate(dot(normal, gEye));
   float gEdge = (1.0 - gNdv) * (1.0 - gNdv); gEdge *= gEdge * (1.0 - gNdv);
-  vec3 gAway = reflect(-gEye, normal), gDir = normalize((vec4(gAway, 0.0) * viewMatrix).xyz);
+  // rain: drops running back over the outside, each a little lens that mirrors another bit of sky. Only close up (they fade
+  // before they are two pixels wide) and only when wet: dry glass pays for one comparison
+  vec3 gFace = normal; float gRing = 0.0;
+  if (uWet.x > 0.03) {
+    float seen = clamp(1.6 - 60.0 * length(fwidth(vGlassAt)), 0.0, 1.0), hand = vGlassAt.x < 0.0 ? -1.0 : 1.0;
+    vec2 at = vec2(abs(vGlassAt.x) - vGlassAt.y, vGlassAt.z) * vec2(17.0, 10.0);
+    float lane = floor(at.x), run = fract(sin(lane * 78.233 + hand * 3.7) * 43758.5);
+    at.y -= uWet.y * (0.4 + 2.6 * run * run);
+    float k = fract(sin(dot(vec2(lane + hand * 0.5, floor(at.y)), vec2(12.9898, 4.1414))) * 43758.5), k2 = fract(k * 17.31);
+    vec2 q = (fract(at) - 0.5 - 0.3 * (vec2(k, k2) - 0.5)) / mix(0.09, 0.30, fract(k * 7.3)) * vec2(1.0, 0.75); float d = dot(q, q);
+    if (d < 1.0 && k2 < 0.25 + 0.6 * uWet.x) {
+      vec3 aft = normalize(vGlassAft), across = cross(aft, normal) * hand;
+      gFace = normalize(normal + (across * q.x + aft * q.y) * 0.9 * seen); gRing = smoothstep(0.45, 1.0, d) * seen;
+    }
+  }
+  vec3 gAway = reflect(-gEye, gFace), gDir = normalize((vec4(gAway, 0.0) * viewMatrix).xyz);
   vec3 gPic;
   #ifdef ENVMAP_TYPE_PMREM
     if (uVeilOn > 0.5) {      // out of doors: sky above, sea below, and the line between them where it truly is
@@ -222,11 +238,11 @@ const GLASS = /* glsl */`
   vec3 gGlint = uSunLit * (texture2D(uProbe, vec2(0.5)).r * uVeilOn) * (90.0 * pow(gSun, 6000.0) + 2.2 * pow(gSun, 420.0) + 0.05 * pow(gSun, 24.0));
   vec3 gShine = gMirror * (gPic + gGlint) + reflectedLight.directSpecular * (0.35 - 0.2 * uVeilOn) + totalDiffuse * 0.004;      // (and a breath of dust)
   outgoingLight = mix(gShine, totalDiffuse * 0.12, gFrame);
-  diffuseColor.a = 1.0 - mix(uCoat.a * (1.0 - gEdge) * (0.80 + 0.20 * gNdv), 0.0, gFrame);
+  diffuseColor.a = 1.0 - mix(uCoat.a * (1.0 - gEdge) * (0.80 + 0.20 * gNdv) * (1.0 - 0.35 * gRing), 0.0, gFrame);
 }`;
 // (mist between the eye and the glass: the glass fades out of the picture; what is behind it is already misted)
 const GLASS_VEIL = VEIL_MAIN.replace('gl_FragColor.rgb = mix(cl.rgb / max(1.0 - cl.a, 0.25), gl_FragColor.rgb, tv);', 'gl_FragColor *= tv;');
-const glassLook = () => ({ uCoat: { value: new THREE.Vector4(...COATS.gold.coat, COATS.gold.through) }, uSunAt: { value: new THREE.Vector3(0, 1, 0) }, uSunLit: { value: new THREE.Vector3() } });
+const glassLook = () => ({ uCoat: { value: new THREE.Vector4(...COATS.gold.coat, COATS.gold.through) }, uSunAt: { value: new THREE.Vector3(0, 1, 0) }, uSunLit: { value: new THREE.Vector3() }, uWet: { value: new THREE.Vector2() } });
 function makeGlass(veil, map, look = glassLook()) {
   const m = veil(new THREE.MeshStandardMaterial({
     map, color: 0xffffff, metalness: 0, roughness: 0.05, transparent: true, depthWrite: true,
@@ -240,10 +256,12 @@ function makeGlass(veil, map, look = glassLook()) {
     Object.assign(sh.uniforms, look);
     sh.fragmentShader = sh.fragmentShader.replace(VEIL_MAIN, GLASS_VEIL).replace('#include <opaque_fragment>', GLASS + '\n#include <opaque_fragment>')
       .replace('void main() {', GLASS_PARS + '\nvoid main() {');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGlassAt, vGlassAft;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n vGlassAt = position; vGlassAft = normalMatrix * vec3(0.0, 0.0, 1.0);');
     // (the model viewer has no weather and no floor: it gets a plain "no cloud, full sun")
     if (!sh.uniforms.uVeilOn) sh.fragmentShader = sh.fragmentShader.replace('texture2D(uProbe, vec2(0.5)).r', '1.0').replace('void main() {', 'const float uVeilOn = 1.0; vec3 mirrorUp(vec3 v) { return v; }\nvoid main() {');
   };
-  m.customProgramCacheKey = () => 'veil-glass4-' + (map ? 'framed' : 'clear');
+  m.customProgramCacheKey = () => 'veil-glass5-' + (map ? 'framed' : 'clear');
   return m;
 }
 
@@ -1496,7 +1514,7 @@ export class Jet {
       this.sun.position.copy(focus).addScaledVector(this.atmo.sunDir, 40);
     }
     this.sun.target.position.copy(focus);
-    const G = this.glass.clear.userData.look; G.uSunLit.value.set(e[0], e[1], e[2]); G.uSunAt.value.copy(this.atmo.sunDir); if (camera.matrixWorldInverse) { camera.updateMatrixWorld(); G.uSunAt.value.transformDirection(camera.matrixWorldInverse); }
+    const G = this.glass.clear.userData.look; G.uSunLit.value.set(e[0], e[1], e[2]); G.uWet.value.set(studio ? 0 : this.soak.value, (this.time ?? 0) % 3600); G.uSunAt.value.copy(this.atmo.sunDir); if (camera.matrixWorldInverse) { camera.updateMatrixWorld(); G.uSunAt.value.transformDirection(camera.matrixWorldInverse); }
     for (const t of this.trails) {
       if (studio) break;
       t.rebuild(camera.position);

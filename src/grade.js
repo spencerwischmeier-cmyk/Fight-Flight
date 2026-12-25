@@ -21,9 +21,9 @@ export const GRADES = {
   dusk: { black: 0.04, power: 1.02, s: [0.9, 0.15], sat: 1, shade: [0.92, 0.95, 1.14], light: [1.03, 1, 0.96], bloom: 0.072, from: [1.2, 4] },
   dawn: { black: 0.05, s: [1, 0.5], shade: [0.96, 0.96, 1.09], bloom: 0.072, from: [1.5, 5] },
   noon: { exposure: 0.57, power: 1.04, s: [1, 1], sat: 0.88, shade: [0.97, 1, 1.02], from: [2, 6], day: [0.50, 0.42], others: 0.66 },
-  overcast: { black: 0.05, power: 0.95, s: [1, 0.9], from: [1.5, 5], day: [1, 0.6], others: 0.74 },
+  overcast: { black: 0.05, power: 0.95, s: [1, 0.9], from: [1.5, 5], day: [1, 0.52], others: 0.78 },
   night: { black: 0.015, power: 0.95, s: [0.55, 0.4], others: 1 },
-  storm: { black: 0.055, power: 0.86, s: [0.8, 0.7], day: [1, 0.55], others: 0.78 },
+  storm: { black: 0.055, power: 0.86, s: [0.8, 0.7], day: [1, 0.46], others: 0.8 },
   // the showroom: a dark room with soft lights, so the shade is left open and the lights roll off gently
   studio: { black: 0.012, s: [0.55, 0.45], sat: 1, shade: [0.96, 0.99, 1.06], light: [1.02, 1, 0.98], corner: 0.6 },
 };
