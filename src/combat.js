@@ -566,10 +566,14 @@ export class Combat {
     if (!P.dead) P.damage = Math.max(0, P.damage - 34);
     // now and then there is a convoy on the sea as well
     const convoy = this.convoys && this.wave % CONVOY_EVERY === 2 && this.shipsAlive === 0 && this._convoy().length > 0;
-    const helis = heliWave(this, this.wave); n += helis;          // foes: (two or three helicopters over land that is near) end foes
+    const helis = this.level.id !== 'hard' && this._escortNear() ? 0 : heliWave(this, this.wave); n += helis;          // foes: (two or three helicopters over land that is near) end foes
     this.toast(`Wave ${this.wave}: ${duo || (mix.length === 1 ? n + ' bandits' : waveWords(this.wave))}${convoy ? ' + convoy' : ''}${helis ? ' + helicopters' : ''}`, 'info');       // a mixed wave says what is in it
     this.emit('wave', this.wave, n);
   }
+
+  // An escort of the last convoy still afloat and near? Then no helicopters as well: a poor pilot had flak, two sorts of guns and four fighters
+  // on him for over a minute (round 14; not on Hard).
+  _escortNear() { for (const e of this.enemies) if (e.alive && e.ship && !e.site && e.k.gunRange > 0 && e.dist < 9000) return true; return false; }
 
   _spawnWave(n, opts = {}) {
     const P = this.player, k = KINDS[opts.kind] ?? KINDS.fighter;
