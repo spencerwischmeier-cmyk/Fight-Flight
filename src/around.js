@@ -107,15 +107,15 @@ export const AROUND_WET = `
 
 // what the walls and stones are made of (STRUCT and STONY): courses of field stone where the glow is under 0, else a boulder, wet and foaming at the water
 export const AROUND_STONE = `
+  vec2 along = normalize(vec2(-Ng.z, Ng.x) + 1e-4), s = Ng.y > 0.6 ? p / vec2(0.44, 0.40) : vec2(dot(p, along) / 0.47, vWorld.y / 0.22), sw = fwidth(s);      // (asked outside the ifs: some phones need that)
   if (vWorld.y < 0.06) discard;                              // (under the sea's face, which has no depth of its own to hide it)
   if (glow < 0.0) {
-    vec2 wall = normalize(vec2(-Ng.z, Ng.x) + 1e-4), s = Ng.y > 0.6 ? p / vec2(0.44, 0.40) : vec2(dot(p, wall) / 0.47, vWorld.y / 0.22), sw = fwidth(s);
     float seen = 1.0 - smoothstep(0.25, 0.9, max(sw.x, sw.y)); s.x += 0.5 * mod(floor(s.y), 2.0) + 0.3 * sin(floor(s.y) * 7.0);
     vec2 f = abs(fract(s) - 0.5);
     alb *= (0.78 + 0.44 * mid) * mix(0.84, (0.60 + 0.80 * fract(sin(dot(floor(s), vec2(12.99, 78.23))) * 43758.5453)) * (1.0 - 0.72 * smoothstep(0.33, 0.48, max(f.x, f.y))), seen);
     glow = 0.0;
   } else if (glow < 0.1) {
-    float grain = texture2D(uCover, vec2(p.x + p.y, vWorld.y * 1.3 + 0.4 * p.x) / 21.0).b - 0.505;
+    float grain = textureLod(uCover, vec2(p.x + p.y, vWorld.y * 1.3 + 0.4 * p.x) / 21.0, log2(max(dist * 0.03, 1.0))).b - 0.505;
     alb *= (1.0 + 2.2 * grain) * (0.75 + 0.5 * mid) * mix(0.45, 1.0, smoothstep(0.4, 1.6, vWorld.y));
     alb = mix(alb, vec3(0.40), 0.6 * (1.0 - smoothstep(0.08, 0.30 + 0.5 * (fine - 0.3), vWorld.y)));
   }
