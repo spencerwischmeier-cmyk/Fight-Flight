@@ -11,12 +11,13 @@ import { game, emit, on } from './game.js';
 import { SKIES } from './sky.js';
 import { Hurt, hurtSpots, HURT_PARS, HURT, HURT_ROUGH, HURT_METAL } from './jet-hurt.js';
 import { Tally } from './jet-tally.js';
+import { gunPlan } from './jet-mount.js';
 import { SHEET, finishSkin, paintJet, paintCanopy, paintNozzle, runSteps } from './jet-paint.js';
 import { gradeFor } from './grade.js';
 import { makePlume, dressPlume, setPlume, Burner, engineOf } from './plume.js';
 import { airframeById } from './airframes.js';
 import { makeSuit, turnHead } from './pilot-suit.js';
-import { mountAircraft, Inputs, poseMovers, madeUpGear, dropShape, glassPlan, gunPlan, showWicks } from './jet-mount.js';
+import { mountAircraft, Inputs, poseMovers, madeUpGear, dropShape, glassPlan, showWicks } from './jet-mount.js';
 
 // The aircraft drawn first, whose plain grey sheet the enemy jets borrow. Nothing below knows any other aircraft
 // by name: every one is drawn from what buildAircraft(id) gives (src/aircraft/index.js, docs/AIRCRAFT.md).
@@ -794,7 +795,8 @@ export class Jet {
     const model = buildAircraft(FIRST);
     // The plain grey sheet. The enemy jets borrow it (combat.js), so it stays as it is whatever the player
     // chooses: setPaint() below gives the player's jet a colour sheet of its own.
-    const paint = paintJet(renderer, {}, null, { ...model.paint, gun: gunPlan(model), glass: glassPlan(model) });
+    const gun0 = model.anchors.gun;
+    const paint = paintJet(renderer, {}, null, { ...model.paint, gun: gun0 ? [gun0.x, gun0.z] : null, glass: glassPlan(model) });
     this.paint = paint;
     this.renderer = renderer;
     this.paintId = 'grey';
