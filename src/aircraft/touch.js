@@ -48,8 +48,8 @@ export class Touch {
     if (run?.phase === 'air' && h > 1) this.heat = 0;
     if (dt > 0) {
       const go = Math.max(0, (flight.speed ?? 0) - (run?.over ?? 0)), acc = flight.accel ?? 0;
-      // braking puts the weight on the nose leg, and it comes up again as he stops; pushing away takes some off it
-      const lean = down && hN < 0.02 && !(input.squat > 0.01) && !run?.deck ? clamp(-acc / 12, -0.5, 1) * 0.05 : 0;
+      // braking puts the weight on the nose leg, and it comes up again as he stops; pushing away takes some off it, and engines run up against the brakes push it down
+      const lean = !down || hN > 0.02 || input.squat > 0.01 || run?.deck || (film && game.takeoff.plan?.ship) ? 0 : film && go < 0.5 ? 0.055 * smooth(0.3, 1, flight.spool ?? 0) : clamp(-acc / 12, -0.5, 1) * 0.05;
       this._spring(this.main, 0, dt); this._spring(this.nose, lean, dt);
       const R = 0.36, k = 1 - Math.exp(-dt * 9), slow = Math.exp(-dt * 0.25);
       this.w = h < HANG * 0.6 && (down || run) ? this.w + (go / R - this.w) * k : this.w * slow;
