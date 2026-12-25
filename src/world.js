@@ -36,7 +36,9 @@ function target(w, h, depth) {
 // cloud may have, and a ray that passes over all of them then costs nothing.
 function ceilingOf(map) {
   if (map.ceiling) return map.ceiling;
-  let t = 0.04; for (let i = 0; i < map.top.length; i++) if (map.cov[i] > 0.003 && map.top[i] > t) t = map.top[i];
+  const d = map.data ?? map.texture.image.data;      // (cover and height, 0 to 255, side by side: the picture's own copy)
+  let t = 0.04 * 255; for (let i = 0; i < d.length; i += 4) if (d[i] > 0 && d[i + 1] > t) t = d[i + 1];
+  t /= 255;
   return map.ceiling = Math.min(5000, t * 5000 + 40);
 }
 
@@ -159,7 +161,7 @@ export class World {
   // (cloudAt, cloudBetween) both read what is set here, so they cannot disagree. Nothing is added to a frame.
   setClouds(map, look = {}) {
     const w = this.weather;
-    if (map && map.cov !== w.cov) {
+    if (map && map.data !== w.texture.image.data) {
       w.cov = map.cov; w.top = map.top;
       w.texture.image.data = map.data; w.texture.needsUpdate = true;
     }
@@ -219,10 +221,11 @@ export class World {
     const w = this.weather, N = w.N, M = N - 1, gone = this.field.uDrift?.value;
     const fx = (x - (gone?.x ?? 0)) / 128 - 0.5, fz = (z - (gone?.y ?? 0)) / 128 - 0.5, x0 = Math.floor(fx), z0 = Math.floor(fz), tx = fx - x0, tz = fz - z0;
     const i00 = (z0 & M) * N + (x0 & M), i10 = (z0 & M) * N + ((x0 + 1) & M), i01 = ((z0 + 1) & M) * N + (x0 & M), i11 = ((z0 + 1) & M) * N + ((x0 + 1) & M);
-    const lerp2 = a => (a[i00] * (1 - tx) + a[i10] * tx) * (1 - tz) + (a[i01] * (1 - tx) + a[i11] * tx) * tz;
-    const cov = lerp2(w.cov);
+    // (read from the very bytes the picture reads. The tables they were made from, 2 MB a sky, need not be kept for this)
+    const a = w.texture.image.data, k00 = (1 - tx) * (1 - tz) / 255, k10 = tx * (1 - tz) / 255, k01 = (1 - tx) * tz / 255, k11 = tx * tz / 255;
+    const cov = a[i00 * 4] * k00 + a[i10 * 4] * k10 + a[i01 * 4] * k01 + a[i11 * 4] * k11;
     if (cov < 0.004) return 0;
-    const hr = h / Math.max(lerp2(w.top), 0.04);
+    const hr = h / Math.max(a[i00 * 4 + 1] * k00 + a[i10 * 4 + 1] * k10 + a[i01 * 4 + 1] * k01 + a[i11 * 4 + 1] * k11, 0.04);
     if (hr >= 1) return 0;
     const ss = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
     const covH = cov * ss(0, 0.06, hr) * (1 - ss(0.3, 1, hr)) * (1 - 1.1 * this.cloudFill * ss(0.19, 0.36, h));

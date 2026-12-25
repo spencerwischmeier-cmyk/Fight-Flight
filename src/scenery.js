@@ -754,7 +754,7 @@ export function install() {
   const cloudsFor = new Map([['dusk', duskClouds]]);
   const cloudsOf = name => {
     let m = cloudsFor.get(name);
-    if (!m && duskClouds) cloudsFor.set(name, m = makeSkyClouds(skies[name].cloud, duskClouds, { data: world.noise.image.data, N: world.noise.image.width }));
+    if (!m && duskClouds) cloudsFor.set(name, m = makeSkyClouds(skies[name].cloud, duskClouds, { data: world.noise.image.data, N: world.noise.image.width })), m.cov = m.top = null;      // (the picture's own copy, m.data, says the same in a third of the room)
     return m;
   };
   // the hills' shadows under a sky, an island at a time (so they can be worked out ahead, a little each frame)
