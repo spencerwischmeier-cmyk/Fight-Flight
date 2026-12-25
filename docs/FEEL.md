@@ -7,7 +7,7 @@ simulator: every number below was chosen by flying it, not from a textbook.
 
 Files: `src/flight.js` (the flight model `Flight` and the camera `CameraRig`), `src/hud.js` (the flight display),
 `src/audio.js` (engine, wind, creak, boom), `src/haptics.js` (rumble), a few lines of `src/main.js` that join them.
-Checks: `node tools/flighttest.mjs` (84 checks, under a second), `tools/hudtest.node.mjs`, `tools/feeltest.node.mjs`,
+Checks: `node tools/flighttest.mjs` (84 checks, under a second), `tools/hudtest.node.mjs`, `tools/feeltest.node.mjs`, `tools/smoothtest.node.mjs`,
 `tools/fluidtest.node.mjs` (the old model flown beside today's), `tools/phototest.node.mjs` (photo mode's camera).
 
 ## Fluid first (round 5): weight is right, sluggish is not
@@ -365,7 +365,7 @@ one, and `sound.endSting()` fades it as the film ends or is skipped.
 
 ## Round 10: the wings lead, the picture gives, the storm rocks
 
-`tools/feeltest.node.mjs` flies all of this at 120, 60, 45 and 30 frames a second: the same stick gives the same
+`tools/smoothtest.node.mjs` flies all of this at 120, 60, 45 and 30 frames a second: the same stick gives the same
 flight within a degree or two at any of them.
 
 | Full stick, first jet, 60 a second | round 9 | now |
