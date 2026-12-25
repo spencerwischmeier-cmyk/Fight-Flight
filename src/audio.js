@@ -159,7 +159,7 @@ export class Sound {
     this.tone = { lock: 0, warn: 0, stall: 0, flip: false, wasLocked: false };
     this.gun = { next: 0, voice: null };
     this.ear = { x: 0, y: 0, z: 0, rx: 1, ry: 0, rz: 0 };
-    this.sixT = 0; this.cloudT = 0; this.prevBoost = 0; this.wasHighG = false; this.boomAt = -1; this.engineAt = 0; this.idle = 1;
+    this.sixT = 0; this.cloudT = 0; this.prevBoost = 0; this.wasHighG = false; this.boomAt = -1; this.engineAt = 0; this.idle = 1; this.afar = { at: -1, x: 0, y: 0, z: 0, d: 0, loud: 1, dull: 19000, bend: 1, front: 0 };
     // the engine's voice (setEngine gives each aircraft its own; these are the first jet's)
     this.voice = { engines: 2, pitch: 1, body: 1, rough: 1, beat: 1.497, whine: 1 };
     this.kind = ENGINES.even; this.kindName = 'even'; this.own = this.fast = 1;
@@ -300,9 +300,9 @@ export class Sound {
     // The engine from outside is wide: the recording straight, and again a few thousandths of a second late, once
     // on each side. (Six nodes, always the same ones.)
     const c = this.ctx, mix = this.wide = this._gain(1);
-    // What sort of engine it is (ENGINES) lies on the way: one note of the roar brought out, and a flutter, outside and in. (Seven nodes.)
+    // What sort of engine it is (ENGINES) lies on the way: one note of the roar brought out, and a flutter, outside and in. (Eight nodes.)
     const C = this.color = { out: this._filter('peaking', 700, 0.8), seat: this._filter('peaking', 700, 0.8), seatGain: this._gain(1), lfo: c.createOscillator?.(), deep: this._gain(0), all: this._gain(1) };      // (all: the flutter comes after the late copies, or they would fill its gaps)
-    this.loops.outside.out.connect(C.out); this.loops.burner.out.connect(C.out); C.out.connect(mix); mix.connect(C.all); C.all.connect(this.bus.engine);
+    this.loops.outside.out.connect(C.out); this.loops.burner.out.connect(C.out); C.out.connect(mix); mix.connect(C.all); C.far = this._filter('lowpass', 19000, 0.3); C.all.connect(C.far); C.far.connect(this.bus.engine);      // (far: the air between, when the camera stands somewhere else)
     this.loops.inside.out.connect(C.seat); C.seat.connect(C.seatGain); C.seatGain.connect(this.bus.seat);
     if (C.lfo) { C.lfo.connect(C.deep); C.deep.connect(C.all.gain); C.deep.connect(C.seatGain.gain); C.lfo.start(); }
     this._character();
@@ -385,6 +385,22 @@ export class Sound {
     this.engineAt = 0;                                            // (heard at the next look, not a twentieth of a second later)
   }
 
+  // The own jet heard from somewhere it is not being followed from (the take-off film, the cameras along the runway and on the deck, a replay):
+  // quieter and duller the farther off it is, higher as it comes and lower once it is by, its whine in front of it and its roar behind.
+  // From the seat, and from the camera that flies along with it, nothing of this: { loud, dull, bend, front }.
+  _afar(f, inside) {
+    const A = this.afar; if (!f.pos || !f.forward) return A;
+    const E = this.ear, dx = near(f.pos.x - E.x), dy = f.pos.y - E.y, dz = near(f.pos.z - E.z), d = Math.sqrt(dx * dx + dy * dy + dz * dz), gap = this.clock - A.at;
+    const way = gap > 0 && gap < 0.3 ? Math.hypot(near(E.x - A.x), E.y - A.y, near(E.z - A.z)) / gap : 0, vr = gap > 0 && gap < 0.3 ? (d - A.d) / gap : 0, cut = way > 1200 || Math.abs(vr) > 700;
+    A.at = this.clock; A.x = E.x; A.y = E.y; A.z = E.z; A.d = d;
+    if (inside || !(d > 1)) { A.loud = A.bend = 1; A.front = 0; A.dull = 19000; return A; }
+    if (cut) return A;                                                                          // (another camera: it is asked again a twentieth of a second later)
+    const off = Math.max(0, d - 45), stands = f.speed > 12 ? clamp(1.6 - 2 * way / f.speed, 0, 1) : 0;      // (stands: the ear is not carried along with it)
+    A.loud = 1 / (1 + Math.pow(off / 110, 1.2)); A.dull = Math.max(900, 19000 * Math.exp(-off / 700));
+    A.bend += (SOUND / (SOUND + clamp(vr * stands * 0.8, -170, 260)) - A.bend) * 0.6;
+    A.front = off > 0 || stands > 0 ? Math.max(stands, clamp(off / 60, 0, 1)) * Math.max(0, -(dx * f.forward.x + dy * f.forward.y + dz * f.forward.z) / d) : 0;
+    return A;
+  }
   _engineUpdate(s) {
     const E = this.eng, t = this.ctx.currentTime, f = s.flight, V = this.voice;
     // (a fader is only touched when it has somewhere to go: a dozen fewer calls each time in steady flight)
@@ -393,10 +409,12 @@ export class Sound {
     const spool = f.spool ?? boost, buffet = s.dead ? 0 : f.buffet ?? (f.stalled ? 1 : f.highG > 0.5 ? 0.64 : 0);
     const rpm = clamp(0.5 + 0.5 * spool - 0.22 * brake, 0.2, 1);  // the engine winds up and down as the flight model's does
     // stopped on the runway or in the wire the engine sinks to a ground idle, and the place itself is heard round it (src/place-sound.js)
+    // (in a film the camera may stand outside though his own view is the seat: then he hears it from out there)
+    const inside = this.seated = s.view === 'cockpit' && !(s.film && f.pos && Math.hypot(near(this.ear.x - f.pos.x), this.ear.y - f.pos.y, near(this.ear.z - f.pos.z)) > 9), nose = s.view === 'nose' && !s.film;
+    const far0 = this._afar(f, inside), away = 1 - 0.35 * far0.front;
     const parked = s.started && (f.wheels > 0.3 || this.rolling > 0) && f.speed < 4 && spool < 0.2;
     this.idle += ((parked ? 0.42 : 1) - this.idle) * (parked ? 0.03 : 0.2);
-    const on = (s.dead ? 0 : s.started ? 1 : 0.45) * this.idle;    // quieter behind the title
-    const inside = s.view === 'cockpit', nose = s.view === 'nose';
+    const on = (s.dead ? 0 : s.started ? 1 : 0.45) * this.idle * far0.loud;    // quieter behind the title
     // The recordings carry the engine; the made layers under them are what moves: they open with the throttle, tear
     // with the air. After Mach 1 the engine's noise is left behind, and what remains is air.
     // Nobody hears a steady roar for long, so it need not stay loud: the burner comes in at full and settles back.
@@ -408,12 +426,12 @@ export class Sound {
     // the air: a hiss that rises with speed, drops to a moan and swells as the nose is hauled away from the way the
     // jet is going, and tears when the airframe is being wrung (the air brake out in it roars too, the more the faster)
     set(E.rushF.frequency, (800 + 2200 * v) * (1 - 0.45 * slide)); set(E.rushF.Q, 0.45 + 1.6 * slide);
-    set(E.rush.gain, (s.started ? 1 : 0.45) * (0.08 + 0.5 * v * v + 0.4 * buffet + 0.9 * slide * v + 0.45 * Math.max(f.low ?? 0, this.chatter.gorgeT > 0 ? 0.8 * v : 0) + 0.5 * (f.brake ?? 0) * v) * (nose ? 1.3 : 1) * (s.dead ? 0.5 : 1));
+    set(E.rush.gain, (s.started ? 1 : 0.45) * far0.loud * (0.08 + 0.5 * v * v + 0.4 * buffet + 0.9 * slide * v + 0.45 * Math.max(f.low ?? 0, this.chatter.gorgeT > 0 ? 0.8 * v : 0) + 0.5 * (f.brake ?? 0) * v) * (nose ? 1.3 : 1) * (s.dead ? 0.5 : 1));
     set(E.burnF.frequency, (360 + 300 * boost) * V.pitch);
     set(E.burn.gain, on * boost * spool * 0.26 * V.rough * roar, boost ? 0.09 : 0.03);
     const w = (1700 + 2300 * rpm) * V.pitch;
-    set(E.o1.frequency, w); set(E.o2.frequency, w * V.beat);
-    set(E.whine.gain, on * (inside ? 0.1 * Math.min(V.whine, 2.6) : 0.04 * V.whine) * (0.55 + 0.45 * rpm));      // (from the seat the prototype's song would be all there is)
+    set(E.o1.frequency, w * far0.bend); set(E.o2.frequency, w * V.beat * far0.bend);
+    set(E.whine.gain, on * (inside ? 0.1 * Math.min(V.whine, 2.6) : 0.04 * V.whine) * (0.55 + 0.45 * rpm) * (1 + 1.6 * far0.front));      // (from the seat the prototype's song would be all there is)
     // (the same rumble stands in for the wheels on concrete until there is a recording: flight.wheels, 0 to 1, how much weight is on them)
     if (!(f.gear > 0)) this.rolling = 0;
     const wheels = clamp(Math.max(f.wheels ?? 0, this.rolling ?? 0), 0, 1) * clamp(v * 5, 0, 1);
@@ -433,13 +451,14 @@ export class Sound {
     // The inside loops from the seat, the outside one in the chase views (less of it from the nose camera), the
     // burner with the engine's own spool, the wind with speed. Pitch moves a few per cent, no more.
     if (this.loops) {
-      const L = this.loops, fly = s.started && !s.dead && this.level.effects ? this.idle : 0;
+      const L = this.loops, fly = s.started && !s.dead && this.level.effects ? this.idle * far0.loud : 0;
       // (a few per cent with the engine's speed, round the pitch its sort has: a heavy one's is a third of an octave down)
       const K = this.kind ?? ENGINES.even, C = this.color; if (C?.lfo && K.flutter[0]) set(C.lfo.frequency, K.flutter[1] * this.fast * (0.84 + 0.2 * rpm) * (1 + 0.07 * Math.sin(this.clock * 0.8)));      // (never quite even, or it is a helicopter)
       const rate = K.loop * clamp(0.97 + 0.07 * rpm, 0.92, 1.08) * this.own, lv = K.level;
       this._loop(L.inside, fly * (inside ? 0.8 : 0) * (0.65 + 0.35 * rpm) * lv, rate, t);
-      this._loop(L.outside, fly * (inside ? 0 : nose ? 0.4 : 0.8) * (0.45 + 0.55 * rpm) * (1 - 0.35 * past) * lv, rate, t);
-      this._loop(L.burner, fly * spool * spool * (inside ? 0.9 : 0.75) * roar * lv, K.loop * clamp(0.98 + 0.04 * spool, 0.92, 1.08) * this.own, t);
+      if (C?.far) set(C.far.frequency, far0.dull);
+      this._loop(L.outside, fly * away * (inside ? 0 : nose ? 0.4 : 0.8) * (0.45 + 0.55 * rpm) * (1 - 0.35 * past) * lv, rate * far0.bend, t);
+      this._loop(L.burner, fly * away * spool * spool * (inside ? 0.9 : 0.75) * roar * lv, K.loop * clamp(0.98 + 0.04 * spool, 0.92, 1.08) * this.own * far0.bend, t);
       this._loop(L.wind, fly * clamp(v * v, 0, 1) * (inside ? 0.9 : nose ? 1 : 0.55), 0.96 + 0.07 * Math.min(1, v), t);
       // The weather: rain drumming (loudest on the canopy, from the seat), and the storm's wind, swelling with its
       // gusts. And a flying fortress: felt from nine kilometres off, everything up close. (Shot down, the rain goes on.)

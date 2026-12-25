@@ -128,7 +128,7 @@ export class Places {
     if (v < 900) this.still += (clamp(1.25 - v / (GROUND * 5), 0, 1) - this.still) * 0.25;
     const H = this.here = this._find(s, E), on = s.started && a.level.effects ? 1 : 0;
     if (!H && !this.sources.length) { this._leave(t); return; }
-    const W = s.scenery, dark = (W?.sky === 'night' || W?.sky === 'dusk') ? 'night' : 'day', rain = clamp(W?.rain ?? 0, 0, 1), k = on * this.still * (s.view === 'cockpit' ? 0.7 : 1);
+    const W = s.scenery, dark = (W?.sky === 'night' || W?.sky === 'dusk') ? 'night' : 'day', rain = clamp(W?.rain ?? 0, 0, 1), k = on * this.still * (a.seated ? 0.7 : 1);
     if (H) for (const q of H.kind === 'ship' ? SHIP : FIELD) this._stand(q, q.when && q.when !== dark ? 0 : k * (q.all && H.kind === 'field' ? 1 - 0.8 * rain : 1), E);
     for (const q of this.sources) this._stand(q, k, E);
     this._leave(t);

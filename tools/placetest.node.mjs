@@ -44,8 +44,17 @@ w.view = 'cockpit'; await go(1); const inside = lit().shedLoop.on; w.view = 'cha
   heard.length = 0; s.play('trap', { pos: v(4000, 20, 9080), ref: 300 }); await go(4); s.event('landing:touch', { landed: true, at: 'carrier' }); await go(6); const b = heard.map(x => x[0]); check('the wire is hauled in, and her horn at the end', b.includes('wireBack') && b.includes('shipHorn'), b.join(', '));
   ear(4000, 3000, 30000); await go(4); check('far off nothing is left: no sounds, no nodes', s.places.voices.size === 0); game.carrier = null; for (const k in made) delete SFX[k]; }
 
+// ---- the own jet heard by a camera that stands by the runway: it swells, is higher as it comes and lower as it goes, and is far off at the end
+{ game.carrier = null; const A = s.afar, c = L.at(0, 26), seen = []; ear(c.x, 27, c.z); f.speed = 90; f.spool = 1; f.boost = 1; f.forward = v(L.ax, 0, L.az); f.wheels = 0; w.film = true; w.view = 'cockpit';
+  let u = -360; await go(8, () => { u += 90 * dt; const q = L.at(u, 0); f.pos.x = q.x; f.pos.y = 27; f.pos.z = q.z; seen.push([u, A.loud, A.bend, A.dull, A.front, s.loops.outside.level]); });
+  const by = x => seen.reduce((a, b) => (Math.abs(b[0] - x) < Math.abs(a[0] - x) ? b : a)), pitch = (x, y) => (by(x)[2] / by(y)[2]).toFixed(2);
+  check('a camera by the runway hears it from outside, whatever his own view', !s.seated && s.loops.outside.level > 0 && s.loops.inside.level === 0); check('...it swells as it comes', by(-300)[1] < 0.35 && by(0)[1] > 0.95 && by(300)[1] < 0.35, [-300, -100, 0, 100, 300].map(x => by(x)[1].toFixed(2)).join(' '));
+  check('...higher coming than going', by(-120)[2] > 1.12 && by(120)[2] < 0.9, `${by(-120)[2].toFixed(2)}, ${by(0)[2].toFixed(2)}, ${by(120)[2].toFixed(2)}`); check('...dull from afar, the roar behind it', by(300)[3] < 14000 && by(-200)[4] > 0.8 && by(200)[4] === 0);
+  // and the camera that flies along with it: as it always was
+  w.film = false; w.view = 'chase'; let worst = 0; await go(6, k => { u += 250 * dt; f.speed = 250; const q = L.at(u, 0), e = L.at(u - 24 - 5 * Math.sin(k * 2), 0); f.pos.x = q.x; f.pos.z = q.z; ear(e.x, 32, e.z); if (k > 1) worst = Math.max(worst, Math.abs(A.bend - 1), 1 - A.loud, A.front); }); check('the chase camera hears nothing of it', worst < 0.005, worst.toFixed(4)); w.view = 'cockpit'; await go(0.5); check('nor does the seat', s.seated && A.loud === 1 && A.bend === 1); w.view = 'chase'; f.boost = f.spool = 0; f.speed = 0; f.wheels = 1; }
+
 // ---- listening: how loud each place is round a jet that has rolled to a stop, with what is recorded today
-chip.run = run; chip.tap('out', s.out); chip.tap('engine', s.bus.engine); s.rolling = 1;
+chip.run = run; await go(3); chip.tap('out', s.out); chip.tap('engine', s.bus.engine); s.rolling = 1;
 const last = (x, a, b) => { const n = x.L.length, cut = c => c.subarray(n - Math.round(a * 44100), n - Math.round(b * 44100)); return phone({ L: cut(x.L), R: cut(x.R) }); }, avg = x => { const l = levels(x); return l.reduce((q, y) => q + y, 0) / l.length; };
 const places = { field: () => { const c = L.at(-120, -60); f.pos.x = c.x; f.pos.z = c.z; ear(c.x + 12, 27, c.z); }, ship: () => { game.carrier = ship; f.pos.x = 4000; f.pos.z = 9040; ear(4010, 22, 9050); } }, usual = s.places.update.bind(s.places);
 for (const n in places) {
