@@ -219,6 +219,7 @@ export function mountAircraft(model, materials, glow) {
   }
   // a mover on a mover (a flap on a swinging wing) hangs from its parent: its origin is measured from the parent's hinge
   for (const mv of model.movers ?? []) if (mv?.parent && made[mv.parent] && made[mv.name] && mv.parent !== mv.name) made[mv.parent].add(made[mv.name]);
+  if (mesh.skin?.geometry.userData.open) movers.skin = mesh.skin;          // (its wheel wells and weapon bay open and shut: poseMovers)
   return { group, mesh, discs, movers };
 }
 
@@ -295,7 +296,8 @@ export function glassPlan(model) {
 // Turn every mover for the inputs given. `pose` is reused: { name: angle }.
 export function poseMovers(model, movers, input, pose) {
   poseOf(model, input, pose);
-  const down = (input?.gear ?? 0) > 0.001;
+  const down = (input?.gear ?? 0) > 0.001, open = movers.skin?.geometry.userData.open;
+  if (open) movers.skin.geometry.setDrawRange(0, down ? open.gear : (input?.bay ?? 0) > 0.001 ? open.bay : Infinity);          // (the skin over a well is at the end of its list: K.openings)
   for (const m of movers) {
     m.mesh.quaternion.setFromAxisAngle(m.axis, pose[m.name] ?? 0);
     if (m.gearOnly) m.mesh.visible = down;         // (not drawn, and no shadow, while the gear is fully up)

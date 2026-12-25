@@ -23,7 +23,7 @@ import { build as cj3 } from './cj3.js';
 import { build as tb12 } from './tb12.js';
 import { build as dl9 } from './dl9.js';
 import { build as st44 } from './st44.js';
-import { gearFor } from './gear.js';
+import { gearSteps } from './gear.js';
 import { GRADE } from '../airframe-kit.js';
 import { buildCockpit } from './cockpits.js';
 
@@ -207,7 +207,7 @@ function* stages(entry, far, old, plain) {
   // the undercarriage (src/aircraft/gear.js makes it for every aircraft, unless a shape brings its own)
   if (!far && !plain && !raw.anchors?.gear?.length) {
     let g = null;
-    try { g = gearFor(id, raw); } catch (e) { g = null; }
+    try { g = yield* gearSteps(id, raw); } catch (e) { g = null; }
     if (g) {
       const { hinges = {}, drives = {}, anchors = {}, materials = {}, ...pieces } = g;
       raw = { ...raw, ...pieces, hinges: { ...raw.hinges, ...hinges }, drives: { ...raw.drives, ...drives }, materials: { ...raw.materials, ...materials }, anchors: { ...raw.anchors, gear: anchors.gear ?? [] } };

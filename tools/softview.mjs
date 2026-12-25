@@ -31,8 +31,8 @@ function draw(model, pose, from, at, fov, glass) {
   }
   const p = new THREE.Vector3(), n = new THREE.Vector3(), e = new THREE.Vector3();
   for (const { name, geo, kind, m } of parts) {
-    if (kind === 'canopy' && !glass || name === 'darkWells') continue;
-    const P = geo.attributes.position, N = geo.attributes.normal, U = geo.attributes.uv, I = geo.index.array, X = new Float32Array(P.count * 3), C = new Float32Array(P.count * 3);
+    if (kind === 'canopy' && !glass) continue;
+    const P = geo.attributes.position, N = geo.attributes.normal, U = geo.attributes.uv, I = input.gear && geo.userData.open ? geo.index.array.subarray(0, geo.userData.open.gear) : geo.index.array, X = new Float32Array(P.count * 3), C = new Float32Array(P.count * 3);
     const base = kind === 'canopy' ? [0.05, 0.07, 0.12] : /dark|bores|seat|frame/.test(kind) ? [0.06, 0.06, 0.07] : kind === 'nozzles' ? [0.42, 0.4, 0.38] : [0.62, 0.63, 0.65], shine = kind === 'canopy' ? 0.7 : 0.16;
     for (let i = 0; i < P.count; i++) {
       p.fromBufferAttribute(P, i).applyMatrix4(m); n.fromBufferAttribute(N, i).transformDirection(m); e.copy(from).sub(p).normalize();

@@ -1094,6 +1094,74 @@ export function gearDoor({ x0, x1, z0, z1, skinY, edge = 'x1', uv = uvBottom, op
   return { moving, hinge: { origin: new THREE.Vector3(o[0], o[1], o[2]), axis: new THREE.Vector3(alongZ ? 0 : 1, 0, alongZ ? 1 : 0) }, open: (alongZ ? 1 : -1) * (far ? 1 : -1) * open };
 }
 
+// Openings in a finished skin (round 11: wheel wells, weapon bays). `boxes`: { x0, x1, z0, z1, floor(x, z), roof(x, z), late }:
+// whatever skin lies inside the box seen from above, between floor and roof, is cut out along its edges, and kept: it
+// goes to the END of the triangle list, so one number (three's draw range) opens or shuts the skin, and nothing is drawn
+// twice or added. Gives the skin again with `userData.open` = { gear, bay }: how much of the list to draw with the wheel
+// wells open, and with only the `late` openings (the weapon bay) open; all of it when both are shut.
+export function openings(skin, boxes) {
+  const A = ['position', 'normal', 'uv'].map(n => skin.attributes[n]), size = A.map(a => a.itemSize), W = 8, n0 = A[0].count, I = skin.index.array;
+  const extra = [], lists = [[], [], []], P = A[0].array, corner = i => (i < n0 ? A.flatMap((a, k) => Array.from({ length: size[k] }, (_, q) => a.array[i * size[k] + q])) : extra.slice((i - n0) * W, (i - n0) * W + W));
+  const X = (i, k) => (i < n0 ? P[i * 3 + k] : extra[(i - n0) * W + k]);
+  // one polygon (corner numbers) cut by a plane x or z = at: [the part on the wanted side, the rest]
+  const cut = (poly, k, at, sign) => {
+    const yes = [], no = [];
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i], b = poly[(i + 1) % poly.length], da = (X(a, k) - at) * sign, db = (X(b, k) - at) * sign;
+      if (da >= 0) yes.push(a); if (da <= 0) no.push(a);
+      if (da * db < 0) { const u = da / (da - db), p = corner(a), q = corner(b), id = n0 + extra.length / W; for (let j = 0; j < W; j++) extra.push(lerp(p[j], q[j], u)); yes.push(id); no.push(id); }
+    }
+    return [yes, no];
+  };
+  const fan = (poly, list) => { for (let i = 1; i + 1 < poly.length; i++) list.push(poly[0], poly[i], poly[i + 1]); };
+  let left = []; for (let i = 0; i < I.length; i += 3) left.push([I[i], I[i + 1], I[i + 2]]);
+  for (const b of boxes) {
+    const next = [], hit = tri => {
+      const xs = tri.map(i => X(i, 0)), zs = tri.map(i => X(i, 2));
+      return Math.max(...xs) > b.x0 && Math.min(...xs) < b.x1 && Math.max(...zs) > b.z0 && Math.min(...zs) < b.z1;
+    };
+    for (const tri of left) {
+      if (!hit(tri)) { next.push(tri); continue; }
+      let poly = tri; const rest = [];
+      for (const [k, at, sign] of [[0, b.x0, 1], [0, b.x1, -1], [2, b.z0, 1], [2, b.z1, -1]]) { const [yes, no] = cut(poly, k, at, sign); if (no.length > 2) rest.push(no); poly = yes; if (poly.length < 3) break; }
+      const m = [0, 1, 2].map(k => poly.reduce((s, i) => s + X(i, k), 0) / (poly.length || 1));
+      if (poly.length < 3 || m[1] > b.roof(m[0], m[2]) || m[1] < b.floor(m[0], m[2]) - 0.05) { next.push(tri); continue; }
+      fan(poly, lists[b.late ? 2 : 1]);
+      for (const r of rest) for (let i = 1; i + 1 < r.length; i++) next.push([r[0], r[i], r[i + 1]]);
+    }
+    left = next;
+  }
+  for (const tri of left) lists[0].push(...tri);
+  const out = new THREE.BufferGeometry(), n = n0 + extra.length / W;
+  A.forEach((a, k) => { const arr = new Float32Array(n * size[k]), from = [0, 3, 6][k]; arr.set(a.array); for (let i = 0; i < n - n0; i++) for (let q = 0; q < size[k]; q++) arr[(n0 + i) * size[k] + q] = extra[i * W + from + q]; out.setAttribute(['position', 'normal', 'uv'][k], new THREE.BufferAttribute(arr, size[k])); });
+  const all = new Uint32Array(lists[0].length + lists[1].length + lists[2].length); all.set(lists[0]); all.set(lists[1], lists[0].length); all.set(lists[2], lists[0].length + lists[1].length);
+  out.setIndex(new THREE.BufferAttribute(all, 1));
+  out.userData = { ...skin.userData, open: { gear: lists[0].length, bay: lists[0].length + lists[1].length } };
+  return out;
+}
+// What is seen inside such an opening: walls down from its edge and a roof (`dark`: they go in one dark piece), and in
+// pale metal (`metal`) the frames across the roof and down the sides, a beam along each side, and pipes with their clips.
+// `skinY(x, z)` is the skin the opening is cut in, `roof(x, z)` how high the well goes there.
+export function well({ x0, x1, z0, z1, skinY, roof, pipes = 3, every = 0.3 }) {
+  const dark = [], metal = [], long = z1 - z0 >= x1 - x0, L = long ? z1 - z0 : x1 - x0, B = long ? x1 - x0 : z1 - z0, N = 6;
+  const at = (l, b) => (long ? [lerp(x0, x1, b), lerp(z0, z1, l)] : [lerp(x0, x1, l), lerp(z0, z1, b)]), P = (l, b, up) => { const [x, z] = at(l, b), a = skinY(x, z), r = roof(x, z); return [x, lerp(a, r, up), z]; };
+  const ends = Array.from({ length: N + 1 }, (_, i) => i / N), mid = P(0.5, 0.5, 0.5), into = p => [mid[0] - p[0], 0, mid[2] - p[2]];
+  for (const side of [ends.map(l => [l, 0]), ends.map(l => [l, 1]), ends.map(b => [0, b]), ends.map(b => [1, b])]) dark.push(surface([side.map(([l, b]) => { const p = P(l, b, 0); return [p[0], p[1] - 0.004, p[2]]; }), side.map(([l, b]) => P(l, b, 1))], DARK_UV, into(P(...side[3], 0))));
+  dark.push(surface(ends.map(l => [0, 0.25, 0.5, 0.75, 1].map(b => P(l, b, 1))), DARK_UV, [0, -1, 0]));
+  const frames = Math.max(2, Math.round(L / every)), e = 0.02 / B, down = (p, d) => [p[0], p[1] - d, p[2]], tie = (p, q, w, t) => { if (Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) > 0.03) metal.push(bar(p, q, w, t)); };
+  for (let i = 0; i < frames; i++) {
+    const l = (i + 0.5) / frames;
+    tie(down(P(l, 0, 1), 0.025), down(P(l, 0.5, 1), 0.025), long ? 0.05 : 0.02, long ? 0.02 : 0.05); tie(down(P(l, 0.5, 1), 0.025), down(P(l, 1, 1), 0.025), long ? 0.05 : 0.02, long ? 0.02 : 0.05);
+    for (const b of [e, 1 - e]) tie(P(l, b, 0.06), P(l, b, 0.97), long ? 0.03 : 0.02, long ? 0.02 : 0.03);
+  }
+  for (const b of [e * 1.2, 1 - e * 1.2]) tie(P(0.01, b, 0.5), P(0.99, b, 0.5), 0.022, 0.022);
+  for (let i = 0; i < pipes; i++) {      // (each runs the length of the well under the frames, steps across once, and goes on)
+    const b = [0.22, 0.31, 0.74, 0.83][i % 4], c = b + [0.1, 0.1, -0.12, -0.12][i % 4], r = [0.013, 0.009, 0.016, 0.009][i % 4], l = 0.38 + 0.12 * i, p = (u, v) => down(P(u, v, 1), 0.065);
+    for (const [q, s] of [[p(0.01, b), p(l, b)], [p(l, b), p(l + 0.08, c)], [p(l + 0.08, c), p(0.99, c)]]) if (span3(q, s) > 0.02) metal.push(rod(q, s, r, 6));
+  }
+  return { dark, metal: metal.map(g => flat(g, 0.5, 0.5)) };
+}
+
 // Pieces built standing down, folded up about a hinge: gives { moving, hinge } with the pieces already turned
 // `fold` radians about `axis` at `pivot` (their rest: gear up). Drive it with `gear: -fold` and it comes down.
 export function stow(pieces, pivot, axis, fold) {
