@@ -116,25 +116,25 @@ export class Course {
   }
   // Where the water lies that she has been through, seen from her middle with her heading taken as `from`: px, pz, ph
   lay(from) {
-    const { px, pz, ph, h, n } = this; let x = 0, z = 0, was = this.now - from, most = 0;
+    const { px, pz, ph, h, n } = this; let x = 0, z = 0, was = this.now - from, most = 0, S = Math.sin(was), K = Math.cos(was);
     for (let i = 0; i <= n; i++) {
-      const a = i ? h[(this.at - i + 1 + n * 2) % n] - from : was, d = i ? (i === 1 ? this.part : STEP) : 0, m = (a + was) / 2; x += Math.sin(m) * d; z += Math.cos(m) * d; was = a;
-      px[i] = x + Math.sin(a) * this.back; pz[i] = z + Math.cos(a) * this.back; ph[i] = a; most = Math.max(most, Math.abs(a - ph[0]));
+      const a = i ? h[(this.at - i + 1 + n * 2) % n] - from : was, d = i ? (i === 1 ? this.part : STEP) : 0, s0 = S, k0 = K; if (a !== was) { S = Math.sin(a); K = Math.cos(a); was = a; }
+      x += (S + s0) / 2 * d; z += (K + k0) / 2 * d; px[i] = x + S * this.back; pz[i] = z + K * this.back; ph[i] = a; most = Math.max(most, Math.abs(a - ph[0]));
     }
     this.bend = most;
   }
 }
 // Bend a wake laid out straight (base: its places, sea: aSea) along the course into out, from vertex o on; stem: z of her stem, X, Z: where she is
 export function bendWake(out, o, base, sea, n, C, stem, X = 0, Z = 0) {
-  const { px, pz, ph, part } = C, last = C.n, L = sea[3];
+  const { px, pz, ph, part } = C, last = C.n, L = sea[3]; let was = NaN, c = 0, q = 0;
   for (let v = 0; v < n; v += 2) {          // (two to a row)
     const s = sea[v * 4 + 1], a = s - L; let x, z, h, tight = 0;
-    if (a <= 0) { h = ph[0]; x = Math.sin(h) * (stem + s); z = Math.cos(h) * (stem + s); }
+    if (a <= 0) h = ph[0];
     else {
       const i = a < part ? 0 : Math.min(last - 1, 1 + Math.floor((a - part) / STEP)), t = Math.min(1, i ? (a - part) / STEP - i + 1 : a / Math.max(part, 1e-6)), lo = Math.max(0, i - 1), hi = Math.min(last, i + 2);
       x = px[i] + (px[i + 1] - px[i]) * t; z = pz[i] + (pz[i + 1] - pz[i]) * t; h = ph[i] + (ph[i + 1] - ph[i]) * t; tight = (ph[lo] - ph[hi]) / (STEP * (hi - lo));
     }
-    const c = Math.cos(h), q = Math.sin(h);
+    if (h !== was) { was = h; c = Math.cos(h); q = Math.sin(h); } if (a <= 0) { x = q * (stem + s); z = c * (stem + s); }
     for (let k = v; k < v + 2; k++) {          // (inside a tight turn the arms of her swell would cross themselves: they are drawn together there)
       let w = base[k * 3]; if (w * tight < -0.7) w = -0.7 / tight;
       const j = (o + k) * 3; out[j] = X + x + c * w; out[j + 1] = base[k * 3 + 1]; out[j + 2] = Z + z - q * w;
