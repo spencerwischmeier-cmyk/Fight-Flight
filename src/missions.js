@@ -168,7 +168,10 @@ const io = {
     const own = honours(), first = Math.max(0, g.ships.indexOf('cargo'));
     const berth = i => { const k = Math.max(0, d - goal.reach - (i - first) * gap); return { x: x + dx * k, z: z + dz * k, reach: 220 }; };
     const list = c.spawnShips(g.ships.map((kind, i) => ({ kind, x: x - dx * i * gap, z: z - dz * i * gap, heading, speed: g.speed, goal: own ? berth(i) : undefined })));
-    for (const e of list) if (e.kind === 'cargo') cargo.push(e);
+    for (const e of list) {
+      if (e.kind === 'cargo') cargo.push(e);
+      else if (g.guns && e.k) e.k = softSites[`ship${g.guns}`] ??= { ...e.k, gunHit: e.k.gunHit * g.guns, flakHit: e.k.flakHit * g.guns, mslEvery: e.k.mslEvery / g.guns, mslRange: g.missiles === false ? 0 : e.k.mslRange };          // (warships that hit less hard and fire missiles less often, in the first mission that has any)
+    }
     return list.length;
   },
   // Ground targets: each is stood on the nearest level ground to its place (x and z metres from the goal, along the

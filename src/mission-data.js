@@ -73,6 +73,7 @@
 //                this share of their strength.
 //                A group of jets may have `tough`: its armour is multiplied by this (a leader).
 //                `unless: 'radar'`: they never come once that part of the ship is gone (whoever would have called them in)
+//                Warships may have `guns` too: guns and flak at this share of their strength, and longer between their missiles (`missiles: false`: none at all).
 //     reinforce  { keep, n, every, first, hold, bearings, kinds }: while fewer than `keep` are in the sky, send n more
 //                (or { run, sides } in place of bearings, to bring each top-up in by the goal)
 //     friends    { parts: { turret: 2 } sends them when so many of the ship's parts are gone } { n, at, bearing, distance, height, hold, most, after, spread, toast, say, gone }: friendly aircraft sent in once
@@ -182,7 +183,7 @@ export const MISSIONS = [
     brief: ['m3Brief1', 'm3Brief2'],
     expect: 'One missile downs a drone and the gun shreds them. They only fire from close in, so keep moving and take whatever is in front of you.',
     suits: { by: 'missiles', text: 'Plenty of missiles does well here: there are twenty-four of them.' },
-    lives: 4, time: 420, par: 240, ranks: { S: 11500, A: 10400, B: 8200, easy: { S: 9350, A: 9000, B: 7600 }, hard: { S: 13700, A: 12000, B: 8400 } },
+    lives: 4, time: 420, par: 240, ranks: { S: 11300, A: 10400, B: 7800, easy: { S: 9350, A: 9000, B: 7600 }, hard: { S: 13700, A: 12000, B: 8400 } },
     phases: [
       {
         goal: 'Break the swarm', plan: 'Shoot down six drones',
@@ -196,7 +197,7 @@ export const MISSIONS = [
       {
         goal: 'Six more', plan: 'Six more, with fighters among them',
         objective: { type: 'destroy', count: 6 },
-        reinforce: { keep: 6, n: 2, every: 5, hold: 8, bearings: [-15, 60, 150, -150], kinds: ['drone', 'fighter', 'drone'] },
+        reinforce: { keep: 5, n: 2, every: 5, hold: 11, bearings: [-15, 60, 100, -100], kinds: ['drone', 'fighter', 'drone', 'drone'] },
         start: { say: 'm3More' },
         tips: [{ at: 45, say: 'mTime' }],          // (only heard by a pilot who is taking a while over these six)
         done: { toast: 'Halfway. Twelve to go', say: 'mHalf' }, rest: 0,
@@ -205,7 +206,7 @@ export const MISSIONS = [
         goal: 'The last twelve', plan: 'The last twelve, their ace among them',
         objective: { type: 'destroy', count: 12 },
         groups: [{ n: 1, at: 20, bearing: 0, distance: 7500, hold: 5, kind: 'ace', hp: 160, toast: 'Their ace has joined in', say: 'm3Ace' }],
-        reinforce: { keep: 6, n: 3, every: 4, hold: 8, bearings: [90, -90, 180, 20], kind: 'drone' },
+        reinforce: { keep: 5, n: 3, every: 4, hold: 11, bearings: [70, -70, 110, 20], kind: 'drone' },
         start: { toast: 'Twelve to go', say: 'mSweep' },
         done: { toast: 'Twenty-four down' },
       },
@@ -220,7 +221,7 @@ export const MISSIONS = [
     brief: ['m4Brief1', 'm4Brief2', 'm4Brief3'],
     expect: 'Four cargo ships in two convoys, each led by a warship with flak, guns and missiles. Fighters fly cover. The warships are worth a lot, but only the cargo ships have to go down.',
     suits: { by: 'armour', text: 'Slow and tough does well here: the warships hit hard and rockets want a steady run in.' },
-    lives: 5, par: 300, ranks: { S: 8200, A: 6400, B: 3500, easy: { S: 7450, A: 6500, B: 4800 }, hard: { S: 8800, A: 6300, B: 3800 } },       // (round 7: 800 lower each: the friendly pair may sink one ship, which is worth nothing to the player)
+    lives: 5, par: 300, ranks: { S: 8600, A: 6700, B: 3300, easy: { S: 7450, A: 6500, B: 4800 }, hard: { S: 8800, A: 6300, B: 3800 } },       // (round 7: 800 lower each: the friendly pair may sink one ship, which is worth nothing to the player)
     goal: { island: 'Kiln Head', reach: 3200 },
     start: { out: 15000 },
     leaks: 2,
@@ -230,25 +231,25 @@ export const MISSIONS = [
       {
         goal: 'Sink the cargo ships', plan: 'First convoy: two cargo ships, a warship and two fighters',
         objective: { type: 'sink' },
-        groups: [{ ships: ['escort', 'cargo', 'cargo'], run: 8400, side: 24, speed: 16 }, { n: 2, kind: 'fighter', run: 8000, side: 20, height: 2600, hold: 14 }],
+        groups: [{ ships: ['escort', 'cargo', 'cargo'], guns: 0.55, missiles: false, run: 8400, side: 24, speed: 16 }, { n: 2, kind: 'fighter', run: 8000, side: 20, height: 2600, hold: 18 }],
         // a friendly pair goes in on the first convoy ahead of the player (round 7: friends can be sent at ships, and
         // the warship fires back at them). They may sink one ship between them (`most: 1`), then they turn for home.
         // Drama, never the win: what they sink is worth nothing, and the other ships are the player's to sink.
         friends: { n: 2, at: 5, bearing: 18, distance: 2400, hold: 3, after: 'ships', spread: 480, most: 1, toast: 'A friendly pair is going in on the convoy', say: 'm4Pair',
           gone: { toast: 'The pair is heading home: the rest are yours', say: 'm4PairHome' } },
         start: { toast: 'Convoy ahead, bound for Kiln Head', say: 'mShips' },
-        tips: [{ at: 8, toast: 'Rockets sink ships fastest', say: 'm4Rockets' }, { at: 24, toast: 'Flak ahead? Keep turning' }, { at: 50, toast: 'Tap a ship to pick it', pad: 'Triangle picks the next ship' }],
+        tips: [{ at: 8, toast: 'Rockets sink ships fastest', say: 'm4Rockets' }, { at: 20, toast: 'Only the warship fires: go round it' }, { at: 34, toast: 'Flak ahead? Keep turning' }, { at: 50, toast: 'Tap a ship to pick it', pad: 'Triangle picks the next ship' }],
         done: { toast: 'First convoy dealt with', say: 'mRearm' }, rest: 9,
       },
       {
         goal: 'Sink the second convoy', plan: 'Second convoy: two more cargo ships, a warship, two fighters and an ace',
         objective: { type: 'sink' },
         groups: [
-          { ships: ['escort', 'cargo', 'cargo'], run: 8400, side: -40, speed: 16 },
-          { n: 2, kind: 'fighter', run: 8000, side: -36, height: 2600, hold: 10 },
-          { n: 1, at: 35, kind: 'ace', run: 8000, side: -46, height: 3000, hold: 8, hp: 160 },
+          { ships: ['escort', 'cargo', 'cargo'], guns: 0.65, run: 8400, side: -40, speed: 16 },
+          { n: 2, kind: 'fighter', run: 8000, side: -36, height: 2600, hold: 14 },
+          { n: 1, at: 50, kind: 'ace', run: 8000, side: -46, height: 3000, hold: 8, hp: 160 },
         ],
-        start: { toast: 'Second convoy sighted', say: 'm4Second' },
+        start: { toast: 'This warship has missiles too', say: 'm4Second' },
         tips: [{ at: 8, toast: 'Use Target to find the ships', pad: 'Hold Triangle to look at the ships' }],
         done: { toast: 'Convoys dealt with' },
       },
@@ -493,7 +494,7 @@ export const MISSIONS = [
     brief: ['m10Brief1', 'm10Brief2'],
     expect: 'Its deck guns cannot reach under its wings. Cloud hides you from its missiles, and it from yours.',
     suits: { by: 'missiles', text: 'An aircraft with plenty of missiles does well: it is a long fight.' },
-    lives: 4, par: 480, ranks: { S: 11700, A: 9900, B: 6900, easy: { S: 10100, A: 9500, B: 7800 }, hard: { S: 14800, A: 10400, B: 7500 } },
+    lives: 4, par: 480, ranks: { S: 12200, A: 10300, B: 6900, easy: { S: 10100, A: 9500, B: 7800 }, hard: { S: 14800, A: 10400, B: 7500 } },
     goal: { island: 'Harrow', reach: 2600 },
     start: { at: { x: 12000, y: 2500, z: -33200, toward: { x: 14500, z: -19700 } } },
     fort: { x: 7200, z: -19700, y: 2250, deep: 700, dive: 30, seen: 4600, speed: 80, soft: { turret: 0.75, launcher: 0.7, engine: 0.65, core: 0.6 }, route: [{ x: 9800, z: -17200 }, { x: 4600, z: -17600 }, { x: 4400, z: -22200 }, { x: 9600, z: -22400 }] },
