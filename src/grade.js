@@ -12,17 +12,18 @@
 //   sharp      how much edges are sharpened (free: the last pass reads those neighbours anyway to smooth edges)
 //   day        how much of the sun and of the sky's soft light the aircraft's paint gives back. A camera would close its iris at
 //              noon, and under a grey sky a grey aircraft is darker than the cloud behind it
+//   others     the same for enemies and friends, on top of `day`: their paint is mixed lighter than the player's
 const BASE = {
   exposure: 0.5, black: 0.045, power: 1, s: [0.9, 0.9], sat: 0.98, shade: [0.95, 0.99, 1.04], light: [1.02, 1, 0.97],
-  bloom: 0.075, from: [0.9, 2.6], corner: 0.68, grain: 0.014, sharp: 0.3, day: [1, 1],
+  bloom: 0.082, from: [0.9, 2.6], corner: 0.68, grain: 0.014, sharp: 0.3, day: [1, 1], others: 0.8,
 };
 export const GRADES = {
-  dusk: { black: 0.04, power: 1.02, s: [0.9, 0.15], sat: 1, shade: [0.92, 0.95, 1.14], light: [1.03, 1, 0.96], bloom: 0.065, from: [1.2, 4] },
-  dawn: { black: 0.05, s: [1, 0.5], shade: [0.96, 0.96, 1.09], bloom: 0.065, from: [1.5, 5] },
-  noon: { exposure: 0.57, power: 1.04, s: [1, 1], sat: 0.88, shade: [0.97, 1, 1.02], from: [2, 6], day: [0.50, 0.42] },
-  overcast: { black: 0.05, power: 0.95, s: [1, 0.9], from: [1.5, 5], day: [1, 0.6] },
-  night: { black: 0.015, power: 0.95, s: [0.55, 0.4] },
-  storm: { black: 0.055, power: 0.86, s: [0.8, 0.7], day: [1, 0.55] },
+  dusk: { black: 0.04, power: 1.02, s: [0.9, 0.15], sat: 1, shade: [0.92, 0.95, 1.14], light: [1.03, 1, 0.96], bloom: 0.072, from: [1.2, 4] },
+  dawn: { black: 0.05, s: [1, 0.5], shade: [0.96, 0.96, 1.09], bloom: 0.072, from: [1.5, 5] },
+  noon: { exposure: 0.57, power: 1.04, s: [1, 1], sat: 0.88, shade: [0.97, 1, 1.02], from: [2, 6], day: [0.50, 0.42], others: 0.66 },
+  overcast: { black: 0.05, power: 0.95, s: [1, 0.9], from: [1.5, 5], day: [1, 0.6], others: 0.74 },
+  night: { black: 0.015, power: 0.95, s: [0.55, 0.4], others: 1 },
+  storm: { black: 0.055, power: 0.86, s: [0.8, 0.7], day: [1, 0.55], others: 0.78 },
   // the showroom: a dark room with soft lights, so the shade is left open and the lights roll off gently
   studio: { black: 0.012, s: [0.55, 0.45], sat: 1, shade: [0.96, 0.99, 1.06], light: [1.02, 1, 0.98], corner: 0.6 },
 };

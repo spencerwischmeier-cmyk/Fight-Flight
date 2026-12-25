@@ -54,7 +54,7 @@ const DROP = 0.24, KICK = 60;   // a missile falls clear of its rail for this lo
 const BIT_PAINT = { fighter: [0.42, 0.39, 0.32], ace: [0.3, 0.07, 0.06], heavy: [0.24, 0.29, 0.37], drone: [0.55, 0.58, 0.63], jammer: [0.3, 0.36, 0.3], gunship: [0.4, 0.3, 0.2], player: [0.5, 0.52, 0.55], friend: [0.42, 0.54, 0.7] };
 // A friend flies as a fighter does, with a little more armour; its one plain paint, by the part of the aircraft
 const FRIEND = { ...KINDS.fighter, id: 'friend', name: 'Friend', many: 'friends', tag: '', armour: 140, score: 0 };
-const FRIEND_PAINT = { skin: [0.42, 0.54, 0.7], dark: [0.15, 0.18, 0.22], canopy: [0.04, 0.06, 0.09], frame: [0.2, 0.24, 0.3], pilot: [0.3, 0.3, 0.26], seat: [0.1, 0.1, 0.1], nozzles: [0.13, 0.13, 0.14], bores: [0.02, 0.02, 0.02], lights: [1, 1, 1] };
+const FRIEND_PAINT = { skin: [0.33, 0.42, 0.55], dark: [0.15, 0.18, 0.22], canopy: [0.04, 0.06, 0.09], frame: [0.2, 0.24, 0.3], pilot: [0.3, 0.3, 0.26], seat: [0.1, 0.1, 0.1], nozzles: [0.13, 0.13, 0.14], bores: [0.02, 0.02, 0.02], lights: [1, 1, 1] };
 const FRIEND_NAMES = ['Ember Two', 'Ember Three', 'Ember Four', 'Ember Five'];
 // One aircraft's far-off shape (buildAircraft(id, { far: true })) as a single geometry in the friendly paint: the
 // fixed parts as they are, each moving surface set down on its hinge with nothing turned.

@@ -6,6 +6,9 @@ import { gradeFor } from './grade.js';
 import { BLOOM_DOWN_FRAG, BLOOM_UP_FRAG, FINAL_FRAG } from './shaders.js';
 
 const LEVELS = 6;
+// The glow is put together again only as far as a quarter of the screen's size, not half: side by side nobody can tell, and it
+// saves the biggest of its eleven pictures (five reads for every fourth pixel of the screen, and the memory for it)
+const FINEST = 1;
 
 // The glow is blurred and laid on thinly, so it can be kept in half the memory (red, green and blue in four bytes a
 // pixel, no alpha) wherever the chip can draw into such a picture: half as much to write and to read back, eleven
@@ -54,12 +57,13 @@ export class Post {
   }
 
   resize(w, h) {
-    for (const rt of [...this.downRT, ...this.upRT]) rt.dispose();
+    for (const rt of [...this.downRT, ...this.upRT]) rt?.dispose();
     this.downRT = []; this.upRT = [];
     let tw = w, th = h;
     for (let i = 0; i < LEVELS; i++) {
       tw = Math.max(2, Math.round(tw / 2)); th = Math.max(2, Math.round(th / 2));
-      for (const list of i < LEVELS - 1 ? [this.downRT, this.upRT] : [this.downRT]) {      // (the smallest is only ever blurred up from)
+      if (i < FINEST) this.upRT.push(null);
+      for (const list of i < LEVELS - 1 && i >= FINEST ? [this.downRT, this.upRT] : [this.downRT]) {      // (the smallest is only ever blurred up from)
         const rt = new THREE.WebGLRenderTarget(tw, th, { ...this.format, depthBuffer: false });
         rt.texture.minFilter = rt.texture.magFilter = THREE.LinearFilter;
         rt.texture.generateMipmaps = false;
@@ -79,14 +83,14 @@ export class Post {
       src = this.downRT[i]; sw = src.width; sh = src.height;
     }
     let low = this.downRT[LEVELS - 1];
-    for (let i = LEVELS - 2; i >= 0; i--) {
+    for (let i = LEVELS - 2; i >= FINEST; i--) {
       u.u.uTex.value = low.texture; u.u.uTexel.value.set(1 / low.width, 1 / low.height);
       u.u.uAdd.value = this.downRT[i].texture;
       drawOver(u, r, this.upRT[i]);
       low = this.upRT[i];
     }
     const f = this.final.u;
-    f.uHdr.value = hdr.texture; f.uBloom.value = this.upRT[0].texture; f.uTime.value = time;
+    f.uHdr.value = hdr.texture; f.uBloom.value = this.upRT[FINEST].texture; f.uTime.value = time;
     this.final.render(r, null);
   }
 }
