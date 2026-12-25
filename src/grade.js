@@ -22,7 +22,7 @@ const BASE = {
   bloom: 0.082, from: [0.9, 2.6], corner: 0.68, grain: 0.014, sharp: 0.3, day: [1, 1], others: 0.8, snow: [1, 1, 1.06, 0, 0.5], facing: 0.08,
 };
 export const GRADES = {
-  dusk: { black: 0.04, power: 1.02, s: [0.9, 0.15], sat: 1, shade: [0.92, 0.95, 1.14], light: [1.03, 1, 0.96], bloom: 0.072, from: [1.2, 4] },
+  dusk: { black: 0.04, power: 1.02, s: [0.9, 0.15], sat: 1, shade: [0.92, 0.95, 1.14], light: [1.03, 1, 0.96], bloom: 0.072, from: [1.2, 4], snow: [1.22, 0.92, 0.94, 0.2, 0.3] },
   dawn: { black: 0.05, s: [1, 0.5], shade: [0.96, 0.96, 1.09], bloom: 0.072, from: [1.5, 5] },
   noon: { exposure: 0.57, power: 1.04, s: [1, 1], sat: 0.88, shade: [0.97, 1, 1.02], from: [2, 6], day: [0.50, 0.42], others: 0.58, snow: [0.84, 1.06, 1.24, 0, 0.9] },
   overcast: { black: 0.05, power: 0.95, s: [1, 0.9], from: [1.5, 5], day: [1, 0.52], others: 0.7, snow: [1.1, 0.95, 1, 0.1, 1] },

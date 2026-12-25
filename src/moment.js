@@ -29,7 +29,7 @@ vec3 momentLand(vec3 p, vec3 n) {
 export const SNOW_LIGHT = /* glsl */`
 vec3 snowLight(vec3 alb, float snow, float nl, vec3 sunE, float sun, vec3 amb, float open, float high) {
   float soft = max((nl + 0.20) / 1.20, 0.0), lit = sun * mix(max(nl, 0.0), soft, snow), low = clamp(1.6 - 2.2 * sunE.b / max(sunE.r, 1e-3), 0.0, 1.0);      // (low: how red the sun is)
-  vec3 blue = mix(vec3(1.0), vec3(0.80, 0.98, 1.24), snow * clamp(1.1 - 1.6 * lit, 0.0, 1.0) * smoothstep(1.0, 5.0, sunE.r));
+  vec3 blue = mix(vec3(1.0), vec3(0.80, 0.98, 1.24), snow * clamp(1.1 - 1.6 * lit, 0.0, 1.0) * smoothstep(1.0, 5.0, sunE.r) * (1.0 - 0.65 * low));
   float drift = mix(1.0, min(alb.g * 1.45, 1.0), snow * 0.85);      // (in the full sun the wind's ridges have to show, or a slope is a white sheet)
   return alb * (sunE * (lit * drift * 0.3183 * (1.0 + snow * low * (0.9 + 2.4 * high))) + amb * blue * mix(1.0, 0.80 + 0.20 * open, snow));
 }`;
