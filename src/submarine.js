@@ -197,15 +197,15 @@ export class Submarine extends Cruiser {
     const C = this.C; if (this.dist > 9000 || (this.foamT -= dt) > 0) return;
     const moving = this.st !== 'top', y = this.pos.y; this.foamT = moving ? 0.045 : 0.16;
     if (moving && y > -30) for (let k = 0; k < 2; k++) {
-      const z = this.st === 'rise' ? clamp(-88 + this.stT / RISE * 190 * Math.random(), -90, 90) : rnd(92), s = Math.random() < 0.5 ? -1 : 1; this.world([s * (6 + Math.random() * 8), 0, z], _c, 0); _c.y = 1.5;
+      const z = this.st === 'rise' ? clamp(-88 + this.stT / RISE * 190 * Math.random(), -90, 90) : rnd(92), s = Math.random() < 0.5 ? -1 : 1; this.world([s * (6 + Math.random() * 8), 0, z], _c, 0); _c.y = 2.4;
       C._spawn(k ? 'foam' : 'spout', _c, s * Math.cos(this.heading) * 5 + rnd(3), 8 + Math.random() * 11, -s * Math.sin(this.heading) * 5 + rnd(3), 1.4 + Math.random() * 1.1, 5, 17 + Math.random() * 10);
     } else if (this.wet > 0.72 && !moving) {          // (it runs off in sheets)
       const s = Math.random() < 0.5 ? -1 : 1; this.world([s * 9.5, 5 + Math.random() * 3, rnd(66)], _c, 0); C._spawn('foam', _c, s * Math.cos(this.heading) * 4, -5, -s * Math.sin(this.heading) * 4, 0.9, 1.6, 7);
-    } else if (this.speed > 2) { this.world([rnd(4), 0, -92], _c, 0); _c.y = 1.5; C._spawn('foam', _c, rnd(3), 5, rnd(3), 1.1, 3, 11); }
+    } else if (this.speed > 2) { this.world([rnd(4), 0, -92], _c, 0); _c.y = 2.4; C._spawn('foam', _c, rnd(3), 5, rnd(3), 1.1, 3, 11); }
   }
   _bubbles(dt) {
-    if (this.dist > 7000 || (this.bubT -= dt) > 0) return; this.bubT = 0.13 + 6 / (20 + this.speed * 3);
-    const last = this.stT < 5, s = rnd(last ? 9 : 5); _c.set(this.pos.x + Math.sin(this.heading) * rnd(70) + Math.cos(this.heading) * s, 1.2, this.pos.z + Math.cos(this.heading) * rnd(70) - Math.sin(this.heading) * s);
+    if (this.dist > 7000 || (this.bubT -= dt) > 0) return; this.bubT = 0.05 + 3 / (20 + this.speed * 3);          // (nothing of the fight's smoke lives under 2 m: they start just over it)
+    const last = this.stT < 5, s = rnd(last ? 9 : 5); _c.set(this.pos.x + Math.sin(this.heading) * rnd(70) + Math.cos(this.heading) * s, 2.3, this.pos.z + Math.cos(this.heading) * rnd(70) - Math.sin(this.heading) * s);
     this.C._spawn('foam', _c, 0, last ? 5 : 1.2, 0, 1.6 + Math.random(), 1.5, last ? 12 : 6);          // (thicker in the last seconds: here it comes)
   }
 
@@ -244,7 +244,7 @@ export class Submarine extends Cruiser {
     this.look.lights.value = Math.max(0, (Math.random() < 0.7 ? 1 : 0.1) * (1 - t / 6)) * (this.lit ?? 1);
     if ((this.popT -= dt) <= 0 && k < 0.7) { this.popT = 0.4 + Math.random() * 0.6; this.world([rnd(6), 6 + Math.random() * 6, rnd(k < 0.3 ? 14 : 70)], _c); if (_c.y > 1) C.explode(_c, 1.1 + Math.random() * 1.5); }
     if (t >= this.nextBoom) { this.nextBoom = 1e9; this._air(); hear('bigBoom', this.pos); for (let i = 0; i < 3; i++) C.explode(this.world([rnd(6), 8, rnd(10)], _c, 0), 3); }
-    if ((this.boilT = (this.boilT ?? 0) - dt) <= 0) { this.boilT = 0.1; this.world([rnd(14), 0, rnd(20 + 60 * k)], _c); _c.y = 2; C._spawn('spout', _c, rnd(5), 8 + 10 * k, rnd(5), 1.6 + Math.random(), 5, 18 + 14 * k); }
+    if ((this.boilT = (this.boilT ?? 0) - dt) <= 0) { this.boilT = 0.1; this.world([rnd(14), 0, rnd(20 + 60 * k)], _c); _c.y = 2.4; C._spawn('spout', _c, rnd(5), 8 + 10 * k, rnd(5), 1.6 + Math.random(), 5, 18 + 14 * k); }
     this._burn(dt); for (let i = this.burning.length - 1; i >= 0; i--) { const b = this.burning[i]; if (this.world(b.at, _c, b.half).y < 1) this.burning.splice(i, 1); }
     if (t < SINKS) return;
     this._air(); for (let i = 0; i < 16; i++) { this.world([rnd(20), 0, rnd(50)], _c); _c.y = 5; C._spawn('spout', _c, rnd(9), 18 + Math.random() * 26, rnd(9), 2.6 + Math.random() * 2, 10, 34 + Math.random() * 30); }
@@ -258,7 +258,7 @@ export class Submarine extends Cruiser {
     S.near = this.near; S.broken = fall; S.sunk = !fall && y < -26; S.open = this.open; S.wet = this.wet; this.look.draw(this.halves, S);
     // (plainest just before it breaks the surface; in the last seconds under, it grows out of the deep)
     const k = fall || this.dist > 9000 ? 0 : this.st === 'top' ? 0 : this.st === 'deep' ? 0.55 + 0.35 * clamp(1 - this.stT / 6, 0, 1) : clamp((-2 - y) / 14, 0, 1); this.look.dark(this.pos.x, this.pos.z, this.heading, k);
-    this.look.foam(this.pos.x, this.pos.z, this.heading, fall ? 0 : this.speed, this.st === 'deep');
+    this.look.foam(this.pos.x, this.pos.z, this.heading, fall || y < -16 ? 0 : this.speed);
   }
   glow(S, cam, now) {
     if (!this.busy || this.under) return;

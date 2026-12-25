@@ -497,7 +497,7 @@ The fight is the great ships' again: `Submarine` is a `Cruiser` with a list of i
 - News: `'sub'` (sent), `'sub:up'` (the submarine; every time), `'sub:fire'` (the missile, how many of the salvo are left, the submarine), `'sub:dive'` (`{ sub, hurt, salvos, health }`),
   `'sub:part'` (`{ kind: 'gun' | 'tower' | 'stern' | 'door', left, health, by }`), `'sub:phase'` (`{ phase: 'falling' }`: **count the win here**), `'sub:down'` 20 s later. 600 credits.
 - Free flight: wave 7 and every fourteenth after; `?submarine=1` sends it first. Build it in a briefing: `game.ahead?.want('submarine', () => combat.submarine.ahead())`.
-- Cost: 5 to 7 draw calls near by, 4 far off, 2 while it is under; 5,358 triangles with guns and doors near, 316 far. The boat uses the Nightwharf's shader; the dark shape under
+- Cost: 5 to 7 draw calls near by, 4 far off, 1 while it is under; 5,358 triangles with guns and doors near, 316 far. The boat uses the Nightwharf's shader; the dark shape under
   the water and the helicopters' rotors share one small new one (`veilMesh`), built on the title screen. No textures. 0.009 ms of script a frame.
 
 **Winged missiles** (`src/winged.js`, `kind: 'winged'`): 698 km/h, 50 m over sea or land, straight at the target, dark on top; 45 armour, 150 points; they never dodge or shoot.

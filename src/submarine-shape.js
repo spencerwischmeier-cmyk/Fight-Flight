@@ -130,11 +130,14 @@ export function buildSubPiece(what) {
   for (const P of o) tag(P); const g = merge(o); g.deleteAttribute('aTag');
   return g;
 }
-// The dark shape it makes under the water, seen from above: a long soft leaf, as x, z with a strength at each corner (RGBA)
+// The dark shape it makes under the water, seen from above: a long soft leaf, and behind it the pale trail of its bubbles, broken into
+// patches; x, z with a strength at each corner (RGBA)
 export function buildShade() {
   const rows = [[-100, 0.5, 0], [-92, 5, 0.75], [-70, 11, 1], [-20, 13, 1], [40, 13, 1], [70, 9, 0.9], [92, 5, 0.6], [104, 1, 0]], pos = [], col = [], idx = [];
   for (const [z, w, a] of rows) for (const [u, k] of [[-1.7, 0], [-0.8, 0.8], [0, 1], [0.8, 0.8], [1.7, 0]]) { pos.push(u * w, 0, z); col.push(0.004, 0.014, 0.018, a * k); }
-  for (let j = 0; j + 1 < rows.length; j++) for (let i = 0; i < 4; i++) { const a = j * 5 + i; idx.push(a, a + 5, a + 1, a + 1, a + 5, a + 6); }
+  const T = 26, trail = Array.from({ length: T }, (_, k) => [80 + k * 17, 3 + k * 0.42, k === 0 || k === T - 1 ? 0 : (0.34 - 0.011 * k) * (k % 3 === 0 ? 0.35 : k % 3 === 1 ? 1 : 0.7)]);
+  for (const [z, w, a] of trail) for (const [u, k] of [[-1.7, 0], [-0.7, 0.7], [0.1 * Math.sin(z), 1], [0.7, 0.7], [1.7, 0]]) { pos.push(u * w + 1.6 * Math.sin(z * 0.05), 0.12, z); col.push(0.42, 0.62, 0.66, a * k); }
+  const n = rows.length; for (let j = 0; j + 1 < n + T; j++) if (j !== n - 1) for (let i = 0; i < 4; i++) { const a = j * 5 + i; idx.push(a, a + 5, a + 1, a + 1, a + 5, a + 6); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 4)); g.setIndex(idx); g.computeVertexNormals();
   return g;
 }

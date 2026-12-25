@@ -71,11 +71,11 @@ export class SubMeshes {
     const m = this.shade; m.visible = k > 0.03; m.count = m.visible ? 1 : 0; if (!m.visible) return;
     m.setMatrixAt(0, _m.compose(_p.set(x, 0.9, z), _q.setFromEuler(_e.set(0, heading, 0)), _v.set(0.35 + 0.75 * k, 1, 0.75 + 0.3 * k))); m.instanceMatrix.needsUpdate = true;
   }
-  // its wake on the water, or, under it, the pale trail its bubbles leave
-  foam(x, z, heading, speed, under) {
+  // its wake on the water
+  foam(x, z, heading, speed) {
     const w = this.wake; if (!w) return;
     w.visible = speed > 1; if (!w.visible) return;
-    const f = Math.min(1, speed / 12), back = under ? -SUB_LONG * 0.35 : SUB_LONG * 0.47;
-    w.matrixWorld.compose(_p.set(x - Math.sin(heading) * back, 1.1, z - Math.cos(heading) * back), _q.setFromEuler(_e.set(0, heading, 0)), under ? _v.set(0.2, 1, 620) : _v.set(0.35 + 0.3 * f, 1, (SUB_LONG + 420) * (0.3 + 0.7 * f)));
+    const f = Math.min(1, speed / 12), back = SUB_LONG * 0.47;
+    w.matrixWorld.compose(_p.set(x - Math.sin(heading) * back, 1.1, z - Math.cos(heading) * back), _q.setFromEuler(_e.set(0, heading, 0)), _v.set(0.35 + 0.3 * f, 1, (SUB_LONG + 420) * (0.3 + 0.7 * f)));
   }
 }

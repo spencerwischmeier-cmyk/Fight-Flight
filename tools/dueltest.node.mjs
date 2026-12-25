@@ -8,8 +8,8 @@ let fails = 0;
 const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, extra); };
 const CRAFT = ['sf26', 'vg31', 'dl9'];
 function duel(level, i, dice, more = {}, how = 'fight', most = 300) {
-  seed(dice);
-  const F = setup(level), c = F.combat, e = c.spawnAce({ name: 'Test Ace', aircraft: CRAFT[i % 3], paint: '#802030', trick: TRICKS[i % 3], last: ENDS[i % 3], skill: 3, ...more });
+  const F = setup(level), c = F.combat; seed(dice);          // (after the setup: every mesh the fight builds throws the dice for its name, so a new one changed every duel)
+  const e = c.spawnAce({ name: 'Test Ace', aircraft: CRAFT[i % 3], paint: '#802030', trick: TRICKS[i % 3], last: ENDS[i % 3], skill: 3, ...more });
   const out = { e, F, A: e.ace, low: 1e9, near: 1e9, lowest: [], tail: 0, secs: 0 };
   while (e.alive && F.now < most) { pilot(F, how); step(F); out.secs = F.now; if (e.mv === 'deck') out.low = Math.min(out.low, e.pos.y - Math.max(0, ground(e.pos.x, e.pos.z))); if (e.mv === 'headon') out.near = Math.min(out.near, e.dist); }
   out.news = c.news; out.phases = c.news.filter(x => x[0] === 'ace:phase').map(x => x[2]); out.hits = c.news.filter(x => x[0] === 'hit').length; out.lost = c.player.losses;

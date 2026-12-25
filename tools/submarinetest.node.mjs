@@ -29,7 +29,7 @@ function fight(ground = null) {
   check('there is room for its parts, and the cruiser and the Nightwharf keep theirs', B.slots.length === SUB_PARTS && B.slots.every(e => e.own === B) && c.cruiser.slots.every(e => e.own === c.cruiser) && c.fortress.slots.every(e => e.own === c.fortress));
   const to = { x: g.flight.pos.x + 9000, z: g.flight.pos.z - 9000 }, s = c.spawnSubmarine({ target: to, salvos: 2, after: 4, x: g.flight.pos.x, z: g.flight.pos.z - 4000 });
   check('sent, it is under the water: nothing to lock, and a dark shape', s === B && s.busy && s.under && !s.up && !s.parts.length && !g.count('sub:up'));
-  g.step(5); check('under: two or three draw calls', calls() <= 3 && B.look.shade.visible, String(calls()));
+  g.step(5); check('under: one or two draw calls', calls() <= 2 && B.look.shade.visible, String(calls()));
   g.till(() => g.count('sub:up')); check('it comes up when it was asked to', g.now > 4 && g.now < 13, `${g.now.toFixed(1)} s`);
   g.till(() => B.st === 'top'); check('up: guns, tower and stern can be hit, the shut wells cannot', B.parts.length === 4 && Math.abs(B.pos.y) < 1.5, B.parts.map(e => e.k.name).join(', '));
   g.till(() => g.count('sub:fire') === 1); check('the wells open and the first missile goes', B.parts.length === 7 && B.open === 1); cam.position.copy(B.pos).add(new THREE.Vector3(200, 100, 200)); check('near by: seven draw calls or fewer', calls() <= 7, String(calls()));
