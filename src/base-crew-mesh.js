@@ -41,7 +41,7 @@ void main() {
   float a;
   if (vKind < 0.5) { vec2 d = max(abs(vAt) - vHalf * 0.8, 0.0); float soft = 0.16 + 0.45 * min(vHalf.x, vHalf.y); a = 0.72 * exp(-dot(d, d) / (soft * soft)); }
   else { float blur = 0.05 + 0.03 * vAt.x; a = 0.62 * smoothstep(vHalf.x + 0.4, vHalf.x * 0.7, vAt.x);
-    float t = vAt.x / vHalf.x, w = vHalf.y;
+    float t = vAt.x / vHalf.x, w = vHalf.y; if (w > 0.5) a *= smoothstep(0.0, min(1.6, 0.45 * vHalf.x), vAt.x);
     if (w < 0.5) { w *= mix(mix(0.62, 1.12, smoothstep(0.42, 0.74, t)), 0.42, smoothstep(0.80, 0.87, t)); a *= smoothstep(-0.02, 0.10, vAt.x) * mix(smoothstep(-0.02, 0.05, abs(vAt.y) - 0.012), 1.0, smoothstep(0.22, 0.44, t)); }      // (a man: two legs, shoulders, a head)
     a *= smoothstep(w + blur, w - blur, abs(vAt.y)); }
   gl_FragColor = vec4(0.0, 0.0, 0.0, a * vK);
@@ -81,7 +81,7 @@ export function installCrew({ scene, look, field, sun }) {
     if (many) { m.geometry.setAttribute('aFrom', new THREE.InstancedBufferAttribute(new Float32Array(2), 2)); m.geometry.instanceCount = 1; }
     m.name = name; m.frustumCulled = false; m.visible = false; scene.add(m); meshes.push(m); return m;
   };
-  const life = mesh('airfield crew', {}), jets = Object.fromEntries(Object.keys(C.jets).map(id => [id, mesh('parked ' + id, { MANY: 1 }, true)]));
+  const life = mesh('airfield crew', {}), jets = Object.fromEntries(Object.keys(C.jets).map(id => [id, mesh('parked ' + id, { MANY: 1 }, true)])); for (const m of Object.values(jets)) m.renderOrder = 0.6;      // (after the ground and the sheds: their canopies are clear)
   // the corners into the graphics chip's lists: 32 bytes each
   const fill = (m, B, rows) => {
     const g = rows ? new THREE.InstancedBufferGeometry() : new THREE.BufferGeometry(), n = B.pos.length / 3, { nor, tint } = B.ready ?? pack(B), sh = new Uint8Array(n * 4);

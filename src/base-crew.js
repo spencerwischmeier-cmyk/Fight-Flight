@@ -6,7 +6,7 @@
 // about 330 rows of 12 numbers. One mesh for people and vehicles, one for each kind of parked aircraft (drawn as often as it stands there),
 // one for the soft shadows under all of them.
 import { builder } from './base.js';
-import { kit, GLOSS, PANE, STEEL, BLACK, GLASS, WHITE, YELLOW, RED } from './base-yard-kit.js';
+import { kit, GLOSS, PANE, CLEAR, STEEL, BLACK, GLASS, WHITE, YELLOW, RED } from './base-yard-kit.js';
 import { RIDES, SIZE } from './base-yard-rides.js';
 import { MADE, JETS } from './base-yard-jets.js';
 import { bent, folk, pipe } from './base-crew-folk.js';
@@ -121,19 +121,20 @@ export function taxi(t, out = {}) {
 const PAINT = { sf26: { skin: [0.215, 0.235, 0.255], dark: [0.07, 0.075, 0.08] }, vg31: [0.20, 0.215, 0.20] };
 function jetShape(id) {
   const J = JETS[id], b = Uint8Array.from(atob(J.data), c => c.charCodeAt(0)), D = new DataView(b.buffer), n = D.getUint16(0, true), m = D.getUint16(2, true), B = builder(), K = kit(B, { at: (u, v) => ({ x: u, z: v }), heading: 0, height: 0 }), up = -J.low;
-  const skin = id === 'sf26' ? PAINT.sf26.skin : PAINT.vg31, C = { skin, canopy: GLASS, frame: [0.10, 0.11, 0.12], dark: [0.075, 0.08, 0.085], nozzles: [0.085, 0.078, 0.072], bores: BLACK, seat: [0.05, 0.06, 0.05], gear: [0.55, 0.55, 0.53], tyre: BLACK }, S = { skin: GLOSS, canopy: PANE, dark: GLOSS };
+  const skin = id === 'sf26' ? PAINT.sf26.skin : PAINT.vg31, C = { skin, canopy: GLASS, frame: [0.10, 0.11, 0.12], dark: [0.075, 0.08, 0.085], nozzles: [0.085, 0.078, 0.072], bores: BLACK, seat: [0.05, 0.06, 0.05], gear: [0.55, 0.55, 0.53], tyre: BLACK }, S = { skin: GLOSS, canopy: CLEAR, dark: GLOSS };
   K.at(); const [lo, hi] = J.hinge, hu = -hi[2], hy = lo[1] + up + 0.05;                       // the canopy turns about its rear edge
   for (let i = 0; i < n; i++) {
     const o = 4 + i * 10, what = MADE[D.getUint8(o + 9)], lid = what === 'canopy' || what === 'frame', x = -D.getInt16(o + 4, true) / 1000, y = D.getInt16(o + 2, true) / 1000 + up, z = D.getInt16(o, true) / 1000; let c = C[what];
     if (what === 'skin') { const under = D.getInt8(o + 7) < -40 ? 1.22 : 1; c = c.map(q => q * under); if (x > 7.2 && y > up - 0.6) c = [0.10, 0.105, 0.11]; }                           // paler below, a dark nose
     K.bone = lid ? 1 : 0; K.raw([x - (lid ? hu : 0), y - (lid ? hy : 0), z], [-D.getInt8(o + 8) / 127, D.getInt8(o + 7) / 127, D.getInt8(o + 6) / 127], c, S[what] ?? 0); K.mark();
   }
-  for (let i = 0; i < m * 3; i++) B.idx.push(D.getUint16(4 + n * 10 + i * 2, true));
+  const pane = []; for (let i = 0; i < m * 3; i += 3) { const t = [0, 2, 4].map(k => D.getUint16(4 + n * 10 + i * 2 + k, true)); (MADE[D.getUint8(4 + t[0] * 10 + 9)] === 'canopy' ? pane : B.idx).push(...t); }
   // pins with ribbons on the legs, chocks, a cover on the probe: on a row of their own, since the one that taxies has none
   K.bone = 2; const ribbon = (u, y, v, l = 0.55) => K.face([u, y, v + 1], [[u, y, v], [u + 0.07, y, v], [u + 0.09, y - l, v + 0.02], [u + 0.02, y - l, v + 0.02]], [0.62, 0.03, 0.02], -3.05);
   for (const [u, z] of [[5.4, 0.16], [-1.35, -1.75], [-1.35, 1.75]]) ribbon(u, up - 0.35, z, 0.5);
   K.log([9.0, up - 0.1, 0], [8.2, up - 0.1, 0], 0.05, 6, [0.62, 0.03, 0.02]); ribbon(8.6, up - 0.12, 0, 0.7);
   for (const [u, z] of [[5.55, 0], [-1.45, -1.72], [-1.45, 1.72]]) for (const s of [-1, 1]) K.hull([[u + s * 0.58 - 0.1, 0], [u + s * 0.58 + 0.1, 0], [u + s * 0.58 - s * 0.05, 0.15]], 0.2, 0.02, [0.42, 0.29, 0.03], 0, z);
+  B.idx.push(...pane);                                       // (the clear glass last, over all that is seen through it)
   return { B, hu, hy };
 }
 
