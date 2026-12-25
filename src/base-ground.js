@@ -273,7 +273,7 @@ export const GROUND_MAIN = /* glsl */`
         puddle = smoothstep(0.0, 0.035 + 0.02 * W, low - mix(0.60, 0.512, uWetGround)) * run2; water = run2 * max(puddle, smoothstep(0.15, 0.75, uWetGround + 0.6 * (grain - 0.5)));
         // wheels have pressed it aside: two ways down the runway and the taxiway, thinner water in them and a lip along each
         float lane = run > 0.0 ? ay - 2.7 : abs(b.y - TAXI.x) - 2.3, press = (run + taxi) * uFine * exp(-pow(lane + 0.5 * (patchy - 0.5), 2.0) / 0.045) * (0.45 + 0.55 * smoothstep(0.35, 0.6, grain));
-        water *= 1.0 - 0.62 * min(press, 1.0); puddle *= 1.0 - 0.8 * min(press, 1.0);
+        water *= 1.0 - 0.42 * min(press, 1.0); puddle *= 1.0 - 0.55 * min(press, 1.0);
         alb *= mix(1.0, 0.50, water);
         if (uRainHere > 0.01 && W < 0.12) ripple = rings(b, uTime) * uRainHere * puddle * (1.0 - smoothstep(0.03, 0.12, W));
         unevenness *= 1.0 - puddle;
@@ -324,7 +324,7 @@ export const GROUND_LIGHT = /* glsl */`
     // when the sun is down or nearly, the one bright thing is the sky over the place where it went: the paving takes its light, and worn stone and rubber give it back to who looks that way
     float late = max(1.0 - smoothstep(0.10, 0.45, uSunHere.z), min(uLamps * 0.12, 0.7));
     if (late > 0.0) {
-      vec3 west = skyLut(normalize(vec3(uSunDir.x, 0.16, uSunDir.z))), over = skyLut(normalize(vec3(rd.x, 0.45, rd.z)));
+      vec3 west = skyLut(normalize(vec3(uSunDir.x, 0.16, uSunDir.z))), over = skyLut(normalize(vec3(rd.x, 0.45, rd.z))); over = mix(over, vec3(dot(over, vec3(0.25, 0.60, 0.15))), 0.5);      // (half its blue: the lamps' and the clouds' light is in it too)
       float toward = 0.35 + 0.65 * smoothstep(-0.2, 1.0, dot(normalize(rd.xz + 1e-5), normalize(uSunDir.xz + 1e-5)));
       col += late * yard.y * ((west * 0.55 + over * 0.65) * (alb + 0.010 * paved) * (1.1 * paved + 0.7 * blade) + paved * low * 0.085 * toward * pow(1.0 - down, 3.0) * clamp(1.0 + 2.2 * unevenness, 0.3, 2.2) * (1.0 - water));
     }
