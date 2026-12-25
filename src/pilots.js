@@ -146,7 +146,7 @@ export const TURNS = {
   hard: { most: 2, press: 12 },
 };
 const GATES = [-0.45, 0.45, -1.15, 1.15, -1.9, 1.9, 0], SUN = 6, GATE_OUT = 2300;          // (radians off the player's nose: a little ahead on either side, abeam, just behind the beam; m. The seventh is wherever the sun stands: turnsStep keeps it)
-const sunny = { easy: 0.15, normal: 0.35, hard: 0.5 };          // (how often one who goes out goes up into the sun, when there is one)
+const sunny = { easy: 0.25, normal: 0.45, hard: 0.55 };          // (how often one who goes out goes up into the sun, when there is one)
 const isPilot = e => e.alive && !e.ship && e.k.burner && e.k.brain === 'dogfight' && !e.route;
 const bearing = (e, P) => { const x = e.pos.x - P.pos.x, z = e.pos.z - P.pos.z; return Math.atan2(z * P.fwd.x - x * P.fwd.z, x * P.fwd.x + z * P.fwd.z); };          // (off his nose over the ground, to the right positive)
 const gap = (a, b) => { const d = Math.abs(a - b) % (2 * Math.PI); return d > Math.PI ? 2 * Math.PI - d : d; };
@@ -184,7 +184,7 @@ export function turnsStep(C, dt) {
     if (e.way === 'press') { pressing++; continue; }
     if (e.way === 'in' && ((e.dist < 1300 && e.vel.dot(P.pos) - e.vel.dot(e.pos) < 0) || e.wayT > 16 || (e.wayT > 4 && e.dist < 3200 && (e.pos.x - P.pos.x) * P.fwd.x + (e.pos.z - P.pos.z) * P.fwd.z < -0.45 * e.dist))) goOut(e, C);          // (or it has only fallen in behind him, where one is enough)
     if (e.way === 'out' && e.wayT > (e.gate === SUN ? 12 : e.dist < 1200 ? 11 : 8.5)) turnIn(e, C);
-    if ((e.way === 'in' || e.wayT > 5) && e.way !== '' && e.dist < nd) { nd = e.dist; next = e; }
+    if ((e.way === 'in' || (e.wayT > 5 && e.gate !== SUN)) && e.way !== '' && e.dist < nd) { nd = e.dist; next = e; }
   }
   if (next && pressing < T.most && !P.dead) { next.way = 'press'; next.wayT = 0; next.fired = false; }
 }

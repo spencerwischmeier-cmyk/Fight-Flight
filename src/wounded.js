@@ -44,6 +44,8 @@ export function goHome(C, e) {
   if (l < 0.3) { hx = x / h; hz = z / h; } else { hx /= l; hz /= l; }
   e.mood = 'home'; e.moodT = 0; e.homeX = hx; e.homeZ = hz; e.mv = ''; e.twist = 0; e.jink = 0; e.way = ''; e.prey = null; e.state = 'attack'; e.low = 130;
   e.k = { ...e.k, tag: 'RUNNING' };          // (what the box round him says; the numbers are his kind's still)
+  // (the fight had chosen him for the player, who is not even pointing at him: it chooses again, somebody who still fights)
+  if (C.target === e && !C.picked && x * P.fwd.x + z * P.fwd.z < 0.7 * h) { C.target = null; C.lock = 0; C.locked = false; }
   C.emit('enemy:home', e);
   // his friends: the nearest that is whole and free comes straight at the player
   let left = (MIND[C.level.id] ?? MIND.normal).cover;
