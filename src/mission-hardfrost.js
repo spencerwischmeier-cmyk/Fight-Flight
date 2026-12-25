@@ -84,7 +84,7 @@ export const PAIR = {
 export function pairLine(news, name, side) {
   const tinder = name === 'Tinder';
   if (news === 'hunt') return tinder ? (side === 'left' ? 'e14Left' : 'e14Right') : 'e14Turn';
-  if (news === 'swap') return tinder ? 'e14Yours' : 'e14Mine';
+  if (news === 'swap') return tinder ? 'e14Mine' : 'e14Yours';          // (the one he has turned on says so)
   return tinder ? 'e14Fury' : 'e14Cold';          // (alone: who is left)
 }
 // The points of the Sound a helicopter flies between, as the fight wants them: { x, z } in the world, from the goal
