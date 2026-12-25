@@ -541,7 +541,15 @@ A friendly aircraft carrier, 300 m, its deck 76 m across at 19 m, on `game.carri
 - Solid: into it is the end of the jet, brushing it a scrape. Not while `game.landing.on` or `game.takeoff.on`, nor for 3 s after. Missiles and rounds burst on it. Nothing hurts it. Two escorts keep station 2 km off (solid too).
 - What is painted on the deck (lines, rubber, the slots, tie-down eyes, lamps let into the run) is worked out in the ships' one shader (`FLIGHT_DECK` in `src/fortress-look.js`, switched on by `uSea` 2),
   so it is sharp at any distance and costs no triangles and no texture. The hull is the cruiser's kit and the same shader program.
-- Cost: 7 draw calls near by (hull, squadron, radar, shield, wires, escorts, wake), 4 past 2.4 km; 13,600 triangles with eleven parked aircraft near, 1,600 far. No textures. Pieces are laid out once, in the ship's own space.
+- **Her sides and island** are worked out the same way (`SHIP_SIDE`, beside `FLIGHT_DECK`): doors, louvres, hose boxes, pipes, openings, gratings, ladders, frames, draught marks, rust; only on what is painted as plate, and gone
+  before it is finer than a pixel. What faces down is lit a little from the sea (every ship at sea has this).
+- **`src/carrier-island.js`**: rails, stairs, bridge wings, radar faces, mast legs, flags, funnel bands and pipes, her name and mooring deck at the stern. Two lots: `put` is always there; `also` (last in the shape, from
+  `geometry.userData.plain` on) is left out while DECK's finer island is drawn (`carrier.close.on`, within 1300 m). Something new that DECK has too goes in `also`.
+- **The wake** (`src/carrier-wake.js`): one mesh of 90 triangles a ship; the shader draws the wave that breaks at the stem, lace along the side, boiling water astern, the pale road and the two arms of swell 19.5 degrees out.
+  Foam lies still in the sea: `uRun` is how far she has come, `uPace` her speed (how long the swell is), `uForce` how much of it there is. `shipWake(far, half breadth, length, stem z, how far astern)` gives any ship one:
+  call `.sail(x, z, heading, speed)` every frame. The Ironwake and the Hollowtide have it. One shader program for all, built in the first frames on the title screen.
+- Cost: 7 draw calls near by (hull, squadron, radar, shield, wires, escorts, wake), 4 past 2.4 km; 21,500 triangles near by with eleven parked aircraft (hull 13,500, of which 2,000 go when DECK's island is drawn), 1,600 far.
+  No textures. Pieces are laid out once, in the ship's own space. Up to 28 sprites near by (lamps, spray at the stem, the ball).
 
 ## Round 13: the station in the snow (`src/hideout-station.js`, `hideout-station-shape.js`)
 
@@ -554,7 +562,9 @@ Farwatch, on its shelf over the Long Sound: two radar domes to bring down, four 
 - A dome loses panels at 70% and 34% of its armour, and falls in from the top when it is lost. Without the power house the lamps go out and the guns, on hand cranks, shoot half as wide again and burst flak less often.
   The mast falls like a tree.
 - What a straight pass at 120 m costs a jet that never dodges and has no flares, on average (and at worst): easy 20% (26), normal 53% (74), hard 103%. Nearly all of it from the two launchers.
-- Cost: 4 draw calls near, 3 past 2 km, none past 15 km, besides the sites' own; 4,594 triangles near. No new shader, no textures. While a dome comes in 0.014 ms a frame.
+- The snow is lived in: roads worn from the carriers' yard to every post (`road`, laid on `ground(x, z)`; the shader draws ruts, kind -4 in `src/hideout-look.js`), drifts in the lee of things (`drift`), lamps on poles, fuel
+  drums. Its guns wear whitewash: `site.tint = [r, g, b]` is a coat over any site's paint (`src/sites.js`).
+- Cost: 4 draw calls near, 3 past 2 km, none past 15 km, besides the sites' own; 6,900 triangles near. No new shader, no textures. While a dome comes in 0.014 ms a frame.
 
 ## Round 13: an icebreaker (`src/hideout-breaker.js`)
 
@@ -564,3 +574,9 @@ It leaves a lane of broken ice (120 floes in one draw call, 90 seconds each). Ch
 ## Round 13: where the submarine will come up
 
 `combat.submarine.hint`: `{ x, z, k }` while it is under or rising, else null; `k` runs from 0 to 1 over its last twenty seconds, and the place, 900 m out at first, closes in with it. For the radar.
+
+## Pictures of ships and stations without a browser
+
+`node tools/sceneryview.mjs shots/x.png '[{"with":"./shipsin.mjs", ...}]'`: the real sea, land and sky with the fight's own meshes and shaders in it, four pictures in five seconds, no queue. In each view: `ship` places the
+Morrow; `does` (JavaScript with `C` the fight, `G` the game) runs before, `then` (also `cam`, `t`) after she is laid out; `"fight":1` with `"then":"C.laid=99;C.prepare(cam)"` draws everything in the fight, not only her;
+`lights` 0 or 1. Missing against the browser: shadows, the sky mirrored in shiny paint, glow; the light in the shade is bluer than in the game.

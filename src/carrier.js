@@ -172,12 +172,12 @@ export class Carrier {
       for (const [x, zz, k] of ESCORTS) { lamp(x, 34 * k, zz - 12 * k, w * 1.2, 7, 6.6, 5.6); lamp(x, 8 * k, zz + LONG_ESCORT * k, w, 6, 5.6, 4.6); }
     }
     if (lit && d < 5000) {          // lamps under the island's gallery and at the stern, over her name
-      const z = Math.max(0.3, d * 0.0007); for (const zz of [6, 18, 36, 48]) lamp(20, 24.6, zz, z, 5, 3.9, 2.4); for (const x of [-11.6, 0, 11.6]) lamp(x, 7.2, 151, z, 4.4, 3.2, 1.8);
+      const z = Math.max(0.3, d * 0.0007); for (const zz of [6, 24, 42]) lamp(20, 24.6, zz, z, 5, 3.9, 2.4); for (const x of [-10, 10]) lamp(x, 7.2, 151, z, 4.4, 3.2, 1.8);
     }
     // spray thrown out from the stem, more when she puts her nose into a swell
     if (d < 2600 && this.speed > 5) {
-      const dip = 0.55 + 0.45 * Math.sin(now * 0.62); for (let i = 0; i < 14; i++) {
-        const q = (now * 0.62 + i * 0.0715) % 1, s = i % 2 ? 1 : -1, w = 0.6 + 0.4 * Math.sin(i * 7.1);
+      const dip = 0.55 + 0.45 * Math.sin(now * 0.62); for (let i = 0; i < 10; i++) {
+        const q = (now * 0.62 + i * 0.1) % 1, s = i % 2 ? 1 : -1, w = 0.6 + 0.4 * Math.sin(i * 7.1);
         S.add(this.toWorld([s * (2.2 + q * (7 + 5 * w)), 1.2 + (4 * q * (1 - q)) * (2.4 + 3 * w * dip), -139 + q * (20 + 14 * w)], _a), 1.3 + q * 4.2, 0, 0, 0, Math.sin(q * Math.PI) * (0.12 + 0.26 * dip) * w, i, 1, 1.3);
       }
     }

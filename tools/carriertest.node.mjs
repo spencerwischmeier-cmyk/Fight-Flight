@@ -9,7 +9,8 @@ import { Flight } from '../src/flight.js';
 import { Combat } from '../src/combat.js';
 import * as S from '../src/carrier-shape.js';
 import { ESCORTS } from '../src/carrier.js';
-import { FLIGHT_DECK } from '../src/fortress-look.js';
+import { FLIGHT_DECK, SHIP_SIDE } from '../src/fortress-look.js';
+import { WAKE_VERT, WAKE_FRAG, buildWake } from '../src/carrier-wake.js';
 
 const dt = 1 / 60, still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false }, D = S.DECK; let fails = 0, passed = 0;
 const tri = g => (g.index ? g.index.count : g.attributes.position.count) / 3, check = (name, ok, extra = '') => { if (ok) passed++; else fails++; console.log(ok ? 'PASS' : 'FAIL', name, extra); };
@@ -46,7 +47,15 @@ const near = S.buildCarrierHull(), far = S.buildCarrierHull(true);
     fs.writeFileSync(path.join(dir, 'deck.vert'), '#version 300 es\nprecision highp float; in vec3 position; out vec3 vShip, vFace; void main() { vShip = position; vFace = position; gl_Position = vec4(position, 1.0); }');
     fs.writeFileSync(path.join(dir, 'deck.frag'), `#version 300 es\nprecision highp float; in vec3 vShip, vFace; uniform float uLights; out vec4 o; void main() { vec4 diffuseColor = vec4(0.1); vec3 deckGlow = vec3(0.0); {${FLIGHT_DECK}\n} o = diffuseColor + vec4(deckGlow, 0.0); }`);
     const r = spawnSync(exe, ['the flight deck', path.join(dir, 'deck.vert'), path.join(dir, 'deck.frag')], { encoding: 'utf8', env: { ...process.env, LIBGL_ALWAYS_SOFTWARE: '1' } }); check('the flight deck\'s paint compiles', r.status === 0 && /PASS/.test(r.stdout), r.status ? r.stdout.slice(0, 600) : '');
+    fs.writeFileSync(path.join(dir, 'side.frag'), `#version 300 es\nprecision highp float; in vec3 vShip, vFace; uniform float uLights; out vec4 o; void main() { vec4 diffuseColor = vec4(0.25); vec3 vColor = vec3(0.25); vec2 vTag = vec2(1.0, 0.0), on = vShip.zy; float side = 1.0, flat_ = 0.0, pxs = fwidth(vShip.y); {${SHIP_SIDE}\n} o = diffuseColor; }`);
+    const top = '#version 300 es\nprecision highp float;\n#define texture2D texture\nuniform vec3 cameraPosition; uniform mat4 modelMatrix, modelViewMatrix, projectionMatrix;\n';
+    fs.writeFileSync(path.join(dir, 'wake.vert'), top + '#define attribute in\n#define varying out\nin vec3 position;\n' + WAKE_VERT); fs.writeFileSync(path.join(dir, 'wake.frag'), top + '#define varying in\nout vec4 colour;\n#define gl_FragColor colour\n' + WAKE_FRAG);
+    for (const [n, v, f] of [['her sides\' and island\'s detail', 'deck.vert', 'side.frag'], ['the wake', 'wake.vert', 'wake.frag']]) { const q = spawnSync(exe, [n, path.join(dir, v), path.join(dir, f)], { encoding: 'utf8', env: { ...process.env, LIBGL_ALWAYS_SOFTWARE: '1' } }); check(`${n} compiles`, q.status === 0 && /PASS/.test(q.stdout), q.status ? q.stdout.slice(0, 600) : ''); }
   }
+  // the wake: whole numbers, a few hundred triangles, wide enough for the arms of her swell, and no gap at the stern
+  const w = buildWake([[0, -141, 19.2, 291, 1750]]); w.computeBoundingBox(); const b = w.boundingBox;
+  check('the wake\'s shape', [...w.attributes.position.array, ...w.attributes.aSea.array].every(Number.isFinite) && w.index.count / 3 < 200 && b.max.x > 400 && Math.abs(b.max.x + b.min.x) < 1 && b.max.z > 1850, `${w.index.count / 3} triangles, ${b.max.x.toFixed(0)} m to either side, ${b.max.z.toFixed(0)} m astern`);
+  check('what DECK draws finer comes last in the hull', near.userData.plain % 3 === 0 && near.userData.plain > near.index.count * 0.7 && near.userData.plain < near.index.count, `${near.userData.plain / 3} of ${tri(near)} triangles`);
 }
 function fight() {
   const flight = new Flight({ pitch: 0 }), jet = { far: {}, paint: { map: null, orm: null }, scene: new THREE.Scene() }, combat = new Combat({ jet, world: { noise: null, cloudAt: () => 0, cloudBetween: () => 0 }, flight }), news = [], g = { flight, combat, news, now: 0 };
