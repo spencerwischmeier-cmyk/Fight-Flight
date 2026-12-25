@@ -43,7 +43,23 @@ const F = x => x.toFixed(1);
   const m = levels(chip.take('fx'), 0.1, 0.02), top = m.indexOf(Math.max(...m)) * 0.02 + 0.05;
   check('a jet that crosses the nose is loudest as it is nearest', Math.abs(top - near[1]) < 0.25, `loudest at ${top.toFixed(2)} s, nearest at ${near[1].toFixed(2)}`);
   check('...it goes from the left to the right', pans[2] < -0.5 && pans[pans.length - 1] > 0.5, `${pans[2]?.toFixed(2)} to ${pans[pans.length - 1]?.toFixed(2)}`);
-  check('...and its pitch falls as it goes by', Math.max(...bends) > 1.3 && bends[bends.length - 1] < 0.75, `${Math.max(...bends).toFixed(2)} to ${bends[bends.length - 1]?.toFixed(2)}`);
+  check('...and its pitch falls as it goes by', Math.max(...bends) > 1.15 && bends[bends.length - 1] < 0.85, `${Math.max(...bends).toFixed(2)} to ${bends[bends.length - 1]?.toFixed(2)}`);
+}
+{
+  // over a ridge at 300 m/s, 60 m clear of the top; and level over flat ground, which makes no sound
+  const go = async tall => { const { s } = await fly({ secs: 6, script: [], setup: (s, w) => { w.flight.pos.y = 400; w.each = (_, __, t) => { w.flight.agl = 400 - (tall ? 340 * Math.exp(-((t - 3) ** 2) / 0.6) : 320); }; } }); return s.trace.filter(x => x === 'play:pass' || x === 'play:ridge').length; };
+  const ridge = await go(true), flat = await go(false);
+  check('a ridge going under close is heard, once; flat ground is not', ridge === 1 && flat === 0, `${ridge} and ${flat}`);
+}
+{
+  // the small talk, through the real radio: said after the call of the kill and never over it; paused, the music comes back up
+  const { VOICE } = await import('../src/sounds.js'); if (!VOICE.chFirst1) VOICE.chFirst1 = { who: 'awacs', lines: VOICE.clear.lines };
+  const said = []; const { s, step, w } = await fly({ secs: 14, script: [[4, 'kill', (s, w) => { w.combat.enemies.push({ alive: true, pos: v3(0, 9000, 0), fwd: v3(0, 0, -1) }); s.event('kill', 3, 'missile', {}); }]], setup: (s, w) => { const real = s._speak.bind(s); s._speak = (ch, item) => { said.push([item.key, !!ch.cur]); real(ch, item); }; } });
+  check('a word about the first one down comes after the call of the kill', said.some(x => x[0] === 'kill') && said.findIndex(x => /^chFirst/.test(x[0])) > said.findIndex(x => x[0] === 'kill') && said.every(x => !x[1]), said.map(x => x[0]).join());
+  s.say('start', { pri: 6 }); for (let i = 0; i < 40; i++) await step(1 / 60, w); const down = s.bus.music.gain.value; s.setPaused(true); for (let i = 0; i < 90; i++) await step(1 / 60, w);
+  check('paused in the middle of a line: the music is let up again', down < 0.75 && s.bus.music.gain.value > 1.3, `${down.toFixed(2)} then ${s.bus.music.gain.value.toFixed(2)}`);
+  s.setPaused(false); s.setVoices('less'); const less = [s.voicesAre, s.say('eTaunt', {}), s.say('kill', {})]; s.setVoices('0'); const none = [s.voicesAre, s.say('kill', { every: 0 })]; s.setVoices('1');
+  check('Radio voices: Full, Less (no small talk from the enemy), Off', less.join() === 'less,false,true' && none.join() === '0,false' && s.voicesAre === '1', `${less} ${none}`);
 }
 {
   // two minutes: the desk stays the size it is

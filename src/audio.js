@@ -4,6 +4,7 @@
 // music plays from two ordinary audio elements wired into the same mix.
 import { SFX, VOICE, MUSIC, WHO } from './sounds.js';
 import { lowCall } from './flight.js';
+import { Chatter } from './chatter.js';
 // Who is speaking, as shown beside the words. sounds.js names the first three; the wingman (lines with
 // who: 'wing', round 5) is "Ember Two" here until sounds.js says otherwise. A wingman is a radio voice like the
 // controller's: keyed on and off with a click, its words on screen, and always the same pilot (no change of pitch).
@@ -26,6 +27,7 @@ const LOOP = { inside: 0.85, outside: 0.62, burner: 1.15, wind: 0.95, rain: 0.62
 // after the last word, then up over a second or so, so that a string of lines is one step back and not a pumping.
 const STEP = { none: [1, 1, 1, 1], talk: [0.42, 0.5, 0.9, 1], alarm: [0.62, 0.6, 1, 0.9], both: [0.38, 0.42, 0.9, 0.9], cockpit: [0.4, 0.42, 0.7, 0.5] };
 const DOWN = 0.05, UP = 0.45, HOLD = 0.45;
+const SMALL = new Set(['eEngage', 'eLock', 'eHit', 'eDown', 'eFox', 'eTaunt', 'eFast', 'wFox', 'wNice', 'cloud', 'miss']);      // what is left out with the radio set to Less
 const PASSING = new Set(['flyby', 'pass', 'missilePass']);      // recordings of something going by: where in each it is loudest is found when it loads
 const SOUND = 330;                           // metres a second, for the pitch of what goes past
 // The recorded loops (round 6): each is two sources that cross-fade over FADE seconds, the next one booked up to
@@ -85,6 +87,7 @@ export class Sound {
       music: clamp(parseInt(store?.get('music', '2') ?? '2', 10) || 0, 0, 2),
       effects: (store?.get('effects', '1') ?? '1') === '1',
       voices: (store?.get('voices', '1') ?? '1') === '1',
+      chatter: (store?.get('chatter', 'full') ?? 'full') === 'less' ? 'less' : 'full',      // with the voices on: everybody talks, or only what matters is said
     };
     this.onSubtitle = null;            // (who, name, words) when a radio line starts, (null) when it ends
     this.scene = 'off';                // which music: off, title, fight, pause
@@ -107,6 +110,9 @@ export class Sound {
     this.step = 'none'; this.stepAt = 0;                    // how far things have stepped back for a voice or a warning (_duck)
     this.peaks = new Map(); this.movers = [];               // when each passing sound is loudest; the ones being followed across the sky
     this.loops = null; this.loopInside = 'engineLoop';      // the recorded loops under the engine voice (_loops)
+    // the small talk (src/chatter.js): the least urgent lines there are, and only recorded ones
+    this.chatter = new Chatter({ has: key => !!VOICE[key], level: () => this.level.chatter, say: (key, who, text) => this.say(key, { who, text, pri: 0.5, ttl: 1, every: 600 }) });
+    this.air = { quiet: 0, alarm: false, hidden: false };
     this.trace = null;                 // tests set this to an array to see what was played
     document.addEventListener('visibilitychange', () => this._visible());
   }
@@ -301,7 +307,8 @@ export class Sound {
 
   _engineUpdate(s) {
     const E = this.eng, t = this.ctx.currentTime, f = s.flight, V = this.voice;
-    const set = (p, v, k = 0.09) => p.setTargetAtTime(v, t, k);
+    // (a fader is only touched when it has somewhere to go: a dozen fewer calls each time in steady flight)
+    const set = (p, v, k = 0.09) => { if (Math.abs(v - (p.want ?? 1e9)) <= Math.abs(v) * 0.002) return; p.want = v; p.setTargetAtTime(v, t, k); };
     const boost = f.boost, v = clamp(f.speed / 520, 0, 1.05), brake = s.input?.brake ?? 0;
     const spool = f.spool ?? boost, buffet = s.dead ? 0 : f.buffet ?? (f.stalled ? 1 : f.highG > 0.5 ? 0.64 : 0);
     const rpm = clamp(0.5 + 0.5 * spool - 0.22 * brake, 0.2, 1);  // the engine winds up and down as the flight model's does
@@ -318,7 +325,7 @@ export class Sound {
     // the air: a hiss that rises with speed, drops to a moan and swells as the nose is hauled away from the way the
     // jet is going, and tears when the airframe is being wrung (the air brake out in it roars too, the more the faster)
     set(E.rushF.frequency, (800 + 2200 * v) * (1 - 0.45 * slide)); set(E.rushF.Q, 0.45 + 1.6 * slide);
-    set(E.rush.gain, (s.started ? 1 : 0.45) * (0.08 + 0.5 * v * v + 0.4 * buffet + 0.9 * slide * v + 0.45 * (f.low ?? 0) + 0.5 * (f.brake ?? 0) * v) * (nose ? 1.3 : 1) * (s.dead ? 0.5 : 1));
+    set(E.rush.gain, (s.started ? 1 : 0.45) * (0.08 + 0.5 * v * v + 0.4 * buffet + 0.9 * slide * v + 0.45 * Math.max(f.low ?? 0, this.chatter.gorgeT > 0 ? 0.8 * v : 0) + 0.5 * (f.brake ?? 0) * v) * (nose ? 1.3 : 1) * (s.dead ? 0.5 : 1));
     set(E.burnF.frequency, (360 + 300 * boost) * V.pitch);
     set(E.burn.gain, on * boost * spool * 0.26 * V.rough * roar, boost ? 0.09 : 0.03);
     const w = (1700 + 2300 * rpm) * V.pitch;
@@ -403,7 +410,7 @@ export class Sound {
   }
 
   // What is going past, followed: left or right by where it is now, higher while it comes and lower once it has gone.
-  // Four at most, and only their pan and pitch are moved.
+  // Four at most, and only their pan and pitch are moved. (Half the true change of pitch: the recordings have some of it in them.)
   _follow(dt) {
     const E = this.ear, L = this.movers, t = this.ctx.currentTime;
     for (let i = L.length - 1; i >= 0; i--) {
@@ -411,7 +418,7 @@ export class Sound {
       if (this.clock > m.until) { L.splice(i, 1); continue; }
       if (!p) continue;
       const dx = p.x - E.x, dy = p.y - E.y, dz = p.z - E.z, d = Math.hypot(dx, dy, dz) || 1;
-      if (m.d >= 0 && dt > 0) m.bend += (clamp(SOUND / (SOUND + clamp((d - m.d) / dt, -160, 400)), 0.6, 1.6) - m.bend) * Math.min(1, dt * 14);
+      if (m.d >= 0 && dt > 0) m.bend += (Math.sqrt(clamp(SOUND / (SOUND + clamp((d - m.d) / dt, -160, 400)), 0.6, 1.6)) - m.bend) * Math.min(1, dt * 14);
       m.d = d;
       m.side.pan.setTargetAtTime(clamp((dx * E.rx + dy * E.ry + dz * E.rz) / d, -1, 1) * 0.9, t, 0.03);
       m.src.playbackRate.setTargetAtTime(m.rate * m.bend, t, 0.03);
@@ -436,8 +443,11 @@ export class Sound {
     if (want === this.step) { this.stepAt = this.clock + HOLD; return; }
     const deeper = STEP[want][0] < now[0];
     if (!deeper && this.clock < this.stepAt) return;      // (a moment's grace after the last word: the next line may be on its way)
+    this._fade(want, deeper ? DOWN : UP);
+  }
+  _fade(want, k) {
     this.step = want; this.stepAt = this.clock + HOLD;
-    const [music, engine, fx, radio] = STEP[want], t = this.ctx.currentTime, k = deeper ? DOWN : UP, B = this.bus;
+    const [music, engine, fx, radio] = STEP[want], t = this.ctx.currentTime, B = this.bus;
     B.music.gain.setTargetAtTime(MUSIC_LEVEL[this.level.music] * music, t, k);
     B.engine.gain.setTargetAtTime(ENGINE * engine, t, k); B.seat.gain.setTargetAtTime(ENGINE * engine, t, k);
     B.fx.gain.setTargetAtTime(FX * fx, t, k); this.talk.gain.setTargetAtTime(TALK * radio, t, DOWN);
@@ -558,6 +568,7 @@ export class Sound {
     // a line with no recording yet is shown as words alone: say(key, { text, who })
     const group = VOICE[key] ?? (o.text ? { who: o.who ?? 'awacs', lines: [[o.text]], words: true } : null);
     if (!group || !this.ctx || !this.level.voices || this.paused) return false;
+    if (this.level.chatter === 'less' && SMALL.has(key)) return false;
     if ((this.cool[key] ?? -1e9) > this.clock) return false;
     if (o.chance != null && Math.random() > o.chance) return false;
     this.cool[key] = this.clock + (o.every ?? 4);
@@ -748,8 +759,12 @@ export class Sound {
   // ---------------------------------------------------------------- settings
   setMusic(v) { this.level.music = v; this.store?.set('music', String(v)); this._music(); }
   setEffects(v) { this.level.effects = v; this.store?.set('effects', v ? '1' : '0'); if (this.ctx) this.effects.gain.setTargetAtTime(v ? 1 : 0, this.ctx.currentTime, 0.05); }
+  // true or '1': everybody talks. 'less': only what matters. false or '0': nobody.
+  get voicesAre() { return !this.level.voices ? '0' : this.level.chatter === 'less' ? 'less' : '1'; }
   setVoices(v) {
+    const less = v === 'less'; v = less || v === true || v === '1';
     this.level.voices = v; this.store?.set('voices', v ? '1' : '0');
+    if (v) { this.level.chatter = less ? 'less' : 'full'; this.store?.set('chatter', this.level.chatter); }
     if (!this.ctx) return;
     this.bus.voice.gain.setTargetAtTime(v ? 1 : 0, this.ctx.currentTime, 0.05);
     if (!v) { this._cut(this.radio); this._cut(this.cockpit); this.radio.queue.length = 0; this.cockpit.queue.length = 0; }
@@ -765,6 +780,7 @@ export class Sound {
     this.paused = v;
     if (!this.ctx) return;
     this.live.gain.setTargetAtTime(v ? 0 : 1, this.ctx.currentTime, 0.05);
+    if (v) this._fade('none', 0.2);      // (nobody is talking now: the menu's music is not held down by a line that was cut off)
     if (v) { this._cut(this.radio); this._cut(this.cockpit); this.radio.queue.length = 0; this.cockpit.queue.length = 0; this._gunStop(); }
     this.setScene(v ? 'pause' : this.flown ?? 'fight');
   }
@@ -801,6 +817,7 @@ export class Sound {
   // ---------------------------------------------------------------- what happened in the fight
   event(name, a, b, c) {
     if (!this.ctx) return;
+    this.chatter.event(name, a, b, c);
     switch (name) {
       case 'launch':                    // a: the missile
         if (a.mine) this.play('launch', { gain: 1 });
@@ -891,7 +908,7 @@ export class Sound {
     this.ear.x = m[12]; this.ear.y = m[13]; this.ear.z = m[14]; this.ear.rx = m[0]; this.ear.ry = m[1]; this.ear.rz = m[2];
     if (this.clock >= this.engineAt) { this.engineAt = this.clock + 0.05; this._engineUpdate(s); }
     this._channel(this.radio); this._channel(this.cockpit);
-    if (!s.started) { this._duck(false); return; }
+    if (!s.started) { this._duck(false); this.chatter.flying = false; this.air.quiet = 0; return; }
     if (this.movers.length) this._follow(dt);
 
     // the afterburner lighting: a thump as the fuel catches, under the rush of it
@@ -950,6 +967,12 @@ export class Sound {
       if (near < 900) this.say('bMissile', { pri: 6, every: 2.5, ttl: 1 });
     } else T.warn = 0;
     this._duck(near < 1e9 && !dead);
+    // the small talk, when the radio has been quiet for a while
+    if (this.level.voices) {
+      const R = this.radio, C = this.cockpit, A = this.air, busy = R.cur || R.queue.length || C.cur || C.queue.length || performance.now() < this.stingEnd;
+      A.quiet = busy ? 0 : A.quiet + dt; A.alarm = near < 1e9; A.hidden = this._loud() === 'low';
+      this.chatter.update(dt, s, A);
+    }
 
     // stall: a horn, the cockpit voice, and a word from the controller
     if (f.stalled && !dead) {
@@ -966,6 +989,16 @@ export class Sound {
       const sink = -f.forward.y * f.speed;
       if (sink > 5 && f.pos.y < 900 && (f.pos.y - (f.floor ?? 40)) / sink < 3.2) this.say('bPullUp', { pri: 7, every: 2.2, ttl: 1 });
       else if (!s.film && lowCall(f.pos.y, f.floor ?? 40, sink)) this.say('bAltitude', { pri: 4, every: 6, ttl: 1.5 });      // (not on the runway in the take-off film; not on a level low pass over open water: src/flight.js)
+    }
+
+    // the ground going past close: over the top of a ridge, or under one of the gorge's arches
+    if (!dead && f.speed > 160) {
+      const ground = f.pos.y - (f.agl ?? 1e9), rise = dt > 0 ? (ground - (this.ground ?? ground)) / dt : 0, close = f.agl < 110 && ground > 12;
+      let by = close && this.rising > 25 && rise < 5 ? 1 - f.agl / 130 : 0;
+      this.rising = close ? Math.max(rise, (this.rising ?? 0) * 0.94) : 0; this.ground = ground;
+      const arches = this.chatter.gorgeT > 0 ? s.scenery?.gorge?.arches : null;
+      if (arches) for (const a of arches) { const dx = a.x - f.pos.x, dz = a.z - f.pos.z; if (dx * dx + dz * dz < 70 * 70 && f.pos.y < (a.top ?? 1e9)) by = 1; }
+      if (by > 0 && (this.cool.ridge ?? 0) <= this.clock) { this.cool.ridge = this.clock + 1.6; if (!this.play(SFX.ridge ? 'ridge' : 'pass', { gain: (0.35 + 0.65 * by) * clamp(f.speed / 380, 0.5, 1.1), rate: SFX.ridge ? 1 : 0.72 })) this.cool.ridge = 0; }
     }
 
     // other jets: one flashing past close, one sitting behind

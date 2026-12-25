@@ -709,7 +709,7 @@ function setEnemies(v) {
 }
 function setMusic(v) { sound.setMusic(v); pressed('music', x => +x === v); }
 function setEffects(v) { sound.setEffects(v); pressed('effects', x => (x === '1') === v); }
-function setVoices(v) { sound.setVoices(v); pressed('voices', x => (x === '1') === v); }
+function setVoices(v) { sound.setVoices(v); pressed('voices', x => x === sound.voicesAre); }
 // "Shake and darkening": how much of the buffet, rattle, knocks, head movement and darkening under G to show.
 // Off leaves the picture as steady as it was before any of them existed.
 const COMFORT = { full: 1, shake: 1, less: 0.5, off: 0 };
@@ -817,7 +817,7 @@ async function boot() {
   for (const b of document.querySelectorAll('[data-enemies]')) b.addEventListener('click', () => setEnemies(b.dataset.enemies === '1'));
   for (const b of document.querySelectorAll('[data-music]')) b.addEventListener('click', () => setMusic(+b.dataset.music));
   for (const b of document.querySelectorAll('[data-effects]')) b.addEventListener('click', () => setEffects(b.dataset.effects === '1'));
-  for (const b of document.querySelectorAll('[data-voices]')) b.addEventListener('click', () => setVoices(b.dataset.voices === '1'));
+  for (const b of document.querySelectorAll('[data-voices]')) b.addEventListener('click', () => setVoices(b.dataset.voices));
   for (const b of document.querySelectorAll('[data-rumble]')) b.addEventListener('click', () => setRumble(b.dataset.rumble === '1'));
   for (const b of document.querySelectorAll('[data-takeoff]')) b.addEventListener('click', () => { setTakeoff(b.dataset.takeoff === '1'); sound.click(); });
   setTakeoff(takeoffOn);
@@ -860,7 +860,7 @@ async function boot() {
   setAssist(store.get('assist', '1') === '1');
   setInvert(store.get('invert', '0') === '1');
   setEnemies(params.get('enemies') !== '0' && store.get('enemies', '1') === '1');
-  setMusic(sound.level.music); setEffects(sound.level.effects); setVoices(sound.level.voices);
+  setMusic(sound.level.music); setEffects(sound.level.effects); setVoices(sound.voicesAre);
   pressed('rumble', x => (x === '1') === haptics.on);
   setComfort(store.get('comfort', 'full'));
 
