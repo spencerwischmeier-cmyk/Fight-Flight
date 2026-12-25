@@ -131,8 +131,8 @@ try {
   await page.evaluate(() => { window.__game.end(); document.getElementById('settings-open').click(); });
   for (const [w, h] of [[390, 844], [667, 375], [844, 390]]) {
     await size(w, h);
-    const r = await page.evaluate(() => { const m = document.getElementById('menu'); return { row: document.getElementById('row-killcam').getBoundingClientRect().height, over: m.scrollHeight - m.clientHeight }; });
-    check(`Settings at ${w}x${h}: the row is there and nothing scrolls`, r.row >= 44 && r.over <= 1 && inPause === 0, JSON.stringify(r));
+    const r = await page.evaluate(() => { const m = document.getElementById('menu'); return { row: document.getElementById('row-killcam').getBoundingClientRect().height, over: m.scrollHeight - m.clientHeight, wide: Math.round(m.querySelector('.sheet').getBoundingClientRect().right - innerWidth) }; });
+    check(`Settings at ${w}x${h}: the row is there and nothing scrolls`, r.row >= 44 && r.over <= 1 && r.wide <= 0 && inPause === 0, JSON.stringify(r));
     if (w !== 844) await page.screenshot({ path: `shots/replay-settings${w}.jpg`, type: 'jpeg', quality: 80 });
   }
 } catch (e) { fails++; console.log('FAIL', String(e).slice(0, 400)); }

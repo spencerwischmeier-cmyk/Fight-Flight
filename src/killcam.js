@@ -94,9 +94,11 @@ export function makeKillCam({ game, flight, combat, rig, world }) {
       view = null; rig.started = false; world.reset = true; document.body.classList.remove('killcam');
     },
   });
-  const set = v => { K.wanted = v; game.store.set('killcam', v ? '1' : '0'); for (const b of document.querySelectorAll('[data-killcam]')) b.setAttribute('aria-pressed', String((b.dataset.killcam === '1') === v)); };
-  for (const b of document.querySelectorAll('[data-killcam]')) b.addEventListener('click', () => { set(b.dataset.killcam === '1'); game.sound?.click?.(); });
-  K.wanted = game.store.get('killcam', '0') === '1'; set(K.wanted);
+  // (one button in Settings that says how it stands and changes it)
+  const b = document.getElementById('killcam-next');
+  const set = v => { K.wanted = v; game.store.set('killcam', v ? '1' : '0'); if (b) { b.textContent = v ? 'On' : 'Off'; b.setAttribute('aria-pressed', String(v)); } };
+  b?.addEventListener('click', () => { set(!K.wanted); game.sound?.click?.(); });
+  set(game.store.get('killcam', '0') === '1');
   on('tick', dt => { if (game.mode !== 'proving') K.tick(dt); });
   on('hit', () => K.end('danger'));
   on('begin', () => { K.end('begin'); K.last = -1e9; });

@@ -340,12 +340,13 @@ body.killcam .hud,body.killcam #hudc{visibility:hidden}
 #menu.settings .pairs #row-rumble:not([hidden]) .seg button,#menu.settings .pairs #row-rumble:not([hidden])~#row-takeoff .seg button,#row-rate .seg button{padding:0 4px;min-width:44px}
 /* (the lead, at the round 6 merge) upright, the pause menu grew taller than a phone when the Wingman, Shake and Photo rows
    came, and Resume and Main menu fell off the bottom: the rows scroll, the buttons stay in reach at the foot of the screen */
-/* replay: Settings had no room on its side for one more row: Wingman and Kill camera share one (and with no Wingman row, it has its own) */
-#menu.settings .sheet>.col:not(.pairs){display:grid;grid-template-columns:1fr 1fr;column-gap:10px;align-content:start}
+/* replay: Settings had no room on its side for one more row: Wingman and Kill camera share one (and with no Wingman row, it has its own).
+   Kill camera is one button that says Off or On, as the sky's is: two switches side by side are wider than the smallest phone has */
+#menu.settings .sheet>.col:not(.pairs){display:grid;grid-template-columns:1fr auto;column-gap:10px;align-content:start}
 #menu.settings .col:not(.pairs) .row{grid-column:1/-1}
 #menu.settings .col:not(.pairs) #row-wingman:not([hidden]){grid-column:1;gap:8px}#menu.settings .col:not(.pairs) #row-wingman:not([hidden])~#row-killcam{grid-column:2;gap:8px}
-#menu.settings #row-wingman:not([hidden]) .seg button,#menu.settings #row-wingman:not([hidden])~#row-killcam .seg button{padding:0 4px;min-width:44px}
-#menu.settings #row-killcam span{line-height:1.05}
+#menu.settings #row-wingman:not([hidden]) .seg button{padding:0 4px;min-width:44px}
+#menu.settings #row-killcam span{line-height:1.05}#killcam-next{min-width:50px;padding:0 6px}
 /* end replay */
 @media (orientation:portrait){
   #menu{scroll-padding-bottom:270px}
@@ -401,7 +402,7 @@ body.ready #status::after{display:none}
       <div class="row" id="row-enemies"><span>Enemy jets</span><div class="seg"><button data-enemies="1" aria-pressed="true">On</button><button data-enemies="0" aria-pressed="false">Off</button></div></div>
       <div class="row"><span>Pull back to climb</span><div class="seg"><button data-invert="0" aria-pressed="true">On</button><button data-invert="1" aria-pressed="false">Off</button></div></div>
       <div class="row" id="row-level" hidden><span>Difficulty</span><div class="seg"><button data-level="easy" aria-pressed="false">Easy</button><button data-level="normal" aria-pressed="true">Normal</button><button data-level="hard" aria-pressed="false">Hard</button></div></div>
-      <div class="row" id="row-killcam"><span>Kill camera</span><div class="seg"><button data-killcam="0" aria-pressed="true">Off</button><button data-killcam="1" aria-pressed="false">On</button></div></div>
+      <div class="row" id="row-killcam"><span>Kill camera</span><div class="seg"><button id="killcam-next" aria-label="Kill camera" aria-pressed="false">Off</button></div></div>
     </div>
     <div class="col pairs">
       <div class="row"><span>Music</span><div class="seg"><button data-music="0" aria-pressed="false">Off</button><button data-music="1" aria-pressed="false">Quiet</button><button data-music="2" aria-pressed="true">Loud</button></div></div>
