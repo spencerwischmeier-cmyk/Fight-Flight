@@ -9,7 +9,7 @@ export const SHIP = { cargo: true, escort: true };       // the kinds that are s
 export const TARGETS = { gun: 600, missile: 700, radar: 500, fuel: 400 };
 // (ward: each transport brought across, in an escort; seen: each time a radar gets a good look at the jet on a low
 // run, and unseen: the bonus for reaching the target without that happening once)
-export const SCORE = { gun: 250, clear: 2000, second: 10, damage: 4, loss: 1000, leak: 750, ward: 1200, seen: 800, unseen: 1500 };
+export const SCORE = { gun: 250, clear: 2000, second: 10, damage: 4, loss: 1000, leak: 750, ward: 1200, seen: 800, unseen: 1500, spared: 0.6 };       // (spared: the share of their points that jets are worth which were never called in, in Heavy Weather)
 // The words for whatever must not get through in a mission: bombers unless the mission says otherwise (`through`).
 const BOMBERS = { one: 'A bomber', many: 'bombers', row: 'Bombers through', why: 'Too many bombers got through' };
 export const leakWords = mission => mission?.through ?? BOMBERS;
@@ -141,7 +141,7 @@ const enough = (want, gone) => { if (!gone) return false; for (const k in want) 
 const broken = f => f?.fort?.state === 'falling' || f?.fort?.state === 'down';
 // Parts that keep to the times they give for sending enemies in, though the sky be empty: something else sets their pace.
 const PACED = { survive: true, escort: true, find: true, parts: true, drop: true, core: true, clear: true, close: true, strip: true, salvo: true, boat: true };
-const TALLIED = ['parts', 'partPoints', 'friendParts', 'time', 'kills', 'gunKills', 'killPoints', 'friendKills', 'friendSunk', 'friendWrecks', 'sunk', 'shipPoints', 'wrecked', 'sitePoints', 'damage', 'losses', 'leaks', 'wards', 'wardsLost', 'seen', 'unseen'];
+const TALLIED = ['spared', 'sparePoints', 'parts', 'partPoints', 'friendParts', 'time', 'kills', 'gunKills', 'killPoints', 'friendKills', 'friendSunk', 'friendWrecks', 'sunk', 'shipPoints', 'wrecked', 'sitePoints', 'damage', 'losses', 'leaks', 'wards', 'wardsLost', 'seen', 'unseen'];
 // One flight of one mission. `io` is how it acts on the game; every part of it is optional:
 //   spawn(group)      send in a group of enemies; returns how many actually went in (the sky can be full)
 //   ships(group)      put a group's ships on the sea ({ ships: [kinds], run, side, speed })
@@ -175,6 +175,7 @@ export class MissionRun {
     this.sites = 0; this.placed = {};       // ground targets put down so far, in all and of each kind
     this.wrecked = 0; this.sitePoints = 0;  // and those destroyed
     this.parts = 0; this.partPoints = 0; this.friendParts = 0;       // pieces of the flying fortress shot away: the player's, their points, and a friend's
+    this.spared = 0; this.sparePoints = 0;  // jets that never came because whoever would have called them in was gone
     this.damage = 0; this.losses = 0;
     this.wards = 0; this.wardsLost = 0;     // the transports of an escort: how many set out, and how many were shot down
     this.seen = 0; this.unseen = false;     // a low run: times a radar got a good look at the jet, and whether the target was reached without one
@@ -360,9 +361,14 @@ export class MissionRun {
     const early = !PACED[ph.objective.type];      // (the transports set the pace of an escort)
     st.fresh = false;
     st.clear = alive === 0 ? st.clear + dt : 0;
+    // (`unless`: a part of the ship that would have called them in. With it gone they never come, and that is worth something too)
+    for (let i = st.pending.length - 1; i >= 0; i--) {
+      const g = st.pending[i];
+      if (!g.unless || !(facts.fort?.gone[g.unless] > 0)) continue;
+      st.total -= g.n; st.pending.splice(i, 1); this.spared += g.n; this.sparePoints += Math.round(g.n * (POINTS[g.kind] ?? POINTS.fighter) * SCORE.spared);
+    }
     while (st.pending.length && (st.pending[0].at <= st.time || (early && st.clear > 1.5 && st.time > 0.1))) {
       const g = st.pending[0];
-      if (g.unless && facts.fort?.gone[g.unless] > 0) { st.total -= g.n; st.pending.shift(); continue; }       // (whoever would have called them in is gone)
       if (g.sites) {                    // ground targets are built where the mission says
         const put = this.io.sites?.(g), kinds = Array.isArray(put) ? put : g.sites.map(t => t.kind);
         for (const k of kinds) { this.sites++; this.placed[k] = (this.placed[k] ?? 0) + 1; }
@@ -421,7 +427,7 @@ export class MissionRun {
   }
 
   _tally(won) {
-    return { won, time: this.time, kills: this.kills, friendKills: this.friendKills, friendSunk: this.friendSunk, friendWrecks: this.friendWrecks, gunKills: this.gunKills, killPoints: this.killPoints, sunk: this.sunk, shipPoints: this.shipPoints, wrecked: this.wrecked, sitePoints: this.sitePoints, damage: this.damage, losses: this.losses, leaks: this.leaks, level: this.lim.level, wards: this.wards, wardsLost: this.wardsLost, across: won ? this.wards - this.wardsLost : 0, seen: this.seen, unseen: this.unseen, parts: this.parts, partPoints: this.partPoints, friendParts: this.friendParts, resumed: this.resumed };
+    return { won, spared: this.spared, sparePoints: this.sparePoints, time: this.time, kills: this.kills, friendKills: this.friendKills, friendSunk: this.friendSunk, friendWrecks: this.friendWrecks, gunKills: this.gunKills, killPoints: this.killPoints, sunk: this.sunk, shipPoints: this.shipPoints, wrecked: this.wrecked, sitePoints: this.sitePoints, damage: this.damage, losses: this.losses, leaks: this.leaks, level: this.lim.level, wards: this.wards, wardsLost: this.wardsLost, across: won ? this.wards - this.wardsLost : 0, seen: this.seen, unseen: this.unseen, parts: this.parts, partPoints: this.partPoints, friendParts: this.friendParts, resumed: this.resumed };
   }
 
   _end(won, why) {
@@ -447,7 +453,7 @@ export function score(mission, t) {
   const damage = -Math.round(t.damage) * SCORE.damage, losses = -t.losses * SCORE.loss, leaks = -(t.leaks ?? 0) * SCORE.leak;
   const ships = t.shipPoints ?? 0, sites = t.sitePoints ?? 0;
   const across = (t.across ?? 0) * SCORE.ward, low = !!(mission.low || mission.cruiser), seen = low ? -(t.seen ?? 0) * SCORE.seen : 0, unseen = low && t.unseen ? SCORE.unseen : 0;
-  const sub = Math.max(0, t.killPoints + ships + sites + (t.partPoints ?? 0) + gun + clear + quick + across + seen + unseen + damage + losses + leaks);
+  const sub = Math.max(0, t.killPoints + ships + sites + (t.partPoints ?? 0) + (t.sparePoints ?? 0) + gun + clear + quick + across + seen + unseen + damage + losses + leaks);
   const L = LEVELS[t.level] ?? LEVELS.normal, total = Math.round(sub * L.score);
   const rows = [
     ['Enemies shot down', String(t.kills), t.killPoints],
@@ -465,6 +471,7 @@ export function score(mission, t) {
   if (mission.convoy) rows.splice(1, 0, ['Transports across', `${t.across ?? 0} of ${t.wards || mission.convoy.n}`, across]);
   if (low) rows.splice(1, 0, ['Seen by radar', t.seen ? `${t.seen} ${t.seen === 1 ? 'time' : 'times'}` : t.unseen ? 'Never' : 'No', seen + unseen]);
   if (t.friendParts) rows.splice(1, 0, ['Parts shot away by friends', String(t.friendParts), 0]);
+  if (t.spared) rows.splice(1, 0, ['Jets never called in', String(t.spared), t.sparePoints]);
   if (mission.fort || mission.cruiser || mission.boat) rows.splice(1, 0, ['Parts shot away', String(t.parts ?? 0), t.partPoints ?? 0]);
   if (mission.leaks) rows.push([leakWords(mission).row, String(t.leaks ?? 0), leaks]);
   if (L.score !== 1) rows.push([`${L.name} difficulty`, `x${L.score}`, total - sub]);

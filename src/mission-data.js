@@ -48,8 +48,11 @@
 //     to, via    a low run: the place to point at ({ x, z, name }, metres from the goal), and the turns on the way to
 //                it (a turn is made when the jet is within `near` metres of it: 1,500 unless said;
 //                and `say`, a line as it becomes the next one)
+//                { type: 'close', within } | { type: 'strip' }: the cruiser (src/mission-ironwake.js) | { type: 'salvo' } | { type: 'boat' }: the submarine (src/mission-longarms.js) |
 //                { type: 'find' } | { type: 'parts', kinds, count } | { type: 'drop', below } | { type: 'core' } | { type: 'clear' }: the fortress
 //     sky        the sky changes to this one as the phase begins, behind a pale veil
+//     turn       [sky, seconds]: the weather turns to that one while he flies, with nothing jumping (scenery.changeSky)
+//     calm       true: the cruiser's escorts stop and hold their fire
 //     mood       the music for this part, where the sound has moods ('boss', 'home'; a low run asks for 'low' by itself while nobody has seen the jet)
 //     checks     seconds into a long phase at which a checkpoint is noted; `back` is the notice when it is taken up there
 //     wake       true: everything on the ground is awake from here on
@@ -67,9 +70,10 @@
 //                (in an escort, { by: 'convoy', run, side } places a group by the transports: `side` degrees right of the way
 //                they are going, `run` metres from the lead; it goes for them until the player takes it on)
 //                A group of jets may have `tough`: its armour is multiplied by this (a leader).
+//                `unless: 'radar'`: they never come once that part of the ship is gone (whoever would have called them in)
 //     reinforce  { keep, n, every, first, hold, bearings, kinds }: while fewer than `keep` are in the sky, send n more
 //                (or { run, sides } in place of bearings, to bring each top-up in by the goal)
-//     friends    { n, at, bearing, distance, height, hold, most, after, spread, toast, say, gone }: friendly aircraft sent in once
+//     friends    { parts: { turret: 2 } sends them when so many of the ship's parts are gone } { n, at, bearing, distance, height, hold, most, after, spread, toast, say, gone }: friendly aircraft sent in once
 //                (`after: 'ships'` or `'sites'` sends them at those; `spread` puts them wider apart: the arsenal's),
 //                `at` seconds into the phase (the arsenal's: docs/ARSENAL.md, "Friends"). Inside 1,500 m they join
 //                in formation; from further off they are seen flying in. What they shoot down comes off the jets

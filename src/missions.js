@@ -414,7 +414,7 @@ const hunted = {
 const stalked = {
   seen() { if (run?.phase === 0) run.spotted(); game.sound?.beep?.(196, 0.4, 0.16, 'sawtooth'); game.toast?.('Her radar has found you', 'bad'); game.combat?.cruiser?._say?.('fwArrive', 0.3, 6); game.combat?.cruiser?._say?.('fwCapt1', 5); },
   struck() { game.toast?.('She is awake now', 'info'); game.combat?.cruiser?._say?.('fwCapt1', 0.8); },
-  blind() { const ph = run?.mission.phases[run.phase]; if (ph?.groups?.some(g => g.unless === 'radar' && run.st?.pending.includes(g) || run.st?.pending.some(q => q.unless === 'radar'))) game.toast?.('Her radar is gone: no more fighters', 'good'); },
+  blind() { if (run?.st?.pending.some(g => g.unless === 'radar')) game.toast?.('Her radar is gone: no more fighters', 'good'); },
 };
 // How sure her radar is, on the same line of the readout as a low run's: the height, and a bar.
 function stalkTick() {
@@ -1254,7 +1254,7 @@ function showDebrief() {
     ? (r.fresh?.score && old?.cleared ? `New best${day ? ' for today' : ''}. It was ${num(old.score)}.` : old?.cleared ? `Your best: ${old.rank}, ${num(old.score)} points.` : day ? `${day.streak} ${day.streak === 1 ? 'day' : 'days'} running.` : 'First time cleared.')
     : (old?.cleared ? `Your best: ${old.rank}, ${num(old.score)} points.` : '');
   ui.dbNote.textContent = r.won
-    ? (day ? (day.first ? 'A new sortie at midnight: win that one too and it pays more.' : r.rank === 'S' ? 'The best rank there is. A new sortie at midnight.' : `An S takes ${num(Math.ceil(ranksAt(m, r.level).S))} points.`) : r.finale ? `The campaign is complete.${extras()[0].unlocked && !extras()[0].cleared ? ` One more has opened: ${EXTRAS[0].name}.` : ''}` : r.resumed && !r.fresh?.cleared ? 'Flown from a checkpoint: an S takes the whole mission in one go.' : r.fresh?.cleared && next ? `${next.name} is now open.` : r.rank === 'S' ? 'Nothing left to prove here.' : `An S takes ${num(Math.ceil(ranksAt(m, r.level).S))} points.`)
+    ? (day ? (day.first ? 'A new sortie at midnight: win that one too and it pays more.' : r.rank === 'S' ? 'The best rank there is. A new sortie at midnight.' : `An S takes ${num(Math.ceil(ranksAt(m, r.level).S))} points.`) : r.finale ? `The campaign is complete.${extras()[0].unlocked && !extras()[0].cleared ? ` Three more have opened, and ${EXTRAS[0].name} is the first.` : ''}` : r.resumed && !r.fresh?.cleared ? 'Flown from a checkpoint: an S takes the whole mission in one go.' : r.fresh?.cleared && next ? `${next.name} is ${m.extra ? 'next' : 'now open'}.` : r.rank === 'S' ? 'Nothing left to prove here.' : `An S takes ${num(Math.ceil(ranksAt(m, r.level).S))} points.`)
     : m.daily?.twist === 'fuel' && r.why === 'time' ? 'Boost straight from one group to the next, and fire as soon as the box turns red.'
     : r.why === 'convoy' ? 'Meet each flight before it reaches the transports. A lock or a hit turns it on you and off them.'
       : m.low ? `Stay under ${BEAM.high} m, and out of the red rings on the radar. Land between you and a radar hides you.`

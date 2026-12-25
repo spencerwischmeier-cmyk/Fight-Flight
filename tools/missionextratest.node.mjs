@@ -120,6 +120,20 @@ const sum = r => Math.abs(r.rows.reduce((n, x) => n + x[2], 0) - r.total) < 2;
   check('left alone, the missiles get through and it is lost', !idle.won && idle.why === 'leak', idle.why);
   const slow = fly('long-arms', 13, { by: 'slow' }); console.log('     slow:', line(slow));
 }
+{
+  // coming home: a won mission that ends with the way home offers the landing (src/landing.js) before the debrief, whatever becomes of it
+  const asked = []; let up = true;
+  const win = (id, done) => { asked.length = 0; seed(1); game.missions.start(id); const run = game.missions.run; emit('tick', dt, inp, 0); run._end(true, 'won'); for (let i = 0; i < 8 / dt && game.started && !asked.length; i++) emit('tick', dt, inp, i * dt); const waits = game.started; done?.(asked[0]?.onDone); const over = !game.started; if (game.started) game.end(); return { waits, over, earned: els.get('db-earned')?.textContent ?? '' }; };
+  game.landing = { offer(w) { if (!up) return false; asked.push(w); return true; } };
+  const a = win('ironwake', d => d({ landed: true, why: 'landed', pay: 131, marks: { name: 'Clean landing', speed: 45, line: 48, soft: 38 } }));
+  check('home: the landing is offered, the sortie waits for it, and the debrief shows its marks and pay', a.waits && a.over && asked[0].why === 'mission' && /Clean landing: speed 45, line 48, softness 38, 131 credits/.test(a.earned), JSON.stringify(a));
+  const b = win('long-arms', d => { d({ landed: false, why: 'no', pay: 0, marks: null }); d({ landed: false }); });
+  check('home: Not now goes straight to the debrief', b.waits && b.over && !/landing/i.test(b.earned), JSON.stringify(b));
+  up = false; const c = win('nightwharf'); up = true; const n = win('last-light');
+  check('home: nothing changes where no landing is to be had, or where a mission does not end on the way home', !c.waits && c.over && !n.waits && n.over && !asked.length, JSON.stringify([c, n]));
+  delete game.landing;
+  const l = win('last-light'); check('home: and nothing where there is no landing in the game', !l.waits && l.over);
+}
 check('nothing of either is left when a sortie is over', !game.missions.hunt && !game.missions.boat && !combat.cruiser.busy);
 console.log(fails ? `FAILED ${fails}` : 'all passed');
 process.exit(fails ? 1 : 0);
