@@ -716,7 +716,7 @@ snaps. A broken jet is one call to draw: the four parts are one shape and the sh
 (6) broken jets at once. Cut on the title screen, one kind every four frames. Look at one: `node tools/shapeview.mjs x.png "-14,7,-16;0,0,0;45" "[[S.buildBroken('ace',2)]]"`.
 
 **What stays** (`src/scars.js`, `combat.scars.add(pos, land, size, fire, life)`): at sea a ring of foam and, with fire, burning oil for a minute; on land a crater
-along the slope, fire and a black column. Ten at once, one mesh. `scars.fire(...)` draws any fire with its smoke from the clock alone, no puffs from the pool: ships
+along the slope, fire and a black column. A glide bomb leaves a crater that smokes, a stray missile a burnt patch on open ground. Ten at once, one mesh. `scars.fire(...)` draws any fire with its smoke from the clock alone, no puffs from the pool: ships
 that are hurt or sinking and wrecked sites burn by it too (`surfaceFires` in `src/hits-surface.js`), so the replay shows them with nothing recorded.
 
 **Ships, sites, land, sea** (`src/hits-surface.js`): `steelHit` and `steelRound` (sparks, plates), `groundRound` (earth, or stone where it is steep or high),
