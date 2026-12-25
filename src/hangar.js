@@ -90,6 +90,7 @@ export function install() {
   on('wave', () => progress.wave());
   on('clear', () => progress.clear());
   on('mission:end', result => progress.missionEnd(result));
+  on('won-paint', d => { earned.push({ text: `${d.name} is yours: a paint scheme`, again: true }); if (!noticeTimer) noticeTimer = setTimeout(notice, 1900); });
   let career = null;                         // the pilot's grade on the page, the card when he rises, the gorge and the daily's days (hangar-career.js)
   // a first sortie in an aircraft pays a little (the record pays it, ten seconds in, when the take-off card has gone)
   on('first-flight', d => {
@@ -129,7 +130,7 @@ export function install() {
     noticeTimer = 0;
     const m = earned.shift();
     if (!m) return;
-    const text = `Medal earned: ${m.name}` + (m.pay ? ` · +${num(m.pay)} credits` : '');
+    const text = m.text ?? `Medal earned: ${m.name}` + (m.pay ? ` · +${num(m.pay)} credits` : '');
     tell(text, 'good');
     if (!m.again) {                            // the chime, and now and then a word from Sundial
       game.sound?.play?.('medal');
@@ -1137,7 +1138,7 @@ export function install() {
   // the next tab along, or the one before: the shoulder buttons
   function step(by) {
     const on = ui.tabs.filter(b => !b.hidden), i = on.findIndex(b => b.dataset.hgTab === tab), to = on[(i + by + on.length) % on.length];
-    if (!to || asking || page || closer) return;
+    if (!to || asking || page || closer || game.hangar?.shop?.isOpen) return;      // (shop: the paint shop, which has the panel to itself)
     showTab(to.dataset.hgTab); render(); to.focus({ preventScroll: true });
     game.sound?.ui?.('ui-move');
   }

@@ -33,6 +33,7 @@ const STATS = ['missileKills', 'gunKills', 'sorties', 'time', 'shotDown', 'hits'
   'missionsFlown', 'missionsCleared', 'bought', 'earned', 'spent',      // (bought: paint schemes; spent: credits on anything)
   'jammers', 'gunships', 'gorge', 'cleanMissions', 'dailyStreak'];      // (round 11: for the newer medals. dailyStreak: the longest run of days, as the missions part counts it)
 
+const PAINT_WITH = { 'clear-nightwharf': 'nightwharf' };      // medal: the scheme that comes with it (LOOK's, src/paint.js)
 const NEVER = Object.freeze({ sorties: 0, kills: 0, time: 0 });
 export const PROVEN = ['bronze', 'silver', 'gold'];      // a proving flight's medals, worst to best
 const count = v => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0);
@@ -218,7 +219,7 @@ export class Progress {
     let cost;
     if (kind === 'paint') {
       const item = paintById(id);
-      if (!item) return 'unknown';
+      if (!item || item.won) return 'unknown';      // (`won`: earned, never sold)
       cost = item.price;
     } else if (kind === 'upgrade') {
       if (!Object.hasOwn(r.upgrades, id)) return 'unknown';
@@ -243,13 +244,9 @@ export class Progress {
     this._changed();
     return 'ok';
   }
-  // Hand over something that costs nothing (the first special weapon, a paint scheme that was won). Says whether it is
-  // owned afterwards. (A scheme given is not one bought, and it is not put on by itself.)
+  // Hand over something that costs nothing (the first special weapon). Says whether it is owned afterwards.
   give(kind, id) {
-    if (kind === 'paint' && paintById(id)) {
-      if (!this.owns('paint', id)) { this.record.owned.paints.push(id); this._changed(); }
-      return true;
-    }
+    if (kind === 'paint' && paintById(id)) { if (!this.owns(kind, id)) { this.record.owned.paints.push(id); this._changed(); } return true; }      // (a scheme that is won)
     if (kind !== 'weapon' || !weaponId(id)) return false;
     if (!this.owns(kind, id)) { this.record.owned.weapons.push(id); this._changed(); }
     return true;
@@ -400,6 +397,12 @@ export class Progress {
       if (quiet) continue;
       this._sortie?.medals.push(m.name);
       this._announce('medal', { id: m.id, name: m.name, pay: m.pay ?? 0 });
+    }
+    // a paint scheme may come with a medal as well
+    for (const [medal, id] of Object.entries(PAINT_WITH)) {
+      if (!this.record.medals[medal] || !paintById(id) || this.owns('paint', id)) continue;
+      this.record.owned.paints.push(id);
+      if (!quiet) this._announce('won-paint', { id, name: paintById(id).name });
     }
     // an aircraft that is a prize (`prize`: the medal that gives it) comes with its medal, to an older save too
     for (const a of AIRFRAMES) {

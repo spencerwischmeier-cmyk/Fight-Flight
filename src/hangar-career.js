@@ -5,6 +5,7 @@
 import { game, on } from './game.js';
 import { insignia, GorgeRun } from './progress-career.js';
 import { airframeById } from './airframes.js';
+import { VOICE } from './sounds.js';           // (only to ask whether a line has been recorded yet)
 
 const $ = id => document.getElementById(id);
 const num = n => Math.round(n).toLocaleString('en-US');
@@ -30,6 +31,8 @@ export function installCareer({ progress, changed = () => {}, visit = () => {} }
     if (card.badge) card.badge.innerHTML = a ? '\u2605' : insignia(n.grade, 46);
     card.el.hidden = false;
     changed();
+    const line = a ? 'prizeJet' : 'promoted';
+    if (VOICE[line]) game.sound?.say?.(line);
     if (game.sound?.sting) game.sound.sting('win'); else game.sound?.play?.('medal');
   }
   function hide() {

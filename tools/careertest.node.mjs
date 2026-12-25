@@ -97,7 +97,7 @@ check('an empty or damaged record is worth nothing, not a number that is not one
 {
   const b = rig(), s = PAINTS.find(q => q.price > 0);
   check('a scheme can be handed over: owned, not worn, not counted as bought', b.p.give('paint', s.id) && b.p.owns('paint', s.id) && b.p.selected.paint !== s.id && b.p.stats.bought === 0 && !b.p.medals['new-colours']);
-  check('one nobody has heard of cannot', b.p.give('paint', 'nothing-like-it') === false);
+  check('one nobody has heard of cannot be', b.p.give('paint', 'nothing-like-it') === false);
 }
 // ---- the gorge, flown
 {
