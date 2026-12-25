@@ -510,29 +510,36 @@ const film = new Takeoff();
 game.takeoff = film;
 const TAKEOFF = params.get('takeoff');
 let takeoffOn = store.get('takeoff', '1') !== '0', viewKept = null;
+film.ship = store.get('takeoff', '1') === '2';                   // replay: free flight begins on the ship (src/landing.js puts her out there) end replay
 const filmWanted = () => !STILL && TAKEOFF !== '0' && (TAKEOFF === '1' || (takeoffOn && !navigator.webdriver));
-function setTakeoff(v) { takeoffOn = v; store.set('takeoff', v ? '1' : '0'); pressed('takeoff', x => (x === '1') === v); }
+function setTakeoff(v) { takeoffOn = v !== '0'; film.ship = v === '2'; store.set('takeoff', v); pressed('takeoff', x => x === v); }      // '1' the airfield, '2' the ship, '0' none
 // As a flight begins: the aircraft goes to the runway and the film's camera takes over. With no airfield, no
 // wheels or any error it simply does not start, and the flight begins as it always has.
 let endedAt = -1e9;                                              // when the last flight was cleared away (end())
 function startFilm() {
+  // replay: from the ship's catapult when the flight says so (game.takeoff.from, for this flight only) and she is there
+  // (a mission taken up again half way begins somewhere else, with her far behind: then it is no start of hers, and no film)
+  const from = film.from, ship = from === 'carrier' && game.carrier?.on && (mode === 'free' || flight.pos.distanceTo(game.carrier.pos) < 4000) ? game.carrier : null; film.from = null;
+  if (from === 'carrier' && !ship && mode !== 'free') return;
+  if (ship && (!filmWanted() || performance.now() - endedAt < 300)) film.offBow({ flight, ship, wheels: jet.model?.anchors?.gear, size: jet.model?.size });      // end replay
   if (!filmWanted()) return;
   // (only as a flight first begins: the pause menu's Restart ends the flight and begins it again in one breath,
   // and the same take-off a second time is only a wait)
   if (performance.now() - endedAt < 300) return;
   try {
     const S = game.scenery, wheels = jet.model?.anchors?.gear;
-    if (!S?.base || !wheels?.length) return;
-    if (!film.start({ flight, base: S.base, heightAt: S.heightAt, wheels, size: jet.model?.size })) return;
+    if (!(S?.base || ship) || !wheels?.length) return;
+    if (!film.start({ flight, ship, base: S?.base, heightAt: S?.heightAt, wheels, size: jet.model?.size })) return;
     viewKept = rig.mode; rig.mode = 'chase';                    // (from outside, whatever view the flight will open in)
     document.body.classList.add('film');
     ui.film.hidden = false;
     sound.sting('takeoff');                                      // (nothing plays until there is one in src/sounds.js)
     // (a line of its own when it has been recorded; until then the words alone, and only when the radio is free)
-    if (mode === 'free') sound.say('toClear', { who: 'awacs', text: 'Ember One, runway is yours. Cleared for take-off.', pri: 1, ttl: 2, every: 30 });
+    if (ship) sound.say('catClear', { who: 'awacs', text: 'Ember One, you are on the catapult. Clear ahead.', pri: 1, ttl: 2, every: 30 });      // replay: end replay
+    else if (mode === 'free') sound.say('toClear', { who: 'awacs', text: 'Ember One, runway is yours. Cleared for take-off.', pri: 1, ttl: 2, every: 30 });
   } catch (e) { console.error('No take-off:', e); film.finish('error'); }
 }
-film.onCut = () => { world.reset = true; };                      // a camera cut: start the cloud picture afresh
+film.onCut = () => { world.reset = true; if (film.view) { rig.mode = film.view; rig.started = false; } };      // a camera cut: start the cloud picture afresh (and, on the catapult, the seat or outside)
 // The film is over (played out, skipped or failed): the flight has been put back as it was; cut to it.
 film.onEnd = why => {
   if (why !== 'end') sound.endSting();                          // (played out, its music runs on over the first seconds of the flight)
@@ -555,6 +562,7 @@ function workAhead() {
   if (!NOWARM && --aheadIn <= 0 && !game.hangar?.isOpen && !jet.job) {
     aheadIn = 45;
     const id = jet.airframeId; if (id) ahead.want('friend:' + id, () => friendAhead(id, combat, jet));
+    if ((film.ship || params.get('carrier') === '1') && game.carrier?.ahead) ahead.want('ship', () => game.carrier.ahead());      // replay: (free flight will begin on her: built behind the title) end replay
     if (sound.scene === 'brief') ahead.want('friend:bw52', () => friendAhead('bw52', combat, jet));
   }
   ahead.step();
@@ -888,8 +896,8 @@ async function boot() {
   for (const b of document.querySelectorAll('[data-effects]')) b.addEventListener('click', () => setEffects(b.dataset.effects === '1'));
   for (const b of document.querySelectorAll('[data-voices]')) b.addEventListener('click', () => setVoices(b.dataset.voices));
   for (const b of document.querySelectorAll('[data-rumble]')) b.addEventListener('click', () => setRumble(b.dataset.rumble === '1'));
-  for (const b of document.querySelectorAll('[data-takeoff]')) b.addEventListener('click', () => { setTakeoff(b.dataset.takeoff === '1'); sound.click(); });
-  setTakeoff(takeoffOn);
+  for (const b of document.querySelectorAll('[data-takeoff]')) b.addEventListener('click', () => { setTakeoff(b.dataset.takeoff); sound.click(); });
+  setTakeoff(!takeoffOn ? '0' : film.ship ? '2' : '1');
   for (const b of document.querySelectorAll('[data-rate]')) b.addEventListener('click', () => setRate(b.dataset.rate === '1'));
   setRate(rateOn);
   // any tap, press or key ends the take-off film, from its first frame (the tap that began the flight went down before the film was on)

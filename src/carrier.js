@@ -12,6 +12,7 @@ import { game } from './game.js';
 import { buildWake, wakeMaterial, force, ROUND_RUN } from './carrier-wake.js';
 import { fortressMaterial, PART_SLOTS } from './fortress-look.js';
 import { buildEscortGeometry } from './ships.js';
+import { DeckClose } from './carrier-deck.js';
 import { DECK, DISHES, LAMPS, PARKED, deckAt, runX, solid, carrierSteps, buildCarrierHull, buildCarrierPiece } from './carrier-shape.js';
 
 const DEG = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -34,7 +35,7 @@ export class Carrier {
     // (every piece is laid out in the ship's own space and carried by its mesh: what does not move on it is laid out once)
     for (const m of this.pieces) { m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; }
     this.wake = this._wake(combat.fleet?.wake?.material);
-    this.all = [this.hull, this.simple, ...this.pieces, ...(this.wake ? [this.wake] : [])]; this.built = false;
+    this.all = [this.hull, this.simple, ...this.pieces, ...(this.wake ? [this.wake] : [])]; this.built = false; this.close = new DeckClose(this, far); this.all.push(...this.close.meshes);          // (deck: what one sees standing on it, src/carrier-deck.js)
   }
   get meshes() { return this.all; }
   // Three wakes, its own and its escorts', in one mesh laid out in the ship's own space (src/carrier-wake.js)
@@ -44,14 +45,14 @@ export class Carrier {
   }
   // Building it, a step at a time: `const job = game.carrier.ahead()`, then job.next() now and then, before it is wanted
   *ahead() {
-    if (this.built) return;
+    if (this.built) { yield* this.close.steps(); return; }
     const hull = yield* carrierSteps(); yield; const far = buildCarrierHull(true);
     const pieces = ['dish', 'shield', 'wire'].map(buildCarrierPiece); yield;
     const squad = this._squadron(); yield; const guard = buildEscortGeometry(); this.wake.geometry = buildWake([[0, -141, 19.2, 291, 1750], ...ESCORTS.map(([x, z, k]) => [x, z - LONG_ESCORT * k * 0.94, 6 * k, LONG_ESCORT * k * 1.9, 620])]);
     if (this.built) return;          // (somebody could not wait, and built it at once)
-    this.hull.geometry = hull; this.simple.geometry = far; [this.dish.geometry, this.panel.geometry, this.rope.geometry] = pieces; if (squad) this.squad.geometry = squad; this.guard.geometry = guard; this.built = true;
+    this.hull.geometry = hull; this.simple.geometry = far; [this.dish.geometry, this.panel.geometry, this.rope.geometry] = pieces; if (squad) this.squad.geometry = squad; this.guard.geometry = guard; this.built = true; yield* this.close.steps();
   }
-  build() { for (const _ of this.ahead()) void _; }
+  build() { if (!this.built) for (const _ of this.ahead()) if (this.built) break; }          // (what is only seen from close by goes on being made while it is sailed: src/carrier-deck.js)
   // A parked aircraft: the friends' far-off shape, with legs under it and its shadow on the deck
   _squadron() {
     const F = this.C._friendKind?.('sf26'), g = F?.mesh?.geometry; if (!g) return null;
@@ -154,6 +155,7 @@ export class Carrier {
     this.squad.visible = near; this.panel.visible = this.rope.visible = small; this.guard.visible = this.dish.visible = true;
     for (const m of this.pieces) if (m.visible) m.matrixWorld.copy(this.body);
     if (this.wake) { this.wake.visible = this.speed > 1.5; if (this.wake.visible) this.wake.matrixWorld.copy(this.body); }
+    this.close.draw(camera, now, d);
   }
   // Its lamps, the ball and the catapult's steam, as sprites in the fight's one mesh of them
   glow(S, cam, now) {
@@ -186,5 +188,6 @@ export class Carrier {
       const u = (i * 0.618) % 1, z = DECK.cat.z + (this.shot - DECK.cat.z) * u, q = (now * 0.55 + i * 0.37) % 1, a = Math.sin(q * Math.PI) * (1 - t / 6) * 0.42;
       S.add(this.toWorld([DECK.cat.x + Math.sin(i * 5) * 0.6 * q, DECK.y + 0.4 + q * 3.4, z + q * (3 + this.speed * 0.5)], _a), 1 + q * 4.2, 0, 0, 0, a, i, 1, 1.25);
     }
+    this.close.glow(S, cam, now);
   }
 }

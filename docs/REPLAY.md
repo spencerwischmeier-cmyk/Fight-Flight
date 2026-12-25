@@ -1,6 +1,6 @@
 # Coming home and watching it again: the landing, the replay, the kill camera, photo mode, the take-off film
 
-Files: `src/landing.js`, `src/tape.js` (the recorder), `src/replay.js` (playing back, the cameras, the page), `src/killcam.js`, `src/photo.js`,
+Files: `src/landing.js` (the game's side of coming home), `src/approach.js` (the way in as numbers), `src/deck.js` (the ship: the trap and the catapult), `src/tape.js` (the recorder), `src/replay.js` (playing back, the cameras, the page), `src/killcam.js`, `src/photo.js`,
 `src/takeoff.js` (its own notes are in `docs/FEEL.md`). In `src/main.js` their lines are
 marked `// replay:`; four small changes inside other lines are not (search for `replay?.on`, `killcam?.on` and `photo?.on ? 1`).
 
@@ -13,6 +13,7 @@ enemies switched off, whenever he is within 8 km of the airfield below 2,600 m).
   Ended from the pause menu, it is not called: the flight's own `end` news says so. News: `landing:begin`, `landing:touch`, `landing:end` (result). `why: 'free'` ends the flight itself.
 - **What happens**: a cut to 4 km out over the sea (`way()` asks the ground which end is clear: the sea end, 27 m of room at the least; the other
   end has 180 m of hill), wheels down, three rings, two signs (height right, speed left), 45 s of flying, the touch, 10 s of roll-out. About a minute.
+- **The pictures of it**: beside the wheels from the hangars' side (`lookFrom()`: hills and sea behind the aircraft, not a wall; the other side when the sun is well round there), then from ahead of it, giving ground.
 - **How it flies** (`Approach`): places along (`u`), across (`v`) and above (`h`) the runway; not the flight model, which will not go under 40 m
   over land or stay slow. The stick banks and bends the way down; let go, it stays where it was put. `LAND` has the geometry, `EASE` how forgiving
   each level is: Easy finds the line and the way down by itself while the stick is let go (it lands hands off); Normal softens the
@@ -23,6 +24,26 @@ enemies switched off, whenever he is within 8 km of the airfield below 2,600 m).
 - **Marks**: up to 150 credits (`progress.earn(n, 'landing')`), a third each for speed, line and softness, less 15 for each time round or bounce, never under 20.
 - main.js steps it in place of `flight.update()`; the fight is not stepped and `tick` is not sent (a mission's leftovers are cleared with `combat.reset()`).
   `flight` is put back with `keep` / `giveBack`. Its display is drawn on the `frame` news in place of the fight's. One more draw call (the rings), and the whole fight's work less.
+
+## The ship (`src/deck.js`, round 13)
+The Morrow herself is `src/carrier.js` (`game.carrier`: `place`, `on`, `pos`, `heading`, `deck`, `hold(k, pos)` for the wire, `glide` for her ball). Here is only what an aircraft does on her.
+Both ways follow her if she moves; while a film or a landing is on she lies still, because the fight is not stepped.
+- **For the missions**: put her there (`game.carrier.place(...)`) and say `game.takeoff.from = 'carrier'` in your `begin` handler, before the flight's first
+  frame. It is good for one flight; Restart needs it said again. The flight then **goes on from off her bow** (about 350 m ahead of where she stands, 40 m up,
+  heading as she does, at least 1.6 stall speeds), film or no film: plan the first leg from there. (Only if you put the player within 4 km of her: a mission taken up again half way, far from her, begins where you put him, with no film.) Home: `game.landing.offer({ why: 'mission', at: 'carrier', onDone })`,
+  the same promise as on land; false when she is not there. `result.at` is 'carrier' or 'land', `result.marks.wire` 1 to 4 (the third is the best), `marks.soft` the points for it.
+  She outlives the `combat.reset()` a landing does; at the end of the flight the fight clears her away.
+- **Free flight on her**: Settings, "Take-off: Airfield, Ship, Off" (store key `takeoff`: '1', '2', '0'), or `?carrier=1`. `berth()` finds deep water about 6 km on, with
+  3.6 km clear behind her and 4.2 km ahead; she makes 9 m/s and stops with land ahead. After a wave the nearer of the two bases is offered.
+- **The way in**: `DeckApproach` is `Approach` with the numbers in `SHIP` and `SHIP_EASE`: 2.8 km out, 3.9 degrees, three smaller rings, about 45 s. All of it is flown in the
+  deck's own frame, so the mark for where he is going is true though she moves. No easing off over the deck. The height sign is the ball, on the left of her
+  deck; the speed sign is on the right. Easy flies it hands off; Normal finds line and slope a little by itself; Hard begins off both and has a side wind.
+- **The end of it**: the hook (`way.hook` metres behind the aircraft's middle: `anchors.hook.z`, else 0.4 of its length) takes the first wire at or beyond where it comes
+  down; `SHIP.stop` metres to standing (2.7 s, 2.6 g), a small roll back, hook up. Past the last wire (`grace` metres are forgiven), or more than 12 m off the middle: a bolter,
+  4 s of burner off the angle and round again from 1.9 km. Over the stern too low: `ramp` metres are forgiven, below that it is a wreck. As on land a wreck costs nothing.
+- **The catapult**: `launch()` is a plan like the airfield's, from the clock alone; `CAT` has the times: nose down on the shuttle, burner, a dip of the nose, 2.15 s down
+  102 m of deck, a sink of 2.7 m, away; 7.9 s. Three pictures: from the deck, from his seat (`film.view` says which view the aircraft is drawn for), from off the bow.
+- **Driven**: `flight.hook`, `flight.squat` (0 to 1). News: `landing:wire` (which). Sounds: `deckClunk`, `catapult`, `trap`. In the replay she is where she was (`Tape.H`, once a second), with the wire.
 
 ## The replay
 - After a mission the debrief has "Watch the replay"; after a free flight the button stands beside the card (Triangle on a
@@ -57,7 +78,8 @@ save". Grid (D-pad down, G). While it is on the picture is drawn at full size (`
 No depth blur: it would need a pass of its own.
 
 ## Checks
-`tools/landingtest.node.mjs` (the real island, every aircraft at every level, bounces, wrecks, pay, putting back), `tools/landingtest.chrome.mjs [sky]`
+`tools/decktest.node.mjs` (the ship: every aircraft at every level, sixty people a level with a wandering thumb, bolters, the stern, the catapult, the game's side),
+`tools/decklook.chrome.mjs [cat,trap,replay,land] [sky]` (pictures in `shots/deck-*.jpg`), `tools/landingtest.node.mjs` (the real island, every aircraft at every level, bounces, wrecks, pay, putting back), `tools/landingtest.chrome.mjs [sky]`
 (the real page, pictures in `shots/landing-*.jpg`), `tools/replaymoretest.node.mjs` (tracer, beam, bomb, crews, doors, gates, the landing), `tools/replaytest.node.mjs` (records a real fight across the world's seam and holds the playback against it; the fortress, a ship,
 a site, a friend, being shot down), `tools/killcamtest.node.mjs`, `tools/phototest.node.mjs`, `tools/takeofftest.node.mjs`;
 `tools/replaytest.chrome.mjs` (the real page: about two minutes; pictures in `shots/replay-*.jpg`).

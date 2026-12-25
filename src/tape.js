@@ -29,6 +29,7 @@ export class Tape {
     this.MB = new Uint8Array(N * SHOTS * 2);  // which missile (its place in the pool, plus one), what is so (1 the player's side, 2 lit, 4 a bomb, then its shape)
     this.F = new Float32Array(N * FF);        // the fortress: x y z, pitch, heading, bank, phase, seconds falling, its parts still there, core open
     this.ST = new Float32Array(SLOW); this.S = new Float32Array(SLOW * SURFACE * SF); this.SB = new Uint8Array(SLOW * SURFACE * 2);
+    this.H = new Float32Array(SLOW * 4);      // our own ship (src/carrier.js), once a second: there or not, where, which way
     this.ET = new Float32Array(EVENTS); this.E = new Float32Array(EVENTS * 4); this.EK = new Uint8Array(EVENTS * 2); this.ES = new Int8Array(EVENTS * 2);
     this.B = new Float32Array(N * 3); this.BB = new Uint8Array(N * 2);      // the beam: where it ends; 0 out, 1 on nothing, else whom it is on (the place in the pool, plus two), and how far through
     this.RT = new Float32Array(ROUNDS); this.R = new Float32Array(ROUNDS * RF); this.RB = new Uint8Array(ROUNDS); this.age = new Float32Array(96);      // tracer that is not the player's: when, from where, how fast, for how long; 1 the enemy's, 2 a friend's
@@ -38,7 +39,7 @@ export class Tape {
     this.clear();
   }
   get bytes() { let n = 0; for (const k in this) if (ArrayBuffer.isView(this[k])) n += this[k].byteLength; return n; }
-  clear() { this.n = 0; this.head = 0; this.sn = 0; this.shead = 0; this.en = 0; this.ehead = 0; this.time = 0; this.due = 0; this.slowDue = 0; this.kinds.length = 0; this.wrap.set(0, 0, 0); this.sky = null; this.jet = null; this.rn = 0; this.rhead = 0; this.age.fill(1e9); this.cn = 0; this.touch = 0; this.course = null; }
+  clear() { this.trap = null; this.n = 0; this.head = 0; this.sn = 0; this.shead = 0; this.en = 0; this.ehead = 0; this.time = 0; this.due = 0; this.slowDue = 0; this.kinds.length = 0; this.wrap.set(0, 0, 0); this.sky = null; this.jet = null; this.rn = 0; this.rhead = 0; this.age.fill(1e9); this.cn = 0; this.touch = 0; this.course = null; }
   // the i-th look still held, oldest first, as a place in the ring; the same for the slow looks and the events
   at(i) { return (this.head - this.n + i + N * 2) % N; }
   slowAt(i) { return (this.shead - this.sn + i + SLOW * 2) % SLOW; }
@@ -85,7 +86,7 @@ export class Tape {
     A[o + 7] = f.speed; A[o + 8] = f.spool; A[o + 9] = f.g; A[o + 10] = f.stickX; A[o + 11] = f.stickY; A[o + 12] = f.yawIn;
     o = i * 6; const B = this.PB, L = P.loaded;
     let rails = 0; for (let r = 0; r < L.length && r < 16; r++) if (L[r]) rails |= 1 << r;
-    B[o] = Math.min(100, P.damage); B[o + 1] = (P.dead ? 1 : 0) | (C.gunT != null && C.now - C.gunT < 0.1 ? 2 : 0) | (f.gear > 0.5 ? 4 : 0); B[o + 2] = f.brake * 255; B[o + 3] = f.boost * 255; B[o + 4] = rails & 255; B[o + 5] = rails >> 8;
+    B[o] = Math.min(100, P.damage); B[o + 1] = (P.dead ? 1 : 0) | (C.gunT != null && C.now - C.gunT < 0.1 ? 2 : 0) | (f.gear > 0.5 ? 4 : 0) | (f.hook > 0.5 ? 8 : 0); B[o + 2] = f.brake * 255; B[o + 3] = f.boost * 255; B[o + 4] = rails & 255; B[o + 5] = rails >> 8;
     for (let s = 0; s < JETS; s++) {
       const e = s < FOES ? C.enemies[s] : C.friends[s - FOES], b = (i * JETS + s) * 4, state = !e || e.ship ? 0 : e.alive ? 1 : e.fall > 0 ? 2 : 0;
       this.JB[b] = state;
@@ -125,6 +126,8 @@ export class Tape {
   _surface(C) {
     const i = this.shead;
     this.shead = (i + 1) % SLOW; this.sn = Math.min(SLOW, this.sn + 1); this.ST[i] = this.time;
+    const Y = C.carrier, h = i * 4; this.H[h] = Y?.on ? 1 : 0;
+    if (Y?.on) { this.H[h + 1] = Y.pos.x - this.wrap.x; this.H[h + 2] = Y.pos.z - this.wrap.z; this.H[h + 3] = Y.heading; }
     for (let s = 0; s < SURFACE; s++) {
       const e = C.enemies[FOES + s], b = (i * SURFACE + s) * 2, state = !e || !e.ship || e.fort ? 0 : (e.alive ? 1 : 0) | (e.sink > 0 ? 2 : 0) | (e.wreck ? 4 : 0);
       this.SB[b] = state;
@@ -171,7 +174,8 @@ export function listen(tape, on, game) {
   // the landing (src/landing.js) is written down from the last kilometre on: before it is a cut, and so is what comes after
   on('landing:rec', (dt, first) => { if (!live()) return; if (first) { tape.note(EV.cut, null); tape.due = 0; } tape.tick(dt, game.flight, game.combat); });
   on('landing:wheels', (k, front) => { if (!live()) return; if (!front && k > 0) tape.touch = tape.time; tape.note(EV.wheels, game.flight.pos, Math.abs(k), front ? 1 : 0); });
-  on('landing:end', r => { if (live() && r?.why !== 'landed') { tape.touch = 0; tape.note(EV.cut, null); } });
+  on('landing:wire', wire => { if (live()) tape.trap = { t: tape.time, wire: wire - 1 }; });
+  on('landing:end', r => { if (live() && r?.why !== 'landed') { tape.touch = 0; tape.trap = null; tape.note(EV.cut, null); } });
   on('proving:end', d => { if (live()) tape.course = d?.course ?? null; });
   on('flare', () => { if (live()) tape.note(EV.flare, game.flight.pos); });
   on('enemyFlare', pos => { if (live()) tape.note(EV.foeFlare, pos); });

@@ -124,12 +124,16 @@
 <link rel="modulepreload" href="src/cruiser-shape.js" data-kb="5" fetchpriority="low">
 <link rel="modulepreload" href="src/cruiser-look.js" data-kb="2" fetchpriority="low">
 <link rel="modulepreload" href="src/carrier-wake.js" data-kb="4" fetchpriority="low">
+<link rel="modulepreload" href="src/carrier-deck.js" data-kb="7" fetchpriority="low">
 <link rel="modulepreload" href="src/carrier-shape.js" data-kb="8" fetchpriority="low">
 <link rel="modulepreload" href="src/hideout-station-shape.js" data-kb="6" fetchpriority="low">
 <link rel="modulepreload" href="src/town.js" data-kb="5" fetchpriority="low">
 <link rel="modulepreload" href="src/submarine-shape.js" data-kb="5" fetchpriority="low">
 <link rel="modulepreload" href="src/submarine-look.js" data-kb="3" fetchpriority="low">
 <link rel="modulepreload" href="src/foe-kinds.js" data-kb="1" fetchpriority="low">
+<link rel="modulepreload" href="src/carrier-deck-look.js" data-kb="10" fetchpriority="low">
+<link rel="modulepreload" href="src/carrier-deck-shape.js" data-kb="12" fetchpriority="low">
+<link rel="modulepreload" href="src/carrier-crew.js" data-kb="5" fetchpriority="low">
 <link rel="modulepreload" href="src/carrier-island.js" data-kb="5" fetchpriority="low">
 <link rel="modulepreload" href="src/hud.js" data-kb="16" fetchpriority="low">
 <link rel="modulepreload" href="src/controls.js" data-kb="4" fetchpriority="low">
@@ -172,11 +176,13 @@
 <link rel="modulepreload" href="src/scrape.js" data-kb="2" fetchpriority="low">
 <link rel="modulepreload" href="src/photo.js" data-kb="7" fetchpriority="low">
 <link rel="modulepreload" href="src/aim.js" data-kb="2" fetchpriority="low">
-<link rel="modulepreload" href="src/replay.js" data-kb="15" fetchpriority="low">
+<link rel="modulepreload" href="src/replay.js" data-kb="16" fetchpriority="low">
 <link rel="modulepreload" href="src/tape.js" data-kb="5" fetchpriority="low">
-<link rel="modulepreload" href="src/landing.js" data-kb="12" fetchpriority="low">
+<link rel="modulepreload" href="src/landing.js" data-kb="11" fetchpriority="low">
+<link rel="modulepreload" href="src/deck.js" data-kb="7" fetchpriority="low">
 <link rel="modulepreload" href="src/mission-gates.js" data-kb="2" fetchpriority="low">
 <link rel="modulepreload" href="src/mission-proving.js" data-kb="6" fetchpriority="low">
+<link rel="modulepreload" href="src/approach.js" data-kb="4" fetchpriority="low">
 <link rel="modulepreload" href="src/killcam.js" data-kb="3" fetchpriority="low">
 <link rel="modulepreload" href="src/paint-own.js" data-kb="3" fetchpriority="low">
 <link rel="modulepreload" href="src/paint.js" data-kb="4" fetchpriority="low">
@@ -538,7 +544,7 @@ body.ready #status::after{display:none}
       <div class="row"><span>Radio voices</span><div class="seg"><button data-voices="1" aria-pressed="true" aria-label="Full: everybody talks">Full</button><button data-voices="less" aria-pressed="false" aria-label="Less: only what matters">Less</button><button data-voices="0" aria-pressed="false">Off</button></div></div>
       <div class="row" id="row-comfort"><span>Shake and darkening</span><div class="seg"><button data-comfort="full" aria-pressed="true">Full</button><button data-comfort="shake" aria-pressed="false" aria-label="Shake only, no darkening">Shake</button><button data-comfort="less" aria-pressed="false">Less</button><button data-comfort="off" aria-pressed="false">Off</button></div></div>
       <div class="row" id="row-rumble" hidden><span>Controller rumble</span><div class="seg"><button data-rumble="1" aria-pressed="true">On</button><button data-rumble="0" aria-pressed="false">Off</button></div></div>
-      <div class="row" id="row-takeoff"><span>Take-off</span><div class="seg"><button data-takeoff="1" aria-pressed="true">On</button><button data-takeoff="0" aria-pressed="false">Off</button></div></div>
+      <div class="row" id="row-takeoff"><span>Take-off</span><div class="seg"><button data-takeoff="1" aria-pressed="true">Airfield</button><button data-takeoff="2" aria-pressed="false">Ship</button><button data-takeoff="0" aria-pressed="false">Off</button></div></div>
       <div class="row" id="row-sky" hidden><span>Free flight sky</span><div class="seg"><button id="sky-next" aria-label="Change the sky">Dusk</button></div></div>
       <div class="row" id="row-size"><span>Display size</span><div class="seg"><button data-size="normal" aria-pressed="true">Normal</button><button data-size="large" aria-pressed="false">Large</button></div></div>
       <div class="row" id="row-rate"><span>Show frame rate</span><div class="seg"><button data-rate="0" aria-pressed="true">Off</button><button data-rate="1" aria-pressed="false">On</button></div></div>
