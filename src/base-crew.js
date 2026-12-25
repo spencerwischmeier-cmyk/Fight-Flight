@@ -9,7 +9,7 @@ import { builder } from './base.js';
 import { kit, GLOSS, PANE, STEEL, BLACK, GLASS, WHITE, YELLOW, RED } from './base-yard-kit.js';
 import { RIDES, SIZE } from './base-yard-rides.js';
 import { MADE, JETS } from './base-yard-jets.js';
-import { folk } from './base-crew-folk.js';
+import { bent, folk, pipe } from './base-crew-folk.js';
 
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 export const ROWS = 512;
@@ -29,7 +29,7 @@ export const DRIVING = [['pickup', 8, 40, RING(-10, 149, -139, -93)], ['bowser',
 export const PEOPLE = [
   ['yellow', 448, 27, -1.2, 'wands', 0], ['green', 455, 28.5, -1.4, 'thumb', 1], ['orange', 350, 40.5, -1.9, 'watch', 2], ['orange', 353.5, 38.5, -1.5, 'wave', 3], ['white', -309, 56, -1.2, 'glasses', 4],
   ['yellow', 32, -102, -2.0, 'wands', 1], ['green', 27.5, -113.5, -2.2, 'kneel', 5], ['brown', 22.5, -109, 0.6, 'hips', 6], ['red', 47, -110.6, 2.2, 'carry', 7], ['red', 49.5, -114, 1.0, 'reach', 8], ['green', 74, -110, 0.8, 'point', 9], ['brown', 100.8, -113.4, 1.6, 'reach', 10], ['pilot', 97, -107, 2.8, 'talk', 11], ['green', 97.8, -106, -0.9, 'talk', 12],
-  ['blue', -190, -118.5, 1.8, 'hose', 13], ['green', -198, -119.5, -1.4, 'kneel', 14], ['yellow', -196.6, -108, -1.5, 'signal', 15], ['orange', 95.5, -142.5, 1.4, 'watch', 16], ['orange', 97, -142.7, 1.8, 'talk', 17], ['green', -116, -167, 2.6, 'reach', 18, 1], ['brown', -124.5, -168, 0.3, 'kneel', 19, 1], ['green', -109, -158, 2.9, 'hips', 20, 1], ['white', 334, 84, -2.2, 'wave', 21], ['brown', 446, 86, -0.4, 'hips', 22],
+  ['blue', -192.95, -120.3, -3.05, 'hose', 13], ['green', -198, -119.5, -1.4, 'kneel', 14], ['yellow', -196.6, -108, -1.5, 'signal', 15], ['orange', 95.5, -142.5, 1.4, 'watch', 16], ['orange', 97, -142.7, 1.8, 'talk', 17], ['green', -116, -167, 2.6, 'reach', 18, 1], ['brown', -124.5, -168, 0.3, 'kneel', 19, 1], ['green', -109, -158, 2.9, 'hips', 20, 1], ['white', 334, 84, -2.2, 'wave', 21], ['brown', 446, 86, -0.4, 'hips', 22],
 ];
 // two leaves of shed 1's door that go to and fro: [the leaf's middle when open, when shut (metres from the shed's), its rail]; and how far shut it is, 0 to 1
 export const DOOR = { u: -200, v: -154, leaves: [[-8.8, -3.05, 0], [8.9, 3.1, 1]], every: 96, slide: 15 };
@@ -158,6 +158,8 @@ export function makeCrew() {
   // the leaves of the sliding door: a steel frame, ribs, a pane, a yellow foot; and the lamp over the way in that flashes while they move (else it is sunk in the beam)
   const leaves = DOOR.leaves.map(() => { const r = next++; jobs.push(() => { K.bone = r; const C = [0.31, 0.345, 0.335]; K.box(0, 0, 0.12, 11.5, 6.1, 0.22, C); for (let k = 0; k <= 13; k++) K.box(-2.86 + k * 0.44, 0.13, 1.3, 11.45, 0.17, 0.05, [0.35, 0.385, 0.375]); K.box(0, 0.17, 0.12, 1.25, 6.1, 0.05, YELLOW).box(0, 0.19, 7.4, 8.7, 4.6, 0.06, GLASS, PANE); for (const x of [-2.95, 2.95]) K.box(x, 0.18, 0.12, 11.5, 0.16, 0.08, STEEL); for (const y of [4.2, 9.6]) K.box(0, 0.18, y, y + 0.16, 6.1, 0.08, STEEL); }); return r; });
   const alarm = next++; jobs.push(() => { K.bone = alarm; for (const x of [-7, 7]) K.turn(x, 1.2, [[0.16, 0.7], [0.16, 0.95], [0.09, 1.04], [0, 1.05]], 8, [0.9, 0.45, 0.05], 4.2); });
+  // the fuel hose: from the lorry over the concrete, up through the man's hands and into the aircraft's side (its corners are places on the field)
+  const hose = next++; jobs.push(() => { K.bone = hose; const L = bent([[-185.4, 0.95, -117.9], [-186.3, 0.10, -118.1], [-188.2, 0.05, -119.3], [-190.2, 0.05, -118.7], [-191.7, 0.05, -119.9], [-192.75, 0.45, -120.42], [-193.42, 1.13, -120.36], [-194.72, 1.60, -120.44]], 3); pipe(K, L, L.map(() => 0.038), 6, BLACK); K.log(L.at(-1), [-195.28, 1.62, -120.52], 0.075, 9, STEEL); });
   // the lamps of the one that taxies: a beacon on its back, red and green at its tips, one on the nose leg, and the glow in its two pipes
   const lit = next++; jobs.push(() => { K.bone = lit; const dot = (x, y, z, r, c, a) => K.turn(x, z, [[0, y - r], [r, y], [0, y + r]], 6, c, a); dot(-1, 2.86, 0, 0.09, [0.8, 0.2, 0.05], 4.7); dot(-2.75, 1.79, -6.72, 0.06, [1, 0.05, 0.03], 1); dot(-2.75, 1.79, 6.72, 0.06, [0.03, 1, 0.25], 1); K.log([5.75, 1.05, 0], [5.85, 1.05, 0], 0.11, 8, BLACK, 0, [1, 0.95, 0.85]); K.log([5.86, 1.05, 0], [5.87, 1.05, 0], 0.095, 8, [1, 0.95, 0.85], 1); K.inside = 0.2; for (const z of [-0.99, 0.99]) K.log([-9.32, 1.91, z], [-9.25, 1.91, z], 0.40, 9, [0.9, 0.30, 0.08], 0.55); K.inside = 1; });
   // the radar on the tower's roof, turning; and its aerial's foot (the tower stands at 62, -178)
@@ -177,7 +179,7 @@ export function makeCrew() {
   const jets = {}, all = [...PARKED.map(p => ({ id: p[0], u: p[1], v: p[2], a: p[3], open: p[4], inside: p[5] })), { id: TAXIES, u: 0, v: TAXI.v, a: 0, open: 0, taxi: true }];
   for (const id of ['sf26', 'vg31']) { const J = jets[id] = { list: all.filter(q => q.id === id), rows: [] }; for (const q of J.list) { q.row = next; next += 3; J.rows.push(q.row); if (!q.inside) q.s = [cast(8, 1.0, 2.6, 0.75), cast(2.6, 4.6, 2.2, 0.5)]; } jobs.push(() => { Object.assign(J, jetShape(id)); }); }
   const lidOf = (q, J) => hang(T, q.row + 1, q.row, J.hu, J.hy, 0, 0, q.open ? 0.5 : 0, 0), jetAt = (q, J, u, y, v, a, roll = 0) => { stand(T, q.row, u, y, v, a, 0, roll); lidOf(q, J); if (!q.taxi) T.copyWithin((q.row + 2) * 12, q.row * 12, q.row * 12 + 12); if (q.s) { Object.assign(q.s[0], { u, v, h: a }); Object.assign(q.s[1], { u: u - Math.cos(a) * 2.2, v: v - Math.sin(a) * 2.2, h: a }); } };
-  jobs.push(() => { for (const J of Object.values(jets)) for (const q of J.list) if (!q.taxi) jetAt(q, J, q.u, 0, q.v, q.a); });
+  jobs.push(() => { stand(T, hose, 0, 0, 0, 0); for (const J of Object.values(jets)) for (const q of J.list) if (!q.taxi) jetAt(q, J, q.u, 0, q.v, q.a); });
   if (next > ROWS) throw new Error('too many bones: ' + next);
   // one frame: `t` seconds, `jet` = { u, y, v, near } the player's aircraft in the field's metres
   let wasU = 0, wasT = 0, rolls = 0;                           // (how fast the player's aircraft goes along the runway, metres a second)

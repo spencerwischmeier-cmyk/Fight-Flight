@@ -32,13 +32,15 @@ function skin(K, T, down, round, col, { e = 1, press, a = 0, from = 0, to = TAU 
   K.mark(); return P;
 }
 // a round thing along a line of points, thick as `r` says at each
-function pipe(K, pts, r, n, col, a = 0) {
+export function pipe(K, pts, r, n, col, a = 0) {
   let last = 0; pts.forEach((p, i) => {
     const q = pts[Math.max(0, i - 1)], s = pts[Math.min(pts.length - 1, i + 1)], d = [s[0] - q[0], s[1] - q[1], s[2] - q[2]], l = Math.hypot(...d) || 1, D = d.map(x => x / l), e = Math.abs(D[2]) < 0.8 ? [D[1], -D[0], 0] : [0, D[2], -D[1]], m = Math.hypot(...e), E = e.map(x => x / m), F = [D[1] * E[2] - D[2] * E[1], D[2] * E[0] - D[0] * E[2], D[0] * E[1] - D[1] * E[0]];
     for (let j = 0; j <= n; j++) { const t = j / n * TAU, c = Math.cos(t), z = Math.sin(t), N = E.map((x, k) => x * c + F[k] * z), o = K.raw(p.map((x, k) => x + N[k] * r[i]), N, typeof col === 'function' ? col(i) : col, a); if (!j) { if (i) for (let k = 0; k < n; k++) K.idx.push(last + k, last + k + 1, o + k + 1, last + k, o + k + 1, o + k); last = o; } }
   });
   K.mark();
 }
+// the same line with bends in place of corners, `m` steps to a stretch
+export const bent = (pts, m) => Array.from({ length: (pts.length - 1) * m + 1 }, (_, i) => { const t = i / m, k = Math.min(pts.length - 2, Math.floor(t)), f = t - k, p = j => pts[clamp(j, 0, pts.length - 1)]; return [0, 1, 2].map(q => { const a = p(k - 1)[q], b = p(k)[q], c = p(k + 1)[q], d = p(k + 2)[q]; return b + f * ((c - a) / 2 + f * (a - 2.5 * b + 2 * c - d / 2 + f * (1.5 * (b - c) + (d - a) / 2))); }); });
 // a strip of cloth or tape lying on a skin P along a line of [t, angle] points, `w` wide across
 function tape(K, P, pts, w, col, lift = 0.004, a = 0) {
   let last = -1; for (let i = 0; i < pts.length; i++) {
