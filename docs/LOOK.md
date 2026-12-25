@@ -376,7 +376,8 @@ hold the gas: each pixel walks through it (10 steps, 7 at the "smooth" quality: 
 - `Jet._bend`: in a turn the plume trails to the outside, from how fast `flight.quat` turns.
 - The soft card in the same mesh (`aGlow`) is the fire's light on cloud: folded away unless the probe says the camera is in cloud.
 - Heat shimmer: no pass. `Jet.render` tells the last pass of the picture (`uHeat` in `FINAL_FRAG`) where the hot air
-  is on the screen; that one spot is read a little to the side. `uHeat.w = 0` is off.
+  is on the screen; that one spot is read a little to the side. `uHeat.w = 0` is off. Standing or slow with the burner lit (round 14) the spot is
+  twice as wide, further back and shakes a little more.
 - Others (friends, enemies): `buildPlume({ kind, count })`, any number in ONE draw call; how to use it is written above it.
 
 ## Light on paint: `shine` and `day` (round 9)
@@ -463,7 +464,9 @@ See it without a browser: `node tools/farsootview.mjs shots/x.png '[["fighter",0
 - **One jet, one shadow** (`_hush`): RUNWAY's and DECK's shaders have a rough jet of their own. While this sheet is drawn theirs gets no size (`uJetWay.zw`) or is far off (`uJet.y`). From the seat theirs stays.
 - **The burner on concrete** (`src/moment.js`): the 45 times of the open sea shrink to 2 (day) to 11 (night) on the wheels, or the runway burns out white. `jet.floorUnder` is the height of flat ground, or null.
 - **The jet itself**: its belly and its polish take the light of concrete or deck (`uGround`); the edge lamps, 50 m apart, light it one after another as it rolls by after dark.
-- **The grade** (`low`, `overGround` in `src/grade.js`): over runway or deck the camera opens (a third at dusk and dawn): level concrete gets next to nothing of a low sun, and it is half the picture.
+- **The grade** (`low`, `overGround` in `src/grade.js`): over runway or deck the camera opens (round 14: by 1.7 at dusk, 1.6 at dawn, over the deck six tenths of that way), takes hardly any black off and leaves the shade bluer: level concrete gets next to nothing of a low sun, and the shadow side of everything is lit by the sky alone.
+- Round 14: walls facing the glow take more than twice as much of it with the sun low (`facing` in `src/scenery.js`); the runway's edge lamps light who stands beside them (`yardLight`, same file: people, vehicles, signs); the landing lamp falls off with the cube of `dark`, so it is a pool at night and a trace at dusk.
+- The dark oblong beside the jet in `look13/landing-noon.jpg` is no shadow: it is a slab mended in tar (`mend` in `src/base-ground.js`, RUNWAY's).
 - **To see it without a browser**: a view with `"jet"` in `tools/sceneryview.mjs` (`tools/groundjet.mjs` says what it takes): the real sheets, a plain grey aircraft.
 - Checks: `tools/lightgroundtest.node.mjs` (where the sheet lies, field and deck), `glsltest`, `jetglsltest`.
 
