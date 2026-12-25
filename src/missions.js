@@ -840,8 +840,11 @@ function finish(r, t) {
     result.finale = !was && sumUp(MISSIONS, saved).done;       // this win was the one that finished the campaign
   }
   marks.length = 0;
+  const had = game.progress?.credits;
   emit('mission:end', { id: m.id, won: t.won, daily: m.daily?.key ?? null, score: s.total, rank: rk, kills: t.kills, friendKills: t.friendKills ?? 0, friendSunk: t.friendSunk ?? 0, friendWrecks: t.friendWrecks ?? 0, sunk: t.sunk, wrecked: t.wrecked, time: Math.round(t.time * 10) / 10, damage: Math.round(t.damage), losses: t.losses, leaks: t.leaks, level: t.level, quit: t.why === 'quit', jet: flown?.id ?? null, tries: tried, resumed: !!t.resumed, across: t.across ?? 0, wards: t.wards ?? 0, seen: t.seen ?? 0 });
-  result.pay = t.won ? game.progress?.lastPay?.n ?? 0 : 0;       // what the hangar has just paid for it, if the hangar is there
+  // what the hangar has just paid for it, if the hangar is there: what the purse has grown by (the last single payment may be a medal's)
+  const paid = game.progress?.credits - had;
+  result.pay = !t.won ? 0 : Number.isFinite(paid) ? Math.max(0, paid) : game.progress?.lastPay?.n ?? 0;
   if (day?.first && game.progress?.earn) { const n = payFor(day.rec.streak); game.progress.earn(n, 'daily'); result.day.bonus = n; result.pay += n; }       // (and the day's own, once a day: more for each day running)
   if (result.finale) { const c = sumUp(MISSIONS, saved); emit('campaign:done', { missions: c.missions, score: c.score, time: c.time, rank: c.rank }); }
   if (t.why === 'quit') return;

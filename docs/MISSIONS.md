@@ -513,7 +513,28 @@ row, "Ships sunk"; the arsenal's 300 and 600 are on its own scale, where a fight
 a missile site, 500 a radar and 400 for fuel tanks (their own row, "Targets destroyed"); 250 more for a gun kill; 2,000 for finishing; 10 a second
 under the mission's par time; minus 4 for each point of damage taken, 1,000 for each time shot down and 750 for each
 bomber or cargo ship through; then times the difficulty. A jet a friend shoots down scores nothing (its own row,
-"Shot down by friends", when there are any). Each mission sets the totals needed for S, A and B.
+"Shot down by friends", when there are any). Each mission sets the totals needed for S, A and B, on each level
+(`ranksAt(mission, level)`; one with no numbers for a level uses Normal's by that level's share of the score). 200 to 300 for each part of the flying fortress and
+1,500 for its core ("Parts shot away").
+
+### What the stand-ins make (round 10)
+
+`node tools/missionranks.node.mjs all 5`: for each level, the middle score, the mean time and the five ranks (`-`: lost) of the sharp / fair / slow stand-in.
+The ranks in `mission-data.js` were set from it: S about the middle of the sharp one's flights, A most of the fair one's, B most of the slow one's. The fight moves
+under it: run it again when missiles, flak or armour change.
+
+| Mission | Easy | Normal | Hard |
+| --- | --- | --- | --- |
+| Last Light | 7,384 1:29 AAAAA / 7,336 1:30 AAAAA / 7,216 1:59 BBABA | 9,130 1:39 ASSAS / 8,870 2:03 ABAAA / 8,680 2:45 BBAAB | 11,475 1:39 ASSAS / 11,125 1:55 AAAAA / 10,458 2:54 CCBAA |
+| Harrow Watch | 9,488 1:59 AAAAA / 9,675 2:13 ASBAA / 9,198 2:40 ABBSB | 11,768 2:17 SSSSA / 10,514 2:48 BAABA / 8,364 2:59 BBBCB | 12,010 2:21 SABSA / 12,300 2:57 AAAAB / 9,740 3:20 -BB-B |
+| Wasp Season | 9,280 3:04 AASAB / 9,290 2:46 SSAAA / 8,784 3:37 BBBBA | 11,660 3:03 ASSAS / 10,958 3:12 AAABA / 9,492 4:15 ACBBB | 12,675 3:22 SSAAB / 12,558 3:03 AAAAA / 8,705 4:07 CBBBB |
+| Salt Road | 7,790 1:38 SASAS / 7,258 2:05 AASBA / 5,544 3:46 BBBCC | 8,162 2:20 SSAAA / 6,612 3:15 BBAAA / 2,270 4:54 CCCCB | 8,613 2:42 ASAAA / 4,363 3:30 BA-C- / 0/5 won |
+| Midnight Hold | 8,640 3:02 BSBAA / 8,330 3:02 BSBBA / 8,050 3:02 BBBBC | 9,650 3:02 SAAAA / 9,928 3:03 AAAAA / 6,100 3:05 BBBCC | 12,563 3:04 SAASA / 8,120 3:07 BAAAB / 5,750 3:07 BBBBB |
+| Cold Morning | 7,528 2:40 SAAAS / 7,387 2:54 ABBAA / 7,298 3:05 BBBBB | 9,194 2:46 ABSSA / 9,040 3:03 AASAS / 7,620 3:50 CBBCA | 9,528 3:05 SSSAS / 9,313 3:23 SAASB / 6,930 5:19 BB--- |
+| Long Shadows | 9,912 1:33 SAAAA / 10,160 1:46 SBAAA / 9,848 2:31 CBAAS | 13,760 1:48 SSBSA / 13,010 2:22 AABBA / 11,714 2:50 BBBBA | 15,338 1:56 SAAAA / 13,738 2:34 BBBAA / 12,600 3:36 BBBCC |
+| Slow Freight | 13,040 3:24 SASAA / 13,040 3:24 ASSAA / 12,360 3:24 SBBBB | 16,300 3:24 SSSSS / 15,550 3:24 AASAA / 12,550 3:24 BBCBB | 20,375 3:24 SSSSS / 19,438 3:24 BAAAA / 14,375 3:24 BCBB- |
+| Low Tide | 4,712 2:01 AAAAA / 4,854 1:40 SSSSS / 966 1:40 CCCCC | 5,890 2:01 SSSSS / 5,642 2:04 BAAAA / 540 2:08 CCCCC | 7,113 2:09 SSSAS / 7,020 2:08 AAAAA / 0 2:20 CCC-C |
+| Nightwharf | 10,086 4:09 SSABA / 10,483 5:31 SSSAA / 8,794 7:47 BBBBB | 12,436 5:16 AAAAA / 10,990 7:37 AAAAB / 8,292 11:55 CCCBC | 14,560 6:02 SSASS / 11,100 9:23 AAACB / 6,970 16:32 ---C- |
 
 ## Testing
 
