@@ -49,7 +49,7 @@ const sun = new THREE.DirectionalLight(); scene.add(sun, new THREE.HemisphereLig
 // (the surroundings' light, as the game hands it over: the glass cannot be put together without it)
 const around = new THREE.DataTexture(new Uint8Array(4 * 768 * 1024), 768, 1024); around.mapping = THREE.CubeUVReflectionMapping; scene.environment = around;
 const seen = new Set(); let torn = false;
-for (const [name, m] of Object.entries(jet.mats)) for (const mat of [m].flat()) {
+for (const [name, m] of Object.entries({ ...jet.mats, 'moving surfaces shadow': jet.mats.skin.moves.depth })) for (const mat of [m].flat()) {
   if (!mat?.isMaterial || seen.has(mat)) continue; seen.add(mat);
   const g = new THREE.BoxGeometry(), mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.receiveShadow = true;
   const from = pairs.length; scene.add(mesh); mat.visible = true;
@@ -57,6 +57,7 @@ for (const [name, m] of Object.entries(jet.mats)) for (const mat of [m].flat()) 
   scene.remove(mesh);
   pairs.slice(from).forEach((p, i) => {
     const f = path.join(dir, name + (i || '')); fs.writeFileSync(f + '.vert', p[0]); fs.writeFileSync(f + '.frag', p[1]); args.push(`the jet's ${name}`, f + '.vert', f + '.frag');
+    if ((name === 'skin' || name.startsWith('moving')) && !p[0].includes('uMoves[int(aMove')) { console.log('FAIL', name, 'does not turn its moving surfaces'); process.exitCode = 1; }
     if (name === 'skin') torn = p[1].includes('vNormalMapUv.y > 0.952');
   });
 }
