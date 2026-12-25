@@ -249,7 +249,7 @@ export function launch({ ship, wheels, stall = 90, size } = {}) {
     leave(f, t = end) {
       const p = plan.at(Math.max(t, over + 1.6), {});
       f.pos.set(p.x, Math.max(p.y, plan.ground + 25), p.z); f.heading = p.heading; f.pitch = C.up; f.bank = 0; f._sync();
-      f.path.copy(f.forward); f.speed = Math.max(p.speed, 1.6 * (stall || 90)); f.spool = 1; f.gear = 0; f.hook = 0; f.squat = 0;
+      f.path.copy(f.forward); f.speed = Math.max(p.speed, 1.6 * (stall || 90)); f.spool = 1; f.gear = 0; f.hook = 0; f.squat = f.bar = 0;
     },
   };
   plan.follow();

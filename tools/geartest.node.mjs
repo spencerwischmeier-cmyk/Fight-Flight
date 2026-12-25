@@ -12,7 +12,7 @@ const only = process.argv.slice(2);
 let fails = 0, passes = 0;
 const check = (name, ok, extra = '') => { if (ok) passes++; else { fails++; console.log('FAIL', name, extra); } };
 const CLEAR = 0.3, v = new THREE.Vector3();
-const gearOnly = m => (Object.keys(m.by).length === 1 && 'gear' in m.by) || m.name === 'noseFoot' || m.name === 'noseTyre';          // (the two that ride the nose leg: they slide on `squat`)
+const gearOnly = m => (Object.keys(m.by).length === 1 && 'gear' in m.by) || /Foot|Tyre/.test(m.name);          // (what rides a leg: it slides on `press` or `dip`, and the tyres turn)
 
 for (const a of AIRFRAMES) {
   if (only.length && !only.includes(a.id)) continue;

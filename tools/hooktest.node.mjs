@@ -33,7 +33,7 @@ for (const { id } of AIRFRAMES) {
   corners(g, m.movers.filter(x => x.name !== 'hook' && x.name !== 'launchBar').map(x => x.name).concat(Object.keys(m.parts)), p => { rest = Math.min(rest, drop(p)); });
   check(`${t} nose up on the way in, the claw hangs lowest of all`, claw < rest - 0.08, `${(rest - claw).toFixed(2)} m`);
   // the nose leg: its foot goes straight up by SQUAT and no other way, the bar comes down to the deck ahead of the wheel
-  const at = q => { const b = new THREE.Box3(), c = new THREE.Box3(); corners(assembleAircraft(id, { input: { gear: 1, squat: q } }), ['noseTyre', 'launchBar'], (p, w) => (w === 'noseTyre' ? b : c).expandByPoint(p)); return { b, c }; };
+  const at = q => { const b = new THREE.Box3(), c = new THREE.Box3(); corners(assembleAircraft(id, { input: { gear: 1, squat: q, bar: q } }), ['noseTyre', 'launchBar'], (p, w) => (w === 'noseTyre' ? b : c).expandByPoint(p)); return { b, c }; };
   const s0 = at(0), s1 = at(1), up = s1.b.min.y - s0.b.min.y, aside = Math.hypot(s1.b.min.x - s0.b.min.x, s1.b.min.z - s0.b.min.z);
   check(`${t} the nose wheel stands where it did, and slides straight up its leg`, Math.abs(s0.b.min.y - ground) < 0.006 && Math.abs(up - SQUAT) < 0.006 && aside < 0.05, `${up.toFixed(3)} up, ${aside.toFixed(3)} aside`);
   check(`${t} the bar reaches out ahead of the wheel, just over the deck`, s1.c.min.z < s1.b.min.z - 0.12 && s1.c.min.y - s1.b.min.y > 0.01 && s1.c.min.y - s1.b.min.y < 0.09, `${(s1.b.min.z - s1.c.min.z).toFixed(2)} ahead, ${(s1.c.min.y - s1.b.min.y).toFixed(3)} over`);
@@ -44,7 +44,7 @@ for (const { id } of AIRFRAMES) {
   check(`${t} on the catapult all its wheels stay on the deck`, Math.abs(nose - ground) < 0.012 && Math.abs(main - ground) < 0.012, `${(nose - ground).toFixed(3)} ${(main - ground).toFixed(3)}`);
   // not drawn until wanted
   const body = mountAircraft(m, { skin: new THREE.MeshBasicMaterial() }, null), seen = (w, i) => { poseMovers(m, body.movers, i, {}); return body.movers.find(x => x.name === w).mesh.visible; };
-  check(`${t} neither is drawn until it is wanted`, !seen('hook', {}) && !seen('hook', { gear: 1 }) && seen('hook', { hook: 0.1 }) && !seen('launchBar', { gear: 1 }) && seen('launchBar', { gear: 1, squat: 0.1 }));
+  check(`${t} neither is drawn until it is wanted`, !seen('hook', {}) && !seen('hook', { gear: 1 }) && seen('hook', { hook: 0.1 }) && !seen('launchBar', { gear: 1 }) && seen('launchBar', { gear: 1, bar: 0.1 }));
   console.log(`  ${id}: turns ${deg.toFixed(0)} deg, ${n} + ${m.moverByName.launchBar.geo.index.count / 3} triangles, ${m.triangles} in all; claw ${(tail - mains).toFixed(1)} m behind the wheels, ${(rest - claw).toFixed(2)} m under them nose up`);
 }
 { // the inputs

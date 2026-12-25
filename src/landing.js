@@ -165,7 +165,7 @@ export function makeLanding(o) {
     rings?.hide();
     try { if (kept) giveBack(flight, kept); } catch (e) { console.error(e); }
     if (view && o.rig) o.rig.mode = view; view = null;
-    kept = null; flight.gear = 0; flight.hook = 0; flight.squat = 0; if (A?.deck) A.way.ship.hold?.(-1); jet.inputs?.gearNow?.(0); flight.shift.set(0, 0, 0);
+    kept = null; flight.gear = 0; flight.hook = 0; flight.squat = flight.bar = 0; if (A?.deck) A.way.ship.hold?.(-1); jet.inputs?.gearNow?.(0); flight.shift.set(0, 0, 0);
     combat.player.dead = false;
     body()?.classList.remove('landing', 'rolling');
     if (ui.bar) ui.bar.hidden = true; if (ui.card) ui.card.hidden = true;

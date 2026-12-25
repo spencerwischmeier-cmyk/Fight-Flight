@@ -178,6 +178,22 @@ function legPoints({ top, foot, r, w, wheels, side, tube, lamp }) {
   return { pts, knee, end, cross: h => [...along(h / Math.max(0.2, -d[1])), tube + 0.04] };
 }
 
+// Five dark openings on each face of a wheel's hub, of one piece with the black tyre: so the wheel is seen to turn, and a
+// fifth of a turn looks the same again (src/aircraft/touch.js goes round in fifths). `feet`: [x, y, z] under each wheel. 20 triangles a wheel.
+export const FIFTH = Math.PI * 2 / 5;
+function wheelHoles(feet, r, w) {
+  const pos = [], nor = [], uv = [], idx = [], h = w / 2;
+  for (const c of feet) for (const s of [-1, 1]) for (let k = 0; k < 5; k++) {
+    const n = pos.length / 3;
+    for (const [at, half] of [[0.31, 0.055], [0.31, -0.055], [0.485, -0.12], [0.485, 0.12]]) { const a = k * FIFTH + half / at; pos.push(c[0] + s * (h * (0.5 + 0.1 * (at - 0.27) / 0.256) + 0.004), c[1] + r + r * at * Math.cos(a), c[2] + r * at * Math.sin(a)); nor.push(s, 0, 0); uv.push(0.985, 0.985); }
+    idx.push(...(s > 0 ? [n, n + 1, n + 2, n, n + 2, n + 3] : [n, n + 2, n + 1, n, n + 3, n + 2]));
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  return g;
+}
+export const wheelOf = id => SETS[id]?.main ?? null;          // ({ r, w }: the main wheels, for the brakes' glow)
+
 // how each leg of each aircraft folds (for the tests and the notes): { nose, main: { h, axis, turn, margin,
 // bay: { x0, x1, z0, z1 }, found: [h, phi, psi, deg], searched } }, the right main leg's (the left is its mirror).
 // `found` is what SETS keeps as `fold`; `searched` says the search ran for this leg (it should not, in the game).
@@ -300,7 +316,7 @@ export function* gearSteps(id, shape) {
   // one leg built: `F` is how it folds (the right leg's, mirrored here for the left one)
   const leg = (name, tag, P, sign, F) => {
     const st = sign < 0 ? stand(P, sign, F.h) : F.st, T = st.top, a = sign < 0 ? [F.axis[0], -F.axis[1], -F.axis[2]] : F.axis;
-    const g = K.gearLeg({ top: T, foot: st.foot, r: P.r, w: P.w, wheels: st.wheels, side: st.side, tube: st.tube, link: F.link, lamp: st.lamp, seg: S.seg ?? 30, foot2: !sign && !!HOOKS[id],
+    const g = K.gearLeg({ top: T, foot: st.foot, r: P.r, w: P.w, wheels: st.wheels, side: st.side, tube: st.tube, link: F.link, lamp: st.lamp, seg: S.seg ?? 30, foot2: !!HOOKS[id],
       brace: off3(T, a, 0.12), jack: off3(T, a, -0.12) });                    // (its two stays end ON the hinge line, so they turn with it and go nowhere)
     // The leg rides a bush that rides the hinge pin. Pin and bush each turn three quarters of the fold, and the
     // leg turns back on them until a third of the travel is done. The three together: the leg does not move until
@@ -310,20 +326,25 @@ export function* gearSteps(id, shape) {
     const pin = K.swing([K.rod(off3(T, a, -0.15), off3(T, a, 0.15), st.tube * 0.9, 6)], T, a), bush = K.swing([K.rod(off3(T, a, -0.06), off3(T, a, 0.06), st.tube * 1.45, 6)], T, a);
     mover(pinName, pin.moving, pin.hinge, { gear: -k, max: k + 0.01 }, 'gear');
     mover(bushName, bush.moving, { origin: zero(), axis: bush.hinge.axis }, { gear: -k, max: k + 0.01, parent: pinName }, 'gear');
-    for (const [n, geo, material] of [[`${name}Leg${tag}`, g.leg, 'gear'], g.foot ? null : [`${name}Tyre${tag}`, g.tyre, 'tyre']].filter(Boolean)) {
+    const holed = K.merge([g.tyre, wheelHoles(g.contacts, P.r, P.w)]);
+    for (const [n, geo, material] of [[`${name}Leg${tag}`, g.leg, 'gear'], g.foot ? null : [`${name}Tyre${tag}`, holed, 'tyre']].filter(Boolean)) {
       const s = K.stow([geo], T, a, F.turn);
       mover(n, s.moving, { origin: zero(), axis: s.hinge.axis }, { gear: 2 * k, max: k * 2 / 3, parent: bushName }, material);
     }
-    // The nose leg's foot (piston, axle, wheels) slides up its leg on `squat`. A mover can only turn, so it turns by a hair
-    // about a hinge FAR metres away, square to the leg: over 15 cm that is a straight line. The launch bar hangs on it.
+    // Each leg's foot (piston, scissor link, axle, wheels) slides along its leg: the main ones on `press`, the nose one on `dip` (metres,
+    // up the leg positive: src/aircraft/touch.js) and on the catapult's `squat`. A mover can only turn, so it turns by a hair about a
+    // hinge FAR metres away, square to the leg: over 15 cm that is a straight line. The tyre turns on the foot's axle (`spin`, `spinN`),
+    // and the launch bar hangs on the nose foot, let down by an input of its own (`bar`).
     if (g.foot) {
-      const FAR = 40, A = new THREE.Vector3(...a), at = p => new THREE.Vector3(p[0] - T[0], p[1] - T[1], p[2] - T[2]).applyAxisAngle(A, F.turn), dir = new THREE.Vector3(...g.along).applyAxisAngle(A, F.turn), O = at(g.axle).addScaledVector(dir.cross(A), -FAR);
-      for (const [n, geo, material] of [['noseFoot', g.foot, 'gear'], ['noseTyre', g.tyre, 'tyre']]) {
-        const s = K.stow([geo], T, a, F.turn).moving; s.translate(-O.x, -O.y, -O.z);
-        mover(n, s, { origin: O.clone(), axis: A.clone() }, { squat: -SQUAT / FAR, max: 0.01, parent: `${name}Leg${tag}` }, material);
-      }
+      const FAR = 40, A = new THREE.Vector3(...a), at = p => new THREE.Vector3(p[0] - T[0], p[1] - T[1], p[2] - T[2]).applyAxisAngle(A, F.turn), dir = new THREE.Vector3(...g.along).applyAxisAngle(A, F.turn), square = A.clone().addScaledVector(dir, -A.dot(dir)).normalize(), axle = at(g.axle), O = axle.clone().addScaledVector(dir.cross(square), -FAR), foot = `${name}Foot${tag}`;
+      const s = K.stow([g.foot], T, a, F.turn).moving; s.translate(-O.x, -O.y, -O.z);
+      mover(foot, s, { origin: O.clone(), axis: square }, { ...(sign ? { press: -1 / FAR } : { squat: -SQUAT / FAR, dip: -1 / FAR }), max: 0.3 / FAR, parent: `${name}Leg${tag}` }, 'gear');
+      const t = K.stow([holed], T, a, F.turn).moving; t.translate(-axle.x, -axle.y, -axle.z);
+      mover(`${name}Tyre${tag}`, t, { origin: axle.clone().sub(O), axis: new THREE.Vector3(1, 0, 0).applyAxisAngle(A, F.turn) }, { [sign ? 'spin' : 'spinN']: -1, max: 1.3, parent: foot }, 'tyre');
+      if (sign) { /* (only the nose leg has the bar) */ } else {
       const B = launchBar({ C: g.axle, r: P.r, w: P.w, fork: g.fork }), bar = K.stow(B.pieces, B.pivot, [1, 0, 0], B.up).moving;
-      mover('launchBar', K.preTurn(bar, A, F.turn), { origin: at(B.pivot).sub(O), axis: new THREE.Vector3(1, 0, 0) }, { squat: -1.45 * B.up, max: B.up, parent: 'noseFoot' }, 'gear');          // (down when the leg has given two thirds: the ship then takes up the slack)
+      mover('launchBar', K.preTurn(bar, A, F.turn), { origin: at(B.pivot).sub(O), axis: new THREE.Vector3(1, 0, 0) }, { bar: -1.45 * B.up, max: B.up, parent: 'noseFoot' }, 'gear');          // (down when the leg has given two thirds: the ship then takes up the slack)
+      }
     }
     out.anchors.gear.push(...g.contacts);
     // Two doors over the bay, cut to the skin, each hinged on its outer long edge. They are fully open after the
