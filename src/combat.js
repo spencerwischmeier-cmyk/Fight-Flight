@@ -594,6 +594,7 @@ export class Combat {
       e.pos.copy(_b).addScaledVector(_c, (i - (n - 1) / 2) * 420 * k.gap).addScaledVector(_a, (i % 2) * 380 * k.gap);
       e.pos.y += (i % 3 - 1) * 160 * k.gap;
       if (G) e.pos.y = Math.max(e.pos.y, G(e.pos.x, e.pos.z) + (k.low ?? 300));          // never inside the land
+      if (G && !k.low && !opts.route) for (let j = 1; j < 6; j++) e.pos.y = Math.max(e.pos.y, G(e.pos.x + (P.pos.x - e.pos.x) * j * 0.14, e.pos.z + (P.pos.z - e.pos.z) * j * 0.14) + 200);          // (nor behind a mountain it would have to climb in its first seconds)
       e.fwd.subVectors(P.pos, e.pos); e.dist = e.fwd.length(); e.fwd.normalize();
       e.speed = 285 * k.speed; e.bank = 0; e.turn = (21 + Math.random() * 7) * DEG * k.turn;
       // the first wave holds its fire until after the first pass (a hold that was asked for is kept to the second)

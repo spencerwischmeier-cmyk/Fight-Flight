@@ -51,7 +51,7 @@ export function helpStep(C, dt) {
     const { f, e } = H, mine = e.hp < H.hp && C.target === e; H.hp = e.hp;
     if (mine && e.alive && !e.ace) { e.prey = null; e.preyT = 6; }          // (that stung: he turns on whoever did it)
     if (f.alive && !f.home && e.alive && e.prey === f && C.now < H.until) return;
-    if (e.k === H.k) e.k = H.was;
+    if (e.k === H.k) e.k = H.was; else if (e.k.tag === H.k.tag) e.k = { ...e.k, tag: H.was.tag };          // (somebody has given him other numbers meanwhile: pairs.js)
     H.f = H.e = H.k = H.was = null; f.chaseT = 0; f.helpAt = C.now + HELP.every;
     if (f.alive && !f.home && mine) C.emit('friend:thanks', f, e);
     return;
