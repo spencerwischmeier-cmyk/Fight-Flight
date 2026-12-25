@@ -220,5 +220,6 @@ export function installSchool(game = shared, face = installFace(game)) {
   const P = game.params, asked = P?.get('school') ?? null, robot = typeof navigator !== 'undefined' && navigator.webdriver;
   const offered = () => asked === '0' || (asked !== '1' && (robot || !!game.store?.get('school', '') || game.store?.get('flown', '0') === '1'));
   face.offer({ offered, begin: () => game.begin({ mode: 'school' }), seen: () => game.store?.set('school', 'offered') });
-  return game.school = { get on() { return S.on; }, get step() { return S.step?.id ?? ''; }, get took() { return S.took; }, get cue() { return S.cue; }, steps: STEPS.map(s => s.id), start: () => game.begin({ mode: 'school' }), leave };
+  return game.school = { get on() { return S.on; }, get step() { return S.step?.id ?? ''; }, get took() { return S.took; }, get cue() { return S.cue; }, steps: STEPS.map(s => s.id), start: () => game.begin({ mode: 'school' }), leave,
+    jump(id) { clearFoes(); S.i = STEPS.findIndex(s => s.id === id) - 1; S.rest = 0; next(); } };          // (jump: for the tests, straight to one thing)
 }
