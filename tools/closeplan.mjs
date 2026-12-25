@@ -16,7 +16,7 @@ const PLAN = {
   bay: ['C.hitFrom.set(0,0,0);', { k: 2.2, at: [0, -0.6, 0] }, { orbit: 2, dist: 17, height: 3, bank: 120, advance: true, skip: 14, frames: 1, fire: true, fireAt: 1, enemies: [[0, 0, 1800, 0]], lock: 1 }],
   legs: ['F.gear=1;J.touch.rest();' + MAIN, null, { orbit: 1.35, dist: 15, height: -0.6, speed: 1 }],                                   // the main legs as they stand
   give: ['F.gear=1;J.touch.main.x=0.17;J.touch.a=0.6;' + MAIN, null, { orbit: 1.35, dist: 15, height: -0.6, speed: 1 }],               // ...pressed right in, the wheels a little round
-  hot: ["G.scenery?.setSky?.('night');F.gear=1;J.touch.main.x=0;J.touch.heat=1;" + MAIN, null, { orbit: 1.35, dist: 15, height: -0.6, speed: 1 }],      // the brakes after a hard stop at night
+  hot: ["G.scenery?.setSky?.('night');F.gear=1;J.touch.main.x=0;J.touch.heat=1;J.dark=1;" + MAIN, null, { orbit: 1.35, dist: 15, height: -3.2, speed: 1 }],      // the brakes after a hard stop at night
 };
 const want = process.argv.slice(2);
 console.log(JSON.stringify(Object.entries(PLAN).filter(([n]) => !want.length || want.includes(n)).map(([n, a]) => shot(n, ...a))));
