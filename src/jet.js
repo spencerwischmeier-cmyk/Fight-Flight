@@ -40,6 +40,10 @@ const VEIL_LIGHT = SUN_OK ? '' : 'reflectedLight.directDiffuse *= texture2D(uPro
 const BELOW_LIGHT = /* glsl */`
 { float down = 0.5 - 0.5 * (vec4(normal, 0.0) * viewMatrix).y;
   reflectedLight.indirectDiffuse += mix(uGround, uDeck, texture2D(uProbe, vec2(0.5)).b * uVeilOn) * (down * down * uDay.x) * BRDF_Lambert(diffuseColor.rgb * (1.0 - 0.6 * metalnessFactor)); }`;
+// Bare metal mirrors one spot of sky for each spot of itself, so a pipe seen against a low sun, with only the dark half of the
+// sky behind the camera to mirror, went black and lost its shape. Real burnt metal is rough and dull: a share of all the light
+// that falls on it, from every side, comes back as well.
+const METAL_LIGHT = 'reflectedLight.indirectDiffuse += iblIrradiance * diffuseColor.rgb * (0.12 * metalnessFactor);\n';
 const VEIL_MAIN = /* glsl */`
 { // mist between the camera and this bit of the jet
   vec3 toFrag = vVeilWorld - cameraPosition;
@@ -88,7 +92,7 @@ function withVeil(mat, shared) {
       // (`day`, see render: how much of the sun and of the sky's light a surface gives back)
       sh.uniforms.uShine = { get value() { return mat.envMapIntensity; } }; sh.uniforms.uDay = mat.userData.day;
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uShine; uniform vec2 uDay; uniform vec3 uGround, uDeck;')
-        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= uDay.x; reflectedLight.directSpecular *= uDay.x; reflectedLight.indirectDiffuse *= uShine * uDay.y; reflectedLight.indirectSpecular *= uShine * (0.5 + 0.5 * uDay.y);\n' + BELOW_LIGHT);
+        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= uDay.x; reflectedLight.directSpecular *= uDay.x;\n' + METAL_LIGHT + 'reflectedLight.indirectDiffuse *= uShine * uDay.y; reflectedLight.indirectSpecular *= uShine * (0.5 + 0.5 * uDay.y);\n' + BELOW_LIGHT);
     }
     if (MIRROR_OK) sh.fragmentShader = sh.fragmentShader
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = mirrorUp(normal);')

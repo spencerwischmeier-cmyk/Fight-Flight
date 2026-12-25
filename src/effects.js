@@ -38,7 +38,7 @@ export function withFar(mat, far) {
     // (LOOK, round 10) aircraft give back as much of the sun and the sky as the player's own does (`jet.day`: less of
     // both at noon, when grey paint came out white). Known by being metal: ships and sites are not (0.05).
     if (day) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec2 uDay;')
-      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= uDay.x; reflectedLight.directSpecular *= uDay.x; reflectedLight.indirectDiffuse *= uDay.y;');
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= uDay.x; reflectedLight.directSpecular *= uDay.x; reflectedLight.indirectDiffuse *= uDay.y; reflectedLight.indirectSpecular *= 0.25 + 0.75 * uDay.y;');
   };
   mat.customProgramCacheKey = () => 'far-' + mat.type + (day ? '-day' : '');
   return mat;
