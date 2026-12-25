@@ -10,7 +10,7 @@ import { wrap } from './mission-logic.js';
 export const NAMES = ['Drover One', 'Drover Two', 'Drover Three', 'Drover Four'];
 const SIDE = [0, -330, 330, -660], BACK = [0, 190, 190, 380];        // each one's place: metres to the right of the line, and behind the lead
 const LOOK = 2600;               // how far ahead along the line each steers for
-export const ROUSED = 9;         // seconds an enemy flight leaves the transports alone once the player has a lock on it or has hit it
+export const ROUSED = 16;        // seconds an enemy flight leaves the transports alone once the player has a lock on it or has hit it
 
 // Where along its line the convoy is, and where each of it belongs: sums only, so it can be tested in Node.
 export class Line {

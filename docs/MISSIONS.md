@@ -1,6 +1,6 @@
 # Missions: how the campaign is put together
 
-Four files in `src/`, and the `zone: missions` part of `index.html`:
+These files in `src/`, and the `zone: missions` part of `index.html`:
 
 | File | What is in it |
 | --- | --- |
@@ -8,8 +8,11 @@ Four files in `src/`, and the `zone: missions` part of `index.html`:
 | `mission-lines.js` | Every radio line the missions speak that is theirs alone: key, speaker, exact words. |
 | `mission-logic.js` | The rules: phases, objectives, fail rules, difficulty, score, rank, the saved record, and the sums for placing a group by a goal. No page, no 3D; runs in Node. |
 | `missions.js` | The page's side: mission list, briefing, debrief, the closing screen, the objective readout, music, and the wiring into the fight (sending groups, convoys and ground targets in, hearing what was shot down, sunk, destroyed or got through, telling the display where to point). |
+| `mission-convoy.js` | The transports of an escort: their line across the sea, how they fly, and the enemy flights that go for them. |
+| `mission-low.js` | A low run: how sure the radars are of the jet (`Watch`), and putting ground targets to sleep and waking them. |
+| `mission-proving.js`, `mission-gates.js` | The proving flights (below). |
 
-## The seven missions
+## The nine missions
 
 1. **Last Light** (Sable Reach, dusk): a first dogfight. Two scout drones, four fighters in pairs, then an ace with
    two escorts. 9:00 limit.
@@ -42,18 +45,78 @@ Four files in `src/`, and the `zone: missions` part of `index.html`:
    side and two fighters half a minute later: eight jets in all. Four seconds into the leader's flight two wingmen
    of the player's own join, in view ahead and to the right ("Ember Two and Three are with you"); they may shoot
    down two of the five between them and then go home (see "Friends").
-   Winning it finishes the campaign: the debrief's main button becomes "Campaign report".
+8. **Slow Freight** (Harrow, dawn, round 9): an escort. See "The escort" below.
+9. **Low Tide** (Kiln Head, overcast, round 9): a low run. See "The low run" below.
+
+## The escort (Mission 8, round 9)
+
+Three transports (the Broadleaf's far-off shape in the friends' paint) cross 32.6 km of sea to Harrow at 160 m/s:
+3:24, in three parts, each a phase with `{ type: 'escort', to }` (`to`: the share of the way at which it is over).
+Data: `convoy: { n, aircraft, from, to, speed, height, armour }`, metres from the goal. Each part sends two to four
+flights from different sides on set times (never early: the transports set the pace). The count on the readout is the
+time until they are across; "Transports 3/3" takes the place of the bombers-through line. Losing all three loses it
+(`why: 'convoy'`); each one across is worth 1,200 (`SCORE.ward`; row "Transports across"), and the S (15,400) is just
+out of reach with one lost (15,100 at most, gun kills apart).
+
+- *How they fly.* They are the fight's own friends (`combat.spawnFriends`, so drawn, hit, smoking, ringed on the
+  display and shot down as any friend), with `f.pilot` set: `combat._friend` hands the step to it. `Convoy._fly` steers
+  each for a point 2,600 m ahead of its place in a loose V (`Line`) through the fight's own `_fly` and `_wear`, and
+  throws flares at a missile inside 1,300 m. One with a pilot takes no orders, never turns for home when hit, and the
+  Wing button stays hidden. `release()` hands the four places back as they were (name, `k`).
+- *Who goes for them.* A group with `by: 'convoy'` is placed by the lead transport (`side` degrees right of the way it
+  is going, `run` metres off) and hunts: `Convoy.update` keeps `e.prey` on the nearest transport until the player has
+  a lock building on that jet or hits it; then it is the player's for sixteen seconds (`ROUSED`). The ace of the last part has no `by`: he comes for the player.
+- *Flown by the stand-ins.* The sharp one (fires on every lock): Easy 12,840 to 13,240 (A), Normal 15,800 to 16,800 (S), Hard
+  20,063 to 21,000 (S), nearly always with all three across. A slow one (half the stick, a missile every six or nine seconds)
+  wins on Easy with one to three across (B or C), on Normal about half the time with one or two (C), on Hard seldom. Left
+  alone all three are lost between 2:12 and 3:04. The levers are `convoy.armour` (230) and `ROUSED`. Nobody has flown it by hand.
+
+## The low run (Mission 9, round 9)
+
+33 km from the open sea past Lantern Atoll and between two radar platforms to the fuel in the cove behind Kiln Head, and
+out past Gull Rocks. Three phases: `{ type: 'reach', within }`, `{ type: 'targets', kind: 'fuel' }`,
+`{ type: 'escape', beyond }` (`facts.range` is the distance over the ground; the readout counts kilometres).
+
+- *The radars* (`Watch`, `BEAM`). Over 150 m above the sea or the ground, a radar with a clear line finds the jet from
+  up to 8 km (2.6 s; a quarter of that pace just over the height, all of it 150 m higher). Under it only one inside
+  2,600 m sees it, and takes 3.5 to 6 s. Out of sight it forgets in 7 s. Land in the way hides the jet
+  (`combat.landBetween`, asked four times a second for each radar in reach). Easy x0.7, Hard x1.35.
+- *Posts.* Every ground target has a `post`; all sleep (`sleep(e)` swaps its `k` for one with no reach: the fight need
+  know nothing). A radar that is sure wakes its own post, costs 800 (`SCORE.seen`) and sends a flight (`low.chase`,
+  twice at most). Hitting anything of a post wakes it too, at no cost. The last phase has `wake: true`: all of them.
+- *Shown.* The third line of the readout: the height (red over 150) and a bar for how sure they are. On the round radar a
+  red ring round each radar still asleep: how near it sees a low jet (`drawBeams`, on the `'hud'` news). The mark is the
+  next turn of the way in (`via`), then the depot, then the way out. Beeps rise as the bar fills.
+- *Fair.* Shot down, the player is back 130 m over the sea with nobody looking for ten seconds. Flown mark to mark at 110 m
+  the way in touches no beam (checked in Node on the real islands).
+- *Score.* 1,500 for reaching the cove unseen, 400 for each fuel tank, 200 for anything else on the ground (`worth`), par 4:00.
+  The stand-in at 110 m: 2:01 to 2:06, never seen, 5,870 to 5,890 on Normal (S 5,500), 4,696 to 4,712 on Easy (A), 7,300 on Hard (S).
+  At 400 m: found four times, 1,000 to 1,200 points (C). Nobody has flown it by hand.
+- *Music.* `game.sound.setMood?.('low')` until something is awake, then null. Any phase may name a `mood` (Long Shadows' leader: `'boss'`).
+
+## Checkpoints (round 9)
+
+Missions with `checkpoints: true` (4 to 9) note how things stood as each phase after the first began, and inside a long
+phase at each of its `checks` (Midnight Hold: 90 s). `run.checkpoint` is `{ id, phase, at, tally, keep }`: the score so far,
+and what the page wants back (`io.keep`: the ground targets still standing, the posts awake, the transports and their
+armour). Lost past one, the debrief's main button is "From the checkpoint" (`#db-from`), with "From the start" beside it.
+It starts `{ mode: 'mission', mission, from: checkpoint }`: score, time and damage carry on, the lives are fresh, transports are
+patched up to 60%, and the rank is an A at best (`resumed`). Where the jet starts: the phase's `at`, else the mission's
+own start. The debrief also shows "Tries": flights since the game was opened, or since the mission was last won.
 
 ## The end of the campaign
 
+The win that clears the last mission still open finishes the campaign, whichever it is: the debrief's main button is then
+"Campaign report".
+
 `campaign(missions, saved)` in `mission-logic.js` sums the record up: `{ done, cleared, missions, score, time, ranks,
-rank, rows }` (`score` the best scores added up, `time` the quickest wins, `rank` the lowest rank of the seven, so
+rank, rows }` (`score` the best scores added up, `time` the quickest wins, `rank` the lowest rank of them all, so
 an S overall means an S everywhere). `game.missions.campaign` gives the same to the other parts. When a win clears
 the last mission still uncleared, the news `'campaign:done'` goes out once with `{ missions, score, time, rank }`
 (after that flight's `'mission:end'`). The closing screen is the sheet `#mission-end`: Sundial's closing words
 (`CLOSING` in `mission-lines.js`), the overall rank, the totals, a line for every mission, and Main menu. It is
 reached from the last debrief and, once the campaign is done, from "Campaign report" on the mission list, which
-also says "Complete · 7 missions cleared" above its title.
+also says "Complete · 9 missions cleared" above its title.
 
 **"Fly it again on Hard" (round 7).** The record keeps the hardest level each mission has been won at (`level`
 on its entry; one kept before this was noted counts as Normal's), `campaign().level` is the easiest of those once
@@ -108,9 +171,9 @@ so a list needs no table of aircraft). `listFor(missions, saved, aircraftId)` ad
 null when that aircraft has not cleared the mission) to every row, and `game.missions.list` does so for the aircraft
 being flown. A mission cleared before aircraft were noted counts for every aircraft. The mission list shows the
 flown aircraft's own rank and time, with "Best S 1:36" under it when another aircraft has done better or this one
-has not flown the mission ("New"), and its top line says whose ranks they are ("Ashwing: 3 of 7 cleared").
+has not flown the mission ("New"), and its top line says whose ranks they are ("Ashwing: 3 of 9 cleared").
 Missions still open by the overall record. `campaign()` gives `aircraft: [{ id, name, cleared, all }]`, the
-furthest along first, and the closing screen says "All 7 flown in: ..." or which aircraft is closest.
+furthest along first, and the closing screen says "All 9 flown in: ..." or which aircraft is closest.
 
 ## Proving flights
 
@@ -138,12 +201,13 @@ edge Wishbone and Quickthorn; the range Bulwark, Ironbark and Broadleaf (round 7
   arsenal's display (`src/arsenal.js`, one condition) draws a plain target's box with no name, unless it is the one
   chosen. The mark is taken off when a target is destroyed and when the flight ends (`unname()`). The distance
   figures under the boxes are the display's own and still pile up far off.
-- *Medals are for Normal.* `COURSES.range.measured = 'normal'`: `CourseRun(course, level)` is `ranked` only at that
-  level (`eased(level)` when it is changed in the pause menu: once off it, off it). An unranked flight has a time,
-  `medal: null` and `unranked: 'easy' | 'hard'`; the time is shown and **not kept** (kept, it would read as a
-  medal everywhere times are turned into medals). The card says "The medal times are for Normal", the opening words
-  "timed only on Hard", the end card "No medal on Hard". Nobody has measured the range on Easy or Hard: do that, then
-  give the course medal times for each level and drop the rule. `'proving:end'` gains `level` and `unranked`.
+- *Medals at every level (round 9, in place of round 8's "no medal off Normal").* `COURSES.range.levels` holds the medal times
+  and limit for Easy and Hard; `forLevel(course, level)` is the course as flown there, `CourseRun` uses it, and a flight
+  eased on the way goes by the easier level. Best times are kept apart (`keyFor`: `range`, `range:easy`, `range:hard`).
+  Stand-in, four flights each: Easy, gold 220: Bulwark 181 to 189, Ironbark 181 to 217, Broadleaf 191 to 196, and the first jet
+  164 to 237 (gold in some); nobody else under 265. Hard, gold 520: Bulwark 359 to 398, Ironbark 389 to 486, Broadleaf 346 to
+  512; nobody else under 528. **On Hard 125 to 184 s of a heavy's time is damage: measured before round 9's changes to the
+  enemy's missiles were merged, so measure all three levels again** (`missionrangetest.node.mjs all 4 easy|normal|hard`).
 - *The opening words and a notice.* While the words are up the page carries `m-words`, which hides `#toast`
   (zone: missions); a notice asked for meanwhile (by anyone: an observer on `#toast` sees it) is shown from its
   beginning as the words come down (`wordsUp`, `wordsDown`). Sideways the words sit 8 px higher, clear of the
@@ -295,14 +359,15 @@ next `'frame'`) the same briefing is put back with the aircraft now chosen. Open
 ## Adding a mission
 
 Add an object to `MISSIONS` in `mission-data.js`. It is locked until the one before it has been cleared. Say its
-`kind` (`'dogfight'`, `'defence'`, `'strike'` or `'hold-out'`: `KINDS`): the briefing shows it beside the place, and
+`kind` (`'dogfight'`, `'defence'`, `'strike'`, `'hold-out'`, `'escort'` or `'low run'`: `KINDS`), and add its medal (`clear-<id>`) in
+`src/medals.js`: the briefing shows it beside the place, and
 the hangar's medals (`missionKind` in `src/medals.js`, the "All trades" medal) read it rather than guess from the
 first objective, which named the strike on ground targets a dogfight. A phase's
 objective is `{ type: 'destroyAll' }` (everything this phase sends in), `{ type: 'destroy', count }`,
 `{ type: 'survive', seconds }`, `{ type: 'protect' }` (every bomber this phase sends is dealt with: shot down, or
 through), `{ type: 'sink' }` (every cargo ship this phase sends is dealt with: sunk, or through) or
 `{ type: 'targets' }` (every ground target the mission has put down so far is destroyed; with `kind: 'radar'`,
-every one of that kind). Enemies come
+every one of that kind), or the escort's and the low run's (above). Enemies come
 from `groups` (sent on their times, or early once the sky is empty; a `survive` phase keeps to its times) and from
 `reinforce` (top-ups while fewer than `keep` are left; only the last phase of a count stops at exactly the number
 needed). A group of ships is `{ ships: ['escort', 'cargo', 'cargo'], run, side, speed }`; the fight holds six
@@ -315,7 +380,7 @@ Then run `node tools/missiontest.node.mjs` (words, radio keys, rank scores, the 
 ## Radio lines
 
 A line is said by its key: `start: { say: 'm2Start' }` on a phase, a tip or a group, or `calls: { leak, lastLeak,
-win }` on the mission. Keys in `mission-lines.js` carry their speaker and words, so a line with no recording yet is
+ward, fire, hit, seen, beam, high, missed, ghost, win }` on the mission (the comment in `mission-data.js` says when each is said). Keys in `mission-lines.js` carry their speaker and words, so a line with no recording yet is
 shown as words on screen; write the words exactly as they should be spoken. Older recorded lines (`mWin`, `mLeak`,
 `mHalf`, `eAce` ...) are used by key alone. `node tools/missiontest.node.mjs lines` prints the lines still waiting
 for a recording. The briefing's paragraphs are lines too (`brief: [keys]`): they are read out once recorded.
@@ -385,7 +450,8 @@ because Sundial says the minutes out loud. Turning the level down in the pause m
   shows the mission list.
 - News: `campaign:done { missions, score, time, rank }` (once, when the last mission is first cleared),
   `mission:start { id, name }`, `mission:objective { text, done, total, at }`, and
-  `mission:end { id, won, score, rank, kills, friendKills, sunk, wrecked, time, damage, losses, leaks, level, quit, jet }` (`kills`:
+  `mission:end { id, won, score, rank, kills, friendKills, sunk, wrecked, time, damage, losses, leaks, level, quit, jet, tries, resumed, across,
+  wards, seen }` (`kills`:
   the player's own; `friendKills`: jets friends shot down, worth nothing; `wrecked`: ground
   targets destroyed; `jet`: the id of the aircraft it was flown in, or null). `quit` is true when the
   player left by the pause menu (Main menu or Restart); such a mission is never `won`.
@@ -414,11 +480,13 @@ bomber or cargo ship through; then times the difficulty. A jet a friend shoots d
 - `node tools/missionflytest.node.mjs [easy|normal|hard] [flights]`: flies every mission from start to finish in
   plain Node (a few seconds) with the real fight, the real jet and the real `missions.js` behind a stand-in page,
   flown by the arsenal test's stand-in pilot. It prints time, kills, targets, bombers through, damage and score for
-  each flight: use it to tune. The stand-in wins all seven on Easy, Normal and Hard. Against ground targets it
+  each flight: use it to tune. The stand-in wins the first seven on Easy, Normal and Hard. Against ground targets it
   takes the radar first and flies out to 3.5 km between runs (a jet that steers straight at a point on the ground
   circles it for ever). Its sea is flat: the targets stand at sea level there, so it says nothing about the hill.
   It also leaves the bombers, the convoy and the strike alone to see what happens, and reads the marks.
-- Chrome, six short files, each one page load and well under two minutes; run any of them as
+- `node tools/missionninetest.node.mjs [easy|normal|hard] [flights] [show]`: missions 8 and 9 with a pilot each, over the real
+  islands, and the checkpoints of 4 to 9 (`show` prints a line every five seconds).
+- Chrome, eight short files, each one page load and well under two minutes; run any of them as
   `flock -w 300 /tmp/chrome.lock node tools/<file>` (screenshots in `shots/`). All use `?mspeed=6`, which makes
   mission time (not the fight) run six times as fast.
   - `missiontest.chrome.mjs`: title, list, briefing, Mission 1 by touch at 844x390, Restart and Main menu from the
@@ -426,9 +494,11 @@ bomber or cargo ship through; then times the difficulty. A jet a friend shoots d
   - `mission23test.chrome.mjs`: Mission 2 at 667x375 with a bomber put through by hand; Mission 3 by keyboard alone.
   - `mission45test.chrome.mjs`: the convoy with one ship put through by hand, the debrief's Hangar button, the
     night hold with its clock run fast (`shots/n-*.jpg`).
-  - `mission67test.chrome.mjs`: the list of seven, the strike's briefing with the aircraft line and the way to the
+  - `mission67test.chrome.mjs`: the list of nine, the strike's briefing with the aircraft line and the way to the
     hangar and back, the strike on the real island (radar first, a fuel tank taking its neighbours), the last
     mission, the closing screen at three sizes, the finished list (`shots/r-*.jpg`).
+  - `missionninetest.chrome.mjs` (round 9, 83 to 124 s): the list and the report with nine missions on two sizes of phone, the escort,
+    the low run (a beam, being seen, the cove, upright), the checkpoint on the debrief (`shots/k-*.jpg`).
   - `missionprovetest.chrome.mjs` (44 to 60 s): the list's top line and "Best" lines, the report's aircraft line, the
     row for the proving flights, the card, a speed run from the first ring to the end card, the knife edge at dusk
     and at night, the slalom's rings and opening words at dawn, the card on a phone held upright (`shots/p-*.jpg`).

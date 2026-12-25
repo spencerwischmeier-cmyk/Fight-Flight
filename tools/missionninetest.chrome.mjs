@@ -1,7 +1,7 @@
 // Round 9 in a browser, in one page load (under two minutes): the campaign's list and report with nine missions, the
 // escort (its transports, the readout, one of them lost) and the low run (height and radar bar, a beam, being seen,
-// the cove), and the debrief that offers a checkpoint. Screenshots in shots/n-*.jpg.
-// usage: flock -w 300 /tmp/chrome.lock node tools/missionninetest.chrome.mjs [prefix for screenshots, default shots/n]
+// the cove), and the debrief that offers a checkpoint. Screenshots in shots/k-*.jpg.
+// usage: flock -w 300 /tmp/chrome.lock node tools/missionninetest.chrome.mjs [prefix for screenshots, default shots/k]
 import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
@@ -15,7 +15,7 @@ const server = http.createServer((req, res) => {
   fs.readFile(f, (err, data) => { if (err) { res.writeHead(404); res.end('nf'); return; } res.writeHead(200, { 'content-type': mime[path.extname(f)] ?? 'application/octet-stream' }); res.end(data); });
 });
 await new Promise(r => server.listen(0, r));
-const prefix = process.argv[2] ?? 'shots/n';
+const prefix = process.argv[2] ?? 'shots/k';
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage', '--hide-scrollbars'] });
 const page = await browser.newPage();
 await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
@@ -72,6 +72,15 @@ await tapEl('#end-list');
 await tapEl('.m-row[data-mission="slow-freight"]');
 check('the escort\'s briefing fits sideways', await fits(), await sheet());
 await shot('4-brief8');
+await small();
+check('and the smallest phone', await fits(), await sheet());
+await tapEl('#br-back');
+await tapEl('.m-row[data-mission="low-tide"]');
+check('so does the low run\'s', await fits(), await sheet());
+await shot('4-brief9-small');
+await sideways();
+await tapEl('#br-back');
+await tapEl('.m-row[data-mission="slow-freight"]');
 await tapEl('#br-launch');
 check('three transports are in the sky beside the player', await wait('window.__game.missions.convoy?.alive === 3 && window.__game.missions.run?.phase === 0', 30000));
 await page.evaluate(() => { window.__game.combat.player.invuln = 600; });

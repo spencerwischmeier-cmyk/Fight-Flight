@@ -366,15 +366,15 @@ export const MISSIONS = [
     blurb: 'Three transports are crossing to Harrow. See them over the water.',
     checkpoints: true,
     brief: ['m8Brief1', 'm8Brief2'],
-    expect: 'Three and a half minutes, and flights from ahead, behind and both sides. They go for the transports until you take them on: a lock or a hit turns them on you. Every transport that gets across counts.',
-    suits: { by: 'speed', text: 'Fast does well here: the flights come in far apart, and you have to be at each one.' },
+    expect: 'Three and a half minutes. Flights come from every side and go for the transports until a lock or a hit turns them on you. Every transport across counts.',
+    suits: { by: 'speed', text: 'Fast does well here: the flights come in far apart.' },
     lives: 4, ranks: { S: 15400, A: 13000, B: 10500 },
     goal: { island: 'Harrow', reach: 2600 },
-    convoy: { n: 3, aircraft: 'bw52', from: { x: -32500, z: -14500 }, to: { x: -3600, z: 700 }, speed: 160, height: 1500, armour: 150 },
+    convoy: { n: 3, aircraft: 'bw52', from: { x: -32500, z: -14500 }, to: { x: -3600, z: 700 }, speed: 160, height: 1500, armour: 230 },
     calls: { ward: 'm8Lost', fire: 'd8Fire', hit: 'd8Hit', win: 'm8Win' },
     phases: [
       {
-        goal: 'See them across', plan: 'The first third: a flight from ahead, one from the right, and drones behind',
+        goal: 'See them across', plan: 'A flight ahead, one right, drones behind',
         objective: { type: 'escort', to: 0.33 },
         groups: [
           { n: 2, at: 3, kind: 'fighter', by: 'convoy', run: 7600, side: -35, height: 2300, hold: 8, toast: 'Two fighters ahead, on the left', say: 'e8Go' },
@@ -386,7 +386,7 @@ export const MISSIONS = [
         done: { toast: 'A third of the way: re-armed', say: 'd8Third' }, rest: 0,
       },
       {
-        goal: 'See them across', plan: 'The middle: two flights at once, one from each side',
+        goal: 'See them across', plan: 'Two flights at once, one on each side',
         objective: { type: 'escort', to: 0.67 },
         groups: [
           { n: 3, at: 2, kind: 'fighter', by: 'convoy', run: 7800, side: 80, height: 2200, hold: 6 },
@@ -398,7 +398,7 @@ export const MISSIONS = [
       },
       {
         // (the ace comes for the player and not for the transports, while the rest go past)
-        goal: 'See them across', plan: 'The last third: an ace who wants you, and fighters who want them',
+        goal: 'See them across', plan: 'An ace for you, fighters for them',
         objective: { type: 'escort', to: 1 },
         groups: [
           { n: 1, at: 2, kind: 'ace', bearing: 10, distance: 8000, height: 2600, hold: 6, hp: 160 },
@@ -419,8 +419,8 @@ export const MISSIONS = [
     blurb: 'Under the radar to the fuel in the cove behind Kiln Head, and out again.',
     checkpoints: true,
     brief: ['m9Brief1', 'm9Brief2'],
-    expect: 'Stay under 150 metres: over that, every radar sees you. The red rings on your radar are where they see you even down low, so go round them or be quick. If one finds you, its guns wake and fighters come. Then hit the fuel and get out.',
-    suits: { by: 'speed', text: 'Fast does well here: less time in a beam, and nothing behind you can keep up.' },
+    expect: 'Over 150 metres every radar sees you. Red rings on your radar show where they see you even down low: go round, or be quick. If one finds you its guns wake and fighters come.',
+    suits: { by: 'speed', text: 'Fast does well here: less time in a beam.' },
     lives: 4, par: 240, ranks: { S: 5500, A: 4300, B: 3200 },
     worth: { radar: 200, gun: 200, missile: 200 },       // (little for shooting up what is better left asleep: the fuel is the job)
     goal: { island: 'Kiln Head', reach: 2600 },
@@ -429,7 +429,7 @@ export const MISSIONS = [
     calls: { seen: 'm9Seen', beam: 'm9Beam', high: 'm9High', missed: 'e9Where', ghost: 'm9Ghost', win: 'm9Win' },
     phases: [
       {
-        goal: 'Go in low', plan: 'Go in under 150 metres, round the radars, to the cove behind Kiln Head',
+        goal: 'Go in low', plan: 'Go in under 150 metres, round the radars',
         objective: { type: 'reach', within: 4000 },
         to: { x: 0, z: 740, name: 'Fuel depot' },
         via: [{ x: 6000, z: -15600, name: 'Way in' }, { x: 0, z: -8700, name: 'Way in', say: 'm9Gap' }, { x: -4400, z: 1500, name: 'Way in', near: 700 }],
@@ -446,7 +446,7 @@ export const MISSIONS = [
         done: { toast: 'The cove is ahead', say: 'm9Cove' }, rest: 0,
       },
       {
-        goal: 'Destroy the fuel', plan: 'Destroy the fuel tanks in the cove: one blast takes them all',
+        goal: 'Destroy the fuel', plan: 'Destroy the fuel: one blast takes all three',
         objective: { type: 'targets', kind: 'fuel' },
         to: { x: 0, z: 740, name: 'Fuel depot' },
         at: { x: -7600, y: 120, z: 1500, toward: { x: 0, z: 740 } },

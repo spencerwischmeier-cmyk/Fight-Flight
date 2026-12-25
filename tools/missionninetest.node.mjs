@@ -59,6 +59,8 @@ const under = (reach = [0, 500, 1000, 1500, 2000]) => { const f = flight; let h 
 function flares() { const c = combat; if (c.inbound > 0 && c.player.flares > 0) for (const m of c.missiles) if (m.alive && m.target === PLAYER_TARGET && m.pos.distanceTo(flight.pos) < 1100) { c.flare(); break; } }
 
 // the escort: whoever is nearest a transport, fighters and aces before drones
+// (`tired`: one missile in every so many seconds and half the stick, a stand-in for somebody's first try)
+let tired = 0, shotAt = -99;
 function escortPilot() {
   const c = combat, f = flight, ships = game.missions.convoy?.ships.filter(t => t?.alive) ?? [];
   inp.x = inp.y = inp.boost = inp.brake = 0;
@@ -75,7 +77,8 @@ function escortPilot() {
     const a = toward(best.pos);
     if (a.d > 2600 && Math.abs(a.ex) < 0.5) inp.boost = 1;
     if (a.d < 900 && Math.abs(a.ex) > 0.6) inp.brake = 1;
-    if (c.locked) c.fireMissile();
+    if (tired) { inp.x *= 0.5; inp.y *= 0.5; }
+    if (c.locked && (!tired || c.now - shotAt > tired)) { shotAt = c.now; c.fireMissile(); }
   } else if (ships[0]) { const t = ships[0]; const a = toward({ x: t.pos.x + t.fwd.x * 600, y: t.pos.y + 300, z: t.pos.z + t.fwd.z * 600 }); if (a.d < 2500) inp.brake = 1; }
   if (f.pos.y - under() < 500 && f.forward.y < 0.1) { inp.y = f.up.y > 0 ? 1 : -1; inp.x = 0; }
   flares();
@@ -144,6 +147,10 @@ for (const [m, pilot] of [[m8, escortPilot], [m9, lowPilot()]]) {
   if (m === m8) check(`${m.name}: the transports across are counted, paid for and on the debrief`, rs.every(r => !r.won || (r.wards === 3 && r.across === 3 - r.wardsLost && r.rows.some(x => x[0] === 'Transports across' && x[2] === r.across * 1200))), JSON.stringify(rs[0].rows.find(x => x[0] === 'Transports across')));
 }
 
+{
+  // a first try: slow hands and one missile every six or nine seconds
+  for (const t of [6, 9]) { tired = t; shotAt = -99; const r = fly(m8, t, escortPilot); tired = 0; console.log(`     one missile in ${t} s:`, line(m8, t, r).trim()); if (t === 6) check(`${m8.name}: a slow pilot can still get some of them across, and ranks lower for it`, r.won ? r.score < m8.flown[0].score : r.why === 'convoy', `${r.rank} ${r.score}`); }
+}
 const isFriend = f => f.pilot != null;
 {
   // the escort, left alone: every transport is lost and the mission with them. And nobody's wingman: they take no orders
