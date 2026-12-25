@@ -9,6 +9,7 @@ import { buildAircraft, anchorNow, poseOf } from './aircraft/index.js';
 import { buildMissileShape } from './enemy-shapes.js';
 import { game, emit, on } from './game.js';
 import { SKIES } from './sky.js';
+import { gradeFor } from './grade.js';
 import { SHEET, paintJet, paintCanopy, paintNozzle, runSteps } from './jet-paint.js';
 import { makePlume, dressPlume, setPlume, Burner, engineOf } from './plume.js';
 import { airframeById } from './airframes.js';
@@ -1462,10 +1463,10 @@ export class Jet {
     // (the plumes: a good deal of their light is lost against a noon sky)
     const dark = studio ? 1 : SKIES[game.scenery?.sky]?.lamps ?? 0.7;      // (in the showroom every lamp is on)
     this.dark = dark;
-    // At noon the sun and the sky are so bright that grey paint came out white. A camera would close its iris; this one
-    // cannot, so the paint takes less of both: a satin mid grey with real shade under the wings, as in photographs.
-    const noon = studio ? 0 : 1 - Math.min(1, dark * 2.5);
-    this.day.value.set(1 - 0.42 * noon, 1 - 0.54 * noon);
+    // How much of the sun and the sky the paint gives back, and the picture's grade, both by the sky (src/grade.js)
+    const look = studio ? 'studio' : game.scenery?.sky ?? 'dusk';
+    this.day.value.fromArray(gradeFor(look).day);
+    game.post?.look?.(look, inside && !studio);
     const steps = world.qualityName === 'smooth' ? 7 : 10;                     // (fewer steps through the fire where the phone asks for less work)
     for (const f of this.flames) { const u = f.material.uniforms; u.uSteps.value = steps; u.uGain.value = 1.3 - 0.3 * Math.min(1, dark * 1.4); u.uAir.value.set(a[0] * 1.6 + e[0] * 0.05, a[1] * 1.6 + e[1] * 0.05, a[2] * 1.6 + e[2] * 0.05); }
     this.lamps.visible = (dark > 0.01 || this.landingOn > 0) && !inside;      // (the landing lamp is lit by day too)

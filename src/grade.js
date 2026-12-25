@@ -1,0 +1,38 @@
+// How the finished picture is graded under each sky, as a photographer would after the flight. Plain numbers, no graphics:
+// src/post.js hands them to the last pass and the glow, src/jet.js takes `day`. tools/gradelab.py tries them without a browser.
+//
+//   exposure   how much light the picture is given (0.5 is what the game was tuned with)
+//   black      how much haze is taken off the darkest tones: this is what gives a picture real blacks
+//   power      over 1 darkens the middle tones, under 1 lifts them
+//   s          contrast round the middle: [in the shade, in the light]. Little in the light keeps the sun's disc apart from its glow
+//   sat        colourfulness; shade, light: a tint on the dark and on the bright tones (cool shade, warm sun)
+//   bloom      strength of the glow; from: [starts, full], how bright a thing must be to glow. Too low, and every white
+//              cloud glows and lays a veil over the whole picture
+//   corner     how much light the corners keep; grain: film grain (it also hides steps in smooth skies: not under 0.01)
+//   sharp      how much edges are sharpened (free: the last pass reads those neighbours anyway to smooth edges)
+//   day        how much of the sun and of the sky's soft light the aircraft's paint gives back. A camera would close its iris at
+//              noon, and under a grey sky a grey aircraft is darker than the cloud behind it
+const BASE = {
+  exposure: 0.5, black: 0.045, power: 1, s: [0.9, 0.9], sat: 0.98, shade: [0.95, 0.99, 1.04], light: [1.02, 1, 0.97],
+  bloom: 0.075, from: [0.9, 2.6], corner: 0.68, grain: 0.014, sharp: 0.3, day: [1, 1],
+};
+export const GRADES = {
+  dusk: { black: 0.04, power: 1.02, s: [0.9, 0.15], sat: 1, shade: [0.92, 0.95, 1.14], light: [1.03, 1, 0.96], bloom: 0.065, from: [1.2, 4] },
+  dawn: { black: 0.05, s: [1, 0.5], shade: [0.96, 0.96, 1.09], bloom: 0.065, from: [1.5, 5] },
+  noon: { exposure: 0.57, power: 1.04, s: [1, 1], sat: 0.88, shade: [0.97, 1, 1.02], from: [2, 6], day: [0.50, 0.36] },
+  overcast: { black: 0.05, power: 0.95, s: [1, 0.9], from: [1.5, 5], day: [1, 0.6] },
+  night: { black: 0.015, power: 0.95, s: [0.55, 0.4] },
+  storm: { black: 0.055, power: 0.86, s: [0.8, 0.7], day: [1, 0.55] },
+  // the showroom: a dark room with soft lights, so the shade is left open and the lights roll off gently
+  studio: { black: 0.012, s: [0.55, 0.45], sat: 1, shade: [0.96, 0.99, 1.06], light: [1.02, 1, 0.98], corner: 0.6 },
+};
+for (const k in GRADES) GRADES[k] = { ...BASE, ...GRADES[k] };
+
+// From the pilot's seat half the picture is the inside of a dark cockpit: the eye opens up, or it is a black hole
+const seats = new Map();
+export function gradeFor(name, seat = false) {
+  const g = GRADES[name] ?? GRADES.dusk;
+  if (!seat) return g;
+  if (!seats.has(g)) seats.set(g, { ...g, black: Math.min(g.black, 0.008), s: [g.s[0] * 0.55, g.s[1]] });
+  return seats.get(g);
+}

@@ -477,14 +477,14 @@ precision highp float;
 in vec2 vUv;
 out vec4 fragColor;
 uniform sampler2D uTex;
-uniform vec2 uTexel;
+uniform vec2 uTexel, uFrom;
 uniform float uFirst;
 vec3 pick(vec2 uv) {
   vec3 c = texture(uTex, uv).rgb;
   if (uFirst > 0.5) {
     c = min(c, vec3(160.0));
     float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-    c *= smoothstep(0.9, 2.6, l);                 // only what is brighter than the scene's whites blooms
+    c *= smoothstep(uFrom.x, uFrom.y, l);         // only what is brighter than the scene's whites blooms (src/grade.js)
   }
   return c;
 }
@@ -519,7 +519,9 @@ precision highp float;
 in vec2 vUv;
 out vec4 fragColor;
 uniform sampler2D uHdr, uBloom, uProbe, uNoise;
-uniform float uExposure, uTime, uTone, uBloomStrength, uGrain, uStrain;
+uniform float uExposure, uTime, uBloomStrength, uGrain, uStrain, uSharp, uCorner, uSat;
+uniform vec4 uCurve;     // the sky's grade (src/grade.js): black, power, contrast in the shade, contrast in the light
+uniform vec3 uShade, uLight;
 uniform vec2 uRes;
 uniform vec4 uHeat;      // the air shaking behind the jet's pipes (src/jet.js): where on the screen, how wide, how much; w 0 is none
 
@@ -527,36 +529,27 @@ vec3 agxContrast(vec3 x) {
   vec3 x2 = x * x, x4 = x2 * x2;
   return 15.5 * x4 * x2 - 40.14 * x4 * x + 31.96 * x4 - 6.868 * x2 * x + 0.4298 * x2 + 0.1191 * x - 0.00232;
 }
-// AgX tone curve (as in Blender and three.js), with a slightly punchier look applied.
+// AgX tone curve (as in Blender and three.js), then the sky's grade: blacks, contrast, colour, a tint on shade and light.
 vec3 tonemap(vec3 color) {
-  const mat3 toRec2020 = mat3(0.6274, 0.0691, 0.0164, 0.3293, 0.9195, 0.0880, 0.0433, 0.0113, 0.8956);
+  // (into the curve's own colours: to Rec. 2020 and its inset, one matrix)
+  const mat3 into = mat3(0.544812, 0.140419, 0.088817, 0.373797, 0.754108, 0.178860, 0.081381, 0.105397, 0.732315);
   const mat3 toSrgb = mat3(1.6605, -0.1246, -0.0182, -0.5876, 1.1329, -0.1006, -0.0728, -0.0083, 1.1187);
-  const mat3 inset = mat3(0.856627153315983, 0.137318972929847, 0.11189821299995,
-                          0.0951212405381588, 0.761241990602591, 0.0767994186031903,
-                          0.0482516061458583, 0.101439036467562, 0.811302368396859);
   const mat3 outset = mat3(1.1271005818144368, -0.1413297634984383, -0.14132976349843826,
                            -0.11060664309660323, 1.157823702216272, -0.11060664309660294,
                            -0.016493938717834573, -0.016493938717834257, 1.2519364065950405);
-  color = inset * (toRec2020 * color);
+  color = into * color;
   color = clamp((log2(max(color, 1e-10)) + 12.47393) / 16.5, 0.0, 1.0);
   color = agxContrast(color);
+  color = min(pow(max(color - uCurve.x, 0.0) / (1.0 - uCurve.x), vec3(uCurve.y)), 1.0);
+  color += mix(uCurve.zzz, uCurve.www, color) * color * (1.0 - color) * (2.0 * color - 1.0);
   float l = dot(color, vec3(0.2126, 0.7152, 0.0722));
-  color = pow(max(color, 0.0), vec3(1.22));
-  l = dot(color, vec3(0.2126, 0.7152, 0.0722));
-  color = l + 1.22 * (color - l);
+  color = (l + uSat * (color - l)) * mix(uShade, uLight, smoothstep(0.0, 0.75, l));
   color = outset * color;
   color = pow(max(vec3(0.0), color), vec3(2.2));
   return clamp(toSrgb * color, 0.0, 1.0);
 }
 vec3 toDisplay(vec3 c) {
   return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
-}
-vec3 aces(vec3 color) {
-  const mat3 inM = mat3(0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777);
-  const mat3 outM = mat3(1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602);
-  vec3 v = inM * (color / 0.6);
-  vec3 a = v * (v + 0.0245786) - 0.000090537, b = v * (0.983729 * v + 0.4329510) + 0.238081;
-  return clamp(outM * (a / b), 0.0, 1.0);
 }
 float hash12(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -572,7 +565,7 @@ vec3 smoothEdges(vec2 uv) {
   vec3 sw = squash(uv + vec2(-1.0, 1.0) * px), se = squash(uv + vec2(1.0, 1.0) * px), m = squash(uv);
   float lnw = dot(nw, LUMA), lne = dot(ne, LUMA), lsw = dot(sw, LUMA), lse = dot(se, LUMA), lm = dot(m, LUMA);
   float lmin = min(lm, min(min(lnw, lne), min(lsw, lse))), lmax = max(lm, max(max(lnw, lne), max(lsw, lse)));
-  vec3 outc = m;
+  vec3 outc = clamp(m + uSharp * (m - 0.25 * (nw + ne + sw + se)), 0.0, 0.999);      // (a little sharper, from the same five looks)
   if (lmax - lmin > max(0.03, lmax * 0.12)) {
     vec2 dir = vec2(-((lnw + lne) - (lsw + lse)), (lnw + lsw) - (lne + lse));
     float reduce = max((lnw + lne + lsw + lse) * 0.03125, 0.0078125);
@@ -599,10 +592,10 @@ void main() {
   }
   // corners fall off a little, like a real lens
   vec2 q = (vUv - 0.5) * vec2(uRes.x / uRes.y, 1.0) / max(uRes.x / uRes.y, 1.0);
-  c *= mix(1.0, 0.62, smoothstep(0.25, 0.78, length(q)));
+  c *= mix(1.0, uCorner, smoothstep(0.25, 0.78, length(q)));
   // the pilot under a long hard pull (uStrain, 0 to 1): the colour drains and the edges of the picture close in
   if (uStrain > 0.003) { vec2 t = (vUv - 0.5) * vec2(2.0, 1.64); c = mix(c, vec3(dot(c, LUMA)), uStrain * 0.8) * (1.0 - 0.94 * uStrain * smoothstep(0.42, 1.12, length(t))); }
-  c = uTone > 0.5 ? aces(c * uExposure) : tonemap(c * uExposure);
+  c = tonemap(c * uExposure);
   c = toDisplay(c);
   // fine film grain, strongest in the mid tones
   float g = hash12(gl_FragCoord.xy + fract(uTime) * 311.7) - 0.5;
