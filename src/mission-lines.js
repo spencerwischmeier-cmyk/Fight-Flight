@@ -126,6 +126,16 @@ export const LINES = {
   w10Dry: { who: 'wing', text: 'That is me out of missiles. Finish it for both of us, Ember One.' },
   w10Home: { who: 'wing', text: 'Nobody at home is going to believe a word of this.' },
 
+  // ---- the extra mission, Needle's Eye (written in round 11: waiting for a recording)
+  m11Brief1: { who: 'awacs', text: 'There is one yard of theirs we never found, Ember One. Now we have. Cleftmoor: up the gorge, behind the waterfall.' },
+  m11Brief2: { who: 'awacs', text: 'Go in below the rim, and under the arch. Wreck what you find at the falls, then leave by the south arm.' },
+  m11In: { who: 'awacs', text: 'You are going in. Stay below the rim, and I will be talking to a mountain. Good luck.' },
+  m11High: { who: 'awacs', text: 'I can see you, Ember One, so they can too. Get back down in the gorge.' },
+  m11Falls: { who: 'awacs', text: 'Left at the fork. It is a dead end: hit them, and pull up hard.' },
+  m11Out: { who: 'awacs', text: 'It is burning from end to end! South arm, Ember One, and do not stop to look.' },
+  e11After: { who: 'enemy', text: 'He is in the gorge! Get in behind him, he has nowhere to turn!' },
+  m11Win: { who: 'awacs', text: 'Open water. Nobody has ever flown that, Ember One. I had my eyes shut for half of it.' },
+
   // ---- the end of the campaign: Sundial's closing words (written in round 4: waiting for a recording)
   mEnd1: { who: 'awacs', text: 'Ember One, Sundial. That was the last of them. The sky over the islands is quiet again.' },
   mEnd2: { who: 'awacs', text: 'Seven missions, and you saw every one through. It has been an honour. Sundial, out.' },

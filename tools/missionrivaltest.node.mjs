@@ -48,7 +48,7 @@ const combat = { player: { pos: flight.pos, fwd: { x: 0, y: 0, z: -1 }, damage: 
 Object.assign(game, { flight, combat, world: {}, rig: {}, ui: { start: el() }, params: new URLSearchParams(''), started: false,
   scenery: { islands: buildIslands().map(s => ({ name: s.name, x: s.x, z: s.z })), setSky() {}, prepareSky() {} }, atmo: { sunDir: { x: 0.5, y: 0.1, z: 0.8 } },
   store: { get: (k, d) => kept.get(k) ?? d, set: (k, v) => kept.set(k, v) }, toast() {}, sound: { say(key) { said.push(key); return true; }, sting() {}, setScene() {}, setMood() {}, beep() {}, click() {}, radio: { queue: [] } },
-  progress: { credits: 0, paints: [], airframe: { id: 'sf26', short: 'Ashwing', name: 'SF-26 Ashwing', fly: { top: 1, turn: 1, roll: 1, thrust: 1 }, armour: 1, missiles: 60 }, earn(n, w) { this.credits += n; given.push([w, n]); }, owns(k, id) { return this.paints.includes(id); }, give(k, id) { if (k === 'paint') this.paints.push(id); } },
+  progress: { credits: 0, paints: [], get record() { return { owned: { jets: ['sf26'], paints: this.paints } }; }, airframe: { id: 'sf26', short: 'Ashwing', name: 'SF-26 Ashwing', fly: { top: 1, turn: 1, roll: 1, thrust: 1 }, armour: 1, missiles: 60 }, earn(n, w) { this.credits += n; given.push([w, n]); }, owns(k, id) { return this.paints.includes(id); }, give(k, id) { if (k === 'paint') this.paints.push(id); } },
   begin(o) { game.started = true; emit('begin', o); }, end() { if (!game.started) return; game.started = false; emit('end'); } });
 install(); on('mission:end', r => ended.push(r));
 const M = game.missions, tick = s => { for (let t = 0; t < s && game.started; t += 0.1) emit('tick', 0.1); };
@@ -70,7 +70,7 @@ check('shot down once he crows; twice, and he has won', said.includes('rvMagpieH
 check('and the debrief says how to beat him', $('db-title').textContent === 'Magpie wins' && $('db-note').textContent === RIVALS[0].trait);
 beat('rival-magpie');
 check('his words in their order, his own last word and not a stranger\'s', said.filter(k => k.startsWith('rv')).join(' ') === 'rvMagpieIn rvMagpieHalf rvMagpieLast rvMagpieDown' && !said.includes('eAce') && !said.includes('eAceDown'), said.join(' '));
-check('beaten: the credits, the paint and the next one\'s name', ended.at(-1).won && given.some(g => g[0] === 'rival' && g[1] === 300) && game.progress.paints.includes('rival-magpie') && /Tollgate will see you now/.test($('db-note').textContent) && /paint is yours/.test($('db-note').textContent) && $('db-next').textContent === 'Next rival', $('db-note').textContent);
+check('beaten: the credits, the paint and the next one\'s name', ended.at(-1).won && given.some(g => g[0] === 'rival' && g[1] === 300) && game.progress.paints.includes('rival-magpie') && /Tollgate will see you now/.test($('db-note').textContent) && /New in the hangar: the Magpie paint/.test($('db-earned').textContent) && $('db-next').textContent === 'Next rival', $('db-note').textContent);
 check('no mission is counted as cleared by it', M.campaign.cleared === 0 && M.rivals.beaten === 1);
 { const n = given.length; beat('rival-magpie'); check('beaten again it pays no prize', !given.slice(n).some(g => g[0] === 'rival')); }
 let got = null;
