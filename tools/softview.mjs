@@ -2,6 +2,7 @@
 // slot). Clay with true normals, near-black ducts and gaps, dark glass you can switch off, the pilot in colours.
 //   node tools/softview.mjs <out.png> <view> [id,id,...] ['{"pitch":1,...}'] [cols] [w] [h]
 //   views: front rear rearlow side join under intake canopy (canopy leaves the glass off), or "x,y,z;x,y,z;fov" (from; at)
+//   "hurt":1 to 3 in the input shows the damage of that stage; with "spot":n the camera looks at place n of HURT_SPOTS ("off": metres away)
 //   add ":old" to an id to draw it from shots/old/src (a copy of src/ kept there from before a change)
 import fs from 'fs';
 import zlib from 'zlib';
@@ -14,6 +15,7 @@ const VIEWS = {
 const LONG = { sf26: 20, vg31: 20, bw52: 14, tb12: 12, dl9: 17, st44: 21, fs17: 19, aj8: 18, cj3: 17, vt70: 20 };
 const [, , out, view = 'front', list = '', inp = '{}', COLS = '3', WW = '520', HH = '340'] = process.argv;
 const ids = list && list !== 'all' ? list.split(',') : Object.keys(LONG), cols = +COLS, W = +WW, H = +HH, S = 2, input = { gear: 0, ...JSON.parse(inp) };
+const { wearHurt, HURT_SPOTS } = await import('../src/aircraft/hurt.js');
 const { buildStore } = await import('../src/aircraft/stores.js');
 const mods = { now: await import('../src/aircraft/index.js') };
 if (ids.some(i => i.endsWith(':old'))) mods.old = await import('../shots/old/src/aircraft/index.js');
@@ -42,7 +44,7 @@ function draw(model, pose, from, at, fov, glass) {
     const base = kind === 'canopy' ? [0.05, 0.07, 0.12] : /dark|bores|seat|frame/.test(kind) ? [0.06, 0.06, 0.07] : kind === 'nozzles' ? [0.42, 0.4, 0.38] : [0.62, 0.63, 0.65], shine = kind === 'canopy' ? 0.7 : 0.16;
     for (let i = 0; i < P.count; i++) {
       p.fromBufferAttribute(P, i).applyMatrix4(m); n.fromBufferAttribute(N, i).transformDirection(m); e.copy(from).sub(p).normalize();
-      const b = kind === 'store' ? [geo.attributes.color.getX(i), geo.attributes.color.getY(i), geo.attributes.color.getZ(i)] : kind === 'pilot' ? KIT[Math.min(4, Math.floor(U.getX(i) * 5))] : U.getX(i) > 0.98 && U.getY(i) > 0.98 && kind !== 'canopy' ? [0.05, 0.05, 0.06] : base, flip = kind === 'nozzles' && n.dot(e) < 0 ? -1 : 1, l = Math.max(0, n.dot(sun) * flip), sky = 0.5 + 0.5 * n.y, half = e.add(sun).normalize(), sp = Math.pow(Math.max(0, n.dot(half) * flip), 50) * shine;
+      const b = kind === 'store' ? [geo.attributes.color.getX(i), geo.attributes.color.getY(i), geo.attributes.color.getZ(i)] : kind === 'pilot' ? KIT[Math.min(4, Math.floor(U.getX(i) * 5))] : U.getX(i) > 0.98 && U.getY(i) > 0.98 && kind !== 'canopy' ? [0.05, 0.05, 0.06] : kind !== 'canopy' && U.getX(i) > 0.83 && U.getY(i) > 0.95 ? [0.3, 0.27, 0.25] : base, flip = kind === 'nozzles' && n.dot(e) < 0 ? -1 : 1, l = Math.max(0, n.dot(sun) * flip), sky = 0.5 + 0.5 * n.y, half = e.add(sun).normalize(), sp = Math.pow(Math.max(0, n.dot(half) * flip), 50) * shine;
       for (let k = 0; k < 3; k++) C[i * 3 + k] = b[k] * (l * [1.05, 1.0, 0.92][k] + 0.16 + sky * [0.26, 0.31, 0.38][k]) + sp;
       const deep = p.distanceTo(from) && -e.copy(p).applyMatrix4(cam.matrixWorldInverse).z; p.applyMatrix4(vp); if (deep < 0.12) p.z = NaN; X[i * 3] = (p.x * 0.5 + 0.5) * w; X[i * 3 + 1] = (0.5 - p.y * 0.5) * h; X[i * 3 + 2] = p.z;
     }
@@ -64,8 +66,10 @@ function draw(model, pose, from, at, fov, glass) {
 const rows = Math.ceil(ids.length / cols), TW = W * cols, TH = H * rows, png = Buffer.alloc((TW * 3 + 1) * TH);
 ids.forEach((key, i) => {
   const [id, old] = key.split(':'), M = mods[old ? 'old' : 'now'], model = M.buildAircraft(id), pose = M.poseOf(model, input), k = LONG[id] / 18, c = model.size.box.getCenter(new THREE.Vector3()), hd = model.anchors.head;
-  let V = VIEWS[view]; const free = !V && view !== 'canopy';
-  if (free) { const [a, b, f] = view.split(';'); V = [a.split(',').map(Number), b.split(',').map(Number), +f]; }
+  if (input.hurt) wearHurt({ model, mesh: Object.fromEntries(Object.entries(model.parts).map(([n, geometry]) => [n, { geometry }])), movers: model.movers.map(m => ({ name: m.name, mesh: { geometry: m.geo } })) }, input.hurt);
+  let V = VIEWS[view], free = !V && view !== 'canopy';
+  if (input.spot !== undefined) { const s = HURT_SPOTS[id][input.spot], o = input.off ?? 3; free = true; V = [[s.at[0] + s.n[0] * o * 0.8 + Math.sign(s.at[0]) * 0.3 * o, s.at[1] + s.n[1] * o * 0.8 + 0.1 * o, s.at[2] + o * 0.6], s.at, 30]; }
+  if (free && input.spot === undefined) { const [a, b, f] = view.split(';'); V = [a.split(',').map(Number), b.split(',').map(Number), +f]; }
   if (view === 'canopy') V = [[hd.x - 1.9, hd.y + 0.55, hd.z - 2.3], [hd.x, hd.y - 0.12, hd.z], 24];
   const put = a => (free || view === 'canopy' ? new THREE.Vector3(...a) : new THREE.Vector3(...a).multiplyScalar(k).setY(a[1] * k + (hd.y * 0.2)).add(new THREE.Vector3(0, 0, c.z)));
   const img = draw(model, pose, put(V[0]), put(V[1]), V[2], view !== 'canopy');

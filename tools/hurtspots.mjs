@@ -10,7 +10,7 @@ import { buildAircraft } from '../src/aircraft/index.js';
 // from: 'top' or 'under' [x, z], 'right' or 'left' [y, z] (the side the ray comes from); wing: [side, share of the span, share of the chord]; edge: [mover, share of its span]
 const PLAN = {
   sf26: { wing1: [1, 0.36, 0.42], hole: [-0.75, 3.4], panel: [0.62, 1.1], edge: ['flaperonL', 0.42], wing2: [-1, 0.42, 0.3], door: [-1.05, 5.6], petal: [0, 60] },
-  vg31: { wing1: [1, 0.3, 0.5], hole: [-0.75, 4.2], panel: [0.6, 0.4], edge: ['flapL', 0.55], wing2: [-1, 0.42, 0.45], door: [-0.75, 6.2], petal: [0, 60] },
+  vg31: { wing1: [1, 0.3, 0.5], hole: [-0.75, 4.2], panel: [0.6, 0.4], edge: ['flapL', 0.62], wing2: [-1, 0.32, 0.45], door: [-0.75, 6.2], petal: [0, 60] },
   fs17: { wing1: [1, 0.3, 0.42], hole: [-0.6, 3.2], panel: [0.45, 0.6], edge: ['flaperonL', 0.45], wing2: [-1, 0.28, 0.4], door: [-0.7, 6.0], petal: [0, 60] },
   bw52: { wing1: [1, 0.4, 0.4], hole: [-1.5, 1.3], panel: [0.45, 2.6], edge: ['elevonL', 0.5], wing2: [-1, 0.55, 0.38], door: [-1.9, 1.0], petal: [0, 75], tip: ['inboardR', 0.4] },
   aj8: { wing1: [1, 0.28, 0.42], hole: [-0.45, 2.6], panel: [0.3, 0.6], edge: ['flapL', 0.5], wing2: [-1, 0.48, 0.42], door: [-0.45, 4.6], petal: [0, 70] },
@@ -29,14 +29,14 @@ export function spotsFor(id) {
   const put = (stage, kind, r, h, more = {}) => { if (!h) { console.log(id, 'NO HIT', kind, stage); return; } out.push({ at: round(h.at), n: round(h.n), r, stage, kind, ...more }); };
   const W = M.paint.WING, lead = [W[0], W[1]], back = W.slice(2).sort((a, b) => a[0] - b[0]), x0 = W[0][0], x1 = W[1][0];
   const on = (line, x) => { let i = 1; while (i < line.length - 1 && line[i][0] < x) i++; const [a, b] = [line[i - 1], line[i]]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0] || 1); };
-  const wing = ([s, f, c]) => { const x = x0 + (x1 - x0) * f, a = on(lead, x), b = on(back, x), swing = M.moverByName[s > 0 ? 'wingR' : 'wingL']; const obj = swing ? mesh(swing.geo) : skin; if (swing) { obj.position.copy(swing.rest); obj.updateMatrixWorld(); } const h = hit(obj, V(s * x, 5, a + (b - a) * c), V(0, -1, 0)); return h ? { h, more: swing ? { on: s > 0 ? 'wingR' : 'wingL' } : {} } : { h }; };
+  const wing = ([s, f, c]) => { const x = x0 + (x1 - x0) * f, a = on(lead, x), b = on(back, x), swing = M.moverByName[s > 0 ? 'wingR' : 'wingL']; const obj = swing ? mesh(swing.geo) : skin; if (swing) { obj.position.copy(swing.rest); obj.updateMatrixWorld(); } const h = hit(obj, V(s * x, 5, a + (b - a) * c), V(0, -1, 0)); const c0 = b - a; return h ? { h, r: Math.min(0.56, c0 * 0.26), more: swing ? { on: s > 0 ? 'wingR' : 'wingL' } : {} } : { h }; };
   // the trailing edge of a moving surface, a share of the way along it
   const edge = ([name, f]) => { const m = M.moverByName[name], P = m.geo.attributes.position, b = new THREE.Box3().setFromBufferAttribute(P), x = b.min.x + (b.max.x - b.min.x) * f; const o = mesh(m.geo); let z = b.max.z, h = null; while (!(h = hit(o, V(x, 5, z), V(0, -1, 0))) && z > b.min.z) z -= 0.02; if (h) { h.at.z += 0.02; h.at.add(m.rest); } return h; };
   const w1 = wing(plan.wing1), w2 = wing(plan.wing2);
-  put(1, 'through', 0.27, w1.h, w1.more);
-  put(1, 'hole', 0.24, hit(skin, V(plan.hole[0], 6, plan.hole[1]), V(0, -1, 0)));
-  put(2, 'panel', 0.36, hit(skin, V(plan.panel[0], 6, plan.panel[1]), V(0, -1, 0)));
-  put(2, 'bite', 0.42, edge(plan.edge), { on: plan.edge[0] });
+  put(1, 'through', 0.3, w1.h, w1.more);
+  put(1, 'hole', 0.26, hit(skin, V(plan.hole[0], 6, plan.hole[1]), V(0, -1, 0)));
+  put(2, 'panel', 0.42, hit(skin, V(plan.panel[0], 6, plan.panel[1]), V(0, -1, 0)));
+  put(2, 'bite', 0.5, edge(plan.edge), { on: plan.edge[0] });
   if (typeof plan.petal[0] === 'string') put(2, 'bite', 0.3, edge(plan.petal), { on: plan.petal[0] });
   else { const f = M.anchors.flames[plan.petal[0]], a = plan.petal[1] * Math.PI / 180, d = V(Math.cos(a), Math.sin(a), 0), h = hit(mesh(M.parts.nozzles), f.clone().addScaledVector(d, 3).add(V(0, 0, -0.12)), d.clone().negate()); put(2, 'petal', 0.3, h, { on: 'nozzles', pipe: round(f) }); }
   if (plan.tip) put(3, 'bite', 0.5, edge(plan.tip), { on: plan.tip[0] });
@@ -47,10 +47,10 @@ export function spotsFor(id) {
     const z = (M.paint.TAIL[1][0] + M.paint.TAIL[2][0]) / 2; let h = null, y = top - 0.03;
     while (!(h = hit(skin, V(-9, y, z), V(1, 0, 0))) && y > 0.5) y -= 0.03;
     if (h) { const f = hit(skin, V(-9, y - 0.35, z), V(1, 0, 0)); if (f) h.n = f.n; }          // (the very tip is rounded: the fin's own face says which way it looks)
-    put(3, 'tip', 0.45, h, { long: +((M.paint.TAIL[2][0] - M.paint.TAIL[1][0]) * 0.62).toFixed(2) });
+    put(3, 'tip', 0.45, h, { long: +((M.paint.TAIL[2][0] - M.paint.TAIL[1][0]) * 0.62 + 0.6).toFixed(2) });
   }
-  put(3, 'through', 0.5, w2.h, w2.more);
-  put(3, 'door', 0.4, hit(skin, V(plan.door[0], -6, plan.door[1]), V(0, 1, 0)));
+  put(3, 'through', +w2.r.toFixed(2), w2.h, w2.more);
+  put(3, 'door', 0.46, hit(skin, V(plan.door[0], -6, plan.door[1]), V(0, 1, 0)));
   return out;
 }
 for (const { id } of AIRFRAMES) { const s = spotsFor(id); if (s) table[id] = s; else console.log('no plan for', id); }
