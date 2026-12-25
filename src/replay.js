@@ -13,6 +13,7 @@ import { WORLD } from './textures.js';
 import { keep, giveBack } from './takeoff.js';
 import { Tape, listen, RATE, N, JETS, FOES, SHOTS, SURFACE, SF, PF, FF, RF, EV, HOW } from './tape.js';
 import { wheelSmoke } from './landing.js';
+import { deckWay } from './deck.js';
 import { Gates } from './mission-gates.js';
 import { COURSES } from './mission-proving.js';
 
@@ -23,7 +24,7 @@ const _aim = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), NEVER = { on:
 export const LEAST = 6;                       // seconds of flight there must be before there is anything worth showing
 export const VIEWS = { low: 'Low behind', fly: 'Fly-by', side: 'Alongside', lead: 'From ahead', missile: 'Missile', target: 'Target', wreck: 'Going down', edge: 'Runway' };
 const TURN = ['fly', 'low', 'side', 'lead'];  // the plain views, in the order they come round
-const BEFORE = 5, BY = 2.8;                   // the runway's edge: seconds before the wheels touch that the camera goes there, and after them until it moves on along it
+const BEFORE = 5, BY = 2.8, BY_SHIP = 1.9;                   // the runway's edge: seconds before the wheels touch that the camera goes there, and after them until it moves on along it
 const PLAIN = { fly: 4.6, low: 6, side: 5, lead: 5 };      // seconds each is held
 
 // A place between two looks, on a smooth line through the looks before and after as well: arr[o1..] to arr[o2..], o0 and
@@ -64,7 +65,7 @@ export class Reel {
     C.reset();
     C.onToast = null;
     C.onEvent = (name, a, b) => { if (name === 'explode') this.o.sound?.('explode', a, b); };      // (a puppet's explosion is heard; nobody else is told of it: no score, no medals, no radio)
-    this._find(); this._gates();
+    this._find(); this._gates(); this.way = null;
     this.on = true; this.t = this.from + 0.3; this.turn = 0; this.rate = 1; this.held = false;
     this._seek(this.t);
     return true;
@@ -192,6 +193,7 @@ export class Reel {
     const p = C.player, L = p.loaded, rails = B[b1 + 4] | B[b1 + 5] << 8;
     p.damage = B[b1]; p.dead = !!(B[b1 + 1] & 1); p.speed = f.speed; p.vel.copy(f.path).multiplyScalar(f.speed);
     for (let r = 0; r < L.length; r++) L[r] = !!(rails & 1 << r);
+    f.hook = B[b1 + 1] & 8 ? 1 : 0;
     f.bay = this._bays(rails) ? 1 : 0;
     this.firing = !!(B[b1 + 1] & 2) && !p.dead;
   }
@@ -210,7 +212,7 @@ export class Reel {
     const C = this.o.combat, dt = this.dt;
     C.now += dt;
     this._events();
-    this._jets(dt); this._missiles(); this._surface(dt); this._fort();
+    this._jets(dt); this._missiles(); this._surface(dt); this._fort(); this._boat();
     this._guns(dt); this._rounds(); this._beam(dt); this._crews(); this._course();
     C.tracers.update(dt); C._debris(dt); C._particles(dt); C.chutes?.update(C, dt);
     if (this.jumped && !this.snap) { this.jumped = false; this._clearTrails(); this.moment = null; this.until = this.t; }
@@ -375,6 +377,20 @@ export class Reel {
     for (const m of C.missiles) if (m.alive && m.seen !== this.seen) C._end(m);
   }
   // ships and ground sites, from the looks taken once a second
+  // our own ship, where she was; and the wire running out behind the hook. (Her `age` is kept up: a new flight clears her away.)
+  _boat() {
+    const T = this.tape, Y = this.o.combat.carrier; if (!Y || !T.sn) return;
+    let n = 0; while (n < T.sn - 1 && T.ST[T.slowAt(n + 1)] <= this.t) n++;
+    const i = T.slowAt(n), j = T.slowAt(Math.min(T.sn - 1, n + 1)), a = i * 4, b = j * 4, H = T.H;
+    if (!H[a]) { if (Y.on) { Y.remove(); this.way = null; } return; }
+    const k = H[b] ? clamp((this.t - T.ST[i]) / Math.max(1e-3, T.ST[j] - T.ST[i]), 0, 1) : 0, x = H[a + 1] + (H[b + 1] - H[a + 1]) * k + this.base.x, z = H[a + 2] + (H[b + 2] - H[a + 2]) * k + this.base.z;
+    if (!Y.on) { Y.place({ x, z, heading: H[a + 3], speed: 9 }); this.way = null; }
+    Y.pos.x = x; Y.pos.z = z; Y.heading = H[a + 3]; Y._place?.(); Y.age = 1;
+    if (!T.trap) return;
+    const S = this.o.jet?.model; this.way ??= deckWay(Y, S?.anchors?.hook?.z ?? 0.4 * (S?.size?.length > 1 ? S.size.length : 16));
+    const on = this.t > T.trap.t && this.t < T.trap.t + 3.9, f = this.o.flight;
+    Y.hold?.(on ? T.trap.wire : -1, on ? _a.copy(f.pos).addScaledVector(f.forward, -this.way.hook).setY(this.way.y + 0.35) : undefined);
+  }
   _surface(dt) {
     const T = this.tape, C = this.o.combat;
     if (!T.sn) return;
@@ -434,7 +450,7 @@ export class Reel {
     const t = this.t, was = this.view, next = this.moments.find(m => m.t + 2.2 > t) ?? null;
     let view = null, until = 0;
     const land = this.tape.touch;          // (the landing: the runway's edge from five seconds before the wheels touch, then on along it to the end)
-    if (land && t >= land - BEFORE - 0.02) { this.moment = null; this._cut('edge', t < land + BY - 0.05 ? land + BY : this.to + 1); if (cut) this.o.onCut?.('edge'); return was; }
+    if (land && t >= land - BEFORE - 0.02) { const by = this.tape.trap ? BY_SHIP : BY; this.moment = null; this._cut('edge', t < land + by - 0.05 ? land + by : this.to + 1); if (cut) this.o.onCut?.('edge'); return was; }
     if (next) {
       const to = next.t - t, eye = this._eye(next), m = eye && to > 0.03 && to <= eye + 0.05 ? this.o.combat.missiles[next.missile] : null;
       if (m?.alive && this._murk(m.pos, _a.set(next.x, next.y, next.z).add(this.base)) > 1.1) next.blind = true;
@@ -485,8 +501,15 @@ export class Reel {
       }
     } else if (view === 'edge') {
       // beside the runway, a little further on than where the wheels touch; after that, further on than wherever it is
-      const T = this.tape.touch, here = this.t < T + BY - 0.1;
+      // (on the ship: the port edge of her deck, a little on from the wires; then close ahead of where the wire stops him)
+      const T = this.tape.touch, ship = this.tape.trap ? this.way : null, here = this.t < T + (ship ? BY_SHIP : BY) - 0.1;
       this._ahead(here ? T - this.t : 2.4, _a); this._ahead(here ? T - this.t - 0.5 : 1.9, _b); _c.subVectors(_a, _b).setY(0); if (_c.lengthSq() < 1) _c.copy(f.path).setY(0); _c.normalize();
+      if (ship) {
+        ship.follow(); if (!here) this._ahead(7, _a);
+        const u = here ? 46 : (S?.length ?? 16) * 0.5 + (this.aspect < 1 ? 18 : 13), v = here ? -(ship.wide + 5) : -6;
+        this.cam.set(_a.x + ship.dx * u + ship.rx * v, ship.y + 1.9, _a.z + ship.dz * u + ship.rz * v);
+        return;
+      }
       const sun = this.o.sun?.(), side = sun && sun.x * -_c.z + sun.z * _c.x < 0 ? -1 : 1;
       this.cam.copy(_a).addScaledVector(_c, here ? 38 : 6); const off = side * (this.aspect < 1 ? 44 : 27); this.cam.x += -_c.z * off; this.cam.z += _c.x * off;
       this.cam.y = (this.o.heightAt?.(this.cam.x, this.cam.z) ?? 0) + 2.1;
