@@ -11,7 +11,7 @@ import { Haptics } from './haptics.js';
 import { offlineList } from './sound-store.js';
 import { game, emit, on } from './game.js';
 import { Takeoff } from './takeoff.js';
-import { Governor, Beat } from './governor.js';
+import { Governor, Beat, Pacer } from './governor.js';
 
 // Everything else. It is asked for at the same moment as the scripts above (index.html lists them all, these after those), but the
 // game does not wait for it to begin: the sky and the clouds are made while it comes, and boot() waits for it where the
@@ -114,7 +114,7 @@ let atmo, world, post, flight, rig, controls, jet, combat, hud;
 const QUALITIES = ['auto', 'best', 'smooth'];
 let quality = params.get('q') ?? store.get('picture', store.get('quality', '') === 'smooth' ? 'smooth' : 'auto');
 if (!QUALITIES.includes(quality)) quality = 'auto';
-const gov = new Governor({ mode: quality, get: k => store.get(k, null), set: (k, v) => store.set(k, v) }), beat = new Beat();
+const gov = new Governor({ mode: quality, get: k => store.get(k, null), set: (k, v) => store.set(k, v) }), beat = new Beat(), pacer = new Pacer();
 let governing = !STILL && params.get('gov') !== '0';      // ?gov=0: stay at the first step (to measure against); ?gov=5: stay at step 5
 if (/^[1-9]$/.test(params.get('gov') ?? '')) { gov.step = Math.min(8, +params.get('gov')); governing = false; }
 else if (!governing) gov.step = gov.range.start === 2 ? 0 : gov.range.start;
@@ -569,6 +569,7 @@ const idle = { ...still };
 function tick(now) {
   requestAnimationFrame(tick);
   if (document.hidden || lost) { last = now; return; }
+  if (!pacer.due(now)) return;                    // (a 120 a second screen: every second beat, evenly)
   const took = now - last;                        // ms since the last frame began
   const dt = Math.min(0.05, Math.max(0.001, beat.smooth(took) / 1000));
   last = now;
@@ -825,7 +826,7 @@ async function boot() {
   flight = new Flight();
   flight.crowded = (x, z) => crowded(combat?.enemies, x, z) || crowded(combat?.friends, x, z);
   jet = new Jet(renderer, world, atmo, chosen('jet'));
-  if (params.has('leanshade')) jet.sun.shadow.map = shadowPicture(jet.sun.shadow.mapSize);      // (not looked at in a browser yet: ask for it with ?leanshade=1)
+  jet.sun.shadow.map = shadowPicture(jet.sun.shadow.mapSize);      // (compared in round 13: the same picture, to within what two drawings of one picture differ by)
   jet.scene.add(world.makeBackdrop());          // the sky and the sea, drawn with the scene and behind it (src/world.js)
   renderer.setOpaqueSort(solidFirst);
   post.final.u.uProbe.value = jet.probeRT.texture;

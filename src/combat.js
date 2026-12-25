@@ -110,6 +110,8 @@ const FLARE_REACH = 2600, FLARE_BURN = 2.4;      // a flare pulls at missiles th
 export const GUN = { range: 1100, cone: 3.2 * DEG, every: 1 / 18, speed: 1050, damage: 10 * 15 / 18, radius: 17 };
 const FRIEND_ROUND = 8;          // what one round of a friend's gun takes off (its gun fires ten a second, and always did)
 export const PLAYER_TARGET = { isPlayer: true };
+// Smoke, by how much the governor wants spared (0 to 3): a puff thinner than CUT is not drawn, and no more than LAID over one another (1: as much as fills the picture's height)
+const CUT = [0.012, 0.03, 0.05, 0.08], LAID = [20, 14, 9, 6];
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3();
 const _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
@@ -2641,8 +2643,8 @@ export class Combat {
   // that was most of the garbage the whole game made (round 10: 36 KB a frame).
   // (a flash and its glare are dimmed close to the camera: a hit on the player's own jet goes off beside it, and
   // for a third of a second there was nothing to see but white)
-  _drawParts(S, cam, now) {
-    const P = this.parts;
+  _drawParts(S, cam, now, way) {
+    const P = this.parts, spare = this.world?.spare ?? 0, cut = CUT[spare], most = LAID[spare]; let laid = 0;
     for (let i = 0; i < P.length; i++) {
       const p = P[i];
       if (!p.alive) continue;
@@ -2673,6 +2675,11 @@ export class Combat {
       else if (p.kind === 'flare') { const k = (1 - t * t) * (0.8 + 0.2 * Math.sin(this.now * 40 + p.seed)); w = Math.max(size, p.pos.distanceTo(cam) * 0.003); r = 38 * k; g = 26 * k; b = 12 * k; rag = 0; }
       else if (p.kind === 'spark') { const k = 1 - t; r = 30 * k; g = 20 * k; b = 8 * k; rag = 0; }
       else if (p.kind === 'wreck') { r = 14; g = 4.6; b = 0.8; sm = 0.3; sh = 0.2; }
+      if (sm > 0 && r < 0.02) {      // smoke alone: its last wisp, large and all but clear, is let go; and of puffs that fill the picture one over another only so many are laid (SMOOTH, round 13)
+        const x = p.pos.x - cam.x, y = p.pos.y - cam.y, z = p.pos.z - cam.z;
+        if (!way || x * way[8] + y * way[9] + z * way[10] < w) laid += Math.min(1, w * w / Math.max(x * x + y * y + z * z, 1));      // (what is behind the eye does not count)
+        sm = (sm - cut) / (1 - cut) * Math.min(1, Math.max(0, (most - laid) * 0.5)); if (sm <= 0) continue;
+      }
       S.add(p.pos, w, r, g, b, sm, sd, rag, sh);
       if (p.kind === 'bit') S.streak(p.vel.x * 0.06, p.vel.y * 0.06, p.vel.z * 0.06);
       else if (p.kind === 'glint') { const l = 0.045 * (1 - 0.6 * t); S.streak(p.rx * l, p.ry * l, p.rz * l); }          // (drawn along the way it left what it came off, not the way that was flying)
@@ -2758,7 +2765,7 @@ export class Combat {
       S.add(_b.copy(_a).addScaledVector(f.fwd, 0.5), Math.max(1.3 + 0.6 * ((f.gunN * 0.618) % 1), _a.distanceTo(cam) * 0.004), 30, 19, 6.5, 0, 0, 0);
       S.add(_a, 4.4, 3.4, 1.9, 0.6, 0, 0, 0);
     }
-    this._drawParts(S, cam, now);
+    this._drawParts(S, cam, now, camera.matrixWorld?.elements);
     S.finish();
     if (this.plume) {
       this.plume.end();

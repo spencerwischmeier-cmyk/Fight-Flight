@@ -72,13 +72,14 @@ for (const [name, [sky, o]] of Object.entries(VIEWS)) {
   const R = all[name] = {};
   for (const { page, tag } of copies) R[tag] = await page.evaluate(STAGE, sky, o);
   // (turn about, and the least of several: other work on the machine only ever makes a time longer)
-  for (let round = 0; round < 4; round++) for (const { page, tag } of copies) {
+  for (let round = 0; round < 3; round++) for (const { page, tag } of copies) {
     R[tag].ms.push(...await page.evaluate(TIME, 3));
     for (const [k, v] of Object.entries(await page.evaluate(KINDS))) R[tag].by[k] = Math.min(R[tag].by[k] ?? 1e9, v);
   }
   for (const { page, tag } of copies) {
     const r = R[tag]; r.ms.sort((a, b) => a - b);
-    if (opt.out) { fs.mkdirSync(opt.out, { recursive: true }); await (await page.$('#view')).screenshot({ path: path.join(opt.out, `${tag}-${name}.png`) }); }
+    // (the picture is read out of the page: a page behind another cannot be photographed)
+    if (opt.out) { fs.mkdirSync(opt.out, { recursive: true }); fs.writeFileSync(path.join(opt.out, `${tag}-${name}.png`), Buffer.from((await page.evaluate(() => { window.__draw(); return document.querySelector('#view').toDataURL('image/png'); })).split(',')[1], 'base64')); }
     console.log(`${name.padEnd(6)} ${tag.padEnd(8)} least ${r.ms[0].toFixed(0)} ms, a quarter under ${r.ms[3].toFixed(0)}  sum of kinds ${Object.values(r.by).reduce((a, b) => a + b, 0).toFixed(0)}  ${r.calls} calls  ${(r.tris / 1000).toFixed(1)}k triangles  ${r.programs} shaders  ${r.textures} pictures`);
   }
 }

@@ -53,7 +53,7 @@ export class Hours {
     const k = Math.min(1, s / LONG, this.k + 0.01);
     if (k <= this.k || s - this.sunAt < 1) return;
     this.sunAt = s;
-    const table = s - this.tabled >= 5 || k - this.k > 0.003; if (table) this.tabled = s;
+    const table = s - this.tabled >= 5 + 4 * (this.o.world?.spare ?? 0) || k - this.k > 0.003; if (table) this.tabled = s;
     this._put(k, table);
     if (s - this.shadedAt >= 2) { this.shadedAt = s; this.part = (this.part + 1) % this.o.parts; this.o.shade(this.part, this.name, k); }
   }

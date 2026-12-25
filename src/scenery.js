@@ -856,7 +856,7 @@ export function install() {
     shared.uTime.value = time; shared.uAmbK.value = look.amb; shared.uSunK.value = look.sun;
     if (lights) lights.visible = lamps.value > 0.001;
     seeTowns(camera);
-    trees?.update(camera, step === 2);
+    trees?.update(camera, step === 2, world.spare);
     life?.update(camera, step === 2);
     // how near the closest waterfall is, 1 at its foot and 0 from 1,500 m on, for whoever makes its sound
     let fall = 1500;
