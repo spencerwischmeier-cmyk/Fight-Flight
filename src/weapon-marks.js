@@ -44,7 +44,7 @@ export function installMarks(game, { label, line, play, fx }) {
     }
   });
   // sounds: made of what there is. A rising hum of tones while it burns (quicker and higher as it bites), a clap as it
-  // goes through, and the big blast for the bomb. ('beamLoop' and 'bombDrop' take over when they are recorded.)
+  // goes through, and the big blast for the bomb. ('beamStart' and 'bombDrop' take over when they are recorded.)
   on('beam', lit => { if (lit) { fx('beamStart', 'motorLight', { gain: 0.6 }); hum = 0; } });
   on('beam:through', e => fx('fuelBlast', 'boomB', { pos: e?.pos, gain: 0.8, ref: 900 }));
   on('bomb', pos => fx('bigBoom', 'boomA', { pos, gain: 1, ref: 1600 }));
