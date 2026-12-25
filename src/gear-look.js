@@ -51,14 +51,14 @@ export const GEAR = /* glsl */`
     float over = pAlong * 7.0, p7 = pPx.y * 7.0, tread = 1.0 - smoothstep(0.55, 0.75, abs(over - 3.5)), side = abs(over - 3.5);
     float grooves = max(max(gearBand(over, 3.10, 0.026, p7), gearBand(over, 3.366, 0.026, p7)), max(gearBand(over, 3.633, 0.026, p7), gearBand(over, 3.90, 0.026, p7)));
     // the tread is worn grey and carries the runway's dust; it is most worn in the middle and in patches (where the wheel locked)
-    vec3 rubber = mix(vec3(0.0125, 0.0125, 0.013), vec3(0.052, 0.050, 0.047), tread * (0.45 + 0.55 * cloud) * (0.8 + 0.4 * grit));
-    rubber = mix(rubber, vec3(0.006), grooves * tread * 0.9);
+    vec3 rubber = mix(vec3(0.026, 0.026, 0.027), vec3(0.100, 0.096, 0.090), tread * (0.45 + 0.55 * cloud) * (0.8 + 0.4 * grit));
+    rubber = mix(rubber, vec3(0.010), grooves * tread * 0.9);
     float shoulder = smoothstep(0.55, 0.9, side) * (1.0 - smoothstep(1.2, 2.2, side));
-    rubber = mix(rubber, vec3(0.085, 0.078, 0.068), shoulder * 0.45 * smoothstep(0.35, 0.8, cloud * 0.6 + grit * 0.5));
+    rubber = mix(rubber, vec3(0.150, 0.138, 0.120), shoulder * 0.45 * smoothstep(0.35, 0.8, cloud * 0.6 + grit * 0.5));
     // the side: fine rings pressed in, raised letters in two arcs, and one painted mark over tyre and rim that shows if the tyre has slipped
     float ring = gearBand(side, 2.55, 0.03, p7) + gearBand(side, 3.2, 0.04, p7);
     float letters = gearBand(side, 2.88, 0.13, p7) * step(0.5, fract(pRound * 2.0 + 0.25)) * step(0.42, gearDice(vec3(floor(pRound * 90.0), 3.0, 7.0))) * clamp(1.5 - pPx.x * 90.0, 0.0, 1.0);
-    rubber += vec3(0.022) * (ring + letters) * (1.0 - tread);
+    rubber += vec3(0.035) * (ring + letters) * (1.0 - tread);
     rubber = mix(rubber, vec3(0.42, 0.035, 0.02), gearBand(pRound, 0.22, 0.008, pPx.x) * step(2.75, side) * (0.6 + 0.3 * grit));
     diffuseColor.rgb = rubber; metalnessFactor = 0.0; roughnessFactor = mix(0.62, 0.95, max(tread, shoulder)) + 0.05 * (grit - 0.5);
   } else {

@@ -1,7 +1,7 @@
 // The LOOK bot's eye in the REAL game (full quality, no test hook): the paint on the runway and in the air, from any place about the aircraft.
 //   flock -w 300 /tmp/chrome.lock timeout 240 node tools/lookreal.mjs shots/x.jpg '[{shot}, ...]' [columns]      one sheet of pictures, 640 wide each
 // a shot, all but the name optional and kept from the shot before: name, sky "noon", jet "sf26", paint "grey" (or an own design's code), film 2 (seconds into the take-off film; 0: in the air),
-//   from [x, y, z], at [x, y, z] (metres in the aircraft's coordinates, nose toward -Z), fov, foe [x, y, z, life 0..1, heading], friend [x, y, z, life], damage 0..100, high (metres up), wait (frames drawn first, 14)
+//   from [x, y, z], at [x, y, z] (metres in the aircraft's coordinates, nose toward -Z), fov, foe [x, y, z, life 0..1, heading], friend [x, y, z, life], damage 0..100, high (metres up), room 1 (the hangar's showroom, its own camera; put these first), wait (frames drawn first, 14)
 import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
@@ -42,15 +42,15 @@ try {
     s = { wait: 14, ...s, foe: null, friend: null, ...next };
     const scheme = /^[\d.]+$/.test(s.paint ?? '') ? schemeOf(decode(s.paint)) : null;
     await page.evaluate(async (s, was, scheme) => {
-      const G = window.__game; window.S = s;
+      const G = window.__game; window.S = s.room ? {} : s;
       if (s.sky !== was.sky) { G.scenery.setHomeSky(s.sky); }
-      if (s.film && was.film !== s.film) { if (!G.takeoff.on) { G.begin({ mode: 'free' }); } }
+      if (s.film && was.film !== s.film && !s.room) { if (!G.takeoff.on) { G.begin({ mode: 'free' }); } }
       if (s.sky !== was.sky) G.scenery.setSky(s.sky);
-      if (!s.film && G.takeoff.on) { G.takeoff.skip?.(); }
-      if (!s.film && was.film !== 0) { G.flight.pos.y = s.high ?? 900; G.flight._sync?.(); }
-      const paint = scheme ?? (s.paint && (await import('/src/paint-own.js')).paintFor(s.paint, s.jet ?? 'sf26')); if (s.jet !== was.jet || s.paint !== was.paint) { G.jet.setAirframe(s.jet ?? 'sf26', paint || { id: 'grey', plain: true }); }
+      if (!s.film && !s.room && G.takeoff.on) { G.takeoff.skip?.(); }
+      if (!s.film && !s.room && was.film !== 0) { G.flight.pos.y = s.high ?? 900; G.flight._sync?.(); }
+      const paint = scheme ?? (s.paint && (await import('/src/paint-own.js')).paintFor(s.paint, s.jet ?? 'sf26')); if (s.jet !== was.jet) G.jet.setAirframe(s.jet ?? 'sf26', paint || undefined); if (s.room && !was.room) { G.hangar.open({ snap: true }); await new Promise(r => setTimeout(r, 400)); } if (paint) G.jet.setPaint(paint);
       for (const c of [G.scenery.around]) while (c?.tasks?.length) c.tasks.shift()();
-      G.jet.paintNow(); if (s.film) window.film(s.film);
+      G.jet.paintNow(); if (s.film && !s.room) window.film(s.film);
     }, s, was, scheme);
     await draw(was.film === undefined ? 90 : s.wait); 
     const f = `/tmp/lookreal-${files.length}-${s.name.replace(/\W+/g, '-')}.jpg`; await page.screenshot({ path: f, type: 'jpeg', quality: 90 }); files.push(f); was = s;
