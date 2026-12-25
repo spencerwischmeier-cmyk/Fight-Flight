@@ -12,11 +12,12 @@ import { Ends } from './ends.js';          // how one that is shot down ends, an
 import { Scars } from './scars.js';
 import { jamStep, hiddenByJam, jammerFlies, gunshipFlies, gunshipFires, facing, boxUp, boxFlies, covers, COVERING } from './big-foes.js';
 import { spawnAce, aceHit, aceStep, aceFlare, aceAnswer, aceDown } from './duels.js';
-import { spawnPair, pairStep, pairFlies } from './pairs.js';
+import { spawnPair, pairStep, pairFlies, duoDue, duoWave } from './pairs.js';
 import { wounds, runsHome, rams, flies } from './wounded.js';
-import { nearCloud } from './cover.js';
+import { gunsWide, newGunfire } from './gunfire.js';
+import { nearCloud, rockCheck, seaCheck } from './cover.js';
 import { startRoute, follow, den, keepIn, ledges } from './routes.js';
-import { worth, engaged, clearOfFire } from './wingman.js';
+import { worth, engaged, clearOfFire, newHelp, helpStep, friendWounds, drags, withPlayer } from './wingman.js';
 import { Fleet, MAX_SHIPS, TURRETS, BARREL } from './ships.js';
 import { Outposts } from './sites.js';
 import { WORLD } from './textures.js';
@@ -192,6 +193,8 @@ class Craft {
     // a friend's: which of the four it is, whom it is after, its orders, and its place on the wing: the frame it is laid off in, where it is from the player, how fast that moves
     this.friend = false; this.slot = -1; this.name = ''; this.mesh = null; this.target = null; this.pickT = 0; this.home = false; this.dead = false; this.invuln = 0;
     this.kills = 0; this.pilot = null; this.order = null; this.after = 'jets'; this.low = null;
+    this.climb = -9; this.aside = 0; this.look = 0;          // (rock ahead: how steeply it must climb to clear it, and which way round if it cannot: rockCheck in cover.js)
+    this.chaseT = 0; this.helpAt = 0;          // (how long somebody has been on his tail; when he may call for help again: wingman.js)
     this.wing = null; this.fan = 0; this.head = 0; this.formed = false; this.away = false; this.broke = false; this.flakOk = 0; this.wingX = 0; this.wingZ = 0; this.runT = 0;
     this.flashT = 0; this.gunN = 0; this.frame = null; this.off = null; this.offV = null;
     // what the looks keep on it (hits.js, foe-look.js, foe-moving.js, fortress.js): here from the start, so that every craft has one shape
@@ -252,7 +255,7 @@ export class Combat {
     this.siteAlarm = false;           // the same for calm ground sites
     this.up = upgradeEffects(null);   // what the hangar's upgrades do for this jet (see setUpgrades)
     this.flak = Array.from({ length: 10 }, () => ({ t: 0, pos: new THREE.Vector3(), hit: 0, near: 0 }));      // bursts on their way up
-    this.foeGunT = 0;
+    this.foeGunT = 0; this.gunfire = newGunfire(); this.help = newHelp();          // (what the enemy's guns have done to the player lately: gunfire.js; the friend who is calling for help: wingman.js)
     for (const id in SPECIALS) this.rounds[id] = SPECIALS[id].carried;
     this.player = {
       pos: flight.pos, fwd: flight.forward, vel: new THREE.Vector3(), speed: 0,
@@ -540,9 +543,10 @@ export class Combat {
       return;
     }
     // end fortress
-    let n = 0;
+    let n = 0, duo = '';
+    if (duoDue(this.wave)) [n, duo] = duoWave(this, this.wave);          // (now and then two aces with names, who work together: pairs.js)
     // (round 11: four fighters or more come as two flights, from two sides of the sky, not all down one line)
-    if (mix.length === 1) {
+    else if (mix.length === 1) {
       n = mix[0][1];
       const first = n >= 4 ? n >> 1 : n, bearing = rnd(28), side = Math.random() < 0.5 ? -1 : 1;
       this._spawnWave(first, { bearing });
@@ -561,7 +565,7 @@ export class Combat {
     // now and then there is a convoy on the sea as well
     const convoy = this.convoys && this.wave % CONVOY_EVERY === 2 && this.shipsAlive === 0 && this._convoy().length > 0;
     const helis = heliWave(this, this.wave); n += helis;          // foes: (two or three helicopters over land that is near) end foes
-    this.toast(`Wave ${this.wave}: ${mix.length === 1 ? n + ' bandits' : waveWords(this.wave)}${convoy ? ' + convoy' : ''}${helis ? ' + helicopters' : ''}`, 'info');       // a mixed wave says what is in it
+    this.toast(`Wave ${this.wave}: ${duo || (mix.length === 1 ? n + ' bandits' : waveWords(this.wave))}${convoy ? ' + convoy' : ''}${helis ? ' + helicopters' : ''}`, 'info');       // a mixed wave says what is in it
     this.emit('wave', this.wave, n);
   }
 
@@ -596,6 +600,7 @@ export class Combat {
       e.pos.copy(_b).addScaledVector(_c, (i - (n - 1) / 2) * 420 * k.gap).addScaledVector(_a, (i % 2) * 380 * k.gap);
       e.pos.y += (i % 3 - 1) * 160 * k.gap;
       if (G) e.pos.y = Math.max(e.pos.y, G(e.pos.x, e.pos.z) + (k.low ?? 300));          // never inside the land
+      if (G && !k.low && !opts.route) for (let j = 1; j < 6; j++) e.pos.y = Math.max(e.pos.y, G(e.pos.x + (P.pos.x - e.pos.x) * j * 0.14, e.pos.z + (P.pos.z - e.pos.z) * j * 0.14) + 200);          // (nor behind a mountain it would have to climb in its first seconds)
       e.fwd.subVectors(P.pos, e.pos); e.dist = e.fwd.length(); e.fwd.normalize();
       e.speed = 285 * k.speed; e.bank = 0; e.turn = (21 + Math.random() * 7) * DEG * k.turn;
       // the first wave holds its fire until after the first pass (a hold that was asked for is kept to the second)
@@ -662,10 +667,10 @@ export class Combat {
       // never saw it. So its place is out to the side and AHEAD of the player, upper right of the picture, clear of
       // the nose and the gun's line; the second pair sit further out and not so far ahead.)
       f.wingX = (f.slot % 2 ? -1 : 1) * (38 + 40 * (f.slot >> 1)); f.wingZ = -(78 - 26 * (f.slot >> 1));
-      f.order = null; f.low = 400; f.runT = 0; f.flashT = 0; f.gunN = 0; f.after = opts.after === 'ships' || opts.after === 'sites' ? opts.after : 'jets';
+      f.wound = 0; f.chaseT = 0; f.helpAt = 0; f.order = null; f.low = 400; f.runT = 0; f.flashT = 0; f.gunN = 0; f.after = opts.after === 'ships' || opts.after === 'sites' ? opts.after : 'jets';
       out.push(f);
     }
-    if (out.length) this.emit('friends', out.length);
+    if (out.length && !opts.quiet) this.emit('friends', out.length);
     return out;
   }
   // Send a friend home (or every one of them: 'all'), as one that is hit hard goes: it turns away, climbs, and is
@@ -738,9 +743,11 @@ export class Combat {
       if (best) return best;
       bs = 1e9;
     }
+    const reach = f.wound > 1 ? 3500 : 9000;          // (badly hurt, he stays with the player and takes on only what comes close)
     for (const e of this.enemies) {
-      if (!e.alive || e.ship || e.pos.distanceToSquared(P.pos) > 9000 * 9000) continue;
+      if (!e.alive || e.ship || e.pos.distanceToSquared(P.pos) > reach * reach) continue;
       let d = e.pos.distanceTo(f.pos);
+      if (this.help.e === e && this.help.f !== f) d -= 2500;          // (another friend has called for help with this one)
       for (const o of this.friends) if (o !== f && o.alive && o.target === e) d += 2500;
       if (e === this.target) d += 1200;
       d -= worth(this, e); if (e.mood === 'home') d += 3500;          // (one who runs for home is the player's to finish, or not)
@@ -800,6 +807,7 @@ export class Combat {
   // its own target, and fires real missiles and its gun at it. Hit hard, it leaves for home.
   _friend(f, dt) {
     if (f.pilot) return f.pilot(f, dt);          // (one a mission flies itself: a transport, src/mission-convoy.js)
+    friendWounds(this, f);
     const P = this.player, k = f.k, goal = _b;
     f.dist = f.pos.distanceTo(P.pos);
     // is one of the enemy's missiles coming for it? Flares, and a break across its path
@@ -842,6 +850,8 @@ export class Combat {
       _d.crossVectors(_c, UP).multiplyScalar(f.side);
       goal.copy(f.pos).addScaledVector(_d, 1500).addScaledVector(_c, 500); goal.y += 450;
       rate *= 1.3; want = 340;
+    } else if (this.help.f === f && drags(this, f, goal)) {          // (one on his tail and nobody to shoot it off: across the player's nose with it)
+      f.state = 'evade'; f.away = true; rate *= 1.15; want = 340;
     } else if (t) {
       f.away = true;
       _a.subVectors(t.pos, f.pos);
@@ -859,7 +869,7 @@ export class Combat {
       // a real missile, when it is placed for one (a little less sure than the player's own)
       if (f.cooldown <= 0 && (surf ? d > 1300 && d < 4200 && cos > Math.cos(25 * DEG) && !(f.runT > 0) && !this.hidden(f.pos, _c.copy(t.pos).setY(t.pos.y + 30))
         : d > 600 && d < 3800 && cos > Math.cos(20 * DEG) && !this.hidden(f.pos, t.pos))) {
-        f.cooldown = 6 + Math.random() * 5;          // (round 7: a little sooner than 7 to 13 s. It is shot at now, breaks away and goes home, and was down to a fifth of the kills)
+        f.cooldown = (6 + Math.random() * 5) * (f.wound > 1 ? 1.5 : 1);          // (round 7: a little sooner than 7 to 13 s. It is shot at now, breaks away and goes home, and was down to a fifth of the kills)
         const m = this._offRail(this._launch(_c.copy(f.pos).addScaledVector(UP, -0.9), f.fwd, f.speed + 40, t, true, true, f), DROP * 0.7);
         if (m) { m.dmg = MSL.damage * 0.85; m.turn = MSL.turn * 0.6; }
       }
@@ -896,6 +906,7 @@ export class Combat {
         // (how fast its place is swinging round the player, so that it is flown to where the place is going)
         if (f.formed) { f.offV.subVectors(_c, f.off).multiplyScalar(1 / Math.max(dt, 1e-4)); if (f.offV.lengthSq() > FORM.swing * FORM.swing) f.offV.setLength(FORM.swing); } else f.offV.set(0, 0, 0);
         f.off.copy(_c); _c.add(P.pos);
+        if (f.wound > 1) withPlayer(this, f, _c);
       } else _c.set(P.pos.x - hz * f.wingX - hx * f.wingZ, P.pos.y + 5 * (f.slot + 1), P.pos.z + hx * f.wingX - hz * f.wingZ);
       _a.subVectors(_c, f.pos);
       // (on station it goes down with the player, to seventy metres over the sea or the land: seen in round 6, it
@@ -917,7 +928,8 @@ export class Combat {
     }
     if (f.formed && (t || close || f.home)) f.formed = false;
     clearOfFire(this, f);
-    this._fly(f, goal, rate, want, dt);
+    const F = flies(this, f, rate, want);          // (hurt, he flies hurt, as they do)
+    this._fly(f, goal, F.rate, F.want, dt);
     this._wear(f);
   }
   // A friend on station, for one step. Its place is where it is going and the player's own velocity is how: it
@@ -925,6 +937,11 @@ export class Combat {
   // the player's a moment late. So it rolls, pulls and loops with the player and stays in the picture, sliding a
   // little wide in a hard turn; a turn it cannot follow carries it out past FORM.far, and it flies itself back.
   _form(f, place, dt) {
+    if (this.ground) {          // (a hill, a wall of the fjord or an iceberg between him and his place: over it. Looked for seven times a second)
+      const G = this.ground, v = f.vel;
+      if (this.now >= f.landAt || f.landAt > this.now + 0.2) { f.landAt = this.now + 0.14; f.landOn = f.pos.y > 1500 ? 0 : Math.max(0, G(f.pos.x + v.x * 0.7, f.pos.z + v.z * 0.7), G(f.pos.x + v.x * 1.5, f.pos.z + v.z * 1.5), G(f.pos.x + v.x * 2.6, f.pos.z + v.z * 2.6)); }
+      if (place.y < f.landOn + 62) place.y = f.landOn + 62;
+    }
     const P = this.player, was = _n.copy(f.fwd);
     _d.subVectors(place, f.pos);
     const far = _d.length();
@@ -939,7 +956,7 @@ export class Combat {
     f.fwd.copy(f.vel).normalize(); f.vel.copy(f.fwd).multiplyScalar(f.speed);
     f.pos.addScaledVector(f.vel, dt);
     const land = (this.ground?.(f.pos.x, f.pos.z) ?? 0) + 45;          // (never into a hillside or the sea, wherever the player goes)
-    if (f.pos.y < land) { f.pos.y = land; if (f.vel.y < 0) { f.vel.y = 0; f.fwd.copy(f.vel).normalize(); } }
+    if (f.pos.y < land) { f.pos.y = Math.max(land - 33, Math.min(land, f.pos.y + 240 * dt)); if (f.vel.y < 0) { f.vel.y = 0; f.fwd.copy(f.vel).normalize(); } }
     f.pull += (was.distanceTo(f.fwd) / Math.max(dt, 1e-4) - f.pull) * ease(dt, 4);
     f.aoa += (0 - f.aoa) * ease(dt, 5);
     f.burn += ((f.k.burner && gain > 9 ? 1 : 0) - f.burn) * ease(dt, 3);
@@ -1164,7 +1181,13 @@ export class Combat {
     if (G) {
       land = G(pos.x, pos.z);
       if (!e.route) {
-        if (this.now >= e.landAt || e.landAt > this.now + 0.2) { e.landAt = this.now + 0.1; e.landOn = Math.max(G(pos.x + vel.x * 2.5, pos.z + vel.z * 2.5), G(pos.x + vel.x * 5, pos.z + vel.z * 5), this.archNear?.(pos.x, pos.z) ?? 0); }          // (an arch of the gorge: over it)
+        if (this.now >= e.landAt || e.landAt > this.now + 0.2) {          // (ten times a second: the land ahead, more closely where there is any: cover.js. And an arch of the gorge: over it)
+          e.landAt = this.now + 0.1;
+          const near = land > 0 || e.landOn > 0 || pos.y < 260;
+          if (near) rockCheck(G, e, k.brain !== 'dogfight' ? 200 : e.low != null ? Math.min(e.low, 110) : e.mv === 'deck' ? 70 : 140);
+          else { e.landOn = Math.max(0, G(pos.x + vel.x * 2.5, pos.z + vel.z * 2.5), G(pos.x + vel.x * 5, pos.z + vel.z * 5)); seaCheck(e); }
+          if (this.archNear) e.landOn = Math.max(e.landOn, this.archNear(pos.x, pos.z));
+        }
         if (e.landOn > land) land = e.landOn;
       } else if (land < 0) land = 0;
     }
@@ -1181,6 +1204,13 @@ export class Combat {
     cx = cx / l + ax; cy = cy / l + ay; cz = cz / l + az;
     if (ax !== 0 || ay !== 0 || az !== 0) { l = Math.sqrt(cx * cx + cy * cy + cz * cz) || 1; cx /= l; cy /= l; cz /= l; }
     const dx = fwd.x, dy = fwd.y, dz = fwd.z;          // (the way it points now)
+    // rock in front of it: up at least as steeply as clears it, pulling as hard as it can; and round it where that is too steep (cover.js)
+    if (G && !e.route && e.climb > -2) {
+      if (e.aside !== 0) { const x = cx; cx -= cz * e.aside; cz += x * e.aside; }
+      const flat = Math.sqrt(cx * cx + cz * cz);
+      if (cy < e.climb * flat) { cy = e.climb * flat; if (dy < e.climb * 0.8 && e.climb > 0) rate *= 1.7; }
+      l = Math.sqrt(cx * cx + cy * cy + cz * cz) || 1; cx /= l; cy /= l; cz /= l;
+    }
     // Roll, then pull. The bank it needs is the bank for the turn it wants: the one a real aircraft holds for its
     // speed and that rate of turn (softened, so a gentle weave is a gentle lean), no further and no quicker than
     // its kind can roll. Until its wings have come round to that bank it can pull only part of its turn, so coming
@@ -1218,8 +1248,8 @@ export class Combat {
     fwd.x = fx; fwd.y = fy; fwd.z = fz; vel.x = fx * v; vel.y = fy * v; vel.z = fz * v;
     pos.x += vel.x * dt; pos.y += vel.y * dt; pos.z += vel.z * dt;
     if (e.route) keepIn(this, e);
-    else if (land > 0) { const here = G(pos.x, pos.z) + 60; if (pos.y < here) pos.y = here; }       // never into a hillside
-    else if (e.friend && pos.y < 60) { pos.y = 60; if (fwd.y < 0) { fwd.y = 0; fwd.normalize(); } }      // (nor a friend into the sea)
+    else if (land > 0) { const here = G(pos.x, pos.z) + 60; if (pos.y < here) pos.y = Math.max(here - 48, Math.min(here, pos.y + 240 * dt)); }       // never into a hillside (carried up over it, not thrown)
+    else if (pos.y < (e.friend ? 60 : 30)) { pos.y = Math.min(e.friend ? 60 : 30, pos.y + 240 * dt); if (fwd.y < 0) { fwd.y = 0; fwd.normalize(); } }      // (nor anybody into the sea)
     // its attitude: along fwd, its wings banked about that, and the nose up by aoa (attitude(), written out as well)
     let rx = -fwd.z, rz = fwd.x; l = Math.sqrt(rx * rx + rz * rz);
     if (l < 1e-3) { rx = e.right.x; rz = e.right.z; l = Math.sqrt(rx * rx + rz * rz) || 1; }
@@ -1305,7 +1335,7 @@ export class Combat {
   _score(e) {
     _a.subVectors(e.pos, this.player.pos);
     const d = _a.length();
-    return Math.acos(clamp(_a.dot(this.player.fwd) / Math.max(d, 1), -1, 1)) + d / 30000 + (e.ship ? 10 : 0) + (e.mood === 'home' ? 1.2 : 0) - (e.k.jam && this.jammer ? 0.6 : 0);      // (any jet before any ship; and a jammer a good deal before those it hides)
+    return Math.acos(clamp(_a.dot(this.player.fwd) / Math.max(d, 1), -1, 1)) + d / 30000 + (e.ship ? 10 : 0) + (e.mood === 'home' ? 1.2 : 0) - (e.k.jam && this.jammer ? 0.6 : 0) - (this.help.e === e ? 0.35 : 0);      // (any jet before any ship; and a jammer a good deal before those it hides; one a friend has called about a little sooner)
   }
   // Where a lock looks: the thing itself, or for a ground target a point a little above it (the slope it stands on
   // must not hide it from a jet that can plainly see it).
@@ -2060,9 +2090,9 @@ export class Combat {
   // One round from a ship's or a bomber's guns: a tracer aimed ahead of the player, never quite true.
   // (M: who it is fired at: the player unless said; a friend, when the guns have one in range and not the player)
   _foeRound(from, k, M = this.player) {
-    const P = M, d = _x.subVectors(P.pos, from).length();
+    const P = M, d = _x.subVectors(P.pos, from).length(), wide = M === this.player ? gunsWide(this, k, d) : k.gunSpread;          // (gunfire.js: walked on to him, and no more than he can bear)
     _x.addScaledVector(P.vel, d / k.gunSpeed).normalize();
-    _x.x += rnd(k.gunSpread); _x.y += rnd(k.gunSpread); _x.z += rnd(k.gunSpread);
+    _x.x += rnd(wide); _x.y += rnd(wide); _x.z += rnd(wide);
     const t = this.tracers.fire(from, _x.normalize().multiplyScalar(k.gunSpeed), k.gunRange / k.gunSpeed * 1.3);
     if (t) { t.foe = true; t.dmg = k.gunHit; }
     if (this.now >= this.foeGunT) { this.foeGunT = this.now + 0.5; this.emit('foeGun', from); }       // (for the sound: twice a second at most)
@@ -2531,6 +2561,7 @@ export class Combat {
     this.cruiser.update(dt); this.submarine.update(dt); this.hideout.update(dt); this.station.update(dt); this.carrier.update(dt); this.breakers.update(dt);          // foes: end foes
     this.radars = radars; this.moving = moving;
     this.friendsUp = this.friendsAlive;
+    if (this.friendsUp > 0 || this.help.f) helpStep(this, dt);
     jamStep(this, dt); pairStep(this, dt); turnsStep(this, dt); apart(this);
     for (let i = 0; i < count; i++) { const e = E[i]; if (e.alive) this._enemy(e, dt); else if (e.fall > 0) this._falling(e, dt); else if (e.sink > 0) { if (e.site) this._burning(e, dt); else this._sinking(e, dt); } }
     this._threatStep(dt);

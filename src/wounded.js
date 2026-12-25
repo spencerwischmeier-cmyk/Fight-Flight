@@ -19,7 +19,7 @@ export const HURT = [{ turn: 1, speed: 1, shake: 0 }, { turn: 0.92, speed: 0.97,
 // What they make up their minds to, by level (shares; the rest fight on), and how many may come to cover one who runs.
 export const MIND = { easy: { home: 0.6, spite: 0, cover: 1 }, normal: { home: 0.5, spite: 0.14, cover: 1 }, hard: { home: 0.42, spite: 0.24, cover: 2 } };
 export const AWAY = 6500;          // he is gone when he is this far from the player (m), or after a minute at more than half of it
-export const RAM = { near: 24, blind: 430, secs: 13, hit: 1 };          // a ram: how close is a hit (m), from where he flies on straight (m), how long he tries, and what it does (missile hits)
+export const RAM = { told: 2.7, near: 24, blind: 430, secs: 13, hit: 1 };          // a ram: how close is a hit (m), from where he flies on straight (m), how long he tries, and what it does (missile hits); told: the least seconds between his saying so and the hit, even nose to nose
 const _d = new THREE.Vector3();
 const out = { rate: 1, want: 300 };
 
@@ -33,7 +33,7 @@ export function wounds(C, e) {
   const M = MIND[C.level.id] ?? MIND.normal, r = Math.random();
   let running = 0, ramming = 0;
   for (const o of C.enemies) if (o.alive && o !== e) { if (o.mood === 'home') running++; if (o.mood === 'spite') ramming++; }
-  if (r < M.spite) { if (!ramming && !C.player.dead && e.dist < 5000 && e.dist > 700) spite(C, e); }
+  if (r < M.spite) { if (!ramming && !C.player.dead && e.dist < 5000 && e.dist > RAM.told * (360 + C.player.speed)) spite(C, e); }
   else if (r < M.spite + M.home && e.leaves && running < 2) goHome(C, e);
 }
 
@@ -89,7 +89,7 @@ export function spite(C, e) {
 export function rams(C, e, dt, toP, dist, goal) {
   const P = C.player, along = toP.dot(e.fwd), t = e.moodT += dt;
   if (dist < RAM.near && !P.dead && P.invuln <= 0) {
-    C.hitFrom.copy(toP).multiplyScalar(-1 / Math.max(dist, 1)); C.restAt = C.now + C.fair.rest;          // (after a hit nobody launches for a while, as ever)
+    C.hitFrom.copy(toP).multiplyScalar(-1 / Math.max(dist, 1)); C.restAt = C.now + C.fair.rest; C.clearAt = Math.max(C.clearAt, C.now + C.fair.gap); if (C.threat) { C.threat = null; C.emit('threat', null, 'hit'); }          // (after a hit nobody launches or arrives for a while, as after a missile's)
     C._hurt(HIT * C.level.hit * RAM.hit * (C.up?.hit ?? 1));
     C._kill(e, 'ram'); return 0;
   }

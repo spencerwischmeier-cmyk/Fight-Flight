@@ -236,6 +236,7 @@ function fly(m, dice) {
   if (process.env.PARTS) console.log(`     ${r.won ? 'won' : 'lost'} ${s.total} parts begun ${begun.join(' ')} end ${clock(r.time)}, down ${r.losses}, ${r.kills} jets, ${r.parts} parts, by friends ${r.friendParts}, seen ${r.seen}, wrecked ${r.wrecked}, damage ${JSON.stringify(why)}`);
   return { won: r.won, total: s.total, time: r.time, losses: r.losses, damage: r.damage, rank: r.won ? rank(m, s.total, true, false, r.level) : null };
 }
+if (process.env.FAIR) { await (await import('./fairwatch.mjs')).audit({ game, combat, flight, fly, pilot, inp, levels, flights, only, setSkill: k => { skill = SKILLS[k]; }, stick: () => skill.stick, list: [...MISSIONS, ...EXTRAS, ...DUELS], tag: process.env.TAG ?? 'all', seed }); process.exit(0); }          // (the fairness audit: tools/fairwatch.mjs)
 if (/^daily/.test(only?.[0] ?? '')) {
   // the daily sortie: so many days from 25 December 2026, each skill once a day
   const { dailyFor, dayKey } = await import('../src/mission-daily.js'), days = +(only[0].split(':')[1] ?? 14), first = +(only[0].split(':')[2] ?? 0), got = {};       // (daily:1:3 is one day, the fourth)
