@@ -72,7 +72,7 @@ const SILENT = [new Float32Array(BLOCK), new Float32Array(BLOCK)];
 class Node_ {
   constructor(ctx) { this.ctx = ctx; this.in = []; this.frame = -1; this.out = [new Float32Array(BLOCK), new Float32Array(BLOCK)]; this.sum = [new Float32Array(BLOCK), new Float32Array(BLOCK)]; ctx.made++; if (ctx.desk) this.keep = true; }
   connect(to) { (to instanceof Param ? to.mods : to.in).push(this); this.to = (this.to ?? []).concat(to); return to; }
-  disconnect() { for (const to of this.to ?? []) { const l = to instanceof Param ? to.mods : to.in, i = l.indexOf(this); if (i >= 0) l.splice(i, 1); } this.to = []; }
+  disconnect(only) { for (const to of this.to ?? []) { if (only && to !== only) continue; const l = to instanceof Param ? to.mods : to.in, i = l.indexOf(this); if (i >= 0) l.splice(i, 1); } this.to = only ? this.to.filter(to => to !== only) : []; }
   gather(frame) {
     const [L, R] = this.sum; let any = false;
     for (const n of this.in) { const o = n.pull(frame); if (o === SILENT) continue; if (!any) { any = true; L.set(o[0]); R.set(o[1]); continue; } const a = o[0], b = o[1]; for (let i = 0; i < BLOCK; i++) { L[i] += a[i]; R[i] += b[i]; } }
@@ -132,11 +132,11 @@ class Panner extends Node_ {
   }
 }
 class Delay extends Node_ {      // (a whole number of samples: near enough)
-  constructor(c) { super(c); this.delayTime = new Param(c, 0); this.buf = [new Float32Array(8192), new Float32Array(8192)]; this.w = 0; }
+  constructor(c, longest = 1) { super(c); this.delayTime = new Param(c, 0); let n = 8192; while (n < longest * RATE + BLOCK) n *= 2; this.buf = [new Float32Array(n), new Float32Array(n)]; this.w = 0; }
   run(f, t) {
-    const s = this.gather(f); if (s === SILENT) { if (!this.tail) return SILENT; this.tail--; } else this.tail = 64;
-    const n = Math.round(this.delayTime.now(t) * RATE);
-    for (let i = 0; i < BLOCK; i++, this.w = (this.w + 1) & 8191) for (const c of [0, 1]) { this.buf[c][this.w] = s[c][i]; this.out[c][i] = this.buf[c][(this.w - n + 8192) & 8191]; }
+    const s = this.gather(f); if (s === SILENT) { if (!this.tail) return SILENT; this.tail--; } else this.tail = this.buf[0].length / BLOCK;
+    const n = Math.round(this.delayTime.now(t) * RATE), M = this.buf[0].length - 1;
+    for (let i = 0; i < BLOCK; i++, this.w = (this.w + 1) & M) for (const c of [0, 1]) { this.buf[c][this.w] = s[c][i]; this.out[c][i] = this.buf[c][(this.w - n + M + 1) & M]; }
     return this.out;
   }
 }
@@ -230,7 +230,7 @@ export class Chip {
   get currentTime() { return this.frame * BLOCK / RATE; }
   createGain() { return new Gain(this); } createBiquadFilter() { return new Biquad(this); } createWaveShaper() { return new Shaper(this); }
   createDynamicsCompressor() { return new Comp(this); } createStereoPanner() { return new Panner(this); } createBufferSource() { return new Source(this); }
-  createDelay() { return new Delay(this); }
+  createDelay(longest) { return new Delay(this, longest); }
   createOscillator() { return new Osc(this); } createMediaElementSource(el) { return new Element_(this, el); }
   createBuffer(ch, n, rate) { const d = Array.from({ length: ch }, () => new Float32Array(n)); return { duration: n / rate, length: n, sampleRate: rate, numberOfChannels: ch, getChannelData: c => d[c] }; }
   decodeAudioData(b, ok) { const d = decodeBytes(b); ok?.(d); return Promise.resolve(d); }

@@ -5,13 +5,14 @@
 // Every recording is looked for by name in src/sounds.js: one that is not there yet gives way to its stand-in, or to nothing (docs/SOUND.md, "Places").
 import { game } from './game.js';
 import { SFX } from './sounds.js';
+import * as CREW from './base-crew.js';
 
 const WORLD = 65536, near = d => d - WORLD * Math.floor((d + WORLD / 2) / WORLD), clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 export const REACH = 2400;                 // metres from the middle of the place within which it is listened to
 const GROUND = 26;                         // metres a second of the ear's own way at which a place begins to be lost in the wind (it is gone at five times that)
 
 // Standing sounds: what, its stand-in ([name, how much of it, pitch]), where, how far off it is gone (metres), how loud, pitch.
-// On the field `of` is a kind of thing in scenery.base.parts (the nearest one is heard), `up` metres above the ground.
+// On the field `of` is a kind of thing in scenery.base.parts (the nearest one is heard), `up` metres above the ground; `uv` a spot in the field's own metres.
 // On the ship `at` is in her own space: starboard, up, astern. `all`: everywhere on the place, from no side.
 export const FIELD = [
   { name: 'fieldDay', all: true, when: 'day', gone: 1500, loud: 1 },
@@ -19,7 +20,11 @@ export const FIELD = [
   { name: 'shedLoop', or: ['hangarLoop', 1.6, 1], of: 'hangar', up: 5, gone: 420, loud: 1 },
   { name: 'generatorLoop', of: 'hut', up: 1.5, gone: 520, loud: 1 },
   { name: 'pumpLoop', of: 'tank', up: 1.5, gone: 380, loud: 0.8 },
+  { name: 'generatorLoop', uv: [71, -113], up: 1, gone: 300, loud: 0.8, rate: 1.16 },         // (the two start carts among the parked aircraft)
+  { name: 'generatorLoop', uv: [-204, -130], up: 1, gone: 300, loud: 0.8, rate: 1.09 },
 ];
+// What drives there (base-crew.js, DRIVING: the same path at the same time of the world, so the sound sits on the vehicle): what each sounds like.
+const DRIVES = { bowser: ['truckLoop', 1, 0.96], pickup: ['tugLoop', 0.8, 1.12], van: ['tugLoop', 0.8, 1.22] };
 export const SHIP = [
   { name: 'deckWind', or: ['coldWind', 0.36, 1.06], all: true, gone: 420, loud: 1 },
   { name: 'islandLoop', or: ['hangarLoop', 1, 0.9], at: [26, 30, 30], gone: 360, loud: 1 },
@@ -27,7 +32,6 @@ export const SHIP = [
   { name: 'tugLoop', at: [22, 20, 60], gone: 220, loud: 0.8 },
 ];
 // Now and then, one at a time: what, its stand-in, where, how far it carries (`ref`, as in play), how loud, how often against its fellows.
-// `calm`: not in the middle of a launch or with the wheels just down.
 export const FIELD_NOW = [
   { name: 'tannoy', of: 'tower', up: 14, ref: 420, loud: 1, share: 2 },
   { name: 'crewShout', of: 'hangar', up: 2, ref: 160, loud: 1, share: 3 },
@@ -35,6 +39,7 @@ export const FIELD_NOW = [
   { name: 'truckBy', of: 'tank', up: 1, ref: 200, loud: 1, share: 2 },
   { name: 'flagRope', of: 'tower', up: 8, ref: 130, loud: 0.8, share: 2 },
   { name: 'farJet', or: ['flybyHeavy', 0.5, 0.8], far: 1500, up: 500, ref: 600, loud: 1, share: 1 },
+  { name: 'gullsNear', uv: [-392, 62], up: 6, ref: 160, loud: 1, share: 1 },                  // (the flock on the grass at the sea end)
 ];
 export const SHIP_NOW = [
   { name: 'deckTannoy', at: [26, 34, 20], ref: 260, loud: 1, share: 2 },
@@ -42,11 +47,15 @@ export const SHIP_NOW = [
   { name: 'chainDrag', or: ['deckClunk', 0.3, 1.25], at: [20, 20, 70], ref: 120, loud: 1, share: 3 },
   { name: 'gullsNear', or: ['gulls', 1, 1], at: [-30, 30, 150], ref: 260, loud: 1, share: 1 },
 ];
-// What answers something that happens: [what, its stand-in, seconds after, where (as above)].
+// Whatever has words in it (and the ship's own long horn) waits until the radio is silent, or is left out: two voices at once are none.
+const WAITS = { tannoy: 3, deckTannoy: 3, tannoyGo: 0.6, tannoyHome: 7, shipHorn: 7 };       // (seconds it can wait)
+// What answers something that happens: [what, its stand-in, seconds after, where (as above)]. In the last: `cut`: only so many seconds of it;
+// `slow`: not before the jet is down to that speed (metres a second).
 export const ANSWERS = {
-  field: { start: [['tannoyGo', null, 0.2, { of: 'tower', up: 14, ref: 520 }]], home: [['tannoyHome', null, 2.4, { of: 'tower', up: 14, ref: 520 }], ['crewCheer', null, 4.6, { of: 'hangar', up: 2, ref: 260 }]] },
+  field: { start: [['tannoyGo', null, 0.2, { of: 'tower', up: 14, ref: 520 }]], home: [['tannoyHome', null, 2.4, { of: 'tower', up: 14, ref: 520 }], ['crewCheer', null, 3.2, { of: 'hangar', up: 2, ref: 260, slow: 14 }]] },
   ship: {
-    hooked: [['deckShout', null, 0.5, { at: [4, 20.5, -40], ref: 160 }]],                       // (the shuttle has the nose leg: the crew call it)
+    // (the shuttle has the nose leg: the crew call it, and two short blasts of the horn warn the deck before his burner lights, 1.15 s after it: CAT in deck.js)
+    hooked: [['deckShout', null, 0.05, { at: [4, 20.5, -40], ref: 160 }], ['deckHorn', null, 0.5, { at: [26, 40, 20], ref: 260, cut: 0.34 }], ['deckHorn', null, 0.98, { at: [26, 40, 20], ref: 260, cut: 0.42 }]],
     shot: [['catSteam', null, 1.9, { at: [9, 19.5, -120], ref: 260 }]],                         // (the piston stops in its water, and steam comes up through the slot)
     wire: [['wireBack', ['deckClunk', 0.5, 0.8], 3.2, { at: [-8, 19.5, 84], ref: 200 }]],       // (the wire lets go and is hauled in along the deck)
     home: [['deckCheer', null, 2.2, { at: [14, 20.5, 20], ref: 220 }], ['shipHorn', null, 4.5, { at: [26, 50, 30], ref: 700 }]],
@@ -61,6 +70,7 @@ export class Places {
     this.voices = new Map();                 // name -> { L, src } while a place is near
     this.sources = [];                       // what others have set here to be heard: from()
     this.todo = []; this.p = { x: 0, y: 0, z: 0 }; this.mid = { x: 0, y: 0, z: 0 }; this.was = { x: 0, y: 0, z: 0, at: -1 }; this.still = 0; this.filming = false; this.mine = false;
+    this.rides = null; this.spot = { u: 0, v: 0, h: 0 }; this.back = null; this.hot = 0;
   }
 
   // For whoever builds something that hums and moves: `const s = game.sound.places.from('truckLoop', pos, { gone: 300, loud: 1, rate: 1 })`.
@@ -80,7 +90,8 @@ export class Places {
     else if (q.at) {
       const e = H.ship?.body?.elements; if (!e) return false;
       const [x, y, z] = q.at; p.x = e[0] * x + e[4] * y + e[8] * z + e[12]; p.y = e[1] * x + e[5] * y + e[9] * z + e[13]; p.z = e[2] * x + e[6] * y + e[10] * z + e[14];
-    } else {
+    } else if (q.uv) { const B = H.base; if (!B) return false; const c = Math.cos(B.heading), n = Math.sin(B.heading), [u, v] = q.uv; p.x = B.x + c * u - n * v; p.z = B.z + n * u + c * v; p.y = this.mid.y + q.up; }
+    else {
       let best = null, d = 1e12;
       if (H.base?.parts) for (const t of H.base.parts) if (t.kind === q.of) { const dx = near(t.x - E.x), dz = near(t.z - E.z), r = dx * dx + dz * dz; if (r < d) { d = r; best = t; } }
       if (!best) return false;
@@ -119,7 +130,11 @@ export class Places {
     const a = this.a, t = a.clock;
     if (s.film && !this.filming && this.here && game.takeoff?.on) this.tell('start');
     if (this.here || this.lookAt > t - 1) this.filming = !!s.film && !!this.here;
-    if (this.todo.length) for (let i = this.todo.length - 1; i >= 0; i--) if (t >= this.todo[i].at) { const w = this.todo[i]; this.todo.splice(i, 1); this._shot({ ...w.q, name: w.name, or: w.or, loud: 1 }, 1); }
+    if (this.todo.length) for (let i = this.todo.length - 1; i >= 0; i--) if (t >= this.todo[i].at) {
+      const w = this.todo[i], late = t - w.at; if (late < (WAITS[w.name] ?? 0) && a.radio.cur) continue;
+      if (w.q.slow && s.flight.speed > w.q.slow) { if (late > 40) this.todo.splice(i, 1); continue; }
+      this.todo.splice(i, 1); if (!(WAITS[w.name] && a.radio.cur)) this._shot({ ...w.q, name: w.name, or: w.or, loud: 1 }, 1);
+    }
     if (t < this.lookAt) return;
     this.lookAt = t + 0.1;
     // (how fast the ear itself goes: a camera standing by the runway hears the field while the jet tears past it. A cut of the film is no speed)
@@ -127,15 +142,18 @@ export class Places {
     w.x = E.x; w.y = E.y; w.z = E.z; w.at = t;
     if (v < 900) this.still += (clamp(1.25 - v / (GROUND * 5), 0, 1) - this.still) * 0.25;
     const H = this.here = this._find(s, E), on = s.started && a.level.effects ? 1 : 0;
+    this._echo(s, E, gap);
     if (!H && !this.sources.length) { this._leave(t); return; }
     const W = s.scenery, dark = (W?.sky === 'night' || W?.sky === 'dusk') ? 'night' : 'day', rain = clamp(W?.rain ?? 0, 0, 1), k = on * this.still * (a.seated ? 0.7 : 1);
     if (H) for (const q of H.kind === 'ship' ? SHIP : FIELD) this._stand(q, q.when && q.when !== dark ? 0 : k * (q.all && H.kind === 'field' ? 1 - 0.8 * rain : 1), E);
+    if (H?.kind === 'field') this._drive(k, E);
     for (const q of this.sources) this._stand(q, k, E);
     this._leave(t);
     // now and then something happens, when one is close and slow enough to hear it
     if (H && t >= this.nextAt) {
       this.nextAt = t + 2.5 + Math.random() * 5;
       const close = k > 0.5 && Math.hypot(near(this.mid.x - E.x), near(this.mid.z - E.z)) < 1100 && E.y - this.mid.y < 260;
+      if (close && this.next && WAITS[this.next.name] && a.radio.cur) { this.nextAt = t + 1; return; }      // (somebody is on the radio: in a moment)
       if (close && this.next) this._shot(this.next, k);
       this.next = close ? this._pick(H.kind === 'ship' ? SHIP_NOW : FIELD_NOW) : null;      // (chosen one ahead, so that it is ready)
     }
@@ -150,7 +168,48 @@ export class Places {
   _shot(q, k) {
     const n = real(q), a = this.a; if (!n || !this.here || !this._where(q, a.ear)) return;
     const or = n === q.name ? null : q.or;
-    this.mine = true; a.play(n, { pos: this.p, gain: (q.loud ?? 1) * k * (or ? or[1] : 1), ref: q.ref ?? 200, rate: or?.[2] ?? 1, vary: or ? 0.12 : 0.03 }); this.mine = false;
+    if (a.radio.cur) k *= 0.6;                                   // (nothing out there comes between him and the radio)
+    this.mine = true; const r = a.play(n, { pos: this.p, gain: (q.loud ?? 1) * k * (or ? or[1] : 1), ref: q.ref ?? 200, rate: or?.[2] ?? 1, vary: or ? 0.12 : 0.03 }); this.mine = false;
+    if (q.cut && r?.gain) { const t = a.ctx.currentTime + q.cut; r.gain.gain.setTargetAtTime(0, t, 0.025); try { r.src.stop(t + 0.25); } catch (e) { /* not begun yet: it is heard whole */ } }
+  }
+
+  // The lorries and the aircraft that taxies, where they are at this moment.
+  _drive(k, E) {
+    const B = this.here.base, L = this.rides ??= [
+      ...(CREW.pathOf ? CREW.DRIVING.filter(d => d[3] && DRIVES[d[0]]).map(([what, speed, from, corners]) => ({ name: DRIVES[what][0], gone: 240, loud: DRIVES[what][1], rate: DRIVES[what][2], pos: { x: 0, y: 0, z: 0 }, speed, from, path: CREW.pathOf(corners, 9) })) : []),
+      ...(CREW.taxi ? [{ name: '', gone: 330, loud: 1, rate: 0.8, pos: { x: 0, y: 0, z: 0 }, taxi: true }] : [])];
+    const c = Math.cos(B.heading), n = Math.sin(B.heading), t = game.time ?? 0, O = this.spot;
+    for (const q of L) {
+      if (q.taxi) { q.name = this.a.loops?.outside?.name ?? ''; CREW.taxi(t, O); } else q.path.at(q.from + q.speed * t, O);      // (it borrows the player's own engine, which is held ready anyway, at an idle's pitch)
+      q.pos.x = B.x + c * O.u - n * O.v; q.pos.z = B.z + n * O.u + c * O.v; q.pos.y = this.mid.y + 1.5; this._stand(q, k * (q.taxi ? TAXI : 1), E);
+    }
+  }
+
+  // The jet's own roar thrown back by the sheds: later by the way there and back (a second, from the runway), dull, from their side. It is heard
+  // as the burner lights, as it goes out and as the jet goes over. Five sound nodes, there only while a hot engine is near the sheds.
+  _echo(s, E, gap) {
+    const a = this.a, c = a.ctx, f = s.flight, H = this.here; let X = this.back, level = 0, late = 0, side = 0;
+    this.hot = Math.max(f.spool ?? f.boost ?? 0, this.hot - clamp(gap, 0, 0.5) * 0.4);
+    if (H?.kind === 'field' && a.color?.all && c?.createDelay && c.createStereoPanner && !a.seated && a.level.effects && s.started && !s.dead) {
+      let best = null, d = 1e12; for (const t of H.base.parts) if (t.kind === 'hangar') { const r = Math.hypot(near(t.x - f.pos.x), near(t.z - f.pos.z)); if (r < d) { d = r; best = t; } }
+      if (best) {
+        const x = near(best.x - E.x), z = near(best.z - E.z), y = best.y - E.y, on = Math.hypot(x, y, z), way = Math.hypot(d, best.y - f.pos.y) + on, more = way - Math.hypot(near(f.pos.x - E.x), f.pos.y - E.y, near(f.pos.z - E.z));
+        late = clamp(more / 340, 0.04, 2.4); const hot = Math.max(this.hot, 0.35); level = ECHO * hot * hot * clamp(1.25 - way / 1500, 0, 1) / (1 + way / 500); side = clamp((x * E.rx + y * E.ry + z * E.rz) / Math.max(on, 14), -1, 1) * 0.8;
+      }
+    }
+    if (!X) {
+      if (level < 0.02) return;
+      X = this.back = { in: a._gain(1), d: c.createDelay(2.5), cut: a._filter('lowpass', 1900, 0.4), out: a._gain(0), side: c.createStereoPanner(), late, quiet: 0 };
+      X.in.channelCount = 1; X.in.channelCountMode = 'explicit'; X.d.delayTime.value = late;
+      a.color.all.connect(X.in); X.in.connect(X.d); X.d.connect(X.cut); X.cut.connect(X.out); X.out.connect(X.side); X.side.connect(a.bus.engine);
+    }
+    const t = c.currentTime;
+    if (level < 0.005) { X.out.gain.setTargetAtTime(0, t, 0.15); if ((X.quiet += gap) > 1.5) { try { a.color.all.disconnect(X.in); } catch (e) { /* gone already */ } for (const k of ['in', 'd', 'cut', 'out', 'side']) X[k].disconnect(); this.back = null; } return; }
+    X.quiet = 0;
+    // (another camera: silent for a moment, and on from there; what glides between two places would whistle)
+    if (Math.abs(late - X.late) > 0.2) { X.late = late; X.cutting = true; X.out.gain.setTargetAtTime(0, t, 0.015); return; }
+    if (X.cutting) { X.cutting = false; X.d.delayTime.cancelScheduledValues(t); X.d.delayTime.setValueAtTime(late, t); } else X.d.delayTime.setTargetAtTime(late, t, 0.1);
+    X.late = late; X.out.gain.setTargetAtTime(level, t, 0.06); X.side.pan.setTargetAtTime(side, t, 0.1);
   }
 
   // One standing sound, looked at ten times a second.
@@ -186,5 +245,6 @@ export class Places {
   // the flight is over, or another begins
   clear() { this.todo.length = 0; this.nextAt = this.a.clock + 2; this.filming = false; }
 }
+const ECHO = 1.2, TAXI = 0.4;                // how loud the sheds throw it back; how loud the aircraft that taxies
 // the recordings against each other, as they are heard here (over the gain in sounds.js)
-const PLACE = { hangarLoop: 1, coldWind: 1, sprayLoop: 1, deckWind: 0.55, islandLoop: 0.5, bowWash: 0.55, tugLoop: 0.6, fieldDay: 2, fieldDusk: 2, shedLoop: 1.8, generatorLoop: 1.6, pumpLoop: 1.3 };
+const PLACE = { hangarLoop: 1, coldWind: 1, sprayLoop: 1, deckWind: 0.38, islandLoop: 0.45, bowWash: 0.6, tugLoop: 0.6, truckLoop: 1, fieldDay: 0.75, fieldDusk: 1.05, shedLoop: 1.4, generatorLoop: 0.95, pumpLoop: 1.2 };

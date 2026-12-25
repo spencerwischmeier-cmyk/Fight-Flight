@@ -111,7 +111,7 @@ function place(T, i, u, v, yaw, look, to, up) {
 }
 
 // ---- paths: a ring of corners with rounded ones; where one is after `s` metres
-function pathOf(pts, r) {
+export function pathOf(pts, r) {
   const n = pts.length, bits = []; let all = 0;
   const add = b => { b.from = all; all += b.l; bits.push(b); };
   for (let i = 0; i < n; i++) {
