@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { game, on, emit } from './game.js';
 import { SEEN_DEPTH, buildIslands, shadeIsland, heightAt, landBetween, nearestCopy, findBase, levelPad, findHeadland } from './island-shape.js';
 import { SKIES, duskFrom } from './sky.js';
+import { skyFade } from './sky-fade.js';
 import { makeSkyClouds } from './sky-clouds.js';
 import { Storm } from './storm.js';
 import { TOWNS, PAD, SEGS, FAR, COUNTRY_GLSL, frameOf, spotOf, roadSegments, buildTown, townLamps } from './town.js';
@@ -734,7 +735,7 @@ export function install() {
     if (!skies[name]) return false;
     home = name;
     game.store?.set?.(HOME_KEY, name);
-    if (!game.started || game.mode === 'free') setSky(home);     // on the title screen and in free flight it shows at once
+    if (!game.started || game.mode === 'free') { if (home !== sky) skyFade(); setSky(home); }     // on the title screen and in free flight it shows at once
     else prepareSky(home);                                // a mission keeps its own sky; this one is ready for afterwards
     emit('sky:home', name);
     return true;
@@ -753,7 +754,7 @@ export function install() {
     heightAt: ground,                                     // metres of ground above the sea at (x, z); 0 over water
     landBetween: (p, q) => landBetween(islands, p, q),     // is there land in the way between two points?
     setWeather(name) { return setSky(name); },            // (the weather comes with the sky)
-    setSky,                                               // 'dusk' | 'dawn' | 'noon' | 'overcast' | 'night' | 'storm'; false if unknown
+    setSky(name) { if (skies[name] && name !== sky && game.photo?.on) skyFade(); return setSky(name); },      // 'dusk' | 'dawn' | 'mist' | 'noon' | 'overcast' | 'night' | 'storm' | 'rainbow'; false if unknown
     get sky() { return sky; },
     setHomeSky,                                           // the sky for free flight and the title screen; kept on the device
     get homeSky() { return home; },

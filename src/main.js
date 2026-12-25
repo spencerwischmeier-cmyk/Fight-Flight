@@ -162,6 +162,7 @@ function draw() {
   post.render(world.hdr, simTime);
   frameNo++;
 }
+game.draw = draw;                             // (sky-fade.js: one more frame of what is on screen, to melt from)
 const DEPTH_ONLY = [0x8D00];                  // gl.DEPTH_ATTACHMENT
 // The order solid things are drawn in: the aircraft and all that hides what is behind it; then the sky and sea, which
 // are only worked out where nothing has been drawn; then what is counted as solid but laid over the sea (the islands'
