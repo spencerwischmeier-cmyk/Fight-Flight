@@ -87,7 +87,7 @@ export function install() {
   on('end', () => { career?.days(); progress.end(); hidePlate(); handBack(); showCard(); });
   // (what went down: the enemy itself comes as the third detail once the fight sends it; until then the fight's note of its last kill)
   // (a friendly aircraft's kill is sent with 'friend' as how: it is the friend's, so it pays nothing and is not on the record)
-  on('kill', (left, how, enemy) => { if (how !== 'friend') progress.kill(left, how, enemy?.kind ?? game.combat?.lastKill?.kind); });
+  on('kill', (left, how, enemy) => { if (how !== 'friend' && game.mode !== 'school') progress.kill(left, how, enemy?.kind ?? game.combat?.lastKill?.kind); });
   on('hit', damage => progress.hit(damage));
   on('respawn', () => progress.respawn());
   on('wave', () => progress.wave());
