@@ -149,7 +149,7 @@ export const MISSIONS = [
         objective: { type: 'protect' },
         groups: [{ n: 2, kind: 'heavy', loose: true, guns: 0.5, run: 25000, side: 0, height: 3000 }, { n: 2, kind: 'fighter', run: 24200, side: 3, height: 3300, hold: 16 }],
         start: { toast: 'Bombers ahead, bound for Harrow', say: 'mHeavy' },
-        tips: [{ at: 6, say: 'm2Start' }, { at: 15, toast: 'Bombers take a lot of hits', say: 'm2Armour' }, { at: 28, toast: 'Tail guns: come at them from the side' }, { at: 40, toast: 'Rockets and the gun work up close' }],
+        tips: [{ at: 6, say: 'm2Start' }, { at: 15, toast: 'Bombers take a lot of hits', say: 'm2Armour' }, { at: 28, toast: 'Tail guns: come from the side' }, { at: 40, toast: 'Rockets and the gun work up close' }],
         done: { toast: 'First wave dealt with', say: 'mRearm' }, rest: 8,
       },
       {

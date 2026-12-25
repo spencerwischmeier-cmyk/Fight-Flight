@@ -52,7 +52,7 @@ export const HARDFROST = {
       to: { ...FARWATCH, y: 90, name: 'Farwatch' },
       at: { x: -631, y: 150, z: 1416, toward: { x: -191, z: 828 } },
       tips: [{ at: 5, toast: 'The two domes: missiles or rockets' }, { at: 30, toast: 'Come at them along the water' }],
-      done: { toast: 'Both domes down. Climb out over the glacier', say: 'm14Out' }, rest: 3,
+      done: { toast: 'Both down. Out over the glacier', say: 'm14Out' }, rest: 3,
     },
     {
       goal: 'Beat Flint and Tinder', plan: 'Out over the glacier, where a pair of aces waits', mood: 'boss',
@@ -60,7 +60,7 @@ export const HARDFROST = {
       to: { x: 1330, y: 1100, z: -2700, name: 'The glacier' },
       at: { x: 1500, y: 900, z: -700, toward: { x: 1330, z: -2700 } },
       groups: [{ n: 2, pair: true, kind: 'ace', at: 2, from: { x: 900, z: -9000 }, height: 2600, hold: 9, toast: 'Two aces, over the ice', say: 'm14Pair' }],
-      tips: [{ at: 16, toast: 'One shows himself, the other comes from the side' }, { at: 34, toast: 'Turn into the one from the side' }],
+      tips: [{ at: 16, toast: 'One shows himself: watch your side' }, { at: 34, toast: 'Turn into the one from the side' }],
       done: { }, rest: 4,
     },
     {
