@@ -2163,7 +2163,7 @@ export class Combat {
     for (let i = 0, n = Math.round(13 * some); i < n; i++) {          // (some fast and brief, some slower and longer)
       const v = 70 + Math.random() * 130;
       _x.set(rnd(1), rnd(1) + 0.15, rnd(1)).normalize().multiplyScalar(v);
-      this._spawn('bit', pos, _x.x, _x.y, _x.z, 0.45 + Math.random() * 0.9, 0.9 * k, 0.4 * k);
+      this._spawn('bit', pos, _x.x, _x.y, _x.z, 0.45 + Math.random() * 0.9, 0.5 * k, 0.25 * k);
     }
     if (!few) for (let i = 0; i < 3; i++) {
       const p = this._spawn('ember', pos, rnd(75), rnd(40) + 38, rnd(75), 1.6 + Math.random() * 1.3, 1.7 * k, 0.7 * k);
@@ -2381,8 +2381,8 @@ export class Combat {
       else if (p.kind === 'glare') { const near = Math.min(1, p.pos.distanceTo(cam) / (size * 2)), k = (1 - t) * (1 - t) * near * near; S.add(p.pos, size, 7 * k, 3.6 * k, 1.2 * k, 0, p.seed, 0); }
       else if (p.kind === 'ember') { const k = 1 - t * t; S.add(p.pos, Math.max(size, p.pos.distanceTo(cam) * 0.0016), 17 * k, 6 * k, 1 * k, 0.2 * k, p.seed + Math.floor(now * 19) * 0.3, 0.6, 0.14); }
       else if (p.kind === 'bit') {
-        const k = 1 - t * t, w = Math.max(size, p.pos.distanceTo(cam) * 0.0034);          // (only the middle third of a glow is bright: this is about a pixel and a half)
-        S.add(p.pos, w, 40 * k, 19 * k, 4.5 * k, 0, p.seed, 0); S.streak(p.vel.x * 0.045, p.vel.y * 0.045, p.vel.z * 0.045);
+        const k = 1 - t * t, w = Math.max(size, p.pos.distanceTo(cam) * 0.0024);          // (only the middle of a glow is bright: this is about a pixel)
+        S.add(p.pos, w, 40 * k, 19 * k, 4.5 * k, 0, p.seed, 0); S.streak(p.vel.x * 0.06, p.vel.y * 0.06, p.vel.z * 0.06);
       }
       else if (p.kind === 'puff') S.add(p.pos, size, 0, 0, 0, 0.3 * Math.min(1, t * 8) * Math.pow(1 - t, 1.2), p.seed, 1, 1);
       else if (p.kind === 'flare') { const k = (1 - t * t) * (0.8 + 0.2 * Math.sin(this.now * 40 + p.seed)); S.add(p.pos, Math.max(size, p.pos.distanceTo(cam) * 0.003), 38 * k, 26 * k, 12 * k, 0, p.seed, 0); }
