@@ -56,12 +56,15 @@ function blade(rows, n, col, top, sharp = 1.25) {
 
 // The whole boat, its fore half first: `cut` in what comes back is how many of its index's numbers are the fore half's,
 // so that the two halves can be drawn from one shape when its back is broken.
-export function buildSubHull(far = false) {
+export function buildSubHull(far = false) { const it = hullSteps(far); let r = it.next(); while (!r.done) r = it.next(); return r.value; }
+// The same in six steps, for building it while somebody flies: no one frame carries it all. What it returns is the shape.
+export function* hullSteps(far = false) {
   const halves = [[], []], n = far ? 8 : 22;
   const put = (P, half, part = 0, glow = 0) => { for (const q of [P].flat()) halves[half].push(tag(q, part, glow)); };
   const cutRow = [SNAP, beamAt(SNAP), at(SNAP, 2), at(SNAP, 3), -4, 2.4], skin = (k, m) => (Math.sin(k / m * Math.PI * 2) > 0.75 ? SLATE : BLACK);
   const rows = [[...HULL.filter(r => r[0] < SNAP), cutRow], [cutRow, ...HULL.filter(r => r[0] > SNAP)]];
-  for (let h = 0; h < 2; h++) put(hull(far ? rows[h].filter((_, k, a) => k === 0 || k === a.length - 1 || k % 2 === h) : rowsOf(rows[h], false, 3), n, skin, far), h);
+  for (let h = 0; h < 2; h++) { if (h) yield; put(hull(far ? rows[h].filter((_, k, a) => k === 0 || k === a.length - 1 || k % 2 === h) : rowsOf(rows[h], false, 3), n, skin, far), h); }
+  yield;
   // where it will break: torn plate and fire, hidden inside until then
   if (!far) for (let h = 0; h < 2; h++) for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2, s = h ? 1 : -1; put(block(Math.cos(a) * 6, -4 + Math.sin(a) * 5 - 1.4, SNAP + s * 1.6, 3.4, 3, 2.6, k % 2 ? EMBER : RUST, 0.8), h, 0, k % 2 ? 2.4 : 0.5); }
 
@@ -86,6 +89,7 @@ export function buildSubHull(far = false) {
       });
     }
   }
+  yield;
   // the tower: raked back like a fin, a slit of cold light near its top, planes that droop, masts, a pale edge worn on its brow
   put(blade(far ? [TOWER[0], TOWER[2], TOWER[4]] : TOWER, far ? 6 : 20, BLACK, SLATE), 0, 3);
   for (const s of [1, -1]) put(panel([2.2, 11.5], -16, [[0, -28.5, -20.5, 0.9], [8.6, -25, -20, 0.4]], SLATE, BLACK, far, s), 0, 3);
@@ -102,12 +106,14 @@ export function buildSubHull(far = false) {
     for (const z of [66]) put(drum(3, deckAt(z) - 0.8, z - 1, 0.9, 0.9, 0.9, WORN, 10), 1);
   }
   for (const s of [1, -1]) put(panel([7, -1.5], -4, [[0, -74, -65, 1.1], [9.5, -70.5, -65.5, 0.4]], BLACK, BLACK, far, s), 0);
+  yield;
   // the stern: two splayed fins that stand out of the water, two below, and the pods with their rings
   for (const s of [1, -1]) {
     put(panel([1.6, 0], 52, [[0, 71, 90, 1.5], [15.5, 82, 92.5, 0.6]], SLATE, BLACK, far, s), 1, 4); put(panel([1.6, -5], -48, [[0, 72, 90, 1.5], [11, 82, 91, 0.6]], BLACK, BLACK, far, s), 1, 4);
     put(hull(far ? [[70, 2.6, 2.6, 2.6, -1.5], [92, 2.2, 2.2, 2.2, -1.5]] : [[68, 2.2, 2.2, 2.2, -1.5], [70, 2.9, 2.9, 2.9, -1.5], [84, 2.8, 2.8, 2.8, -1.5], [92, 2.1, 2.1, 2.1, -1.5]], far ? 6 : 16, SLATE, far, { x: s * 6.6, mouth: 2.5, nozzle: 2.2 }), 1, 4);
     if (!far) put(block(s * 6.6, 0.6, 78, 1.2, 1.8, 9, BLACK, 0.4, WORN, 0.7), 1, 4);
   }
+  yield;
   const g = merge([...halves[0], ...halves[1]]); g.cut = halves[0].reduce((a, P) => a + P.i.length, 0);
   return g;
 }

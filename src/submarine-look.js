@@ -6,7 +6,7 @@ import { withFar } from './effects.js';
 import { fortressMaterial, PART_SLOTS } from './fortress-look.js';
 import { wakeMesh } from './cruiser-look.js';
 import { buildEnemyShape } from './enemy-shapes.js';
-import { PARTS, DOOR0, WELLS, WELL, SUB_LONG, buildSubHull, buildSubPiece, buildShade } from './submarine-shape.js';
+import { PARTS, DOOR0, WELLS, WELL, SUB_LONG, hullSteps, buildSubHull, buildSubPiece, buildShade } from './submarine-shape.js';
 
 const GUNS = PARTS.filter(p => p.kind === 'turret');
 const _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = new THREE.Vector3(), _m = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1), _flat = new THREE.Vector3(1, 0.5, 1), _v = new THREE.Vector3();
@@ -34,7 +34,7 @@ export class SubMeshes {
   }
   *ahead() {
     if (this.built) return;
-    const g = buildSubHull(), half = (from, n) => { const h = new THREE.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(g.index); h.setDrawRange(from, n); h.boundingSphere = g.boundingSphere; return h; };
+    const g = yield* hullSteps(), half = (from, n) => { const h = new THREE.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(g.index); h.setDrawRange(from, n); h.boundingSphere = g.boundingSphere; return h; };
     this.whole.geometry = g; this.fore.geometry = half(0, g.cut); this.aft.geometry = half(g.cut, g.index.count - g.cut);          // (three meshes, one shape in memory)
     yield; this.simple.geometry = buildSubHull(true); this.gun.geometry = buildSubPiece('gun'); this.leaf.geometry = buildSubPiece('leaf');
     this.bird.geometry = buildEnemyShape('winged'); this.built = true;
