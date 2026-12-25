@@ -483,6 +483,8 @@ export function makeReplay(o) {
       sky0 = null;
     },
   });
+  // (anything that goes wrong in it ends the replay, not the game: main.js calls these two every frame)
+  for (const k of ['step', 'run']) { const fn = reel[k]; reel[k] = dt => { try { return fn.call(reel, dt); } catch (e) { console.error('The replay failed:', e); reel.stop('error'); return false; } }; }
   const offer = v => { for (const b of starts) b.hidden = !v; };
   reel.play = () => {
     if (game.started || reel.on || !reel.can) return false;

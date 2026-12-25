@@ -145,6 +145,23 @@ check('leaving gives everything back', ended === 'leave' && !reel.on && combat.o
 tape.clear();
 check('with nothing recorded there is no replay', !reel.can && !reel.start(), `least ${LEAST} s`);
 
+// ---- joined to the game with no page: it starts, and a fault in it ends the replay and nothing else
+{
+  const { makeReplay } = await import('../src/replay.js');
+  globalThis.document = { getElementById: () => null, body: { classList: { add() {}, remove() {} } } };
+  Object.assign(game, { started: true });
+  const R = makeReplay({ game, flight, camera, jet: null, combat, world: { reset: false, width: 844, height: 390 }, sound: { event() {}, play() {} } });
+  game.replay = R; emit('begin', {});
+  for (let i = 0; i < 600; i++) { flight.update(dt, still); combat.update(dt, still, now); now += dt; emit('tick', dt); }
+  check('not while still flying', !R.play());
+  game.started = false; emit('end');
+  check('once the flight is over it plays', R.play() && R.on && R.step(dt) === true);
+  R._jets = () => { throw new Error('made to fail'); };
+  const log = console.error; console.error = () => {}; R.step(dt); R.run(); console.error = log;
+  check('a fault in it ends the replay, not the game', !R.on && combat.onEvent === said && R.step(dt) === false);
+  game.replay = null;
+}
+
 // ---- recording makes nothing: a minute of looks at a quiet sky
 {
   game.started = true;
