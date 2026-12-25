@@ -23,6 +23,9 @@ export const GRADES = {
   noon: { exposure: 0.57, power: 1.04, s: [1, 1], sat: 0.88, shade: [0.97, 1, 1.02], from: [2, 6], day: [0.50, 0.42], others: 0.58 },
   overcast: { black: 0.05, power: 0.95, s: [1, 0.9], from: [1.5, 5], day: [1, 0.52], others: 0.7 },
   night: { black: 0.015, power: 0.95, s: [0.55, 0.4], others: 1 },
+  // (the two skies of round 11: sea mist at dawn, an evening after rain)
+  mist: { black: 0.03, power: 0.98, s: [0.9, 0.5], shade: [0.97, 0.98, 1.06], bloom: 0.072, from: [1.5, 5], day: [1, 0.6], others: 0.75 },
+  rainbow: { black: 0.045, s: [0.95, 0.4], sat: 1.02, shade: [0.95, 0.97, 1.08], light: [1.03, 1, 0.97], bloom: 0.072, from: [1.4, 4.5] },
   storm: { black: 0.055, power: 0.86, s: [0.8, 0.7], day: [1, 0.46], others: 0.8 },
   // the showroom: a dark room with soft lights, so the shade is left open and the lights roll off gently
   studio: { black: 0.012, s: [0.55, 0.45], sat: 1, shade: [0.96, 0.99, 1.06], light: [1.02, 1, 0.98], corner: 0.6 },
