@@ -19,13 +19,14 @@ import { Governor, Beat } from './governor.js';
 let makePhoto, Controls, Jet, Combat, MSL, EMSL, PLAYER_TARGET, Hud, between, rockSoon, friendAhead, scenery, arsenal, missions, hangar;
 let ahead = null;                                // work done a step a frame while nobody is flying (src/ahead.js)
 let rock = null;                                 // what touching the gorge's walls costs (src/scrape.js)
+let aimer = null;                                // the touch of help with the gun close up (src/aim.js)
 const rest = Promise.all([
   import('./jet.js'), import('./combat.js'), import('./hud.js'), import('./controls.js'), import('./scenery.js'), import('./arsenal.js'),
-  import('./missions.js'), import('./hangar.js'), import('./ahead.js'), import('./scrape.js'), import('./photo.js'),
-]).then(([j, c, h, k, s, a, m, g, w, r, p]) => {
+  import('./missions.js'), import('./hangar.js'), import('./ahead.js'), import('./scrape.js'), import('./photo.js'), import('./aim.js'),
+]).then(([j, c, h, k, s, a, m, g, w, r, p, i]) => {
   ({ Jet } = j); ({ Combat, MSL, EMSL, PLAYER_TARGET } = c); ({ Hud } = h); ({ Controls } = k); ({ friendAhead } = w); ({ between, rockSoon } = r); ({ makePhoto } = p);
   scenery = s.install; arsenal = a.install; missions = m.install; hangar = g.install;
-  ahead = new w.Ahead(); rock = new r.Scrape();
+  ahead = new w.Ahead(); rock = new r.Scrape(); aimer = new i.Aim();
   if (!STILL) game.ahead = ahead;                  // (the test rig has no frames of its own: there everything is built when it is asked for)
 });
 rest.catch(() => {});                            // (one that cannot be fetched is boot()'s to tell of, when it gets there)
@@ -559,10 +560,11 @@ function tick(now) {
   const down = started && combat.player.dead;
   if (!paused) {
     if (film.on && film.padPressed()) film.skip();          // (any button of a controller ends the take-off film)
+    flight.carry = null;
     const filming = film.on;                               // the take-off film (src/takeoff.js): the flight model stands still, the film moves the aircraft
     if (filming) { input = still; film.step(dt); }
     else if (down) flight.update(dt, still);               // shot down: the controls go dead until the jet is back
-    else if (started) { flight.gust = game.scenery?.gust ?? null; flight.update(dt, input); }
+    else if (started) { flight.gust = game.scenery?.gust ?? null; aimer.step(dt, flight, combat.enemies, combat.level.id, input.level); flight.update(dt, input); }
     else { idle.x = 0.1 * Math.sin(simTime * 0.13); flight.update(dt, idle); }   // drifting along behind the title
     if (flight.shift.lengthSq() > 0) {          // the world wrapped: bring last frame's camera and the fight along
       world.prev.uPrevPos.value.add(flight.shift);

@@ -356,6 +356,11 @@ export class Flight {
       p.applyAxisAngle(this.right, cy * rate * dt).applyAxisAngle(this.up, -cyaw * YAW_RATE * dt);
       this._turnBody(cy * rate * dt + dP, -cyaw * YAW_RATE * dt, cx * ROLL_RATE * (this.stalled ? 0.4 : 1) * dt * tune.roll);
     }
+    // (the gun's help close to a target: a small turn of the nose and of the way it is going together, src/aim.js)
+    if (this.carry && !level && !this.stalled) {
+      const a = this.carry.length();
+      if (a > 0) { this._axis.copy(this.carry).multiplyScalar(1 / a); this._turnWorld(this._axis, a); p.applyAxisAngle(this._axis, a); }
+    }
     this._read();
     if (this.gust) this._blow(dt, this.gust);
 
