@@ -11,6 +11,7 @@ let failed = 0;
 const check = (name, ok, extra = '') => { if (!ok) failed++; console.log(ok ? 'PASS' : 'FAIL', name, extra); };
 try {
   const page = await browser.newPage();
+  await page.setJavaScriptEnabled(false);          // (the page's own few lines would load it again, finding no game)
   await page.setRequestInterception(true);
   page.on('request', q => {
     const u = new URL(q.url()), f = path.join(root, decodeURIComponent(u.pathname));
@@ -30,11 +31,11 @@ try {
     for (const [a, b, c] of [['Fighters shot down', '12', '+6,000'], ['Ground targets destroyed', '8', '+2,900'], ['Transports saved', '3', '+900'], ['Damage taken', '268%', '−536'], ['Jets lost', '5', '−2,500'], ['Seen by radar', '2', '−800'], ['Score', '', '6,790']]) for (const t of [a, b, c]) { const s = document.createElement('span'); s.textContent = t; if (a === 'Score') s.className = 'sum'; $('db-table').append(s); }
     put('db-replay', 'Watch the replay'); put('db-easier', 'Fly it on Normal'); put('db-again', 'From the start'); put('db-from', 'From the checkpoint'); $('db-again').classList.remove('main'); $('db-from').classList.add('main'); $('db-hangar').hidden = $('db-next').hidden = true;
   });
-  await page.evaluate(() => document.fonts?.ready);
+  await new Promise(r => setTimeout(r, 500));          // (the fonts)
   for (const [name, w, h] of [['smallest', 667, 375], ['sideways', 844, 390], ['upright', 390, 844], ['narrow', 375, 667]]) {
     await page.setViewport({ width: w, height: h, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await new Promise(r => setTimeout(r, 200));
     const m = await page.evaluate(() => { const s = document.getElementById('mission-debrief'), r = s.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right), w: innerWidth, h: innerHeight, b: [...s.querySelectorAll('.btns button')].filter(b => !b.hidden).map(b => { const q = b.getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(b); const t = g.getBoundingClientRect(); return { is: b.textContent, w: Math.round(q.width), h: Math.round(q.height), words: `${Math.round(t.width)}x${Math.round(t.height)}`, ok: q.left >= 0 && q.right <= innerWidth && q.bottom <= innerHeight && q.height >= 44 && t.width <= q.width - 6 && t.height <= q.height - 2 }; }) }; });
-    check(`the lost screen fits, ${name} ${w}x${h}`, m.top >= 0 && m.bottom <= m.h && m.left >= 0 && m.right <= m.w, `${m.top}..${m.bottom} of ${m.h}`);
+    check(`the lost screen fits, ${name} ${w}x${h}`, m.bottom - m.top > 100 && m.top >= 0 && m.bottom <= m.h && m.left >= 0 && m.right <= m.w, `${m.top}..${m.bottom} of ${m.h}`);
     check(`its five buttons, ${name}`, m.b.length === 5 && m.b.every(b => b.ok), m.b.map(b => `${b.ok ? '' : '!! '}${b.is} ${b.w}x${b.h} (${b.words})`).join(', '));
     await page.screenshot({ path: `shots/sheet-lost-${name}.jpg`, type: 'jpeg', quality: 86 });
   }
