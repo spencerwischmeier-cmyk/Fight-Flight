@@ -16,7 +16,7 @@ import { gradeFor } from './grade.js';
 import { makePlume, dressPlume, setPlume, Burner, engineOf } from './plume.js';
 import { airframeById } from './airframes.js';
 import { makeSuit, turnHead } from './pilot-suit.js';
-import { mountAircraft, Inputs, poseMovers, madeUpGear, dropShape, glassPlan, showWicks } from './jet-mount.js';
+import { mountAircraft, Inputs, poseMovers, madeUpGear, dropShape, glassPlan, gunPlan, showWicks } from './jet-mount.js';
 
 // The aircraft drawn first, whose plain grey sheet the enemy jets borrow. Nothing below knows any other aircraft
 // by name: every one is drawn from what buildAircraft(id) gives (src/aircraft/index.js, docs/AIRCRAFT.md).
@@ -749,10 +749,14 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
 export async function lookPreview(id, opts = {}) {
   const { paintById } = await import('./paint.js');
   // (`gear: 'made-up'` puts the look tests' made-up undercarriage on; `input: { gear: 1 }` lets any gear down)
-  const model = opts.gear === 'made-up' ? madeUpGear(buildAircraft(id)) : buildAircraft(id), gun = model.anchors.gun;
+  const model = opts.gear === 'made-up' ? madeUpGear(buildAircraft(id)) : buildAircraft(id);
   const scheme = typeof opts.paint === 'string' ? paintById(opts.paint) ?? {} : opts.paint ?? {};
-  const paint = paintJet({ capabilities: { getMaxAnisotropy: () => 8 } }, scheme, null, { ...model.paint, gun: gun ? [gun.x, gun.z] : null, glass: glassPlan(model) });
-  const plain = m => { m.onBeforeCompile = () => {}; return m; };
+  const paint = paintJet({ capabilities: { getMaxAnisotropy: () => 8 } }, scheme, null, { ...model.paint, gun: gunPlan(model), glass: glassPlan(model) });
+  // (no cloud and no showroom floor in the viewer, but the slits between the nozzles' plates ask where they are in the world)
+  const plain = m => { m.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vVeilWorld;').replace('#include <project_vertex>', '#include <project_vertex>\nvVeilWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vVeilWorld;');
+  }; return m; };
   const petals = { uPipe: { value: [0, 1, 2, 3].map(i => (model.anchors.flames[Math.min(i, model.anchors.flames.length - 1)] ?? new THREE.Vector3(0, 0, 99)).clone()) }, uPinch: { value: opts.pinch ?? 0.2 }, uHot: { value: new THREE.Vector2(opts.boost ?? 0, opts.boost ?? 0) } };
   const hurt = new Hurt(opts.hurt ?? 0); hurt.fit(opts.spots ?? hurtSpots(model));
   const mats = makeMaterials(plain, paint, petals, { value: (model.anchors.head ?? model.anchors.eye).clone() }, hurt, undefined, { value: makeNoise2D() });
@@ -790,8 +794,7 @@ export class Jet {
     const model = buildAircraft(FIRST);
     // The plain grey sheet. The enemy jets borrow it (combat.js), so it stays as it is whatever the player
     // chooses: setPaint() below gives the player's jet a colour sheet of its own.
-    const gun0 = model.anchors.gun;
-    const paint = paintJet(renderer, {}, null, { ...model.paint, gun: gun0 ? [gun0.x, gun0.z] : null, glass: glassPlan(model) });
+    const paint = paintJet(renderer, {}, null, { ...model.paint, gun: gunPlan(model), glass: glassPlan(model) });
     this.paint = paint;
     this.renderer = renderer;
     this.paintId = 'grey';
@@ -1108,8 +1111,7 @@ export class Jet {
     this._keepShapes(model);
     this.mats.canopy = model.parts.frame ? this.glass.clear : this.glass.framed;
     if (this.cockpit) this.cockpit.canopy = model.parts.canopy;              // (the same glass from inside: put up with the seat)
-    const gun = model.anchors.gun;
-    this.outlines = { ...model.paint, gun: gun ? [gun.x, gun.z] : null, glass: glassPlan(model) };      // what the painter works from
+    this.outlines = { ...model.paint, gun: gunPlan(model), glass: glassPlan(model) };      // what the painter works from
     const body = this.body = mountAircraft(model, this.mats, this.glow);
     this.group.add(body.group);
     body.group.add((this.tally ??= new Tally(this.mats.tally)).mesh);

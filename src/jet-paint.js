@@ -248,7 +248,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
   if (!(P.mark && ['x', 'z', 'tx', 'tz'].every(k => Number.isFinite(P.mark[k])))) P.mark = null;
   if (!(P.finMark && ['x', 'y', 'sx', 'sy', 'rx', 'ry'].every(k => Number.isFinite(P.finMark[k])))) P.finMark = null;
   P.more = (Array.isArray(P.more) ? P.more : []).filter(m => good(m?.pts, 2));
-  if (!good([P.gun ?? 0], 1)) P.gun = null;                 // [x, z] of the gun's muzzle, if jet.js passed it on
+  if (!good([P.gun ?? 0], 1)) P.gun = null;                 // [x, z, face] of the gun's muzzle (gunPlan), if jet.js passed it on
   // An aircraft brings its own cockpit opening (`well`), or null for none; left out, it is the first jet's.
   const well = P.well === undefined ? wellOutline() : good(P.well, 3) ? P.well : null;
   const halfAt = z => { let w; try { w = P.fus(z)?.w; } catch { w = 0; } return Number.isFinite(w) ? Math.max(0.02, w) : 0.02; };
@@ -500,11 +500,11 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
         g.fillStyle = gr; g.fillRect(ex - 1.5, ez - 1.9, 3, 3);
         for (let i = 0; i < 7; i++) streak(g, ex + (Q() - 0.5) * 1.5, ez - 1.7 + Q() * 1.1, 1.1 + Q() * 1.8, 0.05 + Q() * 0.16, '10,9,8', 0.24);
       }
-      if (P.gun && isTop) {
-        const [gx, gz] = P.gun;
-        streak(g, gx, gz + 0.1, 2.9, 0.34, '9,9,10', 0.24, gx < 0 ? -0.16 : 0.16); streak(g, gx, gz + 0.1, 1.6, 0.14, '6,6,7', 0.42, gx < 0 ? -0.05 : 0.05);
-        for (let i = 0; i < 5; i++) streak(g, gx + (Q() - 0.5) * 0.24, gz + 0.2 + Q() * 0.5, 1 + Q() * 2.2, 0.03, '6,6,7', 0.2, gx < 0 ? -0.1 : 0.1);
-        g.strokeStyle = 'rgba(5,5,6,0.9)'; g.lineWidth = 0.06; g.beginPath(); g.moveTo(gx, gz - 0.1); g.lineTo(gx, gz + 0.16); g.stroke();
+      if (P.gun && isTop === !(P.gun[2] < 0)) {              // (on the view the skin there is painted from: gunPlan in jet-mount.js)
+        const [gx, gz] = P.gun, f = Math.abs(P.gun[2] ?? 1), d = gx < 0 ? -f : f;
+        streak(g, gx, gz + 0.1, 2.9, 0.34 * f, '9,9,10', 0.24, d * 0.16); streak(g, gx, gz + 0.1, 1.6, 0.14 * f, '6,6,7', 0.42, d * 0.05);
+        for (let i = 0; i < 5; i++) streak(g, gx + (Q() - 0.5) * 0.24 * f, gz + 0.2 + Q() * 0.5, 1 + Q() * 2.2, 0.03 * f, '6,6,7', 0.2, d * 0.1);
+        g.strokeStyle = 'rgba(5,5,6,0.9)'; g.lineWidth = 0.06 * f; g.beginPath(); g.moveTo(gx, gz - 0.1); g.lineTo(gx, gz + 0.16); g.stroke();
       }
     }
     yield;

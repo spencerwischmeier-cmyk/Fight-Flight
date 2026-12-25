@@ -365,6 +365,28 @@ export function glassPlan(model) {
     return out;
   } catch (e) { return null; }
 }
+// Where the gun is on the painter's sheet: [x, z, face], for the stain it leaves. Most guns sit low on a flank, so the skin
+// behind the muzzle is asked which view it is painted from (`face` below 0: the underside) and how squarely that view
+// sees it (0.2 to 1): a stain on a steep flank is drawn narrower by as much, or it would run down the side as a slab.
+const gunSeen = new WeakMap();
+export function gunPlan(model) {
+  const g = model?.anchors?.gun, a = model?.parts?.skin?.attributes, p = a?.position, ix = model?.parts?.skin?.index;
+  if (!g) return null;
+  if (gunSeen.has(model)) return gunSeen.get(model);
+  let best = Infinity, face = 1;
+  const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
+  if (p && a.uv) for (let i = 0, n = ix ? ix.count : p.count; i + 2 < n; i += 3) {
+    const i0 = ix ? ix.getX(i) : i;
+    if (Math.abs(p.getX(i0) - g.x) > 1.5 || Math.abs(p.getZ(i0) - g.z) > 3 || a.uv.getY(i0) > 0.75) continue;
+    A.fromBufferAttribute(p, i0); B.fromBufferAttribute(p, ix ? ix.getX(i + 1) : i + 1); C.fromBufferAttribute(p, ix ? ix.getX(i + 2) : i + 2);
+    const d = Math.hypot((A.x + B.x + C.x) / 3 - g.x, (A.y + B.y + C.y) / 3 - g.y, ((A.z + B.z + C.z) / 3 - g.z - 0.6) * 0.5);
+    if (d >= best) continue;
+    const up = Math.abs(B.sub(A).cross(C.sub(A)).normalize().y);
+    if (up > 0) { best = d; face = Math.min(1, Math.max(0.2, up)) * (a.uv.getX(i0) > 0.5 ? -1 : 1); }
+  }
+  const out = [g.x, g.z, face]; gunSeen.set(model, out);
+  return out;
+}
 // Turn every mover for the inputs given. `pose` is reused: { name: angle }.
 export function poseMovers(model, movers, input, pose) {
   poseOf(model, input, pose);
