@@ -1038,7 +1038,7 @@ export class Jet {
       const v = +(a?.[k] ?? 0);
       w[k] = Math.min(1, Math.max(k === 'pitch' || k === 'roll' || k === 'yaw' ? -1 : 0, REST[k] + (v === v ? v : 0)));
     }
-    w.gear = 1;
+    w.gear = a?.jacks ? 0 : 1;          // (up only when it stands on jacks: src/hangar-works.js)
     return this.showIn.ease(dt, w);
   }
   // A made-up undercarriage on the aircraft now worn (or off again), to see the showroom's floor at the wheels
@@ -1510,11 +1510,12 @@ export class Jet {
     }
     if (this.mirror) this.mirror.group.visible = camera.position.y > (this.floorY ?? pos.y - 2) + 0.4;      // (never seen from under the floor)
     this.group.visible = visible;
-    this.cockpit.group.visible = inside;
+    const cut = inside || !!this.hoodUp;                     // (its canopy stands open in the showroom: src/hangar-hood.js)
+    this.cockpit.group.visible = cut;
     // from the pilot's seat the outside model's canopy frame, pilot and seat are in the way (a bow across the
     // panel, a helmet round the camera): the cockpit has its own inside, so they are hidden, on every aircraft
     for (const m of this.under) m.visible = !inside;
-    this.skin.alphaTest = inside ? 0.5 : 0.15;               // the opening in the skin: cut out from the seat, a dark floor from outside
+    this.skin.alphaTest = cut ? 0.5 : 0.15;               // the opening in the skin: cut out from the seat, a dark floor from outside
     // shadows: drawn tight round the cockpit from the pilot's seat, so the canopy frame's shadow is crisp; wide otherwise
     const sh = this.sun.shadow, half = inside ? 3 : 13;
     if (sh.camera.right !== half) {
@@ -1524,7 +1525,7 @@ export class Jet {
     }
     const focus = inside ? this._f.copy(this.eye).applyQuaternion(this.group.quaternion).add(pos) : pos;
     this.cockpit.light(inside, hz, e);
-    if (inside) {
+    if (cut) {
       this.cockpit.glass.uniforms.uHoodCheap.value = world.qualityName === 'smooth' ? 1 : 0;
       lightSeat(this.cockpit.look, this.group.quaternion, sunDir, e, hz, SKIES[game.scenery?.sky]?.lamps ?? 0.7, game.scenery?.wet ?? 0, this.time ?? 0, camera);
     }

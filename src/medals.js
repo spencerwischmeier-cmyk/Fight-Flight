@@ -7,6 +7,7 @@ import { MISSIONS } from './mission-data.js';      // (the missions part's, read
 import { COURSES, ORDER, isBuilt, courseFor } from './mission-proving.js';      // (the missions part's, read only: which proving courses there are to fly, and whose each is)
 
 const kills = r => r.stats.missileKills + r.stats.gunKills;
+const helis = r => (r.kinds?.heli ?? 0) + (r.kinds?.lifter ?? 0);
 const anyRank = (r, rank) => Object.values(r.missions).some(m => m.rank === rank);
 const cleared = (r, id) => (r.missions[id]?.cleared ?? 0) >= 1;        // (the ids are the missions part's, in src/mission-data.js)
 const rivals = r => Object.keys(r.missions).filter(id => id.startsWith('rival-') && cleared(r, id)).length;      // (the duels' ids, src/mission-rivals.js: six of them)
@@ -58,6 +59,11 @@ export const MEDALS = [
   { id: 'clean-wave', group: 'weapons', name: 'Untouched', mark: '0', how: 'Clear a wave without taking a hit.', test: r => r.stats.cleanWaves >= 1 },
   { id: 'jammer-down', group: 'weapons', name: 'Loud and clear', mark: 'JM', how: 'Shoot down a jammer.', test: r => r.stats.jammers >= 1 },
   { id: 'gunship-down', group: 'weapons', name: 'Giant killer', mark: 'GS', how: 'Shoot down a gunship.', test: r => r.stats.gunships >= 1 },
+  // (round 13: what the newer fights bring)
+  { id: 'heli-five', group: 'weapons', so: r => [helis(r), 5], name: 'Low and slow', mark: 'H5', how: 'Shoot down 5 helicopters.', test: r => helis(r) >= 5 },
+  { id: 'winged-five', group: 'weapons', so: r => [r.kinds?.winged ?? 0, 5], name: 'Return to sender', mark: 'W5', how: 'Shoot down 5 winged missiles.', test: r => (r.kinds?.winged ?? 0) >= 5 },
+  { id: 'sub-down', group: 'weapons', name: 'Deep water', mark: '\u2248', how: 'Sink the submarine Hollowtide.', test: r => r.stats.submarines >= 1 },
+  { id: 'driven-five', group: 'weapons', so: r => [r.stats.driven, 5], name: 'Sent home', mark: '\u21B65', how: 'Let 5 badly hurt jets run for home.', test: r => r.stats.driven >= 5 },
   { id: 'mission-one', group: 'campaign', name: 'Mission one', mark: 'M', how: 'Clear your first mission.', test: r => r.stats.missionsCleared >= 1 },
   { id: 's-rank', group: 'campaign', name: 'Top marks', mark: 'S', how: 'Finish a mission with an S rank.', test: r => anyRank(r, 'S') },
   { id: 'clean-mission', group: 'campaign', name: 'Not a scratch', mark: '00', how: 'Win a mission without taking any damage.', test: r => r.stats.cleanMissions >= 1 },
@@ -70,6 +76,8 @@ export const MEDALS = [
   // (`needs`: a part of the game this one cannot be won without, `game.landing`; the hangar lists it only when that is there)
   { id: 'home-again', group: 'flying', needs: 'landing', name: 'Home again', mark: '\u2302', how: 'Land at the airfield.', test: r => r.stats.landings >= 1 },
   { id: 'ten-landings', group: 'flying', needs: 'landing', so: r => [r.stats.landings, 10], name: 'Old hand', mark: '\u230210', how: 'Land at the airfield 10 times.', test: r => r.stats.landings >= 10 },
+  { id: 'first-trap', group: 'flying', needs: 'carrier', name: 'Caught the wire', mark: '\u2693', how: 'Land on the carrier.', test: r => r.stats.traps >= 1 },
+  { id: 'graduate', group: 'flying', needs: 'school', name: 'Graduate', mark: 'FS', how: 'Finish flight school.', test: r => r.stats.school >= 1 },
   { id: 'new-colours', group: 'flying', name: 'New colours', mark: 'P', how: 'Buy a paint scheme.', test: r => r.stats.bought >= 1 },
   { id: 'first-upgrade', group: 'flying', name: 'Tuned up', mark: 'U', how: 'Buy your first upgrade.', test: upgraded },
   { id: 'three-jets', group: 'flying', so: r => [jets(r), 3], name: 'Three on the line', mark: 'J3', how: 'Own three aircraft.', test: r => jets(r) >= 3 },

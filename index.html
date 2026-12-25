@@ -1124,12 +1124,44 @@ body.m-words #toast{visibility:hidden}
 #hg-looks button{min-width:50px;height:44px;padding:0 8px;border-radius:999px;border:1px solid var(--line);background:rgba(14,19,27,.6);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
 #hg-looks button[hidden]{display:none}
 #hg-looks button[aria-pressed="true"]{border-color:var(--amber);color:var(--amber)}
-/* "Move" shows the aircraft's moving parts one after another; the words over the row name what is out */
+/* "Parts" brings out a second row over the looks: what this aircraft has to work, one button each; the words over it say what was done */
+#hg-works{position:absolute;right:0;bottom:calc(100% + 6px);width:max-content;max-width:calc(100vw - var(--gl) - var(--gr));display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;pointer-events:none}
+#hg-works[hidden]{display:none}
+#hg-works button{pointer-events:auto}
 #hg-moved{position:absolute;right:2px;bottom:calc(100% + 6px);margin:0;font-size:11px;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;color:var(--amber);text-shadow:0 1px 8px rgba(0,0,0,.7);pointer-events:none}
 #hg-moved[hidden]{display:none}
-@media (orientation:portrait){#hg-looks{left:var(--gl);justify-content:center;flex-wrap:wrap}#hg-moved{right:0;left:0;text-align:center}}
+@media (orientation:portrait){#hg-looks{left:var(--gl);justify-content:center;flex-wrap:wrap}#hg-works{left:0;width:auto;justify-content:center}#hg-moved{right:0;left:0;text-align:center}}
 /* on a wide screen there is room for them beside the panel too, next to "Look closer": one tap from the hangar */
-@media (min-width:1000px) and (orientation:landscape){#hangar:not([data-closer="1"]) #hg-looks{right:auto;left:calc(var(--gl) + 140px)}#hangar:not([data-closer="1"]) #hg-moved{right:auto;left:2px}}
+@media (min-width:1000px) and (orientation:landscape){#hangar:not([data-closer="1"]) #hg-looks{right:auto;left:calc(var(--gl) + 140px)}}
+/* the title with one big button (src/hangar-title.js): what comes next for this pilot; then where to go; then the quiet ones */
+#start.led .note{display:none}
+.go.led{gap:8px 10px;max-width:760px}
+.go.led button{padding:0 16px;letter-spacing:.14em;text-indent:.14em}
+.go.led #go-first{order:0;min-width:236px;height:54px;padding:0 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-color:var(--amber);background:rgba(255,180,94,.24);text-transform:none;letter-spacing:0;text-indent:0}
+.go.led #go-first[hidden]{display:none}
+.go.led #go-first:active{background:rgba(255,180,94,.45)}
+#go-first b{line-height:1.1;font-size:17px;font-weight:600;letter-spacing:.03em;color:var(--ink);white-space:nowrap}
+#go-first span{line-height:1.15;font-size:11px;letter-spacing:.03em;color:rgba(246,236,218,.86);white-space:nowrap}
+.go.led :is(#campaign,#fly,#hangar-open){order:1;min-width:0;border-color:var(--line);background:var(--glass);font-size:11px;letter-spacing:.14em;text-indent:.14em}
+.go.led .go-end{order:2;flex:0 0 100%;height:0}
+.go.led :is(#help-open,#settings-open,#install){order:3;height:44px;padding:0 14px;border-color:transparent;background:none;color:rgba(246,236,218,.82);font-size:10.5px;letter-spacing:.12em;text-indent:.12em}
+.go.led+.padhint{margin-top:-2px}
+@media (max-height:420px){.go.led{gap:3px 9px}.go.led #go-first{height:50px}}
+@media (max-width:760px) and (orientation:landscape){.go.led #go-first{min-width:200px;padding:0 18px}.go.led button{padding:0 13px}}
+@media (orientation:portrait){.go.led{width:100%;gap:9px 8px}.go.led #go-first{flex:0 0 100%;height:60px}.go.led :is(#campaign,#fly,#hangar-open){flex:1 1 0;padding:0 4px;height:48px;letter-spacing:.08em;text-indent:.08em;white-space:nowrap}#go-first b{font-size:19px}#go-first span{font-size:12px}}
+/* the two aircraft that suit the mission whose briefing is waiting */
+#hg-suit{position:absolute;left:var(--gl);bottom:calc(var(--gb) + 52px);width:min(43vw,290px);display:grid;gap:5px;cursor:auto;transition:opacity .28s ease}
+#hg-suit[hidden]{display:none}
+#hangar[data-closer="1"] #hg-suit{opacity:0;pointer-events:none}
+@media (max-height:480px){#hangar[data-suit="1"] .hg-title :is(#hg-hint,.hg-cap){display:none!important}}
+#hg-suit p{margin:0 2px;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--amber);text-shadow:0 1px 8px rgba(0,0,0,.8)}
+#hg-suit button{min-height:46px;padding:5px 10px 6px;border-radius:11px;border:1.5px solid var(--line);background:rgba(14,19,27,.66);display:grid;grid-template-columns:1fr auto;gap:1px 8px;text-align:left;align-items:baseline}
+#hg-suit button[hidden]{display:none}
+#hg-suit button[aria-pressed="true"]{border-color:var(--amber)}
+#hg-suit b{font-size:13px;font-weight:600;letter-spacing:.02em}
+#hg-suit i{font-style:normal;font-size:10px;letter-spacing:.04em;color:var(--ink-dim);white-space:nowrap}
+#hg-suit span{grid-column:1/-1;font-size:11px;line-height:1.25;color:var(--ink)}
+@media (orientation:portrait){#hg-suit{position:static;align-self:flex-start;width:min(86vw,330px);margin:0 2px 8px}}
 /* an aircraft's age, beside its name on its card */
 .hg-era{flex:none;font-style:normal;font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);white-space:nowrap}
 /* a page for each aircraft: one button an aircraft along the top (the row scrolls sideways), its lines underneath,
@@ -1159,8 +1191,10 @@ body.m-words #toast{visibility:hidden}
   <!-- (before the panel in the page, so that while the panel is away Circle and Escape find this button first) -->
   <button id="hg-look" aria-pressed="false">Look closer</button>
   <!-- the showroom's fixed looks: shown beside that button while the aircraft has the screen -->
-  <div id="hg-looks" hidden><button data-look="nose" aria-pressed="false">Nose</button><button data-look="cockpit" aria-pressed="false">Cockpit</button><button data-look="tail" aria-pressed="false">Tail</button><button data-look="above" aria-pressed="false">Above</button><button data-look="wheels" aria-pressed="false">Wheels</button><button id="hg-move" aria-pressed="false" hidden>Move</button><p id="hg-moved" aria-live="polite" hidden></p></div>
+  <div id="hg-looks" hidden><button data-look="nose" aria-pressed="false">Nose</button><button data-look="cockpit" aria-pressed="false">Cockpit</button><button data-look="tail" aria-pressed="false">Tail</button><button data-look="above" aria-pressed="false">Above</button><button data-look="wheels" aria-pressed="false">Wheels</button><button id="hg-move" aria-pressed="false" hidden>Parts</button><div id="hg-works" hidden><p id="hg-moved" aria-live="polite" hidden></p></div></div>
   <div id="hg-jet-log" hidden><p class="hg-best" id="hg-jet-best"></p><p class="hg-trade" id="hg-jet-trade" hidden></p><p><i>Flown</i><span id="hg-jet-flown"></span></p></div>
+  <!-- opened from a briefing: the two aircraft that suit the mission, and why (src/hangar-suits.js) -->
+  <div id="hg-suit" hidden><p id="hg-suit-for"></p><button aria-pressed="false"><b></b><i></i><span></span></button><button aria-pressed="false"><b></b><i></i><span></span></button></div>
   <div class="hg-career" id="hg-career" hidden><span id="ca-badge"></span><div><b id="ca-name"></b><i><u id="ca-bar"></u></i></div><p id="ca-next"></p></div>
   <div class="sheet" role="dialog" aria-label="Hangar">
     <div class="seg" id="hg-tabs"><button data-hg-tab="jets" aria-pressed="false">Jets</button><button data-hg-tab="paint" aria-pressed="true">Paint</button><button data-hg-tab="upgrades" aria-pressed="false">Upgrades</button><button data-hg-tab="loadout" aria-pressed="false" hidden>Loadout</button><button data-hg-tab="record" aria-pressed="false">Record</button></div>

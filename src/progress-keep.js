@@ -43,6 +43,7 @@ export function keepRecord() {
   on('end', () => {
     // (the daily sortie's longest run of days is the missions part's to count: read before the flight is closed)
     try { progress.daily(JSON.parse(game.store?.get?.('daily', null) || 'null')?.longest); } catch (e) { /* none flown, or a record that cannot be read */ }
+    try { if (game.store?.get?.('school', '') === 'done') progress.schooled(); } catch (e) { /* no store */ }
     progress.end();
   });
   // (what went down: the enemy itself comes as the third detail; without it, the fight's note of its last kill)
@@ -54,6 +55,8 @@ export function keepRecord() {
     const me = game.flight?.pos, more = { with: madeWith(how, enemy, game.combat, game.arsenal?.weapons), far: me && enemy?.pos ? me.distanceTo(enemy.pos) : 0 };
     progress.kill(left, how, enemy?.kind ?? game.combat?.lastKill?.kind, more);
   });
+  on('driven', e => { if (!lesson()) progress.drove(e?.kind); });      // (hurt, and let go)
+  on('sub:down', () => { if (!lesson()) progress.sank(); });
   on('hit', damage => progress.hit(damage));
   on('respawn', () => { up = false; low = 0; progress.respawn(); });
   on('wave', () => progress.wave());
@@ -65,7 +68,7 @@ export function keepRecord() {
   let landing = false;
   on('landing:begin', () => { landing = true; });
   on('landing:end', () => { landing = false; });
-  on('landing:touch', r => { if (r?.landed !== false) progress.landed(); });
+  on('landing:touch', r => { if (r?.landed !== false) progress.landed(r?.at === 'carrier' || r?.place === 'carrier' || r?.wire > 0 ? 'carrier' : 'field'); });
   // the phone is put away mid-flight: keep the time flown so far
   document.addEventListener('visibilitychange', () => { if (document.hidden) progress.keep(); });
 
@@ -86,6 +89,7 @@ export function keepRecord() {
     if (Number.isFinite(bx) && Math.hypot(p.x - bx, p.z - bz) < NEAR_BASE) return;
     if (!low || over < low) { low = over; held = 0; }
   });
+  try { if (game.store?.get?.('school', '') === 'done') progress.schooled(); } catch (e) { /* no store */ }      // (done before the record knew of it)
   if (game.started) progress.begin(game.mode ?? 'free');      // (asked for in the middle of a flight: it is on the record from here)
   return progress;
 }

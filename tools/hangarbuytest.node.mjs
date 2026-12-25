@@ -170,10 +170,10 @@ H.open({ tab: 'record', snap: true }); step(); press('down');
 const shownMedals = () => $('hg-medals').kids.map(k => k.dataset.medal);
 check('it opens on the newest: what was won last, then the three nearest', H.record.group === 'newest' && shownMedals().length === MEDALS.filter(q => p.record.when[q.id]).slice(0, 6).length + 3 && $('hg-off').hidden && !$('hg-book-open').hidden && !$('hg-each').hidden, shownMedals().join());
 walkTo($('hg-groups').kids.find(k => k.dataset.group === 'weapons'));
-check('the group under the ring is the one listed, held first, the newest of them at the top, then the nearest', shownMedals().slice(0, 3).join() === 'gun-kill,first-kill,ten-kills' && shownMedals().length === 8, shownMedals().join());
+check('the group under the ring is the one listed, held first, the newest of them at the top, then the nearest', shownMedals().slice(0, 3).join() === 'gun-kill,first-kill,ten-kills' && shownMedals().length === MEDALS.filter(m => m.group === 'weapons').length, shownMedals().join());
 check('...each says how near it is', /7 of 10/.test($('hg-medals').kids[2].textContent) && /Nearest: Ten down/.test(text('hg-group-name')) && text('hg-group-count') === '7 of 10', text('hg-group-name'));
 const walked = [];
-for (let i = 0; i < 8; i++) { press('down'); walked.push(nav.focus.dataset.medal); }
+for (let i = 0; i < shownMedals().length; i++) { press('down'); walked.push(nav.focus.dataset.medal); }
 check('the D-pad walks down the list, each brought into view', walked.join() === shownMedals().join(), walked.join());
 walkTo($('hg-groups').kids.find(k => k.dataset.group === 'flying'));
 const noLanding = shownMedals().includes('home-again');
@@ -189,5 +189,30 @@ press('circle');
 check('Circle goes back to the record, the ring on "Logbook"', H.isOpen && !H.sheet && $('hangar').dataset.book === '0' && nav.focus === $('hg-book-open'));
 press('circle');
 check('...and once more to the title', !H.isOpen && !start.hidden);
+
+// ---- round 13: opened from a briefing it says which two aircraft suit the mission, and the way back is to the briefing
+{
+  const { MISSIONS } = await import('../src/mission-data.js'), { twoFor } = await import('../src/hangar-suits.js');
+  const bad = [];
+  for (const m of MISSIONS) for (const own of [['sf26'], ['cj3', 'tb12'], ['sf26', 'aj8', 'fs17', 'bw52', 'vg31'], ['vt70', 'sf26']]) {
+    const two = twoFor(m, airframeById(own.at(-1)), id => own.includes(id));
+    if (two.length !== 2 || two[0].id === two[1].id || !two[0].own || two.some(t => t.why.length > 52 || /undefined|NaN|Infinity/.test(t.why)) || (!own.includes('vt70') && two.some(t => t.id === 'vt70'))) bad.push(`${m.id} ${own}: ${JSON.stringify(two)}`);
+  }
+  check('every mission has two aircraft that suit it: the best the player has, and the best to be had; no prize not yet won', !bad.length, bad[0]);
+  check('...Harrow Watch asks for speed, Salt Road for armour', twoFor(MISSIONS.find(m => m.id === 'harrow-watch'), airframeById('sf26'), id => id === 'sf26')[1].id === 'vg31' && twoFor(MISSIONS.find(m => m.id === 'salt-road'), airframeById('sf26'), id => id === 'sf26')[1].id === 'aj8');
+  const purse = (by, credits) => twoFor({ suits: { by } }, airframeById('sf26'), id => id === 'sf26', { credits })[1].id, seen = [purse('speed', 0), purse('speed', 9000), purse('turn', 0), purse('turn', 5000), purse('armour', 5000)];
+  check('...one that can be paid for and beats his own comes before one that cannot; when none does, the best there is', seen.join() === 'vg31,st44,' + purse('turn', 11000) + ',' + seen[3] + ',' + purse('armour', 0) && seen[3] !== seen[2] && airframeById(seen[3]).price <= 5000, seen.join());
+  wipe(); H.open({ tab: 'jets', mission: MISSIONS.find(m => m.id === 'harrow-watch'), snap: true }); step();
+  const two = $('hg-suit').querySelectorAll('button');
+  check('the card names the mission and both, with why', !$('hg-suit').hidden && text('hg-suit-for') === 'For Harrow Watch' && /Ashwing.*Flown now.*You fly it now/.test(two[0].textContent) && /Longreach.*Yours for 10,000.*22% faster than your Ashwing/.test(two[1].textContent), $('hg-suit').textContent);
+  check('...the foot says where the way back goes, and "Take off" is not offered', text('hg-back') === 'To the briefing' && $('hg-off').hidden);
+  two[1].click();
+  check('a press on one shows it in the list', text('hg-jet-name') === 'VG-31 Longreach' || /Longreach/.test(text('hg-jet-name')), text('hg-jet-name'));
+  $('hg-back').click();
+  check('one press and the hangar is shut', !H.isOpen && H.suit === null);
+  H.open({ tab: 'jets', snap: true }); step();
+  check('opened from the title there is no such card', $('hg-suit').hidden && text('hg-back') === 'Back' && !$('hg-off').hidden);
+  H.close();
+}
 console.log(fails ? `${fails} checks FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

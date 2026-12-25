@@ -35,7 +35,7 @@ export function facts(progress) {
   const out = [
     ['Time flown', clock(s.time)], ['Flights', num(s.sorties)], ['Shot down', num(kills)], ['Times lost', num(s.shotDown)],
     ['Best weapon', by ? MADE[by[0]] ?? SPECIALS[by[0]]?.name ?? 'Special' : '\u2013'], ['Favourite', jet ? airframeById(jet[0])?.short ?? jet[0] : '\u2013'],
-    ['Longest shot', s.longest ? far(s.longest) : '\u2013'], ['Highest', s.highest ? far(s.highest) : '\u2013'], ['Lowest pass', s.lowest ? far(s.lowest) : '\u2013'], ['Landings', num(s.landings)],
+    ['Longest shot', s.longest ? far(s.longest) : '\u2013'], ['Highest', s.highest ? far(s.highest) : '\u2013'], ['Lowest pass', s.lowest ? far(s.lowest) : '\u2013'], ['Landings', num(s.landings) + (s.traps ? ` + ${num(s.traps)} at sea` : '')],
     ['Missions won', num(s.missionsCleared) + (progress.bestRank ? ` \u00b7 ${progress.bestRank}` : '')], ['Medals', `${held} of ${all.length}`],
   ];
   // what was shot down: each kind of aircraft by name, then ships, then what stood on the ground
@@ -50,6 +50,8 @@ export function facts(progress) {
   if (n.ships) words.push(some(n.ships, 'ship'));
   if (n.ground) words.push(some(n.ground, 'ground target'));
   if (n.other) words.push(`${num(n.other)} more`);
+  if (s.submarines) words.push(some(s.submarines, 'submarine'));
+  if (s.driven) words.push(`${num(s.driven)} driven off`);
   if (kills > told) words.push(`${num(kills - told)} before the logbook was kept`);
   return { facts: out, kinds: words.length ? words.join(', ') + '.' : 'Nothing shot down yet.' };
 }

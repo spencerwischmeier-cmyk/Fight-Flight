@@ -39,24 +39,37 @@ Tests, all plain Node unless they say Chrome:
   shape is built (a controller's D-pad at the menus' own pace, with the builds counted), the four fixed looks and
   the floor the camera stays above, a page for each aircraft, a friend's kill, the proving medals.
   Round 7: the five looks on two made-up aircraft with anchors of their own (what each aims at, how far off, the
-  camera above the floor), "Move" against a stand-in `jet.show`, each aircraft's age on its card.
+  camera above the floor), "Parts" against a stand-in `jet.show`, each aircraft's age on its card.
 - `tools/hangarjointest.node.mjs`: hangar.js against the real flying and the real fight (armour, missiles; round 6:
   a friend's kill sent by the real fight's own `_kill`).
 - `tools/hangarlisttest.node.mjs`: the game's own D-pad rule walked over the Jets tab at three screen sizes, with
   "Look closer" and "Proving flight" in place; round 6: over the way back and the four fixed looks while looking
   closer, and over Back and "By aircraft" on the Record tab.
-- `tools/hangarlooktest.chrome.mjs` (round 7, about 40 s): the five looks pictured on three aircraft (a small one,
-  the swing-wing, the flying wing) at three phone sizes, the camera above the floor in each, the row of looks,
-  "Move" press by press, the age on the card. Pictures: `shots/look-<size>-<id>-<look>.png`, `shots/move-*.png`.
-  Round 8: from Wheels every wheel is in the picture (each point of `anchors.gear` through the camera that drew
-  it) and the floor is drawn right up to the camera; the name of what is moved is on screen and on no button at
-  every size; "Move" pressed while the last is still easing (the name is the new one at once, nothing jumps, only
-  the new one ends up out); "Look closer" left half way through a move (nothing held, the parts ease back to
-  rest). Name `wide` (1024x600, only run when named) for the row beside the panel: `shots/wide-*.png`.
+- `tools/hangarlooktest.chrome.mjs` (round 7, about 40 s): the five looks pictured on three aircraft (a small one, the swing-wing, the flying wing) at three
+  phone sizes, the camera above the floor and every wheel in the picture, the row of looks, the age on the card. Pictures: `shots/look-<size>-<id>-<look>.png`.
 - Chrome, each one load of the page and well under two minutes: `tools/hangartest.chrome.mjs` (the fit of every tab
   at three phone sizes, the nameplate and the take-off card: about 25 s; `paint` adds pictures of the paint schemes), `tools/hangarflowtest.chrome.mjs` (the real page by touch),
   `tools/hangarpadtest.chrome.mjs` (controller, keys, a flight, a restart, a tall screen),
   `tools/hangarflytest.chrome.mjs` (a save that flies another aircraft).
+
+## Round 13: the hangar as a place
+
+- **Work it** (`src/hangar-works.js`, run by hangar.js on the `'camera'` news: after `jet.update()`, before the picture; nothing of it runs outside the
+  showroom). Gear, bay, flaps, brake, wings and stick go through `jet.show()`; `{ jacks: 1 }` is the one way the showroom's wheels go up, and three yellow
+  jacks (`jacksFor`: one mesh, from the floor to the skin over it) hold the aircraft. "Weapons" empties the rails; "Burner" is two seconds of the flight's
+  own flames (`plume.js`), with the showroom's one lamp behind the tail turned into the fire's light on the floor and back. "Stick" and "Burner" end by themselves (`runs`).
+- **The canopy** (`src/hangar-hood.js`): no aircraft has one that opens, so glass and frame are cut across at the bow when first asked for (about 10 ms) and what is behind
+  it lifts about its back end. While open, `jet.hoodUp` cuts the skin's opening and shows the pilot's own cockpit in it (two lines in jet.js `render`); its
+  lamp is kept out (one light more would rebuild every material). The bow is found from the frame's own points (`bowOf`).
+- **The long lens**: a pinch, the wheel or the right trigger past the nearest the camera walks to narrows the view up to five times (`view.tele`, 0 to 1). The free
+  drag now goes round what was last looked at (`held`: cockpit, pipes, wheels) and keeps outside the body; backed right out, it is the whole aircraft again.
+- **Which aircraft for this mission?** `open({ mission })` (the briefing's "Change aircraft"): `#hg-suit` names two and why, against the one flown
+  (`src/hangar-suits.js`: the best the player has, then a better one he can pay for now, else the best to be had; the mission's `suits.by`). While the card is up
+  `#hangar[data-suit="1"]` and `measure()` stand the aircraft between the credits and the card. "Back" reads "To the briefing", "Take off" is not offered.
+- **The record** counts `traps` (landings on the carrier: `landing:touch` with `at: 'carrier'`), `driven`, `submarines`, `school`; `heli`, `lifter` and `winged` have a pay of
+  their own. Six medals; "Caught the wire" shows only when `game.carrier` is there.
+- **The title's first button**: docs/MENUS.md.
+- Tests: `tools/hangarlisttest.node.mjs` (the D-pad over the parts row), `tools/hangarworkstest.node.mjs`, `tools/titletest.node.mjs`, `tools/hangarworkstest.chrome.mjs` (the row, the canopy, burner, jacks, long lens, the title and the mission card at three sizes; `land` for one).
 
 ## Round 12: from the hangar into the air
 
@@ -277,20 +290,11 @@ The aircraft can be handled wherever the panel is not:
   held against the rig's slow circling; any hand on the aircraft (drag, pinch, wheel, right stick, triggers, Q and
   E, + and -) takes it back from where the look left it. `game.hangar.lookFrom(name, snap)` (`null` lets go),
   `.looks`, `.fixed`.
-- **moving parts on show (round 7)**: "Move" (`#hg-move`, the last button of the row; the key M) shows the next of
-  `MOVES` on the aircraft in the showroom: flaps and slats out, airbrake out, wings swept (only an aircraft whose
-  model has a mover driven by `sweep`), stick over, pipes open, and one more press puts everything back. The
-  words over the row (`#hg-moved`) name what is shown. The drawing code does the moving:
-  `game.jet.show(inputs)` (`{ flap: 1 }`, `{ brake: 1 }`, `{ sweep: 1 }`, `{ pitch: 0.6, roll: -0.6 }`,
-  `{ thrust: 1 }`) and `game.jet.show(null)`; **with no `game.jet.show` the button is not on the page**. Leaving
-  "Look closer" or the hangar, or another aircraft coming on show, puts everything back.
-  Seen in a browser in round 8 on the swing-wing, all six presses: a press while the last is still easing names
-  the new one at once and the old one eases back as the new one eases out (the drawing code's one spring: nothing
-  jumps); leaving "Look closer" half way through lets go at once (`moved` null, `jet.shown` null, the name gone)
-  and the parts ease back to rest behind the returning panel. A fixed look is NOT let go by leaving "Look closer":
-  it holds beside the panel, fitted to the free part of the picture, until a hand is on the aircraft (on purpose:
-  the keys 1 to 5 take a look with the panel up as well).
-  `game.hangar.move(to)` (nothing: the next; `null`: rest; a number: that one), `.moves`, `.moved`.
+- **the aircraft worked by hand (round 13, in place of "Move")**: "Parts" (`#hg-move`, the last button of the row; the key M) brings out a second row
+  (`#hg-works`): what THIS aircraft has to work, a button each, from `WORKS` in `src/hangar-works.js` (`worksOf(model)` asks its movers). See
+  "Round 13" above. `game.hangar.move(id)` works one, `move(null)` puts all at rest; `.moves` the ids, `.moved` the words, `.works` the rest. **With no
+  `game.jet.show` there is no "Parts" button.** Leaving "Look closer" or the hangar, or another aircraft on show, puts everything back.
+  A fixed look is NOT let go by leaving "Look closer": it holds beside the panel until a hand is on the aircraft (on purpose: the keys 1 to 5).
 - **the near distance (round 8)**: the rig draws nothing nearer than 1 m (`cam.near`, set every frame in
   flight.js). From 0.45 m over the floor the floor under the bottom of a tall picture is nearer than that (an
   upright phone looks 42 degrees down), so it was cut away along a level line and the reflection under it showed

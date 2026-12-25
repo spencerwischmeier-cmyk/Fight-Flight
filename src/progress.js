@@ -19,7 +19,8 @@ export const JET = FIRST_JET;                  // the jet every pilot starts wit
 // won mission all but buys the cheapest aircraft by itself (src/airframes.js has the prices and what they assume).
 export const PAY = {
   missile: 100, gun: 150, clear: 150, mission: 400, rank: { S: 800, A: 500, B: 250, C: 100 },
-  kind: { fighter: 100, drone: 40, heavy: 250, ace: 300, cargo: 200, escort: 400, jammer: 250, gunship: 400 }, gunExtra: 50,
+  kind: { fighter: 100, drone: 40, heavy: 250, ace: 300, cargo: 200, escort: 400, jammer: 250, gunship: 400, heli: 120, lifter: 150, winged: 120 }, gunExtra: 50,
+  // (a jet driven off, hurt and let go, pays half of what it would have; a great ship pays for itself, src/fortress.js)
   firstWin: 600,
   firstFlight: 200,                             // the first sortie in each aircraft (a test flight counts): a minute's flying, 1,800 for all nine
 };
@@ -32,7 +33,8 @@ export const oncePay = (missions = 0) => AIRFRAMES.length * PAY.firstFlight + ME
 const STATS = ['missileKills', 'gunKills', 'sorties', 'time', 'shotDown', 'hits', 'waves', 'cleanWaves', 'bestStreak',
   'missionsFlown', 'missionsCleared', 'bought', 'earned', 'spent',      // (bought: paint schemes; spent: credits on anything)
   'jammers', 'gunships', 'gorge', 'cleanMissions', 'dailyStreak',
-  'landings', 'longest', 'highest', 'lowest'];      // (round 11: for the newer medals. dailyStreak: the longest run of days, as the missions part counts it)
+  'landings', 'longest', 'highest', 'lowest', 'traps', 'driven', 'submarines', 'school'];      // (round 11: for the newer medals. dailyStreak: the longest run of days, as the missions part counts it)
+// (round 13: traps: landings on the carrier, which are not among `landings`; driven: hurt jets that ran for home; school: 1 once flight school is done)
 // (round 12, for the logbook: landings made; the longest shot, the highest flown and the lowest pass, in metres, 0 for none yet)
 const KEPT = 10;                               // how many flights the logbook keeps
 const MARKS = 40;                              // and how many kinds of thing any tally may name (a save that has been meddled with stays small)
@@ -292,14 +294,14 @@ export class Progress {
     this._streak = 0; this._hit = false;
     const s = this.record.stats;
     this._sortie = { mode, kills: this.kills, earned: s.earned, shotDown: s.shotDown, medals: [], jet: this.flying.id, trial: !!this.trial, first: false,
-      id: weaponId(id) ? id : null, won: null, rank: null, landed: s.landings };
+      id: weaponId(id) ? id : null, won: null, rank: null, landed: s.landings + s.traps };
   }
   // Write the flight in hand into the logbook. (A false start of a few seconds with nothing shot down is not a flight.)
   _note() {
     const t = this._sortie, s = this.record.stats;
     if (!t || (this._flown < 10 && this.kills === t.kills && t.won === null)) return;
     this.record.log.unshift({ at: this._date(), jet: t.jet, mode: weaponId(t.mode) ? t.mode : 'free', id: t.id, won: t.won, rank: t.rank, kills: this.kills - t.kills, time: Math.round(this._flown), pay: s.earned - t.earned,
-      lost: s.shotDown - t.shotDown, landed: s.landings > t.landed ? 1 : 0 });
+      lost: s.shotDown - t.shotDown, landed: s.landings + s.traps > t.landed ? 1 : 0 });
     if (this.record.log.length > KEPT) this.record.log.length = KEPT;
   }
   end() {
@@ -334,6 +336,15 @@ export class Progress {
     const worth = typeof kind === 'string' && Object.hasOwn(PAY.kind, kind) ? PAY.kind[kind] : PAY.missile;
     this.earn(worth + (gun ? PAY.gunExtra : 0), 'kill');
   }
+  // a hurt jet has run for home and got away: worth half of it, and no kill
+  drove(kind) {
+    this.record.stats.driven++;
+    this.earn(Math.round((typeof kind === 'string' && Object.hasOwn(PAY.kind, kind) ? PAY.kind[kind] : PAY.missile) / 2), 'kill');
+  }
+  // the missile submarine is on the bottom (no kill of the fight's count, and paid for already: it sends its own news)
+  sank() { this.record.stats.submarines++; this._changed(); }
+  // flight school is done: noted once
+  schooled() { if (this.record.stats.school) return; this.record.stats.school = 1; this._changed(); }
   // the player's jet was hit; damage is 0 to 100, and 100 means shot down
   hit(damage) {
     const s = this.record.stats;
@@ -400,7 +411,7 @@ export class Progress {
     if (count(low) >= 1 && (!s.lowest || low < s.lowest)) s.lowest = Math.floor(low);
   }
   // A landing made. (Whoever flies it down may pay for it with earn().)
-  landed() { this.record.stats.landings++; this._changed(); }
+  landed(where) { this.record.stats[where === 'carrier' ? 'traps' : 'landings']++; this._changed(); }
 
   // The gorge on Cleftmoor flown from sea to sea, below its rim (hangar.js watches for it: GorgeRun).
   gorge() { this.record.stats.gorge++; this._changed(); }
