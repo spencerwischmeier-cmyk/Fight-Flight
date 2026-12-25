@@ -116,7 +116,7 @@ void main() {
   vec3 N = normalize(mat3(modelMatrix) * face); float sunny = dot(N, uSunDir);
   float through = pow(max(dot(rd, uSunDir), 0.0), 3.0);      // against the light a blade glows
   vec3 lit = uSunLow * uSunK * uOpen.x * (0.60 * max(sunny, 0.0) + 0.35 * max(-sunny, 0.0) + 0.45 * through + 0.16) * 0.3183 * mix(0.5, 1.0, t);
-  vec3 amb = (uAmbSky * 0.8 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.8) * uAmbK * uOpen.y;
+  vec3 amb = (uAmbSky * 0.8 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.8) * uAmbK * uOpen.y * (1.0 + 1.7 * (1.0 - smoothstep(0.10, 0.45, uSunHere.z)));      // (late in the day it stands against the bright west: base-ground.js, `late`)
   vCol = alb * (lit * mix(vec3(1.0), vec3(1.25, 1.25, 0.7), through) + amb) * mix(0.60, 1.0, t) * (1.0 - 0.25 * uWetGround);
   gl_Position = projectionMatrix * viewMatrix * wp;
 }`;
