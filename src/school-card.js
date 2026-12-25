@@ -3,6 +3,7 @@
 // made the first time it is wanted and written only when it changes.
 // What the card asks for, by what the player is holding: [what glows on the screen, symbols on the card, words].
 export const CUES = {
+  hello: { touch: ['', '', 'One thing at a time'], pad: ['', '', 'One thing at a time'], keys: ['', '', 'One thing at a time'] },
   turn: { touch: ['steer lean', '', 'Lean over, then pull back'], pad: ['', 'ls', 'Lean over, then pull back'], keys: ['', 'A D S', 'Lean over, then pull back'] },
   loop: { touch: ['steer pull', '', 'Pull right back and hold'], pad: ['', 'lsback', 'Pull right back and hold'], keys: ['', 'S', 'Pull back and hold'] },
   boost: { touch: ['boost', '', 'Hold Boost'], pad: ['', 'r2', 'Hold it down'], keys: ['', 'Shift', 'Hold it down'] },
@@ -104,7 +105,7 @@ export function installFace(game) {
     if (now === shown || !cue) return;
     shown = now;
     const v = look(cue, who);
-    u.box.hidden = false; D.body.classList.add('school'); u.keys.innerHTML = v.keys; u.words.textContent = v.words; u.name.textContent = `${n} of ${of} · ${name}`;
+    u.box.hidden = false; D.body.classList.add('school'); u.keys.innerHTML = v.keys; u.words.textContent = v.words; u.name.textContent = n > 0 ? `${n} of ${of} · ${name}` : 'Flight school';
     glow(v.glow);
   }
   const hide = () => { if (ui) { ui.box.hidden = true; D.body.classList.remove('school'); } shown = ''; bar = -1; glow([]); };

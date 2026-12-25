@@ -1,6 +1,7 @@
-// Flight school in the real game, on a phone-sized page with real touches: the question before the first flight, the card and
-// the lit control, practice jets in front of the player, Leave in one tap, and Just fly. Two pictures (shots/schoolplay-*.jpg).
-// (The whole flight, start to end, is flown in plain Node: tools/schooltest.node.mjs.) One start of the game, about a minute.
+// Flight school on the real page, with real touches: the question before the first flight, the card and the lit control, every step
+// from the first to the last page, Leave in one tap, and Just fly. The page is started still (no 3D drawn, no loop of its own) and its
+// clock is stepped from here, so a flight of over a minute takes seconds. Two pictures of the display (shots/schoolplay-*.png).
+// (The flight model of it all, many times over: tools/schooltest.node.mjs.)
 // usage: flock -w 300 /tmp/chrome.lock node tools/schoolplaytest.chrome.mjs
 import puppeteer from 'puppeteer-core';
 import http from 'http';
@@ -16,24 +17,52 @@ const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PA
 const page = await browser.newPage(), sleep = ms => new Promise(r => setTimeout(r, ms));
 page.on('pageerror', e => { errors++; console.log('[pageerror]', String(e).slice(0, 500)); });
 await page.setViewport({ width: 667, height: 375, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
-await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=low&school=1&takeoff=0`, { waitUntil: 'domcontentloaded', timeout: 60000 });
-await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 90000 });
+await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&still=1&school=1&takeoff=0`, { waitUntil: 'domcontentloaded', timeout: 90000 });
+await page.waitForFunction('window.__ready === true', { timeout: 150000 });
+// a pilot who does what is asked: `run(seconds, until step)` steps flight, fight, school and display
+await page.evaluate(async () => {
+  const { emit } = await import('/src/game.js'), G = window.__game, C = G.combat, f = G.flight, V = f.pos.constructor, v = new V(), cl = (x, a, b) => Math.min(b, Math.max(a, x));
+  const inp = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false, targetHold: false, lookX: 0, lookY: 0, lookActive: false, lookDX: 0, lookDY: 0 };
+  document.getElementById('start').hidden = false; document.getElementById('status').hidden = true;
+  let t = C.now ?? 0, cue = '', at = 0, shot = 0;
+  window.run = (secs, stop, hands = true) => {
+    const from = t, dt = 1 / 40;
+    while (t - from < secs && G.started && !document.getElementById('school-ask')) {
+      t += dt; Object.assign(inp, { x: 0, y: 0, boost: 0, brake: 0, lookX: 0 });
+      const now = G.school.cue; if (now !== cue) { cue = now; at = t; }
+      const go = hands && t - at > 0.8, T = C.target;
+      if (go) {
+        if (cue === 'turn') { inp.x = 0.8; inp.y = 0.4; } else if (cue === 'loop') inp.y = 1; else if (cue === 'boost') inp.boost = 1; else if (cue === 'brake') inp.brake = 1; else if (cue === 'look') inp.lookX = 0.9;
+        else if (cue === 'dodge') { inp.x = 1; inp.y = 1; } else if (cue === 'fire' && t - shot > 1) { shot = t; C.fireMissile(); }
+      }
+      if (hands && T?.alive && ['gun', 'hold', 'fire', 'fly', 'good', 'choose', 'wing'].includes(cue)) { v.copy(T.pos).sub(f.pos); const d = v.length(); inp.x = cl(Math.atan2(v.dot(f.right), v.dot(f.forward)) * 3, -1, 1); inp.y = cl(Math.asin(cl(v.dot(f.up) / d, -1, 1)) * 3, -1, 1); }
+      f.update(dt, inp); if (f.shift.lengthSq() > 0) C.shift(f.shift);
+      C.update(dt, inp, t); emit('tick', dt, inp, t);
+      G.rig.update(dt, f, inp, innerWidth / innerHeight, null); G.camera.updateMatrixWorld(true); G.hud.draw(C, G.camera, f, t, false); emit('hud', G.hud, G.camera, t);
+      if (stop && G.school.step === stop && G.school.cue !== 'good') break;
+    }
+    return G.school.step;
+  };
+});
+const press = async words => { const h = await page.evaluateHandle(w => [...document.querySelectorAll('#school-ask button')].find(b => b.textContent.startsWith(w)), words), r = await h.asElement().boundingBox(); await page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); };
 const tap = async sel => { const r = await (await page.$(sel)).boundingBox(); await page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); };
-const press = async words => { const h = await page.evaluateHandle(w => [...document.querySelectorAll('#school-ask button')].find(b => b.textContent.startsWith(w)), words); const r = await h.asElement().boundingBox(); await page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); };
-const until = (js, ms = 40000) => page.waitForFunction(js, { timeout: ms }).then(() => true, () => false), S = () => page.evaluate(() => { const G = window.__game, q = s => document.querySelector(s); return { mode: G.mode, on: G.school.on, step: G.school.step, words: q('#school p')?.textContent, card: !!q('#school') && !q('#school').hidden, lit: [...document.querySelectorAll('.teach')].map(e => e.id || e.className).join() }; });
-await tap('#fly'); const asked = await until('!!document.getElementById("school-ask") && !window.__game.started', 5000);
-check('a new pilot is asked first', asked);
-await press('Learn'); const began = await until('window.__game.started && window.__game.school.step === "turn"');
-let s = await S(); check('the first thing: a turn, the stick lit', began && s.mode === 'school' && s.card && /steer/.test(s.lit), JSON.stringify(s));
-await page.evaluate(() => window.__game.school.jump('gun')); await until('window.__game.combat.target && window.__game.combat.target.on'); await sleep(900);
-s = await S(); const foe = await page.evaluate(() => { const C = window.__game.combat, t = C.target; return { kind: t?.kind, dist: Math.round(t?.dist ?? 0), hurt: C.player.damage, n: C.alive }; });
-check('the gun: one drone in front, in reach', s.step === 'gun' && foe.kind === 'drone' && foe.n === 1 && foe.dist < 2600, JSON.stringify(foe)); await page.screenshot({ path: 'shots/schoolplay-gun.jpg', type: 'jpeg', quality: 86 });
-await page.evaluate(() => window.__game.school.jump('wing')); await until('window.__game.combat.friendsAlive > 0 && !document.getElementById("order").hidden'); await sleep(1200);
-s = await S(); check('the wingman: the Wing button lit', s.step === 'wing' && s.lit === 'order', JSON.stringify(s)); await page.screenshot({ path: 'shots/schoolplay-wing.jpg', type: 'jpeg', quality: 86 });
-await tap('#order'); await sleep(1200); s = await S(); check('...and pressed, it is done', s.lit !== 'order', JSON.stringify(s));
-await tap('#school button'); const left = await until('!window.__game.started', 8000); s = await S();
-check('Leave: one tap, back to the title, nothing lit', left && !s.on && !s.card && !s.lit && await page.evaluate(() => !document.getElementById('start').hidden), JSON.stringify(s));
-await sleep(500); await tap('#fly'); await until('!!document.getElementById("school-ask")', 5000); await press('Just fly'); const free = await until('window.__game.started && window.__game.mode === "free"', 15000);
-check('Just fly: the free flight that was pressed for', free && !(await S()).on);
+const run = (s, stop, hands) => page.evaluate((s, stop, hands) => window.run(s, stop, hands), s, stop, hands);
+const S = () => page.evaluate(() => { const G = window.__game, q = s => document.querySelector(s); return { mode: G.mode, on: G.school.on, step: G.school.step, words: q('#school p')?.textContent, card: !!q('#school') && !q('#school').hidden, lit: [...document.querySelectorAll('.teach')].map(e => e.id || e.className).join() }; });
+const asking = () => page.evaluate(() => [!!document.getElementById('school-ask'), window.__game.started, window.__game.mode]);
+await tap('#fly'); let a = await asking(); check('a new pilot is asked first', a[0] && !a[1], a.join(' '));
+await press('Learn'); await run(1, ''); let s = await S(); check('it begins, with a card from the first second', s.mode === 'school' && s.card && /One thing/.test(s.words), JSON.stringify(s));
+await run(6, 'turn', false); await run(1, '', false); s = await S(); check('the first thing: a turn, the stick lit', s.step === 'turn' && /steer/.test(s.lit), JSON.stringify(s));
+await run(60, 'gun'); await run(1.5); s = await S(); const foe = await page.evaluate(() => { const C = window.__game.combat, t = C.target; return { kind: t?.kind, on: t?.on, n: C.alive }; });
+check('on to the gun: one drone in front', s.step === 'gun' && foe.kind === 'drone' && foe.n === 1, JSON.stringify(foe)); await page.screenshot({ path: 'shots/schoolplay-gun.png' });
+await run(90, 'map'); await run(1, '', false); s = await S(); check('a missile fired and one shaken off, then the map: the radar lit', s.step === 'map' && s.lit === 'radar-map', JSON.stringify(s));
+await page.evaluate(() => { window.__p = window.__game.controls; }); { const r = await page.evaluate(() => { const S = window.__game.hud.radar; return [S.x, S.y]; }); await page.touchscreen.tap(...r); }
+await run(6, 'special'); s = await S(); check('a tap on the radar does it', s.step === 'special', JSON.stringify(s));
+await run(1, '', false); s = await S(); check('the special weapon: its button lit', s.lit === 'special', JSON.stringify(s)); await tap('#special'); await run(60, 'wing'); await run(1, '', false);
+s = await S(); check('the wingman: the Wing button lit', s.step === 'wing' && s.lit === 'order', JSON.stringify(s)); await page.screenshot({ path: 'shots/schoolplay-wing.png' });
+await tap('#order'); await run(30); a = await asking(); check('...pressed, and the last page is there', a[0] && a[1], a.join(' '));
+await press('Free flight'); a = await asking(); check('Free flight from the last page', !a[0] && a[1] && a[2] === 'free' && !(await S()).on, a.join(' '));
+await page.evaluate(() => { window.__game.end(); window.__game.school.start(); }); await run(5, 'turn', false); await run(0.5, '', false); await tap('#school button'); a = await asking(); s = await S();
+check('Leave: one tap, back to the title, nothing lit', !a[1] && !s.on && !s.card && !s.lit && await page.evaluate(() => !document.getElementById('start').hidden), JSON.stringify(s));
+await tap('#fly'); await press('Just fly'); a = await asking(); check('Just fly: the free flight that was pressed for', !a[0] && a[1] && a[2] === 'free', a.join(' '));
 check('no page errors', errors === 0);
 console.log(fails ? `${fails} FAILED` : 'all passed'); await browser.close(); server.close(); process.exit(fails ? 1 : 0);

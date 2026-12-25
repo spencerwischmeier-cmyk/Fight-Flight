@@ -190,7 +190,7 @@ export function installSchool(game = shared, face = installFace(game)) {
   }
 
   function start() {
-    Object.assign(S, { on: true, over: false, i: -1, t: 0, rest: 3.2, said: 0, bar: 0, cue: '', step: null, lost: 0, live: false, hurt: 0 });
+    Object.assign(S, { on: true, over: false, i: -1, t: 0, rest: 3.2, said: 0, bar: 0, cue: 'hello', step: null, lost: 0, live: false, hurt: 0 });
     S.took.length = 0; S.foes = []; S.f = S.u = null;
     game.store?.set('school', game.store.get('school', '') || 'begun');
     if (game.hud) { game.hud.goal = false; game.hud.marks = null; }
