@@ -169,7 +169,7 @@ export class Places {
     const n = real(q), a = this.a; if (!n || !this.here || !this._where(q, a.ear)) return;
     const or = n === q.name ? null : q.or;
     if (a.radio.cur) k *= 0.6;                                   // (nothing out there comes between him and the radio)
-    this.mine = true; const r = a.play(n, { pos: this.p, gain: (q.loud ?? 1) * k * (or ? or[1] : 1), ref: q.ref ?? 200, rate: or?.[2] ?? 1, vary: or ? 0.12 : 0.03 }); this.mine = false;
+    this.mine = true; const r = a.play(n, { pos: this.p, gain: (q.loud ?? 1) * k * (or ? or[1] : 1), ref: q.ref ?? 200, rate: or?.[2] ?? 1, vary: or ? 0.12 : 0.03, lag: q.cut ? 0 : undefined }); this.mine = false;
     if (q.cut && r?.gain) { const t = a.ctx.currentTime + q.cut; r.gain.gain.setTargetAtTime(0, t, 0.025); try { r.src.stop(t + 0.25); } catch (e) { /* not begun yet: it is heard whole */ } }
   }
 
@@ -204,12 +204,24 @@ export class Places {
       a.color.all.connect(X.in); X.in.connect(X.d); X.d.connect(X.cut); X.cut.connect(X.out); X.out.connect(X.side); X.side.connect(a.bus.engine);
     }
     const t = c.currentTime;
-    if (level < 0.005) { X.out.gain.setTargetAtTime(0, t, 0.15); if ((X.quiet += gap) > 1.5) { try { a.color.all.disconnect(X.in); } catch (e) { /* gone already */ } for (const k of ['in', 'd', 'cut', 'out', 'side']) X[k].disconnect(); this.back = null; } return; }
+    if (level < 0.005) { this._still(gap); return; }
     X.quiet = 0;
     // (another camera: silent for a moment, and on from there; what glides between two places would whistle)
     if (Math.abs(late - X.late) > 0.2) { X.late = late; X.cutting = true; X.out.gain.setTargetAtTime(0, t, 0.015); return; }
     if (X.cutting) { X.cutting = false; X.d.delayTime.cancelScheduledValues(t); X.d.delayTime.setValueAtTime(late, t); } else X.d.delayTime.setTargetAtTime(late, t, 0.1);
     X.late = late; X.out.gain.setTargetAtTime(level, t, 0.06); X.side.pan.setTargetAtTime(side, t, 0.1);
+  }
+
+  // no echo any more: silent, and a second and a half later its nodes go
+  _still(gap) {
+    const X = this.back, a = this.a; if (!X) return; X.out.gain.setTargetAtTime(0, a.ctx.currentTime, 0.15); if ((X.quiet += gap) < 1.5) return;
+    try { a.color.all.disconnect(X.in); } catch (e) { /* gone already */ }
+    for (const k of ['in', 'd', 'cut', 'out', 'side']) X[k].disconnect(); this.back = null;
+  }
+  // behind the title, in the hangar, on the debrief: what is still sounding fades out (nobody calls update() there)
+  rest() {
+    if (!this.voices.size && !this.back) return; const t = this.a.clock; if (t < this.lookAt) return;
+    this.lookAt = t + 0.1; this.was.at = -1; this._leave(t); this._still(0.1);
   }
 
   // One standing sound, looked at ten times a second.
@@ -247,4 +259,4 @@ export class Places {
 }
 const ECHO = 1.2, TAXI = 0.4;                // how loud the sheds throw it back; how loud the aircraft that taxies
 // the recordings against each other, as they are heard here (over the gain in sounds.js)
-const PLACE = { hangarLoop: 1, coldWind: 1, sprayLoop: 1, deckWind: 0.38, islandLoop: 0.45, bowWash: 0.6, tugLoop: 0.6, truckLoop: 1, fieldDay: 0.75, fieldDusk: 1.05, shedLoop: 1.4, generatorLoop: 0.95, pumpLoop: 1.2 };
+const PLACE = { hangarLoop: 1, coldWind: 1, sprayLoop: 1, deckWind: 0.34, islandLoop: 0.42, bowWash: 0.6, tugLoop: 0.5, truckLoop: 1, fieldDay: 0.75, fieldDusk: 1.05, shedLoop: 1.4, generatorLoop: 0.95, pumpLoop: 1.2 };

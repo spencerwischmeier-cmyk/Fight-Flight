@@ -128,7 +128,7 @@ comes), `coldWind` (Hoarfell, the lower the louder), `touchDown` for `play('tyre
 |---|---|
 | Field, always there | the air by day -25, dusk -25; the taxiing jet as it goes by -26; lorry -28; sheds -28; generator -28 |
 | Field, now and then | loudspeaker -21 to -23; a shout -24; tools -26 to -29; truck, far jets -28; flag rope -32 |
-| Deck, always there | wind -24; island and tug -29; bow wave -33 |
+| Deck, always there | wind -25; island and tug -30; bow wave -33 |
 | Deck, now and then | loudspeaker, horns -20 to -21; shouts -22 to -25; wire -21; cheer -22; chains, steam -24 |
 | Burner lit by the sheds | direct -10 to -15; its bang thrown back -16, the steady roar -25 |
 

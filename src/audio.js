@@ -1275,7 +1275,7 @@ export class Sound {
     if (this.clock >= this.engineAt) { this.engineAt = this.clock + 0.05; this._engineUpdate(s); }
     this._channel(this.radio); this._channel(this.cockpit); this.filled += ((this.radio.cur ? 1 : 0) - this.filled) * Math.min(1, dt / 15);
     if (s.started && this.clock >= (this.foreseeAt ?? 0)) { this.foreseeAt = this.clock + 1; this._foresee(s); }
-    if (!s.started) { this._duck(false); this.chatter.flying = false; this.air.quiet = 0; return; }
+    if (!s.started) { this._duck(false); this.chatter.flying = false; this.air.quiet = 0; this.places.rest(); return; }
     if (this.movers.length) this._follow(dt);
     if (this.late.length) this._arrivals();
     if (this.clock >= this.lookAt) { this.lookAt = this.clock + 0.33; this._score(s); }
