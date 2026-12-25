@@ -83,7 +83,7 @@ export class Station {
     C.emit('station', this); this._say('stArrive', 1.2); if (this.posts.length) this._say('stGuns', 9, 4);
     return { sites: s, domes: this.domes.map(d => d.e), posts: this.posts.map(d => d.e), power: this.power?.e ?? null, mast: this.mast?.e ?? null };
   }
-  clear() { if (this.on) game.scenery?.north?.standIns?.(true); this.on = false; this.domes = []; this.posts = []; this.sites = []; this.power = this.mast = null; this.was.set(1e6, 0, 0); this.dist = 1e9; for (const m of this.meshes) m.visible = false; }
+  clear() { if (this.on) game.scenery?.north?.standIns?.(true); for (const d of this.posts) d.e.tint = null; this.on = false; this.domes = []; this.posts = []; this.sites = []; this.power = this.mast = null; this.was.set(1e6, 0, 0); this.dist = 1e9; for (const m of this.meshes) m.visible = false; }
   _say(key, wait = 0.4, pri = 5) { if (!this.quiet) try { const [who, text] = STATION_LINES[key]; game.sound?.say?.(key, { who, text, pri, wait, ttl: 7, every: 25 }); } catch (e) { /* only words */ } }
   get left() { const up = q => (q?.e.alive ? 1 : 0), n = { dome: 0, gun: 0, missile: 0, power: up(this.power), mast: up(this.mast) }; for (const d of this.domes) n.dome += up(d); for (const p of this.posts) if (p.e.alive) n[p.e.kind]++; return n; }
 
