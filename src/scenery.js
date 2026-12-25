@@ -138,7 +138,7 @@ void main() {
   vec3 rock = mix(vec3(0.17, 0.15, 0.135), vec3(0.32, 0.285, 0.25), mid);
   // beds and cracks in the rock, seen square on: along whichever way the face runs, and up it
   // (all of rock's own look-ups are made only where there is rock, so each says for itself how fine a copy it wants)
-  float face = 0.0, strata = 0.5, far = log2(metres / max(Ng.y, 0.35));
+  float face = 0.0, strata = 0.5, far = log2(max(metres, fwidth(vWorld.y)));
   if (rocky > 0.01) {
     strata = textureLod(uNoise, vec2((p.x + p.y) / 1300.0, vWorld.y / 52.0), far + 2.3).r;      // uneven layers across a rock face
     float k = smoothstep(0.35, 0.65, Ng.x * Ng.x / max(Ng.x * Ng.x + Ng.z * Ng.z, 1e-4));

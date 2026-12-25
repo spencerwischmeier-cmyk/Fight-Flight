@@ -79,7 +79,7 @@ void main() {
     vec2 out2 = vec2(cos(a), sin(a) * 0.8);
     way = normalize(vec2(-sin(a), cos(a) * 0.8) * sign(w) + out2 * fright * 1.5);
     to = vec3(at + out2 * r, 0.0).xzy; to.y = aBird.y + 5.0 * sin(uTime * 0.43 + seed * 25.0) + 28.0 * fright * fract(seed * 5.1) - cameraPosition.y;
-    float d = length(to), big = max(1.0, d * 0.0013);
+    float d = length(to), big = max(1.5, d * 0.0028);      // (a little larger than life, and never less than a speck)
     if (d > 1500.0) return;
     // wings beat and then glide
     float beat = sin(uTime * (7.0 + 5.0 * fright) + seed * 60.0) * max(smoothstep(-0.35, 0.35, sin(uTime * 0.6 + seed * 31.0)), fright);

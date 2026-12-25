@@ -53,7 +53,7 @@ export function groundData() {
   for (let i = 0; i < N * N; i++) {
     put(i * 4, crown[i] * (0.86 + 0.35 * leaf[i]));
     put(i * 4 + 1, 0.5 + 0.30 * tuft[i] + 0.16 * (0.35 - Math.abs(thread[i]) * 1.6));
-    put(i * 4 + 2, 0.52 + 0.34 * bed[i] - 0.42 * Math.max(0, 1 - Math.abs(crack[i]) * 14) * (0.5 + bed[i]));
+    put(i * 4 + 2, 0.52 + 0.34 * bed[i] - 0.17 * Math.max(0, 1 - Math.abs(crack[i]) * 6) * (0.5 + bed[i]));
     put(i * 4 + 3, bush[i] * (0.9 + 0.3 * leaf[i]));
   }
   return d;
