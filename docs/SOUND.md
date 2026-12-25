@@ -15,6 +15,7 @@ Everything heard is in `src/audio.js` (`game.sound`). What clips there are, how 
 - `node tools/soundweighttest.node.mjs`: what it weighs (below). `tools/soundweight.chrome.mjs`: the same store in a real browser on a bare page, a few seconds.
 - `tools/musicdeck.chrome.mjs`: the music's two decks with real audio elements on a bare page, half a minute.
 - `tools/soundlive.chrome.mjs`: the real game with its drawing switched off (every WebGL draw call does nothing), so the machine is free for the sound: the store, the new effects, a duel's lines, another engine.
+- `node tools/placetest.node.mjs`: the airfield and the deck, and the own jet heard by a camera that stands by the runway.
 - `node tools/conductortest.node.mjs`: the music that follows the fight. `node tools/soundfartest.node.mjs`: what is far off, and what the world does near by.
 - `node tools/musicmap.mjs write`: finds the bars of every piece and writes `src/music-map.js`. **Run it whenever a piece is added** (a minute): without its line a piece is changed at once and not on the bar.
 - `node tools/soundtest.mjs [brief]` is the browser's word on it (Chrome queue).
@@ -105,6 +106,24 @@ Something that goes by faster than Mach 1.03 cracks after it has passed (`_crack
 New and wired: `gustFront` (the line of a front goes over: `scenery.front.share`), `wells` ('sub:up' and 2.6 s), `splashBig` and `heliCrash` ('breakup'), `iceFall` (within 3.2 km of the glacier's front, every 18 to 52 s), `tankDrop`, `rotorLoop` (the nearest helicopter within 1.7 km: its side, its distance, quicker as it
 comes), `coldWind` (Hoarfell, the lower the louder), `touchDown` for `play('tyres')`, `catapult`, `trap`, `deckClunk` by name.
 
+## The places: airfield and deck (round 13)
+
+`src/place-sound.js` (`game.sound.places`) is what is heard round the jet where it takes off and lands. It looks ten times a second, only within 2.4 km of `scenery.base` or of `game.carrier` when she is out.
+
+- **Standing sounds** (`FIELD`, `SHIP`): the sheds, the huts' generator, the fuel farm's pump, the air of the day or the evening; on the ship the wind, the island, the bow wave, a tug. Each hangs on a thing
+  (a `kind` in `scenery.base.parts`, so it follows whatever BASE builds; on the ship a place in her own space), is louder, clearer and to its own side as one comes near, and has three sound nodes only while it is heard.
+- **Now and then** (`FIELD_NOW`, `SHIP_NOW`): one at a time, every 2.5 to 7.5 s, never the same twice running, chosen one ahead so that it is ready.
+- **Answers** (`ANSWERS`): what follows the film's beginning, the shuttle, the catapult, the wire, the stop at the end.
+- **How fast the ear goes** decides how much there is: all of it standing still, nothing from 160 m/s. A camera beside the runway hears the field; a jet that tears over it does not.
+- **A recording that is not there yet** gives way to its stand-in (`or: [name, how much, pitch]`) or to nothing. On the day its name is in `src/sounds.js` it plays: nothing to wire. Today's stand-ins: `hangarLoop`, `coldWind`, `sprayLoop`, `deckClunk`, `flybyHeavy`, `gulls`.
+- **For BASE and DECK**: `const q = game.sound.places.from('truckLoop', pos, { gone: 300, loud: 1, rate: 1, or: null })`. `pos` is looked at as it moves; `q.loud`, `q.rate` may be moved; `q.off()` at the end. Twelve at most.
+- Stopped with the wheels down (`flight.wheels` or 'landing:wheels', under 4 m/s, no throttle) the engine sinks to a ground idle, 7 dB down over two seconds, and the place comes up round it: 3 to 4 dB over the idle alone, through a phone.
+
+**The own jet from a camera that stands still** (`_afar`): the take-off film, the cameras along the runway, a replay. Past 45 m it is quieter and duller by distance, its pitch bends as it passes (1.27 at 120 m coming, 0.82 going,
+for 90 m/s), whine in front, roar behind. The camera that flies along with it and the seat have nothing of this. In a film the ear is where the camera is, though his own view may be the cockpit.
+
+Checked by `node tools/placetest.node.mjs`.
+
 ## Radios
 
 Each rival has a set of their own (`RADIO`, `_setFor`), made when they first speak, and the one before is let go: Magpie tinny, Tollgate boxed in, Wren clear with the gorge's walls answering,
@@ -163,6 +182,39 @@ take the place of the plain call ("Bandit down"): `instead`, asked by `Sound.eve
 A mission's own lines are not touched.
 
 To add a line: one row in `src/chatter-lines.js`, then have it recorded under its key.
+
+## Sounds wanted now: the places (round 13)
+
+Each has its hook already and plays on the day its name is in `SFX`. Real places, recorded outdoors at a distance, not in a studio; no music. Words only where words are given. Loops even, with no single event that gives the repeat away.
+One-shots begin at once. LUFS near -16 for loops, -14 for one-shots, peak under -1 dB. In order of worth:
+
+| Name | Long | Takes | Exactly |
+|---|---|---|---|
+| `generatorLoop` | 8 s | 1 | Loop. A diesel ground generator on a trailer, idling evenly, heard from fifteen metres on open concrete: a steady clattering mid-pitched throb with a cooling fan's rush over it |
+| `fieldDusk` | 14 s | 1 | Loop. An airfield at dusk, wide and open: crickets in long grass, a soft low wind, very far off one vehicle; no birds, no aircraft, no voices |
+| `fieldDay` | 14 s | 1 | Loop. An airfield by day near the sea: light wind over mown grass, two or three larks high up, a far-off diesel hum; no aircraft, no voices |
+| `deckWind` | 12 s | 1 | Loop. Strong steady wind across the open steel deck of a big ship at sea: a broad rush, a low moan in wires and railings, a loose cover flapping softly; no waves breaking, no voices |
+| `islandLoop` | 10 s | 1 | Loop. Beside the superstructure of a large warship: big ventilation fans, a deep even engine hum through steel, faint hiss of steam |
+| `catSteam` | 3 s | 2 | Just after a ship's steam catapult has fired: a heavy watery thud as the piston stops, then a long loud hiss of steam pouring up through a slot and torn off by wind |
+| `wireBack` | 3.5 s | 1 | A thick steel cable hauled back quickly across a steel deck: a ringing scrape and slither with a winch's whine under it, ending in a hard clank |
+| `tannoyGo` | 3 s | 1 | A woman's calm voice over an airfield's horn loudspeakers a hundred metres away, thin and boxy with a double echo off the sheds: "Runway is clear. Ember One, you are go." |
+| `tannoyHome` | 3 s | 1 | The same voice and loudspeakers: "Ember One is down. Crash crew, stand down." |
+| `tannoy` | 3 to 4 s | 4 | The same voice and loudspeakers, one take each: "Fuel truck to stand four." / "Ground crew, clear the north taxiway." / "Shed two, close the doors, please." / "All stands, wind is picking up. Check your chocks." |
+| `deckTannoy` | 3 s | 3 | A man's voice over a ship's deck loudspeakers in strong wind, harsh and clipped, echoing off steel: "Stand clear of the wires." / "Aircraft on final. Clear the deck." / "Mind the jet blast." |
+| `deckShout` | 1.2 s | 4 | One or two deck crew shouting over jet noise and wind from fifteen metres off, half lost in it, one take each: "Clear!" / "Hooked up!" / "Go, go!" / "Hands clear!" |
+| `crewShout` | 1.5 s | 4 | A mechanic calling across a concrete apron from forty metres, relaxed, some echo off a shed, one take each: "Chocks in!" / "Bring the ladder!" / "All yours!" / "Mind your heads!" |
+| `crewCheer` | 2.5 s | 2 | Six or eight ground crew clapping and whooping for a pilot who made it home, outdoors, from fifty metres; no words |
+| `deckCheer` | 2.5 s | 1 | A dozen sailors cheering on an open deck in strong wind, from thirty metres; no words |
+| `shipHorn` | 4 s | 1 | One long deep blast of a very large ship's horn, heard on her own deck, rolling away over open water |
+| `truckBy` | 5 s | 2 | An old heavy truck crossing concrete joints twenty metres away: gears, diesel, a rattling tailboard, gone again |
+| `truckLoop`, `tugLoop` | 6 s | 1 each | Loop. A heavy truck's diesel at an even slow drive, close. / Loop. A small low aircraft tug, engine revving evenly, close |
+| `toolDrop` | 1.5 s | 4 | One sound from inside a big metal shed forty metres away, with its echo: a spanner dropped on concrete / three hammer blows on metal / an air wrench's burst / a drum rolled and set down |
+| `chainDrag` | 1.5 s | 3 | A tie-down chain dragged over a steel deck and dropped, in the open |
+| `flagRope` | 3 s | 2 | A rope slapping and pinging on a hollow metal flagpole in a light wind, five or six uneven taps |
+| `farJet` | 7 s | 2 | A pair of jet fighters passing two kilometres off behind low hills: a soft swelling rumble, a slow tearing fade |
+| `pumpLoop` | 6 s | 1 | Loop. An electric fuel pump by a storage tank: an even hum with a faint gurgle in pipes |
+| `shedLoop`, `bowWash` | 10 s | 1 each | Better than their stand-ins, last of all. Loop: a big open aircraft shed by day, strip lights humming, a radio murmuring too far off to make out. / Loop: a large ship's bow wave from the deck twenty metres above |
+| `gullsNear` | 3 s | 2 | Three or four gulls close round a ship's stern, wind behind them |
 
 ## Sounds wanted
 
