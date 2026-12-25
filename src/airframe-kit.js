@@ -768,7 +768,7 @@ export function crew({ head, hood: H = null }) {
     return [hx + x, hy + CY + body[1] * k * Math.cos(a), hz + CZ - body[2] * k * Math.sin(a)];
   })), () => [STRAP, 0], [0, 0.7, -0.7]);
   // the two yellow handles over the head box, that fire the seat: a bent rod each, three-sided (one bends out of the other's way)
-  const loop = s => { const c = [[0.012, 0.105, 0.235], [0.02, 0.16, 0.2], [0.1, 0.16, 0.2], [0.108, 0.105, 0.235]].map(([x, y, z]) => [hx + s * x, hy + y, hz + z]); return c.slice(1).map((q, i) => flat(rod(c[i], q, 0.011, 3), HANDLE, 0)); };
+  const loop = s => { const c = [[0.012, 0.085, 0.24], [0.02, 0.135, 0.205], [0.1, 0.135, 0.205], [0.108, 0.085, 0.24]].map(([x, y, z]) => [hx + s * x, hy + y, hz + z]); return c.slice(1).map((q, i) => flat(rod(c[i], q, 0.011, 3), HANDLE, 0)); };
   const pilot = merge([
     ...(GRADE.plain ? [] : [1, -1].flatMap(loop)),
     ball(0.14, 12, 8, [1, 1.04, 1.1], 0, 0, 0, HELMET, 1), ball(0.147, 9, 3, [1, 1.02, 1.1], 0, 0, -0.002, VISOR, 1, visor),
