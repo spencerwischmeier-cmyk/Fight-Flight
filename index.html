@@ -906,15 +906,49 @@ body.m-words #toast{visibility:hidden}
 .hg-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 10px;margin:0}
 .hg-stats dt{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);white-space:nowrap}
 .hg-stats dd{margin:0;font-family:var(--display);font-weight:300;font-size:21px;line-height:1.05;letter-spacing:.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
-/* medals: two rows that scroll sideways when there are more than fit */
-.hg-medals{flex:none;display:grid;grid-auto-flow:column;grid-template-rows:44px 44px;grid-auto-columns:44px;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;touch-action:pan-x;scrollbar-width:none;margin:-5px;padding:5px}
-.hg-medals button{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);font-family:var(--display);font-weight:500;font-size:17px;letter-spacing:.02em;color:var(--ink-dim)}
-.hg-medals button[data-earned="1"]{border-color:var(--amber);background:var(--amber);color:var(--night)}
-.hg-medals button[aria-pressed="true"]{box-shadow:0 0 0 2px rgba(14,19,27,.9),0 0 0 4px var(--ink)}
+/* medals: a button a group along the top, then a line for each: its badge, what it asks, how near it is or the day it was won */
+.hg-groups button{min-width:46px;padding:0 8px}
+#hg-record{overflow:hidden}
+.hg-near{flex:none;font-size:12px}
+.hg-medals{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:4px;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:none;margin:-5px;padding:5px}
+.hg-medals button{flex:none;display:flex;align-items:center;gap:9px;min-height:44px;padding:3px 9px 3px 5px;border-radius:12px;border:1.5px solid var(--line);background:var(--glass);text-align:left}
+.hg-medals i{flex:none;width:34px;height:34px;line-height:32px;border-radius:50%;border:1.5px solid var(--line);box-sizing:border-box;text-align:center;font-style:normal;font-family:var(--display);font-weight:500;font-size:14px;color:var(--ink-dim)}
+.hg-medals button[data-earned="1"] i{border-color:var(--amber);background:var(--amber);color:var(--night)}
+.hg-medals span{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:1px}
+.hg-medals b{font-size:12px;font-weight:600;line-height:1.15}
+.hg-medals button[data-earned="0"] b{color:rgba(246,236,218,.86)}
+.hg-medals em{font-style:normal;font-size:10.5px;line-height:1.2;color:var(--ink-dim)}
+.hg-medals u{display:block;height:3px;margin-top:2px;border-radius:2px;background:linear-gradient(var(--amber),var(--amber)) 0 0/var(--v,0%) 100% no-repeat rgba(246,236,218,.18)}
+.hg-medals u[hidden]{display:none}
+.hg-medals small{flex:none;max-width:62px;font-size:10px;text-align:right;color:var(--ink-dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.hg-medals button[data-earned="1"] small{color:var(--amber)}
+/* the logbook: a wide page. The words about the hangar behind it step aside */
+#hangar[data-book="1"] .sheet{width:min(720px,100%)}
+#hangar[data-book="1"] .hg-title{opacity:0}
+#hg-book{overflow:hidden}
+#hg-book-back{flex:none}
+.hg-spread{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:8px 20px;overflow:hidden auto;scrollbar-width:none}
+.hg-spread .hg-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hg-spread .hg-about{margin-top:8px;font-size:11px;line-height:1.3}
+.hg-log{border-left:1px solid var(--line);padding-left:16px}
+.hg-log p{margin:0;display:grid;grid-template-columns:42px minmax(0,1fr) minmax(0,.66fr) 26px 38px 38px;gap:7px;align-items:baseline;padding:3.5px 0;border-bottom:1px solid rgba(246,236,218,.1);font-size:11.5px;line-height:1.25;font-variant-numeric:tabular-nums}
+.hg-log span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hg-log span:nth-child(1),.hg-log span:nth-child(3){color:var(--ink-dim)}
+.hg-log span:nth-child(n+4){text-align:right}
+.hg-log p[data-kind="good"] span:last-child{color:var(--amber)}
+.hg-log p[data-kind="lost"] span:last-child{color:#ff9a86}
+.hg-log p[data-kind="head"] span{font-size:9px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-dim)}
+@media (max-height:480px){.hg-spread .hg-stats{gap:3px 10px}.hg-spread .hg-stats dd{font-size:18px}.hg-log p{padding:2.5px 0}}
+@media (max-height:380px){.hg-spread .hg-stats dd{font-size:16px}.hg-log p{padding:1.5px 0}}
+@media (orientation:portrait){#hangar[data-book="1"] .sheet{height:min(86%,680px)}.hg-spread{grid-template-columns:minmax(0,1fr);align-content:start}.hg-spread .hg-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.hg-log{border-left:0;padding-left:0}}
+/* the foot of the panel: Back, and beside it "Take off", or on the Record tab the logbook and the aircraft */
+#hangar #hg-foot .wide{padding:0 4px;letter-spacing:.12em}
+#hangar #hg-foot :is(#hg-book-open,#hg-each){letter-spacing:.04em;font-size:11px}
+#hangar #hg-foot:has(#hg-each:not([hidden])) #hg-back{flex:0 0 64px}
 #hg-back{flex:none}
 /* jets: a list down the left that scrolls (nine and more), the one on show beside it: what kind it is, five bars
    (half way along is the first jet), then how it handles and what it carries in plain words; the buttons underneath */
-.hg-medals::-webkit-scrollbar,.hg-list::-webkit-scrollbar,.hg-detail::-webkit-scrollbar{display:none}
+.hg-medals::-webkit-scrollbar,.hg-spread::-webkit-scrollbar,.hg-list::-webkit-scrollbar,.hg-detail::-webkit-scrollbar{display:none}
 #hg-jets{overflow:hidden}
 .hg-split{flex:1 1 auto;min-height:0;display:flex;gap:8px}
 .hg-list{flex:0 0 96px;min-height:0;display:flex;flex-direction:column;gap:4px;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;touch-action:pan-y;scrollbar-width:none;margin:-5px 0 -5px -5px;padding:5px 3px 5px 5px}
@@ -1018,7 +1052,7 @@ body.m-words #toast{visibility:hidden}
   #hg-jet-log{position:static;align-self:flex-start;max-width:none;margin:0 2px 6px}
   #hangar[data-closer="1"] .sheet{transform:translateY(calc(100% + var(--gb) + 24px))}
 }
-@media (max-height:420px){#hangar .sheet{gap:8px;padding:10px 12px}.hg-body{gap:6px}.hg-stats{gap:4px 10px}}
+@media (max-height:420px){#hangar .sheet{gap:8px;padding:10px 12px}.hg-body{gap:6px}}
 /* the showroom's fixed looks, beside the free drag while the aircraft has the screen: bottom right, where the panel
    was (along the bottom on a tall screen) */
 #hg-looks{position:absolute;right:var(--gr);bottom:var(--gb);display:flex;gap:4px;cursor:auto}
@@ -1099,9 +1133,27 @@ body.m-words #toast{visibility:hidden}
       <button class="wide hg-buy" id="hg-wp-buy" hidden></button>
     </div>
     <div class="hg-body" id="hg-record" hidden>
-      <dl class="hg-stats" id="hg-stats"></dl>
+      <div class="hg-seats hg-groups" id="hg-groups"></div>
+      <p class="hg-name hg-near"><b id="hg-group-name"></b><span id="hg-group-count"></span></p>
       <div class="hg-medals" id="hg-medals"></div>
-      <p class="hg-about" id="hg-medal-info" aria-live="polite"></p>
+    </div>
+    <!-- the pilot's logbook, from "Logbook" on the Record tab: a wide page, what has been done on one side and the last ten flights on the other -->
+    <div class="hg-body" id="hg-book" hidden>
+      <p class="hg-name"><b>Your record</b><span id="hg-book-grade"></span></p>
+      <div class="hg-spread">
+        <div><dl class="hg-stats" id="hg-stats"></dl><p class="hg-about" id="hg-kinds"></p></div>
+        <div class="hg-log" id="hg-log"></div>
+      </div>
+      <button class="wide" id="hg-book-back" data-back>Back to the record</button>
+    </div>
+    <!-- "Take off": where to -->
+    <div class="hg-body" id="hg-go" hidden>
+      <p class="hg-name"><b>Take off</b><span id="hg-go-jet"></span></p>
+      <button class="wide hg-buy" id="hg-go-free">Free flight</button>
+      <button class="wide" id="hg-go-next" hidden></button>
+      <button class="wide" id="hg-go-list" hidden>All missions</button>
+      <button class="wide" id="hg-go-prove" hidden>Proving flight</button>
+      <button class="wide" id="hg-go-back" data-back>Back</button>
     </div>
     <!-- a page for each aircraft, from "By aircraft" on the Record tab: it takes the place of the tabs until its own way back -->
     <div class="hg-body" id="hg-page" hidden>
@@ -1117,7 +1169,7 @@ body.m-words #toast{visibility:hidden}
       <p class="hg-about" id="hg-ask-text" aria-live="polite"></p>
       <div class="hg-two"><button class="wide" id="hg-no" data-back>Cancel</button><button class="wide hg-buy" id="hg-yes">Buy</button></div>
     </div>
-    <div class="hg-two" id="hg-foot"><button class="wide" id="hg-back" data-back>Back</button><button class="wide" id="hg-each" hidden>By aircraft</button></div>
+    <div class="hg-two" id="hg-foot"><button class="wide" id="hg-back" data-back>Back</button><button class="wide" id="hg-book-open" hidden>Logbook</button><button class="wide" id="hg-each" hidden>By aircraft</button><button class="wide hg-buy" id="hg-off" hidden>Take off</button></div>
   </div>
 </section>
 <!-- (asides, not sections: they are notices on the title screen, and must not take the controller from it) -->

@@ -9,11 +9,13 @@ import { aircraftAhead } from './ahead.js';
 import { RIVAL_PAINTS } from './rival-paints.js';
 import * as THREE from 'three';
 import { game, on, emit } from './game.js';
-import { Progress, KEY, PAY } from './progress.js';
+import { PAY } from './progress.js';
+import { keepRecord } from './progress-keep.js';
+import { makeRecord } from './hangar-record.js';
 import { PAINTS, paintById } from './paint.js';
 import { openBook, paintFor } from './paint-own.js';
 import { makeShop } from './paint-shop.js';
-import { MEDALS, medalById } from './medals.js';
+import { medalById } from './medals.js';
 import { UPGRADES, MAX_LEVEL, upgradeById, upgradePrice, effect, weaponPrice } from './upgrades.js';
 import { ENGINE, AGILITY, BOOST } from './flight.js';
 import { AIRFRAMES, SHOP, airframeById, bars, handling, carries, trade, rounds, power, ERAS, eraOf } from './airframes.js';
@@ -69,30 +71,15 @@ const shown = el => !!el && !el.disabled && el.getClientRects().length > 0;
 
 // Called once by main.js when the game has been built, before the title screen shows.
 export function install() {
-  const progress = new Progress({
-    load: () => game.store.get(KEY, null), save: text => game.store.set(KEY, text),
-    clock: () => game.time, announce: emit,
-  });
-  game.progress = progress;
+  const progress = keepRecord();             // the pilot's saved record, and the news of the fight written into it (progress-keep.js: it may be there already)
 
-  // ---- the news from the fight and the missions goes into the record
   let clearAway = () => {};                  // closes the hangar screen, once there is one (set further down)
-  on('begin', opts => {
-    const mode = opts?.mode ?? 'free';
-    if (progress.trial && mode !== 'free') progress.tryOut(null);      // a mission is flown in an aircraft of the pilot's own
+  on('begin', () => {
     tried = null;                              // (the hangar opens on an aircraft just tried only straight after that flight)
-    clearAway(); hideCard(); progress.begin(mode); takeOff(); arm(); showPlate();
+    clearAway(); hideCard(); takeOff(); arm(); showPlate();
   });
   // (a test flight is over when the title screen comes back: the aircraft goes back, and what was earned is kept)
-  on('end', () => { career?.days(); progress.end(); hidePlate(); handBack(); showCard(); });
-  // (what went down: the enemy itself comes as the third detail once the fight sends it; until then the fight's note of its last kill)
-  // (a friendly aircraft's kill is sent with 'friend' as how: it is the friend's, so it pays nothing and is not on the record)
-  on('kill', (left, how, enemy) => { if (how !== 'friend') progress.kill(left, how, enemy?.kind ?? game.combat?.lastKill?.kind); });
-  on('hit', damage => progress.hit(damage));
-  on('respawn', () => progress.respawn());
-  on('wave', () => progress.wave());
-  on('clear', () => progress.clear());
-  on('mission:end', result => progress.missionEnd(result));
+  on('end', () => { hidePlate(); handBack(); showCard(); });
   on('won-paint', d => { earned.push({ text: `${d.name} is yours: a paint scheme`, again: true }); if (!noticeTimer) noticeTimer = setTimeout(notice, 1900); });
   let career = null;                         // the pilot's grade on the page, the card when he rises, the gorge and the daily's days (hangar-career.js)
   // a first sortie in an aircraft pays a little (the record pays it, ten seconds in, when the take-off card has gone)
@@ -103,16 +90,13 @@ export function install() {
   // the campaign is finished: its medal and its pay came with the last mission's win (the record's doing: medals.js
   // `campaign`); a word from Sundial once there is one recorded
   on('campaign:done', () => { if (VOICE.campaignMedal) game.sound?.say?.('campaignMedal'); });
-  // a proving flight's medal goes into the record (the missions part keeps the times; the medals for gold are the record's)
+  // the medal a time on a proving course is worth
   const medalOf = (c, t) => { const m = c?.medals; return !m || !(t > 0) ? null : t <= m.gold ? 'gold' : t <= m.silver ? 'silver' : t <= m.bronze ? 'bronze' : null; };
-  on('proving:end', d => { if (d?.won) progress.proved(typeof d.course === 'string' ? d.course : d.course?.id, d.medal ?? null); });
-  // (and the flights flown before the record kept them: the quickest times the missions part holds say what was earned)
+  // (proving flights flown before the record kept them: the quickest times the missions part holds say what was earned)
   try {
     const pv = game.missions?.proving;
     for (const jet in pv?.best ?? {}) for (const c in pv.best[jet] ?? {}) progress.proved(c, medalOf(pv.courses?.[c], pv.best[jet][c]));
   } catch (e) { /* no missions part, or it keeps its times another way */ }
-  // the phone is put away mid-flight: keep the time flown so far
-  document.addEventListener('visibilitychange', () => { if (document.hidden) progress.keep(); });
 
   // ---- notices. While the hangar is up they show in the hangar itself, under its title: the game's own notice
   // line would lie across the panel.
@@ -302,14 +286,14 @@ export function install() {
   let lookJet = progress.selected.jet;         // the jet on show (it may not be owned yet)
   let lookUp = UPGRADES[0].id;                 // the upgrade line being looked at
   let lookWp = null;                           // the special weapon being looked at
-  let lookMedal = null;                        // the medal whose words are showing
   let asking = null;                           // the purchase waiting for a yes or no (see ask() below)
   let page = null;                             // the aircraft whose page is up, from the Record tab (null: none)
+  let sheet = null;                            // another page that has the panel to itself: 'go' (where to, at take-off), 'book' (the pilot's logbook), or null
   if (!el || !openBtn || !$('hg-swatches') || !$('hg-ups') || !$('hg-ask')) { game.hangar = { open() {}, close() {}, get isOpen() { return false; } }; return; }
 
   const ui = {
     panel: el.querySelector('.sheet'), credits: $('hg-credits'), swatches: $('hg-swatches'), name: $('hg-paint-name'), state: $('hg-paint-state'),
-    about: $('hg-paint-about'), buy: $('hg-buy'), stats: $('hg-stats'), medals: $('hg-medals'), info: $('hg-medal-info'), back: $('hg-back'),
+    about: $('hg-paint-about'), buy: $('hg-buy'), back: $('hg-back'),
     ups: $('hg-ups'), upName: $('hg-up-name'), upState: $('hg-up-state'), upAbout: $('hg-up-about'), upBuy: $('hg-up-buy'),
     wps: $('hg-wps'), wpName: $('hg-wp-name'), wpState: $('hg-wp-state'), wpAbout: $('hg-wp-about'), wpBuy: $('hg-wp-buy'),
     ask: $('hg-ask'), askName: $('hg-ask-name'), askCost: $('hg-ask-cost'), askText: $('hg-ask-text'), yes: $('hg-yes'), no: $('hg-no'),
@@ -317,6 +301,8 @@ export function install() {
     jetTry: $('hg-jet-try'), jetHandling: $('hg-jet-handling'), jetCarries: $('hg-jet-carries'), jetDetail: $('hg-jet-detail'), jetCap: $('hg-jet-cap'),
     jetTrade: $('hg-jet-trade'), jetLog: $('hg-jet-log'), jetFlown: $('hg-jet-flown'), jetProve: $('hg-jet-prove'), look: $('hg-look'),
     looks: $('hg-looks'), move: $('hg-move'), moved: $('hg-moved'), jetEra: $('hg-jet-era'), jetBest: $('hg-jet-best'), career: $('hg-career'), foot: $('hg-foot'), each: $('hg-each'), page: $('hg-page'), pageSeats: $('hg-page-seats'), pageName: $('hg-page-name'), pageState: $('hg-page-state'),
+    off: $('hg-off'), go: $('hg-go'), goJet: $('hg-go-jet'), goFree: $('hg-go-free'), goNext: $('hg-go-next'), goList: $('hg-go-list'), goProve: $('hg-go-prove'), goBack: $('hg-go-back'),
+    log: $('hg-book-open'), book: $('hg-book'), bookName: $('hg-book-grade'), bookBack: $('hg-book-back'),
     pageFlown: $('hg-page-flown'), pageRows: $('hg-page-rows'), pageBack: $('hg-page-back'),
     hint: $('hg-hint'), tabsRow: $('hg-tabs'), bodies: { jets: $('hg-jets'), paint: $('hg-paint'), upgrades: $('hg-upgrades'), loadout: $('hg-loadout'), record: $('hg-record') },
     tabs: [...el.querySelectorAll('[data-hg-tab]')],
@@ -356,8 +342,10 @@ export function install() {
   let tapWas;                                  // what was on show as a finger came down on a row (undefined: no finger, so a key or the controller)
   function chooseJet(a) {
     if (progress.owns('jet', a.id)) {
-      if (a.id !== progress.selected.jet && progress.select('jet', a.id)) tell(`You fly the ${a.name} now`, 'good');
+      const now = a.id !== progress.selected.jet && progress.select('jet', a.id);
+      if (now) tell(`You fly the ${a.name} now`, 'good');
       render();
+      if (!now && game.nav?.show && shown(ui.off)) ui.off.focus({ preventScroll: true });      // (chosen already: the next thing is to go)
     } else if (shown(ui.jetTry)) ui.jetTry.focus({ preventScroll: true });
   }
   const jetTiles = !hasJets ? [] : SHOP.map(a => {
@@ -497,7 +485,7 @@ export function install() {
     if (p.own === 0) { b.dataset.own = ''; b.textContent = 'Yours'; }
     b.style.setProperty('--a', p.swatch[0]); b.style.setProperty('--b', p.swatch[1]); b.style.setProperty('--c', p.swatch[2]);
     b.addEventListener('focus', () => preview(b.dataset.paint));            // moving the focus along the row tries each one on
-    b.addEventListener('click', () => { const id = b.dataset.paint; preview(id); if (progress.owns('paint', id)) progress.select('paint', id); render(); });
+    b.addEventListener('click', () => { const id = b.dataset.paint; preview(id); if (progress.owns('paint', id)) progress.select('paint', id); render(); toBuy('paint', id, ui.buy, paintById(id)?.price); });
     ui.swatches.appendChild(b);
     return b;
   });
@@ -509,6 +497,13 @@ export function install() {
   const shop = makeShop({ game, sheet: ui.panel, before: ui.foot ?? null, jet: onShow, use: id => { look = ownId = id; progress.select('paint', id); },
     shut: () => { layout(); render(); if (isOpen) mixBtn.focus({ preventScroll: true }); } });
   mixBtn.addEventListener('click', () => shop.open(paintById(ownId).own));
+  // Cross on something still to buy goes to ITS Buy button. (Walking there from the upper row of tiles passes over the row
+  // below, and that would be the one looked at, and bought.) With too few credits the button is off: say so instead.
+  function toBuy(kind, id, btn, cost) {
+    if (!game.nav?.show || (kind !== 'upgrade' && progress.owns(kind, id)) || btn.hidden) return;
+    if (shown(btn)) btn.focus({ preventScroll: true });
+    else if (cost > progress.credits) tell(`${num(cost - progress.credits)} credits short`, 'info');
+  }
   // one tile an upgrade line, with a pip for each level bought
   const upTiles = UPGRADES.map(u => {
     const b = document.createElement('button');
@@ -516,7 +511,8 @@ export function install() {
     b.innerHTML = '<span></span><em><i></i><i></i><i></i></em>';
     b.firstChild.textContent = u.name;
     const show = () => { if (lookUp !== u.id) { lookUp = u.id; render(); } };
-    b.addEventListener('focus', show); b.addEventListener('click', show);
+    b.addEventListener('focus', show);
+    b.addEventListener('click', () => { show(); toBuy('upgrade', u.id, ui.upBuy, upgradePrice((progress.upgrades[u.id] ?? 0) + 1)); });
     ui.ups.appendChild(b);
     return b;
   });
@@ -538,11 +534,9 @@ export function install() {
     b.addEventListener('focus', () => { if (lookWp !== w.id) { lookWp = w.id; render(); } });
     b.addEventListener('click', () => {
       lookWp = w.id;
-      const mine = progress.owns('weapon', w.id);
-      if (mine) carry(w.id);
+      if (progress.owns('weapon', w.id)) carry(w.id);
       render();
-      // (Cross on one still to buy goes to its Buy button: walking there from the top row would pass over the row below, and that would be the one looked at)
-      if (!mine && game.nav?.show && shown(ui.wpBuy)) ui.wpBuy.focus({ preventScroll: true });
+      toBuy('weapon', w.id, ui.wpBuy, priceOf(w));
     });
     ui.wps.appendChild(b);
     return b;
@@ -562,23 +556,7 @@ export function install() {
     if (btn.disabled !== short > 0) btn.disabled = short > 0;
     say(btn, short > 0 ? `Need ${num(short)} more` : label);
   }
-  const STATS = [
-    ['Missile kills', s => num(s.missileKills)], ['Gun kills', s => num(s.gunKills)], ['Shot down', s => num(s.shotDown)],
-    ['Sorties', s => num(s.sorties)], ['Time flown', s => clock(s.time)],
-    ['Missions', s => num(s.missionsCleared) + (progress.bestRank ? ` · best ${progress.bestRank}` : '')],
-  ].map(([label, value]) => {
-    const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
-    dt.textContent = label; d.append(dt, dd); ui.stats.appendChild(d);
-    return { dd, value };
-  });
-  const badges = MEDALS.map(m => {
-    const b = document.createElement('button');
-    b.dataset.medal = m.id; b.textContent = m.mark;
-    const show = () => { lookMedal = m.id; render(); };
-    b.addEventListener('focus', () => { b.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); show(); }); b.addEventListener('click', show);
-    ui.medals.appendChild(b);
-    return b;
-  });
+  const rec = makeRecord({ progress });        // the medals and the logbook (hangar-record.js)
 
   function preview(id) {
     if (look === id && game.jet?.paintId === id) return;
@@ -626,6 +604,7 @@ export function install() {
       if (won) { ui.jetBuy.hidden = false; ui.jetBuy.disabled = true; say(ui.jetBuy, prizeWords(a)); }      // (how it is won stands where the price would)
       else offer(ui.jetBuy, have ? null : a.price, `Buy for ${num(a.price)}`);
       if (ui.jetTry.hidden !== have) ui.jetTry.hidden = have;
+      offShown();
       const canFly = have && a.id !== flown;
       if (ui.jetFly.hidden !== !canFly) ui.jetFly.hidden = !canFly;
       // (a proving flight: a short course that shows what an aircraft of your own is for; the missions part flies it)
@@ -682,15 +661,9 @@ export function install() {
     }
     // record
     career.render();
-    for (const s of STATS) say(s.dd, s.value(progress.stats));
-    let have = 0;
-    for (const b of badges) {
-      const got = !!progress.medals[b.dataset.medal], m = medalById(b.dataset.medal);
-      if (got) have++;
-      mark(b, 'data-earned', got ? '1' : '0');
-      mark(b, 'aria-pressed', String(b.dataset.medal === lookMedal));
-      mark(b, 'aria-label', `${m.name}: ${m.how} ${got ? 'Earned.' : 'Not yet earned.'}`);
-    }
+    if (tab === 'record') rec.render();
+    if (sheet === 'book') { rec.write(); say(ui.bookName, progress.standing.name); }
+    if (sheet === 'go') goWords();
     // a page for each aircraft: the row of buttons, and the page that is up
     if (hasPage && page) {
       const a = airframeById(page) ?? progress.flying, f = progress.flownIn(a.id);
@@ -706,8 +679,6 @@ export function install() {
       lines.forEach((l, i) => pageLine(i, l[0], l[1], l[2]));
       for (let i = lines.length; i < pageRows.length; i++) if (!pageRows[i].hidden) pageRows[i].hidden = true;
     }
-    const m = medalById(lookMedal);
-    say(ui.info, m ? `${m.name}. ${m.how} ${progress.medals[m.id] ? 'Earned.' : 'Not yet.'}` : `${have} of ${MEDALS.length} medals earned. Pick one to see how it is won.`);
   }
 
   // (the line that sets the aircraft on show against the one flown: only on the Jets tab, and only for another aircraft)
@@ -715,6 +686,13 @@ export function install() {
     if (!ui.jetTrade) return;
     const hide = !!asking || tab !== 'jets' || lookJet === progress.selected.jet;
     if (ui.jetTrade.hidden !== hide) ui.jetTrade.hidden = hide;
+  }
+  // "Take off" is at the foot of every tab but the Record's; on the Jets tab only while the aircraft on show is the one flown,
+  // so that it never says one aircraft and flies another.
+  function offShown() {
+    if (!ui.off || !ui.go) return;
+    const hide = !!asking || !!page || !!sheet || tab === 'record' || (tab === 'jets' && lookJet !== progress.selected.jet);
+    if (ui.off.hidden !== hide) ui.off.hidden = hide;
   }
   function showTab(name) {
     tab = ui.bodies[name] && (name !== 'loadout' || hasLoadout) && (name !== 'jets' || hasJets) ? name : 'paint';
@@ -724,19 +702,80 @@ export function install() {
   }
   // which parts of the panel are showing: the tabs and the chosen one's body, or the question about a purchase
   function layout() {
-    const a = !!asking, pg = !a && !!page;     // (a question about a purchase, or an aircraft's page, has the panel to itself)
+    const a = !!asking, pg = !a && (!!page || !!sheet);      // (a question about a purchase, or a page of any kind, has the panel to itself)
     ui.tabsRow.hidden = a || pg; ui.back.hidden = a || pg; ui.ask.hidden = !a;
     if (ui.foot) ui.foot.hidden = a || pg;
-    if (ui.page) ui.page.hidden = !pg;
+    if (ui.page) ui.page.hidden = a || !page;
+    if (ui.go) ui.go.hidden = a || sheet !== 'go';
+    if (ui.book) ui.book.hidden = a || sheet !== 'book';
+    mark(el, 'data-book', !a && sheet === 'book' ? '1' : '0');      // (the logbook is a wide page: the styles)
     if (ui.each) ui.each.hidden = a || pg || !hasPage || tab !== 'record';
+    if (ui.log) ui.log.hidden = a || pg || !ui.book || tab !== 'record';
+    offShown();
     for (const k in ui.bodies) ui.bodies[k].hidden = a || pg || k !== tab;
     if (ui.jetCap) ui.jetCap.hidden = a || tab !== 'jets';
     if (ui.career) ui.career.hidden = a || pg || tab !== 'record';
     if (ui.jetLog) ui.jetLog.hidden = a || tab !== 'jets';
-    if (ui.look && ui.look.hidden !== a) ui.look.hidden = a;      // (a question about a purchase is answered first)
+    const away = a || sheet === 'book';
+    if (ui.look && ui.look.hidden !== away) ui.look.hidden = away;      // (a question about a purchase is answered first; the logbook lies where the button is)
     looksShown();
     tradeShown();
     shop.cover();
+  }
+
+  // ---- "Take off": where to? Free flight, the next mission of the campaign, the whole list, or this aircraft's proving
+  // flight, each straight from here: the title is not gone back to.
+  let next = null;                             // the mission "Next" stands for: { id, name }, or null
+  function goWords() {
+    say(ui.goJet, progress.flying.name);
+    next = null;
+    const m = game.missions;
+    try {
+      const x = m?.list?.find?.(q => q.unlocked && !q.cleared);
+      if (x) next = { id: x.id, name: x.name, words: `Next: ${x.name}` };
+      else if (m?.daily && !m.daily.today?.won) next = { id: 'daily', name: 'Daily sortie', words: 'Daily sortie' };
+    } catch (e) { next = null; }
+    const can = typeof m?.open === 'function';
+    if (ui.goNext.hidden !== !(can && next)) ui.goNext.hidden = !(can && next);
+    if (next) say(ui.goNext, next.words);
+    if (ui.goList.hidden !== !can) ui.goList.hidden = !can;
+    const prove = typeof m?.prove === 'function';
+    if (ui.goProve.hidden !== !prove) ui.goProve.hidden = !prove;
+  }
+  function showSheet(name) {
+    if (!isOpen || asking || page) return false;
+    sheet = name;
+    layout(); render();
+    (name === 'go' ? ui.goFree : ui.bookBack).focus({ preventScroll: true });
+    return true;
+  }
+  function closeSheet() {
+    if (!sheet) return;
+    const was = sheet;
+    sheet = null;
+    layout(); render();
+    const to = was === 'go' ? ui.off : ui.log;
+    (shown(to) ? to : ui.back).focus({ preventScroll: true });
+  }
+  // A proving flight is flown in an aircraft of the pilot's own: it becomes the one flown.
+  function prove(a) {
+    if (!a || !progress.owns('jet', a.id) || typeof game.missions?.prove !== 'function') { render(); return; }
+    progress.select('jet', a.id);
+    let went = false;
+    try { went = game.missions.prove() !== false && game.started; } catch (e) { console.error('The proving flight would not start:', e); }
+    if (!went) { tell('No proving flight just now', 'info'); render(); }
+  }
+  // Leave for the missions: the hangar goes, the missions' own page takes its place (the title stays down in between).
+  function toMissions(id) {
+    const m = game.missions;
+    if (typeof m?.open !== 'function') return;
+    shut(true);
+    try {
+      m.open();
+      // (straight on to the briefing: by name if the missions part can be asked, else by pressing its row in the list)
+      if (id && typeof m.brief === 'function') m.brief(id);
+      else if (id) document.querySelector(id === 'daily' ? '#mission button[data-daily]' : `#mission button[data-mission="${id}"]`)?.click();
+    } catch (e) { console.error('The missions would not open:', e); game.ui.start.hidden = false; }
   }
 
   // ---- asking before anything is spent. The tab gives way to one question: what it is, what it does, what it
@@ -994,7 +1033,7 @@ export function install() {
   let closerTimer = 0, lastIn = null;          // lastIn: the panel's button that last had the focus
   ui.panel.addEventListener('focusin', e => { lastIn = e.target; });
   function lookCloser(want = !closer) {
-    want = !!want && isOpen && !asking;
+    want = !!want && isOpen && !asking && sheet !== 'book';
     if (want === closer) return;
     closer = want;
     clearTimeout(closerTimer);
@@ -1023,7 +1062,7 @@ export function install() {
     if (isOpen) return;
     if (game.started) game.end();              // a key or controller press that also started a flight: come back
     isOpen = true; asking = null;
-    look = progress.selected.paint; lookMedal = null; lookWp = progress.selected.weapon; lookJet = progress.selected.jet;
+    look = progress.selected.paint; lookWp = progress.selected.weapon; lookJet = progress.selected.jet;
     // (straight after a test flight it opens on the aircraft that was tried, ready to be bought)
     const back = tried && !opts.tab && hasJets && !progress.owns('jet', tried) ? tried : null;
     tried = null;
@@ -1032,7 +1071,7 @@ export function install() {
     if (noteEl) { noteEl.hidden = true; noteText = ''; }
     el.hidden = false;
     game.ui.start.hidden = true;
-    view.zoom = 0; view.tilt = 0; view.aim = 0; cur3.set(0, 0, 0); free(); rest = 0; page = null; shoulder = true;
+    view.zoom = 0; view.tilt = 0; view.aim = 0; cur3.set(0, 0, 0); free(); rest = 0; page = null; sheet = null; rec.reset(); shoulder = true;
     level(true);
     studio(true);                              // parked under the lights (the drawing code's; nothing happens until it has them)
     game.sound?.setScene?.('hangar');
@@ -1051,7 +1090,7 @@ export function install() {
     shop.close();
     lookCloser(false);
     move(null);                                // everything back at rest (on a wide screen "Move" is there without looking closer)
-    isOpen = false; drag.id = null; pinch.id = null; spin = 0; push = 0; asking = null; rest = 0; coming = null; page = null; free();
+    isOpen = false; drag.id = null; pinch.id = null; spin = 0; push = 0; asking = null; rest = 0; coming = null; page = null; sheet = null; free();
     el.hidden = true;
     studio(false);
     level(false);
@@ -1071,6 +1110,14 @@ export function install() {
   ui.back.addEventListener('click', () => shut());
   ui.each?.addEventListener('click', () => showPage());
   ui.pageBack?.addEventListener('click', () => closePage());
+  ui.off?.addEventListener('click', () => showSheet('go'));
+  ui.goBack?.addEventListener('click', () => closeSheet());
+  ui.goFree?.addEventListener('click', () => { game.begin?.(); if (!game.started) closeSheet(); });      // (the hangar goes by itself as the flight begins)
+  ui.goNext?.addEventListener('click', () => { if (next) toMissions(next.id); });
+  ui.goList?.addEventListener('click', () => toMissions(null));
+  ui.goProve?.addEventListener('click', () => prove(airframeById(progress.selected.jet)));
+  ui.log?.addEventListener('click', () => showSheet('book'));
+  ui.bookBack?.addEventListener('click', () => closeSheet());
   for (const b of ui.tabs) b.addEventListener('click', () => { showTab(b.dataset.hgTab); render(); });
   ui.buy.addEventListener('click', () => {
     const p = paintById(look);
@@ -1135,19 +1182,12 @@ export function install() {
       game.sound?.click?.();
       tryFlight(a);
     });
-    // a proving flight is flown in the aircraft on show, which must be the pilot's own: it becomes the one flown
-    ui.jetProve?.addEventListener('click', () => {
-      const a = airframeById(lookJet);
-      if (!a || !progress.owns('jet', a.id) || typeof game.missions?.prove !== 'function') { render(); return; }
-      progress.select('jet', a.id);
-      let went = false;
-      try { went = game.missions.prove() !== false && game.started; } catch (e) { console.error('The proving flight would not start:', e); }
-      if (!went) { tell('No proving flight just now', 'info'); render(); }
-    });
+    ui.jetProve?.addEventListener('click', () => prove(airframeById(lookJet)));
     ui.jetFly.addEventListener('click', () => {
       if (progress.select('jet', lookJet)) tell(`You fly the ${airframeById(lookJet).name} now`, 'good');
       render();
-      jetTiles.find(b => b.dataset.jet === lookJet)?.focus({ preventScroll: true });
+      // (chosen: with a controller the ring goes on to "Take off", with a finger the row stays marked)
+      (game.nav?.show && shown(ui.off) ? ui.off : jetTiles.find(b => b.dataset.jet === lookJet))?.focus({ preventScroll: true });
     });
   }
   ui.look?.addEventListener('click', () => lookCloser());
@@ -1167,7 +1207,7 @@ export function install() {
   // the next tab along, or the one before: the shoulder buttons
   function step(by) {
     const on = ui.tabs.filter(b => !b.hidden), i = on.findIndex(b => b.dataset.hgTab === tab), to = on[(i + by + on.length) % on.length];
-    if (!to || asking || page || closer || game.hangar?.shop?.isOpen) return;      // (shop: the paint shop, which has the panel to itself)
+    if (!to || asking || page || sheet || closer || game.hangar?.shop?.isOpen) return;      // (shop: the paint shop, which has the panel to itself)
     showTab(to.dataset.hgTab); render(); to.focus({ preventScroll: true });
     game.sound?.ui?.('ui-move');
   }
@@ -1205,7 +1245,7 @@ export function install() {
   addEventListener('keydown', e => {
     if (!isOpen) return;
     // (Escape is the menu navigation's: it presses the button marked as the way back. Without it, do that here.)
-    if (e.code === 'Escape' && !game.nav) { e.preventDefault(); if (asking) answer(false); else if (page) closePage(); else if (closer) lookCloser(false); else if (shop.isOpen) shop.close(); else shut(); }
+    if (e.code === 'Escape' && !game.nav) { e.preventDefault(); if (asking) answer(false); else if (page) closePage(); else if (sheet) closeSheet(); else if (closer) lookCloser(false); else if (shop.isOpen) shop.close(); else shut(); }
     else if (/^Digit[1-5]$/.test(e.code) && !asking) lookFrom(Object.keys(LOOKS)[+e.code.slice(5) - 1]);      // (1 to 5: the fixed looks)
     else if (e.code === 'KeyM' && !asking) move();      // (M: the next of the moving parts, see move)
     else if (/^Arrow/.test(e.code)) arrows.add(e.code);
@@ -1271,6 +1311,7 @@ export function install() {
     move, get moves() { return MOVES.map(m => m[0]); }, get moved() { return moved < 0 ? null : MOVES[moved][0]; },      // moving parts on show
     get waiting() { return rest > 0 || coming ? lookJet : null; },      // the aircraft named but not yet on show (the ring has not rested, or it is still being built)
     shop, showPage, get page() { return page; },                    // a page for each aircraft (the Record tab)
+    showSheet, get sheet() { return sheet; }, record: rec,         // "Take off" ('go') and the logbook ('book'); the medals (hangar-record.js)
   };
   career.days();
   career.soon(1.5);                          // (a pilot whose record is from before there were grades is told once the title has settled)
