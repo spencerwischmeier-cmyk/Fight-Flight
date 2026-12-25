@@ -109,7 +109,7 @@ in from the sea, up the gorge under the first arch to the fork, left to the yard
 ## The three extras are one story (round 12)
 
 `EXTRAS`: the yard that built the Nightwharf (Needle's Eye), the boat that got away from it (Long Arms), the cruiser that is left (Heavy Weather). All three open with the
-campaign's last win; the blurb of each says why it comes now, the list numbers them +1 to +3, and the debrief of one leads on to the next. `game.missions.extras` is their list.
+campaign's last win; the blurb of each says why it comes now, the list numbers them +1 to +3 (it has fourteen rows now, keeps to the screen and scrolls inside, and fades at its lower edge while there is more: `moreRows`), and the debrief of one leads on to the next. `game.missions.extras` is their list.
 
 ## Long Arms (round 12)
 
@@ -133,7 +133,7 @@ Four parts: `close` (within 2,700 m of her over the sea), `strip` (break her ope
 - *Radar or turrets first.* Her radar is soft (0.6) and calls fighters in at 75, 120 and 165 s of the second part: two or three passes at it, and the later ones never come. A group with `unless: 'radar'` never comes once that part is gone; what those jets would have been worth is paid at 60% (`SCORE.spared`, row "Jets never called in"), so the safer way is not the poorer one.
   Friends with `parts: { turret: 2 }` come in when so many parts are gone.
 - Her two escorts are worth 1,500 each and need not be sunk; they hold their long missiles until one is hit or he is close, and stop for her crew when she goes down (`calm`).
-- Stand-ins: 6 to 7 minutes for the sharp and the fair one, 10 to 12 for the slow, which never won on Hard.
+- Stand-ins: 6 to 8 minutes for the sharp and the fair one, 10 to 12 for the slow, which never won on Hard.
 
 ## Coming home (round 12)
 
