@@ -1,0 +1,148 @@
+// Light from what happens: the burner on the sea, the land and the cloud just by it, a blast on everything near for a blink,
+// a missile's motor under the belly it leaves, a stroke of lightning with a dark side to it (the LIGHT bot's, round 12).
+//
+// It costs the aircraft nothing: their materials already take one point light (`jet.burn`, the burner's) and one sun, so
+// those two are lent out. A blast or a motor that outshines the burner has the point light for its moment; a stroke of
+// lightning has the sun, shadows and all. The sea, the land, the trees and the clouds have shaders of their own, and they read
+// the two lights below: A the burner, B the strongest other thing there is. Each is skipped whole while it is dark or
+// too far to show (a test of one number a pixel).
+import * as THREE from 'three';
+
+export const MOMENT = {
+  uMoA: { value: new THREE.Vector4(0, 0, 0, 1) }, uMoAc: { value: new THREE.Vector3() },      // where in the world, and its own size squared; colour times strength
+  uMoB: { value: new THREE.Vector4(0, 0, 0, 1) }, uMoBc: { value: new THREE.Vector3() },
+  uMoK: { value: new THREE.Vector2(0, 0) },                                                   // how much of each the clouds are to show: 0 in clear air
+};
+export const MOMENT_PARS = /* glsl */`
+uniform vec4 uMoA, uMoB;
+uniform vec3 uMoAc, uMoBc;
+// what the two lights lay on ground at p that faces n
+vec3 momentLand(vec3 p, vec3 n) {
+  vec3 e = vec3(0.0);
+  if (uMoAc.x > 0.0) { vec3 d = uMoA.xyz - p; float l2 = dot(d, d) + 1.0; e += uMoAc * (max(dot(n, d), 0.0) / (sqrt(l2) * (l2 + uMoA.w))); }
+  if (uMoBc.x > 0.0) { vec3 d = uMoB.xyz - p; float l2 = dot(d, d) + 1.0; e += uMoBc * (max(dot(n, d), 0.0) / (sqrt(l2) * (l2 + uMoB.w))); }
+  return e;
+}`;
+// The sea: a fire's own glitter road, as wide as the waves make it, and a little light back up out of the water.
+export const MOMENT_SEA = MOMENT_PARS + /* glsl */`
+vec3 momentOne(vec4 a, vec3 c, vec3 p, vec3 n, vec3 v, float var, vec3 water) {
+  vec3 d = a.xyz - p; float l2 = dot(d, d) + 1.0; vec3 l = d / sqrt(l2), h = normalize(l + v);
+  float nh = max(dot(n, h), 0.05), c2 = nh * nh, a2 = 2.0 * var + 0.05 * a.w / l2;
+  float D = exp(-(1.0 - c2) / (c2 * a2)) / (3.14159 * a2 * c2 * c2), F = 0.02 + 0.98 * pow(1.0 - clamp(dot(v, h), 0.0, 1.0), 5.0);
+  return c / (l2 + a.w) * (min(F * D / (4.0 * max(dot(n, v), 0.08)), 12.0) + (water * 0.3 + 0.07) * max(dot(n, l), 0.0));      // (the last: spray and a thousand little faces, a warm stain under the fire)
+}
+vec3 momentSea(vec3 p, vec3 n, vec3 v, float var, vec3 water) {
+  vec3 e = vec3(0.0);
+  if (uMoAc.x > 0.0) e += momentOne(uMoA, uMoAc, p, n, v, var, water);
+  if (uMoBc.x > 0.0) e += momentOne(uMoB, uMoBc, p, n, v, var, water);
+  return e;
+}`;
+// Cloud at p, lit from inside or beside. (Never sharper than the march's own steps, or it would boil.)
+export const MOMENT_CLOUD = /* glsl */`
+uniform vec4 uMoA, uMoB;
+uniform vec3 uMoAc, uMoBc;
+uniform vec2 uMoK;
+vec3 momentCloud(vec3 p) {
+  vec3 e = vec3(0.0);
+  if (uMoK.x > 0.0) { vec3 q = p - uMoA.xyz; float r2 = dot(q, q); e += uMoAc * (uMoK.x / (r2 + 500.0) * exp(-r2 * 6.0e-5)); }
+  if (uMoK.y > 0.0) { vec3 q = p - uMoB.xyz; float r2 = dot(q, q); e += uMoBc * (uMoK.y / (r2 + 2500.0 + uMoB.w) * exp(-r2 * 1.5e-6)); }
+  return e;
+}`;
+
+// How bright a blast is t seconds in: the flash, then the fireball going out. 0 to about 1.
+export const blastAt = t => { if (t < 0 || t > 1.1) return 0; const f = Math.max(0, 1 - t / 0.22); return f * f + 0.32 * Math.exp(-t / 0.28) * Math.min(1, (1.1 - t) * 4); };
+const BLAST = 26000, MOTOR = 95, FLARE = 160, STROKE = 4.5;          // strengths, in the sun's own units at a metre (STROKE: on a jet 3 km from it)
+const FIRE = [1, 0.56, 0.30];
+const _v = new THREE.Vector3(), _b = new THREE.Vector3();
+
+export class Moment {
+  constructor() {
+    this.blasts = Array.from({ length: 4 }, () => ({ seed: -1, born: -9, k: 0, pos: new THREE.Vector3() })); this.next = 0;
+    this.at = new THREE.Vector3(); this.tint = new THREE.Vector3(); this.size = 1; this.most = 0;      // the strongest thing, seen from the jet
+    this.sun = new THREE.Vector3(0, 1, 0); this.light = [0, 0, 0]; this.struck = 0;                   // the light the aircraft stand in: the sun's, or a stroke's
+    this.look = 0; this.inCloud = 0; this.gun = 0;
+  }
+  // Is `p` light the strongest there is, for someone at `eye`? (`soft`: how big it is, metres squared)
+  _try(p, soft, r, g, b, eye) {
+    const e = r / (p.distanceToSquared(eye) + soft + 30); if (e <= this.most) return;
+    this.most = e; this.at.copy(p); this.tint.set(r, g, b); this.size = soft;
+  }
+
+  // What is burning near the jet, from the fight as it stands (a replay's puppets are the same lists, so it is lit too).
+  gather(C, eye) {
+    this.most = 0;
+    if (!C) return;
+    const now = C.now, P = C.parts;
+    for (let i = 0; P && i < P.length; i++) {
+      const p = P[i]; if (!p.alive) continue;
+      if (p.kind === 'glare' && p.s0 > 24) {      // (every blast has one, and nothing else does: its size says how big)
+        const S = this.blasts; if (S[0].seed === p.seed || S[1].seed === p.seed || S[2].seed === p.seed || S[3].seed === p.seed) continue;
+        const s = S[this.next = (this.next + 1) % 4]; s.seed = p.seed; s.born = now - p.age; s.k = p.s0 / 60; s.pos.copy(p.pos);
+      }
+    }
+    for (const s of this.blasts) {
+      const t = now - s.born, k = blastAt(t); if (k <= 0) { if (t < 0) s.born = -9; continue; }
+      const I = BLAST * s.k * s.k * k, hot = Math.max(0, 1 - t / 0.3); this._try(s.pos, 260 * s.k * s.k, I, I * (0.42 + 0.3 * hot), I * (0.14 + 0.24 * hot), eye);
+    }
+    for (let i = 0; P && i < P.length; i++) { const p = P[i]; if (p.alive && p.kind === 'flare') { const t = p.age / p.life, k = FLARE * (1 - t * t); this._try(p.pos, 6, k, k * 0.86, k * 0.62, eye); } }
+    for (const m of C.missiles ?? []) if (m.alive && m.lit && m.shape !== 'bomb') {
+      const t = now - (m.litAt ?? -9), k = MOTOR * (1 + 1.4 * Math.max(0, 1 - t / 0.25)); if (t < 0 || m.pos.distanceToSquared(eye) > 250000) continue;
+      this._try(_v.copy(m.pos).addScaledVector(m.dir, -2.6), 1.5, k, k * 0.72, k * 0.45, eye);
+    }
+  }
+
+  // Once a frame, before the aircraft are drawn. `fire`: the burner's strength (candela, as jet.burn has it).
+  // `feel`: the shaking-and-flashes setting, 0 to 1: it calms these as it does the storm's
+  update({ jet, world, combat, camera, burnAt, fire, inside, dt, feel = 1, studio }) {
+    const pos = jet.group.position, U = MOMENT, calm = 0.4 + 0.6 * feel, burn = jet.burn;
+    if (studio) { U.uMoAc.value.set(0, 0, 0); U.uMoBc.value.set(0, 0, 0); U.uMoK.value.set(0, 0); this.struck = 0; this.gun = 0; return; }
+    this.gather(combat, pos);
+    // the gun: a warm flutter on the nose and the canopy's frame while it fires. Not a strobe: it never goes dark between rounds
+    const firing = combat && combat.now < (combat.flashT ?? 0);
+    this.gun = firing ? 1 : Math.max(0, this.gun - dt * 9);
+    if (this.gun > 0 && combat?.gunAt) {
+      _v.copy(combat.gunAt); if (inside) { _v.x *= 0.5; _v.y = jet.eye.y + 0.35; _v.z = Math.min(_v.z, jet.eye.z - 2.6); } else { _v.y += 0.5; _v.z -= 1.2; }
+      const k = (inside ? 4.5 : 9) * this.gun * calm * (0.8 + 0.2 * Math.sin((combat.gunN ?? 0) * 2.4));
+      this._try(_v.applyQuaternion(jet.group.quaternion).add(pos), 0.4, k, k * 0.68, k * 0.36, pos);
+    }
+    // the aircraft: the point light goes to whichever is the stronger on the jet, the burner at its tail or that
+    const own = fire / 40;                                                      // (the burner's pool is about its own tail, some 6 m from the middle)
+    if (this.most * calm > own * 0.8 && this.most > 0.004) {
+      const m = Math.max(this.tint.x, 1e-3); burn.color.setRGB(1, this.tint.y / m, this.tint.z / m);
+      // (a fire metres wide is not a point: near it the strength levels off)
+      const d2 = this.at.distanceToSquared(pos); burn.intensity = m * calm * d2 / (d2 + this.size); burn.distance = 0; burn.decay = 2; burn.position.copy(this.at);
+      this.lent = true;
+    } else if (this.lent) { burn.color.setRGB(FIRE[0], FIRE[1], FIRE[2]); burn.intensity = fire; burn.distance = 13; burn.decay = 1.6; burn.position.copy(burnAt); this.lent = false; }
+
+    // lightning: the stroke's light takes the sun's place on everything the scene lights, for as long as it is the stronger
+    const F = world.cloudPass?.u.uFlash?.value, sun = world.sunAtCamera; this.struck = 0;
+    this.sun.copy(jet.atmo.sunDir); this.light[0] = sun[0]; this.light[1] = sun[1]; this.light[2] = sun[2];
+    let bolt = 0;
+    if (F && F.w > 0) {
+      _b.set(F.x, F.y, F.z); const d = Math.max(900, _b.distanceTo(pos)), e = STROKE * F.w * Math.min(2.2, (3000 / d) ** 2);
+      bolt = STROKE * F.w * 9e6;
+      if (e > sun[1] * 0.35 && e > 0.05) { this.struck = Math.min(1, e); this.sun.copy(_b).sub(pos).normalize(); this.light[0] = 0.74 * e; this.light[1] = 0.84 * e; this.light[2] = e; }
+    }
+
+    // the sea, the land and the clouds
+    const A = U.uMoAc.value, h = Math.max(burnAt.y - (jet.groundY ?? 0), 4), seen = fire * 7;         // (seven times: the plume is longer than a point, and the eye opens to it)
+    // (from 300 m up at night, 100 at noon, it is a stain nobody sees, and the shaders skip it)
+    const low = seen / (h * h) > 0.004 + 0.002 * sun[1], deep = --this.look < 0 ? (this.look = 9, this.inCloud = this._cloudy(world, burnAt, 70)) : this.inCloud;
+    U.uMoA.value.set(burnAt.x, burnAt.y, burnAt.z, 9);
+    const on = fire > 0.5 && (low || deep > 0); A.set(on ? seen * FIRE[0] : 0, on ? seen * FIRE[1] * 0.8 : 0, on ? seen * FIRE[2] * 0.7 : 0);
+    const B = U.uMoBc.value, at = this.at, near = this.most > 0 && this.tint.x > 50;      // (the gun's flutter is too small to show out there)
+    const wide = near ? this.tint.x * calm / (at.distanceToSquared(camera.position) + 400) : 0;
+    if (bolt * 1e-7 > wide) { U.uMoB.value.set(F.x, F.y, F.z, 4e4); B.set(0.74, 0.84, 1).multiplyScalar(bolt * (F.w > 0 ? 1 : 0)); U.uMoK.value.y = 0; }      // (the clouds have the stroke already: uFlash)
+    else if (wide > 0.002) {
+      U.uMoB.value.set(at.x, at.y, at.z, this.size); B.copy(this.tint).multiplyScalar(calm);
+      if (this.lastAt !== this.size + at.x) { this.lastAt = this.size + at.x; this.blastIn = this._cloudy(world, at, 260); }
+      U.uMoK.value.y = this.blastIn > 0 ? 0.3 : 0;
+    } else { B.set(0, 0, 0); U.uMoK.value.y = 0; }
+    U.uMoK.value.x = on && deep > 0 ? 1.5 : 0;
+  }
+  // Is there cloud at p, or `r` metres to any side of it?
+  _cloudy(world, p, r) {
+    const q = (x, y, z) => world.cloudAt?.(p.x + x, p.y + y, p.z + z) ?? 0;
+    return Math.max(q(0, 0, 0), q(r, 0, 0), q(-r, 0, 0), q(0, r, 0), q(0, -r, 0), q(0, 0, r), q(0, 0, -r));
+  }
+}

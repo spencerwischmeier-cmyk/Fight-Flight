@@ -11,6 +11,7 @@ import { game, emit, on } from './game.js';
 import { SKIES } from './sky.js';
 import { SHEET, finishSkin, paintJet, paintCanopy, paintNozzle, runSteps } from './jet-paint.js';
 import { gradeFor } from './grade.js';
+import { Moment } from './moment.js';
 import { makePlume, dressPlume, setPlume, Burner, engineOf } from './plume.js';
 import { airframeById } from './airframes.js';
 import { makeSuit, turnHead } from './pilot-suit.js';
@@ -28,11 +29,11 @@ uniform vec2 uVeilRes;
 uniform float uVeilOn;      // 0 in the showroom: no weather indoors
 float remap(float x, float a, float b, float c, float d) { return c + (x - a) / (b - a) * (d - c); }
 ` + CLOUD_FIELD;
-const VEIL_LIGHT = /* glsl */`
-{ // a cloud between the jet and the sun dims the direct light
-  float sunVis = texture2D(uProbe, vec2(0.5)).r;
-  reflectedLight.directDiffuse *= sunVis; reflectedLight.directSpecular *= sunVis;
-}`;
+// A cloud between the jet and the sun dims the sun, and only the sun: said where three.js reads that light, or the burner, a
+// blast and a missile's motor (all by the one point light, src/moment.js) would go dark under every cloud as well.
+const SUN_AT = 'getDirectionalLightInfo( directionalLight, directLight );';
+const SUN_OK = !!THREE.ShaderChunk.lights_fragment_begin?.includes(SUN_AT);
+const VEIL_LIGHT = SUN_OK ? '' : 'reflectedLight.directDiffuse *= texture2D(uProbe, vec2(0.5)).r; reflectedLight.directSpecular *= texture2D(uProbe, vec2(0.5)).r;';
 // Light from below: sunlit land or a cloud deck under the jet lights its belly (the sea's own faint light is in the
 // surroundings already). Land: `uGround`, from what the scenery says is under it; cloud: `uDeck`, as much of it as the
 // probe finds under the jet. Only on the paint that takes the sun by `uDay` (see withVeil).
@@ -61,7 +62,7 @@ const VEIL_MAIN = /* glsl */`
 // floor, shines like a back in the sun. So a mirrored piece is lit from where the REAL point is, with the real
 // normal and the real line of sight: each is the mirrored one put back through the floor (level, at uFloorY).
 // The belly in the floor is then as dark as a belly is: lit only by what bounces. No material or program is added.
-const LIT = THREE.ShaderChunk.lights_fragment_begin, LIT_AT = 'vec3 geometryPosition = - vViewPosition;', LIT_EYE = 'normalize( vViewPosition )';
+const LIT = THREE.ShaderChunk.lights_fragment_begin?.replace(SUN_AT, SUN_AT + ' directLight.color *= texture2D(uProbe, vec2(0.5)).r;'), LIT_AT = 'vec3 geometryPosition = - vViewPosition;', LIT_EYE = 'normalize( vViewPosition )';
 const MIRROR_OK = !!LIT && LIT.includes(LIT_AT) && LIT.includes(LIT_EYE);      // (if three.js words it differently one day, the reflection is lit as before)
 const LIT_MIRRORED = MIRROR_OK ? LIT.replace(LIT_AT, 'vec3 geometryPosition = vMirror > 0.5 ? vRealView : - vViewPosition;').replace(LIT_EYE, 'mirrorUp( normalize( vViewPosition ) )') : '';
 const MIRROR_PARS = /* glsl */`
@@ -92,6 +93,7 @@ function withVeil(mat, shared) {
     if (MIRROR_OK) sh.fragmentShader = sh.fragmentShader
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = mirrorUp(normal);')
       .replace('#include <lights_fragment_begin>', LIT_MIRRORED);
+    else if (LIT) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', LIT);
   };
   mat.customProgramCacheKey = () => (mat.userData.shine ? 'veil-shine-' : 'veil-') + mat.type;
   return mat;
@@ -105,6 +107,7 @@ precision highp sampler3D;
 in vec2 vUv;
 out vec4 fragColor;
 uniform vec3 uSunDir, uCamPos, uJetPos;
+uniform float uStruck;      // 1 while a stroke of lightning stands in for the sun: no cloud is in its way
 float remap(float x, float a, float b, float c, float d) { return c + (x - a) / (b - a) * (d - c); }
 ` + CLOUD_FIELD + /* glsl */`
 void main() {
@@ -126,7 +129,7 @@ void main() {
     if (w.r > 0.004) for (int k = 0; k < 4; k++) { q.y = uJetPos.y - 150.0 - 420.0 * float(k); if (q.y > 0.0) under += cloudDensity(q, w, 1.0, true) * 420.0; }
     deck += 0.2 * (1.0 - exp(-under * SIGMA * 0.25));
   }
-  fragColor = vec4(exp(-od * SIGMA * 0.5), saturate(dc * 4.0), saturate(deck), 1.0);
+  fragColor = vec4(max(exp(-od * SIGMA * 0.5), uStruck), saturate(dc * 4.0), saturate(deck), 1.0);
 }`;
 
 // What blurs a sky into reflections for the chip. One, kept: a new one built its three shaders afresh each time, a
@@ -825,7 +828,8 @@ export class Jet {
 
     this.probeRT = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
     this.probeRT.texture.minFilter = this.probeRT.texture.magFilter = THREE.NearestFilter;
-    this.probe = new Pass(PROBE_FRAG, { uSunDir: world.shared.uSunDir, uCamPos: world.shared.uCamPos, uJetPos: { value: new THREE.Vector3() }, ...world.field });
+    this.probe = new Pass(PROBE_FRAG, { uSunDir: world.shared.uSunDir, uCamPos: world.shared.uCamPos, uJetPos: { value: new THREE.Vector3() }, uStruck: { value: 0 }, ...world.field });
+    this.moment = new Moment(); this.burnNow = 0;      // what else throws light: blasts, motors, lightning (src/moment.js)
     this.shared = { uCloudTex: { value: null }, uProbe: { value: this.probeRT.texture }, uVeilRes: { value: new THREE.Vector2(1, 1) }, uVeilOn: { value: 1 }, uGround: { value: new THREE.Vector3() }, uDeck: { value: new THREE.Vector3() }, ...world.field };
     this.clearSky = new THREE.DataTexture(new Uint8Array([255, 0, 0, 255]), 1, 1); this.clearSky.needsUpdate = true;      // "nothing between the jet and the light", for the showroom
     // for everything further away than the player's own jet: enemies, missiles, smoke
@@ -1392,6 +1396,7 @@ export class Jet {
       // (it follows the turbulence, slow and uneven, and jumps as the burner catches)
       this.burn.intensity = (24 + 30 * this.dark) * fire.power * fire.reach * (0.9 + 0.1 * Math.sin(this.time * 23 + 2 * Math.sin(this.time * 9.1))) + 60 * surge;
       this.burn.position.copy(this.burnAt).applyQuaternion(flight.quat).add(flight.pos);
+      this.burnNow = this.burn.intensity;
     }
     this.lamps.material.uniforms.uTime.value = this.time;
     this.vapour.material.uniforms.uTime.value = this.time;
@@ -1466,7 +1471,11 @@ export class Jet {
 
   // Draws the jet on top of the scenery already in world.hdr. `inside` is the view from the pilot's seat.
   render(renderer, camera, world, visible = true, inside = false) {
-    const pos = this.group.position, e = world.sunAtCamera, a = this.atmo.ambSky, hz = this.atmo.ambHorizon, studio = this.studio;
+    const pos = this.group.position, a = this.atmo.ambSky, hz = this.atmo.ambHorizon, studio = this.studio;
+    // (the light the aircraft stand in this instant, and where it comes from: the sun's, or for a blink a stroke of lightning's)
+    const now = performance.now(), M = this.moment;
+    M.update({ jet: this, world, combat: game.combat, camera, burnAt: this._f.copy(this.burnAt).applyQuaternion(this.group.quaternion).add(pos), fire: this.burnNow, inside, dt: Math.min(0.1, (now - this.lastDraw) / 1000), feel: game.rig?.feel ?? 1, studio });
+    const e = M.light, sunDir = M.sun;
     // a set of sheets still being painted gets a few thousandths of a second of this frame
     this.drawn++; this.lastDraw = performance.now();
     // (the static wicks, two centimetres thick, are left off where they would be under a pixel)
@@ -1496,9 +1505,9 @@ export class Jet {
     this.cockpit.light(inside, hz, e);
     if (inside) {
       this.cockpit.glass.uniforms.uHoodCheap.value = world.qualityName === 'smooth' ? 1 : 0;
-      lightSeat(this.cockpit.look, this.group.quaternion, this.atmo.sunDir, e, hz, SKIES[game.scenery?.sky]?.lamps ?? 0.7, game.scenery?.wet ?? 0, this.time ?? 0, camera);
+      lightSeat(this.cockpit.look, this.group.quaternion, sunDir, e, hz, SKIES[game.scenery?.sky]?.lamps ?? 0.7, game.scenery?.wet ?? 0, this.time ?? 0, camera);
     }
-    this.probe.u.uJetPos.value.copy(pos);
+    this.probe.u.uJetPos.value.copy(pos); this.probe.u.uStruck.value = M.struck > 0 ? 1 : 0;
     this.probe.render(renderer, this.probeRT);
     this.smoke.mesh.visible = !studio && this.smokeT > 0;
     if (this.smoke.mesh.visible) {
@@ -1516,10 +1525,10 @@ export class Jet {
       this.sun.position.copy(focus).add(this._v.set(-0.5, 0.86, -0.3).normalize().multiplyScalar(40).applyQuaternion(this.group.quaternion));
     } else {
       this.sun.color.setRGB(e[0], e[1], e[2]);
-      this.sun.position.copy(focus).addScaledVector(this.atmo.sunDir, 40);
+      this.sun.position.copy(focus).addScaledVector(sunDir, 40);
     }
     this.sun.target.position.copy(focus);
-    const G = this.glass.clear.userData.look; G.uSunLit.value.set(e[0], e[1], e[2]); G.uWet.value.set(studio ? 0 : this.soak.value, (this.time ?? 0) % 3600); G.uSunAt.value.copy(this.atmo.sunDir); if (camera.matrixWorldInverse) { camera.updateMatrixWorld(); G.uSunAt.value.transformDirection(camera.matrixWorldInverse); }
+    const G = this.glass.clear.userData.look; G.uSunLit.value.set(e[0], e[1], e[2]); G.uWet.value.set(studio ? 0 : this.soak.value, (this.time ?? 0) % 3600); G.uSunAt.value.copy(sunDir); if (camera.matrixWorldInverse) { camera.updateMatrixWorld(); G.uSunAt.value.transformDirection(camera.matrixWorldInverse); }
     for (const t of this.trails) {
       if (studio) break;
       t.rebuild(camera.position);
@@ -1544,7 +1553,7 @@ export class Jet {
     this.dark = dark;
     // light from below: what the ground under the jet sends up (asked for four times a second, eased), and what a cloud
     // deck would (the probe says how much of one is there: BELOW_LIGHT)
-    if (!studio && (this.groundIn = (this.groundIn ?? 0) - 1) < 0) { this.groundIn = 15; this.overLand = (game.scenery?.heightAt?.(pos.x, pos.z) ?? 0) > 1 ? Math.min(1, 2500 / Math.max(pos.y, 1)) : 0; }
+    if (!studio && (this.groundIn = (this.groundIn ?? 0) - 1) < 0) { this.groundIn = 15; this.groundY = game.scenery?.heightAt?.(pos.x, pos.z) ?? 0; this.overLand = this.groundY > 1 ? Math.min(1, 2500 / Math.max(pos.y, 1)) : 0; }
     this.landLit = (this.landLit ?? 0) + ((this.overLand ?? 0) - (this.landLit ?? 0)) * 0.05;
     const up = Math.max(0.06, this.atmo.sunDir.y), lit = studio ? 0 : 1, below = k => lit * (e[k] * up + a[k] * 3);
     this.shared.uDeck.value.set(below(0), below(1), below(2)).multiplyScalar(0.62);
