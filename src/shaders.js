@@ -137,12 +137,12 @@ const float LIGHT_REACH = 20.0;          // how far the near light samples go, i
 #endif
 
 // (j is this pixel's own place in the step; w the map at p, near enough for the first look too; far off, where the steps are
-// long anyway, one fewer does)
-float lightDepth(vec3 p, vec4 w, float lod, float scale, float j) {
+// long anyway, one fewer does; off moves the looks about within one cell of the noise, against a weave on low-lit cloud)
+float lightDepth(vec3 p, vec4 w, float lod, float scale, float j, vec3 off) {
   float od = 0.0, s = 50.0 * scale, t = 0.0;
   for (int i = 0; i < LIGHT_STEPS; i++) {
     if (i >= max(LIGHT_STEPS - (scale > 3.2 ? 2 : 1), 2)) break;
-    vec3 q = p + uSunDir * (t + s * j);
+    vec3 q = p + off + uSunDir * (t + s * j);
     if (i > 0) w = weatherAt(q.xz);
     if (w.r > 0.01) od += cloudDensity(q, w, min(lod + 1.0, 2.2), false) * s;
     t += s; s *= 2.3;
@@ -200,7 +200,7 @@ void main() {
     }
     float lod = clamp(log2(dt / 80.0), 0.0, 2.2);
     float turn = fract(jitter + 0.61803399 * float(i));        // a fresh, evenly spread number for each step of each pixel
-    vec3 sd = cloudShare(p, w, lod, fract(turn + vec3(0.0, 0.3247, 0.7549)) - 0.5);
+    vec3 jit = fract(turn + vec3(0.0, 0.3247, 0.7549)) - 0.5, sd = cloudShare(p, w, lod, jit);
     float d = sd.y;
     if (sd.x * d > 0.0005) {
       // the stride that found this cloud was longer than a step inside it: halve back to where the cloud begins. Without
@@ -212,7 +212,7 @@ void main() {
       if (od < 0.0 || (held < 0.5 && T > 0.45)) {
         float scale = 1.0 + t / 5000.0;
         if (t > farT) { odFar = lightFar(p, 50.0 * scale * LIGHT_REACH); farT = t + 400.0 * scale; }
-        od = lightDepth(p, w, lod, scale, turn) + odFar; held = LIGHT_HOLD;
+        od = lightDepth(p, w, lod, scale, turn, jit * 85.0) + odFar; held = LIGHT_HOLD;
       } else { od += d * SIGMA * dt * 0.4; held -= 1.0; }
       float sun = ph0 * exp(-od) + 0.6 * ph1 * exp(-od * 0.4) + 0.36 * ph2 * exp(-od * 0.16);
       sun *= 1.0 - FOLD * uDrift.z * (1.0 - smoothstep(0.58, 0.92, sd.z));      // (the folds between billows get less of the sun and keep the sky's blue)
@@ -307,6 +307,7 @@ uniform vec4 uVeil;            // the high cloud sheet: how much sky its patches
 uniform vec4 uVeilLook;        // its tint, and how solid it is
 uniform vec2 uDisc;            // inner and outer edge of the sun's (or moon's) disc
 uniform float uStars;          // brightness of the stars; 0 by day
+uniform float uBow;            // a rainbow opposite the sun, and how strong
 uniform float uGlint;          // strength of the sun's glitter on the water
 uniform vec3 uDrift;           // how far the wind has carried the clouds, so their shadows go with them
 uniform vec2 uSea;             // how high the sea is running (1 is the usual breeze), and how much of it is breaking (0 to 1: a gale)
@@ -495,11 +496,23 @@ vec3 sky(vec3 rd) {
   return c;
 }
 
+// A rainbow: 42 degrees round the point opposite the sun, red outside, and a fainter one the other way about at 51. The sky
+// inside it is a little brighter. It stands in the rain, so before the clouds, comes and goes along its length, and is gone at the sea.
+vec3 rainbow(vec3 rd) {
+  float a = acos(clamp(-dot(rd, uSunDir), -1.0, 1.0)) * 57.29578, up = smoothstep(-0.015, 0.05, rd.y);
+  if (a > 56.0 || up <= 0.0) return vec3(0.0);
+  vec3 x = (vec3(42.1, 41.3, 40.5) - a) / 0.75, y = (vec3(50.4, 51.7, 53.0) - a) / 1.2;
+  vec3 band = exp(-x * x) + 0.22 * exp(-y * y) + 0.16 * smoothstep(42.0, 38.0, a) * smoothstep(10.0, 40.0, a);
+  float wet = 0.45 + 0.55 * smoothstep(-0.5, 0.6, sin(atan(rd.x, rd.z) * 5.0 + 1.0) - rd.y * 1.2);
+  return band * (uBow * wet * up * 0.052) * mix(vec3(dot(uSunE, vec3(0.333))), uSunE, 0.4);
+}
+
 void main() {
   vec3 rd = viewRay(vUv);
   vec4 cl = texture(uClouds, vUv);
   vec3 col = cl.a < 0.002 ? vec3(0.0) : rd.y < 0.0 ? ocean(uCamPos, rd) : sky(rd);      // (behind solid cloud neither is worked out)
   col = col * cl.a + cl.rgb;
+  if (uBow > 0.0) col += rainbow(rd);
   fragColor = vec4(col, 1.0);
 }
 `;

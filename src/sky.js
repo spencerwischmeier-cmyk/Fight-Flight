@@ -19,6 +19,7 @@
 //   landSun, landAmb     the same on the islands
 //   env        how strongly the jets pick up the sky around them
 //   cloud      the clouds themselves: what kind, how high, how solid (sky-clouds.js says what each number does)
+//   bow        a rainbow opposite the sun, and how strong (left out: none). Costs a little arithmetic for each pixel of sky
 //   lamps      how brightly the lights of the base and the lighthouses show (0 is off, 1 is full night)
 
 // 'dusk' is the sky the game was tuned under. Its sun comes from the atmosphere as main.js built it (so the page
@@ -48,6 +49,18 @@ export const SKIES = {
     // thin broken sheets high up (4,000 m), letting the light through
     cloud: { kind: 'sheet', lift: 2600, dense: 0.5, fill: 0.2, clear: 0.45, whole: 0.8, cover: 0.8, thick: [0.07, 0.12] },
     lamps: 0.45,
+  },
+  // first light on a still sea: mist lies on the water to about 220 m, gold where the sun reaches it, and the hilltops and
+  // cliffs stand up out of it into clean air. Whoever flies down into it is hidden
+  mist: {
+    el: 8, az: 205, E0: 14, mie: 0.75, ms: 1.5,
+    dust: 0.55, sat: 0.95, tint: [1.04, 1.0, 1.04], lift: 0, sunTint: [1, 0.96, 0.90],
+    disc: 320, discSize: [0.0040, 0.0086], stars: 0,
+    veil: [0.55, 0.78, 0.42, 0.86], veilK: 0.30, veilTint: [1.04, 0.95, 0.98],
+    water: [0.012, 0.052, 0.074], glint: 1, sea: [0.55, 0],
+    cloudSun: 1.15, cloudAmb: 1.15, landSun: 1, landAmb: 1.1, env: 2.4,
+    cloud: { kind: 'deck', lift: -1375, dense: 0.34, fill: 0.55, billow: 0.35, drift: 3, clear: 0.10, whole: 0.55, cover: 0.95, thick: [0.030, 0.044] },
+    lamps: 0.6,
   },
   // a high sun in clear air: blue sky, bright white cloud, deep blue water with glitter under the sun
   noon: {
@@ -96,6 +109,18 @@ export const SKIES = {
     cloudSun: 1, cloudAmb: 0.42, landSun: 1, landAmb: 1.2, env: 2.8,
     cloud: { kind: 'storm', lift: -450, dense: 1, fill: 0.45, ragged: 0.065, clear: 0.10, whole: 0.30, cover: 0.97, thick: [0.10, 0.17], towers: [0.78, 0.94], tall: 0.80 },
     lamps: 0.9,
+  },
+  // an evening after rain: washed air, a low sun on the right, and opposite it a rainbow standing before great towers
+  // far off, lit pink. None of them within 15 km of where a flight starts: room to fight in
+  rainbow: {
+    el: 5, az: 110, E0: 17, mie: 0.6, ms: 1.5,
+    dust: 0.5, sat: 1.02, tint: [1.02, 0.99, 1.04], lift: 0, sunTint: [1.06, 0.92, 0.98],
+    disc: 360, discSize: [0.0040, 0.0086], stars: 0, bow: 1,
+    veil: [0.54, 0.76, 0.40, 0.84], veilK: 0.35, veilTint: [1.05, 0.93, 0.96],
+    water: [0.008, 0.044, 0.070], glint: 0.9, sea: [1, 0],
+    cloudSun: 1.9, cloudAmb: 0.9, landSun: 1.05, landAmb: 1, env: 2.3,
+    cloud: { kind: 'few', lift: 0, dense: 1, fill: 0.35, billow: 0.6, from: 0.30, to: 0.70, open: [25600, 38400, 15000] },
+    lamps: 0.45,
   },
 };
 
